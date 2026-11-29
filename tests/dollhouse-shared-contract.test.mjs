@@ -335,6 +335,8 @@ test('DH-A01 and DH-A06 bind roles, versions, writer handoff and witnessed effec
   });
   const addStudy = { ...relation, purpose: 'A new legitimate reading' };
   assert.throws(() => changeRole(narrow, [addStudy]), /explicit widening/);
+  assert.throws(() => changeRole(narrow, [{ ...addStudy, deliver_to_writer: false,
+    evidence_id: cases.n1.evidence.id, scope: cases.n1.evidence.scope }]), /explicit widening/);
   const narrowed = changeRole(narrow, [{ ...addStudy, deliver_to_writer: false }]).version;
   assert.equal(prepare(narrowed).historical_references.length, 0);
   assert.equal(changeRole(narrow, []).status, 'STALE');

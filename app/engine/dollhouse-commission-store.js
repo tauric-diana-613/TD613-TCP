@@ -447,7 +447,9 @@ function applicableConstraints(constraints, relation) {
 
 function permittedRelation(constraints, relation) {
   return applicableConstraints(constraints, relation).every(item =>
-    item.change === 'RESTRICT' && !relation.deliver_to_writer);
+    item.change === 'RESTRICT' && !relation.deliver_to_writer
+      && (item.relation.reference_id !== relation.reference_id
+        || (item.relation.byte_id === relation.byte_id && item.relation.scope === relation.scope)));
 }
 
 function commissionVersion(context) {
@@ -552,6 +554,7 @@ function testifyRelation(context) {
   const relation = current ?? (body.change === 'WIDEN' ? prior?.relation : null);
   const origin = prior?.authority_lineage ?? prior?.relation.lineage_id;
   if (body.change === 'WIDEN' && origin && origin !== body.lineage_id) {
+    requireRecord(prior.relation.transferable, 'Source testimony does not authorize transfer to this lineage');
     activeGrant(records, command.actor, 'RELATION_WIDEN',
       canonical([origin, prior.relation.reference_id]), now);
   }
