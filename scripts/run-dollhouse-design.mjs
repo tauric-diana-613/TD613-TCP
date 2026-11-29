@@ -23,6 +23,11 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { runDollhouseDesignCycle, AVAILABLE_INSTRUMENTS } from '../app/engine/dollhouse-design-conductor.js';
+import {
+  formatDollhouseAuditSummary,
+  formatDollhouseCommissionScope,
+  formatDollhouseSpecialistFindings
+} from '../app/engine/dollhouse-skill-dispatcher.js';
 
 function printHelp() {
   console.log(`
@@ -165,7 +170,8 @@ async function main() {
     }
 
     if ((format === 'human' || format === 'both') && !receipt.primary_materialization) {
-      console.log(JSON.stringify(receipt.commission_record, null, 2));
+      console.log(formatDollhouseCommissionScope(receipt.commission_record));
+      console.log('Human closure: RESERVED');
     }
     if ((format === 'human' || format === 'both') && receipt.primary_materialization) {
       console.log('\n======================================================');
@@ -191,19 +197,16 @@ async function main() {
       console.log(`Formal Consequence:   ${receipt.refractive_variant.formal_consequence}`);
       if (receipt.scientific_companion_audit) {
         console.log('\n--- SCIENTIFIC COMPANION AUDIT (ADVISORY) ---');
-        console.log(`Disposition:          ${receipt.scientific_companion_audit.disposition}`);
-        console.log(`Exit Code:            ${receipt.scientific_companion_audit.exit_code}`);
-        console.log(`Consensus:            ${receipt.scientific_companion_audit.consensus || 'NONE'}`);
-        if (receipt.scientific_companion_audit.missing_inputs?.length > 0) {
-          console.log(`Missing Inputs:       ${receipt.scientific_companion_audit.missing_inputs.join(', ')}`);
-        }
-        if (receipt.scientific_companion_audit.detected_infractions?.length > 0) {
-          console.log(`Infractions:          ${receipt.scientific_companion_audit.detected_infractions.join(', ')}`);
+        const companion = receipt.scientific_companion_audit;
+        console.log(formatDollhouseAuditSummary(companion));
+        console.log(`Companion exit code: ${companion.exit_code}`);
+        if (companion.specialist_findings?.length > 0) {
+          console.log(formatDollhouseSpecialistFindings(companion.specialist_findings));
         }
       }
       if (receipt.commission_record) {
         console.log('\n--- SCOPED COMMISSION RECORD ---');
-        console.log(JSON.stringify(receipt.commission_record, null, 2));
+        console.log(formatDollhouseCommissionScope(receipt.commission_record));
       }
       console.log('\n--- GOVERNANCE & AUTHORITY ---');
       console.log(`Discourse Mode:       ${receipt.governance.discourse_mode}`);

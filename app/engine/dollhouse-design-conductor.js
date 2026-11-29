@@ -26,7 +26,11 @@ import { readFileSync, existsSync, realpathSync } from 'node:fs';
 import { resolve, relative, isAbsolute, dirname } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { applyDollhouseCommissionCommand } from './dollhouse-commission-store.js';
-import { runDollhouseSkillAudit, resolveCurrentSourceRevision } from './dollhouse-skill-dispatcher.js';
+import {
+  projectDollhouseAuditSummary,
+  runDollhouseSkillAudit,
+  resolveCurrentSourceRevision
+} from './dollhouse-skill-dispatcher.js';
 import {
   serializeWithProfile,
   validateStructuredSnapshotDomain,
@@ -1503,32 +1507,28 @@ export async function runDollhouseDesignCycle(commissionInput = {}, options = {}
         evidence_references: ['app/engine/dollhouse-design-conductor.js'],
         domain_inputs: auditDomainInputs
       });
-      const orchestratorDecision = auditResult.machine_receipt?.orchestrator?.decision || auditResult.orchestrator_decision || 'HELD_MISSING_OBSERVATION';
+      const auditSummary = projectDollhouseAuditSummary(auditResult.machine_receipt);
       scientificAuditReceipt = {
-        disposition: orchestratorDecision,
-        decision: orchestratorDecision,
+        ...auditSummary,
+        disposition: auditSummary.primary_decision,
+        decision: auditSummary.primary_decision,
         exit_code: auditResult.exit_code,
-        consensus: auditResult.machine_receipt?.orchestrator?.consensus || 'NONE',
         roles_requested: auditResult.machine_receipt?.roles_requested || auditRoles,
         roles_executed: auditResult.machine_receipt?.roles_executed || [],
         active_roles: auditResult.machine_receipt?.orchestrator?.active_roles || auditResult.machine_receipt?.roles_executed || [],
         ...(admission ? {
-          nested_extension_holds: auditResult.machine_receipt?.nested_extension_holds ?? [],
-          overall_decision: auditResult.machine_receipt?.overall_decision
-            ?? (auditResult.exit_code === 0 ? 'SUPPORTED' : 'HELD'),
           operation: {
             operation_id: admission.operation_id, decisions: admission.decisions, blockers: admission.blockers
           }
         } : {}),
-        missing_inputs: auditResult.machine_receipt?.missing_inputs || [],
-        detected_infractions: auditResult.machine_receipt?.detected_infractions || [],
-        specialist_findings: auditResult.machine_receipt?.specialist_findings || [],
         summary: 'Scientific companion completed bounded advisory audit of design components.'
       };
     } catch (err) {
       scientificAuditReceipt = {
         disposition: 'AUDIT_UNAVAILABLE',
         decision: 'AUDIT_UNAVAILABLE',
+        primary_decision: 'NOT_RUN',
+        overall_decision: 'AUDIT_UNAVAILABLE',
         exit_code: 1,
         error: String(err && err.message || err)
       };
@@ -1544,6 +1544,8 @@ export async function runDollhouseDesignCycle(commissionInput = {}, options = {}
     ...(admission ? {
       commission_record: {
         status: 'PERMITTED',
+        authorizes_current_operation: admission.authorizes_current_operation,
+        current_through_sequence: admission.current_through_sequence,
         lineage_id: admission.version.lineage_id,
         version_id: admission.version.id,
         execution_attempt_id: admission.attempt.id,

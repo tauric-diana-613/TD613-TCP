@@ -774,9 +774,70 @@ function executeSpecialistExtensions(role, domainInput, options) {
   }
 }
 
-/**
- * Compiles a human-readable research markdown receipt.
- */
+// Both the standalone audit and the Design companion report these scopes.
+export function projectDollhouseAuditSummary(machineReceipt) {
+  return {
+    primary_decision: machineReceipt.primary_decision,
+    overall_decision: machineReceipt.overall_decision,
+    consensus: machineReceipt.orchestrator?.consensus ?? 'NONE',
+    nested_extension_holds: machineReceipt.nested_extension_holds ?? [],
+    missing_inputs: machineReceipt.missing_inputs,
+    detected_infractions: machineReceipt.detected_infractions,
+    specialist_findings: machineReceipt.specialist_findings
+  };
+}
+
+export function formatDollhouseAuditSummary(summary) {
+  const holds = (summary.nested_extension_holds ?? []).map(hold =>
+    `- Extension hold: ${hold.role} / ${hold.property} = ${hold.status} (${hold.description})`);
+  const missing = (summary.missing_inputs ?? []).map(role => `- Missing observation: ${role}`);
+  const infractions = (summary.detected_infractions ?? []).map(infraction => `- Infraction: ${infraction}`);
+  return [
+    `- Primary adjudication: ${summary.primary_decision}`,
+    `- Consensus (primary verdicts): ${summary.consensus ?? 'NONE'}`,
+    `- Overall audit disposition: ${summary.overall_decision}`,
+    ...(summary.error ? [`- Audit error: ${summary.error}`] : []),
+    ...holds, ...missing, ...infractions
+  ].join('\n');
+}
+
+export function formatDollhouseCommissionScope(record) {
+  const historical = record.historical_receipt;
+  const operation = record.operation_id ?? historical?.operation_id;
+  const version = record.version_id ?? historical?.version_id;
+  return [
+    `Record status: ${record.status}`,
+    ...(historical ? [`Historical receipt status: ${historical.status}`] : []),
+    ...(operation ? [`Operation: ${operation}`] : []),
+    ...(version ? [`Version: ${version}`] : []),
+    ...(record.authorizes_current_operation === true
+      ? [`Current operational authority at evaluation: PERMITTED (through sequence ${record.current_through_sequence})`]
+      : record.authorizes_current_operation === false ? ['Current operational authority: NONE'] : []),
+    ...(record.ruling ? [`Ruling ${record.ruling.id}: ${record.ruling.disposition} (${record.ruling.reason})`] : []),
+    ...(record.decisions ?? []).map(decision =>
+      `- Claim ${decision.claim_id}: ${decision.disposition}, ${decision.permits ? 'prerequisite satisfied' : 'blocks this operation'} (${decision.reason})`),
+    ...(record.blockers ?? []).filter(blocker => blocker.relation_id).map(blocker =>
+      `- Source relation ${blocker.relation_id}: ${blocker.reason}`)
+  ].join('\n');
+}
+
+export function formatDollhouseSpecialistFindings(specialistFindings) {
+  const rows = specialistFindings.map(f => {
+    const verdictBadge = f.verdict === 'SUPPORTED' ? '✓ SUPPORTED' : (f.verdict === 'HELD' ? '✖ HELD' : '○ NOT_EVALUATED');
+    const defectBadge = f.defect_class ? `\`${f.defect_class}\`` : '`-`';
+    return `| \`${f.role}\` | ${f.jurisdiction} | **${verdictBadge}** | \`${f.status}\` | ${defectBadge} | ${f.claim} |`;
+  }).join('\n');
+  const actions = specialistFindings.flatMap(finding => {
+    const action = finding.extensions?.action_evaluation;
+    return action ? [`- FADT action ${action.action ?? 'unavailable'}: ${action.disposition}; occurrence: ${action.occurrence}`] : [];
+  });
+  return [
+    '| Specialist Role | Jurisdiction | Verdict | Status | Defect Class | Finding / Claim |',
+    '|---|---|---|---|---|---|', rows, '', ...actions
+  ].join('\n');
+}
+
+/** Compiles a human-readable research markdown receipt. */
 function compileHumanReceipt(machineReceipt) {
   const {
     invocation_id,
@@ -786,43 +847,19 @@ function compileHumanReceipt(machineReceipt) {
     evidence_class,
     roles_requested,
     roles_executed,
-    missing_inputs,
     specialist_findings,
     detected_infractions,
-    orchestrator,
     replication_status,
     empirical_replication_count,
     unresolved_questions,
     next_permissible_action,
-    execution_duration_ms
+    execution_duration_ms,
+    commission_record
   } = machineReceipt;
 
-  const decisionBadge = orchestrator?.decision === 'SUPPORTED' ? '🟢 SUPPORTED' : '🔴 HELD';
-  const consensusText = orchestrator?.consensus || 'NONE';
-  const scoped = machineReceipt.commission_record;
-  const scopedSummary = scoped ? [
-    '## Commission record',
-    `Record status: ${scoped.status}`,
-    ...(scoped.ruling ? [`Ruling ${scoped.ruling.id}: ${scoped.ruling.disposition} (${scoped.ruling.reason})`] : []),
-    ...(scoped.decisions ?? []).map(decision =>
-      `- Claim ${decision.claim_id}: ${decision.disposition}, ${decision.permits ? 'prerequisite satisfied' : 'blocks use'} (${decision.reason})`),
-    ...(scoped.blockers ?? []).filter(blocker => blocker.relation_id).map(blocker =>
-      `- Source relation ${blocker.relation_id}: ${blocker.reason}`)
-  ].join('\n\n') : '';
-
-  const rows = specialist_findings.map(f => {
-    const verdictBadge = f.verdict === 'SUPPORTED' ? '✓ SUPPORTED' : (f.verdict === 'HELD' ? '✖ HELD' : '○ NOT_EVALUATED');
-    const defectBadge = f.defect_class ? `\`${f.defect_class}\`` : '`-`';
-    return `| \`${f.role}\` | ${f.jurisdiction} | **${verdictBadge}** | \`${f.status}\` | ${defectBadge} | ${f.claim} |`;
-  }).join('\n');
-
-  const infractionsList = detected_infractions.length > 0
-    ? detected_infractions.map(i => `- \`${i}\``).join('\n')
-    : '_None detected._';
-
-  const missingList = missing_inputs.length > 0
-    ? missing_inputs.map(m => `- \`${m}\`: input unsupplied or null`).join('\n')
-    : '_All requested specialist inputs were supplied._';
+  const summary = projectDollhouseAuditSummary(machineReceipt);
+  const scopedSummary = commission_record
+    ? `## Commission record\n\n${formatDollhouseCommissionScope(commission_record)}\n` : '';
 
   const questionsList = unresolved_questions.length > 0
     ? unresolved_questions.map(q => `- ${q}`).join('\n')
@@ -843,12 +880,10 @@ function compileHumanReceipt(machineReceipt) {
 
 ## 1. Executive Disposition & Summary
 
+${formatDollhouseAuditSummary(summary)}
+
 | Instrument Property | Status / Value |
 |---|---|
-| **Orchestrator Decision** | **${decisionBadge}** (\`${orchestrator?.decision || 'NOT_RUN'}\`) |
-| **Consensus (Primary Verdicts)** | \`${consensusText}\` |
-| **Nested Extension Holds** | ${machineReceipt.nested_extension_holds?.length || 0} |
-| **Detected Infractions** | ${detected_infractions.length} |
 | **Release Authority** | **STRICTLY CLOSED (false)** |
 | **Deployment Authority** | **STRICTLY CLOSED (false)** |
 | **Human Closure Required** | **YES (true)** |
@@ -861,28 +896,16 @@ ${scopedSummary}
 
 - **Roles Requested:** ${roles_requested.map(r => `\`${r}\``).join(', ')}
 - **Roles Executed:** ${roles_executed.map(r => `\`${r}\``).join(', ')}
-- **Missing / Withheld Inputs:**
-${missingList}
 
 ---
 
 ## 3. Specialist Findings
 
-| Specialist Role | Jurisdiction | Verdict | Status | Defect Class | Finding / Claim |
-|---|---|---|---|---|---|
-${rows}
+${formatDollhouseSpecialistFindings(specialist_findings)}
 
 ---
 
-## 4. Orchestrator Governance & Detected Infractions
-
-### Detected Infractions:
-${infractionsList}
-
-### Nested Specialist-Extension Holds:
-${(machineReceipt.nested_extension_holds || []).length > 0
-  ? machineReceipt.nested_extension_holds.map(h => `- \`${h.role}\`: \`${h.property}\` = \`${h.status}\` (${h.description})`).join('\n')
-  : '_None._'}
+## 4. Orchestrator Governance
 
 ### Governance Invariants:
 1. **Replication Discipline:** Shared acquisition on a single receipt adds **zero** independent empirical replication (\`SHARED_ACQUISITION != INDEPENDENT_REPLICATION\`).
@@ -900,7 +923,7 @@ ${questionsList}
 
 ## 6. What Would Resolve the Hold
 
-${orchestrator?.decision === 'SUPPORTED'
+${summary.overall_decision === 'SUPPORTED'
   ? '_Primary specialist invariants supported. See nested holds and any scoped decision above._'
   : (detected_infractions.map(i => {
       if (i.includes('PEDAGOGUE') || i.includes('CADENCE')) return '- **Pedagogue Hold:** Restore canonical order NOTICE < ACT < WORLD_ANSWERS < NAME and ensure returned-work navigation routes do not trap the operator.';
@@ -1087,6 +1110,9 @@ export async function runDollhouseSkillAudit(input = {}, callerOptions = {}) {
       roles_attempted: [],
       roles_executed: [],
       missing_inputs: [],
+      primary_decision: 'HELD_UNKNOWN_ROLE',
+      overall_decision: 'HELD_UNKNOWN_ROLE',
+      ...(commissionRecord ? { commission_record: commissionRecord } : {}),
       specialist_findings: unknown_roles.map(r => ({
         role: r,
         jurisdiction: 'unknown',
@@ -1377,6 +1403,26 @@ export async function runDollhouseSkillAudit(input = {}, callerOptions = {}) {
   // 6. Orchestrator Governance & Adjudication (Artifact 40 Return Note 1)
   // Preserves all canonical Orchestrator holds, normalization conflicts, replication objections, and missingness findings
   let orchestrator = null;
+  const nested_extension_holds = [];
+  for (const finding of specialist_findings) {
+    if (finding.extensions?.epistemic_deficit?.classification_replay_stability === 'HELD_NOT_YET_WITNESSED') {
+      nested_extension_holds.push({
+        role: finding.role,
+        property: 'classification_replay_stability',
+        status: 'HELD_NOT_YET_WITNESSED',
+        description: 'Multi-epoch empirical classification replay stability not yet witnessed in single-run execution'
+      });
+    }
+    if (finding.extensions?.relation_identity?.held === true) {
+      nested_extension_holds.push({
+        role: finding.role,
+        property: 'relation_identity',
+        status: finding.extensions.relation_identity.relation,
+        description: finding.extensions.relation_identity.reason
+      });
+    }
+  }
+
   if (shouldOrchestrate) {
     if (normalization_conflict) {
       orchestrator = {
@@ -1435,30 +1481,6 @@ export async function runDollhouseSkillAudit(input = {}, callerOptions = {}) {
           : 'PARTIAL_ROLE_SUPPORT';
       }
 
-      const nested_extension_holds = [];
-      for (const finding of specialist_findings) {
-        if (finding.extensions) {
-          // Check Aperture classification_replay_stability
-          if (finding.extensions.epistemic_deficit?.classification_replay_stability === 'HELD_NOT_YET_WITNESSED') {
-            nested_extension_holds.push({
-              role: finding.role,
-              property: 'classification_replay_stability',
-              status: 'HELD_NOT_YET_WITNESSED',
-              description: 'Multi-epoch empirical classification replay stability not yet witnessed in single-run execution'
-            });
-          }
-          // Check Atlas relation identity
-          if (finding.extensions.relation_identity?.held === true) {
-            nested_extension_holds.push({
-              role: finding.role,
-              property: 'relation_identity',
-              status: finding.extensions.relation_identity.relation,
-              description: finding.extensions.relation_identity.reason
-            });
-          }
-        }
-      }
-
       orchestrator = {
         decision: adjudicatedDecision,
         consensus: adjudicatedConsensus,
@@ -1502,6 +1524,8 @@ export async function runDollhouseSkillAudit(input = {}, callerOptions = {}) {
     overallDecision = 'HELD';
   }
 
+  const primaryDecision = orchestrator?.decision ?? 'NOT_RUN';
+
   // 7. Dossier Creation (Optional)
   let case_dossier = null;
   if (input.create_case_dossier === true) {
@@ -1542,7 +1566,7 @@ export async function runDollhouseSkillAudit(input = {}, callerOptions = {}) {
 
   let next_permissible_action = 'Human operator review required. ';
   if (overallDecision === 'SUPPORTED') {
-    next_permissible_action += 'All active specialist domain invariants verified. Operator may proceed with next bounded development or review step.';
+    next_permissible_action += 'The overall audit supports the bounded review step. Any named extension holds remain open, and operation permission requires its own current check.';
   } else {
     next_permissible_action += 'Auditing held fail-closed. Operator must resolve domain infractions or missing observations before proceeding.';
   }
@@ -1576,8 +1600,10 @@ export async function runDollhouseSkillAudit(input = {}, callerOptions = {}) {
       RECEIPT_PUBLICATION_IDENTITY_VERIFIED: true,
       CURRENT_HEAD_SOURCE_EQUIVALENCE_VERIFIED_OR_HELD: Boolean(sourceValidation.current_head_source_equivalence_verified || sourceValidation.is_exact_checkout_match) ? 'VERIFIED' : 'HELD'
     },
-    nested_extension_holds: orchestrator?.nested_extension_holds || [],
-    ...(commissionRecord ? { commission_record: commissionRecord, overall_decision: overallDecision } : {}),
+    nested_extension_holds,
+    primary_decision: primaryDecision,
+    overall_decision: overallDecision,
+    ...(commissionRecord ? { commission_record: commissionRecord } : {}),
     is_historical_commit_only: Boolean(sourceValidation.is_historical_commit_only),
     task_scope,
     evidence_class,
@@ -1610,6 +1636,7 @@ export async function runDollhouseSkillAudit(input = {}, callerOptions = {}) {
       machine_receipt.detected_infractions = [...detected_infractions_set];
       machine_receipt.artifact_write_error = err.message;
       unresolved_questions.push(`Artifact write failed fail-closed: ${err.message}`);
+      machine_receipt.overall_decision = 'HELD';
       if (orchestrator) {
         orchestrator.decision = 'HELD';
       }

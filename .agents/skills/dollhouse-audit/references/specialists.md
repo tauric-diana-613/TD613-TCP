@@ -137,7 +137,7 @@ The TD613 Dollhouse architecture enforces jurisdictional independence between fi
   - Preserves specialist vetoes: even four agreeable opinions cannot overrule one genuine domain infraction.
   - Shared acquisition on a single receipt adds ZERO empirical replication credit.
   - Decision codes:
-    - `SUPPORTED`: All active specialist invariants verified.
+    - `SUPPORTED`: Primary findings support the declared scope. Review each extension hold and the overall audit disposition separately.
     - `HELD`: Domain infraction detected by one or more active specialists.
     - `HELD_MISSING_OBSERVATION`: One or more active specialist senses lacked domain input.
     - `HELD_NO_ACTIVE_SPECIALISTS`: Orchestrator invoked without any specialist senses.

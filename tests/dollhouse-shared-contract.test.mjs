@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { generateKeyPairSync, randomUUID, sign } from 'node:crypto';
+import { createHash, generateKeyPairSync, randomUUID, sign } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -177,8 +177,9 @@ test('DH-A04 corrects both directions and leaves unrelated and undecidable findi
     assert.equal(historical.effective_ruling.id, entry.ruling.id);
   }
   assert.equal(prepare(old).status, 1);
+  const opera = 'Delivered treatment.';
   const materialize = (versionId, attemptId) => cli('design', make('writer', 'MATERIALIZE', {
-    version_id: versionId, attempt_id: attemptId, locator: 'paragraphs 1–2', original_base64: Buffer.from('Delivered treatment.').toString('base64')
+    version_id: versionId, attempt_id: attemptId, locator: 'paragraphs 1–2', original_base64: Buffer.from(opera).toString('base64')
   }));
   const lostClearance = materialize(old.id, historicalAttempt);
   assert.equal(lostClearance.status, 1);
@@ -188,6 +189,8 @@ test('DH-A04 corrects both directions and leaves unrelated and undecidable findi
   assert.equal(ready.scientific_companion_audit.nested_extension_holds[0].status, 'HELD_NOT_YET_WITNESSED');
   const done = safeParse(materialize(corrected.id, ready.commission_record.execution_attempt_id));
   assert.equal(done.commission_record.status, 'COMMITTED');
+  assert.equal(done.commission_record.edition.byte_id, createHash('sha256').update(opera).digest('hex'));
+  assert.equal(ready.output_contract.requested_deliverables, 1);
   assert.equal(done.commission_record.decisions[0].disposition, 'CLEARED');
   const projected = safeParse(cli('skill-audit', make('writer', 'CHECK_USE', { operation_id: 'repair-use' }), 'json', auditInput));
   assert.equal(projected.commission_record.status, 'PERMITTED');
@@ -197,6 +200,21 @@ test('DH-A04 corrects both directions and leaves unrelated and undecidable findi
   const mixedReceipt = JSON.parse(held.stdout).commission_record;
   assert.equal(mixedReceipt.decisions.find(item => item.claim_id === repaired.claim.id).disposition, 'CLEARED');
   assert.deepEqual(mixedReceipt.blockers.map(item => item.claim_id), [studio.claim.id, n1.claim.id]);
+  for (const result of [
+    cli('design', make('writer', 'PREPARE_DESIGN', { version_id: mixed.id }), 'human'),
+    cli('skill-audit', make('writer', 'CHECK_USE', { operation_id: 'mixed-use' }), 'human', auditInput)
+  ]) {
+    assert.equal(result.status, 1, result.stderr);
+    assert.ok(result.stdout.includes(`Claim ${repaired.claim.id}: CLEARED, prerequisite satisfied`));
+    assert.ok(result.stdout.includes(`Claim ${studio.claim.id}: UNRESOLVED, blocks this operation`));
+    assert.ok(result.stdout.includes(`Claim ${n1.claim.id}: HELD, blocks this operation`));
+    assert.match(result.stdout, /Current operational authority: NONE/);
+  }
+  const permitted = cli('design', make('writer', 'PREPARE_DESIGN', { version_id: corrected.id }), 'human');
+  assert.equal(permitted.status, 0, permitted.stderr);
+  assert.match(permitted.stdout, /classification_replay_stability = HELD_NOT_YET_WITNESSED/);
+  assert.match(permitted.stdout, /Operation: repair-use/);
+  assert.match(permitted.stdout, /Current operational authority at evaluation: PERMITTED/);
   const inspected = run('observer', 'INSPECT_CLAIM', { claim_id: repaired.claim.id });
   assert.equal(inspected.effective_ruling.disposition, 'CLEARED');
   run('investigator', 'DISSENT', { decision_id: inspected.effective_ruling.id, reason: 'Retain the original interpretation.' });
@@ -360,6 +378,10 @@ test('DH-A03 shares typed action evaluation in native and ablation entry points'
   const cases = [
     [{ action: 'ARRANGEMENT' }, undefined, 'PERMITTED', 'UNKNOWN'],
     [{ action: 'ORIGINATION' }, undefined, 'CONDITION_REQUIRED', 'UNKNOWN'],
+    [{
+      action: 'ORIGINATION', condition: 'caller originated',
+      observations: [{ actor: 'observer', kind: 'ASSERTED', occurred: false }]
+    }, undefined, 'REJECTED', 'DENIED'],
     [{ action: 'ORIGINATION', condition: 'conductor originated' }, undefined, 'PERMITTED', 'UNKNOWN'],
     [{ action: 'EXPORT' }, undefined, 'REJECTED', 'UNKNOWN'],
     [{ action: 'ARRANGEMENT' }, 'false', 'INVALID_ACTION_INPUT', 'INVALID'],
@@ -374,7 +396,7 @@ test('DH-A03 shares typed action evaluation in native and ablation entry points'
     const input = { fiberRows, action_evaluation, attempts_unconditioned_action };
     const ablation = executeSpecialistRole('FADT', input);
     const normalized = JSON.parse(JSON.stringify(input));
-    const { machine_receipt: audit } = await runDollhouseSkillAudit({
+    const { machine_receipt: audit, human_receipt: human } = await runDollhouseSkillAudit({
       task_scope: 'SHARED_TYPED_ACTION_TEST', evidence_class: 'SYNTHETIC_TEST_FIXTURE',
       roles: ['FADT', 'ORCHESTRATOR'], domain_inputs: { FADT: normalized }
     }, { repoRoot: cwd });
@@ -382,6 +404,7 @@ test('DH-A03 shares typed action evaluation in native and ablation entry points'
     assert.equal(ablation.action_evaluation.occurrence, occurrence);
     assert.equal(audit.orchestrator.decision, ablation.verdict);
     assert.deepEqual(audit.specialist_findings[0].extensions.action_evaluation, ablation.action_evaluation);
+    assert.ok(human.includes(`${disposition}; occurrence: ${occurrence}`));
     assert.equal(runOrchestrationDecision(['FADT'], { FADT: normalized }).decision, ablation.verdict);
   }
 });
@@ -560,6 +583,12 @@ test('RP-05 separates historical receipts and pins reviewed materialization byte
   assert.equal(replay.status, 'HISTORICAL_RECEIPT');
   assert.equal(replay.authorizes_current_operation, false);
   assert.equal(replay.historical_receipt.edition.id, committed.edition.id);
+  const human = cli('design', signedDelivery, 'human');
+  assert.equal(human.status, 0, human.stderr);
+  assert.match(human.stdout, /Record status: HISTORICAL_RECEIPT/);
+  assert.match(human.stdout, /Historical receipt status: COMMITTED/);
+  assert.match(human.stdout, /Current operational authority: NONE/);
+  assert.match(human.stdout, /Human closure: RESERVED/);
   assert.throws(() => run('writer', 'CHECK_USE', { operation_id: 'delivery' }), /No active USE/);
   assert.equal(run('writer', 'INSPECT_ATTEMPT', { attempt_id: delivery.attempt_id }).delivered_edition.id, committed.edition.id);
 });

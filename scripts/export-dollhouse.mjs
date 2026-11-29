@@ -32,10 +32,12 @@ export const DOLLHOUSE_KIT_ENTRYPOINTS = Object.freeze([
 
 export const DOLLHOUSE_NATIVE_SKILL_ENTRYPOINTS = Object.freeze([
   'dollhouse/lineage/source-records.json',
+  'docs/DOLLHOUSE_COMMISSION_RECORD.md',
   '.agents/skills/dollhouse-design/SKILL.md',
   '.agents/skills/dollhouse-design/references/authoring-cycle.md',
   '.agents/skills/dollhouse-design/references/selectable-instruments.md',
   '.agents/skills/dollhouse-design/references/firebreak-and-provenance.md',
+  '.agents/skills/dollhouse-design/references/scholarly-calculus-of-absence.md',
   '.agents/skills/dollhouse-audit/SKILL.md',
   '.agents/skills/dollhouse-audit/references/cli.md',
   '.agents/skills/dollhouse-audit/references/examples.md',
