@@ -25,6 +25,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, existsSync, realpathSync } from 'node:fs';
 import { resolve, relative, isAbsolute, dirname } from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { applyDollhouseCommissionCommand } from './dollhouse-commission-store.js';
 import { runDollhouseSkillAudit, resolveCurrentSourceRevision } from './dollhouse-skill-dispatcher.js';
 import {
   serializeWithProfile,
@@ -1183,10 +1184,49 @@ export function normalizeCommission(raw = {}) {
  * Executes the generative authoring cycle.
  */
 export async function runDollhouseDesignCycle(commissionInput = {}, options = {}) {
+  const envelope = commissionInput.commission_record;
+  let admission = null;
+  let resolvedReferences;
+  if (envelope !== undefined) {
+    if (!['PREPARE_DESIGN', 'MATERIALIZE'].includes(envelope?.command?.action)) {
+      throw new TypeError('Design requires a signed preparation or materialization command');
+    }
+    admission = await applyDollhouseCommissionCommand(envelope, options.commissionStore);
+    if (admission.status !== 'PERMITTED') {
+      return deepFreeze({ schema: DOLLHOUSE_DESIGN_SCHEMA, commission_record: admission });
+    }
+    commissionInput = {
+      ...admission.version.design,
+      commission_id: admission.version.lineage_id,
+      historical_references: admission.writer_sources.map(({ relation, evidence }) => ({
+        reference_id: relation.reference_id, source_path: evidence.locator, source_revision: evidence.source_revision,
+        classification: relation.classification, provenance_class: relation.provenance_class, summary: relation.purpose
+      }))
+    };
+    resolvedReferences = admission.writer_sources.map(({ relation, evidence, original_base64 }) => {
+      const bytes = Buffer.from(original_base64, 'base64');
+      return {
+        ...relation,
+        source_path: evidence.locator,
+        source_revision: evidence.source_revision,
+        sha256: evidence.byte_id,
+        byte_count: bytes.length,
+        summary: relation.purpose,
+        resolution_status: 'RESOLVED',
+        resolved: true,
+        source_available: true,
+        included_in_writer_handoff: true,
+        delivered_to_writer: null,
+        opened_by_writer: null,
+        manifested_in_edition: null,
+        full_content: evidence.media_type.startsWith('text/') ? new TextDecoder('utf-8', { fatal: true }).decode(bytes) : null,
+        ...(evidence.media_type.startsWith('text/') ? {} : { full_content_base64: original_base64 }),
+        media_type: evidence.media_type
+      };
+    });
+  }
   const commission = normalizeCommission(commissionInput);
-
-  // 1. RESOLVE HISTORICAL REFERENCES (Pre-M6 Reference Resolution - Fail-Closed on BINDING)
-  const resolvedReferences = resolveHistoricalReferences(commission.historical_references, options);
+  resolvedReferences ??= resolveHistoricalReferences(commission.historical_references, options);
 
   // 2. SELECT INSTRUMENTS
   const instruments = commission.instruments.map(id => AVAILABLE_INSTRUMENTS[id]);
@@ -1221,6 +1261,16 @@ export async function runDollhouseDesignCycle(commissionInput = {}, options = {}
       { verb: 'STABILIZATION', action: 'Anchored final form with inspectable boundaries and human closure' }
     ]
   };
+
+  if (admission) {
+    primaryMaterialization.operative_verbs = [
+      { verb: 'PROPAGATION', action: `Develop the commission through the proposals ${candidateA.concept_title} and ${candidateB.concept_title}` },
+      { verb: 'COMPRESSION', action: 'Retain path-sensitive distinctions without decorative surplus' },
+      { verb: 'COUPLING', action: 'Bind human coordinates into mutually consequential pairs' },
+      { verb: 'TRANSITION', action: 'Shift projection into the declared medium and preserve assigned invariants' },
+      { verb: 'STABILIZATION', action: 'Anchor the form with inspectable boundaries and human closure' }
+    ].map(directive => ({ ...directive, status: 'DIRECTIVE_ISSUED' }));
+  }
 
   // 4. REFRACT (Controlled Counterfactual Variant)
   const defaultRefractiveProfiles = {
@@ -1462,6 +1512,14 @@ export async function runDollhouseDesignCycle(commissionInput = {}, options = {}
         roles_requested: auditResult.machine_receipt?.roles_requested || auditRoles,
         roles_executed: auditResult.machine_receipt?.roles_executed || [],
         active_roles: auditResult.machine_receipt?.orchestrator?.active_roles || auditResult.machine_receipt?.roles_executed || [],
+        ...(admission ? {
+          nested_extension_holds: auditResult.machine_receipt?.nested_extension_holds ?? [],
+          overall_decision: auditResult.machine_receipt?.overall_decision
+            ?? (auditResult.exit_code === 0 ? 'SUPPORTED' : 'HELD'),
+          operation: {
+            operation_id: admission.operation_id, decisions: admission.decisions, blockers: admission.blockers
+          }
+        } : {}),
         missing_inputs: auditResult.machine_receipt?.missing_inputs || [],
         detected_infractions: auditResult.machine_receipt?.detected_infractions || [],
         specialist_findings: auditResult.machine_receipt?.specialist_findings || [],
@@ -1483,6 +1541,29 @@ export async function runDollhouseDesignCycle(commissionInput = {}, options = {}
     version: DOLLHOUSE_DESIGN_VERSION,
     commission_id: commission.commission_id,
     commission_digest: commission.commission_digest,
+    ...(admission ? {
+      commission_record: {
+        status: 'PERMITTED',
+        lineage_id: admission.version.lineage_id,
+        version_id: admission.version.id,
+        execution_attempt_id: admission.attempt.id,
+        operation_id: admission.operation_id,
+        decisions: admission.decisions,
+        blockers: admission.blockers,
+        execution: {
+          state: 'EXECUTED', operations: ['CANDIDATES_DERIVED', 'REFRACTION_DIRECTIVE_CONSTRUCTED'],
+          attempt_id: admission.attempt.id
+        },
+        selection: {
+          mechanism: 'FIRST_SLOT',
+          selected: candidateA.id,
+          assigned_by: commission.candidate_overrides ? admission.version.design_assigned_by : null,
+          formal_consequence: candidateA.medium_consequence
+        },
+        delivered_edition: null,
+        witnessed_effects: []
+      }
+    } : {}),
     seed: commission.seed,
     medium: commission.medium,
     human_coordinates: commission.human_coordinates,

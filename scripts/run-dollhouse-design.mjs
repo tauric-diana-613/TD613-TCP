@@ -164,7 +164,10 @@ async function main() {
       console.log(JSON.stringify(receipt, null, 2));
     }
 
-    if (format === 'human' || format === 'both') {
+    if ((format === 'human' || format === 'both') && !receipt.primary_materialization) {
+      console.log(JSON.stringify(receipt.commission_record, null, 2));
+    }
+    if ((format === 'human' || format === 'both') && receipt.primary_materialization) {
       console.log('\n======================================================');
       console.log(`  𝌋 TD613 DOLLHOUSE DESIGN RETURN · ${receipt.commission_id}`);
       console.log('======================================================');
@@ -198,6 +201,10 @@ async function main() {
           console.log(`Infractions:          ${receipt.scientific_companion_audit.detected_infractions.join(', ')}`);
         }
       }
+      if (receipt.commission_record) {
+        console.log('\n--- SCOPED COMMISSION RECORD ---');
+        console.log(JSON.stringify(receipt.commission_record, null, 2));
+      }
       console.log('\n--- GOVERNANCE & AUTHORITY ---');
       console.log(`Discourse Mode:       ${receipt.governance.discourse_mode}`);
       console.log(`Scientific Proof:     ${receipt.governance.scientific_proof}`);
@@ -211,7 +218,7 @@ async function main() {
       console.log(`Design receipt written to: ${outputPath}`);
     }
 
-    process.exit(0);
+    process.exit(['HELD', 'STALE'].includes(receipt.commission_record?.status) ? 1 : 0);
   } catch (err) {
     console.error(`Design execution failed: ${err.message}`);
     process.exit(1);

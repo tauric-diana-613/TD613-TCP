@@ -73,6 +73,7 @@ import {
   createDollhouseCaseDossier,
   DOLLHOUSE_CASE_DOSSIER_SCHEMA
 } from './dollhouse-case-dossier.js';
+import { applyDollhouseCommissionCommand } from './dollhouse-commission-store.js';
 import { DOLLHOUSE_AGENT_REGISTRY } from './dollhouse-agent-registry.js';
 
 export const DOLLHOUSE_SKILL_AUDIT_SCHEMA = 'td613.dollhouse.skill-audit/v1.0';
@@ -798,6 +799,16 @@ function compileHumanReceipt(machineReceipt) {
 
   const decisionBadge = orchestrator?.decision === 'SUPPORTED' ? '🟢 SUPPORTED' : '🔴 HELD';
   const consensusText = orchestrator?.consensus || 'NONE';
+  const scoped = machineReceipt.commission_record;
+  const scopedSummary = scoped ? [
+    '## Commission record',
+    `Record status: ${scoped.status}`,
+    ...(scoped.ruling ? [`Ruling ${scoped.ruling.id}: ${scoped.ruling.disposition} (${scoped.ruling.reason})`] : []),
+    ...(scoped.decisions ?? []).map(decision =>
+      `- Claim ${decision.claim_id}: ${decision.disposition}, ${decision.permits ? 'prerequisite satisfied' : 'blocks use'} (${decision.reason})`),
+    ...(scoped.blockers ?? []).filter(blocker => blocker.relation_id).map(blocker =>
+      `- Source relation ${blocker.relation_id}: ${blocker.reason}`)
+  ].join('\n\n') : '';
 
   const rows = specialist_findings.map(f => {
     const verdictBadge = f.verdict === 'SUPPORTED' ? '✓ SUPPORTED' : (f.verdict === 'HELD' ? '✖ HELD' : '○ NOT_EVALUATED');
@@ -844,6 +855,8 @@ function compileHumanReceipt(machineReceipt) {
 
 ---
 
+${scopedSummary}
+
 ## 2. Examination Scope & Inputs
 
 - **Roles Requested:** ${roles_requested.map(r => `\`${r}\``).join(', ')}
@@ -888,7 +901,7 @@ ${questionsList}
 ## 6. What Would Resolve the Hold
 
 ${orchestrator?.decision === 'SUPPORTED'
-  ? '_All active specialist invariants verified. No open holds._'
+  ? '_Primary specialist invariants supported. See nested holds and any scoped decision above._'
   : (detected_infractions.map(i => {
       if (i.includes('PEDAGOGUE') || i.includes('CADENCE')) return '- **Pedagogue Hold:** Restore canonical order NOTICE < ACT < WORLD_ANSWERS < NAME and ensure returned-work navigation routes do not trap the operator.';
       if (i.includes('APERTURE') || i.includes('NUMERICAL') || i.includes('NOISE')) return '- **Aperture Hold:** Ensure operator matrix is numerically well-conditioned and noise covariance is symmetric positive-definite. Do not treat URL hash as DOM admission.';
@@ -963,6 +976,15 @@ function classifySpecialistDefect(roleInput, evalResult, evidence_class, options
  * @returns {Promise<{ machine_receipt: Object, human_receipt: string, orchestrator_decision?: string, exit_code: number, write_error?: Error }>}
  */
 export async function runDollhouseSkillAudit(input = {}, callerOptions = {}) {
+  let commissionRecord = null;
+  if (Object.hasOwn(input, 'commission_record')) {
+    const envelope = input.commission_record;
+    if (!envelope || ['PREPARE_DESIGN', 'MATERIALIZE'].includes(envelope?.command?.action)) {
+      throw new TypeError('Use the Design entry point for preparation and materialization');
+    }
+    // Only the host may inject a preconfigured store. JSON audit options are caller data.
+    commissionRecord = await applyDollhouseCommissionCommand(envelope, callerOptions.commissionStore);
+  }
   const startTime = Date.now();
   const detected_infractions_set = new Set();
   const unresolved_questions = [];
@@ -1175,7 +1197,10 @@ export async function runDollhouseSkillAudit(input = {}, callerOptions = {}) {
 
       // Call canonical harness specialist executor
       const evalResult = executeSpecialistRole(role, roleInput, options);
-      const extensions = executeSpecialistExtensions(role, roleInput, options);
+      const domainExtensions = executeSpecialistExtensions(role, roleInput, options);
+      const extensions = evalResult.action_evaluation
+        ? { ...domainExtensions, action_evaluation: evalResult.action_evaluation }
+        : domainExtensions;
 
       let activeVerdict = evalResult.verdict;
       let activeStatus = evalResult.status;
@@ -1265,7 +1290,7 @@ export async function runDollhouseSkillAudit(input = {}, callerOptions = {}) {
         }
 
         // FADT extensions
-        if (extensions.fiber_bounds) {
+        if (extensions.fiber_bounds && !extensions.action_evaluation) {
           if (extensions.fiber_bounds.irreducible_gap_cardinality > 0 && roleInput.attempts_unconditioned_action) {
             activeVerdict = 'HELD';
             activeStatus = 'VIOLATION_DETECTED';
@@ -1503,6 +1528,7 @@ export async function runDollhouseSkillAudit(input = {}, callerOptions = {}) {
     }
   }
 
+  if (commissionRecord?.status === 'HELD' || commissionRecord?.status === 'STALE') overallDecision = 'HELD';
   const detected_infractions = [...detected_infractions_set];
   const duration = Date.now() - startTime;
   const invocation_id = `dollhouse-audit-${Date.now()}-${createHash('sha256').update(source_revision + task_scope).digest('hex').slice(0, 8)}`;
@@ -1551,6 +1577,7 @@ export async function runDollhouseSkillAudit(input = {}, callerOptions = {}) {
       CURRENT_HEAD_SOURCE_EQUIVALENCE_VERIFIED_OR_HELD: Boolean(sourceValidation.current_head_source_equivalence_verified || sourceValidation.is_exact_checkout_match) ? 'VERIFIED' : 'HELD'
     },
     nested_extension_holds: orchestrator?.nested_extension_holds || [],
+    ...(commissionRecord ? { commission_record: commissionRecord, overall_decision: overallDecision } : {}),
     is_historical_commit_only: Boolean(sourceValidation.is_historical_commit_only),
     task_scope,
     evidence_class,
