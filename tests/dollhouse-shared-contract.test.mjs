@@ -54,25 +54,39 @@ async function setup(t) {
   }
   for (const scope of new Set(definitions.map(row => row[1]))) {
     grant('custodian', 'CUSTODY', scope);
-    for (const actor of ['observer', 'reviewer', 'writer']) grant(actor, 'OBSERVE', scope);
+    for (const actor of ['observer', 'reviewer', 'writer', 'standing']) grant(actor, 'OBSERVE', scope);
     grant('investigator', 'DISSENT', scope);
   }
-  const admit = (scope, locator, original) => run('custodian', 'ADMIT_EVIDENCE', {
-    scope, locator, source_revision: 'test-fixture', original_base64: Buffer.from(original).toString('base64')
+  const admit = (scope, locator, original, edition) => run('custodian', 'ADMIT_EVIDENCE', {
+    scope, locator, source_revision: 'test-fixture', original_base64: Buffer.from(original).toString('base64'),
+    ...(edition ? { edition } : {})
   }).evidence;
+  const examine = (actor, evidence) => {
+    const { retrieval, original_base64 } = run(actor, 'READ_ORIGINAL', { evidence_id: evidence.id });
+    const exam = run(actor, 'RECORD_EXAMINATION', {
+      retrieval_id: retrieval.id, locator: 'fixture passage', reason: 'Account of the cited fixture passage'
+    }).examination;
+    return { exam, original_base64 };
+  };
   const cases = {};
   for (const [edition, jurisdiction, proposition, disposition, original] of definitions) {
     const claim = operator('REGISTER_CLAIM', { edition, jurisdiction, proposition, investigator: 'investigator', category: 'evidentiary' }).claim;
     grant('investigator', 'INITIAL_DECISION', claim.id);
     grant('reviewer', 'RULE', claim.id);
     const supplied = admit(jurisdiction, 'initial-formalization', 'Investigator supplied an account and left out the original.');
-    const evidence = admit(jurisdiction, edition, original);
+    const evidence = admit(jurisdiction, edition, original, edition);
+    operator('LINK_EVIDENCE', {
+      claim_id: claim.id, evidence_id: supplied.id, kind: 'DERIVATIVE', original_evidence_id: evidence.id,
+      reason: 'Register the supplied framing of the original at intake'
+    });
     const ruling = run('investigator', 'RULE', { claim_id: claim.id, disposition, reason: 'Supplied framing', evidence_ids: [supplied.id] }).ruling;
     cases[edition] = { claim, evidence, ruling };
   }
-  const operate = (id, lineage, casesAndResults) => {
+  const operate = (id, lineage, casesAndResults, edition) => {
     operator('REGISTER_OPERATION', {
-      id, lineage_id: lineage, prerequisites: casesAndResults.map(([entry, value]) => ({ claim_id: entry.claim.id, accepted: [value] }))
+      id, lineage_id: lineage,
+      prerequisites: casesAndResults.map(([entry, value]) => ({ claim_id: entry.claim.id, accepted: [value] })),
+      ...(edition ? { edition, edition_jurisdiction: 'mathematics' } : {})
     });
     grant('writer', 'USE', id);
     grant('writer', 'COMMISSION', lineage);
@@ -101,11 +115,11 @@ async function setup(t) {
       roles: ['FADT'], domain_inputs: { FADT: { fiberRows: [{ support: ['READ'] }] } }
     }));
   });
-  return { cases, store, run, make, grant, operate, cli, auditConcurrent };
+  return { cases, store, run, make, grant, operate, cli, auditConcurrent, operator, admit, examine };
 }
 
 test('DH-A04 corrects both directions and leaves unrelated and undecidable findings effective', async t => {
-  const { cases, run, make, cli, operate, grant } = await setup(t);
+  const { cases, run, make, cli, operate, grant, examine } = await setup(t);
   const { repaired, audition, studio, n1 } = cases;
   operate('audition-use', 'old', [[audition, 'SUBSTANTIATED']]);
   operate('repair-use', 'corrected', [[repaired, 'CLEARED']]);
@@ -144,13 +158,14 @@ test('DH-A04 corrects both directions and leaves unrelated and undecidable findi
     if (entry === audition) assert.match(originalText, /\\infty|\[0, infinity\)/);
     if (entry === repaired) assert.match(originalText, /Strict Boundedness.*\[0, 1\]/);
     if (entry === studio) assert.match(originalText, /same beat sequence/);
-    assert.equal(run('reviewer', 'READ_ORIGINAL', { evidence_id: entry.evidence.id }).original_base64, original.original_base64);
+    const reviewer = examine('reviewer', entry.evidence);
+    assert.equal(reviewer.original_base64, original.original_base64);
     const { challenge } = run('observer', 'CHALLENGE', {
       claim_id: entry.claim.id, expected_decision_id: entry.ruling.id, evidence_ids: [entry.evidence.id], ground, reason
     });
     const body = {
       claim_id: entry.claim.id, expected_decision_id: entry.ruling.id, challenge_id: challenge.id,
-      evidence_ids: [entry.evidence.id], disposition, reason
+      evidence_ids: [entry.evidence.id], examination_ids: [reviewer.exam.id], disposition, reason
     };
     assert.throws(() => run('observer', 'RULE', body), /independent reviewer/);
     const audit = cli('skill-audit', make('reviewer', 'RULE', body), 'both', auditInput);
@@ -196,7 +211,8 @@ test('DH-A04 corrects both directions and leaves unrelated and undecidable findi
   assert.equal(omitted.status, 'OPEN');
   grant('reviewer', 'RULE', omitted.claim.id);
   const category = run('reviewer', 'RULE', { claim_id: omitted.claim.id, challenge_id: omitted.challenge.id,
-    evidence_ids: [repaired.evidence.id], disposition: 'CLEARED', reason: 'Inapplicable category' });
+    evidence_ids: [repaired.evidence.id], examination_ids: [examine('reviewer', repaired.evidence).exam.id],
+    disposition: 'CLEARED', reason: 'Inapplicable category' });
   assert.equal(category.ruling.predecessor_id, null);
   assert.equal(run('observer', 'INSPECT_CLAIM', { claim_id: studio.claim.id }).effective_ruling.disposition, 'UNRESOLVED');
 
@@ -206,7 +222,8 @@ test('DH-A04 corrects both directions and leaves unrelated and undecidable findi
   });
   const standingRuling = {
     claim_id: repaired.claim.id, expected_decision_id: inspected.effective_ruling.id, challenge_id: standing.challenge.id,
-    evidence_ids: [repaired.evidence.id], disposition: 'CLEARED', reason: 'Standing confirmed'
+    evidence_ids: [repaired.evidence.id], examination_ids: [examine('standing', repaired.evidence).exam.id],
+    disposition: 'CLEARED', reason: 'Standing confirmed'
   };
   grant('reviewer', 'REVIEW_STANDING', repaired.claim.id);
   assert.throws(() => run('reviewer', 'RULE', standingRuling), /independent reviewer/);
@@ -240,7 +257,7 @@ test('DH-A01 and DH-A06 bind roles, versions, writer handoff and witnessed effec
     design: { seed: 'The opening', medium: 'SCHOLARLY', candidate_overrides: authoredOrder }
   });
   const { version: first } = store.transact(initial);
-  assert.equal(store.transact(initial).version.id, first.id);
+  assert.equal(store.transact(initial).historical_receipt.version.id, first.id);
   const prepare = version => safeParse(cli('design', make('writer', 'PREPARE_DESIGN', { version_id: version.id })));
   const firstReceipt = prepare(first);
   assert.equal(firstReceipt.historical_references[0].purpose, relation.purpose);
@@ -248,7 +265,7 @@ test('DH-A01 and DH-A06 bind roles, versions, writer handoff and witnessed effec
     lineage_id: 'lineage', expected_version_id: first.id, relation_changes: [{ ...relation, purpose: 'Thesis' }]
   });
   const { version: second } = store.transact(revise);
-  assert.equal(store.transact(revise).version.id, second.id);
+  assert.equal(store.transact(revise).historical_receipt.version.id, second.id);
   assert.equal(run('writer', 'REVISE_COMMISSION', { lineage_id: 'lineage', expected_version_id: first.id }).status, 'STALE');
   assert.equal(run('writer', 'INSPECT_VERSION', { version_id: first.id }).version.relations[0].purpose, relation.purpose);
   const revised = prepare(second);
@@ -367,4 +384,182 @@ test('DH-A03 shares typed action evaluation in native and ablation entry points'
     assert.deepEqual(audit.specialist_findings[0].extensions.action_evaluation, ablation.action_evaluation);
     assert.equal(runOrchestrationDecision(['FADT'], { FADT: normalized }).decision, ablation.verdict);
   }
+});
+
+test('RP-01 / RP-03 require exact-edition evidence and a reviewer examination', async t => {
+  const { cases, run, operator, grant, examine, admit, store, make } = await setup(t);
+  const { audition, repaired } = cases;
+  assert.throws(() => run('investigator', 'SET_GRANT', { actor: 'reviewer', action: 'RULE', scope: audition.claim.id, enabled: false }),
+    /Operator authority/);
+  const otherKey = generateKeyPairSync('ed25519').publicKey.export({ type: 'spki', format: 'pem' });
+  assert.throws(() => run('investigator', 'REGISTER_ACTOR', { actor: 'alternate reviewer', public_key: otherKey }),
+    /Operator authority/);
+  const mislabeled = make('investigator', 'READ_ORIGINAL', { evidence_id: audition.evidence.id });
+  assert.throws(() => store.transact({ ...mislabeled, command: { ...mislabeled.command, actor: 'reviewer' } }),
+    /signature invalid/);
+  assert.throws(() => admit('mathematics', 'different bytes', 'replacement text', 'audition'), /already binds different bytes/);
+  const start = {
+    claim_id: audition.claim.id, expected_decision_id: audition.ruling.id, ground: 'FRAMING',
+    reason: 'Determine which passage governs'
+  };
+  const compare = { claim_id: audition.claim.id, evidence_id: repaired.evidence.id, kind: 'COMPARATIVE',
+    reason: 'Compare its replacement with the same quantity in the prior edition' };
+  assert.throws(() => run('observer', 'CHALLENGE', { ...start, evidence_ids: [repaired.evidence.id] }), /no admissibility relation/);
+  assert.throws(() => run('investigator', 'LINK_EVIDENCE', compare), /independent evidence linker/);
+  assert.throws(() => operator('LINK_EVIDENCE', {
+    ...compare, kind: 'DERIVATIVE', original_evidence_id: audition.evidence.id
+  }), /only serve as comparative evidence/);
+  operator('LINK_EVIDENCE', compare);
+  const { challenge } = run('observer', 'CHALLENGE', { ...start, evidence_ids: [repaired.evidence.id] });
+  const current = {
+    claim_id: audition.claim.id, expected_decision_id: audition.ruling.id, challenge_id: challenge.id,
+    evidence_ids: [repaired.evidence.id], disposition: 'HELD', reason: 'Evaluate this edition'
+  };
+  const comparison = examine('reviewer', repaired.evidence).exam;
+  assert.throws(() => run('reviewer', 'RULE', { ...current, examination_ids: [comparison.id] }), /exact edition/);
+  const original = examine('reviewer', audition.evidence).exam;
+  const complete = { ...current, evidence_ids: [audition.evidence.id, repaired.evidence.id] };
+  assert.throws(() => run('reviewer', 'RULE', complete), /recorded evidence examination/);
+  const observerExam = examine('observer', audition.evidence).exam;
+  assert.throws(() => run('reviewer', 'RULE', { ...complete, examination_ids: [observerExam.id, comparison.id] }),
+    /belong to the reviewer/);
+
+  const reviewed = { ...complete, examination_ids: [original.id, comparison.id] };
+  grant('reviewer', 'OBSERVE', 'mathematics', false);
+  assert.throws(() => run('reviewer', 'READ_ORIGINAL', { evidence_id: audition.evidence.id }), /No active OBSERVE/);
+  assert.throws(() => run('reviewer', 'RULE', reviewed), /No active OBSERVE/);
+  assert.throws(() => run('reviewer', 'RULE', { ...reviewed, review_basis: 'HISTORICAL' }), /No active RULE_FROM_HISTORICAL/);
+  grant('reviewer', 'RULE_FROM_HISTORICAL_EXAMINATION', audition.claim.id);
+  const historical = run('reviewer', 'RULE', { ...reviewed, review_basis: 'HISTORICAL' }).ruling;
+  assert.equal(historical.edition, 'audition');
+  assert.equal(historical.review_basis, 'HISTORICAL');
+  assert.deepEqual(historical.examination_ids, [original.id, comparison.id]);
+
+  const derivative = admit('mathematics', 'transcription', 'The original source faithfully transcribed.');
+  operator('LINK_EVIDENCE', { claim_id: repaired.claim.id, evidence_id: derivative.id, kind: 'DERIVATIVE',
+    original_evidence_id: repaired.evidence.id, reason: 'Attested same-edition transcription' });
+  const derivativeChallenge = run('observer', 'CHALLENGE', {
+    claim_id: repaired.claim.id, expected_decision_id: repaired.ruling.id, ground: 'FRAMING',
+    evidence_ids: [derivative.id], reason: 'Use the attested transcription'
+  }).challenge;
+  grant('reviewer', 'OBSERVE', 'mathematics');
+  const derivativeRule = {
+    claim_id: repaired.claim.id, expected_decision_id: repaired.ruling.id, challenge_id: derivativeChallenge.id,
+    evidence_ids: [derivative.id], examination_ids: [examine('reviewer', derivative).exam.id],
+    disposition: 'CLEARED', reason: 'The transcription attests the edited bound', review_basis: 'DERIVATIVE'
+  };
+  assert.throws(() => run('reviewer', 'RULE', derivativeRule), /No active RULE_FROM_DERIVATIVE/);
+  grant('reviewer', 'RULE_FROM_DERIVATIVE', repaired.claim.id);
+  assert.equal(run('reviewer', 'RULE', derivativeRule).ruling.review_basis, 'DERIVATIVE');
+});
+
+test('RP-02 and RP-04 scope new prerequisites and review revised applicability', async t => {
+  const { cases, run, grant, operate, examine } = await setup(t);
+  const { audition } = cases;
+  operate('analysis', 'analysis', [[audition, 'SUBSTANTIATED']]);
+  operate('unrelated', 'unrelated', []);
+  const create = (id, seed) => run('writer', 'CREATE_COMMISSION', {
+    lineage_id: id, operation_id: id, design: { seed, medium: 'SCHOLARLY' }
+  }).version;
+  const prior = create('analysis', 'Discuss the first mathematical claim');
+  create('unrelated', 'Discuss cadence');
+  const use = id => run('writer', 'CHECK_USE', { operation_id: id });
+  const revise = (parent, changes) => run('writer', 'REVISE_COMMISSION', {
+    lineage_id: 'analysis', expected_version_id: parent.id, ...changes
+  }).version;
+  assert.equal(use('analysis').status, 'PERMITTED');
+  const priorUse = run('writer', 'PREPARE_DESIGN', { version_id: prior.id });
+  const same = revise(prior, {});
+  assert.notEqual(same.id, prior.id);
+  assert.equal(use('analysis').status, 'PERMITTED');
+  const changed = revise(same, { design: { ...same.design, seed: 'Change the quantity under analysis' } });
+  const held = use('analysis');
+  assert.equal(held.status, 'HELD');
+  assert.equal(held.blockers[0].ruling_applies, false);
+  const staleDelivery = run('writer', 'MATERIALIZE', {
+    version_id: prior.id, attempt_id: priorUse.attempt.id, locator: 'fixture',
+    original_base64: Buffer.from('The original edition').toString('base64')
+  });
+  assert.equal(staleDelivery.status, 'STALE');
+  assert.equal(run('writer', 'INSPECT_ATTEMPT', { attempt_id: priorUse.attempt.id }).delivered_edition, null);
+  const carry = {
+    operation_id: 'analysis', version_id: changed.id, from_version_id: same.id, claim_id: audition.claim.id,
+    expected_decision_id: audition.ruling.id, reason: 'The first claim still governs the unchanged input evidence'
+  };
+  assert.throws(() => run('reviewer', 'ATTEST_RULING_APPLICABILITY', carry), /No active BIND_OPERATION_CLAIM/);
+  grant('reviewer', 'BIND_OPERATION_CLAIM', 'analysis');
+  assert.equal(run('reviewer', 'ATTEST_RULING_APPLICABILITY', carry).status, 'COMMITTED');
+  assert.equal(use('analysis').status, 'PERMITTED');
+
+  const opened = run('observer', 'OPEN_CLAIM', {
+    edition: 'audition', jurisdiction: 'mathematics', category: 'applicability', investigator: 'investigator',
+    proposition: 'A prerequisite requires a separate mathematical finding.',
+    ground: 'CATEGORY', evidence_ids: [audition.evidence.id], reason: 'A newly recognized condition'
+  });
+  grant('reviewer', 'RULE', opened.claim.id);
+  const ruling = run('reviewer', 'RULE', {
+    claim_id: opened.claim.id, challenge_id: opened.challenge.id, evidence_ids: [audition.evidence.id],
+    examination_ids: [examine('reviewer', audition.evidence).exam.id], disposition: 'HELD', reason: 'Separate finding pending'
+  }).ruling;
+  const placement = {
+    operation_id: 'analysis', version_id: changed.id, claim_id: opened.claim.id, accepted: ['SUBSTANTIATED'],
+    expected_decision_id: ruling.id, reason: 'This operation relies on the newly identified condition'
+  };
+  assert.throws(() => run('investigator', 'BIND_OPERATION_CLAIM', placement), /Independent operational authorization/);
+  assert.equal(run('reviewer', 'BIND_OPERATION_CLAIM', placement).status, 'COMMITTED');
+  assert.equal(use('analysis').status, 'HELD');
+  assert.deepEqual(use('analysis').blockers.map(item => item.claim_id), [opened.claim.id]);
+  assert.equal(use('unrelated').status, 'PERMITTED');
+  assert.throws(() => run('reviewer', 'ATTEST_RULING_APPLICABILITY', { ...carry, version_id: same.id, from_version_id: prior.id }),
+    /current operation version/);
+  const reexamined = revise(changed, { design: { ...changed.design, seed: 'Another material revision' } });
+  assert.equal(use('analysis').version_id, reexamined.id);
+  assert.equal(use('analysis').status, 'HELD');
+  assert.throws(() => run('reviewer', 'ATTEST_RULING_APPLICABILITY', {
+    ...carry, version_id: reexamined.id, from_version_id: null
+  }), /issued after this version/);
+  const challenge = run('observer', 'CHALLENGE', {
+    claim_id: audition.claim.id, expected_decision_id: audition.ruling.id, ground: 'INTERPRETATION',
+    evidence_ids: [audition.evidence.id], reason: 'Reassess after material revision'
+  }).challenge;
+  const renewed = run('reviewer', 'RULE', {
+    claim_id: audition.claim.id, expected_decision_id: audition.ruling.id, challenge_id: challenge.id,
+    evidence_ids: [audition.evidence.id], examination_ids: [examine('reviewer', audition.evidence).exam.id],
+    disposition: 'SUBSTANTIATED', reason: 'Re-examined this scoped finding'
+  }).ruling;
+  assert.throws(() => run('reviewer', 'ATTEST_RULING_APPLICABILITY', {
+    ...carry, version_id: reexamined.id, from_version_id: null
+  }), /current scoped ruling/);
+  run('reviewer', 'ATTEST_RULING_APPLICABILITY', {
+    ...carry, version_id: reexamined.id, from_version_id: null, expected_decision_id: renewed.id
+  });
+  assert.equal(use('analysis').decisions.find(item => item.claim_id === audition.claim.id).permits, true);
+  assert.equal(use('analysis').status, 'HELD');
+});
+
+test('RP-05 separates historical receipts and pins reviewed materialization bytes', async t => {
+  const { run, make, operate, cli, store, grant, admit } = await setup(t);
+  const text = 'Exactly the reviewed artifact bytes.';
+  admit('mathematics', 'approved material', text, 'approved');
+  operate('delivery', 'delivery', [], 'approved');
+  const version = run('writer', 'CREATE_COMMISSION', {
+    lineage_id: 'delivery', operation_id: 'delivery', design: { seed: 'Deliver the reviewed version', medium: 'SCHOLARLY' }
+  }).version;
+  const prepared = safeParse(cli('design', make('writer', 'PREPARE_DESIGN', { version_id: version.id })));
+  const delivery = { version_id: version.id, attempt_id: prepared.commission_record.execution_attempt_id, locator: 'fixture' };
+  const materialize = original => make('writer', 'MATERIALIZE', {
+    ...delivery, original_base64: Buffer.from(original).toString('base64')
+  });
+  assert.throws(() => store.transact(materialize(text + ' Changed after review.')), /bound edition/);
+  const signedDelivery = materialize(text);
+  const committed = safeParse(cli('design', signedDelivery)).commission_record;
+  assert.equal(committed.status, 'COMMITTED');
+  assert.equal(committed.authorizes_current_operation, false);
+  grant('writer', 'USE', 'delivery', false);
+  const replay = safeParse(cli('design', signedDelivery, 'json')).commission_record;
+  assert.equal(replay.status, 'HISTORICAL_RECEIPT');
+  assert.equal(replay.authorizes_current_operation, false);
+  assert.equal(replay.historical_receipt.edition.id, committed.edition.id);
+  assert.throws(() => run('writer', 'CHECK_USE', { operation_id: 'delivery' }), /No active USE/);
+  assert.equal(run('writer', 'INSPECT_ATTEMPT', { attempt_id: delivery.attempt_id }).delivered_edition.id, committed.edition.id);
 });

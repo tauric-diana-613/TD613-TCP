@@ -65,6 +65,88 @@ function claimRecord(body) {
   return { ...identified({ proposition, edition, jurisdiction, category }), investigator };
 }
 
+function editionSource(records, edition, jurisdiction) {
+  return records.get('edition', edition) ?? records.get('edition_source', canonical([jurisdiction, edition]));
+}
+
+function evidenceRelation(records, claim, item) {
+  requireRecord(item.scope === claim.jurisdiction, 'Evidence outside claim jurisdiction');
+  const edition = editionSource(records, claim.edition, claim.jurisdiction);
+  if (item.edition === claim.edition && edition?.byte_id === item.byte_id) return 'ORIGINAL';
+  const relation = records.get('evidence_relation', canonical([claim.id, item.id]));
+  requireRecord(relation, 'Evidence has no admissibility relation to the exact claim and edition');
+  return relation.kind;
+}
+
+function evidenceSnapshot(records, claim, ids) {
+  requireRecord(Array.isArray(ids) && ids.length > 0 && new Set(ids).size === ids.length, 'A unique evidence snapshot is required');
+  return ids.map(id => {
+    const item = lookup(records, 'evidence', id);
+    const relevance = evidenceRelation(records, claim, item);
+    const relation = relevance === 'ORIGINAL' ? null : records.get('evidence_relation', canonical([claim.id, item.id]));
+    return { ...item, relevance, relation_id: relation?.id ?? null };
+  });
+}
+
+function linkEvidence(context) {
+  const { records, command, body, now } = context;
+  const claim = lookup(records, 'claim', body.claim_id);
+  const item = lookup(records, 'evidence', body.evidence_id);
+  requireRecord(command.actor === 'operator' || command.actor !== claim.investigator, 'An independent evidence linker is required');
+  if (command.actor !== 'operator') {
+    activeGrant(records, command.actor, 'LINK_EVIDENCE', claim.id, now);
+    activeGrant(records, command.actor, 'OBSERVE', item.scope, now);
+  }
+  requireRecord(item.scope === claim.jurisdiction && text(body.reason)
+    && ['COMPARATIVE', 'DERIVATIVE'].includes(body.kind), 'Evidence linkage requires scope, relevance and a reason');
+  let subject = null;
+  if (body.kind === 'DERIVATIVE') {
+    requireRecord(item.edition === null || item.edition === claim.edition,
+      'A different edition can only serve as comparative evidence');
+    subject = lookup(records, 'evidence', body.original_evidence_id);
+    requireRecord(evidenceRelation(records, claim, subject) === 'ORIGINAL', 'Derivative requires an exact-edition original');
+  }
+  const relation = identified(addSequence({
+    claim_id: claim.id, edition: claim.edition, evidence_id: item.id, kind: body.kind,
+    original_evidence_id: subject?.id ?? null, reason: body.reason, admitted_by: command.actor
+  }, context));
+  records.add('evidence_relation', canonical([claim.id, item.id]), relation);
+  return { status: 'COMMITTED', relation };
+}
+
+function examination(context) {
+  const { records, command, body, now } = context;
+  const retrieval = lookup(records, 'retrieval', body.retrieval_id);
+  const item = lookup(records, 'evidence', retrieval.evidence_id);
+  requireRecord(retrieval.observer === command.actor && retrieval.byte_id === item.byte_id
+    && text(body.locator) && text(body.reason), 'Examination requires the actor’s own verified retrieval, locator and signed account');
+  activeGrant(records, command.actor, 'OBSERVE', item.scope, now);
+  const record = identified(addSequence({
+    evidence_id: item.id, retrieval_id: retrieval.id, byte_id: item.byte_id,
+    observer: command.actor, locator: body.locator, reason: body.reason
+  }, context));
+  records.add('examination', record.id, record);
+  return { status: 'RECORDED', examination: record };
+}
+
+function reviewExaminations(context, claim, evidence) {
+  const { records, command, body, now } = context;
+  requireRecord(Array.isArray(body.examination_ids) && body.examination_ids.length > 0, 'Review requires a recorded evidence examination');
+  const mode = body.review_basis ?? 'ORIGINAL';
+  requireRecord(['ORIGINAL', 'DERIVATIVE', 'HISTORICAL'].includes(mode), 'Unknown review basis');
+  if (mode === 'DERIVATIVE') activeGrant(records, command.actor, 'RULE_FROM_DERIVATIVE', claim.id, now);
+  if (mode === 'HISTORICAL') activeGrant(records, command.actor, 'RULE_FROM_HISTORICAL_EXAMINATION', claim.id, now);
+  else activeGrant(records, command.actor, 'OBSERVE', claim.jurisdiction, now);
+  const exams = body.examination_ids.map(id => lookup(records, 'examination', id));
+  requireRecord(exams.every(exam => exam.observer === command.actor
+    && evidence.some(item => item.id === exam.evidence_id && item.byte_id === exam.byte_id)),
+    'Examination must belong to the reviewer and bind the submitted evidence bytes');
+  requireRecord(evidence.every(item => exams.some(exam => exam.evidence_id === item.id)), 'Review must account for examination of each cited item');
+  const subject = mode === 'DERIVATIVE' ? 'DERIVATIVE' : 'ORIGINAL';
+  requireRecord(evidence.some(item => item.relevance === subject), 'Review requires evidence concerning the exact edition');
+  return { review_basis: mode, examination_ids: exams.map(exam => exam.id) };
+}
+
 function adjudication(context) {
   const { records, command, body, now } = context;
   const claim = lookup(records, 'claim', body.claim_id);
@@ -85,10 +167,10 @@ function adjudication(context) {
   }
   requireRecord(['SUBSTANTIATED', 'CLEARED', 'HELD', 'UNRESOLVED'].includes(body.disposition) && text(body.reason),
     'A supported disposition and reason are required');
-  requireRecord(Array.isArray(body.evidence_ids) && body.evidence_ids.length > 0, 'An evidence snapshot is required');
-  const evidence = body.evidence_ids.map(id => lookup(records, 'evidence', id));
-  requireRecord(evidence.every(item => item.scope === claim.jurisdiction), 'Evidence outside claim jurisdiction');
+  const evidence = evidenceSnapshot(records, claim, body.evidence_ids);
   requireRecord(!challenge || challenge.evidence_ids.every(id => body.evidence_ids.includes(id)), 'Review must address the challenged evidence');
+  const observation = challenge ? reviewExaminations(context, claim, evidence) : {};
+  requireRecord(challenge || evidence.some(item => item.relevance !== 'COMPARATIVE'), 'Initial ruling requires evidence concerning the exact edition');
   const ruling = identified(addSequence({
     claim_id: claim.id,
     edition: claim.edition,
@@ -96,6 +178,11 @@ function adjudication(context) {
     disposition: body.disposition,
     reason: body.reason,
     evidence_ids: body.evidence_ids,
+    evidence_links: evidence.map(item => ({
+      evidence_id: item.id, byte_id: item.byte_id, relation: item.relevance, relation_id: item.relation_id
+    })),
+    ...observation,
+    evidence_admissibility: 'EDITION_SCOPED',
     challenge_id: challenge?.id ?? null,
     predecessor_id: head?.id ?? null,
     issuer: command.actor
@@ -105,24 +192,93 @@ function adjudication(context) {
   return { status: 'COMMITTED', ruling };
 }
 
-function effectiveUse(records, operationId, actor, now, through) {
+function operationPrerequisites(records, operation) {
+  return [...operation.prerequisites, ...records.list('operation_dependency').filter(item => item.operation_id === operation.id)];
+}
+
+function versionBasis(version) {
+  return digest(commissionCommandBytes({ design: version.design, relations: version.relations }));
+}
+
+function governingDecision(records, claimId) {
+  const ruling = records.get('ruling_head', claimId);
+  // Predecessor stores preserve their rulings as history. Current reliance requires a recorded
+  // edition-specific evidence snapshot supplied under the successor contract.
+  return ruling?.evidence_admissibility === 'EDITION_SCOPED' ? ruling : null;
+}
+
+function operationDependency(context) {
+  const { records, command, body, now } = context;
+  const operation = lookup(records, 'operation', body.operation_id);
+  const version = lookup(records, 'version', body.version_id);
+  const claim = lookup(records, 'claim', body.claim_id);
+  const ruling = governingDecision(records, claim.id);
+  if (command.actor !== 'operator') {
+    requireRecord(command.actor !== claim.investigator, 'Independent operational authorization is required');
+    activeGrant(records, command.actor, 'BIND_OPERATION_CLAIM', operation.id, now);
+    activeGrant(records, command.actor, 'RULE', claim.id, now);
+  }
+  requireRecord(version.operation_id === operation.id && records.get('version_head', version.lineage_id)?.id === version.id,
+    'Applicability must address the current operation version');
+  requireRecord(ruling && ruling.id === body.expected_decision_id && text(body.reason), 'Applicability requires the current scoped ruling and a reason');
+  const prior = operationPrerequisites(records, operation).find(item => item.claim_id === claim.id);
+  if (command.action === 'BIND_OPERATION_CLAIM') {
+    requireRecord(!prior, 'This operation already has the prerequisite');
+    requireRecord(Array.isArray(body.accepted) && body.accepted.length > 0
+      && body.accepted.every(value => ['CLEARED', 'SUBSTANTIATED'].includes(value)), 'Invalid operation prerequisite');
+  } else {
+    requireRecord(prior, 'Only existing prerequisites may carry rulings');
+    if (body.from_version_id == null) {
+      requireRecord(ruling.challenge_id && ruling.sequence > version.sequence,
+        'Renewed applicability requires a reviewed ruling issued after this version');
+    } else {
+      const previous = lookup(records, 'version', body.from_version_id);
+      const original = records.get('operation_basis', operation.id);
+      const priorAttestation = records.get('operation_applicability', canonical([operation.id, claim.id, previous.id]));
+      requireRecord(previous.id !== version.id && previous.operation_id === operation.id
+        && (original?.basis === versionBasis(previous) || prior.version_id === previous.id || priorAttestation?.ruling_id === ruling.id),
+        'Carry requires a prior version where the ruling applied');
+    }
+  }
+  const approval = identified(addSequence({
+    operation_id: operation.id, claim_id: claim.id, version_id: version.id, ruling_id: ruling.id,
+    ...(prior ? { from_version_id: body.from_version_id ?? null } : { accepted: body.accepted }),
+    reason: body.reason, authorized_by: command.actor
+  }, context));
+  if (!prior) records.add('operation_dependency', canonical([operation.id, claim.id]), approval);
+  records.set('operation_applicability', canonical([operation.id, claim.id, version.id]), approval);
+  records.add('operation_applicability_history', approval.id, approval);
+  return { status: 'COMMITTED', applicability: approval };
+}
+
+function effectiveUse(records, operationId, actor, now, through, version) {
   const operation = lookup(records, 'operation', operationId);
   activeGrant(records, actor, 'USE', operationId, now);
-  const decisions = operation.prerequisites.map(prerequisite => {
-    const ruling = records.get('ruling_head', prerequisite.claim_id);
-    const permits = prerequisite.accepted.includes(ruling?.disposition);
+  version ??= records.get('version_head', operation.lineage_id);
+  const basis = version && records.get('operation_basis', operationId);
+  const unchanged = version && basis?.basis === versionBasis(version);
+  const decisions = operationPrerequisites(records, operation).map(prerequisite => {
+    const ruling = governingDecision(records, prerequisite.claim_id);
+    const approval = version && records.get('operation_applicability', canonical([operationId, prerequisite.claim_id, version.id]));
+    const applies = !version || (prerequisite.version_id ? prerequisite.version_id === version.id
+      : unchanged) || Boolean(ruling && approval?.ruling_id === ruling.id);
+    const permits = applies && prerequisite.accepted.includes(ruling?.disposition);
     return {
       claim_id: prerequisite.claim_id,
       decision_id: ruling?.id ?? null,
       disposition: ruling?.disposition ?? 'UNRESOLVED',
-      reason: ruling?.reason ?? 'No decision in this scope',
+      reason: applies ? ruling?.reason ?? 'No current edition-scoped decision' : 'Ruling applicability requires review for this version',
+      ruling_applies: applies,
+      applicability_id: approval?.id ?? null,
       permits
     };
   });
   const blockers = decisions.filter(decision => !decision.permits);
   return {
     status: blockers.length ? 'HELD' : 'PERMITTED',
+    authorizes_current_operation: blockers.length === 0,
     operation_id: operationId,
+    version_id: version?.id ?? null,
     evaluated_at: now,
     current_through_sequence: through,
     decisions,
@@ -164,6 +320,10 @@ function configure(context) {
         requireRecord(Array.isArray(prerequisite.accepted) && prerequisite.accepted.length > 0
           && prerequisite.accepted.every(value => ['CLEARED', 'SUBSTANTIATED'].includes(value)), 'Invalid operation prerequisite');
       }
+      if (body.edition !== undefined) {
+        requireRecord(text(body.edition_jurisdiction) && editionSource(records, body.edition, body.edition_jurisdiction),
+          'Unknown operation edition in its specified jurisdiction');
+      }
       records.add('operation', body.id, body);
       return { status: 'COMMITTED' };
     default:
@@ -179,8 +339,15 @@ function custody(context) {
       && (body.media_type === undefined || text(body.media_type)), 'Evidence requires bytes, revision and locator');
     const bytes = Buffer.from(body.original_base64, 'base64');
     requireRecord(bytes.toString('base64') === body.original_base64, 'Invalid original bytes');
+    requireRecord(body.edition === undefined || text(body.edition), 'Invalid evidence edition');
+    if (body.edition !== undefined) {
+      const existing = editionSource(records, body.edition, body.scope);
+      requireRecord(!existing || existing.byte_id === digest(bytes), 'Edition identity already binds different bytes');
+      if (!existing) records.add('edition_source', canonical([body.scope, body.edition]), { byte_id: digest(bytes) });
+    }
     const evidence = identified(addSequence({
       scope: body.scope,
+      edition: body.edition ?? null,
       media_type: body.media_type ?? 'text/plain',
       locator: body.locator,
       source_revision: body.source_revision,
@@ -193,7 +360,13 @@ function custody(context) {
   }
   const item = lookup(records, 'evidence', body.evidence_id);
   activeGrant(records, command.actor, 'OBSERVE', item.scope, now);
-  return { status: 'AVAILABLE', evidence: item, original_base64: lookup(records, 'bytes', item.byte_id) };
+  const original = lookup(records, 'bytes', item.byte_id);
+  requireRecord(digest(Buffer.from(original, 'base64')) === item.byte_id, 'Evidence bytes fail verification');
+  const retrieval = identified(addSequence({
+    evidence_id: item.id, observer: command.actor, byte_id: item.byte_id
+  }, context));
+  records.add('retrieval', retrieval.id, retrieval);
+  return { status: 'AVAILABLE', evidence: item, retrieval, original_base64: original };
 }
 
 function challenge(context) {
@@ -217,14 +390,15 @@ function challenge(context) {
   if ((head?.id ?? null) !== expected) return { status: 'STALE', current_decision_id: head?.id ?? null };
   requireRecord(['FRAMING', 'INTERPRETATION', 'CATEGORY', 'STANDING'].includes(body.ground)
     && text(body.reason) && Array.isArray(body.evidence_ids) && body.evidence_ids.length > 0, 'Challenge requires a ground and evidence');
-  requireRecord(body.evidence_ids.every(id => lookup(records, 'evidence', id).scope === claim.jurisdiction), 'Evidence outside claim jurisdiction');
+  const evidence = evidenceSnapshot(records, claim, body.evidence_ids);
   const entry = identified(addSequence({
     claim_id: claim.id,
     prior_decision_id: head?.id ?? null,
     observer: command.actor,
     ground: body.ground,
     reason: body.reason,
-    evidence_ids: body.evidence_ids
+    evidence_ids: body.evidence_ids,
+    evidence_links: evidence.map(item => ({ evidence_id: item.id, relation_id: item.relation_id }))
   }, context));
   records.add('challenge', entry.id, entry);
   return { status: 'OPEN', claim, challenge: entry };
@@ -302,6 +476,9 @@ function commissionVersion(context) {
     committed_by: command.actor
   }, context));
   records.add('version', version.id, version);
+  if (!head) records.add('operation_basis', operation.id, {
+    version_id: version.id, basis: versionBasis(version)
+  });
   records.set('version_head', lineage, version);
   return { status: 'COMMITTED', version };
 }
@@ -346,7 +523,7 @@ function designOperation(context) {
   activeGrant(records, command.actor, 'DESIGN', version.lineage_id, now);
   if (command.action === 'INSPECT_VERSION') return { status: 'FOUND', version };
   if (records.get('version_head', version.lineage_id)?.id !== version.id) return { status: 'STALE' };
-  const use = effectiveUse(records, version.operation_id, command.actor, now, sequence - 1);
+  const use = effectiveUse(records, version.operation_id, command.actor, now, sequence - 1, version);
   if (use.status !== 'PERMITTED') return use;
   const sourceHolds = [];
   for (const relation of version.relations) {
@@ -357,7 +534,7 @@ function designOperation(context) {
       sourceHolds.push({ relation_id: relation.id, reason: 'Writer source unavailable under the current grant' });
     }
   }
-  if (sourceHolds.length) return { ...use, status: 'HELD', blockers: sourceHolds };
+  if (sourceHolds.length) return { ...use, status: 'HELD', authorizes_current_operation: false, blockers: sourceHolds };
 
   if (command.action === 'PREPARE_DESIGN') {
     const writer_sources = version.relations.filter(item => item.deliver_to_writer).map(relation => {
@@ -373,6 +550,14 @@ function designOperation(context) {
   requireRecord(text(body.original_base64) && text(body.locator), 'Materialization requires original bytes and a locator');
   const bytes = Buffer.from(body.original_base64, 'base64');
   requireRecord(bytes.toString('base64') === body.original_base64, 'Invalid edition bytes');
+  if (body.expected_content_sha256 !== undefined) {
+    requireRecord(body.expected_content_sha256 === digest(bytes), 'Materialization bytes differ from the declared reviewed content');
+  }
+  const operation = lookup(records, 'operation', version.operation_id);
+  if (operation.edition !== undefined) {
+    const original = editionSource(records, operation.edition, operation.edition_jurisdiction);
+    requireRecord(original?.byte_id === digest(bytes), 'Materialization bytes differ from the operation’s bound edition');
+  }
   const previous = records.get('attempt_edition', attempt.id);
   requireRecord(!previous, 'Attempt already has a delivered edition');
   const edition = identified(addSequence({
@@ -381,7 +566,7 @@ function designOperation(context) {
   if (!records.get('bytes', edition.byte_id)) records.add('bytes', edition.byte_id, body.original_base64);
   records.add('edition', edition.id, edition);
   records.add('attempt_edition', attempt.id, edition);
-  return { ...use, status: 'COMMITTED', edition };
+  return { ...use, status: 'COMMITTED', authorizes_current_operation: false, edition };
 }
 
 function sourceEvent(context) {
@@ -437,6 +622,10 @@ function apply(context) {
     case 'CHALLENGE':
     case 'OPEN_CLAIM': return challenge(context);
     case 'RULE': return adjudication(context);
+    case 'LINK_EVIDENCE': return linkEvidence(context);
+    case 'BIND_OPERATION_CLAIM':
+    case 'ATTEST_RULING_APPLICABILITY': return operationDependency(context);
+    case 'RECORD_EXAMINATION': return examination(context);
     case 'CREATE_COMMISSION':
     case 'REVISE_COMMISSION':
     case 'FORK_COMMISSION': return commissionVersion(context);
@@ -563,16 +752,28 @@ export async function openDollhouseCommissionStore({ directory, operatorPublicKe
         const prior = db.prepare('SELECT digest, result FROM commands WHERE actor = ? AND nonce = ?').get(command.actor, command.nonce);
         requireRecord(!prior || prior.digest === id, 'Nonce already used for a different command');
         // Reads that carry originals or report current permission always revalidate.
-        const fresh = ['CHECK_USE', 'READ_ORIGINAL', 'INSPECT_VERSION', 'INSPECT_RULING', 'INSPECT_CLAIM', 'INSPECT_EDITION', 'INSPECT_ATTEMPT', 'INSPECT_REPAIR_EFFORT'].includes(command.action);
+        const fresh = ['CHECK_USE', 'INSPECT_VERSION', 'INSPECT_RULING', 'INSPECT_CLAIM', 'INSPECT_EDITION', 'INSPECT_ATTEMPT', 'INSPECT_REPAIR_EFFORT'].includes(command.action);
+        if (prior && command.action === 'READ_ORIGINAL') {
+          const retained = JSON.parse(prior.result);
+          const item = lookup(records, 'evidence', command.body.evidence_id);
+          activeGrant(records, command.actor, 'OBSERVE', item.scope, new Date().toISOString());
+          const original = lookup(records, 'bytes', item.byte_id);
+          requireRecord(digest(Buffer.from(original, 'base64')) === item.byte_id, 'Evidence bytes fail verification');
+          db.exec('COMMIT');
+          return { ...retained, original_base64: original, replayed: true };
+        }
         if (prior && !fresh) {
           requireRecord(command.action !== 'PREPARE_DESIGN', 'Use a fresh invocation to prepare writer input');
           db.exec('COMMIT');
-          return { ...JSON.parse(prior.result), replayed: true };
+          return {
+            status: 'HISTORICAL_RECEIPT', replayed: true, authorizes_current_operation: false,
+            historical_receipt: JSON.parse(prior.result)
+          };
         }
         const sequence = db.prepare('SELECT COALESCE(MAX(sequence), 0) + 1 AS value FROM commands').get().value;
         const result = apply({ records, command, body: command.body, now: new Date().toISOString(), sequence });
         if (!fresh) {
-          const { writer_sources, ...retained } = result;
+          const { writer_sources, original_base64, ...retained } = result;
           db.prepare('INSERT INTO commands VALUES (?, ?, ?, ?, ?, ?)').run(
             sequence, command.actor, command.nonce, id, bytes.toString(), JSON.stringify(retained)
           );
