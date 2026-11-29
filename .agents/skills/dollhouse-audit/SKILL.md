@@ -88,7 +88,8 @@ const result = await runDollhouseSkillAudit({
 });
 
 console.log(result.human_receipt);
-console.log('Exit code:', result.exit_code); // 0 = SUPPORTED, 1 = HELD
+console.log(result.machine_receipt.overall_decision);
+console.log('Exit code:', result.exit_code); // Bounded audit process result
 ```
 
 ### Anti-Recursion & Leaf Auditor Invariant
@@ -104,7 +105,7 @@ Only the TD613 Dollhouse Orchestrator possesses subagent delegation authority.
 1. **Replication Discipline:**  
    Five specialists reviewing one acquisition do not create five independent replications. Shared acquisition yields `0` additional empirical replication credit (`SHARED_ACQUISITION != INDEPENDENT_REPLICATION`).
 2. **Veto Preservation:**  
-   A specialist hold cannot be overruled by agreeable narratives from other roles. If even one specialist detects an infraction, the Orchestrator emits `HELD` or `HELD_DISSENT`.
+   Preserve primary specialist adjudication and each nested extension hold at its own scope. Primary support can coexist with Aperture replay stability `HELD_NOT_YET_WITNESSED`. Report the held property by name and leave its resolution open. Read the overall audit disposition separately from the primary result.
 3. **Missingness Invariant:**  
    Missing specialist senses remain explicitly unexamined (`NOT_EVALUATED` / `INPUT_MISSING`). The Orchestrator emits `HELD_MISSING_OBSERVATION` rather than assuming compliance.
 4. **Strict Authority Boundary:**  
@@ -112,8 +113,17 @@ Only the TD613 Dollhouse Orchestrator possesses subagent delegation authority.
 
 ---
 
+## Versioned review and operation scope
+
+- Evaluate named FADT actions through `action_evaluation`. Report the admissibility disposition and the occurrence status separately. Missing conditioning can require review while occurrence remains `UNKNOWN`.
+- Use the trusted host and [commission record contract](../../../docs/DOLLHOUSE_COMMISSION_RECORD.md) for signed custody and review. Link evidence to the exact claim and edition. A separately authorized reviewer examines verified originals and signs a scoped ruling. Preserve consequential dissent, supersession and the applicability of rulings across revisions.
+- Report the status of each prerequisite and the record's explicit current authority for the named operation. A cleared ruling can coexist with unrelated blockers. A `HISTORICAL_RECEIPT` records the past and carries no current operational authority. A fresh operation check revalidates the current ruling, version and grant.
+- Executable fixtures qualify the software contract. Signed examination records document an attested inspection. Independent semantic discovery, independent formulation, creative materialization, live reviewer appointments, measured repair burden and blinded trials require their own evidence and authorization.
+
 ## Detailed References
 
 - [Specialist Roles and Domain Engines Specification](./references/specialists.md)
 - [CLI Runner and Programmatic API Guide](./references/cli.md)
-- [Practical Invocation Examples (Three Canonical Scenarios)](./references/examples.md)
+- [Practical Invocation Examples](./references/examples.md)
+
+For source testimony, record the exact lineage, reference and edition. Restriction and withdrawal survive ordinary reassignment and relevant forks. An explicit widening requires its scoped grant. Record a scientific companion finding alongside the operation it affects.

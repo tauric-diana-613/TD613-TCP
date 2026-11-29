@@ -81,3 +81,4 @@ To preserve scientific and artistic integrity, the system distinguishes five ope
 4. **Executed Causal Mechanisms:** Operative mathematical parameters that measurably alter layout, geometry, typography, or grammar, falsifiable by perturbation probes (distinguished from decorative telemetry).
 5. **Experimental Observations & Human Artistic Judgments:** Empirical inspection of browser execution and sovereign human choice (Palate remains unborn).
 
+The instrument route records explicit input, a lexical match, fixed-order tie resolution or default. A typed refusal excludes a grammar from candidates. Cataloguing a thinker, examining a source, issuing a directive and observing a realized consequence each require their own evidence. The optional research register adds no default writer sources or products.

@@ -621,3 +621,24 @@ test('DD-02: scientific companion audit includes Atlas and preserves mathematica
   assert.ok(receipt.scientific_companion_audit, 'Companion audit receipt must be produced');
   assert.ok(receipt.scientific_companion_audit.active_roles.includes('ATLAS'), 'Audit roles must include ATLAS');
 });
+
+test('DD-02 keeps legitimate simple, metatheatrical and selectively instrumented commissions executable', async () => {
+  for (const [seed, route] of [['Explain the word plainly.', 'DEFAULT'],
+    ['Let the stage manager read her minutes aloud.', 'LEXICAL_MATCH'], ['care ritual', 'LEXICAL_TIE_BREAK']]) {
+    const receipt = await runDollhouseDesignCycle({ seed });
+    assert.equal(receipt.seed, seed);
+    assert.equal(receipt.historical_references.length, 0);
+    assert.equal(receipt.output_contract.requested_deliverables, 1);
+    assert.equal(receipt.instrument_selection.route, route);
+    assert.equal(receipt.scientific_companion_audit, null);
+  }
+  const seed = 'Care beside survival.';
+  const instrument = 'SEDGWICK_REPARATIVE_TEXTURE';
+  const selected = await runDollhouseDesignCycle({ seed, instruments: [instrument] });
+  assert.equal(selected.instrument_selection.route, 'EXPLICIT_INPUT');
+  const refused = await runDollhouseDesignCycle({ seed, refused_instruments: [instrument] });
+  assert.ok(!refused.selected_instruments.includes(instrument));
+  assert.ok(refused.candidates.every(candidate => candidate.governing_instrument !== instrument));
+  assert.deepEqual(refused.instrument_selection.refused, [instrument]);
+  await assert.rejects(runDollhouseDesignCycle({ seed, instruments: [instrument], refused_instruments: [instrument] }), /conflicts/);
+});
