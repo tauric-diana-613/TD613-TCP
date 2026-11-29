@@ -200,6 +200,13 @@ function versionBasis(version) {
   return digest(commissionCommandBytes({ design: version.design, relations: version.relations }));
 }
 
+function prerequisiteBasis(records, operation, prerequisite) {
+  if (!prerequisite.version_id) return records.get('operation_basis', operation.id)?.basis;
+  // The binding names an immutable version, including for previously stored bindings.
+  const boundVersion = records.get('version', prerequisite.version_id);
+  return boundVersion?.operation_id === operation.id ? versionBasis(boundVersion) : undefined;
+}
+
 function governingDecision(records, claimId) {
   const ruling = records.get('ruling_head', claimId);
   // Predecessor stores preserve their rulings as history. Current reliance requires a recorded
@@ -233,10 +240,10 @@ function operationDependency(context) {
         'Renewed applicability requires a reviewed ruling issued after this version');
     } else {
       const previous = lookup(records, 'version', body.from_version_id);
-      const original = records.get('operation_basis', operation.id);
+      const basis = prerequisiteBasis(records, operation, prior);
       const priorAttestation = records.get('operation_applicability', canonical([operation.id, claim.id, previous.id]));
       requireRecord(previous.id !== version.id && previous.operation_id === operation.id
-        && (original?.basis === versionBasis(previous) || prior.version_id === previous.id || priorAttestation?.ruling_id === ruling.id),
+        && (basis === versionBasis(previous) || priorAttestation?.ruling_id === ruling.id),
         'Carry requires a prior version where the ruling applied');
     }
   }
@@ -255,13 +262,12 @@ function effectiveUse(records, operationId, actor, now, through, version) {
   const operation = lookup(records, 'operation', operationId);
   activeGrant(records, actor, 'USE', operationId, now);
   version ??= records.get('version_head', operation.lineage_id);
-  const basis = version && records.get('operation_basis', operationId);
-  const unchanged = version && basis?.basis === versionBasis(version);
+  const basis = version && versionBasis(version);
   const decisions = operationPrerequisites(records, operation).map(prerequisite => {
     const ruling = governingDecision(records, prerequisite.claim_id);
     const approval = version && records.get('operation_applicability', canonical([operationId, prerequisite.claim_id, version.id]));
-    const applies = !version || (prerequisite.version_id ? prerequisite.version_id === version.id
-      : unchanged) || Boolean(ruling && approval?.ruling_id === ruling.id);
+    const applies = !version || prerequisiteBasis(records, operation, prerequisite) === basis
+      || Boolean(ruling && approval?.ruling_id === ruling.id);
     const permits = applies && prerequisite.accepted.includes(ruling?.disposition);
     return {
       claim_id: prerequisite.claim_id,

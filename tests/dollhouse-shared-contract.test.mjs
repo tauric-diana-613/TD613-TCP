@@ -563,3 +563,98 @@ test('RP-05 separates historical receipts and pins reviewed materialization byte
   assert.throws(() => run('writer', 'CHECK_USE', { operation_id: 'delivery' }), /No active USE/);
   assert.equal(run('writer', 'INSPECT_ATTEMPT', { attempt_id: delivery.attempt_id }).delivered_edition.id, committed.edition.id);
 });
+
+test('RP-06 transports dynamically bound prerequisites across unchanged dependencies', async t => {
+  const { cases, store, make, run, grant, operate, examine } = await setup(t);
+  const operationId = 'RP-06 continuity';
+  const unrelated = 'RP-06 unrelated';
+  operate(operationId, operationId, []);
+  operate(unrelated, unrelated, []);
+  const created = run('writer', 'CREATE_COMMISSION', {
+    lineage_id: operationId, operation_id: operationId,
+    design: { seed: 'Before the claim was bound', medium: 'SCHOLARLY' }
+  }).version;
+  const revise = (head, changes = {}) => run('writer', 'REVISE_COMMISSION', {
+    lineage_id: operationId, expected_version_id: head.id, ...changes
+  }).version;
+  const bound = revise(created, { design: { ...created.design, seed: 'The examined dependency basis' } });
+  const evidence = cases.repaired.evidence;
+  const { claim, challenge } = run('observer', 'OPEN_CLAIM', {
+    edition: 'repaired', jurisdiction: 'mathematics', category: 'validity', investigator: 'investigator',
+    proposition: 'Independent claim introduced after the operation was registered',
+    ground: 'CATEGORY', evidence_ids: [evidence.id], reason: 'This operation relies on the newly discovered finding'
+  });
+  grant('reviewer', 'RULE', claim.id);
+  grant('reviewer', 'BIND_OPERATION_CLAIM', operationId);
+  const decide = (disposition, supersedes = null) => {
+    const review = supersedes ? run('observer', 'CHALLENGE', {
+      claim_id: claim.id, expected_decision_id: supersedes.id, ground: 'INTERPRETATION',
+      evidence_ids: [evidence.id], reason: 'Consider the current evidence'
+    }).challenge : challenge;
+    return run('reviewer', 'RULE', {
+      claim_id: claim.id, expected_decision_id: supersedes?.id ?? null, challenge_id: review.id,
+      evidence_ids: [evidence.id], examination_ids: [examine('reviewer', evidence).exam.id],
+      disposition, reason: 'Edition-scoped continuity fixture'
+    }).ruling;
+  };
+  let ruling = decide('HELD');
+  const signedBinding = make('reviewer', 'BIND_OPERATION_CLAIM', {
+    operation_id: operationId, version_id: bound.id, claim_id: claim.id,
+    accepted: ['CLEARED', 'SUBSTANTIATED'], expected_decision_id: ruling.id, reason: 'Disposition governs this operation'
+  });
+  const binding = store.transact(signedBinding).applicability;
+  const use = (id = operationId) => run('writer', 'CHECK_USE', { operation_id: id });
+  let version = bound;
+  for (const [disposition, status] of [
+    ['HELD', 'HELD'], ['CLEARED', 'PERMITTED'], ['SUBSTANTIATED', 'PERMITTED'], ['HELD', 'HELD']
+  ]) {
+    if (ruling.disposition !== disposition) ruling = decide(disposition, ruling);
+    const before = use();
+    version = revise(version);
+    assert.notEqual(version.id, before.version_id);
+    assert.deepEqual(version.design, bound.design);
+    assert.deepEqual(version.relations, bound.relations);
+    const after = use();
+    assert.equal(after.status, status);
+    assert.equal(after.decisions[0].ruling_applies, true);
+    assert.equal(after.decisions[0].decision_id, ruling.id);
+    assert.equal(after.decisions[0].disposition, disposition);
+    assert.equal(use(unrelated).status, 'PERMITTED');
+  }
+
+  ruling = decide('CLEARED', ruling);
+  const prepared = run('writer', 'PREPARE_DESIGN', { version_id: version.id });
+  const delivery = run('writer', 'MATERIALIZE', {
+    version_id: version.id, attempt_id: prepared.attempt.id, locator: 'artifact',
+    original_base64: Buffer.from('The delivered edition').toString('base64')
+  });
+  assert.equal(delivery.status, 'COMMITTED');
+
+  const changed = revise(version, { design: { ...version.design, seed: 'Materially changed dependency' } });
+  assert.equal(use().status, 'HELD');
+  assert.equal(use().decisions[0].ruling_applies, false);
+  const carry = {
+    operation_id: operationId, claim_id: claim.id, version_id: changed.id,
+    expected_decision_id: ruling.id, reason: 'Explicitly consider the changed basis'
+  };
+  assert.throws(() => run('reviewer', 'ATTEST_RULING_APPLICABILITY', { ...carry, from_version_id: created.id }),
+    /prior version where the ruling applied/);
+  grant('reviewer', 'BIND_OPERATION_CLAIM', operationId, false);
+  assert.throws(() => run('reviewer', 'ATTEST_RULING_APPLICABILITY', { ...carry, from_version_id: version.id }),
+    /No active BIND_OPERATION_CLAIM/);
+  grant('reviewer', 'BIND_OPERATION_CLAIM', operationId);
+  assert.equal(run('reviewer', 'ATTEST_RULING_APPLICABILITY', { ...carry, from_version_id: version.id }).status, 'COMMITTED');
+  assert.equal(use().status, 'PERMITTED');
+  const superseding = decide('HELD', ruling);
+  assert.equal(use().status, 'HELD');
+  assert.equal(use().decisions[0].decision_id, superseding.id);
+  assert.equal(use().decisions[0].ruling_applies, false);
+
+  grant('writer', 'USE', operationId, false);
+  assert.throws(() => use(), /No active USE/);
+  assert.equal(use(unrelated).status, 'PERMITTED');
+  const recovered = store.transact(signedBinding);
+  assert.equal(recovered.authorizes_current_operation, false);
+  assert.deepEqual(recovered.historical_receipt.applicability, binding);
+  assert.deepEqual(run('writer', 'INSPECT_EDITION', { edition_id: delivery.edition.id }).edition, delivery.edition);
+});
