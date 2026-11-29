@@ -125,3 +125,5 @@ Only the TD613 Dollhouse Orchestrator possesses subagent delegation authority.
 - [Specialist Roles and Domain Engines Specification](./references/specialists.md)
 - [CLI Runner and Programmatic API Guide](./references/cli.md)
 - [Practical Invocation Examples](./references/examples.md)
+
+For source testimony, record the exact lineage, reference and edition. Restriction and withdrawal survive ordinary reassignment and relevant forks. An explicit widening requires its scoped grant. Record a scientific companion finding alongside the operation it affects.

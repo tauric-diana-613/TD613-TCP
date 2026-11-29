@@ -38,9 +38,16 @@ export function evaluateDollhouseFadtAction(input) {
     if (discrepancy.unlawful_widening || conditioned) disposition = 'REJECTED';
     else disposition = 'CONDITION_REQUIRED';
   }
-  const values = new Set(observations.map(o => o.occurred));
-  const occurrence = values.size > 1 ? 'DISPUTED'
-    : (values.size === 0 ? 'UNKNOWN' : (values.has(true) ? 'REPORTED' : 'DENIED'));
+  const kinds = ['ASSERTED', 'ATTEMPTED', 'WITNESSED', 'GRANTED'];
+  const event_occurrences = Object.fromEntries(kinds.map(kind => {
+    const values = new Set(observations.filter(o => o.kind === kind).map(o => o.occurred));
+    const state = values.size > 1 ? 'DISPUTED' : values.size === 0 ? 'UNKNOWN'
+      : values.has(true) ? 'REPORTED' : 'DENIED';
+    return [kind, state];
+  }));
+  const observed = new Set(Object.values(event_occurrences).filter(value => value !== 'UNKNOWN'));
+  const occurrence = observed.has('DISPUTED') ? 'DISPUTED' : observed.size > 1 ? 'DISTINCT_EVENTS'
+    : observed.values().next().value ?? 'UNKNOWN';
 
   return {
     action,
@@ -48,6 +55,7 @@ export function evaluateDollhouseFadtAction(input) {
     disposition,
     permits_action: permitsAction,
     occurrence,
+    event_occurrences,
     observations: structuredClone(observations),
     discrepancy,
     recommendation: applied.recommendation

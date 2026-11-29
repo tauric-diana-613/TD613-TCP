@@ -282,3 +282,5 @@ Populate each command with the IDs returned by the preceding steps.
 5. Replaying a committed signed command recovers `HISTORICAL_RECEIPT`, with
    current operational authority false. Use a fresh check or transactional
    materialization under the current version and grants.
+
+A reviewer examining an artistic instruction can witness the mathematical domain, computation, translation rule and delivered passage separately. Record the evidence for each. A comparison with an unchanged proposition can still expose a change in structure, instrument or refractive parameter. Human judgment governs the aesthetic consequence.

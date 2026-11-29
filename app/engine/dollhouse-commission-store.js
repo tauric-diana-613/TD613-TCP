@@ -410,6 +410,46 @@ function challenge(context) {
   return { status: 'OPEN', claim, challenge: entry };
 }
 
+// Versions predating the constraint snapshot retain their immutable testimony chain.
+function relationConstraints(records, version) {
+  const history = [];
+  let cursor = version;
+  while (cursor && !cursor.relation_constraints) {
+    if (cursor.testimony_id) history.push(cursor.testimony_id);
+    cursor = records.get('version', cursor.predecessor_id);
+  }
+  let constraints = cursor?.relation_constraints ?? [];
+  for (const id of history.reverse()) {
+    const testimony = lookup(records, 'relation_testimony', id);
+    const parent = lookup(records, 'version', testimony.version_id);
+    const relation = parent.relations.find(item => item.id === testimony.relation_id);
+    requireRecord(relation, 'Testimony source binding unavailable');
+    constraints = amendConstraints(constraints, relation, testimony);
+  }
+  return constraints;
+}
+
+function amendConstraints(constraints, relation, testimony) {
+  const prior = constraints.filter(item => item.relation.reference_id !== relation.reference_id);
+  if (testimony.change === 'WIDEN') return prior;
+  if (testimony.change === 'DISPUTE') return constraints;
+  const existing = constraints.find(item => item.relation.reference_id === relation.reference_id);
+  return [...prior, {
+    relation, change: testimony.change, testimony_id: testimony.id,
+    authority_lineage: existing?.authority_lineage ?? existing?.relation.lineage_id ?? relation.lineage_id
+  }];
+}
+
+function applicableConstraints(constraints, relation) {
+  return constraints.filter(item => item.relation.reference_id === relation.reference_id
+    || (item.relation.byte_id === relation.byte_id && item.relation.scope === relation.scope));
+}
+
+function permittedRelation(constraints, relation) {
+  return applicableConstraints(constraints, relation).every(item =>
+    item.change === 'RESTRICT' && !relation.deliver_to_writer);
+}
+
 function commissionVersion(context) {
   const { records, command, body, now } = context;
   const lineage = body.lineage_id;
@@ -421,7 +461,14 @@ function commissionVersion(context) {
   const fork = command.action === 'FORK_COMMISSION';
   requireRecord(command.action === 'REVISE_COMMISSION' ? head : !head, 'Invalid lineage transition');
   const parent = fork ? lookup(records, 'version', body.fork_from_version_id) : head;
-  if (fork) activeGrant(records, command.actor, 'COMMISSION', parent.lineage_id, now);
+  const constraints = relationConstraints(records, parent);
+  if (fork) {
+    activeGrant(records, command.actor, 'COMMISSION', parent.lineage_id, now);
+    const latest = lookup(records, 'version_head', parent.lineage_id);
+    requireRecord(latest.id === parent.id
+      || canonical(constraints) === canonical(relationConstraints(records, latest)),
+    'Fork requires current source testimony');
+  }
 
   const design = body.design ?? parent?.design;
   requireRecord(design && typeof design === 'object' && !Array.isArray(design)
@@ -468,11 +515,15 @@ function commissionVersion(context) {
         predecessor_id: prior?.id ?? null,
         deliver_to_writer: change.deliver_to_writer,
         transferable: change.transferable === true,
+        ...(prior?.disputed ? { disputed: true } : {}),
         contributor_credit: change.contributor_credit ?? null
       }));
     }
   }
+  requireRecord([...relations.values()].every(item => permittedRelation(constraints, item)),
+    'Source relation requires explicit widening under current testimony');
   const version = identified(addSequence({
+    relation_constraints: constraints,
     lineage_id: lineage,
     predecessor_id: parent?.id ?? null,
     operation_id: operation.id,
@@ -495,7 +546,15 @@ function testifyRelation(context) {
   const scope = canonical([body.lineage_id, body.reference_id]);
   activeGrant(records, command.actor, body.change === 'WIDEN' ? 'RELATION_WIDEN' : 'RELATION_TESTIMONY', scope, now);
   if (head.id !== body.expected_version_id) return { status: 'STALE', current_version_id: head.id };
-  const relation = head.relations.find(item => item.reference_id === body.reference_id);
+  const constraints = relationConstraints(records, head);
+  const prior = constraints.find(item => item.relation.reference_id === body.reference_id);
+  const current = head.relations.find(item => item.reference_id === body.reference_id);
+  const relation = current ?? (body.change === 'WIDEN' ? prior?.relation : null);
+  const origin = prior?.authority_lineage ?? prior?.relation.lineage_id;
+  if (body.change === 'WIDEN' && origin && origin !== body.lineage_id) {
+    activeGrant(records, command.actor, 'RELATION_WIDEN',
+      canonical([origin, prior.relation.reference_id]), now);
+  }
   requireRecord(relation && ['RESTRICT', 'WIDEN', 'DISPUTE', 'WITHDRAW'].includes(body.change)
     && text(body.reason), 'Testimony must address an existing relation');
   activeGrant(records, command.actor, 'OBSERVE', relation.scope, now);
@@ -505,15 +564,27 @@ function testifyRelation(context) {
   }, context));
   records.add('relation_testimony', testimony.id, testimony);
   const { id: predecessorId, ...previous } = relation;
-  const next = { ...previous, predecessor_id: predecessorId, testimony_id: testimony.id };
+  const next = { ...previous, lineage_id: head.lineage_id, predecessor_id: predecessorId, testimony_id: testimony.id };
   if (body.change === 'DISPUTE') next.disputed = true;
   if (body.change === 'RESTRICT') next.deliver_to_writer = false;
   if (body.change === 'WIDEN') next.deliver_to_writer = true;
   const relations = head.relations.flatMap(item => {
-    if (item.id !== relation.id) return [item];
+    if (item.id !== relation.id) {
+      if (item.scope !== relation.scope || item.byte_id !== relation.byte_id) return [item];
+      if (body.change === 'WITHDRAW') return [];
+      if (body.change === 'RESTRICT' && item.deliver_to_writer) {
+        const { id, ...fields } = item;
+        return [identified({ ...fields, predecessor_id: id, testimony_id: testimony.id, deliver_to_writer: false })];
+      }
+      return [item];
+    }
     return body.change === 'WITHDRAW' ? [] : [identified(next)];
   });
+  if (!current && body.change === 'WIDEN') relations.push(identified(next));
+  const nextConstraints = amendConstraints(constraints, relation, testimony);
+  requireRecord(relations.every(item => permittedRelation(nextConstraints, item)), 'Conflicting source testimony');
   const version = identified(addSequence({
+    relation_constraints: nextConstraints,
     lineage_id: head.lineage_id, predecessor_id: head.id, operation_id: head.operation_id,
     design: head.design, design_assigned_by: head.design_assigned_by, relations,
     committed_by: command.actor, testimony_id: testimony.id
@@ -532,7 +603,11 @@ function designOperation(context) {
   const use = effectiveUse(records, version.operation_id, command.actor, now, sequence - 1, version);
   if (use.status !== 'PERMITTED') return use;
   const sourceHolds = [];
+  const constraints = relationConstraints(records, version);
   for (const relation of version.relations) {
+    if (!permittedRelation(constraints, relation)) {
+      sourceHolds.push({ relation_id: relation.id, reason: 'Source outside current compositional testimony' });
+    }
     if (relation.disputed && relation.classification.startsWith('BINDING_')) {
       sourceHolds.push({ relation_id: relation.id, reason: 'Binding source role disputed' });
     }
@@ -778,6 +853,9 @@ export async function openDollhouseCommissionStore({ directory, operatorPublicKe
         }
         const sequence = db.prepare('SELECT COALESCE(MAX(sequence), 0) + 1 AS value FROM commands').get().value;
         const result = apply({ records, command, body: command.body, now: new Date().toISOString(), sequence });
+        if (['CHECK_USE', 'PREPARE_DESIGN', 'MATERIALIZE'].includes(command.action)) {
+          result.evaluated_action = command.action;
+        }
         if (!fresh) {
           const { writer_sources, original_base64, ...retained } = result;
           db.prepare('INSERT INTO commands VALUES (?, ?, ?, ?, ?, ?)').run(

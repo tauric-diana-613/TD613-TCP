@@ -47,7 +47,7 @@ COMMISSION
 ```
 
 1. **Commission:** Enter via a typed semantic seed, Human Coordinate Coupling ($\mathcal{H}_q = (\text{WHAT}, \text{WHO}, \text{WHERE}, \text{HOW}, \text{WHEN}, \text{WHY})$), and optional historical references.
-2. **Select Instruments:** Choose from the library of available formal traditions (D₃/φ Counterpoint is selectable, never compulsory). If omitted, inferred contextually via `THEMATIC_CLUSTERS`.
+2. **Select Instruments:** Choose from the library of available formal traditions (D₃/φ Counterpoint is selectable, never compulsory). Omission uses lexical counts, a fixed order for ties and a fallback. Supply `refused_instruments` to exclude registered grammars. DD-02 needs one eligible grammar. The routing receipt records its selection basis.
 3. **Generate Alternatives:** Propagate the problem into at least two structurally non-equivalent formal candidates before committing to layout.
 4. **Compose:** Apply the five generative verbs (Propagation, Compression, Coupling, Transition, Stabilization).
 5. **Materialize:** Generate the commissioned number of real, executable artifacts (HTML, CSS, manuscripts, mathematical models), rather than descriptive outlines. Default: exactly one.
@@ -56,6 +56,8 @@ COMMISSION
 8. **Return:** Deliver exactly the requested number of finished artifacts. A refraction, alternative, receipt, or bonus visual mode must not become an extra deliverable without explicit operator instruction. Human selection and closure remain sovereign.
 
 ---
+
+Optional research is indexed in `docs/research/dollhouse-thanksgiving-20261129/README.md`. Consult a card when the commission calls for it. The conductor can carry a simple instruction, a deliberate metatheatrical register or unadorned exposition. Human closure governs the work.
 
 ## Operator-Defined Deliverable Cardinality — Binding Output Contract
 

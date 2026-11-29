@@ -809,6 +809,8 @@ export function formatDollhouseCommissionScope(record) {
     `Record status: ${record.status}`,
     ...(historical ? [`Historical receipt status: ${historical.status}`] : []),
     ...(operation ? [`Operation: ${operation}`] : []),
+    ...(record.evaluated_action ? [`Evaluated action: ${record.evaluated_action}`] : []),
+    ...(record.evaluated_action === 'CHECK_USE' ? ['Scope: registered operation prerequisites. Preparation evaluates writer source access separately.'] : []),
     ...(version ? [`Version: ${version}`] : []),
     ...(record.authorizes_current_operation === true
       ? [`Current operational authority at evaluation: PERMITTED (through sequence ${record.current_through_sequence})`]
@@ -829,7 +831,10 @@ export function formatDollhouseSpecialistFindings(specialistFindings) {
   }).join('\n');
   const actions = specialistFindings.flatMap(finding => {
     const action = finding.extensions?.action_evaluation;
-    return action ? [`- FADT action ${action.action ?? 'unavailable'}: ${action.disposition}; occurrence: ${action.occurrence}`] : [];
+    if (!action) return [];
+    const events = Object.entries(action.event_occurrences ?? {}).filter(([, state]) => state !== 'UNKNOWN');
+    return [`- FADT action ${action.action ?? 'unavailable'}: ${action.disposition}; occurrence: ${action.occurrence}`,
+      ...events.map(([kind, state]) => `  - ${kind}: ${state}`)];
   });
   return [
     '| Specialist Role | Jurisdiction | Verdict | Status | Defect Class | Finding / Claim |',

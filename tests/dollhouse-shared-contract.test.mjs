@@ -330,20 +330,48 @@ test('DH-A01 and DH-A06 bind roles, versions, writer handoff and witnessed effec
   });
   const narrow = testify(sibling, 'RESTRICT').version;
   assert.equal(prepare(narrow).historical_references.length, 0);
+  const changeRole = (parent, changes) => run('writer', 'REVISE_COMMISSION', {
+    lineage_id: parent.lineage_id, expected_version_id: parent.id, relation_changes: changes
+  });
+  const addStudy = { ...relation, purpose: 'A new legitimate reading' };
+  assert.throws(() => changeRole(narrow, [addStudy]), /explicit widening/);
+  const narrowed = changeRole(narrow, [{ ...addStudy, deliver_to_writer: false }]).version;
+  assert.equal(prepare(narrowed).historical_references.length, 0);
+  assert.equal(changeRole(narrow, []).status, 'STALE');
+  assert.equal(run('observer', 'READ_ORIGINAL', { evidence_id: source.id }).status, 'AVAILABLE');
+  assert.equal(run('writer', 'INSPECT_VERSION', { version_id: narrow.id }).version.testimony_id, narrow.testimony_id);
   assert.throws(() => testify(narrow, 'WIDEN'), /No active RELATION_WIDEN/);
   grant('observer', 'RELATION_WIDEN', scope);
-  const wide = testify(narrow, 'WIDEN').version;
-  assert.equal(prepare(wide).historical_references[0].purpose, 'Thesis');
+  const wide = testify(narrowed, 'WIDEN').version;
+  assert.equal(prepare(wide).historical_references[0].purpose, 'A new legitimate reading');
   assert.equal(prepare(wide).commission_record.selection.assigned_by, 'writer');
   grant('writer', 'OBSERVE', 'mathematics', false);
   const denied = cli('design', make('writer', 'PREPARE_DESIGN', { version_id: wide.id }));
   assert.equal(denied.status, 1);
+  const checkOnly = cli('skill-audit', make('writer', 'CHECK_USE', { operation_id: wide.operation_id }), 'human');
+  assert.match(checkOnly.stdout, /Evaluated action: CHECK_USE/);
+  assert.match(checkOnly.stdout, /Current operational authority at evaluation: PERMITTED/);
+  assert.equal(JSON.parse(denied.stdout).commission_record.evaluated_action, 'PREPARE_DESIGN');
   assert.match(JSON.parse(denied.stdout).commission_record.blockers[0].reason, /source unavailable/);
   grant('writer', 'OBSERVE', 'mathematics');
   const disputed = testify(wide, 'DISPUTE').version;
   assert.equal(prepare(disputed).historical_references[0].disputed, true);
   const withheld = testify(disputed, 'WITHDRAW').version;
   assert.equal(prepare(withheld).historical_references.length, 0);
+  assert.throws(() => changeRole(withheld, [addStudy]), /explicit widening/);
+  assert.throws(() => changeRole(withheld, [{ ...addStudy, reference_id: 'alternative-name' }]), /explicit widening/);
+  operate('sibling-use', 'another', []);
+  const fork = parent => run('writer', 'FORK_COMMISSION', {
+    lineage_id: 'another', operation_id: 'sibling-use', fork_from_version_id: parent.id
+  });
+  assert.throws(() => fork(wide), /current source testimony/);
+  const child = fork(withheld).version;
+  assert.throws(() => changeRole(child, [addStudy]), /explicit widening/);
+  const otherSource = cases.n1.evidence;
+  const unrelated = changeRole(child, [{ ...relation, reference_id: 'other', evidence_id: otherSource.id,
+    scope: otherSource.scope }]).version;
+  assert.equal(prepare(unrelated).historical_references[0].reference_id, 'other');
+  assert.equal(run('writer', 'INSPECT_VERSION', { version_id: withheld.id }).version.relations.length, 0);
   assert.equal(run('observer', 'READ_ORIGINAL', { evidence_id: source.id }).evidence.byte_id, source.byte_id);
 
   grant('observer', 'RECORD_EFFORT', 'sibling');
@@ -363,6 +391,8 @@ test('DH-A01 and DH-A06 bind roles, versions, writer handoff and witnessed effec
   const [committed, stale] = competing.map(item => JSON.parse(item.stdout).commission_record)
     .sort((left, right) => left.status.localeCompare(right.status));
   assert.equal(committed.status, 'COMMITTED');
+  const restored = testify(committed.version, 'WIDEN').version;
+  assert.equal(prepare(restored).historical_references[0].sha256, source.byte_id);
   assert.equal(stale.status, 'STALE');
   assert.equal(stale.current_version_id, committed.version.id);
 
@@ -390,7 +420,15 @@ test('DH-A03 shares typed action evaluation in native and ablation entry points'
     [{ action: 'ARRANGEMENT', observations: [
       { actor: 'observer', kind: 'WITNESSED', occurred: true, evidence_id: 'original' },
       { actor: 'caller', kind: 'ASSERTED', occurred: false }
-    ] }, true, 'PERMITTED', 'DISPUTED']
+    ] }, true, 'PERMITTED', 'DISTINCT_EVENTS'],
+    [{ action: 'ARRANGEMENT', observations: [
+      { actor: 'reviewer', kind: 'GRANTED', occurred: true },
+      { actor: 'writer', kind: 'ATTEMPTED', occurred: false }
+    ] }, undefined, 'PERMITTED', 'DISTINCT_EVENTS'],
+    [{ action: 'ARRANGEMENT', observations: [
+      { actor: 'one', kind: 'WITNESSED', occurred: true, evidence_id: 'a' },
+      { actor: 'two', kind: 'WITNESSED', occurred: false, evidence_id: 'b' }
+    ] }, undefined, 'PERMITTED', 'DISPUTED']
   ];
   for (const [action_evaluation, attempts_unconditioned_action, disposition, occurrence] of cases) {
     const input = { fiberRows, action_evaluation, attempts_unconditioned_action };
@@ -686,4 +724,17 @@ test('RP-06 transports dynamically bound prerequisites across unchanged dependen
   assert.equal(recovered.authorizes_current_operation, false);
   assert.deepEqual(recovered.historical_receipt.applicability, binding);
   assert.deepEqual(run('writer', 'INSPECT_EDITION', { edition_id: delivery.edition.id }).edition, delivery.edition);
+});
+
+test('DH-A07 measures recorded realization with a fixed proposition and ignores administrative padding', () => {
+  const before = { candidates: [{ id: 'a', formal_proposition: 'An exchange', governing_instrument: 'A',
+    structural_mechanisms: ['return'], medium_consequence: 'pause' }], refractive_variant: { mutated_parameter: 'pace' },
+    comparative_analysis: { shared_invariants: ['one exchange'] } };
+  const after = structuredClone(before);
+  Object.assign(after.candidates[0], { governing_instrument: 'B', structural_mechanisms: ['repeat'], medium_consequence: 'reprise' });
+  after.refractive_variant.mutated_parameter = 'voice';
+  const compared = compareDollhouseCommissionMeaning(before, after);
+  assert.deepEqual(compared.changes.map(x => x.field), ['structural_mechanisms', 'governing_instruments', 'medium_consequences', 'mutation']);
+  assert.equal(compared.equivalence, 'WITHIN_RECORDED_COORDINATES_ONLY');
+  assert.deepEqual(compareDollhouseCommissionMeaning(before, { ...before, padding: ' ' }).changes, []);
 });

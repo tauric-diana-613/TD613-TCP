@@ -39,7 +39,7 @@ Usage:
 Options:
   --seed, -s <seed>          Intellectual seed / core inquiry
   --medium, -m <medium>      Output medium: VISUAL, MOTION, SCHOLARLY, THEORETICAL, PRODUCT, HYBRID (default: SCHOLARLY)
-  --instrument, -i <inst>    Selectable instrument (repeatable; if omitted, contextually inferred from seed; defaults to PHASONIC_COUNTERPOINT if ambiguous)
+  --instrument, -i <inst>    Selectable instrument (repeatable; if omitted, lexical match or fixed-order tie break; defaults to PHASONIC_COUNTERPOINT without matches)
                              Available: ${Object.keys(AVAILABLE_INSTRUMENTS).join(', ')}
   --deliverable-count <n>    Requested finished artifacts (default 1; internal alternatives do not count)
   --deliverables <n>         Alias for --deliverable-count
@@ -179,6 +179,7 @@ async function main() {
       console.log('======================================================');
       console.log(`SEED:                 ${receipt.seed}`);
       console.log(`MEDIUM:               ${receipt.medium}`);
+      console.log(`INSTRUMENT ROUTE:     ${receipt.instrument_selection.route}`);
       console.log(`INSTRUMENTS:          ${receipt.selected_instruments.join(', ')}`);
       console.log(`FINAL DELIVERABLES:   ${receipt.output_contract.requested_deliverables} (operator-defined; default 1)`);
       console.log('\n--- CANDIDATE PROPOSITIONS ---');
@@ -187,7 +188,7 @@ async function main() {
         console.log(`  Formal Proposition: ${c.formal_proposition}`);
         console.log(`  Consequence:        ${c.medium_consequence}`);
       });
-      console.log('\n--- PRIMARY MATERIALIZATION ---');
+      console.log('\n--- PRIMARY MATERIALIZATION DIRECTIVES ---');
       console.log(`Title: ${receipt.primary_materialization.title}`);
       receipt.primary_materialization.operative_verbs.forEach(v => {
         console.log(`  • ${v.verb.padEnd(14)}: ${v.action}`);

@@ -115,7 +115,7 @@ Read a typed action at `specialist_findings[].extensions.action_evaluation`.
 Its `disposition` answers whether the supplied premises allow the named action.
 `CONDITION_REQUIRED` identifies a missing condition for an action supported in only some rows.
 `REJECTED` identifies an action unsupported under the supplied premises or selected condition.
-`occurrence` separately records `UNKNOWN`, `DENIED`, `REPORTED`, `DISPUTED`, or `INVALID`.
+`occurrence` separately records `UNKNOWN`, `DENIED`, `REPORTED`, `DISTINCT_EVENTS`, `DISPUTED`, or `INVALID`.
 An omitted observation stays `UNKNOWN`. An observation with Boolean `occurred: false` can yield `DENIED`.
 Malformed fields such as a string `"false"` yield `INVALID_ACTION_INPUT`. A witnessed observation names its evidence ID.
 These inputs describe a mathematical check and any reported occurrence. Authenticate originals and review decisions through custody.
@@ -183,3 +183,5 @@ const { machine_receipt, human_receipt, exit_code } = await runDollhouseSkillAud
   - `execution_duration_ms`: Execution time in milliseconds
 - **`human_receipt`** (`string`): GitHub-flavored markdown summary.
 - **`exit_code`** (`number`): Process result for the bounded audit.
+
+Read each event in `event_occurrences`. A reported grant and a denied attempt can coexist. Conflict within the same predicate stays disputed. `CHECK_USE` covers registered operation prerequisites. `PREPARE_DESIGN` also checks the version and writer access to each deliverable source. A historical receipt grants no present use.

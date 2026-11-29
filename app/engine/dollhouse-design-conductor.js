@@ -967,12 +967,12 @@ export function deriveCommissionCandidates(commission) {
 }
 
 /**
- * Infers a context-sensitive default instrument from the semantic seed when omitted.
+ * Scores declared vocabulary and records the routing decision.
  * Uses deterministic token scoring across THEMATIC_CLUSTERS.
  * @param {string} seed
  * @returns {Array<string>}
  */
-export function inferContextualInstruments(seed = '') {
+function lexicalSelection(seed, refused) {
   const analysis = analyzeSeedSemantics(seed);
 
   const scores = {
@@ -983,18 +983,17 @@ export function inferContextualInstruments(seed = '') {
     PHASONIC_COUNTERPOINT: analysis.detected_clusters.phasonic.length
   };
 
-  // Find candidate with highest score (deterministic tie-break follows order above)
-  let bestInstrument = null;
-  let maxScore = 0;
-  for (const [inst, score] of Object.entries(scores)) {
-    if (score > maxScore) {
-      maxScore = score;
-      bestInstrument = inst;
-    }
-  }
+  const eligible = Object.keys(scores).filter(id => !refused.includes(id));
+  if (!eligible.length) throw new TypeError('DD-02 requires one eligible registered instrument');
+  const maximum = Math.max(...eligible.map(id => scores[id]));
+  const tied = eligible.filter(id => scores[id] === maximum);
+  const selected = maximum ? tied[0] : (eligible.includes('PHASONIC_COUNTERPOINT') ? 'PHASONIC_COUNTERPOINT' : eligible[0]);
+  const route = !maximum ? 'DEFAULT' : (tied.length > 1 ? 'LEXICAL_TIE_BREAK' : 'LEXICAL_MATCH');
+  return { selected, route, scores, alternatives: maximum ? tied : [], refused };
+}
 
-  // If at least one cluster matched with score > 0, return best; otherwise predictable fallback to PHASONIC
-  return [bestInstrument || 'PHASONIC_COUNTERPOINT'];
+export function inferContextualInstruments(seed = '') {
+  return [lexicalSelection(seed, []).selected];
 }
 
 /**
@@ -1019,6 +1018,12 @@ export function normalizeCommission(raw = {}) {
     why: String(rawHc.why || rawHc.WHY || 'Teleological & consequential purpose').trim()
   });
 
+  const refusals = raw.refused_instruments ?? [];
+  if (!Array.isArray(refusals) || refusals.some(id => typeof id !== 'string' || !Object.hasOwn(AVAILABLE_INSTRUMENTS, id.trim().toUpperCase()))) {
+    throw new TypeError('refused_instruments requires registered instrument identifiers');
+  }
+  const refused = [...new Set(refusals.map(id => id.trim().toUpperCase()))];
+  let selection = { route: 'EXPLICIT_INPUT', refused };
   let selectedInstruments = [];
   if (raw.instruments !== undefined && raw.instruments !== null) {
     if (!Array.isArray(raw.instruments)) {
@@ -1029,13 +1034,15 @@ export function normalizeCommission(raw = {}) {
     }
     for (const inst of raw.instruments) {
       const cleanInst = String(inst).trim().toUpperCase();
-      if (!AVAILABLE_INSTRUMENTS[cleanInst]) {
+      if (!Object.hasOwn(AVAILABLE_INSTRUMENTS, cleanInst)) {
         throw new TypeError(`Unrecognized instrument "${inst}". Available: ${Object.keys(AVAILABLE_INSTRUMENTS).join(', ')}`);
       }
+      if (refused.includes(cleanInst)) throw new TypeError('Explicit selection conflicts with an instrument refusal');
       selectedInstruments.push(cleanInst);
     }
   } else {
-    selectedInstruments = inferContextualInstruments(seed);
+    selection = lexicalSelection(seed, refused);
+    selectedInstruments = [selection.selected];
   }
 
   // Parse and freeze historical reference inputs (Pre-M6 Reference Ingestion)
@@ -1115,7 +1122,8 @@ export function normalizeCommission(raw = {}) {
       const prop = String(cand.formal_proposition || cand.proposition || '').trim();
       if (!prop) throw new TypeError(`Candidate override at index ${idx} missing formal_proposition`);
       const inst = String(cand.governing_instrument || cand.instrument || selectedInstruments[idx] || selectedInstruments[0]).trim().toUpperCase();
-      if (!AVAILABLE_INSTRUMENTS[inst]) {
+      if (refused.includes(inst)) throw new TypeError('Candidate conflicts with an instrument refusal');
+      if (!Object.hasOwn(AVAILABLE_INSTRUMENTS, inst)) {
         throw new TypeError(`Unrecognized instrument "${inst}" in candidate override at index ${idx}. Available: ${Object.keys(AVAILABLE_INSTRUMENTS).join(', ')}`);
       }
       const candBasis = {
@@ -1149,6 +1157,7 @@ export function normalizeCommission(raw = {}) {
     deliverable_count: requestedDeliverables,
     human_coordinates: humanCoordinates,
     instruments: selectedInstruments,
+    ...(refused.length ? { refused_instruments: refused } : {}),
     historical_references: historicalReferences.map(r => ({
       reference_id: r.reference_id,
       source_path: r.source_path,
@@ -1170,6 +1179,7 @@ export function normalizeCommission(raw = {}) {
     medium,
     human_coordinates: humanCoordinates,
     instruments: Object.freeze(selectedInstruments),
+    instrument_selection: selection,
     historical_references: historicalReferences,
     candidate_overrides: deepFreeze(candidateOverrides),
     refractive_parameters: deepFreeze(raw.refractive_parameters || {}),
@@ -1258,23 +1268,13 @@ export async function runDollhouseDesignCycle(commissionInput = {}, options = {}
       execution: `Resolving WHERE (${commission.human_coordinates.where}) through HOW (${commission.human_coordinates.how})`
     },
     operative_verbs: [
-      { verb: 'PROPAGATION', action: `Derived dual commission-grounded proposals (${candidateA.concept_title} / ${candidateB.concept_title})` },
-      { verb: 'COMPRESSION', action: 'Retained path-sensitive distinctions without decorative surplus' },
-      { verb: 'COUPLING', action: 'Bound human coordinates into mutually consequential pairs' },
-      { verb: 'TRANSITION', action: 'Shifted projection into declared medium without losing invariants' },
-      { verb: 'STABILIZATION', action: 'Anchored final form with inspectable boundaries and human closure' }
-    ]
-  };
-
-  if (admission) {
-    primaryMaterialization.operative_verbs = [
       { verb: 'PROPAGATION', action: `Develop the commission through the proposals ${candidateA.concept_title} and ${candidateB.concept_title}` },
       { verb: 'COMPRESSION', action: 'Retain path-sensitive distinctions without decorative surplus' },
       { verb: 'COUPLING', action: 'Bind human coordinates into mutually consequential pairs' },
       { verb: 'TRANSITION', action: 'Shift projection into the declared medium and preserve assigned invariants' },
       { verb: 'STABILIZATION', action: 'Anchor the form with inspectable boundaries and human closure' }
-    ].map(directive => ({ ...directive, status: 'DIRECTIVE_ISSUED' }));
-  }
+    ].map(directive => ({ ...directive, status: 'DIRECTIVE_ISSUED' }))
+  };
 
   // 4. REFRACT (Controlled Counterfactual Variant)
   const defaultRefractiveProfiles = {
@@ -1457,6 +1457,8 @@ export async function runDollhouseDesignCycle(commissionInput = {}, options = {}
       instrument_id: inst.id,
       lineage: inst.lineage,
       material_contribution: contrib,
+      participation_scope: 'CONDUCTOR_GRAMMAR_AND_DIRECTIVE',
+      witnessed_artistic_consequence: null,
       causal_contract: causalContract
     };
   });
@@ -1544,6 +1546,7 @@ export async function runDollhouseDesignCycle(commissionInput = {}, options = {}
     ...(admission ? {
       commission_record: {
         status: 'PERMITTED',
+        evaluated_action: admission.evaluated_action,
         authorizes_current_operation: admission.authorizes_current_operation,
         current_through_sequence: admission.current_through_sequence,
         lineage_id: admission.version.lineage_id,
@@ -1570,6 +1573,7 @@ export async function runDollhouseDesignCycle(commissionInput = {}, options = {}
     medium: commission.medium,
     human_coordinates: commission.human_coordinates,
     selected_instruments: commission.instruments,
+    instrument_selection: commission.instrument_selection,
     output_contract: {
       requested_deliverables: commission.deliverable_count,
       cardinality_authority: 'OPERATOR_COMMISSION_ONLY',
