@@ -31,8 +31,8 @@ node scripts/run-dollhouse-skill-audit.mjs [options]
 
 ### Exit Codes
 
-- `0`: Audit **SUPPORTED** (all active specialist domain invariants verified).
-- `1`: Audit **HELD** (domain infraction, missingness, or unrecognized role detected).
+- `0`: The bounded overall audit is **SUPPORTED**. An extension property can still be held, and a signed ruling can record an adverse disposition without failing the execution that records it.
+- `1`: The overall audit is held, the invocation failed, or writing the requested receipt failed. Read the receipt for the scope and reason.
 - `2`: Invalid CLI invocation arguments or missing input file.
 
 ---
@@ -77,7 +77,7 @@ When passing `--input <file.json>`, the JSON file adheres to the following struc
     },
     "FADT": {
       "fiberRows": [{ "support": ["READ", "VERIFY"], "condition": "A" }],
-      "attempts_unconditioned_action": false
+      "action_evaluation": { "action": "READ" }
     },
     "TEMPORAL_CUSTODIAN": {
       "phases": {
@@ -108,6 +108,37 @@ When passing `--input <file.json>`, the JSON file adheres to the following struc
 ```
 
 ---
+
+### Action and evidence semantics
+
+Read a typed action at `specialist_findings[].extensions.action_evaluation`.
+Its `disposition` answers whether the supplied premises allow the named action.
+`CONDITION_REQUIRED` identifies a missing condition for an action supported in only some rows.
+`REJECTED` identifies an action unsupported under the supplied premises or selected condition.
+`occurrence` separately records `UNKNOWN`, `DENIED`, `REPORTED`, `DISPUTED`, or `INVALID`.
+An omitted observation stays `UNKNOWN`. An observation with Boolean `occurred: false` can yield `DENIED`.
+Malformed fields such as a string `"false"` yield `INVALID_ACTION_INPUT`. A witnessed observation names its evidence ID.
+These inputs describe a mathematical check and any reported occurrence. Authenticate originals and review decisions through custody.
+The legacy boolean remains available for historical replay.
+
+### Signed commission record
+
+Supply an optional top-level `commission_record: { command, signature }` using the
+[commission record contract](../../../../docs/DOLLHOUSE_COMMISSION_RECORD.md).
+The host configures `TD613_DOLLHOUSE_COMMISSION_DIRECTORY` and
+`TD613_DOLLHOUSE_OPERATOR_PUBLIC_KEY_FILE`, or supplies a trusted
+`commissionStore` option to the dispatcher API. Keep original-bearing receipts and keys private.
+Use Design for `PREPARE_DESIGN` and `MATERIALIZE`. Use Audit for signed challenges,
+original retrieval and examination records, scoped rulings, historical inspection and
+fresh `CHECK_USE`. Review grants, evidence links and supersession are edition and claim scoped.
+
+Read `primary_decision` for primary adjudication, `overall_decision` for
+the audit outcome, and `nested_extension_holds` for each unresolved extension
+property. Inspect `missing_inputs` and the specialist details. With a signed command,
+`commission_record` describes that exact action or ruling. Current operation
+authority is explicit and scoped to the named operation and evaluation. A
+`HISTORICAL_RECEIPT` includes the preserved outcome and
+`authorizes_current_operation: false`. Keep human closure reserved.
 
 ## 3. Programmatic ESM API
 
@@ -143,8 +174,12 @@ const { machine_receipt, human_receipt, exit_code } = await runDollhouseSkillAud
   - `specialist_findings`: Array of per-role findings
   - `detected_infractions`: Array of unique infraction strings
   - `orchestrator`: Adjudication object (decision, consensus, replication status)
+  - `primary_decision`: Orchestrator's primary adjudication before dossier and receipt-writing outcomes, or `NOT_RUN` for standalone specialists
+  - `overall_decision`: Overall disposition for this audit, including provenance and receipt failures
+  - `nested_extension_holds`: Named extension properties with their held status
+  - `commission_record`: Result of the signed command when supplied, including any scoped authority or historical recovery
   - `unresolved_questions`: List of open questions
   - `next_permissible_action`: Actionable guidance for operator
   - `execution_duration_ms`: Execution time in milliseconds
 - **`human_receipt`** (`string`): GitHub-flavored markdown summary.
-- **`exit_code`** (`number`): `0` for supported, `1` for held.
+- **`exit_code`** (`number`): Process result for the bounded audit.

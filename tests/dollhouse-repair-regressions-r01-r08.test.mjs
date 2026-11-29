@@ -59,6 +59,54 @@ test('R01 - Companion audit disposition and CLI flag precedence', async (t) => {
   assert.equal(receipt.scientific_companion_audit.disposition, 'HELD_MISSING_OBSERVATION');
 });
 
+test('Audit and default Design summaries preserve scoped extension holds', async () => {
+  const domainInputs = { APERTURE: { current_operator: [[1]], noise_covariance: [[1]] } };
+  const auditInput = {
+    source_revision: 'WORKING_TREE_UNCOMMITTED',
+    evidence_class: 'SYNTHETIC_TEST_FIXTURE',
+    roles: ['APERTURE'],
+    domain_inputs: domainInputs
+  };
+  const audit = await runDollhouseSkillAudit({ ...auditInput, include_orchestrator: true });
+  const standalone = await runDollhouseSkillAudit({ ...auditInput, include_orchestrator: false });
+  const input = {
+    seed: 'Study a classification through successive observations',
+    medium: 'THEORETICAL',
+    scientific_audit_requested: true,
+    audit_roles: ['APERTURE'],
+    audit_domain_inputs: domainInputs
+  };
+  const human = execFileSync(process.execPath, ['scripts/run-dollhouse-design.mjs', '--stdin'], {
+    input: JSON.stringify(input), encoding: 'utf8'
+  });
+  for (const summary of [audit.human_receipt, human]) {
+    assert.match(summary, /Primary adjudication: SUPPORTED/);
+    assert.match(summary, /Overall audit disposition: SUPPORTED/);
+    assert.match(summary, /Extension hold: APERTURE \/ classification_replay_stability = HELD_NOT_YET_WITNESSED/);
+    assert.doesNotMatch(summary, /No open holds|All active specialist domain invariants verified/);
+  }
+  assert.equal(audit.exit_code, 0);
+  assert.equal(standalone.exit_code, 0);
+  assert.match(standalone.human_receipt, /Primary adjudication: NOT_RUN/);
+  assert.deepEqual(standalone.machine_receipt.nested_extension_holds, audit.machine_receipt.nested_extension_holds);
+  const design = await runDollhouseDesignCycle(input);
+  assert.deepEqual(design.scientific_companion_audit.nested_extension_holds, audit.machine_receipt.nested_extension_holds);
+  assert.equal(design.output_contract.requested_deliverables, 1);
+  assert.equal(design.governance.scientific_proof, false);
+  assert.equal(design.governance.human_closure_required, true);
+  assert.equal(design.governance.palate_status, 'UNBORN');
+  assert.ok(design.refractive_variant);
+
+  const missingEvidence = await runDollhouseSkillAudit({
+    ...auditInput, include_orchestrator: true,
+    evidence_references: ['tests/fixtures/dollhouse/nonexistent-evidence.json']
+  });
+  assert.equal(missingEvidence.exit_code, 1);
+  assert.equal(missingEvidence.machine_receipt.specialist_findings[0].verdict, 'SUPPORTED');
+  assert.match(missingEvidence.human_receipt, /Overall audit disposition: HELD/);
+  assert.match(missingEvidence.human_receipt, /Infraction: UNVERIFIED_EVIDENCE_REFERENCE/);
+});
+
 test('R02 - Proposed mechanisms presented truthfully without false executed laws', () => {
   // 1. Generic VISUAL commission without materialized artifact or historical qualification fixture
   const visualContract = buildInstrumentCausalContract('CARO_INSTITUTIONAL_RECONSTRUCTION', 'VISUAL', ['corridor', 'delay']);

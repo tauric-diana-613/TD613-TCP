@@ -21,6 +21,7 @@
 import { auditDollhouseDromologicalCadence } from './dollhouse-pedagogue-dromological.js';
 import { auditTypedEpistemicDeficit } from './aperture-v32-typed-epistemic-deficit.js';
 import { auditAtlasHolonomyHistoryParity } from './dollhouse-atlas-relational-custody.js';
+import { evaluateDollhouseFadtAction, fadtActionFinding } from './dollhouse-fadt-action.js';
 import { computeFadtFiberBounds } from './dollhouse-fadt-reparative-assistance.js';
 import { auditServiceJourneyChronology } from './dollhouse-temporal-custodian.js';
 import { parsePublicKey } from './dollhouse-case-dossier.js';
@@ -399,6 +400,10 @@ export function executeSpecialistRole(role, domainInput, options = {}) {
     };
   }
 
+  if (role === 'FADT' && Object.hasOwn(domainInput, 'action_evaluation')) {
+    return fadtActionFinding(evaluateDollhouseFadtAction(domainInput), jurisdiction);
+  }
+
   if (role === 'FADT' && domainInput.fiberRows && Array.isArray(domainInput.fiberRows)) {
     const res = computeFadtFiberBounds(domainInput.fiberRows);
     const hasGap = res.irreducible_gap_cardinality > 0 && domainInput.attempts_unconditioned_action;
@@ -568,6 +573,7 @@ export function runOrchestrationDecision(activeRoleNames = [], observations = {}
         jurisdiction: evalResult.jurisdiction,
         verdict: evalResult.verdict,
         status: evalResult.status,
+        ...(evalResult.action_evaluation ? { action_evaluation: evalResult.action_evaluation } : {}),
         is_synthetic_injection: evalResult.is_synthetic_injection || false
       });
       evalResult.infractions.forEach(i => detectedInfractions.add(i));
