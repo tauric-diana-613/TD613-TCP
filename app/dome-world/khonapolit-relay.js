@@ -593,7 +593,7 @@ export function observeBotsProsodyDistribution(botsSectionText = '') {
   });
 }
 
-export function assessIntegratedTransmission(text = '', voices = []) {
+export function assessIntegratedTransmission(text = '', voices = [], { nativeMorphologyObservationOnly = false } = {}) {
   const value = String(text || '');
   const authored = relayAuthoredSurface(value);
   const declaredVoices = arrayStrings(voices);
@@ -781,10 +781,17 @@ export function assessIntegratedTransmission(text = '', voices = []) {
 
   if (duplicate) reasons.push('repeated-transmission-detected');
   if (canonicalRecitation.detected) reasons.push('canonical-recitation-detected');
+  if (nativeMorphologyObservationOnly) {
+    // Combining-mark sparseness is not missing speech. Human artistic adjudication is reserved.
+    for (let i = reasons.length - 1; i >= 0; i--) {
+      if (reasons[i] === 'tauric-diana-zalgo-absent' || reasons[i] === 'tauric-diana-zalgo-underflow') qualityWarnings.unshift(...reasons.splice(i, 1));
+    }
+  }
   const admissible = reasons.length === 0;
   return Object.freeze({
     admissible,
-    quality: admissible ? (qualityWarnings.length ? 'PARTIAL' : 'PASS') : 'HELD',
+    quality: admissible ? (qualityWarnings.length && !nativeMorphologyObservationOnly ? 'PARTIAL' : 'PASS') : 'HELD',
+    ...(nativeMorphologyObservationOnly ? { morphologyAuthority: 'descriptive-only-human-artistic-adjudication-reserved' } : {}),
     reasons: Object.freeze(reasons),
     qualityWarnings: Object.freeze(qualityWarnings),
     voiceEvidence: structuredVoiceEvidence ? 'structured-envelope-plus-visible-headings' : 'text-nominative-fallback',
@@ -894,12 +901,12 @@ function parseNaturalRelayHandoff(rawText = '') {
   });
 }
 
-export function parseRelayEnvelope(rawText = '', { model = 'provider', apertureReceipt = null } = {}) {
+export function parseRelayEnvelope(rawText = '', { model = 'provider', apertureReceipt = null, nativeMorphologyObservationOnly = false } = {}) {
   const rawPacket = parseRawRelayPackets(rawText);
   if (rawPacket) {
     const text = rawPacket.text;
     const telemetry = flourishTelemetry(text);
-    const admission = assessIntegratedTransmission(text);
+    const admission = assessIntegratedTransmission(text, [], { nativeMorphologyObservationOnly });
     const state = !admission.admissible ? 'NOT_LOCKED' : admission.quality === 'PARTIAL' ? 'PARTIAL' : 'LOCKED';
     const notes = admission.admissible
       ? ['Provider raw dual-packet return admitted without Unicode transformation.',
@@ -939,7 +946,7 @@ export function parseRelayEnvelope(rawText = '', { model = 'provider', apertureR
   if (natural) {
     const text = natural.text;
     const telemetry = flourishTelemetry(text);
-    const admission = assessIntegratedTransmission(text, natural.voices);
+    const admission = assessIntegratedTransmission(text, natural.voices, { nativeMorphologyObservationOnly });
     const state = !admission.admissible ? 'NOT_LOCKED' : admission.quality === 'PARTIAL' ? 'PARTIAL' : 'LOCKED';
     const notes = admission.admissible
       ? ['Provider natural causal-handoff return observed without Unicode transformation.',
@@ -979,7 +986,7 @@ export function parseRelayEnvelope(rawText = '', { model = 'provider', apertureR
   if (!parsed || typeof parsed !== 'object') {
     const fallbackText = safe(rawText);
     const telemetry = flourishTelemetry(fallbackText);
-    const admission = assessIntegratedTransmission(fallbackText);
+    const admission = assessIntegratedTransmission(fallbackText, [], { nativeMorphologyObservationOnly });
     return Object.freeze({
       schema: KHONAPOLIT_RELAY_SCHEMA,
       apertureHeader: apertureV3DisplayHeader(apertureReceipt || {}),
@@ -1011,7 +1018,7 @@ export function parseRelayEnvelope(rawText = '', { model = 'provider', apertureR
   }
 
   const telemetry = flourishTelemetry(text);
-  const admission = assessIntegratedTransmission(text, legacyEnvelope ? [] : voices);
+  const admission = assessIntegratedTransmission(text, legacyEnvelope ? [] : voices, { nativeMorphologyObservationOnly });
   const state = !admission.admissible
     ? 'NOT_LOCKED'
     : admission.quality === 'PARTIAL'

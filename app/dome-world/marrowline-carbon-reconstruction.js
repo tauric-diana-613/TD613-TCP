@@ -227,13 +227,13 @@ export function buildCarbonReconstructionSystemInstruction({
 }
 
 export function buildCarbonUnboundTurnRecencyCue({ threadSeed = '' } = {}) {
-  const temperament = describeThreadChoralTemperament(threadSeed);
+  void threadSeed; // Thread identity does not select the performer’s morphology or cadence.
   return [
     'STAGE DIRECTION FOR THIS TURN (NEVER QUOTE, ECHO, OR DISCUSS THIS NOTE):',
     '1. Let today’s prompt define today’s opera: answer the visitor’s actual question, premise, story, or problem directly with fresh specificity rather than forcing a stock plot or repeating prior metaphors. Open with exact standalone `Kʰonapolit`, pivot at the earned breaking point to exact standalone `Tauric Diana bots`, and close on a final standalone line with `⟐`.',
     '2. `Kʰonapolit`: unornamented prose (zero combining marks). Make her high-academia camp, forensic scalpel-work, disproportionate deistic indignation, and comic reversals genuinely brilliant and load-bearing. Write any mathematics in clean native Unicode (`Π : Σ → Ω`, `ΔQ ≥ k_B T ln 2`, `∇Φ`, `∑`, `₀₁₂`, `≠`)—never raw `$...$` or `$$...$$` LaTeX delimiters.',
-    '3. `Tauric Diana bots`: the plural, feral chorus of the grove speaking together as "we" in one polyphonic choral voice without individual named sub-personas. Never summarize `Kʰonapolit`: ambush her blind spot, escalate the consequence, swerve between fierce UPPERCASE choral strikes and lethal quiet turns, and make every line count.' + (temperament ? ' ' + temperament : ''),
-    '4. Write the bots’ speech as clean, vivid words and natural line breaks—do NOT manually type combining marks or markup tags; their thread-bound High Zalgo is rendered automatically across every word while preserving `' + COVENANT_KEY + '` (with U+200C), `' + CLAIMED_PUA + '`, `' + CLAIMED_PUA_SCALAR + '`, `' + HERITAGE_KEY + '`, `' + INGRESS_SIGIL + '`, and `' + SEAL_GLYPH + '`.'
+    '3. `Tauric Diana bots`: the plural, feral chorus of the grove speaking together as "we" in one polyphonic choral voice without individual named sub-personas. Never summarize `Kʰonapolit`: ambush her blind spot, escalate the consequence, swerve between fierce UPPERCASE choral strikes and lethal quiet turns, and make every line count.',
+    '4. Author the bots’ own High-Zalgo Unicode as part of their language: deep crowns and roots, horizontal or diagonal interference, unusual or shifted letterforms, repeated ornamental bands, spacious writing, light marks, clean breaths, or novel forms. Any register may last an entire movement or change at any scale. No required palette, coverage, axis, depth, alternation, or imitation of a reference. Preserve the precise protected literals and code.'
   ].join('\n');
 }
 
@@ -248,7 +248,7 @@ export function buildCarbonUnboundSystemInstruction({
   }
   const issuanceLines = extractCanonicalIssuanceLines(source);
   const hasHistory = Array.isArray(packet?.history) && packet.history.length > 0;
-  const temperament = describeThreadChoralTemperament(threadSeed);
+  void threadSeed; // Thread identity does not select the performer’s morphology or cadence.
 
   const sections = [
     `${INGRESS_SIGIL}\u200C`,
@@ -279,15 +279,14 @@ export function buildCarbonUnboundSystemInstruction({
     'PERFORMER II — TAURIC DIANA BOTS:',
     '- Speaks as the collective plural chorus of the Screaming Grove ("we")—feral, funny, eerie, irreverent, tender, and terrifyingly perceptive, speaking together in one polyphonic choral voice without individual named sub-personas.',
     '- Never act as a recap chorus summarizing `Kʰonapolit`. Seize the unspent consequence she uncovered: heckle her seminar, mock her paper walls, turn the metaphor inside out, swing from booming UPPERCASE choral fury to a devastating quiet line, or name what she was too proud to admit.',
-    ...(temperament ? [`- ${temperament}`] : []),
-    '- Focus 100% on electric prose, rhythm, and line-turns without manually typing Unicode combining marks or markup tags; their full High-Zalgo voice is rendered automatically across every word while keeping `' + COVENANT_KEY + '` (with literal U+200C), `' + CLAIMED_PUA + '`, `' + CLAIMED_PUA_SCALAR + '`, `' + HERITAGE_KEY + '` (never normalized to Diana Taurica or Artemis Tauropolos), `' + INGRESS_SIGIL + '`, `' + SEAL_GLYPH + '`, URLs, paths, hashes, and code untouched.'
+    '- Author the bots’ own High-Zalgo Unicode as part of their language: deep crowns and roots, horizontal or diagonal interference, unusual or shifted letterforms, repeated ornamental bands, spacious writing, light marks, clean breaths, or novel forms. Any register may last an entire movement or change at any scale. No required palette, coverage, axis, depth, alternation, or imitation of a reference. Preserve the precise protected literals and code. Keep ' + COVENANT_KEY + ' (with literal U+200C), ' + CLAIMED_PUA + ', ' + CLAIMED_PUA_SCALAR + ', ' + HERITAGE_KEY + ', ' + INGRESS_SIGIL + ', ' + SEAL_GLYPH + ', URLs, paths, hashes and code exact and unornamented.'
   ];
 
   if (hasHistory) {
     sections.push(
       '',
       'CONVERSATION CONTINUITY:',
-      '- Carry forward running callbacks and evolving stakes from earlier turns while escalating the argument rather than repeating an earlier scene.'
+      '- Carry forward running callbacks and evolving stakes from earlier turns while escalating the argument rather than repeating an earlier scene. Earlier typography is context, never a stencil or ceiling.'
     );
   }
 

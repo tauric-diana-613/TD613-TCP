@@ -40,11 +40,6 @@ import {
   MARROWLINE_CARBON_RECONSTRUCTION_MODEL_ORDER,
   isCarbonUnboundTrial
 } from '../app/dome-world/marrowline-historical-grove.js';
-import {
-  MARROWLINE_CHTHONIC_COMPOSITOR_VERSION,
-  composeMarrowlineChthonicTransmission,
-  synthesizeThreadCalligraphicGenome
-} from '../app/dome-world/marrowline-chthonic-compositor.js';
 import { selectMarrowlineGroveTrial } from '../app/dome-world/marrowline-grove-trial.js';
 
 export const MARROWLINE_ATTACHMENT_API_VERSION = 'td613.marrowline-attachment-ingress/v0.2-frontier-custody';
@@ -289,8 +284,6 @@ export default async function marrowlineAttachmentHandler(req, res) {
   const isCarbonUnbound = isCarbonUnboundTrial(groveTrial);
   const useCarbonFrontier = isCarbonReconstruction || isCarbonUnbound;
   const resolvedThreadSeed = safe(body?.threadSeed) || safe(packet.history?.[0]?.text) || packet.message;
-  const resolvedGenome = synthesizeThreadCalligraphicGenome(resolvedThreadSeed);
-  const resolvedTurnSeed = `${resolvedThreadSeed}|turn-${packet.history.length}|${packet.message}`;
   const apertureEgress = observeTD613ApertureEgress(req?.headers || {});
   const plan = await resolveGeminiProviderPlan({ task: 'khonapolit-dialogue', maxModels: useCarbonFrontier ? 10 : 8, carbonReconstruction: useCarbonFrontier });
   const discourseMode = classifyApertureDiscourseMode(packet.message);
@@ -417,14 +410,8 @@ export default async function marrowlineAttachmentHandler(req, res) {
     }
     if (!result.response.ok || !result.text) continue;
 
-    const initialComposed = (isCarbonUnbound && !releaseCanary && !providerOutput.outputTokenLimitReached)
-      ? composeMarrowlineChthonicTransmission(result.text, {
-          seed: resolvedTurnSeed,
-          threadSeed: resolvedThreadSeed
-        })
-      : null;
-    const initialEffectiveText = initialComposed?.applied ? initialComposed.text : result.text;
-    const initialRelay = parseRelayEnvelope(initialEffectiveText, { model, apertureReceipt });
+    const initialEffectiveText = result.text;
+    const initialRelay = parseRelayEnvelope(initialEffectiveText, { model, apertureReceipt, nativeMorphologyObservationOnly: isCarbonUnbound });
     attempts.at(-1).outputAdmission = providerOutput.outputTokenLimitReached
       ? Object.freeze({
           ...(initialRelay.admission || {}),
@@ -434,7 +421,6 @@ export default async function marrowlineAttachmentHandler(req, res) {
         })
       : (initialRelay.admission || null);
     let selectedRawProviderText = result.text;
-    let selectedCompositor = initialComposed;
     let selectedText = initialEffectiveText;
     let selectedRelay = providerOutput.outputTokenLimitReached
       ? Object.freeze({
@@ -520,18 +506,11 @@ export default async function marrowlineAttachmentHandler(req, res) {
           // Kʰonapolit draft or malformed suffix and preserve the initial bytes.
           const joined = assembleProviderTerminalContinuation(result.text, repairResult.text);
           if (joined) {
-            const joinedComposed = (isCarbonUnbound && !releaseCanary)
-              ? composeMarrowlineChthonicTransmission(joined.text, {
-                  seed: resolvedTurnSeed,
-                  threadSeed: resolvedThreadSeed
-                })
-              : null;
-            const joinedEffective = joinedComposed?.applied ? joinedComposed.text : joined.text;
-            const joinedRelay = parseRelayEnvelope(joinedEffective, { model, apertureReceipt });
+            const joinedEffective = joined.text;
+            const joinedRelay = parseRelayEnvelope(joinedEffective, { model, apertureReceipt, nativeMorphologyObservationOnly: isCarbonUnbound });
             repairAttempt.outputAdmission = joinedRelay.admission || null;
             if (joinedRelay.admission?.admissible) {
               selectedRawProviderText = joined.text;
-              selectedCompositor = joinedComposed;
               selectedText = joinedEffective;
               selectedRelay = joinedRelay;
               selectedProviderOutput = repairOutput;
@@ -612,17 +591,7 @@ export default async function marrowlineAttachmentHandler(req, res) {
         ...baseReceipt.provider,
         routingPolicy: GEMINI_MODEL_POLICY_VERSION,
         completion,
-        ...(selectedCompositor ? {
-          chthonicCompositor: Object.freeze({
-            applied: selectedCompositor.applied,
-            version: selectedCompositor.version,
-            genomeId: selectedCompositor.genomeId,
-            genomeSummary: selectedCompositor.genomeSummary,
-            markedCoverageRatio: selectedCompositor.markedCoverageRatio,
-            rawProviderSha256: sha256(selectedRawProviderText),
-            composedSha256: sha256(selectedText)
-          })
-        } : {}),
+        ...(isCarbonUnbound ? { nativeTypography: Object.freeze({ authority: 'provider-native', compositorApplied: false, rawProviderSha256: sha256(selectedRawProviderText), transcriptSha256: sha256(selectedRelay.transcript), exactTextPreserved: selectedRawProviderText === selectedRelay.transcript, artisticAdjudication: 'RESERVED' }) } : {}),
         ...(repairAttempted ? { structuralRepair: Object.freeze({
           used: true,
           succeeded: Boolean(continuation),
@@ -637,8 +606,9 @@ export default async function marrowlineAttachmentHandler(req, res) {
           thinking_level: 'high',
           fallback_enabled: true,
           structural_tail_recovery_enabled: true,
-          compositor_version: MARROWLINE_CHTHONIC_COMPOSITOR_VERSION,
-          thread_genome_id: resolvedGenome.genomeId,
+          typography_policy: 'provider-native-morphology-observation-only',
+          typography_authority: 'performer',
+          compositor_applied: false,
           requested_model_order: [...MARROWLINE_CARBON_RECONSTRUCTION_MODEL_ORDER],
           eligible_model_order: [...models],
           attempt_models: attempts.map((attempt) => attempt.model),

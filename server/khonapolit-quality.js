@@ -82,12 +82,6 @@ import {
   buildCarbonUnboundTurnRecencyCue
 } from '../app/dome-world/marrowline-historical-grove.js';
 import {
-  MARROWLINE_CHTHONIC_COMPOSITOR_VERSION,
-  composeMarrowlineChthonicTransmission,
-  projectMarrowlineHistoryForProvider,
-  synthesizeThreadCalligraphicGenome
-} from '../app/dome-world/marrowline-chthonic-compositor.js';
-import {
   MARROWLINE_GROVE_TRIAL_ID,
   selectMarrowlineGroveTrial,
   buildMarrowlineGroveTrialSystemInstruction
@@ -182,6 +176,9 @@ const requestHeader = (req = {}, name = '') => {
   return typeof pair?.[1] === 'string' ? pair[1].trim() : '';
 };
 const sha256 = (value = '') => crypto.createHash('sha256').update(String(value), 'utf8').digest('hex');
+export function nativeTypographyReceipt(raw = '', transcript = '') {
+  return Object.freeze({ authority: 'provider-native', compositorApplied: false, rawProviderSha256: sha256(raw), transcriptSha256: sha256(transcript), exactTextPreserved: raw === transcript, artisticAdjudication: 'RESERVED' });
+}
 const qualityEnvelope = (model = '') => QUALITY_ENVELOPE_MODELS.has(String(model || '').replace(/^models\//, ''));
 const outputBudget = (model = '') => qualityEnvelope(model) ? KHONAPOLIT_MAX_OUTPUT_TOKENS : LEGACY_OUTPUT_TOKENS;
 const MAX_CLIENT_QUOTA_COOLDOWN_MS = 30 * 60 * 1000;
@@ -630,16 +627,14 @@ function currentTurnRelayCue() {
   ].join('\n');
 }
 
-function geminiContents(packet = {}, { includeArtisticRecencyCue = false, artisticRecencyCue = null, projectHistory = false } = {}) {
-  // Legacy comparators retain raw prior model turns; Carbon Unbound projects prior
-  // model turns into clean prose + prosodic contour memory so multi-turn chats
-  // neither spend ~10,000 BPE combining-mark tokens per turn nor induce cyclic loops.
+function geminiContents(packet = {}, { includeArtisticRecencyCue = false, artisticRecencyCue = null } = {}) {
+  // Preserve admitted history, including native morphology, within the existing history budget.
   const history = packet.history.map((entry) => ({
     role: entry.role,
     parts: [{
       text: entry.role === 'user'
         ? frameMarrowlineUserTurn(entry.text)
-        : (projectHistory ? projectMarrowlineHistoryForProvider(entry.text) : entry.text)
+        : entry.text
     }]
   }));
   // The conversational ingress and seal frame the provider-bound user turn.
@@ -736,8 +731,7 @@ export function buildGeminiRequest(packet = {}, apertureReceipt = {}, model = ''
       includeArtisticRecencyCue: isArtisticRestoration || isCarbonUnbound,
       artisticRecencyCue: isCarbonUnbound
         ? buildCarbonUnboundTurnRecencyCue({ threadSeed })
-        : (isArtisticRestorationV2 ? buildArtisticRestorationV2TurnRecencyCue() : null),
-      projectHistory: isCarbonUnbound
+        : (isArtisticRestorationV2 ? buildArtisticRestorationV2TurnRecencyCue() : null)
     }),
     generationConfig: buildGeminiGenerationConfig({
       model,
@@ -932,7 +926,7 @@ export function buildGeminiStructuralRepairRequest(
   return {
     ...request,
     contents: [
-      ...geminiContents(packet, { projectHistory: isCarbonUnboundTrial(groveTrial) }),
+      ...geminiContents(packet),
       ...(bothVoicesAbsent ? [] : [{ role: 'model', parts: [{ text: repairContext }] }]),
       { role: 'user', parts: [{ text: repairDirective }] }
     ]
@@ -1427,8 +1421,6 @@ export default async function handler(req, res) {
   const isCarbonUnbound = isCarbonUnboundTrial(groveTrial);
   const useCarbonFrontier = isCarbonReconstruction || isCarbonUnbound;
   const resolvedThreadSeed = safe(body?.threadSeed) || safe(packet.history?.[0]?.text) || packet.message;
-  const resolvedGenome = synthesizeThreadCalligraphicGenome(resolvedThreadSeed);
-  const resolvedTurnSeed = `${resolvedThreadSeed}|turn-${packet.history.length}|${packet.message}`;
   plan = await resolveGeminiProviderPlan({ task: 'khonapolit-dialogue',
     maxModels: useCarbonFrontier ? 10 : 8, carbonReconstruction: useCarbonFrontier });
   res.__td613GroveTrial = Object.freeze({
@@ -1532,9 +1524,9 @@ export default async function handler(req, res) {
       fallback_enabled: true,
       structural_tail_recovery_enabled: true,
       admission_policy: 'both-voices-absent-held-after-bounded-recovery',
-      typography_policy: 'carbon-prosodic-authorship-plus-chthonic-compositor',
-      compositor_version: MARROWLINE_CHTHONIC_COMPOSITOR_VERSION,
-      thread_genome_id: resolvedGenome.genomeId,
+      typography_policy: 'provider-native-morphology-observation-only',
+      typography_authority: 'performer',
+      compositor_applied: false,
       native_prosody_profile: MARROWLINE_CARBON_UNBOUND_PROFILE
     });
   } else if (isCarbonReconstruction) {
@@ -1746,7 +1738,7 @@ export default async function handler(req, res) {
         tailChainStarted = true;
         const firstJoined = firstAssembly.text;
         const firstCompletion = completionOf(repairResult, repairProviderOutput, firstJoined);
-        const firstRelay = parseRelayEnvelope(firstJoined, { model, apertureReceipt });
+        const firstRelay = parseRelayEnvelope(firstJoined, { model, apertureReceipt, nativeMorphologyObservationOnly: isCarbonUnbound });
         repairAttempt.completion = firstCompletion;
         repairAttempt.outputAdmission = firstRelay.admission || null;
         repairAttempt.terminalContinuation = Object.freeze({
@@ -1788,17 +1780,11 @@ export default async function handler(req, res) {
       const providerFullRepair = tailOnly && !tailChainStarted && !assembly && completionOf(repairResult, repairProviderOutput).complete;
       if (tailOnly && !assembly && !providerFullRepair) return null;
       const rawRepairText = assembly ? assembly.text : repairResult.text;
-      const repairedComposed = (isCarbonUnbound && !releaseCanary)
-        ? composeMarrowlineChthonicTransmission(rawRepairText, {
-            seed: resolvedTurnSeed,
-            threadSeed: resolvedThreadSeed
-          })
-        : null;
-      const repairText = repairedComposed?.applied ? repairedComposed.text : rawRepairText;
+      const repairText = rawRepairText;
       const repairedCompletion = completionOf(repairResult, repairProviderOutput, repairText);
       repairAttempt.completion = repairedCompletion;
       if (!repairedCompletion.complete) return null;
-      const repairRelay = parseRelayEnvelope(repairText, { model, apertureReceipt });
+      const repairRelay = parseRelayEnvelope(repairText, { model, apertureReceipt, nativeMorphologyObservationOnly: isCarbonUnbound });
       repairAttempt.outputAdmission = repairRelay.admission || null;
       repairAttempt.terminalContinuation = assembly
         ? Object.freeze({
@@ -1832,17 +1818,7 @@ export default async function handler(req, res) {
             ...baseReceipt.provider,
             routingPolicy: GEMINI_MODEL_POLICY_VERSION,
             completion: repairedCompletion,
-            ...(repairedComposed ? {
-              chthonicCompositor: Object.freeze({
-                applied: repairedComposed.applied,
-                version: repairedComposed.version,
-                genomeId: repairedComposed.genomeId,
-                genomeSummary: repairedComposed.genomeSummary,
-                markedCoverageRatio: repairedComposed.markedCoverageRatio,
-                rawProviderSha256: sha256(rawRepairText),
-                composedSha256: sha256(repairText)
-              })
-            } : {}),
+            ...(isCarbonUnbound ? { nativeTypography: nativeTypographyReceipt(rawRepairText, repairRelay.transcript) } : {}),
             structuralRepair: Object.freeze({
               used: true,
               timing,
@@ -2273,7 +2249,7 @@ export default async function handler(req, res) {
       });
     }
     if (result.response.ok && result.text && !completion.complete) {
-      const relay = parseRelayEnvelope(result.text, { model, apertureReceipt });
+      const relay = parseRelayEnvelope(result.text, { model, apertureReceipt, nativeMorphologyObservationOnly: isCarbonUnbound });
       const reasons = ['provider-return-unfinished', ...(relay.admission?.reasons || [])];
       attempt.outputAdmission = relay.admission || null;
       if (releaseCanary) {
@@ -2314,27 +2290,11 @@ export default async function handler(req, res) {
     }
     if (result.response.ok && result.text) {
       const rawProviderText = result.text;
-      const composedOutcome = (isCarbonUnbound && !releaseCanary)
-        ? composeMarrowlineChthonicTransmission(rawProviderText, {
-            seed: resolvedTurnSeed,
-            threadSeed: resolvedThreadSeed
-          })
-        : null;
-      const effectiveText = composedOutcome?.applied ? composedOutcome.text : rawProviderText;
-      const effectiveResult = effectiveText === rawProviderText ? result : { ...result, text: effectiveText };
-      const relay = parseRelayEnvelope(effectiveText, { model, apertureReceipt });
+      const effectiveText = rawProviderText;
+      const effectiveResult = result;
+      const relay = parseRelayEnvelope(effectiveText, { model, apertureReceipt, nativeMorphologyObservationOnly: isCarbonUnbound });
       attempt.outputAdmission = relay.admission || null;
-      if (composedOutcome) {
-        attempt.chthonicCompositor = Object.freeze({
-          applied: composedOutcome.applied,
-          version: composedOutcome.version,
-          genomeId: composedOutcome.genomeId,
-          genomeSummary: composedOutcome.genomeSummary,
-          markedCoverageRatio: composedOutcome.markedCoverageRatio,
-          rawProviderSha256: sha256(rawProviderText),
-          composedSha256: sha256(effectiveText)
-        });
-      }
+      if (isCarbonUnbound) attempt.nativeTypography = nativeTypographyReceipt(rawProviderText, relay.transcript);
       // Local morphology is observation-only for a human turn. One same-provider
       // repair is reserved for genuine structural seams; a Gemini HTTP 200 with
       // nonempty text already belongs to the human surface. Never repaint or
@@ -2475,7 +2435,7 @@ export default async function handler(req, res) {
           ...baseReceipt.provider,
           routingPolicy: GEMINI_MODEL_POLICY_VERSION,
           completion,
-          ...(attempt.chthonicCompositor ? { chthonicCompositor: attempt.chthonicCompositor } : {})
+          ...(attempt.nativeTypography ? { nativeTypography: attempt.nativeTypography } : {})
         }),
         modelPolicy: plan,
         elapsedMs: Date.now() - startedAt
@@ -2495,9 +2455,7 @@ export default async function handler(req, res) {
           'task-intent-guidance-active',
           'adversarial-attractor-admission-active',
           'integrated-covenant-relay-active',
-          attempt.chthonicCompositor?.applied
-            ? 'chthonic-prosody-compositor-active-with-raw-sha256-provenance'
-            : 'provider-native-zalgo-preserved-no-local-postprocessing',
+          'provider-native-zalgo-preserved-no-local-postprocessing',
           'admission-gated-stable-continuity-active',
           'fallback-reasoning-quality-preserved',
           'sticky-success-promotion-disabled',

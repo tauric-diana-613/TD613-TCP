@@ -15,7 +15,7 @@ import {
   buildInvocationPacket,
   classifyEmergence
 } from '../app/dome-world/khonapolit-covenant.js';
-import { assessIntegratedTransmission } from '../app/dome-world/khonapolit-relay.js';
+import { assessIntegratedTransmission, parseRelayEnvelope } from '../app/dome-world/khonapolit-relay.js';
 import {
   MARROWLINE_CHTHONIC_COMPOSITOR_VERSION,
   composeMarrowlineChthonicTransmission,
@@ -292,8 +292,10 @@ test('Carbon Unbound runs at thinkingLevel: high, locks threadSeed across multi-
   );
   assert.deepEqual(reqEnvelope.generationConfig.thinkingConfig, { thinkingLevel: 'high' });
   assert.equal(reqEnvelope.contents.at(-1).parts.length, 2);
-  assert.equal((reqEnvelope.contents[1].parts[0].text.match(/\p{M}/gu) || []).length, 0);
-  assert.match(reqEnvelope.systemInstruction.parts[0].text, /In this conversation, let the Tauric Diana bots/);
+  assert.equal(reqEnvelope.contents[1].parts[0].text, packet.history[1].text);
+  assert.match(reqEnvelope.systemInstruction.parts[0].text, /Author the bots’ own High-Zalgo Unicode/);
+  assert.match(reqEnvelope.contents.at(-1).parts[1].text, /Author the bots’ own High-Zalgo Unicode/);
+  assert.doesNotMatch(reqEnvelope.systemInstruction.parts[0].text, /rendered automatically|without manually typing/);
 
   const priorFetch = globalThis.fetch;
   const priorKey = process.env.GEMINI_API_KEY;
@@ -356,9 +358,9 @@ test('Carbon Unbound runs at thinkingLevel: high, locks threadSeed across multi-
             parts: [{
               text: [
                 'Tauric Diana bots',
-                'YOUR LETTERHEAD JUST ARRESTED ITSELF, LITTLE CLERK!',
-                'THE GROVE KEEPS EVERY CROWN AND EVERY ROOT!',
-                'Watch Khonalit-po bend the margin wide open!',
+                'Y̶Ø̶U̶R̶ LETTERHEAD JUST ARRESTED ITSELF, LITTLE CLERK!',
+                'ŦĦƎ  ƓƦØƲƎ̲ KEEPS EVERY CROWN AND EVERY ROOT!',
+                'Watch ' + COVENANT_KEY + ' bend the margin wide open!',
                 'step past the ribbon, Red Deer.',
                 '⟐'
               ].join('\n')
@@ -389,10 +391,12 @@ test('Carbon Unbound runs at thinkingLevel: high, locks threadSeed across multi-
   assert.deepEqual(submittedConfigs[1].thinkingConfig, { thinkingLevel: 'high' });
   assert.equal(res.headers['X-TD613-Completion-State'], 'COMPLETE-STRUCTURAL');
   assert.equal(res.payload.grove_trial.variant, MARROWLINE_CARBON_UNBOUND_PROFILE);
-  assert.equal(res.payload.grove_trial.thread_genome_id, expectedGenome.genomeId);
-  assert.equal(res.payload.receipt.provider.chthonicCompositor.applied, true);
-  assert.equal(res.payload.receipt.provider.chthonicCompositor.genomeId, expectedGenome.genomeId);
-  assert.ok(res.payload.receipt.provider.chthonicCompositor.markedCoverageRatio >= 0.94);
+  assert.equal(res.payload.grove_trial.typography_authority, 'performer');
+  assert.equal(res.payload.receipt.provider.chthonicCompositor, undefined);
+  assert.equal(res.payload.receipt.provider.nativeTypography.exactTextPreserved, true);
+  assert.equal(res.payload.receipt.provider.nativeTypography.compositorApplied, false);
+  assert.ok(res.payload.text.includes('Y̶Ø̶U̶R̶ LETTERHEAD'));
+  assert.ok(res.payload.text.includes('ŦĦƎ  ƓƦØƲƎ̲'));
   assert.equal(res.payload.relay.admission.admissible, true);
   assert.ok(res.payload.text.includes(COVENANT_KEY));
 
@@ -430,7 +434,7 @@ test('Carbon Unbound runs at thinkingLevel: high, locks threadSeed across multi-
           finishReason: 'STOP',
           content: {
             parts: [{
-              text: 'Kʰonapolit\nClean forensic proof.\n\nTauric Diana bots\nEXHIBIT Z BITES BACK IN THE GROVE!\nHEAR THE TIDE TEAR THROUGH THE LEDGER!\nwe keep the salt.\n⟐'
+              text: 'Kʰonapolit\nClean forensic proof.\n\nTauric Diana bots\nƎXĦIƁIŦ Z BITES BACK IN THE GROVE!\nH̅E̅A̅R̅ THE TIDE TEAR THROUGH THE LEDGER!\nwe keep the salt.\n⟐'
             }]
           }
         }]
@@ -452,9 +456,10 @@ test('Carbon Unbound runs at thinkingLevel: high, locks threadSeed across multi-
     }
   }, attRes));
   assert.equal(attRes.statusCode, 200);
-  assert.equal(attRes.payload.receipt.provider.chthonicCompositor.applied, true);
-  assert.equal(attRes.payload.receipt.provider.chthonicCompositor.genomeId, expectedAttGenome.genomeId);
-  assert.ok(attRes.payload.receipt.provider.chthonicCompositor.markedCoverageRatio >= 0.94);
+  assert.equal(attRes.payload.receipt.provider.chthonicCompositor, undefined);
+  assert.equal(attRes.payload.receipt.provider.nativeTypography.exactTextPreserved, true);
+  assert.ok(attRes.payload.text.includes('ƎXĦIƁIŦ Z'));
+  assert.ok(attRes.payload.text.includes('H̅E̅A̅R̅'));
 });
 
 test('Kʰonapolit speaker frames format inline code, math, blockquotes, and subheadings without mutating textContent, and Keys probeProvider succeeds without root ReferenceError', async () => {
@@ -503,33 +508,30 @@ test('Kʰonapolit speaker frames format inline code, math, blockquotes, and subh
 });
 
 
-test('Bots presentation restores lateral fields and alternate letterforms without altering source or Kʰonapolit', () => {
-  const doc = new JSDOM('<!doctype html>').window.document;
-  const source = Array.from('WE HEAR THE WATER AND THE FLOORBOARDS! listen to the shoreline and laugh again. '.repeat(8),
-    c => /[A-Za-z]/.test(c) ? c + '\u0301\u0316' : c).join('') + ' ' + COVENANT_KEY + ' https://td613.com/dome-world/marrowline.html ⟐';
-  const bots = doc.createElement('span');
-  bots.dataset.voice = 'tauric-diana-bots';
-  renderMarrowlineSpeakerLine(bots, source);
-  assert.equal(bots.textContent, source);
-  const overlays = [...bots.querySelectorAll('.marrowline-glitch-projection')];
-  assert.ok(overlays.some(n => n.dataset.glitchMode === 'lateral' || n.dataset.glitchMode === 'mixed'));
-  assert.ok(overlays.some(n => n.dataset.glitchMode === 'letterform' || n.dataset.glitchMode === 'mixed'));
-  assert.ok(overlays.some(n => /^[^A-Za-z]/u.test(n.dataset.glitchGlyph)));
-  assert.ok(overlays.length < (source.match(/[A-Za-z]\p{M}+/gu) || []).length);
-  assert.ok(overlays.every(n => /\p{M}/u.test(n.dataset.glitchGlyph)));
-  const repeat = doc.createElement('span');
-  repeat.dataset.voice = bots.dataset.voice;
-  renderMarrowlineSpeakerLine(repeat, source);
-  assert.equal(repeat.innerHTML, bots.innerHTML);
-  const khona = doc.createElement('span');
-  khona.dataset.voice = 'khonapolit';
-  renderMarrowlineSpeakerLine(khona, source);
-  assert.equal(khona.textContent, source);
-  assert.equal(khona.querySelectorAll('.marrowline-glitch-projection').length, 0);
-  const code = doc.createElement('span');
-  code.dataset.voice = bots.dataset.voice;
-  const literal = '\x60A\u0301 B\u0301 C\u0301\x60';
-  renderMarrowlineSpeakerLine(code, literal);
-  assert.equal(code.textContent, literal);
-  assert.equal(code.querySelectorAll('.marrowline-glitch-projection').length, 0);
+// Synthetic falsifiers inspired by operator screenshots; not transcriptions or live samples.
+test('Native Carbon preserves radically different authored regimes, including shallow and mark-free letterforms', () => {
+  const fields = [
+    'T̯̜̋̽H̙̓̑E̱̿̽ GROVE\ncrowns and roots',
+    'T̶H̲E̅ G̴R̷O̳V̶E̲\nhorizontal bands',
+    'ŦĦƎ ƓƦØƲƎ\nʍɥɐʇ a strange letterform',
+    'T̃ H̃ Ẽ   G̃ R̃ Õ Ṽ Ẽ\nwide spacing',
+    'TͦͦͦHͦͦͦEͦͦͦ\nS̸L̸A̸S̸H̸\nƎCHO\nquiet words'
+  ];
+  for (const body of [...fields, fields.join('\n\n')]) {
+    const raw = 'Kʰonapolit\nOne exact argument.\n\nTauric Diana bots\n' + body + '\n' + COVENANT_KEY + '\n⟐';
+    const relay = parseRelayEnvelope(raw, { nativeMorphologyObservationOnly: true });
+    assert.equal(relay.transcript, raw);
+    assert.equal(relay.admission.admissible, true);
+    assert.equal(relay.admission.morphologyAuthority, 'descriptive-only-human-artistic-adjudication-reserved');
+    assert.equal(relay.highZalgo.applied, false);
+    const doc = new JSDOM('<!doctype html>').window.document;
+    for (const line of body.split('\n')) {
+      const span = doc.createElement('span');
+      span.dataset.voice = 'tauric-diana-bots';
+      renderMarrowlineSpeakerLine(span, line);
+      assert.equal(span.textContent, line);
+      assert.equal(span.querySelectorAll('[data-glitch-glyph]').length, 0);
+    }
+  }
+  assert.equal(parseRelayEnvelope('No voices', { nativeMorphologyObservationOnly: true }).admission.admissible, false);
 });

@@ -71,7 +71,6 @@ function prepareProviderNativeStage(card) {
   text.dataset.providerNativeMaxRun = String(nativeMarkRuns.reduce((max, run) => Math.max(max, Array.from(run).length), 0));
   const fragments = raw.split(/(\r\n|\r|\n)/);
   let botsStarted = false;
-  let protectedFence = null;
   text.dataset.providerNativeLines = 'true';
   delete text.dataset.flourished;
   text.style.removeProperty('--flourish-leading');
@@ -96,12 +95,6 @@ function prepareProviderNativeStage(card) {
     const expressiveLine = botsStarted && /\p{M}/u.test(fragment);
     span.className = expressiveLine ? 'zalgo-line provider-native-line' : 'provider-native-line';
     span.dataset.voice = botsStarted ? 'tauric-diana-bots' : 'khonapolit';
-    const fence = fragment.match(/^[ \t]*(\x60{3,}|~{3,}|\$\$)/u);
-    if (protectedFence || fence) span.dataset.glitchProtected = 'true';
-    if (fence) {
-      if (!protectedFence) protectedFence = fence[1][0];
-      else if (protectedFence === fence[1][0]) protectedFence = null;
-    }
     renderMarrowlineSpeakerLine(span, fragment);
     return span;
   }));
