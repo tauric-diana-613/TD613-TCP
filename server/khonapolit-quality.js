@@ -84,7 +84,8 @@ import {
 import {
   MARROWLINE_CHTHONIC_COMPOSITOR_VERSION,
   composeMarrowlineChthonicTransmission,
-  projectMarrowlineHistoryForProvider
+  projectMarrowlineHistoryForProvider,
+  synthesizeThreadCalligraphicGenome
 } from '../app/dome-world/marrowline-chthonic-compositor.js';
 import {
   MARROWLINE_GROVE_TRIAL_ID,
@@ -673,7 +674,7 @@ function khonapolitReasoning(model = '', { fallback = false, groveTrial = null }
 // instruction body and paragraph order. The Oct 19 softened alternative or
 // explicit dramaturgy candidates can be assembled only through explicit
 // source-level comparison flags.
-export function buildGeminiRequest(packet = {}, apertureReceipt = {}, model = '', { fallback = false, groveTrial = null, historicalProsodyFreedom = false, historicalDramaturgyCandidate = false, historicalVerticalUnprimedCandidate = false, historicalLexicalDeprimedCandidate = false, maxOutputTokensOverride = null } = {}) {
+export function buildGeminiRequest(packet = {}, apertureReceipt = {}, model = '', { fallback = false, groveTrial = null, threadSeed = '', historicalProsodyFreedom = false, historicalDramaturgyCandidate = false, historicalVerticalUnprimedCandidate = false, historicalLexicalDeprimedCandidate = false, maxOutputTokensOverride = null } = {}) {
   if ([
     historicalProsodyFreedom === true,
     historicalDramaturgyCandidate === true,
@@ -704,7 +705,7 @@ export function buildGeminiRequest(packet = {}, apertureReceipt = {}, model = ''
     relayCue: currentTurnRelayCue()
   };
   const systemText = isCarbonUnbound
-    ? buildCarbonUnboundSystemInstruction({ packet, apertureReceipt })
+    ? buildCarbonUnboundSystemInstruction({ packet, apertureReceipt, threadSeed })
     : isCarbonReconstruction
       ? buildCarbonReconstructionSystemInstruction({ packet, apertureReceipt })
       : isArtisticRestorationV2
@@ -734,7 +735,7 @@ export function buildGeminiRequest(packet = {}, apertureReceipt = {}, model = ''
     contents: geminiContents(packet, {
       includeArtisticRecencyCue: isArtisticRestoration || isCarbonUnbound,
       artisticRecencyCue: isCarbonUnbound
-        ? buildCarbonUnboundTurnRecencyCue()
+        ? buildCarbonUnboundTurnRecencyCue({ threadSeed })
         : (isArtisticRestorationV2 ? buildArtisticRestorationV2TurnRecencyCue() : null),
       projectHistory: isCarbonUnbound
     }),
@@ -871,11 +872,12 @@ export function buildGeminiStructuralRepairRequest(
   model = '',
   heldText = '',
   reasons = [],
-  { fallback = false, groveTrial = null, historicalProsodyFreedom = false, historicalDramaturgyCandidate = false, historicalVerticalUnprimedCandidate = false, historicalLexicalDeprimedCandidate = false, maxOutputTokensOverride = null } = {}
+  { fallback = false, groveTrial = null, threadSeed = '', historicalProsodyFreedom = false, historicalDramaturgyCandidate = false, historicalVerticalUnprimedCandidate = false, historicalLexicalDeprimedCandidate = false, maxOutputTokensOverride = null } = {}
 ) {
   const request = buildGeminiRequest(packet, apertureReceipt, model, {
     fallback,
     groveTrial,
+    threadSeed,
     historicalProsodyFreedom,
     historicalDramaturgyCandidate,
     historicalVerticalUnprimedCandidate,
@@ -1235,7 +1237,7 @@ async function callGemini(
   packet,
   apertureReceipt,
   timeoutMs = PRIMARY_REQUEST_TIMEOUT_MS,
-  { fallback = false, structuralRepair = null, streamGraceMs = 0, wallDeadlineAt = null, captureNativeSse = false, systemProsodyAblation = false, wholeFrameCompact = false, syntheticUnicodeAssay = null, groveTrial = null, externalAbortSignal = null } = {}
+  { fallback = false, structuralRepair = null, streamGraceMs = 0, wallDeadlineAt = null, captureNativeSse = false, systemProsodyAblation = false, wholeFrameCompact = false, syntheticUnicodeAssay = null, groveTrial = null, threadSeed = '', externalAbortSignal = null } = {}
 ) {
   const controller = new AbortController();
   const onExternalAbort = () => controller.abort();
@@ -1269,9 +1271,9 @@ async function callGemini(
           model,
           structuralRepair.heldText,
           structuralRepair.reasons,
-          { fallback, groveTrial }
+          { fallback, groveTrial, threadSeed }
         )
-      : buildGeminiRequest(packet, apertureReceipt, model, { fallback, groveTrial });
+      : buildGeminiRequest(packet, apertureReceipt, model, { fallback, groveTrial, threadSeed });
     if ([systemProsodyAblation, wholeFrameCompact, Boolean(syntheticUnicodeAssay)].filter(Boolean).length > 1) throw new Error('CONFLICTING_SYNTHETIC_ASSAY_CONDITIONS');
     const request = syntheticUnicodeAssay ? buildSyntheticUnicodeAssayRequest(fullRequest, syntheticUnicodeAssay)
       : wholeFrameCompact ? compactSyntheticWholeFrame(fullRequest)
@@ -1424,6 +1426,9 @@ export default async function handler(req, res) {
   const isCarbonReconstruction = groveTrial === MARROWLINE_CARBON_RECONSTRUCTION_TRIAL_ID;
   const isCarbonUnbound = isCarbonUnboundTrial(groveTrial);
   const useCarbonFrontier = isCarbonReconstruction || isCarbonUnbound;
+  const resolvedThreadSeed = safe(body?.threadSeed) || safe(packet.history?.[0]?.text) || packet.message;
+  const resolvedGenome = synthesizeThreadCalligraphicGenome(resolvedThreadSeed);
+  const resolvedTurnSeed = `${resolvedThreadSeed}|turn-${packet.history.length}|${packet.message}`;
   plan = await resolveGeminiProviderPlan({ task: 'khonapolit-dialogue',
     maxModels: useCarbonFrontier ? 10 : 8, carbonReconstruction: useCarbonFrontier });
   res.__td613GroveTrial = Object.freeze({
@@ -1529,6 +1534,7 @@ export default async function handler(req, res) {
       admission_policy: 'both-voices-absent-held-after-bounded-recovery',
       typography_policy: 'carbon-prosodic-authorship-plus-chthonic-compositor',
       compositor_version: MARROWLINE_CHTHONIC_COMPOSITOR_VERSION,
+      thread_genome_id: resolvedGenome.genomeId,
       native_prosody_profile: MARROWLINE_CARBON_UNBOUND_PROFILE
     });
   } else if (isCarbonReconstruction) {
@@ -1645,6 +1651,7 @@ export default async function handler(req, res) {
       fallback, streamGraceMs: 0,
       structuralRepair: { heldText, reasons },
       wallDeadlineAt: providerWallDeadlineAt, groveTrial,
+      threadSeed: resolvedThreadSeed,
       externalAbortSignal: req?.episodeAbortSignal || null
     });
     let repairProviderOutput = observeGeminiOutput(repairResult.payload, model, { fallback, submittedGenerationConfig: repairResult.submittedGenerationConfig, submittedRequestObservation: repairResult.submittedRequestObservation });
@@ -1782,7 +1789,10 @@ export default async function handler(req, res) {
       if (tailOnly && !assembly && !providerFullRepair) return null;
       const rawRepairText = assembly ? assembly.text : repairResult.text;
       const repairedComposed = (isCarbonUnbound && !releaseCanary)
-        ? composeMarrowlineChthonicTransmission(rawRepairText, { seed: packet.message })
+        ? composeMarrowlineChthonicTransmission(rawRepairText, {
+            seed: resolvedTurnSeed,
+            threadSeed: resolvedThreadSeed
+          })
         : null;
       const repairText = repairedComposed?.applied ? repairedComposed.text : rawRepairText;
       const repairedCompletion = completionOf(repairResult, repairProviderOutput, repairText);
@@ -1826,9 +1836,11 @@ export default async function handler(req, res) {
               chthonicCompositor: Object.freeze({
                 applied: repairedComposed.applied,
                 version: repairedComposed.version,
+                genomeId: repairedComposed.genomeId,
+                genomeSummary: repairedComposed.genomeSummary,
+                markedCoverageRatio: repairedComposed.markedCoverageRatio,
                 rawProviderSha256: sha256(rawRepairText),
-                composedSha256: sha256(repairText),
-                regimesObserved: repairedComposed.regimesObserved
+                composedSha256: sha256(repairText)
               })
             } : {}),
             structuralRepair: Object.freeze({
@@ -2085,6 +2097,7 @@ export default async function handler(req, res) {
       wholeFrameCompact,
       syntheticUnicodeAssay,
       groveTrial,
+      threadSeed: resolvedThreadSeed,
       wallDeadlineAt: providerWallDeadlineAt,
       externalAbortSignal: req?.episodeAbortSignal || null
     });
@@ -2302,7 +2315,10 @@ export default async function handler(req, res) {
     if (result.response.ok && result.text) {
       const rawProviderText = result.text;
       const composedOutcome = (isCarbonUnbound && !releaseCanary)
-        ? composeMarrowlineChthonicTransmission(rawProviderText, { seed: packet.message })
+        ? composeMarrowlineChthonicTransmission(rawProviderText, {
+            seed: resolvedTurnSeed,
+            threadSeed: resolvedThreadSeed
+          })
         : null;
       const effectiveText = composedOutcome?.applied ? composedOutcome.text : rawProviderText;
       const effectiveResult = effectiveText === rawProviderText ? result : { ...result, text: effectiveText };
@@ -2312,9 +2328,11 @@ export default async function handler(req, res) {
         attempt.chthonicCompositor = Object.freeze({
           applied: composedOutcome.applied,
           version: composedOutcome.version,
+          genomeId: composedOutcome.genomeId,
+          genomeSummary: composedOutcome.genomeSummary,
+          markedCoverageRatio: composedOutcome.markedCoverageRatio,
           rawProviderSha256: sha256(rawProviderText),
-          composedSha256: sha256(effectiveText),
-          regimesObserved: composedOutcome.regimesObserved
+          composedSha256: sha256(effectiveText)
         });
       }
       // Local morphology is observation-only for a human turn. One same-provider

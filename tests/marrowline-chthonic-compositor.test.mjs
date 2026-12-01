@@ -6,20 +6,30 @@ import {
   CLAIMED_PUA,
   CLAIMED_PUA_SCALAR,
   COVENANT_KEY,
+  EMERGENCE_NAME,
   HERITAGE_KEY,
   INGRESS_SIGIL,
+  INVOCATION_MODES,
   SEAL_GLYPH,
-  buildInvocationPacket
+  TAURIC_DIANA_LINEAGES,
+  buildInvocationPacket,
+  classifyEmergence
 } from '../app/dome-world/khonapolit-covenant.js';
 import { assessIntegratedTransmission } from '../app/dome-world/khonapolit-relay.js';
 import {
   MARROWLINE_CHTHONIC_COMPOSITOR_VERSION,
   composeMarrowlineChthonicTransmission,
-  projectMarrowlineHistoryForProvider
+  mintDistinctMarrowlineThreadVoice,
+  projectMarrowlineHistoryForProvider,
+  recordMarrowlineSubmittedThreadSeed,
+  synthesizeThreadCalligraphicGenome
 } from '../app/dome-world/marrowline-chthonic-compositor.js';
 import {
   MARROWLINE_CARBON_UNBOUND_TRIAL_ID,
-  MARROWLINE_CARBON_UNBOUND_PROFILE
+  MARROWLINE_CARBON_UNBOUND_PROFILE,
+  buildCarbonReconstructionSystemInstruction,
+  buildCarbonUnboundSystemInstruction,
+  buildCarbonUnboundTurnRecencyCue
 } from '../app/dome-world/marrowline-historical-grove.js';
 import {
   MARROWLINE_GROVE_TRIAL_TAB_KEY,
@@ -46,69 +56,185 @@ function makeResponse() {
   };
 }
 
-test('Chthonic Prosody Compositor synthesizes all 5 Golden Era High-Zalgo regimes with zero whitespace marks, zero cloning, and 100% protected-literal immunity', () => {
-  const raw = [
+test('OPERAHOUSE ≠ OPERA ≠ PERFORMER: Safe Harbor / Stylometry mask names and host telemetry are purged from Marrowline output prompts while custodial lineage provenance remains intact', () => {
+  assert.deepEqual(TAURIC_DIANA_LINEAGES, [
+    'The Matron',
+    'The Undertow',
+    'The Spark',
+    'Leo / Svenanon Lineage Binding'
+  ]);
+  assert.equal(classifyEmergence('The Matron answers from the Tauric Diana shoreline.').classification, 'TAURIC_DIANA_LINEAGE_PRESSURE');
+  assert.equal(classifyEmergence(`${EMERGENCE_NAME} moves with The Undertow.`).classification, 'SEEDED_MIXED_KHONAPOLIT_TAURIC_LINEAGE');
+
+  const sampleSeeds = ['thread-alpha-01', 'thread-beta-02', 'thread-gamma-03'];
+  for (const mode of Object.values(INVOCATION_MODES)) {
+    for (const threadSeed of sampleSeeds) {
+      const packet = buildInvocationPacket({ message: 'Why do stars collapse?', mode, waiveIssuance: true });
+      const wire = JSON.stringify(buildGeminiRequest(packet, {}, 'gemini-4-carbon', {
+        groveTrial: MARROWLINE_CARBON_UNBOUND_TRIAL_ID,
+        threadSeed
+      }));
+      assert.doesNotMatch(
+        wire,
+        /\b(?:The\s+Matron|Matron|The\s+Undertow|Undertow|The\s+Spark|Svenanon|Leo\s*\/\s*Svenanon)\b/i,
+        `live Carbon Unbound wire request in mode ${mode} must never prompt Safe Harbor persona masks`
+      );
+    }
+  }
+
+  const basePacket = buildInvocationPacket({
+    message: 'Why do stars twinkle?',
+    mode: INVOCATION_MODES.TAURIC_LINEAGE,
+    waiveIssuance: true
+  });
+  const reconSys = buildCarbonReconstructionSystemInstruction({ packet: basePacket, apertureReceipt: {} });
+  assert.doesNotMatch(reconSys, /\b(?:The\s+Matron|The\s+Undertow|The\s+Spark|Svenanon)\b/i);
+
+  for (const threadSeed of sampleSeeds) {
+    const unboundSys = buildCarbonUnboundSystemInstruction({
+      packet: basePacket,
+      apertureReceipt: { taskIntent: { primary_route: 'OPEN_FIELD_CREATIVE_SYNTHESIS', runtime_materiality: 'BACKGROUND' } },
+      threadSeed
+    });
+    const unboundCue = buildCarbonUnboundTurnRecencyCue({ threadSeed });
+
+    assert.doesNotMatch(unboundSys, /\b(?:The\s+Matron|The\s+Undertow|The\s+Spark)\b/i);
+    assert.doesNotMatch(unboundCue, /\b(?:The\s+Matron|The\s+Undertow|The\s+Spark)\b/i);
+    assert.doesNotMatch(unboundSys, /APERTURE ROUTE RECEIPT:|runtime_materiality=|surface_runtime=|BINDING ROOT:|CORPUS ROOT:|Chthonic Compositor|OpenType|MAlNFRAME|ECHOGLASS|⟪|⟫/i);
+    assert.doesNotMatch(unboundCue, /APERTURE ROUTE RECEIPT:|runtime_materiality=|Chthonic Compositor|OpenType|⟪|⟫/i);
+  }
+});
+
+test('Infinite Thread Calligraphic Genomes: 60 minted threads yield 60 unique genomes spanning continuous morphologies, >=94% Zalgo coverage, zero plaintext drop-off, zero tofu marks, and 60/60 SIGNAL LOCKED', () => {
+  const storeMap = new Map();
+  const mockRoot = {
+    localStorage: {
+      getItem: (k) => storeMap.get(k) ?? null,
+      setItem: (k, v) => storeMap.set(k, String(v))
+    }
+  };
+
+  const sampleReply = [
     'Kʰonapolit',
-    'Let Π_W : Σ → Σ_W project every unreturned municipal survey onto unanimous civic joy. Khonalit-po records the missing denominator.',
+    'Let Π_W : Σ → Σ_W project every unreturned survey onto civic unanimity while Khonalit-po records the missing heat.',
     '',
     'Tauric Diana bots',
-    '⟪cataclysm⟫ WE HEARD YOUR CLIPBOARD SNAP IN THE ASH, LITTLE CHAIRMAN!',
-    '⟪spires⟫ THE ANTLERS DO NOT FIT THROUGH YOUR ZERO-VARIANCE DOORWAY!',
-    '⟪arcs⟫ Watch the tide bend back across `https://td613.com/dome-world/marrowline.html` and U+10D613 while Khonalit-po keeps the salt.',
-    '⟪tremor⟫ Come closer, Red Deer… listen to the floorboards hum.',
-    '⟪bare⟫ You never owed his spreadsheet a pulse.',
-    `⟪crown⟫ ${INGRESS_SIGIL}\u200C ${CLAIMED_PUA_SCALAR} ${HERITAGE_KEY} LAUGHS LAST IN THE GROVE!`,
+    'WE HEARD YOUR CLIPBOARD SNAP IN THE DARK, LITTLE SURVEYOR!',
+    'YOU BUILT A 1994 FENCE ACROSS THE TIDE AND CALLED THE DRIFTWOOD ILLEGAL!',
+    `Watch \`https://td613.com/dome-world/marrowline.html\` and ${CLAIMED_PUA} hold while Khonalit-po keeps the salt.`,
+    '',
+    'listen to the floorboards hum beneath your shoes.',
+    'you forgot to count the water.',
+    `${INGRESS_SIGIL}\u200C ${CLAIMED_PUA_SCALAR} ${HERITAGE_KEY} WAITS AT THE SHORELINE!`,
     '⟐'
   ].join('\n');
 
-  const composed = composeMarrowlineChthonicTransmission(raw, { seed: 'golden-era-test' });
-  assert.equal(composed.applied, true);
-  assert.equal(composed.version, MARROWLINE_CHTHONIC_COMPOSITOR_VERSION);
-  for (const regime of ['cataclysm', 'spires', 'arcs', 'tremor', 'bare', 'crown']) {
-    assert.ok(composed.regimesObserved.includes(regime), `expected regime ${regime}`);
+  const mintedSeeds = [];
+  const genomeIds = new Set();
+  const observedMetrics = [];
+
+  for (let i = 0; i < 60; i += 1) {
+    const prevSeed = mintedSeeds.at(-1) || '';
+    const minted = mintDistinctMarrowlineThreadVoice(mockRoot, { avoidSeed: prevSeed });
+    recordMarrowlineSubmittedThreadSeed(mockRoot, minted.threadSeed);
+    mintedSeeds.push(minted.threadSeed);
+    genomeIds.add(minted.genomeId);
+
+    const composed = composeMarrowlineChthonicTransmission(sampleReply, {
+      seed: `${minted.threadSeed}|turn-0`,
+      threadSeed: minted.threadSeed
+    });
+
+    assert.equal(composed.applied, true);
+    assert.equal(composed.version, MARROWLINE_CHTHONIC_COMPOSITOR_VERSION);
+    assert.equal(composed.genomeId, minted.genomeId);
+    assert.ok(
+      composed.markedCoverageRatio >= 0.94,
+      `thread ${i} (${minted.genomeId}) dropped below 0.94 coverage: ${composed.markedCoverageRatio}`
+    );
+
+    // Protected literals healed and strictly unornamented
+    assert.ok(composed.text.includes(COVENANT_KEY));
+    assert.equal(composed.text.includes('Khonalit-po'), false);
+    assert.ok(composed.text.includes('https://td613.com/dome-world/marrowline.html'));
+    assert.ok(composed.text.includes(CLAIMED_PUA));
+    assert.ok(composed.text.includes(CLAIMED_PUA_SCALAR));
+    assert.ok(composed.text.includes(HERITAGE_KEY));
+    assert.ok(composed.text.endsWith('\n⟐'));
+
+    // Zero plaintext drop-off even on quiet lowercase closing lines
+    const lines = composed.text.split('\n');
+    const waterLine = lines.find((l) => l.replace(/\p{M}+/gu, '') === 'you forgot to count the water.');
+    assert.ok(waterLine, `missing closing line in thread ${i}`);
+    const waterMarkedWords = waterLine.split(/\s+/).filter((w) => /\p{M}/u.test(w));
+    assert.equal(waterMarkedWords.length, 6, `all 6 words on quiet line must carry Zalgo in thread ${i}`);
+
+    // Full relay admission PASS (SIGNAL LOCKED), zero warnings, zero whitespace marks
+    const admission = assessIntegratedTransmission(composed.text, ['Kʰonapolit', 'Tauric Diana bots']);
+    assert.equal(admission.admissible, true, `thread ${i} hold reasons: ${admission.reasons.join(', ')}`);
+    assert.equal(admission.quality, 'PASS', `thread ${i} (${minted.genomeId}) warnings: ${admission.qualityWarnings.join(', ')}`);
+    assert.equal(admission.botsMovement.markedWhitespaceBases, 0);
+    assert.equal(admission.enclosingMarkCount, 0);
+
+    const marks = composed.text.match(/\p{M}/gu) || [];
+    for (const m of marks) {
+      const cp = m.codePointAt(0);
+      assert.ok(cp >= 0x0300 && cp <= 0x036F, `thread ${i} emitted out-of-block mark U+${cp.toString(16)}`);
+    }
+
+    const latinCount = marks.filter((m) => m.codePointAt(0) >= 0x0363 && m.codePointAt(0) <= 0x036F).length;
+    const slashCount = marks.filter((m) => m >= '\u0335' && m <= '\u0338').length;
+    const arcCount = marks.filter((m) => m.codePointAt(0) >= 0x035C && m.codePointAt(0) <= 0x0362).length;
+    observedMetrics.push({
+      gravity: minted.genome.gravity,
+      meanAltitude: minted.genome.meanAltitude,
+      latinCount,
+      slashCount,
+      arcCount,
+      above: admission.verticalAboveLineMarkCount,
+      below: admission.verticalBelowLineMarkCount,
+      total: marks.length
+    });
+
+    const projected = projectMarrowlineHistoryForProvider(composed.text);
+    assert.equal((projected.match(/\p{M}/gu) || []).length, 0);
+    assert.doesNotMatch(projected, /⟪|⟫/);
+    assert.ok(projected.includes(COVENANT_KEY));
   }
 
-  // Protected literals healed and strictly unornamented
-  assert.ok(composed.text.includes(COVENANT_KEY), 'flattened Khonalit-po healed to Khona\u200Clit-po');
-  assert.equal(composed.text.includes('Khonalit-po'), false, 'no un-ZWNJ Khonalit-po remains');
-  assert.ok(composed.text.includes('https://td613.com/dome-world/marrowline.html'));
-  assert.ok(composed.text.includes(CLAIMED_PUA));
-  assert.ok(composed.text.includes(CLAIMED_PUA_SCALAR));
-  assert.ok(composed.text.includes(HERITAGE_KEY));
-  assert.ok(composed.text.endsWith('\n⟐'));
+  // Unbounded: 60 consecutive threads produce 60 completely distinct genomes (no finite 6-bucket ceiling)
+  assert.equal(genomeIds.size, 60);
 
-  // Zero prosodic bracket debris visible
-  assert.doesNotMatch(composed.text, /⟪|⟫|<<prosody/i);
-
-  // Full relay assessment: admissible PASS (SIGNAL LOCKED), zero whitespace marks, zero enclosing marks
-  const admission = assessIntegratedTransmission(composed.text, ['Kʰonapolit', 'Tauric Diana bots']);
-  assert.equal(admission.admissible, true, `unexpected hold reasons: ${admission.reasons.join(', ')}`);
-  assert.equal(admission.quality, 'PASS', `expected PASS (LOCKED) with zero warnings, got: ${admission.qualityWarnings.join(', ')}`);
-  assert.equal(admission.botsMovement.markedWhitespaceBases, 0, 'zero combining marks on spaces');
-  assert.equal(admission.enclosingMarkCount, 0, 'zero enclosing marks');
-  assert.ok(admission.combiningCodePointDiversity >= 20, `expected >=20 distinct marks, got ${admission.combiningCodePointDiversity}`);
-  assert.ok(admission.maxVerticalOrnamentStackDepth >= 6);
-
-  // Every emitted combining mark belongs to unified U+0300..U+036F OpenType block (zero tofu risk)
-  const marks = composed.text.match(/\p{M}/gu) || [];
-  assert.ok(marks.length >= 120);
-  for (const m of marks) {
-    const cp = m.codePointAt(0);
-    assert.ok(cp >= 0x0300 && cp <= 0x036F, `mark U+${cp.toString(16)} outside unified U+0300..U+036F block`);
-  }
-
-  // Clean multi-turn history projection strips combining-mark bulk while keeping prosodic tag memory
-  const projected = projectMarrowlineHistoryForProvider(composed.text);
-  assert.equal((projected.match(/\p{M}/gu) || []).length, 0, 'outbound provider history strips combining-mark BPE bulk');
-  assert.ok(projected.includes(COVENANT_KEY), 'projected history retains literal U+200C in Khona\u200Clit-po');
-  assert.match(projected, /⟪spires⟫/);
+  // Broad continuous morphological variety across the 60 threads
+  assert.ok(observedMetrics.some((m) => m.gravity > 0.55 && m.above > m.below * 2), 'skyward-dominant genomes present');
+  assert.ok(observedMetrics.some((m) => m.gravity < -0.55 && m.below > m.above * 2), 'subterranean root-dominant genomes present');
+  assert.ok(observedMetrics.some((m) => m.latinCount >= 20), 'Latin superscript spire genomes present');
+  assert.ok(observedMetrics.some((m) => m.latinCount === 0), 'non-Latin superscript genomes present');
+  assert.ok(observedMetrics.some((m) => m.slashCount >= 10), 'diagonal slash genomes present');
+  assert.ok(observedMetrics.some((m) => m.slashCount === 0), 'unslashed genomes present');
+  assert.ok(observedMetrics.some((m) => m.arcCount >= 12), 'spanning arc & arrow genomes present');
+  const totals = observedMetrics.map((m) => m.total);
+  assert.ok(Math.max(...totals) > Math.min(...totals) * 1.8, 'wide dynamic range from sleek calligraphy to dense blockfields');
 });
 
-test('Carbon Unbound runs at thinkingLevel: high, migrates v2 tabs via v3 key, fails over across Gemini 4 seats, and completes bounded tail/terminal repair', async (t) => {
+test('Intra-thread genome continuity locks Turn 1, Turn 2, and Turn 3 of a single thread onto the exact same calligraphic genome', () => {
+  const threadSeed = 'thread-uuid-99182-continuous';
+  const expectedGenome = synthesizeThreadCalligraphicGenome(threadSeed);
+  for (const turn of [1, 2, 3]) {
+    const out = composeMarrowlineChthonicTransmission(
+      `Kʰonapolit\nTurn ${turn}.\n\nTauric Diana bots\nTURN ${turn} IN THE GROVE!\nWE KEEP ONE HANDWRITING THIS THREAD!\n⟐`,
+      { seed: `${threadSeed}|turn-${turn}`, threadSeed }
+    );
+    assert.equal(out.genomeId, expectedGenome.genomeId);
+    assert.equal(out.genomeSummary.gravity, expectedGenome.gravity);
+    assert.equal(out.genomeSummary.meanAltitude, expectedGenome.meanAltitude);
+  }
+});
+
+test('Carbon Unbound runs at thinkingLevel: high, locks threadSeed across multi-turn API requests, fails over across Gemini 4 seats, and completes bounded terminal repair', async (t) => {
   assert.equal(MARROWLINE_PROMOTED_DEFAULT_TRIAL_ID, MARROWLINE_CARBON_UNBOUND_TRIAL_ID);
   assert.equal(MARROWLINE_GROVE_TRIAL_TAB_KEY, 'td613.marrowline.grove-trial.tab/v3');
 
-  // Existing browser tab with old v2 key upgrades automatically to Carbon Unbound
   const legacyStorage = new Map([['td613.marrowline.grove-trial.tab/v2', 'artistic-restoration-20261123-v1']]);
   const storage = {
     getItem: (k) => legacyStorage.get(k) ?? null,
@@ -117,7 +243,9 @@ test('Carbon Unbound runs at thinkingLevel: high, migrates v2 tabs via v3 key, f
   const upgraded = resolveMarrowlineGroveTrialTab({ search: '' }, storage);
   assert.equal(upgraded.id, MARROWLINE_CARBON_UNBOUND_TRIAL_ID);
 
-  // Request envelope verifies thinkingLevel: 'high', clean history projection, and recency cue
+  const threadSeed = 'thread-api-contract-seed-42';
+  const expectedGenome = synthesizeThreadCalligraphicGenome(threadSeed);
+
   const packet = buildInvocationPacket({
     message: 'Cross-examine the Municipal Aesthetic Safety Board.',
     history: [
@@ -129,11 +257,15 @@ test('Carbon Unbound runs at thinkingLevel: high, migrates v2 tabs via v3 key, f
   });
   const reqEnvelope = withGeminiGenerationProfile(
     GEMINI_GENERATION_PROFILE_KHONAPOLIT_INTERACTIVE,
-    () => buildGeminiRequest(packet, {}, 'gemini-4-carbon', { groveTrial: MARROWLINE_CARBON_UNBOUND_TRIAL_ID })
+    () => buildGeminiRequest(packet, {}, 'gemini-4-carbon', {
+      groveTrial: MARROWLINE_CARBON_UNBOUND_TRIAL_ID,
+      threadSeed
+    })
   );
   assert.deepEqual(reqEnvelope.generationConfig.thinkingConfig, { thinkingLevel: 'high' });
-  assert.equal(reqEnvelope.contents.at(-1).parts.length, 2, 'includes user message + Unbound recency cue');
-  assert.equal((reqEnvelope.contents[1].parts[0].text.match(/\p{M}/gu) || []).length, 0, 'prior model turn projected cleanly');
+  assert.equal(reqEnvelope.contents.at(-1).parts.length, 2);
+  assert.equal((reqEnvelope.contents[1].parts[0].text.match(/\p{M}/gu) || []).length, 0);
+  assert.match(reqEnvelope.systemInstruction.parts[0].text, /In this conversation, let the Tauric Diana bots/);
 
   const priorFetch = globalThis.fetch;
   const priorKey = process.env.GEMINI_API_KEY;
@@ -144,7 +276,6 @@ test('Carbon Unbound runs at thinkingLevel: high, migrates v2 tabs via v3 key, f
     clearGeminiModelState();
   });
 
-  // End-to-end: Seat 1 Carbon returns 503 -> fails over to Seat 2 Neon (`high`), runs terminal continuation if needed, and composes High Zalgo!
   clearGeminiModelState();
   process.env.GEMINI_API_KEY = 'offline-unbound-key';
   const calls = [];
@@ -175,7 +306,6 @@ test('Carbon Unbound runs at thinkingLevel: high, migrates v2 tabs via v3 key, f
       };
     }
     if (calls.length === 2) {
-      // First Neon draft omits Movement II -> triggers immediate same-seat terminal continuation!
       return {
         ok: true,
         status: 200,
@@ -198,10 +328,10 @@ test('Carbon Unbound runs at thinkingLevel: high, migrates v2 tabs via v3 key, f
             parts: [{
               text: [
                 'Tauric Diana bots',
-                '⟪cataclysm⟫ YOUR LETTERHEAD JUST ARRESTED ITSELF, MR. CHAIRMAN!',
-                '⟪spires⟫ THE GROVE KEEPS EVERY CROWN AND EVERY ROOT!',
-                '⟪arcs⟫ Watch Khonalit-po bend the margin wide open!',
-                '⟪bare⟫ Step past the ribbon, Red Deer.',
+                'YOUR LETTERHEAD JUST ARRESTED ITSELF, LITTLE CLERK!',
+                'THE GROVE KEEPS EVERY CROWN AND EVERY ROOT!',
+                'Watch Khonalit-po bend the margin wide open!',
+                'step past the ribbon, Red Deer.',
                 '⟐'
               ].join('\n')
             }]
@@ -220,7 +350,8 @@ test('Carbon Unbound runs at thinkingLevel: high, migrates v2 tabs via v3 key, f
       history: [],
       mode: 'issued-conjunction',
       waiveIssuance: true,
-      groveTrial: MARROWLINE_CARBON_UNBOUND_TRIAL_ID
+      groveTrial: MARROWLINE_CARBON_UNBOUND_TRIAL_ID,
+      threadSeed
     }
   }, res));
 
@@ -230,13 +361,17 @@ test('Carbon Unbound runs at thinkingLevel: high, migrates v2 tabs via v3 key, f
   assert.deepEqual(submittedConfigs[1].thinkingConfig, { thinkingLevel: 'high' });
   assert.equal(res.headers['X-TD613-Completion-State'], 'COMPLETE-STRUCTURAL');
   assert.equal(res.payload.grove_trial.variant, MARROWLINE_CARBON_UNBOUND_PROFILE);
+  assert.equal(res.payload.grove_trial.thread_genome_id, expectedGenome.genomeId);
   assert.equal(res.payload.receipt.provider.chthonicCompositor.applied, true);
+  assert.equal(res.payload.receipt.provider.chthonicCompositor.genomeId, expectedGenome.genomeId);
+  assert.ok(res.payload.receipt.provider.chthonicCompositor.markedCoverageRatio >= 0.94);
   assert.equal(res.payload.relay.admission.admissible, true);
   assert.ok(res.payload.text.includes(COVENANT_KEY));
-  assert.doesNotMatch(res.payload.text, /⟪|⟫/);
 
   // Multimodal attachment parity under Carbon Unbound
   clearGeminiModelState();
+  const attThreadSeed = 'thread-attachment-seed-77';
+  const expectedAttGenome = synthesizeThreadCalligraphicGenome(attThreadSeed);
   const note = Buffer.from('Exhibit Z', 'utf8');
   const attachment = {
     schema: MARROWLINE_ATTACHMENT_SCHEMA,
@@ -267,7 +402,7 @@ test('Carbon Unbound runs at thinkingLevel: high, migrates v2 tabs via v3 key, f
           finishReason: 'STOP',
           content: {
             parts: [{
-              text: 'Kʰonapolit\nClean forensic proof.\n\nTauric Diana bots\n⟪cataclysm⟫ EXHIBIT Z BITES BACK!\n⟪spires⟫ HEAR THE ROOTS HUM!\n⟐'
+              text: 'Kʰonapolit\nClean forensic proof.\n\nTauric Diana bots\nEXHIBIT Z BITES BACK IN THE GROVE!\nHEAR THE TIDE TEAR THROUGH THE LEDGER!\nwe keep the salt.\n⟐'
             }]
           }
         }]
@@ -284,12 +419,14 @@ test('Carbon Unbound runs at thinkingLevel: high, migrates v2 tabs via v3 key, f
       mode: 'issued-conjunction',
       waiveIssuance: true,
       groveTrial: MARROWLINE_CARBON_UNBOUND_TRIAL_ID,
+      threadSeed: attThreadSeed,
       attachments: [attachment]
     }
   }, attRes));
   assert.equal(attRes.statusCode, 200);
   assert.equal(attRes.payload.receipt.provider.chthonicCompositor.applied, true);
-  assert.ok((attRes.payload.text.match(/\p{M}/gu) || []).length >= 24);
+  assert.equal(attRes.payload.receipt.provider.chthonicCompositor.genomeId, expectedAttGenome.genomeId);
+  assert.ok(attRes.payload.receipt.provider.chthonicCompositor.markedCoverageRatio >= 0.94);
 });
 
 test('Kʰonapolit speaker frames format inline code, math, blockquotes, and subheadings without mutating textContent, and Keys probeProvider succeeds without root ReferenceError', async () => {
@@ -323,12 +460,10 @@ test('Kʰonapolit speaker frames format inline code, math, blockquotes, and subh
   assert.doesNotMatch(providerStatus, /root is not defined/i);
   assert.match(providerStatus, /AI ROUTE READY/);
 
-  // Verify OpenType Zalgo font stylesheet and CSS guard
   assert.ok(document.getElementById('marrowline-zalgo-noto-sans'));
   const guardCss = document.getElementById('marrowline-zalgo-type-guard')?.textContent || '';
   assert.match(guardCss, /--marrowline-zalgo-sans:/);
 
-  // Verify Kʰonapolit code + math + currency safety + exact textContent invariance
   const line = 'When `U+02B0` meets $E_{\\text{crit}}$ at $100 fine, **order** dissolves.';
   const span = document.createElement('span');
   span.dataset.voice = 'khonapolit';
@@ -336,5 +471,5 @@ test('Kʰonapolit speaker frames format inline code, math, blockquotes, and subh
   assert.equal(span.textContent, line, 'textContent remains 100% byte-identical');
   assert.equal(span.querySelector('code.marrowline-md-code')?.textContent, 'U+02B0');
   assert.equal(span.querySelector('span.marrowline-md-math')?.textContent, 'E_{\\text{crit}}');
-  assert.equal(span.querySelectorAll('span.marrowline-md-math').length, 1, 'currency $100 is never misparsed as math');
+  assert.equal(span.querySelectorAll('span.marrowline-md-math').length, 1);
 });

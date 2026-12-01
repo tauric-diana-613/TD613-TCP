@@ -42,7 +42,8 @@ import {
 } from '../app/dome-world/marrowline-historical-grove.js';
 import {
   MARROWLINE_CHTHONIC_COMPOSITOR_VERSION,
-  composeMarrowlineChthonicTransmission
+  composeMarrowlineChthonicTransmission,
+  synthesizeThreadCalligraphicGenome
 } from '../app/dome-world/marrowline-chthonic-compositor.js';
 import { selectMarrowlineGroveTrial } from '../app/dome-world/marrowline-grove-trial.js';
 
@@ -179,15 +180,15 @@ function addAttachmentContext(request, packet, attachments) {
   return request;
 }
 
-export function buildAttachmentGeminiRequest(packet, apertureReceipt, model, attachments, { fallback = false, groveTrial = null } = {}) {
-  return addAttachmentContext(buildGeminiRequest(packet, apertureReceipt, model, { fallback, groveTrial }), packet, attachments);
+export function buildAttachmentGeminiRequest(packet, apertureReceipt, model, attachments, { fallback = false, groveTrial = null, threadSeed = '' } = {}) {
+  return addAttachmentContext(buildGeminiRequest(packet, apertureReceipt, model, { fallback, groveTrial, threadSeed }), packet, attachments);
 }
 
-export function buildAttachmentGeminiTerminalRepairRequest(packet, apertureReceipt, model, attachments, heldText, reasons, { fallback = false, groveTrial = null } = {}) {
+export function buildAttachmentGeminiTerminalRepairRequest(packet, apertureReceipt, model, attachments, heldText, reasons, { fallback = false, groveTrial = null, threadSeed = '' } = {}) {
   // Reuse the text route's same-provider, terminal-only directive rather than
   // adding a competing composition prompt or losing the attachment context.
   return addAttachmentContext(
-    buildGeminiStructuralRepairRequest(packet, apertureReceipt, model, heldText, reasons, { fallback, groveTrial }),
+    buildGeminiStructuralRepairRequest(packet, apertureReceipt, model, heldText, reasons, { fallback, groveTrial, threadSeed }),
     packet,
     attachments
   );
@@ -203,7 +204,7 @@ function retryAfterSeconds(response) {
   return Number.isFinite(seconds) && seconds > 0 ? seconds : 0;
 }
 
-async function callGeminiWithAttachments(model, packet, apertureReceipt, attachments, timeoutMs, { fallback = false, structuralRepair = null, groveTrial = null, externalAbortSignal = null } = {}) {
+async function callGeminiWithAttachments(model, packet, apertureReceipt, attachments, timeoutMs, { fallback = false, structuralRepair = null, groveTrial = null, threadSeed = '', externalAbortSignal = null } = {}) {
   const controller = new AbortController();
   const onExternalAbort = () => controller.abort();
   if (externalAbortSignal) {
@@ -218,8 +219,8 @@ async function callGeminiWithAttachments(model, packet, apertureReceipt, attachm
   let submittedRequestObservation = null;
   try {
     const request = structuralRepair
-      ? buildAttachmentGeminiTerminalRepairRequest(packet, apertureReceipt, model, attachments, structuralRepair.heldText, structuralRepair.reasons, { fallback, groveTrial })
-      : buildAttachmentGeminiRequest(packet, apertureReceipt, model, attachments, { fallback, groveTrial });
+      ? buildAttachmentGeminiTerminalRepairRequest(packet, apertureReceipt, model, attachments, structuralRepair.heldText, structuralRepair.reasons, { fallback, groveTrial, threadSeed })
+      : buildAttachmentGeminiRequest(packet, apertureReceipt, model, attachments, { fallback, groveTrial, threadSeed });
     submittedGenerationConfig = request.generationConfig;
     const wire = serializeGeminiRequest(request, model);
     submittedRequestObservation = wire.observation;
@@ -287,6 +288,9 @@ export default async function marrowlineAttachmentHandler(req, res) {
   const isCarbonReconstruction = groveTrial === MARROWLINE_CARBON_RECONSTRUCTION_TRIAL_ID;
   const isCarbonUnbound = isCarbonUnboundTrial(groveTrial);
   const useCarbonFrontier = isCarbonReconstruction || isCarbonUnbound;
+  const resolvedThreadSeed = safe(body?.threadSeed) || safe(packet.history?.[0]?.text) || packet.message;
+  const resolvedGenome = synthesizeThreadCalligraphicGenome(resolvedThreadSeed);
+  const resolvedTurnSeed = `${resolvedThreadSeed}|turn-${packet.history.length}|${packet.message}`;
   const apertureEgress = observeTD613ApertureEgress(req?.headers || {});
   const plan = await resolveGeminiProviderPlan({ task: 'khonapolit-dialogue', maxModels: useCarbonFrontier ? 10 : 8, carbonReconstruction: useCarbonFrontier });
   const discourseMode = classifyApertureDiscourseMode(packet.message);
@@ -360,7 +364,7 @@ export default async function marrowlineAttachmentHandler(req, res) {
       streamed: false
     });
     const attemptStartedAt = Date.now();
-    const result = await callGeminiWithAttachments(model, packet, apertureReceipt, attachments, timeoutMs, { fallback, groveTrial, externalAbortSignal: req?.episodeAbortSignal || null });
+    const result = await callGeminiWithAttachments(model, packet, apertureReceipt, attachments, timeoutMs, { fallback, groveTrial, threadSeed: resolvedThreadSeed, externalAbortSignal: req?.episodeAbortSignal || null });
     if (req?.episodeAbortSignal?.aborted) break;
     const providerOutput = observeGeminiOutput(result.payload, model, { fallback, submittedGenerationConfig: result.submittedGenerationConfig, submittedRequestObservation: result.submittedRequestObservation });
     const error = result.response.ok ? null : providerError(result.payload);
@@ -414,7 +418,10 @@ export default async function marrowlineAttachmentHandler(req, res) {
     if (!result.response.ok || !result.text) continue;
 
     const initialComposed = (isCarbonUnbound && !releaseCanary && !providerOutput.outputTokenLimitReached)
-      ? composeMarrowlineChthonicTransmission(result.text, { seed: packet.message })
+      ? composeMarrowlineChthonicTransmission(result.text, {
+          seed: resolvedTurnSeed,
+          threadSeed: resolvedThreadSeed
+        })
       : null;
     const initialEffectiveText = initialComposed?.applied ? initialComposed.text : result.text;
     const initialRelay = parseRelayEnvelope(initialEffectiveText, { model, apertureReceipt });
@@ -463,6 +470,7 @@ export default async function marrowlineAttachmentHandler(req, res) {
         const repairResult = await callGeminiWithAttachments(model, packet, apertureReceipt, attachments, repairBudget, {
           fallback,
           groveTrial,
+          threadSeed: resolvedThreadSeed,
           structuralRepair: { heldText: result.text, reasons: structuralReasons },
           externalAbortSignal: req?.episodeAbortSignal || null
         });
@@ -513,7 +521,10 @@ export default async function marrowlineAttachmentHandler(req, res) {
           const joined = assembleProviderTerminalContinuation(result.text, repairResult.text);
           if (joined) {
             const joinedComposed = (isCarbonUnbound && !releaseCanary)
-              ? composeMarrowlineChthonicTransmission(joined.text, { seed: packet.message })
+              ? composeMarrowlineChthonicTransmission(joined.text, {
+                  seed: resolvedTurnSeed,
+                  threadSeed: resolvedThreadSeed
+                })
               : null;
             const joinedEffective = joinedComposed?.applied ? joinedComposed.text : joined.text;
             const joinedRelay = parseRelayEnvelope(joinedEffective, { model, apertureReceipt });
@@ -605,9 +616,11 @@ export default async function marrowlineAttachmentHandler(req, res) {
           chthonicCompositor: Object.freeze({
             applied: selectedCompositor.applied,
             version: selectedCompositor.version,
+            genomeId: selectedCompositor.genomeId,
+            genomeSummary: selectedCompositor.genomeSummary,
+            markedCoverageRatio: selectedCompositor.markedCoverageRatio,
             rawProviderSha256: sha256(selectedRawProviderText),
-            composedSha256: sha256(selectedText),
-            regimesObserved: selectedCompositor.regimesObserved
+            composedSha256: sha256(selectedText)
           })
         } : {}),
         ...(repairAttempted ? { structuralRepair: Object.freeze({
@@ -625,6 +638,7 @@ export default async function marrowlineAttachmentHandler(req, res) {
           fallback_enabled: true,
           structural_tail_recovery_enabled: true,
           compositor_version: MARROWLINE_CHTHONIC_COMPOSITOR_VERSION,
+          thread_genome_id: resolvedGenome.genomeId,
           requested_model_order: [...MARROWLINE_CARBON_RECONSTRUCTION_MODEL_ORDER],
           eligible_model_order: [...models],
           attempt_models: attempts.map((attempt) => attempt.model),

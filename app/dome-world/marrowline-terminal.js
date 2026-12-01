@@ -58,6 +58,10 @@ import {
   MARROWLINE_CARBON_UNBOUND_TRIAL_ID
 } from './marrowline-historical-grove.js';
 import {
+  mintDistinctMarrowlineThreadVoice,
+  recordMarrowlineSubmittedThreadSeed
+} from './marrowline-chthonic-compositor.js';
+import {
   currentGeminiDailyBudgetHints,
   ingestGeminiConsumption,
   summarizeGeminiBrowserLedger
@@ -789,6 +793,9 @@ export function installKhonapolitTerminal(doc = document, root = window) {
   const groveTrial = initialGroveResolution.id;
   const freshLoomArrival = (root.location?.hash || '').startsWith('#loom=') || root.location?.hash === '#loom-demo';
   const state = loadSession(root);
+  if (!safe(state.threadSeed)) {
+    state.threadSeed = mintDistinctMarrowlineThreadVoice(root).threadSeed;
+  }
   let threadLibrary = null;
   let activeThread = null;
   let storeReady = false;
@@ -899,7 +906,8 @@ export function installKhonapolitTerminal(doc = document, root = window) {
     titleSource: record?.titleSource || null,
     draft: record?.draft || '',
     parentId: record?.parentId || null,
-    branchOf: record?.branchOf ?? null
+    branchOf: record?.branchOf ?? null,
+    threadSeed: record?.threadSeed || null
   });
   const scheduleSave = () => {
     if (!threadLibrary || !activeThread) return saveChain;
@@ -911,6 +919,7 @@ export function installKhonapolitTerminal(doc = document, root = window) {
     const snapshot = JSON.parse(JSON.stringify({ ...activeThread, messages: state.messages, lastReceipt: state.lastReceipt,
       pendingTask: state.pendingTask, pendingEpisode: state.pendingEpisode || null,
       lastFailure: state.lastFailure, conversationTitle: persistedTitle,
+      threadSeed: state.threadSeed || activeThread.threadSeed || activeThread.id || null,
       draft: byId(doc, 'khonapolitPrompt')?.value || '' }));
     if (JSON.stringify(threadContentSnapshot(snapshot)) === JSON.stringify(threadContentSnapshot(activeThread))) return saveChain;
     saveChain = saveChain.catch(() => false).then(() => threadLibrary.put(snapshot)).then(record => {
@@ -1142,6 +1151,7 @@ export function installKhonapolitTerminal(doc = document, root = window) {
   };
   const restoreThread = record => {
     activeThread = record;
+    state.threadSeed = record.threadSeed || record.id || state.threadSeed;
     state.messages = Array.isArray(record.messages) ? record.messages : [];
     state.lastReceipt = record.lastReceipt || null;
     state.pendingTask = record.pendingTask || '';
@@ -1213,7 +1223,9 @@ export function installKhonapolitTerminal(doc = document, root = window) {
     }
   };
   const resetTransientThread = () => {
+    const priorSeed = activeThread?.threadSeed || state.threadSeed || activeThread?.id || '';
     activeThread = null;
+    state.threadSeed = mintDistinctMarrowlineThreadVoice(root, { avoidSeed: priorSeed }).threadSeed;
     state.messages = [];
     state.lastReceipt = null;
     state.lastFailure = null;
@@ -1570,10 +1582,12 @@ export function installKhonapolitTerminal(doc = document, root = window) {
         lastFailure: state.lastFailure,
         conversationTitle: '',
         titleSource: 'pending-return',
+        threadSeed: state.threadSeed,
         draft: ''
       });
       threadLibrary.setActiveId(activeThread.id);
     }
+    recordMarrowlineSubmittedThreadSeed(root, state.threadSeed || activeThread?.id);
     const persisted = await scheduleSave();
     syncRecoveryControls(doc, state); renderMessages(doc, state);
     if (!persisted || activeRequestCancelRequested) {
@@ -1636,6 +1650,9 @@ export function installKhonapolitTerminal(doc = document, root = window) {
       if (witnessThisTurn) sourceBefore = await awaitMarrowlineAbortable(readMarrowlineSourceWindow(root), requestController.signal);
       if (activeRequestCancelRequested) throw new Error('operator-cancelled');
       const requestBody = { message, mode, shi, waiveIssuance, history: compactMarrowlineHistory(state.messages.slice(0, -1)) };
+      if (!loomTransport && (state.threadSeed || activeThread?.id)) {
+        requestBody.threadSeed = String(state.threadSeed || activeThread?.id);
+      }
       if (groveTrial && !loomTransport && attachments.length === 0) requestBody.groveTrial = groveTrial;
       if ((groveTrial === MARROWLINE_CARBON_RECONSTRUCTION_TRIAL_ID || groveTrial === MARROWLINE_CARBON_UNBOUND_TRIAL_ID) && !loomTransport && attachments.length > 0) requestBody.groveTrial = groveTrial;
       const quotaBudgetHints = currentGeminiDailyBudgetHints(root);
@@ -1875,6 +1892,7 @@ export function installKhonapolitTerminal(doc = document, root = window) {
           lastFailure: state.lastFailure,
           conversationTitle: state.conversationTitle,
           titleSource: nextTitleSource,
+          threadSeed: state.threadSeed,
           draft: ''
         });
         threadLibrary.setActiveId(activeThread.id);
@@ -2223,7 +2241,9 @@ export function installKhonapolitTerminal(doc = document, root = window) {
     // Detach the cleared conversation immediately. Any writes already queued
     // for its pre-clear state must finish before archive deletion so they cannot
     // resurrect a durable empty placeholder afterward.
+    const clearedSeed = activeThread?.threadSeed || state.threadSeed || clearedThreadId || '';
     activeThread = null;
+    state.threadSeed = mintDistinctMarrowlineThreadVoice(root, { avoidSeed: clearedSeed }).threadSeed;
     threadLibrary?.setActiveId(null);
     try { root.sessionStorage.removeItem(SESSION_KEY); } catch {}
     const removeClearedThread = saveChain.catch(() => false).then(async () => {
