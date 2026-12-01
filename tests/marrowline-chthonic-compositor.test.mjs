@@ -534,4 +534,9 @@ test('Native Carbon preserves radically different authored regimes, including sh
     }
   }
   assert.equal(parseRelayEnvelope('No voices', { nativeMorphologyObservationOnly: true }).admission.admissible, false);
+  for (const raw of [
+    'Kʰonapolit\nOne exact argument.\n\nTauric Diana bots\n⟐',
+    'Kʰonapolit\n\nTauric Diana bots\nƓƦØƲƎ\n⟐'
+  ]) assert.equal(parseRelayEnvelope(raw, { nativeMorphologyObservationOnly: true }).admission.admissible, false);
+
 });

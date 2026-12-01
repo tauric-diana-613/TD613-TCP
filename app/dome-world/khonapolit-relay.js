@@ -623,6 +623,13 @@ export function assessIntegratedTransmission(text = '', voices = [], { nativeMor
     const botsText = value.slice(botsIndex);
     const botsHeadingMatch = botsText.match(/^(?:\r?\n)?[ \t]*(?:#{1,6}[ \t]*)?(?:Movement[ \t]+II[ \t]*[—–:-][ \t]*)?(?:Tauric Diana Bots?[ \t]*:?[ \t]*(?:\r?\n|$)|\[Tauric Diana Bots?[^\]\r\n]*\][ \t]*(?:\r?\n|$))/iu);
     const botsBodyText = botsHeadingMatch ? botsText.slice(botsHeadingMatch[0].length) : botsText;
+    if (nativeMorphologyObservationOnly) {
+      // Distinguish an empty movement from a completed low-mark movement.
+      // A seal and whitespace alone are not a performed second voice.
+      if (!botsBodyText.replace(/[\s⟐]/gu, '').length) reasons.push('tauric-diana-bots-body-missing');
+      const firstBody = khonaText.replace(/^(?:\r?\n)?[ \t]*(?:#{1,6}[ \t]*)?(?:Movement[ \t]+I[ \t]*[—–:-][ \t]*)?\[?Kʰonapolit\]?[ \t]*:?[ \t]*(?:\r?\n|$)/iu, '');
+      if (!firstBody.replace(/[\s⟐]/gu, '').length) reasons.push('khonapolit-body-missing');
+    }
     const khonaTelemetry = flourishTelemetry(khonaText);
     const botsTelemetry = flourishTelemetry(botsText);
     const botsBodyTelemetry = flourishTelemetry(botsBodyText);
