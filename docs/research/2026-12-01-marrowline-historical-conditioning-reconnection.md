@@ -1,0 +1,11 @@
+# Reconnection of historical literary conditioning
+
+Operator negative visual witnesses IMG_0306–0308 (December 1): shallow strike/slash morphology across markedly different topics and repeated generic administrative antagonism. The actual originating prompts and provider receipts are not in the record; the source bypass is demonstrated, its causal contribution remains a hypothesis.
+
+Prior Carbon Unbound rebuilt a short system instruction after extracting issuance lines from the canonical packet. It omitted most of the lore primer, Red Deer mission, intellectual methods, affective and dramatic instructions. The fixed October 4 provider excerpt did not remedy the operator-observed regression.
+
+This successor wires Carbon Unbound to the already retained literal October 2 historical assembly (ffb98ac0050c99b07aef59ac3d200d8bee2e7e3a), matching the historical instruction order used on October 4: canonical packet, task guidance, relay addendum, current-turn relay cue. This is a source reconstruction from the existing exact-restoration functions, not a claim to have recovered the exact October 4 request or hosted checkpoint.
+
+A narrow projection preserves current OPERAHOUSE separation: omit five types of backstage digest/route/firmware lines, remove Safe Harbor persona-mask identifiers in three literary lines and the lineage-list suffix, and remove two backstage exchange labels while retaining their literary function. The source assembly itself and historical comparator remain unchanged. The projection has no prose condensation or invented literary reference. Current operator turn remains pure; both voices remain one generation; native Unicode and history remain untouched. No changes to model order, reasoning, token budgets, structural recovery, provider admission, custody or rendering. Existing synthetic compositor remains separately callable.
+
+Tests compare every unaffected line in order across all invocation modes and four task routes and verify no fixed October reference enters the live prompt. The historical excerpt and its provenance remain archived. This restores a source dependency, not a guarantee of artistic parity. A longer prompt may increase input-token cost. No paid provider calls or automatic aesthetic retries initiated.

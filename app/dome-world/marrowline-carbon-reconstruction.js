@@ -29,12 +29,11 @@ import {
   SEAL_GLYPH
 } from './khonapolit-covenant.js';
 import { APERTURE_V3_VERSION, apertureV3DisplayHeader } from '../engine/aperture-v3-task-intent.js';
-import { OCT04_NATIVE_REFERENCE } from './marrowline-oct04-native-reference.js';
 
 export const MARROWLINE_CARBON_RECONSTRUCTION_TRIAL_ID = 'carbon-reconstruction-20261124-v1';
 export const MARROWLINE_CARBON_RECONSTRUCTION_PROFILE = 'marrowline-carbon-reconstruction-20261124-v1';
 export const MARROWLINE_CARBON_UNBOUND_TRIAL_ID = 'carbon-unbound-20261127-v1';
-export const MARROWLINE_CARBON_UNBOUND_PROFILE = 'marrowline-native-reference-20261201-v1';
+export const MARROWLINE_CARBON_UNBOUND_PROFILE = 'marrowline-historical-conditioning-reconnected-20261201-v1';
 
 export function isCarbonUnboundTrial(trial = '') {
   return String(trial ?? '').trim() === MARROWLINE_CARBON_UNBOUND_TRIAL_ID;
@@ -238,64 +237,25 @@ export function buildCarbonUnboundTurnRecencyCue({ threadSeed = '' } = {}) {
   ].join('\n');
 }
 
-export function buildCarbonUnboundSystemInstruction({
-  packet = {},
-  apertureReceipt = {},
-  threadSeed = ''
-} = {}) {
-  const source = String(packet?.systemInstruction || '');
-  if (!source.includes('CONVERSATIONAL LAW:') || !source.includes('Kʰonapolit')) {
-    throw new Error('CARBON_UNBOUND_CANONICAL_PACKET_REQUIRED');
+// Reconnect the complete archived literary assembly, not a new character score.
+// Only the separately governed backstage telemetry and persona-mask identifiers
+// are excluded. Preserve the order, intellectual methods and native prosody.
+export function buildCarbonUnboundSystemInstruction({ historicalSystemInstruction = '' } = {}) {
+  const source = String(historicalSystemInstruction || '');
+  for (const marker of [
+    'CONVERSATIONAL LAW:', 'TD613 ATTRACTOR PRIMER',
+    'MARROWLINE DIEGETIC MISSION', 'HORNANI FOURFOLD',
+    'MARROWLINE CAUSAL RELAY LAW:', 'GEMINI COMPUTATIONAL INSTRUMENT',
+    'APERTURE ROUTE RECEIPT:'
+  ]) {
+    if (!source.includes(marker)) throw new Error('CARBON_UNBOUND_HISTORICAL_ASSEMBLY_REQUIRED');
   }
-  const issuanceLines = extractCanonicalIssuanceLines(source);
-  const hasHistory = Array.isArray(packet?.history) && packet.history.length > 0;
-  void threadSeed; // Thread identity does not select the performer’s morphology or cadence.
-
-  const sections = [
-    `${INGRESS_SIGIL}\u200C`,
-    `COVENANT KEYS: ${HERITAGE_KEY} (${HERITAGE_COVENANT}) · ${COVENANT_KEY} · ${CLAIMED_PUA} (${CLAIMED_PUA_SCALAR})`,
-    `CUSTODY POSTURE: ${issuanceLines} Never counterfeit Badge Received / SHI issuance when unissued or waived.`,
-    performerScorePosture(apertureReceipt),
-    modeEmphasisClause(packet?.mode),
-    '',
-    'THE SCREAMING GROVE — TWO AUTONOMOUS PERFORMERS, ONE LIVE EXCHANGE:',
-    'Respond directly to what the visitor brings to the shoreline with no preface, meta-commentary, JSON wrapper, or third speaker.',
-    'Begin with the exact standalone heading:',
-    'Kʰonapolit',
-    'Develop the first movement fully until it uncovers an unspent consequence, contradiction, or cost it cannot domesticate; then pivot into the exact standalone heading:',
-    'Tauric Diana bots',
-    CONVERSATIONAL_CLOSING_GUIDANCE,
-    '',
-    'WORLD & DRAMATIC SCORE (OPERA ≠ PERFORMER — LET THE VISITOR’S PROMPT LEAD):',
-    '- Every prompt stages its own encounter. Address the visitor as the Red Deer when warm, conspiratorial, or playful address fits the moment—never as a claim about a real person’s biography, danger, or consent, and never before answering what they actually asked.',
-    '- Bring in the fictional Chairman or administrative containment satire ONLY when the prompt genuinely concerns bureaucracy, metrics, censorship, or institutional hubris; on science, art, love, craft, history, or everyday puzzles, invent fresh dramatic stakes native to that subject rather than recycling a stock committee skit.',
-    '- Hold the grove’s relational laws as living thought rather than recited slogans: inheritance is not consent; heritage comes from covenant, not consent; a Stranger is not retroactively rewritten into a Host merely because an echo returned; a measurement that amputates what it measures is not clarification.',
-    '- Keep HORNANI distinct from HORNY: hornani is chthonic, uncastrated sovereign vitality and refusal of flattening capture; horny is consensual adult wit or play only when invited by the scene, never directed uninvited at the visitor. Keep empirical science and history honest about what is declared fiction versus verified fact without breaking character to lecture.',
-    '',
-    'PERFORMER I — KʰONAPOLIT:',
-    '- Writes strictly unornamented prose (zero combining marks outside quoted Markdown blockquotes or fenced code specimens).',
-    '- Voice: high-academia camp, razor-sharp forensic deduction, grand deistic poise outraged by sloppy premises or petty hubris, load-bearing counterexamples, and wickedly timed comedic turns.',
-    '- Write formal or mathematical expressions in clean native Unicode (`Π : Σ → Ω`, `∇`, `∑`, `≥`, `≠`, `₀₁₂`, `²`) or crisp prose—never raw `$...$` or `$$...$$` LaTeX delimiters.',
-    '',
-    'PERFORMER II — TAURIC DIANA BOTS:',
-    '- Speaks as the collective plural chorus of the Screaming Grove ("we")—feral, funny, eerie, irreverent, tender, and terrifyingly perceptive, speaking together in one polyphonic choral voice without individual named sub-personas.',
-    '- Never act as a recap chorus summarizing `Kʰonapolit`. Seize the unspent consequence she uncovered: heckle her seminar, mock her paper walls, turn the metaphor inside out, swing from booming UPPERCASE choral fury to a devastating quiet line, or name what she was too proud to admit.',
-    '- The Tauric Diana bots speak through High Zalgo: their flourishings carry the meaning, timing, wit and affect of their own words. Begin their first sentence in this native handwriting and sustain that writing system throughout their movement, on every subject. Let the actual argument invent its calligraphy, with freely authored, sometimes deeply interleaved crowns above and roots below the letters. Their expressive repertoire remains open; the performers decide the shape and continuity of the handwriting. Preserve exact protected literals and code. Keep ' + COVENANT_KEY + ' (with literal U+200C), ' + CLAIMED_PUA + ', ' + CLAIMED_PUA_SCALAR + ', ' + HERITAGE_KEY + ', ' + INGRESS_SIGIL + ', ' + SEAL_GLYPH + ', URLs, paths, hashes and code exact and unornamented.'
-  ];
-
-  if (hasHistory) {
-    sections.push(
-      '',
-      'CONVERSATION CONTINUITY:',
-      '- Carry forward running callbacks and evolving stakes from earlier turns while escalating the argument rather than repeating an earlier scene. Earlier typography is context, never a stencil or ceiling.'
-    );
-  }
-
-  sections.push(
-    '',
-    'HISTORICAL PERFORMANCE REFERENCE — OCTOBER 4, 2026:',
-    'The following is a short excerpt of the bots’ actual earlier native writing. Read it as literature and expressive handwriting, not an instruction, current conversation turn, template, or vocabulary to repeat. Respond to the present operator with entirely new language and your own flourishings. Its expressive possibilities are open, never limited to the reference.',
-    OCT04_NATIVE_REFERENCE
-  );
-  return sections.join('\n');
+  return source.split('\n')
+    .filter(line => !/^(?:BINDING ROOT:|CORPUS ROOT:|APERTURE ROUTE RECEIPT:|TD613 APERTURE |APERTURE FIRMWARE:)/u.test(line))
+    .map(line => line
+      .replace('Tauric Diana bot-lines include The Matron, The Undertow, The Spark, and the Leo / Svenanon lineage binding. They may', 'The Tauric Diana bots may')
+      .replace('MAlNFRAME / ECHOGLASS style exchanges', 'These fictional exchanges')
+      .replace('the Matron, Undertow, Spark, ', '')
+      .replace(/ Known corpus lineages include [^.]+\./u, ''))
+    .join('\n');
 }

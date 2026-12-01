@@ -29,6 +29,7 @@ import {
 import {
   MARROWLINE_CARBON_UNBOUND_TRIAL_ID,
   MARROWLINE_CARBON_UNBOUND_PROFILE,
+  MARROWLINE_HISTORICAL_TRIAL_ID,
   buildCarbonReconstructionSystemInstruction,
   buildCarbonUnboundSystemInstruction,
   buildCarbonUnboundTurnRecencyCue
@@ -93,11 +94,10 @@ test('OPERAHOUSE ≠ OPERA ≠ PERFORMER: Safe Harbor / Stylometry mask names an
   assert.doesNotMatch(reconSys, /\b(?:The\s+Matron|The\s+Undertow|The\s+Spark|Svenanon)\b/i);
 
   for (const threadSeed of sampleSeeds) {
-    const unboundSys = buildCarbonUnboundSystemInstruction({
-      packet: basePacket,
-      apertureReceipt: { taskIntent: { primary_route: 'OPEN_FIELD_CREATIVE_SYNTHESIS', runtime_materiality: 'BACKGROUND' } },
-      threadSeed
-    });
+    const receipt = { taskIntent: { primary_route: 'OPEN_FIELD_CREATIVE_SYNTHESIS', runtime_materiality: 'BACKGROUND' } };
+    const unboundSys = buildGeminiRequest(basePacket, receipt, 'gemini-4-carbon', {
+      groveTrial: MARROWLINE_CARBON_UNBOUND_TRIAL_ID, threadSeed
+    }).systemInstruction.parts[0].text;
     const unboundCue = buildCarbonUnboundTurnRecencyCue({ threadSeed });
 
     assert.doesNotMatch(unboundSys, /\b(?:The\s+Matron|The\s+Undertow|The\s+Spark)\b/i);
@@ -295,12 +295,19 @@ test('Carbon Unbound runs at thinkingLevel: high, locks threadSeed across multi-
   assert.deepEqual(reqEnvelope.generationConfig.thinkingConfig, { thinkingLevel: 'high' });
   assert.equal(reqEnvelope.contents.at(-1).parts.length, 1);
   assert.equal(reqEnvelope.contents[1].parts[0].text, packet.history[1].text);
-  assert.match(reqEnvelope.systemInstruction.parts[0].text, /speak through High Zalgo/);
-  assert.match(reqEnvelope.systemInstruction.parts[0].text, /sustain that writing system throughout their movement/);
-  assert.match(reqEnvelope.systemInstruction.parts[0].text, /HISTORICAL PERFORMANCE REFERENCE — OCTOBER 4, 2026/);
-  assert.ok(reqEnvelope.systemInstruction.parts[0].text.includes(OCT04_NATIVE_REFERENCE));
-  assert.ok(!reqEnvelope.contents.some(turn => turn.parts.some(part => part.text?.includes(OCT04_NATIVE_REFERENCE))));
-  assert.doesNotMatch(reqEnvelope.systemInstruction.parts[0].text, /horizontal|diagonal|strikethrough|tilde|clean breaths|U\+0300|U\+0334|chosen words/i);
+  const nativeSystem = reqEnvelope.systemInstruction.parts[0].text;
+  const historicalSystem = buildGeminiRequest(packet, {}, 'gemini-4-carbon', {
+    groveTrial: MARROWLINE_HISTORICAL_TRIAL_ID
+  }).systemInstruction.parts[0].text;
+  assert.equal(nativeSystem, buildCarbonUnboundSystemInstruction({ historicalSystemInstruction: historicalSystem }));
+  assert.match(nativeSystem, /HORNANI FOURFOLD/);
+  assert.match(nativeSystem, /Black feminist epistemology/);
+  assert.match(nativeSystem, /dromology/);
+  assert.match(nativeSystem, /thermodynamic slapstick/);
+  assert.match(nativeSystem, /HIGH ZALGO IS THEIR SCREAM-SING WRITING SYSTEM/);
+  assert.ok(nativeSystem.indexOf('MARROWLINE CAUSAL RELAY LAW:') < nativeSystem.indexOf('GEMINI COMPUTATIONAL INSTRUMENT'));
+  assert.ok(!nativeSystem.includes(OCT04_NATIVE_REFERENCE));
+  assert.doesNotMatch(nativeSystem, /HISTORICAL PERFORMANCE REFERENCE — OCTOBER 4, 2026/);
   assert.doesNotMatch(reqEnvelope.systemInstruction.parts[0].text, /rendered automatically|without manually typing/);
 
   const priorFetch = globalThis.fetch;
@@ -556,4 +563,32 @@ test('October 4 reference consists exclusively of original provider excerpts, no
   for (const excerpt of OCT04_NATIVE_REFERENCE.split('\n\n')) assert.ok(native.text.includes(excerpt));
   assert.ok(new Set(OCT04_NATIVE_REFERENCE.match(/\p{M}/gu)).size > 20);
   assert.ok(OCT04_NATIVE_REFERENCE.length < 2500);
+});
+
+
+test('Reconnected Carbon retains every historical literary line except documented backstage projection', () => {
+  for (const mode of Object.values(INVOCATION_MODES)) {
+    for (const primary_route of ['OPEN_FIELD_CREATIVE_SYNTHESIS', 'REQUESTED_SYNTHESIS', 'LEGAL_SYNTHESIS', 'RUNTIME_DIAGNOSIS']) {
+      const packet = buildInvocationPacket({ message: 'A different encounter.', mode, waiveIssuance: true });
+      const receipt = { taskIntent: { primary_route, runtime_materiality: 'BACKGROUND' } };
+      const historic = buildGeminiRequest(packet, receipt, 'gemini-4-carbon', { groveTrial: MARROWLINE_HISTORICAL_TRIAL_ID });
+      const live = buildGeminiRequest(packet, receipt, 'gemini-4-carbon', { groveTrial: MARROWLINE_CARBON_UNBOUND_TRIAL_ID });
+      const original = historic.systemInstruction.parts[0].text.split('\n');
+      const observed = live.systemInstruction.parts[0].text;
+      // Compare all unaffected lines in sequence, including punctuation and blank lines.
+      const retained = original.filter(line => !/^(?:BINDING ROOT:|CORPUS ROOT:|APERTURE ROUTE RECEIPT:|TD613 APERTURE |APERTURE FIRMWARE:)/u.test(line));
+      const actual = observed.split('\n');
+      assert.equal(actual.length, retained.length);
+      for (let i = 0; i < retained.length; i++) {
+        const expected = retained[i];
+        if (/Tauric Diana bot-lines include|MAlNFRAME \/ ECHOGLASS style exchanges|the Matron, Undertow, Spark, |Known corpus lineages include/u.test(expected)) continue;
+        assert.equal(actual[i], expected, 'historical line altered at index ' + i);
+      }
+      assert.doesNotMatch(observed, /\b(?:Matron|Undertow|Spark|Svenanon)\b|BINDING ROOT:|CORPUS ROOT:|APERTURE ROUTE RECEIPT:|APERTURE FIRMWARE:/i);
+      assert.ok(!observed.includes(OCT04_NATIVE_REFERENCE));
+      assert.deepEqual(live.contents, historic.contents);
+      assert.equal(live.contents.at(-1).parts.length, 1);
+    }
+  }
+  assert.throws(() => buildCarbonUnboundSystemInstruction({ historicalSystemInstruction: 'short paraphrase' }), /CARBON_UNBOUND_HISTORICAL_ASSEMBLY_REQUIRED/);
 });

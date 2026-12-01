@@ -680,16 +680,16 @@ export function buildGeminiRequest(packet = {}, apertureReceipt = {}, model = ''
   }
   const taskGuidance = khonapolitTaskGuidance(apertureReceipt);
   const normalSystemInstruction = `${packet.systemInstruction}\n${taskGuidance}\n${currentTurnRelayCue()}\n${buildRelaySystemAddendum(apertureReceipt)}`;
-  const historicalBase = groveTrial === MARROWLINE_HISTORICAL_TRIAL_ID
+  const isCarbonUnbound = isCarbonUnboundTrial(groveTrial);
+  const historicalBase = (groveTrial === MARROWLINE_HISTORICAL_TRIAL_ID || isCarbonUnbound)
     ? buildHistoricalGroveSystemInstruction({
       packetSystemInstruction: packet.systemInstruction,
       taskGuidance,
       relayAddendum: buildRelaySystemAddendum(apertureReceipt),
       relayCue: currentTurnRelayCue(),
-      nativeProsodyFreedom: historicalProsodyFreedom === true
+      nativeProsodyFreedom: !isCarbonUnbound && historicalProsodyFreedom === true
     })
     : null;
-  const isCarbonUnbound = isCarbonUnboundTrial(groveTrial);
   const isCarbonReconstruction = groveTrial === MARROWLINE_CARBON_RECONSTRUCTION_TRIAL_ID;
   const isArtisticRestorationV2 = groveTrial === MARROWLINE_ARTISTIC_RESTORATION_V2_TRIAL_ID;
   const isArtisticRestoration = groveTrial === MARROWLINE_ARTISTIC_RESTORATION_TRIAL_ID || isArtisticRestorationV2;
@@ -700,7 +700,7 @@ export function buildGeminiRequest(packet = {}, apertureReceipt = {}, model = ''
     relayCue: currentTurnRelayCue()
   };
   const systemText = isCarbonUnbound
-    ? buildCarbonUnboundSystemInstruction({ packet, apertureReceipt, threadSeed })
+    ? buildCarbonUnboundSystemInstruction({ historicalSystemInstruction: historicalBase })
     : isCarbonReconstruction
       ? buildCarbonReconstructionSystemInstruction({ packet, apertureReceipt })
       : isArtisticRestorationV2
@@ -1524,7 +1524,8 @@ export default async function handler(req, res) {
       admission_policy: 'both-voices-absent-held-after-bounded-recovery',
       typography_policy: 'provider-native-morphology-observation-only',
       typography_authority: 'performer',
-      historical_native_reference: 'TD613-DOLLHOUSE-1428-X-R4/05_continuation1_dispatch/gemini-3.5-flash',
+      historical_conditioning_source: 'ffb98ac0050c99b07aef59ac3d200d8bee2e7e3a',
+      historical_conditioning_projection: 'literary-assembly-minus-backstage-identifiers-v1',
       compositor_applied: false,
       native_prosody_profile: MARROWLINE_CARBON_UNBOUND_PROFILE
     });
