@@ -284,3 +284,22 @@ Populate each command with the IDs returned by the preceding steps.
    materialization under the current version and grants.
 
 A reviewer examining an artistic instruction can witness the mathematical domain, computation, translation rule and delivered passage separately. Record the evidence for each. A comparison with an unchanged proposition can still expose a change in structure, instrument or refractive parameter. Human judgment governs the aesthetic consequence.
+
+### Finite projection of attributed accounts
+
+Use the ordinary Audit CLI with `roles: ["FADT"]` and a named projection in its domain inputs. This synthetic example asks whether the words alone identify whose position survived an edit.
+
+```json
+{
+  "source_revision":"WORKING_TREE_UNCOMMITTED","evidence_class":"SYNTHETIC_TEST_FIXTURE",
+  "roles":["FADT"],"domain_inputs":{"FADT":{"observation_projection":{
+    "rows":[{"id":"m","subject":"gate","position":"maker","reading":"Open."},
+            {"id":"u","subject":"gate","position":"user","reading":"Open."}],
+    "visible":["reading"],"target":["position"]
+  }}}
+}
+```
+
+On these rows the reduced reading has one fiber. The witness pair m,u preserves the counterexample and the target-reconstruction claim is held. Adding position to visible coordinates restores that target on these rows. A unique string in a tiny sample can also make the check pass accidentally. Interpret relative to declared rows, fields and target. Equal readings can have distinct histories even when their production cannot be recovered. The observation digest identifies supplied data. See the source records to establish actual provenance. An explicit empty list of visible fields tests erasing every coordinate. Independent fidelity, standpoint and reader judgments require their own examination.
+
+Set `compare_positions` to true inside the projection for a finite encounter probe. For each ambiguous visible value, compare the pooled evidence with the same evidence split by declared observer position. A joint-only witness appears when each position represented in that fiber has a consistent target internally and pooling them exposes a counterexample. A position that already contains its own counterexample disqualifies that fiber. With two positions these comparisons provide both single-position omission controls. The finding concerns information in supplied rows. Independent invention, testimony authenticity, the reader's insight and whether such an encounter was necessary for a person to discover it remain separate questions.

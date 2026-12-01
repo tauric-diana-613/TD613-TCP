@@ -21,6 +21,8 @@
  *   - Human closure required.
  */
 
+import { readDollhouseSeed, matchDollhouseRelations } from './dollhouse-creative-routing.js';
+import { runDollhouseSituatedStudy } from './dollhouse-situated-study.js';
 import { createHash } from 'node:crypto';
 import { readFileSync, existsSync, realpathSync } from 'node:fs';
 import { resolve, relative, isAbsolute, dirname } from 'node:path';
@@ -872,6 +874,20 @@ export function deriveCommissionCandidates(commission) {
     }));
   }
 
+  const study = commission.operation_study;
+  if (study?.candidates.length) {
+    return study.candidates.map(({ axis, blocks }, index) => ({
+      id: `${commission.commission_id}-CAND-${index === 0 ? 'A' : 'B'}`,
+      concept_title: `Read by ${axis}`,
+      governing_instrument: commission.instruments[index] || commission.instruments[0],
+      formal_proposition: `Read the supplied accounts together under ${axis}.`,
+      structural_mechanisms: blocks.map(block => [block.heading, ...block.entries.map(row => row.id)].join(' · ')),
+      medium_consequence: `${blocks.length} groups in first-occurrence order, with attributed source wording intact.`,
+      scaffolding_class: 'RENDERED_FRAGMENT_STUDY', proposal_origin: 'SUPPLIED_MATERIAL_AND_GROUPING',
+      seed_anchor_terms: [], study_axis: axis
+    }));
+  }
+
   const analysis = analyzeSeedSemantics(commission.seed);
   const primaryInst = commission.instruments[0] || 'PHASONIC_COUNTERPOINT';
   const secondaryInst = commission.instruments[1] || commission.instruments[0];
@@ -983,6 +999,8 @@ function lexicalSelection(seed, refused) {
     PHASONIC_COUNTERPOINT: analysis.detected_clusters.phasonic.length
   };
 
+  const relations = matchDollhouseRelations(seed, refused);
+  if (relations.length === 1) return { selected: relations[0], route: 'RELATION_MATCH', scores, alternatives: relations, refused };
   const eligible = Object.keys(scores).filter(id => !refused.includes(id));
   if (!eligible.length) throw new TypeError('DD-02 requires one eligible registered instrument');
   const maximum = Math.max(...eligible.map(id => scores[id]));
@@ -993,14 +1011,15 @@ function lexicalSelection(seed, refused) {
 }
 
 export function inferContextualInstruments(seed = '') {
-  return [lexicalSelection(seed, []).selected];
+  return [lexicalSelection(readDollhouseSeed(seed).text, []).selected];
 }
 
 /**
  * Normalizes and validates the incoming design commission.
  */
 export function normalizeCommission(raw = {}) {
-  const seed = String(raw.seed || '').trim();
+  const scopedSeed = readDollhouseSeed(raw.seed);
+  const seed = scopedSeed.text;
   if (!seed) throw new TypeError('Commission requires an intellectual seed');
 
   const medium = String(raw.medium || 'SCHOLARLY').trim().toUpperCase();
@@ -1150,6 +1169,7 @@ export function normalizeCommission(raw = {}) {
     });
   }
 
+  const study = raw.operation_study === undefined ? null : runDollhouseSituatedStudy(raw.operation_study);
   // Canonical input basis for reproducible digest (Unicode and U+200C / U+10D613 safe)
   const canonicalBasis = {
     seed,
@@ -1165,6 +1185,7 @@ export function normalizeCommission(raw = {}) {
       classification: r.classification
     })),
     candidate_overrides: candidateOverrides,
+    ...(study ? { operation_study: study } : {}),
     refractive_parameters: raw.refractive_parameters || {},
     mathematical_premise: raw.mathematical_premise || null
   };
@@ -1174,6 +1195,8 @@ export function normalizeCommission(raw = {}) {
   return Object.freeze({
     commission_id: commissionId,
     commission_digest: commissionDigest,
+    ...(scopedSeed.scoped ? { source_seed_digest: sha256(raw.seed) } : {}),
+    ...(study ? { operation_study: deepFreeze(study) } : {}),
     deliverable_count: requestedDeliverables,
     seed,
     medium,
@@ -1316,7 +1339,15 @@ export async function runDollhouseDesignCycle(commissionInput = {}, options = {}
   };
 
   const primaryInst = commission.instruments[0] || 'PHASONIC_COUNTERPOINT';
-  const defaultProfile = defaultRefractiveProfiles[primaryInst] || defaultRefractiveProfiles.PHASONIC_COUNTERPOINT;
+  const study = commission.operation_study;
+  const defaultProfile = candidateA.study_axis ? {
+    mutated_parameter: 'grouping_axis',
+    mutation_description: `Group by ${candidateB.study_axis} after grouping by ${candidateA.study_axis}.`,
+    formal_consequence: study.reassigned_duties
+      ? `${study.reassigned_duties.length} duties change hands. ${study.comparison}` : study.comparison,
+    material_difference: study.rendering_changed ? 'The rendered groups differ.' : 'The rendered groups coincide.',
+    instruction_trace: 'Inspect the two internal renderings and retain, change or decline either grouping.'
+  } : defaultRefractiveProfiles[primaryInst] || defaultRefractiveProfiles.PHASONIC_COUNTERPOINT;
 
   const rawParams = commission.refractive_parameters || {};
   const mutatedParameter = String(rawParams.mutated_parameter || Object.keys(rawParams)[0] || defaultProfile.mutated_parameter);
@@ -1341,6 +1372,16 @@ export async function runDollhouseDesignCycle(commissionInput = {}, options = {}
     const candId = cand.candidate_id || cand.id || `CANDIDATE_${String.fromCharCode(65 + idx)}`;
     const instId = cand.governing_instrument || commission.instruments[idx] || commission.instruments[0];
     const isPrimary = idx === 0;
+
+    if (cand.study_axis) {
+      return { candidate_id: candId, concept_title: cand.concept_title, governing_instrument: instId,
+        status: 'INTERNAL_FRAGMENT_STUDY', evaluation_nature: 'COMPUTED_ON_SUPPLIED_MATERIAL',
+        formal_proposition: cand.formal_proposition, distinctive_formal_mechanism: cand.study_axis,
+        structural_mechanisms: cand.structural_mechanisms, seed_anchor_terms: [],
+        counterfactual_consequence: commission.operation_study.comparison,
+        divergence_vector: commission.operation_study.comparison,
+        trade_offs: { gains: 'Available for performer inspection', sacrifices: 'Reader effect awaits observation' } };
+    }
 
     let distinctiveMechanism = '';
     let tradeOffGains = '';
@@ -1543,6 +1584,8 @@ export async function runDollhouseDesignCycle(commissionInput = {}, options = {}
     version: DOLLHOUSE_DESIGN_VERSION,
     commission_id: commission.commission_id,
     commission_digest: commission.commission_digest,
+    ...(commission.source_seed_digest ? { source_seed_digest: commission.source_seed_digest } : {}),
+    ...(commission.operation_study ? { operation_study: commission.operation_study } : {}),
     ...(admission ? {
       commission_record: {
         status: 'PERMITTED',

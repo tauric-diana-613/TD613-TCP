@@ -1,0 +1,11 @@
+{
+  "seed":"Move the burden from the player to the caller. A chorus may interrupt the rules.",
+  "operation_study":{
+    "operation":"REDISTRIBUTE_INTERPRETIVE_WORK",
+    "rows":[
+      {"id":"1","subject":"caller","position":"player","reading":"Explain which bell means a turn has ended."},
+      {"id":"2","subject":"caller","position":"player","reading":"Translate the old prize list into the current units."},
+      {"id":"3","subject":"band","position":"band","reading":"Hum the pitch before the next round."}
+    ]
+  }
+}

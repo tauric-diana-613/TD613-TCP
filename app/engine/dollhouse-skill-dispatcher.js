@@ -829,6 +829,10 @@ export function formatDollhouseSpecialistFindings(specialistFindings) {
     const defectBadge = f.defect_class ? `\`${f.defect_class}\`` : '`-`';
     return `| \`${f.role}\` | ${f.jurisdiction} | **${verdictBadge}** | \`${f.status}\` | ${defectBadge} | ${f.claim} |`;
   }).join('\n');
+  const projections = specialistFindings.flatMap(f => {
+    const p = f.extensions?.observation_projection;
+    return p ? [`- Finite projection ${p.status} across ${p.fiber_count} observed fibers (${p.collision_count} colliding).`] : [];
+  });
   const actions = specialistFindings.flatMap(finding => {
     const action = finding.extensions?.action_evaluation;
     if (!action) return [];
@@ -838,7 +842,7 @@ export function formatDollhouseSpecialistFindings(specialistFindings) {
   });
   return [
     '| Specialist Role | Jurisdiction | Verdict | Status | Defect Class | Finding / Claim |',
-    '|---|---|---|---|---|---|', rows, '', ...actions
+    '|---|---|---|---|---|---|', rows, '', ...actions, ...projections
   ].join('\n');
 }
 
@@ -1229,9 +1233,11 @@ export async function runDollhouseSkillAudit(input = {}, callerOptions = {}) {
       // Call canonical harness specialist executor
       const evalResult = executeSpecialistRole(role, roleInput, options);
       const domainExtensions = executeSpecialistExtensions(role, roleInput, options);
-      const extensions = evalResult.action_evaluation
-        ? { ...domainExtensions, action_evaluation: evalResult.action_evaluation }
-        : domainExtensions;
+      const extensions = domainExtensions || evalResult.action_evaluation || evalResult.observation_projection
+        ? { ...domainExtensions,
+          ...(evalResult.action_evaluation ? { action_evaluation: evalResult.action_evaluation } : {}),
+          ...(evalResult.observation_projection ? { observation_projection: evalResult.observation_projection } : {}) }
+        : null;
 
       let activeVerdict = evalResult.verdict;
       let activeStatus = evalResult.status;
@@ -1239,7 +1245,7 @@ export async function runDollhouseSkillAudit(input = {}, callerOptions = {}) {
       let activeInfractions = Array.isArray(evalResult.infractions) ? [...evalResult.infractions] : [];
 
       // If richer domain extensions are executed, they represent valid domain schemas and supersede MALFORMED_OBSERVATION_SCHEMA
-      if (extensions && activeStatus === 'MALFORMED_OBSERVATION_SCHEMA') {
+      if (domainExtensions && activeStatus === 'MALFORMED_OBSERVATION_SCHEMA') {
         activeVerdict = 'SUPPORTED';
         activeStatus = 'NO_VIOLATION_DETECTED';
         activeClaim = `Invariants verified by ${role}`;

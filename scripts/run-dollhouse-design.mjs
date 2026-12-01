@@ -196,6 +196,11 @@ async function main() {
       console.log('\n--- INTERNAL REFRACTION (NOT A DELIVERABLE) ---');
       console.log(`Mutated Parameter:    ${receipt.refractive_variant.mutated_parameter}`);
       console.log(`Formal Consequence:   ${receipt.refractive_variant.formal_consequence}`);
+      if (receipt.operation_study) {
+        const study = receipt.operation_study;
+        console.log(`Situated study ${study.decision} · ${study.comparison} · baseline ${study.baseline_digest}`);
+        if (study.open_question) console.log(`Open question · ${study.open_question}`);
+      }
       if (receipt.scientific_companion_audit) {
         console.log('\n--- SCIENTIFIC COMPANION AUDIT (ADVISORY) ---');
         const companion = receipt.scientific_companion_audit;

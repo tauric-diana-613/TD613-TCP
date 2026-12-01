@@ -127,3 +127,5 @@ Only the TD613 Dollhouse Orchestrator possesses subagent delegation authority.
 - [Practical Invocation Examples](./references/examples.md)
 
 For source testimony, record the exact lineage, reference and edition. Restriction and withdrawal survive ordinary reassignment and relevant forks. An explicit widening requires its scoped grant. Record a scientific companion finding alongside the operation it affects.
+
+For a proposed compression of attributed accounts, audit whether the target distinction survives among the supplied observations. The [finite projection example](references/examples.md#finite-projection-of-attributed-accounts) accepts the same rows as Design. Preserve colliding originals and the identity of who supplied them. Extend an inference to historical causes, a different source population or a reader only with evidence for that extension.

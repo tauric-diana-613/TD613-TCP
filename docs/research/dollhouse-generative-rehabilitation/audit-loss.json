@@ -1,0 +1,47 @@
+{
+  "source_revision": "WORKING_TREE_UNCOMMITTED",
+  "task_scope": "DEVELOPMENTAL_ATTRIBUTED_FRAGMENT_COMPRESSION",
+  "roles": [
+    "FADT"
+  ],
+  "include_orchestrator": true,
+  "evidence_class": "SYNTHETIC_TEST_FIXTURE",
+  "domain_inputs": {
+    "FADT": {
+      "observation_projection": {
+        "rows": [
+          {
+            "id": "a",
+            "subject": "press",
+            "position": "apprentice",
+            "reading": "My hand met the white square where the job number should be."
+          },
+          {
+            "id": "b",
+            "subject": "press",
+            "position": "steward",
+            "reading": "I paid the crew for the blank impression."
+          },
+          {
+            "id": "c",
+            "subject": "aviary",
+            "position": "apprentice",
+            "reading": "I pencilled the note before the canary sang."
+          },
+          {
+            "id": "d",
+            "subject": "aviary",
+            "position": "steward",
+            "reading": "I paid the crew for the blank impression."
+          }
+        ],
+        "visible": [
+          "reading"
+        ],
+        "target": [
+          "subject"
+        ]
+      }
+    }
+  }
+}

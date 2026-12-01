@@ -13,6 +13,7 @@ const SKILLS={
 const ENGINE_PATHS=['.agents/agents/dollhouse-atlas.md','app/engine/atlas-mathematical-engine.js',
  'app/engine/dollhouse-atlas-relational-custody.js','app/engine/dollhouse-design-conductor.js',
  'app/engine/dollhouse-skill-dispatcher.js','app/engine/dollhouse-ablation-harness.js',
+ 'app/engine/dollhouse-creative-routing.js','app/engine/dollhouse-situated-study.js',
  'app/engine/dollhouse-fadt-action.js','app/engine/dollhouse-commission-store.js',
  'app/engine/dollhouse-commission-comparison.js','scripts/run-dollhouse-skill-audit.mjs','scripts/run-dollhouse-design.mjs'];
 const sha=s=>crypto.createHash('sha256').update(s).digest('hex');
