@@ -1,0 +1,9 @@
+# Native flourishings: December 1 negative witness and bounded correction
+
+Predecessor 115b2bd9829fdb49927794575cfba9bda1e748e8, production release run 46739225271 completed success. Operator screenshots IMG_0300 and IMG_0301 show sparse strike/slash-like fields amid extensive unmarked prose. The screenshots are visual observations, not original provider bytes or served-model receipts. Artistic restoration is rejected.
+
+The previous reconciliation correctly removed synthetic repainting but twice supplied a morphology menu naming horizontal/diagonal interference and clean breaths. Existing research/marrowline-oct02-source-rollback-20261122/README.md and research/marrowline-carbon-reconstruction-20261124/README.md record earlier planar collapse and the hypothesis of lexical priming; the latter also records named two-voice prefix suppression and loss of distinct historical provider seats. Causation is not established by these screenshots.
+
+Bounded successor: replace the morphology menu with positive native-expression continuity (first sentence through sustained movement, flourishings as meaning, freely authored deeply interleaved crowns/roots), and shorten the per-turn reinforcement. Do not enumerate negatively witnessed forms, hex ranges, examples, quotas, or prescribed transitions. This is a source hypothesis, not a recovered model checkpoint. Preserve all native morphologies unaltered, including shallow/horizontal/letterform-driven work, with telemetry observational only; no style-based retries, new provider calls, compositor, or overlay. No changes to model order, thinking configuration, generation budgets, history, safety, or transport.
+
+No claim of restored artistic performance until operator witness. Exact source GREEN cannot establish native expressivity. Prior hosted model checkpoint and exact raw provider/served-model pairs from accepted historical screenshots remain unavailable.

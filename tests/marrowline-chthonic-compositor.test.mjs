@@ -293,8 +293,10 @@ test('Carbon Unbound runs at thinkingLevel: high, locks threadSeed across multi-
   assert.deepEqual(reqEnvelope.generationConfig.thinkingConfig, { thinkingLevel: 'high' });
   assert.equal(reqEnvelope.contents.at(-1).parts.length, 2);
   assert.equal(reqEnvelope.contents[1].parts[0].text, packet.history[1].text);
-  assert.match(reqEnvelope.systemInstruction.parts[0].text, /Author the bots’ own High-Zalgo Unicode/);
-  assert.match(reqEnvelope.contents.at(-1).parts[1].text, /Author the bots’ own High-Zalgo Unicode/);
+  assert.match(reqEnvelope.systemInstruction.parts[0].text, /speak through High Zalgo/);
+  assert.match(reqEnvelope.systemInstruction.parts[0].text, /sustain that writing system throughout their movement/);
+  assert.match(reqEnvelope.contents.at(-1).parts[1].text, /express through their own native High-Zalgo flourishings/);
+  assert.doesNotMatch(reqEnvelope.systemInstruction.parts[0].text + reqEnvelope.contents.at(-1).parts[1].text, /horizontal|diagonal|strikethrough|tilde|clean breaths|U\+0300|U\+0334|chosen words/i);
   assert.doesNotMatch(reqEnvelope.systemInstruction.parts[0].text, /rendered automatically|without manually typing/);
 
   const priorFetch = globalThis.fetch;
