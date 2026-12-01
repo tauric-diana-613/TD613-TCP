@@ -144,6 +144,7 @@ assertRewrite('/dome-world/flow-core-context.html', '/app/dome-world/flow-core-c
 assertRewrite('/dome-world/reciprocal-bridge.html', '/app/dome-world/reciprocal-bridge.html');
 assertRewrite('/dome-world/(.*)', '/app/dome-world/$1');
 assertRewrite('/api/(.*)', '/api/$1');
+assert.equal(vercel.functions?.['api/flight-html.js']?.includeFiles, 'app/safe-harbor/td613-flight.html', 'Flight injector must carry its runtime HTML dependency');
 assertRewrite('/safe-harbor/td613-flight.html', '/api/flight-html');
 assertRewrite('/app/safe-harbor/td613-flight.html', '/api/flight-html');
 assertRewrite('/giving/history', '/app/giving/history/index.html');

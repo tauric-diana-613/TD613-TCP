@@ -17,6 +17,9 @@
     "api/marrowline.js": {
       "maxDuration": 10
     },
+    "api/flight-html.js": {
+      "includeFiles": "app/safe-harbor/td613-flight.html"
+    },
     "api/dome-world-shell.js": {
       "maxDuration": 10,
       "includeFiles": "app/dome-world/{index.html,ash-keep.html,ash-keep.js}"
