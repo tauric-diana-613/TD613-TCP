@@ -16,7 +16,7 @@ const routes = [
   ['Offset the short beat against the long pulse.', 'PHASONIC_COUNTERPOINT']
 ];
 const route = seed => normalizeCommission({seed}).instrument_selection;
-const run = extra => design({...fixture, operation_study: {...fixture.operation_study, ...extra}});
+const run = extra => design({...fixture, operation_study: {...fixture.operation_study, decision:'EXERCISE', ...extra}});
 const project = visible => ({ rows, visible, target: ['subject'] });
 const auditProjection = (projection, rest = {}) => audit({source_revision:'WORKING_TREE_UNCOMMITTED',
   evidence_class:'SYNTHETIC_TEST_FIXTURE', roles:['FADT'], domain_inputs:{FADT:{...rest, observation_projection:projection}}});
@@ -82,7 +82,7 @@ test('a renamed group, a declined operation, and a third partition earn differen
 });
 
 test('overrides retain original authorship and source identities cannot collide',async()=>{
-  const c = await design({...fixture, candidate_overrides:[
+  const c = await design({...fixture, operation_study:{...fixture.operation_study,decision:'EXERCISE'}, candidate_overrides:[
     {title:'Static',proposition:'Display the door alone.'},{title:'Song',proposition:'Sing the entrance.'}]});
   assert.equal(c.candidates[0].concept_title,'Static');
   assert.equal(c.operation_study.candidates.length,2);
@@ -141,7 +141,7 @@ test('pooled positions can reveal a distinction that each view alone misses',()=
 });
 
 test('reassigning interpretive work changes its bearers even when group membership is identical',async()=>{
-  const r = await design({seed:'A hallway chorus',operation_study:{operation:'REDISTRIBUTE_INTERPRETIVE_WORK',
+  const r = await design({seed:'A hallway chorus',operation_study:{operation:'REDISTRIBUTE_INTERPRETIVE_WORK',decision:'EXERCISE',
     rows:[{id:'a',subject:'caller',position:'player',reading:'Explain the bell.'},
       {id:'b',subject:'caller',position:'player',reading:'Translate the prize list.'},
       {id:'c',subject:'band',position:'band',reading:'Hum the pitch.'}]}});
@@ -152,4 +152,52 @@ test('reassigning interpretive work changes its bearers even when group membersh
   assert.match(r.refractive_variant.formal_consequence,/2 duties change hands/);
   assert.match(s.source,/Graeber/);
   assert.deepEqual(r.candidates.map(c=>c.study_axis),['position','subject']);
+});
+
+
+test('inspection exposes only declared overlap and leaves ordinary creative scaffolding in place',async()=>{
+  const seed = 'Write a duet for two repair benches.';
+  const separated = [
+    {id:'m',subject:'weather vane',position:'roof keeper',reading:'It has a red seam.'},
+    {id:'n',subject:'dance shoe',position:'cobbler',reading:'It has a red seam.'}
+  ];
+  const commission_id = 'REPAIR-BENCH';
+  const helper = rows => design({seed,commission_id,operation_study:{operation:'SITUATE_ACCOUNT',rows}});
+  const plain = await design({seed,commission_id});
+  const absent = await helper(separated);
+  assert.equal(absent.operation_study.decision,'INSPECT');
+  assert.deepEqual(absent.operation_study.applicability_observations.subjects_observed_from_distinct_positions,[]);
+  assert.deepEqual(absent.operation_study.candidates,[]);
+  assert.equal(absent.operation_study.exercise_instruction,undefined);
+  assert.deepEqual(compare(plain,absent).changes.map(c=>c.field), ['operation_study']);
+  const present = await helper([separated[0],{...separated[1],subject:'weather vane'}]);
+  assert.deepEqual(present.operation_study.applicability_observations.subjects_observed_from_distinct_positions,
+    [{subject:'weather vane',observation_ids:['m','n']}]);
+  assert.deepEqual(present.operation_study.candidates,[]);
+  const reprise = await design({seed,operation_study:{operation:'SITUATE_ACCOUNT',rows:separated,
+    phase:'DURING_COMPOSITION',baseline_digest:absent.operation_study.baseline_digest,decision:'EXERCISE'}});
+  assert.equal(reprise.operation_study.candidates.length,2);
+  assert.equal(reprise.output_contract.requested_deliverables,1);
+});
+
+test('a performer can silently leave, adapt, or defer an optional operation',async()=>{
+  const commission_id = 'DEPARTURE';
+  const direct = await design({seed:fixture.seed,commission_id});
+  const declined = await design({seed:fixture.seed,commission_id,operation_study:{operation:'SITUATE_ACCOUNT',decision:'DECLINE'}});
+  assert.equal(declined.operation_study.reason,null);
+  assert.equal(declined.operation_study.baseline_digest,undefined);
+  assert.deepEqual(compare(direct,declined).changes.map(c=>c.field),['operation_study']);
+  assert.equal((await run({decision:'MODIFY',grouping:{a:'X',b:'Y',c:'X',d:'Y'}})).operation_study.reason,null);
+  const initial = await run({decision:'INSPECT'});
+  const late = await run({decision:'DECLINE',phase:'DURING_COMPOSITION',baseline_digest:initial.operation_study.baseline_digest});
+  assert.equal(late.operation_study.comparison,'DECLINED');
+  await assert.rejects(run({decision:'DECLINE',phase:'DURING_COMPOSITION',baseline_digest:'stale'}),/baseline/);
+});
+
+test('labor inspection exposes duties with distinct bearers and requesters without reassigning them',async()=>{
+  const r = await design({seed:'Write a spare exchange',operation_study:{operation:'REDISTRIBUTE_INTERPRETIVE_WORK',
+    rows:[{id:'lamp',subject:'keeper',position:'keeper',reading:'Explain the trim.'},
+      {id:'flag',subject:'warden',position:'runner',reading:'Explain the colors.'}]}});
+  assert.deepEqual(r.operation_study.applicability_observations.duties_with_distinct_bearer_and_requester,['flag']);
+  assert.equal(r.operation_study.reassigned_duties,undefined);
 });

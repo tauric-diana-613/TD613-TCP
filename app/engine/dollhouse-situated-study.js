@@ -91,25 +91,41 @@ export function runDollhouseSituatedStudy(spec) {
   };
   if (!Object.hasOwn(operations, spec?.operation)) throw new TypeError('Unknown operation study');
   const operation = operations[spec.operation];
-  const rows = observations(spec.rows);
-  const mode = spec.decision ?? 'EXERCISE';
-  if (!['EXERCISE', 'DECLINE', 'MODIFY', 'EXCEED'].includes(mode)) throw new TypeError('Unknown study decision');
-  const reason = mode === 'EXERCISE' && spec.reason === undefined ? null : requiredText(spec.reason, 'reason');
-  const baseline = render(groupBy(rows, row => row[operation.first]));
-  const observationDigest = digest(rows);
-  const anchor = digest([spec.operation + '/v1', observationDigest, baseline]);
+  const mode = spec.decision ?? 'INSPECT';
+  if (!['INSPECT', 'EXERCISE', 'DECLINE', 'MODIFY', 'EXCEED'].includes(mode)) throw new TypeError('Unknown study decision');
+  const reason = spec.reason === undefined ? null : requiredText(spec.reason, 'reason');
   const phase = spec.phase ?? 'INITIAL';
   if (!['INITIAL', 'DURING_COMPOSITION'].includes(phase)) throw new TypeError('Unknown study phase');
-  if (phase === 'DURING_COMPOSITION' && spec.baseline_digest !== anchor) throw new TypeError('Changed or missing study baseline');
   if (phase === 'INITIAL' && spec.baseline_digest !== undefined) throw new TypeError('A predecessor requires a resumed study');
   const custom = mode === 'MODIFY' || mode === 'EXCEED';
   if (!custom && spec.grouping !== undefined) throw new TypeError('Custom grouping requires MODIFY or EXCEED');
   const question = spec.open_question === undefined ? null : requiredText(spec.open_question, 'open_question');
-  const common = { operation: spec.operation, version: 1, decision: mode, phase, reason,
-    baseline_digest: anchor, observation_digest: observationDigest,
+  const common = { operation: spec.operation, version: 2, decision: mode, phase, reason,
     open_question: question, examination: question ? 'OPEN_TO_INDEPENDENT_EXAMINATION' : null,
-    source: operation.source, evidence_class: 'COMPUTED_ON_SUPPLIED_MATERIAL' };
-  if (mode === 'DECLINE') return { ...common, comparison: 'DECLINED', candidates: [] };
+    source: operation.source };
+
+  if (mode === 'DECLINE' && phase === 'INITIAL' && spec.rows === undefined) {
+    return { ...common, comparison: 'DECLINED', candidates: [] };
+  }
+  const rows = observations(spec.rows);
+  const baseline = render(groupBy(rows, row => row[operation.first]));
+  const observationDigest = digest(rows);
+  // Keep the baseline identity usable with earlier task-local predecessors.
+  const anchor = digest([spec.operation + '/v1', observationDigest, baseline]);
+  if (phase === 'DURING_COMPOSITION' && spec.baseline_digest !== anchor) throw new TypeError('Changed or missing study baseline');
+  const scored = { ...common, baseline_digest: anchor, observation_digest: observationDigest };
+  if (mode === 'DECLINE') return { ...scored, comparison: 'DECLINED', candidates: [] };
+
+  const isLaborStudy = spec.operation === 'REDISTRIBUTE_INTERPRETIVE_WORK';
+  if (mode === 'INSPECT') {
+    const coordinatesObserved = isLaborStudy
+      ? { duties_with_distinct_bearer_and_requester: rows.filter(row => row.position !== row.subject).map(row => row.id) }
+      : { subjects_observed_from_distinct_positions: [...groupBy(rows, row => row.subject).values()]
+        .filter(group => new Set(group.map(row => row.position)).size > 1)
+        .map(group => ({ subject: group[0].subject, observation_ids: group.map(row => row.id) })) };
+    return { ...scored, comparison: 'INSPECTED_COORDINATES', evidence_class: 'COMPUTED_ON_SUPPLIED_MATERIAL',
+      applicability_observations: coordinatesObserved, candidates: [] };
+  }
   let getHeading = row => row[operation.second];
   if (custom) {
     const mapping = spec.grouping;
@@ -124,7 +140,6 @@ export function runDollhouseSituatedStudy(spec) {
   const proposed = signature(counter);
   const changed = signature(baseline) !== proposed;
   const outside = custom && changed && signature(render(groupBy(rows, row => row[operation.second]))) !== proposed;
-  const isLaborStudy = spec.operation === 'REDISTRIBUTE_INTERPRETIVE_WORK';
   let labor;
   if (isLaborStudy) {
     const counts = blocks => new Map(blocks.map(b => [b.heading, b.entries.length]));
@@ -141,15 +156,15 @@ export function runDollhouseSituatedStudy(spec) {
       }))
     };
   }
-  return { ...common, ...labor,
+  return { ...scored, evidence_class: 'COMPUTED_ON_SUPPLIED_MATERIAL', ...labor,
     comparison: changed ? 'MEMBERSHIP_CHANGED' : 'SAME_MEMBERSHIP',
     outside_builtin_partitions_on_these_rows: outside,
     rendering_changed: JSON.stringify(baseline) !== JSON.stringify(counter),
     exercise_instruction: isLaborStudy
-      ? 'Follow who must perform each interpretive task before and after reassignment. Preserve the duty or give a reason to change it.'
-      : 'Operation SITUATE_ACCOUNT. Inspect membership under each axis. Preserve each slip. Decision EXERCISE, DECLINE, MODIFY or EXCEED stays yours.',
+      ? 'Compare who does the interpretive work before and after reassignment. Use whatever helps the work.'
+      : 'Compare what each arrangement makes available and keep each account attributable. A grouping alone supplies neither a shared event nor an origin.',
     membership_note: isLaborStudy ? 'Check the named holder of each duty even when exactly the same duties stay together.'
-      : changed ? 'Follow the moved accounts back to their sources before inferring why they belong together.'
+      : changed ? 'A changed grouping can support a juxtaposition. Claims about shared causes require source evidence.'
       : 'The same accounts remain together. Consider leaving the resemblance unexplained or choosing another axis.',
     candidates: [{ axis: operation.first, blocks: baseline }, { axis: custom ? 'performer' : operation.second, blocks: counter }] };
 }

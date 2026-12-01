@@ -198,7 +198,11 @@ async function main() {
       console.log(`Formal Consequence:   ${receipt.refractive_variant.formal_consequence}`);
       if (receipt.operation_study) {
         const study = receipt.operation_study;
-        console.log(`Situated study ${study.decision} · ${study.comparison} · baseline ${study.baseline_digest}`);
+        console.log(`Situated study ${study.decision} · ${study.comparison}` +
+          (study.baseline_digest ? ` · baseline ${study.baseline_digest}` : ''));
+        if (study.applicability_observations) {
+          console.log(`Observed coordinates · ${JSON.stringify(study.applicability_observations)}`);
+        }
         if (study.open_question) console.log(`Open question · ${study.open_question}`);
       }
       if (receipt.scientific_companion_audit) {
