@@ -690,6 +690,18 @@ gap: .28rem;
 text-align: left;
 }
 
+.ase-invocation-row > label {
+min-width: 0;
+}
+.ase-invocation-row .ase-name-toggle input[type="checkbox"] {
+accent-color: var(--moss);
+flex: 0 0 auto;
+margin: 0;
+}
+.ase-name-field {
+min-width: 5rem;
+width: 7rem;
+}
 .seal-custom-label input[type="text"] {
 min-width: 7rem;
 width: 7rem;
@@ -8440,10 +8452,14 @@ Soft closers and lane directions that finish the body before the Seal. Canonical
 <label><input id="ftrPUA" type="checkbox"/>Append line “U+10D613”</label>
 <label><input id="ftrSurrogate" type="checkbox"/>Append line “\uDBF5\uDE13”</label>
 </div>
-<h3>Àṣẹ placement</h3>
-<div class="checkbox-row">
-<label><input id="bodyAse" type="checkbox"/>Append “Àṣẹ” at body close</label>
-<label><input id="bodyAseAmari" type="checkbox"/>Append “Àṣẹ, Amari!” at body close</label>
+<h3 id="bodyAseHeading">Àṣẹ</h3>
+<div class="radio-row ase-invocation-row" role="group" aria-labelledby="bodyAseHeading">
+<label><input id="bodyAse" name="bodyAseInvocation" type="radio" value="Àṣẹ"/>Àṣẹ</label>
+<label><input id="bodyAseMayehun" name="bodyAseInvocation" type="radio" value="Máyẹhùn"/>Máyẹhùn</label>
+<label><input id="bodyAseAfose" name="bodyAseInvocation" type="radio" value="Àfọ̀ṣẹ"/>Àfọ̀ṣẹ</label>
+<label><input id="bodyAseGbetungbetun" name="bodyAseInvocation" type="radio" value="Gbétùngbétùn"/>Gbétùngbétùn</label>
+<label><input id="bodyAseOlugbohun" name="bodyAseInvocation" type="radio" value="Olúgbohùn"/>Olúgbohùn</label>
+<label class="ase-name-toggle"><input id="bodyAseNameEnabled" type="checkbox" aria-label="Include name in Àṣẹ invocation"/><input id="bodyAseName" type="text" aria-label="Àṣẹ invocation name" value="Amari" autocomplete="off" class="ase-name-field"/></label>
 </div>
 </div>
 
@@ -8681,7 +8697,10 @@ Fast access to Tauric Diana glyphs, seal marks, credential strings, and codepoin
 <div class="copy-chip"><span>⟐‌ ZWNJ</span><button data-copy="⟐‌" type="button">copy</button></div>
 <div class="copy-chip"><span>𝌋‌ ZWNJ</span><button data-copy="𝌋‌" type="button">copy</button></div>
 <div class="copy-chip"><span>Àṣẹ</span><button data-copy="Àṣẹ" type="button">copy</button></div>
-<div class="copy-chip"><span>Àṣẹ, Amari!</span><button data-copy="Àṣẹ, Amari!" type="button">copy</button></div>
+<div class="copy-chip"><span>Máyẹhùn</span><button data-copy="Máyẹhùn" type="button">copy</button></div>
+<div class="copy-chip"><span>Àfọ̀ṣẹ</span><button data-copy="Àfọ̀ṣẹ" type="button">copy</button></div>
+<div class="copy-chip"><span>Gbétùngbétùn</span><button data-copy="Gbétùngbétùn" type="button">copy</button></div>
+<div class="copy-chip"><span>Olúgbohùn</span><button data-copy="Olúgbohùn" type="button">copy</button></div>
 <div class="copy-chip"><span>#9B07D8B</span><button data-copy="#9B07D8B" type="button">copy</button></div>
 <div class="copy-chip"><span>SAC[X6ZNK5NO51]</span><button data-copy="SAC[X6ZNK5NO51]" type="button">copy</button></div>
 <div class="copy-chip"><span>U+10D613</span><button data-copy="U+10D613" type="button">copy</button></div>
@@ -9104,14 +9123,35 @@ if (lines.length) lines.push("");
 lines.push(bodyClose);
 }
 
-if (document.getElementById("bodyAse").checked) {
-lines.push("Àṣẹ");
-}
-if (document.getElementById("bodyAseAmari").checked) {
-lines.push("Àṣẹ, Amari!");
-}
+const invocation = buildAseInvocation();
+if (invocation) lines.push(invocation);
 
 return lines.join("\n");
+}
+
+function buildAseInvocation() {
+const selected = document.querySelector("input[name='bodyAseInvocation']:checked")?.value || "";
+if (!selected) return "";
+const name = document.getElementById("bodyAseName").value.trim().replace(/!+$/u, "").trim();
+return document.getElementById("bodyAseNameEnabled").checked && name ? selected + ", " + name + "!" : selected;
+}
+
+function resetAseInvocation() {
+document.querySelectorAll("input[name='bodyAseInvocation']").forEach(el => el.checked = false);
+document.getElementById("bodyAseNameEnabled").checked = false;
+document.getElementById("bodyAseName").value = "Amari";
+}
+
+function selectDefaultNamedAse() {
+document.getElementById("bodyAse").checked = true;
+document.getElementById("bodyAseNameEnabled").checked = true;
+document.getElementById("bodyAseName").value = "Amari";
+}
+
+function migrateLegacyAseDraft(controls) {
+if (!Object.prototype.hasOwnProperty.call(controls, "id:bodyAseNameEnabled") && controls["id:bodyAseAmari"]?.checked) {
+selectDefaultNamedAse();
+}
 }
 
 function buildSeal() {
@@ -9340,6 +9380,7 @@ buildOutput();
 
 function clearAll() {
 clearFlightDraft();
+resetAseInvocation();
 document.getElementById("taskText").value = "";
 document.querySelectorAll("input[type='checkbox']").forEach(el => el.checked = false);
 document.querySelectorAll("input[type='radio']").forEach(el => {
@@ -9373,6 +9414,7 @@ buildOutput();
 }
 
 function resetControls() {
+resetAseInvocation();
 document.querySelectorAll("input[type='checkbox']").forEach(el => el.checked = false);
 document.querySelectorAll("input[type='radio']").forEach(el => {
 if (el.name === "sealVerb" && el.value === "Seal with") el.checked = true;
@@ -9505,7 +9547,7 @@ clearAll();
 document.getElementById("hdrStandardBadge").checked = true;
 document.getElementById("hdrContainment").checked = true;
 document.getElementById("hdrExecDir").checked = true;
-document.getElementById("bodyAseAmari").checked = true;
+selectDefaultNamedAse();
 document.querySelector("input[name='sealVerb'][value='over to you']").checked = true;
 document.getElementById("sealUseDiamond").checked = true;
 buildOutput();
@@ -9749,6 +9791,7 @@ el.checked = !!saved.checked;
 el.value = saved.value;
 }
 });
+migrateLegacyAseDraft(parsed.controls);
 } finally {
 flightRestoringDraft = false;
 }
@@ -9845,6 +9888,12 @@ document.querySelectorAll("input[type='checkbox'],input[type='radio'],input[type
 .forEach(el => {
 if (el.id === "authOutputToggle") return;
 el.addEventListener("input", buildOutput);
+});
+document.getElementById("bodyAseName")?.addEventListener("focus", event => {
+if (event.currentTarget.value === "Amari") {
+event.currentTarget.value = "";
+buildOutput();
+}
 });
 document.getElementById("sealVerbCustom")?.addEventListener("input", () => {
 document.querySelector("input[name='sealVerb'][value='__custom__']").checked = true;
@@ -10113,7 +10162,7 @@ if (node) node.checked = true;
 }
 
 if (route === "light") {
-setC("hdrStandardBadge", true); setC("hdrContainment", true); setC("bodyAseAmari", true);
+setC("hdrStandardBadge", true); setC("hdrContainment", true); selectDefaultNamedAse();
 setR("sealVerb", "over to you"); setC("sealUseDiamond", true);
 }
 if (route === "legal") {
