@@ -11,6 +11,7 @@ function meaning(receipt) {
     selection: receipt.instrument_selection,
     selected_instruments: receipt.selected_instruments,
     selection_credit: record?.selection,
+    operation_study: receipt.operation_study,
     proposal_origins: receipt.candidates?.map(c => c.proposal_origin),
     invariants: receipt.comparative_analysis?.shared_invariants,
     mutation: receipt.refractive_variant && {

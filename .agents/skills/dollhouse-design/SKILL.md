@@ -47,7 +47,7 @@ COMMISSION
 ```
 
 1. **Commission:** Enter via a typed semantic seed, Human Coordinate Coupling ($\mathcal{H}_q = (\text{WHAT}, \text{WHO}, \text{WHERE}, \text{HOW}, \text{WHEN}, \text{WHY})$), and optional historical references.
-2. **Select Instruments:** Choose from the library of available formal traditions (D₃/φ Counterpoint is selectable, never compulsory). Omission uses lexical counts, a fixed order for ties and a fallback. Supply `refused_instruments` to exclude registered grammars. DD-02 needs one eligible grammar. The routing receipt records its selection basis.
+2. **Select Instruments:** Choose from the library of available formal traditions (D₃/φ Counterpoint is selectable, never compulsory). Omission checks affirmative relation cues followed by lexical counts, a fixed order for ties and a fallback. Supply `refused_instruments` to exclude registered grammars. DD-02 needs one eligible grammar. The routing receipt records its selection basis.
 3. **Generate Alternatives:** Propagate the problem into at least two structurally non-equivalent formal candidates before committing to layout.
 4. **Compose:** Apply the five generative verbs (Propagation, Compression, Coupling, Transition, Stabilization).
 5. **Materialize:** Generate the commissioned number of real, executable artifacts (HTML, CSS, manuscripts, mathematical models), rather than descriptive outlines. Default: exactly one.
@@ -246,3 +246,7 @@ When invoking `/dollhouse-design` natively in Antigravity or via CLI runner, the
 - [Authoring Cycle Specification](./references/authoring-cycle.md)
 - [Selectable Creative Instruments](./references/selectable-instruments.md)
 - [Scientific Firebreak & Provenance](./references/firebreak-and-provenance.md)
+
+## When an inherited operation changes the work
+
+Scope the creative seed before selecting an instrument. An administrative envelope can be entered as typed WORK and ADMIN sections. Put deliberately commissioned stage directions or bureaucratic language in WORK. When the material supplies situated accounts or interpretive duties, try the optional fragment studies in [the authoring cycle](references/authoring-cycle.md#situated-accounts). Begin from a question or opportunity in the material. A resemblance can warrant an echo without supplying a shared history. Opt in when an instrument serves the work. You may compose directly, invent an arrangement or return to the study after a discovery. Leaving it aside requires no explanation. Supply only material authorized for this commission. An ordinary poem or a plain instruction needs no study record.

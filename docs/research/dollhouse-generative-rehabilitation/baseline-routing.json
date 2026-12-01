@@ -1,0 +1,44 @@
+[
+  {
+    "seed": "Move the wait from the porter to the owner.",
+    "expected": "CARO_INSTITUTIONAL_RECONSTRUCTION",
+    "clean": "PHASONIC_COUNTERPOINT",
+    "padded": "CARO_INSTITUTIONAL_RECONSTRUCTION",
+    "same_anchors": false
+  },
+  {
+    "seed": "Repeat the greeting until someone hears a new rule.",
+    "expected": "BUTLER_PERFORMATIVE_ITERATION",
+    "clean": "PHASONIC_COUNTERPOINT",
+    "padded": "CARO_INSTITUTIONAL_RECONSTRUCTION",
+    "same_anchors": false
+  },
+  {
+    "seed": "Set one account beside another without ranking either.",
+    "expected": "SEDGWICK_REPARATIVE_TEXTURE",
+    "clean": "SEDGWICK_REPARATIVE_TEXTURE",
+    "padded": "CARO_INSTITUTIONAL_RECONSTRUCTION",
+    "same_anchors": false
+  },
+  {
+    "seed": "Stage the incompatible claims in one room.",
+    "expected": "DIALECTICAL_TENSION",
+    "clean": "PHASONIC_COUNTERPOINT",
+    "padded": "CARO_INSTITUTIONAL_RECONSTRUCTION",
+    "same_anchors": false
+  },
+  {
+    "seed": "Offset the short beat against the long pulse.",
+    "expected": "PHASONIC_COUNTERPOINT",
+    "clean": "PHASONIC_COUNTERPOINT",
+    "padded": "CARO_INSTITUTIONAL_RECONSTRUCTION",
+    "same_anchors": false
+  },
+  {
+    "seed": "Two identical prints result from separately governed authorial processes.",
+    "expected": null,
+    "clean": "PHASONIC_COUNTERPOINT",
+    "padded": "CARO_INSTITUTIONAL_RECONSTRUCTION",
+    "same_anchors": false
+  }
+]

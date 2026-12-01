@@ -18,6 +18,7 @@
  *   - No ablation condition grants release, merge, or deployment authority.
  */
 
+import { inspectDollhouseProjection } from './dollhouse-situated-study.js';
 import { auditDollhouseDromologicalCadence } from './dollhouse-pedagogue-dromological.js';
 import { auditTypedEpistemicDeficit } from './aperture-v32-typed-epistemic-deficit.js';
 import { auditAtlasHolonomyHistoryParity } from './dollhouse-atlas-relational-custody.js';
@@ -357,6 +358,26 @@ export function executeSpecialistRole(role, domainInput, options = {}) {
       concern: `No observation input supplied for ${role}`,
       jurisdiction
     };
+  }
+
+  if (role === 'FADT' && Object.hasOwn(domainInput, 'observation_projection')) {
+    const { observation_projection, ...rest } = domainInput;
+    const prior = Object.keys(rest).length ? executeSpecialistRole(role, rest, options) : null;
+    let projection;
+    try {
+      projection = inspectDollhouseProjection(observation_projection);
+    } catch (error) {
+      return { verdict: 'HELD', status: 'INVALID_OBSERVATION_PROJECTION', jurisdiction,
+        infractions: [...(prior?.infractions ?? []), 'INVALID_OBSERVATION_PROJECTION'],
+        concern: error.message, ...(prior?.action_evaluation ? { action_evaluation: prior.action_evaluation } : {}) };
+    }
+    if (projection.collision_count) {
+      return { ...prior, jurisdiction, verdict: 'HELD', status: 'PROJECTION_ERASES_TARGET',
+        infractions: [...(prior?.infractions ?? []), 'PROJECTION_ERASES_TARGET'],
+        concern: 'Distinct target readings share a visible projection.', observation_projection: projection };
+    }
+    return { ...(prior ?? { verdict: 'SUPPORTED', status: 'PRESERVED_ON_SUPPLIED_ROWS', jurisdiction,
+      infractions: [], concern: 'Each observed fiber preserves its declared target.' }), observation_projection: projection };
   }
 
   // 1. Schema-valid domain observations: ALWAYS execute actual domain audits.

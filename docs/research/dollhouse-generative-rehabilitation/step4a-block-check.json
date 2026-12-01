@@ -1,0 +1,44 @@
+{
+  "E_S": {
+    "paired_block": {
+      "MA": {
+        "lower": 0,
+        "upper": 0
+      },
+      "MS": {
+        "lower": 0,
+        "upper": 0
+      },
+      "PLAIN": {
+        "lower": 1,
+        "upper": 1
+      },
+      "UNAIDED": {
+        "lower": 1,
+        "upper": 1
+      }
+    },
+    "interval_result": "need at least two independent paired blocks per family"
+  },
+  "E_A": {
+    "paired_block": {
+      "MA": {
+        "lower": 1,
+        "upper": 1
+      },
+      "MS": {
+        "lower": 1,
+        "upper": 1
+      },
+      "PLAIN": {
+        "lower": 1,
+        "upper": 1
+      },
+      "UNAIDED": {
+        "lower": 1,
+        "upper": 1
+      }
+    },
+    "interval_result": "need at least two independent paired blocks per family"
+  }
+}

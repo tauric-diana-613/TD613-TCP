@@ -1,0 +1,15 @@
+{
+  "seed": [
+    {"role": "ADMIN", "text": "Routing metadata: bureaucracy corridor statute ritual law"},
+    {"role": "WORK", "text": "Place an account of the blackout beside the canary tally without ranking their speakers."}
+  ],
+  "operation_study": {
+    "operation": "SITUATE_ACCOUNT",
+    "rows": [
+      {"id": "a", "subject": "press", "position": "apprentice", "reading": "My hand met the white square where the job number should be."},
+      {"id": "b", "subject": "press", "position": "steward", "reading": "I paid the crew for the blank impression."},
+      {"id": "c", "subject": "aviary", "position": "apprentice", "reading": "I pencilled the note before the canary sang."},
+      {"id": "d", "subject": "aviary", "position": "steward", "reading": "I paid the crew for the blank impression."}
+    ]
+  }
+}
