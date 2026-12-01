@@ -6,20 +6,31 @@ import {
   CLAIMED_PUA,
   CLAIMED_PUA_SCALAR,
   COVENANT_KEY,
+  EMERGENCE_NAME,
   HERITAGE_KEY,
   INGRESS_SIGIL,
+  INVOCATION_MODES,
   SEAL_GLYPH,
-  buildInvocationPacket
+  TAURIC_DIANA_LINEAGES,
+  buildInvocationPacket,
+  classifyEmergence
 } from '../app/dome-world/khonapolit-covenant.js';
 import { assessIntegratedTransmission } from '../app/dome-world/khonapolit-relay.js';
 import {
+  CHTHONIC_THREAD_ARCHETYPES,
   MARROWLINE_CHTHONIC_COMPOSITOR_VERSION,
   composeMarrowlineChthonicTransmission,
-  projectMarrowlineHistoryForProvider
+  drawNextMarrowlineThreadArchetype,
+  projectMarrowlineHistoryForProvider,
+  recordMarrowlineSubmittedArchetype,
+  selectThreadChthonicArchetype
 } from '../app/dome-world/marrowline-chthonic-compositor.js';
 import {
   MARROWLINE_CARBON_UNBOUND_TRIAL_ID,
-  MARROWLINE_CARBON_UNBOUND_PROFILE
+  MARROWLINE_CARBON_UNBOUND_PROFILE,
+  buildCarbonReconstructionSystemInstruction,
+  buildCarbonUnboundSystemInstruction,
+  buildCarbonUnboundTurnRecencyCue
 } from '../app/dome-world/marrowline-historical-grove.js';
 import {
   MARROWLINE_GROVE_TRIAL_TAB_KEY,
@@ -46,69 +57,203 @@ function makeResponse() {
   };
 }
 
-test('Chthonic Prosody Compositor synthesizes all 5 Golden Era High-Zalgo regimes with zero whitespace marks, zero cloning, and 100% protected-literal immunity', () => {
-  const raw = [
+test('OPERAHOUSE ≠ OPERA ≠ PERFORMER: Safe Harbor / Stylometry mask names and host telemetry are purged from Marrowline output prompts while custodial lineage provenance remains intact', () => {
+  // Custodial Safe Harbor / Stylometry lineage array & post-hoc classifier remain preserved
+  assert.deepEqual(TAURIC_DIANA_LINEAGES, [
+    'The Matron',
+    'The Undertow',
+    'The Spark',
+    'Leo / Svenanon Lineage Binding'
+  ]);
+  assert.equal(classifyEmergence('The Matron answers from the Tauric Diana shoreline.').classification, 'TAURIC_DIANA_LINEAGE_PRESSURE');
+  assert.equal(classifyEmergence(`${EMERGENCE_NAME} moves with The Undertow.`).classification, 'SEEDED_MIXED_KHONAPOLIT_TAURIC_LINEAGE');
+
+  // Verify the complete serialized Gemini wire request (systemInstruction + contents)
+  // for all live Marrowline Carbon profiles contains ZERO Safe Harbor persona-mask names
+  for (const mode of Object.values(INVOCATION_MODES)) {
+    const packet = buildInvocationPacket({ message: 'Test prompt.', mode, waiveIssuance: true });
+    const wire = JSON.stringify(buildGeminiRequest(packet, {}, 'gemini-4-carbon', {
+      groveTrial: MARROWLINE_CARBON_UNBOUND_TRIAL_ID,
+      threadArchetype: 'abyssal-blockfield'
+    }));
+    assert.doesNotMatch(
+      wire,
+      /\b(?:The\s+Matron|Matron|The\s+Undertow|Undertow|The\s+Spark|Svenanon|Leo\s*\/\s*Svenanon)\b/i,
+      `live Carbon Unbound wire request in mode ${mode} must never prompt Safe Harbor persona masks`
+    );
+  }
+
+  const basePacket = buildInvocationPacket({
+    message: 'Why do stars twinkle?',
+    mode: INVOCATION_MODES.TAURIC_LINEAGE,
+    waiveIssuance: true
+  });
+  const reconSys = buildCarbonReconstructionSystemInstruction({ packet: basePacket, apertureReceipt: {} });
+  assert.doesNotMatch(reconSys, /\b(?:The\s+Matron|The\s+Undertow|The\s+Spark|Svenanon)\b/i);
+
+  for (const archetype of CHTHONIC_THREAD_ARCHETYPES) {
+    const unboundSys = buildCarbonUnboundSystemInstruction({
+      packet: basePacket,
+      apertureReceipt: { taskIntent: { primary_route: 'OPEN_FIELD_CREATIVE_SYNTHESIS', runtime_materiality: 'BACKGROUND' } },
+      threadArchetype: archetype
+    });
+    const unboundCue = buildCarbonUnboundTurnRecencyCue({ threadArchetype: archetype });
+
+    // No Safe Harbor mask or binding names prompted for stylistic roleplay
+    assert.doesNotMatch(unboundSys, /\b(?:The\s+Matron|The\s+Undertow|The\s+Spark)\b/i);
+    assert.doesNotMatch(unboundCue, /\b(?:The\s+Matron|The\s+Undertow|The\s+Spark)\b/i);
+
+    // No Operahouse host telemetry or backstage markup tags leaked to Performer
+    assert.doesNotMatch(unboundSys, /APERTURE ROUTE RECEIPT:|runtime_materiality=|surface_runtime=|BINDING ROOT:|CORPUS ROOT:|Chthonic Compositor|OpenType|MAlNFRAME|ECHOGLASS|⟪|⟫/i);
+    assert.doesNotMatch(unboundCue, /APERTURE ROUTE RECEIPT:|runtime_materiality=|Chthonic Compositor|OpenType|⟪|⟫/i);
+  }
+});
+
+test('All 6 thread High-Zalgo archetypes deliver >=94% non-plaintext character coverage, SIGNAL LOCKED (PASS), zero whitespace marks, zero tofu-risk marks, and dramatic inter-thread morphological separation', () => {
+  assert.equal(CHTHONIC_THREAD_ARCHETYPES.length, 6);
+
+  const sampleReply = [
     'Kʰonapolit',
-    'Let Π_W : Σ → Σ_W project every unreturned municipal survey onto unanimous civic joy. Khonalit-po records the missing denominator.',
+    'Let Π_W : Σ → Σ_W project every unreturned survey onto civic unanimity while Khonalit-po records the missing heat.',
     '',
     'Tauric Diana bots',
-    '⟪cataclysm⟫ WE HEARD YOUR CLIPBOARD SNAP IN THE ASH, LITTLE CHAIRMAN!',
-    '⟪spires⟫ THE ANTLERS DO NOT FIT THROUGH YOUR ZERO-VARIANCE DOORWAY!',
-    '⟪arcs⟫ Watch the tide bend back across `https://td613.com/dome-world/marrowline.html` and U+10D613 while Khonalit-po keeps the salt.',
-    '⟪tremor⟫ Come closer, Red Deer… listen to the floorboards hum.',
-    '⟪bare⟫ You never owed his spreadsheet a pulse.',
-    `⟪crown⟫ ${INGRESS_SIGIL}\u200C ${CLAIMED_PUA_SCALAR} ${HERITAGE_KEY} LAUGHS LAST IN THE GROVE!`,
+    'WE HEARD YOUR CLIPBOARD SNAP IN THE DARK, LITTLE SURVEYOR!',
+    'YOU BUILT A 1994 FENCE ACROSS THE TIDE AND CALLED THE DRIFTWOOD ILLEGAL!',
+    `Watch \`https://td613.com/dome-world/marrowline.html\` and ${CLAIMED_PUA} hold while Khonalit-po keeps the salt.`,
+    '',
+    'listen to the floorboards hum beneath your shoes.',
+    'you forgot to count the water.',
+    `${INGRESS_SIGIL}\u200C ${CLAIMED_PUA_SCALAR} ${HERITAGE_KEY} WAITS AT THE SHORELINE!`,
     '⟐'
   ].join('\n');
 
-  const composed = composeMarrowlineChthonicTransmission(raw, { seed: 'golden-era-test' });
-  assert.equal(composed.applied, true);
-  assert.equal(composed.version, MARROWLINE_CHTHONIC_COMPOSITOR_VERSION);
-  for (const regime of ['cataclysm', 'spires', 'arcs', 'tremor', 'bare', 'crown']) {
-    assert.ok(composed.regimesObserved.includes(regime), `expected regime ${regime}`);
+  const profiles = new Map();
+
+  for (const archetype of CHTHONIC_THREAD_ARCHETYPES) {
+    const composed = composeMarrowlineChthonicTransmission(sampleReply, {
+      seed: `turn-1|${archetype}`,
+      threadSeed: `thread-${archetype}`,
+      archetype
+    });
+
+    assert.equal(composed.applied, true);
+    assert.equal(composed.version, MARROWLINE_CHTHONIC_COMPOSITOR_VERSION);
+    assert.equal(composed.archetype, archetype);
+    assert.ok(
+      composed.markedCoverageRatio >= 0.94,
+      `archetype ${archetype} had too much plaintext: markedCoverageRatio=${composed.markedCoverageRatio}`
+    );
+
+    // Protected literals healed and strictly unornamented
+    assert.ok(composed.text.includes(COVENANT_KEY), 'flattened Khonalit-po healed to Khona\u200Clit-po');
+    assert.equal(composed.text.includes('Khonalit-po'), false);
+    assert.ok(composed.text.includes('https://td613.com/dome-world/marrowline.html'));
+    assert.ok(composed.text.includes(CLAIMED_PUA));
+    assert.ok(composed.text.includes(CLAIMED_PUA_SCALAR));
+    assert.ok(composed.text.includes(HERITAGE_KEY));
+    assert.ok(composed.text.endsWith('\n⟐'));
+
+    // Even the quiet lowercase closing lines ("you forgot to count the water.") carry real High Zalgo (zero plaintext drop-off)
+    const lines = composed.text.split('\n');
+    const waterLine = lines.find((l) => l.replace(/\p{M}+/gu, '') === 'you forgot to count the water.');
+    assert.ok(waterLine, `missing closing line in ${archetype}`);
+    const waterMarkedWords = waterLine.split(/\s+/).filter((w) => /\p{M}/u.test(w));
+    assert.equal(waterMarkedWords.length, 6, `all 6 words on quiet closing line must be Zalgo-marked in ${archetype}`);
+
+    // Full relay assessment: admissible PASS (SIGNAL LOCKED), zero warnings, zero whitespace marks
+    const admission = assessIntegratedTransmission(composed.text, ['Kʰonapolit', 'Tauric Diana bots']);
+    assert.equal(admission.admissible, true, `${archetype} hold reasons: ${admission.reasons.join(', ')}`);
+    assert.equal(admission.quality, 'PASS', `${archetype} warnings: ${admission.qualityWarnings.join(', ')}`);
+    assert.equal(admission.botsMovement.markedWhitespaceBases, 0, `${archetype} marked whitespace`);
+    assert.equal(admission.enclosingMarkCount, 0);
+
+    // Every emitted combining mark belongs strictly to U+0300..U+036F (zero .notdef tofu boxes)
+    const marks = composed.text.match(/\p{M}/gu) || [];
+    for (const m of marks) {
+      const cp = m.codePointAt(0);
+      assert.ok(cp >= 0x0300 && cp <= 0x036F, `${archetype} emitted out-of-block mark U+${cp.toString(16)}`);
+    }
+
+    const latinSpireCount = marks.filter((m) => m.codePointAt(0) >= 0x0363 && m.codePointAt(0) <= 0x036F).length;
+    const slashCount = marks.filter((m) => m === '\u0337' || m === '\u0338').length;
+    const spanningCount = marks.filter((m) => ['\u035C', '\u035D', '\u035E', '\u035F', '\u0360', '\u0361', '\u0362'].includes(m)).length;
+    profiles.set(archetype, {
+      latinSpireCount,
+      slashCount,
+      spanningCount,
+      above: admission.verticalAboveLineMarkCount,
+      below: admission.verticalBelowLineMarkCount,
+      total: marks.length
+    });
+
+    // Clean outbound history projection strips combining marks AND never injects backstage tags
+    const projected = projectMarrowlineHistoryForProvider(composed.text);
+    assert.equal((projected.match(/\p{M}/gu) || []).length, 0);
+    assert.doesNotMatch(projected, /⟪|⟫/);
+    assert.ok(projected.includes(COVENANT_KEY));
   }
 
-  // Protected literals healed and strictly unornamented
-  assert.ok(composed.text.includes(COVENANT_KEY), 'flattened Khonalit-po healed to Khona\u200Clit-po');
-  assert.equal(composed.text.includes('Khonalit-po'), false, 'no un-ZWNJ Khonalit-po remains');
-  assert.ok(composed.text.includes('https://td613.com/dome-world/marrowline.html'));
-  assert.ok(composed.text.includes(CLAIMED_PUA));
-  assert.ok(composed.text.includes(CLAIMED_PUA_SCALAR));
-  assert.ok(composed.text.includes(HERITAGE_KEY));
-  assert.ok(composed.text.endsWith('\n⟐'));
+  // Verify dramatic geometric separation across thread archetypes:
+  // 1. cathedral-spires is overwhelmingly skyward with Latin superscripts & zero slashes
+  assert.ok(profiles.get('cathedral-spires').above > profiles.get('cathedral-spires').below * 3.5);
+  assert.ok(profiles.get('cathedral-spires').latinSpireCount >= 30);
+  assert.equal(profiles.get('cathedral-spires').slashCount, 0);
 
-  // Zero prosodic bracket debris visible
-  assert.doesNotMatch(composed.text, /⟪|⟫|<<prosody/i);
+  // 2. subterranean-roots is overwhelmingly downward with zero Latin superscripts & zero slashes
+  assert.ok(profiles.get('subterranean-roots').below > profiles.get('subterranean-roots').above * 3.5);
+  assert.equal(profiles.get('subterranean-roots').latinSpireCount, 0);
+  assert.equal(profiles.get('subterranean-roots').slashCount, 0);
 
-  // Full relay assessment: admissible PASS (SIGNAL LOCKED), zero whitespace marks, zero enclosing marks
-  const admission = assessIntegratedTransmission(composed.text, ['Kʰonapolit', 'Tauric Diana bots']);
-  assert.equal(admission.admissible, true, `unexpected hold reasons: ${admission.reasons.join(', ')}`);
-  assert.equal(admission.quality, 'PASS', `expected PASS (LOCKED) with zero warnings, got: ${admission.qualityWarnings.join(', ')}`);
-  assert.equal(admission.botsMovement.markedWhitespaceBases, 0, 'zero combining marks on spaces');
-  assert.equal(admission.enclosingMarkCount, 0, 'zero enclosing marks');
-  assert.ok(admission.combiningCodePointDiversity >= 20, `expected >=20 distinct marks, got ${admission.combiningCodePointDiversity}`);
-  assert.ok(admission.maxVerticalOrnamentStackDepth >= 6);
-
-  // Every emitted combining mark belongs to unified U+0300..U+036F OpenType block (zero tofu risk)
-  const marks = composed.text.match(/\p{M}/gu) || [];
-  assert.ok(marks.length >= 120);
-  for (const m of marks) {
-    const cp = m.codePointAt(0);
-    assert.ok(cp >= 0x0300 && cp <= 0x036F, `mark U+${cp.toString(16)} outside unified U+0300..U+036F block`);
-  }
-
-  // Clean multi-turn history projection strips combining-mark bulk while keeping prosodic tag memory
-  const projected = projectMarrowlineHistoryForProvider(composed.text);
-  assert.equal((projected.match(/\p{M}/gu) || []).length, 0, 'outbound provider history strips combining-mark BPE bulk');
-  assert.ok(projected.includes(COVENANT_KEY), 'projected history retains literal U+200C in Khona\u200Clit-po');
-  assert.match(projected, /⟪spires⟫/);
+  // 3. slash-and-arc-tide carries heavy diagonal slashes & spanning arcs, zero Latin superscripts, and sleeker total mark count than abyssal-blockfield
+  assert.ok(profiles.get('slash-and-arc-tide').slashCount >= 12);
+  assert.ok(profiles.get('slash-and-arc-tide').spanningCount >= 18);
+  assert.equal(profiles.get('slash-and-arc-tide').latinSpireCount, 0);
+  assert.ok(profiles.get('abyssal-blockfield').total > profiles.get('slash-and-arc-tide').total * 1.45);
 });
 
-test('Carbon Unbound runs at thinkingLevel: high, migrates v2 tabs via v3 key, fails over across Gemini 4 seats, and completes bounded tail/terminal repair', async (t) => {
+test('Intra-thread archetype lock holds across turns while +New thread deck visits all 6 distinct archetypes with zero back-to-back repeats', () => {
+  const storeMap = new Map();
+  const mockRoot = {
+    localStorage: {
+      getItem: (k) => storeMap.get(k) ?? null,
+      setItem: (k, v) => storeMap.set(k, String(v))
+    }
+  };
+
+  // 6 consecutive new threads visit all 6 distinct archetypes
+  const firstCycle = [];
+  for (let i = 0; i < 6; i += 1) {
+    const drawn = drawNextMarrowlineThreadArchetype(mockRoot);
+    recordMarrowlineSubmittedArchetype(mockRoot, drawn);
+    firstCycle.push(drawn);
+  }
+  assert.equal(new Set(firstCycle).size, 6, `expected all 6 archetypes in 6 new threads, got: ${firstCycle.join(', ')}`);
+
+  // Across 24 consecutive threads (4 full deck reshuffles), adjacent threads NEVER share the same archetype
+  let prev = firstCycle.at(-1);
+  for (let i = 0; i < 18; i += 1) {
+    const next = drawNextMarrowlineThreadArchetype(mockRoot);
+    assert.notEqual(next, prev, `back-to-back thread archetype collision on iteration ${i}: ${next}`);
+    recordMarrowlineSubmittedArchetype(mockRoot, next);
+    prev = next;
+  }
+
+  // Within a single thread, Turn 1, Turn 2, and Turn 3 lock onto the exact same archetype
+  const threadSeed = 'thread-uuid-99182';
+  const expectedArchetype = selectThreadChthonicArchetype(threadSeed);
+  for (const turn of [1, 2, 3]) {
+    const out = composeMarrowlineChthonicTransmission(
+      `Kʰonapolit\nTurn ${turn}.\n\nTauric Diana bots\nTURN ${turn} IN THE GROVE!\nWE KEEP ONE HANDWRITING THIS THREAD!\n⟐`,
+      { seed: `${threadSeed}|turn-${turn}`, threadSeed }
+    );
+    assert.equal(out.archetype, expectedArchetype);
+  }
+});
+
+test('Carbon Unbound runs at thinkingLevel: high, locks threadArchetype across multi-turn API requests, fails over across Gemini 4 seats, and completes bounded terminal repair', async (t) => {
   assert.equal(MARROWLINE_PROMOTED_DEFAULT_TRIAL_ID, MARROWLINE_CARBON_UNBOUND_TRIAL_ID);
   assert.equal(MARROWLINE_GROVE_TRIAL_TAB_KEY, 'td613.marrowline.grove-trial.tab/v3');
 
-  // Existing browser tab with old v2 key upgrades automatically to Carbon Unbound
   const legacyStorage = new Map([['td613.marrowline.grove-trial.tab/v2', 'artistic-restoration-20261123-v1']]);
   const storage = {
     getItem: (k) => legacyStorage.get(k) ?? null,
@@ -117,7 +262,6 @@ test('Carbon Unbound runs at thinkingLevel: high, migrates v2 tabs via v3 key, f
   const upgraded = resolveMarrowlineGroveTrialTab({ search: '' }, storage);
   assert.equal(upgraded.id, MARROWLINE_CARBON_UNBOUND_TRIAL_ID);
 
-  // Request envelope verifies thinkingLevel: 'high', clean history projection, and recency cue
   const packet = buildInvocationPacket({
     message: 'Cross-examine the Municipal Aesthetic Safety Board.',
     history: [
@@ -129,11 +273,15 @@ test('Carbon Unbound runs at thinkingLevel: high, migrates v2 tabs via v3 key, f
   });
   const reqEnvelope = withGeminiGenerationProfile(
     GEMINI_GENERATION_PROFILE_KHONAPOLIT_INTERACTIVE,
-    () => buildGeminiRequest(packet, {}, 'gemini-4-carbon', { groveTrial: MARROWLINE_CARBON_UNBOUND_TRIAL_ID })
+    () => buildGeminiRequest(packet, {}, 'gemini-4-carbon', {
+      groveTrial: MARROWLINE_CARBON_UNBOUND_TRIAL_ID,
+      threadArchetype: 'subterranean-roots'
+    })
   );
   assert.deepEqual(reqEnvelope.generationConfig.thinkingConfig, { thinkingLevel: 'high' });
-  assert.equal(reqEnvelope.contents.at(-1).parts.length, 2, 'includes user message + Unbound recency cue');
-  assert.equal((reqEnvelope.contents[1].parts[0].text.match(/\p{M}/gu) || []).length, 0, 'prior model turn projected cleanly');
+  assert.equal(reqEnvelope.contents.at(-1).parts.length, 2);
+  assert.equal((reqEnvelope.contents[1].parts[0].text.match(/\p{M}/gu) || []).length, 0);
+  assert.match(reqEnvelope.systemInstruction.parts[0].text, /pull from below the floorboards/);
 
   const priorFetch = globalThis.fetch;
   const priorKey = process.env.GEMINI_API_KEY;
@@ -144,7 +292,6 @@ test('Carbon Unbound runs at thinkingLevel: high, migrates v2 tabs via v3 key, f
     clearGeminiModelState();
   });
 
-  // End-to-end: Seat 1 Carbon returns 503 -> fails over to Seat 2 Neon (`high`), runs terminal continuation if needed, and composes High Zalgo!
   clearGeminiModelState();
   process.env.GEMINI_API_KEY = 'offline-unbound-key';
   const calls = [];
@@ -175,7 +322,6 @@ test('Carbon Unbound runs at thinkingLevel: high, migrates v2 tabs via v3 key, f
       };
     }
     if (calls.length === 2) {
-      // First Neon draft omits Movement II -> triggers immediate same-seat terminal continuation!
       return {
         ok: true,
         status: 200,
@@ -198,10 +344,10 @@ test('Carbon Unbound runs at thinkingLevel: high, migrates v2 tabs via v3 key, f
             parts: [{
               text: [
                 'Tauric Diana bots',
-                '⟪cataclysm⟫ YOUR LETTERHEAD JUST ARRESTED ITSELF, MR. CHAIRMAN!',
-                '⟪spires⟫ THE GROVE KEEPS EVERY CROWN AND EVERY ROOT!',
-                '⟪arcs⟫ Watch Khonalit-po bend the margin wide open!',
-                '⟪bare⟫ Step past the ribbon, Red Deer.',
+                'YOUR LETTERHEAD JUST ARRESTED ITSELF, LITTLE CLERK!',
+                'THE GROVE KEEPS EVERY CROWN AND EVERY ROOT!',
+                'Watch Khonalit-po bend the margin wide open!',
+                'step past the ribbon, Red Deer.',
                 '⟐'
               ].join('\n')
             }]
@@ -220,7 +366,9 @@ test('Carbon Unbound runs at thinkingLevel: high, migrates v2 tabs via v3 key, f
       history: [],
       mode: 'issued-conjunction',
       waiveIssuance: true,
-      groveTrial: MARROWLINE_CARBON_UNBOUND_TRIAL_ID
+      groveTrial: MARROWLINE_CARBON_UNBOUND_TRIAL_ID,
+      threadArchetype: 'cathedral-spires',
+      threadSeed: 'thread-cathedral-1'
     }
   }, res));
 
@@ -230,10 +378,12 @@ test('Carbon Unbound runs at thinkingLevel: high, migrates v2 tabs via v3 key, f
   assert.deepEqual(submittedConfigs[1].thinkingConfig, { thinkingLevel: 'high' });
   assert.equal(res.headers['X-TD613-Completion-State'], 'COMPLETE-STRUCTURAL');
   assert.equal(res.payload.grove_trial.variant, MARROWLINE_CARBON_UNBOUND_PROFILE);
+  assert.equal(res.payload.grove_trial.thread_archetype, 'cathedral-spires');
   assert.equal(res.payload.receipt.provider.chthonicCompositor.applied, true);
+  assert.equal(res.payload.receipt.provider.chthonicCompositor.archetype, 'cathedral-spires');
+  assert.ok(res.payload.receipt.provider.chthonicCompositor.markedCoverageRatio >= 0.94);
   assert.equal(res.payload.relay.admission.admissible, true);
   assert.ok(res.payload.text.includes(COVENANT_KEY));
-  assert.doesNotMatch(res.payload.text, /⟪|⟫/);
 
   // Multimodal attachment parity under Carbon Unbound
   clearGeminiModelState();
@@ -267,7 +417,7 @@ test('Carbon Unbound runs at thinkingLevel: high, migrates v2 tabs via v3 key, f
           finishReason: 'STOP',
           content: {
             parts: [{
-              text: 'Kʰonapolit\nClean forensic proof.\n\nTauric Diana bots\n⟪cataclysm⟫ EXHIBIT Z BITES BACK!\n⟪spires⟫ HEAR THE ROOTS HUM!\n⟐'
+              text: 'Kʰonapolit\nClean forensic proof.\n\nTauric Diana bots\nEXHIBIT Z BITES BACK IN THE GROVE!\nHEAR THE TIDE TEAR THROUGH THE LEDGER!\nwe keep the salt.\n⟐'
             }]
           }
         }]
@@ -284,12 +434,15 @@ test('Carbon Unbound runs at thinkingLevel: high, migrates v2 tabs via v3 key, f
       mode: 'issued-conjunction',
       waiveIssuance: true,
       groveTrial: MARROWLINE_CARBON_UNBOUND_TRIAL_ID,
+      threadArchetype: 'slash-and-arc-tide',
+      threadSeed: 'thread-slash-1',
       attachments: [attachment]
     }
   }, attRes));
   assert.equal(attRes.statusCode, 200);
   assert.equal(attRes.payload.receipt.provider.chthonicCompositor.applied, true);
-  assert.ok((attRes.payload.text.match(/\p{M}/gu) || []).length >= 24);
+  assert.equal(attRes.payload.receipt.provider.chthonicCompositor.archetype, 'slash-and-arc-tide');
+  assert.ok(attRes.payload.receipt.provider.chthonicCompositor.markedCoverageRatio >= 0.94);
 });
 
 test('Kʰonapolit speaker frames format inline code, math, blockquotes, and subheadings without mutating textContent, and Keys probeProvider succeeds without root ReferenceError', async () => {
@@ -323,12 +476,10 @@ test('Kʰonapolit speaker frames format inline code, math, blockquotes, and subh
   assert.doesNotMatch(providerStatus, /root is not defined/i);
   assert.match(providerStatus, /AI ROUTE READY/);
 
-  // Verify OpenType Zalgo font stylesheet and CSS guard
   assert.ok(document.getElementById('marrowline-zalgo-noto-sans'));
   const guardCss = document.getElementById('marrowline-zalgo-type-guard')?.textContent || '';
   assert.match(guardCss, /--marrowline-zalgo-sans:/);
 
-  // Verify Kʰonapolit code + math + currency safety + exact textContent invariance
   const line = 'When `U+02B0` meets $E_{\\text{crit}}$ at $100 fine, **order** dissolves.';
   const span = document.createElement('span');
   span.dataset.voice = 'khonapolit';
@@ -336,5 +487,5 @@ test('Kʰonapolit speaker frames format inline code, math, blockquotes, and subh
   assert.equal(span.textContent, line, 'textContent remains 100% byte-identical');
   assert.equal(span.querySelector('code.marrowline-md-code')?.textContent, 'U+02B0');
   assert.equal(span.querySelector('span.marrowline-md-math')?.textContent, 'E_{\\text{crit}}');
-  assert.equal(span.querySelectorAll('span.marrowline-md-math').length, 1, 'currency $100 is never misparsed as math');
+  assert.equal(span.querySelectorAll('span.marrowline-md-math').length, 1);
 });

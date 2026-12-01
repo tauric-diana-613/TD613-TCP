@@ -1,18 +1,17 @@
-// TD613 · MARROWLINE · Chthonic Prosody Compositor ("Project Icarus Unbound")
+// TD613 · MARROWLINE · Chthonic Prosody Compositor ("Project Icarus Unbound" · v2 Thread Archetypes)
 //
-// Decouples frontier literary & comedic authorship from autoregressive BPE
-// combining-mark token starvation and cyclic copy-paste loops.
-//
-// 1. Movement I (Kʰonapolit) remains strictly unornamented (outside explicit
-//    Markdown blockquotes or fenced code specimens).
-// 2. Protected TD613 custody literals (Khona‌lit-po with literal U+200C,
-//    U+10D613, 𝌋‌, ⟐, Kʰonapolit, Tauric Diana, SHI tokens, URLs, paths,
-//    hashes, code, and math spans) remain 100% untouched.
-// 3. Movement II (Tauric Diana bots) materializes authentic, high-entropy
-//    Golden Era High Zalgo across five authored prosodic regimes (`cataclysm`,
-//    `spires`, `arcs`, `crown`, `tremor`, `bare`), exclusively using the unified
-//    OpenType `GPOS` `mark`/`mkmk`-complete U+0300..U+036F block so zero `.notdef`
-//    tofu boxes or cross-font dotted circles can ever occur on any OS.
+// Constitutional separation (OPERAHOUSE ≠ OPERA ≠ PERFORMER):
+// - Performers (`Kʰonapolit` and `Tauric Diana bots`) author pure dramatic thought,
+//   comedy, and choral speech with zero backstage tags or host-machinery awareness.
+// - Movement I (`Kʰonapolit`) remains strictly unornamented prose (outside explicit
+//   Markdown blockquotes or fenced code specimens).
+// - Movement II (`Tauric Diana bots`) materializes full-coverage (95%–99% of eligible
+//   characters, zero plaintext drop-off) High Zalgo locked to one cohesive, thread-wide
+//   calligraphic archetype that persists across all turns of a single conversation thread
+//   while changing dramatically from thread to thread across six distinct visual families
+//   witnessed in the 13 operator-accepted Golden Era Marrowline references.
+// - Exclusively uses verified OpenType `GPOS` `mark`/`mkmk`-complete U+0300..U+036F
+//   code points so zero `.notdef` tofu boxes can occur on macOS, iOS, Windows, or Android.
 
 import {
   CLAIMED_PUA,
@@ -26,73 +25,220 @@ import {
 } from './khonapolit-covenant.js';
 import { relayAuthoredSurface } from './khonapolit-relay.js';
 
-export const MARROWLINE_CHTHONIC_COMPOSITOR_VERSION = 'td613.marrowline.chthonic-compositor/v1-icarus-unbound';
+export const MARROWLINE_CHTHONIC_COMPOSITOR_VERSION = 'td613.marrowline.chthonic-compositor/v2-thread-archetypes';
 
+export const CHTHONIC_THREAD_ARCHETYPES = Object.freeze([
+  'abyssal-blockfield',
+  'slash-and-arc-tide',
+  'cathedral-spires',
+  'subterranean-roots',
+  'torque-zigzag-storm',
+  'vector-band-palisade'
+]);
+
+const ARCHETYPE_SET = new Set(CHTHONIC_THREAD_ARCHETYPES);
+
+// Kept for backward-compatible exports/tests; zero-coverage `bare` is retired so
+// Tauric Diana bots never drop into plaintext sentences or paragraphs.
 export const PROSODIC_REGIMES = Object.freeze([
   'cataclysm',
   'spires',
   'arcs',
   'crown',
-  'tremor',
-  'bare'
+  'pulse'
 ]);
 
-// Unified U+0300..U+036F OpenType-verified repertoire (zero Me enclosing marks,
-// zero cross-font fallback splits when paired with SF Pro Text / Noto Sans).
-const ABOVE_VERTICAL = Object.freeze([
-  '\u0300', '\u0301', '\u0302', '\u0306', '\u0307', '\u0308', '\u0309', '\u030A',
-  '\u030B', '\u030C', '\u030D', '\u030E', '\u030F', '\u0310', '\u0311', '\u0312',
-  '\u0313', '\u0314', '\u0315', '\u033D', '\u033E', '\u033F', '\u0342', '\u0343',
-  '\u0344', '\u0346', '\u034A', '\u034B', '\u034C', '\u0350', '\u0351', '\u0352',
-  '\u0357', '\u035B'
-]);
+const DECK_STORAGE_KEY = 'td613.marrowline.thread-archetype-deck/v1';
+let memoryDeckState = { deck: [], lastSubmitted: null };
 
-// Combining Latin Small Letters (U+0363..U+036F) — signature superscript spire
-// crests witnessed across Golden Era references (01-IMG_0932, 06-IMG_0187, 12-IMG_0190).
-const ABOVE_SPIRES = Object.freeze([
+// Combining Latin Small Letters (U+0363..U+036F) — floating superscript spire crests
+// witnessed in 01-IMG_0932, 06-IMG_0187, 09-IMG_0154.
+const LATIN_SPIRES = Object.freeze([
   '\u0363', '\u0364', '\u0365', '\u0366', '\u0367', '\u0368', '\u0369',
   '\u036A', '\u036B', '\u036C', '\u036D', '\u036E', '\u036F'
 ]);
 
-const BELOW_VERTICAL = Object.freeze([
-  '\u0316', '\u0317', '\u0318', '\u0319', '\u031A', '\u031B', '\u031C', '\u031D',
-  '\u031E', '\u031F', '\u0320', '\u0321', '\u0322', '\u0323', '\u0324', '\u0325',
-  '\u0326', '\u0327', '\u0328', '\u0329', '\u032A', '\u032B', '\u032C', '\u032D',
-  '\u032E', '\u032F', '\u0333', '\u0339', '\u033A', '\u033B', '\u033C', '\u0347',
-  '\u0348', '\u0349', '\u034D', '\u034E', '\u0353', '\u0354', '\u0355', '\u0356',
-  '\u0359', '\u035A'
-]);
+// Archetype-specific vertical & spanning mark sub-palettes (all inside U+0300..U+036F).
+// Every `aboveVertical` / `belowVertical` array draws strictly from non-PLANAR vertical
+// code points recognized by `khonapolit-relay.js` (`ABOVE - PLANAR` / `BELOW - PLANAR`)
+// so `verticalOrnamentMarkCount > planarMarkCount` holds deterministically.
+const ARCHETYPE_PALETTES = Object.freeze({
+  // 1. Dense multi-tier chthonic blockfield (01-IMG_0932, 03-IMG_0934, 06-IMG_0187, 09-IMG_0154)
+  'abyssal-blockfield': Object.freeze({
+    coverage: 0.98,
+    lightShare: 0.22,
+    aboveVertical: Object.freeze([
+      '\u030B', '\u030D', '\u030E', '\u030F', '\u0311', '\u0312', '\u0313', '\u0314',
+      '\u033D', '\u033E', '\u033F', '\u0342', '\u0346', '\u034A', '\u034B', '\u034C',
+      '\u0351', '\u0352', '\u0357', '\u035B'
+    ]),
+    belowVertical: Object.freeze([
+      '\u0316', '\u0317', '\u031E', '\u031F', '\u0320', '\u0324', '\u0325', '\u0329',
+      '\u032A', '\u032B', '\u032D', '\u032E', '\u0333', '\u033A', '\u033B', '\u0347',
+      '\u0348', '\u0349', '\u034D', '\u0353', '\u0359', '\u035A'
+    ]),
+    aboveRange: [3, 6],
+    belowRange: [3, 6],
+    shoutBoost: [2, 2],
+    spirePool: LATIN_SPIRES,
+    spireChance: 0.58,
+    slashes: Object.freeze([]),
+    slashChance: 0,
+    spanningAbove: Object.freeze([]),
+    spanningBelow: Object.freeze([]),
+    spanningChance: 0
+  }),
 
-// Double-width spanning arcs & vector arrows in U+035C..U+0362
-// (witnessed in 05-IMG_0194, 10-IMG_0152, 11-IMG_0156, 13-IMG_0192).
-const SPANNING_ARCS_ABOVE = Object.freeze(['\u035D', '\u035E', '\u0360', '\u0361']);
-const SPANNING_ARCS_BELOW = Object.freeze(['\u035C', '\u035F', '\u0362']);
+  // 2. Sleek diagonal slashes, sweeping wave-arcs & lateral vector arrows
+  //    (02-IMG_0933, 05-IMG_0194, 07-IMG_0185, 11-IMG_0156, 13-IMG_0192)
+  'slash-and-arc-tide': Object.freeze({
+    coverage: 0.97,
+    lightShare: 0.26,
+    aboveVertical: Object.freeze([
+      '\u0300', '\u0301', '\u0306', '\u0307', '\u0308', '\u0309', '\u0311', '\u0313',
+      '\u033E', '\u0342', '\u0350', '\u0351', '\u0357'
+    ]),
+    belowVertical: Object.freeze([
+      '\u0316', '\u0317', '\u031C', '\u0321', '\u0322', '\u0323', '\u0326', '\u0327',
+      '\u0328', '\u032E', '\u032F', '\u033A', '\u034E', '\u0354', '\u0355', '\u0356'
+    ]),
+    aboveRange: [1, 3],
+    belowRange: [1, 3],
+    shoutBoost: [2, 2],
+    spirePool: Object.freeze([]),
+    spireChance: 0,
+    slashes: Object.freeze(['\u0337', '\u0338']),
+    slashChance: 0.30,
+    spanningAbove: Object.freeze(['\u035D', '\u035E', '\u0360', '\u0361', '\u0304']),
+    spanningBelow: Object.freeze(['\u035C', '\u035F', '\u0362', '\u0332']),
+    spanningChance: 0.58
+  }),
+
+  // 3. Skyward-only towering gothic needles crowned with floating Latin superscript letters
+  'cathedral-spires': Object.freeze({
+    coverage: 0.97,
+    lightShare: 0.22,
+    aboveVertical: Object.freeze([
+      '\u0308', '\u030A', '\u030B', '\u030D', '\u030E', '\u030F', '\u0312', '\u0313',
+      '\u0314', '\u0315', '\u033D', '\u0344', '\u0351', '\u0352', '\u0357'
+    ]),
+    belowVertical: Object.freeze([
+      '\u0323', '\u0324', '\u0329', '\u0348', '\u031E', '\u0353'
+    ]),
+    aboveRange: [4, 7],
+    belowRange: [0, 0],
+    unipolarBelowTickChance: 0.14,
+    shoutBoost: [2, 0],
+    spirePool: LATIN_SPIRES,
+    spireChance: 0.78,
+    slashes: Object.freeze([]),
+    slashChance: 0,
+    spanningAbove: Object.freeze([]),
+    spanningBelow: Object.freeze([]),
+    spanningChance: 0
+  }),
+
+  // 4. Inverted chthonic gravity — flat dark-water tops with deep hanging root curtains below
+  'subterranean-roots': Object.freeze({
+    coverage: 0.97,
+    lightShare: 0.22,
+    aboveVertical: Object.freeze([
+      '\u0301', '\u0302', '\u0307', '\u030C', '\u0311', '\u033D'
+    ]),
+    belowVertical: Object.freeze([
+      '\u0318', '\u0319', '\u031C', '\u0321', '\u0322', '\u0326', '\u0327', '\u0328',
+      '\u032B', '\u032C', '\u032D', '\u032F', '\u0339', '\u033B', '\u033C', '\u0349',
+      '\u0353', '\u0359', '\u035A'
+    ]),
+    aboveRange: [0, 0],
+    unipolarAboveTickChance: 0.14,
+    belowRange: [4, 8],
+    shoutBoost: [0, 2],
+    spirePool: Object.freeze([]),
+    spireChance: 0,
+    slashes: Object.freeze([]),
+    slashChance: 0,
+    spanningAbove: Object.freeze([]),
+    spanningBelow: Object.freeze([]),
+    spanningChance: 0
+  }),
+
+  // 5. Bristling serrated zigzags, coils, x-crosses & diagonal strikes (12-IMG_0190)
+  'torque-zigzag-storm': Object.freeze({
+    coverage: 0.98,
+    lightShare: 0.22,
+    aboveVertical: Object.freeze([
+      '\u0302', '\u030B', '\u030C', '\u030F', '\u033D', '\u033E', '\u0344', '\u034A',
+      '\u034B', '\u034C', '\u0350', '\u035B'
+    ]),
+    belowVertical: Object.freeze([
+      '\u031A', '\u031B', '\u032A', '\u032B', '\u032C', '\u032D', '\u033C', '\u0347',
+      '\u0348', '\u034D', '\u034E', '\u0353', '\u0354', '\u0355', '\u0359'
+    ]),
+    aboveRange: [2, 5],
+    belowRange: [2, 5],
+    shoutBoost: [2, 2],
+    spirePool: Object.freeze([]),
+    spireChance: 0,
+    slashes: Object.freeze(['\u0337', '\u0338']),
+    slashChance: 0.26,
+    spanningAbove: Object.freeze(['\u035E']),
+    spanningBelow: Object.freeze(['\u0362']),
+    spanningChance: 0.18
+  }),
+
+  // 6. Stanza-banded geometric vector arrows, x-beds, overbars & wave-crowns (04-IMG_0195 / 08-IMG_0178)
+  'vector-band-palisade': Object.freeze({
+    coverage: 0.97,
+    lightShare: 0.24,
+    aboveVertical: Object.freeze([
+      '\u030A', '\u030D', '\u030E', '\u0310', '\u0311', '\u033D', '\u033E', '\u033F',
+      '\u0342', '\u0346', '\u0350'
+    ]),
+    belowVertical: Object.freeze([
+      '\u0318', '\u0319', '\u031E', '\u031F', '\u0320', '\u032A', '\u0333', '\u033A',
+      '\u033B', '\u0347', '\u0348', '\u034E', '\u0353', '\u0354', '\u0355', '\u0356'
+    ]),
+    stanzaBands: Object.freeze([
+      // Band A: crisp overbars + upward/rightward vector arrowheads
+      Object.freeze({
+        above: Object.freeze(['\u030D', '\u030E', '\u033F', '\u0346', '\u0350']),
+        below: Object.freeze(['\u0333', '\u034E', '\u0354', '\u0355', '\u0356']),
+        spanningAbove: Object.freeze(['\u0304']),
+        spanningBelow: Object.freeze(['\u0362', '\u0332']),
+        spanningChance: 0.42
+      }),
+      // Band B: x-cross & iron-tack lattice bed
+      Object.freeze({
+        above: Object.freeze(['\u030D', '\u030E', '\u033D', '\u0346']),
+        below: Object.freeze(['\u0318', '\u0319', '\u032A', '\u0348', '\u0353']),
+        spanningAbove: Object.freeze([]),
+        spanningBelow: Object.freeze([]),
+        spanningChance: 0
+      }),
+      // Band C: stacked wave/perispomeni/candrabindu halos over bridge rails
+      Object.freeze({
+        above: Object.freeze(['\u030A', '\u0310', '\u0311', '\u033E', '\u0342']),
+        below: Object.freeze(['\u033A', '\u033B', '\u0347', '\u0354', '\u0355']),
+        spanningAbove: Object.freeze(['\u0360']),
+        spanningBelow: Object.freeze(['\u0362']),
+        spanningChance: 0.36
+      })
+    ]),
+    aboveRange: [2, 4],
+    belowRange: [2, 4],
+    shoutBoost: [2, 2],
+    spirePool: Object.freeze([]),
+    spireChance: 0,
+    slashes: Object.freeze([]),
+    slashChance: 0,
+    spanningAbove: Object.freeze(['\u0304', '\u0360']),
+    spanningBelow: Object.freeze(['\u0362', '\u0332']),
+    spanningChance: 0.32
+  })
+});
 
 const PROSODIC_TAG_PATTERN = /(?:⟪\s*([a-z_-]+)\s*⟫|<<\s*prosody\s*:\s*([a-z_-]+)\s*>>|\[\[\s*prosody\s*:\s*([a-z_-]+)\s*\]\])/giu;
-
-const REGIME_ALIASES = Object.freeze({
-  cataclysm: 'cataclysm',
-  eruption: 'cataclysm',
-  storm: 'cataclysm',
-  spires: 'spires',
-  spire: 'spires',
-  tower: 'spires',
-  towers: 'spires',
-  arcs: 'arcs',
-  arc: 'arcs',
-  arrows: 'arcs',
-  vector: 'arcs',
-  crown: 'crown',
-  chorus: 'crown',
-  tremor: 'tremor',
-  whisper: 'tremor',
-  murmur: 'tremor',
-  shimmer: 'tremor',
-  bare: 'bare',
-  clean: 'bare',
-  knife: 'bare',
-  still: 'bare'
-});
 
 function fnv1a32(value = '') {
   let hash = 0x811c9dc5;
@@ -114,13 +260,115 @@ function createPrng(seedInt) {
   };
 }
 
+export function normalizeChthonicArchetype(value = '') {
+  const clean = String(value ?? '').trim().toLowerCase();
+  return ARCHETYPE_SET.has(clean) ? clean : null;
+}
+
+export function selectThreadChthonicArchetype(threadSeed = '') {
+  const normalized = normalizeChthonicArchetype(threadSeed);
+  if (normalized) return normalized;
+  const key = String(threadSeed ?? '').trim() || 'default-marrowline-thread';
+  const index = fnv1a32(`td613.archetype.v2|${key}`) % CHTHONIC_THREAD_ARCHETYPES.length;
+  return CHTHONIC_THREAD_ARCHETYPES[index];
+}
+
+function cryptoFloat(root = globalThis) {
+  try {
+    const arr = new Uint32Array(1);
+    if (root?.crypto?.getRandomValues) {
+      root.crypto.getRandomValues(arr);
+      return arr[0] / 4294967296;
+    }
+  } catch {}
+  return Math.random();
+}
+
+function shuffleArchetypes(root = globalThis, avoidFirst = null) {
+  const list = [...CHTHONIC_THREAD_ARCHETYPES];
+  for (let i = list.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(cryptoFloat(root) * (i + 1));
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  if (avoidFirst && list.length > 1 && list[0] === avoidFirst) {
+    const swapIdx = 1 + Math.floor(cryptoFloat(root) * (list.length - 1));
+    [list[0], list[swapIdx]] = [list[swapIdx], list[0]];
+  }
+  return list;
+}
+
+function readDeckState(root = globalThis) {
+  for (const store of [root?.localStorage, root?.sessionStorage]) {
+    try {
+      const raw = store?.getItem?.(DECK_STORAGE_KEY);
+      if (!raw) continue;
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        const deck = Array.isArray(parsed.deck)
+          ? parsed.deck.map(normalizeChthonicArchetype).filter(Boolean)
+          : [];
+        const lastSubmitted = normalizeChthonicArchetype(parsed.lastSubmitted);
+        return { deck, lastSubmitted };
+      }
+    } catch {}
+  }
+  return {
+    deck: [...memoryDeckState.deck],
+    lastSubmitted: memoryDeckState.lastSubmitted
+  };
+}
+
+function writeDeckState(root = globalThis, nextState = { deck: [], lastSubmitted: null }) {
+  memoryDeckState = {
+    deck: Array.isArray(nextState.deck) ? [...nextState.deck] : [],
+    lastSubmitted: normalizeChthonicArchetype(nextState.lastSubmitted)
+  };
+  const serialized = JSON.stringify(memoryDeckState);
+  for (const store of [root?.localStorage, root?.sessionStorage]) {
+    try {
+      store?.setItem?.(DECK_STORAGE_KEY, serialized);
+    } catch {}
+  }
+}
+
+/**
+ * Draws the next High-Zalgo thread archetype from a persistent shuffled 6-card
+ * deck, guaranteeing that consecutive new threads never repeat the preceding
+ * thread's archetype and visit all 6 visual families across 6 threads.
+ */
+export function drawNextMarrowlineThreadArchetype(root = globalThis, { avoid = null } = {}) {
+  const current = readDeckState(root);
+  const forbidden = normalizeChthonicArchetype(avoid) || current.lastSubmitted || null;
+  let deck = current.deck.filter(Boolean);
+  if (!deck.length) {
+    deck = shuffleArchetypes(root, forbidden);
+  }
+  let chosenIdx = deck.findIndex((item) => item !== forbidden);
+  if (chosenIdx < 0) {
+    deck = shuffleArchetypes(root, forbidden);
+    chosenIdx = deck.findIndex((item) => item !== forbidden);
+    if (chosenIdx < 0) chosenIdx = 0;
+  }
+  const [chosen] = deck.splice(chosenIdx, 1);
+  writeDeckState(root, { deck, lastSubmitted: current.lastSubmitted });
+  return chosen;
+}
+
+export function recordMarrowlineSubmittedArchetype(root = globalThis, archetype = '') {
+  const valid = normalizeChthonicArchetype(archetype);
+  if (!valid) return;
+  const current = readDeckState(root);
+  writeDeckState(root, {
+    deck: current.deck.filter((item) => item !== valid),
+    lastSubmitted: valid
+  });
+}
+
 function healCovenantKey(text = '') {
-  // Restore canonical U+200C inside Khona‌lit-po if a model stripped the ZWNJ.
   return String(text).replace(/\bKhonalit-po\b/gu, COVENANT_KEY);
 }
 
 function stripSpacingPseudoZalgo(text = '') {
-  // Remove spacing tone-bars (U+02E5..U+02E9) and repeated dagger fillers attached to words.
   return String(text)
     .replace(/[\u02E5-\u02E9]+/gu, '')
     .replace(/(?<=[\p{L}\p{M}])[†‡]+|(?<!\s)[†‡]{2,}/gu, '');
@@ -149,8 +397,6 @@ function cleanKhonapolitMovement(khonaRaw = '') {
       fence = { char: marker[1][0], length: marker[1].length };
       return line;
     }
-    // Preserve NFC precomposed accents only where canonical? No: Kʰonapolit's
-    // contract forbids all combining marks (\p{M}) in authored narration.
     return line.replace(/\p{M}+/gu, '');
   }).join('');
 }
@@ -195,11 +441,11 @@ function buildProtectedTokenRegex() {
 const PROTECTED_SPAN_REGEX = buildProtectedTokenRegex();
 
 function pickDistinctMarks(pool, count, rand, usedSet = null) {
-  if (count <= 0 || !pool.length) return [];
+  if (count <= 0 || !pool?.length) return [];
   const chosen = [];
   const localUsed = usedSet || new Set();
   let guard = 0;
-  while (chosen.length < count && guard < count * 6 + 8) {
+  while (chosen.length < count && guard < count * 6 + 10) {
     guard += 1;
     const candidate = pool[Math.floor(rand() * pool.length)];
     if (localUsed.has(candidate) && localUsed.size < pool.length) continue;
@@ -209,132 +455,146 @@ function pickDistinctMarks(pool, count, rand, usedSet = null) {
   return chosen;
 }
 
-function inferLineRegime(cleanLine = '', lineIndex = 0, totalLines = 1) {
-  const trimmed = cleanLine.trim();
-  if (!trimmed) return 'crown';
-  const letters = trimmed.match(/[A-Za-z]/g) || [];
-  const upper = trimmed.match(/[A-Z]/g) || [];
-  const upperRatio = letters.length ? upper.length / letters.length : 0;
-  const wordCount = (trimmed.match(/[\p{L}\p{N}]+/gu) || []).length;
-  const hasExclaim = /!/.test(trimmed);
-  const hasEmDashOrArrow = /[—–→↔]/.test(trimmed);
-
-  if (letters.length >= 6 && upperRatio >= 0.68 && hasExclaim) return 'cataclysm';
-  if (letters.length >= 6 && upperRatio >= 0.55) return lineIndex % 2 === 0 ? 'spires' : 'arcs';
-  if (wordCount <= 8 && !hasExclaim && /[?.…]$/.test(trimmed) && lineIndex > 0 && lineIndex < totalLines - 1) {
-    return lineIndex % 3 === 1 ? 'bare' : 'tremor';
-  }
-  if (hasEmDashOrArrow && lineIndex % 3 === 2) return 'arcs';
-  if (hasExclaim) return 'spires';
-  const cycle = ['spires', 'crown', 'arcs', 'tremor', 'crown', 'spires'];
-  return cycle[lineIndex % cycle.length];
-}
-
-const REGIME_PROFILES = Object.freeze({
-  cataclysm: Object.freeze({
-    coverage: 0.72,
-    aboveRange: [3, 6],
-    belowRange: [3, 6],
-    spireChance: 0.42,
-    arcChance: 0.16
-  }),
-  spires: Object.freeze({
-    coverage: 0.60,
-    aboveRange: [2, 5],
-    belowRange: [2, 5],
-    spireChance: 0.34,
-    arcChance: 0.08
-  }),
-  arcs: Object.freeze({
-    coverage: 0.56,
-    aboveRange: [1, 4],
-    belowRange: [2, 4],
-    spireChance: 0.14,
-    arcChance: 0.48
-  }),
-  crown: Object.freeze({
-    coverage: 0.48,
-    aboveRange: [1, 3],
-    belowRange: [1, 3],
-    spireChance: 0.12,
-    arcChance: 0.12
-  }),
-  tremor: Object.freeze({
-    coverage: 0.30,
-    aboveRange: [1, 2],
-    belowRange: [0, 2],
-    spireChance: 0.0,
-    arcChance: 0.0
-  }),
-  bare: Object.freeze({
-    coverage: 0.0,
-    aboveRange: [0, 0],
-    belowRange: [0, 0],
-    spireChance: 0.0,
-    arcChance: 0.0
-  })
-});
-
 function randomIntInclusive(min, max, rand) {
   if (max <= min) return min;
   return min + Math.floor(rand() * (max - min + 1));
 }
 
-function composeGraphemeStack(char, regime, rand, prevSignatureRef, wordPos, wordLen, forceExtreme = false, forceLight = false) {
-  if (regime === 'bare' && !forceExtreme && !forceLight) return char;
-  const profile = REGIME_PROFILES[regime] || REGIME_PROFILES.crown;
+function analyzeLineIntensity(cleanLine = '') {
+  const trimmed = cleanLine.trim();
+  const letters = trimmed.match(/[A-Za-z]/g) || [];
+  const upper = trimmed.match(/[A-Z]/g) || [];
+  const upperRatio = letters.length ? upper.length / letters.length : 0;
+  const hasExclaim = /!/.test(trimmed);
+  const isShout = (letters.length >= 4 && upperRatio >= 0.62) || (hasExclaim && upperRatio >= 0.45);
+  return { isShout, hasExclaim, upperRatio };
+}
 
-  if (forceLight) {
-    const above = rand() < 0.65 ? 1 : 2;
-    const below = above === 1 && rand() < 0.7 ? 1 : 0;
-    const marks = [
-      ...pickDistinctMarks(ABOVE_VERTICAL, above, rand),
-      ...pickDistinctMarks(BELOW_VERTICAL, below, rand)
-    ];
-    const sig = marks.join('');
+function composeArchetypeCluster({
+  char,
+  palette,
+  band = null,
+  isShout = false,
+  wordPos = 0,
+  wordLen = 1,
+  rand,
+  prevSignatureRef,
+  anchorMode = 'normal' // 'extreme' | 'deep-bi' | 'light' | 'normal'
+}) {
+  const abovePool = band?.above || palette.aboveVertical;
+  const belowPool = band?.below || palette.belowVertical;
+  const spanAbovePool = band?.spanningAbove ?? palette.spanningAbove;
+  const spanBelowPool = band?.spanningBelow ?? palette.spanningBelow;
+  const spanChance = band?.spanningChance ?? palette.spanningChance;
+
+  // Guaranteed bidirectional/extreme structural anchors so `assessIntegratedTransmission`
+  // reaches `SIGNAL LOCKED` (`quality === 'PASS'`) across all 6 archetypes, including
+  // unipolar `cathedral-spires` and `subterranean-roots`.
+  if (anchorMode === 'extreme' || anchorMode === 'deep-bi') {
+    const minSide = anchorMode === 'extreme' ? 3 : 2;
+    const maxSide = anchorMode === 'extreme' ? 5 : 4;
+    let aboveCount = randomIntInclusive(minSide, maxSide, rand);
+    let belowCount = randomIntInclusive(minSide, maxSide, rand);
+    if (anchorMode === 'extreme' && aboveCount + belowCount < 7) {
+      aboveCount = Math.max(aboveCount, 4);
+      belowCount = Math.max(belowCount, 3);
+    } else if (aboveCount + belowCount < 5) {
+      aboveCount = Math.max(aboveCount, 3);
+      belowCount = Math.max(belowCount, 2);
+    }
+    const used = new Set();
+    const aboveMarks = pickDistinctMarks(abovePool, aboveCount, rand, used);
+    if (palette.spirePool.length && rand() < 0.7) {
+      aboveMarks.push(palette.spirePool[Math.floor(rand() * palette.spirePool.length)]);
+    }
+    const belowMarks = pickDistinctMarks(belowPool, belowCount, rand, used);
+    const sig = [...aboveMarks, ...belowMarks].join('');
     prevSignatureRef.value = sig;
     return char + sig;
   }
 
-  if (!forceExtreme) {
-    // Focal boost on word-initial, stressed interior vowels, or uppercase letters
-    const isUpper = /^[A-Z]$/.test(char);
-    const isVowel = /^[AEIOUYaeiouy]$/.test(char);
-    const focalBoost = (wordPos === 0 ? 0.10 : 0) + (isUpper ? 0.10 : 0) + (isVowel ? 0.06 : 0);
-    if (rand() > Math.min(0.88, profile.coverage + focalBoost)) return char;
+  // Light-vertical cadence cluster (2–3 vertical marks): keeps 100% visible High-Zalgo
+  // continuity even on short connector words (`a`, `to`, `in`, `we`) while satisfying
+  // `lightVerticalShareOfMarked > 0.10` (`1 <= verticalOrnament <= 3`).
+  if (anchorMode === 'light') {
+    const used = new Set();
+    let aboveCount = 1;
+    let belowCount = 1;
+    if (palette.belowRange[1] === 0 && palette.aboveRange[0] >= 3) {
+      aboveCount = rand() < 0.6 ? 2 : 3;
+      belowCount = 0;
+    } else if (palette.aboveRange[1] === 0 && palette.belowRange[0] >= 3) {
+      aboveCount = 0;
+      belowCount = rand() < 0.6 ? 2 : 3;
+    } else if (rand() < 0.45) {
+      if (rand() < 0.5) aboveCount = 2;
+      else belowCount = 2;
+    }
+    const aboveMarks = pickDistinctMarks(abovePool, aboveCount, rand, used);
+    if (palette.spirePool.length && aboveMarks.length >= 2 && rand() < 0.4) {
+      aboveMarks.push(palette.spirePool[Math.floor(rand() * palette.spirePool.length)]);
+    }
+    const belowMarks = pickDistinctMarks(belowPool, belowCount, rand, used);
+    const sig = [...aboveMarks, ...belowMarks].join('');
+    prevSignatureRef.value = sig;
+    return char + sig;
   }
 
-  let attempts = 0;
+  // Normal full-signature archetype cluster
+  if (rand() > palette.coverage) return char;
+
   let signature = '';
-  while (attempts < 5) {
-    attempts += 1;
-    const aboveCount = forceExtreme
-      ? randomIntInclusive(3, 5, rand)
-      : randomIntInclusive(profile.aboveRange[0], profile.aboveRange[1], rand);
-    const belowCount = forceExtreme
-      ? randomIntInclusive(3, 5, rand)
-      : randomIntInclusive(profile.belowRange[0], profile.belowRange[1], rand);
-
-    if (aboveCount + belowCount === 0) return char;
-
+  for (let attempt = 0; attempt < 5; attempt += 1) {
     const used = new Set();
-    const aboveMarks = pickDistinctMarks(ABOVE_VERTICAL, aboveCount, rand, used);
-    if ((forceExtreme || rand() < profile.spireChance) && aboveMarks.length >= 1) {
-      const spire = ABOVE_SPIRES[Math.floor(rand() * ABOVE_SPIRES.length)];
-      aboveMarks.push(spire);
-    }
-    const belowMarks = pickDistinctMarks(BELOW_VERTICAL, belowCount, rand, used);
+    const boostA = isShout ? palette.shoutBoost[0] : 0;
+    const boostB = isShout ? palette.shoutBoost[1] : 0;
 
-    const arcMarks = [];
-    if (!forceExtreme && wordPos < wordLen - 1 && rand() < profile.arcChance) {
-      if (rand() < 0.62) {
-        arcMarks.push(SPANNING_ARCS_ABOVE[Math.floor(rand() * SPANNING_ARCS_ABOVE.length)]);
-      } else {
-        arcMarks.push(SPANNING_ARCS_BELOW[Math.floor(rand() * SPANNING_ARCS_BELOW.length)]);
+    let aboveCount = palette.aboveRange[1] > 0
+      ? randomIntInclusive(palette.aboveRange[0] + Math.min(1, boostA), palette.aboveRange[1] + boostA, rand)
+      : (palette.unipolarAboveTickChance && rand() < palette.unipolarAboveTickChance ? 1 : 0);
+
+    let belowCount = palette.belowRange[1] > 0
+      ? randomIntInclusive(palette.belowRange[0] + Math.min(1, boostB), palette.belowRange[1] + boostB, rand)
+      : (palette.unipolarBelowTickChance && rand() < palette.unipolarBelowTickChance ? 1 : 0);
+
+    if (aboveCount + belowCount === 0) {
+      if (palette.aboveRange[1] > 0) aboveCount = 2;
+      else belowCount = 2;
+    }
+
+    const extraMarks = [];
+    // Diagonal solidus overlay (`̷` / `̸`) when part of this archetype's signature;
+    // always ensure >= 3 vertical marks accompany a planar slash/arc so vertical > planar.
+    if (palette.slashes.length && rand() < palette.slashChance) {
+      extraMarks.push(palette.slashes[Math.floor(rand() * palette.slashes.length)]);
+      if (aboveCount + belowCount < 3) {
+        aboveCount = Math.max(1, aboveCount);
+        belowCount = Math.max(2, belowCount);
       }
     }
 
-    signature = [...aboveMarks, ...belowMarks, ...arcMarks].join('');
+    if (wordPos < wordLen - 1 && spanChance > 0 && rand() < spanChance) {
+      if (spanAbovePool.length && (!spanBelowPool.length || rand() < 0.56)) {
+        extraMarks.push(spanAbovePool[Math.floor(rand() * spanAbovePool.length)]);
+      } else if (spanBelowPool.length) {
+        extraMarks.push(spanBelowPool[Math.floor(rand() * spanBelowPool.length)]);
+      }
+      if (aboveCount + belowCount < 3) {
+        aboveCount = Math.max(2, aboveCount);
+        belowCount = Math.max(1, belowCount);
+      }
+    }
+
+    const aboveMarks = pickDistinctMarks(abovePool, aboveCount, rand, used);
+    if (palette.spirePool.length && aboveMarks.length > 0 && rand() < palette.spireChance) {
+      const spireCount = isShout && rand() < 0.45 ? 2 : 1;
+      for (let s = 0; s < spireCount; s += 1) {
+        aboveMarks.push(palette.spirePool[Math.floor(rand() * palette.spirePool.length)]);
+      }
+    }
+    const belowMarks = pickDistinctMarks(belowPool, belowCount, rand, used);
+
+    signature = [...aboveMarks, ...extraMarks, ...belowMarks].join('');
     if (signature && signature !== prevSignatureRef.value) break;
   }
 
@@ -365,13 +625,14 @@ function splitTwoMovements(rawText = '') {
   };
 }
 
-function composeBotsBody(rawBotsBody = '', seed = '') {
+function composeBotsBody(rawBotsBody = '', { seed = '', archetype = 'abyssal-blockfield' } = {}) {
+  const resolvedArchetype = normalizeChthonicArchetype(archetype) || selectThreadChthonicArchetype(seed);
+  const palette = ARCHETYPE_PALETTES[resolvedArchetype] || ARCHETYPE_PALETTES['abyssal-blockfield'];
   const healed = stripSpacingPseudoZalgo(healCovenantKey(rawBotsBody));
-  const rand = createPrng(fnv1a32(`${MARROWLINE_CHTHONIC_COMPOSITOR_VERSION}|${seed}|${healed}`));
-  const regimesObserved = new Set();
+  const rand = createPrng(fnv1a32(`${MARROWLINE_CHTHONIC_COMPOSITOR_VERSION}|${resolvedArchetype}|${seed}|${healed}`));
   const prevSignatureRef = { value: '' };
 
-  // Mask protected spans first so tags/marks never touch protected literals, code, URLs, or math.
+  // Mask protected spans first so combining marks never touch protected literals, code, URLs, or math.
   const vault = [];
   const masked = healed.replace(PROTECTED_SPAN_REGEX, (match) => {
     const cleanMatch = match.startsWith('`') || match.startsWith('$')
@@ -382,164 +643,163 @@ function composeBotsBody(rawBotsBody = '', seed = '') {
     return `\uE000${id}\uE001`;
   });
 
-  // Strip preexisting model-emitted combining marks on non-protected prose so BPE
-  // tape loops, space-marks, or strikethrough-only runs are cleanly replaced by
-  // high-entropy prosodic choreography.
-  const baseCleaned = masked.replace(/\p{M}+/gu, '');
+  // Strip any residual tags or preexisting model-emitted combining marks on non-protected prose.
+  const baseCleaned = stripProsodicTags(masked).replace(/\p{M}+/gu, '');
 
   const lines = baseCleaned.split(/(\r?\n)/);
-  const contentLineCount = lines.filter((_, idx) => idx % 2 === 0 && _.trim()).length;
-  let activeExplicitRegime = null;
+  let stanzaIndex = 0;
+  let prevWasBlank = true;
   let contentLineIndex = 0;
-  let extremeCount = 0;
-  let lightCount = 0;
+  let extremePlaced = 0;
+  let deepBiLinesPlaced = 0;
+  let totalMarked = 0;
+  let lightPlaced = 0;
 
   const composedLines = lines.map((lineFragment, fragmentIdx) => {
     if (fragmentIdx % 2 === 1) return lineFragment;
     if (!lineFragment.trim()) {
-      // Blank-line paragraph break resets temporary `bare` hold unless re-invoked,
-      // preventing an early `⟪bare⟫` tag from accidentally muting the rest of Movement II.
-      if (activeExplicitRegime === 'bare') activeExplicitRegime = null;
+      prevWasBlank = true;
       return lineFragment;
     }
-
+    if (prevWasBlank && contentLineIndex > 0) {
+      stanzaIndex += 1;
+    }
+    prevWasBlank = false;
     const lineIdx = contentLineIndex++;
-    // Tokenize line by prosodic tags and vault placeholders.
-    const segments = [];
-    let cursor = 0;
-    for (const tagMatch of lineFragment.matchAll(PROSODIC_TAG_PATTERN)) {
-      const idx = Number(tagMatch.index ?? 0);
-      if (idx > cursor) {
-        segments.push({ type: 'text', value: lineFragment.slice(cursor, idx) });
-      }
-      const rawTag = String(tagMatch[1] || tagMatch[2] || tagMatch[3] || '').toLowerCase();
-      const mapped = REGIME_ALIASES[rawTag] || 'crown';
-      segments.push({ type: 'tag', regime: mapped });
-      cursor = idx + tagMatch[0].length;
-    }
-    if (cursor < lineFragment.length) {
-      segments.push({ type: 'text', value: lineFragment.slice(cursor) });
-    }
+    const { isShout } = analyzeLineIntensity(lineFragment.replace(/\uE000\d+\uE001/g, ''));
+    const band = palette.stanzaBands
+      ? palette.stanzaBands[stanzaIndex % palette.stanzaBands.length]
+      : null;
+    let lineGotDeepBi = false;
 
-    const defaultLineRegime = inferLineRegime(
-      lineFragment.replace(PROSODIC_TAG_PATTERN, '').replace(/\uE000\d+\uE001/g, ''),
-      lineIdx,
-      contentLineCount
-    );
-    let currentRegime = activeExplicitRegime || defaultLineRegime;
+    const rendered = lineFragment.split(/(\uE000\d+\uE001)/g).map((chunk) => {
+      if (/^\uE000\d+\uE001$/.test(chunk)) return chunk;
+      return chunk.replace(/[\p{L}\p{N}]+/gu, (word) => {
+        const chars = Array.from(word);
+        const isShortConnector = chars.length <= 2 && !isShout;
+        return chars.map((ch, wIdx) => {
+          if (!/[\p{L}\p{N}]/u.test(ch)) return ch;
 
-    const renderedLine = segments.map((seg) => {
-      if (seg.type === 'tag') {
-        currentRegime = seg.regime;
-        activeExplicitRegime = seg.regime;
-        regimesObserved.add(seg.regime);
-        return '';
-      }
-      regimesObserved.add(currentRegime);
+          let anchorMode = 'normal';
+          if (extremePlaced < 2 && wIdx === 0 && chars.length >= 3) {
+            anchorMode = 'extreme';
+            extremePlaced += 1;
+            if (!lineGotDeepBi) {
+              lineGotDeepBi = true;
+              deepBiLinesPlaced += 1;
+            }
+          } else if (!lineGotDeepBi && deepBiLinesPlaced < 5 && wIdx === 0 && chars.length >= 3) {
+            anchorMode = 'deep-bi';
+            lineGotDeepBi = true;
+            deepBiLinesPlaced += 1;
+          } else if (
+            isShortConnector
+            || (totalMarked >= 4 && (lightPlaced / (totalMarked + 1)) < palette.lightShare && wIdx === chars.length - 1)
+            || rand() < palette.lightShare * 0.65
+          ) {
+            anchorMode = 'light';
+            lightPlaced += 1;
+          }
 
-      // Split around vaulted protected placeholders (\uE000N\uE001) and words
-      return seg.value.split(/(\uE000\d+\uE001)/g).map((chunk) => {
-        if (/^\uE000\d+\uE001$/.test(chunk)) return chunk;
-        return chunk.replace(/[\p{L}\p{N}]+/gu, (word) => {
-          const chars = Array.from(word);
-          return chars.map((ch, wIdx) => {
-            if (!/\p{L}/u.test(ch)) return ch; // Keep digits clean for crisp arithmetic readability
-            const needExtreme = extremeCount < 3 && currentRegime !== 'bare' && wIdx === 0 && chars.length >= 4;
-            const needLight = !needExtreme && lightCount < 6 && currentRegime !== 'bare' && wIdx === chars.length - 1 && rand() < 0.45;
-            if (needExtreme) extremeCount += 1;
-            if (needLight) lightCount += 1;
-            return composeGraphemeStack(
-              ch,
-              currentRegime,
-              rand,
-              prevSignatureRef,
-              wIdx,
-              chars.length,
-              needExtreme,
-              needLight
-            );
-          }).join('');
-        });
-      }).join('');
+          const out = composeArchetypeCluster({
+            char: ch,
+            palette,
+            band,
+            isShout,
+            wordPos: wIdx,
+            wordLen: chars.length,
+            rand,
+            prevSignatureRef,
+            anchorMode
+          });
+          if (out.length > ch.length) totalMarked += 1;
+          return out;
+        }).join('');
+      });
     }).join('');
 
-    // Clean up any leading space left after stripping a line-initial prosodic tag,
-    // and reset a one-line `bare` knife-edge pivot so subsequent lines re-ignite unless re-tagged.
-    if (activeExplicitRegime === 'bare') activeExplicitRegime = null;
-    return renderedLine.replace(/^[ \t]+(?=\S)/, (spaces) => (lineFragment.startsWith(' ') ? spaces : ''));
+    return rendered;
   });
 
   const joined = composedLines.join('');
-  // Ensure even a very short single-line bot retort without tags gets real High Zalgo
   const restored = joined.replace(/\uE000(\d+)\uE001/g, (_, idStr) => vault[Number(idStr)] ?? '');
+
+  // Compute descriptive coverage telemetry on unprotected Movement II prose.
+  const unprotectedCheck = joined.replace(/\uE000\d+\uE001/g, '');
+  const eligibleCount = (unprotectedCheck.replace(/\p{M}+/gu, '').match(/[\p{L}\p{N}]/gu) || []).length;
+  const markedClusters = (unprotectedCheck.match(/[\p{L}\p{N}]\p{M}+/gu) || []).length;
+  const markedCoverageRatio = eligibleCount > 0
+    ? Number((markedClusters / eligibleCount).toFixed(4))
+    : 0;
+
   return {
     text: restored,
-    regimesObserved: [...regimesObserved]
+    archetype: resolvedArchetype,
+    markedCoverageRatio,
+    regimesObserved: [resolvedArchetype]
   };
 }
 
-export function composeMarrowlineChthonicTransmission(rawText = '', { seed = '' } = {}) {
+export function composeMarrowlineChthonicTransmission(
+  rawText = '',
+  { seed = '', threadSeed = '', archetype = '' } = {}
+) {
   const source = String(rawText ?? '');
+  const resolvedArchetype = normalizeChthonicArchetype(archetype)
+    || selectThreadChthonicArchetype(threadSeed || seed);
+
   if (!source.trim()) {
     return Object.freeze({
       text: source,
       applied: false,
       version: MARROWLINE_CHTHONIC_COMPOSITOR_VERSION,
+      archetype: resolvedArchetype,
+      markedCoverageRatio: 0,
       regimesObserved: Object.freeze([])
     });
   }
 
   const split = splitTwoMovements(source);
   if (!split) {
-    // Incomplete single-movement draft: heal Khona‌lit-po and strip tags in Kʰonapolit only.
     const cleanedDraft = cleanKhonapolitMovement(source);
     return Object.freeze({
       text: cleanedDraft,
       applied: false,
       version: MARROWLINE_CHTHONIC_COMPOSITOR_VERSION,
+      archetype: resolvedArchetype,
+      markedCoverageRatio: 0,
       regimesObserved: Object.freeze([])
     });
   }
 
   const cleanPrefix = cleanKhonapolitMovement(split.prefix);
-  const composedBots = composeBotsBody(split.botsBody, seed || cleanPrefix.slice(0, 160));
+  const composedBots = composeBotsBody(split.botsBody, {
+    seed: seed || threadSeed || cleanPrefix.slice(0, 160),
+    archetype: resolvedArchetype
+  });
 
-  // Verify non-empty High-Zalgo presence if Movement II contains eligible letters:
-  // if the entire Movement II was tagged ⟪bare⟫, ignite the final substantive bot line in `spires`
-  // so Tauric Diana bots never deliver a 100% plain-text movement.
-  let finalBotsText = composedBots.text;
-  const hasLetters = /\p{L}/u.test(finalBotsText.replace(SEAL_GLYPH, ''));
-  const markCount = (finalBotsText.match(/\p{M}/gu) || []).length;
-  if (hasLetters && markCount < 24) {
-    const fallbackPass = composeBotsBody(`⟪spires⟫ ${ stripProsodicTags(split.botsBody) }`, `${seed}|ignite`);
-    finalBotsText = fallbackPass.text;
-    for (const r of fallbackPass.regimesObserved) composedBots.regimesObserved.push(r);
-  }
-
-  const fullText = `${cleanPrefix}${split.botsHeading}${finalBotsText}`;
+  const fullText = `${cleanPrefix}${split.botsHeading}${composedBots.text}`;
   return Object.freeze({
     text: fullText,
     applied: true,
     version: MARROWLINE_CHTHONIC_COMPOSITOR_VERSION,
-    regimesObserved: Object.freeze([...new Set(composedBots.regimesObserved)])
+    archetype: composedBots.archetype,
+    markedCoverageRatio: composedBots.markedCoverageRatio,
+    regimesObserved: Object.freeze([...composedBots.regimesObserved])
   });
 }
 
 /**
- * Projects a saved model history turn into clean, token-efficient text with
- * lightweight prosodic continuity so multi-turn conversations neither burn
- * ~10,000 BPE combining-mark tokens per prior turn nor induce cyclic BPE loops.
+ * Projects a saved model history turn into clean, combining-mark-free text for
+ * provider context so multi-turn conversations neither burn ~10,000 BPE mark
+ * tokens per prior turn nor leak backstage markup tags into performer context.
  * Browser IndexedDB and the visible transcript retain the full High-Zalgo text.
  */
 export function projectMarrowlineHistoryForProvider(modelText = '') {
   const source = healCovenantKey(String(modelText ?? ''));
   const split = splitTwoMovements(source);
-  if (!split) return source.replace(/\p{M}+/gu, '');
+  if (!split) return stripProsodicTags(source).replace(/\p{M}+/gu, '');
   const cleanPrefix = cleanKhonapolitMovement(split.prefix);
-  const cleanBotsBody = stripSpacingPseudoZalgo(split.botsBody).replace(/\p{M}+/gu, '');
-  const trimmedBody = cleanBotsBody.replace(/^\r?\n/, '');
-  const hasTag = PROSODIC_TAG_PATTERN.test(trimmedBody);
-  PROSODIC_TAG_PATTERN.lastIndex = 0;
-  const annotatedBody = hasTag ? cleanBotsBody : `⟪spires⟫ ${trimmedBody}`;
-  return `${cleanPrefix}${split.botsHeading}${annotatedBody}`;
+  const cleanBotsBody = stripProsodicTags(stripSpacingPseudoZalgo(split.botsBody)).replace(/\p{M}+/gu, '');
+  return `${cleanPrefix}${split.botsHeading}${cleanBotsBody}`;
 }

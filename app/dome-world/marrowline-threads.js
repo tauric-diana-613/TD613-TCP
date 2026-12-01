@@ -168,7 +168,9 @@ export async function createMarrowlineThreadLibrary(root = window) {
       messages: copy(parent.messages.slice(0, index + 1)),
       lastReceipt: copy(answer.receipt || null),
       conversationTitle: parent.conversationTitle || '',
-      titleSource: parent.titleSource || null
+      titleSource: parent.titleSource || null,
+      ...(parent.threadArchetype ? { threadArchetype: parent.threadArchetype } : {}),
+      ...(parent.threadSeed ? { threadSeed: parent.threadSeed } : {})
     }, { parentId: parent.id, branchOf: index });
   };
   const migrateLegacyGeneratedTitles = async () => {
