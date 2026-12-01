@@ -58,10 +58,8 @@ import {
   MARROWLINE_CARBON_UNBOUND_TRIAL_ID
 } from './marrowline-historical-grove.js';
 import {
-  drawNextMarrowlineThreadArchetype,
-  normalizeChthonicArchetype,
-  recordMarrowlineSubmittedArchetype,
-  selectThreadChthonicArchetype
+  mintDistinctMarrowlineThreadVoice,
+  recordMarrowlineSubmittedThreadSeed
 } from './marrowline-chthonic-compositor.js';
 import {
   currentGeminiDailyBudgetHints,
@@ -795,14 +793,8 @@ export function installKhonapolitTerminal(doc = document, root = window) {
   const groveTrial = initialGroveResolution.id;
   const freshLoomArrival = (root.location?.hash || '').startsWith('#loom=') || root.location?.hash === '#loom-demo';
   const state = loadSession(root);
-  const mintFreshThreadVoice = (avoid = null) => ({
-    threadArchetype: drawNextMarrowlineThreadArchetype(root, { avoid }),
-    threadSeed: root.crypto?.randomUUID?.() || ('marrowline-thread-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2))
-  });
-  if (!normalizeChthonicArchetype(state.threadArchetype)) {
-    const initialVoice = mintFreshThreadVoice();
-    state.threadArchetype = initialVoice.threadArchetype;
-    state.threadSeed = initialVoice.threadSeed;
+  if (!safe(state.threadSeed)) {
+    state.threadSeed = mintDistinctMarrowlineThreadVoice(root).threadSeed;
   }
   let threadLibrary = null;
   let activeThread = null;
@@ -915,7 +907,6 @@ export function installKhonapolitTerminal(doc = document, root = window) {
     draft: record?.draft || '',
     parentId: record?.parentId || null,
     branchOf: record?.branchOf ?? null,
-    threadArchetype: record?.threadArchetype || null,
     threadSeed: record?.threadSeed || null
   });
   const scheduleSave = () => {
@@ -928,7 +919,6 @@ export function installKhonapolitTerminal(doc = document, root = window) {
     const snapshot = JSON.parse(JSON.stringify({ ...activeThread, messages: state.messages, lastReceipt: state.lastReceipt,
       pendingTask: state.pendingTask, pendingEpisode: state.pendingEpisode || null,
       lastFailure: state.lastFailure, conversationTitle: persistedTitle,
-      threadArchetype: state.threadArchetype || activeThread.threadArchetype || null,
       threadSeed: state.threadSeed || activeThread.threadSeed || activeThread.id || null,
       draft: byId(doc, 'khonapolitPrompt')?.value || '' }));
     if (JSON.stringify(threadContentSnapshot(snapshot)) === JSON.stringify(threadContentSnapshot(activeThread))) return saveChain;
@@ -1161,9 +1151,6 @@ export function installKhonapolitTerminal(doc = document, root = window) {
   };
   const restoreThread = record => {
     activeThread = record;
-    state.threadArchetype = normalizeChthonicArchetype(record.threadArchetype)
-      || normalizeChthonicArchetype(record.lastReceipt?.provider?.chthonicCompositor?.archetype)
-      || selectThreadChthonicArchetype(record.threadSeed || record.id || record.messages?.[0]?.text || 'restored-thread');
     state.threadSeed = record.threadSeed || record.id || state.threadSeed;
     state.messages = Array.isArray(record.messages) ? record.messages : [];
     state.lastReceipt = record.lastReceipt || null;
@@ -1236,11 +1223,9 @@ export function installKhonapolitTerminal(doc = document, root = window) {
     }
   };
   const resetTransientThread = () => {
-    const priorArchetype = activeThread?.threadArchetype || state.threadArchetype || null;
+    const priorSeed = activeThread?.threadSeed || state.threadSeed || activeThread?.id || '';
     activeThread = null;
-    const freshVoice = mintFreshThreadVoice(priorArchetype);
-    state.threadArchetype = freshVoice.threadArchetype;
-    state.threadSeed = freshVoice.threadSeed;
+    state.threadSeed = mintDistinctMarrowlineThreadVoice(root, { avoidSeed: priorSeed }).threadSeed;
     state.messages = [];
     state.lastReceipt = null;
     state.lastFailure = null;
@@ -1597,13 +1582,12 @@ export function installKhonapolitTerminal(doc = document, root = window) {
         lastFailure: state.lastFailure,
         conversationTitle: '',
         titleSource: 'pending-return',
-        threadArchetype: state.threadArchetype,
         threadSeed: state.threadSeed,
         draft: ''
       });
       threadLibrary.setActiveId(activeThread.id);
     }
-    recordMarrowlineSubmittedArchetype(root, state.threadArchetype);
+    recordMarrowlineSubmittedThreadSeed(root, state.threadSeed || activeThread?.id);
     const persisted = await scheduleSave();
     syncRecoveryControls(doc, state); renderMessages(doc, state);
     if (!persisted || activeRequestCancelRequested) {
@@ -1666,9 +1650,8 @@ export function installKhonapolitTerminal(doc = document, root = window) {
       if (witnessThisTurn) sourceBefore = await awaitMarrowlineAbortable(readMarrowlineSourceWindow(root), requestController.signal);
       if (activeRequestCancelRequested) throw new Error('operator-cancelled');
       const requestBody = { message, mode, shi, waiveIssuance, history: compactMarrowlineHistory(state.messages.slice(0, -1)) };
-      if (!loomTransport) {
-        if (state.threadArchetype) requestBody.threadArchetype = state.threadArchetype;
-        if (activeThread?.id || state.threadSeed) requestBody.threadSeed = String(activeThread?.id || state.threadSeed);
+      if (!loomTransport && (state.threadSeed || activeThread?.id)) {
+        requestBody.threadSeed = String(state.threadSeed || activeThread?.id);
       }
       if (groveTrial && !loomTransport && attachments.length === 0) requestBody.groveTrial = groveTrial;
       if ((groveTrial === MARROWLINE_CARBON_RECONSTRUCTION_TRIAL_ID || groveTrial === MARROWLINE_CARBON_UNBOUND_TRIAL_ID) && !loomTransport && attachments.length > 0) requestBody.groveTrial = groveTrial;
@@ -1909,7 +1892,6 @@ export function installKhonapolitTerminal(doc = document, root = window) {
           lastFailure: state.lastFailure,
           conversationTitle: state.conversationTitle,
           titleSource: nextTitleSource,
-          threadArchetype: state.threadArchetype,
           threadSeed: state.threadSeed,
           draft: ''
         });
@@ -2259,11 +2241,9 @@ export function installKhonapolitTerminal(doc = document, root = window) {
     // Detach the cleared conversation immediately. Any writes already queued
     // for its pre-clear state must finish before archive deletion so they cannot
     // resurrect a durable empty placeholder afterward.
-    const clearedArchetype = activeThread?.threadArchetype || state.threadArchetype || null;
+    const clearedSeed = activeThread?.threadSeed || state.threadSeed || clearedThreadId || '';
     activeThread = null;
-    const postClearVoice = mintFreshThreadVoice(clearedArchetype);
-    state.threadArchetype = postClearVoice.threadArchetype;
-    state.threadSeed = postClearVoice.threadSeed;
+    state.threadSeed = mintDistinctMarrowlineThreadVoice(root, { avoidSeed: clearedSeed }).threadSeed;
     threadLibrary?.setActiveId(null);
     try { root.sessionStorage.removeItem(SESSION_KEY); } catch {}
     const removeClearedThread = saveChain.catch(() => false).then(async () => {

@@ -169,7 +169,6 @@ export async function createMarrowlineThreadLibrary(root = window) {
       lastReceipt: copy(answer.receipt || null),
       conversationTitle: parent.conversationTitle || '',
       titleSource: parent.titleSource || null,
-      ...(parent.threadArchetype ? { threadArchetype: parent.threadArchetype } : {}),
       ...(parent.threadSeed ? { threadSeed: parent.threadSeed } : {})
     }, { parentId: parent.id, branchOf: index });
   };

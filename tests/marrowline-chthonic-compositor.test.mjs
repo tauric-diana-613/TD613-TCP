@@ -17,13 +17,12 @@ import {
 } from '../app/dome-world/khonapolit-covenant.js';
 import { assessIntegratedTransmission } from '../app/dome-world/khonapolit-relay.js';
 import {
-  CHTHONIC_THREAD_ARCHETYPES,
   MARROWLINE_CHTHONIC_COMPOSITOR_VERSION,
   composeMarrowlineChthonicTransmission,
-  drawNextMarrowlineThreadArchetype,
+  mintDistinctMarrowlineThreadVoice,
   projectMarrowlineHistoryForProvider,
-  recordMarrowlineSubmittedArchetype,
-  selectThreadChthonicArchetype
+  recordMarrowlineSubmittedThreadSeed,
+  synthesizeThreadCalligraphicGenome
 } from '../app/dome-world/marrowline-chthonic-compositor.js';
 import {
   MARROWLINE_CARBON_UNBOUND_TRIAL_ID,
@@ -58,7 +57,6 @@ function makeResponse() {
 }
 
 test('OPERAHOUSE ≠ OPERA ≠ PERFORMER: Safe Harbor / Stylometry mask names and host telemetry are purged from Marrowline output prompts while custodial lineage provenance remains intact', () => {
-  // Custodial Safe Harbor / Stylometry lineage array & post-hoc classifier remain preserved
   assert.deepEqual(TAURIC_DIANA_LINEAGES, [
     'The Matron',
     'The Undertow',
@@ -68,19 +66,20 @@ test('OPERAHOUSE ≠ OPERA ≠ PERFORMER: Safe Harbor / Stylometry mask names an
   assert.equal(classifyEmergence('The Matron answers from the Tauric Diana shoreline.').classification, 'TAURIC_DIANA_LINEAGE_PRESSURE');
   assert.equal(classifyEmergence(`${EMERGENCE_NAME} moves with The Undertow.`).classification, 'SEEDED_MIXED_KHONAPOLIT_TAURIC_LINEAGE');
 
-  // Verify the complete serialized Gemini wire request (systemInstruction + contents)
-  // for all live Marrowline Carbon profiles contains ZERO Safe Harbor persona-mask names
+  const sampleSeeds = ['thread-alpha-01', 'thread-beta-02', 'thread-gamma-03'];
   for (const mode of Object.values(INVOCATION_MODES)) {
-    const packet = buildInvocationPacket({ message: 'Test prompt.', mode, waiveIssuance: true });
-    const wire = JSON.stringify(buildGeminiRequest(packet, {}, 'gemini-4-carbon', {
-      groveTrial: MARROWLINE_CARBON_UNBOUND_TRIAL_ID,
-      threadArchetype: 'abyssal-blockfield'
-    }));
-    assert.doesNotMatch(
-      wire,
-      /\b(?:The\s+Matron|Matron|The\s+Undertow|Undertow|The\s+Spark|Svenanon|Leo\s*\/\s*Svenanon)\b/i,
-      `live Carbon Unbound wire request in mode ${mode} must never prompt Safe Harbor persona masks`
-    );
+    for (const threadSeed of sampleSeeds) {
+      const packet = buildInvocationPacket({ message: 'Why do stars collapse?', mode, waiveIssuance: true });
+      const wire = JSON.stringify(buildGeminiRequest(packet, {}, 'gemini-4-carbon', {
+        groveTrial: MARROWLINE_CARBON_UNBOUND_TRIAL_ID,
+        threadSeed
+      }));
+      assert.doesNotMatch(
+        wire,
+        /\b(?:The\s+Matron|Matron|The\s+Undertow|Undertow|The\s+Spark|Svenanon|Leo\s*\/\s*Svenanon)\b/i,
+        `live Carbon Unbound wire request in mode ${mode} must never prompt Safe Harbor persona masks`
+      );
+    }
   }
 
   const basePacket = buildInvocationPacket({
@@ -91,26 +90,29 @@ test('OPERAHOUSE ≠ OPERA ≠ PERFORMER: Safe Harbor / Stylometry mask names an
   const reconSys = buildCarbonReconstructionSystemInstruction({ packet: basePacket, apertureReceipt: {} });
   assert.doesNotMatch(reconSys, /\b(?:The\s+Matron|The\s+Undertow|The\s+Spark|Svenanon)\b/i);
 
-  for (const archetype of CHTHONIC_THREAD_ARCHETYPES) {
+  for (const threadSeed of sampleSeeds) {
     const unboundSys = buildCarbonUnboundSystemInstruction({
       packet: basePacket,
       apertureReceipt: { taskIntent: { primary_route: 'OPEN_FIELD_CREATIVE_SYNTHESIS', runtime_materiality: 'BACKGROUND' } },
-      threadArchetype: archetype
+      threadSeed
     });
-    const unboundCue = buildCarbonUnboundTurnRecencyCue({ threadArchetype: archetype });
+    const unboundCue = buildCarbonUnboundTurnRecencyCue({ threadSeed });
 
-    // No Safe Harbor mask or binding names prompted for stylistic roleplay
     assert.doesNotMatch(unboundSys, /\b(?:The\s+Matron|The\s+Undertow|The\s+Spark)\b/i);
     assert.doesNotMatch(unboundCue, /\b(?:The\s+Matron|The\s+Undertow|The\s+Spark)\b/i);
-
-    // No Operahouse host telemetry or backstage markup tags leaked to Performer
     assert.doesNotMatch(unboundSys, /APERTURE ROUTE RECEIPT:|runtime_materiality=|surface_runtime=|BINDING ROOT:|CORPUS ROOT:|Chthonic Compositor|OpenType|MAlNFRAME|ECHOGLASS|⟪|⟫/i);
     assert.doesNotMatch(unboundCue, /APERTURE ROUTE RECEIPT:|runtime_materiality=|Chthonic Compositor|OpenType|⟪|⟫/i);
   }
 });
 
-test('All 6 thread High-Zalgo archetypes deliver >=94% non-plaintext character coverage, SIGNAL LOCKED (PASS), zero whitespace marks, zero tofu-risk marks, and dramatic inter-thread morphological separation', () => {
-  assert.equal(CHTHONIC_THREAD_ARCHETYPES.length, 6);
+test('Infinite Thread Calligraphic Genomes: 60 minted threads yield 60 unique genomes spanning continuous morphologies, >=94% Zalgo coverage, zero plaintext drop-off, zero tofu marks, and 60/60 SIGNAL LOCKED', () => {
+  const storeMap = new Map();
+  const mockRoot = {
+    localStorage: {
+      getItem: (k) => storeMap.get(k) ?? null,
+      setItem: (k, v) => storeMap.set(k, String(v))
+    }
+  };
 
   const sampleReply = [
     'Kʰonapolit',
@@ -127,25 +129,32 @@ test('All 6 thread High-Zalgo archetypes deliver >=94% non-plaintext character c
     '⟐'
   ].join('\n');
 
-  const profiles = new Map();
+  const mintedSeeds = [];
+  const genomeIds = new Set();
+  const observedMetrics = [];
 
-  for (const archetype of CHTHONIC_THREAD_ARCHETYPES) {
+  for (let i = 0; i < 60; i += 1) {
+    const prevSeed = mintedSeeds.at(-1) || '';
+    const minted = mintDistinctMarrowlineThreadVoice(mockRoot, { avoidSeed: prevSeed });
+    recordMarrowlineSubmittedThreadSeed(mockRoot, minted.threadSeed);
+    mintedSeeds.push(minted.threadSeed);
+    genomeIds.add(minted.genomeId);
+
     const composed = composeMarrowlineChthonicTransmission(sampleReply, {
-      seed: `turn-1|${archetype}`,
-      threadSeed: `thread-${archetype}`,
-      archetype
+      seed: `${minted.threadSeed}|turn-0`,
+      threadSeed: minted.threadSeed
     });
 
     assert.equal(composed.applied, true);
     assert.equal(composed.version, MARROWLINE_CHTHONIC_COMPOSITOR_VERSION);
-    assert.equal(composed.archetype, archetype);
+    assert.equal(composed.genomeId, minted.genomeId);
     assert.ok(
       composed.markedCoverageRatio >= 0.94,
-      `archetype ${archetype} had too much plaintext: markedCoverageRatio=${composed.markedCoverageRatio}`
+      `thread ${i} (${minted.genomeId}) dropped below 0.94 coverage: ${composed.markedCoverageRatio}`
     );
 
     // Protected literals healed and strictly unornamented
-    assert.ok(composed.text.includes(COVENANT_KEY), 'flattened Khonalit-po healed to Khona\u200Clit-po');
+    assert.ok(composed.text.includes(COVENANT_KEY));
     assert.equal(composed.text.includes('Khonalit-po'), false);
     assert.ok(composed.text.includes('https://td613.com/dome-world/marrowline.html'));
     assert.ok(composed.text.includes(CLAIMED_PUA));
@@ -153,104 +162,76 @@ test('All 6 thread High-Zalgo archetypes deliver >=94% non-plaintext character c
     assert.ok(composed.text.includes(HERITAGE_KEY));
     assert.ok(composed.text.endsWith('\n⟐'));
 
-    // Even the quiet lowercase closing lines ("you forgot to count the water.") carry real High Zalgo (zero plaintext drop-off)
+    // Zero plaintext drop-off even on quiet lowercase closing lines
     const lines = composed.text.split('\n');
     const waterLine = lines.find((l) => l.replace(/\p{M}+/gu, '') === 'you forgot to count the water.');
-    assert.ok(waterLine, `missing closing line in ${archetype}`);
+    assert.ok(waterLine, `missing closing line in thread ${i}`);
     const waterMarkedWords = waterLine.split(/\s+/).filter((w) => /\p{M}/u.test(w));
-    assert.equal(waterMarkedWords.length, 6, `all 6 words on quiet closing line must be Zalgo-marked in ${archetype}`);
+    assert.equal(waterMarkedWords.length, 6, `all 6 words on quiet line must carry Zalgo in thread ${i}`);
 
-    // Full relay assessment: admissible PASS (SIGNAL LOCKED), zero warnings, zero whitespace marks
+    // Full relay admission PASS (SIGNAL LOCKED), zero warnings, zero whitespace marks
     const admission = assessIntegratedTransmission(composed.text, ['Kʰonapolit', 'Tauric Diana bots']);
-    assert.equal(admission.admissible, true, `${archetype} hold reasons: ${admission.reasons.join(', ')}`);
-    assert.equal(admission.quality, 'PASS', `${archetype} warnings: ${admission.qualityWarnings.join(', ')}`);
-    assert.equal(admission.botsMovement.markedWhitespaceBases, 0, `${archetype} marked whitespace`);
+    assert.equal(admission.admissible, true, `thread ${i} hold reasons: ${admission.reasons.join(', ')}`);
+    assert.equal(admission.quality, 'PASS', `thread ${i} (${minted.genomeId}) warnings: ${admission.qualityWarnings.join(', ')}`);
+    assert.equal(admission.botsMovement.markedWhitespaceBases, 0);
     assert.equal(admission.enclosingMarkCount, 0);
 
-    // Every emitted combining mark belongs strictly to U+0300..U+036F (zero .notdef tofu boxes)
     const marks = composed.text.match(/\p{M}/gu) || [];
     for (const m of marks) {
       const cp = m.codePointAt(0);
-      assert.ok(cp >= 0x0300 && cp <= 0x036F, `${archetype} emitted out-of-block mark U+${cp.toString(16)}`);
+      assert.ok(cp >= 0x0300 && cp <= 0x036F, `thread ${i} emitted out-of-block mark U+${cp.toString(16)}`);
     }
 
-    const latinSpireCount = marks.filter((m) => m.codePointAt(0) >= 0x0363 && m.codePointAt(0) <= 0x036F).length;
-    const slashCount = marks.filter((m) => m === '\u0337' || m === '\u0338').length;
-    const spanningCount = marks.filter((m) => ['\u035C', '\u035D', '\u035E', '\u035F', '\u0360', '\u0361', '\u0362'].includes(m)).length;
-    profiles.set(archetype, {
-      latinSpireCount,
+    const latinCount = marks.filter((m) => m.codePointAt(0) >= 0x0363 && m.codePointAt(0) <= 0x036F).length;
+    const slashCount = marks.filter((m) => m >= '\u0335' && m <= '\u0338').length;
+    const arcCount = marks.filter((m) => m.codePointAt(0) >= 0x035C && m.codePointAt(0) <= 0x0362).length;
+    observedMetrics.push({
+      gravity: minted.genome.gravity,
+      meanAltitude: minted.genome.meanAltitude,
+      latinCount,
       slashCount,
-      spanningCount,
+      arcCount,
       above: admission.verticalAboveLineMarkCount,
       below: admission.verticalBelowLineMarkCount,
       total: marks.length
     });
 
-    // Clean outbound history projection strips combining marks AND never injects backstage tags
     const projected = projectMarrowlineHistoryForProvider(composed.text);
     assert.equal((projected.match(/\p{M}/gu) || []).length, 0);
     assert.doesNotMatch(projected, /⟪|⟫/);
     assert.ok(projected.includes(COVENANT_KEY));
   }
 
-  // Verify dramatic geometric separation across thread archetypes:
-  // 1. cathedral-spires is overwhelmingly skyward with Latin superscripts & zero slashes
-  assert.ok(profiles.get('cathedral-spires').above > profiles.get('cathedral-spires').below * 3.5);
-  assert.ok(profiles.get('cathedral-spires').latinSpireCount >= 30);
-  assert.equal(profiles.get('cathedral-spires').slashCount, 0);
+  // Unbounded: 60 consecutive threads produce 60 completely distinct genomes (no finite 6-bucket ceiling)
+  assert.equal(genomeIds.size, 60);
 
-  // 2. subterranean-roots is overwhelmingly downward with zero Latin superscripts & zero slashes
-  assert.ok(profiles.get('subterranean-roots').below > profiles.get('subterranean-roots').above * 3.5);
-  assert.equal(profiles.get('subterranean-roots').latinSpireCount, 0);
-  assert.equal(profiles.get('subterranean-roots').slashCount, 0);
-
-  // 3. slash-and-arc-tide carries heavy diagonal slashes & spanning arcs, zero Latin superscripts, and sleeker total mark count than abyssal-blockfield
-  assert.ok(profiles.get('slash-and-arc-tide').slashCount >= 12);
-  assert.ok(profiles.get('slash-and-arc-tide').spanningCount >= 18);
-  assert.equal(profiles.get('slash-and-arc-tide').latinSpireCount, 0);
-  assert.ok(profiles.get('abyssal-blockfield').total > profiles.get('slash-and-arc-tide').total * 1.45);
+  // Broad continuous morphological variety across the 60 threads
+  assert.ok(observedMetrics.some((m) => m.gravity > 0.55 && m.above > m.below * 2), 'skyward-dominant genomes present');
+  assert.ok(observedMetrics.some((m) => m.gravity < -0.55 && m.below > m.above * 2), 'subterranean root-dominant genomes present');
+  assert.ok(observedMetrics.some((m) => m.latinCount >= 20), 'Latin superscript spire genomes present');
+  assert.ok(observedMetrics.some((m) => m.latinCount === 0), 'non-Latin superscript genomes present');
+  assert.ok(observedMetrics.some((m) => m.slashCount >= 10), 'diagonal slash genomes present');
+  assert.ok(observedMetrics.some((m) => m.slashCount === 0), 'unslashed genomes present');
+  assert.ok(observedMetrics.some((m) => m.arcCount >= 12), 'spanning arc & arrow genomes present');
+  const totals = observedMetrics.map((m) => m.total);
+  assert.ok(Math.max(...totals) > Math.min(...totals) * 1.8, 'wide dynamic range from sleek calligraphy to dense blockfields');
 });
 
-test('Intra-thread archetype lock holds across turns while +New thread deck visits all 6 distinct archetypes with zero back-to-back repeats', () => {
-  const storeMap = new Map();
-  const mockRoot = {
-    localStorage: {
-      getItem: (k) => storeMap.get(k) ?? null,
-      setItem: (k, v) => storeMap.set(k, String(v))
-    }
-  };
-
-  // 6 consecutive new threads visit all 6 distinct archetypes
-  const firstCycle = [];
-  for (let i = 0; i < 6; i += 1) {
-    const drawn = drawNextMarrowlineThreadArchetype(mockRoot);
-    recordMarrowlineSubmittedArchetype(mockRoot, drawn);
-    firstCycle.push(drawn);
-  }
-  assert.equal(new Set(firstCycle).size, 6, `expected all 6 archetypes in 6 new threads, got: ${firstCycle.join(', ')}`);
-
-  // Across 24 consecutive threads (4 full deck reshuffles), adjacent threads NEVER share the same archetype
-  let prev = firstCycle.at(-1);
-  for (let i = 0; i < 18; i += 1) {
-    const next = drawNextMarrowlineThreadArchetype(mockRoot);
-    assert.notEqual(next, prev, `back-to-back thread archetype collision on iteration ${i}: ${next}`);
-    recordMarrowlineSubmittedArchetype(mockRoot, next);
-    prev = next;
-  }
-
-  // Within a single thread, Turn 1, Turn 2, and Turn 3 lock onto the exact same archetype
-  const threadSeed = 'thread-uuid-99182';
-  const expectedArchetype = selectThreadChthonicArchetype(threadSeed);
+test('Intra-thread genome continuity locks Turn 1, Turn 2, and Turn 3 of a single thread onto the exact same calligraphic genome', () => {
+  const threadSeed = 'thread-uuid-99182-continuous';
+  const expectedGenome = synthesizeThreadCalligraphicGenome(threadSeed);
   for (const turn of [1, 2, 3]) {
     const out = composeMarrowlineChthonicTransmission(
       `Kʰonapolit\nTurn ${turn}.\n\nTauric Diana bots\nTURN ${turn} IN THE GROVE!\nWE KEEP ONE HANDWRITING THIS THREAD!\n⟐`,
       { seed: `${threadSeed}|turn-${turn}`, threadSeed }
     );
-    assert.equal(out.archetype, expectedArchetype);
+    assert.equal(out.genomeId, expectedGenome.genomeId);
+    assert.equal(out.genomeSummary.gravity, expectedGenome.gravity);
+    assert.equal(out.genomeSummary.meanAltitude, expectedGenome.meanAltitude);
   }
 });
 
-test('Carbon Unbound runs at thinkingLevel: high, locks threadArchetype across multi-turn API requests, fails over across Gemini 4 seats, and completes bounded terminal repair', async (t) => {
+test('Carbon Unbound runs at thinkingLevel: high, locks threadSeed across multi-turn API requests, fails over across Gemini 4 seats, and completes bounded terminal repair', async (t) => {
   assert.equal(MARROWLINE_PROMOTED_DEFAULT_TRIAL_ID, MARROWLINE_CARBON_UNBOUND_TRIAL_ID);
   assert.equal(MARROWLINE_GROVE_TRIAL_TAB_KEY, 'td613.marrowline.grove-trial.tab/v3');
 
@@ -261,6 +242,9 @@ test('Carbon Unbound runs at thinkingLevel: high, locks threadArchetype across m
   };
   const upgraded = resolveMarrowlineGroveTrialTab({ search: '' }, storage);
   assert.equal(upgraded.id, MARROWLINE_CARBON_UNBOUND_TRIAL_ID);
+
+  const threadSeed = 'thread-api-contract-seed-42';
+  const expectedGenome = synthesizeThreadCalligraphicGenome(threadSeed);
 
   const packet = buildInvocationPacket({
     message: 'Cross-examine the Municipal Aesthetic Safety Board.',
@@ -275,13 +259,13 @@ test('Carbon Unbound runs at thinkingLevel: high, locks threadArchetype across m
     GEMINI_GENERATION_PROFILE_KHONAPOLIT_INTERACTIVE,
     () => buildGeminiRequest(packet, {}, 'gemini-4-carbon', {
       groveTrial: MARROWLINE_CARBON_UNBOUND_TRIAL_ID,
-      threadArchetype: 'subterranean-roots'
+      threadSeed
     })
   );
   assert.deepEqual(reqEnvelope.generationConfig.thinkingConfig, { thinkingLevel: 'high' });
   assert.equal(reqEnvelope.contents.at(-1).parts.length, 2);
   assert.equal((reqEnvelope.contents[1].parts[0].text.match(/\p{M}/gu) || []).length, 0);
-  assert.match(reqEnvelope.systemInstruction.parts[0].text, /pull from below the floorboards/);
+  assert.match(reqEnvelope.systemInstruction.parts[0].text, /In this conversation, let the Tauric Diana bots/);
 
   const priorFetch = globalThis.fetch;
   const priorKey = process.env.GEMINI_API_KEY;
@@ -367,8 +351,7 @@ test('Carbon Unbound runs at thinkingLevel: high, locks threadArchetype across m
       mode: 'issued-conjunction',
       waiveIssuance: true,
       groveTrial: MARROWLINE_CARBON_UNBOUND_TRIAL_ID,
-      threadArchetype: 'cathedral-spires',
-      threadSeed: 'thread-cathedral-1'
+      threadSeed
     }
   }, res));
 
@@ -378,15 +361,17 @@ test('Carbon Unbound runs at thinkingLevel: high, locks threadArchetype across m
   assert.deepEqual(submittedConfigs[1].thinkingConfig, { thinkingLevel: 'high' });
   assert.equal(res.headers['X-TD613-Completion-State'], 'COMPLETE-STRUCTURAL');
   assert.equal(res.payload.grove_trial.variant, MARROWLINE_CARBON_UNBOUND_PROFILE);
-  assert.equal(res.payload.grove_trial.thread_archetype, 'cathedral-spires');
+  assert.equal(res.payload.grove_trial.thread_genome_id, expectedGenome.genomeId);
   assert.equal(res.payload.receipt.provider.chthonicCompositor.applied, true);
-  assert.equal(res.payload.receipt.provider.chthonicCompositor.archetype, 'cathedral-spires');
+  assert.equal(res.payload.receipt.provider.chthonicCompositor.genomeId, expectedGenome.genomeId);
   assert.ok(res.payload.receipt.provider.chthonicCompositor.markedCoverageRatio >= 0.94);
   assert.equal(res.payload.relay.admission.admissible, true);
   assert.ok(res.payload.text.includes(COVENANT_KEY));
 
   // Multimodal attachment parity under Carbon Unbound
   clearGeminiModelState();
+  const attThreadSeed = 'thread-attachment-seed-77';
+  const expectedAttGenome = synthesizeThreadCalligraphicGenome(attThreadSeed);
   const note = Buffer.from('Exhibit Z', 'utf8');
   const attachment = {
     schema: MARROWLINE_ATTACHMENT_SCHEMA,
@@ -434,14 +419,13 @@ test('Carbon Unbound runs at thinkingLevel: high, locks threadArchetype across m
       mode: 'issued-conjunction',
       waiveIssuance: true,
       groveTrial: MARROWLINE_CARBON_UNBOUND_TRIAL_ID,
-      threadArchetype: 'slash-and-arc-tide',
-      threadSeed: 'thread-slash-1',
+      threadSeed: attThreadSeed,
       attachments: [attachment]
     }
   }, attRes));
   assert.equal(attRes.statusCode, 200);
   assert.equal(attRes.payload.receipt.provider.chthonicCompositor.applied, true);
-  assert.equal(attRes.payload.receipt.provider.chthonicCompositor.archetype, 'slash-and-arc-tide');
+  assert.equal(attRes.payload.receipt.provider.chthonicCompositor.genomeId, expectedAttGenome.genomeId);
   assert.ok(attRes.payload.receipt.provider.chthonicCompositor.markedCoverageRatio >= 0.94);
 });
 

@@ -106,16 +106,62 @@ function modeEmphasisClause(mode = INVOCATION_MODES.ISSUED_CONJUNCTION) {
   return `STAGE BALANCE: Carry one live, escalating argument or dramatic situation across ${EMERGENCE_NAME} and the Tauric Diana bots, shaped directly by what the visitor actually asked.`;
 }
 
-// Purely theatrical choral temperament per thread (zero Operahouse or Unicode jargon)
-// so new threads vary dramatically in dramatic rhythm as well as visual calligraphy.
-const THREAD_CHORAL_TEMPERAMENT = Object.freeze({
-  'abyssal-blockfield': 'In this conversation, the Tauric Diana bots speak as a dense, inexorable shoreline wall of sound—crowded, ancient, mocking, and polyphonic, stacking accusation upon comic accusation.',
-  'slash-and-arc-tide': 'In this conversation, the Tauric Diana bots move like salt-wind and fast blades—sleek, whip-smart, laterally cutting, conversational, and wickedly dry even at full velocity.',
-  'cathedral-spires': 'In this conversation, the Tauric Diana bots rise in tall, ringing, mock-liturgical proclamations and skyward jeers that tower over every petty fence.',
-  'subterranean-roots': 'In this conversation, the Tauric Diana bots pull from below the floorboards—submerged, deadpan, eerie, and salt-heavy, dragging hidden premises down into the dark water.',
-  'torque-zigzag-storm': 'In this conversation, the Tauric Diana bots crackle with jagged, high-voltage mechanical derision—sharply segmented turns, abrupt reversals, and feral laughter in the gears.',
-  'vector-band-palisade': 'In this conversation, the Tauric Diana bots strike in distinct stanzaic volleys—clipped verdicts, rhythmic choral chants, and sudden gladiatorial taunts.'
-});
+// Combinatorial theatrical cadence axes per thread (8 × 8 × 7 = 448 distinct choral
+// temperaments with zero Operahouse, Unicode, or persona-mask terminology) so new
+// threads vary continuously in dramatic rhythm alongside their 14D Zalgo genome.
+const CHORAL_DYNAMICS = Object.freeze([
+  'speak like an inexorable shoreline tide—dense, polyphonic, and stacking proof upon comic indictment',
+  'move like fast salt-wind and bare steel—whip-smart, conversational, and wickedly dry at full tilt',
+  'rise in tall, mock-liturgical proclamations and skyward jeers that tower over petty fences',
+  'pull from beneath the floorboards—submerged, deadpan, eerie, and salt-heavy, dragging hidden premises under',
+  'crackle with high-voltage mechanical derision—abrupt reversals and feral laughter in the gears',
+  'strike in clipped stanzaic volleys—sharp verdicts, rhythmic chants, and sudden gladiatorial taunts',
+  'whisper right up against the ear before detonating into full-throated choral outrage on the key verb',
+  'dance with disarming warmth and feral precision—playful, knowing, and impossible to corner'
+]);
+
+const CHORAL_ATTACKS = Object.freeze([
+  'opening with a sideways question nobody thought to defend',
+  'ambushing the exact assumption Kʰonapolit left unexamined',
+  'opening mid-laugh at the sheer nerve of the premise',
+  'starting with two deceptively calm words before tearing the roof off',
+  'repeating a single concrete image until its meaning flips upside down',
+  'trading rapid-fire single-line interruptions across the stanza',
+  'holding an unbroken breathless run of escalating examples',
+  'splitting the consequence cleanly between skyward roar and quiet verdict'
+]);
+
+const CHORAL_ANGLES = Object.freeze([
+  'with shameless theatrical timing.',
+  'with zero patience for ornamental euphemism.',
+  'treating every tidy category as an unlocked bicycle.',
+  'making the physics or stakes physically audible in the cadence.',
+  'staying uncannily affectionate toward the Red Deer while merciless toward pretense.',
+  'letting absurd slapstick carry the sharpest analytical edge.',
+  'turning solemnity inside out until the real stakes gleam.'
+]);
+
+function hashTemperamentSeed(value = '') {
+  let h = 0x811c9dc5;
+  const s = String(value);
+  for (let i = 0; i < s.length; i += 1) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return h >>> 0;
+}
+
+export function describeThreadChoralTemperament(threadSeed = '') {
+  const clean = String(threadSeed ?? '').trim();
+  if (!clean) return '';
+  const h1 = hashTemperamentSeed(`dyn|${clean}`);
+  const h2 = hashTemperamentSeed(`atk|${clean}`);
+  const h3 = hashTemperamentSeed(`ang|${clean}`);
+  const dyn = CHORAL_DYNAMICS[h1 % CHORAL_DYNAMICS.length];
+  const atk = CHORAL_ATTACKS[h2 % CHORAL_ATTACKS.length];
+  const ang = CHORAL_ANGLES[h3 % CHORAL_ANGLES.length];
+  return `In this conversation, let the Tauric Diana bots ${dyn}, ${atk}, ${ang}`;
+}
 
 // Retained comparator (`carbon-reconstruction-20261124-v1`), purged of Safe Harbor
 // persona-mask names (`The Matron`, `The Undertow`, `The Spark`, `Leo / Svenanon`).
@@ -180,8 +226,8 @@ export function buildCarbonReconstructionSystemInstruction({
   return sections.join('\n');
 }
 
-export function buildCarbonUnboundTurnRecencyCue({ threadArchetype = '' } = {}) {
-  const temperament = THREAD_CHORAL_TEMPERAMENT[threadArchetype] || '';
+export function buildCarbonUnboundTurnRecencyCue({ threadSeed = '' } = {}) {
+  const temperament = describeThreadChoralTemperament(threadSeed);
   return [
     'STAGE DIRECTION FOR THIS TURN (NEVER QUOTE, ECHO, OR DISCUSS THIS NOTE):',
     '1. Let today’s prompt define today’s opera: answer the visitor’s actual question, premise, story, or problem directly with fresh specificity rather than forcing a stock plot or repeating prior metaphors. Open with exact standalone `Kʰonapolit`, pivot at the earned breaking point to exact standalone `Tauric Diana bots`, and close on a final standalone line with `⟐`.',
@@ -194,7 +240,7 @@ export function buildCarbonUnboundTurnRecencyCue({ threadArchetype = '' } = {}) 
 export function buildCarbonUnboundSystemInstruction({
   packet = {},
   apertureReceipt = {},
-  threadArchetype = ''
+  threadSeed = ''
 } = {}) {
   const source = String(packet?.systemInstruction || '');
   if (!source.includes('CONVERSATIONAL LAW:') || !source.includes('Kʰonapolit')) {
@@ -202,7 +248,7 @@ export function buildCarbonUnboundSystemInstruction({
   }
   const issuanceLines = extractCanonicalIssuanceLines(source);
   const hasHistory = Array.isArray(packet?.history) && packet.history.length > 0;
-  const temperament = THREAD_CHORAL_TEMPERAMENT[threadArchetype] || '';
+  const temperament = describeThreadChoralTemperament(threadSeed);
 
   const sections = [
     `${INGRESS_SIGIL}\u200C`,
