@@ -217,6 +217,34 @@ test('Infinite Thread Calligraphic Genomes: 60 minted threads yield 60 unique ge
   assert.ok(Math.max(...totals) > Math.min(...totals) * 1.8, 'wide dynamic range from sleek calligraphy to dense blockfields');
 });
 
+test('Genome coverage budget is a hard lower bound across deterministic seeds, short words, and protected spans', () => {
+  const body = 'A I TO GO WE HEAR THE WATER!\\n'.replace('\\n', '\n') +
+    'quiet words still carry their own handwriting. ' + COVENANT_KEY + ' ' +
+    '`https://td613.com/dome-world/marrowline.html`' + '\n' +
+    'a small shoreline holds the last word.';
+  const raw = 'Kʰonapolit\nA clean first movement.\n\nTauric Diana bots\n' + body + '\n⟐';
+  for (let i = 0; i < 256; i += 1) {
+    const threadSeed = 'coverage-regression-' + i;
+    const genome = synthesizeThreadCalligraphicGenome(threadSeed);
+    for (const turn of [0, 1]) {
+      const seed = threadSeed + '|turn-' + turn;
+      const composed = composeMarrowlineChthonicTransmission(raw, { threadSeed, seed });
+      assert.equal(composed.applied, true);
+      assert.equal(composed.genomeId, genome.genomeId);
+      assert.ok(composed.markedCoverageRatio >= genome.coverage,
+        threadSeed + ' turn ' + turn + ' coverage ' + composed.markedCoverageRatio + ' < ' + genome.coverage);
+      assert.ok(composed.text.includes(COVENANT_KEY));
+      assert.ok(composed.text.includes('`https://td613.com/dome-world/marrowline.html`'));
+      const bots = composed.text.split('Tauric Diana bots\n')[1]
+        .replace(COVENANT_KEY, '').replace('`https://td613.com/dome-world/marrowline.html`', '');
+      for (const word of bots.match(/[\p{L}\p{N}\p{M}]+/gu) || []) {
+        assert.match(word, /\p{M}/u, 'unmarked word: ' + word);
+      }
+      assert.equal(composeMarrowlineChthonicTransmission(raw, { threadSeed, seed }).text, composed.text);
+    }
+  }
+});
+
 test('Intra-thread genome continuity locks Turn 1, Turn 2, and Turn 3 of a single thread onto the exact same calligraphic genome', () => {
   const threadSeed = 'thread-uuid-99182-continuous';
   const expectedGenome = synthesizeThreadCalligraphicGenome(threadSeed);

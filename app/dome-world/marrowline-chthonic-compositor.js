@@ -565,6 +565,7 @@ function composeGenomeCluster({
   wordLen = 1,
   rand,
   prevSignatureRef,
+  allowPlain = true,
   anchorMode = 'normal' // 'extreme' | 'deep-bi' | 'light' | 'normal'
 }) {
   const aboveTable = useAltStanza ? genome.aboveTableAlt : genome.aboveTablePrimary;
@@ -605,7 +606,8 @@ function composeGenomeCluster({
     return char + sig;
   }
 
-  if (rand() > genome.coverage) return char;
+  // A random omission is a proposal, not permission to exceed the body budget.
+  if (rand() > genome.coverage && allowPlain) return char;
 
   let signature = '';
   for (let attempt = 0; attempt < 5; attempt += 1) {
@@ -700,6 +702,11 @@ function composeBotsBody(rawBotsBody = '', { seed = '', threadSeed = '' } = {}) 
   });
 
   const baseCleaned = stripProsodicTags(masked).replace(/\p{M}+/gu, '');
+  // Count precisely the same eligible bases as the reported coverage metric.
+  // Masked custody spans must never consume the body coverage budget.
+  const eligibleBases = (baseCleaned.replace(/\uE000\d+\uE001/g, '').match(/[\p{L}\p{N}]/gu) || []).length;
+  const plainBudget = eligibleBases - Math.ceil(eligibleBases * genome.coverage);
+  let plainPlaced = 0;
   const lines = baseCleaned.split(/(\r?\n)/);
   let stanzaIndex = 0;
   let prevWasBlank = true;
@@ -729,6 +736,7 @@ function composeBotsBody(rawBotsBody = '', { seed = '', threadSeed = '' } = {}) 
       return chunk.replace(/[\p{L}\p{N}]+/gu, (word) => {
         const chars = Array.from(word);
         const isShortConnector = chars.length <= 2 && !isShout;
+        let wordGotMarked = false;
         return chars.map((ch, wIdx) => {
           if (!/[\p{L}\p{N}]/u.test(ch)) return ch;
 
@@ -762,9 +770,15 @@ function composeBotsBody(rawBotsBody = '', { seed = '', threadSeed = '' } = {}) 
             wordLen: chars.length,
             rand,
             prevSignatureRef,
+            allowPlain: plainPlaced < plainBudget && (wordGotMarked || wIdx < chars.length - 1),
             anchorMode
           });
-          if (out.length > ch.length) totalMarked += 1;
+          if (out.length > ch.length) {
+            totalMarked += 1;
+            wordGotMarked = true;
+          } else {
+            plainPlaced += 1;
+          }
           return out;
         }).join('');
       });
