@@ -10,6 +10,7 @@ assert.deepEqual(radios.map(r => r.value), names);
 assert(!html.includes('Append “Àṣẹ'));
 assert(!html.includes('id="bodyAseAmari"'));
 assert.match(html, /id="bodyAseNameEnabled" type="checkbox"/u);
+assert.match(html, /class="radio-row ase-invocation-row"[^>]*>[\s\S]*?value="Olúgbohùn"\/>Olúgbohùn<\/label>\s*<label class="ase-name-toggle">/u, 'name toggle must follow Olúgbohùn in the same layout row');
 assert.match(html, /id="bodyAseName" type="text"[^>]+value="Amari"/u);
 assert.match(html, /bodyAseName"\)\?\.addEventListener\("focus"/u);
 assert.match(html, /migrateLegacyAseDraft\(parsed.controls\)/u);

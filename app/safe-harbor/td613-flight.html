@@ -690,6 +690,14 @@ gap: .28rem;
 text-align: left;
 }
 
+.ase-invocation-row > label {
+min-width: 0;
+}
+.ase-invocation-row .ase-name-toggle input[type="checkbox"] {
+accent-color: var(--moss);
+flex: 0 0 auto;
+margin: 0;
+}
 .ase-name-field {
 min-width: 5rem;
 width: 7rem;
@@ -8445,15 +8453,13 @@ Soft closers and lane directions that finish the body before the Seal. Canonical
 <label><input id="ftrSurrogate" type="checkbox"/>Append line “\uDBF5\uDE13”</label>
 </div>
 <h3 id="bodyAseHeading">Àṣẹ</h3>
-<div class="radio-row" role="radiogroup" aria-labelledby="bodyAseHeading">
+<div class="radio-row ase-invocation-row" role="group" aria-labelledby="bodyAseHeading">
 <label><input id="bodyAse" name="bodyAseInvocation" type="radio" value="Àṣẹ"/>Àṣẹ</label>
 <label><input id="bodyAseMayehun" name="bodyAseInvocation" type="radio" value="Máyẹhùn"/>Máyẹhùn</label>
 <label><input id="bodyAseAfose" name="bodyAseInvocation" type="radio" value="Àfọ̀ṣẹ"/>Àfọ̀ṣẹ</label>
 <label><input id="bodyAseGbetungbetun" name="bodyAseInvocation" type="radio" value="Gbétùngbétùn"/>Gbétùngbétùn</label>
 <label><input id="bodyAseOlugbohun" name="bodyAseInvocation" type="radio" value="Olúgbohùn"/>Olúgbohùn</label>
-</div>
-<div class="checkbox-row">
-<label><input id="bodyAseNameEnabled" type="checkbox" aria-label="Include name in Àṣẹ invocation"/><input id="bodyAseName" type="text" aria-label="Àṣẹ invocation name" value="Amari" autocomplete="off" class="ase-name-field"/></label>
+<label class="ase-name-toggle"><input id="bodyAseNameEnabled" type="checkbox" aria-label="Include name in Àṣẹ invocation"/><input id="bodyAseName" type="text" aria-label="Àṣẹ invocation name" value="Amari" autocomplete="off" class="ase-name-field"/></label>
 </div>
 </div>
 
