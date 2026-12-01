@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import flightHandler from '../api/flight-html.js';
+import { spawnSync } from 'node:child_process';
 
 const injectorSource = fs.readFileSync(new URL('../api/flight-html.js', import.meta.url), 'utf8');
 assert.ok(injectorSource.includes("readFile(new URL('../app/safe-harbor/td613-flight.html', import.meta.url), 'utf8')"), 'injector must reference the HTML dependency by a literal module-relative URL');
@@ -52,9 +52,13 @@ reset();
 nodes.bodyAseNameEnabled.checked = true;
 assert.equal(build(), '', 'name alone must never create a closing invocation');
 
-const originalCwd = process.cwd();
-try {
-  process.chdir(fs.realpathSync(new URL('../tests/', import.meta.url)));
+// Exercise the real injector outside the repository root without mutating the
+// parent test runner's working directory or interfering with other suites.
+const injectorUrl = new URL('../api/flight-html.js', import.meta.url).href;
+const childCode = `
+import assert from 'node:assert/strict';
+import flightHandler from ${JSON.stringify(injectorUrl)};
+const names = ${JSON.stringify(names)};
 for (const ua of ['Desktop', 'Android']) {
   const response = { headers: {}, setHeader(k,v) { this.headers[k] = v; }, status(code) { this.code = code; return this; }, send(body) { this.body = body; return this; } };
   await flightHandler({ headers: { 'user-agent': ua } }, response);
@@ -62,7 +66,11 @@ for (const ua of ['Desktop', 'Android']) {
   for (const n of names) assert(response.body.includes(n));
   assert.equal(response.headers['x-td613-flight-android-scroll-fix'], ua === 'Android' ? 'active' : 'inactive');
 }
-} finally {
-  process.chdir(originalCwd);
-}
+`;
+const child = spawnSync(process.execPath, ['--input-type=module', '-e', childCode], {
+  cwd: fs.realpathSync(new URL('../tests/', import.meta.url)),
+  encoding: 'utf8'
+});
+assert.ifError(child.error);
+assert.equal(child.status, 0, child.stderr || child.stdout || 'Flight injector child failed');
 console.log('td613-flight-ase.test.mjs passed');
