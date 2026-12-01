@@ -27,6 +27,7 @@ import {
   observeGeminiOutput,
   serializeGeminiRequest,
   selectKhonapolitProviderModelsFromPlan,
+  selectCarbonUnboundModels,
   terminalContinuationEligible,
   assembleProviderTerminalContinuation,
   selectCarbonAuditionModels
@@ -285,7 +286,7 @@ export default async function marrowlineAttachmentHandler(req, res) {
   const useCarbonFrontier = isCarbonReconstruction || isCarbonUnbound;
   const resolvedThreadSeed = safe(body?.threadSeed) || safe(packet.history?.[0]?.text) || packet.message;
   const apertureEgress = observeTD613ApertureEgress(req?.headers || {});
-  const plan = await resolveGeminiProviderPlan({ task: 'khonapolit-dialogue', maxModels: useCarbonFrontier ? 10 : 8, carbonReconstruction: useCarbonFrontier });
+  const plan = await resolveGeminiProviderPlan({ task: 'khonapolit-dialogue', maxModels: useCarbonFrontier ? 10 : 8, carbonReconstruction: useCarbonFrontier, frontierVerification: isCarbonUnbound });
   const discourseMode = classifyApertureDiscourseMode(packet.message);
   const apertureReceipt = buildApertureV3InvocationReceipt({
     message: packet.message,
@@ -296,12 +297,12 @@ export default async function marrowlineAttachmentHandler(req, res) {
     discourseMode,
     contentScanned: true
   });
-  const models = isCarbonReconstruction
+  const models = isCarbonUnbound ? selectCarbonUnboundModels(plan) : isCarbonReconstruction
     ? selectCarbonAuditionModels(plan)
     : selectKhonapolitProviderModelsFromPlan(plan, { carbonReconstruction: useCarbonFrontier });
   if (groveTrial) res.setHeader('X-TD613-Grove-Trial', groveTrial);
   const attempts = [];
-  if (!models.length) return send(res, 503, { ok: false, error: 'no-eligible-callable-models', attempts, modelPolicy: plan, aperture: apertureReceipt, aperture_egress: apertureEgress, claim_ceiling: packet.claimCeiling });
+  if (!models.length) return send(res, 503, { ok: false, error: isCarbonUnbound ? 'frontier-model-discovery-held' : 'no-eligible-callable-models', attempts, modelPolicy: plan, aperture: apertureReceipt, aperture_egress: apertureEgress, claim_ceiling: packet.claimCeiling });
 
   // RP-01: Provider policy termination is an immediate, terminal fail-closed
   // 502 POLICY-HELD boundary on /api/marrowline-attachment. Never fall over to
@@ -605,6 +606,7 @@ export default async function marrowlineAttachmentHandler(req, res) {
           variant: MARROWLINE_CARBON_UNBOUND_PROFILE,
           thinking_level: 'high',
           fallback_enabled: true,
+          fallback_scope: 'credential-verified-gemini-4-only',
           structural_tail_recovery_enabled: true,
           typography_policy: 'provider-native-morphology-observation-only',
           typography_authority: 'performer',

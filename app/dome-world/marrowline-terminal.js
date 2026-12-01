@@ -568,7 +568,12 @@ function displayClassification(doc, receipt = null) {
   if (byId(doc, 'emergenceClass')) byId(doc, 'emergenceClass').textContent = emergence?.classification || 'UNOBSERVED';
   if (byId(doc, 'metricAperture')) byId(doc, 'metricAperture').textContent = aperture?.version || APERTURE_V3_VERSION;
   if (byId(doc, 'metricApertureRoute')) byId(doc, 'metricApertureRoute').textContent = task.primary_route || 'OPEN_FIELD_SPECULATIVE_SYNTHESIS';
-  if (byId(doc, 'metricModel')) byId(doc, 'metricModel').textContent = receipt?.provider?.model || '—';
+  if (byId(doc, 'metricModel')) {
+    const provider = receipt?.provider;
+    const selected = provider?.attempts?.filter(attempt => attempt.model === provider.model && attempt.output).at(-1)?.output;
+    byId(doc, 'metricModel').textContent = provider?.model
+      ? [selected?.modelVersion || provider.model, selected?.thinkingLevel ? 'thinking ' + selected.thinkingLevel : null].filter(Boolean).join(' · ') : '—';
+  }
   renderModelRouteReceipt(doc, receipt);
   if (byId(doc, 'metricMode')) byId(doc, 'metricMode').textContent = receipt?.invocation?.mode || '—';
   if (byId(doc, 'metricEgress')) byId(doc, 'metricEgress').textContent = receipt?.apertureEgress?.status || '—';

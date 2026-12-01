@@ -49,7 +49,8 @@ import {
 } from '../server/gemini-model-registry.js';
 import {
   clearGeminiModelState,
-  resolveGeminiModelPlan
+  resolveGeminiModelPlan,
+  resolveGeminiProviderPlan
 } from '../server/gemini-model-policy.js';
 import khonapolitHandler, {
   GEMINI_4_SINGLE_SEAT_INITIAL_TIMEOUT_MS,
@@ -61,7 +62,8 @@ import khonapolitHandler, {
   marrowlineAuthoredStreamDeadlineMs,
   readGeminiSse,
   selectKhonapolitProviderModelsFromPlan,
-  selectCarbonAuditionModels
+  selectCarbonAuditionModels,
+  selectCarbonUnboundModels
 } from '../server/khonapolit-quality.js';
 import marrowlineAttachmentHandler, {
   MARROWLINE_ATTACHMENT_SCHEMA,
@@ -1229,4 +1231,32 @@ test('Offline deterministic completion witnesses: continuation past 85s/165s, ST
       }
     }
   }
+});
+
+
+test('Carbon Unbound recovers exact credential metadata without treating an invalid catalog as complete or admitting Flash', async () => {
+  clearGeminiModelState();
+  const broken = async () => ({ ok: false, complete: false, status: 502, error: 'malformed-model-list-entry', models: [] });
+  let probes = 0;
+  const verifyModels = async key => {
+    assert.equal(key, 'offline-fixture');
+    probes++;
+    const at = Date.now();
+    return [{ model: 'gemini-4-argon', scope: 'individual-model-metadata', ok: true, generateContent: true, observedAt: at, expiresAt: at + 60000 }];
+  };
+  const opts = { task: 'khonapolit-dialogue', env: { GEMINI_API_KEY: 'offline-fixture' }, carbonReconstruction: true, listModels: broken, verifyModels };
+  const recovered = await resolveGeminiProviderPlan({ ...opts, frontierVerification: true });
+  assert.equal(recovered.providerDiscovery.initial.ok, false);
+  assert.equal(recovered.providerDiscovery.refreshed.ok, false);
+  assert.deepEqual(selectCarbonUnboundModels(recovered), ['gemini-4-argon']);
+  assert.equal(probes, 1);
+  const ordinary = await resolveGeminiProviderPlan(opts);
+  assert.deepEqual(selectCarbonUnboundModels(ordinary), []);
+  assert.equal(probes, 1);
+  const denied = await resolveGeminiProviderPlan({ ...opts, frontierVerification: true, verifyModels: async () => [] });
+  assert.deepEqual(selectCarbonUnboundModels(denied), []);
+  const now = Date.now();
+  const flash = resolveGeminiModelPlan({ task: 'khonapolit-dialogue', carbonReconstruction: true,
+    providerListing: { ok: true, complete: true, models: ['gemini-3.8-flash'], observedAt: now, expiresAt: now + 60000 } });
+  assert.deepEqual(selectCarbonUnboundModels(flash), []);
 });

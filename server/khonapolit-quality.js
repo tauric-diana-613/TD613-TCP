@@ -409,6 +409,15 @@ export function selectKhonapolitProviderModelsFromPlan(plan = {}, { historicalGr
 // length; scoring may inspect a stripped *copy* but must never alter bytes.
 // Audition authority is narrower than the resilience planner: only a currently
 // callable, credential-listed Gemini 4 seat, with no legacy or cooling probes.
+export function selectCarbonUnboundModels(plan = {}) {
+  const callable = new Set(plan.callableModels || []);
+  return MARROWLINE_CARBON_RECONSTRUCTION_MODEL_ORDER.filter(model =>
+    isGemini4FrontierModel(model) && callable.has(model) &&
+    plan.rows?.some(row => row.model === model && row.eligibility?.eligible === true &&
+      row.eligibility?.providerObservationFresh === true && row.state?.mayCall === true)
+  );
+}
+
 export function selectCarbonAuditionModels(plan = {}) {
   const callable = new Set(plan.callableModels || []);
   return MARROWLINE_CARBON_RECONSTRUCTION_MODEL_ORDER.filter(model =>
@@ -1420,7 +1429,7 @@ export default async function handler(req, res) {
   const useCarbonFrontier = isCarbonReconstruction || isCarbonUnbound;
   const resolvedThreadSeed = safe(body?.threadSeed) || safe(packet.history?.[0]?.text) || packet.message;
   plan = await resolveGeminiProviderPlan({ task: 'khonapolit-dialogue',
-    maxModels: useCarbonFrontier ? 10 : 8, carbonReconstruction: useCarbonFrontier });
+    maxModels: useCarbonFrontier ? 10 : 8, carbonReconstruction: useCarbonFrontier, frontierVerification: isCarbonUnbound });
   res.__td613GroveTrial = Object.freeze({
     id: groveTrial || 'off',
     active: Boolean(groveTrial),
@@ -1463,7 +1472,7 @@ export default async function handler(req, res) {
   const isHistoricalGrove = groveTrial === MARROWLINE_HISTORICAL_TRIAL_ID;
   const isArtisticRestorationV2 = groveTrial === MARROWLINE_ARTISTIC_RESTORATION_V2_TRIAL_ID;
   const isArtisticRestoration = groveTrial === MARROWLINE_ARTISTIC_RESTORATION_TRIAL_ID || isArtisticRestorationV2;
-  const providerModels = isCarbonReconstruction ? selectCarbonAuditionModels(plan) : selectKhonapolitProviderModelsFromPlan(plan, {
+  const providerModels = isCarbonUnbound ? selectCarbonUnboundModels(plan) : isCarbonReconstruction ? selectCarbonAuditionModels(plan) : selectKhonapolitProviderModelsFromPlan(plan, {
     restoredGrove: isHistoricalGrove,
     artisticRestoration: isArtisticRestoration,
     carbonReconstruction: useCarbonFrontier
@@ -1520,6 +1529,7 @@ export default async function handler(req, res) {
       eligible_model_order: [...models],
       thinking_level: 'high',
       fallback_enabled: true,
+      fallback_scope: 'credential-verified-gemini-4-only',
       structural_tail_recovery_enabled: true,
       admission_policy: 'both-voices-absent-held-after-bounded-recovery',
       typography_policy: 'provider-native-morphology-observation-only',
@@ -1868,7 +1878,7 @@ export default async function handler(req, res) {
   if (!models.length) {
     return send(res, 503, {
       ok: false,
-      error: 'no-eligible-callable-models',
+      error: isCarbonUnbound ? 'frontier-model-discovery-held' : 'no-eligible-callable-models',
       attempts,
       clientQuotaCooldownHints: [...clientQuotaCooldown.models],
       modelPolicy: plan,

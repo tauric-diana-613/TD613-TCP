@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { verifyGeminiFrontierModels } from '../server/gemini-model-discovery.js';
 import { listGeminiGenerateContentModels as list } from '../server/gemini-model-policy.js';
 
 const row = id => ({ name: `models/${id}`, supportedGenerationMethods: ['generateContent'] });
@@ -73,3 +74,26 @@ releaseOld(response({ models: [row('superseded')] }));
 await old;
 assert.equal((await list('fixture-concurrent', { fetchImpl: concurrent, at: 1002 })).ok, false);
 console.log('gemini-model-discovery.test.mjs passed');
+
+
+const metaCalls = [];
+const metadata = await verifyGeminiFrontierModels('fixture-secret', { at: 1000, fetchImpl: async (url, init) => {
+  metaCalls.push(url);
+  assert.equal(init.method, 'GET');
+  assert.equal(init.headers['x-goog-api-key'], 'fixture-secret');
+  assert.equal(new URL(url).search, '');
+  const id = url.split('/').at(-1);
+  if (id === 'gemini-4-carbon') return response(row(id));
+  if (id === 'gemini-4-neon') return response(row('gemini-4-carbon'));
+  if (id === 'gemini-4-argon') return response({ name: 'models/' + id, supportedGenerationMethods: ['embedContent'] });
+  return response({}, 403);
+}});
+assert.equal(metaCalls.length, 4);
+assert.deepEqual(metadata.filter(x => x.ok).map(x => x.model), ['gemini-4-carbon']);
+assert.equal(JSON.stringify(metadata).includes('fixture-secret'), false);
+const bounded = await verifyGeminiFrontierModels('fixture-secret', { timeoutMs: 20, fetchImpl: async url =>
+  url.endsWith('gemini-4-carbon') ? response(row('gemini-4-carbon')) : new Promise(() => {})
+});
+assert.deepEqual(bounded.filter(x => x.ok).map(x => x.model), ['gemini-4-carbon']);
+assert.equal(bounded.filter(x => x.status === 408).length, 3);
+assert.deepEqual(await verifyGeminiFrontierModels('', { fetchImpl: () => { throw Error('unexpected'); } }), []);
