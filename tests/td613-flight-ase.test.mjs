@@ -54,7 +54,7 @@ assert.equal(build(), '', 'name alone must never create a closing invocation');
 
 const originalCwd = process.cwd();
 try {
-  process.chdir(new URL('../tests/', import.meta.url));
+  process.chdir(fs.realpathSync(new URL('../tests/', import.meta.url)));
 for (const ua of ['Desktop', 'Android']) {
   const response = { headers: {}, setHeader(k,v) { this.headers[k] = v; }, status(code) { this.code = code; return this; }, send(body) { this.body = body; return this; } };
   await flightHandler({ headers: { 'user-agent': ua } }, response);
