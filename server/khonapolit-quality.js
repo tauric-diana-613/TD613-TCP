@@ -687,7 +687,7 @@ export function buildGeminiRequest(packet = {}, apertureReceipt = {}, model = ''
       taskGuidance,
       relayAddendum: buildRelaySystemAddendum(apertureReceipt),
       relayCue: currentTurnRelayCue(),
-      nativeProsodyFreedom: !isCarbonUnbound && historicalProsodyFreedom === true
+      nativeProsodyFreedom: historicalProsodyFreedom === true && !isCarbonUnbound
     })
     : null;
   const isCarbonReconstruction = groveTrial === MARROWLINE_CARBON_RECONSTRUCTION_TRIAL_ID;
