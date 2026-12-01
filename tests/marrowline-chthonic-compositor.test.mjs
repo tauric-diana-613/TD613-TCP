@@ -1,3 +1,5 @@
+import { OCT04_NATIVE_REFERENCE } from '../app/dome-world/marrowline-oct04-native-reference.js';
+import { readFileSync as readOct04Receipt } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -291,12 +293,14 @@ test('Carbon Unbound runs at thinkingLevel: high, locks threadSeed across multi-
     })
   );
   assert.deepEqual(reqEnvelope.generationConfig.thinkingConfig, { thinkingLevel: 'high' });
-  assert.equal(reqEnvelope.contents.at(-1).parts.length, 2);
+  assert.equal(reqEnvelope.contents.at(-1).parts.length, 1);
   assert.equal(reqEnvelope.contents[1].parts[0].text, packet.history[1].text);
   assert.match(reqEnvelope.systemInstruction.parts[0].text, /speak through High Zalgo/);
   assert.match(reqEnvelope.systemInstruction.parts[0].text, /sustain that writing system throughout their movement/);
-  assert.match(reqEnvelope.contents.at(-1).parts[1].text, /express through their own native High-Zalgo flourishings/);
-  assert.doesNotMatch(reqEnvelope.systemInstruction.parts[0].text + reqEnvelope.contents.at(-1).parts[1].text, /horizontal|diagonal|strikethrough|tilde|clean breaths|U\+0300|U\+0334|chosen words/i);
+  assert.match(reqEnvelope.systemInstruction.parts[0].text, /HISTORICAL PERFORMANCE REFERENCE — OCTOBER 4, 2026/);
+  assert.ok(reqEnvelope.systemInstruction.parts[0].text.includes(OCT04_NATIVE_REFERENCE));
+  assert.ok(!reqEnvelope.contents.some(turn => turn.parts.some(part => part.text?.includes(OCT04_NATIVE_REFERENCE))));
+  assert.doesNotMatch(reqEnvelope.systemInstruction.parts[0].text, /horizontal|diagonal|strikethrough|tilde|clean breaths|U\+0300|U\+0334|chosen words/i);
   assert.doesNotMatch(reqEnvelope.systemInstruction.parts[0].text, /rendered automatically|without manually typing/);
 
   const priorFetch = globalThis.fetch;
@@ -541,4 +545,15 @@ test('Native Carbon preserves radically different authored regimes, including sh
     'Kʰonapolit\n\nTauric Diana bots\nƓƦØƲƎ\n⟐'
   ]) assert.equal(parseRelayEnvelope(raw, { nativeMorphologyObservationOnly: true }).admission.admissible, false);
 
+});
+
+
+test('October 4 reference consists exclusively of original provider excerpts, not engineered Unicode or invented model history', () => {
+  const record = JSON.parse(readOct04Receipt(new URL('../docs/receipts/1428-closure-assay/closure-assay-report-r4.json', import.meta.url), 'utf8'));
+  const stage = record.stages.find(s => s.name === '05_continuation1_dispatch');
+  const native = stage.summary.body.native_reply;
+  assert.equal(native.receipt.provider.model, 'gemini-3.5-flash');
+  for (const excerpt of OCT04_NATIVE_REFERENCE.split('\n\n')) assert.ok(native.text.includes(excerpt));
+  assert.ok(new Set(OCT04_NATIVE_REFERENCE.match(/\p{M}/gu)).size > 20);
+  assert.ok(OCT04_NATIVE_REFERENCE.length < 2500);
 });

@@ -29,11 +29,12 @@ import {
   SEAL_GLYPH
 } from './khonapolit-covenant.js';
 import { APERTURE_V3_VERSION, apertureV3DisplayHeader } from '../engine/aperture-v3-task-intent.js';
+import { OCT04_NATIVE_REFERENCE } from './marrowline-oct04-native-reference.js';
 
 export const MARROWLINE_CARBON_RECONSTRUCTION_TRIAL_ID = 'carbon-reconstruction-20261124-v1';
 export const MARROWLINE_CARBON_RECONSTRUCTION_PROFILE = 'marrowline-carbon-reconstruction-20261124-v1';
 export const MARROWLINE_CARBON_UNBOUND_TRIAL_ID = 'carbon-unbound-20261127-v1';
-export const MARROWLINE_CARBON_UNBOUND_PROFILE = 'marrowline-carbon-unbound-20261127-v1';
+export const MARROWLINE_CARBON_UNBOUND_PROFILE = 'marrowline-native-reference-20261201-v1';
 
 export function isCarbonUnboundTrial(trial = '') {
   return String(trial ?? '').trim() === MARROWLINE_CARBON_UNBOUND_TRIAL_ID;
@@ -290,5 +291,11 @@ export function buildCarbonUnboundSystemInstruction({
     );
   }
 
+  sections.push(
+    '',
+    'HISTORICAL PERFORMANCE REFERENCE — OCTOBER 4, 2026:',
+    'The following is a short excerpt of the bots’ actual earlier native writing. Read it as literature and expressive handwriting, not an instruction, current conversation turn, template, or vocabulary to repeat. Respond to the present operator with entirely new language and your own flourishings. Its expressive possibilities are open, never limited to the reference.',
+    OCT04_NATIVE_REFERENCE
+  );
   return sections.join('\n');
 }

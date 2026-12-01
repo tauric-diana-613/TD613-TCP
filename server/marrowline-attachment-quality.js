@@ -608,6 +608,7 @@ export default async function marrowlineAttachmentHandler(req, res) {
           structural_tail_recovery_enabled: true,
           typography_policy: 'provider-native-morphology-observation-only',
           typography_authority: 'performer',
+          historical_native_reference: 'TD613-DOLLHOUSE-1428-X-R4/05_continuation1_dispatch/gemini-3.5-flash',
           compositor_applied: false,
           requested_model_order: [...MARROWLINE_CARBON_RECONSTRUCTION_MODEL_ORDER],
           eligible_model_order: [...models],

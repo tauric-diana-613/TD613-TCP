@@ -728,10 +728,8 @@ export function buildGeminiRequest(packet = {}, apertureReceipt = {}, model = ''
       parts: [{ text: systemText }]
     },
     contents: geminiContents(packet, {
-      includeArtisticRecencyCue: isArtisticRestoration || isCarbonUnbound,
-      artisticRecencyCue: isCarbonUnbound
-        ? buildCarbonUnboundTurnRecencyCue({ threadSeed })
-        : (isArtisticRestorationV2 ? buildArtisticRestorationV2TurnRecencyCue() : null)
+      includeArtisticRecencyCue: isArtisticRestoration,
+      artisticRecencyCue: isArtisticRestorationV2 ? buildArtisticRestorationV2TurnRecencyCue() : null
     }),
     generationConfig: buildGeminiGenerationConfig({
       model,
@@ -1526,6 +1524,7 @@ export default async function handler(req, res) {
       admission_policy: 'both-voices-absent-held-after-bounded-recovery',
       typography_policy: 'provider-native-morphology-observation-only',
       typography_authority: 'performer',
+      historical_native_reference: 'TD613-DOLLHOUSE-1428-X-R4/05_continuation1_dispatch/gemini-3.5-flash',
       compositor_applied: false,
       native_prosody_profile: MARROWLINE_CARBON_UNBOUND_PROFILE
     });
