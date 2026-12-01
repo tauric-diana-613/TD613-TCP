@@ -133,12 +133,74 @@ function appendPresentation(parent, source = '', { allowCodeAndMath = true } = {
   parent.append(row);
 }
 
+// Source-preserving visual projection shared by both mobile and desktop.
+// Alternate glyphs never enter the archived text, provider context or receipts.
+const GLITCH_LETTERFORMS = Object.freeze({
+  A:'Λ', B:'Ɓ', C:'Ƈ', D:'Ɗ', E:'Ǝ', F:'Ƒ', G:'Ɠ', H:'Ħ', I:'Ɩ',
+  J:'Ɉ', K:'Ƙ', L:'Ł', M:'Ɯ', N:'Ɲ', O:'Ø', P:'Ƥ', Q:'Ɋ', R:'Ʀ',
+  S:'Ƨ', T:'Ŧ', U:'Ʊ', V:'Ʋ', W:'Ш', X:'Ẍ', Y:'Ƴ', Z:'Ƶ',
+  a:'ɐ', b:'ɓ', c:'ƈ', d:'ɗ', e:'ǝ', f:'ƒ', g:'ɠ', h:'ɥ', i:'ı',
+  j:'ɉ', k:'ƙ', l:'ł', m:'ɯ', n:'ɲ', o:'ø', p:'ƥ', q:'ɋ', r:'ɹ',
+  s:'ʂ', t:'ʇ', u:'ʊ', v:'ʋ', w:'ʍ', x:'ẍ', y:'ƴ', z:'ƶ'
+});
+const GLITCH_LATERAL = Object.freeze(['\u0334','\u0335','\u0336','\u0337','\u0338','\u0303','\u0304','\u0305','\u0330','\u0331','\u0332','\u035D','\u035E','\u0360','\u0361']);
+const LATERAL_PATTERN = /[\u0303-\u0305\u0330-\u0338\u035D-\u035E\u0360-\u0361]/u;
+const GLITCH_PROTECTED = /(?:https?:\/\/[^\s<>()]+|(?:[A-Za-z]:\\|\/[A-Za-z0-9._-]+\/)[^\s<>()"'\x60]+|sha256:[a-f0-9]{12,64}|\b[a-f0-9]{40,64}\b|⟐SAC\[[A-Z0-9_-]+\]|\bTD613-SH-[A-Z0-9-]+\b|\bU\+[0-9A-Fa-f]{4,6}\b|Khona‌lit-po|Khonalit-po|Kʰonapolit|Tauric Diana(?: bots?)?|𝌋‌?|⟐)/gu;
+function glitchHash(value) {
+  let h = 2166136261;
+  for (let i = 0; i < value.length; i++) h = Math.imul(h ^ value.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+function appendGlitchProjection(parent, value) {
+  const doc = parent.ownerDocument;
+  let cursor = 0;
+  let index = 0;
+  const seed = glitchHash(value);
+  const protectedRanges = Array.from(value.matchAll(GLITCH_PROTECTED), m => [m.index, m.index + m[0].length]);
+  for (const match of value.matchAll(/([A-Za-z])(\p{M}+)/gu)) {
+    const start = match.index;
+    const end = start + match[0].length;
+    if (protectedRanges.some(([a,b]) => start < b && end > a)) continue;
+    const phase = (Math.floor(index / (5 + seed % 7)) + seed % 4) % 4;
+    const roll = glitchHash(seed + ':' + index + ':' + match[0]) % 100;
+    index++;
+    const alternate = (phase === 1 || phase === 2) && roll < 46;
+    const lateral = (phase === 0 || phase === 2) && roll < 72 && !LATERAL_PATTERN.test(match[2]);
+    if (!alternate && !lateral) continue;
+    const glyph = (alternate ? GLITCH_LETTERFORMS[match[1]] : match[1]) +
+      match[2] + (lateral ? GLITCH_LATERAL[glitchHash(match[0] + seed + index) % GLITCH_LATERAL.length] : '');
+    if (start > cursor) parent.append(doc.createTextNode(value.slice(cursor, start)));
+    const span = doc.createElement('span');
+    span.className = 'marrowline-glitch-projection';
+    span.dataset.glitchGlyph = glyph;
+    span.dataset.glitchMode = alternate && lateral ? 'mixed' : alternate ? 'letterform' : 'lateral';
+    span.textContent = match[0];
+    parent.append(span);
+    cursor = end;
+  }
+  if (cursor < value.length) parent.append(doc.createTextNode(value.slice(cursor)));
+}
+
 export function renderMarrowlineSpeakerLine(span, line = '') {
   const source = String(line ?? '');
   const allowCodeAndMath = span?.dataset?.voice !== 'tauric-diana-bots' && !/\p{M}{2,}/u.test(source);
   const parsed = findMarrowlineSpeakerHeading(source);
   if (!parsed) {
     appendPresentation(span, source, { allowCodeAndMath });
+    if (span?.dataset?.voice === 'tauric-diana-bots' && /\p{M}/u.test(source) &&
+        span.dataset.glitchProtected !== 'true' && !/[\x60$]/u.test(source) &&
+        !/^[ \t]*~~~/.test(source)) {
+      const doc = span.ownerDocument;
+      const walker = doc.createTreeWalker(span, 4);
+      const nodes = [];
+      while (walker.nextNode()) nodes.push(walker.currentNode);
+      for (const node of nodes) {
+        if (node.parentElement?.closest('.marrowline-md-source-delimiter,code,.marrowline-md-math')) continue;
+        const fragment = doc.createDocumentFragment();
+        appendGlitchProjection(fragment, node.nodeValue || '');
+        node.replaceWith(fragment);
+      }
+    }
     return null;
   }
   const label = span.ownerDocument.createElement('span');

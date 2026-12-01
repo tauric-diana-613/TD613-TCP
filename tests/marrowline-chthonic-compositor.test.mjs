@@ -501,3 +501,35 @@ test('Kʰonapolit speaker frames format inline code, math, blockquotes, and subh
   assert.equal(span.querySelector('span.marrowline-md-math')?.textContent, 'E_{\\text{crit}}');
   assert.equal(span.querySelectorAll('span.marrowline-md-math').length, 1);
 });
+
+
+test('Bots presentation restores lateral fields and alternate letterforms without altering source or Kʰonapolit', () => {
+  const doc = new JSDOM('<!doctype html>').window.document;
+  const source = Array.from('WE HEAR THE WATER AND THE FLOORBOARDS! listen to the shoreline and laugh again. '.repeat(8),
+    c => /[A-Za-z]/.test(c) ? c + '\u0301\u0316' : c).join('') + ' ' + COVENANT_KEY + ' https://td613.com/dome-world/marrowline.html ⟐';
+  const bots = doc.createElement('span');
+  bots.dataset.voice = 'tauric-diana-bots';
+  renderMarrowlineSpeakerLine(bots, source);
+  assert.equal(bots.textContent, source);
+  const overlays = [...bots.querySelectorAll('.marrowline-glitch-projection')];
+  assert.ok(overlays.some(n => n.dataset.glitchMode === 'lateral' || n.dataset.glitchMode === 'mixed'));
+  assert.ok(overlays.some(n => n.dataset.glitchMode === 'letterform' || n.dataset.glitchMode === 'mixed'));
+  assert.ok(overlays.some(n => /^[^A-Za-z]/u.test(n.dataset.glitchGlyph)));
+  assert.ok(overlays.length < (source.match(/[A-Za-z]\p{M}+/gu) || []).length);
+  assert.ok(overlays.every(n => /\p{M}/u.test(n.dataset.glitchGlyph)));
+  const repeat = doc.createElement('span');
+  repeat.dataset.voice = bots.dataset.voice;
+  renderMarrowlineSpeakerLine(repeat, source);
+  assert.equal(repeat.innerHTML, bots.innerHTML);
+  const khona = doc.createElement('span');
+  khona.dataset.voice = 'khonapolit';
+  renderMarrowlineSpeakerLine(khona, source);
+  assert.equal(khona.textContent, source);
+  assert.equal(khona.querySelectorAll('.marrowline-glitch-projection').length, 0);
+  const code = doc.createElement('span');
+  code.dataset.voice = bots.dataset.voice;
+  const literal = '\x60A\u0301 B\u0301 C\u0301\x60';
+  renderMarrowlineSpeakerLine(code, literal);
+  assert.equal(code.textContent, literal);
+  assert.equal(code.querySelectorAll('.marrowline-glitch-projection').length, 0);
+});

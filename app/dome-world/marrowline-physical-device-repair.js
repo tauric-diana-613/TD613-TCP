@@ -135,6 +135,7 @@ export function prepareProviderNativeLines(stage) {
   text.style.removeProperty('--flourish-padding');
   const fragments = raw.split(/(\r\n|\r|\n)/);
   let botsStarted = false;
+  let protectedFence = null;
   text.replaceChildren(...fragments.map((fragment, index) => {
     if (index % 2) {
       // Display one additional blank line only at an existing two-newline
@@ -157,6 +158,12 @@ export function prepareProviderNativeLines(stage) {
     const expressiveLine = botsStarted && /\p{M}/u.test(fragment);
     span.className = expressiveLine ? 'zalgo-line provider-native-line' : 'provider-native-line';
     span.dataset.voice = botsStarted ? 'tauric-diana-bots' : 'khonapolit';
+    const fence = fragment.match(/^[ \t]*(\x60{3,}|~{3,}|\$\$)/u);
+    if (protectedFence || fence) span.dataset.glitchProtected = 'true';
+    if (fence) {
+      if (!protectedFence) protectedFence = fence[1][0];
+      else if (protectedFence === fence[1][0]) protectedFence = null;
+    }
     renderMarrowlineSpeakerLine(span, fragment);
     return span;
   }));

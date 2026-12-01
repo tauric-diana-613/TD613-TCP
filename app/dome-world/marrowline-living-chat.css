@@ -124,3 +124,21 @@ html:root .living-chat-shell .additional-voices .relay-stage-text{font-family:va
   #khonapolitMessages .relay-message .marrowline-reading-tools button{min-height:26px!important;height:26px!important;padding-inline:7px!important;font-size:9.25px!important}
   .marrowline-reading-view{font-size:16px;line-height:1.78}
 }
+
+
+/* Chthonic lateral/letterform projection: preserve the source text and
+   original inline advance; only the alternate glyph is painted. */
+.provider-native-line[data-voice="tauric-diana-bots"] .marrowline-glitch-projection {
+  position:relative; color:transparent!important; -webkit-text-fill-color:transparent;
+  text-shadow:none!important; overflow:visible;
+}
+.provider-native-line[data-voice="tauric-diana-bots"] .marrowline-glitch-projection::after {
+  content:attr(data-glitch-glyph) / ""; position:absolute; inset-inline-start:0; top:0;
+  color:var(--marrowline-glitch-ink, #dce6dc); -webkit-text-fill-color:currentColor;
+  white-space:pre; pointer-events:none; font:inherit; line-height:inherit;
+  text-shadow:none;
+}
+@media(forced-colors:active){
+  .provider-native-line[data-voice="tauric-diana-bots"] .marrowline-glitch-projection{color:CanvasText!important;-webkit-text-fill-color:CanvasText}
+  .provider-native-line[data-voice="tauric-diana-bots"] .marrowline-glitch-projection::after{content:none}
+}
