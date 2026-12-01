@@ -64,8 +64,11 @@ import {
   MARROWLINE_ARTISTIC_RESTORATION_MODEL_ORDER,
   MARROWLINE_CARBON_RECONSTRUCTION_TRIAL_ID,
   MARROWLINE_CARBON_RECONSTRUCTION_PROFILE,
+  MARROWLINE_CARBON_UNBOUND_TRIAL_ID,
+  MARROWLINE_CARBON_UNBOUND_PROFILE,
   MARROWLINE_CARBON_RECONSTRUCTION_MODEL_ORDER,
   isGemini4FrontierModel,
+  isCarbonUnboundTrial,
   buildHistoricalGroveSystemInstruction,
   buildHistoricalGroveDramaturgyCandidate,
   buildHistoricalGroveVerticalUnprimedCandidate,
@@ -74,8 +77,15 @@ import {
   buildArtisticRestorationTurnRecencyCue,
   buildArtisticRestorationV2SystemInstruction,
   buildArtisticRestorationV2TurnRecencyCue,
-  buildCarbonReconstructionSystemInstruction
+  buildCarbonReconstructionSystemInstruction,
+  buildCarbonUnboundSystemInstruction,
+  buildCarbonUnboundTurnRecencyCue
 } from '../app/dome-world/marrowline-historical-grove.js';
+import {
+  MARROWLINE_CHTHONIC_COMPOSITOR_VERSION,
+  composeMarrowlineChthonicTransmission,
+  projectMarrowlineHistoryForProvider
+} from '../app/dome-world/marrowline-chthonic-compositor.js';
 import {
   MARROWLINE_GROVE_TRIAL_ID,
   selectMarrowlineGroveTrial,
@@ -436,6 +446,7 @@ export function allocateKhonapolitAttemptTimeout({
   fairShare = false,
   model = '',
   singleSeatAudition = false,
+  unboundRunway = false,
   streamed = true
 } = {}) {
   const remaining = Math.max(0, Math.floor(Number(remainingMs) || 0));
@@ -455,6 +466,10 @@ export function allocateKhonapolitAttemptTimeout({
       ? GEMINI_4_SINGLE_SEAT_INITIAL_TIMEOUT_MS
       : GEMINI_4_SINGLE_SEAT_UNARY_TIMEOUT_MS;
     return Math.min(singleSeatCap, remaining);
+  }
+  if (unboundRunway && normalizedModel === 'gemini-4-carbon' && position === 0) {
+    const reserve = totalSeats > 1 ? 55000 : 0;
+    return Math.min(125000, Math.max(1, remaining - reserve));
   }
   // Preserve exact primary-seat Argon runway semantics when Argon opens a multi-seat
   // cascade, while scaling multi-seat Gemini 4 cascades by remaining seats so later
@@ -614,22 +629,20 @@ function currentTurnRelayCue() {
   ].join('\n');
 }
 
-function geminiContents(packet = {}, { includeArtisticRecencyCue = false, artisticRecencyCue = null } = {}) {
-  // Conversation history is evidence, not a local style-training surface.
-  // Never rewrite a prior model turn before returning it to Gemini. In
-  // particular, stripping combining marks from a weak Tauric Diana reply would
-  // fabricate a plain-text model exemplar that never existed on the human
-  // surface and can recursively reinforce the failure on later turns.
+function geminiContents(packet = {}, { includeArtisticRecencyCue = false, artisticRecencyCue = null, projectHistory = false } = {}) {
+  // Legacy comparators retain raw prior model turns; Carbon Unbound projects prior
+  // model turns into clean prose + prosodic contour memory so multi-turn chats
+  // neither spend ~10,000 BPE combining-mark tokens per turn nor induce cyclic loops.
   const history = packet.history.map((entry) => ({
     role: entry.role,
-    parts: [{ text: entry.role === 'user' ? frameMarrowlineUserTurn(entry.text) : entry.text }]
+    parts: [{
+      text: entry.role === 'user'
+        ? frameMarrowlineUserTurn(entry.text)
+        : (projectHistory ? projectMarrowlineHistoryForProvider(entry.text) : entry.text)
+    }]
   }));
   // The conversational ingress and seal frame the provider-bound user turn.
   // Original user bytes remain in the visible local transcript and receipt.
-  // When artistic restoration is active, keep the operator's framed bytes in
-  // their own first part and attach a compact turn-recency performance reminder
-  // as an adjacent second part (restoring the Sep 26 pre-#1354 recency geometry
-  // without mutating the operator's visible text or history).
   const userParts = [{ text: frameMarrowlineUserTurn(packet.message) }];
   if (includeArtisticRecencyCue) {
     userParts.push({ text: artisticRecencyCue || buildArtisticRestorationTurnRecencyCue() });
@@ -640,9 +653,16 @@ function geminiContents(packet = {}, { includeArtisticRecencyCue = false, artist
   }];
 }
 
-function khonapolitReasoning(model = '', { fallback = false } = {}) {
+function khonapolitReasoning(model = '', { fallback = false, groveTrial = null } = {}) {
+  void fallback;
   if (!qualityEnvelope(model)) return null;
-  if (isGemini4FrontierModel(model)) return { level: 'medium' };
+  const normalized = String(model ?? '').trim().replace(/^models\//, '');
+  if (isGemini4FrontierModel(normalized)) {
+    if (isCarbonUnboundTrial(groveTrial) && normalized !== 'gemini-4-hydrogen') {
+      return { level: 'high', allowGeneration4High: true };
+    }
+    return { level: 'medium' };
+  }
   return {
     // Fallback means transport position, not permission to lower the requested reasoning level.
     level: 'high'
@@ -673,6 +693,7 @@ export function buildGeminiRequest(packet = {}, apertureReceipt = {}, model = ''
       nativeProsodyFreedom: historicalProsodyFreedom === true
     })
     : null;
+  const isCarbonUnbound = isCarbonUnboundTrial(groveTrial);
   const isCarbonReconstruction = groveTrial === MARROWLINE_CARBON_RECONSTRUCTION_TRIAL_ID;
   const isArtisticRestorationV2 = groveTrial === MARROWLINE_ARTISTIC_RESTORATION_V2_TRIAL_ID;
   const isArtisticRestoration = groveTrial === MARROWLINE_ARTISTIC_RESTORATION_TRIAL_ID || isArtisticRestorationV2;
@@ -682,13 +703,15 @@ export function buildGeminiRequest(packet = {}, apertureReceipt = {}, model = ''
     relayAddendum: buildRelaySystemAddendum(apertureReceipt),
     relayCue: currentTurnRelayCue()
   };
-  const systemText = isCarbonReconstruction
-    ? buildCarbonReconstructionSystemInstruction({ packet, apertureReceipt })
-    : isArtisticRestorationV2
-      ? buildArtisticRestorationV2SystemInstruction(artisticInput)
-      : isArtisticRestoration
-        ? buildArtisticRestorationSystemInstruction(artisticInput)
-        : groveTrial === MARROWLINE_HISTORICAL_TRIAL_ID
+  const systemText = isCarbonUnbound
+    ? buildCarbonUnboundSystemInstruction({ packet, apertureReceipt })
+    : isCarbonReconstruction
+      ? buildCarbonReconstructionSystemInstruction({ packet, apertureReceipt })
+      : isArtisticRestorationV2
+        ? buildArtisticRestorationV2SystemInstruction(artisticInput)
+        : isArtisticRestoration
+          ? buildArtisticRestorationSystemInstruction(artisticInput)
+          : groveTrial === MARROWLINE_HISTORICAL_TRIAL_ID
       ? (historicalLexicalDeprimedCandidate === true
         ? buildHistoricalGroveLexicalDeprimedCandidate(historicalBase)
         : historicalVerticalUnprimedCandidate === true
@@ -709,8 +732,11 @@ export function buildGeminiRequest(packet = {}, apertureReceipt = {}, model = ''
       parts: [{ text: systemText }]
     },
     contents: geminiContents(packet, {
-      includeArtisticRecencyCue: isArtisticRestoration,
-      artisticRecencyCue: isArtisticRestorationV2 ? buildArtisticRestorationV2TurnRecencyCue() : null
+      includeArtisticRecencyCue: isArtisticRestoration || isCarbonUnbound,
+      artisticRecencyCue: isCarbonUnbound
+        ? buildCarbonUnboundTurnRecencyCue()
+        : (isArtisticRestorationV2 ? buildArtisticRestorationV2TurnRecencyCue() : null),
+      projectHistory: isCarbonUnbound
     }),
     generationConfig: buildGeminiGenerationConfig({
       model,
@@ -722,7 +748,7 @@ export function buildGeminiRequest(packet = {}, apertureReceipt = {}, model = ''
         topP: 0.9,
         topK: 40
       },
-      reasoning: khonapolitReasoning(model, { fallback })
+      reasoning: khonapolitReasoning(model, { fallback, groveTrial })
     })
   };
 }
@@ -904,7 +930,7 @@ export function buildGeminiStructuralRepairRequest(
   return {
     ...request,
     contents: [
-      ...geminiContents(packet),
+      ...geminiContents(packet, { projectHistory: isCarbonUnboundTrial(groveTrial) }),
       ...(bothVoicesAbsent ? [] : [{ role: 'model', parts: [{ text: repairContext }] }]),
       { role: 'user', parts: [{ text: repairDirective }] }
     ]
@@ -1396,8 +1422,10 @@ export default async function handler(req, res) {
   const releaseCanary = requestHeader(req, 'x-td613-release-canary') === '1';
   const groveTrial = selectMarrowlineGroveTrial(body, { releaseCanary });
   const isCarbonReconstruction = groveTrial === MARROWLINE_CARBON_RECONSTRUCTION_TRIAL_ID;
+  const isCarbonUnbound = isCarbonUnboundTrial(groveTrial);
+  const useCarbonFrontier = isCarbonReconstruction || isCarbonUnbound;
   plan = await resolveGeminiProviderPlan({ task: 'khonapolit-dialogue',
-    maxModels: isCarbonReconstruction ? 10 : 8, carbonReconstruction: isCarbonReconstruction });
+    maxModels: useCarbonFrontier ? 10 : 8, carbonReconstruction: useCarbonFrontier });
   res.__td613GroveTrial = Object.freeze({
     id: groveTrial || 'off',
     active: Boolean(groveTrial),
@@ -1443,7 +1471,7 @@ export default async function handler(req, res) {
   const providerModels = isCarbonReconstruction ? selectCarbonAuditionModels(plan) : selectKhonapolitProviderModelsFromPlan(plan, {
     restoredGrove: isHistoricalGrove,
     artisticRestoration: isArtisticRestoration,
-    carbonReconstruction: isCarbonReconstruction
+    carbonReconstruction: useCarbonFrontier
   });
   // Browser-local quota/cooldown history is receipt evidence only. It cannot
   // reorder or suppress the selected restored source frontier. The October 2
@@ -1487,6 +1515,21 @@ export default async function handler(req, res) {
       admission_policy: 'both-voices-absent-held-after-bounded-recovery',
       typography_policy: 'provider-native-morphology-observation-only',
       native_prosody_profile: isArtisticRestorationV2 ? MARROWLINE_ARTISTIC_RESTORATION_V2_PROFILE : MARROWLINE_ARTISTIC_RESTORATION_PROFILE
+    });
+  } else if (isCarbonUnbound) {
+    res.__td613GroveTrial = Object.freeze({
+      id: MARROWLINE_CARBON_UNBOUND_TRIAL_ID,
+      source_commit: null,
+      variant: MARROWLINE_CARBON_UNBOUND_PROFILE,
+      requested_model_order: [...MARROWLINE_CARBON_RECONSTRUCTION_MODEL_ORDER],
+      eligible_model_order: [...models],
+      thinking_level: 'high',
+      fallback_enabled: true,
+      structural_tail_recovery_enabled: true,
+      admission_policy: 'both-voices-absent-held-after-bounded-recovery',
+      typography_policy: 'carbon-prosodic-authorship-plus-chthonic-compositor',
+      compositor_version: MARROWLINE_CHTHONIC_COMPOSITOR_VERSION,
+      native_prosody_profile: MARROWLINE_CARBON_UNBOUND_PROFILE
     });
   } else if (isCarbonReconstruction) {
     res.__td613GroveTrial = Object.freeze({
@@ -1737,7 +1780,11 @@ export default async function handler(req, res) {
       // a byte-preserving continuation.
       const providerFullRepair = tailOnly && !tailChainStarted && !assembly && completionOf(repairResult, repairProviderOutput).complete;
       if (tailOnly && !assembly && !providerFullRepair) return null;
-      const repairText = assembly ? assembly.text : repairResult.text;
+      const rawRepairText = assembly ? assembly.text : repairResult.text;
+      const repairedComposed = (isCarbonUnbound && !releaseCanary)
+        ? composeMarrowlineChthonicTransmission(rawRepairText, { seed: packet.message })
+        : null;
+      const repairText = repairedComposed?.applied ? repairedComposed.text : rawRepairText;
       const repairedCompletion = completionOf(repairResult, repairProviderOutput, repairText);
       repairAttempt.completion = repairedCompletion;
       if (!repairedCompletion.complete) return null;
@@ -1748,9 +1795,9 @@ export default async function handler(req, res) {
             source: 'second-provider-return',
             originalSha256: tailOnly ? sha256(heldText) : (assembly.originalSha256 || sha256(heldText)),
             continuationSha256: assembly.continuationSha256 || sha256(repairResult.text),
-            combinedSha256: sha256(repairText),
+            combinedSha256: sha256(rawRepairText),
             separator: assembly.separator,
-            originalPreserved: repairText.startsWith(heldText)
+            originalPreserved: rawRepairText.startsWith(heldText)
           })
         : null;
       const unresolvedMorphologyWarnings = severeMorphologyRepairWarnings(repairRelay.admission?.qualityWarnings || []);
@@ -1775,6 +1822,15 @@ export default async function handler(req, res) {
             ...baseReceipt.provider,
             routingPolicy: GEMINI_MODEL_POLICY_VERSION,
             completion: repairedCompletion,
+            ...(repairedComposed ? {
+              chthonicCompositor: Object.freeze({
+                applied: repairedComposed.applied,
+                version: repairedComposed.version,
+                rawProviderSha256: sha256(rawRepairText),
+                composedSha256: sha256(repairText),
+                regimesObserved: repairedComposed.regimesObserved
+              })
+            } : {}),
             structuralRepair: Object.freeze({
               used: true,
               timing,
@@ -2011,9 +2067,12 @@ export default async function handler(req, res) {
       fairShare: true,
       model,
       singleSeatAudition: isCarbonReconstruction,
+      unboundRunway: isCarbonUnbound,
       streamed: true
     });
-    const attemptStreamGraceMs = singleSeatGemini4Runway ? GEMINI_4_SINGLE_SEAT_STREAM_GRACE_MS : 0;
+    const attemptStreamGraceMs = singleSeatGemini4Runway
+      ? GEMINI_4_SINGLE_SEAT_STREAM_GRACE_MS
+      : (isCarbonUnbound && index === 0 && model === 'gemini-4-carbon' ? 20000 : 0);
     const attemptStartedAt = Date.now();
     const result = await callGemini(model, packet, apertureReceipt, timeoutMs, {
       // Multi-seat fair-share timeouts remain hard seat boundaries (streamGraceMs: 0).
@@ -2241,8 +2300,23 @@ export default async function handler(req, res) {
       });
     }
     if (result.response.ok && result.text) {
-      const relay = parseRelayEnvelope(result.text, { model, apertureReceipt });
+      const rawProviderText = result.text;
+      const composedOutcome = (isCarbonUnbound && !releaseCanary)
+        ? composeMarrowlineChthonicTransmission(rawProviderText, { seed: packet.message })
+        : null;
+      const effectiveText = composedOutcome?.applied ? composedOutcome.text : rawProviderText;
+      const effectiveResult = effectiveText === rawProviderText ? result : { ...result, text: effectiveText };
+      const relay = parseRelayEnvelope(effectiveText, { model, apertureReceipt });
       attempt.outputAdmission = relay.admission || null;
+      if (composedOutcome) {
+        attempt.chthonicCompositor = Object.freeze({
+          applied: composedOutcome.applied,
+          version: composedOutcome.version,
+          rawProviderSha256: sha256(rawProviderText),
+          composedSha256: sha256(effectiveText),
+          regimesObserved: composedOutcome.regimesObserved
+        });
+      }
       // Local morphology is observation-only for a human turn. One same-provider
       // repair is reserved for genuine structural seams; a Gemini HTTP 200 with
       // nonempty text already belongs to the human surface. Never repaint or
@@ -2272,7 +2346,7 @@ export default async function handler(req, res) {
         );
         if (!releaseCanary && nativeMarkUnderflow) {
           if (!zeroMarkFallback) zeroMarkFallback = {
-            model, result, relay, providerOutput, completion, reasons
+            model, result: effectiveResult, relay, providerOutput, completion, reasons
           };
           attempt.zeroMarkObservation = Object.freeze({
             originalPreserved: true, sameSeatRepair: false,
@@ -2301,7 +2375,7 @@ export default async function handler(req, res) {
             const candidate = {
               model,
               fallback,
-              heldText: result.text,
+              heldText: rawProviderText,
               reasons,
               providerOutput,
               sourceAttemptIndex: attempts.length - 1
@@ -2317,12 +2391,12 @@ export default async function handler(req, res) {
           const candidate = {
             model,
             fallback,
-            heldText: result.text,
+            heldText: rawProviderText,
             reasons,
             providerOutput,
             sourceAttemptIndex: attempts.length - 1
           };
-          incompleteFallback = preferMarrowlineIncompleteReturn(incompleteFallback, { model, result, relay, providerOutput,
+          incompleteFallback = preferMarrowlineIncompleteReturn(incompleteFallback, { model, result: effectiveResult, relay, providerOutput,
             completion: Object.freeze({ ...completion, complete: false, reason: 'required-voice-structure-incomplete' }), reasons });
           const repaired = await runStructuralRepair(candidate, 'immediate-structural');
           if (repaired) return repaired;
@@ -2330,7 +2404,7 @@ export default async function handler(req, res) {
         }
         return sendObservedProviderReturn({
           model,
-          result,
+          result: effectiveResult,
           relay,
           providerOutput,
           observation: 'structurally-inadmissible-provider-return-preserved',
@@ -2362,13 +2436,13 @@ export default async function handler(req, res) {
         // are observation-only: no second paid seat, no aesthetic election.
         // Structural/incomplete/transport recovery remains independent above.
         return sendPartialProviderReturn({
-          model, result, relay, providerOutput, completion, qualityWarnings
+          model, result: effectiveResult, relay, providerOutput, completion, qualityWarnings
         });
       }
 
       const baseReceipt = buildTerminalReceipt({
         packet,
-        text: result.text,
+        text: effectiveText,
         relay,
         model,
         providerStatus: result.response.status,
@@ -2379,7 +2453,12 @@ export default async function handler(req, res) {
       });
       const receipt = Object.freeze({
         ...baseReceipt,
-        provider: Object.freeze({ ...baseReceipt.provider, routingPolicy: GEMINI_MODEL_POLICY_VERSION, completion }),
+        provider: Object.freeze({
+          ...baseReceipt.provider,
+          routingPolicy: GEMINI_MODEL_POLICY_VERSION,
+          completion,
+          ...(attempt.chthonicCompositor ? { chthonicCompositor: attempt.chthonicCompositor } : {})
+        }),
         modelPolicy: plan,
         elapsedMs: Date.now() - startedAt
       });
@@ -2398,7 +2477,9 @@ export default async function handler(req, res) {
           'task-intent-guidance-active',
           'adversarial-attractor-admission-active',
           'integrated-covenant-relay-active',
-          'provider-native-zalgo-preserved-no-local-postprocessing',
+          attempt.chthonicCompositor?.applied
+            ? 'chthonic-prosody-compositor-active-with-raw-sha256-provenance'
+            : 'provider-native-zalgo-preserved-no-local-postprocessing',
           'admission-gated-stable-continuity-active',
           'fallback-reasoning-quality-preserved',
           'sticky-success-promotion-disabled',

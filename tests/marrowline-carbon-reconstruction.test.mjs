@@ -25,6 +25,7 @@ import {
   MARROWLINE_CARBON_RECONSTRUCTION_MODEL_ORDER,
   MARROWLINE_CARBON_RECONSTRUCTION_PROFILE,
   MARROWLINE_CARBON_RECONSTRUCTION_TRIAL_ID,
+  MARROWLINE_CARBON_UNBOUND_TRIAL_ID,
   MARROWLINE_HISTORICAL_TRIAL_ID,
   buildCarbonReconstructionSystemInstruction,
   isGemini4FrontierModel
@@ -86,13 +87,13 @@ function makeTabStorage(initial = {}) {
   };
 }
 
-test('Carbon reconstruction is reversibly selectable with tab-session continuity while leaving current default and prior candidates intact', () => {
-  assert.equal(MARROWLINE_PROMOTED_DEFAULT_TRIAL_ID, MARROWLINE_ARTISTIC_RESTORATION_TRIAL_ID);
+test('Carbon reconstruction is reversibly selectable with tab-session continuity while Carbon Unbound is promoted default and prior candidates stay intact', () => {
+  assert.equal(MARROWLINE_PROMOTED_DEFAULT_TRIAL_ID, MARROWLINE_CARBON_UNBOUND_TRIAL_ID);
 
   const storage = makeTabStorage();
-  // Unparameterized visit leaves current default untouched prior to operator promotion
+  // Unparameterized visit selects promoted Carbon Unbound default
   const unparameterized = resolveMarrowlineGroveTrialTab({ search: '' }, storage);
-  assert.equal(unparameterized.id, MARROWLINE_ARTISTIC_RESTORATION_TRIAL_ID);
+  assert.equal(unparameterized.id, MARROWLINE_CARBON_UNBOUND_TRIAL_ID);
   assert.equal(unparameterized.source, 'restored-default');
 
   // Explicit ?groveTrial=carbon-reconstruction-20261124-v1 selects Carbon and persists across tab navigation

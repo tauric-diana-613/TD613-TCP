@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import {
   MARROWLINE_GROVE_TRIAL_TAB_KEY,
   MARROWLINE_GROVE_TRIAL_ID,
+  MARROWLINE_PROMOTED_DEFAULT_TRIAL_ID,
   resolveMarrowlineGroveTrialTab,
   exposeRestoredMarrowlineGroveTrial,
   exitMarrowlineGroveTrial
@@ -70,11 +71,11 @@ test('explicit off is a deliberate URL diagnostic; stale sticky off from the ret
     assert.equal(choice.id,null);
     assert.equal(choice.source,'explicit-off');
     const returned=root('https://td613.com/app/dome-world/marrowline.html',storage);
-    assert.equal(resolveMarrowlineGroveTrialTab(returned.location,storage).id,MARROWLINE_ARTISTIC_RESTORATION_TRIAL_ID);
+    assert.equal(resolveMarrowlineGroveTrialTab(returned.location,storage).id,MARROWLINE_PROMOTED_DEFAULT_TRIAL_ID);
   }
   const oldExit=tab({[MARROWLINE_GROVE_TRIAL_TAB_KEY]:'off'});
   const returned=root('https://td613.com/app/dome-world/marrowline.html',oldExit);
-  assert.equal(resolveMarrowlineGroveTrialTab(returned.location,oldExit).id,MARROWLINE_ARTISTIC_RESTORATION_TRIAL_ID);
+  assert.equal(resolveMarrowlineGroveTrialTab(returned.location,oldExit).id,MARROWLINE_PROMOTED_DEFAULT_TRIAL_ID);
 });
 
 test('operator can explicitly exit trial and preserve other query parameters and hash', () => {
@@ -83,20 +84,20 @@ test('operator can explicitly exit trial and preserve other query parameters and
   assert.equal(exitMarrowlineGroveTrial(page),true);
   assert.equal(page.writes.at(-1).uri,'/app/dome-world/marrowline.html?foo=bar#chat');
   assert.equal(storage.getItem(MARROWLINE_GROVE_TRIAL_TAB_KEY),'off');
-  assert.equal(resolveMarrowlineGroveTrialTab(page.location,storage).id,MARROWLINE_ARTISTIC_RESTORATION_TRIAL_ID);
+  assert.equal(resolveMarrowlineGroveTrialTab(page.location,storage).id,MARROWLINE_PROMOTED_DEFAULT_TRIAL_ID);
 });
 
-test('artistic restoration voice is normal text-only default, with independent tabs and no forced trial URL', () => {
+test('promoted default voice is normal browser default, with independent tabs and no forced trial URL', () => {
   const one=tab(),two=tab();
   const first=root('https://td613.com/app/dome-world/marrowline.html?foo=bar#chat',one);
   const restored=resolveMarrowlineGroveTrialTab(first.location,one);
-  assert.deepEqual(restored,{id:MARROWLINE_ARTISTIC_RESTORATION_TRIAL_ID,source:'restored-default',persistence:'tab-session'});
-  assert.equal(one.getItem(MARROWLINE_GROVE_TRIAL_TAB_KEY),MARROWLINE_ARTISTIC_RESTORATION_TRIAL_ID);
+  assert.deepEqual(restored,{id:MARROWLINE_PROMOTED_DEFAULT_TRIAL_ID,source:'restored-default',persistence:'tab-session'});
+  assert.equal(one.getItem(MARROWLINE_GROVE_TRIAL_TAB_KEY),MARROWLINE_PROMOTED_DEFAULT_TRIAL_ID);
   assert.equal(first.writes.length,0,'ordinary visits are not required to carry experiment query parameters');
-  assert.equal(resolveMarrowlineGroveTrialTab(root('https://td613.com/app/dome-world/marrowline.html',two).location,two).id,MARROWLINE_ARTISTIC_RESTORATION_TRIAL_ID);
+  assert.equal(resolveMarrowlineGroveTrialTab(root('https://td613.com/app/dome-world/marrowline.html',two).location,two).id,MARROWLINE_PROMOTED_DEFAULT_TRIAL_ID);
   const diagnostic=root('https://td613.com/app/dome-world/marrowline.html?groveTrial=off',one);
   assert.equal(resolveMarrowlineGroveTrialTab(diagnostic.location,one).id,null);
-  assert.equal(resolveMarrowlineGroveTrialTab(root('https://td613.com/app/dome-world/marrowline.html',one).location,one).id,MARROWLINE_ARTISTIC_RESTORATION_TRIAL_ID);
+  assert.equal(resolveMarrowlineGroveTrialTab(root('https://td613.com/app/dome-world/marrowline.html',one).location,one).id,MARROWLINE_PROMOTED_DEFAULT_TRIAL_ID);
 });
 
 test('browser composer sends restored voice silently and preserves receipt/model evidence and Loom boundaries', () => {

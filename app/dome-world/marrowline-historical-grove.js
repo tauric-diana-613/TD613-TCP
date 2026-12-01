@@ -6,10 +6,15 @@ export const MARROWLINE_HISTORICAL_TRIAL_ID = 'historical-20261002-v1';
 export {
   MARROWLINE_CARBON_RECONSTRUCTION_TRIAL_ID,
   MARROWLINE_CARBON_RECONSTRUCTION_PROFILE,
+  MARROWLINE_CARBON_UNBOUND_TRIAL_ID,
+  MARROWLINE_CARBON_UNBOUND_PROFILE,
   MARROWLINE_CARBON_RECONSTRUCTION_MODEL_ORDER,
   GEMINI_4_FRONTIER_MODEL_IDS,
   isGemini4FrontierModel,
-  buildCarbonReconstructionSystemInstruction
+  isCarbonUnboundTrial,
+  buildCarbonReconstructionSystemInstruction,
+  buildCarbonUnboundSystemInstruction,
+  buildCarbonUnboundTurnRecencyCue
 } from './marrowline-carbon-reconstruction.js';
 export const MARROWLINE_HISTORICAL_MODEL = 'gemini-3.8-flash';
 // Exact Oct 2 ordered frontier; Argon was not in the Oct 2 architecture.

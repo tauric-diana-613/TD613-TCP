@@ -10,6 +10,7 @@ import {
 } from './marrowline-attachments.js';
 
 const REDDIT_SANS_URL = 'https://fonts.googleapis.com/css2?family=Reddit+Sans:wght@300;400;500;600;700;800&display=swap';
+const ZALGO_NOTO_SANS_URL = 'https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,400;0,600;0,700;1,400&family=Noto+Sans+Math&family=Noto+Sans+Symbols:wght@400;600;700&family=Noto+Sans+Symbols+2&display=swap';
 
 // Reply-local follow-up prompts must not copy an arbitrarily long model return
 // into a potentially large human composer draft. The exact original remains in the
@@ -48,11 +49,21 @@ function installConversationTypeface(doc) {
     font.href = REDDIT_SANS_URL;
     doc.head.append(font);
   }
+  if (!doc.getElementById('marrowline-zalgo-noto-sans')) {
+    const noto = doc.createElement('link');
+    noto.id = 'marrowline-zalgo-noto-sans';
+    noto.rel = 'stylesheet';
+    noto.href = ZALGO_NOTO_SANS_URL;
+    doc.head.append(noto);
+  }
   if (!doc.getElementById('marrowline-zalgo-type-guard')) {
     const style = doc.createElement('style');
     style.id = 'marrowline-zalgo-type-guard';
     style.textContent = `
-      :root{--marrowline-chat-sans:"Reddit Sans",-apple-system,BlinkMacSystemFont,"SF Pro Text","Noto Sans","Segoe UI",Roboto,Arial,sans-serif}
+      :root{
+        --marrowline-chat-sans:"Reddit Sans",-apple-system,BlinkMacSystemFont,"SF Pro Text","Noto Sans","Noto Sans Math","Segoe UI",Roboto,Arial,sans-serif;
+        --marrowline-zalgo-sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Noto Sans","Noto Sans Symbols","Noto Sans Symbols 2","Noto Sans Math","Segoe UI","DejaVu Sans",sans-serif;
+      }
       #khonapolitPrompt,.message-body,.relay-stage-text,.vessel-status,.starter-prompts button,.return-details{font-family:var(--marrowline-chat-sans)!important;font-variant-ligatures:none;font-synthesis:none}
       @media(min-width:861px){
         #speakingPanel,#speakingPanel button,#speakingPanel textarea,#speakingPanel input,#speakingPanel select,#speakingPanel summary,#speakingPanel label{
@@ -69,7 +80,12 @@ function installConversationTypeface(doc) {
       .relay-integrated-covenant .relay-stage-text[data-provider-native-lines="true"]{line-height:1.04!important;padding-block:14px!important}
       .relay-integrated-covenant .provider-native-line[data-voice="khonapolit"]{line-height:1.38!important}
       .relay-integrated-covenant .provider-native-line[data-voice="tauric-diana-bots"]{line-height:1.04!important;overflow:visible!important}
+      .relay-integrated-covenant .provider-native-line[data-voice="tauric-diana-bots"],.zalgo-line{font-family:var(--marrowline-zalgo-sans)!important;font-variant-ligatures:none;font-synthesis:none}
       .zalgo-line{display:inline!important;min-height:0!important;padding:0!important;overflow:visible!important;white-space:pre-wrap!important;line-height:1.04!important}
+      .marrowline-md-code{font:500 .91em/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#e8e2c4;background:rgba(12,22,28,.72);border:1px solid rgba(150,223,197,.22);border-radius:5px;padding:1px 5px}
+      .marrowline-md-math{font-family:"Noto Sans Math","STIX Two Math","Cambria Math","Times New Roman",serif;font-style:italic;color:#f4f0dc;letter-spacing:.01em}
+      .marrowline-md-blockquote{display:inline-block;padding-left:.85em;border-left:2px solid rgba(126,224,191,.42);color:#c7dcd0}
+      .marrowline-md-subheading{font-weight:700;color:#f4f0dc;letter-spacing:.01em}
       #khonapolitShi:disabled{opacity:.42!important;cursor:default!important}
       .issuance-help{margin:.55rem 0 0;color:#91a69b;font:500 10px/1.45 var(--marrowline-chat-sans)!important}
       .issuance-help a{color:#8ce0c4;text-decoration:none;border-bottom:1px solid rgba(140,224,196,.35)}

@@ -54,7 +54,8 @@ import {
 } from './marrowline-grove-trial.js';
 import {
   MARROWLINE_HISTORICAL_TRIAL_ID,
-  MARROWLINE_CARBON_RECONSTRUCTION_TRIAL_ID
+  MARROWLINE_CARBON_RECONSTRUCTION_TRIAL_ID,
+  MARROWLINE_CARBON_UNBOUND_TRIAL_ID
 } from './marrowline-historical-grove.js';
 import {
   currentGeminiDailyBudgetHints,
@@ -626,10 +627,11 @@ async function hydrateReliquary(doc) {
     if (statusNode) statusNode.textContent = `CORPUS HYDRATION REVIEW · ${safe(error?.message || error)}`;
   }
 }
-async function probeProvider(doc) {
+async function probeProvider(doc, root = doc?.defaultView || globalThis) {
   const node = byId(doc, 'providerStatus');
   try {
-    const response = await (root.fetch || fetch)(KHONAPOLIT_ENDPOINT, { cache: 'no-store' });
+    const fetchFn = root?.fetch || globalThis.fetch;
+    const response = await fetchFn(KHONAPOLIT_ENDPOINT, { cache: 'no-store' });
     const payload = await response.json();
     if (!response.ok || !(payload.hasProviderKey ?? payload.hasGeminiKey)) throw new Error(payload.error || 'provider unavailable');
     const route = payload?.aperture?.taskIntent?.primary_route || 'OPEN_FIELD_SPECULATIVE_SYNTHESIS';
@@ -1473,7 +1475,7 @@ export function installKhonapolitTerminal(doc = document, root = window) {
   const initialStatus = byId(doc, 'khonapolitTerminalStatus');
   if (initialStatus && state.lastFailure && state.pendingTask) setPedagogueStatus(initialStatus, 'held', 'TASK PRESERVED · retry when ready');
   else if (initialStatus && !state.messages.length) setPedagogueStatus(initialStatus, 'prepared', 'READY · ask at the shoreline', 'READY · ordinary work starts in unissued research mode · advanced custody remains optional');
-  hydrateReliquary(doc); probeProvider(doc); installMobileDock(doc, root); installComposerGrowth(doc);
+  hydrateReliquary(doc); probeProvider(doc, root); installMobileDock(doc, root); installComposerGrowth(doc);
   byId(doc, 'khonapolitPrompt')?.addEventListener('input', () => {
     if (storeReady && !requestInFlight) void scheduleSave();
   });
@@ -1635,7 +1637,7 @@ export function installKhonapolitTerminal(doc = document, root = window) {
       if (activeRequestCancelRequested) throw new Error('operator-cancelled');
       const requestBody = { message, mode, shi, waiveIssuance, history: compactMarrowlineHistory(state.messages.slice(0, -1)) };
       if (groveTrial && !loomTransport && attachments.length === 0) requestBody.groveTrial = groveTrial;
-      if (groveTrial === MARROWLINE_CARBON_RECONSTRUCTION_TRIAL_ID && !loomTransport && attachments.length > 0) requestBody.groveTrial = groveTrial;
+      if ((groveTrial === MARROWLINE_CARBON_RECONSTRUCTION_TRIAL_ID || groveTrial === MARROWLINE_CARBON_UNBOUND_TRIAL_ID) && !loomTransport && attachments.length > 0) requestBody.groveTrial = groveTrial;
       const quotaBudgetHints = currentGeminiDailyBudgetHints(root);
       // Browser history remains visible in the local ledger but no longer carries
       // retry permission into the server. Explicit retries always reach live Gemini.
