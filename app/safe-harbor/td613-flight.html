@@ -690,18 +690,6 @@ gap: .28rem;
 text-align: left;
 }
 
-.ase-invocation-row > label {
-min-width: 0;
-}
-.ase-invocation-row .ase-name-toggle input[type="checkbox"] {
-accent-color: var(--moss);
-flex: 0 0 auto;
-margin: 0;
-}
-.ase-name-field {
-min-width: 5rem;
-width: 7rem;
-}
 .seal-custom-label input[type="text"] {
 min-width: 7rem;
 width: 7rem;
@@ -8248,6 +8236,102 @@ select {
     }
   }
 </style>
+<style id="flight-ase-compact-inline">
+/* This terminal, ID-scoped rule deliberately escapes the generic full-size
+   text-input and mobile tile cascade. The last choice and name never separate. */
+#bodyAseControls {
+  display: flex !important;
+  flex-flow: row wrap !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 4px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+}
+#bodyAseControls .ase-tail {
+  display: inline-flex !important;
+  flex: 0 0 auto !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 4px !important;
+  min-width: 0 !important;
+}
+#bodyAseControls label,
+#bodyAseControls .ase-name-toggle {
+  display: inline-flex !important;
+  flex: 0 0 auto !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 4px !important;
+  width: max-content !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  inline-size: max-content !important;
+  min-inline-size: 0 !important;
+  max-inline-size: none !important;
+  box-sizing: border-box !important;
+  height: 1.85em !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 5px !important;
+  font-family: var(--font-mono), monospace !important;
+  font-size: .54rem !important;
+  line-height: 1 !important;
+  letter-spacing: 0 !important;
+  white-space: nowrap !important;
+}
+#bodyAseControls .ase-name-toggle {
+  border: 1px solid rgba(137,255,240,.18);
+  border-radius: 4px;
+  background: rgba(5,18,18,.86);
+}
+#bodyAseControls .ase-name-toggle:has(input:checked) {
+  border-color: rgba(49,255,138,.56);
+}
+#bodyAseControls input[type="radio"],
+#bodyAseControls #bodyAseNameEnabled {
+  flex: 0 0 .86em !important;
+  width: .86em !important;
+  min-width: .86em !important;
+  height: .86em !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  accent-color: var(--moss);
+}
+#bodyAseControls #bodyAseName {
+  flex: 0 0 6ch !important;
+  width: 6ch !important;
+  min-width: 0 !important;
+  max-width: 6ch !important;
+  inline-size: 6ch !important;
+  min-inline-size: 0 !important;
+  max-inline-size: 6ch !important;
+  height: 1.3em !important;
+  min-height: 0 !important;
+  max-height: 1.3em !important;
+  box-sizing: content-box !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font: inherit !important;
+  letter-spacing: inherit !important;
+  color: var(--bone-bright);
+}
+#bodyAseControls #bodyAseName:focus-visible {
+  outline: 1px solid var(--moss);
+  outline-offset: 1px;
+}
+@media (max-width: 820px) {
+  #bodyAseControls label, #bodyAseControls .ase-name-toggle {
+    font-size: 9px !important;
+    padding-inline: 4px !important;
+  }
+}
+</style>
 <script type="module" src="../analytics.js"></script>
 <script type="module" src="../speed-insights.js"></script>
 </head>
@@ -8453,13 +8537,15 @@ Soft closers and lane directions that finish the body before the Seal. Canonical
 <label><input id="ftrSurrogate" type="checkbox"/>Append line “\uDBF5\uDE13”</label>
 </div>
 <h3 id="bodyAseHeading">Àṣẹ</h3>
-<div class="radio-row ase-invocation-row" role="group" aria-labelledby="bodyAseHeading">
+<div id="bodyAseControls" class="radio-row ase-invocation-row" role="group" aria-labelledby="bodyAseHeading">
 <label><input id="bodyAse" name="bodyAseInvocation" type="radio" value="Àṣẹ"/>Àṣẹ</label>
 <label><input id="bodyAseMayehun" name="bodyAseInvocation" type="radio" value="Máyẹhùn"/>Máyẹhùn</label>
 <label><input id="bodyAseAfose" name="bodyAseInvocation" type="radio" value="Àfọ̀ṣẹ"/>Àfọ̀ṣẹ</label>
 <label><input id="bodyAseGbetungbetun" name="bodyAseInvocation" type="radio" value="Gbétùngbétùn"/>Gbétùngbétùn</label>
+<span class="ase-tail">
 <label><input id="bodyAseOlugbohun" name="bodyAseInvocation" type="radio" value="Olúgbohùn"/>Olúgbohùn</label>
-<label class="ase-name-toggle"><input id="bodyAseNameEnabled" type="checkbox" aria-label="Include name in Àṣẹ invocation"/><input id="bodyAseName" type="text" aria-label="Àṣẹ invocation name" value="Amari" autocomplete="off" class="ase-name-field"/></label>
+<span class="ase-name-toggle"><input id="bodyAseNameEnabled" type="checkbox" aria-label="Include name in Àṣẹ invocation"/><input id="bodyAseName" type="text" aria-label="Àṣẹ invocation name" value="Amari" autocomplete="off" class="ase-name-field" size="6"/></span>
+</span>
 </div>
 </div>
 
