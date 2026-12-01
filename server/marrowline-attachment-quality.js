@@ -35,8 +35,15 @@ import { buildGeminiConsumptionReceipt, logGeminiConsumption } from './gemini-co
 import {
   MARROWLINE_CARBON_RECONSTRUCTION_TRIAL_ID,
   MARROWLINE_CARBON_RECONSTRUCTION_PROFILE,
-  MARROWLINE_CARBON_RECONSTRUCTION_MODEL_ORDER
+  MARROWLINE_CARBON_UNBOUND_TRIAL_ID,
+  MARROWLINE_CARBON_UNBOUND_PROFILE,
+  MARROWLINE_CARBON_RECONSTRUCTION_MODEL_ORDER,
+  isCarbonUnboundTrial
 } from '../app/dome-world/marrowline-historical-grove.js';
+import {
+  MARROWLINE_CHTHONIC_COMPOSITOR_VERSION,
+  composeMarrowlineChthonicTransmission
+} from '../app/dome-world/marrowline-chthonic-compositor.js';
 import { selectMarrowlineGroveTrial } from '../app/dome-world/marrowline-grove-trial.js';
 
 export const MARROWLINE_ATTACHMENT_API_VERSION = 'td613.marrowline-attachment-ingress/v0.2-frontier-custody';
@@ -157,10 +164,9 @@ function addAttachmentContext(request, packet, attachments) {
   // and a final repair instruction. Put the exact attachments into the original
   // user turn only, preserving the repair instruction as the recency-edge turn.
   const parts = request.contents[Array.isArray(packet.history) ? packet.history.length : 0].parts;
-  // Attachments belong ahead of the final provider-bound Red Deer text part.
-  // The system-level relay cue is already in systemInstruction, so no extra
-  // user part can appear after the canonical blank-line "Sealed ⟐" closure.
-  const framedUserPart = parts.shift();
+  // Attachments belong ahead of the final provider-bound Red Deer text part
+  // (and any adjacent turn-recency cue part).
+  const trailingParts = parts.splice(0);
   for (const item of attachments) {
     // Content parts arrive in numbered tray order. Administrative metadata
     // belongs in the separate receipt, never in the model's creative context.
@@ -169,7 +175,7 @@ function addAttachmentContext(request, packet, attachments) {
       : { inlineData: { mimeType: item.mime_type, data: item.data_base64 } }
     );
   }
-  if (framedUserPart) parts.push(framedUserPart);
+  parts.push(...trailingParts);
   return request;
 }
 
@@ -275,10 +281,14 @@ export default async function marrowlineAttachmentHandler(req, res) {
   const startedAt = Date.now();
   const releaseCanary = headerValue(req.headers, 'x-td613-release-canary') === '1';
   const candidateTrial = selectMarrowlineGroveTrial(body, { releaseCanary, allowAttachments: true });
-  const groveTrial = candidateTrial === MARROWLINE_CARBON_RECONSTRUCTION_TRIAL_ID ? candidateTrial : null;
+  const groveTrial = (candidateTrial === MARROWLINE_CARBON_RECONSTRUCTION_TRIAL_ID || isCarbonUnboundTrial(candidateTrial))
+    ? candidateTrial
+    : null;
   const isCarbonReconstruction = groveTrial === MARROWLINE_CARBON_RECONSTRUCTION_TRIAL_ID;
+  const isCarbonUnbound = isCarbonUnboundTrial(groveTrial);
+  const useCarbonFrontier = isCarbonReconstruction || isCarbonUnbound;
   const apertureEgress = observeTD613ApertureEgress(req?.headers || {});
-  const plan = await resolveGeminiProviderPlan({ task: 'khonapolit-dialogue', maxModels: isCarbonReconstruction ? 10 : 8, carbonReconstruction: isCarbonReconstruction });
+  const plan = await resolveGeminiProviderPlan({ task: 'khonapolit-dialogue', maxModels: useCarbonFrontier ? 10 : 8, carbonReconstruction: useCarbonFrontier });
   const discourseMode = classifyApertureDiscourseMode(packet.message);
   const apertureReceipt = buildApertureV3InvocationReceipt({
     message: packet.message,
@@ -289,7 +299,9 @@ export default async function marrowlineAttachmentHandler(req, res) {
     discourseMode,
     contentScanned: true
   });
-  const models = isCarbonReconstruction ? selectCarbonAuditionModels(plan) : selectKhonapolitProviderModelsFromPlan(plan);
+  const models = isCarbonReconstruction
+    ? selectCarbonAuditionModels(plan)
+    : selectKhonapolitProviderModelsFromPlan(plan, { carbonReconstruction: useCarbonFrontier });
   if (groveTrial) res.setHeader('X-TD613-Grove-Trial', groveTrial);
   const attempts = [];
   if (!models.length) return send(res, 503, { ok: false, error: 'no-eligible-callable-models', attempts, modelPolicy: plan, aperture: apertureReceipt, aperture_egress: apertureEgress, claim_ceiling: packet.claimCeiling });
@@ -344,6 +356,7 @@ export default async function marrowlineAttachmentHandler(req, res) {
       fairShare: true,
       model,
       singleSeatAudition: isCarbonReconstruction,
+      unboundRunway: isCarbonUnbound,
       streamed: false
     });
     const attemptStartedAt = Date.now();
@@ -400,7 +413,11 @@ export default async function marrowlineAttachmentHandler(req, res) {
     }
     if (!result.response.ok || !result.text) continue;
 
-    const initialRelay = parseRelayEnvelope(result.text, { model, apertureReceipt });
+    const initialComposed = (isCarbonUnbound && !releaseCanary && !providerOutput.outputTokenLimitReached)
+      ? composeMarrowlineChthonicTransmission(result.text, { seed: packet.message })
+      : null;
+    const initialEffectiveText = initialComposed?.applied ? initialComposed.text : result.text;
+    const initialRelay = parseRelayEnvelope(initialEffectiveText, { model, apertureReceipt });
     attempts.at(-1).outputAdmission = providerOutput.outputTokenLimitReached
       ? Object.freeze({
           ...(initialRelay.admission || {}),
@@ -409,7 +426,9 @@ export default async function marrowlineAttachmentHandler(req, res) {
           reasons: Object.freeze(['provider-output-token-limit', ...(initialRelay.admission?.reasons || []).filter((r) => r !== 'provider-output-token-limit')])
         })
       : (initialRelay.admission || null);
-    let selectedText = result.text;
+    let selectedRawProviderText = result.text;
+    let selectedCompositor = initialComposed;
+    let selectedText = initialEffectiveText;
     let selectedRelay = providerOutput.outputTokenLimitReached
       ? Object.freeze({
           ...initialRelay,
@@ -493,10 +512,16 @@ export default async function marrowlineAttachmentHandler(req, res) {
           // Kʰonapolit draft or malformed suffix and preserve the initial bytes.
           const joined = assembleProviderTerminalContinuation(result.text, repairResult.text);
           if (joined) {
-            const joinedRelay = parseRelayEnvelope(joined.text, { model, apertureReceipt });
+            const joinedComposed = (isCarbonUnbound && !releaseCanary)
+              ? composeMarrowlineChthonicTransmission(joined.text, { seed: packet.message })
+              : null;
+            const joinedEffective = joinedComposed?.applied ? joinedComposed.text : joined.text;
+            const joinedRelay = parseRelayEnvelope(joinedEffective, { model, apertureReceipt });
             repairAttempt.outputAdmission = joinedRelay.admission || null;
             if (joinedRelay.admission?.admissible) {
-              selectedText = joined.text;
+              selectedRawProviderText = joined.text;
+              selectedCompositor = joinedComposed;
+              selectedText = joinedEffective;
               selectedRelay = joinedRelay;
               selectedProviderOutput = repairOutput;
               continuation = Object.freeze({
@@ -576,6 +601,15 @@ export default async function marrowlineAttachmentHandler(req, res) {
         ...baseReceipt.provider,
         routingPolicy: GEMINI_MODEL_POLICY_VERSION,
         completion,
+        ...(selectedCompositor ? {
+          chthonicCompositor: Object.freeze({
+            applied: selectedCompositor.applied,
+            version: selectedCompositor.version,
+            rawProviderSha256: sha256(selectedRawProviderText),
+            composedSha256: sha256(selectedText),
+            regimesObserved: selectedCompositor.regimesObserved
+          })
+        } : {}),
         ...(repairAttempted ? { structuralRepair: Object.freeze({
           used: true,
           succeeded: Boolean(continuation),
@@ -583,7 +617,20 @@ export default async function marrowlineAttachmentHandler(req, res) {
         }) } : {})
       }),
       modelPolicy: plan,
-      ...(isCarbonReconstruction ? {
+      ...(isCarbonUnbound ? {
+        grove_trial: Object.freeze({
+          id: MARROWLINE_CARBON_UNBOUND_TRIAL_ID,
+          variant: MARROWLINE_CARBON_UNBOUND_PROFILE,
+          thinking_level: 'high',
+          fallback_enabled: true,
+          structural_tail_recovery_enabled: true,
+          compositor_version: MARROWLINE_CHTHONIC_COMPOSITOR_VERSION,
+          requested_model_order: [...MARROWLINE_CARBON_RECONSTRUCTION_MODEL_ORDER],
+          eligible_model_order: [...models],
+          attempt_models: attempts.map((attempt) => attempt.model),
+          native_prosody_profile: MARROWLINE_CARBON_UNBOUND_PROFILE
+        })
+      } : isCarbonReconstruction ? {
         grove_trial: Object.freeze({
           id: MARROWLINE_CARBON_RECONSTRUCTION_TRIAL_ID,
           variant: MARROWLINE_CARBON_RECONSTRUCTION_PROFILE,

@@ -14,6 +14,7 @@ import {
   MARROWLINE_ARTISTIC_RESTORATION_V2_TRIAL_ID,
   MARROWLINE_ARTISTIC_RESTORATION_V2_PROFILE,
   MARROWLINE_ARTISTIC_RESTORATION_MODEL_ORDER,
+  MARROWLINE_CARBON_UNBOUND_TRIAL_ID,
   buildArtisticRestorationTurnRecencyCue
 } from '../app/dome-world/marrowline-historical-grove.js';
 import {
@@ -56,10 +57,10 @@ test('artistic restoration is the promoted browser default while historical-2026
     setItem: (k, v) => storeMap.set(k, String(v))
   };
 
-  // Default browser route uses artistic-restoration-20261123-v1
+  // Default browser route uses promoted Carbon Unbound while v1 remains an explicit URL override
   const defaultRes = resolveMarrowlineGroveTrialTab({ search: '' }, storage);
   assert.deepEqual(defaultRes, {
-    id: MARROWLINE_ARTISTIC_RESTORATION_TRIAL_ID,
+    id: MARROWLINE_CARBON_UNBOUND_TRIAL_ID,
     source: 'restored-default',
     persistence: 'tab-session'
   });
@@ -340,7 +341,7 @@ test('native continuity v2 is URL-only and leaves the production default unchang
   assert.equal(storage.value, null);
   assert.equal(selectMarrowlineGroveTrial({ message: packet.message, groveTrial: v2.id }), v2.id);
   assert.equal(groveTrialFromLocation({ search: '?groveTrial=artistic-restoration-20261123-v2' }), v2.id);
-  assert.equal(resolveMarrowlineGroveTrialTab({}, storage).id, MARROWLINE_ARTISTIC_RESTORATION_TRIAL_ID);
+  assert.equal(resolveMarrowlineGroveTrialTab({}, storage).id, MARROWLINE_CARBON_UNBOUND_TRIAL_ID);
 });
 
 test('native continuity v2 sustains marked prose without altering v1, model budget, or custody', () => {

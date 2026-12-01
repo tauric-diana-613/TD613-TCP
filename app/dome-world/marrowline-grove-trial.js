@@ -5,16 +5,17 @@ import {
   MARROWLINE_HISTORICAL_TRIAL_ID,
   MARROWLINE_ARTISTIC_RESTORATION_TRIAL_ID,
   MARROWLINE_ARTISTIC_RESTORATION_V2_TRIAL_ID,
-  MARROWLINE_CARBON_RECONSTRUCTION_TRIAL_ID
+  MARROWLINE_CARBON_RECONSTRUCTION_TRIAL_ID,
+  MARROWLINE_CARBON_UNBOUND_TRIAL_ID
 } from './marrowline-historical-grove.js';
 import { MARROWLINE_ROLE_IDS } from './marrowline-role-conditioning.js';
 export const MARROWLINE_GROVE_TRIAL_ID = 'native-voice-v1';
-export const MARROWLINE_PROMOTED_DEFAULT_TRIAL_ID = MARROWLINE_ARTISTIC_RESTORATION_TRIAL_ID;
+export const MARROWLINE_PROMOTED_DEFAULT_TRIAL_ID = MARROWLINE_CARBON_UNBOUND_TRIAL_ID;
 
 export function selectMarrowlineGroveTrial(body = {}, { releaseCanary = false, allowAttachments = false } = {}) {
   if (releaseCanary || !body || typeof body !== 'object') return null;
   // Legacy candidates keep the attachment handler isolated; Carbon's reconstruction
-  // explicitly supports multimodal attachment turns when allowAttachments is enabled.
+  // and Unbound promoted default explicitly support multimodal attachment turns when allowAttachments is enabled.
   if (!allowAttachments && Array.isArray(body.attachments) && body.attachments.length > 0) return null;
   return [
     MARROWLINE_GROVE_TRIAL_ID,
@@ -22,6 +23,7 @@ export function selectMarrowlineGroveTrial(body = {}, { releaseCanary = false, a
     MARROWLINE_ARTISTIC_RESTORATION_TRIAL_ID,
     MARROWLINE_ARTISTIC_RESTORATION_V2_TRIAL_ID,
     MARROWLINE_CARBON_RECONSTRUCTION_TRIAL_ID,
+    MARROWLINE_CARBON_UNBOUND_TRIAL_ID,
     ...MARROWLINE_ROLE_IDS
   ].includes(body.groveTrial)
     ? body.groveTrial : null;
@@ -37,6 +39,7 @@ export function groveTrialFromLocation(location = {}) {
       MARROWLINE_ARTISTIC_RESTORATION_TRIAL_ID,
       MARROWLINE_ARTISTIC_RESTORATION_V2_TRIAL_ID,
       MARROWLINE_CARBON_RECONSTRUCTION_TRIAL_ID,
+      MARROWLINE_CARBON_UNBOUND_TRIAL_ID,
       ...MARROWLINE_ROLE_IDS
     ].includes(trial)
       ? trial : null;
@@ -45,11 +48,10 @@ export function groveTrialFromLocation(location = {}) {
   }
 }
 
-// The restored voice is ordinary text-only Marrowline; the URL may still
-// explicitly opt into another test or select off for technical diagnosis.
-// Retire the former Exit Trial's sticky off marker without erasing other
-// tab-specific explicit model experiments. Direct API / Loom remain distinct.
-export const MARROWLINE_GROVE_TRIAL_TAB_KEY = 'td613.marrowline.grove-trial.tab/v2';
+// The promoted default voice is Carbon Unbound (`carbon-unbound-20261127-v1`);
+// the URL may still explicitly opt into historical comparators or `off`.
+// Bumping the tab key to v3 upgrades existing tabs from the prior Argon v1 default.
+export const MARROWLINE_GROVE_TRIAL_TAB_KEY = 'td613.marrowline.grove-trial.tab/v3';
 const GROVE_TAB_EXPLICIT_OFF = 'off';
 const recognizedGroveTrial = trial => [
   MARROWLINE_GROVE_TRIAL_ID,
@@ -57,6 +59,7 @@ const recognizedGroveTrial = trial => [
   MARROWLINE_ARTISTIC_RESTORATION_TRIAL_ID,
   MARROWLINE_ARTISTIC_RESTORATION_V2_TRIAL_ID,
   MARROWLINE_CARBON_RECONSTRUCTION_TRIAL_ID,
+  MARROWLINE_CARBON_UNBOUND_TRIAL_ID,
   ...MARROWLINE_ROLE_IDS
 ].includes(trial)
   ? trial : null;
@@ -68,8 +71,7 @@ export function resolveMarrowlineGroveTrialTab(location = {}, storage = null) {
   if (query.has('groveTrial')) {
     const id = recognizedGroveTrial(query.get('groveTrial'));
     // Manual role A/B trials never write tab storage: clearing the URL restores
-    // ordinary artistic-restoration voice rather than silently leaving a role
-    // experiment installed across subsequent conversations.
+    // the promoted default voice rather than leaving a role experiment installed.
     if (MARROWLINE_ROLE_IDS.includes(id) || id === MARROWLINE_ARTISTIC_RESTORATION_V2_TRIAL_ID) {
       return Object.freeze({ id, source: 'url-opt-in', persistence: 'url-only' });
     }
@@ -83,21 +85,14 @@ export function resolveMarrowlineGroveTrialTab(location = {}, storage = null) {
   }
   let stored = null;
   try { stored = storage?.getItem?.(MARROWLINE_GROVE_TRIAL_TAB_KEY); } catch {}
-  // Older versions wrote sticky `off` when someone tapped Exit Trial. That
-  // action is gone; do not strand an existing user on old instructions after
-  // the upgrade. Explicit URL `?groveTrial=off` still selects ordinary
-  // diagnostics, and `?groveTrial=historical-20261002-v1` remains available for comparison.
   const id = recognizedGroveTrial(stored);
   if (id && !MARROWLINE_ROLE_IDS.includes(id)) return Object.freeze({ id, source: 'tab-session', persistence: 'tab-session' });
-  // The restored artistic profile is the normal browser text-composer profile. Store
-  // only a continuity marker; the visual trial bar and forced URL marker are
-  // retired, while the server receipt still names the actual delivered mode.
   let persistence = 'unavailable';
   try {
-    storage?.setItem?.(MARROWLINE_GROVE_TRIAL_TAB_KEY, MARROWLINE_ARTISTIC_RESTORATION_TRIAL_ID);
+    storage?.setItem?.(MARROWLINE_GROVE_TRIAL_TAB_KEY, MARROWLINE_PROMOTED_DEFAULT_TRIAL_ID);
     if (storage) persistence = 'tab-session';
   } catch {}
-  return Object.freeze({ id: MARROWLINE_ARTISTIC_RESTORATION_TRIAL_ID, source: 'restored-default', persistence });
+  return Object.freeze({ id: MARROWLINE_PROMOTED_DEFAULT_TRIAL_ID, source: 'restored-default', persistence });
 }
 
 // Make restored tab state inspectable in the URL without reloading or sending
