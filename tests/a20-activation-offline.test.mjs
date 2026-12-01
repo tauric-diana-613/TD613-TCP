@@ -46,14 +46,16 @@ test('enrollment preparation chooses the same A20 manifest as acquisition and sp
 });
 
 test('A20 is an explicit future route; legacy 88/$10 frozen program survives',()=>{
+ const historicalAt=Date.parse('2026-10-11T00:00:00Z');
  assert.ok(ASSAY_ACTIVATION_RUN_IDS.includes(ASSAY_A20_RUN_ID));
  assert.deepEqual(ASSAY_ACTIVATION_RUN_IDS.slice(ASSAY_ACTIVATION_RUN_IDS.indexOf(ASSAY_A20_RUN_ID) + 1), ['portable-loom-registered-source-control-20261011-r01', 'portable-loom-registered-source-control-20261011-r02', 'portable-loom-registered-source-control-20261011-r03', 'portable-loom-registered-source-control-20261011-r04', 'portable-loom-registered-source-control-20261011-r05', ...Array.from({length:5},(_,i)=>`portable-loom-registered-source-control-20261011-r${String(i+6).padStart(2,'0')}`), 'portable-loom-source-registration-negative-20261011-n01', 'portable-loom-source-registration-negative-20261011-n02']);
  assert.equal(ASSAY_A19_PROGRAM.max_calls,88);assert.equal(ASSAY_A19_PROGRAM.max_cost_usd,10);
  assert.equal(ASSAY_A20_PROGRAM.max_calls,88);assert.equal(ASSAY_A20_PROGRAM.max_cost_usd,11);
  assert.deepEqual(ASSAY_A20_PROGRAM.run_ids.slice(0,-1),ASSAY_A19_PROGRAM.run_ids);
- validateAssayPolicy(p);
- assert.throws(()=>validateAssayPolicy({...p,binding:{...binding,limits:{...binding.limits,max_cost_usd:1.01}}}),/ASSAY_A20_SCOPE_UNBOUND/);
- assert.throws(()=>validateAssayPolicy({...p,program:{...ASSAY_A20_PROGRAM,max_cost_usd:12}}),/ASSAY_RECOVERY_PROGRAM_UNBOUND/);
+ validateAssayPolicy(p,historicalAt);
+ assert.throws(()=>validateAssayPolicy(p,Date.parse(p.expires_at)),/ASSAY_POLICY_UNBOUND_OR_EXPIRED/);
+ assert.throws(()=>validateAssayPolicy({...p,binding:{...binding,limits:{...binding.limits,max_cost_usd:1.01}}},historicalAt),/ASSAY_A20_SCOPE_UNBOUND/);
+ assert.throws(()=>validateAssayPolicy({...p,program:{...ASSAY_A20_PROGRAM,max_cost_usd:12}},historicalAt),/ASSAY_RECOVERY_PROGRAM_UNBOUND/);
 });
 test('Only exact R06-1 / R02-1 turns 0 and 1, no R09 or third turn',()=>{
  for(const case_id of ['R06','R02'])for(const turn_index of [0,1])assert.doesNotThrow(()=>requireTrialFamily(p,{case_id,trial_id:`FIRST_CONFIGURED_RECEIVER-${case_id}-1`,role:'RECEIVER',turn_index}));
@@ -64,7 +66,9 @@ test('Reviewed artifact and exact historical suffix bind the first-user prompt',
  const expected={R02:'7302afa1b99699517e132157fd99453f1db9e2112082262fada10e7a2316d7e2',R06:'84aaa820bc379234d8ba45ebc9cf1015131e749b9833cb5750a05ef69c0ab0f4'};
  for(const c of manifest.receivers){assert.equal(sha256(artifact+c.first_user_suffix),expected[c.case_id]); assert.equal(c.first_user_message_sha256,expected[c.case_id]);}
 });
-test('A20 call builder yields bounded provider wire without contacting provider',()=>{
+test('A20 call builder yields bounded provider wire without contacting provider',(t)=>{
+ // Historical fixture replay only; runtime policy expiry remains enforced.
+ t.mock.timers.enable({apis:['Date'],now:new Date('2026-10-11T00:00:00Z')});
  for(const c of manifest.receivers){const trial={case_id:c.case_id,trial_id:`FIRST_CONFIGURED_RECEIVER-${c.case_id}-1`,role:'RECEIVER',turn_index:0}; const req={schema:'td613.loom.server-assay-request/v0.1',run_id:p.run_id,protocol_commit:commit,artifact_sha256:manifest.artifact_sha256,trial,messages:[{role:'user',content:artifact+c.first_user_suffix}]};const wire=buildAssayProviderWire(req,p,manifest,artifact);assert.equal(wire.output_limit,8192);assert.ok(wire.reserved_cost_nanos<=250000000);assert.equal(wire.prior_assistant_sha256.length,0);assert.deepEqual(JSON.parse(wire.body).contents[0].parts[0].text,artifact+c.first_user_suffix);}
 });
 
