@@ -3,6 +3,9 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import flightHandler from '../api/flight-html.js';
 
+const injectorSource = fs.readFileSync(new URL('../api/flight-html.js', import.meta.url), 'utf8');
+assert.ok(injectorSource.includes("readFile(new URL('../app/safe-harbor/td613-flight.html', import.meta.url), 'utf8')"), 'injector must reference the HTML dependency by a literal module-relative URL');
+
 const html = fs.readFileSync(new URL('../app/safe-harbor/td613-flight.html', import.meta.url), 'utf8');
 const names = ["Àṣẹ","Máyẹhùn","Àfọ̀ṣẹ","Gbétùngbétùn","Olúgbohùn"];
 const radios = [...html.matchAll(/<input id="([^"]+)" name="bodyAseInvocation" type="radio" value="([^"]+)"\/>/gu)].map((m) => ({ id: m[1], value: m[2], checked: false }));
@@ -49,11 +52,17 @@ reset();
 nodes.bodyAseNameEnabled.checked = true;
 assert.equal(build(), '', 'name alone must never create a closing invocation');
 
+const originalCwd = process.cwd();
+try {
+  process.chdir(new URL('../tests/', import.meta.url));
 for (const ua of ['Desktop', 'Android']) {
   const response = { headers: {}, setHeader(k,v) { this.headers[k] = v; }, status(code) { this.code = code; return this; }, send(body) { this.body = body; return this; } };
   await flightHandler({ headers: { 'user-agent': ua } }, response);
   assert.equal(response.code, 200, 'Flight injector must serve its source HTML');
   for (const n of names) assert(response.body.includes(n));
   assert.equal(response.headers['x-td613-flight-android-scroll-fix'], ua === 'Android' ? 'active' : 'inactive');
+}
+} finally {
+  process.chdir(originalCwd);
 }
 console.log('td613-flight-ase.test.mjs passed');
