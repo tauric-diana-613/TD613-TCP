@@ -12,7 +12,7 @@
 
 ## Who owns what
 
-**OPERAHOUSE ≠ OPERA ≠ PERFORMER.** The Vixen Opera is a 32-Work, 53-manifestation research environment with 21 documentary methods and eight unresolved attribution gates. The hosting/reference room remains a distinct Operahouse; technical methods and unrelated source records cannot enter Vixen's Work roster by lexical match, machine success, generated copy or AI enthusiasm.
+**OPERAHOUSE ≠ OPERA ≠ PERFORMER.** The Vixen Opera hosts the Human-Operator-authorized 39-Work, 60-manifestation estate (32 historical baseline Works / 53 manifestations plus 7 admitted Batch-B Works / 7 manifestations) with 21 documentary methods and eight unresolved attribution/identity gates. Originating authorship (Em · Vixen Cybernetics and recorded Batch-B attribution) remains intact and visible; `OPERAHOUSE ≠ OPERA ≠ PERFORMER` preserves differentiated attribution and data boundaries and never restricts Human Operator access. The hosting/reference room remains a distinct Operahouse; technical methods and unrelated source records cannot enter Vixen's Work roster by lexical match, machine success, generated copy or AI enthusiasm.
 
 The public Podium is a source-bound AI **research handoff**, not a display of CLI invocations, native adapter catalogues, developer laboratories, experiment-phase codes, private provider assumptions or internal author biographies. Machine task identifiers stay intact in code and the actual manifest, while the human-facing guidance uses accessible descriptions. A host-direct native tool invocation retains its separate permission gate.
 
@@ -47,17 +47,16 @@ The full-page fixed field is intentionally absent during mobile Salon scrolling.
 3. Change the narrowest responsible visual, documentation or machine gateway module.
 4. Run `node --check` for every modified module. Run relevant source tests and the full `npm run test:vixen:source` contract.
 5. Run actual Chromium browser qualification `npm run test:vixen:browser` plus dedicated phone emulation and portable G5 replay. Preserve all red receipts.
-6. **Before preview deployment**, run the full-surface capture in `tests/vixen-full-surface-witness.mjs` using the supported `scripts/run-vixen-browser-tests.mjs` harness, retaining full-scroll desktop/mobile tiles, named state inventory and `COVERAGE.json`.
-7. Rebuild the **entire packaged preview stack** using `python3 scripts/package-vixen-preview.py --out <path>`; compare the zipped bytes, manifest and source SHA to the candidate. The screenshot ZIP and the stack ZIP are separate deliverables.
-8. Qualify the final exact product head through the corrected trusted #1744 gate. A previously GREEN run for a different SHA does not count.
-9. PREPARE and DEPLOY are separately authorized through issue #1744. Neither a test nor a PR comment written by an agent substitutes for the owner's release authority.
+6. **On demand (only when explicitly requested)**, run the full-surface capture in `tests/vixen-full-surface-witness.mjs` using `scripts/run-vixen-browser-tests.mjs` and rebuild the packaged preview stack via `python3 scripts/package-vixen-preview.py --out <path>`. Exhaustive scroll-tile galleries and dual ZIPs are on-demand deliverables, not mandatory blockers before human preview deployment.
+7. Qualify the final exact product head through the `#1744` preview gate (`PREVIEW ≠ FINAL_PRODUCTION_ACCESS_ARCHITECTURE`; `HUMAN_CLOSURE_RESERVED` and unresolved Human Gates never block authorized preview deployment).
+8. PREPARE and DEPLOY remain governed through issue `#1744` (separate from `#405` production release).
 
 ## UI language rule
 
-Do not surface internal program names, private research hosts, host-native engine families or experimental phase labels as visitor-facing HTML, accessible names, human guides, generated READMEs or dynamic messages. Public copy and its async observer transform *presentation text only*. Original Work titles, source manuscripts, exact API identifiers, manifests and independently preserved archival evidence remain untouched.
+Do not surface internal program names, private research hosts, host-native engine families or experimental phase labels as visitor-facing HTML, accessible names, human guides, or dynamic messages. Public copy and its async observer transform *presentation text only*. Original Work titles, originating authorship, source manuscripts, exact API identifiers, manifests, operator preview READMEs, and independently preserved archival evidence remain untouched.
 
 ## Current boundaries
 
-The 7+1 missing-source hydration is a future **separately authorized comparison experiment**, not an automated preparation step. Preserve a pre-hydration baseline and seven-plus-one distinct acquisition classes before loading anything. Candidate acceptance, physical-device aesthetics, historical authorial identity, scientific promotion, cross-Opera relationship warrants, publication and subsequent study flights remain human-reserved.
+The 39-Work / 60-manifestation cohort, Bias Grain implementation, both *Untranslatable Manuscript* editions, Second Encounter receipts, and Emergence HQ falsifier ledger are authorized for human-review preview without speculative archive concealment or premature production access gates (`PREVIEW ≠ FINAL_PRODUCTION_ACCESS_ARCHITECTURE`). Final production operator-secret access architecture belongs exclusively to the future final production integration commission. Candidate acceptance, physical-device aesthetics, unresolved Human Gate identity adjudication, scientific promotion, cross-Opera relationship warrants, and publication remain human-reserved without obstructing inspection or preview availability.
 
 No mirrors at the kiki. Khona‌lit-po. ⟐

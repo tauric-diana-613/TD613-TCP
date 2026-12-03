@@ -155,7 +155,7 @@ export function mountVixenResearchChamber({container=$('vixenReferenceChamber')}
     second.append(selector(ss.map((src,i)=>({value:i,label:sourceName(src)})),state.second,i=>{state.second=i;state.result=null;if(state.phase==='WORLD_ANSWERS'||state.phase==='NAME')state.phase='ACT';render()},'Select counterpart manifestation'));
   }
   second.append(sourceFolio(ss[state.second], 'B'));
-  add(hinge,el('span','','S ≠ W ≠ A'),el('strong','','ONE WORK · TWO SOURCE LOCI'),el('span','','AUTHORSHIP UNRESOLVED'));
+  add(hinge,el('span','','S ≠ W ≠ A'),el('strong','','ONE WORK · TWO SOURCE LOCI'),el('span','',w.authorship||'AUTHORSHIP UNRESOLVED'));
   grid.append(first,hinge,second);container.append(grid);
   const controls=el('section','vxe-tail');
   const commands=el('div','vxe-actions');

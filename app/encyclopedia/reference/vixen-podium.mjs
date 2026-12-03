@@ -579,12 +579,21 @@ export function createVixenPodium({corpus,membrane=null,engineAdapters={},engine
    if(intent==='vixen.gates.inspect'){
     event('VIXEN_GATE_CENSUS_INSPECTED');
     return receipt(intent,'SUPPORTED',{
-     gates:corpus.human_gates.map(g=>({
-      gate_num:g.gate_num,
-      status:'UNADJUDICATED_PAIR',
-      source_identity:'SEPARATE_MD_AND_PDF_MANIFESTATIONS',
-      substantive_equivalence:'HUMAN_EDITORIAL_REVIEW_REQUIRED'
-     })),automated_adjudication:false
+     gates:corpus.human_gates.map(g=>{
+      const work=corpus.works.find(w=>w.work_id===g.work_id);
+      return {
+       gate_num:g.gate_num,
+       work_id:g.work_id||null,
+       declared_title:work?.declared_title||g.declared_title||null,
+       authorship:work?.authorship||g.authorship||'UNRESOLVED',
+       linked_sources:Array.isArray(g.linked_sources)?g.linked_sources.map(s=>({
+        source_file_id:s.source_file_id,original_filename:s.original_filename,sha256:s.sha256||null
+       })):[],
+       status:'UNADJUDICATED_PAIR',
+       source_identity:'SEPARATE_MD_AND_PDF_MANIFESTATIONS',
+       substantive_equivalence:'HUMAN_EDITORIAL_REVIEW_REQUIRED'
+      };
+     }),automated_adjudication:false
     });
    }
    if(intent==='universal.open'){

@@ -7,8 +7,8 @@ import {
  runSrcProjectiveRouting,deriveSrcQueryConditionedWeights,scoreSrcUntypicalDocument
 } from './src-atelier-engines.mjs';
 
-const WORK=/^emwork_[a-f0-9]{24}$/;
-const SOURCE=/^emsrc_[a-f0-9]{24}$/;
+const WORK=/^(?:emwork_[a-f0-9]{24}|vixwork_[a-f0-9]{12})$/;
+const SOURCE=/^(?:emsrc_[a-f0-9]{24}|emb_[0-9]{8}_[a-f0-9]{12})$/;
 const SHA=/^[a-f0-9]{64}$/i;
 const need=(x,s)=>{if(!x)throw Error(s)};
 const tokens=s=>[...new Set(String(s||'').toLowerCase().match(/[a-z][a-z0-9]{2,}/g)||[])];

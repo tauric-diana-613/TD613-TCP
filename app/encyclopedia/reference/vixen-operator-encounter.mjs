@@ -65,7 +65,7 @@ export function constructCrossAtelierWitness({work,source,witness,warrant,humanQ
    manifestation_id:source?.source_file_id||null,
    declared_manifestation_sha256:source?.sha256||null,
    source_body_access:'EXPERIMENT_A_PREVIEW_AUTHORIZED',
-   authorship_claim:'UNRESOLVED'
+   authorship_claim:work?.authorship||'UNRESOLVED'
   }),
   universal:Object.freeze({
    estate:'UNIVERSAL_REFERENCE',role:'INDEPENDENT_REFERENCE',

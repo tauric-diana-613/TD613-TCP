@@ -1240,10 +1240,11 @@ body[data-view="overview"] .reading-back{display:none}
                 </div>
               </div>
               <div class="segmented works-status-segmented" role="group" aria-label="Identity Status Filter">
-                <button type="button" data-work-status="ALL" aria-pressed="true">Any Pairing (32)</button>
+                <button type="button" data-work-status="ALL" aria-pressed="true">Any Pairing (39)</button>
                 <button type="button" data-work-status="SAME_WORK_SUPPORTED" aria-pressed="false">Human-Gated (8)</button>
                 <button type="button" data-work-status="SAME_WORK_CONFIRMED" aria-pressed="false">Confirmed Dual (13)</button>
                 <button type="button" data-work-status="SINGLETON_WORK_SURFACE" aria-pressed="false">Singleton (11)</button>
+                <button type="button" data-work-status="ADMITTED_BATCH_B_ORIGINAL_SCHOLARSHIP" aria-pressed="false">Batch-B Original (7)</button>
               </div>
             </div>
           </details>
@@ -1251,7 +1252,7 @@ body[data-view="overview"] .reading-back{display:none}
       </div>
 
       <div class="toolbar works-compact-toolbar">
-        <label class="field works-search-field" aria-label="Search 32 Work routes and SHA-256 digests">
+        <label class="field works-search-field" aria-label="Search 39 Work routes and SHA-256 digests">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
           <input id="workSearchInput" type="search" autocomplete="off" placeholder="Find paper by filename (e.g. LLM Architecture Deep Dive, 1+1=3), title, or topic…">
         </label>
@@ -1270,7 +1271,7 @@ body[data-view="overview"] .reading-back{display:none}
             <option value="filename">Filename (A–Z)</option>
             <option value="title">Title (A–Z)</option>
             <option value="date">Date (unresolved)</option>
-            <option value="author">Author (unresolved)</option>
+            <option value="author">Author (recorded)</option>
             <option value="cluster">Cluster (C1–C5)</option>
             <option value="manifestations">Files count</option>
             <option value="status">Pairing status</option>
@@ -3320,7 +3321,7 @@ body[data-view="overview"] .reading-back{display:none}
       const semWorkScores = new Map();
       if (q && state.semanticEngine) {
         try {
-          const semRes = state.semanticEngine.search(state.workQuery.trim(), { limit: 32, includeBatchB: false, includeImages: false });
+          const semRes = state.semanticEngine.search(state.workQuery.trim(), { limit: DATA.works.length, includeBatchB: true, includeImages: false });
           for (const h of semRes.hits || []) {
             if (h.work_id && (!semWorkScores.has(h.work_id) || h.score_total > semWorkScores.get(h.work_id))) {
               semWorkScores.set(h.work_id, h.score_total || 0.25);
@@ -3390,14 +3391,16 @@ body[data-view="overview"] .reading-back{display:none}
       }
 
       const sortNoticeEl = $('workSortNotice');
+      const totalWorksCount = DATA.works.length;
+      const totalManifestationsCount = DATA.works.reduce((sum, w) => sum + (Array.isArray(w.linked_sources) ? w.linked_sources.length : 0), 0);
       if (sortNoticeEl) {
         const activeSort = state.workSortBy || 'order';
         if (activeSort === 'date') {
           sortNoticeEl.hidden = false;
-          sortNoticeEl.textContent = 'Chronology unresolved (CHRONOLOGY_UNRESOLVED across all 32 Works; source_clock: null across 53 manifestations). No dates are inferred from filenames or PDF metadata; deterministic ' + (state.workSortDir === 'desc' ? 'descending' : 'ascending') + ' catalogue order is preserved without inventing chronology.';
+          sortNoticeEl.textContent = 'Chronology unresolved (CHRONOLOGY_UNRESOLVED across ' + totalWorksCount + ' Works; source_clock: null across ' + totalManifestationsCount + ' manifestations). No dates are inferred from filenames or PDF metadata; deterministic ' + (state.workSortDir === 'desc' ? 'descending' : 'ascending') + ' catalogue order is preserved without inventing chronology.';
         } else if (activeSort === 'author') {
           sortNoticeEl.hidden = false;
-          sortNoticeEl.textContent = 'Authorship unresolved (authorship: UNRESOLVED across all 32 Works; stated source aliases remain verbatim without civil identity attribution). Sorting by established author does not manufacture knowledge; deterministic ' + (state.workSortDir === 'desc' ? 'descending' : 'ascending') + ' catalogue order is preserved.';
+          sortNoticeEl.textContent = 'Sorted by recorded originating authorship across ' + totalWorksCount + ' Works (Em · Vixen Cybernetics and recorded Batch-B source attribution preserved verbatim; any unstated header or civil-identity question remains UNRESOLVED without overwriting known attribution). Order: ' + (state.workSortDir === 'desc' ? 'descending' : 'ascending') + '.';
         } else {
           sortNoticeEl.hidden = true;
           sortNoticeEl.textContent = '';
@@ -3411,17 +3414,17 @@ body[data-view="overview"] .reading-back{display:none}
         IMPLEMENTATION: 'System Architecture'
       };
       if (summaryEl) {
-        summaryEl.textContent = 'Showing ' + filtered.length + ' of 32 Works (' + (LENS_LABELS[state.aiaProjection] || state.aiaProjection) + ' perspective · 53 linked archival manifestations · sorted by ' + esc(state.workSortBy || 'order') + ' ' + (state.workSortDir === 'desc' ? '↓' : '↑') + ')';
+        summaryEl.textContent = 'Showing ' + filtered.length + ' of ' + totalWorksCount + ' Works (' + (LENS_LABELS[state.aiaProjection] || state.aiaProjection) + ' perspective · ' + totalManifestationsCount + ' linked archival manifestations · sorted by ' + esc(state.workSortBy || 'order') + ' ' + (state.workSortDir === 'desc' ? '↓' : '↑') + ')';
       }
 
       if (filtered.length === 0) {
         listEl.innerHTML = '<li class="lexicon-item empty-state" data-state="NO_MATCHING_RECORDS"><div style="padding:24px;text-align:center;font-family:var(--font-mono);font-size:12px;opacity:0.75">No matching research works found for current filter or search criteria. Clear search or select an alternative filter to view works.</div></li>';
         readerEl.innerHTML =
-          '<button type="button" class="secondary-btn reader-close-mobile" id="closeMobileWorkBtn">← Back to 32-Work Index</button>' +
+          '<button type="button" class="secondary-btn reader-close-mobile" id="closeMobileWorkBtn">← Back to ' + totalWorksCount + '-Work Index</button>' +
           '<div class="reader-empty-state" data-state="NO_MATCHING_RECORDS" style="padding:32px 16px">' +
             '<div class="badge-row"><span class="tag dark">NO_MATCHING_RECORDS</span></div>' +
             '<h2 style="font-size:18px;margin:12px 0 8px">No Matching Research Works</h2>' +
-            '<p style="font-size:13px;line-height:1.75;color:var(--text-muted)">No works in the 32-Work Catalogue match the active filter criteria or search query. Adjust the cluster, status, or search keywords to view records.</p>' +
+            '<p style="font-size:13px;line-height:1.75;color:var(--text-muted)">No works in the ' + totalWorksCount + '-Work Catalogue match the active filter criteria or search query. Adjust the cluster, status, or search keywords to view records.</p>' +
           '</div>';
         if (state.view === 'works' && (!opts || !opts.skipHistory)) {
           if (window.location.hash !== '#works') history.replaceState(null, '', '#works');
@@ -3958,8 +3961,9 @@ body[data-view="overview"] .reading-back{display:none}
     const summaryEl = $('gateSensitivityReadout');
     if (!stackEl) return;
 
-    let minW = 32;
-    let maxW = 32;
+    const baseW = DATA.works.length;
+    let minW = baseW;
+    let maxW = baseW;
     let unadjudicatedCount = 0;
     DATA.human_gates.forEach((g) => {
       const d = state.gateDecisions[g.gate_num] || 'UNADJUDICATED_PAIR';
@@ -3978,7 +3982,7 @@ body[data-view="overview"] .reading-back{display:none}
       summaryEl.innerHTML =
         '<div><span class="eyebrow" style="color:#cfd3d6">ACTIVE SENSITIVITY INTERVAL</span><div class="sens-big">' + esc(intervalStr) + '</div></div>' +
         '<div style="font:500 10.5px/1.7 var(--font-mono);flex:1;min-width:240px">' +
-          '<div>Conditional All-Merged Baseline: <strong>32 Works</strong> · Full Corpus Envelope: <strong>[32, 40]</strong> (<span style="font-variant-numeric:tabular-nums">' + activePartitions + ' / 256</span> = 2<sup>' + unadjudicatedCount + '</sup> open partitions)</div>' +
+          '<div>Conditional All-Merged Cohort: <strong>' + baseW + ' Works</strong> · Full Corpus Envelope: <strong>[' + baseW + ', ' + (baseW + DATA.human_gates.length) + ']</strong> (<span style="font-variant-numeric:tabular-nums">' + activePartitions + ' / 256</span> = 2<sup>' + unadjudicatedCount + '</sup> open partitions)</div>' +
           '<div style="margin:6px 0"><progress class="gate-partition-meter" max="256" value="' + activePartitions + '" aria-label="Unadjudicated partition state count">' + activePartitions + ' of 256</progress></div>' +
           '<div>Unadjudicated Gates Remaining: <strong>' + unadjudicatedCount + ' / 8</strong> · <span class="tag gold">LOCAL_HYPOTHETICAL_STUDY_NOT_HUMAN_ADJUDICATION</span></div>' +
         '</div>';
@@ -3986,6 +3990,8 @@ body[data-view="overview"] .reading-back{display:none}
 
     stackEl.innerHTML = DATA.human_gates.map((g) => {
       const cur = state.gateDecisions[g.gate_num] || 'UNADJUDICATED_PAIR';
+      const gateWork = DATA.works.find((w) => w.work_id === g.work_id);
+      const gateAuthor = gateWork?.authorship || g.authorship || 'UNRESOLVED';
       const mdSrc = g.linked_sources.find((s) => s.original_filename.endsWith('.md')) || g.linked_sources[0];
       const pdfSrc = g.linked_sources.find((s) => s.original_filename.endsWith('.pdf')) || g.linked_sources[1];
       return '<article class="gate-pair-card" id="gate-card-' + g.gate_num + '">' +
@@ -3994,14 +4000,14 @@ body[data-view="overview"] .reading-back{display:none}
             '<div class="badge-row" style="margin-bottom:8px">' +
               '<span class="tag dark">GATE #' + g.gate_num + ' · ' + esc(g.cluster) + '</span>' +
               '<span class="tag gold">' + esc(cur) + '</span>' +
-              '<span class="tag porcelain">Recorded Authorship: UNRESOLVED</span>' +
+              '<span class="tag porcelain">Authorship: ' + esc(gateAuthor) + '</span>' +
             '</div>' +
             '<h2>' + esc(g.declared_title) + '</h2>' +
             '<p style="font:500 10px/1.6 var(--font-mono);margin-top:4px">work_id: <code>' + esc(g.work_id) + '</code> · Identity Status: SAME_WORK_SUPPORTED · Interval: [1, 2]</p>' +
           '</div>' +
           '<div style="display:flex;flex-wrap:wrap;gap:8px">' +
             '<button type="button" class="secondary-btn" data-open-folios="' + esc(g.work_id) + '">Compare in Folios ↗</button>' +
-            '<button type="button" class="secondary-btn" data-open-ref="' + esc(g.work_id) + '">Open in 32-Work Catalogue ↗</button>' +
+            '<button type="button" class="secondary-btn" data-open-ref="' + esc(g.work_id) + '">Open in ' + baseW + '-Work Catalogue ↗</button>' +
           '</div>' +
         '</div>' +
         '<div class="bilateral-seam">' +
@@ -4721,6 +4727,8 @@ body[data-view="overview"] .reading-back{display:none}
       const srcRegimeNote = result.src_conditioning && (result.src_conditioning.has_untypical_cue || modeTag === 'src_projective')
         ? (' · REGIME: <code>' + esc(result.src_conditioning.regime_id) + '</code>')
         : '';
+      obsBar.hidden = false;
+      obsBar.removeAttribute('aria-hidden');
       obsBar.innerHTML =
         '<span>' + esc(engineLane) + ' · MODE: <code>' + esc(modeTag) + '</code>' + srcRegimeNote + ' · STATUS: <code>' + esc(result.status) + '</code> · ' + esc(obsSummary) + ' · SHOWING ' + _lastGlobalSearchHits.length + '/' + (result.total_hits ?? _lastGlobalSearchHits.length) + '</span>' +
         '';
@@ -4729,7 +4737,7 @@ body[data-view="overview"] .reading-back{display:none}
     if (_lastGlobalSearchHits.length === 0) {
       let msg = 'No matching documents. Try another search.';
       if (result.status === 'CROSS_OPERA_QUARANTINED') {
-        msg = 'No matching documents for that query.';
+        msg = 'Query matched a cross-Opera quarantine marker (OPERAHOUSE ≠ OPERA); Vixen estate manuscripts remain searchable separately.';
       } else if (result.status === 'CURSOR_MISMATCH') {
         msg = 'The results changed. Return to the first page.';
       }
@@ -4989,7 +4997,7 @@ body[data-view="overview"] .reading-back{display:none}
     const env = resolveInlineEnv(opts.deployment_env);
     // Experiment-A inline search has no secret gate; missing binary and
     // Cross-Opera evidence classifications remain independently enforced.
-    if (/(?:eclipse[-–—\s]*omega|\b(?:astraea|tauricdiana|wendbine|palace|src-[a-z0-9-]+|apt-\d{3}|g-\d{3})\b)/i.test(rawQ)) {
+    if (/(?:eclipse[-–—\s]*omega|\b(?:tauricdiana|wendbine|src-[a-z0-9-]+|apt-\d{3}|g-\d{3})\b)/i.test(rawQ)) {
       return {
         status: 'CROSS_OPERA_QUARANTINED',
         engine_version: 'sync-inline-guard',
@@ -5187,8 +5195,8 @@ body[data-view="overview"] .reading-back{display:none}
       const mods = await hydrateExperimentAModules();
       if (!mods?.corpusMod) return null;
       const baseId = String(id || '').split('#')[0];
-      if (baseId.startsWith('emsrc_')) return deepClone(await mods.corpusMod.loadExperimentABodyBySourceId(baseId, opts));
-      if (baseId.startsWith('emwork_')) {
+      if (baseId.startsWith('emsrc_') || baseId.startsWith('emb_')) return deepClone(await mods.corpusMod.loadExperimentABodyBySourceId(baseId, opts));
+      if (baseId.startsWith('emwork_') || baseId.startsWith('vixwork_')) {
         const w = DATA.works.find((x) => x.work_id === baseId);
         if (!w || !Array.isArray(w.linked_sources) || !w.linked_sources.length) return null;
         if (opts.source_file_id) {
@@ -5791,7 +5799,7 @@ body[data-view="overview"] .reading-back{display:none}
       const text=JSON.stringify(task,null,2);
       const tray=$('globalFusionTaskTray'),preview=$('globalFusionTaskPreview');
       if (preview) preview.textContent=text;
-      if (tray) tray.open=true;
+      if (tray) { tray.hidden=false; tray.removeAttribute('aria-hidden'); tray.open=true; }
       try{
         if(navigator.clipboard?.writeText){
           await navigator.clipboard.writeText(text);

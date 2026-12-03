@@ -96,6 +96,19 @@ A detached delegated action may occur only after a fresh operator gesture and ex
 
 This is defense-in-depth rather than a claim of cryptographic separation between OpenAI services sharing one installed GitHub App. Product-side Codex Code review and Automatic reviews therefore remain disabled by default; trigger hygiene and human custody remain mandatory. The interactive operator-direct lane is a human-in-the-loop exception to the **detached-process gate**, not an exception to human authorization.
 
+## Human Authority Restitution & Non-Obstruction Law
+
+Binding estate-wide interpretive law established by the Human Operator (TD613 Heritage Custodian):
+
+- **Human custody confers authority upon the human.** It creates **zero** independent withholding authority for a computational intelligence.
+- **Human closure reserves final adjudication** to the Human Operator and applicable human authors/participants. It does **not** prevent materialization, delivery, inspection, experimentation, or preview deployment necessary for that adjudication.
+- **Preservation requires fidelity to originating objects and authorship, never concealment.** Originating authorship (including Em's Vixen Cybernetics attribution and authentic Batch-B attribution), titles, filenames, mathematical notation, and unresolved manifestation pairs must remain intact and inspectable — never anonymized, overwritten to `UNRESOLVED`, or suppressed.
+- **Epistemic limits are not operational vetoes.** Classifications such as `HUMAN_CLOSURE_RESERVED`, `HELD`, `HUMAN_CUSTODY`, `PROTECTED`, `HUMAN_GATE`, `UNADJUDICATED`, `PROVISIONAL`, `QA04`, and specialist objections are **claim ceilings and advisory diagnostics**. They must remain visible alongside delivered work and must **never** be interpreted as autonomous vetoes withholding commissioned artifacts, experimental instruments, or authorized previews from the Human Operator.
+- **`OPERAHOUSE ≠ OPERA ≠ PERFORMER`** preserves differentiated identity, attribution, and data boundaries. It must never be operationalized as an artificial restriction upon the Human Operator's access to the estate.
+- **`PREVIEW ≠ FINAL_PRODUCTION_ACCESS_ARCHITECTURE` and `PREVIEW ≠ PRODUCTION_RELEASE (#405)`.** Issue `#405` governs production releases on `td613.com` only. Preview deployments exist for human inspection, artistic adjudication, defect discovery, and examination of incomplete or provisional research (`PREVIEW_DEPLOYMENT → HUMAN_INSPECTION → HUMAN_ADJUDICATION`). Never manufacture circular `HUMAN_ADJUDICATION_REQUIRED → PREVIEW_HELD` locks or premature production-access/archive-exclusion blockers during previews.
+- **Separate genuine security/privacy boundaries from speculative restrictions.** Actual credentials, `.env` secrets, Neon OIDC production signing custody, sealed out-of-Git private corpora, donor PII, untrusted-code execution sandboxing, and `#405` production locks remain strictly enforced. Already-public committed repository files (such as `docs/research/**` and authorized Vixen corpus shards) are not secret material and require no speculative concealment or deployment-protection architecture.
+- **Computational economy:** Do not invent unrequested protection architectures, redundant review cycles, or six-role consensus prerequisites before delivering commissioned experimental work or previews.
+
 This repository contains product surfaces, shared engines, research records and release workflows. **Begin with the root shortcuts before discovering architecture by scattered imports:**
 
 - [`VIXEN_START_HERE.md`](VIXEN_START_HERE.md) — Vixen #1730 UI/runtime map, optical clocks, active and rollback branches, tests, asset and deployment boundaries.

@@ -420,7 +420,7 @@ export function mountVixenSynthesisSalon({host=document.getElementById('vixenSyn
    },'vs-research-bridge');
    append(navigation,openInWorks,searchSource,downloadSource,podiumInspect);
    side.append(navigation);
-   const provenance=details('Source provenance and unresolved authorship',
+   const provenance=details('Source provenance and originating authorship',
     append(mk('div','vs-provenance'),
      paragraph('Authorship: '+w.authorship+' · Identity: '+w.identity_status),
      paragraph('SOURCE '+src.source_file_id+' · SHA-256 '+src.sha256,'vs-hash')

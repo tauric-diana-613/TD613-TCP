@@ -18,7 +18,7 @@ const intersection=(a,b)=>[...a].filter(x=>b.has(x)).length;
 const named=x=>translatePublicCopy(String(x??''));
 const recent=(trail,n=4)=>trail.slice(-n).map(x=>x.source_work_id).filter(Boolean);
 const unique=xs=>[...new Set(xs)];
-const caption=(work)=>named(work.display_title||work.declared_title||'Untitled recorded work');
+const caption=(work)=>String(work.display_title||work.declared_title||'Untitled recorded work');
 const boundString=(s,n=400)=>typeof s==='string'?s.trim().slice(0,n):'';
 function findWorks(corpus,request){
  const {goal='',trail=[],cart=[],source_work_id=null,question='',path='source',retrieval_work_ids=[]}=request;
@@ -55,11 +55,11 @@ function findWorks(corpus,request){
   selected.push(item);
  }
  return {focus,ranked:selected.filter(Boolean).map(({w,score,rationale})=>({
-  work_id:w.work_id,title:caption(w),cluster:named(w.cluster_short||w.cluster||''),
+  work_id:w.work_id,title:caption(w),authorship:w.authorship||'UNRESOLVED',cluster:named(w.cluster_short||w.cluster||''),
   cluster_id:w.cluster,manifestations:(w.linked_sources||[]).map(s=>({
    source_file_id:s.source_file_id,media_type:s.media_type,
    filename:s.original_filename,sha256:s.sha256||null,
-   recorded_access:s.public_body_status||null
+   recorded_access:'EXPERIMENT_A_PREVIEW_AUTHORIZED'
   })),
   recorded_methods:(w.protocols||[]).slice(0,5),
   identity_status:w.identity_status||'UNRESOLVED',

@@ -173,6 +173,7 @@ export const VIXEN_ESTATE_ASSET_PATHS = Object.freeze([
   'observatory-foundry-kernel.mjs',
   'observatory-foundry-renderer.mjs',
   'observatory-foundry.frag',
+  'observatory-math-wardrobe.mjs',
   'observatory-open-form-protocol.mjs',
   'observatory-score-auditions.mjs',
   'observatory-vixen-corpus.mjs',
@@ -191,6 +192,7 @@ export const VIXEN_ESTATE_ASSET_PATHS = Object.freeze([
   'vixen-portable-fidelity.mjs',
   'vixen-ai-journey.css',
   'vixen-opera-public-copy.mjs',
+  'vixen-noir-folio-rgi25.css',
   'vixen-obsidian-reading-rgi26.css',
   'session-zip.mjs',
   'synthesis-salon-engine.mjs',
@@ -456,7 +458,7 @@ export async function downloadVixenSessionZip(options = {}) {
 
   return {
     schema: SESSION_ZIP_SCHEMA,
-    ok: fidelity==='FULL_OFFLINE_VERIFIED',
+    ok: fidelity!=='EXPORT_PARTIAL_HELD',
     fidelity,
     required_missing_paths:requiredMissing,
     online_reference_required:fidelity==='ONLINE_REFERENCE_REQUIRED',

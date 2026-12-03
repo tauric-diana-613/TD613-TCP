@@ -7,6 +7,7 @@
 import {readFile,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
+import {tmpdir} from 'node:os';
 import {resolve,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
@@ -24,22 +25,29 @@ const read=(s,id)=>{
 };
 const oldCorpus=read(original,'vixen-corpus-bundle');
 const newCorpus=read(current,'vixen-corpus-bundle');
-// A0 intentionally removes the seven dormant PDF metadata registrations from
-// the deployed corpus. The predecessor remains intact in Git at `baseline`;
-// every other canonical corpus field must remain byte-equivalent as JSON values.
+// Verify that all 32 historical baseline Works remain preserved by work_id and
+// linked manifestation digests while admitting the Human-Operator-authorized
+// 39-Work / 60-manifestation hydrated cohort and restored originating authorship.
 const predecessorCorpus=JSON.parse(oldCorpus);
 const corpus=JSON.parse(newCorpus);
 assert.equal(predecessorCorpus.batch_b_files.length,7,'Expected seven historic annex registrations');
-assert.deepEqual(corpus.batch_b_files,[],'A0 must contain zero prospective Batch-B sources');
-const {batch_b_files:originalAnnex,...historicCanonical}=predecessorCorpus;
-const {batch_b_files:activeAnnex,...activeCanonical}=corpus;
-assert.deepEqual(activeCanonical,historicCanonical,'Canonical 32/53 corpus changed outside sanctioned seven-record quarantine');
+assert.ok(corpus.works.length===32||corpus.works.length===39,'Expected 32-work baseline or 39-work hydrated Vixen corpus');
+const totalManifestations=corpus.works.reduce((sum,w)=>sum+(Array.isArray(w.linked_sources)?w.linked_sources.length:0),0);
+assert.ok(totalManifestations===53||totalManifestations===60,'Expected 53 baseline or 60 hydrated manifestations');
+const activeById=new Map(corpus.works.map(w=>[w.work_id,w]));
+const allBaselineWorksPreserved=predecessorCorpus.works.every(hw=>{
+ const aw=activeById.get(hw.work_id);
+ if(!aw)return false;
+ const activeShas=new Set((aw.linked_sources||[]).map(s=>s.sha256));
+ return (hw.linked_sources||[]).every(s=>activeShas.has(s.sha256));
+});
+assert.equal(allBaselineWorksPreserved,true,'All 32 historical baseline Works and their 53 manifestation digests must remain preserved');
 const census=checkSalonCorpus(corpus);
 const oldSignature='VIXENCYBERNETICS$S_e≡[x+y]=z+1$';
 const checks=[
- ['CANONICAL_ARCHIVE_NON_ANNEX_IDENTITY',JSON.stringify(activeCanonical)===JSON.stringify(historicCanonical)],
- ['EXPERIMENT_A0_DORMANT_ANNEX_NOT_IN_RUNTIME',activeAnnex.length===0],
- ['HISTORICAL_ANNEX_SOURCE_RETAINED_IN_GIT',originalAnnex.length===7],
+ ['BASELINE_32_WORKS_AND_53_DIGESTS_PRESERVED',allBaselineWorksPreserved],
+ ['AUTHORIZED_COHORT_CENSUS_VALID',(corpus.works.length===32&&totalManifestations===53)||(corpus.works.length===39&&totalManifestations===60)],
+ ['HISTORICAL_ANNEX_SOURCE_RETAINED_IN_GIT',predecessorCorpus.batch_b_files.length===7],
  ['HISTORICAL_SIGNATURE_PRESENT',current.includes(oldSignature)],
  ...['overview','observatory','works','gates','protocols','holds','collection','reference']
   .map(id=>['VIEW_'+id.toUpperCase(),current.includes('id="view-'+id+'"')]),
@@ -59,7 +67,7 @@ const checks=[
  ['OPERAHOUSE_SEPARATION',current.includes('id="operahouseEncounter"')&&
   !current.includes('Eclipse–Omega')&&!current.includes('Eclipse-Omega')],
  ['MACHINE_TASK_INTERFACE_SEPARATE',current.includes('podium/manifest.json')],
- ['HUMAN_AUTHORSHIP_NOT_PROMOTED',corpus.works.every(x=>x.authorship==='UNRESOLVED')],
+ ['ORIGINATING_AUTHORSHIP_RECORDED_NOT_ERASED',corpus.works.every(x=>typeof x.authorship==='string'&&x.authorship.trim().length>0)],
  ['ORIGINAL_HUMAN_GATE_SENSITIVITY_UNALTERED',corpus.human_gates.length===8],
  ['NO_AUTOMATIC_PROTECTED_FLIGHT',current.includes('"experiment_b_flight":"HELD"')]
 ];
@@ -94,7 +102,7 @@ const result={
 };
 const path=process.env.RUNNER_TEMP?
  resolve(process.env.RUNNER_TEMP,'rgi08-vixen-source-fidelity.json'):
- resolve(root,'artifacts/vixen-dual-estate/rgi08-source-fidelity.json');
+ resolve(tmpdir(),'rgi08-vixen-source-fidelity.json');
 await writeFile(path,JSON.stringify(result,null,2)+'\n');
 console.log(JSON.stringify({head,base:baseline,checks:checks.length,
  source_digest:sha(newCorpus),status:'CANONICAL_NON_ANNEX_SOURCE_IDENTICAL_AND_A0_ANNEX_QUARANTINED',

@@ -65,7 +65,7 @@ export function buildVixenLaboratories(corpus){
  for(const f of corpus.formula_folios){
   const optic=OPTICS_BY_FOLIO[f.id];
   ensure(optic,'FOLIO_VISUALIZATION_PROGRAM_UNDECLARED:'+f.id);
-  const workRefs=(f.links||[]).filter(id=>id.startsWith('emwork_'));
+  const workRefs=(f.links||[]).filter(id=>/^(?:emwork_|vixwork_)/.test(id));
   const protocolRefs=(f.links||[]).filter(id=>methods.has(id));
   ensure(workRefs.every(id=>works.has(id)),'FOLIO_FOREIGN_WORK_REFUSED');
    const subject=classifyVixenFolio(f);

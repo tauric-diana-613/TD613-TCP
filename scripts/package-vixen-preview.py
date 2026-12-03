@@ -235,12 +235,13 @@ and public TD613.com deployment are not required.
 
 ## Test the Vixen Opera (source-bound Folios)
 
-1. Open **07 · Vixen Folios**; select one of the 32 historical Vixen Works.
+1. Open **07 · Vixen Folios**; select any of the 39 authorized Vixen Works.
 2. Inspect its recorded manifestations. Choose two manifestations of the
    **same Work**, then select **Begin this Work's comparison**.
 3. Select **Observe the recorded differences**. Author-approved original companion
-   bodies are readable locally while human closure remains reserved; production
-   releases gate personal corpora behind an operator secret.
+   bodies are readable directly in preview and locally while human closure
+   remains reserved; final production access controls belong to a separate
+   production integration commission (`PREVIEW != FINAL_PRODUCTION_ACCESS_ARCHITECTURE`).
 4. Choose **Name an unresolved question**, optionally annotate it locally,
    **Rest without penalty**, and resume without an identity adjudication.
 5. Visit the Observatory and eight unclosed human gates. Review the phone

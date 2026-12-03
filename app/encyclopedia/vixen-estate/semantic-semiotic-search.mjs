@@ -58,7 +58,7 @@ const SEMIOTIC_QUERY_RULES = [
   { tag: 'clock_holonomy_vernier', re: /\b(?:holonomy|clock|vernier|non[\s-]*commutat|lag\s+tick|k_layer|tau_cont|t_wall)\b/i }
 ];
 
-const CROSS_OPERA_QUARANTINE_RE = /(?:eclipse[-–—\s]*omega|\b(?:astraea|tauricdiana|wendbine|palace|src-[a-z0-9-]+|g-\d{3}|apt-\d{3})\b)/i;
+const CROSS_OPERA_QUARANTINE_RE = /(?:eclipse[-–—\s]*omega|\b(?:tauricdiana|wendbine|src-[a-z0-9-]+|g-\d{3}|apt-\d{3})\b)/i;
 
 function fnv1a32(str, seed = 0x811c9dc5) {
   let h = seed >>> 0;

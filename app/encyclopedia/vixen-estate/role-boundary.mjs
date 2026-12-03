@@ -75,6 +75,7 @@ export function castVixenPerformer(work,corpus){
     estate:'EMSTD613',
     work_id:work.work_id,
     title:String(work.display_title||work.declared_title||work.work_id),
+    authorship:work.authorship||'UNRESOLVED',
     identity_status:work.identity_status||'UNRESOLVED',
     source_level:'EXPERIMENT_A_PREVIEW_AUTHORIZED'
   });

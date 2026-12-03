@@ -59,7 +59,7 @@ function initialize(){
   carry.dataset.items=String(n);
   carry.setAttribute('aria-label',n+' source-bound items carried in the current session');
   const selected=window.VIXEN_STUDY_TRAY?.list?.()||[];
-  const hasPair=selected.filter(id=>String(id).startsWith('emwork_')).length>=2;
+  const hasPair=selected.filter(id=>/^(?:emwork_|vixwork_)/.test(String(id))).length>=2;
   carry.dataset.pairReady=String(hasPair);
   const verb=carry.querySelector('.vixen-carry-title');
   if(verb)verb.textContent=hasPair?'Compare your Works':'Research cart';

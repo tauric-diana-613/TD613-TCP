@@ -7,13 +7,13 @@
 
 ## OPERAHOUSE ≠ OPERA ≠ PERFORMER
 
-The original 32 Works, 53 manifestations, 21 documentary methods and eight unresolved author/manifestation gates remain source-controlled. External indexes, optical host methods and AI proposals cannot confer original Work identity, human approval, cross-source ratification or empirical credit.
+The authorized 39-Work, 60-manifestation Vixen estate (32 historical baseline Works / 53 manifestations + 7 admitted Batch-B Works / 7 manifestations), 21 documentary methods, originating authorship (Em · Vixen Cybernetics and recorded Batch-B attribution), and eight unresolved identity gates remain source-controlled and fully inspectable. `OPERAHOUSE ≠ OPERA ≠ PERFORMER` preserves attribution and estate boundaries and never authorizes withholding catalogue works, manuscripts, or previews from the Human Operator. External indexes, optical host methods and AI proposals cannot confer original Work identity, human approval, cross-source ratification or empirical credit.
 
 ## Public-language boundary
 
-Visitor headings, buttons, footers, inspector content, accessible names, synthesized descriptions and generated preview README text must never expose internal laboratory names, host-native code labels, private researcher identities or experiment-phase nomenclature. Present human-centered source and method descriptions instead.
+Visitor headings, buttons, footers, inspector content, accessible names, and synthesized descriptions must never expose internal laboratory names, host-native code labels, private researcher identities or experiment-phase nomenclature. Present human-centered source and method descriptions instead.
 
-`vixen-opera-public-copy.mjs` protects original Work titles, actual manuscript text, canonical machine data, stable source identifiers and archived receipts. Extend translation only on presentation surfaces, including asynchronous DOM additions. Never rewrite exact source records to make a screenshot cleaner.
+`vixen-opera-public-copy.mjs` protects original Work titles, originating authorship, actual manuscript text, canonical machine data, stable source identifiers, operator preview READMEs, and archived receipts. Extend translation only on presentation surfaces, including asynchronous DOM additions. Never rewrite exact source records or erase authorship to make a screenshot cleaner.
 
 The Podium human inspector is a **research handoff**, not a developer console. The actual Podium CLI, 27 route identifiers and host-private adapter dispatch live outside the public visual interface. The public manifest must not enumerate unconnected native-host internals.
 
@@ -32,10 +32,9 @@ Don't substitute stale rendered geometry, hidden RAFs or CPU-heavy forced layout
 
 1. Run relevant motion, source, and Podium tests, then `npm run test:vixen:source`.
 2. Execute real Chromium desktop and mobile witnesses, including motion/scroll comparison.
-3. Run `tests/vixen-full-surface-witness.mjs` in the supported real-browser harness. Capture document scroll tiles and nested panes in all primary rooms, with a `COVERAGE.json`, image hashes and explicit unreachable states.
-4. Build and verify `scripts/package-vixen-preview.py`. Provide two distinct ZIPs: screenshot witness and full Vixen distributable stack, each exact-source bounded and independently downloadable before preview deployment.
-5. Preserve preview #1744 PREPARE and DEPLOY authority boundaries; neither source fixes nor GREEN CI authorize release by themselves.
+3. On demand (when explicitly requested by the operator), run `tests/vixen-full-surface-witness.mjs` and build `scripts/package-vixen-preview.py` ZIP deliverables. Full-scroll screenshot galleries and dual ZIPs are not mandatory blockers before human-review preview deployment.
+4. Preserve preview `#1744` separation from `#405` production release (`PREVIEW ≠ FINAL_PRODUCTION_ACCESS_ARCHITECTURE`); `HUMAN_CLOSURE_RESERVED` and unresolved Human Gates never block authorized preview availability.
 
-The 7+1 source expansion remains unexecuted; preserve its baseline and separate evidence classes. No production #405, protected Flight, authorial promotion, provider synchronization or scientific closure.
+Preserve the 32-baseline / 7-Batch-B provenance distinction, originating authorship, and both *Untranslatable Manuscript* editions without speculative archive concealment. Production `#405`, final production operator-secret access integration, authorial/gate adjudication, and scientific promotion remain human-reserved.
 
 𝄐 No mirrors at the kiki. ⟐

@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import {readFile,mkdir,writeFile} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
+import {tmpdir} from 'node:os';
 import {resolve,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {runDollhouseSkillAudit} from '../app/engine/dollhouse-skill-dispatcher.js';
@@ -14,7 +15,9 @@ const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const path=resolve(root,'artifacts/vixen-dual-estate/podium-dollhouse-negative-control.json');
 const out=process.env.RUNNER_TEMP?
  resolve(process.env.RUNNER_TEMP,'ci-podium-native-dollhouse-receipt.json'):
- resolve(root,'artifacts/vixen-dual-estate/ci-podium-native-dollhouse-receipt.json');
+ (process.env.TD613_WRITE_TRACKED_RECEIPTS==='1'
+  ?resolve(root,'artifacts/vixen-dual-estate/ci-podium-native-dollhouse-receipt.json')
+  :resolve(tmpdir(),'ci-podium-native-dollhouse-receipt.json'));
 const input=JSON.parse(await readFile(path,'utf8'));
 input.source_revision=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
 const result=await runDollhouseSkillAudit(input),m=result.machine_receipt;

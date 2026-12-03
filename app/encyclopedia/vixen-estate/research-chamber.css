@@ -271,7 +271,10 @@
 #view-reference .vxe-vixen-pair .vxe-estate h2{font-size:clamp(1.7rem,2.7vw,2.75rem);margin:.15rem 0 .18rem}
 #view-reference .vxe-vixen-pair .vxe-source-folio{margin:.25rem 0 .3rem;padding:1.1rem}
 #view-reference .vxe-vixen-pair .vxe-estate .vxe-work-select{min-height:43px;margin:0}
-#view-reference .vxe-title-disclosure{display:none}
+#view-reference .vxe-title-disclosure:not(.vxe-expa-folio-body){display:none}
+#view-reference .vxe-title-disclosure.vxe-expa-folio-body{display:block;max-width:100%;margin:.45rem 0 0;font:.74rem/1.45 system-ui,sans-serif;color:#f0c2d5}
+#view-reference .vxe-title-disclosure.vxe-expa-folio-body summary{cursor:pointer;display:list-item;list-style:disclosure-closed}
+#view-reference .vxe-title-disclosure.vxe-expa-folio-body[open] summary{list-style:disclosure-open}
 #view-reference .vxe-fiber-strip{
   grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.55rem;padding-top:.55rem;
   border-top:1px solid rgba(255,145,175,.28);

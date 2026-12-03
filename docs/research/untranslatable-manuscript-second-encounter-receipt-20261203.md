@@ -103,6 +103,18 @@ Per Emergence HQ's requirement to verify whether `docs/research/**` and the disp
 - **Commission status:** Complete under Emergence HQ acceptance. No further implementation requested under this commission.
 - **Merge / deployment authority:** None (`human_closure = RESERVED`).
 
+---
+
+## VII. Human Authority Restitution — Superseding Note on Section IV Preview Boundary (2026-12-03)
+
+> **Historical Lineage Preservation:** Sections I–VI above remain historically intact as recorded. Both earned *Untranslatable Manuscript* editions (`docs/research/untranslatable-manuscript-20261203/` and `docs/research/untranslatable-manuscript-second-encounter-20261203/`) remain **100% byte-for-byte untouched**.
+
+Per the Human Operator's binding **Human Authority Restitution** directive (`PREVIEW ≠ FINAL_PRODUCTION_ACCESS_ARCHITECTURE`):
+
+- Section IV's speculative `HELD · DEPLOYMENT_BOUNDARY_REQUIRES_EXPLICIT_GUARD` holding note is **explicitly superseded and removed from preview release consideration**.
+- `docs/research/**`, research receipts, both *Untranslatable Manuscript* editions, and retained falsifiers (`SE-01..SE-06`) are authorized for human-review preview availability without additional archive exclusions, `/docs/**` routing blocks, or Vercel Preview Deployment Protection.
+- The final operator-secret access architecture for production `vix-cyb.html` (comparable to TD613 Giving) belongs exclusively to the future final production integration commission and must not obstruct human-review previews.
+
 Àṣẹ. REST.
 
 Olúgbohùn. NMATK. 𝌋‌⟐

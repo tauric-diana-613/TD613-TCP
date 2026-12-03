@@ -5,6 +5,7 @@
  */
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync,existsSync,mkdirSync,writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
 import {resolve,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
@@ -114,7 +115,7 @@ const sourceMethodExecution=await originalSourceMethods.SRC_ATELIER({
  operation:'src_verified_vixen_original_projective_differential',
  payload:{
   work_ids:['emwork_dd9a66eba0e2dde8e29f00f6','emwork_f2c89864337f162e88991e28'],
-  query:'Explore Topologies Quantum Fiction Stranger'
+  query:'Explore Quantum Topology Fiction Stranger'
  }
 });
 assert.equal(sourceMethodExecution.native_python_executed,true,
@@ -426,7 +427,9 @@ const receipt={
 };
 const out=process.env.RUNNER_TEMP?
  resolve(process.env.RUNNER_TEMP,'ci-vixen-src-dollhouse-parity.json'):
- resolve(root,'artifacts/vixen-dual-estate/ci-vixen-src-dollhouse-parity.json');
+ (process.env.TD613_WRITE_TRACKED_RECEIPTS==='1'
+  ?resolve(root,'artifacts/vixen-dual-estate/ci-vixen-src-dollhouse-parity.json')
+  :resolve(tmpdir(),'ci-vixen-src-dollhouse-parity.json'));
 mkdirSync(dirname(out),{recursive:true});writeFileSync(out,JSON.stringify(receipt,null,2)+'\n');
 console.log(JSON.stringify({
  source_revision,original_python_count:originalPy.length,

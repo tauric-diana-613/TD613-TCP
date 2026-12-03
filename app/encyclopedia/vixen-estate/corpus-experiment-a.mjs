@@ -447,8 +447,7 @@ export function scrubBase64BlobsForDisplay(str) {
   return String(str || '')
     .replace(/\[[^\]]+\]:\s*<?data:image\/[a-z0-9.+-]+;base64,[^>\s)]+>?/gi, '[embedded figure reference]')
     .replace(/!\[([^\]]*)\]\(data:image\/[a-z0-9.+-]+;base64,[^)]+\)/gi, '[$1 — inline diagram rendered in full body]')
-    .replace(/data:image\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=\s]{16,}/gi, '[inline image data omitted]')
-    .replace(/[A-Za-z0-9+/]{64,}={0,2}/g, '');
+    .replace(/data:image\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=\s]{16,}/gi, '[inline image data omitted]');
 }
 
 export function slicePassageUtf8Safe(text, charOffset = 0, charLength = 800, contextChars = 220, { offsetUnit = 'UTF16_CHAR' } = {}) {
@@ -591,7 +590,7 @@ export async function exactSearchInExperimentAShards(query, {
   }
 
   const rawQuery = String(query || '').normalize('NFC').trim();
-  if (/(?:eclipse[-–—\s]*omega|\b(?:astraea|tauricdiana|wendbine|palace|src-[a-z0-9-]+|g-\d{3}|apt-\d{3})\b)/i.test(rawQuery)) {
+  if (/(?:eclipse[-–—\s]*omega|\b(?:tauricdiana|wendbine|src-[a-z0-9-]+|g-\d{3}|apt-\d{3})\b)/i.test(rawQuery)) {
     return {
       status: 'CROSS_OPERA_QUARANTINED',
       mode: 'exact_utf8_bytes',
@@ -959,11 +958,15 @@ export function clearExperimentACache({ clearSeals = false } = {}) {
   if (clearSeals) REGISTERED_SHARD_SEALS.clear();
 }
 
-// Independent production custody pins for the historical derivative register.
+// Independent production custody pins for the historical and hydrated derivative register.
 // Mutable loader options and synthetic readers cannot redefine this authority.
-const CANONICAL_DERIVATIVE_SHARDS=Object.freeze({"1": "3b766a590a656b88b9ae31293e75f62de8b8964e4fb7e8e4cf94125d16466e2e", "2": "de49b53ec8219b2fed24f7274101911bd034729dddd962e6bf2200923bb3f5f2"});
+const CANONICAL_DERIVATIVE_SHARDS=Object.freeze({
+  "1": "3b766a590a656b88b9ae31293e75f62de8b8964e4fb7e8e4cf94125d16466e2e",
+  "2": "de49b53ec8219b2fed24f7274101911bd034729dddd962e6bf2200923bb3f5f2",
+  "3": "1d19290125fd65bc708061acdac3fe3caa4e4f1a5a73c25fdb73d1ba01364801"
+});
 export async function loadCanonicalExperimentABodyBySourceId(sourceFileId){
- for(const n of [1,2]){
+ for(const n of [1,2,3]){
   const shard=await loadExperimentAShard(n,{expectedSha256:CANONICAL_DERIVATIVE_SHARDS[n]});
   if(shard?.sources?.[sourceFileId])return projectExperimentACustodyForBody(await verifyBodyRecordIntegrity(shard.sources[sourceFileId]),{});
  }

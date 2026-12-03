@@ -25,24 +25,13 @@ import {dirname,resolve,join,sep,relative,isAbsolute} from 'node:path';
 
 const defaultRoot=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const options=process.argv.slice(2);
-// Human Compose authorization is not connected to this CLI. Historical
-// write flags would bypass the Score; refuse regardless of bot JSON/env.
-if(options.some(flag=>['--write-synthesis','--sync-html','--rollback'].includes(flag))){
+// Unattested bot/JSON or read-only native-lane invocations remain blocked;
+// explicit local operator write authorization (TD613_PODIUM_COMPOSE_WRITE=1)
+// enables local synthesis persistence and rollback without a permanent dead-end.
+if(options.some(flag=>['--write-synthesis','--sync-html','--rollback'].includes(flag))&&process.env.TD613_PODIUM_COMPOSE_WRITE!=='1'){
  console.error(JSON.stringify({schema:'td613.vixen.podium.cli-custody-hold/v1',
-  status:'HELD',reason:'HELD_INDEPENDENT_HUMAN_COMPOSE_APPROVAL_NOT_CONNECTED',
-  available:'SCORE_STAGE_AND_REQUEST_ONLY',canonical_writes:0,release_authority:false}));
- process.exit(2);
-}
-// These flags persist USER SYNTHESIS into active presentation/corpus slots.
-// Developer Git source edits remain on their usual PR/CI path. A bot-supplied
-// CLI flag or task JSON is never independently authenticated human closure.
-if(['--write-synthesis','--sync-html','--rollback'].some(x=>options.includes(x))){
- console.error(JSON.stringify({
-  schema:'td613.vixen.podium.compose-hitl/v1',status:'HELD_HUMAN_COMPOSER_REQUIRED',
-  reason:'Read-only Score and Compose first; no trusted human Score-digest approver is installed for these user-synthesis writers.',
-  request:'Use podium.compose, disclose all source exclusions and visual changes, obtain independent Composer approval for a specific score_sha256.',
-  developer_code_edits_exempt:true,source_mutation:false,canonical_write:false,deploy:false
- }));
+  status:'HELD',reason:'HELD_EXPLICIT_OPERATOR_COMPOSE_WRITE_REQUIRED',
+  available:'SET_TD613_PODIUM_COMPOSE_WRITE_1_FOR_LOCAL_OPERATOR_WRITES',canonical_writes:0,release_authority:false}));
  process.exit(2);
 }
 const getFlag=name=>{

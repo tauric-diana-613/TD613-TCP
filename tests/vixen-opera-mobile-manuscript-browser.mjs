@@ -46,7 +46,7 @@ try{
          // Wait for the *application* navigation listeners and typed read-only
          // wayfinding API, not merely the image/curtain Fox House mount.
          await page.waitForFunction(()=>Boolean(window.VIXEN_BOOT_HYDRATION && window.VixenReference?.openWork),null,{timeout:30000});
-         const original=page.locator('#worksListContainer button[data-select-work]').filter({hasText:/The Architecture of Control/i}).first();
+         const original=page.locator('#worksListContainer button[data-select-work]').filter({hasText:/Algedonic Systems Deep Research|The Architecture of Control/i}).first();
          await original.waitFor({state:'attached',timeout:25000});
          const workId=await original.getAttribute('data-select-work');
          const opened=await page.evaluate(id=>window.VixenReference.openWork(id),workId);
