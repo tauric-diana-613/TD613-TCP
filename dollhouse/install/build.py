@@ -161,6 +161,7 @@ def build(root):
     # A new main commit with unrelated changes cannot create a publication loop.
     source_data = {name: data for name, data in files.items()
                    if not name.startswith(("assets/", "skills/"))}
+    source_data["builder"] = (HERE / "build.py").read_bytes()
     source_data.update({f"native/{p}": b for p, b in native.items() if p != MANIFEST})
     source_data.update({f"estate/{p}": b for p, b in estate.items() if p != MANIFEST})
     manifest = {

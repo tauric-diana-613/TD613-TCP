@@ -22,23 +22,36 @@ def emit(value):
     print(json.dumps(value, indent=2, ensure_ascii=False))
 
 
-def install_files(payload, archive, profile, root):
+def matches_runtime(payload, root):
+    bundled = read_zip(io.BytesIO(payload["assets/estate.zip"]))
+    for name, data in bundled.items():
+        if name.startswith(("app/", "scripts/")):
+            target = checked_path(root, name)
+            if not target.is_file() or target.read_bytes() != data:
+                return False
+    return True
+
+
+def install_files(payload, archive, profile, root, *, reuse_existing=True):
     profiles = json.loads(payload["profiles.json"])
     config = profiles[profile]
     files, canonical = {}, []
+    matching_runtime = None
     # Register portable skill folders before staging agent definitions and the estate.
     if config["skills"]:
         for name in NAMES:
             location = f"{config['skills']}/{name}"
             target = checked_path(root, f"{location}/SKILL.md")
             original = payload[f"canonical/.agents/skills/{name}/SKILL.md"]
-            if (profile == "antigravity" and target.is_file()
-                    and target.read_bytes() == original
-                    and all(checked_path(root, name).is_file() for name in (
-                        "scripts/run-dollhouse-design.mjs", "scripts/run-dollhouse-skill-audit.mjs"
-                    ))):
-                canonical.append(location)
-                continue
+            if (reuse_existing and profile == "antigravity" and target.is_file()
+                    and target.read_bytes() == original):
+                if matching_runtime is None:
+                    matching_runtime = matches_runtime(payload, root)
+                if matching_runtime:
+                    canonical.append(location)
+                    continue
+                raise ValueError(f"{location} refers to a different workspace runtime. "
+                                 "Use a clean receiving workspace for the portable edition.")
             skill = read_zip(io.BytesIO(payload[f"skills/{name}.zip"]))
             for relative, data in skill.items():
                 files[f"{config['skills']}/{relative}"] = data
@@ -50,7 +63,7 @@ def install_files(payload, archive, profile, root):
                 location = f"{config['agents']}/{filename}"
                 target = checked_path(root, location)
                 original = payload.get(f"canonical/.agents/agents/{filename}")
-                if (profile == "antigravity" and original is not None
+                if (reuse_existing and profile == "antigravity" and original is not None
                         and target.is_file() and target.read_bytes() == original):
                     canonical.append(location)
                 else:
@@ -93,7 +106,7 @@ def remove_installation(root, profile):
         raise ValueError("Installed archive or host differs from the removal target")
     payload = read_zip(io.BytesIO(archive))
     verify(payload, MANIFEST)
-    expected, _ = install_files(payload, archive, profile, root)
+    expected, _ = install_files(payload, archive, profile, root, reuse_existing=False)
     created = state["created"]
     if any(name not in expected or inventory({name: expected[name]})[name] != row
            for name, row in created.items()):
