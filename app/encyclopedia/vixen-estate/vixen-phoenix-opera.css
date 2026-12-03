@@ -45,35 +45,43 @@ body[data-vixen-arrival="ready"] #vixEntryVeil{
 }
 
 /* ── GLOBAL MASTHEAD, PLAIN BORDERLESS NAV GLYPHS & COUTURE CURTAIN MENU ──── */
-body .site-header .reading-back,
-body .site-header .hdr-nav-history,
-body .site-header #headerHelpBtn{
+body :is(.site-header,.podium-standalone-header) .reading-back,
+body :is(.site-header,.podium-standalone-header) .hdr-nav-history,
+body :is(.site-header,.podium-standalone-header) #vixenHistoryBack,
+body :is(.site-header,.podium-standalone-header) #vixenHistoryForward,
+body :is(.site-header,.podium-standalone-header) #headerHelpBtn{
   border:0!important;
   background:transparent!important;
   box-shadow:none!important;
   border-radius:0!important;
   color:var(--phx-pearl)!important;
 }
-body .site-header .hdr-nav-history{
+body :is(.site-header,.podium-standalone-header) .hdr-nav-history,
+body :is(.site-header,.podium-standalone-header) #vixenHistoryBack,
+body :is(.site-header,.podium-standalone-header) #vixenHistoryForward{
   width:30px!important;
   min-width:30px!important;
   padding:0!important;
   font-size:16px!important;
 }
-body .site-header #headerHelpBtn{
+body :is(.site-header,.podium-standalone-header) #headerHelpBtn{
   width:32px!important;
   min-width:32px!important;
   padding:0 4px!important;
 }
-body .site-header .hdr-nav-history:disabled{
+body :is(.site-header,.podium-standalone-header) .hdr-nav-history:disabled,
+body :is(.site-header,.podium-standalone-header) #vixenHistoryBack:disabled,
+body :is(.site-header,.podium-standalone-header) #vixenHistoryForward:disabled{
   opacity:.35!important;
   color:var(--phx-chrome-dim)!important;
   border:0!important;
   background:transparent!important;
 }
-body .site-header .reading-back:hover,
-body .site-header .hdr-nav-history:hover:not(:disabled),
-body .site-header #headerHelpBtn:hover{
+body :is(.site-header,.podium-standalone-header) .reading-back:hover,
+body :is(.site-header,.podium-standalone-header) .hdr-nav-history:hover:not(:disabled),
+body :is(.site-header,.podium-standalone-header) #vixenHistoryBack:hover:not(:disabled),
+body :is(.site-header,.podium-standalone-header) #vixenHistoryForward:hover:not(:disabled),
+body :is(.site-header,.podium-standalone-header) #headerHelpBtn:hover{
   border:0!important;
   background:transparent!important;
   color:var(--phx-arc)!important;
