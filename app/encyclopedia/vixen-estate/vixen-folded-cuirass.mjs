@@ -664,13 +664,27 @@ export function paintSalonChargePresentation(ctx,scene,{time=0,width=1,height=1,
 /** One Salon clock. Still freezes phase; reduced motion/Rest never schedules
  * recurring paints. Resize and resolution media-query events invalidate even
  * while paused. Work updates repaint once at the retained phase. */
-export function mountFoldedCuirass(canvas,getState,options={}){
+ export function mountFoldedCuirass(canvas,getState,options={}){
  const win=canvas?.ownerDocument?.defaultView,doc=canvas?.ownerDocument;
  if(!win||typeof getState!=='function')return {mounted:false,reason:'NO_VISUAL_HOST'};
  const ctx=canvas.getContext('2d',{alpha:false});
  if(!ctx)return {mounted:false,reason:'CANVAS2D_UNAVAILABLE'};
  const motionCanvas=options.motionCanvas||null;
  const motionCtx=motionCanvas?.getContext?.('2d',{alpha:true})||null;
+ const collectionView=typeof doc?.createElement==='function'?doc.getElementById('view-collection'):null;
+ let scrollMeshCanvas=collectionView&&typeof collectionView.getBoundingClientRect==='function'
+  ?(doc.getElementById('vixenSalonScrollMesh')||(()=>{
+    const sm=doc.createElement('canvas');
+    sm.id='vixenSalonScrollMesh';
+    sm.className='vixen-salon-scroll-mesh';
+    sm.dataset.role='VIXEN_OPERA_VISUAL_ONLY';
+    sm.dataset.scrollEpoch='DOCUMENT_LOCKED';
+    sm.setAttribute('aria-hidden','true');
+    collectionView.prepend(sm);
+    return sm;
+   })())
+  :null;
+ const scrollMeshCtx=scrollMeshCanvas?.getContext?.('2d',{alpha:true})||null;
  const motion=doc.getElementById('motionBtn');
  const reduced=win.matchMedia('(prefers-reduced-motion: reduce)');
  const clock=getState().opticalClock||{time:0};
@@ -724,13 +738,40 @@ export function mountFoldedCuirass(canvas,getState,options={}){
   lastMotionPaint=ms;motionFrames++;motionSinceGeometry++;
 
  }
+ function paintScrollMesh(stageRect){
+  if(!scrollMeshCtx||!scrollMeshCanvas||!collectionView||!lastScene||!visible)return;
+  const vr=collectionView.getBoundingClientRect();
+  if(vr.width<2)return;
+  const smW=Math.max(1,Math.round(vr.width));
+  const stageBottomLocal=Math.round((stageRect.top-vr.top)+(stageRect.height||480)+420);
+  const smH=Math.max(760,Math.min(1800,stageBottomLocal));
+  scrollMeshCanvas.style.height=smH+'px';
+  const back=coutureBackingSize(smW,smH,Math.min(1,win.devicePixelRatio||1));
+  if(scrollMeshCanvas.width!==back.width||scrollMeshCanvas.height!==back.height){
+   scrollMeshCanvas.width=back.width;scrollMeshCanvas.height=back.height;
+  }
+  scrollMeshCtx.setTransform(back.width/smW,0,0,back.height/smH,0,0);
+  scrollMeshCtx.clearRect(0,0,smW,smH);
+  scrollMeshCtx.save();
+  scrollMeshCtx.translate(stageRect.left-vr.left,stageRect.top-vr.top);
+  paintSalonField(scrollMeshCtx,{scene:lastScene},{layer:'back',intensity:1});
+  paintSalonField(scrollMeshCtx,{scene:lastScene},{layer:'front',intensity:1});
+  scrollMeshCtx.globalCompositeOperation='screen';
+  paintSalonChargePresentation(scrollMeshCtx,lastScene,{time:clock.time,clear:false});
+  scrollMeshCtx.restore();
+  scrollMeshCanvas.dataset.animation=held()?'STILL':'LIVE';
+  scrollMeshCanvas.dataset.originX=String(Math.round(stageRect.left-vr.left));
+  scrollMeshCanvas.dataset.originY=String(Math.round(stageRect.top-vr.top));
+ }
  // Publish the cached garment and current presentation phase once, after
- // local geometry/light are painted. The viewport origin is sampled on
- // every presented frame, not on a separate scroll or geometry clock.
+ // local geometry/light are painted. The document-locked Salon scroll mesh
+ // translates by container-relative origin so scroll introduces 0px lag.
  function publishHost(force=false){
   const r=canvas.getBoundingClientRect();
   if(r.width<2||r.height<2)return;
   const scene=visible?lastScene:null;
+  const stageRect={left:r.left,top:r.top,width:r.width,height:r.height};
+  paintScrollMesh(stageRect);
   win.VixenLivingMesh?.renderHostFrame?.({
    time:clock.time,sourceIds:last?.sourceIds||getState().works||[],
    ...(scene?{scene,stageRect:{left:r.left,top:r.top,width:r.width,height:r.height}}:{}),
@@ -790,6 +831,7 @@ export function mountFoldedCuirass(canvas,getState,options={}){
    geometry_desktop_fps:CUIRASS_POLICY.desktop_fps,
    paintP95Ms:paintCosts.length?[...paintCosts].sort((a,b)=>a-b)[Math.ceil(paintCosts.length*.95)-1]:null}),
   dispose(){disposed=true;cancel();io.disconnect();ro.disconnect();mo.disconnect();
+   if(scrollMeshCanvas&&typeof scrollMeshCanvas.remove==='function')scrollMeshCanvas.remove();
    reduced.removeEventListener('change',schedule);resolution?.removeEventListener('change',onDpr);
    doc.removeEventListener('visibilitychange',schedule);win.removeEventListener('resize',schedule);win.removeEventListener('vixen:fieldlayout',onFieldLayout);win.removeEventListener('scroll',onOuterScroll,true);}
  });

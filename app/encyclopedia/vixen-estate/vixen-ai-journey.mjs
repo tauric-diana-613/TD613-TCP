@@ -40,7 +40,7 @@ export function mountVixenAiJourney(host=by('vixenAiJourney')){
  let corpus;
  try{
   corpus=JSON.parse(by('vixen-corpus-bundle').textContent);
-  if(corpus.works.length!==39)throw Error('CENSUS_UNVERIFIED');
+  if(!Array.isArray(corpus?.works)||corpus.works.length<32)throw Error('CENSUS_UNVERIFIED');
  }catch(_){host.replaceChildren(node('p','vma-failure','The local catalogue is unavailable; research guidance is held.'));return {mounted:false}}
  const directConsent=Symbol('DIRECT_VISITOR_NOTES_OPT_IN');
  let podiumPromise=null,role=null,active=false,busy=false,pendingQuest=null,lastArchive=null,lastNotes=null;
@@ -103,13 +103,51 @@ export function mountVixenAiJourney(host=by('vixenAiJourney')){
   lagRange.addEventListener('input',()=>{lagLbl.textContent='Vernier lag ticks: '+lagRange.value});
   lagWrap.append(lagLbl,lagRange);
   const row=node('div','vma-inline');
+  const rgHost=node('section','vma-repetition-generale-host');
+  rgHost.id='vmaRepetitionGenerale';
+  rgHost.hidden=true;
+  const openRehearsal=async()=>{
+   try{
+    const edMod=await import('./vixen-opera-edition.mjs');
+    const rgMod=await import('./vixen-repetition-generale.mjs');
+    const wA=by('vmaCompWorkA')?.value,wB=by('vmaCompWorkB')?.value;
+    const cand=await edMod.computeCandidateSuccessorEdition(
+     corpus,
+     edMod.getActiveEdition(corpus),
+     {
+      work_ids:[wA,wB].filter(Boolean),
+      question:qIn.value||by('vmaGoal')?.value||'',
+      counterworld:cIn.value||'',
+      lag_ticks:Number(lagRange.value||36),
+      plan:wb._lastPlan?.plan||null,
+      score:wb._lastScore?.score||null,
+      score_sha256:wb._lastScore?.score_sha256||null
+     }
+    );
+    wb._lastCandidateEdition=cand;
+    rgMod.mountRepetitionGenerale(rgHost,{
+     corpus,
+     candidateEdition:cand,
+     onMaterialized:(res)=>announce('Edition materialized locally: '+res.edition.edition_id+' ('+res.edition.accepted_count+'/12 surfaces).'),
+     onRollback:(res)=>announce('Rolled back active edition to '+res.active_edition.edition_id+'.')
+    });
+   }catch(e){announce('La Répétition Générale held: '+(e?.message||String(e)));}
+  };
   const composeBtn=button('Compose & Refract Hypothesis',async()=>{
    const wA=by('vmaCompWorkA')?.value,wB=by('vmaCompWorkB')?.value;
    if(!wA||!wB||wA===wB){announce('Choose two distinct Works in Composer Workbench.');return}
    try{
     const eng=await import('./synthesis-salon-engine.mjs');
-    const plan=eng.composeSalonPlan(corpus,{work_ids:[wA,wB],question:qIn.value,counterworld:cIn.value,lag_ticks:Number(lagRange.value||36)});
-    const ref=eng.refractSalonPlan(corpus,{work_ids:[wA,wB],question:qIn.value,counterworld:cIn.value,lag_ticks:Number(lagRange.value||36)});
+    const composeInput={
+     work_ids:[wA,wB],
+     track_id:corpus.giveback_tracks?.[0]?.id,
+     protocol_id:corpus.instruments?.[0]?.instrument_id,
+     question:qIn.value||by('vmaGoal')?.value||'',
+     counterworld:cIn.value||'',
+     lag_ticks:Number(lagRange.value||36)
+    };
+    const plan=eng.composeSalonPlan(corpus,composeInput);
+    const ref=eng.refractSalonPlan(corpus,composeInput);
     wb._lastPlan={plan,refraction:ref};
     out.textContent=[
      'FORWARD PROPOSAL: '+plan.question,
@@ -118,7 +156,8 @@ export function mountVixenAiJourney(host=by('vixenAiJourney')){
      'REFRACTION DELTA: '+ref.notice,
      'MISSING EVIDENCE: '+plan.missing_evidence.slice(0,2).join(' | ')
     ].join('\n\n');
-    announce('Composer bilateral + refracted plan computed.');
+    await openRehearsal();
+    announce('Composer bilateral + refracted plan computed and La Répétition Générale prepared.');
    }catch(e){out.textContent='Composer plan held: '+(e?.message||String(e));}
   },'vma-small vma-primary');
   const scoreBtn=button('Compute Podium Score & Gate',async()=>{
@@ -134,9 +173,11 @@ export function mountVixenAiJourney(host=by('vixenAiJourney')){
      'PROPOSED VISUAL ARCHITECTURE: '+sc.visuals.selected.id+' (fitness '+sc.visuals.selected.fitness+')',
      'HUMAN CLOSURE REQUIRED: '+sc.composer_closure+' · empirical_credit: '+sc.empirical_replication_credit
     ].join('\n');
-    announce('Podium Score computed cleanly; Compose remains held for human authorization.');
+    await openRehearsal();
+    announce('Podium Score computed cleanly; Compose remains held for human authorization in La Répétition Générale.');
    }catch(e){out.textContent='Podium Score held: '+(e?.message||String(e));}
   },'vma-small');
+  const rehearsalBtn=button('Open La Répétition Générale (12 Surfaces)',openRehearsal,'vma-small');
   const projectBtn=button('Project to Salon Manifesto',()=>{
    const wA=by('vmaCompWorkA')?.value,wB=by('vmaCompWorkB')?.value;
    const qText=qIn.value||by('vmaGoal')?.value||'';
@@ -156,8 +197,8 @@ export function mountVixenAiJourney(host=by('vixenAiJourney')){
    announce('Projected Composer thesis to Salon Manifesto (saved in browser session).');
   },'vma-small vma-quiet');
   const out=node('div','vma-comp-output','Composer idle · draft a hypothesis or compute a read-only Podium Score.');
-  row.append(composeBtn,scoreBtn,projectBtn);
-  wb.append(title,sub,grid,qLbl,qIn,cIn,lagWrap,row,out);
+  row.append(composeBtn,scoreBtn,rehearsalBtn,projectBtn);
+  wb.append(title,sub,grid,qLbl,qIn,cIn,lagWrap,row,out,rgHost);
   const insertBefore=by('vmaComparativeFieldLab')||play.querySelector('.vma-exit');
   if(insertBefore)play.insertBefore(wb,insertBefore);else play.append(wb);
   return wb;

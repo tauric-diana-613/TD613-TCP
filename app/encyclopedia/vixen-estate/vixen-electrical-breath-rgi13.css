@@ -157,14 +157,41 @@ body:not([data-active-research-stage="OPERAHOUSE"]) .vixen-editorial-foyer{
  }
 }
 
-/* Redpen: iOS momentum scroll rasterizes the Salon's scrolling corset separately
- * from a fixed page field. Retain the live, host-owned 60 Hz local charge and
- * park the viewport-fixed layer on mobile so the sides cannot sputter or drift.
- * Desktop keeps the global field, driven by the same 60 Hz Salon RAF. */
-@media (max-width:740px){
+/* RP-01: Fixed viewport canvases cannot keep a synchronous compositor epoch with
+ * native scrolling content on desktop OR mobile. On desktop Salon, keep
+ * #vixenLivingMesh host-clock active for machine parity while hiding its fixed
+ * paint layer (`opacity:0`) so the document-locked scroll mesh (#vixenSalonScrollMesh)
+ * renders without scroll compositor drift; on mobile (<=900px) park it completely. */
+body[data-view="collection"] #vixenLivingMesh.vixen-living-mesh{
+ opacity:0!important;
+}
+@media(max-width:900px){
  body[data-view="collection"] #vixenLivingMesh.vixen-living-mesh{
   display:none!important;
  }
+}
+#view-collection{
+ position:relative;
+}
+#view-collection > .page-pad{
+ position:relative;
+ z-index:2;
+}
+#vixenSalonScrollMesh.vixen-salon-scroll-mesh{
+ position:absolute!important;
+ top:0;left:0;
+ width:100%;
+ z-index:1;
+ pointer-events:none!important;
+ user-select:none;
+ -webkit-mask-image:linear-gradient(180deg,#000 0%,#000 84%,transparent 100%);
+ mask-image:linear-gradient(180deg,#000 0%,#000 84%,transparent 100%);
+}
+body[data-active-research-stage="OPERAHOUSE"] #vixenSalonScrollMesh.vixen-salon-scroll-mesh{
+ display:none!important;
+}
+@media(forced-colors:active),(print){
+ #vixenSalonScrollMesh.vixen-salon-scroll-mesh{display:none!important;}
 }
 
 /* The Observatory mesh starts on and can be switched off. */

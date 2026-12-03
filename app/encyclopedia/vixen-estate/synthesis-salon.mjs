@@ -350,7 +350,7 @@ export function mountVixenSynthesisSalon({host=document.getElementById('vixenSyn
        sourceId:src.source_file_id,
        sourceFormat:src.media_type||src.format||src.original_filename||'',
        documentTitle:titleText(w),
-       showRaw:true
+       showRaw:false
       });
       manuscriptReader.dataset.loaded='true';
      }else{

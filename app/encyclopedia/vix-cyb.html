@@ -689,6 +689,9 @@ body[data-view="overview"] .reading-back{display:none}
     </nav>
 
     <div class="header-actions">
+      <button type="button" class="hdr-pill nav-manifestos-btn" data-nav-manifestos="true" aria-label="Open Salon Manifestos collection" title="Open Salon Manifestos">
+        <span class="lbl-desktop">Manifestos</span>
+      </button>
       <button type="button" class="hdr-pill" data-action="search" aria-label="Search Catalogue (Ctrl/⌘+K)" title="Search Catalogue">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
         <span class="lbl-desktop">Search</span>
@@ -716,6 +719,7 @@ body[data-view="overview"] .reading-back{display:none}
     <button type="button" data-view="works"><small>01</small> Works · 39-Work Source Repertoire</button>
     <button type="button" data-view="observatory"><small>02</small> Observatory · Electric Foundry (S ≠ W ≠ A)</button>
     <button type="button" data-view="collection"><small>03</small> Salon · Discovery Studio &amp; Bias Cut</button>
+    <button type="button" data-nav-manifestos="true"><small>03b</small> Manifestos · Cross-Work Collection</button>
     <button type="button" data-view="reference"><small>04</small> Folios · Facing Manifestation Chamber</button>
     <button type="button" data-view="protocols"><small>05</small> Methods · 21 Documentary Protocols</button>
     <button type="button" data-view="gates"><small>06</small> Gates · 8 Split-Plane Human Gates</button>
@@ -847,14 +851,14 @@ body[data-view="overview"] .reading-back{display:none}
       <div class="vixen-foyer-intro">
         <p class="vixen-foyer-kicker">THE FOX HOUSE / AN INVITATION, NOT AN INSTRUCTION MANUAL</p>
         <h2 id="vixenFoyerTitle">Follow the fox. <em>Bring a question.</em></h2>
-        <p>Thirty-two source-bound Works, six live mathematical instruments, and a research cart that carries your question. Pick a door; keep the evidence attached.</p>
+        <p><span data-live-metric="work-count">39</span> source-bound Works (<span data-live-metric="baseline-batchb-breakdown">32 historical baseline + 7 Batch-B = 39 Works · 60 manifestations</span>), six live mathematical instruments, and a research cart that carries your question. Pick a door; keep the evidence attached.</p>
         <div class="vixen-foyer-annotation">𝌋 <span>Hosting, research, and original works remain independent</span> <span>·</span> AUTHORSHIP BELONGS TO THE CREATORS</div>
       </div>
       <div class="mobile-wayfinder vixen-doorways" role="navigation" aria-label="Four editorial entrances to Vixen">
         <button type="button" data-view="works" aria-label="Enter the original Vixen Work catalogue">
           <span class="vixen-door-index">01 / ENTER THE CATALOGUE</span>
           <strong>Meet the <em>research.</em></strong>
-          <span class="vixen-door-desc">Thirty-two Works, fifty-three manifestations, and the authorship questions they retain.</span>
+          <span class="vixen-door-desc"><span data-live-metric="work-count">39</span> Works, <span data-live-metric="manifestation-count">60</span> manifestations, and the authorship questions they retain.</span>
           <span class="vixen-door-verb">Browse the Works <span aria-hidden="true" class="vixen-door-desktop-arrow">↗</span><svg class="vixen-door-mobile-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 19 19 5M8 5h11v11"/></svg></span>
         </button>
         <button type="button" data-view="observatory" aria-label="Enter the live Vixen mathematical Observatory">
@@ -881,19 +885,20 @@ body[data-view="overview"] .reading-back{display:none}
 
     <!-- The public Entrance is a doorway, never a history/rollback controller. -->
     <aside class="vix-entrance-research-door"><p class="eyebrow">RESEARCH BEGINS WITH A QUESTION</p><h2>Where might the evidence lead?</h2><p>Read the Works, encounter the instruments, and bring a question into the Salon. Every proposal remains open to human challenge.</p><button class="ci-btn" type="button" data-view="collection">Enter the Research Salon</button></aside>
+    <section id="vixenEntranceFlagshipManifesto" class="vix-entrance-flagship-manifesto" hidden aria-label="Ratified Flagship Salon Manifesto"></section>
 
     <div class="archive-directory" id="atelierThreshold">
       <div class="directory-title">
         <div class="membrane-layer" data-membrane="RESEARCH_OBJECT">
-          <p class="eyebrow">PRESERVED CYBERNETICS RESEARCH ESTATE · 32 CANONICAL WORKS</p>
+          <p class="eyebrow">PRESERVED CYBERNETICS RESEARCH ESTATE · <span data-live-metric="work-count">39</span> CANONICAL WORKS</p>
           <h2>Typed Constitutive Control, <em>Clock Custody</em> &amp; Real-Time Signals</h2>
-          <p class="lead-text" style="font-size:14px;line-height:1.75;margin:10px 0 14px;color:var(--porcelain)">Preserving thirty-two source-bound works by Em and stated contributors spanning real-time audio concurrency, e-textile sensor arrays, hypervisor control-planes, and algedonic feedback mechanisms. Explore the collection directly below before inspecting derivative comparative syntheses.</p>
+          <p class="lead-text" style="font-size:14px;line-height:1.75;margin:10px 0 14px;color:var(--porcelain)">Preserving <span data-live-metric="work-count">39</span> source-bound works (32 historical baseline + 7 admitted Batch-B) by Em and stated contributors spanning real-time audio concurrency, e-textile sensor arrays, hypervisor control-planes, and algedonic feedback mechanisms. Explore the collection directly below before inspecting derivative comparative syntheses.</p>
         </div>
 
         <div class="membrane-layer" data-membrane="SCHOLARLY_INTERPRETATION" style="margin-top:16px">
           <div class="founding-quote">
             <span class="founding-meta" id="synthResearchQuestionMeta">CONSTITUTIVE INQUIRY · FIVE CLOCKS · SOURCE STUDY</span>
-            <span id="synthResearchQuestion">“Across 32 non-collapsing cybernetic works spanning five non-commutative clocks (C3 exact on {A, W}), what physical invariant survives two crossed probes when single-beam visibility mistakes mirror glare for structural depth?”</span>
+            <span id="synthResearchQuestion">“Across 39 non-collapsing cybernetic works spanning five non-commutative clocks (C3 exact on {A, W}), what physical invariant survives two crossed probes when single-beam visibility mistakes mirror glare for structural depth?”</span>
           </div>
         </div>
 
@@ -920,17 +925,17 @@ body[data-view="overview"] .reading-back{display:none}
       <div>
         <div class="overview-stats" role="navigation" aria-label="Corpus Structural Landmarks">
           <button type="button" class="stat-btn" data-view="works">
-            <span class="stat-value">32</span>
-            <span class="stat-label">Canonical Work Routes<small>53 Linked emsrc_* Manifestations</small></span>
+            <span class="stat-value" data-live-metric="work-count">39</span>
+            <span class="stat-label">Canonical Work Routes<small><span data-live-metric="manifestation-count">60</span> Linked emsrc_* Manifestations (32 baseline + 7 Batch-B)</small></span>
             <span aria-hidden="true">→</span>
           </button>
           <button type="button" class="stat-btn" data-view="gates">
-            <span class="stat-value">[32, 40]</span>
+            <span class="stat-value" data-live-metric="gate-interval">[39, 47]</span>
             <span class="stat-label">Split-Plane Human Gates<small>8 Dual .md/.pdf Pairs · Default UNADJUDICATED_PAIR (256 States)</small></span>
             <span aria-hidden="true">→</span>
           </button>
           <button type="button" class="stat-btn" data-view="protocols">
-            <span class="stat-value">21</span>
+            <span class="stat-value" data-live-metric="method-count">21</span>
             <span class="stat-label">Documentary Protocols<small>Bijective 6 + 7 + 4 + 4 in 06-INSTRUMENTS · 0 Standalone Executors</small></span>
             <span aria-hidden="true">→</span>
           </button>
@@ -947,7 +952,7 @@ body[data-view="overview"] .reading-back{display:none}
         </div>
 
         <div class="signal-topology">
-          <p class="eyebrow">CORPUS CLUSTER TOPOLOGY (CLICK TO FILTER 32-WORK CATALOGUE)</p>
+          <p class="eyebrow">CORPUS CLUSTER TOPOLOGY (CLICK TO FILTER <span data-live-metric="work-count">39</span>-WORK CATALOGUE)</p>
           <div class="signal-bars" id="signalBarsContainer"></div>
         </div>
         <div class="vixen-rest-bar" role="region" aria-label="Pacing and Stage Separation Rest Stop">
@@ -976,9 +981,9 @@ body[data-view="overview"] .reading-back{display:none}
                 </tr>
                 <tr>
                   <th scope="row">01 · Works</th>
-                  <td>32 Canonical Work Routes · 53 Linked Manifestations</td>
+                  <td><span data-live-metric="work-count">39</span> Canonical Work Routes · <span data-live-metric="manifestation-count">60</span> Linked Manifestations (32 baseline / 53 + 7 Batch-B)</td>
                   <td><code>PERFORMER</code></td>
-                  <td><code>32/32 AUTHORSHIP: UNRESOLVED</code></td>
+                  <td><code>39/39 ATTRIBUTION: OPEN</code></td>
                 </tr>
                 <tr>
                   <th scope="row">02 · Observatory</th>
@@ -1006,7 +1011,7 @@ body[data-view="overview"] .reading-back{display:none}
                 </tr>
                 <tr>
                   <th scope="row">06 · Gates</th>
-                  <td>8 Split-Plane (.md/.pdf) Human Identity Gates ([32, 40])</td>
+                  <td>8 Split-Plane (.md/.pdf) Human Identity Gates (<span data-live-metric="gate-interval">[39, 47]</span>)</td>
                   <td><code>OPERA</code></td>
                   <td><code>UNADJUDICATED_PAIR (256 STATES)</code></td>
                 </tr>
@@ -1047,7 +1052,7 @@ body[data-view="overview"] .reading-back{display:none}
           <span aria-hidden="true">→</span>
         </button>
         <button type="button" class="research-path" data-portal-target="gates">
-          <div class="path-index">III<span>[32, 40] ENVELOPE</span></div>
+          <div class="path-index">III<span><span data-live-metric="gate-interval">[39, 47]</span> ENVELOPE</span></div>
           <h3>When are a Markdown draft and a typeset PDF the <em>same</em> Work?</h3>
           <p>Inspect all eight human-gated manifestation pairs side-by-side at UNADJUDICATED_PAIR and study how hypothetical splits shift the corpus across 256 states.</p>
           <span aria-hidden="true">→</span>
@@ -1069,7 +1074,7 @@ body[data-view="overview"] .reading-back{display:none}
           <h2>From Blind Hash to Human Return</h2>
         </div>
         <div class="procession-meta">
-          <p style="font-size:13.5px;line-height:1.78">Every claim in Vixen Cybernetics traverses ten explicit stages—from Stage 0 AppleDouble quarantine (c₄) and [32, 40] identity sensitivity to Stage 8 Competent-Null confrontation and Stage 9 human closure.</p>
+          <p style="font-size:13.5px;line-height:1.78">Every claim in Vixen Cybernetics traverses ten explicit stages—from Stage 0 historical AppleDouble quarantine (c₄) and <span data-live-metric="gate-interval">[39, 47]</span> identity sensitivity (expanding the [32, 40] historical baseline) to Stage 8 Competent-Null confrontation and Stage 9 human closure.</p>
           <div class="badge-row">
             <span class="tag porcelain">STAGE SEQUENCE · HUMAN CLOSURE REQUIRED</span>
             <span class="tag dark">EMPIRICAL CREDIT: 0</span>
@@ -1207,7 +1212,7 @@ body[data-view="overview"] .reading-back{display:none}
   </section>
 
   <!-- 02 EXHAUSTIVE 32-WORK CATALOGUE & LINEAGE NAVIGATOR -->
-  <section class="view" id="view-works" data-page="works" aria-label="32-Work Source-Free Catalogue" hidden>
+  <section class="view" id="view-works" data-page="works" aria-label="39-Work Source-Free Catalogue" hidden>
     <div class="page-pad works-library-pad">
       <div class="view-heading works-compact-masthead">
         <div class="works-masthead-lead">
@@ -1216,8 +1221,12 @@ body[data-view="overview"] .reading-back{display:none}
           <p class="intro">Original source library: read the uploaded scholarship directly by original filename or manuscript title (preserved works, not works authored by Vixen; eight Markdown/PDF pairings remain unadjudicated).</p>
         </div>
         <div class="works-masthead-drawers">
-          <details class="vix-couture-route-guide works-reading-guide" aria-labelledby="vixWorksPathTitle"><summary>Archive guide · 32 / 53</summary>
-            <p class="vix-route-kicker">32 WORKS · 53 MANIFESTATIONS · FIVE RESEARCH CLUSTERS</p>
+          <div class="segmented works-view-mode-bar" role="group" aria-label="Works Workspace View Mode">
+            <button type="button" id="worksModeCatalogBtn" data-works-mode="catalog" aria-pressed="true">Catalog</button>
+            <button type="button" id="worksModeAnalyticsBtn" data-works-mode="analytics" aria-pressed="false">Analytical Estate</button>
+          </div>
+          <details class="vix-couture-route-guide works-reading-guide" aria-labelledby="vixWorksPathTitle"><summary data-live-metric="works-guide-summary">Archive guide · 39 / 60</summary>
+            <p class="vix-route-kicker" data-live-metric="works-guide-kicker">39 WORKS · 60 MANIFESTATIONS · FIVE RESEARCH CLUSTERS</p>
             <h2 id="vixWorksPathTitle">Enter the repertoire, then examine the evidence.</h2>
             <p class="vix-route-dek">Three deliberate moves through a source-bound collection. Use the perspective and filters to locate an actual Work; the adjacent reader holds the selected record without rewriting its historical identity.</p>
             <div class="vix-route-stages" role="list" aria-label="Three-step Work reading guide">
@@ -1259,6 +1268,27 @@ body[data-view="overview"] .reading-back{display:none}
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
           <input id="workSearchInput" type="search" autocomplete="off" placeholder="Find paper by filename (e.g. LLM Architecture Deep Dive, 1+1=3), title, or topic…">
         </label>
+        <div class="works-sort-bar works-search-controls" role="group" aria-label="Search mode and facets">
+          <label for="workSearchModeSelect">Mode</label>
+          <select id="workSearchModeSelect" aria-label="Semantic search retrieval mode">
+            <option value="hybrid">Hybrid (SVD+Lexical)</option>
+            <option value="exact">Exact Literal</option>
+            <option value="concept">Conceptual Semiotic</option>
+          </select>
+          <label for="workFormatFilter">Format</label>
+          <select id="workFormatFilter" aria-label="Filter Works by file format">
+            <option value="ALL">All Formats</option>
+            <option value="MD">Has Markdown (.md)</option>
+            <option value="PDF">Has PDF Text (.pdf)</option>
+            <option value="DUAL">Dual (.md + .pdf)</option>
+          </select>
+          <label for="workCohortFilter">Cohort</label>
+          <select id="workCohortFilter" aria-label="Filter Works by admission cohort">
+            <option value="ALL">All 39</option>
+            <option value="BASELINE">Historical 32</option>
+            <option value="BATCH_B">Batch-B 7</option>
+          </select>
+        </div>
         <div class="segmented works-cluster-segmented" role="group" aria-label="Cluster Filter">
           <button type="button" data-work-cluster="ALL" aria-pressed="true">All 39</button>
           <button type="button" data-work-cluster="C1" aria-pressed="false">C1 AI (16)</button>
@@ -1286,6 +1316,8 @@ body[data-view="overview"] .reading-back{display:none}
       <p id="workSortNotice" class="works-sort-notice" role="status" aria-live="polite" hidden></p>
       <p id="worksResultSummary" class="works-result-summary"></p>
 
+      <section id="worksAnalyticalEstate" class="works-analytical-estate" hidden aria-label="Works Analytical Estate Breakdown"></section>
+
       <div class="lexicon-layout" id="worksLexiconLayout">
         <div class="lexicon-index">
           <ul class="lexicon-list" id="worksListContainer" aria-label="Work Routes List"></ul>
@@ -1300,8 +1332,8 @@ body[data-view="overview"] .reading-back{display:none}
     <div class="page-pad">
       <div class="view-heading">
         <div>
-          <p class="eyebrow">06 · MANIFESTATION IDENTITY SENSITIVITY · [32, 40] ENVELOPE (2⁸ = 256 STATES)</p>
-          <h1>THE UNRESOLVED EIGHT. <span class="title-annotation">[32, 40] · human identity gates remain unadjudicated</span></h1>
+          <p class="eyebrow" data-live-metric="gates-eyebrow">06 · MANIFESTATION IDENTITY SENSITIVITY · [39, 47] ENVELOPE (2⁸ = 256 STATES)</p>
+          <h1>THE UNRESOLVED EIGHT. <span class="title-annotation" data-live-metric="gates-title-note">[39, 47] · human identity gates remain unadjudicated</span></h1>
           <p class="intro">Eight canonical Work routes link both a Markdown surface (<code>.md</code>) and a typeset PDF surface (<code>.pdf</code>) whose substantive equivalence requires human editorial closure. All eight gates initialize strictly to <code>UNADJUDICATED_PAIR</code>; toggling hypothetical merge or split states recomputes the local study interval without mutating committed repository manifests.</p>
         </div>
         <div class="view-number" aria-hidden="true">2⁸</div>
@@ -1314,7 +1346,7 @@ body[data-view="overview"] .reading-back{display:none}
         <div class="vix-route-stages" role="list" aria-label="Three-step human-gate guide">
           <div class="vix-route-stage" role="listitem"><b>01</b><strong>Inspect the two folios</strong><span>Read the Markdown and typeset-PDF coordinates side by side; preserve their distinct source paths.</span></div>
           <div class="vix-route-stage" role="listitem"><b>02</b><strong>Test a hypothesis</strong><span>Use a gate's merge, unresolved or split control to explore a possible Work count—not to issue a ruling.</span></div>
-          <div class="vix-route-stage" role="listitem"><b>03</b><strong>Read the consequences</strong><span>Watch the [32, 40] interval and remaining partition count. Reset restores all eight UNADJUDICATED_PAIR states.</span></div>
+          <div class="vix-route-stage" role="listitem"><b>03</b><strong>Read the consequences</strong><span>Watch the <span data-live-metric="gate-interval">[39, 47]</span> interval and remaining partition count. Reset restores all eight UNADJUDICATED_PAIR states.</span></div>
         </div>
         <details class="vix-route-custody">
           <summary>What a hypothetical gate state permits</summary>
@@ -1350,7 +1382,7 @@ body[data-view="overview"] .reading-back{display:none}
         <div class="protocol-pipeline" role="list" aria-label="Three steps from documentary intake to provenance-safe work binding">
           <div class="pipeline-stage" role="listitem" data-sequence="01"><strong>Blind Intake &amp; Quarantine</strong><span>87 historical files · c₄ AppleDouble quotient → 54 substantive</span><em>Establish which materials can be counted before making comparisons.</em></div>
           <div class="pipeline-stage" role="listitem" data-sequence="02"><strong>Method Registry (0 Executors)</strong><span>6 Sieves + 7 Authority + 4 Lineage + 4 Control Planes = 21</span><em>Identify what the methods describe; registration grants no execution authority.</em></div>
-          <div class="pipeline-stage" role="listitem" data-sequence="03"><strong>Work &amp; Gate Binding</strong><span>Binds 32 Works &amp; 8 UNADJUDICATED_PAIR gates without collapse</span><em>Keep unresolved identity and custody boundaries visible at the point of interpretation.</em></div>
+          <div class="pipeline-stage" role="listitem" data-sequence="03"><strong>Work &amp; Gate Binding</strong><span data-live-metric="methods-work-binding">Binds 39 Works (32 baseline + 7 Batch-B) &amp; 8 UNADJUDICATED_PAIR gates without collapse</span><em>Keep unresolved identity and custody boundaries visible at the point of interpretation.</em></div>
         </div>
         <details class="vix-method-invariants">
           <summary><span>Inspect the nine methodological constraints</span><span aria-hidden="true">09 / 09</span></summary>
@@ -1573,7 +1605,7 @@ body[data-view="overview"] .reading-back{display:none}
         <button type="button" data-bc-scroll="ciCandidateGrid" data-bc-quest="ranked"><b>I</b><span>Research Leads</span><small>ranked cross-source proposals</small></button>
         <button type="button" data-bc-scroll="bcQuestWorkbench" data-bc-quest="question"><b>II</b><span>Active Quest</span><small>branching prompts &amp; question</small></button>
         <button type="button" data-bc-scroll="ciConjectureGrid" data-bc-quest="dares"><b>III</b><span>Dangerous Dares</span><small>7 collisions &amp; what breaks them</small></button>
-        <button type="button" data-bc-scroll="salonCribAndManifesto" data-bc-quest="manifesto"><b>IV</b><span>Crib &amp; Manifesto</span><small>math crib &amp; Podium handoff</small></button>
+        <button type="button" data-bc-scroll="salonManifestoCollection" data-bc-quest="manifesto"><b>IV</b><span>Manifestos &amp; Crib</span><small>saved Manifestos &amp; math crib</small></button>
         <button type="button" data-bc-scroll="salonSourceComparison" data-bc-quest="compare"><b>V</b><span>Two-Work Lab</span><small>Bias Cut &amp; Five Clocks</small></button>
       </nav>
 
@@ -1697,6 +1729,7 @@ body[data-view="overview"] .reading-back{display:none}
         <p class="vix-operator-boundary-note">Proposals stay open to challenge. Continue collaborative research in the <a class="ci-btn" href="./vix-cyb/podium.html">Podium</a> or manage <a class="ci-btn" href="./vix-cyb/human-podium.html#settings">Podium Settings</a>.</p>
     </section>
 
+      <section id="salonManifestoCollection" class="salon-manifesto-collection" tabindex="-1" aria-label="Salon Cross-Work Manifestos"></section>
       <section class="salon-crib-manifesto" id="salonCribAndManifesto" aria-label="Mathematical Crib and Dynamic Synthesis Manifesto">
         <div class="salon-crib-panel" id="salonMathCrib"></div>
         <div class="salon-manifesto-panel" id="salonManifestoPanel"></div>
@@ -1947,6 +1980,45 @@ body[data-view="overview"] .reading-back{display:none}
   </div>
 </dialog>
 
+<!-- FULL-SCREEN DEDICATED MANUSCRIPT READER (RP-06) -->
+<dialog class="dialog vix-dedicated-reader" id="vixenDedicatedReader" closedby="any" aria-label="Dedicated Manuscript Reader" data-reader-theme="obsidian" data-reader-leading="comfort">
+  <div class="vdr-shell">
+    <header class="vdr-header">
+      <div class="vdr-title-group">
+        <span class="eyebrow" id="vdrEyebrow">ORIGINAL MANUSCRIPT READER · SOURCE-BOUND</span>
+        <h2 id="vdrTitle">Manuscript</h2>
+      </div>
+      <div class="vdr-controls" role="toolbar" aria-label="Dedicated Reader Typography, Search and Navigation">
+        <div class="vdr-manifest-switch" id="vdrManifestSwitch"></div>
+        <div class="vdr-search-group">
+          <input id="dedicatedReaderSearch" type="search" autocomplete="off" placeholder="Find inside this Work…" aria-label="Search within manuscript">
+          <span id="dedicatedReaderMatchCount" class="vdr-match-count">0 hits</span>
+          <button type="button" class="secondary-btn vdr-mini-btn" id="vdrPrevHitBtn" aria-label="Previous search hit">↑</button>
+          <button type="button" class="secondary-btn vdr-mini-btn" id="vdrNextHitBtn" aria-label="Next search hit">↓</button>
+        </div>
+        <div class="vdr-type-group" role="group" aria-label="Zoom and typography controls">
+          <button type="button" class="secondary-btn vdr-mini-btn" id="vdrZoomOutBtn" aria-label="Decrease text size">A-</button>
+          <span id="vdrZoomLabel" class="vdr-zoom-label">100%</span>
+          <button type="button" class="secondary-btn vdr-mini-btn" id="vdrZoomInBtn" aria-label="Increase text size">A+</button>
+          <button type="button" class="secondary-btn vdr-mini-btn" id="vdrLeadingBtn" aria-pressed="true">Spacing</button>
+          <button type="button" class="secondary-btn vdr-mini-btn" id="vdrThemeBtn">Theme: Obsidian</button>
+        </div>
+        <div class="vdr-dl-wrap" id="vdrDlWrap"></div>
+        <button type="button" class="primary-btn" id="closeDedicatedReaderBtn">Close Reader ✕</button>
+      </div>
+    </header>
+    <div class="vdr-workspace">
+      <nav class="vdr-toc" id="vdrTocNav" aria-label="Table of Contents">
+        <p class="eyebrow">TABLE OF CONTENTS</p>
+        <ul id="vdrTocList"></ul>
+      </nav>
+      <div class="vdr-scrollport" id="vdrBodyScrollport" tabindex="0">
+        <article class="expa-body-pre vix-couture-reader vdr-article" id="vdrArticleBody"></article>
+      </div>
+    </div>
+  </div>
+</dialog>
+
 <footer class="footer" role="contentinfo">
   <div class="footer-brand">
     <span id="footerVixenWordmark" data-couture-slot="footer-wordmark"><strong>VIXEN CYBERNETICS</strong><span class="bc-wordmark-filament" aria-hidden="true"></span></span>
@@ -1954,6 +2026,7 @@ body[data-view="overview"] .reading-back{display:none}
   <div class="footer-actions">
     <button type="button" class="text-link" data-action="inspector">User Help Guide <kbd>Alt+I</kbd></button>
     <button type="button" class="text-link" data-action="search">Search Catalogue <kbd>Ctrl/⌘+K</kbd></button>
+    <button type="button" class="text-link" data-nav-manifestos="true">Salon Manifestos</button>
     <a class="text-link footer-td613-mark" id="footerEncyclopediaLink" href="#overview">𝌋 TD613 Encyclopedia →</a>
   </div>
   <div class="footer-end-controls">
@@ -2112,6 +2185,14 @@ body[data-view="overview"] .reading-back{display:none}
     workStatus: 'ALL',
     lastCanonicalWorkStatus: 'ALL',
     workQuery: '',
+    workSearchMode: 'hybrid',
+    workFormatFilter: 'ALL',
+    workCohortFilter: 'ALL',
+    worksWorkspaceMode: 'catalog',
+    dedicatedReaderFontPct: 100,
+    dedicatedReaderTheme: 'obsidian',
+    dedicatedReaderLeading: 'comfort',
+    dedicatedReaderScrollFrac: 0,
     workSortBy: 'order',
     workSortDir: 'asc',
     viewHistory: [{ view: 'overview', workId: null }],
@@ -3321,31 +3402,111 @@ body[data-view="overview"] .reading-back{display:none}
         });
       }
     } else {
-      const semWorkScores = new Map();
+      const analyticsEl = $('worksAnalyticalEstate');
+      const modeCatBtn = $('worksModeCatalogBtn');
+      const modeAnaBtn = $('worksModeAnalyticsBtn');
+      const isAnalytics = state.worksWorkspaceMode === 'analytics';
+      if (modeCatBtn) modeCatBtn.setAttribute('aria-pressed', String(!isAnalytics));
+      if (modeAnaBtn) modeAnaBtn.setAttribute('aria-pressed', String(isAnalytics));
+      if (layoutEl) layoutEl.hidden = isAnalytics;
+      if (analyticsEl) {
+        analyticsEl.hidden = !isAnalytics;
+        if (isAnalytics) {
+          import('./vixen-estate/vixen-works-analytics.mjs').then((wa) => {
+            if (!analyticsEl.isConnected || state.worksWorkspaceMode !== 'analytics') return;
+            wa.renderWorksAnalyticalEstate(analyticsEl, DATA, {
+              activeEdition: window.VIXEN_OPERA_EDITION?.getActiveEdition?.() || null,
+              onFilterSelect: ({ cluster, facet }) => {
+                state.worksWorkspaceMode = 'catalog';
+                if (cluster) {
+                  state.workCluster = cluster;
+                }
+                if (facet === 'BASELINE' || facet === 'BATCH_B') {
+                  state.workCohortFilter = facet;
+                  const cSel = $('workCohortFilter');
+                  if (cSel) cSel.value = facet;
+                } else if (facet === 'MD' || facet === 'PDF' || facet === 'DUAL') {
+                  state.workFormatFilter = facet;
+                  const fSel = $('workFormatFilter');
+                  if (fSel) fSel.value = facet;
+                }
+                renderWorksView();
+              }
+            });
+          }).catch(() => {});
+        }
+      }
+
+      const semWorkHits = new Map();
+      const searchMode = state.workSearchMode || 'hybrid';
+      const engineMode = searchMode === 'exact' ? 'exact' : searchMode === 'concept' ? 'lexical' : 'hybrid';
       if (q && state.semanticEngine) {
         try {
-          const semRes = state.semanticEngine.search(state.workQuery.trim(), { limit: DATA.works.length, includeBatchB: true, includeImages: false });
+          const semRes = state.semanticEngine.search(state.workQuery.trim(), {
+            mode: engineMode,
+            limit: DATA.works.length,
+            includeBatchB: true,
+            includeImages: false
+          });
           for (const h of semRes.hits || []) {
-            if (h.work_id && (!semWorkScores.has(h.work_id) || h.score_total > semWorkScores.get(h.work_id))) {
-              semWorkScores.set(h.work_id, h.score_total || 0.25);
+            if (h.work_id) {
+              const prev = semWorkHits.get(h.work_id);
+              const score = h.score_total || 0.25;
+              if (!prev || score > prev.score) {
+                const isExactEngine = (h.s_exact || 0) > 0 || (Array.isArray(h.why) && h.why.some((r) => /exact|phrase|filename|title/i.test(String(r))));
+                semWorkHits.set(h.work_id, { score, exact: isExactEngine });
+              }
             }
           }
         } catch (_) {}
       }
+      const matchKindByWorkId = new Map();
       const filtered = DATA.works.filter((w) => {
         if (state.workCluster !== 'ALL' && w.cluster !== state.workCluster) return false;
         if (state.workStatus !== 'ALL' && w.identity_status !== state.workStatus) return false;
+        const cohort = state.workCohortFilter || 'ALL';
+        const isBatchBWork = w.identity_status === 'ADMITTED_BATCH_B_ORIGINAL_SCHOLARSHIP';
+        if (cohort === 'BASELINE' && isBatchBWork) return false;
+        if (cohort === 'BATCH_B' && !isBatchBWork) return false;
+        const fmtFilter = state.workFormatFilter || 'ALL';
+        if (fmtFilter !== 'ALL') {
+          const srcs = w.linked_sources || [];
+          const hasMd = srcs.some((s) => !String(s.media_type || s.original_filename || '').toLowerCase().includes('pdf'));
+          const hasPdf = srcs.some((s) => String(s.media_type || s.original_filename || '').toLowerCase().includes('pdf'));
+          if (fmtFilter === 'MD' && !hasMd) return false;
+          if (fmtFilter === 'PDF' && !hasPdf) return false;
+          if (fmtFilter === 'DUAL' && !(hasMd && hasPdf)) return false;
+        }
         if (!q) return true;
-        if (semWorkScores.has(w.work_id)) return true;
         const hay = [
           w.work_id, w.declared_title, w.cluster, w.identity_status,
           ...(w.title_variants || []),
           ...(w.linked_sources || []).map((s) => s.source_file_id + ' ' + s.original_filename + ' ' + s.sha256)
         ].join(' ').toLowerCase();
-        return hay.includes(q);
+        const literalHit = hay.includes(q);
+        const semHit = semWorkHits.get(w.work_id);
+        if (searchMode === 'exact') {
+          if (!literalHit && !(semHit && semHit.exact)) return false;
+          matchKindByWorkId.set(w.work_id, 'EXACT');
+          return true;
+        }
+        if (searchMode === 'concept') {
+          if (!semHit && !literalHit) return false;
+          matchKindByWorkId.set(w.work_id, literalHit ? 'EXACT' : 'INFERRED');
+          return true;
+        }
+        if (literalHit) {
+          matchKindByWorkId.set(w.work_id, 'EXACT');
+          return true;
+        }
+        if (semHit) {
+          matchKindByWorkId.set(w.work_id, semHit.exact ? 'EXACT' : 'INFERRED');
+          return true;
+        }
+        return false;
       });
-      if (q && semWorkScores.size > 0 && (state.workSortBy || 'order') === 'order') {
-        filtered.sort((a, b) => (semWorkScores.get(b.work_id) || 0) - (semWorkScores.get(a.work_id) || 0) || a.order_num - b.order_num);
+      if (q && semWorkHits.size > 0 && (state.workSortBy || 'order') === 'order') {
+        filtered.sort((a, b) => (semWorkHits.get(b.work_id)?.score || 0) - (semWorkHits.get(a.work_id)?.score || 0) || a.order_num - b.order_num);
       } else {
         const dir = state.workSortDir === 'desc' ? -1 : 1;
         const sortBy = state.workSortBy || 'order';
@@ -3454,12 +3615,18 @@ body[data-view="overview"] .reading-back{display:none}
             projLine = 'Source manifestations · ' + w.linked_sources.length;
           }
           const receivedFiles = (w.linked_sources || []).map((s) => s.original_filename).join(' · ');
+          const mKind = q ? matchKindByWorkId.get(w.work_id) : null;
+          const mBadge = mKind === 'EXACT'
+            ? '<span class="works-match-badge is-exact">Exact match</span>'
+            : mKind === 'INFERRED'
+              ? '<span class="works-match-badge is-inferred">Inferred match</span>'
+              : '';
           return '<li class="lexicon-item works-library-row' + (current ? ' is-current' : '') + '" data-membrane="RESEARCH_OBJECT">' +
             '<button type="button" class="works-row-select" data-select-work="' + esc(w.work_id) + '" aria-current="' + current + '">' +
               '<span class="record-num">' + String(w.order_num).padStart(2, '0') + '</span>' +
               '<span class="works-row-copy">' +
                 '<span class="term-name work-received-filenames">' + esc(receivedFiles || w.declared_title) + '</span>' +
-                '<span class="term-sub">' + esc(projLine) + '</span>' +
+                '<span class="term-sub">' + esc(projLine) + ' ' + mBadge + '</span>' +
               '</span>' +
             '</button>' +
             '<button type="button" class="works-quick-cart' + (inCart ? ' is-saved' : '') + '" data-quick-cart="' + esc(w.work_id) + '" aria-pressed="' + inCart + '" aria-label="' + (inCart ? 'Remove from Research Cart' : 'Add to Research Cart') + '" title="' + (inCart ? 'Saved in Research Cart (click to remove)' : 'Save to Research Cart') + '">' + (inCart ? '★' : '+') + '</button>' +
@@ -3474,22 +3641,38 @@ body[data-view="overview"] .reading-back{display:none}
         if (!sel.linked_sources.some((s) => s.source_file_id === state.activeManifestationId)) {
           state.activeManifestationId = sel.linked_sources[0]?.source_file_id || null;
         }
+        const downloadMenuItemsHtml = sel.linked_sources.map((src) => {
+          const isPdfSrc = String(src.media_type || src.original_filename || '').toLowerCase().includes('pdf');
+          const downloadFname = isPdfSrc
+            ? String(src.original_filename || src.source_file_id).replace(/\.pdf$/i, '') + '.extracted.txt'
+            : (src.original_filename || (src.source_file_id + '.md'));
+          const noteLabel = isPdfSrc ? 'UTF-8 extracted text · original binary .pdf held' : 'Authentic Markdown (.md)';
+          return '<button type="button" role="menuitem" class="works-dl-menu-item" data-download-manifestation="' + esc(src.source_file_id) + '" data-download-filename="' + esc(downloadFname) + '" data-download-kind="' + (isPdfSrc ? 'EXTRACTED_NATIVE_PDF_TEXT' : 'NATIVE_MARKDOWN') + '" data-binary-pdf-available="' + (isPdfSrc ? 'false' : 'n/a') + '">' +
+            '<strong>' + esc(downloadFname) + '</strong>' +
+            '<small>' + esc(noteLabel) + '</small>' +
+          '</button>';
+        }).join('');
         const manifestsHtml = '<div class="works-manifestation-bar">' +
           sel.linked_sources.map((src) => {
             const active = src.source_file_id === state.activeManifestationId;
             const isPdfSrc = String(src.media_type || src.original_filename || '').toLowerCase().includes('pdf');
+            const formatBadge = isPdfSrc ? 'PDF text (.pdf held)' : 'Markdown';
             const downloadFname = isPdfSrc
               ? String(src.original_filename || src.source_file_id).replace(/\.pdf$/i, '') + '.extracted.txt'
               : (src.original_filename || (src.source_file_id + '.md'));
-            const formatBadge = isPdfSrc ? 'PDF text (.pdf held)' : 'Markdown';
             return '<div class="works-manifestation-pill' + (active ? ' is-active' : '') + '">' +
               '<button type="button" class="secondary-btn" data-inspect-manifestation="' + esc(src.source_file_id) + '" data-select-manifestation="' + esc(src.source_file_id) + '" aria-pressed="' + active + '" aria-label="Read ' + esc(src.original_filename) + ' · ' + formatBadge + '">' +
                 '<span class="vix-source-filename" title="' + esc(src.original_filename) + '">' + esc(src.original_filename) + '</span>' +
                 '<span class="vix-source-badge"> · ' + formatBadge + (active ? ' ✓' : '') + '</span>' +
               '</button>' +
-              '<button type="button" class="secondary-btn works-dl-btn" data-download-manifestation="' + esc(src.source_file_id) + '" data-download-filename="' + esc(downloadFname) + '" data-download-kind="' + (isPdfSrc ? 'EXTRACTED_NATIVE_PDF_TEXT' : 'NATIVE_MARKDOWN') + '" data-binary-pdf-available="' + (isPdfSrc ? 'false' : 'n/a') + '" aria-label="' + (isPdfSrc ? 'Download extracted UTF-8 text from ' + esc(src.original_filename) + ' (original binary PDF unavailable)' : 'Download authentic Markdown ' + esc(src.original_filename)) + '" title="' + (isPdfSrc ? 'Downloads extracted UTF-8 text (' + downloadFname + '); original binary .pdf bytes are unavailable/held' : 'Downloads authentic Markdown (' + downloadFname + ')') + '">' + '↓</button>' +
+              '<button type="button" class="secondary-btn works-dl-btn" data-download-manifestation="' + esc(src.source_file_id) + '" data-download-filename="' + esc(downloadFname) + '" data-download-kind="' + (isPdfSrc ? 'EXTRACTED_NATIVE_PDF_TEXT' : 'NATIVE_MARKDOWN') + '" data-binary-pdf-available="' + (isPdfSrc ? 'false' : 'n/a') + '" title="Download ' + esc(downloadFname) + '" aria-label="Download ' + esc(downloadFname) + '">↓</button>' +
             '</div>';
           }).join('') +
+          '<button type="button" class="secondary-btn works-diff-btn" id="openDedicatedReaderBtn">Open Dedicated Reader ⤢</button>' +
+          '<div class="works-dl-popover-wrap">' +
+            '<button type="button" class="secondary-btn works-diff-btn" id="worksDownloadOriginalBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="worksDownloadOriginalMenu">Download original ▾</button>' +
+            '<div class="works-dl-popover" id="worksDownloadOriginalMenu" role="menu" hidden>' + downloadMenuItemsHtml + '</div>' +
+          '</div>' +
           (sel.linked_sources.length > 1
             ? '<button type="button" class="secondary-btn works-diff-btn" data-open-folios="' + esc(sel.work_id) + '">Compare versions ↗</button>'
             : '') +
@@ -3505,7 +3688,7 @@ body[data-view="overview"] .reading-back{display:none}
         const lensTitle = LENS_HEADINGS[state.aiaProjection] || ('Catalogue Perspective (' + esc(state.aiaProjection) + ')');
 
         readerEl.innerHTML =
-          '<button type="button" class="secondary-btn reader-close-mobile" id="closeMobileWorkBtn">← Back to 32-Work Index</button>' +
+          '<button type="button" class="secondary-btn reader-close-mobile" id="closeMobileWorkBtn">← Back to ' + DATA.works.length + '-Work Index</button>' +
           '<div data-membrane="RESEARCH_OBJECT" class="vix-public-work-header">' +
             '<div class="vix-public-work-topline">' +
               '<span class="vix-public-byline">' + esc((sel.linked_sources || []).map(s => s.original_filename).join(' · ')) +
@@ -3760,7 +3943,7 @@ body[data-view="overview"] .reading-back{display:none}
         ' · <span>Representation: <code>' + esc(bodyRec?.body_representation || 'UNLOADED') + '</code></span>' +
         (String(activeSrc.media_type || '').includes('pdf') ? ' · <span>Original binary .pdf: <code>UNAVAILABLE (HELD)</code></span>' : '') +
         (bodyRec?.page_count ? ' · <span>PDF Pages: <code>' + esc(String(bodyRec.page_count)) + '</code></span>' : '') +
-        (isPaired ? ' · <span style="color:#FFF0A8">[32, 40] Manifestation Pair Preserved Separately</span>' : '') +
+        (isPaired ? ' · <span style="color:#FFF0A8">[' + DATA.works.length + ', ' + (DATA.works.length + DATA.human_gates.length) + '] Manifestation Pair Preserved Separately</span>' : '') +
       '</div>' +
       '<div style="font:500 9.5px/1.6 var(--font-mono);color:#cfd3d6;margin-bottom:10px">' +
         'Declared Source SHA-256: <code>' + esc(activeSrc.sha256) + '</code><br>' +
@@ -3792,16 +3975,18 @@ body[data-view="overview"] .reading-back{display:none}
         '</div>' +
         '<div class="vix-noir-folio-frame">' +
           '<div class="vix-folio-topline"><span>DOCUMENTARY SOURCE · MANUSCRIPT</span><span id="vixFolioProgress">POSITION 0%</span></div>' +
-          '<article class="expa-body-pre vix-couture-reader" id="expaCompanionBodyPre" aria-label="Complete companion manuscript" tabindex="0"></article>' +
+          '<div class="vix-manuscript-scrollport" id="vixManuscriptScrollport" tabindex="0">' +
+            '<article class="expa-body-pre vix-couture-reader" id="expaCompanionBodyPre" aria-label="Complete companion manuscript"></article>' +
+          '</div>' +
           '<div class="vix-folio-footer" role="group" aria-label="Manuscript and repertoire navigation">' +
             '<div class="vix-folio-btn-group">' +
-              '<button type="button" class="vix-work-step-btn" id="vixPrevWorkBtn" title="Open previous Work in the 32-Work repertoire">← Prev Work</button>' +
+              '<button type="button" class="vix-work-step-btn" id="vixPrevWorkBtn" title="Open previous Work in the ' + DATA.works.length + '-Work repertoire">← Prev Work</button>' +
               '<button type="button" id="vixFolioPrevious" title="Scroll up inside this manuscript">↑ Page Up</button>' +
             '</div>' +
             '<span>Exact source preserved · Reflow changes whitespace only</span>' +
             '<div class="vix-folio-btn-group">' +
               '<button type="button" id="vixFolioNext" title="Scroll down inside this manuscript">Page Down ↓</button>' +
-              '<button type="button" class="vix-work-step-btn" id="vixNextWorkBtn" title="Open next Work in the 32-Work repertoire">Next Work →</button>' +
+              '<button type="button" class="vix-work-step-btn" id="vixNextWorkBtn" title="Open next Work in the ' + DATA.works.length + '-Work repertoire">Next Work →</button>' +
             '</div>' +
           '</div>' +
         '</div>';
@@ -3813,6 +3998,9 @@ body[data-view="overview"] .reading-back{display:none}
       '</div>' +
       bodyDisplayHtml +
       '<details class="works-extra-tools"><summary>Reading tools and source details</summary>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 6px">' +
+          '<button type="button" class="secondary-btn" id="expaToggleForensicRawBtn" aria-pressed="false">Toggle forensic source text &amp; TeX</button>' +
+        '</div>' +
         renderPhaseRail() + custodyLine + renderLocalDropSection() +
       '</details>';
 
@@ -3829,7 +4017,7 @@ body[data-view="overview"] .reading-back{display:none}
           {sourceId:activeSrc.source_file_id,
            sourceFormat:activeSrc.media_type || '',
            documentTitle:work.declared_title || '',
-           showRaw:true});
+           showRaw:false});
       } catch (error) {
         if (coutureReader.isConnected) {
           coutureReader.textContent = rawText;
@@ -3838,18 +4026,49 @@ body[data-view="overview"] .reading-back{display:none}
         }
       }
     }
+    const forensicRawBtn = mountEl.querySelector('#expaToggleForensicRawBtn');
+    if (forensicRawBtn && coutureReader) {
+      forensicRawBtn.addEventListener('click', () => {
+        const rawEl = coutureReader.querySelector('.vix-reader-raw');
+        if (!rawEl) return;
+        const show = Boolean(rawEl.hidden);
+        rawEl.hidden = !show;
+        rawEl.open = show;
+        forensicRawBtn.setAttribute('aria-pressed', show ? 'true' : 'false');
+        if (show) rawEl.scrollIntoView({ block: 'nearest' });
+      });
+    }
 
     // Reading tools affect only the presentation layer, never source custody.
+    const scrollport=mountEl.querySelector('#vixManuscriptScrollport')||mountEl.querySelector('#expaCompanionBodyPre');
     const folio=mountEl.querySelector('#expaCompanionBodyPre');
-    if(folio){
+    if(folio && scrollport){
       folio.dataset.folioDensity='compact';
       const progress=mountEl.querySelector('#vixFolioProgress');
+      const isNestedScrollport=()=>{
+        const st=getComputedStyle(scrollport);
+        return scrollport.scrollHeight>scrollport.clientHeight+3 && (st.overflowY==='auto'||st.overflowY==='scroll');
+      };
       const updateFolioPosition=()=>{
-        const maximum=Math.max(0,folio.scrollHeight-folio.clientHeight);
-        const percent=maximum?Math.round(folio.scrollTop/maximum*100):100;
+        let frac=0;
+        if(isNestedScrollport()){
+          const maximum=Math.max(0,scrollport.scrollHeight-scrollport.clientHeight);
+          frac=maximum?(scrollport.scrollTop/maximum):0;
+        }else{
+          const top=window.scrollY+scrollport.getBoundingClientRect().top-116;
+          const span=Math.max(0,scrollport.offsetHeight-window.innerHeight*.4);
+          frac=span>0?Math.max(0,Math.min(1,(window.scrollY-top)/span)):0;
+        }
+        const percent=Math.round(frac*100);
+        state.dedicatedReaderScrollFrac=frac;
         if(progress)progress.textContent='POSITION '+percent+'%';
       };
-      folio.addEventListener('scroll',updateFolioPosition,{passive:true});
+      scrollport.addEventListener('scroll',updateFolioPosition,{passive:true});
+      const onWinFolioScroll=()=>{
+        if(!scrollport.isConnected){window.removeEventListener('scroll',onWinFolioScroll);return;}
+        updateFolioPosition();
+      };
+      window.addEventListener('scroll',onWinFolioScroll,{passive:true});
       updateFolioPosition();
       for(const button of mountEl.querySelectorAll('[data-folio-density]')){
         button.addEventListener('click',()=>{
@@ -3861,18 +4080,15 @@ body[data-view="overview"] .reading-back{display:none}
       }
       for(const [selector,direction] of [['#vixFolioPrevious',-1],['#vixFolioNext',1]]){
         mountEl.querySelector(selector)?.addEventListener('click',()=>{
-          // Match rgi18 scroll-behavior:auto so discrete paging finishes synchronously without smooth-scroll drift.
           const behavior='instant';
-          const style=getComputedStyle(folio);
-          const nested=folio.scrollHeight>folio.clientHeight+3 &&
+          const style=getComputedStyle(scrollport);
+          const nested=scrollport.scrollHeight>scrollport.clientHeight+3 &&
             (style.overflowY==='auto'||style.overflowY==='scroll');
           if(nested){
-            folio.scrollBy({top:direction*Math.max(160,folio.clientHeight*.82),behavior});
+            scrollport.scrollBy({top:direction*Math.max(160,scrollport.clientHeight*.82),behavior});
           }else{
-            // In editorial full-page reading, page the actual document,
-            // not a non-scrollable element. Source text remains unchanged.
-            const top=window.scrollY+folio.getBoundingClientRect().top-116;
-            const bottom=Math.max(top,top+folio.offsetHeight-window.innerHeight*.4);
+            const top=window.scrollY+scrollport.getBoundingClientRect().top-116;
+            const bottom=Math.max(top,top+scrollport.offsetHeight-window.innerHeight*.4);
             const step=Math.max(180,window.innerHeight*.76);
             const current=window.scrollY;
             const next=direction>0
@@ -3880,7 +4096,7 @@ body[data-view="overview"] .reading-back{display:none}
               : (current<=top+12?top:Math.max(top,current-step));
             window.scrollTo({top:next,behavior});
           }
-          folio.focus({preventScroll:true});
+          scrollport.focus({preventScroll:true});
         });
       }
       const stepRepertoireWork=(delta)=>{
@@ -3896,6 +4112,21 @@ body[data-view="overview"] .reading-back{display:none}
       };
       mountEl.querySelector('#vixPrevWorkBtn')?.addEventListener('click',()=>stepRepertoireWork(-1));
       mountEl.querySelector('#vixNextWorkBtn')?.addEventListener('click',()=>stepRepertoireWork(1));
+    }
+
+    const dlBtn = document.getElementById('worksDownloadOriginalBtn');
+    const dlMenu = document.getElementById('worksDownloadOriginalMenu');
+    if (dlBtn && dlMenu) {
+      dlBtn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const open = !dlMenu.hidden;
+        dlMenu.hidden = open;
+        dlBtn.setAttribute('aria-expanded', String(!open));
+      });
+    }
+    const dedBtn = document.getElementById('openDedicatedReaderBtn');
+    if (dedBtn && typeof openDedicatedReaderModal === 'function') {
+      dedBtn.addEventListener('click', () => openDedicatedReaderModal(work, activeSrc, rawText, dedBtn));
     }
 
     const readingFocusButton=mountEl.querySelector('#expaReaderFocusButton');
@@ -3956,6 +4187,239 @@ body[data-view="overview"] .reading-back{display:none}
         mountWorkExperimentAReader(work, mountEl);
       });
     }
+  }
+
+  let activeDedicatedReaderOpener = null;
+  async function openDedicatedReaderModal(work, initialSrc, initialRawText, openerEl) {
+    const dlg = $('vixenDedicatedReader');
+    const titleEl = $('vdrTitle');
+    const eyebrowEl = $('vdrEyebrow');
+    const tocListEl = $('vdrTocList');
+    const articleEl = $('vdrArticleBody');
+    const scrollEl = $('vdrBodyScrollport');
+    const manifestWrap = $('vdrManifestSwitch');
+    const dlWrap = $('vdrDlWrap');
+    const searchIn = $('dedicatedReaderSearch');
+    const countEl = $('dedicatedReaderMatchCount');
+    if (!dlg || !articleEl || !scrollEl) return;
+
+    activeDedicatedReaderOpener = openerEl || document.activeElement;
+    let currentSrc = initialSrc;
+    let currentRaw = initialRawText || '';
+    let baseRenderedFragmentHtml = '';
+    let hitElements = [];
+    let activeHitIdx = -1;
+
+    const applyTypography = () => {
+      articleEl.style.fontSize = `${state.dedicatedReaderFontPct || 100}%`;
+      dlg.dataset.readerTheme = state.dedicatedReaderTheme || 'obsidian';
+      dlg.dataset.readerLeading = state.dedicatedReaderLeading || 'comfort';
+      const zoomLbl = $('vdrZoomLabel');
+      if (zoomLbl) zoomLbl.textContent = `${state.dedicatedReaderFontPct || 100}%`;
+      const thBtn = $('vdrThemeBtn');
+      if (thBtn) {
+        const labelMap = { obsidian: 'Obsidian', vellum: 'Vellum', sepia: 'Sepia' };
+        thBtn.textContent = 'Theme: ' + (labelMap[dlg.dataset.readerTheme] || 'Obsidian');
+      }
+      const ldBtn = $('vdrLeadingBtn');
+      if (ldBtn) ldBtn.setAttribute('aria-pressed', String(dlg.dataset.readerLeading === 'comfort'));
+    };
+
+    const unwrapMarks = () => {
+      if (baseRenderedFragmentHtml) articleEl.innerHTML = baseRenderedFragmentHtml;
+      hitElements = [];
+      activeHitIdx = -1;
+      if (countEl) countEl.textContent = '0 hits';
+    };
+
+    const jumpToHit = (idx) => {
+      if (!hitElements.length) return;
+      hitElements.forEach((m) => m.classList.remove('is-active-hit'));
+      activeHitIdx = ((idx % hitElements.length) + hitElements.length) % hitElements.length;
+      const el = hitElements[activeHitIdx];
+      el.classList.add('is-active-hit');
+      el.scrollIntoView({ behavior: 'auto', block: 'center' });
+      if (countEl) countEl.textContent = `${activeHitIdx + 1} / ${hitElements.length}`;
+    };
+
+    const runInWorkSearch = (queryStr) => {
+      unwrapMarks();
+      const term = String(queryStr || '').trim();
+      if (term.length < 2) return;
+      const lowerTerm = term.toLowerCase();
+      const walker = document.createTreeWalker(articleEl, NodeFilter.SHOW_TEXT);
+      const targets = [];
+      while (walker.nextNode()) {
+        const tn = walker.currentNode;
+        if (!tn.nodeValue || tn.parentElement?.closest('script,style')) continue;
+        if (tn.nodeValue.toLowerCase().includes(lowerTerm)) targets.push(tn);
+      }
+      for (const tn of targets) {
+        const val = tn.nodeValue;
+        const valLow = val.toLowerCase();
+        const frag = document.createDocumentFragment();
+        let pos = 0;
+        let idx = valLow.indexOf(lowerTerm, pos);
+        while (idx !== -1 && hitElements.length < 200) {
+          if (idx > pos) frag.append(document.createTextNode(val.slice(pos, idx)));
+          const mk = document.createElement('mark');
+          mk.className = 'vix-reader-hit';
+          mk.textContent = val.slice(idx, idx + term.length);
+          frag.append(mk);
+          hitElements.push(mk);
+          pos = idx + term.length;
+          idx = valLow.indexOf(lowerTerm, pos);
+        }
+        if (pos < val.length) frag.append(document.createTextNode(val.slice(pos)));
+        tn.parentNode?.replaceChild(frag, tn);
+      }
+      if (countEl) countEl.textContent = `${hitElements.length} hit${hitElements.length === 1 ? '' : 's'}`;
+      if (hitElements.length > 0) jumpToHit(0);
+    };
+
+    const renderBody = async (srcObj, rawBodyText) => {
+      currentSrc = srcObj;
+      currentRaw = rawBodyText || '';
+      if (titleEl) titleEl.textContent = work.display_title || work.declared_title;
+      if (eyebrowEl) {
+        eyebrowEl.textContent = `${work.cluster} · ${srcObj.original_filename} · ${(String(srcObj.media_type || '').includes('pdf') ? 'EXTRACTED PDF TEXT (.pdf held)' : 'AUTHENTIC MARKDOWN')}`;
+      }
+      try {
+        const { mountVixenManuscript } = await import('./vixen-estate/manuscript-reader.mjs');
+        mountVixenManuscript(articleEl, currentRaw, {
+          sourceId: srcObj.source_file_id,
+          sourceFormat: srcObj.media_type || '',
+          documentTitle: work.declared_title || '',
+          showRaw: false
+        });
+      } catch (_) {
+        articleEl.textContent = currentRaw;
+      }
+      baseRenderedFragmentHtml = articleEl.innerHTML;
+      if (tocListEl) {
+        const headings = [...articleEl.querySelectorAll('h1, h2, h3, h4, .vix-reader-heading')];
+        tocListEl.replaceChildren();
+        if (!headings.length) {
+          const li = document.createElement('li');
+          li.textContent = 'Full single-section text';
+          tocListEl.append(li);
+        } else {
+          headings.forEach((h, i) => {
+            if (!h.id) h.id = `vdr-sec-${i + 1}`;
+            const li = document.createElement('li');
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'vdr-toc-btn';
+            btn.textContent = (h.textContent || '').trim().slice(0, 90);
+            btn.addEventListener('click', () => {
+              h.scrollIntoView({ behavior: 'auto', block: 'start' });
+            });
+            li.append(btn);
+            tocListEl.append(li);
+          });
+        }
+      }
+      if (manifestWrap) {
+        manifestWrap.innerHTML = (work.linked_sources || []).map((s) => {
+          const isPdf = String(s.media_type || s.original_filename || '').toLowerCase().includes('pdf');
+          const act = s.source_file_id === currentSrc.source_file_id;
+          return `<button type="button" class="secondary-btn vdr-mini-btn" data-vdr-src="${esc(s.source_file_id)}" aria-pressed="${act}">${isPdf ? 'PDF Text' : 'Markdown'}</button>`;
+        }).join('');
+        manifestWrap.querySelectorAll('[data-vdr-src]').forEach((b) => {
+          b.addEventListener('click', async () => {
+            const sid = b.getAttribute('data-vdr-src');
+            const nxt = work.linked_sources.find((x) => x.source_file_id === sid);
+            if (!nxt) return;
+            state.activeManifestationId = sid;
+            const corpusMod = state.corpusMod || await import('./vixen-estate/corpus-experiment-a.mjs');
+            const rec = await corpusMod.loadExperimentABodyBySourceId(sid);
+            await renderBody(nxt, rec?.text_body || '');
+            if (searchIn?.value) runInWorkSearch(searchIn.value);
+          });
+        });
+      }
+      if (dlWrap) {
+        const isPdf = String(currentSrc.media_type || currentSrc.original_filename || '').toLowerCase().includes('pdf');
+        const dlName = isPdf
+          ? String(currentSrc.original_filename || currentSrc.source_file_id).replace(/\.pdf$/i, '') + '.extracted.txt'
+          : (currentSrc.original_filename || (currentSrc.source_file_id + '.md'));
+        dlWrap.innerHTML = `<button type="button" class="secondary-btn vdr-mini-btn" id="vdrDirectDlBtn">Download original ↓</button>`;
+        dlWrap.querySelector('#vdrDirectDlBtn')?.addEventListener('click', () => {
+          const blob = new Blob([currentRaw], { type: isPdf ? 'text/plain;charset=utf-8' : 'text/markdown;charset=utf-8' });
+          const u = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = u; a.download = dlName;
+          document.body.append(a); a.click(); a.remove();
+          setTimeout(() => URL.revokeObjectURL(u), 500);
+          showToast(isPdf ? 'Downloaded extracted UTF-8 text: ' + dlName + ' (original .pdf held)' : 'Downloaded authentic Markdown: ' + dlName);
+        });
+      }
+    };
+
+    await renderBody(currentSrc, currentRaw);
+    applyTypography();
+    if (searchIn) searchIn.value = '';
+    if (countEl) countEl.textContent = '0 hits';
+
+    const syncScrollOut = (syncInline = false) => {
+      const maxD = Math.max(0, scrollEl.scrollHeight - scrollEl.clientHeight);
+      state.dedicatedReaderScrollFrac = maxD > 0 ? (scrollEl.scrollTop / maxD) : 0;
+      const inlinePort = document.getElementById('vixManuscriptScrollport');
+      if (inlinePort) {
+        const st = getComputedStyle(inlinePort);
+        const isNested = inlinePort.scrollHeight > inlinePort.clientHeight + 3 && (st.overflowY === 'auto' || st.overflowY === 'scroll');
+        if (isNested) {
+          const maxInline = Math.max(0, inlinePort.scrollHeight - inlinePort.clientHeight);
+          inlinePort.scrollTop = Math.round(state.dedicatedReaderScrollFrac * maxInline);
+        } else if (syncInline && state.dedicatedReaderScrollFrac > 0) {
+          const top = window.scrollY + inlinePort.getBoundingClientRect().top - 116;
+          const span = Math.max(0, inlinePort.offsetHeight - window.innerHeight * 0.4);
+          if (span > 0) window.scrollTo({ top: Math.round(top + state.dedicatedReaderScrollFrac * span), behavior: 'instant' });
+        }
+      }
+    };
+
+    const closeModal = () => {
+      syncScrollOut(true);
+      if (typeof dlg.close === 'function' && dlg.open) dlg.close();
+      else dlg.removeAttribute('open');
+      activeDedicatedReaderOpener?.focus?.({ preventScroll: true });
+    };
+
+    scrollEl.onscroll = () => syncScrollOut(false);
+    $('closeDedicatedReaderBtn').onclick = closeModal;
+    dlg.onclose = syncScrollOut;
+    if (searchIn) searchIn.oninput = () => runInWorkSearch(searchIn.value);
+    $('vdrPrevHitBtn').onclick = () => jumpToHit(activeHitIdx - 1);
+    $('vdrNextHitBtn').onclick = () => jumpToHit(activeHitIdx + 1);
+    $('vdrZoomOutBtn').onclick = () => {
+      state.dedicatedReaderFontPct = Math.max(85, (state.dedicatedReaderFontPct || 100) - 10);
+      applyTypography();
+    };
+    $('vdrZoomInBtn').onclick = () => {
+      state.dedicatedReaderFontPct = Math.min(150, (state.dedicatedReaderFontPct || 100) + 10);
+      applyTypography();
+    };
+    $('vdrLeadingBtn').onclick = () => {
+      state.dedicatedReaderLeading = state.dedicatedReaderLeading === 'compact' ? 'comfort' : 'compact';
+      applyTypography();
+    };
+    $('vdrThemeBtn').onclick = () => {
+      const order = ['obsidian', 'vellum', 'sepia'];
+      const nxt = order[(order.indexOf(state.dedicatedReaderTheme || 'obsidian') + 1) % order.length];
+      state.dedicatedReaderTheme = nxt;
+      applyTypography();
+    };
+
+    if (typeof dlg.showModal === 'function' && !dlg.open) dlg.showModal();
+    else dlg.setAttribute('open', '');
+    requestAnimationFrame(() => {
+      const maxD = Math.max(0, scrollEl.scrollHeight - scrollEl.clientHeight);
+      if (maxD > 0 && state.dedicatedReaderScrollFrac > 0) {
+        scrollEl.scrollTop = Math.round(state.dedicatedReaderScrollFrac * maxD);
+      }
+      scrollEl.focus({ preventScroll: true });
+    });
   }
 
   // 4. Render 03 Split Gates: 8 Human-Gated Pairs (Default: UNADJUDICATED_PAIR)
@@ -4463,8 +4927,8 @@ body[data-view="overview"] .reading-back{display:none}
           '<h3>STEP 4 · DUAL-DOOR PODIUM &amp; HUMAN WORKSPACE</h3>' +
           '<p>Follow <code>PODIUM (AI entrance) ⟶</code> in the footer or Cart popout to cross out of the 8-room Opera into <code>./vix-cyb/podium.html</code>. ' +
           'Choose the <strong>HUMAN</strong> door (<code>./vix-cyb/human-podium.html</code>) for <strong>Maestro</strong> exploration, <strong>Composer</strong> synthesis &amp; Podium Score inspection, <strong>Settings &amp; Ledger</strong>, and <strong>Help</strong>, or choose the <strong>AI / LLM</strong> door for plain-text <code>./vix-cyb/llms.txt</code>.</p>' +
-          '<div class="badge-row"><span class="tag dark">32 ORIGINAL WORKS</span>' +
-          '<span class="tag dark">53 LINKED MANIFESTATIONS</span>' +
+          '<div class="badge-row"><span class="tag dark">' + DATA.works.length + ' ORIGINAL WORKS</span>' +
+          '<span class="tag dark">' + DATA.works.reduce((n, w) => n + w.linked_sources.length, 0) + ' LINKED MANIFESTATIONS</span>' +
           '<span class="tag porcelain">8 HUMAN ATTRIBUTION QUESTIONS OPEN</span></div>' +
           '<p><strong>Keep the levels separate.</strong> <strong>OPERAHOUSE ≠ OPERA ≠ PERFORMER</strong>: the host transports evidence, ' +
           'Vixen frames its own inquiry, and each original manuscript retains independent authorship.</p>' +
@@ -5665,6 +6129,57 @@ body[data-view="overview"] .reading-back{display:none}
         renderWorksView({ skipHistory: true });
       });
     }
+    const wModeSel = $('workSearchModeSelect');
+    if (wModeSel) {
+      wModeSel.value = state.workSearchMode || 'hybrid';
+      wModeSel.addEventListener('change', () => {
+        state.workSearchMode = wModeSel.value || 'hybrid';
+        renderWorksView({ skipHistory: true });
+      });
+    }
+    const wFmtSel = $('workFormatFilter');
+    if (wFmtSel) {
+      wFmtSel.value = state.workFormatFilter || 'ALL';
+      wFmtSel.addEventListener('change', () => {
+        state.workFormatFilter = wFmtSel.value || 'ALL';
+        renderWorksView({ skipHistory: true });
+      });
+    }
+    const wCohSel = $('workCohortFilter');
+    if (wCohSel) {
+      wCohSel.value = state.workCohortFilter || 'ALL';
+      wCohSel.addEventListener('change', () => {
+        state.workCohortFilter = wCohSel.value || 'ALL';
+        renderWorksView({ skipHistory: true });
+      });
+    }
+    $('worksModeCatalogBtn')?.addEventListener('click', () => {
+      state.worksWorkspaceMode = 'catalog';
+      renderWorksView({ skipHistory: true });
+    });
+    $('worksModeAnalyticsBtn')?.addEventListener('click', () => {
+      state.worksWorkspaceMode = 'analytics';
+      renderWorksView({ skipHistory: true });
+    });
+    document.addEventListener('click', (ev) => {
+      const dlMenu = document.getElementById('worksDownloadOriginalMenu');
+      const dlBtn = document.getElementById('worksDownloadOriginalBtn');
+      if (dlMenu && !dlMenu.hidden && !ev.target.closest?.('.works-dl-popover-wrap')) {
+        dlMenu.hidden = true;
+        dlBtn?.setAttribute('aria-expanded', 'false');
+      }
+    });
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape') {
+        const dlMenu = document.getElementById('worksDownloadOriginalMenu');
+        const dlBtn = document.getElementById('worksDownloadOriginalBtn');
+        if (dlMenu && !dlMenu.hidden) {
+          dlMenu.hidden = true;
+          dlBtn?.setAttribute('aria-expanded', 'false');
+          dlBtn?.focus?.();
+        }
+      }
+    });
 
     // Gates Reset Button
     const resetGatesBtn = $('resetGatesBtn');
@@ -6046,6 +6561,18 @@ body[data-view="overview"] .reading-back{display:none}
         window.location.replace('./vix-cyb/human-podium.html');
         return;
       }
+      if (hView === 'manifestos') {
+        setView('collection', { skipHash: true, preserveScroll: true, fromPopState: ev?.type === 'popstate' });
+        requestAnimationFrame(() => {
+          const target = document.getElementById('salonManifestoCollection');
+          if (target) {
+            const still = document.body.dataset.vixenMotion === 'still' || window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+            target.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
+            target.focus({ preventScroll: true });
+          }
+        });
+        return;
+      }
       const targetView = VALID_VIEWS.includes(hView) ? hView : 'overview';
       setView(targetView, {
         skipHash: true,
@@ -6093,12 +6620,53 @@ import {
   synthesizeOutsidePerspectiveConjectures,
   computeSalonObservatoryDiagnostics
 } from './vixen-estate/synthesis-salon-engine.mjs';
+import {
+  mountSalonManifestoCollection,
+  renderEntranceFlagshipManifesto
+} from './vixen-estate/vixen-salon-manifestos.mjs';
 (function () {
   const bundleEl = document.getElementById('vixen-corpus-bundle');
   let corpus = null;
   if (bundleEl) {
     try { corpus = JSON.parse(bundleEl.textContent || '{}'); } catch (_) { corpus = null; }
   }
+  const manifestoCollectionHost = document.getElementById('salonManifestoCollection');
+  const entranceFlagshipHost = document.getElementById('vixenEntranceFlagshipManifesto');
+  const manifestosApi = corpus && manifestoCollectionHost
+    ? mountSalonManifestoCollection(manifestoCollectionHost, { corpus, entranceHost: entranceFlagshipHost })
+    : null;
+  if (manifestosApi) {
+    try { Object.defineProperty(window, 'VIXEN_SALON_MANIFESTOS', { value: manifestosApi, configurable: true }); }
+    catch (_) { window.VIXEN_SALON_MANIFESTOS = manifestosApi; }
+  } else if (corpus && entranceFlagshipHost) {
+    renderEntranceFlagshipManifesto(entranceFlagshipHost, corpus);
+  }
+  const openSalonManifestos = () => {
+    const salonNav = document.querySelector('#vixenRoomRail button[data-view="collection"], .main-nav button[data-view="collection"]');
+    if (document.body.getAttribute('data-view') !== 'collection') salonNav?.click();
+    try { history.pushState({ view: 'manifestos' }, '', '#manifestos'); } catch (_) {}
+    requestAnimationFrame(() => {
+      const target = document.getElementById('salonManifestoCollection');
+      if (target) {
+        const still = document.body.dataset.vixenMotion === 'still' || window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+        target.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
+        target.focus({ preventScroll: true });
+      }
+    });
+  };
+  document.addEventListener('click', (ev) => {
+    const navMan = ev.target.closest?.('[data-nav-manifestos]');
+    if (navMan) {
+      ev.preventDefault();
+      openSalonManifestos();
+    }
+  });
+  window.addEventListener('vixen:edition-materialized', (ev) => {
+    const seeded = ev?.detail?.surfaces?.['03_salon_manifestos']?.seeded_entry;
+    if (seeded && manifestosApi && Array.isArray(seeded.work_ids) && seeded.work_ids.length >= 2) {
+      manifestosApi.save({ ...seeded, manifesto_id: `man-ed-${ev.detail.edition_id}` });
+    }
+  });
   const live = {
     corpus,
     activePlan: null,
@@ -7243,6 +7811,7 @@ import {
 <script type="module" src="./vixen-estate/vixen-live-mesh-rgi13.mjs"></script>
 <script type="module" src="./vixen-estate/vixen-opaline-couture-rgi14.mjs"></script>
 <script type="module" src="./vixen-estate/vixen-phoenix-opera.mjs"></script>
+<script type="module" src="./vixen-estate/vixen-opera-edition.mjs"></script>
 <script type="module" src="./vixen-estate/vixen-arrival-prewarm-rgi19.mjs"></script>
 </body>
 </html>

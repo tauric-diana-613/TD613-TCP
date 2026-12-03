@@ -13,7 +13,7 @@
  *   - Operates strictly under OPEN_FIELD_CREATIVE_SYNTHESIS
  *   - Zero continuous RAF loops (render-on-change only; preserves room-owner RAF law)
  *   - OPERAHOUSE ≠ OPERA ≠ PERFORMER (hides automatically when stage === OPERAHOUSE)
- *   - Preserves all 32 Works, 53 manifestations, 8 unadjudicated gates, 21 methods
+ *   - Preserves all 39 Works (32 historical baseline + 7 Batch-B), 60 manifestations, 8 unadjudicated gates, 21 methods
  *   - empirical_replication_credit = 0 · release_authority = false · human_closure_required = true
  */
 
@@ -53,7 +53,7 @@ export const OPERA_LIBRETTO_ACTS = Object.freeze([
     short: 'Entrance',
     actTitle: 'Overture & Four-Portal Proscenium',
     instrument: 'PHASONIC_COUNTERPOINT',
-    coupling: 'WHAT ↔ WHO · 32 preserved Works meet an unhurried human witness',
+    coupling: 'WHAT ↔ WHO · 39 preserved Works meet an unhurried human witness',
     phaseBase: 0.08
   }),
   Object.freeze({
@@ -107,7 +107,7 @@ export const OPERA_LIBRETTO_ACTS = Object.freeze([
     short: 'Gates',
     actTitle: 'The Split-Plane Diptychs (2⁸)',
     instrument: 'BUTLER_PERFORMATIVE_ITERATION',
-    coupling: 'WHAT ↔ WHEN · Eight .md/.pdf pairs held open across [32, 40]',
+    coupling: 'WHAT ↔ WHEN · Eight .md/.pdf pairs held open across [39, 47]',
     phaseBase: 0.86
   }),
   Object.freeze({
@@ -286,7 +286,7 @@ export function mountVixenPhoenixOpera({
         <div class="vx-phx-act-ident">
           <span class="vx-phx-kicker" id="vxPhxActKicker">ACT 00 · OVERTURE</span>
           <strong class="vx-phx-act-title" id="vxPhxActTitle">Overture &amp; Four-Portal Proscenium</strong>
-          <span class="vx-phx-coupling" id="vxPhxActCoupling">WHAT ↔ WHO · 32 preserved Works meet an unhurried human witness</span>
+          <span class="vx-phx-coupling" id="vxPhxActCoupling">WHAT ↔ WHO · 39 preserved Works meet an unhurried human witness</span>
         </div>
         <div class="vx-phx-stave-host" id="vxPhxStaveHost" aria-hidden="true"></div>
         <div class="vx-phx-act-pills" role="group" aria-label="Jump across the eight Opera rooms">
@@ -458,9 +458,15 @@ export function mountVixenPhoenixOpera({
     }, qText);
     const sample = computePhasonicInterference((lagVal % 29) / 29, state.gamma);
     const clauseMode = state.gamma === 0 ? 'PERIODIC_BASELINE' : classifyClauseSyntax(sample.interference * (0.75 + state.gamma));
+    const liveWorksCount = (() => {
+      try {
+        const c = JSON.parse(doc.getElementById('vixen-corpus-bundle')?.textContent || 'null');
+        return Array.isArray(c?.works) && c.works.length ? c.works.length : 39;
+      } catch (_) { return 39; }
+    })();
     const synthesisMeta = deriveDesignGrammarSynthesis({
       seed: `${subText} ${qText}`,
-      worksCount: 32,
+      worksCount: liveWorksCount,
       activeInstruments: [inst.id]
     });
 

@@ -117,7 +117,7 @@ export async function mountVixenElectricFoundry({
   initialized:false,renderingBackend:'PENDING',
   selectedCatalogueGroup:'UNIFIED',
   selectedCarrierPlane:'ALL',selectedCarrierIndex:0,
-  inspectorOpen:false,composerBusy:false,composerLastHostTime:-Infinity
+  inspectorOpen:false,composerBusy:false,composerLastHostTime:-Infinity,editionProposal:null
  };
  const log=(event,extra={})=>{
   const prev=state.history[state.history.length-1];
@@ -466,17 +466,69 @@ export async function mountVixenElectricFoundry({
  ariaScore.setAttribute('aria-label','Choose one of six source-linked Vixen research inquiry models');
  add(ariaScore,railHeading,heroRail);
  const instrumentStage=node('div','ef-instrument-stage');
- add(instrumentStage,toolbar,eye,dialCabinet,composerReview,apertureHud,holdBanner);
+ const editionBanner=node('div','ef-edition-proposal-banner');
+ editionBanner.hidden=true;
+ editionBanner.setAttribute('aria-live','polite');
+ add(instrumentStage,toolbar,editionBanner,eye,dialCabinet,composerReview,apertureHud,holdBanner);
  add(proscenium,ariaScore,instrumentStage);
+ function orderedHeroIds(){
+  const proposed=state.editionProposal?.ranked_lab_ids;
+  if(!Array.isArray(proposed)||!proposed.length)return HEROES;
+  const kept=proposed.filter(id=>HEROES.includes(id));
+  for(const id of HEROES)if(!kept.includes(id))kept.push(id);
+  return kept;
+ }
+ function renderEditionBanner(){
+  const ep=state.editionProposal;
+  if(!ep){editionBanner.hidden=true;editionBanner.replaceChildren();return;}
+  editionBanner.hidden=false;
+  const text=node('span','','EDITION PROPOSAL ('+(ep.edition_id||'CANDIDATE')+') · '+(ep.headline||'Re-ranked Observatory focus · EMPIRICAL_CREDIT: 0'));
+  const revertBtn=BTN('Revert Exhibit Order',()=>clearEditionProposal(),'ef-button');
+  editionBanner.replaceChildren(text,revertBtn);
+ }
+ function applyEditionProposal(proposal){
+  if(!proposal||typeof proposal!=='object')return {applied:false,reason:'INVALID_PROPOSAL'};
+  const ranked=Array.isArray(proposal.ranked_lab_ids)?proposal.ranked_lab_ids.filter(id=>byId.has(id)&&HEROES.includes(id)):HEROES.slice();
+  const focusLab=proposal.focus_lab_id&&byId.has(proposal.focus_lab_id)?proposal.focus_lab_id:ranked[0]||state.labId;
+  state.editionProposal={
+   edition_id:String(proposal.edition_id||'candidate-edition'),
+   headline:String(proposal.headline||'Composer-proposed Observatory exhibit ranking'),
+   ranked_lab_ids:ranked,
+   focus_lab_id:focusLab,
+   preset_model:proposal.preset_model&&typeof proposal.preset_model==='object'?proposal.preset_model:null
+  };
+  if(state.editionProposal.preset_model){
+   for(const k of ['gain','witness','voltage','twist']){
+    if(Number.isFinite(Number(state.editionProposal.preset_model[k]))){
+     state.model[k]=bounded(state.editionProposal.preset_model[k]);
+    }
+   }
+  }
+  renderEditionBanner();
+  if(focusLab&&byId.has(focusLab))switchLab(focusLab);
+  else{renderHero();pulse('EDITION_PROPOSAL');}
+  log('OBSERVATORY_EDITION_PROPOSAL_APPLIED',{edition_id:state.editionProposal.edition_id,focus_lab:focusLab,ranked});
+  return {applied:true,edition_id:state.editionProposal.edition_id,focus_lab:state.labId,ordered_labs:orderedHeroIds(),empirical_credit:0};
+ }
+ function clearEditionProposal(){
+  if(!state.editionProposal)return {cleared:true,had_proposal:false};
+  const prev=state.editionProposal.edition_id;
+  state.editionProposal=null;
+  renderEditionBanner();
+  renderRail();
+  log('OBSERVATORY_EDITION_PROPOSAL_CLEARED',{previous_edition_id:prev});
+  return {cleared:true,had_proposal:true,previous_edition_id:prev};
+ }
  function renderRail(){
   heroRail.replaceChildren();
-  for(const id of HEROES){
+  const ordered=orderedHeroIds();
+  for(const id of ordered){
    const item=byId.get(id),name=TITLES[id][0];
    const b=BTN(name,()=>switchLab(id),'ef-hero-tab');
-   b.dataset.labId=id;b.dataset.ariaNumber=String(HEROES.indexOf(id)+1).padStart(2,'0');
+   b.dataset.labId=id;b.dataset.ariaNumber=String(ordered.indexOf(id)+1).padStart(2,'0');
    b.setAttribute('aria-pressed',String(state.labId===id));
-   b.setAttribute('aria-label','Select featured source model '+String(HEROES.indexOf(id)+1)+': '+name);
-   b.append(node('small','',item.folio_id));
+   b.setAttribute('aria-label','Select featured source model '+String(ordered.indexOf(id)+1)+': '+name);
+   b.append(node('small','',item.folio_id+(state.editionProposal?.focus_lab_id===id?' · EDITION FOCUS':'')));
    if(state.labId===id){
     const gold=node('span','ef-silver-lace'); // retained class for historical compatibility
     gold.setAttribute('aria-hidden','true');
@@ -853,6 +905,9 @@ export async function mountVixenElectricFoundry({
    const result=state.composerDeck.revert('EXPLICIT_OPERATOR_REVERT');
    updateComposerReview();paintRoomMesh(true);return result;
   },
+  applyEditionProposal,clearEditionProposal,
+  orderedLabs:()=>orderedHeroIds(),
+  editionProposalStatus:()=>state.editionProposal?Object.freeze({...state.editionProposal}):null,
   renderOnce:()=>{paint(true);indicate('OPERATOR_FRAME');return status()},
   getResearchProbe:()=>state.probe,
   dispose(){

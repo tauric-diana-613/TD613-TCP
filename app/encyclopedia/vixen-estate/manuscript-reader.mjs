@@ -260,7 +260,7 @@ export function projectManuscriptLineation(source, {sourceFormat = '', documentT
   });
 }
 
-export function mountVixenManuscript(target, manuscript, {sourceId = '', sourceFormat = '', documentTitle = '', showRaw = true} = {}) {
+export function mountVixenManuscript(target, manuscript, {sourceId = '', sourceFormat = '', documentTitle = '', showRaw = false} = {}) {
   if (!target || typeof target.replaceChildren !== 'function') throw new TypeError('VIXEN_READER_TARGET_REQUIRED');
   const doc = target.ownerDocument;
   const raw = String(manuscript ?? '');
@@ -426,16 +426,16 @@ export function mountVixenManuscript(target, manuscript, {sourceId = '', sourceF
   target.dataset.lineation = projected.pdf_derivative_reflow
     ? 'pdf-source-wordflow-reconstructed'
     : projected.collapsed_micro_paragraphs ? 'micro-paragraph-reflow' : 'source-paragraphs';
-  if (showRaw) {
-    const rawDetails = doc.createElement('details');
-    rawDetails.className = 'vix-reader-raw';
-    const summary = doc.createElement('summary');
-    summary.textContent = 'Inspect exact source text and TeX';
-    const pre = doc.createElement('pre');
-    pre.textContent = raw;
-    rawDetails.append(summary, pre);
-    target.append(rawDetails);
-  }
+  const rawDetails = doc.createElement('details');
+  rawDetails.className = 'vix-reader-raw';
+  rawDetails.dataset.forensicSource = 'true';
+  if (!showRaw) rawDetails.hidden = true;
+  const summary = doc.createElement('summary');
+  summary.textContent = 'Inspect exact source text and TeX';
+  const pre = doc.createElement('pre');
+  pre.textContent = raw;
+  rawDetails.append(summary, pre);
+  target.append(rawDetails);
   return Object.freeze({
     source_id: sourceId,
     source_characters: raw.length,

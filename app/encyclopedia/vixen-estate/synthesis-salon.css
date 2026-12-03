@@ -824,3 +824,50 @@ body:not([data-active-research-stage="OPERAHOUSE"]) #vixenSynthesisSalon button.
 .ci-conj-disclosure{font:400 12px/1.45 Georgia,serif;color:#dfd8d2}
 .ci-conj-disclosure summary{cursor:pointer;font:700 9.5px/1.3 ui-monospace,monospace;color:#fff0a8;margin-bottom:4px}
 @media(max-width:860px){.salon-crib-manifesto{grid-template-columns:minmax(0,1fr)}}
+
+/* RP-05 · Salon Cross-Work Manifestos & Flagship Entrance */
+.salon-manifesto-collection{
+ margin:22px 0;padding:20px clamp(14px,2.4vw,26px);
+ background:#10151b;color:#f6f4f0;border:1px solid rgba(255,242,169,.42);
+ display:grid;gap:16px;min-width:0;position:relative;z-index:2;
+}
+.sm-header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px}
+.sm-header h3{margin:4px 0 6px;font:400 clamp(22px,2.4vw,30px)/1.1 Georgia,serif;color:#fff8f3}
+.sm-dek{margin:0;max-width:740px;font:400 13px/1.55 Georgia,serif;color:#d6dce2}
+.sm-composer{display:grid;gap:12px;padding:14px;background:#151b22;border:1px solid rgba(255,145,175,.34)}
+.sm-composer-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.sm-composer-fields label{display:grid;gap:4px;font:700 10px/1.3 ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:#fff2a9}
+.sm-composer-fields input{width:100%;min-width:0;box-sizing:border-box;padding:8px 10px;background:#0a0e13;color:#f6f4f0;border:1px solid rgba(255,242,169,.36);font:400 12.5px/1.4 system-ui,sans-serif}
+.sm-picker-details summary{cursor:pointer;font:700 10px/1.5 ui-monospace,monospace;color:#ff91af}
+.sm-work-picker-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px 10px;max-height:210px;overflow:auto;margin-top:8px;padding:8px;background:#0b1015;border:1px solid rgba(255,242,169,.2)}
+.sm-work-pick{display:flex;align-items:flex-start;gap:7px;font:400 11.5px/1.35 system-ui,sans-serif;color:#ebe5e0;cursor:pointer}
+.sm-work-pick small{color:#9dbcc1;font-family:ui-monospace,monospace}
+.sm-composer-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.sm-status-line{font:600 10.5px/1.4 ui-monospace,monospace;color:#fff2a9}
+.sm-collection-list{display:grid;gap:12px}
+.sm-empty{padding:16px;background:#141a21;border:1px dashed rgba(255,242,169,.4);color:#e6dfe0;font:400 13px/1.55 Georgia,serif}
+.sm-empty strong{display:block;color:#fff2a9;margin-bottom:4px;font-family:ui-monospace,monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.sm-card{padding:16px;background:#131820;border:1px solid rgba(255,242,169,.32);display:grid;gap:8px;min-width:0}
+.sm-card.is-ratified{border-color:#fff2a9;box-shadow:inset 3px 0 0 #ff91af}
+.sm-card-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font:700 10px/1.3 ui-monospace,monospace;color:#fff2a9}
+.sm-card h4{margin:0;font:500 19px/1.2 Georgia,serif;color:#fff8f3}
+.sm-question{margin:0;font:italic 14px/1.55 Georgia,serif;color:#f6f4f0}
+.sm-works,.sm-falsifier{margin:0;font:400 12px/1.5 system-ui,sans-serif;color:#d6dce2;overflow-wrap:anywhere}
+.sm-scorecard summary{cursor:pointer;font:700 10px/1.4 ui-monospace,monospace;color:#ff91af}
+.sm-comp-grid{display:grid;gap:6px;margin-top:8px}
+.sm-comp-row{display:grid;grid-template-columns:minmax(150px,1.2fr) minmax(80px,1fr) 36px;align-items:center;gap:8px;font:500 10.5px/1.3 ui-monospace,monospace;color:#ebe5e0}
+.sm-bar{height:7px;background:#0a0d11;border:1px solid rgba(255,242,169,.25);overflow:hidden}
+.sm-bar i{display:block;height:100%;background:linear-gradient(90deg,#ff91af,#fff2a9)}
+.sm-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.vix-entrance-flagship-manifesto{
+ margin:18px 0;padding:18px clamp(16px,3vw,28px);
+ background:linear-gradient(125deg,#131920,#0d1116);border:1px solid rgba(255,242,169,.52);color:#f6f4f0;
+}
+.vix-flagship-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-bottom:6px}
+.vix-flagship-inner h3{margin:4px 0 8px;font:400 clamp(20px,2.2vw,28px)/1.15 Georgia,serif;color:#fff8f3}
+.vix-flagship-q{margin:0 0 8px;font:italic 15px/1.55 Georgia,serif;color:#ff91af}
+.vix-flagship-works{margin:0 0 10px;font:400 12.5px/1.5 system-ui,sans-serif;color:#d6dce2}
+@media(max-width:600px){
+ .sm-comp-row{grid-template-columns:minmax(0,1fr) 44px}
+ .sm-comp-row .sm-bar{display:none}
+}

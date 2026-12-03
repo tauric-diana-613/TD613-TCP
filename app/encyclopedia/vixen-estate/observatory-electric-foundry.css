@@ -113,7 +113,7 @@
 #vixenElectricFoundry .ef-lab-description{
  grid-column:1;color:#c5cadd;margin:7px 0;
  font:400 12px/1.65 ui-monospace,monospace;
- overflow-wrap:anywhere;max-height:102px;overflow:auto
+ overflow-wrap:anywhere;max-height:none;overflow:visible
 }
 #vixenElectricFoundry .ef-equation{
  grid-column:2;grid-row:2/span 3;align-self:stretch;
@@ -204,8 +204,8 @@
  opacity:.17;mix-blend-mode:screen;
 }
 #vixenElectricFoundry .ef-aperture-ring{
- position:absolute;left:50%;top:50%;width:min(60%,410px);aspect-ratio:1;
- border:1px solid rgba(220,217,213,.34);border-radius:50%;
+ position:absolute;left:50%;top:50%;width:min(52%,300px);max-height:74%;aspect-ratio:1;
+ border:1px solid rgba(220,217,213,.34);border-radius:50%;pointer-events:none;
  transform:translate(-50%,-50%) rotate(22deg);
  box-shadow:0 0 0 24px rgba(194,190,188,.018),
  0 0 0 25px rgba(220,217,213,.12),0 0 0 66px rgba(146,143,143,.02),

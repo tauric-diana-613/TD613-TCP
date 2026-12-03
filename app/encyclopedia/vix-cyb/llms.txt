@@ -24,7 +24,7 @@ An independent index result or adjacent research method cannot silently become o
 
 ## What is actually here
 
-- 32 canonical original Works and 53 linked readable source manifestations, searchable and sortable by original received filename (`.md` / `.pdf`), catalog title, cluster and identity status.
+- 39 canonical original Works (32 historical baseline + 7 admitted Batch-B) and 60 linked readable source manifestations, searchable and sortable by original received filename (`.md` / `.pdf`), catalog title, cluster and identity status.
 - Eight unresolved author/manifestation identity questions (`UNADJUDICATED_PAIR` by default).
 - Twenty-one historical documentary methods.
 - Eight historically recorded Vixen research folio entries remain distinct from fourteen technical/optical host records; the latter may inform a demonstration, but never inherit Performer identity or headline as original Works. One historical branding ornament retains its original non-theorem status.
