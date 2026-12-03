@@ -66,7 +66,7 @@ Open the receiving repository locally, or clone only that repository using an al
 
 ## Refresh the distribution
 
-The maintenance workflow checks committed Dollhouse source and installer inputs after changes reach `main`. It rebuilds and smoke-tests changed installer content before committing the updated ZIP and checksum. Previous editions remain in Git history. A manual workflow run uses the same checks.
+The maintenance job in TD613 Consolidated Validation checks committed Dollhouse source and installer inputs after changes reach `main`. It rebuilds and smoke-tests changed installer content before committing the updated ZIP and checksum. Previous editions remain in Git history. Select the `dollhouse-installer` validation mode for a manual refresh.
 
 ```sh
 python3 dollhouse/install/build.py --output /absolute/new/TD613-Dollhouse-Installer.zip

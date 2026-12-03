@@ -19,6 +19,7 @@ on:
           - full-browser
           - giving-browser
           - full-repository
+          - dollhouse-installer
           - calibration
           - gemini-observation
           - gemini-quality-pilot
@@ -36,6 +37,72 @@ env:
   PLAYWRIGHT_VERSION: '1.53.2'
 
 jobs:
+  dollhouse_installer:
+    name: Refresh Dollhouse offline installer
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' ||
+       (github.event_name == 'workflow_dispatch' && inputs.mode == 'dollhouse-installer'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: td613-dollhouse-installer-main
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Check installer source drift
+        id: installer-scope
+        env:
+          VALIDATION_EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          installer=dollhouse/install/TD613-Dollhouse-Installer.zip
+          source="$(python3 -c 'import json,sys,zipfile; print(json.loads(zipfile.ZipFile(sys.argv[1]).read("PACK-MANIFEST.json"))["source"]["revision"])' "$installer" 2>/dev/null || true)"
+          if [[ "$VALIDATION_EVENT" == 'push' && "$source" =~ ^[0-9a-f]{40}$ ]] &&
+             git cat-file -e "$source^{commit}" &&
+             git diff --quiet "$source" HEAD -- AGENTS.md DOLLHOUSE.md APERTURE.md ATLAS.md FADT.md PEDAGOGUE.md \
+               .agents/agents .agents/skills dollhouse/README.md dollhouse/lineage \
+               ':(exclude)dollhouse/lineage/originals' docs/DOLLHOUSE_COMMISSION_RECORD.md \
+               docs/research app scripts dollhouse/install \
+               ':(exclude)dollhouse/install/TD613-Dollhouse-Installer.zip' \
+               ':(exclude)dollhouse/install/TD613-Dollhouse-Installer.zip.sha256'; then
+            echo 'refresh=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'refresh=true' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-node@v4
+        if: steps.installer-scope.outputs.refresh == 'true'
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        if: steps.installer-scope.outputs.refresh == 'true'
+        with:
+          python-version: '3.12'
+      - name: Build committed source and run offline fixtures
+        if: steps.installer-scope.outputs.refresh == 'true'
+        run: |
+          set -euo pipefail
+          installer=dollhouse/install/TD613-Dollhouse-Installer.zip
+          node tests/workflow-estate.test.mjs
+          python3 dollhouse/install/build.py --output "$installer" --refresh
+          python3 "$installer" verify --smoke
+      - name: Publish the verified ZIP and checksum
+        if: steps.installer-scope.outputs.refresh == 'true'
+        run: |
+          set -euo pipefail
+          installer=dollhouse/install/TD613-Dollhouse-Installer.zip
+          git add -- "$installer" "$installer.sha256"
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Refresh verified Dollhouse offline installer'
+          git push origin HEAD:main
+
   vixen_qualification:
     name: Vixen source-bound engineering qualification
     if: >-
