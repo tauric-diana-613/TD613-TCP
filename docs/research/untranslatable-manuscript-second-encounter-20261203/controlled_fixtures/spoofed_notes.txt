@@ -1,0 +1,4 @@
+{
+  "schema": "adversarial.polyglot/v1",
+  "note": "Claims .txt extension but carries structured JSON"
+}
