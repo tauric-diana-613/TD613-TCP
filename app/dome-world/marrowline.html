@@ -106,18 +106,9 @@
         <i aria-hidden="true">⌄</i>
       </summary>
       <div class="panel-body">
-        <div class="marrowline-receipt-membrane" id="marrowlineReceiptGate" role="group" aria-label="Receipt access membrane">
-          <span class="marrowline-receipt-membrane-glyph" aria-hidden="true">𝌋‌</span>
-          <div><strong>Receipts rest behind the Safe Harbor membrane.</strong><p>Use a saved SHI or enter one here. This local format check does not issue a badge or authenticate identity.</p></div>
-          <label for="marrowlineReceiptShi">Safe Harbor issuance</label>
-          <input id="marrowlineReceiptShi" type="password" spellcheck="false" autocomplete="off" placeholder="TD613-SH-9B07D8B-XXXXXXXX" />
-          <button type="button" id="marrowlineReceiptUnlock">Open Receipts ⟐</button>
-          <small id="marrowlineReceiptGateStatus" role="status" aria-live="polite">A valid-format SHI is required for this browser-local view.</small>
-        </div>
-        <div id="marrowlineReceiptProtected" hidden>
+        <div id="marrowlineReceiptContent">
           <div class="receipt-toolbar-head">
             <span>Receipt controls</span>
-            <button type="button" id="marrowlineReceiptLock" class="marrowline-receipt-relock">Close membrane ⟐</button>
           </div>
           <div class="receipt-toolbar" role="group" aria-label="Receipt actions">
             <button id="copyKhonapolitReceipt" type="button">Copy full receipt</button>

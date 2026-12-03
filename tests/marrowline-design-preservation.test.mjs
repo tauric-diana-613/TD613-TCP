@@ -320,22 +320,18 @@ test('failed first turn persists an untitled provisional record rather than a sp
   assert.match(h.$('marrowlineThreadList').textContent, /Unfinished conversation/);
 });
 
-test('Receipts remain inside a local SHI-format membrane without changing issuance mode', async t => {
+test('fresh Receipts are directly available without issuing a conversation or calling a provider', async t => {
   const h = harness(t);
   await h.ready();
-  assert.equal(h.$('marrowlineReceiptProtected').hidden, true);
-  assert.equal(h.$('marrowlineReceiptGate').hidden, false);
+  h.$('receiptPanel').open = true;
+  assert.equal(h.$('marrowlineReceiptContent').hidden, false);
+  for (const id of ['marrowlineReceiptGate', 'marrowlineReceiptShi', 'marrowlineReceiptUnlock', 'marrowlineReceiptGateStatus', 'marrowlineReceiptLock']) assert.equal(h.$(id), null);
+  assert.match(h.$('khonapolitReceipt').textContent, /Awaiting a return|No provider return/);
+  assert.equal(h.$('sealLastResponse').disabled, true);
   assert.equal(h.$('khonapolitWaive').checked, false);
-  h.$('marrowlineReceiptShi').value = 'not-an-shi';
-  h.$('marrowlineReceiptUnlock').click();
-  assert.equal(h.$('marrowlineReceiptProtected').hidden, true, 'invalid format cannot open receipt UI');
-  h.$('marrowlineReceiptShi').value = 'TD613-SH-9B07D8B-ABCDEF12';
-  h.$('marrowlineReceiptUnlock').click();
-  assert.equal(h.$('marrowlineReceiptProtected').hidden, false, 'valid format opens local presentation only');
-  assert.equal(h.$('khonapolitWaive').checked, false, 'reading a receipt does not enable issuance for this conversation');
-  assert.equal(h.calls.length, 0, 'opening receipts consumes no model credits');
-  h.$('marrowlineReceiptLock').click();
-  assert.equal(h.$('marrowlineReceiptProtected').hidden, true);
+  assert.equal(h.calls.length, 0);
+  h.$('copyKhonapolitReceipt').click(); await flush();
+  assert.equal(h.clipboard.at(-1), '', 'empty local receipt exports no fabricated record');
 });
 
 test('app-authored provider branding stays inside Receipts while Red Deer surface preserves human input', async t => {
@@ -813,25 +809,21 @@ test('legacy model output also receives a reply-only copy action', async t => {
   assert.equal(h.clipboard.at(-1), text);
 });
 
-test('SHI-gated Receipts remain a local format membrane and cannot issue the current conversation', async t => {
+test('unissued receipts retain generation, inspection and local clipboard export', async t => {
   const h = harness(t);
   await h.ready();
-  const gate = h.$('marrowlineReceiptGate'), protectedReceipt = h.$('marrowlineReceiptProtected');
-  assert.equal(gate.hidden, false);
-  assert.equal(protectedReceipt.hidden, true);
+  h.send('Synthetic local receipt witness.'); await h.settled(); await flush();
+  const requestCount = h.calls.length;
+  h.$('receiptPanel').open = true;
+  assert.equal(h.$('marrowlineReceiptContent').hidden, false);
+  const receipt = JSON.parse(h.$('khonapolitReceipt').textContent);
+  assert.equal(receipt.provider.model, 'SYNTHETIC_MODEL');
+  h.$('copyKhonapolitReceipt').click(); await flush();
+  const copied = JSON.parse(h.clipboard.at(-1));
+  assert.deepEqual(copied.current, receipt);
+  assert.ok(copied.browser_consumption);
   assert.equal(h.$('khonapolitWaive').checked, false);
-  h.$('marrowlineReceiptShi').value = 'invalid';
-  h.$('marrowlineReceiptUnlock').click(); await flush();
-  assert.equal(protectedReceipt.hidden, true, 'invalid format stays on the membrane');
-  h.$('marrowlineReceiptShi').value = 'TD613-SH-9B07D8B-B7136D34';
-  h.$('marrowlineReceiptUnlock').click(); await flush();
-  assert.equal(gate.hidden, true);
-  assert.equal(protectedReceipt.hidden, false);
-  assert.equal(h.$('khonapolitWaive').checked, false, 'opening receipts does not issue the conversation');
-  assert.equal(h.calls.length, 0, 'receipt membrane makes no provider calls');
-  h.$('marrowlineReceiptLock').click(); await flush();
-  assert.equal(protectedReceipt.hidden, true);
-  assert.equal(gate.hidden, false);
+  assert.equal(h.calls.length, requestCount, 'inspection and export make no additional model requests');
 });
 
 test('human conversation input remains authored text without hidden provider framing', async t => {
@@ -981,22 +973,17 @@ test('previous short-window 429 cannot make an unrelated new Send dead', async t
 });
 
 
-test('mobile Receipt SHI focus guard suppresses Safari focus zoom without mutating field style', async t => {
+test('mobile Receipts navigation opens directly without altering viewport policy', async t => {
   const h = harness(t, { mobile: true });
-  const input = h.$('marrowlineReceiptShi');
+  await h.ready();
   const viewport = h.doc.querySelector('meta[name="viewport"]');
-  assert.ok(input);
-  assert.ok(viewport);
   const authoredViewport = viewport.getAttribute('content');
-  const authoredInlineStyle = input.getAttribute('style');
-
-  input.dispatchEvent(new h.win.Event('touchstart', { bubbles: true, cancelable: true }));
-  assert.match(viewport.getAttribute('content'), /maximum-scale=1/);
-  assert.equal(input.getAttribute('style'), authoredInlineStyle, 'focus guard must not resize or restyle the SHI field');
-
-  input.dispatchEvent(new h.win.Event('focus'));
-  input.dispatchEvent(new h.win.Event('blur'));
-  assert.equal(viewport.getAttribute('content'), authoredViewport, 'authored viewport policy returns immediately after Receipt SHI focus');
+  h.doc.querySelector('.mobile-dock [data-mobile-target="receiptPanel"]').click();
+  assert.equal(h.$('receiptPanel').open, true);
+  assert.equal(h.$('marrowlineReceiptContent').hidden, false);
+  assert.equal(h.$('marrowlineReceiptShi'), null);
+  assert.equal(viewport.getAttribute('content'), authoredViewport);
+  assert.equal(h.calls.length, 0);
 });
 
 test('conversation heading never promotes a stranded trailing preposition', () => {
