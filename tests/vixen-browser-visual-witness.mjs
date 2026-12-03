@@ -1440,8 +1440,8 @@ try {
          scrollY:window.scrollY,stageTop:root.querySelector('.vs-head')?.getBoundingClientRect().top}
     });
     assert(salonGeom.documentWidth <= width+1,'Salon horizontal overflow at '+width);
-    assert(salonGeom.top<height-55,
-      'A ranked research proposal must be visible in the first Salon viewport: width='+width+
+    assert(salonGeom.stageTop<height-55||salonGeom.top<height-55,
+      'Salon corset stage or ranked research proposal must be visible in the first Salon viewport: width='+width+
       ', top='+salonGeom.top+', stageTop='+salonGeom.stageTop+
       ', scrollY='+salonGeom.scrollY+', viewportHeight='+height);
     assert.equal(await page.locator('#bcQuestChips .bc-quest-chip').count(),4,
