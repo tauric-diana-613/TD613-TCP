@@ -245,6 +245,11 @@ body[data-active-research-stage="OPERAHOUSE"] .vx-phx-scorebar{
   body:not([data-active-research-stage="OPERAHOUSE"]) #view-works #worksReaderPanel.lexicon-reader{padding:8px 12px!important}
   body:not([data-active-research-stage="OPERAHOUSE"]) #view-works #worksReaderPanel .vix-public-work-header{padding-top:2px!important}
   body:not([data-active-research-stage="OPERAHOUSE"]) #view-works #worksReaderPanel .vix-public-work-header h2{font-size:18px!important;line-height:1.16!important;margin:0 0 2px!important}
+  body:not([data-active-research-stage="OPERAHOUSE"]) #view-reference>.page-pad{padding-top:var(--hdr,68px)!important}
+  body:not([data-active-research-stage="OPERAHOUSE"]) #vixenReferenceChamber .vxe-heading{padding-bottom:.3rem!important}
+  body:not([data-active-research-stage="OPERAHOUSE"]) #vixenReferenceChamber .vxe-status{margin:.2rem 0 .35rem!important;padding:.35rem .65rem!important}
+  body:not([data-active-research-stage="OPERAHOUSE"]) #vixenReferenceChamber .vxe-work-selector{padding:.55rem .8rem!important;margin-bottom:.45rem!important}
+  body:not([data-active-research-stage="OPERAHOUSE"]) #vixenReferenceChamber .vxe-fiber-strip{margin-top:.35rem!important;padding-top:.35rem!important}
 }
 @media(max-width:959px){
   .vx-phx-scorebar-inner{padding-left:var(--gutter)}
