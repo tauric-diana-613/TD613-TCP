@@ -627,9 +627,10 @@ export function paintFoldedCuirass(ctx,m,{optics=true}={}){
 /** One lightweight charge pass per display frame, using the last complete,
  * source-conditioned garment geometry. No source remesh, DOM layout, costly
  * chrome material paint, new clock, or second animation scheduler. */
-export function paintSalonChargePresentation(ctx,scene,{time=0,width=1,height=1}={}){
+export function paintSalonChargePresentation(ctx,scene,{time=0,width=1,height=1,clear=true}={}){
  if(!ctx||!scene?.trails)throw new TypeError('SALON_PRESENTATION_REQUIRES_CACHED_SCENE');
- ctx.clearRect(0,0,width,height);ctx.save();
+ if(clear)ctx.clearRect(0,0,width,height);
+ ctx.save();
  ctx.lineCap='round';ctx.lineJoin='round';
  let activeCharges=0;
  for(const t of scene.trails){
@@ -676,7 +677,7 @@ export function mountFoldedCuirass(canvas,getState,options={}){
  let raf=0,disposed=false,visible=false,lastMs=null,lastPaint=-Infinity,dirty=true,frames=0,last=null,latestRad=null;
  let resolution=null,paintCosts=[],geometryFrames=0,lastScene=null,lastStageRect=null;
  let motionFrames=0,motionSinceGeometry=0,lastMotionPaint=-Infinity,motionPaintCostMs=0,motionPresentedFps=0;
- let scrollActiveUntil=-Infinity;
+
  const held=()=>reduced.matches||motion?.getAttribute('aria-pressed')==='true'||doc.body.dataset.vixenMotion==='still'||getState().resting;
  const active=()=>!doc.hidden&&doc.body.dataset.view==='collection'&&doc.body.dataset.activeResearchStage!=='OPERAHOUSE';
  const cancel=()=>{if(raf)win.cancelAnimationFrame(raf);raf=0;lastMs=null;};
@@ -689,8 +690,6 @@ export function mountFoldedCuirass(canvas,getState,options={}){
   const onRadiometry=typeof options?.onRadiometry==='function'?options.onRadiometry:(typeof st.onRadiometry==='function'?st.onRadiometry:null);
   if(!visible){
    lastScene=null;lastStageRect=null;
-   win.VixenLivingMesh?.renderHostFrame?.({time:clock.time,sourceIds,
-    view:'collection',held:!!held(),force:dirty||forceHost});
    frames++;dirty=false;last={phase:clock.time,sourceIds,garmentVisible:false,empirical_credit:0};return;
   }
   const back=coutureBackingSize(r.width,r.height,win.devicePixelRatio||1);
@@ -700,9 +699,6 @@ export function mountFoldedCuirass(canvas,getState,options={}){
    integrated:win.innerWidth?win.innerWidth>740:r.width>800,route,lag,activeClock});
   const painted=paintFoldedCuirass(ctx,m);geometryFrames++;motionSinceGeometry=0;
   lastScene=m.scene;lastStageRect={left:r.left,top:r.top,width:r.width,height:r.height};
-  win.VixenLivingMesh?.renderHostFrame?.({time:clock.time,sourceIds:m.sourceIds,
-   scene:m.scene,stageRect:lastStageRect,
-   view:'collection',held:!!held(),force:dirty||forceHost});
   paintCosts.push(win.performance.now()-start);if(paintCosts.length>120)paintCosts.shift();
   frames++;dirty=false;latestRad=m.radiometry;
   last={...painted,garmentVisible:true,phase:clock.time,sourceIds:m.sourceIds,viewport:{width:r.width,height:r.height},backing:back,
@@ -726,17 +722,19 @@ export function mountFoldedCuirass(canvas,getState,options={}){
   if(Number.isFinite(lastMotionPaint)&&lastMotionPaint>=0&&ms>lastMotionPaint)
    motionPresentedFps=1000/(ms-lastMotionPaint);
   lastMotionPaint=ms;motionFrames++;motionSinceGeometry++;
-  // Scroll redpen: the same Salon RAF owns presentation and host projection.
-  // While scrolling on desktop, update stage coordinates at the 60Hz light
-  // cadence instead of lagging behind the 24Hz garment geometry redraw.
-  // On mobile the fixed layer parks; local light scrolls with the garment.
-  if(win.innerWidth>740&&ms<scrollActiveUntil&&!held()){
-   const r=canvas.getBoundingClientRect();
-   if(r.width>=2&&r.height>=2)win.VixenLivingMesh?.renderHostFrame?.({
-    time:clock.time,sourceIds:last?.sourceIds||[],scene:lastScene,
-    stageRect:{left:r.left,top:r.top,width:r.width,height:r.height},
-    view:'collection',held:false});
-  }
+
+ }
+ // Publish the cached garment and current presentation phase once, after
+ // local geometry/light are painted. The viewport origin is sampled on
+ // every presented frame, not on a separate scroll or geometry clock.
+ function publishHost(force=false){
+  const r=canvas.getBoundingClientRect();
+  if(r.width<2||r.height<2)return;
+  const scene=visible?lastScene:null;
+  win.VixenLivingMesh?.renderHostFrame?.({
+   time:clock.time,sourceIds:last?.sourceIds||getState().works||[],
+   ...(scene?{scene,stageRect:{left:r.left,top:r.top,width:r.width,height:r.height}}:{}),
+   view:'collection',held:!!held(),force});
  }
  function tick(ms){
   raf=0;if(disposed||!active()){lastMs=null;return;}
@@ -744,14 +742,16 @@ export function mountFoldedCuirass(canvas,getState,options={}){
   lastMs=ms;
   const interval=1000/(canvas.clientWidth<500?CUIRASS_POLICY.mobile_fps:CUIRASS_POLICY.desktop_fps);
   const needCachedCharge=visible&&Boolean(motionCtx)&&geometryFrames>0&&motionSinceGeometry<2;
+  const forceHost=dirty||held();
+  let geometryPainted=false;
   if(dirty||(!held()&&!needCachedCharge&&ms-lastPaint>=interval)){
    const p0=win.performance.now();paint();
-   lastPaint=ms+Math.max(0,win.performance.now()-p0);
+   lastPaint=ms+Math.max(0,win.performance.now()-p0);geometryPainted=true;
   }
-  // The bright charges now have their OWN presentation rate, but remain
-  // under the same sole Salon RAF and shared optical phase.
   const lightInterval=1000/SALON_PRESENTATION_CONSTITUTION.presentation_fps;
-  if(visible&&(held()||ms-lastMotionPaint>=lightInterval-1))paintMotion(ms);
+  const lightDue=visible&&(geometryPainted||held()||ms-lastMotionPaint>=lightInterval-1);
+  if(lightDue)paintMotion(ms);
+  if(geometryPainted||lightDue)publishHost(forceHost);
   if(!held())raf=win.requestAnimationFrame(tick);else lastMs=null;
  }
  function schedule(){
@@ -759,7 +759,8 @@ export function mountFoldedCuirass(canvas,getState,options={}){
  }
  function onFieldLayout(){
   if(disposed||!active())return;
-  paint(true);paintMotion();
+  dirty=true;
+  if(!raf)schedule();
  }
  function trackDpr(){
   resolution?.removeEventListener('change',onDpr);
@@ -775,11 +776,11 @@ export function mountFoldedCuirass(canvas,getState,options={}){
  mo.observe(doc.body,{attributes:true,attributeFilter:['data-view','data-active-research-stage','data-vixen-motion']});
  reduced.addEventListener('change',schedule);doc.addEventListener('visibilitychange',schedule);
  win.addEventListener('resize',schedule,{passive:true});
- const onOuterScroll=()=>{scrollActiveUntil=win.performance.now()+350;};
+ const onOuterScroll=()=>{if(active()&&held()&&!raf)schedule();};
  win.addEventListener('scroll',onOuterScroll,{passive:true,capture:true});
  win.addEventListener('vixen:fieldlayout',onFieldLayout);trackDpr();
  return Object.freeze({mounted:true,contract:CUIRASS_CONTRACT,renderOnce:schedule,
-  renderStatic(){cancel();dirty=true;paint();paintMotion();return last;},
+  renderStatic(){cancel();dirty=true;paint();paintMotion();publishHost(true);return last;},
   latestRadiometry:()=>latestRad,
   getStatus:()=>({frames,geometryFrames,motionFrames,still:!!held(),visible,scheduled:!!raf,last,
    salon_presentation_constitution:SALON_PRESENTATION_CONSTITUTION.schema,

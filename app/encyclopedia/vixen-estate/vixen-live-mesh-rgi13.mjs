@@ -8,6 +8,7 @@
 import {measureCoutureBeats} from './vixen-beat-radiometry-rgi15.mjs';
 import {buildSalonField,paintSalonField,pointOnFieldPath} from './vixen-salon-ambient-field.mjs';
 import {CARRIERS} from './observatory-foundry-kernel.mjs';
+import {paintSalonChargePresentation} from './vixen-folded-cuirass.mjs';
 export const MESH_CONTRACT=Object.freeze({
  schema:'td613.vixen.rgi13-electrical-breath/v2',estate:'VIXEN_OPERA',surface:'VISUAL_ONLY',
  model_families:Object.freeze(['DOME_D3','DOME_PHI','LOOM_39','COUTURE_111']),
@@ -186,7 +187,7 @@ export function clipMeshExclusions(ctx,width,height,rects){
  }
 }
 export function paintLivingMesh(ctx,model,{intensity=1,scene=model.scene,origin={x:0,y:0},
- exclusions=[],detailStride=1}={}){
+ exclusions=[],detailStride=1,presentationTime=null}={}){
  if(!ctx||!scene?.trails)throw new TypeError('MESH_PAINT_REQUIRES_MODEL_AND_CONTEXT');
  ctx.clearRect(0,0,model.width,model.height);ctx.save();
  clipMeshExclusions(ctx,model.width,model.height,exclusions);
@@ -194,6 +195,12 @@ export function paintLivingMesh(ctx,model,{intensity=1,scene=model.scene,origin=
  // Same back/front order as the local stage, including the same pulse points.
  paintSalonField(ctx,{scene},{layer:'back',intensity,detailStride});
  paintSalonField(ctx,{scene},{layer:'front',intensity,detailStride});
+ // The Salon charge overlay uses exactly the local garment presentation
+ // time and geometry; do not erase the just-painted background.
+ if(Number.isFinite(presentationTime)){
+  ctx.globalCompositeOperation='screen';
+  paintSalonChargePresentation(ctx,scene,{time:presentationTime,clear:false});
+ }
  ctx.restore();
  return {schema:MESH_CONTRACT.schema,painted:true,source_mode:model.source_mode,
   model_carriers:39,tracks:scene.trails.length,contacts:scene.contacts.filter(c=>c.junctionId!==null).length,
@@ -286,7 +293,10 @@ export function mountVixenLivingMesh({document:doc=globalThis.document,window:wi
   last=paintLivingMesh(ctx,model,{intensity:clamp(light,0,1),
    detailStride:rasterQuality.stride,
    scene:shared?.scene||model.scene,origin:rect?{x:rect.left,y:rect.top}:{x:0,y:0},
-   exclusions:rect?[...exclusions,rect]:exclusions});
+   // The opaque foreground Salon owns coverage by CSS stacking, not a
+   // viewport mask that can lag behind native scroll compositing.
+   exclusions:rect&&view()!=='collection'?[...exclusions,rect]:exclusions,
+   presentationTime:shared?.scene&&view()==='collection'?shared.time:null});
   canvas.dataset.route=view();canvas.dataset.animation=paused()||shared?.held?'STILL':shared?'HOST_FRAME':'LIVE';
   frames++;paintCostMs=win.performance.now()-start;
    // Measured presentation cadence (not the 60/120Hz scheduling callback rate).

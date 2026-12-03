@@ -112,7 +112,7 @@ test('Salon presentation is independently paced, source-coherent, and does not r
 test('single clock settles in Still/Rest/reduced motion and invalidates paused DPR and Work changes',()=>{
  const events=new Map(),raf=new Map(),media=[],observers=[];
  const hostFrames=[];
- let id=0,still=true,source=[...sourceIds],resting=false;
+ let id=0,still=true,source=[...sourceIds],resting=false,stageTop=140;
  const mq=key=>{const m={key,matches:false,addEventListener:(_,f)=>m.cb=f,removeEventListener:()=>m.cb=null};media.push(m);return m;};
  class Observer{constructor(cb){this.cb=cb;observers.push(this)}observe(){}disconnect(){}}
  const doc={hidden:false,body:{dataset:{view:'collection'}},getElementById:()=>({getAttribute:()=>String(still)}),
@@ -123,7 +123,7 @@ test('single clock settles in Still/Rest/reduced motion and invalidates paused D
   addEventListener:(n,f)=>events.set(n,f),removeEventListener:n=>events.delete(n)};
  doc.defaultView=win;const ctx=context();
  const canvas={ownerDocument:doc,width:0,height:0,clientWidth:550,getContext:()=>ctx,
-  getBoundingClientRect:()=>({left:64,top:140,width:550,height:460})};
+  getBoundingClientRect:()=>({left:64,top:stageTop,width:550,height:460})};
  const motionCanvas={width:0,height:0,getContext:()=>context()};
  const opticalClock={time:0};
  const handle=mountFoldedCuirass(canvas,()=>({works:source,resting,opticalClock}),{motionCanvas});
@@ -137,18 +137,24 @@ test('single clock settles in Still/Rest/reduced motion and invalidates paused D
  win.devicePixelRatio=2;media.at(-1).cb();frame(20);
  assert.equal(canvas.width,687);assert.equal(raf.size,0);
  still=false;observers[2].cb();frame(30);frame(80);frame(96);frame(112);frame(130);
+ const beforeScroll=hostFrames.length;
+ stageTop=83;events.get('scroll')();frame(150);
+ assert.equal(hostFrames.length,beforeScroll+1,'one host publication per presented frame');
+ assert.equal(hostFrames.at(-1).stageRect.top,83,'host origin follows current scroll position');
+ assert.equal(hostFrames.at(-1).time,opticalClock.time,'host light shares presentation phase');
+ assert(hostFrames.at(-1).scene,'host receives cached garment geometry');
  assert(handle.getStatus().motionFrames>handle.getStatus().geometryFrames,
   'Salon 60Hz light must continue between expensive source-material frames');
  assert.equal(handle.getStatus().salon_presentation_target_fps,60);
  assert(motionCanvas.width>0&&motionCanvas.height>0);
  assert(opticalClock.time>0);assert.equal(raf.size,1);
- resting=true;handle.renderOnce();frame(140);const phase=opticalClock.time;
+ resting=true;handle.renderOnce();frame(160);const phase=opticalClock.time;
  assert.equal(raf.size,0);assert.equal(handle.getStatus().last.phase,phase);
- resting=false;media[0].matches=true;media[0].cb();frame(150);
+ resting=false;media[0].matches=true;media[0].cb();frame(170);
  assert.equal(raf.size,0);assert.equal(opticalClock.time,phase);
  media[0].matches=false;media[0].cb();
  observers[0].cb([{isIntersecting:false}]);const count=handle.getStatus().geometryFrames;
- frame(160);frame(260);
+ frame(180);frame(280);
  assert.equal(handle.getStatus().geometryFrames,count);
  assert(hostFrames.at(-1).time>phase);
  assert.equal(hostFrames.at(-1).scene,undefined);
