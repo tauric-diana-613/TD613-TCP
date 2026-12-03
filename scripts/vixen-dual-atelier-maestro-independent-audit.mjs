@@ -93,7 +93,8 @@ async function actualProofs(proofs,cat){
   ensure(body?.source_file_id===p.source_file_id&&body.body_sha256_verified===true&&
    shaBytes(Buffer.from(body.text_body,'utf8'))===p.verified_derivative_sha256,
    'HELD_AUDIT_ORIGINAL_VIXEN_DERIVATIVE_BYTES_MISMATCH');
-  ensure(p.derivative_bytes_rehashed===true&&p.authorship==='UNRESOLVED',
+  ensure(p.derivative_bytes_rehashed===true&&p.authorship===(w.authorship||'UNRESOLVED')&&
+   !/TD613|SRC|WENDBINE/i.test(p.authorship||''),
    'HELD_AUDIT_ORIGINAL_AUTHORITY_PROMOTION');
  }
  return proofs.map(p=>({work_id:p.work_id,derivative_sha256:p.verified_derivative_sha256,
