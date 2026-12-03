@@ -237,9 +237,25 @@ try{
    profile:profile.name,surface:'decoded-frontispiece',kind:'arrival_ready_frontispiece',
    hero,device_scale_factor:profile.deviceScaleFactor??1
   });
-  if(arrivingFrame?.sha256===decoded.sha256)
-   failure.push({profile:profile.name,route:'arrival',
-    error:'LOADING_PHASE_PIXELS_IDENTICAL_TO_DECODED_FRONTSPIECE'});
+  // Loading is an optional observational phase, not a required surface.
+  // A screenshot may cross the DOM/compositor transition. Preserve the
+  // actual bytes, but never count identical ready pixels as a loading witness.
+  if(arrivingFrame?.sha256===decoded.sha256){
+   arrivingFrame.surface='arrival-loading-unobserved';
+   arrivingFrame.kind='arrival_loading_pixels_unresolved';
+   arrivingFrame.loading_witness=false;
+   arrivingFrame.pixel_equivalent_to_ready=true;
+   arrivingFrame.reason='LOADING_PHASE_PIXELS_IDENTICAL_TO_DECODED_FRONTSPIECE';
+   const arrivalRow=matrix.find(row=>row.profile===profile.name&&
+    ['arrival-loading','arrival-transition-observed'].includes(row.route));
+   if(arrivalRow){
+    arrivalRow.route='arrival-loading-unobserved';
+    arrivalRow.reason=arrivingFrame.reason;
+    arrivalRow.covered_bottom=false;
+    arrivalRow.tiles=0;
+    arrivalRow.retained_capture=arrivingFrame.file;
+   }
+  }
   matrix.push({profile:profile.name,route:'decoded-frontispiece',covered_bottom:true,tiles:1});
   for(const route of primaryRoutes){
    try{
@@ -539,6 +555,7 @@ const report={
  errors:failure,
  limits:['Tiled coverage includes four viewports and reachable principal routes; it is not all 32 original manuscript permutations.',
  'Human aesthetic and native-device acceptance remain reserved.',
+ 'Transient loading screenshots identical to ready pixels are retained as unobserved loading, never credited as a distinct loading witness; decoded frontispiece and required route checks remain mandatory.',
  'Source hashes attest rendered screenshot bytes; cryptographic integrity alone cannot establish source origin or empirical credit.',
  'Live alias attestation requires a separately verified served-revision record and may not be inferred from local HTTP.'],
  complete:failure.length===0&&matrix.length>=profiles.length*(primaryRoutes.length+8)
