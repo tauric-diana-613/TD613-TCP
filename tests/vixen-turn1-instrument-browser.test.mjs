@@ -41,12 +41,12 @@ try {
   await page.locator('#workSortSelect').selectOption('date');
   await page.locator('#workSortNotice:not([hidden])').waitFor({ timeout: 5000 });
   assert.match(await page.locator('#workSortNotice').innerText(), /CHRONOLOGY_UNRESOLVED/i);
+  await page.locator('#workSortOrderBtn').click();
+  const firstDescDateNum = await page.locator('#worksListContainer .record-num').first().innerText();
+  assert.equal(firstDescDateNum.trim(), String(workCount), `Descending unresolved date sort must preserve deterministic catalogue #${workCount} first`);
+  await page.locator('#workSortOrderBtn').click();
   await page.locator('#workSortSelect').selectOption('author');
   assert.match(await page.locator('#workSortNotice').innerText(), /UNRESOLVED/i);
-  await page.locator('#workSortOrderBtn').click();
-  const firstDescNum = await page.locator('#worksListContainer .record-num').first().innerText();
-  assert.equal(firstDescNum.trim(), String(workCount), `Descending unresolved sort must preserve deterministic catalogue #${workCount} first`);
-  await page.locator('#workSortOrderBtn').click();
 
   // Select Work #02 Algedonic Systems (.pdf + .md pair): verify PDF downloads as .extracted.txt, never .pdf
   await page.locator('#worksListContainer [data-select-work="emwork_085223e721130117f5510975"]').click();
