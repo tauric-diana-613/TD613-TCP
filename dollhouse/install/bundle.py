@@ -7,6 +7,7 @@ from zipfile import ZipFile
 
 MAX_FILES = 4096
 MAX_BYTES = 40_000_000
+CHECKSUMS = "SHA256SUMS"
 
 
 def sha(data):
@@ -49,6 +50,12 @@ def inventory(files):
             for path, data in sorted(files.items())}
 
 
+def checksum_list(records):
+    return "".join(f"{record['sha256']}  {path}\n"
+                   for path, record in sorted(records.items())
+                   if path != CHECKSUMS).encode()
+
+
 def verify(files, manifest_name):
     manifest = json.loads(files[manifest_name])
     actual = inventory({path: data for path, data in files.items() if path != manifest_name})
@@ -58,6 +65,8 @@ def verify(files, manifest_name):
         changed = sorted(p for p in actual.keys() & manifest["files"].keys()
                          if actual[p] != manifest["files"][p])
         raise ValueError(f"Manifest mismatch. Missing={missing}; extra={extra}; changed={changed}")
+    if CHECKSUMS in files and files[CHECKSUMS] != checksum_list(actual):
+        raise ValueError(f"{CHECKSUMS} does not match the carried payload")
     return manifest
 
 

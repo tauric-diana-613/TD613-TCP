@@ -4,7 +4,9 @@ Download **[TD613-Dollhouse-Installer.zip](TD613-Dollhouse-Installer.zip)** and 
 
 ## First run
 
-Check the downloaded file against the originating checksum before running Python. Use `sha256sum TD613-Dollhouse-Installer.zip` on Linux, `shasum -a 256 TD613-Dollhouse-Installer.zip` on macOS, or `Get-FileHash TD613-Dollhouse-Installer.zip -Algorithm SHA256` in PowerShell. Save each result or its actual failure in the installation receipt.
+Check the downloaded file against the originating checksum before running Python. Use `sha256sum TD613-Dollhouse-Installer.zip` on Linux, `shasum -a 256 TD613-Dollhouse-Installer.zip` on macOS, or `Get-FileHash TD613-Dollhouse-Installer.zip -Algorithm SHA256` in PowerShell. For a renamed ZIP, hash the received filename and compare the 64 hexadecimal characters to the trusted digest. The whole-ZIP checksum is generated after packaging. Embedding it would change the ZIP bytes.
+
+Inside the archive, `SHA256SUMS` lists the payload hashes, including the nested estate and skill ZIPs. The installer verifies the payload, checksum list and manifest together on every run. For an independent payload check after verifying the outer ZIP, extract to a scratch directory and run `sha256sum -c SHA256SUMS` from the extracted archive root. Record the outer and inner results separately.
 
 ```sh
 python3 TD613-Dollhouse-Installer.zip verify

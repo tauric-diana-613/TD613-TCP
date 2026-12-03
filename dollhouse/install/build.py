@@ -7,7 +7,7 @@ import tempfile
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
-from bundle import encode, inventory, sha
+from bundle import CHECKSUMS, checksum_list, encode, inventory, sha
 
 HERE = Path(__file__).resolve().parent
 SKILLS = ("dollhouse-audit", "dollhouse-design")
@@ -164,6 +164,7 @@ def build(root):
     source_data["builder"] = (HERE / "build.py").read_bytes()
     source_data.update({f"native/{p}": b for p, b in native.items() if p != MANIFEST})
     source_data.update({f"estate/{p}": b for p, b in estate.items() if p != MANIFEST})
+    files[CHECKSUMS] = checksum_list(inventory(files))
     manifest = {
         "schema": "td613.dollhouse.portable-installer/v1",
         "source": source,
