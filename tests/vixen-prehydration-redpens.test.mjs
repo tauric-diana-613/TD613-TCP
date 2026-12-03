@@ -44,7 +44,9 @@ test('mobile Salon parks fixed viewport field while keeping scroll-owned garment
  assert.match(liveMesh,/salonMobile\(\)/);
  assert.match(liveMesh,/const salonMobile=/);
  assert.match(folded,/const onOuterScroll=/);
- assert.match(folded,/ms<scrollActiveUntil/);
+ assert.match(folded,/const onOuterScroll=\(\)=>\{if\(active\(\)&&held\(\)&&!raf\)schedule\(\);\};/);
+ assert.match(folded,/if\(geometryPainted\|\|lightDue\)publishHost\(forceHost\);/);
+ assert.match(folded,/scene,stageRect:\{left:r.left,top:r.top,width:r.width,height:r.height\}/);
  assert.match(folded,/renderHostFrame\?\.\(\{/);
  assert.match(folded,/paintSalonChargePresentation\(/);
 });
