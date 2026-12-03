@@ -5,10 +5,13 @@ const read=n=>readFileSync(new URL('../app/encyclopedia/vixen-estate/'+n,import.
 test('full-page Salon mesh is driven by its existing clock, without another RAF',()=>{
  const mesh=read('vixen-live-mesh-rgi13.mjs'),salon=read('vixen-folded-cuirass.mjs');
  assert(mesh.includes('renderHostFrame:'));
- assert(salon.includes('scene:m.scene,stageRect:'));
+ assert.match(salon,/const scene=visible\?lastScene:null;/);
+ assert.match(salon,/scene,stageRect:\{left:r.left,top:r.top,width:r.width,height:r.height\}/);
  assert(mesh.includes('ctx.translate(origin.x,origin.y)'));
  assert(mesh.includes("HOST_FRAME"));
- assert(salon.includes('VixenLivingMesh?.renderHostFrame?.({time:clock.time'));
+ assert.match(salon,/VixenLivingMesh\?\.renderHostFrame\?\.\(\{\s*time:clock.time/);
+ assert.match(salon,/if\(geometryPainted\|\|lightDue\)publishHost\(forceHost\);/);
+ assert.equal((salon.match(/VixenLivingMesh\?\.renderHostFrame\?\.\(/g)||[]).length,1);
  assert(!mesh.includes('requestAnimationFrame(renderHostFrame)'));
 });
 test('Observatory mesh inherits its host clock and is enabled by default',()=>{
