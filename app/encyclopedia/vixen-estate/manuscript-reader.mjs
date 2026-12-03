@@ -171,6 +171,15 @@ function reflowExtractedPdf(source, documentTitle = '') {
       prose = prose.slice(consumed).trimStart();
     }
   }
+  if (!displayTitle) {
+    // Fallback when authentic filename title differs from the PDF's internal opening title:
+    // lift a leading colon-subtitled Title-Case document heading cleanly (strictly lossless).
+    const mTitle = prose.match(/^((?:[A-Z][\p{L}\p{N}'’,-]*\s+){1,8}[A-Z][\p{L}\p{N}'’,-]*:\s+(?:(?:[A-Z][\p{L}\p{N}'’,-]*|of|and|in|for|to|with|the|on|by|a|an)\s+){2,16}[A-Z][\p{L}\p{N}'’,-]*)\s+(?=[A-Z][\p{L}])/u);
+    if (mTitle && !/[.!?]/.test(mTitle[1])) {
+      displayTitle = mTitle[1].trim();
+      prose = prose.slice(mTitle[1].length).trimStart();
+    }
+  }
 
   // Group extracted sentences into literary paragraphs while keeping leading
   // Title-Case section headers separated from the opening sentence that follows.
