@@ -46,23 +46,29 @@ try{
          // Wait for the *application* navigation listeners and typed read-only
          // wayfinding API, not merely the image/curtain Fox House mount.
          await page.waitForFunction(()=>Boolean(window.VIXEN_BOOT_HYDRATION && window.VixenReference?.openWork),null,{timeout:30000});
-         const original=page.locator('#worksListContainer button[data-select-work]').filter({hasText:/Algedonic Systems Deep Research|The Architecture of Control/i}).first();
+         // The historical and restored titles differ. Match the immutable
+         // Work and PDF source IDs, not visitor-facing strings or the old
+         // inner reader mount (the current manifestation bar is its sibling).
+         const workId='emwork_085223e721130117f5510975';
+         const pdfSourceId='emsrc_ae5d4155056773c8a50db1b9';
+         const original=page.locator('#worksListContainer button[data-select-work="'+workId+'"]');
          await original.waitFor({state:'attached',timeout:25000});
-         const workId=await original.getAttribute('data-select-work');
          const opened=await page.evaluate(id=>window.VixenReference.openWork(id),workId);
-         if(opened?.opened!==true)throw Error('ORIGINAL_WORK_OPEN_FAILED '+JSON.stringify(opened));
+         if(opened?.opened!==true||opened.work_id!==workId)throw Error('ORIGINAL_WORK_OPEN_FAILED '+JSON.stringify(opened));
          await page.locator('#view-works').waitFor({state:'visible',timeout:25000});
-         const pdf=page.locator('#worksExperimentAReaderMount [data-select-manifestation]').filter({hasText:/Algedonic Systems Deep Research\.pdf/i}).first();
+         const reader=page.locator('#worksReaderPanel');
+         const pdf=reader.locator('[data-inspect-manifestation="'+pdfSourceId+'"]');
          await pdf.waitFor({state:'attached',timeout:25000});
-         // Tabs can be visually folded in the phone's focused reader. DOM click
-         // invokes the existing registered handler and earns no UI-click credit.
+         // Both editions register this outer-reader control. DOM click
+         // invokes the real selection handler and earns no UI-click credit.
          await pdf.evaluate(el=>el.click());
-         await page.waitForFunction(()=>{
+         await page.waitForFunction(sourceId=>{
            const el=document.getElementById('expaCompanionBodyPre');
-           return el?.dataset.lineation==='pdf-source-wordflow-reconstructed' &&
+           return el?.dataset.sourceId===sourceId &&
+                  el.dataset.lineation==='pdf-source-wordflow-reconstructed' &&
                   el.querySelectorAll('.vix-reader-paragraph').length>20 &&
                   (el.querySelector('.vix-reader-raw pre')?.textContent.length||0)>35000;
-         },null,{timeout:45000,polling:250});
+         },pdfSourceId,{timeout:45000,polling:250});
          await page.waitForTimeout(250);
          const measurement=await page.evaluate(()=>{
            const article=document.querySelector('#expaCompanionBodyPre');
@@ -111,7 +117,7 @@ try{
          await page.locator('#expaCompanionBodyPre').evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
          await page.waitForTimeout(200);
          await page.screenshot({path:path.join(root,profile.name+'-'+version+'-manuscript.jpg'),type:'jpeg',quality:85});
-         variants.push({version,source_sha:version==='before'?beforeSha:afterSha,url_origin:new URL(url).origin,...measurement});
+         variants.push({version,source_sha:version==='before'?beforeSha:afterSha,work_id:workId,pdf_source_id:pdfSourceId,url_origin:new URL(url).origin,...measurement});
          if(version==='after'){
            if(measurement.leaks.length)failures.push({profile:profile.name,problem:'VISIBLE_BACKSTAGE_COPY',leaks:measurement.leaks});
            if(measurement.article_width_px<profile.width*(profile.width<500?.67:.36))failures.push({profile:profile.name,problem:'COLLAPSED_MANUSCRIPT_MEASURE',width:measurement.article_width_px});
