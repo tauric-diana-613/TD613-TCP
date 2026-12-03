@@ -15,6 +15,7 @@ import {runNativeDirectedWalkFalsification} from './wendbine-directed-walk-falsi
 import {runNativeOpenWorldCeiling} from './wendbine-open-world-ceiling.mjs';
 import {runNativeVixenWendbineTransfer} from './vixen-wendbine-method-transfer.mjs';
 import {buildDualAtelierCapabilityMatrix} from './vixen-dual-atelier-capability-matrix.mjs';
+import {classifyVixenCorpusCensus} from '../app/encyclopedia/vixen-estate/corpus-experiment-a.mjs';
 
 const ROOT=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const shaJson=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
@@ -26,8 +27,8 @@ function corpus(){
  const m=raw.match(/<script[^>]*id="vixen-corpus-bundle"[^>]*>([\s\S]*?)<\/script>/);
  ensure(m,'HELD_AUDIT_NO_REGISTERED_CORPUS');
  const body=JSON.parse(m[1]);
- ensure(body.works.length===32&&body.works.reduce((n,w)=>n+(w.linked_sources||[]).length,0)===53,
-  'HELD_AUDIT_CORPUS_DRIFT');
+ const c=classifyVixenCorpusCensus(body);
+ ensure(c.qualified&&c.baseline32Intact,'HELD_AUDIT_CORPUS_DRIFT');
  return body;
 }
 const scriptDigest=path=>{
@@ -127,7 +128,7 @@ export async function independentlyAuditDualMaestroReceipt(receipt){
  await actualProofs(s.trace[1].subject_source_proofs,cat);
  await actualProofs(w.trace[1].subject_source_proofs,cat);
  const adapters=await createPodiumNativeReadAdapters({repoRoot:ROOT});
- const query='Explore Topologies Quantum Fiction Stranger';
+ const query='Explore Quantum Topology Fiction Stranger';
  const [native,phase2,typed]=await Promise.all([
   adapters.SRC_ATELIER({operation:'src_verified_vixen_original_projective_differential',
    payload:{work_ids:WORKS,query}}),
