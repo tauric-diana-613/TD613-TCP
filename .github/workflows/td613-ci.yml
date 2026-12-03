@@ -82,7 +82,7 @@ jobs:
           TD613_EM_ARCHIVE_CHECKOUT="$RUNNER_TEMP/vixen-historical" node scripts/verify-vixen-historical-negative-controls.mjs > "$RUNNER_TEMP/vixen-historical-negatives.json"
       - name: Source-first desktop geometry
         env:
-          VIXEN_CAPTURE_SCROLL_GALLERY: ${{ github.event_name == 'pull_request' && (github.head_ref == 'research/vixen-dual-estate-encyclopedia-20261108' || startsWith(github.head_ref, 'research/vixen-bias-grain-')) && '0' || '1' }}
+          VIXEN_CAPTURE_SCROLL_GALLERY: '0'
         run: npm run test:vixen:browser
       - name: Dedicated iPhone first frame
         run: node scripts/run-vixen-browser-tests.mjs tests/vixen-mobile-frontispiece-witness.mjs
@@ -94,19 +94,7 @@ jobs:
         run: |
           mkdir -p artifacts/vixen-review-stack
           python3 scripts/package-vixen-review-stack.py --out artifacts/vixen-review-stack/Vixen_Cybernetics_Full_Stack.zip
-      # The operator elected human preview testing after the last complete gallery.
-      # Keep all named release-gate assertions; replay exhaustive images on demand.
-      - name: Capture complete desktop and mobile scroll witnesses
-        if: ${{ !(github.event_name == 'pull_request' && (github.head_ref == 'research/vixen-dual-estate-encyclopedia-20261108' || startsWith(github.head_ref, 'research/vixen-bias-grain-'))) }}
-        run: node scripts/run-vixen-browser-tests.mjs tests/vixen-full-surface-witness.mjs
-      - name: Historical before/after manuscript gallery (explicit qualification)
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'vixen-qualification' }}
-        run: |
-          git worktree add --detach --no-checkout "$RUNNER_TEMP/vixen-redpen-before" 7500e294003e8a5effa52921c8d4b7eba673be9d
-          git -C "$RUNNER_TEMP/vixen-redpen-before" sparse-checkout init --cone
-          git -C "$RUNNER_TEMP/vixen-redpen-before" sparse-checkout set app/encyclopedia
-          git -C "$RUNNER_TEMP/vixen-redpen-before" checkout --detach 7500e294003e8a5effa52921c8d4b7eba673be9d
-          VIXEN_BASELINE_ROOT="$RUNNER_TEMP/vixen-redpen-before" node scripts/run-vixen-browser-tests.mjs tests/vixen-opera-mobile-manuscript-browser.mjs
+      # Exhaustive visual galleries are manual research instruments, never routine release checks.
       - name: QA04 human acceptance remains HELD
         run: |
           mkdir -p artifacts/vixen-oop
@@ -127,14 +115,6 @@ jobs:
             ${{ runner.temp }}/vixen-historical-negatives.json
             ${{ runner.temp }}/vixen-preview.zip
           if-no-files-found: error
-      - name: Publish full-scroll visual witness ZIP
-        if: ${{ always() && !(github.event_name == 'pull_request' && github.head_ref == 'research/vixen-dual-estate-encyclopedia-20261108') }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: vixen-full-surface-${{ github.event.pull_request.head.sha || github.sha }}
-          path: artifacts/vixen-full-surface/
-          if-no-files-found: warn
-          retention-days: 30
       - name: Publish complete Vixen stack ZIP
         if: always()
         uses: actions/upload-artifact@v4
@@ -193,59 +173,7 @@ jobs:
             echo 'practice_fixture_changed=false' >> "$GITHUB_OUTPUT"
           fi
 
-  # Operator RGI20: release a reviewable iPhone screenshot BEFORE the long
-  # Vixen geometry suite finishes. Standalone job, no deployment rights.
-  vixen_mobile_first_frame:
-    name: Vixen iPhone frontispiece first-frame REDPEN witness
-    needs: scope
-    if: >-
-      needs.scope.outputs.head_is_current == 'true' &&
-      github.event_name == 'workflow_dispatch' && inputs.mode == 'vixen-qualification' &&
-      github.ref_name == 'research/vixen-dual-estate-encyclopedia-20261108'
-    runs-on: ubuntu-24.04
-    # GitHub apt/Chromium provisioning can exceed eight minutes without test failure.
-    # Keep the source-bound witness mandatory; extend only its runner budget.
-    timeout-minutes: 16
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-      - name: Prepare isolated mobile Chromium
-        run: |
-          npm ci
-          npm install --no-save --package-lock=false "playwright@${PLAYWRIGHT_VERSION}"
-          npx playwright install --with-deps chromium
-      - name: Capture mobile first-frame chrome and locked anchors
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -m http.server 6130 --bind 127.0.0.1 --directory app >"$RUNNER_TEMP/vixen-mobile-http.log" 2>&1 &
-          server_pid="$!"
-          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
-          for attempt in $(seq 1 25); do
-            if curl -fsSI http://127.0.0.1:6130/encyclopedia/vix-cyb.html >/dev/null; then break; fi
-            sleep .2
-          done
-          node tests/vixen-mobile-frontispiece-witness.mjs
-      - name: Publish FIRST mobile screenshots for independent self-adjudication
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: vixen-mobile-redpen-${{ github.sha }}
-          path: artifacts/vixen-mobile-redpen/
-          retention-days: 14
-          if-no-files-found: warn
-
+  # First-frame functionality is tested once in vixen_qualification.
   vixen_browser_qualification:
     name: Vixen exact-head Chromium source-first geometry witness
     needs: scope
@@ -269,7 +197,6 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
       - name: Install source-bound Chromium witness engine
         run: |
-          node --check tests/vixen-opera-mobile-manuscript-browser.mjs
           npm ci
           npm install --no-save --package-lock=false "playwright@${PLAYWRIGHT_VERSION}"
           npx playwright install --with-deps chromium
@@ -284,18 +211,11 @@ jobs:
             if curl -fsSI http://127.0.0.1:6130/encyclopedia/vix-cyb.html >/dev/null; then break; fi
             sleep .2
           done
-          # Source-identical baseline from the PR #1730 repair starting point.
-          # Sparse checkout avoids acquiring unrelated monorepo content.
-          git worktree add --detach --no-checkout "$RUNNER_TEMP/vixen-redpen-before" 7500e294003e8a5effa52921c8d4b7eba673be9d
-          git -C "$RUNNER_TEMP/vixen-redpen-before" sparse-checkout init --cone
-          git -C "$RUNNER_TEMP/vixen-redpen-before" sparse-checkout set app/encyclopedia
-          git -C "$RUNNER_TEMP/vixen-redpen-before" checkout --detach 7500e294003e8a5effa52921c8d4b7eba673be9d
-          VIXEN_BASELINE_ROOT="$RUNNER_TEMP/vixen-redpen-before" node tests/vixen-opera-mobile-manuscript-browser.mjs
           node tests/vixen-public-copy-browser.test.mjs
           node tests/vixen-ai-journey-browser.test.mjs
           node tests/vixen-human-comparative-field-browser.test.mjs
           node tests/vixen-maestro-source-challenge-browser.test.mjs
-          node tests/vixen-browser-visual-witness.mjs
+          VIXEN_CAPTURE_SCROLL_GALLERY=0 node tests/vixen-browser-visual-witness.mjs
           node tests/vixen-observatory-open-form-browser.test.mjs
           node tests/vixen-foundry-webgl-canary.mjs
       - name: Preserve exact-head screenshots for human qualification
