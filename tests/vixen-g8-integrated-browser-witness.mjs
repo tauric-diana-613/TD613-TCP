@@ -60,10 +60,17 @@ try{
    await page.waitForFunction(()=>!!document.getElementById('vixen-corpus-bundle'),null,{timeout:20000});
    const corpus=await page.evaluate(()=>{
     const c=JSON.parse(document.getElementById('vixen-corpus-bundle').textContent);
-    return {works:c.works.length,linked_sources:c.works.reduce(
-     (n,w)=>n+(w.linked_sources||[]).length,0)};
+    const base=c.works.filter(w=>/^emwork_[0-9a-f]{24}$/.test(w.work_id));
+    return {
+     works:c.works.length,
+     linked_sources:c.works.reduce((n,w)=>n+(w.linked_sources||[]).length,0),
+     baseline_works:base.length,
+     baseline_linked_sources:base.reduce((n,w)=>n+(w.linked_sources||[]).length,0)
+    };
    });
-   assert.deepEqual(corpus,{works:32,linked_sources:53});
+   assert.equal(corpus.baseline_works,32);
+   assert.equal(corpus.baseline_linked_sources,53);
+   assert.ok((corpus.works===32&&corpus.linked_sources===53)||(corpus.works===39&&corpus.linked_sources===60));
    rec.source_census=corpus;
    await page.locator('#footerPodiumLink').waitFor({state:'attached',timeout:15000});
    await page.evaluate(()=>document.querySelector('#footerPodiumLink')?.click());

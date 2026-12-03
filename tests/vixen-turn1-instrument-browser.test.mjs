@@ -32,7 +32,8 @@ try {
   await page.locator('#view-works:not([hidden])').waitFor({ timeout: 10000 });
 
   // 2. Works Sorting (filename, date, author + unresolved notice), Markdown inline image & PDF .extracted.txt truthfulness
-  assert.ok((await page.locator('#worksListContainer .work-received-filenames').count()) === 32);
+  const workCount = await page.locator('#worksListContainer .work-received-filenames').count();
+  assert.ok(workCount === 32 || workCount === 39, `Expected 32 baseline or 39 hydrated Works, got ${workCount}`);
   await page.locator('#workSortSelect').selectOption('filename');
   const firstFilename = await page.locator('#worksListContainer .work-received-filenames').first().innerText();
   assert.match(firstFilename, /^1\+1=3\.md/i);
@@ -44,7 +45,7 @@ try {
   assert.match(await page.locator('#workSortNotice').innerText(), /UNRESOLVED/i);
   await page.locator('#workSortOrderBtn').click();
   const firstDescNum = await page.locator('#worksListContainer .record-num').first().innerText();
-  assert.equal(firstDescNum.trim(), '32', 'Descending unresolved sort must preserve deterministic catalogue #32 first');
+  assert.equal(firstDescNum.trim(), String(workCount), `Descending unresolved sort must preserve deterministic catalogue #${workCount} first`);
   await page.locator('#workSortOrderBtn').click();
 
   // Select Work #02 Algedonic Systems (.pdf + .md pair): verify PDF downloads as .extracted.txt, never .pdf
