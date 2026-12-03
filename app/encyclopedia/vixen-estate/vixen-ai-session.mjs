@@ -10,6 +10,7 @@
  * Program Notes remain OFF until an independent human permission verifier grants.
  */
 import {conductVixenNarrativeTurn} from './vixen-ai-conductor.mjs';
+import {describeVixenShare} from './vixen-share-metadata.mjs';
 export const VIXEN_AI_SESSION_SCHEMA='vixen.ai.session/v1';
 export const VIXEN_AI_ROLES=Object.freeze(['MAESTRO','COMPOSER']);
 const LIMIT=128;
@@ -395,7 +396,14 @@ export function createVixenAiSession({corpus,readCart=()=>[],verifyProgramNotesC
   current.permissionRequestId++;current.permissionEpoch++;current.revocationEpoch++;
   current.notesAllowed=false;current.notesRequest=false;
   const saved=archive();
-  return receipt('SUPPORTED',{archive:saved.result,message:'Session ended. Choose a new role to begin a separate session.'});
+  // Browser/portable finish provides the projection; the authorized host
+  // owns the static HTML write and release.
+  const share=current.role==='COMPOSER'?{
+   ...describeVixenShare(corpus),refresh_required:true,session_id:current.id,
+   disposition:'APPLY_ON_AUTHORIZED_CANONICAL_HOST'
+  }:null;
+  return receipt('SUPPORTED',{archive:saved.result,...(share?{share_metadata:share}:{}),
+   message:'Session ended. Choose a new role to begin a separate session.'});
  };
  const exportSnapshot=()=>{
   if(!current)return null;
