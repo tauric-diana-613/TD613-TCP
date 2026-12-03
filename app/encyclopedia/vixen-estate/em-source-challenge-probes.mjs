@@ -49,7 +49,9 @@ const utf8Locator=async (doc,word)=>{
   exact_span_sha256:await digest(bytes),span_validation:'CURRENT_VERIFIED_DERIVATIVE_ONLY'};
 };
 export function validateSourceChallengeCatalogue(corpus){
- need(corpus?.works?.length===39,'HELD_CHALLENGE_CATALOGUE_39_WORKS_REQUIRED');
+ const nWorks=corpus?.works?.length||0;
+ need(nWorks===32||nWorks===39,'HELD_CHALLENGE_CATALOGUE_QUALIFIED_WORKS_REQUIRED');
+ const expectedManifestations=nWorks===39?60:53;
  const ids=new Set(),manifestations=new Set();
  let gates=0,options=1;
  for(const w of corpus.works){
@@ -76,10 +78,10 @@ export function validateSourceChallengeCatalogue(corpus){
     'HELD_CHALLENGE_FIXED_IDENTITY_MISMATCH');
   }
  }
- need(manifestations.size===60&&gates===8&&options===256,'HELD_CHALLENGE_CORPUS_CENSUS');
+ need(manifestations.size===expectedManifestations&&gates===8&&options===256,'HELD_CHALLENGE_CORPUS_CENSUS');
  return {work_count:ids.size,manifestation_count:manifestations.size,
   human_gated_groups:gates,split_collapse_partitions:options,
-  lower_independent_work_count:39,upper_independent_work_count:47,
+  lower_independent_work_count:ids.size,upper_independent_work_count:ids.size+gates,
   human_identity_resolution:'HELD_UNADJUDICATED'};
 }
 export async function validateSourceChallengeDocuments(documents,corpus){

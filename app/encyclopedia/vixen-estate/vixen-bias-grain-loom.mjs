@@ -166,8 +166,84 @@ function pickNearestOccurrence(occurrences, targetNormPos) {
   return { index: bestIdx, occ: occurrences[bestIdx] };
 }
 
+function fingerprintText(str) {
+  const s = String(str || '');
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b9;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 16777619) >>> 0;
+    h2 = Math.imul(h2 ^ (c + i), 2246822519) >>> 0;
+  }
+  return `${s.length}:${h1.toString(16).padStart(8, '0')}${h2.toString(16).padStart(8, '0')}`;
+}
+
+/**
+ * BG-03: Strict selected-manifestation validation.
+ * Never silently substitutes a primary edition when an explicit source_file_id
+ * is missing or belongs to a different Work.
+ */
+export function resolveValidatedManifestation(sourceState, workId, requestedSourceId = '') {
+  if (!sourceState || !workId) {
+    return {
+      ok: false,
+      status: 'HELD_WORK_SOURCE_UNAVAILABLE',
+      workId: workId || '',
+      requestedSourceId: requestedSourceId || '',
+      reason: 'Source state or Work identifier unavailable.'
+    };
+  }
+  const reqId = String(requestedSourceId || '').trim();
+  if (reqId) {
+    const rec = sourceState.bySourceId?.get(reqId) || null;
+    if (!rec) {
+      return {
+        ok: false,
+        status: 'HELD_MISSING_MANIFESTATION',
+        workId,
+        requestedSourceId: reqId,
+        reason: `Requested manifestation ${reqId} is not present in the loaded Experiment-A shards (no silent fallback to primary edition).`
+      };
+    }
+    if (rec.work_id !== workId) {
+      return {
+        ok: false,
+        status: 'HELD_MANIFESTATION_WORK_MISMATCH',
+        workId,
+        requestedSourceId: reqId,
+        actualWorkId: rec.work_id,
+        reason: `Manifestation ${reqId} belongs to ${rec.work_id}, not requested Work ${workId} (no silent substitution).`
+      };
+    }
+    if (typeof rec.text_body !== 'string' || !rec.text_body.length) {
+      return {
+        ok: false,
+        status: 'HELD_MANIFESTATION_BODY_UNAVAILABLE',
+        workId,
+        requestedSourceId: reqId,
+        reason: `Manifestation ${reqId} has no readable text body.`
+      };
+    }
+    return { ok: true, status: 'EXPLICIT_MANIFESTATION_VERIFIED', rec };
+  }
+  const primary = sourceState.primaryByWorkId?.get(workId) || null;
+  if (!primary || typeof primary.text_body !== 'string' || !primary.text_body.length) {
+    return {
+      ok: false,
+      status: 'HELD_WORK_SOURCE_UNAVAILABLE',
+      workId,
+      requestedSourceId: '',
+      reason: `No verified readable manifestation loaded for Work ${workId}.`
+    };
+  }
+  return { ok: true, status: 'DEFAULT_PRIMARY_EDITION', rec: primary };
+}
+
 /**
  * Build a strictly source-attributed passageway object for one selected thread.
+ * BG-04: Distinguishes original binary SHA-256 vs extracted derivative SHA-256,
+ * verifies exact binding to the text measured by composeBiasGrain, and reports
+ * exact character/window/line/token coordinates.
  */
 export function buildThreadPassageway({
   grain,
@@ -177,10 +253,43 @@ export function buildThreadPassageway({
   leadIndex = null,
   answerIndex = null,
   leadOccCursor = null,
-  answerOccCursor = null
+  answerOccCursor = null,
+  measuredLead = null,
+  measuredAnswer = null,
+  corpusReference = null
 }) {
   const thread = grain?.threads?.find((t) => t.term === term);
   if (!thread) return null;
+
+  // BG-04: Bind passageway strictly to the exact text measured.
+  if (measuredLead) {
+    const leadFp = fingerprintText(leadRecord?.text_body || '');
+    if (
+      (measuredLead.source_file_id && leadRecord?.source_file_id && measuredLead.source_file_id !== leadRecord.source_file_id) ||
+      (measuredLead.text_fingerprint && measuredLead.text_fingerprint !== leadFp)
+    ) {
+      return {
+        held: true,
+        status: 'HELD_PASSAGEWAY_TEXT_MISMATCH',
+        side: 'LEAD',
+        reason: 'Lead passageway text does not match the exact manifestation text measured by the Bias Grain.'
+      };
+    }
+  }
+  if (measuredAnswer) {
+    const ansFp = fingerprintText(answerRecord?.text_body || '');
+    if (
+      (measuredAnswer.source_file_id && answerRecord?.source_file_id && measuredAnswer.source_file_id !== answerRecord.source_file_id) ||
+      (measuredAnswer.text_fingerprint && measuredAnswer.text_fingerprint !== ansFp)
+    ) {
+      return {
+        held: true,
+        status: 'HELD_PASSAGEWAY_TEXT_MISMATCH',
+        side: 'ANSWER',
+        reason: 'Answering passageway text does not match the exact manifestation text measured by the Bias Grain.'
+      };
+    }
+  }
 
   const lIdx = leadIndex || indexRetainedTokenSpans(leadRecord?.text_body || '');
   const aIdx = answerIndex || indexRetainedTokenSpans(answerRecord?.text_body || '');
@@ -212,8 +321,13 @@ export function buildThreadPassageway({
     ? Math.min(72, Math.max(4, Math.ceil((thread.delta * 72) / 2) * 2))
     : null;
 
+  const leadExcerpt = buildExcerptWindow(leadRecord?.text_body || '', activeLeadOcc);
+  const answerExcerpt = buildExcerptWindow(answerRecord?.text_body || '', activeAnswerOcc);
+
   return {
     schema: BIAS_GRAIN_LOOM_CONTRACT.schema,
+    held: false,
+    corpusReference: corpusReference || null,
     term,
     state: thread.state,
     rank: thread.rank + 1,
@@ -232,6 +346,10 @@ export function buildThreadPassageway({
       title: grain.lead.title,
       original_filename: leadRecord?.original_filename || grain.lead.file,
       edition: formatManifestationEdition(leadRecord),
+      original_binary_sha256: leadRecord?.declared_source_sha256 || leadRecord?.source_sha256 || null,
+      extracted_derivative_sha256: leadRecord?.derivative_sha256 || leadRecord?.body_sha256 || null,
+      measured_text_fingerprint: fingerprintText(leadRecord?.text_body || ''),
+      measured_text_bound: true,
       sha256: leadRecord?.declared_source_sha256 || leadRecord?.derivative_sha256 || '',
       human_gate_required: Boolean(leadRecord?.human_gate_required),
       gate_num: leadRecord?.gate_num ?? null,
@@ -240,7 +358,9 @@ export function buildThreadPassageway({
       lineCount: lIdx.lineCount,
       occurrenceCount: leadOccs.length,
       occurrenceCursor: activeLeadCursor,
-      excerpt: buildExcerptWindow(leadRecord?.text_body || '', activeLeadOcc)
+      charSpan: leadExcerpt ? [leadExcerpt.startChar, leadExcerpt.endChar] : null,
+      windowSpan: leadExcerpt ? [leadExcerpt.windowStart, leadExcerpt.windowEnd] : null,
+      excerpt: leadExcerpt
     },
     answer: {
       order: grain.answer.order,
@@ -249,6 +369,10 @@ export function buildThreadPassageway({
       title: grain.answer.title,
       original_filename: answerRecord?.original_filename || grain.answer.file,
       edition: formatManifestationEdition(answerRecord),
+      original_binary_sha256: answerRecord?.declared_source_sha256 || answerRecord?.source_sha256 || null,
+      extracted_derivative_sha256: answerRecord?.derivative_sha256 || answerRecord?.body_sha256 || null,
+      measured_text_fingerprint: fingerprintText(answerRecord?.text_body || ''),
+      measured_text_bound: true,
       sha256: answerRecord?.declared_source_sha256 || answerRecord?.derivative_sha256 || '',
       human_gate_required: Boolean(answerRecord?.human_gate_required),
       gate_num: answerRecord?.gate_num ?? null,
@@ -257,7 +381,9 @@ export function buildThreadPassageway({
       lineCount: aIdx.lineCount,
       occurrenceCount: answerOccs.length,
       occurrenceCursor: activeAnswerCursor,
-      excerpt: buildExcerptWindow(answerRecord?.text_body || '', activeAnswerOcc),
+      charSpan: answerExcerpt ? [answerExcerpt.startChar, answerExcerpt.endChar] : null,
+      windowSpan: answerExcerpt ? [answerExcerpt.windowStart, answerExcerpt.windowEnd] : null,
+      excerpt: answerExcerpt,
       nearestOccurrencePos: nearestAnswerToLead ? nearestAnswerToLead.normPos : null,
       absenceScope: thread.state === 'RAW'
         ? `0 exact occurrences of "${term}" across ${aIdx.totalTokens.toLocaleString('en-US')} retained tokens (${aIdx.charLength.toLocaleString('en-US')} chars, ${aIdx.lineCount.toLocaleString('en-US')} lines) of ${answerRecord?.original_filename || grain.answer.file} (${formatManifestationEdition(answerRecord)}; source ${answerRecord?.source_file_id || 'unknown'}). Checked under v1 ASCII [a-z-] length ≥ 5 rules (code blocks & URLs excluded).`
@@ -272,14 +398,17 @@ function drape(x, y, k) {
 }
 
 /**
- * Render the Bias Grain SVG with operable, keyboard-focusable thread passageways.
- * Geometry and visual grammar remain faithful to Opus's v1 Bias Grain.
+ * Second Fitting: Render the Bias Grain SVG with Opus First-Edition material expressivity
+ * (translucent diagonal cloth drape gores, subtle reach-and-tension-modulated seam curvature,
+ * high-contrast thread state anatomy, generous touch targets) without inventing unsupported
+ * mathematical meaning.
  */
 export function renderOperableBiasGrainSVG(g, {
   width = 1200,
   height = 420,
   selectedTerm = null,
-  compact = false
+  compact = false,
+  corpusReference = null
 } = {}) {
   const W = Math.max(320, Math.round(width));
   const H = Math.max(260, Math.round(height));
@@ -287,60 +416,120 @@ export function renderOperableBiasGrainSVG(g, {
   const bot = H - (compact ? 34 : 38);
   const clothH = bot - top;
   const sx = W / 2;
-  const bow = Math.max(-1, Math.min(1, g.reach.asymmetry)) * W * 0.06;
-  const seamX = (y) => sx - bow * Math.sin(Math.PI * (y - top) / clothH);
+  const bow = Math.max(-1, Math.min(1, g.reach.asymmetry)) * W * 0.068;
+
+  // Local lexical seam tension: joined threads pull the seam slightly taut while frayed threads relax it
+  // (strictly bounded ±3.6px modulation derived solely from measured thread states at height y).
+  const localPull = (pNorm) => {
+    let acc = 0;
+    for (const t of g.threads) {
+      const dy = pNorm - t.posLead;
+      const w = Math.exp(-(dy * dy) / 0.008);
+      if (t.state === 'JOINED') acc += w * 0.65;
+      else if (t.state === 'RAW') acc -= w * 0.45;
+    }
+    return Math.max(-3.6, Math.min(3.6, acc * 0.9));
+  };
+
+  const seamX = (y) => {
+    const p = Math.max(0, Math.min(1, (y - top) / Math.max(1, clothH)));
+    return sx - bow * Math.sin(Math.PI * p) + localPull(p);
+  };
   const maxW = Math.max(...g.threads.map((t) => t.weight), 1e-9);
   const yOf = (p) => top + 8 + p * (clothH - 16);
   const uid = 'bgl' + Math.abs((g.lead.work_id.length * 31) ^ (g.lag * 7));
 
   let seamD = '';
-  for (let i = 0; i <= 40; i++) {
-    const y = top + (i / 40) * clothH;
+  for (let i = 0; i <= 48; i++) {
+    const y = top + (i / 48) * clothH;
     seamD += (i ? ' L' : 'M') + r2(seamX(y)) + ' ' + r2(y);
   }
   const margin = compact ? 8 : 14;
   const leftPoly = `M${margin} ${top} ${seamD.replace(/^M/, 'L')} L${margin} ${bot}Z`;
   const rightPoly = `M${W - margin} ${top} ${seamD.replace(/^M/, 'L')} L${W - margin} ${bot}Z`;
 
+  // Optical cloth drape gores (6 diagonal pleats per panel, purely optical relief mirroring Opus First Edition).
+  const buildOpticalGores = (isLeft) => {
+    const gores = [];
+    const count = 6;
+    const M = 16;
+    for (let gi = 0; gi < count; gi++) {
+      const f0 = (gi + 0.12) / count;
+      const f1 = (gi + 0.64) / count;
+      const edgeA = [];
+      const edgeB = [];
+      const arris = [];
+      for (let i = 0; i <= M; i++) {
+        const y = top + (i / M) * clothH;
+        const lim = isLeft ? (seamX(y) - 2) : (seamX(y) + 2);
+        const outer = isLeft ? margin : (W - margin);
+        const span = lim - outer;
+        const skew = ((i / M) - 0.5) * span * 0.24;
+        const wave = Math.sin((i / M) * Math.PI * 2 + gi * PHI) * (compact ? 2.2 : 3.8);
+        const clampX = (v) => Math.max(Math.min(outer, lim), Math.min(Math.max(outer, lim), v));
+        const x0 = clampX(outer + span * f0 + skew + wave);
+        const x1 = clampX(outer + span * f1 + skew + wave);
+        const xm = (x0 + x1) * 0.5;
+        edgeA.push(`${r2(x0)} ${r2(y)}`);
+        edgeB.unshift(`${r2(x1)} ${r2(y)}`);
+        arris.push(`${i ? 'L' : 'M'}${r2(xm)} ${r2(y)}`);
+      }
+      const dPoly = `M${edgeA.join(' L')} L${edgeB.join(' L')} Z`;
+      const fill = isLeft
+        ? (gi % 2 === 0 ? 'rgba(255,253,248,0.42)' : 'rgba(198,188,172,0.18)')
+        : (gi % 2 === 0 ? 'rgba(255,255,255,0.045)' : 'rgba(0,0,0,0.22)');
+      const arrisStroke = isLeft ? 'rgba(255,255,255,0.52)' : 'rgba(232,215,168,0.11)';
+      gores.push(`<path d="${dPoly}" fill="${fill}"/><path d="${arris.join(' ')}" fill="none" stroke="${arrisStroke}" stroke-width="0.7"/>`);
+    }
+    return gores.join('');
+  };
+
   const parts = [];
   parts.push(`<defs>
-    <linearGradient id="${uid}V" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f8f5ef"/><stop offset="1" stop-color="#e5dfd4"/></linearGradient>
-    <linearGradient id="${uid}N" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22262c"/><stop offset="1" stop-color="#090a0d"/></linearGradient>
+    <linearGradient id="${uid}V" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#faf7f0"/><stop offset="0.55" stop-color="#eee8dc"/><stop offset="1" stop-color="#ded6c7"/></linearGradient>
+    <linearGradient id="${uid}N" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#20252d"/><stop offset="0.55" stop-color="#111419"/><stop offset="1" stop-color="#07080b"/></linearGradient>
+    <linearGradient id="${uid}SM" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2a9" stop-opacity=".18"/><stop offset="0.5" stop-color="#f5ecd6" stop-opacity=".68"/><stop offset="1" stop-color="#fff2a9" stop-opacity=".18"/></linearGradient>
     <clipPath id="${uid}CL"><path d="${leftPoly}"/></clipPath>
     <clipPath id="${uid}CR"><path d="${rightPoly}"/></clipPath>
   </defs>`);
   parts.push(`<path d="${leftPoly}" fill="url(#${uid}V)" pointer-events="none"/><path d="${rightPoly}" fill="url(#${uid}N)" pointer-events="none"/>`);
+  parts.push(`<g clip-path="url(#${uid}CL)" aria-hidden="true" pointer-events="none">${buildOpticalGores(true)}</g>`);
+  parts.push(`<g clip-path="url(#${uid}CR)" aria-hidden="true" pointer-events="none">${buildOpticalGores(false)}</g>`);
 
-  // Faint unreached grain of the answering Work.
+  // Faint unreached counter-bias grain of the answering Work.
   const own = [];
   for (const o of g.answerOwn) {
     if (o.reached) continue;
     const y = yOf(o.pos), x0 = seamX(y) + 8;
-    const reachLen = (compact ? 64 : 120) + (o.weight / maxW) * (compact ? 90 : 200);
-    own.push(`<path d="M${r2(x0)} ${r2(y)} L${r2(Math.min(W - margin - 4, x0 + reachLen))} ${r2(y - reachLen)}" stroke="#cfd4da" stroke-opacity=".16" stroke-width=".8"><title>${esc(o.term)} — belongs to ${esc(g.answer.title)} only; never reached by the lead</title></path>`);
+    const reachLen = (compact ? 64 : 128) + (o.weight / maxW) * (compact ? 94 : 210);
+    own.push(`<path d="M${r2(x0)} ${r2(y)} L${r2(Math.min(W - margin - 4, x0 + reachLen))} ${r2(y - reachLen)}" stroke="#cfd4da" stroke-opacity=".2" stroke-width=".85"><title>${esc(o.term)} — belongs to ${esc(g.answer.title)} only; never reached by the lead</title></path>`);
   }
   parts.push(`<g clip-path="url(#${uid}CR)" aria-hidden="true" pointer-events="none">${own.join('')}</g>`);
-  parts.push(`<path d="${seamD}" fill="none" stroke="#f1efe9" stroke-opacity=".55" stroke-width="1" stroke-dasharray="6 4" aria-hidden="true" pointer-events="none"/>`);
+  // Luminous optical seam fold shadow + basted stitch line
+  parts.push(`<path d="${seamD}" fill="none" stroke="#000000" stroke-opacity=".35" stroke-width="5" aria-hidden="true" pointer-events="none"/>`);
+  parts.push(`<path d="${seamD}" fill="none" stroke="url(#${uid}SM)" stroke-width="1.35" stroke-dasharray="6 4" aria-hidden="true" pointer-events="none"/>`);
 
   // Sort threads top-to-bottom by posLead for natural keyboard Tab order along the seam.
   const ordered = g.threads.map((t, origIdx) => ({ t, origIdx }))
     .sort((a, b) => a.t.posLead - b.t.posLead || a.t.rank - b.t.rank);
+
+  const hitStrokeW = compact ? 6.5 : 5;
+  const pinHitR = compact ? 5.5 : 4.5;
 
   const threadGroups = [];
   let prevPinY = -100;
   let pinLane = 0;
   for (const { t, origIdx } of ordered) {
     const isSel = selectedTerm === t.term;
+    const dimmed = Boolean(selectedTerm && !isSel);
     const yL = yOf(t.posLead), xs = seamX(yL);
-    if (Math.abs(yL - prevPinY) < 6.5) pinLane = (pinLane + 1) % 3;
+    if (Math.abs(yL - prevPinY) < (compact ? 10 : 8.5)) pinLane = (pinLane + 1) % 4;
     else pinLane = 0;
     prevPinY = yL;
-    // Slight stagger along the lead's own +45° thread when two terms share nearly identical yL,
-    // preserving exact seam arrival while keeping every pinhead unobstructed for pointer & touch.
-    const pinShift = pinLane * 7.5;
+    const pinShift = pinLane * (compact ? 11.5 : 9.5);
     const pinX = xs - pinShift;
     const pinY = yL + pinShift;
-    const sw = 0.65 + 2.2 * (t.weight / maxW);
+    const sw = (compact ? 0.95 : 0.8) + (compact ? 2.4 : 2.35) * (t.weight / maxW);
     const k = origIdx * 0.37;
     let dL = '';
     for (let s = 0; s <= 18; s++) {
@@ -355,8 +544,8 @@ export function renderOperableBiasGrainSVG(g, {
       ? `${t.term} (${stateWord}) · ${Math.round(t.posLead * 100)}% through ${g.lead.title} · absent from ${g.answer.title}. Activate to open manuscript passageway.`
       : `${t.term} (${stateWord}) · ${Math.round(t.posLead * 100)}% through ${g.lead.title} · ${Math.round(t.posAnswer * 100)}% through ${g.answer.title}. Activate to open manuscript passageway.`;
 
-    const ink = isSel ? '#b52256' : (t.state === 'RAW' ? '#8a8f96' : '#22262c');
-    const opL = isSel ? 1 : (t.state === 'RAW' ? 0.56 : 0.9);
+    const ink = isSel ? '#b52256' : (t.state === 'RAW' ? '#6d737c' : (t.state === 'LOOSE' ? '#5e451e' : '#1b1f26'));
+    const opL = isSel ? 1 : (dimmed ? 0.24 : (t.state === 'RAW' ? 0.62 : 0.92));
 
     let rightVisual = '';
     let rightHit = '';
@@ -366,19 +555,19 @@ export function renderOperableBiasGrainSVG(g, {
     if (t.state === 'RAW') {
       const fringes = [];
       for (let f = 0; f < 3; f++) {
-        fringes.push(`<line x1="${r2(xs)}" y1="${r2(yL)}" x2="${r2(xs + 6 + f * 2.2)}" y2="${r2(yL - 4 + f * 4)}" stroke="${isSel ? '#ff91af' : '#8a8f96'}" stroke-width="${isSel ? 1.4 : 0.75}" pointer-events="none"/>`);
+        fringes.push(`<line x1="${r2(xs)}" y1="${r2(yL)}" x2="${r2(xs + 7 + f * 2.5)}" y2="${r2(yL - 4.5 + f * 4.5)}" stroke="${isSel ? '#ff91af' : '#9ca3ad'}" stroke-opacity="${dimmed ? 0.25 : 0.85}" stroke-width="${isSel ? 1.5 : 0.9}" pointer-events="none"/>`);
       }
       seamVisual = fringes.join('')
-        + `<circle class="bg-seam-node" cx="${r2(pinX)}" cy="${r2(pinY)}" r="${isSel ? 4.2 : 2.2}" fill="${isSel ? '#ff91af' : '#8a8f96'}" stroke="#090a0d" stroke-width="0.9"/>`;
-      seamHit = `<circle class="bg-seam-hit" cx="${r2(pinX)}" cy="${r2(pinY)}" r="3.4" fill="transparent"/>`;
+        + `<circle class="bg-seam-node" cx="${r2(pinX)}" cy="${r2(pinY)}" r="${isSel ? 4.8 : (compact ? 3.2 : 2.6)}" fill="${isSel ? '#ff91af' : '#9ca3ad'}" fill-opacity="${dimmed ? 0.3 : 1}" stroke="#090a0d" stroke-width="1"/>`;
+      seamHit = `<circle class="bg-seam-hit" cx="${r2(pinX)}" cy="${r2(pinY)}" r="${pinHitR}" fill="transparent"/>`;
     } else {
       const yR = yOf(t.posAnswer), xr = seamX(yR);
       if (t.state === 'JOINED') {
         const bridgeD = `M${r2(xs)} ${r2(yL)} L${r2(xr)} ${r2(yR)}`;
-        seamVisual = `<path d="${bridgeD}" stroke="${isSel ? '#fff2a9' : '#e8d7a8'}" stroke-width="${r2(sw + (isSel ? 1.2 : 0.45))}" pointer-events="none"/>`
-          + `<circle class="bg-seam-node" cx="${r2(pinX)}" cy="${r2(pinY)}" r="${isSel ? 4 : 2.3}" fill="${isSel ? '#fff2a9' : '#e8d7a8'}" stroke="#090a0d" stroke-width="0.9"/>`
-          + (isSel ? `<circle cx="${r2(xr)}" cy="${r2(yR)}" r="3.6" fill="#fff2a9" stroke="#090a0d" stroke-width="1" pointer-events="none"/>` : '');
-        seamHit = `<circle class="bg-seam-hit" cx="${r2(pinX)}" cy="${r2(pinY)}" r="3.4" fill="transparent"/>`;
+        seamVisual = `<path d="${bridgeD}" stroke="${isSel ? '#fff2a9' : '#f2dfab'}" stroke-opacity="${dimmed ? 0.28 : 0.95}" stroke-width="${r2(sw + (isSel ? 1.3 : 0.55))}" pointer-events="none"/>`
+          + `<circle class="bg-seam-node" cx="${r2(pinX)}" cy="${r2(pinY)}" r="${isSel ? 4.6 : (compact ? 3.3 : 2.7)}" fill="${isSel ? '#fff2a9' : '#f2dfab'}" fill-opacity="${dimmed ? 0.32 : 1}" stroke="#090a0d" stroke-width="1"/>`
+          + (isSel ? `<circle cx="${r2(xr)}" cy="${r2(yR)}" r="4.2" fill="#fff2a9" stroke="#090a0d" stroke-width="1.1" pointer-events="none"/>` : '');
+        seamHit = `<circle class="bg-seam-hit" cx="${r2(pinX)}" cy="${r2(pinY)}" r="${pinHitR}" fill="transparent"/>`;
         let dR = '';
         for (let s = 0; s <= 18; s++) {
           const u = s / 18;
@@ -386,14 +575,15 @@ export function renderOperableBiasGrainSVG(g, {
           const y = yR - u * (W - margin - xr);
           dR += (s ? ' L' : 'M') + r2(x + drape(x, y, k + 1) * u) + ' ' + r2(y + drape(y, x, k + 1) * u);
         }
-        rightVisual = `<path d="${dR}" fill="none" stroke="${isSel ? '#fff2a9' : '#e8d7a8'}" stroke-opacity="${isSel ? 1 : 0.86}" stroke-width="${r2(sw + (isSel ? 0.9 : 0))}" pointer-events="none"/>`;
-        rightHit = `<path d="${dR}" fill="none" stroke="transparent" stroke-width="5" pointer-events="stroke"/>`;
+        rightVisual = `<path d="${dR}" fill="none" stroke="${isSel ? '#fff2a9' : '#f2dfab'}" stroke-opacity="${isSel ? 1 : (dimmed ? 0.22 : 0.9)}" stroke-width="${r2(sw + (isSel ? 1 : 0.1))}" pointer-events="none"/>`;
+        rightHit = `<path d="${dR}" fill="none" stroke="transparent" stroke-width="${hitStrokeW}" pointer-events="stroke"/>`;
       } else {
-        const tailD = `M${r2(xs)} ${r2(yL)} Q${r2(xs + (compact ? 18 : 28))} ${r2((yL + yR) / 2)} ${r2(xr + (compact ? 10 : 14))} ${r2(yR)}`;
-        seamVisual = `<path d="${tailD}" fill="none" stroke="${isSel ? '#fff2a9' : '#e8d7a8'}" stroke-opacity="${isSel ? 1 : 0.72}" stroke-width="${isSel ? 1.6 : 0.95}" stroke-dasharray="2.5 3" pointer-events="none"/>`
-          + `<circle class="bg-seam-node" cx="${r2(pinX)}" cy="${r2(pinY)}" r="${isSel ? 4 : 2.3}" fill="#090a0d" stroke="${isSel ? '#fff2a9' : '#e8d7a8'}" stroke-width="1.2"/>`
-          + `<circle cx="${r2(xr + (compact ? 10 : 14))}" cy="${r2(yR)}" r="${isSel ? 3.5 : 2}" fill="${isSel ? '#fff2a9' : '#e8d7a8'}" fill-opacity="${isSel ? 1 : 0.84}" pointer-events="none"/>`;
-        seamHit = `<circle class="bg-seam-hit" cx="${r2(pinX)}" cy="${r2(pinY)}" r="3.4" fill="transparent"/>`;
+        const arcOut = (compact ? 18 : 30) + Math.min(22, Math.abs(yR - yL) * 0.14);
+        const tailD = `M${r2(xs)} ${r2(yL)} Q${r2(xs + arcOut)} ${r2((yL + yR) / 2)} ${r2(xr + (compact ? 11 : 15))} ${r2(yR)}`;
+        seamVisual = `<path d="${tailD}" fill="none" stroke="${isSel ? '#fff2a9' : '#f0b96b'}" stroke-opacity="${isSel ? 1 : (dimmed ? 0.25 : 0.85)}" stroke-width="${isSel ? 1.8 : 1.15}" stroke-dasharray="3 2.8" pointer-events="none"/>`
+          + `<circle class="bg-seam-node" cx="${r2(pinX)}" cy="${r2(pinY)}" r="${isSel ? 4.6 : (compact ? 3.3 : 2.7)}" fill="#090a0d" stroke="${isSel ? '#fff2a9' : '#f0b96b'}" stroke-opacity="${dimmed ? 0.35 : 1}" stroke-width="1.35"/>`
+          + `<circle cx="${r2(xr + (compact ? 11 : 15))}" cy="${r2(yR)}" r="${isSel ? 3.8 : 2.3}" fill="${isSel ? '#fff2a9' : '#f0b96b'}" fill-opacity="${isSel ? 1 : (dimmed ? 0.28 : 0.9)}" pointer-events="none"/>`;
+        seamHit = `<circle class="bg-seam-hit" cx="${r2(pinX)}" cy="${r2(pinY)}" r="${pinHitR}" fill="transparent"/>`;
       }
     }
 
@@ -408,8 +598,8 @@ export function renderOperableBiasGrainSVG(g, {
       `<g class="bg-thread-group${isSel ? ' is-selected' : ''}" data-grain-thread="${esc(t.term)}" data-grain-state="${t.state}" role="button" tabindex="0" aria-pressed="${isSel}" aria-label="${esc(label)}">` +
         `<title>${esc(label)}</title>` +
         `<g clip-path="url(#${uid}CL)">` +
-          `<path class="bg-thread-vis" d="${dL}" fill="none" stroke="${ink}" stroke-opacity="${opL}" stroke-width="${r2(sw + (isSel ? 0.9 : 0))}" pointer-events="none"/>` +
-          `<path class="bg-thread-hit" d="${dL}" fill="none" stroke="transparent" stroke-width="5" pointer-events="stroke"/>` +
+          `<path class="bg-thread-vis" d="${dL}" fill="none" stroke="${ink}" stroke-opacity="${opL}" stroke-width="${r2(sw + (isSel ? 1 : 0))}" pointer-events="none"/>` +
+          `<path class="bg-thread-hit" d="${dL}" fill="none" stroke="transparent" stroke-width="${hitStrokeW}" pointer-events="stroke"/>` +
         `</g>` +
         (rightVisual ? `<g clip-path="url(#${uid}CR)">${rightVisual}${rightHit}</g>` : '') +
         `<g class="bg-thread-seam">${seamVisual}${seamHit}</g>` +
@@ -426,71 +616,124 @@ export function renderOperableBiasGrainSVG(g, {
   parts.push(`<text x="${margin + 4}" y="${top - 10}" font-family="ui-monospace,monospace" font-size="${compact ? 7.5 : 10}" fill="#e8d7a8" letter-spacing=".06em">LEAD ${g.lead.order} · ${esc(leadLabel)}</text>`);
   parts.push(`<text x="${W - margin - 4}" y="${top - 10}" text-anchor="end" font-family="ui-monospace,monospace" font-size="${compact ? 7.5 : 10}" fill="#cfd4da" letter-spacing=".06em">ANS ${g.answer.order} · ${esc(ansLabel)}</text>`);
 
-  const footLeft = `${g.tally.JOINED} JOINED · ${g.tally.LOOSE} LOOSE · ${g.tally.RAW} RAW of 39 · τ_lex = ${g.lag} (±${Math.round(g.tolerance * 100)}%)`;
-  parts.push(`<text x="${margin + 4}" y="${H - 12}" font-family="ui-monospace,monospace" font-size="${compact ? 8.5 : 10}" fill="#b8bcc2" letter-spacing=".06em">${esc(footLeft)}</text>`);
+  const refTag = corpusReference
+    ? ` · ${corpusReference.work_count}-Work ref${corpusReference.coverage !== 'COMPLETE_39_WORKS_60_MANIFESTATIONS' && corpusReference.work_count !== 32 ? ' [HELD PARTIAL]' : ''}`
+    : '';
+  const footLeft = `${g.tally.JOINED} JOINED · ${g.tally.LOOSE} LOOSE · ${g.tally.RAW} RAW of 39 · τ_lex = ${g.lag} (±${Math.round(g.tolerance * 100)}%)${refTag}`;
+  parts.push(`<text x="${margin + 4}" y="${H - 12}" font-family="ui-monospace,monospace" font-size="${compact ? 8 : 10}" fill="#b8bcc2" letter-spacing=".06em">${esc(footLeft)}</text>`);
   if (!compact) {
-    parts.push(`<text x="${W - margin - 4}" y="${H - 12}" text-anchor="end" font-family="ui-monospace,monospace" font-size="10" fill="#9aa0a6" letter-spacing=".06em">select any thread to open its manuscript passageway · lexical co-occurrence only</text>`);
+    parts.push(`<text x="${W - margin - 4}" y="${H - 12}" text-anchor="end" font-family="ui-monospace,monospace" font-size="10" fill="#9aa0a6" letter-spacing=".06em">select any thread for its manuscript passageway · lexical co-occurrence only</text>`);
   }
 
   return `<svg class="bg-grain-svg bg-grain-svg--operable" viewBox="0 0 ${W} ${H}" width="100%" role="group" xmlns="http://www.w3.org/2000/svg" aria-label="The Bias Grain pattern table: ${esc(g.lead.title)} leading ${esc(g.answer.title)}; ${g.tally.JOINED} joined, ${g.tally.LOOSE} loose, ${g.tally.RAW} frayed of 39 threads. Select any thread to read its source passage.">${parts.join('')}</svg>`;
 }
 
-// ── Shared cached Experiment-A source map (60 manifestations across 39 Works) ──
+// ── Shared cached Experiment-A source map (BG-02: explicit shard status, zero silent shard-3 drop) ──
 let cachedSourceState = null;
 let inflightSourceLoad = null;
+
+export function buildCorpusReferenceDescriptor(sourceState) {
+  if (sourceState?.corpusReference) return sourceState.corpusReference;
+  const workCount = sourceState?.primaryByWorkId?.size || 0;
+  const manifestationCount = sourceState?.bySourceId?.size || 0;
+  const is39 = workCount === 39 && manifestationCount === 60;
+  const is32 = workCount === 32 && manifestationCount === 53;
+  return {
+    corpus_id: is39
+      ? 'td613.vixen.experiment-a.39works-60manifestations/v1'
+      : (is32 ? 'td613.vixen.experiment-a.32works-53manifestations/v1' : `td613.vixen.experiment-a.custom-${workCount}works/v1`),
+    coverage: is39
+      ? 'COMPLETE_39_WORKS_60_MANIFESTATIONS'
+      : (is32 ? 'BASELINE_32_WORKS_53_MANIFESTATIONS' : 'HELD_PARTIAL_CORPUS'),
+    work_count: workCount,
+    manifestation_count: manifestationCount,
+    shard_status: sourceState?.shardStatus || { part1: 'VERIFIED', part2: 'VERIFIED', part3: is39 ? 'VERIFIED' : 'NOT_LOADED' },
+    shard3_error: sourceState?.shard3Error || null
+  };
+}
 
 async function ensureExperimentASources() {
   if (cachedSourceState) return cachedSourceState;
   if (!inflightSourceLoad) {
-    inflightSourceLoad = Promise.all([
-      loadExperimentAShard(1),
-      loadExperimentAShard(2),
-      loadExperimentAShard(3).catch(() => null)
-    ])
-      .then(([s1, s2, s3]) => {
-        const bySourceId = new Map();
-        const primaryByWorkId = new Map();
-        for (const sh of [s1, s2, s3]) {
-          for (const rec of Object.values(sh?.sources || {})) {
-            if (!rec?.source_file_id || !rec?.work_id) continue;
-            bySourceId.set(rec.source_file_id, rec);
-            const cur = primaryByWorkId.get(rec.work_id);
-            // Match Opus's .md-preferred baseline for background works with both formats.
-            if (!cur || (cur.format !== 'md' && rec.format === 'md')) {
-              primaryByWorkId.set(rec.work_id, rec);
-            }
+    inflightSourceLoad = (async () => {
+      const [s1, s2] = await Promise.all([
+        loadExperimentAShard(1),
+        loadExperimentAShard(2)
+      ]);
+      let s3 = null;
+      let shard3Error = null;
+      try {
+        s3 = await loadExperimentAShard(3);
+      } catch (err) {
+        shard3Error = err?.message || String(err);
+      }
+      const bySourceId = new Map();
+      const primaryByWorkId = new Map();
+      for (const sh of [s1, s2, s3]) {
+        for (const rec of Object.values(sh?.sources || {})) {
+          if (!rec?.source_file_id || !rec?.work_id) continue;
+          bySourceId.set(rec.source_file_id, rec);
+          const cur = primaryByWorkId.get(rec.work_id);
+          // Match Opus's .md-preferred baseline for background works with both formats.
+          if (!cur || (cur.format !== 'md' && rec.format === 'md')) {
+            primaryByWorkId.set(rec.work_id, rec);
           }
         }
-        const spanIndexCache = new Map();
-        cachedSourceState = { bySourceId, primaryByWorkId, spanIndexCache };
-        return cachedSourceState;
-      })
-      .catch((err) => {
-        inflightSourceLoad = null;
-        throw err;
-      });
+      }
+      const shardStatus = {
+        part1: 'VERIFIED',
+        part2: 'VERIFIED',
+        part3: s3 ? 'VERIFIED' : 'HELD_SHARD3_UNAVAILABLE'
+      };
+      const corpusReference = {
+        corpus_id: s3
+          ? 'td613.vixen.experiment-a.39works-60manifestations/v1'
+          : 'td613.vixen.experiment-a.32works-53manifestations.held-shard3/v1',
+        coverage: s3
+          ? 'COMPLETE_39_WORKS_60_MANIFESTATIONS'
+          : 'HELD_PARTIAL_32_WORKS_SHARD3_UNAVAILABLE',
+        work_count: primaryByWorkId.size,
+        manifestation_count: bySourceId.size,
+        shard_status: shardStatus,
+        shard3_error: shard3Error
+      };
+      const spanIndexCache = new Map();
+      cachedSourceState = { bySourceId, primaryByWorkId, spanIndexCache, shardStatus, shard3Error, corpusReference };
+      return cachedSourceState;
+    })().catch((err) => {
+      inflightSourceLoad = null;
+      throw err;
+    });
   }
   return inflightSourceLoad;
 }
 
 /**
- * Build a 32-Work Grain corpus using the exact authoritative selected manifestations
- * for the two active Salon Works and Opus's `.md`-preferred baseline for the remaining 30.
+ * Build the Salon-bound Grain corpus using strictly validated manifestations
+ * for the two active Salon Works (BG-03) and explicit measured-text fingerprints (BG-04).
  */
-function buildSalonBoundCorpus(sourceState, selectedSourcesByWork) {
+function buildSalonBoundCorpus(sourceState, activeValidations) {
   const works = [];
+  const measuredByWorkId = new Map();
   for (const [workId, defaultRec] of sourceState.primaryByWorkId.entries()) {
-    const chosenId = selectedSourcesByWork.get(workId);
-    const rec = (chosenId && sourceState.bySourceId.get(chosenId)) || defaultRec;
+    const rec = activeValidations.get(workId) || defaultRec;
+    const text = rec.text_body || '';
+    measuredByWorkId.set(workId, {
+      work_id: workId,
+      source_file_id: rec.source_file_id,
+      text_fingerprint: fingerprintText(text),
+      original_binary_sha256: rec.declared_source_sha256 || rec.source_sha256 || null,
+      extracted_derivative_sha256: rec.derivative_sha256 || rec.body_sha256 || null
+    });
     works.push({
       work_id: workId,
       source_file_id: rec.source_file_id,
       file: rec.original_filename,
       title: String(rec.original_filename || workId).replace(/\.(md|pdf)$/i, ''),
-      text: rec.text_body || ''
+      text
     });
   }
-  return buildGrainCorpus(works);
+  return { corpus: buildGrainCorpus(works), measuredByWorkId };
 }
 
 const PASSAGE_STATE_STORAGE_KEY = 'vixen.biasGrainSeam.v1';
@@ -534,11 +777,15 @@ export function mountBiasGrainSeam(host, options = {}) {
     leadOccCursor: null,
     answerOccCursor: null,
     folded: false,
+    salonFocusMode: false,
     destroyed: false,
     lastGrain: null,
     lastRenderMs: 0,
     corpusKey: '',
     corpus: null,
+    measuredByWorkId: null,
+    corpusReference: null,
+    heldStatus: null,
     sourceState: null,
     loadError: null
   };
@@ -579,7 +826,9 @@ export function mountBiasGrainSeam(host, options = {}) {
       <div class="bgl-editions-bar">
         <span id="bglEditionManifestNote">Manifestation custody bound to active Salon selections · lexical co-occurrence ≠ influence or authorship.</span>
         <span class="bgl-editions-links">
-          <a href="#bcBiasDraft">First Edition (Bias Draft) ↓</a>
+          <button type="button" class="bgl-plain-btn" id="bglFocusModeBtn" aria-pressed="false" title="Reversible visual alternative: focus on the Bias Grain pattern table alone, or show First-Edition Bias Draft and Diapason alongside">Grain focus</button>
+          <a href="#bcBiasDraft">Bias Draft (1st Ed.) ↓</a>
+          <a href="#vixenDollhouseDiapason">Diapason ↓</a>
           <a href="./vixen-estate/vixen-bias-grain-edition.html">Standalone Grain &amp; Threshold ↗</a>
         </span>
       </div>
@@ -590,6 +839,7 @@ export function mountBiasGrainSeam(host, options = {}) {
   const tauOut = host.querySelector('#bglTauLexOut');
   const flipBtn = host.querySelector('#bglFlipBtn');
   const foldBtn = host.querySelector('#bglFoldBtn');
+  const focusModeBtn = host.querySelector('#bglFocusModeBtn');
   const bodyEl = host.querySelector('#bglBody');
   const stageEl = host.querySelector('#bglStage');
   const passageEl = host.querySelector('#bglPassageway');
@@ -607,7 +857,7 @@ export function mountBiasGrainSeam(host, options = {}) {
 
   function renderPassageway() {
     if (!passageEl) return;
-    if (!state.selectedTerm || !state.lastGrain || !state.sourceState) {
+    if (state.heldStatus || !state.selectedTerm || !state.lastGrain || !state.sourceState) {
       passageEl.hidden = true;
       passageEl.replaceChildren();
       return;
@@ -616,12 +866,17 @@ export function mountBiasGrainSeam(host, options = {}) {
     const g = state.lastGrain;
     const leadId = g.lead.work_id;
     const ansId = g.answer.work_id;
-    const leadSrcId = (state.route === 'B_A' ? state.sourceIdB : state.sourceIdA)
-      || state.sourceState.primaryByWorkId.get(leadId)?.source_file_id;
-    const ansSrcId = (state.route === 'B_A' ? state.sourceIdA : state.sourceIdB)
-      || state.sourceState.primaryByWorkId.get(ansId)?.source_file_id;
-    const leadRec = state.sourceState.bySourceId.get(leadSrcId) || state.sourceState.primaryByWorkId.get(leadId);
-    const ansRec = state.sourceState.bySourceId.get(ansSrcId) || state.sourceState.primaryByWorkId.get(ansId);
+    const reqLeadSrc = state.route === 'B_A' ? state.sourceIdB : state.sourceIdA;
+    const reqAnsSrc = state.route === 'B_A' ? state.sourceIdA : state.sourceIdB;
+    const leadVal = resolveValidatedManifestation(state.sourceState, leadId, reqLeadSrc);
+    const ansVal = resolveValidatedManifestation(state.sourceState, ansId, reqAnsSrc);
+    if (!leadVal.ok || !ansVal.ok) {
+      passageEl.hidden = true;
+      passageEl.replaceChildren();
+      return;
+    }
+    const leadRec = leadVal.rec;
+    const ansRec = ansVal.rec;
 
     const pw = buildThreadPassageway({
       grain: g,
@@ -631,21 +886,43 @@ export function mountBiasGrainSeam(host, options = {}) {
       leadIndex: getSpanIndex(state.sourceState, leadRec),
       answerIndex: getSpanIndex(state.sourceState, ansRec),
       leadOccCursor: state.leadOccCursor,
-      answerOccCursor: state.answerOccCursor
+      answerOccCursor: state.answerOccCursor,
+      measuredLead: state.measuredByWorkId?.get(leadId) || null,
+      measuredAnswer: state.measuredByWorkId?.get(ansId) || null,
+      corpusReference: state.corpusReference
     });
 
-    if (!pw) {
+    if (!pw || pw.held) {
+      if (pw?.held) {
+        passageEl.innerHTML = `<p class="bgl-loading">${esc(pw.status)}: ${esc(pw.reason)}</p>`;
+        passageEl.hidden = false;
+        return;
+      }
       state.selectedTerm = null;
       passageEl.hidden = true;
       passageEl.replaceChildren();
       return;
     }
 
+    const shortSha = (hex) => (hex ? String(hex).slice(0, 12) : '—');
+    const renderDigestMeta = (sideObj) => {
+      const orig = sideObj.original_binary_sha256;
+      const deriv = sideObj.extracted_derivative_sha256;
+      if (orig && deriv && orig !== deriv) {
+        return `orig <code>${esc(shortSha(orig))}</code> · text <code>${esc(shortSha(deriv))}</code>`;
+      }
+      if (deriv || orig) {
+        return `sha256 <code>${esc(shortSha(deriv || orig))}</code>`;
+      }
+      return '';
+    };
+
     const renderExcerpt = (sideObj, sideRole, navPrefix) => {
       const ex = sideObj.excerpt;
       const gateTag = sideObj.human_gate_required
         ? `<span class="bgl-pw-gate">Gate #${sideObj.gate_num} unadjudicated</span>`
         : '';
+      const digestStr = renderDigestMeta(sideObj);
       const occNav = sideObj.occurrenceCount > 1
         ? `<span class="bgl-pw-occ-nav">
             <button type="button" class="bgl-plain-btn" data-pw-occ="${navPrefix}:prev" aria-label="Previous occurrence in ${esc(sideObj.title)}">‹</button>
@@ -660,7 +937,7 @@ export function mountBiasGrainSeam(host, options = {}) {
             <strong>${sideRole} ${sideObj.order} · ${esc(sideObj.title)}</strong>
             ${gateTag}
           </div>
-          <p class="bgl-pw-meta">${esc(sideObj.original_filename)} · ${esc(sideObj.edition)} · <code>${esc(sideObj.source_file_id)}</code></p>
+          <p class="bgl-pw-meta">${esc(sideObj.original_filename)} · ${esc(sideObj.edition)} · <code>${esc(sideObj.source_file_id)}</code>${digestStr ? ' · ' + digestStr : ''}</p>
           <p class="bgl-pw-absence">${esc(sideObj.absenceScope)}</p>
           <div class="bgl-pw-col-foot">
             <button type="button" class="bgl-plain-btn" data-pw-open-work="${esc(sideObj.work_id)}" data-pw-open-src="${esc(sideObj.source_file_id)}">Inspect full manuscript in Works ↗</button>
@@ -676,8 +953,8 @@ export function mountBiasGrainSeam(host, options = {}) {
         </div>
         <p class="bgl-pw-meta">
           ${esc(sideObj.original_filename)} · ${esc(sideObj.edition)} ·
-          <code>${esc(sideObj.source_file_id)}</code> ·
-          line ${ex.line} · token ${ex.tokenIndex + 1}/${sideObj.totalTokens} (${Math.round(ex.normPos * 100)}%) · char ${Math.round(ex.charRatio * 100)}%
+          <code>${esc(sideObj.source_file_id)}</code>${digestStr ? ' · ' + digestStr : ''} ·
+          line ${ex.line} · chars [${ex.startChar}..${ex.endChar}] · token ${ex.tokenIndex + 1}/${sideObj.totalTokens} (${Math.round(ex.normPos * 100)}%)
         </p>
         <blockquote class="bgl-pw-quote">${esc(ex.before)}<mark>${esc(ex.hit)}</mark>${esc(ex.after)}</blockquote>
         <div class="bgl-pw-col-foot">
@@ -790,18 +1067,47 @@ export function mountBiasGrainSeam(host, options = {}) {
   function drawCloth() {
     if (state.destroyed || !stageEl) return;
     if (state.loadError) {
-      stageEl.innerHTML = `<p class="bgl-loading">Bias Grain pattern table awaiting Experiment-A corpus shards (${esc(state.loadError)}).</p>`;
+      state.heldStatus = { status: 'HELD_CORPUS_LOAD_FAILED', reason: state.loadError };
+      host.dataset.biasGrainSeam = 'held';
+      stageEl.innerHTML = `<p class="bgl-loading">Bias Grain HELD — Experiment-A corpus shards unavailable (${esc(state.loadError)}).</p>`;
       return;
     }
     if (!state.sourceState || !state.workIdA || !state.workIdB || state.workIdA === state.workIdB) return;
 
+    state.corpusReference = buildCorpusReferenceDescriptor(state.sourceState);
+
+    // BG-03: Strictly validate both active Salon manifestations (no silent substitution).
+    const valA = resolveValidatedManifestation(state.sourceState, state.workIdA, state.sourceIdA);
+    const valB = resolveValidatedManifestation(state.sourceState, state.workIdB, state.sourceIdB);
+    if (!valA.ok || !valB.ok) {
+      const fail = !valA.ok ? valA : valB;
+      state.heldStatus = { status: fail.status, workId: fail.workId, requestedSourceId: fail.requestedSourceId, reason: fail.reason };
+      state.lastGrain = null;
+      host.dataset.biasGrainSeam = 'held';
+      host.dataset.heldStatus = fail.status;
+      stageEl.innerHTML = `<p class="bgl-loading" role="status"><strong>${esc(fail.status)}</strong> — ${esc(fail.reason)}</p>`;
+      if (passageEl) {
+        passageEl.hidden = true;
+        passageEl.replaceChildren();
+      }
+      return;
+    }
+
+    state.heldStatus = null;
+    delete host.dataset.heldStatus;
+    host.dataset.biasGrainSeam = state.folded ? 'folded' : 'active';
+    host.dataset.corpusReference = state.corpusReference.corpus_id;
+
     const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
-    const corpusKey = `${state.workIdA}:${state.sourceIdA}|${state.workIdB}:${state.sourceIdB}`;
+    const corpusKey = `${state.workIdA}:${valA.rec.source_file_id}|${state.workIdB}:${valB.rec.source_file_id}|${state.corpusReference.corpus_id}`;
     if (state.corpusKey !== corpusKey || !state.corpus) {
-      const chosen = new Map();
-      if (state.sourceIdA) chosen.set(state.workIdA, state.sourceIdA);
-      if (state.sourceIdB) chosen.set(state.workIdB, state.sourceIdB);
-      state.corpus = buildSalonBoundCorpus(state.sourceState, chosen);
+      const activeValidations = new Map([
+        [state.workIdA, valA.rec],
+        [state.workIdB, valB.rec]
+      ]);
+      const built = buildSalonBoundCorpus(state.sourceState, activeValidations);
+      state.corpus = built.corpus;
+      state.measuredByWorkId = built.measuredByWorkId;
       state.corpusKey = corpusKey;
     }
 
@@ -823,13 +1129,14 @@ export function mountBiasGrainSeam(host, options = {}) {
     const measuredW = stageEl.clientWidth || (typeof window !== 'undefined' ? Math.min(1180, window.innerWidth - 48) : 1120);
     const compact = measuredW < 640;
     const svgW = Math.max(340, Math.min(1200, measuredW));
-    const svgH = compact ? 310 : 410;
+    const svgH = compact ? 320 : 420;
 
     stageEl.innerHTML = renderOperableBiasGrainSVG(grain, {
       width: svgW,
       height: svgH,
       selectedTerm: state.selectedTerm,
-      compact
+      compact,
+      corpusReference: state.corpusReference
     });
 
     const t1 = typeof performance !== 'undefined' ? performance.now() : Date.now();
@@ -844,11 +1151,14 @@ export function mountBiasGrainSeam(host, options = {}) {
       flipBtn.textContent = state.route === 'B_A' ? 'Reverse II ▷ I ⇄' : 'Reverse I ▷ II ⇄';
     }
     if (manifestNoteEl) {
-      const lRec = state.sourceState.bySourceId.get(state.route === 'B_A' ? state.sourceIdB : state.sourceIdA);
-      const aRec = state.sourceState.bySourceId.get(state.route === 'B_A' ? state.sourceIdA : state.sourceIdB);
+      const lRec = state.route === 'B_A' ? valB.rec : valA.rec;
+      const aRec = state.route === 'B_A' ? valA.rec : valB.rec;
       const lFmt = lRec?.format === 'pdf' ? 'PDF text' : 'MD';
       const aFmt = aRec?.format === 'pdf' ? 'PDF text' : 'MD';
-      manifestNoteEl.textContent = `Active editions: ${grain.lead.file} (${lFmt}) ▷ ${grain.answer.file} (${aFmt}) · lexical co-occurrence ≠ influence or authorship.`;
+      const covNote = state.corpusReference.coverage === 'HELD_PARTIAL_32_WORKS_SHARD3_UNAVAILABLE'
+        ? ' · [HELD PARTIAL: shard 3 unavailable, 32-Work ref]'
+        : ` · ${state.corpusReference.work_count}-Work ref`;
+      manifestNoteEl.textContent = `Active editions: ${grain.lead.file} (${lFmt}) ▷ ${grain.answer.file} (${aFmt})${covNote} · lexical co-occurrence ≠ influence or authorship.`;
     }
 
     // Bind pointer & keyboard passageway handlers on the rendered thread groups.
@@ -894,7 +1204,16 @@ export function mountBiasGrainSeam(host, options = {}) {
     if (bodyEl) bodyEl.hidden = state.folded;
     foldBtn.setAttribute('aria-expanded', String(!state.folded));
     foldBtn.textContent = state.folded ? 'Unfold table ▾' : 'Fold table ▴';
-    host.dataset.biasGrainSeam = state.folded ? 'folded' : 'active';
+    host.dataset.biasGrainSeam = state.folded ? 'folded' : (state.heldStatus ? 'held' : 'active');
+  });
+
+  // Reversible Salon visual alternative: focus on Bias Grain as principal pattern table vs all editions.
+  focusModeBtn?.addEventListener('click', () => {
+    state.salonFocusMode = !state.salonFocusMode;
+    focusModeBtn.setAttribute('aria-pressed', String(state.salonFocusMode));
+    focusModeBtn.textContent = state.salonFocusMode ? 'Show all editions' : 'Grain focus';
+    const root = typeof document !== 'undefined' ? document.getElementById('view-collection') : null;
+    if (root) root.dataset.salonVisualAlternative = state.salonFocusMode ? 'grain-principal' : 'all-editions';
   });
 
   const onDocKeyDown = (ev) => {
@@ -968,6 +1287,9 @@ export function mountBiasGrainSeam(host, options = {}) {
         tauLex: state.tauLex,
         selectedTerm: state.selectedTerm,
         folded: state.folded,
+        salonFocusMode: state.salonFocusMode,
+        heldStatus: state.heldStatus,
+        corpusReference: state.corpusReference,
         lastRenderMs: state.lastRenderMs,
         tally: state.lastGrain?.tally || null
       };

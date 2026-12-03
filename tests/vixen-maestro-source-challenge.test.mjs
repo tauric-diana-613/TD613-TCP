@@ -34,14 +34,20 @@ async function docs(){
  }
  return out;
 }
-test('exact 32/53 Work catalogue with eight human gates produces 256 bounded partitions',()=>{
+test('exact 32/53 baseline and 39/60 hydrated Work catalogue with eight human gates produces 256 bounded partitions',()=>{
+ const baselineCatalogue={...catalogue,works:catalogue.works.filter(w=>/^emwork_[0-9a-f]{24}$/.test(w.work_id))};
+ const cBase=validateSourceChallengeCatalogue(baselineCatalogue);
+ assert.equal(cBase.work_count,32);
+ assert.equal(cBase.manifestation_count,53);
+ assert.equal(cBase.human_gated_groups,8);
+ assert.equal(cBase.split_collapse_partitions,256);
  const c=validateSourceChallengeCatalogue(catalogue);
- assert.equal(c.work_count,32);
- assert.equal(c.manifestation_count,53);
+ assert.equal(c.work_count,39);
+ assert.equal(c.manifestation_count,60);
  assert.equal(c.human_gated_groups,8);
  assert.equal(c.split_collapse_partitions,256);
- assert.equal(c.lower_independent_work_count,32);
- assert.equal(c.upper_independent_work_count,40);
+ assert.equal(c.lower_independent_work_count,39);
+ assert.equal(c.upper_independent_work_count,47);
  assert.equal(c.human_identity_resolution,'HELD_UNADJUDICATED');
  assert.throws(()=>validateSourceChallengeCatalogue({...catalogue,works:catalogue.works.slice(1)}),
   /HELD_CHALLENGE_CATALOGUE/);

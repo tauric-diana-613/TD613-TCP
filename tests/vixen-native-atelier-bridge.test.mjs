@@ -127,10 +127,13 @@ test('authorized Podium invokes installed SRC computational method on synthetic 
  assert.ok(start>=0);
  const bodyStart=html.indexOf('>',start)+1,bodyEnd=html.indexOf('</script>',bodyStart);
  const corpus=JSON.parse(html.slice(bodyStart,bodyEnd));
- assert.equal(corpus.works.length,32,'Vixen original Work census preserved');
- assert.ok(corpus.works.every(w=>/^emwork_/.test(w.work_id)),'No foreign research Work admitted to Vixen');
- assert.ok(corpus.works.every(w=>w.linked_sources.every(s=>/^emsrc_/.test(s.source_file_id))),
+ const baselineWorks=corpus.works.filter(w=>/^emwork_[0-9a-f]{24}$/.test(w.work_id));
+ const batchBWorks=corpus.works.filter(w=>/^vixwork_[0-9a-f]{12}$/.test(w.work_id));
+ assert.equal(baselineWorks.length,32,'Vixen original 32-Work baseline census preserved');
+ assert.ok(baselineWorks.every(w=>w.linked_sources.every(s=>/^emsrc_/.test(s.source_file_id))),
   'Original Vixen source register must not become the SRC research archive');
+ assert.ok(corpus.works.length===32||(corpus.works.length===39&&batchBWorks.length===7),
+  'No foreign research Work admitted to Vixen beyond qualified 32 baseline + 7 Batch-B');
  const adapters=await createPodiumNativeReadAdapters({repoRoot:repo});
  const reader={open:async()=>({state:'CENSUS_MATCHED'}),search:()=>[],getRecord:async()=>null,
   related:()=>[],status:()=>({state:'UNOPENED'})};
@@ -202,8 +205,13 @@ test('SRC computation runs on two real, SHA-verified original Vixen Work bodies 
  assert.equal(output.scientific_credit,0);
  assert.equal(output.authorship_promotion,false);
  assert.equal(output.human_closure_required,true);
- assert.equal(corpus.works.length,32);
- assert.ok(corpus.works.every(w=>w.linked_sources.every(s=>/^emsrc_/.test(s.source_file_id))));
+ const baseline32=corpus.works.filter(w=>/^emwork_[0-9a-f]{24}$/.test(w.work_id));
+ const batchB7=corpus.works.filter(w=>/^vixwork_[0-9a-f]{12}$/.test(w.work_id));
+ assert.equal(baseline32.length,32,'Historical 32-Work baseline cohort must remain intact');
+ assert.equal(baseline32.reduce((n,w)=>n+(w.linked_sources?.length||0),0),53,'Historical 53 baseline manifestations must remain intact');
+ assert.ok(baseline32.every(w=>w.linked_sources.every(s=>/^emsrc_/.test(s.source_file_id))));
+ assert.ok(corpus.works.length===32||(corpus.works.length===39&&batchB7.length===7),
+  'Corpus must be either the qualified 32-Work baseline or the explicitly hydrated 39-Work (32+7 Batch-B) cohort');
  await assert.rejects(()=>adapters.SRC_ATELIER({operation:'src_verified_vixen_work_pair',
   payload:{work_ids:[workIds[0],'emwork_000000000000000000000000'],
    query:'Explore quantum entanglement'}}),/HELD_FOREIGN_OR_UNREGISTERED_VIXEN_WORK/);

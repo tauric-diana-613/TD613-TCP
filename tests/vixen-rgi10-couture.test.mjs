@@ -16,8 +16,11 @@ test('Couture treatment lives downstream of the original Vixen constitution',()=
  assert.match(page,/<link rel="stylesheet" href="\.\/vixen-estate\/glinda-cybergoth-rgi10\.css"[^>]*>/);
  assert.match(css,/OPERAHOUSE/);
  assert.match(css,/PERFORMER/);
- assert.equal(archived.works.length,32);
- assert.equal(archived.works.reduce((n,w)=>n+w.linked_sources.length,0),53);
+ const baseline32=archived.works.filter(w=>/^emwork_[0-9a-f]{24}$/.test(w.work_id));
+ assert.equal(baseline32.length,32);
+ assert.equal(baseline32.reduce((n,w)=>n+w.linked_sources.length,0),53);
+ assert.equal(archived.works.length,39);
+ assert.equal(archived.works.reduce((n,w)=>n+w.linked_sources.length,0),60);
  assert.equal(archived.human_gates.length,8);
  assert(archived.human_gates.every(g=>g.default_state==='UNADJUDICATED_PAIR'));
  assert.equal(archived.instruments.length,21);

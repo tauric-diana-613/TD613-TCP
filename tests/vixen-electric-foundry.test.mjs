@@ -15,9 +15,12 @@ const corpus=JSON.parse(match[1]);
 test('All mathematical SUBJECTS are Vixen historical folios and giveback tracks; borrowed engines never become performers',()=>{
  const entries=buildVixenLaboratories(corpus),c=completeVixenSourceCensus(corpus);
  assert.equal(entries.length,28,'28 references, not 28 equally qualified visual performances');
+ const baselineWorks=corpus.works.filter(w=>/^emwork_[0-9a-f]{24}$/.test(w.work_id));
+ assert.equal(baselineWorks.length,32,'Historical 32-Work baseline preserved');
+ assert.equal(baselineWorks.reduce((n,w)=>n+(w.linked_sources||[]).length,0),53,'Historical 53 baseline manifestations preserved');
  assert.deepEqual([c.source_formula_labs,c.source_track_labs,c.source_work_count,
   c.source_original_record_count,c.source_instruments,c.source_human_gates,
-  c.optical_strata],[22,6,32,53,21,8,39]);
+  c.optical_strata],[22,6,39,60,21,8,39]);
  assert.equal(c.foreign_opera_as_performer_count,0);
  assert.equal(VIXEN_SOURCE_ESTATES.cross_estate_promotion,false);
  assert.equal(VIXEN_SOURCE_ESTATES.performer,'EMSTD613_ORIGINAL_WORK_MANIFESTATION_ONLY');

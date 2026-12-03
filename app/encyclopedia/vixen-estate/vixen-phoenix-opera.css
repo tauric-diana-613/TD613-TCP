@@ -1331,8 +1331,22 @@ body #view-collection .bc-draft-editions-links a:hover{
   color:var(--phx-arc)!important;
   border-bottom-color:var(--phx-arc)!important;
 }
+body #view-collection[data-salon-visual-alternative="grain-principal"] #bcBiasDraft,
+body #view-collection[data-salon-visual-alternative="grain-principal"] #vixenDollhouseDiapason{
+  display:none!important;
+}
+body #vixenSynthesisSalon .bgl-pw-quote{
+  font:400 13.5px/1.68 var(--font-serif);
+  letter-spacing:.005em;
+}
+body #vixenSynthesisSalon .bgl-pw-meta{
+  font:400 10.5px/1.5 var(--font-mono);
+  overflow-wrap:anywhere;
+}
 @media(max-width:760px){
   body #vixenSynthesisSalon .vs-bias-grain-seam{padding:12px 10px}
   body #vixenSynthesisSalon .bgl-pw-grid{grid-template-columns:1fr}
   body #vixenSynthesisSalon .bgl-clock-boundary{margin-left:0}
+  body #vixenSynthesisSalon .bgl-plain-btn{min-height:36px;padding:6px 4px}
+  body #vixenSynthesisSalon .bgl-pw-quote{font-size:14px;line-height:1.7}
 }

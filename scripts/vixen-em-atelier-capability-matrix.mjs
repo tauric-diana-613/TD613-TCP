@@ -26,10 +26,14 @@ function census(){
  const m=html.match(/<script[^>]*id="vixen-corpus-bundle"[^>]*>([\s\S]*?)<\/script>/);
  must(m,'HELD_EM_VIXEN_ORIGINAL_CATALOGUE');
  const w=JSON.parse(m[1]).works;
- must(w?.length===32&&w.reduce((n,x)=>n+x.linked_sources.length,0)===53&&
+ const base=w.filter(x=>/^emwork_[a-f0-9]{24}$/.test(x.work_id||''));
+ const batchB=w.filter(x=>/^vixwork_[a-f0-9]{12}$/.test(x.work_id||''));
+ const baseSrc=base.reduce((n,x)=>n+(x.linked_sources||[]).length,0);
+ const allSrc=w.reduce((n,x)=>n+(x.linked_sources||[]).length,0);
+ const ok=(w.length===32&&allSrc===53)||(w.length===39&&allSrc===60&&batchB.length===7);
+ must(ok&&base.length===32&&baseSrc===53&&
   w.filter(x=>x.human_gate_required).length===8,'HELD_EM_ORIGINAL_CENSUS');
- must(w.every(x=>/^emwork_[a-f0-9]{24}$/.test(x.work_id)&&
-  x.linked_sources.every(s=>/^emsrc_[a-f0-9]{24}$/.test(s.source_file_id))),'HELD_EM_SOURCE_IDENTITY');
+ must(base.every(x=>x.linked_sources.every(s=>/^emsrc_[a-f0-9]{24}$/.test(s.source_file_id))),'HELD_EM_SOURCE_IDENTITY');
  return w;
 }
 export function buildVixenEmAtelierMatrix(){

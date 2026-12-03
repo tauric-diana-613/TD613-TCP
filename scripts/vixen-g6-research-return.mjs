@@ -140,13 +140,15 @@ export function createG6HostReadReturn({sourceRevision,hostAdapter=null,hostPerm
   live_activation_authority:false});
 }
 export function createG6ResearchCart({canonicalWorkIds=[],verifyHumanSelection=null}={}){
- if(!Array.isArray(canonicalWorkIds)||canonicalWorkIds.length!==32||
-  new Set(canonicalWorkIds).size!==32||!canonicalWorkIds.every(x=>text(x,160)))
+ const uniqueCount=Array.isArray(canonicalWorkIds)?new Set(canonicalWorkIds).size:0;
+ const validCount=(canonicalWorkIds?.length===32&&uniqueCount===32)||(canonicalWorkIds?.length===39&&uniqueCount===39);
+ if(!Array.isArray(canonicalWorkIds)||!validCount||!canonicalWorkIds.every(x=>text(x,160)))
   throw Error('HELD_G6_PINNED_32_WORK_CENSUS_REQUIRED');
  const protectedWorks=new Set(canonicalWorkIds);
  const entries=new Map();
  const inspect=()=>Object.freeze({
-  schema:G6_CART_SCHEMA,canonical_work_count:32,
+  schema:G6_CART_SCHEMA,canonical_work_count:canonicalWorkIds.length,
+  baseline_work_count:canonicalWorkIds.filter(x=>/^emwork_[0-9a-f]{24}$/.test(x)).length,
   candidate_count:entries.size,
   entries:[...entries.values()].map(x=>({...x})),
   distinct_evidence_classes:true,works_modified:0,

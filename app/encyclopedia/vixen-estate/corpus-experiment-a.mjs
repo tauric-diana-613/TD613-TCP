@@ -372,7 +372,19 @@ export async function loadExperimentABodyBySourceId(sourceFileId, { hintShard = 
     try {
       shard = await loadExperimentAShard(sNum, opts);
     } catch (err) {
-      if (sNum === 3) continue;
+      if (sNum === 3) {
+        if (String(sourceFileId).startsWith('emb_') || Number(hintShard) === 3 || opts.requireShard3) {
+          return {
+            source_file_id: sourceFileId,
+            readable: false,
+            custody_status: 'HELD_SHARD3_UNAVAILABLE',
+            shard: 3,
+            text_body: null,
+            gate_reason: `Third shard unavailable or invalid: ${err?.message || String(err)}`
+          };
+        }
+        continue;
+      }
       throw err;
     }
     if (shard?.sources && shard.sources[sourceFileId]) {
@@ -622,11 +634,25 @@ export async function exactSearchInExperimentAShards(query, {
     };
   }
 
-  const [part1, part2, part3] = await Promise.all([
+  const [part1, part2] = await Promise.all([
     loadExperimentAShard(1, { baseUrl }),
-    loadExperimentAShard(2, { baseUrl }),
-    loadExperimentAShard(3, { baseUrl }).catch(() => null)
+    loadExperimentAShard(2, { baseUrl })
   ]);
+  let part3 = null;
+  let shard3Error = null;
+  try {
+    part3 = await loadExperimentAShard(3, { baseUrl });
+  } catch (err) {
+    shard3Error = err?.message || String(err);
+  }
+  const shardStatus = {
+    part1: 'VERIFIED',
+    part2: 'VERIFIED',
+    part3: part3 ? 'VERIFIED' : 'HELD_SHARD3_UNAVAILABLE'
+  };
+  const corpusCoverage = part3
+    ? 'COMPLETE_39_WORKS_60_MANIFESTATIONS'
+    : 'HELD_PARTIAL_32_WORKS_SHARD3_UNAVAILABLE';
 
   const querySha = await computeSha256HexAsync(qBytes);
   const allMatches = [];
@@ -824,10 +850,45 @@ export async function exactSearchInExperimentAShards(query, {
     },
     hits: pageHits,
     metadata_only_pending_count: metadataOnlyPendingCount,
+    shard_status: shardStatus,
+    corpus_coverage: corpusCoverage,
+    shard3_error: shard3Error,
     manifestation_count_invariant: [32, 40],
     empirical_replication_credit: 0,
     human_closure_required: true,
     release_authority: false
+  };
+}
+
+/**
+ * Explicitly classify a Vixen corpus bundle without silently discarding
+ * the historical 32-Work / 53-manifestation baseline.
+ */
+export function classifyVixenCorpusCensus(corpus) {
+  const works = Array.isArray(corpus?.works) ? corpus.works : [];
+  const totalWorks = works.length;
+  const totalSources = works.reduce((n, w) => n + (w?.linked_sources?.length || 0), 0);
+  const baselineWorks = works.filter((w) => /^emwork_[0-9a-f]{24}$/.test(w?.work_id || ''));
+  const baselineSources = baselineWorks.reduce((n, w) => n + (w?.linked_sources?.length || 0), 0);
+  const batchBWorks = works.filter((w) => /^vixwork_[0-9a-f]{12}$/.test(w?.work_id || ''));
+  const batchBSources = batchBWorks.reduce((n, w) => n + (w?.linked_sources?.length || 0), 0);
+  const humanGates = works.filter((w) => w?.human_gate_required === true).length;
+  const baseline32Intact = baselineWorks.length === 32 && baselineSources === 53;
+  const isBaseline32 = totalWorks === 32 && totalSources === 53 && baseline32Intact;
+  const isHydrated39 = totalWorks === 39 && totalSources === 60 && baseline32Intact && batchBWorks.length === 7 && batchBSources === 7;
+  return {
+    qualified: isBaseline32 || isHydrated39,
+    profile: isHydrated39
+      ? 'HYDRATED_39_WORKS_60_MANIFESTATIONS'
+      : (isBaseline32 ? 'BASELINE_32_WORKS_53_MANIFESTATIONS' : 'UNQUALIFIED_DRIFT'),
+    baseline32Intact,
+    humanGates,
+    totalWorks,
+    totalSources,
+    baselineWorks: baselineWorks.length,
+    baselineSources,
+    batchBWorks: batchBWorks.length,
+    batchBSources
   };
 }
 

@@ -115,4 +115,20 @@ Full numerical tables & proposed `v2` spec live in [VIXEN_BIAS_GRAIN_QUALIFICATI
 3. **Separately Versioned `v2` Mathematics**: Authorize authoring `vixen-bias-grain-v2.mjs` (occurrence-set matching fixing self-duplicate `LOOSE` threads, explicit negation & short-domain-token policy, sublinear TF / length baseline, symmetric Threshold reverse ranking) while archiving `v1` untouched as a historical witness?
 4. **Universal Modality-Preserving Research-Object Representation (Dollhouse Inquiry)**: Convene the six-role Dollhouse to design a non-flattening Operahouse acquisition architecture (canonical manifests, content-addressed assets, typed IRs, provenance graphs, and modality-aware retrieval across Markdown, PDF, Word, RTF, JSON, HTML, raster, SVG, math datasets, audiovisual, and binary objects), directly informed by the empirical `.md`/`.pdf` Human Gate divergence established in §4.6.
 
+---
+
+## Addendum · Targeted Reconciliation & Second Fitting (Post-`8fb218c3f`)
+
+- **SRC/Podium & Vixen Census Reconciliation**: Preserved the qualified historical `32-Work / 53-manifestation` (`emwork_`/`emsrc_`) baseline invariants while establishing explicit applicability for the hydrated `39-Work / 60-manifestation` (`32 + 7 Batch-B`) cohort via `classifyVixenCorpusCensus()` in `corpus-experiment-a.mjs`, `scripts/vixen-podium-native-adapters.mjs`, and the host verification scripts. Historical Python host packets continue to receive the intact 32-Work baseline catalogue.
+- **BG-02 (No Silent Shard-3 Failure)**: Removed silent `.catch(() => null)` / `continue` third-shard swallowing from `corpus-experiment-a.mjs` and `vixen-bias-grain-loom.mjs`; missing or invalid shard 3 now emits explicit `HELD_SHARD3_UNAVAILABLE` / `HELD_PARTIAL_32_WORKS_SHARD3_UNAVAILABLE` status.
+- **BG-03 (Strict Manifestation Validation)**: Added `resolveValidatedManifestation()` so missing or cross-Work `source_file_id` selections enter explicit `HELD_MISSING_MANIFESTATION` / `HELD_MANIFESTATION_WORK_MISMATCH` states without silently substituting primary editions.
+- **BG-04 (Separated Binary/Derivative Digests & Measured-Text Binding)**: Distinguished `original_binary_sha256` vs. `extracted_derivative_sha256`, added exact `charSpan`/`windowSpan` coordinates, and bound `buildThreadPassageway()` strictly to the exact measured text fingerprint (`HELD_PASSAGEWAY_TEXT_MISMATCH` on divergence).
+- **BG-05 (Corpus-Reference Identity & 32-vs-39 Ablation)**: Attached explicit `corpusReference` identity to every Loom state, SVG selvedge, and passageway; measured `29 / 32` unchanged Works shifting carrier sets (`mean Jaccard = 0.8940`, `min = 0.7727`) when expanding from 32 to 39 Works.
+- **11 / 11 Automated Preservation Receipts**: Extended `tests/vixen-bias-grain-qualification.test.mjs` to pin all **11** earned Opus artifacts (adding `vixen-phasonic-stave-standalone.svg` and `docs/HANDOFF_BIAS_GRAIN_ENGINEERING.md`).
+- **Second Fitting**: Restored Opus First-Edition material expressivity inside `renderOperableBiasGrainSVG` (6 translucent diagonal optical drape gores per panel, reach-and-tension-modulated seam curvature, luminous `JOINED` / warm amber `LOOSE` / 3-filament frayed `RAW` anatomy, `14–18px` thread hit strokes and `18–24px` staggered pinhead touch targets, and a restrained reversible `Grain focus` / `Show all editions` Salon layout alternative).
+- **Separately Retained Research Documents**:
+  - [VIXEN_BIAS_GRAIN_V2_RESEARCH_SPEC.md](file:///c:/tawmi/vixen-redpen/docs/VIXEN_BIAS_GRAIN_V2_RESEARCH_SPEC.md) (retaining Emergence HQ's minimum-occurrence-set counterexample alongside Amari's two witnesses)
+  - [VIXEN_MODALITY_PRESERVING_REPRESENTATION_HANDOFF.md](file:///c:/tawmi/vixen-redpen/docs/VIXEN_MODALITY_PRESERVING_REPRESENTATION_HANDOFF.md) (Dollhouse commission handoff)
+- **CI Qualification Gate**: Enabled `vixen_qualification` on `research/vixen-bias-grain-*` in `.github/workflows/td613-ci.yml` (`VIXEN_CAPTURE_SCROLL_GALLERY: '0'`, skipping only the exhaustive scroll gallery while executing all Vixen engineering and browser qualification gates).
+
 Human artistic closure RESERVED. Olúgbohùn. 𝌋‌⟐

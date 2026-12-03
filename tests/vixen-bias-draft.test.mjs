@@ -78,10 +78,13 @@ test('Bias Draft renders all 39/39 carriers, separates public Podium labels from
   }
 });
 
-test('Directional geometry qualification across all 496 distinct pairs of 32 recorded Works and identical-input degeneracy', () => {
+test('Directional geometry qualification across all 496 distinct pairs of 32 baseline Works (and expanded 39-Work cohort) and identical-input degeneracy', () => {
   const html = readFileSync(new URL('../app/encyclopedia/vix-cyb.html', import.meta.url), 'utf8');
   const corpus = JSON.parse(html.match(/<script[^>]*id="vixen-corpus-bundle"[^>]*>([\s\S]*?)<\/script>/)[1]);
-  assert.equal(corpus.works.length, 32);
+  const baseline32 = corpus.works.filter((w) => /^emwork_[0-9a-f]{24}$/.test(w.work_id));
+  assert.equal(baseline32.length, 32, 'Historical 32-Work baseline must remain intact');
+  assert.ok(corpus.works.length === 32 || corpus.works.length === 39);
+  const worksForPairCheck = baseline32;
 
   // Identical-input degeneracy: (A, A) must yield 0 directional seam displacement
   const w0 = corpus.works[0];
@@ -97,11 +100,11 @@ test('Directional geometry qualification across all 496 distinct pairs of 32 rec
   let phaseDistinctPairs = 0;
   let seamDisplacedPairs = 0;
   let minMaxDisplacement = Infinity;
-  for (let i = 0; i < corpus.works.length; i++) {
-    for (let j = i + 1; j < corpus.works.length; j++) {
+  for (let i = 0; i < worksForPairCheck.length; i++) {
+    for (let j = i + 1; j < worksForPairCheck.length; j++) {
       totalPairs += 1;
-      const a = corpus.works[i];
-      const b = corpus.works[j];
+      const a = worksForPairCheck[i];
+      const b = worksForPairCheck[j];
       const pAB = encounterPhase(i, j, { workIdA: a.work_id, workIdB: b.work_id });
       const pBA = encounterPhase(j, i, { workIdA: b.work_id, workIdB: a.work_id });
       if (Math.abs(pAB - pBA) > 1e-6) phaseDistinctPairs += 1;

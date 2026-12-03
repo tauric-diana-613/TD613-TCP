@@ -13,6 +13,8 @@ import {
 import {
   BIAS_GRAIN_LOOM_CONTRACT,
   indexRetainedTokenSpans,
+  resolveValidatedManifestation,
+  buildCorpusReferenceDescriptor,
   buildThreadPassageway,
   renderOperableBiasGrainSVG,
   mountBiasGrainSeam
@@ -45,7 +47,7 @@ function loadExperimentASources(parts = ['part1', 'part2']) {
   return { bySourceId, primaryByWorkId, works, spanIndexCache: new Map() };
 }
 
-test('Preservation receipts: Opus earned Bias Draft & Bias Grain files remain byte-for-byte untouched', () => {
+test('Preservation receipts: all 11 Opus earned Bias Draft & Bias Grain artifacts remain byte-for-byte untouched', () => {
   const pinned = {
     'app/encyclopedia/vixen-estate/vixen-bias-draft.mjs': '6eabd5fbb99d598a92337037b177198c5b087bc932bf29b73e96502e56d01426',
     'app/encyclopedia/vixen-estate/vixen-bias-draft-standalone.svg': '90e5169f2e279a436ff3ea5bb3cbb318094926949624bd8fdc5d509f5ba17812',
@@ -54,9 +56,12 @@ test('Preservation receipts: Opus earned Bias Draft & Bias Grain files remain by
     'app/encyclopedia/vixen-estate/vixen-bias-grain-edition.html': '40caff23ccfb201f13714b74c2d1a9c747219bc9f5d1b7b0c95d89138958a8be',
     'app/encyclopedia/vixen-estate/vixen-bias-grain-sample.svg': 'b798ac74cf4e9263f813fc211fea832c5c8850d2da32050905d90ed432b60e9e',
     'app/encyclopedia/vixen-estate/vixen-bias-grain-threshold-sample.svg': 'f7ae24103a63758914c0f06d31071a056696c216d2128581bde0a883677edf1e',
+    'app/encyclopedia/vixen-estate/vixen-phasonic-stave-standalone.svg': 'e7d48df1032cf4981823092a16af157828d07f349fdd26d7530022c5d33f369f',
     'scripts/perform-bias-grain.mjs': '4a3a2d899c4c3d6544496f39f9fbd3685841cc84d44ac1e28cd73dd31ac3c6ba',
-    'docs/OPUS_BIAS_GRAIN_NOTEBOOK.md': 'b98e4a798bfc1bdfa268c603d6d929a7a85f05fb82517318187259d83d59f91c'
+    'docs/OPUS_BIAS_GRAIN_NOTEBOOK.md': 'b98e4a798bfc1bdfa268c603d6d929a7a85f05fb82517318187259d83d59f91c',
+    'docs/HANDOFF_BIAS_GRAIN_ENGINEERING.md': 'd4d21706821cfade70000dc7ac0d8a3a718e8aab27717ed10c8bbca1832c9fdc'
   };
+  assert.equal(Object.keys(pinned).length, 11);
   for (const [rel, expected] of Object.entries(pinned)) {
     assert.equal(sha256File(rel), expected, `Earned file drifted: ${rel}`);
   }
@@ -297,4 +302,97 @@ test('Operative Bias Grain mounts reversibly at the Salon seam, binds authoritat
     globalThis.document = prev.document;
     globalThis.window = prev.window;
   }
+});
+
+test('BG-02, BG-03, BG-04, BG-05: fail-closed manifestation validation, separated binary/derivative digests, measured-text binding, and 32 vs 39 corpus ablation', async () => {
+  const src32 = loadExperimentASources(['part1', 'part2']);
+  const src39 = loadExperimentASources(['part1', 'part2', 'part3']);
+
+  // BG-05: explicit corpus-reference identity distinguishes 32-Work baseline vs 39-Work hydrated cohort
+  const ref32 = buildCorpusReferenceDescriptor(src32);
+  const ref39 = buildCorpusReferenceDescriptor(src39);
+  assert.equal(ref32.corpus_id, 'td613.vixen.experiment-a.32works-53manifestations/v1');
+  assert.equal(ref32.work_count, 32);
+  assert.equal(ref39.corpus_id, 'td613.vixen.experiment-a.39works-60manifestations/v1');
+  assert.equal(ref39.work_count, 39);
+
+  // BG-03: missing or wrong-Work manifestation fails closed without silently substituting primary edition
+  const wA = 'emwork_e026dfda7f98393d8c020067';
+  const wB = 'emwork_f4cfab9c72c147e15fa5ebe7';
+  const recA = src39.primaryByWorkId.get(wA);
+  const recB = src39.primaryByWorkId.get(wB);
+
+  const missingCheck = resolveValidatedManifestation(src39, wA, 'emsrc_000000000000000000000000');
+  assert.equal(missingCheck.ok, false);
+  assert.equal(missingCheck.status, 'HELD_MISSING_MANIFESTATION');
+
+  const wrongWorkCheck = resolveValidatedManifestation(src39, wA, recB.source_file_id);
+  assert.equal(wrongWorkCheck.ok, false);
+  assert.equal(wrongWorkCheck.status, 'HELD_MANIFESTATION_WORK_MISMATCH');
+  assert.equal(wrongWorkCheck.actualWorkId, wB);
+
+  const validCheck = resolveValidatedManifestation(src39, wA, recA.source_file_id);
+  assert.equal(validCheck.ok, true);
+  assert.equal(validCheck.status, 'EXPLICIT_MANIFESTATION_VERIFIED');
+
+  // BG-04: original binary SHA-256 vs extracted derivative SHA-256 + measured-text mismatch fail-closed
+  const c39 = buildGrainCorpus(src39.works);
+  const g39 = composeBiasGrain(c39, { workIdA: wA, workIdB: wB, lag: 24 });
+  const term = g39.threads[0].term;
+  const pdfRec = [...src39.bySourceId.values()].find((r) => r.work_id === wA && r.format === 'pdf') || recA;
+  const pwOk = buildThreadPassageway({
+    grain: g39,
+    term,
+    leadRecord: recA,
+    answerRecord: recB,
+    corpusReference: ref39
+  });
+  assert.equal(pwOk.held, false);
+  assert.equal(pwOk.lead.measured_text_bound, true);
+  assert.ok(Array.isArray(pwOk.lead.charSpan) && pwOk.lead.charSpan.length === 2);
+  assert.ok(Array.isArray(pwOk.lead.windowSpan) && pwOk.lead.windowSpan.length === 2);
+  assert.equal(pwOk.lead.original_binary_sha256, recA.declared_source_sha256 || recA.source_sha256 || null);
+  assert.equal(pwOk.lead.extracted_derivative_sha256, recA.derivative_sha256 || recA.body_sha256 || null);
+  if (pdfRec.format === 'pdf') {
+    assert.notEqual(pdfRec.declared_source_sha256, pdfRec.derivative_sha256, 'PDF original binary SHA-256 and extracted text SHA-256 must be distinct');
+  }
+
+  const pwMismatch = buildThreadPassageway({
+    grain: g39,
+    term,
+    leadRecord: recA,
+    answerRecord: recB,
+    measuredLead: { source_file_id: recA.source_file_id, text_fingerprint: '0:0000000000000000' }
+  });
+  assert.equal(pwMismatch.held, true);
+  assert.equal(pwMismatch.status, 'HELD_PASSAGEWAY_TEXT_MISMATCH');
+
+  // BG-02 & BG-03 mounted in DOM: invalid sourceId enters explicit HELD state on seam
+  const dom = new JSDOM('<!doctype html><html><body><div id="seam"></div></body></html>');
+  const prev = { document: globalThis.document, window: globalThis.window };
+  try {
+    globalThis.document = dom.window.document;
+    globalThis.window = dom.window;
+    const host = dom.window.document.getElementById('seam');
+    const loom = mountBiasGrainSeam(host, { sourcesPromise: Promise.resolve(src39) });
+    await new Promise((r) => setTimeout(r, 10));
+    loom.sync({ workIdA: wA, workIdB: wB, sourceIdA: recB.source_file_id, sourceIdB: recB.source_file_id, route: 'A_B' });
+    assert.equal(host.dataset.biasGrainSeam, 'held');
+    assert.equal(loom.getState().heldStatus?.status, 'HELD_MANIFESTATION_WORK_MISMATCH');
+    loom.destroy();
+  } finally {
+    globalThis.document = prev.document;
+    globalThis.window = prev.window;
+  }
+
+  // Section III counterexample witness: minimum occurrence-set distance classifies widely separated
+  // distributions as JOINED because of one coincident outlier occurrence.
+  const leadOccs = [0.05, 0.07, 0.09, 0.11, 0.90]; // 4/5 clustered near start, 1 outlier at 0.90
+  const ansOccs = [0.88, 0.90, 0.92, 0.94, 0.96];  // 5/5 clustered near end
+  let minPairDist = Infinity;
+  for (const a of leadOccs) for (const b of ansOccs) minPairDist = Math.min(minPairDist, Math.abs(a - b));
+  const leadMean = leadOccs.reduce((s, x) => s + x, 0) / leadOccs.length;
+  const ansMean = ansOccs.reduce((s, x) => s + x, 0) / ansOccs.length;
+  assert.equal(minPairDist, 0, 'Minimum occurrence-set distance collapses to 0 on one coincident outlier');
+  assert.ok(Math.abs(ansMean - leadMean) > 0.65, 'Distributional centers remain widely separated (> 0.65)');
 });

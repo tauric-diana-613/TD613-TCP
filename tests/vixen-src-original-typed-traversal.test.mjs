@@ -34,8 +34,10 @@ test('unchanged original SRC Python traverser runs on registered Vixen Works and
   'src_verified_vixen_original_typed_traversal'));
  const initial=sha(readFileSync(htmlPath));
  const originals=corpus();
- assert.equal(originals.works.length,32);
- assert.equal(originals.works.reduce((n,w)=>n+w.linked_sources.length,0),53);
+ const baseline32=originals.works.filter(w=>/^emwork_[0-9a-f]{24}$/.test(w.work_id));
+ assert.equal(baseline32.length,32);
+ assert.equal(baseline32.reduce((n,w)=>n+w.linked_sources.length,0),53);
+ assert.ok(originals.works.length===32||originals.works.length===39);
  const adapters=await createPodiumNativeReadAdapters({repoRoot:repo});
  const podium=createVixenPodium({corpus:originals,membrane:reader,
   operatorAuthorized:true,engineAdapters:adapters});

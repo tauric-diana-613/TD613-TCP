@@ -13,6 +13,7 @@ import {dirname,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createVixenAiSession} from '../app/encyclopedia/vixen-estate/vixen-ai-session.mjs';
 import {createVixenPodium,PODIUM_SCHEMA} from '../app/encyclopedia/reference/vixen-podium.mjs';
+import {classifyVixenCorpusCensus} from '../app/encyclopedia/vixen-estate/corpus-experiment-a.mjs';
 import {createPodiumNativeReadAdapters} from './vixen-podium-native-adapters.mjs';
 import {loadOriginalPublicFixture} from './wendbine-proscenium-assay.mjs';
 import {buildDualAtelierCapabilityMatrix} from './vixen-dual-atelier-capability-matrix.mjs';
@@ -29,8 +30,8 @@ function loadCorpus(){
  const s=html();const match=s.match(/<script[^>]*id="vixen-corpus-bundle"[^>]*>([\s\S]*?)<\/script>/);
  assert(match,'HELD_COMPARATIVE_CORPUS_MISSING');
  const corpus=JSON.parse(match[1]);
- assert(corpus.works?.length===32&&corpus.works.reduce((n,w)=>n+(w.linked_sources||[]).length,0)===53,
-  'HELD_COMPARATIVE_CORPUS_COUNTS');
+ const census=classifyVixenCorpusCensus(corpus);
+ assert(census.qualified&&census.baseline32Intact,'HELD_COMPARATIVE_CORPUS_COUNTS');
  assert(WORK_IDS.every(id=>corpus.works.some(w=>w.work_id===id)),'HELD_COMPARATIVE_DISTINCT_WORKS_MISSING');
  return corpus;
 }
