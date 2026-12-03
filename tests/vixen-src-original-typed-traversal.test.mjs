@@ -100,7 +100,7 @@ test('unauthorized host and forged Vixen Work requests fail closed',async()=>{
 
 test('native packet rejects invalid count, unbound source identity and fabricated derivative digest',()=>{
  const script=resolve(repo,'scripts/vixen-src-original-typed-traversal.py');
- const base=corpus().works.map(w=>({
+ const base=corpus().works.filter(w=>/^emwork_[0-9a-f]{24}$/.test(w.work_id)).map(w=>({
   work_id:w.work_id,
   linked_sources:w.linked_sources.map(s=>({
    source_file_id:s.source_file_id,original_sha256:s.sha256

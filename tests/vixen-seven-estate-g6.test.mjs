@@ -94,7 +94,8 @@ test('G6-C separate research candidate cart deduplicates source coordinates, not
   selectionProof:'verified-gesture'});
  assert.equal(second.status,'ADDED_RESEARCH_CANDIDATE');
  assert.equal(cart.inspect().candidate_count,2);
- assert.equal(cart.inspect().canonical_work_count,32);
+ assert.equal(cart.inspect().canonical_work_count,corpus.works.length);
+ assert.equal(cart.inspect().baseline_work_count,32);
  assert.equal(cart.inspect().works_modified,0);
  assert.equal(cart.remove(added.candidate.candidate_id),true);
  assert.equal(cart.inspect().candidate_count,1);

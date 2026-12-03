@@ -9,8 +9,10 @@
 ## 1. Exact Source Identities & Custody Boundaries
 
 The Experiment-A Vixen corpus (`39 Works / 60 manifestations`, `corpus-experiment-a-part1.json`, `part2.json`, `part3.json`) contains:
-- **32 Baseline Works (`BASELINE_32`, `emwork_*`)**: `53` manifestations (`28` Markdown `.md`, `25` extracted PDF `.pdf` text derivatives), including **20 dual-format Works** (12 `SAME_WORK_CONFIRMED`, 8 `SAME_WORK_SUPPORTED` unadjudicated Human Identity Gates `#1–#8`).
-- **7 Admitted Batch-B Works (`BATCH_B_7`, `vixwork_*`)**: `7` extracted PDF text derivatives (`emb_*`).
+- **32 Baseline Works (`BASELINE_32`, `emwork_*`)**: `53` manifestations (**`33` Markdown `.md`**, **`20` extracted PDF `.pdf` text derivatives** — `part1 = 16 MD + 9 PDF = 25`, `part2 = 17 MD + 11 PDF = 28`), including **20 dual-format Works** (12 `SAME_WORK_CONFIRMED`, 8 `SAME_WORK_SUPPORTED` unadjudicated Human Identity Gates `#1–#8`).
+- **7 Admitted Batch-B Works (`BATCH_B_7`, `vixwork_*`)**: `7` extracted PDF text derivatives (`emb_*`, `part3 = 7 PDF`).
+- **Hydrated 39-Work Total (`60` manifestations)**: **`33` Markdown (`.md`) + `27` PDF (`.pdf`) text derivatives**.
+- **BG-11 Provenance Correction**: An earlier draft of this section erroneously recorded the 53 baseline manifestations as `28 Markdown / 25 PDF` (a documentary prose error conflating `part2`'s total `28` manifestations). Direct audit of `corpus-experiment-a-part1.json`, `part2.json`, `part3.json`, and `#vixen-corpus-bundle` confirms **`33 MD + 20 PDF = 53`** in exact agreement with the Eighth Variable Gate V dossier.
 - **Custody Separation (`BG-04`)**:
   - For `.md` manifestations, original source bytes and UTF-8 text body coincide (`declared_source_sha256 === derivative_sha256`).
   - For `.pdf` manifestations, the original binary `.pdf` is held outside client text bodies (`declared_source_sha256 ≠ derivative_sha256`); all browser/Loom measurements operate strictly on the extracted UTF-8 text derivative (`derivative_sha256`), never on the raw PDF layout, figures, equations, or embedded objects.

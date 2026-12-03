@@ -22,7 +22,7 @@ const ROOT=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const SHA=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const assert=(ok,code)=>{if(!ok)throw Error(code)};
 const WORK_IDS=Object.freeze(['emwork_dd9a66eba0e2dde8e29f00f6','emwork_f2c89864337f162e88991e28']);
-const SRCQ='Explore Topologies Quantum Fiction Stranger';
+const SRCQ='Explore Quantum Topology Fiction Stranger';
 const WQ='quantum entanglement';
 const hb=(path)=>createHash('sha256').update(readFileSync(resolve(ROOT,path))).digest('hex');
 const html=()=>readFileSync(resolve(ROOT,'app/encyclopedia/vix-cyb.html'),'utf8');

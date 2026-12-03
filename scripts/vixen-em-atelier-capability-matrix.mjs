@@ -79,6 +79,8 @@ export function buildVixenEmAtelierMatrix(){
    historical_originals_not_checked_out_into_vixen:true
   },
   vixen_documented_performer_source_identity:{
+   baseline_works:works.filter(w=>/^emwork_[a-f0-9]{24}$/.test(w.work_id||'')).length,
+   baseline_manifestations:works.filter(w=>/^emwork_[a-f0-9]{24}$/.test(w.work_id||'')).reduce((n,w)=>n+w.linked_sources.length,0),
    works:works.length,manifestations:works.reduce((n,w)=>n+w.linked_sources.length,0),
    gated_supported_identity_groups:works.filter(w=>w.human_gate_required).length,
    asserted_historical_match_requires_independent_source_read:true,

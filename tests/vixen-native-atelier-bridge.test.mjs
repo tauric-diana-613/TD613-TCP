@@ -249,13 +249,13 @@ test('original SRC versus JavaScript routing exposes known agreement and disagre
  const run=query=>adapters.SRC_ATELIER({
   operation:'src_verified_vixen_original_projective_differential',payload:{work_ids,query}
  });
- const agreed=await run('Explore Emergent Topologies and Quantum Field Mechanics');
+ const agreed=await run('Explore Quantum Topology Research Prompt Formulation');
  const agreement=agreed.original_native_differential.synthetic_query_probe;
  assert.equal(agreement.exact_agreement,true,
   'Matching an exact documented title segment should agree across both methods');
  assert.ok(agreement.original_python.some(x=>x.startsWith(work_ids[1]+'|')),
   'The original SRC method must actually resolve the second Vixen work');
- const divergent=await run('Explore Topologies Quantum Fiction Stranger');
+ const divergent=await run('Explore Quantum Topology Fiction Stranger');
  const differences=divergent.original_native_differential.synthetic_query_probe;
  assert.equal(differences.exact_agreement,false,
   'Original proportional-overlap and JS two-term overlap rules must remain distinguishable');

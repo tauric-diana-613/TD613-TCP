@@ -117,7 +117,7 @@ test('host authorization, foreign Work and source-hash forgery fail closed',asyn
   payload:{work_ids:[ids[0],'emwork_000000000000000000000000'],
    query:'Explore an unregistered work'}
  }),/HELD_FOREIGN_OR_UNREGISTERED_VIXEN_WORK/);
- const base=c.works.map(w=>({
+ const base=c.works.filter(w=>/^emwork_[0-9a-f]{24}$/.test(w.work_id)).map(w=>({
   work_id:w.work_id,title:w.display_title||w.declared_title,
   protocols:w.protocols||[],linked_sources:w.linked_sources.map(s=>({
    source_file_id:s.source_file_id,original_sha256:s.sha256
