@@ -226,7 +226,9 @@ function resolveDependency(importer, specifier) {
 export async function collectDollhouseSources(sourceRoot, options = {}) {
   const profile = options.profile || 'legacy';
   const profileEntrypoints = getProfileEntrypoints(profile);
-  const root = await noSymlinkPath(path.resolve(sourceRoot));
+  const resolvedRoot = path.resolve(sourceRoot);
+  const canonicalRoot = process.platform === 'win32' ? await realpath(resolvedRoot) : resolvedRoot;
+  const root = await noSymlinkPath(canonicalRoot);
   if (await realpath(root) !== root) hold('source root realpath mismatch');
   const collected = new Map();
   const lineage = validateDollhouseSourceCatalogue(await sourceBytes(root, cataloguePath));
@@ -397,7 +399,9 @@ export async function verifyDollhouseKit(directory) {
     archived_original_count: profile === 'native-skills' ? 0 : lineage.summary.archived_original_count, upstream_authenticity_established: false, empirical_credit: 0 };
 }
 
-const invoked = process.argv[1] ? pathToFileURL(path.resolve(process.argv[1])).href : '';
+const invoked = process.argv[1]
+  ? pathToFileURL(process.platform === 'win32' ? await realpath(path.resolve(process.argv[1])).catch(() => path.resolve(process.argv[1])) : path.resolve(process.argv[1])).href
+  : '';
 if (invoked === import.meta.url) {
   try {
     const args = process.argv.slice(2);

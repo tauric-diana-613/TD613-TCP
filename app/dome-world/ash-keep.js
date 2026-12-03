@@ -713,21 +713,26 @@ function downloadJson(filename, value) {
 
 async function exportCapsule() {
   await window.TD613AshConvergence.authorize('EXPORT_CAPSULE');
-  const latestSavePoint = state.savePoints.at(-1);
-  const currentRelease = state.latestRelease;
-  if (!currentRelease) throw new Error('A current Release Receipt is required before Capsule export.');
-  if (!latestSavePoint || latestSavePoint.release_receipt_reference !== currentRelease.receipt_id || latestSavePoint.release_receipt_digest !== currentRelease.receipt_digest || latestSavePoint.release_created_at !== currentRelease.created_at) await makeSavePoint();
+  if (!state.caseMap) throw new Error('Create or open a local case before exporting an encrypted Capsule backup.');
+  let latestSavePoint = state.savePoints.at(-1) || null;
+  const currentRelease = state.latestRelease || null;
+  if (currentRelease && (!latestSavePoint || latestSavePoint.release_receipt_reference !== currentRelease.receipt_id || latestSavePoint.release_receipt_digest !== currentRelease.receipt_digest || latestSavePoint.release_created_at !== currentRelease.created_at)) {
+    await makeSavePoint();
+    latestSavePoint = state.savePoints.at(-1) || null;
+  }
   const passphrase = $('capsulePassphrase').value;
   $('capsuleStatus').textContent = 'Encrypting locally…';
   const capsule = await encryptAshCapsule({
     passphrase,
     caseId: state.caseMap.case_id,
-    savePoint: state.savePoints.at(-1),
+    savePoint: latestSavePoint,
     caseBundle: { caseMap: state.caseMap, roomRules: state.roomRules, routeMemory: state.routeMemory }
   });
   downloadJson(`td613-ash-capsule-${state.caseMap.case_id}.json`, capsule);
   $('capsulePassphrase').value = '';
-  $('capsuleStatus').textContent = 'Encrypted copy exported. Passphrase and key were not stored.';
+  $('capsuleStatus').textContent = currentRelease
+    ? 'Encrypted copy exported. Passphrase and key were not stored.'
+    : 'Encrypted local backup exported (provisional: no external Release Receipt attached). Passphrase and key were not stored.';
 }
 
 async function importCapsule() {

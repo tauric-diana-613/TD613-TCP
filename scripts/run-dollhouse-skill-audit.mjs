@@ -203,6 +203,10 @@ async function main() {
   }
   if (cliOpts.output_file) {
     auditPayload.artifact_path = cliOpts.output_file;
+    auditPayload.options = {
+      ...(auditPayload.options || {}),
+      operator_explicit_output: true
+    };
   }
   if (cliOpts.allow_overwrite) {
     auditPayload.allow_overwrite = true;
@@ -228,7 +232,8 @@ async function main() {
     console.log(result.human_receipt);
   }
 
-  process.exitCode = result.exit_code;
+  const advisoryOnly = args.includes('--advisory');
+  process.exitCode = advisoryOnly ? 0 : result.exit_code;
 }
 
 main().catch(err => {

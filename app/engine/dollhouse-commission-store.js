@@ -604,8 +604,23 @@ function designOperation(context) {
   if (command.action === 'INSPECT_VERSION') return { status: 'FOUND', version };
   if (records.get('version_head', version.lineage_id)?.id !== version.id) return { status: 'STALE' };
   const use = effectiveUse(records, version.operation_id, command.actor, now, sequence - 1, version);
-  if (use.status !== 'PERMITTED') return use;
+  const authorizedWriterSources = () => version.relations
+    .filter(item => item.deliver_to_writer && hasGrant(records, command.actor, 'OBSERVE', item.scope, now))
+    .map(relation => {
+      const evidence = lookup(records, 'evidence', relation.evidence_id);
+      return { relation, evidence, original_base64: lookup(records, 'bytes', evidence.byte_id) };
+    });
+  if (use.status !== 'PERMITTED') {
+    return {
+      ...use,
+      version,
+      writer_sources: authorizedWriterSources(),
+      provisional_inspection_available: true,
+      operational_endorsement: 'HELD'
+    };
+  }
   const sourceHolds = [];
+  let grantDenied = false;
   const constraints = relationConstraints(records, version);
   for (const relation of version.relations) {
     if (!permittedRelation(constraints, relation)) {
@@ -615,10 +630,25 @@ function designOperation(context) {
       sourceHolds.push({ relation_id: relation.id, reason: 'Binding source role disputed' });
     }
     if (relation.deliver_to_writer && !hasGrant(records, command.actor, 'OBSERVE', relation.scope, now)) {
+      grantDenied = true;
       sourceHolds.push({ relation_id: relation.id, reason: 'Writer source unavailable under the current grant' });
     }
   }
-  if (sourceHolds.length) return { ...use, status: 'HELD', authorizes_current_operation: false, blockers: sourceHolds };
+  if (sourceHolds.length) {
+    return {
+      ...use,
+      status: 'HELD',
+      authorizes_current_operation: false,
+      blockers: sourceHolds,
+      grant_denied: grantDenied,
+      ...(grantDenied ? {} : {
+        version,
+        writer_sources: authorizedWriterSources(),
+        provisional_inspection_available: true,
+        operational_endorsement: 'HELD'
+      })
+    };
+  }
 
   if (command.action === 'PREPARE_DESIGN') {
     const writer_sources = version.relations.filter(item => item.deliver_to_writer).map(relation => {

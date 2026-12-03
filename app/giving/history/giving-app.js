@@ -1412,6 +1412,15 @@ function bindEvents() {
       sessionClosed(humanError(error));
     }
   });
+  $('#openPracticeLocalButton')?.addEventListener('click', () => {
+    document.documentElement.dataset.session = 'practice-local';
+    $('#sessionMembrane').hidden = true;
+    $('#operatorShell').hidden = false;
+    const pill = $('#sessionPill');
+    if (pill) pill.textContent = 'fictional practice (local-only)';
+    givingField.update({ sessionOpen: true });
+    document.dispatchEvent(new CustomEvent('td613:giving-practice-load-request'));
+  });
   $('#signOutButton').addEventListener('click', async () => {
     cancelSearch();
     try { await api.closeSession(); } catch (error) {}

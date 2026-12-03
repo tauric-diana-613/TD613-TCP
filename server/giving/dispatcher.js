@@ -211,6 +211,9 @@ export async function givingHandler(req, res, context = {}) {
         'Set-Cookie': created.cookie
       });
     }
+    if (envelope.operation === 'registry.read') {
+      return ok(res, envelope, null, publicRegistry(), {}, cors);
+    }
     if (PUBLIC_OPERATIONS.has(envelope.operation)) throw new GivingError('operation-withheld', 'Public operation route was not resolved', 400);
     session = requireSession(req);
     if (MUTATION_OPERATIONS.has(envelope.operation)) {

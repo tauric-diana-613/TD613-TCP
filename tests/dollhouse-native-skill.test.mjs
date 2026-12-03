@@ -969,7 +969,8 @@ test('TD613 Dollhouse Native Skill & Six-Role Orchestration Test Battery', async
 
     assert.equal(res.exit_code, 1);
     assert.ok(res.machine_receipt.detected_infractions.includes('HOLD_CASE_DOSSIER_CREATION_FAILED'));
-    assert.equal(res.machine_receipt.orchestrator.decision, 'HELD');
+    assert.equal(res.machine_receipt.orchestrator.decision, 'SUPPORTED');
+    assert.equal(res.machine_receipt.overall_decision, 'HELD');
     assert.match(res.human_receipt, /Primary adjudication: SUPPORTED/);
     assert.match(res.human_receipt, /Overall audit disposition: HELD/);
     assert.ok(res.machine_receipt.case_dossier.error);

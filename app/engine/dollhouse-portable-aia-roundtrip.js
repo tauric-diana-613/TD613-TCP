@@ -221,7 +221,8 @@ function requireReturnCandidate(candidate) {
 
 /**
  * Revalidates a returned candidate against origin state. Atlas-style control equality and
- * FADT action-support constancy must both survive before anything may be shown to a human.
+ * FADT action-support constancy must both survive before a proposed action is admitted;
+ * held returns remain inspectable by the human operator without advancing origin state.
  */
 export function revalidateDollhousePortableReturn(packet, candidate) {
   const field = requireSemanticField(packet);
@@ -252,6 +253,9 @@ export function revalidateDollhousePortableReturn(packet, candidate) {
   return freeze({
     schema: DOLLHOUSE_PORTABLE_REVALIDATION_SCHEMA,
     status: pass ? 'PRESENT_TO_HUMAN' : 'HOLD',
+    action_disposition: pass ? 'ADMITTED_FOR_ACTION' : 'HOLD',
+    action_admitted: pass,
+    human_inspectable: true,
     candidate_trusted: false,
     release_authority: false,
     human_closure_required: true,

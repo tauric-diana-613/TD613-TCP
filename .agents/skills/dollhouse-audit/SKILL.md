@@ -110,6 +110,8 @@ Only the TD613 Dollhouse Orchestrator possesses subagent delegation authority.
    Missing specialist senses remain explicitly unexamined (`NOT_EVALUATED` / `INPUT_MISSING`). The Orchestrator emits `HELD_MISSING_OBSERVATION` rather than assuming compliance.
 4. **Strict Authority Boundary:**  
    The Orchestrator produces recommendation and verification records only. It **never** grants release, deployment, merge, or production experimentation authority (`release_authority: false`, `deployment_authority: false`, `human_closure_required: true`).
+5. **Advisory Dissent ≠ Artifact Withholding (Human Authority Restitution):**  
+   A withheld scientific claim, `HELD` disposition, counterexample, or missing observation never authorizes suppressing or concealing the commissioned artifact, research instrument, or preview from the Human Operator. Do not require six-role consensus or complete architectural qualification before delivering disposable research or experimental artifacts; keep epistemic objections visibly attached to the returned receipt while allowing human inspection.
 
 ---
 

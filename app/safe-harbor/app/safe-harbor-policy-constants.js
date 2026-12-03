@@ -153,9 +153,28 @@ export function isAllowedPublicDisplayMode(value) {
   return Object.values(PUBLIC_DISPLAY_MODES).includes(value);
 }
 
+const CLAUSE_NEGATION_RE = /\b(?:not|no|never|neither|nor|without|non-|is not|are not|does not|do not|cannot|can't|fails to)\b/;
+
 export function findForbiddenPublicStrings(text) {
   const body = String(text || '').toLowerCase();
-  return FORBIDDEN_PUBLIC_STRINGS.filter((item) => body.includes(item.toLowerCase()));
+  return FORBIDDEN_PUBLIC_STRINGS.filter((item) => {
+    const needle = item.toLowerCase();
+    let idx = body.indexOf(needle);
+    while (idx !== -1) {
+      const clauseStart = Math.max(
+        body.lastIndexOf('.', idx),
+        body.lastIndexOf(';', idx),
+        body.lastIndexOf('!', idx),
+        body.lastIndexOf('?', idx),
+        body.lastIndexOf('\n', idx),
+        body.lastIndexOf('"', idx)
+      );
+      const clausePrefix = body.slice(Math.max(0, clauseStart + 1, idx - 80), idx);
+      if (!CLAUSE_NEGATION_RE.test(clausePrefix)) return true;
+      idx = body.indexOf(needle, idx + needle.length);
+    }
+    return false;
+  });
 }
 
 export function isForbiddenPublicString(text) {

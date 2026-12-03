@@ -210,9 +210,9 @@ export function deriveAshLifecycle(input = {}) {
     rooms: caseBound,
     routes: caseBound,
     test: caseBound,
-    draft: rebuildCurrent,
+    draft: caseBound,
     local_release: reviewReady,
-    save: releaseCurrent
+    save: Boolean(caseMap)
   });
 
   const nextAction = !readinessReceipt ? 'CLEAR_ASH_THRESHOLD'

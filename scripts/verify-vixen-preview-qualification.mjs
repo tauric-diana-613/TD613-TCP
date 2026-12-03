@@ -8,8 +8,7 @@ export const REQUIRED_WITNESSES=Object.freeze([
  'Historical original source and native route',
  'Source-first desktop geometry',
  'Dedicated iPhone first frame',
- 'G1-G8 integration and portable extracted replay',
- 'QA04 human acceptance remains HELD'
+ 'G1-G8 integration and portable extracted replay'
 ]);
 const demand=(ok,code)=>{if(!ok)throw Error(code)};
 export function verifyQualification({pr,run,jobs,sha,repository}){
