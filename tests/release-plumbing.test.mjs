@@ -27,7 +27,27 @@ const workflowNames = fs.readdirSync(workflowDir)
 for (const fileName of workflowNames) {
   if (authorizedWriteWorkflows.has(fileName)) continue;
   const filePath = path.join(workflowDir, fileName);
-  const content = fs.readFileSync(filePath, 'utf8');
+  let content = fs.readFileSync(filePath, 'utf8').replace(/\r\n/g, '\n');
+  if (fileName === 'td613-ci.yml') {
+    // The operator-authorized source-only refresh may publish exactly its ZIP and checksum.
+    const installer = content.match(/^  dollhouse_installer:\n[\s\S]*?(?=^  [\w-]+:\n)/m)?.[0];
+    assert.ok(installer, 'The Dollhouse installer must have an isolated validation job');
+    assert.match(installer, /github\.ref == 'refs\/heads\/main'/);
+    assert.doesNotMatch(installer, /github\.event_name == 'pull_request'|issue_comment|secrets\.|deploymentEnabled\s*=|vercel@|patch-td613-flight/i);
+    assert.match(installer, /require\("\.\/vercel\.json"\)\.git\?\.deploymentEnabled !== false/);
+    assert.match(installer, /^\s*installer=dollhouse\/install\/TD613-Dollhouse-Installer\.zip$/m);
+    assert.match(installer, /"\$staged" != "\$installer" && "\$staged" != "\$installer\.sha256"/);
+    assert.match(installer, /done < <\(git diff --cached --name-only -z\)/);
+    assert.match(installer, /python3 "\$installer" verify --smoke/);
+    assert.deepEqual((installer.match(/^\s*git (?:add|commit|push)\b[^\n]*/gm) || []).map(line => line.trim()), [
+      'git add -- "$installer" "$installer.sha256"',
+      "git commit -m 'Refresh verified Dollhouse offline installer'",
+      'git push origin HEAD:main',
+    ]);
+    content = content.replace(installer, installer
+      .replace(/^\s*git commit -m 'Refresh verified Dollhouse offline installer'$/m, '')
+      .replace(/^\s*git push origin HEAD:main$/m, ''));
+  }
   for (const pattern of forbiddenExecutablePatterns) {
     assert.equal(
       pattern.test(content),

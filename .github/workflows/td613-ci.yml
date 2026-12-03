@@ -65,7 +65,7 @@ jobs:
           source="$(python3 -c 'import json,sys,zipfile; print(json.loads(zipfile.ZipFile(sys.argv[1]).read("PACK-MANIFEST.json"))["source"]["revision"])' "$installer" 2>/dev/null || true)"
           if [[ "$VALIDATION_EVENT" == 'push' && "$source" =~ ^[0-9a-f]{40}$ ]] &&
              git cat-file -e "$source^{commit}" &&
-             git diff --quiet "$source" HEAD -- AGENTS.md DOLLHOUSE.md APERTURE.md ATLAS.md FADT.md PEDAGOGUE.md \
+             git diff --quiet "$source" HEAD -- .github/workflows/td613-ci.yml AGENTS.md DOLLHOUSE.md APERTURE.md ATLAS.md FADT.md PEDAGOGUE.md \
                .agents/agents .agents/skills dollhouse/README.md dollhouse/lineage \
                ':(exclude)dollhouse/lineage/originals' docs/DOLLHOUSE_COMMISSION_RECORD.md \
                docs/research app scripts dollhouse/install \
@@ -89,6 +89,7 @@ jobs:
           set -euo pipefail
           installer=dollhouse/install/TD613-Dollhouse-Installer.zip
           node tests/workflow-estate.test.mjs
+          node tests/release-plumbing.test.mjs
           python3 dollhouse/install/build.py --output "$installer" --refresh
           python3 "$installer" verify --smoke
       - name: Publish the verified ZIP and checksum
@@ -96,8 +97,15 @@ jobs:
         run: |
           set -euo pipefail
           installer=dollhouse/install/TD613-Dollhouse-Installer.zip
+          node -e 'if (require("./vercel.json").git?.deploymentEnabled !== false) process.exit(1)'
           git add -- "$installer" "$installer.sha256"
           if git diff --cached --quiet; then exit 0; fi
+          while IFS= read -r -d '' staged; do
+            if [[ "$staged" != "$installer" && "$staged" != "$installer.sha256" ]]; then
+              echo "Unexpected staged path for Dollhouse publication: $staged" >&2
+              exit 1
+            fi
+          done < <(git diff --cached --name-only -z)
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -m 'Refresh verified Dollhouse offline installer'
