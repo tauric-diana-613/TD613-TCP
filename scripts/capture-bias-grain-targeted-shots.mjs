@@ -44,11 +44,15 @@ try {
   await p.waitForTimeout(250);
   await p.screenshot({ path: path.join(outDir, '05_podium_entrance.png') });
 
-  // 6. Human Podium (expanded Title-Convention Advisory)
+  // 6. Human Podium (active Maestro collaboration session with source trail + contextual naming notes)
   await p.goto(`${BASE}/vix-cyb/human-podium.html`, { waitUntil: 'networkidle' });
+  await p.waitForSelector('[data-vma-role="MAESTRO"]');
+  await p.locator('[data-vma-role="MAESTRO"]').click();
+  await p.locator('#vmaStart').click();
+  await p.waitForSelector('#vmaPlayPanel:not([hidden])');
   await p.waitForSelector('#vmaTitleConventionAdvisory');
-  await p.locator('#vmaTitleConventionAdvisory > summary').click();
-  await p.locator('#vmaTitleConventionAdvisory').scrollIntoViewIfNeeded();
+  await p.evaluate(() => window.scrollTo(0, 0));
+  await p.waitForTimeout(250);
   await p.screenshot({ path: path.join(outDir, '06_human_podium_title_advisory.png') });
   await p.close();
 

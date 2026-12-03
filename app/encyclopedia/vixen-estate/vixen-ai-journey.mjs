@@ -193,6 +193,8 @@ export function mountVixenAiJourney(host=by('vixenAiJourney')){
    }),'vma-choice'));
   }
   const sources=by('vmaSources');sources.replaceChildren(node('h4','vma-section-title','The source trail'));
+  const titleReport=inspectTitleConventionFlags(corpus.works);
+  const flagByWorkId=new Map(titleReport.flags.map(f=>[f.work_id,f]));
   const list=handoff?.source_candidates||[];
   if(!list.length)sources.append(node('p','vma-muted','A source trail appears when the journey opens.'));
   for(const w of list.slice(0,4)){
@@ -203,6 +205,13 @@ export function mountVixenAiJourney(host=by('vixenAiJourney')){
     node('h5','',w.title));
    if(filesLine)box.append(node('p','vma-source-files','Received: '+filesLine));
    box.append(node('p','',w.provenance_reason?.join(' · ')||'Recorded source awaiting further examination'));
+   const titleFlag=flagByWorkId.get(w.work_id);
+   if(titleFlag){
+    box.append(node('p','vma-muted',
+     'Naming note (original preserved): '+
+     (titleFlag.suggested_display_title?`suggested display "${titleFlag.suggested_display_title}" — `:'')+
+     titleFlag.reasons.join('; ')));
+   }
    const row=node('div','vma-inline');
    row.append(button('Read the work',()=>{
       const opened=window.VixenReference?.openWork?.(w.work_id);
@@ -250,6 +259,24 @@ export function mountVixenAiJourney(host=by('vixenAiJourney')){
     (actuallyChecked.length?actuallyChecked.map(title).join(' · '):'None qualified on this turn')+'. '+
     (followedRival?'The guide checked a different work for its countertest. ':'')+
     'A selection, a catalog check, and a full-text reading are different evidence.'));
+  }
+  if(titleReport.flagged_count>0){
+   const det=node('details','vma-title-advisory');
+   det.id='vmaTitleConventionAdvisory';
+   det.append(node('summary','',`Title-convention notes (${titleReport.flagged_count} optional display suggestion${titleReport.flagged_count===1?'':'s'} · original titles preserved)`));
+   det.append(node('p','vma-muted','Collaborative advisory only — every original recorded title and source filename stays untouched unless explicitly approved by a human operator.'));
+   const ul=node('ul','vma-title-advisory-list');
+   for(const flag of titleReport.flags){
+    const li=node('li','vma-title-advisory-item');
+    li.append(
+     node('strong','',flag.original_title),
+     node('span','vma-muted',flag.suggested_display_title?` → suggested display: ${flag.suggested_display_title}`:' · optional subtitle note'),
+     node('small','vma-muted',' — '+flag.reasons.join('; ')+` (file: ${flag.original_filename})`)
+    );
+    ul.append(li);
+   }
+   det.append(ul);
+   sources.append(det);
   }
   const tasks=by('vmaMissions');tasks.replaceChildren(node('h4','vma-section-title','Field missions · all optional'));
   for(const q of handoff?.quests||[]){
@@ -581,25 +608,6 @@ export function mountVixenAiJourney(host=by('vixenAiJourney')){
    restoreBanner.hidden=true;
    announce('Paused Podium session discarded. Notes remain OFF.');
   });
- }
- const titleReport=inspectTitleConventionFlags(corpus.works);
- if(titleReport.flagged_count>0&&!host.querySelector('#vmaTitleConventionAdvisory')){
-  const det=node('details','vma-title-advisory');
-  det.id='vmaTitleConventionAdvisory';
-  det.append(node('summary','',`Podium title-convention advisory (${titleReport.flagged_count} optional display suggestion${titleReport.flagged_count===1?'':'s'} · original titles preserved)`));
-  det.append(node('p','vma-muted','Advisory only — every original recorded title and source filename stays untouched unless explicitly approved by a human operator.'));
-  const ul=node('ul','vma-title-advisory-list');
-  for(const flag of titleReport.flags){
-   const li=node('li','vma-title-advisory-item');
-   li.append(
-    node('strong','',flag.original_title),
-    node('span','vma-muted',flag.suggested_display_title?` → suggested display: ${flag.suggested_display_title}`:' · optional subtitle note'),
-    node('small','vma-muted',' — '+flag.reasons.join('; ')+` (file: ${flag.original_filename})`)
-   );
-   ul.append(li);
-  }
-  det.append(ul);
-  host.append(det);
  }
  return api;
 }
