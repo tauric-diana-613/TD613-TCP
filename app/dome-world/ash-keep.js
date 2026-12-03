@@ -716,7 +716,7 @@ async function exportCapsule() {
   if (!state.caseMap) throw new Error('Create or open a local case before exporting an encrypted Capsule backup.');
   let latestSavePoint = state.savePoints.at(-1) || null;
   const currentRelease = state.latestRelease || null;
-  if (currentRelease && (!latestSavePoint || latestSavePoint.release_receipt_reference !== currentRelease.receipt_id || latestSavePoint.release_receipt_digest !== currentRelease.receipt_digest || latestSavePoint.release_created_at !== currentRelease.created_at)) {
+  if (!latestSavePoint || (currentRelease && (latestSavePoint.release_receipt_reference !== currentRelease.receipt_id || latestSavePoint.release_receipt_digest !== currentRelease.receipt_digest || latestSavePoint.release_created_at !== currentRelease.created_at))) {
     await makeSavePoint();
     latestSavePoint = state.savePoints.at(-1) || null;
   }
