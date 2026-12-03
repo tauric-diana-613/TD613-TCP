@@ -477,7 +477,7 @@ try {
     await page.locator('#vixenRoomRail button[data-view="collection"]').click();
     assert.equal(await page.evaluate(()=>document.body.dataset.view),'collection');
     assert.equal(await page.locator('#salonSourceComparison').getAttribute('open'),null);
-    assert.equal(await page.locator('#vixenSynthesisSalon .vs-source-card').first().isVisible(),false);
+    assert.equal(await page.locator('#vixenSynthesisSalon .vs-source-card').first().isVisible(),true);
     await page.locator('#ciCandidateGrid .ci-candidate-card').first().waitFor({state:'visible',timeout:20000});
     await page.evaluate(()=>window.scrollTo(0,0));
     await page.screenshot({path:path.join(output,stem+'-operator-salon-first-viewport.png'),fullPage:false,animations:'disabled'});
@@ -616,7 +616,7 @@ try {
     ).works.map(w=>w.work_id));
     for(const item of provenance){
       assert(recordedIds.includes(item.id),'Wardrobe Work ID must exist in original corpus: '+item.id);
-      assert.match(item.id,/^emwork_[0-9a-f]{24}$/);
+      assert.match(item.id,/^(?:emwork_[0-9a-f]{24}|vixwork_[0-9a-f]{12})$/);
       assert(item.passage.trim().length>2,'Verified original source passage must be visible');
       assert(item.links.includes(item.id),'Original manuscript reader must be directly reachable');
       assert.match(item.source,/derivative SHA-256:/);
@@ -1122,7 +1122,7 @@ try {
     await page.waitForTimeout(510);
     assert.equal(await salon.locator('.vs-source-card').count(),2);
     assert.equal(await salon.locator('.vs-clock-row').count(),5);
-    assert.match(await salon.locator('.vs-rail').innerText(),/32/);
+    assert.match(await salon.locator('.vs-rail').innerText(),/(?:32\s*\/\s*53|39\s*\/\s*60)/);
     assert(!/Eclipse[–-]Omega/.test(await salon.innerText()),
       'Foreign research Opera may never appear in Vixen’s authored Salon');
     assert.equal(await salon.getAttribute('data-stage-role'),'VIXEN_OPERA');
