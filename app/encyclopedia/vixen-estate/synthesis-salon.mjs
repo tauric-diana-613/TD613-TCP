@@ -11,6 +11,7 @@ import {CARRIERS} from './observatory-foundry-kernel.mjs';
 import {mountSalonVeil,VEIL_CONTRACT} from './vixen-salon-light.mjs';
 import {SALON_COMPOSITOR,mountFoldedCuirass,CUIRASS_CONTRACT} from './vixen-folded-cuirass.mjs';
 import {measureCoutureBeats} from './vixen-beat-radiometry-rgi15.mjs';
+import {mountBiasGrainSeam} from './vixen-bias-grain-loom.mjs';
 
 const mk=(tag,cl,text)=>{
  const el=document.createElement(tag);
@@ -55,7 +56,7 @@ function makeSelectSource(work,selected,changed){
   selected,changed);
 }
 const trackName=tr=>tr.title.replace(/^Track [A-F] · /,'');
-export function mountVixenSynthesisSalon({host=document.getElementById('vixenSynthesisSalon'),corpus}={}){
+export function mountVixenSynthesisSalon({host=document.getElementById('vixenSynthesisSalon'),corpus,enableBiasGrain=true,biasGrainOptions={}}={}){
  if(!host)return Object.freeze({mounted:false,reason:'NO_SALON_HOST'});
  if(!corpus){
   try{corpus=JSON.parse(document.getElementById('vixen-corpus-bundle')?.textContent||'null')}
@@ -95,6 +96,12 @@ export function mountVixenSynthesisSalon({host=document.getElementById('vixenSyn
   return verifiedBodies.get(sourceId);
  }
  let veilHandle=null;
+ const persistentGrainSeam=enableBiasGrain?mk('section','vs-bias-grain-seam'):null;
+ if(persistentGrainSeam){
+  persistentGrainSeam.id='vixenBiasGrainSeam';
+  persistentGrainSeam.setAttribute('aria-label','Operative Bias Grain pattern table and thread passageway');
+ }
+ let grainSeamHandle=null;
  const opticalClock={time:0};
  const folded=SALON_COMPOSITOR==='FOLDED_CHROME';
  const persistentVeil=mk('canvas',folded?'vs-cuirass-canvas':'vs-luminous-canvas');
@@ -291,7 +298,7 @@ export function mountVixenSynthesisSalon({host=document.getElementById('vixenSyn
   append(nowWhyExact,
    mk('span','vs-nwe-item',`NOW · Select two Works & encounter direction (${state.route==='A_B'?'I ▷ II':'II ▷ I'})`),
    mk('span','vs-nwe-item','WHY · Order alters question framing without merging custody'),
-   mk('span','vs-nwe-item','EXACT · Unratified question only · Authorship UNRESOLVED · Credit 0')
+   mk('span','vs-nwe-item','EXACT · Unratified question only · Original manuscript attribution preserved · Credit 0')
   );
   append(words,eyebrow,title,description,nowWhyExact);
   if(folded){
@@ -299,7 +306,7 @@ export function mountVixenSynthesisSalon({host=document.getElementById('vixenSyn
   }else append(head,veil,words,veilCaption);
   const index=mk('div','vs-rail');
   append(index,
-   atlasCell('ORIGINAL WORKS','32 / 53 manifestations'),
+   atlasCell('ORIGINAL WORKS','39 / 60 manifestations'),
    atlasCell('BILATERAL GATES','8 · Unadjudicated'),
    atlasCell('METHODS','21 · Documentary'),
    atlasCell('FIELD TRACKS','6 · Prospective')
@@ -320,7 +327,7 @@ export function mountVixenSynthesisSalon({host=document.getElementById('vixenSyn
     })),w.work_id,v=>chooseWork(i,v)),
     mk('h3','vs-work-title',titleText(w)),
     paragraph('Received filename: '+(src?.original_filename||w.work_id)+' ('+(w.linked_sources.length)+' manifestation'+(w.linked_sources.length===1?'':'s')+' · '+(isPdfSrc?'extracted PDF text derivative; binary .pdf unavailable':'authentic Markdown')+')','vs-received-filename'),
-    paragraph('Recorded source title · not a synthesis candidate · authorship unresolved','vs-title-provenance'),
+    paragraph('Recorded source title · not a synthesis candidate · Attribution: '+(w.authorship||'Recorded manuscript'),'vs-title-provenance'),
     makeSelectSource(w,state.sources[i],v=>pickSource(i,v))
    );
    const manuscript=mk('div','vs-manuscript-body');
@@ -433,8 +440,22 @@ export function mountVixenSynthesisSalon({host=document.getElementById('vixenSyn
   );
   const seamWrap=mk('div','vs-seam-wrap');
   append(seamWrap,seam,
-   paragraph('Encounter order is non-commutative: reading Work I before Work II frames a different counterfactual than Work II before Work I, while both source digests remain unchanged.','vs-seam-caption')
+   paragraph('Encounter order is non-commutative: reading Work I before Work II frames a different counterfactual than Work II before Work I, while both source digests remain unchanged.','vs-seam-caption'),
+   persistentGrainSeam
   );
+  if(persistentGrainSeam){
+   if(!grainSeamHandle){
+    grainSeamHandle=mountBiasGrainSeam(persistentGrainSeam,{
+     ...biasGrainOptions,
+     onFlipOrder:()=>setRoute(state.route==='A_B'?'B_A':'A_B')
+    });
+   }
+   grainSeamHandle.sync({
+    workIdA:state.works[0],workIdB:state.works[1],
+    sourceIdA:state.sources[0],sourceIdB:state.sources[1],
+    route:state.route
+   });
+  }
   const offer=mk('div','vs-program');
   append(offer,
    paragraph('THE OPERA · SELECT THE QUESTION, NEVER THE ANSWER','vs-eyebrow'),
@@ -885,7 +906,8 @@ export function mountVixenSynthesisSalon({host=document.getElementById('vixenSyn
   rest,resume,
   phase:()=>state.resting?'REST':state.result?'PROPOSED':'NOTICE',
   opticalStatus:()=>veilHandle?.getStatus?.()||null,
-  dispose:()=>veilHandle?.dispose?.()
+  grainSeam:()=>grainSeamHandle,
+  dispose:()=>{veilHandle?.dispose?.();grainSeamHandle?.destroy?.();}
  });
 }
 if(typeof document!=='undefined')mountVixenSynthesisSalon();

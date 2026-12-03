@@ -40,7 +40,7 @@ export function mountVixenComparativeFieldTrial(host=$('vmaComparativeFieldLab')
  let corpus;
  try{
   corpus=JSON.parse($('vixen-corpus-bundle').textContent);
-  if(corpus.works?.length!==32||corpus.works.reduce((n,w)=>n+w.linked_sources.length,0)!==53)
+  if(corpus.works?.length!==39||corpus.works.reduce((n,w)=>n+w.linked_sources.length,0)!==60)
    throw Error('CENSUS_DRIFT');
  }catch(_){host.textContent='Research comparison held · source catalogue could not be qualified.';return {mounted:false}}
  const state={phase:'SETUP',busy:false,round:0,run:null,documents:null,

@@ -71,19 +71,19 @@ const deepFreeze=o=>{
 };
 const lookup=(xs,id,key)=>xs.find(x=>x[key]===id);
 const title=w=>w.display_title||w.declared_title||w.work_id;
-const validWork=w=>Boolean(w?.work_id&&Array.isArray(w.linked_sources)&&w.authorship==='UNRESOLVED');
+const validWork=w=>Boolean(w?.work_id&&Array.isArray(w.linked_sources)&&typeof w.authorship==='string'&&w.authorship.trim().length>0&&!/CERTIFIED_BY_MODEL/i.test(w.authorship));
 export function checkSalonCorpus(corpus){
  invariant(corpus&&typeof corpus==='object','MISSING_VIXEN_ARCHIVE');
- invariant(Array.isArray(corpus.works)&&corpus.works.length===32,'VIXEN_32_WORK_CENSUS_REQUIRED');
- invariant(corpus.works.reduce((n,w)=>n+w.linked_sources.length,0)===53,'VIXEN_53_SOURCE_CENSUS_REQUIRED');
+ invariant(Array.isArray(corpus.works)&&corpus.works.length===39,'VIXEN_39_WORK_CENSUS_REQUIRED');
+ invariant(corpus.works.reduce((n,w)=>n+w.linked_sources.length,0)===60,'VIXEN_60_SOURCE_CENSUS_REQUIRED');
  invariant(corpus.works.every(validWork),'VIXEN_AUTHORED_SOURCE_STATUS_MISSING');
- invariant(new Set(corpus.works.map(w=>w.work_id)).size===32,'VIXEN_SOURCE_DUPLICATE');
+ invariant(new Set(corpus.works.map(w=>w.work_id)).size===39,'VIXEN_SOURCE_DUPLICATE');
  invariant(Array.isArray(corpus.human_gates)&&corpus.human_gates.length===8,'VIXEN_EIGHT_UNADJUDICATED_GATES_REQUIRED');
  invariant(corpus.human_gates.every(g=>g.default_state==='UNADJUDICATED_PAIR'),'HUMAN_GATE_PROMOTION_REFUSED');
  invariant(Array.isArray(corpus.instruments)&&corpus.instruments.length===21,'VIXEN_21_INSTRUMENT_CENSUS_REQUIRED');
  invariant(Array.isArray(corpus.giveback_tracks)&&corpus.giveback_tracks.length===6,'VIXEN_SIX_GIVEBACK_TRACKS_REQUIRED');
  return deepFreeze({
-  works:32,manifestations:53,human_gates:8,instruments:21,giveback_tracks:6,
+  works:39,manifestations:60,human_gates:8,instruments:21,giveback_tracks:6,
   source_class:'EXPERIMENT_A_PREVIEW_COMPANION_AUTHORIZED',
   original_source_bodies:'EXPERIMENT_A_PREVIEW_AUTHORIZED'
  });
@@ -502,7 +502,7 @@ export function composeSalonPlan(corpus,input={}){
    empirical_acquisition_credit:0
   },
   authority:SYNTHESIS_AUTHORITY,
-  source_census:{works:32,manifestations:53,human_gates:8,instruments:21,giveback_tracks:6}
+  source_census:{works:39,manifestations:60,human_gates:8,instruments:21,giveback_tracks:6}
  };
  return deepFreeze(receipt);
 }

@@ -9,6 +9,7 @@ import {
  readPodiumExcursionSnapshot,savePodiumExcursionSnapshot,clearPodiumExcursionSnapshot,
  readSalonManifestoDraft,saveSalonManifestoDraft
 } from './vixen-shared-session-bridge.mjs';
+import {inspectTitleConventionFlags} from '../reference/vixen-podium.mjs';
 const by=id=>document.getElementById(id);
 const node=(tag,cls='',text='')=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;return e};
 const button=(label,fn,cls='vma-btn')=>{const e=node('button',cls,label);e.type='button';e.onclick=fn;return e};
@@ -39,7 +40,7 @@ export function mountVixenAiJourney(host=by('vixenAiJourney')){
  let corpus;
  try{
   corpus=JSON.parse(by('vixen-corpus-bundle').textContent);
-  if(corpus.works.length!==32)throw Error('CENSUS_UNVERIFIED');
+  if(corpus.works.length!==39)throw Error('CENSUS_UNVERIFIED');
  }catch(_){host.replaceChildren(node('p','vma-failure','The local catalogue is unavailable; research guidance is held.'));return {mounted:false}}
  const directConsent=Symbol('DIRECT_VISITOR_NOTES_OPT_IN');
  let podiumPromise=null,role=null,active=false,busy=false,pendingQuest=null,lastArchive=null,lastNotes=null;
@@ -580,6 +581,25 @@ export function mountVixenAiJourney(host=by('vixenAiJourney')){
    restoreBanner.hidden=true;
    announce('Paused Podium session discarded. Notes remain OFF.');
   });
+ }
+ const titleReport=inspectTitleConventionFlags(corpus.works);
+ if(titleReport.flagged_count>0&&!host.querySelector('#vmaTitleConventionAdvisory')){
+  const det=node('details','vma-title-advisory');
+  det.id='vmaTitleConventionAdvisory';
+  det.append(node('summary','',`Podium title-convention advisory (${titleReport.flagged_count} optional display suggestion${titleReport.flagged_count===1?'':'s'} · original titles preserved)`));
+  det.append(node('p','vma-muted','Advisory only — every original recorded title and source filename stays untouched unless explicitly approved by a human operator.'));
+  const ul=node('ul','vma-title-advisory-list');
+  for(const flag of titleReport.flags){
+   const li=node('li','vma-title-advisory-item');
+   li.append(
+    node('strong','',flag.original_title),
+    node('span','vma-muted',flag.suggested_display_title?` → suggested display: ${flag.suggested_display_title}`:' · optional subtitle note'),
+    node('small','vma-muted',' — '+flag.reasons.join('; ')+` (file: ${flag.original_filename})`)
+   );
+   ul.append(li);
+  }
+  det.append(ul);
+  host.append(det);
  }
  return api;
 }

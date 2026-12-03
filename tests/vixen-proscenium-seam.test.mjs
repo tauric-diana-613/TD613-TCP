@@ -35,7 +35,8 @@ test('Source-first Salon owns the research question, candidate scoring and conje
  assert(!salon.querySelector('#vixenAiJourney'),'AI Journey moved out of Salon into dedicated Podium');
  assert(!one('#vixenAiJourney'),'Dedicated Human Podium lives in separate document human-podium.html');
  assert(humanPodiumDom.window.document.querySelector('#view-podium #vixenAiJourney'),'Standalone Human Podium hosts AI Journey');
- assert(salon.querySelector('#salonSourceComparison:not([open]) #vixenSynthesisSalon'));
+ assert(salon.querySelector('#vixenSynthesisSalon'));
+ assert(!salon.querySelector('#salonSourceComparison #vixenSynthesisSalon'));
  assert(!one('#view-works #ciCandidateGrid'));
  assert(!salon.querySelector('#worksListContainer'));
  assert(salon.querySelector('#ciCandidateGrid').compareDocumentPosition(salon.querySelector('#salonSourceComparison')) & dom.window.Node.DOCUMENT_POSITION_FOLLOWING);
@@ -99,11 +100,11 @@ test('Research data and immutable performer boundaries remain intact',()=>{
  const corpusScript=one('#vixen-corpus-bundle');
  assert(corpusScript);
  const corpus=JSON.parse(corpusScript.textContent);
- assert.equal(corpus.works.length,32);
+ assert.equal(corpus.works.length,39);
  assert.equal(corpus.instruments.length,21);
  assert.equal(corpus.human_gates.length,8);
  assert.equal(corpus.giveback_tracks.length,6);
- assert.equal(corpus.works.every(w=>w.authorship==='UNRESOLVED'),true);
+ assert.equal(corpus.works.every(w=>typeof w.authorship==='string'&&w.authorship.length>0&&w.authorship!=='UNRESOLVED'),true);
  assert.equal(one('#vixenSynthesisSalon').getAttribute('data-stage-role'),'VIXEN_OPERA');
  assert.equal(one('#view-operator').querySelectorAll('[data-stage-role="PERFORMER"]').length,0);
 });

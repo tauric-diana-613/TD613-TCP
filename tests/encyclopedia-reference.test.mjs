@@ -120,8 +120,8 @@ test('Vixen Encyclopedia preserves sovereign Opera, named Performers, and separa
  assert(manifestMatch,'Current Vixen manifest must exist');
  const m=JSON.parse(manifestMatch[1]);
  assert.equal(m.route,'/encyclopedia/vix-cyb.html');
- assert.equal(m.source_vixen.works,32);
- assert.equal(m.source_vixen.manifestations,53);
+ assert.equal(m.source_vixen.works,39);
+ assert.equal(m.source_vixen.manifestations,60);
  assert.equal(m.source_vixen.unadjudicated_gates,8);
  assert.equal(m.source_vixen.instruments,21);
  assert.equal(m.source_vixen.role,'OPERA');
@@ -264,10 +264,10 @@ test('Vixen native jsdom journey: NOTICE→ACT→documentary observation→NAME�
   assert.equal(app.phase(),'NOTICE');
   assert.equal(app.crossOperaWarrants(),0);
  assert(!rootEl.textContent.includes('The Research Membrane'),'The unrelated generic crossing UI must not survive');
-  assert.equal(rootEl.querySelectorAll('.vxe-work-selector option').length,32);
+  assert.equal(rootEl.querySelectorAll('.vxe-work-selector option').length,39);
   assert.equal(rootEl.querySelectorAll('.vxe-estate').length,2);
   assert(rootEl.textContent.includes(corpus.works[0].linked_sources[0].original_filename));
- assert(rootEl.textContent.includes('Authorship: UNRESOLVED'),'same-Work relationship must never imply author identity closure');
+ assert(rootEl.textContent.includes('Authorship: '+corpus.works[0].authorship),'same-Work relationship must preserve recorded original attribution');
  assert(!rootEl.textContent.includes('The Documentary Score'),'superseded generic display title excluded');
   assert(rootEl.textContent.includes(corpus.works[0].linked_sources[1].original_filename));
   assert(!rootEl.querySelector('.vxe-hit'));

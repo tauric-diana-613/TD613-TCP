@@ -20,9 +20,9 @@ const input={
  route_order:'A_B',lag_ticks:35,question:'What fails when the independent source is never observed?'
 };
 const run=(intent,params)=>({schema:PODIUM_SCHEMA,intent,params});
-test('32/53/8/21/6 source census and pre-existing eight human gates cannot be silently rewritten',()=>{
+test('39/60/8/21/6 source census and pre-existing eight human gates cannot be silently rewritten',()=>{
  const x=checkSalonCorpus(corpus);
- assert.deepEqual(x,{works:32,manifestations:53,human_gates:8,instruments:21,giveback_tracks:6,
+ assert.deepEqual(x,{works:39,manifestations:60,human_gates:8,instruments:21,giveback_tracks:6,
   source_class:'EXPERIMENT_A_PREVIEW_COMPANION_AUTHORIZED',original_source_bodies:'EXPERIMENT_A_PREVIEW_AUTHORIZED'});
  const tampered=structuredClone(corpus);tampered.human_gates[0].default_state='HYP_MERGED';
  assert.throws(()=>checkSalonCorpus(tampered),/HUMAN_GATE_PROMOTION_REFUSED/);
@@ -38,7 +38,7 @@ test('two Vixen performers and one documentary method produce a held falsifiable
  assert.equal(r.source_coordinates[0].work_id,input.work_ids[0]);
  assert.equal(r.source_coordinates[1].work_id,input.work_ids[1]);
  assert.equal(r.source_coordinates[0].source_content_verified,false);
- assert.equal(r.source_coordinates[1].authorship,'UNRESOLVED');
+ assert.equal(r.source_coordinates[1].authorship,'Em · Vixen Cybernetics (original corpus)');
  assert.equal(r.source_coordinates[0].declared_source_sha256,
   corpus.works[0].linked_sources[0].sha256);
  assert.equal(r.hypothesis_class,'FALSIFIABLE_PROPOSAL_NOT_EVIDENCE');
@@ -292,9 +292,9 @@ test('Recorded title remains source-owned while candidates reject an Architectur
  const recorded=corpus.works.find(x=>x.work_id==='emwork_085223e721130117f5510975');
  assert(recorded,'Algedonic work must be present in original Experiment-A catalogue');
  assert.equal(recorded.display_title,
-  'The Architecture of Control: A Cybernetic Synthesis of Biological Homeostasis, Organizational Viability, and Agentic AI Resilience');
+  'Algedonic Systems Deep Research');
  assert.equal(recorded.linked_sources[0].original_filename,'Algedonic Systems Deep Research.pdf');
- assert.equal(recorded.authorship,'UNRESOLVED');
+ assert.equal(recorded.authorship,'Em · Vixen Cybernetics (original corpus)');
  const scenarios=[
   {candidateLimit:20},
   {candidateLimit:20,operatorQuestion:'Do two independent clocks refute a cached witness?'},
@@ -326,7 +326,7 @@ test('Human-facing Salon explicitly differentiates immutable Work title and prop
   const mounted=mountVixenSynthesisSalon({corpus});
   assert.equal(mounted.mounted,true);
   const original=dom.window.document.querySelector('.vs-source-card');
-  assert.match(original.querySelector('.vs-work-title').textContent,/^The Architecture of Control:/);
+  assert.match(original.querySelector('.vs-work-title').textContent,/^Algedonic Systems Deep Research/);
   assert.match(original.querySelector('.vs-source-tag').textContent,/EXTERNAL SOURCE DOCUMENT/);
   assert.match(original.querySelector('.vs-title-provenance').textContent,
    /not a synthesis candidate/i);

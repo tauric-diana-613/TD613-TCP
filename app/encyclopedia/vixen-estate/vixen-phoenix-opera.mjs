@@ -357,8 +357,10 @@ export function mountVixenPhoenixOpera({
           <div class="vx-phx-cadence-metrics" id="vxPhxCadenceMetrics" aria-live="polite"></div>
         </div>
       </div>`;
-    const studioTop = inquiryInner.querySelector('.bc-salon-top-studio');
-    if (studioTop) studioTop.after(diapason);
+    const salonPagePad = doc.querySelector('#view-collection .page-pad');
+    const draft = salonPagePad?.querySelector('#bcBiasDraft');
+    if (draft) draft.before(diapason);
+    else if (salonPagePad) salonPagePad.append(diapason);
     else inquiryInner.append(diapason);
 
     diapason.querySelectorAll('[data-dd-inst]').forEach((btn) => {

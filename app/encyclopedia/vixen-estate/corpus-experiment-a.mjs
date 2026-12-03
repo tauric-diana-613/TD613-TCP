@@ -308,7 +308,9 @@ export async function loadJsonSibling(filename, {
 
 export async function loadExperimentAShard(shardNum, opts = {}) {
   const s = String(shardNum ?? '').trim().toLowerCase();
-  const n = (Number(shardNum) === 2 || s === '2' || s === 'part2') ? 2 : 1;
+  const n = (Number(shardNum) === 3 || s === '3' || s === 'part3')
+    ? 3
+    : ((Number(shardNum) === 2 || s === '2' || s === 'part2') ? 2 : 1);
   return loadJsonSibling(`corpus-experiment-a-part${n}.json`, {
     expectedSchema: 'td613.vixen.experiment-a-corpus-shard/v1',
     ...opts
@@ -316,7 +318,9 @@ export async function loadExperimentAShard(shardNum, opts = {}) {
 }
 
 export function shardForWorkIndex(workIndex) {
-  return Number(workIndex) >= 16 ? 2 : 1;
+  const idx = Number(workIndex);
+  if (idx >= 32) return 3;
+  return idx >= 16 ? 2 : 1;
 }
 
 function projectExperimentACustodyForBody(record, opts = {}) {
@@ -360,9 +364,17 @@ async function verifyBodyRecordIntegrity(record) {
 
 export async function loadExperimentABodyBySourceId(sourceFileId, { hintShard = null, ...opts } = {}) {
   if (!sourceFileId) return null;
-  const order = Number(hintShard) === 2 ? [2, 1] : [1, 2];
+  const order = (Number(hintShard) === 3 || String(sourceFileId).startsWith('emb_'))
+    ? [3, 1, 2]
+    : (Number(hintShard) === 2 ? [2, 1, 3] : [1, 2, 3]);
   for (const sNum of order) {
-    const shard = await loadExperimentAShard(sNum, opts);
+    let shard = null;
+    try {
+      shard = await loadExperimentAShard(sNum, opts);
+    } catch (err) {
+      if (sNum === 3) continue;
+      throw err;
+    }
     if (shard?.sources && shard.sources[sourceFileId]) {
       const rec = await verifyBodyRecordIntegrity(shard.sources[sourceFileId]);
       return projectExperimentACustodyForBody(rec, opts);
@@ -610,9 +622,10 @@ export async function exactSearchInExperimentAShards(query, {
     };
   }
 
-  const [part1, part2] = await Promise.all([
+  const [part1, part2, part3] = await Promise.all([
     loadExperimentAShard(1, { baseUrl }),
-    loadExperimentAShard(2, { baseUrl })
+    loadExperimentAShard(2, { baseUrl }),
+    loadExperimentAShard(3, { baseUrl }).catch(() => null)
   ]);
 
   const querySha = await computeSha256HexAsync(qBytes);
@@ -620,6 +633,7 @@ export async function exactSearchInExperimentAShards(query, {
   const candidates = [
     ...Object.values(part1?.sources || {}),
     ...Object.values(part2?.sources || {}),
+    ...Object.values(part3?.sources || {}),
     ...Object.values(part2?.instruments || {}).map((inst) => ({
       ...inst,
       source_file_id: inst.instrument_id,

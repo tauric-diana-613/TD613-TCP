@@ -1,0 +1,19 @@
+# Salon Couture Instruments Handoff & Architecture Map
+
+Human artistic closure RESERVED · no release authority · empirical credit `0`.
+
+## Recovered Architectural Distinction
+1. **The Bias Draft (First Edition)** — `#bcBiasDraft` ([vixen-bias-draft.mjs](file:///c:/tawmi/vixen-redpen/app/encyclopedia/vixen-estate/vixen-bias-draft.mjs)): Opus's original formal white-vellum / black-night two-panel garment (`39+39` ±45° bias carriers driven by D₃ / φ fields, selection indices, work-ID hash, and synthetic clocks). Preserved untouched, lifted out of collapsed `<details id="salonSourceComparison">` so it is directly visible near the bottom of Salon, and independently accessible at [vixen-bias-draft-standalone.html](file:///c:/tawmi/vixen-redpen/app/encyclopedia/vixen-estate/vixen-bias-draft-standalone.html) and [vixen-bias-draft-standalone.svg](file:///c:/tawmi/vixen-redpen/app/encyclopedia/vixen-estate/vixen-bias-draft-standalone.svg). Its Podium threshold manifestation lives in [podium.html](file:///c:/tawmi/vixen-redpen/app/encyclopedia/vix-cyb/podium.html#L355-L403).
+2. **The Bias Grain (Second Edition)** — [vixen-bias-grain.mjs](file:///c:/tawmi/vixen-redpen/app/encyclopedia/vixen-estate/vixen-bias-grain.mjs) (earned v1 math preserved untouched) + operative Salon seam & Thread Passageway layer (`vixen-bias-grain-loom.mjs`): manuscript-bearing garment where the 39 threads are the lead Work's top TF-IDF terms, integrated reversibly at the relational seam between Work I and Work II inside `#vixenSynthesisSalon`, with its own independent lexical positional tolerance `τ_lex` and verbatim manuscript passageway. Standalone stage preserved at [vixen-bias-grain-edition.html](file:///c:/tawmi/vixen-redpen/app/encyclopedia/vixen-estate/vixen-bias-grain-edition.html).
+3. **The Threshold** — `withEstateAnswer` manifestation in [vixen-bias-grain.mjs](file:///c:/tawmi/vixen-redpen/app/encyclopedia/vixen-estate/vixen-bias-grain.mjs) / [vixen-bias-grain-edition.html](file:///c:/tawmi/vixen-redpen/app/encyclopedia/vixen-estate/vixen-bias-grain-edition.html) + [vixen-bias-grain-threshold-sample.svg](file:///c:/tawmi/vixen-redpen/app/encyclopedia/vixen-estate/vixen-bias-grain-threshold-sample.svg): one Work cut against the other 31. Kept as a separate exploratory manifestation until its Podium relationship is artistically adjudicated.
+4. **The Diapason** — `#vixenDollhouseDiapason` ([vixen-phoenix-opera.mjs](file:///c:/tawmi/vixen-redpen/app/encyclopedia/vixen-estate/vixen-phoenix-opera.mjs#L320-L420), separate standalone SVG [vixen-phasonic-stave-standalone.svg](file:///c:/tawmi/vixen-redpen/app/encyclopedia/vixen-estate/vixen-phasonic-stave-standalone.svg)): separate dark/rose Dollhouse Design Phasonic Counterpoint studio instrument, positioned directly above `#bcBiasDraft` at the bottom of `#view-collection .page-pad`.
+
+## Companion Records
+- Designer's Notebook: [OPUS_BIAS_GRAIN_NOTEBOOK.md](file:///c:/tawmi/vixen-redpen/docs/OPUS_BIAS_GRAIN_NOTEBOOK.md)
+- Verbatim Transcript Intent (Steps 80–114): [OPUS_BIAS_DRAFT_INTENT_EXCERPTS.md](file:///c:/tawmi/vixen-redpen/docs/OPUS_BIAS_DRAFT_INTENT_EXCERPTS.md)
+- Mathematical Qualification & Regression Witnesses: [VIXEN_BIAS_GRAIN_QUALIFICATION.md](file:///c:/tawmi/vixen-redpen/docs/VIXEN_BIAS_GRAIN_QUALIFICATION.md)
+
+## Prior Completed Baseline Fixes
+- **32 Original VC Works**: Restored in `#vixen-corpus-bundle` and `vixen-performer-source-roster.mjs`; overwritten `.work-internal-title` removed.
+- **Salon Folded Cuirass Corset**: Restored expanded at the top of `#view-collection` (`440px` desktop height, transparent-edge `.vs-hero-copy`).
+- **Header Controls**: Plain, borderless, background-free `#vixenReturnLink` (`⌂`), `#vixenHistoryBack` (`🢔`), `#vixenHistoryForward` (`🢖`), and `#headerHelpBtn` (`?`).
