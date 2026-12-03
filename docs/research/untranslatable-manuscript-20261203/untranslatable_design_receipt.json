@@ -1,0 +1,543 @@
+{
+  "schema": "td613.dollhouse-design.return-receipt/v0.2",
+  "version": "v0.2-candidate",
+  "commission_id": "COMM-UNTRANSLATABLE-MANUSCRIPT-20261203",
+  "commission_digest": "594dee5f8a8b50f19f3961a7113870e258a0e127af3638ffc078415673934106",
+  "seed": "Imagine a translation that satisfies every available measure of fidelity, yet destroys what its author created the manuscript to do. Investigate universal research-object representation, modality-preserving normalization, federated Opera acquisition, and encounters with unforeseen research objects without flattening native operative capacities.",
+  "medium": "HYBRID",
+  "human_coordinates": {
+    "what": "Universal research-object representation, modality-preserving normalization, and computational encounter across prose, code, math, PDFs, SVGs, executable instruments, datasets, and unforeseen formats",
+    "who": "Originating authors, human Performers, participating Operas (Vixen Cybernetics, Wendbine, SignalRupture Canon, Universal Reference), the Operahouse, and investigating computational intelligences",
+    "where": "Wild Field x Operahouse architectural boundary (OPERAHOUSE != OPERA != PERFORMER), grounded in Vixen's 32-Work baseline and 39-Work hydrated cohorts",
+    "how": "Separating normalization of object, representation, and operation; affordance-indexed encounters; provisional representation and deficit detection; empirical assays on the real Vixen corpus",
+    "when": "From initial simple human gesture through acquisition, provisional encounter, representational transformation, and arrival of an unforeseen research object",
+    "why": "To prevent normalization-induced false convergence and operative-capacity loss while preserving authorial custody, human gates, and openness to unforeseen knowledge"
+  },
+  "selected_instruments": [
+    "DIALECTICAL_TENSION",
+    "SEDGWICK_REPARATIVE_TEXTURE",
+    "CARO_INSTITUTIONAL_RECONSTRUCTION"
+  ],
+  "instrument_selection": {
+    "route": "EXPLICIT_INPUT",
+    "refused": []
+  },
+  "output_contract": {
+    "requested_deliverables": 1,
+    "cardinality_authority": "OPERATOR_COMMISSION_ONLY",
+    "default_deliverables": 1,
+    "candidates_are_internal_scaffolding": true,
+    "refraction_is_internal_scaffolding": true,
+    "unrequested_extra_files_or_modes_authorized": false,
+    "instruction": "Materialize and return exactly the commissioned number of coherent finished artifacts; do not deliver Candidate B, refraction, receipts, or bonus modes as separate artifacts unless the operator specifically requests them."
+  },
+  "historical_references": [
+    {
+      "reference_id": "REF-LAW-ENTRY-01",
+      "source_path": "AGENTS.md",
+      "source_revision": "ed647bee04f91f9014f79e4aa049e0257247e5eb",
+      "resolved_commit": "ed647bee04f91f9014f79e4aa049e0257247e5eb",
+      "revision_type": "IMMUTABLE_40HEX_COMMIT",
+      "classification": "BINDING_CUSTODY_LAW",
+      "provenance_class": "CONTEMPORANEOUS_ORIGINAL",
+      "effective_provenance_class": "CONTEMPORANEOUS_ORIGINAL",
+      "declared_provenance_class": "CONTEMPORANEOUS_ORIGINAL",
+      "provenance_mismatch": null,
+      "summary": "TD613 Agent Entry Contract: custody boundaries, Opera separation, non-retroactivity, and human closure.",
+      "resolution_status": "RESOLVED",
+      "retrieval_method": "GIT_SHOW_IMMUTABLE_40HEX_COMMIT",
+      "sha256": "b94f0ccb24f6a77382cdc4eb9da6ea7e1f527a6190eb9181b6e2c8fc18b2b717",
+      "byte_count": 25351,
+      "line_count": 351,
+      "content_excerpt": "# TD613 Agent Entry Contract\n\n## OpenAI delegation custody — read before any other repository work\n\nTD613 distinguishes **three authority classes** even when they share OpenAI infrastructure or one installed GitHub App:\n\n1. **Interactive operator-direct labor** — a human operator is presently steering an active coding session and gives the task to that session directly.\n2. **Human Operator / TD613 Heritage Custodian connector labor** — work the human operator explicitly asks Human Operator / TD613 Heritage Custodian to perform through the ChatGPT GitHub connector.\n3. **Detached delegated OpenAI activity** — autonomous/background GitHub reviews, cloud tasks, security agents, mention-triggered work, event-triggered work, scheduled work, or another process that is not the active session receiving the human instruction.\n\nThese classes are not interchangeable.\n\nDefault posture:\n\n```text\ninteractive_operator_direct = AVAILABLE_BY_CONTEMPORANEOUS_HUMAN_PROMPT\namari_connector_authority = EXPLI... [TRUNCATED]",
+      "full_content": "# TD613 Agent Entry Contract\n\n## OpenAI delegation custody — read before any other repository work\n\nTD613 distinguishes **three authority classes** even when they share OpenAI infrastructure or one installed GitHub App:\n\n1. **Interactive operator-direct labor** — a human operator is presently steering an active coding session and gives the task to that session directly.\n2. **Human Operator / TD613 Heritage Custodian connector labor** — work the human operator explicitly asks Human Operator / TD613 Heritage Custodian to perform through the ChatGPT GitHub connector.\n3. **Detached delegated OpenAI activity** — autonomous/background GitHub reviews, cloud tasks, security agents, mention-triggered work, event-triggered work, scheduled work, or another process that is not the active session receiving the human instruction.\n\nThese classes are not interchangeable.\n\nDefault posture:\n\n```text\ninteractive_operator_direct = AVAILABLE_BY_CONTEMPORANEOUS_HUMAN_PROMPT\namari_connector_authority = EXPLICIT_REQUEST_ONLY\ndetached_delegated_openai_authority = CLOSED\nissue_691 = detached_delegation_authorization_ledger\n```\n\n### Interactive operator-direct lane\n\nA direct instruction from the human operator **inside the active interactive coding session** is sufficient authority for that session to perform the specifically requested bounded coding or local-filesystem task. It does **not** require a second authorization record in issue #691 and it does **not** require `.td613/openai-delegation-gate.json` to be armed.\n\nAn interactive session may use this lane only when all of the following are true:\n\n```text\nhuman operator is presently interacting with this session\ncurrent task was stated directly to this session\ntask scope is bounded by that instruction\nsession was not awakened by a GitHub event, executable mention, schedule, webhook, background queue, or prior authorization\nno separate reviewer / cloud task / background agent is being spawned by inference\n```\n\nThe interactive grant covers ordinary repository inspection, edits, local commands, tests, and explicitly requested local-file export/copy operations needed to complete that bounded task, subject to the capabilities and safety rules of the active environment. If the operator explicitly names a local destination such as a Downloads path, writing the requested artifact there is part of the bounded interactive task; it is not detached delegated authority.\n\nOrdinary technical retries inside the same still-active session may continue when they are necessary to complete the same explicit task and do not widen scope. A materially widened task, a new target, a new session, resumed background work after the interactive session ends, or a separate delegated process requires a new contemporaneous human instruction. Interactive authority never silently becomes standing authority.\n\nAn interactive coding instruction does **not** automatically grant authority to:\n\n```text\npost GitHub review comments\nrun an autonomous code review\nspawn a cloud task or security scan\nrespond to executable mention triggers\nstart background work after the session ends\nmerge or deploy unless the operator explicitly requested that consequence\n```\n\nA GitHub-triggered, mention-triggered, scheduled, queued, or otherwise detached process may **never self-classify as interactive** merely because a human-authored message exists somewhere upstream.\n\n\n### GitHub-App provenance check for authority-bearing comments\n\nGitHub may render an issue comment under the repository owner's user identity even when the write was mediated by an installed GitHub App. For any comment that is intended to grant experimental execution authority, inspect the raw comment's `performed_via_github_app` field before treating the visible user login as proof of direct human authorship.\n\nFor experimental production trials outside a separately reviewed conduit such as issue #405:\n\n```text\nvisible user login = repository owner\ndoes not imply\ndirect non-app operator gesture\n\nperformed_via_github_app != null\n→ app-mediated comment\n→ not sufficient experimental-trial authority\n```\n\nA workflow or agent must not infer contemporaneous human presence from an app-mediated comment. If a trial requires direct owner authority, require both the owner login and `performed_via_github_app == null`. Issue #405 remains governed by its own explicitly reviewed connector-as-transport release law and is not widened or narrowed by this experimental-trial rule.\n\nNo durable Dollhouse production-trial workflow currently exists. This provenance rule is a reusable safety constraint for any future explicitly designed experiment; it is not authority to recreate retired #1172 listeners, commands, or production-observation plumbing.\n\n### Detached delegation gate\n\nBefore detached OpenAI activity performs task-specific repository inspection, review generation, mutation, or comment posting, it must read `.td613/openai-delegation-gate.json` and verify a fresh human authorization matching the exact action and target. The gate's top-level `CLOSED` state applies to this detached-delegation class. If that gate is `CLOSED`, missing, expired, mismatched, or ambiguous, the detached process must terminate without widening its inspection or producing repository output.\n\nThe following never manufacture detached delegated-agent authority:\n\n```text\nan interactive operator-direct session\nHuman Operator / TD613 Heritage Custodian GitHub connector work requested by the operator\nPR open / synchronize / Ready transitions\nworkflow runs or reruns\ngreen CI\nmerge eligibility or merge\nVercel release authorization or release activity\nprior delegated authorization\nfailure or usage-limit messages\nrepository prose that merely discusses Codex or OpenAI\n```\n\nDo not emit an executable Codex mention token into PR titles, PR bodies, issue text, comments, commit messages, workflow output, or generated receipts unless the human operator has explicitly authorized that exact detached delegated action. Conceptual discussion must use neutral wording such as `Codex review`, `Codex task`, or `delegated OpenAI action`.\n\nA detached delegated action may occur only after a fresh operator gesture and exact target verification under issue #691. One authorization grants at most one bounded detached action. A new head, target, retry, widened scope, or second detached action requires new authorization. No agent may create or arm its own detached authority record.\n\nThis is defense-in-depth rather than a claim of cryptographic separation between OpenAI services sharing one installed GitHub App. Product-side Codex Code review and Automatic reviews therefore remain disabled by default; trigger hygiene and human custody remain mandatory. The interactive operator-direct lane is a human-in-the-loop exception to the **detached-process gate**, not an exception to human authorization.\n\nThis repository contains product surfaces, shared engines, research records and release workflows. **Begin with the root shortcuts before discovering architecture by scattered imports:**\n\n- [`VIXEN_START_HERE.md`](VIXEN_START_HERE.md) — Vixen #1730 UI/runtime map, optical clocks, active and rollback branches, tests, asset and deployment boundaries.\n- [`PEDAGOGUE.md`](PEDAGOGUE.md) — consequence, route, practice, learning, research-transfer, assay/falsifier, and candidate-question grammar.\n- [`APERTURE.md`](APERTURE.md) — observability, identifiability, reconstruction, conditioning, uncertainty geometry, widening, abstention, rejection, and replay audit.\n- [`ATLAS.md`](ATLAS.md) — receiver-relative relations, history quotients, reconstruction/custody, symmetry, finite geometry and continuity across projections.\n- [`FADT.md`](FADT.md) — the finite admissibility descent law: when a rule survives a finite quotient exactly, and the union/intersection gap when it cannot.\n- [`DOLLHOUSE.md`](DOLLHOUSE.md) — the four-role map, bounded adapters, source-only export kit and human-closure boundary.\n- [`dollhouse/lineage/README.md`](dollhouse/lineage/README.md) — immutable source map for the selected FADT, Atlas, Western Horizon, Pedagogue and Aperture research estate.\n\nBefore materially redesigning a UI, workflow, ontology, route, custody boundary, or consequential action path, check whether the work should pass through the Flow-Core Pedagogue Design Gate. Before materially widening an observation/reconstruction path or trusting a proposed next measurement, check whether Aperture should audit the admitted deficit and uncertainty geometry.\n\nWhen both are implicated, use this default sequence unless a narrower contract says otherwise:\n\n```text\nPedagogue proposes or reframes\n→ Aperture audits the admitted observation / reconstruction geometry\n→ Dome-World hosts any warranted research assay\n→ human closure remains required\n```\n\nNeither shortcut grants automatic experiment execution, custody action, route mutation, release, deployment, or promotion authority.\n\n## Six-role Dollhouse order (Five Specialists + Orchestrator)\n\nUse the smallest role set that answers the question, while keeping their jurisdictions distinct:\n\n```text\nPedagogue          → consequence order, route burden, practice, temporal sequence, and candidate-question framing\nAperture           → observation geometry, identifiability, conditioning, uncertainty, abstention, and replay\nAtlas              → receiver-relative relation/history preservation, symmetry and continuity across projections\nFADT               → exact finite admissibility after conditioning-state erasure\nTemporal Custodian → monotonic chronology, predecessor citation chains, non-retroactivity, and phase completions\nOrchestrator       → multi-role consensus aggregation, veto preservation, and replication discipline\n```\n\nHistorical 4-role analysis remains authentic to its original recorded scope (Pedagogue, Aperture, Atlas, FADT). When a human-facing route changes consequence order and also changes what can be observed, use Pedagogue first, then Aperture. Reach for Atlas when the route has multiple receivers, projections, returns or identity relations. Reach for FADT when a proposed compression or stage erasure may collapse different lawful supports. Reach for Temporal Custodian when journey sequence, retroactive claims, or ledger predecessors are implicated. Reach for Orchestrator to govern multi-specialist consensus and prevent false replication credit (`SHARED_ACQUISITION != INDEPENDENT_REPLICATION`). Agreement between roles is a review finding; it never creates execution, scientific, merge or release authority.\n\nThe full mathematical and historical records live in the root shortcuts and the pinned lineage catalogue. A bounded adapter is an operational witness for its declared input; it is not a substitute for the original theorem, preregistration, receipt, source archive or empirical acquisition contract.\n\n## Source lineage and Dollhouse export\n\nThe lineage catalogue uses immutable commit-bound GitHub URLs, original Git blob IDs, byte counts and SHA-256 values. The selected estate contains 678 complete inert source copies across eight declared snapshots. The selection is intentionally bounded; it is not a full repository dependency closure. Historical research, installed main source, merged specifications and unmerged branches retain their original status.\n\nUse the export kit only from a newly created directory outside the repository:\n\n```bash\nnode scripts/export-dollhouse.mjs /absolute/new-dollhouse-kit\nnode scripts/export-dollhouse.mjs --verify /absolute/new-dollhouse-kit\n```\n\nThe default exporter requires committed source bytes. `--allow-working-tree` marks an explicitly uncommitted candidate and records changed bundled paths. It performs static dependency closure, rejects symlinks, dynamic dependencies, path escapes, external packages and oversized members, and never imports or executes archived `.source.md` material. Export verification establishes carried-byte integrity; it does not authenticate upstream origin, promote research, create empirical evidence or grant release authority.\n\n## Loom / Marrowline custody boundary\n\nThe three-phase journey is one governed product experience:\n\n```text\nHolonomy Loom origin → Marrowline continuation → Portable AIA export\n```\n\nThe native composer and Attachments affordance must keep AIA admission, selected-file staging, ordinary chat and governed continuation visibly distinct. A later result must name its immediate predecessor. Held, stale, malformed, failed or ordinary-chat states cannot silently become the current governed export. Protected/local material stays outside ordinary chat and export unless an explicit reviewed contract permits it.\n\nThe Loom demo production adapter is **fail-closed and workload-identity gated**. Production Vercel functions must not carry a Loom database password or Loom signing secret. Instead:\n\n```text\nbrowser-carried Loom activation / selected files\n→ Vercel provider route\n→ Vercel built-in OIDC workload identity\n→ dedicated Neon Loom custody service\n→ Neon-owned signer + durable compare-and-swap current head\n```\n\nThe Vercel workload token is the platform-provided `VERCEL_OIDC_TOKEN`; do not replace it with a user-created project secret. The Neon custody service must verify the exact TD613 Vercel owner, project and `production` environment before any custody mutation. Neon owns the HMAC key in `td613_loom_demo_signer` and current-head metadata in `td613_loom_demo_heads`. The head table stores custody metadata only and must not store prompt, selected-file or model-answer bodies.\n\nThe legacy `TD613_LOOM_DEMO_SIGNING_SECRET` and `TD613_LOOM_DEMO_NEON_DATABASE_URL` paths are permitted only as bounded offline/reference test primitives. They are not production Vercel configuration and must not be reintroduced as production secrets merely because the local primitives remain useful for hostile tests.\n\nAn admitted Neon custody endpoint plus valid Vercel workload identity permits the reviewed receiver path to execute, but this grants **zero merge authority and zero deployment authority**. Browser evidence, provider evidence, source contracts, workload-identity evidence, durable-head evidence and release receipts remain separate classes of evidence. Exact-head GREEN source validation plus the governed issue #405 release law and live browser/provider witnessing remain required before production acceptance.\n\n## Release law\n\nProduction releases use the governed GitHub issue #405 workflow. Before a release:\n\n1. verify the current main and exact intended source commit;\n2. require applicable exact-head validation to finish GREEN;\n3. merge only the verified head;\n4. submit one `/td613-vercel-release PRODUCTION <commit>` gesture to issue #405;\n5. accept the deployment only when the receipt confirms exact source, exact application bytes, bounded Vercel adoption, stale-queue stability, post-witness source custody and relock.\n\nThe release gate permits one deployment per gesture. Do not bypass it with direct Vercel deployment, Git auto-deploy, force-pushed history or a second gesture. Deployment verification does not establish a complete browser journey, provider quality, human evidence, Western Horizon exteriority or Golden Egg completion.\n\n## Browser witness rule\n\nSource tests and release receipts cannot substitute for a human-facing browser witness. For consequential UI work, exercise the actual route at desktop and approximately 390px, including keyboard/focus movement, scroll, reload/recovery, stale or malformed transfer and the ordinary direct-entry path. Record what the operator can see and what they can reasonably infer. Do not describe a simulated viewport as a physical-device witness.\n\n## Portable Loom returned-work custody\n\nThe v0.2 re-entry lane is a live-process local custody operation, separate from v0.1 preparation and foreign receipt declarations. Begin with [the field/relation law](docs/reentry/RELATION_MAP.md), [evidence and HOLDs](docs/reentry/EVIDENCE_AND_HOLDS.md), and [the durable handoff](docs/PORTABLE_LOOM_REENTRY_HANDOFF.md). Registration, Check, Challenge and carrier continuation cannot advance its admitted head. Only an issued exact candidate plus explicit reviewed admission and final head/revision/expiry compare-and-swap can do so. Parsed exports carry review material, not a live custody capability or global fork exclusion.\n\nRetain every captured Challenge attempt in its actual scope. An optional latest attachment cannot erase linked exposure, HOLD or pending qualification. Anchor-only and retired-excursion episodes do not cover future turns. A new-root gesture replaces the active local lane and requires adjacent consequence, private Save opportunity and explicit acknowledgment; builder edits alone preserve it.\n\nRuntime Challenge data lacks a captured operator gesture trace and Portable-AIA semantic field. Keep the corresponding Pedagogue/roundtrip `HELD_INPUT_CLASS`; do not synthesize compatibility inputs. A source SHA-shaped declaration is not source authentication, and a session-root digest is never a source revision. Independent rendered audits may supply their own browser evidence without upgrading the runtime adapter's input class.\n\n## Pedagogue shortcut\n\nCanonical repository house:\n\n- `PEDAGOGUE.md`\n\nPrimary design implementation:\n\n- `app/engine/pedagogue-design-gate.js`\n- `app/engine/pedagogue-practice-fixture.js`\n- `app/engine/flowcore-pedagogue-core.js`\n- `app/engine/flowcore-pedagogue-aia.js`\n- `app/engine/flowcore-pedagogue-route-memory.js`\n- `app/engine/flowcore-route-burden.js`\n\nResearch-metabolism implementation is indexed from `PEDAGOGUE.md`; agents should not infer Pedagogue's current capabilities by enumerating `app/engine/` ad hoc.\n\nPreferred agent commands from repository root:\n\n```bash\nnpm run pedagogue:design -- <fixture.json>\nnpm run test:pedagogue\n```\n\nThe direct runner remains available when npm script discovery is unavailable:\n\n```bash\nnode scripts/run-pedagogue-design-gate.mjs <fixture.json>\n```\n\nCanonical explanation:\n\n- `PEDAGOGUE.md`\n- `docs/PEDAGOGUE_DESIGN_GATE.md`\n- `docs/CANONICAL_PRACTICE_FIXTURE.md`\n- `docs/PEDAGOGUE_RESEARCH_HYDRATION.md`\n- `docs/PEDAGOGUE_RESEARCH_ASSAY_WITNESSES.md`\n\n## Aperture shortcut\n\nCanonical repository house:\n\n- `APERTURE.md`\n\nReach for it when a task materially involves:\n\n- what an observation surface can or cannot distinguish;\n- reconstruction, model adequacy, rank/nullity, conditioning, or numerical fragility;\n- declared uncertainty, covariance, correlated noise, missing reliability, or invalid noise geometry;\n- widening / additional-observation proposals;\n- source drift, signed residue, held-out validation, abstention, rejection, or replay;\n- a Pedagogue-proposed question that needs an identifiability/stability audit before it is treated as informative.\n\nCurrent installed Aperture identity remains governed by `app/aperture/release.json`. A newer standalone candidate must use the bidirectional Aperture lane rather than silently rewriting the repository body:\n\n```bash\nnpm run aperture:stage -- <standalone-html>\nnpm run aperture:compare\nnpm run aperture:promote-staged\nnpm run aperture:check-sync\n```\n\nStaging/comparison are not promotion. Promotion remains explicit.\n\n## When to reach for Pedagogue\n\nUse the Design Gate when a change materially alters one or more of:\n\n- the order in which a person encounters consequence, terminology, rest, or exit;\n- AIA route structure or child/custodian/auditor/technical projections;\n- route burden, dependencies, projection crossings, gluing obstruction, or route memory;\n- custody, release, refusal, or human-closure sequencing;\n- a high-consequence mutation path or Cistern Law boundary;\n- a shared design pattern that may deserve promotion from one product into reusable infrastructure;\n- a consequential workspace that needs a harmless practice case to exercise its real route.\n\nOrdinary copy edits, typo fixes, non-semantic styling, and isolated mechanical repairs do not need a new Pedagogue fixture unless they change those properties. Likewise, ordinary telemetry does not make Aperture relevant unless observation/reconstruction reliability is materially implicated.\n\n## Canonical Practice Fixture rule\n\nWhen a complicated workspace needs onboarding, calibration, or a known-ground-truth route witness, prefer a **Canonical Practice Fixture** over a detached demo world when the real route can be exercised safely.\n\nThe product-facing phrase should be child-legible: **Practice case**, **Practice inhabitant**, or a product-native equivalent. **Calibration phantom** is research/test language for the same object when it is used to measure route reconstruction.\n\nA practice fixture must be manifestly fictional and must not fabricate evidence. Loading it changes labels/fictional inputs only: no retrieval, no receipt creation, no custody write, no domain mutation, and no authority grant. Later traversal may perform explicitly gestured read-only retrieval or reversible practice-custody writes only when the fixture declares them safe. Domain mutation and evidence/consequence authority remain closed.\n\nDo not build a second simplified demo route and then use it as evidence about production. The practice case must declare the real expected route, preserve rest/exit, keep route memory, and require human closure.\n\n## Governing design law\n\nThe Design Gate is a recommendation-and-verification instrument, not an autonomous designer.\n\n- consequence before ontology;\n- child-legible NOW / WHY / EXACT where human consequence is involved;\n- rest and exit remain available without penalty;\n- AIA routes may be non-equivalent while governed invariants remain stable;\n- same endpoint does not erase route history;\n- route burden is a comparative structural hypothesis, never a user diagnosis;\n- no user-level score;\n- no automatic redesign command;\n- no automatic Ash action;\n- no automatic release or station mutation;\n- human closure remains required.\n\n## Product and research learning may hydrate shared core\n\nProduct work or research assays may reveal a generic mechanism worth promoting into Pedagogue/AIA/Cistern/Aperture infrastructure. Promotion is allowed only when all of the following hold:\n\n1. the mechanism survives more than one proving fixture or has a clear context-independent invariant;\n2. the shared implementation contains no product-specific names, paper-specific ontology, IDs, labels, or business rules;\n3. existing authority boundaries remain equal or narrower;\n4. tests distinguish the generic operator from the product/research fixture that taught it;\n5. CI scope widens honestly when shared core changes.\n\nDo not emboss `Giving`, `Vault`, `Research Dossier`, `Campaign Deputy`, Bikini Bottom, an Ash fixture name, a paper's physical ontology, or another source taxonomy into shared core merely because that source supplied the proving case.\n\nCross-domain literature agreement may create a research-review candidate. It does not itself create a law.\n\n## AIA and Cistern relationship\n\nAIA is repository information architecture. TD613 supplies governance. Cistern Law is an AIA-derived defensive boundary for consequential information and mutation routes.\n\nCistern may consume Pedagogue route-memory output, but observed context never grants release authority. Aperture context is recommendation/context only unless a separate reviewed contract explicitly says otherwise.\n\nA nested product belongs inside the AIA by consequence only when it has an explicit Dome-hosted surface binding, the four canonical non-equivalent route projections, invariant verification, bounded authority, rest/exit, and a live structural receipt or equivalent runtime witness. Directory placement alone is not AIA integration.\n\nA Canonical Practice Fixture is not a fabricated AIA decoy. It is openly fictional to the authorized operator and remains non-authoritative to the system.\n\n## Fixtures stay outside core\n\nCurrent proving fixtures live under:\n\n`tests/fixtures/pedagogue/`\n\nKeep product-specific fixtures there or in an equivalent test/fixture location. Shared engine files should remain generic.\n\nResearch proving fixtures may also live under the phase-free A15-R0 research estate. Their location in the repository is not production installation.\n\n## Ash / Loom recovery boundary\n\nPractice-fixture and route-memory machinery may be used to study Ash recovery before being installed into live Ash. A research-only calibration phantom may supply known route ground truth without implying Proto-Loom, a transport law, geometric curvature, holonomy, automatic Ash action, or Golden Egg authority.\n\nDo not bind a new shared mechanism into live Ash merely because it exists in the repository. Ash runtime participation remains explicit and separately witnessed.\n\n## Before merging shared-engine changes\n\nAt minimum run the focused Pedagogue tests plus the validation lane selected by repository CI. Do not force a Giving-only classification if shared Flow-Core/Pedagogue core changed. The classifier is allowed to widen the release witness honestly.\n\nFor Aperture candidates, preserve the standalone bidirectional lane and current release manifest until explicit promotion. A research fixture that teaches Aperture does not silently update the installed Aperture identity.\n",
+      "content_manifest": {
+        "byte_count": 25351,
+        "char_count": 25295,
+        "line_count": 351,
+        "sha256": "b94f0ccb24f6a77382cdc4eb9da6ea7e1f527a6190eb9181b6e2c8fc18b2b717",
+        "is_complete": true,
+        "inspection_protocol": "FULL_SOURCE_INGESTION"
+      },
+      "resolved": true
+    },
+    {
+      "reference_id": "REF-VIXEN-MPR-02",
+      "source_path": "docs/VIXEN_MODALITY_PRESERVING_REPRESENTATION_HANDOFF.md",
+      "source_revision": "ed647bee04f91f9014f79e4aa049e0257247e5eb",
+      "resolved_commit": "ed647bee04f91f9014f79e4aa049e0257247e5eb",
+      "revision_type": "IMMUTABLE_40HEX_COMMIT",
+      "classification": "BINDING_CONSTRAINT",
+      "provenance_class": "CONTEMPORANEOUS_ORIGINAL",
+      "effective_provenance_class": "CONTEMPORANEOUS_ORIGINAL",
+      "declared_provenance_class": "CONTEMPORANEOUS_ORIGINAL",
+      "provenance_mismatch": null,
+      "summary": "Empirical .md vs .pdf divergence (up to 7/39 carriers swapped), BG-11 census correction (33 MD + 20 PDF = 53 baseline; 33 MD + 27 PDF = 60 hydrated), and three conflated failure modes.",
+      "resolution_status": "RESOLVED",
+      "retrieval_method": "GIT_SHOW_IMMUTABLE_40HEX_COMMIT",
+      "sha256": "d0dc48ad457bf675ea052ec9d929b8644a72328da204fffef686a6a495b5099b",
+      "byte_count": 6717,
+      "line_count": 67,
+      "content_excerpt": "# VIXEN CYBERNETICS · MODALITY-PRESERVING REPRESENTATION — DOLLHOUSE RESEARCH HANDOFF\n\n> **Purpose**: Concise, separately retained research handoff for a dedicated six-role Dollhouse commission on non-flattening Operahouse acquisition and modality-preserving research-object representation.  \n> **Scope Boundary**: This document does **not** settle the architecture inside PR #1809. It records exact empirical observations from the Bias Grain qualification to ground the forthcoming commission.  \n> **Authority**: `empirical_credit: 0` · `release_authority: false` · `human_closure: RESERVED`.\n\n---\n\n## 1. Exact Source Identities & Custody Boundaries\n\nThe Experiment-A Vixen corpus (`39 Works / 60 manifestations`, `corpus-experiment-a-part1.json`, `part2.json`, `part3.json`) contains:\n- **32 Baseline Works (`BASELINE_32`, `emwork_*`)**: `53` manifestations (**`33` Markdown `.md`**, **`20` extracted PDF `.pdf` text derivatives** — `part1 = 16 MD + 9 PDF = 25`, `part2 = 17 MD + 11 PDF = 28`), inc... [TRUNCATED]",
+      "full_content": "# VIXEN CYBERNETICS · MODALITY-PRESERVING REPRESENTATION — DOLLHOUSE RESEARCH HANDOFF\n\n> **Purpose**: Concise, separately retained research handoff for a dedicated six-role Dollhouse commission on non-flattening Operahouse acquisition and modality-preserving research-object representation.  \n> **Scope Boundary**: This document does **not** settle the architecture inside PR #1809. It records exact empirical observations from the Bias Grain qualification to ground the forthcoming commission.  \n> **Authority**: `empirical_credit: 0` · `release_authority: false` · `human_closure: RESERVED`.\n\n---\n\n## 1. Exact Source Identities & Custody Boundaries\n\nThe Experiment-A Vixen corpus (`39 Works / 60 manifestations`, `corpus-experiment-a-part1.json`, `part2.json`, `part3.json`) contains:\n- **32 Baseline Works (`BASELINE_32`, `emwork_*`)**: `53` manifestations (**`33` Markdown `.md`**, **`20` extracted PDF `.pdf` text derivatives** — `part1 = 16 MD + 9 PDF = 25`, `part2 = 17 MD + 11 PDF = 28`), including **20 dual-format Works** (12 `SAME_WORK_CONFIRMED`, 8 `SAME_WORK_SUPPORTED` unadjudicated Human Identity Gates `#1–#8`).\n- **7 Admitted Batch-B Works (`BATCH_B_7`, `vixwork_*`)**: `7` extracted PDF text derivatives (`emb_*`, `part3 = 7 PDF`).\n- **Hydrated 39-Work Total (`60` manifestations)**: **`33` Markdown (`.md`) + `27` PDF (`.pdf`) text derivatives**.\n- **BG-11 Provenance Correction**: An earlier draft of this section erroneously recorded the 53 baseline manifestations as `28 Markdown / 25 PDF` (a documentary prose error conflating `part2`'s total `28` manifestations). Direct audit of `corpus-experiment-a-part1.json`, `part2.json`, `part3.json`, and `#vixen-corpus-bundle` confirms **`33 MD + 20 PDF = 53`** in exact agreement with the Eighth Variable Gate V dossier.\n- **Custody Separation (`BG-04`)**:\n  - For `.md` manifestations, original source bytes and UTF-8 text body coincide (`declared_source_sha256 === derivative_sha256`).\n  - For `.pdf` manifestations, the original binary `.pdf` is held outside client text bodies (`declared_source_sha256 ≠ derivative_sha256`); all browser/Loom measurements operate strictly on the extracted UTF-8 text derivative (`derivative_sha256`), never on the raw PDF layout, figures, equations, or embedded objects.\n\n---\n\n## 2. Observed `.md` vs `.pdf` Differences & Affected Carrier Sets\n\nRunning untouched `vixen-bias-grain.mjs` (`v1`) across all **20 dual-format Works** (substituting the `.pdf` derivative for the `.md` primary edition) reveals a sharp empirical split:\n\n| Work & Custody Status | `.md` vs `.pdf` Shared Carriers (of 39) | Carrier Jaccard | Observed Difference Class |\n|---|---|---|---|\n| **Gate #3 · Wearable Drone Control System Design** (`SAME_WORK_SUPPORTED`, unadjudicated) | `32 / 39` | `0.696` | **Unresolved Work Identity / Edition Divergence** (`+35.6%` token length shift between `.md` and `.pdf`) |\n| **Gate #8 · Hermes Prompt** (`SAME_WORK_SUPPORTED`, unadjudicated) | `33 / 39` | `0.733` | **Unresolved Work Identity / Edition Divergence** |\n| **Gate #4 · Theremin Glove** (`SAME_WORK_SUPPORTED`, unadjudicated) | `34 / 39` | `0.773` | **Unresolved Work Identity / Edition Divergence** |\n| **Gate #2 · Algedonic Systems** (`SAME_WORK_SUPPORTED`, unadjudicated) | `36 / 39` | `0.857` | **Unresolved Work Identity / Edition Divergence** |\n| **12 `SAME_WORK_CONFIRMED` dual-format pairs** | `39 / 39` | `1.000` | Minor extraction-format artifacts only (hyphenation, page headers/footers, equation/code-block flattening) |\n\n**Downstream Relationship Impact**:\n- Switching a single Work between its `.md` and `.pdf` manifestations alters both its own top-39 carrier set (up to `7 / 39` carriers swapped on Gate #3) and its directional `JOINED`/`LOOSE`/`RAW` counts when paired with any other Work in the Salon.\n- Furthermore, fenced code blocks in `.md` are stripped by `v1`'s tokenizer (up to `20.2%` of raw characters on *Mixxx DAW*), whereas PDF-extracted code lacks Markdown fence delimiters (` ``` `) and leaks into the retained-token stream — shifting normalized retained-token positions by up to `16.1%` relative to raw character offset.\n\n---\n\n## 3. Three Distinct Failure Modes That Flattening Conflates\n\nA text-only derivative flattens three epistemically distinct phenomena into one indistinguishable character stream:\n\n1. **Extraction Loss (Format/Parser Artifact)**:\n   - PDF text extraction loses Markdown code fences, LaTeX math structure, table cell geometry, vector diagrams/SVGs, embedded figures, and section hierarchy; line-wrap hyphens and page headers inject spurious tokens.\n2. **Edition Divergence (Revision Difference Within One Work)**:\n   - Two manifestations of the same confirmed Work may represent an earlier draft vs. a later formatted export with genuine textual edits or added appendices.\n3. **Unresolved Work Identity (Human Identity Gate)**:\n   - Two similarly named files (e.g. Gate #3 `.md` vs `.pdf`) may be distinct sibling Works awaiting human adjudication (`contribution_interval = [1, 2]`). Treating one as a silent fallback for the other (`BG-03`) or merging their token streams collapses a non-trivial FADT quotient fiber.\n\n---\n\n## 4. Candidate Experiments for the Forthcoming Dollhouse Commission\n\nSuggested bounded experiments for the six-role Dollhouse (`Pedagogue → Aperture → Atlas → FADT → Temporal Custodian → Orchestrator`):\n\n1. **Dual-Digest & Typed-Layer Manifest (`Atlas` + `Temporal Custodian`)**:\n   - Bind every research object to a content-addressed manifest separating `(a) raw binary asset SHA-256`, `(b) typed structural IR (AST/blocks: prose, math, code, tables, figures, audio/video cues)`, and `(c) plain-text projection SHA-256` with explicit loss receipts.\n2. **Extraction-Loss vs. Edition-Divergence Separation Assay (`Aperture`)**:\n   - On the 12 `SAME_WORK_CONFIRMED` `.md`/`.pdf` pairs, measure token/position drift attributable purely to PDF extraction (code-fence loss, math flattening, pagination) as a calibrated noise floor against which the 8 unadjudicated Human Gates can be audited without claiming identity resolution.\n3. **FADT Quotient Fiber Preservation Across Modalities (`FADT`)**:\n   - Verify whether a modality-specific projection (e.g. prose-only vs. prose+code+math) preserves or collapses admissibility boundaries across the 8 Human Gates (`256` split/collapse partitions).\n4. **Consequence-Ordered Multi-Modal Passageway (`Pedagogue`)**:\n   - Design how a thread or citation passageway surfaces non-prose evidence (equations, code blocks, SVG figures, PDF page regions) with exact coordinates and honest \"extraction-unavailable\" holds rather than silent omission.\n\nHuman closure RESERVED. Olúgbohùn. 𝌋‌⟐\n",
+      "content_manifest": {
+        "byte_count": 6717,
+        "char_count": 6682,
+        "line_count": 67,
+        "sha256": "d0dc48ad457bf675ea052ec9d929b8644a72328da204fffef686a6a495b5099b",
+        "is_complete": true,
+        "inspection_protocol": "FULL_SOURCE_INGESTION"
+      },
+      "resolved": true
+    },
+    {
+      "reference_id": "REF-VIXEN-BGV2-03",
+      "source_path": "docs/VIXEN_BIAS_GRAIN_V2_RESEARCH_SPEC.md",
+      "source_revision": "ed647bee04f91f9014f79e4aa049e0257247e5eb",
+      "resolved_commit": "ed647bee04f91f9014f79e4aa049e0257247e5eb",
+      "revision_type": "IMMUTABLE_40HEX_COMMIT",
+      "classification": "BINDING_CONSTRAINT",
+      "provenance_class": "CONTEMPORANEOUS_ORIGINAL",
+      "effective_provenance_class": "CONTEMPORANEOUS_ORIGINAL",
+      "declared_provenance_class": "CONTEMPORANEOUS_ORIGINAL",
+      "provenance_mismatch": null,
+      "summary": "Bias Grain v2 research spec: Witness 1-3, coverage/Wasserstein operators, and BG-05 32-vs-39 ablation (29/32 Works shift carriers, mean Jaccard 0.8940).",
+      "resolution_status": "RESOLVED",
+      "retrieval_method": "GIT_SHOW_IMMUTABLE_40HEX_COMMIT",
+      "sha256": "c177c09758d1c644ee44d61513ed51fb45f554c6194b02e6b425c7250f983514",
+      "byte_count": 8546,
+      "line_count": 75,
+      "content_excerpt": "# THE BIAS GRAIN · MATHEMATICAL SUCCESSOR (`v2`) — RESEARCH SPECIFICATION ONLY\n\n> **Status**: Research specification only. Does **not** replace `vixen-bias-grain.mjs` (`td613.vixen.bias-grain/v1`), which remains preserved byte-for-byte untouched (`sha256: 68a91af04101cb55bf81bc4b46db0479d609fe20c31fdaa8f00660b1ab566693`).  \n> **Authority**: `empirical_credit: 0` · `release_authority: false` · `human_closure: RESERVED`.\n\n---\n\n## 1. Retained Regression Witnesses from `v1` and Proposed `v2`\n\nAny future `v2` implementation must preserve all three counterexample witnesses as permanent automated tests:\n\n1. **Amari Witness 1 — Polarity Blindness (`v1` tokenizer)**:\n   - `v1` matches `/[a-z][a-z-]{3,}[a-z]/g`, discarding `\"not\"`, `\"no\"`, `\"non\"`, `\"nor\"` and short domain acronyms (`\"dsp\"`, `\"pid\"`, `\"svd\"`, `\"llm\"`, `\"ai\"`, `\"api\"`, `\"law\"`, `\"gap\"`).\n   - Affirmative and `\"not\"`-contradicted manuscripts produce identical `threads`, `tally`, and `reach`.\n2. **Amari Witness 2 — Self-Duplicate `... [TRUNCATED]",
+      "full_content": "# THE BIAS GRAIN · MATHEMATICAL SUCCESSOR (`v2`) — RESEARCH SPECIFICATION ONLY\n\n> **Status**: Research specification only. Does **not** replace `vixen-bias-grain.mjs` (`td613.vixen.bias-grain/v1`), which remains preserved byte-for-byte untouched (`sha256: 68a91af04101cb55bf81bc4b46db0479d609fe20c31fdaa8f00660b1ab566693`).  \n> **Authority**: `empirical_credit: 0` · `release_authority: false` · `human_closure: RESERVED`.\n\n---\n\n## 1. Retained Regression Witnesses from `v1` and Proposed `v2`\n\nAny future `v2` implementation must preserve all three counterexample witnesses as permanent automated tests:\n\n1. **Amari Witness 1 — Polarity Blindness (`v1` tokenizer)**:\n   - `v1` matches `/[a-z][a-z-]{3,}[a-z]/g`, discarding `\"not\"`, `\"no\"`, `\"non\"`, `\"nor\"` and short domain acronyms (`\"dsp\"`, `\"pid\"`, `\"svd\"`, `\"llm\"`, `\"ai\"`, `\"api\"`, `\"law\"`, `\"gap\"`).\n   - Affirmative and `\"not\"`-contradicted manuscripts produce identical `threads`, `tally`, and `reach`.\n2. **Amari Witness 2 — Self-Duplicate `LOOSE` Threads (`v1` median anchor)**:\n   - `v1` anchors the lead thread at `median(leadOccs)` (averaging two middle positions for even counts) and computes `delta = min_{b ∈ ansOccs} |b - median|`.\n   - Across `32 × 39 = 1,248` real carrier threads, `623` (`49.9%`) have medians absent from `leadOccs`, causing exact duplicate manuscripts to emit `LOOSE` threads on `31 / 32` real Works at `τ_lex = 4` (`116` threads).\n3. **Emergence HQ Witness 3 — Minimum Occurrence-Set Distance Collapse (`min_{a ∈ A, b ∈ B} |a - b|`)**:\n   - Replacing median anchoring with naïve minimum pairwise occurrence-set distance introduces a converse failure: **a single coincident outlier occurrence classifies two otherwise widely separated occurrence distributions as `JOINED`**.\n   - Example (encoded in `tests/vixen-bias-grain-qualification.test.mjs`): `A = [0.05, 0.07, 0.09, 0.11, 0.90]` (80% clustered near the opening, 1 outlier at `0.90`) vs. `B = [0.88, 0.90, 0.92, 0.94, 0.96]` (100% clustered near the close). Minimum pairwise distance is `0.00`, yet distributional centers differ by `|0.920 - 0.244| = 0.676`.\n\n---\n\n## 2. Comparative Analysis of Candidate `v2` Positional & Inclusion Operators\n\nLet $A = \\{a_1 \\le \\dots \\le a_m\\} \\subset [0, 1]$ be the sorted normalized retained-token occurrences of carrier $t$ in the Lead manuscript, and $B = \\{b_1 \\le \\dots \\le b_n\\} \\subset [0, 1]$ in the Answering manuscript, with positional tolerance $\\varepsilon = \\tau_{\\text{lex}} / 72$.\n\n| Operator | Definition | Resolves Self-Duplicate `LOOSE`? | Resists Single-Outlier Collapse? | Complexity (per term) | Representational Limitation |\n|---|---|---|---|---|---|\n| **A. Actual-Occurrence Medoid Anchor** | Pick $a^* = \\arg\\min_{a \\in A} \\sum_{x \\in A} |x - a|$ (actual lower/upper median occurrence in $A$), compare to $\\min_{b \\in B} |b - a^*|$. | **Yes** ($\\Delta = 0$ on duplicates) | **Partial** — resists outlier in $A$, still vulnerable to single stray occurrence in $B$ landing near $a^*$. | $O(m + n)$ | Collapses multi-modal occurrence structure in $A$ to one representative point. |\n| **B. Matched-Occurrence Coverage** | Fraction of $A$'s occurrences matched within $\\varepsilon$: $C_\\varepsilon(A \\to B) = \\frac{1}{|A|} |\\{a \\in A : \\min_{b \\in B} |b - a| \\le \\varepsilon\\}|$. | **Yes** ($C_\\varepsilon(A \\to A) = 1.0$) | **Yes** — 1 outlier match in 5 gives $C_\\varepsilon = 0.20$, not `JOINED`. | $O(m + n)$ via two-pointer merge | Directional asymmetry depends on $|A|$; a rare 1-occurrence lead term still gets $C_\\varepsilon \\in \\{0, 1\\}$. |\n| **C. 1D Distributional Distance ($W_1$ / EMD)** | 1D Wasserstein-1 distance between empirical CDFs $F_A, F_B$: $W_1(A, B) = \\int_0^1 |F_A(u) - F_B(u)|\\,du$. | **Yes** ($W_1(A, A) = 0$) | **Yes** — $W_1([0.05..0.11,0.90], [0.88..0.96]) = 0.676$. | $O(m + n)$ via sorted event sweep | Measures global positional shape rather than local passage co-occurrence; insensitive to absolute frequency unless coupled with coverage. |\n| **D. Length-Adjusted Lexical Inclusion** | Sublinear TF ($1 + \\ln \\text{tf}$) or BM25 length-normalized IDF + expected-hit null baseline $E[\\text{hit} \\mid L_B]$ correcting the $5.19\\times$ answering-length advantage (`1,960`–`10,170` tokens). | Orthogonal (acts on carrier selection & reach, not positional $\\Delta$) | Orthogonal | $O(V)$ per Work | Requires explicit corpus-reference identity (`BG-05`); IDF still shifts when corpus size changes (measured mean Jaccard `0.894` from 32→39 Works). |\n\n### Recommended Research Composite (`v2` Candidate)\nPair **Matched-Occurrence Coverage $C_\\varepsilon(A \\to B)$** with **1D Wasserstein-1 distance $W_1(A, B)$** and **BM25/sublinear TF length-adjusted carrier selection**:\n- A thread is **strictly `JOINED`** only when coverage meets a declared threshold (e.g. $C_\\varepsilon \\ge 0.5$) **and** distributional drift $W_1 \\le \\varepsilon$ (or both coordinates are surfaced explicitly without collapsing into one opaque score).\n- **Explicit Negation & Short-Token Policy**: Retain an explicit list of domain acronyms (`dsp`, `pid`, `svd`, `llm`, `api`, `law`, `gap`, `fadt`, `aia`) and flag local negation cues (`not`, `no`, `never`, `without`, `neither`, `nor`, `cannot`) within a $\\pm 5$-token window of each occurrence as a **separate polarity-cue annotation** (never claiming semantic equivalence or contradiction proof).\n- **Symmetric Threshold Reverse Ranking**: Populate `__ESTATE__.ranked` with the corpus-wide top-39 IDF/coverage terms so `reach.backward` is non-zero and the Threshold seam bow reflects genuine bilateral asymmetry rather than a structurally empty reverse array.\n\n---\n\n## 3. Aesthetic Availability Through the Garment\n\nRather than adding diagnostic tables or numeric dashboards, these mathematical distinctions can become **directly legible in the cloth anatomy**:\n\n1. **Coverage $C_\\varepsilon(A \\to B)$ as Strand Continuity (Multi-Ply Thread)**:\n   - A thread with $C_\\varepsilon = 1.0$ crosses the seam as a single cohesive, taut strand.\n   - A thread where only 1 of 5 occurrences coincides (Witness 3) visibly **splits into plies** at the seam: one slender filament crosses while the remaining four fray or deflect — letting the visitor *see* partial coincidence without reading a formula.\n2. **Distributional Distance $W_1(A, B)$ as Seam-Crossing Sweep**:\n   - Instead of a single line from one median point to one answer point, low $W_1$ keeps the crossing compact and perpendicular to the seam, while high $W_1$ stretches a translucent fan/ribbon across the vertical span between the two occurrence distributions.\n3. **Negation-Cue Annotation as Seam Knot Mark**:\n   - When an occurrence sits within $\\pm 5$ tokens of a negation cue (`not`, `never`, `without`), mark its seam pinhead with a hollow/crossed stitch and show the cue directly inside the verbatim passageway — reminding the visitor that shared vocabulary may carry opposite claims.\n4. **Corpus-Reference Identity (`BG-05`)**:\n   - Stamp the selvedge with the active reference cohort (`32-Work baseline` vs `39-Work hydrated`) so the visitor knows IDF weights are relative to a declared background estate.\n\n---\n\n## 4. BG-05 Corpus-Reference Ablation Summary (`32-Work Baseline` vs `39-Work Hydrated`)\n\nMeasured with untouched `vixen-bias-grain.mjs` (`v1`) across the 32 unchanged baseline Works before and after adding the 7 admitted Batch-B Works:\n\n- **Carrier Set Sensitivity**: `29 / 32` unchanged Works swap at least 1 of their 39 carriers (`mean Jaccard = 0.8940`, `min Jaccard = 0.7727` / `34 of 39` shared on *Quantum Topology Research Prompt Formulation*; `max |Δweight| = 0.0098`).\n- **Representative Unchanged Manuscript Pairs**:\n\n| Pair (`τ_lex`) | `32-Work Baseline` (`J/L/R`) | `39-Work Hydrated` (`J/L/R`) | `forward` (`32 → 39`) | `asymmetry` (`32 → 39`) |\n|---|---|---|---|---|\n| Lock-Free DSP ▷ Low-Latency Tracker (`24`) | `28 / 3 / 8` | `25 / 4 / 10` | `0.7564 → 0.6923` (`-0.0641`) | `+0.3974 → +0.3333` |\n| Low-Latency Tracker ▷ Lock-Free DSP (`24`) | `14 / 0 / 25` | `14 / 0 / 25` | `0.3590 → 0.3590` (`0.0000`) | `-0.3974 → -0.3333` |\n| Lock-Free DSP ▷ Mixxx DAW (`12`) | `13 / 4 / 22` | `12 / 4 / 23` | `0.3846 → 0.3590` (`-0.0256`) | `+0.2692 → +0.2436` |\n| Hermes ▷ Algedonic (`24`) | `3 / 2 / 34` | `3 / 2 / 34` | `0.1026 → 0.1026` (`0.0000`) | `+0.0385 → +0.0256` |\n| Algedonic ▷ Hermes (`24`) | `2 / 1 / 36` | `3 / 0 / 36` | `0.0641 → 0.0769` (`+0.0128`) | `-0.0385 → -0.0256` |\n\nHuman closure RESERVED. Olúgbohùn. 𝌋‌⟐\n",
+      "content_manifest": {
+        "byte_count": 8546,
+        "char_count": 8468,
+        "line_count": 75,
+        "sha256": "c177c09758d1c644ee44d61513ed51fb45f554c6194b02e6b425c7250f983514",
+        "is_complete": true,
+        "inspection_protocol": "FULL_SOURCE_INGESTION"
+      },
+      "resolved": true
+    },
+    {
+      "reference_id": "REF-VIXEN-ACQ-04",
+      "source_path": "docs/VIXEN_ACQUISITION_INFRASTRUCTURE_RECONNAISSANCE.md",
+      "source_revision": "ed647bee04f91f9014f79e4aa049e0257247e5eb",
+      "resolved_commit": "ed647bee04f91f9014f79e4aa049e0257247e5eb",
+      "revision_type": "IMMUTABLE_40HEX_COMMIT",
+      "classification": "BINDING_CONSTRAINT",
+      "provenance_class": "CONTEMPORANEOUS_ORIGINAL",
+      "effective_provenance_class": "CONTEMPORANEOUS_ORIGINAL",
+      "declared_provenance_class": "CONTEMPORANEOUS_ORIGINAL",
+      "provenance_mismatch": null,
+      "summary": "Reconnaissance of Wendbine, SRC, EMSTD613, and G6 Podium acquisition lanes; Sync V2 #1674-#1677; reuse without a third acquisition stack.",
+      "resolution_status": "RESOLVED",
+      "retrieval_method": "GIT_SHOW_IMMUTABLE_40HEX_COMMIT",
+      "sha256": "a3256389abb3b7855df20a7ab17444ad7d697ff441b2e6dd4eb12264ffe98cd6",
+      "byte_count": 12185,
+      "line_count": 76,
+      "content_excerpt": "# VIXEN CYBERNETICS · ACQUISITION INFRASTRUCTURE RECONNAISSANCE REPORT\n\n> **Scope**: Pure architectural reconnaissance and evidence gathering across the existing **Wendbine Atelier**, **SignalRupture Canon (SRC) Atelier**, **EMSTD613 Lineage**, and **Seven-Estate G6 Podium Host-Return** infrastructures.  \n> **Boundary**: This report implements **zero** new ingestion code and creates **no** third acquisition stack. It prepares grounded evidence for the forthcoming independent Dollhouse Design inquiry (*The Untranslatable Manuscript*) and future lawful Podium encounters.  \n> **Authority**: `OPERAHOUSE ≠ OPERA ≠ PERFORMER` · `empirical_credit: 0` · `release_authority: false` · `human_closure: RESERVED`.\n\n---\n\n## 1. GitHub Issue Sync Gate Inventory (Active Legacy vs. Sync V2 Migration)\n\n| Gate Issue | Atelier / Scope | Status | Active Listener / Command | Custody & Authority Boundary |\n|---|---|---|---|---|\n| **#758** (`TD613 SRC Sync Gate`) | SRC Atelier (Zenodo delta only) | **OPEN / ACT... [TRUNCATED]",
+      "full_content": "# VIXEN CYBERNETICS · ACQUISITION INFRASTRUCTURE RECONNAISSANCE REPORT\n\n> **Scope**: Pure architectural reconnaissance and evidence gathering across the existing **Wendbine Atelier**, **SignalRupture Canon (SRC) Atelier**, **EMSTD613 Lineage**, and **Seven-Estate G6 Podium Host-Return** infrastructures.  \n> **Boundary**: This report implements **zero** new ingestion code and creates **no** third acquisition stack. It prepares grounded evidence for the forthcoming independent Dollhouse Design inquiry (*The Untranslatable Manuscript*) and future lawful Podium encounters.  \n> **Authority**: `OPERAHOUSE ≠ OPERA ≠ PERFORMER` · `empirical_credit: 0` · `release_authority: false` · `human_closure: RESERVED`.\n\n---\n\n## 1. GitHub Issue Sync Gate Inventory (Active Legacy vs. Sync V2 Migration)\n\n| Gate Issue | Atelier / Scope | Status | Active Listener / Command | Custody & Authority Boundary |\n|---|---|---|---|---|\n| **#758** (`TD613 SRC Sync Gate`) | SRC Atelier (Zenodo delta only) | **OPEN / ACTIVE LEGACY** | `.github/workflows/vercel-relock-safety.yml` (`src-zenodo-sync`, lines 108–360) · `/src-zenodo-sync ATELIER` | Authorizes **one bounded public-Zenodo delta sync** into live-post-seal custody (PR #731); returns `DORMANT`. Covers Zenodo only — does **not** cover Academia, Medium, Substack, or general DOI. |\n| **#1308** (`Wendbine Atelier Sync Gate`) | Wendbine Atelier (Reddit / archival snapshots) | **OPEN / DORMANT LEGACY** | `.github/workflows/vercel-relock-safety.yml` (lines 365–555) · `/wendbine-sync ATELIER` | Authorizes **one bounded public-source discovery & capture pass** on `research/wendbine-public-atelier-sync-20260913` (PR #1134) + encrypted private source handoff; returns `DORMANT`. |\n| **#1309** (`Wendbine Manual Sync Gate`) | Wendbine (duplicate) | **CLOSED / SUPERSEDED** | Superseded → `#1676` | Retained strictly as historical witness. |\n| **#1674** (`Three-Atelier Sync V2 Migration`) | Cross-Atelier parent architecture | **OPEN / SUPERSESSION CANDIDATE** | Umbrella contract (no live ingestion authorized) | Defines the unified *operator-local inbox → source-bound staging → readback & query → native research review* contract across SRC, Wendbine, and EMSTD613. |\n| **#1675** (`SRC Sync V2`) | SRC: operator inbox + Zenodo / DOI / Academia / Medium / Substack | **OPEN / DORMANT CANDIDATE** | Supersedes `#758` once accepted · drop path: `packages/dome_world_exact/fixtures/a15-r0/SRC/07-OPERATOR-INBOX/` | Requires per-provider verified adapter, lawful accessibility, version/edition/manifestation identity, and explicit negative states; refuses paywalled/auth-required body scraping without authority. |\n| **#1676** (`Wendbine Sync V2`) | Wendbine: Reddit history + local historical captures inbox | **OPEN / DORMANT CANDIDATE** | Supersedes `#1308`/`#1309` once accepted · drop path: `packages/dome_world_exact/fixtures/a15-r0/WENDBINE/07-OPERATOR-INBOX/` | Preserves `2,767` observed source IDs / `3,473` capture observations (PR #1669); distinguishes archived observation ≠ first publication ≠ current Reddit state; never republishes private third-party bodies. |\n| **#1677** (`EMSTD613 LINEAGE Sync V2`) | Em / Vixen: operator-local PDF/MD/text inbox | **OPEN / DORMANT CANDIDATE** | First dedicated Em gate · drop path: `packages/dome_world_exact/fixtures/a15-r0/EMSTD613/07-OPERATOR-INBOX/` | Keeps public Git record source-free; hashes into out-of-Git custody; holds unsupported/ambiguous formats; enforces human gate for Work identity (`source file ≠ manifestation ≠ Work`). |\n\n---\n\n## 2. Actual Executable Operations & Ownership Map\n\n### A. SRC Atelier (SignalRupture Canon)\n- **Live Sync Operator Script**: `scripts/src-zenodo-operator-sync.py` (invoked by `vercel-relock-safety.yml` on `#758` after owner-provenance + `performed_via_github_app == null` verification).\n- **Native Atelier Tools (`packages/dome_world_exact/fixtures/a15-r0/SRC/99-ADMIN/`)**:\n  - Acquisition / Discovery: `acquire-public-zenodo.ps1`, `sync-public-zenodo.ps1`, `discover-post-seal-zenodo.py`, `analyze-august-zenodo-burst.py`.\n  - Validation & Custody: `validate-vault.ps1`, `validate-phase2.py`, `RIGHTS_AND_ATTRIBUTION.md`, `ARCHIVAL_STRATEGY.md`.\n  - Native Query / Traversal (Read-Only): `srcctl.py`, `srcquery.py`, `src-native-text-search-v1.py`, `src-evidence-rabbit-hole-v1.py`, `src-research-journey-v1.py`, `native-semantic-search-v1.py`.\n- **Host Bridge into Vixen Podium**: `scripts/vixen-podium-native-adapters.mjs` (`SRC_ATELIER`: `src_verified_vixen_work_pair`, `src_verified_vixen_original_projective_differential`, `src_verified_vixen_original_typed_traversal`, `src_verified_vixen_original_phase2`). Strictly host-authorized, read-only, zero corpus crossover.\n\n### B. Wendbine Atelier\n- **Live & Local Capture Executables (`scripts/`)**:\n  - `wendbine-local-capture-intake-v1.py` — ingests operator-local historical captures into structured private/public custody.\n  - `wendbine-bitemporal-capture-v1.py` — preserves observation time vs. publication time (`archived observation ≠ first publication ≠ current Reddit state`).\n  - `wendbine-archive-discover-source-ids-v1.py`, `wendbine-manifest-id-hydrator-v1.py`, `wendbine-observed-url-index-v1.py`, `wendbine-search-batch-recovery-v1.py` — source-ID discovery, URL indexing, and batch recovery across archival Reddit snapshots.\n  - `wendbine-source-coverage-adjudicator-v1.py`, `wendbine-live-research-index-v1.py`, `wendbine-evidence-routes-v1.py` — coverage adjudication (explicitly marking pre-2025 gaps as unresolved) and read-only research routing.\n- **Host Bridge into Vixen Podium**: `scripts/vixen-wendbine-method-transfer.mjs` (computes Wendbine methods on SHA-verified Vixen derivatives without importing Wendbine bodies).\n\n### C. Existing Podium Prospective Intake & Rights Matrix (`scripts/vixen-g6-research-return.mjs`)\n- Already defines `G6_PROVIDER_BOUNDARIES` and `createG6ResearchCart` + `createG6HostReadReturn`:\n  - **Explicitly distinguishes introducing a reference from acquiring its contents**: adding a candidate to the G6 noncanonical research cart (`REDDIT`, `DOI`, `ZENODO`, `ACADEMIA`, `MEDIUM`, `SUBSTACK`, `OPERATOR_LOCAL`) sets `canonical_work_id: null`, `body_rights_state: 'HELD_RIGHTS_AND_SOURCE_READBACK'`, `source_body_exported: false`, `provider_sync: false`.\n  - **In-band claims refused**: caller-supplied `selectedByHuman: true` has zero authority; an independent host-injected `verifyHumanSelection` proof and session `clockToken` (`session_id`, `generation`, `permission_epoch`, `role`, `read_only`, `authorized`) are required.\n  - **Browser egress firewall**: `summarizePublicResult()` strips raw bodies, private file paths, and untrusted strings, returning only bounded typed identifiers and counts (`source_bodies_included: false`).\n\n---\n\n## 3. Provider Capability, Rights & Modality Matrix\n\n| Provider / Source | Current Executable Capability | Auth & Permission Boundary | Reference vs. Content Acquisition | Deficiencies & Modality Limitations |\n|---|---|---|---|---|\n| **Zenodo** | **Executable** (`src-zenodo-operator-sync.py`, `acquire-public-zenodo.ps1`, `discover-post-seal-zenodo.py`) | Public API metadata/files; gated by `#758` (`performed_via_github_app == null` operator gesture) | Resolves DOI/record metadata AND downloads public PDF/archive payloads with SHA-256 verification | Single-platform only; PDF text extraction loses math/diagrams/tables; multi-version Zenodo concepts require explicit version pinning. |\n| **DOI / Crossref** | **Reference-only** (`G6_PROVIDER_BOUNDARIES.DOI: REFERENCE_ONLY`) | Public resolver metadata only; full text frequently behind publisher paywalls | Introducing a DOI records a reference; **does not** acquire full-text content | Paywalled PDFs/HTML must stay `HELD_RIGHTS_AND_SOURCE_READBACK` unless open-access license & exact bytes are independently verified. |\n| **Reddit / Archival Snapshots** | **Executable** (`wendbine-bitemporal-capture-v1.py`, `wendbine-local-capture-intake-v1.py`, `wendbine-archive-discover-source-ids-v1.py`) | Gated by `#1308` / `#1676`; public Git carries IDs/hashes only; bodies stay in encrypted/local custody | Strictly separates `ARCHIVE_CLAIM_ONLY` metadata from local verified capture bodies | Pre-2025 coverage gaps; deleted/edited posts; title-only or removed media must never become fabricated text; third-party body republication prohibited. |\n| **Academia / Medium / Substack** | **Unimplemented as live fetchers** (declared in `#1675` & `G6_PROVIDER_BOUNDARIES`) | Auth-wall / paywall / anti-bot gates (`HELD_RIGHTS_AND_SOURCE_READBACK`) | Currently reference-registration only; no live authenticated scraper exists (and paywall bypass is prohibited) | Dynamic JS rendering, paywalls, embedded audio/images/footnotes; operator-local capture drop (`07-OPERATOR-INBOX/`) is the lawful path when operator holds rights. |\n| **Operator-Local Upload (`OPERATOR_LOCAL`)** | **Partially executable** (`wendbine-local-capture-intake-v1.py`, `scripts/encyclopedia-intake.cjs`, `07-OPERATOR-INBOX/` specs in `#1675–#1677`) | `HELD_PRIVATE` / `PRIVATE_ONLY_NO_BROWSER_EGRESS` unless explicitly cleared for local session or preview cohort | Copies exact bytes, computes SHA-256, extracts supported text (`md`/`txt`/`pdf`), holds unsupported formats | No unified modality-preserving IR yet for Word/RTF/HTML/raster/SVG/math/AV; PDF extraction flattens structure (see `VIXEN_MODALITY_PRESERVING_REPRESENTATION_HANDOFF.md`). |\n| **Existing Vixen Works (`BASELINE_32` + `BATCH_B_7`)** | **Executable** (`corpus-experiment-a.mjs`, `vixen-bias-grain-loom.mjs`) | Preview-authorized Experiment-A shards (`part1–part3`) with SHA-256 verification | Direct verified readback with exact UTF-8 byte & char-span passage slicing | 8 Human Identity Gates remain unadjudicated; `.pdf` bodies are extracted text derivatives with held binaries. |\n\n---\n\n## 4. Architectural Verdict: Reusing Existing Lanes Without a Third Acquisition Stack\n\n**Finding**: The Podium does **not** require a third independent acquisition stack. The four Podium performer gestures map cleanly onto **existing, already-governed components**:\n\n1. **Select an Existing Work + Optional Scope (passage / line / char range / page)** → Already supported natively by `corpus-experiment-a.mjs` (`sliceByUtf8ByteOffset`, `loadExperimentABodyBySourceId`) and `vixen-bias-grain-loom.mjs` (`BG-03`/`BG-04` strict manifestation validation & exact passage coordinates).\n2. **Introduce a URL or DOI** → Reuse `createG6ResearchCart` (`scripts/vixen-g6-research-return.mjs`) as the **Reference-Introduction Membrane**: immediately registers the typed reference with `canonical_work_id: null` and `body_rights_state: 'HELD_RIGHTS_AND_SOURCE_READBACK'`. Actual content acquisition delegates strictly to the existing per-provider Sync V2 host lane (`#1675` Zenodo/DOI/Academia/Medium/Substack or `#1676` Wendbine/Reddit) only after an explicit operator gesture and lawful-access check.\n3. **Upload a Local Research Object** → Reuse the **Sync V2 `07-OPERATOR-INBOX/` staging pattern** (`#1674–#1677`) paired with `encyclopedia-intake.cjs` / `wendbine-local-capture-intake-v1.py` byte-hashing: hash raw binary bytes first (`original_binary_sha256`), separate any extracted text derivative (`extracted_derivative_sha256`), keep private/local bytes out of public Git and browser egress unless explicitly authorized, and hold unfamiliar/unsupported formats (`HELD_UNSUPPORTED_MODALITY`) pending the Dollhouse *Untranslatable Manuscript* IR specification.\n\n**Key Architectural Gaps to Hand Off to *The Untranslatable Manuscript* (Dollhouse Commission)**:\n- No shared typed-IR normalization layer across non-prose modalities (PDF equations/figures, Word/RTF, HTML/Substack embeds, raster/SVG, audiovisual, tabular/math datasets).\n- No unified encounter-scope coordinate grammar (chapter / page / bounding-box / timestamp / char-span) across heterogeneous formats.\n- Sync V2 issues `#1674–#1677` remain `DORMANT / SUPERSESSION CANDIDATE` — legacy `#758` and `#1308` are the only live workflow listeners today.\n\nHuman closure RESERVED. Olúgbohùn. 𝌋‌⟐\n",
+      "content_manifest": {
+        "byte_count": 12185,
+        "char_count": 12114,
+        "line_count": 76,
+        "sha256": "a3256389abb3b7855df20a7ab17444ad7d697ff441b2e6dd4eb12264ffe98cd6",
+        "is_complete": true,
+        "inspection_protocol": "FULL_SOURCE_INGESTION"
+      },
+      "resolved": true
+    }
+  ],
+  "candidates": [
+    {
+      "id": "COMM-UNTRANSLATABLE-MANUSCRIPT-20261203-CAND-A",
+      "concept_title": "The Imagine Counterpoint",
+      "governing_instrument": "DIALECTICAL_TENSION",
+      "formal_proposition": "Maintains irreconcilable polyphonic voices in sustained tension without forced synthesis or harmonic erasure.",
+      "structural_mechanisms": [
+        "Baseline Cadence: Maps imagine into a structured recursive invariant",
+        "Counter-Pressure: Introduces translation as an aperiodic strain vector",
+        "Causal Interference: Measures observable displacement where imagine and translation collide"
+      ],
+      "medium_consequence": "In HYBRID, the work refuses singular closure by presenting distinct rival paths.",
+      "scaffolding_class": "DETERMINISTIC_FRAMEWORK",
+      "proposal_origin": "COMMISSION_DERIVED",
+      "seed_anchor_terms": [
+        "imagine",
+        "translation",
+        "satisfies"
+      ]
+    },
+    {
+      "id": "COMM-UNTRANSLATABLE-MANUSCRIPT-20261203-CAND-B",
+      "concept_title": "The Paratactic Shelter",
+      "governing_instrument": "SEDGWICK_REPARATIVE_TEXTURE",
+      "formal_proposition": "Assembles discarded textures beside the sovereign baseline, prioritizing affective survival over procedural prosecution.",
+      "structural_mechanisms": [
+        "Procedural Inversion: Consequence displayed at ingress; terminal loss visible prior to operational cause",
+        "Friction Accounting: Each interaction demands explicit recognition of past energetic cost",
+        "Asymmetric Recovery: Historical traversal is fully recordable but structurally irreversible"
+      ],
+      "medium_consequence": "In HYBRID, the work subverts institutional arrival by foregrounding retained loss.",
+      "scaffolding_class": "DETERMINISTIC_FRAMEWORK",
+      "proposal_origin": "COMMISSION_DERIVED",
+      "seed_anchor_terms": [
+        "translation",
+        "satisfies"
+      ]
+    }
+  ],
+  "primary_materialization": {
+    "selected_concept": "COMM-UNTRANSLATABLE-MANUSCRIPT-20261203-CAND-A",
+    "title": "Composition on: Imagine a translation that satisfies every available measure of fidelity, yet destroys what its author created the manuscript to do. Investigate universal research-object representation, modality-preserving normalization, federated Opera acquisition, and encounters with unforeseen research objects without flattening native operative capacities.",
+    "medium": "HYBRID",
+    "instruments": [
+      "DIALECTICAL_TENSION",
+      "SEDGWICK_REPARATIVE_TEXTURE",
+      "CARO_INSTITUTIONAL_RECONSTRUCTION"
+    ],
+    "formal_architecture": {
+      "ingress": "Coupling WHAT (Universal research-object representation, modality-preserving normalization, and computational encounter across prose, code, math, PDFs, SVGs, executable instruments, datasets, and unforeseen formats) with WHO (Originating authors, human Performers, participating Operas (Vixen Cybernetics, Wendbine, SignalRupture Canon, Universal Reference), the Operahouse, and investigating computational intelligences)",
+      "cadence": "Choreographing WHEN (From initial simple human gesture through acquisition, provisional encounter, representational transformation, and arrival of an unforeseen research object) against WHY (To prevent normalization-induced false convergence and operative-capacity loss while preserving authorial custody, human gates, and openness to unforeseen knowledge)",
+      "execution": "Resolving WHERE (Wild Field x Operahouse architectural boundary (OPERAHOUSE != OPERA != PERFORMER), grounded in Vixen's 32-Work baseline and 39-Work hydrated cohorts) through HOW (Separating normalization of object, representation, and operation; affordance-indexed encounters; provisional representation and deficit detection; empirical assays on the real Vixen corpus)"
+    },
+    "operative_verbs": [
+      {
+        "verb": "PROPAGATION",
+        "action": "Develop the commission through the proposals The Imagine Counterpoint and The Paratactic Shelter",
+        "status": "DIRECTIVE_ISSUED"
+      },
+      {
+        "verb": "COMPRESSION",
+        "action": "Retain path-sensitive distinctions without decorative surplus",
+        "status": "DIRECTIVE_ISSUED"
+      },
+      {
+        "verb": "COUPLING",
+        "action": "Bind human coordinates into mutually consequential pairs",
+        "status": "DIRECTIVE_ISSUED"
+      },
+      {
+        "verb": "TRANSITION",
+        "action": "Shift projection into the declared medium and preserve assigned invariants",
+        "status": "DIRECTIVE_ISSUED"
+      },
+      {
+        "verb": "STABILIZATION",
+        "action": "Anchor the form with inspectable boundaries and human closure",
+        "status": "DIRECTIVE_ISSUED"
+      }
+    ]
+  },
+  "refractive_variant": {
+    "id": "COMM-UNTRANSLATABLE-MANUSCRIPT-20261203-REFRACT-01",
+    "governing_instrument": "SEDGWICK_REPARATIVE_TEXTURE",
+    "mutated_parameter": "polyphonic_hierarchy",
+    "mutation_description": "Inverts the dominant and counter-melody lines without allowing synthesis.",
+    "formal_consequence": "Forces the audience to sustain contradictory claims simultaneously.",
+    "material_difference": "Elevates the suppressed counter-premise into structural dominance while preserving the interval.",
+    "instruction_trace": "Counter-pose thesis and antithesis without resolving them into a harmonious third term.",
+    "status": "INTERNAL_COMPARATIVE_DESIGN_STUDY_NOT_A_DELIVERABLE"
+  },
+  "comparative_analysis": {
+    "shared_invariants": [
+      "The core intellectual seed (\"Imagine a translation that satisfies every available measure of fidelity, yet destroys what its author created the manuscript to do. Investigate universal research-object representation, modality-preserving normalization, federated Opera acquisition, and encounters with unforeseen research objects without flattening native operative capacities.\") is held invariant across internal design alternatives",
+      "Internal studies inhabit the declared medium: HYBRID",
+      "No scalar utility score or automatic aesthetic crown is applied"
+    ],
+    "divergent_qualities": [
+      "Candidate A (The Imagine Counterpoint): DIALECTICAL_TENSION — Maintains irreconcilable polyphonic voices in sustained tension without forced synthesis or harmonic erasure.",
+      "Candidate B (The Paratactic Shelter): SEDGWICK_REPARATIVE_TEXTURE — Assembles discarded textures beside the sovereign baseline, prioritizing affective survival over procedural prosecution.",
+      "Refractive Variant mutates [polyphonic_hierarchy]: Forces the audience to sustain contradictory claims simultaneously."
+    ],
+    "candidate_evaluations": [
+      {
+        "candidate_id": "COMM-UNTRANSLATABLE-MANUSCRIPT-20261203-CAND-A",
+        "concept_title": "The Imagine Counterpoint",
+        "governing_instrument": "DIALECTICAL_TENSION",
+        "status": "COMPARATIVE_DESIGN_HEURISTIC_CANDIDATE",
+        "evaluation_nature": "HEURISTIC_COMPARATIVE_ANALYSIS_NOT_INDEPENDENT_EXECUTION",
+        "formal_proposition": "Maintains irreconcilable polyphonic voices in sustained tension without forced synthesis or harmonic erasure.",
+        "distinctive_formal_mechanism": "Sustained polyphonic interval and unresolvable contrapuntal opposition between conflicting claims without forced synthesis or harmonic compromise",
+        "trade_offs": {
+          "gains": "Polyphonic plurality, preservation of genuine ideological contradiction, resistance to false ideological or aesthetic consensus",
+          "sacrifices": "Sacrifices harmonic resolution, unified singular narrative clarity, and comfortable closure"
+        },
+        "counterfactual_consequence": "Serves as primary materialization anchor; intellectual seed is experienced through DIALECTICAL_TENSION formal grammar and immediate sensory staging.",
+        "divergence_vector": "POLYPHONIC_CONTRAPUNTALISM_OVER_SYNTHESIS",
+        "structural_mechanisms": [
+          "Baseline Cadence: Maps imagine into a structured recursive invariant",
+          "Counter-Pressure: Introduces translation as an aperiodic strain vector",
+          "Causal Interference: Measures observable displacement where imagine and translation collide"
+        ],
+        "seed_anchor_terms": [
+          "imagine",
+          "translation",
+          "satisfies"
+        ]
+      },
+      {
+        "candidate_id": "COMM-UNTRANSLATABLE-MANUSCRIPT-20261203-CAND-B",
+        "concept_title": "The Paratactic Shelter",
+        "governing_instrument": "SEDGWICK_REPARATIVE_TEXTURE",
+        "status": "COMPARATIVE_DESIGN_HEURISTIC_CANDIDATE",
+        "evaluation_nature": "HEURISTIC_COMPARATIVE_ANALYSIS_NOT_INDEPENDENT_EXECUTION",
+        "formal_proposition": "Assembles discarded textures beside the sovereign baseline, prioritizing affective survival over procedural prosecution.",
+        "distinctive_formal_mechanism": "Paratactic spatial beside-ness (delta) and tactile/sensory fragments gathered beside official ledgers, prioritizing communal care and affective survival",
+        "trade_offs": {
+          "gains": "Protective shelter, affective survival, rich tactile/textural granularity, non-persecutory spatial arrangement",
+          "sacrifices": "Sacrifices forensic accountability, legalistic prosecution, and diagnostic exposure of the censor in favor of reparative assembly"
+        },
+        "counterfactual_consequence": "If selected over Candidate A (DIALECTICAL_TENSION): shifts core experience from DIALECTICAL_TENSION to SEDGWICK_REPARATIVE_TEXTURE, relocating consequence along the axis of AFFECTIVE_SHELTER_OVER_FORENSIC_PROSECUTION.",
+        "divergence_vector": "AFFECTIVE_SHELTER_OVER_FORENSIC_PROSECUTION",
+        "structural_mechanisms": [
+          "Procedural Inversion: Consequence displayed at ingress; terminal loss visible prior to operational cause",
+          "Friction Accounting: Each interaction demands explicit recognition of past energetic cost",
+          "Asymmetric Recovery: Historical traversal is fully recordable but structurally irreversible"
+        ],
+        "seed_anchor_terms": [
+          "translation",
+          "satisfies"
+        ]
+      }
+    ],
+    "evaluation_type": "COMPARATIVE_DESIGN_HEURISTIC_INVENTORY",
+    "governing_interaction_topology": {
+      "spatial_interpolation": "CONTINUOUS_MANIFOLD_WHERE_REQUIRED",
+      "grammatical_state_transitions": "DISCRETE_STATE_PERMUTATIONS",
+      "motion_policy": "USER_CONTROLLED_STILL_STATE_UNDER_REDUCED_MOTION",
+      "mobile_legibility_profile": {
+        "minimum_telemetry_font_px": 12,
+        "minimum_hit_target_px": 44,
+        "viewport_stack_boundary_px": 480
+      }
+    },
+    "open_aesthetic_questions": [
+      "Does the materialization of [polyphonic_hierarchy] successfully alter the observer's understanding of the seed?",
+      "Which counterfactual insights improve the commissioned work without creating unauthorized outputs?"
+    ]
+  },
+  "instrument_provenance": [
+    {
+      "instrument_id": "DIALECTICAL_TENSION",
+      "lineage": "Classical Dialectics & Polyphony",
+      "material_contribution": "Supplied polyphonic contrapuntal resistance and non-synthesizing tension",
+      "participation_scope": "CONDUCTOR_GRAMMAR_AND_DIRECTIVE",
+      "witnessed_artistic_consequence": null,
+      "causal_contract": {
+        "instrument_id": "DIALECTICAL_TENSION",
+        "governing_theory": "Polyphonic Contrapuntalism & Irreducible Antithesis",
+        "target_domains": [
+          "TEMPORAL_STRUCTURE",
+          "AUDIO_VISUAL_INTERVAL",
+          "ARGUMENTATION"
+        ],
+        "causal_bindings": [
+          {
+            "parameter": "dissonance_interval_omega",
+            "target_component": "polyphonic_phase_alignment",
+            "transfer_law": "phase_offset = omega * pi * sin(t)",
+            "execution_status": "PROPOSED_TRANSFER_LAW",
+            "witness_verification": "PLANNING_SYNTHESIS_PROPOSAL",
+            "falsification_probe": "omega = 0.0 resolves competing voices into unison synthesis"
+          }
+        ],
+        "causality_class": "OPERATIVE_TRANSFER",
+        "execution_status": "PROPOSED_TRANSFER_LAW",
+        "witness_verification": "PLANNING_SYNTHESIS_PROPOSAL"
+      }
+    },
+    {
+      "instrument_id": "SEDGWICK_REPARATIVE_TEXTURE",
+      "lineage": "Thinkers Bin (Eve Kosofsky Sedgwick / Reparative Reading)",
+      "material_contribution": "Supplied paratactic beside-ness, textural granularity, and affective survival",
+      "participation_scope": "CONDUCTOR_GRAMMAR_AND_DIRECTIVE",
+      "witnessed_artistic_consequence": null,
+      "causal_contract": {
+        "instrument_id": "SEDGWICK_REPARATIVE_TEXTURE",
+        "governing_theory": "Eve Kosofsky Sedgwick Paratactic Beside-ness & Affective Survival",
+        "target_domains": [
+          "LAYOUT_TOPOLOGY",
+          "MATERIAL_SURFACE",
+          "READING_ORDER"
+        ],
+        "causal_bindings": [
+          {
+            "parameter": "paratactic_proximity_delta",
+            "target_component": "marginal_fragment_placement",
+            "transfer_law": "x_marginal = x_sovereign_edge + delta * sensory_salience",
+            "execution_status": "PROPOSED_TRANSFER_LAW",
+            "witness_verification": "PLANNING_SYNTHESIS_PROPOSAL",
+            "falsification_probe": "delta = 0.0 collapses beside-ness into subordinating vertical footnote hierarchy"
+          }
+        ],
+        "causality_class": "OPERATIVE_TRANSFER",
+        "execution_status": "PROPOSED_TRANSFER_LAW",
+        "witness_verification": "PLANNING_SYNTHESIS_PROPOSAL"
+      }
+    },
+    {
+      "instrument_id": "CARO_INSTITUTIONAL_RECONSTRUCTION",
+      "lineage": "Thinkers Bin (Robert Caro / Institutional Power)",
+      "material_contribution": "Supplied procedural friction, statutory cross-referencing, and corridor resistance",
+      "participation_scope": "CONDUCTOR_GRAMMAR_AND_DIRECTIVE",
+      "witnessed_artistic_consequence": null,
+      "causal_contract": {
+        "instrument_id": "CARO_INSTITUTIONAL_RECONSTRUCTION",
+        "governing_theory": "Robert Caro Archival Reconstruction & Procedural Resistance",
+        "target_domains": [
+          "SPATIAL_TOPOLOGY",
+          "INTERACTION_FRICTION",
+          "DOCUMENT_CUSTODY"
+        ],
+        "causal_bindings": [
+          {
+            "parameter": "procedural_friction_coefficient_mu",
+            "target_component": "procedural_clearance_latency",
+            "transfer_law": "step_latency_ms = mu * base_clearance_latency (clearance latency delay; navigation controls locked during administrative review; reduced-motion or falsification probe bypasses to 0ms)",
+            "declarative_alternative": "scroll_delta_effective = scroll_delta_raw / (1 + mu * bureaucratic_layers)",
+            "execution_status": "PROPOSED_TRANSFER_LAW",
+            "witness_verification": "PLANNING_SYNTHESIS_PROPOSAL",
+            "falsification_probe": "mu = 0.0 collapses procedural clearance latency to 0ms (immediate transition across corridor)"
+          },
+          {
+            "parameter": "archive_omission_index_lambda",
+            "target_component": "progressive_document_redaction",
+            "transfer_law": "redacted_elements = floor(lambda * total_document_elements) (progressive element redaction; reduced opacity or redaction bars)",
+            "declarative_alternative": "text_opacity = 1.0 - lambda * sovereign_censure_level",
+            "execution_status": "PROPOSED_TRANSFER_LAW",
+            "witness_verification": "PLANNING_SYNTHESIS_PROPOSAL",
+            "falsification_probe": "lambda = 0.0 restores all recorded elements to full visibility"
+          }
+        ],
+        "optional_historical_demonstration": {
+          "artifact": "tests/fixtures/dollhouse/caro_corridor_primary.html",
+          "historical_scope": "qualification_demonstration_only",
+          "demonstration_parameters": "4 chambers, T_clearance = mu * 400ms, 16-word petition with chamber_index * 4 redactions"
+        },
+        "causality_class": "OPERATIVE_TRANSFER",
+        "execution_status": "PROPOSED_TRANSFER_LAW",
+        "witness_verification": "PLANNING_SYNTHESIS_PROPOSAL"
+      }
+    }
+  ],
+  "scientific_companion_audit": {
+    "primary_decision": "HELD_MISSING_OBSERVATION",
+    "overall_decision": "HELD",
+    "consensus": "INCOMPLETE_OBSERVATION",
+    "nested_extension_holds": [],
+    "missing_inputs": [
+      "PEDAGOGUE",
+      "APERTURE"
+    ],
+    "detected_infractions": [
+      "HOLD_EVIDENCE_SYMLINK_REJECTED"
+    ],
+    "specialist_findings": [
+      {
+        "role": "PEDAGOGUE",
+        "jurisdiction": "consequence-order-route-burden-practice-and-research-transfer",
+        "verdict": "NOT_EVALUATED",
+        "status": "INPUT_MISSING",
+        "defect_class": "NONE",
+        "claim": "No observation input supplied for PEDAGOGUE",
+        "infractions": [],
+        "is_synthetic_injection": false,
+        "extensions": null
+      },
+      {
+        "role": "APERTURE",
+        "jurisdiction": "observability-identifiability-reconstruction-conditioning-and-replay-audit",
+        "verdict": "NOT_EVALUATED",
+        "status": "INPUT_MISSING",
+        "defect_class": "NONE",
+        "claim": "No observation input supplied for APERTURE",
+        "infractions": [],
+        "is_synthetic_injection": false,
+        "extensions": null
+      },
+      {
+        "role": "ATLAS",
+        "jurisdiction": "receiver_relative_custody",
+        "verdict": "SUPPORTED",
+        "status": "NO_VIOLATION_DETECTED",
+        "defect_class": "NONE",
+        "claim": "Invariants verified by ATLAS",
+        "infractions": [],
+        "is_synthetic_injection": false,
+        "extensions": {
+          "holonomy_parity": {
+            "schema": "td613.dollhouse.atlas-history-parity/v0.1",
+            "endpoint_a": "REST_CUSTODY_ORIGIN",
+            "endpoint_b": "REST_CUSTODY_ORIGIN",
+            "endpoints_equal": true,
+            "winding_a": 0,
+            "winding_b": 0,
+            "winding_delta": 0,
+            "history_parity_equal": true,
+            "modulo_2_parity_equal": true,
+            "disposition": "PASS",
+            "reason": "endpoints and winding histories match exactly",
+            "laws": {
+              "relation_recognition_not_identity_substitution": true,
+              "shared_orbit_not_same_member": true,
+              "orbit_representatives_never_replace_concrete_members": true,
+              "concrete_member_custody_retained": true,
+              "same_endpoint_does_not_erase_route_history": true,
+              "caller_string_equality_does_not_establish_content_invariance": true
+            }
+          },
+          "mathematical_evaluation": {
+            "capability_id": "A-01",
+            "name": "Temporal Fiber Geometry & Continuation Distinguishability",
+            "mathematical_domain": "Dynamical Systems & Temporal Continuation",
+            "is_custom_input": false,
+            "positive_control": {
+              "passed": true,
+              "t0_observation_A": 25,
+              "t0_observation_B": 25,
+              "t0_equivalent": true,
+              "t1_observation_A": 32,
+              "t1_observation_B": 36,
+              "t1_distinguishable": true
+            },
+            "negative_control": {
+              "passed": true,
+              "radial_congruence_maintained": true
+            },
+            "epistemic_status": "FIXTURE_DEMONSTRATION",
+            "scientific_status": "CANONICAL_FIXTURE_DEMONSTRATION",
+            "summary": "Evaluates snapshot observational equivalence at t=0 against continuation distinguishability under forward transformation T."
+          }
+        }
+      }
+    ],
+    "disposition": "HELD_MISSING_OBSERVATION",
+    "decision": "HELD_MISSING_OBSERVATION",
+    "exit_code": 1,
+    "roles_requested": [
+      "PEDAGOGUE",
+      "APERTURE",
+      "ATLAS"
+    ],
+    "roles_executed": [
+      "ATLAS"
+    ],
+    "active_roles": [
+      "PEDAGOGUE",
+      "APERTURE",
+      "ATLAS"
+    ],
+    "summary": "Scientific companion completed bounded advisory audit of design components."
+  },
+  "governance": {
+    "discourse_mode": "OPEN_FIELD_CREATIVE_SYNTHESIS",
+    "scientific_proof": false,
+    "palate_status": "UNBORN",
+    "release_authority": false,
+    "deployment_authority": false,
+    "human_closure_required": true,
+    "governing_law": "Make the unresolved relation productive. Let distinct forms meet without forcing them to merge. Allow the work to discover its medium through consequence."
+  }
+}
