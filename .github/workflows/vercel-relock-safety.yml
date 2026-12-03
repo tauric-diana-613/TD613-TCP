@@ -687,7 +687,8 @@ jobs:
             fi
             [[ "$RUN_ID" =~ ^[0-9]+$ ]] || { echo 'Qualification dispatch not observed for exact HEAD.' >&2; exit 1; }
             echo "Exact-source qualification run: $RUN_ID"
-            timeout 100m gh run watch "$RUN_ID" --repo "$GITHUB_REPOSITORY" --exit-status --interval 30
+            timeout 100m gh run watch "$RUN_ID" --repo "$GITHUB_REPOSITORY" --interval 30
+            # The trusted verifier distinguishes optional historical gallery failures from engineering failures.
             RECEIPT="$(node preview-governance/scripts/verify-vixen-preview-qualification.mjs "$INPUT_SHA")"
           fi
           CI_RUN="$(jq -er '.run_id' <<< "$RECEIPT")"

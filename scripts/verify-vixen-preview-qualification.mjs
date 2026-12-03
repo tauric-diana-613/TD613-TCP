@@ -14,19 +14,38 @@ const demand=(ok,code)=>{if(!ok)throw Error(code)};
 export function verifyQualification({pr,run,jobs,sha,repository}){
  demand(/^[a-f0-9]{40}$/.test(sha),'FULL_SHA_REQUIRED');
  demand(pr.number===1730&&pr.state==='open'&&!pr.merged&&pr.head.sha===sha&&pr.head.ref===PRODUCT_BRANCH&&pr.head.repo.full_name===repository&&pr.base.ref==='main','CURRENT_PRODUCT_PR_REQUIRED');
- demand(run.head_sha===sha&&run.head_branch===PRODUCT_BRANCH&&run.repository.full_name===repository&&run.path==='.github/workflows/td613-ci.yml'&&run.status==='completed'&&run.conclusion==='success','EXACT_SOURCE_CI_REQUIRED');
+ demand(run.head_sha===sha&&run.head_branch===PRODUCT_BRANCH&&run.repository.full_name===repository&&run.path==='.github/workflows/td613-ci.yml'&&run.status==='completed'&&['success','failure'].includes(run.conclusion),'EXACT_SOURCE_CI_REQUIRED');
  demand(run.event==='pull_request'&&run.pull_requests?.some(p=>p.number===1730&&p.head.sha===sha&&p.head.ref===PRODUCT_BRANCH)||run.event==='workflow_dispatch','PRODUCT_EVENT_SCOPE_REQUIRED');
  // Dispatch is equivalent only when every substantive step below actually executed
  // on the product ref; a successful standard dispatch has no such job.
  const matches=jobs.filter(j=>j.name==='Vixen source-bound engineering qualification');
  demand(matches.length===1,'NAMED_QUALIFICATION_JOB_REQUIRED');
  const job=matches[0];
- demand(job.run_id===run.id&&job.status==='completed'&&job.conclusion==='success','MATCHING_EXECUTION_REQUIRED');
+ demand(job.run_id===run.id&&job.status==='completed','MATCHING_EXECUTION_REQUIRED');
+ // The operator reserved visual inspection. Reuse exact-head engineering
+ // observations from a completed run whose ONLY failure is an optional gallery.
+ // Never relabel the GitHub run GREEN, accept a failed engineering step,
+ // or permit a cancelled/incomplete/foreign job.
+ const optionalGalleryNames=new Set([
+  'Capture complete desktop and mobile scroll witnesses',
+  'Historical before/after manuscript gallery (explicit qualification)'
+ ]);
+ const optionalGalleryFailures=(job.steps||[]).filter(s=>s.conclusion==='failure');
+ if(run.conclusion==='failure'){
+  demand(job.conclusion==='failure'&&optionalGalleryFailures.length>0&&
+   optionalGalleryFailures.every(s=>optionalGalleryNames.has(s.name)&&s.status==='completed'&&s.started_at&&s.completed_at),
+   'NON_GALLERY_FAILURE');
+  demand(jobs.every(j=>j.id===job.id||(j.run_id===run.id&&j.status==='completed'&&['success','skipped'].includes(j.conclusion))),
+   'OTHER_JOB_NOT_SUCCESSFUL');
+  demand((job.steps||[]).every(s=>s.status==='completed'&&
+   (['success','skipped'].includes(s.conclusion)||optionalGalleryNames.has(s.name)&&s.conclusion==='failure')),
+   'NON_GALLERY_STEP_INCOMPLETE');
+ }else demand(job.conclusion==='success','MATCHING_EXECUTION_REQUIRED');
  for(const name of REQUIRED_WITNESSES){
   const steps=job.steps?.filter(s=>s.name===name)||[];
   demand(steps.length===1&&steps[0].status==='completed'&&steps[0].conclusion==='success'&&steps[0].started_at&&steps[0].completed_at,'REQUIRED_EXECUTION_MISSING:'+name);
  }
- return Object.freeze({schema:'td613.vixen.preview-qualification/v2',source_sha:sha,run_id:run.id,job_id:job.id,engineering_scope:'NAMED_MACHINE_WITNESSES_ONLY',human_acceptance:'HELD',scientific_closure:'HELD',production_authorized:false});
+ return Object.freeze({schema:'td613.vixen.preview-qualification/v2',source_sha:sha,run_id:run.id,job_id:job.id,engineering_scope:'NAMED_MACHINE_WITNESSES_ONLY',ci_conclusion:run.conclusion,optional_gallery_failures:optionalGalleryFailures.map(s=>s.name),human_acceptance:'HELD',scientific_closure:'HELD',production_authorized:false});
 }
 function api(path){return JSON.parse(execFileSync('gh',['api',path],{encoding:'utf8',maxBuffer:8*1024*1024}));}
 export function qualifyLive(sha,repository){

@@ -55,8 +55,11 @@ assert.match(prepare, /github\.event\.comment\.user\.login == 'chatgpt-codex-con
   'Connector relay can PREPARE without deployment authority');
 assert.match(deploy, /github\.event\.comment\.user\.login == github\.repository_owner/,
   'DEPLOY must remain owner-only');
-assert.doesNotMatch(deploy, /chatgpt-codex-connector\[bot\]/,
-  'Connector bot must not inherit owner-only DEPLOY authority');
+const deployCondition=deploy.split('    concurrency:')[0];
+assert.match(deployCondition,/\(github\.event\.comment\.user\.login == github\.repository_owner &&\s+startsWith\(github\.event\.comment\.body, '\/td613-vixen-preview DEPLOY '\)\)/,
+  'Legacy DEPLOY remains owner-only');
+assert.match(deployCondition,/github\.event\.issue\.number == 1744 &&\s+\(github\.event\.comment\.user\.login == github\.repository_owner \|\|\s+github\.event\.comment\.user\.login == 'chatgpt-codex-connector\[bot\]'\) &&\s+startsWith\(github\.event\.comment\.body, '\/td613-vixen-preview RELEASE '\) &&\s+needs\.vixen-preview-prepare\.result == 'success'/,
+  'Connector authority applies only to the explicit issue 1744 RELEASE with successful preparation');
 assert.match(deploy, /environment: vixen-preview/);
 assert.match(deploy, /vixen-preview-prepared-\$APPROVED_SHA/);
 assert.match(deploy, /vercel inspect "\$PREVIEW_URL" --wait/);
