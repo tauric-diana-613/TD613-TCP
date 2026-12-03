@@ -102,7 +102,7 @@ try {
     // breaks). Inspect its actual browser-rendered manuscript, not an
     // invented fixture or a decorative splash screen.
     const architectureWork=page.locator('#worksListContainer button[data-select-work]')
-      .filter({hasText:/The Architecture of Control/i}).first();
+      .filter({hasText:/Algedonic Systems Deep Research/i}).first();
     await architectureWork.click({timeout:20000});
     const workMount=page.locator('#worksExperimentAReaderMount');
     const pdfManifest=page.locator('#worksReaderPanel [data-inspect-manifestation]').filter({has:page.locator('[title="Algedonic Systems Deep Research.pdf"]')}).first();
@@ -904,7 +904,7 @@ try {
     await page.locator('#salonSourceComparison > summary').click();
     const salonRedpen=page.locator('#vixenSynthesisSalon');
     const sourceCard=salonRedpen.locator('.vs-source-card').first();
-    assert.match(await sourceCard.locator('.vs-work-title').innerText(),/^The Architecture of Control:/);
+    assert.match(await sourceCard.locator('.vs-work-title').innerText(),/^Algedonic Systems Deep Research/);
     assert.match(await sourceCard.locator('.vs-title-provenance').innerText(),
       /not a synthesis candidate/i);
     const seam=salonRedpen.locator('button.vs-seam');
