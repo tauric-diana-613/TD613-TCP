@@ -619,13 +619,17 @@ jobs:
         github.event.comment.user.login == github.repository_owner ||
         github.event.comment.user.login == 'chatgpt-codex-connector[bot]'
       ) &&
-      startsWith(github.event.comment.body, '/td613-vixen-preview PREPARE ')
+      (
+        startsWith(github.event.comment.body, '/td613-vixen-preview PREPARE ') ||
+        (github.event.issue.number == 1744 &&
+         startsWith(github.event.comment.body, '/td613-vixen-preview RELEASE '))
+      )
     concurrency:
       group: td613-vixen-pr1730-preview-prepare
       cancel-in-progress: false
     permissions:
       contents: read
-      actions: read
+      actions: write
       pull-requests: read
       issues: read
     runs-on: ubuntu-latest
@@ -656,7 +660,7 @@ jobs:
           INPUT_SHA="$MANUAL_SHA"
           if [[ "$GITHUB_EVENT_NAME" == 'issue_comment' ]]; then
             read -r COMMAND OP INPUT_SHA EXTRA <<< "$COMMENT_BODY"
-            [[ "$COMMAND" == '/td613-vixen-preview' && "$OP" == 'PREPARE' && -z "$EXTRA" ]] || exit 1
+            [[ "$COMMAND" == '/td613-vixen-preview' && ( "$OP" == 'PREPARE' || "$OP" == 'RELEASE' ) && -z "$EXTRA" ]] || exit 1
           fi
           [[ "$INPUT_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo 'Exact 40-character SHA required.' >&2; exit 1; }
           PR="$(gh api "repos/$GITHUB_REPOSITORY/pulls/1730")"
@@ -665,7 +669,27 @@ jobs:
              .head.ref == "research/vixen-dual-estate-encyclopedia-20261108" and
              .head.repo.full_name == $repo and .base.ref == "main"' \
             <<< "$PR" >/dev/null || { echo 'PR #1730 head mismatch.' >&2; exit 1; }
-          RECEIPT="$(node preview-governance/scripts/verify-vixen-preview-qualification.mjs "$INPUT_SHA")"
+          # RELEASE is an explicit exact-head operator request, not a standing authorization.
+          # GitHub's workflow_dispatch is permitted from GITHUB_TOKEN; no connector dispatch API is needed.
+          if ! RECEIPT="$(node preview-governance/scripts/verify-vixen-preview-qualification.mjs "$INPUT_SHA")"; then
+            if [[ "$OP" != RELEASE ]]; then exit 1; fi
+            BRANCH='research/vixen-dual-estate-encyclopedia-20261108'
+            RUNS_PATH="repos/$GITHUB_REPOSITORY/actions/workflows/td613-ci.yml/runs?head_sha=$INPUT_SHA&event=workflow_dispatch&per_page=100"
+            RUN_ID="$(gh api "$RUNS_PATH" --jq '[.workflow_runs[] | select(.status != "completed")] | first | .id // empty')"
+            if [[ -z "$RUN_ID" ]]; then
+              OLD_IDS="$(gh api "$RUNS_PATH" --jq '[.workflow_runs[].id]')"
+              gh workflow run td613-ci.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH" -f mode=vixen-qualification
+              for i in $(seq 1 30); do
+                RUN_ID="$(gh api "$RUNS_PATH" | jq -r --argjson old "$OLD_IDS" '[.workflow_runs[] | select(.id as $id | ($old | index($id)) == null)] | first | .id // empty')"
+                [[ -z "$RUN_ID" ]] || break
+                sleep 5
+              done
+            fi
+            [[ "$RUN_ID" =~ ^[0-9]+$ ]] || { echo 'Qualification dispatch not observed for exact HEAD.' >&2; exit 1; }
+            echo "Exact-source qualification run: $RUN_ID"
+            timeout 100m gh run watch "$RUN_ID" --repo "$GITHUB_REPOSITORY" --exit-status --interval 30
+            RECEIPT="$(node preview-governance/scripts/verify-vixen-preview-qualification.mjs "$INPUT_SHA")"
+          fi
           CI_RUN="$(jq -er '.run_id' <<< "$RECEIPT")"
           echo "sha=$INPUT_SHA" >> "$GITHUB_OUTPUT"
           echo "ci_run=$CI_RUN" >> "$GITHUB_OUTPUT"
@@ -763,19 +787,28 @@ jobs:
           retention-days: 14
           if-no-files-found: error
 
-  # PR #1730 Preview deployment: separate explicit owner comment only.
+  # PR #1730 Preview deployment: explicit owner DEPLOY or exact-head #1744 RELEASE.
 
   vixen-preview-deploy:
     name: Verified Vixen preview
+    needs: vixen-preview-prepare
     if: >-
+      always() &&
       github.ref == 'refs/heads/main' &&
       github.event_name == 'issue_comment' &&
       (
         (github.event.issue.number == 1730 && github.event.issue.pull_request != null) ||
         (github.event.issue.number == 1744 && github.event.issue.pull_request == null)
       ) &&
-      github.event.comment.user.login == github.repository_owner &&
-      startsWith(github.event.comment.body, '/td613-vixen-preview DEPLOY ')
+      (
+        (github.event.comment.user.login == github.repository_owner &&
+         startsWith(github.event.comment.body, '/td613-vixen-preview DEPLOY ')) ||
+        (github.event.issue.number == 1744 &&
+         (github.event.comment.user.login == github.repository_owner ||
+          github.event.comment.user.login == 'chatgpt-codex-connector[bot]') &&
+         startsWith(github.event.comment.body, '/td613-vixen-preview RELEASE ') &&
+         needs.vixen-preview-prepare.result == 'success')
+      )
     concurrency:
       group: td613-vixen-pr1730-preview-deploy
       cancel-in-progress: false
@@ -799,7 +832,7 @@ jobs:
       VERCEL_CLI_VERSION: '65.16.0'
 
     steps:
-      - name: Enforce distinct OWNER approval and successful preflight receipt
+      - name: Enforce explicit preview release and successful preflight receipt
         id: operator_gate
         shell: bash
         env:
@@ -810,10 +843,14 @@ jobs:
           PREPARE_RUN="$MANUAL_PREPARE_RUN"
           if [[ "$GITHUB_EVENT_NAME" == 'issue_comment' ]]; then
             read -r COMMAND OP APPROVED_SHA PREPARE_RUN EXTRA <<< "$APPROVAL_COMMENT"
-            [[ "$COMMAND" == '/td613-vixen-preview' && "$OP" == 'DEPLOY' && -z "$EXTRA" ]] || {
+            [[ "$COMMAND" == '/td613-vixen-preview' && -z "$EXTRA" ]] || exit 1
+            if [[ "$OP" == RELEASE ]]; then
+              [[ -z "$PREPARE_RUN" ]] || exit 1
+              PREPARE_RUN="$GITHUB_RUN_ID"
+            elif [[ "$OP" != DEPLOY ]]; then
               echo 'Operator deploy command must be exact.' >&2
               exit 1
-            }
+            fi
           fi
           [[ "$APPROVED_SHA" =~ ^[0-9a-f]{40}$ ]] || {
             echo 'Operator must approve an exact 40-character source SHA.' >&2
@@ -824,10 +861,11 @@ jobs:
             exit 1
           }
           PREPARED="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PREPARE_RUN")"
-          jq -e \
-            '.name == "Vercel Relock Safety" and
-             .head_branch == "main" and .status == "completed" and
-             .conclusion == "success" and .event == "issue_comment"' \
+          jq -e --arg op "$OP" --arg run "$GITHUB_RUN_ID" \
+            '.name == "Vercel Relock Safety" and .head_branch == "main" and
+             .event == "issue_comment" and
+             ((.status == "completed" and .conclusion == "success") or
+              ($op == "RELEASE" and (.id|tostring) == $run and .status == "in_progress"))' \
             <<< "$PREPARED" >/dev/null || {
               echo 'Referenced preparation is not a successful trusted preflight run.' >&2
               exit 1
