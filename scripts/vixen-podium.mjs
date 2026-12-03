@@ -28,7 +28,7 @@ const options=process.argv.slice(2);
 // Unattested bot/JSON or read-only native-lane invocations remain blocked;
 // explicit local operator write authorization (TD613_PODIUM_COMPOSE_WRITE=1)
 // enables local synthesis persistence and rollback without a permanent dead-end.
-if(options.some(flag=>['--write-synthesis','--sync-html','--rollback'].includes(flag))&&process.env.TD613_PODIUM_COMPOSE_WRITE!=='1'){
+if(options.some(flag=>['--write-synthesis','--sync-html','--rollback','--sync-share-metadata'].includes(flag))&&process.env.TD613_PODIUM_COMPOSE_WRITE!=='1'){
  console.error(JSON.stringify({schema:'td613.vixen.podium.cli-custody-hold/v1',
   status:'HELD',reason:'HELD_EXPLICIT_OPERATOR_COMPOSE_WRITE_REQUIRED',
   available:'SET_TD613_PODIUM_COMPOSE_WRITE_1_FOR_LOCAL_OPERATOR_WRITES',canonical_writes:0,release_authority:false}));
@@ -69,6 +69,7 @@ const input=getFlag('--input');
 const directory=getFlag('--root')||defaultRoot;
 const appRoot=(await stat(join(directory,'app','encyclopedia','vix-cyb.html')).then(()=>join(directory,'app')).catch(()=>directory));
 const sourceRoot=resolve(appRoot,'encyclopedia');
+const {refreshVixenShareHtml}=await import(pathToFileURL(join(sourceRoot,'vixen-estate','vixen-share-metadata.mjs')).href);
 const {createVixenPodium,PODIUM_SCHEMA}=await import(pathToFileURL(join(sourceRoot,'reference','vixen-podium.mjs')).href);
 const {createVixenReferenceMembrane}=await import(pathToFileURL(join(sourceRoot,'reference','vixen-read-gateway.mjs')).href);
 const base='http://127.0.0.1:6130/encyclopedia/reference/';
@@ -107,6 +108,13 @@ async function readExistingSynthesisDoc(){
   return JSON.parse(raw);
  }catch(_){return null;}
 }
+async function syncShareMetadata(){
+ const htmlPath=join(sourceRoot,'vix-cyb.html');
+ const before=await readFile(htmlPath,'utf8');
+ const next=refreshVixenShareHtml(before);
+ if(next.changed)await writeFile(htmlPath,next.html,'utf8');
+ return {synced_share_metadata:true,changed:next.changed,...next.metadata};
+}
 async function syncSynthesisHtmlSlots(doc){
  const htmlPath=join(sourceRoot,'vix-cyb.html');
  const before=await readFile(htmlPath,'utf8');
@@ -134,12 +142,17 @@ async function syncSynthesisHtmlSlots(doc){
  if(doc.active_entry_id)replaceEl(/(<span[^>]*\bid="ciActiveEntryBadge"[^>]*>)([\s\S]*?)(<\/span>)/,escHtmlText(`ACTIVE: ${doc.active_entry_id}`),'ciActiveEntryBadge');
  if(h.researchQuestionMeta)replaceEl(/(<span[^>]*\bid="synthResearchQuestionMeta"[^>]*>)([\s\S]*?)(<\/span>)/,escHtmlText(h.researchQuestionMeta),'synthResearchQuestionMeta');
  if(h.researchQuestion)replaceEl(/(<span[^>]*\bid="synthResearchQuestion"[^>]*>)([\s\S]*?)(<\/span>)/,escHtmlText(h.researchQuestion),'synthResearchQuestion');
+ next=refreshVixenShareHtml(next).html;
  const corpusMatchAfter=next.match(/(<script[^>]*id="vixen-corpus-bundle"[^>]*>)([\s\S]*?)(<\/script>)/);
  if(!corpusMatchAfter||sha256Text(corpusMatchAfter[2])!==corpusShaBefore)throw Error('PODIUM_HTML_SYNC_CORPUS_MUTATION_ABORT');
  if(next!==before)await writeFile(htmlPath,next,'utf8');
  return {synced_html:true,changed:next!==before,corpus_bundle_sha256:corpusShaBefore};
 }
 
+if(options.includes('--sync-share-metadata')){
+ console.log(JSON.stringify(await syncShareMetadata(),null,2));
+ process.exit(0);
+}
 if(options.includes('--manifest')){
  console.log(await readFile(manifestPath,'utf8'));process.exit(0);
 }
@@ -413,6 +426,7 @@ if(options.includes('--rollback')){
   };
   await writeFile(synthesisFile,JSON.stringify(nextDoc,null,2)+'\n','utf8');
   const htmlSync=options.includes('--sync-html')?await syncSynthesisHtmlSlots(nextDoc):null;
+  const shareSync=await syncShareMetadata();
   console.log(JSON.stringify({
    schema:'td613.vixen.podium.rollback-receipt/v1',
    status:'ROLLED_BACK',
@@ -421,6 +435,7 @@ if(options.includes('--rollback')){
    predecessor_entry_id:prevLastId,
    synthesis_seq:nextSeq,
    persisted_synthesis_path:'vixen-estate/podium-synthesis.json',
+   share_metadata:shareSync,
    ...(htmlSync?{synced_html:htmlSync.synced_html,corpus_bundle_sha256:htmlSync.corpus_bundle_sha256}:{}),
    authority:'READ_ONLY_HUMAN_CLOSURE_RESERVED'
   },null,2));
@@ -563,7 +578,12 @@ try{
   const existing=await readExistingSynthesisDoc();
   if(existing)persistedHtmlSync=await syncSynthesisHtmlSlots(existing);
  }
+ const composerClosed=results.some(r=>r.intent==='vixen.ai.finish'&&r.status==='SUPPORTED'&&r.result?.archive?.role==='COMPOSER');
+ const refreshRequested=composerClosed||options.includes('--write-synthesis')||options.includes('--sync-html');
+ const shareMetadata=refreshRequested&&process.env.TD613_PODIUM_COMPOSE_WRITE==='1'
+  ?await syncShareMetadata():null;
  const output={schema:'td613.vixen.podium.cli-batch/v1',task_schema:PODIUM_SCHEMA,
+  ...(shareMetadata?{share_metadata:shareMetadata}:{}),
   source_custody:'EXPERIMENT_A_PREVIEW_AUTHORIZED',remote_custody:'NOT_CLAIMED',results,
   route_history:podium.history(),
   persisted_synthesis_path:persistedSynthesisPath,

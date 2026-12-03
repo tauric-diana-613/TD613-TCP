@@ -61,6 +61,16 @@ A proper response records the task intent, current source coordinate, verified e
 
 A live operator request does not automatically install a native adapter. If a tool or source is unavailable, report the missing input and return a usable next step without improvising a replacement result.
 
+## Composer close: public share metadata
+
+Every successful Composer `vixen.ai.finish` returns a census-derived `share_metadata` projection. On an operator-authorized repository host, the CLI automatically synchronizes the static description, Open Graph title/description and Twitter description after Composer finish, synthesis persistence, HTML synchronization or rollback. Browser/portable sessions return the projection but cannot directly modify hosted files. For a Composer session completed on a browser or another platform, the canonical host runs:
+
+```sh
+TD613_PODIUM_COMPOSE_WRITE=1 node scripts/vixen-podium.mjs --sync-share-metadata
+```
+
+Use the current published corpus, never private Program Notes, goals, unadmitted candidates or speculative session claims. Unchanged census may produce unchanged metadata. No additional publish or deployment authority follows from session close. Include the static HTML change, if any, in the ordinary authorized release. Existing Vixen source tests check description parity against the corpus.
+
 ## Portable session boundary
 
 The visitor's locally exported session is a separate user-controlled archive and may include an AI handoff, search context and pending questions. It does not contain every original external reference body or automatically transmit source records. Extracted offline sessions must preserve provenance, missing-resource notices and authorial limits. The standalone packaging README describes the current actual payload.

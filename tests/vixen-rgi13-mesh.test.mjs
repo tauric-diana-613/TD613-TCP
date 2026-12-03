@@ -181,11 +181,14 @@ test('Vixen optical breath uses 60Hz presentation and visible motion without mob
   'Visual tempo cannot silently remove radiometric source pairs');
 });
 
-test('all-width compositor uses stable z1/z2 foreground while retaining exact stage-rect clipping',async()=>{
+test('all-width compositor preserves stage clipping outside Salon and uses stable foreground stacking in Salon',async()=>{
  for(const width of [390,428,740,741,1024,1440,2560])
   assert.equal(meshOcclusionMode(width),'STACKING_ONLY_NO_SCROLL_RECT_MASKS');
  const source=await readFile(new URL('./vixen-estate/vixen-live-mesh-rgi13.mjs',root),'utf8');
- assert.match(source,/exclusions:rect\?\[\.\.\.exclusions,rect\]:exclusions/);
+ assert.match(source,/exclusions:rect&&view\(\)!=='collection'\?\[\.\.\.exclusions,rect\]:exclusions/);
+ assert.match(source,/presentationTime:shared\?\.scene&&view\(\)==='collection'\?shared\.time:null/);
+ const salon=await readFile(new URL('./vixen-estate/synthesis-salon.css',root),'utf8');
+ assert.match(salon,/position:relative;z-index:2;isolation:isolate/);
  assert.match(source,/opticalField:preview,pointer,scroll:0/);
  const light=await readFile(new URL('./vixen-estate/vixen-opaline-couture-rgi14.css',root),'utf8');
  assert.match(light,/#vixenLivingMesh\s*\{\s*z-index:1!important/);
