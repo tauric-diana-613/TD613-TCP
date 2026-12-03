@@ -1,0 +1,62 @@
+name: Refresh Dollhouse offline installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/dollhouse-installer.yml'
+      - '.agents/agents/dollhouse-*.md'
+      - '.agents/skills/dollhouse-*/**'
+      - 'AGENTS.md'
+      - 'DOLLHOUSE.md'
+      - 'APERTURE.md'
+      - 'ATLAS.md'
+      - 'FADT.md'
+      - 'PEDAGOGUE.md'
+      - 'dollhouse/**'
+      - '!dollhouse/install/TD613-Dollhouse-Installer.zip'
+      - '!dollhouse/install/TD613-Dollhouse-Installer.zip.sha256'
+      - 'docs/DOLLHOUSE_COMMISSION_RECORD.md'
+      - 'docs/research/dollhouse-*/**'
+      - 'app/**'
+      - 'scripts/**'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dollhouse-installer-main
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build committed source and run offline fixtures
+        run: |
+          set -euo pipefail
+          installer=dollhouse/install/TD613-Dollhouse-Installer.zip
+          python3 dollhouse/install/build.py --output "$installer" --refresh
+          python3 "$installer" verify --smoke
+      - name: Publish the verified ZIP and checksum
+        run: |
+          set -euo pipefail
+          installer=dollhouse/install/TD613-Dollhouse-Installer.zip
+          git add -- "$installer" "$installer.sha256"
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Refresh verified Dollhouse offline installer'
+          git push origin HEAD:main

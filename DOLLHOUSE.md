@@ -1,5 +1,7 @@
 # TD613 Dollhouse
 
+[Offline installer and activation prompt](dollhouse/install/README.md)
+
 The Dollhouse is the controlled multi-agent laboratory for stressing Portable AIA without collapsing distinct audit roles into one generic assistant.
 
 Current bounded role map:

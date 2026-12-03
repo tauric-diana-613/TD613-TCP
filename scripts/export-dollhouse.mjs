@@ -69,10 +69,11 @@ export const DOLLHOUSE_ALL_ENTRYPOINTS = Object.freeze([
 
 export function getProfileEntrypoints(profile = 'legacy') {
   if (profile === 'native-skills') return DOLLHOUSE_NATIVE_SKILL_ENTRYPOINTS;
-  if (profile === 'all') return DOLLHOUSE_ALL_ENTRYPOINTS;
+  if (profile === 'all' || profile === 'current') return DOLLHOUSE_ALL_ENTRYPOINTS;
   return DOLLHOUSE_KIT_ENTRYPOINTS;
 }
 
+const carriesArchivedOriginals = profile => profile !== 'native-skills' && profile !== 'current';
 const manifestName = 'dollhouse-kit.manifest.json';
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const gitBlobSha = bytes => createHash('sha1').update(Buffer.from(`blob ${bytes.length}\0`)).update(bytes).digest('hex');
@@ -236,7 +237,7 @@ export async function collectDollhouseSources(sourceRoot, options = {}) {
   // The isolated parser uses only these fixed Node builtins; repository source
   // text is its data input and is never evaluated as child-process code.
   const builtins = new Set(['node:fs', 'node:vm']);
-  const pending = [...profileEntrypoints, ...(profile !== 'native-skills' ? archivedPaths : [])];
+  const pending = [...profileEntrypoints, ...(carriesArchivedOriginals(profile) ? archivedPaths : [])];
   let totalBytes = 0;
   while (pending.length) {
     const relative = pending.shift();
@@ -356,7 +357,7 @@ export async function verifyDollhouseKit(directory) {
   for (const record of manifest.files) {
     safeRelative(record.path);
     if (!entrypointSet.has(record.path) && !runtimeAllowed(record.path) && record.path !== 'package.json' && !lineage.archives.has(record.path)) hold(`undeclared source estate: ${record.path}`);
-    if (profile === 'native-skills' && lineage.archives.has(record.path)) hold(`archived original outside native skill profile: ${record.path}`);
+    if (!carriesArchivedOriginals(profile) && lineage.archives.has(record.path)) hold(`archived original outside ${profile} profile: ${record.path}`);
     if (declared.has(record.path)) hold(`duplicate manifest path: ${record.path}`);
     declared.add(record.path);
     await noSymlinkPath(path.join(root, record.path));
@@ -381,7 +382,7 @@ export async function verifyDollhouseKit(directory) {
   for (const entrypoint of expectedEntrypoints) {
     if (!records.has(entrypoint)) hold(`missing entrypoint: ${entrypoint}`);
   }
-  if (profile !== 'native-skills') {
+  if (carriesArchivedOriginals(profile)) {
     for (const original of lineage.archives.keys()) {
       if (!records.has(original)) hold(`missing declared archived original: ${original}`);
     }
@@ -396,7 +397,7 @@ export async function verifyDollhouseKit(directory) {
     }
   }
   return { status: 'INTEGRITY_VERIFIED', manifest_sha256: digest, file_count: records.size, total_bytes: totalBytes,
-    archived_original_count: profile === 'native-skills' ? 0 : lineage.summary.archived_original_count, upstream_authenticity_established: false, empirical_credit: 0 };
+    archived_original_count: carriesArchivedOriginals(profile) ? lineage.summary.archived_original_count : 0, upstream_authenticity_established: false, empirical_credit: 0 };
 }
 
 const invoked = process.argv[1]
@@ -416,7 +417,7 @@ if (invoked === import.meta.url) {
         profile = args[profIdx + 1];
       }
       const dirArg = args.find(a => !a.startsWith('--') && (profIdx === -1 || a !== args[profIdx + 1]));
-      if (!dirArg) hold('Usage: node scripts/export-dollhouse.mjs <new-output-directory> [--allow-working-tree] [--profile <legacy|native-skills|all>] | --verify <kit-directory>');
+      if (!dirArg) hold('Usage: node scripts/export-dollhouse.mjs <new-output-directory> [--allow-working-tree] [--profile <legacy|native-skills|current|all>] | --verify <kit-directory>');
       result = await exportDollhouseKit({
         sourceRoot: path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
         outputDirectory: dirArg,

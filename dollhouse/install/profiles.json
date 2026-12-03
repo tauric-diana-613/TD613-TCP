@@ -1,0 +1,17 @@
+{
+  "portable": {"skills": null, "agents": null},
+  "agent-skills": {"skills": ".agents/skills", "agents": null},
+  "antigravity": {"skills": ".agents/skills", "agents": ".agents/agents", "format": "antigravity"},
+  "grok-agents-window": {"skills": ".agents/skills", "agents": ".cursor/agents", "format": "markdown"},
+  "grok-terminal": {"skills": ".grok/skills", "agents": ".grok/agents", "format": "markdown"},
+  "codex": {"skills": ".agents/skills", "agents": ".codex/agents", "format": "toml"},
+  "claude-code": {"skills": ".claude/skills", "agents": ".claude/agents", "format": "markdown"},
+  "github-copilot": {"skills": ".github/skills", "agents": ".github/agents", "format": "copilot"},
+  "cursor": {"skills": ".cursor/skills", "agents": ".cursor/agents", "format": "markdown"},
+  "gemini-cli": {"skills": ".gemini/skills", "agents": ".gemini/agents", "format": "gemini"},
+  "opencode": {"skills": ".opencode/skills", "agents": ".opencode/agents", "format": "opencode"},
+  "kiro": {"skills": ".kiro/skills", "agents": ".kiro/agents", "format": "kiro"},
+  "junie": {"skills": ".junie/skills", "agents": null},
+  "amp": {"skills": ".agents/skills", "agents": null},
+  "roo-code": {"skills": ".roo/skills", "agents": null}
+}
