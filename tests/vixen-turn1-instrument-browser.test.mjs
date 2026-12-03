@@ -117,6 +117,7 @@ try {
     await humanHit.waitFor({ state: 'visible', timeout: 10000 });
     await page.locator('#podiumDoorHuman').focus();
     await page.waitForFunction(() => document.getElementById('bcThresholdPortal')?.dataset.activeDoor === 'human', null, { timeout: 10000 });
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     const initial = await humanHit.getAttribute('d');
     await page.locator('#podiumDoorAi').focus();
     await page.waitForFunction(d => {
