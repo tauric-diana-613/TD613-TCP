@@ -68,7 +68,9 @@ export function qualifyEmOriginalArchive({archivePath=process.env.TD613_EM_ARCHI
   'HELD_EM_SOURCE_REGISTRY_GIT_BLOBS_DRIFT');
  const originalMap=new Map(w.rows.map(x=>[x.work_id,x]));
  const sourceMap=new Map(s.rows.map(x=>[x.source_file_id,x]));
- const vixen=currentVixen();
+ const allVixen=currentVixen();
+ const vixen=allVixen.filter(x=>/^emwork_[0-9a-f]{24}$/.test(x.work_id||''));
+ need(allVixen.length===32||allVixen.length===39,'HELD_EM_HISTORICAL_POPULATION_DRIFT');
  need(w.rows.length===32&&vixen.length===32&&s.rows.length===87&&d.rows.length===87,
   'HELD_EM_HISTORICAL_POPULATION_DRIFT');
  need(w.rows.filter(x=>x.human_gate_required).length===8 &&

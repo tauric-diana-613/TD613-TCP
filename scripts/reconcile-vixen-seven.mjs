@@ -26,8 +26,13 @@ export function compareManifestStates(pre,current,docket){
  if(!Array.isArray(docket.entries)||docket.entries.length!==7||pre.batch_b_files.length!==7||
  current.batch_b_files.length!==0)throw Error('HELD_EXPECTED_HISTORICAL_SEVEN_AND_A0_EMPTY');
  const historical=new Map(pre.batch_b_files.map(x=>[x.source_file_id,x]));
- if(historical.size!==7||pre.works.length!==32||current.works.length!==32||
- manifestations(pre)!==53||manifestations(current)!==53)throw Error('HELD_WORKS_MANIFESTATION_CENSUS_CHANGED');
+ const currentBase=current.works.filter(w=>/^emwork_[0-9a-f]{24}$/.test(w.work_id||''));
+ const currentBatchB=current.works.filter(w=>/^vixwork_[0-9a-f]{12}$/.test(w.work_id||''));
+ const currentValid=(current.works.length===32&&manifestations(current)===53)||
+  (current.works.length===39&&manifestations(current)===60&&currentBase.length===32&&
+   manifestations({works:currentBase})===53&&currentBatchB.length===7);
+ if(historical.size!==7||pre.works.length!==32||manifestations(pre)!==53||!currentValid)
+  throw Error('HELD_WORKS_MANIFESTATION_CENSUS_CHANGED');
  for(const {declared_historical_identity:e} of docket.entries){
   const x=historical.get(e.source_file_id);
   if(!x||e.declared_binary_sha256!==x.sha256||
