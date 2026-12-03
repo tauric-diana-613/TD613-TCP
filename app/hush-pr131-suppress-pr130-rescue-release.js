@@ -107,13 +107,7 @@
     var result = window.__TD613_HUSH_PATCH38_LAST_RESULT || null;
     var receipt = buildFailureReceipt(window.__TD613_HUSH_NO_FALLBACK_RECEIPT || {}, result);
 
-    var output = $('protectedOutputInput');
-    if (output) {
-      output.value = '';
-      output.dispatchEvent(new Event('input', { bubbles: true }));
-    }
-
-    var uiMessage = 'Output held: remote candidates returned, but none passed selector review. A PR130 rescue candidate was suppressed so weak fallback-style output could not be treated as success. Receipt ready.';
+    var uiMessage = 'Advisory selector warning: remote candidate surfaced via PR130 rescue did not pass automatic selector thresholds. Candidate output remains visible for explicit human operator inspection. Receipt ready.';
     warning.hidden = false;
     warning.textContent = uiMessage;
     setStatus(uiMessage);
@@ -122,16 +116,13 @@
     window.__TD613_HUSH_FULL_DEBUG_PACKET = window.__TD613_HUSH_FULL_DEBUG_PACKET || { result: result, receipt: receipt };
 
     if (result) {
-      result.selectedOutput = '';
-      result.selectedCandidateId = '';
-      result.releasePolicy = { mayPopulateOutput: false, hardBlocked: true, state: 'held' };
-      result.releaseSummary = { status: 'held', warnings: [FAILURE_REASON] };
+      result.releasePolicy = { mayPopulateOutput: true, hardBlocked: false, advisoryHold: true, state: 'advisory_hold' };
+      result.releaseSummary = { status: 'advisory_hold', warnings: [FAILURE_REASON] };
       result.warnings = [...new Set(asArray(result.warnings).concat([FAILURE_REASON]))];
       result.patch38Diagnostics = result.patch38Diagnostics || {};
-      result.patch38Diagnostics.failureMode = FAILURE_REASON;
-      result.patch38Diagnostics.pr130AutoReleaseSuppressed = true;
-      result.patch38Diagnostics.pr130SuppressedBy = VERSION;
-      result.patch38Diagnostics.outputReleased = false;
+      result.patch38Diagnostics.advisorySelectorWarning = FAILURE_REASON;
+      result.patch38Diagnostics.pr130AutoReleaseSuppressed = false;
+      result.patch38Diagnostics.candidateInspectionPreserved = true;
       window.__TD613_HUSH_PATCH38_LAST_RESULT = result;
     }
 
@@ -139,7 +130,9 @@
 
     window.__TD613_HUSH_PR131_LAST = {
       version: VERSION,
-      suppressed: true,
+      suppressed: false,
+      advisoryOnly: true,
+      candidateInspectionPreserved: true,
       popupRendered: Boolean($('hushReceiptPopup')),
       reason: FAILURE_REASON,
       label: label || 'observer',

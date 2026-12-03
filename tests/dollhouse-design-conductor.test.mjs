@@ -452,9 +452,9 @@ test('TD613 Dollhouse Design Conductor v0.2 - Strict Historical Reference Input 
   assert.equal(wtRef.resolved, true);
 });
 
-test('TD613 Dollhouse Design Conductor v0.2 - Fail-Closed on Unresolvable Binding Historical Reference (A67-C1)', async () => {
+test('TD613 Dollhouse Design Conductor v0.2 - Unresolvable Binding Historical Reference Surfaces Provisional Hold Without Suppressing Creative Output (A67-C1 Restitution)', async () => {
   const invalidBindingComm = {
-    seed: 'Testing fail-closed binding reference resolution',
+    seed: 'Testing provisional hold on unresolvable binding reference resolution',
     medium: 'SCHOLARLY',
     historical_references: [
       {
@@ -462,18 +462,27 @@ test('TD613 Dollhouse Design Conductor v0.2 - Fail-Closed on Unresolvable Bindin
         source_path: 'tests/fixtures/dollhouse/nonexistent_file_xyz.json',
         source_revision: '5968eabd468a9dbc83961f3c75eb09e3d95a893f',
         classification: 'BINDING_CUSTODY_LAW',
-        summary: 'Binding reference pointing to non-existent file must throw ReferenceError.'
+        summary: 'Missing binding reference surfaces UNRESOLVED_BINDING_HOLD without withholding provisional design output.'
       }
     ]
   };
 
+  const result = await runDollhouseDesignCycle(invalidBindingComm);
+  assert.equal(result.provisional, true);
+  assert.equal(result.endorsement_status, 'HELD');
+  assert.equal(result.provisional_binding_gap, true);
+  assert.equal(result.historical_references[0].provisional_binding_gap, true);
+  assert.equal(result.historical_references[0].binding_resolution_hold, 'UNRESOLVED_BINDING_HOLD');
+  assert.ok(result.candidates.length >= 2, 'Provisional design candidates must remain inspectable');
+  assert.ok(result.primary_materialization, 'Primary materialization directives must remain inspectable');
+
+  // Explicit opt-in strict_binding_references mode remains available for strict negative controls.
   await assert.rejects(
-    async () => runDollhouseDesignCycle(invalidBindingComm),
+    async () => runDollhouseDesignCycle(invalidBindingComm, { strict_binding_references: true }),
     {
       name: 'ReferenceError',
       message: /Binding historical reference "REF-BINDING-MISSING" could not be resolved/
-    },
-    'Failing to retrieve a BINDING_CUSTODY_LAW source file must fail closed with ReferenceError'
+    }
   );
 });
 

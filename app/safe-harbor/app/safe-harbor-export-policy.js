@@ -31,17 +31,26 @@ function phase8Status(packet) { return getPath(packet, 'phase8_public_default_ga
 function publicDisplay(packet) { return getPath(packet, 'phase8_public_default_gate.public_default_after') || getPath(packet, 'public_default_policy.public_default_mode') || 'v2-only'; }
 function rawTextClean(packet) { return inspectRawTextExposure(releaseFacingArtifactsFromPacket(packet)).status !== 'fail'; }
 function claimLimitsAttached(packet) { return Boolean(getPath(packet, 'phase9_release_discipline.claim_limits') || getPath(packet, 'phase9_release_receipt.claim_limits_attached')); }
-function packetBlocked(packet) {
+function isOperatorForensicSurface(surfaceId) {
+  return [EXPORT_SURFACES.OFFLINE_CAPSULE_EXPORT, EXPORT_SURFACES.OPERATOR_RECEIPT_COPY].includes(surfaceId);
+}
+function packetBlocked(packet, surfaceId = null) {
   if (!packet) return true;
+  if (!rawTextClean(packet)) return true;
+  // Operator forensic / offline capsule exports remain inspectable even when
+  // the public-default display gate or replay quarantine blocks public display;
+  // the quarantine/block status is carried explicitly on the envelope.
+  if (isOperatorForensicSurface(surfaceId)) return false;
   if (getPath(packet, 'phase5_replay_hardening.status') === 'quarantine' || getPath(packet, 'phase5_replay_hardening.status') === 'fail') return true;
   if (phase8Status(packet) === 'blocked') return true;
   if (releaseClass(packet) === RELEASE_CLASSES.BLOCKED) return true;
-  return !rawTextClean(packet);
+  return false;
 }
 
 export function classifyExportSurface(surfaceId, packet) {
-  if (packetBlocked(packet)) return EXPORT_CLASS.BLOCKED;
+  if (packetBlocked(packet, surfaceId)) return EXPORT_CLASS.BLOCKED;
   const release = releaseClass(packet);
+  if (isOperatorForensicSurface(surfaceId) && packetBlocked(packet, null)) return EXPORT_CLASS.OPERATOR_ONLY;
   if ([EXPORT_SURFACES.PUBLIC_SUMMARY_COPY, EXPORT_SURFACES.VERIFICATION_SUMMARY_COPY].includes(surfaceId)) return release === RELEASE_CLASSES.PUBLIC_READABLE ? EXPORT_CLASS.PUBLIC_READABLE : EXPORT_CLASS.VERIFICATION_READY;
   if ([EXPORT_SURFACES.CANONICAL_FOOTER_COPY, EXPORT_SURFACES.PROBE_OUTPUT_COPY].includes(surfaceId)) return EXPORT_CLASS.VERIFICATION_READY;
   if ([EXPORT_SURFACES.SVG_ATTESTATION_COPY, EXPORT_SURFACES.OFFLINE_CAPSULE_EXPORT].includes(surfaceId)) return release === RELEASE_CLASSES.PUBLIC_READABLE ? EXPORT_CLASS.PUBLIC_READABLE : EXPORT_CLASS.VERIFICATION_READY;

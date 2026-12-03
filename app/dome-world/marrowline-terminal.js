@@ -225,7 +225,8 @@ export function buildMarrowlinePortableTask(state = {}) {
     task,
     context: Object.freeze(messages.slice(0, Math.max(0, taskIndex)).map(portableEntry)),
     rules: PORTABLE_RULES,
-    latest_answer: answerEntry && !review.blocks_reuse ? entryText(answerEntry) : '',
+    latest_answer: answerEntry ? entryText(answerEntry) : '',
+    answer_review_advisory: review.blocks_reuse,
     answer_review: review,
     receiver_instructions: 'Re-evaluate prior AI statements against supplied evidence. The task contains the operator’s specific privacy constraints; acknowledge them explicitly. Destination enforcement must be checked separately.',
     portability: Object.freeze({ source: 'Marrowline', custody: 'operator-carried', technical_provider_receipt_required: false })

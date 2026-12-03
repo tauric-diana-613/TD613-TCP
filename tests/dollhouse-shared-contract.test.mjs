@@ -144,7 +144,14 @@ test('DH-A04 corrects both directions and leaves unrelated and undecidable findi
   const initial = prepare(old);
   assert.equal(initial.status, 0, initial.stderr);
   const historicalAttempt = JSON.parse(initial.stdout).commission_record.execution_attempt_id;
-  assert.equal(prepare(corrected).status, 1);
+  const correctedHeld = prepare(corrected);
+  assert.equal(correctedHeld.status, 0, correctedHeld.stderr);
+  const correctedHeldJson = JSON.parse(correctedHeld.stdout);
+  assert.equal(correctedHeldJson.provisional, true);
+  assert.equal(correctedHeldJson.endorsement_status, 'HELD');
+  assert.equal(correctedHeldJson.commission_record.status, 'HELD');
+  assert.equal(correctedHeldJson.commission_record.authorizes_current_operation, false);
+  assert.ok(correctedHeldJson.primary_materialization, 'Held scientific claim must not suppress provisional creative design output');
 
   const reviews = [
     [audition, 'INTERPRETATION', 'HELD', 'Normalized probability TV is bounded by one'],
@@ -176,14 +183,23 @@ test('DH-A04 corrects both directions and leaves unrelated and undecidable findi
     const historical = run('observer', 'INSPECT_CLAIM', { claim_id: entry.claim.id, as_of_sequence: entry.ruling.sequence });
     assert.equal(historical.effective_ruling.id, entry.ruling.id);
   }
-  assert.equal(prepare(old).status, 1);
+  const oldHeld = prepare(old);
+  assert.equal(oldHeld.status, 0, oldHeld.stderr);
+  const oldHeldJson = JSON.parse(oldHeld.stdout);
+  assert.equal(oldHeldJson.provisional, true);
+  assert.equal(oldHeldJson.commission_record.status, 'HELD');
+  assert.equal(oldHeldJson.commission_record.authorizes_current_operation, false);
+  assert.ok(oldHeldJson.primary_materialization);
   const opera = 'Delivered treatment.';
   const materialize = (versionId, attemptId) => cli('design', make('writer', 'MATERIALIZE', {
     version_id: versionId, attempt_id: attemptId, locator: 'paragraphs 1–2', original_base64: Buffer.from(opera).toString('base64')
   }));
   const lostClearance = materialize(old.id, historicalAttempt);
-  assert.equal(lostClearance.status, 1);
-  assert.equal(JSON.parse(lostClearance.stdout).commission_record.blockers[0].claim_id, audition.claim.id);
+  assert.equal(lostClearance.status, 0, lostClearance.stderr);
+  const lostClearanceJson = JSON.parse(lostClearance.stdout);
+  assert.equal(lostClearanceJson.commission_record.status, 'HELD');
+  assert.equal(lostClearanceJson.commission_record.delivered_edition, null);
+  assert.equal(lostClearanceJson.commission_record.blockers[0].claim_id, audition.claim.id);
   const ready = safeParse(prepare(corrected));
   assert.equal(ready.scientific_companion_audit.operation.decisions[0].disposition, 'CLEARED');
   assert.equal(ready.scientific_companion_audit.nested_extension_holds[0].status, 'HELD_NOT_YET_WITNESSED');
@@ -196,15 +212,19 @@ test('DH-A04 corrects both directions and leaves unrelated and undecidable findi
   assert.equal(projected.commission_record.status, 'PERMITTED');
   assert.equal(projected.commission_record.decisions[0].decision_id, done.commission_record.decisions[0].decision_id);
   const held = prepare(mixed);
-  assert.equal(held.status, 1);
-  const mixedReceipt = JSON.parse(held.stdout).commission_record;
+  assert.equal(held.status, 0, held.stderr);
+  const mixedFull = JSON.parse(held.stdout);
+  assert.equal(mixedFull.provisional, true);
+  assert.ok(mixedFull.primary_materialization);
+  const mixedReceipt = mixedFull.commission_record;
+  assert.equal(mixedReceipt.status, 'HELD');
   assert.equal(mixedReceipt.decisions.find(item => item.claim_id === repaired.claim.id).disposition, 'CLEARED');
   assert.deepEqual(mixedReceipt.blockers.map(item => item.claim_id), [studio.claim.id, n1.claim.id]);
-  for (const result of [
-    cli('design', make('writer', 'PREPARE_DESIGN', { version_id: mixed.id }), 'human'),
-    cli('skill-audit', make('writer', 'CHECK_USE', { operation_id: 'mixed-use' }), 'human', auditInput)
-  ]) {
-    assert.equal(result.status, 1, result.stderr);
+  const mixedDesignHuman = cli('design', make('writer', 'PREPARE_DESIGN', { version_id: mixed.id }), 'human');
+  assert.equal(mixedDesignHuman.status, 0, mixedDesignHuman.stderr);
+  const mixedAuditHuman = cli('skill-audit', make('writer', 'CHECK_USE', { operation_id: 'mixed-use' }), 'human', auditInput);
+  assert.equal(mixedAuditHuman.status, 1, mixedAuditHuman.stderr);
+  for (const result of [mixedDesignHuman, mixedAuditHuman]) {
     assert.ok(result.stdout.includes(`Claim ${repaired.claim.id}: CLEARED, prerequisite satisfied`));
     assert.ok(result.stdout.includes(`Claim ${studio.claim.id}: UNRESOLVED, blocks this operation`));
     assert.ok(result.stdout.includes(`Claim ${n1.claim.id}: HELD, blocks this operation`));

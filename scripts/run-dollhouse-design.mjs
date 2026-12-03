@@ -141,10 +141,7 @@ async function main() {
   if (args.includes('--deliverable-count') || args.includes('--deliverables')) {
     commissionInput.deliverable_count = deliverableCount;
   }
-  if (commissionInput.deliverable_count > 1 && !allowExperimentalMultiDeliverable && !commissionInput.allow_experimental_multi_deliverable) {
-    console.error('Operator-defined deliverable cardinality defaults to 1. Unrequested extra deliverables or file sprawl are forbidden without explicit authorization.');
-    process.exit(1);
-  }
+  const failOnHold = args.includes('--fail-on-hold');
   if (seed) {
     commissionInput.seed = seed;
   }
@@ -231,7 +228,10 @@ async function main() {
       console.log(`Design receipt written to: ${outputPath}`);
     }
 
-    process.exit(['HELD', 'STALE'].includes(receipt.commission_record?.status) ? 1 : 0);
+    const status = receipt.commission_record?.status;
+    const grantDenied = receipt.commission_record?.grant_denied === true;
+    const shouldFail = status === 'STALE' || grantDenied || (failOnHold && status === 'HELD');
+    process.exit(shouldFail ? 1 : 0);
   } catch (err) {
     console.error(`Design execution failed: ${err.message}`);
     process.exit(1);

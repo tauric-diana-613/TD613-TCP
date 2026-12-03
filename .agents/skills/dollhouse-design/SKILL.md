@@ -86,7 +86,7 @@ To support rich historical design briefs without reducing complex repository rec
 ```
 
 - **Epistemic Classifications (`classification`):**
-  - `BINDING_CUSTODY_LAW` / `BINDING_CONSTRAINT`: Invariants that the creative author must rigorously uphold. Fails closed (`ReferenceError` or `TypeError`) if the file cannot be retrieved or verified at the declared revision. Full source is completely ingested.
+  - `BINDING_CUSTODY_LAW` / `BINDING_CONSTRAINT`: Invariants that the creative author must rigorously uphold. Path-traversal and symlink escapes fail closed immediately. If a binding reference cannot be retrieved from local git/disk at the declared revision (e.g., shallow clone or unfetched ref), the conductor records an explicit `UNRESOLVED_BINDING_HOLD` diagnostic and marks the return `provisional: true` rather than suppressing all creative output from the Human Operator. Full source is ingested whenever available.
   - `NEGOTIABLE_AESTHETIC_DIRECTION`: Historical visual cues or UX patterns that the author is free to reinterpret.
   - `CONDUCTOR_HEURISTICS`: Deterministic scoring rules, candidate suggestions, and syntactic triggers.
   - `AGENT_AUTHORED_DECISIONS`: Final concrete HTML, CSS, and layout selections created by the generative author.
@@ -223,7 +223,7 @@ When invoking `/dollhouse-design` natively in Antigravity or via CLI runner, the
 
 - If `instruments` is omitted, the conductor infers instruments contextually from seed semantics.
 - If `mathematical_premise` is declared, the Conductor enlists `ATLAS` alongside `PEDAGOGUE` and `APERTURE` in the pre-synthesis advisory audit, validating the formal premise against the Atlas Mathematical Engine (`app/engine/atlas-mathematical-engine.js`).
-- If `historical_references` are supplied, all binding references are retrieved and fully ingested. If any binding reference cannot be resolved at the declared revision, the cycle fails closed (`ReferenceError`).
+- If `historical_references` are supplied, all resolvable binding references are retrieved and fully ingested; any unresolvable binding reference is surfaced as an explicit `UNRESOLVED_BINDING_HOLD` diagnostic on a provisional return rather than silencing the operator's commission (while path-escape/symlink security violations still throw immediately).
 - Downstream creative materialization consumes the receipt and produces **exactly `output_contract.requested_deliverables` finished artifacts** (one by default) under `OPEN_FIELD_CREATIVE_SYNTHESIS`. Candidate A/B and the refractive study are design reasoning, never mandatory additional files.
 
 ---
@@ -232,8 +232,8 @@ When invoking `/dollhouse-design` natively in Antigravity or via CLI runner, the
 
 1. **Firebreak of Authority:**  
    The Design Conductor operates under `OPEN_FIELD_CREATIVE_SYNTHESIS`. It **never** possesses scientific admission, merge, release, deployment, or production mutation authority (`scientific_proof: false`, `release_authority: false`).
-2. **Advisory Companion:**  
-   The design engine may call `/dollhouse-audit` to perform an advisory check on mathematical consistency or timeline non-retroactivity, but creative synthesis never generates empirical replication credit (`EMPIRICAL_CREDIT_0`).
+2. **Advisory Companion & Non-Withholding:**  
+   The design engine may call `/dollhouse-audit` or consult a scoped commission record for advisory review, and scientific holds or disputed bindings remain visibly attached (`endorsement_status: 'HELD'`, `provisional: true`). Advisory holds or unresolved scientific claims **never** suppress creative candidates, materialization directives, or refractive analysis from the Human Operator. Creative synthesis never generates empirical replication credit (`EMPIRICAL_CREDIT_0`).
 3. **The Unborn Specialist:**  
    `Palate` remains unborn. Aesthetic judgment is exercised through comparative refraction, not an autonomous algorithmic quality-score.
 4. **Preserved Thinkers Bin:**  

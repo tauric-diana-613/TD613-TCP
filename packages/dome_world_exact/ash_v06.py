@@ -212,13 +212,12 @@ def ash_cinder(payload: dict, aperture: dict, sha256: Callable[[Any], str], now:
     approved = payload.get("operatorApproved") is True or payload.get("operator_approved") is True
     leak = ash_leak_challenge({"projection": {"fragment_class": "operator-approved-redacted-fragment", "source_receipt_id": source_id, "fragment": fragment[:220]}}, aperture)
     pressure_bucket = leak["leakageVector"]["reconstruction_pressure"]["bucket"]
-    passed = (
-        approved
-        and bool(source_id)
-        and bool(fragment)
-        and leak["projectionVerdict"] in {"OPEN", "COOL_ROUTE"}
-        and pressure_bucket != "high"
-    )
+    leak_advisory_flags = []
+    if leak["projectionVerdict"] not in {"OPEN", "COOL_ROUTE"}:
+        leak_advisory_flags.append("leak-challenge-verdict-held")
+    if pressure_bucket == "high":
+        leak_advisory_flags.append("reconstruction-pressure-high")
+    passed = approved and bool(source_id) and bool(fragment)
     hold_reasons = []
     if not approved:
         hold_reasons.append("operator-approval-required")
@@ -226,10 +225,6 @@ def ash_cinder(payload: dict, aperture: dict, sha256: Callable[[Any], str], now:
         hold_reasons.append("source-receipt-id-required")
     if not fragment:
         hold_reasons.append("non-empty-fragment-required")
-    if leak["projectionVerdict"] not in {"OPEN", "COOL_ROUTE"}:
-        hold_reasons.append("leak-challenge-verdict-held")
-    if pressure_bucket == "high":
-        hold_reasons.append("reconstruction-pressure-high")
     return {
         "status": "OPEN" if passed else "HELD",
         "schema": "td613.ash.cinder/v0.6",
@@ -245,6 +240,8 @@ def ash_cinder(payload: dict, aperture: dict, sha256: Callable[[Any], str], now:
         "redaction_level": str(payload.get("redactionLevel") or "high"),
         "fragment": fragment if passed else None,
         "export_blocked_reason": None if passed else ", ".join(hold_reasons),
+        "leak_advisory": bool(leak_advisory_flags),
+        "leak_advisory_flags": leak_advisory_flags,
         "operator_approved": approved,
         "leak_challenge": {"reconstruction_pressure": pressure_bucket, "linkage_pressure": leak["leakageVector"]["linkage_pressure"]["bucket"], "stylometric_heat": leak["leakageVector"]["stylometric_heat"]["bucket"], "verdict": leak["projectionVerdict"]},
         "claimCeiling": CLAIMS["cinder"],

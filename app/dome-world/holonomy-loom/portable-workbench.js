@@ -134,7 +134,13 @@ export function mountPortableWorkbench(root, { pause = () => {}, activate = () =
       rows.forEach(([name, value]) => { const box = root.ownerDocument.createElement('div'), dt = root.ownerDocument.createElement('dt'), dd = root.ownerDocument.createElement('dd'); dt.textContent = name; dd.textContent = value; box.append(dt, dd); $('#lpChecks').append(box); });
       $('#lpChecks').hidden = false; $('#lpReceipt').textContent = pretty(receipt);
       $('#lpApplyRest').hidden = !(result.status === 'PRESENT_TO_HUMAN' && value.proposed_action === 'REST');
-      if (result.status === 'HOLD') $('#lpAnswer').textContent = 'Returned result withheld. The origin and its permitted actions remain unchanged.';
+      if (result.status === 'HOLD') {
+        const inspectableText = typeof value?.answer === 'string' && value.answer.trim()
+          ? value.answer
+          : ($('#lpAnswer').textContent || '(no answer body returned)');
+        const stripped = inspectableText.replace(/^\[HELD[^\]]*\]\n\n/, '');
+        $('#lpAnswer').textContent = `[HELD — NOT ADMITTED FOR ACTION (${result.reason_codes.join(', ')}); origin rules remain unchanged]\n\n${stripped}`;
+      }
     } catch (error) {
       receipt = null; candidate = null; root.dataset.returnStatus = 'HOLD'; $('#lpChecks').hidden = true; $('#lpApplyRest').hidden = true; $('#lpReturn').disabled = true; $('#lpAnswer').textContent = 'Return withheld before admission.';
       journey('held', 'RETURN REJECTED BEFORE ADMISSION');

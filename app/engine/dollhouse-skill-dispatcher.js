@@ -520,12 +520,15 @@ export function verifyEvidenceReferences(references = [], options = {}) {
       }
     } catch {}
 
-    // Reject symlinked ancestors as well as symlinked leaf references.
-    // Resolving a relative path within the repository must not follow a
-    // junction out of the approved evidence subtree.
+    // Reject symlinked ancestors INSIDE the approved boundary root (repo or temp)
+    // as well as symlinked leaf references, without falsely rejecting OS-level
+    // workspace aliases / directory junctions above the repository root.
+    const boundaryRoot = isInsideRepo ? repoRoot : tempDir;
     let evidenceParent = resolve(fullPath, '..');
     let symlinkedAncestor = false;
-    while (true) {
+    while (evidenceParent !== boundaryRoot) {
+      const relCheck = relative(boundaryRoot, evidenceParent);
+      if (relCheck.startsWith('..') || isAbsolute(relCheck)) break;
       try {
         if (lstatSync(evidenceParent).isSymbolicLink()) {
           symlinkedAncestor = true;
@@ -1557,9 +1560,6 @@ export async function runDollhouseSkillAudit(input = {}, callerOptions = {}) {
     }
     if (case_dossier?.error) {
       overallDecision = 'HELD';
-      if (orchestrator) {
-        orchestrator.decision = 'HELD';
-      }
     }
   }
 
@@ -1648,13 +1648,10 @@ export async function runDollhouseSkillAudit(input = {}, callerOptions = {}) {
       machine_receipt.artifact_write_error = err.message;
       unresolved_questions.push(`Artifact write failed fail-closed: ${err.message}`);
       machine_receipt.overall_decision = 'HELD';
-      if (orchestrator) {
-        orchestrator.decision = 'HELD';
-      }
       return {
         machine_receipt,
         human_receipt: compileHumanReceipt(machine_receipt),
-        orchestrator_decision: 'HELD',
+        orchestrator_decision: machine_receipt.orchestrator?.decision || 'HELD',
         exit_code: 1,
         write_error: err
       };
@@ -1694,26 +1691,39 @@ export async function writeReceiptArtifact(targetPath, machineReceipt, humanRece
   const relTemp = relative(tempDir, resolved);
   const isInsideTemp = !relTemp.startsWith('..') && !isAbsolute(relTemp);
 
-  if (!isInsideRepo && !isInsideTemp) {
+  if (!isInsideRepo && !isInsideTemp && options.operator_explicit_output !== true) {
     throw new Error(`HOLD_ARTIFACT_DESTINATION_NOT_AUTHORIZED: Destination path (${resolved}) is outside approved repository or temporary subtrees`);
   }
 
   // A caller-controlled "authorized_output_destination" boolean is never
-  // sufficient to widen filesystem write authority.
+  // sufficient to widen filesystem write authority; explicit CLI operator
+  // destinations may target non-source repo directories while protected code
+  // trees remain strictly closed.
   if (isInsideRepo) {
     const normalizedRel = relRepo.replace(/\\/g, '/');
+    const protectedSourceTree = ['app/', 'server/', 'lib/', 'packages/', 'scripts/', 'tests/', '.git/', '.github/']
+      .some(prefix => normalizedRel.startsWith(prefix)) ||
+      /^(?:package(?:-lock)?\.json|vercel\.json|AGENTS\.md|CLAUDE\.md)$/.test(normalizedRel);
     const allowedOutputRoot = ['artifacts/', 'audit-artifacts/', 'receipts/', 'reports/']
       .some(prefix => normalizedRel.startsWith(prefix));
     const documentedRootReceipt = /^receipt(?:[-_.][a-zA-Z0-9_-]+)?\.(?:json|md)$/.test(normalizedRel);
-    if (!allowedOutputRoot && !documentedRootReceipt) {
+    const operatorNonSourceAllowed = options.operator_explicit_output === true && !protectedSourceTree;
+    if (!allowedOutputRoot && !documentedRootReceipt && !operatorNonSourceAllowed) {
       throw new Error(`HOLD_ARTIFACT_DESTINATION_NOT_AUTHORIZED: Receipt path (${normalizedRel}) is outside approved audit-output destinations`);
     }
   }
 
-  // Protect all directory path components against symlink redirection (Artifact 40 Return Note 3)
+  // Protect directory path components inside the workspace boundary against
+  // symlink redirection without falsely rejecting OS-level workspace aliases.
+  const writeBoundary = isInsideRepo ? repoRoot : (isInsideTemp ? tempDir : null);
   let currentDir = resolve(resolved, '..');
   const dirsToCheck = [];
   while (true) {
+    if (writeBoundary && currentDir === writeBoundary) break;
+    if (writeBoundary) {
+      const relBoundary = relative(writeBoundary, currentDir);
+      if (relBoundary.startsWith('..') || isAbsolute(relBoundary)) break;
+    }
     dirsToCheck.push(currentDir);
     const parent = resolve(currentDir, '..');
     if (parent === currentDir) break;

@@ -261,8 +261,10 @@ export function resolveHistoricalReference(ref, options = {}) {
     }
   }
 
-  // If git retrieval failed for an immutable hex commit on a binding reference, FAIL CLOSED (R04)
-  if (rawContent === null && isHexCommit && isBinding) {
+  // If git retrieval failed for an immutable hex commit on a binding reference,
+  // record an explicit provisional hold instead of silencing creative output,
+  // unless strict_binding_references is explicitly requested.
+  if (rawContent === null && isHexCommit && isBinding && options.strict_binding_references === true) {
     throw new ReferenceError(
       `Binding historical reference "${refId}" could not be resolved at immutable revision ${sourceRevision}:${sourcePath}. Reason: ${retrievalError}`
     );
@@ -289,9 +291,9 @@ export function resolveHistoricalReference(ref, options = {}) {
 
   const finalProvenanceClass = effectiveProvenanceClass || declaredProvenanceClass || 'RECONSTRUCTED_RECORD';
 
-  // 3. Handle retrieval failure
+  // 3. Handle retrieval failure without withholding provisional creative output
   if (rawContent === null) {
-    if (isBinding) {
+    if (isBinding && options.strict_binding_references === true) {
       throw new ReferenceError(
         `Binding historical reference "${refId}" could not be resolved at revision ${sourceRevision || 'HEAD'}:${sourcePath}. Reason: ${retrievalError}`
       );
@@ -308,6 +310,10 @@ export function resolveHistoricalReference(ref, options = {}) {
       declared_provenance_class: declaredProvenanceClass,
       provenance_mismatch: provenanceMismatch,
       summary,
+      ...(isBinding ? {
+        provisional_binding_gap: true,
+        binding_resolution_hold: 'UNRESOLVED_BINDING_HOLD'
+      } : {}),
       resolution_status: 'UNRESOLVED',
       retrieval_method: 'FAILED',
       error: retrievalError,
@@ -1229,18 +1235,22 @@ export async function runDollhouseDesignCycle(commissionInput = {}, options = {}
       throw new TypeError('Design requires a signed preparation or materialization command');
     }
     admission = await applyDollhouseCommissionCommand(envelope, options.commissionStore);
-    if (admission.status !== 'PERMITTED') {
+    // Epistemic / prerequisite / disputed-binding holds never withhold provisional
+    // creative design output from the Human Operator; only STALE conflicts or
+    // responses lacking a version object stop prior to synthesis.
+    if (admission.status !== 'PERMITTED' && !admission.version) {
       return deepFreeze({ schema: DOLLHOUSE_DESIGN_SCHEMA, commission_record: admission });
     }
+    const writerSources = Array.isArray(admission.writer_sources) ? admission.writer_sources : [];
     commissionInput = {
       ...admission.version.design,
       commission_id: admission.version.lineage_id,
-      historical_references: admission.writer_sources.map(({ relation, evidence }) => ({
+      historical_references: writerSources.map(({ relation, evidence }) => ({
         reference_id: relation.reference_id, source_path: evidence.locator, source_revision: evidence.source_revision,
         classification: relation.classification, provenance_class: relation.provenance_class, summary: relation.purpose
       }))
     };
-    resolvedReferences = admission.writer_sources.map(({ relation, evidence, original_base64 }) => {
+    resolvedReferences = writerSources.map(({ relation, evidence, original_base64 }) => {
       const bytes = Buffer.from(original_base64, 'base64');
       return {
         ...relation,
@@ -1579,28 +1589,41 @@ export async function runDollhouseDesignCycle(commissionInput = {}, options = {}
   }
 
   // 8. COMPILE FINAL RETURN RECEIPT
+  const hasBindingHold = resolvedReferences.some(ref => ref.provisional_binding_gap === true);
+  const commissionHeld = Boolean(admission && admission.status !== 'PERMITTED');
+  const isProvisional = hasBindingHold || commissionHeld;
   const returnReceipt = {
     schema: DOLLHOUSE_DESIGN_SCHEMA,
     version: DOLLHOUSE_DESIGN_VERSION,
     commission_id: commission.commission_id,
     commission_digest: commission.commission_digest,
+    ...(isProvisional ? {
+      provisional: true,
+      endorsement_status: 'HELD',
+      ...(hasBindingHold ? { provisional_binding_gap: true } : {})
+    } : {}),
     ...(commission.source_seed_digest ? { source_seed_digest: commission.source_seed_digest } : {}),
     ...(commission.operation_study ? { operation_study: commission.operation_study } : {}),
     ...(admission ? {
       commission_record: {
-        status: 'PERMITTED',
+        status: admission.status,
         evaluated_action: admission.evaluated_action,
         authorizes_current_operation: admission.authorizes_current_operation,
         current_through_sequence: admission.current_through_sequence,
         lineage_id: admission.version.lineage_id,
         version_id: admission.version.id,
-        execution_attempt_id: admission.attempt.id,
+        execution_attempt_id: admission.attempt?.id ?? null,
         operation_id: admission.operation_id,
         decisions: admission.decisions,
         blockers: admission.blockers,
+        ...(commissionHeld ? {
+          provisional_design_delivered: true,
+          operational_endorsement: 'HELD'
+        } : {}),
         execution: {
-          state: 'EXECUTED', operations: ['CANDIDATES_DERIVED', 'REFRACTION_DIRECTIVE_CONSTRUCTED'],
-          attempt_id: admission.attempt.id
+          state: commissionHeld ? 'PROVISIONAL_INSPECTION_DELIVERED' : 'EXECUTED',
+          operations: ['CANDIDATES_DERIVED', 'REFRACTION_DIRECTIVE_CONSTRUCTED'],
+          attempt_id: admission.attempt?.id ?? null
         },
         selection: {
           mechanism: 'FIRST_SLOT',
@@ -1608,7 +1631,7 @@ export async function runDollhouseDesignCycle(commissionInput = {}, options = {}
           assigned_by: commission.candidate_overrides ? admission.version.design_assigned_by : null,
           formal_consequence: candidateA.medium_consequence
         },
-        delivered_edition: null,
+        delivered_edition: admission.edition ?? null,
         witnessed_effects: []
       }
     } : {}),

@@ -171,11 +171,12 @@ export function resolveGeminiModelPlan({ task = 'general-text', env = process.en
     return Boolean(match && Number(match[1]) < 3);
   });
   const requestedPreFloor = requestedRaw.filter((model) => !preThreeConfigured.includes(model));
+  const operatorOverrideActive = mode === 'operator-order';
   const floorRejected = task === 'khonapolit-dialogue'
-    ? requestedPreFloor.filter((model) => !khonapolitQualityEligible(model, khonapolitOrder))
+    ? requestedPreFloor.filter((model) => !(operatorOverrideActive && explicit.includes(model)) && !khonapolitQualityEligible(model, khonapolitOrder))
     : [];
   const requested = task === 'khonapolit-dialogue'
-    ? requestedPreFloor.filter(model => khonapolitQualityEligible(model, khonapolitOrder))
+    ? requestedPreFloor.filter((model) => (operatorOverrideActive && explicit.includes(model)) || khonapolitQualityEligible(model, khonapolitOrder))
     : requestedPreFloor;
   const rows = requested.map((model, index) => {
     const state = readGeminiModelState(model, at);
