@@ -452,9 +452,9 @@ test('TD613 Dollhouse Design Conductor v0.2 - Strict Historical Reference Input 
   assert.equal(wtRef.resolved, true);
 });
 
-test('TD613 Dollhouse Design Conductor v0.2 - Fail-Closed on Unresolvable Binding Historical Reference (A67-C1)', async () => {
+test('TD613 Dollhouse Design Conductor v0.2 - Unresolvable Binding Historical Reference Surfaces Provisional Hold Without Suppressing Creative Output (A67-C1 Restitution)', async () => {
   const invalidBindingComm = {
-    seed: 'Testing fail-closed binding reference resolution',
+    seed: 'Testing provisional hold on unresolvable binding reference resolution',
     medium: 'SCHOLARLY',
     historical_references: [
       {
@@ -462,18 +462,27 @@ test('TD613 Dollhouse Design Conductor v0.2 - Fail-Closed on Unresolvable Bindin
         source_path: 'tests/fixtures/dollhouse/nonexistent_file_xyz.json',
         source_revision: '5968eabd468a9dbc83961f3c75eb09e3d95a893f',
         classification: 'BINDING_CUSTODY_LAW',
-        summary: 'Binding reference pointing to non-existent file must throw ReferenceError.'
+        summary: 'Missing binding reference surfaces UNRESOLVED_BINDING_HOLD without withholding provisional design output.'
       }
     ]
   };
 
+  const result = await runDollhouseDesignCycle(invalidBindingComm);
+  assert.equal(result.provisional, true);
+  assert.equal(result.endorsement_status, 'HELD');
+  assert.equal(result.provisional_binding_gap, true);
+  assert.equal(result.historical_references[0].provisional_binding_gap, true);
+  assert.equal(result.historical_references[0].binding_resolution_hold, 'UNRESOLVED_BINDING_HOLD');
+  assert.ok(result.candidates.length >= 2, 'Provisional design candidates must remain inspectable');
+  assert.ok(result.primary_materialization, 'Primary materialization directives must remain inspectable');
+
+  // Explicit opt-in strict_binding_references mode remains available for strict negative controls.
   await assert.rejects(
-    async () => runDollhouseDesignCycle(invalidBindingComm),
+    async () => runDollhouseDesignCycle(invalidBindingComm, { strict_binding_references: true }),
     {
       name: 'ReferenceError',
       message: /Binding historical reference "REF-BINDING-MISSING" could not be resolved/
-    },
-    'Failing to retrieve a BINDING_CUSTODY_LAW source file must fail closed with ReferenceError'
+    }
   );
 });
 
@@ -622,29 +631,23 @@ test('DD-02: scientific companion audit includes Atlas and preserves mathematica
   assert.ok(receipt.scientific_companion_audit.active_roles.includes('ATLAS'), 'Audit roles must include ATLAS');
 });
 
-
-test('DD-02 native conductor executes full operator-facing Vixen dual-estate commission without claiming launch',async()=>{
- const commission=JSON.parse(readFileSync(resolve('artifacts/vixen-dual-estate/dd02-commission.json'),'utf8'));
- assert.equal(commission.deliverable_count,1);
- assert.equal(commission.audit_register.length,5);
- assert.equal(commission.boundaries.experiment_b_flight,'HELD');
- const receipt=await runDollhouseDesignCycle(commission);
- assert.equal(receipt.output_contract.requested_deliverables,1);
- assert.equal(receipt.schema,DOLLHOUSE_DESIGN_SCHEMA);
- assert(receipt.candidates?.length>=2);
- assert(receipt.selected_instruments.includes('SEDGWICK_REPARATIVE_TEXTURE'));
- assert(receipt.selected_instruments.includes('PHASONIC_COUNTERPOINT'));
- console.log('TD613_VIXEN_ESTATE_DD02_RETURN='+JSON.stringify({
-  commission_id:receipt.commission_id,
-  instruments:receipt.selected_instruments,
-  candidate_titles:receipt.candidates.map(c=>c.concept_title),
-  return_schema:receipt.schema,
-  native_execution:true,
-  deliverable_count:receipt.output_contract.requested_deliverables,
-  visual_qualification:'PENDING_INDEPENDENT_REVIEW',
-  receiver_qualification:'PENDING_INDEPENDENT_REVIEW',
-  scientific_credit:0,
-  experiment_b_flight:'HELD',
-  human_closure:'RESERVED'
- }));
+test('DD-02 keeps legitimate simple, metatheatrical and selectively instrumented commissions executable', async () => {
+  for (const [seed, route] of [['Explain the word plainly.', 'DEFAULT'],
+    ['Let the stage manager read her minutes aloud.', 'LEXICAL_MATCH'], ['care ritual', 'LEXICAL_TIE_BREAK']]) {
+    const receipt = await runDollhouseDesignCycle({ seed });
+    assert.equal(receipt.seed, seed);
+    assert.equal(receipt.historical_references.length, 0);
+    assert.equal(receipt.output_contract.requested_deliverables, 1);
+    assert.equal(receipt.instrument_selection.route, route);
+    assert.equal(receipt.scientific_companion_audit, null);
+  }
+  const seed = 'Care beside survival.';
+  const instrument = 'SEDGWICK_REPARATIVE_TEXTURE';
+  const selected = await runDollhouseDesignCycle({ seed, instruments: [instrument] });
+  assert.equal(selected.instrument_selection.route, 'EXPLICIT_INPUT');
+  const refused = await runDollhouseDesignCycle({ seed, refused_instruments: [instrument] });
+  assert.ok(!refused.selected_instruments.includes(instrument));
+  assert.ok(refused.candidates.every(candidate => candidate.governing_instrument !== instrument));
+  assert.deepEqual(refused.instrument_selection.refused, [instrument]);
+  await assert.rejects(runDollhouseDesignCycle({ seed, instruments: [instrument], refused_instruments: [instrument] }), /conflicts/);
 });

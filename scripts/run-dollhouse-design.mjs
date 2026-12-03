@@ -23,6 +23,11 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { runDollhouseDesignCycle, AVAILABLE_INSTRUMENTS } from '../app/engine/dollhouse-design-conductor.js';
+import {
+  formatDollhouseAuditSummary,
+  formatDollhouseCommissionScope,
+  formatDollhouseSpecialistFindings
+} from '../app/engine/dollhouse-skill-dispatcher.js';
 
 function printHelp() {
   console.log(`
@@ -34,7 +39,7 @@ Usage:
 Options:
   --seed, -s <seed>          Intellectual seed / core inquiry
   --medium, -m <medium>      Output medium: VISUAL, MOTION, SCHOLARLY, THEORETICAL, PRODUCT, HYBRID (default: SCHOLARLY)
-  --instrument, -i <inst>    Selectable instrument (repeatable; if omitted, contextually inferred from seed; defaults to PHASONIC_COUNTERPOINT if ambiguous)
+  --instrument, -i <inst>    Selectable instrument (repeatable; if omitted, lexical match or fixed-order tie break; defaults to PHASONIC_COUNTERPOINT without matches)
                              Available: ${Object.keys(AVAILABLE_INSTRUMENTS).join(', ')}
   --deliverable-count <n>    Requested finished artifacts (default 1; internal alternatives do not count)
   --deliverables <n>         Alias for --deliverable-count
@@ -136,10 +141,7 @@ async function main() {
   if (args.includes('--deliverable-count') || args.includes('--deliverables')) {
     commissionInput.deliverable_count = deliverableCount;
   }
-  if (commissionInput.deliverable_count > 1 && !allowExperimentalMultiDeliverable && !commissionInput.allow_experimental_multi_deliverable) {
-    console.error('Operator-defined deliverable cardinality defaults to 1. Unrequested extra deliverables or file sprawl are forbidden without explicit authorization.');
-    process.exit(1);
-  }
+  const failOnHold = args.includes('--fail-on-hold');
   if (seed) {
     commissionInput.seed = seed;
   }
@@ -164,12 +166,17 @@ async function main() {
       console.log(JSON.stringify(receipt, null, 2));
     }
 
-    if (format === 'human' || format === 'both') {
+    if ((format === 'human' || format === 'both') && !receipt.primary_materialization) {
+      console.log(formatDollhouseCommissionScope(receipt.commission_record));
+      console.log('Human closure: RESERVED');
+    }
+    if ((format === 'human' || format === 'both') && receipt.primary_materialization) {
       console.log('\n======================================================');
       console.log(`  𝌋 TD613 DOLLHOUSE DESIGN RETURN · ${receipt.commission_id}`);
       console.log('======================================================');
       console.log(`SEED:                 ${receipt.seed}`);
       console.log(`MEDIUM:               ${receipt.medium}`);
+      console.log(`INSTRUMENT ROUTE:     ${receipt.instrument_selection.route}`);
       console.log(`INSTRUMENTS:          ${receipt.selected_instruments.join(', ')}`);
       console.log(`FINAL DELIVERABLES:   ${receipt.output_contract.requested_deliverables} (operator-defined; default 1)`);
       console.log('\n--- CANDIDATE PROPOSITIONS ---');
@@ -178,7 +185,7 @@ async function main() {
         console.log(`  Formal Proposition: ${c.formal_proposition}`);
         console.log(`  Consequence:        ${c.medium_consequence}`);
       });
-      console.log('\n--- PRIMARY MATERIALIZATION ---');
+      console.log('\n--- PRIMARY MATERIALIZATION DIRECTIVES ---');
       console.log(`Title: ${receipt.primary_materialization.title}`);
       receipt.primary_materialization.operative_verbs.forEach(v => {
         console.log(`  • ${v.verb.padEnd(14)}: ${v.action}`);
@@ -186,17 +193,27 @@ async function main() {
       console.log('\n--- INTERNAL REFRACTION (NOT A DELIVERABLE) ---');
       console.log(`Mutated Parameter:    ${receipt.refractive_variant.mutated_parameter}`);
       console.log(`Formal Consequence:   ${receipt.refractive_variant.formal_consequence}`);
+      if (receipt.operation_study) {
+        const study = receipt.operation_study;
+        console.log(`Situated study ${study.decision} · ${study.comparison}` +
+          (study.baseline_digest ? ` · baseline ${study.baseline_digest}` : ''));
+        if (study.applicability_observations) {
+          console.log(`Observed coordinates · ${JSON.stringify(study.applicability_observations)}`);
+        }
+        if (study.open_question) console.log(`Open question · ${study.open_question}`);
+      }
       if (receipt.scientific_companion_audit) {
         console.log('\n--- SCIENTIFIC COMPANION AUDIT (ADVISORY) ---');
-        console.log(`Disposition:          ${receipt.scientific_companion_audit.disposition}`);
-        console.log(`Exit Code:            ${receipt.scientific_companion_audit.exit_code}`);
-        console.log(`Consensus:            ${receipt.scientific_companion_audit.consensus || 'NONE'}`);
-        if (receipt.scientific_companion_audit.missing_inputs?.length > 0) {
-          console.log(`Missing Inputs:       ${receipt.scientific_companion_audit.missing_inputs.join(', ')}`);
+        const companion = receipt.scientific_companion_audit;
+        console.log(formatDollhouseAuditSummary(companion));
+        console.log(`Companion exit code: ${companion.exit_code}`);
+        if (companion.specialist_findings?.length > 0) {
+          console.log(formatDollhouseSpecialistFindings(companion.specialist_findings));
         }
-        if (receipt.scientific_companion_audit.detected_infractions?.length > 0) {
-          console.log(`Infractions:          ${receipt.scientific_companion_audit.detected_infractions.join(', ')}`);
-        }
+      }
+      if (receipt.commission_record) {
+        console.log('\n--- SCOPED COMMISSION RECORD ---');
+        console.log(formatDollhouseCommissionScope(receipt.commission_record));
       }
       console.log('\n--- GOVERNANCE & AUTHORITY ---');
       console.log(`Discourse Mode:       ${receipt.governance.discourse_mode}`);
@@ -211,7 +228,10 @@ async function main() {
       console.log(`Design receipt written to: ${outputPath}`);
     }
 
-    process.exit(0);
+    const status = receipt.commission_record?.status;
+    const grantDenied = receipt.commission_record?.grant_denied === true;
+    const shouldFail = status === 'STALE' || grantDenied || (failOnHold && status === 'HELD');
+    process.exit(shouldFail ? 1 : 0);
   } catch (err) {
     console.error(`Design execution failed: ${err.message}`);
     process.exit(1);

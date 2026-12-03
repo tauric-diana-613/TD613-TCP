@@ -51,7 +51,7 @@ export const MUTATION_OPERATIONS = new Set([
   'campaign-deputy.withhold'
 ]);
 
-export const PUBLIC_OPERATIONS = new Set(['session.create']);
+export const PUBLIC_OPERATIONS = new Set(['session.create', 'registry.read']);
 
 export const ALLOWED_UPSTREAM_HOSTS = new Set([
   'api.open.fec.gov',

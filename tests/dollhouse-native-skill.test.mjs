@@ -625,6 +625,8 @@ test('TD613 Dollhouse Native Skill & Six-Role Orchestration Test Battery', async
     assert.equal(resBlocked.exit_code, 1);
     assert.ok(resBlocked.machine_receipt.detected_infractions.includes('HOLD_ARTIFACT_WRITE_FAILED'));
     assert.ok(resBlocked.machine_receipt.artifact_write_error.includes('HOLD_ARTIFACT_EXISTS_OVERWRITE_PREVENTED'));
+    assert.match(resBlocked.human_receipt, /Primary adjudication: SUPPORTED/);
+    assert.match(resBlocked.human_receipt, /Overall audit disposition: HELD/);
 
     // Attempt with explicit authorization
     const resAllowed = await runDollhouseSkillAudit({
@@ -967,7 +969,10 @@ test('TD613 Dollhouse Native Skill & Six-Role Orchestration Test Battery', async
 
     assert.equal(res.exit_code, 1);
     assert.ok(res.machine_receipt.detected_infractions.includes('HOLD_CASE_DOSSIER_CREATION_FAILED'));
-    assert.equal(res.machine_receipt.orchestrator.decision, 'HELD');
+    assert.equal(res.machine_receipt.orchestrator.decision, 'SUPPORTED');
+    assert.equal(res.machine_receipt.overall_decision, 'HELD');
+    assert.match(res.human_receipt, /Primary adjudication: SUPPORTED/);
+    assert.match(res.human_receipt, /Overall audit disposition: HELD/);
     assert.ok(res.machine_receipt.case_dossier.error);
   });
 

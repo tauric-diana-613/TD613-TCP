@@ -17,3 +17,9 @@ reject('cross-run forged job',f=>f.jobs[0].run_id=99);
 reject('standard dispatch without equivalent scope',f=>{f.run.event='workflow_dispatch';f.jobs=[];});
 test('fully executed fixture accepts engineering scope and preserves human HOLD',()=>{const r=verifyQualification(fixture());assert.equal(r.human_acceptance,'HELD');assert.equal(r.production_authorized,false);});
 test('equivalent exact product dispatch requires all executions',()=>{const f=fixture();f.run.event='workflow_dispatch';assert.equal(verifyQualification(f).source_sha,sha);});
+
+const galleryFailure=()=>{const f=fixture();f.run.conclusion='failure';f.jobs[0].conclusion='failure';f.jobs[0].steps.push({name:'Historical before/after manuscript gallery (explicit qualification)',status:'completed',conclusion:'failure',started_at:'2026-11-21T00:02:00Z',completed_at:'2026-11-21T00:03:00Z'});return f;};
+test('exact-head engineering passes with only optional historical gallery RED',()=>{const r=verifyQualification(galleryFailure());assert.equal(r.ci_conclusion,'failure');assert.equal(r.optional_gallery_failures.length,1);assert.equal(r.human_acceptance,'HELD');assert.equal(r.production_authorized,false);});
+test('gallery exception cannot mask a required engineering failure',()=>{const f=galleryFailure();f.jobs[0].steps[1].conclusion='failure';assert.throws(()=>verifyQualification(f));});
+test('gallery exception cannot mask another failed job',()=>{const f=galleryFailure();f.jobs.push({id:9,run_id:7,status:'completed',conclusion:'failure'});assert.throws(()=>verifyQualification(f));});
+test('gallery exception cannot mask cancellation',()=>{const f=galleryFailure();f.jobs[0].steps.push({name:'Other step',status:'completed',conclusion:'cancelled'});assert.throws(()=>verifyQualification(f));});

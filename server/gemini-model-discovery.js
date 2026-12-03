@@ -83,3 +83,55 @@ export async function listGeminiGenerateContentModels(apiKey, {
     clearTimeout(timer);
   }
 }
+
+
+// Individual positive observations never certify aggregate completeness.
+// Exact pinned model IDs, same credential, metadata GET only.
+export const GEMINI_INDIVIDUAL_FRONTIER_IDS = Object.freeze([
+  'gemini-4-carbon', 'gemini-4-neon', 'gemini-4-argon', 'gemini-4-hydrogen'
+]);
+export async function verifyGeminiFrontierModels(apiKey, {
+  fetchImpl = fetch, at = Date.now(), timeoutMs = 5000
+} = {}) {
+  const key = String(apiKey ?? '').trim();
+  if (!key || !Number.isFinite(at) || !Number.isFinite(timeoutMs) || timeoutMs <= 0) return Object.freeze([]);
+  const controller = new AbortController();
+  let timer;
+  const held = (model, error, status = 599) => Object.freeze({ model, ok: false, status, error, scope: 'individual-model-metadata' });
+  const completed = new Map();
+  const verify = async model => {
+    try {
+      const response = await fetchImpl('https://generativelanguage.googleapis.com/v1beta/models/' + model, {
+        method: 'GET', redirect: 'error', headers: { 'x-goog-api-key': key }, signal: controller.signal
+      });
+      if (!response.ok) return held(model, 'model-metadata-http-failure', response.status);
+      const row = await response.json();
+      if (controller.signal.aborted) return held(model, 'model-metadata-timeout', 408);
+      if (!row || row.name !== 'models/' + model || row.error
+        || !Array.isArray(row.supportedGenerationMethods)
+        || !row.supportedGenerationMethods.every(method => typeof method === 'string')) {
+        return held(model, 'malformed-or-mismatched-model-metadata', 502);
+      }
+      if (!row.supportedGenerationMethods.includes('generateContent')) return held(model, 'generate-content-not-advertised', 200);
+      return Object.freeze({ model, ok: true, status: response.status, scope: 'individual-model-metadata',
+        generateContent: true, observedAt: at, expiresAt: at + TTL_MS, error: null });
+    } catch {
+      return held(model, controller.signal.aborted ? 'model-metadata-timeout' : 'model-metadata-fetch-or-json-failure',
+        controller.signal.aborted ? 408 : 599);
+    }
+  };
+  try {
+    const work = Promise.all(GEMINI_INDIVIDUAL_FRONTIER_IDS.map(async model => {
+      const observation = await verify(model);
+      completed.set(model, observation);
+      return observation;
+    }));
+    const deadline = new Promise(resolve => {
+      timer = setTimeout(() => {
+        controller.abort();
+        resolve(GEMINI_INDIVIDUAL_FRONTIER_IDS.map(model => completed.get(model) || held(model, 'model-metadata-timeout', 408)));
+      }, Math.min(timeoutMs, 10000));
+    });
+    return Object.freeze(await Promise.race([work, deadline]));
+  } finally { clearTimeout(timer); }
+}

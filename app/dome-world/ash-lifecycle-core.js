@@ -583,13 +583,12 @@ function bindUiEvents() {
   }));
   document.addEventListener('click', event => {
     const tab = event.target.closest('.work-tab');
-    if (!tab || tab.dataset.workspace === 'custody' || !ui.lifecycle) return;
+    if (!tab || tab.dataset.workspace === 'custody' || tab.dataset.workspace === 'save' || !ui.lifecycle) return;
     const gate = workspaceGate(ui.lifecycle, tab.dataset.workspace);
     if (gate.allowed) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    $('custodyStatus').textContent = `${tab.textContent.trim()} held · ${gate.reason}.`;
-    openWorkspace('custody');
+    // Allow non-destructive inspection of workspace tabs while surfacing the
+    // exact lifecycle advisory banner rather than intercepting human navigation.
+    $('custodyStatus').textContent = `${tab.textContent.trim()} inspection open (advisory prerequisite pending: ${gate.reason}).`;
   }, true);
   const releaseObserver = new MutationObserver(enforceReleaseGate);
   if ($('approveRelease')) releaseObserver.observe($('approveRelease'), { attributes: true, attributeFilter: ['disabled'] });

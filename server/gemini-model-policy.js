@@ -1,7 +1,7 @@
 export const GEMINI_MODEL_POLICY_VERSION = 'td613.gemini-model-policy/v12-argon-listed-frontier';
 
 import { MODEL_CATALOG, assessGeminiEligibility } from './gemini-model-registry.js';
-import { listGeminiGenerateContentModels } from './gemini-model-discovery.js';
+import { listGeminiGenerateContentModels, verifyGeminiFrontierModels } from './gemini-model-discovery.js';
 
 // General interactive generation prefers the current Flash frontier. Marrowline's
 // Kʰonapolit additionally admits exact Gemini 4 Argon only after complete
@@ -152,7 +152,7 @@ export function readGeminiModelState(model, at = Date.now()) {
   return Object.freeze({ ...state, mayCall: true, retryAfterSeconds: 0 });
 }
 
-export function resolveGeminiModelPlan({ task = 'general-text', env = process.env, at = Date.now(), maxModels, providerListing, carbonReconstruction = false } = {}) {
+export function resolveGeminiModelPlan({ task = 'general-text', env = process.env, at = Date.now(), maxModels, providerListing, carbonReconstruction = false, frontierVerification = false, individualObservations = [] } = {}) {
   const carbon = task === 'khonapolit-dialogue' && carbonReconstruction === true;
   const khonapolitOrder = carbon ? KHONAPOLIT_CARBON_QUALITY_ORDER : KHONAPOLIT_QUALITY_ORDER;
   maxModels = maxModels ?? (carbon ? 10 : 8);
@@ -171,16 +171,19 @@ export function resolveGeminiModelPlan({ task = 'general-text', env = process.en
     return Boolean(match && Number(match[1]) < 3);
   });
   const requestedPreFloor = requestedRaw.filter((model) => !preThreeConfigured.includes(model));
+  const operatorOverrideActive = mode === 'operator-order';
   const floorRejected = task === 'khonapolit-dialogue'
-    ? requestedPreFloor.filter((model) => !khonapolitQualityEligible(model, khonapolitOrder))
+    ? requestedPreFloor.filter((model) => !(operatorOverrideActive && explicit.includes(model)) && !khonapolitQualityEligible(model, khonapolitOrder))
     : [];
   const requested = task === 'khonapolit-dialogue'
-    ? requestedPreFloor.filter(model => khonapolitQualityEligible(model, khonapolitOrder))
+    ? requestedPreFloor.filter((model) => (operatorOverrideActive && explicit.includes(model)) || khonapolitQualityEligible(model, khonapolitOrder))
     : requestedPreFloor;
   const rows = requested.map((model, index) => {
     const state = readGeminiModelState(model, at);
     const metadata = MODEL_CATALOG[model] || Object.freeze({ tier: 'operator-supplied', stability: 'unknown', quality: 0, role: 'operator-supplied' });
-    const eligibility = assessGeminiEligibility(model, { explicit: explicit.includes(model), listing: providerListing, at });
+    const eligibility = assessGeminiEligibility(model, { explicit: explicit.includes(model), listing: providerListing, at,
+      individualObservation: carbon && frontierVerification && KHONAPOLIT_GEMINI_4_MODELS.has(model)
+        ? individualObservations.find(observation => observation.model === model) : undefined });
     return Object.freeze({ eligibility, model, index, explicit: explicit.includes(model), routeSpecific: routeSpecific.includes(model), legacyGlobal: legacyGlobal.includes(model), metadata, state });
   });
   const available = rows.filter((row) => row.state.mayCall);
@@ -230,6 +233,8 @@ export async function resolveGeminiProviderPlan(options = {}) {
     : listGeminiGenerateContentModels;
   const planOptions = { ...options };
   delete planOptions.listModels;
+  delete planOptions.verifyModels;
+  delete planOptions.individualObservations;
 
   const listing = await listModels(env.GEMINI_API_KEY);
   const discoveryReceipt = (initial, refreshed = null) => Object.freeze({
@@ -239,8 +244,11 @@ export async function resolveGeminiProviderPlan(options = {}) {
       status: Number(refreshed?.status || 0), error: safe(refreshed?.error) || null }) : null,
     scope: 'current-credential-model-list-only-not-generation-availability'
   });
-  const withDiscovery = (resolved, initial, refreshed = null) => task === 'khonapolit-dialogue'
-    ? Object.freeze({ ...resolved, providerDiscovery: discoveryReceipt(initial, refreshed) })
+  const withDiscovery = (resolved, initial, refreshed = null, individual = null) => task === 'khonapolit-dialogue'
+    ? Object.freeze({ ...resolved, providerDiscovery: Object.freeze({
+      ...discoveryReceipt(initial, refreshed),
+      ...(individual ? { individual, recoveryScope: 'exact-credential-model-metadata-not-complete-catalog' } : {})
+    }) })
     : resolved;
   let plan = resolveGeminiModelPlan({ ...planOptions, env, at: Date.now(), providerListing: listing });
   const khonapolitOrder = options.carbonReconstruction === true ? KHONAPOLIT_CARBON_QUALITY_ORDER : KHONAPOLIT_QUALITY_ORDER;
@@ -285,6 +293,14 @@ export async function resolveGeminiProviderPlan(options = {}) {
     return withDiscovery(plan, listing, refreshedListing);
   }
   plan = resolveGeminiModelPlan({ ...planOptions, env, at: Date.now(), providerListing: refreshedListing });
+  if (task === 'khonapolit-dialogue' && options.carbonReconstruction === true
+      && options.frontierVerification === true && refreshedListing?.ok !== true) {
+    const verify = typeof options.verifyModels === 'function' ? options.verifyModels : verifyGeminiFrontierModels;
+    const individual = await verify(env.GEMINI_API_KEY);
+    plan = resolveGeminiModelPlan({ ...planOptions, env, at: Date.now(),
+      providerListing: refreshedListing, individualObservations: individual });
+    return withDiscovery(plan, listing, refreshedListing, individual);
+  }
   return withDiscovery(plan, listing, refreshedListing);
 }
 

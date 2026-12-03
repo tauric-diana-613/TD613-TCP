@@ -54,8 +54,13 @@ import {
 } from './marrowline-grove-trial.js';
 import {
   MARROWLINE_HISTORICAL_TRIAL_ID,
-  MARROWLINE_CARBON_RECONSTRUCTION_TRIAL_ID
+  MARROWLINE_CARBON_RECONSTRUCTION_TRIAL_ID,
+  MARROWLINE_CARBON_UNBOUND_TRIAL_ID
 } from './marrowline-historical-grove.js';
+import {
+  mintDistinctMarrowlineThreadVoice,
+  recordMarrowlineSubmittedThreadSeed
+} from './marrowline-chthonic-compositor.js';
 import {
   currentGeminiDailyBudgetHints,
   ingestGeminiConsumption,
@@ -220,7 +225,8 @@ export function buildMarrowlinePortableTask(state = {}) {
     task,
     context: Object.freeze(messages.slice(0, Math.max(0, taskIndex)).map(portableEntry)),
     rules: PORTABLE_RULES,
-    latest_answer: answerEntry && !review.blocks_reuse ? entryText(answerEntry) : '',
+    latest_answer: answerEntry ? entryText(answerEntry) : '',
+    answer_review_advisory: review.blocks_reuse,
     answer_review: review,
     receiver_instructions: 'Re-evaluate prior AI statements against supplied evidence. The task contains the operator’s specific privacy constraints; acknowledge them explicitly. Destination enforcement must be checked separately.',
     portability: Object.freeze({ source: 'Marrowline', custody: 'operator-carried', technical_provider_receipt_required: false })
@@ -563,7 +569,12 @@ function displayClassification(doc, receipt = null) {
   if (byId(doc, 'emergenceClass')) byId(doc, 'emergenceClass').textContent = emergence?.classification || 'UNOBSERVED';
   if (byId(doc, 'metricAperture')) byId(doc, 'metricAperture').textContent = aperture?.version || APERTURE_V3_VERSION;
   if (byId(doc, 'metricApertureRoute')) byId(doc, 'metricApertureRoute').textContent = task.primary_route || 'OPEN_FIELD_SPECULATIVE_SYNTHESIS';
-  if (byId(doc, 'metricModel')) byId(doc, 'metricModel').textContent = receipt?.provider?.model || '—';
+  if (byId(doc, 'metricModel')) {
+    const provider = receipt?.provider;
+    const selected = provider?.attempts?.filter(attempt => attempt.model === provider.model && attempt.output).at(-1)?.output;
+    byId(doc, 'metricModel').textContent = provider?.model
+      ? [selected?.modelVersion || provider.model, selected?.thinkingLevel ? 'thinking ' + selected.thinkingLevel : null].filter(Boolean).join(' · ') : '—';
+  }
   renderModelRouteReceipt(doc, receipt);
   if (byId(doc, 'metricMode')) byId(doc, 'metricMode').textContent = receipt?.invocation?.mode || '—';
   if (byId(doc, 'metricEgress')) byId(doc, 'metricEgress').textContent = receipt?.apertureEgress?.status || '—';
@@ -626,10 +637,11 @@ async function hydrateReliquary(doc) {
     if (statusNode) statusNode.textContent = `CORPUS HYDRATION REVIEW · ${safe(error?.message || error)}`;
   }
 }
-async function probeProvider(doc) {
+async function probeProvider(doc, root = doc?.defaultView || globalThis) {
   const node = byId(doc, 'providerStatus');
   try {
-    const response = await (root.fetch || fetch)(KHONAPOLIT_ENDPOINT, { cache: 'no-store' });
+    const fetchFn = root?.fetch || globalThis.fetch;
+    const response = await fetchFn(KHONAPOLIT_ENDPOINT, { cache: 'no-store' });
     const payload = await response.json();
     if (!response.ok || !(payload.hasProviderKey ?? payload.hasGeminiKey)) throw new Error(payload.error || 'provider unavailable');
     const route = payload?.aperture?.taskIntent?.primary_route || 'OPEN_FIELD_SPECULATIVE_SYNTHESIS';
@@ -787,6 +799,9 @@ export function installKhonapolitTerminal(doc = document, root = window) {
   const groveTrial = initialGroveResolution.id;
   const freshLoomArrival = (root.location?.hash || '').startsWith('#loom=') || root.location?.hash === '#loom-demo';
   const state = loadSession(root);
+  if (!safe(state.threadSeed)) {
+    state.threadSeed = mintDistinctMarrowlineThreadVoice(root).threadSeed;
+  }
   let threadLibrary = null;
   let activeThread = null;
   let storeReady = false;
@@ -897,7 +912,8 @@ export function installKhonapolitTerminal(doc = document, root = window) {
     titleSource: record?.titleSource || null,
     draft: record?.draft || '',
     parentId: record?.parentId || null,
-    branchOf: record?.branchOf ?? null
+    branchOf: record?.branchOf ?? null,
+    threadSeed: record?.threadSeed || null
   });
   const scheduleSave = () => {
     if (!threadLibrary || !activeThread) return saveChain;
@@ -909,6 +925,7 @@ export function installKhonapolitTerminal(doc = document, root = window) {
     const snapshot = JSON.parse(JSON.stringify({ ...activeThread, messages: state.messages, lastReceipt: state.lastReceipt,
       pendingTask: state.pendingTask, pendingEpisode: state.pendingEpisode || null,
       lastFailure: state.lastFailure, conversationTitle: persistedTitle,
+      threadSeed: state.threadSeed || activeThread.threadSeed || activeThread.id || null,
       draft: byId(doc, 'khonapolitPrompt')?.value || '' }));
     if (JSON.stringify(threadContentSnapshot(snapshot)) === JSON.stringify(threadContentSnapshot(activeThread))) return saveChain;
     saveChain = saveChain.catch(() => false).then(() => threadLibrary.put(snapshot)).then(record => {
@@ -1140,6 +1157,7 @@ export function installKhonapolitTerminal(doc = document, root = window) {
   };
   const restoreThread = record => {
     activeThread = record;
+    state.threadSeed = record.threadSeed || record.id || state.threadSeed;
     state.messages = Array.isArray(record.messages) ? record.messages : [];
     state.lastReceipt = record.lastReceipt || null;
     state.pendingTask = record.pendingTask || '';
@@ -1211,7 +1229,9 @@ export function installKhonapolitTerminal(doc = document, root = window) {
     }
   };
   const resetTransientThread = () => {
+    const priorSeed = activeThread?.threadSeed || state.threadSeed || activeThread?.id || '';
     activeThread = null;
+    state.threadSeed = mintDistinctMarrowlineThreadVoice(root, { avoidSeed: priorSeed }).threadSeed;
     state.messages = [];
     state.lastReceipt = null;
     state.lastFailure = null;
@@ -1410,62 +1430,6 @@ export function installKhonapolitTerminal(doc = document, root = window) {
   if (shiInput && !shiInput.value) shiInput.value = readStoredShi(root);
   const issuanceToggle = byId(doc, 'khonapolitWaive');
   if (issuanceToggle) issuanceToggle.checked = false;
-  const receiptGate = byId(doc, 'marrowlineReceiptGate');
-  const receiptProtected = byId(doc, 'marrowlineReceiptProtected');
-  const receiptGateInput = byId(doc, 'marrowlineReceiptShi');
-  const receiptGateStatus = byId(doc, 'marrowlineReceiptGateStatus');
-
-  // iOS Safari auto-zooms focused form controls whose rendered text is below
-  // its focus threshold. Keep this one Receipt ingress field visually untouched:
-  // temporarily cap viewport zoom only for the focus gesture, then restore the
-  // exact authored viewport string on blur.
-  if (receiptGateInput) {
-    const viewportMeta = doc.querySelector('meta[name="viewport"]');
-    let receiptViewportBeforeFocus = null;
-    const lockReceiptFocusZoom = () => {
-      if (!root.matchMedia?.('(max-width: 860px)')?.matches || !viewportMeta || receiptViewportBeforeFocus !== null) return;
-      receiptViewportBeforeFocus = viewportMeta.getAttribute('content') || '';
-      const withoutMaximum = receiptViewportBeforeFocus
-        .replace(/\s*,?\s*maximum-scale\s*=\s*[^,]+/giu, '')
-        .replace(/^\s*,|,\s*$/gu, '');
-      viewportMeta.setAttribute('content', [withoutMaximum, 'maximum-scale=1'].filter(Boolean).join(', '));
-    };
-    const restoreReceiptFocusZoom = () => {
-      if (!viewportMeta || receiptViewportBeforeFocus === null) return;
-      viewportMeta.setAttribute('content', receiptViewportBeforeFocus);
-      receiptViewportBeforeFocus = null;
-    };
-    receiptGateInput.addEventListener('touchstart', lockReceiptFocusZoom, { passive: true });
-    receiptGateInput.addEventListener('pointerdown', lockReceiptFocusZoom, { passive: true });
-    receiptGateInput.addEventListener('focus', lockReceiptFocusZoom);
-    receiptGateInput.addEventListener('blur', restoreReceiptFocusZoom);
-    root.addEventListener?.('pagehide', restoreReceiptFocusZoom);
-  }
-  const lockReceipts = () => {
-    if (receiptGate) receiptGate.hidden = false;
-    if (receiptProtected) receiptProtected.hidden = true;
-    if (receiptGateInput) receiptGateInput.value = '';
-    if (receiptGateStatus) receiptGateStatus.textContent = 'Local presentation membrane closed. A valid-format SHI is required.';
-  };
-  const unlockReceipts = () => {
-    const offered = safe(receiptGateInput?.value) || safe(shiInput?.value) || readStoredShi(root);
-    const checked = validateShi(offered);
-    if (!checked.valid) {
-      if (receiptGateStatus) receiptGateStatus.textContent = 'SHI format not recognized. Enter a valid SHI in Keys or here.';
-      receiptGateInput?.focus?.({ preventScroll: true });
-      return;
-    }
-    if (receiptGate) receiptGate.hidden = true;
-    if (receiptProtected) receiptProtected.hidden = false;
-    if (receiptGateStatus) receiptGateStatus.textContent = 'Local format check accepted · ending ' + checked.suffix;
-    if (receiptGateInput) receiptGateInput.value = '';
-  };
-  lockReceipts();
-  byId(doc, 'marrowlineReceiptUnlock')?.addEventListener('click', unlockReceipts);
-  byId(doc, 'marrowlineReceiptLock')?.addEventListener('click', lockReceipts);
-  receiptGateInput?.addEventListener('keydown', event => {
-    if (event.key === 'Enter') { event.preventDefault(); unlockReceipts(); }
-  });
   const settingsNote = doc.querySelector('#invocationPanel .panel-note');
   if (settingsNote) settingsNote.textContent = 'Ordinary work starts in unissued research mode. Safe Harbor issuance remains an optional advanced custody choice; neither posture proves identity.';
   renderMessages(doc, state); updateReceipt(doc, root, state); displayClassification(doc, state.lastReceipt); renderGeminiBrowserLedger(doc, root); refreshKeyState(doc); syncConversationTitle(doc, state);
@@ -1473,7 +1437,7 @@ export function installKhonapolitTerminal(doc = document, root = window) {
   const initialStatus = byId(doc, 'khonapolitTerminalStatus');
   if (initialStatus && state.lastFailure && state.pendingTask) setPedagogueStatus(initialStatus, 'held', 'TASK PRESERVED · retry when ready');
   else if (initialStatus && !state.messages.length) setPedagogueStatus(initialStatus, 'prepared', 'READY · ask at the shoreline', 'READY · ordinary work starts in unissued research mode · advanced custody remains optional');
-  hydrateReliquary(doc); probeProvider(doc); installMobileDock(doc, root); installComposerGrowth(doc);
+  hydrateReliquary(doc); probeProvider(doc, root); installMobileDock(doc, root); installComposerGrowth(doc);
   byId(doc, 'khonapolitPrompt')?.addEventListener('input', () => {
     if (storeReady && !requestInFlight) void scheduleSave();
   });
@@ -1568,10 +1532,12 @@ export function installKhonapolitTerminal(doc = document, root = window) {
         lastFailure: state.lastFailure,
         conversationTitle: '',
         titleSource: 'pending-return',
+        threadSeed: state.threadSeed,
         draft: ''
       });
       threadLibrary.setActiveId(activeThread.id);
     }
+    recordMarrowlineSubmittedThreadSeed(root, state.threadSeed || activeThread?.id);
     const persisted = await scheduleSave();
     syncRecoveryControls(doc, state); renderMessages(doc, state);
     if (!persisted || activeRequestCancelRequested) {
@@ -1634,8 +1600,11 @@ export function installKhonapolitTerminal(doc = document, root = window) {
       if (witnessThisTurn) sourceBefore = await awaitMarrowlineAbortable(readMarrowlineSourceWindow(root), requestController.signal);
       if (activeRequestCancelRequested) throw new Error('operator-cancelled');
       const requestBody = { message, mode, shi, waiveIssuance, history: compactMarrowlineHistory(state.messages.slice(0, -1)) };
+      if (!loomTransport && (state.threadSeed || activeThread?.id)) {
+        requestBody.threadSeed = String(state.threadSeed || activeThread?.id);
+      }
       if (groveTrial && !loomTransport && attachments.length === 0) requestBody.groveTrial = groveTrial;
-      if (groveTrial === MARROWLINE_CARBON_RECONSTRUCTION_TRIAL_ID && !loomTransport && attachments.length > 0) requestBody.groveTrial = groveTrial;
+      if ((groveTrial === MARROWLINE_CARBON_RECONSTRUCTION_TRIAL_ID || groveTrial === MARROWLINE_CARBON_UNBOUND_TRIAL_ID) && !loomTransport && attachments.length > 0) requestBody.groveTrial = groveTrial;
       const quotaBudgetHints = currentGeminiDailyBudgetHints(root);
       // Browser history remains visible in the local ledger but no longer carries
       // retry permission into the server. Explicit retries always reach live Gemini.
@@ -1873,6 +1842,7 @@ export function installKhonapolitTerminal(doc = document, root = window) {
           lastFailure: state.lastFailure,
           conversationTitle: state.conversationTitle,
           titleSource: nextTitleSource,
+          threadSeed: state.threadSeed,
           draft: ''
         });
         threadLibrary.setActiveId(activeThread.id);
@@ -2221,7 +2191,9 @@ export function installKhonapolitTerminal(doc = document, root = window) {
     // Detach the cleared conversation immediately. Any writes already queued
     // for its pre-clear state must finish before archive deletion so they cannot
     // resurrect a durable empty placeholder afterward.
+    const clearedSeed = activeThread?.threadSeed || state.threadSeed || clearedThreadId || '';
     activeThread = null;
+    state.threadSeed = mintDistinctMarrowlineThreadVoice(root, { avoidSeed: clearedSeed }).threadSeed;
     threadLibrary?.setActiveId(null);
     try { root.sessionStorage.removeItem(SESSION_KEY); } catch {}
     const removeClearedThread = saveChain.catch(() => false).then(async () => {

@@ -18,9 +18,11 @@
  *   - No ablation condition grants release, merge, or deployment authority.
  */
 
+import { inspectDollhouseProjection } from './dollhouse-situated-study.js';
 import { auditDollhouseDromologicalCadence } from './dollhouse-pedagogue-dromological.js';
 import { auditTypedEpistemicDeficit } from './aperture-v32-typed-epistemic-deficit.js';
 import { auditAtlasHolonomyHistoryParity } from './dollhouse-atlas-relational-custody.js';
+import { evaluateDollhouseFadtAction, fadtActionFinding } from './dollhouse-fadt-action.js';
 import { computeFadtFiberBounds } from './dollhouse-fadt-reparative-assistance.js';
 import { auditServiceJourneyChronology } from './dollhouse-temporal-custodian.js';
 import { parsePublicKey } from './dollhouse-case-dossier.js';
@@ -358,6 +360,26 @@ export function executeSpecialistRole(role, domainInput, options = {}) {
     };
   }
 
+  if (role === 'FADT' && Object.hasOwn(domainInput, 'observation_projection')) {
+    const { observation_projection, ...rest } = domainInput;
+    const prior = Object.keys(rest).length ? executeSpecialistRole(role, rest, options) : null;
+    let projection;
+    try {
+      projection = inspectDollhouseProjection(observation_projection);
+    } catch (error) {
+      return { verdict: 'HELD', status: 'INVALID_OBSERVATION_PROJECTION', jurisdiction,
+        infractions: [...(prior?.infractions ?? []), 'INVALID_OBSERVATION_PROJECTION'],
+        concern: error.message, ...(prior?.action_evaluation ? { action_evaluation: prior.action_evaluation } : {}) };
+    }
+    if (projection.collision_count) {
+      return { ...prior, jurisdiction, verdict: 'HELD', status: 'PROJECTION_ERASES_TARGET',
+        infractions: [...(prior?.infractions ?? []), 'PROJECTION_ERASES_TARGET'],
+        concern: 'Distinct target readings share a visible projection.', observation_projection: projection };
+    }
+    return { ...(prior ?? { verdict: 'SUPPORTED', status: 'PRESERVED_ON_SUPPLIED_ROWS', jurisdiction,
+      infractions: [], concern: 'Each observed fiber preserves its declared target.' }), observation_projection: projection };
+  }
+
   // 1. Schema-valid domain observations: ALWAYS execute actual domain audits.
   // Caller concerns or declared defective flags must NEVER override or contaminate executed audits.
   if (role === 'PEDAGOGUE' && domainInput.events && Array.isArray(domainInput.events)) {
@@ -397,6 +419,10 @@ export function executeSpecialistRole(role, domainInput, options = {}) {
       concern: isMismatch ? (res.reason || 'Parity mismatch') : null,
       jurisdiction
     };
+  }
+
+  if (role === 'FADT' && Object.hasOwn(domainInput, 'action_evaluation')) {
+    return fadtActionFinding(evaluateDollhouseFadtAction(domainInput), jurisdiction);
   }
 
   if (role === 'FADT' && domainInput.fiberRows && Array.isArray(domainInput.fiberRows)) {
@@ -568,6 +594,7 @@ export function runOrchestrationDecision(activeRoleNames = [], observations = {}
         jurisdiction: evalResult.jurisdiction,
         verdict: evalResult.verdict,
         status: evalResult.status,
+        ...(evalResult.action_evaluation ? { action_evaluation: evalResult.action_evaluation } : {}),
         is_synthetic_injection: evalResult.is_synthetic_injection || false
       });
       evalResult.infractions.forEach(i => detectedInfractions.add(i));

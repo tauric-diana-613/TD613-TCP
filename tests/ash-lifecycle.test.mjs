@@ -135,7 +135,9 @@ test('lifecycle advances only through a contiguous custody-bound chain', () => {
   const bound = deriveAshLifecycle({ readinessReceipt: readiness, custodyReceipt, custodyVerified: true, caseMap: fixture.caseMap });
   assert.equal(bound.state, ASH_LIFECYCLE_STATES.CASE_BOUND);
   assert.equal(bound.gates.test, true);
-  assert.equal(bound.gates.draft, false);
+  assert.equal(bound.gates.draft, true);
+  assert.equal(bound.gates.save, true);
+  assert.equal(bound.gates.local_release, false);
 
   const rebuild = deriveAshLifecycle({ readinessReceipt: readiness, custodyReceipt, custodyVerified: true, caseMap: fixture.caseMap, latestTest: fixture.latestTest });
   assert.equal(rebuild.state, ASH_LIFECYCLE_STATES.REBUILD_ELIGIBLE);

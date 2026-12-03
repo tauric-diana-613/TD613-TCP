@@ -31,17 +31,29 @@ export const DOLLHOUSE_KIT_ENTRYPOINTS = Object.freeze([
 ]);
 
 export const DOLLHOUSE_NATIVE_SKILL_ENTRYPOINTS = Object.freeze([
+  'dollhouse/lineage/source-records.json',
+  'docs/DOLLHOUSE_COMMISSION_RECORD.md',
   '.agents/skills/dollhouse-design/SKILL.md',
   '.agents/skills/dollhouse-design/references/authoring-cycle.md',
   '.agents/skills/dollhouse-design/references/selectable-instruments.md',
   '.agents/skills/dollhouse-design/references/firebreak-and-provenance.md',
+  '.agents/skills/dollhouse-design/references/scholarly-calculus-of-absence.md',
   '.agents/skills/dollhouse-audit/SKILL.md',
   '.agents/skills/dollhouse-audit/references/cli.md',
   '.agents/skills/dollhouse-audit/references/examples.md',
   '.agents/skills/dollhouse-audit/references/specialists.md',
+  'docs/research/dollhouse-thanksgiving-20261129/README.md',
+  'docs/research/dollhouse-thanksgiving-20261129/ENGINEERING.md',
+  'docs/research/dollhouse-thanksgiving-20261129/FRONTIER.md',
+  'docs/research/dollhouse-thanksgiving-20261129/CRADLE.md',
+  'docs/research/dollhouse-thanksgiving-20261129/THINKERS.md',
+  'docs/research/dollhouse-thanksgiving-20261129/EXTERNAL.md',
+  'docs/research/dollhouse-thanksgiving-20261129/ASSAYS.md',
+  'docs/research/dollhouse-thanksgiving-20261129/ENCOUNTER.md',
   'scripts/run-dollhouse-design.mjs',
   'scripts/run-dollhouse-skill-audit.mjs',
   'app/engine/dollhouse-design-conductor.js',
+  'app/engine/dollhouse-commission-comparison.js',
   'app/engine/dollhouse-skill-dispatcher.js',
   'app/engine/dollhouse-ablation-harness.js',
   'app/engine/dollhouse-temporal-custodian.js',
@@ -57,10 +69,11 @@ export const DOLLHOUSE_ALL_ENTRYPOINTS = Object.freeze([
 
 export function getProfileEntrypoints(profile = 'legacy') {
   if (profile === 'native-skills') return DOLLHOUSE_NATIVE_SKILL_ENTRYPOINTS;
-  if (profile === 'all') return DOLLHOUSE_ALL_ENTRYPOINTS;
+  if (profile === 'all' || profile === 'current') return DOLLHOUSE_ALL_ENTRYPOINTS;
   return DOLLHOUSE_KIT_ENTRYPOINTS;
 }
 
+const carriesArchivedOriginals = profile => profile !== 'native-skills' && profile !== 'current';
 const manifestName = 'dollhouse-kit.manifest.json';
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const gitBlobSha = bytes => createHash('sha1').update(Buffer.from(`blob ${bytes.length}\0`)).update(bytes).digest('hex');
@@ -214,7 +227,9 @@ function resolveDependency(importer, specifier) {
 export async function collectDollhouseSources(sourceRoot, options = {}) {
   const profile = options.profile || 'legacy';
   const profileEntrypoints = getProfileEntrypoints(profile);
-  const root = await noSymlinkPath(path.resolve(sourceRoot));
+  const resolvedRoot = path.resolve(sourceRoot);
+  const canonicalRoot = process.platform === 'win32' ? await realpath(resolvedRoot) : resolvedRoot;
+  const root = await noSymlinkPath(canonicalRoot);
   if (await realpath(root) !== root) hold('source root realpath mismatch');
   const collected = new Map();
   const lineage = validateDollhouseSourceCatalogue(await sourceBytes(root, cataloguePath));
@@ -222,7 +237,7 @@ export async function collectDollhouseSources(sourceRoot, options = {}) {
   // The isolated parser uses only these fixed Node builtins; repository source
   // text is its data input and is never evaluated as child-process code.
   const builtins = new Set(['node:fs', 'node:vm']);
-  const pending = [...profileEntrypoints, ...(profile !== 'native-skills' ? archivedPaths : [])];
+  const pending = [...profileEntrypoints, ...(carriesArchivedOriginals(profile) ? archivedPaths : [])];
   let totalBytes = 0;
   while (pending.length) {
     const relative = pending.shift();
@@ -327,7 +342,8 @@ export async function verifyDollhouseKit(directory) {
   const manifest = JSON.parse(await readFile(path.join(root, manifestName), 'utf8'));
   const { manifest_sha256: digest, ...payload } = manifest;
   if (manifest.schema !== DOLLHOUSE_KIT_SCHEMA || sha256(canonical(payload)) !== digest) hold('manifest integrity mismatch');
-  const expectedEntrypoints = getProfileEntrypoints(manifest.profile || 'legacy');
+  const profile = manifest.profile || 'legacy';
+  const expectedEntrypoints = getProfileEntrypoints(profile);
   if (canonical(manifest.entrypoints) !== canonical(expectedEntrypoints)) hold('entrypoint allowlist mismatch');
   if (canonical(manifest.packaging_bounds) !== canonical(DOLLHOUSE_KIT_BOUNDS)) hold('packaging bound mismatch');
   if (!Array.isArray(manifest.files) || !manifest.files.length || manifest.files.length + 1 > DOLLHOUSE_KIT_BOUNDS.max_files) hold('manifest file count is empty or exceeds bounds');
@@ -341,6 +357,7 @@ export async function verifyDollhouseKit(directory) {
   for (const record of manifest.files) {
     safeRelative(record.path);
     if (!entrypointSet.has(record.path) && !runtimeAllowed(record.path) && record.path !== 'package.json' && !lineage.archives.has(record.path)) hold(`undeclared source estate: ${record.path}`);
+    if (!carriesArchivedOriginals(profile) && lineage.archives.has(record.path)) hold(`archived original outside ${profile} profile: ${record.path}`);
     if (declared.has(record.path)) hold(`duplicate manifest path: ${record.path}`);
     declared.add(record.path);
     await noSymlinkPath(path.join(root, record.path));
@@ -365,8 +382,10 @@ export async function verifyDollhouseKit(directory) {
   for (const entrypoint of expectedEntrypoints) {
     if (!records.has(entrypoint)) hold(`missing entrypoint: ${entrypoint}`);
   }
-  for (const original of lineage.archives.keys()) {
-    if (!records.has(original)) hold(`missing declared archived original: ${original}`);
+  if (carriesArchivedOriginals(profile)) {
+    for (const original of lineage.archives.keys()) {
+      if (!records.has(original)) hold(`missing declared archived original: ${original}`);
+    }
   }
   for (const [relative, record] of records) {
     for (const dependency of record.imports) {
@@ -378,10 +397,12 @@ export async function verifyDollhouseKit(directory) {
     }
   }
   return { status: 'INTEGRITY_VERIFIED', manifest_sha256: digest, file_count: records.size, total_bytes: totalBytes,
-    archived_original_count: lineage.summary.archived_original_count, upstream_authenticity_established: false, empirical_credit: 0 };
+    archived_original_count: carriesArchivedOriginals(profile) ? lineage.summary.archived_original_count : 0, upstream_authenticity_established: false, empirical_credit: 0 };
 }
 
-const invoked = process.argv[1] ? pathToFileURL(path.resolve(process.argv[1])).href : '';
+const invoked = process.argv[1]
+  ? pathToFileURL(process.platform === 'win32' ? await realpath(path.resolve(process.argv[1])).catch(() => path.resolve(process.argv[1])) : path.resolve(process.argv[1])).href
+  : '';
 if (invoked === import.meta.url) {
   try {
     const args = process.argv.slice(2);
@@ -396,7 +417,7 @@ if (invoked === import.meta.url) {
         profile = args[profIdx + 1];
       }
       const dirArg = args.find(a => !a.startsWith('--') && (profIdx === -1 || a !== args[profIdx + 1]));
-      if (!dirArg) hold('Usage: node scripts/export-dollhouse.mjs <new-output-directory> [--allow-working-tree] [--profile <legacy|native-skills|all>] | --verify <kit-directory>');
+      if (!dirArg) hold('Usage: node scripts/export-dollhouse.mjs <new-output-directory> [--allow-working-tree] [--profile <legacy|native-skills|current|all>] | --verify <kit-directory>');
       result = await exportDollhouseKit({
         sourceRoot: path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
         outputDirectory: dirArg,

@@ -51,7 +51,7 @@ const GEMINI_4_EVIDENCE_DATES = Object.freeze({
 });
 export const MODEL_CATALOG = Object.freeze(Object.fromEntries(Object.entries(rows).map(([id, row]) => [id, Object.freeze({ ...row, lifecycleEvidenceDate: GEMINI_4_EVIDENCE_DATES[id] || '2026-09-10' })])));
 
-export function assessGeminiEligibility(model, { explicit = false, listing, at = Date.now() } = {}) {
+export function assessGeminiEligibility(model, { explicit = false, listing, individualObservation, at = Date.now() } = {}) {
   const metadata = MODEL_CATALOG[model];
   const reasons = [];
   const generationMatch = String(model || '').match(/^gemini-(\d+(?:\.\d+)?)/);
@@ -60,11 +60,17 @@ export function assessGeminiEligibility(model, { explicit = false, listing, at =
     && Number.isFinite(listing.observedAt) && Number.isFinite(listing.expiresAt)
     && listing.observedAt <= at && at < listing.expiresAt
     && listing.expiresAt - listing.observedAt <= 600000;
-  if (!fresh) reasons.push('fresh-complete-provider-observation-required');
-  else if (!listing.models.includes(model)) reasons.push('provider-absent');
+  const individualFresh = individualObservation?.scope === 'individual-model-metadata'
+    && individualObservation.model === model && individualObservation.ok === true
+    && individualObservation.generateContent === true
+    && Number.isFinite(individualObservation.observedAt) && Number.isFinite(individualObservation.expiresAt)
+    && individualObservation.observedAt <= at && at < individualObservation.expiresAt
+    && individualObservation.expiresAt - individualObservation.observedAt <= 600000;
+  if (!fresh && !individualFresh) reasons.push('fresh-complete-provider-observation-required');
+  else if (fresh && !listing.models.includes(model)) reasons.push('provider-absent');
   if (metadata?.earliestShutdown && at >= Date.parse(metadata.earliestShutdown)) reasons.push('lifecycle-review-required');
   if (metadata?.lifecycle === 'shutdown') reasons.push('documented-shutdown');
   if (metadata?.capability === 'specialized') reasons.push('specialized-route-required');
   if ((!metadata || metadata.stability === 'moving-alias' || metadata.role === 'benchmark-candidate') && !explicit) reasons.push('explicit-operator-selection-required');
-  return Object.freeze({ eligible: reasons.length === 0, reasons: Object.freeze(reasons), providerObservationFresh: fresh, lifecycle: metadata?.lifecycle || 'unknown_operator_supplied' });
+  return Object.freeze({ eligible: reasons.length === 0, reasons: Object.freeze(reasons), providerObservationFresh: fresh || individualFresh, lifecycle: metadata?.lifecycle || 'unknown_operator_supplied' });
 }

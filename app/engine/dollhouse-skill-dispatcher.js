@@ -73,6 +73,7 @@ import {
   createDollhouseCaseDossier,
   DOLLHOUSE_CASE_DOSSIER_SCHEMA
 } from './dollhouse-case-dossier.js';
+import { applyDollhouseCommissionCommand } from './dollhouse-commission-store.js';
 import { DOLLHOUSE_AGENT_REGISTRY } from './dollhouse-agent-registry.js';
 
 export const DOLLHOUSE_SKILL_AUDIT_SCHEMA = 'td613.dollhouse.skill-audit/v1.0';
@@ -519,12 +520,15 @@ export function verifyEvidenceReferences(references = [], options = {}) {
       }
     } catch {}
 
-    // Reject symlinked ancestors as well as symlinked leaf references.
-    // Resolving a relative path within the repository must not follow a
-    // junction out of the approved evidence subtree.
+    // Reject symlinked ancestors INSIDE the approved boundary root (repo or temp)
+    // as well as symlinked leaf references, without falsely rejecting OS-level
+    // workspace aliases / directory junctions above the repository root.
+    const boundaryRoot = isInsideRepo ? repoRoot : tempDir;
     let evidenceParent = resolve(fullPath, '..');
     let symlinkedAncestor = false;
-    while (true) {
+    while (evidenceParent !== boundaryRoot) {
+      const relCheck = relative(boundaryRoot, evidenceParent);
+      if (relCheck.startsWith('..') || isAbsolute(relCheck)) break;
       try {
         if (lstatSync(evidenceParent).isSymbolicLink()) {
           symlinkedAncestor = true;
@@ -773,9 +777,79 @@ function executeSpecialistExtensions(role, domainInput, options) {
   }
 }
 
-/**
- * Compiles a human-readable research markdown receipt.
- */
+// Both the standalone audit and the Design companion report these scopes.
+export function projectDollhouseAuditSummary(machineReceipt) {
+  return {
+    primary_decision: machineReceipt.primary_decision,
+    overall_decision: machineReceipt.overall_decision,
+    consensus: machineReceipt.orchestrator?.consensus ?? 'NONE',
+    nested_extension_holds: machineReceipt.nested_extension_holds ?? [],
+    missing_inputs: machineReceipt.missing_inputs,
+    detected_infractions: machineReceipt.detected_infractions,
+    specialist_findings: machineReceipt.specialist_findings
+  };
+}
+
+export function formatDollhouseAuditSummary(summary) {
+  const holds = (summary.nested_extension_holds ?? []).map(hold =>
+    `- Extension hold: ${hold.role} / ${hold.property} = ${hold.status} (${hold.description})`);
+  const missing = (summary.missing_inputs ?? []).map(role => `- Missing observation: ${role}`);
+  const infractions = (summary.detected_infractions ?? []).map(infraction => `- Infraction: ${infraction}`);
+  return [
+    `- Primary adjudication: ${summary.primary_decision}`,
+    `- Consensus (primary verdicts): ${summary.consensus ?? 'NONE'}`,
+    `- Overall audit disposition: ${summary.overall_decision}`,
+    ...(summary.error ? [`- Audit error: ${summary.error}`] : []),
+    ...holds, ...missing, ...infractions
+  ].join('\n');
+}
+
+export function formatDollhouseCommissionScope(record) {
+  const historical = record.historical_receipt;
+  const operation = record.operation_id ?? historical?.operation_id;
+  const version = record.version_id ?? historical?.version_id;
+  return [
+    `Record status: ${record.status}`,
+    ...(historical ? [`Historical receipt status: ${historical.status}`] : []),
+    ...(operation ? [`Operation: ${operation}`] : []),
+    ...(record.evaluated_action ? [`Evaluated action: ${record.evaluated_action}`] : []),
+    ...(record.evaluated_action === 'CHECK_USE' ? ['Scope: registered operation prerequisites. Preparation evaluates writer source access separately.'] : []),
+    ...(version ? [`Version: ${version}`] : []),
+    ...(record.authorizes_current_operation === true
+      ? [`Current operational authority at evaluation: PERMITTED (through sequence ${record.current_through_sequence})`]
+      : record.authorizes_current_operation === false ? ['Current operational authority: NONE'] : []),
+    ...(record.ruling ? [`Ruling ${record.ruling.id}: ${record.ruling.disposition} (${record.ruling.reason})`] : []),
+    ...(record.decisions ?? []).map(decision =>
+      `- Claim ${decision.claim_id}: ${decision.disposition}, ${decision.permits ? 'prerequisite satisfied' : 'blocks this operation'} (${decision.reason})`),
+    ...(record.blockers ?? []).filter(blocker => blocker.relation_id).map(blocker =>
+      `- Source relation ${blocker.relation_id}: ${blocker.reason}`)
+  ].join('\n');
+}
+
+export function formatDollhouseSpecialistFindings(specialistFindings) {
+  const rows = specialistFindings.map(f => {
+    const verdictBadge = f.verdict === 'SUPPORTED' ? '✓ SUPPORTED' : (f.verdict === 'HELD' ? '✖ HELD' : '○ NOT_EVALUATED');
+    const defectBadge = f.defect_class ? `\`${f.defect_class}\`` : '`-`';
+    return `| \`${f.role}\` | ${f.jurisdiction} | **${verdictBadge}** | \`${f.status}\` | ${defectBadge} | ${f.claim} |`;
+  }).join('\n');
+  const projections = specialistFindings.flatMap(f => {
+    const p = f.extensions?.observation_projection;
+    return p ? [`- Finite projection ${p.status} across ${p.fiber_count} observed fibers (${p.collision_count} colliding).`] : [];
+  });
+  const actions = specialistFindings.flatMap(finding => {
+    const action = finding.extensions?.action_evaluation;
+    if (!action) return [];
+    const events = Object.entries(action.event_occurrences ?? {}).filter(([, state]) => state !== 'UNKNOWN');
+    return [`- FADT action ${action.action ?? 'unavailable'}: ${action.disposition}; occurrence: ${action.occurrence}`,
+      ...events.map(([kind, state]) => `  - ${kind}: ${state}`)];
+  });
+  return [
+    '| Specialist Role | Jurisdiction | Verdict | Status | Defect Class | Finding / Claim |',
+    '|---|---|---|---|---|---|', rows, '', ...actions, ...projections
+  ].join('\n');
+}
+
+/** Compiles a human-readable research markdown receipt. */
 function compileHumanReceipt(machineReceipt) {
   const {
     invocation_id,
@@ -785,33 +859,19 @@ function compileHumanReceipt(machineReceipt) {
     evidence_class,
     roles_requested,
     roles_executed,
-    missing_inputs,
     specialist_findings,
     detected_infractions,
-    orchestrator,
     replication_status,
     empirical_replication_count,
     unresolved_questions,
     next_permissible_action,
-    execution_duration_ms
+    execution_duration_ms,
+    commission_record
   } = machineReceipt;
 
-  const decisionBadge = orchestrator?.decision === 'SUPPORTED' ? '🟢 SUPPORTED' : '🔴 HELD';
-  const consensusText = orchestrator?.consensus || 'NONE';
-
-  const rows = specialist_findings.map(f => {
-    const verdictBadge = f.verdict === 'SUPPORTED' ? '✓ SUPPORTED' : (f.verdict === 'HELD' ? '✖ HELD' : '○ NOT_EVALUATED');
-    const defectBadge = f.defect_class ? `\`${f.defect_class}\`` : '`-`';
-    return `| \`${f.role}\` | ${f.jurisdiction} | **${verdictBadge}** | \`${f.status}\` | ${defectBadge} | ${f.claim} |`;
-  }).join('\n');
-
-  const infractionsList = detected_infractions.length > 0
-    ? detected_infractions.map(i => `- \`${i}\``).join('\n')
-    : '_None detected._';
-
-  const missingList = missing_inputs.length > 0
-    ? missing_inputs.map(m => `- \`${m}\`: input unsupplied or null`).join('\n')
-    : '_All requested specialist inputs were supplied._';
+  const summary = projectDollhouseAuditSummary(machineReceipt);
+  const scopedSummary = commission_record
+    ? `## Commission record\n\n${formatDollhouseCommissionScope(commission_record)}\n` : '';
 
   const questionsList = unresolved_questions.length > 0
     ? unresolved_questions.map(q => `- ${q}`).join('\n')
@@ -832,44 +892,32 @@ function compileHumanReceipt(machineReceipt) {
 
 ## 1. Executive Disposition & Summary
 
+${formatDollhouseAuditSummary(summary)}
+
 | Instrument Property | Status / Value |
 |---|---|
-| **Orchestrator Decision** | **${decisionBadge}** (\`${orchestrator?.decision || 'NOT_RUN'}\`) |
-| **Consensus (Primary Verdicts)** | \`${consensusText}\` |
-| **Nested Extension Holds** | ${machineReceipt.nested_extension_holds?.length || 0} |
-| **Detected Infractions** | ${detected_infractions.length} |
 | **Release Authority** | **STRICTLY CLOSED (false)** |
 | **Deployment Authority** | **STRICTLY CLOSED (false)** |
 | **Human Closure Required** | **YES (true)** |
 
 ---
 
+${scopedSummary}
+
 ## 2. Examination Scope & Inputs
 
 - **Roles Requested:** ${roles_requested.map(r => `\`${r}\``).join(', ')}
 - **Roles Executed:** ${roles_executed.map(r => `\`${r}\``).join(', ')}
-- **Missing / Withheld Inputs:**
-${missingList}
 
 ---
 
 ## 3. Specialist Findings
 
-| Specialist Role | Jurisdiction | Verdict | Status | Defect Class | Finding / Claim |
-|---|---|---|---|---|---|
-${rows}
+${formatDollhouseSpecialistFindings(specialist_findings)}
 
 ---
 
-## 4. Orchestrator Governance & Detected Infractions
-
-### Detected Infractions:
-${infractionsList}
-
-### Nested Specialist-Extension Holds:
-${(machineReceipt.nested_extension_holds || []).length > 0
-  ? machineReceipt.nested_extension_holds.map(h => `- \`${h.role}\`: \`${h.property}\` = \`${h.status}\` (${h.description})`).join('\n')
-  : '_None._'}
+## 4. Orchestrator Governance
 
 ### Governance Invariants:
 1. **Replication Discipline:** Shared acquisition on a single receipt adds **zero** independent empirical replication (\`SHARED_ACQUISITION != INDEPENDENT_REPLICATION\`).
@@ -887,8 +935,8 @@ ${questionsList}
 
 ## 6. What Would Resolve the Hold
 
-${orchestrator?.decision === 'SUPPORTED'
-  ? '_All active specialist invariants verified. No open holds._'
+${summary.overall_decision === 'SUPPORTED'
+  ? '_Primary specialist invariants supported. See nested holds and any scoped decision above._'
   : (detected_infractions.map(i => {
       if (i.includes('PEDAGOGUE') || i.includes('CADENCE')) return '- **Pedagogue Hold:** Restore canonical order NOTICE < ACT < WORLD_ANSWERS < NAME and ensure returned-work navigation routes do not trap the operator.';
       if (i.includes('APERTURE') || i.includes('NUMERICAL') || i.includes('NOISE')) return '- **Aperture Hold:** Ensure operator matrix is numerically well-conditioned and noise covariance is symmetric positive-definite. Do not treat URL hash as DOM admission.';
@@ -963,6 +1011,15 @@ function classifySpecialistDefect(roleInput, evalResult, evidence_class, options
  * @returns {Promise<{ machine_receipt: Object, human_receipt: string, orchestrator_decision?: string, exit_code: number, write_error?: Error }>}
  */
 export async function runDollhouseSkillAudit(input = {}, callerOptions = {}) {
+  let commissionRecord = null;
+  if (Object.hasOwn(input, 'commission_record')) {
+    const envelope = input.commission_record;
+    if (!envelope || ['PREPARE_DESIGN', 'MATERIALIZE'].includes(envelope?.command?.action)) {
+      throw new TypeError('Use the Design entry point for preparation and materialization');
+    }
+    // Only the host may inject a preconfigured store. JSON audit options are caller data.
+    commissionRecord = await applyDollhouseCommissionCommand(envelope, callerOptions.commissionStore);
+  }
   const startTime = Date.now();
   const detected_infractions_set = new Set();
   const unresolved_questions = [];
@@ -1065,6 +1122,9 @@ export async function runDollhouseSkillAudit(input = {}, callerOptions = {}) {
       roles_attempted: [],
       roles_executed: [],
       missing_inputs: [],
+      primary_decision: 'HELD_UNKNOWN_ROLE',
+      overall_decision: 'HELD_UNKNOWN_ROLE',
+      ...(commissionRecord ? { commission_record: commissionRecord } : {}),
       specialist_findings: unknown_roles.map(r => ({
         role: r,
         jurisdiction: 'unknown',
@@ -1175,7 +1235,12 @@ export async function runDollhouseSkillAudit(input = {}, callerOptions = {}) {
 
       // Call canonical harness specialist executor
       const evalResult = executeSpecialistRole(role, roleInput, options);
-      const extensions = executeSpecialistExtensions(role, roleInput, options);
+      const domainExtensions = executeSpecialistExtensions(role, roleInput, options);
+      const extensions = domainExtensions || evalResult.action_evaluation || evalResult.observation_projection
+        ? { ...domainExtensions,
+          ...(evalResult.action_evaluation ? { action_evaluation: evalResult.action_evaluation } : {}),
+          ...(evalResult.observation_projection ? { observation_projection: evalResult.observation_projection } : {}) }
+        : null;
 
       let activeVerdict = evalResult.verdict;
       let activeStatus = evalResult.status;
@@ -1183,7 +1248,7 @@ export async function runDollhouseSkillAudit(input = {}, callerOptions = {}) {
       let activeInfractions = Array.isArray(evalResult.infractions) ? [...evalResult.infractions] : [];
 
       // If richer domain extensions are executed, they represent valid domain schemas and supersede MALFORMED_OBSERVATION_SCHEMA
-      if (extensions && activeStatus === 'MALFORMED_OBSERVATION_SCHEMA') {
+      if (domainExtensions && activeStatus === 'MALFORMED_OBSERVATION_SCHEMA') {
         activeVerdict = 'SUPPORTED';
         activeStatus = 'NO_VIOLATION_DETECTED';
         activeClaim = `Invariants verified by ${role}`;
@@ -1274,7 +1339,7 @@ export async function runDollhouseSkillAudit(input = {}, callerOptions = {}) {
         }
 
         // FADT extensions
-        if (extensions.fiber_bounds) {
+        if (extensions.fiber_bounds && !extensions.action_evaluation) {
           if (extensions.fiber_bounds.irreducible_gap_cardinality > 0 && roleInput.attempts_unconditioned_action) {
             activeVerdict = 'HELD';
             activeStatus = 'VIOLATION_DETECTED';
@@ -1361,6 +1426,26 @@ export async function runDollhouseSkillAudit(input = {}, callerOptions = {}) {
   // 6. Orchestrator Governance & Adjudication (Artifact 40 Return Note 1)
   // Preserves all canonical Orchestrator holds, normalization conflicts, replication objections, and missingness findings
   let orchestrator = null;
+  const nested_extension_holds = [];
+  for (const finding of specialist_findings) {
+    if (finding.extensions?.epistemic_deficit?.classification_replay_stability === 'HELD_NOT_YET_WITNESSED') {
+      nested_extension_holds.push({
+        role: finding.role,
+        property: 'classification_replay_stability',
+        status: 'HELD_NOT_YET_WITNESSED',
+        description: 'Multi-epoch empirical classification replay stability not yet witnessed in single-run execution'
+      });
+    }
+    if (finding.extensions?.relation_identity?.held === true) {
+      nested_extension_holds.push({
+        role: finding.role,
+        property: 'relation_identity',
+        status: finding.extensions.relation_identity.relation,
+        description: finding.extensions.relation_identity.reason
+      });
+    }
+  }
+
   if (shouldOrchestrate) {
     if (normalization_conflict) {
       orchestrator = {
@@ -1419,30 +1504,6 @@ export async function runDollhouseSkillAudit(input = {}, callerOptions = {}) {
           : 'PARTIAL_ROLE_SUPPORT';
       }
 
-      const nested_extension_holds = [];
-      for (const finding of specialist_findings) {
-        if (finding.extensions) {
-          // Check Aperture classification_replay_stability
-          if (finding.extensions.epistemic_deficit?.classification_replay_stability === 'HELD_NOT_YET_WITNESSED') {
-            nested_extension_holds.push({
-              role: finding.role,
-              property: 'classification_replay_stability',
-              status: 'HELD_NOT_YET_WITNESSED',
-              description: 'Multi-epoch empirical classification replay stability not yet witnessed in single-run execution'
-            });
-          }
-          // Check Atlas relation identity
-          if (finding.extensions.relation_identity?.held === true) {
-            nested_extension_holds.push({
-              role: finding.role,
-              property: 'relation_identity',
-              status: finding.extensions.relation_identity.relation,
-              description: finding.extensions.relation_identity.reason
-            });
-          }
-        }
-      }
-
       orchestrator = {
         decision: adjudicatedDecision,
         consensus: adjudicatedConsensus,
@@ -1486,6 +1547,8 @@ export async function runDollhouseSkillAudit(input = {}, callerOptions = {}) {
     overallDecision = 'HELD';
   }
 
+  const primaryDecision = orchestrator?.decision ?? 'NOT_RUN';
+
   // 7. Dossier Creation (Optional)
   let case_dossier = null;
   if (input.create_case_dossier === true) {
@@ -1506,12 +1569,10 @@ export async function runDollhouseSkillAudit(input = {}, callerOptions = {}) {
     }
     if (case_dossier?.error) {
       overallDecision = 'HELD';
-      if (orchestrator) {
-        orchestrator.decision = 'HELD';
-      }
     }
   }
 
+  if (commissionRecord?.status === 'HELD' || commissionRecord?.status === 'STALE') overallDecision = 'HELD';
   const detected_infractions = [...detected_infractions_set];
   const duration = Date.now() - startTime;
   const invocation_id = `dollhouse-audit-${Date.now()}-${createHash('sha256').update(source_revision + task_scope).digest('hex').slice(0, 8)}`;
@@ -1525,7 +1586,7 @@ export async function runDollhouseSkillAudit(input = {}, callerOptions = {}) {
 
   let next_permissible_action = 'Human operator review required. ';
   if (overallDecision === 'SUPPORTED') {
-    next_permissible_action += 'All active specialist domain invariants verified. Operator may proceed with next bounded development or review step.';
+    next_permissible_action += 'The overall audit supports the bounded review step. Any named extension holds remain open, and operation permission requires its own current check.';
   } else {
     next_permissible_action += 'Auditing held fail-closed. Operator must resolve domain infractions or missing observations before proceeding.';
   }
@@ -1559,7 +1620,10 @@ export async function runDollhouseSkillAudit(input = {}, callerOptions = {}) {
       RECEIPT_PUBLICATION_IDENTITY_VERIFIED: true,
       CURRENT_HEAD_SOURCE_EQUIVALENCE_VERIFIED_OR_HELD: Boolean(sourceValidation.current_head_source_equivalence_verified || sourceValidation.is_exact_checkout_match) ? 'VERIFIED' : 'HELD'
     },
-    nested_extension_holds: orchestrator?.nested_extension_holds || [],
+    nested_extension_holds,
+    primary_decision: primaryDecision,
+    overall_decision: overallDecision,
+    ...(commissionRecord ? { commission_record: commissionRecord } : {}),
     is_historical_commit_only: Boolean(sourceValidation.is_historical_commit_only),
     task_scope,
     evidence_class,
@@ -1592,13 +1656,11 @@ export async function runDollhouseSkillAudit(input = {}, callerOptions = {}) {
       machine_receipt.detected_infractions = [...detected_infractions_set];
       machine_receipt.artifact_write_error = err.message;
       unresolved_questions.push(`Artifact write failed fail-closed: ${err.message}`);
-      if (orchestrator) {
-        orchestrator.decision = 'HELD';
-      }
+      machine_receipt.overall_decision = 'HELD';
       return {
         machine_receipt,
         human_receipt: compileHumanReceipt(machine_receipt),
-        orchestrator_decision: 'HELD',
+        orchestrator_decision: machine_receipt.orchestrator?.decision || 'HELD',
         exit_code: 1,
         write_error: err
       };
@@ -1638,26 +1700,39 @@ export async function writeReceiptArtifact(targetPath, machineReceipt, humanRece
   const relTemp = relative(tempDir, resolved);
   const isInsideTemp = !relTemp.startsWith('..') && !isAbsolute(relTemp);
 
-  if (!isInsideRepo && !isInsideTemp) {
+  if (!isInsideRepo && !isInsideTemp && options.operator_explicit_output !== true) {
     throw new Error(`HOLD_ARTIFACT_DESTINATION_NOT_AUTHORIZED: Destination path (${resolved}) is outside approved repository or temporary subtrees`);
   }
 
   // A caller-controlled "authorized_output_destination" boolean is never
-  // sufficient to widen filesystem write authority.
+  // sufficient to widen filesystem write authority; explicit CLI operator
+  // destinations may target non-source repo directories while protected code
+  // trees remain strictly closed.
   if (isInsideRepo) {
     const normalizedRel = relRepo.replace(/\\/g, '/');
+    const protectedSourceTree = ['app/', 'server/', 'lib/', 'packages/', 'scripts/', 'tests/', '.git/', '.github/']
+      .some(prefix => normalizedRel.startsWith(prefix)) ||
+      /^(?:package(?:-lock)?\.json|vercel\.json|AGENTS\.md|CLAUDE\.md)$/.test(normalizedRel);
     const allowedOutputRoot = ['artifacts/', 'audit-artifacts/', 'receipts/', 'reports/']
       .some(prefix => normalizedRel.startsWith(prefix));
     const documentedRootReceipt = /^receipt(?:[-_.][a-zA-Z0-9_-]+)?\.(?:json|md)$/.test(normalizedRel);
-    if (!allowedOutputRoot && !documentedRootReceipt) {
+    const operatorNonSourceAllowed = options.operator_explicit_output === true && !protectedSourceTree;
+    if (!allowedOutputRoot && !documentedRootReceipt && !operatorNonSourceAllowed) {
       throw new Error(`HOLD_ARTIFACT_DESTINATION_NOT_AUTHORIZED: Receipt path (${normalizedRel}) is outside approved audit-output destinations`);
     }
   }
 
-  // Protect all directory path components against symlink redirection (Artifact 40 Return Note 3)
+  // Protect directory path components inside the workspace boundary against
+  // symlink redirection without falsely rejecting OS-level workspace aliases.
+  const writeBoundary = isInsideRepo ? repoRoot : (isInsideTemp ? tempDir : null);
   let currentDir = resolve(resolved, '..');
   const dirsToCheck = [];
   while (true) {
+    if (writeBoundary && currentDir === writeBoundary) break;
+    if (writeBoundary) {
+      const relBoundary = relative(writeBoundary, currentDir);
+      if (relBoundary.startsWith('..') || isAbsolute(relBoundary)) break;
+    }
     dirsToCheck.push(currentDir);
     const parent = resolve(currentDir, '..');
     if (parent === currentDir) break;

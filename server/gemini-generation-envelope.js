@@ -62,7 +62,8 @@ export function geminiSamplingConfig(model = '', sampling = {}) {
 
 export function geminiThinkingConfig(model = '', {
   enabled = false,
-  level = 'high'
+  level = 'high',
+  allowGeneration4High = false
 } = {}) {
   if (!enabled) return null;
   const generation = geminiGeneration(model);
@@ -77,7 +78,14 @@ export function geminiThinkingConfig(model = '', {
     // 3.5 and Preview on the same LOW tier so model-conditioned orthographic behavior is
     // not confounded by a MINIMAL-vs-LOW reasoning split.
     if (generation === '4' && requestedLevel === 'minimal') requestedLevel = 'low';
-    if (khonapolitInteractiveProfile() && generation === '4' && (requestedLevel === 'high' || requestedLevel === 'xhigh')) requestedLevel = 'medium';
+    if (
+      khonapolitInteractiveProfile()
+      && generation === '4'
+      && !allowGeneration4High
+      && (requestedLevel === 'high' || requestedLevel === 'xhigh')
+    ) {
+      requestedLevel = 'medium';
+    }
     if (khonapolitInteractiveProfile() && generation === '3' && requestedLevel === 'high') {
       if (id === 'gemini-3.8-flash') requestedLevel = 'medium';
       else if (['gemini-3.5-flash', 'gemini-3.6-flash', 'gemini-3.7-flash', 'gemini-3-flash-preview'].includes(id)) requestedLevel = 'low';
@@ -107,7 +115,8 @@ export function buildGeminiGenerationConfig({
     ? geminiThinkingConfig(model, {
       enabled: true,
       level: reasoning.level,
-      budget: reasoning.budget
+      budget: reasoning.budget,
+      allowGeneration4High: reasoning.allowGeneration4High === true
     })
     : null;
   if (thinkingConfig) config.thinkingConfig = thinkingConfig;

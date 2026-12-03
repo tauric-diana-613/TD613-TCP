@@ -1,5 +1,7 @@
 # TD613 Dollhouse
 
+[Offline installer and activation prompt](dollhouse/install/README.md)
+
 The Dollhouse is the controlled multi-agent laboratory for stressing Portable AIA without collapsing distinct audit roles into one generic assistant.
 
 Current bounded role map:
@@ -63,7 +65,9 @@ Specialist Agent: [`.agents/agents/dollhouse-temporal-custodian.md`](.agents/age
 
 Multi-role scientific governance, evidence adjudication, consensus aggregation, and replication discipline (`SHARED_ACQUISITION != INDEPENDENT_REPLICATION`). Produces recommendation and verification records only; strictly closed to release or deployment authority.
 
-**Active Supervisory Custody Invariant:** When the Orchestrator dispatches specialist dolls, it must maintain active supervisory presence. The Orchestrator must not yield substantive turns or narrative conclusions to the human operator while delegated specialist dolls remain actively in-flight, nor synthesize conclusions on behalf of uncollected sensory receipts. The Orchestrator must continuously monitor in-flight execution, inspect interim deliverables, enforce pairwise handoff contracts, and await terminal receipt convergence before issuing multi-role adjudications.
+**Active Supervisory Custody Invariant (Final Adjudication Only):** When the Orchestrator dispatches specialist dolls for a multi-role adjudication, it must not synthesize final multi-role verdicts on behalf of uncollected sensory receipts, nor smooth away specialist dissent. This convergence discipline applies strictly to **final multi-role adjudication receipts**: it does **not** prohibit streaming labeled interim previews, provisional artifacts, or completed single-specialist observations to the Human Operator while other checks continue, and it **never** requires six-role consensus before delivering commissioned experimental work.
+
+**Advisory Dissent ≠ Artifact Withholding:** Every specialist retains full authority to preserve its epistemic objection, mathematical counterexample, missing-observation hold, or refusal to endorse an unsupported scientific claim. A withheld scientific claim or endorsement **never** confers authority to conceal, suppress, or refuse delivery of the commissioned artifact, research instrument, or authorized preview to the Human Operator.
 
 Implementation: [`app/engine/dollhouse-ablation-harness.js`](app/engine/dollhouse-ablation-harness.js)  
 Orchestrator Agent: [`.agents/agents/dollhouse-orchestrator.md`](.agents/agents/dollhouse-orchestrator.md)  

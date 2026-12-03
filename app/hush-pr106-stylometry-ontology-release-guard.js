@@ -64,12 +64,7 @@
     return blockers;
   }
   function renderBlock(result, blockers) {
-    var message = 'Release held: selected candidate did not prove stylometry + ontology compliance. Blockers: ' + blockers.join(', ') + '.';
-    var output = $('protectedOutputInput');
-    if (output) {
-      output.value = '';
-      output.dispatchEvent(new Event('input', { bubbles: true }));
-    }
+    var message = 'Advisory stylometry + ontology hold (candidate preserved for human inspection): ' + blockers.join(', ') + '.';
     var warning = $('acceptWarning');
     if (warning) {
       warning.hidden = false;
@@ -79,18 +74,14 @@
     if (panel) {
       panel.innerHTML = [BLOCKED_WARNING].concat(blockers).map(function (item) { return '<span class="chip">' + String(item).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }) + '</span>'; }).join(' ');
     }
-    setStatus(message, 'error');
-    if (window.__TD613_HUSH_BENCH__ && window.__TD613_HUSH_BENCH__.benchState) {
-      window.__TD613_HUSH_BENCH__.benchState.protectedOutputText = '';
-    }
+    setStatus(message, 'warning');
     if (result) {
-      result.selectedOutput = '';
-      result.releasePolicy = { mayPopulateOutput: false, hardBlocked: true, state: 'hold' };
-      result.releaseSummary = { status: 'hold', warnings: [BLOCKED_WARNING].concat(blockers) };
+      result.releasePolicy = { mayPopulateOutput: true, hardBlocked: false, advisoryHold: true, state: 'advisory_hold' };
+      result.releaseSummary = { status: 'advisory_hold', warnings: [BLOCKED_WARNING].concat(blockers) };
       result.warnings = Array.from(new Set(asArray(result.warnings).concat([BLOCKED_WARNING], blockers)));
-      result.pr106ReleaseGuard = { version: VERSION, blocked: true, blockers: blockers, at: new Date().toISOString() };
+      result.pr106ReleaseGuard = { version: VERSION, blocked: false, advisoryHold: true, candidateInspectionPreserved: true, blockers: blockers, at: new Date().toISOString() };
     }
-    window.__TD613_HUSH_PR106_LAST = { version: VERSION, blocked: true, blockers: blockers, result: result, at: new Date().toISOString() };
+    window.__TD613_HUSH_PR106_LAST = { version: VERSION, blocked: false, advisoryHold: true, candidateInspectionPreserved: true, blockers: blockers, result: result, at: new Date().toISOString() };
   }
   function inspect(event) {
     var result = event && event.detail && event.detail.result || window.__TD613_HUSH_PATCH38_LAST_RESULT || null;

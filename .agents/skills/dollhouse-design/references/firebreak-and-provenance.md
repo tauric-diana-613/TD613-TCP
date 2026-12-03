@@ -21,6 +21,8 @@ The integrity of TD613 depends on maintaining an impenetrable firebreak between 
 - **One-Way Advisory Calling:** `/dollhouse-design` may invoke `/dollhouse-audit` to perform an advisory check on whether a mathematical equation, temporal timestamp sequence, or coordinate mapping contains internal contradictions.
 - **Zero Evidence Credit:** Calling the scientific audit from a creative run never generates empirical evidence credit (`EMPIRICAL_CREDIT_0`). Creative synthesis can never cite its own generated outputs as scientific proof.
 - **No Conflation of Roles:** The creative Design Conductor is strictly separate from the scientific Orchestrator. The Conductor cannot issue an Orchestration decision code (`SUPPORTED`, `HELD`).
+- **Scoped Advisory Return:** Preserve primary adjudication, overall audit disposition, missing observations and each named extension hold in the administrative receipt. Primary support can coexist with a held replay property. Use the signed commission record for a specific operation's current permission, and reserve human closure.
+- **Separate the receipt from the work:** Keep administrative status labels, approvals, authority records and internal comparison in the operating record. Deliver the commissioned work without that material unless the operator explicitly commissions it as part of the work.
 
 ---
 

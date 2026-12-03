@@ -742,7 +742,7 @@
 .marrowline-thread-row button:not(.marrowline-thread-open){min-width:34px}
 @media(max-width:860px){.marrowline-thread-nav button{min-height:30px;font-size:10px}.marrowline-thread-drawer{margin:0 8px}}
 
-/* 2026-09-26 unified mobile composer, elevated threads and receipt membrane. */
+/* 2026-09-26 unified mobile composer and elevated threads. */
 #speakingPanel{position:relative!important;isolation:isolate;overflow:visible!important}
 #speakingPanel .marrowline-thread-drawer[open]{
   position:absolute!important;inset-inline:10px!important;top:var(--marrowline-thread-top,104px);
@@ -757,23 +757,6 @@
 #speakingPanel .marrowline-thread-drawer p{background:#17132f!important}
 #speakingPanel .marrowline-thread-open[aria-current="true"]{background:#3a2b67!important}
 #speakingPanel .marrowline-thread-drawer button:focus-visible{outline:2px solid #7edddc!important;outline-offset:2px}
-
-.marrowline-receipt-membrane{
-  display:grid;gap:11px;max-width:530px;margin:10px auto 20px;padding:23px 20px;
-  border:1px solid rgba(114,218,223,.37);border-radius:19px;
-  background:radial-gradient(circle at 10% 0,rgba(103,77,196,.23),transparent 70%),linear-gradient(160deg,#211b41,#10172a);
-  box-shadow:0 18px 45px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.045);
-  color:#e5e9e6;font:500 13px/1.5 var(--marrowline-chat-sans,system-ui,sans-serif);
-}
-.marrowline-receipt-membrane[hidden],#marrowlineReceiptProtected[hidden]{display:none!important}
-.marrowline-receipt-membrane-glyph{font-size:24px;color:#9aebdf}
-.marrowline-receipt-membrane strong{font-size:16px;font-weight:600}
-.marrowline-receipt-membrane p{margin:5px 0 0;font-size:12px;color:#b8c9c7}
-.marrowline-receipt-membrane label{font-size:11px;color:#b9d2cb}
-.marrowline-receipt-membrane input{min-width:0;width:100%;padding:12px!important;border:1px solid rgba(132,223,212,.36)!important;border-radius:12px!important;background:#15152f!important;color:#f3efff!important;font-size:14px!important}
-.marrowline-receipt-membrane button{min-height:44px;border:1px solid rgba(130,235,223,.44)!important;border-radius:13px!important;background:linear-gradient(125deg,#4e4489,#2a5d73)!important;color:#f0f1ff!important;text-transform:none!important;letter-spacing:0!important}
-.marrowline-receipt-membrane small{font-size:11px;color:#b7cbc7}
-.marrowline-receipt-relock{display:block;margin:2px 0 12px auto!important;padding:7px 11px!important;border:1px solid rgba(140,224,196,.29)!important;border-radius:12px!important;background:transparent!important;color:#c5ddd5!important;font-size:11px!important}
 
 #khonapolitMessages .relay-message{position:relative!important;padding-bottom:12px!important}
 #khonapolitMessages .relay-message .marrowline-copy-reply,
@@ -853,24 +836,6 @@
 #speakingPanel .marrowline-thread-list{max-height:min(36dvh,300px)}
 #speakingPanel .marrowline-thread-open{word-break:break-word}
 
-/* SHI-format visibility membrane lives only inside the receipt instrument.
-   It is a presentation check, never authentication or issuance. */
-#receiptPanel .marrowline-receipt-membrane:not([hidden]){
-  display:grid;gap:11px;padding:22px 16px;margin:8px 0 18px;border:1px solid rgba(96,220,222,.28);
-  border-radius:18px;background:radial-gradient(circle at 85% 0%,rgba(111,75,191,.26),transparent 65%),linear-gradient(155deg,#181433,#10192c);
-  box-shadow:inset 0 1px rgba(255,255,255,.055),0 14px 35px rgba(0,0,0,.20);color:#e7eee9;
-}
-#receiptPanel .marrowline-receipt-membrane[hidden],#receiptPanel #marrowlineReceiptProtected[hidden]{display:none!important}
-#receiptPanel .marrowline-receipt-membrane-glyph{font-size:26px;color:#9ee6e3;text-shadow:0 0 15px rgba(91,224,227,.34)}
-#receiptPanel .marrowline-receipt-membrane strong{font:600 16px/1.4 var(--marrowline-chat-sans,system-ui,sans-serif)}
-#receiptPanel .marrowline-receipt-membrane p,#receiptPanel .marrowline-receipt-membrane small{font:400 12px/1.55 var(--marrowline-chat-sans,system-ui,sans-serif);color:#adbfbd}
-#receiptPanel .marrowline-receipt-membrane label{font:550 11px/1.3 var(--marrowline-chat-sans,system-ui,sans-serif);color:#c5d4dc}
-#receiptPanel #marrowlineReceiptShi{width:100%;min-height:44px;padding:10px;border-radius:12px;border:1px solid rgba(121,205,215,.33);
-  background:#100e27;font:400 16px/1.3 var(--marrowline-chat-sans,system-ui,sans-serif);color:#f0eefa}
-#receiptPanel #marrowlineReceiptUnlock,#receiptPanel #marrowlineReceiptLock{min-height:42px;padding:9px 14px;border:1px solid rgba(111,228,222,.38);
-  border-radius:12px;background:rgba(44,40,92,.72);color:#def6ef;font:600 12px/1.4 var(--marrowline-chat-sans,system-ui,sans-serif);
-  text-transform:none;letter-spacing:0}
-#receiptPanel #marrowlineReceiptLock{margin-bottom:10px;min-height:32px;background:rgba(25,28,51,.66)}
 /* Composer controls occupy separate grid cells; utilities follow the textarea. */
 html:root body #speakingPanel #khonapolitForm .marrowline-composer-input-row{
   position:relative!important;display:grid!important;grid-template-columns:44px minmax(0,1fr)!important;
@@ -1073,9 +1038,8 @@ html:root body #khonapolitMessages .starter-prompts .starter-rotate{
   }
 
 /* Receipt-first tools: always before bounded technical JSON, not after it. */
-#receiptPanel #marrowlineReceiptProtected{min-width:0}
+#receiptPanel #marrowlineReceiptContent{min-width:0}
 #receiptPanel .receipt-toolbar-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;color:#b6d0cf;font:600 11px/1.3 var(--marrowline-chat-sans,system-ui,sans-serif);letter-spacing:.03em}
-#receiptPanel .receipt-toolbar-head #marrowlineReceiptLock{margin:0!important;flex:0 0 auto;min-height:34px;padding:6px 12px!important}
 #receiptPanel .receipt-toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 8px}
 #receiptPanel .receipt-toolbar button{appearance:none;-webkit-appearance:none;min-width:0;min-height:43px;padding:10px 12px;border:1px solid rgba(119,226,222,.43);border-radius:999px;background:linear-gradient(125deg,rgba(75,58,141,.55),rgba(30,62,83,.63));color:#ecf5f4;font:600 12px/1.25 var(--marrowline-chat-sans,system-ui,sans-serif);letter-spacing:0;text-transform:none;box-shadow:inset 0 1px rgba(255,255,255,.07)}
 #receiptPanel .receipt-toolbar #sealLastResponse{border-color:rgba(217,189,139,.37);color:#ebdac4;background:linear-gradient(125deg,rgba(88,62,96,.43),rgba(51,43,75,.48))}

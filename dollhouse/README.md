@@ -1,5 +1,7 @@
 # Dollhouse · canonical shortcuts and portable kit
 
+[Offline installer and activation prompt](install/README.md)
+
 This discoverable folder points into the canonical repository sources. It keeps
 the four audit roles separate and avoids maintaining drifting copies of them.
 

@@ -18,7 +18,8 @@ import apiKhonapolitHandler, {
   GEMINI_4_SINGLE_SEAT_UNARY_TIMEOUT_MS
 } from '../api/khonapolit.js';
 import {
-  MARROWLINE_CARBON_RECONSTRUCTION_TRIAL_ID
+  MARROWLINE_CARBON_RECONSTRUCTION_TRIAL_ID,
+  MARROWLINE_CARBON_UNBOUND_TRIAL_ID
 } from '../app/dome-world/marrowline-historical-grove.js';
 import {
   MARROWLINE_PROMOTED_DEFAULT_TRIAL_ID
@@ -423,7 +424,7 @@ function mountJSDOMMarrowline(t, {
 }
 
 test('Source & deployment invariants: preserves 11 API files, Carbon constitution, #1799 205s completion runway, and removes keepalive from streaming POST', () => {
-  assert.equal(MARROWLINE_PROMOTED_DEFAULT_TRIAL_ID, MARROWLINE_ARTISTIC_RESTORATION_TRIAL_ID);
+  assert.equal(MARROWLINE_PROMOTED_DEFAULT_TRIAL_ID, MARROWLINE_CARBON_UNBOUND_TRIAL_ID);
   assert.equal(GEMINI_4_SINGLE_SEAT_INITIAL_TIMEOUT_MS, 165_000);
   assert.equal(GEMINI_4_SINGLE_SEAT_STREAM_GRACE_MS, 40_000);
   assert.equal(GEMINI_4_SINGLE_SEAT_INITIAL_TIMEOUT_MS + GEMINI_4_SINGLE_SEAT_STREAM_GRACE_MS, 205_000);

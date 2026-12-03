@@ -47,7 +47,7 @@ COMMISSION
 ```
 
 1. **Commission:** Enter via a typed semantic seed, Human Coordinate Coupling ($\mathcal{H}_q = (\text{WHAT}, \text{WHO}, \text{WHERE}, \text{HOW}, \text{WHEN}, \text{WHY})$), and optional historical references.
-2. **Select Instruments:** Choose from the library of available formal traditions (D₃/φ Counterpoint is selectable, never compulsory). If omitted, inferred contextually via `THEMATIC_CLUSTERS`.
+2. **Select Instruments:** Choose from the library of available formal traditions (D₃/φ Counterpoint is selectable, never compulsory). Omission checks affirmative relation cues followed by lexical counts, a fixed order for ties and a fallback. Supply `refused_instruments` to exclude registered grammars. DD-02 needs one eligible grammar. The routing receipt records its selection basis.
 3. **Generate Alternatives:** Propagate the problem into at least two structurally non-equivalent formal candidates before committing to layout.
 4. **Compose:** Apply the five generative verbs (Propagation, Compression, Coupling, Transition, Stabilization).
 5. **Materialize:** Generate the commissioned number of real, executable artifacts (HTML, CSS, manuscripts, mathematical models), rather than descriptive outlines. Default: exactly one.
@@ -56,6 +56,8 @@ COMMISSION
 8. **Return:** Deliver exactly the requested number of finished artifacts. A refraction, alternative, receipt, or bonus visual mode must not become an extra deliverable without explicit operator instruction. Human selection and closure remain sovereign.
 
 ---
+
+Optional research is indexed in `docs/research/dollhouse-thanksgiving-20261129/README.md`. Consult a card when the commission calls for it. The conductor can carry a simple instruction, a deliberate metatheatrical register or unadorned exposition. Human closure governs the work.
 
 ## Operator-Defined Deliverable Cardinality — Binding Output Contract
 
@@ -84,7 +86,7 @@ To support rich historical design briefs without reducing complex repository rec
 ```
 
 - **Epistemic Classifications (`classification`):**
-  - `BINDING_CUSTODY_LAW` / `BINDING_CONSTRAINT`: Invariants that the creative author must rigorously uphold. Fails closed (`ReferenceError` or `TypeError`) if the file cannot be retrieved or verified at the declared revision. Full source is completely ingested.
+  - `BINDING_CUSTODY_LAW` / `BINDING_CONSTRAINT`: Invariants that the creative author must rigorously uphold. Path-traversal and symlink escapes fail closed immediately. If a binding reference cannot be retrieved from local git/disk at the declared revision (e.g., shallow clone or unfetched ref), the conductor records an explicit `UNRESOLVED_BINDING_HOLD` diagnostic and marks the return `provisional: true` rather than suppressing all creative output from the Human Operator. Full source is ingested whenever available.
   - `NEGOTIABLE_AESTHETIC_DIRECTION`: Historical visual cues or UX patterns that the author is free to reinterpret.
   - `CONDUCTOR_HEURISTICS`: Deterministic scoring rules, candidate suggestions, and syntactic triggers.
   - `AGENT_AUTHORED_DECISIONS`: Final concrete HTML, CSS, and layout selections created by the generative author.
@@ -221,7 +223,7 @@ When invoking `/dollhouse-design` natively in Antigravity or via CLI runner, the
 
 - If `instruments` is omitted, the conductor infers instruments contextually from seed semantics.
 - If `mathematical_premise` is declared, the Conductor enlists `ATLAS` alongside `PEDAGOGUE` and `APERTURE` in the pre-synthesis advisory audit, validating the formal premise against the Atlas Mathematical Engine (`app/engine/atlas-mathematical-engine.js`).
-- If `historical_references` are supplied, all binding references are retrieved and fully ingested. If any binding reference cannot be resolved at the declared revision, the cycle fails closed (`ReferenceError`).
+- If `historical_references` are supplied, all resolvable binding references are retrieved and fully ingested; any unresolvable binding reference is surfaced as an explicit `UNRESOLVED_BINDING_HOLD` diagnostic on a provisional return rather than silencing the operator's commission (while path-escape/symlink security violations still throw immediately).
 - Downstream creative materialization consumes the receipt and produces **exactly `output_contract.requested_deliverables` finished artifacts** (one by default) under `OPEN_FIELD_CREATIVE_SYNTHESIS`. Candidate A/B and the refractive study are design reasoning, never mandatory additional files.
 
 ---
@@ -230,8 +232,8 @@ When invoking `/dollhouse-design` natively in Antigravity or via CLI runner, the
 
 1. **Firebreak of Authority:**  
    The Design Conductor operates under `OPEN_FIELD_CREATIVE_SYNTHESIS`. It **never** possesses scientific admission, merge, release, deployment, or production mutation authority (`scientific_proof: false`, `release_authority: false`).
-2. **Advisory Companion:**  
-   The design engine may call `/dollhouse-audit` to perform an advisory check on mathematical consistency or timeline non-retroactivity, but creative synthesis never generates empirical replication credit (`EMPIRICAL_CREDIT_0`).
+2. **Advisory Companion & Non-Withholding:**  
+   The design engine may call `/dollhouse-audit` or consult a scoped commission record for advisory review, and scientific holds or disputed bindings remain visibly attached (`endorsement_status: 'HELD'`, `provisional: true`). Advisory holds or unresolved scientific claims **never** suppress creative candidates, materialization directives, or refractive analysis from the Human Operator. Creative synthesis never generates empirical replication credit (`EMPIRICAL_CREDIT_0`).
 3. **The Unborn Specialist:**  
    `Palate` remains unborn. Aesthetic judgment is exercised through comparative refraction, not an autonomous algorithmic quality-score.
 4. **Preserved Thinkers Bin:**  
@@ -244,3 +246,7 @@ When invoking `/dollhouse-design` natively in Antigravity or via CLI runner, the
 - [Authoring Cycle Specification](./references/authoring-cycle.md)
 - [Selectable Creative Instruments](./references/selectable-instruments.md)
 - [Scientific Firebreak & Provenance](./references/firebreak-and-provenance.md)
+
+## When an inherited operation changes the work
+
+Scope the creative seed before selecting an instrument. An administrative envelope can be entered as typed WORK and ADMIN sections. Put deliberately commissioned stage directions or bureaucratic language in WORK. When the material supplies situated accounts or interpretive duties, try the optional fragment studies in [the authoring cycle](references/authoring-cycle.md#situated-accounts). Begin from a question or opportunity in the material. A resemblance can warrant an echo without supplying a shared history. Opt in when an instrument serves the work. You may compose directly, invent an arrangement or return to the study after a discovery. Leaving it aside requires no explanation. Supply only material authorized for this commission. An ordinary poem or a plain instruction needs no study record.

@@ -107,6 +107,17 @@ export function deriveApertureApprovalTransparency(packet = {}) {
     claimCeiling
   });
   const approved = blockers.length === 0;
+  const hardPolicyBlocked =
+    !candidate ||
+    hardStops.length > 0 ||
+    BLOCKED_SOURCE_CONTEXTS.has(sourceContext) ||
+    BLOCKED_CONSENT_STATES.has(consentStatus) ||
+    BLOCKED_CLAIM_CEILINGS.has(claimCeiling);
+  const awaitingHumanClosure =
+    Boolean(candidate) &&
+    !approved &&
+    !hardPolicyBlocked &&
+    (humanReclosure.required && !humanReclosure.confirmed || routeState === 'human_reclosure_required');
   const approvalDiagnostics = Object.freeze({
     candidateAvailable: Boolean(candidate),
     selectedCandidateAvailable: Boolean(packet.selectedCandidate || packet.selected_candidate),
@@ -115,6 +126,7 @@ export function deriveApertureApprovalTransparency(packet = {}) {
     inputSealStatus: packet.sealStatus || packet.seal_status || 'missing',
     hardStops: Object.freeze(hardStops),
     humanReclosure,
+    awaitingHumanClosure,
     sourceContext: sourceContext || 'unspecified',
     consentStatus: consentStatus || 'unspecified',
     claimCeiling: claimCeiling || 'unspecified',
@@ -122,24 +134,31 @@ export function deriveApertureApprovalTransparency(packet = {}) {
   });
 
   return Object.freeze({
+    inspectableCandidate: candidate || null,
     approvedCandidate: approved ? candidate : null,
-    approvalStatus: approved ? 'approved' : 'not_approved',
+    approvalStatus: approved ? 'approved' : (awaitingHumanClosure ? 'awaiting_human_closure' : 'not_approved'),
     approvalReason: approved
       ? 'human reclosure confirmed and no hard stops fired'
-      : blockers.join('; '),
+      : (awaitingHumanClosure
+        ? 'candidate available for human inspection; awaiting human reclosure'
+        : blockers.join('; ')),
     approvalDiagnostics
   });
 }
 
 export function applyApertureApprovalTransparency(packet = {}) {
   const transparency = deriveApertureApprovalTransparency(packet);
+  const sealStatus = transparency.approvalStatus === 'approved'
+    ? 'seal_eligible'
+    : (transparency.approvalStatus === 'awaiting_human_closure' ? 'awaiting_human_closure' : 'blocked');
   return Object.freeze({
     ...packet,
+    inspectableCandidate: transparency.inspectableCandidate,
     approvedCandidate: transparency.approvedCandidate,
     approvalStatus: transparency.approvalStatus,
     approvalReason: transparency.approvalReason,
     approvalDiagnostics: transparency.approvalDiagnostics,
-    sealStatus: transparency.approvalStatus === 'approved' ? 'seal_eligible' : 'blocked'
+    sealStatus
   });
 }
 

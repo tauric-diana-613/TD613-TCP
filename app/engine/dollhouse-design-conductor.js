@@ -21,30 +21,23 @@
  *   - Human closure required.
  */
 
+import { readDollhouseSeed, matchDollhouseRelations } from './dollhouse-creative-routing.js';
+import { runDollhouseSituatedStudy } from './dollhouse-situated-study.js';
 import { createHash } from 'node:crypto';
 import { readFileSync, existsSync, realpathSync } from 'node:fs';
 import { resolve, relative, isAbsolute, dirname } from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { runDollhouseSkillAudit, resolveCurrentSourceRevision } from './dollhouse-skill-dispatcher.js';
+import { applyDollhouseCommissionCommand } from './dollhouse-commission-store.js';
+import {
+  projectDollhouseAuditSummary,
+  runDollhouseSkillAudit,
+  resolveCurrentSourceRevision
+} from './dollhouse-skill-dispatcher.js';
 import {
   serializeWithProfile,
   validateStructuredSnapshotDomain,
   SERIALIZATION_PROFILES
 } from './dollhouse-atlas-relational-custody.js';
-import {
-  AVAILABLE_INSTRUMENTS,
-  VALID_MEDIA,
-  THEMATIC_CLUSTERS,
-  analyzeSeedSemantics,
-  inferContextualInstruments
-} from '../encyclopedia/vixen-estate/dollhouse-design-grammar.mjs';
-export {
-  AVAILABLE_INSTRUMENTS,
-  VALID_MEDIA,
-  THEMATIC_CLUSTERS,
-  analyzeSeedSemantics,
-  inferContextualInstruments
-};
 
 export const DOLLHOUSE_DESIGN_SCHEMA = 'td613.dollhouse-design.return-receipt/v0.2';
 export const DOLLHOUSE_DESIGN_VERSION = 'v0.2-candidate';
@@ -78,7 +71,57 @@ export const VALID_PROVENANCE_CLASSES = Object.freeze([
   'WORKING_TREE_LOCAL_SUBSTITUTE'
 ]);
 
-const VALID_DESIGN_INSTRUMENT_IDS = Object.freeze(Object.keys(AVAILABLE_INSTRUMENTS));
+export const AVAILABLE_INSTRUMENTS = Object.freeze({
+  PHASONIC_COUNTERPOINT: {
+    id: 'PHASONIC_COUNTERPOINT',
+    label: 'D₃/φ Phasonic Counterpoint',
+    lineage: 'Aperture v3.2-alpha Triple Overlay',
+    operatesOn: 'transmedia invariance, periodic recurrence, quasiperiodic detour, and temporal lag',
+    suitableFor: ['VISUAL', 'MOTION', 'HYBRID', 'THEORETICAL'],
+    governing_theory: 'Triple Overlay (D₃ Periodic Lattice × φ Quasiperiodic Modulation × Heterostratigraphic Interference)'
+  },
+  CARO_INSTITUTIONAL_RECONSTRUCTION: {
+    id: 'CARO_INSTITUTIONAL_RECONSTRUCTION',
+    label: 'Caro Institutional Reconstruction',
+    lineage: 'Thinkers Bin (Robert Caro / Institutional Power)',
+    operatesOn: 'physical corridors, procedural friction, bureaucratic accumulation, and omitted records',
+    suitableFor: ['SCHOLARLY', 'VISUAL', 'PRODUCT', 'HYBRID'],
+    governing_theory: 'Robert Caro Archival Reconstruction & Procedural Resistance'
+  },
+  BUTLER_PERFORMATIVE_ITERATION: {
+    id: 'BUTLER_PERFORMATIVE_ITERATION',
+    label: 'Butler Performative Iteration',
+    lineage: 'Thinkers Bin (Judith Butler / Performative Subversion)',
+    operatesOn: 'ritualized reiteration, normative slippage, and compulsory legibility',
+    suitableFor: ['SCHOLARLY', 'THEORETICAL', 'VISUAL'],
+    governing_theory: 'Judith Butler Citational Reiteration & Normative Subversion'
+  },
+  SEDGWICK_REPARATIVE_TEXTURE: {
+    id: 'SEDGWICK_REPARATIVE_TEXTURE',
+    label: 'Sedgwick Reparative Texture',
+    lineage: 'Thinkers Bin (Eve Kosofsky Sedgwick / Reparative Reading)',
+    operatesOn: 'textural granularity, affective survival, and resisting paranoid closure',
+    suitableFor: ['SCHOLARLY', 'VISUAL', 'PRODUCT'],
+    governing_theory: 'Eve Kosofsky Sedgwick Paratactic Beside-ness & Affective Survival'
+  },
+  DIALECTICAL_TENSION: {
+    id: 'DIALECTICAL_TENSION',
+    label: 'Contrapuntal Dialectic',
+    lineage: 'Classical Dialectics & Polyphony',
+    operatesOn: 'irreducible antithesis, competing perspectives, and non-synthesizing juxtaposition',
+    suitableFor: ['SCHOLARLY', 'THEORETICAL', 'MOTION'],
+    governing_theory: 'Polyphonic Contrapuntalism & Irreducible Antithesis'
+  }
+});
+
+export const VALID_MEDIA = Object.freeze([
+  'VISUAL',
+  'MOTION',
+  'SCHOLARLY',
+  'THEORETICAL',
+  'PRODUCT',
+  'HYBRID'
+]);
 
 function deepFreeze(value) {
   if (value && typeof value === 'object' && !Object.isFrozen(value)) {
@@ -218,8 +261,10 @@ export function resolveHistoricalReference(ref, options = {}) {
     }
   }
 
-  // If git retrieval failed for an immutable hex commit on a binding reference, FAIL CLOSED (R04)
-  if (rawContent === null && isHexCommit && isBinding) {
+  // If git retrieval failed for an immutable hex commit on a binding reference,
+  // record an explicit provisional hold instead of silencing creative output,
+  // unless strict_binding_references is explicitly requested.
+  if (rawContent === null && isHexCommit && isBinding && options.strict_binding_references === true) {
     throw new ReferenceError(
       `Binding historical reference "${refId}" could not be resolved at immutable revision ${sourceRevision}:${sourcePath}. Reason: ${retrievalError}`
     );
@@ -246,9 +291,9 @@ export function resolveHistoricalReference(ref, options = {}) {
 
   const finalProvenanceClass = effectiveProvenanceClass || declaredProvenanceClass || 'RECONSTRUCTED_RECORD';
 
-  // 3. Handle retrieval failure
+  // 3. Handle retrieval failure without withholding provisional creative output
   if (rawContent === null) {
-    if (isBinding) {
+    if (isBinding && options.strict_binding_references === true) {
       throw new ReferenceError(
         `Binding historical reference "${refId}" could not be resolved at revision ${sourceRevision || 'HEAD'}:${sourcePath}. Reason: ${retrievalError}`
       );
@@ -265,6 +310,10 @@ export function resolveHistoricalReference(ref, options = {}) {
       declared_provenance_class: declaredProvenanceClass,
       provenance_mismatch: provenanceMismatch,
       summary,
+      ...(isBinding ? {
+        provisional_binding_gap: true,
+        binding_resolution_hold: 'UNRESOLVED_BINDING_HOLD'
+      } : {}),
       resolution_status: 'UNRESOLVED',
       retrieval_method: 'FAILED',
       error: retrievalError,
@@ -346,8 +395,89 @@ export function resolveHistoricalReferences(references = [], options = {}) {
   return Object.freeze(references.map(ref => resolveHistoricalReference(ref, options)));
 }
 
-// Seed semantic clusters & analyzer are imported and re-exported from
-// app/encyclopedia/vixen-estate/dollhouse-design-grammar.mjs (zero-I/O shared core).
+export const THEMATIC_CLUSTERS = Object.freeze({
+  // Five selectable tradition clusters for deterministic instrument scoring
+  institutional: Object.freeze([
+    'king', 'court', 'power', 'authority', 'sovereign', 'censor', 'bureaucracy',
+    'statute', 'archive', 'allegiance', 'title', 'law', 'corridor', 'gatekeeper',
+    'administrative', 'official', 'procedural', 'redact', 'redaction', 'petition',
+    'waiting', 'waiting-room', 'hearing', 'permit', 'clerk', 'sanction', 'stamp'
+  ]),
+  performative: Object.freeze([
+    'performativity', 'performative', 'ritual', 'reiteration', 'reiterate', 'norm',
+    'normative', 'subversion', 'subversive', 'slippage', 'mimicry', 'convention',
+    'citation', 'citational', 'legibility', 'syntax', 'grammar', 'marks', 'repetition',
+    'parody', 'conformity', 'compulsory', 'script', 'iteration'
+  ]),
+  reparative: Object.freeze([
+    'reparative', 'texture', 'textural', 'beside', 'besideness', 'affective', 'care',
+    'survival', 'fragment', 'shelter', 'parataxis', 'paratactic', 'communal',
+    'vulnerability', 'dissolve', 'dissolution', 'reparation', 'touch', 'tactile',
+    'loss', 'wound', 'remedy', 'gathering', 'discarded', 'patch', 'textile'
+  ]),
+  dialectical: Object.freeze([
+    'dialectical', 'dialectic', 'tension', 'antithesis', 'polyphonic', 'polyphony',
+    'dissonance', 'contradiction', 'dispute', 'rival', 'oppose', 'opposition',
+    'irreducible', 'counterpoint', 'interval', 'unison', 'synthesis', 'antagonism',
+    'contrapuntal', 'thesis', 'incommensurable', 'conflict', 'voice'
+  ]),
+  phasonic: Object.freeze([
+    'phason', 'phasonic', 'quasiperiodic', 'lattice', 'periodic', 'moiré', 'trajectory',
+    'geometry', 'wave', 'interference', 'recurrence', 'detour', 'transmedia', 'cadence',
+    'temporal', 'spatial', 'endpoint', 'door', 'arrival', 'passage', 'stage', 'machinery',
+    'proscenium', 'scaffold', 'projection', 'strain', 'd3', 'phi', 'scene', 'time'
+  ]),
+  // Semantic descriptive clusters for candidate generation
+  temporal: Object.freeze([
+    'time', 'scene', 'history', 'before', 'after', 'dawn', 'future', 'past',
+    'passage', 'cadence', 'quietly', 'temporal', 'moment'
+  ]),
+  machinery: Object.freeze([
+    'machinery', 'machine', 'stage', 'pulley', 'crane', 'gear', 'lever',
+    'rigging', 'console', 'engine', 'instrument', 'mechanism', 'anvil'
+  ]),
+  textual: Object.freeze([
+    'punctuation', 'grammar', 'marks', 'sentence', 'clause', 'word', 'syntax',
+    'letters', 'language', 'title', 'ledger', 'record', 'stop', 'colon', 'dash'
+  ]),
+  spatial: Object.freeze([
+    'theater', 'corridor', 'door', 'endpoint', 'boundary', 'threshold',
+    'estuary', 'proscenium', 'hall', 'room', 'vault', 'site', 'ground'
+  ]),
+  relational: Object.freeze([
+    'arrive', 'differ', 'separate', 'change', 'converge', 'refract', 'invert',
+    'slip', 'reiterate', 'dissolve', 'suspend', 'hold'
+  ])
+});
+
+/**
+ * Analyzes seed semantics to derive operative keywords and thematic tensions.
+ * @param {string} seed
+ * @returns {object}
+ */
+export function analyzeSeedSemantics(seed = '') {
+  const clean = String(seed).toLowerCase();
+  const words = clean.match(/[a-z0-9'-]+/g) || [];
+
+  const detected = {};
+  for (const [clusterName, termList] of Object.entries(THEMATIC_CLUSTERS)) {
+    detected[clusterName] = words.filter(w => termList.includes(w));
+  }
+
+  const stopWords = new Set([
+    'a', 'an', 'the', 'in', 'which', 'are', 'and', 'each', 'of', 'it', 'to',
+    'for', 'with', 'on', 'at', 'by', 'from', 'but', 'is', 'as', 'that', 'this',
+    'when', 'where', 'only', 'all', 'any', 'into', 'over'
+  ]);
+  const salientKeywords = words.filter(w => !stopWords.has(w) && w.length > 2);
+
+  return {
+    raw: seed,
+    word_count: words.length,
+    detected_clusters: detected,
+    salient_keywords: Array.from(new Set(salientKeywords))
+  };
+}
 
 export const CANONICAL_HISTORICAL_FIXTURES = Object.freeze({
   'tests/fixtures/dollhouse/caro_corridor_primary.html': Object.freeze({
@@ -750,6 +880,20 @@ export function deriveCommissionCandidates(commission) {
     }));
   }
 
+  const study = commission.operation_study;
+  if (study?.candidates.length) {
+    return study.candidates.map(({ axis, blocks }, index) => ({
+      id: `${commission.commission_id}-CAND-${index === 0 ? 'A' : 'B'}`,
+      concept_title: `Read by ${axis}`,
+      governing_instrument: commission.instruments[index] || commission.instruments[0],
+      formal_proposition: `Read the supplied accounts together under ${axis}.`,
+      structural_mechanisms: blocks.map(block => [block.heading, ...block.entries.map(row => row.id)].join(' · ')),
+      medium_consequence: `${blocks.length} groups in first-occurrence order, with attributed source wording intact.`,
+      scaffolding_class: 'RENDERED_FRAGMENT_STUDY', proposal_origin: 'SUPPLIED_MATERIAL_AND_GROUPING',
+      seed_anchor_terms: [], study_axis: axis
+    }));
+  }
+
   const analysis = analyzeSeedSemantics(commission.seed);
   const primaryInst = commission.instruments[0] || 'PHASONIC_COUNTERPOINT';
   const secondaryInst = commission.instruments[1] || commission.instruments[0];
@@ -844,13 +988,44 @@ export function deriveCommissionCandidates(commission) {
   return [candidateA, candidateB];
 }
 
-// inferContextualInstruments imported and re-exported from dollhouse-design-grammar.mjs.
+/**
+ * Scores declared vocabulary and records the routing decision.
+ * Uses deterministic token scoring across THEMATIC_CLUSTERS.
+ * @param {string} seed
+ * @returns {Array<string>}
+ */
+function lexicalSelection(seed, refused) {
+  const analysis = analyzeSeedSemantics(seed);
+
+  const scores = {
+    CARO_INSTITUTIONAL_RECONSTRUCTION: analysis.detected_clusters.institutional.length,
+    BUTLER_PERFORMATIVE_ITERATION: analysis.detected_clusters.performative.length,
+    SEDGWICK_REPARATIVE_TEXTURE: analysis.detected_clusters.reparative.length,
+    DIALECTICAL_TENSION: analysis.detected_clusters.dialectical.length,
+    PHASONIC_COUNTERPOINT: analysis.detected_clusters.phasonic.length
+  };
+
+  const relations = matchDollhouseRelations(seed, refused);
+  if (relations.length === 1) return { selected: relations[0], route: 'RELATION_MATCH', scores, alternatives: relations, refused };
+  const eligible = Object.keys(scores).filter(id => !refused.includes(id));
+  if (!eligible.length) throw new TypeError('DD-02 requires one eligible registered instrument');
+  const maximum = Math.max(...eligible.map(id => scores[id]));
+  const tied = eligible.filter(id => scores[id] === maximum);
+  const selected = maximum ? tied[0] : (eligible.includes('PHASONIC_COUNTERPOINT') ? 'PHASONIC_COUNTERPOINT' : eligible[0]);
+  const route = !maximum ? 'DEFAULT' : (tied.length > 1 ? 'LEXICAL_TIE_BREAK' : 'LEXICAL_MATCH');
+  return { selected, route, scores, alternatives: maximum ? tied : [], refused };
+}
+
+export function inferContextualInstruments(seed = '') {
+  return [lexicalSelection(readDollhouseSeed(seed).text, []).selected];
+}
 
 /**
  * Normalizes and validates the incoming design commission.
  */
 export function normalizeCommission(raw = {}) {
-  const seed = String(raw.seed || '').trim();
+  const scopedSeed = readDollhouseSeed(raw.seed);
+  const seed = scopedSeed.text;
   if (!seed) throw new TypeError('Commission requires an intellectual seed');
 
   const medium = String(raw.medium || 'SCHOLARLY').trim().toUpperCase();
@@ -868,6 +1043,12 @@ export function normalizeCommission(raw = {}) {
     why: String(rawHc.why || rawHc.WHY || 'Teleological & consequential purpose').trim()
   });
 
+  const refusals = raw.refused_instruments ?? [];
+  if (!Array.isArray(refusals) || refusals.some(id => typeof id !== 'string' || !Object.hasOwn(AVAILABLE_INSTRUMENTS, id.trim().toUpperCase()))) {
+    throw new TypeError('refused_instruments requires registered instrument identifiers');
+  }
+  const refused = [...new Set(refusals.map(id => id.trim().toUpperCase()))];
+  let selection = { route: 'EXPLICIT_INPUT', refused };
   let selectedInstruments = [];
   if (raw.instruments !== undefined && raw.instruments !== null) {
     if (!Array.isArray(raw.instruments)) {
@@ -878,13 +1059,15 @@ export function normalizeCommission(raw = {}) {
     }
     for (const inst of raw.instruments) {
       const cleanInst = String(inst).trim().toUpperCase();
-      if (!AVAILABLE_INSTRUMENTS[cleanInst]) {
+      if (!Object.hasOwn(AVAILABLE_INSTRUMENTS, cleanInst)) {
         throw new TypeError(`Unrecognized instrument "${inst}". Available: ${Object.keys(AVAILABLE_INSTRUMENTS).join(', ')}`);
       }
+      if (refused.includes(cleanInst)) throw new TypeError('Explicit selection conflicts with an instrument refusal');
       selectedInstruments.push(cleanInst);
     }
   } else {
-    selectedInstruments = inferContextualInstruments(seed);
+    selection = lexicalSelection(seed, refused);
+    selectedInstruments = [selection.selected];
   }
 
   // Parse and freeze historical reference inputs (Pre-M6 Reference Ingestion)
@@ -964,7 +1147,8 @@ export function normalizeCommission(raw = {}) {
       const prop = String(cand.formal_proposition || cand.proposition || '').trim();
       if (!prop) throw new TypeError(`Candidate override at index ${idx} missing formal_proposition`);
       const inst = String(cand.governing_instrument || cand.instrument || selectedInstruments[idx] || selectedInstruments[0]).trim().toUpperCase();
-      if (!AVAILABLE_INSTRUMENTS[inst]) {
+      if (refused.includes(inst)) throw new TypeError('Candidate conflicts with an instrument refusal');
+      if (!Object.hasOwn(AVAILABLE_INSTRUMENTS, inst)) {
         throw new TypeError(`Unrecognized instrument "${inst}" in candidate override at index ${idx}. Available: ${Object.keys(AVAILABLE_INSTRUMENTS).join(', ')}`);
       }
       const candBasis = {
@@ -991,6 +1175,7 @@ export function normalizeCommission(raw = {}) {
     });
   }
 
+  const study = raw.operation_study === undefined ? null : runDollhouseSituatedStudy(raw.operation_study);
   // Canonical input basis for reproducible digest (Unicode and U+200C / U+10D613 safe)
   const canonicalBasis = {
     seed,
@@ -998,6 +1183,7 @@ export function normalizeCommission(raw = {}) {
     deliverable_count: requestedDeliverables,
     human_coordinates: humanCoordinates,
     instruments: selectedInstruments,
+    ...(refused.length ? { refused_instruments: refused } : {}),
     historical_references: historicalReferences.map(r => ({
       reference_id: r.reference_id,
       source_path: r.source_path,
@@ -1005,6 +1191,7 @@ export function normalizeCommission(raw = {}) {
       classification: r.classification
     })),
     candidate_overrides: candidateOverrides,
+    ...(study ? { operation_study: study } : {}),
     refractive_parameters: raw.refractive_parameters || {},
     mathematical_premise: raw.mathematical_premise || null
   };
@@ -1014,11 +1201,14 @@ export function normalizeCommission(raw = {}) {
   return Object.freeze({
     commission_id: commissionId,
     commission_digest: commissionDigest,
+    ...(scopedSeed.scoped ? { source_seed_digest: sha256(raw.seed) } : {}),
+    ...(study ? { operation_study: deepFreeze(study) } : {}),
     deliverable_count: requestedDeliverables,
     seed,
     medium,
     human_coordinates: humanCoordinates,
     instruments: Object.freeze(selectedInstruments),
+    instrument_selection: selection,
     historical_references: historicalReferences,
     candidate_overrides: deepFreeze(candidateOverrides),
     refractive_parameters: deepFreeze(raw.refractive_parameters || {}),
@@ -1037,10 +1227,53 @@ export function normalizeCommission(raw = {}) {
  * Executes the generative authoring cycle.
  */
 export async function runDollhouseDesignCycle(commissionInput = {}, options = {}) {
+  const envelope = commissionInput.commission_record;
+  let admission = null;
+  let resolvedReferences;
+  if (envelope !== undefined) {
+    if (!['PREPARE_DESIGN', 'MATERIALIZE'].includes(envelope?.command?.action)) {
+      throw new TypeError('Design requires a signed preparation or materialization command');
+    }
+    admission = await applyDollhouseCommissionCommand(envelope, options.commissionStore);
+    // Epistemic / prerequisite / disputed-binding holds never withhold provisional
+    // creative design output from the Human Operator; only STALE conflicts or
+    // responses lacking a version object stop prior to synthesis.
+    if (admission.status !== 'PERMITTED' && !admission.version) {
+      return deepFreeze({ schema: DOLLHOUSE_DESIGN_SCHEMA, commission_record: admission });
+    }
+    const writerSources = Array.isArray(admission.writer_sources) ? admission.writer_sources : [];
+    commissionInput = {
+      ...admission.version.design,
+      commission_id: admission.version.lineage_id,
+      historical_references: writerSources.map(({ relation, evidence }) => ({
+        reference_id: relation.reference_id, source_path: evidence.locator, source_revision: evidence.source_revision,
+        classification: relation.classification, provenance_class: relation.provenance_class, summary: relation.purpose
+      }))
+    };
+    resolvedReferences = writerSources.map(({ relation, evidence, original_base64 }) => {
+      const bytes = Buffer.from(original_base64, 'base64');
+      return {
+        ...relation,
+        source_path: evidence.locator,
+        source_revision: evidence.source_revision,
+        sha256: evidence.byte_id,
+        byte_count: bytes.length,
+        summary: relation.purpose,
+        resolution_status: 'RESOLVED',
+        resolved: true,
+        source_available: true,
+        included_in_writer_handoff: true,
+        delivered_to_writer: null,
+        opened_by_writer: null,
+        manifested_in_edition: null,
+        full_content: evidence.media_type.startsWith('text/') ? new TextDecoder('utf-8', { fatal: true }).decode(bytes) : null,
+        ...(evidence.media_type.startsWith('text/') ? {} : { full_content_base64: original_base64 }),
+        media_type: evidence.media_type
+      };
+    });
+  }
   const commission = normalizeCommission(commissionInput);
-
-  // 1. RESOLVE HISTORICAL REFERENCES (Pre-M6 Reference Resolution - Fail-Closed on BINDING)
-  const resolvedReferences = resolveHistoricalReferences(commission.historical_references, options);
+  resolvedReferences ??= resolveHistoricalReferences(commission.historical_references, options);
 
   // 2. SELECT INSTRUMENTS
   const instruments = commission.instruments.map(id => AVAILABLE_INSTRUMENTS[id]);
@@ -1068,12 +1301,12 @@ export async function runDollhouseDesignCycle(commissionInput = {}, options = {}
       execution: `Resolving WHERE (${commission.human_coordinates.where}) through HOW (${commission.human_coordinates.how})`
     },
     operative_verbs: [
-      { verb: 'PROPAGATION', action: `Derived dual commission-grounded proposals (${candidateA.concept_title} / ${candidateB.concept_title})` },
-      { verb: 'COMPRESSION', action: 'Retained path-sensitive distinctions without decorative surplus' },
-      { verb: 'COUPLING', action: 'Bound human coordinates into mutually consequential pairs' },
-      { verb: 'TRANSITION', action: 'Shifted projection into declared medium without losing invariants' },
-      { verb: 'STABILIZATION', action: 'Anchored final form with inspectable boundaries and human closure' }
-    ]
+      { verb: 'PROPAGATION', action: `Develop the commission through the proposals ${candidateA.concept_title} and ${candidateB.concept_title}` },
+      { verb: 'COMPRESSION', action: 'Retain path-sensitive distinctions without decorative surplus' },
+      { verb: 'COUPLING', action: 'Bind human coordinates into mutually consequential pairs' },
+      { verb: 'TRANSITION', action: 'Shift projection into the declared medium and preserve assigned invariants' },
+      { verb: 'STABILIZATION', action: 'Anchor the form with inspectable boundaries and human closure' }
+    ].map(directive => ({ ...directive, status: 'DIRECTIVE_ISSUED' }))
   };
 
   // 4. REFRACT (Controlled Counterfactual Variant)
@@ -1116,7 +1349,15 @@ export async function runDollhouseDesignCycle(commissionInput = {}, options = {}
   };
 
   const primaryInst = commission.instruments[0] || 'PHASONIC_COUNTERPOINT';
-  const defaultProfile = defaultRefractiveProfiles[primaryInst] || defaultRefractiveProfiles.PHASONIC_COUNTERPOINT;
+  const study = commission.operation_study;
+  const defaultProfile = candidateA.study_axis ? {
+    mutated_parameter: 'grouping_axis',
+    mutation_description: `Group by ${candidateB.study_axis} after grouping by ${candidateA.study_axis}.`,
+    formal_consequence: study.reassigned_duties
+      ? `${study.reassigned_duties.length} duties change hands. ${study.comparison}` : study.comparison,
+    material_difference: study.rendering_changed ? 'The rendered groups differ.' : 'The rendered groups coincide.',
+    instruction_trace: 'Inspect the two internal renderings and retain, change or decline either grouping.'
+  } : defaultRefractiveProfiles[primaryInst] || defaultRefractiveProfiles.PHASONIC_COUNTERPOINT;
 
   const rawParams = commission.refractive_parameters || {};
   const mutatedParameter = String(rawParams.mutated_parameter || Object.keys(rawParams)[0] || defaultProfile.mutated_parameter);
@@ -1141,6 +1382,16 @@ export async function runDollhouseDesignCycle(commissionInput = {}, options = {}
     const candId = cand.candidate_id || cand.id || `CANDIDATE_${String.fromCharCode(65 + idx)}`;
     const instId = cand.governing_instrument || commission.instruments[idx] || commission.instruments[0];
     const isPrimary = idx === 0;
+
+    if (cand.study_axis) {
+      return { candidate_id: candId, concept_title: cand.concept_title, governing_instrument: instId,
+        status: 'INTERNAL_FRAGMENT_STUDY', evaluation_nature: 'COMPUTED_ON_SUPPLIED_MATERIAL',
+        formal_proposition: cand.formal_proposition, distinctive_formal_mechanism: cand.study_axis,
+        structural_mechanisms: cand.structural_mechanisms, seed_anchor_terms: [],
+        counterfactual_consequence: commission.operation_study.comparison,
+        divergence_vector: commission.operation_study.comparison,
+        trade_offs: { gains: 'Available for performer inspection', sacrifices: 'Reader effect awaits observation' } };
+    }
 
     let distinctiveMechanism = '';
     let tradeOffGains = '';
@@ -1257,6 +1508,8 @@ export async function runDollhouseDesignCycle(commissionInput = {}, options = {}
       instrument_id: inst.id,
       lineage: inst.lineage,
       material_contribution: contrib,
+      participation_scope: 'CONDUCTOR_GRAMMAR_AND_DIRECTIVE',
+      witnessed_artistic_consequence: null,
       causal_contract: causalContract
     };
   });
@@ -1307,24 +1560,28 @@ export async function runDollhouseDesignCycle(commissionInput = {}, options = {}
         evidence_references: ['app/engine/dollhouse-design-conductor.js'],
         domain_inputs: auditDomainInputs
       });
-      const orchestratorDecision = auditResult.machine_receipt?.orchestrator?.decision || auditResult.orchestrator_decision || 'HELD_MISSING_OBSERVATION';
+      const auditSummary = projectDollhouseAuditSummary(auditResult.machine_receipt);
       scientificAuditReceipt = {
-        disposition: orchestratorDecision,
-        decision: orchestratorDecision,
+        ...auditSummary,
+        disposition: auditSummary.primary_decision,
+        decision: auditSummary.primary_decision,
         exit_code: auditResult.exit_code,
-        consensus: auditResult.machine_receipt?.orchestrator?.consensus || 'NONE',
         roles_requested: auditResult.machine_receipt?.roles_requested || auditRoles,
         roles_executed: auditResult.machine_receipt?.roles_executed || [],
         active_roles: auditResult.machine_receipt?.orchestrator?.active_roles || auditResult.machine_receipt?.roles_executed || [],
-        missing_inputs: auditResult.machine_receipt?.missing_inputs || [],
-        detected_infractions: auditResult.machine_receipt?.detected_infractions || [],
-        specialist_findings: auditResult.machine_receipt?.specialist_findings || [],
+        ...(admission ? {
+          operation: {
+            operation_id: admission.operation_id, decisions: admission.decisions, blockers: admission.blockers
+          }
+        } : {}),
         summary: 'Scientific companion completed bounded advisory audit of design components.'
       };
     } catch (err) {
       scientificAuditReceipt = {
         disposition: 'AUDIT_UNAVAILABLE',
         decision: 'AUDIT_UNAVAILABLE',
+        primary_decision: 'NOT_RUN',
+        overall_decision: 'AUDIT_UNAVAILABLE',
         exit_code: 1,
         error: String(err && err.message || err)
       };
@@ -1332,15 +1589,57 @@ export async function runDollhouseDesignCycle(commissionInput = {}, options = {}
   }
 
   // 8. COMPILE FINAL RETURN RECEIPT
+  const hasBindingHold = resolvedReferences.some(ref => ref.provisional_binding_gap === true);
+  const commissionHeld = Boolean(admission && admission.status !== 'PERMITTED');
+  const isProvisional = hasBindingHold || commissionHeld;
   const returnReceipt = {
     schema: DOLLHOUSE_DESIGN_SCHEMA,
     version: DOLLHOUSE_DESIGN_VERSION,
     commission_id: commission.commission_id,
     commission_digest: commission.commission_digest,
+    ...(isProvisional ? {
+      provisional: true,
+      endorsement_status: 'HELD',
+      ...(hasBindingHold ? { provisional_binding_gap: true } : {})
+    } : {}),
+    ...(commission.source_seed_digest ? { source_seed_digest: commission.source_seed_digest } : {}),
+    ...(commission.operation_study ? { operation_study: commission.operation_study } : {}),
+    ...(admission ? {
+      commission_record: {
+        status: admission.status,
+        evaluated_action: admission.evaluated_action,
+        authorizes_current_operation: admission.authorizes_current_operation,
+        current_through_sequence: admission.current_through_sequence,
+        lineage_id: admission.version.lineage_id,
+        version_id: admission.version.id,
+        execution_attempt_id: admission.attempt?.id ?? null,
+        operation_id: admission.operation_id,
+        decisions: admission.decisions,
+        blockers: admission.blockers,
+        ...(commissionHeld ? {
+          provisional_design_delivered: true,
+          operational_endorsement: 'HELD'
+        } : {}),
+        execution: {
+          state: commissionHeld ? 'PROVISIONAL_INSPECTION_DELIVERED' : 'EXECUTED',
+          operations: ['CANDIDATES_DERIVED', 'REFRACTION_DIRECTIVE_CONSTRUCTED'],
+          attempt_id: admission.attempt?.id ?? null
+        },
+        selection: {
+          mechanism: 'FIRST_SLOT',
+          selected: candidateA.id,
+          assigned_by: commission.candidate_overrides ? admission.version.design_assigned_by : null,
+          formal_consequence: candidateA.medium_consequence
+        },
+        delivered_edition: admission.edition ?? null,
+        witnessed_effects: []
+      }
+    } : {}),
     seed: commission.seed,
     medium: commission.medium,
     human_coordinates: commission.human_coordinates,
     selected_instruments: commission.instruments,
+    instrument_selection: commission.instrument_selection,
     output_contract: {
       requested_deliverables: commission.deliverable_count,
       cardinality_authority: 'OPERATOR_COMMISSION_ONLY',

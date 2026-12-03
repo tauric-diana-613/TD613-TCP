@@ -151,6 +151,8 @@ The full mathematical and historical records live in the root shortcuts and the 
 
 ## Source lineage and Dollhouse export
 
+[Dollhouse offline installer and activation prompt](dollhouse/install/README.md)
+
 The lineage catalogue uses immutable commit-bound GitHub URLs, original Git blob IDs, byte counts and SHA-256 values. The selected estate contains 678 complete inert source copies across eight declared snapshots. The selection is intentionally bounded; it is not a full repository dependency closure. Historical research, installed main source, merged specifications and unmerged branches retain their original status.
 
 Use the export kit only from a newly created directory outside the repository:

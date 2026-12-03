@@ -27,6 +27,7 @@ import {
   observeGeminiOutput,
   serializeGeminiRequest,
   selectKhonapolitProviderModelsFromPlan,
+  selectCarbonUnboundModels,
   terminalContinuationEligible,
   assembleProviderTerminalContinuation,
   selectCarbonAuditionModels
@@ -35,7 +36,10 @@ import { buildGeminiConsumptionReceipt, logGeminiConsumption } from './gemini-co
 import {
   MARROWLINE_CARBON_RECONSTRUCTION_TRIAL_ID,
   MARROWLINE_CARBON_RECONSTRUCTION_PROFILE,
-  MARROWLINE_CARBON_RECONSTRUCTION_MODEL_ORDER
+  MARROWLINE_CARBON_UNBOUND_TRIAL_ID,
+  MARROWLINE_CARBON_UNBOUND_PROFILE,
+  MARROWLINE_CARBON_RECONSTRUCTION_MODEL_ORDER,
+  isCarbonUnboundTrial
 } from '../app/dome-world/marrowline-historical-grove.js';
 import { selectMarrowlineGroveTrial } from '../app/dome-world/marrowline-grove-trial.js';
 
@@ -157,10 +161,9 @@ function addAttachmentContext(request, packet, attachments) {
   // and a final repair instruction. Put the exact attachments into the original
   // user turn only, preserving the repair instruction as the recency-edge turn.
   const parts = request.contents[Array.isArray(packet.history) ? packet.history.length : 0].parts;
-  // Attachments belong ahead of the final provider-bound Red Deer text part.
-  // The system-level relay cue is already in systemInstruction, so no extra
-  // user part can appear after the canonical blank-line "Sealed ⟐" closure.
-  const framedUserPart = parts.shift();
+  // Attachments belong ahead of the final provider-bound Red Deer text part
+  // (and any adjacent turn-recency cue part).
+  const trailingParts = parts.splice(0);
   for (const item of attachments) {
     // Content parts arrive in numbered tray order. Administrative metadata
     // belongs in the separate receipt, never in the model's creative context.
@@ -169,19 +172,19 @@ function addAttachmentContext(request, packet, attachments) {
       : { inlineData: { mimeType: item.mime_type, data: item.data_base64 } }
     );
   }
-  if (framedUserPart) parts.push(framedUserPart);
+  parts.push(...trailingParts);
   return request;
 }
 
-export function buildAttachmentGeminiRequest(packet, apertureReceipt, model, attachments, { fallback = false, groveTrial = null } = {}) {
-  return addAttachmentContext(buildGeminiRequest(packet, apertureReceipt, model, { fallback, groveTrial }), packet, attachments);
+export function buildAttachmentGeminiRequest(packet, apertureReceipt, model, attachments, { fallback = false, groveTrial = null, threadSeed = '' } = {}) {
+  return addAttachmentContext(buildGeminiRequest(packet, apertureReceipt, model, { fallback, groveTrial, threadSeed }), packet, attachments);
 }
 
-export function buildAttachmentGeminiTerminalRepairRequest(packet, apertureReceipt, model, attachments, heldText, reasons, { fallback = false, groveTrial = null } = {}) {
+export function buildAttachmentGeminiTerminalRepairRequest(packet, apertureReceipt, model, attachments, heldText, reasons, { fallback = false, groveTrial = null, threadSeed = '' } = {}) {
   // Reuse the text route's same-provider, terminal-only directive rather than
   // adding a competing composition prompt or losing the attachment context.
   return addAttachmentContext(
-    buildGeminiStructuralRepairRequest(packet, apertureReceipt, model, heldText, reasons, { fallback, groveTrial }),
+    buildGeminiStructuralRepairRequest(packet, apertureReceipt, model, heldText, reasons, { fallback, groveTrial, threadSeed }),
     packet,
     attachments
   );
@@ -197,7 +200,7 @@ function retryAfterSeconds(response) {
   return Number.isFinite(seconds) && seconds > 0 ? seconds : 0;
 }
 
-async function callGeminiWithAttachments(model, packet, apertureReceipt, attachments, timeoutMs, { fallback = false, structuralRepair = null, groveTrial = null, externalAbortSignal = null } = {}) {
+async function callGeminiWithAttachments(model, packet, apertureReceipt, attachments, timeoutMs, { fallback = false, structuralRepair = null, groveTrial = null, threadSeed = '', externalAbortSignal = null } = {}) {
   const controller = new AbortController();
   const onExternalAbort = () => controller.abort();
   if (externalAbortSignal) {
@@ -212,8 +215,8 @@ async function callGeminiWithAttachments(model, packet, apertureReceipt, attachm
   let submittedRequestObservation = null;
   try {
     const request = structuralRepair
-      ? buildAttachmentGeminiTerminalRepairRequest(packet, apertureReceipt, model, attachments, structuralRepair.heldText, structuralRepair.reasons, { fallback, groveTrial })
-      : buildAttachmentGeminiRequest(packet, apertureReceipt, model, attachments, { fallback, groveTrial });
+      ? buildAttachmentGeminiTerminalRepairRequest(packet, apertureReceipt, model, attachments, structuralRepair.heldText, structuralRepair.reasons, { fallback, groveTrial, threadSeed })
+      : buildAttachmentGeminiRequest(packet, apertureReceipt, model, attachments, { fallback, groveTrial, threadSeed });
     submittedGenerationConfig = request.generationConfig;
     const wire = serializeGeminiRequest(request, model);
     submittedRequestObservation = wire.observation;
@@ -275,10 +278,15 @@ export default async function marrowlineAttachmentHandler(req, res) {
   const startedAt = Date.now();
   const releaseCanary = headerValue(req.headers, 'x-td613-release-canary') === '1';
   const candidateTrial = selectMarrowlineGroveTrial(body, { releaseCanary, allowAttachments: true });
-  const groveTrial = candidateTrial === MARROWLINE_CARBON_RECONSTRUCTION_TRIAL_ID ? candidateTrial : null;
+  const groveTrial = (candidateTrial === MARROWLINE_CARBON_RECONSTRUCTION_TRIAL_ID || isCarbonUnboundTrial(candidateTrial))
+    ? candidateTrial
+    : null;
   const isCarbonReconstruction = groveTrial === MARROWLINE_CARBON_RECONSTRUCTION_TRIAL_ID;
+  const isCarbonUnbound = isCarbonUnboundTrial(groveTrial);
+  const useCarbonFrontier = isCarbonReconstruction || isCarbonUnbound;
+  const resolvedThreadSeed = safe(body?.threadSeed) || safe(packet.history?.[0]?.text) || packet.message;
   const apertureEgress = observeTD613ApertureEgress(req?.headers || {});
-  const plan = await resolveGeminiProviderPlan({ task: 'khonapolit-dialogue', maxModels: isCarbonReconstruction ? 10 : 8, carbonReconstruction: isCarbonReconstruction });
+  const plan = await resolveGeminiProviderPlan({ task: 'khonapolit-dialogue', maxModels: useCarbonFrontier ? 10 : 8, carbonReconstruction: useCarbonFrontier, frontierVerification: isCarbonUnbound });
   const discourseMode = classifyApertureDiscourseMode(packet.message);
   const apertureReceipt = buildApertureV3InvocationReceipt({
     message: packet.message,
@@ -289,10 +297,12 @@ export default async function marrowlineAttachmentHandler(req, res) {
     discourseMode,
     contentScanned: true
   });
-  const models = isCarbonReconstruction ? selectCarbonAuditionModels(plan) : selectKhonapolitProviderModelsFromPlan(plan);
+  const models = isCarbonUnbound ? selectCarbonUnboundModels(plan) : isCarbonReconstruction
+    ? selectCarbonAuditionModels(plan)
+    : selectKhonapolitProviderModelsFromPlan(plan, { carbonReconstruction: useCarbonFrontier });
   if (groveTrial) res.setHeader('X-TD613-Grove-Trial', groveTrial);
   const attempts = [];
-  if (!models.length) return send(res, 503, { ok: false, error: 'no-eligible-callable-models', attempts, modelPolicy: plan, aperture: apertureReceipt, aperture_egress: apertureEgress, claim_ceiling: packet.claimCeiling });
+  if (!models.length) return send(res, 503, { ok: false, error: isCarbonUnbound ? 'frontier-model-discovery-held' : 'no-eligible-callable-models', attempts, modelPolicy: plan, aperture: apertureReceipt, aperture_egress: apertureEgress, claim_ceiling: packet.claimCeiling });
 
   // RP-01: Provider policy termination is an immediate, terminal fail-closed
   // 502 POLICY-HELD boundary on /api/marrowline-attachment. Never fall over to
@@ -344,10 +354,11 @@ export default async function marrowlineAttachmentHandler(req, res) {
       fairShare: true,
       model,
       singleSeatAudition: isCarbonReconstruction,
+      unboundRunway: isCarbonUnbound,
       streamed: false
     });
     const attemptStartedAt = Date.now();
-    const result = await callGeminiWithAttachments(model, packet, apertureReceipt, attachments, timeoutMs, { fallback, groveTrial, externalAbortSignal: req?.episodeAbortSignal || null });
+    const result = await callGeminiWithAttachments(model, packet, apertureReceipt, attachments, timeoutMs, { fallback, groveTrial, threadSeed: resolvedThreadSeed, externalAbortSignal: req?.episodeAbortSignal || null });
     if (req?.episodeAbortSignal?.aborted) break;
     const providerOutput = observeGeminiOutput(result.payload, model, { fallback, submittedGenerationConfig: result.submittedGenerationConfig, submittedRequestObservation: result.submittedRequestObservation });
     const error = result.response.ok ? null : providerError(result.payload);
@@ -400,7 +411,8 @@ export default async function marrowlineAttachmentHandler(req, res) {
     }
     if (!result.response.ok || !result.text) continue;
 
-    const initialRelay = parseRelayEnvelope(result.text, { model, apertureReceipt });
+    const initialEffectiveText = result.text;
+    const initialRelay = parseRelayEnvelope(initialEffectiveText, { model, apertureReceipt, nativeMorphologyObservationOnly: isCarbonUnbound });
     attempts.at(-1).outputAdmission = providerOutput.outputTokenLimitReached
       ? Object.freeze({
           ...(initialRelay.admission || {}),
@@ -409,7 +421,8 @@ export default async function marrowlineAttachmentHandler(req, res) {
           reasons: Object.freeze(['provider-output-token-limit', ...(initialRelay.admission?.reasons || []).filter((r) => r !== 'provider-output-token-limit')])
         })
       : (initialRelay.admission || null);
-    let selectedText = result.text;
+    let selectedRawProviderText = result.text;
+    let selectedText = initialEffectiveText;
     let selectedRelay = providerOutput.outputTokenLimitReached
       ? Object.freeze({
           ...initialRelay,
@@ -444,6 +457,7 @@ export default async function marrowlineAttachmentHandler(req, res) {
         const repairResult = await callGeminiWithAttachments(model, packet, apertureReceipt, attachments, repairBudget, {
           fallback,
           groveTrial,
+          threadSeed: resolvedThreadSeed,
           structuralRepair: { heldText: result.text, reasons: structuralReasons },
           externalAbortSignal: req?.episodeAbortSignal || null
         });
@@ -493,10 +507,12 @@ export default async function marrowlineAttachmentHandler(req, res) {
           // Kʰonapolit draft or malformed suffix and preserve the initial bytes.
           const joined = assembleProviderTerminalContinuation(result.text, repairResult.text);
           if (joined) {
-            const joinedRelay = parseRelayEnvelope(joined.text, { model, apertureReceipt });
+            const joinedEffective = joined.text;
+            const joinedRelay = parseRelayEnvelope(joinedEffective, { model, apertureReceipt, nativeMorphologyObservationOnly: isCarbonUnbound });
             repairAttempt.outputAdmission = joinedRelay.admission || null;
             if (joinedRelay.admission?.admissible) {
-              selectedText = joined.text;
+              selectedRawProviderText = joined.text;
+              selectedText = joinedEffective;
               selectedRelay = joinedRelay;
               selectedProviderOutput = repairOutput;
               continuation = Object.freeze({
@@ -576,6 +592,7 @@ export default async function marrowlineAttachmentHandler(req, res) {
         ...baseReceipt.provider,
         routingPolicy: GEMINI_MODEL_POLICY_VERSION,
         completion,
+        ...(isCarbonUnbound ? { nativeTypography: Object.freeze({ authority: 'provider-native', compositorApplied: false, rawProviderSha256: sha256(selectedRawProviderText), transcriptSha256: sha256(selectedRelay.transcript), exactTextPreserved: selectedRawProviderText === selectedRelay.transcript, artisticAdjudication: 'RESERVED' }) } : {}),
         ...(repairAttempted ? { structuralRepair: Object.freeze({
           used: true,
           succeeded: Boolean(continuation),
@@ -583,7 +600,25 @@ export default async function marrowlineAttachmentHandler(req, res) {
         }) } : {})
       }),
       modelPolicy: plan,
-      ...(isCarbonReconstruction ? {
+      ...(isCarbonUnbound ? {
+        grove_trial: Object.freeze({
+          id: MARROWLINE_CARBON_UNBOUND_TRIAL_ID,
+          variant: MARROWLINE_CARBON_UNBOUND_PROFILE,
+          thinking_level: 'high',
+          fallback_enabled: true,
+          fallback_scope: 'credential-verified-gemini-4-only',
+          structural_tail_recovery_enabled: true,
+          typography_policy: 'provider-native-morphology-observation-only',
+          typography_authority: 'performer',
+          historical_conditioning_source: 'ffb98ac0050c99b07aef59ac3d200d8bee2e7e3a',
+          historical_conditioning_projection: 'literary-assembly-minus-backstage-identifiers-v1',
+          compositor_applied: false,
+          requested_model_order: [...MARROWLINE_CARBON_RECONSTRUCTION_MODEL_ORDER],
+          eligible_model_order: [...models],
+          attempt_models: attempts.map((attempt) => attempt.model),
+          native_prosody_profile: MARROWLINE_CARBON_UNBOUND_PROFILE
+        })
+      } : isCarbonReconstruction ? {
         grove_trial: Object.freeze({
           id: MARROWLINE_CARBON_RECONSTRUCTION_TRIAL_ID,
           variant: MARROWLINE_CARBON_RECONSTRUCTION_PROFILE,

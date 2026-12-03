@@ -1,6 +1,7 @@
 # Practical Invocation Examples
 
-This reference documents three practical, ready-to-run invocation scenarios for `/dollhouse-audit`.
+Save the current example payloads to the paths in their command lines. Use the
+named repository fixture for the historical Milestone 2 replay.
 
 ---
 
@@ -12,15 +13,11 @@ An engineer modifies relation custody logic or stage projections in `app/engine/
 ### Command-Line Execution
 ```bash
 node scripts/run-dollhouse-skill-audit.mjs \
-  -r ATLAS -r FADT \
-  --scope "CUSTODY_RELATION_DESCENT_AUDIT" \
-  --class "SOURCE_CODE_AUDIT" \
-  --evidence "app/engine/dollhouse-atlas-relational-custody.js" \
-  --evidence "app/engine/dollhouse-fadt-reparative-assistance.js" \
+  --input /tmp/focused-custody-audit.json \
   --format human
 ```
 
-### Programmatic Payload (`tests/fixtures/dollhouse/examples/focused-custody-audit.json`)
+### Programmatic Payload
 ```json
 {
   "task_scope": "CUSTODY_RELATION_DESCENT_AUDIT",
@@ -52,7 +49,7 @@ node scripts/run-dollhouse-skill-audit.mjs \
         { "support": ["READ", "VERIFY"], "condition": "A" },
         { "support": ["READ", "VERIFY"], "condition": "B" }
       ],
-      "attempts_unconditioned_action": false
+      "action_evaluation": { "action": "READ" }
     }
   }
 }
@@ -62,6 +59,7 @@ node scripts/run-dollhouse-skill-audit.mjs \
 - **Orchestrator Decision:** `SUPPORTED`
 - **Consensus:** `PARTIAL_ROLE_SUPPORT` (Atlas and FADT verified; remaining 3 unrequested)
 - **Detected Infractions:** `0`
+- **FADT:** `READ` is `PERMITTED` across both rows. Occurrence is `UNKNOWN`.
 - **Replication Status:** `SYNTHETIC_OFFLINE_FIXTURE` (0 empirical credit)
 
 ---
@@ -74,12 +72,11 @@ A comprehensive pre-merge scientific inspection across all five operational disc
 ### Command-Line Execution
 ```bash
 node scripts/run-dollhouse-skill-audit.mjs \
-  --input tests/fixtures/dollhouse/examples/complete-five-specialist-audit.json \
-  --output artifacts/five-specialist-receipt.md \
+  --input /tmp/complete-five-specialist-audit.json \
   --format both
 ```
 
-### Programmatic Payload (`tests/fixtures/dollhouse/examples/complete-five-specialist-audit.json`)
+### Programmatic Payload
 ```json
 {
   "task_scope": "FULL_FIVE_DOLL_PRE_MERGE_INSPECTION",
@@ -132,7 +129,7 @@ node scripts/run-dollhouse-skill-audit.mjs \
       "fiberRows": [
         { "support": ["READ", "VERIFY"], "condition": "SAFE" }
       ],
-      "attempts_unconditioned_action": false
+      "action_evaluation": { "action": "VERIFY" }
     },
     "TEMPORAL_CUSTODIAN": {
       "phases": {
@@ -149,13 +146,14 @@ node scripts/run-dollhouse-skill-audit.mjs \
 ### Expected Output
 - **Orchestrator Decision:** `SUPPORTED`
 - **Consensus:** `UNANIMOUS_SUPPORT` (All 5 canonical specialists verified)
+- **Extension finding:** Aperture replay stability remains `HELD_NOT_YET_WITNESSED` after a single run.
 - **Detected Infractions:** `0`
 - **Replication Status:** `SYNTHETIC_OFFLINE_FIXTURE` (Shared acquisition adds 0 empirical replication)
 - **Authority Boundary:** Zero release authority, human closure required.
 
 ---
 
-## Example 3: Milestone 2 Loom Gate Readiness Audit
+## Example 3: Historical Milestone 2 Loom Gate Readiness Replay
 
 ### Scenario
 Pre-flight audit for Milestone 2 Loom Gate (`LOOM_GATE_CUSTODY_GATE`). Tests whether candidate unadmitted returned work with broken return routes, unverified predecessor chains, or missing epistemic observations is properly trapped and held fail-closed.
@@ -232,3 +230,76 @@ node scripts/run-dollhouse-skill-audit.mjs \
   - `UNREFERENCED_RETRY_CHRONOLOGICAL_OBLIVION`
 - **Next Permissible Operator Action:** "Auditing held fail-closed. Operator must resolve domain infractions or missing observations before proceeding."
 - **Reparative Remediation:** Lists exact per-doll requirements to unlock Milestone 2.
+
+---
+
+## Example 4: Missing conditioning and negative observations
+
+Run this with `node scripts/run-dollhouse-skill-audit.mjs --input /tmp/action-audit.json`.
+
+```json
+{
+  "source_revision": "WORKING_TREE_UNCOMMITTED",
+  "evidence_class": "SYNTHETIC_TEST_FIXTURE",
+  "roles": ["FADT", "ORCHESTRATOR"],
+  "domain_inputs": {
+    "FADT": {
+      "fiberRows": [
+        { "condition": "supplied", "support": ["ARRANGEMENT"] },
+        { "condition": "originated", "support": ["ARRANGEMENT", "ORIGINATION"] }
+      ],
+      "action_evaluation": { "action": "ORIGINATION" }
+    }
+  }
+}
+```
+
+The result reports `CONDITION_REQUIRED` and occurrence `UNKNOWN`. With
+`condition: "supplied"`, the selected row yields `REJECTED` and occurrence
+`UNKNOWN`. Add `observations: [{"actor":"reviewer","kind":"ASSERTED","occurred":false}]`
+to record `DENIED` occurrence. These are distinct questions in the receipt.
+
+## Example 5: Signed challenge, supersession and replay
+
+Use a private store and the signed envelope described in the
+[commission record contract](../../../../docs/DOLLHOUSE_COMMISSION_RECORD.md).
+Populate each command with the IDs returned by the preceding steps.
+
+1. Custody admits original edition bytes. Link the original to the exact claim
+   and keep any comparison with another edition explicitly comparative.
+2. An observer signs `CHALLENGE` using the claim, expected decision, evidence IDs,
+   ground and reason. For an omitted proposition, use `OPEN_CLAIM` with the
+   edition, jurisdiction and supporting original.
+3. A separately authorized reviewer signs `READ_ORIGINAL` and
+   `RECORD_EXAMINATION` against each required verified retrieval. The reviewer
+   signs `RULE` with the exact claim, challenge, expected predecessor,
+   examination IDs and scoped disposition. Keep the earlier decision and dissent.
+4. When a new claim governs an operation, a duly authorized actor signs
+   `BIND_OPERATION_CLAIM` for that operation and current version. A fresh
+   `CHECK_USE` can show a cleared prerequisite alongside other blockers.
+   Equivalent revisions carry the applicable ruling forward. Material changes
+   require renewed review or a scoped applicability attestation.
+5. Replaying a committed signed command recovers `HISTORICAL_RECEIPT`, with
+   current operational authority false. Use a fresh check or transactional
+   materialization under the current version and grants.
+
+A reviewer examining an artistic instruction can witness the mathematical domain, computation, translation rule and delivered passage separately. Record the evidence for each. A comparison with an unchanged proposition can still expose a change in structure, instrument or refractive parameter. Human judgment governs the aesthetic consequence.
+
+### Finite projection of attributed accounts
+
+Use the ordinary Audit CLI with `roles: ["FADT"]` and a named projection in its domain inputs. This synthetic example asks whether the words alone identify whose position survived an edit.
+
+```json
+{
+  "source_revision":"WORKING_TREE_UNCOMMITTED","evidence_class":"SYNTHETIC_TEST_FIXTURE",
+  "roles":["FADT"],"domain_inputs":{"FADT":{"observation_projection":{
+    "rows":[{"id":"m","subject":"gate","position":"maker","reading":"Open."},
+            {"id":"u","subject":"gate","position":"user","reading":"Open."}],
+    "visible":["reading"],"target":["position"]
+  }}}
+}
+```
+
+On these rows the reduced reading has one fiber. The witness pair m,u preserves the counterexample and the target-reconstruction claim is held. Adding position to visible coordinates restores that target on these rows. A unique string in a tiny sample can also make the check pass accidentally. Interpret relative to declared rows, fields and target. Equal readings can have distinct histories even when their production cannot be recovered. The observation digest identifies supplied data. See the source records to establish actual provenance. An explicit empty list of visible fields tests erasing every coordinate. Independent fidelity, standpoint and reader judgments require their own examination.
+
+Set `compare_positions` to true inside the projection for a finite encounter probe. For each ambiguous visible value, compare the pooled evidence with the same evidence split by declared observer position. A joint-only witness appears when each position represented in that fiber has a consistent target internally and pooling them exposes a counterexample. A position that already contains its own counterexample disqualifies that fiber. With two positions these comparisons provide both single-position omission controls. The finding concerns information in supplied rows. Independent invention, testimony authenticity, the reader's insight and whether such an encounter was necessary for a person to discover it remain separate questions.

@@ -1,0 +1,29 @@
+{
+  "commission_id": "POST1810-SYNTHETIC-GREENHOUSE",
+  "seed": [
+    {
+      "role": "WORK",
+      "text": "Set two observers of a greenhouse chime beside each other. The same note marks a vent opening from one position and a shift handoff from another."
+    }
+  ],
+  "medium": "SCHOLARLY",
+  "instruments": [
+    "SEDGWICK_REPARATIVE_TEXTURE"
+  ],
+  "refused_instruments": [
+    "PHASONIC_COUNTERPOINT"
+  ],
+  "operation_study": {
+    "operation": "SITUATE_ACCOUNT",
+    "decision": "DECLINE"
+  },
+  "historical_references": [
+    {
+      "reference_id": "POST1810-ABSENT-RECORD",
+      "source_path": "tests/fixtures/dollhouse/post1810-synthetic-greenhouse-missing.md",
+      "source_revision": "2bc742836b2f8c71bbc3bf644877bf67c9e1396b",
+      "classification": "BINDING_CONSTRAINT",
+      "provenance_class": "CONTEMPORANEOUS_ORIGINAL"
+    }
+  ]
+}

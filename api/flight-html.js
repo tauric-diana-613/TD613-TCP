@@ -1,5 +1,4 @@
 import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 
 const VERSION = 'pr138-flight-android-swipe-smooth/v1';
 const CLIPBOARD_ASSET_SOURCE = '/safe-harbor/td613-flight-clipboard-fidelity.js?v=20260722-desktop-linebreak-v1';
@@ -170,8 +169,8 @@ function inject(html = '', active = false) {
 export default async function handler(req, res) {
   const active = isAndroidRequest(req);
   try {
-    const filePath = path.join(process.cwd(), 'app', 'safe-harbor', 'td613-flight.html');
-    const html = await readFile(filePath, 'utf8');
+    // Literal module-relative dependency for Vercel's Node file tracer.
+    const html = await readFile(new URL('../app/safe-harbor/td613-flight.html', import.meta.url), 'utf8');
     setHeaders(res, active);
     return res.status(200).send(inject(html, active));
   } catch (error) {

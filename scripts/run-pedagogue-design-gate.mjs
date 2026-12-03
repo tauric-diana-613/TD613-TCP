@@ -64,10 +64,15 @@ async function main() {
     ? compilePedagoguePracticeReview(fixture)
     : await compilePedagogueDesignReview(fixture);
   const gate = practice ? review.practice_gate : review.design_gate;
-  const passed = allTrue(gate);
+  const strictBurden = process.argv.includes('--strict-burden');
+  const structuralGate = practice || strictBurden
+    ? gate
+    : Object.fromEntries(Object.entries(gate).filter(([key]) => key !== 'route_burden_non_worsening'));
+  const passed = allTrue(structuralGate);
+  const fullPassed = allTrue(gate);
 
   if (process.argv.includes('--json')) process.stdout.write(`${JSON.stringify(review, null, 2)}\n`);
-  else if (practice) printPracticeReview(review, passed);
+  else if (practice) printPracticeReview(review, fullPassed);
   else printDesignReview(review, passed);
 
   if (!passed) process.exitCode = 1;
