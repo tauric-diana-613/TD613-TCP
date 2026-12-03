@@ -77,6 +77,19 @@ try{
    // its first frame, rather than toggling a live ambient clock after boot.
    await page.waitForFunction(()=>document.querySelector('#marrowlineLivingGeometry')?.dataset.pendingFrames==='0');
    assert.equal(posts,0);
+   // Fresh browser context: direct access on desktop and mobile without stored issuance.
+   assert.equal(await page.evaluate(()=>Boolean(localStorage.getItem('TD613_FLIGHT_SHI')||sessionStorage.getItem('TD613_FLIGHT_SHI'))),false);
+   if(posture.startsWith('mobile')){
+     await page.locator('.mobile-dock [data-mobile-target="receiptPanel"]').click();
+   } else {
+     await page.locator('#marrowlineDesktopToolTabs [data-target="receiptPanel"]').click();
+   }
+   assert.equal(await page.locator('#marrowlineReceiptContent').isVisible(),true,'fresh Receipts open without SHI');
+   assert.equal(await page.locator('#marrowlineReceiptGate,#marrowlineReceiptShi,#marrowlineReceiptUnlock,#marrowlineReceiptGateStatus,#marrowlineReceiptLock').count(),0);
+   assert.match(await page.locator('#khonapolitReceipt').textContent(),/Awaiting a return|No provider return/);
+   assert.equal(await page.locator('#sealLastResponse').isEnabled(),false);
+   assert.equal(posts,0,'receipt inspection makes no provider request');
+   if(posture.startsWith('mobile')) await page.locator('.mobile-dock [data-mobile-target="speakingPanel"]').click();
    assert.equal(await page.locator('#khonapolitWaive').isChecked(),false,'ordinary workspace starts unissued with advanced issuance asleep');
    assert.equal(await page.locator('#khonapolitMessages').evaluate(e=>e.scrollTop),0,'welcome remains at the top');
    assert.equal(await page.locator('#speakingPanel .vessel-head [data-living-target="invocationPanel"]').count(),0,
@@ -323,9 +336,7 @@ try{
 
    if(posture.startsWith('mobile')){
     await page.locator('.mobile-dock [data-mobile-target="receiptPanel"]').click();
-    await page.locator('#marrowlineReceiptShi').fill('TD613-SH-9B07D8B-ABCDEF12');
-    await page.locator('#marrowlineReceiptUnlock').click();
-    assert.equal(await page.locator('#marrowlineReceiptProtected').isVisible(),true,'local format membrane allows operator receipt inspection');
+    assert.equal(await page.locator('#marrowlineReceiptContent').isVisible(),true,'generated receipt remains directly accessible');
     assert.equal(await page.locator('#receiptPanel .receipt-capture-details').evaluate(el=>el.open),false,'advanced capture starts folded');
     const toolbar=await page.locator('#receiptPanel .receipt-toolbar').boundingBox();
     const technical=await page.locator('#khonapolitReceipt').boundingBox();
