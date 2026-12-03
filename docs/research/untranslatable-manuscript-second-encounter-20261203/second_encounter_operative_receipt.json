@@ -1,0 +1,173 @@
+{
+  "schema": "td613.untranslatable.operative-envelope-runtime/v0.2",
+  "source_revision": "ed647bee04f91f9014f79e4aa049e0257247e5eb",
+  "all_assertions_passed": true,
+  "witnesses": {
+    "controlled_extraction_vs_edition": {
+      "epistemic_class": "WITNESSED_OPERATIVE_CONSEQUENCE",
+      "original_md_layers": [
+        "UTF8_PROSE_LAYER",
+        "HEADING_HIERARCHY_LAYER",
+        "CODE_FENCE_LAYER",
+        "MATH_NOTATION_LAYER"
+      ],
+      "pdf_extract_layers": [
+        "UTF8_PROSE_LAYER"
+      ],
+      "edition_v2_layers": [
+        "UTF8_PROSE_LAYER",
+        "HEADING_HIERARCHY_LAYER",
+        "CODE_FENCE_LAYER",
+        "MATH_NOTATION_LAYER"
+      ],
+      "original_vm_witness": {
+        "bounded": true,
+        "margin": 0.45
+      },
+      "edition_v2_vm_witness": {
+        "bounded": false,
+        "margin": -0.1
+      },
+      "pdf_extract_code_probe": "HELD_CAPABILITY_ABSENT",
+      "flat_projection_loss_receipt": {
+        "projection": "FLAT_TEXT_UTF8",
+        "status": "LOSSY_PROJECTION_COMPLETED",
+        "source_sha256": "e992826d96e927d11614702e7962b3196763516f2a05033e4f4429cfaff28540",
+        "projected_sha256": "c7c71fe4faf169c10bb9004072d2f2c9813a7015fb80487f8ff22d670816bdca",
+        "raw_chars": 385,
+        "projected_chars": 235,
+        "char_retention_ratio": 0.6104,
+        "discarded_layers": [
+          "HEADING_HIERARCHY_LAYER",
+          "CODE_FENCE_LAYER",
+          "MATH_NOTATION_LAYER"
+        ],
+        "discarded_capabilities": [
+          "heading_tree_navigation",
+          "code_block_isolation",
+          "math_span_extraction"
+        ]
+      },
+      "finding": "Extraction artifact strips CODE_FENCE_LAYER, HEADING_HIERARCHY_LAYER, and MATH_NOTATION_LAYER (making code_block_isolation HELD_CAPABILITY_ABSENT); genuine edition change preserves all 4 layers while flipping executed VM stability witness from bounded:true (+0.45) to bounded:false (-0.10)."
+    },
+    "real_local_heterogeneous_objects": {
+      "epistemic_class": "WITNESSED_OPERATIVE_CONSEQUENCE",
+      "esm_vixen_bias_grain": {
+        "sha16": "68a91af04101cb55",
+        "probe": {
+          "probe_id": "bounded_readonly_execution",
+          "outcome": "WITNESSED",
+          "export_keys": [
+            "BIAS_GRAIN_CONTRACT",
+            "buildGrainCorpus",
+            "composeBiasGrain",
+            "renderBiasGrainSVG",
+            "withEstateAnswer"
+          ],
+          "contract_schema": "td613.vixen.bias-grain/v1"
+        },
+        "flat_char_retention": 0.5621,
+        "bridge_native": "BRIDGE_ADMITTED_BOUNDED",
+        "bridge_after_flat_loss": "REQUIRED_CAPABILITY_IN_LOSS_RECEIPT",
+        "bridge_context_mismatch": "CONTEXT_PIN_MISMATCH"
+      },
+      "svg_bias_draft": {
+        "sha16": "90e5169f2e279a43",
+        "probe": {
+          "probe_id": "vector_geometry_probe",
+          "outcome": "WITNESSED",
+          "viewBox": "0 0 1200 420",
+          "path_count": 157,
+          "flat_text_chars_surviving": 802,
+          "raw_svg_bytes": 115849
+        },
+        "flat_char_retention": 0.0069,
+        "discarded_layers": [
+          "SVG_VECTOR_GEOMETRY"
+        ]
+      },
+      "json_shard3": {
+        "sha16": "1d19290125fd65bc",
+        "probe": {
+          "probe_id": "json_keyed_lookup",
+          "outcome": "WITNESSED",
+          "schema": "td613.vixen.experiment-a-corpus-shard/v1",
+          "source_record_count": 7
+        }
+      }
+    },
+    "lawful_reference_only": {
+      "epistemic_class": "WITNESSED_OPERATIVE_CONSEQUENCE",
+      "custody_state": "REFERENCE_REGISTERED_ONLY",
+      "body_rights_state": "HELD_RIGHTS_AND_SOURCE_READBACK",
+      "bridge_attempt": {
+        "bridge_verified": false,
+        "verdict": "HOLD_CROSS_INSTRUMENT_BRIDGE_FAILED",
+        "reason": "NO_BYTES_ACQUIRED_REFERENCE_ONLY",
+        "target_instrument": "BIAS_GRAIN"
+      }
+    },
+    "unforeseen_binary_witness": {
+      "epistemic_class": "WITNESSED_OPERATIVE_CONSEQUENCE",
+      "status": "PROVISIONAL_HOLD",
+      "original_binary_sha256": "62917d3173e8e363244ed7db7d915e231aaa642e6522e0f9ad27dfce58f77852",
+      "deficit": {
+        "code": "DEFICIT_DETECTED_UNREGISTERED_FORMAT",
+        "magic_hex": "5444363133000100",
+        "entropy_bits_per_byte": 3.9193,
+        "reason": "No registered structural adapter matches sniffed binary magic header."
+      },
+      "raw_probe": {
+        "probe_id": "raw_header_entropy_probe",
+        "outcome": "WITNESSED_RAW_BYTES_ONLY",
+        "magic_hex": "5444363133000100",
+        "entropy": 3.9193,
+        "semantic_affordances_discovered": false
+      },
+      "unknown_capability_probe": {
+        "probe_id": "unforeseen_native_affordance",
+        "outcome": "HELD_UNKNOWN_CAPABILITY",
+        "witnessed": false,
+        "preservation_pct": null
+      },
+      "flat_projection_attempt": {
+        "projection": "FLAT_TEXT_UTF8",
+        "status": "REFUSED_NON_UTF8_BINARY",
+        "discarded_layers": [
+          "RAW_BINARY_BYTES"
+        ],
+        "discarded_capabilities": [
+          "raw_header_entropy_probe",
+          "unforeseen_native_affordance"
+        ]
+      },
+      "bridge_attempt": {
+        "bridge_verified": false,
+        "verdict": "HOLD_CROSS_INSTRUMENT_BRIDGE_FAILED",
+        "reason": "UNVERIFIED_PROVISIONAL_OBJECT_GAMMA_NONEMPTY",
+        "target_instrument": "BIAS_GRAIN"
+      }
+    },
+    "adversarial_polyglot_falsifier": {
+      "epistemic_class": "WITNESSED_OPERATIVE_CONSEQUENCE",
+      "status": "HELD_MODALITY_CONFLICT",
+      "modality_conflict": {
+        "code": "DECLARED_VS_SNIFFED_CONFLICT",
+        "declared_kind": "PLAIN_TEXT",
+        "sniffed_kind": "JSON_DATA"
+      },
+      "bridge_attempt": {
+        "bridge_verified": false,
+        "verdict": "HOLD_CROSS_INSTRUMENT_BRIDGE_FAILED",
+        "reason": "DECLARED_VS_SNIFFED_CONFLICT",
+        "conflict": {
+          "code": "DECLARED_VS_SNIFFED_CONFLICT",
+          "declared_kind": "PLAIN_TEXT",
+          "sniffed_kind": "JSON_DATA"
+        },
+        "target_instrument": "JSON_VALIDATOR"
+      },
+      "architectural_revision_forced": "First Edition Envelope lacked declared-vs-sniffed conflict detection; adversarial polyglot forced fail-closed HELD_MODALITY_CONFLICT before any bridge admission."
+    }
+  }
+}

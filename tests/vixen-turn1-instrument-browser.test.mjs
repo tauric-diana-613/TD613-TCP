@@ -32,7 +32,8 @@ try {
   await page.locator('#view-works:not([hidden])').waitFor({ timeout: 10000 });
 
   // 2. Works Sorting (filename, date, author + unresolved notice), Markdown inline image & PDF .extracted.txt truthfulness
-  assert.ok((await page.locator('#worksListContainer .work-received-filenames').count()) === 32);
+  const workCount = await page.locator('#worksListContainer .work-received-filenames').count();
+  assert.ok(workCount === 32 || workCount === 39, `Expected 32 baseline or 39 hydrated Works, got ${workCount}`);
   await page.locator('#workSortSelect').selectOption('filename');
   const firstFilename = await page.locator('#worksListContainer .work-received-filenames').first().innerText();
   assert.match(firstFilename, /^1\+1=3\.md/i);
@@ -40,12 +41,12 @@ try {
   await page.locator('#workSortSelect').selectOption('date');
   await page.locator('#workSortNotice:not([hidden])').waitFor({ timeout: 5000 });
   assert.match(await page.locator('#workSortNotice').innerText(), /CHRONOLOGY_UNRESOLVED/i);
+  await page.locator('#workSortOrderBtn').click();
+  const firstDescDateNum = await page.locator('#worksListContainer .record-num').first().innerText();
+  assert.equal(firstDescDateNum.trim(), String(workCount), `Descending unresolved date sort must preserve deterministic catalogue #${workCount} first`);
+  await page.locator('#workSortOrderBtn').click();
   await page.locator('#workSortSelect').selectOption('author');
   assert.match(await page.locator('#workSortNotice').innerText(), /UNRESOLVED/i);
-  await page.locator('#workSortOrderBtn').click();
-  const firstDescNum = await page.locator('#worksListContainer .record-num').first().innerText();
-  assert.equal(firstDescNum.trim(), '32', 'Descending unresolved sort must preserve deterministic catalogue #32 first');
-  await page.locator('#workSortOrderBtn').click();
 
   // Select Work #02 Algedonic Systems (.pdf + .md pair): verify PDF downloads as .extracted.txt, never .pdf
   await page.locator('#worksListContainer [data-select-work="emwork_085223e721130117f5510975"]').click();
@@ -116,6 +117,7 @@ try {
     await humanHit.waitFor({ state: 'visible', timeout: 10000 });
     await page.locator('#podiumDoorHuman').focus();
     await page.waitForFunction(() => document.getElementById('bcThresholdPortal')?.dataset.activeDoor === 'human', null, { timeout: 10000 });
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     const initial = await humanHit.getAttribute('d');
     await page.locator('#podiumDoorAi').focus();
     await page.waitForFunction(d => {

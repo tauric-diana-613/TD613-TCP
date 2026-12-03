@@ -36,7 +36,7 @@ export const STAGE_ROLES=Object.freeze({
 });
 
 const ISSUED_PERFORMERS=new WeakSet();
-const SOURCE_WORK_ID=/^emwork_[0-9a-f]{24}$/;
+const SOURCE_WORK_ID=/^(?:emwork_[0-9a-f]{24}|vixwork_[0-9a-f]{12})$/;
 const OBSERVATION_EVENTS=new Set([
  'INSPECT_WORK','VIXEN_WORK_SELECTED','MANIFESTATION_COMPARISON_OPENED',
  'VIXEN_METADATA_OBSERVED','HUMAN_QUESTION_OPENED','UNPENALIZED_REST',
@@ -62,7 +62,7 @@ const AUTHORITY_DENIED=new Set([
 export function castVixenPerformer(work,corpus){
   if(!work||typeof work.work_id!=='string'||!work.work_id.trim())
     throw new TypeError('PERFORMER_WORK_ID_REQUIRED');
-  if(!Array.isArray(corpus?.works)||corpus.works.length!==32)
+  if(!Array.isArray(corpus?.works)||corpus.works.length!==39)
     throw new TypeError('PERFORMER_SOURCE_ROSTER_REQUIRED');
   // A caller-supplied 32-record array cannot declare Performer custody.
   // Compare every recorded Work coordinate with the pinned local snapshot.

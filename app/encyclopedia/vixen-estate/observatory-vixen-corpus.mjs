@@ -51,7 +51,7 @@ export function buildVixenLaboratories(corpus){
  ensure(corpus&&Array.isArray(corpus.formula_folios)&&corpus.formula_folios.length===22,
   'VIXEN_22_CANONICAL_FOLIOS_REQUIRED');
  auditVixenFolioCensus(corpus);
- ensure(Array.isArray(corpus.works)&&corpus.works.length===32,'VIXEN_32_WORKS_REQUIRED');
+ ensure(Array.isArray(corpus.works)&&corpus.works.length===39,'VIXEN_39_WORKS_REQUIRED');
  ensure(Array.isArray(corpus.instruments)&&corpus.instruments.length===21,'VIXEN_21_PROTOCOLS_REQUIRED');
  ensure(Array.isArray(corpus.giveback_tracks)&&corpus.giveback_tracks.length===6,
   'VIXEN_SIX_PROSPECTIVE_TRACKS_REQUIRED');

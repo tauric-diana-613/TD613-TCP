@@ -111,9 +111,9 @@ export async function runNativeVixenWendbineTransfer({repoRoot=process.cwd(),wor
  const m=html.match(/<script[^>]*id="vixen-corpus-bundle"[^>]*>([\s\S]*?)<\/script>/);
  assert(m,'HELD_ORIGINAL_VIXEN_CORPUS_MISSING');
  const corpus=JSON.parse(m[1]);
- assert(corpus.works?.length===32&&corpus.works.reduce((n,w)=>n+(w.linked_sources||[]).length,0)===53,
-  'HELD_VIXEN_CORPUS_CENSUS_DRIFT');
  const reader=await import(pathToFileURL(resolve(sourceRoot,'vixen-estate','corpus-experiment-a.mjs')).href);
+ const census=reader.classifyVixenCorpusCensus(corpus);
+ assert(census.qualified&&census.baseline32Intact,'HELD_VIXEN_CORPUS_CENSUS_DRIFT');
  assert(typeof reader.loadExperimentABodyBySourceId==='function','HELD_VIXEN_SOURCE_READER_MISSING');
  const proofs=[],documents=[];
  for(const workId of work_ids){

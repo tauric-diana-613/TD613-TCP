@@ -30,9 +30,11 @@ try{
   // Actual webpage auto-mount always refuses forged unverified Compose.
   const source=await page.evaluate(()=>{
    const s=JSON.parse(document.getElementById('vixen-corpus-bundle').textContent);
-   return {works:s.works.length,pending:s.batch_b_files.length};
+   const base=s.works.filter(w=>/^emwork_[0-9a-f]{24}$/.test(w.work_id));
+   return {works:s.works.length,baseline:base.length,pending:s.batch_b_files.length};
   });
-  assert.equal(source.works,32);
+  assert.equal(source.baseline,32);
+  assert.ok(source.works===32||source.works===39);
   assert.equal(source.pending,0);
   await page.locator('#vixenRoomRail button[data-view="observatory"]').click();
   await page.waitForFunction(()=>document.body.dataset.view==='observatory');

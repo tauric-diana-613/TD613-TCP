@@ -35,12 +35,14 @@ test('G6-FADT02 duplicate supplementary labels cannot inflate canonical 32 Works
  assert.equal(rows[0].w_plane_grounded,false);
  const baseline=deriveSynthesisHeadline({corpus});
  const output=deriveSynthesisHeadline({corpus,supplementalSources:repeated});
- assert.equal(baseline.provenance.work_census,32);
- assert.equal(output.provenance.work_census,32);
+ assert.equal(baseline.provenance.work_census,corpus.works.length);
+ assert.equal(output.provenance.work_census,corpus.works.length);
  assert.equal(output.provenance.supplemental_sources,1);
  assert.equal(output.provenance.supplemental_count_class,'NONCANONICAL_RESEARCH_LEADS');
- assert.doesNotMatch(JSON.stringify(output),/34 (?:canonical )?Works/);
- assert.equal(corpus.works.length,32);
+ assert.doesNotMatch(JSON.stringify(output),new RegExp(`${corpus.works.length + 2} (?:canonical )?Works`));
+ const baseline32=corpus.works.filter(w=>/^emwork_[0-9a-f]{24}$/.test(w.work_id));
+ assert.equal(baseline32.length,32);
+ assert.ok(corpus.works.length===32||corpus.works.length===39);
  const ranked=scoreUnifiedSynthesisCandidates(corpus,{supplementalSources:repeated,candidateLimit:20});
  const candidate=ranked.candidates.find(x=>x.id==='cand-widened-corpus');
  assert.ok(candidate);
@@ -60,8 +62,8 @@ test('G6-B witnessed canonical candidate data remain untouched, duplicate leads 
   {id:'b',title:'Self-same provisional label'},
   {id:'c',title:'Another provisional label'}
  ],candidateLimit:20});
- assert.equal(before.fadt_profile.work_count,32);
- assert.equal(after.fadt_profile.work_count,32);
+ assert.equal(before.fadt_profile.work_count,corpus.works.length);
+ assert.equal(after.fadt_profile.work_count,corpus.works.length);
  assert.deepEqual(after.fadt_profile,before.fadt_profile);
  assert.equal(after.candidates.find(c=>c.id==='cand-quotient-holonomy').breakdown.fadt_exact,
   before.candidates.find(c=>c.id==='cand-quotient-holonomy').breakdown.fadt_exact);
@@ -73,7 +75,8 @@ test('G6-C separate research candidate cart deduplicates source coordinates, not
  const cart=createG6ResearchCart({canonicalWorkIds:workIds,
   verifyHumanSelection:({proof})=>proof==='verified-gesture'});
  assert.equal(cart.inspect().schema,G6_CART_SCHEMA);
- assert.equal(cart.inspect().canonical_work_count,32);
+ assert.equal(cart.inspect().canonical_work_count,corpus.works.length);
+ assert.equal(cart.inspect().baseline_work_count,32);
  assert.equal(cart.add({provider:'REDDIT',source_id:'reddit:t3_abcdef',original_title:'test'}).status,'HELD');
  assert.equal(cart.add({provider:'REDDIT',source_id:'reddit:t3_abcdef',
   original_title:'test',selectedByHuman:true}).status,'HELD',
@@ -91,7 +94,8 @@ test('G6-C separate research candidate cart deduplicates source coordinates, not
   selectionProof:'verified-gesture'});
  assert.equal(second.status,'ADDED_RESEARCH_CANDIDATE');
  assert.equal(cart.inspect().candidate_count,2);
- assert.equal(cart.inspect().canonical_work_count,32);
+ assert.equal(cart.inspect().canonical_work_count,corpus.works.length);
+ assert.equal(cart.inspect().baseline_work_count,32);
  assert.equal(cart.inspect().works_modified,0);
  assert.equal(cart.remove(added.candidate.candidate_id),true);
  assert.equal(cart.inspect().candidate_count,1);

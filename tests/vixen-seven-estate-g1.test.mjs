@@ -15,7 +15,9 @@ const html=readFileSync(fileURLToPath(new URL('../app/encyclopedia/vix-cyb.html'
 const raw=html.match(/<script[^>]*id="vixen-corpus-bundle"[^>]*>([\s\S]*?)<\/script>/);
 assert(raw,'Original Vixen corpus must be present for G1 tests');
 const corpus=JSON.parse(raw[1]);
-assert.equal(corpus.works.length,32);
+const baseline32=corpus.works.filter(w=>/^emwork_[0-9a-f]{24}$/.test(w.work_id));
+assert.equal(baseline32.length,32,'Historical 32-Work baseline must remain intact');
+assert.ok(corpus.works.length===32||corpus.works.length===39,'Corpus must be qualified 32-Work baseline or hydrated 39-Work cohort');
 assert.equal(corpus.instruments.length,21);
 const deferred=()=>{
   let resolve,reject;

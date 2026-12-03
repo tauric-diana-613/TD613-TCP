@@ -40,7 +40,7 @@ jobs:
     name: Vixen source-bound engineering qualification
     if: >-
       (github.event_name == 'pull_request' &&
-       (github.head_ref == 'research/vixen-dual-estate-encyclopedia-20261108' || startsWith(github.head_ref, 'fix/vixen-oop-product-') || startsWith(github.head_ref, 'fix/vixen-prehydration-redpens-') || startsWith(github.head_ref, 'fix/vixen-opera-surface-'))) ||
+       (github.head_ref == 'research/vixen-dual-estate-encyclopedia-20261108' || startsWith(github.head_ref, 'research/vixen-bias-grain-') || startsWith(github.head_ref, 'fix/vixen-oop-product-') || startsWith(github.head_ref, 'fix/vixen-prehydration-redpens-') || startsWith(github.head_ref, 'fix/vixen-opera-surface-'))) ||
       (github.event_name == 'workflow_dispatch' && inputs.mode == 'vixen-qualification')
     runs-on: ubuntu-24.04
     timeout-minutes: 85
@@ -82,7 +82,7 @@ jobs:
           TD613_EM_ARCHIVE_CHECKOUT="$RUNNER_TEMP/vixen-historical" node scripts/verify-vixen-historical-negative-controls.mjs > "$RUNNER_TEMP/vixen-historical-negatives.json"
       - name: Source-first desktop geometry
         env:
-          VIXEN_CAPTURE_SCROLL_GALLERY: ${{ github.event_name == 'pull_request' && github.head_ref == 'research/vixen-dual-estate-encyclopedia-20261108' && '0' || '1' }}
+          VIXEN_CAPTURE_SCROLL_GALLERY: ${{ github.event_name == 'pull_request' && (github.head_ref == 'research/vixen-dual-estate-encyclopedia-20261108' || startsWith(github.head_ref, 'research/vixen-bias-grain-')) && '0' || '1' }}
         run: npm run test:vixen:browser
       - name: Dedicated iPhone first frame
         run: node scripts/run-vixen-browser-tests.mjs tests/vixen-mobile-frontispiece-witness.mjs
@@ -97,7 +97,7 @@ jobs:
       # The operator elected human preview testing after the last complete gallery.
       # Keep all named release-gate assertions; replay exhaustive images on demand.
       - name: Capture complete desktop and mobile scroll witnesses
-        if: ${{ !(github.event_name == 'pull_request' && github.head_ref == 'research/vixen-dual-estate-encyclopedia-20261108') }}
+        if: ${{ !(github.event_name == 'pull_request' && (github.head_ref == 'research/vixen-dual-estate-encyclopedia-20261108' || startsWith(github.head_ref, 'research/vixen-bias-grain-'))) }}
         run: node scripts/run-vixen-browser-tests.mjs tests/vixen-full-surface-witness.mjs
       - name: Historical before/after manuscript gallery (explicit qualification)
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'vixen-qualification' }}

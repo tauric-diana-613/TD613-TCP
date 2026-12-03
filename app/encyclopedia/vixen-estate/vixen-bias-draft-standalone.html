@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vixen · The Bias Draft (Standalone Opus Instrument)</title>
+<link rel="stylesheet" href="./vixen-bias-cut-couture.css">
+<style>
+  body{margin:0;padding:28px;background:#0a0b0d;color:#f4f1ea;font-family:system-ui,-apple-system,sans-serif}
+  main{max-width:1240px;margin:0 auto}
+  h1{font:400 26px/1.15 Georgia,serif;margin:0 0 6px}
+  p.sub{margin:0 0 18px;color:#b8bcc2;font-size:13px}
+  .controls{display:flex;gap:10px;align-items:center;margin:14px 0 0;flex-wrap:wrap}
+  .controls button,.controls label{font:500 12px/1.2 ui-monospace,monospace;color:#f4f1ea;background:#161b20;border:1px solid rgba(207,212,218,.28);padding:8px 12px;cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+  <h1>The Bias Draft — Standalone Pattern Table</h1>
+  <p class="sub">Opus <code>claude-opus-5-5-medium</code> pattern table instrument (<code>vixen-bias-draft.mjs</code>) · 39+39 bias carriers · ±45° D₃ vs. φ fields · 8 basted gates.</p>
+  <figure class="bc-draft bc-draft--salon-crown" id="bcBiasDraft">
+    <div class="bc-draft-host" data-bc-draft></div>
+  </figure>
+  <div class="controls">
+    <button type="button" id="flipBtn">Reverse Seam Direction (I ▷ II ⇄ II ▷ I)</button>
+    <label>Lag τ <input id="lagInput" type="range" min="4" max="72" step="2" value="36"> <span id="lagOut">36</span></label>
+  </div>
+</main>
+<script type="module">
+  import { mountBiasDraft } from './vixen-bias-draft.mjs';
+  let reversed = false;
+  let lag = 36;
+  const host = document.querySelector('#bcBiasDraft [data-bc-draft]');
+  const schedule = mountBiasDraft(host, () => ({
+    mode: 'salon',
+    indexA: 1, indexB: 2,
+    workIdA: 'emwork_074ccf9ad783c9c9047d73a8',
+    workIdB: 'emwork_085223e721130117f5510975',
+    lag,
+    labelA: 'Hermes (Ollama) Terminal User Guide',
+    labelB: 'Algedonic Systems Deep Research',
+    fileA: 'Hermes (Ollama) Terminal User Guide.md',
+    fileB: 'Algedonic Systems Deep Research.pdf',
+    proposalFit: 0.68,
+    reversed
+  }), { height: (w) => (w < 1100 ? 180 : 240) });
+  document.getElementById('flipBtn').addEventListener('click', () => { reversed = !reversed; schedule(); });
+  document.getElementById('lagInput').addEventListener('input', (e) => {
+    lag = Number(e.target.value || 36);
+    document.getElementById('lagOut').textContent = String(lag);
+    schedule();
+  });
+</script>
+</body>
+</html>

@@ -108,7 +108,7 @@ async function buildWorkMathWardrobe(corpus,{
   // Validate a private snapshot: caller metadata cannot drift across source awaits.
   if(!synthetic)work=structuredClone(work);
   const sourceRefusals=[];
-  if(!work||!/^emwork_[0-9a-f]{24}$/.test(work.work_id)||seen.has(work.work_id))
+  if(!work||!/^(?:emwork_[0-9a-f]{24}|vixwork_[0-9a-f]{12})$/.test(work.work_id)||seen.has(work.work_id))
    throw new TypeError('ORIGINAL_WORK_COORDINATE_INVALID');
   if(!synthetic){
    assertLocalVixenWorkCoordinate(work);

@@ -101,7 +101,7 @@ export function mountVixenOperahouseEncounter({host=document.getElementById('ope
   try{corpus=JSON.parse(document.getElementById('vixen-corpus-bundle')?.textContent||'null')}
   catch(_){corpus=null}
  }
- if(!Array.isArray(corpus?.works)||corpus.works.length!==32){
+ if(!Array.isArray(corpus?.works)||corpus.works.length!==39){
   host.textContent='HELD · Vixen historical source catalogue unavailable.';
   return Object.freeze({mounted:false,reason:'VIXEN_CORPUS_UNAVAILABLE'});
  }

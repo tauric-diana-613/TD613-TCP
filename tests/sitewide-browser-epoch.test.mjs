@@ -20,7 +20,9 @@ test('legacy site epoch preflight is a non-destructive compatibility shim',()=>{
     const p=path.join(dir,item.name).replaceAll('\\','/');
     if(item.isDirectory()){if(!/(^|\/)(fixtures|reference)(\/|$)/.test(p))walk(p);continue}
     if(!p.endsWith('.html')||p.endsWith('/site-epoch-reset.html'))continue;
-    if(p==='app/dome-world/ash-keep.html'||p==='app/dome-world/ash-keep-source.html')continue;
+    if(p==='app/dome-world/ash-keep.html'||p==='app/dome-world/ash-keep-source.html'||
+       p==='app/encyclopedia/vixen-estate/vixen-bias-draft-standalone.html'||
+       p==='app/encyclopedia/vixen-estate/vixen-bias-grain-edition.html')continue;
     const src=read(p);
     if(src.toLowerCase().includes('<head')&&!src.includes('id="td613-sitewide-reset-preflight"'))missing.push(p);
   }}walk('app');

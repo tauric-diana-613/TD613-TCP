@@ -9,7 +9,7 @@ import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {resolve,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {loadExperimentABodyBySourceId,shardForWorkIndex}
+import {loadExperimentABodyBySourceId,shardForWorkIndex,classifyVixenCorpusCensus}
  from '../app/encyclopedia/vixen-estate/corpus-experiment-a.mjs';
 
 const ROOT=resolve(dirname(fileURLToPath(import.meta.url)),'..');
@@ -24,9 +24,8 @@ function vixenCorpus(repoRoot){
  const match=html.match(/<script[^>]*id="vixen-corpus-bundle"[^>]*>([\s\S]*?)<\/script>/);
  need(match,'HELD_EM_VIXEN_REGISTER_MISSING');
  const corpus=JSON.parse(match[1]);
- need(corpus.works?.length===32&&
-  corpus.works.reduce((n,w)=>n+(w.linked_sources||[]).length,0)===53&&
-  corpus.works.filter(w=>w.human_gate_required===true).length===8,
+ const c=classifyVixenCorpusCensus(corpus);
+ need(c.qualified&&c.baseline32Intact&&c.humanGates===8,
   'HELD_EM_ORIGINAL_VIXEN_CENSUS_DRIFT');
  return corpus;
 }
@@ -36,7 +35,8 @@ export async function prepareVixenEmNativeInput({repoRoot=ROOT,work_ids=DEFAULT_
   work_ids.every(id=>typeof id==='string'&&WORK.test(id)),
   'HELD_EM_TWO_DISTINCT_REGISTERED_WORKS_REQUIRED');
  const corpus=vixenCorpus(repoRoot);
- const catalogue=corpus.works.map(w=>{
+ const baselineCatalogue=corpus.works.filter(w=>WORK.test(w.work_id||''));
+ const catalogue=baselineCatalogue.map(w=>{
   const interval=w.contribution_interval;
   need(Array.isArray(interval)&&interval.length===2&&
    interval.every(x=>Number.isInteger(x)),'HELD_EM_IDENTITY_INTERVAL_MISSING');

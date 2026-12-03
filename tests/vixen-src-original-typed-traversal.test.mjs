@@ -34,8 +34,10 @@ test('unchanged original SRC Python traverser runs on registered Vixen Works and
   'src_verified_vixen_original_typed_traversal'));
  const initial=sha(readFileSync(htmlPath));
  const originals=corpus();
- assert.equal(originals.works.length,32);
- assert.equal(originals.works.reduce((n,w)=>n+w.linked_sources.length,0),53);
+ const baseline32=originals.works.filter(w=>/^emwork_[0-9a-f]{24}$/.test(w.work_id));
+ assert.equal(baseline32.length,32);
+ assert.equal(baseline32.reduce((n,w)=>n+w.linked_sources.length,0),53);
+ assert.ok(originals.works.length===32||originals.works.length===39);
  const adapters=await createPodiumNativeReadAdapters({repoRoot:repo});
  const podium=createVixenPodium({corpus:originals,membrane:reader,
   operatorAuthorized:true,engineAdapters:adapters});
@@ -98,7 +100,7 @@ test('unauthorized host and forged Vixen Work requests fail closed',async()=>{
 
 test('native packet rejects invalid count, unbound source identity and fabricated derivative digest',()=>{
  const script=resolve(repo,'scripts/vixen-src-original-typed-traversal.py');
- const base=corpus().works.map(w=>({
+ const base=corpus().works.filter(w=>/^emwork_[0-9a-f]{24}$/.test(w.work_id)).map(w=>({
   work_id:w.work_id,
   linked_sources:w.linked_sources.map(s=>({
    source_file_id:s.source_file_id,original_sha256:s.sha256

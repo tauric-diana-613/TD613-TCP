@@ -105,7 +105,7 @@ export function formatVixenChatCard(card){
 }
 export function createVixenAiSession({corpus,readCart=()=>[],verifyProgramNotesConsent=null,
  hostRead=null,hostNarrate=null,authorProgramNote=null}={}){
- if(!corpus||!Array.isArray(corpus.works)||corpus.works.length!==32 ||
+ if(!corpus||!Array.isArray(corpus.works)||corpus.works.length!==39 ||
     !Array.isArray(corpus.instruments)||corpus.instruments.length!==21)
   throw TypeError('VIXEN_AI_SESSION_CORPUS_REQUIRED');
  const works=new Set(corpus.works.map(x=>x.work_id));

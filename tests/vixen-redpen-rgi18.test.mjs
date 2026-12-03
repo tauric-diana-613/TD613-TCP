@@ -42,7 +42,7 @@ test('RGI24 · each captured native-PDF text derivative reflows losslessly, even
    if(source.format!=='pdf'||!source.text_body)continue;
    counted++;
    const projection=projectManuscriptLineation(source.text_body,{
-    sourceFormat:source.media_type,documentTitle:titleBySource.get(source.source_file_id)||''
+    sourceFormat:source.media_type,documentTitle:source.recorded_title||titleBySource.get(source.source_file_id)||''
    });
    assert.equal(projection.pdf_derivative_reflow,true,source.original_filename);
    assert.equal(canon(projection.projection_title+projection.text),canon(source.text_body),

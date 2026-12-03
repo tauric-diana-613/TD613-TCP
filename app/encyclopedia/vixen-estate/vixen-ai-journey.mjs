@@ -9,6 +9,7 @@ import {
  readPodiumExcursionSnapshot,savePodiumExcursionSnapshot,clearPodiumExcursionSnapshot,
  readSalonManifestoDraft,saveSalonManifestoDraft
 } from './vixen-shared-session-bridge.mjs';
+import {inspectTitleConventionFlags} from '../reference/vixen-podium.mjs';
 const by=id=>document.getElementById(id);
 const node=(tag,cls='',text='')=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;return e};
 const button=(label,fn,cls='vma-btn')=>{const e=node('button',cls,label);e.type='button';e.onclick=fn;return e};
@@ -39,7 +40,7 @@ export function mountVixenAiJourney(host=by('vixenAiJourney')){
  let corpus;
  try{
   corpus=JSON.parse(by('vixen-corpus-bundle').textContent);
-  if(corpus.works.length!==32)throw Error('CENSUS_UNVERIFIED');
+  if(corpus.works.length!==39)throw Error('CENSUS_UNVERIFIED');
  }catch(_){host.replaceChildren(node('p','vma-failure','The local catalogue is unavailable; research guidance is held.'));return {mounted:false}}
  const directConsent=Symbol('DIRECT_VISITOR_NOTES_OPT_IN');
  let podiumPromise=null,role=null,active=false,busy=false,pendingQuest=null,lastArchive=null,lastNotes=null;
@@ -192,6 +193,8 @@ export function mountVixenAiJourney(host=by('vixenAiJourney')){
    }),'vma-choice'));
   }
   const sources=by('vmaSources');sources.replaceChildren(node('h4','vma-section-title','The source trail'));
+  const titleReport=inspectTitleConventionFlags(corpus.works);
+  const flagByWorkId=new Map(titleReport.flags.map(f=>[f.work_id,f]));
   const list=handoff?.source_candidates||[];
   if(!list.length)sources.append(node('p','vma-muted','A source trail appears when the journey opens.'));
   for(const w of list.slice(0,4)){
@@ -202,6 +205,13 @@ export function mountVixenAiJourney(host=by('vixenAiJourney')){
     node('h5','',w.title));
    if(filesLine)box.append(node('p','vma-source-files','Received: '+filesLine));
    box.append(node('p','',w.provenance_reason?.join(' · ')||'Recorded source awaiting further examination'));
+   const titleFlag=flagByWorkId.get(w.work_id);
+   if(titleFlag){
+    box.append(node('p','vma-muted',
+     'Naming note (original preserved): '+
+     (titleFlag.suggested_display_title?`suggested display "${titleFlag.suggested_display_title}" — `:'')+
+     titleFlag.reasons.join('; ')));
+   }
    const row=node('div','vma-inline');
    row.append(button('Read the work',()=>{
       const opened=window.VixenReference?.openWork?.(w.work_id);
@@ -249,6 +259,24 @@ export function mountVixenAiJourney(host=by('vixenAiJourney')){
     (actuallyChecked.length?actuallyChecked.map(title).join(' · '):'None qualified on this turn')+'. '+
     (followedRival?'The guide checked a different work for its countertest. ':'')+
     'A selection, a catalog check, and a full-text reading are different evidence.'));
+  }
+  if(titleReport.flagged_count>0){
+   const det=node('details','vma-title-advisory');
+   det.id='vmaTitleConventionAdvisory';
+   det.append(node('summary','',`Title-convention notes (${titleReport.flagged_count} optional display suggestion${titleReport.flagged_count===1?'':'s'} · original titles preserved)`));
+   det.append(node('p','vma-muted','Collaborative advisory only — every original recorded title and source filename stays untouched unless explicitly approved by a human operator.'));
+   const ul=node('ul','vma-title-advisory-list');
+   for(const flag of titleReport.flags){
+    const li=node('li','vma-title-advisory-item');
+    li.append(
+     node('strong','',flag.original_title),
+     node('span','vma-muted',flag.suggested_display_title?` → suggested display: ${flag.suggested_display_title}`:' · optional subtitle note'),
+     node('small','vma-muted',' — '+flag.reasons.join('; ')+` (file: ${flag.original_filename})`)
+    );
+    ul.append(li);
+   }
+   det.append(ul);
+   sources.append(det);
   }
   const tasks=by('vmaMissions');tasks.replaceChildren(node('h4','vma-section-title','Field missions · all optional'));
   for(const q of handoff?.quests||[]){

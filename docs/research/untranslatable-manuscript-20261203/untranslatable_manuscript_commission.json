@@ -1,0 +1,63 @@
+{
+  "commission_id": "COMM-UNTRANSLATABLE-MANUSCRIPT-20261203",
+  "seed": "Imagine a translation that satisfies every available measure of fidelity, yet destroys what its author created the manuscript to do. Investigate universal research-object representation, modality-preserving normalization, federated Opera acquisition, and encounters with unforeseen research objects without flattening native operative capacities.",
+  "medium": "HYBRID",
+  "instruments": [
+    "DIALECTICAL_TENSION",
+    "SEDGWICK_REPARATIVE_TEXTURE",
+    "CARO_INSTITUTIONAL_RECONSTRUCTION"
+  ],
+  "human_coordinates": {
+    "what": "Universal research-object representation, modality-preserving normalization, and computational encounter across prose, code, math, PDFs, SVGs, executable instruments, datasets, and unforeseen formats",
+    "who": "Originating authors, human Performers, participating Operas (Vixen Cybernetics, Wendbine, SignalRupture Canon, Universal Reference), the Operahouse, and investigating computational intelligences",
+    "where": "Wild Field x Operahouse architectural boundary (OPERAHOUSE != OPERA != PERFORMER), grounded in Vixen's 32-Work baseline and 39-Work hydrated cohorts",
+    "how": "Separating normalization of object, representation, and operation; affordance-indexed encounters; provisional representation and deficit detection; empirical assays on the real Vixen corpus",
+    "when": "From initial simple human gesture through acquisition, provisional encounter, representational transformation, and arrival of an unforeseen research object",
+    "why": "To prevent normalization-induced false convergence and operative-capacity loss while preserving authorial custody, human gates, and openness to unforeseen knowledge"
+  },
+  "historical_references": [
+    {
+      "reference_id": "REF-LAW-ENTRY-01",
+      "source_path": "AGENTS.md",
+      "source_revision": "ed647bee04f91f9014f79e4aa049e0257247e5eb",
+      "classification": "BINDING_CUSTODY_LAW",
+      "provenance_class": "CONTEMPORANEOUS_ORIGINAL",
+      "summary": "TD613 Agent Entry Contract: custody boundaries, Opera separation, non-retroactivity, and human closure."
+    },
+    {
+      "reference_id": "REF-VIXEN-MPR-02",
+      "source_path": "docs/VIXEN_MODALITY_PRESERVING_REPRESENTATION_HANDOFF.md",
+      "source_revision": "ed647bee04f91f9014f79e4aa049e0257247e5eb",
+      "classification": "BINDING_CONSTRAINT",
+      "provenance_class": "CONTEMPORANEOUS_ORIGINAL",
+      "summary": "Empirical .md vs .pdf divergence (up to 7/39 carriers swapped), BG-11 census correction (33 MD + 20 PDF = 53 baseline; 33 MD + 27 PDF = 60 hydrated), and three conflated failure modes."
+    },
+    {
+      "reference_id": "REF-VIXEN-BGV2-03",
+      "source_path": "docs/VIXEN_BIAS_GRAIN_V2_RESEARCH_SPEC.md",
+      "source_revision": "ed647bee04f91f9014f79e4aa049e0257247e5eb",
+      "classification": "BINDING_CONSTRAINT",
+      "provenance_class": "CONTEMPORANEOUS_ORIGINAL",
+      "summary": "Bias Grain v2 research spec: Witness 1-3, coverage/Wasserstein operators, and BG-05 32-vs-39 ablation (29/32 Works shift carriers, mean Jaccard 0.8940)."
+    },
+    {
+      "reference_id": "REF-VIXEN-ACQ-04",
+      "source_path": "docs/VIXEN_ACQUISITION_INFRASTRUCTURE_RECONNAISSANCE.md",
+      "source_revision": "ed647bee04f91f9014f79e4aa049e0257247e5eb",
+      "classification": "BINDING_CONSTRAINT",
+      "provenance_class": "CONTEMPORANEOUS_ORIGINAL",
+      "summary": "Reconnaissance of Wendbine, SRC, EMSTD613, and G6 Podium acquisition lanes; Sync V2 #1674-#1677; reuse without a third acquisition stack."
+    }
+  ],
+  "mathematical_premise": {
+    "operation": "A-01",
+    "problem": {
+      "statement": "Receiver-relative equivalence and projection failure: two manifestations M1 (.md) and M2 (.pdf) may yield identical observations under one text-flattening receiver while affording non-equivalent operations under an execution or structural receiver.",
+      "receivers": ["TEXT_FLATTEN_RECEIVER", "TYPED_AFFORDANCE_RECEIVER", "EXECUTION_RECEIVER"],
+      "objects": ["MARKDOWN_WITH_CODE", "PDF_EXTRACTED_TEXT", "EXECUTABLE_INSTRUMENT", "UNFORESEEN_OBJECT"]
+    },
+    "required": false
+  },
+  "deliverable_count": 1,
+  "scientific_audit_requested": true
+}

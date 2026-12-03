@@ -5,8 +5,8 @@
  */
 import {computeSha256HexAsync} from './corpus-experiment-a.mjs';
 
-const WORK=/^emwork_[a-f0-9]{24}$/;
-const SOURCE=/^emsrc_[a-f0-9]{24}$/;
+const WORK=/^(?:emwork_[a-f0-9]{24}|vixwork_[a-f0-9]{12})$/;
+const SOURCE=/^(?:emsrc_[a-f0-9]{24}|emb_\d{8}_[a-f0-9]{12})$/;
 const HEX=/^[a-f0-9]{64}$/;
 const term=/\b[a-z][a-z0-9]{3,22}\b/gi;
 const STOP=new Set(('about after again also been being both could each from have into just '+
@@ -49,13 +49,15 @@ const utf8Locator=async (doc,word)=>{
   exact_span_sha256:await digest(bytes),span_validation:'CURRENT_VERIFIED_DERIVATIVE_ONLY'};
 };
 export function validateSourceChallengeCatalogue(corpus){
- need(corpus?.works?.length===32,'HELD_CHALLENGE_CATALOGUE_32_WORKS_REQUIRED');
+ const nWorks=corpus?.works?.length||0;
+ need(nWorks===32||nWorks===39,'HELD_CHALLENGE_CATALOGUE_QUALIFIED_WORKS_REQUIRED');
+ const expectedManifestations=nWorks===39?60:53;
  const ids=new Set(),manifestations=new Set();
  let gates=0,options=1;
  for(const w of corpus.works){
   need(WORK.test(w.work_id)&&!ids.has(w.work_id),'HELD_CHALLENGE_WORK_IDENTITY');
   ids.add(w.work_id);
-  need(['SINGLETON_WORK_SURFACE','SAME_WORK_CONFIRMED','SAME_WORK_SUPPORTED'].includes(w.identity_status),
+  need(['SINGLETON_WORK_SURFACE','SAME_WORK_CONFIRMED','SAME_WORK_SUPPORTED','ADMITTED_BATCH_B_ORIGINAL_SCHOLARSHIP'].includes(w.identity_status),
    'HELD_CHALLENGE_IDENTITY_STATE');
   const members=w.linked_sources;
   need(Array.isArray(members)&&members.length>0,'HELD_CHALLENGE_MANIFESTATIONS');
@@ -76,10 +78,10 @@ export function validateSourceChallengeCatalogue(corpus){
     'HELD_CHALLENGE_FIXED_IDENTITY_MISMATCH');
   }
  }
- need(manifestations.size===53&&gates===8&&options===256,'HELD_CHALLENGE_CORPUS_CENSUS');
+ need(manifestations.size===expectedManifestations&&gates===8&&options===256,'HELD_CHALLENGE_CORPUS_CENSUS');
  return {work_count:ids.size,manifestation_count:manifestations.size,
   human_gated_groups:gates,split_collapse_partitions:options,
-  lower_independent_work_count:32,upper_independent_work_count:40,
+  lower_independent_work_count:ids.size,upper_independent_work_count:ids.size+gates,
   human_identity_resolution:'HELD_UNADJUDICATED'};
 }
 export async function validateSourceChallengeDocuments(documents,corpus){

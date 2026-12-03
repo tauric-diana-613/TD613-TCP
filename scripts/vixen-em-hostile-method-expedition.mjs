@@ -34,9 +34,13 @@ const stop=new Set(('about after again also been being both could each from have
  'through under used using were what when where which while with would your this '+
  'here also even once upon does only very will shall into onto does has have').split(/\s+/));
 function census(corpus){
- need(corpus?.works?.length===32&&
-  corpus.works.reduce((n,w)=>n+(w.linked_sources||[]).length,0)===53&&
-  corpus.works.filter(w=>w.human_gate_required).length===8,'HELD_EM_HOSTILE_VIXEN_CENSUS');
+ const works=Array.isArray(corpus?.works)?corpus.works:[];
+ const base=works.filter(w=>WORK.test(w?.work_id||''));
+ const baseSrc=base.reduce((n,w)=>n+(w.linked_sources||[]).length,0);
+ const allSrc=works.reduce((n,w)=>n+(w.linked_sources||[]).length,0);
+ const ok=(works.length===32&&allSrc===53)||(works.length===39&&allSrc===60);
+ need(ok&&base.length===32&&baseSrc===53&&
+  works.filter(w=>w.human_gate_required).length===8,'HELD_EM_HOSTILE_VIXEN_CENSUS');
  return corpus;
 }
 function actualCorpus(){

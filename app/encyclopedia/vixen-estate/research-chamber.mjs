@@ -74,7 +74,7 @@ export function mountVixenResearchChamber({container=$('vixenReferenceChamber')}
  if(!script){container.textContent='HELD · Vixen historical source catalogue unavailable.';return Object.freeze({mounted:false,reason:'MISSING_VIXEN_CORPUS'})}
  let corpus;
  try{corpus=JSON.parse(script.textContent)}catch(_){container.textContent='HELD · Vixen source catalogue invalid.';return Object.freeze({mounted:false,reason:'INVALID_VIXEN_CORPUS'})}
- if(!Array.isArray(corpus.works)||corpus.works.length!==32||!Array.isArray(corpus.human_gates)||corpus.human_gates.length!==8||!Array.isArray(corpus.instruments)||corpus.instruments.length!==21||!assertStageRoleSeparation()){
+ if(!Array.isArray(corpus.works)||corpus.works.length!==39||!Array.isArray(corpus.human_gates)||corpus.human_gates.length!==8||!Array.isArray(corpus.instruments)||corpus.instruments.length!==21||!assertStageRoleSeparation()){
   container.textContent='HELD · historical corpus census or role separation failed.';return Object.freeze({mounted:false,reason:'VIXEN_SOURCE_CONTRACT_FAILED'})
  }
  const state={phase:'NOTICE',workIndex:0,first:0,second:1,result:null,annotation:'',restReturn:'NOTICE',events:[],seq:0};

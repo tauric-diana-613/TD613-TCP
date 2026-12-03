@@ -544,8 +544,15 @@ export async function createPodiumNativeReadAdapters({repoRoot=process.cwd(),sou
     if(query.length<9||query.length>240||!/^Explore\s+\S/i.test(query))
      throw Error('HELD_EXPLICIT_SRC_COMPUTATIONAL_QUERY_REQUIRED');
     const corpus=await loadLocalVixenCorpus();
-    if(corpus.works?.length!==32||
-       corpus.works.reduce((n,w)=>n+(w.linked_sources?.length||0),0)!==53)
+    const totalWorks=corpus.works?.length||0;
+    const totalSources=(corpus.works||[]).reduce((n,w)=>n+(w.linked_sources?.length||0),0);
+    const baselineWorks=(corpus.works||[]).filter(w=>/^emwork_[0-9a-f]{24}$/.test(w.work_id||''));
+    const baselineSources=baselineWorks.reduce((n,w)=>n+(w.linked_sources?.length||0),0);
+    const batchBWorks=(corpus.works||[]).filter(w=>/^vixwork_[0-9a-f]{12}$/.test(w.work_id||''));
+    const batchBSources=batchBWorks.reduce((n,w)=>n+(w.linked_sources?.length||0),0);
+    const isBaseline32=totalWorks===32&&totalSources===53&&baselineWorks.length===32&&baselineSources===53;
+    const isHydrated39=totalWorks===39&&totalSources===60&&baselineWorks.length===32&&baselineSources===53&&batchBWorks.length===7&&batchBSources===7;
+    if(!isBaseline32&&!isHydrated39)
      throw Error('HELD_VIXEN_CORPUS_CENSUS_DRIFT');
     const reader=await importOptional(resolve(sourceRoot,'vixen-estate','corpus-experiment-a.mjs'));
     if(typeof reader?.loadExperimentABodyBySourceId!=='function')
@@ -595,7 +602,7 @@ export async function createPodiumNativeReadAdapters({repoRoot=process.cwd(),sou
      if(!existsSync(script))throw Error('HELD_SRC_ORIGINAL_PHASE2_HOST_UNAVAILABLE');
      const packet={
       query,
-      catalogue:corpus.works.map(w=>({
+      catalogue:baselineWorks.map(w=>({
        work_id:w.work_id,title:w.display_title||w.declared_title||w.work_id,
        protocols:Array.isArray(w.protocols)?w.protocols:[],
        linked_sources:(w.linked_sources||[]).map(s=>({
@@ -655,7 +662,7 @@ export async function createPodiumNativeReadAdapters({repoRoot=process.cwd(),sou
      if(!existsSync(script))throw Error('HELD_ORIGINAL_SRC_TYPED_VIXEN_BRIDGE_UNAVAILABLE');
      const packet={
       query,
-      catalogue:corpus.works.map(w=>({
+      catalogue:baselineWorks.map(w=>({
        work_id:w.work_id,
        linked_sources:(w.linked_sources||[]).map(s=>({
         source_file_id:s.source_file_id,original_sha256:s.sha256

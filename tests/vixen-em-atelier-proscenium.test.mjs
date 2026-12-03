@@ -23,8 +23,10 @@ function corpus(){
 test('EM source protocol matrix refuses historical estate into Vixen and identifies all four conditional native paths',()=>{
  const m=buildVixenEmAtelierMatrix();
  assert.equal(m.schema,'td613.vixen.em-proscenium-method-custody/v1');
- assert.equal(m.vixen_documented_performer_source_identity.works,32);
- assert.equal(m.vixen_documented_performer_source_identity.manifestations,53);
+ assert.equal(m.vixen_documented_performer_source_identity.baseline_works,32);
+ assert.equal(m.vixen_documented_performer_source_identity.baseline_manifestations,53);
+ assert.ok(m.vixen_documented_performer_source_identity.works===32||m.vixen_documented_performer_source_identity.works===39);
+ assert.ok(m.vixen_documented_performer_source_identity.manifestations===53||m.vixen_documented_performer_source_identity.manifestations===60);
  assert.equal(m.vixen_documented_performer_source_identity.gated_supported_identity_groups,8);
  assert.equal(m.native_methods_with_named_podium_operations,6);
  assert.equal(m.historical_archive_github_read_observation.historical_external_bytes_reverified_by_this_local_run,false);
@@ -111,6 +113,9 @@ test('EM Podium authorization is host-derived and an unauthorized payload cannot
  assert.equal(allowed.result.output.full_native_method_equivalence,'HELD_UNPROVEN');
  assert.equal(allowed.result.output.human_identity_gates_resolved,false);
  assert.equal(allowed.result.output.source_span_witnesses.length,2);
- assert.equal(c.works.length,32);
- assert.equal(c.works.reduce((n,w)=>n+w.linked_sources.length,0),53);
+ const base32=c.works.filter(w=>/^emwork_[a-f0-9]{24}$/.test(w.work_id));
+ assert.equal(base32.length,32);
+ assert.equal(base32.reduce((n,w)=>n+w.linked_sources.length,0),53);
+ assert.ok(c.works.length===32||c.works.length===39);
+ assert.ok(c.works.reduce((n,w)=>n+w.linked_sources.length,0)===53||c.works.reduce((n,w)=>n+w.linked_sources.length,0)===60);
 });

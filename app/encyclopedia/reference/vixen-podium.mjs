@@ -120,10 +120,10 @@ export function createVixenPodium({corpus,membrane=null,engineAdapters={},engine
  const attachedSemantic=(semanticSearch&&typeof semanticSearch.search==='function')?semanticSearch:null;
  const counts=corpus&&Array.isArray(corpus.works)&&Array.isArray(corpus.human_gates)&&
   Array.isArray(corpus.instruments)?census(corpus):null;
- if(!counts||counts.works!==32||counts.manifestations!==53||counts.gates!==8||counts.protocols!==21)
+ if(!counts||counts.works!==39||counts.manifestations!==60||counts.gates!==8||counts.protocols!==21)
    throw new TypeError('VIXEN_PODIUM_CENSUS_MISMATCH_FAIL_CLOSED');
  if(!corpus.works.every(w=>typeof w.work_id==='string'&&w.work_id.length>0&&
-   Array.isArray(w.linked_sources)) ||new Set(corpus.works.map(w=>w.work_id)).size!==32)
+   Array.isArray(w.linked_sources)) ||new Set(corpus.works.map(w=>w.work_id)).size!==39)
    throw new TypeError('VIXEN_PODIUM_IDENTITY_BOUNDARY_FAILED');
  const reader=membrane||createVixenReferenceMembrane();
  if(!reader||!['open','search','getRecord','related','status'].every(k=>typeof reader[k]==='function'))
@@ -983,9 +983,63 @@ export function createVixenPodium({corpus,membrane=null,engineAdapters={},engine
     release_authority:false
    });
   },
+  titleConventionFlags:()=>inspectTitleConventionFlags(corpus.works),
   state:()=>Object.freeze({opened:state.opened,verified_record_ids:[...state.seen.keys()],
    engine_adapter_count:Object.keys(boundAdapters).filter(k=>typeof boundAdapters[k]==='function').length,
    semantic_search_attached:Boolean(attachedSemantic),
    evidence:'VOLATILE_SESSION_ONLY'})
+ });
+}
+
+/**
+ * Advisory Podium naming-convention inspector.
+ * Flags works whose original filename/title contains OS-sanitized punctuation,
+ * duplicate copy suffixes, or casing variants and offers a display-only suggestion
+ * while strictly preserving the original recorded title and source bytes untouched.
+ */
+export function inspectTitleConventionFlags(works=[]){
+ const list=Array.isArray(works)?works:[];
+ const flags=[];
+ for(const w of list){
+  const origTitle=String(w?.display_title||w?.declared_title||w?.work_id||'');
+  const origFile=String(w?.linked_sources?.[0]?.original_filename||'');
+  const reasons=[];
+  let suggested=origTitle;
+  if(/_/.test(origTitle)){
+   reasons.push('OS-sanitized underscore (_) where a colon or dash may read more cleanly');
+   suggested=suggested.replace(/_\s*/g,': ');
+  }
+  if(/\(\d+\)/.test(origFile)||/\(\d+\)/.test(origTitle)){
+   reasons.push('Duplicate copy suffix such as "(1)" present in source filename');
+   suggested=suggested.replace(/\s*\(\d+\)\s*/g,' ').replace(/\s+/g,' ').trim();
+  }
+  if(/\bMac OS\b/.test(origTitle)){
+   reasons.push('Platform casing variant ("Mac OS" vs "macOS") across sibling works');
+   suggested=suggested.replace(/\bMac OS\b/g,'macOS');
+  }
+  if(/^[0-9+\-=*/\s]{3,12}$/.test(origTitle.trim())){
+   reasons.push('Symbolic equation title; consider pairing with an optional display subtitle while preserving the exact original title');
+  }
+  if(reasons.length){
+   flags.push(Object.freeze({
+    work_id:w.work_id,
+    original_title:origTitle,
+    original_filename:origFile,
+    suggested_display_title:suggested!==origTitle?suggested:null,
+    reasons:Object.freeze(reasons),
+    preserves_original_title:true,
+    human_approval_required:true
+   }));
+  }
+ }
+ return Object.freeze({
+  schema:'td613.vixen.podium.title-convention-advisory/v1',
+  authority:'ADVISORY_DISPLAY_NAMING_ONLY',
+  mutates_source_corpus:false,
+  preserves_original_title:true,
+  human_approval_required:true,
+  inspected_works:list.length,
+  flagged_count:flags.length,
+  flags:Object.freeze(flags)
  });
 }
