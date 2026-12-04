@@ -74,4 +74,20 @@ assert.match(deploy, /Restore verified Git branch identity for Neon preview chec
 assert.match(deploy, /git switch -c "\$EXPECTED_BRANCH" "\$INPUT_SHA"/);
 assert.match(deploy, /git rev-parse --abbrev-ref HEAD/);
 assert.match(deploy, /Local branch restoration modified source bytes/);
+
+// Issue #1744 email notifications: both gesture gate and Vercel preview release gate
+// must post issue #1744 status comments on both success() and failure().
+for (const [jobName, section] of [['vixen-preview-prepare', prepare], ['vixen-preview-deploy', deploy]]) {
+  assert.match(section, /^\s{6}issues:\s*write\s*$/m,
+    jobName + ' must request issues: write to post #1744 status notifications');
+  assert.match(section, /if:\s*success\(\)\s*&&\s*github\.event\.issue\.number == 1744/,
+    jobName + ' must post a #1744 notification on success()');
+  assert.match(section, /if:\s*failure\(\)\s*&&\s*github\.event\.issue\.number == 1744/,
+    jobName + ' must post a #1744 notification on failure()');
+  assert.equal(
+    (section.match(/repos\/\$GITHUB_REPOSITORY\/issues\/1744\/comments/g) || []).length,
+    2,
+    jobName + ' must post to Issue #1744 comments for both success() and failure()'
+  );
+}
 console.log('vercel-relock-safety.test.mjs passed');
