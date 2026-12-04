@@ -2,6 +2,7 @@
 /** Trusted default-branch gate. Fixtures test policy; only GitHub API reads authorize a live request. */
 import {readGithub as api,GithubReadError,sleep} from './vixen-preview-gh-read.mjs';
 import {pathToFileURL} from 'node:url';
+import {qualifyFromReceipt} from './vixen-preview-witness-receipt.mjs';
 export const PRODUCT_BRANCH='research/vixen-dual-estate-encyclopedia-20261108';
 export const REQUIRED_WITNESSES=Object.freeze([
  'Source and constitutional contracts',
@@ -47,7 +48,7 @@ export function verifyQualification({pr,run,jobs,sha,repository}){
  }
  return Object.freeze({schema:'td613.vixen.preview-qualification/v2',source_sha:sha,run_id:run.id,job_id:job.id,engineering_scope:'NAMED_MACHINE_WITNESSES_ONLY',ci_conclusion:run.conclusion,optional_gallery_failures:optionalGalleryFailures.map(s=>s.name),human_acceptance:'HELD',scientific_closure:'HELD',production_authorized:false});
 }
-export function qualifyLive(sha,repository,read=api,{pause=sleep,consistencyAttempts=5}={}){
+export function qualifyLive(sha,repository,read=api,{pause=sleep,consistencyAttempts=5,readArchive}={}){
  demand(/^[a-f0-9]{40}$/.test(sha),'FULL_SHA_REQUIRED');
  demand(repository==='tauric-diana-613/TD613-TCP','REPOSITORY_REQUIRED');
  const pr=read(`repos/${repository}/pulls/1730`);
@@ -55,7 +56,12 @@ export function qualifyLive(sha,repository,read=api,{pause=sleep,consistencyAtte
  const failures=[], readErrors=[];
  for(const run of runs){
   // Avoid jobs API entirely for ineligible or still running executions.
-  if(run.head_sha!==sha||run.head_branch!==PRODUCT_BRANCH||run.repository?.full_name!==repository||run.path!=='.github/workflows/td613-ci.yml'||run.status!=='completed'||!['success','failure'].includes(run.conclusion)||!['pull_request','workflow_dispatch'].includes(run.event))continue;
+  if(!['pull_request','workflow_dispatch'].includes(run.event)||run.event==='pull_request'&&!run.pull_requests?.some(p=>p.number===1730&&p.head.sha===sha&&p.head.ref===PRODUCT_BRANCH)||run.head_sha!==sha||run.head_branch!==PRODUCT_BRANCH||run.repository?.full_name!==repository||run.path!=='.github/workflows/td613-ci.yml'||run.status!=='completed'||!['success','failure'].includes(run.conclusion))continue;
+  // Prefer explicit runner-produced outcomes on fresh exact-source successful runs.
+  try{
+   const receipt=qualifyFromReceipt({pr,run,sha,repository,branch:PRODUCT_BRANCH,read,readArchive});
+   if(receipt)return receipt;
+  }catch(e){readErrors.push('Named witness receipt held for run '+run.id+': '+e.message);continue;}
   let jobs=[], inconsistent=false;
   try{
    for(let round=0;round<consistencyAttempts;round++){

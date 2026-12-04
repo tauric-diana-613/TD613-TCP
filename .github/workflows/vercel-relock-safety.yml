@@ -672,6 +672,10 @@ jobs:
              .head.ref == "research/vixen-dual-estate-encyclopedia-20261108" and
              .head.repo.full_name == $repo and .base.ref == "main"' \
             <<< "$PR" >/dev/null || { echo 'PR #1730 head mismatch.' >&2; exit 1; }
+          echo "sha=$INPUT_SHA" >> "$GITHUB_OUTPUT"
+          if [[ "$OP" == RELEASE ]]; then
+            gh api "repos/$GITHUB_REPOSITORY/issues/1744/comments" -f body="𝌋 Vixen gesture admitted; exact-source qualification verification is running. SHA: $INPUT_SHA. Execution: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID. Vercel and production untouched. ⟐" >/dev/null || echo 'Nonblocking progress notification could not be posted.' >&2
+          fi
           # RELEASE is an explicit exact-head operator request, not a standing authorization.
           # GitHub's workflow_dispatch is permitted from GITHUB_TOKEN; no connector dispatch API is needed.
           if RECEIPT="$(node preview-governance/scripts/verify-vixen-preview-qualification.mjs "$INPUT_SHA")"; then
@@ -704,6 +708,8 @@ jobs:
             if [[ "$RUN_ID" != qualified ]]; then
               [[ "$RUN_ID" =~ ^[0-9]+$ ]] || { echo 'Qualification dispatch not observed for exact HEAD.' >&2; exit 1; }
               echo "Exact-source qualification run: $RUN_ID"
+              echo "ci_run=$RUN_ID" >> "$GITHUB_OUTPUT"
+              gh api "repos/$GITHUB_REPOSITORY/issues/1744/comments" -f body="𝌋 Exact-source qualification running: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$RUN_ID. Preview remains HELD pending machine witnesses. ⟐" >/dev/null || echo 'Nonblocking qualification notification could not be posted.' >&2
               node "$RUNNER_TEMP/vixen-preview-gh-read.mjs" wait "$GITHUB_REPOSITORY" "$RUN_ID" "$INPUT_SHA" "$BRANCH" >/dev/null
               # The trusted verifier alone admits named substantive witnesses.
               RECEIPT="$(node preview-governance/scripts/verify-vixen-preview-qualification.mjs "$INPUT_SHA")"
