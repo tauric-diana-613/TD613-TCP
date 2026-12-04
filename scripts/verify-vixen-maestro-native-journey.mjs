@@ -190,7 +190,7 @@ async function witness(){
    }
  }
  assert.ok(sourceReads.length>=2,'Several real Vixen source records must be inspected');
- const query='Explore Quantum Topology Research Prompt Formulation';
+ const query='Explore Quantum Topology Fiction Stranger';
  const result=await podium.dispatch(request(query));
  assert.equal(result.status,'HELD',
   'Even a successful engine call is returned for human assessment, never self-endorsed');
