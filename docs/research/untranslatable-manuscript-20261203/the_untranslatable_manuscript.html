@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>THE UNTRANSLATABLE MANUSCRIPT · Wild Field × Operahouse</title>
+<style>
+:root{
+  --ink:#0b0e13;
+  --obsidian:#11161e;
+  --slate:#18202c;
+  --hair:rgba(236,228,214,.14);
+  --hair-hi:rgba(245,216,186,.36);
+  --ivory:#f4efe6;
+  --muted:#a6b0bd;
+  --gold:#e8c78b;
+  --rose:#ff91af;
+  --cyan:#84d8d0;
+  --warn:#f5a65b;
+  --danger:#ff6b7d;
+  --ok:#7bd89e;
+  --serif:"Iowan Old Style","Palatino Linotype","Book Antiqua",Georgia,serif;
+  --display:"Didot","Bodoni MT","Playfair Display",Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:radial-gradient(ellipse 80% 40% at 80% 0%,rgba(255,145,175,.11),transparent 65%),radial-gradient(ellipse 60% 40% at 10% 30%,rgba(132,216,208,.07),transparent 60%),var(--ink);color:var(--ivory);font:400 15.5px/1.65 var(--serif);-webkit-font-smoothing:antialiased}
+a{color:var(--gold);text-decoration-color:rgba(232,199,139,.4);text-underline-offset:3px}
+a:hover{color:var(--rose)}
+code,pre{font-family:var(--mono);font-size:.84em}
+.wrap{max-width:1240px;margin:0 auto;padding:28px 22px 96px}
+.seal-bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;border:1px solid var(--hair);background:rgba(17,22,30,.85);font:600 11px/1.4 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.seal-bar strong{color:var(--gold)}
+.seal-pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill{padding:3px 8px;border:1px solid var(--hair-hi);color:var(--ivory);background:rgba(232,199,139,.07);font-size:10px}
+.pill.rose{border-color:rgba(255,145,175,.45);color:var(--rose);background:rgba(255,145,175,.07)}
+.pill.cyan{border-color:rgba(132,216,208,.45);color:var(--cyan);background:rgba(132,216,208,.07)}
+.hero{padding:44px 0 32px;border-bottom:1px solid var(--hair);position:relative}
+.eyebrow{font:600 11px/1.5 var(--mono);letter-spacing:.22em;text-transform:uppercase;color:var(--rose);margin:0 0 10px}
+h1{font:400 clamp(2.4rem,5.4vw,4.5rem)/.98 var(--display);letter-spacing:-.025em;margin:0 0 14px;background:linear-gradient(100deg,#fff 0%,#f4efe6 42%,#ff91af 76%,#e8c78b 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.subtitle{font:italic 400 clamp(1.08rem,1.8vw,1.38rem)/1.5 var(--serif);color:#dfd4c6;max-width:860px;margin:0 0 22px}
+.epigraph{border-left:2px solid var(--gold);padding:12px 18px;background:linear-gradient(90deg,rgba(232,199,139,.08),transparent);max-width:860px;font:italic 400 15px/1.6 var(--serif);color:#f3e7d4}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
+.toc a{font:600 11px/1.3 var(--mono);letter-spacing:.1em;text-transform:uppercase;padding:7px 11px;border:1px solid var(--hair);background:var(--obsidian);color:var(--ivory);text-decoration:none}
+.toc a:hover{border-color:var(--gold);color:var(--gold)}
+
+section.chamber{margin-top:46px;padding-top:26px;border-top:1px solid var(--hair)}
+.ch-kicker{font:600 11px/1.4 var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--gold);margin:0 0 6px}
+h2{font:400 clamp(1.65rem,3vw,2.4rem)/1.12 var(--display);margin:0 0 12px;color:#fff}
+h3{font:600 13px/1.4 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--cyan);margin:20px 0 8px}
+p{max-width:78ch;margin:0 0 12px}
+
+.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:16px}
+.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}
+@media(max-width:900px){.grid-2,.grid-3{grid-template-columns:1fr}}
+
+.panel{border:1px solid var(--hair);background:linear-gradient(160deg,rgba(255,255,255,.03),rgba(17,22,30,.92));padding:18px;position:relative}
+.panel.highlight{border-color:var(--hair-hi)}
+.panel.danger{border-color:rgba(255,107,125,.42);background:linear-gradient(160deg,rgba(255,107,125,.07),rgba(17,22,30,.95))}
+.panel.ok{border-color:rgba(123,216,158,.38);background:linear-gradient(160deg,rgba(123,216,158,.06),rgba(17,22,30,.95))}
+.panel-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-bottom:1px solid var(--hair);padding-bottom:8px;margin-bottom:12px}
+.panel-title{font:600 12px/1.3 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.badge{font:600 10px/1.2 var(--mono);letter-spacing:.1em;padding:3px 7px;border:1px solid var(--hair);text-transform:uppercase}
+.badge.red{border-color:rgba(255,107,125,.6);color:var(--danger)}
+.badge.green{border-color:rgba(123,216,158,.6);color:var(--ok)}
+.badge.amber{border-color:rgba(245,166,91,.6);color:var(--warn)}
+.badge.cyan{border-color:rgba(132,216,208,.6);color:var(--cyan)}
+
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+button.btn{appearance:none;border:1px solid var(--hair-hi);background:var(--slate);color:var(--ivory);padding:8px 12px;font:600 11px/1.3 var(--mono);letter-spacing:.09em;text-transform:uppercase;cursor:pointer;transition:all .15s ease}
+button.btn:hover{border-color:var(--gold);color:var(--gold)}
+button.btn.active{background:var(--gold);color:var(--ink);border-color:var(--gold)}
+button.btn.rose.active{background:var(--rose);color:var(--ink);border-color:var(--rose)}
+button.btn.rest{border-color:rgba(132,216,208,.5);color:var(--cyan)}
+
+.stat-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}
+@media(max-width:780px){.stat-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat{border:1px solid var(--hair);background:var(--obsidian);padding:12px 14px}
+.stat-k{font:600 10px/1.3 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.stat-v{font:400 1.65rem/1.15 var(--display);color:var(--ivory);margin-top:4px}
+.stat-s{font:400 11px/1.4 var(--mono);color:var(--gold);margin-top:3px}
+
+.meter{height:8px;background:rgba(255,255,255,.08);margin:6px 0 10px;position:relative;overflow:hidden}
+.meter>span{display:block;height:100%;transition:width .25s ease}
+.aff-list{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.aff-list li{font:400 12.5px/1.45 var(--mono);padding:6px 9px;border:1px solid var(--hair);display:flex;justify-content:space-between;gap:10px}
+.aff-list li.kept{border-color:rgba(123,216,158,.35);color:#d7f5e2}
+.aff-list li.lost{border-color:rgba(255,107,125,.4);color:#ffc4cc;text-decoration:line-through;opacity:.88}
+.aff-list li.held{border-color:rgba(245,166,91,.5);color:#ffe2bc}
+
+.nwe-card{border:1px solid var(--hair-hi);background:rgba(11,14,19,.9);padding:14px 16px;margin-top:12px}
+.nwe-row{display:grid;grid-template-columns:72px 1fr;gap:10px;padding:5px 0;border-bottom:1px dashed rgba(255,255,255,.08);font-size:13.5px}
+.nwe-row:last-child{border-bottom:0}
+.nwe-lbl{font:700 11px/1.5 var(--mono);letter-spacing:.14em;color:var(--rose)}
+
+.slider-bar{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:12px 14px;border:1px solid var(--hair-hi);background:var(--obsidian);margin:14px 0;font:600 12px/1.4 var(--mono)}
+.slider-bar input[type=range]{flex:1;min-width:180px;accent-color:var(--rose)}
+
+table{width:100%;border-collapse:collapse;font:400 12px/1.45 var(--mono);margin-top:12px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--hair)}
+th{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);background:rgba(17,22,30,.9)}
+tr:hover td{background:rgba(255,255,255,.025)}
+.svg-stage{width:100%;background:#090c11;border:1px solid var(--hair);display:block}
+.chip-row{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.chip{font:500 11px/1.2 var(--mono);padding:3px 7px;border:1px solid var(--hair);background:rgba(255,255,255,.03)}
+.chip.drop{border-color:rgba(255,107,125,.5);color:#ffb3be}
+.chip.add{border-color:rgba(123,216,158,.5);color:#b6f0ca}
+.formula{font:400 13.5px/1.6 var(--mono);padding:12px 14px;border-left:2px solid var(--cyan);background:rgba(132,216,208,.06);margin:12px 0;overflow-x:auto}
+.rest-banner{display:none;padding:14px 16px;border:1px solid var(--cyan);background:rgba(132,216,208,.09);margin-top:12px;font:400 13.5px/1.5 var(--serif)}
+.rest-banner.show{display:block}
+footer.colophon{margin-top:64px;padding-top:22px;border-top:1px solid var(--hair);font:400 12px/1.6 var(--mono);color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="seal-bar">
+    <div><strong>U+10D613 𝌋‌⟐ DOLLHOUSE DESIGN</strong> · WILD FIELD × OPERAHOUSE · <code>ed647bee04f9</code></div>
+    <div class="seal-pills">
+      <span class="pill">OPERAHOUSE ≠ OPERA ≠ PERFORMER</span>
+      <span class="pill rose">EMPIRICAL_CREDIT: 0</span>
+      <span class="pill cyan">HUMAN_CLOSURE: RESERVED</span>
+    </div>
+  </div>
+
+  <header class="hero">
+    <p class="eyebrow">INDEPENDENT MATHEMATICAL, ARCHITECTURAL &amp; EXPERIMENTAL INVESTIGATION · RECEIPT 594dee5f8a8b</p>
+    <h1>The Untranslatable Manuscript</h1>
+    <p class="subtitle">Universal Research-Object Representation, Modality-Preserving Normalization &amp; Computational Encounter</p>
+    <div class="epigraph">
+      “Imagine a translation that satisfies every available measure of fidelity. The original has been preserved according to every test the translator possesses. Yet something essential has disappeared: the translated object can no longer accomplish what its author created it to do. <strong>Where did the manuscript go?</strong>”
+    </div>
+    <nav class="toc" aria-label="Investigation Chambers">
+      <a href="#ch-1">I · The Translation Paradox Lab</a>
+      <a href="#ch-2">II · False Convergence Assay (20 Real Pairs)</a>
+      <a href="#ch-3">III · 1 + 1 = 3 Room Coupling (32 → 39)</a>
+      <a href="#ch-4">IV · Federated Acquisition &amp; 7-Layer Custody</a>
+      <a href="#ch-5">V · Six-Role Dollhouse Disagreement Ledger</a>
+    </nav>
+  </header>
+
+  <div class="stat-row">
+    <div class="stat"><div class="stat-k">Baseline / Hydrated Corpus</div><div class="stat-v">32 / 39</div><div class="stat-s">53 (33 MD, 20 PDF) → 60 (33 MD, 27 PDF)</div></div>
+    <div class="stat"><div class="stat-k">Confirmed Pairs &lt; 1.000</div><div class="stat-v">4 / 12</div><div class="stat-s">min Jaccard 0.9024 · max pos drift 0.1955</div></div>
+    <div class="stat"><div class="stat-k">Human Gates at 1.000</div><div class="stat-v">4 / 8</div><div class="stat-s">Jaccard 1.000 despite +5.9–10.3% length shift</div></div>
+    <div class="stat"><div class="stat-k">Batch-B Population Drift</div><div class="stat-v">29 / 32</div><div class="stat-s">mean Jaccard 0.8940 · 1+1=3 stays 39/39</div></div>
+  </div>
+
+  <!-- CHAMBER I -->
+  <section class="chamber" id="ch-1">
+    <p class="ch-kicker">CHAMBER I · UNIVERSALITY, OPERATIVE CAPACITY &amp; THE UNFORESEEN RESEARCH OBJECT</p>
+    <h2>Where Did the Manuscript Go?</h2>
+    <p>
+      The manuscript went into the <strong>nullspace of the translator</strong>, $\ker(A)$. Traditional architectures conflate three mathematically distinct normalizations:
+      (1) <strong>Normalization of the Object ($O$)</strong>—converting heterogeneous bytes into one canonical document format;
+      (2) <strong>Normalization of the Representation ($R = \Pi(O; C)$)</strong>—projecting $O$ relative to a receiver and reference population $C$; and
+      (3) <strong>Normalization of the Operation ($\mathcal{A}$)</strong>—standardizing the encounter grammar (addressing, capability inspection, deficit detection, and consequence-first notice) while letting each object keep its native internal structure.
+    </p>
+    <div class="formula">
+      Atlas A-01 Theorem (Verified in Conductor Receipt): t=0 Observational Equivalence [Pi_flat(O1) == Pi_flat(O2)]  =/=>  t=1 Continuation Equivalence [T(O1) != T(O2)]<br/>
+      FADT Descent Law: Exact descent holds iff U_y == I_y (Gamma_y = empty). Flattening heterogeneous affordances creates irreducible gap |Gamma_y| &gt; 0.
+    </div>
+
+    <div class="controls" id="objButtons" role="group" aria-label="Select heterogeneous research object"></div>
+    <div class="grid-2" id="paradoxStage"></div>
+  </section>
+
+  <!-- CHAMBER II -->
+  <section class="chamber" id="ch-2">
+    <p class="ch-kicker">CHAMBER II · NORMALIZATION_INDUCED_FALSE_CONVERGENCE_ASSAY (LIVE VIXEN CORPUS)</p>
+    <h2>Fidelity 1.000 Hiding Collapse — and Extraction Noise Splitting Confirmed Works</h2>
+    <p>
+      Running untouched <code>vixen-bias-grain.mjs</code> across all <strong>20 dual-format Vixen Works</strong> (12 <code>SAME_WORK_CONFIRMED</code> pairs + 8 unadjudicated Human Identity Gates) refutes a naive documentary assumption: <strong>4 of the 12 confirmed pairs drop below Jaccard 1.000</strong> (down to <code>0.9024</code> on <em>Quantum Topology</em>) purely from PDF extraction noise (Markdown headings drop <code>25 → 0</code>; positional medians shift up to <code>0.1955</code> even on Jaccard <code>1.000</code> confirmed pairs like <em>OSSL-Seed</em>), while <strong>4 of the 8 unadjudicated Human Gates hit Jaccard 1.000</strong> despite <code>+5.9%–10.3%</code> character-length divergence.
+    </p>
+    <p>
+      Sweep the scalar Jaccard decision threshold $\theta_J$ below to witness the FADT obstruction $\Gamma_y = U_y \setminus I_y \neq \emptyset$ directly: <strong>no scalar threshold over flattened text can separate confirmed pairs from unadjudicated Human Gates without either false splits or false collapses.</strong>
+    </p>
+
+    <div class="slider-bar">
+      <label for="jSlider">Flattened Jaccard Threshold &theta;<sub>J</sub>: <span id="jVal" style="color:var(--rose)">0.950</span></label>
+      <input id="jSlider" type="range" min="0.65" max="1.00" step="0.005" value="0.95" />
+      <span id="jVerdict" class="badge red"></span>
+    </div>
+
+    <svg id="assaySvg" class="svg-stage" viewBox="0 0 960 280" role="img" aria-label="Scatter plot of 20 dual-format Vixen Works comparing Jaccard similarity against positional drift"></svg>
+
+    <div style="overflow-x:auto">
+      <table id="assayTable">
+        <thead>
+          <tr><th>Class</th><th>Work Title</th><th>Shared / 39</th><th>Jaccard</th><th>PDF/MD Len</th><th>Headings MD→PDF</th><th>Max Pos Drift</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- CHAMBER III -->
+  <section class="chamber" id="ch-3">
+    <p class="ch-kicker">CHAMBER III · "1 + 1 = 3" RELATIONAL FIELD &amp; NON-LOCAL POPULATION COUPLING</p>
+    <h2>How the Room Redefines Its Occupants — Selectively</h2>
+    <p>
+      Adding 7 Batch-B PDFs to Vixen’s 32-Work baseline leaves every historical Work’s bytes untouched, yet shifts the top-39 TF-IDF carriers of <strong>29 of 32 unchanged Works</strong> (mean Jaccard <code>0.8940</code>, min <code>0.7727</code> on <em>Quantum Topology</em>).
+      Yet Vixen’s canonical Work <em>1 + 1 = 3; how the occupants define the room, and how the room and occupants in it can define a singular occupant</em> (<code>emwork_3c6593d85fd5b744f24c7a9f</code>) is one of only <strong>3 Works that remain 39/39 invariant (Jaccard 1.000)</strong>!
+    </p>
+    <p>
+      Why? Because global TF-IDF couples each occupant to newcomers <em>strictly along shared lexical subspaces</em>. When 7 technical PDFs enter the room, <em>Quantum Topology</em> loses <code>group, geometry, rangle, mechanics, deformations</code> (note: <code>rangle</code> was a leaked LaTeX macro!) and elevates <code>alcubierre, gao-jafferis-wall, inflation, isenberg, non-local</code>—while <em>1 + 1 = 3</em>’s singular vocabulary (<em>occupants, dionysian, paidia, epigenetic</em>) lies orthogonal to Batch-B. Therefore, a representation $R = \Pi(O; C)$ is never an intrinsic property of $O$; it must always carry its immutable population context digest $C$ (<code>BG-05</code>).
+    </p>
+    <div class="controls">
+      <button type="button" class="btn active" id="btnRoom32">32-Work Baseline Room (53 Manifestations)</button>
+      <button type="button" class="btn rose" id="btnRoom39">39-Work Hydrated Room (+7 Batch-B PDFs)</button>
+    </div>
+    <div class="grid-2" id="roomStage"></div>
+  </section>
+
+  <!-- CHAMBER IV -->
+  <section class="chamber" id="ch-4">
+    <p class="ch-kicker">CHAMBER IV · FEDERATED ACQUISITION, SIMPLE HUMAN GESTURES &amp; 7-LAYER AUTHORSHIP</p>
+    <h2>Reusing Existing Lanes — Plus the Missing Typed Bridge Protocol</h2>
+    <p>
+      Kenough’s Acquisition Reconnaissance established that the Podium does <em>not</em> need a third acquisition stack: existing governed lanes—<strong>SRC Sync</strong> (<code>#758/#1675</code>), <strong>Wendbine Sync</strong> (<code>#1308/#1676</code>), <strong>EMSTD613 Inbox</strong> (<code>#1677</code>), and the <strong>G6 Research Cart</strong> (<code>vixen-g6-research-return.mjs</code>)—already separate introducing a reference from acquiring content or admitting it into a corpus.
+      However, <strong>Atlas’s audit identifies a genuine architectural gap</strong>: reusing legacy lanes alone launders implicit serialization profiles and unpinned population contexts $C$. Federation therefore requires a thin <strong>Operahouse Envelope &amp; Typed Cross-Instrument Bridge Protocol</strong> that verifies context-pinned parity (failing closed as <code>HOLD_CROSS_INSTRUMENT_BRIDGE_FAILED</code>) while keeping acquisition mechanisms local to each Opera.
+    </p>
+
+    <div class="controls" id="gestureButtons" role="group" aria-label="Test simple Performer gestures"></div>
+    <div id="gestureStage"></div>
+
+    <h3>Non-Collapsible 7-Layer Computational Authorship &amp; Custody Stack (Temporal Custodian)</h3>
+    <div class="grid-3" id="layerGrid"></div>
+  </section>
+
+  <!-- CHAMBER V -->
+  <section class="chamber" id="ch-5">
+    <p class="ch-kicker">CHAMBER V · SIX-ROLE DOLLHOUSE DISAGREEMENT &amp; VETO LEDGER</p>
+    <h2>Preserving Productive Disagreement Without False Unanimity</h2>
+    <p>
+      The six Dollhouse roles audited this inquiry independently and were adjudicated by the Orchestrator under <code>HOLD_CONDITIONAL_ARCHITECTURAL_SPEC</code>. All five specialist vetoes remain intact, and three irreducible architectural tensions are preserved explicitly for human closure rather than smoothed away.
+    </p>
+    <div class="grid-3" id="dollhouseGrid"></div>
+    <div class="panel highlight" style="margin-top:18px">
+      <div class="panel-head">
+        <span class="panel-title">Orchestrator Adjudication · Three Productive Unresolved Tensions</span>
+        <span class="badge amber">HOLD_CONDITIONAL_ARCHITECTURAL_SPEC</span>
+      </div>
+      <ol style="margin:0;padding-left:20px">
+        <li><strong>Operation-First Notice vs. Formal Admissibility (Pedagogue ↔ Atlas/FADT):</strong> Normalizing <em>operation</em> (<code>NOW/WHY/EXACT</code>, unpenalized Rest/Exit) prevents <code>CADENCE_COMPRESSION</code>, whereas Atlas/FADT require formal structural/quotient verification before admitting an encounter.</li>
+        <li><strong>Typed Federation Bridges vs. Conditioning Inflation (Atlas ↔ Aperture):</strong> Atlas proves non-local context drift (29/32 Works) requires a new typed cross-instrument bridge beyond legacy lanes; Aperture warns that stacking universal IR/bridge adapters inflates $\kappa(A)$ and conceals $\ker(A)$ leakage.</li>
+        <li><strong>Append-Only Custody vs. Live Non-Local Projection (Temporal Custodian ↔ Atlas/FADT):</strong> Immutable 7-layer bitemporal anchoring forbids re-normalizing the 32/53 baseline in place, preserving a permanent seam against evolving $R = \Pi(O; C)$ projections and unforeseen $\Gamma_y \neq \emptyset$ objects.</li>
+      </ol>
+    </div>
+  </section>
+
+  <footer class="colophon">
+    <div><strong>PROVENANCE &amp; INTELLECTUAL INHERITANCE:</strong> Grounded in Vixen Cybernetics <em>Eighth Variable</em> &amp; PR #1809 (<code>ed647bee04f91f9014f79e4aa049e0257247e5eb</code>) · Opus (Bias Draft, Bias Grain v1, 11 preserved artifacts) · Kenough Neon (Second Fitting, BG-02–BG-12 reconciliation, v2 spec, Modality-Preserving Handoff, Acquisition Reconnaissance) · Native Dollhouse Design Conductor (<code>td613.dollhouse-design.return-receipt/v0.2</code>, digest <code>594dee5f8a8b50f1</code>) · Independent Wild Field experiments (refuting 12/12 confirmed Jaccard 1.000, demonstrating 4/8 Gate false convergence, proving selective subspace invariance of <em>1 + 1 = 3</em>).</div>
+    <div style="margin-top:8px"><strong>BOUNDARIES:</strong> Disposable, reversible Wild Field artifact · zero tracked repository files mutated · 8 Human Gates unadjudicated · <code>empirical_credit = 0</code> · <code>release_authority = false</code> · <code>human_closure = RESERVED</code>. Olúgbohùn. NMATK. 𝌋‌⟐</div>
+  </footer>
+</div>
+
+<script id="untranslatable-empirical-data" type="application/json">{"commission_id":"COMM-UNTRANSLATABLE-MANUSCRIPT-20261203","commission_digest":"594dee5f8a8b50f19f3961a7113870e258a0e127af3638ffc078415673934106","source_revision":"ed647bee04f91f9014f79e4aa049e0257247e5eb","census":{"baseline_works":32,"hydrated_works":39,"batch_b_works":7,"dual_format_works":20,"confirmed_dual_pairs":12,"unadjudicated_human_gates":8},"dual_rows":[{"work_id":"emwork_074ccf9ad783c9c9047d73a8","title":"Hermes (Ollama) Terminal User Guide","gate_num":1,"identity_status":"SAME_WORK_SUPPORTED","md_chars":40653,"pdf_chars":44827,"char_ratio_pdf_over_md":1.103,"md_code_fence_pct":0,"pdf_code_fence_pct":0,"md_math_spans":0,"pdf_math_spans":0,"md_headings":34,"pdf_headings":0,"md_tables":32,"pdf_tables":0,"shared_carriers":39,"carrier_jaccard":1,"mean_pos_drift":0,"max_pos_drift":0,"md_negations_dropped":18,"md_acronyms_dropped":40},{"work_id":"emwork_085223e721130117f5510975","title":"Algedonic Systems Deep Research","gate_num":2,"identity_status":"SAME_WORK_SUPPORTED","md_chars":67225,"pdf_chars":51720,"char_ratio_pdf_over_md":0.769,"md_code_fence_pct":0,"pdf_code_fence_pct":0,"md_math_spans":0,"pdf_math_spans":0,"md_headings":19,"pdf_headings":0,"md_tables":17,"pdf_tables":0,"shared_carriers":36,"carrier_jaccard":0.8571,"mean_pos_drift":0.1261,"max_pos_drift":0.2461,"md_negations_dropped":14,"md_acronyms_dropped":107},{"work_id":"emwork_0885af7e4851a2e81618b37a","title":"Wearable Drone Control System Design","gate_num":3,"identity_status":"SAME_WORK_SUPPORTED","md_chars":163860,"pdf_chars":43374,"char_ratio_pdf_over_md":0.265,"md_code_fence_pct":0,"pdf_code_fence_pct":0,"md_math_spans":0,"pdf_math_spans":0,"md_headings":27,"pdf_headings":0,"md_tables":16,"pdf_tables":0,"shared_carriers":32,"carrier_jaccard":0.6957,"mean_pos_drift":0.3296,"max_pos_drift":0.6919,"md_negations_dropped":6,"md_acronyms_dropped":25},{"work_id":"emwork_4e3f81f01a95e4a7a5e69d1c","title":"Audio Key Detection Plugin Design","gate_num":null,"identity_status":"SAME_WORK_CONFIRMED","md_chars":37079,"pdf_chars":44881,"char_ratio_pdf_over_md":1.21,"md_code_fence_pct":0,"pdf_code_fence_pct":0,"md_math_spans":0,"pdf_math_spans":0,"md_headings":22,"pdf_headings":0,"md_tables":6,"pdf_tables":0,"shared_carriers":39,"carrier_jaccard":1,"mean_pos_drift":0.0014,"max_pos_drift":0.0032,"md_negations_dropped":11,"md_acronyms_dropped":29},{"work_id":"emwork_5b76a62b0dd1c587aee49b10","title":"Audio Routing and Sync Research","gate_num":null,"identity_status":"SAME_WORK_CONFIRMED","md_chars":38297,"pdf_chars":46047,"char_ratio_pdf_over_md":1.202,"md_code_fence_pct":0,"pdf_code_fence_pct":0,"md_math_spans":0,"pdf_math_spans":0,"md_headings":22,"pdf_headings":0,"md_tables":17,"pdf_tables":0,"shared_carriers":39,"carrier_jaccard":1,"mean_pos_drift":0.0035,"max_pos_drift":0.051,"md_negations_dropped":23,"md_acronyms_dropped":16},{"work_id":"emwork_6377a9e4c9fd59e427517771","title":"Theremin Drone Glove Build Plan and Full Suit Roadmap","gate_num":4,"identity_status":"SAME_WORK_SUPPORTED","md_chars":95638,"pdf_chars":40213,"char_ratio_pdf_over_md":0.42,"md_code_fence_pct":0,"pdf_code_fence_pct":0,"md_math_spans":0,"pdf_math_spans":0,"md_headings":23,"pdf_headings":0,"md_tables":15,"pdf_tables":0,"shared_carriers":34,"carrier_jaccard":0.7727,"mean_pos_drift":0.327,"max_pos_drift":0.593,"md_negations_dropped":8,"md_acronyms_dropped":24},{"work_id":"emwork_80ef3cd291f5f4fe6fdbcdbb","title":"OSSL Stylometric Lineage Tracking Framework","gate_num":null,"identity_status":"SAME_WORK_CONFIRMED","md_chars":37338,"pdf_chars":40601,"char_ratio_pdf_over_md":1.087,"md_code_fence_pct":0,"pdf_code_fence_pct":0,"md_math_spans":0,"pdf_math_spans":0,"md_headings":18,"pdf_headings":7,"md_tables":8,"pdf_tables":0,"shared_carriers":38,"carrier_jaccard":0.95,"mean_pos_drift":0.0034,"max_pos_drift":0.0069,"md_negations_dropped":3,"md_acronyms_dropped":12},{"work_id":"emwork_834ed287303df08a7a955877","title":"Mac OS Terminal Basic Guide","gate_num":5,"identity_status":"SAME_WORK_SUPPORTED","md_chars":50140,"pdf_chars":55072,"char_ratio_pdf_over_md":1.098,"md_code_fence_pct":0,"pdf_code_fence_pct":0,"md_math_spans":0,"pdf_math_spans":0,"md_headings":36,"pdf_headings":1,"md_tables":58,"pdf_tables":0,"shared_carriers":39,"carrier_jaccard":1,"mean_pos_drift":0,"max_pos_drift":0,"md_negations_dropped":15,"md_acronyms_dropped":2},{"work_id":"emwork_85db62061b1e1bd0a4f6038e","title":"Open Seed License_ Multi-Party Framework & Stylometry Integration","gate_num":6,"identity_status":"SAME_WORK_SUPPORTED","md_chars":44947,"pdf_chars":47597,"char_ratio_pdf_over_md":1.059,"md_code_fence_pct":0,"pdf_code_fence_pct":0,"md_math_spans":0,"pdf_math_spans":0,"md_headings":30,"pdf_headings":0,"md_tables":8,"pdf_tables":0,"shared_carriers":39,"carrier_jaccard":1,"mean_pos_drift":0.0004,"max_pos_drift":0.0006,"md_negations_dropped":27,"md_acronyms_dropped":127},{"work_id":"emwork_9373eb730b45f7f5afe6b7ae","title":"Cybernetic Modeling of Myth Transmission","gate_num":null,"identity_status":"SAME_WORK_CONFIRMED","md_chars":41049,"pdf_chars":49319,"char_ratio_pdf_over_md":1.201,"md_code_fence_pct":0,"pdf_code_fence_pct":0,"md_math_spans":0,"pdf_math_spans":0,"md_headings":23,"pdf_headings":0,"md_tables":5,"pdf_tables":0,"shared_carriers":38,"carrier_jaccard":0.95,"mean_pos_drift":0.0132,"max_pos_drift":0.1366,"md_negations_dropped":10,"md_acronyms_dropped":18},{"work_id":"emwork_98c122a6f1451221afc1cc5c","title":"Chat Context Research Dive","gate_num":null,"identity_status":"SAME_WORK_CONFIRMED","md_chars":37424,"pdf_chars":44691,"char_ratio_pdf_over_md":1.194,"md_code_fence_pct":0,"pdf_code_fence_pct":0,"md_math_spans":0,"pdf_math_spans":0,"md_headings":17,"pdf_headings":0,"md_tables":31,"pdf_tables":0,"shared_carriers":39,"carrier_jaccard":1,"mean_pos_drift":0.0029,"max_pos_drift":0.0555,"md_negations_dropped":16,"md_acronyms_dropped":45},{"work_id":"emwork_a7490990aa7cfc48afe40dc0","title":"Dynamic Token Allocation Research","gate_num":null,"identity_status":"SAME_WORK_CONFIRMED","md_chars":29226,"pdf_chars":34086,"char_ratio_pdf_over_md":1.166,"md_code_fence_pct":0,"pdf_code_fence_pct":0,"md_math_spans":0,"pdf_math_spans":0,"md_headings":22,"pdf_headings":0,"md_tables":8,"pdf_tables":0,"shared_carriers":39,"carrier_jaccard":1,"mean_pos_drift":0.0119,"max_pos_drift":0.0554,"md_negations_dropped":6,"md_acronyms_dropped":53},{"work_id":"emwork_b5f602e223e39e15b6437a0c","title":"Mixxx DAW Architecture Research","gate_num":null,"identity_status":"SAME_WORK_CONFIRMED","md_chars":32140,"pdf_chars":37538,"char_ratio_pdf_over_md":1.168,"md_code_fence_pct":0,"pdf_code_fence_pct":0,"md_math_spans":0,"pdf_math_spans":0,"md_headings":17,"pdf_headings":0,"md_tables":17,"pdf_tables":0,"shared_carriers":38,"carrier_jaccard":0.95,"mean_pos_drift":0.0009,"max_pos_drift":0.0025,"md_negations_dropped":13,"md_acronyms_dropped":43},{"work_id":"emwork_d536dc230d89ac9fef9fa13a","title":"macOS Virtualization Guide for Linux Environments","gate_num":7,"identity_status":"SAME_WORK_SUPPORTED","md_chars":48007,"pdf_chars":52457,"char_ratio_pdf_over_md":1.093,"md_code_fence_pct":0,"pdf_code_fence_pct":0,"md_math_spans":0,"pdf_math_spans":0,"md_headings":29,"pdf_headings":0,"md_tables":14,"pdf_tables":0,"shared_carriers":39,"carrier_jaccard":1,"mean_pos_drift":0,"max_pos_drift":0,"md_negations_dropped":20,"md_acronyms_dropped":5},{"work_id":"emwork_d9462f54ea32585c5d4f05ac","title":"Optimal Gamma Smoothing Factor","gate_num":null,"identity_status":"SAME_WORK_CONFIRMED","md_chars":48201,"pdf_chars":57100,"char_ratio_pdf_over_md":1.185,"md_code_fence_pct":0,"pdf_code_fence_pct":0,"md_math_spans":0,"pdf_math_spans":0,"md_headings":25,"pdf_headings":0,"md_tables":11,"pdf_tables":0,"shared_carriers":39,"carrier_jaccard":1,"mean_pos_drift":0.0038,"max_pos_drift":0.0079,"md_negations_dropped":16,"md_acronyms_dropped":7},{"work_id":"emwork_dd9a66eba0e2dde8e29f00f6","title":"Chiptune DSP Synth Architecture","gate_num":null,"identity_status":"SAME_WORK_CONFIRMED","md_chars":34510,"pdf_chars":41112,"char_ratio_pdf_over_md":1.191,"md_code_fence_pct":0,"pdf_code_fence_pct":0,"md_math_spans":0,"pdf_math_spans":0,"md_headings":20,"pdf_headings":0,"md_tables":14,"pdf_tables":0,"shared_carriers":39,"carrier_jaccard":1,"mean_pos_drift":0.0023,"max_pos_drift":0.0056,"md_negations_dropped":8,"md_acronyms_dropped":25},{"work_id":"emwork_de337e6b46b378a834fb3c00","title":"OSSL-Seed Framework Research","gate_num":null,"identity_status":"SAME_WORK_CONFIRMED","md_chars":42755,"pdf_chars":50769,"char_ratio_pdf_over_md":1.187,"md_code_fence_pct":0,"pdf_code_fence_pct":0,"md_math_spans":0,"pdf_math_spans":0,"md_headings":19,"pdf_headings":0,"md_tables":16,"pdf_tables":0,"shared_carriers":39,"carrier_jaccard":1,"mean_pos_drift":0.0105,"max_pos_drift":0.1955,"md_negations_dropped":19,"md_acronyms_dropped":114},{"work_id":"emwork_e026dfda7f98393d8c020067","title":"Mixxx Tracker Engine Architecture","gate_num":null,"identity_status":"SAME_WORK_CONFIRMED","md_chars":27027,"pdf_chars":31629,"char_ratio_pdf_over_md":1.17,"md_code_fence_pct":0,"pdf_code_fence_pct":0,"md_math_spans":0,"pdf_math_spans":0,"md_headings":20,"pdf_headings":0,"md_tables":28,"pdf_tables":0,"shared_carriers":39,"carrier_jaccard":1,"mean_pos_drift":0.0012,"max_pos_drift":0.003,"md_negations_dropped":6,"md_acronyms_dropped":23},{"work_id":"emwork_f0154bf9da11f273a2d6cb18","title":"Hermes AI Prompt Design","gate_num":8,"identity_status":"SAME_WORK_SUPPORTED","md_chars":49030,"pdf_chars":49234,"char_ratio_pdf_over_md":1.004,"md_code_fence_pct":0,"pdf_code_fence_pct":5.31,"md_math_spans":0,"pdf_math_spans":0,"md_headings":21,"pdf_headings":26,"md_tables":17,"pdf_tables":0,"shared_carriers":33,"carrier_jaccard":0.7333,"mean_pos_drift":0.0602,"max_pos_drift":0.3202,"md_negations_dropped":19,"md_acronyms_dropped":41},{"work_id":"emwork_f2c89864337f162e88991e28","title":"Quantum Topology Research Prompt Formulation","gate_num":null,"identity_status":"SAME_WORK_CONFIRMED","md_chars":37057,"pdf_chars":43944,"char_ratio_pdf_over_md":1.186,"md_code_fence_pct":0,"pdf_code_fence_pct":0,"md_math_spans":0,"pdf_math_spans":0,"md_headings":17,"pdf_headings":0,"md_tables":13,"pdf_tables":0,"shared_carriers":37,"carrier_jaccard":0.9024,"mean_pos_drift":0.0066,"max_pos_drift":0.0437,"md_negations_dropped":9,"md_acronyms_dropped":35}],"exp1_confirmed":{"count":12,"min_jaccard":0.9024,"max_code_fence_pct_lost_in_pdf":0,"max_heading_count_lost_in_pdf":25,"max_pos_drift_on_jaccard_1_pairs":0.1955,"mean_pos_drift_on_confirmed":0.0051},"exp1_gates":{"count":8,"min_jaccard":0.6957,"max_carriers_swapped":7,"max_pos_drift":0.6919},"exp2":{"unchanged_works_shifted_count":29,"total_baseline_works":32,"mean_jaccard":0.894,"min_jaccard_work":{"work_id":"emwork_f2c89864337f162e88991e28","title":"Quantum Topology Research Prompt Formulation","shared":34,"swapped":5,"jaccard":0.7727,"dropped":["group","geometry","rangle","mechanics","deformations"],"added":["alcubierre","gao-jafferis-wall","inflation","isenberg","non-local"]},"one_plus_one_equals_three_work":{"work_id":"emwork_3c6593d85fd5b744f24c7a9f","title":"1+1=3","shared":39,"swapped":0,"jaccard":1,"dropped":[],"added":[]},"top_10_most_shifted":[{"work_id":"emwork_f2c89864337f162e88991e28","title":"Quantum Topology Research Prompt Formulation","shared":34,"swapped":5,"jaccard":0.7727,"dropped":["group","geometry","rangle","mechanics","deformations"],"added":["alcubierre","gao-jafferis-wall","inflation","isenberg","non-local"]},{"work_id":"emwork_67768e8d5148dd461eb34cac","title":"Lock-Free DSP Architecture Research","shared":35,"swapped":4,"jaccard":0.814,"dropped":["producer","atomics","semantics","barriers"],"added":["hardware","coreaudio","ordered","preempt"]},{"work_id":"emwork_9768cccf3741f3b03974e9cc","title":"Consciousness Singularity Research Plan","shared":35,"swapped":4,"jaccard":0.814,"dropped":["riemann","topological","macroscopic","normative"],"added":["limbic","neuroimaging","perfusion","synaptic"]},{"work_id":"emwork_de337e6b46b378a834fb3c00","title":"OSSL-Seed Framework Research","shared":35,"swapped":4,"jaccard":0.814,"dropped":["matching","syntactic","measures","calculus"],"added":["chains","linguistics","licensing","stylometric"]},{"work_id":"emwork_0885af7e4851a2e81618b37a","title":"Wearable Drone Control System Design","shared":36,"swapped":3,"jaccard":0.8571,"dropped":["holographic","gradient","descent"],"added":["jacobian","boids","chess"]},{"work_id":"emwork_402a8e202524efd197192c39","title":"Autonomous Agent Governance Research","shared":36,"swapped":3,"jaccard":0.8571,"dropped":["checks","enterprise","warrants"],"added":["invariants","outbound","attenuation"]},{"work_id":"emwork_4e3f81f01a95e4a7a5e69d1c","title":"Audio Key Detection Plugin Design","shared":36,"swapped":3,"jaccard":0.8571,"dropped":["frequency","transform","progressive"],"added":["electronic","notation","sounds"]},{"work_id":"emwork_529ae2e9c9423c17886b137d","title":"Cybernetic Hypervisor Architecture Research","shared":36,"swapped":3,"jaccard":0.8571,"dropped":["activation","consumer","producer"],"added":["thread","load-acquire","store-release"]},{"work_id":"emwork_5b76a62b0dd1c587aee49b10","title":"Audio Routing and Sync Research","shared":36,"swapped":3,"jaccard":0.8571,"dropped":["sample","order","multiprocessing"],"added":["silicon","plugin","worker"]},{"work_id":"emwork_6a883e491c0a1e01cd8e7776","title":"Cybernetic Multi-Agent Systems Research","shared":36,"swapped":3,"jaccard":0.8571,"dropped":["llama","brittle","token"],"added":["breakers","towards","hardware"]}]},"modalities":[{"id":"OBJ-01","label":"Markdown + Code Fences (Hermes (Ollama) Terminal User Guide)","mime":"text/markdown","native_affordances":["prose_reading","code_block_isolation","syntax_execution_extraction","heading_hierarchy","exact_byte_slicing"],"flat_text_fidelity":0.99,"flat_text_retained_affordances":["prose_reading","exact_byte_slicing"],"flat_text_lost_affordances":["code_block_isolation (20.2% chars)","syntax_execution_extraction","heading_hierarchy"],"affordance_survival_flat":0.4,"affordance_survival_typed_ir":1,"deficit_class":"STRUCTURAL_AND_EXECUTABLE_COLLAPSE"},{"id":"OBJ-02","label":"PDF Extracted Derivative (Gate #3 Wearable Drone)","mime":"application/pdf -> text/plain (derivative)","native_affordances":["prose_reading","page_layout_geometry","vector_figures","equation_ast","binary_provenance"],"flat_text_fidelity":1,"flat_text_retained_affordances":["prose_reading"],"flat_text_lost_affordances":["page_layout_geometry","vector_figures","equation_ast","binary_provenance (held outside client)"],"affordance_survival_flat":0.2,"affordance_survival_typed_ir":0.8,"deficit_class":"BINARY_HELD_DERIVATIVE_ONLY"},{"id":"OBJ-03","label":"Executable Artwork (vixen-bias-grain.mjs)","mime":"text/javascript (ESM)","native_affordances":["source_inspection","deterministic_execution","parametric_repertoire (tau sweep)","order_asymmetry_probing","svg_generation"],"flat_text_fidelity":1,"flat_text_retained_affordances":["source_inspection"],"flat_text_lost_affordances":["deterministic_execution","parametric_repertoire (tau sweep)","order_asymmetry_probing","svg_generation"],"affordance_survival_flat":0.2,"affordance_survival_typed_ir":1,"deficit_class":"REPERTOIRE_TO_STATIC_TEXT_COLLAPSE","source_sha256":"68a91af04101cb55"},{"id":"OBJ-04","label":"Mathematical SVG Diagram (vixen-bias-draft-standalone.svg)","mime":"image/svg+xml","native_affordances":["vector_geometry_inspection","coordinate_measurement","dom_layer_semantics","visual_rendering"],"flat_text_fidelity":0.05,"flat_text_retained_affordances":[],"flat_text_lost_affordances":["vector_geometry_inspection","coordinate_measurement","dom_layer_semantics","visual_rendering"],"affordance_survival_flat":0,"affordance_survival_typed_ir":1,"deficit_class":"SPATIAL_GEOMETRY_ANNIHILATION"},{"id":"OBJ-05","label":"Structured Dataset (corpus-experiment-a-part3.json)","mime":"application/json","native_affordances":["schema_validation","keyed_lookup","sha256_integrity_check","statistical_aggregation"],"flat_text_fidelity":0.92,"flat_text_retained_affordances":[],"flat_text_lost_affordances":["schema_validation","keyed_lookup","sha256_integrity_check","statistical_aggregation"],"affordance_survival_flat":0,"affordance_survival_typed_ir":1,"deficit_class":"TYPED_SCHEMA_DISSOLUTION"},{"id":"OBJ-06","label":"Unforeseen Research Object (application/x-td613-holonomy-score)","mime":"application/octet-stream (unregistered)","native_affordances":["byte_custody_sha256","unknown_native_operation_X","provisional_header_inspection"],"flat_text_fidelity":null,"flat_text_retained_affordances":[],"flat_text_lost_affordances":["unknown_native_operation_X (unobservable to current repertoire)"],"affordance_survival_flat":0,"affordance_survival_typed_ir":null,"deficit_class":"DEFICIT_DETECTED_PROVISIONAL_HOLD"}]}</script>
+<script>
+const DATA = JSON.parse(document.getElementById('untranslatable-empirical-data').textContent);
+
+/* ── CHAMBER I: TRANSLATION PARADOX LAB ─────────────────────────────────── */
+let activeObjIdx = 0;
+const objBtns = document.getElementById('objButtons');
+const paradoxStage = document.getElementById('paradoxStage');
+
+function renderParadox() {
+  objBtns.innerHTML = '';
+  DATA.modalities.forEach((m, idx) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn' + (idx === activeObjIdx ? ' active' : '') + (idx === 5 ? ' rose' : '');
+    b.textContent = m.id + ' · ' + m.label.split('(')[0].trim();
+    b.onclick = () => { activeObjIdx = idx; renderParadox(); };
+    objBtns.appendChild(b);
+  });
+
+  const m = DATA.modalities[activeObjIdx];
+  const flatPct = m.flat_text_fidelity === null ? 'N/A (UNREADABLE)' : (m.flat_text_fidelity * 100).toFixed(0) + '%';
+  const flatAffPct = (m.affordance_survival_flat * 100).toFixed(0) + '%';
+  const irAffPct = m.affordance_survival_typed_ir === null ? 'PROVISIONAL HOLD' : (m.affordance_survival_typed_ir * 100).toFixed(0) + '%';
+  const isUnforeseen = m.id === 'OBJ-06';
+
+  paradoxStage.innerHTML = `
+    <div class="panel danger">
+      <div class="panel-head">
+        <span class="panel-title">A · Flat Text-Only Normalization (&Pi;<sub>flat</sub>)</span>
+        <span class="badge red">${m.deficit_class}</span>
+      </div>
+      <div style="font:600 12px/1.4 var(--mono);color:var(--muted)">OBJECT: ${m.label} · MIME: <code>${m.mime}</code></div>
+      <div style="margin-top:12px;font:600 11px var(--mono)">CONVENTIONAL TEXT FIDELITY: <span style="color:var(--gold)">${flatPct}</span></div>
+      <div class="meter"><span style="width:${m.flat_text_fidelity ? m.flat_text_fidelity*100 : 0}%;background:var(--gold)"></span></div>
+      <div style="font:600 11px var(--mono)">OPERATIVE CAPACITY RETAINED: <span style="color:var(--danger)">${flatAffPct}</span></div>
+      <div class="meter"><span style="width:${m.affordance_survival_flat*100}%;background:var(--danger)"></span></div>
+      <ul class="aff-list">
+        ${m.flat_text_retained_affordances.map(a => `<li class="kept"><span>${a}</span><span>SURVIVES</span></li>`).join('')}
+        ${m.flat_text_lost_affordances.map(a => `<li class="lost"><span>${a}</span><span>IN ker(A)</span></li>`).join('')}
+      </ul>
+    </div>
+    <div class="panel ${isUnforeseen ? 'highlight' : 'ok'}">
+      <div class="panel-head">
+        <span class="panel-title">B · Affordance-Indexed Operahouse Envelope</span>
+        <span class="badge ${isUnforeseen ? 'amber' : 'green'}">${isUnforeseen ? 'DEFICIT_DETECTED · PROVISIONAL_HOLD' : 'AFFORDANCES PRESERVED'}</span>
+      </div>
+      <div style="font:600 12px/1.4 var(--mono);color:var(--muted)">BYTE CUSTODY: <code>original_binary_sha256</code> IMMUTABLE · FADT &Gamma;<sub>y</sub> EXPOSED</div>
+      <div style="margin-top:12px;font:600 11px var(--mono)">OPERATIVE CAPACITY PRESERVED: <span style="color:${isUnforeseen ? 'var(--warn)' : 'var(--ok)'}">${irAffPct}</span></div>
+      <div class="meter"><span style="width:${m.affordance_survival_typed_ir === null ? 35 : m.affordance_survival_typed_ir*100}%;background:${isUnforeseen ? 'var(--warn)' : 'var(--ok)'}"></span></div>
+      <ul class="aff-list">
+        ${m.native_affordances.map(a => `<li class="${isUnforeseen && a.includes('unknown') ? 'held' : 'kept'}"><span>${a}</span><span>${isUnforeseen && a.includes('unknown') ? 'HELD · UNOBSERVED' : 'ADDRESSABLE'}</span></li>`).join('')}
+      </ul>
+      <div class="nwe-card">
+        <div class="nwe-row"><div class="nwe-lbl">NOW</div><div>${isUnforeseen ? 'Raw bytes preserved under immutable SHA-256. No registered parser matches <code>application/x-td613-holonomy-score</code>; zero silent flattening occurred.' : 'Object retained in native modality with explicit capability descriptors and loss receipt.'}</div></div>
+        <div class="nwe-row"><div class="nwe-lbl">WHY</div><div>${isUnforeseen ? 'Aperture emitted <code>DEFICIT_DETECTED</code> and FADT vetoed quotient assignment (&Gamma;<sub>y</sub> unverified). Fabricating a text projection would destroy unknown native operations.' : 'Separating Object (O), context-pinned Representation R = &Pi;(O; C), and Affordance (A) prevents silent nullspace collapse.'}</div></div>
+        <div class="nwe-row"><div class="nwe-lbl">EXACT</div><div>${isUnforeseen ? 'Inspect raw header bytes · Stage isolated sandbox probe · Request external schema/tool · or Rest/Exit without penalty.' : 'Run native affordance probe · Compare against derivative · or Rest/Exit without penalty.'}</div></div>
+      </div>
+      <div class="controls" style="margin-bottom:0">
+        <button type="button" class="btn rest" onclick="document.getElementById('restBox').classList.toggle('show')">Rest Without Penalty (Pedagogue)</button>
+      </div>
+      <div id="restBox" class="rest-banner"><strong>UNPENALIZED REST ACTIVE:</strong> Local inspection state retained; zero corpus write, zero premature classification, zero coerced progression. Return whenever ready.</div>
+    </div>
+  `;
+}
+renderParadox();
+
+/* ── CHAMBER II: FALSE CONVERGENCE ASSAY (20 REAL VIXEN PAIRS) ─────────── */
+const jSlider = document.getElementById('jSlider');
+const jVal = document.getElementById('jVal');
+const jVerdict = document.getElementById('jVerdict');
+const assaySvg = document.getElementById('assaySvg');
+const assayTbody = document.querySelector('#assayTable tbody');
+
+function renderAssay() {
+  const th = parseFloat(jSlider.value);
+  jVal.textContent = th.toFixed(3);
+  const confirmed = DATA.dual_rows.filter(r => !r.gate_num);
+  const gates = DATA.dual_rows.filter(r => !!r.gate_num);
+  const falseSplits = confirmed.filter(r => r.carrier_jaccard < th).length;
+  const falseCollapses = gates.filter(r => r.carrier_jaccard >= th).length;
+  jVerdict.textContent = `FALSE SPLITS: ${falseSplits}/12 CONFIRMED · FALSE COLLAPSES: ${falseCollapses}/8 GATES (Γ ≠ ∅)`;
+
+  // SVG plot: x = Jaccard [0.65..1.02], y = max_pos_drift [0..0.75]
+  const W = 960, H = 280, padL = 64, padR = 26, padT = 24, padB = 42;
+  const xOf = j => padL + ((j - 0.65) / 0.37) * (W - padL - padR);
+  const yOf = d => H - padB - (Math.min(0.75, d) / 0.75) * (H - padT - padB);
+  const tx = xOf(th);
+
+  let s = '';
+  // Grid
+  [0.7,0.8,0.9,1.0].forEach(g => {
+    const gx = xOf(g);
+    s += `<line x1="${gx}" y1="${padT}" x2="${gx}" y2="${H-padB}" stroke="rgba(255,255,255,.08)"/>`;
+    s += `<text x="${gx}" y="${H-16}" fill="#a6b0bd" font-size="11" font-family="monospace" text-anchor="middle">${g.toFixed(2)}</text>`;
+  });
+  [0,0.2,0.4,0.6].forEach(d => {
+    const gy = yOf(d);
+    s += `<line x1="${padL}" y1="${gy}" x2="${W-padR}" y2="${gy}" stroke="rgba(255,255,255,.08)"/>`;
+    s += `<text x="${padL-10}" y="${gy+4}" fill="#a6b0bd" font-size="11" font-family="monospace" text-anchor="end">${d.toFixed(1)}</text>`;
+  });
+  // Overlap zone shading [0.9024 .. 1.000]
+  s += `<rect x="${xOf(0.9024)}" y="${padT}" width="${xOf(1.0)-xOf(0.9024)}" height="${H-padT-padB}" fill="rgba(255,145,175,.09)"/>`;
+  s += `<text x="${(xOf(0.9024)+xOf(1.0))/2}" y="${padT+14}" fill="#ff91af" font-size="10" font-family="monospace" text-anchor="middle">FALSE CONVERGENCE ZONE (Γ ≠ ∅)</text>`;
+  // Threshold line
+  s += `<line x1="${tx}" y1="${padT}" x2="${tx}" y2="${H-padB}" stroke="#e8c78b" stroke-width="2" stroke-dasharray="5 4"/>`;
+  // Points
+  DATA.dual_rows.forEach((r, idx) => {
+    const cx = xOf(r.carrier_jaccard) + (r.carrier_jaccard === 1 ? ((idx % 5) - 2) * 3.2 : 0);
+    const cy = yOf(r.max_pos_drift) + (r.max_pos_drift === 0 ? ((idx % 4) - 1.5) * 3.5 : 0);
+    const col = r.gate_num ? '#ff6b7d' : '#7bd89e';
+    const shape = r.gate_num
+      ? `<rect x="${cx-5}" y="${cy-5}" width="10" height="10" fill="${col}" fill-opacity=".85" stroke="#fff" stroke-width="1"><title>Gate #${r.gate_num}: ${r.title} | Jaccard ${r.carrier_jaccard} | Pos drift ${r.max_pos_drift}</title></rect>`
+      : `<circle cx="${cx}" cy="${cy}" r="5.5" fill="${col}" fill-opacity=".85" stroke="#fff" stroke-width="1"><title>CONFIRMED: ${r.title} | Jaccard ${r.carrier_jaccard} | Pos drift ${r.max_pos_drift}</title></circle>`;
+    s += shape;
+  });
+  s += `<text x="${W/2}" y="${H-2}" fill="#e8c78b" font-size="11" font-family="monospace" text-anchor="middle">Carrier Set Jaccard (.md vs .pdf) — Green Circles: 12 Confirmed Pairs | Red Squares: 8 Unadjudicated Human Gates</text>`;
+  s += `<text x="16" y="${H/2}" fill="#84d8d0" font-size="11" font-family="monospace" text-anchor="middle" transform="rotate(-90 16 ${H/2})">Max Positional Drift</text>`;
+  assaySvg.innerHTML = s;
+
+  assayTbody.innerHTML = DATA.dual_rows
+    .slice()
+    .sort((a,b) => a.carrier_jaccard - b.carrier_jaccard)
+    .map(r => {
+      const cls = r.gate_num ? `<span class="badge red">GATE #${r.gate_num}</span>` : `<span class="badge green">CONFIRMED</span>`;
+      return `<tr><td>${cls}</td><td>${r.title}</td><td>${r.shared_carriers}/39</td><td><strong>${r.carrier_jaccard.toFixed(4)}</strong></td><td>${r.char_ratio_pdf_over_md}×</td><td>${r.md_headings} → ${r.pdf_headings}</td><td>${r.max_pos_drift.toFixed(4)}</td></tr>`;
+    }).join('');
+}
+jSlider.addEventListener('input', renderAssay);
+renderAssay();
+
+/* ── CHAMBER III: 1 + 1 = 3 ROOM COUPLING ──────────────────────────────── */
+let roomMode = '39';
+const btn32 = document.getElementById('btnRoom32');
+const btn39 = document.getElementById('btnRoom39');
+const roomStage = document.getElementById('roomStage');
+
+function renderRoom() {
+  btn32.classList.toggle('active', roomMode === '32');
+  btn39.classList.toggle('active', roomMode === '39');
+  const top5 = DATA.exp2.top_10_most_shifted.slice(0, 5);
+  const one = DATA.exp2.one_plus_one_equals_three_work;
+
+  roomStage.innerHTML = `
+    <div class="panel ${roomMode==='39' ? 'danger' : 'highlight'}">
+      <div class="panel-head">
+        <span class="panel-title">Most Shifted Unchanged Baseline Works (${roomMode === '32' ? '32-Work Room' : '39-Work Room'})</span>
+        <span class="badge ${roomMode==='39' ? 'red' : 'cyan'}">${roomMode==='39' ? '29 / 32 SHIFTED' : 'BASELINE FROZEN'}</span>
+      </div>
+      ${top5.map(w => `
+        <div style="padding:8px 0;border-bottom:1px solid var(--hair)">
+          <div style="display:flex;justify-content:space-between;font:600 12px var(--mono)">
+            <span>${w.title}</span>
+            <span style="color:${roomMode==='39' ? 'var(--danger)' : 'var(--ok)'}">${roomMode==='39' ? w.shared+'/39 · J='+w.jaccard : '39/39 · J=1.000'}</span>
+          </div>
+          ${roomMode==='39' ? `
+            <div class="chip-row">
+              ${w.dropped.map(t => `<span class="chip drop">− ${t}</span>`).join('')}
+              ${w.added.map(t => `<span class="chip add">+ ${t}</span>`).join('')}
+            </div>` : '<div style="font:400 11.5px var(--mono);color:var(--muted);margin-top:4px">Original 32-Work IDF coordinate frame intact.</div>'}
+        </div>
+      `).join('')}
+    </div>
+    <div class="panel ok">
+      <div class="panel-head">
+        <span class="panel-title">Orthogonal Occupant: 1 + 1 = 3</span>
+        <span class="badge green">39 / 39 INVARIANT (J = 1.000)</span>
+      </div>
+      <p style="font-size:14px"><code>${one.work_id}</code> — <em>1 + 1 = 3; how the occupants define the room, and how the room and occupants in it can define a singular occupant.</em></p>
+      <p style="font-size:14px">Even when 7 Batch-B PDFs transform <strong>29 of 32</strong> baseline Works, <em>1 + 1 = 3</em> swaps <strong>0 of 39</strong> carriers. Population-induced representational drift is not uniform noise: it propagates selectively through overlapping lexical subspaces while leaving orthogonal occupants untouched.</p>
+      <div class="formula" style="font-size:12px">
+        R_i(C_32) != R_i(C_39)  for 29/32 occupants (shared technical subspace)<br/>
+        R_1+1=3(C_32) == R_1+1=3(C_39)  (orthogonal singular vocabulary)<br/>
+        Law: Pin C alongside O; never overwrite historical baseline C_32.
+      </div>
+    </div>
+  `;
+}
+btn32.onclick = () => { roomMode = '32'; renderRoom(); };
+btn39.onclick = () => { roomMode = '39'; renderRoom(); };
+renderRoom();
+
+/* ── CHAMBER IV: SIMPLE GESTURES & 7-LAYER AUTHORSHIP ──────────────────── */
+const GESTURES = [
+  { id:'G1', label:'Select Existing Work + Passage', lane:'Vixen Experiment-A (corpus-experiment-a.mjs + BG-03/BG-04)',
+    now:'Exact manifestation validated against requested Work; UTF-8 byte-offset & char-span slice returned.',
+    why:'Separates original_binary_sha256 from extracted_derivative_sha256; refuses silent primary fallback on missing manifestation.',
+    exact:'Inspect verbatim passageway · Compare against sibling manifestation (Human Gate held) · Export receipt.' },
+  { id:'G2', label:'Introduce URL or DOI', lane:'G6 Research Cart (vixen-g6-research-return.mjs) → SRC Sync V2 (#1675) / Wendbine (#1676)',
+    now:'Reference staged with canonical_work_id: null and body_rights_state: HELD_RIGHTS_AND_SOURCE_READBACK.',
+    why:'Introducing a reference is NOT acquiring content, and acquiring content is NOT corpus admission. Paywalls/auth walls are never bypassed.',
+    exact:'Inspect public metadata · Authorize lawful per-provider Sync V2 lane · or Drop licensed local copy into 07-OPERATOR-INBOX/.' },
+  { id:'G3', label:'Upload Local Research File', lane:'Sync V2 07-OPERATOR-INBOX/ (#1674–#1677) + Typed Bridge Protocol',
+    now:'Raw bytes hashed immediately (original_binary_sha256); private custody enforced (PRIVATE_ONLY_NO_BROWSER_EGRESS).',
+    why:'Preserves native modality (code, math, SVG, dataset, audio/video) before any lossy text projection is attempted.',
+    exact:'Inspect capability manifest · Run bounded local probe · Keep private or request explicit cohort review.' },
+  { id:'G4', label:'Introduce Unforeseen Research Object', lane:'Operahouse Provisional Envelope (Atlas + Aperture + FADT Gate)',
+    now:'Bytes archived faithfully; Aperture emits DEFICIT_DETECTED; FADT holds quotient assignment (Γ_y unverified).',
+    why:'An object may possess operative capacities exceeding the current interface. Premature normalization fabricates equivalence.',
+    exact:'Inspect provisional header · Acquire external tool/schema in isolated sandbox · Keep PROVISIONAL_HOLD · or Rest/Exit.' }
+];
+let gIdx = 0;
+const gBtns = document.getElementById('gestureButtons');
+const gStage = document.getElementById('gestureStage');
+function renderGesture() {
+  gBtns.innerHTML = '';
+  GESTURES.forEach((g, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn' + (i === gIdx ? ' active' : '');
+    b.textContent = g.label;
+    b.onclick = () => { gIdx = i; renderGesture(); };
+    gBtns.appendChild(b);
+  });
+  const g = GESTURES[gIdx];
+  gStage.innerHTML = `
+    <div class="panel highlight">
+      <div class="panel-head"><span class="panel-title">Simple Gesture → ${g.label}</span><span class="badge cyan">${g.lane}</span></div>
+      <div class="nwe-card" style="margin-top:0">
+        <div class="nwe-row"><div class="nwe-lbl">NOW</div><div>${g.now}</div></div>
+        <div class="nwe-row"><div class="nwe-lbl">WHY</div><div>${g.why}</div></div>
+        <div class="nwe-row"><div class="nwe-lbl">EXACT</div><div>${g.exact}</div></div>
+      </div>
+    </div>
+  `;
+}
+renderGesture();
+
+const LAYERS = [
+  ['01 · Originating Author', 'Asserted work-level attribution at publication_time. Never absorbed by acquisition or normalization.'],
+  ['02 · Introducer / Selector', 'Human Performer or curatorial gesture introducing the reference or staging the file.'],
+  ['03 · Acquisition Apparatus', 'Fetcher, inbox, or Sync V2 lane recording observation_time & original_binary_sha256. Transport/custody only.'],
+  ['04 · Representation Transform', 'Modality-preserving parser or lossy projection citing original_binary_sha256 with explicit loss receipt.'],
+  ['05 · Investigative Instrument', 'Analytic or sensory instrument (Bias Grain, SVD, FADT quotient) pinned to corpus snapshot C (BG-05).'],
+  ['06 · Investigating Intelligence', 'Human or computational intelligence framing queries, counterexamples, and ablations.'],
+  ['07 · Encounter-Emergent Discovery', 'Timestamped finding citing layers 1–6 non-retroactively; distinguishes conditions-of-possibility from causal proof.']
+];
+document.getElementById('layerGrid').innerHTML = LAYERS.map(([t, d]) => `
+  <div class="panel"><div class="panel-title" style="margin-bottom:6px">${t}</div><div style="font-size:13.5px;color:#d9d0c3">${d}</div></div>
+`).join('');
+
+/* ── CHAMBER V: SIX-ROLE DOLLHOUSE LEDGER ──────────────────────────────── */
+const ROLES = [
+  ['PEDAGOGUE', 'VETO: CADENCE_COMPRESSION', 'Consequence-first NOW/WHY/EXACT + unpenalized Rest/Exit. Normalize OPERATION, not OBJECT. Warns that algebraic/engineering pipelines rush past human notice across the 8 Human Gates.'],
+  ['APERTURE', 'VETO: DEFICIT_RANK_DEFICIENT', 'Jaccard 1.000 hides code-fence & positional leakage in ker(A). Demands pre-encounter SVD/residual deficit detection (DEFICIT_DETECTED). Warns against global TF-IDF & premature Universal IR stacks.'],
+  ['ATLAS', 'VETO: HOLD_CROSS_INSTRUMENT_BRIDGE_FAILED', 'Separates (O, R=Pi(O;C), A). Proves Batch-B drift breaks local invariance. Challenges "reuse existing lanes only": federation requires a new typed cross-instrument bridge protocol.'],
+  ['FADT', 'VETO: NON-EMPTY GAMMA_Y', 'Flattening creates irreducible gap Gamma_y = U_y \\ I_y != 0. Rejects any universal normalizer that maps an Unforeseen Object into an existing class without proving Gamma_y = 0 or collapses 256 Gate partitions.'],
+  ['TEMPORAL CUSTODIAN', 'VETO: RETROACTIVE_HISTORICAL_MUTATION', 'Anchors original_binary_sha256 on an append-only 7-layer bitemporal ledger (publication_time != observation_time != corpus_snapshot_id). Forbids overwriting 32/53 baseline.'],
+  ['ORCHESTRATOR', 'HOLD_CONDITIONAL_ARCHITECTURAL_SPEC', 'Preserves all 5 vetoes unaveraged and surfaces 3 productive unresolved tensions. Enforces empirical_credit = 0, release_authority = false, human_closure = RESERVED.']
+];
+document.getElementById('dollhouseGrid').innerHTML = ROLES.map(([r, v, d]) => `
+  <div class="panel">
+    <div class="panel-head"><span class="panel-title">${r}</span><span class="badge red" style="font-size:9px">${v}</span></div>
+    <div style="font-size:13.5px;color:#dfd6c9">${d}</div>
+  </div>
+`).join('');
+</script>
+</body>
+</html>

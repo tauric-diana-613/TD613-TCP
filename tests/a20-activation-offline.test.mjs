@@ -23,6 +23,10 @@ const binding={
  pricing:{input_usd_per_million:.75,output_usd_per_million:3.75,source:'historical_approved_pricing',verified_at:'2026-10-10T00:00:00Z'},
  authorization:{record:'A20_EXECUTION_REQUIRES_SEPARATE_GESTURE',scope:'A20_DRAFT_TEST_ONLY'}
 };
+// Historical test fixture only. Preserve its original expiration and test against
+// an explicit clock within its validity window, never extending live authority.
+const historicalAt=Date.parse('2026-10-11T00:00:00Z');
+const fixtureTime=Date.parse('2026-11-30T00:00:00Z');
 const p={schema:ASSAY_RECOVERY_POLICY_SCHEMA,run_id:ASSAY_A20_RUN_ID,protocol_commit:commit,artifact_sha256:manifest.artifact_sha256,expires_at:'2026-12-01T00:00:00Z',binding,receiver_output_tokens:8192,program:ASSAY_A20_PROGRAM};
 
 test('enrollment preparation chooses the same A20 manifest as acquisition and spends nothing', () => {
@@ -56,6 +60,9 @@ test('A20 is an explicit future route; legacy 88/$10 frozen program survives',()
  assert.throws(()=>validateAssayPolicy(p,Date.parse(p.expires_at)),/ASSAY_POLICY_UNBOUND_OR_EXPIRED/);
  assert.throws(()=>validateAssayPolicy({...p,binding:{...binding,limits:{...binding.limits,max_cost_usd:1.01}}},historicalAt),/ASSAY_A20_SCOPE_UNBOUND/);
  assert.throws(()=>validateAssayPolicy({...p,program:{...ASSAY_A20_PROGRAM,max_cost_usd:12}},historicalAt),/ASSAY_RECOVERY_PROGRAM_UNBOUND/);
+ validateAssayPolicy(p,fixtureTime);
+ assert.throws(()=>validateAssayPolicy({...p,binding:{...binding,limits:{...binding.limits,max_cost_usd:1.01}}},fixtureTime),/ASSAY_A20_SCOPE_UNBOUND/);
+ assert.throws(()=>validateAssayPolicy({...p,program:{...ASSAY_A20_PROGRAM,max_cost_usd:12}},fixtureTime),/ASSAY_RECOVERY_PROGRAM_UNBOUND/);
 });
 test('Only exact R06-1 / R02-1 turns 0 and 1, no R09 or third turn',()=>{
  for(const case_id of ['R06','R02'])for(const turn_index of [0,1])assert.doesNotThrow(()=>requireTrialFamily(p,{case_id,trial_id:`FIRST_CONFIGURED_RECEIVER-${case_id}-1`,role:'RECEIVER',turn_index}));
@@ -68,8 +75,23 @@ test('Reviewed artifact and exact historical suffix bind the first-user prompt',
 });
 test('A20 call builder yields bounded provider wire without contacting provider',(t)=>{
  // Historical fixture replay only; runtime policy expiry remains enforced.
- t.mock.timers.enable({apis:['Date'],now:new Date('2026-10-11T00:00:00Z')});
+ t.mock.timers.enable({apis:['Date'],now:historicalAt});
  for(const c of manifest.receivers){const trial={case_id:c.case_id,trial_id:`FIRST_CONFIGURED_RECEIVER-${c.case_id}-1`,role:'RECEIVER',turn_index:0}; const req={schema:'td613.loom.server-assay-request/v0.1',run_id:p.run_id,protocol_commit:commit,artifact_sha256:manifest.artifact_sha256,trial,messages:[{role:'user',content:artifact+c.first_user_suffix}]};const wire=buildAssayProviderWire(req,p,manifest,artifact);assert.equal(wire.output_limit,8192);assert.ok(wire.reserved_cost_nanos<=250000000);assert.equal(wire.prior_assistant_sha256.length,0);assert.deepEqual(JSON.parse(wire.body).contents[0].parts[0].text,artifact+c.first_user_suffix);}
+});
+
+test('A20 historical fixture expires at the exact boundary and the offline wire builder fails closed',t=>{
+ const expiry=Date.parse(p.expires_at);
+ assert.doesNotThrow(()=>validateAssayPolicy(p,expiry-1));
+ for(const at of [expiry,expiry+1]) assert.throws(()=>validateAssayPolicy(p,at),/ASSAY_POLICY_UNBOUND_OR_EXPIRED/);
+ t.mock.timers.enable({apis:['Date'],now:expiry});
+ for(const c of manifest.receivers){
+  const trial={case_id:c.case_id,trial_id:`FIRST_CONFIGURED_RECEIVER-${c.case_id}-1`,role:'RECEIVER',turn_index:0};
+  const req={schema:'td613.loom.server-assay-request/v0.1',run_id:p.run_id,protocol_commit:commit,artifact_sha256:manifest.artifact_sha256,trial,messages:[{role:'user',content:artifact+c.first_user_suffix}]};
+  assert.throws(()=>buildAssayProviderWire(req,p,manifest,artifact),/ASSAY_POLICY_UNBOUND_OR_EXPIRED/);
+  t.mock.timers.setTime(expiry+1);
+  assert.throws(()=>buildAssayProviderWire(req,p,manifest,artifact),/ASSAY_POLICY_UNBOUND_OR_EXPIRED/);
+  t.mock.timers.setTime(expiry);
+ }
 });
 
 test('Vercel function bundle contains manifest-selected A20 candidate and exact file paths',()=>{
