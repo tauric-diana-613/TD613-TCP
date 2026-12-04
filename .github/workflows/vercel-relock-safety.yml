@@ -631,7 +631,7 @@ jobs:
       contents: read
       actions: write
       pull-requests: read
-      issues: read
+      issues: write
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
@@ -788,6 +788,55 @@ jobs:
           retention-days: 14
           if-no-files-found: error
 
+      - name: Notify #1744 gesture gate passed
+        if: success() && github.event.issue.number == 1744 && github.event.issue.pull_request == null
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/issues/1744/comments" \
+            -f body="$(cat <<EOF_COMMENT
+          𝌋 Vixen preview gesture gate passed; proceeding to Vercel preview release gate.
+
+          \`\`\`text
+          gate = gesture_preflight
+          status = PASS
+          selected_commit = ${{ steps.qualify.outputs.sha }}
+          ci_run = ${{ steps.qualify.outputs.ci_run }}
+          prepare_run = $GITHUB_RUN_ID
+          target = PREVIEW
+          production = UNTOUCHED
+          workflow_run = $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
+          \`\`\`
+
+          Exact-source PR #1730 qualification finished and the PREPARED artifact was emitted. Continuing into the bounded Vixen preview release gate. ⟐
+          EOF_COMMENT
+          )"
+
+      - name: Notify #1744 gesture gate failed
+        if: failure() && github.event.issue.number == 1744 && github.event.issue.pull_request == null
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/issues/1744/comments" \
+            -f body="$(cat <<EOF_COMMENT
+          𝌋 Vixen preview gesture gate failed and held.
+
+          \`\`\`text
+          gate = gesture_preflight
+          status = FAILED_HELD
+          selected_commit = ${{ steps.qualify.outputs.sha || 'unresolved' }}
+          ci_run = ${{ steps.qualify.outputs.ci_run || 'unresolved' }}
+          vercel_release_gate = NOT_ENTERED
+          preview_alias = UNCHANGED
+          production = UNTOUCHED
+          git_auto_deploy = disabled
+          workflow_run = $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
+          \`\`\`
+
+          Preflight did not pass; no Vercel preview deployment was executed. Established preview alias and production remain unchanged. ⟐
+          EOF_COMMENT
+          )"
+
   # PR #1730 Preview deployment: explicit owner DEPLOY or exact-head #1744 RELEASE.
 
   vixen-preview-deploy:
@@ -817,7 +866,7 @@ jobs:
       contents: read
       actions: read
       pull-requests: read
-      issues: read
+      issues: write
     runs-on: ubuntu-latest
     timeout-minutes: 120
     environment: vixen-preview
@@ -1123,3 +1172,52 @@ jobs:
             echo ''
             echo 'Target: PREVIEW. Git deployment lock preserved. Production not changed.'
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Notify #1744 Vercel preview release succeeded
+        if: success() && github.event.issue.number == 1744 && github.event.issue.pull_request == null
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/issues/1744/comments" \
+            -f body="$(cat <<EOF_COMMENT
+          𝌋 Vixen Vercel preview release completed and byte verification passed.
+
+          \`\`\`text
+          gate = vercel_preview_release
+          status = PASS
+          authorized_commit = ${{ steps.operator_gate.outputs.sha }}
+          target = PREVIEW
+          immutable_preview = ${{ steps.deploy.outputs.url }}/encyclopedia/vix-cyb.html
+          established_preview_alias = https://$VERCEL_PREVIEW_ALIAS/encyclopedia/vix-cyb.html
+          production = UNTOUCHED
+          git_auto_deploy = disabled
+          workflow_run = $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
+          \`\`\`
+
+          Exact PR #1730 preview bytes verified and aliased to the established Vixen preview URL. Production and Git auto-deploy lock remain untouched. Sealed ⟐
+          EOF_COMMENT
+          )"
+
+      - name: Notify #1744 Vercel preview release failed
+        if: failure() && github.event.issue.number == 1744 && github.event.issue.pull_request == null
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/issues/1744/comments" \
+            -f body="$(cat <<EOF_COMMENT
+          𝌋 Vixen Vercel preview release failed and held.
+
+          \`\`\`text
+          gate = vercel_preview_release
+          status = FAILED_HELD
+          authorized_commit = ${{ steps.operator_gate.outputs.sha || 'unresolved' }}
+          target = PREVIEW
+          preview_alias = PRESERVED_UNCHANGED
+          production = UNTOUCHED
+          git_auto_deploy = disabled
+          workflow_run = $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
+          \`\`\`
+
+          Preview deployment or served-byte verification failed; the existing preview alias was preserved and production remains untouched. ⟐
+          EOF_COMMENT
+          )"
