@@ -650,6 +650,9 @@ jobs:
           path: preview-governance
           persist-credentials: false
 
+      - name: Preserve trusted read-only GitHub recovery helper
+        run: cp preview-governance/scripts/vixen-preview-gh-read.mjs "$RUNNER_TEMP/vixen-preview-gh-read.mjs"
+
       - name: Qualify request, exact PR HEAD and named execution witnesses
         id: qualify
         shell: bash
@@ -663,7 +666,7 @@ jobs:
             [[ "$COMMAND" == '/td613-vixen-preview' && ( "$OP" == 'PREPARE' || "$OP" == 'RELEASE' ) && -z "$EXTRA" ]] || exit 1
           fi
           [[ "$INPUT_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo 'Exact 40-character SHA required.' >&2; exit 1; }
-          PR="$(gh api "repos/$GITHUB_REPOSITORY/pulls/1730")"
+          PR="$(node "$RUNNER_TEMP/vixen-preview-gh-read.mjs" read "repos/$GITHUB_REPOSITORY/pulls/1730")"
           jq -e --arg sha "$INPUT_SHA" --arg repo "$GITHUB_REPOSITORY" \
             '.state == "open" and .merged == false and .head.sha == $sha and
              .head.ref == "research/vixen-dual-estate-encyclopedia-20261108" and
@@ -671,25 +674,40 @@ jobs:
             <<< "$PR" >/dev/null || { echo 'PR #1730 head mismatch.' >&2; exit 1; }
           # RELEASE is an explicit exact-head operator request, not a standing authorization.
           # GitHub's workflow_dispatch is permitted from GITHUB_TOKEN; no connector dispatch API is needed.
-          if ! RECEIPT="$(node preview-governance/scripts/verify-vixen-preview-qualification.mjs "$INPUT_SHA")"; then
-            if [[ "$OP" != RELEASE ]]; then exit 1; fi
+          if RECEIPT="$(node preview-governance/scripts/verify-vixen-preview-qualification.mjs "$INPUT_SHA")"; then
+            :
+          else
+            VERIFY_STATUS=$?
+            [[ "$OP" == RELEASE && "$VERIFY_STATUS" == 2 ]] || exit 1
             BRANCH='research/vixen-dual-estate-encyclopedia-20261108'
             RUNS_PATH="repos/$GITHUB_REPOSITORY/actions/workflows/td613-ci.yml/runs?head_sha=$INPUT_SHA&event=workflow_dispatch&per_page=100"
-            RUN_ID="$(gh api "$RUNS_PATH" --jq '[.workflow_runs[] | select(.status != "completed")] | first | .id // empty')"
+            RUNS="$(node "$RUNNER_TEMP/vixen-preview-gh-read.mjs" read "$RUNS_PATH")"
+            RUN_ID="$(jq -r '[.workflow_runs[] | select(.status != "completed")] | first | .id // empty' <<< "$RUNS")"
             if [[ -z "$RUN_ID" ]]; then
-              OLD_IDS="$(gh api "$RUNS_PATH" --jq '[.workflow_runs[].id]')"
-              gh workflow run td613-ci.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH" -f mode=vixen-qualification
-              for i in $(seq 1 30); do
-                RUN_ID="$(gh api "$RUNS_PATH" | jq -r --argjson old "$OLD_IDS" '[.workflow_runs[] | select(.id as $id | ($old | index($id)) == null)] | first | .id // empty')"
-                [[ -z "$RUN_ID" ]] || break
-                sleep 5
-              done
+              # A prior run may have completed between verifier and discovery.
+              if RECEIPT="$(node preview-governance/scripts/verify-vixen-preview-qualification.mjs "$INPUT_SHA")"; then
+                RUN_ID=qualified
+              else
+                [[ "$?" == 2 ]] || exit 1
+                OLD_IDS="$(jq -c '[.workflow_runs[].id]' <<< "$RUNS")"
+                # Dispatch once. Even an ambiguous response is reconciled by read-only discovery.
+                if ! gh workflow run td613-ci.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH" -f mode=vixen-qualification; then
+                  echo 'Dispatch response uncertain; searching for a newly observed exact-head run, without retrying the write.' >&2
+                fi
+                for i in $(seq 1 30); do
+                  RUN_ID="$(node "$RUNNER_TEMP/vixen-preview-gh-read.mjs" read "$RUNS_PATH" | jq -r --argjson old "$OLD_IDS" '[.workflow_runs[] | select(.id as $id | ($old | index($id)) == null)] | first | .id // empty')"
+                  [[ -z "$RUN_ID" ]] || break
+                  sleep 5
+                done
+              fi
             fi
-            [[ "$RUN_ID" =~ ^[0-9]+$ ]] || { echo 'Qualification dispatch not observed for exact HEAD.' >&2; exit 1; }
-            echo "Exact-source qualification run: $RUN_ID"
-            timeout 100m gh run watch "$RUN_ID" --repo "$GITHUB_REPOSITORY" --interval 30
-            # The trusted verifier distinguishes optional historical gallery failures from engineering failures.
-            RECEIPT="$(node preview-governance/scripts/verify-vixen-preview-qualification.mjs "$INPUT_SHA")"
+            if [[ "$RUN_ID" != qualified ]]; then
+              [[ "$RUN_ID" =~ ^[0-9]+$ ]] || { echo 'Qualification dispatch not observed for exact HEAD.' >&2; exit 1; }
+              echo "Exact-source qualification run: $RUN_ID"
+              node "$RUNNER_TEMP/vixen-preview-gh-read.mjs" wait "$GITHUB_REPOSITORY" "$RUN_ID" "$INPUT_SHA" "$BRANCH" >/dev/null
+              # The trusted verifier alone admits named substantive witnesses.
+              RECEIPT="$(node preview-governance/scripts/verify-vixen-preview-qualification.mjs "$INPUT_SHA")"
+            fi
           fi
           CI_RUN="$(jq -er '.run_id' <<< "$RECEIPT")"
           echo "sha=$INPUT_SHA" >> "$GITHUB_OUTPUT"
@@ -745,7 +763,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          CURRENT="$(gh api "repos/$GITHUB_REPOSITORY/pulls/1730" --jq '.head.sha')"
+          CURRENT="$(node "$RUNNER_TEMP/vixen-preview-gh-read.mjs" read "repos/$GITHUB_REPOSITORY/pulls/1730" | jq -er '.head.sha')"
           [[ "$CURRENT" == "$EXPECTED_SHA" ]] || { echo 'PR HEAD moved; readiness invalidated.' >&2; exit 1; }
           mkdir -p "$RUNNER_TEMP/vixen-preview-preflight"
           cat > "$RUNNER_TEMP/vixen-preview-preflight/receipt.txt" <<EOF
@@ -882,6 +900,16 @@ jobs:
       VERCEL_CLI_VERSION: '65.16.0'
 
     steps:
+      - name: Check out trusted qualification policy
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: preview-governance
+          persist-credentials: false
+
+      - name: Preserve trusted read-only GitHub recovery helper
+        run: cp preview-governance/scripts/vixen-preview-gh-read.mjs "$RUNNER_TEMP/vixen-preview-gh-read.mjs"
+
       - name: Enforce explicit preview release and successful preflight receipt
         id: operator_gate
         shell: bash
@@ -910,7 +938,7 @@ jobs:
             echo 'Operator must identify a successful preparation run ID.' >&2
             exit 1
           }
-          PREPARED="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PREPARE_RUN")"
+          PREPARED="$(node "$RUNNER_TEMP/vixen-preview-gh-read.mjs" read "repos/$GITHUB_REPOSITORY/actions/runs/$PREPARE_RUN")"
           jq -e --arg op "$OP" --arg run "$GITHUB_RUN_ID" \
             '.name == "Vercel Relock Safety" and .head_branch == "main" and
              .event == "issue_comment" and
@@ -920,13 +948,13 @@ jobs:
               echo 'Referenced preparation is not a successful trusted preflight run.' >&2
               exit 1
             }
-          PREPARED_JOBS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PREPARE_RUN/jobs?per_page=100")"
+          PREPARED_JOBS="$(node "$RUNNER_TEMP/vixen-preview-gh-read.mjs" read "repos/$GITHUB_REPOSITORY/actions/runs/$PREPARE_RUN/jobs?per_page=100")"
           jq -e 'any(.jobs[]?; .name == "Exact-source GitHub preflight — NO DEPLOY" and .conclusion == "success")' \
             <<< "$PREPARED_JOBS" >/dev/null || {
               echo 'Referenced run lacks successful Vixen source preflight.' >&2
               exit 1
             }
-          ARTIFACTS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PREPARE_RUN/artifacts?per_page=100")"
+          ARTIFACTS="$(node "$RUNNER_TEMP/vixen-preview-gh-read.mjs" read "repos/$GITHUB_REPOSITORY/actions/runs/$PREPARE_RUN/artifacts?per_page=100")"
           jq -e --arg receipt "vixen-preview-prepared-$APPROVED_SHA" \
             'any(.artifacts[]?; .name == $receipt and .expired == false)' \
             <<< "$ARTIFACTS" >/dev/null || {
@@ -938,12 +966,6 @@ jobs:
           echo "sha=$APPROVED_SHA" >> "$GITHUB_OUTPUT"
           echo 'Human-authorized preview path accepted; production remains prohibited.'
 
-      - name: Check out trusted qualification policy
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          ref: ${{ github.workflow_sha }}
-          path: preview-governance
-          persist-credentials: false
 
       - name: Authorize exact PR head and named execution witnesses
         shell: bash
@@ -952,7 +974,7 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$INPUT_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo 'A full 40-character commit SHA is required.' >&2; exit 1; }
-          PR="$(gh api "repos/$GITHUB_REPOSITORY/pulls/1730")"
+          PR="$(node "$RUNNER_TEMP/vixen-preview-gh-read.mjs" read "repos/$GITHUB_REPOSITORY/pulls/1730")"
           jq -e --arg sha "$INPUT_SHA" --arg repo "$GITHUB_REPOSITORY" \
             '.state == "open" and .merged == false and
              .head.sha == $sha and
@@ -999,7 +1021,7 @@ jobs:
           set -euo pipefail
           EXPECTED_BRANCH='research/vixen-dual-estate-encyclopedia-20261108'
           [[ "$(git rev-parse HEAD)" == "$INPUT_SHA" ]] || { echo 'Checkout drift before local branch restoration.' >&2; exit 1; }
-          PR="$(gh api "repos/$GITHUB_REPOSITORY/pulls/1730")"
+          PR="$(node "$RUNNER_TEMP/vixen-preview-gh-read.mjs" read "repos/$GITHUB_REPOSITORY/pulls/1730")"
           jq -e --arg sha "$INPUT_SHA" --arg branch "$EXPECTED_BRANCH" --arg repo "$GITHUB_REPOSITORY" \
             '.state == "open" and .merged == false and .head.sha == $sha and .head.ref == $branch and
              .head.repo.full_name == $repo and .base.ref == "main"' <<< "$PR" >/dev/null || {
@@ -1148,7 +1170,7 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
           set -euo pipefail
-          CURRENT_SHA="$(gh api "repos/$GITHUB_REPOSITORY/pulls/1730" --jq '.head.sha')"
+          CURRENT_SHA="$(node "$RUNNER_TEMP/vixen-preview-gh-read.mjs" read "repos/$GITHUB_REPOSITORY/pulls/1730" | jq -er '.head.sha')"
           [[ "$CURRENT_SHA" == "$INPUT_SHA" ]] || { echo 'PR head moved during build; alias preserved.' >&2; exit 1; }
           vercel inspect "https://$VERCEL_PREVIEW_ALIAS" --scope "$VERCEL_SCOPE" >/dev/null || {
             echo 'Established alias cannot be resolved in the expected team; alias preserved.' >&2
