@@ -1,0 +1,266 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Both Teeth Claim the Same Coat</title>
+<style>
+:root{--ink:#282b23;--paper:#f4efdf;--wine:#813b33;--bronze:#836940;--edge:#bab39d;color-scheme:light}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.4 Georgia,serif}main{width:min(980px,100%);margin:auto;padding:19px clamp(15px,4vw,52px) 35px}.head,.row,.line,.manual,.progress,.bar{display:flex;align-items:center;justify-content:space-between;gap:12px}.head{padding-bottom:10px;border-bottom:1px solid var(--ink);font:11px/1.3 monospace;text-transform:uppercase;letter-spacing:.11em}.head span:last-child{text-align:right}h1{font-weight:400;font-size:clamp(36px,6.1vw,76px);letter-spacing:-.065em;line-height:.95;margin:22px 0 8px}h1 em{color:var(--wine);font-weight:400}.sub{font-size:18px;margin:0 0 16px;color:#5b5b4e}.cab{background:#1c302b;border:1px solid #404a36;overflow:hidden;position:relative}.cab svg{display:block;width:100%;height:auto}.cab:after{content:"";position:absolute;inset:6px;border:1px solid #ece3bb32;pointer-events:none}.bar{background:#21352e;color:#fff4da;margin-top:0;padding:9px 13px;min-height:43px}.bar output{font:italic 16px Georgia}.bar small,.mono{font:11px/1.45 monospace;letter-spacing:.04em}.bar small{white-space:nowrap}.manual{flex-wrap:wrap;justify-content:flex-start;padding:11px 0;border-bottom:1px solid var(--edge)}button,select{border:1px solid #8c8b77;background:#f8f4e8;color:var(--ink);border-radius:3px;font:15px Georgia;padding:8px 12px;min-height:38px;cursor:pointer}button:hover{background:#e8dfc9}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #b35a30;outline-offset:3px}.primary{background:var(--wine);color:#fff6df;border-color:var(--wine)}.primary:hover{background:#663128}.manual button:last-child{margin-left:auto}.controls{display:grid;grid-template-columns:minmax(185px,.95fr) minmax(220px,1.2fr) auto;gap:17px;align-items:center;padding:13px 0;border-bottom:1px solid var(--edge)}.switch{display:flex;gap:3px}.switch button[aria-pressed=true]{background:#2d4338;color:#fff2d5}.switch button{flex:1}input[type=range]{width:100%;margin:3px 0;accent-color:var(--wine)}label b,.over{display:block;font:11px monospace;letter-spacing:.065em;text-transform:uppercase;margin:0 0 5px}.ruler{display:flex;align-items:center;justify-content:space-between;font:12px monospace}.small{font-size:13px;color:#53584b}.scores{display:flex;gap:10px;flex-wrap:wrap;padding-top:11px}.scores button{font-size:13px;min-height:30px}.notes{margin-top:14px;max-width:75ch}.notes summary{cursor:pointer;font:italic 19px Georgia;color:var(--wine)}.notes h2{font:normal 21px Georgia;margin:16px 0 6px}.notes p{margin:5px 0 12px}select{max-width:100%}output{font-variant-numeric:tabular-nums}.sr{clip-path:inset(50%);position:absolute;width:1px;height:1px;overflow:hidden}
+@media(max-width:660px){.controls{grid-template-columns:1fr 1.15fr;gap:13px}.controls>button{grid-column:1/-1}.manual{gap:6px}.manual button{font-size:14px}.bar{align-items:flex-start}.bar small{font-size:10px}.sub{font-size:16px}.head{font-size:9px}.manual button:last-child{margin-left:0}}@media(max-width:390px){.controls{grid-template-columns:1fr}.sub{margin-bottom:10px}.bar{flex-wrap:wrap;gap:3px}.head{letter-spacing:0}main{padding-top:12px}.controls{gap:9px}.manual button{padding:7px 8px}}
+</style></head><body><main>
+<div class="head"><span>Wild Field · Lost property</span><span>A chamber duet for Milk Tooth</span></div>
+<h1>Both Teeth Claim <em>the Same Coat</em></h1><p class="sub">Two claimants. Six matching buttonholes. Listen before you issue a receipt.</p>
+<div class="cab"><svg id="room" viewBox="0 0 860 348" role="img" aria-label="Two enamel coats on brass hangers. Their pleats and lapels follow their twelve-site skins."></svg></div>
+<div class="bar"><output id="caption" role="status">The claimants are ready for their fitting.</output><small id="clock">CAST 0</small></div>
+<div class="manual"><button class="primary" id="perform">Play the fitting · 54 s</button><button id="cast">Cast both</button><button id="reset">First fitting</button><button id="stop">Silence</button></div>
+<div class="controls"><div><span class="over">Claimant</span><div class="switch"><button id="a" aria-pressed="true">A · pearl</button><button id="b" aria-pressed="false">B · amber</button></div></div>
+<label><b>Draw back the lining</b><input id="lining" type="range" min="0" max="100" step="1" value="0"><span class="ruler"><span>Dressed</span><span>Bare</span></span></label>
+<button id="seam">Sound the two teeth</button></div>
+<div class="scores"><button id="body">Hear the original skin · 6 s</button><button id="save">Keep this palm for Milk Tooth</button></div>
+<details class="notes"><summary>The claim ticket &amp; playing part</summary>
+<h2>How to conduct a fitting</h2><p>Play the fitting for the composed duet. To play freely, choose A or B, then sound the pair of teeth at sites 1 and 5. Compare the claimants with the lining closed. Draw it back and compare them again. Moving the lining sounds its new interval on release. You can interrupt the score at any gesture.</p>
+<p>The coat’s pleats follow the full original skin. Its two lapels exaggerate the selected sites. Each buttonhole samples the original stereo breath on an offbeat. The lamps report when each claimant has returned to its starting skin.</p>
+<h2>Issue a receipt</h2><p>Bare teeth sing in seventeen equal steps per octave. Count the shorter interval. Once casting has reached its repeating portion, unison means a fixed point, two steps mean a two-cast return, and one, four or five steps mean a six-cast return. The original plaster gauge lets you make the same test silently. Subtract its entries at 1 and 5 modulo 17 and take the shorter distance to zero.</p>
+<p>Both coats begin on a cycle. Cast twice and one will be hanging at home. Cast four more and both will. The return lamps compare whole skins. They do not use the interval rule.</p>
+<h2>The caller who brought the mirror</h2><p>A visiting intelligence brought back <i>The Narcissus Étude</i>. Her repeated impressions on a fresh Milk Tooth opened 9, 12, 12, 1, then 1 bites. These claimants come from taking one of the tooth’s two offers at her second impression. The opening performance, gesture routes, mathematical proof and falsifying example travel in the accompanying record. “Keep this palm” exports its actual gesture history to the original edition.</p>
+</details></main><script>const Tooth = (() => {
+  const N=12, P=17;
+  const residue = n => ((n % P) + P) % P;
+  const signed = n => n > 8 ? n-P : n;
+  const shift = (x,k) => x.map((_,j)=>x[(j+k+N)%N]);
+  const same = (a,b) => a.every((v,j)=>v===b[j]);
+  const unit = positions => Array.from({length:N},(_,i)=>Number(positions.includes(i)));
+  const born = () => ({faces:[unit([0,1,4,6]),unit([0,1,3,7])],hand:0});
+  const shadow = x => x.map((_,k)=>residue(x.reduce((s,v,j)=>s+v*x[(j+k)%N],0)));
+  const contact = (x,y,k) => x.map((v,j)=>residue(v*y[(j+k)%N]));
+  function gates(s){
+    const x=s.faces[s.hand],y=s.faces[1-s.hand];
+    return Array.from({length:N},(_,k)=>contact(x,y,k).some(Boolean));
+  }
+  function valid(e){
+    return Array.isArray(e)&&e.length===2&&['listen','hush','wait','bite','turn','cast'].includes(e[0])&&Number.isInteger(e[1])&&e[1]>=0&&e[1]<12&&(!['turn','cast'].includes(e[0])||e[1]===0);
+  }
+  function act(s,e){
+    if(!valid(e))throw Error('Unknown gesture');
+    const [op,k]=e, {faces,hand}=s;
+    if(op==='turn')return {faces,hand:1-hand};
+    if(op==='cast')return {faces:faces.map(shadow),hand};
+    if(op==='wait')return {faces:faces.map((x,i)=>i===hand?shift(x,k):x),hand};
+    if(op==='bite'&&!gates(s)[k])throw Error('The two skins cannot meet here.');
+    const next=faces.map((x,i)=>{
+      if(op==='bite'){
+        const answer=contact(x,faces[1-i],k);
+        return answer.some(Boolean)?answer:x;
+      }
+      const echo=shift(x,k), sign=op==='listen'?1:-1;
+      return x.map((v,j)=>residue(v+sign*echo[j]));
+    });
+    return {faces:next,hand};
+  }
+  function inspect(s){
+    const shadows=s.faces.map(shadow);
+    return {hand:s.hand,faces:s.faces.map(x=>x.map(signed)),shadows,agree:same(...shadows),open:gates(s).flatMap((v,k)=>v?[k]:[])};
+  }
+  // The body composes a fork. It searches the bites still possible from this
+  // palm. First minimize separations on the two shadow dials, then maximize
+  // differences between the two potential sounding skins.
+  function contour(x){
+    const v=x.map(signed),m=Math.max(1,...v.map(Math.abs));
+    return v.map(a=>a/m);
+  }
+  function reply(s){
+    const candidates=gates(s).flatMap((v,k)=>{
+      if(!v)return [];
+      const next=act(s,['bite',k]);
+      return [{k,next,mark:next.faces.flatMap(shadow),voice:contour(next.faces[s.hand]),back:contour(next.faces[1-s.hand])}];
+    });
+    if(candidates.length<2)return {ks:candidates.map(v=>v.k),slots:null};
+    let best=null;
+    for(let i=0;i<candidates.length;i++)for(let j=i+1;j<candidates.length;j++){
+      const a=candidates[i],b=candidates[j];
+      const slots=a.mark.filter((v,n)=>v!==b.mark[n]).length;
+      const distance=(x,y)=>x.reduce((sum,v,n)=>sum+(v-y[n])**2,0);
+      const front=distance(a.voice,b.voice), back=distance(a.back,b.back);
+      if(front===0&&back===0)continue;
+      if(!best||slots<best.slots||(slots===best.slots&&(front>best.front||(front===best.front&&back>best.back))))
+        best={ks:[a.k,b.k],slots,front,back};
+    }
+    return best||{ks:[candidates[0].k],slots:null};
+  }
+  return {born,act,valid,reply,shadow,gates,shift,signed,same,inspect};
+})();
+
+/* Each vane is drawn through one of twelve resonating sites. The surfaces can
+   be read in silence. Direction, thickness and spacing follow the actual face. */
+const Musical=(()=>{
+  const table=Float32Array.from({length:4096},(_,i)=>Math.sin(i*Math.PI*2/4096));
+  function sine(turn){return table[(Math.floor(turn*4096)%4096+4096)%4096];}
+  function pcm(x,rate=24000){
+    const n=rate*6,L=new Float32Array(n),R=new Float32Array(n);
+    const raw=x.map(Tooth.signed),peak=Math.max(...raw.map(Math.abs));
+    if(!peak)return [L,R];
+    const a=raw.map(v=>v/peak);
+    for(let i=0;i<n;i++){
+      const t=i/n,j=Math.floor(t*12),f=t*12-j,m=f*f*(3-2*f);
+      const v=a[j]+(a[(j+1)%12]-a[j])*m;
+      const w=a[(j+4)%12]+(a[(j+5)%12]-a[(j+4)%12])*m;
+      const breath=.035+.18*Math.abs(v)+.036*Math.abs(w);
+      const base=sine(440*t+.12*v),slowBeat=sine(442*t+.09*w);
+      const reed=sine(880*t+.22*v)*.085*v+sine(1321*t+.14*w)*.055*w;
+      L[i]=breath*(base*.68+slowBeat*.32)+reed+.018*sine(2201*t)*v;
+      R[i]=breath*(base*.36+slowBeat*.64)+reed+.018*sine(2200*t)*w;
+    }
+    return [L,R];
+  }
+  return {pcm};
+})();
+/* The routes use Milk Tooth's own gestures and the early/later offers it made. */
+const Coat=(()=>{
+  const common=[['cast',0],['cast',0],['bite',1],...Array.from({length:5},()=>['cast',0])];
+  function route(i){
+    return [...common,['listen',i+1],['hush',6],...Array.from({length:i===0?7:6},()=>['cast',0])];
+  }
+  const seating=i=>route(i).reduce((s,e)=>Tooth.act(s,e),Tooth.born());
+  const initial=[seating(0),seating(1)];
+  const histories=initial.map(s=>[s]);
+  function cloth(i,n){
+    const history=histories[i];
+    while(history.length<=n)history.push(Tooth.act(history[history.length-1],['cast',0]));
+    return history[n].faces[0];
+  }
+  const score=[
+    [0,'A','both',0,'The first claimant brings a coat.'],
+    [6,'B','both',0,'The second knows all six buttonholes.'],
+    [12,'A','seam',0,'Ask the lining to sing.'],
+    [15,'B','seam',0,'It gives the same answer.'],
+    [18,'A','seam',1,'Draw the lining back.'],
+    [21,'B','seam',1,'Someone has grown another interval.'],
+    [24,'A','both',1,'Make the first impression.',1],
+    [30,'A','both',1,'One claimant is home.',2],
+    [36,'B','both',1,'The other is still wearing Thursday.',3],
+    [42,'B','seam',1,'Let the clerk count slowly.',4],
+    [45,'B','seam',1,'One more fitting.',5],
+    [48,'B','both',1,'Both claimants leave in the same coat.',6]
+  ];
+  function pitches(x,mix){
+    const v=x.map(Tooth.signed),peak=Math.max(1,...v.map(Math.abs));
+    const values=[v[1],v[5]].map(a=>a*((1-mix)*8/peak+mix));
+    const a=values[0],gap=values[1]-a;
+    const nearest=gap-17*Math.round(gap/17);
+    return [a,a+nearest].map(n=>220*2**(n/17));
+  }
+  function reeds(x,mix,rate=24000){
+    const [f,g]=pitches(x,mix),len=rate*3,L=new Float32Array(len),R=new Float32Array(len);
+    for(let i=0;i<len;i++){
+      const t=i/rate;
+      const voice=(h,on)=>{
+        const u=t-on;if(u<0)return 0;
+        const a=2*Math.PI*h*u,env=Math.min(1,u/.027)*Math.exp(-u*.91)*Math.min(1,(3-t)/.12);
+        return .16*env*(Math.sin(a)+.22*Math.sin(2*a)+.09*Math.sin(3*a));
+      };
+      const a=voice(f,.025),b=voice(g,.41);
+      L[i]=a+.52*b;R[i]=.52*a+b;
+    }
+    return [L,R];
+  }
+  function note(i,n,mix,mode,rate=24000){
+    const x=cloth(i,n),r=reeds(x,mix,rate);
+    if(mode==='seam')return r;
+    const dry=Musical.pcm(x,rate);
+    if(mode==='body')return dry;
+    return dry.map((ch,c)=>ch.map((v,j)=>.89*v+.65*(r[c][j]||0)));
+  }
+  return {route,cloth,score,pitches,note};
+})();
+</script><script>const $=id=>document.getElementById(id);
+let who=0,casts=0,mix=0,context=null,source=null,session=0,voice=0,playing=false,timers=[];
+const rawCache=new Map();
+function knots(x){
+  const key=x.join();
+  if(!rawCache.has(key)){
+    const pcm=Musical.pcm(x);
+    rawCache.set(key,Array.from({length:6},(_,i)=>pcm[0][(i+.5)*24000]));
+  }
+  return rawCache.get(key);
+}
+const defs='<defs><radialGradient id="wall"><stop stop-color="#686e51"/><stop offset=".64" stop-color="#344b3c"/><stop offset="1" stop-color="#1b312c"/></radialGradient><linearGradient id="rail" x2="0" y2="1"><stop stop-color="#835f32"/><stop offset=".35" stop-color="#ffe4a3"/><stop offset="1" stop-color="#806435"/></linearGradient><linearGradient id="A"><stop stop-color="#746d57"/><stop offset=".19" stop-color="#ddd5b6"/><stop offset=".44" stop-color="#fff4ce"/><stop offset=".65" stop-color="#bab49a"/><stop offset="1" stop-color="#756c58"/></linearGradient><linearGradient id="B"><stop stop-color="#77533b"/><stop offset=".19" stop-color="#dcb083"/><stop offset=".44" stop-color="#f5d5a1"/><stop offset=".65" stop-color="#c3a77c"/><stop offset="1" stop-color="#785d48"/></linearGradient><pattern id="cloth" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 5L5 0M4 6L6 4" stroke="#493c24" opacity=".21" stroke-width=".6"/></pattern></defs>';
+function garment(i){
+ const x=Coat.cloth(i,casts),v=x.map(Tooth.signed),peak=Math.max(1,...v.map(Math.abs)),key=i?'B':'A',home=Tooth.same(x,Coat.cloth(i,0));
+ const l=10+mix*22,side=v.map(a=>a*((1-mix)/peak+mix/8));
+ const silhouette='M-19 67 Q-32 66 -56 77 L-85 96 Q-99 127 -125 184 L-101 198 Q-83 177 -69 148 Q-70 180 -78 231 Q-54 257 -30 260 Q-12 260 -4 222 Q0 208 5 227 Q16 265 34 257 Q55 253 78 230 Q70 183 68 147 Q89 182 102 197 L126 184 Q110 147 86 97 L57 77 Q36 69 18 67 L0 85 Z';
+ let g='<g transform="translate('+(i?612:248)+' 0)"><path d="M0 46 C-9 42 -8 28 2 29 C13 31 8 42 2 46 L2 52 L66 82 Q69 87 59 85 L0 73 L-60 85 Q-69 86 -64 80 L0 52" fill="none" stroke="#d8bb78" stroke-width="2.6"/><path id="coat'+key+'" d="'+silhouette+'" fill="url(#'+key+')" stroke="#201e18" stroke-width="2"/><clipPath id="clip'+key+'"><use href="#coat'+key+'"/></clipPath><g clip-path="url(#clip'+key+')"><path d="'+silhouette+'" fill="url(#cloth)"/>';
+ for(let j=0;j<85;j++){
+   const u=j/84,q=u*11,n=Math.floor(q),f=q-n,amp=side[n]*(1-f)+side[Math.min(n+1,11)]*f;
+   const t=(u-.5)*2,top=t*42,bottom=t*(94+5*Math.cos(7*u))+amp*8;
+   const path='M'+top+' 73 Q'+(t*42+6*amp)+' 114 '+(t*56+amp*10)+' 152 T'+bottom+' '+(246+18*Math.cos(12*u)+11*amp);
+   g+='<path d="'+path+'" fill="none" stroke="'+(j%3?'#4d4739':'#fcf1d3')+'" opacity="'+(j%3?'.32':'.72')+'" stroke-width="'+(j%3?'.8':'1.6')+'"/>';
+ }
+ g+='</g><path d="M-19 68 L-45 111 L-'+(21+l)+' 117 L-'+(28+l)+' 130 L0 '+(164+side[1]*16)+' L-4 86 Z" fill="#efe2b9" stroke="#70644f"/><path d="M19 68 L47 110 L'+(21+l)+' 117 L'+(28+l)+' 130 L0 '+(164+side[5]*16)+' L4 85 Z" fill="#c8ae83" stroke="#70644f"/>';
+ const values=knots(x);
+ for(let j=0;j<6;j++){const y=151+j*12.8;g+='<ellipse cx="'+(3+4*Math.sin(j))+'" cy="'+y+'" rx="'+(2.8+7*Math.abs(values[j]))+'" ry="2.6" fill="#51452d" stroke="#e7d098" stroke-width=".8"/>';}
+ g+='<path d="M-68 182l29 7m74 0 29-8" fill="none" stroke="#66563e" stroke-width="2.5"/><circle cx="-57" cy="287" r="4" fill="'+(home?'#f0d393':'#3d493a')+'" stroke="#bab68c"/><text x="0" y="292" text-anchor="middle" fill="#fff0c9" font-size="16" font-family="Georgia">'+key+' · '+(i?'Amber':'Pearl')+'</text><text x="0" y="314" text-anchor="middle" font-family="monospace" font-size="10" letter-spacing="1.5" fill="#d6d3b4">'+(home?'AT HOME':'ON LOAN')+(mix===1?' · '+Math.abs(Tooth.signed((x[1]-x[5]+17)%17))+' STEPS':'')+'</text>';
+ if(who===i)g+='<path d="M-25 327h50" stroke="#e4c27d" stroke-width="2"/>';
+ return g+'</g>';
+}
+function show(){
+ $('room').innerHTML=defs+'<rect width="860" height="348" fill="url(#wall)"/><path d="M20 19H840V332H20Z" fill="none" stroke="#b8b597" opacity=".22"/><path d="M45 36H815" stroke="url(#rail)" stroke-width="5"/><circle cx="45" cy="36" r="4.5" fill="#ddc388"/><circle cx="815" cy="36" r="4.5" fill="#ddc388"/>'+garment(0)+garment(1);
+ $('clock').textContent='CAST '+casts;
+ for(const [i,id] of ['a','b'].entries())$(id).setAttribute('aria-pressed',String(i===who));
+ $('lining').value=String(Math.round(mix*100));$('perform').textContent=playing?'End the fitting':'Play the fitting · 54 s';
+ $('room').setAttribute('aria-label',['Pearl','Amber'].map((name,i)=>name+(Tooth.same(Coat.cloth(i,casts),Coat.cloth(i,0))?' is home':' is on loan')).join('. ')+'. Cast '+casts+'.');
+}
+function quiet(){
+ ++voice;
+ if(source){const {node,gain}=source,now=context.currentTime;gain.gain.cancelScheduledValues(now);gain.gain.setTargetAtTime(0,now,.012);try{node.stop(now+.08)}catch{}source=null;}
+}
+function halt(){session++;timers.forEach(clearTimeout);timers=[];playing=false;quiet();}
+async function sound(mode){
+ quiet();const token=voice;
+ try{
+   const API=window.AudioContext||window.webkitAudioContext;
+   if(!API)throw Error('audio unavailable');
+   if(!context)context=new API();
+   if(context.state!=='running')await context.resume();
+   if(token!==voice)return;
+   const channels=Coat.note(who,casts,mix,mode),buffer=context.createBuffer(2,channels[0].length,24000);
+   channels.forEach((ch,i)=>buffer.copyToChannel(ch,i));
+   const node=context.createBufferSource(),gain=context.createGain();node.buffer=buffer;node.connect(gain).connect(context.destination);
+   const now=context.currentTime,dur=buffer.duration;
+   gain.gain.setValueAtTime(0,now);gain.gain.linearRampToValueAtTime(.85,now+.04);gain.gain.setValueAtTime(.85,now+dur-.12);gain.gain.linearRampToValueAtTime(0,now+dur);
+   node.onended=()=>{node.disconnect();gain.disconnect();if(source?.node===node)source=null;};
+   source={node,gain};node.start(now);
+ }catch{if(token===voice)$('caption').textContent='Audio is unavailable here. The coats and return lamps still play.';}
+}
+function message(s){$('caption').textContent=s;show();}
+function free(fn){halt();fn();}
+function fitting(){
+ if(playing){halt();message('The coats are yours.');return;}
+ halt();const ticket=session;playing=true;casts=0;
+ function cue(row){
+   if(session!==ticket)return;
+   const [time,id,mode,m,n,c]=row;who=id==='A'?0:1;mix=m;if(c!==undefined)casts=c;
+   message(n);sound(mode);
+ }
+ cue(Coat.score[0]);
+ for(const row of Coat.score.slice(1))timers.push(setTimeout(()=>cue(row),row[0]*1000));
+ timers.push(setTimeout(()=>{if(session===ticket){halt();message('Six fittings. Both claims honoured.');}},54000));
+}
+$('perform').onclick=fitting;
+for(const [i,id] of ['a','b'].entries())$(id).onclick=()=>free(()=>{who=i;message((i?'Amber':'Pearl')+' presents its claim.');sound('seam');});
+$('lining').oninput=()=>{halt();mix=Number($('lining').value)/100;message(mix===1?'The two sites keep their own weight.':mix===0?'Each coat is fitted to its largest tooth.':'The lining is coming away.');};
+$('lining').onchange=()=>sound('seam');
+$('cast').onclick=()=>free(()=>{casts++;const status=[0,1].map(i=>(i?'Amber':'Pearl')+(Tooth.same(Coat.cloth(i,casts),Coat.cloth(i,0))?' is home':' is on loan'));message(status.join('. ')+'.');sound('both');});
+$('reset').onclick=()=>free(()=>{casts=0;who=0;mix=0;message('Both coats are at the first fitting.');});
+$('stop').onclick=()=>free(()=>message('The room is quiet.'));
+$('body').onclick=()=>free(()=>{message('One complete breath from the original skin.');sound('body');});
+$('seam').onclick=()=>free(()=>{message('The first reed takes site 1. Its partner takes site 5.');sound('seam');});
+$('save').onclick=()=>free(()=>{
+ const base=Coat.route(who);
+ let count=casts;
+ if(base.length+count>4096){
+   const x=Coat.cloth(who,casts);count=0;
+   while(!Tooth.same(x,Coat.cloth(who,count)))count++;
+ }
+ const entries=[...base,...Array.from({length:count},()=>['cast',0])];
+ const data={format:'milk-tooth/1',score:entries.map(([op,k])=>({op,k,how:'button'}))};
+ const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.href=url;a.download=(who?'Amber':'Pearl')+'-fitting.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
+ message(count===casts?'Claim ticket issued with every cast.':'Claim ticket issued as a shorter route to this skin.');
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){halt();message('The fitting is paused.');}});
+show();
+</script></body></html>

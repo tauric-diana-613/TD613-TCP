@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#101e20"><title>Milk Tooth · Wild Field</title>
+<style>
+:root{color-scheme:dark;--night:#102124;--panel:#172a2c;--paper:#f4eddb;--fog:#c2cec4;--faint:#889d96;--rule:#465958;--peach:#f4c49c;--ink:#222b28;--mono:ui-monospace,"Courier New",monospace;--serif:Georgia,"Times New Roman",serif}*{box-sizing:border-box}body{margin:0;background:var(--night);color:var(--paper);font:16px/1.45 system-ui,sans-serif}button,select,input{font:inherit;color:inherit}button{cursor:pointer;border:1px solid var(--rule);border-radius:2px;background:transparent;padding:8px 14px;min-height:42px}button:hover:not(:disabled){background:#314443;border-color:#c8d4c6}button:disabled{opacity:.43;cursor:default}button:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid #ffe3a5;outline-offset:3px}.page{max-width:1510px;margin:auto;padding:0 clamp(13px,4.5vw,76px) 30px}.mast{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:75px;border-bottom:1px solid var(--rule)}.mark{display:flex;align-items:center;gap:12px;font:12px var(--mono);text-transform:uppercase;letter-spacing:.15em}.sigil{width:25px;height:24px;border:1px solid #cfb998;border-radius:70% 5% 70% 5%;transform:rotate(-21deg);position:relative}.sigil:after{content:"";position:absolute;inset:3px;border:1px solid #cfb998;border-radius:5% 70% 5% 70%}.tools,.caseactions{display:flex;align-items:center;gap:10px}.quiet{border:0;font-size:14px;padding:7px 4px;color:var(--fog);text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--rule)}.quiet:hover:not(:disabled){background:transparent;color:white}.title{display:flex;align-items:baseline;gap:28px;flex-wrap:wrap;margin:19px 0 15px}.title h1{margin:0;font:normal clamp(56px,5.8vw,87px)/1 var(--serif);letter-spacing:-.077em}.title h1 em{font-weight:400;color:#eed9b7}.title p{font:italic 20px/1.3 var(--serif);color:#c9c9b9;margin:0}.specimen{position:relative;isolation:isolate;overflow:hidden;border:1px solid #73817a;border-radius:2px;background:#344744}.stage{height:clamp(335px,44vh,575px);position:relative}.stage canvas{width:100%;height:100%;display:block;position:absolute;inset:0}.heroKey{position:absolute;inset:0;border:0;background:transparent!important;cursor:crosshair;touch-action:pan-y;border-radius:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.heroKey:focus-visible{outline-offset:-5px}.plateTop,.plateFoot{position:absolute;left:15px;right:15px;display:flex;align-items:center;justify-content:space-between;gap:6px;pointer-events:none}.plateTop{top:13px}.plateFoot{bottom:12px}.plateTop>*,.plateFoot>*{pointer-events:auto}.ename,.small{font:600 11px/1.35 var(--mono);text-transform:uppercase;letter-spacing:.1em}.ename{color:#fff2d6;text-shadow:0 1px 4px #172625}.flip{background:#152724d9;color:#f5ecda;border-color:#a6b0a175;font-size:13px;min-height:35px;border-radius:25px;padding:5px 14px}.etch{color:#fff3df;background:#263532d6;border:1px solid #abb6a655;padding:4px 8px;border-radius:2px;font:12px var(--mono)}.plateFoot .ename{font-weight:400;letter-spacing:.06em}.deck{display:grid;grid-template-columns:minmax(230px,.9fr) minmax(300px,1.5fr) minmax(100px,.55fr);gap:18px;align-items:center;padding:16px clamp(12px,2.1vw,32px);background:#1c2f2f;border-top:1px solid #62716a}.small{margin:0 0 8px;color:#b1c1b4}.modes{display:grid;grid-template-columns:repeat(4,1fr);gap:2px}.modes button{min-height:42px;padding:6px 3px;border:0;border-bottom:2px solid #52605a;border-radius:0;font:17px var(--serif)}.modes [aria-pressed=true]{background:#314541;border-color:var(--peach);color:#ffe4bc}.teeth{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px}.teeth button{font:12px var(--mono);min-width:0;padding:0 0 4px;min-height:42px;text-align:center;border:0;border-bottom:1px solid #51635b;border-radius:0;position:relative}.teeth button:before{content:"";display:block;width:5px;height:11px;margin:3px auto 4px;border:1px solid #a7baaa;border-radius:80% 30% 70% 30%;transform:rotate(10deg)}.teeth .open:before{background:#d7d6b9}.teeth [aria-pressed=true]{color:#ffcf99;background:#354a43;border-bottom:2px solid var(--peach)}.do{border:0;background:var(--peach);color:var(--ink);border-radius:30px;padding:10px 19px;font-weight:650;white-space:nowrap}.do:hover:not(:disabled){background:#ffe1bf;color:#132522}.strip{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 1px;border-bottom:1px solid var(--rule)}.instruction{margin:0;color:var(--fog);font-size:14px}.phrase{padding:16px 0 0;display:grid;grid-template-columns:1fr auto;gap:8px 18px;align-items:center}.phrase h2,dialog h2{font:normal 29px/1.1 var(--serif);letter-spacing:-.045em;margin:0}.score{display:flex;gap:5px;align-items:center;flex-wrap:wrap;max-height:100px;overflow:auto}.score span{font:12px/1.4 var(--mono);border:1px solid #435955;padding:5px 8px;color:#d9dcce}.score .last{border-color:#bda687;color:#f2d9b4}.trail{font-size:14px;color:var(--faint);margin:0}.status{color:#f7e1c2;font-size:14px;margin:0;min-height:20px}.compact{font-size:13px;min-height:34px;padding:5px 10px}.phrasefoot{display:flex;gap:12px;align-items:center;justify-content:space-between;margin:13px 0 0;flex-wrap:wrap}.reply{display:flex;align-items:center;justify-content:space-between;gap:10px 20px;padding:13px 0;border-bottom:1px solid var(--rule);flex-wrap:wrap}.reply h2{font:italic 24px/1.2 var(--serif);margin:0}.reply p{margin:3px 0 0;font-size:14px;color:var(--fog)}.reply .caseactions{gap:6px;flex-wrap:wrap}.hear{background:#30423e;color:#f9dbba}.file{display:none}dialog{background:#182c2e;color:var(--paper);border:1px solid #8b9b90;border-radius:3px;width:min(620px,94vw);max-height:85dvh;padding:clamp(16px,3vw,30px)}dialog::backdrop{background:#071313d9}.dialogHead{display:flex;align-items:center;justify-content:space-between;gap:15px}dialog p{margin:10px 0 16px;color:var(--fog);line-height:1.55}dialog h3{font:normal 23px/1.2 var(--serif);margin:21px 0 5px}dialog button{font-size:14px}dialog select{background:var(--panel);padding:7px;max-width:100%}.meterRow{overflow-x:auto}.meter{border-collapse:collapse;font:12px var(--mono);width:100%}.meter th,.meter td{text-align:center;padding:6px 3px;border-bottom:1px solid var(--rule)}.meter th:first-child{text-align:left}dialog .lede{font:italic 20px/1.45 var(--serif);color:var(--peach)}.keyline{display:flex;gap:8px;flex-wrap:wrap}.cast{border-color:#c5aa8e;color:#ffddbb}.soundMark{display:inline-block;width:6px;height:6px;background:var(--peach);border-radius:50%;margin-right:7px}.off .soundMark{background:var(--faint)}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(min-width:1550px){.stage{height:490px}}
+@media(max-width:890px){.deck{grid-template-columns:1fr auto;gap:10px 14px}.modeCol{grid-row:1;grid-column:1}.rangeCol{grid-column:1/-1;grid-row:2}.do{grid-column:2;grid-row:1}.stage{height:clamp(300px,41vh,410px)}.small{margin-bottom:4px}.mast{min-height:55px}}
+@media(max-width:570px){.page{padding:0 12px 20px}.mast{min-height:48px}.mark{gap:8px;font-size:10px}.tools{gap:7px}.quiet{font-size:13px}.title{gap:4px;margin:15px 0 12px;display:block}.title h1{font-size:53px}.title p{font-size:16px}.stage{height:clamp(278px,78vw,355px)}.plateTop,.plateFoot{left:9px;right:9px}.plateTop{top:8px}.plateFoot{bottom:8px}.ename{font-size:9px}.etch{font-size:10px}.deck{padding:10px;gap:8px}.modes button{font-size:15px}.do{padding:9px 12px;font-size:13px}.teeth{gap:0}.teeth button{font-size:11px}.strip{align-items:start;gap:6px}.strip .quiet{flex:none}.phrase{grid-template-columns:1fr;gap:8px}.phrase .caseactions{grid-row:2}.phrase h2{font-size:25px}.small{font-size:10px}.plateFoot .ename{max-width:46%}.phrasefoot{gap:6px}.meter th,.meter td{padding:5px 2px}.tools .quiet{min-height:40px}}
+</style></head>
+<body><main class="page">
+<header class="mast"><div class="mark"><span class="sigil" aria-hidden="true"></span>Wild Field</div><nav class="tools" aria-label="Instrument controls"><button class="quiet" id="sound"><i class="soundMark"></i>Sound ready</button><button class="quiet" id="notes">Playing notes</button></nav></header>
+<div class="title"><h1>Milk <em>Tooth</em></h1><p>For the hand you have to borrow.</p></div>
+<section class="specimen" aria-label="Playable instrument">
+<div class="stage"><canvas id="organ" aria-hidden="true"></canvas><button id="skin" class="heroKey" aria-label="Hold the tooth, then release to play. Space also works."></button>
+<div class="plateTop"><span class="ename" id="palm">First palm</span><button class="flip" id="turn">Turn over</button></div>
+<div class="plateFoot"><span class="ename" id="contact">Touch and hold the tooth</span><span class="etch" id="openCount"></span></div></div>
+<div class="deck"><div class="modeCol"><p class="small">Gesture</p><div class="modes" id="modes" role="group" aria-label="Gesture"></div></div><div class="rangeCol"><p class="small">Reach · filled teeth can bite</p><div id="teeth" class="teeth" role="group" aria-label="Reach in teeth"></div></div><button class="do" id="exact"></button></div></section>
+<div class="strip"><p class="instruction" id="hint"></p><button class="quiet" id="openGauge">Read shadow</button></div>
+<section class="reply"><div><h2>Its reply</h2><p id="replyLine"></p></div><div class="caseactions"><button class="compact hear" id="hear">Hear both</button><button class="compact" id="takeA"></button><button class="compact" id="takeB"></button></div></section>
+<section class="phrase"><h2>Your phrase</h2><div class="caseactions"><button class="compact" id="undo">Lift last gesture</button><button class="compact" id="new">New tooth</button></div><div id="score" class="score"></div></section>
+<div class="phrasefoot"><p class="status" id="status" role="status"></p><div class="tools"><button class="quiet" id="save">Keep phrase</button><button class="quiet" id="load">Open phrase</button></div></div><input id="file" type="file" accept=".json,application/json" class="file">
+</main>
+<dialog id="book"><div class="dialogHead"><h2>Playing notes</h2><button id="closeBook">Close</button></div>
+<p class="lede">There is a soft spot in the time between one hand leaving and another arriving. This tooth fits there.</p>
+<h3>First touch</h3><p>Hold the tooth. Each small swell carries your reach one tooth farther around its twelve positions. Release to leave that interval in the organ. To play without timing, pick a number and use the round gesture button. Each filled notch offers a bite. Its hollow neighbors may open after you play.</p>
+<h3>Its reply</h3><p>The tooth tries every bite still available. It looks for two possible futures that give the closest plaster readings, then chooses the pair whose sounding contours differ most. Hear both gives each future one six-second breath. During the audition you can take either bite. When the difference belongs entirely to the other palm, the instrument turns the solo over to it. The unheard future leaves the phrase when you choose.</p><h3>A second hand</h3><p>Choose Turn over. The answering hand inherits the time until its first touch as well as the time it holds. Pass the device, or play both palms yourself. A tap on a number settles the reach exactly. Turning changes the skin you touch and the one the next wait will move.</p>
+<h3>Four ways to leave a mark</h3><p><b>Listen</b> lets both skins keep a delayed copy of themselves. <b>Hush</b> subtracts that echo. <b>Wait</b> advances the present skin alone. <b>Bite</b> makes each skin retain the places where it meets the other at the chosen distance. A skin that misses keeps its old contour. The present skin has to find contact for a bite to begin.</p>
+<h3>Two short pieces</h3><p><i>The opposite tooth.</i> On a newborn tooth, bite at 6. Read the shadow. Turn the tooth and listen to the displacement. Try Wait at 1, then Bite at 2. Read again.</p>
+<p><i>Plaster for two palms.</i> Begin fresh. Read the common shadow and choose Take impression. Turn the tooth over. The same plaster now answers from either palm. A new gesture can scar one of them.</p>
+<h3>Keeping a phrase</h3><p>Keep phrase saves the gestures and the intervals your hands actually reached. Open phrase restores them and lets you continue. Lift last gesture replays the prefix. Sound starts with a touch and lingers after release. Space holds the focused tooth. The round gesture button gives a timed hold a single-click equivalent.</p>
+</dialog>
+<dialog id="gauge"><div class="dialogHead"><h2>The plaster room</h2><button id="closeGauge">Close</button></div><p id="gaugeNote" class="lede"></p><div class="meterRow"><table class="meter" id="meter"><caption class="sr">Shadow by interval</caption></table></div><p>The gauge multiplies a skin by each circular shift of itself and sums the contact at all twelve sites. Its dial returns to zero every seventeen counts. The two readings can agree while the skins move and sound differently.</p><h3>Take an impression</h3><p>The plaster becomes the new sounding body. Each palm inherits its own row of measurements. Lift last gesture can take you back to the moment before the casting.</p><button id="cast" class="cast">Take impression</button></dialog>
+<script>
+// A circular score over the prime field with 17 elements. Every sum stays
+// below 4000 before reduction; arithmetic is exact in browser Numbers.
+const Tooth = (() => {
+  const N=12, P=17;
+  const residue = n => ((n % P) + P) % P;
+  const signed = n => n > 8 ? n-P : n;
+  const shift = (x,k) => x.map((_,j)=>x[(j+k+N)%N]);
+  const same = (a,b) => a.every((v,j)=>v===b[j]);
+  const unit = positions => Array.from({length:N},(_,i)=>Number(positions.includes(i)));
+  const born = () => ({faces:[unit([0,1,4,6]),unit([0,1,3,7])],hand:0});
+  const shadow = x => x.map((_,k)=>residue(x.reduce((s,v,j)=>s+v*x[(j+k)%N],0)));
+  const contact = (x,y,k) => x.map((v,j)=>residue(v*y[(j+k)%N]));
+  function gates(s){
+    const x=s.faces[s.hand],y=s.faces[1-s.hand];
+    return Array.from({length:N},(_,k)=>contact(x,y,k).some(Boolean));
+  }
+  function valid(e){
+    return Array.isArray(e)&&e.length===2&&['listen','hush','wait','bite','turn','cast'].includes(e[0])&&Number.isInteger(e[1])&&e[1]>=0&&e[1]<12&&(!['turn','cast'].includes(e[0])||e[1]===0);
+  }
+  function act(s,e){
+    if(!valid(e))throw Error('Unknown gesture');
+    const [op,k]=e, {faces,hand}=s;
+    if(op==='turn')return {faces,hand:1-hand};
+    if(op==='cast')return {faces:faces.map(shadow),hand};
+    if(op==='wait')return {faces:faces.map((x,i)=>i===hand?shift(x,k):x),hand};
+    if(op==='bite'&&!gates(s)[k])throw Error('The two skins cannot meet here.');
+    const next=faces.map((x,i)=>{
+      if(op==='bite'){
+        const answer=contact(x,faces[1-i],k);
+        return answer.some(Boolean)?answer:x;
+      }
+      const echo=shift(x,k), sign=op==='listen'?1:-1;
+      return x.map((v,j)=>residue(v+sign*echo[j]));
+    });
+    return {faces:next,hand};
+  }
+  function inspect(s){
+    const shadows=s.faces.map(shadow);
+    return {hand:s.hand,faces:s.faces.map(x=>x.map(signed)),shadows,agree:same(...shadows),open:gates(s).flatMap((v,k)=>v?[k]:[])};
+  }
+  // The body composes a fork. It searches the bites still possible from this
+  // palm. First minimize separations on the two shadow dials, then maximize
+  // differences between the two potential sounding skins.
+  function contour(x){
+    const v=x.map(signed),m=Math.max(1,...v.map(Math.abs));
+    return v.map(a=>a/m);
+  }
+  function reply(s){
+    const candidates=gates(s).flatMap((v,k)=>{
+      if(!v)return [];
+      const next=act(s,['bite',k]);
+      return [{k,next,mark:next.faces.flatMap(shadow),voice:contour(next.faces[s.hand]),back:contour(next.faces[1-s.hand])}];
+    });
+    if(candidates.length<2)return {ks:candidates.map(v=>v.k),slots:null};
+    let best=null;
+    for(let i=0;i<candidates.length;i++)for(let j=i+1;j<candidates.length;j++){
+      const a=candidates[i],b=candidates[j];
+      const slots=a.mark.filter((v,n)=>v!==b.mark[n]).length;
+      const distance=(x,y)=>x.reduce((sum,v,n)=>sum+(v-y[n])**2,0);
+      const front=distance(a.voice,b.voice), back=distance(a.back,b.back);
+      if(front===0&&back===0)continue;
+      if(!best||slots<best.slots||(slots===best.slots&&(front>best.front||(front===best.front&&back>best.back))))
+        best={ks:[a.k,b.k],slots,front,back};
+    }
+    return best||{ks:[candidates[0].k],slots:null};
+  }
+  return {born,act,valid,reply,shadow,gates,shift,signed,same,inspect};
+})();
+
+/* Each vane is drawn through one of twelve resonating sites. The surfaces can
+   be read in silence. Direction, thickness and spacing follow the actual face. */
+const Anatomy = (() => {
+  const tau=2*Math.PI, clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+  const lerp=(a,b,t)=>a+(b-a)*t;
+  const curve=(a,b,c,d,t)=>{const u=1-t;return u*u*u*a+3*u*u*t*b+3*u*t*t*c+t*t*t*d;};
+  function field(x,t){
+    const q=((t%1)+1)%1*12, i=Math.floor(q)%12,f=q%1;
+    const v=Tooth.signed(x[i]), w=Tooth.signed(x[(i+1)%12]);
+    return lerp(v,w,f*f*(3-2*f));
+  }
+  function light(ctx,x,y,rx,ry,stops){
+    ctx.save();ctx.translate(x,y);ctx.scale(rx,ry);
+    const g=ctx.createRadialGradient(0,0,0,0,0,1);
+    stops.forEach(([k,col])=>g.addColorStop(k,col));ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore();
+  }
+  function background(c, symmetry, opening, voice){
+    const wash=c.createLinearGradient(0,-220,0,230);
+    for(const [k,col] of [[0,'#192a2a'],[.28,'#3e4b44'],[.55,'#807966'],[.75,'#686f61'],[1,'#263d3c']])wash.addColorStop(k,col);
+    c.fillStyle=wash;c.fillRect(-920,-340,1840,680);
+    light(c,5,26,550,185,[[0,'#ffe2b9'],[.31,'#f9cfaa'],[.62,'#c9987555'],[1,'#bd937300']]);
+    const room=c.createLinearGradient(0,-150,0,165);
+    room.addColorStop(0,'#b8ad8c00');room.addColorStop(.28,'#f8c6a077');room.addColorStop(.78,'#ffce9b99');room.addColorStop(1,'#efb99600');
+    const halfWidth=245+opening*98;
+    c.save();c.globalAlpha=1-.87*symmetry;c.fillStyle=room;c.fillRect(-halfWidth,-146,halfWidth*2,287);c.restore();
+    light(c,voice*34,-7,200+symmetry*165,100+symmetry*55,[[0,'#ffe9bf85'],[1,'#fcdfb400']]);
+    light(c,3,12,285,122,[[0,'#fff2cc'],[.47,'#ffe2b1bb'],[1,'#ffcb9500']]);
+    light(c,2,153,168,9,[[0,'#1523228c'],[.55,'#27392d44'],[1,'#2c392e00']]);
+  }
+  function tendril(c,s,idx,flip,selected,held,k,breath){
+    const x=s.faces[idx], norm=Math.max(1,...x.map(v=>Math.abs(Tooth.signed(v))));
+    const amp=t=>field(x,t)/norm, side=flip?-1:1;
+    const facing=selected?1:.67, amount=held?.82:0;
+    const gates=Tooth.gates(s), active=gates[k], yaw=idx===s.hand?1:0;
+    c.save();c.scale(side,1);
+    // Distinct stalks fan out of a shared cuff. Light travels across every
+    // stalk. The narrow unpainted gaps are part of the pictured material.
+    for(let j=0;j<108;j++){
+      const u=j/107, arch=Math.sin(Math.PI*u), a=amp(u),b=amp(u+.2);
+      const rootX=17+u*40,rootY=123+Math.sin(u*Math.PI)*8-u*13;
+      const tension=amp(k/12);
+      const tipX=64+204*Math.pow(u,.79)+a*23+amount*(u-.4)*28+amount*tension*16;
+      const tipY=-100-67*arch+74*u*u-24*a+breath*2.2+amount*(active?-7:4);
+      const c1x=81+93*u+19*arch,c1y=102-17*u+2*b;
+      const c2x=46+218*u+46*b,c2y=-31-80*arch-8*a+amount*5;
+      const w=(1.5+4.2*arch+.5*Math.abs(a))*facing;
+      const g=c.createLinearGradient(rootX,rootY,tipX,tipY);
+      const shift=.5+.5*Math.cos(u*5.7+.35*b);
+      g.addColorStop(0,selected?'#503b30':'#313a32');g.addColorStop(.17,selected?'#b29c78':'#798472');
+      g.addColorStop(.39,'rgb('+Math.round(123+55*shift)+','+Math.round(123+44*shift)+','+Math.round(100+34*shift)+')');
+      g.addColorStop(.68,selected?'#f1e4c8':'#bfc4ab');g.addColorStop(.92,selected?'#fff5de':'#e0dbc1');g.addColorStop(1,'#7e6e51');
+      c.beginPath();c.moveTo(rootX,rootY);c.bezierCurveTo(c1x-w,c1y,c2x-w*1.6,c2y,tipX,tipY);
+      c.bezierCurveTo(c2x+w*1.05,c2y+3,c1x+w,c1y+4,rootX,rootY);c.fillStyle=g;c.fill();
+      c.strokeStyle='rgba(49,46,32,'+(.17+.16*u)+')';c.lineWidth=.48;c.stroke();
+      if(j%3===0){
+        c.beginPath();c.moveTo(rootX,rootY-1);c.bezierCurveTo(c1x,c1y,c2x-w*.42,c2y,tipX,tipY);
+        c.lineWidth=.64;c.strokeStyle=selected?'#fff6dca8':'#e9e5c480';c.stroke();
+      }
+      // The inner fringe connects only those receiver offsets that can close.
+      if(j%9===4&&gates[Math.floor(j/9)]){
+        const t=.56+.065*Math.cos(u*5),px=curve(rootX,c1x,c2x,tipX,t),py=curve(rootY,c1y,c2y,tipY,t);
+        c.beginPath();c.moveTo(px,py);c.quadraticCurveTo(px*.49,py+19,10+u*8,-3+Math.sin(tau*u)*15+breath*2);
+        c.strokeStyle=selected?'#574c3480':'#92846472';c.lineWidth=held?.95:.6;c.stroke();
+      }
+    }
+    // Ferrule at the base anchors the movable fan.
+    c.lineCap='round';
+    for(let i=0;i<11;i++){
+      c.beginPath();c.moveTo(18+i*1.15,124+i*.36);c.quadraticCurveTo(41,130+i*.45,58+i*.42,111+i*.42);
+      c.strokeStyle=i%3===0?'#d3b484':i%3===1?'#5d5745':'#9a8a69';c.lineWidth=1.1;c.stroke();
+    }
+    c.restore();
+  }
+  function tooth(c,s,hold,k,pulse){
+    const opening=Tooth.gates(s).filter(Boolean).length/12;
+    const enamel=c.createLinearGradient(-37,-34,37,37);
+    for(const [i,col] of [[0,'#7e806a'],[.19,'#c6c4a9'],[.36,'#fff7dd'],[.56,'#f5e9c6'],[.76,'#c4b796'],[1,'#74765f']])enamel.addColorStop(i,col);
+    c.save();c.translate(0,-9+pulse*1.6+(hold?-4:0));c.rotate(-.11+(s.hand?.07:0));
+    c.scale(.92+opening*.13,1);
+    c.beginPath();c.moveTo(-33,-18);c.bezierCurveTo(-34,-31,-24,-38,-13,-35);c.bezierCurveTo(-5,-32,2,-31,11,-36);
+    c.bezierCurveTo(35,-43,43,-24,35,-6);c.bezierCurveTo(25,12,25,37,13,47);c.bezierCurveTo(8,51,9,27,6,18);
+    c.bezierCurveTo(1,0,-5,12,-10,29);c.bezierCurveTo(-17,52,-20,43,-22,26);c.bezierCurveTo(-24,11,-33,-3,-33,-18);c.closePath();
+    c.fillStyle=enamel;c.shadowBlur=6;c.shadowColor='#50452c4d';c.fill();c.shadowBlur=0;c.save();c.clip();
+    for(let i=0;i<48;i++){const y=-44+i*1.95;c.beginPath();c.moveTo(-40,y);c.bezierCurveTo(-13,y+9,13,y+15,42,y-5);
+      c.lineWidth=.5;c.strokeStyle=i%2?'#fffae644':'#8b795822';c.stroke();}c.restore();
+    c.beginPath();c.moveTo(-23,-24);c.quadraticCurveTo(-14,-32,-7,-26);c.strokeStyle='#fff8e2';c.lineWidth=2.2;c.stroke();c.restore();
+  }
+  function draw(canvas,s,width,height,held,k,pulse){
+    const d=Math.min(window.devicePixelRatio||1,1.7);
+    if(canvas.width!==Math.round(width*d)||canvas.height!==Math.round(height*d)){canvas.width=Math.round(width*d);canvas.height=Math.round(height*d);}
+    const c=canvas.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,width,height);
+    c.fillStyle='#263d3c';c.fillRect(0,0,width,height);
+    const scale=Math.min(width/610,height/425);
+    c.translate(width/2,height*.53);c.scale(scale,scale);
+    const face=s.faces[s.hand];const symmetric=face.every((v,i)=>v===face[(12-i)%12]);
+    const open=Tooth.gates(s).filter(Boolean).length/12;
+    background(c,Number(symmetric),open,field(face,((pulse/6.28)%1+1)%1)/8);
+    const breathe=Math.sin(pulse);
+    tendril(c,s,1-s.hand,false,false,held,k,breathe);
+    tendril(c,s,s.hand,true,true,held,k,-breathe);
+    tooth(c,s,held,k,breathe);
+    // A thin ring is the second performer's actual elapsed interval.
+    if(held){
+      c.beginPath();c.ellipse(0,-8,51,61,-.1,0,tau);c.strokeStyle='#fff1bf88';c.lineWidth=1;c.stroke();
+      c.beginPath();c.ellipse(0,-8,51,61,-.1,-Math.PI/2,-Math.PI/2+tau*(k+1)/12);c.strokeStyle='#faeed3';c.lineWidth=2;c.stroke();
+    }
+  }
+  return {draw,field};
+})();
+
+const el=id=>document.getElementById(id);
+const ring=12, beatMs=700, modes=['listen','hush','wait','bite'];
+const label={listen:'Listen',hush:'Hush',wait:'Wait',bite:'Bite',turn:'Turn over',cast:'Cast'};
+const hints={
+  listen:'Hold the tooth to hear its skin. Release to leave a delayed echo in both palms.',
+  hush:'Hold, then release to subtract an echo. At zero reach a skin can fall completely quiet.',
+  wait:'Let one skin travel while the other stays. The next place they can meet may move.',
+  bite:'Choose a filled tooth. Close the skins there and feel which intervals fall away.'
+};
+let state=Tooth.born(), score=[], mode='listen',reach=1,grip=null,passedAt=null;
+let proposal=Tooth.reply(state), audition=null, replyTimers=[];
+let muted=false, lastPaint=-100, paintRequest=0, lastShown=-1;
+const slow=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function tell(message){el('status').textContent=message;}
+function shortName(e){return label[e.op]+(e.op==='cast'||e.op==='turn'?'':' '+e.k);}
+function nowReach(now){
+  if(!grip)return reach;
+  return (grip.start+Math.floor((Math.floor(now-grip.time)+grip.passage)/beatMs))%ring;
+}
+function turnButtons(){
+  for(const button of el('modes').children)button.setAttribute('aria-pressed',String(button.dataset.mode===mode));
+  const gates=Tooth.gates(state);
+  [...el('teeth').children].forEach((b,k)=>{
+    b.classList.toggle('open',gates[k]);b.setAttribute('aria-pressed',String(k===reach));
+    b.setAttribute('aria-label','Reach '+k+', '+(gates[k]?'bite available':'no contact'));});
+  const blocked=mode==='bite'&&!gates[reach];
+  el('exact').textContent=blocked?'No contact':label[mode]+' at '+reach;el('exact').disabled=blocked;
+  el('hint').textContent=hints[mode];el('turn').disabled=Boolean(grip);
+}
+function show(){
+  proposal=Tooth.reply(state);
+  const {ks,slots,front}=proposal;
+  const phrase=ks.length===2?(front===0?'A phrase for the other palm.':slots===0?'Two bites leave the same shadow.':'Two ways for the skins to meet.'):ks.length===1?'One sounding answer remains.':'The tooth offers a rest.';
+  el('replyLine').textContent=phrase;
+  el('hear').hidden=!ks.length;el('hear').textContent=audition?'Stop reply':ks.length===2?'Hear both':'Hear it';
+  for(const [i,id] of ['takeA','takeB'].entries()){el(id).hidden=i>=ks.length;el(id).textContent='Take '+(ks[i]??'');}
+  el('new').textContent=!score.length&&recover?'Bring tooth back':'New tooth';
+  const history=el('score');history.replaceChildren();
+  if(!score.length){const p=document.createElement('p');p.className='trail';p.textContent='The first interval belongs to your hand.';history.append(p);}
+  else{
+    const frag=document.createDocumentFragment();
+    if(score.length>18){const count=document.createElement('span');count.textContent='… '+(score.length-18)+' earlier';frag.append(count);}
+    score.slice(-18).forEach((e,i,arr)=>{const span=document.createElement('span');span.textContent=shortName(e);if(i===arr.length-1)span.className='last';frag.append(span);});history.append(frag);
+  }
+  el('undo').disabled=!score.length;el('save').disabled=!score.length;
+  el('palm').textContent=state.hand?'Second palm':'First palm';
+  el('openCount').textContent=Tooth.gates(state).filter(Boolean).length+' / 12 open';
+  el('contact').textContent=passedAt!==null?'The next hand inherits the wait':'Touch and hold the tooth';
+  el('sound').innerHTML='<i class="soundMark"></i>'+(muted?'Sound off':audioCtx?'Sound on':'Sound ready');
+  el('sound').classList.toggle('off',muted);el('sound').setAttribute('aria-pressed',String(!muted));
+  turnButtons();paint(performance.now());
+}
+function paint(now){
+  const canvas=el('organ'),r=canvas.getBoundingClientRect();if(!r.width||!r.height)return;
+  const k=nowReach(now),phase=slow?0:now*.00105;
+  Anatomy.draw(canvas,audition?.surface||state,r.width,r.height,Boolean(grip),k,phase);
+  if(grip&&k!==lastShown){
+    lastShown=k;el('contact').textContent=label[mode]+' · reach '+k+(mode==='bite'&&!Tooth.gates(state)[k]?' · closed':'');
+    for(const [i,b] of [...el('teeth').children].entries())b.setAttribute('aria-pressed',String(i===k));
+  }
+}
+function animate(t){
+  if(t-lastPaint>(grip?70:180)){paint(t);lastPaint=t;}
+  if(!document.hidden&&(!slow||grip))paintRequest=requestAnimationFrame(animate);else paintRequest=0;
+}
+function wakePainting(){if(!paintRequest)paintRequest=requestAnimationFrame(animate);}
+// Six-second, exactly periodic chamber. Harmonics share a low D-like carrier;
+// adjacent integer partial counts introduce beating without a discontinuity at the loop.
+const Musical=(()=>{
+  const table=Float32Array.from({length:4096},(_,i)=>Math.sin(i*Math.PI*2/4096));
+  function sine(turn){return table[(Math.floor(turn*4096)%4096+4096)%4096];}
+  function pcm(x,rate=24000){
+    const n=rate*6,L=new Float32Array(n),R=new Float32Array(n);
+    const raw=x.map(Tooth.signed),peak=Math.max(...raw.map(Math.abs));
+    if(!peak)return [L,R];
+    const a=raw.map(v=>v/peak);
+    for(let i=0;i<n;i++){
+      const t=i/n,j=Math.floor(t*12),f=t*12-j,m=f*f*(3-2*f);
+      const v=a[j]+(a[(j+1)%12]-a[j])*m;
+      const w=a[(j+4)%12]+(a[(j+5)%12]-a[(j+4)%12])*m;
+      const breath=.035+.18*Math.abs(v)+.036*Math.abs(w);
+      const base=sine(440*t+.12*v),slowBeat=sine(442*t+.09*w);
+      const reed=sine(880*t+.22*v)*.085*v+sine(1321*t+.14*w)*.055*w;
+      L[i]=breath*(base*.68+slowBeat*.32)+reed+.018*sine(2201*t)*v;
+      R[i]=breath*(base*.36+slowBeat*.64)+reed+.018*sine(2200*t)*w;
+    }
+    return [L,R];
+  }
+  return {pcm};
+})();
+let audioCtx=null, activeSource=null,fadeTimer=0,soundSerial=0,firstSound=0;
+function silence(fade=.16){
+  clearTimeout(fadeTimer);
+  if(!activeSource||!audioCtx)return;
+  const item=activeSource;activeSource=null;
+  const t=audioCtx.currentTime;
+  item.gain.gain.cancelScheduledValues(t);
+  item.gain.gain.setTargetAtTime(0,t,Math.max(.01,fade/4));
+  try{item.source.stop(t+fade+.03);}catch{}
+}
+function silenceAll(){soundSerial++;silence();}
+async function playSkin(s,sustain=false,aligned=false){
+  clearTimeout(fadeTimer);if(muted)return;
+  const serial=++soundSerial;
+  try{
+    if(!audioCtx){const Audio=window.AudioContext||window.webkitAudioContext;audioCtx=new Audio();firstSound=audioCtx.currentTime;}
+    if(audioCtx.state!=='running')await audioCtx.resume();
+    if(serial!==soundSerial||muted)return;
+    const [l,r]=Musical.pcm(s.faces[s.hand]),buffer=audioCtx.createBuffer(2,l.length,24000);
+    buffer.copyToChannel(l,0);buffer.copyToChannel(r,1);
+    silence(.23);const source=audioCtx.createBufferSource(),gain=audioCtx.createGain();
+    source.buffer=buffer;source.loop=true;source.connect(gain).connect(audioCtx.destination);
+    const t=audioCtx.currentTime;gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.82,t+.24);
+    source.onended=()=>{source.disconnect();gain.disconnect();};source.start(t,aligned?0:((t-firstSound)%6+6)%6);activeSource={source,gain};
+    if(!sustain)fadeTimer=setTimeout(()=>{if(serial===soundSerial)silence(1.8);},6300);
+    el('sound').innerHTML='<i class="soundMark"></i>Sound on';
+  }catch{if(serial===soundSerial)tell('Audio is unavailable here. The light and the open intervals still follow your gesture.');}
+}
+function describe(e,old,next){
+  const a=Tooth.gates(old).filter(Boolean).length,b=Tooth.gates(next).filter(Boolean).length;
+  if(e.op==='turn')return 'Pass the tooth. The next timed touch will carry the gap between hands.';
+  if(e.op==='cast')return 'The impression has set. Both shadows have become playable skins.';
+  if(e.op==='bite')return 'Bite '+e.k+' took. '+a+' open intervals became '+b+'.';
+  if(e.op==='wait')return 'One palm has travelled '+e.k+' teeth. '+b+' intervals can meet.';
+  return label[e.op]+' at '+e.k+'. '+b+' intervals can meet.';
+}
+function stopReply(){
+  for(const id of replyTimers)clearTimeout(id);
+  replyTimers=[];if(!audition)return;
+  audition=null;silenceAll();show();
+}
+function hearReply(){
+  if(audition){stopReply();return;}
+  cancelGrip();passedAt=null;const r=proposal;
+  if(!r.ks.length)return;
+  const present=(index)=>{
+    const k=r.ks[index],surface=Tooth.act(state,['bite',k]);
+    if(r.front===0&&r.back>0)surface.hand=1-state.hand;
+    audition={surface,k};show();
+    el('palm').textContent=(surface.hand?'Second':'First')+' palm · possible bite '+k;
+    el('contact').textContent='Possible phrase · '+(index+1)+' of '+r.ks.length;
+    el('openCount').textContent=Tooth.gates(surface).filter(Boolean).length+' / 12 would open';
+    playSkin(surface,true,true);
+  };
+  present(0);
+  if(r.ks.length===2)replyTimers.push(setTimeout(()=>present(1),6000));
+  replyTimers.push(setTimeout(stopReply,r.ks.length*6000));
+}
+el('hear').onclick=hearReply;
+el('takeA').onclick=()=>commit('bite',proposal.ks[0],'reply');
+el('takeB').onclick=()=>commit('bite',proposal.ks[1],'reply');
+function commit(op,k,how='button',timing=null){
+  stopReply();
+  if(score.length>=4096){silenceAll();show();tell('This phrase holds 4,096 gestures. Keep it and begin a new tooth.');return;}
+  let next;try{next=Tooth.act(state,[op,k]);}catch(err){tell(err.message);show();playSkin(state);return;}
+  const e={op,k,how};if(timing)Object.assign(e,timing);
+  const msg=describe(e,state,next);state=next;score.push(e);
+  passedAt=op==='turn'?performance.now():null;reach=(op==='turn'||op==='cast')?reach:k;
+  show();tell(msg);playSkin(state);
+}
+function clearGrip(){grip=null;lastShown=-1;turnButtons();}
+function begin(id){
+  if(grip||el('book').open||el('gauge').open)return;
+  stopReply();const now=performance.now();grip={id,time:now,start:reach,passage:passedAt===null?0:Math.floor(Math.max(0,now-passedAt))};
+  passedAt=null;lastShown=-1;turnButtons();paint(now);wakePainting();playSkin(state,true);
+}
+function finish(id){
+  if(!grip||grip.id!==id)return;
+  const now=performance.now(),k=nowReach(now);
+  const timing={holdMs:Math.floor(now-grip.time),gapMs:Math.floor(grip.passage),start:grip.start};
+  clearGrip();commit(mode,k,'hold',timing);
+}
+function cancelGrip(){
+  if(grip){clearGrip();silenceAll();show();tell('Touch lifted before it entered the phrase.');}
+}
+const surface=el('skin');
+surface.onpointerdown=e=>{if(e.button!==0||grip)return;surface.setPointerCapture(e.pointerId);begin(e.pointerId);};
+surface.onpointerup=e=>finish(e.pointerId);surface.onpointercancel=cancelGrip;
+surface.onlostpointercapture=e=>{if(grip&&grip.id===e.pointerId)cancelGrip();};
+surface.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!e.repeat)begin('key');}};
+surface.onkeyup=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();finish('key');}};
+surface.onblur=()=>{if(grip?.id==='key')cancelGrip();};
+for(const m of modes){
+  const b=document.createElement('button');b.dataset.mode=m;b.textContent=label[m];
+  b.onclick=()=>{stopReply();cancelGrip();mode=m;turnButtons();};el('modes').append(b);
+}
+for(let i=0;i<12;i++){
+  const b=document.createElement('button');b.textContent=i;b.onclick=()=>{stopReply();cancelGrip();passedAt=null;reach=i;show();};el('teeth').append(b);
+}
+el('exact').onclick=()=>{cancelGrip();commit(mode,reach);};
+el('turn').onclick=()=>commit('turn',0);
+el('sound').onclick=()=>{stopReply();if(!audioCtx&&!muted){playSkin(state);return;}muted=!muted;if(muted)silenceAll();else playSkin(state);show();};
+function rebuild(entries){
+  return entries.reduce((s,e)=>Tooth.act(s,[e.op,e.k]),Tooth.born());
+}
+el('undo').onclick=()=>{stopReply();cancelGrip();score.pop();state=rebuild(score);passedAt=null;show();tell('The preceding skin is back under your hand.');playSkin(state);};
+let recover=null;
+el('new').onclick=()=>{
+  stopReply();cancelGrip();silenceAll();
+  if(!score.length&&recover){score=recover;recover=null;state=rebuild(score);el('new').textContent='New tooth';tell('The previous phrase is back.');}
+  else{recover=score.length?score:null;score=[];state=Tooth.born();reach=1;mode='listen';tell('A new tooth has come through.');}
+  passedAt=null;show();
+};
+function openBook(){stopReply();cancelGrip();passedAt=null;show();el('book').showModal();}
+function openGauge(){
+  stopReply();cancelGrip();passedAt=null;show();const g=Tooth.inspect(state);
+  el('gaugeNote').textContent=g.agree?'Both palms cast the same shadow.':'The two palms cast different shadows.';
+  const table=el('meter');while(table.rows.length)table.deleteRow(0);
+  for(const [name,values] of [['Reach',Array.from({length:12},(_,i)=>i)],['Palm I',g.shadows[0]],['Palm II',g.shadows[1]]]){
+    const row=table.insertRow();const th=document.createElement('th');th.scope='row';th.textContent=name;row.append(th);
+    values.forEach(n=>{row.insertCell().textContent=n;});
+  }
+  el('gauge').showModal();
+}
+el('notes').onclick=openBook;el('openGauge').onclick=openGauge;
+el('closeBook').onclick=()=>el('book').close();el('closeGauge').onclick=()=>el('gauge').close();
+el('cast').onclick=()=>{el('gauge').close();commit('cast',0);};
+el('save').onclick=()=>{
+  const body=JSON.stringify({format:'milk-tooth/1',score},null,2);
+  const url=URL.createObjectURL(new Blob([body],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='milk-tooth-phrase.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),15000);
+};
+el('load').onclick=()=>el('file').click();
+el('file').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{
+    if(f.size>1500000)throw Error();const d=JSON.parse(await f.text());
+    if(d.format!=='milk-tooth/1'||!Array.isArray(d.score)||d.score.length>4096)throw Error();
+    const entries=d.score.map(e=>{
+      if(!e||!Tooth.valid([e.op,e.k]))throw Error();
+      const clean={op:e.op,k:e.k,how:['hold','reply'].includes(e.how)?e.how:'button'};
+      if(clean.how==='hold'){
+        for(const key of ['holdMs','gapMs','start']){if(!Number.isSafeInteger(e[key])||e[key]<0)throw Error();clean[key]=e[key];}
+        if(clean.start>11)throw Error();
+      }
+      return clean;
+    });
+    const next=rebuild(entries);stopReply();cancelGrip();silenceAll();recover=null;state=next;score=entries;passedAt=null;show();tell('Phrase restored. Its last skin is yours to play.');
+  }catch{tell('That file could not be played. Choose a valid milk-tooth/1 phrase.');}e.target.value='';
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stopReply();cancelGrip();passedAt=null;silenceAll();cancelAnimationFrame(paintRequest);paintRequest=0;}else{show();wakePainting();}});
+new ResizeObserver(()=>paint(performance.now())).observe(surface);
+show();wakePainting();
+
+</script></body></html>
