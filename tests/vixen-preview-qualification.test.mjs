@@ -46,3 +46,11 @@ test('live verifier skips irrelevant jobs and recovers another eligible exact ru
  const receipt=qualifyLive(sha,repository,path=>{calls.push(path);if(path.includes('/pulls/'))return f.pr;if(path.includes('/workflows/'))return {workflow_runs:runs};if(path.includes('/runs/6/'))throw new GithubReadError('HTTP 502');if(path.includes('/runs/7/'))return {jobs:f.jobs};throw Error('unexpected read');});
  assert.equal(receipt.run_id,7);assert.ok(!calls.some(p=>p.includes('/runs/5/')));
 });
+
+test('completed run with stale pending step metadata is re-read, never promoted',()=>{
+ const f=fixture(),pending=structuredClone(f.jobs);pending[0].steps[1].status='pending';pending[0].steps[1].conclusion=null;pending[0].steps[1].completed_at=null;
+ let reads=0;const delays=[];
+ const read=path=>{if(path.includes('/pulls/'))return f.pr;if(path.includes('/workflows/'))return {workflow_runs:[f.run]};assert.match(path,/per_page=10/);return {jobs:++reads===1?pending:f.jobs};};
+ assert.equal(qualifyLive(sha,repository,read,{pause:x=>delays.push(x)}).run_id,7);assert.equal(reads,2);assert.deepEqual(delays,[5000]);
+ assert.throws(()=>qualifyLive(sha,repository,path=>path.includes('/pulls/')?f.pr:path.includes('/workflows/')?{workflow_runs:[f.run]}:{jobs:pending},{pause:()=>{},consistencyAttempts:2}),GithubReadError);
+});

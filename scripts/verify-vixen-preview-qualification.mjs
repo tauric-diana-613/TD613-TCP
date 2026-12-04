@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /** Trusted default-branch gate. Fixtures test policy; only GitHub API reads authorize a live request. */
-import {readGithub as api,GithubReadError} from './vixen-preview-gh-read.mjs';
+import {readGithub as api,GithubReadError,sleep} from './vixen-preview-gh-read.mjs';
 import {pathToFileURL} from 'node:url';
 export const PRODUCT_BRANCH='research/vixen-dual-estate-encyclopedia-20261108';
 export const REQUIRED_WITNESSES=Object.freeze([
@@ -47,7 +47,7 @@ export function verifyQualification({pr,run,jobs,sha,repository}){
  }
  return Object.freeze({schema:'td613.vixen.preview-qualification/v2',source_sha:sha,run_id:run.id,job_id:job.id,engineering_scope:'NAMED_MACHINE_WITNESSES_ONLY',ci_conclusion:run.conclusion,optional_gallery_failures:optionalGalleryFailures.map(s=>s.name),human_acceptance:'HELD',scientific_closure:'HELD',production_authorized:false});
 }
-export function qualifyLive(sha,repository,read=api){
+export function qualifyLive(sha,repository,read=api,{pause=sleep,consistencyAttempts=5}={}){
  demand(/^[a-f0-9]{40}$/.test(sha),'FULL_SHA_REQUIRED');
  demand(repository==='tauric-diana-613/TD613-TCP','REPOSITORY_REQUIRED');
  const pr=read(`repos/${repository}/pulls/1730`);
@@ -56,13 +56,27 @@ export function qualifyLive(sha,repository,read=api){
  for(const run of runs){
   // Avoid jobs API entirely for ineligible or still running executions.
   if(run.head_sha!==sha||run.head_branch!==PRODUCT_BRANCH||run.repository?.full_name!==repository||run.path!=='.github/workflows/td613-ci.yml'||run.status!=='completed'||!['success','failure'].includes(run.conclusion)||!['pull_request','workflow_dispatch'].includes(run.event))continue;
-  const jobs=[];
+  let jobs=[], inconsistent=false;
   try{
-   for(let page=1;;page++){
-    const batch=read(`repos/${repository}/actions/runs/${run.id}/jobs?filter=latest&per_page=100&page=${page}`).jobs;
-    jobs.push(...batch);if(batch.length<100)break;
+   for(let round=0;round<consistencyAttempts;round++){
+    jobs=[];
+    // Smaller pages avoid oversized jobs responses. Never truncate the job census.
+    for(let page=1;;page++){
+     const batch=read(`repos/${repository}/actions/runs/${run.id}/jobs?filter=latest&per_page=10&page=${page}`).jobs;
+     jobs.push(...batch);if(batch.length<10)break;
+    }
+    const job=jobs.find(j=>j.name==='Vixen source-bound engineering qualification');
+    // Completed run/job with nonterminal named step records is not coherent
+    // evidence. Retry the observation, never infer missing success from run status.
+    inconsistent=!!job&&(job.status!=='completed'||(job.conclusion==='success'&&REQUIRED_WITNESSES.some(name=>{
+     const step=job.steps?.find(s=>s.name===name);
+     return !step||step.status!=='completed'||!step.conclusion||!step.started_at||!step.completed_at;
+    })));
+    if(!inconsistent)break;
+    if(round+1<consistencyAttempts)pause(Math.min(20000,5000*2**round));
    }
   }catch(e){if(!(e instanceof GithubReadError))throw e;readErrors.push(e.message);continue;}
+  if(inconsistent){readErrors.push('Completed qualification metadata remains inconsistent for run '+run.id);continue;}
   try{return verifyQualification({pr,run,jobs,sha,repository});}catch(e){failures.push({run:run.id,reason:e.message});}
  }
  if(readErrors.length)throw new GithubReadError('HELD_GITHUB_WITNESS_READ '+JSON.stringify(readErrors));
