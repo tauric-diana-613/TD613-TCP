@@ -138,12 +138,14 @@ jobs:
           npx playwright install --with-deps chromium
           python -m pip install --disable-pip-version-check sympy
       - name: Source and constitutional contracts
+        id: source_contracts
         run: |
           test "$(git rev-parse HEAD)" = '${{ github.event.pull_request.head.sha || github.sha }}'
           npm run test:vixen:source
           node --test tests/vixen-preview-qualification.test.mjs
           node tests/workflow-estate.test.mjs
       - name: Historical original source and native route
+        id: historical_original
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -156,15 +158,45 @@ jobs:
           TD613_EM_ARCHIVE_CHECKOUT="$RUNNER_TEMP/vixen-historical" node scripts/vixen-em-pinned-archive-qualifier.mjs > "$RUNNER_TEMP/vixen-original-receipt.json"
           TD613_EM_ARCHIVE_CHECKOUT="$RUNNER_TEMP/vixen-historical" node scripts/verify-vixen-historical-negative-controls.mjs > "$RUNNER_TEMP/vixen-historical-negatives.json"
       - name: Source-first desktop geometry
+        id: desktop_geometry
         env:
           VIXEN_CAPTURE_SCROLL_GALLERY: '0'
         run: npm run test:vixen:browser
       - name: Dedicated iPhone first frame
+        id: iphone_first_frame
         run: node scripts/run-vixen-browser-tests.mjs tests/vixen-mobile-frontispiece-witness.mjs
       - name: G1-G8 integration and portable extracted replay
+        id: integration_replay
         run: |
           node scripts/run-vixen-browser-tests.mjs tests/vixen-g8-integrated-browser-witness.mjs tests/vixen-g5-extracted-archive-browser.mjs
           python scripts/package-vixen-preview.py --out "$RUNNER_TEMP/vixen-preview.zip"
+      - name: Record exact native named-step outcomes
+        env:
+          SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          SOURCE_CONTRACTS: ${{ steps.source_contracts.outcome }}
+          HISTORICAL_ORIGINAL: ${{ steps.historical_original.outcome }}
+          DESKTOP_GEOMETRY: ${{ steps.desktop_geometry.outcome }}
+          IPHONE_FIRST_FRAME: ${{ steps.iphone_first_frame.outcome }}
+          INTEGRATION_REPLAY: ${{ steps.integration_replay.outcome }}
+        run: |
+          set -euo pipefail
+          [[ "$(git rev-parse HEAD)" == "$SOURCE_SHA" ]] || exit 1
+          mkdir -p "$RUNNER_TEMP/vixen-named-witnesses"
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const e=process.env;
+          const outcomes={source_contracts:e.SOURCE_CONTRACTS,historical_original:e.HISTORICAL_ORIGINAL,desktop_geometry:e.DESKTOP_GEOMETRY,iphone_first_frame:e.IPHONE_FIRST_FRAME,integration_replay:e.INTEGRATION_REPLAY};
+          if(Object.values(outcomes).some(x=>x!=='success')||e.GITHUB_JOB!=='vixen_qualification')throw Error('Named native outcomes incomplete.');
+          fs.writeFileSync(e.RUNNER_TEMP+'/vixen-named-witnesses/witness.json',JSON.stringify({schema:'td613.vixen.named-step-outcomes/v1',repository:e.GITHUB_REPOSITORY,source_sha:e.SOURCE_SHA,run_id:e.GITHUB_RUN_ID,run_attempt:e.GITHUB_RUN_ATTEMPT,job_key:e.GITHUB_JOB,workflow_path:'.github/workflows/td613-ci.yml',outcomes})+'\n');
+          NODE
+      - name: Preserve exact named-step outcomes artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vixen-named-witnesses-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/vixen-named-witnesses/witness.json
+          if-no-files-found: error
+          retention-days: 30
+
       - name: QA04 human acceptance remains HELD
         run: |
           mkdir -p artifacts/vixen-oop

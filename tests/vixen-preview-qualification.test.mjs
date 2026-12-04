@@ -54,3 +54,23 @@ test('completed run with stale pending step metadata is re-read, never promoted'
  assert.equal(qualifyLive(sha,repository,read,{pause:x=>delays.push(x)}).run_id,7);assert.equal(reads,2);assert.deepEqual(delays,[5000]);
  assert.throws(()=>qualifyLive(sha,repository,path=>path.includes('/pulls/')?f.pr:path.includes('/workflows/')?{workflow_runs:[f.run]}:{jobs:pending},{pause:()=>{},consistencyAttempts:2}),GithubReadError);
 });
+
+import {verifyReceipt,qualifyFromReceipt,RECEIPT_SCHEMA,WITNESS_IDS,receiptName} from '../scripts/vixen-preview-witness-receipt.mjs';
+const outcomeFixture=()=>{
+ const f=fixture();f.run.run_attempt=1;f.run.repository.id=123;f.run.event='workflow_dispatch';
+ const artifact={id:77,name:receiptName(sha,f.run),expired:false,size_in_bytes:200,digest:'sha256:'+'a'.repeat(64),workflow_run:{id:7,head_sha:sha,head_branch:PRODUCT_BRANCH,repository_id:123,head_repository_id:123}};
+ const receipt={schema:RECEIPT_SCHEMA,repository,source_sha:sha,run_id:'7',run_attempt:'1',job_key:'vixen_qualification',workflow_path:'.github/workflows/td613-ci.yml',outcomes:Object.fromEntries(Object.values(WITNESS_IDS).map(id=>[id,'success']))};
+ return {...f,job:f.jobs[0],artifact,receipt,branch:PRODUCT_BRANCH};
+};
+test('runner receipt establishes named outcomes with stale pending step metadata',()=>{
+ const f=outcomeFixture();f.job.steps[1].status='pending';f.job.steps[1].conclusion=null;f.job.steps[1].completed_at=null;
+ const r=verifyReceipt(f);assert.equal(r.evidence_mode,'RUNNER_STEP_OUTCOMES_ARTIFACT');assert.equal(r.human_acceptance,'HELD');assert.equal(r.production_authorized,false);
+});
+for(const [label,mutate] of [
+ ['wrong run attempt',f=>f.receipt.run_attempt='2'],['wrong source',f=>f.receipt.source_sha='b'.repeat(40)],['failed outcome',f=>f.receipt.outcomes.desktop_geometry='failure'],['missing outcome',f=>delete f.receipt.outcomes.iphone_first_frame],['conflicting terminal step',f=>f.job.steps[1].conclusion='failure'],['failed job',f=>f.job.conclusion='failure'],['failed run',f=>f.run.conclusion='failure'],['foreign artifact',f=>f.artifact.workflow_run.head_repository_id=456],['expired artifact',f=>f.artifact.expired=true],['wrong job',f=>f.receipt.job_key='static']
+])test('runner receipt rejects '+label,()=>{const f=outcomeFixture();mutate(f);assert.throws(()=>verifyReceipt(f));});
+test('fresh receipt route needs only narrow named job read',()=>{
+ const f=outcomeFixture();f.job.steps=[];const calls=[];
+ const r=qualifyFromReceipt({...f,read:path=>{calls.push(path);if(path.includes('/artifacts?'))return {artifacts:[f.artifact]};assert.match(path,/attempts\/1\/jobs\?per_page=1&page=1$/);return {jobs:[f.job]};},readArchive:()=>f.receipt});
+ assert.equal(r.run_id,7);assert.equal(calls.length,2);
+});
