@@ -84,10 +84,25 @@ for (const [jobName, section] of [['vixen-preview-prepare', prepare], ['vixen-pr
     jobName + ' must post a #1744 notification on success()');
   assert.match(section, /if:\s*failure\(\)\s*&&\s*github\.event\.issue\.number == 1744/,
     jobName + ' must post a #1744 notification on failure()');
-  assert.equal(
-    (section.match(/repos\/\$GITHUB_REPOSITORY\/issues\/1744\/comments/g) || []).length,
-    2,
-    jobName + ' must post to Issue #1744 comments for both success() and failure()'
-  );
+  // Count terminal steps, not all calls: nonterminal admission and CI progress
+  // notices do not substitute for either terminal notification.
+  const steps = section.split(/\n      - name: /).slice(1);
+  for (const status of ['success', 'failure']) {
+    const terminal = steps.filter(step =>
+      step.includes('if: ' + status + '() && github.event.issue.number == 1744 && github.event.issue.pull_request == null'));
+    assert.equal(terminal.length, 1, jobName + ' must have exactly one ' + status + ' terminal notification');
+    assert.match(terminal[0], /gh api "repos\/\$GITHUB_REPOSITORY\/issues\/1744\/comments"/,
+      jobName + ' terminal notification must actually post to #1744');
+    assert.match(terminal[0], status === 'success' ? /status = PASS/ : /status = FAILED_HELD/);
+  }
+  const posts = (section.match(/repos\/\$GITHUB_REPOSITORY\/issues\/1744\/comments/g) || []).length;
+  assert.equal(posts, jobName === 'vixen-preview-prepare' ? 4 : 2,
+    jobName + ' must retain its reviewed terminal and progress notification census');
+  if (jobName === 'vixen-preview-prepare') {
+    assert.match(section, /Vixen gesture admitted; exact-source qualification verification is running/);
+    assert.match(section, /Exact-source qualification running:/);
+    assert.match(section, /Nonblocking progress notification could not be posted/);
+    assert.match(section, /Nonblocking qualification notification could not be posted/);
+  }
 }
 console.log('vercel-relock-safety.test.mjs passed');
