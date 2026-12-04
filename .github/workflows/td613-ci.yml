@@ -288,6 +288,7 @@ jobs:
       - name: Enforce the four-workflow estate and release membrane
         run: |
           node tests/workflow-estate.test.mjs
+          node --test tests/vixen-preview-qualification.test.mjs
           node tests/ash-eviction-retirement.test.mjs
           node tests/tcp-smoke.test.mjs
           node scripts/build-encyclopedia-reference.mjs --check
