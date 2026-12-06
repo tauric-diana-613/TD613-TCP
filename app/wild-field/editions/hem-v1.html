@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f3efe3"><title>The Hem Has Ears · Wild Field</title><meta name="description" content="A visual instrument for sewing and sounding the boundary of a changing surface.">
+<style>
+:root{--paper:#f3efe3;--ink:#1e261f;--line:#bdbdaf;--acid:#e4f268;--red:#b7331b;--mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Consolas,monospace;--serif:"Instrument Serif",Georgia,"Times New Roman",serif}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 "Instrument Sans",system-ui,sans-serif}button,select,input{font:inherit;color:inherit}button,select{background:transparent;cursor:pointer;border:1px solid var(--line);border-radius:2px}button{min-height:42px;padding:7px 12px}button:hover:not(:disabled),select:hover{border-color:currentColor}button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible,canvas:focus-visible{outline:3px solid #db5e34;outline-offset:3px}button:disabled{opacity:.4;cursor:default}.page{max-width:1660px;margin:auto;padding:0 clamp(14px,3.8vw,70px) 38px}header{height:59px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--ink)}.identity,.micro,.label,.scoretype,.tag{font:600 12px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase}.identity{display:flex;align-items:center;gap:10px;letter-spacing:.13em}.spool{width:27px;height:22px;background:repeating-linear-gradient(105deg,var(--ink) 0 1.5px,transparent 1.5px 4px);clip-path:polygon(0 4%,100% 25%,85% 100%,10% 85%)}.headlinks{display:flex;gap:12px}.textbtn{border:0;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;padding:2px 3px;font-size:14px}.titlebar{display:flex;align-items:end;justify-content:space-between;gap:20px;padding:28px 0 24px}.titlebar h1{font:normal clamp(48px,6.15vw,100px)/.98 var(--serif);margin:0;letter-spacing:-.064em}.titlebar h1 i{font-weight:normal}.titlebar p{max-width:280px;line-height:1.35;margin:0 0 4px;font-size:16px}.instrument{display:grid;grid-template-columns:minmax(0,1fr) clamp(245px,24vw,340px);border:1px solid var(--ink)}.plate{position:relative;min-width:0;min-height:460px;background:#172420;color:#f3efdf;overflow:hidden}.plate canvas{display:block;width:100%;height:100%;position:absolute;inset:0;touch-action:pan-y;cursor:grab}.plate canvas:active{cursor:grabbing}.platehead,.platefoot{position:absolute;left:19px;right:19px;display:flex;align-items:center;justify-content:space-between;gap:8px;pointer-events:none}.platehead{top:16px}.platefoot{bottom:14px}.platehead>*,.platefoot>*{pointer-events:auto}.plate .tag{color:#e2e3c9;font-weight:400;letter-spacing:.09em;font-size:11px}.plate .turner{display:flex;gap:2px}.turner button{background:#172420dd;color:#e1e3cf;border:1px solid #718174;font-size:19px;min-height:35px;min-width:37px;padding:1px 8px}.platefoot .tag{border-left:2px solid var(--acid);padding:4px 8px;background:#172420e6;max-width:78%}.panel{padding:20px clamp(14px,1.5vw,26px);display:flex;flex-direction:column;gap:13px;min-width:0}.panel h2,.scoretitle h2,dialog h2{font:normal 30px/1.05 var(--serif);letter-spacing:-.04em;margin:0}.panel .hint,.sm{font-size:14px;line-height:1.4;margin:0}.panel .hint{margin-top:-6px}.pair{display:flex;align-items:center;gap:10px}.pair label{flex:1;min-width:0}.pair select{width:100%;font:28px var(--serif);padding:5px 8px;background-color:#fffcf2}.pair span{color:#677063}.reach{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}.reach input{width:48%;accent-color:var(--ink)}.sew{background:var(--acid);border:1px solid var(--ink);font-weight:650}.section-rule{border:0;border-top:1px solid var(--line);width:100%;margin:2px 0}.measures{display:flex;gap:26px}.measures div{display:flex;flex-direction:column}.measures b{font:normal 38px/.95 var(--serif)}.measures small{font:12px/1.8 var(--mono)}.voice{display:flex;gap:6px}.voice select{flex:1;min-width:0;font-size:14px;padding:6px}.voice button{background:var(--ink);color:var(--paper);border-color:var(--ink);font-size:14px}.strip{width:100%;height:38px;display:block}.chartcaption{font:12px var(--mono);color:#50594d;margin-top:-8px}.score{padding:22px 0 10px}.scoretitle,.scoretools,.notebar{display:flex;align-items:center;justify-content:space-between;gap:12px}.scoretitle h2{font-size:32px}.scoretools{gap:6px;flex-wrap:wrap}.scoretools button,.scoretools select{font-size:14px;min-height:37px;padding:7px 10px}.scoreflow{display:flex;margin:17px 0 0;align-items:stretch;overflow:auto;padding:4px 2px 7px}.beat{min-width:105px;flex:1;max-width:185px;text-align:left;border-color:#a4a89a;border-radius:0;padding:8px 10px;background:#f8f5eb}.beat[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 -3px var(--ink)}.beat .beatnum{display:block;font:11px var(--mono);color:#57614f}.beat strong{font:normal 24px/1.35 var(--serif)}.beat .smallwalk{font:12px var(--mono);display:block}.swap{border:0;align-self:center;padding:2px;min-width:30px;font-size:18px}.notebar{font-size:14px;border-top:1px solid var(--line);margin-top:7px;padding:10px 0;align-items:flex-start}.notebar p{margin:0;max-width:76ch}.notebar button{white-space:nowrap;min-height:30px}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}dialog{max-width:620px;width:calc(100% - 30px);max-height:85dvh;overflow:auto;background:var(--paper);color:var(--ink);border:1px solid var(--ink);padding:26px}dialog::backdrop{background:#0d1714bd}.dialoghead{display:flex;align-items:center;justify-content:space-between;gap:12px}dialog h3{font:normal 23px var(--serif);margin-bottom:0}dialog p{margin:8px 0 15px}dialog a{color:var(--ink);text-underline-offset:3px}dialog code{font:13px var(--mono)}#notice{color:var(--red);font-size:14px}#notice:empty{display:none}.foottools{display:flex;gap:13px;flex-wrap:wrap}.foottools button{font-size:13px}.credits{margin:6px 0 0}.file{display:none}.probe{display:flex;gap:16px;align-items:center;background:#e5e7d2;border-left:3px solid #687a49;padding:12px 14px;margin:4px 0 9px}.probe[hidden]{display:none}.probe p{margin:0;font-size:14px}.probe button{flex:none;font-size:14px}.probe b{font-weight:650}@media(max-width:640px){.probe{align-items:start;flex-direction:column;gap:6px}}
+@media(min-width:1450px){.plate{min-height:535px}}
+@media(max-width:800px){.titlebar{align-items:start;flex-direction:column;gap:10px;padding:18px 0}.titlebar p{max-width:none}.instrument{grid-template-columns:minmax(0,1fr) 225px}.panel{padding:14px 12px}.plate{min-height:430px}.titlebar h1{font-size:clamp(49px,8vw,70px)}}
+@media(max-width:640px){.page{padding:0 12px 20px}header{height:47px}.headlinks{gap:8px}.headlinks button{font-size:12px}.titlebar p{font-size:14px}.instrument{display:flex;flex-direction:column}.plate{height:clamp(300px,86vw,460px);min-height:0}.platehead,.platefoot{left:10px;right:10px}.platehead{top:9px}.platefoot{bottom:9px}.plate .tag{font-size:10px}.panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 15px}.panel h2,.panel .hint,.panel #notice{grid-column:1/-1}.pair{gap:4px}.reach{flex-wrap:wrap;align-content:center}.reach input{width:100%;margin:0}.sew{grid-column:1/-1}.section-rule{grid-column:1/-1}.measures{grid-column:1;grid-row:7/9;align-items:center;gap:14px}.voice{grid-column:2;flex-wrap:wrap}.voice select,.voice button{min-height:34px;padding:4px}.panel .strip{grid-column:2}.chartcaption{display:none}.scoretitle{flex-wrap:wrap}.scoretitle h2{font-size:28px}.scoretools{gap:4px}.notebar{flex-wrap:wrap}.score{padding-top:16px}.beat{min-width:84px}.swap{min-width:30px}.titlebar h1{letter-spacing:-.065em}.foottools{gap:8px}.measures b{font-size:34px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+@media(max-width:640px){.panel{grid-template-areas:"title title" "hint hint" "pair reach" "sew sew" "notice notice" "line line" "counts voice" "counts plot";row-gap:8px}.panel h2{grid-area:title}.panel .hint{grid-area:hint;margin-top:0}.pair{grid-area:pair}.reach{grid-area:reach}.sew{grid-area:sew}.panel #notice{grid-area:notice}.section-rule{grid-area:line}.measures{grid-area:counts}.voice{grid-area:voice}.panel .strip{grid-area:plot}}
+</style></head>
+<body><div class="page"><header><span class="identity"><span class="spool" aria-hidden="true"></span>Wild Field</span><div class="headlinks"><button class="textbtn" id="notes">Playing notes</button><button class="textbtn" id="keep">Keep instrument</button></div></header>
+<main><div class="titlebar"><h1>The Hem <i>Has Ears</i></h1><p>A surface for two needles and twelve stations.</p></div>
+<div class="instrument"><section class="plate" aria-label="The sewn surface"><canvas id="view" tabindex="0" aria-label="Sewn disk. Tap two lettered stations to place the needles. Drag sideways or use the arrow keys to turn. The needle menus offer the same station selection."></canvas><div class="platehead"><span class="tag" id="plateLabel"></span><div class="turner"><button id="left" aria-label="Turn view left">↶</button><button id="right" aria-label="Turn view right">↷</button></div></div><div class="platefoot"><span class="tag" id="surfacehint">Tap two letters to place the needles</span><span class="tag" id="stepLabel"></span></div></section>
+<aside class="panel"><h2>Make a seam</h2><p class="hint">Choose two stations. Walk both needles along the current hem, then sew.</p>
+<div class="pair"><label><span class="sr">First needle station</span><select id="needleA"></select></label><span>·</span><label><span class="sr">Second needle station</span><select id="needleB"></select></label></div>
+<label class="reach">Walk <output id="reachVal">1 step</output><input id="reach" type="range" min="0" max="6" value="1" aria-label="Boundary steps before sewing"></label><button class="sew" id="sew">Sew these stations</button><span role="status" id="notice"></span><hr class="section-rule">
+<div class="measures" aria-live="polite"><div><b id="genus"></b><small>handles</small></div><div><b id="rimcount"></b><small>hems</small></div></div><div class="voice"><select id="rim" aria-label="Hem to hear"></select><button id="listen">Listen</button></div><canvas class="strip" id="strip" role="img" aria-label="Pitch contour of selected hem"></canvas><div class="chartcaption">Pitch along the selected hem</div></aside></div>
+<section class="score"><div class="scoretitle"><h2 id="scoreName">The late room</h2><div class="scoretools"><button id="run">Play score</button><button id="undo" disabled>Undo edit</button><button id="fresh">Blank disk</button></div></div><div id="beats" class="scoreflow" aria-label="Score beats and exchanges"></div><div class="notebar"><p id="comment" role="status"></p><button id="etude" class="textbtn">Recall opening score</button></div><div id="probePanel" class="probe" hidden><p id="probeText"></p><button id="witness">Place a witness</button><button id="deeper" hidden>Look one seam further</button></div><div class="foottools"><button id="saveScore" class="textbtn">Export score</button><button id="openScore" class="textbtn">Import score</button></div><input type="file" id="file" class="file" accept=".json,application/json"></section></main></div>
+<dialog id="book"><div class="dialoghead"><h2>Playing notes</h2><button id="closeBook">Close</button></div>
+<h3>The late room</h3><p>Exchange the first two beats with the ⇄ between them. Play the score. The first three handle counts survive the exchange. Listen for what beat four inherits. Exchange the pair again to return.</p>
+<h3>Two needles</h3><p>The letters are permanent engravings on one disk. A step follows its current edge. At a seam mouth the needle travels the side of the ribbon before moving clockwise to the next mark. Both needles walk the same number of steps. The two pale pins mark their landing corners. Sew inserts an untwisted ribbon at those corners.</p><p>Sewing within one hem divides it in two. Sewing between two hems joins them and adds a handle. A hem is one complete circuit a fingertip can trace without lifting. A handle counts a tunnel through the abstract sewn surface. Crossings in this drawing carry no additional stitches.</p>
+<h3>Ask a seam to testify</h3><p>After an exchange, visit any beat to compare the two orders at that instant. The instrument tries all 66 unordered pairs of engraved stations at zero walk. A witness is a pair that would add a handle in one order and divide a hem in the other. Place a witness sets the needles to one such pair. Press Sew to hear the consequence in the current order. Zero witnesses means all 66 tests agreed at that beat. Later walking gestures can ask other questions.</p><h3>The closed ear</h3><p>In this five-beat piece, exchange beats 2 and 3. At beat 3 both orders have a 15-mark hem and a 3-mark hem. All 66 pairs of letters agree about the next seam. Walking farther stays on the same hem, so all seven walk settings agree too. Yet the long hems put their marks in a different order.</p><p>Choose <i>Look one seam further</i>. It searches for a two-seam phrase whose first stitch exposes a difference to the second. Sew it one stitch at a time. You can ask this question of any two orders with matching one-seam results.</p><button id="closedEar">Load The closed ear</button><h3>Listen to the edge</h3><p>Choose a hem and press Listen to trace it once. The bright thread and the gliding tone follow the same route. Pitch rises with the drawn height of a ribbon and varies around the disk, so turning the view leaves the melody intact. Each mark takes one pulse. Play score instead steps through the sewing, sounding a short two-needle interval at each arrival.</p>
+<h3>Write another room</h3><p>Tap a beat to visit it. Sewing there inserts a beat and makes the later needles walk again. Each ⇄ exchanges neighbors. Undo edit restores the previous score. Start with Blank disk for an empty page. Up to 32 seams fit in one score. Export a score to pass the gestures to another player. Keep instrument downloads a self-contained HTML edition that opens offline.</p>
+<h3>The arithmetic underneath</h3><p>The disk has Euler characteristic 1. Each band subtracts 1. After <i>n</i> bands, count the boundary circuits <i>b</i> by following their edges. The connected orientable surface has <i>g = (1 + n − b)/2</i> handles. If σ advances around the engraved disk and α exchanges the two mouths of each band (fixing letters), one boundary step is <i>σ(α(x))</i>. Sew inserts a fresh mouth clockwise after each landing’s α-partner. The drawing gives this combinatorial surface a sounding realization. Its arches can pass through one another in projection.</p>
+<h3>Three debts</h3><p>In Clark’s <i>Bichos</i>, a hinge gives the hand a say in what shape can follow. Here the edge itself inherits that privilege. Xenakis’s UPIC made a drawn line available to the ear. Here the player can follow a sounding line back to the seam that made it possible. Molnár’s systematic variations suggested the little exchange between beats. It changes one relation of precedence and asks the rest of the score to testify.</p><p class="credits"><a href="https://www.moma.org/audio/playlist/181/2403" target="_blank" rel="noreferrer">MoMA · Clark</a> &nbsp; <a href="https://www.centre-iannis-xenakis.org/cix_upic_presentation?lang=en" target="_blank" rel="noreferrer">Centre Iannis Xenakis · UPIC</a> &nbsp; <a href="https://www.peramuseum.org/exhibition/in-search-of-vera-molnar/1307" target="_blank" rel="noreferrer">Pera Museum · Molnár</a></p></dialog>
+<script id="hem-engine">
+// The engraved station numbers survive every seam. Incoming boundary flags
+// travel across an attached strip (mate), then clockwise around the disk (next).
+const STATIONS = 12;
+const LETTERS = 'ABCDEFGHIJKL';
+const MAX_BEATS = 32;
+function disk() {
+  const order = Array.from({length: STATIONS}, (_, i) => i);
+  return describe(order, [...order], [], null);
+}
+function describe(order, mate, bands, arrival) {
+  const next = [];
+  order.forEach((id, i) => { next[id] = order[(i + 1) % order.length]; });
+  const walk = mate.map(id => next[id]);
+  const seen = new Set(), rims = [];
+  for (const start of order) {
+    if (seen.has(start)) continue;
+    const rim = [];
+    let at = start;
+    while (!seen.has(at)) {
+      rim.push(at); seen.add(at); at = walk[at];
+    }
+    rims.push(rim);
+  }
+  return {order, mate, walk, bands, arrival, rims, genus: (1 + bands.length - rims.length) / 2};
+}
+function land(surface, station, steps) {
+  let at = station;
+  for (let step = 0; step < steps; step++) at = surface.walk[at];
+  return at;
+}
+function stitch(surface, gesture) {
+  const [a,b,k] = gesture;
+  const tips = [land(surface,a,k), land(surface,b,k)];
+  const corners = tips.map(id => surface.mate[id]);
+  const n = surface.order.length;
+  const order = [];
+  for (const id of surface.order) {
+    order.push(id);
+    if (id === corners[0]) order.push(n);
+    if (id === corners[1]) order.push(n+1);
+  }
+  return describe(order, [...surface.mate, n+1, n], [...surface.bands, [n,n+1]], {tips,corners});
+}
+function perform(score) {
+  const history = [disk()];
+  score.forEach(gesture => history.push(stitch(history[history.length-1],gesture)));
+  return history;
+}
+function exchanged(score,index) {
+  const copy = [...score];
+  [copy[index],copy[index+1]] = [copy[index+1],copy[index]];
+  return copy;
+}
+function validScore(score) {
+  return Array.isArray(score) && score.length<=MAX_BEATS && score.every(g=>Array.isArray(g)&&g.length===3&&g.every(Number.isInteger)&&g[0]>=0&&g[0]<STATIONS&&g[1]>=0&&g[1]<STATIONS&&g[0]!==g[1]&&g[2]>=0&&g[2]<=6);
+}
+
+// Camera-independent material coordinates; u runs across a ribbon, t along it.
+const TAU = 2*Math.PI;
+const mix=(a,b,t)=>a+(b-a)*t;
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+const polar=(a,r=1,z=0)=>[r*Math.cos(a),r*Math.sin(a),z];
+const rgb=(c,s=1)=>'rgb('+c.map(v=>Math.round(clamp(v*s,0,255))).join(',')+')';
+const COLORS=[[221,105,56],[226,189,112],[129,181,167],[236,113,72],[191,201,131],[112,157,188],[224,162,133]];
+function material(s){
+  const angles=[], widths=[];
+  for(let i=0;i<STATIONS;i++){
+    let j=(s.order.indexOf(i)+1)%s.order.length;
+    const slot=[i];
+    while(s.order[j]>=STATIONS){slot.push(s.order[j]);j=(j+1)%s.order.length;}
+    slot.forEach((n,k)=>{angles[n]=(i+k/slot.length)*TAU/STATIONS;});
+  }
+  const delta=(a,b)=>(b-a+TAU)%TAU;
+  s.order.forEach((n,i,arr)=>{
+    const before=arr[(i+arr.length-1)%arr.length],after=arr[(i+1)%arr.length];
+    widths[n]=Math.min(delta(angles[before],angles[n]),delta(angles[n],angles[after]))*.34;
+  });
+  const bands=s.bands.map(([a,b],i)=>{
+    const p=polar(angles[a]),q=polar(angles[b]);
+    const chord=Math.hypot(p[0]-q[0],p[1]-q[1]);
+    const nx=-(q[1]-p[1])/chord, ny=(q[0]-p[0])/chord;
+    const side=i%2===0?1:-1;
+    const peak=.52+chord*.36+((i*3)%5)*.08;
+    return (t,u)=>{
+      const cross=2*u-1;
+      const A=angles[a]+cross*widths[a],B=angles[b]-cross*widths[b];
+      const start=polar(A),end=polar(B);
+      const bow=Math.sin(Math.PI*t), slope=Math.sin(Math.PI*t*2);
+      const canopy=bow*(side*.15+cross*(.12+.13*chord)) + .055*slope;
+      const roof= Math.pow(Math.max(0,bow),.88)*(1+.14*Math.cos(Math.PI*t));
+      return [mix(start[0],end[0],t)+nx*canopy,mix(start[1],end[1],t)+ny*canopy,peak*roof+cross*bow*(.18+.05*(i%3))+.035*bow*(1-cross*cross)];
+    };
+  });
+  function routePoint(n,f){
+    const end=s.mate[n], next=s.walk[n], attached=n>=STATIONS;
+    const bandPart=attached?.73:.19;
+    if(f<bandPart&&attached){
+      const index=Math.floor((n-STATIONS)/2),rev=(n-STATIONS)%2;
+      return bands[index](rev?1-f/bandPart:f/bandPart,rev?1:0);
+    }
+    if(f<bandPart)return polar(angles[n]+mix(-widths[n],widths[n],f/bandPart));
+    const a=angles[end]+widths[end],b=angles[next]-widths[next];
+    return polar(a+delta(a,b)*(f-bandPart)/(1-bandPart));
+  }
+  return {angles,widths,bands,routePoint};
+}
+function midi(p){return 48+6*p[0]+4*p[1]+19*p[2];}
+function sizeCanvas(el){
+  const rect=el.getBoundingClientRect(),d=Math.min(2,window.devicePixelRatio||1);
+  const w=Math.max(1,rect.width),h=Math.max(1,rect.height);
+  if(el.width!==Math.round(w*d)||el.height!==Math.round(h*d)){el.width=Math.round(w*d);el.height=Math.round(h*d);}
+  const ctx=el.getContext('2d');ctx.setTransform(d,0,0,d,0,0);return {ctx,w,h};
+}
+function stroke(c,pts,color,lw=1){
+  if(!pts.length)return;c.beginPath();c.moveTo(pts[0][0],pts[0][1]);
+  for(let i=1;i<pts.length;i++)c.lineTo(pts[i][0],pts[i][1]);
+  c.strokeStyle=color;c.lineWidth=lw;c.stroke();
+}
+function face(c,pts,color){
+  c.beginPath();c.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)c.lineTo(pts[i][0],pts[i][1]);
+  c.closePath();c.fillStyle=color;c.fill();c.strokeStyle=color;c.lineWidth=.68;c.stroke();
+}
+const samples=(count,fn)=>Array.from({length:count+1},(_,i)=>fn(i/count));
+let hitStations=[], imageCache=null, camera=null;
+function paintSurface(){
+  const {ctx:c,w,h}=sizeCanvas(view);
+  const s=historyFrames[cursor], geo=shape;
+  const yaw=viewAngle, cs=Math.cos(yaw),sn=Math.sin(yaw),tilt=.49, ct=Math.sqrt(1-tilt*tilt);
+  const local=p=>[cs*p[0]-sn*p[1],tilt*(sn*p[0]+cs*p[1])-ct*p[2],ct*(sn*p[0]+cs*p[1])+tilt*p[2]];
+  const bounds=[...samples(120,t=>polar(TAU*t,1.26)),...geo.bands.flatMap(fn=>samples(28,t=>fn(t,0)).concat(samples(28,t=>fn(t,1))))].map(local);
+  const top=Math.min(-.63,...bounds.map(p=>p[1])),bottom=Math.max(.64,...bounds.map(p=>p[1]));
+  const spaceY=h-94,scale=Math.min((w-44)/2.64,spaceY/(bottom-top));
+  const ox=w*.5,oy=46+(spaceY-(bottom-top)*scale)*.5-top*scale;
+  const proj=p=>{const q=local(p);return [ox+q[0]*scale,oy+q[1]*scale,q[2]];};camera=proj;
+  c.fillStyle='#182621';c.fillRect(0,0,w,h);
+  // A ground graticule supplies scale and makes oblique rotation legible.
+  c.save();c.globalAlpha=.57;
+  for(let i=-13;i<=13;i++){
+    const v=i/4;
+    stroke(c,[proj([-3.3,v,-.07]),proj([3.3,v,-.07])],i%4?'#34433b':'#56604e',i%4?.48:.65);
+    stroke(c,[proj([v,-3.3,-.07]),proj([v,3.3,-.07])],i%4?'#34433b':'#56604e',i%4?.48:.65);
+  }c.restore();
+  const ring=(r,z=0)=>samples(144,t=>proj(polar(t*TAU,r,z)));
+  stroke(c,ring(1.16,-.03),'#697464',.6);
+  for(let i=0;i<144;i++){const a=TAU*i/144;stroke(c,[proj(polar(a,1.125)),proj(polar(a,i%12?1.143:1.18))],i%12?'#707869':'#b1b59a',.7);}
+  face(c,ring(1,-.035),'#37483e');face(c,ring(1),'#253a30');stroke(c,ring(1),'#afb79c',1.1);
+  for(let r=.1;r<1;r+=.1)stroke(c,ring(r),'#415547',.65);
+  for(let i=0;i<36;i++)stroke(c,[proj(polar(i*TAU/36,.06)),proj(polar(i*TAU/36,1))],'#415547',.6);
+  hitStations=[];
+  // Opaque rulings are depth-sorted in short patches, allowing strips to alternate foreground.
+  const patches=[];const N=48,U=8;
+  geo.bands.forEach((fn,idx)=>{
+    const col=COLORS[idx%COLORS.length];
+    const rows=Array.from({length:N+1},(_,i)=>Array.from({length:U+1},(_,j)=>proj(fn(i/N,j/U))));
+    for(let i=0;i<N;i++)for(let j=0;j<U;j++){
+      const pp=[rows[i][j],rows[i+1][j],rows[i+1][j+1],rows[i][j+1]];
+      const signed=(pp[1][0]-pp[0][0])*(pp[3][1]-pp[0][1])-(pp[1][1]-pp[0][1])*(pp[3][0]-pp[0][0]);
+      const light=(signed>0?.95:.77)+.105*Math.cos(i/N*Math.PI)+.045*j/U;
+      patches.push({pp,depth:pp.reduce((a,p)=>a+p[2],0)/4,color:rgb(col,light),ink:rgb(col,light*.60),j,i});
+    }
+  });
+  patches.sort((a,b)=>a.depth-b.depth);
+  for(const p of patches){
+    face(c,p.pp,p.color);
+    stroke(c,[p.pp[0],p.pp[3]],p.ink,.62);
+    if(p.j===0)stroke(c,[p.pp[0],p.pp[1]],'#222e23',1.05);
+    if(p.j===U-1)stroke(c,[p.pp[3],p.pp[2]],'#f3dfac',.95);
+  }
+  for(let i=0;i<12;i++){
+    const a=geo.angles[i], p=proj(polar(a,1.27)),selected=i===needleA||i===needleB;
+    stroke(c,[proj(polar(a,1.02)),proj(polar(a,1.18))],selected?'#f6ee90':'#9fa792',.9);
+    c.beginPath();c.arc(p[0],p[1],selected?10:8.5,0,TAU);c.fillStyle=selected?'#e4f268':'#1b2922';c.fill();
+    c.fillStyle=selected?'#203022':'#e2e4d3';c.font='600 12px ui-monospace,monospace';c.textAlign='center';c.textBaseline='middle';c.fillText(LETTERS[i],p[0],p[1]+.5);
+    hitStations.push([p[0],p[1]]);
+  }
+  for(const a of [needleA,needleB]){
+    const corner=s.mate[land(s,a,reach)],angle=geo.angles[corner]+geo.widths[corner],p=proj(polar(angle,1));
+    c.beginPath();c.arc(p[0],p[1],3.6,0,TAU);c.fillStyle='#fff6c8';c.fill();c.strokeStyle='#263426';c.lineWidth=1;c.stroke();
+  }
+  if(traceActive||highlightRim){const route=s.rims[rimIndex];for(const n of route)stroke(c,samples(24,t=>proj(geo.routePoint(n,t))),'#f1fc84',1.65);}
+  // Keep a still plate for the moving fingertip, avoiding repeated mesh tessellation.
+  imageCache=document.createElement('canvas');imageCache.width=view.width;imageCache.height=view.height;imageCache.getContext('2d').drawImage(view,0,0);
+}
+function plotStrip(phase=-1){
+  const {ctx:c,w,h}=sizeCanvas(strip),rim=historyFrames[cursor].rims[rimIndex];
+  c.clearRect(0,0,w,h);
+  for(let j=0;j<=rim.length;j++)stroke(c,[[j*w/rim.length,0],[j*w/rim.length,h]],'#d0d1be',.65);
+  const pts=[];for(let i=0;i<rim.length;i++)for(let j=0;j<=14;j++){const f=j/14;pts.push([(i+f)*w/rim.length,h-2-(midi(shape.routePoint(rim[i],f))-38)*(h-4)/46]);}
+  stroke(c,pts,'#526a42',1.5);if(phase>=0)stroke(c,[[phase*w,0],[phase*w,h]],'#b7331b',2);
+}
+
+const byId=id=>document.getElementById(id);
+const view=byId('view'),strip=byId('strip'),opening=[[11,5,2],[9,1,2],[8,3,1],[3,10,0],[0,8,2]];
+function portableEdition(){
+  const copy=document.documentElement.cloneNode(true);
+  copy.querySelectorAll('script:not(#hem-engine), iframe, base, link').forEach(node=>node.remove());
+  return '<!doctype html>\n'+copy.outerHTML;
+}
+const edition=portableEdition();
+const closedScore=[[6,4,2],[3,11,1],[4,11,2],[9,5,1],[10,1,0]];
+const storageKey='wild-field.hem.score.v1';
+let score=opening.map(g=>[...g]), cursor=score.length,title='The late room',prior=null,undoStack=[];
+let needleA=0, needleB=6, reach=1, rimIndex=0, viewAngle=-.73, pickFirst=true;
+let historyFrames,shape,traceActive=false,highlightRim=false,frameId,performanceTimer,performing=false,voice,context,audioRun=0;
+let message='Exchange beats 1 and 2. Something happens on beat 4 that the first three handle counts cannot predict.';
+try{
+  const stored=JSON.parse(localStorage.getItem(storageKey));
+  if(stored&&validScore(stored.score)&&typeof stored.title==='string'){
+    score=stored.score;cursor=Number.isInteger(stored.cursor)?clamp(stored.cursor,0,score.length):score.length;title=stored.title.slice(0,70);
+    if(validScore(stored.prior)&&stored.prior.length===score.length)prior=stored.prior;
+    message='Your last score is on the disk. Select a beat to visit it.';
+  }
+}catch{}
+function persist(){
+  try{localStorage.setItem(storageKey,JSON.stringify({score,cursor,title,prior}));}catch{}
+}
+function remember(){undoStack.push({score,title,cursor,prior});if(undoStack.length>64)undoStack.shift();}
+function stop(){
+  audioRun++;clearTimeout(performanceTimer);cancelAnimationFrame(frameId);traceActive=false;performing=false;
+  if(voice){try{voice.stop()}catch{}voice=null;}
+  byId('listen').textContent='Listen';byId('run').textContent='Play score';
+}
+async function audioReady(){
+  try{
+    const Audio=window.AudioContext||window.webkitAudioContext;
+    if(!Audio)throw Error();if(!context)context=new Audio();
+    if(context.state!=='running')await context.resume();
+    return context.state==='running';
+  }catch{byId('notice').textContent='Audio unavailable. The moving trace shows the same route.';return false;}
+}
+function oscillator(start,end){
+  const v=context.createOscillator(), gain=context.createGain();
+  v.type='triangle';gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(.075,start+.025);
+  gain.gain.setValueAtTime(.075,Math.max(start+.028,end-.06));gain.gain.exponentialRampToValueAtTime(.0001,end);
+  v.connect(gain).connect(context.destination);v.onended=()=>{v.disconnect();gain.disconnect();};return v;
+}
+const hz=x=>440*Math.pow(2,(x-69)/12);
+function soundArrival(s){
+  if(!context||context.state!=='running'||!s.arrival)return;
+  const geom=material(s),pair=s.bands[s.bands.length-1],t=context.currentTime+.01;
+  pair.forEach((n,i)=>{const start=t+i*.09,v=oscillator(start,start+.37);v.frequency.setValueAtTime(hz(midi(polar(geom.angles[n]))+12),start);v.start(start);v.stop(start+.37);});
+}
+function setNeedles(){
+  byId('needleA').value=needleA;byId('needleB').value=needleB;byId('reach').value=reach;
+  byId('reachVal').textContent=reach+(reach===1?' step':' steps');
+  byId('sew').textContent=score.length>=MAX_BEATS?'Score full · 32 seams':'Sew '+LETTERS[needleA]+' to '+LETTERS[needleB];
+  byId('sew').disabled=(needleA===needleB||score.length>=MAX_BEATS);
+}
+function handlesAdded(s,a,b){
+  return !s.rims.some(r=>r.includes(a)&&r.includes(b));
+}
+function distinguishingPairs(before,now){
+  const pairs=[];
+  for(let a=0;a<12;a++)for(let b=a+1;b<12;b++)if(handlesAdded(before,a,b)!==handlesAdded(now,a,b))pairs.push([a,b]);
+  return pairs;
+}
+function twoSeams(before,now){
+  for(let k=0;k<=6;k++)for(let a=0;a<12;a++)for(let b=a+1;b<12;b++){
+    const first=[a,b,k];
+    const pairs=distinguishingPairs(stitch(before,first),stitch(now,first));
+    if(pairs.length)return {first,second:pairs[0]};
+  }
+  return null;
+}
+function probe(){
+  const panel=byId('probePanel');panel.hidden=!prior;if(!prior)return;
+  const before=perform(prior)[cursor],now=historyFrames[cursor],pairs=distinguishingPairs(before,now);
+  const same=before.genus===now.genus;
+  const prefix=same?'Both orders have '+count(now.genus,'handle')+' and '+count(now.rims.length,'hem')+'.':'Before the exchange: '+count(before.genus,'handle')+'. In this order: '+count(now.genus,'handle')+'.';
+  byId('probeText').textContent='Beat '+cursor+' · '+prefix+' '+pairs.length+' of 66 possible seams would behave differently here.';
+  const deeper=byId('deeper');
+  deeper.hidden=pairs.length!==0||score.length>MAX_BEATS-2;
+  deeper.onclick=()=>{
+    stop();
+    const result=twoSeams(before,now);
+    if(!result){message='All 462 first gestures followed by each of the 66 station pairs agree on whether the second seam adds a handle.';render();return;}
+    [needleA,needleB,reach]=result.first;pickFirst=true;
+    const [a,b]=result.second;
+    message='Two-seam witness: sew '+LETTERS[needleA]+' · '+LETTERS[needleB]+' with walk '+reach+', then '+LETTERS[a]+' · '+LETTERS[b]+' with walk 0. The first gesture is set. After sewing it, place the highlighted witness.';
+    render();
+  };
+  const witness=byId('witness');witness.hidden=!pairs.length;witness.disabled=!pairs.length;witness.textContent=pairs.length?'Place '+LETTERS[pairs[0][0]]+' · '+LETTERS[pairs[0][1]]:'All pairs agree';
+  witness.onclick=()=>{const [a,b]=pairs[0];stop();needleA=a;needleB=b;reach=0;pickFirst=true;message=LETTERS[a]+' to '+LETTERS[b]+' would '+(handlesAdded(now,a,b)?'add a handle here and split a hem':'split a hem here and add a handle')+' in the previous order.';render();};
+}
+function count(value,word){return value+' '+word+(value===1?'':'s');}
+function go(k){
+  stop();cursor=k;rimIndex=0;highlightRim=false;persist();render();
+}
+function actions(){
+  const container=byId('beats');container.replaceChildren();
+  for(let i=0;i<=score.length;i++){
+    if(i>=2){
+      const exchange=document.createElement('button');exchange.className='swap';exchange.textContent='⇄';exchange.ariaLabel='Exchange beats '+(i-1)+' and '+i;exchange.title=exchange.ariaLabel;
+      exchange.onclick=()=>swapAt(i-2);container.append(exchange);
+    }
+    const button=document.createElement('button');button.className='beat';button.setAttribute('aria-pressed',String(cursor===i));
+    const g=score[i-1];button.innerHTML='<span class="beatnum">'+(i?'BEAT '+String(i).padStart(2,'0'):'ORIGIN')+'</span><strong>'+(g?LETTERS[g[0]]+' · '+LETTERS[g[1]]:'Disk')+'</strong><span class="smallwalk">'+(g?'walk '+g[2]:'unsewn')+'</span>';
+    button.onclick=()=>go(i);container.append(button);
+  }
+}
+function render({rebuild=true}={}){
+  const s=historyFrames[cursor];shape=material(s);rimIndex=clamp(rimIndex,0,s.rims.length-1);
+  byId('plateLabel').textContent='Sewn surface';byId('stepLabel').textContent='Beat '+cursor+' / '+score.length;
+  byId('scoreName').textContent=title;byId('genus').textContent=s.genus;byId('rimcount').textContent=s.rims.length;
+  byId('rim').replaceChildren(...s.rims.map((r,i)=>new Option('Hem '+(i+1)+' · '+r.length+' marks',String(i))));byId('rim').value=rimIndex;
+  byId('undo').disabled=!undoStack.length;byId('run').disabled=!score.length;
+  byId('comment').textContent=message;setNeedles();if(rebuild)actions();probe();paintSurface();plotStrip();
+}
+function install(next,at,name,note,compare=null){
+  stop();remember();score=next;historyFrames=perform(score);cursor=at;title=name;message=note;prior=compare;
+  rimIndex=0;highlightRim=false;byId('notice').textContent='';persist();render();
+}
+function swapAt(index){
+  const next=exchanged(score,index),alt=perform(next);
+  let first=-1;for(let i=index+2;i<alt.length;i++)if(alt[i].genus!==historyFrames[i].genus){first=i;break;}
+  const note='Exchanged beats '+(index+1)+' and '+(index+2)+'. '+(first<0?'The handle counts agree from the end of the exchange onward.':'After both gestures have sounded, the first unequal handle count occurs at beat '+first+'.');
+  install(next,index+2,'Exchanged score',note,score);
+}
+for(const id of ['needleA','needleB'])for(let i=0;i<12;i++)byId(id).add(new Option(LETTERS[i],i));
+function changeNeedles(){stop();needleA=+byId('needleA').value;needleB=+byId('needleB').value;reach=+byId('reach').value;pickFirst=true;
+  byId('surfacehint').textContent=needleA===needleB?'Choose two different stations':'Pale pins show the landing corners';setNeedles();paintSurface();plotStrip();}
+byId('needleA').onchange=byId('needleB').onchange=byId('reach').oninput=changeNeedles;
+byId('sew').onclick=async()=>{
+  if(needleA===needleB||score.length>=MAX_BEATS)return;
+  const next=[...score.slice(0,cursor),[needleA,needleB,reach],...score.slice(cursor)];
+  const added=stitch(historyFrames[cursor],[needleA,needleB,reach]).genus>historyFrames[cursor].genus;
+  const comparison=prior?[...prior.slice(0,cursor),[needleA,needleB,reach],...prior.slice(cursor)]:null;
+  install(next,cursor+1,'Hand-sewn score',added?'Two hems joined. A new handle can carry a finger through the surface.':'One hem divided. Two independent routes now run along its former edge.',comparison);
+  const run=audioRun,surface=historyFrames[cursor];if(await audioReady()&&run===audioRun)soundArrival(surface);
+};
+byId('undo').onclick=()=>{if(!undoStack.length)return;stop();const last=undoStack.pop();({score,cursor,prior,title}=last);historyFrames=perform(score);rimIndex=0;highlightRim=false;message='Previous score restored.';persist();render();};
+byId('fresh').onclick=()=>install([],0,'Open score','Place the needles on two letters. Your first seam will divide the disk’s single hem.');
+byId('etude').onclick=()=>install(opening.map(g=>[...g]),5,'The late room','Exchange beats 1 and 2, then compare the seams available at beat 2.');
+byId('rim').onchange=()=>{stop();rimIndex=+byId('rim').value;highlightRim=true;render();};
+byId('listen').onclick=async()=>{
+  if(traceActive){stop();render();return;}
+  stop();const run=audioRun;traceActive=true;highlightRim=true;byId('listen').textContent='Stop';
+  const audible=await audioReady();if(run!==audioRun)return;
+  const s=historyFrames[cursor],rim=s.rims[rimIndex],geom=shape,pulse=.28,total=rim.length*pulse;
+  const t=audible?context.currentTime+.045:0, visualStart=performance.now()+45;
+  if(audible){
+    voice=oscillator(t,t+total+.055);
+    rim.forEach((n,i)=>{for(let j=0;j<=24;j++){const moment=t+(i+j/24)*pulse,f=hz(midi(geom.routePoint(n,j/24)));if(i===0&&j===0)voice.frequency.setValueAtTime(f,moment);else if(j>0)voice.frequency.exponentialRampToValueAtTime(f,moment);}});
+    voice.start(t);voice.stop(t+total+.055);
+  }
+  paintSurface();const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function tick(){
+    const time=Math.max(0,audible?context.currentTime-t:(performance.now()-visualStart)/1000);
+    if(time>=total){stop();render();return;}
+    const step=time/pulse,idx=Math.floor(step),f=step-idx,p=camera(geom.routePoint(rim[idx],reduced?0:f)),v=sizeCanvas(view);
+    v.ctx.drawImage(imageCache,0,0,v.w,v.h);v.ctx.beginPath();v.ctx.arc(p[0],p[1],5.3,0,TAU);v.ctx.fillStyle='#fffbe2';v.ctx.fill();v.ctx.strokeStyle='#ad4928';v.ctx.lineWidth=2;v.ctx.stroke();plotStrip(time/total);
+    frameId=requestAnimationFrame(tick);
+  }tick();
+};
+byId('run').onclick=async()=>{
+  if(performing){stop();render();return;}stop();const run=audioRun;performing=true;cursor=0;rimIndex=0;highlightRim=false;render();byId('run').textContent='Stop score';
+  await audioReady();if(run!==audioRun)return;
+  function advance(){if(cursor>=score.length){stop();persist();render();return;}cursor++;render();soundArrival(historyFrames[cursor]);performanceTimer=setTimeout(advance,960);}
+  performanceTimer=setTimeout(advance,550);
+};
+function turn(d){viewAngle+=d;paintSurface();}
+byId('left').onclick=()=>turn(-Math.PI/12);byId('right').onclick=()=>turn(Math.PI/12);
+view.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();turn(e.key==='ArrowLeft'?-.12:.12);}};
+let drag=null;
+view.onpointerdown=e=>{if(drag||e.button!==0)return;drag={x:e.clientX,y:e.clientY,last:e.clientX,moved:false,pointer:e.pointerId};view.setPointerCapture(e.pointerId);};
+view.onpointermove=e=>{if(!drag||e.pointerId!==drag.pointer)return;if(Math.abs(e.clientX-drag.x)>5)drag.moved=true;if(drag.moved)turn((e.clientX-drag.last)*.009);drag.last=e.clientX;};
+view.onpointercancel=()=>{drag=null;};
+view.onpointerup=e=>{if(!drag||e.pointerId!==drag.pointer)return;const tap=!drag.moved&&Math.abs(e.clientY-drag.y)<9;drag=null;if(!tap)return;
+  const rect=view.getBoundingClientRect();const distances=hitStations.map(p=>Math.hypot(p[0]-e.clientX+rect.left,p[1]-e.clientY+rect.top)),n=distances.indexOf(Math.min(...distances));
+  if(distances[n]>21)return;stop();if(pickFirst)needleA=n;else needleB=n;pickFirst=!pickFirst;
+  byId('surfacehint').textContent=pickFirst?'Pair placed · press Sew':'First needle placed · tap the second';render();};
+function download(content,name,type){
+  const url=URL.createObjectURL(new Blob([content],{type})),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+byId('keep').onclick=()=>download(edition,'The-Hem-Has-Ears.html','text/html;charset=utf-8');
+byId('saveScore').onclick=()=>download(JSON.stringify({format:'hem-score/1',title,score},null,2),'hem-score.json','application/json');
+byId('openScore').onclick=()=>byId('file').click();
+byId('file').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;try{
+    if(f.size>64000)throw Error();const data=JSON.parse(await f.text());
+    if(data.format!=='hem-score/1'||!validScore(data.score)||typeof data.title!=='string')throw Error();
+    install(data.score,data.score.length,data.title.trim().slice(0,70)||'Imported score','Imported gestures have been sewn in their recorded order.');
+  }catch{byId('notice').textContent='Could not read that score. Choose a hem-score/1 JSON file with up to 32 valid gestures.';}e.target.value='';
+};
+byId('closedEar').onclick=()=>{byId('book').close();install(closedScore.map(g=>[...g]),5,'The closed ear','Exchange beats 2 and 3. At beat 3, look one seam further.');};
+byId('notes').onclick=()=>{stop();render();byId('book').showModal();};byId('closeBook').onclick=()=>byId('book').close();
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();render();}});
+historyFrames=perform(score);render();
+new ResizeObserver(()=>{paintSurface();plotStrip();}).observe(byId('view'));
+
+</script></body></html>

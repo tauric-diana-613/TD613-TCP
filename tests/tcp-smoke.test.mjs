@@ -5,6 +5,7 @@ import './giving-source-budget-hotfix.test.mjs';
 import './giving-fec-boundary-page.test.mjs';
 import './td613-flight-desktop-clipboard.test.mjs';
 import './td613-flight-ase.test.mjs';
+import './wild-field-edition.test.mjs';
 
 const root = process.cwd();
 const read = (filePath) => fs.readFileSync(path.join(root, filePath), 'utf8');
