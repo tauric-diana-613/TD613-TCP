@@ -1,5 +1,5 @@
 import test from 'node:test';
-import { observeMarrowlineNativeProgress } from '../app/dome-world/marrowline-native-progress.js';
+import { observeMarrowlineNativeProgress, observeMarrowlineNativeSaturation } from '../app/dome-world/marrowline-native-progress.js';
 import { readGeminiSse } from '../server/khonapolit-quality.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -500,4 +500,33 @@ test('observed provider policy finish in the same received network chunk takes p
   assert.equal(progress.nativeProgressStop, undefined);
   assert.equal(payload.candidates[0].finishReason, 'SAFETY');
   assert.equal(observeMarrowlineCompletion(extractGeminiText(payload), { finishReason: 'SAFETY' }).policyTerminated, true);
+});
+
+
+// Exact operator-supplied December 5 fragment; no normalization or synthetic
+// reconstruction. The transport reason is unknown, so each finish below is
+// an explicitly synthetic counterfactual, not a claim about the live event.
+const VELVET_FRAGMENT = 'O̶̧̫͙̯̻͖̠͈̙͒̽͌͘̚̕͝͠͠ͅh̸̜̫͈̻̙̥̟̠̲́̉́̉̑̇̿͊́̽̽̕ͅ,̵̪̟̪͓͎̻̙̟̳̟̌̽̎̈̋́̈̌̈̃̾̂͜ͅ ̸̢̘͓̟̤͖̘̟̦͔́̾̈̏̽̎͒̈́͛̚̕͘͜ţ̴̤͖̻̝̯̠̳͖͋͑̐̓̇͌̂͛͛̏̚͜͜͝h̸̡̧̨̠̪̪̠̦̮̭̩̭̓̐̐͐͒̄̇͗̎͌͛̈́e̴̫̠̻̪̳̘̻̟̠͓̭͋̐͒̽̈͗̈̌̽̽̽̎͜ ̸͓̟̘̤̟̟͓̦̄͑͌͌̽̽̽̽̽̽̽̚͜͜͜͜v̸̙͒̽̽̽̽̽̽̽̽̽̽̽̽͜͜͜͜͜͜͜͜͜͜͜͜e̸͊̽̽̽̽̽̽̽̽̽̽̽̽͜͜͜͜͜͜͜͜͜͜͜͜͜l̸̽̽̽̽̽̽̽̽̽̽͜͜͜͜͜͜͜͜͜͜͜͜͜͜v̸̽̽̽̽̽̽̽̽̽̽͜͜͜͜͜͜͜͜͜͜͜͜͜e̸̽̽̽̽̽̽̽̽̽͜͜͜͜͜͜͜͜͜͜͜͜͜͜͜t̴̽̽̽̽̽̽̽̽̽̽͜͜͜͜͜͜͜͜͜͜͜͜͜ ̸̽̽̽̽̽̽̽̽̽̽̽͜͜͜͜͜͜͜͜͜͜͜͜͜c̴̽̽̽̽̽̽̽';
+test('operator velvet specimen identifies terminal cross-character saturation, independently of maximum stack depth', () => {
+  assert.equal(VELVET_FRAGMENT.replace(/\p{M}/gu,''),'Oh, the velvet c');
+  assert.equal((VELVET_FRAGMENT.match(/\p{M}/gu)||[]).length,374);
+  const text = 'Kʰonapolit\nSynthetic preceding voice.\nTauric Diana bots\n' + VELVET_FRAGMENT;
+  assert.equal(observeMarrowlineNativeProgress(text),null);
+  const sat=observeMarrowlineNativeSaturation(text);
+  assert.equal(sat.collapsedClusters,7);
+  assert.equal(sat.denseWindowMarks,201);
+  assert.deepEqual(new Set(sat.dominantCodePoints),new Set(['U+033D','U+035C']));
+  const limited=observeMarrowlineCompletion(text,{finishReason:'MAX_TOKENS'});
+  assert.equal(limited.reason,'native-morphological-saturation');
+  assert.equal(limited.transportReason,'provider-output-token-limit');
+  assert.equal(limited.generationProgress.stalled,true);
+  assert.equal(observeMarrowlineCompletion(text,{}, {streamed:true}).reason,'native-morphological-saturation');
+  const stopped=observeMarrowlineCompletion(text,{finishReason:'STOP'});
+  assert.equal(stopped.complete,true);
+  assert.equal(stopped.nativeSaturation.reason,'native-morphological-saturation');
+  assert.equal(stopped.generationProgress,undefined);
+  assert.equal(observeMarrowlineCompletion(text,{finishReason:'SAFETY'}).policyTerminated,true);
+  const healthy=text+'urtain opens. We answer in a new register.\n⟐';
+  assert.equal(observeMarrowlineNativeSaturation(healthy),null);
+  assert.equal(parseRelayEnvelope(healthy,{nativeMorphologyObservationOnly:true}).transcript,healthy);
 });

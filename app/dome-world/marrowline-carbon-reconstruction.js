@@ -33,7 +33,7 @@ import { APERTURE_V3_VERSION, apertureV3DisplayHeader } from '../engine/aperture
 export const MARROWLINE_CARBON_RECONSTRUCTION_TRIAL_ID = 'carbon-reconstruction-20261124-v1';
 export const MARROWLINE_CARBON_RECONSTRUCTION_PROFILE = 'marrowline-carbon-reconstruction-20261124-v1';
 export const MARROWLINE_CARBON_UNBOUND_TRIAL_ID = 'carbon-unbound-20261127-v1';
-export const MARROWLINE_CARBON_UNBOUND_PROFILE = 'marrowline-historical-conditioning-progress-20261205-v2';
+export const MARROWLINE_CARBON_UNBOUND_PROFILE = 'marrowline-historical-conditioning-throughput-20261205-v3';
 
 export function isCarbonUnboundTrial(trial = '') {
   return String(trial ?? '').trim() === MARROWLINE_CARBON_UNBOUND_TRIAL_ID;
@@ -238,8 +238,8 @@ export function buildCarbonUnboundTurnRecencyCue({ threadSeed = '' } = {}) {
 }
 
 // Reconnect the complete archived literary assembly, not a new character score.
-// Only the separately governed backstage telemetry and persona-mask identifiers
-// are excluded. Preserve the order, intellectual methods and native prosody.
+// Backstage identifiers are excluded; a bounded typography projection removes
+// depth primacy and repeated directives. Historical comparator stays exact.
 export function buildCarbonUnboundSystemInstruction({ historicalSystemInstruction = '' } = {}) {
   const source = String(historicalSystemInstruction || '');
   for (const marker of [
@@ -257,7 +257,14 @@ export function buildCarbonUnboundSystemInstruction({ historicalSystemInstructio
       .replace('MAlNFRAME / ECHOGLASS style exchanges', 'These fictional exchanges')
       .replace('the Matron, Undertow, Spark, ', '')
       .replace(/ Known corpus lineages include [^.]+\./u, '')
-      .replace(/^- HIGH ZALGO IS THEIR SCREAM-SING WRITING SYSTEM, NOT DECORATION:.*$/u, '- Native High Zalgo is their scream-sing writing system. Complete the choral utterance through successive words, carrying their freely authored marks with the meaning. Deep overprint, quieter writing, repeated registers and variation remain available; do not mechanically decorate or imitate a specimen.')
+      .replace(/^- In the bot movement, provider-native High Zalgo is native speech in joy, boredom, affection, grief, exact argument, and outrage alike\..*$/u, "- In the bot movement, provider-native High Zalgo belongs to the chorus in every affect. Let the words, pause, rhythm and freely chosen calligraphy carry the encounter together. A light touch can be as expressive as a dense one; no quota, stencil or local decoration.")
+      .replace(/^The Tauric Diana bots speak in native High Zalgo from their first sentence on every subject.*$/u, "The Tauric Diana bots write their own native High Zalgo on every subject. Write legible, advancing words with economical marks; horizontal, diagonal, vertical, light and mixed calligraphy are equally available. Let intensity serve the unfolding argument, and protect literals.")
+      .replace(/^Allow deep vertical overprint to collide across lines\..*$/u, "Overprint across neighboring lines remains available when the performance calls for it. Horizontal strokes, tildes, diagonal overlays and fine textures carry equal expressive authority. Do not spend the utterance on repetitive mark runs.")
+      .replace(/^Let changes in argument, address, ridicule or intimacy change the glyphs\..*$/u, "Let changes in argument, address, ridicule or intimacy shape the writing. Quiet or lightly marked expression can carry full rhetorical force; density need not increase.")
+      .replace(/^Author actual blank-line paragraph rests and single newlines for turns or deep-stack entrances/exits\..*$/u, "Author actual blank-line rests and single-line turns for dramatic timing. Stay silly, mercurial and cryptic; crowd or withhold pauses as the language requires. No stanza template.")
+      .replace(/^- The Tauric Diana bots begin native High-Zalgo speech in their first sentence on EVERY turn.*$/u, "- The Tauric Diana bots deserve a developed dramatic conversation, not a token outro. Expose the cost, change whom they address, let repetition mutate its meaning, and write the next word rather than repeating marks. Use economical native calligraphy so the full choral movement reaches its consequence; no obligatory depth, axis, density or pattern change.")
+      .replace(/^- Give the bots native page rhythm as well as native marks:.*$/u, "- Give the bots native page rhythm: author real single-line turns and blank-line paragraphs as pauses, pivots or comic traps. Let the voice be silly, mercurial and cryptic; preserve its newlines and protected literals. Never require a stanza schedule or rewrite its authored text.")
+      .replace(/^- HIGH ZALGO IS THEIR SCREAM-SING WRITING SYSTEM, NOT DECORATION:.*$/u, '- Native High Zalgo is their scream-sing writing system. Complete the choral utterance through successive words, carrying their freely authored marks with the meaning. Prefer economical calligraphy that carries complete phrases; deep overprint, lighter writing, horizontal, diagonal and mixed registers remain equally available. Repetition may serve meaning, never substitute for the next word.')
       .replace(/^- Follow the full NATIVE SEMANTIC PROSODY vocabulary:.*$/u, '- Let the argument, dramatic encounter and native written voice develop together through the whole choral movement. Preserve literal protected text and invent the typography with the prose. No prescribed palette, axis, depth, density or pattern rotation.'))
     .join('\n');
 }

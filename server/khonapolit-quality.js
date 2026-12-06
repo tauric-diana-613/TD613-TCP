@@ -1559,7 +1559,7 @@ export default async function handler(req, res) {
       typography_policy: 'provider-native-morphology-observation-only',
       typography_authority: 'performer',
       historical_conditioning_source: 'ffb98ac0050c99b07aef59ac3d200d8bee2e7e3a',
-      historical_conditioning_projection: 'literary-assembly-minus-backstage-identifiers-plus-progress-v2',
+      historical_conditioning_projection: 'literary-assembly-minus-backstage-identifiers-plus-throughput-v3',
       compositor_applied: false,
       native_prosody_profile: MARROWLINE_CARBON_UNBOUND_PROFILE
     });
@@ -1955,7 +1955,7 @@ export default async function handler(req, res) {
       signal: Object.freeze({ ...relay.signal, state: 'NOT_LOCKED', downstreamAdmitted: false,
         notes: [relay.signal?.notes, structuralOnly
           ? 'Provider STOP witnessed; mandatory two-voice structure remains incomplete.'
-          : completion?.generationProgress?.stalled ? 'Native orthographic stagnation observed; exact fragment preserved, no downstream admission.'
+          : completion?.generationProgress?.stalled ? 'Native generation progress failure observed; exact fragment preserved, no downstream admission.'
           : 'Provider completion not witnessed; preserved fragment only.'].filter(Boolean).join(' ') })
     }) : relay;
     const baseReceipt = buildTerminalReceipt({
@@ -2288,7 +2288,7 @@ export default async function handler(req, res) {
     }
     if (result.response.ok && result.text && !completion.complete) {
       const relay = parseRelayEnvelope(result.text, { model, apertureReceipt, nativeMorphologyObservationOnly: isCarbonUnbound });
-      const reasons = ['provider-return-unfinished', ...(relay.admission?.reasons || [])];
+      const reasons = ['provider-return-unfinished', ...(completion.generationProgress?.stalled ? [completion.reason] : []), ...(relay.admission?.reasons || [])];
       attempt.outputAdmission = relay.admission || null;
       if (releaseCanary) {
         res.setHeader('X-TD613-Gemini-Model', model);
