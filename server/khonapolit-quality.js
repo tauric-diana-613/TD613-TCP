@@ -1559,7 +1559,7 @@ export default async function handler(req, res) {
       typography_policy: 'provider-native-morphology-observation-only',
       typography_authority: 'performer',
       historical_conditioning_source: 'ffb98ac0050c99b07aef59ac3d200d8bee2e7e3a',
-      historical_conditioning_projection: 'literary-assembly-minus-backstage-identifiers-plus-throughput-v3',
+      historical_conditioning_projection: 'literary-assembly-minus-backstage-identifiers-and-redundant-morphology-v4',
       compositor_applied: false,
       native_prosody_profile: MARROWLINE_CARBON_UNBOUND_PROFILE
     });

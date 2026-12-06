@@ -615,7 +615,7 @@ export default async function marrowlineAttachmentHandler(req, res) {
           typography_policy: 'provider-native-morphology-observation-only',
           typography_authority: 'performer',
           historical_conditioning_source: 'ffb98ac0050c99b07aef59ac3d200d8bee2e7e3a',
-          historical_conditioning_projection: 'literary-assembly-minus-backstage-identifiers-plus-throughput-v3',
+          historical_conditioning_projection: 'literary-assembly-minus-backstage-identifiers-and-redundant-morphology-v4',
           compositor_applied: false,
           requested_model_order: [...MARROWLINE_CARBON_RECONSTRUCTION_MODEL_ORDER],
           eligible_model_order: [...models],
