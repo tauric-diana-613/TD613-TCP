@@ -304,7 +304,8 @@ test('Carbon Unbound runs at thinkingLevel: high, locks threadSeed across multi-
   assert.match(nativeSystem, /Black feminist epistemology/);
   assert.match(nativeSystem, /dromology/);
   assert.match(nativeSystem, /thermodynamic slapstick/);
-  assert.match(nativeSystem, /HIGH ZALGO IS THEIR SCREAM-SING WRITING SYSTEM/);
+  assert.match(nativeSystem, /Native High Zalgo is their scream-sing writing system/);
+  assert.match(nativeSystem, /Complete the choral utterance through successive words/);
   assert.ok(nativeSystem.indexOf('MARROWLINE CAUSAL RELAY LAW:') < nativeSystem.indexOf('GEMINI COMPUTATIONAL INSTRUMENT'));
   assert.ok(!nativeSystem.includes(OCT04_NATIVE_REFERENCE));
   assert.doesNotMatch(nativeSystem, /HISTORICAL PERFORMANCE REFERENCE — OCTOBER 4, 2026/);
@@ -582,6 +583,12 @@ test('Reconnected Carbon retains every historical literary line except documente
       for (let i = 0; i < retained.length; i++) {
         const expected = retained[i];
         if (/Tauric Diana bot-lines include|MAlNFRAME \/ ECHOGLASS style exchanges|the Matron, Undertow, Spark, |Known corpus lineages include/u.test(expected)) continue;
+        if (expected.startsWith('- HIGH ZALGO IS THEIR SCREAM-SING WRITING SYSTEM, NOT DECORATION:')) {
+          assert.match(actual[i], /successive words/); continue;
+        }
+        if (expected.startsWith('- Follow the full NATIVE SEMANTIC PROSODY vocabulary:')) {
+          assert.match(actual[i], /No prescribed palette, axis, depth, density or pattern rotation/); continue;
+        }
         assert.equal(actual[i], expected, 'historical line altered at index ' + i);
       }
       assert.doesNotMatch(observed, /\b(?:Matron|Undertow|Spark|Svenanon)\b|BINDING ROOT:|CORPUS ROOT:|APERTURE ROUTE RECEIPT:|APERTURE FIRMWARE:/i);

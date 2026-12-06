@@ -288,6 +288,21 @@ try{
    assert.ok(glyphLayout.botLeading<=glyphLayout.base*1.045,'native bot line-height remains at the 1.04 confirmed baseline');
    assert.ok(glyphLayout.botLeading>=glyphLayout.base*1.035,'tight 1.04 line boxes remain present and allow native stacks to collide');
    assert.equal(glyphLayout.raw,text,'overprinting leaves provider codepoints unchanged');
+   const stalledPaint=await page.evaluate(async()=>{
+     const {prepareProviderNativeLines}=await import('/dome-world/marrowline-physical-device-repair.js');
+     const stage=document.createElement('section'); stage.className='relay-integrated-covenant';
+     const body=document.createElement('div'); body.className='relay-stage-text';
+     const raw='Kʰonapolit\nFirst voice.\nTauric Diana bots\nA'+'\u0301\u0316'.repeat(600);
+     body.textContent=raw; stage.append(body); document.body.append(stage);
+     prepareProviderNativeLines(stage);
+     const line=body.querySelector('[data-native-stall-contained="true"]');
+     const result={exact:body.textContent===raw,overflow:line&&getComputedStyle(line).overflow, height:line?.getBoundingClientRect().height,firstVoiceContained:Boolean(body.querySelector('[data-voice=khonapolit][data-native-stall-contained]'))};
+     stage.remove(); return result;
+   });
+   assert.equal(stalledPaint.exact,true);
+   assert.equal(stalledPaint.overflow,'hidden');
+   assert.ok(stalledPaint.height<160,'runaway glyph paint is bounded');
+   assert.equal(stalledPaint.firstVoiceContained,false);
    await page.screenshot({path:path.join(dir,`${posture}-answer-first.png`)});
    assert.equal(await page.locator('.return-details,.reply-technical-record,.turn-receipt,.relay-aperture-header').count(),0,
      'the three circled surfaces and raw technical header are absent from chat');

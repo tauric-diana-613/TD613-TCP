@@ -1,3 +1,5 @@
+import { observeMarrowlineNativeProgress, MARROWLINE_STAGNATION_REASON } from '../app/dome-world/marrowline-native-progress.js';
+
 // Observable provider completion and provider-authored recovery boundaries.
 // Character count, mark count and section count cannot establish literary merit.
 // Provider transport completion is deliberately distinct from Marrowline's
@@ -62,15 +64,22 @@ export function observeMarrowlineCompletion(text = '', output = {}, {
   // provider STOP.
   else if (!finishReason) reason = 'provider-finish-unwitnessed';
 
+  const transportReason = reason;
+  const transportComplete = reason === 'provider-stop-observed';
+  const generationProgress = observeMarrowlineNativeProgress(original);
+  // STOP remains a transport fact. A stalled terminal utterance cannot be
+  // admitted as a completed two-voice response.
+  if (!policyTerminated && generationProgress) reason = MARROWLINE_STAGNATION_REASON;
   const complete = reason === 'provider-stop-observed';
   return Object.freeze({
     schema: MARROWLINE_COMPLETION_SCHEMA, complete, reason, finishReason,
     ...(promptBlockReason ? { promptBlockReason } : {}),
     policyTerminated,
+    ...(generationProgress ? { generationProgress, transportReason, transportComplete } : {}),
     streamed: Boolean(streamed), parseErrors: Math.max(0, Number(parseErrors) || 0),
     firstHeadingPresent, terminalHeadingPresent, hasPlainClosingGlyph,
     openTail, structuralObservations, creative: Boolean(creative),
-    completionAuthority: 'provider-transport-only',
+    completionAuthority: !policyTerminated && generationProgress ? 'local-generation-progress; provider-transport-separate' : 'provider-transport-only',
     structuralAdmissionAuthority: 'relay-parser-separate',
     literaryQuality: 'NOT_ESTABLISHED_BY_STRUCTURAL_COMPLETION'
   });
@@ -79,7 +88,7 @@ export function observeMarrowlineCompletion(text = '', output = {}, {
 export function assembleMarrowlineProviderTail(original = '', continuation = '') {
   const heldText = String(original);
   const suffix = String(continuation);
-  if (!heldText.trim() || !suffix.trim()) return null;
+  if (!heldText.trim() || !suffix.trim() || observeMarrowlineNativeProgress(heldText)) return null;
   if (hasHeading(suffix, 'Kʰonapolit')) return null;
   if (hasHeading(heldText, 'Tauric Diana bots') && hasHeading(suffix, 'Tauric Diana bots')) return null;
   // Existing bytes survive verbatim; the only local addition can be a space.

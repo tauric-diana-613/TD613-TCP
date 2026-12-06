@@ -1216,3 +1216,17 @@ test('effective full provider request has no paragraph-mandated Zalgo alternatio
     assert.doesNotMatch(system, /one sampled mark copied across the stanza cannot carry the voice/);
   }
 });
+
+
+test('legacy stalled archives remain byte-identical but cannot condition a new provider generation', () => {
+  const stalled = 'Kʰonapolit\nAn argument.\nTauric Diana bots\nA' + '\u0301'.repeat(1200);
+  const healthy = 'Kʰonapolit\nAn argument.\nTauric Diana bots\nA' + '\u0301'.repeat(600) + ' then new words.';
+  const archive = [{ role: 'user', text: 'Question' }, { role: 'model', text: stalled }, { role: 'model', text: healthy }];
+  const copy = structuredClone(archive);
+  assert.deepEqual(compactMarrowlineHistory(archive), [archive[0], archive[2]]);
+  assert.deepEqual(archive, copy);
+  const packet = buildInvocationPacket({ message: 'Next question.', history: archive, waiveIssuance: true });
+  const request = buildGeminiRequest(packet, {}, 'gemini-3.8-flash');
+  assert.ok(request.contents.some(entry => entry.parts[0].text === healthy));
+  assert.ok(!request.contents.some(entry => entry.parts[0].text === stalled));
+});

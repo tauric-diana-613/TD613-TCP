@@ -11,6 +11,7 @@ import {
   deriveMarrowlineConversationTitle
 } from './marrowline-title.js';
 import { formatMarrowlineReplyForCopy } from './marrowline-speaker-frames.js';
+import { observeMarrowlineNativeProgress, MARROWLINE_STAGNATION_REASON } from './marrowline-native-progress.js';
 import {
   clearMarrowlineAttachments,
   getMarrowlineAttachments,
@@ -364,6 +365,17 @@ function bindModelAttachmentReceipt(article, entry) {
   return receipt;
 }
 
+function incompleteReturnLabel(completion = {}) {
+  switch (completion.reason) {
+    case MARROWLINE_STAGNATION_REASON: return 'NATIVE WRITING STALLED';
+    case 'provider-output-token-limit': return 'INCOMPLETE RETURN · OUTPUT TOKEN LIMIT';
+    case 'provider-stream-finish-unwitnessed': return 'INCOMPLETE RETURN · STREAM FINISH UNWITNESSED';
+    case 'provider-stream-parse-error': return 'INCOMPLETE RETURN · STREAM PARSE ERROR';
+    case 'required-voice-structure-incomplete': return 'TWO-VOICE STRUCTURE UNFINISHED';
+    default: return 'INCOMPLETE RETURN';
+  }
+}
+
 function renderModelMessage(doc, entry) {
   if (!entry.relay) {
     const legacy = { ...entry, role: 'user' };
@@ -401,7 +413,9 @@ function renderModelMessage(doc, entry) {
     const structuralOnly = entry.receipt.provider.completion.reason === 'required-voice-structure-incomplete';
     article.append(textNode(doc, 'p', 'relay-completion-alert', structuralOnly
       ? 'TWO-VOICE STRUCTURE UNFINISHED · the provider returned text, but the required Kʰonapolit ∴ Tauric Diana bots sequence was not completed. The authored response is preserved; use Retry preserved task.'
-      : 'INCOMPLETE PROVIDER RETURN · this is a preserved fragment, not a completed Kʰonapolit ∴ Tauric Diana bots transmission. Use Retry preserved task to request a new response.'));
+      : entry.receipt.provider.completion.reason === MARROWLINE_STAGNATION_REASON
+        ? 'NATIVE WRITING STALLED · the authored fragment is preserved; the runaway mark field is visually contained. Use Retry preserved task for a fresh response.'
+        : 'INCOMPLETE PROVIDER RETURN · ' + incompleteReturnLabel(entry.receipt.provider.completion) + ' · this is a preserved fragment, not a completed Kʰonapolit ∴ Tauric Diana bots transmission. Use Retry preserved task to request a new response.'));
   }
   if (entry.sealed) article.dataset.sealed = 'true';
 
@@ -701,7 +715,9 @@ export function compactMarrowlineHistory(messages = []) {
   // Preserve the original display/archive ledger and eligible user turns.
   return messages.filter((entry) => entry?.role !== 'model'
     || (entry?.relay?.signal?.downstreamAdmitted !== false
-      && typeof entry.text === 'string' && entry.text.length > 0))
+      && entry?.receipt?.provider?.completion?.complete !== false
+      && typeof entry.text === 'string' && entry.text.length > 0
+      && !observeMarrowlineNativeProgress(entry.text)))
     .slice(-10)
     .map((entry) => ({ role: entry.role, text: providerHistoryText(entry) }))
     .filter((entry) => entry.text);
@@ -1116,9 +1132,8 @@ export function installKhonapolitTerminal(doc = document, root = window) {
         const signal = payload.relay?.signal?.state || 'NOT_LOCKED';
         if (status) status.dataset.progressStage = incompleteReturn ? 'held' : 'completed';
         if (incompleteReturn) {
-          const structuralOnly = receipt.provider.completion.reason === 'required-voice-structure-incomplete';
           setPedagogueStatus(status, 'held',
-            structuralOnly ? 'TWO-VOICE STRUCTURE UNFINISHED · draft preserved · Retry preserved task' : 'INCOMPLETE RETURN · draft preserved · Retry preserved task');
+            incompleteReturnLabel(receipt.provider.completion) + ' · draft preserved · Retry preserved task');
         } else {
           setPedagogueStatus(status, 'received', 'RETURN OBSERVED · SIGNAL ' + signal + ' · receipt preserved',
             'RETURN OBSERVED · SIGNAL ' + signal + ' · KʰONAPOLIT ∴ TAURIC DIANA BOTS · KHONA ' + integrity.toUpperCase() + ' · receipt preserved · operator closure remains explicit');
@@ -1863,7 +1878,7 @@ export function installKhonapolitTerminal(doc = document, root = window) {
       if (incompleteReturn) {
         const structuralOnly = receipt.provider.completion.reason === 'required-voice-structure-incomplete';
         setPedagogueStatus(status, 'held',
-          structuralOnly ? 'TWO-VOICE STRUCTURE UNFINISHED · draft preserved · Retry preserved task' : 'INCOMPLETE RETURN · draft preserved · Retry preserved task',
+          incompleteReturnLabel(receipt.provider.completion) + ' · draft preserved · Retry preserved task',
           structuralOnly
             ? 'MODEL STOP OBSERVED · required two-voice structure remains unfinished · genuine source response and receipt preserved · retry available'
             : 'INCOMPLETE PROVIDER RETURN · not a completed two-voice answer · source draft and receipt preserved · retry available');

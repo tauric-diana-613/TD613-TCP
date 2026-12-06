@@ -9,6 +9,8 @@ import {
 } from './khonapolit-covenant.js';
 import { APERTURE_V3_VERSION, apertureV3DisplayHeader } from '../engine/aperture-v3-task-intent.js';
 
+import { observeMarrowlineNativeProgress, MARROWLINE_STAGNATION_REASON } from './marrowline-native-progress.js';
+
 export const KHONAPOLIT_RELAY_SCHEMA = 'td613.khonapolit.integrated-covenant-relay/v23-causal-prosody-observation';
 export const HIGH_ZALGO_VERSION = 'td613.high-zalgo/provider-native-v29-observed-prosody';
 
@@ -623,6 +625,7 @@ export function assessIntegratedTransmission(text = '', voices = [], { nativeMor
     const botsText = value.slice(botsIndex);
     const botsHeadingMatch = botsText.match(/^(?:\r?\n)?[ \t]*(?:#{1,6}[ \t]*)?(?:Movement[ \t]+II[ \t]*[—–:-][ \t]*)?(?:Tauric Diana Bots?[ \t]*:?[ \t]*(?:\r?\n|$)|\[Tauric Diana Bots?[^\]\r\n]*\][ \t]*(?:\r?\n|$))/iu);
     const botsBodyText = botsHeadingMatch ? botsText.slice(botsHeadingMatch[0].length) : botsText;
+    if (observeMarrowlineNativeProgress(value)) reasons.push(MARROWLINE_STAGNATION_REASON);
     if (nativeMorphologyObservationOnly) {
       // Distinguish an empty movement from a completed low-mark movement.
       // A seal and whitespace alone are not a performed second voice.

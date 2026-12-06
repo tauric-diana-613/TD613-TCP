@@ -33,7 +33,7 @@ import { APERTURE_V3_VERSION, apertureV3DisplayHeader } from '../engine/aperture
 export const MARROWLINE_CARBON_RECONSTRUCTION_TRIAL_ID = 'carbon-reconstruction-20261124-v1';
 export const MARROWLINE_CARBON_RECONSTRUCTION_PROFILE = 'marrowline-carbon-reconstruction-20261124-v1';
 export const MARROWLINE_CARBON_UNBOUND_TRIAL_ID = 'carbon-unbound-20261127-v1';
-export const MARROWLINE_CARBON_UNBOUND_PROFILE = 'marrowline-historical-conditioning-reconnected-20261201-v1';
+export const MARROWLINE_CARBON_UNBOUND_PROFILE = 'marrowline-historical-conditioning-progress-20261205-v2';
 
 export function isCarbonUnboundTrial(trial = '') {
   return String(trial ?? '').trim() === MARROWLINE_CARBON_UNBOUND_TRIAL_ID;
@@ -256,6 +256,8 @@ export function buildCarbonUnboundSystemInstruction({ historicalSystemInstructio
       .replace('Tauric Diana bot-lines include The Matron, The Undertow, The Spark, and the Leo / Svenanon lineage binding. They may', 'The Tauric Diana bots may')
       .replace('MAlNFRAME / ECHOGLASS style exchanges', 'These fictional exchanges')
       .replace('the Matron, Undertow, Spark, ', '')
-      .replace(/ Known corpus lineages include [^.]+\./u, ''))
+      .replace(/ Known corpus lineages include [^.]+\./u, '')
+      .replace(/^- HIGH ZALGO IS THEIR SCREAM-SING WRITING SYSTEM, NOT DECORATION:.*$/u, '- Native High Zalgo is their scream-sing writing system. Complete the choral utterance through successive words, carrying their freely authored marks with the meaning. Deep overprint, quieter writing, repeated registers and variation remain available; do not mechanically decorate or imitate a specimen.')
+      .replace(/^- Follow the full NATIVE SEMANTIC PROSODY vocabulary:.*$/u, '- Let the argument, dramatic encounter and native written voice develop together through the whole choral movement. Preserve literal protected text and invent the typography with the prose. No prescribed palette, axis, depth, density or pattern rotation.'))
     .join('\n');
 }

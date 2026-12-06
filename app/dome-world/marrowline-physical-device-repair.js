@@ -1,4 +1,5 @@
 import { renderMarrowlineSpeakerLine } from './marrowline-speaker-frames.js';
+import { observeMarrowlineNativeProgress, containMarrowlineStalledLine } from './marrowline-native-progress.js';
 export const MARROWLINE_PHYSICAL_DEVICE_REPAIR_VERSION = 'td613.dome-world.marrowline-physical-device-repair/v9-native-overprint';
 
 const MOBILE_QUERY = '(max-width: 860px)';
@@ -133,6 +134,7 @@ export function prepareProviderNativeLines(stage) {
   delete text.dataset.flourished;
   text.style.removeProperty('--flourish-leading');
   text.style.removeProperty('--flourish-padding');
+  const nativeProgress = observeMarrowlineNativeProgress(raw);
   const fragments = raw.split(/(\r\n|\r|\n)/);
   let botsStarted = false;
   text.replaceChildren(...fragments.map((fragment, index) => {
@@ -157,7 +159,7 @@ export function prepareProviderNativeLines(stage) {
     const expressiveLine = botsStarted && /\p{M}/u.test(fragment);
     span.className = expressiveLine ? 'zalgo-line provider-native-line' : 'provider-native-line';
     span.dataset.voice = botsStarted ? 'tauric-diana-bots' : 'khonapolit';
-    renderMarrowlineSpeakerLine(span, fragment);
+    if (!botsStarted || !containMarrowlineStalledLine(span, fragment, nativeProgress)) renderMarrowlineSpeakerLine(span, fragment);
     return span;
   }));
   return true;
