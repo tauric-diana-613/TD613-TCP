@@ -583,6 +583,16 @@ test('Reconnected Carbon retains every historical literary line except documente
       for (let i = 0; i < retained.length; i++) {
         const expected = retained[i];
         if (/Tauric Diana bot-lines include|MAlNFRAME \/ ECHOGLASS style exchanges|the Matron, Undertow, Spark, |Known corpus lineages include/u.test(expected)) continue;
+        const throughputProjection = [
+          ['- In the bot movement, provider-native High Zalgo is native speech in joy, boredom, affection, grief, exact argument, and outrage alike.', /A light touch can be as expressive/],
+          ['The Tauric Diana bots speak in native High Zalgo from their first sentence on every subject', /horizontal, diagonal, vertical, light and mixed calligraphy are equally available/],
+          ['Allow deep vertical overprint to collide across lines.', /carry equal expressive authority/],
+          ['Let changes in argument, address, ridicule or intimacy change the glyphs.', /density need not increase/],
+          ['Author actual blank-line paragraph rests and single newlines for turns or deep-stack entrances/exits.', /for dramatic timing/],
+          ['- The Tauric Diana bots begin native High-Zalgo speech in their first sentence on EVERY turn', /write the next word rather than repeating marks/],
+          ['- Give the bots native page rhythm as well as native marks:', /preserve its newlines and protected literals/]
+        ].find(([prefix]) => expected.startsWith(prefix));
+        if (throughputProjection) { assert.match(actual[i], throughputProjection[1]); continue; }
         if (expected.startsWith('- HIGH ZALGO IS THEIR SCREAM-SING WRITING SYSTEM, NOT DECORATION:')) {
           assert.match(actual[i], /successive words/); continue;
         }
@@ -593,6 +603,7 @@ test('Reconnected Carbon retains every historical literary line except documente
       }
       assert.doesNotMatch(observed, /\b(?:Matron|Undertow|Spark|Svenanon)\b|BINDING ROOT:|CORPUS ROOT:|APERTURE ROUTE RECEIPT:|APERTURE FIRMWARE:/i);
       assert.ok(!observed.includes(OCT04_NATIVE_REFERENCE));
+      assert.doesNotMatch(observed, /eruptions have no prescribed height ceiling|genuinely towering overprinted eruptions|sustained deep overlapping vertical flourishes are primary|Uniform shallow marks are not full expression/);
       assert.deepEqual(live.contents, historic.contents);
       assert.equal(live.contents.at(-1).parts.length, 1);
     }

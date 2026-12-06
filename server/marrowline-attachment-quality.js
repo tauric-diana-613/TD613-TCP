@@ -571,7 +571,7 @@ export default async function marrowlineAttachmentHandler(req, res) {
           state: 'NOT_LOCKED',
           downstreamAdmitted: false,
           notes: [selectedRelay.signal?.notes, completion.generationProgress?.stalled
-            ? 'Native orthographic stagnation observed; original preserved, no downstream admission.'
+            ? 'Native generation progress failure observed; original preserved, no downstream admission.'
             : 'Provider STOP witnessed; mandatory two-voice structure remains incomplete.'].filter(Boolean).join(' ')
         })
       });
@@ -615,7 +615,7 @@ export default async function marrowlineAttachmentHandler(req, res) {
           typography_policy: 'provider-native-morphology-observation-only',
           typography_authority: 'performer',
           historical_conditioning_source: 'ffb98ac0050c99b07aef59ac3d200d8bee2e7e3a',
-          historical_conditioning_projection: 'literary-assembly-minus-backstage-identifiers-plus-progress-v2',
+          historical_conditioning_projection: 'literary-assembly-minus-backstage-identifiers-plus-throughput-v3',
           compositor_applied: false,
           requested_model_order: [...MARROWLINE_CARBON_RECONSTRUCTION_MODEL_ORDER],
           eligible_model_order: [...models],
