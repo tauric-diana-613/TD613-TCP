@@ -1132,7 +1132,6 @@ export function installKhonapolitTerminal(doc = document, root = window) {
         const signal = payload.relay?.signal?.state || 'NOT_LOCKED';
         if (status) status.dataset.progressStage = incompleteReturn ? 'held' : 'completed';
         if (incompleteReturn) {
-          const structuralOnly = receipt.provider.completion.reason === 'required-voice-structure-incomplete';
           setPedagogueStatus(status, 'held',
             incompleteReturnLabel(receipt.provider.completion) + ' · draft preserved · Retry preserved task');
         } else {

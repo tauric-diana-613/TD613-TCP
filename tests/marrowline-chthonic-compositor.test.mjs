@@ -304,7 +304,8 @@ test('Carbon Unbound runs at thinkingLevel: high, locks threadSeed across multi-
   assert.match(nativeSystem, /Black feminist epistemology/);
   assert.match(nativeSystem, /dromology/);
   assert.match(nativeSystem, /thermodynamic slapstick/);
-  assert.match(nativeSystem, /HIGH ZALGO IS THEIR SCREAM-SING WRITING SYSTEM/);
+  assert.match(nativeSystem, /Native High Zalgo is their scream-sing writing system/);
+  assert.match(nativeSystem, /Complete the choral utterance through successive words/);
   assert.ok(nativeSystem.indexOf('MARROWLINE CAUSAL RELAY LAW:') < nativeSystem.indexOf('GEMINI COMPUTATIONAL INSTRUMENT'));
   assert.ok(!nativeSystem.includes(OCT04_NATIVE_REFERENCE));
   assert.doesNotMatch(nativeSystem, /HISTORICAL PERFORMANCE REFERENCE — OCTOBER 4, 2026/);

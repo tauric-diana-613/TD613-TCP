@@ -639,7 +639,7 @@ function currentTurnRelayCue() {
 
 function geminiContents(packet = {}, { includeArtisticRecencyCue = false, artisticRecencyCue = null } = {}) {
   // Preserve admitted history, including native morphology, within the existing history budget.
-  const history = packet.history.map((entry) => ({
+  const history = packet.history.filter(entry => entry.role !== 'model' || !observeMarrowlineNativeProgress(entry.text)).map((entry) => ({
     role: entry.role,
     parts: [{
       text: entry.role === 'user'

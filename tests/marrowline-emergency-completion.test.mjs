@@ -255,9 +255,9 @@ test('the artistic reference is not reduced to a word quota or pasted Unicode fi
   assert.match(source, /witty deistic arrogance/);
   assert.match(source, /eschatological and surveillance theory/);
   assert.match(source, /thermodynamic slapstick/);
-  assert.match(source, /Continue the existing typography as long as its voice requires/);
-  assert.match(source, /the bots may retain the same register or change it on their own terms/);
-  assert.match(source, /Continue the existing typography as long as its voice requires/i);
+  assert.match(source, /Advance the utterance through new words/);
+  assert.match(source, /the bots may retain or change registers on their own terms/);
+  assert.match(source, /Advance the utterance through new words/i);
   assert.doesNotMatch(source, /return .*\.slice\(0,\s*(?:5000|6000)\)/);
   assert.doesNotMatch(source, /3\.1.pro|runProProbe/i);
 });
@@ -488,4 +488,16 @@ test('Carbon native progress guard preserves split SSE bytes and stops locally, 
   assert.equal(progress.nativeProgressStop.localStop, true);
   assert.equal(payload.candidates[0].finishReason, undefined);
   assert.equal(observeMarrowlineCompletion(extractGeminiText(payload), {}, { streamed: true }).transportReason, 'provider-stream-finish-unwitnessed');
+});
+
+
+test('observed provider policy finish in the same received network chunk takes precedence over local cancellation', async () => {
+  const prefix = 'Kʰonapolit\nFirst voice.\nTauric Diana bots\nA';
+  const marks = '\u0301'.repeat(1100);
+  const wire = [reply(prefix + marks, null), reply('', 'SAFETY')].map(payload => 'data: ' + JSON.stringify(payload) + '\n\n').join('');
+  const progress = { startedAt: Date.now(), firstChunkMs: null, chunkCount: 0, byteCount: 0, parseErrors: 0, authoredTextChunkCount: 0 };
+  const payload = await readGeminiSse(new Response(wire), progress, null, false, true);
+  assert.equal(progress.nativeProgressStop, undefined);
+  assert.equal(payload.candidates[0].finishReason, 'SAFETY');
+  assert.equal(observeMarrowlineCompletion(extractGeminiText(payload), { finishReason: 'SAFETY' }).policyTerminated, true);
 });
