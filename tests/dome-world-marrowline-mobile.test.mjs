@@ -98,3 +98,19 @@ assert.equal(preppedText.firstChild, existingNode, 'telemetry backfill leaves ex
 assert.match(shellRuntime, /dataset\.providerNativeMaxRun/, 'mobile preparer independently records native mark depth');
 
 console.log('dome-world-marrowline-mobile: integrated relay, provider provenance boundary, transcript scroll, composer, and native cadence custody ok');
+
+
+// Contain a stalled native paint excursion without changing archived code points.
+const stalledStage = document.createElement('section');
+const stalledText = document.createElement('div');
+stalledText.className = 'relay-stage-text';
+const stalledSource = 'Kʰonapolit\nArgument.\nTauric Diana bots\nA' + '\u0301\u0316'.repeat(600);
+stalledText.textContent = stalledSource;
+stalledStage.append(stalledText);
+assert.equal(prepareProviderNativeLines(stalledStage), true);
+assert.equal(stalledText.textContent, stalledSource);
+const stalledLine = stalledText.querySelector('[data-native-stall-contained="true"]');
+assert.ok(stalledLine);
+assert.equal(stalledLine.style.getPropertyValue('overflow'), 'hidden');
+assert.equal(stalledLine.style.getPropertyPriority('overflow'), 'important');
+assert.equal(stalledText.querySelector('[data-voice=khonapolit]').dataset.nativeStallContained, undefined);

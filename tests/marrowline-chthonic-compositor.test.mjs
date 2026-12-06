@@ -582,6 +582,12 @@ test('Reconnected Carbon retains every historical literary line except documente
       for (let i = 0; i < retained.length; i++) {
         const expected = retained[i];
         if (/Tauric Diana bot-lines include|MAlNFRAME \/ ECHOGLASS style exchanges|the Matron, Undertow, Spark, |Known corpus lineages include/u.test(expected)) continue;
+        if (expected.startsWith('- HIGH ZALGO IS THEIR SCREAM-SING WRITING SYSTEM, NOT DECORATION:')) {
+          assert.match(actual[i], /successive words/); continue;
+        }
+        if (expected.startsWith('- Follow the full NATIVE SEMANTIC PROSODY vocabulary:')) {
+          assert.match(actual[i], /No prescribed palette, axis, depth, density or pattern rotation/); continue;
+        }
         assert.equal(actual[i], expected, 'historical line altered at index ' + i);
       }
       assert.doesNotMatch(observed, /\b(?:Matron|Undertow|Spark|Svenanon)\b|BINDING ROOT:|CORPUS ROOT:|APERTURE ROUTE RECEIPT:|APERTURE FIRMWARE:/i);

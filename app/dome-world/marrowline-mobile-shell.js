@@ -1,4 +1,5 @@
 import { renderMarrowlineSpeakerLine } from './marrowline-speaker-frames.js';
+import { observeMarrowlineNativeProgress, containMarrowlineStalledLine } from './marrowline-native-progress.js';
 export const MARROWLINE_MOBILE_SHELL_VERSION = 'td613.dome-world.marrowline-mobile-shell/v3-first-tap-preloaded-send';
 export const MARROWLINE_MOBILE_QUERY = '(max-width: 860px)';
 
@@ -69,6 +70,7 @@ function prepareProviderNativeStage(card) {
   const raw = String(text.textContent ?? '');
   const nativeMarkRuns = raw.match(/\p{M}+/gu) || [];
   text.dataset.providerNativeMaxRun = String(nativeMarkRuns.reduce((max, run) => Math.max(max, Array.from(run).length), 0));
+  const nativeProgress = observeMarrowlineNativeProgress(raw);
   const fragments = raw.split(/(\r\n|\r|\n)/);
   let botsStarted = false;
   text.dataset.providerNativeLines = 'true';
@@ -95,7 +97,7 @@ function prepareProviderNativeStage(card) {
     const expressiveLine = botsStarted && /\p{M}/u.test(fragment);
     span.className = expressiveLine ? 'zalgo-line provider-native-line' : 'provider-native-line';
     span.dataset.voice = botsStarted ? 'tauric-diana-bots' : 'khonapolit';
-    renderMarrowlineSpeakerLine(span, fragment);
+    if (!botsStarted || !containMarrowlineStalledLine(span, fragment, nativeProgress)) renderMarrowlineSpeakerLine(span, fragment);
     return span;
   }));
 }

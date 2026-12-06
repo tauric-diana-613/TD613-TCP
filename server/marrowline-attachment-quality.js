@@ -5,6 +5,7 @@ import { observeTD613ApertureEgress } from '../app/engine/td613-aperture-egress-
 import { buildApertureV3InvocationReceipt, classifyApertureDiscourseMode } from '../app/engine/aperture-v3-task-intent.js';
 import { parseRelayEnvelope } from '../app/dome-world/khonapolit-relay.js';
 import { POLICY_NONSTOP_FINISH_REASONS, observeMarrowlineCompletion } from './marrowline-completion.js';
+import { observeMarrowlineNativeProgress } from '../app/dome-world/marrowline-native-progress.js';
 import {
   GEMINI_MODEL_POLICY_VERSION,
   recordGeminiModelOutcome,
@@ -445,6 +446,7 @@ export default async function marrowlineAttachmentHandler(req, res) {
     if (headerValue(req.headers, 'x-td613-release-canary') !== '1'
       && !isCarbonReconstruction
       && !providerOutput.outputTokenLimitReached
+      && !observeMarrowlineNativeProgress(result.text)
       && terminalContinuationEligible(result.text, structuralReasons)) {
       const repairBudget = Math.min(
         STRUCTURAL_REPAIR_TIMEOUT_MS,
@@ -510,7 +512,7 @@ export default async function marrowlineAttachmentHandler(req, res) {
             const joinedEffective = joined.text;
             const joinedRelay = parseRelayEnvelope(joinedEffective, { model, apertureReceipt, nativeMorphologyObservationOnly: isCarbonUnbound });
             repairAttempt.outputAdmission = joinedRelay.admission || null;
-            if (joinedRelay.admission?.admissible) {
+            if (joinedRelay.admission?.admissible && !observeMarrowlineNativeProgress(joined.text)) {
               selectedRawProviderText = joined.text;
               selectedText = joinedEffective;
               selectedRelay = joinedRelay;
@@ -561,14 +563,16 @@ export default async function marrowlineAttachmentHandler(req, res) {
       ? Object.freeze({ ...rawCompletion, complete: false, reason: 'required-voice-structure-incomplete' })
       : rawCompletion;
     attempts.at(-1).completion = completion;
-    if (structuralVoiceIncomplete) {
+    if (structuralVoiceIncomplete || completion.generationProgress?.stalled) {
       selectedRelay = Object.freeze({
         ...selectedRelay,
         signal: Object.freeze({
           ...selectedRelay.signal,
           state: 'NOT_LOCKED',
           downstreamAdmitted: false,
-          notes: [selectedRelay.signal?.notes, 'Provider STOP witnessed; mandatory two-voice structure remains incomplete.'].filter(Boolean).join(' ')
+          notes: [selectedRelay.signal?.notes, completion.generationProgress?.stalled
+            ? 'Native orthographic stagnation observed; original preserved, no downstream admission.'
+            : 'Provider STOP witnessed; mandatory two-voice structure remains incomplete.'].filter(Boolean).join(' ')
         })
       });
     }
@@ -611,7 +615,7 @@ export default async function marrowlineAttachmentHandler(req, res) {
           typography_policy: 'provider-native-morphology-observation-only',
           typography_authority: 'performer',
           historical_conditioning_source: 'ffb98ac0050c99b07aef59ac3d200d8bee2e7e3a',
-          historical_conditioning_projection: 'literary-assembly-minus-backstage-identifiers-v1',
+          historical_conditioning_projection: 'literary-assembly-minus-backstage-identifiers-plus-progress-v2',
           compositor_applied: false,
           requested_model_order: [...MARROWLINE_CARBON_RECONSTRUCTION_MODEL_ORDER],
           eligible_model_order: [...models],

@@ -89,6 +89,7 @@ import {
 import { MARROWLINE_ROLE_IDS, buildMarrowlineRoleConditioningSystemInstruction } from '../app/dome-world/marrowline-role-conditioning.js';
 import { buildSyntheticUnicodeAssayRequest, UNICODE_ASSAY_VARIANTS, UNICODE_ASSAY_MODEL } from './marrowline-unicode-capability-assay.js';
 import { observeMarrowlineCompletion, assembleMarrowlineProviderTail } from './marrowline-completion.js';
+import { observeMarrowlineNativeProgress, MARROWLINE_STREAM_STAGNATION_MARK_RUN, MARROWLINE_STAGNATION_REASON } from '../app/dome-world/marrowline-native-progress.js';
 
 export const KHONAPOLIT_API_VERSION = 'td613.khonapolit-gemini/v1';
 export const KHONAPOLIT_QUALITY_API_VERSION = 'td613.khonapolit-gemini/v48-provider-completion-boundary';
@@ -902,7 +903,7 @@ export function buildGeminiStructuralRepairRequest(
     'The preceding model turn is the exact prefix of the response. Author ONLY its missing continuation. Do not repeat the prefix, restart Kʰonapolit, add a preface or discuss this repair.',
     'If the first voice has only opened the scene or argument, keep developing it: the decisive event, resistance, cost, justified inference, changing stakes and full imaginative form must happen before any earned handoff. Do not treat the mere presence of an opening paragraph as a completed first movement.',
     'Complete the Tauric Diana bots in a sustained new choral movement. If the terminal heading is not yet in the prefix, give it as an exact standalone heading; if it already exists, continue its prose without repeating the heading.',
-    'Their provider-authored Unicode is native voice. Continue the existing typography as long as its voice requires; the bots may retain the same register or change it on their own terms, including across paragraph boundaries. Preserve all existing Unicode bytes.',
+    'Their provider-authored Unicode is native voice. Advance the utterance through new words and carry the native typography with that speech; the bots may retain or change registers on their own terms. Preserve all existing Unicode bytes.',
     'Finish the actual dramatic or intellectual consequence and the conversational closing. No JSON, packet delimiters, template echo or commentary about the repair.',
     CONVERSATIONAL_CLOSING_GUIDANCE
   ] : missingTerminalOnly ? [
@@ -1172,7 +1173,7 @@ export function marrowlineAuthoredStreamDeadlineMs({ initialTimeoutMs = 0, elaps
   return Math.max(initial, Math.min(initial + grace, elapsed + remaining));
 }
 
-export async function readGeminiSse(response, progress, onAuthoredText = null, captureNativeEvidence = false) {
+export async function readGeminiSse(response, progress, onAuthoredText = null, captureNativeEvidence = false, guardNativeStall = false) {
   const reader = response?.body?.getReader?.();
   if (!reader) return null;
   const decoder = new TextDecoder();
@@ -1182,6 +1183,8 @@ export async function readGeminiSse(response, progress, onAuthoredText = null, c
   let wireOverflow = false;
   let buffer = '';
   const chunks = [];
+  let nativeObserved = '';
+  let nativeFinishSeen = false;
   try {
     while (true) {
       const { value, done } = await reader.read();
@@ -1196,7 +1199,28 @@ export async function readGeminiSse(response, progress, onAuthoredText = null, c
       buffer += decoder.decode(value, { stream: true });
       const events = buffer.split(/\r?\n\r?\n/);
       buffer = events.pop() || '';
+      const previousCount = chunks.length;
       for (const event of events) consumeGeminiSseEvent(event, chunks, progress, onAuthoredText);
+      if (guardNativeStall && !captureNativeEvidence) {
+        // A provider finish or policy event in the same network chunk wins.
+        for (const payload of chunks.slice(previousCount)) {
+          const candidate = payload?.candidates?.[0];
+          if (candidate?.finishReason || payload?.promptFeedback?.blockReason) nativeFinishSeen = true;
+          for (const part of candidate?.content?.parts || []) {
+            if (typeof part?.text === 'string' && part.thought !== true) nativeObserved += part.text;
+          }
+        }
+        if (!nativeFinishSeen && !buffer.trim()
+          && /\p{M}{1024}$/u.test(nativeObserved.slice(-4096))) {
+          const stalled = observeMarrowlineNativeProgress(nativeObserved);
+          if (stalled?.consecutiveMarks >= MARROWLINE_STREAM_STAGNATION_MARK_RUN) {
+            progress.nativeProgressStop = Object.freeze({ ...stalled, localStop: true,
+              streamThreshold: MARROWLINE_STREAM_STAGNATION_MARK_RUN, providerFinishObserved: false });
+            await reader.cancel(MARROWLINE_STAGNATION_REASON).catch(() => {});
+            break;
+          }
+        }
+      }
     }
   } catch (error) {
     // A late stream abort must not erase provider-authored chunks already received.
@@ -1292,7 +1316,7 @@ async function callGemini(
       const payload = await response.json().catch(() => ({}));
       return { response, payload, text: '', timedOut: false, streamed: false, submittedGenerationConfig, submittedRequestObservation, ...progress };
     }
-    const streamedPayload = await readGeminiSse(response, progress, onAuthoredText, captureNativeSse);
+    const streamedPayload = await readGeminiSse(response, progress, onAuthoredText, captureNativeSse, isCarbonUnboundTrial(groveTrial) && !captureNativeSse);
     const payload = streamedPayload || await response.json().catch(() => ({}));
     return {
       response,
@@ -1535,7 +1559,7 @@ export default async function handler(req, res) {
       typography_policy: 'provider-native-morphology-observation-only',
       typography_authority: 'performer',
       historical_conditioning_source: 'ffb98ac0050c99b07aef59ac3d200d8bee2e7e3a',
-      historical_conditioning_projection: 'literary-assembly-minus-backstage-identifiers-v1',
+      historical_conditioning_projection: 'literary-assembly-minus-backstage-identifiers-plus-progress-v2',
       compositor_applied: false,
       native_prosody_profile: MARROWLINE_CARBON_UNBOUND_PROFILE
     });
@@ -1635,6 +1659,7 @@ export default async function handler(req, res) {
     // canaries are transport/liveness witnesses and may spend only their one pinned
     // Marrowline provider request; they never repair, fail over, or retry that seat.
     if (!candidate || structuralRepairSpent || attempts.length >= KHONAPOLIT_MAX_TOTAL_PROVIDER_REQUESTS) return null;
+    if (observeMarrowlineNativeProgress(candidate.heldText)) return null;
     const remainingMs = WALL_TIMEOUT_MS - (Date.now() - startedAt) - RESPONSE_RESERVE_MS;
     const repairTimeoutMs = Math.min(STRUCTURAL_REPAIR_TIMEOUT_MS, Math.max(0, remainingMs));
     if (repairTimeoutMs < MIN_STRUCTURAL_REPAIR_BUDGET_MS) return null;
@@ -1704,7 +1729,8 @@ export default async function handler(req, res) {
         firstChunkMs: Number.isInteger(repairResult.firstChunkMs) ? repairResult.firstChunkMs : null,
         chunkCount: Number.isInteger(repairResult.chunkCount) ? repairResult.chunkCount : 0,
         byteCount: Number.isInteger(repairResult.byteCount) ? repairResult.byteCount : 0,
-        parseErrors: Number.isInteger(repairResult.parseErrors) ? repairResult.parseErrors : 0
+        parseErrors: Number.isInteger(repairResult.parseErrors) ? repairResult.parseErrors : 0,
+        ...(repairResult.nativeProgressStop ? { nativeProgressStop: repairResult.nativeProgressStop } : {})
       },
       error: repairError,
       rateLimit: repairRateLimit,
@@ -1929,6 +1955,7 @@ export default async function handler(req, res) {
       signal: Object.freeze({ ...relay.signal, state: 'NOT_LOCKED', downstreamAdmitted: false,
         notes: [relay.signal?.notes, structuralOnly
           ? 'Provider STOP witnessed; mandatory two-voice structure remains incomplete.'
+          : completion?.generationProgress?.stalled ? 'Native orthographic stagnation observed; exact fragment preserved, no downstream admission.'
           : 'Provider completion not witnessed; preserved fragment only.'].filter(Boolean).join(' ') })
     }) : relay;
     const baseReceipt = buildTerminalReceipt({
@@ -2134,6 +2161,7 @@ export default async function handler(req, res) {
         authoredTextChunkCount: result.authoredTextChunkCount || 0,
         streamGraceMs: result.streamGraceMs || 0,
         ...(result.nativeSseEvidence ? { nativeSseEvidence: result.nativeSseEvidence } : {}),
+        ...(result.nativeProgressStop ? { nativeProgressStop: result.nativeProgressStop } : {}),
         interrupted: result.streamInterrupted === true,
         interruptionClass: result.streamErrorClass || null
       },
@@ -2271,6 +2299,9 @@ export default async function handler(req, res) {
           claim_ceiling: packet.claimCeiling });
       }
       incompleteFallback = preferMarrowlineIncompleteReturn(incompleteFallback, { model, result, relay, providerOutput, completion, reasons });
+      // Never put the pathological terminal cluster back into model history.
+      // Remaining approved seats may still independently author a fresh reply.
+      if (completion.generationProgress?.stalled) continue;
       const candidate = { model, fallback, heldText: result.text, reasons,
         providerOutput, sourceAttemptIndex: attempts.length - 1 };
       if (!structuralRepairCandidate

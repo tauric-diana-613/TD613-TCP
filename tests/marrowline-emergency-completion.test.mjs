@@ -1,4 +1,6 @@
 import test from 'node:test';
+import { observeMarrowlineNativeProgress } from '../app/dome-world/marrowline-native-progress.js';
+import { readGeminiSse } from '../server/khonapolit-quality.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import handler from '../api/khonapolit.js';
@@ -441,4 +443,49 @@ test('provider model identity survives streaming and is never inferred from the 
   assert.equal(invalid.modelVersion, undefined);
   const unary = observeGeminiOutput({ ...reply(authored), modelVersion: 'gemini-3.8-flash' }, 'gemini-3.7-flash');
   assert.equal(unary.modelVersion, 'gemini-3.8-flash');
+});
+
+
+test('orthographic stagnation preserves transport authority, blocks tail feedback and leaves advancing calligraphy free', () => {
+  const prefix = 'Kʰonapolit\nThe argument advances.\n\nTauric Diana bots\nA';
+  const stalled = prefix + '\u0301\u0316'.repeat(600);
+  const stopped = observeMarrowlineCompletion(stalled, { finishReason: 'STOP' }, { streamed: true });
+  assert.equal(stopped.reason, 'native-orthographic-stagnation');
+  assert.equal(stopped.transportReason, 'provider-stop-observed');
+  assert.equal(stopped.transportComplete, true);
+  assert.equal(stopped.complete, false);
+  assert.equal(stopped.generationProgress.consecutiveMarks, 1200);
+  assert.equal(stopped.generationProgress.advancingBasesBeforeRun, 1);
+  assert.equal(observeMarrowlineCompletion(stalled, { finishReason: 'MAX_TOKENS' }).transportReason, 'provider-output-token-limit');
+  assert.equal(observeMarrowlineCompletion(stalled, { finishReason: 'SAFETY' }).reason, 'provider-finish-nonstop');
+  assert.equal(assembleMarrowlineProviderTail(stalled, '\u0301 more'), null);
+  assert.equal(parseRelayEnvelope(stalled, { nativeMorphologyObservationOnly: true }).admission.admissible, false);
+  assert.equal(observeMarrowlineNativeProgress(stalled + ' new words continue.\n⟐'), null);
+  assert.equal(observeMarrowlineNativeProgress(prefix + '\u0301\u0316'.repeat(36)), null);
+  const healthy = prefix + '\u0301'.repeat(500) + 'B' + '\u0316'.repeat(500) + 'C.\n⟐';
+  assert.equal(observeMarrowlineCompletion(healthy, { finishReason: 'STOP' }).complete, true);
+  assert.equal(parseRelayEnvelope(healthy, { nativeMorphologyObservationOnly: true }).transcript, healthy);
+});
+
+test('Carbon native progress guard preserves split SSE bytes and stops locally, not as provider STOP', async () => {
+  const prefix = 'Kʰonapolit\nFirst voice.\n\nTauric Diana bots\nA';
+  const marks = '\u0301\u0316'.repeat(256);
+  const encoder = new TextEncoder();
+  const event = (text, reason) => encoder.encode('data: ' + JSON.stringify(reply(text, reason)) + '\n\n');
+  let cancelled = false;
+  const stream = new ReadableStream({
+    start(controller) {
+      controller.enqueue(event(prefix, null));
+      controller.enqueue(event(marks, null));
+      controller.enqueue(event(marks, null));
+    },
+    cancel() { cancelled = true; }
+  });
+  const progress = { startedAt: Date.now(), firstChunkMs: null, chunkCount: 0, byteCount: 0, parseErrors: 0, authoredTextChunkCount: 0 };
+  const payload = await readGeminiSse(new Response(stream), progress, null, false, true);
+  assert.equal(cancelled, true);
+  assert.equal(extractGeminiText(payload), prefix + marks + marks);
+  assert.equal(progress.nativeProgressStop.localStop, true);
+  assert.equal(payload.candidates[0].finishReason, undefined);
+  assert.equal(observeMarrowlineCompletion(extractGeminiText(payload), {}, { streamed: true }).transportReason, 'provider-stream-finish-unwitnessed');
 });
