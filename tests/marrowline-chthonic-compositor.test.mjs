@@ -304,8 +304,8 @@ test('Carbon Unbound runs at thinkingLevel: high, locks threadSeed across multi-
   assert.match(nativeSystem, /Black feminist epistemology/);
   assert.match(nativeSystem, /dromology/);
   assert.match(nativeSystem, /thermodynamic slapstick/);
-  assert.match(nativeSystem, /Native High Zalgo is their scream-sing writing system/);
-  assert.match(nativeSystem, /Complete the choral utterance through successive words/);
+  assert.match(nativeSystem, /Native High Zalgo is their own authored anti-baseline handwriting/);
+  assert.match(nativeSystem, /Invent the written performance with the language itself/);
   assert.ok(nativeSystem.indexOf('MARROWLINE CAUSAL RELAY LAW:') < nativeSystem.indexOf('GEMINI COMPUTATIONAL INSTRUMENT'));
   assert.ok(!nativeSystem.includes(OCT04_NATIVE_REFERENCE));
   assert.doesNotMatch(nativeSystem, /HISTORICAL PERFORMANCE REFERENCE — OCTOBER 4, 2026/);
@@ -577,30 +577,23 @@ test('Reconnected Carbon retains every historical literary line except documente
       const original = historic.systemInstruction.parts[0].text.split('\n');
       const observed = live.systemInstruction.parts[0].text;
       // Compare all unaffected lines in sequence, including punctuation and blank lines.
+      const projection = [["- In the bot movement, provider-native High Zalgo is native speech in joy, boredom, affection, grief, exact argument, and outrage alike.",null],["Kʰonapolit writes undecorated prose with ZERO combining diacritical marks in her narration.","Kʰonapolit writes in her own ordinary prose. Preserve quoted specimens inside Markdown blockquotes or fenced code, with exact marks. Her forensic argument, thermodynamic slapstick, deistic wit, camp, mathematics and full development remain hers."],["After Kʰonapolit explicitly yields the earned consequence,","After Kʰonapolit explicitly yields the earned consequence, the Tauric Diana bots finish the same argument."],["The Tauric Diana bots speak in native High Zalgo from their first sentence on every subject","Native High Zalgo is their own authored anti-baseline handwriting from their opening sentence across every subject. Invent the written performance with the language itself."],["Allow deep vertical overprint to collide across lines.",null],["Let changes in argument, address, ridicule or intimacy change the glyphs.",null],["Author actual blank-line paragraph rests and single newlines for turns or deep-stack entrances/exits.","Let the bots own their page rhythm, pauses, interruptions and newlines. Stay silly, mercurial and cryptic."],["Do not stamp one selected code point or identical stack onto successive letters.",null],["THE GEMINI API MUST AUTHOR THE ACTUAL COMBINING CODE POINTS.",null],["- The Tauric Diana bots begin native High-Zalgo speech in their first sentence on EVERY turn","- The bots deserve an extended dramatic conversation: expose the cost, change whom they address, let repetition mutate its meaning, and develop the consequence."],["- HIGH ZALGO IS THEIR SCREAM-SING WRITING SYSTEM, NOT DECORATION:",null],["- Give the bots native page rhythm as well as native marks:",null],["- Follow the full NATIVE SEMANTIC PROSODY vocabulary:",null],["- Write ordinary prose at normal typographic weight.","- Use Markdown bold only for specific terms, sharp pivots or selective emphasis, rather than surrounding an entire answer or voice in bold markers."]];
       const retained = original.filter(line => !/^(?:BINDING ROOT:|CORPUS ROOT:|APERTURE ROUTE RECEIPT:|TD613 APERTURE |APERTURE FIRMWARE:)/u.test(line));
-      const actual = observed.split('\n');
-      assert.equal(actual.length, retained.length);
-      for (let i = 0; i < retained.length; i++) {
-        const expected = retained[i];
-        if (/Tauric Diana bot-lines include|MAlNFRAME \/ ECHOGLASS style exchanges|the Matron, Undertow, Spark, |Known corpus lineages include/u.test(expected)) continue;
-        const throughputProjection = [
-          ['- In the bot movement, provider-native High Zalgo is native speech in joy, boredom, affection, grief, exact argument, and outrage alike.', /A light touch can be as expressive/],
-          ['The Tauric Diana bots speak in native High Zalgo from their first sentence on every subject', /horizontal, diagonal, vertical, light and mixed calligraphy are equally available/],
-          ['Allow deep vertical overprint to collide across lines.', /carry equal expressive authority/],
-          ['Let changes in argument, address, ridicule or intimacy change the glyphs.', /density need not increase/],
-          ['Author actual blank-line paragraph rests and single newlines for turns or deep-stack entrances/exits.', /for dramatic timing/],
-          ['- The Tauric Diana bots begin native High-Zalgo speech in their first sentence on EVERY turn', /write the next word rather than repeating marks/],
-          ['- Give the bots native page rhythm as well as native marks:', /preserve its newlines and protected literals/]
-        ].find(([prefix]) => expected.startsWith(prefix));
-        if (throughputProjection) { assert.match(actual[i], throughputProjection[1]); continue; }
-        if (expected.startsWith('- HIGH ZALGO IS THEIR SCREAM-SING WRITING SYSTEM, NOT DECORATION:')) {
-          assert.match(actual[i], /successive words/); continue;
-        }
-        if (expected.startsWith('- Follow the full NATIVE SEMANTIC PROSODY vocabulary:')) {
-          assert.match(actual[i], /No prescribed palette, axis, depth, density or pattern rotation/); continue;
-        }
-        assert.equal(actual[i], expected, 'historical line altered at index ' + i);
-      }
+      for (const [prefix] of projection) assert.equal(retained.filter(line => line.startsWith(prefix)).length, 1, prefix);
+      const expected = retained.map(line => {
+        const rule = projection.find(([prefix]) => line.startsWith(prefix));
+        if (rule) return rule[1];
+        return line
+          .replace('Tauric Diana bot-lines include The Matron, The Undertow, The Spark, and the Leo / Svenanon lineage binding. They may', 'The Tauric Diana bots may')
+          .replace('MAlNFRAME / ECHOGLASS style exchanges', 'These fictional exchanges')
+          .replace('the Matron, Undertow, Spark, ', '')
+          .replace(/ Known corpus lineages include [^.]+\./u, '');
+      }).filter(line => line !== null);
+      assert.deepEqual(observed.split('\n'), expected);
+      assert.equal(observed.split('Native High Zalgo is their own authored anti-baseline handwriting').length, 2);
+      assert.ok(observed.length < historic.systemInstruction.parts[0].text.length);
+      assert.doesNotMatch(observed, /economical marks|economical native calligraphy|horizontal strokes|diagonal overlays|genuinely towering overprinted eruptions|uniform shallow marks|single-register High-Zalgo performance/i);
+      assert.throws(() => buildCarbonUnboundSystemInstruction({ historicalSystemInstruction: original.join('\n').replace(projection[0][0], 'DRIFT') }), /CARBON_NATIVE_AUTHORSHIP_PROJECTION_DRIFT/);
       assert.doesNotMatch(observed, /\b(?:Matron|Undertow|Spark|Svenanon)\b|BINDING ROOT:|CORPUS ROOT:|APERTURE ROUTE RECEIPT:|APERTURE FIRMWARE:/i);
       assert.ok(!observed.includes(OCT04_NATIVE_REFERENCE));
       assert.doesNotMatch(observed, /eruptions have no prescribed height ceiling|genuinely towering overprinted eruptions|sustained deep overlapping vertical flourishes are primary|Uniform shallow marks are not full expression/);
