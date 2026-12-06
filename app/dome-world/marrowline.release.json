@@ -341,6 +341,17 @@
       "minimumRepairBudgetMs": 4000,
       "orthographicLiveness": "provider HTTP-200 nonempty output owns the human surface. Morphology is measured but cannot trigger repair, output suppression, or aesthetic failover."
     },
+    "promotedHumanTextTimeoutGeometry": {
+      "wallMs": 270000,
+      "providerCeilingMs": 265000,
+      "browserClientMs": 285000,
+      "episodeLeaseMs": 295000,
+      "functionMaxDurationMs": 300000,
+      "responseReserveMs": 5000,
+      "extensionAuthority": "first actual provider-authored text; thought-only events do not extend; remaining wall is available to active author; silent or early failed seats retain bounded fallback",
+      "scope": "Carbon Unbound human text only; historical audition and canary provider budgets unchanged",
+      "liveCompletion": "UNWITNESSED_PENDING_OPERATOR_OBSERVATION"
+    },
     "timeoutGeometry": {
       "primaryMs": 50000,
       "preferredSecondMaxMs": 75000,
