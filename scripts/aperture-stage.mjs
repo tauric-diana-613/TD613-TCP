@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 import { normalizeCliPath, writeStage } from './lib/aperture-sync-lane.mjs';
 
-const candidatePath = normalizeCliPath(process.argv[2] || '');
+const candidatePath = normalizeCliPath(process.argv[2] || process.env.APERTURE_CANDIDATE_PATH || '');
 
 if (!candidatePath) {
-  console.error('Usage: npm run aperture:stage -- "C:\\Users\\timst\\Downloads\\Aperture_vX_Y_Z.html"');
+  console.error('Usage: npm run aperture:stage -- "<path-to-Aperture_vX_Y-alpha.html>"');
   process.exit(1);
 }
 
@@ -17,5 +17,8 @@ console.log(JSON.stringify({
   status: manifest.comparison.status,
   recommendation: manifest.comparison.recommendation,
   candidateVersion: manifest.candidate.version,
-  repoVersion: manifest.repo.version
+  candidateExperimental: manifest.candidate.experimental,
+  candidateSha256: manifest.candidate.sha256,
+  repoVersion: manifest.repo.version,
+  repoBaselineSha256: manifest.repo.sha256
 }, null, 2));

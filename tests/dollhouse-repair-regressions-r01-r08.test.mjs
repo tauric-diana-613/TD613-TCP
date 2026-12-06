@@ -60,7 +60,7 @@ test('R01 - Companion audit disposition and CLI flag precedence', async (t) => {
 });
 
 test('Audit and default Design summaries preserve scoped extension holds', async () => {
-  const domainInputs = { APERTURE: { current_operator: [[1]], noise_covariance: [[1]] } };
+  const domainInputs = { APERTURE: { current_operator: [[1]], noise_covariance: [[1]], uncertainty_status: 'VALID_DECLARED' } };
   const auditInput = {
     source_revision: 'WORKING_TREE_UNCOMMITTED',
     evidence_class: 'SYNTHETIC_TEST_FIXTURE',

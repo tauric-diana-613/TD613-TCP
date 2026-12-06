@@ -23,6 +23,7 @@ const cases = [
   [{ ...base, current_rank: 1 }, 'STRUCTURAL_RANK_DEFICIT', 'PROPOSE'],
   [{ ...base, sigma_min: 0.1 }, 'NUMERICAL_STABILITY_DEFICIT', 'PROPOSE'],
   [base, 'NO_DECLARED_LOCAL_IDENTIFIABILITY_DEFICIT', 'ASK_NOTHING'],
+  [{ ...base, uncertainty_status: 'UNDECLARED' }, 'UNDECLARED_OPERATOR_GEOMETRY', 'ABSTAIN'],
   [{ ...base, uncertainty_status: 'INCOMPLETE' }, 'NOISE_GEOMETRY_INCOMPLETE', 'ABSTAIN'],
   [{ ...base, uncertainty_status: 'INVALID' }, 'INVALID_NOISE_GEOMETRY', 'REJECT']
 ];
@@ -34,13 +35,41 @@ for (const [input, deficitClass, disposition] of cases) {
   assert.equal(Object.isFrozen(result), true);
 }
 
+// Adjudicated TD613.APERTURE.V33.CANONICAL.SUCCESSION/V1 §II uncertainty semantics:
+// omitted, null, empty-string, and explicit UNDECLARED -> UNDECLARED_OPERATOR_GEOMETRY / ABSTAIN.
+for (const rawStatus of [undefined, null, '', '   ', 'UNDECLARED']) {
+  const input = { ...base };
+  if (rawStatus === undefined) delete input.uncertainty_status;
+  else input.uncertainty_status = rawStatus;
+  const classified = classifyTypedEpistemicDeficit(input);
+  assert.equal(classified.deficit_class, 'UNDECLARED_OPERATOR_GEOMETRY');
+  assert.equal(classified.disposition, 'ABSTAIN');
+}
+// Unrecognized uncertainty_status -> INVALID_NOISE_GEOMETRY / REJECT
+const unrecognized = classifyTypedEpistemicDeficit({ ...base, uncertainty_status: 'UNKNOWN_MODE' });
+assert.equal(unrecognized.deficit_class, 'INVALID_NOISE_GEOMETRY');
+assert.equal(unrecognized.disposition, 'REJECT');
+// Rejection precedence: invalid scalar state still rejects even when uncertainty is UNDECLARED
 assert.equal(
-  classifyTypedEpistemicDeficit({ ...base, uncertainty_status: '' }).deficit_class,
-  'NOISE_GEOMETRY_INCOMPLETE'
+  classifyTypedEpistemicDeficit({ ...base, current_rank: 3, uncertainty_status: 'UNDECLARED' }).deficit_class,
+  'INVALID_DECLARED_OPERATOR_STATE'
 );
 assert.equal(
   classifyTypedEpistemicDeficit({ ...base, current_rank: 3 }).deficit_class,
   'INVALID_DECLARED_OPERATOR_STATE'
+);
+// Distinct Pedagogue companion cues for UNDECLARED vs INCOMPLETE vs INVALID
+assert.equal(
+  auditTypedEpistemicDeficit({ ...base, uncertainty_status: 'UNDECLARED' }).pedagogue_companion_cue,
+  'DECLARE_OPERATOR_AND_UNCERTAINTY_GEOMETRY_BEFORE_CANDIDATE_COMPARISON'
+);
+assert.equal(
+  auditTypedEpistemicDeficit({ ...base, uncertainty_status: 'INCOMPLETE' }).pedagogue_companion_cue,
+  'SUPPLY_MISSING_UNCERTAINTY_COMPONENT_BEFORE_CANDIDATE_COMPARISON'
+);
+assert.equal(
+  auditTypedEpistemicDeficit({ ...base, uncertainty_status: 'INVALID' }).pedagogue_companion_cue,
+  'REPAIR_OR_REJECT_DECLARED_GEOMETRY_BEFORE_RANKING'
 );
 assert.throws(() => classifyTypedEpistemicDeficit({ ...base, sigma_min: 'missing' }), /must be finite/);
 

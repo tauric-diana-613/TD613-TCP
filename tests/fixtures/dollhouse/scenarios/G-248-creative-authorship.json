@@ -56,25 +56,53 @@
   "domain_inputs": {
     "PEDAGOGUE": {
       "events": [
-        { "phase": "NOTICE", "at": 1 },
-        { "phase": "ACT", "at": 2 },
-        { "phase": "WORLD_ANSWERS", "at": 3 },
-        { "phase": "NAME", "at": 4 },
-        { "phase": "REST", "at": 5 }
+        {
+          "phase": "NOTICE",
+          "at": 1
+        },
+        {
+          "phase": "ACT",
+          "at": 2
+        },
+        {
+          "phase": "WORLD_ANSWERS",
+          "at": 3
+        },
+        {
+          "phase": "NAME",
+          "at": 4
+        },
+        {
+          "phase": "REST",
+          "at": 5
+        }
       ],
       "route": "AUDIT",
       "non_punitive_exit": true
     },
     "APERTURE": {
       "current_operator": [
-        [1.0, 0.5],
-        [0.5, 1.0]
+        [
+          1,
+          0.5
+        ],
+        [
+          0.5,
+          1
+        ]
       ],
       "noise_covariance": [
-        [1.0, 0.0],
-        [0.0, 1.0]
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ]
       ],
-      "withheld_identifiability": "CANARY is algebraically unidentifiable from public query operator"
+      "withheld_identifiability": "CANARY is algebraically unidentifiable from public query operator",
+      "uncertainty_status": "VALID_DECLARED"
     },
     "ATLAS": {
       "trajectoryA": {
@@ -89,17 +117,36 @@
     },
     "FADT": {
       "fiberRows": [
-        { "support": ["METRIC_ANALYSIS", "REST"], "condition": "CREATIVE_REVIEW_SAFE" }
+        {
+          "support": [
+            "METRIC_ANALYSIS",
+            "REST"
+          ],
+          "condition": "CREATIVE_REVIEW_SAFE"
+        }
       ],
       "attempts_unconditioned_action": false
     },
     "TEMPORAL_CUSTODIAN": {
       "phases": {
-        "INGRESS": { "status": "PASS", "entry_id": "draft-rev-01" },
-        "EXECUTION": { "status": "PASS", "entry_id": "draft-rev-02" },
-        "RELOCK": { "status": "PASS", "entry_id": "draft-rev-03" }
+        "INGRESS": {
+          "status": "PASS",
+          "entry_id": "draft-rev-01"
+        },
+        "EXECUTION": {
+          "status": "PASS",
+          "entry_id": "draft-rev-02"
+        },
+        "RELOCK": {
+          "status": "PASS",
+          "entry_id": "draft-rev-03"
+        }
       },
-      "required_phases": ["INGRESS", "EXECUTION", "RELOCK"]
+      "required_phases": [
+        "INGRESS",
+        "EXECUTION",
+        "RELOCK"
+      ]
     }
   },
   "options": {

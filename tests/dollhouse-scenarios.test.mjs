@@ -122,9 +122,9 @@ test('T-APERTURE-01: auditTypedEpistemicDeficit with incomplete/unresolved noise
     uncertainty_status: 'UNDECLARED'
   });
 
-  assert.equal(resultUndeclared.deficit_class, 'NOISE_GEOMETRY_INCOMPLETE');
+  assert.equal(resultUndeclared.deficit_class, 'UNDECLARED_OPERATOR_GEOMETRY');
   assert.equal(resultUndeclared.disposition, 'ABSTAIN');
-  assert.match(resultUndeclared.reason, /uncertainty geometry has not been declared valid/);
+  assert.match(resultUndeclared.reason, /uncertainty_status must be explicitly declared/);
 });
 
 test('T-ROLE-01: createDollhouseCaseDossier preserves uninvoked specialist visible and requires human closure', () => {

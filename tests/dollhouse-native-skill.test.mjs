@@ -92,6 +92,7 @@ const BENIGN_APERTURE_INPUT = Object.freeze({
     [1.0, 0.0],
     [0.0, 1.0]
   ],
+  uncertainty_status: 'VALID_DECLARED',
   noise_covariance: [
     [1.0, 0.0],
     [0.0, 1.0]
@@ -377,7 +378,8 @@ test('TD613 Dollhouse Native Skill & Six-Role Orchestration Test Battery', async
         current_operator: [
           [1.0, 0.0],
           [1.0, 1e-5]
-        ]
+        ],
+        uncertainty_status: 'VALID_DECLARED'
       }
     };
 
@@ -696,7 +698,8 @@ test('TD613 Dollhouse Native Skill & Six-Role Orchestration Test Battery', async
       domain_inputs: {
         ...ALL_BENIGN_DOMAIN_INPUTS,
         APERTURE: {
-          current_operator: [[1.0, 0.0], [1.0, 1e-5]]
+          current_operator: [[1.0, 0.0], [1.0, 1e-5]],
+          uncertainty_status: 'VALID_DECLARED'
         }
       }
     });
@@ -716,7 +719,8 @@ test('TD613 Dollhouse Native Skill & Six-Role Orchestration Test Battery', async
           source_bound: true,
           source_file: 'app/engine/dollhouse-skill-dispatcher.js',
           code_witness: 'const op = [[1.0, 0.0], [1.0, 1e-5]];',
-          current_operator: [[1.0, 0.0], [1.0, 1e-5]]
+          current_operator: [[1.0, 0.0], [1.0, 1e-5]],
+          uncertainty_status: 'VALID_DECLARED'
         }
       }
     });
@@ -1025,7 +1029,8 @@ test('TD613 Dollhouse Native Skill & Six-Role Orchestration Test Battery', async
       domain_inputs: {
         ...ALL_BENIGN_DOMAIN_INPUTS,
         APERTURE: {
-          current_operator: [[1.0, 0.0], [1.0, 1e-5]]
+          current_operator: [[1.0, 0.0], [1.0, 1e-5]],
+          uncertainty_status: 'VALID_DECLARED'
         }
       }
     });
@@ -1139,7 +1144,8 @@ test('TD613 Dollhouse Native Skill & Six-Role Orchestration Test Battery', async
       domain_inputs: {
         ...ALL_BENIGN_DOMAIN_INPUTS,
         APERTURE: {
-          current_operator: [[1.0, 0.0], [1.0, 1e-5]]
+          current_operator: [[1.0, 0.0], [1.0, 1e-5]],
+          uncertainty_status: 'VALID_DECLARED'
         }
       }
     });
@@ -1243,6 +1249,7 @@ test('TD613 Dollhouse Native Skill & Six-Role Orchestration Test Battery', async
         ...ALL_BENIGN_DOMAIN_INPUTS,
         APERTURE: {
           current_operator: [[1, 0], [1, 0.00001]],
+          uncertainty_status: 'VALID_DECLARED',
           source_bound: true,
           inspected_code_witness: true,
           source_file: 'app/engine/dollhouse-skill-dispatcher.js',

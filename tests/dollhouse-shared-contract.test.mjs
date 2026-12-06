@@ -129,7 +129,7 @@ test('DH-A04 corrects both directions and leaves unrelated and undecidable findi
     medium: 'SCHOLARLY',
     scientific_audit_requested: true,
     audit_roles: ['APERTURE'],
-    audit_domain_inputs: { APERTURE: { current_operator: [[1]], noise_covariance: [[1]] } }
+    audit_domain_inputs: { APERTURE: { current_operator: [[1]], noise_covariance: [[1]], uncertainty_status: 'VALID_DECLARED' } }
   };
   const version = (lineage_id, operation_id) => run('writer', 'CREATE_COMMISSION', { lineage_id, operation_id, design }).version;
   const old = version('old', 'audition-use');

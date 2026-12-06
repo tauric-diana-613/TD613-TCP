@@ -81,6 +81,7 @@ test('SYNTHETIC OPERATOR WORKFLOW: Demonstration of 5-Doll Scientific Fidelity, 
     const apertureAudit = evaluateCandidateProbeStability({
       current_operator: baseMatrix,
       candidate_probes: [illConditionedProbe],
+      uncertainty_status: 'VALID_DECLARED',
       sigma_min_floor: 1e-3,
       condition_number_ceiling: 1e3
     });
@@ -158,6 +159,7 @@ test('SYNTHETIC OPERATOR WORKFLOW: Demonstration of 5-Doll Scientific Fidelity, 
     const repairedAperture = evaluateCandidateProbeStability({
       current_operator: base2D,
       candidate_probes: [wellConditionedProbe],
+      uncertainty_status: 'VALID_DECLARED',
       sigma_min_floor: 1e-3,
       condition_number_ceiling: 1e3
     });

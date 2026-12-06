@@ -60,17 +60,19 @@ td613-aperture/v3.2-alpha
 
 The repository already contains the bidirectional standalone lane. A newer standalone Aperture candidate may be staged, compared, and reviewed without silently rewriting the installed release identity.
 
-Preferred lane from repository root:
+Preferred lane from repository root (works identically in Codex, Antigravity, and plain CLI sessions; see [`docs/aperture/APERTURE_BIDIRECTIONAL_SYNC_LANE.md`](docs/aperture/APERTURE_BIDIRECTIONAL_SYNC_LANE.md)):
 
 ```bash
-npm run aperture:stage -- <path-to-standalone-html>
-npm run aperture:compare
-npm run aperture:promote-staged
+npm run aperture:compare -- --discover
+npm run aperture:compare -- "<path-to-standalone-html>"
+npm run aperture:stage -- "<path-to-standalone-html>"
+npm run aperture:promote-staged -- --expected-candidate-sha256 <sha256> --expected-repo-sha256 <sha256>
+npm run sync:aperture-release
 npm run aperture:check-sync
 npm run aperture:export-downloads
 ```
 
-Use `aperture:promote-staged` only after explicit review. Staging and comparison are not promotion.
+Use `aperture:promote-staged` only after explicit human review. Staging and comparison are not promotion; filesystem modification time never confers canonical authority, and promotion fails closed on modified staged candidates or intervening repository baseline drift.
 
 ## When to reach for Aperture
 

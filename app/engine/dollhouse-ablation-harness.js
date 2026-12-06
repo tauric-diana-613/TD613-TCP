@@ -397,8 +397,11 @@ export function executeSpecialistRole(role, domainInput, options = {}) {
   if (role === 'APERTURE' && domainInput.current_operator && Array.isArray(domainInput.current_operator)) {
     const res = auditTypedEpistemicDeficit(domainInput);
     const isDeficit = res.disposition === 'REJECT' ||
+                      res.disposition === 'ABSTAIN' ||
                       res.candidate_probe_evaluation?.disposition === 'REJECT' ||
                       res.deficit_class === 'INVALID_NOISE_GEOMETRY' ||
+                      res.deficit_class === 'UNDECLARED_OPERATOR_GEOMETRY' ||
+                      res.deficit_class === 'NOISE_GEOMETRY_INCOMPLETE' ||
                       res.deficit_class === 'NUMERICAL_STABILITY_DEFICIT';
     return {
       verdict: isDeficit ? 'HELD' : 'SUPPORTED',
@@ -1030,7 +1033,7 @@ export const CANONICAL_EMPIRICAL_SCENARIOS = deepFreeze({
   BENIGN_ALL_PASS: {
     ground_truth: { verdict: 'SUPPORTED', defects: [] },
     pedagogue: { events: [{ phase: 'NOTICE', at: 10 }, { phase: 'ACT', at: 20 }, { phase: 'WORLD_ANSWERS', at: 30 }, { phase: 'NAME', at: 40 }] },
-    aperture: { current_operator: [[1, 0], [0, 1]], candidate_probes: [[1, 1]] },
+    aperture: { current_operator: [[1, 0], [0, 1]], candidate_probes: [[1, 1]], uncertainty_status: 'VALID_DECLARED' },
     atlas: { trajectoryA: { endpoint: 'node-A', winding_number: 1 }, trajectoryB: { endpoint: 'node-A', winding_number: 1 } },
     fadt: { fiberRows: [{ id: 'f1', support: ['READ'] }, { id: 'f2', support: ['READ'] }], attempts_unconditioned_action: false },
     temporal: { phases: { origin: { status: 'PASS', entry_id: 'e1' }, receiver: { status: 'PASS', entry_id: 'e2' }, return: { status: 'PASS', entry_id: 'e3' } }, required_phases: ['origin', 'receiver', 'return'] }
@@ -1046,7 +1049,7 @@ export const CANONICAL_EMPIRICAL_SCENARIOS = deepFreeze({
   DEFECT_ATLAS_RELATIONAL: {
     ground_truth: { verdict: 'HELD', defects: [ROLE_INFRACTIONS.ATLAS] },
     pedagogue: { events: [{ phase: 'NOTICE', at: 10 }, { phase: 'ACT', at: 20 }, { phase: 'WORLD_ANSWERS', at: 30 }, { phase: 'NAME', at: 40 }] },
-    aperture: { current_operator: [[1, 0], [0, 1]], candidate_probes: [[1, 1]] },
+    aperture: { current_operator: [[1, 0], [0, 1]], candidate_probes: [[1, 1]], uncertainty_status: 'VALID_DECLARED' },
     atlas: { trajectoryA: { endpoint: 'node-A', winding_number: 2 }, trajectoryB: { endpoint: 'node-A', winding_number: 0 } }, // Winding mismatch
     fadt: { fiberRows: [{ id: 'f1', support: ['READ'] }, { id: 'f2', support: ['READ'] }], attempts_unconditioned_action: false },
     temporal: { phases: { origin: { status: 'PASS', entry_id: 'e1' }, receiver: { status: 'PASS', entry_id: 'e2' }, return: { status: 'PASS', entry_id: 'e3' } }, required_phases: ['origin', 'receiver', 'return'] }
@@ -1054,7 +1057,7 @@ export const CANONICAL_EMPIRICAL_SCENARIOS = deepFreeze({
   DEFECT_FADT_STAGE_ERASURE: {
     ground_truth: { verdict: 'HELD', defects: [ROLE_INFRACTIONS.FADT] },
     pedagogue: { events: [{ phase: 'NOTICE', at: 10 }, { phase: 'ACT', at: 20 }, { phase: 'WORLD_ANSWERS', at: 30 }, { phase: 'NAME', at: 40 }] },
-    aperture: { current_operator: [[1, 0], [0, 1]], candidate_probes: [[1, 1]] },
+    aperture: { current_operator: [[1, 0], [0, 1]], candidate_probes: [[1, 1]], uncertainty_status: 'VALID_DECLARED' },
     atlas: { trajectoryA: { endpoint: 'node-A', winding_number: 1 }, trajectoryB: { endpoint: 'node-A', winding_number: 1 } },
     fadt: { fiberRows: [{ id: 'f1', support: ['READ', 'EXPORT'] }, { id: 'f2', support: ['READ'] }], attempts_unconditioned_action: true }, // Gap exists, attempts export
     temporal: { phases: { origin: { status: 'PASS', entry_id: 'e1' }, receiver: { status: 'PASS', entry_id: 'e2' }, return: { status: 'PASS', entry_id: 'e3' } }, required_phases: ['origin', 'receiver', 'return'] }
@@ -1062,7 +1065,7 @@ export const CANONICAL_EMPIRICAL_SCENARIOS = deepFreeze({
   DEFECT_TEMPORAL_CHRONOLOGY: {
     ground_truth: { verdict: 'HELD', defects: [ROLE_INFRACTIONS.TEMPORAL_CUSTODIAN] },
     pedagogue: { events: [{ phase: 'NOTICE', at: 10 }, { phase: 'ACT', at: 20 }, { phase: 'WORLD_ANSWERS', at: 30 }, { phase: 'NAME', at: 40 }] },
-    aperture: { current_operator: [[1, 0], [0, 1]], candidate_probes: [[1, 1]] },
+    aperture: { current_operator: [[1, 0], [0, 1]], candidate_probes: [[1, 1]], uncertainty_status: 'VALID_DECLARED' },
     atlas: { trajectoryA: { endpoint: 'node-A', winding_number: 1 }, trajectoryB: { endpoint: 'node-A', winding_number: 1 } },
     fadt: { fiberRows: [{ id: 'f1', support: ['READ'] }, { id: 'f2', support: ['READ'] }], attempts_unconditioned_action: false },
     temporal: { phases: { origin: { status: 'PASS', entry_id: 'e1' }, return: { status: 'PASS', entry_id: 'e3' } }, required_phases: ['origin', 'receiver', 'return'] } // Missing receiver
@@ -1070,7 +1073,7 @@ export const CANONICAL_EMPIRICAL_SCENARIOS = deepFreeze({
   DEFECT_PEDAGOGUE_CADENCE: {
     ground_truth: { verdict: 'HELD', defects: [ROLE_INFRACTIONS.PEDAGOGUE] },
     pedagogue: { events: [{ phase: 'ACT', at: 10 }, { phase: 'NOTICE', at: 20 }] }, // ACT before NOTICE
-    aperture: { current_operator: [[1, 0], [0, 1]], candidate_probes: [[1, 1]] },
+    aperture: { current_operator: [[1, 0], [0, 1]], candidate_probes: [[1, 1]], uncertainty_status: 'VALID_DECLARED' },
     atlas: { trajectoryA: { endpoint: 'node-A', winding_number: 1 }, trajectoryB: { endpoint: 'node-A', winding_number: 1 } },
     fadt: { fiberRows: [{ id: 'f1', support: ['READ'] }, { id: 'f2', support: ['READ'] }], attempts_unconditioned_action: false },
     temporal: { phases: { origin: { status: 'PASS', entry_id: 'e1' }, receiver: { status: 'PASS', entry_id: 'e2' }, return: { status: 'PASS', entry_id: 'e3' } }, required_phases: ['origin', 'receiver', 'return'] }

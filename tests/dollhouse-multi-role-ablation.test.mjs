@@ -340,7 +340,7 @@ test('False consensus prevention: 5/5 role agreement on 1 receipt yields 1 empir
           { phase: 'WORLD_ANSWERS', at: 30 }
         ]
       },
-      aperture: { current_operator: [[1, 0], [0, 1]] },
+      aperture: { current_operator: [[1, 0], [0, 1]], uncertainty_status: 'VALID_DECLARED' },
       atlas: { trajectoryA: { endpoint: 'R', winding_number: 0 }, trajectoryB: { endpoint: 'R', winding_number: 0 } },
       fadt: { declared_fiber: { x: 1 } },
       temporal: { completed_phases: ['NOTICE', 'ACT', 'WORLD_ANSWERS', 'NAME'] },
@@ -612,7 +612,7 @@ test('Elimination of synthetic concern injection: untyped caller concerns reject
           { phase: 'WORLD_ANSWERS', at: 30 }
         ]
       },
-      aperture: { current_operator: [[1, 0], [0, 1]] },
+      aperture: { current_operator: [[1, 0], [0, 1]], uncertainty_status: 'VALID_DECLARED' },
       atlas: { trajectoryA: { endpoint: 'R', winding_number: 0 }, trajectoryB: { endpoint: 'R', winding_number: 0 } },
       fadt: { declared_fiber: { x: 1 } },
       temporal: { completed_phases: ['NOTICE', 'ACT', 'WORLD_ANSWERS', 'NAME'] },
