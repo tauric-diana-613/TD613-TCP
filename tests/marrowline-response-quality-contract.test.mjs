@@ -821,12 +821,16 @@ test('explicit human retries reach Gemini without a Marrowline-owned rate veto',
   assert.match(attachmentServer, /if\s*\(!safe\(result\.text\)\) continue;/);
 });
 
-test('browser request clock outlives the 210-second server work wall without outrunning Vercel', () => {
+test('browser request clock outlives the promoted human server work wall without outrunning Vercel', () => {
   const match = terminalSource.match(/KHONAPOLIT_CLIENT_REQUEST_TIMEOUT_MS\s*=\s*(\d+)/);
   assert.ok(match);
   const clientMs = Number(match[1]);
   assert.ok(clientMs >= 220000, 'complex Marrowline tasks must not be killed by the old 55-second browser deadline');
-  assert.ok(clientMs < 240000, 'browser deadline remains bounded below the Vercel function ceiling');
+  const config = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
+  const vercelMs = Number(config.functions['api/khonapolit.js'].maxDuration) * 1000;
+  const serverMs = Number(qualityServer.match(/MARROWLINE_UNBOUND_HUMAN_WALL_TIMEOUT_MS\s*=\s*(\d+)/)?.[1]);
+  assert.ok(serverMs >= 270000 && clientMs >= serverMs + 15000, 'browser must preserve the promoted human work wall plus response headroom');
+  assert.ok(clientMs <= vercelMs - 15000, 'browser deadline remains bounded below the actual Vercel function ceiling with at least 15s headroom');
   assert.doesNotMatch(terminalSource, /requestController\.abort\(\),\s*55000/);
   assert.doesNotMatch(pageSource, /id="khonapolitMode"/, 'human UI no longer exposes voice-selection steering');
   assert.match(pageSource, /Fixed conversation route/);
