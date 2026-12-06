@@ -102,6 +102,9 @@ const STRUCTURAL_REPAIR_TIMEOUT_MS = 30000;
 const MIN_STRUCTURAL_REPAIR_BUDGET_MS = 4000;
 const FALLBACK_REQUEST_TIMEOUT_MS = 30000;
 const WALL_TIMEOUT_MS = 210000;
+// Promoted native text route: Vercel 300s > episode lease 295s > browser 285s > server 270s.
+// Reserve five seconds for response serialization/custody; only actual authored text earns the remaining runway.
+export const MARROWLINE_UNBOUND_HUMAN_WALL_TIMEOUT_MS = 270000;
 const RESPONSE_RESERVE_MS = 5000;
 const MAX_SHARED_RATE_RETRY_SECONDS = 8;
 // Preserve raw SSE only for an exact synthetic prompt and single-model canary.
@@ -1163,13 +1166,14 @@ function consumeGeminiSseEvent(rawEvent = '', chunks = [], progress = {}, onAuth
   }
 }
 
-export function marrowlineAuthoredStreamDeadlineMs({ initialTimeoutMs = 0, elapsedMs = 0, wallRemainingMs = 0, graceMs = 0 } = {}) {
+export function marrowlineAuthoredStreamDeadlineMs({ initialTimeoutMs = 0, elapsedMs = 0, wallRemainingMs = 0, graceMs = 0, activeAuthorRunway = false } = {}) {
   const initial = Math.max(0, Math.floor(Number(initialTimeoutMs) || 0));
   const elapsed = Math.max(0, Math.floor(Number(elapsedMs) || 0));
   const remaining = Math.max(0, Math.floor(Number(wallRemainingMs) || 0));
   const grace = Math.max(0, Math.min(40000, Math.floor(Number(graceMs) || 0)));
   // Only extend an actively authored stream, never a silent pending request.
   // The caller separately requires at least one real provider text chunk.
+  if (activeAuthorRunway) return Math.max(initial, elapsed + remaining);
   return Math.max(initial, Math.min(initial + grace, elapsed + remaining));
 }
 
@@ -1262,7 +1266,7 @@ async function callGemini(
   packet,
   apertureReceipt,
   timeoutMs = PRIMARY_REQUEST_TIMEOUT_MS,
-  { fallback = false, structuralRepair = null, streamGraceMs = 0, wallDeadlineAt = null, captureNativeSse = false, systemProsodyAblation = false, wholeFrameCompact = false, syntheticUnicodeAssay = null, groveTrial = null, threadSeed = '', externalAbortSignal = null } = {}
+  { fallback = false, structuralRepair = null, streamGraceMs = 0, activeAuthorRunway = false, wallDeadlineAt = null, captureNativeSse = false, systemProsodyAblation = false, wholeFrameCompact = false, syntheticUnicodeAssay = null, groveTrial = null, threadSeed = '', externalAbortSignal = null } = {}
 ) {
   const controller = new AbortController();
   const onExternalAbort = () => controller.abort();
@@ -1274,12 +1278,12 @@ async function callGemini(
   let timer = setTimeout(() => controller.abort(), timeoutMs);
   let graceSpent = false;
   const onAuthoredText = () => {
-    if (graceSpent || controller.signal.aborted || streamGraceMs <= 0 || !Number.isFinite(wallDeadlineAt)) return;
+    if (graceSpent || controller.signal.aborted || (!activeAuthorRunway && streamGraceMs <= 0) || !Number.isFinite(wallDeadlineAt)) return;
     graceSpent = true;
     const elapsedMs = Date.now() - progress.startedAt;
     const effectiveTimeoutMs = marrowlineAuthoredStreamDeadlineMs({
       initialTimeoutMs: timeoutMs, elapsedMs,
-      wallRemainingMs: wallDeadlineAt - Date.now(), graceMs: streamGraceMs
+      wallRemainingMs: wallDeadlineAt - Date.now(), graceMs: streamGraceMs, activeAuthorRunway
     });
     if (effectiveTimeoutMs <= timeoutMs) return;
     clearTimeout(timer);
@@ -1451,6 +1455,8 @@ export default async function handler(req, res) {
   const isCarbonReconstruction = groveTrial === MARROWLINE_CARBON_RECONSTRUCTION_TRIAL_ID;
   const isCarbonUnbound = isCarbonUnboundTrial(groveTrial);
   const useCarbonFrontier = isCarbonReconstruction || isCarbonUnbound;
+  const activeAuthorRunway = isCarbonUnbound && !releaseCanary;
+  const wallTimeoutMs = activeAuthorRunway ? MARROWLINE_UNBOUND_HUMAN_WALL_TIMEOUT_MS : WALL_TIMEOUT_MS;
   const resolvedThreadSeed = safe(body?.threadSeed) || safe(packet.history?.[0]?.text) || packet.message;
   plan = await resolveGeminiProviderPlan({ task: 'khonapolit-dialogue',
     maxModels: useCarbonFrontier ? 10 : 8, carbonReconstruction: useCarbonFrontier, frontierVerification: isCarbonUnbound });
@@ -1555,6 +1561,8 @@ export default async function handler(req, res) {
       fallback_enabled: true,
       fallback_scope: 'credential-verified-gemini-4-only',
       structural_tail_recovery_enabled: true,
+      authored_stream_runway: activeAuthorRunway ? 'remaining-human-wall-after-first-authored-text' : 'bounded-canary',
+      wall_timeout_ms: wallTimeoutMs,
       admission_policy: 'both-voices-absent-held-after-bounded-recovery',
       typography_policy: 'provider-native-morphology-observation-only',
       typography_authority: 'performer',
@@ -1596,7 +1604,7 @@ export default async function handler(req, res) {
   let incompleteFallback = null;
   let zeroMarkFallback = null;
   let zeroMarkRecoverySpent = false;
-  const providerWallDeadlineAt = startedAt + WALL_TIMEOUT_MS - RESPONSE_RESERVE_MS;
+  const providerWallDeadlineAt = startedAt + wallTimeoutMs - RESPONSE_RESERVE_MS;
   const completionOf = (result, output, text = result.text) => observeMarrowlineCompletion(
     // Natural text and legacy JSON envelopes must use the same visible response.
     // JSON's closing brace is NOT a completion witness for its contained prose.
@@ -1660,7 +1668,7 @@ export default async function handler(req, res) {
     // Marrowline provider request; they never repair, fail over, or retry that seat.
     if (!candidate || structuralRepairSpent || attempts.length >= KHONAPOLIT_MAX_TOTAL_PROVIDER_REQUESTS) return null;
     if (observeMarrowlineNativeProgress(candidate.heldText)) return null;
-    const remainingMs = WALL_TIMEOUT_MS - (Date.now() - startedAt) - RESPONSE_RESERVE_MS;
+    const remainingMs = wallTimeoutMs - (Date.now() - startedAt) - RESPONSE_RESERVE_MS;
     const repairTimeoutMs = Math.min(STRUCTURAL_REPAIR_TIMEOUT_MS, Math.max(0, remainingMs));
     if (repairTimeoutMs < MIN_STRUCTURAL_REPAIR_BUDGET_MS) return null;
 
@@ -2082,7 +2090,7 @@ export default async function handler(req, res) {
     if (isCarbonReconstruction && attempts.length >= 1) break;
     const model = models[index];
     const fallback = index > 0;
-    const remainingMs = WALL_TIMEOUT_MS - (Date.now() - startedAt) - RESPONSE_RESERVE_MS;
+    const remainingMs = wallTimeoutMs - (Date.now() - startedAt) - RESPONSE_RESERVE_MS;
     if (remainingMs <= 0) break;
     const singleSeatGemini4Runway = models.length === 1 && isGemini4FrontierModel(model);
     const timeoutMs = allocateKhonapolitAttemptTimeout({
@@ -2100,11 +2108,12 @@ export default async function handler(req, res) {
       : (isCarbonUnbound && index === 0 && model === 'gemini-4-carbon' ? 20000 : 0);
     const attemptStartedAt = Date.now();
     const result = await callGemini(model, packet, apertureReceipt, timeoutMs, {
-      // Multi-seat fair-share timeouts remain hard seat boundaries (streamGraceMs: 0).
-      // Single-seat Gemini 4 execution has no downstream seat to starve and may
-      // extend an actively authored stream up to providerWallDeadlineAt.
+      // Preserve fair-share initial windows for silent/failed seats. On the promoted
+      // human route, actual authored prose earns the remaining wall runway instead
+      // of being aborted merely to reserve another independent author.
       fallback,
       streamGraceMs: attemptStreamGraceMs,
+      activeAuthorRunway,
       captureNativeSse: nativeSseWitness,
       systemProsodyAblation,
       wholeFrameCompact,
@@ -2160,6 +2169,8 @@ export default async function handler(req, res) {
         parseErrors: Number.isInteger(result.parseErrors) ? result.parseErrors : 0,
         authoredTextChunkCount: result.authoredTextChunkCount || 0,
         streamGraceMs: result.streamGraceMs || 0,
+        effectiveTimeoutMs: timeoutMs + (result.streamGraceMs || 0),
+        authoredRunwayEnabled: activeAuthorRunway,
         ...(result.nativeSseEvidence ? { nativeSseEvidence: result.nativeSseEvidence } : {}),
         ...(result.nativeProgressStop ? { nativeProgressStop: result.nativeProgressStop } : {}),
         interrupted: result.streamInterrupted === true,
@@ -2210,7 +2221,7 @@ export default async function handler(req, res) {
         status: attempt.status,
         service503Count,
         alreadyWaitedMs: service503WaitedMs,
-        remainingMs: WALL_TIMEOUT_MS - (Date.now() - startedAt) - RESPONSE_RESERVE_MS,
+        remainingMs: wallTimeoutMs - (Date.now() - startedAt) - RESPONSE_RESERVE_MS,
         hasNextModel: !releaseCanary && index < models.length - 1,
         retryAfterMs: retryAfterSeconds(result.response) * 1000
       });
@@ -2223,7 +2234,7 @@ export default async function handler(req, res) {
 
     if (!result.response.ok && rateLimit?.observed && rateLimit.scope === 'shared') {
       const waitSeconds = Math.min(MAX_SHARED_RATE_RETRY_SECONDS, Number(rateLimit.retryAfterSeconds || 0));
-      const remainingAfterAttemptMs = WALL_TIMEOUT_MS - (Date.now() - startedAt) - RESPONSE_RESERVE_MS;
+      const remainingAfterAttemptMs = wallTimeoutMs - (Date.now() - startedAt) - RESPONSE_RESERVE_MS;
       if (
         !releaseCanary
         && !isCarbonReconstruction

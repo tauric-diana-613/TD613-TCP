@@ -4,7 +4,7 @@ export const MARROWLINE_EPISODE_CONTINUITY_VERSION = 'td613.marrowline.episode-c
 export const MARROWLINE_EPISODE_CLAIM_SCHEMA = 'td613.marrowline.episode-claim/v1';
 export const MARROWLINE_EPISODE_STREAM_SCHEMA = 'td613.marrowline.episode-stream/v1';
 export const MARROWLINE_EPISODE_STREAM_CONTENT_TYPE = 'application/x-ndjson; charset=utf-8';
-export const MARROWLINE_EPISODE_LEASE_MS = 240_000;
+export const MARROWLINE_EPISODE_LEASE_MS = 295_000;
 export const MARROWLINE_EPISODE_HARD_TTL_MS = 900_000;
 export const MARROWLINE_EPISODE_HEARTBEAT_MS = 5_000;
 export const MARROWLINE_EPISODE_MAX_ACTIVE_PER_IP = 2;

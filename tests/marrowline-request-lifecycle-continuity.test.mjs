@@ -429,7 +429,7 @@ test('Source & deployment invariants: preserves 11 API files, Carbon constitutio
   assert.equal(GEMINI_4_SINGLE_SEAT_STREAM_GRACE_MS, 40_000);
   assert.equal(GEMINI_4_SINGLE_SEAT_INITIAL_TIMEOUT_MS + GEMINI_4_SINGLE_SEAT_STREAM_GRACE_MS, 205_000);
   assert.equal(GEMINI_4_SINGLE_SEAT_UNARY_TIMEOUT_MS, 205_000);
-  assert.equal(MARROWLINE_EPISODE_LEASE_MS, 240_000);
+  assert.equal(MARROWLINE_EPISODE_LEASE_MS, 295_000);
   assert.equal(MARROWLINE_EPISODE_HARD_TTL_MS, 900_000);
 
   const terminalSource = fs.readFileSync(new URL('../app/dome-world/marrowline-terminal.js', import.meta.url), 'utf8');

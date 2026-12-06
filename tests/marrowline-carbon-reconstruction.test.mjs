@@ -53,6 +53,7 @@ import {
   resolveGeminiProviderPlan
 } from '../server/gemini-model-policy.js';
 import khonapolitHandler, {
+  MARROWLINE_UNBOUND_HUMAN_WALL_TIMEOUT_MS,
   GEMINI_4_SINGLE_SEAT_INITIAL_TIMEOUT_MS,
   GEMINI_4_SINGLE_SEAT_STREAM_GRACE_MS,
   GEMINI_4_SINGLE_SEAT_UNARY_TIMEOUT_MS,
@@ -660,9 +661,15 @@ test('Single-seat Gemini 4 completion runway restores 165s + 40s streamed and 20
   const vercelMaxDurationMs = Number(vercelConfig.functions?.['api/khonapolit.js']?.maxDuration || 0) * 1000;
   const clientTimeoutMs = Number(terminalSource.match(/KHONAPOLIT_CLIENT_REQUEST_TIMEOUT_MS\s*=\s*(\d+)/)?.[1] || 0);
 
-  // Infrastructure hierarchy: Vercel (300s) > Browser client (225s) > Server wall (210s) > Provider ceiling (205s)
+  // Infrastructure hierarchy: Vercel (300s) > browser (285s) > promoted human wall (270s); audition stays at 210s.
   assert.equal(vercelMaxDurationMs, 300000);
-  assert.equal(clientTimeoutMs, 225000);
+  assert.equal(clientTimeoutMs, 285000);
+  assert.equal(MARROWLINE_UNBOUND_HUMAN_WALL_TIMEOUT_MS, 270000);
+  const custodySource = fs.readFileSync(new URL('../server/marrowline-episode-continuity.js', import.meta.url), 'utf8');
+  const leaseMs = Number(custodySource.match(/MARROWLINE_EPISODE_LEASE_MS\s*=\s*([\d_]+)/)?.[1]?.replaceAll('_',''));
+  assert.ok(MARROWLINE_UNBOUND_HUMAN_WALL_TIMEOUT_MS < clientTimeoutMs && clientTimeoutMs < leaseMs && leaseMs < vercelMaxDurationMs);
+  assert.equal(marrowlineAuthoredStreamDeadlineMs({ initialTimeoutMs:125000, elapsedMs:32000, wallRemainingMs:233000, graceMs:20000, activeAuthorRunway:true }),265000);
+  assert.equal(marrowlineAuthoredStreamDeadlineMs({ initialTimeoutMs:125000, elapsedMs:32000, wallRemainingMs:233000, graceMs:20000 }),145000);
   assert.equal(GEMINI_4_SINGLE_SEAT_INITIAL_TIMEOUT_MS, 165000);
   assert.equal(GEMINI_4_SINGLE_SEAT_STREAM_GRACE_MS, 40000);
   assert.equal(GEMINI_4_SINGLE_SEAT_UNARY_TIMEOUT_MS, 205000);
@@ -843,9 +850,9 @@ test('Offline deterministic completion witnesses: continuation past 85s/165s, ST
   const fullExpectedText = khonapolitChunk1 + khonapolitChunk2 + botsChunk1 + botsChunk2;
   const fullExpectedSha256 = crypto.createHash('sha256').update(fullExpectedText, 'utf8').digest('hex');
 
-  // 1 & 2 & 6. Healthy Carbon SSE stream continues past old 85s cap AND past 165s initial window
-  // via +40s authored-stream grace, finishing cleanly at t=184s with STOP, 1 provider call, and exact bytes.
-  {
+  // Exercise both the historical single-seat audition and the promoted multi-seat human path.
+  // The latter must complete the first author's whole dual-voice transmission beyond 210s.
+  for (const promoted of [false, true]) {
     clearGeminiModelState();
     process.env.GEMINI_API_KEY = 'offline-runway-witness-key';
     const baseEpoch = 1_764_000_000_000;
@@ -889,7 +896,7 @@ test('Offline deterministic completion witnesses: continuation past 85s/165s, ST
                 candidates: [{ content: { parts: [{ text: 'Internal dramatic planning.', thought: true }] } }]
               }));
               assert.equal(clock.activeLongTimers().length, 1);
-              assert.equal(clock.activeLongTimers()[0].delayMs, 165000);
+              assert.equal(clock.activeLongTimers()[0].delayMs, promoted ? 125000 : 165000);
               return;
             }
             if (step === 2) {
@@ -913,7 +920,7 @@ test('Offline deterministic completion witnesses: continuation past 85s/165s, ST
             }
             if (step === 4) {
               // Crosses 165s initial ceiling at t=178s using authored-stream grace!
-              clock.advanceTo(baseEpoch + 178_000);
+              clock.advanceTo(baseEpoch + (promoted ? 248_000 : 178_000));
               assert.equal(options.signal.aborted, false, 'authored stream continues into 165s..205s grace window');
               controller.enqueue(sseChunk({
                 candidates: [{ content: { parts: [{ text: botsChunk2 }] } }]
@@ -921,7 +928,7 @@ test('Offline deterministic completion witnesses: continuation past 85s/165s, ST
               return;
             }
             // Separate terminal metadata-only STOP chunk at t=184s (< 205s wall)
-            clock.advanceTo(baseEpoch + 184_000);
+            clock.advanceTo(baseEpoch + (promoted ? 254_000 : 184_000));
             assert.equal(options.signal.aborted, false);
             controller.enqueue(sseChunk({
               candidates: [{ finishReason: 'STOP', content: { parts: [] } }],
@@ -942,7 +949,7 @@ test('Offline deterministic completion witnesses: continuation past 85s/165s, ST
           history: [],
           mode: 'issued-conjunction',
           waiveIssuance: true,
-          groveTrial: MARROWLINE_CARBON_RECONSTRUCTION_TRIAL_ID
+          groveTrial: promoted ? MARROWLINE_CARBON_UNBOUND_TRIAL_ID : MARROWLINE_CARBON_RECONSTRUCTION_TRIAL_ID
         }
       }, res));
 
@@ -950,21 +957,26 @@ test('Offline deterministic completion witnesses: continuation past 85s/165s, ST
       assert.deepEqual(generationCalls, ['gemini-4-carbon']);
       assert.equal(res.payload.gemini_consumption.call_count, 1);
       assert.ok(observedInitialTimer);
-      assert.equal(observedInitialTimer.delayMs, 165000);
+      assert.equal(observedInitialTimer.delayMs, promoted ? 125000 : 165000);
       assert.ok(observedExtendedTimer);
-      assert.equal(observedExtendedTimer.fireAt, baseEpoch + 205000);
+      assert.equal(observedExtendedTimer.fireAt, baseEpoch + (promoted ? 265000 : 205000));
       assert.equal(res.headers['X-TD613-Completion-State'], 'COMPLETE-STRUCTURAL');
       assert.equal(res.payload.receipt.provider.completion.complete, true);
       assert.equal(res.payload.receipt.provider.completion.reason, 'provider-stop-observed');
       assert.equal(res.payload.receipt.provider.attempts.length, 1);
-      assert.equal(res.payload.receipt.provider.attempts[0].timeoutMs, 165000);
-      assert.equal(res.payload.receipt.provider.attempts[0].providerStream.streamGraceMs, 40000);
-      assert.equal(res.payload.receipt.provider.attempts[0].elapsedMs, 184000);
+      assert.equal(res.payload.receipt.provider.attempts[0].timeoutMs, promoted ? 125000 : 165000);
+      assert.equal(res.payload.receipt.provider.attempts[0].providerStream.streamGraceMs, promoted ? 140000 : 40000);
+      assert.equal(res.payload.receipt.provider.attempts[0].elapsedMs, promoted ? 254000 : 184000);
       assert.equal(res.payload.text, fullExpectedText);
       assert.equal(res.payload.receipt.invocation.responseSha256, fullExpectedSha256);
-      assert.equal(res.payload.grove_trial.audition.initial_timeout_ms, 165000);
-      assert.equal(res.payload.grove_trial.audition.stream_grace_ms, 40000);
-      assert.equal(res.payload.grove_trial.audition.max_provider_runway_ms, 205000);
+      if (promoted) {
+        assert.equal(res.payload.grove_trial.wall_timeout_ms,270000);
+        assert.equal(res.payload.receipt.provider.attempts[0].providerStream.effectiveTimeoutMs,265000);
+      } else {
+        assert.equal(res.payload.grove_trial.audition.initial_timeout_ms, 165000);
+        assert.equal(res.payload.grove_trial.audition.stream_grace_ms, 40000);
+        assert.equal(res.payload.grove_trial.audition.max_provider_runway_ms, 205000);
+      }
     } finally {
       clock.restore();
     }
