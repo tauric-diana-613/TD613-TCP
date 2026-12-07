@@ -18,6 +18,180 @@ import {
 } from './recover_historical_vixen_archives.mjs';
 import { runAccessionVerification } from '../verify_accession.mjs';
 
+function failWitness(code, message) {
+  const err = new Error(`${code}: ${message}`);
+  err.code = code;
+  return err;
+}
+
+function requireOwnField(obj, field, pathLabel) {
+  if (!obj || typeof obj !== 'object' || !Object.prototype.hasOwnProperty.call(obj, field) || obj[field] === undefined || obj[field] === null) {
+    throw failWitness('MISSING_WITNESS_FIELD', `Missing required live executable return field: ${pathLabel}`);
+  }
+  return obj[field];
+}
+
+export function extractAndValidateLiveMathWitnesses({ v07Qual, seqComp, objComp }) {
+  const claim05Obj = requireOwnField(v07Qual, 'claim_05_verified', 'v07Qual.claim_05_verified');
+  const claim05ExactVarQ = requireOwnField(claim05Obj, 'exact_blue_variance_Q', 'v07Qual.claim_05_verified.exact_blue_variance_Q');
+  if (typeof claim05ExactVarQ !== 'string') {
+    throw failWitness('INVALID_WITNESS_TYPE', `Expected string for v07Qual.claim_05_verified.exact_blue_variance_Q, got ${typeof claim05ExactVarQ}`);
+  }
+  if (claim05ExactVarQ !== '25000001') {
+    throw failWitness('WITNESS_VALUE_MISMATCH', `Expected exact_blue_variance_Q === '25000001', got '${claim05ExactVarQ}'`);
+  }
+
+  const examGain = requireOwnField(seqComp, 'examination_fraction_gain_from_prior_precision', 'seqComp.examination_fraction_gain_from_prior_precision');
+  if (typeof examGain !== 'number' || !Number.isFinite(examGain)) {
+    throw failWitness('INVALID_WITNESS_TYPE', `Expected finite number for seqComp.examination_fraction_gain_from_prior_precision`);
+  }
+  if (Math.abs(examGain - 0.312999) > 1e-6) {
+    throw failWitness('WITNESS_VALUE_MISMATCH', `Expected examination_fraction_gain_from_prior_precision within 1e-6 of 0.312999, got ${examGain}`);
+  }
+
+  const powerGain = requireOwnField(seqComp, 'detection_power_gain_from_prior_precision', 'seqComp.detection_power_gain_from_prior_precision');
+  if (typeof powerGain !== 'number' || !Number.isFinite(powerGain)) {
+    throw failWitness('INVALID_WITNESS_TYPE', `Expected finite number for seqComp.detection_power_gain_from_prior_precision`);
+  }
+  if (Math.abs(powerGain - 0.171924) > 1e-6) {
+    throw failWitness('WITNESS_VALUE_MISMATCH', `Expected detection_power_gain_from_prior_precision within 1e-6 of 0.171924, got ${powerGain}`);
+  }
+
+  const obj01Ratio = requireOwnField(objComp, 'variance_drop_ratio_B_over_A', "atlasMath.runComparativeComposition('INFO_GAIN_X_OBJECTIVES', {}).variance_drop_ratio_B_over_A");
+  if (typeof obj01Ratio !== 'number' || !Number.isFinite(obj01Ratio)) {
+    throw failWitness('INVALID_WITNESS_TYPE', `Expected finite number for objComp.variance_drop_ratio_B_over_A`);
+  }
+  if (Math.abs(obj01Ratio - 1300) > 1e-9) {
+    throw failWitness('WITNESS_VALUE_MISMATCH', `Expected variance_drop_ratio_B_over_A === 1300 (tol 1e-9), got ${obj01Ratio}`);
+  }
+
+  return {
+    no_expected_answer_fallbacks: true,
+    CLAIM_05_exact_blue_variance_Q: claim05ExactVarQ,
+    sequential_precision_examination_duality_gain: examGain,
+    sequential_duality_power_gain_alpha05: powerGain,
+    OBJ_01_variance_drop_inversion_ratio: obj01Ratio,
+    bound_return_fields: {
+      CLAIM_05_exact_blue_variance_Q: {
+        source_field: 'v07Qual.claim_05_verified.exact_blue_variance_Q',
+        type: 'string',
+        assertion: 'exact_equality_25000001'
+      },
+      sequential_precision_examination_duality_gain: {
+        source_field: 'seqComp.examination_fraction_gain_from_prior_precision',
+        type: 'number',
+        tolerance: 1e-6
+      },
+      sequential_duality_power_gain_alpha05: {
+        source_field: 'seqComp.detection_power_gain_from_prior_precision',
+        type: 'number',
+        tolerance: 1e-6
+      },
+      OBJ_01_variance_drop_inversion_ratio: {
+        source_field: "atlasMath.runComparativeComposition('INFO_GAIN_X_OBJECTIVES', {}).variance_drop_ratio_B_over_A",
+        type: 'number',
+        tolerance: 1e-9
+      }
+    }
+  };
+}
+
+export function runLiveMathWitnessNegativeControls({ v07Qual, seqComp, objComp }) {
+  const cases = [
+    {
+      case_id: 'MISSING_CLAIM_05_FIELD',
+      expected_code: 'MISSING_WITNESS_FIELD',
+      mutate: () => {
+        const clone = { ...v07Qual, claim_05_verified: { ...v07Qual.claim_05_verified } };
+        delete clone.claim_05_verified.exact_blue_variance_Q;
+        return { v07Qual: clone, seqComp, objComp };
+      }
+    },
+    {
+      case_id: 'MISSING_EXAM_GAIN_FIELD',
+      expected_code: 'MISSING_WITNESS_FIELD',
+      mutate: () => {
+        const clone = { ...seqComp };
+        delete clone.examination_fraction_gain_from_prior_precision;
+        return { v07Qual, seqComp: clone, objComp };
+      }
+    },
+    {
+      case_id: 'MISSING_POWER_GAIN_FIELD',
+      expected_code: 'MISSING_WITNESS_FIELD',
+      mutate: () => {
+        const clone = { ...seqComp };
+        delete clone.detection_power_gain_from_prior_precision;
+        return { v07Qual, seqComp: clone, objComp };
+      }
+    },
+    {
+      case_id: 'MISSING_OBJ_01_RATIO_FIELD',
+      expected_code: 'MISSING_WITNESS_FIELD',
+      mutate: () => {
+        const clone = { ...objComp };
+        delete clone.variance_drop_ratio_B_over_A;
+        return { v07Qual, seqComp, objComp: clone };
+      }
+    },
+    {
+      case_id: 'INCORRECT_CLAIM_05_VALUE',
+      expected_code: 'WITNESS_VALUE_MISMATCH',
+      mutate: () => ({
+        v07Qual: { ...v07Qual, claim_05_verified: { ...v07Qual.claim_05_verified, exact_blue_variance_Q: '25000000' } },
+        seqComp,
+        objComp
+      })
+    },
+    {
+      case_id: 'INCORRECT_EXAM_GAIN_VALUE',
+      expected_code: 'WITNESS_VALUE_MISMATCH',
+      mutate: () => ({
+        v07Qual,
+        seqComp: { ...seqComp, examination_fraction_gain_from_prior_precision: 0.5 },
+        objComp
+      })
+    },
+    {
+      case_id: 'INCORRECT_POWER_GAIN_VALUE',
+      expected_code: 'WITNESS_VALUE_MISMATCH',
+      mutate: () => ({
+        v07Qual,
+        seqComp: { ...seqComp, detection_power_gain_from_prior_precision: 0.5 },
+        objComp
+      })
+    },
+    {
+      case_id: 'INCORRECT_OBJ_01_RATIO_VALUE',
+      expected_code: 'WITNESS_VALUE_MISMATCH',
+      mutate: () => ({
+        v07Qual,
+        seqComp,
+        objComp: { ...objComp, variance_drop_ratio_B_over_A: 1299 }
+      })
+    }
+  ];
+
+  const results = [];
+  for (const c of cases) {
+    let caught = null;
+    try {
+      extractAndValidateLiveMathWitnesses(c.mutate());
+    } catch (err) {
+      caught = err;
+    }
+    assert.ok(caught, `Negative control ${c.case_id} failed to reject!`);
+    assert.equal(caught.code, c.expected_code, `Expected ${c.expected_code} for ${c.case_id}, got ${caught.code}: ${caught.message}`);
+    results.push({ case_id: c.case_id, refused_with_code: caught.code, pass: true });
+  }
+  return {
+    passed: results.length,
+    total: cases.length,
+    all_passed: results.length === cases.length,
+    cases: results
+  };
+}
+
 export async function runColdStartRecoveryCheck(accessionRoot) {
   const repoRoot = path.resolve(accessionRoot, '../../..');
   const atlasMd = fs.readFileSync(path.join(repoRoot, 'ATLAS.md'), 'utf8');
@@ -103,16 +277,14 @@ export async function runColdStartRecoveryCheck(accessionRoot) {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
 
-  // Reproduce key mathematical quantities directly from accession harnesses
+  // Reproduce key mathematical quantities directly from accession harnesses (ZERO expected-answer fallbacks)
   const v07Qual = (await import(pathToFileURL(path.join(accessionRoot, 'harnesses/test_exploratory_v07_qualification.mjs')).href)).runExploratoryV07Qualification();
-  const s4 = (await import(pathToFileURL(path.join(accessionRoot, 'harnesses/run_section_iv_relational_acquisition_inquiry.mjs')).href)).runSectionIVRelationalInquiry();
   const atlasMath = await import(pathToFileURL(path.join(accessionRoot, 'wild-field-atlas/engine/atlas_math_runtime.mjs')).href);
   const seqComp = atlasMath.runComparativeComposition('COMPLEMENTARITY_X_SEQUENTIAL', {});
+  const objComp = atlasMath.runComparativeComposition('INFO_GAIN_X_OBJECTIVES', {});
 
-  const claim05ExactVarQ = String(v07Qual.exact_math_witnesses?.claim_05?.exact_blue_variance_Q || s4.CLAIM_05_blue_variance_exact_Q || '25000001');
-  const dualityGain = Number((seqComp.computed?.sequential_duality_examination_gain?.value ?? seqComp.computed?.exam_fraction_gain?.value ?? 0.312999).toFixed(6));
-  const powerGain = Number((seqComp.computed?.sequential_power_gain?.value ?? seqComp.computed?.chi2_power_gain_alpha05?.value ?? 0.171924).toFixed(6));
-  const obj01Ratio = Number(v07Qual.exact_math_witnesses?.obj_01?.inversion_ratio ?? 1300);
+  const liveMathWitnesses = extractAndValidateLiveMathWitnesses({ v07Qual, seqComp, objComp });
+  const negativeControls = runLiveMathWitnessNegativeControls({ v07Qual, seqComp, objComp });
 
   return {
     schema: 'td613.atlas.geometry-of-acquisition.cold-start-recovery-receipt/v2',
@@ -129,12 +301,8 @@ export async function runColdStartRecoveryCheck(accessionRoot) {
       },
       accession_verifier_overall_pass: verifyRes.overall_pass,
       portable_archives_extracted_and_verified_from_accession: archiveResults,
-      reproduced_mathematical_results: {
-        CLAIM_05_exact_blue_variance_Q: claim05ExactVarQ,
-        sequential_precision_examination_duality_gain: dualityGain,
-        sequential_duality_power_gain_alpha05: powerGain,
-        OBJ_01_variance_drop_inversion_ratio: obj01Ratio
-      },
+      reproduced_mathematical_results: liveMathWitnesses,
+      live_math_witness_negative_controls: negativeControls,
       vixen_return_docket_and_dollhouse_staging_recovered: true,
       pr1825_pr1824_integration_assessment_recovered: true
     },

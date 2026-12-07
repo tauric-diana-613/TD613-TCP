@@ -1,6 +1,6 @@
 {
   "schema": "td613.atlas.geometry-of-acquisition.historical-archive-recovery-receipt/v1",
-  "executed_at": "2026-12-07T11:06:37.504Z",
+  "executed_at": "2026-12-07T11:20:25.337Z",
   "platform": "win32",
   "node_version": "v26.7.0",
   "extraction_environment": "FRESH_OS_TEMP_DIRECTORY_OUTSIDE_REPO",

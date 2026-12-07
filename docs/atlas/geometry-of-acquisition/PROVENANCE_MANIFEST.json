@@ -4,10 +4,10 @@
   "repository": "tauric-diana-613/TD613-TCP",
   "accession_root": "docs/atlas/geometry-of-acquisition",
   "canonical_main_departure_commit": "414ebaf824eb58d0d173fc2acc0cf69ba14f9e50",
-  "generated_at": "2026-12-07T11:06:38.310Z",
+  "generated_at": "2026-12-07T11:20:26.241Z",
   "posix_paths_only": true,
   "total_payloads": 104,
-  "total_bytes": 23001908,
+  "total_bytes": 23008804,
   "raw_host_os_env_leaks": 0,
   "direct_local_filesystem_path_hits": 0,
   "nested_zip_user_profile_or_credential_hits": 0,
@@ -31,8 +31,8 @@
     },
     {
       "path": "harnesses/run_cold_start_recovery_check.mjs",
-      "bytes": 9006,
-      "sha256": "43afe1bff81f3bebbe668b77be63606fd6fc375f1c25f18681b7e9421021e5f6"
+      "bytes": 15253,
+      "sha256": "ff0039dc601b131866cd092fe2ed9e76ae881741fc445f1b81c3909a048f6806"
     },
     {
       "path": "harnesses/run_section_iv_relational_acquisition_inquiry.mjs",
@@ -297,12 +297,12 @@
     {
       "path": "receipts/HISTORICAL_ARCHIVE_RECOVERY_RECEIPT.json",
       "bytes": 2421,
-      "sha256": "5e137b9c7f7fdd06fef439deab888c1515af0fc01d6e2760c82b5126fc428822"
+      "sha256": "c7c213cc7f37b14b440882c765632130fa47c83146a35e8fbd0e92dfc6cb1105"
     },
     {
       "path": "receipts/HYGIENE_AND_CUSTODY_RECEIPT.json",
-      "bytes": 6040,
-      "sha256": "f7bca745d7b443341ccad75e97a1b7a49e34c1a37024c805868ab2285ffed408"
+      "bytes": 6253,
+      "sha256": "f1ec7feee76d5500417283774c20d00f87c4da0b500b936c87d7962eacd69c37"
     },
     {
       "path": "receipts/historical_exploratory_v02_advancement_receipt.json",
@@ -396,8 +396,8 @@
     },
     {
       "path": "transition/DEPENDENCY_GRAPH_AND_SEQUENCING_OPTIONS.md",
-      "bytes": 12801,
-      "sha256": "13313836e4f2e7dc4afe48ea26f86447df9782aebd261d52d529976a3f76493c"
+      "bytes": 12987,
+      "sha256": "b0ab29af4a2ae2c0a15de3bfe0897b5c29308105782f7354174c28d41e41045f"
     },
     {
       "path": "transition/ENGINEERING_DEPARTURE_AND_CURRENT_STATE.md",
@@ -406,8 +406,8 @@
     },
     {
       "path": "transition/PR1825_PR1824_INTEGRATION_ASSESSMENT.md",
-      "bytes": 5751,
-      "sha256": "cbbd12974663126842ed249dd8a1152ea32c60d5556754cf48a701449e073f0c"
+      "bytes": 5918,
+      "sha256": "0d1e19607a737c81842c5021ea74ec07242b236686afa1e32607497f15e9c308"
     },
     {
       "path": "transition/RECONCILED_VIXEN_C0_TO_C4_ARCHITECTURE.md",
@@ -416,8 +416,8 @@
     },
     {
       "path": "transition/TRANSITION_STAGING_DOSSIER.md",
-      "bytes": 12059,
-      "sha256": "3b54055d321b553d7c3f6b299de6cf64b02e4761d1ceae7f211c9995810ce963"
+      "bytes": 12142,
+      "sha256": "aec1bc5ec1c2f01f94bf144066c8b25edbc8308cc8a08252cbdbefb9396ffa73"
     },
     {
       "path": "transition/VIXEN_RETURN_DOCKET.md",

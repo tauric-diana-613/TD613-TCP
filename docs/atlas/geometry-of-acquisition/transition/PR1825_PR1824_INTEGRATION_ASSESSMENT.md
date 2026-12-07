@@ -31,7 +31,7 @@ Comparing PR `#1825` (`research/geometry-of-acquisition-atlas-accession`) agains
 
 - Tested `git merge-tree --write-tree` between PR `#1825` and `cb9808327e410167c61bf41a52dd419306d3da66` (PR `#1824`) against common base `414ebaf824eb58d0d173fc2acc0cf69ba14f9e50`:
   - **Exit Code:** `0` (**ZERO merge conflicts**, symmetric regardless of whether PR `#1825` or PR `#1824` merges to `main` first).
-  - *Note:* If PR `#1825` merges first via GitHub squash-merge, PR `#1824` stays mergeable cleanly on `main` without rebasing (or after a fast-forward/merge of `main`); conversely, if PR `#1824` merges first, PR `#1825` merges cleanly with zero conflicts. Neither PR needs to absorb any bytes from the other!
+  - *Note:* If PR `#1825` merges first via GitHub squash-merge, only the sanitized successor tree lands in the resulting commit on `main` and PR `#1824` stays mergeable cleanly on `main` without rebasing (note: squash-merge shapes `main`'s commit graph only and never erases previously published PR branch history such as `007657436`); conversely, if PR `#1824` merges first, PR `#1825` merges cleanly with zero conflicts. Neither PR needs to absorb any bytes from the other!
 
 ---
 

@@ -1,6 +1,6 @@
 {
   "schema": "td613.atlas.geometry-of-acquisition.hygiene-custody-receipt/v1",
-  "generated_at": "2026-12-07T11:06:37.827Z",
+  "generated_at": "2026-12-07T11:20:25.720Z",
   "audit_scope": "COMPLETE_ACCESSION_DIRECT_FILES_AND_ALL_FOUR_NESTED_ZIPS",
   "sanitization_ledger": "historical/HISTORICAL_SANITIZATION_LEDGER.json",
   "measured_summary": {
@@ -119,10 +119,10 @@
     {
       "tension_id": "CUSTODY-TENSION-02",
       "title": "Non-Force-Pushed PR #1825 Git Ancestry vs. Public Main Landing Tree",
-      "status": "SQUASH_MERGE_ADJUDICATION_NOTED",
+      "status": "PRESERVED_FOR_HUMAN_ADJUDICATION",
       "prior_commit_sha": "0076574366ba2e1b99f2608768fbd1c5a2fb605c",
       "measured_content": "Prior PR #1825 commit 007657436 contained zero raw host OS-account hits and zero credentials, but carried the 18 unsanitized historical .md documents bearing workstation profile-alias / brain / worktree path references prior to REENTRY-02 derivative separation.",
-      "custody_resolution": "Per TD613 non-rewritten forward-commit custody, PR #1825 advances with a clean forward successor commit replacing those 18 files with separately identified *.sanitized.md derivatives and a complete HISTORICAL_SANITIZATION_LEDGER.json. Under H-01, GitHub squash-merge lands only the sanitized successor tree onto canonical main."
+      "custody_resolution": "Per TD613 non-rewritten forward-commit custody, PR #1825 advances with forward successor commits replacing those 18 files with separately identified *.sanitized.md derivatives and HISTORICAL_SANITIZATION_LEDGER.json. Under H-01, GitHub squash-merge lands only the sanitized successor tree as a single commit onto canonical main and does NOT erase previously published Git or PR branch history (007657436 remains previously published Git history). Both CUSTODY-TENSION-01 and CUSTODY-TENSION-02 are retained for explicit human adjudication."
     }
   ]
 }
