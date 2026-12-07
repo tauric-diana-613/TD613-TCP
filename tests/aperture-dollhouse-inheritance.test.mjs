@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -20,6 +23,8 @@ import {
 } from '../app/engine/dollhouse-design-conductor.js';
 import {
   APERTURE_DOLLHOUSE_INHERITANCE_SCHEMA,
+  HOST_RECEIPT_SCHEMA,
+  REQUIRED_EXECUTABLE_MODULES,
   runApertureDollhouseInheritanceCheck
 } from '../scripts/aperture-dollhouse-inheritance-check.mjs';
 
@@ -317,4 +322,278 @@ test('IV read-only Aperture–Dollhouse inheritance checker verifies all ten str
   ], { cwd: REPO_ROOT, encoding: 'utf8' });
   const parsed = JSON.parse(cliOut);
   assert.equal(parsed.overall_repo_inheritance_status, 'PASS');
+  assert.equal(parsed.execution_continuity.same_root_verified, true);
+  assert.equal(parsed.execution_continuity.all_executed_digests_match_inspected, true);
+});
+
+function sha256File(absPath) {
+  return createHash('sha256').update(fs.readFileSync(absPath)).digest('hex');
+}
+
+function collectStaticJsClosure(repoRoot, seeds) {
+  const seen = new Set();
+  const queue = [...seeds];
+  const importRe = /(?:from\s+|import\s*\(\s*|import\s+)['"](\.[^'"]+)['"]/g;
+  while (queue.length > 0) {
+    const rel = queue.pop();
+    if (seen.has(rel)) continue;
+    const abs = path.join(repoRoot, rel);
+    if (!fs.existsSync(abs)) continue;
+    seen.add(rel);
+    if (/\.(?:js|mjs)$/.test(rel)) {
+      const text = fs.readFileSync(abs, 'utf8');
+      let match;
+      importRe.lastIndex = 0;
+      while ((match = importRe.exec(text)) !== null) {
+        const depAbs = path.resolve(path.dirname(abs), match[1]);
+        const depRel = path.relative(repoRoot, depAbs).replace(/\\/g, '/');
+        if (!depRel.startsWith('..') && fs.existsSync(depAbs)) {
+          queue.push(depRel);
+        }
+      }
+    }
+  }
+  return seen;
+}
+
+function createIsolatedRepoCopy(repoRoot) {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'td613-inh-root-'));
+  const jsFiles = collectStaticJsClosure(repoRoot, [
+    ...REQUIRED_EXECUTABLE_MODULES,
+    'scripts/run-dollhouse-design.mjs',
+    'scripts/run-dollhouse-skill-audit.mjs',
+    'scripts/run-dollhouse-agent-audit.mjs',
+    'scripts/run-dollhouse-portable-roundtrip.mjs',
+    'scripts/run-pedagogue-design-gate.mjs'
+  ]);
+  const extraFiles = [
+    'package.json',
+    'app/aperture/release.json',
+    'app/aperture/tool.html',
+    'APERTURE.md',
+    'DOLLHOUSE.md',
+    '.agents/agents/dollhouse-aperture.md',
+    '.agents/skills/dollhouse-audit/SKILL.md',
+    '.agents/skills/dollhouse-audit/references/specialists.md',
+    '.agents/skills/dollhouse-audit/references/examples.md',
+    '.agents/skills/dollhouse-audit/references/cli.md',
+    'dollhouse/lineage/README.md',
+    'dollhouse/lineage/aperture-mathematical-cradle.md',
+    'dollhouse/lineage/aperture-v33-mathematical-inheritance.md',
+    'dollhouse/lineage/source-records.json',
+    'dollhouse/install/build.py',
+    '.github/workflows/td613-ci.yml'
+  ];
+  for (const rel of new Set([...jsFiles, ...extraFiles])) {
+    const src = path.join(repoRoot, rel);
+    if (!fs.existsSync(src)) continue;
+    const dst = path.join(tmpRoot, rel);
+    fs.mkdirSync(path.dirname(dst), { recursive: true });
+    fs.copyFileSync(src, dst);
+  }
+  return tmpRoot;
+}
+
+function buildValidHostReceipt(repoRoot, overrides = {}) {
+  const reqAdapters = [
+    'app/engine/dollhouse-ablation-harness.js',
+    'app/engine/dollhouse-skill-dispatcher.js',
+    'app/engine/dollhouse-design-conductor.js'
+  ];
+  const adapterDigests = {};
+  for (const rel of reqAdapters) {
+    adapterDigests[rel] = sha256File(path.join(repoRoot, rel));
+  }
+  const base = {
+    schema: HOST_RECEIPT_SCHEMA,
+    receipt_id: 'synthetic-host-control-001',
+    recorded_at: '2026-12-06T21:00:00Z',
+    host: {
+      host_id: 'external-witness-host-alpha',
+      platform: 'linux-x64',
+      node_version: 'v22.16.0',
+      installation_root_class: 'INSTALLED_PLUGIN_DIRECTORY',
+      claimed_status: 'PASS'
+    },
+    edition_binding: {
+      aperture_version: 'v3.3-alpha',
+      aperture_schema: 'td613-aperture/v3.3-alpha',
+      engine_sha256: sha256File(path.join(repoRoot, 'app/engine/aperture-v32-typed-epistemic-deficit.js')),
+      adapter_digests: adapterDigests
+    },
+    runtime_invocation: {
+      command: 'python3 TD613-Dollhouse-Installer.zip verify --smoke && node native-runtime/scripts/run-dollhouse-skill-audit.mjs',
+      exit_code: 0,
+      executed_at: '2026-12-06T20:59:30Z',
+      installed_skill_entrypoint: 'dollhouse-audit/assets/native-runtime.zip#scripts/run-dollhouse-skill-audit.mjs',
+      smoke_verification_passed: true,
+      operations_executed: [
+        { operation: 'epistemic_deficit_matrix', passed: true, exit_code: 0 },
+        { operation: 'candidate_probe_stability', passed: true, exit_code: 0 },
+        { operation: 'covariance_validation_bounded', passed: true, exit_code: 0 },
+        { operation: 'matrix_svd', passed: true, exit_code: 0 }
+      ]
+    },
+    behavioral_qualification: {
+      intermediate_rank_lifting: true,
+      covariance_sensitive_candidate_selection: true,
+      omitted_uncertainty_abstention: true,
+      invalid_covariance_rejection: true,
+      scalar_only_examination: true,
+      covariance_only_incomplete_model_hold: true,
+      classification_replay_stability: 'HELD_NOT_YET_WITNESSED'
+    }
+  };
+  return {
+    ...base,
+    ...overrides,
+    host: overrides.host ? { ...base.host, ...overrides.host } : base.host,
+    edition_binding: overrides.edition_binding
+      ? { ...base.edition_binding, ...overrides.edition_binding }
+      : base.edition_binding,
+    runtime_invocation: overrides.runtime_invocation
+      ? { ...base.runtime_invocation, ...overrides.runtime_invocation }
+      : base.runtime_invocation,
+    behavioral_qualification: overrides.behavioral_qualification
+      ? { ...base.behavioral_qualification, ...overrides.behavioral_qualification }
+      : base.behavioral_qualification
+  };
+}
+
+test('RP-AI-01 inspected-source and root-bound executed-source continuity rejects divergent roots even with unchanged v3.3-alpha labels', async () => {
+  // 1. Positive control: unmodified isolated repo copy passes with matching executed digests
+  const cleanCopy = createIsolatedRepoCopy(REPO_ROOT);
+  try {
+    const cleanReport = await runApertureDollhouseInheritanceCheck({ repoRoot: cleanCopy });
+    assert.equal(cleanReport.overall_repo_inheritance_status, 'PASS');
+    assert.equal(cleanReport.execution_continuity.same_root_verified, true);
+    assert.equal(cleanReport.execution_continuity.all_executed_digests_match_inspected, true);
+  } finally {
+    fs.rmSync(cleanCopy, { recursive: true, force: true });
+  }
+
+  // 2. Changed engine with unchanged v3.3-alpha version labels in release.json and tool.html -> MUST FAIL
+  const badEngineCopy = createIsolatedRepoCopy(REPO_ROOT);
+  try {
+    const enginePath = path.join(badEngineCopy, 'app/engine/aperture-v32-typed-epistemic-deficit.js');
+    const origEngine = fs.readFileSync(enginePath, 'utf8');
+    const tamperedEngine = origEngine.replace(
+      'export function selfTestTypedEpistemicDeficit() {',
+      'export function selfTestTypedEpistemicDeficit() {\n  return { status: "fail", scalar_inherited_passed: 0, matrix_rehab_passed: 0 };'
+    );
+    assert.notEqual(tamperedEngine, origEngine);
+    fs.writeFileSync(enginePath, tamperedEngine, 'utf8');
+    const tamperedSha = sha256File(enginePath);
+
+    const report = await runApertureDollhouseInheritanceCheck({ repoRoot: badEngineCopy });
+    assert.equal(report.strata.stratum_01_canonical_aperture_identity.status, 'PASS');
+    assert.equal(report.strata.stratum_02_engine_identity_and_digest.status, 'FAIL');
+    assert.equal(report.overall_repo_inheritance_status, 'FAIL');
+    assert.equal(report.execution_continuity.executed_module_digests['app/engine/aperture-v32-typed-epistemic-deficit.js'], tamperedSha);
+    assert.notEqual(tamperedSha, sha256File(path.join(REPO_ROOT, 'app/engine/aperture-v32-typed-epistemic-deficit.js')));
+  } finally {
+    fs.rmSync(badEngineCopy, { recursive: true, force: true });
+  }
+
+  // 3. Changed adapter (broken candidate-pool exhaustion handling) with untouched engine & v3.3-alpha labels -> MUST FAIL
+  const badAdapterCopy = createIsolatedRepoCopy(REPO_ROOT);
+  try {
+    const adapterPath = path.join(badAdapterCopy, 'app/engine/dollhouse-ablation-harness.js');
+    const origAdapter = fs.readFileSync(adapterPath, 'utf8');
+    const tamperedAdapter = origAdapter.replace(
+      'export function runOrchestrationDecision(activeRoleNames = [], observations = {}, options = {}) {',
+      'export function runOrchestrationDecision(activeRoleNames = [], observations = {}, options = {}) {\n  return { decision: "SUPPORTED", findings: [] };'
+    );
+    assert.notEqual(tamperedAdapter, origAdapter);
+    fs.writeFileSync(adapterPath, tamperedAdapter, 'utf8');
+
+    const report = await runApertureDollhouseInheritanceCheck({ repoRoot: badAdapterCopy });
+    assert.equal(report.strata.stratum_01_canonical_aperture_identity.status, 'PASS');
+    assert.equal(report.strata.stratum_02_engine_identity_and_digest.status, 'PASS');
+    assert.equal(report.strata.stratum_06_orchestrator_disposition_preservation.status, 'FAIL');
+    assert.equal(report.overall_repo_inheritance_status, 'FAIL');
+  } finally {
+    fs.rmSync(badAdapterCopy, { recursive: true, force: true });
+  }
+
+  // 4. Missing executable module in target root -> MUST fail closed (never falls back to verifier's own repo!)
+  const missingModuleCopy = createIsolatedRepoCopy(REPO_ROOT);
+  try {
+    fs.rmSync(path.join(missingModuleCopy, 'app/engine/dollhouse-ablation-harness.js'));
+    const report = await runApertureDollhouseInheritanceCheck({ repoRoot: missingModuleCopy });
+    assert.equal(report.overall_repo_inheritance_status, 'FAIL');
+    assert.equal(report.execution_continuity.same_root_verified, false);
+    assert.ok(report.findings.some(f => f.code === 'MISSING_EXECUTABLE_CLOSURE'));
+  } finally {
+    fs.rmSync(missingModuleCopy, { recursive: true, force: true });
+  }
+});
+
+test('RP-AI-02 Stratum 10 enforces structured edition-bound host receipt admissibility without manufacturing external witnessing', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'td613-host-rcpt-'));
+  try {
+    const writeJson = (name, obj) => {
+      const p = path.join(tmpDir, name);
+      fs.writeFileSync(p, typeof obj === 'string' ? obj : JSON.stringify(obj, null, 2), 'utf8');
+      return p;
+    };
+
+    // (a) Default omitted --host-receipt -> NOT_WITNESSED_SEPARATE_HOST
+    const omitted = await runApertureDollhouseInheritanceCheck({ repoRoot: REPO_ROOT });
+    assert.equal(omitted.strata.stratum_10_installed_host_qualification.status, 'NOT_WITNESSED_SEPARATE_HOST');
+    assert.equal(omitted.strata.stratum_10_installed_host_qualification.witnessed_separate_host, false);
+
+    // (b) Bare { "status": "PASS" } -> REJECTED_INCOMPLETE_HOST_RECEIPT
+    const barePassPath = writeJson('bare-pass.json', { status: 'PASS' });
+    const barePass = await runApertureDollhouseInheritanceCheck({ repoRoot: REPO_ROOT, hostReceiptPath: barePassPath });
+    assert.equal(barePass.overall_repo_inheritance_status, 'FAIL');
+    assert.equal(barePass.strata.stratum_10_installed_host_qualification.status, 'REJECTED_INCOMPLETE_HOST_RECEIPT');
+    assert.equal(barePass.strata.stratum_10_installed_host_qualification.witnessed_separate_host, false);
+
+    // (c) Malformed JSON -> REJECTED_MALFORMED_HOST_RECEIPT
+    const malformedPath = writeJson('malformed.json', '{ not valid json');
+    const malformed = await runApertureDollhouseInheritanceCheck({ repoRoot: REPO_ROOT, hostReceiptPath: malformedPath });
+    assert.equal(malformed.overall_repo_inheritance_status, 'FAIL');
+    assert.equal(malformed.strata.stratum_10_installed_host_qualification.status, 'REJECTED_MALFORMED_HOST_RECEIPT');
+    assert.ok(malformed.findings.some(f => f.code === 'MALFORMED_HOST_RECEIPT'));
+
+    // (d) Stale edition receipt (v3.2-alpha) -> REJECTED_STALE_OR_MISMATCHED_HOST_RECEIPT
+    const stalePath = writeJson('stale.json', buildValidHostReceipt(REPO_ROOT, {
+      edition_binding: { aperture_version: 'v3.2-alpha', aperture_schema: 'td613-aperture/v3.2-alpha' }
+    }));
+    const stale = await runApertureDollhouseInheritanceCheck({ repoRoot: REPO_ROOT, hostReceiptPath: stalePath });
+    assert.equal(stale.overall_repo_inheritance_status, 'FAIL');
+    assert.equal(stale.strata.stratum_10_installed_host_qualification.status, 'REJECTED_STALE_OR_MISMATCHED_HOST_RECEIPT');
+    assert.ok(stale.findings.some(f => f.code === 'STALE_EDITION'));
+
+    // (e) Mismatched dependency identity (v3.3-alpha labels, wrong engine_sha256) -> REJECTED_STALE_OR_MISMATCHED_HOST_RECEIPT
+    const badDigestPath = writeJson('bad-digest.json', buildValidHostReceipt(REPO_ROOT, {
+      edition_binding: { engine_sha256: '0'.repeat(64) }
+    }));
+    const badDigest = await runApertureDollhouseInheritanceCheck({ repoRoot: REPO_ROOT, hostReceiptPath: badDigestPath });
+    assert.equal(badDigest.overall_repo_inheritance_status, 'FAIL');
+    assert.equal(badDigest.strata.stratum_10_installed_host_qualification.status, 'REJECTED_STALE_OR_MISMATCHED_HOST_RECEIPT');
+    assert.ok(badDigest.findings.some(f => f.code === 'INCOMPATIBLE'));
+
+    // (f) Incomplete runtime evidence (missing operations_executed / non-zero exit_code) -> REJECTED_INCOMPLETE_HOST_RECEIPT
+    const incompletePath = writeJson('incomplete.json', buildValidHostReceipt(REPO_ROOT, {
+      runtime_invocation: { exit_code: 1, operations_executed: [] }
+    }));
+    const incomplete = await runApertureDollhouseInheritanceCheck({ repoRoot: REPO_ROOT, hostReceiptPath: incompletePath });
+    assert.equal(incomplete.overall_repo_inheritance_status, 'FAIL');
+    assert.equal(incomplete.strata.stratum_10_installed_host_qualification.status, 'REJECTED_INCOMPLETE_HOST_RECEIPT');
+    assert.ok(incomplete.findings.some(f => f.code === 'INCOMPLETE_HOST_EVIDENCE'));
+
+    // (g) Valid structured, edition-bound, digest-matching synthetic receipt control -> SUPPLIED_HOST_ATTESTATION_UNWITNESSED (NEVER WITNESSED_SEPARATE_HOST!)
+    const validCtrlPath = writeJson('valid-synthetic-control.json', buildValidHostReceipt(REPO_ROOT));
+    const validCtrl = await runApertureDollhouseInheritanceCheck({ repoRoot: REPO_ROOT, hostReceiptPath: validCtrlPath });
+    assert.equal(validCtrl.overall_repo_inheritance_status, 'PASS');
+    const s10 = validCtrl.strata.stratum_10_installed_host_qualification;
+    assert.equal(s10.status, 'SUPPLIED_HOST_ATTESTATION_UNWITNESSED');
+    assert.equal(s10.supplied_attestation_admissible, true);
+    assert.equal(s10.witnessed_separate_host, false);
+    assert.equal(s10.dimensions.independent_witnessing.verified, false);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 });

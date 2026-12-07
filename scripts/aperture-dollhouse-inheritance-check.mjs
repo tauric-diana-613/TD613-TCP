@@ -4,58 +4,312 @@
  *
  * Audits ten distinct evidentiary strata without collapsing matching imports,
  * version labels, digests, distribution builds, or separate-host executions.
- * Performs strictly read-only inspection and live bounded engine execution.
+ * Performs strictly read-only inspection and root-bound live bounded engine execution.
  * Grants zero merge, release, deployment, or empirical-origin authority.
  */
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
-import { inflateRawSync } from 'node:zlib';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { inflateRawSync } from 'node:zlib';
 
-import {
-  APERTURE_V33_CANDIDATE_VERSION,
-  APERTURE_V33_CANDIDATE_SCHEMA,
-  APERTURE_V32_REPLAY_STABILITY,
-  auditTypedEpistemicDeficit,
-  evaluateCandidateProbeStability,
-  validateCovarianceMatrix,
-  selfTestTypedEpistemicDeficit
-} from '../app/engine/aperture-v32-typed-epistemic-deficit.js';
-import {
-  executeSpecialistRole,
-  runOrchestrationDecision
-} from '../app/engine/dollhouse-ablation-harness.js';
-import { runDollhouseSkillAudit } from '../app/engine/dollhouse-skill-dispatcher.js';
-import {
-  auditDollhouseWitnessPlan,
-  DOLLHOUSE_WITNESS_PLAN_SCHEMA
-} from '../app/engine/dollhouse-witness-plan.js';
-import {
-  AVAILABLE_INSTRUMENTS,
-  DESIGN_APERTURE_INHERITANCE_BOUNDARY
-} from '../app/engine/dollhouse-design-conductor.js';
-import {
-  DOLLHOUSE_KIT_ENTRYPOINTS,
-  DOLLHOUSE_NATIVE_SKILL_ENTRYPOINTS
-} from './export-dollhouse.mjs';
-
-const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const APERTURE_DOLLHOUSE_INHERITANCE_SCHEMA = 'td613.aperture-dollhouse.inheritance-check/v1';
+export const HOST_RECEIPT_SCHEMA = 'td613.dollhouse.installed-host-qualification-receipt/v1';
+
+const EXPECTED_APERTURE_VERSION = 'v3.3-alpha';
+const EXPECTED_APERTURE_SCHEMA = 'td613-aperture/v3.3-alpha';
+const EXPECTED_REPLAY_STABILITY = 'HELD_NOT_YET_WITNESSED';
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+
+export const REQUIRED_EXECUTABLE_MODULES = Object.freeze([
+  'app/engine/aperture-v32-typed-epistemic-deficit.js',
+  'app/engine/dollhouse-ablation-harness.js',
+  'app/engine/dollhouse-skill-dispatcher.js',
+  'app/engine/dollhouse-witness-plan.js',
+  'app/engine/dollhouse-design-conductor.js',
+  'scripts/export-dollhouse.mjs'
+]);
+
+const REQUIRED_HOST_OPERATIONS = Object.freeze([
+  'epistemic_deficit_matrix',
+  'candidate_probe_stability',
+  'covariance_validation_bounded',
+  'matrix_svd'
+]);
+
+const REQUIRED_HOST_BEHAVIORAL_CHECKS = Object.freeze([
+  'intermediate_rank_lifting',
+  'covariance_sensitive_candidate_selection',
+  'omitted_uncertainty_abstention',
+  'invalid_covariance_rejection',
+  'scalar_only_examination',
+  'covariance_only_incomplete_model_hold'
+]);
+
+const KEY_INHERITANCE_PATHS = Object.freeze([
+  'app/engine/aperture-v32-typed-epistemic-deficit.js',
+  'app/engine/dollhouse-ablation-harness.js',
+  'app/engine/dollhouse-skill-dispatcher.js',
+  'app/engine/dollhouse-witness-plan.js',
+  'app/engine/dollhouse-design-conductor.js',
+  'dollhouse/lineage/aperture-v33-mathematical-inheritance.md'
+]);
+
+const ROOT_BOUND_PROBE_SCRIPT = `
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const targetRoot = path.resolve(process.argv[1]);
+const targetRootRealpath = realpathSync(targetRoot);
+const requiredModules = JSON.parse(process.argv[2]);
+
+function isInsideRoot(rootReal, targetReal) {
+  const rel = path.relative(rootReal, targetReal);
+  return rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel);
+}
+
+const executedModuleDigests = {};
+const moduleUrls = {};
+for (const rel of requiredModules) {
+  const abs = path.resolve(targetRoot, rel);
+  if (!existsSync(abs)) {
+    process.stdout.write(JSON.stringify({
+      ok: false,
+      error_code: 'MISSING_EXECUTABLE_CLOSURE',
+      error_message: 'Missing required executable module: ' + rel,
+      executed_repo_root_realpath: targetRootRealpath,
+      executed_module_digests: executedModuleDigests
+    }));
+    process.exit(0);
+  }
+  const realAbs = realpathSync(abs);
+  if (!isInsideRoot(targetRootRealpath, realAbs)) {
+    process.stdout.write(JSON.stringify({
+      ok: false,
+      error_code: 'PATH_ESCAPE',
+      error_message: 'Module escapes target repoRoot: ' + rel,
+      executed_repo_root_realpath: targetRootRealpath,
+      executed_module_digests: executedModuleDigests
+    }));
+    process.exit(0);
+  }
+  const bytes = readFileSync(realAbs);
+  executedModuleDigests[rel] = createHash('sha256').update(bytes).digest('hex');
+  moduleUrls[rel] = pathToFileURL(realAbs).href;
+}
+
+try {
+  const engine = await import(moduleUrls['app/engine/aperture-v32-typed-epistemic-deficit.js']);
+  const ablation = await import(moduleUrls['app/engine/dollhouse-ablation-harness.js']);
+  const dispatcher = await import(moduleUrls['app/engine/dollhouse-skill-dispatcher.js']);
+  const witness = await import(moduleUrls['app/engine/dollhouse-witness-plan.js']);
+  const conductor = await import(moduleUrls['app/engine/dollhouse-design-conductor.js']);
+  const exporter = await import(moduleUrls['scripts/export-dollhouse.mjs']);
+
+  const selfTest = engine.selfTestTypedEpistemicDeficit();
+
+  const callProbe = await dispatcher.runDollhouseSkillAudit({
+    source_revision: 'WORKING_TREE_UNCOMMITTED',
+    task_scope: 'INHERITANCE_CALLABILITY_PROBE',
+    roles: ['APERTURE'],
+    include_orchestrator: true,
+    evidence_class: 'SYNTHETIC_TEST_FIXTURE',
+    domain_inputs: {
+      APERTURE: {
+        current_operator: [[1, 0]],
+        candidate_probes: [[0, 1], [1, 1]],
+        covariance_space: 'OBSERVATION_NOISE',
+        observation_noise_covariance: [[1, 0.9], [0.9, 1]],
+        uncertainty_status: 'VALID_DECLARED',
+        sigma_min_floor: 0.1,
+        condition_number_ceiling: 10
+      }
+    }
+  });
+  const covOnlyProbe = await dispatcher.runDollhouseSkillAudit({
+    source_revision: 'WORKING_TREE_UNCOMMITTED',
+    task_scope: 'INHERITANCE_COV_ONLY_PROBE',
+    roles: ['APERTURE'],
+    include_orchestrator: true,
+    evidence_class: 'SYNTHETIC_TEST_FIXTURE',
+    domain_inputs: {
+      APERTURE: {
+        covariance_validation: { covariance_matrix: [[1, 0], [0, 1]], expected_dimension: 2 }
+      }
+    }
+  });
+  const svdProbe = await dispatcher.runDollhouseSkillAudit({
+    source_revision: 'WORKING_TREE_UNCOMMITTED',
+    task_scope: 'INHERITANCE_SVD_PROBE',
+    roles: ['APERTURE'],
+    include_orchestrator: true,
+    evidence_class: 'SYNTHETIC_TEST_FIXTURE',
+    domain_inputs: { APERTURE: { matrix: [[1, 0], [0, 1]] } }
+  });
+
+  const b1 = ablation.executeSpecialistRole('APERTURE', {
+    current_operator: [[1, 1, 1], [1, 1, 1]],
+    candidate_probes: [[1, 1, 1], [1, -1, 0], [1, 1, -2]],
+    uncertainty_status: 'VALID_DECLARED',
+    sigma_min_floor: 0.1,
+    condition_number_ceiling: 10
+  });
+  const b3 = ablation.executeSpecialistRole('APERTURE', {
+    current_operator: [[1, 0], [0, 1]]
+  });
+  const b4 = ablation.executeSpecialistRole('APERTURE', {
+    current_operator: [[1, 0]],
+    candidate_probes: [[0, 1]],
+    noise_covariance: [[1, 2], [2, 1]],
+    uncertainty_status: 'VALID_DECLARED'
+  });
+  const b5 = ablation.executeSpecialistRole('APERTURE', {
+    latent_dimension: 2,
+    current_rank: 2,
+    sigma_min: 1.0,
+    condition_number: 1.0,
+    sigma_min_floor: 0.25,
+    condition_number_ceiling: 10,
+    uncertainty_status: 'VALID_DECLARED'
+  });
+  const b6 = ablation.executeSpecialistRole('APERTURE', {
+    covariance_matrix: [[1, 0], [0, 1]]
+  });
+
+  const orchFailPool = ablation.runOrchestrationDecision(['APERTURE'], {
+    APERTURE: {
+      current_operator: [[1, 0]],
+      candidate_probes: [[1, 1e-5], [2, 0]],
+      uncertainty_status: 'VALID_DECLARED',
+      sigma_min_floor: 1e-3,
+      condition_number_ceiling: 1e3
+    }
+  });
+  const orchEmptyPool = ablation.runOrchestrationDecision(['APERTURE'], {
+    APERTURE: {
+      current_operator: [[1, 0]],
+      candidate_probes: [],
+      uncertainty_status: 'VALID_DECLARED',
+      sigma_min_floor: 1e-3,
+      condition_number_ceiling: 1e3
+    }
+  });
+  const orchAskNothingRedundant = ablation.runOrchestrationDecision(['APERTURE'], {
+    APERTURE: {
+      current_operator: [[1, 0], [0, 1]],
+      candidate_probes: [[2, 0]],
+      uncertainty_status: 'VALID_DECLARED',
+      sigma_min_floor: 1e-3,
+      condition_number_ceiling: 1e3
+    }
+  });
+
+  const witnessReceipt = witness.auditDollhouseWitnessPlan({
+    schema: witness.DOLLHOUSE_WITNESS_PLAN_SCHEMA,
+    source_revision: 'a'.repeat(40),
+    execution: false,
+    claims: [{
+      id: 'inheritance-check-nullity-2',
+      claim_class: 'INVERSE_MEASUREMENT_DESIGN',
+      statement: 'Intermediate rank-lifting probe preserves v3.3-alpha metrics in witness plan.',
+      extent: 'DECLARED_SCOPE_ONLY',
+      observation_scope: { description: '3D glare operator', objects: ['x1', 'x2', 'x3'], bounded: true },
+      instrument: { id: 'aperture-v33', description: 'Aperture v3.3-alpha evaluator' },
+      evidence_class: 'OFFLINE_TEST',
+      positive_witness: { description: 'Intermediate lift probe [1,1,-2]', artifact_refs: ['fixture:lift'] },
+      hostile_counterexample: { description: 'Redundant probe [1,1,1]', artifact_refs: ['fixture:redundant'] },
+      unresolved_alternatives: ['UNIDENTIFIABLE_WIDENING'],
+      required_next_observation: null,
+      numerical_deficit_input: {
+        current_operator: [[1, 1, 1], [1, 1, 1]],
+        candidate_probes: [[1, 1, 1], [1, -1, 0], [1, 1, -2]],
+        uncertainty_status: 'VALID_DECLARED',
+        sigma_min_floor: 0.1,
+        condition_number_ceiling: 10
+      }
+    }]
+  });
+  const wm = witnessReceipt.claims[0]?.aperture_v33_metrics || null;
+
+  process.stdout.write(JSON.stringify({
+    ok: true,
+    executed_repo_root_realpath: targetRootRealpath,
+    executed_module_digests: executedModuleDigests,
+    engine_meta: {
+      candidate_version: engine.APERTURE_V33_CANDIDATE_VERSION ?? null,
+      candidate_schema: engine.APERTURE_V33_CANDIDATE_SCHEMA ?? null,
+      replay_stability: engine.APERTURE_V32_REPLAY_STABILITY ?? null
+    },
+    self_test: selfTest,
+    design_conductor: {
+      phasonic_lineage: conductor.AVAILABLE_INSTRUMENTS?.PHASONIC_COUNTERPOINT?.lineage ?? null,
+      boundary: conductor.DESIGN_APERTURE_INHERITANCE_BOUNDARY ?? null
+    },
+    exporter_entrypoints: {
+      kit: exporter.DOLLHOUSE_KIT_ENTRYPOINTS ?? [],
+      native_skill: exporter.DOLLHOUSE_NATIVE_SKILL_ENTRYPOINTS ?? []
+    },
+    call_probe: callProbe.machine_receipt.specialist_findings.find(f => f.role === 'APERTURE') || null,
+    cov_only_probe: covOnlyProbe.machine_receipt.specialist_findings.find(f => f.role === 'APERTURE') || null,
+    svd_probe: svdProbe.machine_receipt.specialist_findings.find(f => f.role === 'APERTURE') || null,
+    behavioral: { b1, b3, b4, b5, b6 },
+    orchestrator: { orchFailPool, orchEmptyPool, orchAskNothingRedundant },
+    witness_metrics: wm ? {
+      ...wm,
+      full_space_condition_number_is_positive_infinity: wm.full_space_condition_number === Infinity
+    } : null
+  }));
+} catch (err) {
+  process.stdout.write(JSON.stringify({
+    ok: false,
+    error_code: 'RUNTIME_PROBE_ERROR',
+    error_message: err instanceof Error ? err.message : String(err),
+    executed_repo_root_realpath: targetRootRealpath,
+    executed_module_digests: executedModuleDigests
+  }));
+}
+`;
 
 function sha256Bytes(bytes) {
   return createHash('sha256').update(bytes).digest('hex');
 }
 
+function isPlainObject(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function isNonEmptyString(value) {
+  return typeof value === 'string' && value.trim().length > 0;
+}
+
+function isValidSha256Hex(value) {
+  return typeof value === 'string' && /^[a-f0-9]{64}$/i.test(value);
+}
+
+function isValidIsoTimestamp(value) {
+  if (!isNonEmptyString(value)) return false;
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) && /^\d{4}-\d{2}-\d{2}T/.test(value);
+}
+
+function isInsideRoot(rootReal, targetReal) {
+  const rel = path.relative(rootReal, targetReal);
+  return rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel);
+}
+
 function readRepoFile(repoRoot, relPath) {
   const abs = path.join(repoRoot, relPath);
-  if (!existsSync(abs)) return { exists: false, bytes: null, text: null, sha256: null };
+  if (!existsSync(abs)) return { exists: false, bytes: null, text: null, sha256: null, realpath: null };
   const bytes = readFileSync(abs);
   return {
     exists: true,
     bytes: bytes.length,
     text: bytes.toString('utf8'),
-    sha256: sha256Bytes(bytes)
+    sha256: sha256Bytes(bytes),
+    realpath: realpathSync(abs)
   };
 }
 
@@ -140,21 +394,360 @@ function inspectZipEntries(zipPath, targetFiles) {
   return out;
 }
 
-const KEY_INHERITANCE_PATHS = Object.freeze([
-  'app/engine/aperture-v32-typed-epistemic-deficit.js',
-  'app/engine/dollhouse-ablation-harness.js',
-  'app/engine/dollhouse-skill-dispatcher.js',
-  'app/engine/dollhouse-witness-plan.js',
-  'app/engine/dollhouse-design-conductor.js',
-  'dollhouse/lineage/aperture-v33-mathematical-inheritance.md'
-]);
+function executeRootBoundProbe(repoRoot) {
+  try {
+    const stdout = execFileSync(
+      process.execPath,
+      ['--input-type=module', '-e', ROOT_BOUND_PROBE_SCRIPT, repoRoot, JSON.stringify(REQUIRED_EXECUTABLE_MODULES)],
+      { cwd: repoRoot, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 }
+    );
+    return JSON.parse(stdout);
+  } catch (err) {
+    const rawOut = typeof err?.stdout === 'string' ? err.stdout.trim() : '';
+    if (rawOut) {
+      try {
+        return JSON.parse(rawOut);
+      } catch {
+        // Fall through to structured subprocess error below.
+      }
+    }
+    return {
+      ok: false,
+      error_code: 'ROOT_BOUND_SUBPROCESS_FAILED',
+      error_message: err instanceof Error ? err.message : String(err),
+      executed_repo_root_realpath: null,
+      executed_module_digests: {}
+    };
+  }
+}
+
+function evaluateInstalledHostReceipt(hostReceiptPath, context, pushFinding) {
+  const stratum = 'stratum_10_installed_host_qualification';
+  if (!hostReceiptPath) {
+    return {
+      status: 'NOT_WITNESSED_SEPARATE_HOST',
+      receipt_supplied: false,
+      witnessed_separate_host: false,
+      supplied_attestation_admissible: false,
+      note: 'Local repository or isolated-ZIP checks never constitute installed-host qualification on an external user host.'
+    };
+  }
+
+  const resolvedPath = path.resolve(hostReceiptPath);
+  if (!existsSync(resolvedPath)) {
+    pushFinding(stratum, 'MISSING', 'Specified --host-receipt file does not exist');
+    return {
+      status: 'REJECTED_MISSING_HOST_RECEIPT',
+      receipt_supplied: true,
+      witnessed_separate_host: false,
+      supplied_attestation_admissible: false,
+      receipt_sha256: null
+    };
+  }
+
+  const rawBytes = readFileSync(resolvedPath);
+  const receiptSha256 = sha256Bytes(rawBytes);
+  let parsed;
+  try {
+    parsed = JSON.parse(rawBytes.toString('utf8'));
+  } catch (err) {
+    pushFinding(stratum, 'MALFORMED_HOST_RECEIPT', `Host receipt is not valid JSON: ${err instanceof Error ? err.message : String(err)}`);
+    return {
+      status: 'REJECTED_MALFORMED_HOST_RECEIPT',
+      receipt_supplied: true,
+      witnessed_separate_host: false,
+      supplied_attestation_admissible: false,
+      receipt_sha256: receiptSha256
+    };
+  }
+
+  if (!isPlainObject(parsed)) {
+    pushFinding(stratum, 'MALFORMED_HOST_RECEIPT', 'Host receipt root must be a plain JSON object');
+    return {
+      status: 'REJECTED_MALFORMED_HOST_RECEIPT',
+      receipt_supplied: true,
+      witnessed_separate_host: false,
+      supplied_attestation_admissible: false,
+      receipt_sha256: receiptSha256
+    };
+  }
+
+  if (parsed.schema !== undefined && parsed.schema !== HOST_RECEIPT_SCHEMA) {
+    pushFinding(stratum, 'MALFORMED_HOST_RECEIPT', `Unexpected host receipt schema ${JSON.stringify(parsed.schema)}; expected ${HOST_RECEIPT_SCHEMA}`);
+    return {
+      status: 'REJECTED_MALFORMED_HOST_RECEIPT',
+      receipt_supplied: true,
+      witnessed_separate_host: false,
+      supplied_attestation_admissible: false,
+      receipt_sha256: receiptSha256
+    };
+  }
+
+  let hasStaleOrDigestMismatch = false;
+  let hasIncompleteEvidence = false;
+
+  // 1. Receipt integrity
+  const receiptIntegrityOk = parsed.schema === HOST_RECEIPT_SCHEMA &&
+    isNonEmptyString(parsed.receipt_id) &&
+    isValidIsoTimestamp(parsed.recorded_at);
+  if (!receiptIntegrityOk) {
+    hasIncompleteEvidence = true;
+    pushFinding(stratum, 'INCOMPLETE_HOST_EVIDENCE', 'Host receipt lacks complete structured integrity fields (schema, receipt_id, recorded_at)');
+  }
+
+  // 2. Supplied host attestation
+  const hostObj = isPlainObject(parsed.host) ? parsed.host : null;
+  const claimedStatus = hostObj?.claimed_status ?? parsed.claimed_status ?? null;
+  const hostAttestationOk = Boolean(
+    hostObj &&
+    isNonEmptyString(hostObj.host_id) &&
+    isNonEmptyString(hostObj.platform) &&
+    isNonEmptyString(hostObj.node_version) &&
+    isNonEmptyString(hostObj.installation_root_class) &&
+    hostObj.installation_root_class !== 'REPO_WORKTREE' &&
+    ['PASS', 'FAIL', 'HELD'].includes(claimedStatus)
+  );
+  if (!hostAttestationOk) {
+    hasIncompleteEvidence = true;
+    pushFinding(stratum, 'INCOMPLETE_HOST_EVIDENCE', 'Host receipt lacks complete external host attestation fields');
+  }
+
+  // 3. Executable dependency identity (edition + exact inspected SHA-256 bindings)
+  const binding = isPlainObject(parsed.edition_binding) ? parsed.edition_binding : null;
+  let dependencyBindingOk = false;
+  if (!binding) {
+    hasIncompleteEvidence = true;
+    pushFinding(stratum, 'INCOMPLETE_HOST_EVIDENCE', 'Host receipt lacks edition_binding metadata');
+  } else {
+    let editionMatch = true;
+    if (binding.aperture_version !== context.expectedVersion || binding.aperture_schema !== context.expectedSchema) {
+      editionMatch = false;
+      hasStaleOrDigestMismatch = true;
+      pushFinding(
+        stratum,
+        'STALE_EDITION',
+        `Host receipt edition_binding reports ${binding.aperture_version} / ${binding.aperture_schema}; expected ${context.expectedVersion} / ${context.expectedSchema}`
+      );
+    }
+
+    let digestsMatch = true;
+    if (!isValidSha256Hex(binding.engine_sha256) || binding.engine_sha256.toLowerCase() !== context.expectedEngineSha256) {
+      digestsMatch = false;
+      hasStaleOrDigestMismatch = true;
+      pushFinding(stratum, 'INCOMPATIBLE', 'Host receipt engine_sha256 does not match inspected repository engine digest');
+    }
+
+    const reqAdapters = [
+      'app/engine/dollhouse-ablation-harness.js',
+      'app/engine/dollhouse-skill-dispatcher.js',
+      'app/engine/dollhouse-design-conductor.js'
+    ];
+    const suppliedAdapters = isPlainObject(binding.adapter_digests) ? binding.adapter_digests : null;
+    if (!suppliedAdapters) {
+      digestsMatch = false;
+      hasIncompleteEvidence = true;
+      pushFinding(stratum, 'INCOMPLETE_HOST_EVIDENCE', 'Host receipt lacks edition_binding.adapter_digests');
+    } else {
+      for (const rel of reqAdapters) {
+        const expectedSha = context.expectedAdapterDigests[rel];
+        const actualSha = suppliedAdapters[rel];
+        if (!isValidSha256Hex(actualSha) || actualSha.toLowerCase() !== expectedSha) {
+          digestsMatch = false;
+          hasStaleOrDigestMismatch = true;
+          pushFinding(stratum, 'INCOMPATIBLE', `Host receipt adapter digest mismatch for ${rel}`);
+        }
+      }
+    }
+
+    if (context.expectedInstallerSha256) {
+      if (!isValidSha256Hex(binding.installer_archive_sha256) || binding.installer_archive_sha256.toLowerCase() !== context.expectedInstallerSha256) {
+        digestsMatch = false;
+        hasStaleOrDigestMismatch = true;
+        pushFinding(stratum, 'INCOMPATIBLE', 'Host receipt installer_archive_sha256 does not match specified --installer archive');
+      }
+    } else if (binding.installer_archive_sha256 !== undefined && !isValidSha256Hex(binding.installer_archive_sha256)) {
+      digestsMatch = false;
+      hasIncompleteEvidence = true;
+      pushFinding(stratum, 'INCOMPLETE_HOST_EVIDENCE', 'Host receipt installer_archive_sha256 is malformed');
+    }
+
+    dependencyBindingOk = editionMatch && digestsMatch;
+  }
+
+  // 4. Runtime invocation evidence
+  const inv = isPlainObject(parsed.runtime_invocation) ? parsed.runtime_invocation : null;
+  let runtimeEvidenceOk = false;
+  if (!inv) {
+    hasIncompleteEvidence = true;
+    pushFinding(stratum, 'INCOMPLETE_HOST_EVIDENCE', 'Host receipt lacks runtime_invocation evidence');
+  } else {
+    const ops = Array.isArray(inv.operations_executed) ? inv.operations_executed : null;
+    const opsByName = new Map();
+    if (ops) {
+      for (const item of ops) {
+        if (isPlainObject(item) && isNonEmptyString(item.operation)) {
+          opsByName.set(item.operation, item);
+        }
+      }
+    }
+    const allOpsPresentAndPassing = ops !== null && REQUIRED_HOST_OPERATIONS.every((opName) => {
+      const entry = opsByName.get(opName);
+      return Boolean(entry && entry.passed === true && entry.exit_code === 0);
+    });
+    const exitCodeOk = Number.isInteger(inv.exit_code) && (claimedStatus !== 'PASS' || inv.exit_code === 0);
+    runtimeEvidenceOk = Boolean(
+      isNonEmptyString(inv.command) &&
+      exitCodeOk &&
+      isValidIsoTimestamp(inv.executed_at) &&
+      isNonEmptyString(inv.installed_skill_entrypoint) &&
+      inv.smoke_verification_passed === true &&
+      allOpsPresentAndPassing
+    );
+    if (!runtimeEvidenceOk) {
+      hasIncompleteEvidence = true;
+      pushFinding(stratum, 'INCOMPLETE_HOST_EVIDENCE', 'Host receipt runtime_invocation fails required command, exit_code, smoke, or operation checks');
+    }
+  }
+
+  // 5. Behavioral qualification
+  const beh = isPlainObject(parsed.behavioral_qualification) ? parsed.behavioral_qualification : null;
+  const behavioralOk = Boolean(
+    beh &&
+    REQUIRED_HOST_BEHAVIORAL_CHECKS.every((key) => beh[key] === true) &&
+    beh.classification_replay_stability === EXPECTED_REPLAY_STABILITY
+  );
+  if (!behavioralOk) {
+    hasIncompleteEvidence = true;
+    pushFinding(stratum, 'INCOMPLETE_HOST_EVIDENCE', 'Host receipt behavioral_qualification lacks required canonical checks or held replay stability');
+  }
+
+  // 6. Independent witnessing (never fabricated from a locally supplied JSON receipt)
+  const independentWitnessing = {
+    verified: false,
+    status: 'UNVERIFIED_SUPPLIED_ATTESTATION_ONLY',
+    reason: 'Locally inspecting a supplied host receipt JSON cannot independently verify external-host execution; independent human/remote witnessing remains required.'
+  };
+
+  let status;
+  let admissible = false;
+  if (hasStaleOrDigestMismatch) {
+    status = 'REJECTED_STALE_OR_MISMATCHED_HOST_RECEIPT';
+  } else if (hasIncompleteEvidence || !receiptIntegrityOk || !hostAttestationOk || !dependencyBindingOk || !runtimeEvidenceOk || !behavioralOk) {
+    status = 'REJECTED_INCOMPLETE_HOST_RECEIPT';
+  } else if (claimedStatus !== 'PASS') {
+    status = 'HELD_SEPARATE_HOST_ATTESTATION';
+  } else {
+    status = 'SUPPLIED_HOST_ATTESTATION_UNWITNESSED';
+    admissible = true;
+  }
+
+  return {
+    status,
+    receipt_supplied: true,
+    supplied_attestation_admissible: admissible,
+    witnessed_separate_host: false,
+    receipt_sha256: receiptSha256,
+    host: hostObj,
+    dimensions: {
+      receipt_integrity: { ok: receiptIntegrityOk, schema: parsed.schema ?? null },
+      supplied_host_attestation: { ok: hostAttestationOk, claimed_status: claimedStatus },
+      executable_dependency_identity: { ok: dependencyBindingOk },
+      runtime_invocation_evidence: { ok: runtimeEvidenceOk },
+      behavioral_qualification: { ok: behavioralOk },
+      independent_witnessing: independentWitnessing
+    }
+  };
+}
 
 export async function runApertureDollhouseInheritanceCheck(options = {}) {
   const repoRoot = path.resolve(options.repoRoot || path.resolve(HERE, '..'));
+  const inspectedRepoRootRealpath = existsSync(repoRoot) ? realpathSync(repoRoot) : path.resolve(repoRoot);
   const findings = [];
   const pushFinding = (stratum, code, message, detail = null) => {
     findings.push({ stratum, code, message, ...(detail ? { detail } : {}) });
   };
+
+  // --- RP-AI-01 Pre-Execution Closure Inspection + Root-Bound Execution ---
+  const inspectedModuleDigests = {};
+  const missingOrEscapingModules = [];
+  for (const rel of REQUIRED_EXECUTABLE_MODULES) {
+    const abs = path.resolve(repoRoot, rel);
+    if (!existsSync(abs)) {
+      missingOrEscapingModules.push(rel);
+      inspectedModuleDigests[rel] = null;
+      continue;
+    }
+    const realAbs = realpathSync(abs);
+    if (!isInsideRoot(inspectedRepoRootRealpath, realAbs)) {
+      missingOrEscapingModules.push(rel);
+      inspectedModuleDigests[rel] = null;
+      continue;
+    }
+    inspectedModuleDigests[rel] = sha256Bytes(readFileSync(realAbs));
+  }
+
+  let probe = null;
+  let executionContinuity;
+  if (missingOrEscapingModules.length > 0) {
+    pushFinding(
+      'stratum_02_engine_identity_and_digest',
+      'MISSING_EXECUTABLE_CLOSURE',
+      `Target repoRoot lacks required executable closure: ${missingOrEscapingModules.join(', ')}`
+    );
+    executionContinuity = {
+      execution_mode: 'ISOLATED_ROOT_BOUND_SUBPROCESS',
+      inspected_repo_root_realpath: inspectedRepoRootRealpath,
+      executed_repo_root_realpath: null,
+      repo_root_path_sha256: sha256Bytes(Buffer.from(inspectedRepoRootRealpath, 'utf8')),
+      same_root_verified: false,
+      all_executed_digests_match_inspected: false,
+      inspected_module_digests: inspectedModuleDigests,
+      executed_module_digests: {},
+      failure_code: 'MISSING_EXECUTABLE_CLOSURE'
+    };
+  } else {
+    probe = executeRootBoundProbe(repoRoot);
+    const executedDigests = probe?.executed_module_digests || {};
+    const sameRootVerified = Boolean(
+      probe?.executed_repo_root_realpath &&
+      probe.executed_repo_root_realpath === inspectedRepoRootRealpath
+    );
+    const allDigestsMatch = REQUIRED_EXECUTABLE_MODULES.every(
+      (rel) => isValidSha256Hex(inspectedModuleDigests[rel]) &&
+        executedDigests[rel] === inspectedModuleDigests[rel]
+    );
+    if (!sameRootVerified || !allDigestsMatch) {
+      pushFinding(
+        'stratum_02_engine_identity_and_digest',
+        'INSPECTED_EXECUTED_MISMATCH',
+        'Executed module closure or root path did not match inspected repoRoot'
+      );
+    }
+    if (!probe?.ok) {
+      pushFinding(
+        'stratum_02_engine_identity_and_digest',
+        probe?.error_code || 'RUNTIME_PROBE_ERROR',
+        probe?.error_message || 'Root-bound execution probe failed'
+      );
+    }
+    executionContinuity = {
+      execution_mode: 'ISOLATED_ROOT_BOUND_SUBPROCESS',
+      inspected_repo_root_realpath: inspectedRepoRootRealpath,
+      executed_repo_root_realpath: probe?.executed_repo_root_realpath || null,
+      repo_root_path_sha256: sha256Bytes(Buffer.from(inspectedRepoRootRealpath, 'utf8')),
+      same_root_verified: sameRootVerified,
+      all_executed_digests_match_inspected: allDigestsMatch,
+      inspected_module_digests: inspectedModuleDigests,
+      executed_module_digests: executedDigests,
+      probe_ok: Boolean(probe?.ok)
+    };
+  }
+
+  const continuityOk = Boolean(
+    executionContinuity.same_root_verified &&
+    executionContinuity.all_executed_digests_match_inspected &&
+    probe?.ok
+  );
 
   // --- Stratum 1: Canonical Aperture identity ---
   const releaseFile = readRepoFile(repoRoot, 'app/aperture/release.json');
@@ -164,8 +757,12 @@ export async function runApertureDollhouseInheritanceCheck(options = {}) {
     pushFinding('stratum_01_canonical_aperture_identity', 'MISSING', 'app/aperture/release.json is missing');
   } else {
     releaseJson = JSON.parse(releaseFile.text);
-    if (releaseJson.version !== APERTURE_V33_CANDIDATE_VERSION || releaseJson.apertureSchema !== APERTURE_V33_CANDIDATE_SCHEMA) {
-      pushFinding('stratum_01_canonical_aperture_identity', 'STALE_EDITION', `release.json reports ${releaseJson.version} / ${releaseJson.apertureSchema}; expected ${APERTURE_V33_CANDIDATE_VERSION} / ${APERTURE_V33_CANDIDATE_SCHEMA}`);
+    if (releaseJson.version !== EXPECTED_APERTURE_VERSION || releaseJson.apertureSchema !== EXPECTED_APERTURE_SCHEMA) {
+      pushFinding(
+        'stratum_01_canonical_aperture_identity',
+        'STALE_EDITION',
+        `release.json reports ${releaseJson.version} / ${releaseJson.apertureSchema}; expected ${EXPECTED_APERTURE_VERSION} / ${EXPECTED_APERTURE_SCHEMA}`
+      );
     }
   }
   if (!toolFile.exists) {
@@ -182,27 +779,34 @@ export async function runApertureDollhouseInheritanceCheck(options = {}) {
     tool_bytes: toolFile.bytes
   };
 
-  // --- Stratum 2: Engine identity & digest ---
+  // --- Stratum 2: Engine identity & digest (root-bound executed) ---
   const engineFile = readRepoFile(repoRoot, 'app/engine/aperture-v32-typed-epistemic-deficit.js');
-  const selfTest = selfTestTypedEpistemicDeficit();
+  const selfTest = probe?.self_test || null;
+  const engineMeta = probe?.engine_meta || null;
   if (!engineFile.exists) {
     pushFinding('stratum_02_engine_identity_and_digest', 'MISSING', 'Canonical Aperture engine missing');
   }
-  if (selfTest.status !== 'pass') {
-    pushFinding('stratum_02_engine_identity_and_digest', 'UNQUALIFIED_CAPABILITY', `Engine self-test failed: ${selfTest.scalar_inherited_passed} / ${selfTest.matrix_rehab_passed}`);
-  }
-  if (APERTURE_V32_REPLAY_STABILITY !== 'HELD_NOT_YET_WITNESSED') {
-    pushFinding('stratum_02_engine_identity_and_digest', 'INCOMPATIBLE', 'classification_replay_stability must remain HELD_NOT_YET_WITNESSED');
+  if (continuityOk) {
+    if (engineMeta?.candidate_version !== EXPECTED_APERTURE_VERSION || engineMeta?.candidate_schema !== EXPECTED_APERTURE_SCHEMA) {
+      pushFinding('stratum_02_engine_identity_and_digest', 'STALE_EDITION', `Executed engine exports ${engineMeta?.candidate_version} / ${engineMeta?.candidate_schema}`);
+    }
+    if (!selfTest || selfTest.status !== 'pass') {
+      pushFinding('stratum_02_engine_identity_and_digest', 'UNQUALIFIED_CAPABILITY', `Engine self-test failed: ${selfTest?.scalar_inherited_passed} / ${selfTest?.matrix_rehab_passed}`);
+    }
+    if (engineMeta?.replay_stability !== EXPECTED_REPLAY_STABILITY) {
+      pushFinding('stratum_02_engine_identity_and_digest', 'INCOMPATIBLE', 'classification_replay_stability must remain HELD_NOT_YET_WITNESSED');
+    }
   }
   const stratum02 = {
     status: findings.some(f => f.stratum === 'stratum_02_engine_identity_and_digest') ? 'FAIL' : 'PASS',
     engine_path: 'app/engine/aperture-v32-typed-epistemic-deficit.js',
     engine_sha256: engineFile.sha256,
-    engine_capability_version: APERTURE_V33_CANDIDATE_VERSION,
-    self_test_status: selfTest.status,
-    scalar_inherited_passed: selfTest.scalar_inherited_passed,
-    matrix_rehab_passed: selfTest.matrix_rehab_passed,
-    classification_replay_stability: APERTURE_V32_REPLAY_STABILITY
+    executed_engine_sha256: executionContinuity.executed_module_digests['app/engine/aperture-v32-typed-epistemic-deficit.js'] || null,
+    engine_capability_version: engineMeta?.candidate_version || null,
+    self_test_status: selfTest?.status || null,
+    scalar_inherited_passed: selfTest?.scalar_inherited_passed ?? null,
+    matrix_rehab_passed: selfTest?.matrix_rehab_passed ?? null,
+    classification_replay_stability: engineMeta?.replay_stability || null
   };
 
   // --- Stratum 3: Specialist, adapter, agent & doc identities ---
@@ -235,68 +839,32 @@ export async function runApertureDollhouseInheritanceCheck(options = {}) {
   if (apertureAgent.exists && /kappa\(A\)\s*>\s*10\^4/i.test(apertureAgent.text)) {
     pushFinding('stratum_03_specialist_and_adapter_identities', 'STALE_EDITION', 'dollhouse-aperture.md retains hardcoded universal 10^4 threshold prose');
   }
-  if (AVAILABLE_INSTRUMENTS.PHASONIC_COUNTERPOINT?.lineage !== 'Aperture v3.2-alpha Triple Overlay') {
-    pushFinding('stratum_03_specialist_and_adapter_identities', 'INCOMPATIBLE', 'PHASONIC_COUNTERPOINT historical v3.2-alpha Triple Overlay attribution was retroactively altered');
+  const phasonicLineage = probe?.design_conductor?.phasonic_lineage || null;
+  const designBoundary = probe?.design_conductor?.boundary || null;
+  if (!continuityOk || phasonicLineage !== 'Aperture v3.2-alpha Triple Overlay') {
+    pushFinding('stratum_03_specialist_and_adapter_identities', 'INCOMPATIBLE', 'PHASONIC_COUNTERPOINT historical v3.2-alpha Triple Overlay attribution was retroactively altered or unexecuted');
   }
   const stratum03 = {
     status: findings.some(f => f.stratum === 'stratum_03_specialist_and_adapter_identities') ? 'FAIL' : 'PASS',
     files_checked: adapterFiles.length,
     digests: adapterDigests,
-    historical_phasonic_lineage_preserved: AVAILABLE_INSTRUMENTS.PHASONIC_COUNTERPOINT?.lineage === 'Aperture v3.2-alpha Triple Overlay',
-    design_aperture_boundary: DESIGN_APERTURE_INHERITANCE_BOUNDARY
+    historical_phasonic_lineage_preserved: phasonicLineage === 'Aperture v3.2-alpha Triple Overlay',
+    design_aperture_boundary: designBoundary
   };
 
-  // --- Stratum 4: Callable operations via Dollhouse dispatcher ---
-  const callProbe = await runDollhouseSkillAudit({
-    source_revision: 'WORKING_TREE_UNCOMMITTED',
-    task_scope: 'INHERITANCE_CALLABILITY_PROBE',
-    roles: ['APERTURE'],
-    include_orchestrator: true,
-    evidence_class: 'SYNTHETIC_TEST_FIXTURE',
-    domain_inputs: {
-      APERTURE: {
-        current_operator: [[1, 0]],
-        candidate_probes: [[0, 1], [1, 1]],
-        covariance_space: 'OBSERVATION_NOISE',
-        observation_noise_covariance: [[1, 0.9], [0.9, 1]],
-        uncertainty_status: 'VALID_DECLARED',
-        sigma_min_floor: 0.1,
-        condition_number_ceiling: 10
-      }
-    }
-  });
-  const callFinding = callProbe.machine_receipt.specialist_findings.find(f => f.role === 'APERTURE');
-  const covOnlyProbe = await runDollhouseSkillAudit({
-    source_revision: 'WORKING_TREE_UNCOMMITTED',
-    task_scope: 'INHERITANCE_COV_ONLY_PROBE',
-    roles: ['APERTURE'],
-    include_orchestrator: true,
-    evidence_class: 'SYNTHETIC_TEST_FIXTURE',
-    domain_inputs: {
-      APERTURE: {
-        covariance_validation: { covariance_matrix: [[1, 0], [0, 1]], expected_dimension: 2 }
-      }
-    }
-  });
-  const covOnlyFinding = covOnlyProbe.machine_receipt.specialist_findings.find(f => f.role === 'APERTURE');
-  const svdProbe = await runDollhouseSkillAudit({
-    source_revision: 'WORKING_TREE_UNCOMMITTED',
-    task_scope: 'INHERITANCE_SVD_PROBE',
-    roles: ['APERTURE'],
-    include_orchestrator: true,
-    evidence_class: 'SYNTHETIC_TEST_FIXTURE',
-    domain_inputs: { APERTURE: { matrix: [[1, 0], [0, 1]] } }
-  });
-  const svdFinding = svdProbe.machine_receipt.specialist_findings.find(f => f.role === 'APERTURE');
-
+  // --- Stratum 4: Callable operations via Dollhouse dispatcher (root-bound executed) ---
+  const callFinding = probe?.call_probe || null;
+  const covOnlyFinding = probe?.cov_only_probe || null;
+  const svdFinding = probe?.svd_probe || null;
   const callableOps = {
+    root_bound_execution_verified: continuityOk,
     epistemic_deficit_matrix: Boolean(callFinding?.extensions?.epistemic_deficit),
     candidate_probe_stability: Boolean(callFinding?.extensions?.candidate_probe_stability),
     covariance_validation_bounded: Boolean(covOnlyFinding?.extensions?.covariance_validation) &&
       covOnlyFinding?.extensions?.covariance_validation?.observation_model_complete === false &&
       covOnlyFinding?.verdict === 'HELD',
     matrix_svd: Boolean(svdFinding?.extensions?.matrix_svd),
-    design_callability_distinguished: DESIGN_APERTURE_INHERITANCE_BOUNDARY.auto_synthesizes_aperture_inputs === false
+    design_callability_distinguished: designBoundary?.auto_synthesizes_aperture_inputs === false
   };
   for (const [op, ok] of Object.entries(callableOps)) {
     if (!ok) {
@@ -308,57 +876,34 @@ export async function runApertureDollhouseInheritanceCheck(options = {}) {
     callable_operations: callableOps
   };
 
-  // --- Stratum 5: Live behavioral qualification (6 canonical conditions) ---
-  const b1 = executeSpecialistRole('APERTURE', {
-    current_operator: [[1, 1, 1], [1, 1, 1]],
-    candidate_probes: [[1, 1, 1], [1, -1, 0], [1, 1, -2]],
-    uncertainty_status: 'VALID_DECLARED',
-    sigma_min_floor: 0.1,
-    condition_number_ceiling: 10
-  });
+  // --- Stratum 5: Live behavioral qualification (6 canonical conditions, root-bound executed) ---
+  const b1 = probe?.behavioral?.b1;
   const b2 = callFinding?.extensions?.candidate_probe_stability;
-  const b3 = executeSpecialistRole('APERTURE', {
-    current_operator: [[1, 0], [0, 1]]
-  });
-  const b4 = executeSpecialistRole('APERTURE', {
-    current_operator: [[1, 0]],
-    candidate_probes: [[0, 1]],
-    noise_covariance: [[1, 2], [2, 1]],
-    uncertainty_status: 'VALID_DECLARED'
-  });
-  const b5 = executeSpecialistRole('APERTURE', {
-    latent_dimension: 2,
-    current_rank: 2,
-    sigma_min: 1.0,
-    condition_number: 1.0,
-    sigma_min_floor: 0.25,
-    condition_number_ceiling: 10,
-    uncertainty_status: 'VALID_DECLARED'
-  });
-  const b6 = executeSpecialistRole('APERTURE', {
-    covariance_matrix: [[1, 0], [0, 1]]
-  });
-
+  const b3 = probe?.behavioral?.b3;
+  const b4 = probe?.behavioral?.b4;
+  const b5 = probe?.behavioral?.b5;
+  const b6 = probe?.behavioral?.b6;
   const behavioralChecks = {
-    intermediate_rank_lifting: b1.verdict === 'SUPPORTED' &&
-      b1.aperture_adjudication?.best_candidate_recommendation === 'ACCEPT_INTERMEDIATE_RANK_LIFTING_PROBE' &&
-      b1.aperture_adjudication?.best_candidate_remaining_nullity === 1,
+    root_bound_execution_verified: continuityOk,
+    intermediate_rank_lifting: b1?.verdict === 'SUPPORTED' &&
+      b1?.aperture_adjudication?.best_candidate_recommendation === 'ACCEPT_INTERMEDIATE_RANK_LIFTING_PROBE' &&
+      b1?.aperture_adjudication?.best_candidate_remaining_nullity === 1,
     covariance_sensitive_candidate_selection: b2?.disposition === 'PROPOSE' &&
       b2?.best_candidate?.index === 1 &&
       b2?.covariance_space === 'OBSERVATION_NOISE',
-    omitted_uncertainty_abstention: b3.verdict === 'HELD' &&
-      b3.aperture_adjudication?.operator_disposition === 'ABSTAIN' &&
-      b3.aperture_adjudication?.operator_deficit_class === 'UNDECLARED_OPERATOR_GEOMETRY',
-    invalid_covariance_rejection: b4.verdict === 'HELD' &&
-      b4.aperture_adjudication?.operator_disposition === 'REJECT' &&
-      b4.aperture_adjudication?.operator_deficit_class === 'INVALID_NOISE_GEOMETRY',
-    scalar_only_examination: b5.verdict === 'SUPPORTED' &&
-      b5.status === 'NO_VIOLATION_DETECTED' &&
-      b5.aperture_adjudication?.mode === 'SCALAR_ONLY' &&
-      b5.aperture_adjudication?.operator_disposition === 'ASK_NOTHING',
-    covariance_only_incomplete_model_hold: b6.verdict === 'HELD' &&
-      b6.status === 'COVARIANCE_ONLY_INCOMPLETE_OBSERVATION_MODEL' &&
-      b6.aperture_adjudication?.observation_model_complete === false
+    omitted_uncertainty_abstention: b3?.verdict === 'HELD' &&
+      b3?.aperture_adjudication?.operator_disposition === 'ABSTAIN' &&
+      b3?.aperture_adjudication?.operator_deficit_class === 'UNDECLARED_OPERATOR_GEOMETRY',
+    invalid_covariance_rejection: b4?.verdict === 'HELD' &&
+      b4?.aperture_adjudication?.operator_disposition === 'REJECT' &&
+      b4?.aperture_adjudication?.operator_deficit_class === 'INVALID_NOISE_GEOMETRY',
+    scalar_only_examination: b5?.verdict === 'SUPPORTED' &&
+      b5?.status === 'NO_VIOLATION_DETECTED' &&
+      b5?.aperture_adjudication?.mode === 'SCALAR_ONLY' &&
+      b5?.aperture_adjudication?.operator_disposition === 'ASK_NOTHING',
+    covariance_only_incomplete_model_hold: b6?.verdict === 'HELD' &&
+      b6?.status === 'COVARIANCE_ONLY_INCOMPLETE_OBSERVATION_MODEL' &&
+      b6?.aperture_adjudication?.observation_model_complete === false
   };
   for (const [k, ok] of Object.entries(behavioralChecks)) {
     if (!ok) {
@@ -370,75 +915,27 @@ export async function runApertureDollhouseInheritanceCheck(options = {}) {
     checks: behavioralChecks
   };
 
-  // --- Stratum 6: Orchestrator disposition & witness-plan metric preservation ---
-  const orchFailPool = runOrchestrationDecision(['APERTURE'], {
-    APERTURE: {
-      current_operator: [[1, 0]],
-      candidate_probes: [[1, 1e-5], [2, 0]],
-      uncertainty_status: 'VALID_DECLARED',
-      sigma_min_floor: 1e-3,
-      condition_number_ceiling: 1e3
-    }
-  });
-  const orchEmptyPool = runOrchestrationDecision(['APERTURE'], {
-    APERTURE: {
-      current_operator: [[1, 0]],
-      candidate_probes: [],
-      uncertainty_status: 'VALID_DECLARED',
-      sigma_min_floor: 1e-3,
-      condition_number_ceiling: 1e3
-    }
-  });
-  const orchAskNothingRedundant = runOrchestrationDecision(['APERTURE'], {
-    APERTURE: {
-      current_operator: [[1, 0], [0, 1]],
-      candidate_probes: [[2, 0]],
-      uncertainty_status: 'VALID_DECLARED',
-      sigma_min_floor: 1e-3,
-      condition_number_ceiling: 1e3
-    }
-  });
-  const witnessReceipt = auditDollhouseWitnessPlan({
-    schema: DOLLHOUSE_WITNESS_PLAN_SCHEMA,
-    source_revision: 'a'.repeat(40),
-    execution: false,
-    claims: [{
-      id: 'inheritance-check-nullity-2',
-      claim_class: 'INVERSE_MEASUREMENT_DESIGN',
-      statement: 'Intermediate rank-lifting probe preserves v3.3-alpha metrics in witness plan.',
-      extent: 'DECLARED_SCOPE_ONLY',
-      observation_scope: { description: '3D glare operator', objects: ['x1', 'x2', 'x3'], bounded: true },
-      instrument: { id: 'aperture-v33', description: 'Aperture v3.3-alpha evaluator' },
-      evidence_class: 'OFFLINE_TEST',
-      positive_witness: { description: 'Intermediate lift probe [1,1,-2]', artifact_refs: ['fixture:lift'] },
-      hostile_counterexample: { description: 'Redundant probe [1,1,1]', artifact_refs: ['fixture:redundant'] },
-      unresolved_alternatives: ['UNIDENTIFIABLE_WIDENING'],
-      required_next_observation: null,
-      numerical_deficit_input: {
-        current_operator: [[1, 1, 1], [1, 1, 1]],
-        candidate_probes: [[1, 1, 1], [1, -1, 0], [1, 1, -2]],
-        uncertainty_status: 'VALID_DECLARED',
-        sigma_min_floor: 0.1,
-        condition_number_ceiling: 10
-      }
-    }]
-  });
-  const wm = witnessReceipt.claims[0]?.aperture_v33_metrics;
+  // --- Stratum 6: Orchestrator disposition & witness-plan metric preservation (root-bound executed) ---
+  const orchFailPool = probe?.orchestrator?.orchFailPool;
+  const orchEmptyPool = probe?.orchestrator?.orchEmptyPool;
+  const orchAskNothingRedundant = probe?.orchestrator?.orchAskNothingRedundant;
+  const wm = probe?.witness_metrics;
   const orchChecks = {
-    all_candidates_failed_holds_orchestrator: orchFailPool.decision === 'HELD' &&
-      orchFailPool.findings[0]?.aperture_adjudication?.candidate_pool_status === 'ALL_CANDIDATES_FAILED_QUALIFICATION',
-    exhausted_empty_pool_holds_orchestrator: orchEmptyPool.decision === 'HELD' &&
-      orchEmptyPool.findings[0]?.aperture_adjudication?.candidate_pool_status === 'CANDIDATE_POOL_UNAVAILABLE_OR_EXHAUSTED',
-    redundant_pool_preserves_ask_nothing: orchAskNothingRedundant.decision === 'SUPPORTED' &&
-      orchAskNothingRedundant.findings[0]?.aperture_adjudication?.candidate_pool_status === 'IRRELEVANT_OR_REDUNDANT_POOL_UNDER_ASK_NOTHING',
+    root_bound_execution_verified: continuityOk,
+    all_candidates_failed_holds_orchestrator: orchFailPool?.decision === 'HELD' &&
+      orchFailPool?.findings?.[0]?.aperture_adjudication?.candidate_pool_status === 'ALL_CANDIDATES_FAILED_QUALIFICATION',
+    exhausted_empty_pool_holds_orchestrator: orchEmptyPool?.decision === 'HELD' &&
+      orchEmptyPool?.findings?.[0]?.aperture_adjudication?.candidate_pool_status === 'CANDIDATE_POOL_UNAVAILABLE_OR_EXHAUSTED',
+    redundant_pool_preserves_ask_nothing: orchAskNothingRedundant?.decision === 'SUPPORTED' &&
+      orchAskNothingRedundant?.findings?.[0]?.aperture_adjudication?.candidate_pool_status === 'IRRELEVANT_OR_REDUNDANT_POOL_UNDER_ASK_NOTHING',
     witness_plan_preserves_v33_metrics: Boolean(wm) &&
       wm.full_operator_rank === 1 &&
       wm.remaining_nullity === 2 &&
       wm.candidate_best_metrics?.remaining_nullity === 1 &&
       Number.isFinite(wm.candidate_best_metrics?.rank_restricted_condition_number) &&
-      wm.full_space_condition_number === Infinity &&
+      wm.full_space_condition_number_is_positive_infinity === true &&
       wm.covariance_space === 'NONE' &&
-      wm.classification_replay_stability === 'HELD_NOT_YET_WITNESSED'
+      wm.classification_replay_stability === EXPECTED_REPLAY_STABILITY
   };
   for (const [k, ok] of Object.entries(orchChecks)) {
     if (!ok) {
@@ -456,13 +953,15 @@ export async function runApertureDollhouseInheritanceCheck(options = {}) {
   const lineageReadme = readRepoFile(repoRoot, 'dollhouse/lineage/README.md');
   const ciWorkflow = readRepoFile(repoRoot, '.github/workflows/td613-ci.yml');
   const buildPy = readRepoFile(repoRoot, 'dollhouse/install/build.py');
+  const exporterKitEntrypoints = probe?.exporter_entrypoints?.kit || [];
+  const exporterNativeEntrypoints = probe?.exporter_entrypoints?.native_skill || [];
 
   const lineageChecks = {
     historical_cradle_preserved: cradleFile.exists && cradleFile.bytes > 10000,
     v33_reading_view_present: v33ReadingFile.exists && v33ReadingFile.text.includes('OBSERVATION_NOISE') && v33ReadingFile.text.includes('INTERMEDIATE_STABLE_RANK_LIFT'),
     lineage_readme_links_v33_view: lineageReadme.exists && lineageReadme.text.includes('aperture-v33-mathematical-inheritance.md'),
-    export_kit_carries_v33_view: DOLLHOUSE_KIT_ENTRYPOINTS.includes('dollhouse/lineage/aperture-v33-mathematical-inheritance.md'),
-    native_skill_carries_v33_view: DOLLHOUSE_NATIVE_SKILL_ENTRYPOINTS.includes('dollhouse/lineage/aperture-v33-mathematical-inheritance.md'),
+    export_kit_carries_v33_view: exporterKitEntrypoints.includes('dollhouse/lineage/aperture-v33-mathematical-inheritance.md'),
+    native_skill_carries_v33_view: exporterNativeEntrypoints.includes('dollhouse/lineage/aperture-v33-mathematical-inheritance.md'),
     installer_builder_carries_v33_view: buildPy.exists && buildPy.text.includes('aperture-v33-mathematical-inheritance.md'),
     ci_installer_scope_watches_lineage: ciWorkflow.exists && ciWorkflow.text.includes('dollhouse/lineage') && ciWorkflow.text.includes("':(exclude)dollhouse/lineage/originals'")
   };
@@ -578,46 +1077,38 @@ export async function runApertureDollhouseInheritanceCheck(options = {}) {
     candidate_installer: candidateInstaller
   };
 
-  // --- Stratum 10: Installed-host qualification (strictly separate witness) ---
-  let stratum10;
-  if (options.hostReceiptPath) {
-    const hostPath = path.resolve(options.hostReceiptPath);
-    if (!existsSync(hostPath)) {
-      pushFinding('stratum_10_installed_host_qualification', 'MISSING', 'Specified --host-receipt file does not exist');
-      stratum10 = { status: 'FAIL', witnessed: false };
-    } else {
-      const parsed = JSON.parse(readFileSync(hostPath, 'utf8'));
-      stratum10 = {
-        status: parsed.status === 'PASS' ? 'WITNESSED_SEPARATE_HOST' : 'HELD_SEPARATE_HOST',
-        witnessed: true,
-        host: parsed.host || null,
-        receipt_sha256: sha256Bytes(readFileSync(hostPath))
-      };
-    }
-  } else {
-    stratum10 = {
-      status: 'NOT_WITNESSED_SEPARATE_HOST',
-      witnessed: false,
-      note: 'Local repository or isolated-ZIP checks never constitute installed-host qualification on an external user host.'
-    };
-  }
+  // --- Stratum 10: Installed-host qualification (RP-AI-02 multi-dimension admissibility) ---
+  const stratum10 = evaluateInstalledHostReceipt(
+    options.hostReceiptPath,
+    {
+      expectedVersion: EXPECTED_APERTURE_VERSION,
+      expectedSchema: EXPECTED_APERTURE_SCHEMA,
+      expectedEngineSha256: engineFile.sha256,
+      expectedAdapterDigests: adapterDigests,
+      expectedInstallerSha256: candidateInstaller.archive_sha256 || null
+    },
+    pushFinding
+  );
 
-  const requiredRepoStrataPass = [stratum01, stratum02, stratum03, stratum04, stratum05, stratum06, stratum07]
-    .every(s => s.status === 'PASS') &&
+  const requiredRepoStrataPass = continuityOk &&
+    [stratum01, stratum02, stratum03, stratum04, stratum05, stratum06, stratum07]
+      .every(s => s.status === 'PASS') &&
     (!options.exportedKitDir || stratum08.status === 'PASS') &&
-    (!options.installerPath || candidateInstaller.status === 'PASS');
+    (!options.installerPath || candidateInstaller.status === 'PASS') &&
+    (!options.hostReceiptPath || stratum10.supplied_attestation_admissible === true);
 
   return {
     schema: APERTURE_DOLLHOUSE_INHERITANCE_SCHEMA,
     read_only: true,
     checked_at: new Date().toISOString(),
     overall_repo_inheritance_status: requiredRepoStrataPass ? 'PASS' : 'FAIL',
+    execution_continuity: executionContinuity,
     authority: {
       merge_authority: false,
       release_authority: false,
       deployment_authority: false,
       empirical_acquisition_credit: 0,
-      classification_replay_stability: APERTURE_V32_REPLAY_STABILITY,
+      classification_replay_stability: EXPECTED_REPLAY_STABILITY,
       human_closure_required: true
     },
     findings,
