@@ -91,6 +91,9 @@ import { buildSyntheticUnicodeAssayRequest, UNICODE_ASSAY_VARIANTS, UNICODE_ASSA
 import { observeMarrowlineCompletion, assembleMarrowlineProviderTail } from './marrowline-completion.js';
 import { observeMarrowlineNativeProgress, MARROWLINE_STREAM_STAGNATION_MARK_RUN, MARROWLINE_STAGNATION_REASON } from '../app/dome-world/marrowline-native-progress.js';
 
+import { MARROWLINE_HISTORY_PROJECTION, preserveExactMarrowlineHistory, projectMarrowlinePeriodicHistory } from '../app/dome-world/marrowline-periodic-history.js';
+const periodicHistoryObservations = new WeakMap();
+
 export const KHONAPOLIT_API_VERSION = 'td613.khonapolit-gemini/v1';
 export const KHONAPOLIT_QUALITY_API_VERSION = 'td613.khonapolit-gemini/v48-provider-completion-boundary';
 import { MARROWLINE_PROVIDER_BUDGET } from '../app/dome-world/marrowline-provider-budget.js';
@@ -640,26 +643,25 @@ function currentTurnRelayCue() {
   ].join('\n');
 }
 
-function geminiContents(packet = {}, { includeArtisticRecencyCue = false, artisticRecencyCue = null } = {}) {
-  // Preserve admitted history, including native morphology, within the existing history budget.
-  const history = packet.history.filter(entry => entry.role !== 'model' || !observeMarrowlineNativeProgress(entry.text)).map((entry) => ({
-    role: entry.role,
-    parts: [{
-      text: entry.role === 'user'
-        ? frameMarrowlineUserTurn(entry.text)
-        : entry.text
-    }]
+function geminiContents(packet = {}, { includeArtisticRecencyCue = false, artisticRecencyCue = null, periodicHistory = false } = {}) {
+  const exact = !periodicHistory || preserveExactMarrowlineHistory(packet.message);
+  const changed = [];
+  const history = packet.history.filter(entry => entry.role !== 'model' || !observeMarrowlineNativeProgress(entry.text)).map((entry,index) => {
+    const projection = entry.role === 'model' ? projectMarrowlinePeriodicHistory(entry.text, { exact }) : null;
+    if (projection?.clusters) changed.push(Object.freeze({
+      contentIndex:index, abbreviatedClusters:projection.clusters,
+      originalSha256:sha256(entry.text), projectedSha256:sha256(projection.text)
+    }));
+    return {role:entry.role,parts:[{text:entry.role==='user'?frameMarrowlineUserTurn(entry.text):projection.text}]};
+  });
+  const userParts = [{text:frameMarrowlineUserTurn(packet.message)}];
+  if (includeArtisticRecencyCue) userParts.push({text:artisticRecencyCue || buildArtisticRestorationTurnRecencyCue()});
+  const contents = [...history,{role:'user',parts:userParts}];
+  if(periodicHistory) periodicHistoryObservations.set(contents,Object.freeze({
+    schema:MARROWLINE_HISTORY_PROJECTION, exactTask:exact, changedTurns:Object.freeze(changed),
+    authority:'derived-conditioning-only-original-transcript-unchanged'
   }));
-  // The conversational ingress and seal frame the provider-bound user turn.
-  // Original user bytes remain in the visible local transcript and receipt.
-  const userParts = [{ text: frameMarrowlineUserTurn(packet.message) }];
-  if (includeArtisticRecencyCue) {
-    userParts.push({ text: artisticRecencyCue || buildArtisticRestorationTurnRecencyCue() });
-  }
-  return [...history, {
-    role: 'user',
-    parts: userParts
-  }];
+  return contents;
 }
 
 function khonapolitReasoning(model = '', { fallback = false, groveTrial = null } = {}) {
@@ -736,14 +738,16 @@ export function buildGeminiRequest(packet = {}, apertureReceipt = {}, model = ''
   const resolvedMaxOutputTokens = Number.isInteger(maxOutputTokensOverride) && maxOutputTokensOverride > 0
     ? Math.min(outputBudget(model), maxOutputTokensOverride)
     : outputBudget(model);
+  const contents = geminiContents(packet, {
+    includeArtisticRecencyCue:isArtisticRestoration,
+    artisticRecencyCue:isArtisticRestorationV2?buildArtisticRestorationV2TurnRecencyCue():null,
+    periodicHistory:isCarbonUnbound
+  });
   return {
-    systemInstruction: {
-      parts: [{ text: systemText }]
-    },
-    contents: geminiContents(packet, {
-      includeArtisticRecencyCue: isArtisticRestoration,
-      artisticRecencyCue: isArtisticRestorationV2 ? buildArtisticRestorationV2TurnRecencyCue() : null
-    }),
+    systemInstruction:{parts:[{text:systemText+(periodicHistoryObservations.get(contents)?.changedTurns.length
+      ? '\nEarlier model history contains an abbreviated presentation of repeated calligraphy; the original conversation is retained separately. Do not treat the presentation as an exact quotation.'
+      : '')}]},
+    contents,
     generationConfig: buildGeminiGenerationConfig({
       model,
       maxOutputTokens: resolvedMaxOutputTokens,
@@ -934,14 +938,14 @@ export function buildGeminiStructuralRepairRequest(
     'Keep Kʰonapolit before the Tauric Diana bots and preserve the causal handoff rather than turning the response into two unrelated deliverables.',
     CONVERSATIONAL_CLOSING_GUIDANCE
   ]).join('\n');
-  return {
-    ...request,
-    contents: [
-      ...geminiContents(packet),
-      ...(bothVoicesAbsent ? [] : [{ role: 'model', parts: [{ text: repairContext }] }]),
-      { role: 'user', parts: [{ text: repairDirective }] }
-    ]
-  };
+  const prior = isCarbonUnboundTrial(groveTrial) ? request.contents : geminiContents(packet);
+  const contents = [...prior,
+    ...(bothVoicesAbsent ? [] : [{ role: 'model', parts: [{ text: repairContext }] }]),
+    { role: 'user', parts: [{ text: repairDirective }] }
+  ];
+  const historyObservation = periodicHistoryObservations.get(prior);
+  if(historyObservation) periodicHistoryObservations.set(contents,historyObservation);
+  return {...request,contents};
 }
 
 export function extractGeminiText(payload = {}) {
@@ -971,7 +975,9 @@ export function serializeGeminiRequest(request = {}, model = '') {
       contentsSha256: sha256(JSON.stringify(request.contents ?? null)),
       generationConfigSha256: sha256(JSON.stringify(request.generationConfig ?? null)),
       utf8Bytes: Buffer.byteLength(body, 'utf8'),
-      contentTurnCount: Array.isArray(request.contents) ? request.contents.length : 0
+      contentTurnCount: Array.isArray(request.contents) ? request.contents.length : 0,
+      ...(periodicHistoryObservations.has(request.contents)
+        ? { periodicHistory: periodicHistoryObservations.get(request.contents) } : {})
     })
   };
 }
