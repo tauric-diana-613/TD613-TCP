@@ -95,7 +95,7 @@ test('pointer series and held keys admit one action while new gestures stay avai
   await until(()=>!h.$('#loomFirstCrossingStop').hidden,'return illustration ready');
   const before={step:h.root.dataset.firstCrossingStep,screen:h.root.dataset.firstCrossingScreen,
     cue:h.root.dataset.firstCrossingCue,completion:h.environment.localStorage.getItem('td613.loom.first-crossing.v1')};
-  h.dispose();h.dispose();
+  h.dispose();h.ui.dispose(); // exercise the actual workspace's idempotence, not the fixture guard
   for(const selector of ['#loomFirstCrossingStop','#loomFirstCrossingPause','#loomFirstCrossingBack',
     '#loomFirstCrossingLeave','#loomReplayFirstCrossing','#loomBegin','#loomReturnThreshold','#loomFirstCrossingAction',
     '[data-first-crossing-item="brief"]']){
