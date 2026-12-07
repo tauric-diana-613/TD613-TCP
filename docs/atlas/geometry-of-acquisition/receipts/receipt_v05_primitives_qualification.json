@@ -1,0 +1,30 @@
+{
+  "schema": "td613.acquisition-geometry.v05-primitives-qualification-receipt/v1",
+  "module_schema": "td613.acquisition-geometry.exploratory/v0.5",
+  "module_sha256": "12118caf04d316e237d2d295aabeeea4c12519324d1a8ed5ceb5e1220cc49a13",
+  "qualified_at": "2026-12-07T02:06:32.460Z",
+  "overall_pass": true,
+  "checks": {
+    "historical_digests_untouched": true,
+    "lossless_math_scalar_codec": {
+      "pass": true,
+      "checked_scalars": 6
+    },
+    "claim_03_capacity_aware": {
+      "pass": true,
+      "case_13d_status": "UNESTIMABLE_EXACT_CLAIM_VERIFIED_NULLSPACE_EXPOSURE",
+      "case_20d_sparse_obs_status": "PRACTICALLY_ESTIMABLE_EXACT_CLAIM_CERTIFIED",
+      "case_20d_sparse_blind_status": "UNESTIMABLE_EXACT_CLAIM_VERIFIED_NULLSPACE_EXPOSURE",
+      "case_14d_dense_refusal_status": "NUMERICALLY_RETAINED_BUT_EXACT_MEMBERSHIP_UNRESOLVED_BEYOND_CAPACITY"
+    },
+    "xc_02_all_six_pool_states": {
+      "pass": true
+    },
+    "mosaic_validation_and_chi2": {
+      "pass": true
+    },
+    "program_2_primitives_smoke": {
+      "pass": true
+    }
+  }
+}

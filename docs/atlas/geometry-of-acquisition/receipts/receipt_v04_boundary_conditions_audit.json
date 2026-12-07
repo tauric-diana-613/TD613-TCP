@@ -1,0 +1,203 @@
+{
+  "schema": "td613.acquisition-geometry.v04-boundary-audit-receipt/v1",
+  "audited_at": "2026-12-07T02:01:16.560Z",
+  "module_under_audit_schema": "td613.acquisition-geometry.exploratory/v0.4",
+  "preserved_historical_digests": {
+    "v01": "59c70b27caafbf96602289d5116978c98b851c414660fd749a0229288ac37e1c",
+    "v02": "1937ddf99b1236f0f13f23896071650b0c9e5b2b67eb5930c30cf07fc98e2cbd",
+    "v03": "75cf045520ccd54c7b1db9a7dc68dd4fd839a8b8f9c89dbd72ee9034d1a52519",
+    "v04": "80e2216bcd56fb55e4adaf233f025dc65c07251ec341b9469f6c1412aca49a3f"
+  },
+  "preserved_digests_verified": true,
+  "section_V_reproductions": {
+    "CLAIM_03_exact_capacity_boundary_13D": {
+      "stratum_1_status": "SKIPPED_EXCEEDS_EXACT_Q_DIMENSION_CAP",
+      "stratum_2_status": "NUMERICALLY_RETAINED_AT_DECLARED_TOLERANCE",
+      "stratum_3_status": "PRACTICALLY_ESTIMABLE_EXACT_CLAIM",
+      "stratum_3_blue_std": 1,
+      "reproduces_claim_03_defect": true
+    },
+    "XC_02_exhausted_candidate_search": {
+      "valid": true,
+      "candidate_picks": {
+        "unweighted_idx": 0,
+        "assumed_cov_idx": 0,
+        "oracle_cov_idx": 0,
+        "selection_flipped_vs_unweighted": false,
+        "selection_matches_oracle": true
+      },
+      "region_classification": "INDIFFERENT",
+      "rmse": {
+        "unweighted_select_ols": 1.100679,
+        "assumed_select_ols": 1.100679,
+        "unweighted_select_assumed_gls": 1.100679,
+        "assumed_select_assumed_gls": 1.100679,
+        "oracle_select_oracle_gls": 1.100679
+      },
+      "reproduces_xc_02_defect": true
+    },
+    "JSON_Infinity_serialization_loss": {
+      "in_memory_worst_case_error_is_Infinity": true,
+      "post_json_roundtrip_worst_case_error": null,
+      "collapsed_to_null": true
+    }
+  },
+  "historical_audits": {
+    "control_F1_F2_naming_reversal": {
+      "historical_v02_v03_and_brief": {
+        "Control_F1": "Scale-matched decoupled block-diagonal diag(1, 1) -> NONE_DETECTED_WITHIN_DECLARED_BOUNDS",
+        "Control_F2": "Scale-mismatched decoupled diag(1, 100) [MOSAIC-02] -> INTER_DOMAIN_SPECTRAL_SCALE_INCOMPATIBILITY (raw kappa 100, eq kappa 1)"
+      },
+      "program_1b_reversed_labels": {
+        "Control_F1": "Diagonal scaling artifact diag(1, 1e-6, 1, 1e-6) -> raw kappa 1000000, eq kappa 1",
+        "Control_F2": "Well-posed orthonormal decoupled eye(4) -> raw kappa 1, eq kappa 1"
+      },
+      "preservation_ruling": "Both historical datasets remain preserved untouched; successor documents and manifests record the label reversal explicitly."
+    },
+    "historical_22pct_adverse_covariance_misspecification_correction": {
+      "historical_v02_track_e_witness": {
+        "pass": true,
+        "true_rho": 0,
+        "falsely_assumed_rho": 0.9,
+        "draws": 200,
+        "rmse_true_optimal_P_ORTH": 0.14184,
+        "rmse_wrongly_chosen_P_DIAG_ols": 0.17301,
+        "rmse_wrongly_chosen_P_DIAG_misspec_gls": 0.17301,
+        "degradation_factor": 1.2197,
+        "finding": "Blindly assuming rho=0.9 when true noise is isotropic selects P_DIAG and inflates reconstruction RMSE by +22.0%, proving covariance whitening must remain gated on empirically validated uncertainty geometry."
+      },
+      "true_rho": 0,
+      "falsely_assumed_rho": 0.9,
+      "degradation_factor": 1.2197,
+      "population_theoretical_inflation": 0.2247,
+      "correction_summary": "The historical v0.2 22.0% witness (degradation_factor = 1.2197) was an ADVERSE RMSE INFLATION (+22.0%) when falsely assuming rho = 0.9 under true rho = 0, NOT a matched-rho RMSE reduction. Program 1 docs mischaracterized it; matched rho = 0.9 reduction in XC1 was -23.034% (population -22.54%)."
+    }
+  },
+  "gluing_test_null_calibration_audit": {
+    "program_1b_observed": {
+      "draws": 500,
+      "alpha": 0.01,
+      "false_alarms": 11,
+      "empirical_type1_rate": 0.022,
+      "exact_binomial_p_ge_11_at_n500_p01": 0.013244,
+      "passed_preregistered_ceiling_003": true,
+      "epistemic_caveat": "Passing <= 0.03 on a single N=500 batch with 11/500 (2.2%, binomial tail ~1.32%) establishes compliance with that preregistered threshold only, not tighter nominal calibration on that small sample alone."
+    },
+    "chi_squared_tail_max_abs_error": 4.926614671774132e-16,
+    "chi_squared_exact_critical_checks": [
+      {
+        "df": 1,
+        "nominal_alpha": 0.05,
+        "computed_p": 0.04999999999999951,
+        "abs_error": 4.926614671774132e-16
+      },
+      {
+        "df": 1,
+        "nominal_alpha": 0.01,
+        "computed_p": 0.00999999999999995,
+        "abs_error": 5.0306980803327406e-17
+      },
+      {
+        "df": 1,
+        "nominal_alpha": 0.001,
+        "computed_p": 0.0009999999999999985,
+        "abs_error": 1.5178830414797062e-18
+      },
+      {
+        "df": 2,
+        "nominal_alpha": 0.05,
+        "computed_p": 0.05000000000000006,
+        "abs_error": 5.551115123125783e-17
+      },
+      {
+        "df": 2,
+        "nominal_alpha": 0.01,
+        "computed_p": 0.010000000000000012,
+        "abs_error": 1.214306433183765e-17
+      },
+      {
+        "df": 3,
+        "nominal_alpha": 0.05,
+        "computed_p": 0.050000000000000176,
+        "abs_error": 1.734723475976807e-16
+      },
+      {
+        "df": 3,
+        "nominal_alpha": 0.01,
+        "computed_p": 0.010000000000000009,
+        "abs_error": 8.673617379884035e-18
+      },
+      {
+        "df": 5,
+        "nominal_alpha": 0.01,
+        "computed_p": 0.009999999999999972,
+        "abs_error": 2.7755575615628914e-17
+      }
+    ],
+    "large_n_calibration_40000_draws_df1": {
+      "total_draws": 40000,
+      "pooled_empirical_rate_alpha_05": 0.04952,
+      "pooled_empirical_rate_alpha_01": 0.01068,
+      "per_seed": [
+        {
+          "seed": 20261206,
+          "draws": 10000,
+          "mean_q_df1": 0.9777,
+          "empirical_rate_alpha_05": 0.0455,
+          "empirical_rate_alpha_01": 0.0107
+        },
+        {
+          "seed": 20261207,
+          "draws": 10000,
+          "mean_q_df1": 0.9941,
+          "empirical_rate_alpha_05": 0.0504,
+          "empirical_rate_alpha_01": 0.011
+        },
+        {
+          "seed": 12345,
+          "draws": 10000,
+          "mean_q_df1": 1.0111,
+          "empirical_rate_alpha_05": 0.0504,
+          "empirical_rate_alpha_01": 0.0106
+        },
+        {
+          "seed": 99999,
+          "draws": 10000,
+          "mean_q_df1": 1.0142,
+          "empirical_rate_alpha_05": 0.0518,
+          "empirical_rate_alpha_01": 0.0104
+        }
+      ]
+    }
+  },
+  "mosaic_invalid_and_duplicate_domain_behaviors_v04": {
+    "duplicate_columns_within_domain": {
+      "inflated_level_1_expenditure": 10,
+      "deduplicated_level_2_coverage": 5,
+      "defect_identified": "v0.4 accepted [0,0,1] silently, charging 2^3=8 expenditure before deduplicating to 6 in level_2."
+    },
+    "duplicate_domain_ids": {
+      "accepted_silently_by_v04": true
+    },
+    "out_of_range_column_index": {
+      "threw": false,
+      "result_local_kappa": null,
+      "global_nullity": 0
+    },
+    "empty_domain": {
+      "threw": false,
+      "domain_audit": {
+        "domain_id": "D_EMPTY",
+        "columns": [],
+        "local_rank": 0,
+        "local_dimension": 0,
+        "local_nullity": 0,
+        "local_sigma_max": 0,
+        "local_sigma_min_nonzero": 0,
+        "local_kappa_eff": null,
+        "equilibrated_local_kappa_eff": null
+      },
+      "computational_expenditure": 1
+    }
+  }
+}

@@ -1,0 +1,425 @@
+{
+  "schema": "td613.aperture.exploratory-v02-advancement-receipt/v0.1",
+  "captured_at": "2026-12-06T21:46:31.623Z",
+  "overall_pass": true,
+  "experiments": {
+    "CLAIM_01_three_layer_and_unit_invariance": {
+      "pass": true,
+      "v01_tiny_bug": {
+        "schema": "td613.aperture.exp-lookahead-mosaic-probe/v0.1-exploratory",
+        "operator_rank": 0,
+        "latent_dimension": 2,
+        "claim_norm": 1,
+        "recoverable_fraction": 0,
+        "nullspace_blind_fraction": 1,
+        "status": "CLAIM_COMPLETELY_IN_NULLSPACE"
+      },
+      "v02_unit_M1": {
+        "schema": "td613.aperture.exp-lookahead-claim-mosaic/v0.2-exploratory",
+        "latent_dimension": 2,
+        "claim_norm": 1,
+        "layer1_structural_estimability": {
+          "structural_row_rank": 1,
+          "recoverable_fraction": 1,
+          "nullspace_blind_fraction": 0,
+          "status": "STRUCTURALLY_ESTIMABLE"
+        },
+        "layer2_relative_numerical_rank": {
+          "numerical_rank": 1,
+          "sigma_max": 1,
+          "sigma_min_nonzero": 1,
+          "rank_tolerance": 2e-12,
+          "recoverable_fraction": 1,
+          "nullspace_blind_fraction": 0,
+          "status": "NUMERICALLY_ESTIMABLE_AT_RELATIVE_SCALE"
+        },
+        "layer3_practical_blue_recoverability": {
+          "status": "PRACTICALLY_RECOVERABLE",
+          "noise_model": "UNIT_ISOTROPIC",
+          "min_claim_snr_gain_floor": 0.001,
+          "blue_claim_variance": 1,
+          "blue_claim_std": 1,
+          "effective_claim_snr_gain": 1
+        }
+      },
+      "v02_tiny_unit_noise": {
+        "schema": "td613.aperture.exp-lookahead-claim-mosaic/v0.2-exploratory",
+        "latent_dimension": 2,
+        "claim_norm": 1,
+        "layer1_structural_estimability": {
+          "structural_row_rank": 1,
+          "recoverable_fraction": 1,
+          "nullspace_blind_fraction": 0,
+          "status": "STRUCTURALLY_ESTIMABLE"
+        },
+        "layer2_relative_numerical_rank": {
+          "numerical_rank": 1,
+          "sigma_max": 1e-12,
+          "sigma_min_nonzero": 1e-12,
+          "rank_tolerance": 2e-24,
+          "recoverable_fraction": 1,
+          "nullspace_blind_fraction": 0,
+          "status": "NUMERICALLY_ESTIMABLE_AT_RELATIVE_SCALE"
+        },
+        "layer3_practical_blue_recoverability": {
+          "status": "PRACTICALLY_UNRECOVERABLE_UNDER_DECLARED_NOISE",
+          "noise_model": "UNIT_ISOTROPIC",
+          "min_claim_snr_gain_floor": 0.001,
+          "blue_claim_variance": 1.0000000000000001e+24,
+          "blue_claim_std": 1000000000000,
+          "effective_claim_snr_gain": 1e-12
+        }
+      },
+      "v02_tiny_jointly_rescaled_units": {
+        "schema": "td613.aperture.exp-lookahead-claim-mosaic/v0.2-exploratory",
+        "latent_dimension": 2,
+        "claim_norm": 1,
+        "layer1_structural_estimability": {
+          "structural_row_rank": 1,
+          "recoverable_fraction": 1,
+          "nullspace_blind_fraction": 0,
+          "status": "STRUCTURALLY_ESTIMABLE"
+        },
+        "layer2_relative_numerical_rank": {
+          "numerical_rank": 1,
+          "sigma_max": 1e-12,
+          "sigma_min_nonzero": 1e-12,
+          "rank_tolerance": 2e-24,
+          "recoverable_fraction": 1,
+          "nullspace_blind_fraction": 0,
+          "status": "NUMERICALLY_ESTIMABLE_AT_RELATIVE_SCALE"
+        },
+        "layer3_practical_blue_recoverability": {
+          "status": "PRACTICALLY_RECOVERABLE",
+          "noise_model": "DECLARED_OBSERVATION_COVARIANCE",
+          "min_claim_snr_gain_floor": 0.001,
+          "blue_claim_variance": 1,
+          "blue_claim_std": 1,
+          "effective_claim_snr_gain": 1
+        }
+      },
+      "v02_undeclared_noise": {
+        "schema": "td613.aperture.exp-lookahead-claim-mosaic/v0.2-exploratory",
+        "latent_dimension": 2,
+        "claim_norm": 1,
+        "layer1_structural_estimability": {
+          "structural_row_rank": 1,
+          "recoverable_fraction": 1,
+          "nullspace_blind_fraction": 0,
+          "status": "STRUCTURALLY_ESTIMABLE"
+        },
+        "layer2_relative_numerical_rank": {
+          "numerical_rank": 1,
+          "sigma_max": 1e-12,
+          "sigma_min_nonzero": 1e-12,
+          "rank_tolerance": 2e-24,
+          "recoverable_fraction": 1,
+          "nullspace_blind_fraction": 0,
+          "status": "NUMERICALLY_ESTIMABLE_AT_RELATIVE_SCALE"
+        },
+        "layer3_practical_blue_recoverability": {
+          "status": "UNDECLARED_NOISE_MODEL",
+          "noise_model": "UNDECLARED",
+          "blue_claim_variance": null,
+          "blue_claim_std": null,
+          "effective_claim_snr_gain": null
+        }
+      },
+      "v02_mixed_scale_eclipse": {
+        "schema": "td613.aperture.exp-lookahead-claim-mosaic/v0.2-exploratory",
+        "latent_dimension": 2,
+        "claim_norm": 1,
+        "layer1_structural_estimability": {
+          "structural_row_rank": 2,
+          "recoverable_fraction": 1,
+          "nullspace_blind_fraction": 0,
+          "status": "STRUCTURALLY_ESTIMABLE"
+        },
+        "layer2_relative_numerical_rank": {
+          "numerical_rank": 1,
+          "sigma_max": 1,
+          "sigma_min_nonzero": 1,
+          "rank_tolerance": 2e-12,
+          "recoverable_fraction": 0,
+          "nullspace_blind_fraction": 1,
+          "status": "NUMERICALLY_RANK_ECLIPSED_BY_MIXED_SCALE"
+        },
+        "layer3_practical_blue_recoverability": {
+          "status": "PRACTICALLY_UNESTIMABLE_NULLSPACE_LEAKAGE",
+          "noise_model": "UNIT_ISOTROPIC",
+          "blue_claim_variance": null,
+          "blue_claim_std": null,
+          "effective_claim_snr_gain": 0
+        }
+      },
+      "v02_multi_claim_gaming": {
+        "schema": "td613.aperture.exp-lookahead-claim-mosaic/v0.2-exploratory",
+        "claim_count": 2,
+        "structurally_estimable_claims": 1,
+        "practically_recoverable_claims": 1,
+        "worst_finite_claim_std": 1,
+        "unmonitored_nullspace_dimension": 2,
+        "claim_gaming_warning": true,
+        "claims": [
+          {
+            "id": "claim_observed",
+            "audit": {
+              "schema": "td613.aperture.exp-lookahead-claim-mosaic/v0.2-exploratory",
+              "latent_dimension": 4,
+              "claim_norm": 1,
+              "layer1_structural_estimability": {
+                "structural_row_rank": 1,
+                "recoverable_fraction": 1,
+                "nullspace_blind_fraction": 0,
+                "status": "STRUCTURALLY_ESTIMABLE"
+              },
+              "layer2_relative_numerical_rank": {
+                "numerical_rank": 1,
+                "sigma_max": 1,
+                "sigma_min_nonzero": 1,
+                "rank_tolerance": 4e-12,
+                "recoverable_fraction": 1,
+                "nullspace_blind_fraction": 0,
+                "status": "NUMERICALLY_ESTIMABLE_AT_RELATIVE_SCALE"
+              },
+              "layer3_practical_blue_recoverability": {
+                "status": "PRACTICALLY_RECOVERABLE",
+                "noise_model": "UNIT_ISOTROPIC",
+                "min_claim_snr_gain_floor": 0.001,
+                "blue_claim_variance": 1,
+                "blue_claim_std": 1,
+                "effective_claim_snr_gain": 1
+              }
+            }
+          },
+          {
+            "id": "claim_blind",
+            "audit": {
+              "schema": "td613.aperture.exp-lookahead-claim-mosaic/v0.2-exploratory",
+              "latent_dimension": 4,
+              "claim_norm": 1,
+              "layer1_structural_estimability": {
+                "structural_row_rank": 1,
+                "recoverable_fraction": 0,
+                "nullspace_blind_fraction": 1,
+                "status": "STRUCTURALLY_UNESTIMABLE_IN_NULLSPACE"
+              },
+              "layer2_relative_numerical_rank": {
+                "numerical_rank": 1,
+                "sigma_max": 1,
+                "sigma_min_nonzero": 1,
+                "rank_tolerance": 4e-12,
+                "recoverable_fraction": 0,
+                "nullspace_blind_fraction": 1,
+                "status": "NUMERICALLY_UNESTIMABLE"
+              },
+              "layer3_practical_blue_recoverability": {
+                "status": "PRACTICALLY_UNESTIMABLE_NULLSPACE_LEAKAGE",
+                "noise_model": "UNIT_ISOTROPIC",
+                "blue_claim_variance": null,
+                "blue_claim_std": null,
+                "effective_claim_snr_gain": 0
+              }
+            }
+          }
+        ]
+      }
+    },
+    "MOSAIC_01_exact_nerve_subset_coverage": {
+      "pass": true,
+      "v01_bug": {
+        "budget": 8,
+        "omitted_exist": false
+      },
+      "v02_exact": {
+        "exact_global_subset_count": 8,
+        "computational_subset_budget": 8,
+        "unique_covered_subset_count": 6,
+        "duplicate_overlap_evaluations": 2,
+        "omitted_cross_domain_subset_count": 2,
+        "omitted_cross_domain_subsets_exist": true,
+        "omitted_cross_domain_subset_witnesses": [
+          [
+            0,
+            2
+          ],
+          [
+            0,
+            1,
+            2
+          ]
+        ],
+        "independently_witnessed_interaction_recovery": false,
+        "coverage_vs_recovery_boundary": "COMBINATORIAL_SUBSET_COVERAGE_DOES_NOT_ESTABLISH_EMPIRICAL_INTERACTION_RECOVERY"
+      }
+    },
+    "MOSAIC_02_four_way_fragility_factorization": {
+      "pass": true,
+      "regime_A_control_F1_scale_matched_decoupled": {
+        "factor_1_global_nullity": 0,
+        "factor_2_domain_scale_spread": 1,
+        "factor_2_block_diag_scale_kappa": 1,
+        "factor_3_max_local_kappa": 1,
+        "factor_3_equilibrated_global_kappa": 1,
+        "factor_3_interface_coupling_amplification": 1,
+        "factor_4_observation_gluing_residual": "NOT_SUPPLIED_DESIGN_MATRIX_ONLY",
+        "classified_breakdown_sources": [
+          "NONE_DETECTED_WITHIN_DECLARED_BOUNDS"
+        ]
+      },
+      "regime_B_control_F2_MOSAIC_02_scale_mismatched_decoupled": {
+        "factor_1_global_nullity": 0,
+        "factor_2_domain_scale_spread": 100,
+        "factor_2_block_diag_scale_kappa": 100,
+        "factor_3_max_local_kappa": 1,
+        "factor_3_equilibrated_global_kappa": 1,
+        "factor_3_interface_coupling_amplification": 1,
+        "factor_4_observation_gluing_residual": "NOT_SUPPLIED_DESIGN_MATRIX_ONLY",
+        "classified_breakdown_sources": [
+          "INTER_DOMAIN_SPECTRAL_SCALE_INCOMPATIBILITY"
+        ]
+      },
+      "regime_C_S11_true_interface_seam": {
+        "factor_1_global_nullity": 0,
+        "factor_2_domain_scale_spread": 1,
+        "factor_2_block_diag_scale_kappa": 1.40716,
+        "factor_3_max_local_kappa": 1.40716,
+        "factor_3_equilibrated_global_kappa": 199,
+        "factor_3_interface_coupling_amplification": 199,
+        "factor_4_observation_gluing_residual": "NOT_SUPPLIED_DESIGN_MATRIX_ONLY",
+        "classified_breakdown_sources": [
+          "TRUE_INTERFACE_SEAM_COUPLING_FRAGILITY"
+        ]
+      },
+      "regime_D_S09_observation_gluing_contradiction": {
+        "factor_1_global_nullity": 0,
+        "factor_2_domain_scale_spread": 1,
+        "factor_2_block_diag_scale_kappa": 2,
+        "factor_3_max_local_kappa": 2,
+        "factor_3_equilibrated_global_kappa": 1.414214,
+        "factor_3_interface_coupling_amplification": 1,
+        "factor_4_observation_gluing_residual": {
+          "ls_solution": [
+            1.75,
+            1.75,
+            1
+          ],
+          "residual_norm": 2.12132,
+          "relative_residual": 0.387298,
+          "inconsistency_detected": true
+        },
+        "classified_breakdown_sources": [
+          "OBSERVATION_VECTOR_GLUING_INCONSISTENCY"
+        ]
+      },
+      "regime_E_rank_deficient_mosaic": {
+        "factor_1_global_nullity": 1,
+        "factor_2_domain_scale_spread": 2,
+        "factor_2_block_diag_scale_kappa": 2,
+        "factor_3_max_local_kappa": 1,
+        "factor_3_equilibrated_global_kappa": 1.414214,
+        "factor_3_interface_coupling_amplification": 1.414214,
+        "factor_4_observation_gluing_residual": "NOT_SUPPLIED_DESIGN_MATRIX_ONLY",
+        "classified_breakdown_sources": [
+          "GLOBAL_RANK_DEFICIENCY"
+        ]
+      }
+    },
+    "LOOKAHEAD_H3_horizon_hierarchy_and_pareto": {
+      "pass": true,
+      "horizon_hierarchy_h1_h2_h3": {
+        "h1": {
+          "lookahead_horizon": 1,
+          "sequence": [
+            "A1_myopic_perfect",
+            "A2_trap",
+            "A3_end"
+          ],
+          "terminal_rank": 4,
+          "terminal_kappa_eff": 400.0025,
+          "max_intermediate_kappa_eff": 400.0025,
+          "kappa_trajectory": [
+            1,
+            400.0025,
+            400.0025
+          ]
+        },
+        "h2": {
+          "lookahead_horizon": 2,
+          "sequence": [
+            "B1_h2_bait",
+            "B2_h2_bait_step2",
+            "B3_h2_step3_trap"
+          ],
+          "terminal_rank": 4,
+          "terminal_kappa_eff": 400.0025,
+          "max_intermediate_kappa_eff": 400.0025,
+          "kappa_trajectory": [
+            1.527525,
+            1.527525,
+            400.0025
+          ]
+        },
+        "h3": {
+          "lookahead_horizon": 3,
+          "sequence": [
+            "C1_h3_patient",
+            "C2_h3_step2",
+            "C3_h3_clean_end"
+          ],
+          "terminal_rank": 4,
+          "terminal_kappa_eff": 2,
+          "max_intermediate_kappa_eff": 2,
+          "kappa_trajectory": [
+            2,
+            2,
+            2
+          ]
+        }
+      },
+      "pareto_frontier_terminal_vs_intermediate": [
+        {
+          "sequence": [
+            "X1_fragile_start",
+            "X2_recover_end",
+            "X3_finish_z"
+          ],
+          "terminal_rank": 3,
+          "terminal_kappa_eff": 1.414214,
+          "max_intermediate_kappa_eff": 2000.0005,
+          "kappa_trajectory": [
+            2000.0005,
+            1.414214,
+            1.414214
+          ]
+        },
+        {
+          "sequence": [
+            "Y1_safe_start",
+            "Y2_safe_mid",
+            "Y3_safe_end"
+          ],
+          "terminal_rank": 3,
+          "terminal_kappa_eff": 2.196349,
+          "max_intermediate_kappa_eff": 2.196349,
+          "kappa_trajectory": [
+            2,
+            2,
+            2.196349
+          ]
+        }
+      ]
+    },
+    "TRACK_E_misspecified_covariance_falsifier": {
+      "pass": true,
+      "true_rho": 0,
+      "falsely_assumed_rho": 0.9,
+      "draws": 200,
+      "rmse_true_optimal_P_ORTH": 0.14184,
+      "rmse_wrongly_chosen_P_DIAG_ols": 0.17301,
+      "rmse_wrongly_chosen_P_DIAG_misspec_gls": 0.17301,
+      "degradation_factor": 1.2197,
+      "finding": "Blindly assuming rho=0.9 when true noise is isotropic selects P_DIAG and inflates reconstruction RMSE by +22.0%, proving covariance whitening must remain gated on empirically validated uncertainty geometry."
+    }
+  }
+}

@@ -1,0 +1,350 @@
+{
+  "schema": "td613.acquisition-geometry.program1b-receipt/v1",
+  "preregistration_id": "PREREG_P1B_HETEROGENEOUS_RELATIONAL_MOSAICS",
+  "preregistration_revision": "v1.1-schema-accessor-fix-before-results",
+  "module_schema": "td613.acquisition-geometry.exploratory/v0.4",
+  "module_sha256": "80e2216bcd56fb55e4adaf233f025dc65c07251ec341b9469f6c1412aca49a3f",
+  "harness_sha256": "87636e7abfb153ebb74f589b4bfd91a1ad3920f1df90e8522b93f0cbc6db89c5",
+  "executed_at": "2026-12-07T01:27:22.361Z",
+  "authority": {
+    "exploratory_only": true,
+    "canonical_aperture_modified": false,
+    "empirical_replication_credit": 0,
+    "promotion_authority": false,
+    "human_closure_required": true
+  },
+  "five_way_subset_accounting": {
+    "disjoint_2x2_in_4D": {
+      "level_1_computational_subset_expenditure_total": 8,
+      "level_1_nonempty_subset_expenditure": 6,
+      "level_1_shared_empty_set_duplicate_evaluations": 1,
+      "level_1_nonempty_duplicate_overlap_evaluations": 0,
+      "level_1_total_duplicate_evaluations": 1,
+      "level_2_exact_global_subset_count": 16,
+      "level_2_unique_combinatorial_coverage_total": 7,
+      "level_2_unique_combinatorial_coverage_nonempty": 6,
+      "level_2_omitted_cross_domain_subset_count": 9,
+      "level_2_omitted_cross_domain_witnesses": [
+        [
+          0,
+          2
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          0,
+          1,
+          2
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          0,
+          1,
+          3
+        ],
+        [
+          0,
+          2,
+          3
+        ],
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          0,
+          1,
+          2,
+          3
+        ]
+      ],
+      "level_3_actually_evaluated_subset_observations": 0,
+      "level_4_independently_recovered_interaction_terms": [],
+      "level_5_global_collective_reconstruction_certified": false,
+      "accounting_law": "COMBINATORIAL_COVERAGE != EVALUATED_OBSERVATIONS != INTERACTION_RECOVERY != GLOBAL_RECONSTRUCTION"
+    },
+    "overlapping_3x2_triangle_in_3D": {
+      "level_1_computational_subset_expenditure_total": 12,
+      "level_1_nonempty_subset_expenditure": 9,
+      "level_1_shared_empty_set_duplicate_evaluations": 2,
+      "level_1_nonempty_duplicate_overlap_evaluations": 3,
+      "level_1_total_duplicate_evaluations": 5,
+      "level_2_exact_global_subset_count": 8,
+      "level_2_unique_combinatorial_coverage_total": 7,
+      "level_2_unique_combinatorial_coverage_nonempty": 6,
+      "level_2_omitted_cross_domain_subset_count": 1,
+      "level_2_omitted_cross_domain_witnesses": [
+        [
+          0,
+          1,
+          2
+        ]
+      ],
+      "level_3_actually_evaluated_subset_observations": 0,
+      "level_4_independently_recovered_interaction_terms": [],
+      "level_5_global_collective_reconstruction_certified": false,
+      "accounting_law": "COMBINATORIAL_COVERAGE != EVALUATED_OBSERVATIONS != INTERACTION_RECOVERY != GLOBAL_RECONSTRUCTION"
+    }
+  },
+  "controls_and_mechanisms": {
+    "control_F1_scaling_artifact": {
+      "raw_kappa": 1000000,
+      "equilibrated_kappa": 1,
+      "mechanisms": {
+        "exhaustive_or_orthogonal_claimed": false,
+        "mutually_exclusive_claimed": false,
+        "mechanism_1_global_nullity": 0,
+        "mechanism_2_domain_scale_spread": 1,
+        "mechanism_3_max_local_kappa": 1000000,
+        "mechanism_3_equilibrated_global_kappa": 1,
+        "mechanism_3_interface_coupling_amplification": 1,
+        "mechanism_4_gluing_residual_audit": "NOT_SUPPLIED_DESIGN_MATRIX_ONLY",
+        "triggered_diagnostic_mechanisms": [
+          "NONE_TRIGGERED_AMONG_FOUR_DIAGNOSTIC_MECHANISMS"
+        ],
+        "mixed_mechanism_count": 0
+      }
+    },
+    "control_F2_well_posed_decoupled": {
+      "raw_kappa": 1,
+      "equilibrated_kappa": 1,
+      "mechanisms": {
+        "exhaustive_or_orthogonal_claimed": false,
+        "mutually_exclusive_claimed": false,
+        "mechanism_1_global_nullity": 0,
+        "mechanism_2_domain_scale_spread": 1,
+        "mechanism_3_max_local_kappa": 1,
+        "mechanism_3_equilibrated_global_kappa": 1,
+        "mechanism_3_interface_coupling_amplification": 1,
+        "mechanism_4_gluing_residual_audit": "NOT_SUPPLIED_DESIGN_MATRIX_ONLY",
+        "triggered_diagnostic_mechanisms": [
+          "NONE_TRIGGERED_AMONG_FOUR_DIAGNOSTIC_MECHANISMS"
+        ],
+        "mixed_mechanism_count": 0
+      }
+    },
+    "mechanism_1_rank_collapse": {
+      "global_rank": 2,
+      "local_ranks": [
+        2,
+        2
+      ],
+      "mechanisms": {
+        "exhaustive_or_orthogonal_claimed": false,
+        "mutually_exclusive_claimed": false,
+        "mechanism_1_global_nullity": 2,
+        "mechanism_2_domain_scale_spread": 1,
+        "mechanism_3_max_local_kappa": 1,
+        "mechanism_3_equilibrated_global_kappa": 1,
+        "mechanism_3_interface_coupling_amplification": 1,
+        "mechanism_4_gluing_residual_audit": "NOT_SUPPLIED_DESIGN_MATRIX_ONLY",
+        "triggered_diagnostic_mechanisms": [
+          "GLOBAL_RANK_DEFICIENCY"
+        ],
+        "mixed_mechanism_count": 1
+      }
+    },
+    "mechanism_2_geometric_conditioning_blowup": {
+      "raw_kappa": 400002.000005,
+      "equilibrated_kappa": 400001.999999,
+      "mechanisms": {
+        "exhaustive_or_orthogonal_claimed": false,
+        "mutually_exclusive_claimed": false,
+        "mechanism_1_global_nullity": 0,
+        "mechanism_2_domain_scale_spread": 1.000005,
+        "mechanism_3_max_local_kappa": 1,
+        "mechanism_3_equilibrated_global_kappa": 400001.999999,
+        "mechanism_3_interface_coupling_amplification": 400001.999999,
+        "mechanism_4_gluing_residual_audit": "NOT_SUPPLIED_DESIGN_MATRIX_ONLY",
+        "triggered_diagnostic_mechanisms": [
+          "INTERFACE_SEAM_COUPLING_AMPLIFICATION"
+        ],
+        "mixed_mechanism_count": 1
+      }
+    },
+    "mechanism_3_mixed_scaling_and_geometric": {
+      "raw_kappa": 200000002.000109,
+      "equilibrated_kappa": 40002.000025,
+      "mechanisms": {
+        "exhaustive_or_orthogonal_claimed": false,
+        "mutually_exclusive_claimed": false,
+        "mechanism_1_global_nullity": 0,
+        "mechanism_2_domain_scale_spread": 10029.886525,
+        "mechanism_3_max_local_kappa": 1,
+        "mechanism_3_equilibrated_global_kappa": 40002.000025,
+        "mechanism_3_interface_coupling_amplification": 40002.000025,
+        "mechanism_4_gluing_residual_audit": "NOT_SUPPLIED_DESIGN_MATRIX_ONLY",
+        "triggered_diagnostic_mechanisms": [
+          "INTER_DOMAIN_SPECTRAL_SCALE_INCOMPATIBILITY",
+          "INTERFACE_SEAM_COUPLING_AMPLIFICATION"
+        ],
+        "mixed_mechanism_count": 2
+      }
+    }
+  },
+  "gls_chi_squared_gluing_test": {
+    "null_calibration_draws": 500,
+    "alpha": 0.01,
+    "false_alarms": 11,
+    "empirical_type1_error_rate": 0.022,
+    "cech_h1_contradiction_sweep": [
+      {
+        "planted_holonomy_delta": 0,
+        "df": 1,
+        "chi2_stat": 0,
+        "p_value": 1,
+        "status": "CONSISTENT_WITH_DECLARED_NOISE_MODEL",
+        "inconsistency_detected": false
+      },
+      {
+        "planted_holonomy_delta": 0.1,
+        "df": 1,
+        "chi2_stat": 0.333333,
+        "p_value": 0.5637,
+        "status": "CONSISTENT_WITH_DECLARED_NOISE_MODEL",
+        "inconsistency_detected": false
+      },
+      {
+        "planted_holonomy_delta": 0.3,
+        "df": 1,
+        "chi2_stat": 3,
+        "p_value": 0.083265,
+        "status": "CONSISTENT_WITH_DECLARED_NOISE_MODEL",
+        "inconsistency_detected": false
+      },
+      {
+        "planted_holonomy_delta": 0.6,
+        "df": 1,
+        "chi2_stat": 12,
+        "p_value": 0.00053201,
+        "status": "STATISTICALLY_INCOMPATIBLE_WITH_GLOBAL_MODEL",
+        "inconsistency_detected": true
+      },
+      {
+        "planted_holonomy_delta": 1,
+        "df": 1,
+        "chi2_stat": 33.333333,
+        "p_value": 7.764e-9,
+        "status": "STATISTICALLY_INCOMPATIBLE_WITH_GLOBAL_MODEL",
+        "inconsistency_detected": true
+      },
+      {
+        "planted_holonomy_delta": 2,
+        "df": 1,
+        "chi2_stat": 133.333333,
+        "p_value": 7.6438e-31,
+        "status": "STATISTICALLY_INCOMPATIBLE_WITH_GLOBAL_MODEL",
+        "inconsistency_detected": true
+      }
+    ]
+  },
+  "collective_coupling_constructions": {
+    "registry_sensitive_3domain_loop": [
+      {
+        "theta_rad": 1.5707963267948966,
+        "global_rank": 3,
+        "global_kappa_eff": 1.618034,
+        "equilibrated_global_kappa_eff": 1.542659,
+        "max_local_domain_kappa_eff": 1.618034,
+        "amplification_ratio_global_over_max_local": 1
+      },
+      {
+        "theta_rad": 0.7853981633974483,
+        "global_rank": 3,
+        "global_kappa_eff": 1.433442,
+        "equilibrated_global_kappa_eff": 1.390696,
+        "max_local_domain_kappa_eff": 1.288865,
+        "amplification_ratio_global_over_max_local": 1.1122
+      },
+      {
+        "theta_rad": 0.2,
+        "global_rank": 3,
+        "global_kappa_eff": 5.035223,
+        "equilibrated_global_kappa_eff": 5.025512,
+        "max_local_domain_kappa_eff": 1.677621,
+        "amplification_ratio_global_over_max_local": 3.0014
+      },
+      {
+        "theta_rad": 0.05,
+        "global_rank": 3,
+        "global_kappa_eff": 20.00875,
+        "equilibrated_global_kappa_eff": 20.006343,
+        "max_local_domain_kappa_eff": 1.728456,
+        "amplification_ratio_global_over_max_local": 11.5761
+      },
+      {
+        "theta_rad": 0.01,
+        "global_rank": 3,
+        "global_kappa_eff": 100.001749,
+        "equilibrated_global_kappa_eff": 100.001268,
+        "max_local_domain_kappa_eff": 1.731906,
+        "amplification_ratio_global_over_max_local": 57.7409
+      },
+      {
+        "theta_rad": 0.001,
+        "global_rank": 3,
+        "global_kappa_eff": 1000.000175,
+        "equilibrated_global_kappa_eff": 1000.000127,
+        "max_local_domain_kappa_eff": 1.732049,
+        "amplification_ratio_global_over_max_local": 577.351
+      },
+      {
+        "theta_rad": 0.0001,
+        "global_rank": 3,
+        "global_kappa_eff": 10000.000017,
+        "equilibrated_global_kappa_eff": 10000.000013,
+        "max_local_domain_kappa_eff": 1.732051,
+        "amplification_ratio_global_over_max_local": 5773.5021
+      }
+    ],
+    "planted_3way_xor_falsifier": {
+      "schema": "td613.acquisition-geometry.exploratory/v0.4",
+      "construction": "PLANTED_3WAY_XOR_HIGHER_ORDER_FALSIFIER",
+      "sample_space_size": 8,
+      "target_variance": 1,
+      "pairwise_domain_fits": {
+        "domain_0_1": {
+          "c_i": 0,
+          "c_j": 0,
+          "c_ij": 0,
+          "R2": 0
+        },
+        "domain_1_2": {
+          "c_i": 0,
+          "c_j": 0,
+          "c_ij": 0,
+          "R2": 0
+        },
+        "domain_0_2": {
+          "c_i": 0,
+          "c_j": 0,
+          "c_ij": 0,
+          "R2": 0
+        }
+      },
+      "all_1way_and_2way_R2_combined": 0,
+      "three_way_interaction_coeff": 1,
+      "three_way_R2": 1,
+      "falsification_verified": true
+    }
+  },
+  "preregistered_hypothesis_checks": {
+    "H1B_1_five_way_accounting_separates_shared_empty_set_duplicate": true,
+    "H1B_2_control_F1_scaling_artifact_exposed_by_equilibration": true,
+    "H1B_3_rank_collapse_and_geometric_blowup_and_mixed_distinguished": true,
+    "H1B_4_gls_chi2_null_calibrated_and_detects_cech_contradiction": true,
+    "H1B_5_registry_loop_stays_locally_conditioned_while_global_amplifies_gt_1000x": true,
+    "H1B_6_planted_3way_xor_falsifier_exact": true
+  },
+  "all_preregistered_checks_passed": true
+}

@@ -1,0 +1,286 @@
+{
+  "schema": "td613.aperture.exploratory-v03-verification-receipt/v0.1",
+  "captured_at": "2026-12-06T21:46:31.858Z",
+  "lineage": "INDEPENDENT_EXPLORATORY_RESEARCH_SEPARATE_FROM_R3_AND_V33_ALPHA",
+  "overall_pass": true,
+  "checks": {
+    "EXPL_01_asymmetric_cov_rejected": {
+      "pass": true,
+      "v02_status": "PRACTICALLY_RECOVERABLE",
+      "v03_result": {
+        "status": "INVALID_NOISE_COVARIANCE",
+        "error_code": "ASYMMETRIC_NOISE_COVARIANCE",
+        "reason": "noise covariance matrix is not symmetric within scale-relative tolerance (1e-10 * scale)",
+        "noise_model": "DECLARED_OBSERVATION_COVARIANCE",
+        "covariance_validation": {
+          "valid": false,
+          "code": "ASYMMETRIC_NOISE_COVARIANCE",
+          "reason": "noise covariance matrix is not symmetric within scale-relative tolerance (1e-10 * scale)",
+          "positive_definite": false,
+          "positive_semidefinite": false,
+          "scale": 100,
+          "relative_asymmetry": 1
+        },
+        "blue_claim_variance": null,
+        "blue_claim_std": null,
+        "effective_claim_snr_gain": null
+      }
+    },
+    "EXPL_02_oversized_cov_rejected": {
+      "pass": true,
+      "v02_status": "PRACTICALLY_RECOVERABLE",
+      "v03_result": {
+        "status": "INVALID_NOISE_COVARIANCE",
+        "error_code": "INVALID_NOISE_COVARIANCE_DIMENSIONS",
+        "reason": "noise covariance matrix must be a square 2D array matching dimension 1",
+        "noise_model": "DECLARED_OBSERVATION_COVARIANCE",
+        "covariance_validation": {
+          "valid": false,
+          "code": "INVALID_NOISE_COVARIANCE_DIMENSIONS",
+          "reason": "noise covariance matrix must be a square 2D array matching dimension 1",
+          "positive_definite": false,
+          "positive_semidefinite": false
+        },
+        "blue_claim_variance": null,
+        "blue_claim_std": null,
+        "effective_claim_snr_gain": null
+      }
+    },
+    "EXPL_03_exact_Q_vs_float64_eclipse": {
+      "pass": true,
+      "v02_rank": 1,
+      "v03_result": {
+        "schema": "td613.aperture.exp-lookahead-claim-mosaic/v0.3-exploratory",
+        "latent_dimension": 2,
+        "claim_norm": 1,
+        "layer0_exact_algebraic_Q": {
+          "certified": true,
+          "interpretation": "EXACT_DECIMAL_RATIONAL_Q_OF_DECLARED_INPUTS",
+          "exact_algebraic_rank": 2,
+          "exact_augmented_rank": 2,
+          "status": "EXACTLY_ESTIMABLE_OVER_Q",
+          "caveat": "Exact over Q for the declared decimal/rational representation; does not imply practical noise-tolerant recoverability."
+        },
+        "layer1_qualified_numerical_row_norm": {
+          "is_exact_algebraic_certificate": false,
+          "numerical_row_norm_rank": 1,
+          "float64_tolerance": 2e-12,
+          "recoverable_fraction": 0,
+          "nullspace_blind_fraction": 1,
+          "status": "NUMERICALLY_NULLSPACE_OBSCURED_ROW_NORM_FLOAT64"
+        },
+        "layer2_relative_svd_numerical_rank": {
+          "numerical_rank": 1,
+          "sigma_max": 1.4142135623730951,
+          "sigma_min_nonzero": 1.4142135623730951,
+          "rank_tolerance": 2.8284271247461903e-12,
+          "recoverable_fraction": 0,
+          "nullspace_blind_fraction": 1,
+          "status": "NUMERICALLY_RANK_ECLIPSED_IN_FLOAT64_DESPITE_EXACT_Q_ESTIMABILITY"
+        },
+        "layer3_practical_blue_recoverability": {
+          "status": "PRACTICALLY_UNRECOVERABLE_NUMERICALLY_ECLIPSED",
+          "noise_model": "UNIT_ISOTROPIC",
+          "covariance_validation": null,
+          "blue_claim_variance": null,
+          "blue_claim_std": null,
+          "effective_claim_snr_gain": 0
+        }
+      }
+    },
+    "EXPL_04_scale_safe_1e200_no_underflow": {
+      "pass": true,
+      "v02_rank": 0,
+      "v03_result": {
+        "schema": "td613.aperture.exp-lookahead-claim-mosaic/v0.3-exploratory",
+        "latent_dimension": 2,
+        "claim_norm": 1,
+        "layer0_exact_algebraic_Q": {
+          "certified": true,
+          "interpretation": "EXACT_DECIMAL_RATIONAL_Q_OF_DECLARED_INPUTS",
+          "exact_algebraic_rank": 1,
+          "exact_augmented_rank": 1,
+          "status": "EXACTLY_ESTIMABLE_OVER_Q",
+          "caveat": "Exact over Q for the declared decimal/rational representation; does not imply practical noise-tolerant recoverability."
+        },
+        "layer1_qualified_numerical_row_norm": {
+          "is_exact_algebraic_certificate": false,
+          "numerical_row_norm_rank": 1,
+          "float64_tolerance": 2e-12,
+          "recoverable_fraction": 1,
+          "nullspace_blind_fraction": 0,
+          "status": "NUMERICALLY_ESTIMABLE_ROW_NORMALIZED_FLOAT64"
+        },
+        "layer2_relative_svd_numerical_rank": {
+          "numerical_rank": 1,
+          "sigma_max": 1e-200,
+          "sigma_min_nonzero": 1e-200,
+          "rank_tolerance": 2e-212,
+          "recoverable_fraction": 1,
+          "nullspace_blind_fraction": 0,
+          "status": "NUMERICALLY_ESTIMABLE_AT_RELATIVE_SVD_SCALE"
+        },
+        "layer3_practical_blue_recoverability": {
+          "status": "PRACTICALLY_UNRECOVERABLE_UNDER_DECLARED_NOISE",
+          "noise_model": "UNIT_ISOTROPIC",
+          "covariance_validation": null,
+          "min_claim_snr_gain_floor": 0.001,
+          "blue_claim_variance": null,
+          "blue_claim_std": 1e+200,
+          "effective_claim_snr_gain": 1e-200
+        }
+      }
+    },
+    "CLAIM_01_unit_invariance_1e24": {
+      "pass": true,
+      "v03_result": {
+        "schema": "td613.aperture.exp-lookahead-claim-mosaic/v0.3-exploratory",
+        "latent_dimension": 2,
+        "claim_norm": 1,
+        "layer0_exact_algebraic_Q": {
+          "certified": true,
+          "interpretation": "EXACT_DECIMAL_RATIONAL_Q_OF_DECLARED_INPUTS",
+          "exact_algebraic_rank": 1,
+          "exact_augmented_rank": 1,
+          "status": "EXACTLY_ESTIMABLE_OVER_Q",
+          "caveat": "Exact over Q for the declared decimal/rational representation; does not imply practical noise-tolerant recoverability."
+        },
+        "layer1_qualified_numerical_row_norm": {
+          "is_exact_algebraic_certificate": false,
+          "numerical_row_norm_rank": 1,
+          "float64_tolerance": 2e-12,
+          "recoverable_fraction": 1,
+          "nullspace_blind_fraction": 0,
+          "status": "NUMERICALLY_ESTIMABLE_ROW_NORMALIZED_FLOAT64"
+        },
+        "layer2_relative_svd_numerical_rank": {
+          "numerical_rank": 1,
+          "sigma_max": 1e-12,
+          "sigma_min_nonzero": 1e-12,
+          "rank_tolerance": 2e-24,
+          "recoverable_fraction": 1,
+          "nullspace_blind_fraction": 0,
+          "status": "NUMERICALLY_ESTIMABLE_AT_RELATIVE_SVD_SCALE"
+        },
+        "layer3_practical_blue_recoverability": {
+          "status": "PRACTICALLY_RECOVERABLE",
+          "noise_model": "DECLARED_OBSERVATION_COVARIANCE",
+          "covariance_validation": {
+            "valid": true,
+            "code": "SPD_VERIFIED",
+            "positive_definite": true,
+            "positive_semidefinite": true,
+            "scale": 1e-24,
+            "covariance_condition_number": 1
+          },
+          "min_claim_snr_gain_floor": 0.001,
+          "blue_claim_variance": 1,
+          "blue_claim_std": 1,
+          "effective_claim_snr_gain": 1
+        }
+      }
+    },
+    "MOSAIC_01_02_diagnostic_mechanisms": {
+      "pass": true,
+      "m01_cov": {
+        "exact_global_subset_count": 8,
+        "computational_subset_budget": 8,
+        "unique_covered_subset_count": 6,
+        "duplicate_overlap_evaluations": 2,
+        "omitted_cross_domain_subset_count": 2,
+        "omitted_cross_domain_subsets_exist": true,
+        "omitted_cross_domain_subset_witnesses": [
+          [
+            0,
+            2
+          ],
+          [
+            0,
+            1,
+            2
+          ]
+        ],
+        "independently_witnessed_interaction_recovery": false,
+        "coverage_vs_recovery_boundary": "COMBINATORIAL_SUBSET_COVERAGE_DOES_NOT_ESTABLISH_EMPIRICAL_INTERACTION_RECOVERY"
+      },
+      "m02_mech": {
+        "exhaustive_or_orthogonal_claimed": false,
+        "mechanism_1_global_nullity": 0,
+        "mechanism_2_domain_scale_spread": 100,
+        "mechanism_3_max_local_kappa": 1,
+        "mechanism_3_equilibrated_global_kappa": 1,
+        "mechanism_3_interface_coupling_amplification": 1,
+        "mechanism_4_observation_gluing_residual": "NOT_SUPPLIED_DESIGN_MATRIX_ONLY",
+        "triggered_diagnostic_mechanisms": [
+          "INTER_DOMAIN_SPECTRAL_SCALE_INCOMPATIBILITY"
+        ]
+      },
+      "seam_mech": {
+        "exhaustive_or_orthogonal_claimed": false,
+        "mechanism_1_global_nullity": 0,
+        "mechanism_2_domain_scale_spread": 1,
+        "mechanism_3_max_local_kappa": 1.40716,
+        "mechanism_3_equilibrated_global_kappa": 199,
+        "mechanism_3_interface_coupling_amplification": 199,
+        "mechanism_4_observation_gluing_residual": "NOT_SUPPLIED_DESIGN_MATRIX_ONLY",
+        "triggered_diagnostic_mechanisms": [
+          "INTERFACE_SEAM_COUPLING_AMPLIFICATION"
+        ]
+      }
+    },
+    "LOOKAHEAD_H3_individual_witness": {
+      "pass": true,
+      "witness_scope": "INDIVIDUAL_HORIZON_SEPARATION_WITNESS_NOT_UNIVERSAL_OPTIMALITY_LAW",
+      "rolling": {
+        "h1": {
+          "lookahead_horizon": 1,
+          "sequence": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "terminal_rank": 4,
+          "terminal_kappa_eff": 400.0025,
+          "max_intermediate_kappa_eff": 400.0025,
+          "kappa_trajectory": [
+            1,
+            400.0025,
+            400.0025
+          ]
+        },
+        "h2": {
+          "lookahead_horizon": 2,
+          "sequence": [
+            "B1",
+            "B2",
+            "B3"
+          ],
+          "terminal_rank": 4,
+          "terminal_kappa_eff": 400.0025,
+          "max_intermediate_kappa_eff": 400.0025,
+          "kappa_trajectory": [
+            1.527525,
+            1.527525,
+            400.0025
+          ]
+        },
+        "h3": {
+          "lookahead_horizon": 3,
+          "sequence": [
+            "C1",
+            "C2",
+            "C3"
+          ],
+          "terminal_rank": 4,
+          "terminal_kappa_eff": 2,
+          "max_intermediate_kappa_eff": 2,
+          "kappa_trajectory": [
+            2,
+            2,
+            2
+          ]
+        }
+      }
+    }
+  }
+}

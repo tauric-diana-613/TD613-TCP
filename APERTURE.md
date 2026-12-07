@@ -182,6 +182,8 @@ Especially relevant current refinements include:
 
 These are research fixtures until separately installed through the Aperture release lane. Their existence in the repo does not silently mutate `app/aperture/tool.html`.
 
+For the independently preserved post-rehabilitation Geometry of Acquisition excursion (`v0.1–v0.7`, immutable Wild Field Atlas `v1.0`, and Aperture `R1–R3` / PR `#1824` staging provenance — strictly non-runtime source custody), see [`docs/atlas/geometry-of-acquisition/README.md`](docs/atlas/geometry-of-acquisition/README.md).
+
 ## Current research grammar
 
 The active bounded research relation is:

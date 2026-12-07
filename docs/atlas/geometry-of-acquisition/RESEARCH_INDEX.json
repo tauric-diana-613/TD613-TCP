@@ -1,0 +1,111 @@
+{
+  "schema": "td613.atlas.geometry-of-acquisition.research-index/v1",
+  "edition_id": "PERMANENT-ACCESSION-POST-V07-REST-V1.0",
+  "namespace": "U+10D613",
+  "heritage": "Tauric Diana · Khona‌lit-po",
+  "repository": "tauric-diana-613/TD613-TCP",
+  "canonical_main_departure_commit": "414ebaf824eb58d0d173fc2acc0cf69ba14f9e50",
+  "accession_root": "docs/atlas/geometry-of-acquisition",
+  "selective_hydration_policy": "DISCOVERABLE_AND_SELECTIVELY_RECOVERABLE_NEVER_AUTO_INJECTED_INTO_DEFAULT_SKILLS",
+  "human_operator": "Tawanna C. Miller",
+  "receiving_intelligence": "Kenough",
+  "adjudicating_intelligence": "Amari",
+  "immutable_editions_sha256": {
+    "exploratory_v01": "59c70b27caafbf96602289d5116978c98b851c414660fd749a0229288ac37e1c",
+    "exploratory_v02": "1937ddf99b1236f0f13f23896071650b0c9e5b2b67eb5930c30cf07fc98e2cbd",
+    "exploratory_v03": "75cf045520ccd54c7b1db9a7dc68dd4fd839a8b8f9c89dbd72ee9034d1a52519",
+    "exploratory_v04": "80e2216bcd56fb55e4adaf233f025dc65c07251ec341b9469f6c1412aca49a3f",
+    "exploratory_v05": "12118caf04d316e237d2d295aabeeea4c12519324d1a8ed5ceb5e1220cc49a13",
+    "exploratory_v06": "b8bacd582b667d215dda3456706ad1e690031fa70e3a403a3659280c0b672066",
+    "exploratory_v07": "5044c820bb3ec89e70ffb8be85cfc449bda8fd89175fda25a9319be01cdf63e7",
+    "v07_portable_kit_zip": "5186d55bf9ee06f869cedb147bbd4253a0be08fbeef7596e44501ce0e0a3fabb",
+    "wild_field_atlas_html": "b4c83c6a895fcf2cc7c1bdbd9bcbede9ac660c965bf5deac904f01bfc635dd33",
+    "wild_field_atlas_zip": "4679ffe841a2df135b158d42cd6bb1a69ca2d2bf6e067f3609d30213ca02d441",
+    "historical_atlas_antecedent_oct25_html": "89ceb589b858a4aed6eb0f06281bb41ec05dc54739334c5797ef27605658d72c",
+    "estuary_almanac_zip": "8b8a86ff79bb0443d2de629d7048e57fe821466bf5ef4adca4c397b9e9e90a5a",
+    "comparative_couture_studio_zip": "a584480fa80dee78361fdc7ffcf2471f1766ab16af94fa029b284dd2df3bffe8"
+  },
+  "executable_entrypoints": {
+    "full_accession_verifier": "docs/atlas/geometry-of-acquisition/verify_accession.mjs",
+    "v06_defect_reproduction": "docs/atlas/geometry-of-acquisition/harnesses/run_v06_consolidation_reproduction.mjs",
+    "v07_qualification_suite": "docs/atlas/geometry-of-acquisition/harnesses/test_exploratory_v07_qualification.mjs",
+    "v07_section_iv_inquiry": "docs/atlas/geometry-of-acquisition/harnesses/run_section_iv_relational_acquisition_inquiry.mjs",
+    "wild_field_atlas_runtime_esm": "docs/atlas/geometry-of-acquisition/wild-field-atlas/engine/atlas_math_runtime.mjs",
+    "wild_field_atlas_standalone_html": "docs/atlas/geometry-of-acquisition/wild-field-atlas/Wild_Field_Geometry_of_Acquisition_Atlas.html"
+  },
+  "falsifications_and_open_boundaries": {
+    "preserved_genuine_falsifications": [
+      {
+        "id": "HXC1_4",
+        "supported": false,
+        "receipt": "receipts/receipt_companion_xc1_misspecification.json"
+      },
+      {
+        "id": "HP2C_1",
+        "supported": false,
+        "receipt": "receipts/receipt_program_2_sequential_acquisition.json"
+      }
+    ],
+    "open_mathematical_findings": [
+      "OBJ-01",
+      "OBJ-02"
+    ],
+    "amari_atlas_redpens_successor_requirements": [
+      "ATLAS-01",
+      "ATLAS-02",
+      "ATLAS-03",
+      "ATLAS-04",
+      "ATLAS-05"
+    ],
+    "amari_priority_optional_excursions": [
+      "T1",
+      "T2",
+      "T7"
+    ],
+    "all_optional_excursions": [
+      "T1",
+      "T2",
+      "T3",
+      "T4",
+      "T5",
+      "T6",
+      "T7",
+      "T8"
+    ]
+  },
+  "canonical_engineering_status": {
+    "aperture_pr_1824_commit": "cb9808327e410167c61bf41a52dd419306d3da66",
+    "aperture_pr_1824_state": "OPEN_UNMERGED_CLEAN_4OF4_CI_GREEN",
+    "vixen_local_c0_commit": "fcb52958c48c5aa8b00ea2f41459d2562e0b8834",
+    "vixen_remote_pr_1730_commit": "45a696edb934486253783133f659d3fe4afded93",
+    "issue_1744_last_sealed_preview": "45a696edb934486253783133f659d3fe4afded93"
+  },
+  "selective_retrieval_paths": {
+    "human_entrypoint": "README.md",
+    "transition_dossier": "transition/TRANSITION_STAGING_DOSSIER.md",
+    "continuation_index": "transition/CONTINUATION_INDEX.json",
+    "vixen_return_docket": "transition/VIXEN_RETURN_DOCKET.md",
+    "engineering_state": "transition/ENGINEERING_DEPARTURE_AND_CURRENT_STATE.md",
+    "reconciled_vixen_c0_c4": "transition/RECONCILED_VIXEN_C0_TO_C4_ARCHITECTURE.md",
+    "dependency_and_sequencing": "transition/DEPENDENCY_GRAPH_AND_SEQUENCING_OPTIONS.md",
+    "mathematical_inheritance_matrix": "inheritance/SUCCESSOR_MATHEMATICAL_INHERITANCE_MATRIX.md",
+    "dollhouse_four_territory_map": "inheritance/FOUR_TERRITORY_DOLLHOUSE_STAGING_MAP.md",
+    "canonical_atlas_crosswalk": "inheritance/CANONICAL_ATLAS_INVENTORY_AND_CROSSWALK.md",
+    "portable_atlas_companion_assessment": "inheritance/PORTABLE_ATLAS_COMPANION_OPPORTUNITY_ASSESSMENT.md",
+    "amari_atlas_adjudication": "wild-field-atlas/AMARI_ATLAS_ADJUDICATION_AND_REDPENS_ATLAS01_TO_05.md",
+    "optional_research_territories": "mathematics/OPTIONAL_RESEARCH_TERRITORIES.md",
+    "historical_atlas_antecedent_note": "historical/atlas-antecedent/ANTECEDENT_PROVENANCE_NOTE.md",
+    "cold_start_recovery_receipt": "COLD_START_RECOVERY_RECEIPT.json",
+    "provenance_manifest": "PROVENANCE_MANIFEST.json"
+  },
+  "authority_and_custody_laws": {
+    "research_custody_equals_runtime_inheritance": false,
+    "canonical_storage_equals_mathematical_promotion": false,
+    "source_recoverability_equals_native_skill_installation": false,
+    "synthetic_covariance_equals_literary_relation": false,
+    "empirical_replication_credit": 0,
+    "implementation_authority": false,
+    "merge_or_release_authority": false,
+    "human_closure_required": true
+  }
+}

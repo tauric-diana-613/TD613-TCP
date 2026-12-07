@@ -1,0 +1,57 @@
+{
+  "schema": "td613.atlas.geometry-of-acquisition.cold-start-recovery-receipt/v1",
+  "executed_at": "2026-12-07T08:28:52.676Z",
+  "cold_start_boundary": "ENTERED_EXCLUSIVELY_VIA_CANONICAL_GITHUB_ACCESSION_PATHS_ZERO_LOCAL_CONVERSATION_OR_DOWNLOADS_READS",
+  "canonical_main_departure_commit": "414ebaf824eb58d0d173fc2acc0cf69ba14f9e50",
+  "entrypoint_discovery_verified": {
+    "ATLAS_md": true,
+    "docs_atlas_README_md": true,
+    "APERTURE_md": true,
+    "dollhouse_lineage_README_md": true
+  },
+  "portable_archives_extracted_and_verified_from_accession": {
+    "wild_field_atlas_kit": {
+      "overall_pass": true,
+      "manifest_payloads_verified": 55,
+      "live_math_self_test": "8/8"
+    },
+    "v07_consolidation_kit": {
+      "overall_pass": true,
+      "manifest_payloads_verified": true
+    },
+    "estuary_almanac_kit": {
+      "zip_integrity_ok": true,
+      "manifest_entries_read": 8
+    },
+    "comparative_couture_studio_kit": {
+      "zip_integrity_ok": true,
+      "manifest_entries_read": 40
+    }
+  },
+  "historical_atlas_antecedent_recovered": {
+    "path": "historical/atlas-antecedent/TD613_Atlas.html",
+    "contract_schema": "td613.atlas.instrument-contract/v1",
+    "embedded_archive_count": 278,
+    "historical_math_checks": 20100,
+    "historical_local_interface_checks": 176,
+    "browser_layout_witnessed_historically": false
+  },
+  "reproduced_mathematical_results": {
+    "CLAIM_05_exact_blue_variance_Q": "25000001",
+    "sequential_precision_examination_duality_gain": 0.312999,
+    "sequential_duality_power_gain_alpha05": 0.171924,
+    "OBJ_01_variance_drop_inversion_ratio": 1300,
+    "genuine_falsifications_verified": {
+      "HXC1_4": false,
+      "HP2C_1": false
+    }
+  },
+  "vixen_return_docket_and_dollhouse_staging_recovered": true,
+  "authority": {
+    "empirical_replication_credit": 0,
+    "research_custody_not_runtime_inheritance": true,
+    "merge_or_release_authority": false,
+    "human_closure_required": true
+  },
+  "overall_pass": true
+}
