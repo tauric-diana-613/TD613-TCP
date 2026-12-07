@@ -1,55 +1,82 @@
 {
-  "schema": "td613.atlas.geometry-of-acquisition.cold-start-recovery-receipt/v1",
-  "executed_at": "2026-12-07T08:28:52.676Z",
+  "schema": "td613.atlas.geometry-of-acquisition.cold-start-recovery-receipt/v2",
+  "executed_at": "2026-12-07T11:06:47.326Z",
   "cold_start_boundary": "ENTERED_EXCLUSIVELY_VIA_CANONICAL_GITHUB_ACCESSION_PATHS_ZERO_LOCAL_CONVERSATION_OR_DOWNLOADS_READS",
   "canonical_main_departure_commit": "414ebaf824eb58d0d173fc2acc0cf69ba14f9e50",
-  "entrypoint_discovery_verified": {
-    "ATLAS_md": true,
-    "docs_atlas_README_md": true,
-    "APERTURE_md": true,
-    "dollhouse_lineage_README_md": true
-  },
-  "portable_archives_extracted_and_verified_from_accession": {
-    "wild_field_atlas_kit": {
-      "overall_pass": true,
-      "manifest_payloads_verified": 55,
-      "live_math_self_test": "8/8"
+  "extraction_environment": "FRESH_OS_TEMP_DIRECTORY_OUTSIDE_REPO",
+  "independently_executed": {
+    "entrypoint_discovery_verified": {
+      "ATLAS_md": true,
+      "docs_atlas_README_md": true,
+      "APERTURE_md": true,
+      "dollhouse_lineage_README_md": true
     },
-    "v07_consolidation_kit": {
-      "overall_pass": true,
-      "manifest_payloads_verified": true
+    "accession_verifier_overall_pass": true,
+    "portable_archives_extracted_and_verified_from_accession": {
+      "wild_field_atlas_kit": {
+        "overall_pass": true,
+        "manifest_payloads_verified": 55,
+        "live_math_self_test": "8/8"
+      },
+      "v07_consolidation_kit": {
+        "overall_pass": true,
+        "manifest_payloads_verified": 42
+      },
+      "estuary_almanac_kit": {
+        "zip_sha256_verified": true,
+        "manifest_payloads_verified": 8,
+        "backslash_members_normalized": 9
+      },
+      "comparative_couture_studio_kit": {
+        "zip_sha256_verified": true,
+        "manifest_payloads_verified": 40,
+        "backslash_members_normalized": 44
+      }
     },
-    "estuary_almanac_kit": {
-      "zip_integrity_ok": true,
-      "manifest_entries_read": 8
+    "reproduced_mathematical_results": {
+      "CLAIM_05_exact_blue_variance_Q": "25000001",
+      "sequential_precision_examination_duality_gain": 0.312999,
+      "sequential_duality_power_gain_alpha05": 0.171924,
+      "OBJ_01_variance_drop_inversion_ratio": 1300
     },
-    "comparative_couture_studio_kit": {
-      "zip_integrity_ok": true,
-      "manifest_entries_read": 40
-    }
+    "vixen_return_docket_and_dollhouse_staging_recovered": true,
+    "pr1825_pr1824_integration_assessment_recovered": true
   },
-  "historical_atlas_antecedent_recovered": {
-    "path": "historical/atlas-antecedent/TD613_Atlas.html",
-    "contract_schema": "td613.atlas.instrument-contract/v1",
-    "embedded_archive_count": 278,
-    "historical_math_checks": 20100,
-    "historical_local_interface_checks": 176,
-    "browser_layout_witnessed_historically": false
-  },
-  "reproduced_mathematical_results": {
-    "CLAIM_05_exact_blue_variance_Q": "25000001",
-    "sequential_precision_examination_duality_gain": 0.312999,
-    "sequential_duality_power_gain_alpha05": 0.171924,
-    "OBJ_01_variance_drop_inversion_ratio": 1300,
-    "genuine_falsifications_verified": {
+  "supplied_historical_receipts_inspected": {
+    "genuine_falsifications_preserved": {
       "HXC1_4": false,
       "HP2C_1": false
+    },
+    "td613_atlas_antecedent": {
+      "contract_schema": "td613.atlas.instrument-contract/v1",
+      "embedded_archive_count": 278,
+      "historical_self_report_status": "HISTORICAL_SELF_REPORT_NOT_REEXECUTED",
+      "reported_math_checks": null,
+      "reported_local_interface_checks": null
     }
   },
-  "vixen_return_docket_and_dollhouse_staging_recovered": true,
+  "source_inspection": {
+    "authored_docs_checked": 14,
+    "broken_relative_links": 0,
+    "repo_isolation": {
+      "checked_in_repo_context": true,
+      "runtime_import_hits": 0,
+      "vercel_git_deployment_disabled": true,
+      "python_functions_exclude_docs": true,
+      "vercel_fallback_rewrite_app_only": true,
+      "agents_skill_injection_hits": 0,
+      "selective_hydration_entrypoints_verified": 4
+    }
+  },
+  "live_github_observations": {
+    "executed_offline": false,
+    "note": "Cold-start check runs 100% offline without live GitHub API calls."
+  },
   "authority": {
     "empirical_replication_credit": 0,
     "research_custody_not_runtime_inheritance": true,
+    "canonical_storage_not_mathematical_promotion": true,
+    "source_recoverability_not_native_skill_installation": true,
     "merge_or_release_authority": false,
     "human_closure_required": true
   },

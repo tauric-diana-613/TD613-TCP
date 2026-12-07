@@ -1,9 +1,20 @@
+<!--
+CUSTODY_CLASS: PUBLICATION_HYGIENE_SANITIZED_DERIVATIVE
+ORIGINAL_PATH: historical/returns/aperture_v32_experimental_rehabilitation_and_simulation_return.md
+ORIGINAL_BYTES: 24080
+ORIGINAL_SHA256: c56b8e03c787c579cc160fce130152de7ff2ab391a12f983fd597a0dfbd47577
+TRANSFORMATION_RECORD: ../HISTORICAL_SANITIZATION_LEDGER.json
+-->
+
+> **Custody Notice (Publication-Hygiene Derivative):** Original file `aperture_v32_experimental_rehabilitation_and_simulation_return.md` (`24080` B, SHA-256 `c56b8e03c787c579cc160fce130152de7ff2ab391a12f983fd597a0dfbd47577`) is preserved unmodified in origin custody; this `*.sanitized.md` derivative normalizes only local workstation/profile/worktree filesystem paths recorded in [`HISTORICAL_SANITIZATION_LEDGER.json`](../HISTORICAL_SANITIZATION_LEDGER.json) while keeping all mathematical values, commit SHAs, SHA-256 digests, falsifications, and governance rulings byte-meaningful and unaltered.
+
+---
 # APERTURE v3.2-ALPHA — EXPERIMENTAL REHABILITATION, SIMULATION CAMPAIGN, SECOND-PASS MATHEMATICAL INQUIRY & EMERGENCE HQ PORTABLE HANDOFF RETURN
 
 **Receiving intelligence:** Kenough  
 **Track:** Track 2 — Standalone Aperture Experimental Rehabilitation, Simulation & Emergence HQ Portable Handoff *(strictly separated from Vixen PR `#1730` C0 engineering in [vixen_c0_engineering_and_crosswalk_return.md](vixen_c0_engineering_and_crosswalk_return.md))*  
-**Untouched Downloads Predecessor:** `C:\Users\tawmi\Downloads\Aperture_v3_2-alpha.html` (`1,338,264` B · `27,354` lines · SHA-256 `fe75d6d64d5181e8c157c2f93cfa7a89cedf1421ac317a8986abb3ca96a4d518` · **verified untouched**)  
-**Versioned Downloads Experimental Successor:** `C:\Users\tawmi\Downloads\Aperture_v3_2-alpha-exp-rehab-r1.html` (`1,382,451` B · `28,105` lines · `Δ = +44,187` B · SHA-256 `11ad59f170b1c756d2f632337dc26d0dcdaaea31c355fa2ad64d85d8389facb3`)  
+**Untouched Downloads Predecessor:** `<LOCAL_DOWNLOADS>/Aperture_v3_2-alpha.html` (`1,338,264` B · `27,354` lines · SHA-256 `fe75d6d64d5181e8c157c2f93cfa7a89cedf1421ac317a8986abb3ca96a4d518` · **verified untouched**)  
+**Versioned Downloads Experimental Successor:** `<LOCAL_DOWNLOADS>/Aperture_v3_2-alpha-exp-rehab-r1.html` (`1,382,451` B · `28,105` lines · `Δ = +44,187` B · SHA-256 `11ad59f170b1c756d2f632337dc26d0dcdaaea31c355fa2ad64d85d8389facb3`)  
 **Emergence HQ Portable Handoff Kit (Verified Offline):**
 - Directory: `portable_deliverables/Emergence_HQ_Aperture_v32_Rehab_Handoff_Kit/` (`31` files, `0` path-hygiene leaks)
 - Archive: `portable_deliverables/Emergence_HQ_Aperture_v32_Rehab_Handoff_Kit.zip` (`6,907,575` B · SHA-256 `171c6f9fbd3dd565738edc65f4584367bec5f51d83881db6e9abdbcbf31ec349`)

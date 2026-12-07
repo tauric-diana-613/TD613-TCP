@@ -1,9 +1,20 @@
+<!--
+CUSTODY_CLASS: PUBLICATION_HYGIENE_SANITIZED_DERIVATIVE
+ORIGINAL_PATH: historical/vixen-origin/vixen_c0_engineering_and_crosswalk_return.md
+ORIGINAL_BYTES: 22361
+ORIGINAL_SHA256: 9f3fe17fb236cc8ad3231f9c8b599fd0fc8c6e4184f999807457f89b5010ea03
+TRANSFORMATION_RECORD: ../HISTORICAL_SANITIZATION_LEDGER.json
+-->
+
+> **Custody Notice (Publication-Hygiene Derivative):** Original file `vixen_c0_engineering_and_crosswalk_return.md` (`22361` B, SHA-256 `9f3fe17fb236cc8ad3231f9c8b599fd0fc8c6e4184f999807457f89b5010ea03`) is preserved unmodified in origin custody; this `*.sanitized.md` derivative normalizes only local workstation/profile/worktree filesystem paths recorded in [`HISTORICAL_SANITIZATION_LEDGER.json`](../HISTORICAL_SANITIZATION_LEDGER.json) while keeping all mathematical values, commit SHAs, SHA-256 digests, falsifications, and governance rulings byte-meaningful and unaltered.
+
+---
 # VIXEN CYBERNETICS — C0 BOUNDED ENGINEERING RETURN & CROSSWALK CORRECTIONS
 
 **Receiving intelligence:** Kenough  
 **Track:** Track 1 — Vixen PR `#1730` Bounded Engineering Commission (`C0`) & Mathematical/Release Crosswalk Corrections *(strictly separated from Track 2 Aperture experimental rehabilitation in [aperture_v32_experimental_rehabilitation_and_simulation_return.md](aperture_v32_experimental_rehabilitation_and_simulation_return.md))*  
 **Integration target:** PR `#1730` (`research/vixen-dual-estate-encyclopedia-20261108`)  
-**Worktree (`C:\td613-worktrees\vixen-pr1730-frontispiece`):** Clean working tree, zero remote pushes, zero merges  
+**Worktree (`<LOCAL_WORKTREE>/vixen-pr1730-frontispiece`):** Clean working tree, zero remote pushes, zero merges  
 **Preserved commit lineage (all three milestones independently recoverable):**
 - **`HEAD~2`** (`ac4e6d2ce280bb4e15116901ea019ce4edabb429`): Original Seventh Fitting *(preserved untouched)*
 - **`HEAD~1`** (`b27c766df9747b8a47955329f0066ef0efa579ca`): Bounded Seventh-Fitting interrogation corrective predecessor *(preserved untouched)*
@@ -23,7 +34,7 @@
 
 ## 1. Exact C0 Commit Scope & Changed Files (`fcb52958c48c5aa8b00ea2f41459d2562e0b8834`)
 
-No files outside the five bounded C0 targets were touched in `C:\td613-worktrees\vixen-pr1730-frontispiece`:
+No files outside the five bounded C0 targets were touched in `<LOCAL_WORKTREE>/vixen-pr1730-frontispiece`:
 
 | File | Diff Stat | Bounded C0 Responsibility |
 | :--- | :---: | :--- |
@@ -142,7 +153,7 @@ Section 1.4 of the prior report referenced Issue `#405` (`/td613-vercel-release 
 ## 5. Confirmed Successor Direction & Strict Authority Firebreak (Sections IV–IX)
 
 1. **Preserved Deliverables Confirmed Intact:**
-   - `C:\td613-worktrees\vixen-pr1730-frontispiece`: Clean at `fcb52958c` (`HEAD~1 = b27c766df`, `HEAD~2 = ac4e6d2ce`).
+   - `<LOCAL_WORKTREE>/vixen-pr1730-frontispiece`: Clean at `fcb52958c` (`HEAD~1 = b27c766df`, `HEAD~2 = ac4e6d2ce`).
    - Preserved portable kits untouched: `Estuary_Almanac_Independent_Realization_Kit` (`.zip` SHA-256 `8b8a86ff...`) and `Vixen_Comparative_Couture_Studio_Kit` (`.zip` SHA-256 `a584480f...`).
    - All three prior investigative reports preserved untouched.
 2. **Confirmed Phased Sequencing (Holding Strictly at Rest Until Next Explicit Human Authorization):**

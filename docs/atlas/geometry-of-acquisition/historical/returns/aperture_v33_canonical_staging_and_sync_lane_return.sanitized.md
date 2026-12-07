@@ -1,3 +1,14 @@
+<!--
+CUSTODY_CLASS: PUBLICATION_HYGIENE_SANITIZED_DERIVATIVE
+ORIGINAL_PATH: historical/returns/aperture_v33_canonical_staging_and_sync_lane_return.md
+ORIGINAL_BYTES: 20286
+ORIGINAL_SHA256: 6ad13beabb1e82d29f6be0f3de2118d50a20f68337a2299d6a808b1b970cadf7
+TRANSFORMATION_RECORD: ../HISTORICAL_SANITIZATION_LEDGER.json
+-->
+
+> **Custody Notice (Publication-Hygiene Derivative):** Original file `aperture_v33_canonical_staging_and_sync_lane_return.md` (`20286` B, SHA-256 `6ad13beabb1e82d29f6be0f3de2118d50a20f68337a2299d6a808b1b970cadf7`) is preserved unmodified in origin custody; this `*.sanitized.md` derivative normalizes only local workstation/profile/worktree filesystem paths recorded in [`HISTORICAL_SANITIZATION_LEDGER.json`](../HISTORICAL_SANITIZATION_LEDGER.json) while keeping all mathematical values, commit SHAs, SHA-256 digests, falsifications, and governance rulings byte-meaningful and unaltered.
+
+---
 # 𝌋‌⟐ TD613 · EMERGENCE HQ — ENGINEERING RETURN
 
 ## APERTURE v3.3-alpha CANONICAL STAGING CANDIDATE & BIDIRECTIONAL SYNCHRONIZATION LANE REHABILITATION
@@ -22,14 +33,14 @@ Every predecessor deliverable, historical archive, canonical baseline, and paral
 
 | Preserved Artifact / Milestone | Location / Reference | Byte-Verified Identity |
 | :--- | :--- | :--- |
-| **Canonical `origin/main` Baseline** | `C:\td613-worktrees\aperture-v33-staging-candidate` base | `b635117117b7e27b7e9e27eb1c3dc1220a63086f` (`Merge pull request #1817`) |
+| **Canonical `origin/main` Baseline** | `<LOCAL_WORKTREE>/aperture-v33-staging-candidate` base | `b635117117b7e27b7e9e27eb1c3dc1220a63086f` (`Merge pull request #1817`) |
 | **Repo Pre-Promotion `app/aperture/tool.html`** | Untouched in integration worktree (`v3.2-alpha`) | `deb7ca1ac66e2746db43d9abfff550ed036486eb877e769a5b529d9d581e37b3` |
-| **Original Standalone `Aperture_v3_2-alpha.html`** | `C:\Users\tawmi\Downloads\Aperture_v3_2-alpha.html` | `fe75d6d64d5181e8c157c2f93cfa7a89cedf1421ac317a8986abb3ca96a4d518` |
-| **Experimental R1** | `C:\Users\tawmi\Downloads\Aperture_v3_2-alpha-exp-rehab-r1.html` | `11ad59f170b1c756d2f632337dc26d0dcdaaea31c355fa2ad64d85d8389facb3` |
-| **Experimental R2** | `C:\Users\tawmi\Downloads\Aperture_v3_2-alpha-exp-rehab-r2.html` | `e28a39399810da81ef74f241469f57f97f7206328e08493f6358620232670a37` |
-| **Experimental R3** | `C:\Users\tawmi\Downloads\Aperture_v3_2-alpha-exp-rehab-r3.html` | `c378a632e8703db35c8d5344fd93acc6a5e3216b4c9dd0e3a929d15ee57e3f9c` |
-| **Prior Portable Research Archives (4)** | `C:\Users\tawmi\Downloads\Emergence_HQ_*.zip` | R1 `339245bb...`, R2 `557c40fe...`, R3 Core `72e4e547...`, Expl v0.3 `f9decfeb...` |
-| **Vixen C0 Engineering Candidate** | `C:\td613-worktrees\vixen-pr1730-frontispiece` (clean) | `fcb52958c48c5aa8b00ea2f41459d2562e0b8834` (strictly independent) |
+| **Original Standalone `Aperture_v3_2-alpha.html`** | `<LOCAL_DOWNLOADS>/Aperture_v3_2-alpha.html` | `fe75d6d64d5181e8c157c2f93cfa7a89cedf1421ac317a8986abb3ca96a4d518` |
+| **Experimental R1** | `<LOCAL_DOWNLOADS>/Aperture_v3_2-alpha-exp-rehab-r1.html` | `11ad59f170b1c756d2f632337dc26d0dcdaaea31c355fa2ad64d85d8389facb3` |
+| **Experimental R2** | `<LOCAL_DOWNLOADS>/Aperture_v3_2-alpha-exp-rehab-r2.html` | `e28a39399810da81ef74f241469f57f97f7206328e08493f6358620232670a37` |
+| **Experimental R3** | `<LOCAL_DOWNLOADS>/Aperture_v3_2-alpha-exp-rehab-r3.html` | `c378a632e8703db35c8d5344fd93acc6a5e3216b4c9dd0e3a929d15ee57e3f9c` |
+| **Prior Portable Research Archives (4)** | `<LOCAL_DOWNLOADS>/Emergence_HQ_*.zip` | R1 `339245bb...`, R2 `557c40fe...`, R3 Core `72e4e547...`, Expl v0.3 `f9decfeb...` |
+| **Vixen C0 Engineering Candidate** | `<LOCAL_WORKTREE>/vixen-pr1730-frontispiece` (clean) | `fcb52958c48c5aa8b00ea2f41459d2562e0b8834` (strictly independent) |
 
 ---
 
@@ -54,7 +65,7 @@ Built cleanly atop canonical `origin/main:app/aperture/tool.html` (`deb7ca1a...`
 
 - **Approved Canonical Identity:** `Aperture v3.3-alpha — Sequential Observation & Stability-Aware Reconstruction`
 - **Active Metadata:** `version = "v3.3-alpha"`, `schema = "td613-aperture/v3.3-alpha"`, `featureVersion = "v3.3-alpha-sequential-observation-and-stability-aware-reconstruction-runtime"`, `experimental = false` (no `aperture-rehab-version` meta).
-- **Canonical Standalone Artifact:** `C:\Users\tawmi\Downloads\Aperture_v3_3-alpha.html`
+- **Canonical Standalone Artifact:** `<LOCAL_DOWNLOADS>/Aperture_v3_3-alpha.html`
   - **Size / Lines:** `1,406,149` bytes / `28,445` lines
   - **SHA-256:** `702a3bd8a3de719e5a08b664fc46adc420b956eb4bdc2d5736a3f02e267fa2f0`
   - **Wrappers:** `hasCounterToolDiscovery: true`, `hasInlinePedagogueSurface: true`, `hasSitewideResetPreflight: false`
@@ -73,10 +84,10 @@ Built cleanly atop canonical `origin/main:app/aperture/tool.html` (`deb7ca1a...`
 
 ## IV. Local Integration Worktree, Changed-File Inventory & Downstream Audit
 
-- **Worktree Path:** `C:\td613-worktrees\aperture-v33-staging-candidate`
+- **Worktree Path:** `<LOCAL_WORKTREE>/aperture-v33-staging-candidate`
 - **Branch:** `feat/aperture-v33-alpha-staging-candidate`
 - **Local Commit:** `704be1576613f319b2768e7c6d1aa6400a054e39` (`26 files changed, 2518 insertions(+), 407 deletions(-)`, clean `git status`)
-- **Non-Mutating Staging State:** `npm run aperture:stage -- "C:\Users\tawmi\Downloads\Aperture_v3_3-alpha.html"` populated gitignored `.aperture-staging/{candidate.html,manifest.json,report.md}` with `status: "candidate-newer"`, `candidateSha256: 702a3bd8...`, `repoBaselineSha256: deb7ca1a...`, `mutatesLiveRepo: false`.
+- **Non-Mutating Staging State:** `npm run aperture:stage -- "<LOCAL_DOWNLOADS>/Aperture_v3_3-alpha.html"` populated gitignored `.aperture-staging/{candidate.html,manifest.json,report.md}` with `status: "candidate-newer"`, `candidateSha256: 702a3bd8...`, `repoBaselineSha256: deb7ca1a...`, `mutatesLiveRepo: false`.
 
 ### Summary of 26 Changed Files (`b63511711..704be1576`)
 
@@ -111,7 +122,7 @@ Originally developed and exercised under Codex, the bidirectional synchronizatio
 | **Amari #2 — v3.3-alpha Normalization & Frozen Schemas** | Normalizer only targeted `v3.0/v3.1 → v3.2`, left EORFD T0 current-firmware literals stale, and did not cleanly strip standalone-inlined wrappers. | Upgraded `normalizeApertureForRepoWithProvenance()` for `v3.3-alpha`, stripped experimental `aperture-rehab-version` meta, added `stripShareableApertureWrappers()` and `ensureSitewidePreflight`, and repaired EORFD T0 ownership while keeping all frozen `v2.9.4` / `v3.0-alpha` / `v0.1` / `v0.2` / `v1` schemas byte-exact. |
 | **Amari #3 — Promotion Bindings** | `promoteStagedCandidate()` lacked candidate-digest, repo-baseline-drift, manifest-validity, and experimental-candidate gates. | Added fail-closed enforcement for `STAGED_MANIFEST_INVALID`, `STAGED_CANDIDATE_DIGEST_MISMATCH`, `INTERVENING_REPO_BASELINE_DRIFT`, `--expected-candidate-sha256` / `--expected-repo-sha256`, and `EXPERIMENTAL_CANDIDATE_REQUIRES_CANONICAL_PACKAGING`. All 5 refusal gates verified in unit tests. |
 | **Amari #4 — Unified Standalone Export** | `scripts/aperture-export-downloads.mjs` duplicated packaging logic separately from `aperture-sync-lane.mjs` and could overwrite versioned artifacts. | Unified CLI and library onto `exportRepoApertureToDownloads()` → `composeShareableApertureHtml({ stripSitewidePreflight: true })` with `EXISTING_VERSIONED_ARTIFACT_PROTECTED` overwrite protection. |
-| **Cross-Environment Portability** | Hardcoded Windows user paths appeared in CLI usage strings and `app/aperture/README.md`. | Removed all hardcoded user paths; authored [docs/aperture/APERTURE_BIDIRECTIONAL_SYNC_LANE.md](file:///C:/td613-worktrees/aperture-v33-staging-candidate/docs/aperture/APERTURE_BIDIRECTIONAL_SYNC_LANE.md) usable identically from Codex, Antigravity, and plain CLI shells. Documented explicitly that `sync:aperture-release` and `app/aperture/composition.json` remain explicit post-promotion steps outside the 5 core files updated by `aperture:promote-staged`. |
+| **Cross-Environment Portability** | Hardcoded Windows user paths appeared in CLI usage strings and `app/aperture/README.md`. | Removed all hardcoded user paths; authored [docs/aperture/APERTURE_BIDIRECTIONAL_SYNC_LANE.md](docs/aperture/APERTURE_BIDIRECTIONAL_SYNC_LANE.md) usable identically from Codex, Antigravity, and plain CLI shells. Documented explicitly that `sync:aperture-release` and `app/aperture/composition.json` remain explicit post-promotion steps outside the 5 core files updated by `aperture:promote-staged`. |
 
 ### Complete Disposable-Worktree Round-Trip Witness
 
@@ -142,17 +153,17 @@ Executed exclusively in an isolated temporary mirror of the integration worktree
 
 ## VII. Portable Engineering Archive A (Strictly Separated, POSIX-Clean, Offline-Verified)
 
-- **Archive Path:** `C:\Users\tawmi\Downloads\Emergence_HQ_Aperture_v33_Canonical_Staging_and_Sync_Lane_Kit.zip`
+- **Archive Path:** `<LOCAL_DOWNLOADS>/Emergence_HQ_Aperture_v33_Canonical_Staging_and_Sync_Lane_Kit.zip`
 - **SHA-256:** `16c38ff2f1cc89dd060bfee764ffc56842e6c67c9d34bfb13664c04391d9983f`
 - **Size / Files:** `3,618,294` bytes / `19` manifest-verified files (`0` ZIP backslash separators, **zero** exploratory math files)
 - **Standalone Node Offline Verification:** `node harnesses/verify_v33_staging_kit_offline.mjs` → **`PASS`** (Linux/macOS/Windows portable, zero Chromium dependency, zero hardcoded local user paths).
-- **Standalone Deliverable Copy:** `C:\Users\tawmi\Downloads\Aperture_v3_3-alpha.html` (`702a3bd8a3de719e5a08b664fc46adc420b956eb4bdc2d5736a3f02e267fa2f0`).
+- **Standalone Deliverable Copy:** `<LOCAL_DOWNLOADS>/Aperture_v3_3-alpha.html` (`702a3bd8a3de719e5a08b664fc46adc420b956eb4bdc2d5736a3f02e267fa2f0`).
 
 ---
 
 ## VIII. Open Engineering Decisions Reserved for Human Closure
 
-1. **Canonical Promotion Authorization:** Whether to authorize executing `npm run aperture:promote-staged -- --expected-candidate-sha256 702a3bd8a3de719e5a08b664fc46adc420b956eb4bdc2d5736a3f02e267fa2f0 --expected-repo-sha256 deb7ca1ac66e2746db43d9abfff550ed036486eb877e769a5b529d9d581e37b3` inside `C:\td613-worktrees\aperture-v33-staging-candidate`, followed by `sync:aperture-release`, `sync:browser-diagnostics`, and the exact reviewed post-promotion version/Patch-Bay pin updates catalogued in `docs/CHANGED_FILE_AND_VERSION_MIGRATION_INVENTORY.md`.
+1. **Canonical Promotion Authorization:** Whether to authorize executing `npm run aperture:promote-staged -- --expected-candidate-sha256 702a3bd8a3de719e5a08b664fc46adc420b956eb4bdc2d5736a3f02e267fa2f0 --expected-repo-sha256 deb7ca1ac66e2746db43d9abfff550ed036486eb877e769a5b529d9d581e37b3` inside `<LOCAL_WORKTREE>/aperture-v33-staging-candidate`, followed by `sync:aperture-release`, `sync:browser-diagnostics`, and the exact reviewed post-promotion version/Patch-Bay pin updates catalogued in `docs/CHANGED_FILE_AND_VERSION_MIGRATION_INVENTORY.md`.
 2. **Remote Integration & Governance:** Whether to open a dedicated PR for `Aperture v3.3-alpha` + sync-lane rehabilitation (strictly separate from Vixen PR #1730) and qualify under remote GitHub CI before any governed Issue #405 release decision.
 3. **Live Browser Witness Re-Confirmation:** Whether to authorize physical-device / post-promotion browser witnessing once canonical promotion is approved.
 

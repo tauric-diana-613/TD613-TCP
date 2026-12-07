@@ -1,3 +1,14 @@
+<!--
+CUSTODY_CLASS: PUBLICATION_HYGIENE_SANITIZED_DERIVATIVE
+ORIGINAL_PATH: historical/returns/geometry_of_acquisition_v07_consolidation_and_vixen_reentry_return.md
+ORIGINAL_BYTES: 13718
+ORIGINAL_SHA256: 521c8a29019b94d3b6a58187ebd0cbed2de991615aa91b84070183858a689595
+TRANSFORMATION_RECORD: ../HISTORICAL_SANITIZATION_LEDGER.json
+-->
+
+> **Custody Notice (Publication-Hygiene Derivative):** Original file `geometry_of_acquisition_v07_consolidation_and_vixen_reentry_return.md` (`13718` B, SHA-256 `521c8a29019b94d3b6a58187ebd0cbed2de991615aa91b84070183858a689595`) is preserved unmodified in origin custody; this `*.sanitized.md` derivative normalizes only local workstation/profile/worktree filesystem paths recorded in [`HISTORICAL_SANITIZATION_LEDGER.json`](../HISTORICAL_SANITIZATION_LEDGER.json) while keeping all mathematical values, commit SHAs, SHA-256 digests, falsifications, and governance rulings byte-meaningful and unaltered.
+
+---
 # TD613 · GEOMETRY OF ACQUISITION
 ## `v0.7` Mathematical Consolidation & Vixen Cybernetics Reentry Preparation Return
 
@@ -12,8 +23,8 @@
 
 | Estate / Milestone | Path / Identifier | Exact Verified Commit / SHA-256 | Status |
 | :--- | :--- | :--- | :--- |
-| **Canonical Aperture `v3.3-alpha` PR `#1824`** | `C:\td613-worktrees\aperture-v33-staging-candidate` | `cb9808327e410167c61bf41a52dd419306d3da66` | **Clean & untouched** (resting OPEN & UNMERGED) |
-| **Vixen Cybernetics `C0` Frontispiece** | `C:\td613-worktrees\vixen-pr1730-frontispiece` | `fcb52958c48c5aa8b00ea2f41459d2562e0b8834` | **Clean & untouched** (unpushed, resting atop `b27c766df` & `ac4e6d2ce`) |
+| **Canonical Aperture `v3.3-alpha` PR `#1824`** | `<LOCAL_WORKTREE>/aperture-v33-staging-candidate` | `cb9808327e410167c61bf41a52dd419306d3da66` | **Clean & untouched** (resting OPEN & UNMERGED) |
+| **Vixen Cybernetics `C0` Frontispiece** | `<LOCAL_WORKTREE>/vixen-pr1730-frontispiece` | `fcb52958c48c5aa8b00ea2f41459d2562e0b8834` | **Clean & untouched** (unpushed, resting atop `b27c766df` & `ac4e6d2ce`) |
 | **Historical Exploratory `v0.1`–`v0.5`** | `historical/exploratory/exploratory_*.mjs` | `v0.1`: `59c70b27...` · `v0.2`: `1937ddf9...` · `v0.3`: `75cf0455...` · `v0.4`: `80e2216b...` · `v0.5`: `12118caf...` | All preserved byte-for-byte untouched |
 | **Historical Exploratory `v0.6`** | `historical/exploratory/exploratory_geometry_of_acquisition_v06.mjs` | `b8bacd582b667d215dda3456706ad1e690031fa70e3a403a3659280c0b672066` | Preserved byte-for-byte untouched |
 | **Frozen Preregistrations & Falsifications** | `P1A`, `P1B`, `XC1`, `P2` + separate post hoc receipts | `HXC1_4 = false`, `HP2C_1 = false`, `epistemic_tag = POST_HOC_EXPLORATORY_INQUIRY` | Preserved verbatim |
@@ -78,7 +89,7 @@ Packaged cleanly in `docs/05_SECTION_V_VIXEN_REENTRY_CROSSWALK_ADDENDUM.md` (alo
 ## 7. Independently Reproducible Portable Archive & Clean Rest Verification
 
 - **Archive (Downloads & Artifact Copy Verified Identical):**
-  `C:\Users\tawmi\Downloads\Emergence_HQ_Geometry_of_Acquisition_v07_Consolidation_and_Vixen_Reentry_Kit.zip`
+  `<LOCAL_DOWNLOADS>/Emergence_HQ_Geometry_of_Acquisition_v07_Consolidation_and_Vixen_Reentry_Kit.zip`
 - **Size:** `210,666` bytes (`43` strictly POSIX `/` ZIP entries; `42` manifest-listed payloads + `PROVENANCE_MANIFEST.json`)
 - **Archive SHA-256:** `5186d55bf9ee06f869cedb147bbd4253a0be08fbeef7596e44501ce0e0a3fabb`
 - **Extracted-Archive Offline Verification (`node verify_v07_consolidation_kit.mjs`):**

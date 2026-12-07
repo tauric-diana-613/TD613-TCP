@@ -11,8 +11,8 @@
 | Estate / Branch | Local Worktree | Local HEAD | Remote HEAD (`origin`) | Working Tree | Merge-Base vs. `origin/main` | Divergence (`behind / ahead` vs. `origin/main`) |
 |---|---|---|---|---|---|---|
 | **Canonical `main`** | *(base for dedicated accession worktree)* | — | `414ebaf824eb58d0d173fc2acc0cf69ba14f9e50` | — | `414ebaf824eb58d0d173fc2acc0cf69ba14f9e50` | `0 / 0` |
-| **Aperture `v3.3-alpha` & Dollhouse PR `#1824`** (`feat/aperture-v33-alpha-staging-candidate`) | `C:\td613-worktrees\aperture-v33-staging-candidate` | `cb9808327e410167c61bf41a52dd419306d3da66` | `cb9808327e410167c61bf41a52dd419306d3da66` | **CLEAN** (`0` modified/untracked) | `414ebaf824eb58d0d173fc2acc0cf69ba14f9e50` | **`0` behind / `4` ahead** |
-| **Vixen `C0` Candidate** (`research/vixen-dual-estate-encyclopedia-20261108`, PR `#1730`) | `C:\td613-worktrees\vixen-pr1730-frontispiece` | `fcb52958c48c5aa8b00ea2f41459d2562e0b8834` | `45a696edb934486253783133f659d3fe4afded93` *(remote PR `#1730` HEAD — `13` commits behind local C0!)* | **CLEAN** (`0` modified/untracked) | `6a8ed0a24b206d3a1a9cd59ce3092e7e2ae9d60c` | **`23` behind / `1,340` ahead** |
+| **Aperture `v3.3-alpha` & Dollhouse PR `#1824`** (`feat/aperture-v33-alpha-staging-candidate`) | `<LOCAL_WORKTREE>/aperture-v33-staging-candidate` | `cb9808327e410167c61bf41a52dd419306d3da66` | `cb9808327e410167c61bf41a52dd419306d3da66` | **CLEAN** (`0` modified/untracked) | `414ebaf824eb58d0d173fc2acc0cf69ba14f9e50` | **`0` behind / `4` ahead** |
+| **Vixen `C0` Candidate** (`research/vixen-dual-estate-encyclopedia-20261108`, PR `#1730`) | `<LOCAL_WORKTREE>/vixen-pr1730-frontispiece` | `fcb52958c48c5aa8b00ea2f41459d2562e0b8834` | `45a696edb934486253783133f659d3fe4afded93` *(remote PR `#1730` HEAD — `13` commits behind local C0!)* | **CLEAN** (`0` modified/untracked) | `6a8ed0a24b206d3a1a9cd59ce3092e7e2ae9d60c` | **`23` behind / `1,340` ahead** |
 
 ---
 
@@ -36,7 +36,7 @@
 - **Title:** `𝌋 Vixen · RGI10-B Theatre of Consequence · Glinda Cybergoth Opera & Experiment A Encyclopedia Candidate (DRAFT)`
 - **State:** `OPEN` (`isDraft: false`) · `mergeable: UNKNOWN` · `mergeStateStatus: UNKNOWN`
 - **Remote Head (`origin`):** `45a696edb934486253783133f659d3fe4afded93` (matches the last Issue `#1744` sealed preview release from `2026-12-04T01:45:48Z`, CI run `47244414142`, release workflow run `47244381214`).
-- **Local Unpushed Ancestry on `C:\td613-worktrees\vixen-pr1730-frontispiece` (`13` commits ahead of remote `45a696edb9`, including a prior merge of `origin/main` at `6a8ed0a24`):**
+- **Local Unpushed Ancestry on `<LOCAL_WORKTREE>/vixen-pr1730-frontispiece` (`13` commits ahead of remote `45a696edb9`, including a prior merge of `origin/main` at `6a8ed0a24`):**
   - `89d95b236` — Second Fitting foundation repairs
   - `81ca2aa32` — Mechanical redpens (`AF-04/05`, `SL-09`, `CH-04`, `WK-01/03/07/08`, `GC-06`, `OB-03`)
   - `ac4e6d2ce280bb4e15116901ea019ce4edabb429` — **Original Seventh Fitting** (preserved untouched)
@@ -64,14 +64,27 @@ Between Vixen's last merge-base with `main` (`6a8ed0a24`, PR `#1816` Vixen relea
 
 ---
 
-## 4. Permanent Issue `#1744` Vixen Operator-Gesture Preview Gate Status
+## 4. Permanent Issue `#1744` Vixen Operator-Gesture Preview Gate Status (`REENTRY-01`)
 
 - **Issue:** `#1744` (`https://github.com/tauric-diana-613/TD613-TCP/issues/1744`) — `OPEN`
-- **Last Sealed Release:** `2026-12-04T01:45:48Z` · `/td613-vixen-preview RELEASE 45a696edb934486253783133f659d3fe4afded93`
+- **Canonical Implementation Sources:** `docs/vixen-preview-operator-handoff.md`, `.github/workflows/vercel-relock-safety.yml` (jobs `vixen-preview-prepare` & `vixen-preview-deploy`), and `scripts/verify-vixen-preview-qualification.mjs`.
 - **Established Preview Alias:** `https://td-613-tcp-git-research-vixen-du-4ba43a-tauric-diana-s-projects.vercel.app/encyclopedia/vix-cyb.html`
-- **Immutable Preview URL:** `https://td-613-46moceu82-tauric-diana-s-projects.vercel.app/encyclopedia/vix-cyb.html`
-- **Production & Auto-Deploy Posture:** `production = UNTOUCHED`, `git_auto_deploy = disabled` (`vercel.json`: `"git": { "deploymentEnabled": false }`).
-- **Unexecuted Future Gate:** Promoting `fcb52958c` (or any subsequent `C0`/`C1` head) to the live Vixen preview requires explicit human push authorization to PR `#1730`, exact-head remote Linux CI (`Vixen source-bound engineering qualification`), and an explicit operator gesture in Issue `#1744`.
+- **Production & Auto-Deploy Posture:** `production = UNTOUCHED`, `git_auto_deploy = disabled` (`vercel.json`: `"git": { "deploymentEnabled": false }`). Target project is pinned (`td-613-tcp`, `prj_Zb6g9tqAr5iJSAFWGU4u4lof6oF7`, scope `tauric-diana-s-projects`); Issue `#405` and production `main` remain strictly prohibited.
+
+### A. Presently Operative Two-Step Procedure (Distinct `PREPARE` and `DEPLOY` Gestures)
+1. **Phase A — `PREPARE` (Read-Only, Credential-Free, NEVER Deploys):**
+   - Top-level comment on Issue `#1744` (canonical gate) or PR `#1730`: `/td613-vixen-preview PREPARE <CURRENT_40_CHARACTER_PR1730_HEAD_SHA>`
+   - Runs `vixen-preview-prepare` (*Exact-source GitHub preflight — NO DEPLOY*). Verifies open/unmerged PR `#1730` on `research/vixen-dual-estate-encyclopedia-20261108` → `main`, exact-head GREEN `.github/workflows/td613-ci.yml` with **at least five successful non-skipped jobs** (Issue `#1744` standing rule) and all five required named machine witnesses inside `Vixen source-bound engineering qualification` verified by `scripts/verify-vixen-preview-qualification.mjs` (reading runner receipt `vixen-named-witnesses-<SHA>-<runId>-<attempt>` or consistent step records), closed `git.deploymentEnabled === false` lock, required Vixen assets, `npm ci`, and live PR `#1730` HEAD stability. Uploads `vixen-preview-prepared-<SHA>` (`receipt.txt` + `source-sha256.txt`) with `vercel_deployment=NOT_PERFORMED` and `operator_review=REQUIRED`.
+2. **Phase B — Independent Operator Review:**
+   - Operator reviews the exact commit SHA, exact-head CI run, `PREPARE` run ID (`8–20` digits), artifact/hash inventory, and Chromium/fidelity checks. Preparation, CI completion, and issue comments confer **zero** deployment authority.
+3. **Phase C — Separate Owner-Authorized `DEPLOY` (Preview-Only Jurisdiction):**
+   - Separate top-level comment posted exclusively by the repository owner (`github.event.comment.user.login == github.repository_owner`) on Issue `#1744` or PR `#1730`: `/td613-vixen-preview DEPLOY <REVIEWED_40_CHARACTER_PR1730_HEAD_SHA> <SUCCESSFUL_PREPARE_RUN_ID>`
+   - Runs `vixen-preview-deploy` (*Verified Vixen preview*). Independently re-verifies the bound successful `PREPARE` run ID and non-expired `vixen-preview-prepared-<SHA>` artifact, live PR `#1730` HEAD match, exact-head `verify-vixen-preview-qualification.mjs`, immutable checkout, and closed Git auto-deploy lock; builds strictly `PREVIEW` on `td-613-tcp`, verifies Vercel `READY` and served source bytes (permitting at most one additive Vercel preview HTML span ≤ 1024 B when stripping recovers exact source bytes), rechecks PR HEAD and established alias, and reassigns **only** the established preview alias (holding the prior alias unchanged on any failure).
+
+### B. Observed Historical Preview Release Record (Distinct from Presently Operative Two-Step Procedure)
+- **Historical Timestamp & Commit:** `2026-12-04T01:45:48Z` · `45a696edb934486253783133f659d3fe4afded93`
+- **Historical Gesture & Runs:** Executed via `/td613-vixen-preview RELEASE 45a696edb934486253783133f659d3fe4afded93` (exact-head CI run `47244414142`, release workflow run `47244381214`, immutable preview `https://td-613-46moceu82-tauric-diana-s-projects.vercel.app/encyclopedia/vix-cyb.html`). While `.github/workflows/vercel-relock-safety.yml` (lines 624–625 and 880–884) technically retains the combined `#1744` `RELEASE` trigger branch binding `PREPARE_RUN="$GITHUB_RUN_ID"`, that Dec 4 event is preserved strictly as a historical record and must **not** be documented or substituted for the presently operative two-step `PREPARE` → operator review → separate owner-authorized `DEPLOY` procedure.
+- **Unexecuted Future Gate:** Promoting `fcb52958c` (or any subsequent `C0`/`C1` head) to the live Vixen preview requires explicit human push authorization to PR `#1730`, exact-head remote Linux CI on `.github/workflows/td613-ci.yml`, `PREPARE`, independent operator review, and a separate owner-authorized `DEPLOY` gesture. Zero gestures are executed by this accession.
 
 ---
 

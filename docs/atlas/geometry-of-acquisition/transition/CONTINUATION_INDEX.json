@@ -17,7 +17,13 @@
     "accession_readme": "docs/atlas/geometry-of-acquisition/README.md",
     "machine_research_index": "docs/atlas/geometry-of-acquisition/RESEARCH_INDEX.json",
     "transition_dossier": "docs/atlas/geometry-of-acquisition/transition/TRANSITION_STAGING_DOSSIER.md",
+    "pr1825_pr1824_integration_assessment": "docs/atlas/geometry-of-acquisition/transition/PR1825_PR1824_INTEGRATION_ASSESSMENT.md",
     "vixen_return_docket": "docs/atlas/geometry-of-acquisition/transition/VIXEN_RETURN_DOCKET.md",
+    "sanitization_ledger": "docs/atlas/geometry-of-acquisition/historical/HISTORICAL_SANITIZATION_LEDGER.json",
+    "hygiene_and_custody_receipt": "docs/atlas/geometry-of-acquisition/receipts/HYGIENE_AND_CUSTODY_RECEIPT.json",
+    "historical_archive_recovery_harness": "docs/atlas/geometry-of-acquisition/harnesses/recover_historical_vixen_archives.mjs",
+    "historical_archive_recovery_receipt": "docs/atlas/geometry-of-acquisition/receipts/HISTORICAL_ARCHIVE_RECOVERY_RECEIPT.json",
+    "cold_start_recovery_harness": "docs/atlas/geometry-of-acquisition/harnesses/run_cold_start_recovery_check.mjs",
     "offline_verifier": "docs/atlas/geometry-of-acquisition/verify_accession.mjs"
   },
   "resting_engineering_estates_untouched": {
@@ -39,7 +45,10 @@
       "seventh_fitting_predecessor_sha": "ac4e6d2ce280bb4e15116901ea019ce4edabb429",
       "merge_base_main": "6a8ed0a24b206d3a1a9cd59ce3092e7e2ae9d60c",
       "commits_behind_main": 23,
-      "issue_1744_last_sealed_commit": "45a696edb934486253783133f659d3fe4afded93",
+      "issue_1744_last_historical_sealed_commit": "45a696edb934486253783133f659d3fe4afded93",
+      "issue_1744_operative_procedure": "TWO_STEP_PREPARE_THEN_OWNER_DEPLOY_PREVIEW_ONLY",
+      "pr1825_pr1824_shared_docs": ["APERTURE.md", "dollhouse/lineage/README.md"],
+      "pr1825_pr1824_merge_tree_clean": true,
       "remote_linux_ci_on_fcb52958c": false
     }
   },
@@ -93,7 +102,17 @@
       "kind": "DEVELOPMENTAL_TRANSITION_CHECKPOINT",
       "title": "Permanent Research Accession & Reentry Staging Ready for Human Governance",
       "payload": {
-        "recommended_sequencing_option": "Option A (Merge W01 + PR #1824; optionally qualify C0 on PR #1730/#1744 in parallel with Dollhouse Territories II-III + host installation; enter substantive Vixen C1-C3 guided by rehabilitated Dollhouse)",
+        "recommended_pr_succession": [
+          "PR #1825: permanent research accession (pure source custody, zero transfer onto PR #1824 or PR #1730)",
+          "PR #1824: qualified Aperture v3.3-alpha succession and Territory I foundation",
+          "Forthcoming dedicated Dollhouse rehabilitation PR from qualified canonical main baseline (Territories II, III, prospective IV, Territory I continuity, native host skill installation — not yet opened)"
+        ],
+        "sequencing_options_reconciled": {
+          "Option_A": "Merge PR #1825 & PR #1824 first; optionally qualify local C0 (fcb52958c) on PR #1730 + Issue #1744 two-step PREPARE/DEPLOY in parallel with dedicated Dollhouse PR & host installation, holding substantive Vixen C1-C3 until Dollhouse installed.",
+          "Option_B": "Merge PR #1825 & PR #1824 first; defer Vixen C0 push/preview until Dollhouse rehabilitation & native host qualification complete.",
+          "Option_C": "Four-Territory Integrated Dollhouse Program: preserve Options A/B through Territories I-III & host installation and add prospective Territory IV before Vixen C2."
+        },
+        "recommended_sequencing_option": "Option A (Three-PR succession first; optionally qualify C0 on PR #1730 / Issue #1744 PREPARE+DEPLOY in parallel with Dollhouse Territories II-III PR + host installation before substantive Vixen C1-C3)",
         "zero_runtime_or_bundle_impact_verified": true,
         "optional_research_territories_preserved": ["T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8"],
         "amari_priority_excursions": ["T1", "T2", "T7"]

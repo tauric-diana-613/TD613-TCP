@@ -1,0 +1,128 @@
+{
+  "schema": "td613.atlas.geometry-of-acquisition.hygiene-custody-receipt/v1",
+  "generated_at": "2026-12-07T11:06:37.827Z",
+  "audit_scope": "COMPLETE_ACCESSION_DIRECT_FILES_AND_ALL_FOUR_NESTED_ZIPS",
+  "sanitization_ledger": "historical/HISTORICAL_SANITIZATION_LEDGER.json",
+  "measured_summary": {
+    "direct_scanned_text_files": 95,
+    "direct_raw_host_os_env_hits": 0,
+    "direct_private_credential_hits": 0,
+    "direct_files_user_profile_path_hits": 0,
+    "direct_files_brain_or_file_uri_hits": 0,
+    "direct_files_worktree_or_drive_path_hits": 0,
+    "nested_zip_raw_host_os_env_hits": 0,
+    "nested_zip_private_credential_hits": 0,
+    "nested_zip_user_profile_path_hits": 0,
+    "nested_zip_brain_or_file_uri_hits": 0,
+    "nested_zip_immutable_worktree_path_hits": 6
+  },
+  "nested_zips_measured": [
+    {
+      "zip_path": "historical/archives/Emergence_HQ_Geometry_of_Acquisition_v07_Consolidation_and_Vixen_Reentry_Kit.zip",
+      "total_members": 43,
+      "backslash_members": 0,
+      "scanned_text_members": 43,
+      "raw_host_os_env_hits": 0,
+      "private_credential_pattern_hits": 0,
+      "user_profile_path_hits": 0,
+      "brain_or_file_uri_hits": 0,
+      "worktree_or_drive_path_hits": 3,
+      "matched_members": [
+        {
+          "member": "docs/05_SECTION_V_VIXEN_REENTRY_CROSSWALK_ADDENDUM.md",
+          "user_profile_hits": 0,
+          "brain_or_file_uri_hits": 0,
+          "worktree_or_drive_path_hits": 2,
+          "classification": "NON_ACCOUNT_WORKTREE_PATH_STRING_IN_IMMUTABLE_ARCHIVE"
+        },
+        {
+          "member": "historical/docs/04_SECTION_IV_VIXEN_CYBERNETICS_RETURN_CROSSWALK.md",
+          "user_profile_hits": 0,
+          "brain_or_file_uri_hits": 0,
+          "worktree_or_drive_path_hits": 1,
+          "classification": "NON_ACCOUNT_WORKTREE_PATH_STRING_IN_IMMUTABLE_ARCHIVE"
+        }
+      ]
+    },
+    {
+      "zip_path": "historical/vixen-origin/Estuary_Almanac_Independent_Realization_Kit.zip",
+      "total_members": 9,
+      "backslash_members": 9,
+      "scanned_text_members": 9,
+      "raw_host_os_env_hits": 0,
+      "private_credential_pattern_hits": 0,
+      "user_profile_path_hits": 0,
+      "brain_or_file_uri_hits": 0,
+      "worktree_or_drive_path_hits": 0,
+      "matched_members": []
+    },
+    {
+      "zip_path": "historical/vixen-origin/Vixen_Comparative_Couture_Studio_Kit.zip",
+      "total_members": 44,
+      "backslash_members": 44,
+      "scanned_text_members": 22,
+      "raw_host_os_env_hits": 0,
+      "private_credential_pattern_hits": 0,
+      "user_profile_path_hits": 0,
+      "brain_or_file_uri_hits": 0,
+      "worktree_or_drive_path_hits": 0,
+      "matched_members": []
+    },
+    {
+      "zip_path": "wild-field-atlas/Emergence_HQ_Wild_Field_Geometry_of_Acquisition_Atlas_Kit.zip",
+      "total_members": 56,
+      "backslash_members": 0,
+      "scanned_text_members": 49,
+      "raw_host_os_env_hits": 0,
+      "private_credential_pattern_hits": 0,
+      "user_profile_path_hits": 0,
+      "brain_or_file_uri_hits": 0,
+      "worktree_or_drive_path_hits": 3,
+      "matched_members": [
+        {
+          "member": "historical/docs/04_SECTION_IV_VIXEN_CYBERNETICS_RETURN_CROSSWALK.md",
+          "user_profile_hits": 0,
+          "brain_or_file_uri_hits": 0,
+          "worktree_or_drive_path_hits": 1,
+          "classification": "NON_ACCOUNT_WORKTREE_PATH_STRING_IN_IMMUTABLE_ARCHIVE"
+        },
+        {
+          "member": "historical/docs/05_SECTION_V_VIXEN_REENTRY_CROSSWALK_ADDENDUM.md",
+          "user_profile_hits": 0,
+          "brain_or_file_uri_hits": 0,
+          "worktree_or_drive_path_hits": 2,
+          "classification": "NON_ACCOUNT_WORKTREE_PATH_STRING_IN_IMMUTABLE_ARCHIVE"
+        }
+      ]
+    }
+  ],
+  "registered_custody_tensions": [
+    {
+      "tension_id": "CUSTODY-TENSION-01",
+      "title": "Immutable Release ZIP Byte Preservation vs. Non-Account Worktree Path Token",
+      "status": "PRESERVED_FOR_HUMAN_ADJUDICATION",
+      "affected_archives": [
+        {
+          "path": "historical/archives/Emergence_HQ_Geometry_of_Acquisition_v07_Consolidation_and_Vixen_Reentry_Kit.zip",
+          "sha256": "5186d55bf9ee06f869cedb147bbd4253a0be08fbeef7596e44501ce0e0a3fabb",
+          "worktree_path_hits": 3
+        },
+        {
+          "path": "wild-field-atlas/Emergence_HQ_Wild_Field_Geometry_of_Acquisition_Atlas_Kit.zip",
+          "sha256": "4679ffe841a2df135b158d42cd6bb1a69ca2d2bf6e067f3609d30213ca02d441",
+          "worktree_path_hits": 3
+        }
+      ],
+      "measured_content": "Six occurrences of a local isolated Vixen worktree directory string (represented cleanly as <LOCAL_WORKTREE>/vixen-pr1730-frontispiece in sanitized derivatives) inside the two historical crosswalk markdown members; zero host OS account name, zero user-profile home path, zero brain UUID, zero file:// URI, and zero credentials.",
+      "custody_resolution": "Rewriting either ZIP would destroy its independently verified immutable SHA-256 commitment. Both ZIPs are preserved byte-for-byte unchanged and this exact measured finding is surfaced for human custody closure."
+    },
+    {
+      "tension_id": "CUSTODY-TENSION-02",
+      "title": "Non-Force-Pushed PR #1825 Git Ancestry vs. Public Main Landing Tree",
+      "status": "SQUASH_MERGE_ADJUDICATION_NOTED",
+      "prior_commit_sha": "0076574366ba2e1b99f2608768fbd1c5a2fb605c",
+      "measured_content": "Prior PR #1825 commit 007657436 contained zero raw host OS-account hits and zero credentials, but carried the 18 unsanitized historical .md documents bearing workstation profile-alias / brain / worktree path references prior to REENTRY-02 derivative separation.",
+      "custody_resolution": "Per TD613 non-rewritten forward-commit custody, PR #1825 advances with a clean forward successor commit replacing those 18 files with separately identified *.sanitized.md derivatives and a complete HISTORICAL_SANITIZATION_LEDGER.json. Under H-01, GitHub squash-merge lands only the sanitized successor tree onto canonical main."
+    }
+  ]
+}

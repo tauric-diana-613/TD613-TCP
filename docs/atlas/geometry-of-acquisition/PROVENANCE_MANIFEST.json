@@ -1,25 +1,38 @@
 {
   "schema": "td613.atlas.geometry-of-acquisition.provenance-manifest/v1",
-  "edition_id": "PERMANENT-ACCESSION-POST-V07-REST-V1.0",
+  "edition_id": "PERMANENT-ACCESSION-POST-V07-REST-V1.1-REDPEN-CLOSURE",
   "repository": "tauric-diana-613/TD613-TCP",
   "accession_root": "docs/atlas/geometry-of-acquisition",
   "canonical_main_departure_commit": "414ebaf824eb58d0d173fc2acc0cf69ba14f9e50",
-  "generated_at": "2026-12-07T08:28:47.375Z",
+  "generated_at": "2026-12-07T11:06:38.310Z",
   "posix_paths_only": true,
-  "total_payloads": 98,
-  "total_bytes": 22884516,
-  "os_account_leaks": 0,
-  "credential_hits": 0,
+  "total_payloads": 104,
+  "total_bytes": 23001908,
+  "raw_host_os_env_leaks": 0,
+  "direct_local_filesystem_path_hits": 0,
+  "nested_zip_user_profile_or_credential_hits": 0,
+  "nested_zip_immutable_worktree_path_hits": 6,
+  "hygiene_receipt": "receipts/HYGIENE_AND_CUSTODY_RECEIPT.json",
   "payloads": [
     {
       "path": "README.md",
-      "bytes": 8106,
-      "sha256": "b764e56a9fcfc315fd1eaa8f1bd71d93ef3dc903d208bbb267ae7aa139bd581c"
+      "bytes": 9214,
+      "sha256": "66c9b272e1c210dc48677e1355bc6863812975a6b16738c7adb89e88f5cf6532"
     },
     {
       "path": "RESEARCH_INDEX.json",
-      "bytes": 5675,
-      "sha256": "cd88aad70616909e7bf0f58d15e89ce8e2ee0be08fc42128f71f98f665c6a2c2"
+      "bytes": 6270,
+      "sha256": "c901ade09c31d183a6fc3f8960f1920501ca55aaec4e6d0882b0d8943991d93d"
+    },
+    {
+      "path": "harnesses/recover_historical_vixen_archives.mjs",
+      "bytes": 20355,
+      "sha256": "2ee68b040c8cadcb3e8c51a8f8d85e75d29ff8c67a86d4bafbb64449ee0b01f2"
+    },
+    {
+      "path": "harnesses/run_cold_start_recovery_check.mjs",
+      "bytes": 9006,
+      "sha256": "43afe1bff81f3bebbe668b77be63606fd6fc375f1c25f18681b7e9421021e5f6"
     },
     {
       "path": "harnesses/run_section_iv_relational_acquisition_inquiry.mjs",
@@ -35,6 +48,11 @@
       "path": "harnesses/test_exploratory_v07_qualification.mjs",
       "bytes": 21342,
       "sha256": "23fce3128e0bdf623d90d8df4d5734417d1946b507714f25b81685fd1ed6ca25"
+    },
+    {
+      "path": "historical/HISTORICAL_SANITIZATION_LEDGER.json",
+      "bytes": 22781,
+      "sha256": "32aa2703087d0fa2bfa2cb5fdedb73b7ce34401a23209921adf1bed166af0426"
     },
     {
       "path": "historical/archives/Emergence_HQ_Geometry_of_Acquisition_v07_Consolidation_and_Vixen_Reentry_Kit.zip",
@@ -122,74 +140,74 @@
       "sha256": "4f22c56a7847634cb924392162355cc7a31637ffc514f9cf2f536d052aeafbcd"
     },
     {
-      "path": "historical/returns/aperture_v32_experimental_rehabilitation_and_simulation_return.md",
-      "bytes": 24080,
-      "sha256": "c56b8e03c787c579cc160fce130152de7ff2ab391a12f983fd597a0dfbd47577"
+      "path": "historical/returns/aperture_v32_experimental_rehabilitation_and_simulation_return.sanitized.md",
+      "bytes": 25003,
+      "sha256": "f8a5ea68d3292bb477ffcd9b1d39ba735d6956d670023cb4aaff2df58d88f3c8"
     },
     {
-      "path": "historical/returns/aperture_v33_canonical_staging_and_sync_lane_return.md",
-      "bytes": 20286,
-      "sha256": "6ad13beabb1e82d29f6be0f3de2118d50a20f68337a2299d6a808b1b970cadf7"
+      "path": "historical/returns/aperture_v33_canonical_staging_and_sync_lane_return.sanitized.md",
+      "bytes": 21072,
+      "sha256": "6d2e0ccb3059851c66b524164f0de829f5e74316859b5f27ba6b2f1e815f7c7c"
     },
     {
-      "path": "historical/returns/aperture_v33_pr1824_redpen_engineering_return.md",
-      "bytes": 7637,
-      "sha256": "344778725c395a03617fff8a06bfafa832890e74d8569d3ed495915199587ecd"
+      "path": "historical/returns/aperture_v33_pr1824_redpen_engineering_return.sanitized.md",
+      "bytes": 8529,
+      "sha256": "07ece36b214cd415ebe87acb24cc55074ac36b30bc461c58231e2d69b1c44c61"
     },
     {
-      "path": "historical/returns/aperture_v33_promoted_pr_engineering_return.md",
-      "bytes": 12255,
-      "sha256": "aa5c528936bbba6acec53de9397f893f643e51d4829e4952d201d960418a7742"
+      "path": "historical/returns/aperture_v33_promoted_pr_engineering_return.sanitized.md",
+      "bytes": 13143,
+      "sha256": "bf9885212b61727d83ddc561dc15f1cd6ceec00d2eb3567fa663ed08aea41301"
     },
     {
-      "path": "historical/returns/emergence_hq_aperture_r2_and_exploratory_advancement_return.md",
-      "bytes": 15337,
-      "sha256": "5faf69c471258bdf7d5df9da6bec74986f4a778afcad6aca7e18ace181a216d5"
+      "path": "historical/returns/emergence_hq_aperture_r2_and_exploratory_advancement_return.sanitized.md",
+      "bytes": 16261,
+      "sha256": "f35ecc7b72ff6041138417fd53f900344c074da6d55d1098e9ea51e3e4127dfe"
     },
     {
-      "path": "historical/returns/emergence_hq_r3_adoption_gate_and_v33_proposal_return.md",
-      "bytes": 15852,
-      "sha256": "b44717c24c0cc8d94336630766eb0a6c2d440d159b1ea7cbda7673875e7c2a69"
+      "path": "historical/returns/emergence_hq_r3_adoption_gate_and_v33_proposal_return.sanitized.md",
+      "bytes": 16750,
+      "sha256": "d7d6152608ba37de40d6c506561feeff5623696157b9cfe7af20ede974da4d27"
     },
     {
-      "path": "historical/returns/geometry_of_acquisition_program1_research_return.md",
-      "bytes": 12577,
-      "sha256": "8720b44421eeface8640b00ed4b77b2acb520fc2d56742ea1cd1c90fd55337d3"
+      "path": "historical/returns/geometry_of_acquisition_program1_research_return.sanitized.md",
+      "bytes": 13479,
+      "sha256": "8415b23680ff7b5b75caae0cc1b41ee81fd38651e3b60767e82a407631af7a87"
     },
     {
-      "path": "historical/returns/geometry_of_acquisition_program2_research_return.md",
-      "bytes": 7514,
-      "sha256": "ff22a4ae57dc78a5e5e47c8d6e77589259e2dd83167f672e389127afdc2346bb"
+      "path": "historical/returns/geometry_of_acquisition_program2_research_return.sanitized.md",
+      "bytes": 8414,
+      "sha256": "3d2572b4af4c1e664816aa0d9f589779c6d98bb6f395853dd78aa1ceef7324eb"
     },
     {
-      "path": "historical/returns/geometry_of_acquisition_research_succession_return.md",
-      "bytes": 17139,
-      "sha256": "928933dcc578a681a8ae5e63325f4709241a542b4f6c25032447cf8cade393b7"
+      "path": "historical/returns/geometry_of_acquisition_research_succession_return.sanitized.md",
+      "bytes": 18045,
+      "sha256": "e96212cef069a82547ae1d44002efdfff259b6566814bc0eaec83dec3ad8011d"
     },
     {
-      "path": "historical/returns/geometry_of_acquisition_v06_mathematical_succession_return.md",
-      "bytes": 15591,
-      "sha256": "49c8141909aef596eebfc2be7c8e2d4d4913da03996f9bdf2eca0e76adadcdf4"
+      "path": "historical/returns/geometry_of_acquisition_v06_mathematical_succession_return.sanitized.md",
+      "bytes": 16509,
+      "sha256": "9b60a5d2348ea28aee2125d9f3ee70cfa1c2e5c358184cd415309b8af5d72f9b"
     },
     {
-      "path": "historical/returns/geometry_of_acquisition_v07_consolidation_and_vixen_reentry_return.md",
-      "bytes": 13718,
-      "sha256": "521c8a29019b94d3b6a58187ebd0cbed2de991615aa91b84070183858a689595"
+      "path": "historical/returns/geometry_of_acquisition_v07_consolidation_and_vixen_reentry_return.sanitized.md",
+      "bytes": 14652,
+      "sha256": "c09169b28e139626c75d0ec8addfd2579a78134c513e43bf8df85fc43be63e98"
     },
     {
-      "path": "historical/returns/wild_field_geometry_of_acquisition_atlas_return.md",
-      "bytes": 13782,
-      "sha256": "08d393ececc98ca7715c0ba87a959aa26352e2f8f1d245da98f05023113377b6"
+      "path": "historical/returns/wild_field_geometry_of_acquisition_atlas_return.sanitized.md",
+      "bytes": 14671,
+      "sha256": "46ffe6954762ca44344eddf1f8c091061cf7be344b318fd10acc23fd02f96293"
     },
     {
-      "path": "historical/vixen-origin/04_SECTION_IV_VIXEN_CYBERNETICS_RETURN_CROSSWALK.md",
-      "bytes": 16466,
-      "sha256": "0f6ee7597a592d163a76b8813b34f1d9d7f375f9f6cd19c6b656bcd5f4eb073d"
+      "path": "historical/vixen-origin/04_SECTION_IV_VIXEN_CYBERNETICS_RETURN_CROSSWALK.sanitized.md",
+      "bytes": 17378,
+      "sha256": "750afa2fc6294a5ea1f1480642a1c1adf4010421fe8d5a2a0aa6163a81611a9d"
     },
     {
-      "path": "historical/vixen-origin/05_SECTION_V_VIXEN_REENTRY_CROSSWALK_ADDENDUM.md",
-      "bytes": 14637,
-      "sha256": "e6a1fdc457b51886c1f7c7d3fdfff2900d4534407350d343b636075c385cdace"
+      "path": "historical/vixen-origin/05_SECTION_V_VIXEN_REENTRY_CROSSWALK_ADDENDUM.sanitized.md",
+      "bytes": 15541,
+      "sha256": "d33051892ca774eab8d6e0e9dd50a3640c777a1074aa8fb937f6dc49a204738d"
     },
     {
       "path": "historical/vixen-origin/Estuary_Almanac_Independent_Realization_Kit.zip",
@@ -202,24 +220,24 @@
       "sha256": "a584480fa80dee78361fdc7ffcf2471f1766ab16af94fa029b284dd2df3bffe8"
     },
     {
-      "path": "historical/vixen-origin/dual_commission_adjudication_and_handoff_supplement.md",
-      "bytes": 12279,
-      "sha256": "d65fc016c97d8dcab485d2de7e9321731c5722d303a34a928dcd4906c0ec6535"
+      "path": "historical/vixen-origin/dual_commission_adjudication_and_handoff_supplement.sanitized.md",
+      "bytes": 13183,
+      "sha256": "7f0c2dd30af7739aeef8f6c9a86fb8cbd4b82e1cd2f0e70fc5e2eed099b2a2e0"
     },
     {
-      "path": "historical/vixen-origin/seventh_fitting_pre_integration_interrogation.md",
-      "bytes": 31092,
-      "sha256": "0be16c7103830746aeae2c7db7406969abb1b9d316cc919f3124d47de22cb788"
+      "path": "historical/vixen-origin/seventh_fitting_pre_integration_interrogation.sanitized.md",
+      "bytes": 32009,
+      "sha256": "765304d1015d027fe03892c2b97e70111a985c80e5877b745199e19bee593e9d"
     },
     {
-      "path": "historical/vixen-origin/vixen_c0_engineering_and_crosswalk_return.md",
-      "bytes": 22361,
-      "sha256": "9f3fe17fb236cc8ad3231f9c8b599fd0fc8c6e4184f999807457f89b5010ea03"
+      "path": "historical/vixen-origin/vixen_c0_engineering_and_crosswalk_return.sanitized.md",
+      "bytes": 23255,
+      "sha256": "c98be8514d81e8f6370f348ca7043eb87272146b540743e56044d018292264b0"
     },
     {
-      "path": "historical/vixen-origin/vixen_mathematical_inheritance_and_successor_direction.md",
-      "bytes": 73030,
-      "sha256": "a19e20b9d06bec2e4140e704c93a539dbbf08a9dc231ba500bbfebfcd04492ff"
+      "path": "historical/vixen-origin/vixen_mathematical_inheritance_and_successor_direction.sanitized.md",
+      "bytes": 73897,
+      "sha256": "144c3d5375a088453bb931566fa160593ff7e80bfefeb4b05414ac1630586e0e"
     },
     {
       "path": "historical/vixen-origin/vixen_supplementary_inquiry_architecture_and_couture.md",
@@ -228,13 +246,13 @@
     },
     {
       "path": "inheritance/CANONICAL_ATLAS_INVENTORY_AND_CROSSWALK.md",
-      "bytes": 10311,
-      "sha256": "62ef7a9a3919af976a885d36f0a6913315b349eddb6efaaada54a785036b2c28"
+      "bytes": 12659,
+      "sha256": "43fd782ee17bcf73bb60f03860e6bb175a17894de207409f3d077144bca9d8c4"
     },
     {
       "path": "inheritance/FOUR_TERRITORY_DOLLHOUSE_STAGING_MAP.md",
-      "bytes": 10171,
-      "sha256": "88124d61cbe72b4ea754248c6c7ab0332deb4899375217ed7caec06b2172a3bc"
+      "bytes": 10895,
+      "sha256": "7fce8ea27ea3906eb299329ee76f894722e00a9ca468d4693bdd238c947920a1"
     },
     {
       "path": "inheritance/PORTABLE_ATLAS_COMPANION_OPPORTUNITY_ASSESSMENT.md",
@@ -243,8 +261,8 @@
     },
     {
       "path": "inheritance/SUCCESSOR_MATHEMATICAL_INHERITANCE_MATRIX.md",
-      "bytes": 15416,
-      "sha256": "d83937ce58e30ca21f97a869f8167e34817d15547a9838e4831f4bcce1bc08d9"
+      "bytes": 15498,
+      "sha256": "2bc912efc559058e4a13ff0e4d7ef84abd3278480c1fbaa84ca35fa1fc77ed85"
     },
     {
       "path": "mathematics/01_SECTION_I_CLAIM02_TO_CLAIM05_UNIFIED_CONTRACT.md",
@@ -275,6 +293,16 @@
       "path": "modules/exploratory_geometry_of_acquisition_v07.mjs",
       "bytes": 114351,
       "sha256": "5044c820bb3ec89e70ffb8be85cfc449bda8fd89175fda25a9319be01cdf63e7"
+    },
+    {
+      "path": "receipts/HISTORICAL_ARCHIVE_RECOVERY_RECEIPT.json",
+      "bytes": 2421,
+      "sha256": "5e137b9c7f7fdd06fef439deab888c1515af0fc01d6e2760c82b5126fc428822"
+    },
+    {
+      "path": "receipts/HYGIENE_AND_CUSTODY_RECEIPT.json",
+      "bytes": 6040,
+      "sha256": "f7bca745d7b443341ccad75e97a1b7a49e34c1a37024c805868ab2285ffed408"
     },
     {
       "path": "receipts/historical_exploratory_v02_advancement_receipt.json",
@@ -363,38 +391,43 @@
     },
     {
       "path": "transition/CONTINUATION_INDEX.json",
-      "bytes": 6742,
-      "sha256": "c2294c6266b35ff0420a15a21dbbdc8dbad9941acb75f8e4ca2d37cd66d3758d"
+      "bytes": 8840,
+      "sha256": "b274d45c9e0274b1546e4d91829a2d47fcdabc57e1b4ac143125f9bdd66f103f"
     },
     {
       "path": "transition/DEPENDENCY_GRAPH_AND_SEQUENCING_OPTIONS.md",
-      "bytes": 11153,
-      "sha256": "d2c24c4c9602c6bc4e85f31c0d68d52ef8b299da068de97bec1ea803dd8d5701"
+      "bytes": 12801,
+      "sha256": "13313836e4f2e7dc4afe48ea26f86447df9782aebd261d52d529976a3f76493c"
     },
     {
       "path": "transition/ENGINEERING_DEPARTURE_AND_CURRENT_STATE.md",
-      "bytes": 8334,
-      "sha256": "6d760ec45d1e3655184acef225b136fa9e09077c9fc3238eae84bea20c526d85"
+      "bytes": 11956,
+      "sha256": "5ad6b5eb54db14a16ccb7f66b0bffd8726332cc376063466d40cf8d45c25fb58"
+    },
+    {
+      "path": "transition/PR1825_PR1824_INTEGRATION_ASSESSMENT.md",
+      "bytes": 5751,
+      "sha256": "cbbd12974663126842ed249dd8a1152ea32c60d5556754cf48a701449e073f0c"
     },
     {
       "path": "transition/RECONCILED_VIXEN_C0_TO_C4_ARCHITECTURE.md",
-      "bytes": 10420,
-      "sha256": "bb7426cdaaa0fdd2a206f7403e1108d5842ceda0ca37e500514e06b530baac81"
+      "bytes": 10891,
+      "sha256": "8d2f28589bff25546a02d12efbecae41b58eb6cf44955a03a9fa2a6b00f4b094"
     },
     {
       "path": "transition/TRANSITION_STAGING_DOSSIER.md",
-      "bytes": 10402,
-      "sha256": "71af4d5cfc397633640e5062ef8ddac1dd6326d9c0a9374c61c52fe37ddc8a6b"
+      "bytes": 12059,
+      "sha256": "3b54055d321b553d7c3f6b299de6cf64b02e4761d1ceae7f211c9995810ce963"
     },
     {
       "path": "transition/VIXEN_RETURN_DOCKET.md",
-      "bytes": 19556,
-      "sha256": "491d30968d7988c55631c11b58df237176864413df17d2fc0912e87c40b45bcb"
+      "bytes": 20637,
+      "sha256": "353afdda18373eb3c6ee2d306a4ccb56112d3ebb539f91aff99db14af45c2e23"
     },
     {
       "path": "verify_accession.mjs",
-      "bytes": 9737,
-      "sha256": "b90a3d087c89d2ed0651481cf7515d071181a5e426fac314fe5aa02ee4d46297"
+      "bytes": 29183,
+      "sha256": "c015257ea727b26df78af8391483e71c7f58afa99774758fbf1e9473074d57d4"
     },
     {
       "path": "wild-field-atlas/AMARI_ATLAS_ADJUDICATION_AND_REDPENS_ATLAS01_TO_05.md",

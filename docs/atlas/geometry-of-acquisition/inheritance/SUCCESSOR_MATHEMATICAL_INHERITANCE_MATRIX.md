@@ -6,7 +6,7 @@
 
 ## 1. Preserved Original 10-Requirement Vixen Rubric (Exact Counts, Zero Unsupported Percentages)
 
-Preserved from `vixen_c0_engineering_and_crosswalk_return.md` §4.3 as **requirement counts** (never implementation-effort or completion percentages):
+Preserved from `vixen_c0_engineering_and_crosswalk_return.sanitized.md` §4.3 (original `vixen_c0_engineering_and_crosswalk_return.md` `9f3fe17f...`) as **requirement counts** (never implementation-effort or completion percentages):
 - **`2`** Direct Reuse (`vixen-bias-grain.mjs` 11 pinned files; `inquiry-lens-kernel.mjs`)
 - **`4`** Adaptable Core Mathematics (`ash-keep-moire.js`; `ash-keep-higher-order-interference.js`; `ash-keep-ordered-route-sequence.js`; canonical Aperture `v3.3-alpha` contingent on PR `#1824` merge)
 - **`1`** Adaptable Auxiliary Diagnostics (`aperture-v31-shared-layer.js`, `aperture-v31-registry-dynamics.js`, `dome-art-lattice.js` — active in Couture Mode 7; cannot substitute for residual gluing check `S09`)

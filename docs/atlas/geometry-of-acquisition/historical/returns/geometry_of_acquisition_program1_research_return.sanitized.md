@@ -1,10 +1,21 @@
+<!--
+CUSTODY_CLASS: PUBLICATION_HYGIENE_SANITIZED_DERIVATIVE
+ORIGINAL_PATH: historical/returns/geometry_of_acquisition_program1_research_return.md
+ORIGINAL_BYTES: 12577
+ORIGINAL_SHA256: 8720b44421eeface8640b00ed4b77b2acb520fc2d56742ea1cd1c90fd55337d3
+TRANSFORMATION_RECORD: ../HISTORICAL_SANITIZATION_LEDGER.json
+-->
+
+> **Custody Notice (Publication-Hygiene Derivative):** Original file `geometry_of_acquisition_program1_research_return.md` (`12577` B, SHA-256 `8720b44421eeface8640b00ed4b77b2acb520fc2d56742ea1cd1c90fd55337d3`) is preserved unmodified in origin custody; this `*.sanitized.md` derivative normalizes only local workstation/profile/worktree filesystem paths recorded in [`HISTORICAL_SANITIZATION_LEDGER.json`](../HISTORICAL_SANITIZATION_LEDGER.json) while keeping all mathematical values, commit SHAs, SHA-256 digests, falsifications, and governance rulings byte-meaningful and unaltered.
+
+---
 # 𝌋‌⟐ TD613 · EMERGENCE HQ — RESEARCH RETURN
 
 ## Geometry of Acquisition — First Research Program Execution, `CLAIM-02` Resolution & Post Hoc Inquiry
 
 - **Provisional Territory:** *Geometry of Acquisition — Claim, Relation & Sequential Observation*
 - **Epistemic & Integration Boundary:** Strictly independent exploratory research estate outside canonical `Aperture v3.3-alpha` and strictly excluded from Engineering PR #1824.
-- **Portable Research Deliverable (Verified & Copied to `C:\Users\tawmi\Downloads\`):**
+- **Portable Research Deliverable (Verified & Copied to `<LOCAL_DOWNLOADS>/`):**
   - Archive: `Emergence_HQ_Geometry_of_Acquisition_Program1_Execution_Kit.zip`
   - SHA-256: `72393a284be749b44b4deef079abaa05b2b943641f55868902dbb7676b36058f`
   - Size / Integrity: `98,365` bytes · `28` POSIX-clean entries (`0` backslashes) · offline Node.js verifier `verify_research_kit.mjs` `PASS`.

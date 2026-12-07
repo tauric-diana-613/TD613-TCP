@@ -1,3 +1,14 @@
+<!--
+CUSTODY_CLASS: PUBLICATION_HYGIENE_SANITIZED_DERIVATIVE
+ORIGINAL_PATH: historical/returns/emergence_hq_aperture_r2_and_exploratory_advancement_return.md
+ORIGINAL_BYTES: 15337
+ORIGINAL_SHA256: 5faf69c471258bdf7d5df9da6bec74986f4a778afcad6aca7e18ace181a216d5
+TRANSFORMATION_RECORD: ../HISTORICAL_SANITIZATION_LEDGER.json
+-->
+
+> **Custody Notice (Publication-Hygiene Derivative):** Original file `emergence_hq_aperture_r2_and_exploratory_advancement_return.md` (`15337` B, SHA-256 `5faf69c471258bdf7d5df9da6bec74986f4a778afcad6aca7e18ace181a216d5`) is preserved unmodified in origin custody; this `*.sanitized.md` derivative normalizes only local workstation/profile/worktree filesystem paths recorded in [`HISTORICAL_SANITIZATION_LEDGER.json`](../HISTORICAL_SANITIZATION_LEDGER.json) while keeping all mathematical values, commit SHAs, SHA-256 digests, falsifications, and governance rulings byte-meaningful and unaltered.
+
+---
 # TD613 · EMERGENCE HQ
 ## Aperture Experimental Research Estate — Receiving Commission Return (R2 Rehabilitation, Exploratory Advancement v0.2 & Portability Remediation)
 
@@ -5,9 +16,9 @@
 **Preserved HTML Lineage (All Three Editions Independently Recoverable):**
 - **Original Predecessor (Untouched):** `Aperture_v3_2-alpha.html` (`1,338,264` B · SHA-256 `fe75d6d64d5181e8c157c2f93cfa7a89cedf1421ac317a8986abb3ca96a4d518`)
 - **R1 Experimental Milestone (Untouched):** `Aperture_v3_2-alpha-exp-rehab-r1.html` (`1,382,451` B · SHA-256 `11ad59f170b1c756d2f632337dc26d0dcdaaea31c355fa2ad64d85d8389facb3`)
-- **New Separately Versioned R2 Successor:** `C:\Users\tawmi\Downloads\Aperture_v3_2-alpha-exp-rehab-r2.html` (`1,394,999` B · `28,336` lines · `Δ from R1 = +12,548` B · SHA-256 `e28a39399810da81ef74f241469f57f97f7206328e08493f6358620232670a37`)
+- **New Separately Versioned R2 Successor:** `<LOCAL_DOWNLOADS>/Aperture_v3_2-alpha-exp-rehab-r2.html` (`1,394,999` B · `28,336` lines · `Δ from R1 = +12,548` B · SHA-256 `e28a39399810da81ef74f241469f57f97f7206328e08493f6358620232670a37`)
 
-**New POSIX-Clean Portable Estate Archive (Available in Both Artifact Dir & `C:\Users\tawmi\Downloads\`):**
+**New POSIX-Clean Portable Estate Archive (Available in Both Artifact Dir & `<LOCAL_DOWNLOADS>/`):**
 - `Emergence_HQ_Aperture_v32_Rehab_R2_and_Exploratory_Estate_Kit.zip` (`4,752,834` B · `26` files · **`0` backslash entries in binary ZIP Central Directory** · SHA-256 `557c40fe7ec62a9e69870edda1d36bcef4db8d96a567efb7cac23d7fd730228d`)
 
 **Disposition:** Independent reproduction, R1-to-R2 bounded engineering closure (`18/18 PASS`), independent exploratory mathematical advancement (`v0.2` preserving `v0.1` + `MOSAIC-01`, `MOSAIC-02`, `CLAIM-01`), portability remediation, and 10-environment applicability assessment complete. **Zero canonical repository mutation, zero cross-repository implementation, zero deployment, zero protected-research reopening, zero scientific promotion (`classification_replay_stability` remains `HELD_NOT_YET_WITNESSED`), and zero Dome-World preregistration execution performed. Human closure remains required.**
@@ -84,7 +95,7 @@ Track F's naive decoupled control is formally replaced in `docs/DOME_WORLD_PRERE
 | Portability Dimension | Preserved R1 Archive (`339245bb...`) | New R2 Estate Archive (`557c40fe...`) |
 | :--- | :--- | :--- |
 | **ZIP Central-Directory Path Separators** | **`32 / 35` Windows backslash (`\`) entries** (from PowerShell `Compress-Archive`) | **`0 / 26` backslash entries** (verified via raw binary ZIP Central-Directory parser; 100% POSIX `/`) |
-| **Windows Filesystem / Drive Dependencies in Harnesses** | `USERPROFILE`, hardcoded `C:/tawmi/.../playwright`, and hardcoded `C:/td613-worktrees/...` | **`0` drive-letter or `USERPROFILE` leaks** (`os.homedir()`, `import.meta.url`, `PLAYWRIGHT_PATH` / standard module lookup) |
+| **Windows Filesystem / Drive Dependencies in Harnesses** | `USERPROFILE`, hardcoded `<LOCAL_WORKSPACE>/.../playwright`, and hardcoded `<LOCAL_WORKTREE>/...` | **`0` drive-letter or `USERPROFILE` leaks** (`os.homedir()`, `import.meta.url`, `PLAYWRIGHT_PATH` / standard module lookup) |
 | **Playwright-Less Sandbox Execution** | Required Playwright for all verification scripts | `harnesses/run_exploratory_v02_experiments.mjs` & `harnesses/verify_r2_estate_offline.mjs` execute pure-Node verification unconditionally and auto-run live Chromium 18/18 qualification whenever Playwright is present |
 
 ---

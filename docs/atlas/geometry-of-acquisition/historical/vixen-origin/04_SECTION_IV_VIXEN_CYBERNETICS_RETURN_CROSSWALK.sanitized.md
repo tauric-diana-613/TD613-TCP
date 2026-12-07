@@ -1,6 +1,17 @@
+<!--
+CUSTODY_CLASS: PUBLICATION_HYGIENE_SANITIZED_DERIVATIVE
+ORIGINAL_PATH: historical/vixen-origin/04_SECTION_IV_VIXEN_CYBERNETICS_RETURN_CROSSWALK.md
+ORIGINAL_BYTES: 16466
+ORIGINAL_SHA256: 0f6ee7597a592d163a76b8813b34f1d9d7f375f9f6cd19c6b656bcd5f4eb073d
+TRANSFORMATION_RECORD: ../HISTORICAL_SANITIZATION_LEDGER.json
+-->
+
+> **Custody Notice (Publication-Hygiene Derivative):** Original file `04_SECTION_IV_VIXEN_CYBERNETICS_RETURN_CROSSWALK.md` (`16466` B, SHA-256 `0f6ee7597a592d163a76b8813b34f1d9d7f375f9f6cd19c6b656bcd5f4eb073d`) is preserved unmodified in origin custody; this `*.sanitized.md` derivative normalizes only local workstation/profile/worktree filesystem paths recorded in [`HISTORICAL_SANITIZATION_LEDGER.json`](../HISTORICAL_SANITIZATION_LEDGER.json) while keeping all mathematical values, commit SHAs, SHA-256 digests, falsifications, and governance rulings byte-meaningful and unaltered.
+
+---
 # Section IV — Vixen Cybernetics Standing Return Milestone: Compact Successor Crosswalk
 
-**Commission Posture:** Preparation crosswalk ONLY — **zero Vixen implementation, zero edits to `C:\td613-worktrees\vixen-pr1730-frontispiece` (`fcb52958c`), zero PR `#1730` / Issue `#1744` gestures, zero Aperture engineering.**  
+**Commission Posture:** Preparation crosswalk ONLY — **zero Vixen implementation, zero edits to `<LOCAL_WORKTREE>/vixen-pr1730-frontispiece` (`fcb52958c`), zero PR `#1730` / Issue `#1744` gestures, zero Aperture engineering.**  
 **Engineering Boundary Preserved:** Canonical Aperture `v3.3-alpha` PR `#1824` rests OPEN and UNMERGED at branching milestone `cb9808327e410167c61bf41a52dd419306d3da66`. The Geometry of Acquisition exploratory estate (`v0.1–v0.6`) remains an independent research lineage and is **not** installed into canonical Aperture or Vixen.
 
 ---

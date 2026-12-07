@@ -22,6 +22,8 @@
 4. **How to reproduce consequential results offline (Node.js >= 20, zero dependencies):**
    ```bash
    node docs/atlas/geometry-of-acquisition/verify_accession.mjs
+   node docs/atlas/geometry-of-acquisition/harnesses/recover_historical_vixen_archives.mjs
+   node docs/atlas/geometry-of-acquisition/harnesses/run_cold_start_recovery_check.mjs
    node docs/atlas/geometry-of-acquisition/harnesses/test_exploratory_v07_qualification.mjs
    node docs/atlas/geometry-of-acquisition/harnesses/run_section_iv_relational_acquisition_inquiry.mjs
    ```
@@ -36,8 +38,8 @@
    - **Canonical `main` (`414ebaf82`):** Ash Keep Pairwise Moiré, Stretch 6 signed $2^k$ IE, Ordered Route Sequence, Dome-World Cupola, and canonical Atlas `A-01..A-09` (`app/engine/atlas-mathematical-engine.js` v1.2.0).
 7. **Which capabilities remain prospective inheritances:** See [`inheritance/SUCCESSOR_MATHEMATICAL_INHERITANCE_MATRIX.md`](inheritance/SUCCESSOR_MATHEMATICAL_INHERITANCE_MATRIX.md), [`inheritance/FOUR_TERRITORY_DOLLHOUSE_STAGING_MAP.md`](inheritance/FOUR_TERRITORY_DOLLHOUSE_STAGING_MAP.md), [`inheritance/CANONICAL_ATLAS_INVENTORY_AND_CROSSWALK.md`](inheritance/CANONICAL_ATLAS_INVENTORY_AND_CROSSWALK.md), and [`inheritance/PORTABLE_ATLAS_COMPANION_OPPORTUNITY_ASSESSMENT.md`](inheritance/PORTABLE_ATLAS_COMPANION_OPPORTUNITY_ASSESSMENT.md).
 8. **Which independent research directions may be resumed optionally:** See [`mathematics/OPTIONAL_RESEARCH_TERRITORIES.md`](mathematics/OPTIONAL_RESEARCH_TERRITORIES.md) (`T1–T8`, with Amari's priority tracks `T1` Sequential Precision–Examination Duality, `T2` Correlation-Assisted De-Eclipsing, and `T7` Non-Linear/Sheaf-Theoretic Admissibility, plus robust-estimation vs. gluing-statistic attenuation). Strictly optional; never prerequisites for Vixen or Dollhouse.
-9. **How to recover the complete Vixen developmental estate:** Start at [`transition/TRANSITION_STAGING_DOSSIER.md`](transition/TRANSITION_STAGING_DOSSIER.md), [`transition/VIXEN_RETURN_DOCKET.md`](transition/VIXEN_RETURN_DOCKET.md), [`transition/RECONCILED_VIXEN_C0_TO_C4_ARCHITECTURE.md`](transition/RECONCILED_VIXEN_C0_TO_C4_ARCHITECTURE.md), and [`transition/CONTINUATION_INDEX.json`](transition/CONTINUATION_INDEX.json); primary documents and exact portable kits (`Estuary_Almanac_Independent_Realization_Kit.zip` & `Vixen_Comparative_Couture_Studio_Kit.zip`) reside under `historical/vixen-origin/`.
-10. **Which human authorizations remain necessary:** See [`transition/DEPENDENCY_GRAPH_AND_SEQUENCING_OPTIONS.md`](transition/DEPENDENCY_GRAPH_AND_SEQUENCING_OPTIONS.md) (`H-01` through `H-06`: Research Accession merge, PR `#1824` merge, Sequencing Option A/B/C + Issue `#1744` timing, Territory II commission & Territory III disclosure, Territory IV evaluation, and Vixen aesthetic/external-scholarship adjudication).
+9. **How to recover the complete Vixen developmental estate:** Start at [`transition/TRANSITION_STAGING_DOSSIER.md`](transition/TRANSITION_STAGING_DOSSIER.md), [`transition/VIXEN_RETURN_DOCKET.md`](transition/VIXEN_RETURN_DOCKET.md), [`transition/RECONCILED_VIXEN_C0_TO_C4_ARCHITECTURE.md`](transition/RECONCILED_VIXEN_C0_TO_C4_ARCHITECTURE.md), and [`transition/CONTINUATION_INDEX.json`](transition/CONTINUATION_INDEX.json). Under `historical/vixen-origin/`, `vixen_supplementary_inquiry_architecture_and_couture.md` (`74ebb442...`) and the exact Estuary Almanac & Comparative Couture Studio ZIPs are preserved verbatim untouched (`harnesses/recover_historical_vixen_archives.mjs` normalizes Windows backslashes cross-platform during extraction), while the six historical `.md` files bearing local workstation paths are accessioned as separately identified `*.sanitized.md` derivatives tracked in [`historical/HISTORICAL_SANITIZATION_LEDGER.json`](historical/HISTORICAL_SANITIZATION_LEDGER.json).
+10. **Which human authorizations remain necessary:** See [`transition/DEPENDENCY_GRAPH_AND_SEQUENCING_OPTIONS.md`](transition/DEPENDENCY_GRAPH_AND_SEQUENCING_OPTIONS.md) & [`transition/PR1825_PR1824_INTEGRATION_ASSESSMENT.md`](transition/PR1825_PR1824_INTEGRATION_ASSESSMENT.md) (`H-01` through `H-06`: Research Accession PR `#1825` merge, PR `#1824` merge, Sequencing Option A/B/C + Issue `#1744` two-step `PREPARE`/`DEPLOY` timing, forthcoming dedicated Dollhouse rehabilitation PR covering Territories II & III, Territory IV evaluation, and Vixen aesthetic/external-scholarship adjudication).
 
 ---
 
@@ -45,13 +47,14 @@
 
 | If you need... | Read ONLY this entry file |
 |---|---|
-| Complete developmental reentry & sequencing | `transition/TRANSITION_STAGING_DOSSIER.md` & `transition/CONTINUATION_INDEX.json` |
-| Full Vixen history, 8 axes, 11 territories, 7 couture modes | `transition/VIXEN_RETURN_DOCKET.md` & `historical/vixen-origin/` |
-| Exact PR `#1824`, PR `#1730`, `main`, and Issue `#1744` state | `transition/ENGINEERING_DEPARTURE_AND_CURRENT_STATE.md` |
+| Complete developmental reentry, PR succession & sequencing | `transition/TRANSITION_STAGING_DOSSIER.md`, `transition/PR1825_PR1824_INTEGRATION_ASSESSMENT.md` & `transition/CONTINUATION_INDEX.json` |
+| Full Vixen history, 8 axes, 11 territories, 7 couture modes | `transition/VIXEN_RETURN_DOCKET.md`, `historical/vixen-origin/`, & `harnesses/recover_historical_vixen_archives.mjs` |
+| Exact PR `#1824`, PR `#1730`, `main`, and Issue `#1744` gate procedure | `transition/ENGINEERING_DEPARTURE_AND_CURRENT_STATE.md` |
+| Measured publication hygiene, sanitization ledger & custody boundaries | `receipts/HYGIENE_AND_CUSTODY_RECEIPT.json` & `historical/HISTORICAL_SANITIZATION_LEDGER.json` |
 | Dollhouse 4-Territory staging & canonical Atlas `A-01..A-09` crosswalk | `inheritance/FOUR_TERRITORY_DOLLHOUSE_STAGING_MAP.md` & `inheritance/CANONICAL_ATLAS_INVENTORY_AND_CROSSWALK.md` |
 | Portable TD613 Atlas companion & Oct 25 `TD613_Atlas.html` antecedent | `inheritance/PORTABLE_ATLAS_COMPANION_OPPORTUNITY_ASSESSMENT.md` & `historical/atlas-antecedent/ANTECEDENT_PROVENANCE_NOTE.md` |
 | Interactive offline Wild Field Atlas + Amari's `ATLAS-01..05` | `wild-field-atlas/Wild_Field_Geometry_of_Acquisition_Atlas.html` & `wild-field-atlas/AMARI_ATLAS_ADJUDICATION_AND_REDPENS_ATLAS01_TO_05.md` |
-| Executable math reproduction & verification | `verify_accession.mjs` & `harnesses/` |
+| Executable math reproduction, cold-start & verification | `verify_accession.mjs`, `harnesses/run_cold_start_recovery_check.mjs` & `harnesses/` |
 
 ---
 

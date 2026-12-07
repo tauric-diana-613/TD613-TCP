@@ -1,3 +1,14 @@
+<!--
+CUSTODY_CLASS: PUBLICATION_HYGIENE_SANITIZED_DERIVATIVE
+ORIGINAL_PATH: historical/returns/aperture_v33_promoted_pr_engineering_return.md
+ORIGINAL_BYTES: 12255
+ORIGINAL_SHA256: aa5c528936bbba6acec53de9397f893f643e51d4829e4952d201d960418a7742
+TRANSFORMATION_RECORD: ../HISTORICAL_SANITIZATION_LEDGER.json
+-->
+
+> **Custody Notice (Publication-Hygiene Derivative):** Original file `aperture_v33_promoted_pr_engineering_return.md` (`12255` B, SHA-256 `aa5c528936bbba6acec53de9397f893f643e51d4829e4952d201d960418a7742`) is preserved unmodified in origin custody; this `*.sanitized.md` derivative normalizes only local workstation/profile/worktree filesystem paths recorded in [`HISTORICAL_SANITIZATION_LEDGER.json`](../HISTORICAL_SANITIZATION_LEDGER.json) while keeping all mathematical values, commit SHAs, SHA-256 digests, falsifications, and governance rulings byte-meaningful and unaltered.
+
+---
 # 𝌋‌⟐ TD613 · EMERGENCE HQ — ENGINEERING RETURN
 
 ## Canonical Aperture `v3.3-alpha` Promotion, Dedicated GREEN Remote PR #1824 & Aperture–Dollhouse Reciprocal Inheritance
@@ -9,17 +20,17 @@
   - **Canonical Promotion & Dollhouse Inheritance Commit:** `2627c1adcc1be561c86ed86bd10b5003491c0322`
   - **Reconciled `origin/main` Baseline:** `414ebaf82` (preserving all intervening Classic #79 and Marrowline repairs through PR #1823 cleanly with zero merge conflicts)
   - **Exact-Head Remote CI:** **GREEN** (`TD613 Consolidated Validation` run [47729563110](https://github.com/tauric-diana-613/TD613-TCP/actions/runs/47729563110) — all 4 applicable PR jobs `SUCCESS`, `0` failures)
-- **Separated Engineering Portable Deliverable (Verified & Copied to `C:\Users\tawmi\Downloads\`):**
+- **Separated Engineering Portable Deliverable (Verified & Copied to `<LOCAL_DOWNLOADS>/`):**
   - Archive: `Emergence_HQ_Aperture_v33_Promoted_PR_and_Dollhouse_Inheritance_Kit.zip`
   - SHA-256: `c8c5bea9ede8d5d08c7b3f94c5d5b74c247ac100b455f7b31bf352db16926b09`
   - Size / Integrity: `3,349,845` bytes · `15` POSIX-clean entries (`0` backslashes) · clean UTF-8 Git patch (`433,530` bytes, no BOM) · offline Node.js verifier `verify_engineering_kit.mjs` `PASS`.
-- **Strict Boundary Separation:** Strictly separate from Vixen PR #1730 (`C:\td613-worktrees\vixen-pr1730-frontispiece` untouched at C0 `fcb52958c48c5aa8b00ea2f41459d2562e0b8834`); strictly excludes all exploratory *Geometry of Acquisition* research code.
+- **Strict Boundary Separation:** Strictly separate from Vixen PR #1730 (`<LOCAL_WORKTREE>/vixen-pr1730-frontispiece` untouched at C0 `fcb52958c48c5aa8b00ea2f41459d2562e0b8834`); strictly excludes all exploratory *Geometry of Acquisition* research code.
 
 ---
 
 ## I. Exact-Source Canonical Promotion & Bidirectional Synchronization Rehabilitation
 
-1. **Precondition-Guarded Promotion:** Executed `npm run aperture:promote-staged` inside `C:\td613-worktrees\aperture-v33-staging-candidate` with explicit reviewed SHA-256 bindings:
+1. **Precondition-Guarded Promotion:** Executed `npm run aperture:promote-staged` inside `<LOCAL_WORKTREE>/aperture-v33-staging-candidate` with explicit reviewed SHA-256 bindings:
    - Reviewed standalone candidate (`Aperture_v3_3-alpha.html`): `702a3bd8a3de719e5a08b664fc46adc420b956eb4bdc2d5736a3f02e267fa2f0`
    - Pre-promotion repo body: `deb7ca1ac66e2746db43d9abfff550ed036486eb877e769a5b529d9d581e37b3`
    - Promoted canonical repository body (`app/aperture/tool.html`): **`1d24d3f99a03dcb77ef3e9a10cccb1fdeb2ebb6bb72395d36b56af696b3ab201`** (exact match to expected normalized core!).

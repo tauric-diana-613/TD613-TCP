@@ -1,10 +1,21 @@
+<!--
+CUSTODY_CLASS: PUBLICATION_HYGIENE_SANITIZED_DERIVATIVE
+ORIGINAL_PATH: historical/vixen-origin/vixen_mathematical_inheritance_and_successor_direction.md
+ORIGINAL_BYTES: 73030
+ORIGINAL_SHA256: a19e20b9d06bec2e4140e704c93a539dbbf08a9dc231ba500bbfebfcd04492ff
+TRANSFORMATION_RECORD: ../HISTORICAL_SANITIZATION_LEDGER.json
+-->
+
+> **Custody Notice (Publication-Hygiene Derivative):** Original file `vixen_mathematical_inheritance_and_successor_direction.md` (`73030` B, SHA-256 `a19e20b9d06bec2e4140e704c93a539dbbf08a9dc231ba500bbfebfcd04492ff`) is preserved unmodified in origin custody; this `*.sanitized.md` derivative normalizes only local workstation/profile/worktree filesystem paths recorded in [`HISTORICAL_SANITIZATION_LEDGER.json`](../HISTORICAL_SANITIZATION_LEDGER.json) while keeping all mathematical values, commit SHAs, SHA-256 digests, falsifications, and governance rulings byte-meaningful and unaltered.
+
+---
 # VIXEN CYBERNETICS — SEVENTH FITTING
 ## Investigative Return, Mathematical Inheritance & Successor Direction
 
 **Receiving intelligence:** Kenough  
 **Integration target:** PR `#1730` (`research/vixen-dual-estate-encyclopedia-20261108`)  
 **Preserved Seventh Fitting predecessor:** `ac4e6d2ce280bb4e15116901ea019ce4edabb429` (`HEAD~1`, untouched)  
-**Bounded local corrective successor:** `b27c766df9747b8a47955329f0066ef0efa579ca` (`HEAD` in `C:\td613-worktrees\vixen-pr1730-frontispiece`, clean working tree, 12 commits ahead / 0 behind remote PR head `45a696edb934486253783133f659d3fe4afded93`)  
+**Bounded local corrective successor:** `b27c766df9747b8a47955329f0066ef0efa579ca` (`HEAD` in `<LOCAL_WORKTREE>/vixen-pr1730-frontispiece`, clean working tree, 12 commits ahead / 0 behind remote PR head `45a696edb934486253783133f659d3fe4afded93`)  
 **Standalone Downloads reference inspected read-only:** `Aperture_v3_2-alpha.html` (`1,338,264` bytes, SHA-256 `fe75d6d64d5181e8c157c2f93cfa7a89cedf1421ac317a8986abb3ca96a4d518`, untouched)  
 **Preserved prior investigative returns:** [seventh_fitting_pre_integration_interrogation.md](seventh_fitting_pre_integration_interrogation.md) and [vixen_supplementary_inquiry_architecture_and_couture.md](vixen_supplementary_inquiry_architecture_and_couture.md)  
 **Disposition:** Read-only source investigation, independent portable artifact delivery, empirical mathematical verification, and architectural characterization only. Human aesthetic adjudication, integration, push, merge, `PREPARE`, `#1744`/`#405` deployment, AI provider integration, and successor implementation remain strictly reserved.
@@ -64,7 +75,7 @@ Passing local targeted tests on `b27c766df` does **not** satisfy remote PR `#173
 
 ## 2. Complete Independently Recoverable Estuary Almanac & Comparative Couture Artifacts
 
-Both instruments have been delivered as **self-contained, offline-runnable portable directories AND deterministic ZIP archives** under `C:\Users\tawmi\.gemini\antigravity\brain\3ca57d05-7d8c-476b-9946-2346e5153554\portable_deliverables\`, each verified in live headless Chromium directly from its portable directory with zero network requests, zero 404s, zero page errors, zero path-hygiene leaks (`hygiene_leaks: []`), and a complete SHA-256 `PROVENANCE_MANIFEST.json`.
+Both instruments have been delivered as **self-contained, offline-runnable portable directories AND deterministic ZIP archives** under `<LOCAL_ARTIFACT_STORE>/portable_deliverables/`, each verified in live headless Chromium directly from its portable directory with zero network requests, zero 404s, zero page errors, zero path-hygiene leaks (`hygiene_leaks: []`), and a complete SHA-256 `PROVENANCE_MANIFEST.json`.
 
 | Portable Deliverable | Unpacked Directory & Archive Path | Tracked Files (+ Manifest) | Archive Bytes & SHA-256 | Live Chromium Verification Summary |
 | :--- | :--- | :---: | :--- | :--- |
@@ -423,7 +434,7 @@ Contemporary 2026 moiré science **does materially refine** both the recommended
 
 ## Confirmation of Authority Boundaries (Section XVII)
 
-- **Git Worktree (`C:\td613-worktrees\vixen-pr1730-frontispiece`):** Verified completely clean; `HEAD` remains `b27c766df9747b8a47955329f0066ef0efa579ca` and `HEAD~1` remains `ac4e6d2ce280bb4e15116901ea019ce4edabb429`. Zero commits, pushes, merges, `PREPARE` gestures, or `#1744`/`#405` deployments performed.
+- **Git Worktree (`<LOCAL_WORKTREE>/vixen-pr1730-frontispiece`):** Verified completely clean; `HEAD` remains `b27c766df9747b8a47955329f0066ef0efa579ca` and `HEAD~1` remains `ac4e6d2ce280bb4e15116901ea019ce4edabb429`. Zero commits, pushes, merges, `PREPARE` gestures, or `#1744`/`#405` deployments performed.
 - **Downloads `Aperture_v3_2-alpha.html`:** Verified completely untouched (SHA-256 `fe75d6d64d5181e8c157c2f93cfa7a89cedf1421ac317a8986abb3ca96a4d518`).
 - **Protected Estates:** Western Horizon, protected Flight, Ash Keep operational custody, canonical 39-Work census, and Opus's 11 pinned artifacts remain completely untouched.
 

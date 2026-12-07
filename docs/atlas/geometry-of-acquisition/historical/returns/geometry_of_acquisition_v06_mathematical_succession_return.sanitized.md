@@ -1,3 +1,14 @@
+<!--
+CUSTODY_CLASS: PUBLICATION_HYGIENE_SANITIZED_DERIVATIVE
+ORIGINAL_PATH: historical/returns/geometry_of_acquisition_v06_mathematical_succession_return.md
+ORIGINAL_BYTES: 15591
+ORIGINAL_SHA256: 49c8141909aef596eebfc2be7c8e2d4d4913da03996f9bdf2eca0e76adadcdf4
+TRANSFORMATION_RECORD: ../HISTORICAL_SANITIZATION_LEDGER.json
+-->
+
+> **Custody Notice (Publication-Hygiene Derivative):** Original file `geometry_of_acquisition_v06_mathematical_succession_return.md` (`15591` B, SHA-256 `49c8141909aef596eebfc2be7c8e2d4d4913da03996f9bdf2eca0e76adadcdf4`) is preserved unmodified in origin custody; this `*.sanitized.md` derivative normalizes only local workstation/profile/worktree filesystem paths recorded in [`HISTORICAL_SANITIZATION_LEDGER.json`](../HISTORICAL_SANITIZATION_LEDGER.json) while keeping all mathematical values, commit SHAs, SHA-256 digests, falsifications, and governance rulings byte-meaningful and unaltered.
+
+---
 # TD613 · GEOMETRY OF ACQUISITION
 ## Program 2 Adjudication Return, `v0.6` Counterexample Remediation (`CLAIM-04` & `XC-03`), Section III Mathematical Inquiry & Vixen Cybernetics Return Crosswalk
 
@@ -12,8 +23,8 @@
 
 | Estate / Milestone | Exact Path / Identifier | Verified Commit / SHA-256 | Current Status |
 | :--- | :--- | :--- | :--- |
-| **Canonical Aperture `v3.3-alpha` PR `#1824`** | `C:\td613-worktrees\aperture-v33-staging-candidate` | `cb9808327e410167c61bf41a52dd419306d3da66` | **Clean & untouched** (resting OPEN & UNMERGED) |
-| **Vixen Cybernetics `C0` Frontispiece** | `C:\td613-worktrees\vixen-pr1730-frontispiece` | `fcb52958c48c5aa8b00ea2f41459d2562e0b8834` | **Clean & untouched** (unpushed, resting) |
+| **Canonical Aperture `v3.3-alpha` PR `#1824`** | `<LOCAL_WORKTREE>/aperture-v33-staging-candidate` | `cb9808327e410167c61bf41a52dd419306d3da66` | **Clean & untouched** (resting OPEN & UNMERGED) |
+| **Vixen Cybernetics `C0` Frontispiece** | `<LOCAL_WORKTREE>/vixen-pr1730-frontispiece` | `fcb52958c48c5aa8b00ea2f41459d2562e0b8834` | **Clean & untouched** (unpushed, resting) |
 | **Historical Exploratory `v0.1`** | `historical/exploratory/exploratory_lookahead_and_mosaic_targeting.mjs` | `59c70b27caafbf96602289d5116978c98b851c414660fd749a0229288ac37e1c` | Preserved byte-for-byte untouched |
 | **Historical Exploratory `v0.2`** | `historical/exploratory/exploratory_lookahead_claim_mosaic_v02.mjs` | `1937ddf99b1236f0f13f23896071650b0c9e5b2b67eb5930c30cf07fc98e2cbd` | Preserved byte-for-byte untouched |
 | **Historical Exploratory `v0.3`** | `historical/exploratory/exploratory_lookahead_claim_mosaic_v03.mjs` | `75cf045520ccd54c7b1db9a7dc68dd4fd839a8b8f9c89dbd72ee9034d1a52519` | Preserved byte-for-byte untouched |
@@ -98,7 +109,7 @@ The complete compact successor crosswalk is packaged in `docs/04_SECTION_IV_VIXE
 ## 5. Portable POSIX-Clean Deliverable & Offline Verification Receipt
 
 - **Archive (Downloads Copy & Artifact Copy Verified Byte-for-Byte Identical):**
-  `C:\Users\tawmi\Downloads\Emergence_HQ_Geometry_of_Acquisition_v06_Mathematical_Succession_Kit.zip`
+  `<LOCAL_DOWNLOADS>/Emergence_HQ_Geometry_of_Acquisition_v06_Mathematical_Succession_Kit.zip`
 - **Size:** `168,403` bytes (`37` strictly POSIX `/` ZIP entries; `36` manifest-listed payloads + `PROVENANCE_MANIFEST.json`)
 - **Archive SHA-256:** `e5934f9b092bbe11ca3566765f802fff422c4fca0c69405c960817f9e4208084`
 - **Independent Extracted-ZIP Offline Verification (`node verify_v06_succession_kit.mjs`):**

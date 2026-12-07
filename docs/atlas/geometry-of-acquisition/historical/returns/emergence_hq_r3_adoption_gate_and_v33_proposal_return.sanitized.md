@@ -1,7 +1,18 @@
+<!--
+CUSTODY_CLASS: PUBLICATION_HYGIENE_SANITIZED_DERIVATIVE
+ORIGINAL_PATH: historical/returns/emergence_hq_r3_adoption_gate_and_v33_proposal_return.md
+ORIGINAL_BYTES: 15852
+ORIGINAL_SHA256: b44717c24c0cc8d94336630766eb0a6c2d440d159b1ea7cbda7673875e7c2a69
+TRANSFORMATION_RECORD: ../HISTORICAL_SANITIZATION_LEDGER.json
+-->
+
+> **Custody Notice (Publication-Hygiene Derivative):** Original file `emergence_hq_r3_adoption_gate_and_v33_proposal_return.md` (`15852` B, SHA-256 `b44717c24c0cc8d94336630766eb0a6c2d440d159b1ea7cbda7673875e7c2a69`) is preserved unmodified in origin custody; this `*.sanitized.md` derivative normalizes only local workstation/profile/worktree filesystem paths recorded in [`HISTORICAL_SANITIZATION_LEDGER.json`](../HISTORICAL_SANITIZATION_LEDGER.json) while keeping all mathematical values, commit SHAs, SHA-256 digests, falsifications, and governance rulings byte-meaningful and unaltered.
+
+---
 # TD613 · EMERGENCE HQ
 ## Aperture Bounded Adoption-Gate Rehabilitation (R3), Proposed Canonical `v3.3-alpha` Transition & Independent Exploratory Research Estate (`v0.3`)
 
-**Two Strictly Separated POSIX-Clean Portable Archives (Available in Artifact Dir & `C:\Users\tawmi\Downloads\`):**
+**Two Strictly Separated POSIX-Clean Portable Archives (Available in Artifact Dir & `<LOCAL_DOWNLOADS>/`):**
 1. **Bounded Maintenance Core & `v3.3-alpha` Proposal Kit (Zero Exploratory Math):**
    - `Emergence_HQ_Aperture_v32_Rehab_R3_Adoption_Gate_Kit.zip` (`3,506,079` B · `17` files · **`0` backslash entries** in binary ZIP Central Directory · SHA-256 `72e4e5474194b7fcc57d167688a7611bc5ca9aebdce474262b0b8fe2daf913eb`)
 2. **Independent Exploratory Mathematical Research Estate (`v0.1` / `v0.2` / `v0.3`, Decoupled from R3 & `v3.3-alpha`):**
@@ -11,7 +22,7 @@
 - **Original Predecessor (Untouched):** `Aperture_v3_2-alpha.html` (`1,338,264` B · SHA-256 `fe75d6d64d5181e8c157c2f93cfa7a89cedf1421ac317a8986abb3ca96a4d518`)
 - **R1 Experimental Milestone (Untouched):** `Aperture_v3_2-alpha-exp-rehab-r1.html` (`1,382,451` B · SHA-256 `11ad59f170b1c756d2f632337dc26d0dcdaaea31c355fa2ad64d85d8389facb3`)
 - **R2 Experimental Milestone (Untouched):** `Aperture_v3_2-alpha-exp-rehab-r2.html` (`1,394,999` B · SHA-256 `e28a39399810da81ef74f241469f57f97f7206328e08493f6358620232670a37`)
-- **New R3 Adoption-Gate Candidate:** `C:\Users\tawmi\Downloads\Aperture_v3_2-alpha-exp-rehab-r3.html` (`1,405,668` B · `28,454` lines · `Δ from R2 = +10,669` B · SHA-256 `c378a632e8703db35c8d5344fd93acc6a5e3216b4c9dd0e3a929d15ee57e3f9c`)
+- **New R3 Adoption-Gate Candidate:** `<LOCAL_DOWNLOADS>/Aperture_v3_2-alpha-exp-rehab-r3.html` (`1,405,668` B · `28,454` lines · `Δ from R2 = +10,669` B · SHA-256 `c378a632e8703db35c8d5344fd93acc6a5e3216b4c9dd0e3a929d15ee57e3f9c`)
 
 **Preserved Prior Archives & Repository Boundaries (All Untouched):**
 - R1 Handoff Archive (`339245bb...`), R2 Estate Archive (`557c40fe...`), Exploratory `v0.1` (`59c70b27...`) & `v0.2` (`1937ddf9...`), Vixen C0 worktree (`fcb52958c48c5aa8b00ea2f41459d2562e0b8834`), canonical `app/aperture/`, and `app/engine/aperture-*` remain byte-for-byte unchanged.
@@ -88,7 +99,7 @@ Preserved in independent pure-Node archive **`Emergence_HQ_Exploratory_Math_Esta
 
 ## 4. Offline Verification Commands (Linux / macOS / Windows)
 
-Both ZIP archives live cleanly in `C:\Users\tawmi\Downloads\` with `0` Windows path leaks and `0` ZIP backslash entries:
+Both ZIP archives live cleanly in `<LOCAL_DOWNLOADS>/` with `0` Windows path leaks and `0` ZIP backslash entries:
 
 ```bash
 # 1. Bounded R3 Adoption-Gate Core Maintenance Kit (SHA-256 72e4e5474194b7fcc57d167688a7611bc5ca9aebdce474262b0b8fe2daf913eb)

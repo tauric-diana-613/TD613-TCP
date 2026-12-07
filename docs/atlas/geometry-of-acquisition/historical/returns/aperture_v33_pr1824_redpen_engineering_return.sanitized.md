@@ -1,3 +1,14 @@
+<!--
+CUSTODY_CLASS: PUBLICATION_HYGIENE_SANITIZED_DERIVATIVE
+ORIGINAL_PATH: historical/returns/aperture_v33_pr1824_redpen_engineering_return.md
+ORIGINAL_BYTES: 7637
+ORIGINAL_SHA256: 344778725c395a03617fff8a06bfafa832890e74d8569d3ed495915199587ecd
+TRANSFORMATION_RECORD: ../HISTORICAL_SANITIZATION_LEDGER.json
+-->
+
+> **Custody Notice (Publication-Hygiene Derivative):** Original file `aperture_v33_pr1824_redpen_engineering_return.md` (`7637` B, SHA-256 `344778725c395a03617fff8a06bfafa832890e74d8569d3ed495915199587ecd`) is preserved unmodified in origin custody; this `*.sanitized.md` derivative normalizes only local workstation/profile/worktree filesystem paths recorded in [`HISTORICAL_SANITIZATION_LEDGER.json`](../HISTORICAL_SANITIZATION_LEDGER.json) while keeping all mathematical values, commit SHAs, SHA-256 digests, falsifications, and governance rulings byte-meaningful and unaltered.
+
+---
 # Track A — Engineering Return: Aperture `v3.3-alpha` PR #1824 Sedgwickian Redpen Closure
 
 - **Commission:** `Qualified Milestone Preservation, Bounded Reparative Redpens & Geometry of Acquisition Program 2 Activation` (§I–III)
@@ -9,7 +20,7 @@
   - `Neon budget deployment ZIP startup` (`pass`)
   - `Offline Marrowline layout regression` (`pass`)
   - `Static, constitutional, and release contracts` (`pass`)
-- **Zero Exploratory Code Coupled:** Canonical Aperture (`1d24d3f99a03dcb77ef3e9a10cccb1fdeb2ebb6bb72395d36b56af696b3ab201` / standalone `702a3bd8a3de719e5a08b664fc46adc420b956eb4bdc2d5736a3f02e267fa2f0`), canonical engine (`ac31197747010576dc82cf54be8836ba362c9720e0eea3a52558e4f37b574df3`), committed `dollhouse/install/TD613-Dollhouse-Installer.zip`, and `C:\td613-worktrees\vixen-pr1730-frontispiece` (`fcb52958c48c5aa8b00ea2f41459d2562e0b8834`) remain completely untouched.
+- **Zero Exploratory Code Coupled:** Canonical Aperture (`1d24d3f99a03dcb77ef3e9a10cccb1fdeb2ebb6bb72395d36b56af696b3ab201` / standalone `702a3bd8a3de719e5a08b664fc46adc420b956eb4bdc2d5736a3f02e267fa2f0`), canonical engine (`ac31197747010576dc82cf54be8836ba362c9720e0eea3a52558e4f37b574df3`), committed `dollhouse/install/TD613-Dollhouse-Installer.zip`, and `<LOCAL_WORKTREE>/vixen-pr1730-frontispiece` (`fcb52958c48c5aa8b00ea2f41459d2562e0b8834`) remain completely untouched.
 
 ---
 
@@ -53,7 +64,7 @@ Retained openly without suppression: `classification_replay_stability = HELD_NOT
 - Isolated Dollhouse distribution (`qualify_dollhouse_distribution_isolated.mjs`): `3/3` source export kits PASS; isolated installer `f3a51e3946d7f6a23d24f32514de9f7bb812590390e635f9017a285c1f586ca5` (`5/5 verify --smoke`, `6/6` packaged native-runtime operations PASS, Strata 1–9 `PASS`, Stratum 10 `NOT_WITNESSED_SEPARATE_HOST`).
 
 ## 3. Portable Engineering Deliverable
-- **Downloads Path:** `C:\Users\tawmi\Downloads\Emergence_HQ_Aperture_v33_PR1824_Redpen_Closure_Kit.zip`
+- **Downloads Path:** `<LOCAL_DOWNLOADS>/Emergence_HQ_Aperture_v33_PR1824_Redpen_Closure_Kit.zip`
 - **ZIP SHA-256:** `eea9a42ab224f355b640c53c0f204606424b811e4ef45f75f16774d73fbf07c4` (`3,576,274` bytes, `20` manifest files, POSIX `/` paths verified)
 - **Offline Verifier:** `node verify_redpen_engineering_kit.mjs` → `PASS`
 

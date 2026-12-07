@@ -27,6 +27,8 @@
   },
   "executable_entrypoints": {
     "full_accession_verifier": "docs/atlas/geometry-of-acquisition/verify_accession.mjs",
+    "cold_start_recovery_harness": "docs/atlas/geometry-of-acquisition/harnesses/run_cold_start_recovery_check.mjs",
+    "historical_vixen_archive_recovery": "docs/atlas/geometry-of-acquisition/harnesses/recover_historical_vixen_archives.mjs",
     "v06_defect_reproduction": "docs/atlas/geometry-of-acquisition/harnesses/run_v06_consolidation_reproduction.mjs",
     "v07_qualification_suite": "docs/atlas/geometry-of-acquisition/harnesses/test_exploratory_v07_qualification.mjs",
     "v07_section_iv_inquiry": "docs/atlas/geometry-of-acquisition/harnesses/run_section_iv_relational_acquisition_inquiry.mjs",
@@ -83,6 +85,7 @@
   "selective_retrieval_paths": {
     "human_entrypoint": "README.md",
     "transition_dossier": "transition/TRANSITION_STAGING_DOSSIER.md",
+    "pr1825_pr1824_integration_assessment": "transition/PR1825_PR1824_INTEGRATION_ASSESSMENT.md",
     "continuation_index": "transition/CONTINUATION_INDEX.json",
     "vixen_return_docket": "transition/VIXEN_RETURN_DOCKET.md",
     "engineering_state": "transition/ENGINEERING_DEPARTURE_AND_CURRENT_STATE.md",
@@ -95,6 +98,9 @@
     "amari_atlas_adjudication": "wild-field-atlas/AMARI_ATLAS_ADJUDICATION_AND_REDPENS_ATLAS01_TO_05.md",
     "optional_research_territories": "mathematics/OPTIONAL_RESEARCH_TERRITORIES.md",
     "historical_atlas_antecedent_note": "historical/atlas-antecedent/ANTECEDENT_PROVENANCE_NOTE.md",
+    "sanitization_ledger": "historical/HISTORICAL_SANITIZATION_LEDGER.json",
+    "hygiene_and_custody_receipt": "receipts/HYGIENE_AND_CUSTODY_RECEIPT.json",
+    "historical_archive_recovery_receipt": "receipts/HISTORICAL_ARCHIVE_RECOVERY_RECEIPT.json",
     "cold_start_recovery_receipt": "COLD_START_RECOVERY_RECEIPT.json",
     "provenance_manifest": "PROVENANCE_MANIFEST.json"
   },

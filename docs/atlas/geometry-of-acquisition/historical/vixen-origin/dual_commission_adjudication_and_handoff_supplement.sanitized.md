@@ -1,3 +1,14 @@
+<!--
+CUSTODY_CLASS: PUBLICATION_HYGIENE_SANITIZED_DERIVATIVE
+ORIGINAL_PATH: historical/vixen-origin/dual_commission_adjudication_and_handoff_supplement.md
+ORIGINAL_BYTES: 12279
+ORIGINAL_SHA256: d65fc016c97d8dcab485d2de7e9321731c5722d303a34a928dcd4906c0ec6535
+TRANSFORMATION_RECORD: ../HISTORICAL_SANITIZATION_LEDGER.json
+-->
+
+> **Custody Notice (Publication-Hygiene Derivative):** Original file `dual_commission_adjudication_and_handoff_supplement.md` (`12279` B, SHA-256 `d65fc016c97d8dcab485d2de7e9321731c5722d303a34a928dcd4906c0ec6535`) is preserved unmodified in origin custody; this `*.sanitized.md` derivative normalizes only local workstation/profile/worktree filesystem paths recorded in [`HISTORICAL_SANITIZATION_LEDGER.json`](../HISTORICAL_SANITIZATION_LEDGER.json) while keeping all mathematical values, commit SHAs, SHA-256 digests, falsifications, and governance rulings byte-meaningful and unaltered.
+
+---
 # TD613 · VIXEN CYBERNETICS × APERTURE
 ## Dual Commission Adjudication Ledger, Amari Independent Review Supplement & Restored C1–C4 Continuity Record
 
@@ -16,7 +27,7 @@
 
 ## I. Vixen C0 Integration-Candidate Record (Preserved Clean, Unpushed)
 
-- **Worktree (`C:\td613-worktrees\vixen-pr1730-frontispiece`):** Clean working tree, zero remote pushes, zero merges.
+- **Worktree (`<LOCAL_WORKTREE>/vixen-pr1730-frontispiece`):** Clean working tree, zero remote pushes, zero merges.
 - **Preserved Commit Lineage:**
   - `HEAD` — **`fcb52958c48c5aa8b00ea2f41459d2562e0b8834`** *(exact-source remote integration candidate for open PR `#1730`)*
   - `HEAD~1` — `b27c766df9747b8a47955329f0066ef0efa579ca` *(Seventh-Fitting interrogation predecessor, untouched)*
@@ -30,8 +41,8 @@
 ## II. & III. Preserved Aperture R1 Estate & Separately Attributed Amari Independent Review Supplement
 
 Both standalone HTML editions remain **byte-for-byte unchanged**:
-- **Untouched Predecessor:** `C:\Users\tawmi\Downloads\Aperture_v3_2-alpha.html` (`1,338,264` B · SHA-256 `fe75d6d64d5181e8c157c2f93cfa7a89cedf1421ac317a8986abb3ca96a4d518`)
-- **Preserved Unchanged R1:** `C:\Users\tawmi\Downloads\Aperture_v3_2-alpha-exp-rehab-r1.html` (`1,382,451` B · SHA-256 `11ad59f170b1c756d2f632337dc26d0dcdaaea31c355fa2ad64d85d8389facb3`)
+- **Untouched Predecessor:** `<LOCAL_DOWNLOADS>/Aperture_v3_2-alpha.html` (`1,338,264` B · SHA-256 `fe75d6d64d5181e8c157c2f93cfa7a89cedf1421ac317a8986abb3ca96a4d518`)
+- **Preserved Unchanged R1:** `<LOCAL_DOWNLOADS>/Aperture_v3_2-alpha-exp-rehab-r1.html` (`1,382,451` B · SHA-256 `11ad59f170b1c756d2f632337dc26d0dcdaaea31c355fa2ad64d85d8389facb3`)
 
 ### Live Offline Reproduction of Amari's Five Examination Findings Against Unchanged R1
 

@@ -1,3 +1,14 @@
+<!--
+CUSTODY_CLASS: PUBLICATION_HYGIENE_SANITIZED_DERIVATIVE
+ORIGINAL_PATH: historical/returns/geometry_of_acquisition_program2_research_return.md
+ORIGINAL_BYTES: 7514
+ORIGINAL_SHA256: ff22a4ae57dc78a5e5e47c8d6e77589259e2dd83167f672e389127afdc2346bb
+TRANSFORMATION_RECORD: ../HISTORICAL_SANITIZATION_LEDGER.json
+-->
+
+> **Custody Notice (Publication-Hygiene Derivative):** Original file `geometry_of_acquisition_program2_research_return.md` (`7514` B, SHA-256 `ff22a4ae57dc78a5e5e47c8d6e77589259e2dd83167f672e389127afdc2346bb`) is preserved unmodified in origin custody; this `*.sanitized.md` derivative normalizes only local workstation/profile/worktree filesystem paths recorded in [`HISTORICAL_SANITIZATION_LEDGER.json`](../HISTORICAL_SANITIZATION_LEDGER.json) while keeping all mathematical values, commit SHAs, SHA-256 digests, falsifications, and governance rulings byte-meaningful and unaltered.
+
+---
 # Track B — Research Return: Geometry of Acquisition `v0.5`, Frozen Program 2 & Post Hoc Inquiry
 
 - **Provisional Territory:** Geometry of Acquisition — Claim, Relation & Sequential Observation
@@ -40,7 +51,7 @@
 - **Standing Vixen Cybernetics Return Milestone (§VIII):** Retained in `docs/05_STANDING_VIXEN_CYBERNETICS_RETURN_MILESTONE.md` for future C2/C3 inquiries; zero Vixen implementation performed.
 
 ## 4. Portable Research Deliverable
-- **Downloads Path:** `C:\Users\tawmi\Downloads\Emergence_HQ_Geometry_of_Acquisition_Program2_Execution_Kit.zip`
+- **Downloads Path:** `<LOCAL_DOWNLOADS>/Emergence_HQ_Geometry_of_Acquisition_Program2_Execution_Kit.zip`
 - **ZIP SHA-256:** `b1ec97bf7d856605962be9838b1ca2cf5c1a31bd7f6336ca5d902e83e540278c` (`139,195` bytes, `34` manifest files, POSIX `/` paths verified)
 - **Offline Verifier:** `node verify_program2_research_kit.mjs` → `PASS` (verified `34/34` files, untouched `v0.1`–`v0.4`, lossless scalar round-trips, and full offline re-execution of audit + `v0.5` tests + Program 2 + post hoc inquiry).
 

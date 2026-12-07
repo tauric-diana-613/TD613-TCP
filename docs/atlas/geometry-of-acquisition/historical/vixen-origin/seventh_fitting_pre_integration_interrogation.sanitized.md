@@ -1,3 +1,14 @@
+<!--
+CUSTODY_CLASS: PUBLICATION_HYGIENE_SANITIZED_DERIVATIVE
+ORIGINAL_PATH: historical/vixen-origin/seventh_fitting_pre_integration_interrogation.md
+ORIGINAL_BYTES: 31092
+ORIGINAL_SHA256: 0be16c7103830746aeae2c7db7406969abb1b9d316cc919f3124d47de22cb788
+TRANSFORMATION_RECORD: ../HISTORICAL_SANITIZATION_LEDGER.json
+-->
+
+> **Custody Notice (Publication-Hygiene Derivative):** Original file `seventh_fitting_pre_integration_interrogation.md` (`31092` B, SHA-256 `0be16c7103830746aeae2c7db7406969abb1b9d316cc919f3124d47de22cb788`) is preserved unmodified in origin custody; this `*.sanitized.md` derivative normalizes only local workstation/profile/worktree filesystem paths recorded in [`HISTORICAL_SANITIZATION_LEDGER.json`](../HISTORICAL_SANITIZATION_LEDGER.json) while keeping all mathematical values, commit SHAs, SHA-256 digests, falsifications, and governance rulings byte-meaningful and unaltered.
+
+---
 # VIXEN CYBERNETICS — THE SEVENTH FITTING
 ## Pre-Integration Interrogation Report (Axes 1–8)
 
@@ -241,7 +252,7 @@ While sweeping all $\binom{39}{2} = 741$ distinct Work pairs through `makePodium
 
 ### 1. Exact Qualification & Offline Preview ZIP Replay Receipts (`b27c766df9747b8a47955329f0066ef0efa579ca`)
 
-- **Automated Vixen Qualification Suites:** **225 PASS / 0 FAIL** across 32 Vixen `.test.mjs` files (`94/94` core suite + `131/131` custody/optics/open-form/RGI suite; `1` skipped Playwright subtest in `vixen-prelude-second-fitting-redpens.test.mjs` because Playwright is installed in `C:/tawmi/vixen-redpen/node_modules` rather than the worktree's `node_modules` — covered directly by our live Chromium harness `W1–W7`).
+- **Automated Vixen Qualification Suites:** **225 PASS / 0 FAIL** across 32 Vixen `.test.mjs` files (`94/94` core suite + `131/131` custody/optics/open-form/RGI suite; `1` skipped Playwright subtest in `vixen-prelude-second-fitting-redpens.test.mjs` because Playwright is installed in `<LOCAL_WORKSPACE>/vixen-redpen/node_modules` rather than the worktree's `node_modules` — covered directly by our live Chromium harness `W1–W7`).
 - **11/11 SHA-256 Opus Pins:** **PASS** (`vixen-bias-grain-qualification.test.mjs`).
 - **Zero Purple Law & `OPERAHOUSE ≠ OPERA ≠ PERFORMER`:** **PASS** (`vixen-palette-contract.test.mjs`, `vixen-public-copy.test.mjs`, and live `W7` DOM regex audit: `operahouse_leaks: []`).
 - **Offline Preview ZIP Packaging & Replay (`W7`):**

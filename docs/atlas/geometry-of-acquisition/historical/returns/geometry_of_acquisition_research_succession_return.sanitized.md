@@ -1,3 +1,14 @@
+<!--
+CUSTODY_CLASS: PUBLICATION_HYGIENE_SANITIZED_DERIVATIVE
+ORIGINAL_PATH: historical/returns/geometry_of_acquisition_research_succession_return.md
+ORIGINAL_BYTES: 17139
+ORIGINAL_SHA256: 928933dcc578a681a8ae5e63325f4709241a542b4f6c25032447cf8cade393b7
+TRANSFORMATION_RECORD: ../HISTORICAL_SANITIZATION_LEDGER.json
+-->
+
+> **Custody Notice (Publication-Hygiene Derivative):** Original file `geometry_of_acquisition_research_succession_return.md` (`17139` B, SHA-256 `928933dcc578a681a8ae5e63325f4709241a542b4f6c25032447cf8cade393b7`) is preserved unmodified in origin custody; this `*.sanitized.md` derivative normalizes only local workstation/profile/worktree filesystem paths recorded in [`HISTORICAL_SANITIZATION_LEDGER.json`](../HISTORICAL_SANITIZATION_LEDGER.json) while keeping all mathematical values, commit SHAs, SHA-256 digests, falsifications, and governance rulings byte-meaningful and unaltered.
+
+---
 # 𝌋‌⟐ TD613 · EMERGENCE HQ — INDEPENDENT MATHEMATICAL RESEARCH RETURN
 
 ## GEOMETRY OF ACQUISITION — CLAIM, RELATION & SEQUENTIAL OBSERVATION
@@ -125,7 +136,7 @@ Characterization only — zero cross-repository implementation, zero premature c
 
 ## VII. Portable Research Archive B (Strictly Separated, POSIX-Clean, Offline-Verified)
 
-- **Archive Path:** `C:\Users\tawmi\Downloads\Emergence_HQ_Geometry_of_Acquisition_Research_Succession_Kit.zip`
+- **Archive Path:** `<LOCAL_DOWNLOADS>/Emergence_HQ_Geometry_of_Acquisition_Research_Succession_Kit.zip`
 - **SHA-256:** `12d8fd89d273c9e86f1c618bf6f75f5363f83ea75fd4f7018410bdc3f59c1228`
 - **Size / Files:** `53,639` bytes / `15` manifest-verified files (`0` ZIP backslash separators, zero coupling to `Aperture v3.3-alpha`)
 - **Offline Reproduction:** `run_exploratory_v02_experiments.mjs` (`PASS`) + `run_exploratory_v03_experiments.mjs` (`PASS`) in pure Node.js.

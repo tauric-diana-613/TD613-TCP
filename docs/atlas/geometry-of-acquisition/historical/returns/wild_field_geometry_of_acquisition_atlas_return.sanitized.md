@@ -1,3 +1,14 @@
+<!--
+CUSTODY_CLASS: PUBLICATION_HYGIENE_SANITIZED_DERIVATIVE
+ORIGINAL_PATH: historical/returns/wild_field_geometry_of_acquisition_atlas_return.md
+ORIGINAL_BYTES: 13782
+ORIGINAL_SHA256: 08d393ececc98ca7715c0ba87a959aa26352e2f8f1d245da98f05023113377b6
+TRANSFORMATION_RECORD: ../HISTORICAL_SANITIZATION_LEDGER.json
+-->
+
+> **Custody Notice (Publication-Hygiene Derivative):** Original file `wild_field_geometry_of_acquisition_atlas_return.md` (`13782` B, SHA-256 `08d393ececc98ca7715c0ba87a959aa26352e2f8f1d245da98f05023113377b6`) is preserved unmodified in origin custody; this `*.sanitized.md` derivative normalizes only local workstation/profile/worktree filesystem paths recorded in [`HISTORICAL_SANITIZATION_LEDGER.json`](../HISTORICAL_SANITIZATION_LEDGER.json) while keeping all mathematical values, commit SHAs, SHA-256 digests, falsifications, and governance rulings byte-meaningful and unaltered.
+
+---
 # 𝌋‌⟐ TD613 · WILD FIELD — THE GEOMETRY OF ACQUISITION
 ## Qualification & Provenance Return — Standalone Travel Artifact & Portable Research Atlas
 
@@ -12,9 +23,9 @@
 
 ## 1. Delivered Primary Artifacts & Cryptographic Identities
 
-Both primary deliverables were generated cleanly, audited for zero local-account leakage (`0` leaks across all 55 text/code/data payloads), verified offline from a clean archive extraction, and copied non-destructively into `C:\Users\tawmi\Downloads\` without replacing any predecessor deliverable.
+Both primary deliverables were generated cleanly, audited for zero local-account leakage (`0` leaks across all 55 text/code/data payloads), verified offline from a clean archive extraction, and copied non-destructively into `<LOCAL_DOWNLOADS>/` without replacing any predecessor deliverable.
 
-| Deliverable | Destination (`C:\Users\tawmi\Downloads\`) | Bytes | SHA-256 |
+| Deliverable | Destination (`<LOCAL_DOWNLOADS>/`) | Bytes | SHA-256 |
 |---|---|---:|---|
 | **Standalone Offline Interactive HTML Observatory** | `Wild_Field_Geometry_of_Acquisition_Atlas.html` | `255,277` | `b4c83c6a895fcf2cc7c1bdbd9bcbede9ac660c965bf5deac904f01bfc635dd33` |
 | **POSIX-Clean Portable Research Atlas Archive** (`56` ZIP members · `55` manifest payloads + `PROVENANCE_MANIFEST.json`) | `Emergence_HQ_Wild_Field_Geometry_of_Acquisition_Atlas_Kit.zip` | `3,666,338` | `4679ffe841a2df135b158d42cd6bb1a69ca2d2bf6e067f3609d30213ca02d441` |
@@ -109,8 +120,8 @@ Using the finished Atlas's **Generative Comparative Workbench** as a live resear
 
 | Boundary / Estate | Verified State |
 |---|---|
-| Aperture `v3.3-alpha` & Dollhouse PR `#1824` (`C:\td613-worktrees\aperture-v33-staging-candidate`) | **UNTOUCHED & CLEAN** at `cb9808327e410167c61bf41a52dd419306d3da66` (OPEN & UNMERGED) |
-| Vixen Cybernetics `C0` Frontispiece (`C:\td613-worktrees\vixen-pr1730-frontispiece`) | **UNTOUCHED & CLEAN** at `fcb52958c48c5aa8b00ea2f41459d2562e0b8834` (clean & unpushed) |
+| Aperture `v3.3-alpha` & Dollhouse PR `#1824` (`<LOCAL_WORKTREE>/aperture-v33-staging-candidate`) | **UNTOUCHED & CLEAN** at `cb9808327e410167c61bf41a52dd419306d3da66` (OPEN & UNMERGED) |
+| Vixen Cybernetics `C0` Frontispiece (`<LOCAL_WORKTREE>/vixen-pr1730-frontispiece`) | **UNTOUCHED & CLEAN** at `fcb52958c48c5aa8b00ea2f41459d2562e0b8834` (clean & unpushed) |
 | Historical exploratory modules `v0.1–v0.7` & preregistrations (`P1A`, `P1B`, `XC1`, `P2`) | **100% PRESERVED UNTOUCHED** inside portable kit (`7/7` SHA-256 verified) |
 | Genuine preregistered falsifications (`HXC1_4 = false`, `HP2C_1 = false`) | **PRESERVED UNALTERED** |
 | Open successor findings (`OBJ-01`, `OBJ-02`) | **PRESERVED OPEN** (playable in Cabinet & Workbench; not forced into repair) |
