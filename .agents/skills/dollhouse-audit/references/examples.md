@@ -110,10 +110,12 @@ node scripts/run-dollhouse-skill-audit.mjs \
         [1.0, 0.0],
         [0.0, 1.0]
       ],
+      "covariance_space": "LATENT_METRIC",
       "noise_covariance": [
         [1.0, 0.0],
         [0.0, 1.0]
-      ]
+      ],
+      "uncertainty_status": "VALID_DECLARED"
     },
     "ATLAS": {
       "trajectoryA": {
@@ -146,7 +148,7 @@ node scripts/run-dollhouse-skill-audit.mjs \
 ### Expected Output
 - **Orchestrator Decision:** `SUPPORTED`
 - **Consensus:** `UNANIMOUS_SUPPORT` (All 5 canonical specialists verified)
-- **Extension finding:** Aperture replay stability remains `HELD_NOT_YET_WITNESSED` after a single run.
+- **Extension finding:** Aperture replay stability remains `HELD_NOT_YET_WITNESSED` after a single run. Omitting `uncertainty_status` on the Aperture input fails closed as `UNDECLARED_OPERATOR_GEOMETRY` (`ABSTAIN` → `HELD`).
 - **Detected Infractions:** `0`
 - **Replication Status:** `SYNTHETIC_OFFLINE_FIXTURE` (Shared acquisition adds 0 empirical replication)
 - **Authority Boundary:** Zero release authority, human closure required.
@@ -284,6 +286,35 @@ Populate each command with the IDs returned by the preceding steps.
    materialization under the current version and grants.
 
 A reviewer examining an artistic instruction can witness the mathematical domain, computation, translation rule and delivered passage separately. Record the evidence for each. A comparison with an unchanged proposition can still expose a change in structure, instrument or refractive parameter. Human judgment governs the aesthetic consequence.
+
+## Example 6: Aperture v3.3-alpha Sequential Probe, Scalar-Only & Covariance-Only Audits
+
+### Correlated Observation-Noise Candidate Selection
+```json
+{
+  "source_revision": "WORKING_TREE_UNCOMMITTED",
+  "evidence_class": "SYNTHETIC_TEST_FIXTURE",
+  "roles": ["APERTURE", "ORCHESTRATOR"],
+  "domain_inputs": {
+    "APERTURE": {
+      "current_operator": [[1, 0]],
+      "candidate_probes": [[0, 1], [1, 1]],
+      "covariance_space": "OBSERVATION_NOISE",
+      "observation_noise_covariance": [[1, 0.9], [0.9, 1]],
+      "uncertainty_status": "VALID_DECLARED",
+      "sigma_min_floor": 0.1,
+      "condition_number_ceiling": 10
+    }
+  }
+}
+```
+Under $L^{-1}M$ whitening with $\rho = 0.9$, probe index `1` (`[1, 1]`) achieves lower $\kappa_{\text{eff}} \approx 2.322$ than orthogonal probe `[0, 1]` ($\kappa_{\text{eff}} \approx 4.359$). Both `extensions.epistemic_deficit` and `extensions.candidate_probe_stability` are populated; thresholds `0.1` and `10` are fixture-declared local criteria.
+
+### Scalar-Only Observability Audit
+Supplying scalar metrics (`latent_dimension`, `current_rank`, `sigma_min`, `condition_number`, `sigma_min_floor`, `condition_number_ceiling`, `uncertainty_status`) without `current_operator` executes `auditTypedEpistemicDeficit` directly rather than falling through to `MALFORMED_OBSERVATION_SCHEMA`.
+
+### Bounded Covariance-Only Refusal Boundary
+Supplying `covariance_validation` (or `noise_covariance` / `observation_noise_covariance` without `current_operator` or scalar metrics) executes `validateCovarianceMatrix` and always returns `HELD`: invalid matrices fail under `INVALID_NOISE_GEOMETRY`, while valid SPD matrices hold under `COVARIANCE_ONLY_INCOMPLETE_OBSERVATION_MODEL` because a valid covariance alone never constitutes a complete observation model.
 
 ### Finite projection of attributed accounts
 

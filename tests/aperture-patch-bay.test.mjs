@@ -11,19 +11,64 @@ const dom = new JSDOM(html, {
 const { window } = dom;
 const { document } = window;
 
+const REVIEWED_V33_FAMILY_IDS = Object.freeze([
+  'foundation_scan',
+  'admissibility_scan',
+  'witness_scan',
+  'zfp_invariant_scan',
+  'moire_scan',
+  'rupture_scan',
+  'grade_gate_scan',
+  'dome_world_compatibility_scan',
+  'phason_seam_scan',
+  'heterostratigraphic_lattice_scan',
+  'ash_readiness_scan',
+  'dynamical_field_scan',
+  'runtime_spine_scan',
+  'sigma_workflow_scan',
+  'beta_calibration_scan',
+  'mu_bridge_scan',
+  'sigma_receipt_scan',
+  'legal_synthesis_scan',
+  'dromological_runtime_scan',
+  'event_rationality_scan',
+  'aperture_widening_scan',
+  'temporal_sovereignty_scan',
+  'anti_epistemicide_research_scan',
+  'epistemic_survival_scan',
+  'custodial_burden_scan',
+  'control_and_falsification_scan',
+  'flowcore_context_receipt_scan',
+  'reciprocal_bridge_audit',
+  'sensor_provenance_scan',
+  'authority_classification_scan',
+  'open_field_promotion_scan',
+  'relation_envelope_scan',
+  'human_confirmation_gate_scan',
+  'prediction_readiness_scan',
+  'formal_closure_scan',
+  'task_intent_precedence_scan',
+  'quiet_runtime_materiality_scan',
+  'typed_epistemic_deficit_scan',
+  'conditioning_and_stability_audit',
+  'uncertainty_geometry_audit',
+  'question_design_posture',
+  'classification_replay_stability_hold'
+]);
+
 // The Patch Bay is machine-only. Removing scripts must leave the complete
-// rendered HTML/CSS/copy/focus surface byte-identical to the pre-patch file.
+// rendered HTML/CSS/copy/focus surface byte-identical to the reviewed v3.3-alpha body.
 const surfaceOnly = html
   .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
   .replace(/\r\n?/g, '\n')
   .replace(/>\s+</g, '><')
   .trim();
 const surfaceDigest = crypto.createHash('sha256').update(surfaceOnly).digest('hex');
-assert.equal(Buffer.byteLength(surfaceOnly), 191907);
-assert.equal(surfaceDigest, 'ef60e94ba3e2c8847fa8bb60741fdd79e578b33a6b99aa5e26e9fbd12a4fdd95');
-assert.equal((html.match(/<button\b/gi) || []).length, 63);
-assert.equal((html.match(/class=["'][^"']*\bsection-label\b/gi) || []).length, 43);
-assert.equal((html.match(/<details\b/gi) || []).length, 7);
+assert.equal(Buffer.byteLength(surfaceOnly), 220276);
+assert.equal(surfaceDigest, '16165600aea8f55d29736db37a823eeb8849e9918285b9060c4b034d16271d38');
+assert.equal((html.match(/<button\b/gi) || []).length, 70);
+assert.equal((html.match(/class=["'][^"']*\bsection-label\b/gi) || []).length, 44);
+assert.equal((html.match(/<details\b/gi) || []).length, 9);
 assert.equal(document.querySelectorAll('#td613AperturePatchBayContract').length, 1);
 assert.equal(document.querySelectorAll('#td613AperturePatchBayContract:not(script)').length, 0);
 
@@ -41,10 +86,11 @@ document.dispatchEvent(new window.Event('DOMContentLoaded'));
 
 const bay = window.TD613_APERTURE_PATCH_BAY;
 assert.ok(bay);
-assert.deepEqual(Object.keys(bay).sort(), ['describe', 'play', 'resolve', 'selfTest']);
+assert.deepEqual(Object.keys(bay).sort(), ['describe', 'play', 'receipt', 'resolve', 'selfTest']);
 
 const described = bay.describe();
-assert.equal(described.families.length, 37);
+assert.equal(described.families.length, 42);
+assert.deepEqual(Array.from(described.families, (family) => family.id), Array.from(REVIEWED_V33_FAMILY_IDS));
 assert.equal(described.lanes.length, 25);
 assert.equal(described.canonicalRoutingExamples.length, 51);
 assert.ok(described.availablePorts.every((port) =>
@@ -121,14 +167,15 @@ assert.match(refused.hardStops.join(' '), /dry-run only/i);
 
 const selfTest = bay.selfTest();
 assert.equal(selfTest.status, 'pass');
-assert.equal(selfTest.counts.families, '37/37');
+assert.equal(selfTest.counts.families, '42/42');
 assert.equal(selfTest.counts.lanes, '25/25');
 assert.equal(selfTest.counts.examples, '51/51');
 assert.equal(selfTest.counts.witness, '5/5');
+assert.equal(selfTest.counts.inventoryContinuity, '1/1');
 
 const tomography = window.APERTURE_V31_TOMOGRAPHY;
 assert.deepEqual(Array.from(tomography.inputResponsiveness.responsive), ['temporal_marginals', 'declared_missingness']);
 assert.equal(tomography.inputResponsiveness.demoBound.state, 'AT3/TOMOGRAPHY_READY');
 assert.match(tomography.inputResponsiveness.law, /not an empirical finding/i);
 
-console.log('aperture-patch-bay.test.mjs passed: 37/37 families, 25/25 lanes, 51/51 examples, Witness 5/5, zero visible-surface drift');
+console.log('aperture-patch-bay.test.mjs passed: 42/42 identity-bound families, 25/25 lanes, 51/51 examples, Witness 5/5, reviewed v3.3-alpha surface verified');

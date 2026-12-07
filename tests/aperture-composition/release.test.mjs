@@ -26,8 +26,8 @@ assert.equal(releaseJson.composition.automaticAuthorityTransfer, false);
 assert.equal(releaseJson.composition.operatorClosureRequired, true);
 
 const regenerated = releaseManifestFromMetadata({
-  version: 'v3.2-alpha',
-  schema: 'td613-aperture/v3.2-alpha',
+  version: 'v3.3-alpha',
+  schema: 'td613-aperture/v3.3-alpha',
   featureVersion: releaseJson.featureVersion,
   doctrineKernelSchema: releaseJson.doctrineKernelSchema
 }, releaseJson);

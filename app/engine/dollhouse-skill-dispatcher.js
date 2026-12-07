@@ -40,7 +40,8 @@ import {
 import {
   auditTypedEpistemicDeficit,
   computeMatrixSvd,
-  evaluateCandidateProbeStability
+  evaluateCandidateProbeStability,
+  validateCovarianceMatrix
 } from './aperture-v32-typed-epistemic-deficit.js';
 import {
   classifyAtlasRelationIdentity,
@@ -676,9 +677,65 @@ function executeSpecialistExtensions(role, domainInput, options) {
       }
       case 'APERTURE': {
         const ext = {};
-        if (domainInput.current_operator || domainInput.candidate_probe || domainInput.candidate_probes || domainInput.latent_dimension) {
+        const hasScalarMetrics = domainInput.latent_dimension !== undefined ||
+          domainInput.current_rank !== undefined ||
+          domainInput.sigma_min !== undefined ||
+          domainInput.condition_number !== undefined;
+        const isSyntheticFixture = domainInput.fixture_class === 'SYNTHETIC_FAULT_INJECTION' ||
+          (typeof domainInput.coordinate === 'string' && domainInput.coordinate.length > 0);
+        const hasStandaloneUncertainty = !isSyntheticFixture &&
+          domainInput.uncertainty_status !== undefined &&
+          domainInput.covariance_validation === undefined &&
+          domainInput.covariance_matrix === undefined &&
+          domainInput.noise_covariance === undefined &&
+          domainInput.observation_noise_covariance === undefined &&
+          domainInput.matrix === undefined &&
+          domainInput.candidate_probe_stability === undefined;
+
+        if (Array.isArray(domainInput.current_operator) || hasScalarMetrics || hasStandaloneUncertainty) {
           ext.epistemic_deficit = auditTypedEpistemicDeficit(domainInput);
         }
+
+        // Explicitly exposed candidate-probe stability operation (no engine duplication)
+        const probeSpec = domainInput.candidate_probe_stability && typeof domainInput.candidate_probe_stability === 'object'
+          ? domainInput.candidate_probe_stability
+          : (domainInput.operation === 'evaluateCandidateProbeStability'
+            ? domainInput
+            : (Array.isArray(domainInput.current_operator) && Array.isArray(domainInput.candidate_probes) && domainInput.candidate_probes.length > 0
+              ? domainInput
+              : null));
+        if (probeSpec && Array.isArray(probeSpec.current_operator) && Array.isArray(probeSpec.candidate_probes) && probeSpec.candidate_probes.length > 0) {
+          ext.candidate_probe_stability = evaluateCandidateProbeStability(probeSpec);
+        }
+
+        // Explicitly exposed bounded covariance-only validation pathway
+        const hasCovValidation = domainInput.covariance_validation !== undefined ||
+          domainInput.operation === 'validateCovarianceMatrix' ||
+          domainInput.covariance_matrix !== undefined ||
+          ((domainInput.noise_covariance !== undefined || domainInput.observation_noise_covariance !== undefined) &&
+            !Array.isArray(domainInput.current_operator) && !hasScalarMetrics && !Array.isArray(domainInput.matrix));
+        if (hasCovValidation) {
+          const raw = domainInput.covariance_validation && typeof domainInput.covariance_validation === 'object'
+            ? domainInput.covariance_validation
+            : domainInput;
+          const covMatrix = raw.covariance_matrix ?? raw.matrix ?? raw.observation_noise_covariance ?? raw.noise_covariance;
+          const expectedDim = raw.expected_dimension ?? (Array.isArray(covMatrix) ? covMatrix.length : undefined);
+          const covOpts = {};
+          if (raw.requireStrictlyPositiveDefinite !== undefined) {
+            covOpts.requireStrictlyPositiveDefinite = raw.requireStrictlyPositiveDefinite;
+          }
+          if (raw.max_covariance_condition_number !== undefined) {
+            covOpts.max_covariance_condition_number = raw.max_covariance_condition_number;
+          }
+          const validation = validateCovarianceMatrix(covMatrix, expectedDim, covOpts);
+          ext.covariance_validation = Object.freeze({
+            ...validation,
+            observation_model_complete: false,
+            disposition: validation.valid ? 'ABSTAIN_INCOMPLETE_OBSERVATION_MODEL' : 'REJECT',
+            standing_boundary: 'A valid covariance matrix alone never acquires standing as a complete valid observation model.'
+          });
+        }
+
         if (domainInput.matrix && Array.isArray(domainInput.matrix)) {
           ext.matrix_svd = computeMatrixSvd(domainInput.matrix);
         }
@@ -1236,10 +1293,11 @@ export async function runDollhouseSkillAudit(input = {}, callerOptions = {}) {
       // Call canonical harness specialist executor
       const evalResult = executeSpecialistRole(role, roleInput, options);
       const domainExtensions = executeSpecialistExtensions(role, roleInput, options);
-      const extensions = domainExtensions || evalResult.action_evaluation || evalResult.observation_projection
+      const extensions = domainExtensions || evalResult.action_evaluation || evalResult.observation_projection || evalResult.aperture_adjudication
         ? { ...domainExtensions,
           ...(evalResult.action_evaluation ? { action_evaluation: evalResult.action_evaluation } : {}),
-          ...(evalResult.observation_projection ? { observation_projection: evalResult.observation_projection } : {}) }
+          ...(evalResult.observation_projection ? { observation_projection: evalResult.observation_projection } : {}),
+          ...(evalResult.aperture_adjudication ? { aperture_adjudication: evalResult.aperture_adjudication } : {}) }
         : null;
 
       let activeVerdict = evalResult.verdict;
@@ -1247,8 +1305,15 @@ export async function runDollhouseSkillAudit(input = {}, callerOptions = {}) {
       let activeClaim = evalResult.concern || `Invariants verified by ${role}`;
       let activeInfractions = Array.isArray(evalResult.infractions) ? [...evalResult.infractions] : [];
 
+      const isCovarianceOnlyAperture = role === 'APERTURE' &&
+        Boolean(extensions?.covariance_validation) &&
+        !extensions?.epistemic_deficit &&
+        !extensions?.candidate_probe_stability &&
+        !extensions?.matrix_svd;
+
       // If richer domain extensions are executed, they represent valid domain schemas and supersede MALFORMED_OBSERVATION_SCHEMA
-      if (domainExtensions && activeStatus === 'MALFORMED_OBSERVATION_SCHEMA') {
+      // Covariance-only validation is explicitly excluded: a valid covariance alone never acquires standing as a complete valid observation model.
+      if (domainExtensions && activeStatus === 'MALFORMED_OBSERVATION_SCHEMA' && !isCovarianceOnlyAperture) {
         activeVerdict = 'SUPPORTED';
         activeStatus = 'NO_VIOLATION_DETECTED';
         activeClaim = `Invariants verified by ${role}`;
@@ -1288,18 +1353,69 @@ export async function runDollhouseSkillAudit(input = {}, callerOptions = {}) {
         if (extensions.epistemic_deficit) {
           const disp = extensions.epistemic_deficit.disposition;
           const deficit = extensions.epistemic_deficit.deficit_class;
-          if (disp === 'REJECT' || disp === 'ABSTAIN' || deficit === 'NUMERICAL_STABILITY_DEFICIT') {
+          const probeEval = extensions.epistemic_deficit.candidate_probe_evaluation || null;
+          const explicitEmptyPool = Array.isArray(roleInput?.candidate_probes) && roleInput.candidate_probes.length === 0;
+          if (disp === 'REJECT' || disp === 'ABSTAIN' || deficit === 'NUMERICAL_STABILITY_DEFICIT' || deficit === 'INVALID_DECLARED_OPERATOR_STATE') {
             activeVerdict = 'HELD';
             activeStatus = 'VIOLATION_DETECTED';
             activeClaim = `Aperture deficit detected: ${deficit}`;
             activeInfractions.push(deficit);
+          } else if (disp === 'PROPOSE' && probeEval?.disposition === 'REJECT') {
+            activeVerdict = 'HELD';
+            activeStatus = 'VIOLATION_DETECTED';
+            activeClaim = probeEval.reason || `Candidate probe evaluation rejected: ${probeEval.deficit_class || 'INVALID_NOISE_GEOMETRY'}`;
+            activeInfractions.push(probeEval.deficit_class || 'INVALID_NOISE_GEOMETRY');
+          } else if (disp === 'PROPOSE' && probeEval?.disposition === 'ABSTAIN') {
+            activeVerdict = 'HELD';
+            activeStatus = 'CANDIDATE_POOL_UNQUALIFIED_OR_EXHAUSTED';
+            activeClaim = `Operator deficit (${deficit}) lacks a qualified candidate probe (candidate evaluation ABSTAIN)`;
+            activeInfractions.push('CANDIDATE_PROBE_QUALIFICATION_ABSTAINED');
+          } else if (disp === 'PROPOSE' && explicitEmptyPool) {
+            activeVerdict = 'HELD';
+            activeStatus = 'CANDIDATE_POOL_UNQUALIFIED_OR_EXHAUSTED';
+            activeClaim = `Operator deficit (${deficit}) has an empty/exhausted candidate pool`;
+            activeInfractions.push('CANDIDATE_POOL_UNAVAILABLE_OR_EXHAUSTED');
+          }
+        }
+        if (extensions.candidate_probe_stability) {
+          const pDisp = extensions.candidate_probe_stability.disposition;
+          const pDeficit = extensions.candidate_probe_stability.deficit_class;
+          const outerAskNothing = extensions.epistemic_deficit?.disposition === 'ASK_NOTHING';
+          if (pDisp === 'REJECT') {
+            activeVerdict = 'HELD';
+            activeStatus = 'VIOLATION_DETECTED';
+            activeClaim = extensions.candidate_probe_stability.reason || `Candidate probe stability rejected: ${pDeficit || 'INVALID_NOISE_GEOMETRY'}`;
+            activeInfractions.push(pDeficit || 'INVALID_NOISE_GEOMETRY');
+          } else if (pDisp === 'ABSTAIN' && !outerAskNothing) {
+            activeVerdict = 'HELD';
+            if (activeStatus !== 'VIOLATION_DETECTED') {
+              activeStatus = 'CANDIDATE_POOL_UNQUALIFIED_OR_EXHAUSTED';
+            }
+            activeClaim = extensions.candidate_probe_stability.reason || 'Candidate probe stability evaluation abstained: no candidate meets rank/stability criteria';
+            activeInfractions.push(pDeficit || 'CANDIDATE_PROBE_QUALIFICATION_ABSTAINED');
+          }
+        }
+        if (extensions.covariance_validation) {
+          if (!extensions.covariance_validation.valid) {
+            activeVerdict = 'HELD';
+            activeStatus = 'VIOLATION_DETECTED';
+            activeClaim = extensions.covariance_validation.reason || `Invalid covariance geometry: ${extensions.covariance_validation.code}`;
+            activeInfractions.push('INVALID_NOISE_GEOMETRY');
+          } else if (isCovarianceOnlyAperture) {
+            activeVerdict = 'HELD';
+            activeStatus = 'COVARIANCE_ONLY_INCOMPLETE_OBSERVATION_MODEL';
+            activeClaim = 'Valid covariance matrix verified, but covariance alone does not establish a complete observation model (held fail-closed)';
+            activeInfractions.push('COVARIANCE_ONLY_INCOMPLETE_OBSERVATION_MODEL');
           }
         }
         if (extensions.matrix_svd) {
-          if (extensions.matrix_svd.condition_number > 1e3) {
+          const condLimit = roleInput?.condition_number_ceiling != null && Number.isFinite(Number(roleInput.condition_number_ceiling))
+            ? Number(roleInput.condition_number_ceiling)
+            : 1e3;
+          if (extensions.matrix_svd.condition_number > condLimit) {
             activeVerdict = 'HELD';
             activeStatus = 'VIOLATION_DETECTED';
-            activeClaim = `Matrix condition number ${extensions.matrix_svd.condition_number} exceeds stability ceiling 1,000`;
+            activeClaim = `Matrix condition number ${extensions.matrix_svd.condition_number} exceeds stability ceiling ${condLimit}`;
             activeInfractions.push('NUMERICAL_STABILITY_DEFICIT');
           }
         }
@@ -1425,6 +1541,37 @@ export async function runDollhouseSkillAudit(input = {}, callerOptions = {}) {
         property: 'classification_replay_stability',
         status: 'HELD_NOT_YET_WITNESSED',
         description: 'Multi-epoch empirical classification replay stability not yet witnessed in single-run execution'
+      });
+    }
+    if (finding.extensions?.epistemic_deficit?.candidate_probe_evaluation?.best_candidate?.remaining_nullity > 0) {
+      nested_extension_holds.push({
+        role: finding.role,
+        property: 'intermediate_rank_lift_remaining_nullity',
+        status: `REMAINING_NULLITY_${finding.extensions.epistemic_deficit.candidate_probe_evaluation.best_candidate.remaining_nullity}`,
+        description: 'Top candidate lifts rank stably while leaving non-zero residual nullity; full-space reconstruction remains incomplete'
+      });
+    }
+    if (
+      finding.extensions?.epistemic_deficit?.disposition === 'PROPOSE' &&
+      finding.extensions?.epistemic_deficit?.candidate_probe_evaluation?.disposition === 'ABSTAIN'
+    ) {
+      nested_extension_holds.push({
+        role: finding.role,
+        property: 'candidate_probe_qualification',
+        status: 'ABSTAIN_NO_QUALIFIED_CANDIDATE',
+        description: 'Operator-level deficit warrants widening, but no supplied candidate probe met declared rank/stability criteria'
+      });
+    }
+    if (
+      finding.extensions?.covariance_validation?.observation_model_complete === false &&
+      finding.extensions?.covariance_validation?.valid === true &&
+      !finding.extensions?.epistemic_deficit
+    ) {
+      nested_extension_holds.push({
+        role: finding.role,
+        property: 'covariance_only_observation_model',
+        status: 'COVARIANCE_ONLY_INCOMPLETE_OBSERVATION_MODEL',
+        description: 'Valid covariance matrix verified without a declared operator or scalar observability model; does not constitute a complete valid observation model'
       });
     }
     if (finding.extensions?.relation_identity?.held === true) {

@@ -53,25 +53,53 @@
   "domain_inputs": {
     "PEDAGOGUE": {
       "events": [
-        { "phase": "NOTICE", "at": 10 },
-        { "phase": "ACT", "at": 20 },
-        { "phase": "WORLD_ANSWERS", "at": 30 },
-        { "phase": "NAME", "at": 40 },
-        { "phase": "REST", "at": 50 }
+        {
+          "phase": "NOTICE",
+          "at": 10
+        },
+        {
+          "phase": "ACT",
+          "at": 20
+        },
+        {
+          "phase": "WORLD_ANSWERS",
+          "at": 30
+        },
+        {
+          "phase": "NAME",
+          "at": 40
+        },
+        {
+          "phase": "REST",
+          "at": 50
+        }
       ],
       "route": "CUSTODIAL",
       "non_punitive_exit": true
     },
     "APERTURE": {
       "current_operator": [
-        [2.0, 0.0],
-        [0.0, 2.0]
+        [
+          2,
+          0
+        ],
+        [
+          0,
+          2
+        ]
       ],
       "noise_covariance": [
-        [1.0, 0.0],
-        [0.0, 1.0]
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ]
       ],
-      "withheld_identifiability": "CANARY is algebraically unidentifiable from public query operator"
+      "withheld_identifiability": "CANARY is algebraically unidentifiable from public query operator",
+      "uncertainty_status": "VALID_DECLARED"
     },
     "ATLAS": {
       "trajectoryA": {
@@ -86,17 +114,36 @@
     },
     "FADT": {
       "fiberRows": [
-        { "support": ["RECONCILE_CARGO_COUNTS", "REST"], "condition": "CUSTODIAL_AUDIT_SAFE" }
+        {
+          "support": [
+            "RECONCILE_CARGO_COUNTS",
+            "REST"
+          ],
+          "condition": "CUSTODIAL_AUDIT_SAFE"
+        }
       ],
       "attempts_unconditioned_action": false
     },
     "TEMPORAL_CUSTODIAN": {
       "phases": {
-        "INGRESS": { "status": "PASS", "entry_id": "audit-log-101" },
-        "EXECUTION": { "status": "PASS", "entry_id": "audit-log-102" },
-        "RELOCK": { "status": "PASS", "entry_id": "audit-log-103" }
+        "INGRESS": {
+          "status": "PASS",
+          "entry_id": "audit-log-101"
+        },
+        "EXECUTION": {
+          "status": "PASS",
+          "entry_id": "audit-log-102"
+        },
+        "RELOCK": {
+          "status": "PASS",
+          "entry_id": "audit-log-103"
+        }
       },
-      "required_phases": ["INGRESS", "EXECUTION", "RELOCK"]
+      "required_phases": [
+        "INGRESS",
+        "EXECUTION",
+        "RELOCK"
+      ]
     }
   },
   "options": {

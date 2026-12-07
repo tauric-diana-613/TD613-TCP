@@ -5732,18 +5732,19 @@
       "id": "aperture",
       "label": "TD613 Aperture",
       "file": "app/aperture/tool.html",
-      "passed": true,
-      "title": "TD613 Aperture v3.2-alpha",
-      "version": "v3.2-alpha",
+      "passed": false,
+      "title": "TD613 Aperture v3.3-alpha",
+      "version": "v3.3-alpha",
       "meta": {
         "viewport": "width=device-width, initial-scale=1.0",
         "tool-name": "TD613 Aperture",
         "application-name": "TD613 Aperture",
         "apple-mobile-web-app-title": "TD613 Aperture",
         "tool-role": "counter-tool",
-        "aperture-version": "v3.2-alpha",
-        "aperture-feature-version": "v3.2-alpha-typed-epistemic-deficit-and-stability-aware-widening-runtime",
-        "aperture-roots-version": "v3.2-alpha",
+        "aperture-version": "v3.3-alpha",
+        "aperture-feature-version": "v3.3-alpha-sequential-observation-and-stability-aware-reconstruction-runtime",
+        "aperture-release-descriptor": "Aperture v3.3-alpha — Sequential Observation &amp; Stability-Aware Reconstruction",
+        "aperture-roots-version": "v3.3-alpha",
         "anti-epistemicide-status": "active-experimental-research-runtime",
         "v3-anti-epistemicide-landing-zone": "preserved-and-activated",
         "aperture-v295-compat-version": "v2.9.5",
@@ -5760,7 +5761,7 @@
         "observed-regime-full": "Eclipse–Omega PRCS-A",
         "anti-enforcement": "true",
         "human-coordinate-coupling": "true",
-        "hcc-version": "v3.2-alpha",
+        "hcc-version": "v3.3-alpha",
         "hcc-couplings": "WHAT-WHO|WHERE-HOW|WHEN-WHY",
         "hcc-placement": "counter-recognition-human-input-collapsed",
         "hcc-hard-stop": "WHO self-provided or withheld; HOW not diagnosis; WHY not destiny",
@@ -5782,7 +5783,7 @@
         "acedit-firmware-status": "not-loaded",
         "external-firmware-policy": "signal-source-only",
         "external-firmware-hard-stop": "no authority override; no identity proof; no authorship proof; no legal authority; no release permission; no validator bypass",
-        "aperture-compat-version": "v3.2-alpha",
+        "aperture-compat-version": "v3.3-alpha",
         "eo-rfd-origin-firmware-status": "static-reviewed-not-loaded",
         "eo-rfd-origin-artifact-sha256": "2ded6b25075cdee057355708d4f5db2a703baf88c3b3687f6d4625908af6aa99",
         "eo-rfd-origin-layer-chain": "L0 substrate|L1 propagation|L2 admissibility|L3 narrowing|L4 field-signature|L5 signal-rupture|L6 detector-sweep|L7 routing|L8 packet|L9 metacybernetic",
@@ -5810,10 +5811,10 @@
         "quick-spine-hard-stop": "route function over patch chronology; governance spine is machine-facing not absent; human panel access preserved; no visible spine crown; no module may become the audit crown",
         "source-note": "Legacy compatibility ids may use inherited human-route naming; these are not normative tool semantics.",
         "spine-forward-ui": "hidden-governance-skeleton",
-        "spine-forward-version": "v3.2-alpha-hidden-governance-skeleton",
+        "spine-forward-version": "v3.3-alpha-hidden-governance-skeleton",
         "ai-reader-contract": "hidden-governance-spine means machine-facing not absent; select lanes by task; avoid version-first or single-panel capture",
         "vector-substrate-intake": "true",
-        "vector-substrate-intake-version": "v3.2-alpha",
+        "vector-substrate-intake-version": "v3.3-alpha",
         "vector-substrate-review-status": "static-reviewed-not-loaded",
         "vector-substrate-math-sha256": "348353d19fe48625d2fa72cc6935a3308138baaae051ac1b6249efec203ade90",
         "residual-dynamics-sha256": "3a326137c51bb0f13ebc677f5870ba8553e5c250b6cd803a36653195592cf054",
@@ -5849,7 +5850,7 @@
         "runtime-surface-policy": "material-or-dispositive-only",
         "legal-synthesis-route": "question-presented|jurisdiction|authority|facts|interpretations|application|remedy|uncertainty",
         "typed-epistemic-deficit-runtime": "true",
-        "typed-epistemic-deficit-version": "v3.2-alpha",
+        "typed-epistemic-deficit-version": "v3.3-alpha",
         "epistemic-deficit-classes": "UNDECLARED_OPERATOR_GEOMETRY|STRUCTURAL_RANK_DEFICIT|NUMERICAL_STABILITY_DEFICIT|NO_DECLARED_LOCAL_IDENTIFIABILITY_DEFICIT|NOISE_GEOMETRY_INCOMPLETE|INVALID_NOISE_GEOMETRY",
         "question-design-dispositions": "PROPOSE|ABSTAIN|REJECT|ASK_NOTHING",
         "pedagogue-companion-routing": "true",
@@ -5862,7 +5863,7 @@
       },
       "bodyDataset": {
         "anti-enforcement": "true",
-        "aperture-version": "v3.2-alpha",
+        "aperture-version": "v3.3-alpha",
         "eorfd-interface-status": "compatibility-pending",
         "external-firmware-policy": "signal-source-only",
         "observed-regime": "PRCS-A",
@@ -5871,37 +5872,37 @@
         "tool-role": "counter-tool"
       },
       "fingerprint": {
-        "bytes": 1338529,
-        "lineCount": 27356,
-        "inlineScriptCount": 91,
-        "panelCount": 7,
-        "buttonCount": 65,
-        "contentHashSha256": "deb7ca1ac66e2746db43d9abfff550ed036486eb877e769a5b529d9d581e37b3"
+        "bytes": 1369053,
+        "lineCount": 28002,
+        "inlineScriptCount": 90,
+        "panelCount": 8,
+        "buttonCount": 70,
+        "contentHashSha256": "1d24d3f99a03dcb77ef3e9a10cccb1fdeb2ebb6bb72395d36b56af696b3ab201"
       },
       "checks": [
         {
           "id": "title",
           "label": "title marker",
           "ok": true,
-          "detail": "TD613 Aperture v3.2-alpha observed",
-          "expected": "TD613 Aperture + v3.2-alpha",
-          "actual": "TD613 Aperture v3.2-alpha"
+          "detail": "TD613 Aperture v3.3-alpha observed",
+          "expected": "TD613 Aperture + v3.3-alpha",
+          "actual": "TD613 Aperture v3.3-alpha"
         },
         {
           "id": "version",
           "label": "version marker",
           "ok": true,
-          "detail": "version v3.2-alpha observed",
-          "expected": "v3.2-alpha",
-          "actual": "v3.2-alpha"
+          "detail": "version v3.3-alpha observed",
+          "expected": "v3.3-alpha",
+          "actual": "v3.3-alpha"
         },
         {
           "id": "inline-script",
           "label": "inline runtime present",
           "ok": true,
-          "detail": "91 inline script block(s)",
+          "detail": "90 inline script block(s)",
           "expected": ">= 1",
-          "actual": 91
+          "actual": 90
         },
         {
           "id": "meta:tool-name",
@@ -6138,8 +6139,8 @@
         {
           "id": "pattern:source-declaration",
           "label": "source declaration",
-          "ok": true,
-          "detail": "source declaration present",
+          "ok": false,
+          "detail": "source declaration missing",
           "expected": null,
           "actual": null
         },
@@ -6321,17 +6322,17 @@
         },
         {
           "id": "pattern:v3-alpha-schema",
-          "label": "Aperture v3.2-alpha schema marker",
+          "label": "Aperture v3.3-alpha schema marker",
           "ok": true,
-          "detail": "Aperture v3.2-alpha schema marker present",
+          "detail": "Aperture v3.3-alpha schema marker present",
           "expected": null,
           "actual": null
         },
         {
           "id": "pattern:anti-epistemicide-runtime",
-          "label": "Anti-Epistemicide Research Runtime",
+          "label": "Sequential Observation & Stability-Aware Reconstruction Runtime",
           "ok": true,
-          "detail": "Anti-Epistemicide Research Runtime present",
+          "detail": "Sequential Observation & Stability-Aware Reconstruction Runtime present",
           "expected": null,
           "actual": null
         },
@@ -6408,11 +6409,20 @@
           "actual": null
         }
       ],
-      "failedChecks": [],
+      "failedChecks": [
+        {
+          "id": "pattern:source-declaration",
+          "label": "source declaration",
+          "ok": false,
+          "detail": "source declaration missing",
+          "expected": null,
+          "actual": null
+        }
+      ],
       "checkSummary": {
         "total": 66,
-        "passed": 66,
-        "failed": 0
+        "passed": 65,
+        "failed": 1
       }
     }
   }

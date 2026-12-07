@@ -2,14 +2,18 @@
 
 ## Promotion Lane
 
-Use the Aperture sync lane when moving standalone HTML candidates between
-Downloads and the repo. Staging is deliberately non-destructive; promotion is
-the only step that updates the public repo body.
+Use the Aperture bidirectional sync lane when moving standalone HTML candidates
+between Downloads and the repo (usable identically from Codex, Antigravity, or
+any local shell; full protocol in
+[`docs/aperture/APERTURE_BIDIRECTIONAL_SYNC_LANE.md`](../../docs/aperture/APERTURE_BIDIRECTIONAL_SYNC_LANE.md)).
+Staging is deliberately non-destructive; promotion is the only step that updates
+the public repo body and verifies exact candidate + repo baseline SHA-256 bindings.
 
-```powershell
-npm run aperture:compare -- "C:\Users\timst\Downloads\Aperture_v3_1-alpha.html"
-npm run aperture:stage -- "C:\Users\timst\Downloads\Aperture_v3_1-alpha.html"
-npm run aperture:promote-staged
+```bash
+npm run aperture:compare -- --discover
+npm run aperture:compare -- "<path-to-Aperture_v3_3-alpha.html>"
+npm run aperture:stage -- "<path-to-Aperture_v3_3-alpha.html>"
+npm run aperture:promote-staged -- --expected-candidate-sha256 <sha256> --expected-repo-sha256 <sha256>
 npm run sync:aperture-release
 npm run sync:browser-diagnostics
 npm run aperture:check-sync
@@ -17,11 +21,14 @@ npm run aperture:export-downloads
 ```
 
 `aperture:stage` writes only to `.aperture-staging/`, which is gitignored.
-`aperture:promote-staged` updates `app/aperture/tool.html`, the iframe cache
-token in `app/aperture/index.html`, `app/asset-versions.js`, and Aperture
-engine version constants. `aperture:export-downloads` writes the repo-approved
-tool body back to `Aperture.html` and a versioned `Aperture_vX_Y_Z.html` copy
-in Downloads.
+`aperture:promote-staged` verifies the staged manifest digest and unmodified
+repository baseline before updating `app/aperture/tool.html`, the iframe cache
+token in `app/aperture/index.html`, `app/aperture/release.json`,
+`app/asset-versions.js`, and `app/engine/td613-aperture.js`.
+`aperture:export-downloads` delegates to `exportRepoApertureToDownloads()` to
+compose the repo-approved tool body with the inlined Pedagogue surface and
+Counter-Tool discovery card back to `Aperture.html` and a versioned
+`Aperture_vX_Y-alpha.html` copy without clobbering existing immutable Downloads files.
 
 ## What this is
 
@@ -109,8 +116,8 @@ useful; together they make the exposure surface complete.
 ## What's missing right now
 
 The canonical browser body is now [`tool.html`](tool.html) at
-`v3.2-alpha` / `td613-aperture/v3.2-alpha`; [`index.html`](index.html) is the
-stable public iframe shim. v3.2-alpha carries the doctrine kernel, geometric
+`v3.3-alpha` / `td613-aperture/v3.3-alpha` (*Aperture v3.3-alpha — Sequential Observation & Stability-Aware Reconstruction*); [`index.html`](index.html) is the
+stable public iframe shim. v3.3-alpha carries the doctrine kernel, geometric
 addendum, ZFP certification, corrected rupture predicate, Moire Stratigraphy,
 Phason and Sigma dynamics, the Anti-Epistemicide Research Runtime, task-intent
 precedence, the Gateway/Dome-World reciprocal receipt bridge, and a compact

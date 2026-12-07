@@ -198,6 +198,7 @@ test('Counterexample 1: candidate probe lifting algebraic rank but exploding con
   const evaluation = evaluateCandidateProbeStability({
     current_operator,
     candidate_probes: [bad_probe, good_probe],
+    uncertainty_status: 'VALID_DECLARED',
     sigma_min_floor: 1e-3,
     condition_number_ceiling: 1e3
   });
@@ -278,7 +279,8 @@ test('redundant candidate probe adding zero rank and zero stability improvement 
 
   const evaluation = evaluateCandidateProbeStability({
     current_operator,
-    candidate_probes: [redundant_probe]
+    candidate_probes: [redundant_probe],
+    uncertainty_status: 'VALID_DECLARED'
   });
 
   assert.equal(evaluation.candidates[0].delta_rank, 0);
@@ -336,6 +338,7 @@ test('auditDollhouseWitnessPlan seamlessly integrates numerical stability and pr
       numerical_deficit_input: {
         current_operator: [[1, 0]],
         candidate_probes: [[0, 1], [1, 1e-5]],
+        uncertainty_status: 'VALID_DECLARED',
         sigma_min_floor: 1e-3,
         condition_number_ceiling: 1e3
       }
@@ -365,4 +368,12 @@ test('T-APERTURE-01: auditTypedEpistemicDeficit with incomplete/unresolved noise
   assert.equal(resultIncomplete.deficit_class, 'NOISE_GEOMETRY_INCOMPLETE');
   assert.equal(resultIncomplete.disposition, 'ABSTAIN');
   assert.match(resultIncomplete.reason, /missing reliability is not neutral reliability/);
+
+  // Omitted uncertainty_status fails closed as UNDECLARED_OPERATOR_GEOMETRY / ABSTAIN (never silently VALID_DECLARED)
+  const resultOmitted = evaluateCandidateProbeStability({
+    current_operator: [[1, 0]],
+    candidate_probes: [[0, 1]]
+  });
+  assert.equal(resultOmitted.deficit_class, 'UNDECLARED_OPERATOR_GEOMETRY');
+  assert.equal(resultOmitted.disposition, 'ABSTAIN');
 });

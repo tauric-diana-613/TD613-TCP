@@ -71,6 +71,17 @@ export const VALID_PROVENANCE_CLASSES = Object.freeze([
   'WORKING_TREE_LOCAL_SUBSTITUTE'
 ]);
 
+export const DESIGN_APERTURE_INHERITANCE_BOUNDARY = Object.freeze({
+  historical_selectable_instrument_lineage: Object.freeze({
+    PHASONIC_COUNTERPOINT: 'Aperture v3.2-alpha Triple Overlay'
+  }),
+  active_scientific_audit_engine: 'app/engine/aperture-v32-typed-epistemic-deficit.js',
+  active_scientific_audit_capability_version: 'v3.3-alpha',
+  native_design_invocation_route: 'scientific_audit_requested:true + audit_domain_inputs.APERTURE -> runDollhouseSkillAudit',
+  auto_synthesizes_aperture_inputs: false,
+  retroactive_instrument_reattribution: false
+});
+
 export const AVAILABLE_INSTRUMENTS = Object.freeze({
   PHASONIC_COUNTERPOINT: {
     id: 'PHASONIC_COUNTERPOINT',
@@ -1561,6 +1572,12 @@ export async function runDollhouseDesignCycle(commissionInput = {}, options = {}
         domain_inputs: auditDomainInputs
       });
       const auditSummary = projectDollhouseAuditSummary(auditResult.machine_receipt);
+      const apertureFinding = (auditResult.machine_receipt?.specialist_findings || []).find(f => f.role === 'APERTURE') || null;
+      const apertureCallability = auditDomainInputs.APERTURE
+        ? 'CALLED_VIA_SCIENTIFIC_AUDIT_DOMAIN_INPUT'
+        : (auditRoles.includes('APERTURE')
+          ? 'ROLE_REQUESTED_WITHOUT_APERTURE_DOMAIN_INPUT'
+          : 'DEPENDENCY_CLOSURE_ONLY_NOT_INVOKED');
       scientificAuditReceipt = {
         ...auditSummary,
         disposition: auditSummary.primary_decision,
@@ -1569,6 +1586,17 @@ export async function runDollhouseDesignCycle(commissionInput = {}, options = {}
         roles_requested: auditResult.machine_receipt?.roles_requested || auditRoles,
         roles_executed: auditResult.machine_receipt?.roles_executed || [],
         active_roles: auditResult.machine_receipt?.orchestrator?.active_roles || auditResult.machine_receipt?.roles_executed || [],
+        aperture_inheritance: {
+          historical_instrument_lineage: AVAILABLE_INSTRUMENTS.PHASONIC_COUNTERPOINT.lineage,
+          active_scientific_audit_capability_version: DESIGN_APERTURE_INHERITANCE_BOUNDARY.active_scientific_audit_capability_version,
+          native_design_aperture_callability: apertureCallability,
+          auto_synthesized_aperture_input: false,
+          aperture_verdict: apertureFinding?.verdict ?? null,
+          aperture_status: apertureFinding?.status ?? null,
+          aperture_operations_invoked: apertureFinding?.extensions
+            ? Object.keys(apertureFinding.extensions).filter(k => k !== 'aperture_adjudication')
+            : []
+        },
         ...(admission ? {
           operation: {
             operation_id: admission.operation_id, decisions: admission.decisions, blockers: admission.blockers
