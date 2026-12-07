@@ -90,7 +90,23 @@ test('pointer series and held keys admit one action while new gestures stay avai
   assert.equal(h.pointer('#loomFirstCrossingStop',1).defaultPrevented,false);
   await until(()=>h.root.dataset.firstCrossingStep==='5','new gesture accepted');
   assert.equal(h.ui.inspect().session,null);assert.equal(h.requests.length,0);
-  h.dispose();assert.equal(h.pointer('#loomFirstCrossingStop',2).defaultPrevented,false);
+  // Wait for the actual return consequence, so a stale click would formerly
+  // enter completeFirstCrossing() and write to the destroyed coordinator.
+  await until(()=>!h.$('#loomFirstCrossingStop').hidden,'return illustration ready');
+  const before={step:h.root.dataset.firstCrossingStep,screen:h.root.dataset.firstCrossingScreen,
+    cue:h.root.dataset.firstCrossingCue,completion:h.environment.localStorage.getItem('td613.loom.first-crossing.v1')};
+  h.dispose();h.dispose();
+  for(const selector of ['#loomFirstCrossingStop','#loomFirstCrossingPause','#loomFirstCrossingBack',
+    '#loomFirstCrossingLeave','#loomReplayFirstCrossing','#loomBegin','#loomReturnThreshold','#loomFirstCrossingAction',
+    '[data-first-crossing-item="brief"]']){
+    assert.equal(h.pointer(selector,2).defaultPrevented,false,'disposed handlers leave stale native events alone');
+  }
+  await new Promise(resolve=>setTimeout(resolve,25));
+  assert.deepEqual({step:h.root.dataset.firstCrossingStep,screen:h.root.dataset.firstCrossingScreen,
+    cue:h.root.dataset.firstCrossingCue,completion:h.environment.localStorage.getItem('td613.loom.first-crossing.v1')},before);
+  assert.equal(h.ui.inspect().clock.destroyed,true);
+  assert.equal(h.frames.size,0);
+  assert.equal(h.requests.length,0);
 });
 
 test('complete artifact inspection preserves historical request and never advances the scene',async t=>{

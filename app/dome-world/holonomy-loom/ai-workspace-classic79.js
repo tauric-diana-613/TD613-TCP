@@ -355,7 +355,7 @@ export function mountLoomAiWorkspace(root, environment = window, { demoProjects 
     if (opening) $('aiProjectChoices').querySelector('button')?.focus();
   });
   let stageVisible = true,observedField=root.querySelector('.loom-stage');
-  const visibility = () => { coordinator.setVisible(!environment.document.hidden && stageVisible); };
+  const visibility = () => { if(!disposed)coordinator.setVisible(!environment.document.hidden && stageVisible); };
   const stageObserver = typeof environment.IntersectionObserver === 'function'
     ? new environment.IntersectionObserver(entries => {
         const entry = entries.find(item=>item.target===observedField);
@@ -380,6 +380,7 @@ export function mountLoomAiWorkspace(root, environment = window, { demoProjects 
   const reduced = environment.matchMedia('(prefers-reduced-motion: reduce)');
   coordinator.setReducedMotion(reduced.matches);
   const motionChange = event => {
+    if(disposed)return;
     coordinator.setReducedMotion(event.matches);
     // Reduced motion settles the finite consequence without a running clock.
     // Returning to motion resumes this live tutorial only; an idle builder or
@@ -616,6 +617,7 @@ export function mountLoomAiWorkspace(root, environment = window, { demoProjects 
     if(lastPacket)showPacket(lastPacket);
   }
   function completeFirstCrossing(){
+    if(disposed)return;
     // Hidden controls may receive re-entrant events. Local binding alone does
     // not claim practice completion before its current consequence publishes.
     if(!firstCrossingActive||firstCrossingStep!==5||firstCrossingBindingState!=='VERIFIED'||!firstCrossingLessonPublished)return;
@@ -642,6 +644,7 @@ export function mountLoomAiWorkspace(root, environment = window, { demoProjects 
     }
   }
   function startFirstCrossing({replay=false}={}){
+    if(disposed)return;
     clearThresholdTimers();
     firstCrossingWasAlreadyComplete=firstCrossingWasAlreadyComplete||storageRead(FIRST_CROSSING_KEY)==='complete';
     firstCrossingReplayMode=Boolean(replay);
@@ -703,6 +706,7 @@ export function mountLoomAiWorkspace(root, environment = window, { demoProjects 
     $('loomFirstCrossing').focus?.({preventScroll:true});
   }
   async function actFirstCrossing(){
+    if(disposed)return;
     if(!firstCrossingActive||firstCrossingBindingState==='PENDING')return;
     if(firstCrossingStep===0){
       const correct=firstCrossingSelected.has('brief')&&firstCrossingSelected.has('source')&&!firstCrossingSelected.has('private')&&firstCrossingSelected.size===2;
@@ -774,6 +778,7 @@ export function mountLoomAiWorkspace(root, environment = window, { demoProjects 
     $('loomFirstCrossingStop').textContent=lesson.next;
   }
   async function advanceFirstCrossing(){
+    if(disposed)return;
     if(!firstCrossingActive||firstCrossingBindingState!=='VERIFIED')return;
     if(firstCrossingStep===5){completeFirstCrossing();return;}
     if((firstCrossingStep===2&&!firstCrossingReadinessPublished)||(firstCrossingStep>=3&&!firstCrossingLessonPublished)||firstCrossingStep<2||firstCrossingStep>4)return;
@@ -807,6 +812,7 @@ export function mountLoomAiWorkspace(root, environment = window, { demoProjects 
   }
 
   function openLoomThreshold({skipPractice=false}={}){
+    if(disposed)return;
     if(!skipPractice&&!firstCrossingWasAlreadyComplete&&storageRead(FIRST_CROSSING_KEY)!=='complete'){
       if(!firstCrossingActive)startFirstCrossing();
       return;
@@ -833,6 +839,7 @@ export function mountLoomAiWorkspace(root, environment = window, { demoProjects 
     openWorkspace('build',{focus:true});
   }
   function returnToThreshold(){
+    if(disposed)return;
     if(busy)return;
     // “How it works” is a recoverable replay, never the obsolete threshold
     // diagnostic surface.
@@ -1285,7 +1292,15 @@ export function mountLoomAiWorkspace(root, environment = window, { demoProjects 
   $('aiRoomLive').addEventListener('click',()=>{replayIndex=null;replayControls();if(lastPacket)showPacket(lastPacket);});
   $('aiPortableMode').addEventListener('click',()=>setMode('portable'));
   $('aiDemoMode').addEventListener('click',()=>setMode('demo'));
-  firstCrossingItems.forEach(button=>button.addEventListener('click',()=>{
+  // Dispose owns these direct handlers as well as the capture-level gesture filter.
+  // A retained DOM may still dispatch a click after pagehide or explicit teardown.
+  const tutorialHandlers=[];
+  const onTutorial=(target,handler)=>{
+    const guarded=event=>{if(!disposed)return handler(event);};
+    target.addEventListener('click',guarded);
+    tutorialHandlers.push(()=>target.removeEventListener('click',guarded));
+  };
+  firstCrossingItems.forEach(button=>onTutorial(button,()=>{
     if(!firstCrossingActive||firstCrossingStep!==0)return;
     const id=button.dataset.firstCrossingItem;
     if(id==='source'&&!firstCrossingSourceUnlocked)return;
@@ -1310,7 +1325,7 @@ export function mountLoomAiWorkspace(root, environment = window, { demoProjects 
     coordinator.setPacket(firstCrossingPacket);coordinator.play();
     $('loomFirstCrossingAnswer').textContent=firstCrossingSelected.size===0?'Choose the approved question to begin.':'Gathering your request…';
   }));
-  $('loomFirstCrossingPause').addEventListener('click',()=>{
+  onTutorial($('loomFirstCrossingPause'),()=>{
     // 𝌋 is a presentation remix only. It changes no request, selection,
     // authority, custody, or event history.
     firstCrossingChoreography=nextFlowcoreChoreography(firstCrossingChoreography?.id, environment.Math?.random?.() ?? Math.random());
@@ -1323,10 +1338,10 @@ export function mountLoomAiWorkspace(root, environment = window, { demoProjects 
       coordinator.play();
     }
   });
-  $('loomFirstCrossingBack').addEventListener('click',()=>startFirstCrossing({replay:true}));
-  $('loomFirstCrossingLeave').addEventListener('click',()=>openLoomThreshold({skipPractice:true}));
-  $('loomFirstCrossingAction').addEventListener('click',actFirstCrossing);
-  $('loomFirstCrossingStop').addEventListener('click',advanceFirstCrossing);
+  onTutorial($('loomFirstCrossingBack'),()=>startFirstCrossing({replay:true}));
+  onTutorial($('loomFirstCrossingLeave'),()=>openLoomThreshold({skipPractice:true}));
+  onTutorial($('loomFirstCrossingAction'),actFirstCrossing);
+  onTutorial($('loomFirstCrossingStop'),advanceFirstCrossing);
   const closeFlowcoreHelp=()=>{flowcoreHelp.open=false;flowcoreHelp.querySelector('summary').focus?.({preventScroll:true});};
   flowcoreHelp.querySelector('#loomFlowcoreHelpClose').addEventListener('click',closeFlowcoreHelp);
   flowcoreHelp.addEventListener('keydown',event=>{if(event.key==='Escape'&&flowcoreHelp.open){event.preventDefault();event.stopPropagation();closeFlowcoreHelp();}});
@@ -1362,12 +1377,12 @@ export function mountLoomAiWorkspace(root, environment = window, { demoProjects 
       },1540);
     });
   });
-  $('loomReplayFirstCrossing').addEventListener('click',()=>{
+  onTutorial($('loomReplayFirstCrossing'),()=>{
     if(firstCrossingActive&&firstCrossingReplayMode&&firstCrossingStep<6){restoreThresholdField();return;}
     startFirstCrossing({replay:true});
   });
-  $('loomBegin').addEventListener('click',()=>openLoomThreshold());
-  $('loomReturnThreshold').addEventListener('click',returnToThreshold);
+  onTutorial($('loomBegin'),()=>openLoomThreshold());
+  onTutorial($('loomReturnThreshold'),returnToThreshold);
 
   load(null);
   setMode('portable',{announce:false});
@@ -1389,7 +1404,7 @@ export function mountLoomAiWorkspace(root, environment = window, { demoProjects 
   if(environment.location?.hash==='#loomGate'){openLoomThreshold();openTools('challenge');}
   visibility();
   environment.document.documentElement.dataset.loomBoot='ready';
-  const dispose=()=>{disposed=true;root.removeEventListener('click',tutorialClick,true);root.removeEventListener('keydown',tutorialKeydown,true);environment.document.removeEventListener('keyup',tutorialKeyup,true);cancelSessionBundle();if(flowcoreCopyTimer!==null)environment.clearTimeout(flowcoreCopyTimer);if(flowcoreClearTimer!==null)environment.clearTimeout(flowcoreClearTimer);clearThresholdTimers();stageObserver?.disconnect();returnedReview.dispose();marrowlineChild=null;reentry.dispose();if(pendingTimer!==null)environment.clearInterval(pendingTimer);version++;taskGovernor?.close();controller?.abort();runtime.dispose();coordinator.destroy();reduced.removeEventListener('change',motionChange);environment.document.removeEventListener('visibilitychange',visibility);delete environment.document.documentElement.dataset.loomJourney;delete environment.document.documentElement.dataset.loomFlowPhase;};
+  const dispose=()=>{if(disposed)return;disposed=true;firstCrossingGeneration++;firstCrossingActive=false;tutorialHandlers.splice(0).forEach(remove=>remove());environment.removeEventListener('pagehide',dispose);root.removeEventListener('click',tutorialClick,true);root.removeEventListener('keydown',tutorialKeydown,true);environment.document.removeEventListener('keyup',tutorialKeyup,true);cancelSessionBundle();if(flowcoreCopyTimer!==null)environment.clearTimeout(flowcoreCopyTimer);if(flowcoreClearTimer!==null)environment.clearTimeout(flowcoreClearTimer);clearThresholdTimers();stageObserver?.disconnect();returnedReview.dispose();marrowlineChild=null;reentry.dispose();if(pendingTimer!==null)environment.clearInterval(pendingTimer);version++;taskGovernor?.close();controller?.abort();runtime.dispose();coordinator.destroy();reduced.removeEventListener('change',motionChange);environment.document.removeEventListener('visibilitychange',visibility);delete environment.document.documentElement.dataset.loomJourney;delete environment.document.documentElement.dataset.loomFlowPhase;};
   environment.addEventListener('pagehide',dispose,{once:true});return {dispose,inspect:()=>({mode:workspaceMode,session:portableSession?inspectPortableLoomSession(portableSession):null,turn_receipt:turnReceiptVerification?{status:turnReceiptVerification.status,ref:turnReceiptVerification.ref}:null,challenge:challengeVerification?{status:challengeVerification.status,ref:challengeVerification.ref}:null,events:[...events],clock:coordinator.inspect(),replay:{index:replayIndex,count:sceneHistory.length},runtime:runtime.inspect(),geometry:null})};
 }
 if(typeof document!=='undefined')mountLoomAiWorkspace(document.querySelector('#loomAiWorkspace'));
