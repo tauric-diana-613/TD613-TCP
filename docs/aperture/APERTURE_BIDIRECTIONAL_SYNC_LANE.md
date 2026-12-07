@@ -70,13 +70,64 @@ Explicit selection via positional argument or `APERTURE_CANDIDATE_PATH` is alway
 
 ## 4. Post-Promotion Checklist (When Advancing Minor Versions Such as `v3.2-alpha` → `v3.3-alpha`)
 
-`aperture:promote-staged` deliberately touches only the five core sync-lane targets (`app/aperture/tool.html`, `index.html`, `release.json`, `app/asset-versions.js`, `app/engine/td613-aperture.js`). A minor version advancement also requires reviewing and updating:
-1. `npm run sync:aperture-release` (`app/aperture/release.js`, `packages/dome_world_exact/release.py`, `tests/fixtures/aperture-release.json`, `app/browser-engine.js`) and `npm run sync:browser-diagnostics`.
-2. `app/aperture/composition.json`, `app/aperture/composition.schema.json`, `app/engine/aperture-composition.js`, and `tests/aperture-composition/*.test.mjs` (currently pinned to `v3.2-alpha`).
-3. Downstream version-expecting tests: `tests/aperture-patch-bay.test.mjs`, `tests/aperture-v32-identity-singularity*.test.mjs`, `scripts/aperture-v32-identity-singularity-browser-witness.mjs`, `tests/hush-outgoing-contract-packet.test.mjs`, `tests/hush-provider-log-packet.test.mjs`, `tests/dome-world-marrowline-*.test.mjs`.
+`aperture:promote-staged` deliberately updates only the five core sync-lane targets (`app/aperture/tool.html`, `index.html`, `release.json`, `app/asset-versions.js`, `app/engine/td613-aperture.js`) and writes a pre-promotion backup copy at `.aperture-staging/tool.before-promote.html`. A complete minor-version advancement requires all four layers to converge:
+1. **Release synchronization:** `npm run sync:aperture-release` (`app/aperture/release.js`, `packages/dome_world_exact/release.py`, `tests/fixtures/aperture-release.json`, `app/browser-engine.js`).
+2. **Composition alignment:** `app/aperture/composition.json`, `app/aperture/composition.schema.json`, `app/engine/aperture-composition.js`, and `tests/aperture-composition/*.test.mjs`.
+3. **Browser diagnostics synchronization:** `scripts/lib/annex-diagnostics.mjs` followed by `npm run sync:browser-diagnostics` (`app/browser-diagnostics.js`) and `npm run check:generated-sync`.
+4. **Downstream version & surface qualification:** `tests/aperture-patch-bay.test.mjs`, `tests/aperture-v32-identity-singularity*.test.mjs`, `scripts/aperture-v32-identity-singularity-browser-witness.mjs`, `tests/aperture-v33-staging-concordance.test.mjs`, `tests/hush-outgoing-contract-packet.test.mjs`, `tests/hush-provider-log-packet.test.mjs`, and `npm run aperture:check-sync`.
 
 ---
 
-## 5. Disposable Qualification Procedure
+## 5. Promotion Interruption Detection & Recovery (Codex, Antigravity, or CLI)
+
+A partially completed promotion or interrupted synchronization run **cannot** pass as a qualified release. `scripts/aperture-check-sync.mjs` invokes `auditApertureReleaseSynchronization()` across all 13 synchronized targets (core 5 + derived release targets + composition manifests + browser diagnostics) and fails closed with exact finding codes (`PARTIAL_PROMOTION_*`, `INCOMPLETE_RELEASE_SYNC_*`, `INCOMPLETE_COMPOSITION_*`, `INCOMPLETE_DIAGNOSTICS_*`) whenever any layer lags `app/aperture/tool.html`.
+
+**Recovery procedure if an operator session (Codex, Antigravity, or CLI) is interrupted mid-promotion:**
+1. Run `git status --short` and `npm run aperture:check-sync` to inspect exactly which synchronized targets drifted.
+2. **Forward recovery (complete the promotion):**
+   - If `app/aperture/tool.html` already matches the authorized normalized SHA-256, run `npm run sync:aperture-release`, align composition & `scripts/lib/annex-diagnostics.mjs`, run `npm run sync:browser-diagnostics`, and confirm both `npm run aperture:check-sync` and `npm run check:generated-sync` pass.
+3. **Rollback recovery (abort back to pre-promotion baseline):**
+   - Restore tracked files with `git checkout -- app/ packages/ scripts/ tests/` (or compare against `.aperture-staging/tool.before-promote.html`), verify `app/aperture/tool.html` matches the pre-promotion baseline digest, and re-stage cleanly before any new attempt.
+
+---
+
+## 6. Disposable Qualification Procedure
 
 Never run `aperture:promote-staged` in a canonical integration branch solely to test the promotion code path. Both `writeStage()`, `promoteStagedCandidate()`, and `exportRepoApertureToDownloads()` accept `{ repoRoot }` so automated suites (`tests/aperture-sync-lane.test.mjs` and `tests/aperture-v33-staging-concordance.test.mjs`) execute the complete standalone → stage → tamper/drift-rejection → promote → sync-check → export → round-trip loop inside an isolated disposable directory while leaving the canonical branch cleanly halted prior to promotion.
+
+---
+
+## 6. Reciprocal Aperture ↔ Dollhouse Developmental Continuity
+
+Standalone Aperture promotion and Dollhouse inheritance are coupled through an explicit, non-retroactive developmental seam rather than informal prose drift:
+
+```text
+Standalone Aperture candidate (Downloads / staged)
+  → reviewed promotion to app/aperture/tool.html (`aperture:promote-staged`)
+  → release & diagnostics sync (`sync:aperture-release`, `aperture:check-sync`)
+  → shared Node/ESM engine (`app/engine/aperture-v32-typed-epistemic-deficit.js`)
+  → Dollhouse adapters (`dollhouse-ablation-harness.js`, `dollhouse-skill-dispatcher.js`,
+      `dollhouse-witness-plan.js`, `dollhouse-design-conductor.js`)
+  → intellectual reading view (`dollhouse/lineage/aperture-v33-mathematical-inheritance.md`,
+      leaving `aperture-mathematical-cradle.md` and `originals/*` untouched)
+  → source-only Dollhouse export kits & post-merge offline installer refresh (`td613-ci.yml`)
+  → read-only inheritance verification (`npm run aperture:check-inheritance`)
+```
+
+### Forward and Reverse Continuity Discipline
+
+1. **Forward (Aperture → Dollhouse):** Whenever canonical Aperture advances its mathematical contract (e.g., `v3.2-alpha → v3.3-alpha`: scale-safe Hestenes–Jacobi SVD, dual-space whitening, five-way strict-SPD validation, Section II uncertainty gating, rank-restricted nullity $\ge 2$ intermediate targeting), the corresponding Dollhouse adapters, witness-plan outputs, specialist references, smoke fixtures, and separately versioned mathematical reading view must inherit the updated contract without duplicating engine math or retroactively editing historical cradle records or `PHASONIC_COUNTERPOINT` (`Aperture v3.2-alpha Triple Overlay`) attribution.
+2. **Reverse (Dollhouse → Aperture):** Whenever Dollhouse adversarial auditing, multi-role orchestration, or witness-plan evaluation exposes an epistemic or numerical boundary defect (such as omitted uncertainty silently defaulting to valid, outer/inner disposition divergence, candidate-pool exhaustion collapsing into `PROPOSE`, or covariance-only validation masquerading as a complete observation model), that finding feeds back into Aperture's canonical specification, fail-closed engine contract, and standalone instrument qualification before promotion.
+3. **Read-Only Inheritance Verification (`npm run aperture:check-inheritance`):** Run `scripts/aperture-dollhouse-inheritance-check.mjs` after any Aperture promotion or Dollhouse adapter edit to audit ten separate evidentiary strata without collapsing them:
+   1. Canonical Aperture release identity (`app/aperture/release.json` + `tool.html`);
+   2. Engine identity, SHA-256 digest, and `20/20` self-test (`aperture-v32-typed-epistemic-deficit.js`);
+   3. Specialist, adapter, agent, skill, and root-shortcut identities;
+   4. Callable native operations (`auditTypedEpistemicDeficit` matrix & scalar, `evaluateCandidateProbeStability`, `validateCovarianceMatrix`, `computeMatrixSvd`) plus Design Conductor callability boundary;
+   5. Live behavioral qualification across all six canonical `v3.3-alpha` conditions;
+   6. Orchestrator & witness-plan disposition preservation (five-way candidate-pool distinction and `aperture_v33_metrics`);
+   7. Preserved historical cradle vs. active `v3.3-alpha` mathematical reading view and exporter/CI wiring;
+   8. Exported native runtime kit correspondence (`--exported-kit <dir>`, otherwise explicitly `NOT_WITNESSED`);
+   9. Installer distribution correspondence (reporting committed pre-merge installer drift honestly as `STALE_EDITION` and verifying any isolated candidate via `--installer <zip>`);
+   10. Separate-host installed qualification (`NOT_WITNESSED_SEPARATE_HOST` unless separately witnessed).
+4. **Non-Authority Boundary:** Passing `aperture:check-sync` and `aperture:check-inheritance` witnesses structural and behavioral alignment only. It grants zero merge authority, zero release or deployment authority, zero empirical acquisition credit, and never alters `classification_replay_stability = HELD_NOT_YET_WITNESSED`.
+

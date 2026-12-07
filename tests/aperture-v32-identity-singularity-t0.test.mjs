@@ -79,8 +79,8 @@ function resolveExactHeadTool() {
 const exact = resolveExactHeadTool();
 const source = exact.text;
 const metadata = extractApertureMetadata(source, PRODUCT_PATH);
-assert.equal(metadata.version, 'v3.2-alpha', 'T0 repair must bind to current v3.2 identity.');
-assert.equal(metadata.schema, 'td613-aperture/v3.2-alpha', 'T0 repair must bind to current v3.2 schema.');
+assert.equal(metadata.version, 'v3.3-alpha', 'T0 repair must bind to current v3.3 identity.');
+assert.equal(metadata.schema, 'td613-aperture/v3.3-alpha', 'T0 repair must bind to current v3.3 schema.');
 
 const sourceInspection = inspectEorfdT0CurrentFirmwareOwnership(source);
 const candidate = repairEorfdT0CurrentFirmwareOwnership(source, {
@@ -110,8 +110,8 @@ assert.equal(changedLines.length, 0,
 assert.equal(candidate, source, 'Installed clean T0 product must remain byte-identical after bounded repair.');
 
 const cleanEorfdOwnership = [
-  "        FIRMWARE.VERSION = 'v3.2-alpha';",
-  "        FIRMWARE.SCHEMA_VERSION = 'td613-aperture/v3.2-alpha';",
+  "        FIRMWARE.VERSION = 'v3.3-alpha';",
+  "        FIRMWARE.SCHEMA_VERSION = 'td613-aperture/v3.3-alpha';",
   '        window.FIRMWARE = FIRMWARE;',
 ].join('\n');
 const hostileEorfdOwnership = [

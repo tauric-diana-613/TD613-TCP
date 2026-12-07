@@ -91,25 +91,25 @@ const probe = fs.readFileSync('scripts/aperture-v32-identity-singularity-browser
 const wrapper = fs.readFileSync('scripts/ash-a15-transition-trace-browser-probe.mjs', 'utf8');
 const prereg = fs.readFileSync('docs/aperture/v3.2-alpha/APERTURE_V32_IDENTITY_SINGULARITY_WITNESS_V0_1_PREREGISTRATION_20260907.md', 'utf8');
 
-assert.match(tool, /<meta(?=[^>]*\bname=["']aperture-version["'])(?=[^>]*\bcontent=["']v3\.2-alpha["'])[^>]*>/i);
-assert.match(tool, /<body(?=[^>]*\bdata-aperture-version=["']v3\.2-alpha["'])[^>]*>/i);
-assert.match(tool, /id=["']mFirmwareVer["'][^>]*>\s*v3\.2-alpha\s*</i);
+assert.match(tool, /<meta(?=[^>]*\bname=["']aperture-version["'])(?=[^>]*\bcontent=["']v3\.3-alpha["'])[^>]*>/i);
+assert.match(tool, /<body(?=[^>]*\bdata-aperture-version=["']v3\.3-alpha["'])[^>]*>/i);
+assert.match(tool, /id=["']mFirmwareVer["'][^>]*>\s*v3\.3-alpha\s*</i);
 assert.match(tool, /apertureV31AdmissibilityTomographyContract/);
 assert.match(tool, /td613\.aperture\.v31-admissibility-tomography-contract\/v0\.1/);
 
 // Classify stale current-identity writes. Guard/read comparisons against historical
 // labels are not writers and therefore do not constitute current-identity drift.
 const checks = [
-  ['STALE_CURRENT_TITLE_V31', /(?:document\.title\s*=|\.textContent\s*=)\s*["']TD613 Aperture v3\.1-alpha["']/],
-  ['STALE_BODY_VERSION_V31_V30', /document\.body(?:\?\.)?\.setAttribute\(\s*["']data-aperture-version["']\s*,\s*["']v3\.[01]-alpha["']\s*\)/],
-  ['STALE_ROOT_VERSION_V31_V30', /document\.documentElement(?:\?\.)?(?:\.setAttribute\(\s*["']data-aperture-version["']\s*,\s*["']v3\.[01]-alpha["']\s*\)|\.dataset\.apertureVersion\s*=\s*["']v3\.[01]-alpha["'])/],
-  ['STALE_VISIBLE_FIRMWARE_V31_V30', /(?:setText\(\s*["']mFirmwareVer["']\s*,\s*["']v3\.[01]-alpha["']|(?:mFirmwareVer|firmwareEl|firmwareVer|fw)\.textContent\s*=\s*["']v3\.[01]-alpha["'])/],
-  ['STALE_VISIBLE_SCHEMA_V31_V30', /(?:setText\(\s*["']schemaVersionReadout["']\s*,\s*["']td613-aperture\/v3\.[01]-alpha["']|(?:schemaEl|schemaRead)\.textContent\s*=\s*["']td613-aperture\/v3\.[01]-alpha["'])/],
-  ['STALE_META_VERSION_V31_V30', /(?:setMeta|ensureMeta)\(\s*["']aperture-version["']\s*,\s*["']v3\.[01]-alpha["']\s*\)/],
-  ['STALE_WINDOW_APERTURE_VERSION_V31_V30', /window\.APERTURE_VERSION\s*=\s*["']v3\.[01]-alpha["']/],
-  ['STALE_WINDOW_APERTURE_SCHEMA_V31_V30', /window\.APERTURE_SCHEMA_VERSION\s*=\s*["']td613-aperture\/v3\.[01]-alpha["']/],
-  ['STALE_FIRMWARE_CURRENT_VERSION_V31_V30', /window\.FIRMWARE\.VERSION\s*=\s*["']v3\.[01]-alpha["']/],
-  ['STALE_FIRMWARE_CURRENT_SCHEMA_V31_V30', /window\.FIRMWARE\.SCHEMA_VERSION\s*=\s*["']td613-aperture\/v3\.[01]-alpha["']/],
+  ['STALE_CURRENT_TITLE_V32_V31', /(?:document\.title\s*=|\.textContent\s*=)\s*["']TD613 Aperture v3\.[12]-alpha["']/],
+  ['STALE_BODY_VERSION_V32_V31_V30', /document\.body(?:\?\.)?\.setAttribute\(\s*["']data-aperture-version["']\s*,\s*["']v3\.[012]-alpha["']\s*\)/],
+  ['STALE_ROOT_VERSION_V32_V31_V30', /document\.documentElement(?:\?\.)?(?:\.setAttribute\(\s*["']data-aperture-version["']\s*,\s*["']v3\.[012]-alpha["']\s*\)|\.dataset\.apertureVersion\s*=\s*["']v3\.[012]-alpha["'])/],
+  ['STALE_VISIBLE_FIRMWARE_V32_V31_V30', /(?:setText\(\s*["']mFirmwareVer["']\s*,\s*["']v3\.[012]-alpha["']|(?:mFirmwareVer|firmwareEl|firmwareVer|fw)\.textContent\s*=\s*["']v3\.[012]-alpha["'])/],
+  ['STALE_VISIBLE_SCHEMA_V32_V31_V30', /(?:setText\(\s*["']schemaVersionReadout["']\s*,\s*["']td613-aperture\/v3\.[012]-alpha["']|(?:schemaEl|schemaRead)\.textContent\s*=\s*["']td613-aperture\/v3\.[012]-alpha["'])/],
+  ['STALE_META_VERSION_V32_V31_V30', /(?:setMeta|ensureMeta)\(\s*["']aperture-version["']\s*,\s*["']v3\.[012]-alpha["']\s*\)/],
+  ['STALE_WINDOW_APERTURE_VERSION_V32_V31_V30', /window\.APERTURE_VERSION\s*=\s*["']v3\.[012]-alpha["']/],
+  ['STALE_WINDOW_APERTURE_SCHEMA_V32_V31_V30', /window\.APERTURE_SCHEMA_VERSION\s*=\s*["']td613-aperture\/v3\.[012]-alpha["']/],
+  ['STALE_FIRMWARE_CURRENT_VERSION_V32_V31_V30', /window\.FIRMWARE\.VERSION\s*=\s*["']v3\.[012]-alpha["']/],
+  ['STALE_FIRMWARE_CURRENT_SCHEMA_V32_V31_V30', /window\.FIRMWARE\.SCHEMA_VERSION\s*=\s*["']td613-aperture\/v3\.[012]-alpha["']/],
 ];
 
 function hostileClasses(text) {
@@ -164,7 +164,7 @@ assert.deepEqual(
   `Normalized Aperture repair candidate still contains stale current-identity writers: ${candidateHostile.join(', ')}`,
 );
 
-assert.deepEqual(sourceHostile, [], `Current v3.2 identity writer hostility detected: ${sourceHostile.join(', ')}`);
+assert.deepEqual(sourceHostile, [], `Current v3.3 identity writer hostility detected: ${sourceHostile.join(', ')}`);
 
 assert.deepEqual(
   APERTURE_V32_IDENTITY_SAMPLE_SCHEDULE.map(({ label, targetElapsedMs }) => [label, targetElapsedMs]),

@@ -30,9 +30,9 @@
   });
   const batchNodesCache = new Map();
   const APERTURE_CONTEXT_BASE = Object.freeze({
-    apertureVersion: 'v3.2-alpha',
-    apertureSchema: 'td613-aperture/v3.2-alpha',
-    apertureFeatureVersion: 'v3.2-alpha-typed-epistemic-deficit-and-stability-aware-widening-runtime',
+    apertureVersion: 'v3.3-alpha',
+    apertureSchema: 'td613-aperture/v3.3-alpha',
+    apertureFeatureVersion: 'v3.3-alpha-sequential-observation-and-stability-aware-reconstruction-runtime',
     observedRegime: 'PRCS-A',
     doctrineKernel: 'present',
     geometricAddendum: 'present',

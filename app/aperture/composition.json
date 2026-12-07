@@ -1,8 +1,8 @@
 {
   "schema": "td613.aperture.composition-manifest/v0.1",
   "version": "v0.1",
-  "aperture_version": "v3.2-alpha",
-  "aperture_schema": "td613-aperture/v3.2-alpha",
+  "aperture_version": "v3.3-alpha",
+  "aperture_schema": "td613-aperture/v3.3-alpha",
   "role": "explicit-composition-for-stable-public-shim",
   "canonical_body": {
     "id": "canonical-body",

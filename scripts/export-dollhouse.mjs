@@ -14,6 +14,7 @@ export const DOLLHOUSE_KIT_ENTRYPOINTS = Object.freeze([
   'dollhouse/README.md',
   'dollhouse/lineage/README.md',
   'dollhouse/lineage/aperture-mathematical-cradle.md',
+  'dollhouse/lineage/aperture-v33-mathematical-inheritance.md',
   'dollhouse/lineage/source-records.json',
   'scripts/export-dollhouse.mjs',
   'scripts/run-dollhouse-agent-audit.mjs',
@@ -32,6 +33,7 @@ export const DOLLHOUSE_KIT_ENTRYPOINTS = Object.freeze([
 
 export const DOLLHOUSE_NATIVE_SKILL_ENTRYPOINTS = Object.freeze([
   'dollhouse/lineage/source-records.json',
+  'dollhouse/lineage/aperture-v33-mathematical-inheritance.md',
   'docs/DOLLHOUSE_COMMISSION_RECORD.md',
   '.agents/skills/dollhouse-design/SKILL.md',
   '.agents/skills/dollhouse-design/references/authoring-cycle.md',

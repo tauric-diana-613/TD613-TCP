@@ -223,9 +223,9 @@ const ANNEX_SPECS = Object.freeze([
     id: 'aperture',
     label: 'TD613 Aperture',
     relativePath: 'app/aperture/tool.html',
-    expectedVersion: 'v3.2-alpha',
+    expectedVersion: 'v3.3-alpha',
     versionPattern: /TD613 APERTURE\s+(v[0-9]+(?:\.[0-9]+){1,3}(?:-[A-Za-z0-9_.]+)?)\s+SOURCE DECLARATION/i,
-    titleIncludes: ['TD613 Aperture', 'v3.2-alpha'],
+    titleIncludes: ['TD613 Aperture', 'v3.3-alpha'],
     minimumInlineScripts: 1,
     meta: Object.freeze({
       'tool-name': 'TD613 Aperture',
@@ -382,13 +382,13 @@ const ANNEX_SPECS = Object.freeze([
       },
       {
         id: 'v3-alpha-schema',
-        label: 'Aperture v3.2-alpha schema marker',
-        pattern: /td613-aperture\/v3\.1-alpha/i
+        label: 'Aperture v3.3-alpha schema marker',
+        pattern: /td613-aperture\/v3\.3-alpha/i
       },
       {
         id: 'anti-epistemicide-runtime',
-        label: 'Anti-Epistemicide Research Runtime',
-        pattern: /v3\.1-alpha-admissibility-tomography-registry-dynamics-runtime/i
+        label: 'Sequential Observation & Stability-Aware Reconstruction Runtime',
+        pattern: /v3\.3-alpha-sequential-observation-and-stability-aware-reconstruction-runtime/i
       },
       {
         id: 'admissibility-tomography-contract',

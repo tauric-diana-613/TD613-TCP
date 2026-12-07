@@ -37,6 +37,7 @@ import { composeShareableApertureHtml } from '../scripts/lib/aperture-pedagogue-
 import { inspectEorfdT0CurrentFirmwareOwnership } from '../scripts/lib/aperture-v32-identity-singularity-t0.mjs';
 
 const hasStagedCandidate = fs.existsSync(STAGED_HTML_PATH);
+const ACTIVE_TOOL_PATH = APERTURE_TOOL_PATH;
 
 function loadEmbeddedDeficitRuntime(html) {
   const match = html.match(/<script id="apertureV32TypedEpistemicDeficitRuntime">([\s\S]*?)<\/script>/);
@@ -164,9 +165,9 @@ test('1. Canonical repo engine satisfies all adjudicated v3.3-alpha mathematical
   assert.equal(validateCovarianceMatrix([[1e-250, 0], [0, 1e-250]], 2, { requireStrictlyPositiveDefinite: true }).code, 'UNSUPPORTED_COVARIANCE_MAGNITUDE');
 });
 
-test('2. Repo engine and staged v3.3-alpha embedded runtime achieve exact behavioral concordance', { skip: !hasStagedCandidate }, async () => {
-  const stagedHtml = fs.readFileSync(STAGED_HTML_PATH, 'utf8');
-  const { exp, stubEls, win } = loadEmbeddedDeficitRuntime(stagedHtml);
+test('2. Repo engine and promoted canonical app/aperture/tool.html achieve exact behavioral concordance', async () => {
+  const promotedHtml = fs.readFileSync(ACTIVE_TOOL_PATH, 'utf8');
+  const { exp, stubEls, win } = loadEmbeddedDeficitRuntime(promotedHtml);
 
   const st = exp.selfTest();
   assert.equal(st.status, 'pass');
@@ -212,17 +213,20 @@ test('2. Repo engine and staged v3.3-alpha embedded runtime achieve exact behavi
   assert.equal(win.apertureV32LastStepGuard.mutated, false);
 });
 
-test('3. Staged v3.3-alpha candidate clears stale identity writers, T0 ownership, and binds exact 42-family Patch Bay inventory', { skip: !hasStagedCandidate }, () => {
-  const stagedHtml = fs.readFileSync(STAGED_HTML_PATH, 'utf8');
-  const meta = extractApertureMetadata(stagedHtml, STAGED_HTML_PATH);
+test('3. Promoted canonical app/aperture/tool.html clears stale identity writers, T0 ownership, and binds exact 42-family Patch Bay inventory', () => {
+  const promotedHtml = fs.readFileSync(ACTIVE_TOOL_PATH, 'utf8');
+  const meta = extractApertureMetadata(promotedHtml, ACTIVE_TOOL_PATH);
   assert.equal(meta.version, 'v3.3-alpha');
   assert.equal(meta.schema, 'td613-aperture/v3.3-alpha');
   assert.equal(meta.experimental, false);
   assert.equal(meta.duplicateIds.length, 0);
   assert.equal(meta.mojibakeSignals, 0);
+  assert.equal(meta.wrappers.hasSitewideResetPreflight, true);
+  assert.equal(meta.wrappers.hasInlinePedagogueSurface, false);
+  assert.equal(meta.wrappers.hasCounterToolDiscovery, false);
 
   // Zero EORFD T0 current-firmware hostility
-  assert.deepEqual(inspectEorfdT0CurrentFirmwareOwnership(stagedHtml).hostile_classes, []);
+  assert.deepEqual(inspectEorfdT0CurrentFirmwareOwnership(promotedHtml).hostile_classes, []);
 
   // Zero stale v3.0/v3.1/v3.2 current-identity writers
   const stalePatterns = [
@@ -231,10 +235,10 @@ test('3. Staged v3.3-alpha candidate clears stale identity writers, T0 ownership
     /(?:setText\(\s*["']mFirmwareVer["']\s*,\s*["']v3\.[012]-alpha["']|(?:mFirmwareVer|firmwareEl|firmwareVer|fw)\.textContent\s*=\s*["']v3\.[012]-alpha["'])/,
     /(?:setText\(\s*["']schemaVersionReadout["']\s*,\s*["']td613-aperture\/v3\.[012]-alpha["']|(?:schemaEl|schemaRead)\.textContent\s*=\s*["']td613-aperture\/v3\.[012]-alpha["'])/
   ];
-  for (const pat of stalePatterns) assert.doesNotMatch(stagedHtml, pat);
+  for (const pat of stalePatterns) assert.doesNotMatch(promotedHtml, pat);
 
   // JSDOM Patch Bay 42-family identity-bound check (not count-only!)
-  const dom = new JSDOM(stagedHtml, { runScripts: 'outside-only', url: 'https://td613.test/aperture/' });
+  const dom = new JSDOM(promotedHtml, { runScripts: 'outside-only', url: 'https://td613.test/aperture/' });
   const { window } = dom;
   const { document } = window;
   for (const id of [
@@ -271,16 +275,34 @@ test('3. Staged v3.3-alpha candidate clears stale identity writers, T0 ownership
   }
 });
 
-test('4. Disposable local qualification fixture verifies full bidirectional stage -> promote -> check-sync -> export -> round-trip without mutating canonical repo', { skip: !hasStagedCandidate }, async () => {
+test('4. Promoted canonical repo exports byte-identical shareable standalone HTML and survives full disposable round-trip', async () => {
   const repoRoot = path.resolve(path.dirname(APERTURE_TOOL_PATH), '..', '..');
-  const liveBeforeSha = (await readHtmlArtifact(APERTURE_TOOL_PATH)).sha256;
-  const manifestLive = await readStageManifest({ repoRoot });
-  assert.equal(manifestLive.mutatesLiveRepo, false);
-
-  const tmpRepo = await fsp.mkdtemp(path.join(os.tmpdir(), 'td613-v33-disposable-'));
+  const promotedToolHtml = await fsp.readFile(ACTIVE_TOOL_PATH, 'utf8');
+  const tmpBase = await fsp.mkdtemp(path.join(os.tmpdir(), 'td613-v33-promoted-roundtrip-'));
   try {
-    await fsp.mkdir(path.join(tmpRepo, 'app/aperture'), { recursive: true });
-    await fsp.mkdir(path.join(tmpRepo, 'app/engine'), { recursive: true });
+    // A. Export directly from promoted canonical repo to disposable output dir
+    const exportDir = path.join(tmpBase, 'exported-downloads');
+    const expReceipt = await exportRepoApertureToDownloads({ outputDir: exportDir, repoRoot });
+    assert.equal(expReceipt.packaged.singleFile, true);
+    assert.equal(expReceipt.packaged.externalRuntimeDependency, false);
+    const exportedPath = path.join(exportDir, 'Aperture_v3_3-alpha.html');
+    const exportedHtml = await fsp.readFile(exportedPath, 'utf8');
+    assert.match(exportedHtml, /id="apertureCounterToolDiscovery"/);
+    assert.match(exportedHtml, /id="td613AperturePedagogueSurfaceInline"/);
+    assert.doesNotMatch(exportedHtml, /td613-sitewide-reset-preflight/);
+
+    // B. Reverse normalize exported standalone -> must match promoted repo tool.html byte-for-byte
+    const reNormalized = normalizeApertureForRepoWithProvenance(
+      exportedHtml,
+      extractApertureMetadata(exportedHtml, exportedPath),
+      { stripStandaloneWrappers: true, ensureSitewidePreflight: true }
+    );
+    assert.equal(reNormalized.html, promotedToolHtml, 'exported standalone must round-trip byte-identically back to promoted repo tool.html');
+
+    // C. Re-stage and promote the exported standalone inside a disposable repo copy -> byte-identical convergence
+    const dispRepo = path.join(tmpBase, 'disp-repo');
+    await fsp.mkdir(path.join(dispRepo, 'app/aperture'), { recursive: true });
+    await fsp.mkdir(path.join(dispRepo, 'app/engine'), { recursive: true });
     for (const rel of [
       'app/aperture/tool.html',
       'app/aperture/index.html',
@@ -290,59 +312,28 @@ test('4. Disposable local qualification fixture verifies full bidirectional stag
       'app/asset-versions.js',
       'app/engine/td613-aperture.js'
     ]) {
-      await fsp.copyFile(path.join(repoRoot, rel), path.join(tmpRepo, rel));
+      await fsp.copyFile(path.join(repoRoot, rel), path.join(dispRepo, rel));
     }
-
-    // A. Stage real v3.3-alpha standalone candidate inside disposable worktree
-    const staged = await writeStage(STAGED_HTML_PATH, { repoRoot: tmpRepo });
-    assert.equal(staged.comparison.status, 'candidate-newer');
-    assert.equal(staged.candidate.version, 'v3.3-alpha');
-
-    // B. Promote inside disposable worktree with explicit SHA-256 bindings
+    const staged = await writeStage(exportedPath, { repoRoot: dispRepo });
     const promo = await promoteStagedCandidate({
-      repoRoot: tmpRepo,
+      repoRoot: dispRepo,
       expectedCandidateSha256: staged.candidate.sha256,
       expectedRepoSha256: staged.repo.sha256
     });
-    assert.equal(promo.repoAfter.version, 'v3.3-alpha');
-    assert.equal(promo.repoAfter.schema, 'td613-aperture/v3.3-alpha');
-    assert.equal(promo.repoAfter.wrappers.hasSitewideResetPreflight, true);
-    assert.equal(promo.repoAfter.wrappers.hasInlinePedagogueSurface, false);
-    assert.equal(promo.repoAfter.wrappers.hasCounterToolDiscovery, false);
+    assert.equal(promo.verifiedBindings.promotedToolSha256, crypto.createHash('sha256').update(promotedToolHtml).digest('hex'));
 
-    // C. Verify promoted release.json preserves all frozen schemas
-    const promotedRelease = JSON.parse(await fsp.readFile(path.join(tmpRepo, 'app/aperture/release.json'), 'utf8'));
-    assert.equal(promotedRelease.version, 'v3.3-alpha');
-    assert.equal(promotedRelease.doctrineKernelSchema, 'td613.aperture.doctrine-kernel/v2.9.4');
-    assert.equal(promotedRelease.domeDiagnosticReceiptSchema, 'td613.aperture.diagnostic-receipt/v3.0-alpha');
-    assert.equal(promotedRelease.roundTripReceiptSchema, 'td613.aperture.round-trip-receipt/v3.0-alpha');
-    assert.equal(promotedRelease.flowCoreContextReceiptSchema, 'td613.flowcore.context-receipt/v0.1');
-    assert.equal(promotedRelease.observatory.tomographyReceiptSchema, 'td613.aperture.admissibility-tomography-receipt/v0.2');
-    assert.equal(promotedRelease.experimentDesign.classificationReplayStability, 'HELD_NOT_YET_WITNESSED');
-    assert.equal(promotedRelease.experimentDesign.exploratoryResearchIncluded, false);
-
-    // D. Export repo -> shareable standalone HTML and verify exact round-trip back to promoted tool.html
-    const exportDir = path.join(tmpRepo, 'exported-downloads');
-    const expReceipt = await exportRepoApertureToDownloads({ outputDir: exportDir, repoRoot: tmpRepo });
-    assert.equal(expReceipt.packaged.singleFile, true);
-    assert.equal(expReceipt.packaged.externalRuntimeDependency, false);
-    const exportedPath = path.join(exportDir, 'Aperture_v3_3-alpha.html');
-    const exportedHtml = await fsp.readFile(exportedPath, 'utf8');
-    assert.match(exportedHtml, /id="apertureCounterToolDiscovery"/);
-    assert.match(exportedHtml, /id="td613AperturePedagogueSurfaceInline"/);
-    assert.doesNotMatch(exportedHtml, /td613-sitewide-reset-preflight/);
-
-    const promotedToolHtml = await fsp.readFile(path.join(tmpRepo, 'app/aperture/tool.html'), 'utf8');
-    const reNormalized = normalizeApertureForRepoWithProvenance(
-      exportedHtml,
-      extractApertureMetadata(exportedHtml, exportedPath),
-      { stripStandaloneWrappers: true, ensureSitewidePreflight: true }
+    // D. Overwrite protection on differing existing versioned artifact
+    await fsp.appendFile(exportedPath, '\n<!-- modified historical copy -->');
+    await assert.rejects(
+      () => exportRepoApertureToDownloads({ outputDir: exportDir, repoRoot }),
+      /EXISTING_VERSIONED_ARTIFACT_PROTECTED/
     );
-    assert.equal(reNormalized.html, promotedToolHtml, 'exported standalone must round-trip byte-identically back to promoted repo tool.html');
 
-    // E. Confirm canonical integration worktree app/aperture/tool.html remained strictly untouched!
-    assert.equal((await readHtmlArtifact(APERTURE_TOOL_PATH)).sha256, liveBeforeSha);
+    if (hasStagedCandidate) {
+      const stagedSha = crypto.createHash('sha256').update(await fsp.readFile(STAGED_HTML_PATH)).digest('hex');
+      assert.equal(expReceipt.packaged.sha256, stagedSha, 'exported standalone must match staged v3.3-alpha candidate byte-for-byte');
+    }
   } finally {
-    await fsp.rm(tmpRepo, { recursive: true, force: true });
+    await fsp.rm(tmpBase, { recursive: true, force: true });
   }
 });

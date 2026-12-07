@@ -4,7 +4,7 @@ This index binds 678 complete archival copies to immutable GitHub commits and or
 
 ## Reading the mathematical relationship
 
-Read [FADT](../../FADT.md), [Atlas](../../ATLAS.md), [Pedagogue](../../PEDAGOGUE.md) and [Aperture](../../APERTURE.md) alongside their originals below. The [Aperture mathematical cradle](aperture-mathematical-cradle.md) includes complete embedded doctrine payloads and an inventory of formulations; the archived application remains the byte-authoritative source.
+Read [FADT](../../FADT.md), [Atlas](../../ATLAS.md), [Pedagogue](../../PEDAGOGUE.md) and [Aperture](../../APERTURE.md) alongside their originals below. The preserved [Aperture mathematical cradle](aperture-mathematical-cradle.md) includes complete embedded `v2.9.4`/`v3.2-alpha` doctrine payloads and an inventory of formulations; the archived application remains the byte-authoritative historical source. The active [`Aperture v3.3-alpha` mathematical inheritance view](aperture-v33-mathematical-inheritance.md) separately documents the canonical `v3.3-alpha` sequential observation, dual-space whitening, five-way SPD refusal, uncertainty-gating, and Dollhouse inheritance mathematics without altering the historical cradle or the 678 archived originals below.
 
 FADT asks when conditioned finite information descends exactly through a retained projection: exact descent is equivalent to support constancy within each occupied projection fibre. Its gap identity and frontier specify what a coarser description loses. Atlas asks complementary reconstruction and custody questions across receiver geometry, incidence, matroid/Tutte, HNF, Schubert, parity and nonabelian structures. Atlas is not wholly derived from FADT alone.
 

@@ -29,8 +29,8 @@ export function inspectEorfdT0CurrentFirmwareOwnership(html) {
 }
 
 export function repairEorfdT0CurrentFirmwareOwnership(html, {
-  version = 'v3.2-alpha',
-  schema = 'td613-aperture/v3.2-alpha',
+  version = 'v3.3-alpha',
+  schema = 'td613-aperture/v3.3-alpha',
 } = {}) {
   const source = String(html || '');
   const match = source.match(scriptPattern());
@@ -61,7 +61,7 @@ export const APERTURE_V32_T0_REPAIR = Object.freeze({
   schema: 'td613.aperture.v32-identity-singularity-t0-repair/v0.1',
   script_id: EORFD_SCRIPT_ID,
   historical_lineage_preserved: true,
-  current_identity_target: 'v3.2-alpha',
+  current_identity_target: 'v3.3-alpha',
   automatic_promotion: false,
   merge_authority: false,
   vercel_authority: false,

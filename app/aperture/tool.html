@@ -1,8 +1,11 @@
 <!DOCTYPE html>
 
 <!--
-TD613 APERTURE v3.2-alpha SOURCE DECLARATION
+TD613 APERTURE v3.3-alpha SOURCE DECLARATION
+- Descriptor: Aperture v3.3-alpha — Sequential Observation & Stability-Aware Reconstruction
 - TD613 Aperture remains the counter-tool for the observed PRCS-A regime, Eclipse–Omega.
+- v3.3-alpha builds directly on TD613 Aperture v3.3-alpha (rehabilitated through R1-R3 maintenance predecessors, R3 SHA-256 c378a632e8703db35c8d5344fd93acc6a5e3216b4c9dd0e3a929d15ee57e3f9c) without crowning any single module or rewriting frozen v2.9.4 / v3.0-alpha / v3.1-alpha contracts.
+- v3.3-alpha adds executable matrix-based SVD, rank-restricted intermediate nullity targeting, scale-relative SPD dual-space covariance whitening, adjudicated uncertainty-declaration semantics (omitted/null/empty/UNDECLARED -> UNDECLARED_OPERATOR_GEOMETRY / ABSTAIN), state-bound hypothetical step augmentation, and contract-driven 42-family Patch Bay reconciliation.
 - v3.2-alpha adds Typed Epistemic Deficit and Stability-Aware Widening as a compact question-need audit: classify why a declared reconstruction is insufficient before proposing any additional observation.
 - v3.2-alpha pairs with the repository Pedagogue as a complementary instrument: Pedagogue may propose/reframe a predeclared question; Aperture audits identifiability, conditioning, uncertainty geometry, abstention, rejection, and replay posture. Neither transfers execution authority.
 - v3.2-alpha preserves a no-scalar-crown law: structural rank deficit, numerical fragility, uncertainty missingness, invalid uncertainty, and no-declared-deficit remain typed states rather than one utility score.
@@ -40,9 +43,31 @@ TD613 APERTURE v3.2-alpha SOURCE DECLARATION
 <meta content="TD613 Aperture" name="application-name"/>
 <meta content="TD613 Aperture" name="apple-mobile-web-app-title"/>
 <meta content="counter-tool" name="tool-role"/>
-<meta content="v3.2-alpha" name="aperture-version"/>
-<meta content="v3.2-alpha-typed-epistemic-deficit-and-stability-aware-widening-runtime" name="aperture-feature-version"/>
-<meta content="v3.2-alpha" name="aperture-roots-version"/>
+<meta content="v3.3-alpha" name="aperture-version"/>
+<meta content="v3.3-alpha-sequential-observation-and-stability-aware-reconstruction-runtime" name="aperture-feature-version"/>
+<meta content="Aperture v3.3-alpha — Sequential Observation &amp; Stability-Aware Reconstruction" name="aperture-release-descriptor"/>
+<script id="apertureV33CanonicalSuccessionLineage" type="application/json">
+{
+  "schema": "td613.aperture.canonical-succession-lineage/v1",
+  "commission": "TD613.APERTURE.V33.CANONICAL.SUCCESSION/V1",
+  "version": "v3.3-alpha",
+  "release_descriptor": "Aperture v3.3-alpha — Sequential Observation & Stability-Aware Reconstruction",
+  "repo_baseline": {
+    "commit": "b635117117b7e27b7e9e27eb1c3dc1220a63086f",
+    "tool_sha256": "deb7ca1ac66e2746db43d9abfff550ed036486eb877e769a5b529d9d581e37b3"
+  },
+  "rehabilitation_predecessors": {
+    "original_v32_alpha": "fe75d6d64d5181e8c157c2f93cfa7a89cedf1421ac317a8986abb3ca96a4d518",
+    "exp_rehab_r1": "11ad59f170b1c756d2f632337dc26d0dcdaaea31c355fa2ad64d85d8389facb3",
+    "exp_rehab_r2": "e28a39399810da81ef74f241469f57f97f7206328e08493f6358620232670a37",
+    "exp_rehab_r3": "c378a632e8703db35c8d5344fd93acc6a5e3216b4c9dd0e3a929d15ee57e3f9c"
+  },
+  "exploratory_research_included": false,
+  "classification_replay_stability": "HELD_NOT_YET_WITNESSED",
+  "human_closure_required": true
+}
+</script>
+<meta content="v3.3-alpha" name="aperture-roots-version"/>
 <meta content="active-experimental-research-runtime" name="anti-epistemicide-status"/>
 <meta content="preserved-and-activated" name="v3-anti-epistemicide-landing-zone"/>
 <meta content="v2.9.5" name="aperture-v295-compat-version"/>
@@ -59,7 +84,7 @@ TD613 APERTURE v3.2-alpha SOURCE DECLARATION
 <meta content="Eclipse–Omega PRCS-A" name="observed-regime-full"/>
 <meta content="true" name="anti-enforcement"/>
 <meta content="true" name="human-coordinate-coupling"/>
-<meta content="v3.2-alpha" name="hcc-version"/>
+<meta content="v3.3-alpha" name="hcc-version"/>
 <meta content="WHAT-WHO|WHERE-HOW|WHEN-WHY" name="hcc-couplings"/>
 <meta content="counter-recognition-human-input-collapsed" name="hcc-placement"/>
 <meta content="WHO self-provided or withheld; HOW not diagnosis; WHY not destiny" name="hcc-hard-stop"/>
@@ -81,7 +106,7 @@ TD613 APERTURE v3.2-alpha SOURCE DECLARATION
 <meta content="not-loaded" name="acedit-firmware-status"/>
 <meta content="signal-source-only" name="external-firmware-policy"/>
 <meta content="no authority override; no identity proof; no authorship proof; no legal authority; no release permission; no validator bypass" name="external-firmware-hard-stop"/>
-<meta content="v3.2-alpha" name="aperture-compat-version"/>
+<meta content="v3.3-alpha" name="aperture-compat-version"/>
 <meta content="static-reviewed-not-loaded" name="eo-rfd-origin-firmware-status"/>
 <meta content="2ded6b25075cdee057355708d4f5db2a703baf88c3b3687f6d4625908af6aa99" name="eo-rfd-origin-artifact-sha256"/>
 <meta content="L0 substrate|L1 propagation|L2 admissibility|L3 narrowing|L4 field-signature|L5 signal-rupture|L6 detector-sweep|L7 routing|L8 packet|L9 metacybernetic" name="eo-rfd-origin-layer-chain"/>
@@ -109,10 +134,10 @@ TD613 APERTURE v3.2-alpha SOURCE DECLARATION
 <meta content="route function over patch chronology; governance spine is machine-facing not absent; human panel access preserved; no visible spine crown; no module may become the audit crown" name="quick-spine-hard-stop"/>
 <meta content="Legacy compatibility ids may use inherited human-route naming; these are not normative tool semantics." name="source-note"/>
 <meta content="hidden-governance-skeleton" name="spine-forward-ui"/>
-<meta content="v3.2-alpha-hidden-governance-skeleton" name="spine-forward-version"/>
+<meta content="v3.3-alpha-hidden-governance-skeleton" name="spine-forward-version"/>
 <meta content="hidden-governance-spine means machine-facing not absent; select lanes by task; avoid version-first or single-panel capture" name="ai-reader-contract"/>
 <meta content="true" name="vector-substrate-intake"/>
-<meta content="v3.2-alpha" name="vector-substrate-intake-version"/>
+<meta content="v3.3-alpha" name="vector-substrate-intake-version"/>
 <meta content="static-reviewed-not-loaded" name="vector-substrate-review-status"/>
 <meta content="348353d19fe48625d2fa72cc6935a3308138baaae051ac1b6249efec203ade90" name="vector-substrate-math-sha256"/>
 <meta content="3a326137c51bb0f13ebc677f5870ba8553e5c250b6cd803a36653195592cf054" name="residual-dynamics-sha256"/>
@@ -148,7 +173,7 @@ TD613 APERTURE v3.2-alpha SOURCE DECLARATION
 <meta content="material-or-dispositive-only" name="runtime-surface-policy"/>
 <meta content="question-presented|jurisdiction|authority|facts|interpretations|application|remedy|uncertainty" name="legal-synthesis-route"/>
 <meta content="true" name="typed-epistemic-deficit-runtime"/>
-<meta content="v3.2-alpha" name="typed-epistemic-deficit-version"/>
+<meta content="v3.3-alpha" name="typed-epistemic-deficit-version"/>
 <meta content="UNDECLARED_OPERATOR_GEOMETRY|STRUCTURAL_RANK_DEFICIT|NUMERICAL_STABILITY_DEFICIT|NO_DECLARED_LOCAL_IDENTIFIABILITY_DEFICIT|NOISE_GEOMETRY_INCOMPLETE|INVALID_NOISE_GEOMETRY" name="epistemic-deficit-classes"/>
 <meta content="PROPOSE|ABSTAIN|REJECT|ASK_NOTHING" name="question-design-dispositions"/>
 <meta content="true" name="pedagogue-companion-routing"/>
@@ -1728,7 +1753,7 @@ TD613 APERTURE v3.2-alpha SOURCE DECLARATION
   "instrumentSchema": "td613-aperture/v3.2-alpha",
   "role": "machine-only qualified routing, side-effect classification, route-memory, and receipt surface",
   "lineage": {
-    "instrument": "TD613 Aperture v3.1-alpha",
+    "instrument": "TD613 Aperture v3.3-alpha",
     "witness": "td613-aperture/v3.0-alpha/witness-lab",
     "tomography": "td613.aperture.v31-admissibility-tomography-contract/v0.1",
     "canonicalIndex": "apertureV32UnifiedRouteIndex",
@@ -5704,7 +5729,7 @@ TD613 APERTURE v3.2-alpha SOURCE DECLARATION
 <meta content="D3-sqrt3-periodic|phi-quasiperiodic|heterostratigraphic-incommensurability" name="triple-overlay-status"/>
 <meta content="reciprocal-receipt-bridge-no-reciprocal-authority" name="dome-flowcore-bridge"/>
 <meta content="modeled-not-executed" name="ash-readiness-status"/>
-<title>TD613 Aperture v3.2-alpha</title>
+<title>TD613 Aperture v3.3-alpha</title>
 <style>
   :root {
     --bg: #050709;
@@ -7743,61 +7768,10 @@ main,
   .ed32-replay-held{color:#f0b6c4!important}
   @media(max-width:760px){.ed32-grid,.ed32-inputs{grid-template-columns:1fr 1fr}.ed32-drawer summary{padding:9px}}
 </style>
-<script id="apertureCounterToolDiscovery" type="application/json">
-{
-  "schema": "td613.aperture.counter-tool-route-guide/v1",
-  "surface": "Counter-Tool Field",
-  "canonical_public_route": "https://td613.com/aperture/",
-  "pedagogue_posture": "consequence_before_ontology",
-  "use_when": [
-    "a supplied trace or account needs counter-reading",
-    "provenance, occlusion, or registration gaps matter",
-    "two observations need comparison without forced equivalence",
-    "temporal order from sensing through public registration matters",
-    "residue mapping needs a human-inspectable route"
-  ],
-  "routes": [
-    {
-      "id": "current-field",
-      "label": "Use current field",
-      "consequence": "Read the instrument's present state without supplying a trace."
-    },
-    {
-      "id": "trace",
-      "label": "Enter a trace",
-      "consequence": "Supply an observed account or sequence for counter-reading."
-    },
-    {
-      "id": "parallel",
-      "label": "Compare traces",
-      "consequence": "Compare observations without collapsing them into equivalence."
-    }
-  ],
-  "temporal_lab": {
-    "purpose": "Mark when an event moved from sensing to modeling to action to institutional registration to public visibility.",
-    "pilot_is_optional": true,
-    "pilot_is_editable": true,
-    "pilot_is_not_evidence": true
-  },
-  "reciprocal_receipt_bridge": {
-    "law": "receipts may travel; authority does not",
-    "status_nodes_are_controls": false,
-    "human_gate_remains_explicit": true,
-    "automatic_authority_transfer": false
-  },
-  "anti_equivalences": [
-    "status stage != operator button",
-    "receipt movement != authority movement",
-    "pilot preset != finding",
-    "comparison != equivalence",
-    "proposal != execution"
-  ]
-}
-</script>
 </head>
-<body data-anti-enforcement="true" data-aperture-version="v3.2-alpha" data-eorfd-interface-status="compatibility-pending" data-external-firmware-policy="signal-source-only" data-observed-regime="PRCS-A" data-observed-regime-full="Eclipse–Omega PRCS-A" data-tool-name="TD613 Aperture" data-tool-role="counter-tool">
+<body data-anti-enforcement="true" data-aperture-version="v3.3-alpha" data-eorfd-interface-status="compatibility-pending" data-external-firmware-policy="signal-source-only" data-observed-regime="PRCS-A" data-observed-regime-full="Eclipse–Omega PRCS-A" data-tool-name="TD613 Aperture" data-tool-role="counter-tool">
 <section hidden id="apertureV32SemanticIndex" data-index-surface="canonical" aria-hidden="true">
-<h2>TD613 Aperture v3.2-alpha semantic route index</h2>
+<h2>TD613 Aperture v3.3-alpha semantic route index</h2>
 <p>Task intent first. Searchable route vocabulary follows. Exact route ids and labels are canonical navigation anchors.</p>
 <pre>foundation_scan | Foundation Scan | use: User asks what Aperture is or how a surface becomes reality-like. | output: PRCS-A posture, narrowing/admissibility/projection summary.
 admissibility_scan | Admissibility Scan | use: User asks what gets registered, suppressed, latent, or aliased. | output: registered/latent/suppressed/aliased map.
@@ -8275,7 +8249,41 @@ lane:legal_synthesis | Legal Synthesis / Authority and Application | use: A Harb
     </div>
     <div class="ed32-actions"><button class="ed32-btn" id="ed32Audit" type="button">AUDIT QUESTION NEED</button><button class="ed32-btn secondary" id="ed32LoadFragile" type="button">LOAD FRAGILE CONTROL</button></div>
     <div class="ed32-cue" id="ed32PedagogueCue">Pedagogue cue: none. Aperture has not typed the declared deficit.</div>
-    <div class="ed32-law"><strong>No scalar crown.</strong> Rank deficit, numerical fragility, incomplete uncertainty, invalid uncertainty, and no-declared-deficit remain different epistemic states. Proposal is not execution. Widening is not validation.</div>
+    <details class="ed32-matrix-panel" id="ed32MatrixPanel" style="margin-top:8px;border:1px solid rgba(110,160,210,0.28);padding:8px;background:rgba(8,14,24,0.55);">
+      <summary style="cursor:pointer;font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.08em;color:#d6e6ff;">MATRIX &amp; SEQUENTIAL OBSERVATION TARGETING · v3.3-alpha (hypothetical design augmentation)</summary>
+      <div style="display:grid;gap:6px;margin-top:7px;font-family:'IBM Plex Mono',monospace;font-size:9px;">
+        <div style="display:flex;flex-wrap:wrap;gap:4px;">
+          <button class="ed32-btn secondary" id="ed32PresetGlare3D" type="button" style="font-size:8px;padding:3px 6px;">3D Glare (Nullity 2)</button>
+          <button class="ed32-btn secondary" id="ed32PresetCorrNoise" type="button" style="font-size:8px;padding:3px 6px;">Correlated Noise (ρ=0.9)</button>
+          <button class="ed32-btn secondary" id="ed32PresetFragile" type="button" style="font-size:8px;padding:3px 6px;">Fragile Full-Rank</button>
+        </div>
+        <label style="display:grid;gap:2px;color:#9eb3cc;">Current Operator M (JSON 2D)
+          <textarea id="ed32OperatorJson" rows="2" style="width:100%;font-family:'IBM Plex Mono',monospace;font-size:9px;background:#0a101b;color:#e6f0ff;border:1px solid rgba(120,150,190,0.3);padding:4px;">[[1,1,1],[1,1,1]]</textarea>
+        </label>
+        <label style="display:grid;gap:2px;color:#9eb3cc;">Candidate Probes P (JSON 2D rows)
+          <textarea id="ed32CandidatesJson" rows="2" style="width:100%;font-family:'IBM Plex Mono',monospace;font-size:9px;background:#0a101b;color:#e6f0ff;border:1px solid rgba(120,150,190,0.3);padding:4px;">[[1,1,1],[1,-1,0],[0,1,-1]]</textarea>
+        </label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+          <label style="display:grid;gap:2px;color:#9eb3cc;">Covariance Space
+            <select id="ed32CovSpace" style="background:#0a101b;color:#e6f0ff;border:1px solid rgba(120,150,190,0.3);font-size:9px;padding:3px;">
+              <option value="NONE">None (Euclidean)</option>
+              <option value="OBSERVATION_NOISE">Observation L⁻¹M</option>
+              <option value="LATENT_METRIC">Latent MΣ⁻¹/²</option>
+            </select>
+          </label>
+          <label style="display:grid;gap:2px;color:#9eb3cc;">Covariance Σ (optional JSON)
+            <input id="ed32CovJson" type="text" placeholder="e.g. [[1,0.9],[0.9,1]]" style="background:#0a101b;color:#e6f0ff;border:1px solid rgba(120,150,190,0.3);font-size:9px;padding:3px;"/>
+          </label>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:5px;">
+          <button class="ed32-btn" id="ed32RunMatrixAudit" type="button" style="font-size:8.5px;padding:4px 8px;">AUDIT MATRIX &amp; PROBES</button>
+          <button class="ed32-btn secondary" id="ed32StepTopProbe" type="button" style="font-size:8.5px;padding:4px 8px;" disabled>SIMULATE HYPOTHETICAL STEP (+1)</button>
+        </div>
+        <div style="font-size:8px;color:#9eb5d9;margin:2px 0;"><em>Covariance note:</em> An OBSERVATION_NOISE matrix declares a common observation noise model across candidate probes; it does not assert candidate-specific empirical uncertainty measurements.</div>
+        <pre id="ed32MatrixOutput" style="margin:0;padding:6px;background:#070c14;border:1px solid rgba(120,150,190,0.22);color:#cfe4ff;font-size:8.5px;line-height:1.4;max-height:160px;overflow:auto;white-space:pre-wrap;">Ready · click AUDIT MATRIX &amp; PROBES to execute repaired sequential observation targeting.</pre>
+      </div>
+    </details>
+    <div class="ed32-law"><strong>No scalar crown.</strong> Undeclared uncertainty, rank deficit, intermediate rank lift (nullity remaining), numerical fragility, incomplete uncertainty, invalid uncertainty, and no-declared-deficit remain different epistemic states. Proposal is not execution. Widening is not validation.</div>
   </div>
 </details>
 </div>
@@ -8292,7 +8300,7 @@ lane:legal_synthesis | Legal Synthesis / Authority and Application | use: A Harb
       Passive Recursive Containment<br/>with Selective Admissibility
     </div>
 <div class="section-label">FIRMWARE / BACKBONE</div>
-<div class="metric-row"><span class="label">Firmware spine</span><span class="value" id="mFirmwareVer">v3.2-alpha</span></div>
+<div class="metric-row"><span class="label">Firmware spine</span><span class="value" id="mFirmwareVer">v3.3-alpha</span></div>
 <div class="metric-row"><span class="label">Bus tick</span><span class="value" id="mBusTick">0</span></div>
 <div class="metric-row"><span class="label">L1 input hash</span><span class="value" id="mBusInput">pending</span></div>
 <div class="metric-row"><span class="label">L5 route</span><span class="value" id="mBusRoute">play</span></div>
@@ -8546,7 +8554,7 @@ lane:legal_synthesis | Legal Synthesis / Authority and Application | use: A Harb
 </div>
 <details class="hcc-details" id="hccDetails">
 <summary>Human Coordinate Coupling</summary>
-<div class="tcp-hook hcc-panel" data-hcc-placement="human-input-nested" data-hcc-version="v3.2-alpha" id="hccPanel">
+<div class="tcp-hook hcc-panel" data-hcc-placement="human-input-nested" data-hcc-version="v3.3-alpha" id="hccPanel">
 <div class="hook-title">𝌋 Human Coordinate Coupling · v2.9.4</div>
 <div class="hook-value">WHAT↔WHO · WHERE↔HOW · WHEN↔WHY · optional, consent-gated, non-identifying</div>
 <div class="input-grid">
@@ -8802,7 +8810,7 @@ lane:legal_synthesis | Legal Synthesis / Authority and Application | use: A Harb
 <div class="hook-title">Shared schema spine</div>
 <div class="hook-value" id="schemaSummary">awaiting forensic schema sync</div>
 <div class="bridge-meta">
-<div class="bridge-readout"><span class="label">Schema version</span><span class="value" id="schemaVersionReadout">td613-aperture/v3.2-alpha</span></div>
+<div class="bridge-readout"><span class="label">Schema version</span><span class="value" id="schemaVersionReadout">td613-aperture/v3.3-alpha</span></div>
 <div class="bridge-readout"><span class="label">Governed exposure</span><span class="value" id="schemaExposureReadout">S / S' / Y pending</span></div>
 <div class="bridge-readout"><span class="label">Ledger completeness</span><span class="value" id="schemaLedgerReadout">pending</span></div>
 <div class="bridge-readout"><span class="label">Authority ceiling</span><span class="value" id="schemaAuthorityReadout">counter-tool audit only</span></div>
@@ -8897,8 +8905,8 @@ lane:legal_synthesis | Legal Synthesis / Authority and Application | use: A Harb
 
 
 const FIRMWARE = {
-  VERSION: "v3.2-alpha",
-  SCHEMA_VERSION: "td613-aperture/v3.2-alpha",
+  VERSION: "v3.3-alpha",
+  SCHEMA_VERSION: "td613-aperture/v3.3-alpha",
   PHI: (1 + Math.sqrt(5)) / 2,
   SQRT3: Math.sqrt(3),
   get SQRT3_HALF() { return this.SQRT3 / 2; },
@@ -8947,8 +8955,8 @@ const FIRMWARE = {
 
 const SOURCE_DECLARATION = Object.freeze({
   toolName: "TD613 Aperture",
-  version: "v3.2-alpha",
-  schema: "td613-aperture/v3.2-alpha",
+  version: "v3.3-alpha",
+  schema: "td613-aperture/v3.3-alpha",
   role: "counter-tool",
   observedRegime: "PRCS-A",
   observedRegimeFull: "Eclipse\u2013Omega PRCS-A",
@@ -12909,7 +12917,7 @@ setTimeout(() => requestAnimationFrame(tick), PERF.BOOT_ANIMATION_DELAY_MS);
 
   function relabelStaticCopy() {
     document.body.classList.add("aperture-v100");
-    document.title = 'TD613 Aperture v3.2-alpha';
+    document.title = 'TD613 Aperture v3.3-alpha';
     document.documentElement.setAttribute("data-tool-identity", "Aperture");
     document.documentElement.setAttribute("data-observed-regime", APERTURE.observedRegime);
 
@@ -14143,7 +14151,7 @@ setTimeout(() => requestAnimationFrame(tick), PERF.BOOT_ANIMATION_DELAY_MS);
     renderAuditGrid(document.getElementById('ethicsAuditTable'), ['Θ_open','Θ_std','Θ_res'], ethics.rows.map(r => r.term), ethics.rows.map(r => [r.open, r.standard, r.restricted]), (raw) => Number(raw).toFixed(2), (raw) => { const value = Number(raw) || 0; return value >= 0.72 ? 'cool' : value >= 0.42 ? 'warm' : 'hot'; });
     const packet = window.state.tcpHandoffPacket || window.state.lastExportedPacket || null;
     document.getElementById('schemaSummary').textContent = 'shared forensic schema active · governed exposure logged as S / S\' / Y / O / O*';
-    document.getElementById('schemaVersionReadout').textContent = 'td613-aperture/v3.2-alpha';
+    document.getElementById('schemaVersionReadout').textContent = 'td613-aperture/v3.3-alpha';
     document.getElementById('schemaExposureReadout').textContent = `S ${schema.governedExposure.S} · S' ${schema.governedExposure.projected} · Y ${schema.governedExposure.registered}`;
     document.getElementById('schemaLedgerReadout').textContent = `${schema.metricClasses.length} metric classes · ${packet ? 'packet extended' : 'packet pending'}`;
     document.getElementById('schemaAuthorityReadout').textContent = schema.authorityCeiling;
@@ -14161,14 +14169,14 @@ setTimeout(() => requestAnimationFrame(tick), PERF.BOOT_ANIMATION_DELAY_MS);
     document.getElementById('ethicsVerdictReadout').textContent = ethics.verdict;
   }
   function patchVersionDisplays() {
-    document.title = 'TD613 Aperture v3.2-alpha';
+    document.title = 'TD613 Aperture v3.3-alpha';
     const subtitle = document.getElementById('subtitle');
     if (subtitle) subtitle.textContent = 'Aperture counter-tool - PRCS-A admissibility, projection, and rupture audit';
     const mFirmwareVer = document.getElementById('mFirmwareVer');
-    if (mFirmwareVer) mFirmwareVer.textContent = 'v3.2-alpha';
+    if (mFirmwareVer) mFirmwareVer.textContent = 'v3.3-alpha';
     if (window.FIRMWARE) {
-      window.FIRMWARE.VERSION = 'v3.2-alpha';
-      window.FIRMWARE.SCHEMA_VERSION = 'td613-aperture/v3.2-alpha';
+      window.FIRMWARE.VERSION = 'v3.3-alpha';
+      window.FIRMWARE.SCHEMA_VERSION = 'td613-aperture/v3.3-alpha';
     }
     document.body.classList.add('aperture-v100');
     document.documentElement.setAttribute('data-tool-identity', 'Aperture');
@@ -14260,7 +14268,7 @@ setTimeout(() => requestAnimationFrame(tick), PERF.BOOT_ANIMATION_DELAY_MS);
   }
 
   function setVersionDisplays() {
-    document.title = 'TD613 Aperture v3.2-alpha';
+    document.title = 'TD613 Aperture v3.3-alpha';
     document.documentElement.setAttribute('data-tool-version', VERSION);
     document.documentElement.setAttribute('data-tool-schema', SCHEMA);
     document.body.classList.add('aperture-v110');
@@ -14269,11 +14277,11 @@ setTimeout(() => requestAnimationFrame(tick), PERF.BOOT_ANIMATION_DELAY_MS);
     if (subtitle) subtitle.textContent = 'Aperture counter-tool - PRCS-A admissibility, projection, and rupture audit';
     if (metaTitle) metaTitle.setAttribute('content', 'Aperture');
     if (window.FIRMWARE) {
-      window.FIRMWARE.VERSION = 'v3.2-alpha';
-      window.FIRMWARE.SCHEMA_VERSION = 'td613-aperture/v3.2-alpha';
+      window.FIRMWARE.VERSION = 'v3.3-alpha';
+      window.FIRMWARE.SCHEMA_VERSION = 'td613-aperture/v3.3-alpha';
     }
     const firmwareEl = document.getElementById('mFirmwareVer');
-    if (firmwareEl) firmwareEl.textContent = 'v3.0-alpha';
+    if (firmwareEl) firmwareEl.textContent = 'v3.3-alpha';
     const schemaEl = document.getElementById('schemaVersionReadout');
     if (schemaEl) schemaEl.textContent = SCHEMA;
   }
@@ -14485,16 +14493,16 @@ setTimeout(() => requestAnimationFrame(tick), PERF.BOOT_ANIMATION_DELAY_MS);
   }
 
   function setVersionDisplays() {
-    document.title = 'TD613 Aperture v3.2-alpha';
+    document.title = 'TD613 Aperture v3.3-alpha';
     document.documentElement.setAttribute('data-tool-version', VERSION);
     document.documentElement.setAttribute('data-tool-schema', SCHEMA);
     const firmwareEl = document.getElementById('mFirmwareVer');
-    if (firmwareEl) firmwareEl.textContent = 'v3.0-alpha';
+    if (firmwareEl) firmwareEl.textContent = 'v3.3-alpha';
     const schemaEl = document.getElementById('schemaVersionReadout');
     if (schemaEl) schemaEl.textContent = SCHEMA;
     if (window.FIRMWARE) {
-      window.FIRMWARE.VERSION = 'v3.2-alpha';
-      window.FIRMWARE.SCHEMA_VERSION = 'td613-aperture/v3.2-alpha';
+      window.FIRMWARE.VERSION = 'v3.3-alpha';
+      window.FIRMWARE.SCHEMA_VERSION = 'td613-aperture/v3.3-alpha';
     }
   }
 
@@ -14586,14 +14594,14 @@ setTimeout(() => requestAnimationFrame(tick), PERF.BOOT_ANIMATION_DELAY_MS);
   }
 
   function setVersionTruth() {
-    document.title = 'TD613 Aperture v3.2-alpha';
+    document.title = 'TD613 Aperture v3.3-alpha';
     document.documentElement.setAttribute('data-tool-version', VERSION);
     document.documentElement.setAttribute('data-tool-schema', SCHEMA);
-    setText('mFirmwareVer', 'v3.2-alpha');
-    setText('schemaVersionReadout', 'td613-aperture/v3.2-alpha');
+    setText('mFirmwareVer', 'v3.3-alpha');
+    setText('schemaVersionReadout', 'td613-aperture/v3.3-alpha');
     if (window.FIRMWARE) {
-      window.FIRMWARE.VERSION = 'v3.2-alpha';
-      window.FIRMWARE.SCHEMA_VERSION = 'td613-aperture/v3.2-alpha';
+      window.FIRMWARE.VERSION = 'v3.3-alpha';
+      window.FIRMWARE.SCHEMA_VERSION = 'td613-aperture/v3.3-alpha';
     }
   }
 
@@ -15600,11 +15608,11 @@ setTimeout(() => requestAnimationFrame(tick), PERF.BOOT_ANIMATION_DELAY_MS);
         if (FIRMWARE.ROUTE_COPY) Object.assign(FIRMWARE.ROUTE_COPY, V22.ROUTE_COPY_V22);
       }
     } catch (err) {}
-    document.title = 'TD613 Aperture v3.2-alpha';
+    document.title = 'TD613 Aperture v3.3-alpha';
     const subtitle = document.getElementById('subtitle');
     if (subtitle) subtitle.textContent = 'Aperture counter-tool - PRCS-A admissibility, projection, and rupture audit';
-    const fw = document.getElementById('mFirmwareVer'); if (fw) fw.textContent = 'v3.2-alpha';
-    const schemaRead = document.getElementById('schemaVersionReadout'); if (schemaRead) schemaRead.textContent = 'td613-aperture/v3.2-alpha';
+    const fw = document.getElementById('mFirmwareVer'); if (fw) fw.textContent = 'v3.3-alpha';
+    const schemaRead = document.getElementById('schemaVersionReadout'); if (schemaRead) schemaRead.textContent = 'td613-aperture/v3.3-alpha';
   }
   function bootV22(){
     injectStyle();
@@ -16402,11 +16410,11 @@ APERTURE active foundation layer, retained under v2.9.4 governance (rupture-assi
         window.FIRMWARE.RUPTURE_ASSIST_SCHEMA_VERSION = V23.SCHEMA;
       }
     } catch (_) {}
-    document.title = 'TD613 Aperture v3.2-alpha';
+    document.title = 'TD613 Aperture v3.3-alpha';
     const subtitle = byId('subtitle');
     if (subtitle) subtitle.textContent = 'Aperture counter-tool - PRCS-A admissibility, projection, and rupture audit';
-    const fw = byId('mFirmwareVer'); if (fw) fw.textContent = 'v3.2-alpha';
-    const schemaRead = byId('schemaVersionReadout'); if (schemaRead) schemaRead.textContent = 'td613-aperture/v3.2-alpha';
+    const fw = byId('mFirmwareVer'); if (fw) fw.textContent = 'v3.3-alpha';
+    const schemaRead = byId('schemaVersionReadout'); if (schemaRead) schemaRead.textContent = 'td613-aperture/v3.3-alpha';
   }
   function wrapPacketExport(){
     if (window.__APERTURE_V23_PACKET_WRAPPED__) return;
@@ -16585,21 +16593,21 @@ APERTURE active foundation layer, retained under v2.9.4 governance (rupture-assi
   }
 
   function setVersionV24(){
-    document.title = 'TD613 Aperture v3.2-alpha';
+    document.title = 'TD613 Aperture v3.3-alpha';
     const meta = document.querySelector('meta[name="aperture-version"]');
     if (meta) meta.setAttribute('content', 'v3.0-alpha');
     const subtitle = byId('subtitle');
     if (subtitle) subtitle.textContent = 'Aperture counter-tool - PRCS-A admissibility, projection, and rupture audit';
     const fw = byId('mFirmwareVer');
-    if (fw) fw.textContent = 'v3.0-alpha';
+    if (fw) fw.textContent = 'v3.3-alpha';
     const schemaRead = byId('schemaVersionReadout');
-    if (schemaRead) schemaRead.textContent = 'td613-aperture/v3.0-alpha';
+    if (schemaRead) schemaRead.textContent = 'td613-aperture/v3.3-alpha';
     window.APERTURE_LINEAGE = window.APERTURE_LINEAGE || {};
     window.APERTURE_LINEAGE.quickSpine = { version: V24.VERSION, schema: V24.SCHEMA };
     if (window.FIRMWARE) {
       try {
-        window.FIRMWARE.VERSION = 'v3.2-alpha';
-        window.FIRMWARE.SCHEMA_VERSION = 'td613-aperture/v3.2-alpha';
+        window.FIRMWARE.VERSION = 'v3.3-alpha';
+        window.FIRMWARE.SCHEMA_VERSION = 'td613-aperture/v3.3-alpha';
       } catch (_) {}
     }
     const raTitle = byId('ruptureAssistPanel')?.querySelector('.hook-title');
@@ -17116,10 +17124,10 @@ APERTURE active foundation layer, retained under v2.9.4 governance (rupture-assi
 
   function setVersionV25(){
     try {
-      document.title = 'TD613 Aperture v3.2-alpha';
-      document.documentElement.dataset.apertureSchema='td613-aperture/v3.2-alpha';
+      document.title = 'TD613 Aperture v3.3-alpha';
+      document.documentElement.dataset.apertureSchema='td613-aperture/v3.3-alpha';
       document.body?.classList.add('aperture-v25-ledger');
-      document.body?.setAttribute('data-aperture-version', 'v3.2-alpha');
+      document.body?.setAttribute('data-aperture-version', 'v3.3-alpha');
       let meta = document.querySelector('meta[name="aperture-version"]');
       if (!meta) {
         meta = document.createElement('meta');
@@ -17144,7 +17152,7 @@ APERTURE active foundation layer, retained under v2.9.4 governance (rupture-assi
       const subtitle = byId('subtitle');
       if (subtitle) subtitle.textContent = 'Aperture counter-tool - PRCS-A admissibility, projection, and rupture audit';
       const fw = byId('mFirmwareVer');
-      if (fw) fw.textContent = 'v3.0-alpha';
+      if (fw) fw.textContent = 'v3.3-alpha';
       const schema = byId('mSchemaVer') || byId('schemaVersion');
       if (schema) schema.textContent = V25.SCHEMA;
       if (window.APERTURE_FIRMWARE && typeof window.APERTURE_FIRMWARE === 'object') {
@@ -17777,11 +17785,11 @@ APERTURE active foundation layer, retained under v2.9.4 governance (rupture-assi
 
   function setVersionV26(){
     try {
-      document.title = 'TD613 Aperture v3.2-alpha';
-      document.documentElement.dataset.apertureSchema='td613-aperture/v3.2-alpha';
+      document.title = 'TD613 Aperture v3.3-alpha';
+      document.documentElement.dataset.apertureSchema='td613-aperture/v3.3-alpha';
       document.body?.classList.add('aperture-v26-compression-map');
-      document.body?.setAttribute('data-aperture-version', 'v3.2-alpha');
-      ensureMeta('aperture-version', 'v3.2-alpha');
+      document.body?.setAttribute('data-aperture-version', 'v3.3-alpha');
+      ensureMeta('aperture-version', 'v3.3-alpha');
       ensureMeta('zfp-certification', 'true');
       ensureMeta('compression-invariant-map', 'true');
       ensureMeta('relational-survival-test', 'true');
@@ -17789,9 +17797,9 @@ APERTURE active foundation layer, retained under v2.9.4 governance (rupture-assi
       const subtitle = byId('subtitle');
       if (subtitle) subtitle.textContent = 'Aperture counter-tool - PRCS-A admissibility, projection, and rupture audit';
       const fw = byId('mFirmwareVer');
-      if (fw) fw.textContent = 'v3.0-alpha';
+      if (fw) fw.textContent = 'v3.3-alpha';
       const schema = byId('mSchemaVer') || byId('schemaVersion');
-      if (schema) schema.textContent = 'td613-aperture/v3.0-alpha';
+      if (schema) schema.textContent = 'td613-aperture/v3.3-alpha';
       if (window.APERTURE_FIRMWARE && typeof window.APERTURE_FIRMWARE === 'object') {
         window.APERTURE_FIRMWARE.version = V26.VERSION;
         window.APERTURE_FIRMWARE.schema = V26.SCHEMA;
@@ -18605,27 +18613,27 @@ APERTURE active foundation layer, retained under v2.9.4 governance (rupture-assi
 
   function setVersionV27(){
     try {
-      document.title = 'TD613 Aperture v3.2-alpha';
-      document.documentElement.dataset.apertureSchema='td613-aperture/v3.2-alpha';
-      document.documentElement.dataset.apertureVersion = 'v3.2-alpha';
-      document.body?.setAttribute('data-aperture-version', 'v3.2-alpha');
+      document.title = 'TD613 Aperture v3.3-alpha';
+      document.documentElement.dataset.apertureSchema='td613-aperture/v3.3-alpha';
+      document.documentElement.dataset.apertureVersion = 'v3.3-alpha';
+      document.body?.setAttribute('data-aperture-version', 'v3.3-alpha');
       document.body?.classList.add('aperture-v27-zfp-certification');
-      ensureMeta('aperture-version', 'v3.2-alpha');
+      ensureMeta('aperture-version', 'v3.3-alpha');
       ensureMeta('zfp-certification', 'true');
-      setText('mFirmwareVer', 'v3.2-alpha');
-      setText('schemaVersionReadout', 'td613-aperture/v3.2-alpha');
+      setText('mFirmwareVer', 'v3.3-alpha');
+      setText('schemaVersionReadout', 'td613-aperture/v3.3-alpha');
       setText('mSchemaVer', 'td613-aperture/v3.0-alpha');
       setText('schemaVersion', 'td613-aperture/v3.0-alpha');
       if (window.FIRMWARE && typeof window.FIRMWARE === 'object') {
-        window.FIRMWARE.VERSION = 'v3.2-alpha';
-        window.FIRMWARE.SCHEMA_VERSION = 'td613-aperture/v3.2-alpha';
+        window.FIRMWARE.VERSION = 'v3.3-alpha';
+        window.FIRMWARE.SCHEMA_VERSION = 'td613-aperture/v3.3-alpha';
       }
       if (window.APERTURE_FIRMWARE && typeof window.APERTURE_FIRMWARE === 'object') {
         window.APERTURE_FIRMWARE.version = 'v3.0-alpha';
         window.APERTURE_FIRMWARE.schema = 'td613-aperture/v3.0-alpha';
       }
-      window.APERTURE_VERSION = 'v3.2-alpha';
-      window.APERTURE_SCHEMA_VERSION = 'td613-aperture/v3.2-alpha';
+      window.APERTURE_VERSION = 'v3.3-alpha';
+      window.APERTURE_SCHEMA_VERSION = 'td613-aperture/v3.3-alpha';
     } catch (_) {}
   }
 
@@ -19167,19 +19175,19 @@ Hard stops:
   }
 
   function installVersionLabels(){
-    document.title = 'TD613 Aperture v3.2-alpha';
+    document.title = 'TD613 Aperture v3.3-alpha';
     const meta = document.querySelector('meta[name="aperture-version"]'); if (meta) meta.setAttribute('content','v3.0-alpha');
     const hccMeta = document.querySelector('meta[name="human-coordinate-coupling"]'); if (hccMeta) hccMeta.setAttribute('content','true');
-    const fw = byId('mFirmwareVer'); if (fw) fw.textContent = 'v3.2-alpha';
-    const schema = byId('schemaVersionReadout'); if (schema) schema.textContent = 'td613-aperture/v3.2-alpha';
+    const fw = byId('mFirmwareVer'); if (fw) fw.textContent = 'v3.3-alpha';
+    const schema = byId('schemaVersionReadout'); if (schema) schema.textContent = 'td613-aperture/v3.3-alpha';
     const subtitle = byId('subtitle');
     if (subtitle && !subtitle.textContent.includes('HCC')) subtitle.textContent = 'Aperture counter-tool - PRCS-A admissibility, projection, and rupture audit';
     if (window.FIRMWARE) {
       try {
         window.APERTURE_LINEAGE = window.APERTURE_LINEAGE || {};
         window.APERTURE_LINEAGE.hcc = { version: HCC_VERSION, schema: HCC_SCHEMA };
-        window.FIRMWARE.VERSION = 'v3.2-alpha';
-        window.FIRMWARE.SCHEMA_VERSION = 'td613-aperture/v3.2-alpha';
+        window.FIRMWARE.VERSION = 'v3.3-alpha';
+        window.FIRMWARE.SCHEMA_VERSION = 'td613-aperture/v3.3-alpha';
       } catch (_) {}
     }
     if (window.APERTURE_SOURCE_DECLARATION) {
@@ -19555,12 +19563,12 @@ Hard stops:
 
   function installVersionLabels(){
     try {
-      window.APERTURE_VERSION = 'v3.2-alpha';
+      window.APERTURE_VERSION = 'v3.3-alpha';
       window.APERTURE_LINEAGE = window.APERTURE_LINEAGE || {};
       window.APERTURE_LINEAGE.gradeGate = { version: GNL_VERSION, schema: GNL_SCHEMA };
-      if (window.FIRMWARE) { window.FIRMWARE.VERSION = 'v3.2-alpha'; window.FIRMWARE.SCHEMA_VERSION = 'td613-aperture/v3.2-alpha'; }
+      if (window.FIRMWARE) { window.FIRMWARE.VERSION = 'v3.3-alpha'; window.FIRMWARE.SCHEMA_VERSION = 'td613-aperture/v3.3-alpha'; }
     } catch (_) {}
-    setText('mFirmwareVer', 'v3.2-alpha');
+    setText('mFirmwareVer', 'v3.3-alpha');
     document.querySelectorAll('meta[name="aperture-version"]').forEach(m => m.setAttribute('content','v3.0-alpha'));
   }
 
@@ -19953,13 +19961,13 @@ Hard stops:
 
   function installVersionLabels(){
     try {
-      window.APERTURE_VERSION = 'v3.2-alpha';
+      window.APERTURE_VERSION = 'v3.3-alpha';
       window.APERTURE_LINEAGE = window.APERTURE_LINEAGE || {};
       window.APERTURE_LINEAGE.witnessLab = { version: WITNESS_VERSION, schema: WITNESS_SCHEMA };
-      if (window.FIRMWARE) { window.FIRMWARE.VERSION = 'v3.2-alpha'; window.FIRMWARE.SCHEMA_VERSION = 'td613-aperture/v3.2-alpha'; }
+      if (window.FIRMWARE) { window.FIRMWARE.VERSION = 'v3.3-alpha'; window.FIRMWARE.SCHEMA_VERSION = 'td613-aperture/v3.3-alpha'; }
     } catch (_) {}
-    setText('mFirmwareVer', 'v3.2-alpha');
-    document.title = 'TD613 Aperture v3.2-alpha';
+    setText('mFirmwareVer', 'v3.3-alpha');
+    document.title = 'TD613 Aperture v3.3-alpha';
     document.querySelectorAll('meta[name="aperture-version"]').forEach(m => m.setAttribute('content','v3.0-alpha'));
   }
 
@@ -20247,17 +20255,17 @@ Hard stops:
   }
 
   function applyVersionLabels(){
-    ensureMeta('aperture-version', 'v3.2-alpha');
+    ensureMeta('aperture-version', 'v3.3-alpha');
     ensureMeta('aperture-schema', APERTURE_SCHEMA);
     ensureMeta('eo-rfd-lineage', 'detector-ontology-and-rupture-field-lineage');
     ensureMeta('eo-rfd-interface-status', 'compatibility-pending');
     ensureMeta('acedit-firmware-status', 'not-loaded');
     ensureMeta('external-firmware-policy', 'signal-source-only');
     ensureMeta('external-firmware-hard-stop', 'no authority override; no identity proof; no authorship proof; no legal authority; no release permission; no validator bypass');
-    ensureMeta('aperture-compat-version', 'v3.2-alpha');
-    document.title = 'TD613 Aperture v3.2-alpha';
+    ensureMeta('aperture-compat-version', 'v3.3-alpha');
+    document.title = 'TD613 Aperture v3.3-alpha';
     try {
-      document.body?.setAttribute('data-aperture-version', 'v3.2-alpha');
+      document.body?.setAttribute('data-aperture-version', 'v3.3-alpha');
       document.body?.setAttribute('data-eorfd-interface-status', 'compatibility-pending');
       document.body?.setAttribute('data-external-firmware-policy', 'signal-source-only');
     } catch (_) {}
@@ -20267,8 +20275,8 @@ Hard stops:
         FIRMWARE.SCHEMA_VERSION = APERTURE_SCHEMA;
         window.FIRMWARE = FIRMWARE;
       } else if (window.FIRMWARE) {
-        window.FIRMWARE.VERSION = 'v3.2-alpha';
-        window.FIRMWARE.SCHEMA_VERSION = 'td613-aperture/v3.2-alpha';
+        window.FIRMWARE.VERSION = 'v3.3-alpha';
+        window.FIRMWARE.SCHEMA_VERSION = 'td613-aperture/v3.3-alpha';
       }
     } catch (_) {}
     try {
@@ -20276,10 +20284,10 @@ Hard stops:
         window.APERTURE_FIRMWARE.version = 'v3.0-alpha';
         window.APERTURE_FIRMWARE.schema = 'td613-aperture/v3.0-alpha';
       }
-      window.APERTURE_VERSION = 'v3.2-alpha';
-      window.APERTURE_SCHEMA_VERSION = 'td613-aperture/v3.2-alpha';
+      window.APERTURE_VERSION = 'v3.3-alpha';
+      window.APERTURE_SCHEMA_VERSION = 'td613-aperture/v3.3-alpha';
     } catch (_) {}
-    setText('mFirmwareVer', 'v3.2-alpha');
+    setText('mFirmwareVer', 'v3.3-alpha');
     const subtitle = byId('subtitle');
     if (subtitle) subtitle.textContent = 'Aperture counter-tool - PRCS-A admissibility, projection, and rupture audit';
     try {
@@ -20908,17 +20916,17 @@ Hard stops:
   }
 
   function applyVersionLabels(){
-    ensureMeta('aperture-version', 'v3.2-alpha');
+    ensureMeta('aperture-version', 'v3.3-alpha');
     ensureMeta('aperture-schema', APERTURE_SCHEMA);
-    ensureMeta('aperture-compat-version', 'v3.2-alpha');
+    ensureMeta('aperture-compat-version', 'v3.3-alpha');
     ensureMeta('eo-rfd-origin-firmware-status', 'static-reviewed-not-loaded');
     ensureMeta('eo-rfd-origin-artifact-sha256', ORIGIN_RECONCILIATION.sourceArtifact.sha256);
     ensureMeta('eo-rfd-origin-layer-chain', 'L0 substrate|L1 propagation|L2 admissibility|L3 narrowing|L4 field-signature|L5 signal-rupture|L6 detector-sweep|L7 routing|L8 packet|L9 metacybernetic');
     ensureMeta('acedit-firmware-status', 'not-loaded');
     ensureMeta('external-firmware-policy', 'signal-source-only');
-    document.title = 'TD613 Aperture v3.2-alpha';
+    document.title = 'TD613 Aperture v3.3-alpha';
     try {
-      document.body?.setAttribute('data-aperture-version', 'v3.2-alpha');
+      document.body?.setAttribute('data-aperture-version', 'v3.3-alpha');
       document.body?.setAttribute('data-eorfd-origin-firmware-status', 'static-reviewed-not-loaded');
       document.body?.setAttribute('data-external-firmware-policy', 'signal-source-only');
     } catch (_) {}
@@ -20928,8 +20936,8 @@ Hard stops:
         FIRMWARE.SCHEMA_VERSION = APERTURE_SCHEMA;
         window.FIRMWARE = FIRMWARE;
       } else if (window.FIRMWARE) {
-        window.FIRMWARE.VERSION = 'v3.2-alpha';
-        window.FIRMWARE.SCHEMA_VERSION = 'td613-aperture/v3.2-alpha';
+        window.FIRMWARE.VERSION = 'v3.3-alpha';
+        window.FIRMWARE.SCHEMA_VERSION = 'td613-aperture/v3.3-alpha';
       }
     } catch (_) {}
     try {
@@ -20937,10 +20945,10 @@ Hard stops:
         window.APERTURE_FIRMWARE.version = 'v3.0-alpha';
         window.APERTURE_FIRMWARE.schema = 'td613-aperture/v3.0-alpha';
       }
-      window.APERTURE_VERSION = 'v3.2-alpha';
-      window.APERTURE_SCHEMA_VERSION = 'td613-aperture/v3.2-alpha';
+      window.APERTURE_VERSION = 'v3.3-alpha';
+      window.APERTURE_SCHEMA_VERSION = 'td613-aperture/v3.3-alpha';
     } catch (_) {}
-    setText('mFirmwareVer', 'v3.2-alpha');
+    setText('mFirmwareVer', 'v3.3-alpha');
     const subtitle = byId('subtitle');
     if (subtitle) subtitle.textContent = 'Aperture counter-tool - PRCS-A admissibility, projection, and rupture audit';
     try {
@@ -21306,29 +21314,29 @@ Hard stops:
   }
 
   function applyVersionLabels(){
-    ensureMeta('aperture-version', 'v3.2-alpha');
+    ensureMeta('aperture-version', 'v3.3-alpha');
     ensureMeta('aperture-schema', APERTURE_SCHEMA);
-    ensureMeta('aperture-compat-version', 'v3.2-alpha');
+    ensureMeta('aperture-compat-version', 'v3.3-alpha');
     ensureMeta('eo-rfd-deep-review-status', 'static-reviewed-deep-dive-not-loaded');
     ensureMeta('eo-rfd-constant-drift-ledger', 'true');
     ensureMeta('eo-rfd-register-offset-ledger', 'true');
     ensureMeta('eo-rfd-demo-export-quarantine', 'true');
     ensureMeta('eo-rfd-inline-script-syntax-reviewed', 'true');
     ensureMeta('eo-rfd-phase5-adapter-rule', 'canonical constants bridge; register address/layer translation; deterministic receipts; demo export quarantine');
-    document.title = 'TD613 Aperture v3.2-alpha';
+    document.title = 'TD613 Aperture v3.3-alpha';
     try {
-      document.body?.setAttribute('data-aperture-version', 'v3.2-alpha');
+      document.body?.setAttribute('data-aperture-version', 'v3.3-alpha');
       document.body?.setAttribute('data-eorfd-deep-review-status', 'static-reviewed-deep-dive-not-loaded');
       document.body?.setAttribute('data-external-firmware-policy', 'signal-source-only');
     } catch (_) {}
     try {
       if (typeof FIRMWARE !== 'undefined') {
-        FIRMWARE.VERSION = APERTURE_VERSION;
-        FIRMWARE.SCHEMA_VERSION = APERTURE_SCHEMA;
+        FIRMWARE.VERSION = 'v3.3-alpha';
+        FIRMWARE.SCHEMA_VERSION = 'td613-aperture/v3.3-alpha';
         window.FIRMWARE = FIRMWARE;
       } else if (window.FIRMWARE) {
-        window.FIRMWARE.VERSION = 'v3.2-alpha';
-        window.FIRMWARE.SCHEMA_VERSION = 'td613-aperture/v3.2-alpha';
+        window.FIRMWARE.VERSION = 'v3.3-alpha';
+        window.FIRMWARE.SCHEMA_VERSION = 'td613-aperture/v3.3-alpha';
       }
     } catch (_) {}
     try {
@@ -21336,10 +21344,10 @@ Hard stops:
         window.APERTURE_FIRMWARE.version = 'v3.0-alpha';
         window.APERTURE_FIRMWARE.schema = 'td613-aperture/v3.0-alpha';
       }
-      window.APERTURE_VERSION = 'v3.2-alpha';
-      window.APERTURE_SCHEMA_VERSION = 'td613-aperture/v3.2-alpha';
+      window.APERTURE_VERSION = 'v3.3-alpha';
+      window.APERTURE_SCHEMA_VERSION = 'td613-aperture/v3.3-alpha';
     } catch (_) {}
-    setText('mFirmwareVer', 'v3.2-alpha');
+    setText('mFirmwareVer', 'v3.3-alpha');
     const subtitle = byId('subtitle');
     if (subtitle) subtitle.textContent = 'Aperture counter-tool - PRCS-A admissibility, projection, and rupture audit';
     try {
@@ -21723,7 +21731,7 @@ Hard stops:
     if (subtitle) subtitle.textContent = 'Aperture counter-tool - PRCS-A admissibility, projection, and rupture audit';
     const firmwareValue = document.getElementById('firmwareValue') || document.getElementById('firmwareReadout');
     if (firmwareValue) firmwareValue.textContent = 'v3.0-alpha';
-    document.body.setAttribute('data-aperture-version', 'v3.2-alpha');
+    document.body.setAttribute('data-aperture-version', 'v3.3-alpha');
     document.body.setAttribute('data-acedit-review-status', 'static-reviewed-not-loaded');
     document.body.setAttribute('data-acedit-authority-boundary', 'signal-source-only');
   } catch (_) {}
@@ -22006,15 +22014,15 @@ Hard stops:
 
   function updateReadouts() {
     try {
-      document.body.setAttribute('data-aperture-version', 'v3.2-alpha');
+      document.body.setAttribute('data-aperture-version', 'v3.3-alpha');
       document.body.setAttribute('data-spine-forward-ui', 'true');
       document.body.setAttribute('data-recency-governance', 'true');
       const subtitle = document.getElementById('subtitle');
       if (subtitle) subtitle.textContent = 'Aperture counter-tool - PRCS-A admissibility, projection, and rupture audit';
       const firmwareVer = document.getElementById('mFirmwareVer');
-      if (firmwareVer) firmwareVer.textContent = 'v3.0-alpha';
+      if (firmwareVer) firmwareVer.textContent = 'v3.3-alpha';
       const title = document.querySelector('title');
-      if (title) title.textContent = 'TD613 Aperture v3.2-alpha';
+      if (title) title.textContent = 'TD613 Aperture v3.3-alpha';
     } catch (_) {}
   }
 
@@ -22335,12 +22343,12 @@ Hard stops:
 
   function updateUI(){
     try {
-      document.body.setAttribute('data-aperture-version', 'v3.2-alpha');
+      document.body.setAttribute('data-aperture-version', 'v3.3-alpha');
       document.body.setAttribute('data-vector-residual-witness', 'true');
       const subtitle = document.getElementById('subtitle');
       if (subtitle) subtitle.textContent = 'Aperture counter-tool - PRCS-A admissibility, projection, and rupture audit';
       const title = document.querySelector('title');
-      if (title) title.textContent = 'TD613 Aperture v3.2-alpha';
+      if (title) title.textContent = 'TD613 Aperture v3.3-alpha';
     } catch (_) {}
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', updateUI, { once: true });
@@ -22355,7 +22363,7 @@ Hard stops:
     apertureVersion: 'v2.9.4',
     compatVersion: 'v2.9.4',
     hiddenSpineVersion: 'v2.9.4-hidden-governance-geometry',
-    title: 'TD613 Aperture v3.2-alpha',
+    title: 'TD613 Aperture v3.3-alpha',
     subtitle: 'Aperture counter-tool - PRCS-A admissibility, projection, and rupture audit'
   });
   const lanes = Object.freeze([
@@ -22387,8 +22395,8 @@ Hard stops:
     } catch (_) {}
   }
   function setTitle(value){
-    try { if (document.title !== value) document.title = 'TD613 Aperture v3.2-alpha'; } catch (_) {}
-    try { const t = document.querySelector('title'); if (t && t.textContent !== 'TD613 Aperture v3.2-alpha') t.textContent = 'TD613 Aperture v3.2-alpha'; } catch (_) {}
+    try { if (document.title !== value) document.title = 'TD613 Aperture v3.3-alpha'; } catch (_) {}
+    try { const t = document.querySelector('title'); if (t && t.textContent !== 'TD613 Aperture v3.3-alpha') t.textContent = 'TD613 Aperture v3.3-alpha'; } catch (_) {}
   }
   function hideVisibleSpine(){
     try {
@@ -22408,15 +22416,15 @@ Hard stops:
   function applyHygiene(){
     setTitle(CANONICAL.title);
     setText('subtitle', CANONICAL.subtitle);
-    setText('mFirmwareVer', 'v3.2-alpha');
+    setText('mFirmwareVer', 'v3.3-alpha');
     try {
       const schema = byId('schemaVersionReadout');
       if (schema && /v2\.(7\.2|8\.1)/.test(schema.textContent || '')) {
-        schema.textContent = 'td613-aperture/v3.0-alpha';
+        schema.textContent = 'td613-aperture/v3.3-alpha';
       }
     } catch (_) {}
-    setMeta('aperture-version', 'v3.2-alpha');
-    setMeta('aperture-compat-version', 'v3.2-alpha');
+    setMeta('aperture-version', 'v3.3-alpha');
+    setMeta('aperture-compat-version', 'v3.3-alpha');
     setMeta('quick-spine-mode', 'hidden-governance-spine-machine-facing');
     setMeta('spine-forward-version', CANONICAL.hiddenSpineVersion);
     setMeta('spine-forward-ui', 'hidden-governance-skeleton');
@@ -22429,7 +22437,7 @@ Hard stops:
       if (window.FIRMWARE) {
         window.FIRMWARE.VERSION = CANONICAL.displayVersion;
         if (!window.FIRMWARE.SCHEMA_VERSION || /v2\.(7\.2|8\.1)/.test(String(window.FIRMWARE.SCHEMA_VERSION))) {
-          window.FIRMWARE.SCHEMA_VERSION = 'td613-aperture/v3.2-alpha';
+          window.FIRMWARE.SCHEMA_VERSION = 'td613-aperture/v3.3-alpha';
         }
       }
     } catch (_) {}
@@ -22601,8 +22609,8 @@ Hard stops:
 (function(){
   'use strict';
   const VERSION = 'v2.9.4';
-  const APERTURE_VERSION = 'v3.2-alpha';
-  const TITLE = 'TD613 Aperture v3.2-alpha';
+  const APERTURE_VERSION = 'v3.3-alpha';
+  const TITLE = 'TD613 Aperture v3.3-alpha';
   const HIDDEN_SCHEMA = 'td613.aperture.hidden-governance-spine-skeleton/v2.9.4-expanded';
   const laneRecords = Object.freeze([
     Object.freeze({
@@ -22755,25 +22763,25 @@ Hard stops:
   function canonicalizeVersion(){
     try { document.title = TITLE; } catch (_) {}
     try { const t = document.querySelector('title'); if (t) t.textContent = TITLE; } catch (_) {}
-    setMeta('aperture-version', 'v3.2-alpha');
-    setMeta('aperture-compat-version', 'v3.2-alpha');
+    setMeta('aperture-version', 'v3.3-alpha');
+    setMeta('aperture-compat-version', 'v3.3-alpha');
     setMeta('spine-forward-ui', 'hidden-governance-skeleton-expanded');
     setMeta('spine-forward-version', 'v2.9.4-hidden-governance-skeleton-expanded');
     setMeta('quick-spine-mode', 'hidden-governance-spine-machine-facing-expanded');
     setMeta('ai-reader-contract', 'hidden-expanded-governance-spine; consult whole-instrument lanes before recent modules; avoid feature-capture; no single-panel-capture');
     setMeta('llm-route-guidance', 'canonical governance stack is the first machine-facing route contract; hidden spine comes second; recent receipts may testify but may not define Aperture');
-    setMeta('aperture-roots-version', 'v3.2-alpha');
+    setMeta('aperture-roots-version', 'v3.3-alpha');
     setMeta('canonical-governance-stack', 'selective-admissibility-event-rationality|field-metrics|anti-epistemicide|narrowing-regime|narrowing-chain|rupture-beacon|losslessness-zero-loss|regime-law|six-defining-properties|reality-surface|temporal-closure|rupture-assist');
     try {
-      document.body?.setAttribute('data-aperture-version', 'v3.2-alpha');
+      document.body?.setAttribute('data-aperture-version', 'v3.3-alpha');
       document.body?.setAttribute('data-governance-spine-mode', 'hidden-machine-facing-expanded');
-      document.documentElement?.setAttribute('data-aperture-version', 'v3.2-alpha');
+      document.documentElement?.setAttribute('data-aperture-version', 'v3.3-alpha');
       if (window.FIRMWARE) {
-        window.FIRMWARE.VERSION = 'v3.2-alpha';
-        window.FIRMWARE.SCHEMA_VERSION = 'td613-aperture/v3.2-alpha';
+        window.FIRMWARE.VERSION = 'v3.3-alpha';
+        window.FIRMWARE.SCHEMA_VERSION = 'td613-aperture/v3.3-alpha';
       }
     } catch (_) {}
-    setText('mFirmwareVer', 'v3.2-alpha');
+    setText('mFirmwareVer', 'v3.3-alpha');
     setText('subtitle', 'Aperture counter-tool - PRCS-A admissibility, projection, and rupture audit');
   }
   function removeVisibleSpineSurfaces(){
@@ -22879,7 +22887,7 @@ Hard stops:
     if (!getCanonicalGovernanceStack()) issues.push('canonical governance stack missing');
     if (!window.APERTURE_GOVERNANCE_SPINE_SKELETON) issues.push('hidden governance skeleton missing');
     if (window.APERTURE_GOVERNANCE_SPINE_SKELETON && window.APERTURE_GOVERNANCE_SPINE_SKELETON.lanes.length < 11) issues.push('governance lane list incomplete');
-    if (document.title !== 'TD613 Aperture v3.2-alpha') issues.push('document title drift');
+    if (document.title !== 'TD613 Aperture v3.3-alpha') issues.push('document title drift');
     return Object.freeze({
       schema: 'td613.aperture.hidden-expanded-governance-spine-self-test/v1',
       status: issues.length ? 'warn' : 'pass',
@@ -23157,12 +23165,12 @@ Hard stops:
   }
 
   function canonicalize(){
-    try { if (document.title !== 'TD613 Aperture v3.2-alpha') document.title = 'TD613 Aperture v3.2-alpha'; } catch (_) {}
+    try { if (document.title !== 'TD613 Aperture v3.3-alpha') document.title = 'TD613 Aperture v3.3-alpha'; } catch (_) {}
     try {
       var titles = document.getElementsByTagName('title');
-      if (titles && titles[0] && titles[0].textContent !== 'TD613 Aperture v3.2-alpha') titles[0].textContent = 'TD613 Aperture v3.2-alpha';
+      if (titles && titles[0] && titles[0].textContent !== 'TD613 Aperture v3.3-alpha') titles[0].textContent = 'TD613 Aperture v3.3-alpha';
     } catch (_) {}
-    try { document.body && document.body.setAttribute('data-aperture-version', 'v3.2-alpha'); } catch (_) {}
+    try { document.body && document.body.setAttribute('data-aperture-version', 'v3.3-alpha'); } catch (_) {}
     try {
       var subtitle = document.getElementById('subtitle');
       if (subtitle && subtitle.textContent !== 'Aperture counter-tool - PRCS-A admissibility, projection, and rupture audit') subtitle.textContent = 'Aperture counter-tool - PRCS-A admissibility, projection, and rupture audit';
@@ -23246,7 +23254,7 @@ Hard stops:
 <script id="apertureV294StableHumanIdentityLock">
 (function(){
   'use strict';
-  var TITLE = 'TD613 Aperture v3.2-alpha';
+  var TITLE = 'TD613 Aperture v3.3-alpha';
   var SUBTITLE = 'Aperture counter-tool - PRCS-A admissibility, projection, and rupture audit';
   function apply(){
     try { if (document.title !== TITLE) document.title = TITLE; } catch (_) {}
@@ -23263,8 +23271,8 @@ Hard stops:
 (function(){
   'use strict';
   const VERSION = 'v2.9.4';
-  const APERTURE_VERSION = 'v3.2-alpha';
-  const TITLE = 'TD613 Aperture v3.2-alpha';
+  const APERTURE_VERSION = 'v3.3-alpha';
+  const TITLE = 'TD613 Aperture v3.3-alpha';
   const SUBTITLE = 'Aperture counter-tool - PRCS-A admissibility, projection, and rupture audit';
   function byId(id){ return document.getElementById(id); }
   function parseJson(id){
@@ -23278,18 +23286,18 @@ Hard stops:
     try { document.title = TITLE; } catch(_){ }
     try { const t = document.querySelector('title'); if(t) t.textContent = TITLE; } catch(_){ }
     try { const sub = byId('subtitle'); if(sub) sub.textContent = SUBTITLE; } catch(_){ }
-    try { const fw = byId('mFirmwareVer'); if(fw) fw.textContent = 'v3.2-alpha'; } catch(_){ }
-    setMeta('aperture-version', 'v3.2-alpha');
-    setMeta('aperture-roots-version', 'v3.2-alpha');
-    setMeta('aperture-compat-version', 'v3.2-alpha');
+    try { const fw = byId('mFirmwareVer'); if(fw) fw.textContent = 'v3.3-alpha'; } catch(_){ }
+    setMeta('aperture-version', 'v3.3-alpha');
+    setMeta('aperture-roots-version', 'v3.3-alpha');
+    setMeta('aperture-compat-version', 'v3.3-alpha');
     setMeta('aperture-doctrine-kernel', 'td613.aperture.doctrine-kernel/v2.9.4');
     setMeta('aperture-model-reader-contract', 'identity-anchor-then-operate; scan grammar routes by task; no recitation stall; no single-panel capture');
     setMeta('phason-seam-status', 'v2.9.4-boundary-detector');
     setMeta('triple-overlay-status', 'D3-sqrt3-periodic|phi-quasiperiodic|heterostratigraphic-incommensurability');
     setMeta('dome-flowcore-bridge', 'reciprocal-receipt-bridge-no-reciprocal-authority');
-    try { document.body?.setAttribute('data-aperture-version', 'v3.2-alpha'); document.documentElement?.setAttribute('data-aperture-version', 'v3.2-alpha'); } catch(_){ }
-    try { if (window.FIRMWARE) { window.FIRMWARE.VERSION = 'v3.2-alpha'; window.FIRMWARE.SCHEMA_VERSION = 'td613-aperture/v3.2-alpha'; } } catch(_){ }
-    try { window.APERTURE_VERSION = 'v3.2-alpha'; window.APERTURE_SCHEMA_VERSION = 'td613-aperture/v3.2-alpha'; } catch(_){ }
+    try { document.body?.setAttribute('data-aperture-version', 'v3.3-alpha'); document.documentElement?.setAttribute('data-aperture-version', 'v3.3-alpha'); } catch(_){ }
+    try { if (window.FIRMWARE) { window.FIRMWARE.VERSION = 'v3.3-alpha'; window.FIRMWARE.SCHEMA_VERSION = 'td613-aperture/v3.3-alpha'; } } catch(_){ }
+    try { window.APERTURE_VERSION = 'v3.3-alpha'; window.APERTURE_SCHEMA_VERSION = 'td613-aperture/v3.3-alpha'; } catch(_){ }
   }
   function install(){
     const unifiedIndex = parseJson('apertureV32UnifiedRouteIndex');
@@ -23347,9 +23355,9 @@ Hard stops:
 <script id="apertureV294LateIdentityLock">
 (function(){
   'use strict';
-  const TITLE = 'TD613 Aperture v3.2-alpha';
+  const TITLE = 'TD613 Aperture v3.3-alpha';
   const VERSION = 'v2.9.4';
-  const APERTURE_VERSION = 'v3.2-alpha';
+  const APERTURE_VERSION = 'v3.3-alpha';
   const SUBTITLE = 'Aperture counter-tool - PRCS-A admissibility, projection, and rupture audit';
   function setMeta(name, value){
     try {
@@ -23365,20 +23373,20 @@ Hard stops:
   function apply(){
     try { document.title = TITLE; } catch(_) {}
     try { const t = document.querySelector('title'); if (t) t.textContent = TITLE; } catch(_) {}
-    try { document.body?.setAttribute('data-aperture-version', 'v3.2-alpha'); } catch(_) {}
-    try { document.documentElement?.setAttribute('data-aperture-version', 'v3.2-alpha'); } catch(_) {}
+    try { document.body?.setAttribute('data-aperture-version', 'v3.3-alpha'); } catch(_) {}
+    try { document.documentElement?.setAttribute('data-aperture-version', 'v3.3-alpha'); } catch(_) {}
     try { const sub = document.getElementById('subtitle'); if (sub) sub.textContent = SUBTITLE; } catch(_) {}
-    try { const fw = document.getElementById('mFirmwareVer') || document.getElementById('firmwareSpineVersion'); if (fw) fw.textContent = 'v3.2-alpha'; } catch(_) {}
-    setMeta('aperture-version', 'v3.2-alpha');
-    setMeta('aperture-roots-version', 'v3.2-alpha');
-    setMeta('aperture-compat-version', 'v3.2-alpha');
+    try { const fw = document.getElementById('mFirmwareVer') || document.getElementById('firmwareSpineVersion'); if (fw) fw.textContent = 'v3.3-alpha'; } catch(_) {}
+    setMeta('aperture-version', 'v3.3-alpha');
+    setMeta('aperture-roots-version', 'v3.3-alpha');
+    setMeta('aperture-compat-version', 'v3.3-alpha');
     setMeta('aperture-doctrine-kernel', 'td613.aperture.doctrine-kernel/v2.9.4');
     setMeta('aperture-model-reader-contract', 'identity-anchor-then-operate; scan grammar routes by task; no recitation stall; no single-panel capture');
     setMeta('phason-seam-status', 'v2.9.4-boundary-detector; feature toggle off by default');
     setMeta('triple-overlay-status', 'D3-sqrt3-periodic|phi-quasiperiodic|heterostratigraphic-incommensurability; scan toggle off by default');
     setMeta('dome-flowcore-bridge', 'reciprocal-receipt-bridge-no-reciprocal-authority; metadata export only by default');
-    try { window.APERTURE_VERSION = 'v3.2-alpha'; window.APERTURE_SCHEMA_VERSION = 'td613-aperture/v3.2-alpha'; } catch(_) {}
-    try { if (window.FIRMWARE) { window.FIRMWARE.VERSION = 'v3.2-alpha'; window.FIRMWARE.SCHEMA_VERSION = 'td613-aperture/v3.2-alpha'; } } catch(_) {}
+    try { window.APERTURE_VERSION = 'v3.3-alpha'; window.APERTURE_SCHEMA_VERSION = 'td613-aperture/v3.3-alpha'; } catch(_) {}
+    try { if (window.FIRMWARE) { window.FIRMWARE.VERSION = 'v3.3-alpha'; window.FIRMWARE.SCHEMA_VERSION = 'td613-aperture/v3.3-alpha'; } } catch(_) {}
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apply, {once:true}); else apply();
   setTimeout(apply, 300);
@@ -24426,9 +24434,9 @@ Hard stops:
   }
 
   function setVersion(){
-    document.body.dataset.apertureVersion = 'v3.2-alpha';
-    setText('mFirmwareVer', 'v3.2-alpha');
-    setText('schemaVersionReadout', 'td613-aperture/v3.2-alpha');
+    document.body.dataset.apertureVersion = 'v3.3-alpha';
+    setText('mFirmwareVer', 'v3.3-alpha');
+    setText('schemaVersionReadout', 'td613-aperture/v3.3-alpha');
     var title = document.querySelector('title');
     if (title && !/v2\.9\.4/.test(title.textContent)) title.textContent = title.textContent.replace(/v2\.9\.3(?:\.1)?/g, 'v2.9.4');
     window.APERTURE_V294_SIGMA = Object.freeze({
@@ -24644,7 +24652,7 @@ Hard stops:
   */
 
   const VERSION='v2.9.5';
-  const TITLE='TD613 Aperture v3.2-alpha';
+  const TITLE='TD613 Aperture v3.3-alpha';
   const TRACE_LIMIT=54;
   const HIGH_PI_MS=6*60*60*1000;
   const trace=[];
@@ -25374,7 +25382,7 @@ Hard stops:
   window.__TD613_V3_ANTI_EPI_RUNTIME__=true;
 
   const VERSION='v3.0-alpha';
-  const TITLE='TD613 Aperture v3.2-alpha';
+  const TITLE='TD613 Aperture v3.3-alpha';
   const RESEARCH_POSTURE='experimental anti-epistemicide research runtime carrying source classes, observations, alternatives, and open questions';
   const $=id=>document.getElementById(id);
   const clamp=(v,a=0,b=1)=>{const n=Number(v);return Math.max(a,Math.min(b,Number.isFinite(n)?n:a));};
@@ -25613,15 +25621,15 @@ Hard stops:
 
   function installIdentity(){
     document.title=TITLE;
-    if(document.body){document.body.dataset.apertureVersion='v3.2-alpha';document.body.dataset.v295Dromology='preserved';}
-    setMeta('aperture-version', 'v3.2-alpha');
-    setMeta('aperture-feature-version','v3.2-alpha-typed-epistemic-deficit-and-stability-aware-widening-runtime');
-    setMeta('aperture-roots-version', 'v3.2-alpha');
+    if(document.body){document.body.dataset.apertureVersion='v3.3-alpha';document.body.dataset.v295Dromology='preserved';}
+    setMeta('aperture-version', 'v3.3-alpha');
+    setMeta('aperture-feature-version','v3.3-alpha-sequential-observation-and-stability-aware-reconstruction-runtime');
+    setMeta('aperture-roots-version', 'v3.3-alpha');
     setMeta('anti-epistemicide-status','active-experimental-research-runtime');
     setMeta('v295-dromological-soul-preserved','true');
-    const fw=$('mFirmwareVer');if(fw)fw.textContent='v3.2-alpha';
-    window.APERTURE_VERSION = 'v3.2-alpha';
-    if(window.FIRMWARE){window.FIRMWARE.VERSION = 'v3.2-alpha';window.FIRMWARE.SCHEMA_VERSION='td613-aperture/v3.2-alpha';window.FIRMWARE.DROMOLOGY_VERSION='v2.9.5';}
+    const fw=$('mFirmwareVer');if(fw)fw.textContent='v3.3-alpha';
+    window.APERTURE_VERSION = 'v3.3-alpha';
+    if(window.FIRMWARE){window.FIRMWARE.VERSION = 'v3.3-alpha';window.FIRMWARE.SCHEMA_VERSION='td613-aperture/v3.3-alpha';window.FIRMWARE.DROMOLOGY_VERSION='v2.9.5';}
   }
 
   function update(){
@@ -25942,8 +25950,8 @@ Hard stops:
 <style id="apertureV3IdentityDrawerAndBridgePolish">
   /* Current instrument identity is independent from inherited module lineage. */
   :root {
-    --aperture-current-version: "v3.2-alpha";
-    --aperture-current-schema: "td613-aperture/v3.2-alpha";
+    --aperture-current-version: "v3.3-alpha";
+    --aperture-current-schema: "td613-aperture/v3.3-alpha";
   }
 
   /* Grade Gate / Witness Lab discoverability controls. */
@@ -26192,9 +26200,9 @@ Hard stops:
   if (window.__TD613_V3_IDENTITY_DRAWER_STABILITY__) return;
   window.__TD613_V3_IDENTITY_DRAWER_STABILITY__ = true;
 
-  const VERSION = 'v3.2-alpha';
-  const SCHEMA = 'td613-aperture/v3.2-alpha';
-  const TITLE = 'TD613 Aperture v3.2-alpha';
+  const VERSION = 'v3.3-alpha';
+  const SCHEMA = 'td613-aperture/v3.3-alpha';
+  const TITLE = 'TD613 Aperture v3.3-alpha';
   let applying = false;
 
   function setMeta(name, value) {
@@ -26223,10 +26231,10 @@ Hard stops:
         document.documentElement.setAttribute('data-aperture-version', VERSION);
       }
       if (document.documentElement.dataset.apertureVersion !== VERSION) {
-        document.documentElement.dataset.apertureVersion='v3.2-alpha';
+        document.documentElement.dataset.apertureVersion='v3.3-alpha';
       }
       if (document.documentElement.dataset.apertureSchema !== SCHEMA) {
-        document.documentElement.dataset.apertureSchema='td613-aperture/v3.2-alpha';
+        document.documentElement.dataset.apertureSchema='td613-aperture/v3.3-alpha';
       }
 
       const firmware = document.getElementById('mFirmwareVer') || document.getElementById('firmwareSpineVersion');
@@ -26236,9 +26244,9 @@ Hard stops:
         if (el && el.textContent !== SCHEMA) el.textContent = SCHEMA;
       });
 
-      setMeta('aperture-version', 'v3.2-alpha');
-      setMeta('aperture-roots-version', 'v3.2-alpha');
-      setMeta('aperture-feature-version', 'v3.2-alpha-typed-epistemic-deficit-and-stability-aware-widening-runtime');
+      setMeta('aperture-version', 'v3.3-alpha');
+      setMeta('aperture-roots-version', 'v3.3-alpha');
+      setMeta('aperture-feature-version', 'v3.3-alpha-sequential-observation-and-stability-aware-reconstruction-runtime');
 
       try {
         if (window.FIRMWARE && typeof window.FIRMWARE === 'object') {
@@ -26414,28 +26422,60 @@ Hard stops:
   }
   function buildInventory(){
     var source=parseSources(),familyMap=new Map();
+    var historicalRegistries=[
+      ['apertureToolUseIndex',list(source.base.scanFamilies)],
+      ['apertureV295ScanGrammarAddendum',list(source.v295.scanFamilies)],
+      ['apertureV3ScanGrammarAddendum',list(source.v3.scanFamilies)],
+      ['apertureV32ScanGrammarAddendum',list(source.v32.scanFamilies)]
+    ];
+    var historicalById=new Map();
+    var preV32Set=new Set();
+    var v32Set=new Set();
+    var historicalOverlaps=[];
+    historicalRegistries.forEach(function(pair){
+      pair[1].forEach(function(item){
+        var id=typeof item==='string'?item:(item&&item.id);
+        if(!id)return;
+        if(!historicalById.has(id))historicalById.set(id,[]);
+        var arr=historicalById.get(id);
+        if(arr.indexOf(pair[0])<0){
+          if(arr.length>0)historicalOverlaps.push({id:id,registries:arr.concat(pair[0])});
+          arr.push(pair[0]);
+        }
+        if(pair[0]==='apertureV32ScanGrammarAddendum')v32Set.add(id);
+        else preV32Set.add(id);
+      });
+    });
     var canonicalFamilies=list(source.unified.scanFamilies);
+    var duplicateFamilyIds=[];
+    var seenCanonical=new Set();
+    canonicalFamilies.forEach(function(item){
+      if(!item||!item.id)return;
+      if(seenCanonical.has(item.id))duplicateFamilyIds.push(item.id);
+      seenCanonical.add(item.id);
+    });
     var familySources=canonicalFamilies.length
       ? [['apertureV32UnifiedRouteIndex',canonicalFamilies]]
-      : [
-          ['apertureToolUseIndex',list(source.base.scanFamilies)],
-          ['apertureV295ScanGrammarAddendum',list(source.v295.scanFamilies)],
-          ['apertureV3ScanGrammarAddendum',list(source.v3.scanFamilies)],
-          ['apertureV32ScanGrammarAddendum',list(source.v32.scanFamilies)]
-        ];
+      : historicalRegistries;
     familySources.forEach(function(pair){
       pair[1].forEach(function(item){
         if(!item||!item.id)return;
+        var hist=historicalById.get(item.id)||[];
         var prior=familyMap.get(item.id);
-        if(prior){prior.lineageSources=unique(prior.lineageSources.concat(pair[0]));return;}
+        if(prior){prior.lineageSources=unique(prior.lineageSources.concat(pair[0],hist));return;}
         var entry=Object.assign({},item,{
           kind:'family',
           address:'family:'+semanticSlug(item.id,'family'),
-          lineageSources:[pair[0]]
+          lineageSources:unique([pair[0]].concat(hist)),
+          historicalOrigins:hist.slice()
         });
         familyMap.set(item.id,entry);
       });
     });
+    var missingFromUnified=[];
+    historicalById.forEach(function(_val,id){if(!familyMap.has(id))missingFromUnified.push(id);});
+    var unattributedInUnified=[];
+    familyMap.forEach(function(_val,id){if(!historicalById.has(id))unattributedInUnified.push(id);});
     var laneMap=new Map();
     list(source.unified.lanes).concat(list(source.unified.lanes).length?[]:list(source.base.lanes)).forEach(function(item){
       if(!item||!item.id)return;
@@ -26462,7 +26502,21 @@ Hard stops:
     var collisions=Array.from(bySemantic.entries()).filter(function(pair){
       return pair[1].some(function(x){return x.indexOf('family:')===0;})&&pair[1].some(function(x){return x.indexOf('lane:')===0;});
     }).map(function(pair){return {semanticId:pair[0],qualifiedAddresses:pair[1],law:'qualification is retained; no family/lane flattening'};});
-    return {source:source,families:families,lanes:lanes,examples:examples,collisions:collisions};
+    var declaredExpected=source.contract&&source.contract.expectedInventory?copy(source.contract.expectedInventory):null;
+    var observedRuntime={families:families.length,lanes:lanes.length,canonicalExamples:examples.length};
+    var inventoryAudit={
+      declaredExpectedInventory:declaredExpected,
+      observedRuntimeInventory:observedRuntime,
+      historicalPreV32UniqueCount:preV32Set.size,
+      historicalV32AddedCount:v32Set.size,
+      historicalUnionCount:historicalById.size,
+      historicalOverlaps:historicalOverlaps,
+      duplicateFamilyIds:duplicateFamilyIds,
+      missingFromUnified:missingFromUnified,
+      unattributedInUnified:unattributedInUnified,
+      contractMatchesRuntime:Boolean(declaredExpected&&declaredExpected.families===observedRuntime.families&&declaredExpected.lanes===observedRuntime.lanes&&declaredExpected.canonicalExamples===observedRuntime.canonicalExamples)
+    };
+    return {source:source,families:families,lanes:lanes,examples:examples,collisions:collisions,inventoryAudit:inventoryAudit};
   }
   function addressAliases(entry){
     var kind=entry.kind;
@@ -26492,6 +26546,9 @@ Hard stops:
       taskIntentShape:contract.taskIntentShape||{},
       receiptLaw:contract.receiptLaw||{},
       routeMemoryLaw:contract.routeMemoryLaw||{},
+      expectedInventory:inv.inventoryAudit.declaredExpectedInventory,
+      observedInventory:inv.inventoryAudit.observedRuntimeInventory,
+      inventoryAudit:inv.inventoryAudit,
       families:inv.families,
       lanes:inv.lanes,
       canonicalRoutingExamples:inv.examples,
@@ -26503,6 +26560,7 @@ Hard stops:
         {id:'canonical-route-index',schema:inv.source.unified.schema},
         {id:'v2.9.5-addendum',schema:inv.source.v295.schema},
         {id:'v3-addendum',schema:inv.source.v3.schema},
+        {id:'v3.2-addendum',schema:inv.source.v32.schema},
         {id:'tomography',schema:inv.source.tomography.schema}
       ],
       aliases:{declared:contract.aliases||{},qualified:generatedAliases},
@@ -26815,7 +26873,15 @@ Hard stops:
     });
   }
   function selfTest(){
-    var desc=describe(),expected={families:37,lanes:25,examples:51,witness:5};
+    var desc=describe();
+    var contractExp=desc.expectedInventory||{};
+    var expected={
+      families:Number(contractExp.families),
+      lanes:Number(contractExp.lanes),
+      examples:Number(contractExp.canonicalExamples),
+      witness:Number(contractExp.witnessFixtures)
+    };
+    var invAudit=desc.inventoryAudit||{};
     var witness=typeof window.runWitnessLabSelfTest==='function'?window.runWitnessLabSelfTest():{passed:0,total:expected.witness,results:[]};
     var qualified=resolve({requested:['phason']});
     var giving=resolve({task:'Giving history contribution evidence'});
@@ -26835,10 +26901,22 @@ Hard stops:
       sha256:{passed:digestA===digestB?1:0,total:1,actual:digestA},
       stableReceipt:{passed:receiptA.canonicalDigest===receiptB.canonicalDigest&&/^sigma_[0-9a-f]{64}$/.test(receiptA.receiptId)?1:0,total:1,receiptId:receiptA.receiptId},
       routeMemory:{passed:played.routeMemory.length===played.ensemble.length&&played.routeMemory.some(function(x){return x.address==='family:phason'&&x.status==='WITHHELD';})?1:0,total:1},
-      purePlay:{passed:played.receipts.some(function(x){return x.address==='port:witness'&&x.status==='INVOKED';})&&played.receipts.some(function(x){return x.address==='family:phason'&&x.status==='WITHHELD';})?1:0,total:1}
+      purePlay:{passed:played.receipts.some(function(x){return x.address==='port:witness'&&x.status==='INVOKED';})&&played.receipts.some(function(x){return x.address==='family:phason'&&x.status==='WITHHELD';})?1:0,total:1},
+      inventoryContinuity:{
+        passed:(Number.isInteger(expected.families)&&expected.families===desc.families.length&&invAudit.contractMatchesRuntime===true&&list(invAudit.duplicateFamilyIds).length===0&&list(invAudit.missingFromUnified).length===0&&list(invAudit.unattributedInUnified).length===0&&invAudit.historicalUnionCount===desc.families.length)?1:0,
+        total:1,
+        declaredExpected:expected,
+        observedRuntime:invAudit.observedRuntimeInventory,
+        historicalPreV32UniqueCount:invAudit.historicalPreV32UniqueCount,
+        historicalV32AddedCount:invAudit.historicalV32AddedCount,
+        historicalUnionCount:invAudit.historicalUnionCount,
+        duplicateFamilyIds:invAudit.duplicateFamilyIds,
+        missingFromUnified:invAudit.missingFromUnified,
+        unattributedInUnified:invAudit.unattributedInUnified
+      }
     };
-    var status=Object.keys(checks).every(function(key){return checks[key].passed===checks[key].total;})?'pass':'fail';
-    return copy({schema:'td613.aperture.patch-bay-self-test/v1',status:status,checks:checks,counts:{families:checks.families.passed+'/'+checks.families.total,lanes:checks.lanes.passed+'/'+checks.lanes.total,examples:checks.examples.passed+'/'+checks.examples.total,witness:checks.witness.passed+'/'+checks.witness.total,typedIntent:checks.typedIntent.passed+'/'+checks.typedIntent.total,sha256:checks.sha256.passed+'/'+checks.sha256.total,routeMemory:checks.routeMemory.passed+'/'+checks.routeMemory.total}});
+    var status=Object.keys(checks).every(function(key){return Number.isFinite(checks[key].total)&&checks[key].passed===checks[key].total;})?'pass':'fail';
+    return copy({schema:'td613.aperture.patch-bay-self-test/v1',status:status,expectedInventory:expected,observedInventory:invAudit.observedRuntimeInventory,checks:checks,counts:{families:checks.families.passed+'/'+checks.families.total,lanes:checks.lanes.passed+'/'+checks.lanes.total,examples:checks.examples.passed+'/'+checks.examples.total,witness:checks.witness.passed+'/'+checks.witness.total,typedIntent:checks.typedIntent.passed+'/'+checks.typedIntent.total,sha256:checks.sha256.passed+'/'+checks.sha256.total,routeMemory:checks.routeMemory.passed+'/'+checks.routeMemory.total,inventoryContinuity:checks.inventoryContinuity.passed+'/'+checks.inventoryContinuity.total}});
   }
   window.TD613_APERTURE_PATCH_BAY=Object.freeze({describe:describe,resolve:resolve,play:play,receipt:sigma,selfTest:selfTest});
 })();
@@ -26847,50 +26925,752 @@ Hard stops:
 <script id="apertureV32TypedEpistemicDeficitRuntime">
 (function(){
   'use strict';
-  var VERSION='v3.2-alpha';
-  var SCHEMA='td613-aperture/v3.2-alpha';
-  var FEATURE='v3.2-alpha-typed-epistemic-deficit-and-stability-aware-widening-runtime';
+  var VERSION='v3.3-alpha';
+  var RELEASE_DESCRIPTOR='Aperture v3.3-alpha — Sequential Observation & Stability-Aware Reconstruction';
+  var SCHEMA='td613-aperture/v3.3-alpha';
+  var FEATURE='v3.3-alpha-sequential-observation-and-stability-aware-reconstruction-runtime';
   var RECEIPT_SCHEMA='td613.aperture.v32-typed-epistemic-deficit-receipt/v0.1';
+  var PROBE_EVAL_SCHEMA='td613.aperture.candidate-probe-evaluation/v0.2';
+  var VALID_UNCERTAINTY_STATUSES=Object.freeze(['UNDECLARED','VALID_DECLARED','INCOMPLETE','INVALID']);
+  var VALID_COVARIANCE_SPACES=Object.freeze(['NONE','OBSERVATION_NOISE','LATENT_METRIC']);
+  var MIN_SUPPORTED_COV_SCALE=1e-200;
+  var MAX_SUPPORTED_COV_SCALE=1e200;
+  var DEFAULT_MAX_COV_CONDITION=1e10;
+
+  var PROVENANCE=Object.freeze({
+    version:VERSION,
+    release_descriptor:RELEASE_DESCRIPTOR,
+    rehab_predecessor:'v3.2-alpha-exp-rehab-r3',
+    rehab_predecessor_sha256:'c378a632e8703db35c8d5344fd93acc6a5e3216b4c9dd0e3a929d15ee57e3f9c',
+    exploratory_research_included:false,
+    parity_source:'app/engine/aperture-v32-typed-epistemic-deficit.js',
+    whitening_lineage:'app/dome-world/previews/a15-r0/aperture-pedagogue-correlated-noise-geometry.js',
+    repaired_defects:[
+      'INTERMEDIATE_RANK_LIFTING_NULLITY_GE_2',
+      'GENERALIZED_SPD_COVARIANCE_WHITENING',
+      'PATCH_BAY_CONTRACT_INVENTORY_DRIFT',
+      'MISSING_COVARIANCE_ABSTENTION',
+      'STRICT_COVARIANCE_SPACE_ALLOWLIST',
+      'OUTER_INNER_DISPOSITION_CONSISTENCY',
+      'NO_SILENT_UNDECLARED_UPGRADE',
+      'SEQUENTIAL_OBS_COVARIANCE_REBINDING',
+      'EXHAUSTED_CANDIDATE_POOL_CLEANUP',
+      'EXPLICIT_UNCERTAINTY_DECLARATION_NO_SILENT_VALID_DEFAULT',
+      'REVIEWED_STATE_BINDING_STALE_STEP_GUARD',
+      'SCALE_RELATIVE_COVARIANCE_VALIDATION_AND_FACTORIZATION'
+    ]
+  });
+
   function byId(id){return document.getElementById(id);}
   function finite(value,label){var n=Number(value);if(!Number.isFinite(n))throw new TypeError(label+' must be finite');return n;}
   function integer(value,label){var n=finite(value,label);if(!Number.isInteger(n))throw new TypeError(label+' must be an integer');return n;}
   function freeze(value){if(value&&typeof value==='object'&&!Object.isFrozen(value)){Object.keys(value).forEach(function(k){freeze(value[k]);});Object.freeze(value);}return value;}
+
+  // Symmetric Jacobi eigendecomposition on pre-scaled unit-norm matrix (relative convergence)
+  function jacobiEigenDecomposition(M,maxIter){
+    maxIter=maxIter||140;
+    var n=M.length;
+    var A=M.map(function(row){return row.slice();});
+    var V=Array.from({length:n},function(_,i){return Array.from({length:n},function(__,j){return i===j?1:0;});});
+    var diagScale=1e-300;
+    for(var d0=0;d0<n;d0++){var ad=Math.abs(A[d0][d0]);if(ad>diagScale)diagScale=ad;}
+    for(var iter=0;iter<maxIter;iter++){
+      var maxOff=0,p=0,q=1;
+      for(var i=0;i<n;i++){
+        for(var j=i+1;j<n;j++){
+          var av=Math.abs(A[i][j]);
+          if(av>maxOff){maxOff=av;p=i;q=j;}
+        }
+      }
+      if(maxOff<=1e-15*diagScale)break;
+      var diff=A[q][q]-A[p][p];
+      var t;
+      if(Math.abs(diff)<=1e-30*Math.abs(A[p][q])){t=1;}
+      else{
+        var phi=diff/(2*A[p][q]);
+        t=1/(Math.abs(phi)+Math.sqrt(phi*phi+1));
+        if(phi<0)t=-t;
+      }
+      var c=1/Math.sqrt(t*t+1);
+      var s=t*c;
+      var tau=s/(1+c);
+      var App=A[p][p],Aqq=A[q][q],Apq=A[p][q];
+      A[p][p]=App-t*Apq;
+      A[q][q]=Aqq+t*Apq;
+      A[p][q]=0;A[q][p]=0;
+      for(var k=0;k<n;k++){
+        if(k!==p&&k!==q){
+          var akp=A[k][p],akq=A[k][q];
+          A[k][p]=akp-s*(akq+tau*akp);A[p][k]=A[k][p];
+          A[k][q]=akq+s*(akp-tau*akq);A[q][k]=A[k][q];
+        }
+      }
+      for(var r=0;r<n;r++){
+        var vrp=V[r][p],vrq=V[r][q];
+        V[r][p]=vrp-s*(vrq+tau*vrp);
+        V[r][q]=vrq+s*(vrp-tau*vrq);
+      }
+    }
+    return {eigenvalues:A.map(function(row,idx){return row[idx];}),eigenvectors:V};
+  }
+
+  // Scale-relative covariance validator separating:
+  //   1. INVALID_NOISE_COVARIANCE_DIMENSIONS / NONFINITE / ASYMMETRIC / INDEFINITE
+  //   2. UNSUPPORTED_COVARIANCE_MAGNITUDE (outside safe IEEE-754 scaling band [1e-200, 1e200])
+  //   3. SINGULAR_NOISE_COVARIANCE (exact zero or machine-noise eigenvalue <= 1e-12 * lambda_max)
+  //   4. NEAR_SINGULAR_NOISE_COVARIANCE (mathematically SPD yet kappa(Sigma) > max_covariance_condition_number)
+  function validateCovarianceMatrix(cov,expectedDim,opts){
+    opts=opts||{};
+    var requireSPD=Boolean(opts.requireStrictlyPositiveDefinite);
+    var maxCovCond=opts.max_covariance_condition_number!=null?Number(opts.max_covariance_condition_number):DEFAULT_MAX_COV_CONDITION;
+    function reject(code,reason,extra){return freeze(Object.assign({valid:false,code:code,reason:reason,positive_definite:false,positive_semidefinite:false},extra||{}));}
+    if(!Number.isInteger(expectedDim)||expectedDim<1||!Array.isArray(cov)||cov.length!==expectedDim){
+      return reject('INVALID_NOISE_COVARIANCE_DIMENSIONS','noise covariance matrix must be a square 2D array matching dimension '+expectedDim);
+    }
+    if(cov.some(function(row){return !Array.isArray(row)||row.length!==expectedDim;})){
+      return reject('INVALID_NOISE_COVARIANCE_DIMENSIONS','noise covariance matrix rows must be square matching dimension '+expectedDim);
+    }
+    var maxAbs=0;
+    for(var i=0;i<expectedDim;i++){
+      for(var j=0;j<expectedDim;j++){
+        var v=cov[i][j];
+        if(typeof v!=='number'||!Number.isFinite(v)){
+          return reject('NONFINITE_NOISE_COVARIANCE','noise covariance matrix entries must be finite numbers');
+        }
+        var av=Math.abs(v);
+        if(av>maxAbs)maxAbs=av;
+      }
+    }
+    if(maxAbs===0){
+      return reject('SINGULAR_NOISE_COVARIANCE','noise covariance matrix is identically zero (singular)',{scale:0,positive_semidefinite:true,min_eigenvalue:0,max_eigenvalue:0});
+    }
+    if(maxAbs<MIN_SUPPORTED_COV_SCALE||maxAbs>MAX_SUPPORTED_COV_SCALE){
+      return reject('UNSUPPORTED_COVARIANCE_MAGNITUDE','noise covariance scale ('+maxAbs.toExponential(3)+') lies outside safe IEEE-754 factorization range ['+MIN_SUPPORTED_COV_SCALE.toExponential(0)+', '+MAX_SUPPORTED_COV_SCALE.toExponential(0)+']; rescale measurement units before whitening',{scale:maxAbs});
+    }
+    // Scale-normalize to unit peak magnitude so symmetry & spectral tolerances are strictly unit-consistent!
+    var scaled=cov.map(function(row){return row.map(function(val){return val/maxAbs;});});
+    var symTol=1e-10;
+    for(var si=0;si<expectedDim;si++){
+      for(var sj=si+1;sj<expectedDim;sj++){
+        if(Math.abs(scaled[si][sj]-scaled[sj][si])>symTol){
+          return reject('ASYMMETRIC_NOISE_COVARIANCE','noise covariance matrix is not symmetric within scale-relative tolerance (1e-10 * scale)',{scale:maxAbs,relative_asymmetry:Math.abs(scaled[si][sj]-scaled[sj][si])});
+        }
+      }
+    }
+    // Symmetrize scaled copy within verified symmetry tolerance before Jacobi
+    var symScaled=scaled.map(function(row,r){return row.map(function(val,c){return 0.5*(val+scaled[c][r]);});});
+    var eig=jacobiEigenDecomposition(symScaled);
+    var normEigs=eig.eigenvalues;
+    var normMax=Math.max.apply(null,normEigs);
+    var normMin=Math.min.apply(null,normEigs);
+    var absEigs=normEigs.map(function(e){return e*maxAbs;});
+    var indefTol=1e-10*Math.max(1e-12,Math.abs(normMax));
+    if(normEigs.some(function(e){return !Number.isFinite(e)||e<-indefTol;})){
+      return reject('INDEFINITE_NOISE_COVARIANCE','noise covariance matrix is not symmetric positive-definite (negative eigenvalue detected)',{scale:maxAbs,eigenvalues:absEigs,normalized_eigenvalues:normEigs,tolerance:indefTol*maxAbs});
+    }
+    var singTol=1e-12*Math.max(1e-12,normMax);
+    var isSingular=normMin<=singTol;
+    if(requireSPD&&isSingular){
+      return reject('SINGULAR_NOISE_COVARIANCE','noise covariance matrix is singular (non-positive minimum eigenvalue relative to covariance scale); inverse-square-root whitening is undefined',{scale:maxAbs,eigenvalues:absEigs,normalized_eigenvalues:normEigs,min_eigenvalue:normMin*maxAbs,max_eigenvalue:normMax*maxAbs,tolerance:singTol*maxAbs,positive_semidefinite:true});
+    }
+    var covCond=isSingular?Infinity:(normMax/normMin);
+    if(requireSPD&&Number.isFinite(maxCovCond)&&covCond>maxCovCond){
+      return reject('NEAR_SINGULAR_NOISE_COVARIANCE','noise covariance matrix is numerically near-singular (covariance condition number '+covCond.toExponential(3)+' exceeds safe whitening ceiling '+maxCovCond.toExponential(1)+')',{scale:maxAbs,eigenvalues:absEigs,normalized_eigenvalues:normEigs,min_eigenvalue:normMin*maxAbs,max_eigenvalue:normMax*maxAbs,covariance_condition_number:covCond,max_covariance_condition_number:maxCovCond,positive_definite:true,positive_semidefinite:true,numerically_near_singular:true});
+    }
+    return freeze({
+      valid:true,
+      code:isSingular?'PSD_SINGULAR_VERIFIED':'SPD_VERIFIED',
+      positive_definite:!isSingular,
+      positive_semidefinite:true,
+      scale:maxAbs,
+      eigenvalues:absEigs,
+      normalized_eigenvalues:normEigs,
+      min_eigenvalue:normMin*maxAbs,
+      max_eigenvalue:normMax*maxAbs,
+      covariance_condition_number:covCond,
+      tolerance:singTol*maxAbs
+    });
+  }
+
+  // Scale-safe Cholesky L (L L^T = Sigma): factors unit-scaled Sigma/s then restores sqrt(s)
+  function choleskyLowerScaled(cov){
+    var n=cov.length;
+    var maxAbs=0;
+    for(var a=0;a<n;a++){for(var b=0;b<n;b++){var av=Math.abs(cov[a][b]);if(av>maxAbs)maxAbs=av;}}
+    if(maxAbs===0||maxAbs<MIN_SUPPORTED_COV_SCALE||maxAbs>MAX_SUPPORTED_COV_SCALE)return null;
+    var invScale=1/maxAbs;
+    var L=Array.from({length:n},function(){return new Array(n).fill(0);});
+    for(var i=0;i<n;i++){
+      for(var j=0;j<=i;j++){
+        var sum=0.5*(cov[i][j]+cov[j][i])*invScale;
+        for(var k=0;k<j;k++)sum-=L[i][k]*L[j][k];
+        if(i===j){
+          if(!Number.isFinite(sum)||sum<=1e-12)return null;
+          L[i][j]=Math.sqrt(sum);
+        }else{
+          L[i][j]=sum/L[j][j];
+        }
+      }
+    }
+    return {L_unit:L,sqrt_scale:Math.sqrt(maxAbs)};
+  }
+
+  function whitenObservationSpace(matrix,obsCov){
+    var fac=choleskyLowerScaled(obsCov);
+    if(!fac)return null;
+    var L=fac.L_unit,invSqrtScale=1/fac.sqrt_scale;
+    var m=matrix.length,n=matrix[0].length;
+    var out=Array.from({length:m},function(){return new Array(n).fill(0);});
+    for(var col=0;col<n;col++){
+      for(var i=0;i<m;i++){
+        var sum=matrix[i][col]*invSqrtScale;
+        for(var k=0;k<i;k++)sum-=L[i][k]*out[k][col];
+        out[i][col]=sum/L[i][i];
+      }
+    }
+    return out;
+  }
+
+  function whitenLatentMetric(matrix,latentCov){
+    var n=latentCov.length;
+    var maxAbs=0;
+    for(var a=0;a<n;a++){for(var b=0;b<n;b++){var av=Math.abs(latentCov[a][b]);if(av>maxAbs)maxAbs=av;}}
+    if(maxAbs===0||maxAbs<MIN_SUPPORTED_COV_SCALE||maxAbs>MAX_SUPPORTED_COV_SCALE)return null;
+    var symScaled=latentCov.map(function(row,r){return row.map(function(val,c){return 0.5*(val+latentCov[c][r])/maxAbs;});});
+    var eig=jacobiEigenDecomposition(symScaled);
+    var vals=eig.eigenvalues,Q=eig.eigenvectors;
+    if(vals.some(function(v){return !Number.isFinite(v)||v<=1e-12;}))return null;
+    var invSqrtScale=1/Math.sqrt(maxAbs);
+    var invHalf=Array.from({length:n},function(){return new Array(n).fill(0);});
+    for(var i=0;i<n;i++){
+      for(var j=0;j<n;j++){
+        var s=0;
+        for(var k=0;k<n;k++)s+=Q[i][k]*(1/Math.sqrt(vals[k]))*Q[j][k];
+        invHalf[i][j]=s;
+      }
+    }
+    var m=matrix.length;
+    return Array.from({length:m},function(_,r){
+      return Array.from({length:n},function(__,c){
+        var acc=0;
+        for(var k=0;k<n;k++)acc+=(matrix[r][k]*invSqrtScale)*invHalf[k][c];
+        return acc;
+      });
+    });
+  }
+
+  // Scale-safe one-sided Hestenes-Jacobi SVD (pre-scales by maxAbs so 1e-12 operators never underflow!)
+  function hestenesSvd(matrix,rankTolOverride){
+    var m=matrix.length,n=matrix[0].length;
+    var maxAbs=0;
+    for(var mi=0;mi<m;mi++){for(var nj=0;nj<n;nj++){var av=Math.abs(matrix[mi][nj]);if(av>maxAbs)maxAbs=av;}}
+    if(maxAbs===0){
+      var zsv=new Array(n).fill(0);
+      return {
+        m:m,n:n,rank:0,remaining_nullity:n,full_rank:false,
+        singular_values:zsv,sigma_max:0,sigma_min:0,sigma_min_full:0,sigma_min_nonzero:0,
+        condition_number:Infinity,condition_number_full:Infinity,rank_restricted_condition_number:Infinity,rank_tolerance:0
+      };
+    }
+    var scaledMat=matrix.map(function(r){return r.map(function(x){return x/maxAbs;});});
+    if(m<n){
+      var transposed=Array.from({length:n},function(_,i){return Array.from({length:m},function(__,j){return scaledMat[j][i];});});
+      var sub=hestenesSvd(transposed,undefined);
+      var sv=sub.singular_values.map(function(x){return x*maxAbs;});
+      while(sv.length<n)sv.push(0);
+      var sMax=sv[0]||0;
+      var rTol=typeof rankTolOverride==='number'&&Number.isFinite(rankTolOverride)&&rankTolOverride>=0?rankTolOverride:(Math.max(m,n)*sMax*1e-12);
+      var rk=sv.filter(function(x){return x>rTol;}).length;
+      var sMinFull=sv[n-1]||0;
+      var sMinNz=rk>0?(sv[rk-1]||0):0;
+      return {
+        m:m,n:n,rank:rk,remaining_nullity:n-rk,full_rank:rk===n,
+        singular_values:sv,sigma_max:sMax,sigma_min:sMinFull,sigma_min_full:sMinFull,sigma_min_nonzero:sMinNz,
+        condition_number:sMinFull>rTol?(sMax/sMinFull):Infinity,
+        condition_number_full:sMinFull>rTol?(sMax/sMinFull):Infinity,
+        rank_restricted_condition_number:(rk>0&&sMinNz>0)?(sMax/sMinNz):Infinity,
+        rank_tolerance:rTol
+      };
+    }
+    var cols=Array.from({length:n},function(_,j){return Array.from({length:m},function(__,i){return scaledMat[i][j];});});
+    for(var sweep=0;sweep<60;sweep++){
+      var maxOrth=0;
+      for(var i=0;i<n-1;i++){
+        for(var j=i+1;j<n;j++){
+          var alpha=0,beta=0,gamma=0;
+          for(var k=0;k<m;k++){var ci=cols[i][k],cj=cols[j][k];alpha+=ci*ci;beta+=cj*cj;gamma+=ci*cj;}
+          var normP=Math.sqrt(alpha*beta);
+          if(normP<1e-30)continue;
+          var err=Math.abs(gamma)/normP;
+          if(err>maxOrth)maxOrth=err;
+          if(err<1e-15)continue;
+          var zeta=(beta-alpha)/(2*gamma);
+          var t=Math.abs(zeta)<1e-15?1:((Math.sign(zeta)||1)/(Math.abs(zeta)+Math.sqrt(1+zeta*zeta)));
+          var c=1/Math.sqrt(1+t*t),s=t*c;
+          for(var k2=0;k2<m;k2++){var ci2=cols[i][k2],cj2=cols[j][k2];cols[i][k2]=c*ci2-s*cj2;cols[j][k2]=s*ci2+c*cj2;}
+        }
+      }
+      if(maxOrth<1e-15)break;
+    }
+    var sv2=cols.map(function(col){var sum=0;for(var k=0;k<m;k++)sum+=col[k]*col[k];return maxAbs*Math.sqrt(sum);}).sort(function(a,b){return b-a;});
+    var sMax2=sv2[0]||0;
+    var rTol2=typeof rankTolOverride==='number'&&Number.isFinite(rankTolOverride)&&rankTolOverride>=0?rankTolOverride:(Math.max(m,n)*sMax2*1e-12);
+    var rk2=sv2.filter(function(x){return x>rTol2;}).length;
+    var sMinFull2=sv2[n-1]||0;
+    var sMinNz2=rk2>0?(sv2[rk2-1]||0):0;
+    return {
+      m:m,n:n,rank:rk2,remaining_nullity:n-rk2,full_rank:rk2===n,
+      singular_values:sv2,sigma_max:sMax2,sigma_min:sMinFull2,sigma_min_full:sMinFull2,sigma_min_nonzero:sMinNz2,
+      condition_number:sMinFull2>rTol2?(sMax2/sMinFull2):Infinity,
+      condition_number_full:sMinFull2>rTol2?(sMax2/sMinFull2):Infinity,
+      rank_restricted_condition_number:(rk2>0&&sMinNz2>0)?(sMax2/sMinNz2):Infinity,
+      rank_tolerance:rTol2
+    };
+  }
+
+  function computeMatrixSvd(matrix,opts){
+    if(!Array.isArray(matrix)||matrix.length===0||!Array.isArray(matrix[0]))throw new TypeError('matrix must be a non-empty 2D array');
+    var m=matrix.length,n=matrix[0].length;
+    for(var i=0;i<m;i++){
+      if(!Array.isArray(matrix[i])||matrix[i].length!==n)throw new TypeError('matrix rows must be of equal length');
+      for(var j=0;j<n;j++){if(typeof matrix[i][j]!=='number'||!Number.isFinite(matrix[i][j]))throw new TypeError('matrix entries must be finite numbers');}
+    }
+    return freeze(hestenesSvd(matrix,opts&&opts.rank_tolerance));
+  }
+
+  function normalizeRow(vec){
+    var maxAbs=0;
+    for(var i=0;i<vec.length;i++){var av=Math.abs(vec[i]);if(av>maxAbs)maxAbs=av;}
+    if(maxAbs===0)return vec.slice();
+    var sum=0;
+    for(var j=0;j<vec.length;j++){var q=vec[j]/maxAbs;sum+=q*q;}
+    var sn=Math.sqrt(sum);
+    return vec.map(function(x){return (x/maxAbs)/sn;});
+  }
+
+  // Repair II.A: Explicit uncertainty normalization (absent/null/empty -> UNDECLARED, NEVER silently VALID_DECLARED!)
+  function normalizeUncertaintyStatus(raw){
+    if(raw==null)return 'UNDECLARED';
+    var s=String(raw).trim().toUpperCase();
+    return s===''?'UNDECLARED':s;
+  }
+
+  function resolveAndValidateCovarianceGeometry(options,mBase,n,hasCandidates){
+    options=options||{};
+    var hasObs=options.observation_noise_covariance!=null;
+    var hasLat=options.noise_covariance!=null;
+    var rawSpace=options.covariance_space!=null?String(options.covariance_space).trim():'';
+    var maxCovCond=options.max_covariance_condition_number!=null?Number(options.max_covariance_condition_number):DEFAULT_MAX_COV_CONDITION;
+    var covSpace;
+
+    if(rawSpace!==''){
+      covSpace=rawSpace.toUpperCase();
+      if(VALID_COVARIANCE_SPACES.indexOf(covSpace)<0){
+        return freeze({
+          ok:false,covariance_space:covSpace,covariance_validation:null,
+          deficit_class:'INVALID_NOISE_GEOMETRY',disposition:'REJECT',
+          error_code:'UNRECOGNIZED_COVARIANCE_SPACE',
+          reason:'unrecognized covariance_space "'+covSpace+'"; expected NONE, OBSERVATION_NOISE, or LATENT_METRIC'
+        });
+      }
+    }else{
+      if(hasObs&&hasLat){
+        return freeze({
+          ok:false,covariance_space:'AMBIGUOUS',covariance_validation:null,
+          deficit_class:'INVALID_NOISE_GEOMETRY',disposition:'REJECT',
+          error_code:'AMBIGUOUS_DUAL_COVARIANCE_DECLARATION',
+          reason:'both observation_noise_covariance and noise_covariance were supplied without an explicit covariance_space'
+        });
+      }
+      covSpace=hasObs?'OBSERVATION_NOISE':(hasLat?'LATENT_METRIC':'NONE');
+    }
+
+    if(covSpace==='NONE'){
+      if(hasObs||hasLat){
+        return freeze({
+          ok:false,covariance_space:'NONE',covariance_validation:null,
+          deficit_class:'INVALID_NOISE_GEOMETRY',disposition:'REJECT',
+          error_code:'INCOMPATIBLE_COVARIANCE_DECLARATION',
+          reason:'covariance_space NONE cannot be combined with a supplied covariance matrix; declare OBSERVATION_NOISE or LATENT_METRIC explicitly'
+        });
+      }
+      return freeze({ok:true,covariance_space:'NONE',obsCov:null,latCov:null,covariance_validation:null});
+    }
+
+    if(covSpace==='OBSERVATION_NOISE'){
+      if(hasLat){
+        return freeze({
+          ok:false,covariance_space:'OBSERVATION_NOISE',covariance_validation:null,
+          deficit_class:'INVALID_NOISE_GEOMETRY',disposition:'REJECT',
+          error_code:'INCOMPATIBLE_COVARIANCE_DECLARATION',
+          reason:'covariance_space OBSERVATION_NOISE requires observation_noise_covariance and rejects noise_covariance'
+        });
+      }
+      if(!hasObs){
+        return freeze({
+          ok:false,covariance_space:'OBSERVATION_NOISE',covariance_validation:null,
+          deficit_class:'NOISE_GEOMETRY_INCOMPLETE',disposition:'ABSTAIN',
+          error_code:'MISSING_COVARIANCE_MATRIX_FOR_DECLARED_SPACE',
+          reason:'covariance_space OBSERVATION_NOISE requires an explicit SPD observation_noise_covariance matrix; missing reliability is not neutral reliability'
+        });
+      }
+      var expectedObsDim=hasCandidates?(mBase+1):mBase;
+      var obsVal=validateCovarianceMatrix(options.observation_noise_covariance,expectedObsDim,{requireStrictlyPositiveDefinite:true,max_covariance_condition_number:maxCovCond});
+      if(!obsVal.valid){
+        return freeze({
+          ok:false,covariance_space:'OBSERVATION_NOISE',covariance_validation:obsVal,
+          deficit_class:'INVALID_NOISE_GEOMETRY',disposition:'REJECT',
+          error_code:obsVal.code,
+          reason:'declared observation noise covariance invalid: '+obsVal.reason
+        });
+      }
+      if(hasCandidates){
+        var leadingSub=options.observation_noise_covariance.slice(0,mBase).map(function(row){return row.slice(0,mBase);});
+        var leadVal=validateCovarianceMatrix(leadingSub,mBase,{requireStrictlyPositiveDefinite:true,max_covariance_condition_number:maxCovCond});
+        if(!leadVal.valid){
+          return freeze({
+            ok:false,covariance_space:'OBSERVATION_NOISE',covariance_validation:leadVal,
+            deficit_class:'INVALID_NOISE_GEOMETRY',disposition:'REJECT',
+            error_code:leadVal.code==='NEAR_SINGULAR_NOISE_COVARIANCE'?'NEAR_SINGULAR_BASE_OBSERVATION_COVARIANCE':'SINGULAR_BASE_OBSERVATION_COVARIANCE',
+            reason:'leading observation covariance submatrix invalid: '+leadVal.reason
+          });
+        }
+      }
+      return freeze({ok:true,covariance_space:'OBSERVATION_NOISE',obsCov:options.observation_noise_covariance,latCov:null,covariance_validation:obsVal});
+    }
+
+    if(hasObs){
+      return freeze({
+        ok:false,covariance_space:'LATENT_METRIC',covariance_validation:null,
+        deficit_class:'INVALID_NOISE_GEOMETRY',disposition:'REJECT',
+        error_code:'INCOMPATIBLE_COVARIANCE_DECLARATION',
+        reason:'covariance_space LATENT_METRIC requires noise_covariance and rejects observation_noise_covariance'
+      });
+    }
+    if(!hasLat){
+      return freeze({
+        ok:false,covariance_space:'LATENT_METRIC',covariance_validation:null,
+        deficit_class:'NOISE_GEOMETRY_INCOMPLETE',disposition:'ABSTAIN',
+        error_code:'MISSING_COVARIANCE_MATRIX_FOR_DECLARED_SPACE',
+        reason:'covariance_space LATENT_METRIC requires an explicit SPD noise_covariance matrix; missing reliability is not neutral reliability'
+      });
+    }
+    var latVal=validateCovarianceMatrix(options.noise_covariance,n,{requireStrictlyPositiveDefinite:true,max_covariance_condition_number:maxCovCond});
+    if(!latVal.valid){
+      return freeze({
+        ok:false,covariance_space:'LATENT_METRIC',covariance_validation:latVal,
+        deficit_class:'INVALID_NOISE_GEOMETRY',disposition:'REJECT',
+        error_code:latVal.code,
+        reason:'declared latent noise covariance invalid: '+latVal.reason
+      });
+    }
+    return freeze({ok:true,covariance_space:'LATENT_METRIC',obsCov:null,latCov:options.noise_covariance,covariance_validation:latVal});
+  }
+
+  // Unified uncertainty + covariance gate shared identically by audit() and evaluateCandidateProbeStability()
+  function evaluateUncertaintyAndCovarianceGate(uncertaintyStatus,covRes){
+    if(uncertaintyStatus==='INVALID'){
+      return freeze({blocked:true,deficit_class:'INVALID_NOISE_GEOMETRY',disposition:'REJECT',error_code:'DECLARED_INVALID_UNCERTAINTY',reason:'declared uncertainty geometry is invalid and must not be silently repaired'});
+    }
+    if(VALID_UNCERTAINTY_STATUSES.indexOf(uncertaintyStatus)<0){
+      return freeze({blocked:true,deficit_class:'INVALID_NOISE_GEOMETRY',disposition:'REJECT',error_code:'UNRECOGNIZED_UNCERTAINTY_STATUS',reason:'unrecognized uncertainty_status "'+uncertaintyStatus+'"; expected UNDECLARED, VALID_DECLARED, INCOMPLETE, or INVALID'});
+    }
+    if(covRes&&!covRes.ok&&covRes.disposition==='REJECT'){
+      return freeze({blocked:true,deficit_class:covRes.deficit_class,disposition:'REJECT',error_code:covRes.error_code,reason:covRes.reason});
+    }
+    if(uncertaintyStatus==='UNDECLARED'){
+      return freeze({blocked:true,deficit_class:'UNDECLARED_OPERATOR_GEOMETRY',disposition:'ABSTAIN',error_code:'UNCERTAINTY_STATUS_UNDECLARED',reason:'operator uncertainty_status must be explicitly declared (missing or UNDECLARED does not default to VALID_DECLARED)'});
+    }
+    if(uncertaintyStatus==='INCOMPLETE'){
+      return freeze({blocked:true,deficit_class:'NOISE_GEOMETRY_INCOMPLETE',disposition:'ABSTAIN',error_code:'DECLARED_INCOMPLETE_UNCERTAINTY',reason:'missing reliability is not neutral reliability; resolve uncertainty geometry before candidate comparison'});
+    }
+    if(covRes&&!covRes.ok){
+      return freeze({blocked:true,deficit_class:covRes.deficit_class,disposition:covRes.disposition,error_code:covRes.error_code,reason:covRes.reason});
+    }
+    return freeze({blocked:false});
+  }
+
+  function evaluateCandidateProbeStability(options){
+    options=options||{};
+    var currentOp=options.current_operator;
+    var probes=options.candidate_probes;
+    var uncertaintyStatus=normalizeUncertaintyStatus(options.uncertainty_status);
+    var sigmaMinFloor=options.sigma_min_floor!=null?finite(options.sigma_min_floor,'sigma_min_floor'):1e-3;
+    var condCeiling=options.condition_number_ceiling!=null?finite(options.condition_number_ceiling,'condition_number_ceiling'):1e3;
+    var normalizeProbes=Boolean(options.normalize_probes);
+    var rankTol=options.rank_tolerance;
+
+    if(!Array.isArray(currentOp)||currentOp.length===0)throw new TypeError('current_operator must be a nonempty 2D array');
+    if(!Array.isArray(probes)||probes.length===0)throw new TypeError('candidate_probes must be a nonempty array of probe vectors');
+
+    var rawBaseSvd=computeMatrixSvd(currentOp,{rank_tolerance:rankTol});
+    var mBase=rawBaseSvd.m,n=rawBaseSvd.n;
+
+    var covRes=resolveAndValidateCovarianceGeometry(options,mBase,n,true);
+    var gate=evaluateUncertaintyAndCovarianceGate(uncertaintyStatus,covRes);
+    if(gate.blocked){
+      return freeze({
+        schema:PROBE_EVAL_SCHEMA,engine_capability_version:VERSION,
+        uncertainty_status:uncertaintyStatus,
+        covariance_space:covRes.covariance_space,
+        covariance_validation:covRes.covariance_validation,
+        deficit_class:gate.deficit_class,
+        disposition:gate.disposition,
+        error_code:gate.error_code,
+        reason:gate.reason,
+        evaluated_candidates:[],candidates:[]
+      });
+    }
+
+    var covSpace=covRes.covariance_space;
+    var obsCov=covRes.obsCov;
+    var latCov=covRes.latCov;
+    var covValidation=covRes.covariance_validation;
+
+    var effectiveBaseOp=currentOp.map(function(r){return normalizeProbes?normalizeRow(r):r.slice();});
+    if(covSpace==='OBSERVATION_NOISE'&&obsCov!==null){
+      var baseObsCov=obsCov.slice(0,mBase).map(function(row){return row.slice(0,mBase);});
+      var whitenedBase=whitenObservationSpace(effectiveBaseOp,baseObsCov);
+      if(!whitenedBase){
+        return freeze({schema:PROBE_EVAL_SCHEMA,engine_capability_version:VERSION,uncertainty_status:uncertaintyStatus,covariance_space:covSpace,deficit_class:'INVALID_NOISE_GEOMETRY',disposition:'REJECT',error_code:'SINGULAR_BASE_OBSERVATION_COVARIANCE',reason:'leading observation covariance submatrix could not be factored safely',evaluated_candidates:[],candidates:[]});
+      }
+      effectiveBaseOp=whitenedBase;
+    }else if(covSpace==='LATENT_METRIC'&&latCov!==null){
+      var whitenedLatBase=whitenLatentMetric(effectiveBaseOp,latCov);
+      if(!whitenedLatBase){
+        return freeze({schema:PROBE_EVAL_SCHEMA,engine_capability_version:VERSION,uncertainty_status:uncertaintyStatus,covariance_space:covSpace,deficit_class:'INVALID_NOISE_GEOMETRY',disposition:'REJECT',error_code:'SINGULAR_LATENT_COVARIANCE',reason:'latent metric covariance could not be factored safely',evaluated_candidates:[],candidates:[]});
+      }
+      effectiveBaseOp=whitenedLatBase;
+    }
+
+    var baseSvd=computeMatrixSvd(effectiveBaseOp,{rank_tolerance:rankTol});
+    var baseEffCond=baseSvd.rank_restricted_condition_number;
+    var baseFullCond=baseSvd.condition_number_full;
+
+    var evaluated=probes.map(function(probeVec,index){
+      if(!Array.isArray(probeVec)||probeVec.length!==n)throw new TypeError('candidate_probes['+index+'] must have length '+n);
+      var rowVec=normalizeProbes?normalizeRow(probeVec):probeVec.slice();
+      var augRaw=currentOp.map(function(r){return normalizeProbes?normalizeRow(r):r.slice();}).concat([rowVec]);
+      var augEffective=augRaw;
+      if(covSpace==='OBSERVATION_NOISE'&&obsCov!==null){
+        augEffective=whitenObservationSpace(augRaw,obsCov);
+      }else if(covSpace==='LATENT_METRIC'&&latCov!==null){
+        augEffective=whitenLatentMetric(augRaw,latCov);
+      }
+      var augSvd=computeMatrixSvd(augEffective,{rank_tolerance:rankTol});
+      var deltaRank=augSvd.rank-baseSvd.rank;
+      var remNullity=augSvd.remaining_nullity;
+      var completesFullRank=remNullity===0;
+      var effCond=augSvd.rank_restricted_condition_number;
+      var fullCond=augSvd.condition_number_full;
+      var sigmaNz=augSvd.sigma_min_nonzero;
+      var sigmaFull=augSvd.sigma_min_full;
+      var effCondOk=Number.isFinite(effCond)&&effCond<=condCeiling;
+      var effSigmaOk=sigmaNz>=sigmaMinFloor;
+
+      var deficit_class,disposition,recommendation,completeness;
+      if(deltaRank>0&&completesFullRank&&effCondOk&&effSigmaOk){
+        deficit_class='STABLE_RANK_LIFT';completeness='FULL_RANK_REACHED';disposition='PROPOSE';recommendation='ACCEPT_STABLE_WIDENING_PROBE';
+      }else if(deltaRank>0&&!completesFullRank&&effCondOk&&effSigmaOk){
+        deficit_class='INTERMEDIATE_STABLE_RANK_LIFT';completeness='PARTIAL_NULLITY_REMAINS';disposition='PROPOSE';recommendation='ACCEPT_INTERMEDIATE_RANK_LIFTING_PROBE';
+      }else if(deltaRank>0&&(!effCondOk||!effSigmaOk)){
+        deficit_class='NUMERICAL_STABILITY_DEFICIT';completeness=completesFullRank?'FULL_RANK_FRAGILE':'PARTIAL_NULLITY_AND_FRAGILE';disposition='PROPOSE';recommendation='REJECT_CANDIDATE_DUE_TO_NOISE_AMPLIFICATION';
+      }else if(deltaRank===0&&((Number.isFinite(effCond)&&Number.isFinite(baseEffCond)&&effCond<baseEffCond-1e-9)||(baseSvd.sigma_min_nonzero<sigmaMinFloor&&sigmaNz>baseSvd.sigma_min_nonzero+1e-9&&effCond<=Math.max(baseEffCond,condCeiling)))){
+        deficit_class='STABILIZING_OBSERVATION';completeness=completesFullRank?(effCondOk&&effSigmaOk?'FULL_RANK_STABILIZED':'FULL_RANK_PARTIALLY_STABILIZED'):'PARTIAL_NULLITY_STABILIZED';disposition='PROPOSE';recommendation='ACCEPT_STABILIZING_PROBE_WITHOUT_RANK_LIFT';
+      }else{
+        deficit_class='NO_INFORMATIVE_RANK_LIFT';completeness=completesFullRank?'FULL_RANK_NO_IMPROVEMENT':'PARTIAL_NULLITY_UNCHANGED';disposition='ASK_NOTHING';recommendation='DO_NOT_MANUFACTURE_REDUNDANT_PROBE';
+      }
+
+      return freeze({
+        index:index,probe:probeVec.slice(),
+        base_rank:baseSvd.rank,base_remaining_nullity:baseSvd.remaining_nullity,
+        augmented_rank:augSvd.rank,delta_rank:deltaRank,remaining_nullity:remNullity,
+        completes_full_rank:completesFullRank,remaining_structural_deficit:remNullity>0,
+        reconstruction_completeness:completeness,
+        singular_values:augSvd.singular_values,sigma_max:augSvd.sigma_max,
+        sigma_min_full:sigmaFull,sigma_min_nonzero:sigmaNz,sigma_min:sigmaFull,
+        condition_number_full:fullCond,rank_restricted_condition_number:effCond,condition_number:effCond,
+        covariance_space:covSpace,deficit_class:deficit_class,disposition:disposition,
+        recommendation:recommendation,
+        is_acceptable:(deficit_class==='STABLE_RANK_LIFT'||deficit_class==='INTERMEDIATE_STABLE_RANK_LIFT'||deficit_class==='STABILIZING_OBSERVATION')
+      });
+    });
+
+    var ranked=evaluated.slice().sort(function(a,b){
+      if(a.is_acceptable!==b.is_acceptable)return a.is_acceptable?-1:1;
+      if(b.delta_rank!==a.delta_rank)return b.delta_rank-a.delta_rank;
+      var aCond=Number.isFinite(a.rank_restricted_condition_number)?a.rank_restricted_condition_number:1e18;
+      var bCond=Number.isFinite(b.rank_restricted_condition_number)?b.rank_restricted_condition_number:1e18;
+      if(Math.abs(aCond-bCond)>1e-9)return aCond-bCond;
+      if(Math.abs(b.sigma_min_nonzero-a.sigma_min_nonzero)>1e-9)return b.sigma_min_nonzero-a.sigma_min_nonzero;
+      return a.index-b.index;
+    });
+
+    var best=ranked[0]||null;
+    var tiedTop=best?ranked.filter(function(c){
+      return c.is_acceptable===best.is_acceptable&&c.delta_rank===best.delta_rank&&Math.abs((Number.isFinite(c.rank_restricted_condition_number)?c.rank_restricted_condition_number:1e18)-(Number.isFinite(best.rank_restricted_condition_number)?best.rank_restricted_condition_number:1e18))<=1e-9&&Math.abs(c.sigma_min_nonzero-best.sigma_min_nonzero)<=1e-9;
+    }).map(function(c){return c.index;}):[];
+
+    var anyAcceptable=ranked.some(function(c){return c.is_acceptable;});
+    return freeze({
+      schema:PROBE_EVAL_SCHEMA,engine_capability_version:VERSION,
+      uncertainty_status:uncertaintyStatus,
+      latent_dimension:n,current_observations:mBase,
+      base_rank:baseSvd.rank,base_remaining_nullity:baseSvd.remaining_nullity,
+      base_sigma_min_full:baseSvd.sigma_min_full,base_sigma_min_nonzero:baseSvd.sigma_min_nonzero,
+      base_condition_number_full:baseFullCond,base_rank_restricted_condition_number:baseEffCond,
+      covariance_space:covSpace,covariance_modeling_assumption:covSpace==='OBSERVATION_NOISE'?'COMMON_DECLARED_COVARIANCE_MODEL_ACROSS_CANDIDATES_NOT_CANDIDATE_SPECIFIC_MEASUREMENT':(covSpace==='LATENT_METRIC'?'COMMON_DECLARED_LATENT_METRIC_COVARIANCE':'UNWEIGHTED_UNIT_ISOTROPIC_DECLARATION'),covariance_validation:covValidation,
+      normalize_probes:normalizeProbes,sigma_min_floor:sigmaMinFloor,condition_number_ceiling:condCeiling,
+      disposition:anyAcceptable?'PROPOSE':'ABSTAIN',
+      tied_top_candidates:tiedTop,
+      best_candidate:best?freeze({
+        index:best.index,probe:best.probe,delta_rank:best.delta_rank,
+        remaining_nullity:best.remaining_nullity,completes_full_rank:best.completes_full_rank,
+        deficit_class:best.deficit_class,recommendation:best.recommendation,
+        sigma_min_nonzero:best.sigma_min_nonzero,sigma_min_full:best.sigma_min_full,
+        condition_number:best.rank_restricted_condition_number,rank_restricted_condition_number:best.rank_restricted_condition_number,condition_number_full:best.condition_number_full
+      }):null,
+      candidates:ranked
+    });
+  }
+
   function classification(input){
-    var uncertainty=String(input.uncertainty_status||'').toUpperCase();
-    if(uncertainty===''||uncertainty==='UNDECLARED')return freeze({deficit_class:'UNDECLARED_OPERATOR_GEOMETRY',disposition:'ABSTAIN',criterion:null,reason:'operator geometry and uncertainty posture have not yet been explicitly declared'});
+    var uncertainty=normalizeUncertaintyStatus(input.uncertainty_status);
+    if(uncertainty==='INVALID')return freeze({deficit_class:'INVALID_NOISE_GEOMETRY',disposition:'REJECT',criterion:null,reason:'declared uncertainty geometry is invalid and must not be silently repaired'});
+    if(VALID_UNCERTAINTY_STATUSES.indexOf(uncertainty)<0)return freeze({deficit_class:'INVALID_NOISE_GEOMETRY',disposition:'REJECT',criterion:null,reason:'unrecognized uncertainty_status "'+uncertainty+'"; expected UNDECLARED, VALID_DECLARED, INCOMPLETE, or INVALID'});
+    var hasScalar=input.latent_dimension!==undefined||input.current_rank!==undefined||input.sigma_min!==undefined||input.condition_number!==undefined;
+    if(!hasScalar&&uncertainty==='UNDECLARED')return freeze({deficit_class:'UNDECLARED_OPERATOR_GEOMETRY',disposition:'ABSTAIN',criterion:null,reason:'operator geometry and uncertainty posture have not yet been explicitly declared'});
     var latent=integer(input.latent_dimension,'latent_dimension');
     var rank=integer(input.current_rank,'current_rank');
     var sigma=finite(input.sigma_min,'sigma_min');
-    var condition=finite(input.condition_number,'condition_number');
+    var condition=(input.condition_number===Infinity||input.condition_number==='Infinity')?Infinity:finite(input.condition_number,'condition_number');
     var floor=finite(input.sigma_min_floor,'sigma_min_floor');
     var ceiling=finite(input.condition_number_ceiling,'condition_number_ceiling');
     if(latent<1||rank<0||rank>latent||sigma<0||condition<1||floor<0||ceiling<1){
       return freeze({deficit_class:'INVALID_DECLARED_OPERATOR_STATE',disposition:'REJECT',criterion:null,reason:'declared rank/dimension/stability metrics violate the local audit contract'});
     }
-    if(uncertainty==='INVALID')return freeze({deficit_class:'INVALID_NOISE_GEOMETRY',disposition:'REJECT',criterion:null,reason:'declared uncertainty geometry is invalid and must not be silently repaired'});
+    if(uncertainty==='UNDECLARED')return freeze({deficit_class:'UNDECLARED_OPERATOR_GEOMETRY',disposition:'ABSTAIN',criterion:null,reason:'operator geometry and uncertainty posture have not yet been explicitly declared'});
     if(uncertainty==='INCOMPLETE')return freeze({deficit_class:'NOISE_GEOMETRY_INCOMPLETE',disposition:'ABSTAIN',criterion:null,reason:'disposition-relevant uncertainty geometry is unresolved; missing reliability is not neutral reliability'});
-    if(uncertainty!=='VALID_DECLARED')return freeze({deficit_class:'NOISE_GEOMETRY_INCOMPLETE',disposition:'ABSTAIN',criterion:null,reason:'uncertainty geometry has not been declared valid'});
-    if(rank<latent)return freeze({deficit_class:'STRUCTURAL_RANK_DEFICIT',disposition:'PROPOSE',criterion:'SEEK_PREDECLARED_NULLSPACE_CONTRACTING_OBSERVATION_THEN_AUDIT_STABILITY',reason:'current operator rank is below the declared latent dimension'});
+    if(rank<latent)return freeze({deficit_class:'STRUCTURAL_RANK_DEFICIT',disposition:'PROPOSE',criterion:'SEEK_PREDECLARED_NULLSPACE_CONTRACTING_OBSERVATION_THEN_AUDIT_STABILITY',reason:'current operator rank is below the declared latent dimension (remaining nullity = '+(latent-rank)+')'});
     if(sigma<floor||condition>ceiling)return freeze({deficit_class:'NUMERICAL_STABILITY_DEFICIT',disposition:'PROPOSE',criterion:'SEEK_PREDECLARED_STABILIZING_OBSERVATION_WITHOUT_REQUIRING_RANK_LIFT',reason:'operator is full rank but fails the declared local stability posture'});
     return freeze({deficit_class:'NO_DECLARED_LOCAL_IDENTIFIABILITY_DEFICIT',disposition:'ASK_NOTHING',criterion:'DO_NOT_MANUFACTURE_A_QUESTION',reason:'declared local rank and stability posture is presently satisfied'});
   }
+
   function audit(input){
-    var c=classification(input||{});
+    input=input||{};
+    var effectiveInput=input;
+    var probeEvaluation=null;
+    var operatorSvd=null;
+    var covRes=null;
+    var covSpace='NONE';
+    var covCheck=null;
+    var errorCode=null;
+    var unc=normalizeUncertaintyStatus(input.uncertainty_status);
+
+    if(Array.isArray(input.current_operator)){
+      var op=input.current_operator;
+      var hasCandidates=Array.isArray(input.candidate_probes)&&input.candidate_probes.length>0;
+      var floorVal=input.sigma_min_floor!=null?Number(input.sigma_min_floor):1e-3;
+      var ceilVal=input.condition_number_ceiling!=null?Number(input.condition_number_ceiling):1e3;
+      var rawSvd=computeMatrixSvd(op,{rank_tolerance:input.rank_tolerance});
+      covRes=resolveAndValidateCovarianceGeometry(input,rawSvd.m,rawSvd.n,hasCandidates);
+      covSpace=covRes.covariance_space;
+      covCheck=covRes.covariance_validation;
+      var effOp=op;
+
+      if(covRes.ok&&unc==='VALID_DECLARED'){
+        if(covSpace==='OBSERVATION_NOISE'&&covRes.obsCov){
+          var baseSub=covRes.obsCov.slice(0,rawSvd.m).map(function(r){return r.slice(0,rawSvd.m);});
+          var wb=whitenObservationSpace(op,baseSub);
+          if(wb)effOp=wb;
+        }else if(covSpace==='LATENT_METRIC'&&covRes.latCov){
+          var wl=whitenLatentMetric(op,covRes.latCov);
+          if(wl)effOp=wl;
+        }
+      }
+
+      operatorSvd=computeMatrixSvd(effOp,{rank_tolerance:input.rank_tolerance});
+      var condForScalar=Number.isFinite(operatorSvd.condition_number_full)?operatorSvd.condition_number_full:(operatorSvd.rank<operatorSvd.n?(Number.isFinite(operatorSvd.rank_restricted_condition_number)?operatorSvd.rank_restricted_condition_number:1):(ceilVal+1));
+      effectiveInput={
+        latent_dimension:operatorSvd.n,
+        current_rank:operatorSvd.rank,
+        sigma_min:operatorSvd.sigma_min_full,
+        condition_number:condForScalar,
+        uncertainty_status:unc,
+        sigma_min_floor:floorVal,
+        condition_number_ceiling:ceilVal,
+        threshold_authority:input.threshold_authority||'OPERATOR_DECLARED_LOCAL'
+      };
+      if(hasCandidates){
+        probeEvaluation=evaluateCandidateProbeStability({
+          current_operator:op,
+          candidate_probes:input.candidate_probes,
+          uncertainty_status:unc,
+          noise_covariance:input.noise_covariance!=null?input.noise_covariance:null,
+          observation_noise_covariance:input.observation_noise_covariance!=null?input.observation_noise_covariance:null,
+          covariance_space:input.covariance_space!=null?input.covariance_space:undefined,
+          max_covariance_condition_number:input.max_covariance_condition_number,
+          normalize_probes:Boolean(input.normalize_probes),
+          sigma_min_floor:floorVal,
+          condition_number_ceiling:ceilVal,
+          rank_tolerance:input.rank_tolerance
+        });
+      }
+    }else{
+      var dimScalar=Number.isInteger(Number(input.latent_dimension))?Number(input.latent_dimension):0;
+      if(input.covariance_space!=null||input.noise_covariance!=null||input.observation_noise_covariance!=null){
+        covRes=resolveAndValidateCovarianceGeometry(input,dimScalar||1,dimScalar||1,false);
+        covSpace=covRes.covariance_space;
+        covCheck=covRes.covariance_validation;
+      }
+      effectiveInput=Object.assign({},input,{uncertainty_status:unc});
+    }
+
+    var gate=evaluateUncertaintyAndCovarianceGate(unc,covRes);
+    var c;
+    if(gate.blocked){
+      c=freeze({deficit_class:gate.deficit_class,disposition:gate.disposition,criterion:null,reason:gate.reason});
+      errorCode=gate.error_code;
+    }else{
+      c=classification(effectiveInput);
+    }
+
+    // Defensive consistency invariant: inner evaluator geometry refusal/abstention always matches outer audit()
+    if(probeEvaluation&&(probeEvaluation.deficit_class==='INVALID_NOISE_GEOMETRY'||probeEvaluation.deficit_class==='NOISE_GEOMETRY_INCOMPLETE'||probeEvaluation.deficit_class==='UNDECLARED_OPERATOR_GEOMETRY')&&(c.disposition!==probeEvaluation.disposition||c.deficit_class!==probeEvaluation.deficit_class)){
+      c=freeze({deficit_class:probeEvaluation.deficit_class,disposition:probeEvaluation.disposition,criterion:null,reason:probeEvaluation.reason});
+      errorCode=probeEvaluation.error_code||errorCode;
+    }
+
     return freeze({
-      schema:RECEIPT_SCHEMA,
-      version:VERSION,
+      schema:RECEIPT_SCHEMA,version:VERSION,engine_capability_version:VERSION,
       source_status:c.deficit_class==='UNDECLARED_OPERATOR_GEOMETRY'?'HELD_UNDECLARED_OPERATOR_GEOMETRY':'DERIVED_FROM_OPERATOR_DECLARED_METRICS',
       authority_class:'A2_DERIVATIONAL',
       input:freeze({
-        latent_dimension:Number(input.latent_dimension),current_rank:Number(input.current_rank),sigma_min:Number(input.sigma_min),condition_number:Number(input.condition_number),uncertainty_status:String(input.uncertainty_status),sigma_min_floor:Number(input.sigma_min_floor),condition_number_ceiling:Number(input.condition_number_ceiling),threshold_authority:String(input.threshold_authority||'OPERATOR_DECLARED_LOCAL')
+        latent_dimension:Number(effectiveInput.latent_dimension),
+        current_rank:Number(effectiveInput.current_rank),
+        remaining_nullity:Number.isFinite(Number(effectiveInput.latent_dimension)-Number(effectiveInput.current_rank))?(Number(effectiveInput.latent_dimension)-Number(effectiveInput.current_rank)):null,
+        sigma_min:Number(effectiveInput.sigma_min),
+        sigma_min_nonzero:operatorSvd?operatorSvd.sigma_min_nonzero:Number(effectiveInput.sigma_min),
+        condition_number:Number(effectiveInput.condition_number),
+        rank_restricted_condition_number:operatorSvd?operatorSvd.rank_restricted_condition_number:Number(effectiveInput.condition_number),
+        uncertainty_status:unc,
+        covariance_space:covSpace,
+        sigma_min_floor:Number(effectiveInput.sigma_min_floor),
+        condition_number_ceiling:Number(effectiveInput.condition_number_ceiling),
+        threshold_authority:String(effectiveInput.threshold_authority||'OPERATOR_DECLARED_LOCAL')
       }),
+      operator_svd:operatorSvd,
+      covariance_validation:covCheck,
+      noise_geometry_error_code:errorCode,
       deficit_class:c.deficit_class,
       disposition:c.disposition,
       admissible_question_criterion:c.criterion,
       reason:c.reason,
-      pedagogue_companion_cue:c.disposition==='PROPOSE'?'PEDAGOGUE_MAY_PROPOSE_PREDECLARED_CANDIDATE_FAMILY_UNDER_THIS_CRITERION':(c.disposition==='ASK_NOTHING'?'PEDAGOGUE_SHOULD_NOT_MANUFACTURE_A_QUESTION':(c.deficit_class==='UNDECLARED_OPERATOR_GEOMETRY'?'DECLARE_OPERATOR_GEOMETRY_BEFORE_QUESTION_DESIGN':(c.disposition==='ABSTAIN'?'RESOLVE_UNCERTAINTY_GEOMETRY_BEFORE_CANDIDATE_COMPARISON':'REPAIR_OR_REJECT_DECLARED_GEOMETRY_BEFORE_RANKING'))),
+      pedagogue_companion_cue:c.disposition==='PROPOSE'?'PEDAGOGUE_MAY_PROPOSE_PREDECLARED_CANDIDATE_FAMILY_UNDER_THIS_CRITERION':(c.disposition==='ASK_NOTHING'?'PEDAGOGUE_SHOULD_NOT_MANUFACTURE_A_QUESTION':(c.deficit_class==='UNDECLARED_OPERATOR_GEOMETRY'?'DECLARE_OPERATOR_AND_UNCERTAINTY_GEOMETRY_BEFORE_CANDIDATE_COMPARISON':(c.deficit_class==='NOISE_GEOMETRY_INCOMPLETE'?'SUPPLY_MISSING_UNCERTAINTY_COMPONENT_BEFORE_CANDIDATE_COMPARISON':(c.disposition==='ABSTAIN'?'RESOLVE_UNCERTAINTY_GEOMETRY_BEFORE_CANDIDATE_COMPARISON':'REPAIR_OR_REJECT_DECLARED_GEOMETRY_BEFORE_RANKING')))),
+      candidate_probe_evaluation:probeEvaluation,
       classification_replay_stability:'HELD_NOT_YET_WITNESSED',
       no_scalar_crown:true,
+      missing_is_neutral:false,
       proposal_is_execution:false,
       widening_is_validation:false,
       automatic_observation:false,
@@ -26900,6 +27680,7 @@ Hard stops:
       human_closure_required:true
     });
   }
+
   function readUi(){return {
     latent_dimension:byId('ed32LatentDimension')?.value,
     current_rank:byId('ed32CurrentRank')?.value,
@@ -26910,18 +27691,200 @@ Hard stops:
     condition_number_ceiling:byId('ed32ConditionCeiling')?.value,
     threshold_authority:byId('ed32ThresholdAuthority')?.value
   };}
+
   function render(receipt){
     var input=receipt.input||{};
-    var map={ed32Deficit:receipt.deficit_class||'UNRESOLVED',ed32Disposition:receipt.disposition||'—',ed32Rank:(input.current_rank??'—')+' / '+(input.latent_dimension??'—'),ed32Condition:'σ '+(input.sigma_min??'—')+' · κ '+(input.condition_number??'—'),ed32Uncertainty:input.uncertainty_status||'unresolved',ed32Replay:'HELD · NOT YET WITNESSED',ed32DrawerState:receipt.disposition||'HELD'};
+    var nullityStr=input.remaining_nullity!=null?(' (ν='+input.remaining_nullity+')'):'';
+    var condStr='σ_full '+(input.sigma_min??'—')+(input.sigma_min_nonzero!=null&&input.sigma_min_nonzero!==input.sigma_min?(' · σ_r '+Number(input.sigma_min_nonzero).toFixed(4)):'')+' · κ_eff '+(input.rank_restricted_condition_number!=null?(Number.isFinite(input.rank_restricted_condition_number)?Number(input.rank_restricted_condition_number).toFixed(3):'∞'):(input.condition_number??'—'));
+    var map={
+      ed32Deficit:receipt.deficit_class||'UNRESOLVED',
+      ed32Disposition:receipt.disposition||'—',
+      ed32Rank:(input.current_rank??'—')+' / '+(input.latent_dimension??'—')+nullityStr,
+      ed32Condition:condStr,
+      ed32Uncertainty:input.uncertainty_status||'unresolved',
+      ed32Replay:'HELD · NOT YET WITNESSED',
+      ed32DrawerState:receipt.disposition||'HELD'
+    };
     Object.keys(map).forEach(function(id){var el=byId(id);if(el&&el.textContent!==map[id])el.textContent=map[id];});
     var cueText=receipt.pedagogue_companion_cue||'REPAIR_DECLARED_INPUT_BEFORE_QUESTION_DESIGN';
     var cue=byId('ed32PedagogueCue');if(cue)cue.textContent='Pedagogue cue: '+cueText.replaceAll('_',' ').toLowerCase()+'.';
     window.apertureV32ExperimentDesignReceipt=receipt;
     return receipt;
   }
-  function auditUi(){try{return render(audit(readUi()));}catch(error){var fail=freeze({schema:RECEIPT_SCHEMA,version:VERSION,input:freeze({}),deficit_class:'INVALID_DECLARED_OPERATOR_STATE',disposition:'REJECT',reason:String(error&&error.message||error),pedagogue_companion_cue:'REPAIR_DECLARED_INPUT_BEFORE_QUESTION_DESIGN',classification_replay_stability:'HELD_NOT_YET_WITNESSED',automatic_experiment_execution:false,promotion_authority:false});return render(fail);}}
+
+  function auditUi(){try{return render(audit(readUi()));}catch(error){var fail=freeze({schema:RECEIPT_SCHEMA,version:VERSION,engine_capability_version:VERSION,input:freeze({}),deficit_class:'INVALID_DECLARED_OPERATOR_STATE',disposition:'REJECT',reason:String(error&&error.message||error),pedagogue_companion_cue:'REPAIR_DECLARED_INPUT_BEFORE_QUESTION_DESIGN',classification_replay_stability:'HELD_NOT_YET_WITNESSED',automatic_experiment_execution:false,promotion_authority:false});return render(fail);}}
+
+  // Repair II.B: Canonical input snapshot & binding key covering every consequential UI parameter
+  function captureMatrixUiState(){
+    return {
+      operator_raw:(byId('ed32OperatorJson')?.value||'').trim(),
+      candidates_raw:(byId('ed32CandidatesJson')?.value||'').trim(),
+      covariance_space:String(byId('ed32CovSpace')?.value||'NONE').trim().toUpperCase(),
+      covariance_raw:(byId('ed32CovJson')?.value||'').trim(),
+      uncertainty_status:normalizeUncertaintyStatus(byId('ed32UncertaintyStatus')?.value),
+      sigma_min_floor:String(byId('ed32SigmaFloor')?.value||'').trim(),
+      condition_number_ceiling:String(byId('ed32ConditionCeiling')?.value||'').trim(),
+      threshold_authority:String(byId('ed32ThresholdAuthority')?.value||'').trim()
+    };
+  }
+  function computeUiStateKey(st){
+    return JSON.stringify([
+      st.operator_raw,st.candidates_raw,st.covariance_space,st.covariance_raw,
+      st.uncertainty_status,st.sigma_min_floor,st.condition_number_ceiling,st.threshold_authority
+    ]);
+  }
+
+  var pendingRebindNotice=null;
+  var pendingStaleStepNotice=null;
+  var reviewedBinding=null;
+
+  function invalidateReviewedBinding(reason){
+    reviewedBinding=null;
+    window.apertureV32ReviewedDesignBinding=null;
+    var stepBtn=byId('ed32StepTopProbe');
+    if(stepBtn)stepBtn.disabled=true;
+    var outEl=byId('ed32MatrixOutput');
+    if(outEl&&outEl.textContent&&outEl.textContent.indexOf('STALE RECOMMENDATION INVALIDATED')<0){
+      outEl.textContent='STALE RECOMMENDATION INVALIDATED ('+reason+'): Input state changed since last reviewed audit. Click AUDIT MATRIX & PROBES to requalify before simulating a hypothetical design step.\n'+outEl.textContent;
+    }
+  }
+
+  function runMatrixUi(){
+    var outEl=byId('ed32MatrixOutput');
+    var stepBtn=byId('ed32StepTopProbe');
+    try{
+      var st=captureMatrixUiState();
+      var stateKey=computeUiStateKey(st);
+      var op=JSON.parse(st.operator_raw);
+      var cands=st.candidates_raw?JSON.parse(st.candidates_raw):[];
+      var cov=st.covariance_raw?JSON.parse(st.covariance_raw):null;
+      var payload={
+        current_operator:op,
+        candidate_probes:cands,
+        uncertainty_status:st.uncertainty_status,
+        sigma_min_floor:Number(st.sigma_min_floor||0.001),
+        condition_number_ceiling:Number(st.condition_number_ceiling||1000),
+        threshold_authority:st.threshold_authority||'OPERATOR_DECLARED_LOCAL',
+        covariance_space:st.covariance_space
+      };
+      if(st.covariance_space==='OBSERVATION_NOISE'&&cov!==null)payload.observation_noise_covariance=cov;
+      if(st.covariance_space==='LATENT_METRIC'&&cov!==null)payload.noise_covariance=cov;
+      if(st.covariance_space==='NONE'&&cov!==null)payload.noise_covariance=cov;
+
+      var r=render(audit(payload));
+      byId('ed32LatentDimension').value=String(r.input.latent_dimension);
+      byId('ed32CurrentRank').value=String(r.input.current_rank);
+      byId('ed32SigmaMin').value=String(Number(r.input.sigma_min).toFixed(6));
+      byId('ed32ConditionNumber').value=String(Number.isFinite(r.input.rank_restricted_condition_number)?Number(r.input.rank_restricted_condition_number).toFixed(4):'999999');
+
+      var hasAcceptable=Boolean(r.disposition==='PROPOSE'&&r.candidate_probe_evaluation&&r.candidate_probe_evaluation.disposition==='PROPOSE'&&r.candidate_probe_evaluation.candidates&&r.candidate_probe_evaluation.candidates[0]&&r.candidate_probe_evaluation.candidates[0].is_acceptable);
+      reviewedBinding=freeze({state_key:stateKey,can_step:hasAcceptable,receipt:r});
+      window.apertureV32ReviewedDesignBinding=reviewedBinding;
+      if(stepBtn)stepBtn.disabled=!hasAcceptable;
+
+      var lines=[];
+      if(pendingStaleStepNotice){
+        lines.push('STEP HELD (STALE RECOMMENDATION INVALIDATED): '+pendingStaleStepNotice);
+      }
+      lines.push('DEFICIT: '+r.deficit_class+' · DISPOSITION: '+r.disposition);
+      lines.push('RANK: '+r.input.current_rank+'/'+r.input.latent_dimension+' · REMAINING NULLITY: '+r.input.remaining_nullity+' · COV SPACE: '+r.input.covariance_space);
+      if(pendingRebindNotice){
+        lines.push('REBIND REQUIRED: '+pendingRebindNotice);
+      }
+      if(r.deficit_class==='UNDECLARED_OPERATOR_GEOMETRY'){
+        lines.push('HELD (UNDECLARED): Uncertainty posture remains UNDECLARED; explicitly select VALID_DECLARED or load a declared preset before ranking candidates.');
+      }else if(r.deficit_class==='NOISE_GEOMETRY_INCOMPLETE'){
+        lines.push('ABSTAIN ('+(r.noise_geometry_error_code||'NOISE_GEOMETRY_INCOMPLETE')+'): '+r.reason);
+      }else if(r.deficit_class==='INVALID_NOISE_GEOMETRY'){
+        lines.push('REJECTED COVARIANCE ('+(r.noise_geometry_error_code||'INVALID_NOISE_GEOMETRY')+'): '+r.reason);
+      }else if(Array.isArray(cands)&&cands.length===0){
+        lines.push('CANDIDATE POOL EXHAUSTED (0 remaining candidates — operator-only audit)');
+      }else if(r.candidate_probe_evaluation&&r.candidate_probe_evaluation.candidates&&r.candidate_probe_evaluation.candidates.length){
+        lines.push('TOP CANDIDATE: idx='+r.candidate_probe_evaluation.best_candidate.index+' -> '+r.candidate_probe_evaluation.best_candidate.recommendation+' (Δr='+r.candidate_probe_evaluation.best_candidate.delta_rank+', ν_after='+r.candidate_probe_evaluation.best_candidate.remaining_nullity+', κ_eff='+Number(r.candidate_probe_evaluation.best_candidate.rank_restricted_condition_number).toFixed(3)+')');
+        r.candidate_probe_evaluation.candidates.forEach(function(c){
+          lines.push('  ['+c.index+'] '+JSON.stringify(c.probe)+' | '+c.deficit_class+' | Δr='+c.delta_rank+' ν='+c.remaining_nullity+' σ_r='+Number(c.sigma_min_nonzero).toFixed(4)+' κ_eff='+(Number.isFinite(c.rank_restricted_condition_number)?Number(c.rank_restricted_condition_number).toFixed(3):'∞'));
+        });
+      }
+      lines.push('MODE: HYPOTHETICAL DESIGN AUGMENTATION ONLY (NOT ACTUAL OBSERVATION ACQUISITION)');
+      lines.push('REPLAY STABILITY: '+r.classification_replay_stability+' · HUMAN CLOSURE REQUIRED');
+      if(outEl)outEl.textContent=lines.join('\n');
+      pendingRebindNotice=null;
+      pendingStaleStepNotice=null;
+      return r;
+    }catch(err){
+      reviewedBinding=null;
+      window.apertureV32ReviewedDesignBinding=null;
+      pendingRebindNotice=null;
+      pendingStaleStepNotice=null;
+      if(stepBtn)stepBtn.disabled=true;
+      if(outEl)outEl.textContent='MATRIX AUDIT ERROR: '+(err&&err.message||err);
+      return null;
+    }
+  }
+
+  function stepTopProbeUi(){
+    var liveState=captureMatrixUiState();
+    var liveKey=computeUiStateKey(liveState);
+
+    // Repair II.B defense-in-depth guard: NEVER mutate operator/candidates on stale or unreviewed inputs!
+    if(!reviewedBinding||liveKey!==reviewedBinding.state_key){
+      window.apertureV32LastStepGuard=freeze({
+        status:'HELD_STALE_RECOMMENDATION_INVALIDATED',
+        mutated:false,
+        reviewed_state_key:reviewedBinding?reviewedBinding.state_key:null,
+        live_state_key:liveKey,
+        reason:'inputs changed since last reviewed audit; hypothetical design step blocked and inputs requalified'
+      });
+      pendingStaleStepNotice='Inputs changed since last reviewed audit — no hypothetical probe appended. Review refreshed audit below before stepping.';
+      runMatrixUi();
+      return;
+    }
+
+    var r=reviewedBinding.receipt;
+    var best=r&&r.candidate_probe_evaluation&&r.candidate_probe_evaluation.best_candidate;
+    if(!reviewedBinding.can_step||!best||!r.candidate_probe_evaluation.candidates[0]||!r.candidate_probe_evaluation.candidates[0].is_acceptable){
+      window.apertureV32LastStepGuard=freeze({
+        status:'HELD_NO_ACCEPTABLE_CANDIDATE',
+        mutated:false,
+        reviewed_state_key:reviewedBinding.state_key,
+        live_state_key:liveKey,
+        reason:'reviewed audit has no acceptable candidate for hypothetical design augmentation'
+      });
+      runMatrixUi();
+      return;
+    }
+
+    try{
+      var op=JSON.parse(liveState.operator_raw);
+      var cands=JSON.parse(liveState.candidates_raw);
+      var cov=liveState.covariance_raw?JSON.parse(liveState.covariance_raw):null;
+
+      op.push(best.probe.slice());
+      cands.splice(best.index,1);
+      byId('ed32OperatorJson').value=JSON.stringify(op);
+      byId('ed32CandidatesJson').value=JSON.stringify(cands);
+
+      if(liveState.covariance_space==='OBSERVATION_NOISE'&&Array.isArray(cov)){
+        window.apertureV32LastRealizedObsCovariance=freeze(cov.map(function(row){return row.slice();}));
+        if(cands.length>0&&cov.length!==op.length+1){
+          byId('ed32CovJson').value='';
+          pendingRebindNotice='Hypothetical operator grew to m='+op.length+' rows; prior '+cov.length+'x'+cov.length+' matrix applies to the realized '+op.length+'-row design only. Supply a '+(op.length+1)+'x'+(op.length+1)+' SPD matrix to rank remaining candidates, or set candidates to [] and reuse the '+cov.length+'x'+cov.length+' matrix for operator-only audit.';
+        }
+      }
+      window.apertureV32LastStepGuard=freeze({
+        status:'HYPOTHETICAL_DESIGN_AUGMENTED',
+        mutated:true,
+        appended_probe:best.probe.slice(),
+        reviewed_state_key:reviewedBinding.state_key
+      });
+      runMatrixUi();
+    }catch(_){
+      runMatrixUi();
+    }
+  }
+
   function selfTest(){
-    var cases=[
+    var scalarCases=[
       [{latent_dimension:2,current_rank:2,sigma_min:1,condition_number:1,uncertainty_status:'UNDECLARED',sigma_min_floor:.25,condition_number_ceiling:10},'UNDECLARED_OPERATOR_GEOMETRY','ABSTAIN'],
       [{latent_dimension:2,current_rank:1,sigma_min:0,condition_number:2000,uncertainty_status:'VALID_DECLARED',sigma_min_floor:.25,condition_number_ceiling:10},'STRUCTURAL_RANK_DEFICIT','PROPOSE'],
       [{latent_dimension:2,current_rank:2,sigma_min:.0007071065,condition_number:2000.0005,uncertainty_status:'VALID_DECLARED',sigma_min_floor:.25,condition_number_ceiling:10},'NUMERICAL_STABILITY_DEFICIT','PROPOSE'],
@@ -26929,427 +27892,110 @@ Hard stops:
       [{latent_dimension:2,current_rank:1,sigma_min:0,condition_number:2000,uncertainty_status:'INCOMPLETE',sigma_min_floor:.25,condition_number_ceiling:10},'NOISE_GEOMETRY_INCOMPLETE','ABSTAIN'],
       [{latent_dimension:2,current_rank:1,sigma_min:0,condition_number:2000,uncertainty_status:'INVALID',sigma_min_floor:.25,condition_number_ceiling:10},'INVALID_NOISE_GEOMETRY','REJECT']
     ];
-    var results=cases.map(function(item){var r=audit(item[0]);return {expected:item.slice(1),actual:[r.deficit_class,r.disposition],pass:r.deficit_class===item[1]&&r.disposition===item[2]};});
-    return freeze({schema:'td613.aperture.v32-typed-epistemic-deficit-self-test/v0.1',status:results.every(function(x){return x.pass;})?'pass':'fail',results:results,classification_replay_stability:'HELD_NOT_YET_WITNESSED'});
+    var scalarResults=scalarCases.map(function(item){var r=audit(item[0]);return {kind:'scalar_inherited',expected:item.slice(1),actual:[r.deficit_class,r.disposition],pass:r.deficit_class===item[1]&&r.disposition===item[2]};});
+
+    var glareAudit=audit({current_operator:[[1,1,1],[1,1,1]],candidate_probes:[[1,1,1],[1,-1,0],[0,1,-1]],uncertainty_status:'VALID_DECLARED',sigma_min_floor:1e-3,condition_number_ceiling:1e3});
+    var step2Audit=audit({current_operator:[[1,1,1],[1,1,1],[1,-1,0]],candidate_probes:[[1,1,-2]],uncertainty_status:'VALID_DECLARED',sigma_min_floor:1e-3,condition_number_ceiling:1e3});
+    var fragileProbe=evaluateCandidateProbeStability({current_operator:[[1,0,0],[1,0,0]],candidate_probes:[[1,1e-5,0]],uncertainty_status:'VALID_DECLARED',sigma_min_floor:1e-3,condition_number_ceiling:1e3});
+    var stabProbe=evaluateCandidateProbeStability({current_operator:[[1,0],[1,1e-4]],candidate_probes:[[1,0],[0,1]],uncertainty_status:'VALID_DECLARED',sigma_min_floor:0.25,condition_number_ceiling:10});
+    var corrProbe=evaluateCandidateProbeStability({current_operator:[[1,0]],candidate_probes:[[0,1],[1,1]],observation_noise_covariance:[[1,0.9],[0.9,1]],uncertainty_status:'VALID_DECLARED',sigma_min_floor:0.1,condition_number_ceiling:10});
+    var badCov=audit({current_operator:[[1,0],[0,1]],noise_covariance:[[1,2],[2,1]],uncertainty_status:'VALID_DECLARED'});
+    var missingObsCov=audit({current_operator:[[1,0]],candidate_probes:[[0,1],[1,1]],covariance_space:'OBSERVATION_NOISE',uncertainty_status:'VALID_DECLARED'});
+    var unknownSpace=audit({current_operator:[[1,0]],candidate_probes:[[0,1]],covariance_space:'BOGUS_SPACE',noise_covariance:[[1,2],[2,1]],uncertainty_status:'VALID_DECLARED'});
+    var mismatchedObsField=audit({current_operator:[[1,0]],candidate_probes:[[0,1],[1,1]],covariance_space:'OBSERVATION_NOISE',noise_covariance:[[1,2],[2,1]],uncertainty_status:'VALID_DECLARED'});
+    var noneWithCov=audit({current_operator:[[1,0]],candidate_probes:[[0,1]],covariance_space:'NONE',noise_covariance:[[1,2],[2,1]],uncertainty_status:'VALID_DECLARED'});
+    var absentUncAudit=audit({current_operator:[[1,0]],candidate_probes:[[0,1]]});
+    var scaledUnitCov=evaluateCandidateProbeStability({current_operator:[[1e-12,0]],candidate_probes:[[0,1e-12],[1e-12,1e-12]],observation_noise_covariance:[[1e-24,0.9e-24],[0.9e-24,1e-24]],uncertainty_status:'VALID_DECLARED',sigma_min_floor:0.1,condition_number_ceiling:10});
+    var nearSingCov=audit({current_operator:[[1,0],[0,1]],noise_covariance:[[1,1-1e-11],[1-1e-11,1]],uncertainty_status:'VALID_DECLARED'});
+    var unsupMagCov=audit({current_operator:[[1,0],[0,1]],noise_covariance:[[1e-250,0],[0,1e-250]],uncertainty_status:'VALID_DECLARED'});
+
+    var matrixResults=[
+      {kind:'matrix_rehab',name:'nullity2_intermediate_rank_lift',pass:glareAudit.candidate_probe_evaluation.best_candidate.recommendation==='ACCEPT_INTERMEDIATE_RANK_LIFTING_PROBE'&&glareAudit.candidate_probe_evaluation.best_candidate.remaining_nullity===1&&glareAudit.candidate_probe_evaluation.best_candidate.completes_full_rank===false},
+      {kind:'matrix_rehab',name:'nullity1_to_0_full_rank_completion',pass:step2Audit.candidate_probe_evaluation.best_candidate.recommendation==='ACCEPT_STABLE_WIDENING_PROBE'&&step2Audit.candidate_probe_evaluation.best_candidate.remaining_nullity===0},
+      {kind:'matrix_rehab',name:'near_dependent_fragile_still_rejected',pass:fragileProbe.candidates[0].recommendation==='REJECT_CANDIDATE_DUE_TO_NOISE_AMPLIFICATION'&&fragileProbe.disposition==='ABSTAIN'},
+      {kind:'matrix_rehab',name:'stabilizing_without_rank_lift',pass:stabProbe.best_candidate.index===1&&stabProbe.best_candidate.recommendation==='ACCEPT_STABILIZING_PROBE_WITHOUT_RANK_LIFT'},
+      {kind:'matrix_rehab',name:'correlated_noise_flips_orth_to_diag',pass:corrProbe.best_candidate.index===1&&corrProbe.covariance_space==='OBSERVATION_NOISE'},
+      {kind:'matrix_rehab',name:'indefinite_covariance_rejected',pass:badCov.deficit_class==='INVALID_NOISE_GEOMETRY'&&badCov.disposition==='REJECT'},
+      {kind:'matrix_rehab_r2',name:'missing_obs_cov_abstains',pass:missingObsCov.deficit_class==='NOISE_GEOMETRY_INCOMPLETE'&&missingObsCov.disposition==='ABSTAIN'&&missingObsCov.candidate_probe_evaluation.disposition==='ABSTAIN'},
+      {kind:'matrix_rehab_r2',name:'unrecognized_cov_space_rejected',pass:unknownSpace.deficit_class==='INVALID_NOISE_GEOMETRY'&&unknownSpace.disposition==='REJECT'&&unknownSpace.noise_geometry_error_code==='UNRECOGNIZED_COVARIANCE_SPACE'},
+      {kind:'matrix_rehab_r2',name:'mismatched_obs_field_outer_inner_consistent_reject',pass:mismatchedObsField.disposition==='REJECT'&&mismatchedObsField.candidate_probe_evaluation.disposition==='REJECT'&&mismatchedObsField.noise_geometry_error_code==='INCOMPATIBLE_COVARIANCE_DECLARATION'},
+      {kind:'matrix_rehab_r2',name:'none_space_with_cov_rejected',pass:noneWithCov.disposition==='REJECT'&&noneWithCov.candidate_probe_evaluation.disposition==='REJECT'},
+      {kind:'matrix_rehab_r3',name:'absent_uncertainty_defaults_undeclared_abstain',pass:absentUncAudit.deficit_class==='UNDECLARED_OPERATOR_GEOMETRY'&&absentUncAudit.disposition==='ABSTAIN'&&absentUncAudit.candidate_probe_evaluation.disposition==='ABSTAIN'},
+      {kind:'matrix_rehab_r3',name:'unit_scaled_1e24_cov_invariance',pass:scaledUnitCov.disposition==='PROPOSE'&&scaledUnitCov.best_candidate.index===1&&Math.abs(scaledUnitCov.best_candidate.rank_restricted_condition_number-corrProbe.best_candidate.rank_restricted_condition_number)<1e-9},
+      {kind:'matrix_rehab_r3',name:'near_singular_cov_distinguished',pass:nearSingCov.disposition==='REJECT'&&nearSingCov.noise_geometry_error_code==='NEAR_SINGULAR_NOISE_COVARIANCE'},
+      {kind:'matrix_rehab_r3',name:'unsupported_cov_magnitude_distinguished',pass:unsupMagCov.disposition==='REJECT'&&unsupMagCov.noise_geometry_error_code==='UNSUPPORTED_COVARIANCE_MAGNITUDE'}
+    ];
+    var allResults=scalarResults.concat(matrixResults);
+    return freeze({
+      schema:'td613.aperture.v32-typed-epistemic-deficit-self-test/v0.1',
+      engine_capability_version:VERSION,
+      status:allResults.every(function(x){return x.pass;})?'pass':'fail',
+      scalar_inherited_passed:scalarResults.filter(function(x){return x.pass;}).length+'/'+scalarResults.length,
+      matrix_rehab_passed:matrixResults.filter(function(x){return x.pass;}).length+'/'+matrixResults.length,
+      results:allResults,
+      classification_replay_stability:'HELD_NOT_YET_WITNESSED'
+    });
   }
+
   function ensureMeta(name,content){var el=document.querySelector('meta[name="'+name+'"]');if(!el){el=document.createElement('meta');el.name=name;document.head.appendChild(el);}if(el.content!==content)el.content=content;}
   function setText(id,value){var el=byId(id);if(el&&el.textContent!==value)el.textContent=value;}
   function installIdentity(){
-    if(document.title!=='TD613 Aperture v3.2-alpha')document.title='TD613 Aperture v3.2-alpha';
-    ensureMeta('aperture-version','v3.2-alpha');ensureMeta('aperture-feature-version','v3.2-alpha-typed-epistemic-deficit-and-stability-aware-widening-runtime');ensureMeta('aperture-roots-version','v3.2-alpha');ensureMeta('aperture-compat-version','v3.2-alpha');ensureMeta('typed-epistemic-deficit-version',VERSION);
+    if(document.title!=='TD613 Aperture '+VERSION)document.title='TD613 Aperture '+VERSION;
+    ensureMeta('aperture-version','v3.3-alpha');ensureMeta('aperture-feature-version','v3.3-alpha-sequential-observation-and-stability-aware-reconstruction-runtime');ensureMeta('aperture-release-descriptor',RELEASE_DESCRIPTOR);ensureMeta('aperture-roots-version','v3.3-alpha');ensureMeta('aperture-compat-version','v3.3-alpha');ensureMeta('typed-epistemic-deficit-version',VERSION);
+    if(document.documentElement&&document.documentElement.getAttribute('data-aperture-version')!==VERSION)document.documentElement.setAttribute('data-aperture-version',VERSION);
     if(document.body&&document.body.getAttribute('data-aperture-version')!==VERSION)document.body.setAttribute('data-aperture-version',VERSION);
     setText('mFirmwareVer',VERSION);setText('schemaVersionReadout',SCHEMA);
-    try{window.APERTURE_VERSION=VERSION;window.APERTURE_SCHEMA_VERSION=SCHEMA;}catch(_){}
+    try{window.APERTURE_VERSION=VERSION;window.APERTURE_SCHEMA_VERSION=SCHEMA;window.APERTURE_RELEASE_DESCRIPTOR=RELEASE_DESCRIPTOR;}catch(_){}
     try{if(window.FIRMWARE){window.FIRMWARE.VERSION=VERSION;window.FIRMWARE.SCHEMA_VERSION=SCHEMA;}}catch(_){}
     try{if(window.APERTURE_FIRMWARE&&typeof window.APERTURE_FIRMWARE==='object'){window.APERTURE_FIRMWARE.version=VERSION;window.APERTURE_FIRMWARE.schema=SCHEMA;}}catch(_){}
   }
+
   function boot(){
     installIdentity();
     var auditButton=byId('ed32Audit');if(auditButton&&!auditButton.__td613V32Bound){auditButton.__td613V32Bound=true;auditButton.addEventListener('click',function(){installIdentity();auditUi();});}
     var fragile=byId('ed32LoadFragile');if(fragile&&!fragile.__td613V32Bound){fragile.__td613V32Bound=true;fragile.addEventListener('click',function(){byId('ed32LatentDimension').value='2';byId('ed32CurrentRank').value='2';byId('ed32SigmaMin').value='0.0007071065';byId('ed32ConditionNumber').value='2000.0005';byId('ed32UncertaintyStatus').value='VALID_DECLARED';byId('ed32SigmaFloor').value='0.25';byId('ed32ConditionCeiling').value='10';auditUi();});}
+    var btnMat=byId('ed32RunMatrixAudit');if(btnMat&&!btnMat.__td613V32Bound){btnMat.__td613V32Bound=true;btnMat.addEventListener('click',runMatrixUi);}
+    var btnStep=byId('ed32StepTopProbe');if(btnStep&&!btnStep.__td613V32Bound){btnStep.__td613V32Bound=true;btnStep.addEventListener('click',stepTopProbeUi);}
+
+    // Repair II.B live invalidation listeners on every consequential UI control
+    ['ed32OperatorJson','ed32CandidatesJson','ed32CovSpace','ed32CovJson','ed32UncertaintyStatus','ed32SigmaFloor','ed32ConditionCeiling','ed32ThresholdAuthority'].forEach(function(id){
+      var el=byId(id);
+      if(el&&!el.__td613R3InvalidationBound){
+        el.__td613R3InvalidationBound=true;
+        el.addEventListener('input',function(){invalidateReviewedBinding(id+' edited');});
+        el.addEventListener('change',function(){invalidateReviewedBinding(id+' changed');});
+      }
+    });
+
+    var pGlare=byId('ed32PresetGlare3D');if(pGlare&&!pGlare.__td613V32Bound){pGlare.__td613V32Bound=true;pGlare.addEventListener('click',function(){pendingRebindNotice=null;pendingStaleStepNotice=null;byId('ed32OperatorJson').value='[[1,1,1],[1,1,1]]';byId('ed32CandidatesJson').value='[[1,1,1],[1,-1,0],[1,1,-2]]';byId('ed32CovSpace').value='NONE';byId('ed32CovJson').value='';byId('ed32SigmaFloor').value='0.001';byId('ed32ConditionCeiling').value='1000';byId('ed32UncertaintyStatus').value='VALID_DECLARED';runMatrixUi();});}
+    var pCorr=byId('ed32PresetCorrNoise');if(pCorr&&!pCorr.__td613V32Bound){pCorr.__td613V32Bound=true;pCorr.addEventListener('click',function(){pendingRebindNotice=null;pendingStaleStepNotice=null;byId('ed32OperatorJson').value='[[1,0]]';byId('ed32CandidatesJson').value='[[0,1],[1,1]]';byId('ed32CovSpace').value='OBSERVATION_NOISE';byId('ed32CovJson').value='[[1,0.9],[0.9,1]]';byId('ed32SigmaFloor').value='0.1';byId('ed32ConditionCeiling').value='10';byId('ed32UncertaintyStatus').value='VALID_DECLARED';runMatrixUi();});}
+    var pFrag=byId('ed32PresetFragile');if(pFrag&&!pFrag.__td613V32Bound){pFrag.__td613V32Bound=true;pFrag.addEventListener('click',function(){pendingRebindNotice=null;pendingStaleStepNotice=null;byId('ed32OperatorJson').value='[[1,0],[1,0.0001]]';byId('ed32CandidatesJson').value='[[1,0],[0,1]]';byId('ed32CovSpace').value='NONE';byId('ed32CovJson').value='';byId('ed32SigmaFloor').value='0.25';byId('ed32ConditionCeiling').value='10';byId('ed32UncertaintyStatus').value='VALID_DECLARED';runMatrixUi();});}
+
     window.APERTURE_V32_TYPED_EPISTEMIC_DEFICIT_CONTRACT=(function(){try{return JSON.parse(byId('apertureV32TypedEpistemicDeficitContract').textContent);}catch(_){return null;}})();
-    window.TD613_APERTURE_V32_EXPERIMENT_DESIGN=Object.freeze({version:VERSION,schema:SCHEMA,audit:audit,classify:classification,selfTest:selfTest,installIdentity:installIdentity});
+    window.APERTURE_V33_CANONICAL_SUCCESSION_LINEAGE=(function(){try{return JSON.parse(byId('apertureV33CanonicalSuccessionLineage').textContent);}catch(_){return null;}})();
+    window.TD613_APERTURE_V32_EXPERIMENT_DESIGN=Object.freeze({
+      version:VERSION,
+      releaseDescriptor:RELEASE_DESCRIPTOR,
+      schema:SCHEMA,
+      audit:audit,
+      classify:classification,
+      computeMatrixSvd:computeMatrixSvd,
+      validateCovarianceMatrix:validateCovarianceMatrix,
+      resolveAndValidateCovarianceGeometry:resolveAndValidateCovarianceGeometry,
+      evaluateCandidateProbeStability:evaluateCandidateProbeStability,
+      selfTest:selfTest,
+      installIdentity:installIdentity,
+      provenance:PROVENANCE
+    });
     window.apertureV32SelfTest=selfTest();
     window.apertureV32ExperimentDesignReceipt=null;
-    setTimeout(installIdentity,50);setTimeout(installIdentity,800);setTimeout(installIdentity,2100);
-    // Canonical v3 identity guard owns finite identity reconciliation; no second observer is installed here.
+    window.apertureV32ReviewedDesignBinding=null;
+    window.apertureV32LastStepGuard=null;
+    if(typeof requestAnimationFrame==='function')requestAnimationFrame(installIdentity);
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
 </script>
 
-<script id="td613AperturePedagogueSurfaceInline" type="module">
-export const APERTURE_PEDAGOGUE_SURFACE_VERSION = 'v1.1.0';
-export const APERTURE_PEDAGOGUE_SURFACE_SCHEMA = 'td613.aperture.pedagogue-surface/v1';
-
-export const APERTURE_COUNTER_TOOL_ROUTE_GUIDE = Object.freeze({
-  schema: 'td613.aperture.counter-tool-route-guide/v1',
-  surface: 'Counter-Tool Field',
-  canonical_public_route: 'https://td613.com/aperture/',
-  pedagogue_posture: 'consequence_before_ontology',
-  use_when: Object.freeze([
-    'a supplied trace or account needs counter-reading',
-    'provenance, occlusion, or registration gaps matter',
-    'two observations need comparison without forced equivalence',
-    'temporal order from sensing through public registration matters',
-    'residue mapping needs a human-inspectable route'
-  ]),
-  routes: Object.freeze([
-    Object.freeze({ id: 'current-field', label: 'Use current field', consequence: "Read the instrument's present state without supplying a trace." }),
-    Object.freeze({ id: 'trace', label: 'Enter a trace', consequence: 'Supply an observed account or sequence for counter-reading.' }),
-    Object.freeze({ id: 'parallel', label: 'Compare traces', consequence: 'Compare observations without collapsing them into equivalence.' })
-  ]),
-  temporal_lab: Object.freeze({
-    purpose: 'Mark when an event moved from sensing to modeling to action to institutional registration to public visibility.',
-    pilot_is_optional: true,
-    pilot_is_editable: true,
-    pilot_is_not_evidence: true
-  }),
-  reciprocal_receipt_bridge: Object.freeze({
-    law: 'receipts may travel; authority does not',
-    status_nodes_are_controls: false,
-    human_gate_remains_explicit: true,
-    automatic_authority_transfer: false
-  })
-});
-
-const TEMPORAL_STEPS = Object.freeze([
-  Object.freeze({ id: 'inputTSense', name: 'Sensed', variable: 't_sense', cue: 'signal first enters observation' }),
-  Object.freeze({ id: 'inputTModel', name: 'Modeled', variable: 't_model', cue: 'a model or interpretation takes form' }),
-  Object.freeze({ id: 'inputTOp', name: 'Operator action', variable: 't_op', cue: 'an operator acts on the modeled state' }),
-  Object.freeze({ id: 'inputTInst', name: 'Institutional registration', variable: 't_inst', cue: 'the institution records or formalizes the event' }),
-  Object.freeze({ id: 'inputTPub', name: 'Public visibility', variable: 't_pub', cue: 'the event becomes publicly legible' })
-]);
-
-const RECEIPT_STAGES = Object.freeze([
-  Object.freeze({ id: 'rrbStepDiagnostic', help: 'Aperture forms the diagnostic receipt. This stage reports state; it grants no authority.' }),
-  Object.freeze({ id: 'rrbStepContext', help: 'Flow-Core returns bounded context. Returned context cannot transfer authority.' }),
-  Object.freeze({ id: 'rrbStepAudit', help: 'Aperture audits source status, uncertainty, and missingness in the returned receipt.' }),
-  Object.freeze({ id: 'rrbStepRelation', help: 'A relation may be proposed locally. A relation candidate is not truth, custody, or execution.' }),
-  Object.freeze({ id: 'rrbStepHuman', help: 'Human confirmation becomes available only after the prior route exists. The node itself is not a control.' })
-]);
-
-const STYLE_TEXT = `
-#humanRoutePanel[data-td613-pedagogue="true"] .td613-counter-guide { margin:5px 0 4px;padding:0;border:0;background:none; }
-#humanRoutePanel .td613-counter-guide-kicker { color:rgba(139,233,253,.72);font-size:5.9px;font-weight:750;letter-spacing:.1em;text-transform:uppercase; }
-#humanRoutePanel #inputModeSwitch.td613-route-chooser { display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:3px!important;margin:0!important; }
-#humanRoutePanel #inputModeSwitch.td613-route-chooser button { display:grid!important;place-items:center;min-width:0!important;width:100%!important;min-height:25px!important;padding:4px 2px!important;border-radius:5px!important;font-size:0!important;line-height:1!important;text-align:center!important;white-space:nowrap!important; }
-#humanRoutePanel #inputModeSwitch.td613-route-chooser button::before { content:attr(data-td613-route-short);color:rgba(215,226,241,.78);font-size:6.1px;font-weight:780;letter-spacing:.065em; }
-#humanRoutePanel #inputModeSwitch.td613-route-chooser button.active::before { color:rgba(246,242,255,.98); }
-#humanRoutePanel .td613-route-consequence { min-height:14px;margin-top:3px;padding:3px 5px;border-left:1px solid rgba(139,233,253,.32);color:rgba(190,207,227,.67);background:linear-gradient(90deg,rgba(139,233,253,.025),transparent);font-size:5.9px;line-height:1.35; }
-#humanRoutePanel[data-td613-route="field"] .td613-counter-supplied,#humanRoutePanel[data-td613-route="field"] #apertureV22TraceBlock,#humanRoutePanel[data-td613-route="field"] .route-actions { display:none!important; }
-#humanRoutePanel[data-td613-route="field"] > .route-status-block { display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:3px!important;margin-top:5px!important; }
-#humanRoutePanel[data-td613-route="field"] > .route-status-block .route-status-line { display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:2px!important;min-width:0;padding:4px 5px!important;border:1px solid rgba(139,233,253,.055);border-radius:4px;background:rgba(7,12,19,.4); }
-#humanRoutePanel[data-td613-route="field"] > .route-status-block .route-status-line:last-child { grid-column:1/-1; }
-#humanRoutePanel[data-td613-route="field"] > .route-status-block .value { overflow-wrap:anywhere;text-align:left!important; }
-#humanRoutePanel[data-td613-route="field"] #comparisonPreview { display:none!important; }
-
-#apertureV22TraceBlock[data-td613-temporal-layout="chronology-v3"] .td613-temporal-intro { margin:5px 0 7px;padding:6px 7px;border:1px solid rgba(139,233,253,.10);border-radius:6px;background:linear-gradient(90deg,rgba(139,233,253,.035),rgba(189,147,249,.03));color:rgba(196,210,231,.68);font-size:6.4px;line-height:1.45; }
-#apertureV22TraceBlock .td613-temporal-chronology { position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:7px;min-width:0; }
-#apertureV22TraceBlock .td613-temporal-chronology::before { content:'';position:absolute;left:5px;top:13px;bottom:13px;width:1px;background:linear-gradient(180deg,rgba(139,233,253,.32),rgba(189,147,249,.16));pointer-events:none; }
-#apertureV22TraceBlock .td613-temporal-event { position:relative;display:grid!important;grid-template-columns:minmax(0,1fr);gap:3px!important;min-width:0!important;padding:6px 7px 7px 17px;border:1px solid rgba(90,120,170,.11);border-radius:7px;background:linear-gradient(135deg,rgba(11,15,25,.82),rgba(6,9,17,.56)); }
-#apertureV22TraceBlock .td613-temporal-event::before { content:attr(data-temporal-step);position:absolute;left:1px;top:9px;z-index:1;width:9px;height:9px;display:grid;place-items:center;border:1px solid rgba(139,233,253,.40);border-radius:50%;background:#080c14;color:rgba(139,233,253,.78);font-size:3.8px;line-height:1;box-shadow:0 0 8px rgba(139,233,253,.08); }
-#apertureV22TraceBlock .td613-temporal-label { display:flex;justify-content:space-between;align-items:baseline;gap:8px;min-width:0;text-transform:none!important;letter-spacing:0!important; }
-#apertureV22TraceBlock .td613-temporal-name { color:rgba(230,237,249,.94);font-size:7.4px;font-weight:700; }
-#apertureV22TraceBlock .td613-temporal-variable { color:rgba(139,233,253,.58);font-size:5.7px;font-weight:650;white-space:nowrap; }
-#apertureV22TraceBlock .td613-temporal-cue { color:rgba(173,188,214,.52);font-size:5.5px;line-height:1.25; }
-#apertureV22TraceBlock input[type="datetime-local"] { box-sizing:border-box!important;inline-size:100%!important;width:100%!important;min-inline-size:0!important;min-width:0!important;max-inline-size:100%!important;max-width:100%!important;min-height:30px!important;padding:5px 8px!important;border-radius:6px!important;border-color:rgba(139,233,253,.19)!important;background:linear-gradient(180deg,rgba(12,16,28,.98),rgba(6,9,17,.98))!important;color-scheme:dark;box-shadow:inset 0 1px 0 rgba(255,255,255,.018); }
-#apertureV22TraceBlock input[type="datetime-local"]:focus { border-color:rgba(139,233,253,.44)!important;box-shadow:0 0 0 1px rgba(139,233,253,.08),0 0 10px rgba(139,233,253,.05)!important; }
-#apertureV22TraceBlock input[type="datetime-local"]::-webkit-calendar-picker-indicator { opacity:.74;cursor:pointer; }
-#apertureV22TraceBlock .td613-temporal-pilot-card { margin-top:8px;padding:7px;border:1px solid rgba(189,147,249,.15);border-radius:7px;background:linear-gradient(135deg,rgba(189,147,249,.05),rgba(80,250,123,.018)); }
-#apertureV22TraceBlock .td613-temporal-pilot-heading { color:rgba(226,215,250,.9);font-size:6.7px;font-weight:700; }
-#apertureV22TraceBlock .td613-temporal-pilot-copy { margin-top:2px;color:rgba(176,188,210,.56);font-size:5.5px;line-height:1.3; }
-#apertureV22TraceBlock .td613-temporal-pilot-row { display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:end;min-width:0;margin-top:6px; }
-#apertureV22TraceBlock .td613-temporal-pilot-row .input-shell { min-width:0!important; }
-#apertureV22TraceBlock .td613-temporal-pilot-row #inputPilotDomain { width:100%!important;min-width:0!important;min-height:28px;border-radius:6px; }
-#apertureV22TraceBlock .td613-temporal-pilot-row #btnPilotSchool { width:auto!important;min-height:28px;margin:0!important;padding-inline:9px!important;white-space:nowrap; }
-#apertureV22TraceBlock .td613-pilot-status { margin-top:5px; }
-
-#reciprocalReceiptBridgePanel[data-td613-pedagogue="true"] { --td613-demo-left:10%;--td613-reached-progress:0%;padding:7px!important; }
-#reciprocalReceiptBridgePanel[data-td613-pedagogue="true"] .rrb-head { align-items:center!important;gap:6px; }
-#reciprocalReceiptBridgePanel[data-td613-pedagogue="true"] .rrb-state { padding:3px 6px!important;white-space:nowrap; }
-#reciprocalReceiptBridgePanel .td613-rrb-explainer { position:relative;z-index:2;margin:3px 0 4px;color:rgba(187,204,218,.62);font-size:5.9px;line-height:1.35; }
-#reciprocalReceiptBridgePanel .rrb-route.td613-rrb-conduit { position:relative;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:3px!important;margin:3px 0!important;padding:9px 0 3px!important;overflow:visible;isolation:isolate; }
-#reciprocalReceiptBridgePanel .td613-rrb-rail { position:absolute;z-index:0;left:10%;top:6px;width:80%;height:1px;background:rgba(115,223,255,.12);pointer-events:none; }
-#reciprocalReceiptBridgePanel .td613-rrb-current { position:absolute;inset:0 auto 0 0;width:var(--td613-reached-progress);background:linear-gradient(90deg,rgba(115,223,255,.22),rgba(115,223,255,.72));transition:width .28s ease; }
-#reciprocalReceiptBridgePanel .td613-rrb-receipt { position:absolute;z-index:4;left:var(--td613-demo-left);top:3px;width:6px;height:6px;transform:translateX(-50%);border:1px solid rgba(204,247,255,.85);border-radius:50%;background:#72e4ff;box-shadow:0 0 8px rgba(115,223,255,.42);transition:left .3s cubic-bezier(.2,.8,.2,1);pointer-events:none; }
-#reciprocalReceiptBridgePanel[data-td613-playing="true"] .td613-rrb-receipt { animation:td613PedagogueReceiptCurrent .8s ease-in-out infinite; }
-#reciprocalReceiptBridgePanel .rrb-step { position:relative;z-index:1;display:grid!important;place-items:center;min-width:0!important;min-height:28px!important;padding:4px 2px!important;cursor:help!important;border:0!important;border-block:1px solid rgba(255,255,255,.055)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:rgba(165,181,199,.58)!important;font-size:5.15px!important;line-height:1.18!important;text-align:center!important;transition:border-color .16s ease,color .16s ease,background .16s ease;outline-offset:2px; }
-#reciprocalReceiptBridgePanel .rrb-step[data-td613-reached="true"] { border-color:rgba(115,223,255,.24)!important;color:rgba(214,245,251,.88)!important;background:linear-gradient(180deg,rgba(38,118,139,.05),transparent)!important; }
-#reciprocalReceiptBridgePanel .rrb-step[data-td613-demo-current="true"] { border-color:rgba(138,229,250,.55)!important;background:linear-gradient(180deg,rgba(58,154,177,.1),rgba(58,154,177,.025))!important; }
-#reciprocalReceiptBridgePanel .rrb-step.human { grid-column:auto!important; }
-#reciprocalReceiptBridgePanel .rrb-step.human[data-td613-reached="true"] { border-color:rgba(255,198,95,.32)!important;color:#ffe2a5!important;background:linear-gradient(180deg,rgba(255,198,95,.04),transparent)!important; }
-#reciprocalReceiptBridgePanel .td613-rrb-status-dot { position:absolute;left:50%;bottom:-2px;width:3px;height:3px;transform:translateX(-50%);border-radius:50%;background:rgba(96,116,126,.48);pointer-events:none; }
-#reciprocalReceiptBridgePanel .rrb-step[data-td613-reached="true"] .td613-rrb-status-dot { background:rgba(115,223,255,.92);box-shadow:0 0 5px rgba(115,223,255,.3); }
-#reciprocalReceiptBridgePanel .rrb-step.human[data-td613-reached="true"] .td613-rrb-status-dot { background:rgba(255,198,95,.96);box-shadow:0 0 6px rgba(255,198,95,.28); }
-#reciprocalReceiptBridgePanel .td613-rrb-help-badge { display:none!important; }
-#reciprocalReceiptBridgePanel .td613-rrb-tooltip { position:absolute;z-index:30;left:50%;bottom:calc(100% + 5px);width:min(164px,72vw);padding:6px 7px;transform:translate(-50%,2px);border:1px solid rgba(139,233,253,.2);border-radius:5px;color:rgba(232,241,248,.95);background:rgba(4,8,14,.985);box-shadow:0 8px 24px rgba(0,0,0,.42);font:500 7.2px/1.38 ui-sans-serif,system-ui,sans-serif;text-align:left;text-transform:none;letter-spacing:0;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .12s ease,transform .12s ease,visibility .12s ease; }
-#reciprocalReceiptBridgePanel .rrb-step[data-td613-stage-index="0"] .td613-rrb-tooltip { left:0;transform:translate(0,3px); }
-#reciprocalReceiptBridgePanel .rrb-step[data-td613-stage-index="4"] .td613-rrb-tooltip { left:auto;right:0;transform:translate(0,3px); }
-#reciprocalReceiptBridgePanel .rrb-step:hover .td613-rrb-tooltip,#reciprocalReceiptBridgePanel .rrb-step:focus .td613-rrb-tooltip,#reciprocalReceiptBridgePanel .rrb-step:focus-visible .td613-rrb-tooltip { opacity:1;visibility:visible;transform:translate(-50%,0); }
-#reciprocalReceiptBridgePanel .rrb-step[data-td613-stage-index="0"]:hover .td613-rrb-tooltip,#reciprocalReceiptBridgePanel .rrb-step[data-td613-stage-index="0"]:focus .td613-rrb-tooltip,#reciprocalReceiptBridgePanel .rrb-step[data-td613-stage-index="0"]:focus-visible .td613-rrb-tooltip,#reciprocalReceiptBridgePanel .rrb-step[data-td613-stage-index="4"]:hover .td613-rrb-tooltip,#reciprocalReceiptBridgePanel .rrb-step[data-td613-stage-index="4"]:focus .td613-rrb-tooltip,#reciprocalReceiptBridgePanel .rrb-step[data-td613-stage-index="4"]:focus-visible .td613-rrb-tooltip { transform:translate(0,0); }
-#reciprocalReceiptBridgePanel .td613-rrb-transport { display:flex;align-items:center;justify-content:space-between;gap:5px;margin:3px 0 5px;padding:3px 4px;border-block:1px solid rgba(115,223,255,.07);background:rgba(6,11,17,.42); }
-#reciprocalReceiptBridgePanel .td613-rrb-playback { display:grid;grid-auto-flow:column;grid-auto-columns:20px;gap:2px; }
-#reciprocalReceiptBridgePanel .td613-rrb-playback button { display:grid;place-items:center;width:20px!important;min-width:20px!important;height:19px!important;min-height:19px!important;padding:0!important;border:1px solid rgba(139,233,253,.12)!important;border-radius:4px!important;color:rgba(217,236,244,.78)!important;background:rgba(9,15,23,.88)!important;font:700 7px/1 ui-monospace,SFMono-Regular,Consolas,monospace!important;cursor:pointer; }
-#reciprocalReceiptBridgePanel .td613-rrb-playback button:hover,#reciprocalReceiptBridgePanel .td613-rrb-playback button:focus-visible { border-color:rgba(139,233,253,.38)!important;color:#effcff!important;background:rgba(34,105,123,.13)!important; }
-#reciprocalReceiptBridgePanel .td613-rrb-playback button:disabled { opacity:.28;cursor:default; }
-#reciprocalReceiptBridgePanel .td613-rrb-playback-status { color:rgba(166,188,204,.6);font-size:5.6px;letter-spacing:.07em;text-align:right;text-transform:uppercase;white-space:nowrap; }
-#reciprocalReceiptBridgePanel .rrb-membrane { margin-top:4px!important;padding:5px!important; }
-#reciprocalReceiptBridgePanel .rrb-membrane-copy { display:flex!important;align-items:center!important;justify-content:space-between;gap:7px; }
-#reciprocalReceiptBridgePanel .rrb-membrane-copy strong { max-width:58%;font-size:5.7px!important;text-align:right; }
-#reciprocalReceiptBridgePanel .rrb-postures { display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:3px!important;margin-top:4px!important; }
-#reciprocalReceiptBridgePanel .rrb-posture-btn { min-width:0!important;min-height:24px!important;padding:3px 2px!important;font-size:4.55px!important;line-height:1.16!important; }
-#reciprocalReceiptBridgePanel .rrb-grid { display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:4px!important;margin-top:5px!important; }
-#reciprocalReceiptBridgePanel .rrb-card { min-width:0!important;min-height:35px!important;padding:5px 6px!important;border-radius:5px!important; }
-#reciprocalReceiptBridgePanel .rrb-card span { font-size:5px!important; }
-#reciprocalReceiptBridgePanel .rrb-card strong { margin-top:3px!important;font-size:5.8px!important;line-height:1.25!important;overflow-wrap:anywhere; }
-#reciprocalReceiptBridgePanel .td613-operator-actions-label { margin-top:6px;color:rgba(255,226,165,.7);font-size:5.6px;font-weight:750;letter-spacing:.1em;text-transform:uppercase; }
-#reciprocalReceiptBridgePanel .rrb-actions { display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:3px!important;margin-top:3px!important; }
-#reciprocalReceiptBridgePanel .rrb-actions .rrb-btn { min-width:0!important;min-height:25px!important;padding:4px 5px!important;font-size:5.15px!important;line-height:1.18!important;white-space:normal!important; }
-#reciprocalReceiptBridgePanel .rrb-actions #rrbReset { grid-column:1/-1;width:auto!important;min-height:20px!important;justify-self:end;padding-inline:8px!important; }
-#reciprocalReceiptBridgePanel .rrb-details { margin-top:5px!important; }
-#reciprocalReceiptBridgePanel .rrb-preview { max-height:74px!important;margin-top:5px!important;padding:5px!important;overflow:auto!important;font-size:5.2px!important;line-height:1.28!important; }
-#reciprocalReceiptBridgePanel .rrb-law { margin-top:5px!important;padding:5px 6px!important;font-size:5.45px!important;line-height:1.35!important; }
-@keyframes td613PedagogueReceiptCurrent { 0%,100% { transform:translateX(-50%) scale(.82);opacity:.68; } 50% { transform:translateX(-50%) scale(1.18);opacity:1; } }
-@media (max-width:600px) { #reciprocalReceiptBridgePanel .td613-rrb-tooltip { width:min(158px,76vw); } }
-@media (max-width:420px) { #apertureV22TraceBlock .td613-temporal-pilot-row { grid-template-columns:minmax(0,1fr); } #apertureV22TraceBlock .td613-temporal-pilot-row #btnPilotSchool { width:100%!important; } }
-@media (prefers-reduced-motion: reduce) { #reciprocalReceiptBridgePanel .td613-rrb-current,#reciprocalReceiptBridgePanel .td613-rrb-receipt,#reciprocalReceiptBridgePanel .td613-rrb-status-dot { animation:none!important;transition-duration:.01ms!important; } }
-`;
-
-function ensureStyle(documentImpl) {
-  if (documentImpl.getElementById('td613AperturePedagogueSurfaceStyle')) return;
-  const style = documentImpl.createElement('style');
-  style.id = 'td613AperturePedagogueSurfaceStyle';
-  style.textContent = STYLE_TEXT;
-  documentImpl.head.appendChild(style);
-}
-
-function routeButton(button, name, shortName, consequence) {
-  if (!button) return;
-  button.dataset.td613RouteName = name;
-  button.dataset.td613RouteShort = shortName;
-  button.dataset.td613RouteConsequence = consequence;
-  button.setAttribute('aria-label', `${name}. ${consequence}`);
-  button.title = `${name} · ${consequence}`;
-  button.dataset.td613PedagogueRoute = 'true';
-}
-
-function installCounterTool(documentImpl) {
-  const panel = documentImpl.getElementById('humanRoutePanel');
-  const switcher = documentImpl.getElementById('inputModeSwitch');
-  if (!panel || !switcher) return false;
-  if (panel.dataset.td613Pedagogue === 'true') return true;
-  panel.dataset.td613Pedagogue = 'true';
-  const title = panel.querySelector('.hook-title');
-  if (title) title.textContent = 'Counter-Tool Field';
-  const guide = documentImpl.createElement('div');
-  guide.className = 'td613-counter-guide';
-  guide.innerHTML = '<div class="td613-counter-guide-kicker">Choose what you want to inspect</div>';
-  switcher.insertAdjacentElement('beforebegin', guide);
-  switcher.classList.add('td613-route-chooser');
-  const field = documentImpl.getElementById('modeInstrument');
-  const trace = documentImpl.getElementById('modeHuman');
-  const parallel = documentImpl.getElementById('modeCompare');
-  routeButton(field, 'USE CURRENT FIELD', 'CURRENT', "Read Aperture's live instrument state.");
-  routeButton(trace, 'ENTER A TRACE', 'TRACE', 'Bring in one observed account for counter-reading.');
-  routeButton(parallel, 'COMPARE TRACES', 'COMPARE', 'Hold two observations apart without forcing equivalence.');
-  const consequence = documentImpl.createElement('div');
-  consequence.className = 'td613-route-consequence';
-  consequence.setAttribute('aria-live', 'polite');
-  switcher.insertAdjacentElement('afterend', consequence);
-  for (const child of [...panel.children]) if (child.classList?.contains('input-grid')) child.classList.add('td613-counter-supplied');
-  const update = () => {
-    const sourceType = documentImpl.getElementById('inputSourceType')?.value || '';
-    const fieldActive = field?.classList.contains('active') === true;
-    const parallelActive = parallel?.classList.contains('active') === true || sourceType === 'comparison';
-    panel.dataset.td613Route = fieldActive ? 'field' : parallelActive ? 'parallel' : 'trace';
-    const active = fieldActive ? field : parallelActive ? parallel : trace;
-    consequence.textContent = active?.dataset.td613RouteConsequence || '';
-  };
-  [field, trace, parallel].forEach(button => button?.addEventListener('click', () => globalThis.queueMicrotask(update), { passive:true }));
-  documentImpl.getElementById('inputSourceType')?.addEventListener('change', update, { passive:true });
-  update();
-  return true;
-}
-
-function installTemporalLab(documentImpl) {
-  const block = documentImpl.getElementById('apertureV22TraceBlock');
-  if (!block) return false;
-  if (block.dataset.td613TemporalLayout === 'chronology-v3') return true;
-  const title = block.querySelector('.hook-title');
-  if (title) title.textContent = 'Temporal Lab · Π / κ / C / H';
-  if (!block.querySelector('.td613-temporal-intro')) {
-    const intro = documentImpl.createElement('div');
-    intro.className = 'td613-temporal-intro';
-    intro.textContent = 'Mark when the event moved from sensing → modeling → action → registration → public visibility.';
-    title?.insertAdjacentElement('afterend', intro);
-  }
-  const firstGrid = block.querySelector('#inputTSense')?.closest('.input-grid');
-  if (firstGrid && !block.querySelector('.td613-temporal-chronology')) {
-    const chronology = documentImpl.createElement('div');
-    chronology.className = 'td613-temporal-chronology';
-    chronology.setAttribute('role', 'group');
-    chronology.setAttribute('aria-label', 'Temporal trace chronology');
-    firstGrid.parentNode.insertBefore(chronology, firstGrid);
-    TEMPORAL_STEPS.forEach((step, index) => {
-      const input = block.querySelector(`#${step.id}`);
-      const shell = input?.closest('.input-shell');
-      if (!input || !shell) return;
-      shell.classList.add('td613-temporal-event');
-      shell.dataset.temporalStep = String(index + 1).padStart(2, '0');
-      const label = shell.querySelector(`label[for="${step.id}"]`);
-      if (label) {
-        label.classList.add('td613-temporal-label');
-        label.replaceChildren();
-        const name = documentImpl.createElement('span'); name.className = 'td613-temporal-name'; name.textContent = step.name;
-        const variable = documentImpl.createElement('span'); variable.className = 'td613-temporal-variable'; variable.textContent = step.variable;
-        label.append(name, variable);
-      }
-      if (!shell.querySelector('.td613-temporal-cue')) {
-        const cue = documentImpl.createElement('span'); cue.className = 'td613-temporal-cue'; cue.textContent = step.cue; input.insertAdjacentElement('beforebegin', cue);
-      }
-      chronology.appendChild(shell);
-    });
-  }
-  const pilotSelect = block.querySelector('#inputPilotDomain');
-  const pilotShell = pilotSelect?.closest('.input-shell');
-  const pilotButton = block.querySelector('#btnPilotSchool');
-  const pilotActions = pilotButton?.closest('.bridge-actions');
-  if (pilotShell && pilotButton && pilotActions && !block.querySelector('.td613-temporal-pilot-card')) {
-    const pilotLabel = pilotShell.querySelector('label[for="inputPilotDomain"]');
-    if (pilotLabel) pilotLabel.textContent = 'Pilot preset';
-    pilotButton.textContent = 'LOAD PILOT';
-    pilotButton.setAttribute('aria-label', 'Load selected Temporal Lab pilot preset');
-    const card = documentImpl.createElement('div'); card.className = 'td613-temporal-pilot-card';
-    const heading = documentImpl.createElement('div'); heading.className = 'td613-temporal-pilot-heading'; heading.textContent = 'Optional guided starting point';
-    const copy = documentImpl.createElement('div'); copy.className = 'td613-temporal-pilot-copy'; copy.textContent = 'Load a preset timeline, then inspect or change every field yourself. A preset is a teaching scaffold, not evidence.';
-    const row = documentImpl.createElement('div'); row.className = 'td613-temporal-pilot-row'; row.append(pilotShell, pilotButton);
-    const status = block.querySelector('#pilotPresetStatus'); if (status) status.classList.add('td613-pilot-status');
-    card.append(heading, copy, row); if (status) card.append(status); pilotActions.replaceWith(card);
-  }
-  for (const grid of [...block.querySelectorAll('.input-grid')]) if (!grid.children.length) grid.remove();
-  block.dataset.td613TemporalLayout = 'chronology-v3';
-  return true;
-}
-
-function installReceiptBridge(documentImpl, root) {
-  const panel = documentImpl.getElementById('reciprocalReceiptBridgePanel');
-  const route = panel?.querySelector('.rrb-route');
-  if (!panel || !route) return false;
-  if (panel.dataset.td613Pedagogue === 'true') return true;
-  panel.dataset.td613Pedagogue = 'true';
-  const kicker = panel.querySelector('.rrb-kicker'); if (kicker) kicker.textContent = 'Receipt bridge status';
-  const mini = panel.querySelector('.rrb-head .mini'); if (mini) mini.textContent = 'Receipts may travel · authority does not';
-  const explainer = documentImpl.createElement('div'); explainer.className = 'td613-rrb-explainer'; explainer.textContent = 'Bounded context may return for audit. It cannot grant custody, authority, or action.';
-  panel.querySelector('.rrb-head')?.insertAdjacentElement('afterend', explainer);
-  route.classList.add('td613-rrb-conduit');
-  route.setAttribute('aria-label', 'Reciprocal receipt status route. Hover or focus a stage for an explanation. Stages are not controls.');
-  const rail = documentImpl.createElement('div'); rail.className = 'td613-rrb-rail'; rail.setAttribute('aria-hidden', 'true');
-  const current = documentImpl.createElement('div'); current.className = 'td613-rrb-current'; rail.append(current); route.prepend(rail);
-  const receipt = documentImpl.createElement('span'); receipt.className = 'td613-rrb-receipt'; receipt.setAttribute('aria-hidden', 'true'); route.append(receipt);
-  const nodes = RECEIPT_STAGES.map((stage, index) => {
-    const node = documentImpl.getElementById(stage.id); if (!node) return null;
-    node.tabIndex = 0; node.dataset.td613StageIndex = String(index);
-    node.setAttribute('aria-label', `${node.textContent.replace(/\s+/g, ' ').trim()}. ${stage.help}`);
-    const dot = documentImpl.createElement('span'); dot.className = 'td613-rrb-status-dot'; dot.setAttribute('aria-hidden', 'true');
-    const tooltip = documentImpl.createElement('span'); tooltip.className = 'td613-rrb-tooltip'; tooltip.textContent = stage.help; tooltip.setAttribute('aria-hidden', 'true');
-    node.append(dot, tooltip); return node;
-  }).filter(Boolean);
-  const transport = documentImpl.createElement('div');
-  transport.className = 'td613-rrb-transport';
-  transport.setAttribute('aria-label', 'Educational receipt playback. These controls do not advance the bridge runtime.');
-  const playback = documentImpl.createElement('div'); playback.className = 'td613-rrb-playback';
-  const playbackStatus = documentImpl.createElement('span'); playbackStatus.className = 'td613-rrb-playback-status';
-  const makeTransportButton = (label, glyph) => {
-    const button = documentImpl.createElement('button');
-    button.type = 'button';
-    button.textContent = glyph;
-    button.setAttribute('aria-label', label);
-    button.title = label;
-    playback.append(button);
-    return button;
-  };
-  const firstButton = makeTransportButton('Show first genuinely reached receipt stage', '≪');
-  const previousButton = makeTransportButton('Show previous genuinely reached receipt stage', '◀');
-  const playButton = makeTransportButton('Play observed receipt stages', '▶');
-  const nextButton = makeTransportButton('Show next genuinely reached receipt stage', '▶');
-  const lastButton = makeTransportButton('Show furthest genuinely reached receipt stage', '≫');
-  transport.append(playback, playbackStatus);
-  route.insertAdjacentElement('afterend', transport);
-  const reducedMotion = root.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true;
-  let furthest = 0;
-  let demoIndex = 0;
-  let playbackTimer = null;
-  const stopPlayback = () => {
-    if (playbackTimer !== null) root.clearInterval(playbackTimer);
-    playbackTimer = null;
-    panel.dataset.td613Playing = 'false';
-    playButton.textContent = '▶';
-    playButton.setAttribute('aria-label', reducedMotion ? 'Playback is static because reduced motion is preferred' : 'Play observed receipt stages');
-    playButton.title = playButton.getAttribute('aria-label');
-  };
-  const setDemoIndex = (nextIndex) => {
-    demoIndex = Math.max(0, Math.min(furthest, Number(nextIndex) || 0));
-    const denominator = Math.max(1, nodes.length - 1);
-    const progress = demoIndex / denominator;
-    panel.style.setProperty('--td613-demo-left', `${10 + (progress * 80)}%`);
-    nodes.forEach((node, index) => { node.dataset.td613DemoCurrent = String(index === demoIndex); });
-    playbackStatus.textContent = `observed ${demoIndex + 1}/${furthest + 1}`;
-    firstButton.disabled = previousButton.disabled = demoIndex <= 0;
-    nextButton.disabled = lastButton.disabled = demoIndex >= furthest;
-    playButton.disabled = reducedMotion || furthest <= 0;
-  };
-  const update = () => {
-    let nextFurthest = 0;
-    nodes.forEach((node, index) => { const reached = node.classList.contains('active'); node.dataset.td613Reached = String(reached); if (reached) nextFurthest = Math.max(nextFurthest, index); });
-    const denominator = Math.max(1, nodes.length - 1);
-    furthest = nextFurthest;
-    panel.style.setProperty('--td613-reached-progress', `${(furthest / denominator) * 100}%`);
-    if (demoIndex > furthest) stopPlayback();
-    setDemoIndex(Math.min(demoIndex, furthest));
-  };
-  update();
-  // Observe with the document's own realm. The standalone artifact installs this
-  // surface into its embedded instrument document from the outer shell; a parent-
-  // realm observer cannot accept child-realm Nodes in every browser.
-  const DocumentMutationObserver = documentImpl.defaultView?.MutationObserver || root.MutationObserver;
-  const observer = new DocumentMutationObserver(update);
-  nodes.forEach(node => observer.observe(node, { attributes:true, attributeFilter:['class'] }));
-  firstButton.addEventListener('click', () => { stopPlayback(); setDemoIndex(0); });
-  previousButton.addEventListener('click', () => { stopPlayback(); setDemoIndex(demoIndex - 1); });
-  nextButton.addEventListener('click', () => { stopPlayback(); setDemoIndex(demoIndex + 1); });
-  lastButton.addEventListener('click', () => { stopPlayback(); setDemoIndex(furthest); });
-  playButton.addEventListener('click', () => {
-    if (reducedMotion || furthest <= 0) return;
-    if (playbackTimer !== null) { stopPlayback(); return; }
-    if (demoIndex >= furthest) setDemoIndex(0);
-    panel.dataset.td613Playing = 'true';
-    playButton.textContent = 'Ⅱ';
-    playButton.setAttribute('aria-label', 'Pause observed receipt playback');
-    playButton.title = 'Pause observed receipt playback';
-    playbackTimer = root.setInterval(() => {
-      if (demoIndex >= furthest) { stopPlayback(); return; }
-      const nextIndex = demoIndex + 1;
-      setDemoIndex(nextIndex);
-      if (nextIndex >= furthest) stopPlayback();
-    }, 1050);
-  });
-  if (reducedMotion) {
-    playButton.disabled = true;
-    playButton.setAttribute('aria-label', 'Playback is static because reduced motion is preferred');
-    playButton.title = 'Playback is static because reduced motion is preferred';
-  }
-  const membraneLabel = panel.querySelector('.rrb-membrane-copy span'); if (membraneLabel) membraneLabel.textContent = 'OPERATOR-DECLARED ROUTE POSTURE';
-  const actions = panel.querySelector('.rrb-actions');
-  if (actions && !panel.querySelector('.td613-operator-actions-label')) { const label = documentImpl.createElement('div'); label.className = 'td613-operator-actions-label'; label.textContent = 'Operator actions'; actions.insertAdjacentElement('beforebegin', label); }
-  return true;
-}
-
-export function installAperturePedagogueSurface(documentImpl = globalThis.document, root = globalThis.window) {
-  if (!documentImpl || !root) return Object.freeze({ schema:APERTURE_PEDAGOGUE_SURFACE_SCHEMA, status:'HELD_NO_DOCUMENT' });
-  root.TD613_APERTURE_COUNTER_TOOL_ROUTE_GUIDE = APERTURE_COUNTER_TOOL_ROUTE_GUIDE;
-  ensureStyle(documentImpl);
-  const run = () => {
-    let attempts = 0;
-    const tick = () => {
-      const counter = installCounterTool(documentImpl);
-      const temporal = installTemporalLab(documentImpl);
-      const bridge = installReceiptBridge(documentImpl, root);
-      if (counter && temporal && bridge) {
-        documentImpl.documentElement.dataset.td613PedagogueSurface = APERTURE_PEDAGOGUE_SURFACE_VERSION;
-        root.TD613_APERTURE_PEDAGOGUE_SURFACE = Object.freeze({ schema:APERTURE_PEDAGOGUE_SURFACE_SCHEMA,version:APERTURE_PEDAGOGUE_SURFACE_VERSION,status:'INSTALLED',counter_tool:true,temporal_lab:true,receipt_bridge:true,scientific_semantics_mutated:false,authority_transfer:false,automatic_action:false,demo_contained_motion:true,human_closure_required:true });
-        return;
-      }
-      attempts += 1;
-      if (attempts < 180) root.requestAnimationFrame(tick);
-    };
-    tick();
-  };
-  if (documentImpl.readyState === 'loading') documentImpl.addEventListener('DOMContentLoaded', () => root.requestAnimationFrame(run), { once:true });
-  else root.requestAnimationFrame(run);
-  return Object.freeze({ schema:APERTURE_PEDAGOGUE_SURFACE_SCHEMA,version:APERTURE_PEDAGOGUE_SURFACE_VERSION,status:'SCHEDULED',authority_transfer:false,automatic_action:false });
-}
-installAperturePedagogueSurface(document, window);
-</script>
 </body>
 </html>

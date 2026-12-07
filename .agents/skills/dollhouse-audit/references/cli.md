@@ -69,7 +69,9 @@ When passing `--input <file.json>`, the JSON file adheres to the following struc
     },
     "APERTURE": {
       "current_operator": [[1.0, 0.0], [0.0, 1.0]],
-      "noise_covariance": [[1.0, 0.0], [0.0, 1.0]]
+      "covariance_space": "LATENT_METRIC",
+      "noise_covariance": [[1.0, 0.0], [0.0, 1.0]],
+      "uncertainty_status": "VALID_DECLARED"
     },
     "ATLAS": {
       "trajectoryA": { "endpoint": "REST_CUSTODY_ORIGIN", "winding": 0 },
@@ -108,6 +110,14 @@ When passing `--input <file.json>`, the JSON file adheres to the following struc
 ```
 
 ---
+
+### Aperture v3.3-alpha Input & Disposition Semantics
+
+- `domain_inputs.APERTURE` accepts matrix-operator inputs (`current_operator`, optional `candidate_probes`, optional `covariance_space` + `observation_noise_covariance` or `noise_covariance`), scalar-only observability inputs (`latent_dimension`, `current_rank`, `sigma_min`, `condition_number`, `sigma_min_floor`, `condition_number_ceiling`), explicit `candidate_probe_stability`, explicit `covariance_validation` (`validateCovarianceMatrix`), and direct `matrix` SVD.
+- Explicit `uncertainty_status` (`VALID_DECLARED`, `UNDECLARED`, `INCOMPLETE`, `INVALID`) is required on epistemic-deficit and candidate-probe calls; omitted `uncertainty_status` abstains fail-closed (`UNDECLARED_OPERATOR_GEOMETRY`).
+- Thresholds (`sigma_min_floor`, `condition_number_ceiling`, `max_covariance_condition_number`) are local fixture/operator criteria (`OPERATOR_DECLARED_LOCAL`), never universal laws.
+- Candidate-pool outcomes preserve five distinct states in `aperture_adjudication.candidate_pool_status`: no pool declared, qualified candidate found, unavailable/exhausted empty pool (`HELD`), all supplied candidates failed qualification (`HELD`), and justified `ASK_NOTHING` (preserved even when redundant candidates are supplied).
+- Valid covariance matrices supplied without an operator or scalar observability model hold fail-closed (`COVARIANCE_ONLY_INCOMPLETE_OBSERVATION_MODEL`); a valid covariance alone never acquires standing as a complete observation model.
 
 ### Action and evidence semantics
 

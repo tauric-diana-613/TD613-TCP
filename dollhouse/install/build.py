@@ -136,7 +136,9 @@ def build(root):
     roles = [f".agents/agents/dollhouse-{name}.md" for name in ROLES]
     reference_paths = [*skill_files, *roles, "AGENTS.md", "DOLLHOUSE.md", "ATLAS.md", "FADT.md",
                        "APERTURE.md", "PEDAGOGUE.md", "dollhouse/README.md",
-                       "dollhouse/lineage/README.md", "docs/DOLLHOUSE_COMMISSION_RECORD.md"]
+                       "dollhouse/lineage/README.md",
+                       "dollhouse/lineage/aperture-v33-mathematical-inheritance.md",
+                       "docs/DOLLHOUSE_COMMISSION_RECORD.md"]
     canonical = {f"canonical/{path}": git(root, "show", f"{source['revision']}:{path}")
                  for path in sorted(set(reference_paths))}
     native_zip = zip_bytes(native)

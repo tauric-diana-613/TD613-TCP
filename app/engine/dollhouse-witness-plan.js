@@ -7,7 +7,8 @@ import {
 /**
  * A declaration-only Aperture companion: audit a bounded witness/falsifier plan.
  * This adapter performs no observations, authenticates no artifacts, and connects
- * to the Aperture v3.2 typed epistemic deficit engine.
+ * to the Aperture v3.3-alpha typed epistemic deficit engine (retaining frozen
+ * witness-plan v0.1 schemas for compatibility).
  */
 export const DOLLHOUSE_WITNESS_PLAN_SCHEMA = 'td613.dollhouse.witness-plan/v0.1';
 export const DOLLHOUSE_WITNESS_PLAN_RECEIPT_SCHEMA = 'td613.dollhouse.witness-plan-receipt/v0.1';
@@ -219,34 +220,105 @@ function auditClaim(claim) {
   let basis;
   let numericalDeficitReceipt = null;
   let epistemicHarms = null;
+  let apertureV33Metrics = null;
 
   if (claim.numerical_deficit_input) {
     numericalDeficitReceipt = auditTypedEpistemicDeficit(claim.numerical_deficit_input);
     epistemicHarms = mapEpistemicHarmsToPositiveSurvival(claim.unresolved_alternatives);
+    const evalResult = numericalDeficitReceipt.candidate_probe_evaluation || null;
+    const explicitEmptyPool = Array.isArray(claim.numerical_deficit_input.candidate_probes) &&
+      claim.numerical_deficit_input.candidate_probes.length === 0;
+    let candidatePoolStatus = 'NO_CANDIDATE_POOL_DECLARED';
+
     if (numericalDeficitReceipt.disposition === 'REJECT') {
       disposition = 'REJECT';
       basis = [numericalDeficitReceipt.deficit_class, numericalDeficitReceipt.reason];
+      candidatePoolStatus = evalResult?.disposition === 'REJECT'
+        ? 'CANDIDATE_POOL_GEOMETRY_REJECTED'
+        : 'OPERATOR_BLOCKED_BEFORE_PROBE_EVALUATION';
     } else if (numericalDeficitReceipt.disposition === 'ABSTAIN') {
       disposition = 'ABSTAIN';
       basis = [numericalDeficitReceipt.deficit_class, numericalDeficitReceipt.reason];
+      candidatePoolStatus = evalResult?.disposition === 'ABSTAIN'
+        ? 'BLOCKED_BY_OPERATOR_UNCERTAINTY_OR_GEOMETRY'
+        : 'OPERATOR_BLOCKED_BEFORE_PROBE_EVALUATION';
     } else if (numericalDeficitReceipt.disposition === 'PROPOSE') {
-      if (numericalDeficitReceipt.candidate_probe_evaluation) {
-        const evalResult = numericalDeficitReceipt.candidate_probe_evaluation;
-        if (evalResult.disposition === 'PROPOSE' && evalResult.best_candidate) {
+      if (evalResult) {
+        if (evalResult.disposition === 'REJECT') {
+          disposition = 'REJECT';
+          basis = [evalResult.deficit_class || 'INVALID_NOISE_GEOMETRY', evalResult.reason];
+          candidatePoolStatus = 'CANDIDATE_POOL_GEOMETRY_REJECTED';
+        } else if (evalResult.disposition === 'PROPOSE' && evalResult.best_candidate) {
           disposition = 'PROPOSE';
-          basis = [evalResult.best_candidate.recommendation, `CONDITION_NUMBER_${evalResult.best_candidate.condition_number}`];
+          basis = [
+            evalResult.best_candidate.recommendation,
+            `CONDITION_NUMBER_${evalResult.best_candidate.condition_number}`,
+            `REMAINING_NULLITY_${evalResult.best_candidate.remaining_nullity}`,
+            `COVARIANCE_SPACE_${numericalDeficitReceipt.covariance_space}`
+          ];
+          candidatePoolStatus = 'QUALIFIED_CANDIDATE_FOUND';
         } else {
           disposition = 'ABSTAIN';
           basis = ['ALL_CANDIDATE_PROBES_FAIL_STABILITY_OR_RANK_CRITERIA'];
+          candidatePoolStatus = 'ALL_CANDIDATES_FAILED_QUALIFICATION';
         }
+      } else if (explicitEmptyPool) {
+        disposition = 'ABSTAIN';
+        basis = ['CANDIDATE_POOL_UNAVAILABLE_OR_EXHAUSTED'];
+        candidatePoolStatus = 'CANDIDATE_POOL_UNAVAILABLE_OR_EXHAUSTED';
       } else {
         disposition = 'PROPOSE';
         basis = [numericalDeficitReceipt.admissible_question_criterion];
+        candidatePoolStatus = 'NO_CANDIDATE_POOL_DECLARED';
       }
     } else {
       disposition = 'ASK_NOTHING';
       basis = ['NO_DECLARED_LOCAL_IDENTIFIABILITY_DEFICIT'];
+      candidatePoolStatus = evalResult
+        ? 'IRRELEVANT_OR_REDUNDANT_POOL_UNDER_ASK_NOTHING'
+        : (explicitEmptyPool ? 'EMPTY_POOL_UNDER_ASK_NOTHING' : 'NO_CANDIDATE_POOL_DECLARED');
     }
+
+    const opSvd = numericalDeficitReceipt.operator_svd || null;
+    const best = evalResult?.best_candidate || null;
+    const fullRank = opSvd?.rank ?? numericalDeficitReceipt.input?.current_rank ?? null;
+    const latentDim = opSvd?.n ?? numericalDeficitReceipt.input?.latent_dimension ?? null;
+    const remNullity = opSvd?.remaining_nullity ?? (
+      latentDim != null && fullRank != null ? latentDim - fullRank : null
+    );
+    apertureV33Metrics = {
+      engine_capability_version: numericalDeficitReceipt.engine_capability_version || null,
+      operator_disposition: numericalDeficitReceipt.disposition,
+      operator_deficit_class: numericalDeficitReceipt.deficit_class,
+      full_operator_rank: fullRank,
+      latent_dimension: latentDim,
+      remaining_nullity: remNullity,
+      full_space_condition_number: opSvd?.condition_number_full ?? numericalDeficitReceipt.input?.condition_number ?? null,
+      rank_restricted_condition_number: opSvd?.rank_restricted_condition_number ?? null,
+      covariance_space: numericalDeficitReceipt.covariance_space || 'NONE',
+      covariance_modeling_assumption: numericalDeficitReceipt.covariance_modeling_assumption || null,
+      uncertainty_status: numericalDeficitReceipt.input?.uncertainty_status || null,
+      threshold_declarations: {
+        sigma_min_floor: numericalDeficitReceipt.input?.sigma_min_floor ?? null,
+        condition_number_ceiling: numericalDeficitReceipt.input?.condition_number_ceiling ?? null,
+        threshold_authority: numericalDeficitReceipt.input?.threshold_authority || 'OPERATOR_DECLARED_LOCAL'
+      },
+      candidate_probe_disposition: evalResult?.disposition ?? null,
+      candidate_pool_status: candidatePoolStatus,
+      candidate_best_metrics: best ? {
+        index: best.index,
+        recommendation: best.recommendation,
+        deficit_class: best.deficit_class,
+        delta_rank: best.delta_rank,
+        remaining_nullity: best.remaining_nullity,
+        completes_full_rank: best.completes_full_rank,
+        rank_restricted_condition_number: best.rank_restricted_condition_number,
+        full_space_condition_number: best.condition_number_full,
+        sigma_min_nonzero: best.sigma_min_nonzero,
+        sigma_min_full: best.sigma_min_full
+      } : null,
+      classification_replay_stability: numericalDeficitReceipt.classification_replay_stability || 'HELD_NOT_YET_WITNESSED'
+    };
   } else if (next !== null) {
     disposition = 'PROPOSE';
     basis = ['DECLARED_DISCRIMINATING_OBSERVATION_REQUIRES_SEPARATE_HUMAN_APPROVAL'];
@@ -270,6 +342,7 @@ function auditClaim(claim) {
     declared_target_alternatives: [...claim.unresolved_alternatives],
     unresolved_beyond_claim_scope: [...(imposedAlternatives[claim.claim_class] || [])],
     numerical_deficit_receipt: numericalDeficitReceipt,
+    aperture_v33_metrics: apertureV33Metrics,
     epistemic_harm_mappings: epistemicHarms,
     observation_performed: false,
     artifact_references_authenticated: false,

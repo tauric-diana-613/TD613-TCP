@@ -21,9 +21,9 @@ const engine = { chromium, firefox, webkit }[browserName];
 const route = `${base}/aperture/tool.html`;
 const parentArtifactDir = path.resolve(process.env.TD613_ARTIFACT_DIR || `artifacts/aperture-v32-identity-${browserName}`);
 const artifactDir = path.join(parentArtifactDir, 'aperture-v32-identity-singularity');
-const expectedVersion = 'v3.2-alpha';
-const expectedSchema = 'td613-aperture/v3.2-alpha';
-const expectedTitle = 'TD613 Aperture v3.2-alpha';
+const expectedVersion = 'v3.3-alpha';
+const expectedSchema = 'td613-aperture/v3.3-alpha';
+const expectedTitle = 'TD613 Aperture v3.3-alpha';
 
 function assert(value, message) {
   if (!value) throw new Error(message);

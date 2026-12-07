@@ -94,6 +94,7 @@
     "aperture:promote-staged": "node scripts/aperture-promote-staged.mjs",
     "aperture:export-downloads": "node scripts/aperture-export-downloads.mjs",
     "aperture:check-sync": "node scripts/aperture-check-sync.mjs",
+    "aperture:check-inheritance": "node scripts/aperture-dollhouse-inheritance-check.mjs",
     "sync:aperture-release": "node scripts/sync-aperture-release.mjs",
     "test:aperture-sync-lane": "node tests/aperture-sync-lane.test.mjs && node tests/aperture-canonical-route.test.mjs",
     "test:aperture:v31": "node tests/aperture-v31-compatibility.test.mjs && node tests/aperture-v31-observatory-contracts.test.mjs && node tests/ash-v09-experiment-custody.test.mjs && node tests/ash-v09-derivative-eligibility.test.mjs && node tests/aperture-v31-source-lattice.test.mjs && node tests/aperture-v31-operators.test.mjs && node tests/aperture-v31-reconstruction.test.mjs && node tests/aperture-v31-lab.test.mjs",

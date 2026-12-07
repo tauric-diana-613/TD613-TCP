@@ -116,8 +116,8 @@ useful; together they make the exposure surface complete.
 ## What's missing right now
 
 The canonical browser body is now [`tool.html`](tool.html) at
-`v3.2-alpha` / `td613-aperture/v3.2-alpha`; [`index.html`](index.html) is the
-stable public iframe shim. v3.2-alpha carries the doctrine kernel, geometric
+`v3.3-alpha` / `td613-aperture/v3.3-alpha` (*Aperture v3.3-alpha — Sequential Observation & Stability-Aware Reconstruction*); [`index.html`](index.html) is the
+stable public iframe shim. v3.3-alpha carries the doctrine kernel, geometric
 addendum, ZFP certification, corrected rupture predicate, Moire Stratigraphy,
 Phason and Sigma dynamics, the Anti-Epistemicide Research Runtime, task-intent
 precedence, the Gateway/Dome-World reciprocal receipt bridge, and a compact

@@ -34,10 +34,12 @@ Specialist Agent: [`.agents/agents/dollhouse-pedagogue.md`](.agents/agents/dollh
 
 ### Aperture
 
-Observability, identifiability, reconstruction, conditioning, uncertainty geometry, widening, abstention, and replay.
+Observability, identifiability, reconstruction, conditioning, dual-space uncertainty geometry, intermediate rank-lifting widening, abstention, and replay (`v3.3-alpha`).
 
 Canonical shortcut: [`APERTURE.md`](APERTURE.md)  
-Specialist Agent: [`.agents/agents/dollhouse-aperture.md`](.agents/agents/dollhouse-aperture.md)
+v3.3-alpha Mathematical Inheritance: [`dollhouse/lineage/aperture-v33-mathematical-inheritance.md`](dollhouse/lineage/aperture-v33-mathematical-inheritance.md)  
+Specialist Agent: [`.agents/agents/dollhouse-aperture.md`](.agents/agents/dollhouse-aperture.md)  
+Read-Only Inheritance Seam: `npm run aperture:check-inheritance` (`scripts/aperture-dollhouse-inheritance-check.mjs`)
 
 ### Atlas
 

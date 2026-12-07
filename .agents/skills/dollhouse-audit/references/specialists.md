@@ -30,21 +30,36 @@ The TD613 Dollhouse architecture enforces jurisdictional independence between fi
 
 ## 2. TD613 Aperture (APERTURE)
 
-- **Jurisdiction:** Observability, identifiability, inverse problem conditioning, singular value decomposition (SVD), noise covariance geometry, candidate-probe stability.
+- **Jurisdiction:** Observability, identifiability, inverse problem conditioning, scale-safe Hestenes–Jacobi SVD, dual-space noise covariance whitening, explicit uncertainty gating, scalar and matrix epistemic deficit audits, and candidate-probe stability (`v3.3-alpha`).
 - **Canonical House:** [`APERTURE.md`](../../../../APERTURE.md)
+- **Mathematical Lineage:**
+  - Active `v3.3-alpha` Mathematical Inheritance View: [`dollhouse/lineage/aperture-v33-mathematical-inheritance.md`](../../../../dollhouse/lineage/aperture-v33-mathematical-inheritance.md)
+  - Preserved Historical Cradle (`v2.9.4`/`v3.2-alpha`): [`dollhouse/lineage/aperture-mathematical-cradle.md`](../../../../dollhouse/lineage/aperture-mathematical-cradle.md)
 - **Primary Engines:**
-  - [`aperture-v32-typed-epistemic-deficit.js`](../../../../app/engine/aperture-v32-typed-epistemic-deficit.js)
+  - [`aperture-v32-typed-epistemic-deficit.js`](../../../../app/engine/aperture-v32-typed-epistemic-deficit.js) (`engine_capability_version: v3.3-alpha`)
   - [`dollhouse-witness-plan.js`](../../../../app/engine/dollhouse-witness-plan.js)
+- **Callable Native Operations:**
+  - `auditTypedEpistemicDeficit` (both matrix-operator and scalar-only declarations)
+  - `evaluateCandidateProbeStability` (explicit candidate-probe stability & intermediate rank-lift ranking)
+  - `validateCovarianceMatrix` (bounded covariance-only validation; never grants standing as a complete observation model)
+  - `computeMatrixSvd` (scale-safe one-sided Hestenes–Jacobi SVD with $\kappa_{\text{full}}$ and rank-restricted $\kappa_{\text{eff}}$)
 - **Key Invariants:**
-  - SVD analysis via one-sided Jacobi decomposition (`computeMatrixSvd`).
-  - Condition squaring detection in normal equations vs Jacobi stability.
-  - Detection of candidate probes that lift algebraic rank but explode numerical condition number $\kappa(A)$ (Counterexample 1).
-  - Noise covariance must be symmetric positive-definite; non-symmetric or non-positive-definite matrices reject fail-closed under `INVALID_NOISE_GEOMETRY`.
-  - URL hash does not equal admitted DOM workspace.
+  - Direct scale-safe one-sided Hestenes–Jacobi SVD (`computeMatrixSvd`), preventing condition squaring in normal equations ($M^T M$).
+  - Operator/fixture-declared local thresholds (`sigma_min_floor`, `condition_number_ceiling`, `max_covariance_condition_number`) are local operational criteria, never universal laws.
+  - Explicit `uncertainty_status` gate: omitted, `null`, empty, or `UNDECLARED` abstains fail-closed (`UNDECLARED_OPERATOR_GEOMETRY`); `INCOMPLETE` abstains (`NOISE_GEOMETRY_INCOMPLETE`); `INVALID` or unrecognized rejects (`INVALID_NOISE_GEOMETRY`); invalid supplied covariance retains rejection precedence.
+  - Explicit dual-space whitening (`NONE`, `OBSERVATION_NOISE` $L^{-1}M$, `LATENT_METRIC` $ML$) with scale-relative five-way strict-SPD validation (`SPD_VERIFIED`, structural/asymmetric/indefinite, `UNSUPPORTED_COVARIANCE_MAGNITUDE`, `SINGULAR_NOISE_COVARIANCE`, `NEAR_SINGULAR_NOISE_COVARIANCE`).
+  - Rank-restricted nullity $\ge 2$ targeting (`INTERMEDIATE_STABLE_RANK_LIFT` when $\Delta r > 0$ and remaining nullity $\nu_{\text{after}} > 0$) and five-way candidate-pool adjudication (legitimate deficit without pool, qualified candidate found, unavailable/exhausted pool, all candidates failed qualification, and justified `ASK_NOTHING` immune to redundant candidate pools).
+  - Valid covariance alone never acquires standing as a complete valid observation model (`COVARIANCE_ONLY_INCOMPLETE_OBSERVATION_MODEL`).
+  - `classification_replay_stability` remains `HELD_NOT_YET_WITNESSED`; URL hash does not equal admitted DOM workspace.
 - **Detected Infractions:**
   - `URL_HASH_DOES_NOT_EQUAL_WORKSPACE_ADMITTED`
   - `NUMERICAL_STABILITY_DEFICIT`
   - `INVALID_NOISE_GEOMETRY`
+  - `UNDECLARED_OPERATOR_GEOMETRY`
+  - `NOISE_GEOMETRY_INCOMPLETE`
+  - `CANDIDATE_PROBE_QUALIFICATION_ABSTAINED`
+  - `CANDIDATE_POOL_UNAVAILABLE_OR_EXHAUSTED`
+  - `COVARIANCE_ONLY_INCOMPLETE_OBSERVATION_MODEL`
   - `DEFICIT_RANK_DEFICIENT`
 
 ---

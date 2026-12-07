@@ -41,8 +41,8 @@ function receiptSubject(receipt) {
 export const APERTURE_COMPOSITION_MANIFEST = deepFreeze({
   schema: APERTURE_COMPOSITION_MANIFEST_SCHEMA,
   version: 'v0.1',
-  aperture_version: 'v3.2-alpha',
-  aperture_schema: 'td613-aperture/v3.2-alpha',
+  aperture_version: 'v3.3-alpha',
+  aperture_schema: 'td613-aperture/v3.3-alpha',
   role: 'explicit-composition-for-stable-public-shim',
   canonical_body: {
     id: 'canonical-body',
@@ -127,8 +127,8 @@ export function validateApertureCompositionManifest(manifest = APERTURE_COMPOSIT
   }
   if (manifest.schema !== APERTURE_COMPOSITION_MANIFEST_SCHEMA) throw new Error('Unsupported Aperture composition manifest schema.');
   if (manifest.version !== 'v0.1') throw new Error('Unsupported Aperture composition version.');
-  if (manifest.aperture_version !== 'v3.2-alpha') throw new Error('Composition must preserve the v3.2-alpha identity.');
-  if (manifest.aperture_schema !== 'td613-aperture/v3.2-alpha') throw new Error('Composition Aperture schema mismatch.');
+  if (manifest.aperture_version !== 'v3.3-alpha') throw new Error('Composition must preserve the v3.3-alpha identity.');
+  if (manifest.aperture_schema !== 'td613-aperture/v3.3-alpha') throw new Error('Composition Aperture schema mismatch.');
   if (manifest.canonical_body?.source !== './tool.html') throw new Error('Canonical Aperture body must remain ./tool.html.');
   if (manifest.canonical_body?.mutated_by_composer !== false) throw new Error('Composer may not rewrite the canonical Aperture body.');
   if (manifest.public_shim?.source !== './index.html' || manifest.public_shim?.bootstrap !== './bootstrap.js') {

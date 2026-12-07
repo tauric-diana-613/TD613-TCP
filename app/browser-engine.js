@@ -901,9 +901,9 @@ function assessCompressionState(sourceText = '', outputText = '', witnessAudit =
   });
 }
 
-const TD613_APERTURE_VERSION = 'v3.2-alpha';
-const TD613_APERTURE_SCHEMA = 'td613-aperture/v3.2-alpha';
-const TD613_APERTURE_FEATURE_VERSION = 'v3.2-alpha-typed-epistemic-deficit-and-stability-aware-widening-runtime';
+const TD613_APERTURE_VERSION = 'v3.3-alpha';
+const TD613_APERTURE_SCHEMA = 'td613-aperture/v3.3-alpha';
+const TD613_APERTURE_FEATURE_VERSION = 'v3.3-alpha-sequential-observation-and-stability-aware-reconstruction-runtime';
 
 const TD613_APERTURE_PROTOCOL = Object.freeze({
   id: TD613_APERTURE_SCHEMA,

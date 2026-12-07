@@ -694,6 +694,164 @@ export async function exportRepoApertureToDownloads(outputDirOrOptions = default
 }
 
 /**
+ * Audits the complete Aperture synchronization footprint across core promotion targets,
+ * derived release synchronization outputs, composition manifests, and browser diagnostics.
+ * Detects partially completed promotions or interrupted synchronization runs fail-closed.
+ */
+export async function auditApertureReleaseSynchronization({
+  repoRoot = REPO_ROOT,
+  requireOptionalArtifacts = true
+} = {}) {
+  const lane = resolveLanePaths(repoRoot);
+  const tool = await readHtmlArtifact(lane.toolPath);
+  const expectedVersion = tool.metadata.version;
+  const expectedSchema = tool.metadata.schema;
+  const expectedFeature = tool.metadata.featureVersion;
+  const findings = [];
+  const checked = [];
+
+  const recordFinding = (code, relativePath, detail, recovery) => {
+    findings.push({ code, path: relativePath, detail, recovery });
+  };
+
+  if (!expectedVersion) {
+    recordFinding('TOOL_VERSION_MISSING', 'app/aperture/tool.html', 'Could not extract Aperture version.', 'Inspect app/aperture/tool.html metadata.');
+  }
+
+  // 1. Core 5 promotion targets
+  const index = await readHtmlArtifact(lane.indexPath);
+  checked.push('app/aperture/index.html');
+  if (index.metadata.version !== expectedVersion) {
+    recordFinding('PARTIAL_PROMOTION_INDEX_VERSION_DRIFT', 'app/aperture/index.html', `Expected ${expectedVersion}, found ${index.metadata.version}.`, 'Re-run aperture:promote-staged or restore from .aperture-staging/tool.before-promote.html.');
+  }
+  const assetVersions = await readText(lane.assetVersionsPath);
+  checked.push('app/asset-versions.js');
+  const assetToken = assetVersions.match(/\baperture:\s*['"]([^'"]+)['"]/)?.[1] || null;
+  if (!index.metadata.cacheToken || assetToken !== index.metadata.cacheToken) {
+    recordFinding('PARTIAL_PROMOTION_CACHE_TOKEN_DRIFT', 'app/asset-versions.js', `index token ${index.metadata.cacheToken} !== asset-versions token ${assetToken}.`, 'Align app/aperture/index.html and app/asset-versions.js tokens.');
+  }
+  const release = JSON.parse(await readText(lane.releasePath));
+  checked.push('app/aperture/release.json');
+  if (release.version !== expectedVersion || release.apertureSchema !== expectedSchema || release.featureVersion !== expectedFeature) {
+    recordFinding('PARTIAL_PROMOTION_RELEASE_JSON_DRIFT', 'app/aperture/release.json', `release.json (${release.version}) !== tool.html (${expectedVersion}).`, 'Complete promotion and run npm run sync:aperture-release.');
+  }
+  const engineJs = await readText(lane.enginePath);
+  checked.push('app/engine/td613-aperture.js');
+  const engineVersion = engineJs.match(/TD613_APERTURE_VERSION\s*=\s*['"]([^'"]+)['"]/)?.[1] || null;
+  const engineSchema = engineJs.match(/TD613_APERTURE_SCHEMA\s*=\s*['"]([^'"]+)['"]/)?.[1] || null;
+  const engineFeature = engineJs.match(/TD613_APERTURE_FEATURE_VERSION\s*=\s*['"]([^'"]+)['"]/)?.[1] || null;
+  if (engineVersion !== expectedVersion || engineSchema !== expectedSchema || engineFeature !== expectedFeature) {
+    recordFinding('PARTIAL_PROMOTION_ENGINE_DRIFT', 'app/engine/td613-aperture.js', `td613-aperture.js (${engineVersion}) !== tool.html (${expectedVersion}).`, 'Run npm run sync:aperture-release.');
+  }
+
+  // 2. Derived sync:aperture-release targets
+  const derivedChecks = [
+    {
+      rel: 'app/aperture/release.js',
+      code: 'INCOMPLETE_RELEASE_SYNC_RELEASE_JS',
+      recovery: 'Run npm run sync:aperture-release.',
+      verify: (text) => text.includes(`"version": "${expectedVersion}"`) && text.includes(`"apertureSchema": "${expectedSchema}"`)
+    },
+    {
+      rel: 'packages/dome_world_exact/release.py',
+      code: 'INCOMPLETE_RELEASE_SYNC_RELEASE_PY',
+      recovery: 'Run npm run sync:aperture-release.',
+      verify: (text) => text.includes(`APERTURE_VERSION = "${expectedVersion}"`) && text.includes(`APERTURE_SCHEMA = "${expectedSchema}"`)
+    },
+    {
+      rel: 'tests/fixtures/aperture-release.json',
+      code: 'INCOMPLETE_RELEASE_SYNC_FIXTURE',
+      recovery: 'Run npm run sync:aperture-release.',
+      verify: (text) => {
+        const parsed = JSON.parse(text);
+        return parsed.version === expectedVersion && parsed.apertureSchema === expectedSchema && parsed.featureVersion === expectedFeature;
+      }
+    },
+    {
+      rel: 'app/browser-engine.js',
+      code: 'INCOMPLETE_RELEASE_SYNC_BROWSER_ENGINE',
+      recovery: 'Run npm run sync:aperture-release (or npm run sync:browser-engine).',
+      verify: (text) => text.includes(`TD613_APERTURE_VERSION = '${expectedVersion}'`) && text.includes(`TD613_APERTURE_SCHEMA = '${expectedSchema}'`)
+    },
+    // 3. Composition surface targets
+    {
+      rel: 'app/aperture/composition.json',
+      code: 'INCOMPLETE_COMPOSITION_JSON_MIGRATION',
+      recovery: 'Update app/aperture/composition.json to match promoted Aperture version/schema.',
+      verify: (text) => {
+        const parsed = JSON.parse(text);
+        return parsed.aperture_version === expectedVersion && parsed.aperture_schema === expectedSchema;
+      }
+    },
+    {
+      rel: 'app/aperture/composition.schema.json',
+      code: 'INCOMPLETE_COMPOSITION_SCHEMA_MIGRATION',
+      recovery: 'Update app/aperture/composition.schema.json version/schema consts.',
+      verify: (text) => {
+        const parsed = JSON.parse(text);
+        return parsed?.properties?.aperture_version?.const === expectedVersion && parsed?.properties?.aperture_schema?.const === expectedSchema;
+      }
+    },
+    {
+      rel: 'app/engine/aperture-composition.js',
+      code: 'INCOMPLETE_COMPOSITION_ENGINE_MIGRATION',
+      recovery: 'Update app/engine/aperture-composition.js version/schema checks.',
+      verify: (text) => text.includes(`aperture_version: '${expectedVersion}'`) && text.includes(`aperture_schema: '${expectedSchema}'`)
+    },
+    // 4. Browser diagnostics targets
+    {
+      rel: 'scripts/lib/annex-diagnostics.mjs',
+      code: 'INCOMPLETE_DIAGNOSTICS_SPEC_MIGRATION',
+      recovery: 'Update scripts/lib/annex-diagnostics.mjs and run npm run sync:browser-diagnostics.',
+      verify: (text) => text.includes(`expectedVersion: '${expectedVersion}'`)
+    },
+    {
+      rel: 'app/browser-diagnostics.js',
+      code: 'INCOMPLETE_BROWSER_DIAGNOSTICS_SYNC',
+      recovery: 'Run npm run sync:browser-diagnostics.',
+      verify: (text) => text.includes(`"expected": "${expectedVersion}"`) && text.includes(`"expected": "TD613 Aperture + ${expectedVersion}"`)
+    }
+  ];
+
+  for (const item of derivedChecks) {
+    const abs = path.join(lane.repoRoot, item.rel);
+    const exists = await fileExists(abs);
+    if (!exists) {
+      if (requireOptionalArtifacts) {
+        recordFinding(item.code, item.rel, `Required synchronized artifact missing: ${item.rel}`, item.recovery);
+      }
+      continue;
+    }
+    checked.push(item.rel);
+    const content = await readText(abs);
+    let ok = false;
+    try {
+      ok = Boolean(item.verify(content));
+    } catch {
+      ok = false;
+    }
+    if (!ok) {
+      recordFinding(item.code, item.rel, `${item.rel} is out of sync with promoted app/aperture/tool.html (${expectedVersion}).`, item.recovery);
+    }
+  }
+
+  return {
+    schema: 'td613.aperture.sync-lane.completeness-audit/v1',
+    status: findings.length === 0 ? 'COMPLETE_SYNCHRONIZED' : 'PARTIAL_OR_INTERRUPTED_SYNCHRONIZATION',
+    ok: findings.length === 0,
+    expected: {
+      version: expectedVersion,
+      schema: expectedSchema,
+      featureVersion: expectedFeature,
+      toolSha256: tool.sha256
+    },
+    checkedCount: checked.length,
+    checkedPaths: checked,
+    findings
+  };
+}
+
+/**
  * Governed discovery of Aperture standalone HTML files in Downloads (or any target dir).
  * Preserves version identity, experimental lineage, digest, canonical status, and mtime separately.
  * Never lets filesystem modification time alone confer canonical authority.

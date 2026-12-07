@@ -10,7 +10,7 @@ Aperture remains the counter-tool for the observed Eclipse–Omega PRCS-A regime
 
 Open [TD613 Aperture](https://td613.com/aperture/) · [Dome-World Admissibility Tomography](https://td613.com/dome-world/admissibility-tomography.html). These are the actual source-defined public surfaces, not an assertion of a new visual/runtime witness.
 
-The mathematical body is not exhausted by the Dollhouse witness-plan adapter. Its foundation is embedded in the [canonical instrument](app/aperture/tool.html), with the full `apertureDoctrineKernel`, `apertureCanonicalGovernanceStack`, `apertureV294TripleOverlay` and `apertureV294PhasonSeamBoundaryModel` blocks. The [mathematical-cradle reading view](dollhouse/lineage/aperture-mathematical-cradle.md) exposes the complete card/formula inventories without requiring HTML archaeology.
+The mathematical body is not exhausted by the Dollhouse witness-plan adapter. Its foundation is embedded in the [canonical instrument](app/aperture/tool.html), with the full `apertureDoctrineKernel`, `apertureCanonicalGovernanceStack`, `apertureV294TripleOverlay` and `apertureV294PhasonSeamBoundaryModel` blocks. The preserved [historical mathematical-cradle reading view](dollhouse/lineage/aperture-mathematical-cradle.md) exposes the complete `v2.9.4`/`v3.2-alpha` card/formula inventories without requiring HTML archaeology, while the active [`v3.3-alpha` mathematical inheritance reading view](dollhouse/lineage/aperture-v33-mathematical-inheritance.md) exposes the canonical scale-safe Hestenes–Jacobi SVD, dual-space covariance whitening, five-way strict-SPD refusal taxonomy, Section II uncertainty gating, rank-restricted nullity $\ge 2$ targeting, and five-way Dollhouse candidate-pool adjudication.
 
 - [Original merged v2.9.4 foundation/geometric ingress](https://github.com/tauric-diana-613/TD613-TCP/blob/6159861c0af5f105858492141dd0ff90d6a3f802/app/aperture/tool.html), from merged #202. Those four JSON blocks remain JSON-identical in the pinned current body; their surrounding HTML is not claimed byte-identical across versions.
 - [Pinned current complete instrument](https://github.com/tauric-diana-613/TD613-TCP/blob/6f0d571d0e813b9768af20a59fb52cc3fe62747b/app/aperture/tool.html) · [byte-identical local archival body](dollhouse/lineage/originals/main-20260930-tool.html.source.md), blob `9e5a87527e1806296f4deec176d13df76162932f`.
@@ -45,7 +45,7 @@ The full cradle retains `S_t={θ_t,x_t,φ_t,b_t,δ_t}`, omission `O=S\S′` vers
 
 The distributed source specification preserves its declared forward relation, source-held snapshot lattice, instrument/readout changes, fit/residual objects, alternative models, held-out validation and signed replay. The A15-R0 source/receipt families add rank/nullity, conditioning, covariance whitening, correlated-noise geometry, and typed deficit-appropriate widening. See the [complete pinned specs, engines and tests](dollhouse/lineage/source-records.json).
 
-In a declared linear reconstruction, rank below latent dimension leaves unresolved directions; full rank does not ensure numerical stability. The installed v3.2 auditor checks declared `current_rank`, `latent_dimension`, `sigma_min`, `condition_number`, local floors/ceilings and uncertainty status. Missing noise geometry produces `ABSTAIN`; invalid geometry produces `REJECT`; a locally satisfied declared deficit produces `ASK_NOTHING`, not global knowledge. It does not infer those metrics from unseen model state or execute its proposed observation.
+In a declared linear reconstruction, rank below latent dimension leaves unresolved directions; full rank does not ensure numerical stability. The active `v3.3-alpha` engine (`app/engine/aperture-v32-typed-epistemic-deficit.js`, `engine_capability_version: v3.3-alpha`) audits both matrix operators (with scale-safe Hestenes–Jacobi SVD, explicit `NONE` / `OBSERVATION_NOISE` $L^{-1}M$ / `LATENT_METRIC` $ML$ whitening, five-way strict-SPD covariance validation, and intermediate rank-lifting when nullity $\ge 2$) and scalar-only declarations (`current_rank`, `latent_dimension`, `sigma_min`, `condition_number`, local operator-declared floors/ceilings, and explicit `uncertainty_status`). Omitted or `UNDECLARED` uncertainty status abstains fail-closed (`UNDECLARED_OPERATOR_GEOMETRY`); incomplete noise geometry abstains (`NOISE_GEOMETRY_INCOMPLETE`); invalid geometry rejects with precedence (`INVALID_NOISE_GEOMETRY`); a locally satisfied declared posture yields `ASK_NOTHING`, not global knowledge. It never infers unobserved state or executes its proposed observation.
 
 Read the originals before converting a formulation into an assay. Source-defined mathematics, declared speculation, finite synthetic witnesses, browser liveness and empirical acquisition remain different evidence classes.
 
@@ -54,11 +54,11 @@ Read the originals before converting a formulation into an assay. Source-defined
 Current repository release identity:
 
 ```text
-Aperture v3.2-alpha
-td613-aperture/v3.2-alpha
+Aperture v3.3-alpha — Sequential Observation & Stability-Aware Reconstruction
+td613-aperture/v3.3-alpha
 ```
 
-The repository already contains the bidirectional standalone lane. A newer standalone Aperture candidate may be staged, compared, and reviewed without silently rewriting the installed release identity.
+The repository contains both the bidirectional standalone synchronization lane and a read-only Aperture–Dollhouse inheritance verification seam (`npm run aperture:check-inheritance`). A newer standalone Aperture candidate may be staged, compared, and reviewed without silently rewriting the installed release identity.
 
 Preferred lane from repository root (works identically in Codex, Antigravity, and plain CLI sessions; see [`docs/aperture/APERTURE_BIDIRECTIONAL_SYNC_LANE.md`](docs/aperture/APERTURE_BIDIRECTIONAL_SYNC_LANE.md)):
 
@@ -69,6 +69,7 @@ npm run aperture:stage -- "<path-to-standalone-html>"
 npm run aperture:promote-staged -- --expected-candidate-sha256 <sha256> --expected-repo-sha256 <sha256>
 npm run sync:aperture-release
 npm run aperture:check-sync
+npm run aperture:check-inheritance
 npm run aperture:export-downloads
 ```
 
@@ -145,16 +146,13 @@ app/engine/aperture-v31-residual-ledger.js
 app/engine/aperture-v31-replay.js
 ```
 
-### v3.2 experiment-design audit
+### v3.3-alpha sequential observation & typed epistemic-deficit audit
 
 ```text
 app/engine/aperture-v32-typed-epistemic-deficit.js
 ```
 
-The v3.2 audit types the declared reconstruction deficit and returns
-`PROPOSE`, `ABSTAIN`, `REJECT`, or `ASK_NOTHING`. It does not select or execute
-an observation. Classification replay stability remains
-`HELD_NOT_YET_WITNESSED` pending the separately authorized perturbation assay.
+Retaining frozen `td613.aperture.v32-typed-epistemic-deficit*/v0.1` schema compatibility while declaring `engine_capability_version: v3.3-alpha` and `td613.aperture.candidate-probe-evaluation/v0.2`, this engine types declared matrix and scalar reconstruction deficits, performs dual-space covariance whitening and five-way SPD validation, evaluates intermediate ($\nu \ge 2$) and full-rank candidate probes, and returns `PROPOSE`, `ABSTAIN`, `REJECT`, or `ASK_NOTHING`. It does not execute an observation. Thresholds (`sigma_min_floor`, `condition_number_ceiling`, `max_covariance_condition_number`) are local fixture/operator criteria, never universal laws. Classification replay stability remains `HELD_NOT_YET_WITNESSED` pending the separately authorized perturbation assay.
 
 ### Full Dome-World laboratory
 
@@ -199,7 +197,9 @@ current reconstruction state
 The currently witnessed deficit classes are:
 
 ```text
+UNDECLARED_OPERATOR_GEOMETRY
 STRUCTURAL_RANK_DEFICIT
+INTERMEDIATE_STABLE_RANK_LIFT
 NUMERICAL_STABILITY_DEFICIT
 NO_DECLARED_LOCAL_IDENTIFIABILITY_DEFICIT
 NOISE_GEOMETRY_INCOMPLETE

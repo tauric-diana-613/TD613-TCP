@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {
+  auditApertureReleaseSynchronization,
   compareVersions,
   discoverDownloadsApertures,
   exportRepoApertureToDownloads,
@@ -246,6 +247,43 @@ try {
     () => exportRepoApertureToDownloads({ outputDir: outDir, repoRoot: dispRepo }),
     /EXISTING_VERSIONED_ARTIFACT_PROTECTED/
   );
+
+  // 4. Promotion interruption & partial-synchronization fail-closed detection + recovery
+  await fs.mkdir(path.join(dispRepo, 'packages/dome_world_exact'), { recursive: true });
+  await fs.mkdir(path.join(dispRepo, 'tests/fixtures'), { recursive: true });
+  await fs.mkdir(path.join(dispRepo, 'scripts/lib'), { recursive: true });
+  await fs.writeFile(path.join(dispRepo, 'app/aperture/release.js'), 'export const APERTURE_RELEASE = {"version": "v3.2-alpha", "apertureSchema": "td613-aperture/v3.2-alpha"};\n', 'utf8');
+  await fs.writeFile(path.join(dispRepo, 'packages/dome_world_exact/release.py'), 'APERTURE_VERSION = "v3.2-alpha"\nAPERTURE_SCHEMA = "td613-aperture/v3.2-alpha"\n', 'utf8');
+  await fs.writeFile(path.join(dispRepo, 'tests/fixtures/aperture-release.json'), JSON.stringify({ version: 'v3.2-alpha', apertureSchema: 'td613-aperture/v3.2-alpha', featureVersion: 'v3.2-alpha' }), 'utf8');
+  await fs.writeFile(path.join(dispRepo, 'app/browser-engine.js'), "const TD613_APERTURE_VERSION = 'v3.2-alpha'; const TD613_APERTURE_SCHEMA = 'td613-aperture/v3.2-alpha';\n", 'utf8');
+  await fs.writeFile(path.join(dispRepo, 'app/aperture/composition.json'), JSON.stringify({ aperture_version: 'v3.2-alpha', aperture_schema: 'td613-aperture/v3.2-alpha' }), 'utf8');
+  await fs.writeFile(path.join(dispRepo, 'app/aperture/composition.schema.json'), JSON.stringify({ properties: { aperture_version: { const: 'v3.2-alpha' }, aperture_schema: { const: 'td613-aperture/v3.2-alpha' } } }), 'utf8');
+  await fs.writeFile(path.join(dispRepo, 'app/engine/aperture-composition.js'), "aperture_version: 'v3.2-alpha', aperture_schema: 'td613-aperture/v3.2-alpha'\n", 'utf8');
+  await fs.writeFile(path.join(dispRepo, 'scripts/lib/annex-diagnostics.mjs'), "expectedVersion: 'v3.2-alpha'\n", 'utf8');
+  await fs.writeFile(path.join(dispRepo, 'app/browser-diagnostics.js'), '{"expected": "v3.2-alpha", "title": {"expected": "TD613 Aperture + v3.2-alpha"}}\n', 'utf8');
+
+  const partialAudit = await auditApertureReleaseSynchronization({ repoRoot: dispRepo });
+  assert.equal(partialAudit.ok, false);
+  assert.equal(partialAudit.status, 'PARTIAL_OR_INTERRUPTED_SYNCHRONIZATION');
+  const codes = partialAudit.findings.map((f) => f.code);
+  assert.ok(codes.includes('INCOMPLETE_RELEASE_SYNC_RELEASE_JS'));
+  assert.ok(codes.includes('INCOMPLETE_COMPOSITION_JSON_MIGRATION'));
+  assert.ok(codes.includes('INCOMPLETE_BROWSER_DIAGNOSTICS_SYNC'));
+
+  await fs.writeFile(path.join(dispRepo, 'app/aperture/release.js'), 'export const APERTURE_RELEASE = {"version": "v3.3-alpha", "apertureSchema": "td613-aperture/v3.3-alpha"};\n', 'utf8');
+  await fs.writeFile(path.join(dispRepo, 'packages/dome_world_exact/release.py'), 'APERTURE_VERSION = "v3.3-alpha"\nAPERTURE_SCHEMA = "td613-aperture/v3.3-alpha"\n', 'utf8');
+  await fs.writeFile(path.join(dispRepo, 'tests/fixtures/aperture-release.json'), JSON.stringify({ version: 'v3.3-alpha', apertureSchema: 'td613-aperture/v3.3-alpha', featureVersion: 'v3.3-alpha' }), 'utf8');
+  await fs.writeFile(path.join(dispRepo, 'app/browser-engine.js'), "const TD613_APERTURE_VERSION = 'v3.3-alpha'; const TD613_APERTURE_SCHEMA = 'td613-aperture/v3.3-alpha';\n", 'utf8');
+  await fs.writeFile(path.join(dispRepo, 'app/aperture/composition.json'), JSON.stringify({ aperture_version: 'v3.3-alpha', aperture_schema: 'td613-aperture/v3.3-alpha' }), 'utf8');
+  await fs.writeFile(path.join(dispRepo, 'app/aperture/composition.schema.json'), JSON.stringify({ properties: { aperture_version: { const: 'v3.3-alpha' }, aperture_schema: { const: 'td613-aperture/v3.3-alpha' } } }), 'utf8');
+  await fs.writeFile(path.join(dispRepo, 'app/engine/aperture-composition.js'), "aperture_version: 'v3.3-alpha', aperture_schema: 'td613-aperture/v3.3-alpha'\n", 'utf8');
+  await fs.writeFile(path.join(dispRepo, 'scripts/lib/annex-diagnostics.mjs'), "expectedVersion: 'v3.3-alpha'\n", 'utf8');
+  await fs.writeFile(path.join(dispRepo, 'app/browser-diagnostics.js'), '{"expected": "v3.3-alpha", "title": {"expected": "TD613 Aperture + v3.3-alpha"}}\n', 'utf8');
+
+  const recoveredAudit = await auditApertureReleaseSynchronization({ repoRoot: dispRepo });
+  assert.equal(recoveredAudit.ok, true, JSON.stringify(recoveredAudit.findings));
+  assert.equal(recoveredAudit.status, 'COMPLETE_SYNCHRONIZED');
+  assert.equal(recoveredAudit.checkedCount, 13);
 } finally {
   await fs.rm(tmpBase, { recursive: true, force: true });
 }

@@ -20,7 +20,10 @@
 
 import { inspectDollhouseProjection } from './dollhouse-situated-study.js';
 import { auditDollhouseDromologicalCadence } from './dollhouse-pedagogue-dromological.js';
-import { auditTypedEpistemicDeficit } from './aperture-v32-typed-epistemic-deficit.js';
+import {
+  auditTypedEpistemicDeficit,
+  validateCovarianceMatrix
+} from './aperture-v32-typed-epistemic-deficit.js';
 import { auditAtlasHolonomyHistoryParity } from './dollhouse-atlas-relational-custody.js';
 import { evaluateDollhouseFadtAction, fadtActionFinding } from './dollhouse-fadt-action.js';
 import { computeFadtFiberBounds } from './dollhouse-fadt-reparative-assistance.js';
@@ -330,6 +333,92 @@ function deepFreeze(value) {
 /**
  * Executes a single specialist doll against domain-specific inputs.
  */
+function classifyApertureCandidatePoolStatus(res, domainInput) {
+  const probeEval = res.candidate_probe_evaluation || null;
+  const hasExplicitEmptyPool = Array.isArray(domainInput.candidate_probes) && domainInput.candidate_probes.length === 0;
+  const opDisp = res.disposition;
+  const probeDisp = probeEval?.disposition ?? null;
+
+  if (opDisp === 'REJECT' || opDisp === 'ABSTAIN') {
+    if (probeDisp === 'REJECT') return 'CANDIDATE_POOL_GEOMETRY_REJECTED';
+    if (probeDisp === 'ABSTAIN') return 'BLOCKED_BY_OPERATOR_UNCERTAINTY_OR_GEOMETRY';
+    return 'OPERATOR_BLOCKED_BEFORE_PROBE_EVALUATION';
+  }
+  if (opDisp === 'ASK_NOTHING') {
+    if (probeEval) return 'IRRELEVANT_OR_REDUNDANT_POOL_UNDER_ASK_NOTHING';
+    if (hasExplicitEmptyPool) return 'EMPTY_POOL_UNDER_ASK_NOTHING';
+    return 'NO_CANDIDATE_POOL_DECLARED';
+  }
+  if (probeEval && probeDisp === 'PROPOSE' && probeEval.best_candidate) {
+    return 'QUALIFIED_CANDIDATE_FOUND';
+  }
+  if (probeEval && probeDisp === 'REJECT') {
+    return 'CANDIDATE_POOL_GEOMETRY_REJECTED';
+  }
+  if (probeEval && probeDisp === 'ABSTAIN') {
+    return 'ALL_CANDIDATES_FAILED_QUALIFICATION';
+  }
+  if (hasExplicitEmptyPool) {
+    return 'CANDIDATE_POOL_UNAVAILABLE_OR_EXHAUSTED';
+  }
+  return 'NO_CANDIDATE_POOL_DECLARED';
+}
+
+function isApertureEpistemicDeficitSpec(domainInput) {
+  if (!domainInput || typeof domainInput !== 'object') return false;
+  if (Array.isArray(domainInput.current_operator)) return true;
+  if (
+    domainInput.latent_dimension !== undefined ||
+    domainInput.current_rank !== undefined ||
+    domainInput.sigma_min !== undefined ||
+    domainInput.condition_number !== undefined
+  ) {
+    return true;
+  }
+  const isSyntheticFixture = domainInput.fixture_class === 'SYNTHETIC_FAULT_INJECTION' ||
+    (typeof domainInput.coordinate === 'string' && domainInput.coordinate.length > 0);
+  if (
+    !isSyntheticFixture &&
+    domainInput.uncertainty_status !== undefined &&
+    domainInput.covariance_validation === undefined &&
+    domainInput.covariance_matrix === undefined &&
+    domainInput.noise_covariance === undefined &&
+    domainInput.observation_noise_covariance === undefined &&
+    domainInput.matrix === undefined
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function isApertureCovarianceOnlySpec(domainInput) {
+  if (!domainInput || typeof domainInput !== 'object') return false;
+  if (isApertureEpistemicDeficitSpec(domainInput) || Array.isArray(domainInput.matrix)) return false;
+  return (
+    domainInput.covariance_validation !== undefined ||
+    domainInput.operation === 'validateCovarianceMatrix' ||
+    domainInput.covariance_matrix !== undefined ||
+    domainInput.noise_covariance !== undefined ||
+    domainInput.observation_noise_covariance !== undefined
+  );
+}
+
+function resolveCovarianceValidationSpec(domainInput) {
+  const raw = domainInput.covariance_validation && typeof domainInput.covariance_validation === 'object'
+    ? domainInput.covariance_validation
+    : domainInput;
+  const matrix = raw.covariance_matrix ?? raw.matrix ?? raw.observation_noise_covariance ?? raw.noise_covariance;
+  const expectedDim = raw.expected_dimension ?? (Array.isArray(matrix) ? matrix.length : undefined);
+  const opts = {};
+  if (raw.requireStrictlyPositiveDefinite !== undefined) {
+    opts.requireStrictlyPositiveDefinite = raw.requireStrictlyPositiveDefinite;
+  }
+  if (raw.max_covariance_condition_number !== undefined) {
+    opts.max_covariance_condition_number = raw.max_covariance_condition_number;
+  }
+  return { matrix, expectedDim, opts };
+}
+
 export function executeSpecialistRole(role, domainInput, options = {}) {
   const jurisdictionMap = {
     PEDAGOGUE: 'human_consequence_and_burden',
@@ -394,21 +483,130 @@ export function executeSpecialistRole(role, domainInput, options = {}) {
     };
   }
 
-  if (role === 'APERTURE' && domainInput.current_operator && Array.isArray(domainInput.current_operator)) {
-    const res = auditTypedEpistemicDeficit(domainInput);
-    const isDeficit = res.disposition === 'REJECT' ||
-                      res.disposition === 'ABSTAIN' ||
-                      res.candidate_probe_evaluation?.disposition === 'REJECT' ||
-                      res.deficit_class === 'INVALID_NOISE_GEOMETRY' ||
-                      res.deficit_class === 'UNDECLARED_OPERATOR_GEOMETRY' ||
-                      res.deficit_class === 'NOISE_GEOMETRY_INCOMPLETE' ||
-                      res.deficit_class === 'NUMERICAL_STABILITY_DEFICIT';
+  if (role === 'APERTURE' && isApertureCovarianceOnlySpec(domainInput)) {
+    const { matrix, expectedDim, opts } = resolveCovarianceValidationSpec(domainInput);
+    const covCheck = validateCovarianceMatrix(matrix, expectedDim, opts);
+    if (!covCheck.valid) {
+      return {
+        verdict: 'HELD',
+        status: 'VIOLATION_DETECTED',
+        infractions: [ROLE_INFRACTIONS.APERTURE, 'INVALID_NOISE_GEOMETRY'],
+        concern: covCheck.reason || covCheck.code || 'Invalid noise covariance geometry',
+        jurisdiction,
+        aperture_adjudication: {
+          mode: 'COVARIANCE_ONLY_VALIDATION',
+          observation_model_complete: false,
+          operator_disposition: 'REJECT',
+          operator_deficit_class: 'INVALID_NOISE_GEOMETRY',
+          error_code: covCheck.code,
+          covariance_validation: covCheck
+        }
+      };
+    }
+    return {
+      verdict: 'HELD',
+      status: 'COVARIANCE_ONLY_INCOMPLETE_OBSERVATION_MODEL',
+      infractions: ['COVARIANCE_ONLY_INCOMPLETE_OBSERVATION_MODEL'],
+      concern: 'Valid covariance matrix alone does not establish a complete observation model; declare an operator or scalar observability state alongside uncertainty geometry.',
+      jurisdiction,
+      aperture_adjudication: {
+        mode: 'COVARIANCE_ONLY_VALIDATION',
+        observation_model_complete: false,
+        operator_disposition: 'ABSTAIN',
+        operator_deficit_class: 'UNDECLARED_OPERATOR_GEOMETRY',
+        error_code: 'COVARIANCE_ONLY_INCOMPLETE_OBSERVATION_MODEL',
+        covariance_validation: covCheck
+      }
+    };
+  }
+
+  if (role === 'APERTURE' && isApertureEpistemicDeficitSpec(domainInput)) {
+    let res;
+    try {
+      res = auditTypedEpistemicDeficit(domainInput);
+    } catch (err) {
+      return {
+        verdict: 'HELD',
+        status: 'VIOLATION_DETECTED',
+        infractions: [ROLE_INFRACTIONS.APERTURE, 'INVALID_DECLARED_OPERATOR_STATE'],
+        concern: err?.message || 'Malformed scalar or matrix Aperture observation specification',
+        jurisdiction,
+        aperture_adjudication: {
+          mode: Array.isArray(domainInput.current_operator) ? 'MATRIX_OPERATOR' : 'SCALAR_ONLY',
+          operator_disposition: 'REJECT',
+          operator_deficit_class: 'INVALID_DECLARED_OPERATOR_STATE',
+          candidate_pool_status: 'OPERATOR_BLOCKED_BEFORE_PROBE_EVALUATION'
+        }
+      };
+    }
+
+    const poolStatus = classifyApertureCandidatePoolStatus(res, domainInput);
+    const probeEval = res.candidate_probe_evaluation || null;
+    const candidatePoolUnqualifiedOrExhausted =
+      res.disposition === 'PROPOSE' &&
+      (poolStatus === 'ALL_CANDIDATES_FAILED_QUALIFICATION' || poolStatus === 'CANDIDATE_POOL_UNAVAILABLE_OR_EXHAUSTED');
+
+    const isOperatorHold =
+      res.disposition === 'REJECT' ||
+      res.disposition === 'ABSTAIN' ||
+      probeEval?.disposition === 'REJECT' ||
+      res.deficit_class === 'INVALID_NOISE_GEOMETRY' ||
+      res.deficit_class === 'UNDECLARED_OPERATOR_GEOMETRY' ||
+      res.deficit_class === 'NOISE_GEOMETRY_INCOMPLETE' ||
+      res.deficit_class === 'NUMERICAL_STABILITY_DEFICIT' ||
+      res.deficit_class === 'INVALID_DECLARED_OPERATOR_STATE';
+
+    const isDeficit = isOperatorHold || candidatePoolUnqualifiedOrExhausted;
+    const infractions = [];
+    if (isDeficit) {
+      infractions.push(ROLE_INFRACTIONS.APERTURE);
+      if (poolStatus === 'ALL_CANDIDATES_FAILED_QUALIFICATION') {
+        infractions.push('CANDIDATE_PROBE_QUALIFICATION_ABSTAINED');
+      } else if (poolStatus === 'CANDIDATE_POOL_UNAVAILABLE_OR_EXHAUSTED') {
+        infractions.push('CANDIDATE_POOL_UNAVAILABLE_OR_EXHAUSTED');
+      }
+    }
+
+    let concern = null;
+    if (isDeficit) {
+      if (candidatePoolUnqualifiedOrExhausted && !isOperatorHold) {
+        concern = poolStatus === 'CANDIDATE_POOL_UNAVAILABLE_OR_EXHAUSTED'
+          ? `Operator deficit (${res.deficit_class}) has no available candidate probes to evaluate`
+          : `Operator deficit (${res.deficit_class}) has no candidate probe meeting declared rank/stability criteria (candidate evaluation ABSTAIN)`;
+      } else {
+        concern = probeEval?.reason || res.reason || res.deficit_class;
+      }
+    }
+
+    const adjudication = {
+      mode: Array.isArray(domainInput.current_operator) ? 'MATRIX_OPERATOR' : 'SCALAR_ONLY',
+      engine_capability_version: res.engine_capability_version || null,
+      operator_disposition: res.disposition,
+      operator_deficit_class: res.deficit_class,
+      candidate_probe_disposition: probeEval?.disposition ?? null,
+      candidate_pool_status: poolStatus,
+      covariance_space: res.covariance_space || 'NONE',
+      covariance_modeling_assumption: res.covariance_modeling_assumption || null,
+      uncertainty_status: res.input?.uncertainty_status || null,
+      remaining_nullity: res.operator_svd?.remaining_nullity ?? (
+        res.input?.latent_dimension != null && res.input?.current_rank != null
+          ? res.input.latent_dimension - res.input.current_rank
+          : null
+      ),
+      best_candidate_recommendation: probeEval?.best_candidate?.recommendation ?? null,
+      best_candidate_remaining_nullity: probeEval?.best_candidate?.remaining_nullity ?? null,
+      classification_replay_stability: res.classification_replay_stability || 'HELD_NOT_YET_WITNESSED'
+    };
+
     return {
       verdict: isDeficit ? 'HELD' : 'SUPPORTED',
-      status: isDeficit ? 'VIOLATION_DETECTED' : 'NO_VIOLATION_DETECTED',
-      infractions: isDeficit ? [ROLE_INFRACTIONS.APERTURE] : [],
-      concern: isDeficit ? (res.candidate_probe_evaluation?.reason || res.reason || res.deficit_class) : null,
-      jurisdiction
+      status: isDeficit
+        ? (candidatePoolUnqualifiedOrExhausted && !isOperatorHold ? 'CANDIDATE_POOL_UNQUALIFIED_OR_EXHAUSTED' : 'VIOLATION_DETECTED')
+        : 'NO_VIOLATION_DETECTED',
+      infractions,
+      concern,
+      jurisdiction,
+      aperture_adjudication: adjudication
     };
   }
 
@@ -598,6 +796,7 @@ export function runOrchestrationDecision(activeRoleNames = [], observations = {}
         verdict: evalResult.verdict,
         status: evalResult.status,
         ...(evalResult.action_evaluation ? { action_evaluation: evalResult.action_evaluation } : {}),
+        ...(evalResult.aperture_adjudication ? { aperture_adjudication: evalResult.aperture_adjudication } : {}),
         is_synthetic_injection: evalResult.is_synthetic_injection || false
       });
       evalResult.infractions.forEach(i => detectedInfractions.add(i));

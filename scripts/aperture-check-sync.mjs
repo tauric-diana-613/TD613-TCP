@@ -7,6 +7,7 @@ import {
   APERTURE_RELEASE_PATH,
   APERTURE_TOOL_PATH,
   ASSET_VERSIONS_PATH,
+  auditApertureReleaseSynchronization,
   readHtmlArtifact,
   readText
 } from './lib/aperture-sync-lane.mjs';
@@ -74,6 +75,13 @@ if (/^v3\.(?:[1-9]\d*)(?:-|$)/.test(tool.metadata.version)) {
   assert.doesNotMatch(tool.html, /cannotEstablish|cannot_establish|claimCeiling|claim_ceiling|Claim Ceiling|promotion_conditions/i, 'retired limiting vocabulary must not be emitted by the current Aperture tool');
 }
 
+const completenessAudit = await auditApertureReleaseSynchronization();
+assert.equal(
+  completenessAudit.ok,
+  true,
+  `Partial or interrupted Aperture promotion/sync detected: ${JSON.stringify(completenessAudit.findings)}`
+);
+
 console.log(JSON.stringify({
   status: 'pass',
   version: tool.metadata.version,
@@ -83,5 +91,7 @@ console.log(JSON.stringify({
   duplicateIdWarnings: tool.metadata.duplicateIds.length,
   mojibakeSignals: tool.metadata.mojibakeSignals,
   pedagogueSurface: 'packaged-single-file',
-  counterToolDiscovery: counterToolDiscovery.schema
+  counterToolDiscovery: counterToolDiscovery.schema,
+  synchronizationCompleteness: completenessAudit.status,
+  synchronizedTargetsVerified: completenessAudit.checkedCount
 }, null, 2));

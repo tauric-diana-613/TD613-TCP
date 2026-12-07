@@ -97,16 +97,18 @@ const runtime = tool.match(/<script id="apertureV32TypedEpistemicDeficitRuntime"
 assert.doesNotMatch(runtime, /MutationObserver/);
 
 const release = JSON.parse(fs.readFileSync('app/aperture/release.json', 'utf8'));
-assert.equal(release.version, 'v3.2-alpha');
+assert.equal(release.version, 'v3.3-alpha');
+assert.equal(release.releaseDescriptor, 'Aperture v3.3-alpha — Sequential Observation & Stability-Aware Reconstruction');
 assert.equal(release.compatibility.phase4ReceiptSchemaVersion, 'v3.0-alpha');
 assert.equal(release.compatibility.v3ProducerMayEmitV30BridgeReceipts, true);
 assert.equal(release.experimentDesign.classificationReplayStability, APERTURE_V32_REPLAY_STABILITY);
 assert.equal(release.experimentDesign.scalarScore, false);
+assert.equal(release.experimentDesign.exploratoryResearchIncluded, false);
 
 const regenerated = releaseManifestFromMetadata({
-  version: 'v3.2-alpha',
-  schema: 'td613-aperture/v3.2-alpha',
-  featureVersion: 'v3.2-alpha-typed-epistemic-deficit-and-stability-aware-widening-runtime',
+  version: 'v3.3-alpha',
+  schema: 'td613-aperture/v3.3-alpha',
+  featureVersion: 'v3.3-alpha-sequential-observation-and-stability-aware-reconstruction-runtime',
   doctrineKernelSchema: 'td613.aperture.doctrine-kernel/v2.9.4'
 }, release);
 assert.equal(regenerated.domeDiagnosticReceiptSchema, 'td613.aperture.diagnostic-receipt/v3.0-alpha');
