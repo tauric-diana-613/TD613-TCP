@@ -3,11 +3,12 @@
  * than quotations of the first eight words or claims of model authorship.
  * No provider call, extra completion, or change to response morphology.
  */
-export const DEFAULT_MARROWLINE_TITLE = 'The Screaming Grove';
+export const DEFAULT_MARROWLINE_TITLE = 'The screaming grove';
 export const LEGACY_DEFAULT_MARROWLINE_TITLE = 'The speaking grove';
 export const DEFAULT_MARROWLINE_TITLES = Object.freeze([
   DEFAULT_MARROWLINE_TITLE,
-  LEGACY_DEFAULT_MARROWLINE_TITLE
+  LEGACY_DEFAULT_MARROWLINE_TITLE,
+  'The Screaming Grove' // Preserve the previous presentation-only placeholder.
 ]);
 
 export function isDefaultMarrowlineTitle(title = '') {
