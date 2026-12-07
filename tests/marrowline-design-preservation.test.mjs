@@ -122,7 +122,7 @@ test('thread titles identify the actual subject rather than copying an opening v
     'What Does This Photo Mean');
   const prompt = 'An anonymous archive receives two passages whose syntax and metaphors feel uncannily alike. The board declares authorship theft from resemblance alone. Design a cautious stylometric comparison with provenance, alternative explanations and limitations.';
   assert.equal(deriveMarrowlineConversationTitle(prompt), 'Stylometric Comparison with Provenance');
-  assert.equal(deriveMarrowlineConversationTitle(''), 'The Screaming Grove');
+  assert.equal(deriveMarrowlineConversationTitle(''), 'The screaming grove');
   for (const title of [
     deriveMarrowlineConversationTitle('I underestimated the contribution was in how directly the research developed.'),
     deriveMarrowlineConversationTitle('Compare the funding, provenance, and accountability mechanisms for these three systems.'),
@@ -312,11 +312,11 @@ test('failed first turn persists an untitled provisional record rather than a sp
   const saved = await h.saved();
   assert.ok(saved?.id, 'failed sent work remains recoverable');
   assert.equal(saved.titleSource, 'pending-return');
-  assert.equal(saved.conversationTitle, '', 'The Screaming Grove is presentation-only and never durable');
+  assert.equal(saved.conversationTitle, '', 'The screaming grove is presentation-only and never durable');
 
   h.$('marrowlineThreadOpen').click();
   await flush();
-  assert.doesNotMatch(h.$('marrowlineThreadList').textContent, /The Screaming Grove|The speaking grove/);
+  assert.doesNotMatch(h.$('marrowlineThreadList').textContent, /The screaming grove|The Screaming Grove|The speaking grove/);
   assert.match(h.$('marrowlineThreadList').textContent, /Unfinished conversation/);
 });
 
@@ -389,8 +389,8 @@ test('one armed provider failure retains 503 without inventing a model reply', a
 test('ordinary work starts truly unissued while advanced custody can still hold an invocation', async t => {
   const h = harness(t);
   assert.ok(h.doc.querySelector('.grove-welcome'));
-  assert.equal(h.doc.title, 'Marrowline · The Screaming Grove');
-  assert.equal(h.$('marrowlineConversationTitle').textContent, 'The Screaming Grove');
+  assert.equal(h.doc.title, 'Marrowline · The screaming grove');
+  assert.equal(h.$('marrowlineConversationTitle').textContent, 'The screaming grove');
   assert.equal(h.doc.querySelector('#speakingPanel .vessel-head [data-living-target="invocationPanel"]'),null,
     'redundant Keys & settings button is physically absent from conversation masthead');
   assert.equal(h.doc.querySelectorAll('#marrowlineThreadOpen, #marrowlineNewThread').length,2,
@@ -427,7 +427,7 @@ test('ordinary work starts truly unissued while advanced custody can still hold 
   assert.equal(h.calls[0].shi, '', 'unissued research mode does not silently transmit a stored valid SHI');
   const stage = h.doc.querySelector('.relay-integrated-covenant[data-present=true] .relay-stage-text');
   assert.ok(stage, 'the integrated covenant transmission remains the directly visible answer');
-  assert.notEqual(h.$('marrowlineConversationTitle').textContent, 'The Screaming Grove', 'the first admitted Kʰonapolit return names the chamber');
+  assert.notEqual(h.$('marrowlineConversationTitle').textContent, 'The screaming grove', 'the first admitted Kʰonapolit return names the chamber');
   assert.equal(stage.textContent, integratedText, 'provider-native Unicode remains exact after decoration');
   assert.equal(h.doc.querySelectorAll('.relay-gemini[data-present=true]').length, 0, 'new relay does not expose a separate provider prose stage');
   assert.equal(h.doc.querySelectorAll('.relay-bots[data-present=true]').length, 0, 'new relay does not expose a locally ornamented bot stage');
@@ -437,7 +437,7 @@ test('ordinary work starts truly unissued while advanced custody can still hold 
   assert.equal(JSON.parse(h.$('khonapolitReceipt').textContent).seal.suppliedBy, 'operator');
   h.$('clearKhonapolitSession').click();
   assert.equal(h.win.sessionStorage.getItem(sessionKey), null);
-  assert.equal(h.$('marrowlineConversationTitle').textContent, 'The Screaming Grove', 'clearing the session restores the unnamed chamber');
+  assert.equal(h.$('marrowlineConversationTitle').textContent, 'The screaming grove', 'clearing the session restores the unnamed chamber');
 });
 
 test('provider failure preserves exactly one user task, restores the draft, and offers retry without a portability billboard', async t => {

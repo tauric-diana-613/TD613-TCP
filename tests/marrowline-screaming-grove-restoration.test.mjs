@@ -1652,7 +1652,7 @@ test('Track B.3, B-01 & B-02: executeQualifiedArgonTwoCallDiscriminator enforces
   assert.equal(runPolicyStop.skippedSlots[0].slot, 'S02');
 });
 
-test('RP-06 & RP-07: classifyMarrowlineClientFailure separates background disconnect (OUTCOME_UNKNOWN) from 225s timeout and foreground failure, and The Screaming Grove is formalized across UI while preserving legacy default migration', async () => {
+test('RP-06 & RP-07: classifyMarrowlineClientFailure separates background disconnect (OUTCOME_UNKNOWN) from 225s timeout and foreground failure, and The screaming grove is formalized across UI while preserving legacy default migration', async () => {
   // RP-06: Background disconnect vs foreground network error vs 225s client timeout
   const bgDisconnect = classifyMarrowlineClientFailure(
     new TypeError('WebKit background socket closed'),
@@ -1705,24 +1705,25 @@ test('RP-06 & RP-07: classifyMarrowlineClientFailure separates background discon
   assert.equal(fgNetwork.backgroundInterrupted, undefined);
   assert.equal(boundedFailureMessage(fgNetwork), 'The connection was interrupted. Your message is saved.');
 
-  // RP-07: Formalize "The Screaming Grove" while preserving legacy "The speaking grove" migration & internal selectors
-  assert.equal(DEFAULT_MARROWLINE_TITLE, 'The Screaming Grove');
+  // RP-07: Formalize "The screaming grove" while preserving legacy "The speaking grove" migration & internal selectors
+  assert.equal(DEFAULT_MARROWLINE_TITLE, 'The screaming grove');
   assert.equal(LEGACY_DEFAULT_MARROWLINE_TITLE, 'The speaking grove');
-  assert.equal(deriveMarrowlineConversationTitle(''), 'The Screaming Grove');
+  assert.equal(deriveMarrowlineConversationTitle(''), 'The screaming grove');
   assert.equal(isDefaultMarrowlineTitle(''), true);
+  assert.equal(isDefaultMarrowlineTitle('The screaming grove'), true);
   assert.equal(isDefaultMarrowlineTitle('The Screaming Grove'), true);
   assert.equal(isDefaultMarrowlineTitle('The speaking grove'), true);
   assert.equal(isDefaultMarrowlineTitle('Operator Custom Title'), false);
 
   const html = fs.readFileSync('app/dome-world/marrowline.html', 'utf8');
-  assert.match(html, /<title>Marrowline · The Screaming Grove<\/title>/);
-  assert.match(html, /<h2 id="marrowlineConversationTitle">The Screaming Grove<\/h2>/);
+  assert.match(html, /<title>Marrowline · The screaming grove<\/title>/);
+  assert.match(html, /<h2 id="marrowlineConversationTitle">The screaming grove<\/h2>/);
   assert.match(html, /id="speakingPanel"/, 'internal selector #speakingPanel must remain untouched');
   assert.match(html, /class="ritual-panel speaking-vessel"/, 'internal class .speaking-vessel must remain untouched');
   assert.doesNotMatch(html, /The speaking grove/);
 
   const desktopRepairJs = fs.readFileSync('app/dome-world/marrowline-desktop-repair.js', 'utf8');
-  assert.match(desktopRepairJs, /utility\('marrowlineHomeLanding', '𖠿', 'Return to The Screaming Grove'\)/);
+  assert.match(desktopRepairJs, /utility\('marrowlineHomeLanding', '𖠿', 'Return to The screaming grove'\)/);
 
   // Thread library prunes empty phantoms and migrates completed records for BOTH legacy and new defaults
   const map = new Map();
@@ -1738,7 +1739,7 @@ test('RP-06 & RP-07: classifyMarrowlineClientFailure separates background discon
     crypto: { randomUUID: () => `rp07-thread-${++seq}` }
   });
   const legacyPhantom = await lib.create({ conversationTitle: 'The speaking grove' });
-  const newPhantom = await lib.create({ conversationTitle: 'The Screaming Grove' });
+  const newPhantom = await lib.create({ conversationTitle: 'The screaming grove' });
   const legacyCompleted = await lib.create({
     conversationTitle: 'The speaking grove',
     messages: [
@@ -1757,6 +1758,7 @@ test('RP-06 & RP-07: classifyMarrowlineClientFailure separates background discon
   assert.equal(await lib.migrateLegacyGeneratedTitles(), 1);
   const migratedCompleted = await lib.get(legacyCompleted.id);
   assert.notEqual(migratedCompleted.conversationTitle, 'The speaking grove');
+  assert.notEqual(migratedCompleted.conversationTitle, 'The screaming grove');
   assert.notEqual(migratedCompleted.conversationTitle, 'The Screaming Grove');
   assert.equal((await lib.get(operatorNamedLegacy.id)).conversationTitle, 'The speaking grove');
   lib.close();
@@ -1816,8 +1818,8 @@ test('RP-06 & RP-07: classifyMarrowlineClientFailure separates background discon
   try {
     installKhonapolitTerminal(doc1, win1);
     await win1.__TD613_MARROWLINE_THREADS__.ready;
-    assert.equal(doc1.title, 'Marrowline · The Screaming Grove');
-    assert.equal(doc1.getElementById('marrowlineConversationTitle').textContent, 'The Screaming Grove');
+    assert.equal(doc1.title, 'Marrowline · The screaming grove');
+    assert.equal(doc1.getElementById('marrowlineConversationTitle').textContent, 'The screaming grove');
     const prompt1 = doc1.getElementById('khonapolitPrompt');
     prompt1.value = 'Keep this mobile generation safe across a 30s lock screen.';
     doc1.getElementById('khonapolitForm').dispatchEvent(new win1.Event('submit', { bubbles: true, cancelable: true }));

@@ -158,7 +158,8 @@ test('only exact legacy auto-generated titles are retitled; operator labels and 
 
 test('Screaming Grove and legacy speaking-grove placeholders are never durable: empty phantoms are pruned and interrupted work becomes untitled', async () => {
   const archive = await createMarrowlineThreadLibrary(browser());
-  const phantomNew = await archive.create({ conversationTitle: 'The Screaming Grove' });
+  const phantomNew = await archive.create({ conversationTitle: 'The screaming grove' });
+  const phantomPrevious = await archive.create({ conversationTitle: 'The Screaming Grove' });
   const phantomLegacy = await archive.create({ conversationTitle: 'The speaking grove' });
   const draft = await archive.create({ draft: 'keep this draft', conversationTitle: 'The Screaming Grove' });
   const interrupted = await archive.create({
@@ -182,10 +183,12 @@ test('Screaming Grove and legacy speaking-grove placeholders are never durable: 
   });
   const renamed = await archive.create({ conversationTitle: 'Named Empty Thread', titleSource: 'operator' });
   const operatorSpeakingGrove = await archive.create({ conversationTitle: 'The speaking grove', titleSource: 'operator' });
+  const operatorPreviousGrove = await archive.create({ conversationTitle: 'The Screaming Grove', titleSource: 'operator' });
 
-  assert.equal((await archive.all()).length, 8);
-  assert.equal(await archive.pruneEmptyGeneratedThreads(), 2);
+  assert.equal((await archive.all()).length, 10);
+  assert.equal(await archive.pruneEmptyGeneratedThreads(), 3);
   assert.equal(await archive.get(phantomNew.id), null);
+  assert.equal(await archive.get(phantomPrevious.id), null);
   assert.equal(await archive.get(phantomLegacy.id), null);
 
   const repairedDraft = await archive.get(draft.id);
@@ -202,6 +205,7 @@ test('Screaming Grove and legacy speaking-grove placeholders are never durable: 
     const repairedCompleted = await archive.get(id);
     assert.notEqual(repairedCompleted.conversationTitle, 'The speaking grove');
     assert.notEqual(repairedCompleted.conversationTitle, 'The Screaming Grove');
+    assert.notEqual(repairedCompleted.conversationTitle, 'The screaming grove');
     assert.ok(repairedCompleted.conversationTitle.split(/\s+/u).length <= 5);
     assert.equal(repairedCompleted.titleSource, 'local-topic-v3-after-return');
   }
@@ -209,6 +213,7 @@ test('Screaming Grove and legacy speaking-grove placeholders are never durable: 
   assert.equal((await archive.get(renamed.id)).conversationTitle, 'Named Empty Thread');
   assert.equal((await archive.get(operatorSpeakingGrove.id)).conversationTitle, 'The speaking grove',
     'an explicit operator-renamed thread is never pruned or overwritten');
+  assert.equal((await archive.get(operatorPreviousGrove.id)).conversationTitle, 'The Screaming Grove');
   archive.close();
 });
 

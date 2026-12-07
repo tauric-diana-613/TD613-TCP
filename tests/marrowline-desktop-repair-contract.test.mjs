@@ -572,16 +572,16 @@ test('empty-state welcome keeps the authored ancestral-return line', () => {
   assert.match(terminalJs, /Some names return salt-heavy, and when the women speak them the dead lean close—not to be summoned, only to hear whether the living have learned the weight of keeping\./);
 });
 
-test('RP-06 & RP-07: active Marrowline UI formalizes The Screaming Grove and background disconnect suppresses automatic duplicate calls while reporting OUTCOME_UNKNOWN', () => {
+test('RP-06 & RP-07: active Marrowline UI formalizes The screaming grove and background disconnect suppresses automatic duplicate calls while reporting OUTCOME_UNKNOWN', () => {
   const dom = new JSDOM(page, { url: 'https://td613.com/dome-world/marrowline.html' });
   const { window } = dom;
   const { document } = window;
   window.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} });
   window.HTMLElement.prototype.scrollIntoView = function () {};
   installMarrowlineDesktopRepair(document, window);
-  assert.equal(document.title, 'Marrowline · The Screaming Grove');
-  assert.equal(document.getElementById('marrowlineConversationTitle')?.textContent, 'The Screaming Grove');
-  assert.equal(document.getElementById('marrowlineHomeLanding')?.getAttribute('aria-label'), 'Return to The Screaming Grove');
+  assert.equal(document.title, 'Marrowline · The screaming grove');
+  assert.equal(document.getElementById('marrowlineConversationTitle')?.textContent, 'The screaming grove');
+  assert.equal(document.getElementById('marrowlineHomeLanding')?.getAttribute('aria-label'), 'Return to The screaming grove');
   assert.ok(document.getElementById('speakingPanel'), 'internal #speakingPanel selector remains intact');
   assert.match(terminalJs, /CURRENT_REQUEST_OUTCOME_UNKNOWN/);
   assert.match(terminalJs, /REQUEST_MAY_STILL_BE_RUNNING/);
