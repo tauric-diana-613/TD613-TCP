@@ -1,0 +1,658 @@
+{
+  "schema": "td613.acquisition-geometry.section-iii-mathematical-inquiry/v1",
+  "module_schema": "td613.acquisition-geometry.exploratory/v0.6",
+  "module_sha256": "b8bacd582b667d215dda3456706ad1e690031fa70e3a403a3659280c0b672066",
+  "executed_at": "2026-12-07T02:39:03.889Z",
+  "authority": {
+    "exploratory_only": true,
+    "premature_unified_framework_claimed": false,
+    "permanent_instrument_identity_claimed": false,
+    "empirical_replication_credit": 0,
+    "human_closure_required": true
+  },
+  "section_III_A_four_dimensions_couplings_and_separations": {
+    "exact_algebraic_couplings": {
+      "identity": "delta_rank + delta_residual_df === delta_rows (exact algebraic conservation law for any linear addition)",
+      "rank_lift_step": {
+        "delta_rows": 1,
+        "delta_rank": 1,
+        "delta_df": 0
+      },
+      "redundant_step": {
+        "delta_rows": 1,
+        "delta_rank": 0,
+        "delta_df": 1
+      },
+      "full_rank_implies_universal_exact_Q_claim_membership": true,
+      "full_rank_implies_practical_noise_recoverability": false,
+      "exhaustive_or_orthogonal_claimed": false
+    },
+    "constructive_separations": {
+      "D1_rank_lift_without_D2_claim_capacity": "UNESTIMABLE_EXACT_CLAIM_VERIFIED_ALGEBRAIC_NULLSPACE",
+      "D1_full_rank_practical_refusal_CLAIM_04": {
+        "status": "PRACTICALLY_UNRECOVERABLE_NUMERICALLY_ECLIPSED_FINITE_EXTREME_VARIANCE",
+        "exact_blue_sd": {
+          "__math_scalar": true,
+          "codec": "td613.acquisition-geometry.math-scalar/v1",
+          "kind": "FINITE",
+          "value": 14142135623730.951
+        }
+      },
+      "D2_optimal_claim_without_D1_full_rank": {
+        "status": "PRACTICALLY_ESTIMABLE_EXACT_CLAIM_CERTIFIED",
+        "exact_blue_sd": {
+          "__math_scalar": true,
+          "codec": "td613.acquisition-geometry.math-scalar/v1",
+          "kind": "FINITE",
+          "value": 1
+        },
+        "nullity_remaining": 2
+      }
+    },
+    "assessment": "The four dimensions are neither mutually orthogonal nor proven exhaustive: they obey exact conservation (delta_r + delta_df = delta_m) and implication (full rank => universal exact Q claim membership) laws while exhibiting strict constructive separations across rank, practical BLUE variance, residual df, and collective higher-order interaction."
+  },
+  "section_III_B_information_vs_conditioning": {
+    "case_B1_unit_isotropic_anisotropic_precision_gain": {
+      "schema": "td613.acquisition-geometry.exploratory/v0.6",
+      "valid": true,
+      "noise_regime": "INDEPENDENT_UNIT_ISOTROPIC",
+      "before": {
+        "rows": 2,
+        "rank": 2,
+        "nullity": 0,
+        "residual_df": 0,
+        "kappa_eff": {
+          "__math_scalar": true,
+          "codec": "td613.acquisition-geometry.math-scalar/v1",
+          "kind": "FINITE",
+          "value": 1
+        },
+        "exact_gls_total_mse": {
+          "__math_scalar": true,
+          "codec": "td613.acquisition-geometry.math-scalar/v1",
+          "kind": "FINITE",
+          "value": 2
+        },
+        "ols_true_total_mse": {
+          "__math_scalar": true,
+          "codec": "td613.acquisition-geometry.math-scalar/v1",
+          "kind": "FINITE",
+          "value": 2
+        }
+      },
+      "after": {
+        "rows": 3,
+        "rank": 2,
+        "nullity": 0,
+        "residual_df": 1,
+        "kappa_eff": {
+          "__math_scalar": true,
+          "codec": "td613.acquisition-geometry.math-scalar/v1",
+          "kind": "FINITE",
+          "value": 100.00499987500623
+        },
+        "exact_gls_total_mse": {
+          "__math_scalar": true,
+          "codec": "td613.acquisition-geometry.math-scalar/v1",
+          "kind": "FINITE",
+          "value": 1.000099990001
+        },
+        "ols_true_total_mse": {
+          "__math_scalar": true,
+          "codec": "td613.acquisition-geometry.math-scalar/v1",
+          "kind": "FINITE",
+          "value": 1.000099990001
+        }
+      },
+      "fisher_loewner_update": {
+        "delta_J_eigenvalues": [
+          10000,
+          0
+        ],
+        "loewner_psd_update_verified": true,
+        "strict_information_increase": true
+      },
+      "phenomena_flags": {
+        "rank_increased": false,
+        "residual_df_increased": true,
+        "exact_gls_variance_decreased": true,
+        "effective_conditioning_worsened": true,
+        "ols_violated_monotonicity_under_correlated_or_heteroscedastic_noise": false
+      }
+    },
+    "case_B2_unit_isotropic_rank_lifting_weak_direction": {
+      "schema": "td613.acquisition-geometry.exploratory/v0.6",
+      "valid": true,
+      "noise_regime": "INDEPENDENT_UNIT_ISOTROPIC",
+      "before": {
+        "rows": 1,
+        "rank": 1,
+        "nullity": 1,
+        "residual_df": 0,
+        "kappa_eff": {
+          "__math_scalar": true,
+          "codec": "td613.acquisition-geometry.math-scalar/v1",
+          "kind": "FINITE",
+          "value": 1
+        },
+        "exact_gls_total_mse": {
+          "__math_scalar": true,
+          "codec": "td613.acquisition-geometry.math-scalar/v1",
+          "kind": "UNBOUNDED_POSITIVE_INFINITY",
+          "sign": "+"
+        },
+        "ols_true_total_mse": {
+          "__math_scalar": true,
+          "codec": "td613.acquisition-geometry.math-scalar/v1",
+          "kind": "UNBOUNDED_POSITIVE_INFINITY",
+          "sign": "+"
+        }
+      },
+      "after": {
+        "rows": 2,
+        "rank": 2,
+        "nullity": 0,
+        "residual_df": 0,
+        "kappa_eff": {
+          "__math_scalar": true,
+          "codec": "td613.acquisition-geometry.math-scalar/v1",
+          "kind": "FINITE",
+          "value": 10000
+        },
+        "exact_gls_total_mse": {
+          "__math_scalar": true,
+          "codec": "td613.acquisition-geometry.math-scalar/v1",
+          "kind": "FINITE",
+          "value": 100000001
+        },
+        "ols_true_total_mse": {
+          "__math_scalar": true,
+          "codec": "td613.acquisition-geometry.math-scalar/v1",
+          "kind": "FINITE",
+          "value": 100000001
+        }
+      },
+      "fisher_loewner_update": {
+        "delta_J_eigenvalues": [
+          1e-8,
+          0
+        ],
+        "loewner_psd_update_verified": true,
+        "strict_information_increase": true
+      },
+      "phenomena_flags": {
+        "rank_increased": true,
+        "residual_df_increased": false,
+        "exact_gls_variance_decreased": false,
+        "effective_conditioning_worsened": true,
+        "ols_violated_monotonicity_under_correlated_or_heteroscedastic_noise": false
+      }
+    },
+    "case_B3_extreme_anisotropic_addition_induces_float64_eclipse_with_exact_SD_1": {
+      "description": "Adding [1e13, 0] to I_2 strictly increases J_11 while leaving x2 exact BLUE SD = 1, YET causes float64 SVD rank eclipse of x2! Proves float64 numerical eclipse can be triggered purely by extreme anisotropic precision gain on an orthogonal coordinate.",
+      "stratum_2_status": "NUMERICALLY_RANK_ECLIPSED_IN_FLOAT64_DESPITE_EXACT_Q_ESTIMABILITY",
+      "stratum_3_status": "NUMERICALLY_ECLIPSED_IN_FLOAT64_DESPITE_FINITE_EXACT_VARIANCE",
+      "exact_x2_blue_sd": {
+        "__math_scalar": true,
+        "codec": "td613.acquisition-geometry.math-scalar/v1",
+        "kind": "FINITE",
+        "value": 1
+      },
+      "exact_algebraic_nullspace_norm": 0
+    },
+    "case_B4_correlated_zero_signal_noise_reference_sensor": {
+      "schema": "td613.acquisition-geometry.exploratory/v0.6",
+      "valid": true,
+      "noise_regime": "DECLARED_CORRELATED_OR_HETEROSCEDASTIC_SPD",
+      "before": {
+        "rows": 2,
+        "rank": 2,
+        "nullity": 0,
+        "residual_df": 0,
+        "kappa_eff": {
+          "__math_scalar": true,
+          "codec": "td613.acquisition-geometry.math-scalar/v1",
+          "kind": "FINITE",
+          "value": 1
+        },
+        "exact_gls_total_mse": {
+          "__math_scalar": true,
+          "codec": "td613.acquisition-geometry.math-scalar/v1",
+          "kind": "FINITE",
+          "value": 2
+        },
+        "ols_true_total_mse": {
+          "__math_scalar": true,
+          "codec": "td613.acquisition-geometry.math-scalar/v1",
+          "kind": "FINITE",
+          "value": 2
+        }
+      },
+      "after": {
+        "rows": 3,
+        "rank": 2,
+        "nullity": 0,
+        "residual_df": 1,
+        "kappa_eff": {
+          "__math_scalar": true,
+          "codec": "td613.acquisition-geometry.math-scalar/v1",
+          "kind": "FINITE",
+          "value": 2.2941573387056184
+        },
+        "exact_gls_total_mse": {
+          "__math_scalar": true,
+          "codec": "td613.acquisition-geometry.math-scalar/v1",
+          "kind": "FINITE",
+          "value": 1.19
+        },
+        "ols_true_total_mse": {
+          "__math_scalar": true,
+          "codec": "td613.acquisition-geometry.math-scalar/v1",
+          "kind": "FINITE",
+          "value": 2
+        }
+      },
+      "fisher_loewner_update": {
+        "delta_J_eigenvalues": [
+          4.2631578947,
+          0
+        ],
+        "loewner_psd_update_verified": true,
+        "strict_information_increase": true
+      },
+      "phenomena_flags": {
+        "rank_increased": false,
+        "residual_df_increased": true,
+        "exact_gls_variance_decreased": true,
+        "effective_conditioning_worsened": true,
+        "ols_violated_monotonicity_under_correlated_or_heteroscedastic_noise": false
+      }
+    },
+    "case_B5_correlated_heteroscedastic_ols_monotonicity_violation": {
+      "schema": "td613.acquisition-geometry.exploratory/v0.6",
+      "valid": true,
+      "noise_regime": "DECLARED_CORRELATED_OR_HETEROSCEDASTIC_SPD",
+      "before": {
+        "rows": 2,
+        "rank": 2,
+        "nullity": 0,
+        "residual_df": 0,
+        "kappa_eff": {
+          "__math_scalar": true,
+          "codec": "td613.acquisition-geometry.math-scalar/v1",
+          "kind": "FINITE",
+          "value": 1
+        },
+        "exact_gls_total_mse": {
+          "__math_scalar": true,
+          "codec": "td613.acquisition-geometry.math-scalar/v1",
+          "kind": "FINITE",
+          "value": 2
+        },
+        "ols_true_total_mse": {
+          "__math_scalar": true,
+          "codec": "td613.acquisition-geometry.math-scalar/v1",
+          "kind": "FINITE",
+          "value": 2
+        }
+      },
+      "after": {
+        "rows": 3,
+        "rank": 2,
+        "nullity": 0,
+        "residual_df": 1,
+        "kappa_eff": {
+          "__math_scalar": true,
+          "codec": "td613.acquisition-geometry.math-scalar/v1",
+          "kind": "FINITE",
+          "value": 1.414213562373095
+        },
+        "exact_gls_total_mse": {
+          "__math_scalar": true,
+          "codec": "td613.acquisition-geometry.math-scalar/v1",
+          "kind": "FINITE",
+          "value": 1.5
+        },
+        "ols_true_total_mse": {
+          "__math_scalar": true,
+          "codec": "td613.acquisition-geometry.math-scalar/v1",
+          "kind": "FINITE",
+          "value": 9.5
+        }
+      },
+      "fisher_loewner_update": {
+        "delta_J_eigenvalues": [
+          1,
+          0
+        ],
+        "loewner_psd_update_verified": true,
+        "strict_information_increase": true
+      },
+      "phenomena_flags": {
+        "rank_increased": false,
+        "residual_df_increased": true,
+        "exact_gls_variance_decreased": true,
+        "effective_conditioning_worsened": true,
+        "ols_violated_monotonicity_under_correlated_or_heteroscedastic_noise": true
+      }
+    },
+    "governing_assumptions_preserved": {
+      "loewner_monotonicity_requires": "Strictly SPD true joint covariance Sigma_{m+1} > 0 AND exact GLS weighting with true Sigma_{m+1}.",
+      "ols_or_misspecified_gls_warning": "Under OLS or misspecified GLS, admitting an additional observation row can strictly INCREASE true estimation MSE (witnessed +375% in Case B5)."
+    }
+  },
+  "section_III_C_overdetermined_minimax_and_regret": {
+    "family_O1_equicorrelated_3x3": {
+      "schema": "td613.acquisition-geometry.exploratory/v0.6",
+      "valid": true,
+      "overdetermined_df": 1,
+      "fixed_ols_formulation": {
+        "profiles": [
+          {
+            "candidate_index": 0,
+            "candidate_label": "anchor_x1",
+            "worst_case_rmse": 1.396424,
+            "worst_regret_vs_ols_oracle": 0.430332,
+            "worst_regret_vs_full_gls_oracle": 0.819074
+          },
+          {
+            "candidate_index": 1,
+            "candidate_label": "diag_sum",
+            "worst_case_rmse": 1.238278,
+            "worst_regret_vs_ols_oracle": 0.272187,
+            "worst_regret_vs_full_gls_oracle": 0.388742
+          },
+          {
+            "candidate_index": 2,
+            "candidate_label": "diag_diff",
+            "worst_case_rmse": 1.460593,
+            "worst_regret_vs_ols_oracle": 0.494502,
+            "worst_regret_vs_full_gls_oracle": 0.883243
+          }
+        ],
+        "minimax_risk_pick": {
+          "candidate_index": 1,
+          "candidate_label": "diag_sum",
+          "worst_case_rmse": 1.238278,
+          "worst_regret_vs_ols_oracle": 0.272187,
+          "worst_regret_vs_full_gls_oracle": 0.388742
+        },
+        "minimax_regret_vs_ols_oracle_pick": {
+          "candidate_index": 1,
+          "candidate_label": "diag_sum",
+          "worst_case_rmse": 1.238278,
+          "worst_regret_vs_ols_oracle": 0.272187,
+          "worst_regret_vs_full_gls_oracle": 0.388742
+        },
+        "minimax_regret_vs_full_oracle_pick": {
+          "candidate_index": 1,
+          "candidate_label": "diag_sum",
+          "worst_case_rmse": 1.238278,
+          "worst_regret_vs_ols_oracle": 0.272187,
+          "worst_regret_vs_full_gls_oracle": 0.388742
+        }
+      },
+      "oracle_gls_weighted_formulation": {
+        "profiles": [
+          {
+            "candidate_index": 0,
+            "candidate_label": "anchor_x1",
+            "worst_case_rmse": 1.396424,
+            "worst_regret_vs_full_gls_oracle": 0.819074
+          },
+          {
+            "candidate_index": 1,
+            "candidate_label": "diag_sum",
+            "worst_case_rmse": 1.2195,
+            "worst_regret_vs_full_gls_oracle": 0.315095
+          },
+          {
+            "candidate_index": 2,
+            "candidate_label": "diag_diff",
+            "worst_case_rmse": 1.23153,
+            "worst_regret_vs_full_gls_oracle": 0.249761
+          }
+        ],
+        "minimax_risk_pick": {
+          "candidate_index": 1,
+          "candidate_label": "diag_sum",
+          "worst_case_rmse": 1.2195,
+          "worst_regret_vs_full_gls_oracle": 0.315095
+        },
+        "minimax_regret_vs_full_oracle_pick": {
+          "candidate_index": 2,
+          "candidate_label": "diag_diff",
+          "worst_case_rmse": 1.23153,
+          "worst_regret_vs_full_gls_oracle": 0.249761
+        }
+      },
+      "joint_fixed_robust_weight_formulation": {
+        "minimax_risk_pick": {
+          "weight_policy": "OLS_IDENTITY",
+          "candidate_index": 1,
+          "candidate_label": "diag_sum",
+          "worst_case_rmse": 1.238278,
+          "worst_regret_vs_full_gls_oracle": 0.388742
+        },
+        "minimax_regret_vs_full_oracle_pick": {
+          "weight_policy": "OLS_IDENTITY",
+          "candidate_index": 1,
+          "candidate_label": "diag_sum",
+          "worst_case_rmse": 1.238278,
+          "worst_regret_vs_full_gls_oracle": 0.388742
+        }
+      },
+      "candidates_diverge_between_fixed_ols_and_oracle_gls": false,
+      "formulations_diverge_on_risk_or_candidate": false
+    },
+    "family_O2_heteroscedastic_correlated_3x3": {
+      "schema": "td613.acquisition-geometry.exploratory/v0.6",
+      "valid": true,
+      "overdetermined_df": 1,
+      "fixed_ols_formulation": {
+        "profiles": [
+          {
+            "candidate_index": 0,
+            "candidate_label": "anchor_x1",
+            "worst_case_rmse": 2.578759,
+            "worst_regret_vs_ols_oracle": 0.279001,
+            "worst_regret_vs_full_gls_oracle": 1.291101
+          },
+          {
+            "candidate_index": 1,
+            "candidate_label": "diag_sum",
+            "worst_case_rmse": 2.299758,
+            "worst_regret_vs_ols_oracle": 0.054583,
+            "worst_regret_vs_full_gls_oracle": 1.0121
+          },
+          {
+            "candidate_index": 2,
+            "candidate_label": "diag_diff",
+            "worst_case_rmse": 2.299758,
+            "worst_regret_vs_ols_oracle": 0.054583,
+            "worst_regret_vs_full_gls_oracle": 1.0121
+          }
+        ],
+        "minimax_risk_pick": {
+          "candidate_index": 1,
+          "candidate_label": "diag_sum",
+          "worst_case_rmse": 2.299758,
+          "worst_regret_vs_ols_oracle": 0.054583,
+          "worst_regret_vs_full_gls_oracle": 1.0121
+        },
+        "minimax_regret_vs_ols_oracle_pick": {
+          "candidate_index": 1,
+          "candidate_label": "diag_sum",
+          "worst_case_rmse": 2.299758,
+          "worst_regret_vs_ols_oracle": 0.054583,
+          "worst_regret_vs_full_gls_oracle": 1.0121
+        },
+        "minimax_regret_vs_full_oracle_pick": {
+          "candidate_index": 1,
+          "candidate_label": "diag_sum",
+          "worst_case_rmse": 2.299758,
+          "worst_regret_vs_ols_oracle": 0.054583,
+          "worst_regret_vs_full_gls_oracle": 1.0121
+        }
+      },
+      "oracle_gls_weighted_formulation": {
+        "profiles": [
+          {
+            "candidate_index": 0,
+            "candidate_label": "anchor_x1",
+            "worst_case_rmse": 1.393261,
+            "worst_regret_vs_full_gls_oracle": 0.211779
+          },
+          {
+            "candidate_index": 1,
+            "candidate_label": "diag_sum",
+            "worst_case_rmse": 1.374369,
+            "worst_regret_vs_full_gls_oracle": 0
+          },
+          {
+            "candidate_index": 2,
+            "candidate_label": "diag_diff",
+            "worst_case_rmse": 1.374369,
+            "worst_regret_vs_full_gls_oracle": 0
+          }
+        ],
+        "minimax_risk_pick": {
+          "candidate_index": 1,
+          "candidate_label": "diag_sum",
+          "worst_case_rmse": 1.374369,
+          "worst_regret_vs_full_gls_oracle": 0
+        },
+        "minimax_regret_vs_full_oracle_pick": {
+          "candidate_index": 1,
+          "candidate_label": "diag_sum",
+          "worst_case_rmse": 1.374369,
+          "worst_regret_vs_full_gls_oracle": 0
+        }
+      },
+      "joint_fixed_robust_weight_formulation": {
+        "minimax_risk_pick": {
+          "weight_policy": "FIXED_ROBUST_DOWNWEIGHT_V3_8",
+          "candidate_index": 1,
+          "candidate_label": "diag_sum",
+          "worst_case_rmse": 1.551773,
+          "worst_regret_vs_full_gls_oracle": 0.279881
+        },
+        "minimax_regret_vs_full_oracle_pick": {
+          "weight_policy": "FIXED_ROBUST_DOWNWEIGHT_V3_8",
+          "candidate_index": 1,
+          "candidate_label": "diag_sum",
+          "worst_case_rmse": 1.551773,
+          "worst_regret_vs_full_gls_oracle": 0.279881
+        }
+      },
+      "candidates_diverge_between_fixed_ols_and_oracle_gls": false,
+      "formulations_diverge_on_risk_or_candidate": true
+    },
+    "family_O3_divergent_candidate_row_selection_3x3": {
+      "schema": "td613.acquisition-geometry.exploratory/v0.6",
+      "valid": true,
+      "overdetermined_df": 1,
+      "fixed_ols_formulation": {
+        "profiles": [
+          {
+            "candidate_index": 0,
+            "candidate_label": "high_gain_x1",
+            "worst_case_rmse": 2.244994,
+            "worst_regret_vs_ols_oracle": 0.312261,
+            "worst_regret_vs_full_gls_oracle": 0.880418
+          },
+          {
+            "candidate_index": 1,
+            "candidate_label": "low_gain_x1",
+            "worst_case_rmse": 1.932734,
+            "worst_regret_vs_ols_oracle": 0.593507,
+            "worst_regret_vs_full_gls_oracle": 0.628137
+          },
+          {
+            "candidate_index": 2,
+            "candidate_label": "unit_x2",
+            "worst_case_rmse": 2.738613,
+            "worst_regret_vs_ols_oracle": 0.805879,
+            "worst_regret_vs_full_gls_oracle": 1.374036
+          }
+        ],
+        "minimax_risk_pick": {
+          "candidate_index": 1,
+          "candidate_label": "low_gain_x1",
+          "worst_case_rmse": 1.932734,
+          "worst_regret_vs_ols_oracle": 0.593507,
+          "worst_regret_vs_full_gls_oracle": 0.628137
+        },
+        "minimax_regret_vs_ols_oracle_pick": {
+          "candidate_index": 0,
+          "candidate_label": "high_gain_x1",
+          "worst_case_rmse": 2.244994,
+          "worst_regret_vs_ols_oracle": 0.312261,
+          "worst_regret_vs_full_gls_oracle": 0.880418
+        },
+        "minimax_regret_vs_full_oracle_pick": {
+          "candidate_index": 1,
+          "candidate_label": "low_gain_x1",
+          "worst_case_rmse": 1.932734,
+          "worst_regret_vs_ols_oracle": 0.593507,
+          "worst_regret_vs_full_gls_oracle": 0.628137
+        }
+      },
+      "oracle_gls_weighted_formulation": {
+        "profiles": [
+          {
+            "candidate_index": 0,
+            "candidate_label": "high_gain_x1",
+            "worst_case_rmse": 1.364576,
+            "worst_regret_vs_full_gls_oracle": 0
+          },
+          {
+            "candidate_index": 1,
+            "candidate_label": "low_gain_x1",
+            "worst_case_rmse": 1.412945,
+            "worst_regret_vs_full_gls_oracle": 0.297037
+          },
+          {
+            "candidate_index": 2,
+            "candidate_label": "unit_x2",
+            "worst_case_rmse": 1.445998,
+            "worst_regret_vs_full_gls_oracle": 0.433727
+          }
+        ],
+        "minimax_risk_pick": {
+          "candidate_index": 0,
+          "candidate_label": "high_gain_x1",
+          "worst_case_rmse": 1.364576,
+          "worst_regret_vs_full_gls_oracle": 0
+        },
+        "minimax_regret_vs_full_oracle_pick": {
+          "candidate_index": 0,
+          "candidate_label": "high_gain_x1",
+          "worst_case_rmse": 1.364576,
+          "worst_regret_vs_full_gls_oracle": 0
+        }
+      },
+      "joint_fixed_robust_weight_formulation": {
+        "minimax_risk_pick": {
+          "weight_policy": "FIXED_ROBUST_DOWNWEIGHT_V3_8",
+          "candidate_index": 0,
+          "candidate_label": "high_gain_x1",
+          "worst_case_rmse": 1.462494,
+          "worst_regret_vs_full_gls_oracle": 0.363108
+        },
+        "minimax_regret_vs_full_oracle_pick": {
+          "weight_policy": "FIXED_ROBUST_DOWNWEIGHT_V3_4",
+          "candidate_index": 0,
+          "candidate_label": "high_gain_x1",
+          "worst_case_rmse": 1.677051,
+          "worst_regret_vs_full_gls_oracle": 0.312475
+        }
+      },
+      "candidates_diverge_between_fixed_ols_and_oracle_gls": true,
+      "formulations_diverge_on_risk_or_candidate": true
+    },
+    "finding": "Unlike critically determined (m=n) geometries where GLS collapses identically to OLS, overdetermined (m>n) geometries require separate minimax and regret formulations for fixed-OLS, joint fixed-robust-weight (candidate, W_rob), and oracle-GLS policies — diverging on worst-case RMSE, regret floors, AND optimal candidate row selection (witnessed constructively in Family O3)."
+  },
+  "lossless_math_scalar_roundtrip_verified": true,
+  "lossless_math_scalar_count": 27
+}

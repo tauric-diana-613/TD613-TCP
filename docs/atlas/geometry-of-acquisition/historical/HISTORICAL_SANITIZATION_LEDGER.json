@@ -1,0 +1,609 @@
+{
+  "schema": "td613.atlas.geometry-of-acquisition.sanitization-ledger/v1",
+  "generated_at": "2026-12-07T11:02:36.569Z",
+  "custody_policy": "SEPARATELY_IDENTIFIED_SANITIZED_DERIVATIVES_WITH_EXPLICIT_ORIGINALS_NO_SILENT_HISTORY_REWRITE",
+  "rules": [
+    {
+      "id": "RULE-01",
+      "description": "Local agent artifact store portable_deliverables directory",
+      "replacement": "<LOCAL_ARTIFACT_STORE>/portable_deliverables/"
+    },
+    {
+      "id": "RULE-02",
+      "description": "Local Downloads directory prefix (backslash)",
+      "replacement": "<LOCAL_DOWNLOADS>/"
+    },
+    {
+      "id": "RULE-03",
+      "description": "Local workspace alias node_modules path (forward slash)",
+      "replacement": "<LOCAL_WORKSPACE>/vixen-redpen/node_modules"
+    },
+    {
+      "id": "RULE-04",
+      "description": "Abbreviated local workspace Playwright cache note",
+      "replacement": "<LOCAL_WORKSPACE>/.../playwright"
+    },
+    {
+      "id": "RULE-05",
+      "description": "Local file:// URI pointing to repository sync lane doc",
+      "replacement": "docs/aperture/APERTURE_BIDIRECTIONAL_SYNC_LANE.md"
+    },
+    {
+      "id": "RULE-06",
+      "description": "Local isolated Aperture staging worktree root path",
+      "replacement": "<LOCAL_WORKTREE>/aperture-v33-staging-candidate"
+    },
+    {
+      "id": "RULE-07",
+      "description": "Local isolated Vixen PR #1730 / C0 worktree root path",
+      "replacement": "<LOCAL_WORKTREE>/vixen-pr1730-frontispiece"
+    },
+    {
+      "id": "RULE-08",
+      "description": "Abbreviated local worktree parent path",
+      "replacement": "<LOCAL_WORKTREE>/..."
+    }
+  ],
+  "sanitized_derivative_count": 18,
+  "verbatim_untouched_historical_artifacts": [
+    {
+      "path": "historical/vixen-origin/vixen_supplementary_inquiry_architecture_and_couture.md",
+      "sha256": "74ebb4424787db9e85b9b2901881ead543b655828a5c2246a998ef455d95132b",
+      "reason": "Zero local filesystem paths present; preserved verbatim under original filename."
+    },
+    {
+      "path": "historical/vixen-origin/Estuary_Almanac_Independent_Realization_Kit.zip",
+      "sha256": "8b8a86ff79bb0443d2de629d7048e57fe821466bf5ef4adca4c397b9e9e90a5a",
+      "reason": "Binary ZIP preserved byte-for-byte; zero local workstation paths inside; cross-platform extraction handled by recover_historical_vixen_archives.mjs."
+    },
+    {
+      "path": "historical/vixen-origin/Vixen_Comparative_Couture_Studio_Kit.zip",
+      "sha256": "a584480fa80dee78361fdc7ffcf2471f1766ab16af94fa029b284dd2df3bffe8",
+      "reason": "Binary ZIP preserved byte-for-byte; zero local workstation paths inside; cross-platform extraction handled by recover_historical_vixen_archives.mjs."
+    },
+    {
+      "path": "historical/archives/Emergence_HQ_Geometry_of_Acquisition_v07_Consolidation_and_Vixen_Reentry_Kit.zip",
+      "sha256": "5186d55bf9ee06f869cedb147bbd4253a0be08fbeef7596e44501ce0e0a3fabb",
+      "reason": "Immutable historical release kit preserved byte-for-byte; contains 3 non-account <LOCAL_WORKTREE> strings registered in receipts/HYGIENE_AND_CUSTODY_RECEIPT.json."
+    },
+    {
+      "path": "wild-field-atlas/Emergence_HQ_Wild_Field_Geometry_of_Acquisition_Atlas_Kit.zip",
+      "sha256": "4679ffe841a2df135b158d42cd6bb1a69ca2d2bf6e067f3609d30213ca02d441",
+      "reason": "Immutable Wild Field Atlas release kit preserved byte-for-byte; contains 3 non-account <LOCAL_WORKTREE> strings registered in receipts/HYGIENE_AND_CUSTODY_RECEIPT.json."
+    },
+    {
+      "path": "wild-field-atlas/Wild_Field_Geometry_of_Acquisition_Atlas.html",
+      "sha256": "b4c83c6a895fcf2cc7c1bdbd9bcbede9ac660c965bf5deac904f01bfc635dd33",
+      "reason": "Immutable accepted travel artifact preserved byte-for-byte."
+    },
+    {
+      "path": "historical/atlas-antecedent/TD613_Atlas.html",
+      "sha256": "89ceb589b858a4aed6eb0f06281bb41ec05dc54739334c5797ef27605658d72c",
+      "reason": "Immutable historical October 25, 2026 antecedent preserved byte-for-byte."
+    }
+  ],
+  "entries": [
+    {
+      "original_path": "historical/vixen-origin/04_SECTION_IV_VIXEN_CYBERNETICS_RETURN_CROSSWALK.md",
+      "original_bytes": 16466,
+      "original_sha256": "0f6ee7597a592d163a76b8813b34f1d9d7f375f9f6cd19c6b656bcd5f4eb073d",
+      "derivative_path": "historical/vixen-origin/04_SECTION_IV_VIXEN_CYBERNETICS_RETURN_CROSSWALK.sanitized.md",
+      "derivative_bytes": 17378,
+      "derivative_sha256": "750afa2fc6294a5ea1f1480642a1c1adf4010421fe8d5a2a0aa6163a81611a9d",
+      "total_replacements": 1,
+      "replacements_applied": [
+        {
+          "rule_id": "RULE-07",
+          "original_line": 3,
+          "count": 1,
+          "replacement": "<LOCAL_WORKTREE>/vixen-pr1730-frontispiece"
+        }
+      ]
+    },
+    {
+      "original_path": "historical/vixen-origin/05_SECTION_V_VIXEN_REENTRY_CROSSWALK_ADDENDUM.md",
+      "original_bytes": 14637,
+      "original_sha256": "e6a1fdc457b51886c1f7c7d3fdfff2900d4534407350d343b636075c385cdace",
+      "derivative_path": "historical/vixen-origin/05_SECTION_V_VIXEN_REENTRY_CROSSWALK_ADDENDUM.sanitized.md",
+      "derivative_bytes": 15541,
+      "derivative_sha256": "d33051892ca774eab8d6e0e9dd50a3640c777a1074aa8fb937f6dc49a204738d",
+      "total_replacements": 2,
+      "replacements_applied": [
+        {
+          "rule_id": "RULE-07",
+          "original_line": 4,
+          "count": 1,
+          "replacement": "<LOCAL_WORKTREE>/vixen-pr1730-frontispiece"
+        },
+        {
+          "rule_id": "RULE-07",
+          "original_line": 26,
+          "count": 1,
+          "replacement": "<LOCAL_WORKTREE>/vixen-pr1730-frontispiece"
+        }
+      ]
+    },
+    {
+      "original_path": "historical/vixen-origin/dual_commission_adjudication_and_handoff_supplement.md",
+      "original_bytes": 12279,
+      "original_sha256": "d65fc016c97d8dcab485d2de7e9321731c5722d303a34a928dcd4906c0ec6535",
+      "derivative_path": "historical/vixen-origin/dual_commission_adjudication_and_handoff_supplement.sanitized.md",
+      "derivative_bytes": 13183,
+      "derivative_sha256": "7f0c2dd30af7739aeef8f6c9a86fb8cbd4b82e1cd2f0e70fc5e2eed099b2a2e0",
+      "total_replacements": 3,
+      "replacements_applied": [
+        {
+          "rule_id": "RULE-07",
+          "original_line": 19,
+          "count": 1,
+          "replacement": "<LOCAL_WORKTREE>/vixen-pr1730-frontispiece"
+        },
+        {
+          "rule_id": "RULE-02",
+          "original_line": 33,
+          "count": 1,
+          "replacement": "<LOCAL_DOWNLOADS>/"
+        },
+        {
+          "rule_id": "RULE-02",
+          "original_line": 34,
+          "count": 1,
+          "replacement": "<LOCAL_DOWNLOADS>/"
+        }
+      ]
+    },
+    {
+      "original_path": "historical/vixen-origin/seventh_fitting_pre_integration_interrogation.md",
+      "original_bytes": 31092,
+      "original_sha256": "0be16c7103830746aeae2c7db7406969abb1b9d316cc919f3124d47de22cb788",
+      "derivative_path": "historical/vixen-origin/seventh_fitting_pre_integration_interrogation.sanitized.md",
+      "derivative_bytes": 32009,
+      "derivative_sha256": "765304d1015d027fe03892c2b97e70111a985c80e5877b745199e19bee593e9d",
+      "total_replacements": 1,
+      "replacements_applied": [
+        {
+          "rule_id": "RULE-03",
+          "original_line": 244,
+          "count": 1,
+          "replacement": "<LOCAL_WORKSPACE>/vixen-redpen/node_modules"
+        }
+      ]
+    },
+    {
+      "original_path": "historical/vixen-origin/vixen_c0_engineering_and_crosswalk_return.md",
+      "original_bytes": 22361,
+      "original_sha256": "9f3fe17fb236cc8ad3231f9c8b599fd0fc8c6e4184f999807457f89b5010ea03",
+      "derivative_path": "historical/vixen-origin/vixen_c0_engineering_and_crosswalk_return.sanitized.md",
+      "derivative_bytes": 23255,
+      "derivative_sha256": "c98be8514d81e8f6370f348ca7043eb87272146b540743e56044d018292264b0",
+      "total_replacements": 3,
+      "replacements_applied": [
+        {
+          "rule_id": "RULE-07",
+          "original_line": 6,
+          "count": 1,
+          "replacement": "<LOCAL_WORKTREE>/vixen-pr1730-frontispiece"
+        },
+        {
+          "rule_id": "RULE-07",
+          "original_line": 26,
+          "count": 1,
+          "replacement": "<LOCAL_WORKTREE>/vixen-pr1730-frontispiece"
+        },
+        {
+          "rule_id": "RULE-07",
+          "original_line": 145,
+          "count": 1,
+          "replacement": "<LOCAL_WORKTREE>/vixen-pr1730-frontispiece"
+        }
+      ]
+    },
+    {
+      "original_path": "historical/vixen-origin/vixen_mathematical_inheritance_and_successor_direction.md",
+      "original_bytes": 73030,
+      "original_sha256": "a19e20b9d06bec2e4140e704c93a539dbbf08a9dc231ba500bbfebfcd04492ff",
+      "derivative_path": "historical/vixen-origin/vixen_mathematical_inheritance_and_successor_direction.sanitized.md",
+      "derivative_bytes": 73897,
+      "derivative_sha256": "144c3d5375a088453bb931566fa160593ff7e80bfefeb4b05414ac1630586e0e",
+      "total_replacements": 3,
+      "replacements_applied": [
+        {
+          "rule_id": "RULE-07",
+          "original_line": 7,
+          "count": 1,
+          "replacement": "<LOCAL_WORKTREE>/vixen-pr1730-frontispiece"
+        },
+        {
+          "rule_id": "RULE-01",
+          "original_line": 67,
+          "count": 1,
+          "replacement": "<LOCAL_ARTIFACT_STORE>/portable_deliverables/"
+        },
+        {
+          "rule_id": "RULE-07",
+          "original_line": 426,
+          "count": 1,
+          "replacement": "<LOCAL_WORKTREE>/vixen-pr1730-frontispiece"
+        }
+      ]
+    },
+    {
+      "original_path": "historical/returns/aperture_v32_experimental_rehabilitation_and_simulation_return.md",
+      "original_bytes": 24080,
+      "original_sha256": "c56b8e03c787c579cc160fce130152de7ff2ab391a12f983fd597a0dfbd47577",
+      "derivative_path": "historical/returns/aperture_v32_experimental_rehabilitation_and_simulation_return.sanitized.md",
+      "derivative_bytes": 25003,
+      "derivative_sha256": "f8a5ea68d3292bb477ffcd9b1d39ba735d6956d670023cb4aaff2df58d88f3c8",
+      "total_replacements": 2,
+      "replacements_applied": [
+        {
+          "rule_id": "RULE-02",
+          "original_line": 5,
+          "count": 1,
+          "replacement": "<LOCAL_DOWNLOADS>/"
+        },
+        {
+          "rule_id": "RULE-02",
+          "original_line": 6,
+          "count": 1,
+          "replacement": "<LOCAL_DOWNLOADS>/"
+        }
+      ]
+    },
+    {
+      "original_path": "historical/returns/aperture_v33_canonical_staging_and_sync_lane_return.md",
+      "original_bytes": 20286,
+      "original_sha256": "6ad13beabb1e82d29f6be0f3de2118d50a20f68337a2299d6a808b1b970cadf7",
+      "derivative_path": "historical/returns/aperture_v33_canonical_staging_and_sync_lane_return.sanitized.md",
+      "derivative_bytes": 21072,
+      "derivative_sha256": "6d2e0ccb3059851c66b524164f0de829f5e74316859b5f27ba6b2f1e815f7c7c",
+      "total_replacements": 14,
+      "replacements_applied": [
+        {
+          "rule_id": "RULE-06",
+          "original_line": 25,
+          "count": 1,
+          "replacement": "<LOCAL_WORKTREE>/aperture-v33-staging-candidate"
+        },
+        {
+          "rule_id": "RULE-02",
+          "original_line": 27,
+          "count": 1,
+          "replacement": "<LOCAL_DOWNLOADS>/"
+        },
+        {
+          "rule_id": "RULE-02",
+          "original_line": 28,
+          "count": 1,
+          "replacement": "<LOCAL_DOWNLOADS>/"
+        },
+        {
+          "rule_id": "RULE-02",
+          "original_line": 29,
+          "count": 1,
+          "replacement": "<LOCAL_DOWNLOADS>/"
+        },
+        {
+          "rule_id": "RULE-02",
+          "original_line": 30,
+          "count": 1,
+          "replacement": "<LOCAL_DOWNLOADS>/"
+        },
+        {
+          "rule_id": "RULE-02",
+          "original_line": 31,
+          "count": 1,
+          "replacement": "<LOCAL_DOWNLOADS>/"
+        },
+        {
+          "rule_id": "RULE-07",
+          "original_line": 32,
+          "count": 1,
+          "replacement": "<LOCAL_WORKTREE>/vixen-pr1730-frontispiece"
+        },
+        {
+          "rule_id": "RULE-02",
+          "original_line": 57,
+          "count": 1,
+          "replacement": "<LOCAL_DOWNLOADS>/"
+        },
+        {
+          "rule_id": "RULE-06",
+          "original_line": 76,
+          "count": 1,
+          "replacement": "<LOCAL_WORKTREE>/aperture-v33-staging-candidate"
+        },
+        {
+          "rule_id": "RULE-02",
+          "original_line": 79,
+          "count": 1,
+          "replacement": "<LOCAL_DOWNLOADS>/"
+        },
+        {
+          "rule_id": "RULE-05",
+          "original_line": 114,
+          "count": 1,
+          "replacement": "docs/aperture/APERTURE_BIDIRECTIONAL_SYNC_LANE.md"
+        },
+        {
+          "rule_id": "RULE-02",
+          "original_line": 145,
+          "count": 1,
+          "replacement": "<LOCAL_DOWNLOADS>/"
+        },
+        {
+          "rule_id": "RULE-02",
+          "original_line": 149,
+          "count": 1,
+          "replacement": "<LOCAL_DOWNLOADS>/"
+        },
+        {
+          "rule_id": "RULE-06",
+          "original_line": 155,
+          "count": 1,
+          "replacement": "<LOCAL_WORKTREE>/aperture-v33-staging-candidate"
+        }
+      ]
+    },
+    {
+      "original_path": "historical/returns/aperture_v33_pr1824_redpen_engineering_return.md",
+      "original_bytes": 7637,
+      "original_sha256": "344778725c395a03617fff8a06bfafa832890e74d8569d3ed495915199587ecd",
+      "derivative_path": "historical/returns/aperture_v33_pr1824_redpen_engineering_return.sanitized.md",
+      "derivative_bytes": 8529,
+      "derivative_sha256": "07ece36b214cd415ebe87acb24cc55074ac36b30bc461c58231e2d69b1c44c61",
+      "total_replacements": 2,
+      "replacements_applied": [
+        {
+          "rule_id": "RULE-07",
+          "original_line": 12,
+          "count": 1,
+          "replacement": "<LOCAL_WORKTREE>/vixen-pr1730-frontispiece"
+        },
+        {
+          "rule_id": "RULE-02",
+          "original_line": 56,
+          "count": 1,
+          "replacement": "<LOCAL_DOWNLOADS>/"
+        }
+      ]
+    },
+    {
+      "original_path": "historical/returns/aperture_v33_promoted_pr_engineering_return.md",
+      "original_bytes": 12255,
+      "original_sha256": "aa5c528936bbba6acec53de9397f893f643e51d4829e4952d201d960418a7742",
+      "derivative_path": "historical/returns/aperture_v33_promoted_pr_engineering_return.sanitized.md",
+      "derivative_bytes": 13143,
+      "derivative_sha256": "bf9885212b61727d83ddc561dc15f1cd6ceec00d2eb3567fa663ed08aea41301",
+      "total_replacements": 3,
+      "replacements_applied": [
+        {
+          "rule_id": "RULE-02",
+          "original_line": 12,
+          "count": 1,
+          "replacement": "<LOCAL_DOWNLOADS>/"
+        },
+        {
+          "rule_id": "RULE-07",
+          "original_line": 16,
+          "count": 1,
+          "replacement": "<LOCAL_WORKTREE>/vixen-pr1730-frontispiece"
+        },
+        {
+          "rule_id": "RULE-06",
+          "original_line": 22,
+          "count": 1,
+          "replacement": "<LOCAL_WORKTREE>/aperture-v33-staging-candidate"
+        }
+      ]
+    },
+    {
+      "original_path": "historical/returns/emergence_hq_aperture_r2_and_exploratory_advancement_return.md",
+      "original_bytes": 15337,
+      "original_sha256": "5faf69c471258bdf7d5df9da6bec74986f4a778afcad6aca7e18ace181a216d5",
+      "derivative_path": "historical/returns/emergence_hq_aperture_r2_and_exploratory_advancement_return.sanitized.md",
+      "derivative_bytes": 16261,
+      "derivative_sha256": "f35ecc7b72ff6041138417fd53f900344c074da6d55d1098e9ea51e3e4127dfe",
+      "total_replacements": 4,
+      "replacements_applied": [
+        {
+          "rule_id": "RULE-02",
+          "original_line": 8,
+          "count": 1,
+          "replacement": "<LOCAL_DOWNLOADS>/"
+        },
+        {
+          "rule_id": "RULE-02",
+          "original_line": 10,
+          "count": 1,
+          "replacement": "<LOCAL_DOWNLOADS>/"
+        },
+        {
+          "rule_id": "RULE-04",
+          "original_line": 87,
+          "count": 1,
+          "replacement": "<LOCAL_WORKSPACE>/.../playwright"
+        },
+        {
+          "rule_id": "RULE-08",
+          "original_line": 87,
+          "count": 1,
+          "replacement": "<LOCAL_WORKTREE>/..."
+        }
+      ]
+    },
+    {
+      "original_path": "historical/returns/emergence_hq_r3_adoption_gate_and_v33_proposal_return.md",
+      "original_bytes": 15852,
+      "original_sha256": "b44717c24c0cc8d94336630766eb0a6c2d440d159b1ea7cbda7673875e7c2a69",
+      "derivative_path": "historical/returns/emergence_hq_r3_adoption_gate_and_v33_proposal_return.sanitized.md",
+      "derivative_bytes": 16750,
+      "derivative_sha256": "d7d6152608ba37de40d6c506561feeff5623696157b9cfe7af20ede974da4d27",
+      "total_replacements": 3,
+      "replacements_applied": [
+        {
+          "rule_id": "RULE-02",
+          "original_line": 4,
+          "count": 1,
+          "replacement": "<LOCAL_DOWNLOADS>/"
+        },
+        {
+          "rule_id": "RULE-02",
+          "original_line": 14,
+          "count": 1,
+          "replacement": "<LOCAL_DOWNLOADS>/"
+        },
+        {
+          "rule_id": "RULE-02",
+          "original_line": 91,
+          "count": 1,
+          "replacement": "<LOCAL_DOWNLOADS>/"
+        }
+      ]
+    },
+    {
+      "original_path": "historical/returns/geometry_of_acquisition_program1_research_return.md",
+      "original_bytes": 12577,
+      "original_sha256": "8720b44421eeface8640b00ed4b77b2acb520fc2d56742ea1cd1c90fd55337d3",
+      "derivative_path": "historical/returns/geometry_of_acquisition_program1_research_return.sanitized.md",
+      "derivative_bytes": 13479,
+      "derivative_sha256": "8415b23680ff7b5b75caae0cc1b41ee81fd38651e3b60767e82a407631af7a87",
+      "total_replacements": 1,
+      "replacements_applied": [
+        {
+          "rule_id": "RULE-02",
+          "original_line": 7,
+          "count": 1,
+          "replacement": "<LOCAL_DOWNLOADS>/"
+        }
+      ]
+    },
+    {
+      "original_path": "historical/returns/geometry_of_acquisition_program2_research_return.md",
+      "original_bytes": 7514,
+      "original_sha256": "ff22a4ae57dc78a5e5e47c8d6e77589259e2dd83167f672e389127afdc2346bb",
+      "derivative_path": "historical/returns/geometry_of_acquisition_program2_research_return.sanitized.md",
+      "derivative_bytes": 8414,
+      "derivative_sha256": "3d2572b4af4c1e664816aa0d9f589779c6d98bb6f395853dd78aa1ceef7324eb",
+      "total_replacements": 1,
+      "replacements_applied": [
+        {
+          "rule_id": "RULE-02",
+          "original_line": 43,
+          "count": 1,
+          "replacement": "<LOCAL_DOWNLOADS>/"
+        }
+      ]
+    },
+    {
+      "original_path": "historical/returns/geometry_of_acquisition_research_succession_return.md",
+      "original_bytes": 17139,
+      "original_sha256": "928933dcc578a681a8ae5e63325f4709241a542b4f6c25032447cf8cade393b7",
+      "derivative_path": "historical/returns/geometry_of_acquisition_research_succession_return.sanitized.md",
+      "derivative_bytes": 18045,
+      "derivative_sha256": "e96212cef069a82547ae1d44002efdfff259b6566814bc0eaec83dec3ad8011d",
+      "total_replacements": 1,
+      "replacements_applied": [
+        {
+          "rule_id": "RULE-02",
+          "original_line": 128,
+          "count": 1,
+          "replacement": "<LOCAL_DOWNLOADS>/"
+        }
+      ]
+    },
+    {
+      "original_path": "historical/returns/geometry_of_acquisition_v06_mathematical_succession_return.md",
+      "original_bytes": 15591,
+      "original_sha256": "49c8141909aef596eebfc2be7c8e2d4d4913da03996f9bdf2eca0e76adadcdf4",
+      "derivative_path": "historical/returns/geometry_of_acquisition_v06_mathematical_succession_return.sanitized.md",
+      "derivative_bytes": 16509,
+      "derivative_sha256": "9b60a5d2348ea28aee2125d9f3ee70cfa1c2e5c358184cd415309b8af5d72f9b",
+      "total_replacements": 3,
+      "replacements_applied": [
+        {
+          "rule_id": "RULE-06",
+          "original_line": 15,
+          "count": 1,
+          "replacement": "<LOCAL_WORKTREE>/aperture-v33-staging-candidate"
+        },
+        {
+          "rule_id": "RULE-07",
+          "original_line": 16,
+          "count": 1,
+          "replacement": "<LOCAL_WORKTREE>/vixen-pr1730-frontispiece"
+        },
+        {
+          "rule_id": "RULE-02",
+          "original_line": 101,
+          "count": 1,
+          "replacement": "<LOCAL_DOWNLOADS>/"
+        }
+      ]
+    },
+    {
+      "original_path": "historical/returns/geometry_of_acquisition_v07_consolidation_and_vixen_reentry_return.md",
+      "original_bytes": 13718,
+      "original_sha256": "521c8a29019b94d3b6a58187ebd0cbed2de991615aa91b84070183858a689595",
+      "derivative_path": "historical/returns/geometry_of_acquisition_v07_consolidation_and_vixen_reentry_return.sanitized.md",
+      "derivative_bytes": 14652,
+      "derivative_sha256": "c09169b28e139626c75d0ec8addfd2579a78134c513e43bf8df85fc43be63e98",
+      "total_replacements": 3,
+      "replacements_applied": [
+        {
+          "rule_id": "RULE-06",
+          "original_line": 15,
+          "count": 1,
+          "replacement": "<LOCAL_WORKTREE>/aperture-v33-staging-candidate"
+        },
+        {
+          "rule_id": "RULE-07",
+          "original_line": 16,
+          "count": 1,
+          "replacement": "<LOCAL_WORKTREE>/vixen-pr1730-frontispiece"
+        },
+        {
+          "rule_id": "RULE-02",
+          "original_line": 81,
+          "count": 1,
+          "replacement": "<LOCAL_DOWNLOADS>/"
+        }
+      ]
+    },
+    {
+      "original_path": "historical/returns/wild_field_geometry_of_acquisition_atlas_return.md",
+      "original_bytes": 13782,
+      "original_sha256": "08d393ececc98ca7715c0ba87a959aa26352e2f8f1d245da98f05023113377b6",
+      "derivative_path": "historical/returns/wild_field_geometry_of_acquisition_atlas_return.sanitized.md",
+      "derivative_bytes": 14671,
+      "derivative_sha256": "46ffe6954762ca44344eddf1f8c091061cf7be344b318fd10acc23fd02f96293",
+      "total_replacements": 4,
+      "replacements_applied": [
+        {
+          "rule_id": "RULE-02",
+          "original_line": 15,
+          "count": 1,
+          "replacement": "<LOCAL_DOWNLOADS>/"
+        },
+        {
+          "rule_id": "RULE-02",
+          "original_line": 17,
+          "count": 1,
+          "replacement": "<LOCAL_DOWNLOADS>/"
+        },
+        {
+          "rule_id": "RULE-06",
+          "original_line": 112,
+          "count": 1,
+          "replacement": "<LOCAL_WORKTREE>/aperture-v33-staging-candidate"
+        },
+        {
+          "rule_id": "RULE-07",
+          "original_line": 113,
+          "count": 1,
+          "replacement": "<LOCAL_WORKTREE>/vixen-pr1730-frontispiece"
+        }
+      ]
+    }
+  ]
+}

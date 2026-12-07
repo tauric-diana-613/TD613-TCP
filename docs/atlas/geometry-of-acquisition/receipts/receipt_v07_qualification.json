@@ -1,0 +1,421 @@
+{
+  "schema": "td613.acquisition-geometry.v07-qualification-receipt/v1",
+  "module_schema": "td613.acquisition-geometry.exploratory/v0.7",
+  "module_sha256": "5044c820bb3ec89e70ffb8be85cfc449bda8fd89175fda25a9319be01cdf63e7",
+  "qualified_at": "2026-12-07T03:00:03.976Z",
+  "overall_pass": true,
+  "preserved_v01_to_v06_untouched": true,
+  "authority": {
+    "exploratory_only": true,
+    "empirical_replication_credit": 0,
+    "promotion_authority": false,
+    "human_closure_required": true
+  },
+  "claim_05_verified": {
+    "stratum_3_status": "PRACTICALLY_UNRECOVERABLE_SMALL_COEFFICIENT_VARIANCE_ECLIPSE",
+    "exact_blue_weights_Q": [
+      "1",
+      "5000"
+    ],
+    "exact_blue_variance_Q": "25000001",
+    "exact_claim_blue_std": {
+      "__math_scalar": true,
+      "codec": "td613.acquisition-geometry.math-scalar/v1",
+      "kind": "FINITE",
+      "value": 5000.000099999998
+    },
+    "retained_subspace_projected_std": {
+      "__math_scalar": true,
+      "codec": "td613.acquisition-geometry.math-scalar/v1",
+      "kind": "FINITE",
+      "value": 1
+    },
+    "truncated_direction_variance_contribution": {
+      "__math_scalar": true,
+      "codec": "td613.acquisition-geometry.math-scalar/v1",
+      "kind": "FINITE",
+      "value": 25000000
+    },
+    "practical_recovery_refused": true,
+    "stratum_5_mechanism": "DELIBERATE_FLOAT64_TRUNCATED_ESTIMATOR_SUBSTITUTION",
+    "budget_refusal_status": "UNRESOLVED_EXACT_VARIANCE_UNDER_FLOAT64_TRUNCATION_BUDGET_REFUSAL",
+    "stratum_4_restored_bounded_bias": {
+      "__math_scalar": true,
+      "codec": "td613.acquisition-geometry.math-scalar/v1",
+      "kind": "FINITE",
+      "value": 5.0000000000000004e-8
+    },
+    "parametric_sweep_cells_verified": 35,
+    "parametric_sweep_summary": [
+      {
+        "sigma2": 1e-13,
+        "alpha": 0,
+        "exact_sd_verified": 1,
+        "projected_sd": 1,
+        "operator_truncated": true,
+        "within_rel_tol": true,
+        "stratum_3_status": "EXACT_CLAIM_CERTIFIED_ORTHOGONAL_TO_FLOAT64_TRUNCATED_DIRECTION",
+        "practical_refused": false
+      },
+      {
+        "sigma2": 1e-13,
+        "alpha": 1e-14,
+        "exact_sd_verified": 1.004987562,
+        "projected_sd": 1,
+        "operator_truncated": true,
+        "within_rel_tol": true,
+        "stratum_3_status": "EXACT_Q_RESOLVED_FLOAT64_TRUNCATED_SMALL_VARIANCE_CONTRIBUTION",
+        "practical_refused": true
+      },
+      {
+        "sigma2": 1e-13,
+        "alpha": 1e-13,
+        "exact_sd_verified": 1.414213562,
+        "projected_sd": 1,
+        "operator_truncated": true,
+        "within_rel_tol": true,
+        "stratum_3_status": "PRACTICALLY_UNRECOVERABLE_SMALL_COEFFICIENT_VARIANCE_ECLIPSE",
+        "practical_refused": true
+      },
+      {
+        "sigma2": 1e-13,
+        "alpha": 5e-10,
+        "exact_sd_verified": 5000.0001,
+        "projected_sd": 1,
+        "operator_truncated": true,
+        "within_rel_tol": true,
+        "stratum_3_status": "PRACTICALLY_UNRECOVERABLE_SMALL_COEFFICIENT_VARIANCE_ECLIPSE",
+        "practical_refused": true
+      },
+      {
+        "sigma2": 1e-13,
+        "alpha": 1e-9,
+        "exact_sd_verified": 10000.00005,
+        "projected_sd": 1,
+        "operator_truncated": true,
+        "within_rel_tol": true,
+        "stratum_3_status": "PRACTICALLY_UNRECOVERABLE_SMALL_COEFFICIENT_VARIANCE_ECLIPSE",
+        "practical_refused": true
+      },
+      {
+        "sigma2": 1e-13,
+        "alpha": 1e-8,
+        "exact_sd_verified": 100000,
+        "projected_sd": 1,
+        "operator_truncated": true,
+        "within_rel_tol": false,
+        "stratum_3_status": "PRACTICALLY_UNRECOVERABLE_NUMERICALLY_ECLIPSED_FINITE_EXTREME_VARIANCE",
+        "practical_refused": true
+      },
+      {
+        "sigma2": 1e-13,
+        "alpha": 1,
+        "exact_sd_verified": 10000000000000,
+        "projected_sd": 1,
+        "operator_truncated": true,
+        "within_rel_tol": false,
+        "stratum_3_status": "PRACTICALLY_UNRECOVERABLE_NUMERICALLY_ECLIPSED_FINITE_EXTREME_VARIANCE",
+        "practical_refused": true
+      },
+      {
+        "sigma2": 1e-12,
+        "alpha": 0,
+        "exact_sd_verified": 1,
+        "projected_sd": 1,
+        "operator_truncated": true,
+        "within_rel_tol": true,
+        "stratum_3_status": "EXACT_CLAIM_CERTIFIED_ORTHOGONAL_TO_FLOAT64_TRUNCATED_DIRECTION",
+        "practical_refused": false
+      },
+      {
+        "sigma2": 1e-12,
+        "alpha": 1e-14,
+        "exact_sd_verified": 1.000049999,
+        "projected_sd": 1,
+        "operator_truncated": true,
+        "within_rel_tol": true,
+        "stratum_3_status": "EXACT_Q_RESOLVED_FLOAT64_TRUNCATED_SMALL_VARIANCE_CONTRIBUTION",
+        "practical_refused": true
+      },
+      {
+        "sigma2": 1e-12,
+        "alpha": 1e-13,
+        "exact_sd_verified": 1.004987562,
+        "projected_sd": 1,
+        "operator_truncated": true,
+        "within_rel_tol": true,
+        "stratum_3_status": "EXACT_Q_RESOLVED_FLOAT64_TRUNCATED_SMALL_VARIANCE_CONTRIBUTION",
+        "practical_refused": true
+      },
+      {
+        "sigma2": 1e-12,
+        "alpha": 5e-10,
+        "exact_sd_verified": 500.001,
+        "projected_sd": 1,
+        "operator_truncated": true,
+        "within_rel_tol": true,
+        "stratum_3_status": "PRACTICALLY_UNRECOVERABLE_SMALL_COEFFICIENT_VARIANCE_ECLIPSE",
+        "practical_refused": true
+      },
+      {
+        "sigma2": 1e-12,
+        "alpha": 1e-9,
+        "exact_sd_verified": 1000.0005,
+        "projected_sd": 1,
+        "operator_truncated": true,
+        "within_rel_tol": true,
+        "stratum_3_status": "PRACTICALLY_UNRECOVERABLE_SMALL_COEFFICIENT_VARIANCE_ECLIPSE",
+        "practical_refused": true
+      },
+      {
+        "sigma2": 1e-12,
+        "alpha": 1e-8,
+        "exact_sd_verified": 10000.00005,
+        "projected_sd": 1,
+        "operator_truncated": true,
+        "within_rel_tol": false,
+        "stratum_3_status": "PRACTICALLY_UNRECOVERABLE_NUMERICALLY_ECLIPSED_FINITE_EXTREME_VARIANCE",
+        "practical_refused": true
+      },
+      {
+        "sigma2": 1e-12,
+        "alpha": 1,
+        "exact_sd_verified": 1000000000000,
+        "projected_sd": 1,
+        "operator_truncated": true,
+        "within_rel_tol": false,
+        "stratum_3_status": "PRACTICALLY_UNRECOVERABLE_NUMERICALLY_ECLIPSED_FINITE_EXTREME_VARIANCE",
+        "practical_refused": true
+      },
+      {
+        "sigma2": 1e-11,
+        "alpha": 0,
+        "exact_sd_verified": 1,
+        "projected_sd": 1,
+        "operator_truncated": false,
+        "within_rel_tol": true,
+        "stratum_3_status": "PRACTICALLY_ESTIMABLE_EXACT_CLAIM_CERTIFIED",
+        "practical_refused": false
+      },
+      {
+        "sigma2": 1e-11,
+        "alpha": 1e-14,
+        "exact_sd_verified": 1.0000005,
+        "projected_sd": 1.0000005,
+        "operator_truncated": false,
+        "within_rel_tol": true,
+        "stratum_3_status": "PRACTICALLY_ESTIMABLE_EXACT_CLAIM_CERTIFIED",
+        "practical_refused": false
+      },
+      {
+        "sigma2": 1e-11,
+        "alpha": 1e-13,
+        "exact_sd_verified": 1.000049999,
+        "projected_sd": 1.000049999,
+        "operator_truncated": false,
+        "within_rel_tol": true,
+        "stratum_3_status": "PRACTICALLY_ESTIMABLE_EXACT_CLAIM_CERTIFIED",
+        "practical_refused": false
+      },
+      {
+        "sigma2": 1e-11,
+        "alpha": 5e-10,
+        "exact_sd_verified": 50.009999,
+        "projected_sd": 50.009999,
+        "operator_truncated": false,
+        "within_rel_tol": true,
+        "stratum_3_status": "PRACTICALLY_ESTIMABLE_EXACT_CLAIM_CERTIFIED",
+        "practical_refused": false
+      },
+      {
+        "sigma2": 1e-11,
+        "alpha": 1e-9,
+        "exact_sd_verified": 100.0049999,
+        "projected_sd": 100.0049999,
+        "operator_truncated": false,
+        "within_rel_tol": true,
+        "stratum_3_status": "PRACTICALLY_ESTIMABLE_EXACT_CLAIM_CERTIFIED",
+        "practical_refused": false
+      },
+      {
+        "sigma2": 1e-11,
+        "alpha": 1e-8,
+        "exact_sd_verified": 1000.0005,
+        "projected_sd": 1000.0005,
+        "operator_truncated": false,
+        "within_rel_tol": true,
+        "stratum_3_status": "PRACTICALLY_UNRECOVERABLE_UNDER_DECLARED_NOISE",
+        "practical_refused": true
+      },
+      {
+        "sigma2": 1e-11,
+        "alpha": 1,
+        "exact_sd_verified": 100000000000,
+        "projected_sd": 100000000000,
+        "operator_truncated": false,
+        "within_rel_tol": true,
+        "stratum_3_status": "PRACTICALLY_UNRECOVERABLE_UNDER_DECLARED_NOISE",
+        "practical_refused": true
+      },
+      {
+        "sigma2": 0.000001,
+        "alpha": 0,
+        "exact_sd_verified": 1,
+        "projected_sd": 1,
+        "operator_truncated": false,
+        "within_rel_tol": true,
+        "stratum_3_status": "PRACTICALLY_ESTIMABLE_EXACT_CLAIM_CERTIFIED",
+        "practical_refused": false
+      },
+      {
+        "sigma2": 0.000001,
+        "alpha": 1e-14,
+        "exact_sd_verified": 1,
+        "projected_sd": 1,
+        "operator_truncated": false,
+        "within_rel_tol": true,
+        "stratum_3_status": "PRACTICALLY_ESTIMABLE_EXACT_CLAIM_CERTIFIED",
+        "practical_refused": false
+      },
+      {
+        "sigma2": 0.000001,
+        "alpha": 1e-13,
+        "exact_sd_verified": 1,
+        "projected_sd": 1,
+        "operator_truncated": false,
+        "within_rel_tol": true,
+        "stratum_3_status": "PRACTICALLY_ESTIMABLE_EXACT_CLAIM_CERTIFIED",
+        "practical_refused": false
+      },
+      {
+        "sigma2": 0.000001,
+        "alpha": 5e-10,
+        "exact_sd_verified": 1.000000125,
+        "projected_sd": 1.000000125,
+        "operator_truncated": false,
+        "within_rel_tol": true,
+        "stratum_3_status": "PRACTICALLY_ESTIMABLE_EXACT_CLAIM_CERTIFIED",
+        "practical_refused": false
+      },
+      {
+        "sigma2": 0.000001,
+        "alpha": 1e-9,
+        "exact_sd_verified": 1.0000005,
+        "projected_sd": 1.0000005,
+        "operator_truncated": false,
+        "within_rel_tol": true,
+        "stratum_3_status": "PRACTICALLY_ESTIMABLE_EXACT_CLAIM_CERTIFIED",
+        "practical_refused": false
+      },
+      {
+        "sigma2": 0.000001,
+        "alpha": 1e-8,
+        "exact_sd_verified": 1.000049999,
+        "projected_sd": 1.000049999,
+        "operator_truncated": false,
+        "within_rel_tol": true,
+        "stratum_3_status": "PRACTICALLY_ESTIMABLE_EXACT_CLAIM_CERTIFIED",
+        "practical_refused": false
+      },
+      {
+        "sigma2": 0.000001,
+        "alpha": 1,
+        "exact_sd_verified": 1000000,
+        "projected_sd": 1000000,
+        "operator_truncated": false,
+        "within_rel_tol": true,
+        "stratum_3_status": "PRACTICALLY_UNRECOVERABLE_UNDER_DECLARED_NOISE",
+        "practical_refused": true
+      },
+      {
+        "sigma2": 1,
+        "alpha": 0,
+        "exact_sd_verified": 1,
+        "projected_sd": 1,
+        "operator_truncated": false,
+        "within_rel_tol": true,
+        "stratum_3_status": "PRACTICALLY_ESTIMABLE_EXACT_CLAIM_CERTIFIED",
+        "practical_refused": false
+      },
+      {
+        "sigma2": 1,
+        "alpha": 1e-14,
+        "exact_sd_verified": 1,
+        "projected_sd": 1,
+        "operator_truncated": false,
+        "within_rel_tol": true,
+        "stratum_3_status": "PRACTICALLY_ESTIMABLE_EXACT_CLAIM_CERTIFIED",
+        "practical_refused": false
+      },
+      {
+        "sigma2": 1,
+        "alpha": 1e-13,
+        "exact_sd_verified": 1,
+        "projected_sd": 1,
+        "operator_truncated": false,
+        "within_rel_tol": true,
+        "stratum_3_status": "PRACTICALLY_ESTIMABLE_EXACT_CLAIM_CERTIFIED",
+        "practical_refused": false
+      },
+      {
+        "sigma2": 1,
+        "alpha": 5e-10,
+        "exact_sd_verified": 1,
+        "projected_sd": 1,
+        "operator_truncated": false,
+        "within_rel_tol": true,
+        "stratum_3_status": "PRACTICALLY_ESTIMABLE_EXACT_CLAIM_CERTIFIED",
+        "practical_refused": false
+      },
+      {
+        "sigma2": 1,
+        "alpha": 1e-9,
+        "exact_sd_verified": 1,
+        "projected_sd": 1,
+        "operator_truncated": false,
+        "within_rel_tol": true,
+        "stratum_3_status": "PRACTICALLY_ESTIMABLE_EXACT_CLAIM_CERTIFIED",
+        "practical_refused": false
+      },
+      {
+        "sigma2": 1,
+        "alpha": 1e-8,
+        "exact_sd_verified": 1,
+        "projected_sd": 1,
+        "operator_truncated": false,
+        "within_rel_tol": true,
+        "stratum_3_status": "PRACTICALLY_ESTIMABLE_EXACT_CLAIM_CERTIFIED",
+        "practical_refused": false
+      },
+      {
+        "sigma2": 1,
+        "alpha": 1,
+        "exact_sd_verified": 1.414213562,
+        "projected_sd": 1.414213562,
+        "operator_truncated": false,
+        "within_rel_tol": true,
+        "stratum_3_status": "PRACTICALLY_ESTIMABLE_EXACT_CLAIM_CERTIFIED",
+        "practical_refused": false
+      }
+    ]
+  },
+  "geo_01_verified": {
+    "exact_rank_Q": 2,
+    "exact_nullity_Q": 0,
+    "exact_residual_df_Q": 1,
+    "exact_rank_df_conservation_verified": true,
+    "exact_total_blue_variance_Q": "100000000000000000000000002/100000000000000000000000001",
+    "float64_numerical_rank": 1,
+    "float64_full_state_status": "COMPUTATIONAL_REFUSAL_NUMERICALLY_ECLIPSED_FLOAT64",
+    "truncation_distorted_rank_df_appearance": true
+  },
+  "interface_continuity_verified": {
+    "stratum_4_restored_on_algebraic_and_truncated": true,
+    "seq_01_negative_cost_refused": "REFUSE_INVALID_RESOURCE_COST_CONTRACT",
+    "seq_01_zero_cost_allowed": "QUALIFIED_FULL_RANK_CANDIDATE",
+    "seq_01_explicit_signed_cost_opt_in_verified": "QUALIFIED_FULL_RANK_CANDIDATE",
+    "xc_03_regression_preserved": "REFUSE_EXHAUSTED_CANDIDATE_POOL"
+  },
+  "lossless_math_scalar_roundtrip_verified": true,
+  "lossless_math_scalar_count": 4
+}

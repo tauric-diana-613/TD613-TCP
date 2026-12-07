@@ -1,0 +1,325 @@
+{
+  "schema": "td613.acquisition-geometry.program1a-receipt/v1",
+  "preregistration_id": "PREREG_P1A_CLAIM_RELATIVE_IDENTIFIABILITY",
+  "module_schema": "td613.acquisition-geometry.exploratory/v0.4",
+  "module_sha256": "80e2216bcd56fb55e4adaf233f025dc65c07251ec341b9469f6c1412aca49a3f",
+  "harness_sha256": "0fa9210c1e81015443b8a144b2669576c074a6be7f2d75569e5271b0f8f12d54",
+  "executed_at": "2026-12-07T01:25:21.285Z",
+  "authority": {
+    "exploratory_only": true,
+    "canonical_aperture_modified": false,
+    "empirical_replication_credit": 0,
+    "promotion_authority": false,
+    "human_closure_required": true
+  },
+  "claim02_epsilon_sweep": [
+    {
+      "epsilon": 0.01,
+      "s1_exact_status": "EXACTLY_OUTSIDE_ROWSPACE_OVER_Q",
+      "s1_exact_exposure_Q": "1/100",
+      "s1_exact_exposure_float": 0.01,
+      "s2_numerical_retained": false,
+      "s2_claim02_masked": false,
+      "s2_status": "NUMERICALLY_OUTSIDE_OBSERVABLE_SUBSPACE",
+      "s3_exact_practical_status": "UNESTIMABLE_EXACT_CLAIM_NULLSPACE_BLINDNESS",
+      "s3_worst_case_error": null,
+      "s4_det_worst_case_bias": 10000,
+      "s4_det_worst_case_rmse": 10000.00005,
+      "s4_bayes_expected_rmse": 1.4142135623730951,
+      "s5_substituted_c_parallel": [
+        1,
+        0
+      ],
+      "s5_cannot_substitute_exact": true
+    },
+    {
+      "epsilon": 0.0001,
+      "s1_exact_status": "EXACTLY_OUTSIDE_ROWSPACE_OVER_Q",
+      "s1_exact_exposure_Q": "1/10000",
+      "s1_exact_exposure_float": 0.0001,
+      "s2_numerical_retained": false,
+      "s2_claim02_masked": false,
+      "s2_status": "NUMERICALLY_OUTSIDE_OBSERVABLE_SUBSPACE",
+      "s3_exact_practical_status": "UNESTIMABLE_EXACT_CLAIM_NULLSPACE_BLINDNESS",
+      "s3_worst_case_error": null,
+      "s4_det_worst_case_bias": 100,
+      "s4_det_worst_case_rmse": 100.00499987500623,
+      "s4_bayes_expected_rmse": 1.0000499987500624,
+      "s5_substituted_c_parallel": [
+        1,
+        0
+      ],
+      "s5_cannot_substitute_exact": true
+    },
+    {
+      "epsilon": 0.000001,
+      "s1_exact_status": "EXACTLY_OUTSIDE_ROWSPACE_OVER_Q",
+      "s1_exact_exposure_Q": "1/1000000",
+      "s1_exact_exposure_float": 0.000001,
+      "s2_numerical_retained": false,
+      "s2_claim02_masked": false,
+      "s2_status": "NUMERICALLY_OUTSIDE_OBSERVABLE_SUBSPACE",
+      "s3_exact_practical_status": "UNESTIMABLE_EXACT_CLAIM_NULLSPACE_BLINDNESS",
+      "s3_worst_case_error": null,
+      "s4_det_worst_case_bias": 1,
+      "s4_det_worst_case_rmse": 1.4142135623730951,
+      "s4_bayes_expected_rmse": 1.000000005,
+      "s5_substituted_c_parallel": [
+        1,
+        0
+      ],
+      "s5_cannot_substitute_exact": true
+    },
+    {
+      "epsilon": 1e-8,
+      "s1_exact_status": "EXACTLY_OUTSIDE_ROWSPACE_OVER_Q",
+      "s1_exact_exposure_Q": "1/100000000",
+      "s1_exact_exposure_float": 1e-8,
+      "s2_numerical_retained": false,
+      "s2_claim02_masked": false,
+      "s2_status": "NUMERICALLY_OUTSIDE_OBSERVABLE_SUBSPACE",
+      "s3_exact_practical_status": "UNESTIMABLE_EXACT_CLAIM_NULLSPACE_BLINDNESS",
+      "s3_worst_case_error": null,
+      "s4_det_worst_case_bias": 0.01,
+      "s4_det_worst_case_rmse": 1.0000499987500624,
+      "s4_bayes_expected_rmse": 1.0000000000005,
+      "s5_substituted_c_parallel": [
+        1,
+        0
+      ],
+      "s5_cannot_substitute_exact": true
+    },
+    {
+      "epsilon": 1e-9,
+      "s1_exact_status": "EXACTLY_OUTSIDE_ROWSPACE_OVER_Q",
+      "s1_exact_exposure_Q": "1/1000000000",
+      "s1_exact_exposure_float": 1e-9,
+      "s2_numerical_retained": true,
+      "s2_claim02_masked": true,
+      "s2_status": "NUMERICALLY_RETAINED_BUT_EXACTLY_OUTSIDE_ROWSPACE_CLAIM02_MASKED",
+      "s3_exact_practical_status": "UNESTIMABLE_EXACT_CLAIM_SMALL_COEFFICIENT_UNBOUNDED_BLINDNESS",
+      "s3_worst_case_error": null,
+      "s4_det_worst_case_bias": 0.001,
+      "s4_det_worst_case_rmse": 1.000000499999875,
+      "s4_bayes_expected_rmse": 1.0000000000000049,
+      "s5_substituted_c_parallel": [
+        1,
+        0
+      ],
+      "s5_cannot_substitute_exact": true
+    },
+    {
+      "epsilon": 1e-10,
+      "s1_exact_status": "EXACTLY_OUTSIDE_ROWSPACE_OVER_Q",
+      "s1_exact_exposure_Q": "1/10000000000",
+      "s1_exact_exposure_float": 1e-10,
+      "s2_numerical_retained": true,
+      "s2_claim02_masked": true,
+      "s2_status": "NUMERICALLY_RETAINED_BUT_EXACTLY_OUTSIDE_ROWSPACE_CLAIM02_MASKED",
+      "s3_exact_practical_status": "UNESTIMABLE_EXACT_CLAIM_SMALL_COEFFICIENT_UNBOUNDED_BLINDNESS",
+      "s3_worst_case_error": null,
+      "s4_det_worst_case_bias": 0.0001,
+      "s4_det_worst_case_rmse": 1.000000005,
+      "s4_bayes_expected_rmse": 1,
+      "s5_substituted_c_parallel": [
+        1,
+        0
+      ],
+      "s5_cannot_substitute_exact": true
+    },
+    {
+      "epsilon": 1e-12,
+      "s1_exact_status": "EXACTLY_OUTSIDE_ROWSPACE_OVER_Q",
+      "s1_exact_exposure_Q": "1/1000000000000",
+      "s1_exact_exposure_float": 1e-12,
+      "s2_numerical_retained": true,
+      "s2_claim02_masked": true,
+      "s2_status": "NUMERICALLY_RETAINED_BUT_EXACTLY_OUTSIDE_ROWSPACE_CLAIM02_MASKED",
+      "s3_exact_practical_status": "UNESTIMABLE_EXACT_CLAIM_SMALL_COEFFICIENT_UNBOUNDED_BLINDNESS",
+      "s3_worst_case_error": null,
+      "s4_det_worst_case_bias": 0.000001,
+      "s4_det_worst_case_rmse": 1.0000000000005,
+      "s4_bayes_expected_rmse": 1,
+      "s5_substituted_c_parallel": [
+        1,
+        0
+      ],
+      "s5_cannot_substitute_exact": true
+    },
+    {
+      "epsilon": 1e-14,
+      "s1_exact_status": "EXACTLY_OUTSIDE_ROWSPACE_OVER_Q",
+      "s1_exact_exposure_Q": "1/100000000000000",
+      "s1_exact_exposure_float": 1e-14,
+      "s2_numerical_retained": true,
+      "s2_claim02_masked": true,
+      "s2_status": "NUMERICALLY_RETAINED_BUT_EXACTLY_OUTSIDE_ROWSPACE_CLAIM02_MASKED",
+      "s3_exact_practical_status": "UNESTIMABLE_EXACT_CLAIM_SMALL_COEFFICIENT_UNBOUNDED_BLINDNESS",
+      "s3_worst_case_error": null,
+      "s4_det_worst_case_bias": 1e-8,
+      "s4_det_worst_case_rmse": 1,
+      "s4_bayes_expected_rmse": 1,
+      "s5_substituted_c_parallel": [
+        1,
+        0
+      ],
+      "s5_cannot_substitute_exact": true
+    },
+    {
+      "epsilon": 1e-16,
+      "s1_exact_status": "EXACTLY_OUTSIDE_ROWSPACE_OVER_Q",
+      "s1_exact_exposure_Q": "1/10000000000000000",
+      "s1_exact_exposure_float": 1e-16,
+      "s2_numerical_retained": true,
+      "s2_claim02_masked": true,
+      "s2_status": "NUMERICALLY_RETAINED_BUT_EXACTLY_OUTSIDE_ROWSPACE_CLAIM02_MASKED",
+      "s3_exact_practical_status": "UNESTIMABLE_EXACT_CLAIM_SMALL_COEFFICIENT_UNBOUNDED_BLINDNESS",
+      "s3_worst_case_error": null,
+      "s4_det_worst_case_bias": 1e-10,
+      "s4_det_worst_case_rmse": 1,
+      "s4_bayes_expected_rmse": 1,
+      "s5_substituted_c_parallel": [
+        1,
+        0
+      ],
+      "s5_cannot_substitute_exact": true
+    }
+  ],
+  "bounded_deterministic_vs_probabilistic_prior_grid": [
+    {
+      "B": 1,
+      "tau2": 1,
+      "det_worst_case_bias": 1e-12,
+      "det_worst_case_rmse": 1,
+      "det_bias_to_noise_ratio": 1e-12,
+      "bayes_prior_var_contrib": 1e-24,
+      "bayes_expected_rmse": 1,
+      "exact_unbounded_held_true": true
+    },
+    {
+      "B": 1000,
+      "tau2": 1000000,
+      "det_worst_case_bias": 1e-9,
+      "det_worst_case_rmse": 1,
+      "det_bias_to_noise_ratio": 1e-9,
+      "bayes_prior_var_contrib": 9.999999999999999e-19,
+      "bayes_expected_rmse": 1,
+      "exact_unbounded_held_true": true
+    },
+    {
+      "B": 1000000,
+      "tau2": 1000000000000,
+      "det_worst_case_bias": 0.000001,
+      "det_worst_case_rmse": 1.0000000000005,
+      "det_bias_to_noise_ratio": 0.000001,
+      "bayes_prior_var_contrib": 1e-12,
+      "bayes_expected_rmse": 1.0000000000005,
+      "exact_unbounded_held_true": true
+    },
+    {
+      "B": 1000000000,
+      "tau2": 1000000000000000000,
+      "det_worst_case_bias": 0.001,
+      "det_worst_case_rmse": 1.000000499999875,
+      "det_bias_to_noise_ratio": 0.001,
+      "bayes_prior_var_contrib": 0.000001,
+      "bayes_expected_rmse": 1.000000499999875,
+      "exact_unbounded_held_true": true
+    },
+    {
+      "B": 1000000000000,
+      "tau2": 1e+24,
+      "det_worst_case_bias": 1,
+      "det_worst_case_rmse": 1.4142135623730951,
+      "det_bias_to_noise_ratio": 1,
+      "bayes_prior_var_contrib": 0.9999999999999999,
+      "bayes_expected_rmse": 1.4142135623730951,
+      "exact_unbounded_held_true": true
+    },
+    {
+      "B": 1000000000000000,
+      "tau2": 1e+30,
+      "det_worst_case_bias": 1000,
+      "det_worst_case_rmse": 1000.000499999875,
+      "det_bias_to_noise_ratio": 1000,
+      "bayes_prior_var_contrib": 1000000,
+      "bayes_expected_rmse": 1000.000499999875,
+      "exact_unbounded_held_true": true
+    }
+  ],
+  "unit_scale_invariance_sweep": {
+    "max_relative_blue_std_drift": 1.2412670766236363e-16,
+    "reference_blue_std_at_alpha_1": 1.788854381999832,
+    "rows": [
+      {
+        "alpha": 1e-12,
+        "s1_status": "EXACTLY_ESTIMABLE_OVER_Q",
+        "s3_status": "PRACTICALLY_ESTIMABLE_EXACT_CLAIM",
+        "blue_std": 1.788854381999832,
+        "inv_sd_proxy": 1.0458250331675942,
+        "actual_snr_at_sig_2_5": 1.3975424859373684
+      },
+      {
+        "alpha": 0.000001,
+        "s1_status": "EXACTLY_ESTIMABLE_OVER_Q",
+        "s3_status": "PRACTICALLY_ESTIMABLE_EXACT_CLAIM",
+        "blue_std": 1.788854381999832,
+        "inv_sd_proxy": 1.0458250331675942,
+        "actual_snr_at_sig_2_5": 1.3975424859373684
+      },
+      {
+        "alpha": 1,
+        "s1_status": "EXACTLY_ESTIMABLE_OVER_Q",
+        "s3_status": "PRACTICALLY_ESTIMABLE_EXACT_CLAIM",
+        "blue_std": 1.788854381999832,
+        "inv_sd_proxy": 1.0458250331675942,
+        "actual_snr_at_sig_2_5": 1.3975424859373684
+      },
+      {
+        "alpha": 1000000,
+        "s1_status": "EXACTLY_ESTIMABLE_OVER_Q",
+        "s3_status": "PRACTICALLY_ESTIMABLE_EXACT_CLAIM",
+        "blue_std": 1.788854381999832,
+        "inv_sd_proxy": 1.0458250331675942,
+        "actual_snr_at_sig_2_5": 1.3975424859373684
+      },
+      {
+        "alpha": 1000000000000,
+        "s1_status": "EXACTLY_ESTIMABLE_OVER_Q",
+        "s3_status": "PRACTICALLY_ESTIMABLE_EXACT_CLAIM",
+        "blue_std": 1.7888543819998317,
+        "inv_sd_proxy": 1.0458250331675942,
+        "actual_snr_at_sig_2_5": 1.3975424859373686
+      }
+    ]
+  },
+  "controls": {
+    "estimable_under_rank_deficiency_exact_status": "PRACTICALLY_ESTIMABLE_EXACT_CLAIM",
+    "estimable_under_rank_deficiency_blue_std": 3.6055512754639896,
+    "nonzero_kernel_status": "UNESTIMABLE_EXACT_CLAIM_NULLSPACE_BLINDNESS",
+    "proxy_vs_snr_small": {
+      "proxy": 1,
+      "actual_snr": 0.0001
+    },
+    "proxy_vs_snr_large": {
+      "proxy": 1,
+      "actual_snr": 10000
+    },
+    "numerical_eclipse": {
+      "s1_status": "EXACTLY_ESTIMABLE_OVER_Q",
+      "s2_status": "NUMERICALLY_RANK_ECLIPSED_DESPITE_EXACT_Q_ESTIMABILITY",
+      "s3_status": "PRACTICALLY_UNRECOVERABLE_NUMERICALLY_ECLIPSED"
+    },
+    "invalid_cov_status": "INVALID_NOISE_COVARIANCE",
+    "undeclared_noise_status": "UNDECLARED_NOISE_MODEL"
+  },
+  "preregistered_hypothesis_checks": {
+    "H1A_1_all_claim02_eps_exact_outside_Q_and_unbounded_exact": true,
+    "H1A_2_small_coeff_masking_flagged_at_le_1e9": true,
+    "H1A_3_unit_scale_invariance_within_1e11": true,
+    "H1A_4_proxy_invariant_while_actual_snr_scales_1e8x": true,
+    "H1A_5_numerical_eclipse_distinguished_from_algebraic_unestimability": true,
+    "H1A_6_negative_controls_fail_closed": true
+  },
+  "all_preregistered_checks_passed": true
+}

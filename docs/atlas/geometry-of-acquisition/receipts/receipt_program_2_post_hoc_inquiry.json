@@ -1,0 +1,333 @@
+{
+  "schema": "td613.acquisition-geometry.program2-post-hoc-inquiry/v1",
+  "epistemic_tag": "POST_HOC_EXPLORATORY_INQUIRY",
+  "module_schema": "td613.acquisition-geometry.exploratory/v0.5",
+  "module_sha256": "12118caf04d316e237d2d295aabeeea4c12519324d1a8ed5ceb5e1220cc49a13",
+  "executed_at": "2026-12-07T02:14:06.120Z",
+  "authority": {
+    "preregistered_program_2_modified": false,
+    "premature_unified_framework_claimed": false,
+    "permanent_instrument_identity_claimed": false,
+    "empirical_replication_credit": 0,
+    "human_closure_required": true
+  },
+  "hp2c_1_post_hoc_diagnosis_and_repaired_witness": {
+    "diagnosis": "In frozen Program 2, B1=[0,1,1,0]+B2=[0,0,1,0] yielded singular-value ratio phi^2=(3+sqrt(5))/2=2.618034 > sqrt(3)=1.732051 for C1+C2, allowing h2 to escape bait B cleanly. Frozen HP2C_1=false stands untouched.",
+    "post_hoc_repaired_h1_h2_h3_separation": {
+      "h1": {
+        "lookahead_horizon": 1,
+        "sequence": [
+          "A1_h1_bait",
+          "A2_trap",
+          "A3_end"
+        ],
+        "steps_executed": 3,
+        "total_cost": 3,
+        "terminal_rank": 4,
+        "terminal_kappa_eff": 400.0025,
+        "max_intermediate_kappa_eff": 400.0025,
+        "kappa_trajectory": [
+          1,
+          400.0025,
+          400.0025
+        ],
+        "rank_trajectory": [
+          2,
+          3,
+          4
+        ]
+      },
+      "h2": {
+        "lookahead_horizon": 2,
+        "sequence": [
+          "B1_h2_bait",
+          "B2_h2_step2",
+          "B3_h2_trap"
+        ],
+        "steps_executed": 3,
+        "total_cost": 3,
+        "terminal_rank": 3,
+        "terminal_kappa_eff": 2.000006,
+        "max_intermediate_kappa_eff": 2.000006,
+        "kappa_trajectory": [
+          1.414214,
+          1.414214,
+          2.000006
+        ],
+        "rank_trajectory": [
+          2,
+          3,
+          3
+        ]
+      },
+      "h3": {
+        "lookahead_horizon": 3,
+        "sequence": [
+          "C1_h3_patient",
+          "C2_h3_step2",
+          "C3_h3_clean"
+        ],
+        "steps_executed": 3,
+        "total_cost": 3,
+        "terminal_rank": 4,
+        "terminal_kappa_eff": 2,
+        "max_intermediate_kappa_eff": 2,
+        "kappa_trajectory": [
+          2,
+          2,
+          2
+        ],
+        "rank_trajectory": [
+          2,
+          3,
+          4
+        ]
+      }
+    }
+  },
+  "four_fold_irreducibility_counterexamples": {
+    "rank_lift_without_claim_capacity": {
+      "baseline_rank": 1,
+      "after_orthogonal_rank_lift_status": "UNESTIMABLE_EXACT_CLAIM_VERIFIED_NULLSPACE_EXPOSURE",
+      "after_claim_aligned_step_status": "PRACTICALLY_ESTIMABLE_EXACT_CLAIM_CERTIFIED"
+    },
+    "zero_rank_redundancy_activating_gluing_adequacy": {
+      "rank_gain": 0,
+      "residual_df_after": 1,
+      "gluing_status": "STATISTICALLY_INCOMPATIBLE_WITH_GLOBAL_MODEL"
+    },
+    "non_monotonic_conditioning_across_loop_twist": [
+      {
+        "theta_rad": 1.5707963267948966,
+        "partial_rank": 3,
+        "partial_kappa_eff": 4.0489,
+        "anchored_rank": 3,
+        "anchored_kappa_eff": 1.618
+      },
+      {
+        "theta_rad": 0.7853981633974483,
+        "partial_rank": 3,
+        "partial_kappa_eff": 16.2631,
+        "anchored_rank": 3,
+        "anchored_kappa_eff": 1.4334
+      },
+      {
+        "theta_rad": 0.2,
+        "partial_rank": 3,
+        "partial_kappa_eff": 259.0851,
+        "anchored_rank": 3,
+        "anchored_kappa_eff": 5.0352
+      },
+      {
+        "theta_rad": 0.05,
+        "partial_rank": 3,
+        "partial_kappa_eff": 4156.1905,
+        "anchored_rank": 3,
+        "anchored_kappa_eff": 20.0088
+      },
+      {
+        "theta_rad": 0.01,
+        "partial_rank": 3,
+        "partial_kappa_eff": 103922.3164,
+        "anchored_rank": 3,
+        "anchored_kappa_eff": 100.0017
+      },
+      {
+        "theta_rad": 0.001,
+        "partial_rank": 3,
+        "partial_kappa_eff": 10392304.1129,
+        "anchored_rank": 3,
+        "anchored_kappa_eff": 1000.0002
+      },
+      {
+        "theta_rad": 0.0005,
+        "partial_rank": 3,
+        "partial_kappa_eff": 41569218.6396,
+        "anchored_rank": 3,
+        "anchored_kappa_eff": 2000.0001
+      }
+    ]
+  },
+  "wishart_shrinkage_vs_regret_frontier": [
+    {
+      "true_rho": 0,
+      "sample_size_K": 5,
+      "policies": {
+        "lambda_0": {
+          "oracle_selection_rate": 0.6925,
+          "empirical_rmse": 1.51133
+        },
+        "lambda_0.5": {
+          "oracle_selection_rate": 0.8975,
+          "empirical_rmse": 1.44828
+        },
+        "lambda_1": {
+          "oracle_selection_rate": 1,
+          "empirical_rmse": 1.40809
+        }
+      }
+    },
+    {
+      "true_rho": 0,
+      "sample_size_K": 10,
+      "policies": {
+        "lambda_0": {
+          "oracle_selection_rate": 0.86,
+          "empirical_rmse": 1.44884
+        },
+        "lambda_0.5": {
+          "oracle_selection_rate": 0.995,
+          "empirical_rmse": 1.41315
+        },
+        "lambda_1": {
+          "oracle_selection_rate": 1,
+          "empirical_rmse": 1.41454
+        }
+      }
+    },
+    {
+      "true_rho": 0,
+      "sample_size_K": 20,
+      "policies": {
+        "lambda_0": {
+          "oracle_selection_rate": 0.945,
+          "empirical_rmse": 1.4326
+        },
+        "lambda_0.5": {
+          "oracle_selection_rate": 0.9975,
+          "empirical_rmse": 1.42429
+        },
+        "lambda_1": {
+          "oracle_selection_rate": 1,
+          "empirical_rmse": 1.42498
+        }
+      }
+    },
+    {
+      "true_rho": 0,
+      "sample_size_K": 50,
+      "policies": {
+        "lambda_0": {
+          "oracle_selection_rate": 1,
+          "empirical_rmse": 1.40376
+        },
+        "lambda_0.5": {
+          "oracle_selection_rate": 1,
+          "empirical_rmse": 1.40376
+        },
+        "lambda_1": {
+          "oracle_selection_rate": 1,
+          "empirical_rmse": 1.40376
+        }
+      }
+    },
+    {
+      "true_rho": 0,
+      "sample_size_K": 200,
+      "policies": {
+        "lambda_0": {
+          "oracle_selection_rate": 1,
+          "empirical_rmse": 1.49226
+        },
+        "lambda_0.5": {
+          "oracle_selection_rate": 1,
+          "empirical_rmse": 1.49226
+        },
+        "lambda_1": {
+          "oracle_selection_rate": 1,
+          "empirical_rmse": 1.49226
+        }
+      }
+    },
+    {
+      "true_rho": 0.9,
+      "sample_size_K": 5,
+      "policies": {
+        "lambda_0": {
+          "oracle_selection_rate": 0.96,
+          "empirical_rmse": 1.14105
+        },
+        "lambda_0.5": {
+          "oracle_selection_rate": 0.3575,
+          "empirical_rmse": 1.32629
+        },
+        "lambda_1": {
+          "oracle_selection_rate": 0,
+          "empirical_rmse": 1.45517
+        }
+      }
+    },
+    {
+      "true_rho": 0.9,
+      "sample_size_K": 10,
+      "policies": {
+        "lambda_0": {
+          "oracle_selection_rate": 0.9925,
+          "empirical_rmse": 1.11895
+        },
+        "lambda_0.5": {
+          "oracle_selection_rate": 0.2125,
+          "empirical_rmse": 1.421
+        },
+        "lambda_1": {
+          "oracle_selection_rate": 0,
+          "empirical_rmse": 1.48415
+        }
+      }
+    },
+    {
+      "true_rho": 0.9,
+      "sample_size_K": 20,
+      "policies": {
+        "lambda_0": {
+          "oracle_selection_rate": 1,
+          "empirical_rmse": 1.10036
+        },
+        "lambda_0.5": {
+          "oracle_selection_rate": 0.135,
+          "empirical_rmse": 1.36584
+        },
+        "lambda_1": {
+          "oracle_selection_rate": 0,
+          "empirical_rmse": 1.41961
+        }
+      }
+    },
+    {
+      "true_rho": 0.9,
+      "sample_size_K": 50,
+      "policies": {
+        "lambda_0": {
+          "oracle_selection_rate": 1,
+          "empirical_rmse": 1.11403
+        },
+        "lambda_0.5": {
+          "oracle_selection_rate": 0.055,
+          "empirical_rmse": 1.41121
+        },
+        "lambda_1": {
+          "oracle_selection_rate": 0,
+          "empirical_rmse": 1.41709
+        }
+      }
+    },
+    {
+      "true_rho": 0.9,
+      "sample_size_K": 200,
+      "policies": {
+        "lambda_0": {
+          "oracle_selection_rate": 1,
+          "empirical_rmse": 1.06188
+        },
+        "lambda_0.5": {
+          "oracle_selection_rate": 0,
+          "empirical_rmse": 1.35861
+        },
+        "lambda_1": {
+          "oracle_selection_rate": 0,
+          "empirical_rmse": 1.35861
+        }
+      }
+    }
+  ]
+}

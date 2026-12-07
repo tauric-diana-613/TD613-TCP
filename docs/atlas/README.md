@@ -36,6 +36,11 @@
   - Explicit RCA-01 case study separating conceptual reparameterization from prospective empirical discovery.
 - **Firebreak:** Strictly firewalled from Experiment B; empirical replication credit: 0 (`SHARED_ACQUISITION != INDEPENDENT_REPLICATION`).
 
+### 3. [Geometry of Acquisition & Wild Field Atlas Accession](geometry-of-acquisition/README.md)
+- **Subtitle:** *Independent Mathematical Excursion (`v0.1–v0.7`), Immutable Wild Field Atlas (`WILD-FIELD-ATLAS-V1.0-POST-V07-REST`), Historical Standalone Antecedent (`TD613_Atlas.html`), and Vixen / Dollhouse Developmental Reentry Staging*
+- **Machine-Readable Discovery:** [`geometry-of-acquisition/RESEARCH_INDEX.json`](geometry-of-acquisition/RESEARCH_INDEX.json) · [`geometry-of-acquisition/PROVENANCE_MANIFEST.json`](geometry-of-acquisition/PROVENANCE_MANIFEST.json) · [`geometry-of-acquisition/transition/CONTINUATION_INDEX.json`](geometry-of-acquisition/transition/CONTINUATION_INDEX.json)
+- **Selective Hydration & Custody Firebreak:** Source custody and independent offline recoverability ONLY — never auto-injected into default Dollhouse skill contexts; `RESEARCH CUSTODY ≠ RUNTIME INHERITANCE`; `CANONICAL STORAGE ≠ CANONICAL MATHEMATICAL PROMOTION`; `SOURCE RECOVERABILITY ≠ NATIVE SKILL INSTALLATION`; empirical replication credit: `0`.
+
 ---
 
 **Tauric Diana · Khona‌lit-po · Sealed ⟐ · 𝄐**

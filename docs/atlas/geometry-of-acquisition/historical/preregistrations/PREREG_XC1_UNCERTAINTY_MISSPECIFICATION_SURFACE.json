@@ -1,0 +1,49 @@
+{
+  "schema": "td613.dome-world.preregistration/v1",
+  "preregistration_id": "PREREG_XC1_UNCERTAINTY_MISSPECIFICATION_SURFACE",
+  "frozen_at": "2026-12-06T20:24:30-05:00",
+  "territory": "Geometry of Acquisition — Claim, Relation & Sequential Observation",
+  "status": "FROZEN_BEFORE_EXECUTION",
+  "pre_execution_digests": {
+    "exploratory_module_v04": "80e2216bcd56fb55e4adaf233f025dc65c07251ec341b9469f6c1412aca49a3f",
+    "harness_run_companion_xc1": "01227409cc88930fc55f58819b7ed7f38ac60961606da2202fb4123a1ee2f3bc"
+  },
+  "preserved_historical_witnesses_separate": {
+    "v01_matched_rho09_rmse_reduction_pct": 23.3,
+    "v02_matched_rho09_rmse_reduction_pct": 22.0,
+    "conflation_prohibited": true
+  },
+  "parameters": {
+    "draws_per_cell_crn": 500,
+    "base_seed_family_1": 20261206,
+    "base_seed_family_2": 20269125,
+    "family_1_equicorrelated_2d": {
+      "M0": [[1, 0]],
+      "candidates": [[0, 1], [1, 1], [-1, 1]],
+      "x_true": [2.0, -1.5],
+      "rho_grid": [-0.8, -0.4, 0.0, 0.4, 0.8, 0.9],
+      "total_cells": 36
+    },
+    "family_2_heteroscedastic_ar1_3d": {
+      "M0": [[1, 0, 0], [0, 1, 0]],
+      "candidates": [[0, 0, 1], [0.5, 0.8, 1], [-0.5, -0.8, 1]],
+      "x_true": [1.5, -1.0, 2.0],
+      "rho_grid": [-0.6, 0.0, 0.6, 0.85],
+      "var_ratio_true_grid": [1.0, 4.0],
+      "total_cells": 48
+    }
+  },
+  "preregistered_hypotheses": [
+    "HXC1_1: Matched high-correlation diagonal cells (rho_true = rho_assumed, |rho| >= 0.8) classify FAVORABLE with paired CRN significance > 2 SE.",
+    "HXC1_2: Opposite-sign high-magnitude misspecification cells (rho_true * rho_assumed <= -0.64) classify UNFAVORABLE.",
+    "HXC1_3: Exact identity cell (rho_true = 0, rho_assumed = 0) yields exact zero RMSE delta (INDIFFERENT).",
+    "HXC1_4: Selection-only and estimator-only CRN decompositions reveal non-trivial distinct contributions across the two covariance families.",
+    "HXC1_5: Both FAVORABLE and UNFAVORABLE regions occur in the independent 3D heteroscedastic AR(1) family."
+  ],
+  "authority_boundary": {
+    "exploratory_research_outside_canonical_aperture": true,
+    "empirical_replication_credit": 0,
+    "promotion_authority": false,
+    "human_closure_required": true
+  }
+}

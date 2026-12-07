@@ -1,0 +1,110 @@
+{
+  "schema": "td613.acquisition-geometry.v05-counterexamples-reproduction-receipt/v1",
+  "reproduced_at": "2026-12-07T02:39:03.445Z",
+  "module_under_audit_schema": "td613.acquisition-geometry.exploratory/v0.5",
+  "preserved_historical_digests": {
+    "v01": "59c70b27caafbf96602289d5116978c98b851c414660fd749a0229288ac37e1c",
+    "v02": "1937ddf99b1236f0f13f23896071650b0c9e5b2b67eb5930c30cf07fc98e2cbd",
+    "v03": "75cf045520ccd54c7b1db9a7dc68dd4fd839a8b8f9c89dbd72ee9034d1a52519",
+    "v04": "80e2216bcd56fb55e4adaf233f025dc65c07251ec341b9469f6c1412aca49a3f",
+    "v05": "12118caf04d316e237d2d295aabeeea4c12519324d1a8ed5ceb5e1220cc49a13"
+  },
+  "all_v01_to_v05_digests_verified_untouched": true,
+  "CLAIM_04_reproduction_on_v05": {
+    "input": {
+      "M": [
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1e-13
+        ]
+      ],
+      "c": [
+        0,
+        1
+      ],
+      "noise_model": "UNIT_ISOTROPIC"
+    },
+    "exact_mathematical_truth": {
+      "invertible_over_Q": true,
+      "exact_algebraic_nullspace_component": 0,
+      "exact_unit_isotropic_blue_variance_Q": "200000000000000000000000000",
+      "exact_unit_isotropic_blue_sd": 14142135623730.951
+    },
+    "observed_v05_stratum_1_status": "EXACTLY_ESTIMABLE_OVER_Q",
+    "observed_v05_stratum_2_status": "NUMERICALLY_RANK_ECLIPSED_DESPITE_EXACT_Q_ESTIMABILITY",
+    "observed_v05_stratum_3_status": "PRACTICALLY_UNRECOVERABLE_NUMERICALLY_ECLIPSED",
+    "observed_v05_erroneous_nullspace_norm": 1,
+    "observed_v05_erroneous_worst_case_error": {
+      "__math_scalar": true,
+      "codec": "td613.acquisition-geometry.math-scalar/v1",
+      "kind": "UNBOUNDED_POSITIVE_INFINITY",
+      "sign": "+",
+      "reason": "Arbitrary nullspace perturbation drives |c^T(x_hat - x)| -> +Infinity."
+    },
+    "reproduces_claim_04_defect": true
+  },
+  "XC_03_reproduction_on_v05": {
+    "input": {
+      "M0": [
+        [
+          1,
+          0
+        ]
+      ],
+      "candidateRows": [
+        [
+          2,
+          0
+        ]
+      ],
+      "candidateLabels": [
+        "repeat"
+      ],
+      "rhoGrid": [
+        0
+      ]
+    },
+    "observed_v05_post_json": {
+      "rho_grid": [
+        0
+      ],
+      "candidate_profiles": [
+        {
+          "index": 0,
+          "label": "repeat",
+          "worst_case_true_cov_rmse": null,
+          "worst_case_rmse_regret_matched_gls": null,
+          "worst_case_rmse_regret_ols": null
+        }
+      ],
+      "minimax_risk_pick": {
+        "index": 0,
+        "label": "repeat",
+        "worst_case_true_cov_rmse": null,
+        "worst_case_rmse_regret_matched_gls": null,
+        "worst_case_rmse_regret_ols": null
+      },
+      "minimax_regret_pick": {
+        "index": 0,
+        "label": "repeat",
+        "worst_case_true_cov_rmse": null,
+        "worst_case_rmse_regret_matched_gls": null,
+        "worst_case_rmse_regret_ols": null
+      },
+      "abstain_under_ambiguity": false,
+      "oracle_schedule": [
+        {
+          "rho": 0,
+          "bestIdx": 0,
+          "bestLabel": "repeat",
+          "oracle_rmse": null
+        }
+      ]
+    },
+    "reproduces_xc_03_defect": true
+  }
+}

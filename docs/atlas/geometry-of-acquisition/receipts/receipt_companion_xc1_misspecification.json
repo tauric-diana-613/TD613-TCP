@@ -1,0 +1,3172 @@
+{
+  "schema": "td613.acquisition-geometry.companion-xc1-receipt/v1",
+  "preregistration_id": "PREREG_XC1_UNCERTAINTY_MISSPECIFICATION_SURFACE",
+  "module_schema": "td613.acquisition-geometry.exploratory/v0.4",
+  "module_sha256": "80e2216bcd56fb55e4adaf233f025dc65c07251ec341b9469f6c1412aca49a3f",
+  "harness_sha256": "01227409cc88930fc55f58819b7ed7f38ac60961606da2202fb4123a1ee2f3bc",
+  "executed_at": "2026-12-07T01:25:27.145Z",
+  "crn_draws_per_cell": 500,
+  "base_seed": 20261206,
+  "historical_witnesses_preserved_separately": {
+    "v01_matched_rho09_rmse_reduction_pct": 23.3,
+    "v02_matched_rho09_rmse_reduction_pct": 22,
+    "note": "Historical exploratory witnesses preserved strictly outside fresh XC1 surface; never merged or replaced."
+  },
+  "authority": {
+    "exploratory_only": true,
+    "canonical_aperture_modified": false,
+    "empirical_replication_credit": 0,
+    "promotion_authority": false,
+    "human_closure_required": true
+  },
+  "family_1_equicorrelated_2d": {
+    "total_cells": 36,
+    "region_counts": {
+      "FAVORABLE": 5,
+      "INDIFFERENT": 18,
+      "UNFAVORABLE": 11,
+      "UNRESOLVED_WITHIN_MC_UNCERTAINTY": 2
+    },
+    "cells": [
+      {
+        "rho_true": -0.8,
+        "rho_assumed": -0.8,
+        "region": "FAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 2,
+          "oracle_cov_idx": 2,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": true
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.405956,
+          "assumed_select_ols": 1.185742,
+          "unweighted_select_assumed_gls": 1.405956,
+          "assumed_select_assumed_gls": 1.185742,
+          "oracle_select_oracle_gls": 1.185742
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": -0.220214,
+            "pct_change_vs_unweighted": -15.663,
+            "se_rmse_delta": 0.025332
+          },
+          "selection_only_change": {
+            "rmse_delta": -0.220214,
+            "pct_change_vs_unweighted": -15.663,
+            "se_rmse_delta": 0.025332
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "rho_true": -0.8,
+        "rho_assumed": -0.4,
+        "region": "INDIFFERENT",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 0,
+          "oracle_cov_idx": 2,
+          "selection_flipped_vs_unweighted": false,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.405956,
+          "assumed_select_ols": 1.405956,
+          "unweighted_select_assumed_gls": 1.405956,
+          "assumed_select_assumed_gls": 1.405956,
+          "oracle_select_oracle_gls": 1.185742
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "selection_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "rho_true": -0.8,
+        "rho_assumed": 0,
+        "region": "INDIFFERENT",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 0,
+          "oracle_cov_idx": 2,
+          "selection_flipped_vs_unweighted": false,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.405956,
+          "assumed_select_ols": 1.405956,
+          "unweighted_select_assumed_gls": 1.405956,
+          "assumed_select_assumed_gls": 1.405956,
+          "oracle_select_oracle_gls": 1.185742
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "selection_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "rho_true": -0.8,
+        "rho_assumed": 0.4,
+        "region": "INDIFFERENT",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 0,
+          "oracle_cov_idx": 2,
+          "selection_flipped_vs_unweighted": false,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.405956,
+          "assumed_select_ols": 1.405956,
+          "unweighted_select_assumed_gls": 1.405956,
+          "assumed_select_assumed_gls": 1.405956,
+          "oracle_select_oracle_gls": 1.185742
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "selection_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "rho_true": -0.8,
+        "rho_assumed": 0.8,
+        "region": "UNFAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 1,
+          "oracle_cov_idx": 2,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.405956,
+          "assumed_select_ols": 2.133917,
+          "unweighted_select_assumed_gls": 1.405956,
+          "assumed_select_assumed_gls": 2.133917,
+          "oracle_select_oracle_gls": 1.185742
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0.727961,
+            "pct_change_vs_unweighted": 51.777,
+            "se_rmse_delta": 0.050964
+          },
+          "selection_only_change": {
+            "rmse_delta": 0.727961,
+            "pct_change_vs_unweighted": 51.777,
+            "se_rmse_delta": 0.050964
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "rho_true": -0.8,
+        "rho_assumed": 0.9,
+        "region": "UNFAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 1,
+          "oracle_cov_idx": 2,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.405956,
+          "assumed_select_ols": 2.133917,
+          "unweighted_select_assumed_gls": 1.405956,
+          "assumed_select_assumed_gls": 2.133917,
+          "oracle_select_oracle_gls": 1.185742
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0.727961,
+            "pct_change_vs_unweighted": 51.777,
+            "se_rmse_delta": 0.050964
+          },
+          "selection_only_change": {
+            "rmse_delta": 0.727961,
+            "pct_change_vs_unweighted": 51.777,
+            "se_rmse_delta": 0.050964
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "rho_true": -0.4,
+        "rho_assumed": -0.8,
+        "region": "UNFAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 2,
+          "oracle_cov_idx": 0,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.405889,
+          "assumed_select_ols": 1.491535,
+          "unweighted_select_assumed_gls": 1.405889,
+          "assumed_select_assumed_gls": 1.491535,
+          "oracle_select_oracle_gls": 1.405889
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0.085646,
+            "pct_change_vs_unweighted": 6.092,
+            "se_rmse_delta": 0.029022
+          },
+          "selection_only_change": {
+            "rmse_delta": 0.085646,
+            "pct_change_vs_unweighted": 6.092,
+            "se_rmse_delta": 0.029022
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "rho_true": -0.4,
+        "rho_assumed": -0.4,
+        "region": "INDIFFERENT",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 0,
+          "oracle_cov_idx": 0,
+          "selection_flipped_vs_unweighted": false,
+          "selection_matches_oracle": true
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.405889,
+          "assumed_select_ols": 1.405889,
+          "unweighted_select_assumed_gls": 1.405889,
+          "assumed_select_assumed_gls": 1.405889,
+          "oracle_select_oracle_gls": 1.405889
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "selection_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "rho_true": -0.4,
+        "rho_assumed": 0,
+        "region": "INDIFFERENT",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 0,
+          "oracle_cov_idx": 0,
+          "selection_flipped_vs_unweighted": false,
+          "selection_matches_oracle": true
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.405889,
+          "assumed_select_ols": 1.405889,
+          "unweighted_select_assumed_gls": 1.405889,
+          "assumed_select_assumed_gls": 1.405889,
+          "oracle_select_oracle_gls": 1.405889
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "selection_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "rho_true": -0.4,
+        "rho_assumed": 0.4,
+        "region": "INDIFFERENT",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 0,
+          "oracle_cov_idx": 0,
+          "selection_flipped_vs_unweighted": false,
+          "selection_matches_oracle": true
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.405889,
+          "assumed_select_ols": 1.405889,
+          "unweighted_select_assumed_gls": 1.405889,
+          "assumed_select_assumed_gls": 1.405889,
+          "oracle_select_oracle_gls": 1.405889
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "selection_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "rho_true": -0.4,
+        "rho_assumed": 0.8,
+        "region": "UNFAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 1,
+          "oracle_cov_idx": 0,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.405889,
+          "assumed_select_ols": 1.932494,
+          "unweighted_select_assumed_gls": 1.405889,
+          "assumed_select_assumed_gls": 1.932494,
+          "oracle_select_oracle_gls": 1.405889
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0.526605,
+            "pct_change_vs_unweighted": 37.457,
+            "se_rmse_delta": 0.042807
+          },
+          "selection_only_change": {
+            "rmse_delta": 0.526605,
+            "pct_change_vs_unweighted": 37.457,
+            "se_rmse_delta": 0.042807
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "rho_true": -0.4,
+        "rho_assumed": 0.9,
+        "region": "UNFAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 1,
+          "oracle_cov_idx": 0,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.405889,
+          "assumed_select_ols": 1.932494,
+          "unweighted_select_assumed_gls": 1.405889,
+          "assumed_select_assumed_gls": 1.932494,
+          "oracle_select_oracle_gls": 1.405889
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0.526605,
+            "pct_change_vs_unweighted": 37.457,
+            "se_rmse_delta": 0.042807
+          },
+          "selection_only_change": {
+            "rmse_delta": 0.526605,
+            "pct_change_vs_unweighted": 37.457,
+            "se_rmse_delta": 0.042807
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "rho_true": 0,
+        "rho_assumed": -0.8,
+        "region": "UNFAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 2,
+          "oracle_cov_idx": 0,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.411919,
+          "assumed_select_ols": 1.745984,
+          "unweighted_select_assumed_gls": 1.411919,
+          "assumed_select_assumed_gls": 1.745984,
+          "oracle_select_oracle_gls": 1.411919
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0.334066,
+            "pct_change_vs_unweighted": 23.66,
+            "se_rmse_delta": 0.036405
+          },
+          "selection_only_change": {
+            "rmse_delta": 0.334066,
+            "pct_change_vs_unweighted": 23.66,
+            "se_rmse_delta": 0.036405
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "rho_true": 0,
+        "rho_assumed": -0.4,
+        "region": "INDIFFERENT",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 0,
+          "oracle_cov_idx": 0,
+          "selection_flipped_vs_unweighted": false,
+          "selection_matches_oracle": true
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.411919,
+          "assumed_select_ols": 1.411919,
+          "unweighted_select_assumed_gls": 1.411919,
+          "assumed_select_assumed_gls": 1.411919,
+          "oracle_select_oracle_gls": 1.411919
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "selection_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "rho_true": 0,
+        "rho_assumed": 0,
+        "region": "INDIFFERENT",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 0,
+          "oracle_cov_idx": 0,
+          "selection_flipped_vs_unweighted": false,
+          "selection_matches_oracle": true
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.411919,
+          "assumed_select_ols": 1.411919,
+          "unweighted_select_assumed_gls": 1.411919,
+          "assumed_select_assumed_gls": 1.411919,
+          "oracle_select_oracle_gls": 1.411919
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "selection_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "rho_true": 0,
+        "rho_assumed": 0.4,
+        "region": "INDIFFERENT",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 0,
+          "oracle_cov_idx": 0,
+          "selection_flipped_vs_unweighted": false,
+          "selection_matches_oracle": true
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.411919,
+          "assumed_select_ols": 1.411919,
+          "unweighted_select_assumed_gls": 1.411919,
+          "assumed_select_assumed_gls": 1.411919,
+          "oracle_select_oracle_gls": 1.411919
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "selection_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "rho_true": 0,
+        "rho_assumed": 0.8,
+        "region": "UNFAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 1,
+          "oracle_cov_idx": 0,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.411919,
+          "assumed_select_ols": 1.716021,
+          "unweighted_select_assumed_gls": 1.411919,
+          "assumed_select_assumed_gls": 1.716021,
+          "oracle_select_oracle_gls": 1.411919
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0.304103,
+            "pct_change_vs_unweighted": 21.538,
+            "se_rmse_delta": 0.034983
+          },
+          "selection_only_change": {
+            "rmse_delta": 0.304103,
+            "pct_change_vs_unweighted": 21.538,
+            "se_rmse_delta": 0.034983
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "rho_true": 0,
+        "rho_assumed": 0.9,
+        "region": "UNFAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 1,
+          "oracle_cov_idx": 0,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.411919,
+          "assumed_select_ols": 1.716021,
+          "unweighted_select_assumed_gls": 1.411919,
+          "assumed_select_assumed_gls": 1.716021,
+          "oracle_select_oracle_gls": 1.411919
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0.304103,
+            "pct_change_vs_unweighted": 21.538,
+            "se_rmse_delta": 0.034983
+          },
+          "selection_only_change": {
+            "rmse_delta": 0.304103,
+            "pct_change_vs_unweighted": 21.538,
+            "se_rmse_delta": 0.034983
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "rho_true": 0.4,
+        "rho_assumed": -0.8,
+        "region": "UNFAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 2,
+          "oracle_cov_idx": 0,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.419349,
+          "assumed_select_ols": 1.96663,
+          "unweighted_select_assumed_gls": 1.419349,
+          "assumed_select_assumed_gls": 1.96663,
+          "oracle_select_oracle_gls": 1.419349
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0.547281,
+            "pct_change_vs_unweighted": 38.559,
+            "se_rmse_delta": 0.044274
+          },
+          "selection_only_change": {
+            "rmse_delta": 0.547281,
+            "pct_change_vs_unweighted": 38.559,
+            "se_rmse_delta": 0.044274
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "rho_true": 0.4,
+        "rho_assumed": -0.4,
+        "region": "INDIFFERENT",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 0,
+          "oracle_cov_idx": 0,
+          "selection_flipped_vs_unweighted": false,
+          "selection_matches_oracle": true
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.419349,
+          "assumed_select_ols": 1.419349,
+          "unweighted_select_assumed_gls": 1.419349,
+          "assumed_select_assumed_gls": 1.419349,
+          "oracle_select_oracle_gls": 1.419349
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "selection_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "rho_true": 0.4,
+        "rho_assumed": 0,
+        "region": "INDIFFERENT",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 0,
+          "oracle_cov_idx": 0,
+          "selection_flipped_vs_unweighted": false,
+          "selection_matches_oracle": true
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.419349,
+          "assumed_select_ols": 1.419349,
+          "unweighted_select_assumed_gls": 1.419349,
+          "assumed_select_assumed_gls": 1.419349,
+          "oracle_select_oracle_gls": 1.419349
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "selection_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "rho_true": 0.4,
+        "rho_assumed": 0.4,
+        "region": "INDIFFERENT",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 0,
+          "oracle_cov_idx": 0,
+          "selection_flipped_vs_unweighted": false,
+          "selection_matches_oracle": true
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.419349,
+          "assumed_select_ols": 1.419349,
+          "unweighted_select_assumed_gls": 1.419349,
+          "assumed_select_assumed_gls": 1.419349,
+          "oracle_select_oracle_gls": 1.419349
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "selection_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "rho_true": 0.4,
+        "rho_assumed": 0.8,
+        "region": "UNRESOLVED_WITHIN_MC_UNCERTAINTY",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 1,
+          "oracle_cov_idx": 0,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.419349,
+          "assumed_select_ols": 1.472288,
+          "unweighted_select_assumed_gls": 1.419349,
+          "assumed_select_assumed_gls": 1.472288,
+          "oracle_select_oracle_gls": 1.419349
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0.052939,
+            "pct_change_vs_unweighted": 3.73,
+            "se_rmse_delta": 0.028608
+          },
+          "selection_only_change": {
+            "rmse_delta": 0.052939,
+            "pct_change_vs_unweighted": 3.73,
+            "se_rmse_delta": 0.028608
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "rho_true": 0.4,
+        "rho_assumed": 0.9,
+        "region": "UNRESOLVED_WITHIN_MC_UNCERTAINTY",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 1,
+          "oracle_cov_idx": 0,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.419349,
+          "assumed_select_ols": 1.472288,
+          "unweighted_select_assumed_gls": 1.419349,
+          "assumed_select_assumed_gls": 1.472288,
+          "oracle_select_oracle_gls": 1.419349
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0.052939,
+            "pct_change_vs_unweighted": 3.73,
+            "se_rmse_delta": 0.028608
+          },
+          "selection_only_change": {
+            "rmse_delta": 0.052939,
+            "pct_change_vs_unweighted": 3.73,
+            "se_rmse_delta": 0.028608
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "rho_true": 0.8,
+        "rho_assumed": -0.8,
+        "region": "UNFAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 2,
+          "oracle_cov_idx": 1,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.423553,
+          "assumed_select_ols": 2.160008,
+          "unweighted_select_assumed_gls": 1.423553,
+          "assumed_select_assumed_gls": 2.160008,
+          "oracle_select_oracle_gls": 1.180481
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0.736455,
+            "pct_change_vs_unweighted": 51.734,
+            "se_rmse_delta": 0.051821
+          },
+          "selection_only_change": {
+            "rmse_delta": 0.736455,
+            "pct_change_vs_unweighted": 51.734,
+            "se_rmse_delta": 0.051821
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "rho_true": 0.8,
+        "rho_assumed": -0.4,
+        "region": "INDIFFERENT",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 0,
+          "oracle_cov_idx": 1,
+          "selection_flipped_vs_unweighted": false,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.423553,
+          "assumed_select_ols": 1.423553,
+          "unweighted_select_assumed_gls": 1.423553,
+          "assumed_select_assumed_gls": 1.423553,
+          "oracle_select_oracle_gls": 1.180481
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "selection_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "rho_true": 0.8,
+        "rho_assumed": 0,
+        "region": "INDIFFERENT",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 0,
+          "oracle_cov_idx": 1,
+          "selection_flipped_vs_unweighted": false,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.423553,
+          "assumed_select_ols": 1.423553,
+          "unweighted_select_assumed_gls": 1.423553,
+          "assumed_select_assumed_gls": 1.423553,
+          "oracle_select_oracle_gls": 1.180481
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "selection_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "rho_true": 0.8,
+        "rho_assumed": 0.4,
+        "region": "INDIFFERENT",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 0,
+          "oracle_cov_idx": 1,
+          "selection_flipped_vs_unweighted": false,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.423553,
+          "assumed_select_ols": 1.423553,
+          "unweighted_select_assumed_gls": 1.423553,
+          "assumed_select_assumed_gls": 1.423553,
+          "oracle_select_oracle_gls": 1.180481
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "selection_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "rho_true": 0.8,
+        "rho_assumed": 0.8,
+        "region": "FAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 1,
+          "oracle_cov_idx": 1,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": true
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.423553,
+          "assumed_select_ols": 1.180481,
+          "unweighted_select_assumed_gls": 1.423553,
+          "assumed_select_assumed_gls": 1.180481,
+          "oracle_select_oracle_gls": 1.180481
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": -0.243072,
+            "pct_change_vs_unweighted": -17.075,
+            "se_rmse_delta": 0.026489
+          },
+          "selection_only_change": {
+            "rmse_delta": -0.243072,
+            "pct_change_vs_unweighted": -17.075,
+            "se_rmse_delta": 0.026489
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "rho_true": 0.8,
+        "rho_assumed": 0.9,
+        "region": "FAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 1,
+          "oracle_cov_idx": 1,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": true
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.423553,
+          "assumed_select_ols": 1.180481,
+          "unweighted_select_assumed_gls": 1.423553,
+          "assumed_select_assumed_gls": 1.180481,
+          "oracle_select_oracle_gls": 1.180481
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": -0.243072,
+            "pct_change_vs_unweighted": -17.075,
+            "se_rmse_delta": 0.026489
+          },
+          "selection_only_change": {
+            "rmse_delta": -0.243072,
+            "pct_change_vs_unweighted": -17.075,
+            "se_rmse_delta": 0.026489
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "rho_true": 0.9,
+        "rho_assumed": -0.8,
+        "region": "UNFAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 2,
+          "oracle_cov_idx": 1,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.422711,
+          "assumed_select_ols": 2.203484,
+          "unweighted_select_assumed_gls": 1.422711,
+          "assumed_select_assumed_gls": 2.203484,
+          "oracle_select_oracle_gls": 1.095004
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0.780773,
+            "pct_change_vs_unweighted": 54.879,
+            "se_rmse_delta": 0.053612
+          },
+          "selection_only_change": {
+            "rmse_delta": 0.780773,
+            "pct_change_vs_unweighted": 54.879,
+            "se_rmse_delta": 0.053612
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "rho_true": 0.9,
+        "rho_assumed": -0.4,
+        "region": "INDIFFERENT",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 0,
+          "oracle_cov_idx": 1,
+          "selection_flipped_vs_unweighted": false,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.422711,
+          "assumed_select_ols": 1.422711,
+          "unweighted_select_assumed_gls": 1.422711,
+          "assumed_select_assumed_gls": 1.422711,
+          "oracle_select_oracle_gls": 1.095004
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "selection_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "rho_true": 0.9,
+        "rho_assumed": 0,
+        "region": "INDIFFERENT",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 0,
+          "oracle_cov_idx": 1,
+          "selection_flipped_vs_unweighted": false,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.422711,
+          "assumed_select_ols": 1.422711,
+          "unweighted_select_assumed_gls": 1.422711,
+          "assumed_select_assumed_gls": 1.422711,
+          "oracle_select_oracle_gls": 1.095004
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "selection_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "rho_true": 0.9,
+        "rho_assumed": 0.4,
+        "region": "INDIFFERENT",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 0,
+          "oracle_cov_idx": 1,
+          "selection_flipped_vs_unweighted": false,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.422711,
+          "assumed_select_ols": 1.422711,
+          "unweighted_select_assumed_gls": 1.422711,
+          "assumed_select_assumed_gls": 1.422711,
+          "oracle_select_oracle_gls": 1.095004
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "selection_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "rho_true": 0.9,
+        "rho_assumed": 0.8,
+        "region": "FAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 1,
+          "oracle_cov_idx": 1,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": true
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.422711,
+          "assumed_select_ols": 1.095004,
+          "unweighted_select_assumed_gls": 1.422711,
+          "assumed_select_assumed_gls": 1.095004,
+          "oracle_select_oracle_gls": 1.095004
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": -0.327707,
+            "pct_change_vs_unweighted": -23.034,
+            "se_rmse_delta": 0.027078
+          },
+          "selection_only_change": {
+            "rmse_delta": -0.327707,
+            "pct_change_vs_unweighted": -23.034,
+            "se_rmse_delta": 0.027078
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "rho_true": 0.9,
+        "rho_assumed": 0.9,
+        "region": "FAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 1,
+          "oracle_cov_idx": 1,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": true
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.422711,
+          "assumed_select_ols": 1.095004,
+          "unweighted_select_assumed_gls": 1.422711,
+          "assumed_select_assumed_gls": 1.095004,
+          "oracle_select_oracle_gls": 1.095004
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": -0.327707,
+            "pct_change_vs_unweighted": -23.034,
+            "se_rmse_delta": 0.027078
+          },
+          "selection_only_change": {
+            "rmse_delta": -0.327707,
+            "pct_change_vs_unweighted": -23.034,
+            "se_rmse_delta": 0.027078
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      }
+    ]
+  },
+  "family_2_heteroscedastic_ar1_3d": {
+    "total_cells": 48,
+    "region_counts": {
+      "FAVORABLE": 13,
+      "INDIFFERENT": 12,
+      "UNFAVORABLE": 21,
+      "UNRESOLVED_WITHIN_MC_UNCERTAINTY": 2
+    },
+    "cells": [
+      {
+        "var_ratio_true": 1,
+        "var_ratio_assumed": 1,
+        "rho_true": -0.6,
+        "rho_assumed": -0.6,
+        "region": "FAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 2,
+          "oracle_cov_idx": 2,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": true
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.759228,
+          "assumed_select_ols": 1.693336,
+          "unweighted_select_assumed_gls": 1.759228,
+          "assumed_select_assumed_gls": 1.693336,
+          "oracle_select_oracle_gls": 1.693336
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": -0.065892,
+            "pct_change_vs_unweighted": -3.746,
+            "se_rmse_delta": 0.014585
+          },
+          "selection_only_change": {
+            "rmse_delta": -0.065892,
+            "pct_change_vs_unweighted": -3.746,
+            "se_rmse_delta": 0.014585
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "var_ratio_true": 1,
+        "var_ratio_assumed": 1,
+        "rho_true": -0.6,
+        "rho_assumed": 0,
+        "region": "INDIFFERENT",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 0,
+          "oracle_cov_idx": 2,
+          "selection_flipped_vs_unweighted": false,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.759228,
+          "assumed_select_ols": 1.759228,
+          "unweighted_select_assumed_gls": 1.759228,
+          "assumed_select_assumed_gls": 1.759228,
+          "oracle_select_oracle_gls": 1.693336
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "selection_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "var_ratio_true": 1,
+        "var_ratio_assumed": 1,
+        "rho_true": -0.6,
+        "rho_assumed": 0.6,
+        "region": "UNFAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 1,
+          "oracle_cov_idx": 2,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.759228,
+          "assumed_select_ols": 2.036138,
+          "unweighted_select_assumed_gls": 1.759228,
+          "assumed_select_assumed_gls": 2.036138,
+          "oracle_select_oracle_gls": 1.693336
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0.276909,
+            "pct_change_vs_unweighted": 15.74,
+            "se_rmse_delta": 0.021108
+          },
+          "selection_only_change": {
+            "rmse_delta": 0.276909,
+            "pct_change_vs_unweighted": 15.74,
+            "se_rmse_delta": 0.021108
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "var_ratio_true": 1,
+        "var_ratio_assumed": 1,
+        "rho_true": -0.6,
+        "rho_assumed": 0.85,
+        "region": "UNFAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 1,
+          "oracle_cov_idx": 2,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.759228,
+          "assumed_select_ols": 2.036138,
+          "unweighted_select_assumed_gls": 1.759228,
+          "assumed_select_assumed_gls": 2.036138,
+          "oracle_select_oracle_gls": 1.693336
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0.276909,
+            "pct_change_vs_unweighted": 15.74,
+            "se_rmse_delta": 0.021108
+          },
+          "selection_only_change": {
+            "rmse_delta": 0.276909,
+            "pct_change_vs_unweighted": 15.74,
+            "se_rmse_delta": 0.021108
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "var_ratio_true": 1,
+        "var_ratio_assumed": 1,
+        "rho_true": 0,
+        "rho_assumed": -0.6,
+        "region": "UNFAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 2,
+          "oracle_cov_idx": 0,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.745212,
+          "assumed_select_ols": 1.965426,
+          "unweighted_select_assumed_gls": 1.745212,
+          "assumed_select_assumed_gls": 1.965426,
+          "oracle_select_oracle_gls": 1.745212
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0.220214,
+            "pct_change_vs_unweighted": 12.618,
+            "se_rmse_delta": 0.025353
+          },
+          "selection_only_change": {
+            "rmse_delta": 0.220214,
+            "pct_change_vs_unweighted": 12.618,
+            "se_rmse_delta": 0.025353
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "var_ratio_true": 1,
+        "var_ratio_assumed": 1,
+        "rho_true": 0,
+        "rho_assumed": 0,
+        "region": "INDIFFERENT",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 0,
+          "oracle_cov_idx": 0,
+          "selection_flipped_vs_unweighted": false,
+          "selection_matches_oracle": true
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.745212,
+          "assumed_select_ols": 1.745212,
+          "unweighted_select_assumed_gls": 1.745212,
+          "assumed_select_assumed_gls": 1.745212,
+          "oracle_select_oracle_gls": 1.745212
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "selection_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "var_ratio_true": 1,
+        "var_ratio_assumed": 1,
+        "rho_true": 0,
+        "rho_assumed": 0.6,
+        "region": "UNFAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 1,
+          "oracle_cov_idx": 0,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.745212,
+          "assumed_select_ols": 1.968868,
+          "unweighted_select_assumed_gls": 1.745212,
+          "assumed_select_assumed_gls": 1.968868,
+          "oracle_select_oracle_gls": 1.745212
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0.223656,
+            "pct_change_vs_unweighted": 12.815,
+            "se_rmse_delta": 0.026335
+          },
+          "selection_only_change": {
+            "rmse_delta": 0.223656,
+            "pct_change_vs_unweighted": 12.815,
+            "se_rmse_delta": 0.026335
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "var_ratio_true": 1,
+        "var_ratio_assumed": 1,
+        "rho_true": 0,
+        "rho_assumed": 0.85,
+        "region": "UNFAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 1,
+          "oracle_cov_idx": 0,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.745212,
+          "assumed_select_ols": 1.968868,
+          "unweighted_select_assumed_gls": 1.745212,
+          "assumed_select_assumed_gls": 1.968868,
+          "oracle_select_oracle_gls": 1.745212
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0.223656,
+            "pct_change_vs_unweighted": 12.815,
+            "se_rmse_delta": 0.026335
+          },
+          "selection_only_change": {
+            "rmse_delta": 0.223656,
+            "pct_change_vs_unweighted": 12.815,
+            "se_rmse_delta": 0.026335
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "var_ratio_true": 1,
+        "var_ratio_assumed": 1,
+        "rho_true": 0.6,
+        "rho_assumed": -0.6,
+        "region": "UNFAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 2,
+          "oracle_cov_idx": 1,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.700957,
+          "assumed_select_ols": 2.304171,
+          "unweighted_select_assumed_gls": 1.700957,
+          "assumed_select_assumed_gls": 2.304171,
+          "oracle_select_oracle_gls": 1.719471
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0.603214,
+            "pct_change_vs_unweighted": 35.463,
+            "se_rmse_delta": 0.04422
+          },
+          "selection_only_change": {
+            "rmse_delta": 0.603214,
+            "pct_change_vs_unweighted": 35.463,
+            "se_rmse_delta": 0.04422
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "var_ratio_true": 1,
+        "var_ratio_assumed": 1,
+        "rho_true": 0.6,
+        "rho_assumed": 0,
+        "region": "INDIFFERENT",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 0,
+          "oracle_cov_idx": 1,
+          "selection_flipped_vs_unweighted": false,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.700957,
+          "assumed_select_ols": 1.700957,
+          "unweighted_select_assumed_gls": 1.700957,
+          "assumed_select_assumed_gls": 1.700957,
+          "oracle_select_oracle_gls": 1.719471
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "selection_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "var_ratio_true": 1,
+        "var_ratio_assumed": 1,
+        "rho_true": 0.6,
+        "rho_assumed": 0.6,
+        "region": "UNRESOLVED_WITHIN_MC_UNCERTAINTY",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 1,
+          "oracle_cov_idx": 1,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": true
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.700957,
+          "assumed_select_ols": 1.719471,
+          "unweighted_select_assumed_gls": 1.700957,
+          "assumed_select_assumed_gls": 1.719471,
+          "oracle_select_oracle_gls": 1.719471
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0.018514,
+            "pct_change_vs_unweighted": 1.088,
+            "se_rmse_delta": 0.023625
+          },
+          "selection_only_change": {
+            "rmse_delta": 0.018514,
+            "pct_change_vs_unweighted": 1.088,
+            "se_rmse_delta": 0.023625
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "var_ratio_true": 1,
+        "var_ratio_assumed": 1,
+        "rho_true": 0.6,
+        "rho_assumed": 0.85,
+        "region": "UNRESOLVED_WITHIN_MC_UNCERTAINTY",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 1,
+          "oracle_cov_idx": 1,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": true
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.700957,
+          "assumed_select_ols": 1.719471,
+          "unweighted_select_assumed_gls": 1.700957,
+          "assumed_select_assumed_gls": 1.719471,
+          "oracle_select_oracle_gls": 1.719471
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0.018514,
+            "pct_change_vs_unweighted": 1.088,
+            "se_rmse_delta": 0.023625
+          },
+          "selection_only_change": {
+            "rmse_delta": 0.018514,
+            "pct_change_vs_unweighted": 1.088,
+            "se_rmse_delta": 0.023625
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "var_ratio_true": 1,
+        "var_ratio_assumed": 1,
+        "rho_true": 0.85,
+        "rho_assumed": -0.6,
+        "region": "UNFAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 2,
+          "oracle_cov_idx": 1,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.677413,
+          "assumed_select_ols": 2.477099,
+          "unweighted_select_assumed_gls": 1.677413,
+          "assumed_select_assumed_gls": 2.477099,
+          "oracle_select_oracle_gls": 1.541019
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0.799686,
+            "pct_change_vs_unweighted": 47.674,
+            "se_rmse_delta": 0.055072
+          },
+          "selection_only_change": {
+            "rmse_delta": 0.799686,
+            "pct_change_vs_unweighted": 47.674,
+            "se_rmse_delta": 0.055072
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "var_ratio_true": 1,
+        "var_ratio_assumed": 1,
+        "rho_true": 0.85,
+        "rho_assumed": 0,
+        "region": "INDIFFERENT",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 0,
+          "oracle_cov_idx": 1,
+          "selection_flipped_vs_unweighted": false,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.677413,
+          "assumed_select_ols": 1.677413,
+          "unweighted_select_assumed_gls": 1.677413,
+          "assumed_select_assumed_gls": 1.677413,
+          "oracle_select_oracle_gls": 1.541019
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "selection_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "var_ratio_true": 1,
+        "var_ratio_assumed": 1,
+        "rho_true": 0.85,
+        "rho_assumed": 0.6,
+        "region": "FAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 1,
+          "oracle_cov_idx": 1,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": true
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.677413,
+          "assumed_select_ols": 1.541019,
+          "unweighted_select_assumed_gls": 1.677413,
+          "assumed_select_assumed_gls": 1.541019,
+          "oracle_select_oracle_gls": 1.541019
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": -0.136394,
+            "pct_change_vs_unweighted": -8.131,
+            "se_rmse_delta": 0.020345
+          },
+          "selection_only_change": {
+            "rmse_delta": -0.136394,
+            "pct_change_vs_unweighted": -8.131,
+            "se_rmse_delta": 0.020345
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "var_ratio_true": 1,
+        "var_ratio_assumed": 1,
+        "rho_true": 0.85,
+        "rho_assumed": 0.85,
+        "region": "FAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 1,
+          "oracle_cov_idx": 1,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": true
+        },
+        "rmse": {
+          "unweighted_select_ols": 1.677413,
+          "assumed_select_ols": 1.541019,
+          "unweighted_select_assumed_gls": 1.677413,
+          "assumed_select_assumed_gls": 1.541019,
+          "oracle_select_oracle_gls": 1.541019
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": -0.136394,
+            "pct_change_vs_unweighted": -8.131,
+            "se_rmse_delta": 0.020345
+          },
+          "selection_only_change": {
+            "rmse_delta": -0.136394,
+            "pct_change_vs_unweighted": -8.131,
+            "se_rmse_delta": 0.020345
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "var_ratio_true": 4,
+        "var_ratio_assumed": 1,
+        "rho_true": -0.6,
+        "rho_assumed": -0.6,
+        "region": "FAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 2,
+          "oracle_cov_idx": 2,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": true
+        },
+        "rmse": {
+          "unweighted_select_ols": 2.712351,
+          "assumed_select_ols": 2.473825,
+          "unweighted_select_assumed_gls": 2.712351,
+          "assumed_select_assumed_gls": 2.473825,
+          "oracle_select_oracle_gls": 2.473825
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": -0.238526,
+            "pct_change_vs_unweighted": -8.794,
+            "se_rmse_delta": 0.030019
+          },
+          "selection_only_change": {
+            "rmse_delta": -0.238526,
+            "pct_change_vs_unweighted": -8.794,
+            "se_rmse_delta": 0.030019
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "var_ratio_true": 4,
+        "var_ratio_assumed": 4,
+        "rho_true": -0.6,
+        "rho_assumed": -0.6,
+        "region": "FAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 2,
+          "oracle_cov_idx": 2,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": true
+        },
+        "rmse": {
+          "unweighted_select_ols": 2.712351,
+          "assumed_select_ols": 2.473825,
+          "unweighted_select_assumed_gls": 2.712351,
+          "assumed_select_assumed_gls": 2.473825,
+          "oracle_select_oracle_gls": 2.473825
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": -0.238526,
+            "pct_change_vs_unweighted": -8.794,
+            "se_rmse_delta": 0.030019
+          },
+          "selection_only_change": {
+            "rmse_delta": -0.238526,
+            "pct_change_vs_unweighted": -8.794,
+            "se_rmse_delta": 0.030019
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "var_ratio_true": 4,
+        "var_ratio_assumed": 1,
+        "rho_true": -0.6,
+        "rho_assumed": 0,
+        "region": "INDIFFERENT",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 0,
+          "oracle_cov_idx": 2,
+          "selection_flipped_vs_unweighted": false,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 2.712351,
+          "assumed_select_ols": 2.712351,
+          "unweighted_select_assumed_gls": 2.712351,
+          "assumed_select_assumed_gls": 2.712351,
+          "oracle_select_oracle_gls": 2.473825
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "selection_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "var_ratio_true": 4,
+        "var_ratio_assumed": 4,
+        "rho_true": -0.6,
+        "rho_assumed": 0,
+        "region": "INDIFFERENT",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 0,
+          "oracle_cov_idx": 2,
+          "selection_flipped_vs_unweighted": false,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 2.712351,
+          "assumed_select_ols": 2.712351,
+          "unweighted_select_assumed_gls": 2.712351,
+          "assumed_select_assumed_gls": 2.712351,
+          "oracle_select_oracle_gls": 2.473825
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "selection_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "var_ratio_true": 4,
+        "var_ratio_assumed": 1,
+        "rho_true": -0.6,
+        "rho_assumed": 0.6,
+        "region": "UNFAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 1,
+          "oracle_cov_idx": 2,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 2.712351,
+          "assumed_select_ols": 3.218623,
+          "unweighted_select_assumed_gls": 2.712351,
+          "assumed_select_assumed_gls": 3.218623,
+          "oracle_select_oracle_gls": 2.473825
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0.506271,
+            "pct_change_vs_unweighted": 18.665,
+            "se_rmse_delta": 0.038112
+          },
+          "selection_only_change": {
+            "rmse_delta": 0.506271,
+            "pct_change_vs_unweighted": 18.665,
+            "se_rmse_delta": 0.038112
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "var_ratio_true": 4,
+        "var_ratio_assumed": 4,
+        "rho_true": -0.6,
+        "rho_assumed": 0.6,
+        "region": "UNFAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 1,
+          "oracle_cov_idx": 2,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 2.712351,
+          "assumed_select_ols": 3.218623,
+          "unweighted_select_assumed_gls": 2.712351,
+          "assumed_select_assumed_gls": 3.218623,
+          "oracle_select_oracle_gls": 2.473825
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0.506271,
+            "pct_change_vs_unweighted": 18.665,
+            "se_rmse_delta": 0.038112
+          },
+          "selection_only_change": {
+            "rmse_delta": 0.506271,
+            "pct_change_vs_unweighted": 18.665,
+            "se_rmse_delta": 0.038112
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "var_ratio_true": 4,
+        "var_ratio_assumed": 1,
+        "rho_true": -0.6,
+        "rho_assumed": 0.85,
+        "region": "UNFAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 1,
+          "oracle_cov_idx": 2,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 2.712351,
+          "assumed_select_ols": 3.218623,
+          "unweighted_select_assumed_gls": 2.712351,
+          "assumed_select_assumed_gls": 3.218623,
+          "oracle_select_oracle_gls": 2.473825
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0.506271,
+            "pct_change_vs_unweighted": 18.665,
+            "se_rmse_delta": 0.038112
+          },
+          "selection_only_change": {
+            "rmse_delta": 0.506271,
+            "pct_change_vs_unweighted": 18.665,
+            "se_rmse_delta": 0.038112
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "var_ratio_true": 4,
+        "var_ratio_assumed": 4,
+        "rho_true": -0.6,
+        "rho_assumed": 0.85,
+        "region": "UNFAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 1,
+          "oracle_cov_idx": 2,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 2.712351,
+          "assumed_select_ols": 3.218623,
+          "unweighted_select_assumed_gls": 2.712351,
+          "assumed_select_assumed_gls": 3.218623,
+          "oracle_select_oracle_gls": 2.473825
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0.506271,
+            "pct_change_vs_unweighted": 18.665,
+            "se_rmse_delta": 0.038112
+          },
+          "selection_only_change": {
+            "rmse_delta": 0.506271,
+            "pct_change_vs_unweighted": 18.665,
+            "se_rmse_delta": 0.038112
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "var_ratio_true": 4,
+        "var_ratio_assumed": 1,
+        "rho_true": 0,
+        "rho_assumed": -0.6,
+        "region": "UNFAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 2,
+          "oracle_cov_idx": 0,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 2.697601,
+          "assumed_select_ols": 2.951217,
+          "unweighted_select_assumed_gls": 2.697601,
+          "assumed_select_assumed_gls": 2.951217,
+          "oracle_select_oracle_gls": 2.697601
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0.253617,
+            "pct_change_vs_unweighted": 9.402,
+            "se_rmse_delta": 0.040579
+          },
+          "selection_only_change": {
+            "rmse_delta": 0.253617,
+            "pct_change_vs_unweighted": 9.402,
+            "se_rmse_delta": 0.040579
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "var_ratio_true": 4,
+        "var_ratio_assumed": 4,
+        "rho_true": 0,
+        "rho_assumed": -0.6,
+        "region": "UNFAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 2,
+          "oracle_cov_idx": 0,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 2.697601,
+          "assumed_select_ols": 2.951217,
+          "unweighted_select_assumed_gls": 2.697601,
+          "assumed_select_assumed_gls": 2.951217,
+          "oracle_select_oracle_gls": 2.697601
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0.253617,
+            "pct_change_vs_unweighted": 9.402,
+            "se_rmse_delta": 0.040579
+          },
+          "selection_only_change": {
+            "rmse_delta": 0.253617,
+            "pct_change_vs_unweighted": 9.402,
+            "se_rmse_delta": 0.040579
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "var_ratio_true": 4,
+        "var_ratio_assumed": 1,
+        "rho_true": 0,
+        "rho_assumed": 0,
+        "region": "INDIFFERENT",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 0,
+          "oracle_cov_idx": 0,
+          "selection_flipped_vs_unweighted": false,
+          "selection_matches_oracle": true
+        },
+        "rmse": {
+          "unweighted_select_ols": 2.697601,
+          "assumed_select_ols": 2.697601,
+          "unweighted_select_assumed_gls": 2.697601,
+          "assumed_select_assumed_gls": 2.697601,
+          "oracle_select_oracle_gls": 2.697601
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "selection_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "var_ratio_true": 4,
+        "var_ratio_assumed": 4,
+        "rho_true": 0,
+        "rho_assumed": 0,
+        "region": "INDIFFERENT",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 0,
+          "oracle_cov_idx": 0,
+          "selection_flipped_vs_unweighted": false,
+          "selection_matches_oracle": true
+        },
+        "rmse": {
+          "unweighted_select_ols": 2.697601,
+          "assumed_select_ols": 2.697601,
+          "unweighted_select_assumed_gls": 2.697601,
+          "assumed_select_assumed_gls": 2.697601,
+          "oracle_select_oracle_gls": 2.697601
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "selection_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "var_ratio_true": 4,
+        "var_ratio_assumed": 1,
+        "rho_true": 0,
+        "rho_assumed": 0.6,
+        "region": "UNFAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 1,
+          "oracle_cov_idx": 0,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 2.697601,
+          "assumed_select_ols": 2.955014,
+          "unweighted_select_assumed_gls": 2.697601,
+          "assumed_select_assumed_gls": 2.955014,
+          "oracle_select_oracle_gls": 2.697601
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0.257413,
+            "pct_change_vs_unweighted": 9.542,
+            "se_rmse_delta": 0.041157
+          },
+          "selection_only_change": {
+            "rmse_delta": 0.257413,
+            "pct_change_vs_unweighted": 9.542,
+            "se_rmse_delta": 0.041157
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "var_ratio_true": 4,
+        "var_ratio_assumed": 4,
+        "rho_true": 0,
+        "rho_assumed": 0.6,
+        "region": "UNFAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 1,
+          "oracle_cov_idx": 0,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 2.697601,
+          "assumed_select_ols": 2.955014,
+          "unweighted_select_assumed_gls": 2.697601,
+          "assumed_select_assumed_gls": 2.955014,
+          "oracle_select_oracle_gls": 2.697601
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0.257413,
+            "pct_change_vs_unweighted": 9.542,
+            "se_rmse_delta": 0.041157
+          },
+          "selection_only_change": {
+            "rmse_delta": 0.257413,
+            "pct_change_vs_unweighted": 9.542,
+            "se_rmse_delta": 0.041157
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "var_ratio_true": 4,
+        "var_ratio_assumed": 1,
+        "rho_true": 0,
+        "rho_assumed": 0.85,
+        "region": "UNFAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 1,
+          "oracle_cov_idx": 0,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 2.697601,
+          "assumed_select_ols": 2.955014,
+          "unweighted_select_assumed_gls": 2.697601,
+          "assumed_select_assumed_gls": 2.955014,
+          "oracle_select_oracle_gls": 2.697601
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0.257413,
+            "pct_change_vs_unweighted": 9.542,
+            "se_rmse_delta": 0.041157
+          },
+          "selection_only_change": {
+            "rmse_delta": 0.257413,
+            "pct_change_vs_unweighted": 9.542,
+            "se_rmse_delta": 0.041157
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "var_ratio_true": 4,
+        "var_ratio_assumed": 4,
+        "rho_true": 0,
+        "rho_assumed": 0.85,
+        "region": "UNFAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 1,
+          "oracle_cov_idx": 0,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 2.697601,
+          "assumed_select_ols": 2.955014,
+          "unweighted_select_assumed_gls": 2.697601,
+          "assumed_select_assumed_gls": 2.955014,
+          "oracle_select_oracle_gls": 2.697601
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0.257413,
+            "pct_change_vs_unweighted": 9.542,
+            "se_rmse_delta": 0.041157
+          },
+          "selection_only_change": {
+            "rmse_delta": 0.257413,
+            "pct_change_vs_unweighted": 9.542,
+            "se_rmse_delta": 0.041157
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "var_ratio_true": 4,
+        "var_ratio_assumed": 1,
+        "rho_true": 0.6,
+        "rho_assumed": -0.6,
+        "region": "UNFAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 2,
+          "oracle_cov_idx": 1,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 2.617407,
+          "assumed_select_ols": 3.453353,
+          "unweighted_select_assumed_gls": 2.617407,
+          "assumed_select_assumed_gls": 3.453353,
+          "oracle_select_oracle_gls": 2.402214
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0.835947,
+            "pct_change_vs_unweighted": 31.938,
+            "se_rmse_delta": 0.063405
+          },
+          "selection_only_change": {
+            "rmse_delta": 0.835947,
+            "pct_change_vs_unweighted": 31.938,
+            "se_rmse_delta": 0.063405
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "var_ratio_true": 4,
+        "var_ratio_assumed": 4,
+        "rho_true": 0.6,
+        "rho_assumed": -0.6,
+        "region": "UNFAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 2,
+          "oracle_cov_idx": 1,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 2.617407,
+          "assumed_select_ols": 3.453353,
+          "unweighted_select_assumed_gls": 2.617407,
+          "assumed_select_assumed_gls": 3.453353,
+          "oracle_select_oracle_gls": 2.402214
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0.835947,
+            "pct_change_vs_unweighted": 31.938,
+            "se_rmse_delta": 0.063405
+          },
+          "selection_only_change": {
+            "rmse_delta": 0.835947,
+            "pct_change_vs_unweighted": 31.938,
+            "se_rmse_delta": 0.063405
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "var_ratio_true": 4,
+        "var_ratio_assumed": 1,
+        "rho_true": 0.6,
+        "rho_assumed": 0,
+        "region": "INDIFFERENT",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 0,
+          "oracle_cov_idx": 1,
+          "selection_flipped_vs_unweighted": false,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 2.617407,
+          "assumed_select_ols": 2.617407,
+          "unweighted_select_assumed_gls": 2.617407,
+          "assumed_select_assumed_gls": 2.617407,
+          "oracle_select_oracle_gls": 2.402214
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "selection_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "var_ratio_true": 4,
+        "var_ratio_assumed": 4,
+        "rho_true": 0.6,
+        "rho_assumed": 0,
+        "region": "INDIFFERENT",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 0,
+          "oracle_cov_idx": 1,
+          "selection_flipped_vs_unweighted": false,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 2.617407,
+          "assumed_select_ols": 2.617407,
+          "unweighted_select_assumed_gls": 2.617407,
+          "assumed_select_assumed_gls": 2.617407,
+          "oracle_select_oracle_gls": 2.402214
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "selection_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "var_ratio_true": 4,
+        "var_ratio_assumed": 1,
+        "rho_true": 0.6,
+        "rho_assumed": 0.6,
+        "region": "FAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 1,
+          "oracle_cov_idx": 1,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": true
+        },
+        "rmse": {
+          "unweighted_select_ols": 2.617407,
+          "assumed_select_ols": 2.402214,
+          "unweighted_select_assumed_gls": 2.617407,
+          "assumed_select_assumed_gls": 2.402214,
+          "oracle_select_oracle_gls": 2.402214
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": -0.215193,
+            "pct_change_vs_unweighted": -8.222,
+            "se_rmse_delta": 0.042113
+          },
+          "selection_only_change": {
+            "rmse_delta": -0.215193,
+            "pct_change_vs_unweighted": -8.222,
+            "se_rmse_delta": 0.042113
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "var_ratio_true": 4,
+        "var_ratio_assumed": 4,
+        "rho_true": 0.6,
+        "rho_assumed": 0.6,
+        "region": "FAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 1,
+          "oracle_cov_idx": 1,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": true
+        },
+        "rmse": {
+          "unweighted_select_ols": 2.617407,
+          "assumed_select_ols": 2.402214,
+          "unweighted_select_assumed_gls": 2.617407,
+          "assumed_select_assumed_gls": 2.402214,
+          "oracle_select_oracle_gls": 2.402214
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": -0.215193,
+            "pct_change_vs_unweighted": -8.222,
+            "se_rmse_delta": 0.042113
+          },
+          "selection_only_change": {
+            "rmse_delta": -0.215193,
+            "pct_change_vs_unweighted": -8.222,
+            "se_rmse_delta": 0.042113
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "var_ratio_true": 4,
+        "var_ratio_assumed": 1,
+        "rho_true": 0.6,
+        "rho_assumed": 0.85,
+        "region": "FAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 1,
+          "oracle_cov_idx": 1,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": true
+        },
+        "rmse": {
+          "unweighted_select_ols": 2.617407,
+          "assumed_select_ols": 2.402214,
+          "unweighted_select_assumed_gls": 2.617407,
+          "assumed_select_assumed_gls": 2.402214,
+          "oracle_select_oracle_gls": 2.402214
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": -0.215193,
+            "pct_change_vs_unweighted": -8.222,
+            "se_rmse_delta": 0.042113
+          },
+          "selection_only_change": {
+            "rmse_delta": -0.215193,
+            "pct_change_vs_unweighted": -8.222,
+            "se_rmse_delta": 0.042113
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "var_ratio_true": 4,
+        "var_ratio_assumed": 4,
+        "rho_true": 0.6,
+        "rho_assumed": 0.85,
+        "region": "FAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 1,
+          "oracle_cov_idx": 1,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": true
+        },
+        "rmse": {
+          "unweighted_select_ols": 2.617407,
+          "assumed_select_ols": 2.402214,
+          "unweighted_select_assumed_gls": 2.617407,
+          "assumed_select_assumed_gls": 2.402214,
+          "oracle_select_oracle_gls": 2.402214
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": -0.215193,
+            "pct_change_vs_unweighted": -8.222,
+            "se_rmse_delta": 0.042113
+          },
+          "selection_only_change": {
+            "rmse_delta": -0.215193,
+            "pct_change_vs_unweighted": -8.222,
+            "se_rmse_delta": 0.042113
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "var_ratio_true": 4,
+        "var_ratio_assumed": 1,
+        "rho_true": 0.85,
+        "rho_assumed": -0.6,
+        "region": "UNFAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 2,
+          "oracle_cov_idx": 1,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 2.560539,
+          "assumed_select_ols": 3.689348,
+          "unweighted_select_assumed_gls": 2.560539,
+          "assumed_select_assumed_gls": 3.689348,
+          "oracle_select_oracle_gls": 2.0146
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 1.128809,
+            "pct_change_vs_unweighted": 44.085,
+            "se_rmse_delta": 0.078511
+          },
+          "selection_only_change": {
+            "rmse_delta": 1.128809,
+            "pct_change_vs_unweighted": 44.085,
+            "se_rmse_delta": 0.078511
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "var_ratio_true": 4,
+        "var_ratio_assumed": 4,
+        "rho_true": 0.85,
+        "rho_assumed": -0.6,
+        "region": "UNFAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 2,
+          "oracle_cov_idx": 1,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 2.560539,
+          "assumed_select_ols": 3.689348,
+          "unweighted_select_assumed_gls": 2.560539,
+          "assumed_select_assumed_gls": 3.689348,
+          "oracle_select_oracle_gls": 2.0146
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 1.128809,
+            "pct_change_vs_unweighted": 44.085,
+            "se_rmse_delta": 0.078511
+          },
+          "selection_only_change": {
+            "rmse_delta": 1.128809,
+            "pct_change_vs_unweighted": 44.085,
+            "se_rmse_delta": 0.078511
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "var_ratio_true": 4,
+        "var_ratio_assumed": 1,
+        "rho_true": 0.85,
+        "rho_assumed": 0,
+        "region": "INDIFFERENT",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 0,
+          "oracle_cov_idx": 1,
+          "selection_flipped_vs_unweighted": false,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 2.560539,
+          "assumed_select_ols": 2.560539,
+          "unweighted_select_assumed_gls": 2.560539,
+          "assumed_select_assumed_gls": 2.560539,
+          "oracle_select_oracle_gls": 2.0146
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "selection_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "var_ratio_true": 4,
+        "var_ratio_assumed": 4,
+        "rho_true": 0.85,
+        "rho_assumed": 0,
+        "region": "INDIFFERENT",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 0,
+          "oracle_cov_idx": 1,
+          "selection_flipped_vs_unweighted": false,
+          "selection_matches_oracle": false
+        },
+        "rmse": {
+          "unweighted_select_ols": 2.560539,
+          "assumed_select_ols": 2.560539,
+          "unweighted_select_assumed_gls": 2.560539,
+          "assumed_select_assumed_gls": 2.560539,
+          "oracle_select_oracle_gls": 2.0146
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "selection_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "var_ratio_true": 4,
+        "var_ratio_assumed": 1,
+        "rho_true": 0.85,
+        "rho_assumed": 0.6,
+        "region": "FAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 1,
+          "oracle_cov_idx": 1,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": true
+        },
+        "rmse": {
+          "unweighted_select_ols": 2.560539,
+          "assumed_select_ols": 2.0146,
+          "unweighted_select_assumed_gls": 2.560539,
+          "assumed_select_assumed_gls": 2.0146,
+          "oracle_select_oracle_gls": 2.0146
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": -0.545939,
+            "pct_change_vs_unweighted": -21.321,
+            "se_rmse_delta": 0.047987
+          },
+          "selection_only_change": {
+            "rmse_delta": -0.545939,
+            "pct_change_vs_unweighted": -21.321,
+            "se_rmse_delta": 0.047987
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "var_ratio_true": 4,
+        "var_ratio_assumed": 4,
+        "rho_true": 0.85,
+        "rho_assumed": 0.6,
+        "region": "FAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 1,
+          "oracle_cov_idx": 1,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": true
+        },
+        "rmse": {
+          "unweighted_select_ols": 2.560539,
+          "assumed_select_ols": 2.0146,
+          "unweighted_select_assumed_gls": 2.560539,
+          "assumed_select_assumed_gls": 2.0146,
+          "oracle_select_oracle_gls": 2.0146
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": -0.545939,
+            "pct_change_vs_unweighted": -21.321,
+            "se_rmse_delta": 0.047987
+          },
+          "selection_only_change": {
+            "rmse_delta": -0.545939,
+            "pct_change_vs_unweighted": -21.321,
+            "se_rmse_delta": 0.047987
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "var_ratio_true": 4,
+        "var_ratio_assumed": 1,
+        "rho_true": 0.85,
+        "rho_assumed": 0.85,
+        "region": "FAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 1,
+          "oracle_cov_idx": 1,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": true
+        },
+        "rmse": {
+          "unweighted_select_ols": 2.560539,
+          "assumed_select_ols": 2.0146,
+          "unweighted_select_assumed_gls": 2.560539,
+          "assumed_select_assumed_gls": 2.0146,
+          "oracle_select_oracle_gls": 2.0146
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": -0.545939,
+            "pct_change_vs_unweighted": -21.321,
+            "se_rmse_delta": 0.047987
+          },
+          "selection_only_change": {
+            "rmse_delta": -0.545939,
+            "pct_change_vs_unweighted": -21.321,
+            "se_rmse_delta": 0.047987
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      },
+      {
+        "var_ratio_true": 4,
+        "var_ratio_assumed": 4,
+        "rho_true": 0.85,
+        "rho_assumed": 0.85,
+        "region": "FAVORABLE",
+        "candidate_picks": {
+          "unweighted_idx": 0,
+          "assumed_cov_idx": 1,
+          "oracle_cov_idx": 1,
+          "selection_flipped_vs_unweighted": true,
+          "selection_matches_oracle": true
+        },
+        "rmse": {
+          "unweighted_select_ols": 2.560539,
+          "assumed_select_ols": 2.0146,
+          "unweighted_select_assumed_gls": 2.560539,
+          "assumed_select_assumed_gls": 2.0146,
+          "oracle_select_oracle_gls": 2.0146
+        },
+        "decomposition": {
+          "combined_assumed_select_and_gls": {
+            "rmse_delta": -0.545939,
+            "pct_change_vs_unweighted": -21.321,
+            "se_rmse_delta": 0.047987
+          },
+          "selection_only_change": {
+            "rmse_delta": -0.545939,
+            "pct_change_vs_unweighted": -21.321,
+            "se_rmse_delta": 0.047987
+          },
+          "estimator_only_change": {
+            "rmse_delta": 0,
+            "pct_change_vs_unweighted": 0,
+            "se_rmse_delta": 0
+          }
+        }
+      }
+    ]
+  },
+  "preregistered_hypothesis_checks": {
+    "HXC1_1_matched_high_correlation_cells_are_FAVORABLE": true,
+    "HXC1_2_opposite_sign_high_misspecification_cells_are_UNFAVORABLE": true,
+    "HXC1_3_zero_zero_identity_cell_is_exact_zero_delta": true,
+    "HXC1_4_selection_vs_estimator_decomposition_non_trivial": false,
+    "HXC1_5_both_favorable_and_unfavorable_regions_exist_in_independent_AR1_family": true
+  },
+  "all_preregistered_checks_passed": false
+}

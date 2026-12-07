@@ -1,0 +1,33 @@
+{
+  "schema": "td613.acquisition-geometry.v06-qualification-receipt/v1",
+  "module_schema": "td613.acquisition-geometry.exploratory/v0.6",
+  "module_sha256": "b8bacd582b667d215dda3456706ad1e690031fa70e3a403a3659280c0b672066",
+  "qualified_at": "2026-12-07T02:39:03.686Z",
+  "overall_pass": true,
+  "preserved_v01_to_v05_untouched": true,
+  "shared_four_pathway_qualification_verified": {
+    "candidate_selection_exhausted": "EXHAUSTED_NO_QUALIFIED_CANDIDATE",
+    "oracle_cell_exhausted": "REFUSE_EXHAUSTED_CANDIDATE_POOL",
+    "robust_policy_exhausted": "REFUSE_EXHAUSTED_CANDIDATE_POOL",
+    "sequential_exhausted": "REFUSE_EXHAUSTED_CANDIDATE_POOL",
+    "sequential_partial_hold": "HOLD_PARTIAL_RANK_LIFT_ONLY_NO_FULL_RANK"
+  },
+  "claim_04_verified": {
+    "exact_blue_variance_Q": "200000000000000000000000000",
+    "exact_blue_sd": 14142135623730.951,
+    "exact_algebraic_nullspace_norm": 0,
+    "stratum_3_status": "PRACTICALLY_UNRECOVERABLE_NUMERICALLY_ECLIPSED_FINITE_EXTREME_VARIANCE",
+    "stratum_5_mechanism": "DELIBERATE_FLOAT64_TRUNCATED_ESTIMATOR_SUBSTITUTION",
+    "budget_refusal_status": "PRACTICALLY_UNRECOVERABLE_NUMERICALLY_ECLIPSED_EXACT_VARIANCE_UNRESOLVED"
+  },
+  "xc_03_verified": {
+    "exhausted_decision": "REFUSE_EXHAUSTED_CANDIDATE_POOL",
+    "exhausted_minimax_risk_pick": null,
+    "empty_status": "EMPTY_CANDIDATE_POOL",
+    "invalid_status": "INVALID_CANDIDATE_FAMILY",
+    "unavailable_cov_status": "UNAVAILABLE_COVARIANCE_OR_MODEL",
+    "partial_status": "HOLD_PARTIAL_RANK_LIFT_ONLY_NO_FULL_RANK",
+    "mixed_selected_label": "orth",
+    "ambiguous_abstention_status": "ABSTAIN_AMBIGUOUS_COVARIANCE"
+  }
+}

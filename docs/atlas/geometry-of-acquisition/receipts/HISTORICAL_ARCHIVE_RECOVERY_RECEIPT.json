@@ -1,0 +1,75 @@
+{
+  "schema": "td613.atlas.geometry-of-acquisition.historical-archive-recovery-receipt/v1",
+  "executed_at": "2026-12-07T11:20:25.337Z",
+  "platform": "win32",
+  "node_version": "v26.7.0",
+  "extraction_environment": "FRESH_OS_TEMP_DIRECTORY_OUTSIDE_REPO",
+  "source_archives_mutated": 0,
+  "estuary_almanac": {
+    "filename": "Estuary_Almanac_Independent_Realization_Kit.zip",
+    "zip_bytes": 21573,
+    "zip_sha256": "8b8a86ff79bb0443d2de629d7048e57fe821466bf5ef4adca4c397b9e9e90a5a",
+    "source_zip_untouched": true,
+    "total_members": 9,
+    "backslash_members_normalized": 9,
+    "extracted_dirs": 0,
+    "extracted_files": 9,
+    "manifest_schema": "td613.vixen.portable-kit-manifest/v1",
+    "kit_id": "estuary-almanac-independent-realization-kit",
+    "manifest_payloads_verified": 8,
+    "normalized_posix_paths_only": true
+  },
+  "comparative_couture_studio": {
+    "filename": "Vixen_Comparative_Couture_Studio_Kit.zip",
+    "zip_bytes": 9946986,
+    "zip_sha256": "a584480fa80dee78361fdc7ffcf2471f1766ab16af94fa029b284dd2df3bffe8",
+    "source_zip_untouched": true,
+    "total_members": 44,
+    "backslash_members_normalized": 44,
+    "extracted_dirs": 3,
+    "extracted_files": 41,
+    "manifest_schema": "td613.vixen.portable-kit-manifest/v1",
+    "kit_id": "vixen-comparative-couture-studio-kit",
+    "manifest_payloads_verified": 40,
+    "normalized_posix_paths_only": true
+  },
+  "hostile_refusal_tests_passed": 7,
+  "hostile_refusal_cases": [
+    {
+      "case_id": "PATH_TRAVERSAL_REFUSED",
+      "refused_with_code": "PATH_TRAVERSAL_REFUSED",
+      "pass": true
+    },
+    {
+      "case_id": "ABSOLUTE_POSIX_REFUSED",
+      "refused_with_code": "ABSOLUTE_OR_DRIVE_PATH_REFUSED",
+      "pass": true
+    },
+    {
+      "case_id": "DRIVE_ROOT_REFUSED",
+      "refused_with_code": "ABSOLUTE_OR_DRIVE_PATH_REFUSED",
+      "pass": true
+    },
+    {
+      "case_id": "NORMALIZED_COLLISION_REFUSED",
+      "refused_with_code": "PATH_COLLISION_REFUSED",
+      "pass": true
+    },
+    {
+      "case_id": "CASE_COLLISION_REFUSED",
+      "refused_with_code": "CASE_INSENSITIVE_COLLISION_REFUSED",
+      "pass": true
+    },
+    {
+      "case_id": "SYMLINK_MEMBER_REFUSED",
+      "refused_with_code": "SYMLINK_MEMBER_REFUSED",
+      "pass": true
+    },
+    {
+      "case_id": "CRC32_MISMATCH_REFUSED",
+      "refused_with_code": "CRC32_MISMATCH_REFUSED",
+      "pass": true
+    }
+  ],
+  "overall_pass": true
+}

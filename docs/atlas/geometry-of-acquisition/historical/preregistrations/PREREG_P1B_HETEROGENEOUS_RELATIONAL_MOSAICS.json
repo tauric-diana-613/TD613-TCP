@@ -1,0 +1,55 @@
+{
+  "schema": "td613.dome-world.preregistration/v1",
+  "preregistration_id": "PREREG_P1B_HETEROGENEOUS_RELATIONAL_MOSAICS",
+  "frozen_at": "2026-12-06T20:24:30-05:00",
+  "territory": "Geometry of Acquisition — Claim, Relation & Sequential Observation",
+  "status": "FROZEN_BEFORE_EXECUTION",
+  "pre_execution_digests": {
+    "exploratory_module_v04": "80e2216bcd56fb55e4adaf233f025dc65c07251ec341b9469f6c1412aca49a3f",
+    "harness_run_program_1b": "87636e7abfb153ebb74f589b4bfd91a1ad3920f1df90e8522b93f0cbc6db89c5"
+  },
+  "preserved_untouched_predecessors": {
+    "v01": "59c70b27caafbf96602289d5116978c98b851c414660fd749a0229288ac37e1c",
+    "v02": "1937ddf99b1236f0f13f23896071650b0c9e5b2b67eb5930c30cf07fc98e2cbd",
+    "v03": "75cf045520ccd54c7b1db9a7dc68dd4fd839a8b8f9c89dbd72ee9034d1a52519"
+  },
+  "parameters": {
+    "gluing_mc_seed": 20261206,
+    "gluing_null_draws": 500,
+    "gluing_alpha": 0.01,
+    "cech_holonomy_delta_sweep": [
+      0,
+      0.1,
+      0.3,
+      0.6,
+      1,
+      2
+    ],
+    "registry_loop_theta_rad_sweep": [
+      1.5707963267948966,
+      0.7853981633974483,
+      0.2,
+      0.05,
+      0.01,
+      0.001,
+      0.0001
+    ]
+  },
+  "preregistered_hypotheses": [
+    "H1B_1: Five-way subset accounting explicitly separates shared empty-set duplicate expenditure (r - 1) from duplicate nonempty overlap evaluations and omitted global subsets across both disjoint 2x2-in-4D and overlapping 3x2-triangle-in-3D covers.",
+    "H1B_2: Control F1 (diagonal scaling 1e-6) yields raw kappa > 1e5 but equilibrated kappa = 1, separating pure scaling artifacts from genuine geometric coupling; Control F2 remains unit-conditioned.",
+    "H1B_3: Cross-domain rank collapse, genuine geometric conditioning blowup, and mixed scaling+geometric configurations are distinctly characterized.",
+    "H1B_4: GLS chi-squared residual gluing test maintains calibrated null false-alarm rate (<= 0.03 at alpha=0.01 over N=500) while flagging planted Cech H^1 cycle contradictions.",
+    "H1B_5: Controlled 3-domain registry loop stays locally well-conditioned (max local kappa < 5) while global conditioning amplifies > 1000x as theta -> 1e-4.",
+    "H1B_6: Planted 3-way XOR falsifier yields exactly R^2 = 0 across all 1-way and 2-way projections and R^2 = 1 for the 3-way interaction."
+  ],
+  "authority_boundary": {
+    "exploratory_research_outside_canonical_aperture": true,
+    "empirical_replication_credit": 0,
+    "promotion_authority": false,
+    "human_closure_required": true
+  },
+  "revision": "v1.1-schema-accessor-fix-before-results",
+  "prior_crashed_harness_v10_sha256": "b3444d44cc22d7782e19f45a8de724c7e399b671089e1eb8ab98c622ee6e11e8",
+  "revision_note": "v1.0 threw TypeError before producing results due to schema accessor naming mismatch (audit.gluing_audit vs audit.four_diagnostic_breakdown_mechanisms.mechanism_4_gluing_residual_audit); zero hypotheses, parameters, seeds, or controls changed."
+}
