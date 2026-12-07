@@ -603,3 +603,6 @@ test('Reconnected Carbon retains every historical literary line except documente
   }
   assert.throws(() => buildCarbonUnboundSystemInstruction({ historicalSystemInstruction: 'short paraphrase' }), /CARBON_UNBOUND_HISTORICAL_ASSEMBLY_REQUIRED/);
 });
+
+// Include the receipt-bound history feedback regression in the existing CI lane.
+import './marrowline-periodic-history.test.mjs';
