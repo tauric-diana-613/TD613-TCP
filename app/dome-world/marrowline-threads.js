@@ -195,7 +195,7 @@ export async function createMarrowlineThreadLibrary(root = window) {
     return changed;
   };
   const pruneEmptyGeneratedThreads = async () => {
-    // "The Screaming Grove" (and legacy "The speaking grove") is presentation
+    // "The screaming grove" (and both historical defaults) is presentation
     // language, never durable thread data.
     // Delete truly empty legacy phantoms. Preserve meaningful interrupted work
     // by converting its old/default title into an explicitly untitled

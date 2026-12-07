@@ -5,7 +5,7 @@ export const MARROWLINE_EPISODE_CLAIM_ENDPOINT = '/api/dome-world/khonapolit?ope
 export const MARROWLINE_EPISODE_CONSUME_ENDPOINT = '/api/dome-world/khonapolit?operation=episode-consume';
 export const MARROWLINE_EPISODE_CANCEL_ENDPOINT = '/api/dome-world/khonapolit?operation=episode-cancel';
 
-export const MARROWLINE_EPISODE_LEASE_MS = 240_000;
+export const MARROWLINE_EPISODE_LEASE_MS = 295_000;
 export const MARROWLINE_EPISODE_HARD_TTL_MS = 900_000;
 
 function resolveCrypto(root = globalThis) {

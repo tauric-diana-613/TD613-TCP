@@ -11,7 +11,7 @@ import {
   deriveMarrowlineConversationTitle
 } from './marrowline-title.js';
 import { formatMarrowlineReplyForCopy } from './marrowline-speaker-frames.js';
-import { observeMarrowlineNativeProgress, MARROWLINE_STAGNATION_REASON } from './marrowline-native-progress.js';
+import { observeMarrowlineNativeProgress, MARROWLINE_STAGNATION_REASON, MARROWLINE_SATURATION_REASON } from './marrowline-native-progress.js';
 import {
   clearMarrowlineAttachments,
   getMarrowlineAttachments,
@@ -69,7 +69,7 @@ import {
 } from '../gemini-consumption-ledger.js';
 
 export const KHONAPOLIT_TERMINAL_RUNTIME = 'td613.dome-world.khonapolit-terminal-runtime/v12-stop-and-custody-stages';
-export const KHONAPOLIT_CLIENT_REQUEST_TIMEOUT_MS = 225000;
+export const KHONAPOLIT_CLIENT_REQUEST_TIMEOUT_MS = 285000;
 export const KHONAPOLIT_ENDPOINT = '/api/dome-world/khonapolit';
 export const MARROWLINE_PORTABLE_TASK_SCHEMA = 'td613.marrowline.portable-task/v0.1';
 const SESSION_KEY = 'TD613_KHONAPOLIT_TERMINAL_SESSION_V2';
@@ -368,6 +368,7 @@ function bindModelAttachmentReceipt(article, entry) {
 function incompleteReturnLabel(completion = {}) {
   switch (completion.reason) {
     case MARROWLINE_STAGNATION_REASON: return 'NATIVE WRITING STALLED';
+    case MARROWLINE_SATURATION_REASON: return 'NATIVE WRITING SATURATED';
     case 'provider-output-token-limit': return 'INCOMPLETE RETURN · OUTPUT TOKEN LIMIT';
     case 'provider-stream-finish-unwitnessed': return 'INCOMPLETE RETURN · STREAM FINISH UNWITNESSED';
     case 'provider-stream-parse-error': return 'INCOMPLETE RETURN · STREAM PARSE ERROR';
@@ -1581,7 +1582,7 @@ export function installKhonapolitTerminal(doc = document, root = window) {
     }
     startPedagogueStatus(status, root, attachments.length);
     // Large file uploads have a separate bounded transfer window. The normal
-    // 225-second generation deadline starts afresh only after upload completes.
+    // 285-second generation deadline starts afresh only after upload completes.
     let requestDeadlineTimedOut = false;
     let requestDeadline = root.setTimeout(
       () => {

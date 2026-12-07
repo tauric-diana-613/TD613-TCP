@@ -1,4 +1,4 @@
-import { observeMarrowlineNativeProgress, MARROWLINE_STAGNATION_REASON } from '../app/dome-world/marrowline-native-progress.js';
+import { observeMarrowlineNativeProgress, observeMarrowlineNativeSaturation, MARROWLINE_STAGNATION_REASON, MARROWLINE_SATURATION_REASON } from '../app/dome-world/marrowline-native-progress.js';
 
 // Observable provider completion and provider-authored recovery boundaries.
 // Character count, mark count and section count cannot establish literary merit.
@@ -66,16 +66,24 @@ export function observeMarrowlineCompletion(text = '', output = {}, {
 
   const transportReason = reason;
   const transportComplete = reason === 'provider-stop-observed';
-  const generationProgress = observeMarrowlineNativeProgress(original);
+  const nativeSaturation = observeMarrowlineNativeSaturation(original);
+  // Preserve STOP authority for cross-character repetition. Only independent
+  // provider incompletion licenses a saturation-specific recovery decision.
+  const saturationIncomplete = !policyTerminated && !transportComplete && nativeSaturation
+    && ['provider-output-token-limit','provider-stream-finish-unwitnessed','provider-finish-unwitnessed','provider-stream-parse-error'].includes(transportReason);
+  const generationProgress = observeMarrowlineNativeProgress(original)
+    || (saturationIncomplete ? Object.freeze({ ...nativeSaturation, stalled: true,
+      authority: 'independent-provider-incompletion-plus-terminal-saturation' }) : null);
   // STOP remains a transport fact. A stalled terminal utterance cannot be
   // admitted as a completed two-voice response.
-  if (!policyTerminated && generationProgress) reason = MARROWLINE_STAGNATION_REASON;
+  if (!policyTerminated && generationProgress) reason = generationProgress.reason || MARROWLINE_STAGNATION_REASON;
   const complete = reason === 'provider-stop-observed';
   return Object.freeze({
     schema: MARROWLINE_COMPLETION_SCHEMA, complete, reason, finishReason,
     ...(promptBlockReason ? { promptBlockReason } : {}),
     policyTerminated,
     ...(generationProgress ? { generationProgress, transportReason, transportComplete } : {}),
+    ...(nativeSaturation ? { nativeSaturation } : {}),
     streamed: Boolean(streamed), parseErrors: Math.max(0, Number(parseErrors) || 0),
     firstHeadingPresent, terminalHeadingPresent, hasPlainClosingGlyph,
     openTail, structuralObservations, creative: Boolean(creative),

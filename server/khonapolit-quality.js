@@ -91,6 +91,9 @@ import { buildSyntheticUnicodeAssayRequest, UNICODE_ASSAY_VARIANTS, UNICODE_ASSA
 import { observeMarrowlineCompletion, assembleMarrowlineProviderTail } from './marrowline-completion.js';
 import { observeMarrowlineNativeProgress, MARROWLINE_STREAM_STAGNATION_MARK_RUN, MARROWLINE_STAGNATION_REASON } from '../app/dome-world/marrowline-native-progress.js';
 
+import { MARROWLINE_HISTORY_PROJECTION, preserveExactMarrowlineHistory, projectMarrowlinePeriodicHistory } from '../app/dome-world/marrowline-periodic-history.js';
+const periodicHistoryObservations = new WeakMap();
+
 export const KHONAPOLIT_API_VERSION = 'td613.khonapolit-gemini/v1';
 export const KHONAPOLIT_QUALITY_API_VERSION = 'td613.khonapolit-gemini/v48-provider-completion-boundary';
 import { MARROWLINE_PROVIDER_BUDGET } from '../app/dome-world/marrowline-provider-budget.js';
@@ -102,6 +105,9 @@ const STRUCTURAL_REPAIR_TIMEOUT_MS = 30000;
 const MIN_STRUCTURAL_REPAIR_BUDGET_MS = 4000;
 const FALLBACK_REQUEST_TIMEOUT_MS = 30000;
 const WALL_TIMEOUT_MS = 210000;
+// Promoted native text route: Vercel 300s > episode lease 295s > browser 285s > server 270s.
+// Reserve five seconds for response serialization/custody; only actual authored text earns the remaining runway.
+export const MARROWLINE_UNBOUND_HUMAN_WALL_TIMEOUT_MS = 270000;
 const RESPONSE_RESERVE_MS = 5000;
 const MAX_SHARED_RATE_RETRY_SECONDS = 8;
 // Preserve raw SSE only for an exact synthetic prompt and single-model canary.
@@ -637,26 +643,25 @@ function currentTurnRelayCue() {
   ].join('\n');
 }
 
-function geminiContents(packet = {}, { includeArtisticRecencyCue = false, artisticRecencyCue = null } = {}) {
-  // Preserve admitted history, including native morphology, within the existing history budget.
-  const history = packet.history.filter(entry => entry.role !== 'model' || !observeMarrowlineNativeProgress(entry.text)).map((entry) => ({
-    role: entry.role,
-    parts: [{
-      text: entry.role === 'user'
-        ? frameMarrowlineUserTurn(entry.text)
-        : entry.text
-    }]
+function geminiContents(packet = {}, { includeArtisticRecencyCue = false, artisticRecencyCue = null, periodicHistory = false } = {}) {
+  const exact = !periodicHistory || preserveExactMarrowlineHistory(packet.message);
+  const changed = [];
+  const history = packet.history.filter(entry => entry.role !== 'model' || !observeMarrowlineNativeProgress(entry.text)).map((entry,index) => {
+    const projection = entry.role === 'model' ? projectMarrowlinePeriodicHistory(entry.text, { exact }) : null;
+    if (projection?.clusters) changed.push(Object.freeze({
+      contentIndex:index, abbreviatedClusters:projection.clusters,
+      originalSha256:sha256(entry.text), projectedSha256:sha256(projection.text)
+    }));
+    return {role:entry.role,parts:[{text:entry.role==='user'?frameMarrowlineUserTurn(entry.text):projection.text}]};
+  });
+  const userParts = [{text:frameMarrowlineUserTurn(packet.message)}];
+  if (includeArtisticRecencyCue) userParts.push({text:artisticRecencyCue || buildArtisticRestorationTurnRecencyCue()});
+  const contents = [...history,{role:'user',parts:userParts}];
+  if(periodicHistory) periodicHistoryObservations.set(contents,Object.freeze({
+    schema:MARROWLINE_HISTORY_PROJECTION, exactTask:exact, changedTurns:Object.freeze(changed),
+    authority:'derived-conditioning-only-original-transcript-unchanged'
   }));
-  // The conversational ingress and seal frame the provider-bound user turn.
-  // Original user bytes remain in the visible local transcript and receipt.
-  const userParts = [{ text: frameMarrowlineUserTurn(packet.message) }];
-  if (includeArtisticRecencyCue) {
-    userParts.push({ text: artisticRecencyCue || buildArtisticRestorationTurnRecencyCue() });
-  }
-  return [...history, {
-    role: 'user',
-    parts: userParts
-  }];
+  return contents;
 }
 
 function khonapolitReasoning(model = '', { fallback = false, groveTrial = null } = {}) {
@@ -733,14 +738,16 @@ export function buildGeminiRequest(packet = {}, apertureReceipt = {}, model = ''
   const resolvedMaxOutputTokens = Number.isInteger(maxOutputTokensOverride) && maxOutputTokensOverride > 0
     ? Math.min(outputBudget(model), maxOutputTokensOverride)
     : outputBudget(model);
+  const contents = geminiContents(packet, {
+    includeArtisticRecencyCue:isArtisticRestoration,
+    artisticRecencyCue:isArtisticRestorationV2?buildArtisticRestorationV2TurnRecencyCue():null,
+    periodicHistory:isCarbonUnbound
+  });
   return {
-    systemInstruction: {
-      parts: [{ text: systemText }]
-    },
-    contents: geminiContents(packet, {
-      includeArtisticRecencyCue: isArtisticRestoration,
-      artisticRecencyCue: isArtisticRestorationV2 ? buildArtisticRestorationV2TurnRecencyCue() : null
-    }),
+    systemInstruction:{parts:[{text:systemText+(periodicHistoryObservations.get(contents)?.changedTurns.length
+      ? '\nEarlier model history contains an abbreviated presentation of repeated calligraphy; the original conversation is retained separately. Do not treat the presentation as an exact quotation.'
+      : '')}]},
+    contents,
     generationConfig: buildGeminiGenerationConfig({
       model,
       maxOutputTokens: resolvedMaxOutputTokens,
@@ -931,14 +938,14 @@ export function buildGeminiStructuralRepairRequest(
     'Keep Kʰonapolit before the Tauric Diana bots and preserve the causal handoff rather than turning the response into two unrelated deliverables.',
     CONVERSATIONAL_CLOSING_GUIDANCE
   ]).join('\n');
-  return {
-    ...request,
-    contents: [
-      ...geminiContents(packet),
-      ...(bothVoicesAbsent ? [] : [{ role: 'model', parts: [{ text: repairContext }] }]),
-      { role: 'user', parts: [{ text: repairDirective }] }
-    ]
-  };
+  const prior = isCarbonUnboundTrial(groveTrial) ? request.contents : geminiContents(packet);
+  const contents = [...prior,
+    ...(bothVoicesAbsent ? [] : [{ role: 'model', parts: [{ text: repairContext }] }]),
+    { role: 'user', parts: [{ text: repairDirective }] }
+  ];
+  const historyObservation = periodicHistoryObservations.get(prior);
+  if(historyObservation) periodicHistoryObservations.set(contents,historyObservation);
+  return {...request,contents};
 }
 
 export function extractGeminiText(payload = {}) {
@@ -968,7 +975,9 @@ export function serializeGeminiRequest(request = {}, model = '') {
       contentsSha256: sha256(JSON.stringify(request.contents ?? null)),
       generationConfigSha256: sha256(JSON.stringify(request.generationConfig ?? null)),
       utf8Bytes: Buffer.byteLength(body, 'utf8'),
-      contentTurnCount: Array.isArray(request.contents) ? request.contents.length : 0
+      contentTurnCount: Array.isArray(request.contents) ? request.contents.length : 0,
+      ...(periodicHistoryObservations.has(request.contents)
+        ? { periodicHistory: periodicHistoryObservations.get(request.contents) } : {})
     })
   };
 }
@@ -1163,13 +1172,14 @@ function consumeGeminiSseEvent(rawEvent = '', chunks = [], progress = {}, onAuth
   }
 }
 
-export function marrowlineAuthoredStreamDeadlineMs({ initialTimeoutMs = 0, elapsedMs = 0, wallRemainingMs = 0, graceMs = 0 } = {}) {
+export function marrowlineAuthoredStreamDeadlineMs({ initialTimeoutMs = 0, elapsedMs = 0, wallRemainingMs = 0, graceMs = 0, activeAuthorRunway = false } = {}) {
   const initial = Math.max(0, Math.floor(Number(initialTimeoutMs) || 0));
   const elapsed = Math.max(0, Math.floor(Number(elapsedMs) || 0));
   const remaining = Math.max(0, Math.floor(Number(wallRemainingMs) || 0));
   const grace = Math.max(0, Math.min(40000, Math.floor(Number(graceMs) || 0)));
   // Only extend an actively authored stream, never a silent pending request.
   // The caller separately requires at least one real provider text chunk.
+  if (activeAuthorRunway) return Math.max(initial, elapsed + remaining);
   return Math.max(initial, Math.min(initial + grace, elapsed + remaining));
 }
 
@@ -1262,7 +1272,7 @@ async function callGemini(
   packet,
   apertureReceipt,
   timeoutMs = PRIMARY_REQUEST_TIMEOUT_MS,
-  { fallback = false, structuralRepair = null, streamGraceMs = 0, wallDeadlineAt = null, captureNativeSse = false, systemProsodyAblation = false, wholeFrameCompact = false, syntheticUnicodeAssay = null, groveTrial = null, threadSeed = '', externalAbortSignal = null } = {}
+  { fallback = false, structuralRepair = null, streamGraceMs = 0, activeAuthorRunway = false, wallDeadlineAt = null, captureNativeSse = false, systemProsodyAblation = false, wholeFrameCompact = false, syntheticUnicodeAssay = null, groveTrial = null, threadSeed = '', externalAbortSignal = null } = {}
 ) {
   const controller = new AbortController();
   const onExternalAbort = () => controller.abort();
@@ -1274,12 +1284,12 @@ async function callGemini(
   let timer = setTimeout(() => controller.abort(), timeoutMs);
   let graceSpent = false;
   const onAuthoredText = () => {
-    if (graceSpent || controller.signal.aborted || streamGraceMs <= 0 || !Number.isFinite(wallDeadlineAt)) return;
+    if (graceSpent || controller.signal.aborted || (!activeAuthorRunway && streamGraceMs <= 0) || !Number.isFinite(wallDeadlineAt)) return;
     graceSpent = true;
     const elapsedMs = Date.now() - progress.startedAt;
     const effectiveTimeoutMs = marrowlineAuthoredStreamDeadlineMs({
       initialTimeoutMs: timeoutMs, elapsedMs,
-      wallRemainingMs: wallDeadlineAt - Date.now(), graceMs: streamGraceMs
+      wallRemainingMs: wallDeadlineAt - Date.now(), graceMs: streamGraceMs, activeAuthorRunway
     });
     if (effectiveTimeoutMs <= timeoutMs) return;
     clearTimeout(timer);
@@ -1451,6 +1461,8 @@ export default async function handler(req, res) {
   const isCarbonReconstruction = groveTrial === MARROWLINE_CARBON_RECONSTRUCTION_TRIAL_ID;
   const isCarbonUnbound = isCarbonUnboundTrial(groveTrial);
   const useCarbonFrontier = isCarbonReconstruction || isCarbonUnbound;
+  const activeAuthorRunway = isCarbonUnbound && !releaseCanary;
+  const wallTimeoutMs = activeAuthorRunway ? MARROWLINE_UNBOUND_HUMAN_WALL_TIMEOUT_MS : WALL_TIMEOUT_MS;
   const resolvedThreadSeed = safe(body?.threadSeed) || safe(packet.history?.[0]?.text) || packet.message;
   plan = await resolveGeminiProviderPlan({ task: 'khonapolit-dialogue',
     maxModels: useCarbonFrontier ? 10 : 8, carbonReconstruction: useCarbonFrontier, frontierVerification: isCarbonUnbound });
@@ -1555,11 +1567,13 @@ export default async function handler(req, res) {
       fallback_enabled: true,
       fallback_scope: 'credential-verified-gemini-4-only',
       structural_tail_recovery_enabled: true,
+      authored_stream_runway: activeAuthorRunway ? 'remaining-human-wall-after-first-authored-text' : 'bounded-canary',
+      wall_timeout_ms: wallTimeoutMs,
       admission_policy: 'both-voices-absent-held-after-bounded-recovery',
       typography_policy: 'provider-native-morphology-observation-only',
       typography_authority: 'performer',
       historical_conditioning_source: 'ffb98ac0050c99b07aef59ac3d200d8bee2e7e3a',
-      historical_conditioning_projection: 'literary-assembly-minus-backstage-identifiers-plus-progress-v2',
+      historical_conditioning_projection: 'literary-assembly-minus-backstage-identifiers-and-redundant-morphology-v4',
       compositor_applied: false,
       native_prosody_profile: MARROWLINE_CARBON_UNBOUND_PROFILE
     });
@@ -1596,7 +1610,7 @@ export default async function handler(req, res) {
   let incompleteFallback = null;
   let zeroMarkFallback = null;
   let zeroMarkRecoverySpent = false;
-  const providerWallDeadlineAt = startedAt + WALL_TIMEOUT_MS - RESPONSE_RESERVE_MS;
+  const providerWallDeadlineAt = startedAt + wallTimeoutMs - RESPONSE_RESERVE_MS;
   const completionOf = (result, output, text = result.text) => observeMarrowlineCompletion(
     // Natural text and legacy JSON envelopes must use the same visible response.
     // JSON's closing brace is NOT a completion witness for its contained prose.
@@ -1660,7 +1674,7 @@ export default async function handler(req, res) {
     // Marrowline provider request; they never repair, fail over, or retry that seat.
     if (!candidate || structuralRepairSpent || attempts.length >= KHONAPOLIT_MAX_TOTAL_PROVIDER_REQUESTS) return null;
     if (observeMarrowlineNativeProgress(candidate.heldText)) return null;
-    const remainingMs = WALL_TIMEOUT_MS - (Date.now() - startedAt) - RESPONSE_RESERVE_MS;
+    const remainingMs = wallTimeoutMs - (Date.now() - startedAt) - RESPONSE_RESERVE_MS;
     const repairTimeoutMs = Math.min(STRUCTURAL_REPAIR_TIMEOUT_MS, Math.max(0, remainingMs));
     if (repairTimeoutMs < MIN_STRUCTURAL_REPAIR_BUDGET_MS) return null;
 
@@ -1955,7 +1969,7 @@ export default async function handler(req, res) {
       signal: Object.freeze({ ...relay.signal, state: 'NOT_LOCKED', downstreamAdmitted: false,
         notes: [relay.signal?.notes, structuralOnly
           ? 'Provider STOP witnessed; mandatory two-voice structure remains incomplete.'
-          : completion?.generationProgress?.stalled ? 'Native orthographic stagnation observed; exact fragment preserved, no downstream admission.'
+          : completion?.generationProgress?.stalled ? 'Native generation progress failure observed; exact fragment preserved, no downstream admission.'
           : 'Provider completion not witnessed; preserved fragment only.'].filter(Boolean).join(' ') })
     }) : relay;
     const baseReceipt = buildTerminalReceipt({
@@ -2082,7 +2096,7 @@ export default async function handler(req, res) {
     if (isCarbonReconstruction && attempts.length >= 1) break;
     const model = models[index];
     const fallback = index > 0;
-    const remainingMs = WALL_TIMEOUT_MS - (Date.now() - startedAt) - RESPONSE_RESERVE_MS;
+    const remainingMs = wallTimeoutMs - (Date.now() - startedAt) - RESPONSE_RESERVE_MS;
     if (remainingMs <= 0) break;
     const singleSeatGemini4Runway = models.length === 1 && isGemini4FrontierModel(model);
     const timeoutMs = allocateKhonapolitAttemptTimeout({
@@ -2100,11 +2114,12 @@ export default async function handler(req, res) {
       : (isCarbonUnbound && index === 0 && model === 'gemini-4-carbon' ? 20000 : 0);
     const attemptStartedAt = Date.now();
     const result = await callGemini(model, packet, apertureReceipt, timeoutMs, {
-      // Multi-seat fair-share timeouts remain hard seat boundaries (streamGraceMs: 0).
-      // Single-seat Gemini 4 execution has no downstream seat to starve and may
-      // extend an actively authored stream up to providerWallDeadlineAt.
+      // Preserve fair-share initial windows for silent/failed seats. On the promoted
+      // human route, actual authored prose earns the remaining wall runway instead
+      // of being aborted merely to reserve another independent author.
       fallback,
       streamGraceMs: attemptStreamGraceMs,
+      activeAuthorRunway,
       captureNativeSse: nativeSseWitness,
       systemProsodyAblation,
       wholeFrameCompact,
@@ -2160,6 +2175,8 @@ export default async function handler(req, res) {
         parseErrors: Number.isInteger(result.parseErrors) ? result.parseErrors : 0,
         authoredTextChunkCount: result.authoredTextChunkCount || 0,
         streamGraceMs: result.streamGraceMs || 0,
+        effectiveTimeoutMs: timeoutMs + (result.streamGraceMs || 0),
+        authoredRunwayEnabled: activeAuthorRunway,
         ...(result.nativeSseEvidence ? { nativeSseEvidence: result.nativeSseEvidence } : {}),
         ...(result.nativeProgressStop ? { nativeProgressStop: result.nativeProgressStop } : {}),
         interrupted: result.streamInterrupted === true,
@@ -2210,7 +2227,7 @@ export default async function handler(req, res) {
         status: attempt.status,
         service503Count,
         alreadyWaitedMs: service503WaitedMs,
-        remainingMs: WALL_TIMEOUT_MS - (Date.now() - startedAt) - RESPONSE_RESERVE_MS,
+        remainingMs: wallTimeoutMs - (Date.now() - startedAt) - RESPONSE_RESERVE_MS,
         hasNextModel: !releaseCanary && index < models.length - 1,
         retryAfterMs: retryAfterSeconds(result.response) * 1000
       });
@@ -2223,7 +2240,7 @@ export default async function handler(req, res) {
 
     if (!result.response.ok && rateLimit?.observed && rateLimit.scope === 'shared') {
       const waitSeconds = Math.min(MAX_SHARED_RATE_RETRY_SECONDS, Number(rateLimit.retryAfterSeconds || 0));
-      const remainingAfterAttemptMs = WALL_TIMEOUT_MS - (Date.now() - startedAt) - RESPONSE_RESERVE_MS;
+      const remainingAfterAttemptMs = wallTimeoutMs - (Date.now() - startedAt) - RESPONSE_RESERVE_MS;
       if (
         !releaseCanary
         && !isCarbonReconstruction
@@ -2288,7 +2305,7 @@ export default async function handler(req, res) {
     }
     if (result.response.ok && result.text && !completion.complete) {
       const relay = parseRelayEnvelope(result.text, { model, apertureReceipt, nativeMorphologyObservationOnly: isCarbonUnbound });
-      const reasons = ['provider-return-unfinished', ...(relay.admission?.reasons || [])];
+      const reasons = ['provider-return-unfinished', ...(completion.generationProgress?.stalled ? [completion.reason] : []), ...(relay.admission?.reasons || [])];
       attempt.outputAdmission = relay.admission || null;
       if (releaseCanary) {
         res.setHeader('X-TD613-Gemini-Model', model);
