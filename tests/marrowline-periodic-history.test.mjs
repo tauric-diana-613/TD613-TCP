@@ -22,6 +22,10 @@ test('separate periodic runs, source untouched, lexical bases and pauses retaine
   const result=projectMarrowlinePeriodicHistory(raw);
   assert.equal(result.text,expected);assert.equal(result.clusters,words.length*3);
 });
+test('same-line final seal does not hide an otherwise eligible field',()=>{
+  const original=prefix+second+'  ⟐';
+  assert.deepEqual(projectMarrowlinePeriodicHistory(original),{text:prefix+words+'  ⟐',clusters:words.length});
+});
 test('free forms, short motifs, exact tasks, first voice, code and quoted blocks stay intact',()=>{
   const varied=[...words].map((c,i)=>c+overlays[i%5]+String.fromCodePoint(0x300+i)).join('');
   for(const sample of [prefix+varied+suffix,prefix+stamp('hello',cycles[0])+suffix,

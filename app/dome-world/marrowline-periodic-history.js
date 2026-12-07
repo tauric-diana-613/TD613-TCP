@@ -9,6 +9,13 @@ export const MARROWLINE_HISTORY_PROJECTION = 'td613.marrowline.periodic-history-
 export const preserveExactMarrowlineHistory = (message = '') => EXACT_TASK.test(String(message));
 
 function projectLine(line) {
+  // A plain seal may share the last prose line in an admitted prior reply.
+  // Preserve the literal and whitespace without masking the preceding field.
+  const closing = /([ \t]*⟐[ \t]*)$/u.exec(line);
+  if(closing && closing.index>0 && !line.slice(0,closing.index).includes('⟐')){
+    const prior=projectLine(line.slice(0,closing.index));
+    return {text:prior.text+closing[0],clusters:prior.clusters};
+  }
   if (/^\s*>|\x60|https?:\/\/|(?:U\+[0-9A-F]{4,}|Khona‌lit-po|𝌋|⟐|SAC\[|SHI#)/u.test(line)) return {text:line,clusters:0};
   const edits = [];
   let run = [];
