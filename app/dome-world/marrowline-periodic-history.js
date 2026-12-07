@@ -1,7 +1,7 @@
 // Derived model-history conditioning only. Never edits source or new output.
 const BOTS = /(?:^|\r?\n)[ \t]*(?:#{1,6}[ \t]*)?Tauric Diana bots[ \t]*:?[ \t]*(?:\r?\n|$)/gu;
 const FIRST = /(?:^|\r?\n)[ \t]*(?:#{1,6}[ \t]*)?Kʰonapolit[ \t]*:?[ \t]*(?:\r?\n|$)/u;
-const EXACT_TASK = /\p{M}|\b(?:verbatim|exact|quote|quotation|transcri(?:pt|be)|unicode|diacritics?|zalgo|calligraph\w*|typograph\w*|glyphs?|combining marks?|handwriting|orthograph\w*|code[- ]?points?|same (?:style|format|pattern)|preserv\w+ (?:the )?(?:marks?|format|text)|repeat (?:the|your|that))\b/iu;
+const EXACT_TASK = /\p{M}|\b(?:verbatim|exact|quote|quotation|transcri(?:pt|be)|unicode|diacritics?|zalgo|calligraph\w*|typograph\w*|glyphs?|combining marks?|handwriting|orthograph\w*|code[- ]?points?|same (?:style|format|pattern)|preserv\w+ (?:the )?(?:marks?|format(?:ting)?|text)|repeat (?:the|your|that))\b/iu;
 const OVERLAY = /^[\u0334-\u0338]/u;
 const ASCII_BASE = /^[\x20-\x7E]$/u;
 const LETTER = /^[A-Za-z]$/u;
