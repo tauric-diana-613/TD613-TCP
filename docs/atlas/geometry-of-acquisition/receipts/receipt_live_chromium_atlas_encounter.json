@@ -1,0 +1,111 @@
+{
+  "schema": "td613.wild-field-atlas.live-chromium-encounter-receipt/v1",
+  "executed_at": "2026-12-07T03:39:54.661Z",
+  "browser_witness_type": "REAL_HEADLESS_CHROMIUM_LOOPBACK_OFFLINE",
+  "external_network_requests": [],
+  "http_404s": [],
+  "page_errors": [],
+  "console_errors": [],
+  "embedded_self_test": {
+    "overall_pass": true,
+    "passed": 8,
+    "total": 8,
+    "checks": [
+      {
+        "id": "CLAIM-05_exact_var_25000001",
+        "pass": true,
+        "detail": "Exact Q KKT = 25000001"
+      },
+      {
+        "id": "GEO-01_exact_var_Q",
+        "pass": true,
+        "detail": "1 + 1/(1+10^26) exact"
+      },
+      {
+        "id": "SEQ-01_negative_cost_refused",
+        "pass": true,
+        "detail": "Negative cost refused"
+      },
+      {
+        "id": "ZERO_INNOVATION_COMPLEMENTARITY",
+        "pass": true,
+        "detail": "h=0, exam=1.0, ncp=5.2632"
+      },
+      {
+        "id": "COMP_DE_ECLIPSE",
+        "pass": true,
+        "detail": "SD cut 7.0888x"
+      },
+      {
+        "id": "COMP_SEQ_DUALITY",
+        "pass": true,
+        "detail": "+31.3% exam fraction"
+      },
+      {
+        "id": "COMP_OBJ01_INVERSION",
+        "pass": true,
+        "detail": "1300x variance drop inversion"
+      },
+      {
+        "id": "STRETCH6_IE_SYNERGY_PLUS3",
+        "pass": true,
+        "detail": "IE=+3 vs LOO=+5"
+      }
+    ]
+  },
+  "keyboard_navigation_verified": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "p",
+    "r",
+    "Escape"
+  ],
+  "cartography_geometries_verified": [
+    "chrono",
+    "dep",
+    "ce",
+    "rel"
+  ],
+  "live_encounter_discoveries": {
+    "sequential_precision_examination_duality": {
+      "direct_exam_fraction": 0.542857,
+      "after_step1_precision_exam_fraction": 0.855856,
+      "exam_fraction_gain": 0.312999,
+      "direct_power_alpha05": 0.717527,
+      "after_precision_power_alpha05": 0.88945,
+      "power_gain_alpha05": 0.171924,
+      "theorem_verified": true
+    },
+    "correlation_assisted_de_eclipsing_claim05": {
+      "rho_099_exact_sd": 705.337507864143,
+      "rho_099_sd_reduction_factor": 7.0888,
+      "rho_09999_exact_sd": 70.71598122065478,
+      "rho_09999_whitened_sigma2": 7.071244595191452e-12,
+      "rho_09999_de_eclipsed_above_float64_svd_threshold": true
+    }
+  },
+  "portable_packet_roundtrip_verified": {
+    "exported_entries": 7,
+    "reimported_into_segregated_overlay_after_reload": true,
+    "immutable_historical_atlas_untouched": true
+  },
+  "mobile_390_rest_mode_verified": {
+    "rest_mode_toggled": true,
+    "horizontal_overflow_px": 0
+  },
+  "visual_witnesses_captured": [
+    "witness_01_entryway_orientation.png",
+    "witness_02_cartography_relational_geometry.png",
+    "witness_03_chamber_a_claim05_phase_diagram.png",
+    "witness_04_chamber_f_complementarity_observatory.png",
+    "witness_05_comparative_workbench_duality.png",
+    "witness_06_counterexample_cabinet_and_packet.png",
+    "witness_07_mobile_390_rest_mode.png"
+  ],
+  "overall_pass": true
+}

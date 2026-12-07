@@ -1,0 +1,38 @@
+{
+  "schema": "td613.dome-world.preregistration/v1",
+  "preregistration_id": "PREREG_P1A_CLAIM_RELATIVE_IDENTIFIABILITY",
+  "frozen_at": "2026-12-06T20:24:30-05:00",
+  "territory": "Geometry of Acquisition — Claim, Relation & Sequential Observation",
+  "status": "FROZEN_BEFORE_EXECUTION",
+  "pre_execution_digests": {
+    "exploratory_module_v04": "80e2216bcd56fb55e4adaf233f025dc65c07251ec341b9469f6c1412aca49a3f",
+    "harness_run_program_1a": "0fa9210c1e81015443b8a144b2669576c074a6be7f2d75569e5271b0f8f12d54"
+  },
+  "preserved_untouched_predecessors": {
+    "v01": "59c70b27caafbf96602289d5116978c98b851c414660fd749a0229288ac37e1c",
+    "v02": "1937ddf99b1236f0f13f23896071650b0c9e5b2b67eb5930c30cf07fc98e2cbd",
+    "v03": "75cf045520ccd54c7b1db9a7dc68dd4fd839a8b8f9c89dbd72ee9034d1a52519"
+  },
+  "research_question": "Does a five-way epistemic separation (exact Q algebraic estimability, float64 numerical retention, exact-claim practical estimability, bounded deterministic vs. probabilistic prior approximate estimability, and explicitly substituted observable projection) resolve Amari's CLAIM-02 small-coefficient unbounded blindness while preserving unit-scale invariance, proxy-vs-actual-SNR distinction, and numerical-eclipse detection?",
+  "parameters": {
+    "claim02_operator": [[1, 0]],
+    "claim02_epsilon_sweep": [1e-2, 1e-4, 1e-6, 1e-8, 1e-9, 1e-10, 1e-12, 1e-14, 1e-16],
+    "relative_numerical_tolerance": 1e-9,
+    "bound_vs_prior_B_grid": [1, 1e3, 1e6, 1e9, 1e12, 1e15],
+    "unit_scale_alpha_sweep": [1e-12, 1e-6, 1, 1e6, 1e12]
+  },
+  "preregistered_hypotheses": [
+    "H1A_1: For M=[[1,0]] and c=[1,eps], every eps in [1e-16..1e-2] is certified EXACTLY_OUTSIDE_ROWSPACE_OVER_Q, yields exact worst-case error Infinity on Stratum 3, and preserves cannot_substitute_for_exact_claim_guarantee=true on Stratum 5.",
+    "H1A_2: Numerical masking (small_coefficient_nullspace_masking_detected=true) triggers strictly for eps <= 1e-9 and false for eps > 1e-9 at relative tolerance 1e-9.",
+    "H1A_3: Simultaneous unit rescaling (M -> alpha*M, Sigma -> alpha^2*Sigma) across alpha in [1e-12..1e+12] preserves exact BLUE SD within relative drift < 1e-11.",
+    "H1A_4: Norm-normalized inverse-SD proxy remains invariant across signal_magnitude in [1e-4, 1e4] while actual_claim_snr scales by 1e8.",
+    "H1A_5: Numerical rank eclipse (M=[[1,0],[1,1e-13]], c=[0,1]) is separated from algebraic unestimability (exact Q estimable, numerical rank eclipsed).",
+    "H1A_6: Nonzero kernel negative control, indefinite covariance, and undeclared noise model all fail closed."
+  ],
+  "authority_boundary": {
+    "exploratory_research_outside_canonical_aperture": true,
+    "empirical_replication_credit": 0,
+    "promotion_authority": false,
+    "human_closure_required": true
+  }
+}

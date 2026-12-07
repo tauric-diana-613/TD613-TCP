@@ -1,0 +1,154 @@
+{
+  "schema": "td613.acquisition-geometry.v06-consolidation-reproduction-receipt/v1",
+  "reproduced_at": "2026-12-07T03:00:03.719Z",
+  "module_under_audit_schema": "td613.acquisition-geometry.exploratory/v0.6",
+  "preserved_historical_digests": {
+    "v01": "59c70b27caafbf96602289d5116978c98b851c414660fd749a0229288ac37e1c",
+    "v02": "1937ddf99b1236f0f13f23896071650b0c9e5b2b67eb5930c30cf07fc98e2cbd",
+    "v03": "75cf045520ccd54c7b1db9a7dc68dd4fd839a8b8f9c89dbd72ee9034d1a52519",
+    "v04": "80e2216bcd56fb55e4adaf233f025dc65c07251ec341b9469f6c1412aca49a3f",
+    "v05": "12118caf04d316e237d2d295aabeeea4c12519324d1a8ed5ceb5e1220cc49a13",
+    "v06": "b8bacd582b667d215dda3456706ad1e690031fa70e3a403a3659280c0b672066"
+  },
+  "all_v01_to_v06_digests_verified_untouched": true,
+  "CLAIM_05_reproduction_on_v06": {
+    "input": {
+      "M": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1e-13
+        ]
+      ],
+      "c": [
+        1,
+        5e-10
+      ],
+      "noise_model": "UNIT_ISOTROPIC"
+    },
+    "high_level_v06_output": {
+      "stratum_1_status": "EXACTLY_ESTIMABLE_OVER_Q",
+      "stratum_2_status": "NUMERICALLY_RETAINED_AT_DECLARED_TOLERANCE",
+      "stratum_3_status": "PRACTICALLY_ESTIMABLE_EXACT_CLAIM_CERTIFIED",
+      "reported_exact_claim_blue_std": {
+        "__math_scalar": true,
+        "codec": "td613.acquisition-geometry.math-scalar/v1",
+        "kind": "FINITE",
+        "value": 1
+      },
+      "practical_recovery_refused": false,
+      "stratum_5_mechanism": "NONE_EXACT_CLAIM_RETAINED"
+    },
+    "direct_solveExactBlueVarianceQ_truth": {
+      "resolved": true,
+      "kkt_identity_verified": true,
+      "exact_blue_weights_Q": [
+        "1",
+        "5000"
+      ],
+      "exact_blue_variance_Q": "25000001",
+      "exact_blue_variance_float": 25000001,
+      "exact_blue_sd_float": 5000.000099999998
+    },
+    "reproduces_claim_05_defect": true
+  },
+  "GEO_01_reproduction_on_v06": {
+    "input": {
+      "M0": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "newRow": [
+        10000000000000,
+        0
+      ],
+      "cov": null
+    },
+    "v06_reported_after": {
+      "rows": 3,
+      "rank": 1,
+      "nullity": 1,
+      "residual_df": 2,
+      "kappa_eff": {
+        "__math_scalar": true,
+        "codec": "td613.acquisition-geometry.math-scalar/v1",
+        "kind": "FINITE",
+        "value": 1
+      },
+      "exact_gls_total_mse": {
+        "__math_scalar": true,
+        "codec": "td613.acquisition-geometry.math-scalar/v1",
+        "kind": "UNBOUNDED_POSITIVE_INFINITY",
+        "sign": "+"
+      },
+      "ols_true_total_mse": {
+        "__math_scalar": true,
+        "codec": "td613.acquisition-geometry.math-scalar/v1",
+        "kind": "UNBOUNDED_POSITIVE_INFINITY",
+        "sign": "+"
+      }
+    },
+    "exact_declared_truth": {
+      "exact_rank": 2,
+      "exact_nullity": 0,
+      "exact_residual_df": 1,
+      "exact_total_blue_variance_Q": "100000000000000000000000002/100000000000000000000000001",
+      "formula": "1 + 1/(1 + 10^26)"
+    },
+    "reproduces_geo_01_defect": true
+  },
+  "INTERFACE_CONTINUITY_reproduction_on_v06": {
+    "stratum_4_omitted_in_v06": true,
+    "SEQ_01_negative_cost_admitted_in_v06": {
+      "input": {
+        "M0": [
+          [
+            1,
+            0
+          ]
+        ],
+        "candidateSpecs": [
+          {
+            "id": "widen",
+            "probe": [
+              0,
+              1
+            ],
+            "cost": -1
+          }
+        ],
+        "horizon": 1,
+        "budget": 0
+      },
+      "v06_pool_status": "QUALIFIED_FULL_RANK_CANDIDATE",
+      "v06_promoted_cost": -1,
+      "reproduces_seq_01_defect": true
+    }
+  },
+  "SECTION_IV_relational_comparisons_on_v06": {
+    "row_0_0": {
+      "delta_J_eig_max": 4.2631578947,
+      "gls_mse": 1.19,
+      "residual_df": 1
+    },
+    "row_09_0": {
+      "delta_J_eig_max": 0,
+      "gls_mse": 2,
+      "residual_df": 1
+    },
+    "row_1_0": {
+      "delta_J_eig_max": 0.0526315789,
+      "gls_mse": 1.95,
+      "residual_df": 1
+    }
+  }
+}

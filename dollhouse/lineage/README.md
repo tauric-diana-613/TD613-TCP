@@ -20,6 +20,8 @@ The Portable Loom re-entry implementation and independent browser/hostile findin
 
 [source-records.json](source-records.json) records commit, original path/blob, byte count and SHA-256 for every copy. The selected families are not a full dependency closure. Each snapshot also links its full immutable repository archive. Historical evaluators/tests are documents here, not installed or executed research. The original Aperture essays are not supplied in full by the embedded excerpts; this index does not invent them.
 
+For the separately accessioned Geometry of Acquisition excursion (`v0.1–v0.7`), immutable Wild Field Atlas (`WILD-FIELD-ATLAS-V1.0-POST-V07-REST`), recovered October 25, 2026 `TD613_Atlas.html` standalone antecedent, and four-territory Dollhouse transition staging (strictly outside the 678 pinned originals above; non-runtime source custody), see [`docs/atlas/geometry-of-acquisition/README.md`](../../docs/atlas/geometry-of-acquisition/README.md).
+
 ## fadt-752
 
 open draft unmerged; historical research source. 4 complete copies. [Full repository snapshot](https://github.com/tauric-diana-613/TD613-TCP/archive/11eec2d52c7e1aa722e8664c0df4cd1a61d704f1.zip).

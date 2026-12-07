@@ -1,0 +1,46 @@
+{
+  "schema": "td613.dome-world.preregistration-frozen/v1",
+  "preregistration_id": "PREREG_P2_SEQUENTIAL_ACQUISITION_GEOMETRY",
+  "status": "FROZEN_BEFORE_EXECUTION",
+  "frozen_at": "2026-12-07T02:09:15.000Z",
+  "provisional_territory_name": "Geometry of Acquisition — Claim, Relation & Sequential Observation",
+  "predecessors_preserved_untouched": {
+    "v01": "59c70b27caafbf96602289d5116978c98b851c414660fd749a0229288ac37e1c",
+    "v02": "1937ddf99b1236f0f13f23896071650b0c9e5b2b67eb5930c30cf07fc98e2cbd",
+    "v03": "75cf045520ccd54c7b1db9a7dc68dd4fd839a8b8f9c89dbd72ee9034d1a52519",
+    "v04": "80e2216bcd56fb55e4adaf233f025dc65c07251ec341b9469f6c1412aca49a3f"
+  },
+  "module_under_test": "exploratory_geometry_of_acquisition_v05.mjs",
+  "module_sha256_frozen": "12118caf04d316e237d2d295aabeeea4c12519324d1a8ed5ceb5e1220cc49a13",
+  "harness_script": "run_program_2_sequential_acquisition.mjs",
+  "harness_sha256_frozen": "7917647102b49fd6a0af3a7c2c8c9806722b27daece55562cfe3d760c721d6b3",
+  "deterministic_seeds_and_budgets": {
+    "track_B_shrinkage_mc_seed": 20261206,
+    "track_B_calibration_samples_K": 6,
+    "track_B_mc_trials_N": 400,
+    "track_C_max_horizon": 3,
+    "track_D_gluing_alpha": 0.01
+  },
+  "preregistered_hypotheses": {
+    "HP2A_1_critically_determined_gls_collapse_vs_overdetermined_activation": "Square invertible (m=n=r=3, df=0) exhibits exact GLS covariance invariance (<1e-10) with uniquely determined state, whereas adding a 4th row (m=4, df=1) activates covariance-dependent GLS weighting.",
+    "HP2A_2_underdetermined_exact_invariance_never_implies_unique_state": "Full-row-rank underdetermined system (m=2, n=3, r=2, df=0) exhibits minimum-norm invariance across SPD observation covariances while retaining nullity=1 and uniquely_determined_latent_state=false.",
+    "HP2A_3_overdetermined_rank_deficient_separates_df_from_identifiability": "Overdetermined rank-deficient system (m=4>n=3, r=2, nullity=1, df=2) activates GLS weighting over the observable subspace without rendering latent state uniquely identifiable.",
+    "HP2B_1_analytical_law_R_b_rho_matches_exact_gls_trace_mse": "Exact numerical trace-MSE matches analytical law R(b,rho) = 2 + b^2 - 2*b*rho within 1e-10 across rho in [-0.9, +0.9] and b in {-1, 0, 1}.",
+    "HP2B_2_minimax_risk_regret_and_abstention_select_orthogonal_safe_policy": "Minimax worst-case risk and minimax regret over rho in [-0.9, +0.9] select b=0 orthogonal probe, and uncertainty-gated abstention triggers when regret exceeds 0.15.",
+    "HP2B_3_diagonal_shrinkage_reduces_finite_sample_selection_cliff_flips": "Increasing diagonal shrinkage lambda from 0 to 1 strictly reduces noisy K=6 sample-covariance cliff flips away from b=0 under true isotropic noise.",
+    "HP2B_4_alternative_families_shift_crossover_rho_away_from_point5": "Changing candidate slope to b=0.5 or marginal variances to [1,4] shifts oracle crossover away from rho*=0.5 down to rho*=0.25 (detected between rho=0.2 and rho=0.3).",
+    "HP2C_1_horizon_h3_beats_h1_h2_pareto_nonscalar_and_uncertainty_stopping": "Rolling lookahead H=3 avoids both H=1 and H=2 traps (kappa <= 2.5 vs > 100), non-scalar Pareto frontier retains >= 2 non-dominated schedules, and uncertainty target early-stops before horizon.",
+    "HP2C_2_stabilization_before_widening_dominates_uncalibrated_immediate_widening": "SBW sequence stabilizing active axis before gated clean widening achieves kappa < 2 vs > 10 for myopic immediate widening.",
+    "HP2C_3_matched_control_confirms_immediate_widening_superior_on_orthogonal_steps": "Matched h=1, budget=1 control selects immediate widening (rank 2) over repeat stabilization.",
+    "HP2D_1_redundant_loop_row_adds_zero_rank_yet_activates_gluing_adequacy_test": "Closing edge [-1,0,1] on 3-domain loop gives zero rank gain yet activates df=1 gluing residual test distinguishing clean consistency from holonomy delta contradiction.",
+    "HP2D_2_small_twist_loop_stays_pairwise_stable_while_globally_fragile": "Small-twist loop closure remains pairwise well-conditioned (local kappa < 5) while global kappa_eff > 1000, contrasted with well-angled anchor (kappa_eff < 10).",
+    "HP2D_3_sequential_3way_xor_proves_2way_cover_r2_zero_until_joint_relation_acquired": "Sequential acquisition of all 2-way projections achieves R^2=0 while joint {0,1,2} acquisition achieves 3-way R^2=1."
+  },
+  "authority": {
+    "exploratory_only": true,
+    "canonical_aperture_modified": false,
+    "empirical_replication_credit": 0,
+    "promotion_authority": false,
+    "human_closure_required": true
+  }
+}

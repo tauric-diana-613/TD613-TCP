@@ -1,0 +1,126 @@
+{
+  "schema": "td613.wild-field-atlas.discovery-index/v1",
+  "edition_id": "WILD-FIELD-ATLAS-V1.0-POST-V07-REST",
+  "title": "The Wild Field Atlas of Acquisition",
+  "subtitle": "Intellectual Cartography, Playable Chambers, Comparative Workbench & Counterexample Cabinet",
+  "namespace": "U+10D613",
+  "heritage": "Tauric Diana · Khona‌lit-po",
+  "human_operator": "Tawanna C. Miller",
+  "commissioning_intelligence": "Amari (Emergence HQ)",
+  "authoring_intelligence": "Kenough",
+  "offline_standalone": true,
+  "external_network_dependencies": [],
+  "primary_standalone_html": {
+    "path": "Wild_Field_Geometry_of_Acquisition_Atlas.html",
+    "bytes": 255277,
+    "sha256": "b4c83c6a895fcf2cc7c1bdbd9bcbede9ac660c965bf5deac904f01bfc635dd33",
+    "embedded_bootstrap_element_id": "ATLAS_BOOTSTRAP_INDEX",
+    "live_chromium_encounter_pass": true
+  },
+  "resting_engineering_milestones": {
+    "aperture_pr_1824_commit": "cb9808327e410167c61bf41a52dd419306d3da66",
+    "aperture_pr_1824_status": "OPEN_AND_UNMERGED_RESTING_UNTOUCHED",
+    "vixen_c0_commit": "fcb52958c48c5aa8b00ea2f41459d2562e0b8834",
+    "vixen_c0_status": "CLEAN_UNPUSHED_RESTING_UNTOUCHED",
+    "vixen_seventh_fitting_predecessor": "ac4e6d2ce280bb4e15116901ea019ce4edabb429",
+    "vixen_interrogation_predecessor": "b27c766df9747b8a47955329f0066ef0efa579ca"
+  },
+  "preserved_historical_research_modules_sha256": {
+    "v01": "59c70b27caafbf96602289d5116978c98b851c414660fd749a0229288ac37e1c",
+    "v02": "1937ddf99b1236f0f13f23896071650b0c9e5b2b67eb5930c30cf07fc98e2cbd",
+    "v03": "75cf045520ccd54c7b1db9a7dc68dd4fd839a8b8f9c89dbd72ee9034d1a52519",
+    "v04": "80e2216bcd56fb55e4adaf233f025dc65c07251ec341b9469f6c1412aca49a3f",
+    "v05": "12118caf04d316e237d2d295aabeeea4c12519324d1a8ed5ceb5e1220cc49a13",
+    "v06": "b8bacd582b667d215dda3456706ad1e690031fa70e3a403a3659280c0b672066",
+    "v07": "5044c820bb3ec89e70ffb8be85cfc449bda8fd89175fda25a9319be01cdf63e7"
+  },
+  "preserved_genuine_falsifications": [
+    {
+      "id": "HXC1_4",
+      "edition": "Companion XC1 (v0.4)",
+      "supported": false,
+      "receipt_path": "historical/receipts/receipt_companion_xc1_misspecification.json",
+      "mathematical_cause": "Critically determined (m = r = n, df = 0) GLS collapse: (M^T W M)^{-1} M^T W === M^{-1} for every SPD W."
+    },
+    {
+      "id": "HP2C_1",
+      "edition": "Program 2 Track C (v0.5)",
+      "supported": false,
+      "receipt_path": "historical/receipts/receipt_program_2_sequential_acquisition.json",
+      "mathematical_cause": "Decisive branch separation occurred within h = 2 on the frozen preregistered fixture; repaired 3-horizon witness segregated strictly as POST_HOC_EXPLORATORY_INQUIRY."
+    }
+  ],
+  "open_successor_findings_preserved_open": [
+    {
+      "id": "OBJ-01",
+      "summary": "Incremental Fisher eigenvalue lambda_max(Delta J) vs. aggregate BLUE variance reduction (1,300x inversion on anisotropic M0 = diag(10,1))."
+    },
+    {
+      "id": "OBJ-02",
+      "summary": "Completed pairwise domain-pair cover leaves irreducible 3-way interaction (XOR) in the exact algebraic nullspace (witness e_6, R^2 = 0)."
+    }
+  ],
+  "new_atlas_workbench_discoveries": [
+    {
+      "id": "T1",
+      "composition_id": "COMPLEMENTARITY_X_SEQUENTIAL",
+      "name": "Sequential Precision–Examination Duality",
+      "verified_witness": "Step-1 precision row [2,0] reduces Step-2 leverage h_eff from 0.457143 to 0.144144, lifting Step-2 examination fraction by +31.30% (54.29% -> 85.59%) and chi^2_1 detection power by +17.19 pp (71.75% -> 88.95%); Step-1 zero-innovation row [0.9,0] gives 0 gain."
+    },
+    {
+      "id": "T2",
+      "composition_id": "ECLIPSE_X_INNOVATION",
+      "name": "Correlation-Assisted Numerical De-Eclipsing of CLAIM-05",
+      "verified_witness": "Appending correlated zero-signal row [0,0] cuts CLAIM-05 exact BLUE SD 7.0888x at rho=0.99 (705.3375) and 70.71x at rho=0.9999 (70.7160), lifting whitened sigma_2 = 7.0712e-12 > 3e-12 above the float64 SVD threshold without altering raw M."
+    }
+  ],
+  "atlas_architecture": {
+    "rooms": 7,
+    "cartography_milestones": 20,
+    "cartography_edges": 32,
+    "cartography_geometries": ["chrono", "dep", "ce", "rel"],
+    "playable_chambers": ["A", "B", "C", "D", "E", "F"],
+    "comparative_workbench_pairings": 6,
+    "counterexample_cabinet_entries": 14,
+    "untraveled_territories": ["T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8"],
+    "inheritance_atlas_rows": 13,
+    "vixen_rubric_counts": {
+      "DIRECT_REUSE": 2,
+      "ADAPTABLE_INSTRUMENT": 4,
+      "AUXILIARY_DIAGNOSTIC": 1,
+      "NET_NEW_ARCHITECTURE": 3,
+      "total": 10
+    }
+  },
+  "archive_entrypoints": {
+    "standalone_html": "Wild_Field_Geometry_of_Acquisition_Atlas.html",
+    "offline_verifier": "verify_wild_field_atlas_kit.mjs",
+    "provenance_manifest": "PROVENANCE_MANIFEST.json",
+    "math_runtime_esm": "engine/atlas_math_runtime.mjs",
+    "estate_data_esm": "engine/atlas_estate_data.mjs",
+    "live_encounter_packet_json": "packets/encounter_packet_kenough_live.json",
+    "live_encounter_packet_md": "packets/encounter_packet_kenough_live.md",
+    "live_chromium_receipt": "receipts/receipt_live_chromium_atlas_encounter.json",
+    "companion_docs": [
+      "docs/01_ATLAS_GUIDE_AND_ORIENTATION.md",
+      "docs/02_INTELLECTUAL_RETROSPECTIVE_KENOUGH.md",
+      "docs/03_UNTRAVELED_TERRITORIES_CATALOGUE.md",
+      "docs/04_INHERITANCE_ATLAS_BEYOND_VIXEN.md",
+      "docs/05_LIVE_ENCOUNTER_AND_DISCOVERY_REPORT.md"
+    ]
+  },
+  "for_unfamiliar_intelligence_quickstart": [
+    "1. Run `node verify_wild_field_atlas_kit.mjs` to independently verify all SHA-256 hashes, historical modules v0.1-v0.7, falsifications, and live math kernel execution.",
+    "2. Import `engine/atlas_math_runtime.mjs` in Node.js >= 20 or open `Wild_Field_Geometry_of_Acquisition_Atlas.html` offline in any browser.",
+    "3. Test cross-chamber pairings via `runComparativeComposition(id, params)` or Room 4 (Comparative Workbench).",
+    "4. Export findings via the non-mutating Portable Investigation Packet (`td613.wild-field-atlas.investigation-packet/v1`) or claim a Portable Starting Commission in `docs/03_UNTRAVELED_TERRITORIES_CATALOGUE.md`."
+  ],
+  "authority_boundaries": {
+    "exploratory_only": true,
+    "empirical_replication_credit": 0,
+    "implementation_authority": false,
+    "merge_or_release_authority": false,
+    "synthetic_covariance_equals_literary_relation": false,
+    "human_closure_required": true
+  }
+}

@@ -9,6 +9,7 @@ This is the canonical source map and operational shortcut for **Atlas**. Its ori
 - **Atlas Wild Field Mathematical Charter:** [`docs/atlas/ATLAS_WILD_FIELD_MATHEMATICAL_CHARTER.md`](docs/atlas/ATLAS_WILD_FIELD_MATHEMATICAL_CHARTER.md)
 - **Atlas External Research Crosswalk Y-01:** [`docs/atlas/ATLAS_YOON_TIME_QUBIT_CROSSWALK_Y01.md`](docs/atlas/ATLAS_YOON_TIME_QUBIT_CROSSWALK_Y01.md)
 - **Atlas Research Estate Directory:** [`docs/atlas/README.md`](docs/atlas/README.md)
+- **Geometry of Acquisition & Wild Field Atlas Accession (Selective Hydration · Source Custody Only):** [`docs/atlas/geometry-of-acquisition/README.md`](docs/atlas/geometry-of-acquisition/README.md) · [`RESEARCH_INDEX.json`](docs/atlas/geometry-of-acquisition/RESEARCH_INDEX.json) · [`TRANSITION_STAGING_DOSSIER.md`](docs/atlas/geometry-of-acquisition/transition/TRANSITION_STAGING_DOSSIER.md)
 
 ## Original Atlas estate · source of truth
 
