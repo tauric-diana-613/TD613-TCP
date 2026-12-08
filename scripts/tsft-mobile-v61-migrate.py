@@ -63,12 +63,16 @@ def main():
         out=w/"public-publication-candidate/wild-field/the-same-floor-twice"
         before=json.loads((PUB/"manifest.json").read_text())
         after=json.loads((out/"manifest.json").read_text())
-        with zipfile.ZipFile(out/ZIP) as z: after["artifacts"]["companion_zip"]["entries"]=len(z.infolist())
+        with zipfile.ZipFile(out/ZIP) as z: entries=len(z.infolist())
         before["source_edition_sha256"]=after["source_edition_sha256"]
-        for k in ("hosted_html","companion_zip"):before["artifacts"][k].update(after["artifacts"][k])
+        assert sha(out/"index.html")==new["hosted_html_sha256"]
+        assert sha(out/ZIP)==new["companion_zip_sha256"]
+        before["artifacts"]["hosted_html"].update(bytes=(out/"index.html").stat().st_size,sha256=new["hosted_html_sha256"])
+        before["artifacts"]["companion_zip"].update(bytes=(out/ZIP).stat().st_size,sha256=new["companion_zip_sha256"],entries=entries)
         (PUB/"manifest.json").write_text(json.dumps(before,indent=2)+"\n")
-        for n in ("index.html",ZIP,ZIP+".sha256"):
+        for n in ("index.html",ZIP):
             shutil.copyfile(out/n,PUB/n)
+        (PUB/(ZIP+".sha256")).write_text(new["companion_zip_sha256"]+"  "+ZIP+"\n",encoding="utf-8")
         replacements={
             BASE:new["companion_zip_sha256"],
             old["hosted_html_sha256"]:new["hosted_html_sha256"],
@@ -80,8 +84,8 @@ def main():
         for target in (test,discovery):
             s=target.read_text()
             for a,b in replacements.items():s=s.replace(a,b)
-            if target==discovery:s=s.replace("1306744 bytes",str(after["artifacts"]["companion_zip"]["bytes"])+" bytes")
-            if target==test:s=s.replace('self.assertEqual(report["entries"],147)',f'self.assertEqual(report["entries"],{after["artifacts"]["companion_zip"]["entries"]})')
+            if target==discovery:s=s.replace("1306744 bytes",str(before["artifacts"]["companion_zip"]["bytes"])+" bytes")
+            if target==test:s=s.replace('self.assertEqual(report["entries"],147)',f'self.assertEqual(report["entries"],{entries})')
             target.write_text(s)
         note=ROOT/"docs/research/wild-field/tsft-publication/START_HERE.md"
         note.write_text("# V6.1 mobile interaction candidate\n\nMobile stage and gesture rehabilitation; desktop presentation retained. Browser and operator acceptance remain separately witnessed.\n\nExact source "+after["source_edition_sha256"]+"; hosted "+new["hosted_html_sha256"]+"; companion "+new["companion_zip_sha256"]+"; offline "+new["offline_html_sha256"]+".\n\n---\n\n"+note.read_text())
