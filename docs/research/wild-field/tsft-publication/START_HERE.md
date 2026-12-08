@@ -1,3 +1,11 @@
+# V6.1 mobile header clearance and quick reset candidate
+
+Measured mobile HUD/seal clearance replaces fixed header assumptions; mobile Room III quick reset uses the existing full-room reset handler. Desktop and mathematical state contracts preserved. Physical iPhone reinspection remains separate.
+
+Exact source 11e4eed4ac945dce41e02060bbda1c747bf4d6e207a23f6496c5044050751230; hosted 9b3cb7508dea82ef13f2bc98509d93bdd1801d870a335ab232c6590cd7083b50; companion 42fd543cf1b2b78eb1114ff08a33409e2cd15a9f4cc27387f68fea7779386ac7; offline 029be7de215ddc76a4d7e4e3bcc6aab6ef3c6c1210e0d95011f3a75e11c7b80d.
+
+---
+
 # V6.1 mobile rendering continuity candidate
 
 Mobile Room III reserves non-overlapping canvas and scroll-console regions, preserves the existing renderer context policy, and keeps the independent close control reachable. Physical iPhone acceptance remains held.
