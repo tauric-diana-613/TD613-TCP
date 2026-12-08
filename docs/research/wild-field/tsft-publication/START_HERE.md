@@ -1,3 +1,11 @@
+# V6.1 living typography restitution candidate
+
+Restores original ambient phasonic variable-font weight/tracking at bounded 12 Hz and original CSS transitions. Exact origin/return baseline, real flip scars, Rest/reduced motion, mobile header and reset remain preserved. Human visual acceptance remains separate.
+
+Exact source 4a97eb97a412cd1a73f2e496ea3da9ef2b6c2b5d8332b0c8b46faf930e230e45; hosted a36202006e46d941d2c2e30eb84d46565d5bd1522ad7e9b5cb0e0624d428e1e7; companion 77c2ba9b32485ec52e6c8f0b9d811ac5721a48e8aa2f17e542a91c27439ab859; offline e825447c274a576dc5fd38a0bf8f182a8209e588ceaf1eb1b66b7569ab8d939a.
+
+---
+
 # V6.1 mobile header clearance and quick reset candidate
 
 Measured mobile HUD/seal clearance replaces fixed header assumptions; mobile Room III quick reset uses the existing full-room reset handler. Desktop and mathematical state contracts preserved. Physical iPhone reinspection remains separate.
