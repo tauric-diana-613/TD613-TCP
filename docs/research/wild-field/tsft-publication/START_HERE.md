@@ -1,3 +1,23 @@
+# The Same Floor Twice — V6.1 final publication candidate
+
+Commission: TD613.WILD.FIELD.TSFT.V6.1.FINAL.PUBLICATION.CLOSURE/V1, including the operator's site-wide namespace favicon addition. Public and machine edition V6.1 / v6.1.0 unchanged. Predecessor 759d48fbc378096e755e193be4cafe5fbee9791b, consolidated run 48030571178 SUCCESS, preserved in Git. Human exact-edition acceptance, merge and #405 remain distinct reserved decisions.
+
+- TSFT-52: native and custom tooltip titles and accessible names coincide; visible room numerals preserved.
+- TSFT-53: actual document title `the same floor twice`; formal work identity unchanged.
+- TSFT-54: slashless canonical https://td613.com/the-same-floor-twice; legacy namespace and slash variants remain compatible, canonical link and root-relative download target agree. Internal storage unchanged. Explicit finite short routes precede fallbacks; Giving projection admits exact additions only. ZIP content type, attachment name and revalidation headers set on both namespaces.
+- Namespace favicon: font-independent SVG plus matching multiresolution ICO at origin-root /favicon.svg and /favicon.ico; gateway explicitly selects SVG and exhibition embeds the identical SVG in both distributions without expanding CSP. Remaining pages without an explicit icon use the standard origin-root ICO fallback. No production/browser-chrome observation inferred.
+
+## Exact identities
+- Runtime source SHA-256 f75072b8dc096144d75aad1f73b5d4815e75f17fa4561c616da2ab33f592a62f (the source digest covers runtime modules, CSS and licenses; build-only favicon changes are distinguished by artifact and Git hashes).
+- Standalone 1743603 bytes SHA-256 aadcb5353b620090f150fdeaceaca0670f66933b91e316d002b735c8a887dfd5.
+- Hosted 1744030 bytes SHA-256 d707142465de09c6bb3c53d2ab972309e2d7a6ff10e9ff22373d580505f69fa2.
+- AIx companion 1305183 bytes, 147 entries, SHA-256 fbe2daf6491c455d75b784fd96205b189d5429627848893ccd9b38945459948a.
+- SVG SHA-256 a73cd5568030dcb61342e2c1adb552fe047866e94c06bf32233c2bc5d434a36a; ICO SHA-256 701a7d54a8a56b237a60370dd840e18c337f8cb167e0828a69c5c50d6cd76905.
+
+Local baseline reconstruction and seven computational/security/portability verifiers passed; limited Chromium document injection mounted all seven rooms in both editions and checked document title, native/custom/accessible names, visible numerals and acquisition href. Loopback HTTP witnessed actual bytes and proposed route responses; the digest-bound repository release test separately exercises the exact configured route and header projection. Direct browser navigation, physical GPU, human exact-edition acceptance, live deployment and production reachability remain separate. No empirical credit, no artwork development reopened, no merge or deployment authority created. Vercel lock remains false.
+
+---
+
 # The Same Floor Twice — V6.1 (machine edition v6.1.0)
 
 CANDIDATE_UNPUBLISHED. Technical presentation revision, same public and machine edition identifier, distinguished by exact source and artifact digests. Seven room subtitles identify implemented mathematical or computational operations. No overarching subtitle; navigation tooltips contain room titles only. The numerical regression comparison omits development attribution without altering antecedent custody. All V6.1 interaction and rendering features retained. Predecessor 4643152d4b8297659f10e8a6b09dc5b8ed012580 passed consolidated CI run 48028488408; successor CI must independently qualify.

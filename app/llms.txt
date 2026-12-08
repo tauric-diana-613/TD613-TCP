@@ -8,4 +8,4 @@
 
 ## Wild Field
 
-- [The Same Floor Twice v6.1.0 publication candidate](/wild-field/the-same-floor-twice/llms.txt): Unpublished V6.1.0 exhibition and AIx companion (`The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip`), held pending full browser qualification and human acceptance.
+- [The Same Floor Twice v6.1.0 publication candidate](/the-same-floor-twice/llms.txt): Unpublished V6.1.0 exhibition and AIx companion (`The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip`), staged; exact-edition human acceptance and production authorization remain reserved.

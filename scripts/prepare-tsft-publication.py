@@ -4,7 +4,9 @@ import argparse, hashlib, io, json, re, shutil, stat, tempfile, zipfile
 from html.parser import HTMLParser
 from pathlib import Path, PurePosixPath
 
-ROUTE="/wild-field/the-same-floor-twice/"
+ROUTE="/the-same-floor-twice"
+RESOURCE_PATH=ROUTE+"/"
+STORAGE_PATH="wild-field/the-same-floor-twice"
 V2_SOURCE="665e30b784e0dc307373fbc81019abe2080e11d18d36f66d1bcd3ef67612c325"
 V2_ZIP="0f623b76cecb5091abfeffebf8051e45e90786cc250d152f9bff399cce06d12a"
 MAX_ARCHIVE=64*1024*1024
@@ -74,7 +76,7 @@ def validate(root):
     arts=manifest["artifacts"];host=arts["hosted_html"]; companion=arts["companion_zip"]
     require(host.get("file")=="index.html" and host.get("url")==ROUTE,"hosted route")
     name=companion.get("file");require(isinstance(name,str) and re.fullmatch(r"The_Same_Floor_Twice_AIx_Companion_[A-Za-z0-9_.-]+\.zip",name),"companion filename")
-    require(companion.get("url")==ROUTE+name,"download route")
+    require(companion.get("url")==RESOURCE_PATH+name,"download route")
     host_bytes=checked_file(root,"index.html",host,MAX_MEMBER)
     zip_bytes=checked_file(root,name,companion,MAX_ARCHIVE)
     parser=Meta();parser.feed(host_bytes.decode("utf-8"))
@@ -97,18 +99,18 @@ def stage(root,out):
         (temp/"index.html").write_bytes(host)
         (temp/name).write_bytes(zipped)
         (temp/(name+".sha256")).write_text(report["companion_sha256"]+"  "+name+"\n",encoding="utf-8",newline="\n")
-        public={"schema":"wildfield.same-floor.public-manifest/candidate-v1","status":"CANDIDATE_UNPUBLISHED","title":"The Same Floor Twice","edition":report["edition"],"source_edition_sha256":report["source_edition_sha256"],"canonical_path":ROUTE,"artifacts":{"hosted_html":{"file":"index.html","url":ROUTE,"bytes":report["hosted_bytes"],"sha256":report["hosted_sha256"]},"companion_zip":{"file":name,"url":ROUTE+name,"bytes":report["companion_bytes"],"sha256":report["companion_sha256"],"entries":report["entries"],"media_type":"application/zip"}}}
+        public={"schema":"wildfield.same-floor.public-manifest/candidate-v1","status":"CANDIDATE_UNPUBLISHED","title":"The Same Floor Twice","edition":report["edition"],"source_edition_sha256":report["source_edition_sha256"],"canonical_path":ROUTE,"artifacts":{"hosted_html":{"file":"index.html","url":ROUTE,"bytes":report["hosted_bytes"],"sha256":report["hosted_sha256"]},"companion_zip":{"file":name,"url":RESOURCE_PATH+name,"bytes":report["companion_bytes"],"sha256":report["companion_sha256"],"entries":report["entries"],"media_type":"application/zip"}}}
         (temp/"manifest.json").write_text(json.dumps(public,indent=2)+"\n",encoding="utf-8",newline="\n")
         text = (
             "# The Same Floor Twice\n\n"
             "> Unpublished inspection candidate; no final acceptance inferred.\n\n"
             "## Work\n\n"
             f"- [Exhibition]({ROUTE}): edition {report['edition']}.\n"
-            f"- [AIx companion]({ROUTE}{name}): {report['companion_bytes']} bytes; "
+            f"- [AIx companion]({RESOURCE_PATH}{name}): {report['companion_bytes']} bytes; "
             f"SHA-256 {report['companion_sha256']}. Extract and read START_HERE.md; "
             "consult the edition-specific runtime requirements and callable contracts. "
             "Acquisition online; operation offline under its declared profile.\n"
-            f"- [Manifest]({ROUTE}manifest.json): candidate identity.\n"
+            f"- [Manifest]({RESOURCE_PATH}manifest.json): candidate identity.\n"
         )
         (temp/"llms.txt").write_text(text,encoding="utf-8",newline="\n")
         temp.rename(out)
