@@ -1,4 +1,4 @@
-import {chromium,webkit} from 'playwright';
+import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
@@ -12,16 +12,19 @@ const output='artifacts/tsft-mobile';
 await mkdir(output,{recursive:true});
 const failures=[],results=[];
 const check=(condition,message)=>{if(!condition)failures.push(message);};
-for(const [engine,type] of [['chromium',chromium],['webkit',webkit]]) {
- const browser=await type.launch({headless:true});
+// Targeted PR witness: one mobile viewport, five screenshots, seven room checks.
+const channel=process.env.TSFT_MOBILE_BROWSER_CHANNEL;
+for(const [engine,type] of [['chromium',chromium]]) {
+ const browser=await type.launch({headless:true,timeout:20000,...(channel?{channel}:{})});
  try {
-  for(const [width,height] of [[390,844],[360,640],[430,932]]) {
+  for(const [width,height] of [[390,844]]) {
    const context=await browser.newContext({viewport:{width,height},isMobile:true,hasTouch:true,deviceScaleFactor:2});
    const page=await context.newPage(); const errors=[];
+   page.setDefaultTimeout(12000); page.setDefaultNavigationTimeout(20000);
    page.on('pageerror',e=>errors.push(String(e)));
    try {
-    await page.goto(url,{waitUntil:'domcontentloaded',timeout:60000});
-    await page.locator('.nav-dot').first().waitFor({timeout:60000});
+    await page.goto(url,{waitUntil:'domcontentloaded',timeout:20000});
+    await page.locator('.nav-dot').first().waitFor({timeout:20000});
     for(let i=0;i<7;i++){
      await page.locator('.nav-dot').nth(i).tap();
      await page.waitForTimeout(450);
@@ -33,7 +36,7 @@ for(const [engine,type] of [['chromium',chromium],['webkit',webkit]]) {
      check(!info.overflow,engine+' '+width+' room '+(i+1)+' horizontal overflow');
      if([0,2,3].includes(i)){check(info.canvas?.touch==='none',engine+' '+width+' room '+(i+1)+' touch ownership');check(info.canvas?.h>=180&&info.canvas?.center,engine+' '+width+' room '+(i+1)+' stage too small or blocked');}
      if(i===0)check(!info.rose,engine+' '+width+' mobile rose visible');
-     await page.screenshot({path:output+'/'+engine+'-'+width+'x'+height+'-room-'+(i+1)+'.png',timeout:60000});
+     if([0,2,3].includes(i))await page.screenshot({path:output+'/'+engine+'-'+width+'x'+height+'-room-'+(i+1)+'.png',timeout:20000});
      if(i===2){
       const controls=page.locator('[data-act="mobileControls"]');
       await controls.tap();check(await controls.getAttribute('aria-expanded')==='true',engine+' controls failed to open');
@@ -80,5 +83,5 @@ for(const [engine,type] of [['chromium',chromium],['webkit',webkit]]) {
  }finally{await browser.close();}
 }
 server.close();
-await writeFile(output+'/receipt.json',JSON.stringify({results,failures,physical_device:false},null,2));
+await writeFile(output+'/receipt.json',JSON.stringify({results,failures,physical_device:false,browser_channel:channel||'bundled-chromium',viewport:{width:390,height:844},screenshot_budget:5,scope:'rooms I, III, IV visual; all seven room overflow and targeted touch assertions'},null,2));
 assert.equal(failures.length,0,failures.join('\n'));

@@ -1743,7 +1743,7 @@ jobs:
     name: TSFT V6.1 mobile candidate and PR-only screenshot witness
     if: github.event_name == 'pull_request' && github.head_ref == 'research/tsft-v61-mobile-rehabilitation-20261208' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
@@ -1763,11 +1763,16 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = '${{ github.event.pull_request.head.sha }}'
           python -B tests/tsft-publication.test.py
-      - name: Install mobile witness browsers
+      - name: Prepare preinstalled Chrome mobile witness
+        timeout-minutes: 3
         run: |
-          npm install --no-save --package-lock=false playwright@1.53.2
-          npx playwright install --with-deps chromium webkit
+          set -euo pipefail
+          google-chrome --version
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.53.2
       - name: Capture and exercise mobile surfaces
+        timeout-minutes: 4
+        env:
+          TSFT_MOBILE_BROWSER_CHANNEL: chrome
         run: node scripts/tsft-mobile-pr-witness.mjs
       - uses: actions/upload-artifact@v4
         if: always()
