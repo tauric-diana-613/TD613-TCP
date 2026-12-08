@@ -22,7 +22,7 @@ try {
     return {t:api.controller.state.clock.snapshot().domains.ambient,regime:api.typography.status().regime,weight:[...title.querySelectorAll('.tau-glyph')].map(g=>g.style.fontVariationSettings),lift:[...title.querySelectorAll('.tau-glyph')].map(g=>g.style.transform),tracking:title.closest('.exhibition-shell').style.getPropertyValue('--tau-tracking'),scars:[...title.querySelectorAll('[data-scar="1"]')].map(g=>({idx:g.dataset.idx,after:getComputedStyle(g,'::after').backgroundImage})),label:title.getAttribute('aria-label'),font:getComputedStyle(title).fontFamily,overflow:document.documentElement.scrollWidth>innerWidth+1,hudEnd:hud.getBoundingClientRect().bottom,sealTop:seal?.getBoundingClientRect().top};
    });
    const a=await sample();await page.waitForTimeout(1600);const z=await sample();
-   check(a.weight.length===16&&a.label==='The Same Floor Twice',name+' title glyph segmentation');
+   check(a.weight.length===17&&a.label==='The Same Floor Twice',name+' title glyph segmentation');
    check(a.font.includes('Syne'),name+' Rave variable display font');
    if(reduced){
     check(a.regime==='STILL'&&z.regime==='STILL'&&JSON.stringify(a.weight)===JSON.stringify(z.weight)&&JSON.stringify(a.lift)===JSON.stringify(z.lift),name+' reduced motion changed');
@@ -42,7 +42,7 @@ try {
     check(h.t>g.t&&h.regime==='DRIFT',name+' Rest resume failed');
     await page.evaluate(()=>{const {controller,tauGate}=window.__THE_SAME_FLOOR_TWICE__;controller.moveSigma(tauGate.SIGMA_CENTER,{tag:'TYPOGRAPHY_RETURN_WITNESS'});});
     await page.waitForTimeout(300);const ret=await sample();
-    check(ret.regime==='RETURNED'&&ret.lift.every(v=>v.includes('0.00px'))&&ret.scars.length>0,name+' exact return baseline or scars failed');
+    check(ret.regime==='RETURNED'&&ret.lift.every(v=>v==='translate3d(0px, 0px, 0px)' || /^translate3d\(0(?:px)?, 0(?:\.00)?(?:px)?, 0(?:px)?\)$/.test(v))&&ret.scars.length>0,name+' exact return baseline or scars failed');
     receipt.push({name,origin:[a,z],drift:[d,e],rest:[f,g],resume:h,return:ret});
    }
    check(errors.length===0,name+' page errors: '+errors.join(';'));
