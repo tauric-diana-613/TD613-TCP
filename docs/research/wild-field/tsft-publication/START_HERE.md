@@ -1,3 +1,27 @@
+# The Same Floor Twice — V6.0.3 interaction and instrument closure
+
+**Disposition:** CANDIDATE_UNPUBLISHED; human experiential acceptance remains HELD. TSFT-50, on existing PR #1828. No merge or Issue #405 deployment authority.
+
+Operator requested Room VII Return to Dancefloor, a continuous live Still Floor, and cursor-driven bloom/motion; Room III 39-Swarm first and restored navigable controls without feature removal. The inherited V6.0.2 source and prior V4 archive were recovered from Library. The exact V6.0.2 build reproduced hosted, offline and companion digests before modification. V6.0.3 changes only Room III and VII presentation/control behavior, material opening order, held resize invalidation and related edition/verification materials. V6.0.2 remains recoverable at a10a5114eb5610b684ddb78d06f99a48bd924e02.
+
+- Room VII: the host clock freezes the existing ambient phase; the presentation renderer no longer switches relation or resets to zero when Rest is toggled. A pressed pointer locally displaces and illuminates carriers without advancing the ambient clock, changing acquired data, or starting a perpetual loop. Return to Dancefloor closes only the Sanctuary panel. Resume retains the exact phase. 
+- Room III: 39-Swarm opens first, then Opaline, Mesh, Cuirass. Material/symmetry, studio/view and composition/acquisition form distinct control banks; field/coupling and instrument drawer remain available. All prior controls remain present. Held canvas resize invalidation coalesces into one frame. V6.0.2 physics and bounded render performance remain intact.
+
+## Exact candidate identities
+
+- Source edition SHA-256: d0fcce46a846126083d4f796106d926d653eb8747aaf9bf323981e173730bff3.
+- Offline HTML: 1,724,895 bytes; SHA-256 5a7e722819cb8f6e1c286ff5635b9a8d472ed082d7381207d2e1f524ce8d43bc.
+- Hosted HTML: 1,725,234 bytes; SHA-256 dc1ea75524300c8c8d4f4f83f48ac6712f8a873ce2f7ea902e622871453311c9.
+- Companion The_Same_Floor_Twice_AIx_Companion_v6.0.3.zip: 1,293,335 bytes, 145 entries; SHA-256 0e22e8ee3f74c435025cabe779042754cc4c06de00db43bbb29f62de9a764eba.
+
+## Local witness and limits
+
+Local Chromium document-injection witness (2D fallback): pixel-identical freeze, pointer bloom and motion with unchanged ambient clock, exact held-frame restoration on release, pixel-identical first resume frame, subsequent ambient progression, panel dismissal within Room VII, first/default material and order, control accessibility and held resize across widths 1280/900/390. Zero page errors. Edition, ZIP portability, publication and inherited dynamics/performance verifiers pass locally. Physical GPU, hosted navigation/download, complete human artistic acceptance and exact-head remote CI are separate. The previous limited 39-Swarm throughput result is not upgraded by this UX change. No attachment was present in the current user turn; recovered V4 was used as an antecedent rather than treated as the exact approved screenshot. No empirical credit or publication authority.
+
+---
+
+## Superseded V6.0.2 record (historical)
+
 # The Same Floor Twice — V6.0.2 performance closure
 
 **Disposition:** CANDIDATE_UNPUBLISHED; human experiential acceptance HELD. Existing draft PR #1828. No merge or deployment authority.

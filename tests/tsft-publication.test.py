@@ -60,7 +60,7 @@ class Publication(unittest.TestCase):
         pub=root/"app"/M.ROUTE.strip("/")
         report,_,_=M.validate(pub)
         self.assertEqual(report["status"],"STRUCTURALLY_VALIDATED_CANDIDATE")
-        self.assertEqual(report["edition"],"v6.0.2")
+        self.assertEqual(report["edition"],"v6.0.3")
         self.assertFalse(report["publication_authority"])
         text=(pub/"index.html").read_text(encoding="utf-8")
         parser=M.Meta();parser.feed(text)
@@ -71,13 +71,13 @@ class Publication(unittest.TestCase):
         self.assertEqual(text.count(shim),1)
         self.assertLess(text.index("Content-Security-Policy"),text.index(shim))
         manifest=json.loads((pub/"manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual(manifest["edition"],"v6.0.2")
+        self.assertEqual(manifest["edition"],"v6.0.3")
         self.assertEqual(manifest["status"],"CANDIDATE_UNPUBLISHED")
-        self.assertEqual(report["source_edition_sha256"],"bc411689820a0d85da89527a421a92ddd8e86d8fd7ec613ca132e2051c0ca378")
-        self.assertEqual(report["hosted_sha256"],"fc04b64821dddae809649e838d396a5953180e811730ed32b09c5e9c5815faf5")
-        self.assertEqual(report["companion_sha256"],"08328405ca4bcb679753493c154484e2db750efaeb34dcd9ff32e18cb71833c1")
-        self.assertEqual(report["companion_file"],"The_Same_Floor_Twice_AIx_Companion_v6.0.2.zip")
-        self.assertEqual(report["entries"],144)
+        self.assertEqual(report["source_edition_sha256"],"d0fcce46a846126083d4f796106d926d653eb8747aaf9bf323981e173730bff3")
+        self.assertEqual(report["hosted_sha256"],"dc1ea75524300c8c8d4f4f83f48ac6712f8a873ce2f7ea902e622871453311c9")
+        self.assertEqual(report["companion_sha256"],"0e22e8ee3f74c435025cabe779042754cc4c06de00db43bbb29f62de9a764eba")
+        self.assertEqual(report["companion_file"],"The_Same_Floor_Twice_AIx_Companion_v6.0.3.zip")
+        self.assertEqual(report["entries"],145)
         self.assertEqual((pub/(report["companion_file"]+".sha256")).read_text(encoding="utf-8"),report["companion_sha256"]+"  "+report["companion_file"]+"\n")
         discovery=(pub/"llms.txt").read_text(encoding="utf-8")
         for value in (report["edition"],report["source_edition_sha256"],report["hosted_sha256"],report["companion_sha256"],M.ROUTE+report["companion_file"]):
@@ -91,17 +91,31 @@ class Publication(unittest.TestCase):
         report,host,companion=M.validate(pub)
         # Structural validator remains non-executing. This separate, explicit test
         # runs only the reviewed, digest-bound patch edition in a disposable tree.
-        self.assertEqual(report["companion_sha256"],"08328405ca4bcb679753493c154484e2db750efaeb34dcd9ff32e18cb71833c1")
-        self.assertEqual(report["hosted_sha256"],"fc04b64821dddae809649e838d396a5953180e811730ed32b09c5e9c5815faf5")
+        self.assertEqual(report["companion_sha256"],"0e22e8ee3f74c435025cabe779042754cc4c06de00db43bbb29f62de9a764eba")
+        self.assertEqual(report["hosted_sha256"],"dc1ea75524300c8c8d4f4f83f48ac6712f8a873ce2f7ea902e622871453311c9")
         with tempfile.TemporaryDirectory(prefix="tsft-exact-rebuild-") as temp:
             workspace=Path(temp)
             with zipfile.ZipFile(io.BytesIO(companion)) as z:
                 z.extractall(workspace)
+            # TSFT-50 preserves every named control and the live ambient-phase contract.
+            annex=(workspace/"src/rooms/room-annex-rest.mjs").read_text(encoding="utf-8")
+            foundry=(workspace/"src/rooms/room-tawanna-amari.mjs").read_text(encoding="utf-8")
+            self.assertIn("Return to Dancefloor",annex)
+            self.assertNotIn("Return to Floor I",annex)
+            self.assertIn("reducedMotion: false, // the host clock, not the renderer, owns the freeze",annex)
+            for control in ("swarm","opaline","mesh","cuirass"):
+                self.assertIn(f'data-geom="{control}"',foundry)
+            for action in ("undo","clearNodes","resetPose","resetRoom","harmonicRing","mirror","bookmarkCompare","acquireFloor","toggleDrawer","acquireCupola","archive","toggleManikin","toggleCouple"):
+                self.assertIn(f'data-act="{action}"',foundry)
+            self.assertIn("foundry-material-bank",foundry)
+            self.assertIn("foundry-action-bank",foundry)
+            self.assertIn("foundry-edit-bank",foundry)
+            self.assertTrue((workspace/"verify/witness_tsft50_browser.py").is_file())
             def run_node(script):
                 result=subprocess.run(["node",script],cwd=workspace,check=True,capture_output=True,text=True,encoding="utf-8",timeout=180)
                 return json.loads(result.stdout)
             result=run_node("build/stage-publication.mjs")
-            self.assertEqual(result["offline_html_sha256"],"3f41c5b375669becac4d864963596b907cadb2235517e47703663f1980a8795c")
+            self.assertEqual(result["offline_html_sha256"],"5a7e722819cb8f6e1c286ff5635b9a8d472ed082d7381207d2e1f524ce8d43bc")
             self.assertEqual(result["hosted_html_sha256"],report["hosted_sha256"])
             self.assertEqual(result["companion_zip_sha256"],report["companion_sha256"])
             rebuilt=workspace/"public-publication-candidate"/M.ROUTE.strip("/")

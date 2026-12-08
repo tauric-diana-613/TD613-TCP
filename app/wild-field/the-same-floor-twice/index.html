@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none';">
 <script id="td613-sitewide-reset-preflight" src="/site-epoch-preflight.js?v=20260927-v1"></script>
-<meta name="tsft-edition" content="v6.0.2">
-<meta name="tsft-source-sha256" content="bc411689820a0d85da89527a421a92ddd8e86d8fd7ec613ca132e2051c0ca378">
+<meta name="tsft-edition" content="v6.0.3">
+<meta name="tsft-source-sha256" content="d0fcce46a846126083d4f796106d926d653eb8747aaf9bf323981e173730bff3">
 <meta name="tsft-distribution-mode" content="hosted">
-<title>The Same Floor Twice — An Exhibition of Available &amp; Impossible Forms (v6.0.2)</title>
+<title>The Same Floor Twice — An Exhibition of Available &amp; Impossible Forms (v6.0.3)</title>
 <style>
 /* Self-Contained Offline OFL-1.1 Variable WOFF2 Typefaces — Zero Runtime Network Calls */
 /* Cormorant Garamond 400 600 italic (latin) — OFL-1.1 */
@@ -1652,6 +1652,33 @@ input[type="range"]::-moz-range-thumb {
   .editorial-split, .archive-duo { grid-template-columns: 1fr; }
 }
 
+/* TSFT-50: articulated instrument console and the live, held dancefloor. */
+.annex-interactive-canvas { touch-action: none; cursor: crosshair; }
+.foundry-room .foundry-dock { position:fixed; z-index:32; left:50%; bottom:14px; transform:translateX(-50%); width:min(1160px,calc(100vw - 32px)); display:grid; grid-template-columns:0.88fr 1.12fr; gap:5px; pointer-events:none; }
+.foundry-control-bank { pointer-events:auto; background:var(--surface); border:1px solid var(--hairline); border-top-color:var(--hairline-strong); padding:7px 11px; display:flex; gap:10px; align-items:flex-start; justify-content:space-between; }
+.foundry-material-bank { grid-column:1; border-top-color:var(--gold); }
+.foundry-action-bank { grid-column:2; }
+.foundry-edit-bank { grid-column:1 / -1; }
+.foundry-control-group { min-width:0; flex:1 1 auto; }
+.foundry-group-title { display:block; font-family:var(--font-mono); font-size:9px; color:var(--gold); letter-spacing:.15em; text-transform:uppercase; margin:0 0 4px; }
+.foundry-group-controls { display:flex; flex-wrap:wrap; gap:3px; align-items:center; }
+.foundry-control-bank .pill { padding:5px 8px; letter-spacing:.035em; text-transform:none; }
+.foundry-materials .pill { border-bottom:1px solid var(--hairline-strong); font-size:12px; }
+.foundry-materials .pill[aria-pressed="true"] { color:var(--gold); background:var(--gold-soft); border-bottom-color:var(--gold); }
+.foundry-select-label { display:grid; gap:2px; font:9px var(--font-mono); color:var(--ink-soft); }
+.foundry-select-label select { min-width:0; max-width:145px; }
+.foundry-field-dock .foundry-group-title { margin:0 3px; }
+.foundry-room .foundry-instrument-drawer { bottom:145px; max-height:calc(100vh - 290px); }
+@media(max-width:780px){
+ .foundry-room .foundry-dock { left:8px; right:8px; bottom:6px; transform:none; width:auto; grid-template-columns:1fr; gap:3px; max-height:36vh; overflow-y:auto; pointer-events:auto; }
+ .foundry-material-bank,.foundry-action-bank,.foundry-edit-bank { grid-column:1; }
+ .foundry-control-bank { padding:4px 6px; gap:5px; }
+ .foundry-control-bank .pill { font-size:10px; padding:4px 6px; }
+ .foundry-select-label select { max-width:102px; }
+ .foundry-room .foundry-instrument-drawer { bottom:calc(36vh + 10px); max-height:calc(64vh - 155px); }
+ .foundry-room:has(.foundry-field-dock) .floating-seal { top:185px; }
+}
+
 </style>
 </head>
 <body>
@@ -1662,7 +1689,7 @@ input[type="range"]::-moz-range-thumb {
   </div>
 </noscript>
 <div id="exhibitionRoot"></div>
-<script>window.__TSFT_EDITION__ = {"edition":"v6.0.2","distribution_mode":"hosted","source_edition_sha256":"bc411689820a0d85da89527a421a92ddd8e86d8fd7ec613ca132e2051c0ca378","modules_bundled":66,"companion":{"filename":"The_Same_Floor_Twice_AIx_Companion_v6.0.2.zip","href":"./The_Same_Floor_Twice_AIx_Companion_v6.0.2.zip","mediaType":"application/zip","bytes":1289485,"sha256":"08328405ca4bcb679753493c154484e2db750efaeb34dcd9ff32e18cb71833c1"},"empirical_credit":0};</script>
+<script>window.__TSFT_EDITION__ = {"edition":"v6.0.3","distribution_mode":"hosted","source_edition_sha256":"d0fcce46a846126083d4f796106d926d653eb8747aaf9bf323981e173730bff3","modules_bundled":66,"companion":{"filename":"The_Same_Floor_Twice_AIx_Companion_v6.0.3.zip","href":"./The_Same_Floor_Twice_AIx_Companion_v6.0.3.zip","mediaType":"application/zip","bytes":1293335,"sha256":"0e22e8ee3f74c435025cabe779042754cc4c06de00db43bbb29f62de9a764eba"},"empirical_credit":0};</script>
 <script>window.__TSFT_LICENSES__ = {"schema":"wildfield.same-floor.embedded-licenses/v1","ofl_1_1":"Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\nThis license is copied below, and is also available with a FAQ at:\nhttps://openfontlicense.org\n\n\n-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded, \nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION \u0026 CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE.\n","third_party_notices":"# Third-Party Notices, Permissions \u0026 Redistribution Attribution\n\nThis edition redistributes zero external runtime npm packages (`dependencies: 0`), zero runtime CDN calls, and self-contained offline assets under explicit licensing, modification permissions, and genealogical separation (`TSFT-14.4`).\n\n---\n\n## 1. Bundled SIL Open Font License 1.1 (OFL-1.1) Font Software (`src/fonts/`)\n\nThe seven deduplicated variable WOFF2 font files in `src/fonts/` (inlined via `src/styles/fonts-embedded.css` and embedded together with the complete OFL-1.1 notice inside `window.__TSFT_LICENSES__` in standalone HTML editions) are licensed under the **SIL Open Font License, Version 1.1**. The complete verbatim license text is preserved in [`src/fonts/OFL-1.1.txt`](src/fonts/OFL-1.1.txt) (`SHA-256: a76abf002c49097d146e86740a3105a5d00450b1592e820a1109a8c5680cd697`).\n\n| Family | Upstream Copyright Notice \u0026 Source | Bundled Subset Files (`src/fonts/`) |\n|---|---|---|\n| **Syne** | Copyright 2017 The Syne Project Authors (`https://gitlab.com/bonjour-monde/fonderie/syne-typeface`) | `syne-normal-500-800-latin.woff2` (`34,608` B), `syne-normal-500-800-greek.woff2` (`11,200` B) |\n| **Cormorant Garamond** | Copyright 2015 the Cormorant Project Authors (`github.com/CatharsisFonts/Cormorant`) | `cormorant-garamond-normal-400-700-latin.woff2` (`37,640` B), `cormorant-garamond-italic-400-600-latin.woff2` (`39,260` B) |\n| **Space Grotesk** | Copyright 2020 The Space Grotesk Project Authors (`https://github.com/floriankarsten/space-grotesk`) | `space-grotesk-normal-400-700-latin.woff2` (`22,288` B) |\n| **JetBrains Mono** | Copyright 2020 The JetBrains Mono Project Authors (`https://github.com/JetBrains/JetBrainsMono`) | `jetbrains-mono-normal-400-600-latin.woff2` (`31,432` B), `jetbrains-mono-normal-400-600-greek.woff2` (`6,836` B) |\n\n**OFL-1.1 Permissions \u0026 Conditions Observed:**\n- Neither the Font Software nor individual WOFF2 components are sold by themselves.\n- Original copyright notices and full SIL OFL-1.1 text accompany both the AIx Companion archive (`src/fonts/OFL-1.1.txt`) and every standalone offline/hosted HTML build (readable offline in the Provenance \u0026 Licenses panel without opening any external ZIP).\n- In compliance with OFL-1.1 Section 2, bundled WOFF2 files retain their original upstream metadata and may be embedded/redistributed under OFL-1.1 provided the license and copyright notices remain intact.\n\n---\n\n## 2. Computational Source Acquisition, Modification \u0026 Redistribution Boundaries\n\n1. **Supplied Antecedent Apparatus (`antecedent/td613-rendering-apparatus-vi-v1/`):**\n   - **Status:** Preserved intact byte-for-byte with original `SHA256SUMS.txt` (`69` verified files, `139` verified exports), `MANIFEST.json`, `README.md`, and companions (`aperture`, `ash-keep`, `atlas-goa`, `exact-6d-python`).\n   - **Declared Terms inside Companion:** Permitted for inspection, execution, and bounded import within this workspace/companion bundle. **Modification Constraint:** Do not alter files inside `antecedent/` if claiming continuity with the delivered V1/V2/V3 apparatus (`verify/verify_capabilities.mjs` enforces intact `SHA256SUMS.txt`). Any downstream standalone redistribution of modified antecedent apparatus modules outside this commission remains governed by human custodian authorization.\n2. **Original Interrupted Claude Opus Encounter (`antecedent/opus-interrupted-encounter/`):**\n   - **Status:** Preserves Opus's three authored modules (`src/tau-gate/zt.mjs`, `src/tau-gate/sha256.mjs`, `src/tau-gate/tau-gate.mjs`) byte-for-byte with `SHA256SUMS.txt` alongside the active qualified modules in `src/tau-gate/`.\n3. **Edition Source, Builders \u0026 Verification Estate (`src/app/`, `src/rooms/`, `src/styles/`, `build/`, `verify/`):**\n   - **AIx Acquisition \u0026 Compilation:** Any visiting human operator or AI collaborator acquiring the Companion archive (`AIx Companion — Give this instrument to an AI`) may run `node verify/*.mjs`, compile custom specs/drafts via `node build/render-spec.mjs`, reproduce the complete offline + hosted distribution via `node build/stage-publication.mjs`, or author independent Sovereign Descendants (`CALLABLE_CONTRACTS.md` \u0026 `AIX_COLLABORATOR_CHARTER.md`). Acquisition of the archive is distinct from automatic code execution.\n   - **Human-Gated Authorities Never Implied:** Possession of this offline bundle, companion ZIP, or staged `public-publication-candidate/` tree grants **zero authority** to merge into upstream TD613 repositories, alter protected production routes (`proposed-site-root/` remains an unmerged proposal), deploy to Vercel without governed release authorization, or claim empirical certification (`empirical_credit: 0`).\n\n`OPERAHOUSE ≠ OPERA ≠ PERFORMER` · `empirical_credit: 0` · `𝌋‌⟐`\n"};</script>
 <script>
 (function() {
@@ -16996,7 +17023,7 @@ const DEFAULT_BODY_STATE = Object.freeze({
   showManikin: true,
   coupleBodyToField: true,
   optic: 'FOLD_SEAM',
-  geomMode: 'opaline',
+  geomMode: 'swarm',
   symmetryFold: 10,
   gain: 0.82,
   twist: 0.46,
@@ -17393,7 +17420,7 @@ __exports.acquirePhasonFromBodyField = acquirePhasonFromBodyField;
 /**
  * ◆ V5 REFINED MATERIAL BUFFERS & MODE DISPATCH (`TSFT-32`, `TSFT-41`)
  *
- * Canonical display order: `opaline` → `swarm` → `mesh` → `cuirass`.
+ * Canonical display order: `swarm` → `opaline` → `mesh` → `cuirass`.
  *
  * Strictly uses untouched pure inherited modules (`src/antecedent/` via relative import) to drive
  * geometrically & shader-distinct 3D buffers:
@@ -17411,7 +17438,7 @@ const { adaptMeshPaintQuality } = __require("antecedent/td613-rendering-apparatu
 const { evaluateSignedPsiField } = __require("src/app/body-of-light/optical-field.mjs");
 const { RESONATOR_JOINTS } = __require("src/app/body-of-light/rig-3d.mjs");
 
-const MATERIAL_MODES = Object.freeze(['opaline', 'swarm', 'mesh', 'cuirass']);
+const MATERIAL_MODES = Object.freeze(['swarm', 'opaline', 'mesh', 'cuirass']);
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -25848,6 +25875,10 @@ function createAnnexRestRoom(controller) {
   let els = {};
   let sizeObs = null;
   let lastArchiveSig = '';
+  let pointer = null;
+  let pointerFrame = 0;
+  let lastFrameKey = '';
+  let cachedFrame = null;
   const bokehSprites = createGlowSpriteBank([
     [0, 245, 212],
     [255, 61, 154],
@@ -25855,7 +25886,6 @@ function createAnnexRestRoom(controller) {
   ], 64);
 
   function floorSemanticRelation(state) {
-    if (state.clock.rest || state.clock.reducedMotion) return { relation_key: 'structural_rest', jurisdiction: 'structural_rest' };
     if (!state.integrity.valid_penrose_patch) return { relation_key: 'released_tendency', jurisdiction: 'hold' };
     if (state.floor.digest === state.startFloor.digest && state.cumulativeFlips > 0) return { relation_key: 'recurrence', jurisdiction: 'receipt_inspection' };
     return { relation_key: 'gathering', jurisdiction: 'living_field' };
@@ -26002,6 +26032,33 @@ function createAnnexRestRoom(controller) {
       };
     }).sort((a, b) => b.z - a.z);
 
+    // The ambient projection stays at its exact held time. Pointer light is
+    // a separate, non-acquisitive, reversible interaction on the live canvas.
+    if (pointer) {
+      ctx.save();
+      const px = pointer.x * W, py = pointer.y * H;
+      const radius = Math.min(190, Math.max(85, Math.min(W, H) * 0.25));
+      for (const c of projected) {
+        const dx = c.x - px, dy = c.y - py;
+        const d = Math.hypot(dx, dy);
+        const influence = Math.max(0, 1 - d / radius) ** 2;
+        const spread = 23 * influence;
+        c.x += dx / Math.max(12, d) * spread;
+        c.y += dy / Math.max(12, d) * spread;
+        c.scale *= 1 + 0.18 * influence;
+        if (influence > 0 && dark) drawGlowSprite(ctx, bokehSprites[2], c.x, c.y, 55 + 80 * influence, influence * 0.65);
+      }
+      if (dark) {
+        drawGlowSprite(ctx, bokehSprites[0], px, py, radius * 1.5, 0.4);
+        drawGlowSprite(ctx, bokehSprites[1], px, py, radius * 0.75, 0.35);
+      } else {
+        const bloom = ctx.createRadialGradient(px, py, 0, px, py, radius);
+        bloom.addColorStop(0, 'rgba(154,105,17,0.24)'); bloom.addColorStop(1, 'rgba(154,105,17,0)');
+        ctx.fillStyle = bloom; ctx.fillRect(px-radius,py-radius,radius*2,radius*2);
+      }
+      ctx.restore();
+    }
+
     ctx.save();
     if (dark) ctx.globalCompositeOperation = 'lighter';
 
@@ -26110,22 +26167,26 @@ function createAnnexRestRoom(controller) {
   function renderAll(state, clockSnap) {
     if (!root) return;
     const sem = floorSemanticRelation(state);
-    const frame = renderDomeArt(
+    const key = `${sem.relation_key}|${sem.jurisdiction}|${clockSnap.domains.ambient}`;
+    if (key !== lastFrameKey || !cachedFrame) {
+      lastFrameKey = key;
+      cachedFrame = renderDomeArt(
       'cockpit',
       {
         activeViewId: 'cockpit',
         relation_key: sem.relation_key,
         jurisdiction: sem.jurisdiction,
-        reducedMotion: state.clock.reducedMotion || state.clock.rest,
+        reducedMotion: false, // the host clock, not the renderer, owns the freeze
         progress: 0.72
       },
       { width: 640, height: 320, dpr: 1 },
       clockSnap.domains.ambient * 1000
-    );
-
+      );
+    }
+    const frame = cachedFrame;
     paint3DConstellation(state, clockSnap, frame);
     els.sealSub.textContent =
-      `39 faceted prism carriers (${sem.relation_key}) · Loom: ${theaterMissing ? 'FRACTURED GAP' : theaterRoute.toUpperCase()} · hidden_views_draw_zero: true · empirical_credit: 0`;
+      `39 faceted prism carriers (${sem.relation_key}${clockSnap.ambient_frozen ? ' · Still Floor' : ''}) · Loom: ${theaterMissing ? 'FRACTURED GAP' : theaterRoute.toUpperCase()} · hidden_views_draw_zero: true · empirical_credit: 0`;
 
     if (archiveOpen) {
       const sig = `${directorId}|${theaterRoute}|${theaterMissing}|${theaterPressure}|${state.clock.rest}|${state.register}`;
@@ -26150,6 +26211,7 @@ function createAnnexRestRoom(controller) {
 
   function syncRestBtn() {
     if (!els.restBtn) return;
+    els.restBtn.setAttribute('aria-pressed', String(controller.state.clock.rest));
     els.restBtn.textContent = controller.state.clock.rest
       ? 'Still Floor Active (𝄐) — Resume Drift'
       : 'Enter Still Floor (𝄐 Freeze Ambient)';
@@ -26157,9 +26219,9 @@ function createAnnexRestRoom(controller) {
 
   function mount(container) {
     root = document.createElement('section');
-    root.className = 'fullbleed-room';
+    root.className = 'fullbleed-room annex-live-room';
     root.innerHTML = `
-      <canvas class="fullbleed-canvas" data-el="dir3dCanvas" aria-label="Full-bleed 3D faceted semantic prism planetarium and Holonomy Loom"></canvas>
+      <canvas class="fullbleed-canvas annex-interactive-canvas" data-el="dir3dCanvas" aria-label="Full-bleed 3D faceted semantic prism planetarium and Holonomy Loom; press and drag to illuminate"></canvas>
 
       <div class="floating-seal">
         <div class="seal-title">Annex &amp; Still Floor · 39 Prism Carriers × Holonomy Loom</div>
@@ -26173,11 +26235,11 @@ function createAnnexRestRoom(controller) {
         <p>
           Even a wild party knows how to come to rest. Entering Rest freezes <span class="mono">ambient</span> time
           across every 3D/6D stage without penalty — keeping your Penrose floor, 6D crystal cupola, SHA-256 identity,
-          kintsugi scars, and algebraic proofs crystalline.
+          kintsugi scars, and algebraic proofs crystalline. Press and drag on the dancefloor to bend the light, even while ambient time is held.
         </p>
         <div class="action-row" style="justify-content:center">
           <button type="button" class="pill pill-gold" data-act="restBtn">Enter Still Floor (𝄐 Freeze Ambient)</button>
-          <button type="button" class="pill" data-act="backFeatured">Return to Floor I</button>
+          <button type="button" class="pill" data-act="returnDancefloor">Return to Dancefloor</button>
         </div>
       </section>
 
@@ -26254,11 +26316,12 @@ function createAnnexRestRoom(controller) {
       renderAll(controller.state, controller.state.clock.snapshot());
     });
 
-    q('[data-act="sanctuary"]').addEventListener('click', (e) => {
-      sanctuaryOpen = !sanctuaryOpen;
-      els.stillWhisper.hidden = !sanctuaryOpen;
-      e.currentTarget.setAttribute('aria-pressed', sanctuaryOpen ? 'true' : 'false');
-    });
+    const setSanctuary = (open) => {
+      sanctuaryOpen = open;
+      els.stillWhisper.hidden = !open;
+      q('[data-act="sanctuary"]').setAttribute('aria-pressed', String(open));
+    };
+    q('[data-act="sanctuary"]').addEventListener('click', () => setSanctuary(!sanctuaryOpen));
 
     const toggleArchive = (open) => {
       archiveOpen = open;
@@ -26270,7 +26333,36 @@ function createAnnexRestRoom(controller) {
     q('[data-act="closeArchive"]').addEventListener('click', () => toggleArchive(false));
 
     els.restBtn.addEventListener('click', () => { controller.toggleRest(); syncRestBtn(); });
-    q('[data-act="backFeatured"]').addEventListener('click', () => controller.setRoom('featured'));
+    q('[data-act="returnDancefloor"]').addEventListener('click', () => {
+      setSanctuary(false);
+      q('[data-act="sanctuary"]').focus();
+    });
+    const canvas = els.dir3dCanvas;
+    const repaintPointer = () => {
+      if (pointerFrame) return;
+      pointerFrame = requestAnimationFrame(() => {
+        pointerFrame = 0;
+        if (root && controller.state.clock.snapshot().ambient_frozen) renderAll(controller.state, controller.state.clock.snapshot());
+      });
+    };
+    const movePointer = (ev) => {
+      if (!pointer || ev.pointerId !== pointer.id) return;
+      const bounds = canvas.getBoundingClientRect();
+      pointer.x = (ev.clientX - bounds.left) / Math.max(1, bounds.width);
+      pointer.y = (ev.clientY - bounds.top) / Math.max(1, bounds.height);
+      repaintPointer();
+    };
+    canvas.addEventListener('pointerdown', (ev) => {
+      if (pointer || ev.button !== 0) return;
+      pointer = { id: ev.pointerId, x: 0, y: 0 };
+      canvas.setPointerCapture(ev.pointerId); movePointer(ev);
+    });
+    canvas.addEventListener('pointermove', movePointer);
+    const releasePointer = (ev) => {
+      if (pointer?.id !== ev.pointerId) return;
+      pointer = null; repaintPointer();
+    };
+    for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(event, releasePointer);
 
     syncRestBtn();
     renderOpenForm();
@@ -26296,6 +26388,8 @@ function createAnnexRestRoom(controller) {
     }
   }
   function unmount() {
+    if (pointerFrame) cancelAnimationFrame(pointerFrame);
+    pointerFrame = 0; pointer = null; cachedFrame = null; lastFrameKey = '';
     if (sizeObs) { sizeObs.dispose(); sizeObs = null; }
     if (root && root.parentNode) root.parentNode.removeChild(root);
     root = null;
@@ -29079,7 +29173,7 @@ __exports.createTauChamberRoom = createTauChamberRoom;
  *   - Exact `TSFT-38` Pelvis/Hip Rotation vs Body-Surface Translation vs Double-Click Silver Hold + Release Drop
  *   - Exact `TSFT-39` 5 Selectable Gravity Regimes (`POSE`, `WEIGHTLESS`, `LUNAR`, `TERRESTRIAL`, `PHASON_TIDE`)
  *   - Exact `TSFT-40` Promoted Optics selector beside Pose Preset in Room III dock (no Drawer detour)
- *   - Exact `TSFT-41` Canonical material order (`Opaline` → `39-Swarm` → `Mesh` → `Cuirass`) + Z-buffered WebGL2 glass/faceted/ribbon/quanta rendering
+ *   - Exact `TSFT-41` Canonical material order (`39-Swarm` → `Opaline` → `Mesh` → `Cuirass`) + Z-buffered WebGL2 glass/faceted/ribbon/quanta rendering
  *   - Exact `TSFT-34` Direct Recovery Controls (`Undo`, `Clear Nodes`, `Reset Pose`, `Reset Room`)
  */
 
@@ -29127,6 +29221,7 @@ function createFoundryRoom(controller) {
   let glPipe = null;
   let glObs = null;
   let overlayObs = null;
+  let resizePaintId = 0;
   let archFoundry = null;
   let els = {};
   let canvasLeft = 0;
@@ -29538,7 +29633,7 @@ function createFoundryRoom(controller) {
 
   function mount(container) {
     root = document.createElement('section');
-    root.className = 'fullbleed-room';
+    root.className = 'fullbleed-room foundry-room';
     root.innerHTML = `
       <canvas class="fullbleed-gl-under" data-el="glCanvas" aria-hidden="true"></canvas>
       <canvas class="fullbleed-canvas" data-el="loomCanvas" tabindex="0" aria-label="The Body of Light: hold and drag any body surface for articulated physical play, release to drop; double-click for rigid Silver Hold; select Pose for static composition; click empty stage to plant resonators"></canvas>
@@ -29549,10 +29644,12 @@ function createFoundryRoom(controller) {
         <div class="seal-hint">*Double-click body to freeze.*</div>
       </div>
 
-      <div class="foundry-field-dock" role="toolbar" aria-label="Optical field and visibility modes">
+      <div class="foundry-field-dock" role="group" aria-label="Optical field and visibility modes">
+        <span class="foundry-group-title">Light field</span>
         <button type="button" class="pill" data-field="V3_CAUSTIC" aria-pressed="true">V3 Caustic</button>
         <button type="button" class="pill" data-field="V2_CAUSTIC" aria-pressed="false">V2 Baseline</button>
         <button type="button" class="pill" data-field="SIGNED_PSI" aria-pressed="false">Signed Ψ</button>
+        <span class="foundry-group-title">Coupling</span>
         <button type="button" class="pill" data-act="toggleManikin" aria-pressed="true">Manikin: On</button>
         <button type="button" class="pill" data-act="toggleCouple" aria-pressed="true">Couple: On</button>
       </div>
@@ -29569,38 +29666,13 @@ function createFoundryRoom(controller) {
         <div class="micro-sub mono">Direct preview of untouched inherited shaders &amp; garment modules (<code>src/antecedent/</code>).</div>
       </div>
 
-      <div class="center-dock foundry-dock">
-        <div class="action-row">
-          <button type="button" class="pill" data-geom="opaline" aria-pressed="true">Opaline</button>
-          <button type="button" class="pill" data-geom="swarm" aria-pressed="false">39-Swarm</button>
-          <button type="button" class="pill" data-geom="mesh" aria-pressed="false">Mesh</button>
-          <button type="button" class="pill" data-geom="cuirass" aria-pressed="false">Cuirass</button>
-          <span class="action-sep" aria-hidden="true"></span>
-          <button type="button" class="pill" data-act="undo" disabled title="Undo last Room III edit">Undo</button>
-          <button type="button" class="pill" data-act="clearNodes" title="Clear planted free stage emitters">Clear Nodes</button>
-          <button type="button" class="pill" data-act="resetPose" title="Reset manikin joints to neutral studio pose">Reset Pose</button>
-          <button type="button" class="pill" data-act="resetRoom" title="Reset full Room III playground">Reset Room</button>
-          <button type="button" class="pill" data-act="harmonicRing" title="Plant harmonic ring of free stage resonators">Harmonic Ring</button>
-          <button type="button" class="pill" data-act="mirror" aria-pressed="false" title="Toggle bilateral limb mirroring">Mirror</button>
-          <button type="button" class="pill" data-act="bookmarkCompare" title="Bookmark current σ for equivalence comparison">Compare</button>
-          <button type="button" class="pill pill-gold pill-preserve-case" data-act="acquireFloor" title="Acquire static Ψ(t=0) phason moment into Room I Floor σ">Acquire → Floor σ</button>
-        </div>
-        <div class="action-row">
-          <button type="button" class="pill" data-fold="3" aria-pressed="false">3f</button>
-          <button type="button" class="pill" data-fold="5" aria-pressed="false">5f</button>
-          <button type="button" class="pill" data-fold="6" aria-pressed="false">6f</button>
-          <button type="button" class="pill" data-fold="10" aria-pressed="true">10f</button>
-          <select class="foundry-inline-select" data-el="opticSelect" aria-label="Optical Caustic Mode"></select>
-          <select class="foundry-inline-select" data-el="presetSelect" aria-label="Pose Preset"></select>
-          <select class="foundry-inline-select" data-el="gravitySelect" aria-label="Gravitational Environment"></select>
-          <button type="button" class="pill" data-cam="front" title="Front studio angle">Front</button>
-          <button type="button" class="pill" data-cam="threeQuarter" title="3/4 sculptural angle">3/4</button>
-          <button type="button" class="pill" data-cam="side" title="Profile view">Side</button>
-          <button type="button" class="pill" data-act="toggleDrawer" aria-expanded="false">Instrument ⌃</button>
-        </div>
+      <div class="foundry-dock" aria-label="Room III instrument controls">
+        <div class="foundry-control-bank foundry-material-bank"><section class="foundry-control-group foundry-materials" aria-label="Material"><span class="foundry-group-title">Material</span><div class="foundry-group-controls"><button type="button" class="pill" data-geom="swarm" aria-pressed="true">39-Swarm</button><button type="button" class="pill" data-geom="opaline" aria-pressed="false">Opaline</button><button type="button" class="pill" data-geom="mesh" aria-pressed="false">Mesh</button><button type="button" class="pill" data-geom="cuirass" aria-pressed="false">Cuirass</button></div></section><section class="foundry-control-group " aria-label="Symmetry"><span class="foundry-group-title">Symmetry</span><div class="foundry-group-controls"><button type="button" class="pill" data-fold="3" aria-pressed="false">3f</button><button type="button" class="pill" data-fold="5" aria-pressed="false">5f</button><button type="button" class="pill" data-fold="6" aria-pressed="false">6f</button><button type="button" class="pill" data-fold="10" aria-pressed="true">10f</button></div></section></div>
+        <div class="foundry-control-bank foundry-action-bank"><section class="foundry-control-group " aria-label="Studio"><span class="foundry-group-title">Studio</span><div class="foundry-group-controls"><label class="foundry-select-label">Optics<select class="foundry-inline-select" data-el="opticSelect" aria-label="Optical Caustic Mode"></select></label><label class="foundry-select-label">Pose<select class="foundry-inline-select" data-el="presetSelect" aria-label="Pose Preset"></select></label><label class="foundry-select-label">Gravity<select class="foundry-inline-select" data-el="gravitySelect" aria-label="Gravitational Environment"></select></label></div></section><section class="foundry-control-group " aria-label="View"><span class="foundry-group-title">View</span><div class="foundry-group-controls"><button type="button" class="pill" data-cam="front" title="Front studio angle">Front</button><button type="button" class="pill" data-cam="threeQuarter" title="3/4 sculptural angle">3/4</button><button type="button" class="pill" data-cam="side" title="Profile view">Side</button></div></section></div>
+        <div class="foundry-control-bank foundry-edit-bank"><section class="foundry-control-group " aria-label="Composition"><span class="foundry-group-title">Composition</span><div class="foundry-group-controls"><button type="button" class="pill" data-act="harmonicRing" title="Plant harmonic ring of free stage resonators">Harmonic Ring</button><button type="button" class="pill" data-act="mirror" aria-pressed="false" title="Toggle bilateral limb mirroring">Mirror</button><button type="button" class="pill" data-act="clearNodes" title="Clear planted free stage emitters">Clear Nodes</button><button type="button" class="pill" data-act="undo" disabled title="Undo last Room III edit">Undo</button><button type="button" class="pill" data-act="resetPose" title="Reset manikin joints to neutral studio pose">Reset Pose</button><button type="button" class="pill" data-act="resetRoom" title="Reset full Room III playground">Reset Room</button></div></section><section class="foundry-control-group " aria-label="Acquisition"><span class="foundry-group-title">Acquisition</span><div class="foundry-group-controls"><button type="button" class="pill" data-act="bookmarkCompare" title="Bookmark current σ for equivalence comparison">Compare</button><button type="button" class="pill pill-gold pill-preserve-case" data-act="acquireFloor" title="Acquire static Ψ(t=0) phason moment into Room I Floor σ">Acquire → Floor σ</button><button type="button" class="pill" data-act="toggleDrawer" aria-expanded="false">Instrument ⌃</button></div></section></div>
       </div>
 
-      <div class="glass-drawer" data-el="drawer" hidden>
+      <div class="glass-drawer foundry-instrument-drawer" data-el="drawer" hidden>
         <div class="drawer-head">
           <strong>Room III Instrument · Radiometry & Resonators</strong>
           <span class="mono micro-sub" data-el="perfStat"></span>
@@ -29693,12 +29765,19 @@ function createFoundryRoom(controller) {
       canvasLeft = r.left;
       canvasTop = r.top;
     };
-    overlayObs = observeCanvasSize(els.loomCanvas, { maxDpr:1.5,minDpr:0.4,maxPixels: 1100000, onResize: syncRect });
+    const scheduleResizePaint = () => {
+      syncRect(); paintDirty = true;
+      if (!resizePaintId) resizePaintId = requestAnimationFrame(() => {
+        resizePaintId = 0;
+        if (root) paintFrame(controller.state.clock.snapshot());
+      });
+    };
+    overlayObs = observeCanvasSize(els.loomCanvas, { maxDpr:1.5,minDpr:0.4,maxPixels: 1100000, onResize: scheduleResizePaint });
     glObs = observeCanvasSize(els.glCanvas, {
       maxDpr: 1.25,
       minDpr:0.4,
       maxPixels: () => glPipe?.isSoftware?350000:1000000,
-      onResize: () => { if (glPipe && root) paintFrame(controller.state.clock.snapshot()); }
+      onResize: scheduleResizePaint
     });
     glPipe = createWebGLManikinRenderer(els.glCanvas);
     if(glPipe?.isSoftware)glObs.syncNow();
@@ -30126,6 +30205,8 @@ function createFoundryRoom(controller) {
 
   function unmount() {
     controller.setFoundryLiveProvider(null);
+    if (resizePaintId) cancelAnimationFrame(resizePaintId);
+    resizePaintId = 0;
     if(staticRetryId!==null){cancelAnimationFrame(staticRetryId);staticRetryId=null;}
     if (glPipe) { if(!glContextLost)glPipe.dispose(); glPipe = null; }
     if (glObs) { glObs.dispose(); glObs = null; }
