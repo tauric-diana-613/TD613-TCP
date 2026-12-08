@@ -1739,6 +1739,48 @@ jobs:
           retention-days: 3
           if-no-files-found: error
 
+  tsft_mobile_pr_witness:
+    name: TSFT V6.1 mobile candidate and PR-only screenshot witness
+    if: github.event_name == 'pull_request' && github.head_ref == 'research/tsft-v61-mobile-rehabilitation-20261208' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate exact committed V6.1 candidate
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = '${{ github.event.pull_request.head.sha }}'
+          python -B tests/tsft-publication.test.py
+      - name: Prepare preinstalled Chrome mobile witness
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          google-chrome --version
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.53.2
+      - name: Capture and exercise mobile surfaces
+        timeout-minutes: 4
+        env:
+          TSFT_MOBILE_BROWSER_CHANNEL: chrome
+        run: node scripts/tsft-mobile-pr-witness.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tsft-mobile-pr-screenshots-${{ github.run_id }}
+          path: artifacts/tsft-mobile/
+          retention-days: 7
+
   gemini_observation:
     name: Explicit credential-scoped Gemini model observation
     if: github.event_name == 'workflow_dispatch' && inputs.mode == 'gemini-observation' && github.ref == 'refs/heads/main'
@@ -1768,3 +1810,4 @@ jobs:
           path: gemini-observation.json
           if-no-files-found: error
           retention-days: 7
+

@@ -1,3 +1,19 @@
+# V6.1 mobile rendering continuity candidate
+
+Mobile Room III reserves non-overlapping canvas and scroll-console regions, preserves the existing renderer context policy, and keeps the independent close control reachable. Physical iPhone acceptance remains held.
+
+Exact source 700d4308d120d60cd71e5705afa9e3eb67f39ab5a6bdf9d5b3dfea873c5a36d4; hosted 3a1cfeb8f62c7ccfb8d817f751d055f37f3221571d45deee032c2996f8dda6f0; companion c5c99f619a5bdfde8914381fd69922f112bf09a8fdef964bea64f104d8da2d8e; offline 54ebf9a817be2108a2ec428c344a17b8149d6e798f0bbce1eab20f1504f05d97.
+
+---
+
+# V6.1 mobile interaction candidate
+
+Mobile stage and gesture rehabilitation; desktop presentation retained. Browser and operator acceptance remain separately witnessed.
+
+Exact source 44c1ef38cf5c5076cb25459581bb0f71a269e5b8a18cb54d54a74595ba8dd327; hosted 695eab688fb5c2fb906f294f6e8941127f988a26be421ae776bc227ea7f92b16; companion 55a4a4d86b967a95e8728f93213eecd7b0dc89d144c8eebf9e23c9b78ea3eb27; offline 213d2f576fdc1bd7d6d3f383a976d218c4a7899dfb634a774c2b3fec717a0f3f.
+
+---
+
 # The Same Floor Twice — V6.1 Room I Vellum motion repair (TSFT-57)
 
 Operator-reported Room I regression: selecting Vellum forcibly disabled 3D Tilt, making the Cupola's vertical breathing and shared camera movement invisible in the flat projection. Vellum now preserves the explicit 3D Tilt choice; the default spatial stage stays active. Existing ink styling, disabled fairy lights, mathematical auto-orbit policy, explicit flat view, reduced-motion and ambient hold remain intact. No geometry, membership, or mathematical digest changes. Prior compact controls and Room III reset placement retained. V6.1 / v6.1.0 unchanged.
