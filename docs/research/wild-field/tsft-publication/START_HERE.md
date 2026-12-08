@@ -1,3 +1,32 @@
+# The Same Floor Twice — V6.0.1 bounded publication closure
+
+**Commissions:** TD613.WILD.FIELD.TSFT.V6.FINAL.RELEASE.CLOSURE/V1 and TD613.WILD.FIELD.TSFT.RAGDOLL.MECHANICS.CLOSURE/V1.  
+**Disposition:** CANDIDATE_UNPUBLISHED; direct experiential acceptance, merge and Issue #405 deployment are separate reserved human decisions. PR #1828 remains draft. No production authority is created.
+
+The static public route now stages the full seven-room V6.0.1 exhibition, not the former stub. TSFT-47 corrects mounted Foundry import verification; the TSFT-45 residual corrects authoritative fixed-step time for Phason Tide; TSFT-48 replaces the particle/FK feedback solver with reduced-coordinate articulated dynamics, material-point dragging, gravity, dissipation, stable supported rest, exceptional Silver Hold and explicit Pose. Terrestrial is default, with reduced-motion accommodation. The other six rooms, inherited anatomy/rendering apparatus, optical and material implementations remain preserved.
+
+## Exact edition and custody
+
+- Source edition: `14c3ed70ff34b5079c600dc555f6be58d10364ca7b716e63962441055b7beaf7`.
+- Offline HTML: 1,708,875 bytes; SHA-256 `96f5e5e9fb31474f7c6ce2f9a640c2fa1008467e1e209750c0cb79307bf9d21d`.
+- Hosted `app/wild-field/the-same-floor-twice/index.html`: 1,709,214 bytes; SHA-256 `ff16f0d1faaf39b737532d17c3b1a8836b8d84e8fddaae1e40a0224fa7a40761`.
+- AIx companion `The_Same_Floor_Twice_AIx_Companion_v6.0.1.zip`: 1,282,426 bytes, 142 entries; SHA-256 `cdce596b9795e2eb5fd10e4656b9a086564d15025623ec307df84eeaff643e3e`.
+- Original V6.0.0 edition remains recoverable at immutable parent `ada75c5848acaa12d90bab88333f9de9406bd5ea`, including original hosted and companion blobs. Superseded V6 filenames are removed from the current public route, not from historical custody.
+- Original V5 HTML identity independently established by Emergence HQ: `9df2882b3a8b195e5d0ae169497d95df44588cbd8ac731690c61c5035bc14e25`; Kenough's different reported assertion remains unreconciled. No historical checksum rewritten.
+- The repository manifest uses CANDIDATE_UNPUBLISHED; the companion build emits STAGED_CANDIDATE_NOT_DEPLOYED. These are legitimate distinct projections of the same artifact identities, with zero empirical credit.
+
+## Verification and review
+
+Run `python3 -B tests/tsft-publication.test.py` for the non-executing structural checks and the separate digest-bound reproduction and mechanics regression in a disposable extracted tree. The repository test does not infer browser or human acceptance from these checks. The exact generated edition is reproducible using `node build/stage-publication.mjs` from the extracted companion. The offline artifact is in dist; the hosted edition and ZIP are in public-publication-candidate/wild-field/the-same-floor-twice. Serve the exact hosted edition with the actual repository `app/site-epoch-preflight.js` at /site-epoch-preflight.js and the ZIP alongside index.html.
+
+Independent local Linux extraction and byte-identical regeneration of all three deliverables passed; edition/capability, portability, publication consistency, TSFT-48 dynamics and mounted import regressions passed. Integrated Chromium document-injection witness included nine wrist/ankle/torso scenarios across Terrestrial, Lunar and Weightless, three camera orientations, Silver Hold, restoration, materials, controls and other-room mounts. Actual 30/60/120 Hz grouped-clock comparison passed for Terrestrial and Phason Tide. Observed maximum transient grab residual 15.13 px, largest final 2.62 px; ordered screenshots are not continuous video. Full WebGL2 and caustic visual rendering, direct file/HTTP navigation and real browser ZIP download were not witnessed in the local environment. No physical GPU, device, universal collision or experiential PASS is claimed. Those limits remain explicit even if exact-head CI is GREEN.
+
+No private research estates, unrelated PRs, deployment lock or route changes are authorized. No merge or deployment before direct human acceptance and distinct explicit authorizations.
+
+## Historical preparation record (antecedent, superseded status)
+
+The following is retained verbatim for provenance of the earlier held-stub stage and CI repairs. Its descriptions of absent artifacts and outstanding recovery refer to that historical stage, not the present V6.0.1 candidate.
+
 # The Same Floor Twice — independent publication preparation
 Commission TD613.DOLLHOUSE.V.VI.TSFT.COORDINATED.STAGING/V2. Base 516f39ad542f6f733ae024b0ab5e85199583ba76. No live deployment or accepted final edition. V2 computational antecedent passes its prior profiles but operator experiential acceptance explicitly failed. This branch supplies a static route, held status (not the artwork), public discovery stub and a candidate integrity/staging tool. No final archive committed.
 
