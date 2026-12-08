@@ -1,0 +1,25 @@
+{
+  "schema": "wildfield.same-floor.public-manifest/candidate-v1",
+  "status": "CANDIDATE_UNPUBLISHED",
+  "title": "The Same Floor Twice",
+  "edition": "v6.1.0",
+  "source_edition_sha256": "f75072b8dc096144d75aad1f73b5d4815e75f17fa4561c616da2ab33f592a62f",
+  "canonical_path": "/the-same-floor-twice",
+  "artifacts": {
+    "hosted_html": {
+      "file": "index.html",
+      "url": "/the-same-floor-twice",
+      "bytes": 1744030,
+      "sha256": "d707142465de09c6bb3c53d2ab972309e2d7a6ff10e9ff22373d580505f69fa2"
+    },
+    "companion_zip": {
+      "file": "The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip",
+      "url": "/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip",
+      "bytes": 1305183,
+      "sha256": "fbe2daf6491c455d75b784fd96205b189d5429627848893ccd9b38945459948a",
+      "entries": 147,
+      "media_type": "application/zip"
+    }
+  },
+  "empirical_credit": 0
+}

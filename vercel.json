@@ -936,6 +936,82 @@
           "value": "no-store, max-age=0"
         }
       ]
+    },
+    {
+      "source": "/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/zip"
+        },
+        {
+          "key": "Content-Disposition",
+          "value": "attachment; filename=\"The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip\""
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        }
+      ]
+    },
+    {
+      "source": "/wild-field/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/zip"
+        },
+        {
+          "key": "Content-Disposition",
+          "value": "attachment; filename=\"The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip\""
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        }
+      ]
+    },
+    {
+      "source": "/favicon.svg",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "image/svg+xml"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        }
+      ]
+    },
+    {
+      "source": "/favicon.ico",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "image/x-icon"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        }
+      ]
     }
   ],
   "rewrites": [
@@ -1122,6 +1198,58 @@
     {
       "source": "/giving/history/(.*)",
       "destination": "/app/giving/history/$1"
+    },
+    {
+      "source": "/wild-field/the-same-floor-twice",
+      "destination": "/app/wild-field/the-same-floor-twice/index.html"
+    },
+    {
+      "source": "/wild-field/the-same-floor-twice/",
+      "destination": "/app/wild-field/the-same-floor-twice/index.html"
+    },
+    {
+      "source": "/wild-field/the-same-floor-twice/(.*)",
+      "destination": "/app/wild-field/the-same-floor-twice/$1"
+    },
+    {
+      "source": "/the-same-floor-twice",
+      "destination": "/app/wild-field/the-same-floor-twice/index.html"
+    },
+    {
+      "source": "/the-same-floor-twice/",
+      "destination": "/app/wild-field/the-same-floor-twice/index.html"
+    },
+    {
+      "source": "/the-same-floor-twice/index.html",
+      "destination": "/app/wild-field/the-same-floor-twice/index.html"
+    },
+    {
+      "source": "/the-same-floor-twice/manifest.json",
+      "destination": "/app/wild-field/the-same-floor-twice/manifest.json"
+    },
+    {
+      "source": "/the-same-floor-twice/llms.txt",
+      "destination": "/app/wild-field/the-same-floor-twice/llms.txt"
+    },
+    {
+      "source": "/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip",
+      "destination": "/app/wild-field/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip"
+    },
+    {
+      "source": "/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip.sha256",
+      "destination": "/app/wild-field/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip.sha256"
+    },
+    {
+      "source": "/favicon.svg",
+      "destination": "/app/favicon.svg"
+    },
+    {
+      "source": "/favicon.ico",
+      "destination": "/app/favicon.ico"
+    },
+    {
+      "source": "/llms.txt",
+      "destination": "/app/llms.txt"
     },
     {
       "source": "/app/(.*)",

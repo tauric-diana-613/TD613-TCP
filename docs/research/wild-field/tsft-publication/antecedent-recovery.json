@@ -1,0 +1,48 @@
+{
+  "schema": "td613.wild-field.tsft.antecedent-recovery/v1",
+  "status": "V2_ANTECEDENT_ONLY",
+  "artifacts": [
+    {
+      "name": "The_Same_Floor_Twice.html",
+      "bytes": 1288235,
+      "sha256": "5d474118961574afe23ad1c4a1e716b4abbe95c5268c2111b1bb4fd45dd6b1a0",
+      "state": "COMMISSION_RECORDED"
+    },
+    {
+      "name": "The_Same_Floor_Twice_Source_Archive.zip",
+      "bytes": 1590536,
+      "sha256": "252a207a6964fa5051620191503ec14f6f751503c7025bf824377347ea02db77",
+      "state": "COMMISSION_RECORDED"
+    },
+    {
+      "name": "The_Same_Floor_Twice_v2.html",
+      "bytes": 1352431,
+      "sha256": "80b2aa973a7c631d8b31a368c28d8e39c50de627b40d733d8a5c31f448031285",
+      "state": "RECOVERED_ANTECEDENT"
+    },
+    {
+      "name": "The_Same_Floor_Twice_AIx_Companion_v2.zip",
+      "bytes": 1149618,
+      "sha256": "0f623b76cecb5091abfeffebf8051e45e90786cc250d152f9bff399cce06d12a",
+      "state": "RECOVERED_ANTECEDENT",
+      "entries": 125
+    },
+    {
+      "name": "04_Public_Publication_Candidate/wild-field/the-same-floor-twice/index.html",
+      "bytes": 1352656,
+      "sha256": "6209742fe99635fba1afadd57a18afdca8bbf7bd7dc6584f6387a3f042b6f4b6",
+      "state": "RECOVERED_ANTECEDENT"
+    },
+    {
+      "name": "2026-12-07_Wild_Field_The_Same_Floor_Twice_V2_AIx_Publication_Prep.zip",
+      "bytes": 7954297,
+      "sha256": "6821250e24f9587ac8e8620ecd4978706f1d8ab2ec6b2b70c1e70e33c37759ec",
+      "state": "RECOVERED_LIBRARY"
+    }
+  ],
+  "v2SourceEdition": "665e30b784e0dc307373fbc81019abe2080e11d18d36f66d1bcd3ef67612c325",
+  "successor": "HELD_LOCAL_RECOVERY",
+  "artisticAcceptance": "HELD",
+  "browserEvidence": "UNWITNESSED_IN_CURRENT_STAGING",
+  "releaseAuthority": false
+}

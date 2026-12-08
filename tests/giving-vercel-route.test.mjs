@@ -61,13 +61,167 @@ for (const handler of pythonHandlers) {
 baselineProjection.functions['api/dome-world-engine.py'].excludeFiles =
   'packages/dome_world_exact/{bridge,fixtures,schemas,tests,verification}/**';
 for (const handler of pythonHandlers.slice(1)) delete baselineProjection.functions[handler].excludeFiles;
+// Independently commissioned TSFT publication preparation (PR #1828).
+// Admit only the exact static rewrites, in the reviewed position. Preserve
+// the original Giving baseline hash and reject any other configuration drift.
+const tsftRoutes = [
+  {
+    "source": "/wild-field/the-same-floor-twice",
+    "destination": "/app/wild-field/the-same-floor-twice/index.html"
+  },
+  {
+    "source": "/wild-field/the-same-floor-twice/",
+    "destination": "/app/wild-field/the-same-floor-twice/index.html"
+  },
+  {
+    "source": "/wild-field/the-same-floor-twice/(.*)",
+    "destination": "/app/wild-field/the-same-floor-twice/$1"
+  },
+  {
+    "source": "/the-same-floor-twice",
+    "destination": "/app/wild-field/the-same-floor-twice/index.html"
+  },
+  {
+    "source": "/the-same-floor-twice/",
+    "destination": "/app/wild-field/the-same-floor-twice/index.html"
+  },
+  {
+    "source": "/the-same-floor-twice/index.html",
+    "destination": "/app/wild-field/the-same-floor-twice/index.html"
+  },
+  {
+    "source": "/the-same-floor-twice/manifest.json",
+    "destination": "/app/wild-field/the-same-floor-twice/manifest.json"
+  },
+  {
+    "source": "/the-same-floor-twice/llms.txt",
+    "destination": "/app/wild-field/the-same-floor-twice/llms.txt"
+  },
+  {
+    "source": "/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip",
+    "destination": "/app/wild-field/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip"
+  },
+  {
+    "source": "/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip.sha256",
+    "destination": "/app/wild-field/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip.sha256"
+  },
+  {
+    "source": "/favicon.svg",
+    "destination": "/app/favicon.svg"
+  },
+  {
+    "source": "/favicon.ico",
+    "destination": "/app/favicon.ico"
+  },
+  {
+    "source": "/llms.txt",
+    "destination": "/app/llms.txt"
+  }
+];
+const tsftSources = new Set(tsftRoutes.map(entry=>entry.source));
+const rewriteFallback = config.rewrites.findIndex(entry=>entry.source==='/app/(.*)');
+assert.ok(rewriteFallback>=tsftRoutes.length,'TSFT rewrites must precede the app fallback');
+assert.deepEqual(config.rewrites.slice(rewriteFallback-tsftRoutes.length,rewriteFallback),tsftRoutes,
+  'TSFT rewrites must be the exact reviewed static routes in the reviewed order');
+for (const route of tsftRoutes) {
+  assert.equal(config.rewrites.filter(entry=>entry.source===route.source).length,1,
+    'TSFT rewrite must occur exactly once: '+route.source);
+}
+assert.ok(rewriteFallback<config.rewrites.findIndex(entry=>entry.source==='/(.*)'),
+  'TSFT routes must precede the general fallback');
+baselineProjection.rewrites=baselineProjection.rewrites.filter(entry=>!tsftSources.has(entry.source));
+// Admit the exact two download and two namespace-favicon header policies only.
+const tsftHeaders = [
+  {
+    "source": "/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip",
+    "headers": [
+      {
+        "key": "Content-Type",
+        "value": "application/zip"
+      },
+      {
+        "key": "Content-Disposition",
+        "value": "attachment; filename=\"The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip\""
+      },
+      {
+        "key": "Cache-Control",
+        "value": "public, max-age=0, must-revalidate"
+      },
+      {
+        "key": "X-Content-Type-Options",
+        "value": "nosniff"
+      }
+    ]
+  },
+  {
+    "source": "/wild-field/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip",
+    "headers": [
+      {
+        "key": "Content-Type",
+        "value": "application/zip"
+      },
+      {
+        "key": "Content-Disposition",
+        "value": "attachment; filename=\"The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip\""
+      },
+      {
+        "key": "Cache-Control",
+        "value": "public, max-age=0, must-revalidate"
+      },
+      {
+        "key": "X-Content-Type-Options",
+        "value": "nosniff"
+      }
+    ]
+  },
+  {
+    "source": "/favicon.svg",
+    "headers": [
+      {
+        "key": "Content-Type",
+        "value": "image/svg+xml"
+      },
+      {
+        "key": "Cache-Control",
+        "value": "public, max-age=0, must-revalidate"
+      },
+      {
+        "key": "X-Content-Type-Options",
+        "value": "nosniff"
+      }
+    ]
+  },
+  {
+    "source": "/favicon.ico",
+    "headers": [
+      {
+        "key": "Content-Type",
+        "value": "image/x-icon"
+      },
+      {
+        "key": "Cache-Control",
+        "value": "public, max-age=0, must-revalidate"
+      },
+      {
+        "key": "X-Content-Type-Options",
+        "value": "nosniff"
+      }
+    ]
+  }
+];
+const tsftHeaderSources = new Set(tsftHeaders.map(entry=>entry.source));
+for (const entry of tsftHeaders) {
+  assert.deepEqual(config.headers.filter(h=>h.source===entry.source),[entry],'exact publication header required: '+entry.source);
+}
+assert.deepEqual(config.headers.slice(-tsftHeaders.length),tsftHeaders,'publication headers must remain the exact reviewed suffix');
+baselineProjection.headers=baselineProjection.headers.filter(entry=>!tsftHeaderSources.has(entry.source));
 const baselineRaw = `${JSON.stringify(baselineProjection, null, 2)}\n`;
 const gitBlob = Buffer.concat([
   Buffer.from(`blob ${Buffer.byteLength(baselineRaw)}\0`),
   Buffer.from(baselineRaw)
 ]);
 const projectedSha = crypto.createHash('sha1').update(gitBlob).digest('hex');
-assert.equal(projectedSha, BASELINE_VERCEL_BLOB_SHA, 'outside exact-admitted Giving redirects, Kʰonapolit carriage, and four verified Python bundle exclusions, vercel.json must remain byte-equivalent to the reviewed baseline');
+assert.equal(projectedSha, BASELINE_VERCEL_BLOB_SHA, 'outside exact-admitted Giving redirects, browser compatibility routes, TSFT static routes, Kʰonapolit carriage, and four verified Python bundle exclusions, vercel.json must remain byte-equivalent to the reviewed baseline');
 
 const slashlessRewrite = (config.rewrites || []).find((entry) => entry.source === '/giving/history');
 const slashfulRewrite = (config.rewrites || []).find((entry) => entry.source === '/giving/history/');
