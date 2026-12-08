@@ -61,13 +61,34 @@ for (const handler of pythonHandlers) {
 baselineProjection.functions['api/dome-world-engine.py'].excludeFiles =
   'packages/dome_world_exact/{bridge,fixtures,schemas,tests,verification}/**';
 for (const handler of pythonHandlers.slice(1)) delete baselineProjection.functions[handler].excludeFiles;
+// Independently commissioned TSFT publication preparation (PR #1828).
+// Admit only the exact static rewrites, in the reviewed position. Preserve
+// the original Giving baseline hash and reject any other configuration drift.
+const tsftRoutes = [
+  {source:'/wild-field/the-same-floor-twice',destination:'/app/wild-field/the-same-floor-twice/index.html'},
+  {source:'/wild-field/the-same-floor-twice/',destination:'/app/wild-field/the-same-floor-twice/index.html'},
+  {source:'/wild-field/the-same-floor-twice/(.*)',destination:'/app/wild-field/the-same-floor-twice/$1'},
+  {source:'/llms.txt',destination:'/app/llms.txt'}
+];
+const tsftSources = new Set(tsftRoutes.map(entry=>entry.source));
+const rewriteFallback = config.rewrites.findIndex(entry=>entry.source==='/app/(.*)');
+assert.ok(rewriteFallback>=tsftRoutes.length,'TSFT rewrites must precede the app fallback');
+assert.deepEqual(config.rewrites.slice(rewriteFallback-tsftRoutes.length,rewriteFallback),tsftRoutes,
+  'TSFT rewrites must be the exact reviewed static routes in the reviewed order');
+for (const route of tsftRoutes) {
+  assert.equal(config.rewrites.filter(entry=>entry.source===route.source).length,1,
+    'TSFT rewrite must occur exactly once: '+route.source);
+}
+assert.ok(rewriteFallback<config.rewrites.findIndex(entry=>entry.source==='/(.*)'),
+  'TSFT routes must precede the general fallback');
+baselineProjection.rewrites=baselineProjection.rewrites.filter(entry=>!tsftSources.has(entry.source));
 const baselineRaw = `${JSON.stringify(baselineProjection, null, 2)}\n`;
 const gitBlob = Buffer.concat([
   Buffer.from(`blob ${Buffer.byteLength(baselineRaw)}\0`),
   Buffer.from(baselineRaw)
 ]);
 const projectedSha = crypto.createHash('sha1').update(gitBlob).digest('hex');
-assert.equal(projectedSha, BASELINE_VERCEL_BLOB_SHA, 'outside exact-admitted Giving redirects, Kʰonapolit carriage, and four verified Python bundle exclusions, vercel.json must remain byte-equivalent to the reviewed baseline');
+assert.equal(projectedSha, BASELINE_VERCEL_BLOB_SHA, 'outside exact-admitted Giving redirects, browser compatibility routes, TSFT static routes, Kʰonapolit carriage, and four verified Python bundle exclusions, vercel.json must remain byte-equivalent to the reviewed baseline');
 
 const slashlessRewrite = (config.rewrites || []).find((entry) => entry.source === '/giving/history');
 const slashfulRewrite = (config.rewrites || []).find((entry) => entry.source === '/giving/history/');
