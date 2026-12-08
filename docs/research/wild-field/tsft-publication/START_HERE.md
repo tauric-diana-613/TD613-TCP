@@ -1,3 +1,21 @@
+# The Same Floor Twice — V6.1 (machine edition v6.1.0)
+
+CANDIDATE_UNPUBLISHED. Exact human acceptance and production deployment remain separate. Existing PR #1828, no Issue #405 gesture.
+
+Room III retains Aether, four materials, optical-only curated background shuffle and historical dynamics estate. The separate Silver Hold button is retired at operator direction; existing Rest/Still remains. The jewel is borderless, larger and brighter with phasonic light. Six inactive room tabs have independently randomized phases and non-harmonic durations, with soft overlapping fade pulses and reduced-motion accommodation. Room VII retains text-only pause/play and Still Floor continuity; no unrelated rooms redesigned.
+
+- Source SHA-256: 5efab6d0e1e3652a2560d1bf376d3ba3bcc7323f24a35fecefd0b923a95231ef
+- Standalone SHA-256: 2866aaa35740ee4e4eccc51a7eb391e56d324e23f85a73cd92f91fce276ecf9c; 1743412 bytes.
+- Hosted SHA-256: e7cf36ed07f23ff39615580d86ed7dcc7f1ddac5be0d4fb3a66f4f73ac879ec4; 1743751 bytes.
+- Companion SHA-256: b79c36211f2c2963a861efea628d0c3164a4bc1b3c1b8845021fe062f18df083; 1304544 bytes, 147 entries.
+- Local six computational verifiers PASS. Chromium document-injection 2D fallback: 12 distinct shuffle configurations, preserved pose/material and stage clearance at 1280×800, 900×600, 390×844, 360×640; deck pause/resume PASS, no page errors. Full WebGL2/physical GPU/hosted live route/human experiential witness remain separate; no claim of universal FPS or empirical credit.
+- Exact hosted and companion Git blobs match local bytes. Previous edition preserved at aaf32bfaccf56a0219211e7108fa0a3c818b5750.
+- Exact-head remote CI separate.
+
+---
+
+## Historical predecessor record
+
 # The Same Floor Twice — V6.0.4 · TSFT-51
 
 **Disposition:** CANDIDATE_UNPUBLISHED; human experiential acceptance HELD. Existing PR #1828; no merge, production deployment, or Issue #405 authorization.
