@@ -1,0 +1,4081 @@
+{
+  "schema": "td613.wild-field.commons/v1",
+  "baseline": "516f39ad542f6f733ae024b0ab5e85199583ba76",
+  "optional": true,
+  "canonicalAccession": false,
+  "constellations": [
+    {
+      "id": 1,
+      "title": "PCC",
+      "status": "PARTIAL_RECOVERY"
+    },
+    {
+      "id": 2,
+      "title": "Aperture–Pedagogue scientific inheritance",
+      "status": "PARTIAL_RECOVERY"
+    },
+    {
+      "id": 3,
+      "title": "Pedagogue literature cards",
+      "status": "PARTIAL_RECOVERY"
+    },
+    {
+      "id": 4,
+      "title": "Original Atlas Wild Field",
+      "status": "PARTIAL_RECOVERY"
+    },
+    {
+      "id": 5,
+      "title": "Yoon temporal qubits",
+      "status": "PARTIAL_RECOVERY"
+    },
+    {
+      "id": 6,
+      "title": "Atlas After Hours and Rulefield",
+      "status": "PARTIAL_RECOVERY"
+    },
+    {
+      "id": 7,
+      "title": "Geometry of Acquisition",
+      "status": "PARTIAL_RECOVERY"
+    },
+    {
+      "id": 8,
+      "title": "Aperture foundational manuscripts",
+      "status": "PARTIAL_RECOVERY"
+    },
+    {
+      "id": 9,
+      "title": "Mathematical Audit",
+      "status": "PARTIAL_RECOVERY"
+    },
+    {
+      "id": 10,
+      "title": "Thinkers Bin and creative genealogies",
+      "status": "PARTIAL_RECOVERY"
+    },
+    {
+      "id": 11,
+      "title": "Open discoveries",
+      "status": "PARTIAL_RECOVERY"
+    }
+  ],
+  "sources": [
+    {
+      "id": "arxiv:1102.0264",
+      "title": "Abramsky & Brandenburger — The Sheaf-Theoretic Structure of Non-Locality and Contextuality",
+      "locator": "https://arxiv.org/abs/1102.0264",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "arxiv:1804.01082",
+      "title": "Mahadev — Classical Verification of Quantum Computations",
+      "locator": "https://arxiv.org/abs/1804.01082",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "arxiv:2101.01552",
+      "title": "Gour and Scandolo — Dynamical Resources",
+      "locator": "https://arxiv.org/abs/2101.01552",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "arxiv:2411.18785",
+      "title": "Independently Tunable Flat Bands and Correlations in a Graphene Double Moiré System",
+      "locator": "https://arxiv.org/abs/2411.18785",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "arxiv:2511.01691",
+      "title": "Phason-driven Temperature-dependent Transport in Moiré Graphene",
+      "locator": "https://arxiv.org/abs/2511.01691",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "arxiv:2511.07220",
+      "title": "Yakov Bloch — The Time Qubit",
+      "locator": "https://arxiv.org/abs/2511.07220",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "arxiv:2601.03045",
+      "title": "Signatures of Moiré Intralayer Biexcitons and Exciton–Phason Coupling in WSe₂/WS₂ Heterostructures",
+      "locator": "https://arxiv.org/abs/2601.03045",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "arxiv:2601.05294",
+      "title": "Temporal Kirkwood–Dirac Quasiprobability Distribution and Unification of Temporal State Formalisms through Temporal Bloch Tomography",
+      "locator": "https://arxiv.org/abs/2601.05294",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "arxiv:2601.06778",
+      "title": "Charged Moiré Phonons in Twisted Bilayer Graphene",
+      "locator": "https://arxiv.org/abs/2601.06778",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "arxiv:2602.23079",
+      "title": "Assessing Deanonymization Risks with Stylometry-Assisted LLM Agent",
+      "locator": "https://arxiv.org/abs/2602.23079",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "arxiv:2603.21446",
+      "title": "Inverse Design of Heterodeformations for Strain Soliton Networks in Bilayer 2D Materials",
+      "locator": "https://arxiv.org/abs/2603.21446",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "arxiv:2604.01482",
+      "title": "Practical Tomography of Multi-Time Processes",
+      "locator": "https://arxiv.org/abs/2604.01482",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "arxiv:2604.11715",
+      "title": "Koopman Representations for Non-Vanishing Time Intervals: An Optimization Approach and Sampling Effects",
+      "locator": "https://arxiv.org/abs/2604.11715",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "arxiv:2605.02655",
+      "title": "Temporal State Tomography via Quantum Snapshotting the Temporal Quasiprobabilities",
+      "locator": "https://arxiv.org/abs/2605.02655",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "arxiv:2605.06302",
+      "title": "Quantum Electron Quasicrystal",
+      "locator": "https://arxiv.org/abs/2605.06302",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "arxiv:2605.13504",
+      "title": "Structural identifiability of partially-observed stochastic processes: from single-particle trajectories to total particle density data",
+      "locator": "https://arxiv.org/abs/2605.13504",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "arxiv:2605.23820",
+      "title": "Inferential Privacy Leakage in Anonymized Conversational AI Logs",
+      "locator": "https://arxiv.org/abs/2605.23820",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "arxiv:2605.28601",
+      "title": "Local Information Operators for Spatial Identifiability in Distributed-Parameter Inverse Problems in Computational Mechanics",
+      "locator": "https://arxiv.org/abs/2605.28601",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "arxiv:2605.29012",
+      "title": "Trajectory Constraints for Imaging Inverse Problems",
+      "locator": "https://arxiv.org/abs/2605.29012",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "arxiv:2605.29577",
+      "title": "Mitigating State Aliasing in Vision-Language-Action Models via Inverse Dynamics Learning",
+      "locator": "https://arxiv.org/abs/2605.29577",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "arxiv:2606.11343",
+      "title": "He & Paris — Fisher Geometry Reshapes the Effect of Incompatibility in Multiparameter Quantum Estimation",
+      "locator": "https://arxiv.org/abs/2606.11343",
+      "verification": "PRIOR_PREPRINT_LOCATOR_SECONDARY_MATCH_CURRENT_PRIMARY_UNAVAILABLE",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true,
+      "verificationNote": "Prior revision July 1 2026 recorded; current direct arXiv retrieval unavailable. Peer-review status unresolved."
+    },
+    {
+      "id": "arxiv:2606.19438",
+      "title": "Indefinite Quantum Causality",
+      "locator": "https://arxiv.org/abs/2606.19438",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "arxiv:2607.02822",
+      "title": "Twist-configured Moiré–Moiré Reconstruction Governs Diverse Commensurate Double-Moiré Phases in Twisted Bilayer Graphene on h-BN",
+      "locator": "https://arxiv.org/abs/2607.02822",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "arxiv:2607.09901",
+      "title": "Bragg Interferometry of Moiré Superlattices: From Geometric Phase Principles to Atomic Reconstruction",
+      "locator": "https://arxiv.org/abs/2607.09901",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "arxiv:2607.23079",
+      "title": "Identifiability and Information-Based Inference for Epidemic Transmission Models Under Partial Observation",
+      "locator": "https://arxiv.org/abs/2607.23079",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "arxiv:2608.01096",
+      "title": "Time-Dependent Berry Curvature and Quantum Metric of Floquet–Bloch States",
+      "locator": "https://arxiv.org/abs/2608.01096",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "arxiv:2608.16714",
+      "title": "A Two-Point Approach to the Inverse Problem in Information Geometry",
+      "locator": "https://arxiv.org/abs/2608.16714",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "arxiv:2610.27602",
+      "title": "Resolving Nonlocal State Reduction via Induced Coherence in Frequency-Comb Biphoton Sources",
+      "locator": "https://arxiv.org/abs/2610.27602",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "arxiv:2610.27639",
+      "title": "Tai Hyun Yoon — Single-Photon Time Qubit: Quantum-Vacuum Control and Complementarity of the Arrow of Time",
+      "locator": "https://arxiv.org/abs/2610.27639",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1007/jhep06(2015)149",
+      "title": "Pastawski et al. — Holographic Quantum Error-Correcting Codes",
+      "locator": "https://doi.org/10.1007/jhep06(2015)149",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1016/j.geb.2012.08.012",
+      "title": "Barelli and Galanis — admissibility and event-rationality",
+      "locator": "https://doi.org/10.1016/j.geb.2012.08.012",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1016/j.mtcomm.2026.116398",
+      "title": "Icosahedral and Decagonal Quasicrystals: Higher-Dimensional Classification, Atomic-Scale Structure, Phason Dynamics, and Formation Pathways",
+      "locator": "https://doi.org/10.1016/j.mtcomm.2026.116398",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1016/s0003-4916(02)00018-0",
+      "title": "Kitaev — Fault-Tolerant Quantum Computation by Anyons",
+      "locator": "https://doi.org/10.1016/s0003-4916(02)00018-0",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1017/9781108769389.027",
+      "title": "Eugenia Cheng — The Joy of Abstraction, Chapter 23, Yoneda",
+      "locator": "https://doi.org/10.1017/9781108769389.027",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1038/nature13460",
+      "title": "Howard et al. — Contextuality Supplies the ‘Magic’ for Quantum Computation",
+      "locator": "https://doi.org/10.1038/nature13460",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1038/nature25011",
+      "title": "Photonic Topological Boundary Pumping as a Probe of 4D Quantum Hall Physics",
+      "locator": "https://doi.org/10.1038/nature25011",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1038/nphys1342",
+      "title": "Verstraete, Wolf & Cirac — Quantum Computation and Quantum-State Engineering Driven by Dissipation",
+      "locator": "https://doi.org/10.1038/nphys1342",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1038/s41377-025-02166-5",
+      "title": "Three-Dimensional Nanophotonics with Spatially Modulated Optical Properties",
+      "locator": "https://doi.org/10.1038/s41377-025-02166-5",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1038/s41467-018-08155-0",
+      "title": "Giacomini et al. — Quantum Mechanics and the Covariance of Physical Laws in Quantum Reference Frames",
+      "locator": "https://doi.org/10.1038/s41467-018-08155-0",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1038/s41467-025-64996-6",
+      "title": "Bavaresco et al. — Simulating the Quantum Switch with Quantum Circuits Is Computationally Hard",
+      "locator": "https://doi.org/10.1038/s41467-025-64996-6",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1038/s41467-026-72901-y",
+      "title": "Deep-Learning-Empowered Programmable Topolectrical Circuits",
+      "locator": "https://doi.org/10.1038/s41467-026-72901-y",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1038/s41467-026-75164-9",
+      "title": "From data chaos to physically interpretable deterministic mapping",
+      "locator": "https://doi.org/10.1038/s41467-026-75164-9",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1038/s41467-026-76328-3",
+      "title": "Hyper-Spectral Photonic Integrated Circuits Based on Recursive Inverse Design",
+      "locator": "https://doi.org/10.1038/s41467-026-76328-3",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1038/s41535-026-00914-3",
+      "title": "Dynamics and Lifetime of Geometric Excitations in Moiré Systems",
+      "locator": "https://doi.org/10.1038/s41535-026-00914-3",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1038/s41551-026-01664-0",
+      "title": "A geometry aware framework enhances noninvasive mapping of whole human brain dynamics",
+      "locator": "https://doi.org/10.1038/s41551-026-01664-0",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1038/s41565-025-02103-y",
+      "title": "Super-moiré Spin Textures in Twisted Two-Dimensional Antiferromagnets",
+      "locator": "https://doi.org/10.1038/s41565-025-02103-y",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1038/s41565-026-02241-x",
+      "title": "The Simplicity of a Twist",
+      "locator": "https://doi.org/10.1038/s41565-026-02241-x",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1038/s41566-024-01546-4",
+      "title": "Quantum State Processing Through Controllable Synthetic Temporal Photonic Lattices",
+      "locator": "https://doi.org/10.1038/s41566-024-01546-4",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1038/s41566-026-01897-0",
+      "title": "Incoherent Dielectric Tensor Tomography for Quantitative Three-Dimensional Measurement of Biaxial Anisotropy",
+      "locator": "https://doi.org/10.1038/s41566-026-01897-0",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1038/s41566-026-02050-7",
+      "title": "Quantum Analogue-to-Digital Converter for Phase Estimation",
+      "locator": "https://doi.org/10.1038/s41566-026-02050-7",
+      "verification": "PUBLISHER_RECORD_OR_ABSTRACT_RETRIEVED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true,
+      "verificationDate": "2026-12-07",
+      "recordedPublicationDate": null,
+      "verificationUrl": "https://www.nature.com/articles/s41566-026-02050-7",
+      "verificationNote": "Publisher title and selected text retrieved; photonic phase estimation proof of concept."
+    },
+    {
+      "id": "doi:10.1038/s41567-026-03470-6",
+      "title": "Pokharel et al. — Order from Chaos with Adaptive Circuits on Quantum Hardware",
+      "locator": "https://doi.org/10.1038/s41567-026-03470-6",
+      "verification": "PUBLISHER_RECORD_OR_ABSTRACT_RETRIEVED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true,
+      "verificationDate": "2026-12-07",
+      "recordedPublicationDate": "2026-10-09",
+      "verificationUrl": "https://www.nature.com/articles/s41567-026-03470-6",
+      "verificationNote": "Publisher title and abstract retrieved; exact October 9 date previously recorded, current date extraction unavailable. NSF announcement independently retrieved at https://www.nsf.gov/mps/updates/new-method-can-produce-order-quantum-chaos-step-toward-more (2026-12-02)."
+    },
+    {
+      "id": "doi:10.1038/s41567-026-03528-5",
+      "title": "Extension of Coherence Time Beyond Breakeven Point Using Only Drives and Dissipation",
+      "locator": "https://doi.org/10.1038/s41567-026-03528-5",
+      "verification": "PUBLISHER_RECORD_OR_ABSTRACT_RETRIEVED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true,
+      "verificationDate": "2026-12-07",
+      "recordedPublicationDate": null,
+      "verificationUrl": "https://www.nature.com/articles/s41567-026-03528-5",
+      "verificationNote": "Companion publisher title/abstract located; break-even autonomous error correction. Not full text."
+    },
+    {
+      "id": "doi:10.1038/s41586-023-06294-z",
+      "title": "Superconductivity and Strong Interactions in a Tunable Moiré Quasicrystal",
+      "locator": "https://doi.org/10.1038/s41586-023-06294-z",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1038/s41598-026-49912-2",
+      "title": "Fluid dynamics reduction methods for temporal networks",
+      "locator": "https://doi.org/10.1038/s41598-026-49912-2",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1038/s42005-018-0051-2",
+      "title": "Lee, Han, Yoon & Cho — Frequency Comb Single-Photon Interferometry",
+      "locator": "https://doi.org/10.1038/s42005-018-0051-2",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1038/s42256-026-01204-0",
+      "title": "Reverse predictivity for bidirectional comparison of neural networks and biological brains",
+      "locator": "https://doi.org/10.1038/s42256-026-01204-0",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1038/s42256-026-01267-z",
+      "title": "Principled approaches for extending neural architectures to function spaces for operator learning",
+      "locator": "https://doi.org/10.1038/s42256-026-01267-z",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1038/s43588-026-01025-6",
+      "title": "Generative Model for Information Metamaterial Design",
+      "locator": "https://doi.org/10.1038/s43588-026-01025-6",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1038/s44488-026-00011-1",
+      "title": "Data-driven sensor placement for predictive applications: a Correlation-Assisted Attribution Framework (CAAF)",
+      "locator": "https://doi.org/10.1038/s44488-026-00011-1",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1088/1126-6708/2007/09/120",
+      "title": "Hayden & Preskill — Black Holes as Mirrors: Quantum Information in Random Subsystems",
+      "locator": "https://doi.org/10.1088/1126-6708/2007/09/120",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1088/1367-2630/9/8/250",
+      "title": "Browne, Kashefi, Mhalla & Perdrix — Generalized Flow and Determinism in Measurement-Based Quantum Computation",
+      "locator": "https://doi.org/10.1088/1367-2630/9/8/250",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1098/rsfs.2018.0041",
+      "title": "Kolchinsky & Wolpert — Semantic Information, Autonomous Agency and Non-Equilibrium Statistical Physics",
+      "locator": "https://doi.org/10.1098/rsfs.2018.0041",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1098/rspa.2014.0540",
+      "title": "Deutsch & Marletto — Constructor Theory of Information",
+      "locator": "https://doi.org/10.1098/rspa.2014.0540",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1103/78jc-wcqb",
+      "title": "Scalable Tomography of Many-Body Quantum Environments with Low Temporal Entanglement",
+      "locator": "https://doi.org/10.1103/78jc-wcqb",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1103/8312-ntt5",
+      "title": "Quantum Geometric Inequality and Its Classical Wave Verification",
+      "locator": "https://doi.org/10.1103/8312-ntt5",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1103/92c4-g7qs",
+      "title": "Taranto, Milz, Murao, Quintino & Modi — A Guide to Higher-Order Quantum Operations",
+      "locator": "https://doi.org/10.1103/92c4-g7qs",
+      "verification": "PUBLISHER_RECORD_OR_ABSTRACT_RETRIEVED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true,
+      "verificationDate": "2026-12-07",
+      "recordedPublicationDate": "2026-11-13",
+      "verificationUrl": "https://journals.aps.org/prxquantum/abstract/10.1103/92c4-g7qs",
+      "verificationNote": "Publisher confirms authors and date; tutorial, PRX Quantum 7 042001."
+    },
+    {
+      "id": "doi:10.1103/cw25-pqx1",
+      "title": "Quasiprobabilistic nature of the spatiotemporal Born rule",
+      "locator": "https://doi.org/10.1103/cw25-pqx1",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1103/hrdv-qcf6",
+      "title": "Latent-Geometry Correspondence: Unraveling Hidden Symmetry Groups with Graph Theory",
+      "locator": "https://doi.org/10.1103/hrdv-qcf6",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1103/hx9n-v1yg",
+      "title": "Unconventional Altermagnetism in Quasicrystals: A Hyperspatial Projective Construction",
+      "locator": "https://doi.org/10.1103/hx9n-v1yg",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1103/jmsx-2g8l",
+      "title": "Electronic Reconstruction at the Quasicrystal–Moiré Crossover in Twisted Bilayer Graphene",
+      "locator": "https://doi.org/10.1103/jmsx-2g8l",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1103/k8lm-gg1s",
+      "title": "Reverse Design of Topological Metamaterials Based on Tight-Binding Models",
+      "locator": "https://doi.org/10.1103/k8lm-gg1s",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1103/physreva.55.900",
+      "title": "Knill and Laflamme — Theory of Quantum Error-Correcting Codes",
+      "locator": "https://doi.org/10.1103/physreva.55.900",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1103/physreva.76.042303",
+      "title": "Quantum Error Correction of Observables",
+      "locator": "https://doi.org/10.1103/physreva.76.042303",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1103/physreva.88.022318",
+      "title": "Chiribella et al. — Quantum Computations Without Definite Causal Structure",
+      "locator": "https://doi.org/10.1103/physreva.88.022318",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1103/physreva.98.032103",
+      "title": "Objectivity (or Lack Thereof): Comparison Between Predictions of Quantum Darwinism and Spectrum Broadcast Structure",
+      "locator": "https://doi.org/10.1103/physreva.98.032103",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1103/physreva.99.042108",
+      "title": "Structure of Quantum Stochastic Processes with Finite Markov Order",
+      "locator": "https://doi.org/10.1103/physreva.99.042108",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1103/physrevlett.109.106402",
+      "title": "Kraus et al. — Topological States and Adiabatic Pumping in Quasicrystals",
+      "locator": "https://doi.org/10.1103/physrevlett.109.106402",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1103/physrevlett.111.226401",
+      "title": "Four-Dimensional Quantum Hall Effect in a Two-Dimensional Quasicrystal",
+      "locator": "https://doi.org/10.1103/physrevlett.111.226401",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1103/physrevlett.122.010403",
+      "title": "Le & Olaya-Castro — Strong Quantum Darwinism and Strong Independence Are Equivalent to Spectrum Broadcast Structure",
+      "locator": "https://doi.org/10.1103/physrevlett.122.010403",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1103/physrevlett.122.140401",
+      "title": "Taranto et al. — Quantum Markov Order",
+      "locator": "https://doi.org/10.1103/physrevlett.122.140401",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1103/physrevlett.123.150401",
+      "title": "Gour & Winter — How to Quantify a Dynamical Quantum Resource",
+      "locator": "https://doi.org/10.1103/physrevlett.123.150401",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1103/physrevlett.133.083405",
+      "title": "Unresolved exact publisher title — phasonic-control/localization study",
+      "locator": "https://doi.org/10.1103/physrevlett.133.083405",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1103/physrevlett.77.2154",
+      "title": "Englert — Fringe Visibility and Which-Way Information",
+      "locator": "https://doi.org/10.1103/physrevlett.77.2154",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1103/physrevlett.79.321",
+      "title": "Nielsen & Chuang — Programmable Quantum Gate Arrays",
+      "locator": "https://doi.org/10.1103/physrevlett.79.321",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1103/physrevlett.86.5188",
+      "title": "Raussendorf & Briegel — A One-Way Quantum Computer",
+      "locator": "https://doi.org/10.1103/physrevlett.86.5188",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1103/physrevlett.98.100502",
+      "title": "Bény, Kempf & Kribs — Generalization of Quantum Error Correction via the Heisenberg Picture",
+      "locator": "https://doi.org/10.1103/physrevlett.98.100502",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1103/physrevx.7.021022",
+      "title": "Pastawski & Preskill — Code Properties from Holographic Geometries",
+      "locator": "https://doi.org/10.1103/physrevx.7.021022",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1103/s96t-n8tx",
+      "title": "Kraft et al. — Bounded-Error Quantum Simulation via Hamiltonian and Lindbladian Learning",
+      "locator": "https://doi.org/10.1103/s96t-n8tx",
+      "verification": "PUBLISHER_RECORD_OR_ABSTRACT_RETRIEVED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true,
+      "verificationDate": "2026-12-07",
+      "recordedPublicationDate": null,
+      "verificationUrl": "https://journals.aps.org/prx/abstract/10.1103/s96t-n8tx",
+      "verificationNote": "Publisher abstract retrieved; coherent/dissipative generator inference and bounds."
+    },
+    {
+      "id": "doi:10.1103/v4ky-6v45",
+      "title": "Hierarchical Structures of Quantum Geometric Spectrum in Quasicrystals: A Renormalization-Group Study",
+      "locator": "https://doi.org/10.1103/v4ky-6v45",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1103/wk9v-xp4l",
+      "title": "Non-Abelian geometric phases in triangular structures and universal SU(2) control in shape space",
+      "locator": "https://doi.org/10.1103/wk9v-xp4l",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1103/wk9v-xp4w",
+      "title": "Non-Abelian Geometric Phases in Triangular Structures and Universal SU(2) Control in Shape Space",
+      "locator": "https://doi.org/10.1103/wk9v-xp4w",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1103/wmlj-gffb",
+      "title": "Analytic Inverse Design of Temporal Metamaterials via Space-Time Duality",
+      "locator": "https://doi.org/10.1103/wmlj-gffb",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1103/xhwb-5z6g",
+      "title": "Sliding-Tuned Quantum Geometry in Moiré Systems: Nonlinear Hall Effect and Quantum Metric Control",
+      "locator": "https://doi.org/10.1103/xhwb-5z6g",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1103/z93l-2chl",
+      "title": "Charged Moiré Phonons in Twisted Bilayer Graphene",
+      "locator": "https://doi.org/10.1103/z93l-2chl",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1126/science.adw7751",
+      "title": "Atom-by-Atom Imaging of Moiré Phasons with Electron Ptychography",
+      "locator": "https://doi.org/10.1126/science.adw7751",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1137/25m1725644",
+      "title": "Design and Control of Quasiperiodic Patterns of Particles with Standing Acoustic Waves",
+      "locator": "https://doi.org/10.1137/25m1725644",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1209/0295-5075/83/30004",
+      "title": "Chiribella, D'Ariano & Perinotti — Transforming Quantum Operations: Quantum Supermaps",
+      "locator": "https://doi.org/10.1209/0295-5075/83/30004",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.1257/jep.30.4.151",
+      "title": "Learning in games (title pending)",
+      "locator": "https://doi.org/10.1257/jep.30.4.151",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.18653/v1/2026.acl-long.2018",
+      "title": "Explainable Disentangled Representation Learning for Generalizable Authorship Attribution in the Era of Generative AI",
+      "locator": "https://doi.org/10.18653/v1/2026.acl-long.2018",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.18653/v1/2026.acl-long.228",
+      "title": "GenProve: Learning to Generate Text with Fine-Grained Provenance",
+      "locator": "https://doi.org/10.18653/v1/2026.acl-long.228",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.18653/v1/2026.acl-long.782",
+      "title": "From Isolation to Entanglement: When Do Interpretability Methods Identify and Disentangle Known Concepts?",
+      "locator": "https://doi.org/10.18653/v1/2026.acl-long.782",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.18653/v1/2026.findings-acl.1855",
+      "title": "Synergizing Stylometrics with Semantics: Dual-Path Framework for LLM Detection and Attribution",
+      "locator": "https://doi.org/10.18653/v1/2026.findings-acl.1855",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.18653/v1/2026.findings-acl.682",
+      "title": "Temporal Flattening in LLM-Generated Text: Comparing Human and LLM Writing Trajectories",
+      "locator": "https://doi.org/10.18653/v1/2026.findings-acl.682",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "doi:10.22331/q-2023-04-27-991",
+      "title": "Taranto, Elliott & Milz — Hidden Quantum Memory: Is Memory There When Somebody Looks?",
+      "locator": "https://doi.org/10.22331/q-2023-04-27-991",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "https://aclanthology.org/2026.acl-long.573/",
+      "title": "AgentMark",
+      "locator": "https://aclanthology.org/2026.acl-long.573/",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "https://aclanthology.org/2026.findings-acl.2089/",
+      "title": "EntroBench",
+      "locator": "https://aclanthology.org/2026.findings-acl.2089/",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "https://aclanthology.org/2026.findings-acl.990/",
+      "title": "TTP-Detect",
+      "locator": "https://aclanthology.org/2026.findings-acl.990/",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "https://api.cslib.io/docs/Cslib/Computability/Languages/MyhillNerode.html",
+      "title": "Myhill–Nerode theorem / right congruence",
+      "locator": "https://api.cslib.io/docs/Cslib/Computability/Languages/MyhillNerode.html",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "https://math.jhu.edu/~eriehl/161/context.pdf",
+      "title": "Emily Riehl — Category Theory in Context, Chapter 2",
+      "locator": "https://math.jhu.edu/~eriehl/161/context.pdf",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "https://mitpress.mit.edu/9780262720342/the-information-bomb/",
+      "title": "Paul Virilio — The Information Bomb",
+      "locator": "https://mitpress.mit.edu/9780262720342/the-information-bomb/",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "https://openreview.net/forum?id=czJqKToDGq",
+      "title": "Unresolved representation-holonomy locator",
+      "locator": "https://openreview.net/forum?id=czJqKToDGq",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5365250/",
+      "title": "Experimental Verification of an Indefinite Causal Order",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5365250/",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "https://www.dukeupress.edu/touching-feeling",
+      "title": "Eve Kosofsky Sedgwick — Touching Feeling",
+      "locator": "https://www.dukeupress.edu/touching-feeling",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "https://www.ndss-symposium.org/wp-content/uploads/2026-f258-paper.pdf",
+      "title": "Shadow in the Cache",
+      "locator": "https://www.ndss-symposium.org/wp-content/uploads/2026-f258-paper.pdf",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "jmlr:v27:23-1023",
+      "title": "Identifying Weight-Variant Latent Causal Models",
+      "locator": "jmlr:v27:23-1023",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "jmlr:v27:24-0771",
+      "title": "Nonparametric Partial Disentanglement via Mechanism Sparsity: Sparse Actions, Interventions and Sparse Temporal Dependencies",
+      "locator": "jmlr:v27:24-0771",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "pmlr:v323:baumgartner26a",
+      "title": "Disentangling Dynamical Systems: Causal Representation Learning Meets Local Sparse Attention",
+      "locator": "pmlr:v323:baumgartner26a",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "pmlr:v323:jung26a",
+      "title": "Information-Theoretic Causal Bounds under Unmeasured Confounding",
+      "locator": "pmlr:v323:jung26a",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "pmlr:v336:hanashiro26a",
+      "title": "Is Multi-Distribution Learning as Easy as PAC Learning: Sharp Rates with Bounded Label Noise",
+      "locator": "pmlr:v336:hanashiro26a",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    },
+    {
+      "id": "pmlr:v336:kumar26a",
+      "title": "A Distribution Testing Approach to Clustering Distributions",
+      "locator": "pmlr:v336:kumar26a",
+      "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
+    }
+  ],
+  "occurrences": [
+    {
+      "id": "AP-SCI-01",
+      "constellation": 2,
+      "kind": "COMMISSION_RECOVERY_SEED",
+      "claimCeiling": "HISTORICAL_OCCURRENCE_UNVERIFIED",
+      "sourceId": "arxiv:2607.02822",
+      "recordedTitle": "Twist-configured Moiré–Moiré Reconstruction Governs Diverse Commensurate Double-Moiré Phases in Twisted Bilayer Graphene on h-BN"
+    },
+    {
+      "id": "AP-SCI-02",
+      "constellation": 2,
+      "kind": "COMMISSION_RECOVERY_SEED",
+      "claimCeiling": "HISTORICAL_OCCURRENCE_UNVERIFIED",
+      "sourceId": "arxiv:2411.18785",
+      "recordedTitle": "Independently Tunable Flat Bands and Correlations in a Graphene Double Moiré System"
+    },
+    {
+      "id": "AP-SCI-03",
+      "constellation": 2,
+      "kind": "COMMISSION_RECOVERY_SEED",
+      "claimCeiling": "HISTORICAL_OCCURRENCE_UNVERIFIED",
+      "sourceId": "doi:10.1038/s41565-025-02103-y",
+      "recordedTitle": "Super-moiré Spin Textures in Twisted Two-Dimensional Antiferromagnets"
+    },
+    {
+      "id": "AP-SCI-04",
+      "constellation": 2,
+      "kind": "COMMISSION_RECOVERY_SEED",
+      "claimCeiling": "HISTORICAL_OCCURRENCE_UNVERIFIED",
+      "sourceId": "doi:10.1038/s41565-026-02241-x",
+      "recordedTitle": "The Simplicity of a Twist"
+    },
+    {
+      "id": "AP-SCI-05",
+      "constellation": 2,
+      "kind": "COMMISSION_RECOVERY_SEED",
+      "claimCeiling": "HISTORICAL_OCCURRENCE_UNVERIFIED",
+      "sourceId": "arxiv:2605.02655",
+      "recordedTitle": "Temporal State Tomography via Quantum Snapshotting the Temporal Quasiprobabilities"
+    },
+    {
+      "id": "AP-SCI-06",
+      "constellation": 2,
+      "kind": "COMMISSION_RECOVERY_SEED",
+      "claimCeiling": "HISTORICAL_OCCURRENCE_UNVERIFIED",
+      "sourceId": "arxiv:2601.05294",
+      "recordedTitle": "Temporal Kirkwood–Dirac Quasiprobability Distribution and Unification of Temporal State Formalisms through Temporal Bloch Tomography"
+    },
+    {
+      "id": "AP-SCI-07",
+      "constellation": 2,
+      "kind": "COMMISSION_RECOVERY_SEED",
+      "claimCeiling": "HISTORICAL_OCCURRENCE_UNVERIFIED",
+      "sourceId": "doi:10.1038/s41566-026-01897-0",
+      "recordedTitle": "Incoherent Dielectric Tensor Tomography for Quantitative Three-Dimensional Measurement of Biaxial Anisotropy"
+    },
+    {
+      "id": "AP-SCI-08",
+      "constellation": 2,
+      "kind": "COMMISSION_RECOVERY_SEED",
+      "claimCeiling": "HISTORICAL_OCCURRENCE_UNVERIFIED",
+      "sourceId": "arxiv:2604.01482",
+      "recordedTitle": "Practical Tomography of Multi-Time Processes"
+    },
+    {
+      "id": "AP-SCI-09",
+      "constellation": 2,
+      "kind": "COMMISSION_RECOVERY_SEED",
+      "claimCeiling": "HISTORICAL_OCCURRENCE_UNVERIFIED",
+      "sourceId": "arxiv:2605.28601",
+      "recordedTitle": "Local Information Operators for Spatial Identifiability in Distributed-Parameter Inverse Problems in Computational Mechanics"
+    },
+    {
+      "id": "AP-SCI-10",
+      "constellation": 2,
+      "kind": "COMMISSION_RECOVERY_SEED",
+      "claimCeiling": "HISTORICAL_OCCURRENCE_UNVERIFIED",
+      "sourceId": "doi:10.1103/78jc-wcqb",
+      "recordedTitle": "Scalable Tomography of Many-Body Quantum Environments with Low Temporal Entanglement"
+    },
+    {
+      "id": "AP-SCI-11",
+      "constellation": 2,
+      "kind": "COMMISSION_RECOVERY_SEED",
+      "claimCeiling": "HISTORICAL_OCCURRENCE_UNVERIFIED",
+      "sourceId": "doi:10.1126/science.adw7751",
+      "recordedTitle": "Atom-by-Atom Imaging of Moiré Phasons with Electron Ptychography"
+    },
+    {
+      "id": "AP-SCI-12",
+      "constellation": 2,
+      "kind": "COMMISSION_RECOVERY_SEED",
+      "claimCeiling": "HISTORICAL_OCCURRENCE_UNVERIFIED",
+      "sourceId": "arxiv:2511.01691",
+      "recordedTitle": "Phason-driven Temperature-dependent Transport in Moiré Graphene"
+    },
+    {
+      "id": "AP-SCI-13",
+      "constellation": 2,
+      "kind": "COMMISSION_RECOVERY_SEED",
+      "claimCeiling": "HISTORICAL_OCCURRENCE_UNVERIFIED",
+      "sourceId": "arxiv:2601.06778",
+      "recordedTitle": "Charged Moiré Phonons in Twisted Bilayer Graphene"
+    },
+    {
+      "id": "AP-SCI-13-DOI",
+      "constellation": 2,
+      "kind": "ALTERNATE_LOCATOR_PENDING_EQUIVALENCE",
+      "sourceId": "doi:10.1103/z93l-2chl",
+      "recordedTitle": "Charged Moiré Phonons in Twisted Bilayer Graphene"
+    },
+    {
+      "id": "AP-SCI-14",
+      "constellation": 2,
+      "kind": "COMMISSION_RECOVERY_SEED",
+      "claimCeiling": "HISTORICAL_OCCURRENCE_UNVERIFIED",
+      "sourceId": "arxiv:2601.03045",
+      "recordedTitle": "Signatures of Moiré Intralayer Biexcitons and Exciton–Phason Coupling in WSe₂/WS₂ Heterostructures"
+    },
+    {
+      "id": "AP-SCI-15",
+      "constellation": 2,
+      "kind": "COMMISSION_RECOVERY_SEED",
+      "claimCeiling": "HISTORICAL_OCCURRENCE_UNVERIFIED",
+      "sourceId": "doi:10.1103/xhwb-5z6g",
+      "recordedTitle": "Sliding-Tuned Quantum Geometry in Moiré Systems: Nonlinear Hall Effect and Quantum Metric Control"
+    },
+    {
+      "id": "AP-SCI-16",
+      "constellation": 2,
+      "kind": "COMMISSION_RECOVERY_SEED",
+      "claimCeiling": "HISTORICAL_OCCURRENCE_UNVERIFIED",
+      "sourceId": "doi:10.1103/physrevlett.133.083405",
+      "recordedTitle": "Unresolved exact publisher title — phasonic-control/localization study"
+    },
+    {
+      "id": "AP-SCI-17",
+      "constellation": 2,
+      "kind": "COMMISSION_RECOVERY_SEED",
+      "claimCeiling": "HISTORICAL_OCCURRENCE_UNVERIFIED",
+      "sourceId": "doi:10.1103/hx9n-v1yg",
+      "recordedTitle": "Unconventional Altermagnetism in Quasicrystals: A Hyperspatial Projective Construction"
+    },
+    {
+      "id": "AP-SCI-18",
+      "constellation": 2,
+      "kind": "COMMISSION_RECOVERY_SEED",
+      "claimCeiling": "HISTORICAL_OCCURRENCE_UNVERIFIED",
+      "sourceId": "doi:10.1103/v4ky-6v45",
+      "recordedTitle": "Hierarchical Structures of Quantum Geometric Spectrum in Quasicrystals: A Renormalization-Group Study"
+    },
+    {
+      "id": "AP-SCI-19",
+      "constellation": 2,
+      "kind": "COMMISSION_RECOVERY_SEED",
+      "claimCeiling": "HISTORICAL_OCCURRENCE_UNVERIFIED",
+      "sourceId": "doi:10.1038/s41586-023-06294-z",
+      "recordedTitle": "Superconductivity and Strong Interactions in a Tunable Moiré Quasicrystal"
+    },
+    {
+      "id": "AP-SCI-20",
+      "constellation": 2,
+      "kind": "COMMISSION_RECOVERY_SEED",
+      "claimCeiling": "HISTORICAL_OCCURRENCE_UNVERIFIED",
+      "sourceId": "doi:10.1016/j.mtcomm.2026.116398",
+      "recordedTitle": "Icosahedral and Decagonal Quasicrystals: Higher-Dimensional Classification, Atomic-Scale Structure, Phason Dynamics, and Formation Pathways"
+    },
+    {
+      "id": "AP-SCI-21",
+      "constellation": 2,
+      "kind": "COMMISSION_RECOVERY_SEED",
+      "claimCeiling": "HISTORICAL_OCCURRENCE_UNVERIFIED",
+      "sourceId": "doi:10.1103/jmsx-2g8l",
+      "recordedTitle": "Electronic Reconstruction at the Quasicrystal–Moiré Crossover in Twisted Bilayer Graphene"
+    },
+    {
+      "id": "AP-SCI-22",
+      "constellation": 2,
+      "kind": "COMMISSION_RECOVERY_SEED",
+      "claimCeiling": "HISTORICAL_OCCURRENCE_UNVERIFIED",
+      "sourceId": "arxiv:2605.06302",
+      "recordedTitle": "Quantum Electron Quasicrystal"
+    },
+    {
+      "id": "AP-SCI-23",
+      "constellation": 2,
+      "kind": "COMMISSION_RECOVERY_SEED",
+      "claimCeiling": "HISTORICAL_OCCURRENCE_UNVERIFIED",
+      "sourceId": "doi:10.1103/wk9v-xp4w",
+      "recordedTitle": "Non-Abelian Geometric Phases in Triangular Structures and Universal SU(2) Control in Shape Space"
+    },
+    {
+      "id": "AP-SCI-24",
+      "constellation": 2,
+      "kind": "COMMISSION_RECOVERY_SEED",
+      "claimCeiling": "HISTORICAL_OCCURRENCE_UNVERIFIED",
+      "sourceId": "doi:10.1038/s41535-026-00914-3",
+      "recordedTitle": "Dynamics and Lifetime of Geometric Excitations in Moiré Systems"
+    },
+    {
+      "id": "AP-SCI-25",
+      "constellation": 2,
+      "kind": "COMMISSION_RECOVERY_SEED",
+      "claimCeiling": "HISTORICAL_OCCURRENCE_UNVERIFIED",
+      "sourceId": "arxiv:2608.01096",
+      "recordedTitle": "Time-Dependent Berry Curvature and Quantum Metric of Floquet–Bloch States"
+    },
+    {
+      "id": "AP-SCI-26",
+      "constellation": 2,
+      "kind": "COMMISSION_RECOVERY_SEED",
+      "claimCeiling": "HISTORICAL_OCCURRENCE_UNVERIFIED",
+      "sourceId": "doi:10.1103/hrdv-qcf6",
+      "recordedTitle": "Latent-Geometry Correspondence: Unraveling Hidden Symmetry Groups with Graph Theory"
+    },
+    {
+      "id": "AP-SCI-27",
+      "constellation": 2,
+      "kind": "COMMISSION_RECOVERY_SEED",
+      "claimCeiling": "HISTORICAL_OCCURRENCE_UNVERIFIED",
+      "sourceId": "doi:10.1103/8312-ntt5",
+      "recordedTitle": "Quantum Geometric Inequality and Its Classical Wave Verification"
+    },
+    {
+      "id": "AP-SCI-28",
+      "constellation": 2,
+      "kind": "COMMISSION_RECOVERY_SEED",
+      "claimCeiling": "HISTORICAL_OCCURRENCE_UNVERIFIED",
+      "sourceId": "https://openreview.net/forum?id=czJqKToDGq",
+      "recordedTitle": "Unresolved representation-holonomy locator"
+    },
+    {
+      "id": "AP-SCI-29",
+      "constellation": 2,
+      "kind": "COMMISSION_RECOVERY_SEED",
+      "claimCeiling": "HISTORICAL_OCCURRENCE_UNVERIFIED",
+      "sourceId": "doi:10.1137/25m1725644",
+      "recordedTitle": "Design and Control of Quasiperiodic Patterns of Particles with Standing Acoustic Waves"
+    },
+    {
+      "id": "AP-SCI-30",
+      "constellation": 2,
+      "kind": "COMMISSION_RECOVERY_SEED",
+      "claimCeiling": "HISTORICAL_OCCURRENCE_UNVERIFIED",
+      "sourceId": "doi:10.1103/wmlj-gffb",
+      "recordedTitle": "Analytic Inverse Design of Temporal Metamaterials via Space-Time Duality"
+    },
+    {
+      "id": "AP-SCI-31",
+      "constellation": 2,
+      "kind": "COMMISSION_RECOVERY_SEED",
+      "claimCeiling": "HISTORICAL_OCCURRENCE_UNVERIFIED",
+      "sourceId": "doi:10.1038/s43588-026-01025-6",
+      "recordedTitle": "Generative Model for Information Metamaterial Design"
+    },
+    {
+      "id": "AP-SCI-32",
+      "constellation": 2,
+      "kind": "COMMISSION_RECOVERY_SEED",
+      "claimCeiling": "HISTORICAL_OCCURRENCE_UNVERIFIED",
+      "sourceId": "doi:10.1038/s41467-026-72901-y",
+      "recordedTitle": "Deep-Learning-Empowered Programmable Topolectrical Circuits"
+    },
+    {
+      "id": "AP-SCI-33",
+      "constellation": 2,
+      "kind": "COMMISSION_RECOVERY_SEED",
+      "claimCeiling": "HISTORICAL_OCCURRENCE_UNVERIFIED",
+      "sourceId": "doi:10.1038/s41467-026-76328-3",
+      "recordedTitle": "Hyper-Spectral Photonic Integrated Circuits Based on Recursive Inverse Design"
+    },
+    {
+      "id": "AP-SCI-34",
+      "constellation": 2,
+      "kind": "COMMISSION_RECOVERY_SEED",
+      "claimCeiling": "HISTORICAL_OCCURRENCE_UNVERIFIED",
+      "sourceId": "arxiv:2603.21446",
+      "recordedTitle": "Inverse Design of Heterodeformations for Strain Soliton Networks in Bilayer 2D Materials"
+    },
+    {
+      "id": "AP-SCI-35",
+      "constellation": 2,
+      "kind": "COMMISSION_RECOVERY_SEED",
+      "claimCeiling": "HISTORICAL_OCCURRENCE_UNVERIFIED",
+      "sourceId": "arxiv:2608.16714",
+      "recordedTitle": "A Two-Point Approach to the Inverse Problem in Information Geometry"
+    },
+    {
+      "id": "AP-SCI-36",
+      "constellation": 2,
+      "kind": "COMMISSION_RECOVERY_SEED",
+      "claimCeiling": "HISTORICAL_OCCURRENCE_UNVERIFIED",
+      "sourceId": "doi:10.1103/k8lm-gg1s",
+      "recordedTitle": "Reverse Design of Topological Metamaterials Based on Tight-Binding Models"
+    },
+    {
+      "id": "AP-SCI-37",
+      "constellation": 2,
+      "kind": "COMMISSION_RECOVERY_SEED",
+      "claimCeiling": "HISTORICAL_OCCURRENCE_UNVERIFIED",
+      "sourceId": "arxiv:2606.19438",
+      "recordedTitle": "Indefinite Quantum Causality"
+    },
+    {
+      "id": "AP-SCI-38",
+      "constellation": 2,
+      "kind": "COMMISSION_RECOVERY_SEED",
+      "claimCeiling": "HISTORICAL_OCCURRENCE_UNVERIFIED",
+      "sourceId": "doi:10.1038/s41377-025-02166-5",
+      "recordedTitle": "Three-Dimensional Nanophotonics with Spatially Modulated Optical Properties"
+    },
+    {
+      "id": "AP-SCI-39",
+      "constellation": 2,
+      "kind": "COMMISSION_RECOVERY_SEED",
+      "claimCeiling": "HISTORICAL_OCCURRENCE_UNVERIFIED",
+      "sourceId": "arxiv:2607.09901",
+      "recordedTitle": "Bragg Interferometry of Moiré Superlattices: From Geometric Phase Principles to Atomic Reconstruction"
+    },
+    {
+      "id": "AUDIT-SEED-1",
+      "constellation": 9,
+      "kind": "COMMISSION_RECOVERY_SEED",
+      "claimCeiling": "HISTORICAL_OCCURRENCE_UNVERIFIED",
+      "sourceId": "doi:10.1016/j.geb.2012.08.012",
+      "recordedTitle": "Barelli and Galanis — admissibility and event-rationality"
+    },
+    {
+      "id": "AUDIT-SEED-10",
+      "constellation": 9,
+      "kind": "COMMISSION_RECOVERY_SEED",
+      "claimCeiling": "HISTORICAL_OCCURRENCE_UNVERIFIED",
+      "sourceId": "doi:10.1257/jep.30.4.151",
+      "recordedTitle": "Learning in games (title pending)"
+    },
+    {
+      "id": "AUDIT-SEED-2",
+      "constellation": 9,
+      "kind": "COMMISSION_RECOVERY_SEED",
+      "claimCeiling": "HISTORICAL_OCCURRENCE_UNVERIFIED",
+      "sourceId": "https://www.dukeupress.edu/touching-feeling",
+      "recordedTitle": "Eve Kosofsky Sedgwick — Touching Feeling"
+    },
+    {
+      "id": "AUDIT-SEED-3",
+      "constellation": 9,
+      "kind": "COMMISSION_RECOVERY_SEED",
+      "claimCeiling": "HISTORICAL_OCCURRENCE_UNVERIFIED",
+      "sourceId": "https://mitpress.mit.edu/9780262720342/the-information-bomb/",
+      "recordedTitle": "Paul Virilio — The Information Bomb"
+    },
+    {
+      "id": "AUDIT-SEED-4",
+      "constellation": 9,
+      "kind": "COMMISSION_RECOVERY_SEED",
+      "claimCeiling": "HISTORICAL_OCCURRENCE_UNVERIFIED",
+      "sourceId": "https://aclanthology.org/2026.findings-acl.2089/",
+      "recordedTitle": "EntroBench"
+    },
+    {
+      "id": "AUDIT-SEED-5",
+      "constellation": 9,
+      "kind": "COMMISSION_RECOVERY_SEED",
+      "claimCeiling": "HISTORICAL_OCCURRENCE_UNVERIFIED",
+      "sourceId": "https://aclanthology.org/2026.acl-long.573/",
+      "recordedTitle": "AgentMark"
+    },
+    {
+      "id": "AUDIT-SEED-6",
+      "constellation": 9,
+      "kind": "COMMISSION_RECOVERY_SEED",
+      "claimCeiling": "HISTORICAL_OCCURRENCE_UNVERIFIED",
+      "sourceId": "https://aclanthology.org/2026.findings-acl.990/",
+      "recordedTitle": "TTP-Detect"
+    },
+    {
+      "id": "AUDIT-SEED-7",
+      "constellation": 9,
+      "kind": "COMMISSION_RECOVERY_SEED",
+      "claimCeiling": "HISTORICAL_OCCURRENCE_UNVERIFIED",
+      "sourceId": "arxiv:2605.23820",
+      "recordedTitle": "Inferential Privacy Leakage in Anonymized Conversational AI Logs"
+    },
+    {
+      "id": "AUDIT-SEED-8",
+      "constellation": 9,
+      "kind": "COMMISSION_RECOVERY_SEED",
+      "claimCeiling": "HISTORICAL_OCCURRENCE_UNVERIFIED",
+      "sourceId": "arxiv:2602.23079",
+      "recordedTitle": "Assessing Deanonymization Risks with Stylometry-Assisted LLM Agent"
+    },
+    {
+      "id": "AUDIT-SEED-9",
+      "constellation": 9,
+      "kind": "COMMISSION_RECOVERY_SEED",
+      "claimCeiling": "HISTORICAL_OCCURRENCE_UNVERIFIED",
+      "sourceId": "https://www.ndss-symposium.org/wp-content/uploads/2026-f258-paper.pdf",
+      "recordedTitle": "Shadow in the Cache"
+    },
+    {
+      "id": "CHARTER-BIB-1",
+      "constellation": 4,
+      "kind": "REPOSITORY_BIBLIOGRAPHY",
+      "collection": "atlas-charter",
+      "claimCeiling": "ESTABLISHED_ANCESTRY_AS_RECORDED",
+      "sourceId": "https://api.cslib.io/docs/Cslib/Computability/Languages/MyhillNerode.html",
+      "recordedTitle": "Myhill–Nerode theorem / right congruence"
+    },
+    {
+      "id": "CHARTER-BIB-2",
+      "constellation": 4,
+      "kind": "REPOSITORY_BIBLIOGRAPHY",
+      "collection": "atlas-charter",
+      "claimCeiling": "ESTABLISHED_ANCESTRY_AS_RECORDED",
+      "sourceId": "doi:10.1017/9781108769389.027",
+      "recordedTitle": "Eugenia Cheng — The Joy of Abstraction, Chapter 23, Yoneda"
+    },
+    {
+      "id": "CHARTER-BIB-3",
+      "constellation": 4,
+      "kind": "REPOSITORY_BIBLIOGRAPHY",
+      "collection": "atlas-charter",
+      "claimCeiling": "ESTABLISHED_ANCESTRY_AS_RECORDED",
+      "sourceId": "https://math.jhu.edu/~eriehl/161/context.pdf",
+      "recordedTitle": "Emily Riehl — Category Theory in Context, Chapter 2"
+    },
+    {
+      "id": "CHARTER-BIB-4",
+      "constellation": 4,
+      "kind": "REPOSITORY_BIBLIOGRAPHY",
+      "collection": "atlas-charter",
+      "claimCeiling": "ESTABLISHED_ANCESTRY_AS_RECORDED",
+      "sourceId": "doi:10.1103/physreva.55.900",
+      "recordedTitle": "Knill and Laflamme — Theory of Quantum Error-Correcting Codes"
+    },
+    {
+      "id": "CHARTER-BIB-5",
+      "constellation": 4,
+      "kind": "REPOSITORY_BIBLIOGRAPHY",
+      "collection": "atlas-charter",
+      "claimCeiling": "ESTABLISHED_ANCESTRY_AS_RECORDED",
+      "sourceId": "doi:10.1016/s0003-4916(02)00018-0",
+      "recordedTitle": "Kitaev — Fault-Tolerant Quantum Computation by Anyons"
+    },
+    {
+      "id": "CHARTER-BIB-6",
+      "constellation": 4,
+      "kind": "REPOSITORY_BIBLIOGRAPHY",
+      "collection": "atlas-charter",
+      "claimCeiling": "ESTABLISHED_ANCESTRY_AS_RECORDED",
+      "sourceId": "doi:10.1103/physrevlett.77.2154",
+      "recordedTitle": "Englert — Fringe Visibility and Which-Way Information"
+    },
+    {
+      "id": "CHARTER-BIB-7",
+      "constellation": 4,
+      "kind": "REPOSITORY_BIBLIOGRAPHY",
+      "collection": "atlas-charter",
+      "claimCeiling": "ESTABLISHED_ANCESTRY_AS_RECORDED",
+      "sourceId": "doi:10.1103/physreva.88.022318",
+      "recordedTitle": "Chiribella et al. — Quantum Computations Without Definite Causal Structure"
+    },
+    {
+      "id": "CHARTER-BIB-8",
+      "constellation": 4,
+      "kind": "REPOSITORY_BIBLIOGRAPHY",
+      "collection": "atlas-charter",
+      "claimCeiling": "ESTABLISHED_ANCESTRY_AS_RECORDED",
+      "sourceId": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5365250/",
+      "recordedTitle": "Experimental Verification of an Indefinite Causal Order"
+    },
+    {
+      "id": "PCC-01",
+      "constellation": 1,
+      "edition": "2026-12-07-originating",
+      "kind": "ORIGINATING_PIN",
+      "topics": [
+        "measurement",
+        "adaptive ordering",
+        "geometry"
+      ],
+      "crosswalk": [
+        "Aperture",
+        "Atlas",
+        "FADT",
+        "Loom",
+        "Geometry of Acquisition"
+      ],
+      "claimCeiling": "PROSPECTIVE_ONLY",
+      "label": "Measurement becomes the program",
+      "sourceId": "doi:10.1103/physrevlett.86.5188",
+      "recordedTitle": "Raussendorf & Briegel — A One-Way Quantum Computer"
+    },
+    {
+      "id": "PCC-01-C1",
+      "constellation": 1,
+      "edition": "2026-12-07-originating",
+      "kind": "COMPANION",
+      "topics": [
+        "measurement",
+        "adaptive ordering",
+        "geometry"
+      ],
+      "crosswalk": [
+        "Aperture",
+        "Atlas",
+        "FADT",
+        "Loom",
+        "Geometry of Acquisition"
+      ],
+      "claimCeiling": "PROSPECTIVE_ONLY",
+      "label": "Measurement becomes the program",
+      "sourceId": "doi:10.1088/1367-2630/9/8/250",
+      "recordedTitle": "Companion source; exact title pending"
+    },
+    {
+      "id": "PCC-02",
+      "constellation": 1,
+      "edition": "2026-12-07-originating",
+      "kind": "ORIGINATING_PIN",
+      "topics": [
+        "higher-order operations",
+        "supermaps"
+      ],
+      "crosswalk": [
+        "Vixen",
+        "Dollhouse",
+        "Atlas",
+        "rendering apparatus"
+      ],
+      "claimCeiling": "PROSPECTIVE_ONLY",
+      "label": "Operations become programmable objects",
+      "sourceId": "doi:10.1209/0295-5075/83/30004",
+      "recordedTitle": "Chiribella, D'Ariano & Perinotti — Transforming Quantum Operations: Quantum Supermaps"
+    },
+    {
+      "id": "PCC-03",
+      "constellation": 1,
+      "edition": "2026-12-07-originating",
+      "kind": "ORIGINATING_PIN",
+      "topics": [
+        "causal order",
+        "quantum switch"
+      ],
+      "crosswalk": [
+        "Loom",
+        "Atlas",
+        "Yoon",
+        "FADT",
+        "Vixen"
+      ],
+      "claimCeiling": "PROSPECTIVE_ONLY",
+      "label": "Order of computation becomes a resource",
+      "sourceId": "doi:10.1038/s41467-025-64996-6",
+      "recordedTitle": "Bavaresco et al. — Simulating the Quantum Switch with Quantum Circuits Is Computationally Hard"
+    },
+    {
+      "id": "PCC-04",
+      "constellation": 1,
+      "edition": "2026-12-07-originating",
+      "kind": "ORIGINATING_PIN",
+      "topics": [
+        "memory",
+        "instruments",
+        "temporal processes"
+      ],
+      "crosswalk": [
+        "Atlas A-01",
+        "Western Horizon",
+        "Loom",
+        "Temporal Custodian",
+        "Aperture"
+      ],
+      "claimCeiling": "PROSPECTIVE_ONLY",
+      "label": "Memory depends on instrument",
+      "sourceId": "doi:10.1103/physrevlett.122.140401",
+      "recordedTitle": "Taranto et al. — Quantum Markov Order"
+    },
+    {
+      "id": "PCC-04-C1",
+      "constellation": 1,
+      "edition": "2026-12-07-originating",
+      "kind": "COMPANION",
+      "topics": [
+        "memory",
+        "instruments",
+        "temporal processes"
+      ],
+      "crosswalk": [
+        "Atlas A-01",
+        "Western Horizon",
+        "Loom",
+        "Temporal Custodian",
+        "Aperture"
+      ],
+      "claimCeiling": "PROSPECTIVE_ONLY",
+      "label": "Memory depends on instrument",
+      "sourceId": "doi:10.1103/physreva.99.042108",
+      "recordedTitle": "Companion source; exact title pending"
+    },
+    {
+      "id": "PCC-05",
+      "constellation": 1,
+      "edition": "2026-12-07-originating",
+      "kind": "ORIGINATING_PIN",
+      "topics": [
+        "recoverability",
+        "holography",
+        "uberholography"
+      ],
+      "crosswalk": [
+        "Cupola",
+        "Dome-World",
+        "Aperture",
+        "FADT",
+        "Supermoiré"
+      ],
+      "claimCeiling": "PROSPECTIVE_ONLY",
+      "label": "Recoverability produces geometry",
+      "sourceId": "doi:10.1007/jhep06(2015)149",
+      "recordedTitle": "Pastawski et al. — Holographic Quantum Error-Correcting Codes"
+    },
+    {
+      "id": "PCC-05-C1",
+      "constellation": 1,
+      "edition": "2026-12-07-originating",
+      "kind": "COMPANION",
+      "topics": [
+        "recoverability",
+        "holography",
+        "uberholography"
+      ],
+      "crosswalk": [
+        "Cupola",
+        "Dome-World",
+        "Aperture",
+        "FADT",
+        "Supermoiré"
+      ],
+      "claimCeiling": "PROSPECTIVE_ONLY",
+      "label": "Recoverability produces geometry",
+      "sourceId": "doi:10.1103/physrevx.7.021022",
+      "recordedTitle": "Companion source; exact title pending"
+    },
+    {
+      "id": "PCC-06",
+      "constellation": 1,
+      "edition": "2026-12-07-originating",
+      "kind": "ORIGINATING_PIN",
+      "topics": [
+        "reference frames",
+        "perspective"
+      ],
+      "crosswalk": [
+        "Atlas",
+        "Aperture",
+        "Vixen",
+        "Cupola"
+      ],
+      "claimCeiling": "PROSPECTIVE_ONLY",
+      "label": "Perspective becomes a quantum transformation",
+      "sourceId": "doi:10.1038/s41467-018-08155-0",
+      "recordedTitle": "Giacomini et al. — Quantum Mechanics and the Covariance of Physical Laws in Quantum Reference Frames"
+    },
+    {
+      "id": "PCC-07",
+      "constellation": 1,
+      "edition": "2026-12-07-originating",
+      "kind": "ORIGINATING_PIN",
+      "topics": [
+        "quasicrystal",
+        "phason",
+        "topology",
+        "pumping"
+      ],
+      "crosswalk": [
+        "Supermoiré",
+        "Cupola",
+        "Phoenix",
+        "Loom",
+        "rendering apparatus"
+      ],
+      "claimCeiling": "PROSPECTIVE_ONLY",
+      "label": "Higher dimensions through lower-dimensional geometry",
+      "sourceId": "doi:10.1103/physrevlett.109.106402",
+      "recordedTitle": "Kraus et al. — Topological States and Adiabatic Pumping in Quasicrystals"
+    },
+    {
+      "id": "PCC-07-C1",
+      "constellation": 1,
+      "edition": "2026-12-07-originating",
+      "kind": "COMPANION",
+      "topics": [
+        "quasicrystal",
+        "phason",
+        "topology",
+        "pumping"
+      ],
+      "crosswalk": [
+        "Supermoiré",
+        "Cupola",
+        "Phoenix",
+        "Loom",
+        "rendering apparatus"
+      ],
+      "claimCeiling": "PROSPECTIVE_ONLY",
+      "label": "Higher dimensions through lower-dimensional geometry",
+      "sourceId": "doi:10.1103/physrevlett.111.226401",
+      "recordedTitle": "Companion source; exact title pending"
+    },
+    {
+      "id": "PCC-07-C2",
+      "constellation": 1,
+      "edition": "2026-12-07-originating",
+      "kind": "COMPANION",
+      "topics": [
+        "quasicrystal",
+        "phason",
+        "topology",
+        "pumping"
+      ],
+      "crosswalk": [
+        "Supermoiré",
+        "Cupola",
+        "Phoenix",
+        "Loom",
+        "rendering apparatus"
+      ],
+      "claimCeiling": "PROSPECTIVE_ONLY",
+      "label": "Higher dimensions through lower-dimensional geometry",
+      "sourceId": "doi:10.1038/nature25011",
+      "recordedTitle": "Companion source; exact title pending"
+    },
+    {
+      "id": "PCC-08",
+      "constellation": 1,
+      "edition": "2026-12-07-originating",
+      "kind": "ORIGINATING_PIN",
+      "topics": [
+        "time",
+        "photonics",
+        "synthetic dimension"
+      ],
+      "crosswalk": [
+        "Temporal Custodian",
+        "Phoenix",
+        "Yoon",
+        "Supermoiré",
+        "Loom"
+      ],
+      "claimCeiling": "PROSPECTIVE_ONLY",
+      "label": "Time becomes engineered lattice",
+      "sourceId": "doi:10.1038/s41566-024-01546-4",
+      "recordedTitle": "Quantum State Processing Through Controllable Synthetic Temporal Photonic Lattices"
+    },
+    {
+      "id": "PCC-09",
+      "constellation": 1,
+      "edition": "2026-12-07-originating",
+      "kind": "ORIGINATING_PIN",
+      "topics": [
+        "contextuality",
+        "obstruction",
+        "magic"
+      ],
+      "crosswalk": [
+        "FADT",
+        "Ash Keep",
+        "Atlas A-02/A-03",
+        "Geometry of Acquisition T7"
+      ],
+      "claimCeiling": "PROSPECTIVE_ONLY",
+      "label": "Incompatibility becomes a computational resource",
+      "sourceId": "arxiv:1102.0264",
+      "recordedTitle": "Abramsky & Brandenburger — The Sheaf-Theoretic Structure of Non-Locality and Contextuality"
+    },
+    {
+      "id": "PCC-09-C1",
+      "constellation": 1,
+      "edition": "2026-12-07-originating",
+      "kind": "COMPANION",
+      "topics": [
+        "contextuality",
+        "obstruction",
+        "magic"
+      ],
+      "crosswalk": [
+        "FADT",
+        "Ash Keep",
+        "Atlas A-02/A-03",
+        "Geometry of Acquisition T7"
+      ],
+      "claimCeiling": "PROSPECTIVE_ONLY",
+      "label": "Incompatibility becomes a computational resource",
+      "sourceId": "doi:10.1038/nature13460",
+      "recordedTitle": "Companion source; exact title pending"
+    },
+    {
+      "id": "PCC-10",
+      "constellation": 1,
+      "edition": "2026-12-07-originating",
+      "kind": "ORIGINATING_PIN",
+      "topics": [
+        "error correction",
+        "observable",
+        "portability"
+      ],
+      "crosswalk": [
+        "FADT",
+        "Aperture",
+        "Atlas",
+        "Loom",
+        "Portable AIA"
+      ],
+      "claimCeiling": "PROSPECTIVE_ONLY",
+      "label": "Protect observable instead of entire state",
+      "sourceId": "doi:10.1103/physrevlett.98.100502",
+      "recordedTitle": "Bény, Kempf & Kribs — Generalization of Quantum Error Correction via the Heisenberg Picture"
+    },
+    {
+      "id": "PCC-10-C1",
+      "constellation": 1,
+      "edition": "2026-12-07-originating",
+      "kind": "COMPANION",
+      "topics": [
+        "error correction",
+        "observable",
+        "portability"
+      ],
+      "crosswalk": [
+        "FADT",
+        "Aperture",
+        "Atlas",
+        "Loom",
+        "Portable AIA"
+      ],
+      "claimCeiling": "PROSPECTIVE_ONLY",
+      "label": "Protect observable instead of entire state",
+      "sourceId": "doi:10.1103/physreva.76.042303",
+      "recordedTitle": "Companion source; exact title pending"
+    },
+    {
+      "id": "PCC-11",
+      "constellation": 1,
+      "edition": "2026-12-07-originating",
+      "kind": "ORIGINATING_PIN",
+      "topics": [
+        "distributed records",
+        "independence",
+        "objectivity"
+      ],
+      "crosswalk": [
+        "Western Horizon",
+        "Aperture",
+        "Eclipse–Omega",
+        "Atlas"
+      ],
+      "claimCeiling": "PROSPECTIVE_ONLY",
+      "label": "Objectivity through distributed records",
+      "sourceId": "doi:10.1103/physrevlett.122.010403",
+      "recordedTitle": "Le & Olaya-Castro — Strong Quantum Darwinism and Strong Independence Are Equivalent to Spectrum Broadcast Structure"
+    },
+    {
+      "id": "PCC-11-C1",
+      "constellation": 1,
+      "edition": "2026-12-07-originating",
+      "kind": "COMPANION",
+      "topics": [
+        "distributed records",
+        "independence",
+        "objectivity"
+      ],
+      "crosswalk": [
+        "Western Horizon",
+        "Aperture",
+        "Eclipse–Omega",
+        "Atlas"
+      ],
+      "claimCeiling": "PROSPECTIVE_ONLY",
+      "label": "Objectivity through distributed records",
+      "sourceId": "doi:10.1103/physreva.98.032103",
+      "recordedTitle": "Companion source; exact title pending"
+    },
+    {
+      "id": "PCC-12",
+      "constellation": 1,
+      "edition": "2026-12-07-originating",
+      "kind": "ORIGINATING_PIN",
+      "topics": [
+        "adaptive measurement",
+        "feedback"
+      ],
+      "crosswalk": [
+        "Vixen",
+        "Geometry of Acquisition",
+        "Aperture"
+      ],
+      "claimCeiling": "PROSPECTIVE_ONLY",
+      "label": "Order from chaos with adaptive circuits",
+      "sourceId": "doi:10.1038/s41567-026-03470-6",
+      "recordedTitle": "Pokharel et al. — Order from Chaos with Adaptive Circuits on Quantum Hardware"
+    },
+    {
+      "id": "PCC-13",
+      "constellation": 1,
+      "edition": "2026-12-07-originating",
+      "kind": "ORIGINATING_PIN",
+      "topics": [
+        "supermaps",
+        "channels",
+        "multitime process"
+      ],
+      "crosswalk": [
+        "Vixen",
+        "Dollhouse"
+      ],
+      "claimCeiling": "PROSPECTIVE_ONLY",
+      "label": "Higher-order quantum operations",
+      "sourceId": "doi:10.1103/92c4-g7qs",
+      "recordedTitle": "Taranto, Milz, Murao, Quintino & Modi — A Guide to Higher-Order Quantum Operations"
+    },
+    {
+      "id": "PCC-14",
+      "constellation": 1,
+      "edition": "2026-12-07-originating",
+      "kind": "ORIGINATING_PIN",
+      "topics": [
+        "Fisher geometry",
+        "incompatibility",
+        "precision"
+      ],
+      "crosswalk": [
+        "Geometry of Acquisition OBJ-01",
+        "Aperture v3.3",
+        "FADT"
+      ],
+      "claimCeiling": "PROSPECTIVE_ONLY",
+      "label": "Fisher geometry and incompatibility",
+      "sourceId": "arxiv:2606.11343",
+      "recordedTitle": "He & Paris — Fisher Geometry Reshapes the Effect of Incompatibility in Multiparameter Quantum Estimation"
+    },
+    {
+      "id": "PCC-15",
+      "constellation": 1,
+      "edition": "2026-12-07-originating",
+      "kind": "ORIGINATING_PIN",
+      "topics": [
+        "possible tasks",
+        "interoperability"
+      ],
+      "crosswalk": [
+        "All Dolls",
+        "Wild Field"
+      ],
+      "claimCeiling": "PROSPECTIVE_ONLY",
+      "label": "Constructor theory",
+      "sourceId": "doi:10.1098/rspa.2014.0540",
+      "recordedTitle": "Deutsch & Marletto — Constructor Theory of Information"
+    },
+    {
+      "id": "PCC-16",
+      "constellation": 1,
+      "edition": "2026-12-07-originating",
+      "kind": "ORIGINATING_PIN",
+      "topics": [
+        "interactive verification",
+        "provenance"
+      ],
+      "crosswalk": [
+        "Western Horizon",
+        "Atlas",
+        "Loom",
+        "Temporal Custodian"
+      ],
+      "claimCeiling": "PROSPECTIVE_ONLY",
+      "label": "Verification without possessing quantum computer",
+      "sourceId": "arxiv:1804.01082",
+      "recordedTitle": "Mahadev — Classical Verification of Quantum Computations"
+    },
+    {
+      "id": "PCC-17",
+      "constellation": 1,
+      "edition": "2026-12-07-originating",
+      "kind": "ORIGINATING_PIN",
+      "topics": [
+        "scrambling",
+        "recoverability"
+      ],
+      "crosswalk": [
+        "Western Horizon",
+        "Aperture",
+        "FADT",
+        "Atlas",
+        "Supermoiré"
+      ],
+      "claimCeiling": "PROSPECTIVE_ONLY",
+      "label": "Scrambling as encoding",
+      "sourceId": "doi:10.1088/1126-6708/2007/09/120",
+      "recordedTitle": "Hayden & Preskill — Black Holes as Mirrors: Quantum Information in Random Subsystems"
+    },
+    {
+      "id": "PCC-18",
+      "constellation": 1,
+      "edition": "2026-12-07-supplemental",
+      "kind": "ASSISTANT_SUPPLEMENTAL_PIN",
+      "topics": [
+        "dissipation",
+        "loss"
+      ],
+      "crosswalk": [
+        "Ash Keep",
+        "Phoenix",
+        "FADT",
+        "Vixen"
+      ],
+      "claimCeiling": "PROSPECTIVE_ONLY",
+      "label": "Loss becomes instrument of construction",
+      "sourceId": "doi:10.1038/nphys1342",
+      "recordedTitle": "Verstraete, Wolf & Cirac — Quantum Computation and Quantum-State Engineering Driven by Dissipation"
+    },
+    {
+      "id": "PCC-18-C1",
+      "constellation": 1,
+      "edition": "2026-12-07-supplemental",
+      "kind": "COMPANION",
+      "topics": [
+        "dissipation",
+        "loss"
+      ],
+      "crosswalk": [
+        "Ash Keep",
+        "Phoenix",
+        "FADT",
+        "Vixen"
+      ],
+      "claimCeiling": "PROSPECTIVE_ONLY",
+      "label": "Loss becomes instrument of construction",
+      "sourceId": "doi:10.1038/s41567-026-03528-5",
+      "recordedTitle": "Companion source; exact title pending"
+    },
+    {
+      "id": "PCC-19",
+      "constellation": 1,
+      "edition": "2026-12-07-supplemental",
+      "kind": "ASSISTANT_SUPPLEMENTAL_PIN",
+      "topics": [
+        "no-programming theorem",
+        "operations"
+      ],
+      "crosswalk": [
+        "Dollhouse",
+        "Vixen",
+        "rendering apparatus",
+        "Portable AIA"
+      ],
+      "claimCeiling": "PROSPECTIVE_ONLY",
+      "label": "Programmability boundary",
+      "sourceId": "doi:10.1103/physrevlett.79.321",
+      "recordedTitle": "Nielsen & Chuang — Programmable Quantum Gate Arrays"
+    },
+    {
+      "id": "PCC-20",
+      "constellation": 1,
+      "edition": "2026-12-07-supplemental",
+      "kind": "ASSISTANT_SUPPLEMENTAL_PIN",
+      "topics": [
+        "dynamical resource",
+        "superchannel"
+      ],
+      "crosswalk": [
+        "Vixen",
+        "Dollhouse",
+        "Atlas",
+        "Portable AIA",
+        "rendering apparatus"
+      ],
+      "claimCeiling": "PROSPECTIVE_ONLY",
+      "label": "Transformation as measurable resource",
+      "sourceId": "doi:10.1103/physrevlett.123.150401",
+      "recordedTitle": "Gour & Winter — How to Quantify a Dynamical Quantum Resource"
+    },
+    {
+      "id": "PCC-20-C1",
+      "constellation": 1,
+      "edition": "2026-12-07-supplemental",
+      "kind": "COMPANION",
+      "topics": [
+        "dynamical resource",
+        "superchannel"
+      ],
+      "crosswalk": [
+        "Vixen",
+        "Dollhouse",
+        "Atlas",
+        "Portable AIA",
+        "rendering apparatus"
+      ],
+      "claimCeiling": "PROSPECTIVE_ONLY",
+      "label": "Transformation as measurable resource",
+      "sourceId": "arxiv:2101.01552",
+      "recordedTitle": "Companion source; exact title pending"
+    },
+    {
+      "id": "PCC-21",
+      "constellation": 1,
+      "edition": "2026-12-07-supplemental",
+      "kind": "ASSISTANT_SUPPLEMENTAL_PIN",
+      "topics": [
+        "memory",
+        "process identifiability"
+      ],
+      "crosswalk": [
+        "Western Horizon",
+        "Atlas",
+        "Aperture",
+        "Temporal Custodian",
+        "Eclipse–Omega"
+      ],
+      "claimCeiling": "PROSPECTIVE_ONLY",
+      "label": "Memoryless observations can require memory",
+      "sourceId": "doi:10.22331/q-2023-04-27-991",
+      "recordedTitle": "Taranto, Elliott & Milz — Hidden Quantum Memory: Is Memory There When Somebody Looks?"
+    },
+    {
+      "id": "PCC-22",
+      "constellation": 1,
+      "edition": "2026-12-07-supplemental",
+      "kind": "ASSISTANT_SUPPLEMENTAL_PIN",
+      "topics": [
+        "semantics",
+        "thermodynamics",
+        "viability"
+      ],
+      "crosswalk": [
+        "Vixen",
+        "Dollhouse",
+        "ambient AI",
+        "Portable AIA"
+      ],
+      "claimCeiling": "PROSPECTIVE_ONLY",
+      "label": "Information value through consequences",
+      "sourceId": "doi:10.1098/rsfs.2018.0041",
+      "recordedTitle": "Kolchinsky & Wolpert — Semantic Information, Autonomous Agency and Non-Equilibrium Statistical Physics"
+    },
+    {
+      "id": "PCC-23",
+      "constellation": 1,
+      "edition": "2026-12-07-supplemental",
+      "kind": "ASSISTANT_SUPPLEMENTAL_PIN",
+      "topics": [
+        "generator learning",
+        "error bounds"
+      ],
+      "crosswalk": [
+        "Western Horizon",
+        "Geometry of Acquisition",
+        "Aperture",
+        "Atlas"
+      ],
+      "claimCeiling": "PROSPECTIVE_ONLY",
+      "label": "Dynamics as object of empirical inference",
+      "sourceId": "doi:10.1103/s96t-n8tx",
+      "recordedTitle": "Kraft et al. — Bounded-Error Quantum Simulation via Hamiltonian and Lindbladian Learning"
+    },
+    {
+      "id": "PCC-24",
+      "constellation": 1,
+      "edition": "2026-12-07-supplemental",
+      "kind": "ASSISTANT_SUPPLEMENTAL_PIN",
+      "topics": [
+        "phase estimation",
+        "encoding",
+        "photonics"
+      ],
+      "crosswalk": [
+        "Aperture",
+        "Geometry of Acquisition",
+        "Supermoiré",
+        "Cupola",
+        "rendering apparatus"
+      ],
+      "claimCeiling": "PROSPECTIVE_ONLY",
+      "label": "Programmable representational destination",
+      "sourceId": "doi:10.1038/s41566-026-02050-7",
+      "recordedTitle": "Quantum Analogue-to-Digital Converter for Phase Estimation"
+    },
+    {
+      "id": "PED-a-1",
+      "constellation": 3,
+      "kind": "IMPLEMENTED_RESEARCH_CARD",
+      "collection": "pedagogue-a",
+      "selector": {
+        "cardId": "lit-temporal-state-tomography-2026"
+      },
+      "topics": [
+        "tomography"
+      ],
+      "claimCeiling": "TRANSFERABLE_ORDERED_PROCESS_RECONSTRUCTION_RELATION_ONLY",
+      "observedRelation": "Informationally complete multi-time measurement data can determine a.",
+      "transferableRelation": "A process can require ordered multi-time observations for reconstruction; an.",
+      "alternativeExplanations": [
+        "Observed order sensitivity could arise from irreversible state."
+      ],
+      "falsifiers": [
+        "A decoder using only the unordered visited-state set performs."
+      ],
+      "forbiddenInferences": [
+        "Synthetic route-order sensitivity is not a quantum temporal."
+      ],
+      "admissibleAssays": [
+        "Compare same-state-set routes with different temporal order."
+      ],
+      "sourceId": "arxiv:2605.02655",
+      "recordedTitle": "Temporal State Tomography via Quantum Snapshotting the Temporal Quasiprobabilities"
+    },
+    {
+      "id": "PED-a-10",
+      "constellation": 3,
+      "kind": "IMPLEMENTED_RESEARCH_CARD",
+      "collection": "pedagogue-a",
+      "selector": {
+        "cardId": "lit-quantum-geometric-inequality-classical-wave-2026"
+      },
+      "topics": [
+        "classical-wave-analogue"
+      ],
+      "claimCeiling": "EXPLICIT_ANALOGUE_MAPPING_RELATION_ONLY",
+      "observedRelation": "The experiment measures the full quantum geometric tensor of acoustic.",
+      "transferableRelation": "A formal relation originating in one physical theory can be tested on a.",
+      "alternativeExplanations": [
+        "A qualitative resemblance may survive while the formal."
+      ],
+      "falsifiers": [
+        "The analogue mapping does not reproduce the predicted relation."
+      ],
+      "forbiddenInferences": [
+        "An analogue platform does not inherit the ontology of the theory."
+      ],
+      "admissibleAssays": [
+        "Declare an explicit mapping between abstract quantities and."
+      ],
+      "sourceId": "doi:10.1103/8312-ntt5",
+      "recordedTitle": "Quantum Geometric Inequality and Its Classical Wave Verification"
+    },
+    {
+      "id": "PED-a-11",
+      "constellation": 3,
+      "kind": "IMPLEMENTED_RESEARCH_CARD",
+      "collection": "pedagogue-a",
+      "selector": {
+        "cardId": "lit-ssla-stylometry-semantics-2026"
+      },
+      "topics": [
+        "stylometry"
+      ],
+      "claimCeiling": "HELDOUT_PROVENANCE_GENERALIZATION_RELATION_ONLY",
+      "observedRelation": "The reported attribution system fuses explicit stylometric signals with.",
+      "transferableRelation": "Heterogeneous provenance probes can be complementary, but their usefulness must.",
+      "alternativeExplanations": [
+        "Semantic and stylometric paths may encode overlapping content."
+      ],
+      "falsifiers": [
+        "Performance collapses on held-out domains or after removing."
+      ],
+      "forbiddenInferences": [
+        "High benchmark attribution accuracy is not universal authorship."
+      ],
+      "admissibleAssays": [
+        "Hold out domains, generators, and perturbation families when."
+      ],
+      "sourceId": "doi:10.18653/v1/2026.findings-acl.1855",
+      "recordedTitle": "Synergizing Stylometrics with Semantics: Dual-Path Framework for LLM Detection and Attribution"
+    },
+    {
+      "id": "PED-a-12",
+      "constellation": 3,
+      "kind": "IMPLEMENTED_RESEARCH_CARD",
+      "collection": "pedagogue-a",
+      "selector": {
+        "cardId": "lit-eavae-authorship-disentanglement-2026"
+      },
+      "topics": [
+        "stylometry"
+      ],
+      "claimCeiling": "CONFOUND_CONTROLLED_REPRESENTATION_RELATION_ONLY",
+      "observedRelation": "The study explicitly separates style and content representations to reduce.",
+      "transferableRelation": "Separating confounded latent factors can improve identifiability when a.",
+      "alternativeExplanations": [
+        "Apparent disentanglement may be incomplete or dataset-specific."
+      ],
+      "falsifiers": [
+        "The target representation remains predictable from the nuisance."
+      ],
+      "forbiddenInferences": [
+        "A disentangled representation is not proof of a unique latent."
+      ],
+      "admissibleAssays": [
+        "Construct nuisance-matched controls and test whether a."
+      ],
+      "sourceId": "doi:10.18653/v1/2026.acl-long.2018",
+      "recordedTitle": "Explainable Disentangled Representation Learning for Generalizable Authorship Attribution in the Era of Generative AI"
+    },
+    {
+      "id": "PED-a-13",
+      "constellation": 3,
+      "kind": "IMPLEMENTED_RESEARCH_CARD",
+      "collection": "pedagogue-a",
+      "selector": {
+        "cardId": "lit-genprove-fine-provenance-2026"
+      },
+      "topics": [
+        "provenance"
+      ],
+      "claimCeiling": "TYPED_PROVENANCE_RELATION_ONLY",
+      "observedRelation": "The work distinguishes sentence-level provenance relations such as.",
+      "transferableRelation": "Evidence provenance types are non-equivalent; direct observation, compression,.",
+      "alternativeExplanations": [
+        "A single provenance label may hide multi-step transformations or."
+      ],
+      "falsifiers": [
+        "Typed provenance does not predict verification difficulty or."
+      ],
+      "forbiddenInferences": [
+        "A citation alone does not establish inferential support."
+      ],
+      "admissibleAssays": [
+        "Require reconstruction receipts to type whether a conclusion is."
+      ],
+      "sourceId": "doi:10.18653/v1/2026.acl-long.228",
+      "recordedTitle": "GenProve: Learning to Generate Text with Fine-Grained Provenance"
+    },
+    {
+      "id": "PED-a-14",
+      "constellation": 3,
+      "kind": "IMPLEMENTED_RESEARCH_CARD",
+      "collection": "pedagogue-a",
+      "selector": {
+        "cardId": "lit-interpretability-entanglement-2026"
+      },
+      "topics": [
+        "interpretability"
+      ],
+      "claimCeiling": "MULTIPROBE_DEPENDENCE_RELATION_ONLY",
+      "observedRelation": "The study evaluates interpretability methods in a multi-concept setting.",
+      "transferableRelation": "Probe families that appear distinct in isolation can remain entangled;.",
+      "alternativeExplanations": [
+        "A shared representation may legitimately encode multiple related."
+      ],
+      "falsifiers": [
+        "The apparent independent probe contribution vanishes after."
+      ],
+      "forbiddenInferences": [
+        "A probe label does not establish a clean latent feature."
+      ],
+      "admissibleAssays": [
+        "Test probes jointly and include nuisance-correlated concept."
+      ],
+      "sourceId": "doi:10.18653/v1/2026.acl-long.782",
+      "recordedTitle": "From Isolation to Entanglement: When Do Interpretability Methods Identify and Disentangle Known Concepts?"
+    },
+    {
+      "id": "PED-a-2",
+      "constellation": 3,
+      "kind": "IMPLEMENTED_RESEARCH_CARD",
+      "collection": "pedagogue-a",
+      "selector": {
+        "cardId": "lit-local-information-operators-2026"
+      },
+      "topics": [
+        "inverse-problems"
+      ],
+      "claimCeiling": "IDENTIFIABILITY_AND_PROBE_DEPENDENCE_RELATION_ONLY",
+      "observedRelation": "The proposed local information-operator framework separates pointwise.",
+      "transferableRelation": "A visible signal can fail to identify a latent degree of freedom; multiple.",
+      "alternativeExplanations": [
+        "Apparent probe complementarity may be duplicated sensitivity."
+      ],
+      "falsifiers": [
+        "The proposed independent probe gain disappears when joint."
+      ],
+      "forbiddenInferences": [
+        "Probe count is not independent information count."
+      ],
+      "admissibleAssays": [
+        "Measure candidate-set ambiguity and conditioning, not visibility."
+      ],
+      "sourceId": "arxiv:2605.28601",
+      "recordedTitle": "Local Information Operators for Spatial Identifiability in Distributed-Parameter Inverse Problems in Computational Mechanics"
+    },
+    {
+      "id": "PED-a-3",
+      "constellation": 3,
+      "kind": "IMPLEMENTED_RESEARCH_CARD",
+      "collection": "pedagogue-a",
+      "selector": {
+        "cardId": "lit-geometry-aware-brain-inverse-2026"
+      },
+      "topics": [
+        "neuroimaging"
+      ],
+      "claimCeiling": "REPRESENTATION_CONDITIONING_RELATION_ONLY",
+      "observedRelation": "Patient-specific cortical geometric basis functions improve EEG/MEG source.",
+      "transferableRelation": "A representation that encodes relevant structure can materially change the.",
+      "alternativeExplanations": [
+        "Performance gain may derive from domain-specific anatomical."
+      ],
+      "falsifiers": [
+        "A matched unstructured or alternative structured basis performs."
+      ],
+      "forbiddenInferences": [
+        "Geometry-aware reconstruction in neuroimaging does not validate."
+      ],
+      "admissibleAssays": [
+        "Compare matched reconstruction conditions while changing only."
+      ],
+      "sourceId": "doi:10.1038/s41551-026-01664-0",
+      "recordedTitle": "A geometry aware framework enhances noninvasive mapping of whole human brain dynamics"
+    },
+    {
+      "id": "PED-a-4",
+      "constellation": 3,
+      "kind": "IMPLEMENTED_RESEARCH_CARD",
+      "collection": "pedagogue-a",
+      "selector": {
+        "cardId": "lit-hierarchical-quantum-geometry-quasicrystal-2026"
+      },
+      "topics": [
+        "quasiperiodicity"
+      ],
+      "claimCeiling": "SCALE_CONTROL_MOTIVATION_ONLY",
+      "observedRelation": "In the studied Fibonacci and critical quasiperiodic models, the quantum.",
+      "transferableRelation": "Structured nonrepetition can support scale-dependent signatures whose validity.",
+      "alternativeExplanations": [
+        "Finite-size effects, decoder artifacts, or narrow fitting."
+      ],
+      "falsifiers": [
+        "The apparent scaling fails under resampling, held-out scales, or."
+      ],
+      "forbiddenInferences": [
+        "A scaling residual is not a quantum metric."
+      ],
+      "admissibleAssays": [
+        "Test reconstruction residuals across resolution against."
+      ],
+      "sourceId": "doi:10.1103/v4ky-6v45",
+      "recordedTitle": "Hierarchical Structures of Quantum Geometric Spectrum in Quasicrystals: A Renormalization-Group Study"
+    },
+    {
+      "id": "PED-a-5",
+      "constellation": 3,
+      "kind": "IMPLEMENTED_RESEARCH_CARD",
+      "collection": "pedagogue-a",
+      "selector": {
+        "cardId": "lit-charged-moire-phonons-2026"
+      },
+      "topics": [
+        "moire"
+      ],
+      "claimCeiling": "REGISTRY_PERTURBATION_AND_ALTERNATE_CHANNEL_RELATION_ONLY",
+      "observedRelation": "The reported calculation finds moiré modes including an acousticlike.",
+      "transferableRelation": "An internal registry-like coordinate can be hidden in one readout and become.",
+      "alternativeExplanations": [
+        "Alternate-channel changes may reflect ordinary route mutation,."
+      ],
+      "falsifiers": [
+        "The observer cannot distinguish the declared registry shift from."
+      ],
+      "forbiddenInferences": [
+        "A synthetic registry perturbation is not a physical phason."
+      ],
+      "admissibleAssays": [
+        "Apply a declared registry shift while holding route content."
+      ],
+      "sourceId": "doi:10.1103/z93l-2chl",
+      "recordedTitle": "Charged moiré phonons in twisted bilayer graphene"
+    },
+    {
+      "id": "PED-a-6",
+      "constellation": 3,
+      "kind": "IMPLEMENTED_RESEARCH_CARD",
+      "collection": "pedagogue-a",
+      "selector": {
+        "cardId": "lit-sliding-quantum-geometry-2026"
+      },
+      "topics": [
+        "moire"
+      ],
+      "claimCeiling": "INDEPENDENT_REGISTRY_CONTROL_RELATION_ONLY",
+      "observedRelation": "The theoretical study treats relative sliding as a control degree of.",
+      "transferableRelation": "Relative registry can be an independent control coordinate rather than merely a.",
+      "alternativeExplanations": [
+        "Observed changes may be attributable to ordinary relabeling if."
+      ],
+      "falsifiers": [
+        "Registry-shift and content-mutation conditions remain."
+      ],
+      "forbiddenInferences": [
+        "A TD613 registry coordinate is not Berry curvature or quantum."
+      ],
+      "admissibleAssays": [
+        "Perturb reference registry independently from route content and."
+      ],
+      "sourceId": "doi:10.1103/xhwb-5z6g",
+      "recordedTitle": "Sliding-tuned quantum geometry in moiré systems: Nonlinear Hall effect and quantum metric control"
+    },
+    {
+      "id": "PED-a-7",
+      "constellation": 3,
+      "kind": "IMPLEMENTED_RESEARCH_CARD",
+      "collection": "pedagogue-a",
+      "selector": {
+        "cardId": "lit-quasicrystal-moire-crossover-2026"
+      },
+      "topics": [
+        "quasiperiodicity"
+      ],
+      "claimCeiling": "NONBINARY_REFERENCE_REGIME_RELATION_ONLY",
+      "observedRelation": "The accepted study reports coexistence of near-dodecagonal quasiperiodic.",
+      "transferableRelation": "Periodic and quasiperiodic organization need not form an exhaustive binary;.",
+      "alternativeExplanations": [
+        "An intermediate synthetic condition may simply interpolate a."
+      ],
+      "falsifiers": [
+        "The crossover condition is fully predicted by a simple mixture."
+      ],
+      "forbiddenInferences": [
+        "A synthetic crossover is not a material phase."
+      ],
+      "admissibleAssays": [
+        "Include an intermediate/crossover reference condition between."
+      ],
+      "sourceId": "doi:10.1103/jmsx-2g8l",
+      "recordedTitle": "Electronic reconstruction at the quasicrystal-moiré crossover in twisted bilayer graphene"
+    },
+    {
+      "id": "PED-a-8",
+      "constellation": 3,
+      "kind": "IMPLEMENTED_RESEARCH_CARD",
+      "collection": "pedagogue-a",
+      "selector": {
+        "cardId": "lit-latent-geometry-correspondence-2026"
+      },
+      "topics": [
+        "latent-representation"
+      ],
+      "claimCeiling": "EQUIVALENCE_CONTROLLED_REPRESENTATION_RELATION_ONLY",
+      "observedRelation": "For the class studied, latent symmetry can be similarity transformed into.",
+      "transferableRelation": "A latent invariant can become easier to inspect in an equivalence-preserving.",
+      "alternativeExplanations": [
+        "A transform may smuggle new information, discard distinctions,."
+      ],
+      "falsifiers": [
+        "The transformed representation changes declared invariants or."
+      ],
+      "forbiddenInferences": [
+        "A useful representation transform does not establish physical."
+      ],
+      "admissibleAssays": [
+        "Compare native-coordinate reconstruction with a declared."
+      ],
+      "sourceId": "doi:10.1103/hrdv-qcf6",
+      "recordedTitle": "Latent-Geometry Correspondence: Unraveling Hidden Symmetry Groups with Graph Theory"
+    },
+    {
+      "id": "PED-a-9",
+      "constellation": 3,
+      "kind": "IMPLEMENTED_RESEARCH_CARD",
+      "collection": "pedagogue-a",
+      "selector": {
+        "cardId": "lit-triangular-holonomy-2026"
+      },
+      "topics": [
+        "holonomy"
+      ],
+      "claimCeiling": "HOLONOMY_METHOD_REQUIREMENTS_ONLY",
+      "observedRelation": "The paper derives a Wilczek-Zee connection, uses explicit closed loops in.",
+      "transferableRelation": "A holonomy claim requires a declared transport law/connection, closed-loop.",
+      "alternativeExplanations": [
+        "Sequence sensitivity can arise from hysteresis, irreversible."
+      ],
+      "falsifiers": [
+        "No local transport rule predicts loop composition or the."
+      ],
+      "forbiddenInferences": [
+        "Route edit distance is not holonomy."
+      ],
+      "admissibleAssays": [
+        "Hold holonomy vocabulary until reusable transport operators and."
+      ],
+      "sourceId": "doi:10.1103/wk9v-xp4l",
+      "recordedTitle": "Non-Abelian geometric phases in triangular structures and universal SU(2) control in shape space"
+    },
+    {
+      "id": "PED-b-1",
+      "constellation": 3,
+      "kind": "IMPLEMENTED_RESEARCH_CARD",
+      "collection": "pedagogue-b",
+      "selector": {
+        "cardId": "lit-reverse-predictivity-2026"
+      },
+      "topics": [
+        "representation-comparison"
+      ],
+      "claimCeiling": "BIDIRECTIONAL_REPRESENTATION_DIAGNOSTIC_RELATION_ONLY",
+      "observedRelation": "The paper reports that high forward predictivity can coexist with model.",
+      "transferableRelation": "A forward mapping that predicts observations well does not guarantee that the.",
+      "alternativeExplanations": [
+        "Dimensionality or model training objectives may explain."
+      ],
+      "falsifiers": [
+        "Forward and reverse mappings become symmetric under matched."
+      ],
+      "forbiddenInferences": [
+        "Predictive similarity is not representational identity."
+      ],
+      "admissibleAssays": [
+        "Pair forward prediction with reverse reconstruction and report."
+      ],
+      "sourceId": "doi:10.1038/s42256-026-01204-0",
+      "recordedTitle": "Reverse predictivity for bidirectional comparison of neural networks and biological brains"
+    },
+    {
+      "id": "PED-b-10",
+      "constellation": 3,
+      "kind": "IMPLEMENTED_RESEARCH_CARD",
+      "collection": "pedagogue-b",
+      "selector": {
+        "cardId": "lit-neural-operator-function-spaces-2026"
+      },
+      "topics": [
+        "operator-learning"
+      ],
+      "claimCeiling": "GENERIC_OPERATOR_LEARNING_RELATION_ONLY",
+      "observedRelation": "The work develops principled extensions of finite-dimensional neural.",
+      "transferableRelation": "A reusable computational grammar can target transformations between whole.",
+      "alternativeExplanations": [
+        "Apparent operator generality may depend on a narrow."
+      ],
+      "falsifiers": [
+        "Performance fails under admissible resolution/domain changes."
+      ],
+      "forbiddenInferences": [
+        "Operator learning is not proof of a physical operator law in."
+      ],
+      "admissibleAssays": [
+        "Test shared operators across discretizations or task instances."
+      ],
+      "sourceId": "doi:10.1038/s42256-026-01267-z",
+      "recordedTitle": "Principled approaches for extending neural architectures to function spaces for operator learning"
+    },
+    {
+      "id": "PED-b-11",
+      "constellation": 3,
+      "kind": "IMPLEMENTED_RESEARCH_CARD",
+      "collection": "pedagogue-b",
+      "selector": {
+        "cardId": "lit-temporal-flattening-authorship-2026"
+      },
+      "topics": [
+        "stylometry"
+      ],
+      "claimCeiling": "LONGITUDINAL_ORDER_INFORMATION_RELATION_ONLY",
+      "observedRelation": "The study compares longitudinal human and model-generated writing.",
+      "transferableRelation": "Longitudinal structure can carry information not recoverable from a temporally.",
+      "alternativeExplanations": [
+        "Temporal metrics may reflect topic drift, dataset composition,."
+      ],
+      "falsifiers": [
+        "Order-aware features add no held-out reconstruction value once."
+      ],
+      "forbiddenInferences": [
+        "Temporal stylometric structure is not psychological state."
+      ],
+      "admissibleAssays": [
+        "Compare order-aware and order-agnostic reconstruction on."
+      ],
+      "sourceId": "doi:10.18653/v1/2026.findings-acl.682",
+      "recordedTitle": "Temporal Flattening in LLM-Generated Text: Comparing Human and LLM Writing Trajectories"
+    },
+    {
+      "id": "PED-b-12",
+      "constellation": 3,
+      "kind": "IMPLEMENTED_RESEARCH_CARD",
+      "collection": "pedagogue-b",
+      "selector": {
+        "cardId": "lit-local-information-operators-probe-dependence-2026"
+      },
+      "topics": [
+        "inverse-problems"
+      ],
+      "claimCeiling": "PROBE_DEPENDENCE_CONTROL_RELATION_ONLY",
+      "observedRelation": "The framework states that heterogeneous observation-block information is.",
+      "transferableRelation": "Multiple probes cannot be counted as independent information until dependence.",
+      "alternativeExplanations": [
+        "Apparent redundancy may arise from a poor decoder rather than."
+      ],
+      "falsifiers": [
+        "The claimed multi-probe gain persists unchanged after."
+      ],
+      "forbiddenInferences": [
+        "Different probe names do not imply independent evidence."
+      ],
+      "admissibleAssays": [
+        "Introduce explicitly correlated probe controls and compare naive."
+      ],
+      "sourceId": "arxiv:2605.28601",
+      "recordedTitle": "Local Information Operators for Spatial Identifiability in Distributed-Parameter Inverse Problems in Computational Mechanics"
+    },
+    {
+      "id": "PED-b-13",
+      "constellation": 3,
+      "kind": "IMPLEMENTED_RESEARCH_CARD",
+      "collection": "pedagogue-b",
+      "selector": {
+        "cardId": "lit-reverse-design-topological-metamaterials-2026"
+      },
+      "topics": [
+        "reverse-design"
+      ],
+      "claimCeiling": "CROSS_REPRESENTATION_ANALOGUE_MAPPING_RELATION_ONLY",
+      "observedRelation": "The study uses an equivalence of scattering properties to translate.",
+      "transferableRelation": "A phenomenon may be easier to specify in one representation and realized in.",
+      "alternativeExplanations": [
+        "An equivalence may hold only for a limited observable family and."
+      ],
+      "falsifiers": [
+        "The translated representation fails to reproduce the declared."
+      ],
+      "forbiddenInferences": [
+        "Representational equivalence is not ontological identity."
+      ],
+      "admissibleAssays": [
+        "Declare the representation map, preserve the target invariants,."
+      ],
+      "sourceId": "doi:10.1103/k8lm-gg1s",
+      "recordedTitle": "Reverse design of topological metamaterials based on tight-binding models"
+    },
+    {
+      "id": "PED-b-2",
+      "constellation": 3,
+      "kind": "IMPLEMENTED_RESEARCH_CARD",
+      "collection": "pedagogue-b",
+      "selector": {
+        "cardId": "lit-topolectrical-programmable-inverse-2026"
+      },
+      "topics": [
+        "inverse-design"
+      ],
+      "claimCeiling": "TARGET_REALIZATION_VERIFICATION_RELATION_ONLY",
+      "observedRelation": "The platform combines graph-informed inverse state generation,.",
+      "transferableRelation": "A target-to-realization pipeline becomes scientifically stronger when generated.",
+      "alternativeExplanations": [
+        "A generator can exploit simulator or controller artifacts and."
+      ],
+      "falsifiers": [
+        "Independent verification fails or requires assumptions absent."
+      ],
+      "forbiddenInferences": [
+        "A software specification does not imply access to physical."
+      ],
+      "admissibleAssays": [
+        "Require generated realization candidates to regenerate held-out."
+      ],
+      "sourceId": "doi:10.1038/s41467-026-72901-y",
+      "recordedTitle": "Deep-learning-empowered programmable topolectrical circuits"
+    },
+    {
+      "id": "PED-b-3",
+      "constellation": 3,
+      "kind": "IMPLEMENTED_RESEARCH_CARD",
+      "collection": "pedagogue-b",
+      "selector": {
+        "cardId": "lit-analytic-temporal-metamaterial-inverse-2026"
+      },
+      "topics": [
+        "inverse-design"
+      ],
+      "claimCeiling": "CONSTRUCTIVE_INVERSE_DESIGN_RELATION_ONLY",
+      "observedRelation": "The paper derives closed-form time-dependent refractive-index modulations.",
+      "transferableRelation": "When a forward model is sufficiently constrained, desired behavior can.",
+      "alternativeExplanations": [
+        "Closed-form construction may depend on special dualities or."
+      ],
+      "falsifiers": [
+        "Forward simulation of the constructed candidate fails the."
+      ],
+      "forbiddenInferences": [
+        "Analytic inverse design in temporal media does not imply a."
+      ],
+      "admissibleAssays": [
+        "Separate constructive derivation from verification and retain."
+      ],
+      "sourceId": "doi:10.1103/wmlj-gffb",
+      "recordedTitle": "Analytic Inverse Design of Temporal Metamaterials via Space-Time Duality"
+    },
+    {
+      "id": "PED-b-4",
+      "constellation": 3,
+      "kind": "IMPLEMENTED_RESEARCH_CARD",
+      "collection": "pedagogue-b",
+      "selector": {
+        "cardId": "lit-infometagen-2026"
+      },
+      "topics": [
+        "inverse-design"
+      ],
+      "claimCeiling": "SHARED_PRIOR_TASK_ADAPTER_RELATION_ONLY",
+      "observedRelation": "The reported model uses a pretrained diffusion backbone with lightweight.",
+      "transferableRelation": "A reusable structural prior can be separated from task-specific adapters,.",
+      "alternativeExplanations": [
+        "The apparent shared grammar may encode training-task overlap or."
+      ],
+      "falsifiers": [
+        "Performance requires retraining the shared core for each task or."
+      ],
+      "forbiddenInferences": [
+        "A shared design prior is not a universal physical grammar."
+      ],
+      "admissibleAssays": [
+        "Test whether a shared generic representation retains performance."
+      ],
+      "sourceId": "doi:10.1038/s43588-026-01025-6",
+      "recordedTitle": "Generative model for information metamaterial design"
+    },
+    {
+      "id": "PED-b-5",
+      "constellation": 3,
+      "kind": "IMPLEMENTED_RESEARCH_CARD",
+      "collection": "pedagogue-b",
+      "selector": {
+        "cardId": "lit-recursive-photonic-inverse-2026"
+      },
+      "topics": [
+        "inverse-design"
+      ],
+      "claimCeiling": "RELATIONAL_INVERSE_DESIGN_AND_VERIFICATION_RELATION_ONLY",
+      "observedRelation": "The study jointly uses node geometry and circuit topology in a recursive.",
+      "transferableRelation": "Useful capacity can reside in recursive relations among components, so inverse.",
+      "alternativeExplanations": [
+        "Performance may be attributable to raw component count,."
+      ],
+      "falsifiers": [
+        "Relationship-shuffled or independently optimized controls match."
+      ],
+      "forbiddenInferences": [
+        "Superlinear task complexity in a photonic design does not."
+      ],
+      "admissibleAssays": [
+        "Compare intact relational architecture against component-matched."
+      ],
+      "sourceId": "doi:10.1038/s41467-026-76328-3",
+      "recordedTitle": "Hyper-spectral photonic integrated circuits based on recursive inverse design"
+    },
+    {
+      "id": "PED-b-6",
+      "constellation": 3,
+      "kind": "IMPLEMENTED_RESEARCH_CARD",
+      "collection": "pedagogue-b",
+      "selector": {
+        "cardId": "lit-heterodeformation-inverse-2026"
+      },
+      "topics": [
+        "inverse-design"
+      ],
+      "claimCeiling": "COARSE_ENDPOINT_NONIDENTITY_AND_RICHER_TARGET_RELATION_ONLY",
+      "observedRelation": "The preprint argues that distinct heterodeformations can share the same.",
+      "transferableRelation": "A coarse visible geometry can be many-to-one with respect to latent generators;.",
+      "alternativeExplanations": [
+        "The proposed richer representation may be specific to the."
+      ],
+      "falsifiers": [
+        "Materially different latent generators remain indistinguishable."
+      ],
+      "forbiddenInferences": [
+        "A TD613 moiré visualization is not a strain-soliton network."
+      ],
+      "admissibleAssays": [
+        "Use same-endpoint/different-generator controls and require the."
+      ],
+      "sourceId": "arxiv:2603.21446",
+      "recordedTitle": "Inverse design of heterodeformations for strain soliton networks in bilayer 2D materials"
+    },
+    {
+      "id": "PED-b-7",
+      "constellation": 3,
+      "kind": "IMPLEMENTED_RESEARCH_CARD",
+      "collection": "pedagogue-b",
+      "selector": {
+        "cardId": "lit-information-geometry-inverse-2026"
+      },
+      "topics": [
+        "information-geometry"
+      ],
+      "claimCeiling": "LATE_STAGE_TRANSPORT_GEOMETRY_COMPARATOR_ONLY",
+      "observedRelation": "The preprint formulates an inverse problem for metric-affine information.",
+      "transferableRelation": "Inverse reconstruction and transport geometry can be coupled only after the.",
+      "alternativeExplanations": [
+        "An information-system route measure may lack the smooth or."
+      ],
+      "falsifiers": [
+        "No stable local transport operator can be defined on the."
+      ],
+      "forbiddenInferences": [
+        "The preprint does not license importing metric-affine geometry."
+      ],
+      "admissibleAssays": [
+        "Use this only as a later comparator after a synthetic local."
+      ],
+      "sourceId": "arxiv:2608.16714",
+      "recordedTitle": "A two-point approach to the inverse problem in information geometry"
+    },
+    {
+      "id": "PED-b-8",
+      "constellation": 3,
+      "kind": "IMPLEMENTED_RESEARCH_CARD",
+      "collection": "pedagogue-b",
+      "selector": {
+        "cardId": "lit-time-dependent-qgt-2026"
+      },
+      "topics": [
+        "time-dependent-geometry"
+      ],
+      "claimCeiling": "TIME_AS_FIRST_CLASS_RECONSTRUCTION_COORDINATE_ONLY",
+      "observedRelation": "The preprint defines time-dependent Berry curvature and quantum metric in.",
+      "transferableRelation": "When a system's target state genuinely evolves, temporal coordinates can belong.",
+      "alternativeExplanations": [
+        "Order-sensitive behavior may be captured by ordinary."
+      ],
+      "falsifiers": [
+        "A nongeometric temporal model predicts held-out route-order."
+      ],
+      "forbiddenInferences": [
+        "A TD613 time index is not time-dependent Berry curvature."
+      ],
+      "admissibleAssays": [
+        "Treat ordered route/time as a first-class coordinate in."
+      ],
+      "sourceId": "arxiv:2608.01096",
+      "recordedTitle": "Time-dependent Berry curvature and quantum metric of Floquet-Bloch states"
+    },
+    {
+      "id": "PED-b-9",
+      "constellation": 3,
+      "kind": "IMPLEMENTED_RESEARCH_CARD",
+      "collection": "pedagogue-b",
+      "selector": {
+        "cardId": "lit-geometric-excitations-moire-2026"
+      },
+      "topics": [
+        "moire"
+      ],
+      "claimCeiling": "DYNAMIC_SIGNATURE_LIFETIME_DISCIPLINE_ONLY",
+      "observedRelation": "The study analyzes geometric collective modes in moiré Chern bands and.",
+      "transferableRelation": "A dynamic geometric-like signal needs a lifetime/stability test; transient.",
+      "alternativeExplanations": [
+        "Transient detector ringing or observer feedback can mimic a."
+      ],
+      "falsifiers": [
+        "The signature is not repeatable or its apparent lifetime tracks."
+      ],
+      "forbiddenInferences": [
+        "A persistent TD613 signal is not a chiral graviton or geometric."
+      ],
+      "admissibleAssays": [
+        "Repeat perturbations across time and environments; quantify."
+      ],
+      "sourceId": "doi:10.1038/s41535-026-00914-3",
+      "recordedTitle": "Dynamics and lifetime of geometric excitations in moiré systems"
+    },
+    {
+      "id": "PED-c-1",
+      "constellation": 3,
+      "kind": "IMPLEMENTED_RESEARCH_CARD",
+      "collection": "pedagogue-c",
+      "selector": {
+        "cardId": "lit-practical-multitime-process-tomography-2026"
+      },
+      "topics": [
+        "tomography",
+        "multi-time-process"
+      ],
+      "claimCeiling": "FINITE_INVERSE_PROBE_SPAN_RELATION_ONLY",
+      "observedRelation": "Complete multi-time process reconstruction depends on an informationally complete probe family; restricted deterministic probe classes can leave part of the process space inaccessible even when many measurements are collected.",
+      "transferableRelation": "Measurement count alone does not establish reconstructive sufficiency; the admitted probe family must span the distinctions the inverse problem asks the decoder to recover.",
+      "alternativeExplanations": [
+        "A probe family may appear sufficient only because the authored latent family is too small or because the decoder receives leaked state labels."
+      ],
+      "falsifiers": [
+        "The purported informationally sufficient probe family leaves latent candidates observationally equivalent, or a restricted control performs identically on held-out candidates."
+      ],
+      "forbiddenInferences": [
+        "Informational completeness in a finite TD613 fixture is not quantum process tomography and does not imply Hilbert-space completeness."
+      ],
+      "admissibleAssays": [
+        "Compare candidate ambiguity under matched observation counts while changing only whether the probe family separates the latent candidate space."
+      ],
+      "sourceId": "arxiv:2604.01482",
+      "recordedTitle": "Practical Tomography of Multi-Time Processes"
+    },
+    {
+      "id": "PED-c-2",
+      "constellation": 3,
+      "kind": "IMPLEMENTED_RESEARCH_CARD",
+      "collection": "pedagogue-c",
+      "selector": {
+        "cardId": "lit-spatiotemporal-born-sequential-2026"
+      },
+      "topics": [
+        "sequential-measurement",
+        "temporal-process"
+      ],
+      "claimCeiling": "SEQUENTIAL_UPDATE_ORDER_RELATION_ONLY",
+      "observedRelation": "Sequential quantum measurements require an update structure distinct from a spatially aggregated joint-probability description, and the paper constructs a temporal object for such sequential statistics.",
+      "transferableRelation": "When observations are generated sequentially, flattening them into an unordered aggregate can discard process information carried by the order of updates.",
+      "alternativeExplanations": [
+        "Apparent order sensitivity may come from explicit timestamp leakage, irreversible content mutation, or endpoint drift rather than temporal process structure."
+      ],
+      "falsifiers": [
+        "Order-aware and order-blind observers perform equivalently after timestamps, route labels, and endpoint differences are removed."
+      ],
+      "forbiddenInferences": [
+        "Classical synthetic order sensitivity is not a quasiprobabilistic quantum temporal state."
+      ],
+      "admissibleAssays": [
+        "Construct same-state-set routes with different order and compare an order-aware process witness against a temporally flattened control."
+      ],
+      "sourceId": "doi:10.1103/cw25-pqx1",
+      "recordedTitle": "Quasiprobabilistic nature of the spatiotemporal Born rule"
+    },
+    {
+      "id": "PED-c-3",
+      "constellation": 3,
+      "kind": "IMPLEMENTED_RESEARCH_CARD",
+      "collection": "pedagogue-c",
+      "selector": {
+        "cardId": "lit-temporal-network-trajectories-2026"
+      },
+      "topics": [
+        "temporal-networks",
+        "trajectory"
+      ],
+      "claimCeiling": "TRAJECTORY_VERSUS_STATE_BAG_RELATION_ONLY",
+      "observedRelation": "The study treats temporal networks as time-ordered sequences of graph snapshots that trace trajectories in graph space and analyzes latent dynamics from that ordered evolution.",
+      "transferableRelation": "A sequence of states can constitute a trajectory-level object with information that is destroyed when snapshots are reduced to an unordered collection.",
+      "alternativeExplanations": [
+        "A trajectory model may merely encode absolute position labels or exploit state-frequency differences rather than transition structure."
+      ],
+      "falsifiers": [
+        "The route order remains recoverable after the trajectory-sensitive channel is replaced by a state-multiset aggregate, or order recovery depends on timestamp labels."
+      ],
+      "forbiddenInferences": [
+        "A TD613 route sequence is not thereby a fluid flow or a physical graph-space trajectory."
+      ],
+      "admissibleAssays": [
+        "Hold the visited state multiset fixed while permuting temporal order, then test whether a trajectory-sensitive observer can reconstruct the ordering without absolute timestamps."
+      ],
+      "sourceId": "doi:10.1038/s41598-026-49912-2",
+      "recordedTitle": "Fluid dynamics reduction methods for temporal networks"
+    },
+    {
+      "id": "PED-c-4",
+      "constellation": 3,
+      "kind": "IMPLEMENTED_RESEARCH_CARD",
+      "collection": "pedagogue-c",
+      "selector": {
+        "cardId": "lit-trace-trajectory-reconstruction-2026"
+      },
+      "topics": [
+        "inverse-problems",
+        "trajectory"
+      ],
+      "claimCeiling": "TRAJECTORY_LEVEL_INVERSE_MODEL_RELATION_ONLY",
+      "observedRelation": "The proposed inverse-imaging framework explicitly couples consecutive reconstruction states and reports that trajectory-level constraints affect reconstruction quality and stability.",
+      "transferableRelation": "Intermediate transitions can be part of the inverse-problem object rather than disposable computation, so reconstruction should test path structure separately from terminal fit.",
+      "alternativeExplanations": [
+        "A trajectory benefit may arise from generic regularization strength rather than meaningful ordered transitions."
+      ],
+      "falsifiers": [
+        "Transition-destroying controls preserve the same held-out reconstruction performance after regularization budget is matched."
+      ],
+      "forbiddenInferences": [
+        "A synthetic route trajectory is not a diffusion model or proximal optimization path."
+      ],
+      "admissibleAssays": [
+        "Compare endpoint-matched reconstructions under intact adjacent-transition structure and a transition-destroying control."
+      ],
+      "sourceId": "arxiv:2605.29012",
+      "recordedTitle": "Trajectory Constraints for Imaging Inverse Problems"
+    },
+    {
+      "id": "PED-c-5",
+      "constellation": 3,
+      "kind": "IMPLEMENTED_RESEARCH_CARD",
+      "collection": "pedagogue-c",
+      "selector": {
+        "cardId": "lit-low-temporal-entanglement-tomography-2026"
+      },
+      "topics": [
+        "tomography",
+        "temporal-complexity"
+      ],
+      "claimCeiling": "TEMPORAL_COMPLEXITY_BUDGET_DISCIPLINE_ONLY",
+      "observedRelation": "The paper reconstructs long-time influence matrices with limited measurements under an explicit low/moderate temporal-entanglement assumption that constrains process complexity.",
+      "transferableRelation": "Scalable temporal reconstruction requires an explicit complexity assumption or bound; limited measurements cannot be treated as generically sufficient for arbitrary temporal dependence.",
+      "alternativeExplanations": [
+        "Observed scaling limits may come from a particular decoder or finite candidate family rather than temporal complexity itself."
+      ],
+      "falsifiers": [
+        "Reconstruction remains equally accurate across increasing temporal complexity without a corresponding increase in admitted measurement information."
+      ],
+      "forbiddenInferences": [
+        "A TD613 temporal-complexity bound is not quantum temporal entanglement."
+      ],
+      "admissibleAssays": [
+        "Vary authored temporal complexity while holding observation budget fixed and measure where reconstruction ambiguity or error sharply increases."
+      ],
+      "sourceId": "doi:10.1103/78jc-wcqb",
+      "recordedTitle": "Scalable tomography of many-body quantum environments with low temporal entanglement"
+    },
+    {
+      "id": "PED-d-1",
+      "constellation": 3,
+      "kind": "IMPLEMENTED_RESEARCH_CARD",
+      "collection": "pedagogue-d",
+      "selector": {
+        "cardId": "lit-cross-view-dynamics-identification-2026"
+      },
+      "topics": [
+        "system-identification",
+        "cross-view-consistency"
+      ],
+      "claimCeiling": "CROSS_VIEW_STRUCTURAL_STABILITY_RELATION_ONLY",
+      "observedRelation": "The reported structured operator-learning framework combines scale-resolved decomposition, sparse projection, and cross-view consistency across perturbed observations to improve stable interpretable recovery of governing dynamics under noise and distribution shift.",
+      "transferableRelation": "An inferred dynamical relation is methodologically stronger when it remains structurally consistent across deliberately perturbed observation views rather than fitting only one admitted representation.",
+      "alternativeExplanations": [
+        "Cross-view agreement may reflect shared model regularization or correlated perturbations rather than uniquely identified latent dynamics."
+      ],
+      "falsifiers": [
+        "The inferred structural relation changes materially under admissible observation perturbations while predictive fit remains superficially high."
+      ],
+      "forbiddenInferences": [
+        "Cross-view stability does not prove that an inferred equation or TD613 mechanism is the unique true physical governing law."
+      ],
+      "admissibleAssays": [
+        "Perturb the observation view while holding the latent forward process fixed and test whether the inferred relation remains stable without receiving hidden-state leakage."
+      ],
+      "sourceId": "doi:10.1038/s41467-026-75164-9",
+      "recordedTitle": "From data chaos to physically interpretable deterministic mapping"
+    },
+    {
+      "id": "PED-d-2",
+      "constellation": 3,
+      "kind": "IMPLEMENTED_RESEARCH_CARD",
+      "collection": "pedagogue-d",
+      "selector": {
+        "cardId": "lit-koopman-sampling-aliasing-2026"
+      },
+      "topics": [
+        "koopman",
+        "sampling",
+        "aliasing"
+      ],
+      "claimCeiling": "OBSERVATION_SCHEDULE_ALIASING_RELATION_ONLY",
+      "observedRelation": "The preprint analyzes Koopman representations from observations at non-vanishing time intervals, identifies aliasing induced by oscillatory dynamics and sampling pattern, and reports that irregular sampling can break aliases through phase cancellation.",
+      "transferableRelation": "Indistinguishability can be created by the observation schedule itself; changing the admitted sampling pattern can sometimes recover distinctions without changing the underlying dynamics.",
+      "alternativeExplanations": [
+        "A gain from irregular observation may be specific to oscillatory structure, optimization geometry, or the candidate frequency family rather than a generic anti-aliasing effect."
+      ],
+      "falsifiers": [
+        "Changing only the declared observation pattern fails to alter aliases attributed to sampling, or apparent recovery requires changing the forward dynamics as well."
+      ],
+      "forbiddenInferences": [
+        "Sampling-induced aliasing in Koopman estimation does not establish TD613 curvature, holonomy, or a physical oscillatory spectrum."
+      ],
+      "admissibleAssays": [
+        "Hold the forward process fixed while varying only a predeclared observation schedule or aperture, then measure candidate collisions separately from forward-state collisions."
+      ],
+      "sourceId": "arxiv:2604.11715",
+      "recordedTitle": "Koopman Representations for Non-Vanishing Time Intervals: An Optimization Approach and Sampling Effects"
+    },
+    {
+      "id": "PED-d-3",
+      "constellation": 3,
+      "kind": "IMPLEMENTED_RESEARCH_CARD",
+      "collection": "pedagogue-d",
+      "selector": {
+        "cardId": "lit-vla-state-aliasing-inverse-dynamics-2026"
+      },
+      "topics": [
+        "state-aliasing",
+        "representation",
+        "inverse-dynamics"
+      ],
+      "claimCeiling": "REPRESENTATION_ALIASING_AND_IDENTIFIABILITY_RELATION_ONLY",
+      "observedRelation": "The preprint identifies state aliasing when learned visual representations are insensitive to subtle state distinctions required for different actions and uses inverse-dynamics supervision to encourage more state-discriminative features.",
+      "transferableRelation": "A representation can destroy distinctions needed by a downstream inverse or control task even when those distinctions exist in the underlying state; representation design can therefore change practical identifiability.",
+      "alternativeExplanations": [
+        "Representation gains may be benchmark-specific or arise from additional supervision rather than a general solution to state aliasing."
+      ],
+      "falsifiers": [
+        "A purportedly richer representation does not reduce held-out state collisions or a lossy representation performs identically on the distinctions required by the downstream task."
+      ],
+      "forbiddenInferences": [
+        "Reduced representation aliasing in robot learning does not establish latent physical geometry or unique state ontology in TD613."
+      ],
+      "admissibleAssays": [
+        "Hold underlying terminal states fixed while comparing a rich representation with a deliberately lossy representation and measure which latent distinctions survive."
+      ],
+      "sourceId": "arxiv:2605.29577",
+      "recordedTitle": "Mitigating State Aliasing in Vision-Language-Action Models via Inverse Dynamics Learning"
+    },
+    {
+      "id": "PED-d-4",
+      "constellation": 3,
+      "kind": "IMPLEMENTED_RESEARCH_CARD",
+      "collection": "pedagogue-d",
+      "selector": {
+        "cardId": "lit-correlation-aware-sensor-placement-2026"
+      },
+      "topics": [
+        "sensor-placement",
+        "correlation",
+        "redundancy"
+      ],
+      "claimCeiling": "DEPENDENCE_AWARE_PROBE_DIVERSITY_RELATION_ONLY",
+      "observedRelation": "The study reports that highly correlated candidate sensors can receive redundant feature-attribution importance and introduces correlation-aware clustering to select diverse representative sensors before prediction and attribution.",
+      "transferableRelation": "A larger set of nominal probes can contain overlapping information; dependence-aware probe selection is needed before probe count is interpreted as measurement diversity.",
+      "alternativeExplanations": [
+        "Clustering may improve performance through regularization or computational simplification rather than information diversity alone."
+      ],
+      "falsifiers": [
+        "Dependence-aware selection offers no advantage over equally sized correlated selections under matched prediction targets and budgets."
+      ],
+      "forbiddenInferences": [
+        "Correlation-aware sensor placement does not by itself establish statistical independence among TD613 probes or validate a Fisher-information claim."
+      ],
+      "admissibleAssays": [
+        "Match total probe count or reading budget while varying correlation/redundancy among probe positions and compare reconstruction or predictive performance."
+      ],
+      "sourceId": "doi:10.1038/s44488-026-00011-1",
+      "recordedTitle": "Data-driven sensor placement for predictive applications: a Correlation-Assisted Attribution Framework (CAAF)"
+    },
+    {
+      "id": "PED-e-1",
+      "constellation": 3,
+      "kind": "IMPLEMENTED_RESEARCH_CARD",
+      "collection": "pedagogue-e",
+      "selector": {
+        "cardId": "lit-stochastic-process-observation-identifiability-2026"
+      },
+      "topics": [
+        "stochastic-processes",
+        "partial-observation",
+        "identifiability"
+      ],
+      "claimCeiling": "OBSERVATION_OBJECT_IDENTIFIABILITY_RELATION_ONLY",
+      "observedRelation": "The preprint studies structural identifiability for partially observed stochastic processes and reports different identifiability outcomes when the available data are individual trajectories versus population-level density measurements.",
+      "transferableRelation": "Identifiability can change when the observation object changes even when the underlying modeled process family is related; the measurement object must therefore be part of an identifiability claim.",
+      "alternativeExplanations": [
+        "Differences may depend on the studied stochastic model, initial conditions, or the mathematical tools available for each observation type rather than a universal partial-observation law."
+      ],
+      "falsifiers": [
+        "Changing the admitted observation object leaves the declared identifiability class unchanged across a model family specifically authored to expose observation-dependent distinctions."
+      ],
+      "forbiddenInferences": [
+        "Observation-dependent identifiability in a stochastic particle model does not establish TD613 stochastic dynamics or a universal information geometry."
+      ],
+      "admissibleAssays": [
+        "Hold the latent model family fixed while changing only the admitted observation object and report which parameter or route distinctions remain identifiable."
+      ],
+      "sourceId": "arxiv:2605.13504",
+      "recordedTitle": "Structural identifiability of partially-observed stochastic processes: from single-particle trajectories to total particle density data"
+    },
+    {
+      "id": "PED-e-2",
+      "constellation": 3,
+      "kind": "IMPLEMENTED_RESEARCH_CARD",
+      "collection": "pedagogue-e",
+      "selector": {
+        "cardId": "lit-causal-system-identification-structure-2026"
+      },
+      "topics": [
+        "system-identification",
+        "causal-representation",
+        "identifiability"
+      ],
+      "claimCeiling": "ASSUMPTION_SCOPED_IDENTIFIABILITY_RELATION_ONLY",
+      "observedRelation": "The paper derives an identifiability theorem for system-parameter representations under a declared causal graphical criterion and reports that local state-dependent causal structure can be necessary for stronger disentanglement guarantees.",
+      "transferableRelation": "Identifiability guarantees belong to an explicit structural assumption set and equivalence class; changing those assumptions can change what unique recovery means.",
+      "alternativeExplanations": [
+        "The particular graphical criterion and learned representation class may not transfer beyond the studied causal-system-identification setting."
+      ],
+      "falsifiers": [
+        "A claimed identifiability guarantee survives removal of an assumption that its own theorem requires without a revised proof or weaker equivalence class."
+      ],
+      "forbiddenInferences": [
+        "A TD613 representation is not thereby a causal representation or identified physical system parameter."
+      ],
+      "admissibleAssays": [
+        "State the structural assumptions and allowed equivalence class before testing recovery, then deliberately violate one assumption to locate the guarantee boundary."
+      ],
+      "sourceId": "pmlr:v323:baumgartner26a",
+      "recordedTitle": "Disentangling Dynamical Systems: Causal Representation Learning Meets Local Sparse Attention"
+    },
+    {
+      "id": "PED-e-3",
+      "constellation": 3,
+      "kind": "IMPLEMENTED_RESEARCH_CARD",
+      "collection": "pedagogue-e",
+      "selector": {
+        "cardId": "lit-weight-variant-latent-identifiability-2026"
+      },
+      "topics": [
+        "latent-variables",
+        "causal-representation",
+        "identifiability"
+      ],
+      "claimCeiling": "EQUIVALENCE_SCOPED_IDENTIFIABILITY_RELATION_ONLY",
+      "observedRelation": "The paper analyzes intrinsic indeterminacies in latent causal identification and proves identifiability only under stated model and reference-condition assumptions, with partial results when some assumptions are violated.",
+      "transferableRelation": "A recovery claim must name the transformations or ambiguities under which the latent object is identifiable and retain partial identifiability when assumptions do not support full recovery.",
+      "alternativeExplanations": [
+        "The specific ambiguity classes arise from the paper's latent linear-Gaussian causal model and may differ in other model families."
+      ],
+      "falsifiers": [
+        "A method claims unique latent identification while multiple transformations remain observationally equivalent under the declared data and assumptions."
+      ],
+      "forbiddenInferences": [
+        "Latent causal identifiability theory does not establish TD613 latent physical variables or causal ontology."
+      ],
+      "admissibleAssays": [
+        "Report exact recovery, recovery up to declared equivalence, and partial identifiability as separate outcomes rather than collapsing them into one success label."
+      ],
+      "sourceId": "jmlr:v27:23-1023",
+      "recordedTitle": "Identifying Weight-Variant Latent Causal Models"
+    },
+    {
+      "id": "PED-e-4",
+      "constellation": 3,
+      "kind": "IMPLEMENTED_RESEARCH_CARD",
+      "collection": "pedagogue-e",
+      "selector": {
+        "cardId": "lit-partial-disentanglement-equivalence-2026"
+      },
+      "topics": [
+        "partial-identifiability",
+        "temporal-dependencies",
+        "equivalence"
+      ],
+      "claimCeiling": "PARTIAL_AND_EQUIVALENCE_SCOPED_IDENTIFIABILITY_RELATION_ONLY",
+      "observedRelation": "The paper develops nonparametric identifiability results under mechanism-sparsity assumptions and explicitly distinguishes partial disentanglement up to a declared consistency relation from complete disentanglement under stronger graphical conditions.",
+      "transferableRelation": "Partial recovery up to a declared equivalence relation is a legitimate identifiability outcome; stronger uniqueness requires stronger assumptions rather than more confident wording.",
+      "alternativeExplanations": [
+        "Mechanism sparsity is one route to identifiability and need not be the relevant structural assumption in unrelated inverse problems."
+      ],
+      "falsifiers": [
+        "A claimed complete-identifiability result cannot distinguish candidate latents that remain equivalent under the declared observation and assumption set."
+      ],
+      "forbiddenInferences": [
+        "Partial disentanglement theory does not imply TD613 latent-factor ontology, causal sparsity, or physical structure."
+      ],
+      "admissibleAssays": [
+        "When full unique recovery fails, identify the surviving equivalence class and test whether stronger assumptions legitimately shrink that class."
+      ],
+      "sourceId": "jmlr:v27:24-0771",
+      "recordedTitle": "Nonparametric Partial Disentanglement via Mechanism Sparsity: Sparse Actions, Interventions and Sparse Temporal Dependencies"
+    },
+    {
+      "id": "PED-f-1",
+      "constellation": 3,
+      "kind": "IMPLEMENTED_RESEARCH_CARD",
+      "collection": "pedagogue-f",
+      "selector": {
+        "cardId": "lit-distribution-clustering-tv-sample-complexity-2026"
+      },
+      "topics": [
+        "distribution-testing",
+        "sample-complexity",
+        "total-variation"
+      ],
+      "claimCeiling": "POPULATION_SEPARATION_VERSUS_FINITE_SAMPLE_RECOVERY_RELATION_ONLY",
+      "observedRelation": "The paper studies recovery of a hidden clustering of distributions under an explicit pairwise total-variation separation assumption and derives sample-complexity bounds that depend on separation, domain size, number of distributions, and cluster sizes.",
+      "transferableRelation": "A population separation condition does not by itself specify finite-sample recoverability; the observation budget and problem dimensions belong to the decision claim.",
+      "alternativeExplanations": [
+        "The exact sample-complexity dependence is specific to the studied distribution-clustering problem and should not be imported into unrelated inverse problems."
+      ],
+      "falsifiers": [
+        "A proposed finite-budget criterion reports unchanged recoverability after material changes to sample budget or separation in a fixture authored to make those changes decision-relevant."
+      ],
+      "forbiddenInferences": [
+        "Use of total variation in a distribution-testing theorem does not make total variation the universal metric of stochastic identifiability."
+      ],
+      "admissibleAssays": [
+        "Hold route-conditioned population laws fixed while varying declared sample budget, candidate count, or separation and report population equivalence separately from finite-budget decision error."
+      ],
+      "sourceId": "pmlr:v336:kumar26a",
+      "recordedTitle": "A Distribution Testing Approach to Clustering Distributions"
+    },
+    {
+      "id": "PED-f-2",
+      "constellation": 3,
+      "kind": "IMPLEMENTED_RESEARCH_CARD",
+      "collection": "pedagogue-f",
+      "selector": {
+        "cardId": "lit-multidistribution-bayes-benchmark-sample-cost-2026"
+      },
+      "topics": [
+        "multi-distribution-learning",
+        "sample-complexity",
+        "bayes-error"
+      ],
+      "claimCeiling": "DECISION_SPECIFICATION_AND_SAMPLE_BUDGET_RELATION_ONLY",
+      "observedRelation": "The paper derives different sample-complexity behavior for multi-distribution learning under bounded label noise and shows that the statistical cost depends on the number of distributions and on the benchmark, including comparison with each distribution's optimal Bayes error.",
+      "transferableRelation": "Finite-sample performance belongs to a declared decision problem and benchmark; changing the source family, noise model, or target benchmark can change sample requirements without changing the meaning of population distribution equality.",
+      "alternativeExplanations": [
+        "The sharp rates arise from the specific multi-distribution classification setup and bounded-noise assumptions."
+      ],
+      "falsifiers": [
+        "A criterion labeled finite-budget recoverability remains numerically and semantically invariant to changes in parameters that explicitly define its decision problem."
+      ],
+      "forbiddenInferences": [
+        "Bayes error under one prior, loss, or benchmark is not a universal identifiability scalar."
+      ],
+      "admissibleAssays": [
+        "Keep population route distributions fixed while changing the declared decision benchmark or sample budget and report the resulting risk separately from population equivalence classes."
+      ],
+      "sourceId": "pmlr:v336:hanashiro26a",
+      "recordedTitle": "Is Multi-Distribution Learning as Easy as PAC Learning: Sharp Rates with Bounded Label Noise"
+    },
+    {
+      "id": "PED-f-3",
+      "constellation": 3,
+      "kind": "IMPLEMENTED_RESEARCH_CARD",
+      "collection": "pedagogue-f",
+      "selector": {
+        "cardId": "lit-information-theoretic-partial-identification-bounds-2026"
+      },
+      "topics": [
+        "partial-identification",
+        "bounds",
+        "divergence"
+      ],
+      "claimCeiling": "IDENTIFIED_SET_AND_BOUNDED_CLAIM_RELATION_ONLY",
+      "observedRelation": "The paper develops divergence-based sharp partial-identification bounds for causal effects under unmeasured confounding rather than presenting an unavailable point-identified quantity as uniquely recovered.",
+      "transferableRelation": "When the observation and assumption set supports an identified set or bound rather than a unique latent value, the bounded equivalence class is the result and must not be flattened into point identification or failure.",
+      "alternativeExplanations": [
+        "The particular divergence bounds and causal interpretation are specific to the paper's confounding framework."
+      ],
+      "falsifiers": [
+        "A purported partial-identification discipline still selects one latent candidate when several remain equivalent under the declared observation and assumptions."
+      ],
+      "forbiddenInferences": [
+        "Causal partial-identification bounds do not establish a TD613 causal model or authorize importing causal divergences as universal route metrics."
+      ],
+      "admissibleAssays": [
+        "Construct candidate families with observationally equivalent members and require the research output to preserve the identified set or equivalence class instead of forcing one winner."
+      ],
+      "sourceId": "pmlr:v323:jung26a",
+      "recordedTitle": "Information-Theoretic Causal Bounds under Unmeasured Confounding"
+    },
+    {
+      "id": "PED-f-4",
+      "constellation": 3,
+      "kind": "IMPLEMENTED_RESEARCH_CARD",
+      "collection": "pedagogue-f",
+      "selector": {
+        "cardId": "lit-epidemic-observation-design-identifiability-information-2026"
+      },
+      "topics": [
+        "partial-observation",
+        "identifiability",
+        "fisher-information",
+        "observation-design"
+      ],
+      "claimCeiling": "OBSERVATION_DESIGN_AND_INFERENTIAL_PRECISION_RELATION_ONLY",
+      "observedRelation": "The preprint analyzes identifiability and information loss in partially observed epidemic transmission models and studies how observation frequency, network coverage, and measurement accuracy affect estimability and inferential precision.",
+      "transferableRelation": "Observation design can change practical information and estimation precision without changing the latent process definition, so measurement regime must remain explicit in an identifiability or recoverability claim.",
+      "alternativeExplanations": [
+        "The reported information quantities and observation effects may be specific to epidemic network models and their likelihood structure."
+      ],
+      "falsifiers": [
+        "A claimed observation-design effect disappears under a controlled model where only the admitted measurement regime changes, or the effect requires changing the latent process as well."
+      ],
+      "forbiddenInferences": [
+        "Fisher information in an epidemic model does not establish TD613 information curvature or physical geometry."
+      ],
+      "admissibleAssays": [
+        "Hold the latent route-conditioned process fixed while varying a predeclared observation regime and separately report equivalence classes, decision error, and information/precision diagnostics."
+      ],
+      "sourceId": "arxiv:2607.23079",
+      "recordedTitle": "Identifiability and Information-Based Inference for Epidemic Transmission Models Under Partial Observation"
+    },
+    {
+      "id": "YOON-BIB-1",
+      "constellation": 5,
+      "kind": "REPOSITORY_BIBLIOGRAPHY",
+      "collection": "yoon",
+      "claimCeiling": "CROSSWALK_NOT_EQUIVALENCE",
+      "sourceId": "arxiv:2610.27639",
+      "recordedTitle": "Tai Hyun Yoon — Single-Photon Time Qubit: Quantum-Vacuum Control and Complementarity of the Arrow of Time"
+    },
+    {
+      "id": "YOON-BIB-2",
+      "constellation": 5,
+      "kind": "REPOSITORY_BIBLIOGRAPHY",
+      "collection": "yoon",
+      "claimCeiling": "CROSSWALK_NOT_EQUIVALENCE",
+      "sourceId": "arxiv:2511.07220",
+      "recordedTitle": "Yakov Bloch — The Time Qubit"
+    },
+    {
+      "id": "YOON-BIB-3",
+      "constellation": 5,
+      "kind": "REPOSITORY_BIBLIOGRAPHY",
+      "collection": "yoon",
+      "claimCeiling": "CROSSWALK_NOT_EQUIVALENCE",
+      "sourceId": "doi:10.1038/s42005-018-0051-2",
+      "recordedTitle": "Lee, Han, Yoon & Cho — Frequency Comb Single-Photon Interferometry"
+    },
+    {
+      "id": "YOON-BIB-4",
+      "constellation": 5,
+      "kind": "REPOSITORY_BIBLIOGRAPHY",
+      "collection": "yoon",
+      "claimCeiling": "CROSSWALK_NOT_EQUIVALENCE",
+      "sourceId": "arxiv:2610.27602",
+      "recordedTitle": "Resolving Nonlocal State Reduction via Induced Coherence in Frequency-Comb Biphoton Sources"
+    }
+  ],
+  "collections": [
+    {
+      "id": "aperture-doctrine",
+      "constellation": 8,
+      "path": "app/aperture/tool.html",
+      "ref": "516f39ad542f6f733ae024b0ab5e85199583ba76",
+      "gitBlob": "826e4327c444d98a7cf718790be8c55b1d086ccd",
+      "status": "EXACT_REPOSITORY_LOCATOR_FETCHED",
+      "visibility": "REPOSITORY_CUSTODY_ONLY"
+    },
+    {
+      "id": "atlas-charter",
+      "constellation": 4,
+      "path": "docs/atlas/ATLAS_WILD_FIELD_MATHEMATICAL_CHARTER.md",
+      "ref": "516f39ad542f6f733ae024b0ab5e85199583ba76",
+      "gitBlob": "c3fe1e0dfdec10fbcb445d310627576929c85a56",
+      "status": "EXACT_REPOSITORY_LOCATOR_FETCHED",
+      "visibility": "REPOSITORY_CUSTODY_ONLY"
+    },
+    {
+      "id": "atlas-counterworld_docket",
+      "constellation": 6,
+      "path": "COUNTERWORLD_DOCKET.md",
+      "ref": "c898f0abcd3bce9a8f634ebe915943c0e3fbb721",
+      "gitBlob": "1386b87f4058dbb5b8ae5652d537714ff4d82d1b",
+      "status": "TREE_IDENTITY_CONFIRMED"
+    },
+    {
+      "id": "atlas-operator_review_packet",
+      "constellation": 6,
+      "path": "OPERATOR_REVIEW_PACKET.md",
+      "ref": "c898f0abcd3bce9a8f634ebe915943c0e3fbb721",
+      "gitBlob": "922c3a81aeb1d3036f7b3e3bcc6939ea4ada3c2a",
+      "status": "TREE_IDENTITY_CONFIRMED"
+    },
+    {
+      "id": "atlas-order-1-current",
+      "constellation": 6,
+      "path": "packages/atlas-after-hours/commissions/ORDER-01_THE_RULE_THAT_STUDIES_ITSELF.md",
+      "ref": "bfd8901e48a882c3e5cf95e889830d6cd3eb8cbf",
+      "gitBlob": "5d562f8c11ac7dfe787b7ec83b276e2afda04f23",
+      "status": "TREE_IDENTITY_CONFIRMED"
+    },
+    {
+      "id": "atlas-order-1-historical",
+      "constellation": 6,
+      "path": "packages/atlas-after-hours/commissions/ORDER-01_THE_RULE_THAT_STUDIES_ITSELF.md",
+      "ref": "c898f0abcd3bce9a8f634ebe915943c0e3fbb721",
+      "gitBlob": "5d562f8c11ac7dfe787b7ec83b276e2afda04f23",
+      "status": "TREE_IDENTITY_CONFIRMED",
+      "note": "Later navigation entrypoint, not separate originating commission"
+    },
+    {
+      "id": "atlas-order-2-current",
+      "constellation": 6,
+      "path": "packages/atlas-after-hours/commissions/ORDER-02_THE_INSTITUTION_THAT_LEARNED_TO_IMITATE_ITS_OWN_ERROR.md",
+      "ref": "bfd8901e48a882c3e5cf95e889830d6cd3eb8cbf",
+      "gitBlob": "92fb9300f6f74fe6750a0c6230fe7caeb6a64f64",
+      "status": "TREE_IDENTITY_CONFIRMED"
+    },
+    {
+      "id": "atlas-order-2-historical",
+      "constellation": 6,
+      "path": "packages/atlas-after-hours/commissions/ORDER-02_THE_INSTITUTION_THAT_LEARNED_TO_IMITATE_ITS_OWN_ERROR.md",
+      "ref": "c898f0abcd3bce9a8f634ebe915943c0e3fbb721",
+      "gitBlob": "92fb9300f6f74fe6750a0c6230fe7caeb6a64f64",
+      "status": "TREE_IDENTITY_CONFIRMED",
+      "note": null
+    },
+    {
+      "id": "atlas-order-3-current",
+      "constellation": 6,
+      "path": "packages/atlas-after-hours/commissions/ORDER-03_THE_NOTARY_WHO_NEVER_SAW_THE_WITNESS.md",
+      "ref": "bfd8901e48a882c3e5cf95e889830d6cd3eb8cbf",
+      "gitBlob": "3c3a9ad0566bdfc616890a3523d6bf3bac3be0a4",
+      "status": "TREE_IDENTITY_CONFIRMED"
+    },
+    {
+      "id": "atlas-order-3-historical",
+      "constellation": 6,
+      "path": "packages/atlas-after-hours/commissions/ORDER-03_THE_NOTARY_WHO_NEVER_SAW_THE_WITNESS.md",
+      "ref": "c898f0abcd3bce9a8f634ebe915943c0e3fbb721",
+      "gitBlob": "3c3a9ad0566bdfc616890a3523d6bf3bac3be0a4",
+      "status": "TREE_IDENTITY_CONFIRMED",
+      "note": null
+    },
+    {
+      "id": "atlas-order-4-current",
+      "constellation": 6,
+      "path": "packages/atlas-after-hours/commissions/ORDER-04_THE_NOTARY_WHO_COULD_READ_EVERY_WORD_EXCEPT_THE_OBJECTION.md",
+      "ref": "bfd8901e48a882c3e5cf95e889830d6cd3eb8cbf",
+      "gitBlob": "94b408050454f4b6b3913c2e570002412473cc89",
+      "status": "TREE_IDENTITY_CONFIRMED"
+    },
+    {
+      "id": "atlas-order-4-historical",
+      "constellation": 6,
+      "path": "packages/atlas-after-hours/commissions/ORDER-04_THE_NOTARY_WHO_COULD_READ_EVERY_WORD_EXCEPT_THE_OBJECTION.md",
+      "ref": "c898f0abcd3bce9a8f634ebe915943c0e3fbb721",
+      "gitBlob": "94b408050454f4b6b3913c2e570002412473cc89",
+      "status": "TREE_IDENTITY_CONFIRMED",
+      "note": null
+    },
+    {
+      "id": "atlas-order-5-current",
+      "constellation": 6,
+      "path": "packages/atlas-after-hours/commissions/ORDER-05_THE_STAY_THAT_TESTIFIED_AGAINST_ITS_AUTHOR.md",
+      "ref": "bfd8901e48a882c3e5cf95e889830d6cd3eb8cbf",
+      "gitBlob": "1bd6978f6756d3941de23b0ad139d8f78733cda1",
+      "status": "TREE_IDENTITY_CONFIRMED"
+    },
+    {
+      "id": "atlas-order-5-historical",
+      "constellation": 6,
+      "path": "packages/atlas-after-hours/commissions/ORDER-05_THE_STAY_THAT_TESTIFIED_AGAINST_ITS_AUTHOR.md",
+      "ref": "c898f0abcd3bce9a8f634ebe915943c0e3fbb721",
+      "gitBlob": "1bd6978f6756d3941de23b0ad139d8f78733cda1",
+      "status": "TREE_IDENTITY_CONFIRMED",
+      "note": null
+    },
+    {
+      "id": "atlas-order-6-current",
+      "constellation": 6,
+      "path": "packages/atlas-after-hours/commissions/ORDER-06_THE_REMEDY_THAT_MADE_ITS_OWN_WITNESS_DISAPPEAR.md",
+      "ref": "bfd8901e48a882c3e5cf95e889830d6cd3eb8cbf",
+      "gitBlob": "283e4e4da93440233cdb8a9144c0c9e166a194ac",
+      "status": "TREE_IDENTITY_CONFIRMED"
+    },
+    {
+      "id": "atlas-order-6-historical",
+      "constellation": 6,
+      "path": "packages/atlas-after-hours/commissions/ORDER-06_THE_REMEDY_THAT_MADE_ITS_OWN_WITNESS_DISAPPEAR.md",
+      "ref": "c898f0abcd3bce9a8f634ebe915943c0e3fbb721",
+      "gitBlob": "283e4e4da93440233cdb8a9144c0c9e166a194ac",
+      "status": "TREE_IDENTITY_CONFIRMED",
+      "note": null
+    },
+    {
+      "id": "atlas-order-7-current",
+      "constellation": 6,
+      "path": "packages/atlas-after-hours/commissions/ORDER-07_THE_INSPECTOR_WHO_FOUND_THE_BUILDING_BUT_COULD_NOT_FIND_ITS_PEOPLE.md",
+      "ref": "bfd8901e48a882c3e5cf95e889830d6cd3eb8cbf",
+      "gitBlob": "a09548fc71207125d9d1a59f18ff5b3b3f3acfb6",
+      "status": "TREE_IDENTITY_CONFIRMED"
+    },
+    {
+      "id": "atlas-order-7-historical",
+      "constellation": 6,
+      "path": "packages/atlas-after-hours/commissions/ORDER-07_THE_INSPECTOR_WHO_FOUND_THE_BUILDING_BUT_COULD_NOT_FIND_ITS_PEOPLE.md",
+      "ref": "c898f0abcd3bce9a8f634ebe915943c0e3fbb721",
+      "gitBlob": "a09548fc71207125d9d1a59f18ff5b3b3f3acfb6",
+      "status": "TREE_IDENTITY_CONFIRMED",
+      "note": null
+    },
+    {
+      "id": "atlas-order-8-current",
+      "constellation": 6,
+      "path": "packages/atlas-after-hours/commissions/ORDER-08_THE_HOME_THAT_SURVIVED_ITS_INHABITANTS.md",
+      "ref": "bfd8901e48a882c3e5cf95e889830d6cd3eb8cbf",
+      "gitBlob": "b12113c4be61fd839c3160a8ee38335a28c6c88f",
+      "status": "TREE_IDENTITY_CONFIRMED"
+    },
+    {
+      "id": "atlas-order-8-historical",
+      "constellation": 6,
+      "path": "packages/atlas-after-hours/commissions/ORDER-08_THE_HOME_THAT_SURVIVED_ITS_INHABITANTS.md",
+      "ref": "c898f0abcd3bce9a8f634ebe915943c0e3fbb721",
+      "gitBlob": "b12113c4be61fd839c3160a8ee38335a28c6c88f",
+      "status": "TREE_IDENTITY_CONFIRMED",
+      "note": null
+    },
+    {
+      "id": "atlas-order-9-current",
+      "constellation": 6,
+      "path": "packages/atlas-after-hours/commissions/ORDER-09_THE_CITY_THAT_ARRIVED_BEFORE_ITS_PEOPLE.md",
+      "ref": "bfd8901e48a882c3e5cf95e889830d6cd3eb8cbf",
+      "gitBlob": "d28cafd9b53f814182f9bbbb141960f94d8b2135",
+      "status": "TREE_IDENTITY_CONFIRMED"
+    },
+    {
+      "id": "atlas-order-9-historical",
+      "constellation": 6,
+      "path": "packages/atlas-after-hours/commissions/ORDER-09_THE_CITY_THAT_ARRIVED_BEFORE_ITS_PEOPLE.md",
+      "ref": "c898f0abcd3bce9a8f634ebe915943c0e3fbb721",
+      "gitBlob": "e039fd9b3a818fb16e9757972fb3a2838f8efb3c",
+      "status": "TREE_IDENTITY_CONFIRMED",
+      "note": null
+    },
+    {
+      "id": "atlas-seven_chambers_record",
+      "constellation": 6,
+      "path": "SEVEN_CHAMBERS_RECORD.md",
+      "ref": "c898f0abcd3bce9a8f634ebe915943c0e3fbb721",
+      "gitBlob": "5becde5b5f48984d4ccb84ae9b6f1703f7d7d350",
+      "status": "TREE_IDENTITY_CONFIRMED"
+    },
+    {
+      "id": "atlas-wild_field_counterworld_loom_directive",
+      "constellation": 6,
+      "path": "WILD_FIELD_COUNTERWORLD_LOOM_DIRECTIVE.md",
+      "ref": "c898f0abcd3bce9a8f634ebe915943c0e3fbb721",
+      "gitBlob": "f3973d19b03b7118e6444cb340085a237d37bcce",
+      "status": "TREE_IDENTITY_CONFIRMED"
+    },
+    {
+      "id": "geometry-atlas-index",
+      "constellation": 7,
+      "path": "docs/atlas/geometry-of-acquisition/wild-field-atlas/ATLAS_DISCOVERY_INDEX.json",
+      "ref": "516f39ad542f6f733ae024b0ab5e85199583ba76",
+      "gitBlob": "d473e8e49e43b9ba7f96513d1f749bad378d8eeb",
+      "status": "EXACT_REPOSITORY_LOCATOR_FETCHED",
+      "visibility": "REPOSITORY_CUSTODY_ONLY"
+    },
+    {
+      "id": "ninth-authoritative-historical",
+      "constellation": 6,
+      "path": "packages/rulefield/rulefields/research/NINTH_ORDER_ARGON_COMMISSION_RESEARCH_ESTATE.md",
+      "ref": "48264c802f5366fbc15578fadc2f81319f922507",
+      "gitBlob": "e039fd9b3a818fb16e9757972fb3a2838f8efb3c",
+      "status": "TREE_IDENTITY_CONFIRMED"
+    },
+    {
+      "id": "ninth-successor-unadjudicated",
+      "constellation": 6,
+      "path": "packages/rulefield/rulefields/research/NINTH_ORDER_ARGON_COMMISSION_RESEARCH_ESTATE.md",
+      "ref": "110a20d6115f2d9e74417f59a5b573e05068817e",
+      "gitBlob": "d28cafd9b53f814182f9bbbb141960f94d8b2135",
+      "status": "TREE_IDENTITY_CONFIRMED"
+    },
+    {
+      "id": "pedagogue-a",
+      "constellation": 3,
+      "path": "tests/fixtures/pedagogue/pedagogue-research-literature-2026-v01-a.json",
+      "ref": "516f39ad542f6f733ae024b0ab5e85199583ba76",
+      "gitBlob": "701f2e6a9429dc3940c71f2de4eb219424692b10",
+      "status": "ORIGINAL_CARDS_FETCHED",
+      "count": 14,
+      "visibility": "REPOSITORY_CUSTODY_ONLY"
+    },
+    {
+      "id": "pedagogue-b",
+      "constellation": 3,
+      "path": "tests/fixtures/pedagogue/pedagogue-research-literature-2026-v01-b.json",
+      "ref": "516f39ad542f6f733ae024b0ab5e85199583ba76",
+      "gitBlob": "0da1c8ad978ca6a1cffb7da6406caf235086d9cd",
+      "status": "ORIGINAL_CARDS_FETCHED",
+      "count": 13,
+      "visibility": "REPOSITORY_CUSTODY_ONLY"
+    },
+    {
+      "id": "pedagogue-c",
+      "constellation": 3,
+      "path": "tests/fixtures/pedagogue/pedagogue-research-literature-2026-v01-c.json",
+      "ref": "516f39ad542f6f733ae024b0ab5e85199583ba76",
+      "gitBlob": "22e8b6259f33ef40617e94779bcd944c4f863378",
+      "status": "ORIGINAL_CARDS_FETCHED",
+      "count": 5,
+      "visibility": "REPOSITORY_CUSTODY_ONLY"
+    },
+    {
+      "id": "pedagogue-d",
+      "constellation": 3,
+      "path": "tests/fixtures/pedagogue/pedagogue-research-literature-2026-v01-d.json",
+      "ref": "516f39ad542f6f733ae024b0ab5e85199583ba76",
+      "gitBlob": "a97fce8d623aef0938b5451d722df3aef2cafa89",
+      "status": "ORIGINAL_CARDS_FETCHED",
+      "count": 4,
+      "visibility": "REPOSITORY_CUSTODY_ONLY"
+    },
+    {
+      "id": "pedagogue-e",
+      "constellation": 3,
+      "path": "tests/fixtures/pedagogue/pedagogue-research-literature-2026-v01-e.json",
+      "ref": "516f39ad542f6f733ae024b0ab5e85199583ba76",
+      "gitBlob": "cb2db06cf32dfff87d2b9d79847233f7b5e278ff",
+      "status": "ORIGINAL_CARDS_FETCHED",
+      "count": 4,
+      "visibility": "REPOSITORY_CUSTODY_ONLY"
+    },
+    {
+      "id": "pedagogue-f",
+      "constellation": 3,
+      "path": "tests/fixtures/pedagogue/pedagogue-research-literature-2026-v01-f.json",
+      "ref": "516f39ad542f6f733ae024b0ab5e85199583ba76",
+      "gitBlob": "579220cbf5f42b1b0f064285b1c852b0761f310f",
+      "status": "ORIGINAL_CARDS_FETCHED",
+      "count": 4,
+      "visibility": "REPOSITORY_CUSTODY_ONLY"
+    },
+    {
+      "id": "pedagogue-hydration",
+      "constellation": 3,
+      "path": "app/dome-world/previews/a15-r0/pedagogue-literature-hydration.js",
+      "ref": "516f39ad542f6f733ae024b0ab5e85199583ba76",
+      "gitBlob": "a242d820cd51ead03bafd5a516a3d4d80782cda4",
+      "status": "EXACT_REPOSITORY_LOCATOR_FETCHED",
+      "visibility": "REPOSITORY_CUSTODY_ONLY"
+    },
+    {
+      "id": "pedagogue-second-pass",
+      "constellation": 3,
+      "path": "app/dome-world/docs/ash/experiments/a15-r0/ASH_KEEP_A15_R0_PEDAGOGUE_LITERATURE_SECOND_PASS_V0_1.md",
+      "ref": "516f39ad542f6f733ae024b0ab5e85199583ba76",
+      "gitBlob": "9258a78059ea2de71842e8a6d5563dcdfa098336",
+      "status": "EXACT_REPOSITORY_LOCATOR_FETCHED",
+      "visibility": "REPOSITORY_CUSTODY_ONLY"
+    },
+    {
+      "id": "rulefield-order-1-current",
+      "constellation": 6,
+      "path": "packages/rulefield/rulefields/research/commissions/ORDER-01_THE_RULE_THAT_STUDIES_ITSELF.md",
+      "ref": "110a20d6115f2d9e74417f59a5b573e05068817e",
+      "gitBlob": "5d562f8c11ac7dfe787b7ec83b276e2afda04f23",
+      "status": "TREE_IDENTITY_CONFIRMED"
+    },
+    {
+      "id": "rulefield-order-1-historical",
+      "constellation": 6,
+      "path": "packages/rulefield/rulefields/research/commissions/ORDER-01_THE_RULE_THAT_STUDIES_ITSELF.md",
+      "ref": "48264c802f5366fbc15578fadc2f81319f922507",
+      "gitBlob": "5d562f8c11ac7dfe787b7ec83b276e2afda04f23",
+      "status": "TREE_IDENTITY_CONFIRMED",
+      "note": "Later navigation entrypoint, not separate originating commission"
+    },
+    {
+      "id": "rulefield-order-2-current",
+      "constellation": 6,
+      "path": "packages/rulefield/rulefields/research/commissions/ORDER-02_THE_INSTITUTION_THAT_LEARNED_TO_IMITATE_ITS_OWN_ERROR.md",
+      "ref": "110a20d6115f2d9e74417f59a5b573e05068817e",
+      "gitBlob": "92fb9300f6f74fe6750a0c6230fe7caeb6a64f64",
+      "status": "TREE_IDENTITY_CONFIRMED"
+    },
+    {
+      "id": "rulefield-order-2-historical",
+      "constellation": 6,
+      "path": "packages/rulefield/rulefields/research/commissions/ORDER-02_THE_INSTITUTION_THAT_LEARNED_TO_IMITATE_ITS_OWN_ERROR.md",
+      "ref": "48264c802f5366fbc15578fadc2f81319f922507",
+      "gitBlob": "92fb9300f6f74fe6750a0c6230fe7caeb6a64f64",
+      "status": "TREE_IDENTITY_CONFIRMED",
+      "note": null
+    },
+    {
+      "id": "rulefield-order-3-current",
+      "constellation": 6,
+      "path": "packages/rulefield/rulefields/research/commissions/ORDER-03_THE_NOTARY_WHO_NEVER_SAW_THE_WITNESS.md",
+      "ref": "110a20d6115f2d9e74417f59a5b573e05068817e",
+      "gitBlob": "3c3a9ad0566bdfc616890a3523d6bf3bac3be0a4",
+      "status": "TREE_IDENTITY_CONFIRMED"
+    },
+    {
+      "id": "rulefield-order-3-historical",
+      "constellation": 6,
+      "path": "packages/rulefield/rulefields/research/commissions/ORDER-03_THE_NOTARY_WHO_NEVER_SAW_THE_WITNESS.md",
+      "ref": "48264c802f5366fbc15578fadc2f81319f922507",
+      "gitBlob": "3c3a9ad0566bdfc616890a3523d6bf3bac3be0a4",
+      "status": "TREE_IDENTITY_CONFIRMED",
+      "note": null
+    },
+    {
+      "id": "rulefield-order-4-current",
+      "constellation": 6,
+      "path": "packages/rulefield/rulefields/research/commissions/ORDER-04_THE_NOTARY_WHO_COULD_READ_EVERY_WORD_EXCEPT_THE_OBJECTION.md",
+      "ref": "110a20d6115f2d9e74417f59a5b573e05068817e",
+      "gitBlob": "94b408050454f4b6b3913c2e570002412473cc89",
+      "status": "TREE_IDENTITY_CONFIRMED"
+    },
+    {
+      "id": "rulefield-order-4-historical",
+      "constellation": 6,
+      "path": "packages/rulefield/rulefields/research/commissions/ORDER-04_THE_NOTARY_WHO_COULD_READ_EVERY_WORD_EXCEPT_THE_OBJECTION.md",
+      "ref": "48264c802f5366fbc15578fadc2f81319f922507",
+      "gitBlob": "94b408050454f4b6b3913c2e570002412473cc89",
+      "status": "TREE_IDENTITY_CONFIRMED",
+      "note": null
+    },
+    {
+      "id": "rulefield-order-5-current",
+      "constellation": 6,
+      "path": "packages/rulefield/rulefields/research/commissions/ORDER-05_THE_STAY_THAT_TESTIFIED_AGAINST_ITS_AUTHOR.md",
+      "ref": "110a20d6115f2d9e74417f59a5b573e05068817e",
+      "gitBlob": "1bd6978f6756d3941de23b0ad139d8f78733cda1",
+      "status": "TREE_IDENTITY_CONFIRMED"
+    },
+    {
+      "id": "rulefield-order-5-historical",
+      "constellation": 6,
+      "path": "packages/rulefield/rulefields/research/commissions/ORDER-05_THE_STAY_THAT_TESTIFIED_AGAINST_ITS_AUTHOR.md",
+      "ref": "48264c802f5366fbc15578fadc2f81319f922507",
+      "gitBlob": "1bd6978f6756d3941de23b0ad139d8f78733cda1",
+      "status": "TREE_IDENTITY_CONFIRMED",
+      "note": null
+    },
+    {
+      "id": "rulefield-order-6-current",
+      "constellation": 6,
+      "path": "packages/rulefield/rulefields/research/commissions/ORDER-06_THE_REMEDY_THAT_MADE_ITS_OWN_WITNESS_DISAPPEAR.md",
+      "ref": "110a20d6115f2d9e74417f59a5b573e05068817e",
+      "gitBlob": "283e4e4da93440233cdb8a9144c0c9e166a194ac",
+      "status": "TREE_IDENTITY_CONFIRMED"
+    },
+    {
+      "id": "rulefield-order-6-historical",
+      "constellation": 6,
+      "path": "packages/rulefield/rulefields/research/commissions/ORDER-06_THE_REMEDY_THAT_MADE_ITS_OWN_WITNESS_DISAPPEAR.md",
+      "ref": "48264c802f5366fbc15578fadc2f81319f922507",
+      "gitBlob": "283e4e4da93440233cdb8a9144c0c9e166a194ac",
+      "status": "TREE_IDENTITY_CONFIRMED",
+      "note": null
+    },
+    {
+      "id": "rulefield-order-7-current",
+      "constellation": 6,
+      "path": "packages/rulefield/rulefields/research/commissions/ORDER-07_THE_INSPECTOR_WHO_FOUND_THE_BUILDING_BUT_COULD_NOT_FIND_ITS_PEOPLE.md",
+      "ref": "110a20d6115f2d9e74417f59a5b573e05068817e",
+      "gitBlob": "a09548fc71207125d9d1a59f18ff5b3b3f3acfb6",
+      "status": "TREE_IDENTITY_CONFIRMED"
+    },
+    {
+      "id": "rulefield-order-7-historical",
+      "constellation": 6,
+      "path": "packages/rulefield/rulefields/research/commissions/ORDER-07_THE_INSPECTOR_WHO_FOUND_THE_BUILDING_BUT_COULD_NOT_FIND_ITS_PEOPLE.md",
+      "ref": "48264c802f5366fbc15578fadc2f81319f922507",
+      "gitBlob": "a09548fc71207125d9d1a59f18ff5b3b3f3acfb6",
+      "status": "TREE_IDENTITY_CONFIRMED",
+      "note": null
+    },
+    {
+      "id": "rulefield-order-8-current",
+      "constellation": 6,
+      "path": "packages/rulefield/rulefields/research/commissions/ORDER-08_THE_HOME_THAT_SURVIVED_ITS_INHABITANTS.md",
+      "ref": "110a20d6115f2d9e74417f59a5b573e05068817e",
+      "gitBlob": "b12113c4be61fd839c3160a8ee38335a28c6c88f",
+      "status": "TREE_IDENTITY_CONFIRMED"
+    },
+    {
+      "id": "rulefield-order-8-historical",
+      "constellation": 6,
+      "path": "packages/rulefield/rulefields/research/commissions/ORDER-08_THE_HOME_THAT_SURVIVED_ITS_INHABITANTS.md",
+      "ref": "48264c802f5366fbc15578fadc2f81319f922507",
+      "gitBlob": "b12113c4be61fd839c3160a8ee38335a28c6c88f",
+      "status": "TREE_IDENTITY_CONFIRMED",
+      "note": null
+    },
+    {
+      "id": "rulefield-order-9-current",
+      "constellation": 6,
+      "path": "packages/rulefield/rulefields/research/commissions/ORDER-09_THE_CITY_THAT_ARRIVED_BEFORE_ITS_PEOPLE.md",
+      "ref": "110a20d6115f2d9e74417f59a5b573e05068817e",
+      "gitBlob": "d28cafd9b53f814182f9bbbb141960f94d8b2135",
+      "status": "TREE_IDENTITY_CONFIRMED"
+    },
+    {
+      "id": "rulefield-order-9-historical",
+      "constellation": 6,
+      "path": "packages/rulefield/rulefields/research/commissions/ORDER-09_THE_CITY_THAT_ARRIVED_BEFORE_ITS_PEOPLE.md",
+      "ref": "48264c802f5366fbc15578fadc2f81319f922507",
+      "gitBlob": "e039fd9b3a818fb16e9757972fb3a2838f8efb3c",
+      "status": "TREE_IDENTITY_CONFIRMED",
+      "note": null
+    },
+    {
+      "id": "thinkers-native",
+      "constellation": 10,
+      "path": ".agents/skills/dollhouse-design/references/selectable-instruments.md",
+      "ref": "516f39ad542f6f733ae024b0ab5e85199583ba76",
+      "gitBlob": "72793e1506716994309e282a2c8648bad997c3b9",
+      "status": "EXACT_REPOSITORY_LOCATOR_FETCHED",
+      "visibility": "REPOSITORY_CUSTODY_ONLY"
+    },
+    {
+      "id": "thinkers-spine",
+      "constellation": 10,
+      "path": "app/safe-harbor/corpus/tauric-diana-intake/batch-002a_thinkers_spine.json",
+      "ref": "516f39ad542f6f733ae024b0ab5e85199583ba76",
+      "gitBlob": "273d29e1431906bfbf3ab8498c31cb66b23fc9d0",
+      "status": "EXACT_REPOSITORY_LOCATOR_FETCHED",
+      "visibility": "REPOSITORY_CUSTODY_ONLY"
+    },
+    {
+      "id": "thinkers-thanksgiving",
+      "constellation": 10,
+      "path": "docs/research/dollhouse-thanksgiving-20261129/THINKERS.md",
+      "ref": "516f39ad542f6f733ae024b0ab5e85199583ba76",
+      "gitBlob": "712b6261c4f8836a8542d67c29171bc475810953",
+      "status": "EXACT_REPOSITORY_LOCATOR_FETCHED",
+      "visibility": "REPOSITORY_CUSTODY_ONLY"
+    },
+    {
+      "id": "wolfram-rule-index",
+      "constellation": 6,
+      "path": "docs/research/wolfram-rule-atlas/Wolframian_Rule_Index_Expanded.md",
+      "ref": "516f39ad542f6f733ae024b0ab5e85199583ba76",
+      "gitBlob": "a41d21384a8d8d8eccd7af2ecf177dfcd0443285",
+      "status": "EXACT_REPOSITORY_LOCATOR_FETCHED",
+      "visibility": "REPOSITORY_CUSTODY_ONLY"
+    },
+    {
+      "id": "yoon",
+      "constellation": 5,
+      "path": "docs/atlas/ATLAS_YOON_TIME_QUBIT_CROSSWALK_Y01.md",
+      "ref": "516f39ad542f6f733ae024b0ab5e85199583ba76",
+      "gitBlob": "0786161bf4f3e8332b762b72007cb3fbcbc2fe2f",
+      "status": "EXACT_REPOSITORY_LOCATOR_FETCHED",
+      "visibility": "REPOSITORY_CUSTODY_ONLY"
+    }
+  ]
+}
