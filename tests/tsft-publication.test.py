@@ -84,9 +84,9 @@ class Publication(unittest.TestCase):
         manifest=json.loads((pub/"manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["edition"],"v6.1.0")
         self.assertEqual(manifest["status"],"CANDIDATE_UNPUBLISHED")
-        self.assertEqual(report["source_edition_sha256"],"f75072b8dc096144d75aad1f73b5d4815e75f17fa4561c616da2ab33f592a62f")
-        self.assertEqual(report["hosted_sha256"],"d707142465de09c6bb3c53d2ab972309e2d7a6ff10e9ff22373d580505f69fa2")
-        self.assertEqual(report["companion_sha256"],"fbe2daf6491c455d75b784fd96205b189d5429627848893ccd9b38945459948a")
+        self.assertEqual(report["source_edition_sha256"],"9f180cd6cbb288b21f439bd1f1a29ffdf06bdabdf7e4e5c71e5cd7fecbd4fbff")
+        self.assertEqual(report["hosted_sha256"],"c7da43db2df5e67a49454e68cefa10b9c75d098d517deb9ffb5b082ac9ae7c0b")
+        self.assertEqual(report["companion_sha256"],"726cc59fb6561dbe483875f360dc6945903ee80535f3038ce27a57c32721cdc9")
         self.assertEqual(report["companion_file"],"The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip")
         self.assertEqual(report["entries"],147)
         self.assertEqual((pub/(report["companion_file"]+".sha256")).read_text(encoding="utf-8"),report["companion_sha256"]+"  "+report["companion_file"]+"\n")
@@ -103,8 +103,8 @@ class Publication(unittest.TestCase):
         report,host,companion=M.validate(pub)
         # Structural validator remains non-executing. This separate, explicit test
         # runs only the reviewed, digest-bound patch edition in a disposable tree.
-        self.assertEqual(report["companion_sha256"],"fbe2daf6491c455d75b784fd96205b189d5429627848893ccd9b38945459948a")
-        self.assertEqual(report["hosted_sha256"],"d707142465de09c6bb3c53d2ab972309e2d7a6ff10e9ff22373d580505f69fa2")
+        self.assertEqual(report["companion_sha256"],"726cc59fb6561dbe483875f360dc6945903ee80535f3038ce27a57c32721cdc9")
+        self.assertEqual(report["hosted_sha256"],"c7da43db2df5e67a49454e68cefa10b9c75d098d517deb9ffb5b082ac9ae7c0b")
         with tempfile.TemporaryDirectory(prefix="tsft-exact-rebuild-") as temp:
             workspace=Path(temp)
             with zipfile.ZipFile(io.BytesIO(companion)) as z:
@@ -122,6 +122,36 @@ class Publication(unittest.TestCase):
             self.assertIn("foundry-material-bank",foundry)
             self.assertIn("foundry-action-bank",foundry)
             self.assertIn("foundry-edit-bank",foundry)
+            # TSFT-55/56: compact shared camera controls and direct recovery.
+            panel=foundry.split('class="foundry-field-dock"',1)[1].split('class="foundry-control-bank foundry-material-bank"',1)[0]
+            self.assertEqual(re.findall(r'<section[^>]+aria-label="([^"]+)"',panel),["Light field","Coupling","Reset"])
+            self.assertEqual(re.findall(r'data-act="(resetRoom|resetPose)"',panel),["resetRoom","resetPose"])
+            for action in ("resetRoom","resetPose"):
+                self.assertEqual(foundry.count(f'<button type="button" class="pill" data-act="{action}"'),1)
+            drawer=foundry.split('class="foundry-edit-disclosure"',1)[1].split('</details>',1)[0]
+            for action in ("resetRoom","resetPose"):
+                self.assertNotIn(f'data-act="{action}"',drawer)
+            astrarium=(workspace/"src/app/astrarium.mjs").read_text(encoding="utf-8")
+            self.assertIn("roseWrap.append(shuffleBtn, svg, compactZoom)",astrarium)
+            for action in ("shuffleOrientation","zoomIn","zoomOut"):
+                self.assertIn(f"astrariumAct: '{action}'",astrarium)
+            camera_probe="""import assert from 'node:assert/strict';
+import {createArcballCamera} from './src/app/camera-3d.mjs';
+const c=createArcballCamera({autoRotate:false,ambientDrift:false});
+c.nudgeZoom(1.16);c.addPan(.12,-.08);
+const a=c.getState();
+c.shuffleOrientation({durationSec:0,random:()=>.37});
+const b=c.getState();
+assert.notDeepEqual(a.quaternion,b.quaternion);
+for(const key of ['zoom','panX','panY','pivotZ']) assert.equal(a[key],b[key]);
+assert.equal(b.animating,false);
+c.nudgeZoom(.86);assert.ok(c.getState().zoom<b.zoom);
+c.shuffleOrientation({durationSec:.65,random:()=>.73});
+assert.ok(c.getState().animating);
+for(let i=0;i<60;i++) c.step(1/60);
+assert.equal(c.getState().animating,false);
+"""
+            subprocess.run(["node","--input-type=module","-e",camera_probe],cwd=workspace,check=True,capture_output=True,text=True,timeout=30)
             self.assertTrue((workspace/"verify/witness_tsft50_browser.py").is_file())
             self.assertTrue((workspace/"verify/witness_tsft51_browser.py").is_file())
             self.assertNotIn('data-act="silverHold"',foundry)
@@ -148,7 +178,7 @@ class Publication(unittest.TestCase):
                 result=subprocess.run(["node",script],cwd=workspace,check=True,capture_output=True,text=True,encoding="utf-8",timeout=180)
                 return json.loads(result.stdout)
             result=run_node("build/stage-publication.mjs")
-            self.assertEqual(result["offline_html_sha256"],"aadcb5353b620090f150fdeaceaca0670f66933b91e316d002b735c8a887dfd5")
+            self.assertEqual(result["offline_html_sha256"],"7470232e86ea50d194f93b397da482465f96c9ce3ec5335bf1ccf5703e2c3d19")
             offline_text=(workspace/"dist/The_Same_Floor_Twice_v6.1.0.html").read_text(encoding="utf-8")
             self.assertIn("<title>the same floor twice</title>",offline_text)
             icon=re.search(r'<link rel="icon" type="image/svg\+xml" href="data:image/svg\+xml;base64,([^"]+)">',offline_text)
@@ -210,7 +240,7 @@ class Publication(unittest.TestCase):
                     data=response.read()
                     self.assertEqual(data,(root/dest.lstrip("/")).read_bytes())
                     if path.endswith(".zip"):
-                        self.assertEqual(hashlib.sha256(data).hexdigest(),"fbe2daf6491c455d75b784fd96205b189d5429627848893ccd9b38945459948a")
+                        self.assertEqual(hashlib.sha256(data).hexdigest(),"726cc59fb6561dbe483875f360dc6945903ee80535f3038ce27a57c32721cdc9")
                         self.assertEqual(response.headers.get("Content-Type"),"application/zip")
                         self.assertEqual(response.headers.get("Content-Disposition"),'attachment; filename="'+name+'"')
                     if path=="/favicon.svg":

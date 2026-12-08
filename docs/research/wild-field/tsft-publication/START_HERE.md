@@ -1,3 +1,16 @@
+# The Same Floor Twice — V6.1 compact interaction successor
+
+Commission: TD613.WILD.FIELD.TSFT.V6.1.ASTRARIUM.CONTROLS/V1 with operator-directed Room III reset placement (TSFT-55/56). Baseline released main `465f9634ff3ff7aed57f1723459904fc2f8ed2a4`, PR #1828. Public edition V6.1 and machine edition v6.1.0 unchanged. Distinct exact byte identities; no change to route, favicon, physics, material modes, or deployment authority.
+
+- Astrarium: miniature Room III four-stratum namespace shuffle jewel at left, compact plus/minus at right, existing card and rose dimensions preserved. Shared camera quaternion tumbles on a bounded 0.65-second animation (immediate when ambient time is held or reduced). Zoom/pan/pivot retained by shuffle. Existing zoom actions, drag/pinch and expanded instrument preserved.
+- Room III: Light field, Coupling, Reset, in that order; Reset Room then Reset Pose moved from Composition to the always-visible field panel. No duplicate actions. Desktop width preserved; mobile panel uses three compact columns. Existing reset handlers and dynamics unchanged.
+
+Exact source SHA-256 9f180cd6cbb288b21f439bd1f1a29ffdf06bdabdf7e4e5c71e5cd7fecbd4fbff; offline 7470232e86ea50d194f93b397da482465f96c9ce3ec5335bf1ccf5703e2c3d19 (1747974 bytes); hosted c7da43db2df5e67a49454e68cefa10b9c75d098d517deb9ffb5b082ac9ae7c0b (1748401 bytes); companion 726cc59fb6561dbe483875f360dc6945903ee80535f3038ce27a57c32721cdc9 (1306668 bytes, 147 entries). Previous published bytes remain recoverable at baseline main.
+
+Local six inherited verification programs PASS after sequential execution (initial concurrent execution collided on shared dist files; no guard disabled). Limited Chromium document-injection at 1280×800, 900×600, 390×844 and 360×640: Astrarium card/rose dimensions unchanged; hit-testable zoom and shuffle, actual camera roll and reduced-motion behavior, zoom/pan preservation; visible single reset actions in correct group order, no drawer duplicates, reset pose preserves field/material/visibility and reset room restores defaults, four projected anatomical targets remain accessible. No page errors. Software/fallback browser witness only; no physical GPU, production route or human experiential acceptance inferred. Remote exact-head CI separate; no merge, no Issue #405 gesture. Empirical credit zero.
+
+---
+
 # The Same Floor Twice — V6.1 final publication candidate
 
 Commission: TD613.WILD.FIELD.TSFT.V6.1.FINAL.PUBLICATION.CLOSURE/V1, including the operator's site-wide namespace favicon addition. Public and machine edition V6.1 / v6.1.0 unchanged. Predecessor 759d48fbc378096e755e193be4cafe5fbee9791b, consolidated run 48030571178 SUCCESS, preserved in Git. Human exact-edition acceptance, merge and #405 remain distinct reserved decisions.
