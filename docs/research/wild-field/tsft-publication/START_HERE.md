@@ -1,3 +1,11 @@
+# V6.1 mobile rendering continuity candidate
+
+Mobile Room III reserves non-overlapping canvas and scroll-console regions, preserves the existing renderer context policy, and keeps the independent close control reachable. Physical iPhone acceptance remains held.
+
+Exact source 700d4308d120d60cd71e5705afa9e3eb67f39ab5a6bdf9d5b3dfea873c5a36d4; hosted 3a1cfeb8f62c7ccfb8d817f751d055f37f3221571d45deee032c2996f8dda6f0; companion c5c99f619a5bdfde8914381fd69922f112bf09a8fdef964bea64f104d8da2d8e; offline 54ebf9a817be2108a2ec428c344a17b8149d6e798f0bbce1eab20f1504f05d97.
+
+---
+
 # V6.1 mobile interaction candidate
 
 Mobile stage and gesture rehabilitation; desktop presentation retained. Browser and operator acceptance remain separately witnessed.
