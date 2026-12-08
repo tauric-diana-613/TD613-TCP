@@ -22,7 +22,15 @@ class Publication(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d);fixture(root);r,_,_=M.validate(root)
             self.assertEqual(r["status"],"STRUCTURALLY_VALIDATED_CANDIDATE");self.assertFalse(r["publication_authority"])
-            out=root/"staged";M.stage(root,out);self.assertTrue((out/"manifest.json").is_file());self.assertIn("Unpublished",(out/"llms.txt").read_text())
+            out=root/"staged";M.stage(root,out)
+            self.assertTrue((out/"manifest.json").is_file())
+            discovery=(out/"llms.txt").read_text(encoding="utf-8")
+            self.assertIn("Unpublished",discovery)
+            self.assertIn(f"[Exhibition]({M.ROUTE}): edition v3.0.0.",discovery)
+            self.assertIn(f"[AIx companion]({M.ROUTE}{r['companion_file']})",discovery)
+            self.assertIn(f"[Manifest]({M.ROUTE}manifest.json)",discovery)
+            self.assertIn(r["companion_sha256"],discovery)
+            self.assertEqual((out/(r["companion_file"]+".sha256")).read_text(encoding="utf-8"),r["companion_sha256"]+"  "+r["companion_file"]+"\n")
             with self.assertRaises(ValueError):M.stage(root,out)
     def test_archive_negative_controls(self):
         for names in [["../escape"],["C:/x"],["src\\x"],["CON"],["start_here.md"],["START_HERE.md/x"],[".env"],["inside.zip"]]:
@@ -35,6 +43,22 @@ class Publication(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d);fixture(root);p=root/"manifest.json";m=json.loads(p.read_text());m["edition"]="v4.0.0";p.write_text(json.dumps(m))
             with self.assertRaises(ValueError):M.validate(root)
+    def test_held_page_preserves_site_compatibility_and_restrictive_csp(self):
+        root=Path(__file__).resolve().parents[1]
+        stub=root/"app"/M.ROUTE.strip("/")/"index.html"
+        text=stub.read_text(encoding="utf-8")
+        parser=M.Meta();parser.feed(text)
+        self.assertEqual(len(parser.csp),1)
+        for directive in ("default-src 'none'","script-src 'self'","object-src 'none'","base-uri 'none'","form-action 'none'"):
+            self.assertIn(directive,parser.csp[0])
+        shim='<script id="td613-sitewide-reset-preflight" src="/site-epoch-preflight.js?v=20260927-v1"></script>'
+        self.assertEqual(text.count(shim),1)
+        self.assertLess(text.index("Content-Security-Policy"),text.index(shim))
+        self.assertIn("This staging surface is not the artwork.",text)
+        manifest=json.loads((stub.parent/"manifest.json").read_text(encoding="utf-8"))
+        self.assertIsNone(manifest["edition"])
+        self.assertIsNone(manifest["artifacts"])
+        self.assertEqual(manifest["status"],"PUBLICATION_PREPARATION")
     def test_routes_locked_and_scoped(self):
         root=Path(__file__).resolve().parents[1]
         v=json.loads((root/"vercel.json").read_text());self.assertIs(v["git"]["deploymentEnabled"],False)

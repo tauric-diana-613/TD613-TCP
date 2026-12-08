@@ -223,9 +223,6 @@ assert.doesNotMatch(gitignore, /(^|\r?\n)!\.env(\r?\n|$)/, '.env must not be neg
 
 console.log(`vercel-deploy-hygiene.test.mjs passed with ${deployedApiFiles.length}/11 deployed functions and ${configuredFunctions.length} configured overrides`);
 
-// The universal browser reset and Flight glyph contract run in both PR CI and #405's release-critical checks.
-await import('./sitewide-browser-epoch.test.mjs');
-
 // Exercise the independent TSFT staging validator in the existing release suite.
 {
   const { execFileSync: runTsftValidator } = await import('node:child_process');
@@ -233,3 +230,6 @@ await import('./sitewide-browser-epoch.test.mjs');
   const args = !process.env.PYTHON && process.platform === 'win32' ? ['-3'] : [];
   runTsftValidator(python, [...args, 'tests/tsft-publication.test.py'], { stdio: 'inherit' });
 }
+
+// The universal browser reset and Flight glyph contract run in both PR CI and #405's release-critical checks.
+await import('./sitewide-browser-epoch.test.mjs');
