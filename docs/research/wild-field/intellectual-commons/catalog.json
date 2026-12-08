@@ -1041,6 +1041,14 @@
       "verification": "IDENTITY_NOT_INDEPENDENTLY_REVALIDATED",
       "availability": "EXTERNAL_OR_UNRESOLVED",
       "optional": true
+    },
+    {
+      "id": "https://ideas.repec.org/a/eee/gamebe/v77y2013i1p21-40.html",
+      "title": "Barelli and Galanis — indexed abstract",
+      "locator": "https://ideas.repec.org/a/eee/gamebe/v77y2013i1p21-40.html",
+      "verification": "RECOVERED_HISTORICAL_LOCATOR_NOT_REVALIDATED",
+      "availability": "EXTERNAL_OR_UNRESOLVED",
+      "optional": true
     }
   ],
   "occurrences": [
@@ -3570,6 +3578,171 @@
       "claimCeiling": "CROSSWALK_NOT_EQUIVALENCE",
       "sourceId": "arxiv:2610.27602",
       "recordedTitle": "Resolving Nonlocal State Reduction via Induced Coherence in Frequency-Comb Biphoton Sources"
+    },
+    {
+      "id": "AUDIT-LEX-E01",
+      "sourceId": "doi:10.1016/j.geb.2012.08.012",
+      "constellation": 9,
+      "kind": "RECOVERED_HISTORICAL_OCCURRENCE",
+      "recordedTitle": "Barelli and Galanis — admissibility and event rationality",
+      "claimCeiling": "Admissibility/tie breaking, no PRCS-A identity",
+      "originArtifact": "Mathematical_Audit_Research_Lexicon_2026-10-21.json",
+      "originSha256": "84b81e3ff2b91dbe048c0624bac4f029b0453a443ad08a412c0511614139bbae",
+      "sourceKey": "E01"
+    },
+    {
+      "id": "AUDIT-LEX-E02",
+      "sourceId": "https://ideas.repec.org/a/eee/gamebe/v77y2013i1p21-40.html",
+      "constellation": 9,
+      "kind": "RECOVERED_HISTORICAL_OCCURRENCE",
+      "recordedTitle": "Barelli and Galanis — indexed abstract",
+      "claimCeiling": "Alias candidate E01; abstract only",
+      "originArtifact": "Mathematical_Audit_Research_Lexicon_2026-10-21.json",
+      "originSha256": "84b81e3ff2b91dbe048c0624bac4f029b0453a443ad08a412c0511614139bbae",
+      "sourceKey": "E02"
+    },
+    {
+      "id": "AUDIT-LEX-E03",
+      "sourceId": "https://www.dukeupress.edu/touching-feeling",
+      "constellation": 9,
+      "kind": "RECOVERED_HISTORICAL_OCCURRENCE",
+      "recordedTitle": "Sedgwick — Touching Feeling",
+      "claimCeiling": "Interpretive relation, not mathematical equivalence",
+      "originArtifact": "Mathematical_Audit_Research_Lexicon_2026-10-21.json",
+      "originSha256": "84b81e3ff2b91dbe048c0624bac4f029b0453a443ad08a412c0511614139bbae",
+      "sourceKey": "E03"
+    },
+    {
+      "id": "AUDIT-LEX-E04",
+      "sourceId": "https://mitpress.mit.edu/9780262720342/the-information-bomb/",
+      "constellation": 9,
+      "kind": "RECOVERED_HISTORICAL_OCCURRENCE",
+      "recordedTitle": "Virilio — The Information Bomb",
+      "claimCeiling": "Acceleration/accident analogy",
+      "originArtifact": "Mathematical_Audit_Research_Lexicon_2026-10-21.json",
+      "originSha256": "84b81e3ff2b91dbe048c0624bac4f029b0453a443ad08a412c0511614139bbae",
+      "sourceKey": "E04"
+    },
+    {
+      "id": "AUDIT-LEX-E05",
+      "sourceId": "doi:10.1103/physrevlett.133.083405",
+      "constellation": 9,
+      "kind": "RECOVERED_HISTORICAL_OCCURRENCE",
+      "recordedTitle": "Phasonic control study — exact title pending",
+      "claimCeiling": "Physical quasicrystal scope",
+      "originArtifact": "Mathematical_Audit_Research_Lexicon_2026-10-21.json",
+      "originSha256": "84b81e3ff2b91dbe048c0624bac4f029b0453a443ad08a412c0511614139bbae",
+      "sourceKey": "E05"
+    },
+    {
+      "id": "AUDIT-LEX-E06",
+      "sourceId": "doi:10.1126/science.adw7751",
+      "constellation": 9,
+      "kind": "RECOVERED_HISTORICAL_OCCURRENCE",
+      "recordedTitle": "Moiré phason microscopy study",
+      "claimCeiling": "Microscopy; no TD613 physical proof",
+      "originArtifact": "Mathematical_Audit_Research_Lexicon_2026-10-21.json",
+      "originSha256": "84b81e3ff2b91dbe048c0624bac4f029b0453a443ad08a412c0511614139bbae",
+      "sourceKey": "E06"
+    },
+    {
+      "id": "AUDIT-LEX-E07",
+      "sourceId": "doi:10.1137/25m1725644",
+      "constellation": 9,
+      "kind": "RECOVERED_HISTORICAL_OCCURRENCE",
+      "recordedTitle": "Inverse design of quasiperiodic patterns",
+      "claimCeiling": "Inverse design scope",
+      "originArtifact": "Mathematical_Audit_Research_Lexicon_2026-10-21.json",
+      "originSha256": "84b81e3ff2b91dbe048c0624bac4f029b0453a443ad08a412c0511614139bbae",
+      "sourceKey": "E07"
+    },
+    {
+      "id": "AUDIT-LEX-E08",
+      "sourceId": "https://aclanthology.org/2026.findings-acl.2089/",
+      "constellation": 9,
+      "kind": "RECOVERED_HISTORICAL_OCCURRENCE",
+      "recordedTitle": "EntroBench",
+      "claimCeiling": "Provenance deformation; verify scope",
+      "originArtifact": "Mathematical_Audit_Research_Lexicon_2026-10-21.json",
+      "originSha256": "84b81e3ff2b91dbe048c0624bac4f029b0453a443ad08a412c0511614139bbae",
+      "sourceKey": "E08"
+    },
+    {
+      "id": "AUDIT-LEX-E09",
+      "sourceId": "https://aclanthology.org/2026.acl-long.573/",
+      "constellation": 9,
+      "kind": "RECOVERED_HISTORICAL_OCCURRENCE",
+      "recordedTitle": "AgentMark",
+      "claimCeiling": "Not evidence of private session origin",
+      "originArtifact": "Mathematical_Audit_Research_Lexicon_2026-10-21.json",
+      "originSha256": "84b81e3ff2b91dbe048c0624bac4f029b0453a443ad08a412c0511614139bbae",
+      "sourceKey": "E09"
+    },
+    {
+      "id": "AUDIT-LEX-E10",
+      "sourceId": "https://aclanthology.org/2026.findings-acl.990/",
+      "constellation": 9,
+      "kind": "RECOVERED_HISTORICAL_OCCURRENCE",
+      "recordedTitle": "TTP-Detect",
+      "claimCeiling": "Watermark under assumptions",
+      "originArtifact": "Mathematical_Audit_Research_Lexicon_2026-10-21.json",
+      "originSha256": "84b81e3ff2b91dbe048c0624bac4f029b0453a443ad08a412c0511614139bbae",
+      "sourceKey": "E10"
+    },
+    {
+      "id": "AUDIT-LEX-E11",
+      "sourceId": "arxiv:2605.23820",
+      "constellation": 9,
+      "kind": "RECOVERED_HISTORICAL_OCCURRENCE",
+      "recordedTitle": "Inferential privacy leakage",
+      "claimCeiling": "Cohort limitations",
+      "originArtifact": "Mathematical_Audit_Research_Lexicon_2026-10-21.json",
+      "originSha256": "84b81e3ff2b91dbe048c0624bac4f029b0453a443ad08a412c0511614139bbae",
+      "sourceKey": "E11"
+    },
+    {
+      "id": "AUDIT-LEX-E12",
+      "sourceId": "arxiv:2602.23079",
+      "constellation": 9,
+      "kind": "RECOVERED_HISTORICAL_OCCURRENCE",
+      "recordedTitle": "Stylometry-assisted deanonymization",
+      "claimCeiling": "Defined evaluation scope",
+      "originArtifact": "Mathematical_Audit_Research_Lexicon_2026-10-21.json",
+      "originSha256": "84b81e3ff2b91dbe048c0624bac4f029b0453a443ad08a412c0511614139bbae",
+      "sourceKey": "E12"
+    },
+    {
+      "id": "AUDIT-LEX-E13",
+      "sourceId": "https://www.ndss-symposium.org/wp-content/uploads/2026-f258-paper.pdf",
+      "constellation": 9,
+      "kind": "RECOVERED_HISTORICAL_OCCURRENCE",
+      "recordedTitle": "Shadow in the Cache",
+      "claimCeiling": "Specified threat model; no inference of actual proprietary backend",
+      "originArtifact": "Mathematical_Audit_Research_Lexicon_2026-10-21.json",
+      "originSha256": "84b81e3ff2b91dbe048c0624bac4f029b0453a443ad08a412c0511614139bbae",
+      "sourceKey": "E13"
+    },
+    {
+      "id": "AUDIT-LEX-E14",
+      "sourceId": "doi:10.1257/jep.30.4.151",
+      "constellation": 9,
+      "kind": "RECOVERED_HISTORICAL_OCCURRENCE",
+      "recordedTitle": "Learning-in-games reference",
+      "claimCeiling": "Learning speed neighboring relation",
+      "originArtifact": "Mathematical_Audit_Research_Lexicon_2026-10-21.json",
+      "originSha256": "84b81e3ff2b91dbe048c0624bac4f029b0453a443ad08a412c0511614139bbae",
+      "sourceKey": "E14"
+    },
+    {
+      "id": "AUDIT-LEX-E15",
+      "sourceId": "doi:10.1016/j.mtcomm.2026.116398",
+      "constellation": 9,
+      "kind": "RECOVERED_HISTORICAL_OCCURRENCE",
+      "recordedTitle": "Icosahedral and decagonal quasicrystals review",
+      "claimCeiling": "Secondary review; no retrospective validation",
+      "originArtifact": "Mathematical_Audit_Research_Lexicon_2026-10-21.json",
+      "originSha256": "84b81e3ff2b91dbe048c0624bac4f029b0453a443ad08a412c0511614139bbae",
+      "sourceKey": "E15"
     }
   ],
   "collections": [
