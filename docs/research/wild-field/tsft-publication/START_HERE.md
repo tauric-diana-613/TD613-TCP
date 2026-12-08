@@ -23,3 +23,6 @@ The first exact-head release-contract execution (run 47967551532) exposed a Pyth
 
 ### Routing integrity successor
 CI run 47969275801 exposed the Giving baseline projection's intentional rejection of any unadmitted Vercel rewrite. The successor checks the four exact TSFT/discovery rewrites, their uniqueness and position before both fallbacks, then removes only those verified entries from the historical Giving projection. The original baseline SHA remains unchanged. No unrelated Vercel changes are admitted. No deployment authority is created.
+
+### Clean-tree witness successor
+Run 47969671408 passed the repaired release-contract stage, then the existing exact-head Dollhouse browser witness rejected an untracked scripts/__pycache__/ directory created by the TSFT Python test's importlib loader. The TSFT test now disables bytecode writes before importing the validator, asserts its cache state is unchanged, and the Node release test invokes Python with -B. No Git ignore rules, cleanup masking, witness requirements, routing authorization, or deployment locks are changed. Direct local test execution also preserves the checkout; existing unrelated dirty state remains subject to the normal witness guard.

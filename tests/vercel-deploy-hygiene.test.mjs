@@ -228,7 +228,8 @@ console.log(`vercel-deploy-hygiene.test.mjs passed with ${deployedApiFiles.lengt
   const { execFileSync: runTsftValidator } = await import('node:child_process');
   const python = process.env.PYTHON || (process.platform === 'win32' ? 'py' : 'python3');
   const args = !process.env.PYTHON && process.platform === 'win32' ? ['-3'] : [];
-  runTsftValidator(python, [...args, 'tests/tsft-publication.test.py'], { stdio: 'inherit' });
+  // -B is defense in depth: no untracked bytecode before the exact-head witness.
+  runTsftValidator(python, [...args, '-B', 'tests/tsft-publication.test.py'], { stdio: 'inherit' });
 }
 
 // The universal browser reset and Flight glyph contract run in both PR CI and #405's release-critical checks.

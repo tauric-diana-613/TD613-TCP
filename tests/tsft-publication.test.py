@@ -1,7 +1,17 @@
+import sys
+# This suite precedes a clean-tree browser witness. Never write source-tree
+# bytecode, including when invoked directly without the CI runner's -B flag.
+sys.dont_write_bytecode = True
 import hashlib, importlib.util, io, json, tempfile, unittest, zipfile
 from pathlib import Path
-SPEC=importlib.util.spec_from_file_location("tsft",Path(__file__).resolve().parents[1]/"scripts"/"prepare-tsft-publication.py")
+SOURCE = Path(__file__).resolve().parents[1]/"scripts"/"prepare-tsft-publication.py"
+CACHE = Path(importlib.util.cache_from_source(str(SOURCE)))
+def cache_state():
+    return (CACHE.stat().st_mtime_ns, CACHE.stat().st_size) if CACHE.exists() else None
+CACHE_BEFORE = cache_state()
+SPEC=importlib.util.spec_from_file_location("tsft",SOURCE)
 M=importlib.util.module_from_spec(SPEC); SPEC.loader.exec_module(M)
+CACHE_AFTER = cache_state()
 def zip_bytes(extra=None):
     b=io.BytesIO()
     with zipfile.ZipFile(b,"w") as z:
@@ -18,6 +28,8 @@ def fixture(root,extra=None):
     m={"title":"The Same Floor Twice","canonical_path":M.ROUTE,"edition":"v3.0.0","source_edition_sha256":source,"artifacts":{"hosted_html":entry("index.html",host,M.ROUTE),"companion_zip":dict(entry(name,z,M.ROUTE+name),entries=len(M.REQUIRED)+len(extra or []))}}
     (root/"manifest.json").write_text(json.dumps(m))
 class Publication(unittest.TestCase):
+    def test_validator_import_preserves_bytecode_cache_state(self):
+        self.assertEqual(CACHE_AFTER,CACHE_BEFORE, "validator import must not create or rewrite repository bytecode")
     def test_validated_candidate_not_accepted(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d);fixture(root);r,_,_=M.validate(root)
