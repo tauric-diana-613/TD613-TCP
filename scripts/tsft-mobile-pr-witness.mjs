@@ -61,18 +61,32 @@ for(const [engine,type] of [['chromium',chromium]]) {
       const controls=page.locator('[data-act="mobileControls"]');
       const readStatus=()=>page.evaluate(()=>window.__THE_SAME_FLOOR_TWICE__.getActiveRoomView().getRoomStatus());
       const beforeOpen=await readStatus();
-      check(beforeOpen.performance?.gpu?.preserveDrawingBuffer===true,engine+' mobile optical drawing buffer retention inactive');
+      check(!!beforeOpen.performance?.gpu,engine+' optical renderer unavailable');
       await controls.tap();check(await controls.getAttribute('aria-expanded')==='true',engine+' controls failed to open');
+      await page.waitForFunction(before=>{
+       const view=window.__THE_SAME_FLOOR_TWICE__.getActiveRoomView().getRoomStatus();
+       const stage=document.querySelector('[data-el="loomCanvas"]').getBoundingClientRect();
+       return view.performance.paints>before && Math.abs(view.viewport.height-stage.height)<=1;
+      },beforeOpen.performance.paints,{timeout:10000});
+      const geometry=await page.evaluate(()=>{
+       const rect=sel=>{const r=document.querySelector(sel).getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,bottom:r.bottom};};
+       const stage=rect('[data-el="loomCanvas"]'),gl=rect('[data-el="glCanvas"]'),dock=rect('.foundry-dock'),button=rect('[data-act="mobileControls"]');
+       return {stage,gl,dock,button,hit:document.elementFromPoint(stage.x+stage.w/2,stage.y+stage.h/3)?.getAttribute('data-el')};
+      });
+      continuity.push({label:'Room III expanded geometry',...geometry});
+      check(geometry.stage.h>=180&&geometry.stage.bottom<=geometry.button.y&&geometry.button.bottom<=geometry.dock.y,engine+' expanded console overlaps stage');
+      check(['x','y','w','h'].every(k=>Math.abs(geometry.stage[k]-geometry.gl[k])<=1)&&geometry.hit==='loomCanvas',engine+' optical and touch layer geometry diverged');
       const openCapture=await page.screenshot({path:output+'/'+engine+'-'+width+'x'+height+'-room-3-controls.png',timeout:20000});
       await inspectOpticalFrame(page,openCapture,'Room III expanded');
       const dock=page.locator('.foundry-dock');
       await dock.evaluate(el=>{el.scrollTop=el.scrollHeight;});
-      const reachable=await controls.evaluate(el=>{const r=el.getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===el;});
+      const reachable=await controls.evaluate(el=>{const r=el.getBoundingClientRect();return !el.closest('.foundry-dock')&&document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===el;});
       check(reachable,engine+' close control unreachable after console scroll');
       await controls.tap();
       check(await controls.getAttribute('aria-expanded')==='false',engine+' controls failed to close');
       await page.waitForTimeout(650);
       const afterClose=await readStatus();
+      check(Math.abs(afterClose.viewport.height-beforeOpen.viewport.height)<=1,engine+' closed stage did not regain original size');
       check(afterClose.physicsFinite&&afterClose.performance.paints>beforeOpen.performance.paints,engine+' Room III frame progression failed across controls');
       continuity.push({label:'Room III controls transition',before:beforeOpen.performance,after:afterClose.performance});
       if(engine==='chromium'){
@@ -83,8 +97,11 @@ for(const [engine,type] of [['chromium',chromium]]) {
        await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});
        const held=await status();
        check(!!held.activeDragPin||held.activeJointId==='sternum',engine+' '+width+' manikin touch failed to acquire anatomical anchor');
-       await session.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+18,y:y-12,id:1}]});
-       await page.waitForTimeout(120);
+       for(let n=1;n<=8;n++){
+        await session.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+18*Math.sin(n*.55),y:y-12*Math.sin(n*.4),id:1}]});
+        await page.waitForTimeout(100);
+       }
+       const during=await status();check(during.physicsFinite&&!!during.activeDragPin&&during.performance.paints>held.performance.paints,engine+' sustained drag interrupted rendering or lost its pin');
        await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
        const after=await status();check(!after.activeDragPin&&after.physicsFinite,engine+' '+width+' manikin touch release invalid');
        await page.waitForTimeout(650);

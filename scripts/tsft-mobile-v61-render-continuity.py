@@ -21,20 +21,45 @@ def main():
         with zipfile.ZipFile(PUB/ZIP) as z: z.extractall(w)
         old=node(w)
         assert old["companion_zip_sha256"]==BASE and old["hosted_html_sha256"]==sha(PUB/"index.html")
-        renderer=w/"src/app/body-of-light/webgl-manikin.mjs"
-        swap(renderer,"function createWebGLManikinRenderer(canvas) {","function createWebGLManikinRenderer(canvas, {preserveDrawingBuffer=false} = {}) {")
-        swap(renderer,"preserveDrawingBuffer: false });","preserveDrawingBuffer });")
-        swap(renderer,"getDiagnostics:()=>({submitted,fieldPasses,","getDiagnostics:()=>({preserveDrawingBuffer:gl.getContextAttributes()?.preserveDrawingBuffer===true,submitted,fieldPasses,")
         room=w/"src/rooms/room-tawanna-amari.mjs"
-        swap(room,"    glPipe = createWebGLManikinRenderer(els.glCanvas);","    const mobileContext=()=>({preserveDrawingBuffer:window.matchMedia('(max-width:820px)').matches});\n    glPipe = createWebGLManikinRenderer(els.glCanvas,mobileContext());")
-        swap(room,"glPipe=createWebGLManikinRenderer(els.glCanvas);cachedMeshPose","glPipe=createWebGLManikinRenderer(els.glCanvas,mobileContext());cachedMeshPose")
-        swap(room,"      mobileControls.textContent=open?'Close controls ⌄':'Controls ⌃';","      mobileControls.textContent=open?'Close controls ⌄':'Controls ⌃';\n      // Keep the last submitted optical frame during DOM recomposition and request the next coordinated paint.\n      paintDirty=true;\n      paintFrame(controller.state.clock.snapshot());")
+        # The mobile toggle is a separate fixed control, outside the scroll container.
+        # Desktop retains the original dock and the button remains display:none.
+        swap(room,'      <div class="foundry-dock" aria-label="Room III instrument controls">\n        <button type="button" class="pill tsft-mobile-controls" data-act="mobileControls" aria-expanded="false">Controls ⌃</button>', '      <button type="button" class="pill tsft-mobile-controls" data-act="mobileControls" aria-expanded="false" aria-controls="tsft-foundry-console">Controls ⌃</button>\n      <div id="tsft-foundry-console" class="foundry-dock" aria-label="Room III instrument controls">')
+        swap(room,"      mobileControls.textContent=open?'Close controls ⌄':'Controls ⌃';","      mobileControls.textContent=open?'Close controls ⌄':'Controls ⌃';\n      // Both canvas layers must adopt the same newly reserved stage before the next coordinated paint.\n      overlayObs?.syncNow();glObs?.syncNow();syncRect();paintDirty=true;\n      paintFrame(controller.state.clock.snapshot());")
         css=w/"src/styles/exhibition.css"
         with css.open("a",encoding="utf-8") as f:f.write("""
-/* TSFT V6.1 mobile console continuity; no desktop changes. */
+/* V6.1 Room III: reserve the stage and isolate the mobile scroll console.
+   Avoid a fixed scrolling layer overlapping the optical canvas. */
 @media(max-width:820px){
-  .foundry-room .foundry-dock {transform:none;max-width:calc(100vw - 16px);}
-  .foundry-room[data-mobile-controls="open"] .tsft-mobile-controls {position:sticky;top:0;z-index:3;align-self:start;}
+  .foundry-room {
+    --tsft-console-bottom:max(8px,env(safe-area-inset-bottom));
+    --tsft-console-height:max(100px,min(38dvh,320px,calc(100dvh - var(--tsft-stage-top,165px) - 246px)));
+    --tsft-console-bar:48px;
+  }
+  .foundry-room .foundry-dock {
+    transform:none;max-width:none;right:116px;bottom:var(--tsft-console-bottom);
+    grid-template-columns:minmax(0,1fr);
+  }
+  .foundry-room .foundry-dock .foundry-material-bank {grid-column:1/-1;}
+  .foundry-room .tsft-mobile-controls {
+    position:fixed;right:8px;bottom:var(--tsft-console-bottom);z-index:34;
+    width:100px;min-height:44px;box-sizing:border-box;touch-action:manipulation;
+  }
+  .foundry-room[data-mobile-controls="open"] {
+    --tsft-stage-bottom:calc(var(--tsft-console-height) + var(--tsft-console-bar) + var(--tsft-console-bottom) + 6px);
+  }
+  .foundry-room[data-mobile-controls="open"] .foundry-dock {
+    left:8px;right:8px;bottom:var(--tsft-console-bottom);height:var(--tsft-console-height);
+    max-height:none;display:flex;flex-direction:column;align-items:stretch;
+    overflow-y:auto;overflow-x:hidden;isolation:isolate;contain:paint;
+  }
+  .foundry-room[data-mobile-controls="open"] .foundry-dock > * {
+    flex:0 0 auto;position:static;max-width:100%;width:100%;box-sizing:border-box;
+  }
+  .foundry-room[data-mobile-controls="open"] .tsft-mobile-controls {
+    bottom:calc(var(--tsft-console-bottom) + var(--tsft-console-height) + 4px);
+  }
+  .foundry-room[data-mobile-controls="open"] .foundry-shuffle {bottom:calc(var(--tsft-stage-bottom) + 8px);}
   .foundry-room .fullbleed-gl-under {pointer-events:none;}
 }
 """)
@@ -59,6 +84,6 @@ def main():
             if target.name=="llms.txt":s=s.replace(str(old_size)+" bytes",str(before["artifacts"]["companion_zip"]["bytes"])+" bytes")
             target.write_text(s)
         note=ROOT/"docs/research/wild-field/tsft-publication/START_HERE.md"
-        note.write_text("# V6.1 mobile rendering continuity candidate\n\nMobile Room III retains its last optical drawing buffer across console recomposition, preserves the desktop context policy, and keeps the close control reachable. Physical iPhone acceptance remains held.\n\nExact source "+after["source_edition_sha256"]+"; hosted "+new["hosted_html_sha256"]+"; companion "+new["companion_zip_sha256"]+"; offline "+new["offline_html_sha256"]+".\n\n---\n\n"+note.read_text())
+        note.write_text("# V6.1 mobile rendering continuity candidate\n\nMobile Room III reserves non-overlapping canvas and scroll-console regions, preserves the existing renderer context policy, and keeps the independent close control reachable. Physical iPhone acceptance remains held.\n\nExact source "+after["source_edition_sha256"]+"; hosted "+new["hosted_html_sha256"]+"; companion "+new["companion_zip_sha256"]+"; offline "+new["offline_html_sha256"]+".\n\n---\n\n"+note.read_text())
         print(json.dumps(new,indent=2))
 if __name__=="__main__":main()
