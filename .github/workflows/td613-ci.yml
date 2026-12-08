@@ -1741,7 +1741,7 @@ jobs:
 
   tsft_mobile_pr_witness:
     name: TSFT V6.1 mobile candidate and PR-only screenshot witness
-    if: github.event_name == 'pull_request' && (github.head_ref == 'research/tsft-v61-mobile-rehabilitation-20261208' || github.head_ref == 'research/tsft-v61-mobile-header-20261208' || github.head_ref == 'research/tsft-v61-living-typography-20261208') && github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event_name == 'pull_request' && (github.head_ref == 'research/tsft-v61-mobile-rehabilitation-20261208' || github.head_ref == 'research/tsft-v61-mobile-header-20261208' || (github.head_ref == 'research/tsft-v61-living-typography-20261208' || github.head_ref == 'research/tsft-v61-prismatic-typography-20261208')) && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -1775,11 +1775,25 @@ jobs:
           TSFT_MOBILE_BROWSER_CHANNEL: chrome
         run: node scripts/tsft-mobile-pr-witness.mjs
       - name: Exercise restored living title on desktop and mobile
-        if: github.head_ref == 'research/tsft-v61-living-typography-20261208'
+        if: (github.head_ref == 'research/tsft-v61-living-typography-20261208' || github.head_ref == 'research/tsft-v61-prismatic-typography-20261208')
         timeout-minutes: 3
         env:
           TSFT_MOBILE_BROWSER_CHANNEL: chrome
         run: node scripts/tsft-v61-typography-witness.mjs
+      - name: Retrieve exact deployed comparison source
+        if: github.head_ref == 'research/tsft-v61-prismatic-typography-20261208'
+        uses: actions/checkout@v4
+        with:
+          ref: d63a05e8e987b0c2fa17bd4085a92d38e0b7d442
+          path: .tsft-perf-baseline
+          sparse-checkout: app/wild-field/the-same-floor-twice/index.html
+          sparse-checkout-cone-mode: false
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Compare active Room I and III frame pacing to deployed source
+        if: github.head_ref == 'research/tsft-v61-prismatic-typography-20261208'
+        timeout-minutes: 4
+        run: node scripts/tsft-v61-typography-performance.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -1,3 +1,11 @@
+# V6.1 prismatic typography continuity candidate
+
+Stable variable-font metrics with phasonic composited glyph deformation, ambient prismatic under-gleams distinguished from actual boundary-flip scars, and immediate motion lock. Exact origin/return vertical baseline and mobile repairs preserved. Human visual acceptance remains separate.
+
+Exact source 2de5c248fba41a5cd5433d28ef99e65c9f9efed2eb72054c54c8882ee0c4629c; hosted 2c69999aa790e66e189ab53c24f537e74d682570c39f0d3550cc0fe9bc0b6504; companion af704e580b40a330c235945a78cdf417c199b74b3d02e148800629f6705f92c8; offline e63cf8b5d5343f3604410e53db34af225e26bbb0a63fc9eeefa29ef3fb367d43.
+
+---
+
 # V6.1 living typography restitution candidate
 
 Restores original ambient phasonic variable-font weight/tracking at bounded 12 Hz and original CSS transitions. Exact origin/return baseline, real flip scars, Rest/reduced motion, mobile header and reset remain preserved. Human visual acceptance remains separate.
