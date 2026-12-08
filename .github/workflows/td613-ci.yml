@@ -1739,44 +1739,6 @@ jobs:
           retention-days: 3
           if-no-files-found: error
 
-  tsft_candidate_export:
-    name: TSFT read-only candidate artifact export
-    if: github.event_name == 'pull_request' && github.head_ref == 'research/tsft-v61-original-typography-20261208' && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Build candidate in ephemeral checkout only
-        run: |
-          set -euo pipefail
-          python -B scripts/tsft-v61-split-cadence.py
-          python -B tests/tsft-publication.test.py
-      - name: Emit exact candidate transfer records
-        run: |
-          python - <<'PY'
-          import base64, hashlib
-          from pathlib import Path
-          root=Path('app/wild-field/the-same-floor-twice')
-          files=[root/'index.html',root/'The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip',root/'manifest.json',root/'The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip.sha256',root/'llms.txt',Path('tests/tsft-publication.test.py'),Path('docs/research/wild-field/tsft-publication/START_HERE.md')]
-          for n,p in enumerate(files):
-              data=p.read_bytes()
-              encoded=base64.b64encode(data).decode('ascii')
-              print(f'TSFT_META|{n}|{p}|{len(encoded)}|{hashlib.sha256(data).hexdigest()}',flush=True)
-              for offset in range(0,len(encoded),12000):
-                  print(f'TSFT_CHUNK|{n}|{offset}|{encoded[offset:offset+12000]}',flush=True)
-          PY
-
   tsft_mobile_pr_witness:
     name: TSFT V6.1 mobile candidate and PR-only screenshot witness
     if: github.event_name == 'pull_request' && (github.head_ref == 'research/tsft-v61-mobile-rehabilitation-20261208' || github.head_ref == 'research/tsft-v61-mobile-header-20261208' || (github.head_ref == 'research/tsft-v61-living-typography-20261208' || (github.head_ref == 'research/tsft-v61-prismatic-typography-20261208' || github.head_ref == 'research/tsft-v61-original-typography-20261208'))) && github.event.pull_request.head.repo.full_name == github.repository
