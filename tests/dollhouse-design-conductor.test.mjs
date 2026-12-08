@@ -651,3 +651,6 @@ test('DD-02 keeps legitimate simple, metatheatrical and selectively instrumented
   assert.deepEqual(refused.instrument_selection.refused, [instrument]);
   await assert.rejects(runDollhouseDesignCycle({ seed, instruments: [instrument], refused_instruments: [instrument] }), /conflicts/);
 });
+
+// Territory V: exercise the optional inheritance contract in the existing exact-head suite.
+await import('./wild-field-instrumental-inheritance.test.mjs');
