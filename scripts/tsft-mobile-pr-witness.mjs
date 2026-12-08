@@ -10,8 +10,25 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const url='http://127.0.0.1:'+server.address().port+'/the-same-floor-twice';
 const output='artifacts/tsft-mobile';
 await mkdir(output,{recursive:true});
-const failures=[],results=[];
+const failures=[],results=[],continuity=[];
 const check=(condition,message)=>{if(!condition)failures.push(message);};
+// Sample the actual composed screenshot, not a synthetic renderer readback.
+// Three exposed strips reject the previously observed opaque-black upper stage.
+async function inspectOpticalFrame(page,buffer,label){
+ const strips=await page.evaluate(async base64=>{
+  const img=new Image();img.src='data:image/png;base64,'+base64;await img.decode();
+  const canvas=document.createElement('canvas');canvas.width=img.width;canvas.height=img.height;
+  const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0);
+  return [[.23,.32],[.32,.41],[.41,.48]].map(([a,b])=>{
+   const x=Math.floor(img.width*.1),y=Math.floor(img.height*a),w=Math.floor(img.width*.8),h=Math.floor(img.height*(b-a));
+   const d=ctx.getImageData(x,y,w,h).data;let visible=0;
+   for(let i=0;i<d.length;i+=4)if(Math.max(d[i],d[i+1],d[i+2])>18)visible++;
+   return visible/(d.length/4);
+  });
+ },buffer.toString('base64'));
+ continuity.push({label,strips});
+ check(strips.every(v=>v>=.35),label+' optical layer blackout: '+strips.join(','));
+}
 // Targeted PR witness: one mobile viewport, five screenshots, seven room checks.
 const channel=process.env.TSFT_MOBILE_BROWSER_CHANNEL;
 for(const [engine,type] of [['chromium',chromium]]) {
@@ -36,12 +53,28 @@ for(const [engine,type] of [['chromium',chromium]]) {
      check(!info.overflow,engine+' '+width+' room '+(i+1)+' horizontal overflow');
      if([0,2,3].includes(i)){check(info.canvas?.touch==='none',engine+' '+width+' room '+(i+1)+' touch ownership');check(info.canvas?.h>=180&&info.canvas?.center,engine+' '+width+' room '+(i+1)+' stage too small or blocked');}
      if(i===0)check(!info.rose,engine+' '+width+' mobile rose visible');
-     if([0,2,3].includes(i))await page.screenshot({path:output+'/'+engine+'-'+width+'x'+height+'-room-'+(i+1)+'.png',timeout:20000});
+     if([0,2,3].includes(i)){
+      const capture=await page.screenshot({path:output+'/'+engine+'-'+width+'x'+height+'-room-'+(i+1)+'.png',timeout:20000});
+      if(i===2)await inspectOpticalFrame(page,capture,'Room III closed');
+     }
      if(i===2){
       const controls=page.locator('[data-act="mobileControls"]');
+      const readStatus=()=>page.evaluate(()=>window.__THE_SAME_FLOOR_TWICE__.getActiveRoomView().getRoomStatus());
+      const beforeOpen=await readStatus();
+      check(beforeOpen.performance?.gpu?.preserveDrawingBuffer===true,engine+' mobile optical drawing buffer retention inactive');
       await controls.tap();check(await controls.getAttribute('aria-expanded')==='true',engine+' controls failed to open');
-      await page.screenshot({path:output+'/'+engine+'-'+width+'x'+height+'-room-3-controls.png'});
+      const openCapture=await page.screenshot({path:output+'/'+engine+'-'+width+'x'+height+'-room-3-controls.png',timeout:20000});
+      await inspectOpticalFrame(page,openCapture,'Room III expanded');
+      const dock=page.locator('.foundry-dock');
+      await dock.evaluate(el=>{el.scrollTop=el.scrollHeight;});
+      const reachable=await controls.evaluate(el=>{const r=el.getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===el;});
+      check(reachable,engine+' close control unreachable after console scroll');
       await controls.tap();
+      check(await controls.getAttribute('aria-expanded')==='false',engine+' controls failed to close');
+      await page.waitForTimeout(650);
+      const afterClose=await readStatus();
+      check(afterClose.physicsFinite&&afterClose.performance.paints>beforeOpen.performance.paints,engine+' Room III frame progression failed across controls');
+      continuity.push({label:'Room III controls transition',before:beforeOpen.performance,after:afterClose.performance});
       if(engine==='chromium'){
        const c=page.locator('[data-el="loomCanvas"]'),b=await c.boundingBox();
        const status=()=>page.evaluate(()=>window.__THE_SAME_FLOOR_TWICE__.getActiveRoomView().getRoomStatus());
@@ -54,7 +87,11 @@ for(const [engine,type] of [['chromium',chromium]]) {
        await page.waitForTimeout(120);
        await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
        const after=await status();check(!after.activeDragPin&&after.physicsFinite,engine+' '+width+' manikin touch release invalid');
-       await page.screenshot({path:output+'/'+engine+'-'+width+'x'+height+'-room-3-after-drag.png'});
+       await page.waitForTimeout(650);
+       const settled=await status();
+       check(settled.physicsFinite&&!settled.activeDragPin&&settled.performance.paints>after.performance.paints,engine+' Room III did not continue rendering after drag');
+       const dragCapture=await page.screenshot({path:output+'/'+engine+'-'+width+'x'+height+'-room-3-after-drag.png',timeout:20000});
+       await inspectOpticalFrame(page,dragCapture,'Room III after drag');
       }
      }
      if(i===3){
@@ -83,5 +120,5 @@ for(const [engine,type] of [['chromium',chromium]]) {
  }finally{await browser.close();}
 }
 server.close();
-await writeFile(output+'/receipt.json',JSON.stringify({results,failures,physical_device:false,browser_channel:channel||'bundled-chromium',viewport:{width:390,height:844},screenshot_budget:5,scope:'rooms I, III, IV visual; all seven room overflow and targeted touch assertions'},null,2));
+await writeFile(output+'/receipt.json',JSON.stringify({results,failures,continuity,physical_device:false,browser_channel:channel||'bundled-chromium',viewport:{width:390,height:844},screenshot_budget:5,scope:'rooms I, III, IV visual; all seven room overflow and targeted touch assertions'},null,2));
 assert.equal(failures.length,0,failures.join('\n'));

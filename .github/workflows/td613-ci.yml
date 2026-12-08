@@ -1762,7 +1762,27 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = '${{ github.event.pull_request.head.sha }}'
+          python -B scripts/tsft-mobile-v61-render-continuity.py
           python -B tests/tsft-publication.test.py
+      - name: Return rebuilt source-bound candidate for connector commit
+        run: |
+          python - <<'PY'
+          import base64,hashlib,pathlib
+          paths=[
+            "app/wild-field/the-same-floor-twice/index.html",
+            "app/wild-field/the-same-floor-twice/manifest.json",
+            "app/wild-field/the-same-floor-twice/llms.txt",
+            "app/wild-field/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip",
+            "app/wild-field/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip.sha256",
+            "tests/tsft-publication.test.py",
+            "docs/research/wild-field/tsft-publication/START_HERE.md",
+          ]
+          for i,p in enumerate(paths):
+              raw=pathlib.Path(p).read_bytes()
+              enc=base64.b64encode(raw).decode()
+              print(f"TSFT_RETURN_META {i} {len(raw)} {hashlib.sha256(raw).hexdigest()} {len(enc)}",flush=True)
+              for n in range(0,len(enc),12000):print(f"TSFT_RETURN_CHUNK {i} {n//12000} {enc[n:n+12000]}",flush=True)
+          PY
       - name: Prepare preinstalled Chrome mobile witness
         timeout-minutes: 3
         run: |
