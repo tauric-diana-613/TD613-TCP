@@ -1,5 +1,19 @@
 # The Same Floor Twice — V6.1 (machine edition v6.1.0)
 
+CANDIDATE_UNPUBLISHED. Technical presentation revision, same public and machine edition identifier, distinguished by exact source and artifact digests. Seven room subtitles identify implemented mathematical or computational operations. No overarching subtitle; navigation tooltips contain room titles only. The numerical regression comparison omits development attribution without altering antecedent custody. All V6.1 interaction and rendering features retained. Predecessor 4643152d4b8297659f10e8a6b09dc5b8ed012580 passed consolidated CI run 48028488408; successor CI must independently qualify.
+
+- Source SHA-256: d7b1aed0a9a4b37f2de2841a8fa7aa30cff2f7ffc5d28fe1b54fd44bb9647e71
+- Standalone SHA-256: 70461da283408b2794427ecd54d35b4cf8d54efe5c0eedb1fe06cf4b2aac21cb; 1743178 bytes.
+- Hosted SHA-256: 206bcc6d1804e3d4609e451884192d1c1a557c607509b3d093a5f6a9bd52aab0; 1743517 bytes.
+- Companion SHA-256: 0a825ef5906c38b0e2675dbeecd8b285c9d65ecbc495f6048328673c8a6bb93e; 1304602 bytes, 147 entries.
+- Six local computational verifiers PASS; Chromium document injection all seven room mounts, exact subtitle/tooltip assertions and no page errors PASS. Full WebGL2, physical GPU, hosted live route and human experiential witness remain separate. No merge, deployment or Issue #405 gesture.
+
+---
+
+## Historical predecessor record
+
+# The Same Floor Twice — V6.1 (machine edition v6.1.0)
+
 CANDIDATE_UNPUBLISHED. Exact human acceptance and production deployment remain separate. Existing PR #1828, no Issue #405 gesture.
 
 Room III retains Aether, four materials, optical-only curated background shuffle and historical dynamics estate. The separate Silver Hold button is retired at operator direction; existing Rest/Still remains. The jewel is borderless, larger and brighter with phasonic light. Six inactive room tabs have independently randomized phases and non-harmonic durations, with soft overlapping fade pulses and reduced-motion accommodation. Room VII retains text-only pause/play and Still Floor continuity; no unrelated rooms redesigned.

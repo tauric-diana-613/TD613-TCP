@@ -1,8 +1,8 @@
 # The Same Floor Twice (v6.1.0) — Wild Field Publication Candidate
 
-- Hosted interactive exhibition: `/wild-field/the-same-floor-twice/` (`index.html`, SHA-256: `e7cf36ed07f23ff39615580d86ed7dcc7f1ddac5be0d4fb3a66f4f73ac879ec4`)
-- Source edition identity (`source_edition_sha256`): `5efab6d0e1e3652a2560d1bf376d3ba3bcc7323f24a35fecefd0b923a95231ef`
-- Companion ZIP archive: `/wild-field/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip` (1304544 bytes, SHA-256: `b79c36211f2c2963a861efea628d0c3164a4bc1b3c1b8845021fe062f18df083`)
+- Hosted interactive exhibition: `/wild-field/the-same-floor-twice/` (`index.html`, SHA-256: `206bcc6d1804e3d4609e451884192d1c1a557c607509b3d093a5f6a9bd52aab0`)
+- Source edition identity (`source_edition_sha256`): `d7b1aed0a9a4b37f2de2841a8fa7aa30cff2f7ffc5d28fe1b54fd44bb9647e71`
+- Companion ZIP archive: `/wild-field/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip` (1304602 bytes, SHA-256: `0a825ef5906c38b0e2675dbeecd8b285c9d65ecbc495f6048328673c8a6bb93e`)
 - Machine manifest: `/wild-field/the-same-floor-twice/manifest.json`
 - Offline guarantee: `dist/The_Same_Floor_Twice_v6.1.0.html` carries full SIL OFL-1.1 font licenses independently of the ZIP (`window.__TSFT_LICENSES__`).
 - `empirical_credit: 0` · Publication candidate only; upstream deployment remains human-gated via TD613 release governance.

@@ -73,9 +73,9 @@ class Publication(unittest.TestCase):
         manifest=json.loads((pub/"manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["edition"],"v6.1.0")
         self.assertEqual(manifest["status"],"CANDIDATE_UNPUBLISHED")
-        self.assertEqual(report["source_edition_sha256"],"5efab6d0e1e3652a2560d1bf376d3ba3bcc7323f24a35fecefd0b923a95231ef")
-        self.assertEqual(report["hosted_sha256"],"e7cf36ed07f23ff39615580d86ed7dcc7f1ddac5be0d4fb3a66f4f73ac879ec4")
-        self.assertEqual(report["companion_sha256"],"b79c36211f2c2963a861efea628d0c3164a4bc1b3c1b8845021fe062f18df083")
+        self.assertEqual(report["source_edition_sha256"],"d7b1aed0a9a4b37f2de2841a8fa7aa30cff2f7ffc5d28fe1b54fd44bb9647e71")
+        self.assertEqual(report["hosted_sha256"],"206bcc6d1804e3d4609e451884192d1c1a557c607509b3d093a5f6a9bd52aab0")
+        self.assertEqual(report["companion_sha256"],"0a825ef5906c38b0e2675dbeecd8b285c9d65ecbc495f6048328673c8a6bb93e")
         self.assertEqual(report["companion_file"],"The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip")
         self.assertEqual(report["entries"],147)
         self.assertEqual((pub/(report["companion_file"]+".sha256")).read_text(encoding="utf-8"),report["companion_sha256"]+"  "+report["companion_file"]+"\n")
@@ -91,8 +91,8 @@ class Publication(unittest.TestCase):
         report,host,companion=M.validate(pub)
         # Structural validator remains non-executing. This separate, explicit test
         # runs only the reviewed, digest-bound patch edition in a disposable tree.
-        self.assertEqual(report["companion_sha256"],"b79c36211f2c2963a861efea628d0c3164a4bc1b3c1b8845021fe062f18df083")
-        self.assertEqual(report["hosted_sha256"],"e7cf36ed07f23ff39615580d86ed7dcc7f1ddac5be0d4fb3a66f4f73ac879ec4")
+        self.assertEqual(report["companion_sha256"],"0a825ef5906c38b0e2675dbeecd8b285c9d65ecbc495f6048328673c8a6bb93e")
+        self.assertEqual(report["hosted_sha256"],"206bcc6d1804e3d4609e451884192d1c1a557c607509b3d093a5f6a9bd52aab0")
         with tempfile.TemporaryDirectory(prefix="tsft-exact-rebuild-") as temp:
             workspace=Path(temp)
             with zipfile.ZipFile(io.BytesIO(companion)) as z:
@@ -120,6 +120,11 @@ class Publication(unittest.TestCase):
             self.assertNotIn("holdArmed",foundry)
             chrome=(workspace/"src/app/main.mjs").read_text(encoding="utf-8")
             css=(workspace/"src/styles/exhibition.css").read_text(encoding="utf-8")
+            spec=(workspace/"src/app/exhibition-spec.mjs").read_text(encoding="utf-8")
+            for subtitle in ["5D Cut-and-Project · 6D Icosahedral Projection","Exact Z[τ] Acceptance-Window Predicates","Articulated Dynamics · Optical Field Coupling","Tenfold Symmetry · Phasonic Interference","Penrose Patch & Specification Comparison","Exact Rank · Float64 Conditioning","Holonomy Visualization · Ambient Phase Control"]:
+                self.assertIn("subtitle: '"+subtitle+"'",spec)
+            self.assertNotIn("Tawanna + Amari",spec)
+            self.assertNotIn(" — ${room.subtitle}",chrome)
             self.assertIn("--gleam-phase",chrome)
             self.assertIn("--gleam-period",chrome)
             self.assertIn("@keyframes tsft-nav-gleam",css)
@@ -129,7 +134,7 @@ class Publication(unittest.TestCase):
                 result=subprocess.run(["node",script],cwd=workspace,check=True,capture_output=True,text=True,encoding="utf-8",timeout=180)
                 return json.loads(result.stdout)
             result=run_node("build/stage-publication.mjs")
-            self.assertEqual(result["offline_html_sha256"],"2866aaa35740ee4e4eccc51a7eb391e56d324e23f85a73cd92f91fce276ecf9c")
+            self.assertEqual(result["offline_html_sha256"],"70461da283408b2794427ecd54d35b4cf8d54efe5c0eedb1fe06cf4b2aac21cb")
             self.assertEqual(result["hosted_html_sha256"],report["hosted_sha256"])
             self.assertEqual(result["companion_zip_sha256"],report["companion_sha256"])
             rebuilt=workspace/"public-publication-candidate"/M.ROUTE.strip("/")
