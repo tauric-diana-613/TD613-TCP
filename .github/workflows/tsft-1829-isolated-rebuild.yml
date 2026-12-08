@@ -1,0 +1,124 @@
+name: TSFT 1829 isolated companion rebuild
+on:
+  push:
+    branches: [research/tsft-vellum-1829-build]
+    paths: ['.github/workflows/tsft-1829-isolated-rebuild.yml']
+permissions:
+  contents: write
+jobs:
+  rebuild:
+    if: github.ref == 'refs/heads/research/tsft-vellum-1829-build'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Reproduce exact predecessor and rebuild narrowly
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, pathlib, re, subprocess, tempfile, zipfile, shutil
+          repo=pathlib.Path.cwd()
+          pub=repo/'app/wild-field/the-same-floor-twice'
+          manifest=json.loads((pub/'manifest.json').read_text())
+          oldsource=manifest['source_edition_sha256']
+          oldhost=manifest['artifacts']['hosted_html']['sha256']
+          oldzip=manifest['artifacts']['companion_zip']['sha256']
+          oldoffline='7470232e86ea50d194f93b397da482465f96c9ce3ec5335bf1ccf5703e2c3d19'
+          assert (oldsource,oldhost,oldzip)==('9f180cd6cbb288b21f439bd1f1a29ffdf06bdabdf7e4e5c71e5cd7fecbd4fbff','c7da43db2df5e67a49454e68cefa10b9c75d098d517deb9ffb5b082ac9ae7c0b','726cc59fb6561dbe483875f360dc6945903ee80535f3038ce27a57c32721cdc9')
+          zname=manifest['artifacts']['companion_zip']['file']
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          assert sha((pub/zname).read_bytes())==oldzip
+          assert sha((pub/'index.html').read_bytes())==oldhost
+          work=pathlib.Path(tempfile.mkdtemp(prefix='tsft1829-'))
+          with zipfile.ZipFile(pub/zname) as z: z.extractall(work)
+          def run(script):
+              return json.loads(subprocess.check_output(['node',script],cwd=work,text=True,timeout=240))
+          before=run('build/stage-publication.mjs')
+          assert (before['offline_html_sha256'],before['hosted_html_sha256'],before['companion_zip_sha256'])==(oldoffline,oldhost,oldzip),before
+          state=work/'src/app/state.mjs'
+          s=state.read_text()
+          old="      } else if (state.register === 'VELLUM_FOLIO') {\n        state.layers.tilt3d = false;\n        state.layers.autoOrbit = false;"
+          new="      } else if (state.register === 'VELLUM_FOLIO') {\n        // TSFT-57: the ink register must not flatten the spatial camera or Cupola.\n        // Preserve the explicit 3D Tilt choice; only the mathematical auto-orbit stops.\n        state.layers.autoOrbit = false;"
+          assert s.count(old)==1
+          state.write_text(s.replace(old,new),encoding='utf-8')
+          # Exact runtime regression: presentation register cannot disable the default
+          # 3D camera, alter either mathematical digest, or override an explicit flat choice.
+          probe="""import assert from 'node:assert/strict';
+          import {createExhibitionState} from './src/app/state.mjs';
+          const c=createExhibitionState({reducedMotion:false});
+          c.state.clock.stop();
+          const id=[c.state.floor.digest,c.state.cupola.digest];
+          c.setRegister('OBSIDIAN_CAUSTIC');
+          c.setRegister('VELLUM_FOLIO');
+          assert.equal(c.state.layers.tilt3d,true);
+          assert.equal(c.state.layers.cupola6d,true);
+          assert.equal(c.state.layers.autoOrbit,false);
+          assert.equal(c.state.layers.fairyLights,false);
+          assert.deepEqual([c.state.floor.digest,c.state.cupola.digest],id);
+          c.toggleLayer('tilt3d',false);
+          c.setRegister('OBSIDIAN_CAUSTIC');
+          c.setRegister('VELLUM_FOLIO');
+          assert.equal(c.state.layers.tilt3d,false);
+          c.toggleLayer('tilt3d',true);
+          assert.deepEqual([c.state.floor.digest,c.state.cupola.digest],id);
+          """
+          subprocess.run(['node','--input-type=module','-e',probe],cwd=work,check=True,timeout=60)
+          after=run('build/stage-publication.mjs')
+          staged=work/'public-publication-candidate/wild-field/the-same-floor-twice'
+          host=(staged/'index.html').read_bytes()
+          archive=(staged/zname).read_bytes()
+          source=re.search(rb'<meta name="tsft-source-sha256" content="([a-f0-9]{64})">',host).group(1).decode()
+          newhost=sha(host);newzip=sha(archive);newoffline=after['offline_html_sha256']
+          assert newhost==after['hosted_html_sha256'] and newzip==after['companion_zip_sha256']
+          assert source!=oldsource and newhost!=oldhost and newzip!=oldzip
+          with zipfile.ZipFile(staged/zname) as z: assert len(z.namelist())==manifest['artifacts']['companion_zip']['entries']==147
+          for name in ['index.html',zname,zname+'.sha256','llms.txt']: shutil.copyfile(staged/name,pub/name)
+          manifest['source_edition_sha256']=source
+          manifest['artifacts']['hosted_html'].update(sha256=newhost,bytes=len(host))
+          manifest['artifacts']['companion_zip'].update(sha256=newzip,bytes=len(archive))
+          (pub/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
+          test=repo/'tests/tsft-publication.test.py'
+          t=test.read_text()
+          for oldid,newid in [(oldsource,source),(oldhost,newhost),(oldzip,newzip),(oldoffline,newoffline)]:
+              assert oldid in t
+              t=t.replace(oldid,newid)
+          marker='            self.assertTrue((workspace/"verify/witness_tsft50_browser.py").is_file())'
+          assert t.count(marker)==1
+          addition='            vellum_probe='+repr(probe)+'\n            subprocess.run(["node","--input-type=module","-e",vellum_probe],cwd=workspace,check=True,capture_output=True,text=True,timeout=60)\n'
+          test.write_text(t.replace(marker,addition+marker))
+          for script in ('verify/verify_edition.mjs','verify/test_tsft48_dynamics.mjs','verify/test_tsft49_performance.mjs','verify/test_tsft51_aether.mjs','verify/verify_publication_candidate.mjs','verify/verify_zip_portability.mjs'):
+              result=run(script);assert result['overall']=='PASS',(script,result)
+              print(script,'PASS',flush=True)
+          doc=repo/'docs/research/wild-field/tsft-publication/START_HERE.md'
+          header=f"""# The Same Floor Twice — V6.1 Room I Vellum motion repair (TSFT-57)
+
+          Operator-reported Room I regression: selecting Vellum forcibly disabled 3D Tilt, making the Cupola's vertical breathing and shared camera movement invisible in the flat projection. Vellum now preserves the explicit 3D Tilt choice; the default spatial stage stays active. Existing ink styling, disabled fairy lights, mathematical auto-orbit policy, explicit flat view, reduced-motion and ambient hold remain intact. No geometry, membership, or mathematical digest changes. Prior compact controls and Room III reset placement retained. V6.1 / v6.1.0 unchanged.
+
+          Exact source SHA-256 {source}; offline {newoffline}; hosted {newhost} ({len(host)} bytes); companion {newzip} ({len(archive)} bytes, 147 entries). Exact predecessor reproduced before patch; six inherited verifiers and explicit register-state regression passed. Browser experiential and physical GPU acceptance remain separate. No merge or Issue #405 gesture; empirical credit zero.
+
+          ---
+
+          """
+          import textwrap
+          doc.write_text(textwrap.dedent(header).replace('\n          ','\n')+doc.read_text())
+          print(json.dumps({'source':source,'host':newhost,'zip':newzip,'offline':newoffline},indent=2))
+          PY
+      - name: Execute publication qualification
+        run: python3 tests/tsft-publication.test.py
+      - name: Commit only generated repair files on isolated branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add app/wild-field/the-same-floor-twice/index.html app/wild-field/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip app/wild-field/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip.sha256 app/wild-field/the-same-floor-twice/manifest.json app/wild-field/the-same-floor-twice/llms.txt tests/tsft-publication.test.py docs/research/wild-field/tsft-publication/START_HERE.md
+          git diff --cached --stat
+          git commit -m 'TSFT-57 preserve spatial Cupola motion in Vellum'
+          git push origin HEAD:refs/heads/research/tsft-vellum-1829-build
