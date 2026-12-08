@@ -1,3 +1,11 @@
+# V6.1 mobile interaction candidate
+
+Mobile stage and gesture rehabilitation; desktop presentation retained. Browser and operator acceptance remain separately witnessed.
+
+Exact source 44c1ef38cf5c5076cb25459581bb0f71a269e5b8a18cb54d54a74595ba8dd327; hosted 695eab688fb5c2fb906f294f6e8941127f988a26be421ae776bc227ea7f92b16; companion 55a4a4d86b967a95e8728f93213eecd7b0dc89d144c8eebf9e23c9b78ea3eb27; offline 213d2f576fdc1bd7d6d3f383a976d218c4a7899dfb634a774c2b3fec717a0f3f.
+
+---
+
 # The Same Floor Twice — V6.1 Room I Vellum motion repair (TSFT-57)
 
 Operator-reported Room I regression: selecting Vellum forcibly disabled 3D Tilt, making the Cupola's vertical breathing and shared camera movement invisible in the flat projection. Vellum now preserves the explicit 3D Tilt choice; the default spatial stage stays active. Existing ink styling, disabled fairy lights, mathematical auto-orbit policy, explicit flat view, reduced-motion and ambient hold remain intact. No geometry, membership, or mathematical digest changes. Prior compact controls and Room III reset placement retained. V6.1 / v6.1.0 unchanged.
