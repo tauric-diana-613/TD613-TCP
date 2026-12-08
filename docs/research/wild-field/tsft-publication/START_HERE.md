@@ -1,3 +1,27 @@
+# The Same Floor Twice — V6.0.2 performance closure
+
+**Disposition:** CANDIDATE_UNPUBLISHED; human experiential acceptance HELD. Existing draft PR #1828. No merge or deployment authority.
+
+Operator rejected V6.0.1 Room III alone for lag, glitches and crashes. TSFT-49 confines repairs to Foundry. The TSFT-48 dynamics, calibrated gravity, exact geometry, four materials, field equations, optics, acquisition and other six rooms remain preserved. Cached rigid mesh and floor samples, buffer reuse, one host-clock paint, four-substep catch-up limit, adaptive optical sampling and GPU fence backpressure remove the runaway work path. Context loss recovery retains fallback and reinitializes the renderer. Under overload simulation time intentionally advances only by admitted steps; field presentation may update at reduced cadence and resolution. Acquisition equations are unchanged.
+
+## Exact candidate
+
+- Source edition SHA-256: bc411689820a0d85da89527a421a92ddd8e86d8fd7ec613ca132e2051c0ca378.
+- Standalone HTML SHA-256: 3f41c5b375669becac4d864963596b907cadb2235517e47703663f1980a8795c.
+- Hosted HTML: 1,718,269 bytes; SHA-256 fc04b64821dddae809649e838d396a5953180e811730ed32b09c5e9c5815faf5.
+- Companion The_Same_Floor_Twice_AIx_Companion_v6.0.2.zip: 1,289,485 bytes, 144 entries; SHA-256 08328405ca4bcb679753493c154484e2db750efaeb34dcd9ff32e18cb71833c1.
+- V6.0.1 custody: a92fc3304d1e1f6574ae0361b097056720d46cbb, CI 48008088206. Prior original V6 and V5 custody remain unchanged.
+
+## Witness limits
+
+Local Node edition, publication, ZIP portability, mechanical regression and geometry parity pass; mesh parity maximum absolute difference 5.96e-8. Sustained actual host-clock Chromium pointer witness, 2D fallback only: p95 frame gap in ms V6.0.1→V6.0.2 Opaline 50→16.8, Mesh 33.4→16.8, 39-Swarm 50→49.9, Cuirass 66.6→16.8. Overload probe 250 ms admitted four physics steps and dropped excess wall time. No page errors. Integrated document injection verifies mounted import, 30/60/120 Hz grouping, articulated grab, Silver Hold, material/control switches, export/restore and six other room mounts. Physical GPU, full WebGL2 artistic experience, direct navigation and actual hosted download remain HELD. Local CPU timing is not universal FPS. Legacy Node Playwright proving harness unavailable locally; Python Playwright integration executed instead. Technical CI and human acceptance remain separate.
+
+Run the digest-bound repository release tests, then independently open the exact offline HTML on the operator's hardware. Do not merge, deploy or issue #405.
+
+---
+
+## Superseded V6.0.1 qualification and historical preparation
+
 # The Same Floor Twice — V6.0.1 bounded publication closure
 
 **Commissions:** TD613.WILD.FIELD.TSFT.V6.FINAL.RELEASE.CLOSURE/V1 and TD613.WILD.FIELD.TSFT.RAGDOLL.MECHANICS.CLOSURE/V1.  

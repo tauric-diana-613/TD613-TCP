@@ -60,7 +60,7 @@ class Publication(unittest.TestCase):
         pub=root/"app"/M.ROUTE.strip("/")
         report,_,_=M.validate(pub)
         self.assertEqual(report["status"],"STRUCTURALLY_VALIDATED_CANDIDATE")
-        self.assertEqual(report["edition"],"v6.0.1")
+        self.assertEqual(report["edition"],"v6.0.2")
         self.assertFalse(report["publication_authority"])
         text=(pub/"index.html").read_text(encoding="utf-8")
         parser=M.Meta();parser.feed(text)
@@ -71,13 +71,13 @@ class Publication(unittest.TestCase):
         self.assertEqual(text.count(shim),1)
         self.assertLess(text.index("Content-Security-Policy"),text.index(shim))
         manifest=json.loads((pub/"manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual(manifest["edition"],"v6.0.1")
+        self.assertEqual(manifest["edition"],"v6.0.2")
         self.assertEqual(manifest["status"],"CANDIDATE_UNPUBLISHED")
-        self.assertEqual(report["source_edition_sha256"],"14c3ed70ff34b5079c600dc555f6be58d10364ca7b716e63962441055b7beaf7")
-        self.assertEqual(report["hosted_sha256"],"ff16f0d1faaf39b737532d17c3b1a8836b8d84e8fddaae1e40a0224fa7a40761")
-        self.assertEqual(report["companion_sha256"],"cdce596b9795e2eb5fd10e4656b9a086564d15025623ec307df84eeaff643e3e")
-        self.assertEqual(report["companion_file"],"The_Same_Floor_Twice_AIx_Companion_v6.0.1.zip")
-        self.assertEqual(report["entries"],142)
+        self.assertEqual(report["source_edition_sha256"],"bc411689820a0d85da89527a421a92ddd8e86d8fd7ec613ca132e2051c0ca378")
+        self.assertEqual(report["hosted_sha256"],"fc04b64821dddae809649e838d396a5953180e811730ed32b09c5e9c5815faf5")
+        self.assertEqual(report["companion_sha256"],"08328405ca4bcb679753493c154484e2db750efaeb34dcd9ff32e18cb71833c1")
+        self.assertEqual(report["companion_file"],"The_Same_Floor_Twice_AIx_Companion_v6.0.2.zip")
+        self.assertEqual(report["entries"],144)
         self.assertEqual((pub/(report["companion_file"]+".sha256")).read_text(encoding="utf-8"),report["companion_sha256"]+"  "+report["companion_file"]+"\n")
         discovery=(pub/"llms.txt").read_text(encoding="utf-8")
         for value in (report["edition"],report["source_edition_sha256"],report["hosted_sha256"],report["companion_sha256"],M.ROUTE+report["companion_file"]):
@@ -91,8 +91,8 @@ class Publication(unittest.TestCase):
         report,host,companion=M.validate(pub)
         # Structural validator remains non-executing. This separate, explicit test
         # runs only the reviewed, digest-bound patch edition in a disposable tree.
-        self.assertEqual(report["companion_sha256"],"cdce596b9795e2eb5fd10e4656b9a086564d15025623ec307df84eeaff643e3e")
-        self.assertEqual(report["hosted_sha256"],"ff16f0d1faaf39b737532d17c3b1a8836b8d84e8fddaae1e40a0224fa7a40761")
+        self.assertEqual(report["companion_sha256"],"08328405ca4bcb679753493c154484e2db750efaeb34dcd9ff32e18cb71833c1")
+        self.assertEqual(report["hosted_sha256"],"fc04b64821dddae809649e838d396a5953180e811730ed32b09c5e9c5815faf5")
         with tempfile.TemporaryDirectory(prefix="tsft-exact-rebuild-") as temp:
             workspace=Path(temp)
             with zipfile.ZipFile(io.BytesIO(companion)) as z:
@@ -101,13 +101,13 @@ class Publication(unittest.TestCase):
                 result=subprocess.run(["node",script],cwd=workspace,check=True,capture_output=True,text=True,encoding="utf-8",timeout=180)
                 return json.loads(result.stdout)
             result=run_node("build/stage-publication.mjs")
-            self.assertEqual(result["offline_html_sha256"],"96f5e5e9fb31474f7c6ce2f9a640c2fa1008467e1e209750c0cb79307bf9d21d")
+            self.assertEqual(result["offline_html_sha256"],"3f41c5b375669becac4d864963596b907cadb2235517e47703663f1980a8795c")
             self.assertEqual(result["hosted_html_sha256"],report["hosted_sha256"])
             self.assertEqual(result["companion_zip_sha256"],report["companion_sha256"])
             rebuilt=workspace/"public-publication-candidate"/M.ROUTE.strip("/")
             self.assertEqual((rebuilt/"index.html").read_bytes(),host)
             self.assertEqual((rebuilt/report["companion_file"]).read_bytes(),companion)
-            for script in ("verify/verify_edition.mjs","verify/test_tsft48_dynamics.mjs","verify/verify_publication_candidate.mjs","verify/verify_zip_portability.mjs"):
+            for script in ("verify/verify_edition.mjs","verify/test_tsft48_dynamics.mjs","verify/test_tsft49_performance.mjs","verify/verify_publication_candidate.mjs","verify/verify_zip_portability.mjs"):
                 with self.subTest(script=script):
                     self.assertEqual(run_node(script)["overall"],"PASS")
     def test_routes_locked_and_scoped(self):
