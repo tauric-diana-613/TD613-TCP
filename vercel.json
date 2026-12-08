@@ -1124,6 +1124,22 @@
       "destination": "/app/giving/history/$1"
     },
     {
+      "source": "/wild-field/the-same-floor-twice",
+      "destination": "/app/wild-field/the-same-floor-twice/index.html"
+    },
+    {
+      "source": "/wild-field/the-same-floor-twice/",
+      "destination": "/app/wild-field/the-same-floor-twice/index.html"
+    },
+    {
+      "source": "/wild-field/the-same-floor-twice/(.*)",
+      "destination": "/app/wild-field/the-same-floor-twice/$1"
+    },
+    {
+      "source": "/llms.txt",
+      "destination": "/app/llms.txt"
+    },
+    {
       "source": "/app/(.*)",
       "destination": "/app/$1"
     },

@@ -1,0 +1,11 @@
+# TD613
+
+> Selective public discovery for the TD613 research estate. Only follow relevant links; discovery does not grant execution or data-access authority.
+
+## Public research surfaces
+
+- [Encyclopedia discovery](/encyclopedia/llms.txt): Existing research retrieval orientation.
+
+## Wild Field
+
+- [The Same Floor Twice publication status](/wild-field/the-same-floor-twice/llms.txt): Publication preparation; no available final companion advertised.
