@@ -64,8 +64,12 @@ jobs:
                   assert after['breath']['breathLiftZ']!=before['breath']['breathLiftZ'],(before,after)
                   assert after['camera']!=before['camera'],(before,after)
                   assert second!=first,'canvas did not change'
-                  page.evaluate(f'() => {{const c={W}.controller;c.state.clock.setReducedMotion(true);c.state.clock.step(50);}}')
+                  # The manually stopped clock does not schedule a paint when reduced-motion is set.
+                  # Verify the held clock, then explicitly request the ordinary renderer's state paint.
+                  page.evaluate(f'() => {{const a={W};const c=a.controller.state.clock;c.setReducedMotion(true);a.getActiveRoomView().getFloorView().paint(a.controller.state,c.snapshot());}}')
                   still=snapshot(); assert still['breath']['breathScale']==1 and still['breath']['breathLiftZ']==0,still
+                  page.evaluate(f'() => {{const c={W}.controller.state.clock;c.step(50);}}')
+                  held=snapshot(); assert held['ambient']==still['ambient'] and held['camera']==still['camera'],(still,held)
                   page.evaluate(f'() => {{const c={W}.controller;c.toggleLayer("tilt3d",false);c.setRegister("OBSIDIAN_CAUSTIC");c.setRegister("VELLUM_FOLIO");}}')
                   assert not snapshot()['tilt'],'explicit flat view was overridden'
                   assert not errors,errors
