@@ -1,3 +1,19 @@
+# V6.1 original typography restoration candidate
+
+Operator reference SHA256 5d474118961574afe23ad1c4a1e716b4abbe95c5268c2111b1bb4fd45dd6b1a0. Original glyph structure, variable-weight law, tracking, lift, glyph transitions and event scars restored. Local title variables, bounded 8Hz metric writes and frame-paced lift isolate animation overhead; no artificial scaleX, no decorative substitute scars. Human visual acceptance remains separate.
+
+Exact source c4b7372ac23a3e129c795e7fada34fafd4709bcd7a2d3798b8c4ec85bc7a6a2c; hosted 11f9dd9c738c6b0a94474ee36db3b89bc486e151a30b219e26585fdb3ad34f7f; companion f08d5518030cda438582688f05c9a0fd7701f24ea99ed0c9922c72c7c6e48d90; offline 6e923791898351b59d79d00e70607239a3015ded4907a64988ceb20d261966c4.
+
+---
+
+# V6.1 original typography restoration candidate
+
+Operator reference SHA256 5d474118961574afe23ad1c4a1e716b4abbe95c5268c2111b1bb4fd45dd6b1a0. Original glyph structure, variable-weight law, tracking, lift, transitions and event scars restored. Local title variables and bounded 24Hz writes isolate animation overhead; no artificial scaleX, no decorative substitute scars. Human visual acceptance remains separate.
+
+Exact source 9085a981183377f904be762757396bf8bfafcf8f74ad8899e7265ad07278b912; hosted c8ea8ecebe1a04492fd28f743e3c239206375433aaaa4ce28ae05f122ffac294; companion e7851131db84f34f9a976f1a080939119353a4562e1c5d287bfb6e8a45ed5de9; offline 302abf397ec7746bbd96fbbf41bc8e7a33a31c748682610e6d2a28dbcfaf395b.
+
+---
+
 # V6.1 prismatic typography continuity candidate
 
 Stable variable-font metrics with phasonic composited glyph deformation, ambient prismatic under-gleams distinguished from actual boundary-flip scars, and immediate motion lock. Exact origin/return vertical baseline and mobile repairs preserved. Human visual acceptance remains separate.

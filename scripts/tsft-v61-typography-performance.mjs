@@ -49,7 +49,7 @@ try{
         function tick(now){
          if(last!==null)frames.push(now-last);
          last=now;
-         const next={weight:glyphs.map(g=>g.style.fontVariationSettings).join('|'),tracking:shell.style.getPropertyValue('--tau-tracking'),transform:glyphs.map(g=>g.style.transform).join('|')};
+         const next={weight:glyphs.map(g=>g.style.fontVariationSettings).join('|'),tracking:title.style.getPropertyValue('--tau-tracking')||shell.style.getPropertyValue('--tau-tracking'),transform:glyphs.map(g=>g.style.transform).join('|')};
          if(prev){weightChanges+=Number(next.weight!==prev.weight);trackingChanges+=Number(next.tracking!==prev.tracking);transformChanges+=Number(next.transform!==prev.transform);}
          prev=next;
          if(now-start>=2800){resolve();return;}requestAnimationFrame(tick);
@@ -66,7 +66,7 @@ try{
       rows.push(row);
       check(sample.frames.length>=5,profile+' '+version+' '+room+' too few frames for comparison');
       if(version==='candidate'){
-       check(sample.weightChanges===0&&sample.trackingChanges===0,profile+' '+room+' ambient font metrics mutated');
+       check(sample.weightChanges>0&&sample.trackingChanges>0,profile+' '+room+' original variable font motion lost');
        check(sample.transformChanges>0,profile+' '+room+' motion became static');
       }
      }
@@ -92,6 +92,6 @@ for(const profile of ['desktop','mobile'])for(const room of ['I','III']){
  comparisons.push({profile,room,baseline,candidate});
 }
 await mkdir('artifacts/tsft-mobile',{recursive:true});
-await writeFile('artifacts/tsft-mobile/typography-performance.json',JSON.stringify({baseline_commit:'d63a05e8e987b0c2fa17bd4085a92d38e0b7d442',method:'paired headless Chrome, 2 alternating trials, actual Room I/III motion, no physical device',rows,comparisons,failures},null,2));
+await writeFile('artifacts/tsft-mobile/typography-performance.json',JSON.stringify({baseline_commit:'91d9ceccf54a4caae76646b5f7d2094a3d7a3b08',method:'paired headless Chrome, 2 alternating trials, actual Room I/III motion, no physical device',rows,comparisons,failures},null,2));
 console.log(JSON.stringify({comparisons,failures},null,2));
 assert.equal(failures.length,0,failures.join('\n'));
