@@ -10,12 +10,20 @@ const output='artifacts/tsft-mobile';await mkdir(output,{recursive:true});
 const receipt=[],failures=[];
 const check=(ok,msg)=>{if(!ok)failures.push(msg);};
 // Inspect actual rendered pixels with the optical layer toggled only in this test.
-async function pixelWitness(page,selector,css){
- const title=page.locator('.hud-brand');
- const before=await title.screenshot();
+async function pixelWitness(page,selector,css,name){
+ // The pseudo-element extends below the glyph box. The mobile subtitle is
+ // hidden, so a locator screenshot of the brand clipped precisely that region.
+ const clip=await page.evaluate(()=>{
+  const r=document.querySelector('.brand-title').getBoundingClientRect();
+  const x=Math.max(0,Math.floor(r.left)),y=Math.max(0,Math.floor(r.top));
+  return {x,y,width:Math.min(innerWidth-x,Math.ceil(r.right)+2-x),height:Math.min(innerHeight-y,Math.ceil(r.bottom)+8-y)};
+ });
+ const before=await page.screenshot({clip});
  const style=await page.addStyleTag({content:css});
- const after=await title.screenshot();
+ const after=await page.screenshot({clip});
  await style.evaluate(el=>el.remove());
+ await writeFile(output+'/scar-visible-'+name+'.png',before);
+ await writeFile(output+'/scar-hidden-'+name+'.png',after);
  return page.evaluate(async ({a,b})=>{
   async function pixels(s){const img=new Image();img.src='data:image/png;base64,'+s;await img.decode();const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const ctx=c.getContext('2d');ctx.drawImage(img,0,0);return {w:c.width,h:c.height,d:ctx.getImageData(0,0,c.width,c.height).data};}
   const x=await pixels(a),y=await pixels(b);
@@ -59,7 +67,7 @@ try {
     await page.locator('.hud-brand').screenshot({path:output+'/typography-'+name+'.png'});
     await page.locator('[data-act="rest"]').click();const f=await sample();await page.waitForTimeout(650);const g=await sample();
     check(f.regime==='STILL'&&g.regime==='STILL'&&JSON.stringify(f.weight)===JSON.stringify(g.weight)&&JSON.stringify(f.lift)===JSON.stringify(g.lift),name+' Rest failed');
-    const scarPixels=await pixelWitness(page,'[data-scar="1"]','.tau-glyph[data-scar="1"]::after{visibility:hidden!important}');
+    const scarPixels=await pixelWitness(page,'[data-scar="1"]','.tau-glyph[data-scar="1"]::after{visibility:hidden!important}',name);
     check(scarPixels.dimensionsMatch&&scarPixels.changed>=8&&scarPixels.chromatic>=4,name+' real scars absent in actual screenshot: '+JSON.stringify(scarPixels));
     await page.locator('[data-act="rest"]').click();await page.waitForTimeout(800);const h=await sample();
     check(h.t>g.t&&h.regime==='DRIFT',name+' Rest resume failed');
