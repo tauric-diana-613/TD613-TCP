@@ -1,3 +1,22 @@
+# The Same Floor Twice — V6.0.4 · TSFT-51
+
+**Disposition:** CANDIDATE_UNPUBLISHED; human experiential acceptance HELD. Existing PR #1828; no merge, production deployment, or Issue #405 authorization.
+
+Exact V6.0.3 predecessor: 185d3c58e278b38447ef9b394966524359bf8bd9. Its recovered source companion reproduced all three prior artifact digests. Room III retains the TSFT-48 articulated solver and TSFT-49 bounded rendering pipeline. Aether applies near-neutral distributed segment forces, drag, and weak suspension restoration; all legacy gravitational modes remain callable. Native snapshot import migrates gravity to AETHER while retaining pose, hold, materials and optics; immutable prior edition remains available for exact legacy playback. Silver Hold is explicit LIVE → ARMED → HELD, with cancellation, exact freeze-on-drop, rigid translation and explicit resume; ARMED is transient. Ordinary drag, pointer cancellation and double-click cannot hold. Anatomical picking precedes emitters; intentional empty-stage planting remains. Optical clock is independent of body hold. Compact right-side optical bank moves below stage on mobile; secondary controls use reversible disclosure. Guide updated; Room VII and the other rooms preserved.
+
+## Exact candidate identities
+
+- Source edition SHA-256: 0ebede21476b93f2fef4b5cc6c621434d7802829705ed8e5e43bb369436c6430.
+- Offline HTML: 1,735,236 bytes; SHA-256 0b1d9b83eb5ff0101a6a9e863c55a1324d178e8f4c9a13c2f21aadd96637db19.
+- Hosted HTML: 1,735,575 bytes; SHA-256 c751368ae0eebbed5e2b77823f6875d0f17ee79fd0b458a962bb62ce76535337.
+- Companion: 1,301,028 bytes, 147 entries; SHA-256 9a6c2a82a2e748d792f3031315370b45c4e152ce9e2411d77a102c29e90cdd6d.
+
+## Local qualification and limitations
+
+All six Node verification programs passed, including new TSFT-51 Aether mechanical comparison and legacy migration/wake checks, edition, TSFT-48 mechanics, TSFT-49 performance, publication and ZIP portability. A ten-second numerical comparison recorded zero contacts for Aether versus 5,796 cumulative contact counts for Terrestrial; Terrestrial slept at 8s, Aether remained in bounded motion. Chromium document injection (2D fallback only): actual pointer wrist/ankle/sternum final errors 0.14/1.01/0.61 px; independent articulation and continued motion after release; arming, cancellation, keyboard activation, exact held pose with progressing optical clock, rigid reposition, all four material switches, snapshots, explicit resume, no double-click hold/emitter, intended empty-stage planting, migration and zero page errors. Joint hit-testing and bounded banks passed 1280×800, 900×600, 390×844 and 360×640; visual inspection of fallback layouts informed refinements. Live-clock short witness advanced 86 physics steps and 30 paints in ~0.71s; no generalized frame rate claim. All six other rooms mounted; Room VII exact freeze/resume pixel continuity, pointer bloom and Return to Dancefloor separately passed. No full WebGL2 material/optical qualification, physical-device witness, direct hosted navigation/download, or human artistic acceptance. Historical browser witnesses remain historical. Exact-head remote CI must be evaluated independently. No empirical credit.
+
+---
+
 # The Same Floor Twice — V6.0.3 interaction and instrument closure
 
 **Disposition:** CANDIDATE_UNPUBLISHED; human experiential acceptance remains HELD. TSFT-50, on existing PR #1828. No merge or Issue #405 deployment authority.
