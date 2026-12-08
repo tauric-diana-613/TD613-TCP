@@ -11,7 +11,7 @@ const receipt=[],failures=[];
 const check=(ok,msg)=>{if(!ok)failures.push(msg);};
 // Inspect actual rendered pixels with the optical layer toggled only in this test.
 async function pixelWitness(page,selector,css){
- const title=page.locator('.brand-title');
+ const title=page.locator('.hud-brand');
  const before=await title.screenshot();
  const style=await page.addStyleTag({content:css});
  const after=await title.screenshot();
@@ -35,22 +35,20 @@ try {
    await page.evaluate(()=>document.fonts.ready);
    const sample=()=>page.evaluate(()=>{
     const api=window.__THE_SAME_FLOOR_TWICE__, title=document.querySelector('.brand-title'),hud=document.querySelector('.hud-top'),seal=document.querySelector('.floating-seal');
-    return {t:api.controller.state.clock.snapshot().domains.ambient,regime:api.typography.status().regime,weight:[...title.querySelectorAll('.tau-glyph')].map(g=>g.style.fontVariationSettings),lift:[...title.querySelectorAll('.tau-glyph')].map(g=>g.style.transform),tracking:title.closest('.exhibition-shell').style.getPropertyValue('--tau-tracking'),scars:[...title.querySelectorAll('[data-scar="1"]')].map(g=>({idx:g.dataset.idx,after:getComputedStyle(g,'::after').backgroundImage})),glyphWidths:[...title.querySelectorAll('.tau-glyph')].map(g=>g.offsetWidth),gleams:[...title.querySelectorAll('.tau-gleam')].map(g=>({opacity:g.style.opacity,rect:g.getBoundingClientRect().height,background:getComputedStyle(g).backgroundImage})),vertical:[...title.querySelectorAll('.tau-glyph')].map(g=>new DOMMatrixReadOnly(g.style.transform||'none').m42),label:title.getAttribute('aria-label'),font:getComputedStyle(title).fontFamily,overflow:document.documentElement.scrollWidth>innerWidth+1,hudEnd:hud.getBoundingClientRect().bottom,sealTop:seal?.getBoundingClientRect().top};
+    return {t:api.controller.state.clock.snapshot().domains.ambient,regime:api.typography.status().regime,weight:[...title.querySelectorAll('.tau-glyph')].map(g=>g.style.fontVariationSettings),lift:[...title.querySelectorAll('.tau-glyph')].map(g=>g.style.transform),tracking:title.style.getPropertyValue('--tau-tracking'),shellTracking:title.closest('.exhibition-shell').style.getPropertyValue('--tau-tracking'),scars:[...title.querySelectorAll('[data-scar="1"]')].map(g=>({idx:g.dataset.idx,after:getComputedStyle(g,'::after').backgroundImage})),glyphWidths:[...title.querySelectorAll('.tau-glyph')].map(g=>g.offsetWidth),gleams:[...title.querySelectorAll('.tau-gleam')].map(g=>({opacity:g.style.opacity,rect:g.getBoundingClientRect().height,background:getComputedStyle(g).backgroundImage})),vertical:[...title.querySelectorAll('.tau-glyph')].map(g=>new DOMMatrixReadOnly(g.style.transform||'none').m42),label:title.getAttribute('aria-label'),font:getComputedStyle(title).fontFamily,overflow:document.documentElement.scrollWidth>innerWidth+1,hudEnd:hud.getBoundingClientRect().bottom,sealTop:seal?.getBoundingClientRect().top};
    });
    const a=await sample();await page.waitForTimeout(1600);const z=await sample();
    check(a.weight.length===17&&a.label==='The Same Floor Twice',name+' title glyph segmentation');
    check(a.font.includes('Syne'),name+' Rave variable display font');
-   check(a.gleams.length===17&&a.gleams.every(g=>g.rect>=1.9&&g.background.includes('linear-gradient')),name+' missing ambient prism geometry');
+   check(a.gleams.length===0&&a.shellTracking==='',name+' artificial gleam or shell-wide tracking regression');
    check(a.scars.length===0,name+' optical gleams must not invent flip scars');
    if(reduced){
     check(a.regime==='STILL'&&z.regime==='STILL'&&JSON.stringify(a.weight)===JSON.stringify(z.weight)&&JSON.stringify(a.lift)===JSON.stringify(z.lift)&&JSON.stringify(a.gleams)===JSON.stringify(z.gleams),name+' reduced motion changed');
-    const optical=await pixelWitness(page,'.tau-gleam','.tau-gleam{visibility:hidden!important}');
-    check(optical.dimensionsMatch&&optical.changed>=15&&optical.chromatic>=8,name+' optical prism absent in actual screenshot: '+JSON.stringify(optical));
-    receipt.push({name,optical});
+    receipt.push({name,still:a});
    }else{
-    check(z.t>a.t&&a.lift.some((w,i)=>w!==z.lift[i]),name+' ambient glyph deformation not changing');
-    check(a.gleams.some((g,i)=>g.opacity!==z.gleams[i].opacity),name+' ambient gleam not changing');
-    check(JSON.stringify(a.weight)===JSON.stringify(z.weight)&&a.tracking===z.tracking&&JSON.stringify(a.glyphWidths)===JSON.stringify(z.glyphWidths),name+' ambient changed layout metrics');
+    check(z.t>a.t&&a.weight.some((w,i)=>w!==z.weight[i])&&new Set(z.weight).size>5,name+' original independent variable-font morph not changing');
+    check(a.tracking!==z.tracking&&a.shellTracking===z.shellTracking&&z.shellTracking==='',name+' original tracking must vary only inside title');
+    check(z.lift.every(v=>!v.includes('scale')),name+' artificial scale morph regression');
     check(a.vertical.every(y=>y===0)&&z.vertical.every(y=>y===0),name+' origin baseline moved');
     await page.evaluate(()=>{const {controller,tauGate}=window.__THE_SAME_FLOOR_TWICE__;controller.moveSigma(tauGate.sigmaFromActual(.42,.25),{tag:'TYPOGRAPHY_WITNESS'});});
     await page.waitForTimeout(300);const d=await sample();await page.waitForTimeout(900);const e=await sample();
@@ -58,7 +56,7 @@ try {
     check(d.lift.some((v,i)=>v!==e.lift[i]),name+' independent glyph lift not changing');
     check(e.scars.length>0&&e.scars.every(v=>v.after.includes('linear-gradient')),name+' lost prismatic scar styling');
     if(name==='mobile')check(!e.overflow&&e.sealTop>=e.hudEnd+4,name+' restored type causes header overlap');
-    await page.locator('.brand-title').screenshot({path:output+'/typography-'+name+'.png'});
+    await page.locator('.hud-brand').screenshot({path:output+'/typography-'+name+'.png'});
     await page.locator('[data-act="rest"]').click();const f=await sample();await page.waitForTimeout(650);const g=await sample();
     check(f.regime==='STILL'&&g.regime==='STILL'&&JSON.stringify(f.weight)===JSON.stringify(g.weight)&&JSON.stringify(f.lift)===JSON.stringify(g.lift),name+' Rest failed');
     const scarPixels=await pixelWitness(page,'[data-scar="1"]','.tau-glyph[data-scar="1"]::after{visibility:hidden!important}');
