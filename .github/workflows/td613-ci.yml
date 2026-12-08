@@ -1739,9 +1739,46 @@ jobs:
           retention-days: 3
           if-no-files-found: error
 
+  tsft_original_typography_materialize:
+    name: TSFT original typography branch-only materialization
+    if: github.event_name == 'pull_request' && github.head_ref == 'research/tsft-v61-original-typography-20261208' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Materialize only exact predecessor on repair branch
+        run: |
+          set -euo pipefail
+          test "$GITHUB_HEAD_REF" = 'research/tsft-v61-original-typography-20261208'
+          test "$(git rev-parse HEAD)" = '${{ github.event.pull_request.head.sha }}'
+          test "$(git ls-remote origin "refs/heads/$GITHUB_HEAD_REF" | cut -f1)" = "$(git rev-parse HEAD)"
+          if ! grep -q 'af704e580b40a330c235945a78cdf417c199b74b3d02e148800629f6705f92c8' app/wild-field/the-same-floor-twice/manifest.json; then
+            echo 'Already materialized'
+            exit 0
+          fi
+          python -B scripts/tsft-v61-original-typography.py
+          python -B tests/tsft-publication.test.py
+          git add app/wild-field/the-same-floor-twice/ docs/research/wild-field/tsft-publication/START_HERE.md tests/tsft-publication.test.py
+          git diff --cached --quiet && exit 1
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Materialize exact V6.1 original typography candidate'
+          git push origin "HEAD:refs/heads/$GITHUB_HEAD_REF"
+
   tsft_mobile_pr_witness:
     name: TSFT V6.1 mobile candidate and PR-only screenshot witness
-    if: github.event_name == 'pull_request' && (github.head_ref == 'research/tsft-v61-mobile-rehabilitation-20261208' || github.head_ref == 'research/tsft-v61-mobile-header-20261208' || (github.head_ref == 'research/tsft-v61-living-typography-20261208' || github.head_ref == 'research/tsft-v61-prismatic-typography-20261208')) && github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event_name == 'pull_request' && (github.head_ref == 'research/tsft-v61-mobile-rehabilitation-20261208' || github.head_ref == 'research/tsft-v61-mobile-header-20261208' || (github.head_ref == 'research/tsft-v61-living-typography-20261208' || (github.head_ref == 'research/tsft-v61-prismatic-typography-20261208' || github.head_ref == 'research/tsft-v61-original-typography-20261208'))) && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -1775,23 +1812,23 @@ jobs:
           TSFT_MOBILE_BROWSER_CHANNEL: chrome
         run: node scripts/tsft-mobile-pr-witness.mjs
       - name: Exercise restored living title on desktop and mobile
-        if: (github.head_ref == 'research/tsft-v61-living-typography-20261208' || github.head_ref == 'research/tsft-v61-prismatic-typography-20261208')
+        if: (github.head_ref == 'research/tsft-v61-living-typography-20261208' || (github.head_ref == 'research/tsft-v61-prismatic-typography-20261208' || github.head_ref == 'research/tsft-v61-original-typography-20261208'))
         timeout-minutes: 3
         env:
           TSFT_MOBILE_BROWSER_CHANNEL: chrome
         run: node scripts/tsft-v61-typography-witness.mjs
       - name: Retrieve exact deployed comparison source
-        if: github.head_ref == 'research/tsft-v61-prismatic-typography-20261208'
+        if: (github.head_ref == 'research/tsft-v61-prismatic-typography-20261208' || github.head_ref == 'research/tsft-v61-original-typography-20261208')
         uses: actions/checkout@v4
         with:
-          ref: d63a05e8e987b0c2fa17bd4085a92d38e0b7d442
+          ref: 91d9ceccf54a4caae76646b5f7d2094a3d7a3b08
           path: .tsft-perf-baseline
           sparse-checkout: app/wild-field/the-same-floor-twice/index.html
           sparse-checkout-cone-mode: false
           fetch-depth: 1
           persist-credentials: false
       - name: Compare active Room I and III frame pacing to deployed source
-        if: github.head_ref == 'research/tsft-v61-prismatic-typography-20261208'
+        if: (github.head_ref == 'research/tsft-v61-prismatic-typography-20261208' || github.head_ref == 'research/tsft-v61-original-typography-20261208')
         timeout-minutes: 4
         run: node scripts/tsft-v61-typography-performance.mjs
       - uses: actions/upload-artifact@v4
