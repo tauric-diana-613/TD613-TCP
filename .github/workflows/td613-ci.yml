@@ -1780,6 +1780,20 @@ jobs:
         env:
           TSFT_MOBILE_BROWSER_CHANNEL: chrome
         run: node scripts/tsft-v61-typography-witness.mjs
+      - name: Retrieve exact deployed comparison source
+        if: github.head_ref == 'research/tsft-v61-prismatic-typography-20261208'
+        uses: actions/checkout@v4
+        with:
+          ref: d63a05e8e987b0c2fa17bd4085a92d38e0b7d442
+          path: .tsft-perf-baseline
+          sparse-checkout: app/wild-field/the-same-floor-twice/index.html
+          sparse-checkout-cone-mode: false
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Compare active Room I and III frame pacing to deployed source
+        if: github.head_ref == 'research/tsft-v61-prismatic-typography-20261208'
+        timeout-minutes: 4
+        run: node scripts/tsft-v61-typography-performance.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
