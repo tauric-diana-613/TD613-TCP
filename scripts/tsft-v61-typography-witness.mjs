@@ -40,7 +40,7 @@ try {
     check(f.regime==='STILL'&&g.regime==='STILL'&&JSON.stringify(f.weight)===JSON.stringify(g.weight)&&JSON.stringify(f.lift)===JSON.stringify(g.lift),name+' Rest failed');
     await page.locator('[data-act="rest"]').click();await page.waitForTimeout(800);const h=await sample();
     check(h.t>g.t&&h.regime==='DRIFT',name+' Rest resume failed');
-    await page.evaluate(()=>{const {controller,tauGate}=window.__THE_SAME_FLOOR_TWICE__;controller.moveSigma(tauGate.SIGMA_CENTER,{tag:'TYPOGRAPHY_RETURN_WITNESS'});});
+    await page.evaluate(()=>{const {controller}=window.__THE_SAME_FLOOR_TWICE__;controller.returnToStartDirect();});
     await page.waitForTimeout(300);const ret=await sample();
     check(ret.regime==='RETURNED'&&ret.lift.every(v=>v==='translate3d(0px, 0px, 0px)' || /^translate3d\(0(?:px)?, 0(?:\.00)?(?:px)?, 0(?:px)?\)$/.test(v))&&ret.scars.length>0,name+' exact return baseline or scars failed');
     receipt.push({name,origin:[a,z],drift:[d,e],rest:[f,g],resume:h,return:ret});
