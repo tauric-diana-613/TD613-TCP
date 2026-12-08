@@ -19,8 +19,10 @@ async function inspectOpticalFrame(page,buffer,label){
   const img=new Image();img.src='data:image/png;base64,'+base64;await img.decode();
   const canvas=document.createElement('canvas');canvas.width=img.width;canvas.height=img.height;
   const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0);
-  return [[.23,.32],[.32,.41],[.41,.48]].map(([a,b])=>{
-   const x=Math.floor(img.width*.1),y=Math.floor(img.height*a),w=Math.floor(img.width*.8),h=Math.floor(img.height*(b-a));
+  const stage=document.querySelector('[data-el="loomCanvas"]').getBoundingClientRect();
+  const scale=img.height/innerHeight;
+  return [[.06,.18],[.24,.36],[.42,.54]].map(([a,b])=>{
+   const x=Math.floor(img.width*.1),y=Math.floor((stage.top+stage.height*a)*scale),w=Math.floor(img.width*.8),h=Math.floor(stage.height*(b-a)*scale);
    const d=ctx.getImageData(x,y,w,h).data;let visible=0;
    for(let i=0;i<d.length;i+=4)if(Math.max(d[i],d[i+1],d[i+2])>18)visible++;
    return visible/(d.length/4);
@@ -48,10 +50,12 @@ for(const [engine,type] of [['chromium',chromium]]) {
      const info=await page.evaluate(()=>{
       const c=document.querySelector('[data-el="floorCanvas"],[data-el="loomCanvas"],[data-el="orreryCanvas"]');
       const r=c?.getBoundingClientRect();
-      return {overflow:document.documentElement.scrollWidth>innerWidth+1,canvas:r?{x:r.x,y:r.y,w:r.width,h:r.height,touch:getComputedStyle(c).touchAction,center:document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===c}:null,rose:!!document.querySelector('.astrarium-dock')?.getClientRects().length};
+      const hud=document.querySelector('.hud-top').getBoundingClientRect(), seal=document.querySelector('.floating-seal')?.getBoundingClientRect();
+      return {hudBottom:hud.bottom,sealTop:seal?.top??null,sealBottom:seal?.bottom??null,overflow:document.documentElement.scrollWidth>innerWidth+1,canvas:r?{x:r.x,y:r.y,w:r.width,h:r.height,touch:getComputedStyle(c).touchAction,center:document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===c}:null,rose:!!document.querySelector('.astrarium-dock')?.getClientRects().length};
      });
      check(!info.overflow,engine+' '+width+' room '+(i+1)+' horizontal overflow');
-     if([0,2,3].includes(i)){check(info.canvas?.touch==='none',engine+' '+width+' room '+(i+1)+' touch ownership');check(info.canvas?.h>=180&&info.canvas?.center,engine+' '+width+' room '+(i+1)+' stage too small or blocked');}
+     if(info.sealTop!==null)check(info.sealTop>=info.hudBottom+4,engine+' room '+(i+1)+' seal overlaps header');
+     if([0,2,3].includes(i)){check(info.canvas?.y>=info.sealBottom+4,engine+' room '+(i+1)+' canvas overlaps seal');check(info.canvas?.touch==='none',engine+' '+width+' room '+(i+1)+' touch ownership');check(info.canvas?.h>=180&&info.canvas?.center,engine+' '+width+' room '+(i+1)+' stage too small or blocked');}
      if(i===0)check(!info.rose,engine+' '+width+' mobile rose visible');
      if([0,2,3].includes(i)){
       const capture=await page.screenshot({path:output+'/'+engine+'-'+width+'x'+height+'-room-'+(i+1)+'.png',timeout:20000});
@@ -59,6 +63,14 @@ for(const [engine,type] of [['chromium',chromium]]) {
      }
      if(i===2){
       const controls=page.locator('[data-act="mobileControls"]');
+      const reset=page.locator('[data-act="mobileResetRoom"]');
+      await page.locator('[data-geom="cuirass"]').tap();
+      check(await page.locator('[data-geom="cuirass"]').getAttribute('aria-pressed')==='true',engine+' pre-reset material not selected');
+      const resetGeometry=await page.evaluate(()=>{const b=document.querySelector('[data-act="mobileResetRoom"]'),r=b.getBoundingClientRect(),c=document.querySelector('[data-geom="cuirass"]').getBoundingClientRect();return {sameRow:Math.abs(r.y-c.y)<6,right:r.left>=c.right-1,visible:r.right<=innerWidth&&b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))};});
+      check(resetGeometry.sameRow&&resetGeometry.right&&resetGeometry.visible,engine+' mobile reset not reachable to right of Cuirass');
+      await reset.tap();
+      check(await page.locator('[data-geom="swarm"]').getAttribute('aria-pressed')==='true',engine+' full reset did not restore default material');
+      continuity.push({label:'Room III mobile quick reset',...resetGeometry});
       const readStatus=()=>page.evaluate(()=>window.__THE_SAME_FLOOR_TWICE__.getActiveRoomView().getRoomStatus());
       const beforeOpen=await readStatus();
       check(!!beforeOpen.performance?.gpu,engine+' optical renderer unavailable');
