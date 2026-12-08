@@ -1,3 +1,11 @@
+# The Same Floor Twice — V6.1 Room I Vellum motion repair (TSFT-57)
+
+Operator-reported Room I regression: selecting Vellum forcibly disabled 3D Tilt, making the Cupola's vertical breathing and shared camera movement invisible in the flat projection. Vellum now preserves the explicit 3D Tilt choice; the default spatial stage stays active. Existing ink styling, disabled fairy lights, mathematical auto-orbit policy, explicit flat view, reduced-motion and ambient hold remain intact. No geometry, membership, or mathematical digest changes. Prior compact controls and Room III reset placement retained. V6.1 / v6.1.0 unchanged.
+
+Exact source SHA-256 e1a9e5c3e404dfaad4a4195c029d6d89ffdd4851ddcca59fcedd4499a8c6b366; offline d30a79f7c53b35e6d00b6dd81a09186ef78eb46959398883e1e3cce373719635; hosted 601d0d316a5a0b3d803a682cd1db0dee5b2df34b0b3e8ed34ceaf4f779fc074b (1748537 bytes); companion c8981b9e3cca310c771cc66076704d34feb1afab3e9fae1a65349ce3f7371f86 (1306744 bytes, 147 entries). Exact predecessor reproduced before patch; six inherited verifiers and explicit register-state regression passed. Browser experiential and physical GPU acceptance remain separate. No merge or Issue #405 gesture; empirical credit zero.
+
+---
+
 # The Same Floor Twice — V6.1 compact interaction successor
 
 Commission: TD613.WILD.FIELD.TSFT.V6.1.ASTRARIUM.CONTROLS/V1 with operator-directed Room III reset placement (TSFT-55/56). Baseline released main `465f9634ff3ff7aed57f1723459904fc2f8ed2a4`, PR #1828. Public edition V6.1 and machine edition v6.1.0 unchanged. Distinct exact byte identities; no change to route, favicon, physics, material modes, or deployment authority.
