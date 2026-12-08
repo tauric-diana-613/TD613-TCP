@@ -14,3 +14,6 @@ Recover your exact completed successor for TD613.WILD.FIELD.TSFT.V2.PUBLICATION.
 
 ## Scope and security
 Do not expose V or VI private registries through TSFT; no protected Flight, Experiment B or unrelated product changes. Publication prep is independent of six-territory merge. Artifact acceptance, source rights, browser/performance and final publication remain HELD. This PR is not release-ready.
+
+## Antecedent recovery supplement
+The authorized Library archive `2026-12-07_Wild_Field_The_Same_Floor_Twice.zip` contains the original V1 HTML (1,288,235 bytes; SHA-256 `5d474118961574afe23ad1c4a1e716b4abbe95c5268c2111b1bb4fd45dd6b1a0`) and editable source ZIP (1,590,536 bytes; SHA-256 `252a207a6964fa5051620191503ec14f6f751503c7025bf824377347ea02db77`). These match the commissioned identities. Preserve local original copies; do not repeat discovery of V1. V2 remains antecedent; final repaired successor, rights, browser and operator acceptance remain local recovery/qualification requirements. No release authority.
