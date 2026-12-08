@@ -39,6 +39,20 @@ for(const [engine,type] of [['chromium',chromium],['webkit',webkit]]) {
       await controls.tap();check(await controls.getAttribute('aria-expanded')==='true',engine+' controls failed to open');
       await page.screenshot({path:output+'/'+engine+'-'+width+'x'+height+'-room-3-controls.png'});
       await controls.tap();
+      if(engine==='chromium'){
+       const c=page.locator('[data-el="loomCanvas"]'),b=await c.boundingBox();
+       const status=()=>page.evaluate(()=>window.__THE_SAME_FLOOR_TWICE__.getActiveRoomView().getRoomStatus());
+       const before=await status(),j=before.projectedJoints.sternum;
+       const x=b.x+j.x,y=b.y+j.y,session=await context.newCDPSession(page);
+       await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});
+       const held=await status();
+       check(!!held.activeDragPin||held.activeJointId==='sternum',engine+' '+width+' manikin touch failed to acquire anatomical anchor');
+       await session.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+18,y:y-12,id:1}]});
+       await page.waitForTimeout(120);
+       await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+       const after=await status();check(!after.activeDragPin&&after.physicsFinite,engine+' '+width+' manikin touch release invalid');
+       await page.screenshot({path:output+'/'+engine+'-'+width+'x'+height+'-room-3-after-drag.png'});
+      }
      }
      if(i===3){
       const c=page.locator('[data-el="orreryCanvas"]'),b=await c.boundingBox();
