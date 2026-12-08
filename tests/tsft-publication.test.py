@@ -55,10 +55,14 @@ class Publication(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d);fixture(root);p=root/"manifest.json";m=json.loads(p.read_text());m["edition"]="v4.0.0";p.write_text(json.dumps(m))
             with self.assertRaises(ValueError):M.validate(root)
-    def test_held_page_preserves_site_compatibility_and_restrictive_csp(self):
+    def test_v6_candidate_preserves_site_compatibility_and_validates(self):
         root=Path(__file__).resolve().parents[1]
-        stub=root/"app"/M.ROUTE.strip("/")/"index.html"
-        text=stub.read_text(encoding="utf-8")
+        pub=root/"app"/M.ROUTE.strip("/")
+        report,_,_=M.validate(pub)
+        self.assertEqual(report["status"],"STRUCTURALLY_VALIDATED_CANDIDATE")
+        self.assertEqual(report["edition"],"v6.0.0")
+        self.assertFalse(report["publication_authority"])
+        text=(pub/"index.html").read_text(encoding="utf-8")
         parser=M.Meta();parser.feed(text)
         self.assertEqual(len(parser.csp),1)
         for directive in ("default-src 'none'","script-src 'self'","object-src 'none'","base-uri 'none'","form-action 'none'"):
@@ -66,11 +70,9 @@ class Publication(unittest.TestCase):
         shim='<script id="td613-sitewide-reset-preflight" src="/site-epoch-preflight.js?v=20260927-v1"></script>'
         self.assertEqual(text.count(shim),1)
         self.assertLess(text.index("Content-Security-Policy"),text.index(shim))
-        self.assertIn("This staging surface is not the artwork.",text)
-        manifest=json.loads((stub.parent/"manifest.json").read_text(encoding="utf-8"))
-        self.assertIsNone(manifest["edition"])
-        self.assertIsNone(manifest["artifacts"])
-        self.assertEqual(manifest["status"],"PUBLICATION_PREPARATION")
+        manifest=json.loads((pub/"manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["edition"],"v6.0.0")
+        self.assertEqual(manifest["status"],"CANDIDATE_UNPUBLISHED")
     def test_routes_locked_and_scoped(self):
         root=Path(__file__).resolve().parents[1]
         v=json.loads((root/"vercel.json").read_text());self.assertIs(v["git"]["deploymentEnabled"],False)

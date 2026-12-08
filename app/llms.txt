@@ -8,4 +8,4 @@
 
 ## Wild Field
 
-- [The Same Floor Twice publication status](/wild-field/the-same-floor-twice/llms.txt): Publication preparation; no available final companion advertised.
+- [The Same Floor Twice v6.0.0 publication candidate](/wild-field/the-same-floor-twice/llms.txt): Qualified V6 candidate and AIx companion (`The_Same_Floor_Twice_AIx_Companion_v6.zip`), held pending human acceptance.
