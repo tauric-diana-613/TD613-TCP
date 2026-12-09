@@ -1,5 +1,13 @@
 # V6.1 isolated title instrument candidate
 
+Operator reference SHA256 5d474118961574afe23ad1c4a1e716b4abbe95c5268c2111b1bb4fd45dd6b1a0. Exact approved typography law and easing at original 30 Hz. The default title-local orbit uses exact Penrose membership and real local flips (not exhibition history); explicit floor interactions use the actual floor and its scars. Fixed title sizing envelope and strictly contained live run prevent animated font metrics from propagating through the HUD. Original tracking easing is applied on that run rather than the static h1. Human visual acceptance remains separate.
+
+Exact source 13de0f083b24b0aa76d89c391d7c5adfb8e4146285f3658879cc62a197a94ced; hosted adde255e08c40e575f3b309a6a10250422edf318a0ff697f38b68126c1512b2a; companion 4f600f10b8361243c0457f095c62b270449d085a01e0f1625055cc49453060bf; offline 809eaa562039dfd20244c9a88c565cb8a6f7b18999055083dc101bb1dda13e78.
+
+---
+
+# V6.1 isolated title instrument candidate
+
 Operator reference SHA256 5d474118961574afe23ad1c4a1e716b4abbe95c5268c2111b1bb4fd45dd6b1a0. Exact approved typography law and easing at original 30 Hz. The default title-local orbit uses exact Penrose membership and real local flips (not exhibition history); explicit floor interactions use the actual floor and its scars. Fixed title sizing envelope prevents animated font metrics from resizing the HUD. Human visual acceptance remains separate.
 
 Exact source e5239b685f749d16cfa5c5d9d0efe813c63ab61982ffa58c800b03798f1c7be5; hosted ba1578b55473c8c8277bba51a58b48ebf5545b2fa6904608d718c50ef3cb0429; companion 3da6b62532b5714a062012514c7e132470ecae5b86030dcf4efb66660d94e1ca; offline 5e519132af6f1cee8f1d5b32661092edc98d5895c272e783156ab497f1f0c84d.
