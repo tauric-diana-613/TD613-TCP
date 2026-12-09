@@ -1,0 +1,67 @@
+name: TSFT 1837 exact worker metric witness
+on:
+  push:
+    branches: [research/tsft-1837-render-repair]
+    paths: ['.github/workflows/tsft-1837-worker-metrics.yml']
+permissions:
+  contents: read
+jobs:
+  metric:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fc38ac4bdc61b39f727d76b1d4efc8e616f04791
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.53.2
+      - run: |
+          cat > .tsft-worker-metrics.mjs <<'JS'
+          import {chromium} from 'playwright';
+          import {readFile} from 'node:fs/promises';
+          import {createServer} from 'node:http';
+          const path='app/wild-field/the-same-floor-twice/index.html';
+          const html=(await readFile(path,'utf8')).replace("font-src data:;","font-src data:; worker-src blob:;");
+          const server=createServer((req,res)=>{if(req.url.startsWith('/site-epoch')){res.setHeader('Content-Type','application/javascript');res.end('');return;}res.setHeader('Content-Type','text/html');res.end(html);});
+          await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({headless:true,channel:'chrome'});
+          try {
+          for(const [profile,width,height,dpr] of [['desktop',1440,900,1],['mobile',390,844,2]]){
+           const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:dpr,isMobile:profile==='mobile'});
+           page.on('pageerror',e=>console.log('PAGE ERROR',String(e)));
+           await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'domcontentloaded'});
+           await page.waitForFunction(()=>!!window.__THE_SAME_FLOOR_TWICE__);await page.evaluate(()=>document.fonts.ready);
+           const result=await page.evaluate(async()=>{
+             const faces=[];
+             for(const sheet of document.styleSheets){for(const rule of sheet.cssRules){if(rule.type!==CSSRule.FONT_FACE_RULE)continue;const x=rule.style;const family=x.fontFamily.replace(/^['"]|['"]$/g,'');if(!['Syne','Cormorant Garamond'].includes(family))continue;faces.push({family,src:x.getPropertyValue('src'),weight:x.fontWeight,style:x.fontStyle,unicodeRange:x.getPropertyValue('unicode-range')});}}
+             const program=async function(){
+                const mc=new OffscreenCanvas(1,1).getContext('2d');
+                self.onmessage=async({data:d})=>{try{
+                 for(const f of d.faces){const b64=f.src.match(/base64,([A-Za-z0-9+/=]+)/)[1];const raw=Uint8Array.from(atob(b64),s=>s.charCodeAt(0));const face=new FontFace(f.family,raw.buffer,{weight:f.weight,style:f.style,unicodeRange:f.unicodeRange});await face.load();self.fonts.add(face);}
+                 const t=performance.now(),out=[];
+                 for(const s of d.styles){mc.letterSpacing=s.spacing;const row=[];for(let w=400;w<=800;w++){mc.font=w+' '+s.size+'px '+s.family;for(const ch of d.chars){const m=mc.measureText(ch);row.push(m.width,m.fontBoundingBoxAscent,m.fontBoundingBoxDescent);}}out.push(row);}
+                 self.postMessage({elapsed:performance.now()-t,out,faces:d.faces.length});
+                }catch(e){self.postMessage({error:String(e),stack:e.stack});}};
+             };
+             const blob=URL.createObjectURL(new Blob(['('+program.toString()+')()'],{type:'application/javascript'}));
+             const worker=new Worker(blob);
+             const title=document.querySelector('.brand-title'),shell=title.closest('.exhibition-shell'),reg=shell.dataset.register;
+             const styles=[];
+             for(const register of ['WILD_RAVE','OBSIDIAN_CAUSTIC','VELLUM_FOLIO']){shell.dataset.register=register;const c=getComputedStyle(title);const s={register,family:c.fontFamily,size:parseFloat(c.fontSize),spacing:c.letterSpacing};await document.fonts.load('650 '+s.size+'px '+s.family);styles.push(s);}
+             shell.dataset.register=reg;
+             const chars=[...new Set('TheSameFloorTwice')],res=await new Promise((resolve,reject)=>{worker.onmessage=e=>resolve(e.data);worker.onerror=reject;worker.postMessage({faces,styles,chars});});
+             worker.terminate();URL.revokeObjectURL(blob);if(res.error)return res;
+             const mc=document.createElement('canvas').getContext('2d');let mismatches=[],max=0,tests=0;
+             for(let i=0;i<styles.length;i++){const s=styles[i],row=res.out[i];mc.letterSpacing=s.spacing;let k=0;
+              for(let w=400;w<=800;w++){mc.font=w+' '+s.size+'px '+s.family;for(const ch of chars){const m=mc.measureText(ch),a=[m.width,m.fontBoundingBoxAscent,m.fontBoundingBoxDescent],b=row.slice(k,k+3);k+=3;tests++;if(a.some((n,j)=>n!==b[j])){max=Math.max(max,...a.map((n,j)=>Math.abs(n-b[j])));if(mismatches.length<10)mismatches.push({register:s.register,w,ch,a,b});}}}
+             }
+             return {styles,faces:res.faces,workerMs:res.elapsed,tests,max,mismatches};
+           });
+           console.log(JSON.stringify({profile,...result}));await page.close();
+          }
+          }finally{await browser.close();server.close();}
+          
+          JS
+          node .tsft-worker-metrics.mjs
