@@ -1,3 +1,11 @@
+# V6.1 exact optical rendering optimization
+
+The approved stylesheet, glyph equations, exact crossing history, scar geometry, easing, timing and device resolution are unchanged. The successor removes repeated canvas font/state setters, reuses exact cubic evaluations, retains glyph sprites in a 24 MiB bounded LRU, and avoids redundant DOM setters. Integrated frame pacing and production experiential acceptance require separate witnesses.
+
+Exact source bee32caf09d222db5b4620b4c1e602ba79f201b36e3263f34e1e60a097c1c4b8; hosted 3570c504837cfac871c2bfecba9565fc2d7468cac5c58cf6d9e125b3f1ceab37; companion 80fcc2af39a11ac00c056d65abd6da990db06382b260614dc0a6f21c42485323.
+
+---
+
 # V6.1 human-approved title transplant
 
 Approved host SHA256 ca6bfd8d5bda17882e26bedf966c5f58dc06c1998e4be2e86b873e38424ea9fe. Exact raster and native CSS scar renderer; common horizontal scale 0.8464. Title-local optical history remains separate from exhibition history. The other current V6.1 rooms and controls are preserved. Integrated performance and production human observation are separate.
