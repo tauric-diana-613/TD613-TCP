@@ -20,7 +20,7 @@ with tempfile.TemporaryDirectory(prefix='tsft1837-') as tmp:
     p=w/'src/app/tau-typography.mjs';s=p.read_text()
     # Separate measurement context from the visible title canvas; avoid repeatedly
     # flushing the visible render stream for a synchronous font-metrics query.
-    s=swap(s,"const ctx=canvas.getContext('2d');","const ctx=canvas.getContext('2d');\n  const metricCanvas=document.createElement('canvas');const metricCtx=metricCanvas.getContext('2d');")
+    s=swap(s,"const ctx=canvas.getContext('2d');","const ctx=canvas.getContext('2d');\n  const metricCanvas=document.createElement('canvas');metricCanvas.hidden=true;run.append(metricCanvas);const metricCtx=metricCanvas.getContext('2d');")
     s=swap(s,"ctx.font=`${g.weight} ${style.size}px ${style.family}`;const x=ctx.measureText(g.ch);","metricCtx.font=`${g.weight} ${style.size}px ${style.family}`;const x=metricCtx.measureText(g.ch);")
     # Cached images remain immutable. Reuse the scratch drawing surface rather than
     # allocating a fresh canvas and 2D context for every changing font weight.
@@ -31,6 +31,7 @@ with tempfile.TemporaryDirectory(prefix='tsft1837-') as tmp:
     # Only avoid idempotent writes; all computed values and event timing stay exact.
     s=swap(s,"ch.style.fontVariationSettings = '\"wght\" 600';\n        ch.style.transform = 'translate3d(0, 0, 0)';","if(ch.style.fontVariationSettings !== '\"wght\" 600') ch.style.fontVariationSettings = '\"wght\" 600';\n        if(ch.style.transform !== 'translate3d(0, 0, 0)') ch.style.transform = 'translate3d(0, 0, 0)';")
     s=swap(s,"ch.style.fontVariationSettings = '\"wght\" 680';\n        ch.style.transform = 'translate3d(0, 0, 0)';","if(ch.style.fontVariationSettings !== '\"wght\" 680') ch.style.fontVariationSettings = '\"wght\" 680';\n        if(ch.style.transform !== 'translate3d(0, 0, 0)') ch.style.transform = 'translate3d(0, 0, 0)';")
+    s=swap(s,"function destroy(){ro.disconnect();resetCaches();canvas.remove();scars.remove();}","function destroy(){ro.disconnect();resetCaches();metricCanvas.remove();canvas.remove();scars.remove();}")
     p.write_text(s)
     # Astrarium emits exactly the same attribute/text values, but no longer
     # destroys/recreates text nodes or invalidates SVG when a rounded value is unchanged.
@@ -83,5 +84,5 @@ with tempfile.TemporaryDirectory(prefix='tsft1837-') as tmp:
         if target.name=='llms.txt':t=t.replace(str(oldsize)+' bytes',str(m['artifacts']['companion_zip']['bytes'])+' bytes')
         target.write_text(t)
     doc=ROOT/'docs/research/wild-field/tsft-publication/START_HERE.md'
-    doc.write_text('# V6.1 render-budget successor — PR #1837\n\nIsolated font measurement and original title raster; reusable immutable sprite scratch; idempotent Astrarium and register DOM updates; exact cached Room IV floor paths and repeated harmonic samples. Approved CSS and title optical algorithm unchanged; no change to performance gates. Source '+new[0]+'; hosted '+new[1]+'; companion '+new[2]+'. Browser equivalence and performance qualification are separate. No release authority.\n\n---\n\n'+doc.read_text())
+    doc.write_text('# V6.1 render-budget successor — PR #1837\n\nStyle-inherited isolated font measurement and original title raster; reusable immutable sprite scratch; idempotent Astrarium and register DOM updates; exact cached Room IV floor paths and repeated harmonic samples. Approved CSS and title optical algorithm unchanged; no change to performance gates. Source '+new[0]+'; hosted '+new[1]+'; companion '+new[2]+'. Browser equivalence and performance qualification are separate. No release authority.\n\n---\n\n'+doc.read_text())
     print(json.dumps(dict(zip(['source','host','zip','offline'],new)),indent=2))
