@@ -1,5 +1,11 @@
 # V6.1 render-budget successor — PR #1837
 
+Exact style-epoch glyph caches, inherited spacing resolved explicitly on a detached measuring context with native fallback, batched metrics before painting, unchanged optical title equations and immutable sprite semantics. Approved CSS and title optical algorithm unchanged; no change to performance gates. Source a9f6e1163b3f89aab56d75722ab812b36df36f3df47721ea70ce59802e4af017; hosted 1ea335632a41d3d892bd013c2eee40e925487e7eafbaa8c52b8d79b679cb80e8; companion 0c6f408271b58865aeef2701ad0e23e17cdeeb382f9cc8e7aad653657ed1c6bd. Browser equivalence and performance qualification are separate. No release authority.
+
+---
+
+# V6.1 render-budget successor — PR #1837
+
 Style-inherited isolated font measurement and original title raster; reusable immutable sprite scratch; idempotent Astrarium and register DOM updates; exact cached Room IV floor paths and repeated harmonic samples. Approved CSS and title optical algorithm unchanged; no change to performance gates. Source 7bc600feabc5215bec2bbb845b8d972d04975b916058b37465c92a2ac67fca50; hosted 1003b3954c72e6f94016f1e117a4f818920e3e85b11ba028eb9ea5c41620c38c; companion 9c49967ace9f86131826e5355183f2b2e4a69599b0254d43a89ab8976bb1dd4f. Browser equivalence and performance qualification are separate. No release authority.
 
 ---
