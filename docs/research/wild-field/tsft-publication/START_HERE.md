@@ -1,3 +1,9 @@
+# V6.1 site motion-pacing successor
+
+Exact unchanged-raster reuse and phase-anchored foundry paint admission. All approved CSS, title equations and previous release boundaries retained. Source a2e9e61840364bbe8058811886aaf4009479e872684d999bea6349af18d31993; hosted 87dd995a75087a37f0cd491da904e0cc67373a00c2aa33f577598cc09cd3b241; companion 29c542c49747cfba0ea08a8b9b98758cc2dd55f1a9bb98989c6c78851f0a29e2. Remote browser qualification pending. No release authority.
+
+---
+
 # V6.1 exact sprite-warming successor — PR #1837
 
 Bounded worker-produced exact integer-axis glyph sprites, native raster admission sentinel, synchronous fallback and unchanged optical equations. All previous performance and pixel gates retained. Source b7a7ad813e48daf1bd90833f2fb3b431eb24e3e4ba6e497f08f1b4316a922cde; hosted 3604bfe874d273d9edf7cc7b8633d9d89cbb62007fe7c562ad05b781d46a92e5; companion e7f90c1d2937ce0833c2e26c11c23fe6780cdcd085f71dbbc0f7ffd357b3af0f. Remote browser qualification pending. No release authority.
