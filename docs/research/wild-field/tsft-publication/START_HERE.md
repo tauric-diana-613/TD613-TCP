@@ -1,3 +1,11 @@
+# V6.1 isolated title instrument candidate
+
+Operator reference SHA256 5d474118961574afe23ad1c4a1e716b4abbe95c5268c2111b1bb4fd45dd6b1a0. Exact approved typography law and easing at original 30 Hz. The default title-local orbit uses exact Penrose membership and real local flips (not exhibition history); explicit floor interactions use the actual floor and its scars. Fixed title sizing envelope prevents animated font metrics from resizing the HUD. Human visual acceptance remains separate.
+
+Exact source e5239b685f749d16cfa5c5d9d0efe813c63ab61982ffa58c800b03798f1c7be5; hosted ba1578b55473c8c8277bba51a58b48ebf5545b2fa6904608d718c50ef3cb0429; companion 3da6b62532b5714a062012514c7e132470ecae5b86030dcf4efb66660d94e1ca; offline 5e519132af6f1cee8f1d5b32661092edc98d5895c272e783156ab497f1f0c84d.
+
+---
+
 # V6.1 original typography restoration candidate
 
 Operator reference SHA256 5d474118961574afe23ad1c4a1e716b4abbe95c5268c2111b1bb4fd45dd6b1a0. Original glyph structure, variable-weight law, tracking, lift, glyph transitions and event scars restored. Local title variables, bounded 8Hz metric writes and frame-paced lift isolate animation overhead; no artificial scaleX, no decorative substitute scars. Human visual acceptance remains separate.
