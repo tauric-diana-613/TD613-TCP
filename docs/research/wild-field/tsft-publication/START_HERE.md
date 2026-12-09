@@ -1,3 +1,9 @@
+# V6.1 exact sprite-warming successor — PR #1837
+
+Bounded worker-produced exact integer-axis glyph sprites, native raster admission sentinel, synchronous fallback and unchanged optical equations. All previous performance and pixel gates retained. Source b7a7ad813e48daf1bd90833f2fb3b431eb24e3e4ba6e497f08f1b4316a922cde; hosted 3604bfe874d273d9edf7cc7b8633d9d89cbb62007fe7c562ad05b781d46a92e5; companion e7f90c1d2937ce0833c2e26c11c23fe6780cdcd085f71dbbc0f7ffd357b3af0f. Remote browser qualification pending. No release authority.
+
+---
+
 # V6.1 render-budget successor — PR #1837
 
 Style-epoch local worker metric tables using the embedded font bytes, exact native admission with synchronous fallback, and unchanged approved optical equations. Worker metrics were exhaustively compared in the browser for all canonical title characters and integer weights 400–800 across the three registers and desktop/mobile profiles (31,278 comparisons, zero mismatches). CSP adds only worker-src blob: for the local worker. Approved CSS and title optical algorithm unchanged; no change to performance gates. Source 9d76b498c392583be7af4213424d88aa37e41cdf1efd17307a6b5b67acfcbe89; hosted bff6f30ee85f1d6e60ae770cc95c480a04f3828601ed0a6b2bbae45d9fef0e6c; companion 5b3e4105f1b780c512870d4c26c0381fd920d4e02bf8c8db4597a0a27ecf21d3. Browser equivalence and performance qualification are separate. No release authority.
