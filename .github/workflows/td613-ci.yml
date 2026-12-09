@@ -60,16 +60,15 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = '${{ github.event.pull_request.head.sha }}'
-          test "$(git rev-parse HEAD^)" = '2eb4646bab163566a340f468846919a66a45a2a6'
+          test "$(git rev-parse HEAD^)" = '669edc27dd00338c4f1f7763e18d1a4511015a02'
           test "$(git ls-remote origin refs/heads/fix/sitewide-motion-pacing-20261209 | cut -f1)" = "$(git rev-parse HEAD)"
           python -B scripts/tsft-v61-sitewide-motion.py
-          mv scripts/sitewide-motion-final-ci.yml .github/workflows/td613-ci.yml
           python -B tests/tsft-publication.test.py
           node tests/gateway-aperture-embed.test.mjs
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add app/wild-field/the-same-floor-twice tests/tsft-publication.test.py docs/research/wild-field/tsft-publication/START_HERE.md .github/workflows/td613-ci.yml scripts/sitewide-motion-final-ci.yml
-          git commit -m 'Materialize V6.1 motion successor and restore read-only qualification'
+          git add app/wild-field/the-same-floor-twice tests/tsft-publication.test.py docs/research/wild-field/tsft-publication/START_HERE.md
+          git commit -m 'Materialize exact V6.1 motion successor artifacts'
           git push origin HEAD:refs/heads/fix/sitewide-motion-pacing-20261209
 
   dollhouse_installer:
