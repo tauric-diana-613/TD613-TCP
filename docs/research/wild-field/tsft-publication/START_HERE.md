@@ -1,3 +1,9 @@
+# V6.1 render-budget successor — PR #1837
+
+Style-inherited isolated font measurement and original title raster; reusable immutable sprite scratch; idempotent Astrarium and register DOM updates; exact cached Room IV floor paths and repeated harmonic samples. Approved CSS and title optical algorithm unchanged; no change to performance gates. Source 7bc600feabc5215bec2bbb845b8d972d04975b916058b37465c92a2ac67fca50; hosted 1003b3954c72e6f94016f1e117a4f818920e3e85b11ba028eb9ea5c41620c38c; companion 9c49967ace9f86131826e5355183f2b2e4a69599b0254d43a89ab8976bb1dd4f. Browser equivalence and performance qualification are separate. No release authority.
+
+---
+
 # V6.1 immutable title sprite successor
 
 Immutable ImageBitmap sprites avoid repeated canvas-source synchronization, with a bounded resource cache, explicit close on eviction and native canvas fallback. No CSS, optical equations, cadence, geometry or room changes.
