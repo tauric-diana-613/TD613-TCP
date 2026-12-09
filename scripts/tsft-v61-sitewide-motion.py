@@ -38,7 +38,7 @@ with tempfile.TemporaryDirectory(prefix='tsft1837-') as tmp:
     s=swap(s,"    }}\n  }\n  function destroy(){destroyed=true;","    }}\n    if(repaint)lastRasterSignature=signature;\n  }\n  function destroy(){destroyed=true;")
     p.write_text(s)
     p=w/'src/rooms/room-tawanna-amari.mjs';s=p.read_text()
-    s=swap(s,"function createFoundryRoom(controller) {","""// Anchor display deadlines to the presentation phase rather than the most
+    s=swap(s,"export function createFoundryRoom(controller) {","""// Anchor display deadlines to the presentation phase rather than the most
 // recent actual paint. Fractional 16.6/16.7ms rAF timestamps must not halve
 // a 60Hz renderer's frame delivery. Late callbacks skip missed deadlines.
 function foundryPaintDeadline(deadline,t) {
@@ -47,7 +47,7 @@ function foundryPaintDeadline(deadline,t) {
   if(t+tolerance<deadline)return deadline;
   return deadline+interval*(1+Math.floor(Math.max(0,t+tolerance-deadline)/interval));
 }
-function createFoundryRoom(controller) {""")
+export function createFoundryRoom(controller) {""")
     s=s.replace("lastPaintTime = -Infinity","nextPaintDeadline = -Infinity")
     s=swap(s,"if (fromClock && !paintDirty && clockSnap.domains.ambient-lastPaintTime < 1/60-1e-6) return;","if (fromClock && !paintDirty && clockSnap.domains.ambient+.00075<nextPaintDeadline) return;")
     s=swap(s,"paintDirty=false;lastPaintTime=clockSnap.domains.ambient;","paintDirty=false;nextPaintDeadline=foundryPaintDeadline(nextPaintDeadline,clockSnap.domains.ambient);")

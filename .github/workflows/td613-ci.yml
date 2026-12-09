@@ -60,7 +60,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = '${{ github.event.pull_request.head.sha }}'
-          test "$(git rev-parse HEAD^)" = '3e83eacc67232ba59c7d1011a50702de7845e022'
+          test "$(git rev-parse HEAD^)" = '2eb4646bab163566a340f468846919a66a45a2a6'
           test "$(git ls-remote origin refs/heads/fix/sitewide-motion-pacing-20261209 | cut -f1)" = "$(git rev-parse HEAD)"
           python -B scripts/tsft-v61-sitewide-motion.py
           mv scripts/sitewide-motion-final-ci.yml .github/workflows/td613-ci.yml
