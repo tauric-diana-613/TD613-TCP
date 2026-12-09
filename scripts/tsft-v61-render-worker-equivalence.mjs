@@ -1,0 +1,51 @@
+import {chromium} from 'playwright';
+import {readFile,writeFile,mkdir} from 'node:fs/promises';
+import assert from 'node:assert/strict';
+const path='app/wild-field/the-same-floor-twice/index.html';
+const [old,now]=await Promise.all([readFile('.tsft-render-production/'+path,'utf8'),readFile(path,'utf8')]);
+const extract=(s)=>s.slice(s.indexOf('// Native browser variable-font rendering'),s.indexOf('function createTauTypography(',s.indexOf('// Native browser variable-font rendering')));
+const styles=s=>s.slice(s.indexOf('<style>'),s.indexOf('</style>')+8);
+assert.equal(styles(now),styles(old),'Approved CSS changed');
+const remainder=s=>s.slice(s.indexOf('function createTauTypography(',s.indexOf('// Native browser variable-font rendering')),s.indexOf('const REGISTER_JEWEL_META',s.indexOf('// Native browser variable-font rendering')));
+assert.equal(remainder(now),remainder(old),'Optical equations changed');
+const fixture='<!doctype html><html><head>'+styles(old)+'<style>.fixture{position:relative;width:100%;margin-bottom:40px}.fixture .brand-title{min-height:48px;display:flex;flex-wrap:wrap}</style></head><body><div class="exhibition-shell" data-register="WILD_RAVE"><div class="fixture"><h1 class="brand-title" id="a"></h1></div><div class="fixture"><h1 class="brand-title" id="b"></h1></div></div></body></html>';
+const browser=await chromium.launch({headless:true,channel:'chrome'});
+const results=[];
+try{
+for(const [profile,width,height,dpr] of [['desktop',1440,900,1],['mobile',390,844,2]]){
+ const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:dpr});
+ await page.setContent(fixture);
+ await page.evaluate(async()=>{await document.fonts.load('660 32px Syne');await document.fonts.ready;});
+ await page.addScriptTag({content:extract(old)+'\n'+extract(now).replace('function makeTitleRaster(','function makeOptimizedRaster(')});
+ const result=await page.evaluate(async()=>{
+  let wordText=['The','Same','Floor','Twice'],chars=wordText.join('').split(''),groups=[],idx=0;
+  for(let w of wordText){if(idx)groups.push(null);groups.push([...w].map(()=>idx++));}
+  const init=(id,fn)=>{let t=document.getElementById(id),run=document.createElement('span');run.className='tau-title-run';t.append(run);return {t,run,api:fn(t,run,chars,groups)};};
+  let a=init('a',makeTitleRaster),b=init('b',makeOptimizedRaster);
+  await document.fonts.ready;await new Promise(r=>requestAnimationFrame(r));
+  const regs=['ORIGIN','DRIFT','RETURNED','STILL','SUPERNOVA','ABYSS'];let errors=[],cases=0;
+  for(let register of ['WILD_RAVE','OBSIDIAN_CAUSTIC','VELLUM_FOLIO']){
+   document.querySelector('.exhibition-shell').dataset.register=register;
+   b.api.refresh();
+   const deadline=performance.now()+8000;
+   while(b.api.metricStatus().state!=='WORKER_EXACT'&&performance.now()<deadline)await new Promise(r=>setTimeout(r,20));
+   if(b.api.metricStatus().state!=='WORKER_EXACT')throw new Error('Worker cache not admitted: '+register+' '+JSON.stringify(b.api.metricStatus()));
+   for(let regime of regs){for(let k=0;k<12;k++){
+    let n=1000*regs.indexOf(regime)+10000*['WILD_RAVE','OBSIDIAN_CAUSTIC','VELLUM_FOLIO'].indexOf(register)+33*k;
+    const items=chars.map((ch,i)=>({ch,weight:regime==='STILL'?720:Math.round(650+100*Math.sin(i+0.08*k)),lift:['STILL','RETURNED','ORIGIN'].includes(regime)?0:Math.round(100*Math.sin(k*.3+i))/100,scar:(i+k)%4!==0,scarLift:['STILL','RETURNED'].includes(regime)?0:Math.round(100*Math.cos(i+k*.1))/100}));
+    const val={items,tracking:.03+.02*Math.abs(Math.sin(k)),rave:register==='WILD_RAVE',scarRegime:regime};
+    for(const x of k%2?[b,a]:[a,b]){x.api.set(val,n,regime,k===0);x.api.draw(n);x.api.draw(n+16);}
+    const cs=x=>x.run.querySelector('canvas').toDataURL();
+    const sc=x=>Array.from(x.run.querySelectorAll('.tau-scar-proxy')).map(e=>[e.hidden,e.dataset.scar,e.style.width,e.style.height,e.style.transform,getComputedStyle(e,'::after').backgroundImage,getComputedStyle(e,'::after').boxShadow]);
+    cases++;if(cs(a)!==cs(b)||JSON.stringify(sc(a))!==JSON.stringify(sc(b)))errors.push({register,regime,k});
+   }}
+  }
+  const metric=b.api.metricStatus();if(metric.workerHits<=0)throw new Error('No worker-backed metrics were exercised');
+  a.api.destroy();b.api.destroy();return {cases,errors,metric};
+ });
+ results.push({profile,...result});await page.close();
+}
+}finally{await browser.close();}
+await mkdir('artifacts/tsft-mobile',{recursive:true});
+await writeFile('artifacts/tsft-mobile/render-worker-equivalence.json',JSON.stringify({production:'6f808c14d0ef555c147faa554bb397196359e3e9',results},null,2));
+console.log(JSON.stringify(results));assert.equal(results.flatMap(r=>r.errors).length,0);

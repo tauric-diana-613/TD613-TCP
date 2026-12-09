@@ -1,5 +1,11 @@
 # V6.1 render-budget successor — PR #1837
 
+Style-epoch local worker metric tables using the embedded font bytes, exact native admission with synchronous fallback, and unchanged approved optical equations. Worker metrics were exhaustively compared in the browser for all canonical title characters and integer weights 400–800 across the three registers and desktop/mobile profiles (31,278 comparisons, zero mismatches). CSP adds only worker-src blob: for the local worker. Approved CSS and title optical algorithm unchanged; no change to performance gates. Source 9d76b498c392583be7af4213424d88aa37e41cdf1efd17307a6b5b67acfcbe89; hosted bff6f30ee85f1d6e60ae770cc95c480a04f3828601ed0a6b2bbae45d9fef0e6c; companion 5b3e4105f1b780c512870d4c26c0381fd920d4e02bf8c8db4597a0a27ecf21d3. Browser equivalence and performance qualification are separate. No release authority.
+
+---
+
+# V6.1 render-budget successor — PR #1837
+
 Exact style-epoch glyph caches, inherited spacing resolved explicitly on a detached measuring context with native fallback, batched metrics before painting, unchanged optical title equations and immutable sprite semantics. Approved CSS and title optical algorithm unchanged; no change to performance gates. Source a9f6e1163b3f89aab56d75722ab812b36df36f3df47721ea70ce59802e4af017; hosted 1ea335632a41d3d892bd013c2eee40e925487e7eafbaa8c52b8d79b679cb80e8; companion 0c6f408271b58865aeef2701ad0e23e17cdeeb382f9cc8e7aad653657ed1c6bd. Browser equivalence and performance qualification are separate. No release authority.
 
 ---
