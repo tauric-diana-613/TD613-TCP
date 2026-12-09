@@ -1,0 +1,7 @@
+# Sitewide motion-pacing repair — bounded qualification
+
+The reported regression extends beyond the title. This candidate preserves V6.1 and the approved optical formulas and CSS. The shared gateway chrome changes its periodic scan layer from background-position repaint to transform motion, batches the two exact lattice geometries into cached Path2D strokes, avoids unchanged text mutations, and skips offscreen canvas paints without stopping propagation or trace state. TSFT avoids redundant title raster submissions only when the exact draw inputs are unchanged (scar interpolation remains independent), and anchors Foundry presentation deadlines to phase rather than rounded callback intervals.
+
+Qualification includes the existing publication and mobile interaction checks, exact title/scar pixel equivalence, a deterministic 59.94/60/119.88/120/144 Hz deadline witness, gateway pixel/call-count comparison, and all seven rooms at 2x desktop and 3x mobile DPR against the exact deployed predecessor. CI observes software-rendered frame gaps and task durations; it cannot establish hardware-level smoothness or the performance of every independently implemented TD613 route. No global animation disabling, new telemetry, change to consent/custody, or release authorization.
+
+Other standalone route engines remain outside this bounded source change; a physical-device regression that persists needs a real GPU/compositor trace, not repeated relaxed software gates.

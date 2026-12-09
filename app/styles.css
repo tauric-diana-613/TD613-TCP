@@ -56,7 +56,9 @@ body {
 body::before {
   content: "";
   position: fixed;
-  inset: 0;
+  /* 24px is eight complete 3px scan periods: exact phase with overscan. */
+  inset: -24px 0 0;
+  will-change: transform;
   pointer-events: none;
   background:
     repeating-linear-gradient(
@@ -4327,8 +4329,8 @@ body[data-station-route="trainer"] .station-view-head {
 /* ===== Alien Tech Futurecore Goth overlay ===== */
 
 @keyframes scan-drift {
-  0% { background-position: 0 0; }
-  100% { background-position: 0 24px; }
+  0% { transform: translateY(0); }
+  100% { transform: translateY(24px); }
 }
 
 @keyframes glyph-breathe {

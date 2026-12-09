@@ -37,6 +37,41 @@ env:
   PLAYWRIGHT_VERSION: '1.53.2'
 
 jobs:
+  sitewide_motion_materialize:
+    name: Materialize exact V6.1 motion successor (one branch only)
+    if: github.event_name == 'pull_request' && github.head_ref == 'fix/sitewide-motion-pacing-20261209' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Rebuild and qualify only the authorized branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = '${{ github.event.pull_request.head.sha }}'
+          test "$(git rev-parse HEAD^)" = '3e83eacc67232ba59c7d1011a50702de7845e022'
+          test "$(git ls-remote origin refs/heads/fix/sitewide-motion-pacing-20261209 | cut -f1)" = "$(git rev-parse HEAD)"
+          python -B scripts/tsft-v61-sitewide-motion.py
+          mv scripts/sitewide-motion-final-ci.yml .github/workflows/td613-ci.yml
+          python -B tests/tsft-publication.test.py
+          node tests/gateway-aperture-embed.test.mjs
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add app/wild-field/the-same-floor-twice tests/tsft-publication.test.py docs/research/wild-field/tsft-publication/START_HERE.md .github/workflows/td613-ci.yml scripts/sitewide-motion-final-ci.yml
+          git commit -m 'Materialize V6.1 motion successor and restore read-only qualification'
+          git push origin HEAD:refs/heads/fix/sitewide-motion-pacing-20261209
+
   dollhouse_installer:
     name: Refresh Dollhouse offline installer
     if: >-
