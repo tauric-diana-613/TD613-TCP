@@ -49,7 +49,7 @@ try{
         function tick(now){
          if(last!==null)frames.push(now-last);
          last=now;
-         const next={weight:glyphs.map(g=>g.style.fontVariationSettings).join('|'),tracking:title.style.getPropertyValue('--tau-tracking')||shell.style.getPropertyValue('--tau-tracking'),transform:glyphs.map(g=>g.style.transform).join('|')};
+         const next={weight:glyphs.map(g=>g.style.fontVariationSettings).join('|'),tracking:title.querySelector('.tau-title-run')?.style.getPropertyValue('--tau-tracking')||title.style.getPropertyValue('--tau-tracking')||shell.style.getPropertyValue('--tau-tracking'),transform:glyphs.map(g=>g.style.transform).join('|')};
          if(prev){weightChanges+=Number(next.weight!==prev.weight);trackingChanges+=Number(next.tracking!==prev.tracking);transformChanges+=Number(next.transform!==prev.transform);}
          prev=next;
          if(now-start>=2800){resolve();return;}requestAnimationFrame(tick);
