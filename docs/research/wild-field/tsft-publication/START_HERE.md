@@ -1,3 +1,43 @@
+# V6.1 exact sprite-warming successor — PR #1837
+
+Bounded worker-produced exact integer-axis glyph sprites, native raster admission sentinel, synchronous fallback and unchanged optical equations. All previous performance and pixel gates retained. Source b7a7ad813e48daf1bd90833f2fb3b431eb24e3e4ba6e497f08f1b4316a922cde; hosted 3604bfe874d273d9edf7cc7b8633d9d89cbb62007fe7c562ad05b781d46a92e5; companion e7f90c1d2937ce0833c2e26c11c23fe6780cdcd085f71dbbc0f7ffd357b3af0f. Remote browser qualification pending. No release authority.
+
+---
+
+# V6.1 render-budget successor — PR #1837
+
+Style-epoch local worker metric tables using the embedded font bytes, exact native admission with synchronous fallback, and unchanged approved optical equations. Worker metrics were exhaustively compared in the browser for all canonical title characters and integer weights 400–800 across the three registers and desktop/mobile profiles (31,278 comparisons, zero mismatches). CSP adds only worker-src blob: for the local worker. Approved CSS and title optical algorithm unchanged; no change to performance gates. Source 9d76b498c392583be7af4213424d88aa37e41cdf1efd17307a6b5b67acfcbe89; hosted bff6f30ee85f1d6e60ae770cc95c480a04f3828601ed0a6b2bbae45d9fef0e6c; companion 5b3e4105f1b780c512870d4c26c0381fd920d4e02bf8c8db4597a0a27ecf21d3. Browser equivalence and performance qualification are separate. No release authority.
+
+---
+
+# V6.1 render-budget successor — PR #1837
+
+Exact style-epoch glyph caches, inherited spacing resolved explicitly on a detached measuring context with native fallback, batched metrics before painting, unchanged optical title equations and immutable sprite semantics. Approved CSS and title optical algorithm unchanged; no change to performance gates. Source a9f6e1163b3f89aab56d75722ab812b36df36f3df47721ea70ce59802e4af017; hosted 1ea335632a41d3d892bd013c2eee40e925487e7eafbaa8c52b8d79b679cb80e8; companion 0c6f408271b58865aeef2701ad0e23e17cdeeb382f9cc8e7aad653657ed1c6bd. Browser equivalence and performance qualification are separate. No release authority.
+
+---
+
+# V6.1 render-budget successor — PR #1837
+
+Style-inherited isolated font measurement and original title raster; reusable immutable sprite scratch; idempotent Astrarium and register DOM updates; exact cached Room IV floor paths and repeated harmonic samples. Approved CSS and title optical algorithm unchanged; no change to performance gates. Source 7bc600feabc5215bec2bbb845b8d972d04975b916058b37465c92a2ac67fca50; hosted 1003b3954c72e6f94016f1e117a4f818920e3e85b11ba028eb9ea5c41620c38c; companion 9c49967ace9f86131826e5355183f2b2e4a69599b0254d43a89ab8976bb1dd4f. Browser equivalence and performance qualification are separate. No release authority.
+
+---
+
+# V6.1 immutable title sprite successor
+
+Immutable ImageBitmap sprites avoid repeated canvas-source synchronization, with a bounded resource cache, explicit close on eviction and native canvas fallback. No CSS, optical equations, cadence, geometry or room changes.
+
+Exact source e7708f12714e07c999fc8ad0bf49076f81f792cd9847d6cc069334c7dceb6edd; hosted 29373c9a2f47480f04bf3268987577175a320b4bfd8519a0c22dcb3c1368c514; companion 5ef0dca292aa46194f6ff82406bc1ea6dcd407e054178d5f8b01e244c1a99d94.
+
+---
+
+# V6.1 exact optical rendering optimization
+
+The approved stylesheet, glyph equations, exact crossing history, scar geometry, easing, timing and device resolution are unchanged. The successor removes repeated canvas font/state setters, reuses exact cubic evaluations, retains glyph sprites in a 24 MiB bounded LRU, and avoids redundant DOM setters. Integrated frame pacing and production experiential acceptance require separate witnesses.
+
+Exact source bee32caf09d222db5b4620b4c1e602ba79f201b36e3263f34e1e60a097c1c4b8; hosted 3570c504837cfac871c2bfecba9565fc2d7468cac5c58cf6d9e125b3f1ceab37; companion 80fcc2af39a11ac00c056d65abd6da990db06382b260614dc0a6f21c42485323.
+
+---
+
 # V6.1 human-approved title transplant
 
 Approved host SHA256 ca6bfd8d5bda17882e26bedf966c5f58dc06c1998e4be2e86b873e38424ea9fe. Exact raster and native CSS scar renderer; common horizontal scale 0.8464. Title-local optical history remains separate from exhibition history. The other current V6.1 rooms and controls are preserved. Integrated performance and production human observation are separate.

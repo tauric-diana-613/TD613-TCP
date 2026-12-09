@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+"""Exact-input V6.1 render-budget repair; bounded worker sprite warming, no cadence, CSS, or gate changes."""
+import hashlib,json,re,shutil,subprocess,tempfile,zipfile
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[1]
+PUB=ROOT/'app/wild-field/the-same-floor-twice'
+ZIP='The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip'
+OLD=('9d76b498c392583be7af4213424d88aa37e41cdf1efd17307a6b5b67acfcbe89','bff6f30ee85f1d6e60ae770cc95c480a04f3828601ed0a6b2bbae45d9fef0e6c','5b3e4105f1b780c512870d4c26c0381fd920d4e02bf8c8db4597a0a27ecf21d3','20200ed5722f2f3c7486b854c37a9e905791dde9efe35c7adee94dd031897e6b')
+def swap(s,a,b):
+    assert s.count(a)==1,(a[:150],s.count(a))
+    return s.replace(a,b)
+def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+def stage(w):return json.loads(subprocess.check_output(['node','build/stage-publication.mjs'],cwd=w,text=True))
+with tempfile.TemporaryDirectory(prefix='tsft1837-') as tmp:
+    w=Path(tmp)
+    assert sha(PUB/ZIP)==OLD[2] and sha(PUB/'index.html')==OLD[1]
+    with zipfile.ZipFile(PUB/ZIP) as z:z.extractall(w)
+    before=stage(w)
+    assert (before['hosted_html_sha256'],before['companion_zip_sha256'],before['offline_html_sha256'])==OLD[1:]
+    p=w/'src/app/tau-typography.mjs';s=p.read_text()
+    s=swap(s,"let metricEpoch=0,metricRequest='',metricTable=null,workerHits=0,nativeMisses=0;","let metricEpoch=0,metricRequest='',metricTable=null,workerHits=0,nativeMisses=0;\n  let warmPending=false,warmDisabled=false,warmHits=0,warmAdmitted=0,warmVerified='',warmWeights=[];")
+    s=swap(s,"        await fontLoad;\n        const {size,family,spacing}=d.style;","        await fontLoad;\n        if(d.kind==='sprites'){\n          const {size,family,line,dpr,color}=d.style, margin=5;\n          const scratch=new OffscreenCanvas(1,1), entries=[];\n          try{\n            for(const x of d.requests){\n              const w=Math.ceil(x.advance+margin*2+4),h=Math.ceil(line+margin*2+4);\n              const cw=Math.ceil(w*dpr),ch=Math.ceil(h*dpr);\n              if(scratch.width!==cw)scratch.width=cw;\n              if(scratch.height!==ch)scratch.height=ch;\n              const p=scratch.getContext('2d');\n              p.setTransform(dpr,0,0,dpr,0,0);p.font=x.weight+' '+size+'px '+family;\n              p.textBaseline='alphabetic';p.textAlign='left';p.fillStyle=color;\n              p.fillText(x.ch,margin,margin+x.baseline);\n              entries.push({...x,canvas:scratch.transferToImageBitmap(),w:cw/dpr,h:ch/dpr,margin,bytes:cw*ch*4});\n            }\n            self.postMessage({id:d.id,kind:'sprites',color,entries},entries.map(x=>x.canvas));\n          }catch(e){for(const x of entries)x.canvas.close();throw e;}\n          return;\n        }\n        const {size,family,spacing}=d.style;")
+    s=swap(s,"self.postMessage({id:d.id,error:String(e)});","self.postMessage({id:d.id,kind:d.kind,error:String(e)});")
+    s=swap(s,"++metricEpoch;metricRequest='';metricTable=null;metricState","++metricEpoch;metricRequest='';metricTable=null;warmPending=false;warmWeights=[];warmVerified='';metricState")
+    s=swap(s,"workerDisabled=true;metricTable=null;metricWorker?.terminate();","workerDisabled=true;metricTable=null;warmPending=false;metricWorker?.terminate();")
+    s=swap(s,"metricWorker.onmessage=e=>admitMetricTable(e.data);","metricWorker.onmessage=e=>e.data.kind==='sprites'?admitWarmSprites(e.data):admitMetricTable(e.data);")
+    s=swap(s,"function metricStatus(){return {state:canvas.dataset.metricCache||'COLD',workerHits,nativeMisses};}","function metricStatus(){return {state:canvas.dataset.metricCache||'COLD',workerHits,nativeMisses,warmHits,warmAdmitted,warmPending,warmDisabled};}\n  function scheduleWarmSprites(items,regime){\n    const previous=warmWeights;warmWeights=items.map(g=>g.weight);\n    if(!metricTable||!metricWorker||!bitmapCapable||warmPending||warmDisabled||!dims||regime==='ABYSS'||regime==='SUPERNOVA')return;\n    const requests=new Map(), color=style.color;\n    const enqueue=(g,weight)=>{\n      const i=tableOffset(g.ch,weight),key=g.ch+'|'+weight+'|'+color;\n      if(i<0||sprites.has(key)||requests.has(key)||requests.size>=48)return;\n      requests.set(key,{key,ch:g.ch,weight,advance:metricTable[i],baseline:style.line/2+(metricTable[i+1]-metricTable[i+2])/2});\n    };\n    // Native rendering remains synchronous. Speculative work uses only exact\n    // integer axis values; it never changes the optical trajectory or draw time.\n    for(const g of items)enqueue(g,g.weight);\n    for(const ahead of [1,2,3])for(let i=0;i<items.length;i++){\n      const g=items[i],delta=g.weight-(previous[i]??g.weight);\n      const predicted=g.weight+delta*ahead;\n      enqueue(g,predicted);enqueue(g,predicted+1);enqueue(g,predicted-1);\n      if(delta===0){enqueue(g,g.weight+ahead);enqueue(g,g.weight-ahead);}\n    }\n    if(!requests.size)return;\n    warmPending=true;\n    try{metricWorker.postMessage({id:metricEpoch,kind:'sprites',requests:[...requests.values()],style:{size:style.size,family:style.family,line:style.line,dpr:dims.dpr,color}});}\n    catch{warmPending=false;warmDisabled=true;}\n  }\n  function admitWarmSprites(d){\n    const entries=d.entries||[];\n    const discard=()=>{for(const x of entries)x.canvas?.close();};\n    if(destroyed||d.id!==metricEpoch){discard();return;}\n    warmPending=false;\n    if(d.error||warmDisabled||!style||d.color!==style.color){discard();if(d.error)warmDisabled=true;return;}\n    if(!entries.length)return;\n    // Check the actual browser raster path before admitting this style/color.\n    // The independent witness also compares warmed output pixels in every regime.\n    const epochColor=metricStyleKey+'|'+d.color;\n    if(warmVerified!==epochColor){\n      const x=entries[0], q=makeNativeSprite(x,{advance:x.advance,baseline:x.baseline},d.color);\n      let exact=false;\n      try{\n        const probe=new OffscreenCanvas(q.canvas.width,q.canvas.height);\n        const p=probe.getContext('2d',{willReadFrequently:true});\n        const pixels=b=>{p.clearRect(0,0,probe.width,probe.height);p.drawImage(b,0,0);return p.getImageData(0,0,probe.width,probe.height).data;};\n        const a=pixels(q.canvas),b=pixels(x.canvas);\n        exact=q.canvas.width===x.canvas.width&&q.canvas.height===x.canvas.height&&a.every((v,i)=>v===b[i]);\n      }catch{}finally{q.canvas.close?.();}\n      if(!exact){warmDisabled=true;discard();return;}\n      warmVerified=epochColor;\n    }\n    for(const x of entries){\n      if(sprites.has(x.key)){x.canvas.close();continue;}\n      cacheSprite(x.key,{canvas:x.canvas,w:x.w,h:x.h,margin:x.margin,bytes:x.bytes,worker:true});warmAdmitted++;\n    }\n  }")
+    s=swap(s,"values=next;lastRegime=regime;const scarRegime","values=next;lastRegime=regime;scheduleWarmSprites(next.items,regime);const scarRegime")
+    s=swap(s,"  function sprite(g,m,color){const k=g.ch+'|'+g.weight+'|'+color;let q=sprites.get(k);if(q){sprites.delete(k);sprites.set(k,q);return q;}const d=dims.dpr, margin=5, w=Math.ceil(m.advance+margin*2+4),h=Math.ceil(style.line+margin*2+4);const c=scratch||document.createElement('canvas');const cw=Math.ceil(w*d),ch=Math.ceil(h*d);if(c.width!==cw)c.width=cw;if(c.height!==ch)c.height=ch;const p=c.getContext('2d');p.setTransform(d,0,0,d,0,0);p.font=`${g.weight} ${style.size}px ${style.family}`;p.textBaseline='alphabetic';p.textAlign='left';p.fillStyle=color;p.fillText(g.ch,margin,margin+m.baseline);q={canvas:bitmapCapable?c.transferToImageBitmap():c,w:c.width/d,h:c.height/d,margin,bytes:c.width*c.height*4};sprites.set(k,q);spriteBytes+=q.bytes;while(spriteBytes>MAX_SPRITE_BYTES&&sprites.size>1){const first=sprites.keys().next().value;spriteBytes-=sprites.get(first).bytes;sprites.get(first).canvas.close?.();sprites.delete(first);}return q;}","  function makeNativeSprite(g,m,color){const d=dims.dpr, margin=5, w=Math.ceil(m.advance+margin*2+4),h=Math.ceil(style.line+margin*2+4);const c=scratch||document.createElement('canvas');const cw=Math.ceil(w*d),ch=Math.ceil(h*d);if(c.width!==cw)c.width=cw;if(c.height!==ch)c.height=ch;const p=c.getContext('2d');p.setTransform(d,0,0,d,0,0);p.font=`${g.weight} ${style.size}px ${style.family}`;p.textBaseline='alphabetic';p.textAlign='left';p.fillStyle=color;p.fillText(g.ch,margin,margin+m.baseline);return {canvas:bitmapCapable?c.transferToImageBitmap():c,w:c.width/d,h:c.height/d,margin,bytes:c.width*c.height*4};}\n  function cacheSprite(k,q){sprites.set(k,q);spriteBytes+=q.bytes;while(spriteBytes>MAX_SPRITE_BYTES&&sprites.size>1){const first=sprites.keys().next().value;spriteBytes-=sprites.get(first).bytes;sprites.get(first).canvas.close?.();sprites.delete(first);}return q;}\n  function sprite(g,m,color){const k=g.ch+'|'+g.weight+'|'+color;let q=sprites.get(k);if(q){sprites.delete(k);sprites.set(k,q);if(q.worker)warmHits++;return q;}return cacheSprite(k,makeNativeSprite(g,m,color));}")
+    s=swap(s,"for(const g of values.items)metrics(g);let x=0","const measured=values.items.map(metrics);let x=0")
+    s=swap(s,"metrics(values.items[i]).advance+ls","measured[i].advance+ls")
+    s=swap(s,"g=values.items[i],m=metrics(g),lift","g=values.items[i],m=measured[i],lift")
+    p.write_text(s)
+    after=stage(w);out=w/'public-publication-candidate/wild-field/the-same-floor-twice'
+    m=json.loads((PUB/'manifest.json').read_text());newsrc=json.loads((out/'manifest.json').read_text())['source_edition_sha256']
+    new=(newsrc,after['hosted_html_sha256'],after['companion_zip_sha256'],after['offline_html_sha256'])
+    assert all(x!=y for x,y in zip(OLD,new))
+    assert sha(out/'index.html')==new[1] and sha(out/ZIP)==new[2]
+    # Approved stylesheet and optical title algorithm must remain byte-identical.
+    oldhtml=(PUB/'index.html').read_text();newhtml=(out/'index.html').read_text()
+    extract=lambda h,a,b:h[h.index(a):h.index(b,h.index(a))]
+    assert extract(oldhtml,'<style>','</style>')==extract(newhtml,'<style>','</style>')
+    assert extract(oldhtml,'function createTauTypography(','const REGISTER_JEWEL_META')==extract(newhtml,'function createTauTypography(','const REGISTER_JEWEL_META')
+    oldsize=m['artifacts']['companion_zip']['bytes']
+    m['source_edition_sha256']=new[0];m['artifacts']['hosted_html'].update(sha256=new[1],bytes=(out/'index.html').stat().st_size)
+    m['artifacts']['companion_zip'].update(sha256=new[2],bytes=(out/ZIP).stat().st_size)
+    with zipfile.ZipFile(out/ZIP) as z:assert len(z.infolist())==m['artifacts']['companion_zip']['entries']==147
+    (PUB/'manifest.json').write_text(json.dumps(m,indent=2)+'\n')
+    for n in ['index.html',ZIP,ZIP+'.sha256']:shutil.copyfile(out/n,PUB/n)
+    for target in [ROOT/'tests/tsft-publication.test.py',PUB/'llms.txt']:
+        t=target.read_text()
+        for a,b in zip(OLD,new):t=t.replace(a,b)
+        if target.name=='llms.txt':t=t.replace(str(oldsize)+' bytes',str(m['artifacts']['companion_zip']['bytes'])+' bytes')
+        target.write_text(t)
+    doc=ROOT/'docs/research/wild-field/tsft-publication/START_HERE.md'
+    doc.write_text('# V6.1 exact sprite-warming successor — PR #1837\n\nBounded worker-produced exact integer-axis glyph sprites, native raster admission sentinel, synchronous fallback and unchanged optical equations. All previous performance and pixel gates retained. Source '+new[0]+'; hosted '+new[1]+'; companion '+new[2]+'. Remote browser qualification pending. No release authority.\n\n---\n\n'+doc.read_text())
+    print(json.dumps(dict(zip(['source','host','zip','offline'],new)),indent=2))

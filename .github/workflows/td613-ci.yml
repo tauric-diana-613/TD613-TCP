@@ -1741,9 +1741,9 @@ jobs:
 
   tsft_mobile_pr_witness:
     name: TSFT V6.1 mobile candidate and PR-only screenshot witness
-    if: github.event_name == 'pull_request' && (github.head_ref == 'research/tsft-v61-mobile-rehabilitation-20261208' || github.head_ref == 'research/tsft-v61-mobile-header-20261208' || github.head_ref == 'research/tsft-v61-living-typography-20261208' || github.head_ref == 'research/tsft-v61-prismatic-typography-20261208' || github.head_ref == 'research/tsft-v61-original-typography-20261208' || (github.head_ref == 'fix/tsft-v6-1-living-typography-and-perf' || github.head_ref == 'research/tsft-v61-title-instrument-20261208')) && github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event_name == 'pull_request' && (github.head_ref == 'research/tsft-v61-mobile-rehabilitation-20261208' || github.head_ref == 'research/tsft-v61-mobile-header-20261208' || github.head_ref == 'research/tsft-v61-living-typography-20261208' || github.head_ref == 'research/tsft-v61-prismatic-typography-20261208' || github.head_ref == 'research/tsft-v61-original-typography-20261208' || (github.head_ref == 'fix/tsft-v6-1-living-typography-and-perf' || github.head_ref == 'research/tsft-v61-title-instrument-20261208' || github.head_ref == 'research/tsft-v61-render-budget-20261209')) && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 16
     permissions:
       contents: read
     steps:
@@ -1775,13 +1775,13 @@ jobs:
           TSFT_MOBILE_BROWSER_CHANNEL: chrome
         run: node scripts/tsft-mobile-pr-witness.mjs
       - name: Exercise restored living title on desktop and mobile
-        if: (github.head_ref == 'research/tsft-v61-living-typography-20261208' || github.head_ref == 'research/tsft-v61-prismatic-typography-20261208' || github.head_ref == 'research/tsft-v61-original-typography-20261208' || (github.head_ref == 'fix/tsft-v6-1-living-typography-and-perf' || github.head_ref == 'research/tsft-v61-title-instrument-20261208'))
+        if: (github.head_ref == 'research/tsft-v61-living-typography-20261208' || github.head_ref == 'research/tsft-v61-prismatic-typography-20261208' || github.head_ref == 'research/tsft-v61-original-typography-20261208' || (github.head_ref == 'fix/tsft-v6-1-living-typography-and-perf' || github.head_ref == 'research/tsft-v61-title-instrument-20261208' || github.head_ref == 'research/tsft-v61-render-budget-20261209'))
         timeout-minutes: 3
         env:
           TSFT_MOBILE_BROWSER_CHANNEL: chrome
         run: node scripts/tsft-v61-typography-witness.mjs
       - name: Retrieve exact deployed comparison source
-        if: (github.head_ref == 'research/tsft-v61-prismatic-typography-20261208' || github.head_ref == 'research/tsft-v61-original-typography-20261208' || (github.head_ref == 'fix/tsft-v6-1-living-typography-and-perf' || github.head_ref == 'research/tsft-v61-title-instrument-20261208'))
+        if: (github.head_ref == 'research/tsft-v61-prismatic-typography-20261208' || github.head_ref == 'research/tsft-v61-original-typography-20261208' || (github.head_ref == 'fix/tsft-v6-1-living-typography-and-perf' || github.head_ref == 'research/tsft-v61-title-instrument-20261208' || github.head_ref == 'research/tsft-v61-render-budget-20261209'))
         uses: actions/checkout@v4
         with:
           ref: 91d9ceccf54a4caae76646b5f7d2094a3d7a3b08
@@ -1791,9 +1791,31 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
       - name: Compare active Room I and III frame pacing to deployed source
-        if: (github.head_ref == 'research/tsft-v61-prismatic-typography-20261208' || github.head_ref == 'research/tsft-v61-original-typography-20261208' || (github.head_ref == 'fix/tsft-v6-1-living-typography-and-perf' || github.head_ref == 'research/tsft-v61-title-instrument-20261208'))
+        if: (github.head_ref == 'research/tsft-v61-prismatic-typography-20261208' || github.head_ref == 'research/tsft-v61-original-typography-20261208' || (github.head_ref == 'fix/tsft-v6-1-living-typography-and-perf' || github.head_ref == 'research/tsft-v61-title-instrument-20261208' || github.head_ref == 'research/tsft-v61-render-budget-20261209'))
         timeout-minutes: 4
         run: node scripts/tsft-v61-typography-performance.mjs
+      - name: Retrieve exact approved production title
+        if: ${{ !cancelled() && github.head_ref == 'research/tsft-v61-render-budget-20261209' }}
+        uses: actions/checkout@v4
+        with:
+          ref: 6f808c14d0ef555c147faa554bb397196359e3e9
+          path: .tsft-render-production
+          sparse-checkout: app/wild-field/the-same-floor-twice/index.html
+          sparse-checkout-cone-mode: false
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Prove exact approved typography and scar equivalence
+        if: ${{ !cancelled() && github.head_ref == 'research/tsft-v61-render-budget-20261209' }}
+        timeout-minutes: 3
+        run: node scripts/tsft-v61-render-equivalence.mjs
+      - name: Prove worker-backed exact title and scar equivalence
+        if: ${{ !cancelled() && github.head_ref == 'research/tsft-v61-render-budget-20261209' }}
+        timeout-minutes: 3
+        run: node scripts/tsft-v61-render-worker-equivalence.mjs
+      - name: Compare all seven active rooms with both exact baselines
+        if: ${{ !cancelled() && github.head_ref == 'research/tsft-v61-render-budget-20261209' }}
+        timeout-minutes: 8
+        run: node scripts/tsft-v61-seven-room-performance.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
