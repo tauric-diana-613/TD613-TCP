@@ -1,0 +1,42 @@
+name: TSFT 1837 isolated rebuild
+on:
+  push:
+    branches: [research/tsft-1837-render-repair]
+    paths: ['.github/workflows/tsft-1837-isolated-rebuild.yml']
+permissions:
+  contents: write
+jobs:
+  rebuild:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/tsft-v61-render-budget-worker.py
+      - run: python -B tests/tsft-publication.test.py
+      - uses: actions/checkout@v4
+        with:
+          ref: 6f808c14d0ef555c147faa554bb397196359e3e9
+          path: .tsft-render-production
+          sparse-checkout: app/wild-field/the-same-floor-twice/index.html
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - run: npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.53.2
+      - run: node scripts/tsft-v61-render-equivalence.mjs
+      - run: node scripts/tsft-v61-render-worker-equivalence.mjs
+      - name: Commit exact qualified candidate on isolated branch
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add scripts/tsft-v61-render-budget-worker.py scripts/tsft-v61-render-worker-equivalence.mjs app/wild-field/the-same-floor-twice docs/research/wild-field/tsft-publication/START_HERE.md tests/tsft-publication.test.py
+          git commit -m 'TSFT V6.1 exact render budget successor'
+          git push origin HEAD:refs/heads/research/tsft-1837-render-repair
+
+# Second qualification: retain default canvas backing.
+
+# Third qualification: measured style inheritance preserves glyph advance.
