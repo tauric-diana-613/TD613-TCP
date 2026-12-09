@@ -1757,7 +1757,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Rebuild and remove temporary writer atomically
+      - name: Rebuild candidate artifacts on exact repair branch
         run: |
           set -euo pipefail
           test "$GITHUB_HEAD_REF" = 'research/tsft-v61-title-instrument-20261208'
@@ -1765,11 +1765,10 @@ jobs:
           test "$(git ls-remote origin "refs/heads/$GITHUB_HEAD_REF" | cut -f1)" = "$(git rev-parse HEAD)"
           python -B scripts/tsft-v61-title-metric-containment.py
           python -B tests/tsft-publication.test.py
-          python -c 'from pathlib import Path; p=Path(".github/workflows/td613-ci.yml"); s=p.read_text(); i=s.index("  tsft_title_metric_materialize:"); j=s.index("  tsft_mobile_pr_witness:",i+1); p.write_text(s[:i]+s[j:])'
-          git add .github/workflows/td613-ci.yml app/wild-field/the-same-floor-twice/ docs/research/wild-field/tsft-publication/START_HERE.md tests/tsft-publication.test.py
+          git add app/wild-field/the-same-floor-twice/ docs/research/wild-field/tsft-publication/START_HERE.md tests/tsft-publication.test.py
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'Materialize contained title and restore read-only CI'
+          git commit -m 'Materialize contained title candidate'
           git push origin "HEAD:refs/heads/$GITHUB_HEAD_REF"
 
   tsft_mobile_pr_witness:
