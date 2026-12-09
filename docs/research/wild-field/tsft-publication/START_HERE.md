@@ -1,3 +1,11 @@
+# V6.1 immutable title sprite successor
+
+Immutable ImageBitmap sprites avoid repeated canvas-source synchronization, with a bounded resource cache, explicit close on eviction and native canvas fallback. No CSS, optical equations, cadence, geometry or room changes.
+
+Exact source e7708f12714e07c999fc8ad0bf49076f81f792cd9847d6cc069334c7dceb6edd; hosted 29373c9a2f47480f04bf3268987577175a320b4bfd8519a0c22dcb3c1368c514; companion 5ef0dca292aa46194f6ff82406bc1ea6dcd407e054178d5f8b01e244c1a99d94.
+
+---
+
 # V6.1 exact optical rendering optimization
 
 The approved stylesheet, glyph equations, exact crossing history, scar geometry, easing, timing and device resolution are unchanged. The successor removes repeated canvas font/state setters, reuses exact cubic evaluations, retains glyph sprites in a 24 MiB bounded LRU, and avoids redundant DOM setters. Integrated frame pacing and production experiential acceptance require separate witnesses.
