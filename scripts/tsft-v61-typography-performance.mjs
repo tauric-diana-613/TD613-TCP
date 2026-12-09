@@ -33,6 +33,7 @@ try{
       await page.locator('.nav-dot').nth(index).click();
       if(room==='I')await page.evaluate(()=>{const {controller,tauGate}=window.__THE_SAME_FLOOR_TWICE__;controller.moveSigma(tauGate.sigmaFromActual(.42,.25),{tag:'PERF_WITNESS'});});
       await page.waitForTimeout(750);
+      const rasterBefore=await page.evaluate(()=>document.querySelector('.tau-title-raster')?.toDataURL()??null);
       const before=await metrics(cdp);
       const sample=await page.evaluate(async()=>{
        const title=document.querySelector('.brand-title'),shell=title.closest('.exhibition-shell');
@@ -60,14 +61,15 @@ try{
        return {frames,longtasks,elapsed:performance.now()-start,weightChanges,trackingChanges,transformChanges};
       });
       const after=await metrics(cdp);
+      const rasterAfter=await page.evaluate(()=>document.querySelector('.tau-title-raster')?.toDataURL()??null);
       const seconds=sample.elapsed/1000;
       const rate=(key)=>((after[key]??0)-(before[key]??0))/seconds;
-      const row={profile,trial,version,room,frames:sample.frames.length,medianFrameMs:q(sample.frames,.5),p95FrameMs:q(sample.frames,.95),maxFrameMs:q(sample.frames,1),longTasks:sample.longtasks.length,layoutCountPerSecond:rate('LayoutCount'),layoutMsPerSecond:rate('LayoutDuration')*1000,styleMsPerSecond:rate('RecalcStyleDuration')*1000,taskMsPerSecond:rate('TaskDuration')*1000,weightChanges:sample.weightChanges,trackingChanges:sample.trackingChanges,transformChanges:sample.transformChanges};
+      const row={profile,trial,version,room,frames:sample.frames.length,medianFrameMs:q(sample.frames,.5),p95FrameMs:q(sample.frames,.95),maxFrameMs:q(sample.frames,1),longTasks:sample.longtasks.length,layoutCountPerSecond:rate('LayoutCount'),layoutMsPerSecond:rate('LayoutDuration')*1000,styleMsPerSecond:rate('RecalcStyleDuration')*1000,taskMsPerSecond:rate('TaskDuration')*1000,weightChanges:sample.weightChanges,trackingChanges:sample.trackingChanges,transformChanges:sample.transformChanges,rasterChanged:rasterBefore!==rasterAfter};
       rows.push(row);
       check(sample.frames.length>=5,profile+' '+version+' '+room+' too few frames for comparison');
       if(version==='candidate'){
-       check(sample.weightChanges>0&&sample.trackingChanges>0,profile+' '+room+' original variable font motion lost');
-       check(sample.transformChanges>0,profile+' '+room+' motion became static');
+       check(rasterBefore!==null&&rasterAfter!==null&&rasterBefore!==rasterAfter,profile+' '+room+' approved raster motion lost');
+       check(sample.transformChanges>0,profile+' '+room+' native scar motion became static');
       }
      }
      check(errors.length===0,profile+' '+version+' page errors '+errors.join(';'));
