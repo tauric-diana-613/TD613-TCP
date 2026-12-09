@@ -426,8 +426,29 @@
     renderGatewayApertureBridgeRail(readGatewayApertureBridgeSummary());
   }
 
+  // One owner for the preview's three canvases. Retain geometry while offscreen;
+  // explicit gestures still synchronously update the visible instrument state.
+  const gatewayVisibleCanvases = new WeakMap();
+  let gatewayPreviewIntersection = null;
   function gatewayPreviewCanvas(id) {
     return $(id);
+  }
+  function gatewayCanvasVisible(id) {
+    const canvas = gatewayPreviewCanvas(id);
+    return !!canvas && gatewayVisibleCanvases.get(canvas) !== false;
+  }
+  function observeGatewayPreviewVisibility() {
+    if (gatewayPreviewIntersection || typeof IntersectionObserver !== 'function') return;
+    gatewayPreviewIntersection = new IntersectionObserver(entries => {
+      for (const entry of entries) gatewayVisibleCanvases.set(entry.target, entry.isIntersecting);
+    });
+    for (const id of ['gatewayPreviewCanvas','gatewayPreviewMoireCanvas','gatewayPreviewTraceCanvas']) {
+      const canvas = gatewayPreviewCanvas(id);
+      if (canvas) gatewayPreviewIntersection.observe(canvas);
+    }
+  }
+  function setGatewayText(node, text) {
+    if (node && node.textContent !== text) node.textContent = text;
   }
 
   function setupGatewayPreviewCanvas(canvas, width, height) {
@@ -557,10 +578,10 @@
     const runButton = $('gatewayPreviewRun');
     const moireButton = $('gatewayPreviewMoire');
     if (bounceNode) {
-      bounceNode.textContent = `BOUNCES: ${gatewayPreview.bounceCount}`;
+      setGatewayText(bounceNode, `BOUNCES: ${gatewayPreview.bounceCount}`);
     }
     if (phaseNode) {
-      phaseNode.textContent = gatewayPreview.running
+      setGatewayText(phaseNode, gatewayPreview.running
         ? gatewayPreview.bounceCount >= 18
           ? 'TRACE LEGIBLE'
           : gatewayPreview.bounceCount > 0
@@ -568,16 +589,17 @@
             : 'CONSTELLATION OPEN'
         : gatewayPreview.showMoire
           ? 'TRACE PENDING'
-          : 'STANDBY';
+          : 'STANDBY');
       phaseNode.classList.toggle('gateway-preview-pill-cyan', true);
     }
     if (runButton) {
-      runButton.textContent = gatewayPreview.running ? '■ HALT' : '▶ PROPAGATE';
+      setGatewayText(runButton, gatewayPreview.running ? '■ HALT' : '▶ PROPAGATE');
       runButton.classList.toggle('gateway-preview-button-active', gatewayPreview.running);
     }
     if (moireButton) {
       moireButton.classList.toggle('gateway-preview-button-active', gatewayPreview.showMoire);
-      moireButton.dataset.state = gatewayPreview.showMoire ? 'on' : 'off';
+      const next = gatewayPreview.showMoire ? 'on' : 'off';
+      if (moireButton.dataset.state !== next) moireButton.dataset.state = next;
     }
   }
 
@@ -699,39 +721,45 @@
     ctx.globalAlpha = 1;
   }
 
+  // The two hex-tri lattices have invariant topology. Batch disjoint circles
+  // into reusable vector paths; the second layer's original translation,
+  // rotation, alpha, stroke and temporal equations remain live.
+  const gatewayLatticePaths = new WeakMap();
+  function gatewayLatticePath(width, height, step) {
+    const path = new Path2D(), triHeight = Math.sqrt(3) / 2;
+    for (let x = -step; x < width + step; x += step) {
+      for (let y = -step; y < height + step; y += step * triHeight) {
+        const ox = (Math.floor(y / (step * triHeight)) % 2) * (step / 2);
+        path.moveTo(x + ox + 1, y);
+        path.arc(x + ox, y, 1, 0, Math.PI * 2);
+      }
+    }
+    return path;
+  }
   function drawGatewayPreviewMoireField(ctx, width, height) {
     const extent = gatewayPreview.fieldTick * 0.15;
     const baseStep = Math.max(9, Math.min(width, height) * 0.026);
-    const offsetStep = baseStep + 0.8;
-    const triHeight = Math.sqrt(3) / 2;
+    let cached = gatewayLatticePaths.get(ctx);
+    if (!cached || cached.width !== width || cached.height !== height) {
+      cached = {width, height, a: gatewayLatticePath(width, height, baseStep),
+        b: gatewayLatticePath(width, height, baseStep + 0.8)};
+      gatewayLatticePaths.set(ctx, cached);
+    }
     ctx.save();
     ctx.globalAlpha = 0.06;
     ctx.strokeStyle = '#8be9fd';
     ctx.lineWidth = 0.5;
-    for (let x = -baseStep; x < width + baseStep; x += baseStep) {
-      for (let y = -baseStep; y < height + baseStep; y += baseStep * triHeight) {
-        const ox = (Math.floor(y / (baseStep * triHeight)) % 2) * (baseStep / 2);
-        ctx.beginPath();
-        ctx.arc(x + ox, y, 1, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-    }
+    ctx.stroke(cached.a);
     ctx.restore();
     ctx.save();
     ctx.translate(width / 2, height / 2);
     ctx.rotate(0.03 + Math.sin(extent * 0.005) * 0.01);
     ctx.translate(-width / 2, -height / 2);
+    ctx.translate(Math.sin(extent * 0.01) * 2, Math.cos(extent * 0.006) * 1.2);
     ctx.globalAlpha = 0.07;
     ctx.strokeStyle = '#bd93f9';
     ctx.lineWidth = 0.5;
-    for (let x = -offsetStep; x < width + offsetStep; x += offsetStep) {
-      for (let y = -offsetStep; y < height + offsetStep; y += offsetStep * triHeight) {
-        const ox = (Math.floor(y / (offsetStep * triHeight)) % 2) * (offsetStep / 2);
-        ctx.beginPath();
-        ctx.arc(x + ox + Math.sin(extent * 0.01) * 2, y + Math.cos(extent * 0.006) * 1.2, 1, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-    }
+    ctx.stroke(cached.b);
     ctx.restore();
   }
 
@@ -988,14 +1016,12 @@
     ctx.fillText(`${gatewayPreview.showMoire ? 'moire engaged' : 'moire dormant'} - kappa ${gatewayPreview.closureClass}`, 10, 28);
   }
 
-  function drawGatewayPreviewAll() {
-    if (PAGE_KIND !== 'gateway') {
-      return;
-    }
+  function drawGatewayPreviewAll(visibleOnly = false) {
+    if (PAGE_KIND !== 'gateway') return;
     updateGatewayPreviewChrome();
-    drawGatewayPreviewMain();
-    drawGatewayPreviewMoirePanel();
-    drawGatewayPreviewTracePanel();
+    if (!visibleOnly || gatewayCanvasVisible('gatewayPreviewCanvas')) drawGatewayPreviewMain();
+    if (!visibleOnly || gatewayCanvasVisible('gatewayPreviewMoireCanvas')) drawGatewayPreviewMoirePanel();
+    if (!visibleOnly || gatewayCanvasVisible('gatewayPreviewTraceCanvas')) drawGatewayPreviewTracePanel();
   }
 
   function gatewayPreviewFrame(timestamp) {
@@ -1005,7 +1031,7 @@
     const dtMs = gatewayPreview.lastTimestamp ? Math.min(48, timestamp - gatewayPreview.lastTimestamp) : 16.6;
     gatewayPreview.lastTimestamp = timestamp;
     advanceGatewayPreview(dtMs);
-    drawGatewayPreviewAll();
+    drawGatewayPreviewAll(true);
     gatewayPreview.animationFrame = window.requestAnimationFrame(gatewayPreviewFrame);
   }
 
@@ -1045,6 +1071,7 @@
       return;
     }
     gatewayPreview.initialized = true;
+    observeGatewayPreviewVisibility();
     gatewayPreview.showMoire = true;
     gatewayPreview.trace = [];
     resizeGatewayPreviewCanvases();

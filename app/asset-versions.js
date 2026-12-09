@@ -26,13 +26,13 @@
   var initialTitle = pageTitle(window.location && window.location.pathname);
   try { document.title = initialTitle; } catch (error) {}
   window.TD613_ASSET_VERSIONS = {
-    styles:      '202607101945',
+    styles:      '20261209-motion-v1',
     data:        '202607010240',
     diagnostics: '202604230045',
     engine:      '202607010240',
     fixtures:    '202604230045',
     receipt:     '202605010945',
-    main:        '202607081245',
+    main:        '20261209-motion-v1',
     aperture:    '202612061659',
     chrome:      '202606151735',
     stationPolish: '202606162255',
