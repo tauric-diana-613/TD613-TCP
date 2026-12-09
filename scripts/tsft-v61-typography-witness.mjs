@@ -43,24 +43,34 @@ try {
    await page.evaluate(()=>document.fonts.ready);
    const sample=()=>page.evaluate(()=>{
     const api=window.__THE_SAME_FLOOR_TWICE__, title=document.querySelector('.brand-title'),hud=document.querySelector('.hud-top'),seal=document.querySelector('.floating-seal');
-    return {t:api.controller.state.clock.snapshot().domains.ambient,regime:api.typography.status().regime,weight:[...title.querySelectorAll('.tau-glyph')].map(g=>g.style.fontVariationSettings),lift:[...title.querySelectorAll('.tau-glyph')].map(g=>g.style.transform),tracking:title.style.getPropertyValue('--tau-tracking'),shellTracking:title.closest('.exhibition-shell').style.getPropertyValue('--tau-tracking'),scars:[...title.querySelectorAll('[data-scar="1"]')].map(g=>({idx:g.dataset.idx,after:getComputedStyle(g,'::after').backgroundImage})),glyphWidths:[...title.querySelectorAll('.tau-glyph')].map(g=>g.offsetWidth),gleams:[...title.querySelectorAll('.tau-gleam')].map(g=>({opacity:g.style.opacity,rect:g.getBoundingClientRect().height,background:getComputedStyle(g).backgroundImage})),vertical:[...title.querySelectorAll('.tau-glyph')].map(g=>new DOMMatrixReadOnly(g.style.transform||'none').m42),label:title.getAttribute('aria-label'),font:getComputedStyle(title).fontFamily,overflow:document.documentElement.scrollWidth>innerWidth+1,hudEnd:hud.getBoundingClientRect().bottom,sealTop:seal?.getBoundingClientRect().top};
+    return {scope:api.typography.status().scarScope,local:api.typography.status().localOrbit,actualFlips:api.controller.state.cumulativeFlips,actualDigest:api.controller.state.floor.digest,actualStart:api.controller.state.startFloor.digest,glyphTransition:getComputedStyle(title.querySelector('.tau-glyph')).transitionProperty,trackingTransition:getComputedStyle(title).transitionProperty,t:api.controller.state.clock.snapshot().domains.ambient,regime:api.typography.status().regime,weight:[...title.querySelectorAll('.tau-glyph')].map(g=>g.style.fontVariationSettings),lift:[...title.querySelectorAll('.tau-glyph')].map(g=>g.style.transform),tracking:title.style.getPropertyValue('--tau-tracking'),shellTracking:title.closest('.exhibition-shell').style.getPropertyValue('--tau-tracking'),scars:[...title.querySelectorAll('[data-scar="1"]')].map(g=>({idx:g.dataset.idx,after:getComputedStyle(g,'::after').backgroundImage})),glyphWidths:[...title.querySelectorAll('.tau-glyph')].map(g=>g.offsetWidth),gleams:[...title.querySelectorAll('.tau-gleam')].map(g=>({opacity:g.style.opacity,rect:g.getBoundingClientRect().height,background:getComputedStyle(g).backgroundImage})),vertical:[...title.querySelectorAll('.tau-glyph')].map(g=>new DOMMatrixReadOnly(g.style.transform||'none').m42),label:title.getAttribute('aria-label'),font:getComputedStyle(title).fontFamily,overflow:document.documentElement.scrollWidth>innerWidth+1,hudEnd:hud.getBoundingClientRect().bottom,sealTop:seal?.getBoundingClientRect().top};
    });
    const a=await sample();await page.waitForTimeout(1600);const z=await sample();
    check(a.weight.length===17&&a.label==='The Same Floor Twice',name+' title glyph segmentation');
    check(a.font.includes('Syne'),name+' Rave variable display font');
    check(a.gleams.length===0&&a.shellTracking==='',name+' artificial gleam or shell-wide tracking regression');
-   check(a.scars.length===0,name+' optical gleams must not invent flip scars');
+   check(a.actualFlips===0&&z.actualFlips===0&&a.actualDigest===z.actualDigest&&z.actualDigest===z.actualStart,name+' title orbit mutated exhibition floor');
    if(reduced){
     check(a.regime==='STILL'&&z.regime==='STILL'&&JSON.stringify(a.weight)===JSON.stringify(z.weight)&&JSON.stringify(a.lift)===JSON.stringify(z.lift)&&JSON.stringify(a.gleams)===JSON.stringify(z.gleams),name+' reduced motion changed');
+    check(a.scars.length===0&&z.scars.length===0,name+' reduced motion created scars');
     receipt.push({name,still:a});
    }else{
     check(z.t>a.t&&a.weight.some((w,i)=>w!==z.weight[i])&&new Set(z.weight).size>5,name+' original independent variable-font morph not changing');
     check(a.tracking!==z.tracking&&a.shellTracking===z.shellTracking&&z.shellTracking==='',name+' original tracking must vary only inside title');
     check(z.lift.every(v=>!v.includes('scale')),name+' artificial scale morph regression');
-    check(a.vertical.every(y=>y===0)&&z.vertical.every(y=>y===0),name+' origin baseline moved');
+    check(z.scope==='TITLE_LOCAL_EXACT_ORBIT'&&z.local?.cumulativeFlips>0&&z.scars.length>0&&z.regime==='DRIFT'&&z.vertical.some(y=>Math.abs(y)>0.01),name+' fresh default title lacks original orbit and scars');
+    check(z.glyphTransition.includes('transform')&&z.trackingTransition.includes('letter-spacing'),name+' original easing removed');
+    check(z.weight.some(w=>Number(w.match(/\d+$/)?.[0])%10!==0),name+' original single-unit weight precision lost');
+    check(Math.abs(a.hudEnd-z.hudEnd)<1,name+' animated title resized HUD');
+    const parity=await page.evaluate(()=>{const {controller,tauGate,typography}=window.__THE_SAME_FLOOR_TWICE__;const local=typography.status().localOrbit;const sigma=tauGate.sigmaFromActual(...local.sigma);return tauGate.generateFloor(controller.state.field,{sigma,tieMode:'APPROACH'}).digest===local.digest;});
+    check(parity,name+' local orbit digest differs from exact floor kernel');
+    await page.locator('[data-act="rest"]').click();
+    const defaultPixels=await pixelWitness(page,'[data-scar="1"]','.tau-glyph[data-scar="1"]::after{visibility:hidden!important}',name+'-default');
+    check(defaultPixels.dimensionsMatch&&defaultPixels.changed>=8&&defaultPixels.chromatic>=4,name+' default local scars missing in rendered pixels');
+    await page.locator('[data-act="rest"]').click();
     await page.evaluate(()=>{const {controller,tauGate}=window.__THE_SAME_FLOOR_TWICE__;controller.moveSigma(tauGate.sigmaFromActual(.42,.25),{tag:'TYPOGRAPHY_WITNESS'});});
     await page.waitForTimeout(300);const d=await sample();await page.waitForTimeout(900);const e=await sample();
-    check(d.regime==='DRIFT'&&e.regime==='DRIFT',name+' phason did not enter drift');
+    check(d.scope==='EXHIBITION_FLOOR'&&e.scope==='EXHIBITION_FLOOR'&&d.regime==='DRIFT'&&e.regime==='DRIFT',name+' phason did not enter drift');
     check(d.lift.some((v,i)=>v!==e.lift[i]),name+' independent glyph lift not changing');
     check(e.scars.length>0&&e.scars.every(v=>v.after.includes('linear-gradient')),name+' lost prismatic scar styling');
     if(name==='mobile')check(!e.overflow&&e.sealTop>=e.hudEnd+4,name+' restored type causes header overlap');
@@ -74,7 +84,7 @@ try {
     await page.evaluate(()=>{const {controller}=window.__THE_SAME_FLOOR_TWICE__;controller.returnToStartDirect();});
     await page.waitForTimeout(300);const ret=await sample();
     check(ret.regime==='RETURNED'&&ret.vertical.every(y=>y===0)&&ret.scars.length>0,name+' exact return baseline or scars failed');
-    receipt.push({name,origin:[a,z],drift:[d,e],rest:[f,g],resume:h,return:ret,scarPixels});
+    receipt.push({name,defaultOrbit:[a,z],defaultPixels,parity,drift:[d,e],rest:[f,g],resume:h,return:ret,scarPixels});
    }
    check(errors.length===0,name+' page errors: '+errors.join(';'));
   }catch(e){failures.push(name+' '+String(e));}finally{await ctx.close();}
