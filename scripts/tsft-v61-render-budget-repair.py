@@ -20,12 +20,12 @@ with tempfile.TemporaryDirectory(prefix='tsft1837-') as tmp:
     p=w/'src/app/tau-typography.mjs';s=p.read_text()
     # Separate measurement context from the visible title canvas; avoid repeatedly
     # flushing the visible render stream for a synchronous font-metrics query.
-    s=swap(s,"const ctx=canvas.getContext('2d');","const ctx=canvas.getContext('2d',{willReadFrequently:true});\n  const metricCanvas=document.createElement('canvas');const metricCtx=metricCanvas.getContext('2d');")
+    s=swap(s,"const ctx=canvas.getContext('2d');","const ctx=canvas.getContext('2d');\n  const metricCanvas=document.createElement('canvas');const metricCtx=metricCanvas.getContext('2d');")
     s=swap(s,"ctx.font=`${g.weight} ${style.size}px ${style.family}`;const x=ctx.measureText(g.ch);","metricCtx.font=`${g.weight} ${style.size}px ${style.family}`;const x=metricCtx.measureText(g.ch);")
     # Cached images remain immutable. Reuse the scratch drawing surface rather than
     # allocating a fresh canvas and 2D context for every changing font weight.
     s=swap(s,"let spriteBytes=0; const MAX_SPRITE_BYTES=24*1024*1024;","let spriteBytes=0; const MAX_SPRITE_BYTES=24*1024*1024;\n  const bitmapCapable=typeof OffscreenCanvas==='function'&&typeof OffscreenCanvas.prototype.transferToImageBitmap==='function';\n  const scratch=bitmapCapable?new OffscreenCanvas(1,1):null;")
-    s=swap(s,"const bitmapCapable=typeof OffscreenCanvas==='function'&&typeof OffscreenCanvas.prototype.transferToImageBitmap==='function';const c=bitmapCapable?new OffscreenCanvas(Math.ceil(w*d),Math.ceil(h*d)):document.createElement('canvas');if(!bitmapCapable){c.width=Math.ceil(w*d);c.height=Math.ceil(h*d);}const p=c.getContext('2d');","const c=scratch||document.createElement('canvas');c.width=Math.ceil(w*d);c.height=Math.ceil(h*d);const p=c.getContext('2d',{willReadFrequently:true});")
+    s=swap(s,"const bitmapCapable=typeof OffscreenCanvas==='function'&&typeof OffscreenCanvas.prototype.transferToImageBitmap==='function';const c=bitmapCapable?new OffscreenCanvas(Math.ceil(w*d),Math.ceil(h*d)):document.createElement('canvas');if(!bitmapCapable){c.width=Math.ceil(w*d);c.height=Math.ceil(h*d);}const p=c.getContext('2d');","const c=scratch||document.createElement('canvas');c.width=Math.ceil(w*d);c.height=Math.ceil(h*d);const p=c.getContext('2d');")
     # Shared sprite content is independent of the ordinary optical regime.
     s=swap(s,"g.ch+'|'+g.weight+'|'+color+'|'+lastRegime","g.ch+'|'+g.weight+'|'+color")
     # Only avoid idempotent writes; all computed values and event timing stay exact.
@@ -83,5 +83,5 @@ with tempfile.TemporaryDirectory(prefix='tsft1837-') as tmp:
         if target.name=='llms.txt':t=t.replace(str(oldsize)+' bytes',str(m['artifacts']['companion_zip']['bytes'])+' bytes')
         target.write_text(t)
     doc=ROOT/'docs/research/wild-field/tsft-publication/START_HERE.md'
-    doc.write_text('# V6.1 render-budget successor — PR #1837\n\nIsolated font measurement and software title raster; reusable immutable sprite scratch; idempotent Astrarium and register DOM updates; exact cached Room IV floor paths and repeated harmonic samples. Approved CSS and title optical algorithm unchanged; no change to performance gates. Source '+new[0]+'; hosted '+new[1]+'; companion '+new[2]+'. Browser equivalence and performance qualification are separate. No release authority.\n\n---\n\n'+doc.read_text())
+    doc.write_text('# V6.1 render-budget successor — PR #1837\n\nIsolated font measurement and original title raster; reusable immutable sprite scratch; idempotent Astrarium and register DOM updates; exact cached Room IV floor paths and repeated harmonic samples. Approved CSS and title optical algorithm unchanged; no change to performance gates. Source '+new[0]+'; hosted '+new[1]+'; companion '+new[2]+'. Browser equivalence and performance qualification are separate. No release authority.\n\n---\n\n'+doc.read_text())
     print(json.dumps(dict(zip(['source','host','zip','offline'],new)),indent=2))
