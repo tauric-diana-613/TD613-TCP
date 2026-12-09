@@ -44,6 +44,17 @@ for(const [profile,width,height,dpr] of [['desktop',1440,900,1],['mobile',390,84
     cases++;if(cs(a)!==cs(b)||JSON.stringify(sc(a))!==JSON.stringify(sc(b)))errors.push({register,regime,k});
    }}
   }
+  // In the successor only, hold exact raster inputs while allowing time to
+  // advance. A cached frame must remain pixel-identical and avoid a repaint.
+  if('rasterReuses' in b.api.metricStatus()){
+    const items=chars.map(ch=>({ch,weight:650,lift:0,scar:true,scarLift:0}));
+    const val={items,tracking:.04,rave:false,scarRegime:'ORIGIN'};
+    for(const x of [a,b]){x.api.set(val,50000,'ORIGIN',true);x.api.draw(50500);}
+    const canvas=x=>x.run.querySelector('canvas').toDataURL();
+    const reference=canvas(a),first=canvas(b),prior=b.api.metricStatus().rasterReuses;
+    b.api.draw(50520);b.api.draw(50540);
+    if(reference!==first||first!==canvas(b)||b.api.metricStatus().rasterReuses-prior!==2)errors.push({reason:'Exact unchanged raster reuse failed'});
+  }
   const metric=b.api.metricStatus();if(metric.workerHits<=0)throw new Error('No worker-backed metrics were exercised');if(metric.warmDisabled||metric.warmHits<=0)throw new Error('No admitted worker sprites exercised: '+JSON.stringify(metric));
   a.api.destroy();b.api.destroy();return {cases,errors,metric};
  });
