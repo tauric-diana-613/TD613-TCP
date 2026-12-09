@@ -37,3 +37,5 @@ jobs:
           git push origin HEAD:refs/heads/research/tsft-1837-render-repair
 
 # Second qualification: retain default canvas backing.
+
+# Third qualification: measured style inheritance preserves glyph advance.
