@@ -34,13 +34,17 @@ for(const [profile,width,height,dpr] of [['desktop',1440,900,1],['mobile',390,84
     let n=1000*regs.indexOf(regime)+10000*['WILD_RAVE','OBSIDIAN_CAUSTIC','VELLUM_FOLIO'].indexOf(register)+33*k;
     const items=chars.map((ch,i)=>({ch,weight:regime==='STILL'?720:Math.round(650+100*Math.sin(i+0.08*k)),lift:['STILL','RETURNED','ORIGIN'].includes(regime)?0:Math.round(100*Math.sin(k*.3+i))/100,scar:(i+k)%4!==0,scarLift:['STILL','RETURNED'].includes(regime)?0:Math.round(100*Math.cos(i+k*.1))/100}));
     const val={items,tracking:.03+.02*Math.abs(Math.sin(k)),rave:register==='WILD_RAVE',scarRegime:regime};
-    for(const x of k%2?[b,a]:[a,b]){x.api.set(val,n,regime,k===0);x.api.draw(n);x.api.draw(n+16);}
+    for(const x of k%2?[b,a]:[a,b]){
+      x.api.set(val,n,regime,k===0);
+      if(x===b){const deadline=performance.now()+1000;while(b.api.metricStatus().warmPending&&performance.now()<deadline)await new Promise(r=>setTimeout(r,5));}
+      x.api.draw(n);x.api.draw(n+16);
+    }
     const cs=x=>x.run.querySelector('canvas').toDataURL();
     const sc=x=>Array.from(x.run.querySelectorAll('.tau-scar-proxy')).map(e=>[e.hidden,e.dataset.scar,e.style.width,e.style.height,e.style.transform,getComputedStyle(e,'::after').backgroundImage,getComputedStyle(e,'::after').boxShadow]);
     cases++;if(cs(a)!==cs(b)||JSON.stringify(sc(a))!==JSON.stringify(sc(b)))errors.push({register,regime,k});
    }}
   }
-  const metric=b.api.metricStatus();if(metric.workerHits<=0)throw new Error('No worker-backed metrics were exercised');
+  const metric=b.api.metricStatus();if(metric.workerHits<=0)throw new Error('No worker-backed metrics were exercised');if(metric.warmDisabled||metric.warmHits<=0)throw new Error('No admitted worker sprites exercised: '+JSON.stringify(metric));
   a.api.destroy();b.api.destroy();return {cases,errors,metric};
  });
  results.push({profile,...result});await page.close();
