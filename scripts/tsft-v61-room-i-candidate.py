@@ -20,123 +20,24 @@ with tempfile.TemporaryDirectory(prefix='tsft-room-i-') as tmp:
     before=stage(w)
     assert (before['hosted_html_sha256'],before['companion_zip_sha256'],before['offline_html_sha256'])==OLD[1:]
     p=w/'src/app/tau-typography.mjs';s=p.read_text()
-    # Room I uses a worker-side packed raster and isolated immutable tiles.
-    # No main-thread per-glyph allocation/copy; native fallback stays exact.
-    s=swap(s,"  let lightStrategy=false;","""  let lightStrategy=false,roomIAtlas=false;
-  let atlasEpoch=0,atlasPending=false,atlasDisabled=false,atlasHits=0,atlasAdmissions=0,atlasBytes=0,atlasAdmittedCells=0;
-  const atlasEntries=new Map(),atlasPages=[];
-  const ATLAS_LIMIT=48*1024*1024;
-  function clearAtlas(){
-    ++atlasEpoch;atlasPending=false;atlasDisabled=false;atlasEntries.clear();
-    for(const p of atlasPages)for(const tile of p.tiles)tile.close();atlasPages.length=0;atlasBytes=0;
-  }
-  function setRoomIAtlas(next){next=Boolean(next);if(roomIAtlas!==next){clearAtlas();roomIAtlas=next;}}
-  """)
-    s=swap(s,"        if(d.kind==='sprites'){","""        if(d.kind==='atlas'){
-          const {size,family,line,dpr,color}=d.style,margin=5,limit=2048,gap=2;
-          let x=gap,y=gap,rowH=0,width=1;const entries=[];
-          for(const g of d.requests){
-            const cw=Math.ceil(Math.ceil(g.advance+margin*2+4)*dpr),cellH=Math.ceil(Math.ceil(line+margin*2+4)*dpr);
-            if(cw+gap*2>limit||cellH+gap*2>limit)throw Error('ATLAS_CELL_BOUNDS');
-            if(x+cw+gap>limit){x=gap;y+=rowH+gap;rowH=0;}
-            if(y+cellH+gap>limit)break;
-            if(typeof g.ch!=='string'||g.key!==g.ch+'|'+g.weight+'|'+color)throw Error('ATLAS_GLYPH_IDENTITY');
-            entries.push({...g,x,y,cw,cellH,w:cw/dpr,h:cellH/dpr,margin});
-            x+=cw+gap;rowH=Math.max(rowH,cellH);width=Math.max(width,x);
-          }
-          if(!entries.length)throw Error('ATLAS_EMPTY');
-          const height=y+rowH+gap,atlas=new OffscreenCanvas(width,height),p=atlas.getContext('2d');
-          p.textBaseline='alphabetic';p.textAlign='left';p.fillStyle=color;
-          for(const g of entries){
-            p.save();p.setTransform(1,0,0,1,0,0);p.beginPath();p.rect(g.x,g.y,g.cw,g.cellH);p.clip();
-            p.setTransform(dpr,0,0,dpr,g.x,g.y);p.font=g.weight+' '+size+'px '+family;
-            p.fillText(g.ch,margin,margin+g.baseline);p.restore();
-          }
-          const bitmap=atlas.transferToImageBitmap(),tiles=[];
-          try{
-            // Same integer-coordinate isolated copy as the 432/432 qualified
-            // predecessor, performed entirely off the main thread.
-            for(const g of entries){
-              const tile=new OffscreenCanvas(g.cw,g.cellH);
-              tile.getContext('2d').drawImage(bitmap,g.x,g.y,g.cw,g.cellH,0,0,g.cw,g.cellH);
-              const image=tile.transferToImageBitmap();tiles.push(image);g.bitmap=image;
-            }
-            self.postMessage({kind:'atlas',id:d.id,atlasEpoch:d.atlasEpoch,color,entries,width,height},tiles);
-          }catch(e){for(const tile of tiles)tile.close();throw e;}finally{bitmap.close();}
-          return;
-        }
-        if(d.kind==='sprites'){""")
-    s=swap(s,"self.postMessage({id:d.id,kind:d.kind,error:String(e)});","self.postMessage({id:d.id,kind:d.kind,atlasEpoch:d.atlasEpoch,error:String(e)});")
-    s=swap(s,"metricWorker.onmessage=e=>e.data.kind==='sprites'?admitWarmSprites(e.data):admitMetricTable(e.data);","metricWorker.onmessage=e=>e.data.kind==='atlas'?admitAtlas(e.data):e.data.kind==='sprites'?admitWarmSprites(e.data):admitMetricTable(e.data);")
-    s=swap(s,"  function metricStatus(){return {","""  function scheduleAtlas(items,regime){
-    if(!roomIAtlas||atlasDisabled||atlasPending||!metricTable||!metricWorker||!bitmapCapable||!dims||regime==='ABYSS'||regime==='SUPERNOVA')return;
-    const requests=new Map(),color=style.color;
-    const enqueue=(g,weight)=>{
-      const i=tableOffset(g.ch,weight),key=g.ch+'|'+weight+'|'+color;
-      if(i<0||atlasEntries.has(key)||requests.has(key)||requests.size>=96)return;
-      requests.set(key,{key,ch:g.ch,weight,advance:metricTable[i],baseline:style.line/2+(metricTable[i+1]-metricTable[i+2])/2});
-    };
-    // Exact integer-axis tiles amortize the raster work and transfer over
-    // multiple frames. First priority is the currently requested glyph set.
-    for(const g of items)enqueue(g,g.weight);
-    if(!requests.size)return;
-    for(const offset of [1,-1,2,-2,3,-3,4,-4])for(const g of items)enqueue(g,g.weight+offset);
-    atlasPending=true;
-    try{metricWorker.postMessage({id:metricEpoch,atlasEpoch,kind:'atlas',requests:[...requests.values()],style:{size:style.size,family:style.family,line:style.line,dpr:dims.dpr,color}});}
-    catch{atlasPending=false;atlasDisabled=true;}
-  }
-  function admitAtlas(d){
-    const entries=Array.isArray(d.entries)?d.entries:[];
-    const discard=()=>{for(const g of entries)g.bitmap?.close();};
-    if(destroyed||!roomIAtlas||d.id!==metricEpoch||d.atlasEpoch!==atlasEpoch){discard();return;}
-    atlasPending=false;
-    if(d.error||!entries.length||!style||d.color!==style.color){discard();if(d.error)atlasDisabled=true;return;}
-    let bytes=0;
-    const seen=new Set();
-    for(const g of entries){
-      const i=tableOffset(g.ch,g.weight),margin=5;
-      if(typeof g.ch!=='string'||g.key!==g.ch+'|'+g.weight+'|'+d.color||seen.has(g.key)||i<0||!metricTable||
-         g.advance!==metricTable[i]||g.baseline!==style.line/2+(metricTable[i+1]-metricTable[i+2])/2||
-         g.margin!==margin||g.cw!==Math.ceil(Math.ceil(g.advance+margin*2+4)*dims.dpr)||
-         g.cellH!==Math.ceil(Math.ceil(style.line+margin*2+4)*dims.dpr)||
-         g.w!==g.cw/dims.dpr||g.h!==g.cellH/dims.dpr||
-         !(g.bitmap instanceof ImageBitmap)||g.bitmap.width!==g.cw||g.bitmap.height!==g.cellH){
-        discard();atlasDisabled=true;return;
-      }
-      seen.add(g.key);bytes+=g.cw*g.cellH*4;
-    }
-    if(bytes>ATLAS_LIMIT){discard();atlasDisabled=true;return;}
-    // Native sentinel verifies worker-transferred isolated pixels, not the
-    // packed page. The full independent frame witness remains authoritative.
-    try{
-      const g=entries[0],native=makeNativeSprite(g,{advance:g.advance,baseline:g.baseline},d.color);
-      const probe=new OffscreenCanvas(g.cw,g.cellH),p=probe.getContext('2d',{willReadFrequently:true});
-      p.drawImage(native.canvas,0,0);const a=p.getImageData(0,0,g.cw,g.cellH).data;
-      p.clearRect(0,0,g.cw,g.cellH);p.drawImage(g.bitmap,0,0);
-      const b=p.getImageData(0,0,g.cw,g.cellH).data;native.canvas.close?.();
-      if(!a.every((v,i)=>v===b[i]))throw Error('ATLAS_PIXEL_MISMATCH');
-    }catch{discard();atlasDisabled=true;return;}
-    while(atlasBytes+bytes>ATLAS_LIMIT&&atlasPages.length){
-      const page=atlasPages.shift();for(const key of page.keys)if(atlasEntries.get(key)?.page===page)atlasEntries.delete(key);
-      atlasBytes-=page.bytes;for(const tile of page.tiles)tile.close();
-    }
-    const keys=[],tiles=[],page={keys,tiles,bytes:0};
-    for(const g of entries){
-      if(atlasEntries.has(g.key)){g.bitmap.close();continue;}
-      keys.push(g.key);tiles.push(g.bitmap);page.bytes+=g.cw*g.cellH*4;
-      atlasEntries.set(g.key,{canvas:g.bitmap,page,w:g.w,h:g.h,margin:g.margin});
-    }
-    if(!keys.length)return;
-    atlasPages.push(page);atlasBytes+=page.bytes;atlasAdmissions++;atlasAdmittedCells+=keys.length;
-    canvas.dataset.atlasAdmissions=String(atlasAdmissions);canvas.dataset.atlasAdmittedCells=String(atlasAdmittedCells);
-  }
-  function metricStatus(){return {atlasPending,atlasDisabled,atlasHits,atlasAdmissions,atlasBytes,atlasAdmittedCells,roomIAtlas,""")
-    s=swap(s,"const resetCaches=()=>{lastRasterSignature=null;","const resetCaches=()=>{clearAtlas();lastRasterSignature=null;")
-    s=swap(s,"values=next;lastRegime=regime;scheduleWarmSprites(next.items,regime);","values=next;lastRegime=regime;scheduleWarmSprites(next.items,regime);scheduleAtlas(next.items,regime);")
-    s=swap(s,"function sprite(g,m,color){const k=g.ch+'|'+g.weight+'|'+color;let q=sprites.get(k);","function sprite(g,m,color){const k=g.ch+'|'+g.weight+'|'+color;if(roomIAtlas){const a=atlasEntries.get(k);if(a){atlasHits++;return a;}}let q=sprites.get(k);")
-    s=swap(s,"if(repaint)lastRasterSignature=signature;","if(repaint)lastRasterSignature=signature;if(roomIAtlas&&canvas.dataset.atlasHits!==String(atlasHits))canvas.dataset.atlasHits=String(atlasHits);")
-    s=swap(s,"return {set,draw,destroy,refresh,metricStatus,setLightStrategy};","return {set,draw,destroy,refresh,metricStatus,setLightStrategy,setRoomIAtlas};")
-    s=swap(s,"    raster?.setLightStrategy(state.activeRoom==='chamber'||state.activeRoom==='fitting');","    raster?.setLightStrategy(state.activeRoom==='chamber'||state.activeRoom==='fitting');\n    raster?.setRoomIAtlas(state.activeRoom==='featured');")
+    # Full-frame rendering lane: original glyph equations and native fallback.
+    s=swap(s,"  let lightStrategy=false;","  let lightStrategy=false;\n  let roomIFrameWorker=false,frameDisabled=false,frameEpoch=0,frameSequence=0;\n  let framePending=null,frameQueued=null,framePresented=0,frameDropped=0,frameFallbacks=0,frameMaxAge=0,frameLastAge=0;\n  let frameCommittedSignature=null;\n  function clearFrameLane(){\n    ++frameEpoch;framePending=null;frameQueued=null;frameCommittedSignature=null;\n  }\n  function setRoomIFrameWorker(next){\n    next=Boolean(next);if(next===roomIFrameWorker)return;\n    clearFrameLane();roomIFrameWorker=next;frameDisabled=false;lastRasterSignature=null;\n  }\n  function failFrameLane(){\n    clearFrameLane();frameDisabled=true;lastRasterSignature=null;dirty=true;\n  }\n  function dispatchFrame(job){\n    framePending=job;\n    try{metricWorker.postMessage({kind:'frame',id:metricEpoch,frameEpoch,seq:job.seq,style:job.style,ops:job.ops});}\n    catch{failFrameLane();}\n  }\n  function queueFrame(job){\n    if(framePending){if(frameQueued)frameDropped++;frameQueued=job;}\n    else dispatchFrame(job);\n  }\n  function admitFrame(d){\n    const bitmap=d.bitmap;\n    if(destroyed||!roomIFrameWorker||d.id!==metricEpoch||d.frameEpoch!==frameEpoch||!framePending||d.seq!==framePending.seq){bitmap?.close();return;}\n    const job=framePending;framePending=null;\n    const age=performance.now()-job.sentAt;\n    if(d.error||!bitmap||bitmap.width!==canvas.width||bitmap.height!==canvas.height||age>100){bitmap?.close();failFrameLane();return;}\n    try{\n      ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='copy';\n      ctx.drawImage(bitmap,0,0);ctx.restore();\n      frameCommittedSignature=job.signature;\n      for(const op of job.scars)applyScar(...op);\n      framePresented++;frameLastAge=age;frameMaxAge=Math.max(frameMaxAge,age);\n      canvas.dataset.framePresented=String(framePresented);canvas.dataset.frameDropped=String(frameDropped);\n      canvas.dataset.frameMaxAge=String(frameMaxAge);canvas.dataset.frameLastAge=String(frameLastAge);\n    }catch{failFrameLane();return;}finally{bitmap.close();}\n    if(frameQueued){const next=frameQueued;frameQueued=null;dispatchFrame(next);}\n  }")
+    s=swap(s,"    let fontLoad=null;","    let fontLoad=null,frameCanvas=null,frameStyleKey='',frameSpriteBytes=0;\n    const frameSprites=new Map(),FRAME_CACHE_BYTES=24*1024*1024;\n    function frameSprite(g,s){\n      const k=g.ch+'|'+g.weight+'|'+s.color;\n      let q=frameSprites.get(k);if(q){frameSprites.delete(k);frameSprites.set(k,q);return q;}\n      const margin=5,d=s.dpr,w=Math.ceil(g.advance+margin*2+4),h=Math.ceil(s.line+margin*2+4);\n      const c=new OffscreenCanvas(Math.ceil(w*d),Math.ceil(h*d)),p=c.getContext('2d');\n      p.setTransform(d,0,0,d,0,0);p.font=g.weight+' '+s.size+'px '+s.family;\n      p.textBaseline='alphabetic';p.textAlign='left';p.fillStyle=s.color;p.fillText(g.ch,margin,margin+g.baseline);\n      q={canvas:c,w:c.width/d,h:c.height/d,margin,bytes:c.width*c.height*4};\n      frameSprites.set(k,q);frameSpriteBytes+=q.bytes;\n      while(frameSpriteBytes>FRAME_CACHE_BYTES&&frameSprites.size>1){const key=frameSprites.keys().next().value;frameSpriteBytes-=frameSprites.get(key).bytes;frameSprites.delete(key);}\n      return q;\n    }\n    function rasterFrame(d){\n      const s=d.style,key=[s.dpr,s.family,s.size,s.line,s.color].join('|');\n      if(key!==frameStyleKey){frameStyleKey=key;frameSprites.clear();frameSpriteBytes=0;}\n      if(!frameCanvas||frameCanvas.width!==s.width||frameCanvas.height!==s.height)frameCanvas=new OffscreenCanvas(s.width,s.height);\n      const p=frameCanvas.getContext('2d');\n      p.setTransform(s.dpr,0,0,s.dpr,s.pad*s.dpr,s.pad*s.dpr);p.clearRect(-s.pad,-s.pad,s.w+s.pad*2,s.h+s.pad*2);\n      p.textBaseline='alphabetic';p.textAlign='left';\n      for(const g of d.ops){\n        if(s.regime==='SUPERNOVA'){\n          p.font=g.weight+' '+s.size+'px '+s.family;p.fillStyle='rgba(255,61,154,.72)';p.fillText(g.ch,g.x-3,g.base-1);\n          p.fillStyle='rgba(0,245,212,.68)';p.fillText(g.ch,g.x+3,g.base+1.5);p.fillStyle='#fff6e0';p.fillText(g.ch,g.x,g.base);\n        }else if(s.regime==='ABYSS'){\n          p.font=g.weight+' '+s.size+'px '+s.family;p.strokeStyle=s.gold;p.lineWidth=1.1;p.strokeText(g.ch,g.x,g.base);\n        }else{\n          const q=frameSprite(g,s);p.drawImage(q.canvas,g.x-q.margin,g.y+g.lift-q.margin,q.w,q.h);\n        }\n      }\n      const bitmap=frameCanvas.transferToImageBitmap();\n      self.postMessage({kind:'frame',id:d.id,frameEpoch:d.frameEpoch,seq:d.seq,bitmap},[bitmap]);\n    }")
+    s=swap(s,"        await fontLoad;\n        if(d.kind==='sprites'){","        await fontLoad;\n        if(d.kind==='frame'){rasterFrame(d);return;}\n        if(d.kind==='sprites'){")
+    s=swap(s,"self.postMessage({id:d.id,kind:d.kind,error:String(e)});","self.postMessage({id:d.id,kind:d.kind,frameEpoch:d.frameEpoch,seq:d.seq,error:String(e)});")
+    s=swap(s,"metricWorker.onmessage=e=>e.data.kind==='sprites'?admitWarmSprites(e.data):admitMetricTable(e.data);","metricWorker.onmessage=e=>e.data.kind==='frame'?admitFrame(e.data):e.data.kind==='sprites'?admitWarmSprites(e.data):admitMetricTable(e.data);")
+    s=swap(s,"++metricEpoch;metricRequest='';metricTable=null;warmPending=false;","clearFrameLane();++metricEpoch;metricRequest='';metricTable=null;warmPending=false;")
+    s=swap(s,"workerDisabled=true;metricTable=null;warmPending=false;","failFrameLane();workerDisabled=true;metricTable=null;warmPending=false;")
+    s=swap(s,"function metricStatus(){return {state:","function metricStatus(){return {framePending:Boolean(framePending),frameQueued:Boolean(frameQueued),frameDisabled,framePresented,frameDropped,frameFallbacks,frameMaxAge,frameLastAge,roomIFrameWorker,state:")
+    s=swap(s,"const resetCaches=()=>{lastRasterSignature=null;","const resetCaches=()=>{clearFrameLane();lastRasterSignature=null;")
+    s=swap(s,"if(dims?.key!==key){lastRasterSignature=null;dims={key,w,h,dpr};","if(dims?.key!==key){clearFrameLane();lastRasterSignature=null;dims={key,w,h,dpr};")
+    s=swap(s,"  function draw(now){if(!values||!dims||(!dirty&&lastRegime==='STILL')||now-lastDraw<7)return;lastDraw=now;dirty=false;","  function applyScar(i,visible,advance,line,x,y,scarLift){\n    const scar=scarEls[i],prev=scarState[i];\n    if(prev.visible!==visible){scar.hidden=!visible;scar.dataset.scar=visible?'1':'0';prev.visible=visible;}\n    if(visible){\n      const sw=advance+'px',sh=line+'px',st='translate3d('+x+'px, '+(y+scarLift)+'px, 0px)';\n      if(prev.width!==sw){scar.style.width=sw;prev.width=sw;}\n      if(prev.height!==sh){scar.style.height=sh;prev.height=sh;}\n      if(prev.transform!==st){scar.style.transform=st;prev.transform=st;}\n    }\n  }\n  function draw(now){\n    if(framePending&&performance.now()-framePending.sentAt>100)failFrameLane();\n    if(!values||!dims||(!dirty&&lastRegime==='STILL')||now-lastDraw<7)return;lastDraw=now;dirty=false;")
+    s=swap(s,"    if(repaint){ctx.setTransform(dpr,0,0,dpr,pad*dpr,pad*dpr);ctx.clearRect(-pad,-pad,w+pad*2,h+pad*2);ctx.textBaseline='alphabetic';ctx.textAlign='left';rasterPaints++;}else rasterReuses++;","    const workerPaint=repaint&&roomIFrameWorker&&!frameDisabled&&Boolean(metricTable&&metricWorker&&bitmapCapable);\n    const frameOps=[],scarOps=[];\n    if(repaint){\n      if(!workerPaint){\n        if(roomIFrameWorker&&metricTable){frameFallbacks++;canvas.dataset.frameFallbacks=String(frameFallbacks);}\n        clearFrameLane();ctx.setTransform(dpr,0,0,dpr,pad*dpr,pad*dpr);ctx.clearRect(-pad,-pad,w+pad*2,h+pad*2);ctx.textBaseline='alphabetic';ctx.textAlign='left';\n      }\n      rasterPaints++;\n    }else rasterReuses++;")
+    s=swap(s,"if(repaint){if(lastRegime==='SUPERNOVA'){","if(repaint){if(workerPaint){frameOps.push({ch:g.ch,weight:g.weight,x,y,lift,base,advance:m.advance,baseline:m.baseline});}else if(lastRegime==='SUPERNOVA'){")
+    s=swap(s,"      const scar=scarEls[i];\n      const visible=Boolean(g.scar),prev=scarState[i];\n      if(prev.visible!==visible){scar.hidden=!visible;scar.dataset.scar=visible?'1':'0';prev.visible=visible;}\n      if(visible){\n        const scarLift=still?g.scarLift:val(scarLifts[i],now,220,.22,1,.36,1);\n        const sw=advance+'px',sh=line+'px',st=`translate3d(${x}px, ${y+scarLift}px, 0px)`;\n        if(prev.width!==sw){scar.style.width=sw;prev.width=sw;}\n        if(prev.height!==sh){scar.style.height=sh;prev.height=sh;}\n        if(prev.transform!==st){scar.style.transform=st;prev.transform=st;}\n      }\n","      const visible=Boolean(g.scar);\n      const scarLift=visible?(still?g.scarLift:val(scarLifts[i],now,220,.22,1,.36,1)):0;\n      scarOps.push([i,visible,advance,line,x,y,scarLift]);\n")
+    s=swap(s,"    if(repaint)lastRasterSignature=signature;","    if(workerPaint){\n      lastRasterSignature=signature;\n      queueFrame({seq:++frameSequence,signature,sentAt:performance.now(),ops:frameOps,scars:scarOps,\n        style:{w,h,dpr,pad,width:canvas.width,height:canvas.height,size,line,color,gold,family:style.family,regime:lastRegime}});\n    }else if(!repaint&&roomIFrameWorker&&(framePending||frameQueued)&&frameCommittedSignature!==signature){\n      // Only update the scar presentation paired with the matching frame.\n      if(frameQueued?.signature===signature)frameQueued.scars=scarOps;\n      else if(framePending?.signature===signature)framePending.scars=scarOps;\n    }else{\n      for(const op of scarOps)applyScar(...op);\n      if(repaint){lastRasterSignature=signature;frameCommittedSignature=signature;}\n    }")
+    s=swap(s,"return {set,draw,destroy,refresh,metricStatus,setLightStrategy};","return {set,draw,destroy,refresh,metricStatus,setLightStrategy,setRoomIFrameWorker};")
+    s=swap(s,"    raster?.setLightStrategy(state.activeRoom==='chamber'||state.activeRoom==='fitting');","    raster?.setLightStrategy(state.activeRoom==='chamber'||state.activeRoom==='fitting');\n    raster?.setRoomIFrameWorker(state.activeRoom==='featured');")
     p.write_text(s)
     after=stage(w);out=w/'public-publication-candidate/wild-field/the-same-floor-twice'
     m=json.loads((PUB/'manifest.json').read_text());newsrc=json.loads((out/'manifest.json').read_text())['source_edition_sha256']
@@ -146,7 +47,7 @@ with tempfile.TemporaryDirectory(prefix='tsft-room-i-') as tmp:
     oldhtml=(PUB/'index.html').read_text();newhtml=(out/'index.html').read_text()
     def extract(h,a,b):return h[h.index(a):h.index(b,h.index(a))]
     assert extract(oldhtml,'<style>','</style>')==extract(newhtml,'<style>','</style>')
-    assert extract(oldhtml,'function createTauTypography(','const REGISTER_JEWEL_META')==extract(newhtml,'function createTauTypography(','const REGISTER_JEWEL_META').replace("    raster?.setRoomIAtlas(state.activeRoom==='featured');\n",'')
+    assert extract(oldhtml,'function createTauTypography(','const REGISTER_JEWEL_META')==extract(newhtml,'function createTauTypography(','const REGISTER_JEWEL_META').replace("    raster?.setRoomIFrameWorker(state.activeRoom==='featured');\n",'')
     assert extract(oldhtml,'function createFloorCanvas(','__exports.createFloorCanvas')==extract(newhtml,'function createFloorCanvas(','__exports.createFloorCanvas')
     oldsize=m['artifacts']['companion_zip']['bytes']
     m['source_edition_sha256']=new[0];m['artifacts']['hosted_html'].update(sha256=new[1],bytes=(out/'index.html').stat().st_size)
