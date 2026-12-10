@@ -22,7 +22,7 @@ with tempfile.TemporaryDirectory(prefix='tsft-room-i-') as tmp:
     p=w/'src/app/tau-typography.mjs';s=p.read_text()
     # Bounded Room I title-raster frame contention isolation: render at maximum one repaint per 26ms.
     # All geometry, weights, bitmap paint inputs, scar interpolation and other-room paths remain identical.
-    s=swap(s,"  let lightStrategy=false;","  let lightStrategy=false;\\n  canvas.dataset.framePresented='0';canvas.dataset.frameFallbacks='0';canvas.dataset.frameMaxAge='0';")
+    s=swap(s,"  let lightStrategy=false;","  let lightStrategy=false;\n  canvas.dataset.framePresented='0';canvas.dataset.frameFallbacks='0';canvas.dataset.frameMaxAge='0';")
     s=swap(s,"rasterPaints++;}else rasterReuses++;","rasterPaints++;canvas.dataset.framePresented=String(rasterPaints);}else rasterReuses++;")
     s=swap(s,"let raster=null,run=null,wordsLayout=[],lastBucket=-1,lastState=\"\";","let raster=null,run=null,wordsLayout=[],lastBucket=-1,lastState=\"\",lastRoomIPaint=-Infinity;")
     s=swap(s,"raster?.destroy();run=document.createElement('span');","raster?.destroy();lastRoomIPaint=-Infinity;run=document.createElement('span');")
