@@ -2,7 +2,7 @@ import {chromium} from 'playwright';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 const path='app/wild-field/the-same-floor-twice/index.html';
-const [old,now]=await Promise.all([readFile('.tsft-render-production/'+path,'utf8'),readFile(path,'utf8')]);
+const [old,now]=await Promise.all([readFile('.tsft-render-production/'+path,'utf8'),readFile(process.env.TSFT_DIAGNOSTIC_VARIANT||path,'utf8')]);
 const extract=(s)=>{
  const start=s.indexOf('// Native browser variable-font rendering');
  const end=s.indexOf('function createTauTypography(',start);
@@ -77,5 +77,5 @@ for(const [profile,width,height,dpr] of [['desktop',1440,900,1],['mobile',390,84
 }
 }finally{await browser.close();}
 await mkdir('artifacts/tsft-mobile',{recursive:true});
-await writeFile('artifacts/tsft-mobile/render-worker-equivalence.json',JSON.stringify({production:process.env.TSFT_WITNESS_BASELINE||'6f808c14d0ef555c147faa554bb397196359e3e9',results},null,2));
+await writeFile(process.env.TSFT_DIAGNOSTIC_RECEIPT||'artifacts/tsft-mobile/render-worker-equivalence.json',JSON.stringify({production:process.env.TSFT_WITNESS_BASELINE||'6f808c14d0ef555c147faa554bb397196359e3e9',results},null,2));
 console.log(JSON.stringify(results));assert.equal(results.flatMap(r=>r.errors).length,0);
