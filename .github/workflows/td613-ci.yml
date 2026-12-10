@@ -1741,11 +1741,13 @@ jobs:
 
   tsft_mobile_pr_witness:
     name: TSFT V6.1 mobile candidate and PR-only screenshot witness
-    if: github.event_name == 'pull_request' && (github.head_ref == 'fix/tsft-v61-critical-path-20261209' || github.head_ref == 'fix/sitewide-motion-pacing-20261209' || github.head_ref == 'research/tsft-v61-mobile-rehabilitation-20261208' || github.head_ref == 'research/tsft-v61-mobile-header-20261208' || github.head_ref == 'research/tsft-v61-living-typography-20261208' || github.head_ref == 'research/tsft-v61-prismatic-typography-20261208' || github.head_ref == 'research/tsft-v61-original-typography-20261208' || (github.head_ref == 'fix/tsft-v6-1-living-typography-and-perf' || github.head_ref == 'research/tsft-v61-title-instrument-20261208' || github.head_ref == 'research/tsft-v61-render-budget-20261209')) && github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event_name == 'pull_request' && (github.head_ref == 'fix/tsft-v61-room-i-restoration-20261210' || github.head_ref == 'fix/tsft-v61-critical-path-20261209' || github.head_ref == 'fix/sitewide-motion-pacing-20261209' || github.head_ref == 'research/tsft-v61-mobile-rehabilitation-20261208' || github.head_ref == 'research/tsft-v61-mobile-header-20261208' || github.head_ref == 'research/tsft-v61-living-typography-20261208' || github.head_ref == 'research/tsft-v61-prismatic-typography-20261208' || github.head_ref == 'research/tsft-v61-original-typography-20261208' || (github.head_ref == 'fix/tsft-v6-1-living-typography-and-perf' || github.head_ref == 'research/tsft-v61-title-instrument-20261208' || github.head_ref == 'research/tsft-v61-render-budget-20261209')) && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
-    timeout-minutes: 32
+    timeout-minutes: 55
     permissions:
       contents: read
+    outputs:
+      room_i_mode: ${{ steps.room_i_candidate.outputs.mode }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -1762,6 +1764,33 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = '${{ github.event.pull_request.head.sha }}'
+          python -B tests/tsft-publication.test.py
+      - name: Retrieve exact current title for pixel and scar equivalence
+        if: github.head_ref == 'fix/tsft-v61-room-i-restoration-20261210'
+        uses: actions/checkout@v4
+        with:
+          ref: 80adcb47501396d13c90316198c1e9d36cf73192
+          path: .tsft-render-production
+          sparse-checkout: app/wild-field/the-same-floor-twice/index.html
+          sparse-checkout-cone-mode: false
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Screen source candidate or qualify exact committed publication
+        id: room_i_candidate
+        if: github.head_ref == 'fix/tsft-v61-room-i-restoration-20261210'
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          pub=app/wild-field/the-same-floor-twice/index.html
+          baseline=.tsft-render-production/$pub
+          if cmp -s "$pub" "$baseline"; then
+            echo mode=screen >> "$GITHUB_OUTPUT"
+            python -B scripts/tsft-v61-room-i-candidate.py
+          else
+            echo mode=committed >> "$GITHUB_OUTPUT"
+            mkdir -p .tsft-room-i-base
+            cp "$baseline" .tsft-room-i-base/index.html
+          fi
           python -B tests/tsft-publication.test.py
       - name: Prepare preinstalled Chrome mobile witness
         timeout-minutes: 3
@@ -1891,12 +1920,91 @@ jobs:
           TSFT_ROOM_STRATEGY: '1'
           TSFT_PHYSICS_LANE: '1'
         run: node scripts/tsft-v61-critical-path-witness.mjs
+      - name: Retrieve exact historical Room I reference
+        if: github.head_ref == 'fix/tsft-v61-room-i-restoration-20261210'
+        uses: actions/checkout@v4
+        with:
+          ref: 91d9ceccf54a4caae76646b5f7d2094a3d7a3b08
+          path: .tsft-perf-baseline
+          sparse-checkout: app/wild-field/the-same-floor-twice/index.html
+          sparse-checkout-cone-mode: false
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Exact Room I native pixel and desktop compositor geometry witness
+        if: github.head_ref == 'fix/tsft-v61-room-i-restoration-20261210'
+        timeout-minutes: 6
+        env:
+          TSFT_ROOM_I_DESKTOP_COMPOSITOR: '1'
+          TSFT_WITNESS_BASELINE: 80adcb47501396d13c90316198c1e9d36cf73192
+        run: node scripts/tsft-v61-render-worker-equivalence.mjs
+      - name: Room I RAVE and VELLUM restitution with seven-room non-regression
+        if: github.head_ref == 'fix/tsft-v61-room-i-restoration-20261210'
+        timeout-minutes: 23
+        run: node scripts/tsft-v61-room-i-witness.mjs
+      - name: Return screened candidate files (not publication authority)
+        if: success() && github.head_ref == 'fix/tsft-v61-room-i-restoration-20261210' && steps.room_i_candidate.outputs.mode == 'screen'
+        uses: actions/upload-artifact@v4
+        with:
+          name: tsft-room-i-screened-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            app/wild-field/the-same-floor-twice/index.html
+            app/wild-field/the-same-floor-twice/manifest.json
+            app/wild-field/the-same-floor-twice/llms.txt
+            app/wild-field/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip
+            app/wild-field/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip.sha256
+            tests/tsft-publication.test.py
+          if-no-files-found: error
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: tsft-mobile-pr-screenshots-${{ github.run_id }}-${{ github.run_attempt }}
           path: artifacts/tsft-mobile/
           retention-days: 7
+
+  tsft_room_i_byte_return:
+    name: Room I screened publication byte return · ${{ matrix.label }}
+    needs: tsft_mobile_pr_witness
+    if: github.event_name == 'pull_request' && github.head_ref == 'fix/tsft-v61-room-i-restoration-20261210' && needs.tsft_mobile_pr_witness.outputs.room_i_mode == 'screen'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: hosted
+            file: app/wild-field/the-same-floor-twice/index.html
+          - label: manifest
+            file: app/wild-field/the-same-floor-twice/manifest.json
+          - label: discovery
+            file: app/wild-field/the-same-floor-twice/llms.txt
+          - label: companion
+            file: app/wild-field/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip
+          - label: checksum
+            file: app/wild-field/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip.sha256
+          - label: test
+            file: tests/tsft-publication.test.py
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: tsft-room-i-screened-${{ github.run_id }}-${{ github.run_attempt }}
+          path: screened
+      - name: Return digest-bound bytes without repository write authority
+        env:
+          TSFT_RETURN_PATH: ${{ matrix.file }}
+        run: |
+          python3 - <<'PY'
+          import base64,hashlib,json,os,pathlib
+          path=os.environ['TSFT_RETURN_PATH']
+          data=(pathlib.Path('screened')/path).read_bytes()
+          chunks=[data[i:i+6144] for i in range(0,len(data),6144)]
+          git=hashlib.sha1(b'blob '+str(len(data)).encode()+b'\x00'+data).hexdigest()
+          print('TSFT_BYTE_RECEIPT '+json.dumps({'path':path,'bytes':len(data),'sha256':hashlib.sha256(data).hexdigest(),'git_blob':git,'chunks':len(chunks)}))
+          for i,chunk in enumerate(chunks):
+              print('TSFT_BYTE_CHUNK '+str(i)+' '+base64.b64encode(chunk).decode())
+          PY
 
   gemini_observation:
     name: Explicit credential-scoped Gemini model observation

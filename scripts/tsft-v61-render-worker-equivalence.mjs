@@ -26,7 +26,10 @@ if(process.env.TSFT_CERTIFIED_MEMBERSHIP==='1'){
   expected=expected.replace(anchor,"    raster?.setLightStrategy(state.activeRoom==='chamber'||state.activeRoom==='fitting');\n"+anchor);
  }
  assert.equal(newOptics,expected,'Unapproved optical equation change');
-}else assert.equal(newOptics,oldOptics,'Optical equations changed');
+}else if(process.env.TSFT_ROOM_I_DESKTOP_COMPOSITOR==='1'){
+ assert.equal(newOptics,oldOptics,'Optical and scar trajectories changed');
+}
+else assert.equal(newOptics,oldOptics,'Optical equations changed');
 const fixture='<!doctype html><html><head>'+styles(old)+'<style>.fixture{position:relative;width:100%;margin-bottom:40px}.fixture .brand-title{min-height:48px;display:flex;flex-wrap:wrap}</style></head><body><div class="exhibition-shell" data-register="WILD_RAVE"><div class="fixture"><h1 class="brand-title" id="a"></h1></div><div class="fixture"><h1 class="brand-title" id="b"></h1></div></div></body></html>';
 const browser=await chromium.launch({headless:true,channel:'chrome'});
 const results=[];
@@ -34,6 +37,7 @@ try{
 for(const [profile,width,height,dpr] of [['desktop',1440,900,1],['mobile',390,844,2]]){
  const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:dpr});
  await page.setContent(fixture);
+ await page.evaluate(()=>{window.__TSFT_FORCE_NATIVE_OPTICS__=true;});
  await page.evaluate(async()=>{await document.fonts.load('660 32px Syne');await document.fonts.ready;});
  await page.addScriptTag({content:extract(old)+'\n'+extract(now).replace('function makeTitleRaster(','function makeOptimizedRaster(')});
  const result=await page.evaluate(async({witnessTitle,light})=>{
@@ -70,7 +74,7 @@ for(const [profile,width,height,dpr] of [['desktop',1440,900,1],['mobile',390,84
     }
     const cs=x=>x.run.querySelector('canvas').toDataURL();
     const sc=x=>Array.from(x.run.querySelectorAll('.tau-scar-proxy')).map(e=>[e.hidden,e.dataset.scar,e.style.width,e.style.height,e.style.transform,getComputedStyle(e,'::after').backgroundImage,getComputedStyle(e,'::after').boxShadow]);
-    cases++;if(cs(a)!==cs(b)||JSON.stringify(sc(a))!==JSON.stringify(sc(b)))errors.push({register,regime,k});
+    cases++;const pixelsEqual=cs(a)===cs(b),scarsEqual=JSON.stringify(sc(a))===JSON.stringify(sc(b));if(!pixelsEqual||!scarsEqual)errors.push({register,regime,k,pixelsEqual,scarsEqual});
    }}
   }
   // In the successor only, hold exact raster inputs while allowing time to
@@ -82,13 +86,13 @@ for(const [profile,width,height,dpr] of [['desktop',1440,900,1],['mobile',390,84
     const canvas=x=>x.run.querySelector('canvas').toDataURL();
     const reference=canvas(a),first=canvas(b),prior=b.api.metricStatus().rasterReuses;
     b.api.draw(50520);b.api.draw(50540);
-    if(reference!==first||first!==canvas(b)||b.api.metricStatus().rasterReuses-prior!==2)errors.push({reason:'Exact unchanged raster reuse failed'});
+    if(reference!==first||first!==canvas(b)||b.api.metricStatus().rasterReuses-prior!==2)errors.push({reason:'Exact unchanged raster reuse failed',referenceEqual:reference===first,stablePixels:first===canvas(b),reuseDelta:b.api.metricStatus().rasterReuses-prior});
   }
   const metric=b.api.metricStatus();if(metric.workerHits<=0)throw new Error('No worker-backed metrics were exercised');if(metric.spritePolicy==='NATIVE_DEMAND_ONLY'){
     if(metric.warmHits!==0||metric.warmAdmitted!==0||metric.warmPending)throw new Error('Speculative worker sprite path still active: '+JSON.stringify(metric));
   }else if(metric.warmDisabled||metric.warmHits<=0)throw new Error('No admitted worker sprites exercised: '+JSON.stringify(metric));
   a.api.destroy();b.api.destroy();return {cases,errors,metric};
- },{witnessTitle:process.env.TSFT_WITNESS_TITLE||'The Same Floor Twice',light:process.env.TSFT_WITNESS_LIGHT==='1'});
+ },{witnessTitle:process.env.TSFT_WITNESS_TITLE||'The Same Floor Twice',light:process.env.TSFT_ROOM_I_EXISTING_WORKER==='1'||process.env.TSFT_WITNESS_LIGHT==='1'});
  results.push({profile,title:process.env.TSFT_WITNESS_TITLE||'The Same Floor Twice',...result});await page.close();
 }
 }finally{await browser.close();}
