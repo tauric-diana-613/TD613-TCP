@@ -37,13 +37,17 @@ env:
   PLAYWRIGHT_VERSION: '1.53.2'
 
 jobs:
-  tsft_title_ablation:
-    name: TSFT read-only title rendering mechanism ablation
+  tsft_retained_canvas_build:
+    name: TSFT read-only retained canvas build part ${{ matrix.part }}
     if: github.event_name == 'pull_request' && github.head_ref == 'fix/tsft-v61-critical-path-20261209' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 5
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -52,33 +56,31 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install pinned browser harness
-        run: npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.53.2
-      - name: Retrieve exact released title baseline
-        uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
-          ref: 8bb9d5640d580031392256961a4265a9b03c7bbb
-          path: .tsft-render-production
-          sparse-checkout: app/wild-field/the-same-floor-twice/index.html
-          sparse-checkout-cone-mode: false
-          persist-credentials: false
-      - name: Retrieve exact historical comparison
-        uses: actions/checkout@v4
-        with:
-          ref: 91d9ceccf54a4caae76646b5f7d2094a3d7a3b08
-          path: .tsft-perf-baseline
-          sparse-checkout: app/wild-field/the-same-floor-twice/index.html
-          sparse-checkout-cone-mode: false
-          persist-credentials: false
-      - name: Compare exact raster alternatives and isolate title drawing cost
-        timeout-minutes: 9
-        run: node scripts/tsft-v61-title-ablation.mjs
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: tsft-title-ablation-${{ github.run_id }}
-          path: artifacts/tsft-title-ablation/
-          retention-days: 7
+          python-version: '3.12'
+      - name: Build and validate exact retained canvas candidate
+        run: |
+          python -B scripts/tsft-v61-retained-canvas.py
+          python -B tests/tsft-publication.test.py
+      - name: Return bounded public-distribution bytes for connector commit
+        env:
+          PART: ${{ matrix.part }}
+        run: |
+          python - <<'PY'
+          import base64, hashlib, json, os, subprocess
+          from pathlib import Path
+          paths=sorted(subprocess.check_output(['git','diff','--name-only'],text=True).splitlines())
+          expected=['app/wild-field/the-same-floor-twice/'+n for n in ['index.html','manifest.json','llms.txt','The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip','The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip.sha256']]+['tests/tsft-publication.test.py','docs/research/wild-field/tsft-publication/START_HERE.md']
+          assert paths==sorted(expected),paths
+          payload=json.dumps({p:base64.b64encode(Path(p).read_bytes()).decode() for p in paths},separators=(',',':'))
+          size=(len(payload)+5)//6
+          part=int(os.environ['PART'])
+          data=payload[part*size:(part+1)*size]
+          print('TSFT_RETURN_META '+json.dumps({'part':part,'size':len(payload),'sha256':hashlib.sha256(payload.encode()).hexdigest(),'length':len(data)}))
+          for i in range(0,len(data),3000):
+              print('TSFT_RETURN_DATA '+data[i:i+3000])
+          PY
 
   dollhouse_installer:
     name: Refresh Dollhouse offline installer
