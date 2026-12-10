@@ -4,3 +4,5 @@ Run 48446613722 failed seven admission checks after retained OffscreenCanvas scr
 
 ## Paired witness follow-up
 Run 48453505881 job 148835424908 passed exact field, publication, physics and optics. Room III desktop 48.48→54.12 FPS; mobile 54.68→58.18 FPS, p95 33.30→16.75 ms. Only Room VI CPU regression remained (desktop 214.70→285.62 and mobile 173.84→222.75 ms/s), with frame delivery already near 60 Hz. Room II also approached the CPU limit. Preserve the exact released raster strategy in these two authored light rooms only; independently verify each title against released pixels and scars; retain all original seven-room thresholds. Qualified bytes returned read-only only after the full gate passes. No release authority.
+
+Run 48454383648 failed the extra Room II optical fixture before frame qualification; no candidate bytes admitted. Room II passed the previous performance gate, so narrow the released-raster selection to Room VI alone. Compare the exact released strategy under synchronized font/worker readiness and identical supplied timestamps; all pixel/scar comparisons and thresholds remain mandatory. No release authority.

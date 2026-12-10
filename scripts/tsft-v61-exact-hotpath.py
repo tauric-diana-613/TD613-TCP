@@ -96,9 +96,9 @@ console.log(JSON.stringify({exactFieldSamples:count}));
     p=w/'src/app/tau-typography.mjs';s=p.read_text()
     a="function makeTitleRaster(title, run, glyphs, words) {"
     b="""function makeTitleRaster(title, run, glyphs, words) {
-  // These two authored rooms are already frame-ceiling limited; keep their
+  // This authored room is already frame-ceiling limited; keep their
   // independently qualified released raster path and lower CPU workload.
-  if(['The τ-Gate Chamber','Proof Against Float'].includes(title.getAttribute('aria-label')))
+  if(title.getAttribute('aria-label')==='Proof Against Float')
     return makeReleasedLightRoomTitleRaster(title,run,glyphs,words);"""
     assert s.count(a)==1;s=s.replace(a,b)
     i=s.index('// This private optical orbit')
@@ -124,5 +124,5 @@ console.log(JSON.stringify({exactFieldSamples:count}));
         if target.name=='llms.txt':t=t.replace(str(oldsize)+' bytes',str(m['artifacts']['companion_zip']['bytes'])+' bytes')
         target.write_text(t)
     doc=ROOT/'docs/research/wild-field/tsft-publication/START_HERE.md'
-    doc.write_text('# V6.1 critical-path restitution\n\nTrace-directed exact field and Jacobian reuse; released glyph path retained for the two light rooms, with exact optical title, CSS and fixed-step physics retained. CSS, fixed-step physics and optical laws retained. Source '+new[0]+'; hosted '+new[1]+'; companion '+new[2]+'. Remote browser qualification pending. No release authority.\n\n---\n\n'+doc.read_text())
+    doc.write_text('# V6.1 critical-path restitution\n\nTrace-directed exact field and Jacobian reuse; released glyph path retained for Room VI, with exact optical title, CSS and fixed-step physics retained. CSS, fixed-step physics and optical laws retained. Source '+new[0]+'; hosted '+new[1]+'; companion '+new[2]+'. Remote browser qualification pending. No release authority.\n\n---\n\n'+doc.read_text())
     print(json.dumps(dict(zip(['source','host','zip','offline'],new)),indent=2))

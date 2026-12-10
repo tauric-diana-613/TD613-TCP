@@ -39,15 +39,24 @@ for(const [profile,width,height,dpr] of [['desktop',1440,900,1],['mobile',390,84
   const regs=['ORIGIN','DRIFT','RETURNED','STILL','SUPERNOVA','ABYSS'];let errors=[],cases=0;
   for(let register of ['WILD_RAVE','OBSIDIAN_CAUSTIC','VELLUM_FOLIO']){
    document.querySelector('.exhibition-shell').dataset.register=register;
+   const pairedReleased=witnessTitle==='Proof Against Float';
+   if(pairedReleased)a.api.refresh();
    b.api.refresh();
    const deadline=performance.now()+8000;
-   while(b.api.metricStatus().state!=='WORKER_EXACT'&&performance.now()<deadline)await new Promise(r=>setTimeout(r,20));
-   if(b.api.metricStatus().state!=='WORKER_EXACT')throw new Error('Worker cache not admitted: '+register+' '+JSON.stringify(b.api.metricStatus()));
+   while((b.api.metricStatus().state!=='WORKER_EXACT'||(pairedReleased&&a.api.metricStatus().state!=='WORKER_EXACT'))&&performance.now()<deadline)await new Promise(r=>setTimeout(r,20));
+   if(b.api.metricStatus().state!=='WORKER_EXACT'||(pairedReleased&&a.api.metricStatus().state!=='WORKER_EXACT'))throw new Error('Worker cache not admitted: '+register+' '+JSON.stringify(b.api.metricStatus()));
    for(let regime of regs){for(let k=0;k<12;k++){
     let n=1000*regs.indexOf(regime)+10000*['WILD_RAVE','OBSIDIAN_CAUSTIC','VELLUM_FOLIO'].indexOf(register)+33*k;
     const items=chars.map((ch,i)=>({ch,weight:regime==='STILL'?720:Math.round(650+100*Math.sin(i+0.08*k)),lift:['STILL','RETURNED','ORIGIN'].includes(regime)?0:Math.round(100*Math.sin(k*.3+i))/100,scar:(i+k)%4!==0,scarLift:['STILL','RETURNED'].includes(regime)?0:Math.round(100*Math.cos(i+k*.1))/100}));
     const val={items,tracking:.03+.02*Math.abs(Math.sin(k)),rave:register==='WILD_RAVE',scarRegime:regime};
-    for(const x of k%2?[b,a]:[a,b]){
+    const order=k%2?[b,a]:[a,b];
+    if(pairedReleased){
+      for(const x of order)x.api.set(val,n,regime,k===0);
+      const deadline=performance.now()+1000;
+      while(order.some(x=>x.api.metricStatus().warmPending)&&performance.now()<deadline)await new Promise(r=>setTimeout(r,5));
+      if(order.some(x=>x.api.metricStatus().warmPending))throw new Error('Paired released sprite readiness incomplete');
+      for(const x of order){x.api.draw(n);x.api.draw(n+16);}
+    }else for(const x of order){
       x.api.set(val,n,regime,k===0);
       if(x===b){const deadline=performance.now()+1000;while(b.api.metricStatus().warmPending&&performance.now()<deadline)await new Promise(r=>setTimeout(r,5));}
       x.api.draw(n);x.api.draw(n+16);
