@@ -39,7 +39,7 @@ for(const p of [{name:'desktop',width:1440,height:900,dpr:2},{name:'mobile',widt
     const breath=room===1?await page.evaluate(()=>window.__THE_SAME_FLOOR_TWICE__.getActiveRoomView().getFloorView().getBreathingTelemetry()):null;
     await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
     const title=page.locator('.tau-title-raster');
-    const titleBefore=room===1&&version==='candidate'?await title.evaluate(c=>({pixels:c.toDataURL(),presented:Number(c.dataset.framePresented||0),dropped:Number(c.dataset.frameDropped||0),fallbacks:Number(c.dataset.frameFallbacks||0),warmHits:Number(c.dataset.workerWarmHits||0),warmAdmitted:Number(c.dataset.workerWarmAdmitted||0)})):null;
+    const titleBefore=room===1&&version==='candidate'?await title.evaluate(c=>({pixels:c.toDataURL(),presented:Number(c.__tsftWorkerMetrics?.().rasterPaints||0),dropped:Number(c.dataset.frameDropped||0),fallbacks:Number(c.dataset.frameFallbacks||0),warmHits:Number(c.__tsftWorkerMetrics?.().warmHits||0),warmAdmitted:Number(c.__tsftWorkerMetrics?.().warmAdmitted||0)})):null;
     if(titleBefore)await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
     const before=await metrics();
     const sample=await page.evaluate(async()=>{
@@ -56,7 +56,7 @@ for(const p of [{name:'desktop',width:1440,height:900,dpr:2},{name:'mobile',widt
      if(version==='candidate'){
       const strategy=await page.locator('.tau-title-raster').getAttribute('data-sprite-policy');
       check(strategy==='RELEASED_WORKER_ASSISTED',p.name+' '+mode+' expected existing worker-sprite strategy');
-      const t=await title.evaluate(c=>({pixels:c.toDataURL(),presented:Number(c.dataset.framePresented||0),dropped:Number(c.dataset.frameDropped||0),fallbacks:Number(c.dataset.frameFallbacks||0),maxAge:Number(c.dataset.frameMaxAge||0),warmHits:Number(c.dataset.workerWarmHits||0),warmAdmitted:Number(c.dataset.workerWarmAdmitted||0)}));
+      const t=await title.evaluate(c=>({pixels:c.toDataURL(),presented:Number(c.__tsftWorkerMetrics?.().rasterPaints||0),dropped:Number(c.dataset.frameDropped||0),fallbacks:Number(c.dataset.frameFallbacks||0),maxAge:Number(c.dataset.frameMaxAge||0),warmHits:Number(c.__tsftWorkerMetrics?.().warmHits||0),warmAdmitted:Number(c.__tsftWorkerMetrics?.().warmAdmitted||0)}));
       const delivered=t.presented-titleBefore.presented,seconds=sample.elapsed/1000;
       const floorFps=sample.frames.length/seconds;
       check(t.pixels!==titleBefore.pixels,p.name+' '+mode+' title stopped moving');

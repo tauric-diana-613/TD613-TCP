@@ -20,11 +20,9 @@ with tempfile.TemporaryDirectory(prefix='tsft-room-i-') as tmp:
     before=stage(w)
     assert (before['hosted_html_sha256'],before['companion_zip_sha256'],before['offline_html_sha256'])==OLD[1:]
     p=w/'src/app/tau-typography.mjs';s=p.read_text()
-    # Reuse already shipped, pixel-admitted worker glyph warm cache in Room I (no frame queue and no title cadence change).
+    # Read counters by a single DOM object method; no live-render dataset writes.\n    # Reuse already shipped, pixel-admitted worker glyph warm cache in Room I (no frame queue and no title cadence change).
     s=swap(s,"    raster?.setLightStrategy(state.activeRoom==='chamber'||state.activeRoom==='fitting');","    raster?.setLightStrategy(state.activeRoom==='featured'||state.activeRoom==='chamber'||state.activeRoom==='fitting');")
-    s=swap(s,"rasterPaints++;}else rasterReuses++;","rasterPaints++;canvas.dataset.framePresented=String(rasterPaints);}else rasterReuses++;")
-    s=swap(s,"if(q.worker)warmHits++;return q;","if(q.worker){warmHits++;canvas.dataset.workerWarmHits=String(warmHits);}return q;")
-    s=swap(s,"cacheSprite(x.key,{canvas:x.canvas,w:x.w,h:x.h,margin:x.margin,bytes:x.bytes,worker:true});warmAdmitted++;","cacheSprite(x.key,{canvas:x.canvas,w:x.w,h:x.h,margin:x.margin,bytes:x.bytes,worker:true});warmAdmitted++;canvas.dataset.workerWarmAdmitted=String(warmAdmitted);")
+    s=swap(s,"function metricStatus(){return {state:canvas.dataset.metricCache||'COLD',workerHits,nativeMisses,warmHits,warmAdmitted,warmPending,warmDisabled,rasterPaints,rasterReuses,spritePolicy:canvas.dataset.spritePolicy};}","function metricStatus(){return {state:canvas.dataset.metricCache||'COLD',workerHits,nativeMisses,warmHits,warmAdmitted,warmPending,warmDisabled,rasterPaints,rasterReuses,spritePolicy:canvas.dataset.spritePolicy};}\\n  canvas.__tsftWorkerMetrics=metricStatus;")
     p.write_text(s)
     after=stage(w);out=w/'public-publication-candidate/wild-field/the-same-floor-twice'
     m=json.loads((PUB/'manifest.json').read_text());newsrc=json.loads((out/'manifest.json').read_text())['source_edition_sha256']
