@@ -18,12 +18,18 @@ const domReplacement="    if(state.activeRoom==='featured'&&window.matchMedia('(
 const proto=replace(replace(current,"g.className='tau-size-glyph';g.style.fontVariationSettings", "g.className=(window.matchMedia('(min-width:821px)').matches?'tau-glyph tau-size-glyph':'tau-size-glyph');g.style.fontVariationSettings"),domAnchor,domReplacement).replace('</head>',cssDesktop+'</head>');
 const domStructuralReplacement=domReplacement.replace("el.style.fontVariationSettings=","if(shellEl.dataset.tsftDesktopWeightKey!==key)el.style.fontVariationSettings=").replace("}return;}shellEl.removeAttribute","}shellEl.dataset.tsftDesktopWeightKey=key;return;}shellEl.removeAttribute");
 const domStructural=replace(replace(current,"g.className='tau-size-glyph';g.style.fontVariationSettings", "g.className=(window.matchMedia('(min-width:821px)').matches?'tau-glyph tau-size-glyph':'tau-size-glyph');g.style.fontVariationSettings"),domAnchor,domStructuralReplacement).replace('</head>',cssDesktop+'</head>');
-const variants={current,historical,noShadow:replace(current,anchor,'.tau-title-raster{filter:none}'),compositorHint:replace(current,anchor,anchor+'.tau-title-raster{will-change:filter,transform;transform:translateZ(0)}'),shadowHint:replace(current,anchor,anchor+'.tau-title-raster{will-change:filter}'),noRaster:replace(current,'function draw(now){if(!values||!dims','function draw(now){return; if(!values||!dims'),domPrototype:proto,domStructural};
+const domMemoReplacement=domStructuralReplacement
+  .replace("shellEl.dataset.tsftDesktopCompositor='1';","if(shellEl.dataset.tsftDesktopCompositor!=='1')shellEl.dataset.tsftDesktopCompositor='1';")
+  .replace("shellEl.style.setProperty('--tau-tracking',trackingEm.toFixed(4)+'em');","if(shellEl.dataset.tsftDesktopWeightKey!==key)shellEl.style.setProperty('--tau-tracking',trackingEm.toFixed(4)+'em');")
+  .replace("el.style.transform='translate3d(0,'+it.lift+'px,0)';","const tx='translate3d(0,'+it.lift+'px,0)';if(el.style.transform!==tx)el.style.transform=tx;")
+  .replace("el.dataset.scar=it.scar?'1':'0';","const scar=it.scar?'1':'0';if(el.dataset.scar!==scar)el.dataset.scar=scar;");
+const domMemo=replace(replace(current,"g.className='tau-size-glyph';g.style.fontVariationSettings","g.className=(window.matchMedia('(min-width:821px)').matches?'tau-glyph tau-size-glyph':'tau-size-glyph');g.style.fontVariationSettings"),domAnchor,domMemoReplacement).replace('</head>',cssDesktop+'</head>');
+const variants={current,historical,noShadow:replace(current,anchor,'.tau-title-raster{filter:none}'),compositorHint:replace(current,anchor,anchor+'.tau-title-raster{will-change:filter,transform;transform:translateZ(0)}'),shadowHint:replace(current,anchor,anchor+'.tau-title-raster{will-change:filter}'),noRaster:replace(current,'function draw(now){if(!values||!dims','function draw(now){return; if(!values||!dims'),domPrototype:proto,domStructural,domMemo};
 const server=createServer((req,res)=>{if(req.url.startsWith('/site-epoch')){res.setHeader('content-type','application/javascript');res.end('');return;}res.setHeader('content-type','text/html;charset=utf-8');res.end(variants[req.url.split('/')[1]]??current);});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
 const browser=await chromium.launch({channel:'chrome',headless:true});
 await mkdir('artifacts/tsft-desktop-assay',{recursive:true});
-const orders=[['current','domStructural','historical','domPrototype','noRaster'],['historical','noRaster','domPrototype','current','domStructural']],rows=[],errors=[];
+const orders=[['current','domMemo','historical','domStructural','noRaster'],['historical','noRaster','domStructural','current','domMemo']],rows=[],errors=[];
 try{
 for(let trial=0;trial<orders.length;trial++)for(const version of orders[trial]){
  const ctx=await browser.newContext({viewport:{width:1440,height:900},deviceScaleFactor:2,reducedMotion:'no-preference'});
