@@ -1,3 +1,6 @@
 # Exact hot-path candidate — bounded, unqualified
 
 Run 48446613722 failed seven admission checks after retained OffscreenCanvas screening. Profiling identified Jacobian and quasiperiodic sampling in Room III alongside native glyph raster overhead. The candidate factors identical field subexpressions in the active adapter and skips only bitwise-identical FK link transforms in local-point Jacobians. Inherited apparatus bytes, 120 Hz physics, title/scar laws, original admission thresholds and the committed distribution remain unchanged until exact equivalence and seven-room admission are witnessed. Read-only CI returns a candidate artifact only upon success. No merge or #405 gesture.
+
+## Paired witness follow-up
+Run 48453505881 job 148835424908 passed exact field, publication, physics and optics. Room III desktop 48.48→54.12 FPS; mobile 54.68→58.18 FPS, p95 33.30→16.75 ms. Only Room VI CPU regression remained (desktop 214.70→285.62 and mobile 173.84→222.75 ms/s), with frame delivery already near 60 Hz. Room II also approached the CPU limit. Preserve the exact released raster strategy in these two authored light rooms only; independently verify each title against released pixels and scars; retain all original seven-room thresholds. Qualified bytes returned read-only only after the full gate passes. No release authority.

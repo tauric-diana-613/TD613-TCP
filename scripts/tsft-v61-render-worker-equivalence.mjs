@@ -30,10 +30,10 @@ for(const [profile,width,height,dpr] of [['desktop',1440,900,1],['mobile',390,84
  await page.setContent(fixture);
  await page.evaluate(async()=>{await document.fonts.load('660 32px Syne');await document.fonts.ready;});
  await page.addScriptTag({content:extract(old)+'\n'+extract(now).replace('function makeTitleRaster(','function makeOptimizedRaster(')});
- const result=await page.evaluate(async()=>{
-  let wordText=['The','Same','Floor','Twice'],chars=wordText.join('').split(''),groups=[],idx=0;
+ const result=await page.evaluate(async(witnessTitle)=>{
+  let wordText=witnessTitle.split(' '),chars=wordText.join('').split(''),groups=[],idx=0;
   for(let w of wordText){if(idx)groups.push(null);groups.push([...w].map(()=>idx++));}
-  const init=(id,fn)=>{let t=document.getElementById(id),run=document.createElement('span');run.className='tau-title-run';t.append(run);return {t,run,api:fn(t,run,chars,groups)};};
+  const init=(id,fn)=>{let t=document.getElementById(id),run=document.createElement('span');t.setAttribute('aria-label',witnessTitle);run.className='tau-title-run';t.append(run);return {t,run,api:fn(t,run,chars,groups)};};
   let a=init('a',makeTitleRaster),b=init('b',makeOptimizedRaster);
   await document.fonts.ready;await new Promise(r=>requestAnimationFrame(r));
   const regs=['ORIGIN','DRIFT','RETURNED','STILL','SUPERNOVA','ABYSS'];let errors=[],cases=0;
@@ -72,8 +72,8 @@ for(const [profile,width,height,dpr] of [['desktop',1440,900,1],['mobile',390,84
     if(metric.warmHits!==0||metric.warmAdmitted!==0||metric.warmPending)throw new Error('Speculative worker sprite path still active: '+JSON.stringify(metric));
   }else if(metric.warmDisabled||metric.warmHits<=0)throw new Error('No admitted worker sprites exercised: '+JSON.stringify(metric));
   a.api.destroy();b.api.destroy();return {cases,errors,metric};
- });
- results.push({profile,...result});await page.close();
+ },process.env.TSFT_WITNESS_TITLE||'The Same Floor Twice');
+ results.push({profile,title:process.env.TSFT_WITNESS_TITLE||'The Same Floor Twice',...result});await page.close();
 }
 }finally{await browser.close();}
 await mkdir('artifacts/tsft-mobile',{recursive:true});

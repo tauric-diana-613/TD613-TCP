@@ -83,6 +83,26 @@ for(let j=0;j<140;j++)for(let i=0;i<32;i++){
 console.log(JSON.stringify({exactFieldSamples:count}));
 """.replace('REFERENCE',reference))
     subprocess.run(['node',str(probe)],cwd=w,check=True);probe.unlink()
+    # Light rooms already deliver 60 Hz. Preserve their released worker-backed
+    # native glyph path rather than imposing the heavy-room raster strategy.
+    # The source is read from the exact released, digest-checked companion.
+    released_zip=ROOT/'.tsft-render-production'/PUB.relative_to(ROOT)/ZIP
+    assert sha(released_zip)=='29c542c49747cfba0ea08a8b9b98758cc2dd55f1a9bb98989c6c78851f0a29e2'
+    with zipfile.ZipFile(released_zip) as z:
+        released=z.read('src/app/tau-typography.mjs').decode('utf-8')
+    a=released.index('function makeTitleRaster(')
+    b=released.index('export function createTauTypography(',a)
+    light=released[a:b].replace('function makeTitleRaster(','function makeReleasedLightRoomTitleRaster(',1)
+    p=w/'src/app/tau-typography.mjs';s=p.read_text()
+    a="function makeTitleRaster(title, run, glyphs, words) {"
+    b="""function makeTitleRaster(title, run, glyphs, words) {
+  // These two authored rooms are already frame-ceiling limited; keep their
+  // independently qualified released raster path and lower CPU workload.
+  if(['The τ-Gate Chamber','Proof Against Float'].includes(title.getAttribute('aria-label')))
+    return makeReleasedLightRoomTitleRaster(title,run,glyphs,words);"""
+    assert s.count(a)==1;s=s.replace(a,b)
+    i=s.index('// This private optical orbit')
+    s=s[:i]+light+'\n'+s[i:];p.write_text(s)
     after=stage(w);out=w/'public-publication-candidate/wild-field/the-same-floor-twice'
     m=json.loads((PUB/'manifest.json').read_text());newsrc=json.loads((out/'manifest.json').read_text())['source_edition_sha256']
     new=(newsrc,after['hosted_html_sha256'],after['companion_zip_sha256'],after['offline_html_sha256'])
@@ -104,5 +124,5 @@ console.log(JSON.stringify({exactFieldSamples:count}));
         if target.name=='llms.txt':t=t.replace(str(oldsize)+' bytes',str(m['artifacts']['companion_zip']['bytes'])+' bytes')
         target.write_text(t)
     doc=ROOT/'docs/research/wild-field/tsft-publication/START_HERE.md'
-    doc.write_text('# V6.1 critical-path restitution\n\nTrace-directed exact field-subexpression reuse and unchanged-link Jacobian sparsity; immutable inherited kernels, optical title, CSS and fixed-step physics retained. CSS, fixed-step physics and optical laws retained. Source '+new[0]+'; hosted '+new[1]+'; companion '+new[2]+'. Remote browser qualification pending. No release authority.\n\n---\n\n'+doc.read_text())
+    doc.write_text('# V6.1 critical-path restitution\n\nTrace-directed exact field and Jacobian reuse; released glyph path retained for the two light rooms, with exact optical title, CSS and fixed-step physics retained. CSS, fixed-step physics and optical laws retained. Source '+new[0]+'; hosted '+new[1]+'; companion '+new[2]+'. Remote browser qualification pending. No release authority.\n\n---\n\n'+doc.read_text())
     print(json.dumps(dict(zip(['source','host','zip','offline'],new)),indent=2))
