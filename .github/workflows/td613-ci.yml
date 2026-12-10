@@ -1898,6 +1898,41 @@ jobs:
           path: artifacts/tsft-mobile/
           retention-days: 7
 
+
+  tsft_desktop_regression_assay:
+    name: TSFT exact desktop compositor attribution (read-only)
+    if: github.event_name == 'pull_request' && github.head_ref == 'research/tsft-v61-desktop-compositor-regression-20261210' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 91d9ceccf54a4caae76646b5f7d2094a3d7a3b08
+          path: .tsft-desktop-history
+          sparse-checkout: app/wild-field/the-same-floor-twice/index.html
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.53.2
+      - name: Counterbalanced historical desktop compositor source assay
+        run: node scripts/tsft-v61-desktop-compositor-assay.mjs
+      - name: Save desktop measurement receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tsft-desktop-regression-${{ github.event.pull_request.head.sha }}-${{ github.run_id }}
+          path: artifacts/tsft-desktop-assay
+          retention-days: 14
+          if-no-files-found: warn
+
   gemini_observation:
     name: Explicit credential-scoped Gemini model observation
     if: github.event_name == 'workflow_dispatch' && inputs.mode == 'gemini-observation' && github.ref == 'refs/heads/main'
