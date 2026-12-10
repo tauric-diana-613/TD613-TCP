@@ -21,7 +21,7 @@ const server=createServer((req,res)=>{if(req.url.startsWith('/site-epoch')){res.
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
 const browser=await chromium.launch({channel:'chrome',headless:true});
 await mkdir('artifacts/tsft-desktop-assay',{recursive:true});
-const orders=[['current','noShadow','historical','compositorHint','shadowHint','noRaster'],['historical','shadowHint','compositorHint','noRaster','current','noShadow']],rows=[],errors=[];
+const orders=[['current','noShadow','historical','compositorHint','shadowHint','noRaster','domPrototype'],['historical','domPrototype','shadowHint','compositorHint','noRaster','current','noShadow']],rows=[],errors=[];
 try{
 for(let trial=0;trial<orders.length;trial++)for(const version of orders[trial]){
  const ctx=await browser.newContext({viewport:{width:1440,height:900},deviceScaleFactor:2,reducedMotion:'no-preference'});
