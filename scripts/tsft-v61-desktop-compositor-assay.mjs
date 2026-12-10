@@ -25,12 +25,16 @@ const domMemoReplacement=domStructuralReplacement
   .replace("el.style.transform='translate3d(0,'+it.lift+'px,0)';","const tx='translate3d(0,'+it.lift+'px,0)';if(el.style.transform!==tx)el.style.transform=tx;")
   .replace("el.dataset.scar=it.scar?'1':'0';","const scar=it.scar?'1':'0';if(el.dataset.scar!==scar)el.dataset.scar=scar;");
 const domMemo=replace(replace(current,"g.className='tau-size-glyph';g.style.fontVariationSettings","g.className=(window.matchMedia('(min-width:821px)').matches?'tau-glyph tau-size-glyph':'tau-size-glyph');g.style.fontVariationSettings"),domAnchor,domMemoReplacement).replace('</head>',cssDesktop+'</head>');
-const variants={current,historical,noShadow:replace(current,anchor,'.tau-title-raster{filter:none}'),compositorHint:replace(current,anchor,anchor+'.tau-title-raster{will-change:filter,transform;transform:translateZ(0)}'),shadowHint:replace(current,anchor,anchor+'.tau-title-raster{will-change:filter}'),noRaster:replace(current,'function draw(now){if(!values||!dims','function draw(now){return; if(!values||!dims'),domPrototype:proto,domStructural,domMemo,domSprite:buildDesktopSpriteCandidate(current)};
+const noGlyphPaint=replace(current,"ctx.drawImage(q.canvas,x-q.margin,y+lift-q.margin,q.w,q.h);","void q;");
+const noScarWrites=replace(current,"const visible=Boolean(g.scar),prev=scarState[i];","const visible=false,prev=scarState[i];");
+const noWarmSprites=replace(current,"scheduleWarmSprites(next.items,regime);","if(!window.matchMedia('(min-width:821px)').matches)scheduleWarmSprites(next.items,regime);");
+const noCanvasPaint=replace(current,"const repaint=signature!==lastRasterSignature;","const repaint=false;");
+const variants={current,historical,noShadow:replace(current,anchor,'.tau-title-raster{filter:none}'),compositorHint:replace(current,anchor,anchor+'.tau-title-raster{will-change:filter,transform;transform:translateZ(0)}'),shadowHint:replace(current,anchor,anchor+'.tau-title-raster{will-change:filter}'),noRaster:replace(current,'function draw(now){if(!values||!dims','function draw(now){return; if(!values||!dims'),domPrototype:proto,domStructural,domMemo,domSprite:buildDesktopSpriteCandidate(current),noGlyphPaint,noScarWrites,noWarmSprites,noCanvasPaint};
 const server=createServer((req,res)=>{if(req.url.startsWith('/site-epoch')){res.setHeader('content-type','application/javascript');res.end('');return;}res.setHeader('content-type','text/html;charset=utf-8');res.end(variants[req.url.split('/')[1]]??current);});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
 const browser=await chromium.launch({channel:'chrome',headless:true});
 await mkdir('artifacts/tsft-desktop-assay',{recursive:true});
-const orders=[['current','domSprite','historical','domMemo','noRaster'],['historical','noRaster','domMemo','current','domSprite']],rows=[],errors=[];
+const orders=[['current','noGlyphPaint','noScarWrites','historical','noWarmSprites','noCanvasPaint'],['historical','noCanvasPaint','noWarmSprites','noScarWrites','noGlyphPaint','current']],rows=[],errors=[];
 try{
 for(let trial=0;trial<orders.length;trial++)for(const version of orders[trial]){
  const ctx=await browser.newContext({viewport:{width:1440,height:900},deviceScaleFactor:2,reducedMotion:'no-preference'});
