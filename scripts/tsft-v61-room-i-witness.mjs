@@ -62,7 +62,7 @@ for(const p of [{name:'desktop',width:1440,height:900,dpr:2},{name:'mobile',widt
       check(t.pixels!==titleBefore.pixels,p.name+' '+mode+' title stopped moving');
       check(delivered/seconds>=Math.min(25,floorFps*.75),p.name+' '+mode+' insufficient actual title frame delivery');
       check(t.fallbacks===titleBefore.fallbacks&&t.maxAge<=100,p.name+' '+mode+' frame lane fallback or late presentation');
-      status.titleDelivery={delivered,dropped:t.dropped-titleBefore.dropped,maxAge:t.maxAge,fallbacks:t.fallbacks-titleBefore.fallbacks,seconds,reason:await title.getAttribute('data-frame-failure-reason'),recovered:await title.getAttribute('data-frame-recovered')};
+      status.titleDelivery={delivered,dropped:t.dropped-titleBefore.dropped,maxAge:t.maxAge,fallbacks:t.fallbacks-titleBefore.fallbacks,seconds,architecture:'SYNC_NATIVE_BITMAP'};
       console.log('TSFT_ROOM_I_DELIVERY '+JSON.stringify({profile:p.name,trial,mode,...status.titleDelivery}));
      }
     }
