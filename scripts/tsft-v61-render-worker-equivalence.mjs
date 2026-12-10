@@ -68,7 +68,9 @@ for(const [profile,width,height,dpr] of [['desktop',1440,900,1],['mobile',390,84
     b.api.draw(50520);b.api.draw(50540);
     if(reference!==first||first!==canvas(b)||b.api.metricStatus().rasterReuses-prior!==2)errors.push({reason:'Exact unchanged raster reuse failed'});
   }
-  const metric=b.api.metricStatus();if(metric.workerHits<=0)throw new Error('No worker-backed metrics were exercised');if(metric.warmDisabled||metric.warmHits<=0)throw new Error('No admitted worker sprites exercised: '+JSON.stringify(metric));
+  const metric=b.api.metricStatus();if(metric.workerHits<=0)throw new Error('No worker-backed metrics were exercised');if(metric.spritePolicy==='NATIVE_DEMAND_ONLY'){
+    if(metric.warmHits!==0||metric.warmAdmitted!==0||metric.warmPending)throw new Error('Speculative worker sprite path still active: '+JSON.stringify(metric));
+  }else if(metric.warmDisabled||metric.warmHits<=0)throw new Error('No admitted worker sprites exercised: '+JSON.stringify(metric));
   a.api.destroy();b.api.destroy();return {cases,errors,metric};
  });
  results.push({profile,...result});await page.close();
