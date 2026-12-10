@@ -28,6 +28,7 @@ with tempfile.TemporaryDirectory(prefix='tsft-room-i-') as tmp:
     s=swap(s,"if(repaint){ctx.setTransform(dpr,0,0,dpr,pad*dpr,pad*dpr);ctx.clearRect(-pad,-pad,w+pad*2,h+pad*2);ctx.textBaseline='alphabetic';ctx.textAlign='left';rasterPaints++;}else rasterReuses++;","if(repaint){if(!desktopCompositor){ctx.setTransform(dpr,0,0,dpr,pad*dpr,pad*dpr);ctx.clearRect(-pad,-pad,w+pad*2,h+pad*2);ctx.textBaseline='alphabetic';ctx.textAlign='left';}rasterPaints++;}else rasterReuses++;")
     s=swap(s,"if(repaint){if(lastRegime==='SUPERNOVA'){","if(repaint){if(desktopCompositor){\n        const el=domGlyphs[i];\n        const transform='translate3d('+x+'px, '+(y+lift)+'px, 0px)';\n        const axis='\"wght\" '+g.weight;\n        if(el.style.transform!==transform)el.style.transform=transform;\n        if(el.style.fontVariationSettings!==axis)el.style.fontVariationSettings=axis;\n      }else if(lastRegime==='SUPERNOVA'){")
     s=swap(s,"ro.disconnect();resetCaches();metricCanvas.remove();canvas.remove();scars.remove();","ro.disconnect();resetCaches();metricCanvas.remove();canvas.remove();domInk?.remove();scars.remove();")
+    s=swap(s,"spritePolicy:canvas.dataset.spritePolicy};}","spritePolicy:canvas.dataset.spritePolicy};}\n  canvas.__tsftWorkerMetrics=metricStatus;")
     p.write_text(s)
     after=stage(w);out=w/'public-publication-candidate/wild-field/the-same-floor-twice'
     m=json.loads((PUB/'manifest.json').read_text());newsrc=json.loads((out/'manifest.json').read_text())['source_edition_sha256']
