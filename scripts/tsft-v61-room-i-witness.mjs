@@ -55,7 +55,7 @@ for(const p of [{name:'desktop',width:1440,height:900,dpr:2},{name:'mobile',widt
      check(status.breathing.breathTime>breath.breathTime&&status.breathing.cupolaDigest===breath.cupolaDigest,p.name+' '+version+' '+mode+' lost Cupola motion or changed exact geometry');
      if(version==='candidate'){
       const strategy=await page.locator('.tau-title-raster').getAttribute('data-sprite-policy');
-      check(strategy==='NATIVE_DEMAND_ONLY',p.name+' '+mode+' unexpected title strategy');
+      check(strategy==='RELEASED_WORKER_ASSISTED',p.name+' '+mode+' expected existing worker-sprite strategy');
       const t=await title.evaluate(c=>({pixels:c.toDataURL(),presented:Number(c.dataset.framePresented||0),dropped:Number(c.dataset.frameDropped||0),fallbacks:Number(c.dataset.frameFallbacks||0),maxAge:Number(c.dataset.frameMaxAge||0),warmHits:Number(c.dataset.workerWarmHits||0),warmAdmitted:Number(c.dataset.workerWarmAdmitted||0)}));
       const delivered=t.presented-titleBefore.presented,seconds=sample.elapsed/1000;
       const floorFps=sample.frames.length/seconds;
