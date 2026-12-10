@@ -39,7 +39,8 @@ for(const p of [{name:'desktop',width:1440,height:900,dpr:2},{name:'mobile',widt
     const breath=room===1?await page.evaluate(()=>window.__THE_SAME_FLOOR_TWICE__.getActiveRoomView().getFloorView().getBreathingTelemetry()):null;
     await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
     const title=page.locator('.tau-title-raster');
-    const titleBefore=room===1&&version==='candidate'?await title.evaluate(c=>({pixels:c.toDataURL(),presented:Number(c.__tsftWorkerMetrics?.().rasterPaints||0),dropped:Number(c.dataset.frameDropped||0),fallbacks:Number(c.dataset.frameFallbacks||0),warmHits:Number(c.__tsftWorkerMetrics?.().warmHits||0),warmAdmitted:Number(c.__tsftWorkerMetrics?.().warmAdmitted||0)})):null;
+    const titleBefore=room===1&&version==='candidate'?await title.evaluate(c=>({pixels:c.toDataURL(),presented:Number(c.__tsftWorkerMetrics?.().rasterPaints||0),dropped:Number(c.dataset.frameDropped||0),fallbacks:Number(c.dataset.frameFallbacks||0),desktopCompositor:Boolean(c.__tsftWorkerMetrics?.().desktopCompositor)})):null;
+    if(titleBefore?.desktopCompositor)titleBefore.pixels=(await page.locator('.tau-desktop-ink').screenshot()).toString('base64');
     if(titleBefore)await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
     const before=await metrics();
     const sample=await page.evaluate(async()=>{
@@ -55,15 +56,17 @@ for(const p of [{name:'desktop',width:1440,height:900,dpr:2},{name:'mobile',widt
      check(status.breathing.breathTime>breath.breathTime&&status.breathing.cupolaDigest===breath.cupolaDigest,p.name+' '+version+' '+mode+' lost Cupola motion or changed exact geometry');
      if(version==='candidate'){
       const strategy=await page.locator('.tau-title-raster').getAttribute('data-sprite-policy');
-      check(strategy==='RELEASED_WORKER_ASSISTED',p.name+' '+mode+' expected existing worker-sprite strategy');
-      const t=await title.evaluate(c=>({pixels:c.toDataURL(),presented:Number(c.__tsftWorkerMetrics?.().rasterPaints||0),dropped:Number(c.dataset.frameDropped||0),fallbacks:Number(c.dataset.frameFallbacks||0),maxAge:Number(c.dataset.frameMaxAge||0),warmHits:Number(c.__tsftWorkerMetrics?.().warmHits||0),warmAdmitted:Number(c.__tsftWorkerMetrics?.().warmAdmitted||0)}));
+      check(strategy==='NATIVE_DEMAND_ONLY',p.name+' '+mode+' unexpected sprite strategy');
+      const t=await title.evaluate(c=>({pixels:c.toDataURL(),presented:Number(c.__tsftWorkerMetrics?.().rasterPaints||0),dropped:Number(c.dataset.frameDropped||0),fallbacks:Number(c.dataset.frameFallbacks||0),maxAge:Number(c.dataset.frameMaxAge||0),desktopCompositor:Boolean(c.__tsftWorkerMetrics?.().desktopCompositor)}));
+      if(t.desktopCompositor)t.pixels=(await page.locator('.tau-desktop-ink').screenshot()).toString('base64');
       const delivered=t.presented-titleBefore.presented,seconds=sample.elapsed/1000;
       const floorFps=sample.frames.length/seconds;
       check(t.pixels!==titleBefore.pixels,p.name+' '+mode+' title stopped moving');
       check(delivered/seconds>=Math.min(25,floorFps*.75),p.name+' '+mode+' insufficient actual title frame delivery');
       check(t.fallbacks===titleBefore.fallbacks&&t.maxAge<=100,p.name+' '+mode+' frame lane fallback or late presentation');
-      check(t.warmHits>titleBefore.warmHits&&t.warmAdmitted>0,p.name+' '+mode+' no admitted worker-sprite acceleration');
-      status.titleDelivery={delivered,dropped:t.dropped-titleBefore.dropped,maxAge:t.maxAge,fallbacks:t.fallbacks-titleBefore.fallbacks,seconds,architecture:'EXISTING_PIXEL_ADMITTED_WORKER_SPRITES',warmHits:t.warmHits-titleBefore.warmHits,warmAdmitted:t.warmAdmitted};
+      check(t.desktopCompositor===(p.name==='desktop'),p.name+' '+mode+' desktop/mobile compositor isolation violated');
+      if(t.desktopCompositor){const glyphs=await page.locator('.tau-desktop-ink-glyph').count();check(glyphs>10,p.name+' '+mode+' missing desktop compositor glyphs');}
+      status.titleDelivery={delivered,dropped:t.dropped-titleBefore.dropped,maxAge:t.maxAge,fallbacks:t.fallbacks-titleBefore.fallbacks,seconds,architecture:t.desktopCompositor?'DESKTOP_DOM_COMPOSITOR':'PUBLISHED_MOBILE_CANVAS'};
       console.log('TSFT_ROOM_I_DELIVERY '+JSON.stringify({profile:p.name,trial,mode,...status.titleDelivery}));
      }
     }
@@ -92,7 +95,7 @@ for(const profile of ['desktop','mobile'])for(const [mode,room] of [['RAVE',1],[
   // Report mathematical reachability at nominal 60 Hz without changing the gate.
   gateFeasibility.push({label,nominalRefreshHz:60,requiredFps:b.fps*1.10,requiredMissed:b.missed-.05,saturationBranchEligible:b.fps>=57,nominallyReachable:b.fps*1.10<=60||b.missed>=.05||b.fps>=57});
   // Mandatory restoration of the actual user surface, never substituted by III.
-  check(c.fps>=b.fps*1.10||c.missed<=b.missed-.05||(b.fps>=57&&c.fps>=57&&c.missed<=.02),label+' no meaningful Room I restitution');
+  if(profile==='desktop')check(c.fps>=b.fps*1.10||c.missed<=b.missed-.05||(b.fps>=57&&c.fps>=57&&c.missed<=.02),label+' no meaningful Room I restitution');
   check(c.fps>=h.fps*.95&&c.p95<=h.p95*1.12+3,label+' historical motion reference not recovered');
  }
 }

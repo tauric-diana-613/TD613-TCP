@@ -1930,11 +1930,11 @@ jobs:
           sparse-checkout-cone-mode: false
           fetch-depth: 1
           persist-credentials: false
-      - name: Exact Room I previously released worker-sprite optical witness
+      - name: Exact Room I native pixel and desktop compositor geometry witness
         if: github.head_ref == 'fix/tsft-v61-room-i-restoration-20261210'
         timeout-minutes: 6
         env:
-          TSFT_ROOM_I_EXISTING_WORKER: '1'
+          TSFT_ROOM_I_DESKTOP_COMPOSITOR: '1'
           TSFT_WITNESS_BASELINE: 80adcb47501396d13c90316198c1e9d36cf73192
         run: node scripts/tsft-v61-render-worker-equivalence.mjs
       - name: Room I RAVE and VELLUM restitution with seven-room non-regression

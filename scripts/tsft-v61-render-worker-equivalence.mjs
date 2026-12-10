@@ -26,11 +26,8 @@ if(process.env.TSFT_CERTIFIED_MEMBERSHIP==='1'){
   expected=expected.replace(anchor,"    raster?.setLightStrategy(state.activeRoom==='chamber'||state.activeRoom==='fitting');\n"+anchor);
  }
  assert.equal(newOptics,expected,'Unapproved optical equation change');
-}else if(process.env.TSFT_ROOM_I_EXISTING_WORKER==='1'){
- const before="    raster?.setLightStrategy(state.activeRoom==='chamber'||state.activeRoom==='fitting');";
- const after="    raster?.setLightStrategy(state.activeRoom==='featured'||state.activeRoom==='chamber'||state.activeRoom==='fitting');";
- assert.equal(oldOptics.split(before).length,2,'Expected one existing worker activation');
- assert.equal(newOptics,oldOptics.replace(before,after),'Unexpected title optical equation change');
+}else if(process.env.TSFT_ROOM_I_DESKTOP_COMPOSITOR==='1'){
+ assert.equal(newOptics,oldOptics,'Optical and scar trajectories changed');
 }
 else assert.equal(newOptics,oldOptics,'Optical equations changed');
 const fixture='<!doctype html><html><head>'+styles(old)+'<style>.fixture{position:relative;width:100%;margin-bottom:40px}.fixture .brand-title{min-height:48px;display:flex;flex-wrap:wrap}</style></head><body><div class="exhibition-shell" data-register="WILD_RAVE"><div class="fixture"><h1 class="brand-title" id="a"></h1></div><div class="fixture"><h1 class="brand-title" id="b"></h1></div></div></body></html>';
@@ -40,6 +37,7 @@ try{
 for(const [profile,width,height,dpr] of [['desktop',1440,900,1],['mobile',390,844,2]]){
  const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:dpr});
  await page.setContent(fixture);
+ await page.evaluate(()=>{window.__TSFT_FORCE_NATIVE_OPTICS__=true;});
  await page.evaluate(async()=>{await document.fonts.load('660 32px Syne');await document.fonts.ready;});
  await page.addScriptTag({content:extract(old)+'\n'+extract(now).replace('function makeTitleRaster(','function makeOptimizedRaster(')});
  const result=await page.evaluate(async({witnessTitle,light})=>{
