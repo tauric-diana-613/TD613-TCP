@@ -36,18 +36,19 @@ with tempfile.TemporaryDirectory(prefix='tsft-room-i-') as tmp:
           const {size,family,line,dpr,color}=d.style,margin=5,limit=2048,gap=2;
           let x=gap,y=gap,rowH=0,width=1;const entries=[];
           for(const g of d.requests){
-            const cw=Math.ceil(Math.ceil(g.advance+margin*2+4)*dpr),ch=Math.ceil(Math.ceil(line+margin*2+4)*dpr);
-            if(cw+gap*2>limit||ch+gap*2>limit)throw Error('ATLAS_CELL_BOUNDS');
+            const cw=Math.ceil(Math.ceil(g.advance+margin*2+4)*dpr),cellH=Math.ceil(Math.ceil(line+margin*2+4)*dpr);
+            if(cw+gap*2>limit||cellH+gap*2>limit)throw Error('ATLAS_CELL_BOUNDS');
             if(x+cw+gap>limit){x=gap;y+=rowH+gap;rowH=0;}
-            if(y+ch+gap>limit)break;
-            entries.push({...g,x,y,cw,ch,w:cw/dpr,h:ch/dpr,margin});
-            x+=cw+gap;rowH=Math.max(rowH,ch);width=Math.max(width,x);
+            if(y+cellH+gap>limit)break;
+            if(typeof g.ch!=='string'||g.key!==g.ch+'|'+g.weight+'|'+color)throw Error('ATLAS_GLYPH_IDENTITY');
+            entries.push({...g,x,y,cw,cellH,w:cw/dpr,h:cellH/dpr,margin});
+            x+=cw+gap;rowH=Math.max(rowH,cellH);width=Math.max(width,x);
           }
           if(!entries.length)throw Error('ATLAS_EMPTY');
           const height=y+rowH+gap,atlas=new OffscreenCanvas(width,height),p=atlas.getContext('2d');
           p.textBaseline='alphabetic';p.textAlign='left';p.fillStyle=color;
           for(const g of entries){
-            p.save();p.setTransform(1,0,0,1,0,0);p.beginPath();p.rect(g.x,g.y,g.cw,g.ch);p.clip();
+            p.save();p.setTransform(1,0,0,1,0,0);p.beginPath();p.rect(g.x,g.y,g.cw,g.cellH);p.clip();
             p.setTransform(dpr,0,0,dpr,g.x,g.y);p.font=g.weight+' '+size+'px '+family;
             p.fillText(g.ch,margin,margin+g.baseline);p.restore();
           }
@@ -81,14 +82,18 @@ with tempfile.TemporaryDirectory(prefix='tsft-room-i-') as tmp:
     if(d.error||!bitmap||!style||d.color!==style.color){bitmap?.close();if(d.error)atlasDisabled=true;return;}
     const bytes=d.width*d.height*4;
     if(bytes>ATLAS_LIMIT||!d.entries.length){bitmap.close();atlasDisabled=true;return;}
+    // Verify glyph identity independently of the supplied glyph payload.
+    for(const g of d.entries){
+      if(typeof g.ch!=='string'||g.key!==g.ch+'|'+g.weight+'|'+d.color||!metricIndices.has(g.ch)||!Number.isInteger(g.cellH)||g.cellH<=0||g.y+g.cellH>d.height||g.x+g.cw>d.width){bitmap.close();atlasDisabled=true;return;}
+    }
     // Admit only after the first actual cell exactly agrees with native
     // glyph pixels. The independent fixture exercises full composited frames.
     try{
       const g=d.entries[0],native=makeNativeSprite(g,{advance:g.advance,baseline:g.baseline},d.color);
-      const probe=new OffscreenCanvas(g.cw,g.ch),p=probe.getContext('2d',{willReadFrequently:true});
-      p.drawImage(native.canvas,0,0);const a=p.getImageData(0,0,g.cw,g.ch).data;
-      p.clearRect(0,0,g.cw,g.ch);p.drawImage(bitmap,g.x,g.y,g.cw,g.ch,0,0,g.cw,g.ch);
-      const b=p.getImageData(0,0,g.cw,g.ch).data;native.canvas.close?.();
+      const probe=new OffscreenCanvas(g.cw,g.cellH),p=probe.getContext('2d',{willReadFrequently:true});
+      p.drawImage(native.canvas,0,0);const a=p.getImageData(0,0,g.cw,g.cellH).data;
+      p.clearRect(0,0,g.cw,g.cellH);p.drawImage(bitmap,g.x,g.y,g.cw,g.cellH,0,0,g.cw,g.cellH);
+      const b=p.getImageData(0,0,g.cw,g.cellH).data;native.canvas.close?.();
       if(!a.every((v,i)=>v===b[i]))throw Error('ATLAS_PIXEL_MISMATCH');
     }catch{bitmap.close();atlasDisabled=true;return;}
     while(atlasBytes+bytes>ATLAS_LIMIT&&atlasPages.length){
@@ -99,7 +104,7 @@ with tempfile.TemporaryDirectory(prefix='tsft-room-i-') as tmp:
     // Restore the original isolated canvas sampling domain. A source rectangle
     // on a packed image is not equivalent to an independent canvas under
     // fractional destination transforms. Copy at integer coordinates first.
-    for(const g of d.entries){if(atlasEntries.has(g.key))continue;const tile=new OffscreenCanvas(g.cw,g.ch),ctx=tile.getContext('2d');ctx.drawImage(bitmap,g.x,g.y,g.cw,g.ch,0,0,g.cw,g.ch);keys.push(g.key);tiles.push(tile);atlasEntries.set(g.key,{canvas:tile,page,w:g.w,h:g.h,margin:g.margin});}
+    for(const g of d.entries){if(atlasEntries.has(g.key))continue;const tile=new OffscreenCanvas(g.cw,g.cellH),ctx=tile.getContext('2d');ctx.drawImage(bitmap,g.x,g.y,g.cw,g.cellH,0,0,g.cw,g.cellH);keys.push(g.key);tiles.push(tile);atlasEntries.set(g.key,{canvas:tile,page,w:g.w,h:g.h,margin:g.margin});}
     bitmap.close();if(!keys.length)return;
     atlasPages.push(page);atlasBytes+=bytes;atlasAdmissions++;canvas.dataset.atlasAdmissions=String(atlasAdmissions);
   }
