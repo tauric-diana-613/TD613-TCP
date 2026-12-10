@@ -28,15 +28,20 @@ try {
        const expected=[2,6].includes(room)?'RELEASED_WORKER_ASSISTED':'NATIVE_DEMAND_ONLY';
        check(actual===expected,profile+' room '+room+' live route strategy '+actual+' != '+expected);
       }
+      // Pixel readback synchronizes and encodes the canvas. Keep that observer
+      // work outside BOTH the CDP workload bracket and the frame sample.
+      const rasterBefore=await page.locator('.tau-title-raster').evaluate(c=>c.toDataURL());
       const before=await metrics();
       const sample=await page.evaluate(async()=>{
-       const frames=[],longFrames=[],title=document.querySelector('.tau-title-raster');const rasterBefore=title?.toDataURL();
+       const frames=[],longFrames=[];
        let last=null,obs;const start=performance.now();
        if(PerformanceObserver.supportedEntryTypes.includes('long-animation-frame')){obs=new PerformanceObserver(list=>{for(const e of list.getEntries())longFrames.push(e.duration);});obs.observe({type:'long-animation-frame'});}
        await new Promise(resolve=>{function tick(t){if(last!==null)frames.push(t-last);last=t;if(t-start>=2400){resolve();return;}requestAnimationFrame(tick);}requestAnimationFrame(tick);});
-       obs?.disconnect();return {frames,longFrames,elapsed:performance.now()-start,moving:rasterBefore!==title?.toDataURL()};
+       obs?.disconnect();return {frames,longFrames,elapsed:performance.now()-start};
       });
       const after=await metrics(),secs=sample.elapsed/1000;
+      const rasterAfter=await page.locator('.tau-title-raster').evaluate(c=>c.toDataURL());
+      sample.moving=rasterBefore!==rasterAfter;
       if(process.env.TSFT_PHYSICS_LANE==='1'&&version==='candidate'&&room===3){
        const lane=await page.evaluate(()=>window.__THE_SAME_FLOOR_TWICE__.getActiveRoomView().getRoomStatus().performance);
        check(lane.physicsLaneAdmitted>0,profile.name+' Room III never admitted an exact worker prefix');
@@ -71,5 +76,5 @@ for(const profile of ['desktop','mobile']){
  check(heavy.length===2&&heavy.some(x=>x.candidate.fps>=x.base.fps*1.06||x.candidate.missed<=x.base.missed-.05),profile+' no demonstrated active Room I/III frame-delivery gain');
 }
 await mkdir('artifacts/tsft-mobile',{recursive:true});
-await writeFile('artifacts/tsft-mobile/critical-path-pacing.json',JSON.stringify({baseline:'8bb9d5640d580031392256961a4265a9b03c7bbb',method:'two order-reversed 2.4 s high-DPR trials, every room, actual delivered callback intervals; physical compositor not witnessed',rows,pairs,failures},null,2));
+await writeFile('artifacts/tsft-mobile/critical-path-pacing.json',JSON.stringify({baseline:'8bb9d5640d580031392256961a4265a9b03c7bbb',method:'two order-reversed 2.4 s high-DPR trials, every room, actual delivered callback intervals; canvas readback outside workload and pacing samples; physical compositor not witnessed',rows,pairs,failures},null,2));
 console.log(JSON.stringify({pairs,failures},null,2));assert.equal(failures.length,0,failures.join('\n'));
