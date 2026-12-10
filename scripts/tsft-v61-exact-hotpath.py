@@ -117,6 +117,135 @@ console.log(JSON.stringify({exactFieldSamples:count}));
     a='    const regime = resolveRegime(state, snap);'
     b="    raster?.setLightStrategy(state.activeRoom==='chamber'||state.activeRoom==='fitting');\n"+a
     assert s.count(a)==1;s=s.replace(a,b);p.write_text(s)
+    # Architectural lane: the main thread owns the authoritative fixed step.
+    # A bounded worker computes a prospective prefix using the very same solver
+    # and exact input state. No delayed, stale, or approximate state is admitted.
+    rig=(w/'src/app/body-of-light/rig-3d.mjs').read_text()
+    physics=(w/'src/app/body-of-light/physics-body.mjs').read_text()
+    ri=re.search(r"(?ms)^import\s*\{([^}]+)\}\s*from\s*['\"]\./rig-3d\.mjs['\"]\s*;",physics)
+    assert ri, 'physics rig import missing'
+    names=ri.group(1)
+    physics=physics[:ri.start()]+physics[ri.end():]
+    def strip_exports(s):
+        s=re.sub(r'(?m)^export\s+(?=(?:const|let|var|function|class)\b)','',s)
+        s=re.sub(r'(?ms)^export\s*\{[^}]+\}\s*;','',s)
+        assert not re.search(r'(?m)^\s*(?:import|export)\s',s)
+        return s
+    worker_source=("const rig=(()=>{\n"+strip_exports(rig)+"\nreturn {"+names+"};\n})();\n"
+        +"const step=(()=>{const {"+names+"}=rig;\n"+strip_exports(physics)+"\nreturn stepBodyPhysics;})();\n"
+        +"""self.onmessage=({data:d})=>{
+ const sim=d.sim,frames=[];let time=d.time;
+ if(!Number.isInteger(d.count)||d.count<1||d.count>4||d.dt!==1/120)throw Error('PHYSICS_LANE_BAD_REQUEST');
+ for(let i=0;i<d.count;i++){
+  time+=d.dt;
+  step(sim,sim.pose,{gravityMode:d.mode,silverHold:false,dtSec:d.dt,time,dragPin:null});
+  frames.push({step:d.start+i+1,time,sim:structuredClone(sim)});
+ }
+ self.postMessage({id:d.id,frames});
+};""")
+    assert '</script' not in worker_source.lower()
+    lane_probe=w/'physics-lane-exact-probe.mjs'
+    lane_probe.write_text("""import assert from 'node:assert/strict';
+import {Worker} from 'node:worker_threads';
+import {once} from 'node:events';
+import {DEFAULT_RIG_ANGLES} from './src/app/body-of-light/rig-3d.mjs';
+import {createPhysicsSimulationState,stepBodyPhysics} from './src/app/body-of-light/physics-body.mjs';
+const source=WORKER_SOURCE;
+const worker=new Worker("const {parentPort}=require('node:worker_threads');global.self={postMessage:x=>parentPort.postMessage(x)};\\n"+source+"\\nparentPort.on('message',data=>self.onmessage({data}));",{eval:true});
+let id=0,compared=0;
+try{
+ for(const mode of ['AETHER','TERRESTRIAL','PHASON_TIDE','WEIGHTLESS']){
+  let sim=createPhysicsSimulationState(structuredClone(DEFAULT_RIG_ANGLES)),time=.137,step=0;
+  for(const count of [4,2,3,1,4,2,1,3]){
+   const request={id:++id,mode,sim,time,start:step,count,dt:1/120};
+   const pending=once(worker,'message');worker.postMessage(request);
+   const [reply]=await pending;assert.equal(reply.id,id);assert.equal(reply.frames.length,count);
+   for(const frame of reply.frames){
+    time+=1/120;step++;stepBodyPhysics(sim,sim.pose,{gravityMode:mode,silverHold:false,dtSec:1/120,time,dragPin:null});
+    assert.equal(frame.step,step);assert.ok(Object.is(frame.time,time));assert.deepStrictEqual(frame.sim,sim);compared++;
+   }
+  }
+ }
+ console.log(JSON.stringify({physicsWorkerExactStates:compared,authority:'MAIN_THREAD_EXACT_PREFIX'}));
+}finally{await worker.terminate();}
+""".replace('WORKER_SOURCE',json.dumps(worker_source)))
+    subprocess.run(['node',str(lane_probe)],cwd=w,check=True);lane_probe.unlink()
+    p=w/'src/rooms/room-tawanna-amari.mjs';s=p.read_text()
+    def room_swap(a,b):
+        global s
+        assert s.count(a)==1,(a,s.count(a))
+        s=s.replace(a,b)
+    room_swap('export function createFoundryRoom(controller) {','const PASSIVE_PHYSICS_WORKER_SOURCE='+json.dumps(worker_source)+';\nexport function createFoundryRoom(controller) {')
+    room_swap('lastPhysicsMs:0,lastPaintMs:0','lastPhysicsMs:0,lastPaintMs:0,physicsLaneSubmitted:0,physicsLaneAdmitted:0,physicsLaneSync:0,physicsLaneDiscarded:0')
+    room_swap('  function resetPhysicsClock(t = controller.state.clock.snapshot().domains.ambient) {\n    physicsAccumulator = 0;',"""  let laneWorker=null,laneUrl=null,laneDisabled=false,lanePending=null,laneReady=[];
+  let laneEpoch=0,laneSequence=0,laneMode=null,laneId=0;
+  function invalidatePhysicsLane(){
+    laneEpoch++;laneSequence=0;laneMode=null;
+    performanceStats.physicsLaneDiscarded+=laneReady.length;laneReady=[];
+    // Keep one stale request in flight until its reply; never queue behind it.
+  }
+  function releaseLaneUrl(){if(laneUrl){URL.revokeObjectURL(laneUrl);laneUrl=null;}}
+  function stopPhysicsLane(){
+    invalidatePhysicsLane();laneWorker?.terminate();laneWorker=null;lanePending=null;releaseLaneUrl();
+  }
+  function ensurePhysicsLane(){
+    if(laneDisabled||typeof Worker!=='function'||typeof Blob!=='function')return false;
+    if(laneWorker)return true;
+    try{
+      laneUrl=URL.createObjectURL(new Blob([PASSIVE_PHYSICS_WORKER_SOURCE],{type:'text/javascript'}));
+      laneWorker=new Worker(laneUrl);
+      laneWorker.onerror=()=>{laneDisabled=true;stopPhysicsLane();};
+      laneWorker.onmessage=({data:d})=>{
+        releaseLaneUrl();
+        const p=lanePending;lanePending=null;
+        if(!p||d.id!==p.id||!Array.isArray(d.frames)||d.frames.length!==p.count){laneDisabled=true;stopPhysicsLane();return;}
+        if(p.epoch!==laneEpoch||p.mode!==laneMode){performanceStats.physicsLaneDiscarded+=d.frames.length;return;}
+        const fresh=d.frames.filter(f=>f.step>laneSequence);
+        performanceStats.physicsLaneDiscarded+=d.frames.length-fresh.length;
+        let expected=(laneReady.at(-1)?.step??laneSequence)+1;
+        for(const f of fresh){if(f.step!==expected++||!f.sim?.pose||!Number.isFinite(f.time)){laneDisabled=true;stopPhysicsLane();return;}}
+        laneReady.push(...fresh);
+      };
+      return true;
+    }catch{laneDisabled=true;stopPhysicsLane();return false;}
+  }
+  function requestPhysicsPrefix(mode){
+    if(lanePending||laneReady.length>2||!ensurePhysicsLane())return;
+    const tail=laneReady.at(-1);
+    const start=tail?.step??laneSequence,time=tail?.time??simulationTime,count=MAX_PHYSICS_STEPS-laneReady.length;
+    if(count<=0)return;
+    const id=++laneId;lanePending={id,epoch:laneEpoch,mode,count};
+    try{
+      laneWorker.postMessage({id,start,time,count,dt:FIXED_PHYSICS_DT,mode,sim:tail?.sim??physSim});
+      performanceStats.physicsLaneSubmitted+=count;
+    }catch{laneDisabled=true;stopPhysicsLane();}
+  }
+  function exactPhysicsStep(opts,eligible){
+    if(eligible){
+      const seq=++laneSequence,f=laneReady[0];
+      if(f&&f.step===seq&&Object.is(f.time,opts.time)){
+        laneReady.shift();physSim=f.sim;performanceStats.physicsLaneAdmitted++;
+        return physSim.pose;
+      }
+      if(f){invalidatePhysicsLane();laneMode=opts.gravityMode;laneSequence=1;}
+    }
+    performanceStats.physicsLaneSync++;
+    return stepBodyPhysics(physSim,currentPose(),opts);
+  }
+  function resetPhysicsClock(t = controller.state.clock.snapshot().domains.ambient) {
+    invalidatePhysicsLane();
+    physicsAccumulator = 0;""")
+    room_swap("      if (dragTarget || ev.button !== 0 || ev.isPrimary === false) return;\n      const { sx, sy, normX, normY, m }", "      if (dragTarget || ev.button !== 0 || ev.isPrimary === false) return;\n      invalidatePhysicsLane();\n      const { sx, sy, normX, normY, m }")
+    room_swap("      const physicsStart=performance.now();\n      // Never attempt", """      const physicsStart=performance.now();
+      const eligible=!laneDisabled&&!dragTarget&&!activeDragPin&&!physSim.sleeping&&fs.gravityMode!=='WEIGHTLESS';
+      const mode=eligible?fs.gravityMode:null;
+      if(mode!==laneMode){invalidatePhysicsLane();laneMode=mode;}
+      // Never attempt""")
+    room_swap("        livePose = stepBodyPhysics(physSim, currentPose(), {","        livePose = exactPhysicsStep({")
+    room_swap("          dragPin: activeDragPin ? {...activeDragPin,targetVelocity:(performance.now()-activeDragPin.sampleTimeMs>100?[0,0,0]:activeDragPin.targetVelocity)} : null\n        });","          dragPin: activeDragPin ? {...activeDragPin,targetVelocity:(performance.now()-activeDragPin.sampleTimeMs>100?[0,0,0]:activeDragPin.targetVelocity)} : null\n        },eligible);")
+    room_swap("      performanceStats.physicsSteps+=steps;performanceStats.lastPhysicsMs=performance.now()-physicsStart;","      performanceStats.physicsSteps+=steps;performanceStats.lastPhysicsMs=performance.now()-physicsStart;\n      if(eligible&&!physSim.sleeping&&laneMode===fs.gravityMode)requestPhysicsPrefix(fs.gravityMode);")
+    room_swap("  function unmount() {\n    controller.setFoundryLiveProvider(null);","  function unmount() {\n    stopPhysicsLane();\n    controller.setFoundryLiveProvider(null);")
+    p.write_text(s)
     after=stage(w);out=w/'public-publication-candidate/wild-field/the-same-floor-twice'
     m=json.loads((PUB/'manifest.json').read_text());newsrc=json.loads((out/'manifest.json').read_text())['source_edition_sha256']
     new=(newsrc,after['hosted_html_sha256'],after['companion_zip_sha256'],after['offline_html_sha256'])
@@ -138,5 +267,5 @@ console.log(JSON.stringify({exactFieldSamples:count}));
         if target.name=='llms.txt':t=t.replace(str(oldsize)+' bytes',str(m['artifacts']['companion_zip']['bytes'])+' bytes')
         target.write_text(t)
     doc=ROOT/'docs/research/wild-field/tsft-publication/START_HERE.md'
-    doc.write_text('# V6.1 critical-path restitution\n\nTrace-directed exact field and Jacobian reuse; route-bound released glyph path retained for Rooms II and VI, with exact optical title, CSS and fixed-step physics retained. CSS, fixed-step physics and optical laws retained. Source '+new[0]+'; hosted '+new[1]+'; companion '+new[2]+'. Remote browser qualification pending. No release authority.\n\n---\n\n'+doc.read_text())
+    doc.write_text('# V6.1 critical-path restitution\n\nTrace-directed exact field and Jacobian reuse; route-bound released glyph path retained for Rooms II and VI; bounded off-thread passive physics prefix with exact synchronous fallback. CSS, fixed-step physics and optical laws retained. Source '+new[0]+'; hosted '+new[1]+'; companion '+new[2]+'. Remote browser qualification pending. No release authority.\n\n---\n\n'+doc.read_text())
     print(json.dumps(dict(zip(['source','host','zip','offline'],new)),indent=2))

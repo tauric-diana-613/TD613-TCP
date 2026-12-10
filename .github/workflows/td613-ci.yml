@@ -142,11 +142,16 @@ jobs:
           TSFT_ROOM_STRATEGY: '1'
           TSFT_WITNESS_LIGHT: '1'
         run: TSFT_DIAGNOSTIC_RECEIPT=artifacts/tsft-mobile/light-room-optical.json node scripts/tsft-v61-render-worker-equivalence.mjs
+      - name: Exercise materialized candidate mobile interaction and recovery
+        env:
+          TSFT_MOBILE_BROWSER_CHANNEL: chrome
+        run: node scripts/tsft-mobile-pr-witness.mjs
       - name: Record isolated mobile critical-path profiles before admission
         run: node scripts/tsft-v61-mobile-critical-path-profile.mjs
       - name: Qualify all seven rooms using unchanged paired admission gate
         env:
           TSFT_ROOM_STRATEGY: '1'
+          TSFT_PHYSICS_LANE: '1'
         run: node scripts/tsft-v61-critical-path-witness.mjs
       - uses: actions/upload-artifact@v4
         if: always()

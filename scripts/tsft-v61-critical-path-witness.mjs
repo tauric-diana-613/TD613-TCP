@@ -37,6 +37,12 @@ try {
        obs?.disconnect();return {frames,longFrames,elapsed:performance.now()-start,moving:rasterBefore!==title?.toDataURL()};
       });
       const after=await metrics(),secs=sample.elapsed/1000;
+      if(process.env.TSFT_PHYSICS_LANE==='1'&&version==='candidate'&&room===3){
+       const lane=await page.evaluate(()=>window.__THE_SAME_FLOOR_TWICE__.getActiveRoomView().getRoomStatus().performance);
+       check(lane.physicsLaneAdmitted>0,profile.name+' Room III never admitted an exact worker prefix');
+       check(lane.physicsLaneAdmitted+lane.physicsLaneSync===lane.physicsSteps,profile.name+' Room III step accounting mismatch');
+       console.log('TSFT_PHYSICS_LANE '+JSON.stringify({profile:profile.name,trial,...lane}));
+      }
       rows.push({profile:profile.name,trial,version,room,fps:sample.frames.length/secs,p95:q(sample.frames,.95),p99:q(sample.frames,.99),missed:sample.frames.filter(t=>t>25).length/sample.frames.length,taskMsPerSec:1000*(after.TaskDuration-before.TaskDuration)/secs,moving:sample.moving});
       check(sample.frames.length>=10&&sample.moving,profile.name+' '+version+' room '+room+' lost active rendering');
      }

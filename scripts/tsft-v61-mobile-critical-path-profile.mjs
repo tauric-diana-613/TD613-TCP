@@ -16,16 +16,16 @@ const q=(a,p)=>[...a].sort((x,y)=>x-y)[Math.min(a.length-1,Math.ceil(a.length*p)
 function aggregate(profile){
  const nodes=new Map(profile.nodes.map(n=>[n.id,n])),parents=new Map();
  for(const n of profile.nodes)for(const c of n.children||[])parents.set(c,n.id);
- const self=new Map(),inclusive=new Map();
+ const self=new Map(),inclusive=new Map(),drawCallers=new Map();
  const name=n=>n.callFrame.functionName+' @ '+n.callFrame.lineNumber+':'+n.callFrame.columnNumber;
  const add=(m,k,us)=>m.set(k,(m.get(k)||0)+us);
  for(let i=0;i<profile.samples.length;i++){
   let id=profile.samples[i],us=profile.timeDeltas[i]||0;
-  const n=nodes.get(id);if(!n)continue;add(self,name(n),us);
+  const n=nodes.get(id);if(!n)continue;add(self,name(n),us);if(n.callFrame.functionName==='drawImage'){let p=parents.get(id);const stack=[];while(p!==undefined&&stack.length<5){const f=nodes.get(p);if(!f)break;stack.push(name(f));p=parents.get(p);}add(drawCallers,stack.join(' ← '),us);}
   const seen=new Set();while(id!==undefined){const x=nodes.get(id);if(!x)break;const k=name(x);if(!seen.has(k)){add(inclusive,k,us);seen.add(k);}id=parents.get(id);}
  }
  const top=m=>[...m].sort((a,b)=>b[1]-a[1]).slice(0,20).map(([name,us])=>({name,ms:Math.round(us/1000)}));
- return {samples:profile.samples.length,self:top(self),inclusive:top(inclusive)};
+ return {samples:profile.samples.length,self:top(self),inclusive:top(inclusive),drawCallers:top(drawCallers)};
 }
 try{
  for(const trial of [0,1])for(const version of trial?['candidate','base']:['base','candidate']){
@@ -51,7 +51,7 @@ try{
     const timings=Object.fromEntries(['TaskDuration','ScriptDuration','LayoutDuration','RecalcStyleDuration','LayoutCount','RecalcStyleCount'].map(k=>[k,(after[k]??0)-(before[k]??0)]));
     const row={trial,version,room,sha256:sha(files[version]),fps:sample.frames.length/(sample.elapsed/1000),p95:q(sample.frames,.95),p99:q(sample.frames,.99),timings,policy:sample.policy,canvases:sample.canvases,longFrames:sample.longFrames.length,profile:aggregate(profile)};
     rows.push(row);await writeFile(dir+'/'+trial+'-'+version+'-room-'+room+'.json',JSON.stringify({row,sample,profile}));
-    console.log('TSFT_PROFILE '+JSON.stringify({...row,profile:{samples:row.profile.samples,self:row.profile.self.slice(0,10),inclusive:row.profile.inclusive.slice(0,10)}}));
+    console.log('TSFT_PROFILE '+JSON.stringify({...row,profile:{samples:row.profile.samples,self:row.profile.self.slice(0,10),inclusive:row.profile.inclusive.slice(0,10),drawCallers:row.profile.drawCallers}}));
    }
    assert.deepEqual(errors,[]);
   }finally{await context.close();}
