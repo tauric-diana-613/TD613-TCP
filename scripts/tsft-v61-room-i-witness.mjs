@@ -39,7 +39,7 @@ for(const p of [{name:'desktop',width:1440,height:900,dpr:2},{name:'mobile',widt
     const breath=room===1?await page.evaluate(()=>window.__THE_SAME_FLOOR_TWICE__.getActiveRoomView().getFloorView().getBreathingTelemetry()):null;
     await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
     const title=page.locator('.tau-title-raster');
-    const titleBefore=room===1&&version==='candidate'?await title.evaluate(c=>({pixels:c.toDataURL(),presented:Number(c.dataset.framePresented||0),dropped:Number(c.dataset.frameDropped||0),fallbacks:Number(c.dataset.frameFallbacks||0)})):null;
+    const titleBefore=room===1&&version==='candidate'?await title.evaluate(c=>({pixels:c.toDataURL(),presented:Number(c.dataset.framePresented||0),dropped:Number(c.dataset.frameDropped||0),fallbacks:Number(c.dataset.frameFallbacks||0),warmHits:Number(c.dataset.workerWarmHits||0),warmAdmitted:Number(c.dataset.workerWarmAdmitted||0)})):null;
     if(titleBefore)await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
     const before=await metrics();
     const sample=await page.evaluate(async()=>{
@@ -56,13 +56,14 @@ for(const p of [{name:'desktop',width:1440,height:900,dpr:2},{name:'mobile',widt
      if(version==='candidate'){
       const strategy=await page.locator('.tau-title-raster').getAttribute('data-sprite-policy');
       check(strategy==='NATIVE_DEMAND_ONLY',p.name+' '+mode+' unexpected title strategy');
-      const t=await title.evaluate(c=>({pixels:c.toDataURL(),presented:Number(c.dataset.framePresented||0),dropped:Number(c.dataset.frameDropped||0),fallbacks:Number(c.dataset.frameFallbacks||0),maxAge:Number(c.dataset.frameMaxAge||0)}));
+      const t=await title.evaluate(c=>({pixels:c.toDataURL(),presented:Number(c.dataset.framePresented||0),dropped:Number(c.dataset.frameDropped||0),fallbacks:Number(c.dataset.frameFallbacks||0),maxAge:Number(c.dataset.frameMaxAge||0),warmHits:Number(c.dataset.workerWarmHits||0),warmAdmitted:Number(c.dataset.workerWarmAdmitted||0)}));
       const delivered=t.presented-titleBefore.presented,seconds=sample.elapsed/1000;
       const floorFps=sample.frames.length/seconds;
       check(t.pixels!==titleBefore.pixels,p.name+' '+mode+' title stopped moving');
       check(delivered/seconds>=Math.min(25,floorFps*.75),p.name+' '+mode+' insufficient actual title frame delivery');
       check(t.fallbacks===titleBefore.fallbacks&&t.maxAge<=100,p.name+' '+mode+' frame lane fallback or late presentation');
-      status.titleDelivery={delivered,dropped:t.dropped-titleBefore.dropped,maxAge:t.maxAge,fallbacks:t.fallbacks-titleBefore.fallbacks,seconds,architecture:'BOUNDED_NATIVE_RASTER_PACING'};
+      check(t.warmHits>titleBefore.warmHits&&t.warmAdmitted>0,p.name+' '+mode+' no admitted worker-sprite acceleration');
+      status.titleDelivery={delivered,dropped:t.dropped-titleBefore.dropped,maxAge:t.maxAge,fallbacks:t.fallbacks-titleBefore.fallbacks,seconds,architecture:'EXISTING_PIXEL_ADMITTED_WORKER_SPRITES',warmHits:t.warmHits-titleBefore.warmHits,warmAdmitted:t.warmAdmitted};
       console.log('TSFT_ROOM_I_DELIVERY '+JSON.stringify({profile:p.name,trial,mode,...status.titleDelivery}));
      }
     }

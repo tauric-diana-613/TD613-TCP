@@ -20,14 +20,11 @@ with tempfile.TemporaryDirectory(prefix='tsft-room-i-') as tmp:
     before=stage(w)
     assert (before['hosted_html_sha256'],before['companion_zip_sha256'],before['offline_html_sha256'])==OLD[1:]
     p=w/'src/app/tau-typography.mjs';s=p.read_text()
-    # Bounded Room I title-raster frame contention isolation: render at maximum one repaint per 26ms.
-    # All geometry, weights, bitmap paint inputs, scar interpolation and other-room paths remain identical.
-    s=swap(s,"  let lightStrategy=false;","  let lightStrategy=false;\n  canvas.dataset.framePresented='0';canvas.dataset.frameFallbacks='0';canvas.dataset.frameMaxAge='0';")
+    # Reuse already shipped, pixel-admitted worker glyph warm cache in Room I (no frame queue and no title cadence change).
+    s=swap(s,"    raster?.setLightStrategy(state.activeRoom==='chamber'||state.activeRoom==='fitting');","    raster?.setLightStrategy(state.activeRoom==='featured'||state.activeRoom==='chamber'||state.activeRoom==='fitting');")
     s=swap(s,"rasterPaints++;}else rasterReuses++;","rasterPaints++;canvas.dataset.framePresented=String(rasterPaints);}else rasterReuses++;")
-    s=swap(s,"let raster=null,run=null,wordsLayout=[],lastBucket=-1,lastState=\"\";","let raster=null,run=null,wordsLayout=[],lastBucket=-1,lastState=\"\",lastRoomIPaint=-Infinity;")
-    s=swap(s,"raster?.destroy();run=document.createElement('span');","raster?.destroy();lastRoomIPaint=-Infinity;run=document.createElement('span');")
-    s=swap(s,"if(lastState===key&&lastBucket===bucket){raster?.draw(now);return;}","if(lastState===key&&lastBucket===bucket){if(state.activeRoom!=='featured'||now-lastRoomIPaint>=26){raster?.draw(now);lastRoomIPaint=now;}return;}")
-    s=swap(s,"},now,regime,rc);raster?.draw(now);","},now,regime,rc);if(state.activeRoom!=='featured'||rc||now-lastRoomIPaint>=26){raster?.draw(now);lastRoomIPaint=now;}")
+    s=swap(s,"if(q.worker)warmHits++;return q;","if(q.worker){warmHits++;canvas.dataset.workerWarmHits=String(warmHits);}return q;")
+    s=swap(s,"cacheSprite(x.key,{canvas:x.canvas,w:x.w,h:x.h,margin:x.margin,bytes:x.bytes,worker:true});warmAdmitted++;","cacheSprite(x.key,{canvas:x.canvas,w:x.w,h:x.h,margin:x.margin,bytes:x.bytes,worker:true});warmAdmitted++;canvas.dataset.workerWarmAdmitted=String(warmAdmitted);")
     p.write_text(s)
     after=stage(w);out=w/'public-publication-candidate/wild-field/the-same-floor-twice'
     m=json.loads((PUB/'manifest.json').read_text());newsrc=json.loads((out/'manifest.json').read_text())['source_edition_sha256']
@@ -37,7 +34,7 @@ with tempfile.TemporaryDirectory(prefix='tsft-room-i-') as tmp:
     oldhtml=(PUB/'index.html').read_text();newhtml=(out/'index.html').read_text()
     def extract(h,a,b):return h[h.index(a):h.index(b,h.index(a))]
     assert extract(oldhtml,'<style>','</style>')==extract(newhtml,'<style>','</style>')
-    assert 'setRoomINativeBitmap' not in newhtml and 'setRoomIFrameWorker' not in newhtml
+    assert extract(newhtml,'function createTauTypography(','const REGISTER_JEWEL_META')==extract(oldhtml,'function createTauTypography(','const REGISTER_JEWEL_META').replace("    raster?.setLightStrategy(state.activeRoom==='chamber'||state.activeRoom==='fitting');","    raster?.setLightStrategy(state.activeRoom==='featured'||state.activeRoom==='chamber'||state.activeRoom==='fitting');")
     assert extract(oldhtml,'function createFloorCanvas(','__exports.createFloorCanvas')==extract(newhtml,'function createFloorCanvas(','__exports.createFloorCanvas')
     oldsize=m['artifacts']['companion_zip']['bytes']
     m['source_edition_sha256']=new[0];m['artifacts']['hosted_html'].update(sha256=new[1],bytes=(out/'index.html').stat().st_size)
