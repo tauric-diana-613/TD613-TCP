@@ -1860,6 +1860,20 @@ jobs:
           TSFT_CERTIFIED_MEMBERSHIP: '1'
           TSFT_WITNESS_BASELINE: 8bb9d5640d580031392256961a4265a9b03c7bbb
         run: node scripts/tsft-v61-render-worker-equivalence.mjs
+      - name: Retrieve historical pre-motion comparison (diagnostic only)
+        if: github.head_ref == 'fix/tsft-v61-critical-path-20261209'
+        uses: actions/checkout@v4
+        with:
+          ref: 91d9ceccf54a4caae76646b5f7d2094a3d7a3b08
+          path: .tsft-perf-baseline
+          sparse-checkout: app/wild-field/the-same-floor-twice/index.html
+          sparse-checkout-cone-mode: false
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Attribute active room runtime cost before further changes
+        if: github.head_ref == 'fix/tsft-v61-critical-path-20261209'
+        timeout-minutes: 4
+        run: node scripts/tsft-v61-runtime-attribution.mjs
       - name: Two paired high-DPR trials in every room
         if: github.head_ref == 'fix/tsft-v61-critical-path-20261209'
         timeout-minutes: 7
