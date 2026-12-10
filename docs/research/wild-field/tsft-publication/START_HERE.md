@@ -1,3 +1,27 @@
+# V6.1 critical-path restitution
+
+Trace-directed exact field and Jacobian reuse; route-bound released glyph path retained for Rooms II and VI; bounded off-thread passive physics prefix with exact synchronous fallback. CSS, fixed-step physics and optical laws retained. Source 1a24c381a40b7e49cd81bfff86d75de2a639cd1eec93ce4f55399a280ec11805; hosted 0914d91510269b51488b87524de363ca32b922d5409fe63c8756cf50c0a7dc56; companion 4cea5aef6c89a257beee52e7559804954f4300e1dd4331bc56e9d7226e2aed76. Remote browser qualification pending. No release authority.
+
+---
+
+# V6.1 critical-path restitution
+
+Witness-selected retained native OffscreenCanvas glyphs instead of bitmap transfer; exact glyph cache and worker metrics retained. CSS, fixed-step physics and optical laws retained. Source 2b18b37869b1351d4425ddeb855af584d06153daea763b94d58294a18cb751d6; hosted 6945636d6f7929f54a4ba7aa844c9848ec622b1af1fc2d6b768510485018617b; companion 0429b11b6b71b02626e0eca5f3f3a9236c1f1dcd4bc13fbc7fd460f9813eaafb. Remote browser qualification pending. No release authority.
+
+---
+
+# V6.1 critical-path restitution
+
+Trace-directed retirement of speculative glyph bitmap generation; exact native glyph cache and worker metrics retained. CSS, fixed-step physics and optical laws retained. Source 43cea1adfa2d03f0e1a173356041844cf30a79c2f32ef0ee78db2eb117a2e1ae; hosted 09342240ef7f5c3e72b453f2b13996a88bd44566aa65776afe64a93a377a8099; companion 0001b19100ecc5a363fa343987175ccf0afe6c304f0a8d6190f2aef6dbdcffdc. Remote browser qualification pending. No release authority.
+
+---
+
+# V6.1 critical-path restitution
+
+Exact finite-difference limb reuse, sparse mass accumulation, certified title membership early exits, and redundant interactive paint elimination. CSS, fixed-step physics and optical laws retained. Source 2603f4429cc2de8b7ff18b190c788718060155ffa02ffc385b836cc9d17a16bd; hosted c7e3af792142b5e258a5df611a0623b2295b4ae894d2b54f69a897283727cef3; companion d1dba204f0a88be8871b468b8b583fd8680213c5559c2a31072140d1158bb0e4. Remote browser qualification pending. No release authority.
+
+---
+
 # V6.1 site motion-pacing successor
 
 Exact unchanged-raster reuse and phase-anchored foundry paint admission. All approved CSS, title equations and previous release boundaries retained. Source a2e9e61840364bbe8058811886aaf4009479e872684d999bea6349af18d31993; hosted 87dd995a75087a37f0cd491da904e0cc67373a00c2aa33f577598cc09cd3b241; companion 29c542c49747cfba0ea08a8b9b98758cc2dd55f1a9bb98989c6c78851f0a29e2. Remote browser qualification pending. No release authority.

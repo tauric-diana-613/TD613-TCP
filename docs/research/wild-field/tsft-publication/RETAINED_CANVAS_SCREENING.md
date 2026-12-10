@@ -1,0 +1,2 @@
+# Retained canvas screening result
+Run 48442647361, job 148798081364: all three alternatives passed optical equivalence; retained_offscreen alone passed both-profile heavy-room screening. Room III desktop 42.1→45.8 FPS and mobile 51.0→54.5 FPS, with missed callback intervals decreasing 42%→29% and 17%→10%. Full release thresholds remain unchanged. Exact retained_offscreen patch prepared; read-only build returns seven publication/source receipt files for a connector-side branch commit. No CI writes, no release authority, no claim of physical-device smoothness.

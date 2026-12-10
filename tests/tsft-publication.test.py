@@ -84,9 +84,9 @@ class Publication(unittest.TestCase):
         manifest=json.loads((pub/"manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["edition"],"v6.1.0")
         self.assertEqual(manifest["status"],"CANDIDATE_UNPUBLISHED")
-        self.assertEqual(report["source_edition_sha256"],"a2e9e61840364bbe8058811886aaf4009479e872684d999bea6349af18d31993")
-        self.assertEqual(report["hosted_sha256"],"87dd995a75087a37f0cd491da904e0cc67373a00c2aa33f577598cc09cd3b241")
-        self.assertEqual(report["companion_sha256"],"29c542c49747cfba0ea08a8b9b98758cc2dd55f1a9bb98989c6c78851f0a29e2")
+        self.assertEqual(report["source_edition_sha256"],"1a24c381a40b7e49cd81bfff86d75de2a639cd1eec93ce4f55399a280ec11805")
+        self.assertEqual(report["hosted_sha256"],"0914d91510269b51488b87524de363ca32b922d5409fe63c8756cf50c0a7dc56")
+        self.assertEqual(report["companion_sha256"],"4cea5aef6c89a257beee52e7559804954f4300e1dd4331bc56e9d7226e2aed76")
         self.assertEqual(report["companion_file"],"The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip")
         self.assertEqual(report["entries"],147)
         self.assertEqual((pub/(report["companion_file"]+".sha256")).read_text(encoding="utf-8"),report["companion_sha256"]+"  "+report["companion_file"]+"\n")
@@ -103,8 +103,8 @@ class Publication(unittest.TestCase):
         report,host,companion=M.validate(pub)
         # Structural validator remains non-executing. This separate, explicit test
         # runs only the reviewed, digest-bound patch edition in a disposable tree.
-        self.assertEqual(report["companion_sha256"],"29c542c49747cfba0ea08a8b9b98758cc2dd55f1a9bb98989c6c78851f0a29e2")
-        self.assertEqual(report["hosted_sha256"],"87dd995a75087a37f0cd491da904e0cc67373a00c2aa33f577598cc09cd3b241")
+        self.assertEqual(report["companion_sha256"],"4cea5aef6c89a257beee52e7559804954f4300e1dd4331bc56e9d7226e2aed76")
+        self.assertEqual(report["hosted_sha256"],"0914d91510269b51488b87524de363ca32b922d5409fe63c8756cf50c0a7dc56")
         with tempfile.TemporaryDirectory(prefix="tsft-exact-rebuild-") as temp:
             workspace=Path(temp)
             with zipfile.ZipFile(io.BytesIO(companion)) as z:
@@ -180,7 +180,7 @@ assert.equal(c.getState().animating,false);
                 result=subprocess.run(["node",script],cwd=workspace,check=True,capture_output=True,text=True,encoding="utf-8",timeout=180)
                 return json.loads(result.stdout)
             result=run_node("build/stage-publication.mjs")
-            self.assertEqual(result["offline_html_sha256"],"420de29c0fd467ad4bc70e659c9414e697be5c56e9f3bae92a255369b4184ce3")
+            self.assertEqual(result["offline_html_sha256"],"65b0e82ce24236bf4bbb073a09b8fbf5df044cd76003c60dc33f5d79ba063f6b")
             offline_text=(workspace/"dist/The_Same_Floor_Twice_v6.1.0.html").read_text(encoding="utf-8")
             self.assertIn("<title>the same floor twice</title>",offline_text)
             icon=re.search(r'<link rel="icon" type="image/svg\+xml" href="data:image/svg\+xml;base64,([^"]+)">',offline_text)
@@ -242,7 +242,7 @@ assert.equal(c.getState().animating,false);
                     data=response.read()
                     self.assertEqual(data,(root/dest.lstrip("/")).read_bytes())
                     if path.endswith(".zip"):
-                        self.assertEqual(hashlib.sha256(data).hexdigest(),"29c542c49747cfba0ea08a8b9b98758cc2dd55f1a9bb98989c6c78851f0a29e2")
+                        self.assertEqual(hashlib.sha256(data).hexdigest(),"4cea5aef6c89a257beee52e7559804954f4300e1dd4331bc56e9d7226e2aed76")
                         self.assertEqual(response.headers.get("Content-Type"),"application/zip")
                         self.assertEqual(response.headers.get("Content-Disposition"),'attachment; filename="'+name+'"')
                     if path=="/favicon.svg":
