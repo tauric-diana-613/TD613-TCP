@@ -3,11 +3,24 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 const path='app/wild-field/the-same-floor-twice/index.html';
 const [old,now]=await Promise.all([readFile('.tsft-render-production/'+path,'utf8'),readFile(path,'utf8')]);
-const extract=(s)=>s.slice(s.indexOf('// Native browser variable-font rendering'),s.indexOf('function createTauTypography(',s.indexOf('// Native browser variable-font rendering')));
+const extract=(s)=>{
+ const start=s.indexOf('// Native browser variable-font rendering');
+ const end=s.indexOf('function createTauTypography(',start);
+ const helper=s.indexOf('function opticalScarMembership(',start);
+ assert.ok(start>=0&&end>start);
+ // Keep the separate membership function out of the raster-only fixture.
+ // The title-body and membership oracle are independently qualified below.
+ return s.slice(start,helper>=start&&helper<end?s.lastIndexOf('// This private optical orbit',helper):end);
+};
 const styles=s=>s.slice(s.indexOf('<style>'),s.indexOf('</style>')+8);
 assert.equal(styles(now),styles(old),'Approved CSS changed');
 const remainder=s=>s.slice(s.indexOf('function createTauTypography(',s.indexOf('// Native browser variable-font rendering')),s.indexOf('const REGISTER_JEWEL_META',s.indexOf('// Native browser variable-font rendering')));
-assert.equal(remainder(now),remainder(old),'Optical equations changed');
+const oldOptics=remainder(old),newOptics=remainder(now);
+if(process.env.TSFT_CERTIFIED_MEMBERSHIP==='1'){
+ const needle="TG.decide(c,sigma,approach,'APPROACH')&1";
+ assert.equal(oldOptics.split(needle).length,2,'Expected exactly one oracle call');
+ assert.equal(newOptics,oldOptics.replace(needle,'opticalScarMembership(c,sigma,approach)'),'Unapproved optical equation change');
+}else assert.equal(newOptics,oldOptics,'Optical equations changed');
 const fixture='<!doctype html><html><head>'+styles(old)+'<style>.fixture{position:relative;width:100%;margin-bottom:40px}.fixture .brand-title{min-height:48px;display:flex;flex-wrap:wrap}</style></head><body><div class="exhibition-shell" data-register="WILD_RAVE"><div class="fixture"><h1 class="brand-title" id="a"></h1></div><div class="fixture"><h1 class="brand-title" id="b"></h1></div></div></body></html>';
 const browser=await chromium.launch({headless:true,channel:'chrome'});
 const results=[];
@@ -62,5 +75,5 @@ for(const [profile,width,height,dpr] of [['desktop',1440,900,1],['mobile',390,84
 }
 }finally{await browser.close();}
 await mkdir('artifacts/tsft-mobile',{recursive:true});
-await writeFile('artifacts/tsft-mobile/render-worker-equivalence.json',JSON.stringify({production:'6f808c14d0ef555c147faa554bb397196359e3e9',results},null,2));
+await writeFile('artifacts/tsft-mobile/render-worker-equivalence.json',JSON.stringify({production:process.env.TSFT_WITNESS_BASELINE||'6f808c14d0ef555c147faa554bb397196359e3e9',results},null,2));
 console.log(JSON.stringify(results));assert.equal(results.flatMap(r=>r.errors).length,0);

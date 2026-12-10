@@ -74,10 +74,20 @@ jobs:
         with:
           ref: 8bb9d5640d580031392256961a4265a9b03c7bbb
           path: .tsft-render-production
-          sparse-checkout: app/wild-field/the-same-floor-twice/index.html
+          sparse-checkout: |
+            app/wild-field/the-same-floor-twice/index.html
+            app/wild-field/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip
           sparse-checkout-cone-mode: false
           persist-credentials: false
+      - name: Recheck exact membership and physical trajectories against predecessor
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -B scripts/tsft-v61-critical-path-recheck.py
       - name: Exact optical raster and scar witness
+        env:
+          TSFT_CERTIFIED_MEMBERSHIP: '1'
+          TSFT_WITNESS_BASELINE: 8bb9d5640d580031392256961a4265a9b03c7bbb
         run: node scripts/tsft-v61-render-worker-equivalence.mjs
       - name: Mobile interaction and geometry witness
         env:
