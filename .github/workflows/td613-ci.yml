@@ -142,6 +142,8 @@ jobs:
           TSFT_ROOM_STRATEGY: '1'
           TSFT_WITNESS_LIGHT: '1'
         run: TSFT_DIAGNOSTIC_RECEIPT=artifacts/tsft-mobile/light-room-optical.json node scripts/tsft-v61-render-worker-equivalence.mjs
+      - name: Record isolated mobile critical-path profiles before admission
+        run: node scripts/tsft-v61-mobile-critical-path-profile.mjs
       - name: Qualify all seven rooms using unchanged paired admission gate
         env:
           TSFT_ROOM_STRATEGY: '1'
