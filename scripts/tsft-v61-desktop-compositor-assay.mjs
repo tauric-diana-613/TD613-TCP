@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile,mkdir,writeFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {chromium} from 'playwright';
+import {buildDesktopSpriteCandidate} from './tsft-v61-desktop-sprite-candidate.mjs';
 const path='app/wild-field/the-same-floor-twice/index.html';
 const current=await readFile(path,'utf8'),historical=await readFile('.tsft-desktop-history/'+path,'utf8');
 const anchor='.tau-title-raster{filter:drop-shadow(0 3px 11px rgba(0,0,0,.8))}';
@@ -24,12 +25,12 @@ const domMemoReplacement=domStructuralReplacement
   .replace("el.style.transform='translate3d(0,'+it.lift+'px,0)';","const tx='translate3d(0,'+it.lift+'px,0)';if(el.style.transform!==tx)el.style.transform=tx;")
   .replace("el.dataset.scar=it.scar?'1':'0';","const scar=it.scar?'1':'0';if(el.dataset.scar!==scar)el.dataset.scar=scar;");
 const domMemo=replace(replace(current,"g.className='tau-size-glyph';g.style.fontVariationSettings","g.className=(window.matchMedia('(min-width:821px)').matches?'tau-glyph tau-size-glyph':'tau-size-glyph');g.style.fontVariationSettings"),domAnchor,domMemoReplacement).replace('</head>',cssDesktop+'</head>');
-const variants={current,historical,noShadow:replace(current,anchor,'.tau-title-raster{filter:none}'),compositorHint:replace(current,anchor,anchor+'.tau-title-raster{will-change:filter,transform;transform:translateZ(0)}'),shadowHint:replace(current,anchor,anchor+'.tau-title-raster{will-change:filter}'),noRaster:replace(current,'function draw(now){if(!values||!dims','function draw(now){return; if(!values||!dims'),domPrototype:proto,domStructural,domMemo};
+const variants={current,historical,noShadow:replace(current,anchor,'.tau-title-raster{filter:none}'),compositorHint:replace(current,anchor,anchor+'.tau-title-raster{will-change:filter,transform;transform:translateZ(0)}'),shadowHint:replace(current,anchor,anchor+'.tau-title-raster{will-change:filter}'),noRaster:replace(current,'function draw(now){if(!values||!dims','function draw(now){return; if(!values||!dims'),domPrototype:proto,domStructural,domMemo,domSprite:buildDesktopSpriteCandidate(current)};
 const server=createServer((req,res)=>{if(req.url.startsWith('/site-epoch')){res.setHeader('content-type','application/javascript');res.end('');return;}res.setHeader('content-type','text/html;charset=utf-8');res.end(variants[req.url.split('/')[1]]??current);});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
 const browser=await chromium.launch({channel:'chrome',headless:true});
 await mkdir('artifacts/tsft-desktop-assay',{recursive:true});
-const orders=[['current','domMemo','historical','domStructural','noRaster'],['historical','noRaster','domStructural','current','domMemo']],rows=[],errors=[];
+const orders=[['current','domSprite','historical','domMemo','noRaster'],['historical','noRaster','domMemo','current','domSprite']],rows=[],errors=[];
 try{
 for(let trial=0;trial<orders.length;trial++)for(const version of orders[trial]){
  const ctx=await browser.newContext({viewport:{width:1440,height:900},deviceScaleFactor:2,reducedMotion:'no-preference'});
