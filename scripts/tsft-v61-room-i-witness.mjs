@@ -50,7 +50,13 @@ for(const p of [{name:'desktop',width:1440,height:900,dpr:2},{name:'mobile',widt
     check(moving&&sample.frames.length>=10,p.name+' '+version+' '+mode+' room '+room+' lost active drawing');
     if(room===1){
      check(status.breathing.breathTime>breath.breathTime&&status.breathing.cupolaDigest===breath.cupolaDigest,p.name+' '+version+' '+mode+' lost Cupola motion or changed exact geometry');
-     if(version==='candidate')check(status.admittedGlowBitmaps>0,p.name+' '+mode+' no verified immutable sprite admission');
+     if(version==='candidate'){
+      const strategy=await page.locator('.tau-title-raster').getAttribute('data-sprite-policy');
+      check(strategy==='NATIVE_DEMAND_ONLY',p.name+' '+mode+' unexpected title strategy');
+      const hits=Number(await page.locator('.tau-title-raster').getAttribute('data-atlas-hits'));
+      const admissions=Number(await page.locator('.tau-title-raster').getAttribute('data-atlas-admissions'));
+      check(hits>0&&admissions>0,p.name+' '+mode+' live exact atlas not exercised');
+     }
     }
     rows.push({profile:p.name,trial,version,mode,room,fps:sample.frames.length/(sample.elapsed/1000),p95:quantile(sample.frames,.95),missed:sample.frames.filter(t=>t>25).length/sample.frames.length,cpu:1000*(after.TaskDuration-before.TaskDuration)/(sample.elapsed/1000),frameIntervalsMs:sample.frames,status});
    }
