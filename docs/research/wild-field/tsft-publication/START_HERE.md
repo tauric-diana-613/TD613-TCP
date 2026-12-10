@@ -1,5 +1,11 @@
 # V6.1 critical-path restitution
 
+Trace-directed exact field and Jacobian reuse; route-bound released glyph path retained for Rooms II and VI; bounded off-thread passive physics prefix with exact synchronous fallback. CSS, fixed-step physics and optical laws retained. Source 1a24c381a40b7e49cd81bfff86d75de2a639cd1eec93ce4f55399a280ec11805; hosted 0914d91510269b51488b87524de363ca32b922d5409fe63c8756cf50c0a7dc56; companion 4cea5aef6c89a257beee52e7559804954f4300e1dd4331bc56e9d7226e2aed76. Remote browser qualification pending. No release authority.
+
+---
+
+# V6.1 critical-path restitution
+
 Witness-selected retained native OffscreenCanvas glyphs instead of bitmap transfer; exact glyph cache and worker metrics retained. CSS, fixed-step physics and optical laws retained. Source 2b18b37869b1351d4425ddeb855af584d06153daea763b94d58294a18cb751d6; hosted 6945636d6f7929f54a4ba7aa844c9848ec622b1af1fc2d6b768510485018617b; companion 0429b11b6b71b02626e0eca5f3f3a9236c1f1dcd4bc13fbc7fd460f9813eaafb. Remote browser qualification pending. No release authority.
 
 ---
