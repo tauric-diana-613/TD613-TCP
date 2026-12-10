@@ -26,7 +26,14 @@ if(process.env.TSFT_CERTIFIED_MEMBERSHIP==='1'){
   expected=expected.replace(anchor,"    raster?.setLightStrategy(state.activeRoom==='chamber'||state.activeRoom==='fitting');\n"+anchor);
  }
  assert.equal(newOptics,expected,'Unapproved optical equation change');
-}else if(process.env.TSFT_ROOM_I_NATIVE_BITMAP==='1')assert.equal(newOptics,oldOptics.replace("    raster?.setLightStrategy(state.activeRoom==='chamber'||state.activeRoom==='fitting');","    raster?.setLightStrategy(state.activeRoom==='chamber'||state.activeRoom==='fitting');\n    raster?.setRoomINativeBitmap(state.activeRoom==='featured');"),'Optical equations changed');
+}else if(process.env.TSFT_ROOM_I_PACING==='1'){
+ let expected=oldOptics;
+  expected=expected.replace("let raster=null,run=null,wordsLayout=[],lastBucket=-1,lastState=\"\";","let raster=null,run=null,wordsLayout=[],lastBucket=-1,lastState=\"\",lastRoomIPaint=-Infinity;");
+  expected=expected.replace("raster?.destroy();run=document.createElement('span');","raster?.destroy();lastRoomIPaint=-Infinity;run=document.createElement('span');");
+  expected=expected.replace("if(lastState===key&&lastBucket===bucket){raster?.draw(now);return;}","if(lastState===key&&lastBucket===bucket){if(state.activeRoom!=='featured'||now-lastRoomIPaint>=26){raster?.draw(now);lastRoomIPaint=now;}return;}");
+  expected=expected.replace("},now,regime,rc);raster?.draw(now);","},now,regime,rc);if(state.activeRoom!=='featured'||rc||now-lastRoomIPaint>=26){raster?.draw(now);lastRoomIPaint=now;}");
+ assert.equal(newOptics,expected,'Unapproved typography regime or optical change');
+}
 else assert.equal(newOptics,oldOptics,'Optical equations changed');
 const fixture='<!doctype html><html><head>'+styles(old)+'<style>.fixture{position:relative;width:100%;margin-bottom:40px}.fixture .brand-title{min-height:48px;display:flex;flex-wrap:wrap}</style></head><body><div class="exhibition-shell" data-register="WILD_RAVE"><div class="fixture"><h1 class="brand-title" id="a"></h1></div><div class="fixture"><h1 class="brand-title" id="b"></h1></div></div></body></html>';
 const browser=await chromium.launch({headless:true,channel:'chrome'});
@@ -37,12 +44,11 @@ for(const [profile,width,height,dpr] of [['desktop',1440,900,1],['mobile',390,84
  await page.setContent(fixture);
  await page.evaluate(async()=>{await document.fonts.load('660 32px Syne');await document.fonts.ready;});
  await page.addScriptTag({content:extract(old)+'\n'+extract(now).replace('function makeTitleRaster(','function makeOptimizedRaster(')});
- const result=await page.evaluate(async({witnessTitle,light,nativeBitmap})=>{
+ const result=await page.evaluate(async({witnessTitle,light})=>{
   let wordText=witnessTitle.split(' '),chars=wordText.join('').split(''),groups=[],idx=0;
   for(let w of wordText){if(idx)groups.push(null);groups.push([...w].map(()=>idx++));}
   const init=(id,fn)=>{let t=document.getElementById(id),run=document.createElement('span');t.setAttribute('aria-label',witnessTitle);run.className='tau-title-run';t.append(run);return {t,run,api:fn(t,run,chars,groups)};};
   let a=init('a',makeTitleRaster),b=init('b',makeOptimizedRaster);
-  if(nativeBitmap)b.api.setRoomINativeBitmap(true);
   if(light){if(typeof b.api.setLightStrategy!=='function')throw new Error('Missing live route strategy');b.api.setLightStrategy(true);}
   await document.fonts.ready;await new Promise(r=>requestAnimationFrame(r));
   const regs=['ORIGIN','DRIFT','RETURNED','STILL','SUPERNOVA','ABYSS'];let errors=[],cases=0;
@@ -86,11 +92,11 @@ for(const [profile,width,height,dpr] of [['desktop',1440,900,1],['mobile',390,84
     b.api.draw(50520);b.api.draw(50540);
     if(reference!==first||first!==canvas(b)||b.api.metricStatus().rasterReuses-prior!==2)errors.push({reason:'Exact unchanged raster reuse failed',referenceEqual:reference===first,stablePixels:first===canvas(b),reuseDelta:b.api.metricStatus().rasterReuses-prior});
   }
-  const metric=b.api.metricStatus();if(nativeBitmap&&!(metric.framePresented>=216&&metric.nativeBitmapCreations>0&&metric.frameFallbacks===0&&metric.roomINativeBitmap))throw new Error('Native bitmap lane not fully exercised: '+JSON.stringify(metric));if(metric.workerHits<=0)throw new Error('No worker-backed metrics were exercised');if(metric.spritePolicy==='NATIVE_DEMAND_ONLY'){
+  const metric=b.api.metricStatus();if(metric.workerHits<=0)throw new Error('No worker-backed metrics were exercised');if(metric.spritePolicy==='NATIVE_DEMAND_ONLY'){
     if(metric.warmHits!==0||metric.warmAdmitted!==0||metric.warmPending)throw new Error('Speculative worker sprite path still active: '+JSON.stringify(metric));
   }else if(metric.warmDisabled||metric.warmHits<=0)throw new Error('No admitted worker sprites exercised: '+JSON.stringify(metric));
   a.api.destroy();b.api.destroy();return {cases,errors,metric};
- },{witnessTitle:process.env.TSFT_WITNESS_TITLE||'The Same Floor Twice',light:process.env.TSFT_WITNESS_LIGHT==='1',nativeBitmap:process.env.TSFT_ROOM_I_NATIVE_BITMAP==='1'});
+ },{witnessTitle:process.env.TSFT_WITNESS_TITLE||'The Same Floor Twice',light:process.env.TSFT_WITNESS_LIGHT==='1'});
  results.push({profile,title:process.env.TSFT_WITNESS_TITLE||'The Same Floor Twice',...result});await page.close();
 }
 }finally{await browser.close();}

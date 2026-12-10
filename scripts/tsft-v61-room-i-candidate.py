@@ -20,15 +20,14 @@ with tempfile.TemporaryDirectory(prefix='tsft-room-i-') as tmp:
     before=stage(w)
     assert (before['hosted_html_sha256'],before['companion_zip_sha256'],before['offline_html_sha256'])==OLD[1:]
     p=w/'src/app/tau-typography.mjs';s=p.read_text()
-    # Synchronous native immutable bitmap promotion; no frame or glyph transfer between threads.
-    s=swap(s,"  let lightStrategy=false;","  let lightStrategy=false;\n  let roomINativeBitmap=false,framePresented=0,frameFallbacks=0,frameMaxAge=0,nativeBitmapCreations=0;\n  function setRoomINativeBitmap(next){\n    next=Boolean(next);if(next===roomINativeBitmap)return;\n    roomINativeBitmap=next;resetCaches();dirty=true;\n  }")
-    s=swap(s,"function metricStatus(){return {state:","function metricStatus(){return {roomINativeBitmap,framePresented,frameFallbacks,frameMaxAge,nativeBitmapCreations,state:")
-    s=swap(s,"const c=lightStrategy?(scratch||document.createElement('canvas')):(bitmapCapable?new OffscreenCanvas(1,1):document.createElement('canvas'));","const promoted=roomINativeBitmap&&bitmapCapable;const c=(lightStrategy||promoted)?(scratch||document.createElement('canvas')):(bitmapCapable?new OffscreenCanvas(1,1):document.createElement('canvas'));")
-    s=swap(s,"return {canvas:lightStrategy&&bitmapCapable?c.transferToImageBitmap():c,w:c.width/d,h:c.height/d,margin,bytes:c.width*c.height*4};","const result=(lightStrategy||promoted)&&bitmapCapable?c.transferToImageBitmap():c;if(promoted)nativeBitmapCreations++;return {canvas:result,w:c.width/d,h:c.height/d,margin,bytes:c.width*c.height*4};")
-    s=swap(s,"    const repaint=signature!==lastRasterSignature;","    const repaint=signature!==lastRasterSignature;const frameStart=roomINativeBitmap&&repaint?performance.now():null;")
-    s=swap(s,"    if(repaint)lastRasterSignature=signature;","    if(repaint){lastRasterSignature=signature;if(frameStart!==null){framePresented++;if(!bitmapCapable)frameFallbacks++;frameMaxAge=Math.max(frameMaxAge,performance.now()-frameStart);canvas.dataset.framePresented=String(framePresented);canvas.dataset.frameFallbacks=String(frameFallbacks);canvas.dataset.frameMaxAge=String(frameMaxAge);}}")
-    s=swap(s,"return {set,draw,destroy,refresh,metricStatus,setLightStrategy};","return {set,draw,destroy,refresh,metricStatus,setLightStrategy,setRoomINativeBitmap};")
-    s=swap(s,"    raster?.setLightStrategy(state.activeRoom==='chamber'||state.activeRoom==='fitting');","    raster?.setLightStrategy(state.activeRoom==='chamber'||state.activeRoom==='fitting');\n    raster?.setRoomINativeBitmap(state.activeRoom==='featured');")
+    # Bounded Room I title-raster frame contention isolation: render at maximum one repaint per 26ms.
+    # All geometry, weights, bitmap paint inputs, scar interpolation and other-room paths remain identical.
+    s=swap(s,"  let lightStrategy=false;","  let lightStrategy=false;\\n  canvas.dataset.framePresented='0';canvas.dataset.frameFallbacks='0';canvas.dataset.frameMaxAge='0';")
+    s=swap(s,"rasterPaints++;}else rasterReuses++;","rasterPaints++;canvas.dataset.framePresented=String(rasterPaints);}else rasterReuses++;")
+    s=swap(s,"let raster=null,run=null,wordsLayout=[],lastBucket=-1,lastState=\"\";","let raster=null,run=null,wordsLayout=[],lastBucket=-1,lastState=\"\",lastRoomIPaint=-Infinity;")
+    s=swap(s,"raster?.destroy();run=document.createElement('span');","raster?.destroy();lastRoomIPaint=-Infinity;run=document.createElement('span');")
+    s=swap(s,"if(lastState===key&&lastBucket===bucket){raster?.draw(now);return;}","if(lastState===key&&lastBucket===bucket){if(state.activeRoom!=='featured'||now-lastRoomIPaint>=26){raster?.draw(now);lastRoomIPaint=now;}return;}")
+    s=swap(s,"},now,regime,rc);raster?.draw(now);","},now,regime,rc);if(state.activeRoom!=='featured'||rc||now-lastRoomIPaint>=26){raster?.draw(now);lastRoomIPaint=now;}")
     p.write_text(s)
     after=stage(w);out=w/'public-publication-candidate/wild-field/the-same-floor-twice'
     m=json.loads((PUB/'manifest.json').read_text());newsrc=json.loads((out/'manifest.json').read_text())['source_edition_sha256']
@@ -38,7 +37,7 @@ with tempfile.TemporaryDirectory(prefix='tsft-room-i-') as tmp:
     oldhtml=(PUB/'index.html').read_text();newhtml=(out/'index.html').read_text()
     def extract(h,a,b):return h[h.index(a):h.index(b,h.index(a))]
     assert extract(oldhtml,'<style>','</style>')==extract(newhtml,'<style>','</style>')
-    assert extract(oldhtml,'function createTauTypography(','const REGISTER_JEWEL_META')==extract(newhtml,'function createTauTypography(','const REGISTER_JEWEL_META').replace("    raster?.setRoomINativeBitmap(state.activeRoom==='featured');\n",'')
+    assert 'setRoomINativeBitmap' not in newhtml and 'setRoomIFrameWorker' not in newhtml
     assert extract(oldhtml,'function createFloorCanvas(','__exports.createFloorCanvas')==extract(newhtml,'function createFloorCanvas(','__exports.createFloorCanvas')
     oldsize=m['artifacts']['companion_zip']['bytes']
     m['source_edition_sha256']=new[0];m['artifacts']['hosted_html'].update(sha256=new[1],bytes=(out/'index.html').stat().st_size)
