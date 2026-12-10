@@ -16,12 +16,14 @@ const cssDesktop=String.raw`<style>
 const domAnchor="    raster?.set({items,tracking:Number(trackingEm.toFixed(4)),rave:isRave,scarRegime:localScarRegime},now,regime,rc);raster?.draw(now);";
 const domReplacement="    if(state.activeRoom==='featured'&&window.matchMedia('(min-width:821px)').matches){shellEl.dataset.tsftDesktopCompositor='1';shellEl.style.setProperty('--tau-tracking',trackingEm.toFixed(4)+'em');for(let i=0;i<glyphEls.length;i++){const el=glyphEls[i],it=items[i];el.style.transform='translate3d(0,'+it.lift+'px,0)';el.style.fontVariationSettings='\\\"wght\\\" '+it.weight;el.dataset.scar=it.scar?'1':'0';}return;}shellEl.removeAttribute('data-tsft-desktop-compositor');"+domAnchor;
 const proto=replace(replace(current,"g.className='tau-size-glyph';g.style.fontVariationSettings", "g.className=(window.matchMedia('(min-width:821px)').matches?'tau-glyph tau-size-glyph':'tau-size-glyph');g.style.fontVariationSettings"),domAnchor,domReplacement).replace('</head>',cssDesktop+'</head>');
-const variants={current,historical,noShadow:replace(current,anchor,'.tau-title-raster{filter:none}'),compositorHint:replace(current,anchor,anchor+'.tau-title-raster{will-change:filter,transform;transform:translateZ(0)}'),shadowHint:replace(current,anchor,anchor+'.tau-title-raster{will-change:filter}'),noRaster:replace(current,'function draw(now){if(!values||!dims','function draw(now){return; if(!values||!dims'),domPrototype:proto};
+const domStructuralReplacement=domReplacement.replace("el.style.fontVariationSettings=","if(shellEl.dataset.tsftDesktopWeightKey!==key)el.style.fontVariationSettings=").replace("}return;}shellEl.removeAttribute","}shellEl.dataset.tsftDesktopWeightKey=key;return;}shellEl.removeAttribute");
+const domStructural=replace(replace(current,"g.className='tau-size-glyph';g.style.fontVariationSettings", "g.className=(window.matchMedia('(min-width:821px)').matches?'tau-glyph tau-size-glyph':'tau-size-glyph');g.style.fontVariationSettings"),domAnchor,domStructuralReplacement).replace('</head>',cssDesktop+'</head>');
+const variants={current,historical,noShadow:replace(current,anchor,'.tau-title-raster{filter:none}'),compositorHint:replace(current,anchor,anchor+'.tau-title-raster{will-change:filter,transform;transform:translateZ(0)}'),shadowHint:replace(current,anchor,anchor+'.tau-title-raster{will-change:filter}'),noRaster:replace(current,'function draw(now){if(!values||!dims','function draw(now){return; if(!values||!dims'),domPrototype:proto,domStructural};
 const server=createServer((req,res)=>{if(req.url.startsWith('/site-epoch')){res.setHeader('content-type','application/javascript');res.end('');return;}res.setHeader('content-type','text/html;charset=utf-8');res.end(variants[req.url.split('/')[1]]??current);});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
 const browser=await chromium.launch({channel:'chrome',headless:true});
 await mkdir('artifacts/tsft-desktop-assay',{recursive:true});
-const orders=[['current','noShadow','historical','compositorHint','shadowHint','noRaster','domPrototype'],['historical','domPrototype','shadowHint','compositorHint','noRaster','current','noShadow']],rows=[],errors=[];
+const orders=[['current','domStructural','historical','domPrototype','noRaster'],['historical','noRaster','domPrototype','current','domStructural']],rows=[],errors=[];
 try{
 for(let trial=0;trial<orders.length;trial++)for(const version of orders[trial]){
  const ctx=await browser.newContext({viewport:{width:1440,height:900},deviceScaleFactor:2,reducedMotion:'no-preference'});
@@ -41,6 +43,6 @@ for(let trial=0;trial<orders.length;trial++)for(const version of orders[trial]){
  }catch(e){errors.push(version+' '+String(e));}finally{await ctx.close();}
 }
 }finally{await browser.close();server.close();}
-const summaries=[];for(const mode of ['RAVE','VELLUM'])for(const version of Object.keys(variants)){const r=rows.filter(x=>x.mode===mode&&x.version===version);if(r.length!==2)errors.push('Missing '+mode+'/'+version);if(r.length)summaries.push({mode,version,...Object.fromEntries(['fps','p95','missed','cpu'].map(k=>[k,r.reduce((a,x)=>a+x[k],0)/r.length]))});}
+const summaries=[];for(const mode of ['RAVE','VELLUM'])for(const version of [...new Set(orders.flat())]){const r=rows.filter(x=>x.mode===mode&&x.version===version);if(r.length!==2)errors.push('Missing '+mode+'/'+version);if(r.length)summaries.push({mode,version,...Object.fromEntries(['fps','p95','missed','cpu'].map(k=>[k,r.reduce((a,x)=>a+x[k],0)/r.length]))});}
 await mkdir('artifacts/tsft-desktop-assay',{recursive:true});await writeFile('artifacts/tsft-desktop-assay/assay.json',JSON.stringify({kind:'READ_ONLY_NOT_PUBLICATION',rows,summaries,errors},null,2));
 console.log('TSFT_DESKTOP_SUMMARIES '+JSON.stringify(summaries));assert.equal(errors.length,0,errors.join('\n'));
