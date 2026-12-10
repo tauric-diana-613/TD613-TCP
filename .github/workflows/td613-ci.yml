@@ -37,45 +37,6 @@ env:
   PLAYWRIGHT_VERSION: '1.53.2'
 
 jobs:
-  tsft_title_contention_materialize:
-    name: Materialize exact trace-directed V6.1 title candidate
-    if: github.event_name == 'pull_request' && github.head_ref == 'fix/tsft-v61-critical-path-20261209' && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Rebuild, test, and commit only candidate branch
-        env:
-          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
-          node -e 'if (require("./vercel.json").git?.deploymentEnabled !== false) process.exit(1)'
-          python -B scripts/tsft-v61-title-contention.py
-          python -B tests/tsft-publication.test.py
-          python - <<'PY'
-          from pathlib import Path
-          p=Path('.github/workflows/td613-ci.yml')
-          s=p.read_text()
-          a=s.index('  tsft_title_contention_materialize:\n')
-          b=s.index('  dollhouse_installer:\n',a)
-          p.write_text(s[:a]+s[b:])
-          PY
-          git add -- app/wild-field/the-same-floor-twice tests/tsft-publication.test.py docs/research/wild-field/tsft-publication/START_HERE.md .github/workflows/td613-ci.yml
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'Materialize trace-directed title contention repair and remove temporary job'
-          git push origin HEAD:refs/heads/fix/tsft-v61-critical-path-20261209
   dollhouse_installer:
     name: Refresh Dollhouse offline installer
     if: >-

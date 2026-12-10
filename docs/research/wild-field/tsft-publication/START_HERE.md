@@ -1,5 +1,11 @@
 # V6.1 critical-path restitution
 
+Trace-directed retirement of speculative glyph bitmap generation; exact native glyph cache and worker metrics retained. CSS, fixed-step physics and optical laws retained. Source 43cea1adfa2d03f0e1a173356041844cf30a79c2f32ef0ee78db2eb117a2e1ae; hosted 09342240ef7f5c3e72b453f2b13996a88bd44566aa65776afe64a93a377a8099; companion 0001b19100ecc5a363fa343987175ccf0afe6c304f0a8d6190f2aef6dbdcffdc. Remote browser qualification pending. No release authority.
+
+---
+
+# V6.1 critical-path restitution
+
 Exact finite-difference limb reuse, sparse mass accumulation, certified title membership early exits, and redundant interactive paint elimination. CSS, fixed-step physics and optical laws retained. Source 2603f4429cc2de8b7ff18b190c788718060155ffa02ffc385b836cc9d17a16bd; hosted c7e3af792142b5e258a5df611a0623b2295b4ae894d2b54f69a897283727cef3; companion d1dba204f0a88be8871b468b8b583fd8680213c5559c2a31072140d1158bb0e4. Remote browser qualification pending. No release authority.
 
 ---
