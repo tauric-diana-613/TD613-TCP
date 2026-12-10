@@ -1,3 +1,9 @@
+# V6.1 critical-path restitution
+
+Exact finite-difference limb reuse, sparse mass accumulation, certified title membership early exits, and redundant interactive paint elimination. CSS, fixed-step physics and optical laws retained. Source 2603f4429cc2de8b7ff18b190c788718060155ffa02ffc385b836cc9d17a16bd; hosted c7e3af792142b5e258a5df611a0623b2295b4ae894d2b54f69a897283727cef3; companion d1dba204f0a88be8871b468b8b583fd8680213c5559c2a31072140d1158bb0e4. Remote browser qualification pending. No release authority.
+
+---
+
 # V6.1 site motion-pacing successor
 
 Exact unchanged-raster reuse and phase-anchored foundry paint admission. All approved CSS, title equations and previous release boundaries retained. Source a2e9e61840364bbe8058811886aaf4009479e872684d999bea6349af18d31993; hosted 87dd995a75087a37f0cd491da904e0cc67373a00c2aa33f577598cc09cd3b241; companion 29c542c49747cfba0ea08a8b9b98758cc2dd55f1a9bb98989c6c78851f0a29e2. Remote browser qualification pending. No release authority.
