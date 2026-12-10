@@ -72,7 +72,7 @@ for(const [profile,width,height,dpr] of [['desktop',1440,900,1],['mobile',390,84
     }
     const cs=x=>x.run.querySelector('canvas').toDataURL();
     const sc=x=>Array.from(x.run.querySelectorAll('.tau-scar-proxy')).map(e=>[e.hidden,e.dataset.scar,e.style.width,e.style.height,e.style.transform,getComputedStyle(e,'::after').backgroundImage,getComputedStyle(e,'::after').boxShadow]);
-    cases++;if(cs(a)!==cs(b)||JSON.stringify(sc(a))!==JSON.stringify(sc(b)))errors.push({register,regime,k});
+    cases++;const pixelsEqual=cs(a)===cs(b),scarsEqual=JSON.stringify(sc(a))===JSON.stringify(sc(b));if(!pixelsEqual||!scarsEqual)errors.push({register,regime,k,pixelsEqual,scarsEqual});
    }}
   }
   // In the successor only, hold exact raster inputs while allowing time to
@@ -84,7 +84,7 @@ for(const [profile,width,height,dpr] of [['desktop',1440,900,1],['mobile',390,84
     const canvas=x=>x.run.querySelector('canvas').toDataURL();
     const reference=canvas(a),first=canvas(b),prior=b.api.metricStatus().rasterReuses;
     b.api.draw(50520);b.api.draw(50540);
-    if(reference!==first||first!==canvas(b)||b.api.metricStatus().rasterReuses-prior!==2)errors.push({reason:'Exact unchanged raster reuse failed'});
+    if(reference!==first||first!==canvas(b)||b.api.metricStatus().rasterReuses-prior!==2)errors.push({reason:'Exact unchanged raster reuse failed',referenceEqual:reference===first,stablePixels:first===canvas(b),reuseDelta:b.api.metricStatus().rasterReuses-prior});
   }
   const metric=b.api.metricStatus();if(atlas&&!(metric.atlasHits>0&&metric.atlasAdmissions>0&&!metric.atlasDisabled))throw new Error('Atlas not exercised: '+JSON.stringify(metric));if(metric.workerHits<=0)throw new Error('No worker-backed metrics were exercised');if(metric.spritePolicy==='NATIVE_DEMAND_ONLY'){
     if(metric.warmHits!==0||metric.warmAdmitted!==0||metric.warmPending)throw new Error('Speculative worker sprite path still active: '+JSON.stringify(metric));
