@@ -1,5 +1,11 @@
 # V6.1 critical-path restitution
 
+Witness-selected retained native OffscreenCanvas glyphs instead of bitmap transfer; exact glyph cache and worker metrics retained. CSS, fixed-step physics and optical laws retained. Source 2b18b37869b1351d4425ddeb855af584d06153daea763b94d58294a18cb751d6; hosted 6945636d6f7929f54a4ba7aa844c9848ec622b1af1fc2d6b768510485018617b; companion 0429b11b6b71b02626e0eca5f3f3a9236c1f1dcd4bc13fbc7fd460f9813eaafb. Remote browser qualification pending. No release authority.
+
+---
+
+# V6.1 critical-path restitution
+
 Trace-directed retirement of speculative glyph bitmap generation; exact native glyph cache and worker metrics retained. CSS, fixed-step physics and optical laws retained. Source 43cea1adfa2d03f0e1a173356041844cf30a79c2f32ef0ee78db2eb117a2e1ae; hosted 09342240ef7f5c3e72b453f2b13996a88bd44566aa65776afe64a93a377a8099; companion 0001b19100ecc5a363fa343987175ccf0afe6c304f0a8d6190f2aef6dbdcffdc. Remote browser qualification pending. No release authority.
 
 ---
