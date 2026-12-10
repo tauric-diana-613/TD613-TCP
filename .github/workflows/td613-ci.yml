@@ -37,6 +37,65 @@ env:
   PLAYWRIGHT_VERSION: '1.53.2'
 
 jobs:
+  tsft_exact_hotpath_candidate:
+    name: TSFT read-only exact hot-path candidate
+    if: github.event_name == 'pull_request' && github.head_ref == 'fix/tsft-v61-critical-path-20261209' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Retrieve exact released comparison
+        uses: actions/checkout@v4
+        with:
+          ref: 8bb9d5640d580031392256961a4265a9b03c7bbb
+          path: .tsft-render-production
+          sparse-checkout: |
+            app/wild-field/the-same-floor-twice/index.html
+            app/wild-field/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Build candidate and prove exact reference field samples
+        run: python -B scripts/tsft-v61-exact-hotpath.py
+      - name: Validate rebuilt publication and exact physics trajectories
+        run: |
+          python -B tests/tsft-publication.test.py
+          python -B scripts/tsft-v61-critical-path-recheck.py
+      - name: Install pinned browser harness
+        run: npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.53.2
+      - name: Prove exact unchanged optical raster and scars
+        env:
+          TSFT_CERTIFIED_MEMBERSHIP: '1'
+          TSFT_WITNESS_BASELINE: 8bb9d5640d580031392256961a4265a9b03c7bbb
+        run: node scripts/tsft-v61-render-worker-equivalence.mjs
+      - name: Qualify all seven rooms using unchanged paired admission gate
+        run: node scripts/tsft-v61-critical-path-witness.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tsft-exact-hotpath-witness-${{ github.run_id }}
+          path: artifacts/tsft-mobile/
+          retention-days: 7
+      - name: Retain exact candidate publication files if qualified
+        uses: actions/upload-artifact@v4
+        with:
+          name: tsft-exact-hotpath-publication-${{ github.run_id }}
+          path: |
+            app/wild-field/the-same-floor-twice/
+            tests/tsft-publication.test.py
+            docs/research/wild-field/tsft-publication/START_HERE.md
+          retention-days: 7
+
   dollhouse_installer:
     name: Refresh Dollhouse offline installer
     if: >-

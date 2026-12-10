@@ -1,0 +1,3 @@
+# Exact hot-path candidate — bounded, unqualified
+
+Run 48446613722 failed seven admission checks after retained OffscreenCanvas screening. Profiling identified Jacobian and quasiperiodic sampling in Room III alongside native glyph raster overhead. The candidate factors identical field subexpressions in the active adapter and skips only bitwise-identical FK link transforms in local-point Jacobians. Inherited apparatus bytes, 120 Hz physics, title/scar laws, original admission thresholds and the committed distribution remain unchanged until exact equivalence and seven-room admission are witnessed. Read-only CI returns a candidate artifact only upon success. No merge or #405 gesture.
