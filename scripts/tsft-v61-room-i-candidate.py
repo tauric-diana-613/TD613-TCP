@@ -23,12 +23,12 @@ with tempfile.TemporaryDirectory(prefix='tsft-room-i-') as tmp:
     # Room I uses an epoch-bound packed bitmap atlas, not per-glyph worker
     # transfers. Native synchronous fallback and every optical input survive.
     s=swap(s,"  let lightStrategy=false;","""  let lightStrategy=false,roomIAtlas=false;
-  let atlasEpoch=0,atlasPending=false,atlasDisabled=false,atlasHits=0,atlasAdmissions=0,atlasBytes=0;
+  let atlasEpoch=0,atlasPending=false,atlasDisabled=false,atlasHits=0,atlasAdmissions=0,atlasBytes=0,atlasAdmittedCells=0;
   const atlasEntries=new Map(),atlasPages=[];
   const ATLAS_LIMIT=48*1024*1024;
   function clearAtlas(){
     ++atlasEpoch;atlasPending=false;atlasDisabled=false;atlasEntries.clear();
-    for(const p of atlasPages)for(const tile of p.tiles)tile.close?.();atlasPages.length=0;atlasBytes=0;
+    for(const p of atlasPages)p.bitmap.close();atlasPages.length=0;atlasBytes=0;
   }
   function setRoomIAtlas(next){next=Boolean(next);if(roomIAtlas!==next){clearAtlas();roomIAtlas=next;}}
   """)
@@ -98,20 +98,22 @@ with tempfile.TemporaryDirectory(prefix='tsft-room-i-') as tmp:
     }catch{bitmap.close();atlasDisabled=true;return;}
     while(atlasBytes+bytes>ATLAS_LIMIT&&atlasPages.length){
       const page=atlasPages.shift();for(const key of page.keys)if(atlasEntries.get(key)?.page===page)atlasEntries.delete(key);
-      atlasBytes-=page.bytes;for(const tile of page.tiles)tile.close?.();
+      atlasBytes-=page.bytes;page.bitmap.close();
     }
-    const keys=[],tiles=[],page={keys,tiles,bytes};
-    // Restore the original isolated canvas sampling domain. A source rectangle
-    // on a packed image is not equivalent to an independent canvas under
-    // fractional destination transforms. Copy at integer coordinates first.
-    for(const g of d.entries){if(atlasEntries.has(g.key))continue;const tile=new OffscreenCanvas(g.cw,g.cellH),ctx=tile.getContext('2d');ctx.drawImage(bitmap,g.x,g.y,g.cw,g.cellH,0,0,g.cw,g.cellH);keys.push(g.key);tiles.push(tile);atlasEntries.set(g.key,{canvas:tile,page,w:g.w,h:g.h,margin:g.margin});}
-    bitmap.close();if(!keys.length)return;
-    atlasPages.push(page);atlasBytes+=bytes;atlasAdmissions++;canvas.dataset.atlasAdmissions=String(atlasAdmissions);
+    const keys=[],page={keys,bitmap,bytes};
+    // The previous isolation copy was introduced before the glyph identity
+    // collision was discovered. Keep the now-corrected atlas resident and
+    // sample each exact cell directly. The unchanged independent full-frame
+    // optical fixture, not this local sentinel, decides admissibility.
+    for(const g of d.entries){if(atlasEntries.has(g.key))continue;keys.push(g.key);atlasEntries.set(g.key,{canvas:bitmap,page,sx:g.x,sy:g.y,sw:g.cw,sh:g.cellH,w:g.w,h:g.h,margin:g.margin});}
+    if(!keys.length){bitmap.close();return;}
+    atlasPages.push(page);atlasBytes+=bytes;atlasAdmissions++;atlasAdmittedCells+=keys.length;canvas.dataset.atlasAdmissions=String(atlasAdmissions);canvas.dataset.atlasAdmittedCells=String(atlasAdmittedCells);
   }
-  function metricStatus(){return {atlasPending,atlasDisabled,atlasHits,atlasAdmissions,atlasBytes,roomIAtlas,""")
+  function metricStatus(){return {atlasPending,atlasDisabled,atlasHits,atlasAdmissions,atlasBytes,atlasAdmittedCells,roomIAtlas,""")
     s=swap(s,"const resetCaches=()=>{lastRasterSignature=null;","const resetCaches=()=>{clearAtlas();lastRasterSignature=null;")
     s=swap(s,"values=next;lastRegime=regime;scheduleWarmSprites(next.items,regime);","values=next;lastRegime=regime;scheduleWarmSprites(next.items,regime);scheduleAtlas(next.items,regime);")
     s=swap(s,"function sprite(g,m,color){const k=g.ch+'|'+g.weight+'|'+color;let q=sprites.get(k);","function sprite(g,m,color){const k=g.ch+'|'+g.weight+'|'+color;if(roomIAtlas){const a=atlasEntries.get(k);if(a){atlasHits++;return a;}}let q=sprites.get(k);")
+    s=swap(s,"ctx.drawImage(q.canvas,x-q.margin,y+lift-q.margin,q.w,q.h);","if(q.sw!==undefined)ctx.drawImage(q.canvas,q.sx,q.sy,q.sw,q.sh,x-q.margin,y+lift-q.margin,q.w,q.h);else ctx.drawImage(q.canvas,x-q.margin,y+lift-q.margin,q.w,q.h);")
     s=swap(s,"if(repaint)lastRasterSignature=signature;","if(repaint)lastRasterSignature=signature;if(roomIAtlas&&canvas.dataset.atlasHits!==String(atlasHits))canvas.dataset.atlasHits=String(atlasHits);")
     s=swap(s,"return {set,draw,destroy,refresh,metricStatus,setLightStrategy};","return {set,draw,destroy,refresh,metricStatus,setLightStrategy,setRoomIAtlas};")
     s=swap(s,"    raster?.setLightStrategy(state.activeRoom==='chamber'||state.activeRoom==='fitting');","    raster?.setLightStrategy(state.activeRoom==='chamber'||state.activeRoom==='fitting');\n    raster?.setRoomIAtlas(state.activeRoom==='featured');")

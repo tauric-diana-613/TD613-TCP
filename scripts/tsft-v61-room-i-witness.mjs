@@ -8,7 +8,7 @@ const server=createServer((req,res)=>{if(req.url.startsWith('/site-epoch')){res.
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const origin='http://127.0.0.1:'+server.address().port;
 const browser=await chromium.launch({channel:'chrome',headless:true});
-const rows=[],failures=[];
+const rows=[],failures=[],gateFeasibility=[];
 const check=(v,msg)=>{if(!v)failures.push(msg)};
 const quantile=(a,p)=>[...a].sort((x,y)=>x-y)[Math.ceil(a.length*p)-1]??Infinity;
 const orders=[['base','candidate','historical'],['historical','candidate','base'],['candidate','historical','base'],['base','historical','candidate']];
@@ -80,11 +80,13 @@ for(const profile of ['desktop','mobile'])for(const [mode,room] of [['RAVE',1],[
  check(c.p95<=b.p95*1.12+3,label+' p95 regression');
  check(c.cpu<=b.cpu*1.15+20,label+' CPU regression');
  if(room===1){
+  // Report mathematical reachability at nominal 60 Hz without changing the gate.
+  gateFeasibility.push({label,nominalRefreshHz:60,requiredFps:b.fps*1.10,requiredMissed:b.missed-.05,saturationBranchEligible:b.fps>=57,nominallyReachable:b.fps*1.10<=60||b.missed>=.05||b.fps>=57});
   // Mandatory restoration of the actual user surface, never substituted by III.
   check(c.fps>=b.fps*1.10||c.missed<=b.missed-.05||(b.fps>=57&&c.fps>=57&&c.missed<=.02),label+' no meaningful Room I restitution');
   check(c.fps>=h.fps*.95&&c.p95<=h.p95*1.12+3,label+' historical motion reference not recovered');
  }
 }
 await mkdir('artifacts/tsft-mobile',{recursive:true});
-await writeFile('artifacts/tsft-mobile/room-i-restitution.json',JSON.stringify({method:'four fixed 6s paired trials; RAVE and VELLUM; historical is a diagnostic comparator not proven physical baseline',rows,summaries,failures},null,2));
-console.log(JSON.stringify({summaries,failures},null,2));assert.equal(failures.length,0,failures.join('\n'));
+await writeFile('artifacts/tsft-mobile/room-i-restitution.json',JSON.stringify({method:'four fixed 6s paired trials; RAVE and VELLUM; historical is a diagnostic comparator not proven physical baseline',rows,summaries,gateFeasibility,failures},null,2));
+console.log(JSON.stringify({summaries,gateFeasibility,failures},null,2));assert.equal(failures.length,0,failures.join('\n'));
