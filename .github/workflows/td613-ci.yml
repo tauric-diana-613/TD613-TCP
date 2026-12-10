@@ -1907,6 +1907,15 @@ jobs:
           sparse-checkout-cone-mode: false
           fetch-depth: 1
           persist-credentials: false
+      - name: Isolate Room I chrome and title raster contention (diagnostic only)
+        if: github.head_ref == 'fix/tsft-v61-room-i-restoration-20261210'
+        timeout-minutes: 12
+        run: node scripts/tsft-v61-room-i-attribution.mjs
+      - name: Hold rejected sprite candidate pending source-bound successor
+        if: github.head_ref == 'fix/tsft-v61-room-i-restoration-20261210'
+        run: |
+          echo 'Prior candidate failed mandatory Room I restitution. Diagnostic variants are not releasable.'
+          exit 1
       - name: Room I RAVE and VELLUM restitution with seven-room non-regression
         if: github.head_ref == 'fix/tsft-v61-room-i-restoration-20261210'
         timeout-minutes: 23
