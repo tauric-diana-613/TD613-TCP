@@ -22,7 +22,7 @@ with tempfile.TemporaryDirectory(prefix='tsft-room-i-') as tmp:
     p=w/'src/app/tau-typography.mjs';s=p.read_text()
     # Read counters by a single DOM object method; no live-render dataset writes.\n    # Reuse already shipped, pixel-admitted worker glyph warm cache in Room I (no frame queue and no title cadence change).
     s=swap(s,"    raster?.setLightStrategy(state.activeRoom==='chamber'||state.activeRoom==='fitting');","    raster?.setLightStrategy(state.activeRoom==='featured'||state.activeRoom==='chamber'||state.activeRoom==='fitting');")
-    s=swap(s,"function metricStatus(){return {state:canvas.dataset.metricCache||'COLD',workerHits,nativeMisses,warmHits,warmAdmitted,warmPending,warmDisabled,rasterPaints,rasterReuses,spritePolicy:canvas.dataset.spritePolicy};}","function metricStatus(){return {state:canvas.dataset.metricCache||'COLD',workerHits,nativeMisses,warmHits,warmAdmitted,warmPending,warmDisabled,rasterPaints,rasterReuses,spritePolicy:canvas.dataset.spritePolicy};}\\n  canvas.__tsftWorkerMetrics=metricStatus;")
+    s=swap(s,"function metricStatus(){return {state:canvas.dataset.metricCache||'COLD',workerHits,nativeMisses,warmHits,warmAdmitted,warmPending,warmDisabled,rasterPaints,rasterReuses,spritePolicy:canvas.dataset.spritePolicy};}","function metricStatus(){return {state:canvas.dataset.metricCache||'COLD',workerHits,nativeMisses,warmHits,warmAdmitted,warmPending,warmDisabled,rasterPaints,rasterReuses,spritePolicy:canvas.dataset.spritePolicy};}\n  canvas.__tsftWorkerMetrics=metricStatus;")
     p.write_text(s)
     after=stage(w);out=w/'public-publication-candidate/wild-field/the-same-floor-twice'
     m=json.loads((PUB/'manifest.json').read_text());newsrc=json.loads((out/'manifest.json').read_text())['source_edition_sha256']
