@@ -19,7 +19,13 @@ const oldOptics=remainder(old),newOptics=remainder(now);
 if(process.env.TSFT_CERTIFIED_MEMBERSHIP==='1'){
  const needle="TG.decide(c,sigma,approach,'APPROACH')&1";
  assert.equal(oldOptics.split(needle).length,2,'Expected exactly one oracle call');
- assert.equal(newOptics,oldOptics.replace(needle,'opticalScarMembership(c,sigma,approach)'),'Unapproved optical equation change');
+ let expected=oldOptics.replace(needle,'opticalScarMembership(c,sigma,approach)');
+ if(process.env.TSFT_ROOM_STRATEGY==='1'){
+  const anchor='    const regime = resolveRegime(state, snap);';
+  assert.equal(expected.split(anchor).length,2);
+  expected=expected.replace(anchor,"    raster?.setLightStrategy(state.activeRoom==='chamber'||state.activeRoom==='fitting');\n"+anchor);
+ }
+ assert.equal(newOptics,expected,'Unapproved optical equation change');
 }else assert.equal(newOptics,oldOptics,'Optical equations changed');
 const fixture='<!doctype html><html><head>'+styles(old)+'<style>.fixture{position:relative;width:100%;margin-bottom:40px}.fixture .brand-title{min-height:48px;display:flex;flex-wrap:wrap}</style></head><body><div class="exhibition-shell" data-register="WILD_RAVE"><div class="fixture"><h1 class="brand-title" id="a"></h1></div><div class="fixture"><h1 class="brand-title" id="b"></h1></div></div></body></html>';
 const browser=await chromium.launch({headless:true,channel:'chrome'});
@@ -30,16 +36,17 @@ for(const [profile,width,height,dpr] of [['desktop',1440,900,1],['mobile',390,84
  await page.setContent(fixture);
  await page.evaluate(async()=>{await document.fonts.load('660 32px Syne');await document.fonts.ready;});
  await page.addScriptTag({content:extract(old)+'\n'+extract(now).replace('function makeTitleRaster(','function makeOptimizedRaster(')});
- const result=await page.evaluate(async(witnessTitle)=>{
+ const result=await page.evaluate(async({witnessTitle,light})=>{
   let wordText=witnessTitle.split(' '),chars=wordText.join('').split(''),groups=[],idx=0;
   for(let w of wordText){if(idx)groups.push(null);groups.push([...w].map(()=>idx++));}
   const init=(id,fn)=>{let t=document.getElementById(id),run=document.createElement('span');t.setAttribute('aria-label',witnessTitle);run.className='tau-title-run';t.append(run);return {t,run,api:fn(t,run,chars,groups)};};
   let a=init('a',makeTitleRaster),b=init('b',makeOptimizedRaster);
+  if(light){if(typeof b.api.setLightStrategy!=='function')throw new Error('Missing live route strategy');b.api.setLightStrategy(true);}
   await document.fonts.ready;await new Promise(r=>requestAnimationFrame(r));
   const regs=['ORIGIN','DRIFT','RETURNED','STILL','SUPERNOVA','ABYSS'];let errors=[],cases=0;
   for(let register of ['WILD_RAVE','OBSIDIAN_CAUSTIC','VELLUM_FOLIO']){
    document.querySelector('.exhibition-shell').dataset.register=register;
-   const pairedReleased=witnessTitle==='Proof Against Float';
+   const pairedReleased=light;
    if(pairedReleased)a.api.refresh();
    b.api.refresh();
    const deadline=performance.now()+8000;
@@ -81,7 +88,7 @@ for(const [profile,width,height,dpr] of [['desktop',1440,900,1],['mobile',390,84
     if(metric.warmHits!==0||metric.warmAdmitted!==0||metric.warmPending)throw new Error('Speculative worker sprite path still active: '+JSON.stringify(metric));
   }else if(metric.warmDisabled||metric.warmHits<=0)throw new Error('No admitted worker sprites exercised: '+JSON.stringify(metric));
   a.api.destroy();b.api.destroy();return {cases,errors,metric};
- },process.env.TSFT_WITNESS_TITLE||'The Same Floor Twice');
+ },{witnessTitle:process.env.TSFT_WITNESS_TITLE||'The Same Floor Twice',light:process.env.TSFT_WITNESS_LIGHT==='1'});
  results.push({profile,title:process.env.TSFT_WITNESS_TITLE||'The Same Floor Twice',...result});await page.close();
 }
 }finally{await browser.close();}

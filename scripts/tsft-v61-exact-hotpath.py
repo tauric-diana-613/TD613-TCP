@@ -83,26 +83,40 @@ for(let j=0;j<140;j++)for(let i=0;i<32;i++){
 console.log(JSON.stringify({exactFieldSamples:count}));
 """.replace('REFERENCE',reference))
     subprocess.run(['node',str(probe)],cwd=w,check=True);probe.unlink()
-    # Light rooms already deliver 60 Hz. Preserve their released worker-backed
-    # native glyph path rather than imposing the heavy-room raster strategy.
-    # The source is read from the exact released, digest-checked companion.
+    # Route identity, not exhibition title text, selects the raster strategy.
+    # Keep one living raster so room transitions cannot reset optical history.
     released_zip=ROOT/'.tsft-render-production'/PUB.relative_to(ROOT)/ZIP
     assert sha(released_zip)=='29c542c49747cfba0ea08a8b9b98758cc2dd55f1a9bb98989c6c78851f0a29e2'
     with zipfile.ZipFile(released_zip) as z:
         released=z.read('src/app/tau-typography.mjs').decode('utf-8')
     a=released.index('function makeTitleRaster(')
     b=released.index('export function createTauTypography(',a)
-    light=released[a:b].replace('function makeTitleRaster(','function makeReleasedLightRoomTitleRaster(',1)
+    raster=released[a:b]
+    def swap(a,b):
+        global raster
+        assert raster.count(a)==1,(a,raster.count(a))
+        raster=raster.replace(a,b)
+    swap("  canvas.className = 'tau-title-raster';","  canvas.className = 'tau-title-raster';\n  canvas.dataset.spritePolicy='NATIVE_DEMAND_ONLY';\n  let lightStrategy=false;")
+    swap("  function scheduleWarmSprites(items,regime){","""  function setLightStrategy(next){
+    next=Boolean(next);if(next===lightStrategy)return;
+    lightStrategy=next;
+    canvas.dataset.spritePolicy=next?'RELEASED_WORKER_ASSISTED':'NATIVE_DEMAND_ONLY';
+    warmWeights=[];
+  }
+  function scheduleWarmSprites(items,regime){
+    if(!lightStrategy)return;""")
+    swap("    warmPending=false;\n    if(d.error||warmDisabled||!style||d.color!==style.color)","    warmPending=false;\n    if(!lightStrategy){discard();return;}\n    if(d.error||warmDisabled||!style||d.color!==style.color)")
+    swap("const c=scratch||document.createElement('canvas');","const c=lightStrategy?(scratch||document.createElement('canvas')):(bitmapCapable?new OffscreenCanvas(1,1):document.createElement('canvas'));")
+    swap("canvas:bitmapCapable?c.transferToImageBitmap():c,","canvas:lightStrategy&&bitmapCapable?c.transferToImageBitmap():c,")
+    swap("warmDisabled,rasterPaints,rasterReuses};}","warmDisabled,rasterPaints,rasterReuses,spritePolicy:canvas.dataset.spritePolicy};}")
+    swap("return {set,draw,destroy,refresh,metricStatus};","return {set,draw,destroy,refresh,metricStatus,setLightStrategy};")
     p=w/'src/app/tau-typography.mjs';s=p.read_text()
-    a="function makeTitleRaster(title, run, glyphs, words) {"
-    b="""function makeTitleRaster(title, run, glyphs, words) {
-  // This authored room is already frame-ceiling limited; keep their
-  // independently qualified released raster path and lower CPU workload.
-  if(title.getAttribute('aria-label')==='Proof Against Float')
-    return makeReleasedLightRoomTitleRaster(title,run,glyphs,words);"""
-    assert s.count(a)==1;s=s.replace(a,b)
-    i=s.index('// This private optical orbit')
-    s=s[:i]+light+'\n'+s[i:];p.write_text(s)
+    a=s.index('function makeTitleRaster(')
+    b=s.index('// This private optical orbit',a)
+    s=s[:a]+raster+s[b:]
+    a='    const regime = resolveRegime(state, snap);'
+    b="    raster?.setLightStrategy(state.activeRoom==='chamber'||state.activeRoom==='fitting');\n"+a
+    assert s.count(a)==1;s=s.replace(a,b);p.write_text(s)
     after=stage(w);out=w/'public-publication-candidate/wild-field/the-same-floor-twice'
     m=json.loads((PUB/'manifest.json').read_text());newsrc=json.loads((out/'manifest.json').read_text())['source_edition_sha256']
     new=(newsrc,after['hosted_html_sha256'],after['companion_zip_sha256'],after['offline_html_sha256'])
@@ -111,7 +125,7 @@ console.log(JSON.stringify({exactFieldSamples:count}));
     oldhtml=(PUB/'index.html').read_text();newhtml=(out/'index.html').read_text()
     extract=lambda h,a,b:h[h.index(a):h.index(b,h.index(a))]
     assert extract(oldhtml,'<style>','</style>')==extract(newhtml,'<style>','</style>')
-    assert extract(oldhtml,'function createTauTypography(','const REGISTER_JEWEL_META')==extract(newhtml,'function createTauTypography(','const REGISTER_JEWEL_META')
+    assert extract(oldhtml,'function createTauTypography(','const REGISTER_JEWEL_META').replace('    const regime = resolveRegime(state, snap);',"    raster?.setLightStrategy(state.activeRoom==='chamber'||state.activeRoom==='fitting');\n    const regime = resolveRegime(state, snap);")==extract(newhtml,'function createTauTypography(','const REGISTER_JEWEL_META')
     oldsize=m['artifacts']['companion_zip']['bytes']
     m['source_edition_sha256']=new[0];m['artifacts']['hosted_html'].update(sha256=new[1],bytes=(out/'index.html').stat().st_size)
     m['artifacts']['companion_zip'].update(sha256=new[2],bytes=(out/ZIP).stat().st_size)
@@ -124,5 +138,5 @@ console.log(JSON.stringify({exactFieldSamples:count}));
         if target.name=='llms.txt':t=t.replace(str(oldsize)+' bytes',str(m['artifacts']['companion_zip']['bytes'])+' bytes')
         target.write_text(t)
     doc=ROOT/'docs/research/wild-field/tsft-publication/START_HERE.md'
-    doc.write_text('# V6.1 critical-path restitution\n\nTrace-directed exact field and Jacobian reuse; released glyph path retained for Room VI, with exact optical title, CSS and fixed-step physics retained. CSS, fixed-step physics and optical laws retained. Source '+new[0]+'; hosted '+new[1]+'; companion '+new[2]+'. Remote browser qualification pending. No release authority.\n\n---\n\n'+doc.read_text())
+    doc.write_text('# V6.1 critical-path restitution\n\nTrace-directed exact field and Jacobian reuse; route-bound released glyph path retained for Rooms II and VI, with exact optical title, CSS and fixed-step physics retained. CSS, fixed-step physics and optical laws retained. Source '+new[0]+'; hosted '+new[1]+'; companion '+new[2]+'. Remote browser qualification pending. No release authority.\n\n---\n\n'+doc.read_text())
     print(json.dumps(dict(zip(['source','host','zip','offline'],new)),indent=2))

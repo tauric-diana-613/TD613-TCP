@@ -23,6 +23,11 @@ try {
      const metrics=async()=>Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(m=>[m.name,m.value]));
      for(const room of (trial?[3,1,4,5,7,2,6]:[1,2,3,4,5,6,7])){
       await page.locator('.nav-dot').nth(room-1).click();await page.waitForTimeout(650);
+      if(process.env.TSFT_ROOM_STRATEGY==='1'&&version==='candidate'){
+       const actual=await page.locator('.tau-title-raster').getAttribute('data-sprite-policy');
+       const expected=[2,6].includes(room)?'RELEASED_WORKER_ASSISTED':'NATIVE_DEMAND_ONLY';
+       check(actual===expected,profile+' room '+room+' live route strategy '+actual+' != '+expected);
+      }
       const before=await metrics();
       const sample=await page.evaluate(async()=>{
        const frames=[],longFrames=[],title=document.querySelector('.tau-title-raster');const rasterBefore=title?.toDataURL();
