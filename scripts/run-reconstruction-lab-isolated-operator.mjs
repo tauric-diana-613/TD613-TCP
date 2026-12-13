@@ -14,7 +14,10 @@ import {
   scanForGroundTruthLeakage,
   runHybridPhilologicalReconstructor,
   runNaiveStylometricBaselineSolver,
+  runLexicalOverlapBaselineSolver,
+  runStatisticalNaiveBayesBaselineSolver,
   runPriorOnlyBaselineSolver,
+  runOpenCandidatePropertyReconstructor,
 } from '../app/engine/reconstruction-lab/index.js';
 
 const FORBIDDEN_ENV_PATTERNS = [
@@ -96,9 +99,28 @@ async function main() {
       candidatePool,
       targetProperty,
     });
+  } else if (solver === 'baseline-lexical-tfidf') {
+    receipt = await runLexicalOverlapBaselineSolver({
+      observedText,
+      candidatePool,
+      targetProperty,
+    });
+  } else if (solver === 'baseline-statistical-naive-bayes') {
+    receipt = await runStatisticalNaiveBayesBaselineSolver({
+      observedText,
+      candidatePool,
+      targetProperty,
+    });
   } else if (solver === 'baseline-prior-only') {
     receipt = await runPriorOnlyBaselineSolver({
       candidateIds: candidatePool.map((c) => c.id),
+      targetProperty,
+    });
+  } else if (solver === 'open-candidate-property') {
+    receipt = await runOpenCandidatePropertyReconstructor({
+      observationZ: request.observation_Z ?? request.portable_observation?.admitted_packet?.observation_Z ?? { transformed_text: observedText },
+      authorizedSideInfoB: request.authorized_side_info_B ?? request.portable_observation?.admitted_packet?.authorized_side_info_B ?? {},
+      requestedProperties: Array.isArray(request.requested_properties) ? request.requested_properties : [],
       targetProperty,
     });
   } else {

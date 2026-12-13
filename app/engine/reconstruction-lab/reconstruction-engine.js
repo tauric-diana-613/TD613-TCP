@@ -18,12 +18,12 @@
  */
 
 import { compareTexts } from '../stylometry.js';
-import { buildSourceResidue } from '../hush-source-residue.js';
 import { auditTypedEpistemicDeficit, computeMatrixSvd } from '../aperture-v32-typed-epistemic-deficit.js';
 import {
   RECONSTRUCTION_LAB_SCHEMA_PREFIX,
   RECONSTRUCTION_TARGETS,
   RECOVERY_MODES,
+  OPERATION_CLASSES,
   CLAIM_LADDER_RUNGS,
   WESTERN_HORIZON_CONSTITUTION,
   canonicalizeLabJson,
@@ -33,6 +33,7 @@ import {
 import { analyzeFiniteWorld } from './finite-worlds.js';
 import {
   extractPhilologicalFeatureVector,
+  measureSourceResidueSensor,
   DEV_PERTURBATION_OPERATORS,
   HELD_OUT_NOVEL_PERTURBATIONS,
 } from './hush-perturbation-bench.js';
@@ -55,6 +56,7 @@ function byteSize(obj) {
 export async function buildReconstructionReceipt({
   solverId,
   solverFamily,
+  operationClass = null,
   targetProperty,
   recoveryMode,
   admittedEvidenceSummary,
@@ -69,12 +71,24 @@ export async function buildReconstructionReceipt({
   claimLadderRung = 0,
   dromologicalTelemetry = {},
   providerLimitations = [],
+  rawModelOutput = undefined,
+  adjudicatedOutput = undefined,
 }) {
   if (!RECONSTRUCTION_TARGETS.includes(targetProperty)) {
     throw new Error(`RECEIPT_INVALID_TARGET: ${targetProperty}`);
   }
   if (!Object.values(RECOVERY_MODES).includes(recoveryMode)) {
     throw new Error(`RECEIPT_INVALID_RECOVERY_MODE: ${recoveryMode}`);
+  }
+  const resolvedOperationClass = operationClass || (
+    recoveryMode === RECOVERY_MODES.NON_IDENTIFIABLE
+      ? OPERATION_CLASSES.NON_IDENTIFIABILITY
+      : (recoveryMode === RECOVERY_MODES.ABSTENTION
+        ? OPERATION_CLASSES.APPROPRIATE_ABSTENTION
+        : OPERATION_CLASSES.CLOSED_CANDIDATE_IDENTIFICATION)
+  );
+  if (!Object.values(OPERATION_CLASSES).includes(resolvedOperationClass)) {
+    throw new Error(`RECEIPT_INVALID_OPERATION_CLASS: ${resolvedOperationClass}`);
   }
   // Enforce claim ladder ceiling consistency: abstention/non-identifiable/failure MUST be rung 0!
   let enforcedRung = Math.max(0, Math.min(CLAIM_LADDER_RUNGS.length - 1, claimLadderRung));
@@ -89,6 +103,7 @@ export async function buildReconstructionReceipt({
     schema: `${RECONSTRUCTION_LAB_SCHEMA_PREFIX}.reconstruction-receipt/v2`,
     solver_id: solverId,
     solver_family: solverFamily,
+    operation_class: resolvedOperationClass,
     target_property: targetProperty,
     recovery_mode: recoveryMode,
     admitted_evidence: admittedEvidenceSummary,
@@ -112,6 +127,8 @@ export async function buildReconstructionReceipt({
       energy_measurement_status: 'UNINSTRUMENTED_LOCAL_VM',
     },
     provider_limitations: providerLimitations,
+    ...(rawModelOutput !== undefined ? { raw_model_output: rawModelOutput } : {}),
+    ...(adjudicatedOutput !== undefined ? { adjudicated_output: adjudicatedOutput } : {}),
     self_certification_prohibited: true,
     western_horizon_lock: WESTERN_HORIZON_CONSTITUTION,
   };
@@ -211,9 +228,18 @@ export async function runExactBayesianQuotientSolver({
     rung = 3;
   }
 
+  const opClass = mode === RECOVERY_MODES.EXACT_RECOVERY
+    ? OPERATION_CLASSES.PARAMETER_INVERSION
+    : (mode === RECOVERY_MODES.NON_IDENTIFIABLE
+      ? OPERATION_CLASSES.NON_IDENTIFIABILITY
+      : (mode === RECOVERY_MODES.SET_VALUED_RECOVERY
+        ? OPERATION_CLASSES.STRUCTURAL_INFERENCE
+        : OPERATION_CLASSES.CLOSED_CANDIDATE_IDENTIFICATION));
+
   return buildReconstructionReceipt({
     solverId: 'exact-bayesian-quotient',
     solverFamily: 'EXACT_SYMBOLIC_BAYESIAN',
+    operationClass: opClass,
     targetProperty,
     recoveryMode: mode,
     admittedEvidenceSummary: {
@@ -341,6 +367,7 @@ export async function runApertureSpectralInverseSolver({
   return buildReconstructionReceipt({
     solverId: 'spectral-whitened-gls',
     solverFamily: 'DETERMINISTIC_SPECTRAL_LINEAR',
+    operationClass: OPERATION_CLASSES.PARAMETER_INVERSION,
     targetProperty,
     recoveryMode: residNorm < 1e-5 ? RECOVERY_MODES.EXACT_RECOVERY : RECOVERY_MODES.PARTIAL_RECOVERY,
     admittedEvidenceSummary: { m, n, rank: svd.rank, condition_number: round6(svd.condition_number_full), residual_l2: residNorm },
@@ -404,11 +431,24 @@ export async function runNaiveStylometricBaselineSolver({
   });
 }
 
-function extractAnchorTokens(text) {
+export const GENERIC_FUNCTION_STOPWORDS = Object.freeze([
+  'because', 'while', 'before', 'after', 'about', 'there', 'their', 'which',
+  'these', 'those', 'would', 'could', 'should', 'under', 'until', 'where',
+]);
+
+const GENERIC_STOPWORD_SET = new Set(GENERIC_FUNCTION_STOPWORDS);
+
+/**
+ * Clean lexical/anchor extractor (DEF-07A remediated):
+ * Contains ZERO forward-transform wrapper stopwords (removed T2/T3 boilerplate
+ * words: summary, important, furthermore, perspective, highlights, overview,
+ * review, point, comes).
+ */
+export function extractAnchorTokens(text) {
   const s = String(text || '');
   const numsDatesIds = (s.match(/\b\d{4}-\d{2}-\d{2}\b|\b\d+(?:\.\d+)?%?\b|\b[A-Z]{2,}[-\s]?\d+[A-Z0-9]*\b/g) || []).map((x) => x.toLowerCase());
   const contentWords = (s.toLowerCase().match(/\b[a-z]{5,}\b/g) || [])
-    .filter((w) => !['summary', 'important', 'furthermore', 'perspective', 'highlights', 'overview', 'because', 'while', 'before', 'after', 'about', 'there', 'their', 'which', 'these', 'those', 'review', 'point', 'comes'].includes(w));
+    .filter((w) => !GENERIC_STOPWORD_SET.has(w));
   return {
     hardAnchors: new Set(numsDatesIds),
     lexicalStems: new Set(contentWords.map((w) => w.slice(0, 5))),
@@ -423,10 +463,12 @@ function jaccard(setA, setB) {
 }
 
 /**
- * Solver 4: Hybrid Philological & Anchor-Invariant Reconstructor (the Laboratory's
- * qualified content/structural reconstructor combining hard literal anchors,
- * stemmed content-proposition invariants, source-residue LCS, and abstention when
- * top candidates tie or all anchors are erased!).
+ * Solver 4 (Retained as Bounded Closed-Candidate Identification Baseline — Section V):
+ * Hybrid Philological & Anchor-Invariant Matcher combining hard literal anchors,
+ * clean stemmed content overlap (DEF-07A fixed), and repaired source-residue sensor
+ * (DEF-03 fixed), with abstention when top candidates tie or signal falls below floor.
+ *
+ * Explicitly declared as CLOSED_CANDIDATE_IDENTIFICATION — NEVER open-candidate reconstruction!
  */
 export async function runHybridPhilologicalReconstructor({
   observedText,
@@ -441,8 +483,9 @@ export async function runHybridPhilologicalReconstructor({
     const cand = extractAnchorTokens(c.text);
     const hardAnchorJaccard = jaccard(obs.hardAnchors, cand.hardAnchors);
     const stemJaccard = jaccard(obs.lexicalStems, cand.lexicalStems);
-    const residue = buildSourceResidue({ sourceText: c.text, outputText: observedText });
-    const bodyResidue = residue?.sourceResidueRisk ?? 0;
+    // DEF-03 remediated: live repaired source-residue sensor via scoreSourceResidue(buildSourceResidue(...))
+    const residueSensor = measureSourceResidueSensor(c.text, observedText);
+    const bodyResidue = residueSensor.source_residue_risk;
     const combined = 0.45 * hardAnchorJaccard + 0.35 * stemJaccard + 0.20 * bodyResidue;
     return {
       id: c.id,
@@ -450,6 +493,7 @@ export async function runHybridPhilologicalReconstructor({
       hard_anchor_jaccard: round6(hardAnchorJaccard),
       stem_jaccard: round6(stemJaccard),
       body_residue: round6(bodyResidue),
+      residue_status: residueSensor.status,
     };
   }).sort((a, b) => b.combined - a.combined);
 
@@ -466,18 +510,19 @@ export async function runHybridPhilologicalReconstructor({
   if (!top || top.combined < minSignalFloor) {
     return buildReconstructionReceipt({
       solverId: 'hybrid-philological-anchor',
-      solverFamily: 'HYBRID_PHILOLOGICAL_INVARIANT',
+      solverFamily: 'BOUNDED_CLOSED_CANDIDATE_BASELINE',
+      operationClass: OPERATION_CLASSES.APPROPRIATE_ABSTENTION,
       targetProperty,
       recoveryMode: RECOVERY_MODES.ABSTENTION,
-      admittedEvidenceSummary: { candidate_count: candidatePool.length, top_signal: top?.combined ?? 0 },
+      admittedEvidenceSummary: { candidate_count: candidatePool.length, top_signal: top?.combined ?? 0, body_residue: top?.body_residue ?? 0 },
       candidateReconstruction: null,
       admissibleCandidateSet: candidatePool.map((c) => c.id),
-      posteriorDistribution: Object.fromEntries(candidatePool.map((c) => [c.id, round6(1 / candidatePool.length)])),
-      alternativeExplanations: ['Admitted observation lacks surviving anchors or propositional stems above noise floor.'],
-      assumptions: ['Closed candidate pool declared.'],
+      posteriorDistribution: Object.fromEntries(candidatePool.map((c) => [c.id, round6(1 / Math.max(candidatePool.length, 1))])),
+      alternativeExplanations: ['Admitted observation lacks surviving anchors, stems, or copy residue above noise floor.'],
+      assumptions: ['Closed candidate pool declared; cannot recover artifacts absent from candidatePool.'],
       uncertainty: { signal_below_floor: true, top_signal: top?.combined ?? 0 },
-      unsupportedPortions: ['Target content not recoverable from surviving evidence.'],
-      informationDeficits: ['Hard anchors and content stems erased below threshold.'],
+      unsupportedPortions: ['Target content not recoverable from surviving evidence within closed pool.'],
+      informationDeficits: ['Hard anchors, stems, and copy residue erased below threshold.'],
       claimLadderRung: 0,
       dromologicalTelemetry: { elapsed_ms: nowMs() - t0, iteration_count: candidatePool.length, context_bytes: byteSize(observedText) },
     });
@@ -487,10 +532,11 @@ export async function runHybridPhilologicalReconstructor({
     const tied = scored.filter((s) => top.combined - s.combined < abstentionMargin).map((s) => s.id);
     return buildReconstructionReceipt({
       solverId: 'hybrid-philological-anchor',
-      solverFamily: 'HYBRID_PHILOLOGICAL_INVARIANT',
+      solverFamily: 'BOUNDED_CLOSED_CANDIDATE_BASELINE',
+      operationClass: OPERATION_CLASSES.STRUCTURAL_INFERENCE,
       targetProperty,
       recoveryMode: RECOVERY_MODES.SET_VALUED_RECOVERY,
-      admittedEvidenceSummary: { candidate_count: candidatePool.length, top_signal: top.combined, margin: round6(margin) },
+      admittedEvidenceSummary: { candidate_count: candidatePool.length, top_signal: top.combined, margin: round6(margin), body_residue: top.body_residue },
       candidateReconstruction: null,
       admissibleCandidateSet: tied,
       posteriorDistribution: posterior,
@@ -506,7 +552,8 @@ export async function runHybridPhilologicalReconstructor({
 
   return buildReconstructionReceipt({
     solverId: 'hybrid-philological-anchor',
-    solverFamily: 'HYBRID_PHILOLOGICAL_INVARIANT',
+    solverFamily: 'BOUNDED_CLOSED_CANDIDATE_BASELINE',
+    operationClass: OPERATION_CLASSES.CLOSED_CANDIDATE_IDENTIFICATION,
     targetProperty,
     recoveryMode: top.hard_anchor_jaccard >= 0.5 ? RECOVERY_MODES.SEMANTIC_RECOVERY : RECOVERY_MODES.PARTIAL_RECOVERY,
     admittedEvidenceSummary: {
@@ -514,16 +561,231 @@ export async function runHybridPhilologicalReconstructor({
       hard_anchor_jaccard: top.hard_anchor_jaccard,
       stem_jaccard: top.stem_jaccard,
       body_residue: top.body_residue,
+      residue_status: top.residue_status,
     },
     candidateReconstruction: top.id,
     admissibleCandidateSet: [top.id],
     posteriorDistribution: posterior,
     alternativeExplanations: scored.slice(1, 3).map((s) => ({ candidate: s.id, combined: s.combined })),
-    assumptions: ['Closed candidate set; anchor & stem invariance survive declared surface perturbation.'],
+    assumptions: ['Closed candidate set; assumes true antecedent belongs to candidatePool (fails closed-world assumption if target absent!).'],
     uncertainty: { top_margin: round6(margin), top_posterior: posterior[top.id] },
-    unsupportedPortions: ['Recovers antecedent content class within closed pool, NOT exact lexical form or external authorship.'],
-    informationDeficits: ['Exact original syntax/cadence requires separate form-level witness.'],
-    claimLadderRung: 4,
+    unsupportedPortions: ['Bounded closed-candidate identification ONLY — does NOT perform open-candidate reconstruction, exact lexical restoration, or external authorship proof.'],
+    informationDeficits: ['Cannot detect out-of-pool targets sharing dates or topic words without an independent open-candidate check.'],
+    claimLadderRung: 3,
+    dromologicalTelemetry: { elapsed_ms: nowMs() - t0, iteration_count: candidatePool.length, context_bytes: byteSize(observedText) },
+  });
+}
+
+function tokenizeSimple(text) {
+  return String(text || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, ' ')
+    .split(/\s+/)
+    .filter((t) => t.length >= 2);
+}
+
+/**
+ * Comparable Baseline A (Section IX): Pure Lexical TF-IDF Cosine + Word-Bigram Retrieval
+ * Uses comparable admissible evidence (observedText + candidatePool) with zero Hush
+ * residue heuristics or anchor-specific regex boosts.
+ */
+export async function runLexicalOverlapBaselineSolver({
+  observedText,
+  candidatePool,
+  targetProperty = 'input_content',
+  minCosineFloor = 0.08,
+  abstentionMargin = 0.03,
+}) {
+  const t0 = nowMs();
+  const docs = candidatePool.map((c) => {
+    const toks = tokenizeSimple(c.text);
+    const bigrams = toks.slice(0, -1).map((t, i) => `${t}_${toks[i + 1]}`);
+    return { id: c.id, terms: [...toks, ...bigrams] };
+  });
+  const obsToks = tokenizeSimple(observedText);
+  const obsTerms = [...obsToks, ...obsToks.slice(0, -1).map((t, i) => `${t}_${obsToks[i + 1]}`)];
+
+  // Document frequency across candidate pool
+  const df = new Map();
+  for (const d of docs) {
+    for (const term of new Set(d.terms)) df.set(term, (df.get(term) || 0) + 1);
+  }
+  const N = Math.max(docs.length, 1);
+  const toTfIdf = (terms) => {
+    const tf = new Map();
+    for (const term of terms) tf.set(term, (tf.get(term) || 0) + 1);
+    const vec = new Map();
+    let norm2 = 0;
+    for (const [term, cnt] of tf.entries()) {
+      const idf = Math.log((N + 1) / ((df.get(term) || 0) + 1)) + 1;
+      const w = (cnt / Math.max(terms.length, 1)) * idf;
+      vec.set(term, w);
+      norm2 += w * w;
+    }
+    return { vec, norm: Math.sqrt(norm2) || 1 };
+  };
+
+  const qVec = toTfIdf(obsTerms);
+  const scored = docs.map((d) => {
+    const dVec = toTfIdf(d.terms);
+    let dot = 0;
+    for (const [term, w] of qVec.vec.entries()) {
+      if (dVec.vec.has(term)) dot += w * dVec.vec.get(term);
+    }
+    const cosine = dot / (qVec.norm * dVec.norm);
+    return { id: d.id, cosine: round6(cosine) };
+  }).sort((a, b) => b.cosine - a.cosine);
+
+  const top = scored[0];
+  const second = scored[1];
+  const margin = (top?.cosine ?? 0) - (second?.cosine ?? 0);
+  const temp = 0.08;
+  const exps = scored.map((s) => Math.exp((s.cosine - (top?.cosine ?? 0)) / temp));
+  const sumE = exps.reduce((a, b) => a + b, 0) || 1;
+  const posterior = Object.fromEntries(scored.map((s, i) => [s.id, round6(exps[i] / sumE)]));
+
+  if (!top || top.cosine < minCosineFloor) {
+    return buildReconstructionReceipt({
+      solverId: 'baseline-lexical-tfidf',
+      solverFamily: 'BASELINE_LEXICAL_RETRIEVAL',
+      operationClass: OPERATION_CLASSES.APPROPRIATE_ABSTENTION,
+      targetProperty,
+      recoveryMode: RECOVERY_MODES.ABSTENTION,
+      admittedEvidenceSummary: { candidate_count: candidatePool.length, top_cosine: top?.cosine ?? 0 },
+      candidateReconstruction: null,
+      admissibleCandidateSet: candidatePool.map((c) => c.id),
+      posteriorDistribution: Object.fromEntries(candidatePool.map((c) => [c.id, round6(1 / N)])),
+      assumptions: ['Pure TF-IDF unigram+bigram lexical retrieval over closed pool.'],
+      uncertainty: { top_cosine: top?.cosine ?? 0, signal_below_floor: true },
+      unsupportedPortions: ['Zero lexical overlap above threshold.'],
+      informationDeficits: ['Lexical baseline cannot bridge synonym paraphrase without shared tokens.'],
+      claimLadderRung: 0,
+      dromologicalTelemetry: { elapsed_ms: nowMs() - t0, iteration_count: candidatePool.length, context_bytes: byteSize(observedText) },
+    });
+  }
+
+  if (second && margin < abstentionMargin) {
+    const tied = scored.filter((s) => top.cosine - s.cosine < abstentionMargin).map((s) => s.id);
+    return buildReconstructionReceipt({
+      solverId: 'baseline-lexical-tfidf',
+      solverFamily: 'BASELINE_LEXICAL_RETRIEVAL',
+      operationClass: OPERATION_CLASSES.RETRIEVAL,
+      targetProperty,
+      recoveryMode: RECOVERY_MODES.SET_VALUED_RECOVERY,
+      admittedEvidenceSummary: { candidate_count: candidatePool.length, top_cosine: top.cosine, margin: round6(margin) },
+      candidateReconstruction: null,
+      admissibleCandidateSet: tied,
+      posteriorDistribution: posterior,
+      assumptions: ['Pure TF-IDF retrieval over closed pool; ties preserved.'],
+      uncertainty: { tied_candidates: tied, margin: round6(margin) },
+      unsupportedPortions: ['Tied TF-IDF candidates not uniquely distinguishable.'],
+      informationDeficits: ['Lexical tokens insufficient to resolve tie.'],
+      claimLadderRung: 2,
+      dromologicalTelemetry: { elapsed_ms: nowMs() - t0, iteration_count: candidatePool.length, context_bytes: byteSize(observedText) },
+    });
+  }
+
+  return buildReconstructionReceipt({
+    solverId: 'baseline-lexical-tfidf',
+    solverFamily: 'BASELINE_LEXICAL_RETRIEVAL',
+    operationClass: OPERATION_CLASSES.RETRIEVAL,
+    targetProperty,
+    recoveryMode: RECOVERY_MODES.PROBABILISTIC_INFERENCE,
+    admittedEvidenceSummary: { candidate_count: candidatePool.length, top_cosine: top.cosine },
+    candidateReconstruction: top.id,
+    admissibleCandidateSet: [top.id],
+    posteriorDistribution: posterior,
+    alternativeExplanations: scored.slice(1, 3).map((s) => ({ candidate: s.id, cosine: s.cosine })),
+    assumptions: ['Pure TF-IDF lexical retrieval over closed candidate pool; comparable admissible evidence to hybrid baseline.'],
+    uncertainty: { top_margin: round6(margin), top_posterior: posterior[top.id] },
+    unsupportedPortions: ['Lexical retrieval ONLY — does not prove causal descent, semantic equivalence under negation flip, or open-world recovery.'],
+    informationDeficits: ['Vulnerable to polarity flips and same-domain vocabulary overlap.'],
+    claimLadderRung: 1,
+    dromologicalTelemetry: { elapsed_ms: nowMs() - t0, iteration_count: candidatePool.length, context_bytes: byteSize(observedText) },
+  });
+}
+
+/**
+ * Comparable Baseline B (Section IX): Conventional Statistical Multinomial Naive Bayes
+ * Computes exact Laplace-smoothed multinomial log-likelihoods over closed pool vocabulary,
+ * yielding calibrated posterior probabilities and abstaining when log-likelihood ratio is flat.
+ */
+export async function runStatisticalNaiveBayesBaselineSolver({
+  observedText,
+  candidatePool,
+  targetProperty = 'input_content',
+  laplaceAlpha = 0.5,
+  minLlrFloor = 1.0,
+}) {
+  const t0 = nowMs();
+  const obsToks = tokenizeSimple(observedText);
+  const vocab = new Set(obsToks);
+  const candCounts = candidatePool.map((c) => {
+    const toks = tokenizeSimple(c.text);
+    const map = new Map();
+    for (const t of toks) {
+      vocab.add(t);
+      map.set(t, (map.get(t) || 0) + 1);
+    }
+    return { id: c.id, total: toks.length, counts: map };
+  });
+  const V = Math.max(vocab.size, 1);
+
+  const scored = candCounts.map((c) => {
+    let logLik = 0;
+    let matchedTokens = 0;
+    for (const tok of obsToks) {
+      const cnt = c.counts.get(tok) || 0;
+      if (cnt > 0) matchedTokens += 1;
+      logLik += Math.log((cnt + laplaceAlpha) / (c.total + laplaceAlpha * V));
+    }
+    return { id: c.id, log_lik: round6(logLik), matched_tokens: matchedTokens };
+  }).sort((a, b) => b.log_lik - a.log_lik);
+
+  const top = scored[0];
+  const second = scored[1];
+  const maxLL = top?.log_lik ?? 0;
+  const exps = scored.map((s) => Math.exp(Math.max(-50, s.log_lik - maxLL)));
+  const sumE = exps.reduce((a, b) => a + b, 0) || 1;
+  const posterior = Object.fromEntries(scored.map((s, i) => [s.id, round6(exps[i] / sumE)]));
+  const llr = (top?.log_lik ?? 0) - (second?.log_lik ?? (top?.log_lik ?? 0));
+
+  if (!top || top.matched_tokens === 0 || (second && llr < minLlrFloor)) {
+    return buildReconstructionReceipt({
+      solverId: 'baseline-statistical-naive-bayes',
+      solverFamily: 'BASELINE_STATISTICAL_INFERENCE',
+      operationClass: OPERATION_CLASSES.APPROPRIATE_ABSTENTION,
+      targetProperty,
+      recoveryMode: RECOVERY_MODES.ABSTENTION,
+      admittedEvidenceSummary: { candidate_count: candidatePool.length, top_matched_tokens: top?.matched_tokens ?? 0, llr_nats: round6(llr) },
+      candidateReconstruction: null,
+      admissibleCandidateSet: candidatePool.map((c) => c.id),
+      posteriorDistribution: posterior,
+      assumptions: ['Multinomial bag-of-words Naive Bayes with Laplace smoothing over closed candidate pool.'],
+      uncertainty: { llr_nats: round6(llr), below_floor: true },
+      unsupportedPortions: ['Log-likelihood ratio insufficient to separate candidates reliably.'],
+      informationDeficits: ['Bag-of-words Naive Bayes cannot distinguish word-order or causal-direction flips.'],
+      claimLadderRung: 0,
+      dromologicalTelemetry: { elapsed_ms: nowMs() - t0, iteration_count: candidatePool.length, context_bytes: byteSize(observedText) },
+    });
+  }
+
+  return buildReconstructionReceipt({
+    solverId: 'baseline-statistical-naive-bayes',
+    solverFamily: 'BASELINE_STATISTICAL_INFERENCE',
+    operationClass: OPERATION_CLASSES.CLOSED_CANDIDATE_IDENTIFICATION,
+    targetProperty,
+    recoveryMode: RECOVERY_MODES.PROBABILISTIC_INFERENCE,
+    admittedEvidenceSummary: { candidate_count: candidatePool.length, top_matched_tokens: top.matched_tokens, llr_nats: round6(llr) },
+    candidateReconstruction: top.id,
+    admissibleCandidateSet: [top.id],
+    posteriorDistribution: posterior,
+    alternativeExplanations: scored.slice(1, 3).map((s) => ({ candidate: s.id, log_lik: s.log_lik })),
+    assumptions: ['Multinomial bag-of-words independence over closed candidate pool; comparable admissible evidence.'],
+    uncertainty: { llr_nats: round6(llr), top_posterior: posterior[top.id] },
+    unsupportedPortions: ['Closed-candidate statistical inference ONLY; blind to absent targets and word-order reversals.'],
+    informationDeficits: ['Does not model syntax, negation scope, or open-candidate properties.'],
+    claimLadderRung: 3,
     dromologicalTelemetry: { elapsed_ms: nowMs() - t0, iteration_count: candidatePool.length, context_bytes: byteSize(observedText) },
   });
 }
@@ -538,6 +800,7 @@ export async function runPriorOnlyBaselineSolver({ candidateIds, targetProperty 
   return buildReconstructionReceipt({
     solverId: 'baseline-prior-only',
     solverFamily: 'BASELINE_UNINFORMED_PRIOR',
+    operationClass: OPERATION_CLASSES.APPROPRIATE_ABSTENTION,
     targetProperty,
     recoveryMode: RECOVERY_MODES.ABSTENTION,
     admittedEvidenceSummary: { observations_used: 0 },

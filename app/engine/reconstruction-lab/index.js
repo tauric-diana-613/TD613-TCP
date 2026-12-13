@@ -12,4 +12,6 @@ export * from './intelligence-and-hypotheses.js';
 export * from './forensic-statistics.js';
 export * from './salon-packets.js';
 export * from './reconstruction-engine.js';
+export * from './open-candidate-reconstructor.js';
+export * from './philology-raw-relational.js';
 export * from './qualification-suite.js';

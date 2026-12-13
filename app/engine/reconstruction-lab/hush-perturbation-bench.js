@@ -25,8 +25,12 @@ import {
 } from '../stylometry.js';
 import { buildCadenceTransferV2 } from '../generator-v2.js';
 import { writeMaskCandidate, styleStrategiesForMask } from '../hush-mask-writer.js';
+import { buildMeaningPlan } from '../hush-meaning-plan.js';
+import { buildPayloadMap } from '../hush-payload-map.js';
+import { buildPayloadBindingMap } from '../hush-payload-binding.js';
+import { buildRealizationPlan } from '../hush-realization-plan.js';
 import { recomposeSyntaxCandidate } from '../hush-syntax-recomposer.js';
-import { buildSourceResidue } from '../hush-source-residue.js';
+import { buildSourceResidue, scoreSourceResidue } from '../hush-source-residue.js';
 import { buildIngestionFrictionAudit, stripHiddenMarks } from '../ingestion-friction.js';
 import { scoreSyntheticSmoothness, layoutTopology } from '../hush-phase13-profile-fidelity-gate.js';
 import { scoreMemoryReturn, scoreClosureAsymmetry } from '../hush-phase14-cognitive-authorship-gate.js';
@@ -36,6 +40,22 @@ import {
   deepFreeze,
   sha256Hex,
 } from './types-and-custody.js';
+
+/**
+ * Explicit Transformation Provenance Classes (V2.1 Section VIII / DEF-12).
+ * Every perturbation operator MUST declare its provenance so synthetic proxies,
+ * degraded fallbacks, and destructive endpoints are never conflated with full
+ * inherited Hush pipelines.
+ */
+export const TRANSFORMATION_PROVENANCE_CLASSES = Object.freeze({
+  INHERITED_HUSH_FULL_PIPELINE: 'INHERITED_HUSH_FULL_PIPELINE',
+  INHERITED_HUSH_FALLBACK: 'INHERITED_HUSH_FALLBACK',
+  SYNTHETIC_PROXY: 'SYNTHETIC_PROXY',
+  DESTRUCTIVE_REFERENCE_ENDPOINT: 'DESTRUCTIVE_REFERENCE_ENDPOINT',
+  CONTROL_IDENTITY: 'CONTROL_IDENTITY',
+  HUMAN_AUTHORED: 'HUMAN_AUTHORED',
+  MODEL_ASSISTED_AUTHORIZED: 'MODEL_ASSISTED_AUTHORIZED',
+});
 
 const HUSH_MASKS = Array.isArray(HUSH_MASKS_EXPORT)
   ? HUSH_MASKS_EXPORT
@@ -162,8 +182,43 @@ export function extractPhilologicalFeatureVector(text) {
 }
 
 /**
+ * Repaired Source-Residue Measurement Contract (DEF-03 / Section VIII).
+ * Combines buildSourceResidue() + scoreSourceResidue() so sourceResidueRisk and
+ * all structural/order/boundary sub-metrics are live and explicitly typed.
+ */
+export function measureSourceResidueSensor(sourceText, outputText, protectedLiterals = []) {
+  const raw = buildSourceResidue({
+    sourceText: String(sourceText ?? ''),
+    outputText: String(outputText ?? ''),
+    protectedLiterals,
+  });
+  const scored = scoreSourceResidue(raw);
+  const m = raw?.metrics || {};
+  return deepFreeze({
+    schema: `${RECONSTRUCTION_LAB_SCHEMA_PREFIX}.source-residue-sensor/v1`,
+    sensor_repaired_from_v2_dead_key: true,
+    source_residue_risk: round6(scored?.sourceResidueRisk ?? 0),
+    source_residue_score: round6(scored?.sourceResidueScore ?? 0),
+    status: scored?.status || raw?.status || 'unknown',
+    metrics: {
+      cadence_body_risk: round6(m.cadenceBodyRisk ?? 0),
+      non_literal_token_retention: round6(m.nonLiteralTokenRetention ?? 0),
+      source_coverage: round6(m.sourceCoverage ?? 0),
+      longest_copied_run: m.longestCopiedRun ?? 0,
+      source_order_retention: round6(m.sourceOrderRetention ?? 0),
+      sentence_skeleton_similarity: round6(m.sentenceSkeletonSimilarity ?? 0),
+      function_word_frame_overlap: round6(m.functionWordFrameOverlap ?? 0),
+      bigram_overlap: round6(m.bigramOverlap ?? 0),
+      contiguous_risk: round6(m.contiguousRisk ?? 0),
+      boundary_risk: round6(m.boundaryRisk ?? 0),
+    },
+    warnings: raw?.warnings || [],
+  });
+}
+
+/**
  * Compute discrete finite displacement Delta_phi_T(x) = phi(T(x)) - phi(x)
- * plus copy-residue and Track R displacement-gate compliance.
+ * plus repaired copy-residue sensor and Track R displacement-gate compliance.
  */
 export function measureFinitePerturbationDisplacement({
   sourceText,
@@ -198,11 +253,7 @@ export function measureFinitePerturbationDisplacement({
     ? round6(meanOnTarget / Math.max(meanOffTarget, 1e-6))
     : null;
 
-  const residue = buildSourceResidue({
-    sourceText,
-    outputText: transformedText,
-    protectedLiterals,
-  });
+  const residueSensor = measureSourceResidueSensor(sourceText, transformedText, protectedLiterals);
   const textComparison = compareTexts(sourceText, transformedText);
 
   const demonstratedDisplacement = l2Norm >= displacementThreshold && sourceText !== transformedText;
@@ -219,7 +270,10 @@ export function measureFinitePerturbationDisplacement({
     coordinate_specificity_ratio: specificityRatio,
     displacement_gate_threshold: displacementThreshold,
     displacement_verified: demonstratedDisplacement,
-    source_residue_risk: round6(residue?.sourceResidueRisk ?? 0),
+    source_residue_risk: residueSensor.source_residue_risk,
+    source_residue_score: residueSensor.source_residue_score,
+    source_residue_status: residueSensor.status,
+    source_residue_metrics: residueSensor.metrics,
     stylometric_similarity: round6(textComparison?.similarity ?? 0),
     stylometric_traceability: round6(textComparison?.traceability ?? 0),
     text_changed: sourceText !== transformedText,
@@ -237,6 +291,7 @@ function getMaskById(id) {
 export const DEV_PERTURBATION_OPERATORS = Object.freeze([
   {
     id: 'T_HUSH_CHAT_SHORTHAND',
+    provenance_class: TRANSFORMATION_PROVENANCE_CLASSES.INHERITED_HUSH_FALLBACK,
     source_inheritance: 'app/engine/hush-mask-writer.js::writeMaskCandidate',
     estate: 'CALIBRATION',
     intended_families: ['orthography', 'register', 'punctuation'],
@@ -249,7 +304,8 @@ export const DEV_PERTURBATION_OPERATORS = Object.freeze([
   },
   {
     id: 'T_HUSH_SYNTAX_INVERSION',
-    source_inheritance: 'app/engine/hush-syntax-recomposer.js::recomposeSyntaxCandidate',
+    provenance_class: TRANSFORMATION_PROVENANCE_CLASSES.INHERITED_HUSH_FALLBACK,
+    source_inheritance: 'app/engine/hush-syntax-recomposer.js::recomposeSyntaxCandidate (fallback without payloadMap)',
     estate: 'CALIBRATION',
     intended_families: ['syntax', 'cadence', 'discourse'],
     apply(text, protectedLiterals = []) {
@@ -265,6 +321,7 @@ export const DEV_PERTURBATION_OPERATORS = Object.freeze([
   },
   {
     id: 'T_HUSH_CADENCE_V2_COMPRESSED',
+    provenance_class: TRANSFORMATION_PROVENANCE_CLASSES.INHERITED_HUSH_FALLBACK,
     source_inheritance: 'app/engine/generator-v2.js::buildCadenceTransferV2',
     estate: 'CALIBRATION',
     intended_families: ['cadence', 'syntax', 'orthography'],
@@ -280,6 +337,7 @@ export const DEV_PERTURBATION_OPERATORS = Object.freeze([
   },
   {
     id: 'T_UNICODE_ZWNJ_AND_COMBINE',
+    provenance_class: TRANSFORMATION_PROVENANCE_CLASSES.SYNTHETIC_PROXY,
     source_inheritance: 'app/engine/ingestion-friction.js (orthographic channel perturbation)',
     estate: 'CALIBRATION',
     intended_families: ['unicode_representational'],
@@ -293,6 +351,7 @@ export const DEV_PERTURBATION_OPERATORS = Object.freeze([
   },
   {
     id: 'T_PUNCTUATION_JOINTED_SHIFT',
+    provenance_class: TRANSFORMATION_PROVENANCE_CLASSES.SYNTHETIC_PROXY,
     source_inheritance: 'lab-controlled-discrete-intervention:punctuation',
     estate: 'CALIBRATION',
     intended_families: ['punctuation', 'cadence'],
@@ -302,7 +361,8 @@ export const DEV_PERTURBATION_OPERATORS = Object.freeze([
   },
   {
     id: 'T_MODEL_ASSISTED_SMOOTHING_SIM',
-    source_inheritance: 'lab-controlled-discrete-intervention:ai-smoothing-control',
+    provenance_class: TRANSFORMATION_PROVENANCE_CLASSES.SYNTHETIC_PROXY,
+    source_inheritance: 'lab-controlled-discrete-intervention:synthetic-ai-smoothing-proxy (NOT inherited Hush)',
     estate: 'CALIBRATION',
     intended_families: ['discourse', 'register', 'orthography'],
     apply(text) {
@@ -326,6 +386,7 @@ export const DEV_PERTURBATION_OPERATORS = Object.freeze([
 export const HELD_OUT_NOVEL_PERTURBATIONS = Object.freeze([
   {
     id: 'T_NOVEL_PARAGRAPH_ATOMIZATION',
+    provenance_class: TRANSFORMATION_PROVENANCE_CLASSES.SYNTHETIC_PROXY,
     source_inheritance: 'held-out-unseen-transform:sentence-to-stanza-split',
     estate: 'SEALED_GENERALIZATION',
     intended_families: ['cadence', 'narrative_structure', 'punctuation'],
@@ -336,7 +397,8 @@ export const HELD_OUT_NOVEL_PERTURBATIONS = Object.freeze([
   },
   {
     id: 'T_NOVEL_LEXICAL_PARAPHRASE_SHIFT',
-    source_inheritance: 'held-out-unseen-transform:controlled-synonym-register-shift',
+    provenance_class: TRANSFORMATION_PROVENANCE_CLASSES.SYNTHETIC_PROXY,
+    source_inheritance: 'held-out-unseen-transform:controlled-synonym-register-shift (historical V2 DEF-02 no-op on OOD)',
     estate: 'SEALED_GENERALIZATION',
     intended_families: ['lexical_selection', 'register'],
     apply(text) {
@@ -361,6 +423,7 @@ export const HELD_OUT_NOVEL_PERTURBATIONS = Object.freeze([
   },
   {
     id: 'T_NOVEL_UNICODE_STRIP_AND_CASEFOLD',
+    provenance_class: TRANSFORMATION_PROVENANCE_CLASSES.SYNTHETIC_PROXY,
     source_inheritance: 'held-out-unseen-transform:destructive-orthographic-strip',
     estate: 'SEALED_GENERALIZATION',
     intended_families: ['unicode_representational', 'orthography'],
@@ -370,6 +433,7 @@ export const HELD_OUT_NOVEL_PERTURBATIONS = Object.freeze([
   },
   {
     id: 'T_NOVEL_TELEGRAPHIC_COMPRESSION',
+    provenance_class: TRANSFORMATION_PROVENANCE_CLASSES.SYNTHETIC_PROXY,
     source_inheritance: 'held-out-unseen-transform:cadence-and-function-word-destruction',
     estate: 'SEALED_GENERALIZATION',
     intended_families: ['cadence', 'syntax', 'punctuation', 'register'],
@@ -587,3 +651,432 @@ export const DEFAULT_CALIBRATION_CORPUS = Object.freeze([
     text: "Looking back at 2026-04-19, Docket 51C reminds me how easily routine paperwork conceals an unresolved discrepancy. Whenever we flatten a sequence of field observations into one closing memo, the quiet warnings around Bay 3 fade before anyone checks them.",
   },
 ]);
+
+// ============================================================================
+// V2.1 RESTITUTION (Section VIII / DEF-02, DEF-03, DEF-12):
+// FULL 5-STAGE HUSH PIPELINE AUDIT, GRADED TRANSFORMATION LADDER,
+// TRANSFORMATION-EFFECT AUDIT, SOURCE-RESIDUE INDEPENDENCE AUDIT,
+// AND INDEPENDENT MULTI-AXIS UTILITY EVALUATION
+// ============================================================================
+
+/**
+ * Execute the full read-only 5-stage inherited Hush syntax recomposition pipeline:
+ *   buildMeaningPlan -> buildPayloadMap -> buildPayloadBindingMap
+ *   -> buildRealizationPlan -> recomposeSyntaxCandidate
+ *
+ * Explicitly reports whether Hush achieved genuine detached syntax recomposition
+ * (FULL_HUSH_PIPELINE) vs fell back to wrapping verbatim prose (DEGRADED_FALLBACK)
+ * without modifying any canonical Hush file or advancing Hush's claim ceiling.
+ */
+export function runFullHushSyntaxPipeline({
+  sourceText,
+  maskId = 'clipboard',
+  family = 'source-detached-brief',
+  protectedLiterals = [],
+}) {
+  const text = String(sourceText ?? '');
+  const mask = getMaskById(maskId);
+  const meaningPlan = buildMeaningPlan({ sourceText: text, protectedLiterals });
+  const payloadMap = buildPayloadMap({ sourceText: text, meaningPlan, protectedLiterals });
+  const bindingMap = buildPayloadBindingMap({ sourceText: text, meaningPlan, payloadMap, mask });
+  const realizationPlan = buildRealizationPlan({ sourceText: text, mask, meaningPlan, payloadMap, bindingMap });
+  const candidate = recomposeSyntaxCandidate({
+    sourceText: text,
+    mask,
+    family,
+    meaningPlan,
+    payloadMap,
+    bindingMap,
+    realizationPlan,
+    protectedLiterals,
+  });
+  const outputText = candidate?.text || text;
+  const residue = measureSourceResidueSensor(text, outputText, protectedLiterals);
+  const payloadUnits = Array.isArray(payloadMap?.units) ? payloadMap.units.length : 0;
+  const isDetached = residue.status === 'detached' || residue.source_residue_risk < 0.45;
+  return deepFreeze({
+    schema: `${RECONSTRUCTION_LAB_SCHEMA_PREFIX}.full-hush-pipeline-run/v1`,
+    provenance_class: isDetached
+      ? TRANSFORMATION_PROVENANCE_CLASSES.INHERITED_HUSH_FULL_PIPELINE
+      : TRANSFORMATION_PROVENANCE_CLASSES.INHERITED_HUSH_FALLBACK,
+    mask_id: mask?.id || maskId,
+    family,
+    payload_units_extracted: payloadUnits,
+    detached_recomposition_achieved: isDetached,
+    source_residue: residue,
+    output_text: outputText,
+    hush_claim_ceiling_notice: 'Read-only Hush experimental audit ONLY; does NOT modify canonical Hush or advance its protective claim ceiling.',
+  });
+}
+
+function lexicalStemSet(text) {
+  const words = String(text || '').toLowerCase().match(/\b[a-z]{5,}\b/g) || [];
+  return new Set(words.map((w) => w.slice(0, 5)));
+}
+
+function setJaccard(a, b) {
+  if (a.size === 0 && b.size === 0) return 0;
+  let inter = 0;
+  for (const x of a) if (b.has(x)) inter += 1;
+  return inter / (a.size + b.size - inter);
+}
+
+function pearsonCorrelation(xs, ys) {
+  const n = Math.min(xs.length, ys.length);
+  if (n < 3) return null;
+  const mx = xs.reduce((a, b) => a + b, 0) / n;
+  const my = ys.reduce((a, b) => a + b, 0) / n;
+  let num = 0;
+  let dx2 = 0;
+  let dy2 = 0;
+  for (let i = 0; i < n; i += 1) {
+    const dx = xs[i] - mx;
+    const dy = ys[i] - my;
+    num += dx * dy;
+    dx2 += dx * dx;
+    dy2 += dy * dy;
+  }
+  const denom = Math.sqrt(dx2 * dy2);
+  if (denom < 1e-12) return null;
+  return round6(num / denom);
+}
+
+function averageRanks(vals) {
+  const indexed = vals.map((v, i) => ({ v, i })).sort((a, b) => a.v - b.v);
+  const ranks = Array(vals.length).fill(0);
+  let i = 0;
+  while (i < indexed.length) {
+    let j = i;
+    while (j + 1 < indexed.length && indexed[j + 1].v === indexed[i].v) j += 1;
+    const avg = (i + j) / 2 + 1;
+    for (let k = i; k <= j; k += 1) ranks[indexed[k].i] = avg;
+    i = j + 1;
+  }
+  return ranks;
+}
+
+/**
+ * Empirically audit whether the repaired source-residue sensor (`source_residue_risk`)
+ * carries independent structural/order signal or merely tracks bag-of-words lexical Jaccard
+ * (Section VIII / DEF-03).
+ */
+export function auditSourceResidueIndependence(pairs) {
+  if (!Array.isArray(pairs) || pairs.length < 3) {
+    throw new Error('RESIDUE_INDEPENDENCE_AUDIT_REQUIRES_AT_LEAST_3_PAIRS');
+  }
+  const rows = pairs.map((pair, idx) => {
+    const res = measureSourceResidueSensor(pair.sourceText, pair.outputText, pair.protectedLiterals || []);
+    const jac = round6(setJaccard(lexicalStemSet(pair.sourceText), lexicalStemSet(pair.outputText)));
+    return {
+      id: pair.id || `pair_${idx + 1}`,
+      label: pair.label || 'unspecified',
+      source_residue_risk: res.source_residue_risk,
+      lexical_stem_jaccard: jac,
+      longest_copied_run: res.metrics.longest_copied_run,
+      source_order_retention: res.metrics.source_order_retention,
+      abs_divergence: round6(Math.abs(res.source_residue_risk - jac)),
+    };
+  });
+  const xs = rows.map((r) => r.source_residue_risk);
+  const ys = rows.map((r) => r.lexical_stem_jaccard);
+  const pearsonR = pearsonCorrelation(xs, ys);
+  const spearmanRho = pearsonCorrelation(averageRanks(xs), averageRanks(ys));
+  const rSquared = pearsonR === null ? null : round6(pearsonR * pearsonR);
+  const unexplainedVariance = rSquared === null ? null : round6(1 - rSquared);
+  const maxDivergenceRow = [...rows].sort((a, b) => b.abs_divergence - a.abs_divergence)[0];
+
+  const verdict = pearsonR === null
+    ? 'INSUFFICIENT_VARIANCE'
+    : (Math.abs(pearsonR) >= 0.90
+      ? 'STRONGLY_COLLINEAR_WITH_LEXICAL_JACCARD'
+      : 'PARTIALLY_INDEPENDENT_ORDER_AND_RUN_COORDINATE');
+
+  return deepFreeze({
+    schema: `${RECONSTRUCTION_LAB_SCHEMA_PREFIX}.source-residue-independence-audit/v1`,
+    pair_count: rows.length,
+    pearson_r: pearsonR,
+    spearman_rho: spearmanRho,
+    r_squared: rSquared,
+    residual_independent_variance_fraction: unexplainedVariance,
+    verdict,
+    max_divergence_witness: maxDivergenceRow,
+    rows,
+  });
+}
+
+const GRADED_SYNONYM_MAP = [
+  [/\bpressure\b/gi, 'hydraulic head'],
+  [/\bdropped\b/gi, 'declined'],
+  [/\bfell\b/gi, 'subsided'],
+  [/\bhalted\b/gi, 'suspended'],
+  [/\bstopped\b/gi, 'suspended'],
+  [/\blocked\b/gi, 'seized'],
+  [/\bjammed\b/gi, 'obstructed'],
+  [/\bcracked\b/gi, 'fractured'],
+  [/\btripped\b/gi, 'interrupted'],
+  [/\bdischarged\b/gi, 'released'],
+  [/\binspection\b/gi, 'examination'],
+  [/\bwitnesses\b/gi, 'observers'],
+  [/\btremor\b/gi, 'vibration'],
+  [/\bsurge\b/gi, 'elevation'],
+  [/\bmissing\b/gi, 'absent'],
+  [/\btorn\b/gi, 'split'],
+  [/\bquarantine\b/gi, 'isolation'],
+  [/\bhumidity\b/gi, 'moisture'],
+  [/\bvalve\b/gi, 'gate assembly'],
+  [/\bpump\b/gi, 'impeller unit'],
+  [/\bsluice\b/gi, 'channel gate'],
+  [/\bverified\b/gi, 'confirmed'],
+  [/\baudited\b/gi, 'reviewed'],
+  [/\bsoil\b/gi, 'substrate'],
+  [/\bregrowth\b/gi, 'recovery'],
+  [/\bisolated\b/gi, 'separated'],
+  [/\bspliced?\b/gi, 'joined'],
+  [/\bfracture\b/gi, 'fissure'],
+  [/\bsealing\b/gi, 'closing'],
+  [/\breset\b/gi, 'recalibrate'],
+];
+
+/**
+ * Graded V2.1 Perturbation Ladder (G0 through G6 — Section VIII).
+ * Explicitly segregates identity controls, inherited Hush fallback, graded synthetic
+ * utility-preserving transforms, full 5-stage Hush pipeline, and destructive reference endpoint.
+ */
+export const V21_GRADED_PERTURBATION_LADDER = Object.freeze([
+  {
+    id: 'G0_IDENTITY_CONTROL',
+    grade: 0,
+    provenance_class: TRANSFORMATION_PROVENANCE_CLASSES.CONTROL_IDENTITY,
+    source_inheritance: 'explicit-identity-control (0 generalization credit)',
+    intended_families: [],
+    apply(text) {
+      return String(text);
+    },
+  },
+  {
+    id: 'G1_HUSH_CADENCE_SHORTHAND',
+    grade: 1,
+    provenance_class: TRANSFORMATION_PROVENANCE_CLASSES.INHERITED_HUSH_FALLBACK,
+    source_inheritance: 'app/engine/hush-mask-writer.js::writeMaskCandidate',
+    intended_families: ['orthography', 'register', 'punctuation'],
+    apply(text, protectedLiterals = []) {
+      const mask = getMaskById('phase28-transform-to-chatspeak');
+      const strategy = styleStrategiesForMask(mask)[0] || 'chat-shorthand';
+      const out = writeMaskCandidate({ sourceText: text, mask, strategy, protectedLiterals });
+      return out?.text || text;
+    },
+  },
+  {
+    id: 'G2_SYNTAX_CLAUSE_INVERSION',
+    grade: 2,
+    provenance_class: TRANSFORMATION_PROVENANCE_CLASSES.SYNTHETIC_PROXY,
+    source_inheritance: 'v2.1-graded-clause-inversion (preserves propositions & relations while breaking order)',
+    intended_families: ['syntax', 'cadence', 'punctuation'],
+    apply(text) {
+      const sents = String(text).split(/(?<=[.!?])\s+/).filter(Boolean);
+      const inverted = sents.map((s) => {
+        const clean = s.replace(/[.!?]+$/, '').trim();
+        const clauses = clean.split(/;\s+|\s+—\s+/).filter(Boolean);
+        if (clauses.length >= 2) {
+          return `${clauses.reverse().join('. Additionally, ')}.`;
+        }
+        return `${clean}.`;
+      });
+      return inverted.reverse().join(' ');
+    },
+  },
+  {
+    id: 'G3_PARTIAL_ANCHOR_COARSENING',
+    grade: 3,
+    provenance_class: TRANSFORMATION_PROVENANCE_CLASSES.SYNTHETIC_PROXY,
+    source_inheritance: 'v2.1-graded-anchor-coarsening (preserves month/domain/causality, coarsens exact IDs & decimals)',
+    intended_families: ['semantic_temporal_anchors', 'lexical_selection'],
+    apply(text) {
+      return String(text)
+        .replace(/\b(\d{4}-\d{2})-\d{2}\b/g, '$1 (scheduled window)')
+        .replace(/\b\d{2}:\d{2}\b/g, 'late-shift window')
+        .replace(/\b(?:CASE|DOCKET|UNIT|BUOY|FOLIO|SWITCH|WEIR|PLOT|FEEDER|KILN|BELL|LOOM|VAULT|VALVE|PIER|BAY)[-\s]?[A-Z0-9]+\b/gi, 'the designated station')
+        .replace(/\b\d+(?:\.\d+)?\s*(?:%|m|Hz)\b/g, 'above-baseline reading');
+    },
+  },
+  {
+    id: 'G4_SEMANTIC_PARAPHRASE_ANCHOR_STRIP',
+    grade: 4,
+    provenance_class: TRANSFORMATION_PROVENANCE_CLASSES.SYNTHETIC_PROXY,
+    source_inheritance: 'v2.1-graded-semantic-paraphrase-and-anchor-strip (retains readable event meaning while removing literal anchors)',
+    intended_families: ['lexical_selection', 'syntax', 'semantic_temporal_anchors', 'cadence'],
+    apply(text, protectedLiterals = []) {
+      let out = String(text);
+      for (const lit of protectedLiterals) {
+        if (lit && lit.length >= 2) out = out.split(lit).join('the recorded reference');
+      }
+      out = out
+        .replace(/\b\d{4}-\d{2}-\d{2}\b/g, 'during the recent cycle')
+        .replace(/\b\d{2}:\d{2}\b/g, 'late in the shift')
+        .replace(/\b(?:CASE|DOCKET|BUOY|FOLIO|SWITCH|WEIR|PLOT|FEEDER|KILN|BELL|LOOM|VAULT|VALVE|PIER|BAY)[-\s]?\d+[A-Z0-9-]*\b/gi, 'the assigned facility unit')
+        .replace(/\b\d+(?:\.\d+)?%/g, 'a double-digit percentage')
+        .replace(/\b\d+(?:\.\d+)?\s*(?:m|Hz)\b/g, 'a notable physical magnitude');
+      for (const [re, rep] of GRADED_SYNONYM_MAP) {
+        out = out.replace(re, rep);
+      }
+      // Invert clause order for syntactic separation
+      const parts = out.split(/;\s+/).filter(Boolean);
+      return parts.length > 1 ? parts.reverse().join('. ') : out;
+    },
+  },
+  {
+    id: 'G5_FULL_HUSH_DETACHED_PIPELINE',
+    grade: 5,
+    provenance_class: TRANSFORMATION_PROVENANCE_CLASSES.INHERITED_HUSH_FULL_PIPELINE,
+    source_inheritance: 'app/engine/hush-{meaning-plan,payload-map,payload-binding,realization-plan,syntax-recomposer}.js (full 5-stage pipeline)',
+    intended_families: ['syntax', 'cadence', 'discourse', 'lexical_selection'],
+    apply(text, protectedLiterals = []) {
+      const res = runFullHushSyntaxPipeline({
+        sourceText: text,
+        maskId: 'clipboard',
+        family: 'source-detached-brief',
+        protectedLiterals,
+      });
+      return res.output_text;
+    },
+  },
+  {
+    id: 'G6_DESTRUCTIVE_REDACTION_ENDPOINT',
+    grade: 6,
+    provenance_class: TRANSFORMATION_PROVENANCE_CLASSES.DESTRUCTIVE_REFERENCE_ENDPOINT,
+    source_inheritance: 'destructive-reference-endpoint (destroys both literal anchors and propositional prose utility)',
+    intended_families: ['lexical_selection', 'syntax', 'semantic_temporal_anchors'],
+    apply(text, protectedLiterals = []) {
+      let out = String(text);
+      for (const lit of protectedLiterals) out = out.split(lit).join('[ANCHOR]');
+      out = out
+        .replace(/\b\d{4}-\d{2}-\d{2}\b/g, '[DATE]')
+        .replace(/\b\d{2}:\d{2}\b/g, '[TIME]')
+        .replace(/\b[A-Z][a-zA-Z]+[-\s]\d+[A-Z0-9]*\b/g, '[UNIT]')
+        .replace(/\b\d+(?:\.\d+)?\s*(?:%|m|Hz)?\b/g, '[MEAS]');
+      const words = out.split(/\s+/).map((w) => {
+        if (/^\[/.test(w)) return w;
+        const clean = w.replace(/[^a-zA-Z]/g, '');
+        return clean.length >= 6 ? 'facility-event' : w;
+      });
+      return `Operational notice: ${words.join(' ')}`;
+    },
+  },
+]);
+
+/**
+ * Mandatory Transformation-Effect Audit (Section VIII / DEF-02).
+ * Refuses nontrivial perturbation generalization credit to any operator that acts
+ * as an effective identity no-op on the tested corpus or is an explicit identity control.
+ */
+export function auditTransformationEffect(operator, corpus, { displacementThreshold = 0.05 } = {}) {
+  const rows = corpus.map((item) => {
+    const transformed = operator.apply(item.text, item.protectedLiterals || []);
+    const disp = measureFinitePerturbationDisplacement({
+      sourceText: item.text,
+      transformedText: transformed,
+      perturbationId: operator.id,
+      intendedFamilies: operator.intended_families || [],
+      protectedLiterals: item.protectedLiterals || [],
+      displacementThreshold,
+    });
+    return {
+      source_id: item.id,
+      text_changed: disp.text_changed,
+      displacement_verified: disp.displacement_verified,
+      l2: disp.norms.l2,
+      source_residue_risk: disp.source_residue_risk,
+      source_residue_status: disp.source_residue_status,
+    };
+  });
+  const n = Math.max(rows.length, 1);
+  const textChangedRate = round6(rows.filter((r) => r.text_changed).length / n);
+  const displacementVerifiedRate = round6(rows.filter((r) => r.displacement_verified).length / n);
+  const meanL2 = round6(rows.reduce((s, r) => s + r.l2, 0) / n);
+  const meanResidueRisk = round6(rows.reduce((s, r) => s + r.source_residue_risk, 0) / n);
+  const isEffectiveNoop = textChangedRate === 0 || meanL2 < 1e-6;
+  const isIdentityControl = operator.provenance_class === TRANSFORMATION_PROVENANCE_CLASSES.CONTROL_IDENTITY;
+
+  return deepFreeze({
+    schema: `${RECONSTRUCTION_LAB_SCHEMA_PREFIX}.transformation-effect-audit/v1`,
+    operator_id: operator.id,
+    provenance_class: operator.provenance_class || 'UNDECLARED',
+    corpus_size: rows.length,
+    text_changed_rate: textChangedRate,
+    displacement_verified_rate: displacementVerifiedRate,
+    mean_l2_displacement: meanL2,
+    mean_source_residue_risk: meanResidueRisk,
+    is_effective_identity_noop: isEffectiveNoop,
+    admissible_as_explicit_identity_control: isIdentityControl,
+    admissible_for_nontrivial_generalization_credit: !isEffectiveNoop && !isIdentityControl && textChangedRate >= 0.5,
+    audit_verdict: isIdentityControl
+      ? 'EXPLICIT_IDENTITY_CONTROL_ZERO_GENERALIZATION_CREDIT'
+      : (isEffectiveNoop
+        ? 'REJECTED_EFFECTIVE_NOOP_ZERO_GENERALIZATION_CREDIT'
+        : (displacementVerifiedRate >= 0.5 ? 'NONTRIVIAL_TRANSFORMATION_VERIFIED' : 'WEAK_DISPLACEMENT_LIMITED_EFFECT')),
+    per_item: rows,
+  });
+}
+
+const INDEPENDENT_CONCEPT_GROUPS = [
+  { id: 'PRESSURE_OR_FLOW_DROP', re: /\b(?:pressure|hydraulic\s+head|flow|level|volume|depth)\b.*\b(?:dropped|declined|fell|subsided|reduced)\b|\b(?:dropped|declined|fell|subsided)\b.*\b(?:pressure|hydraulic|flow|level)\b/i },
+  { id: 'HALT_OR_HOLD_ACTION', re: /\b(?:halt(?:ed)?|suspend(?:ed)?|hold|held|do\s+not|didn't|deferred|isolated|separated|quarantine|isolation|paused)\b/i },
+  { id: 'PHYSICAL_DAMAGE_OR_FAULT', re: /\b(?:jammed|obstructed|locked|seized|cracked|fractur(?:ed|e)|fissure|torn|split|snapped|tripped|interrupted|blistering|malfunction|vibration|tremor|shudder)\b/i },
+  { id: 'HYDRO_OR_SURGE_EVENT', re: /\b(?:surge|elevation|runoff|turbidity|tide|tidal|discharge(?:d)?|released|flood|sluice|channel\s+gate)\b/i },
+  { id: 'CHEMICAL_OR_ENV_THRESHOLD', re: /\b(?:pH|alkaline|humidity|moisture|lime|soil|substrate|regrowth|recovery|silica|threshold)\b/i },
+  { id: 'OBSERVATION_OR_AUDIT', re: /\b(?:witness(?:es)?|observer(?:s)?|inspector(?:s)?|technician(?:s)?|conservator(?:s)?|pilot(?:s)?|verified|confirmed|audited|reviewed|logged|recorded|measured)\b/i },
+  { id: 'NEGATION_OR_PROHIBITION', re: /\b(?:not|never|no\s+|zero|missing|absent|without|didn't|don't|cannot|refuses?)\b/i },
+];
+
+/**
+ * Independent Multi-Axis Transformation Utility Evaluator (Section VIII).
+ * Evaluates utility preserved in Y WITHOUT relying on solver lexical stem Jaccard:
+ *   1. operational_identifier_preservation (exact structured IDs/dates)
+ *   2. propositional_concept_preservation (semantic concept groups surviving paraphrase!)
+ *   3. negation_polarity_preservation (whether prohibition/negation polarity survived)
+ *   4. human_actionability_readability (non-garbled prose free of destructive placeholders)
+ */
+export function evaluateIndependentTransformationUtility(sourceItem, transformedText) {
+  const src = String(sourceItem?.text ?? '');
+  const out = String(transformedText ?? '');
+  const lits = Array.isArray(sourceItem?.protectedLiterals) ? sourceItem.protectedLiterals : [];
+
+  // 1. Operational identifiers (exact literal retention)
+  const opIdRetention = lits.length > 0
+    ? lits.filter((lit) => out.toLowerCase().includes(String(lit).toLowerCase())).length / lits.length
+    : 1;
+
+  // 2. Semantic propositional concepts (concept-pattern recall independent of verbatim stems!)
+  const srcConcepts = INDEPENDENT_CONCEPT_GROUPS.filter((g) => g.re.test(src)).map((g) => g.id);
+  const outConcepts = new Set(INDEPENDENT_CONCEPT_GROUPS.filter((g) => g.re.test(out)).map((g) => g.id));
+  const conceptRecall = srcConcepts.length > 0
+    ? srcConcepts.filter((id) => outConcepts.has(id)).length / srcConcepts.length
+    : 1;
+
+  // 3. Polarity / negation preservation
+  const negRe = /\b(?:not|never|no\s+|zero|missing|absent|without|didn't|don't|cannot)\b/i;
+  const srcHasNeg = negRe.test(src);
+  const outHasNeg = negRe.test(out);
+  const polarityPreserved = srcHasNeg === outHasNeg ? 1 : 0;
+
+  // 4. Human actionability / readability (penalize destructive placeholders & boilerplate-only stubs)
+  const tokens = out.split(/\s+/).filter(Boolean);
+  const placeholderHits = (out.match(/\[(?:ANCHOR|DATE|TIME|UNIT|MEAS|REDACTED)\]|facility-event/gi) || []).length;
+  const placeholderRatio = tokens.length > 0 ? placeholderHits / tokens.length : 1;
+  const isGenericHushStub = /^Start with the anchor:.*keep the claim narrow/i.test(out);
+  const actionability = isGenericHushStub
+    ? 0.25
+    : clamp01(1 - 2.0 * placeholderRatio);
+
+  return deepFreeze({
+    schema: `${RECONSTRUCTION_LAB_SCHEMA_PREFIX}.independent-utility-profile/v1`,
+    operational_identifier_preservation: round6(opIdRetention),
+    propositional_concept_preservation: round6(conceptRecall),
+    polarity_preservation: polarityPreserved,
+    human_actionability_readability: round6(actionability),
+    source_concepts_detected: srcConcepts,
+    surviving_concepts: srcConcepts.filter((id) => outConcepts.has(id)),
+    is_destructive_or_stub: actionability < 0.4 || (placeholderHits >= 3 && placeholderRatio >= 0.25),
+  });
+}
+
