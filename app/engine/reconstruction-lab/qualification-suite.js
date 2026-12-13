@@ -20,6 +20,7 @@ import {
   createExperimentalCustodySession,
   runIsolationLeakageAudit,
   verifyNonRetroactiveLedger,
+  buildDualDigestEnvelope,
   deepFreeze,
   sha256Hex,
 } from './types-and-custody.js';
@@ -624,11 +625,16 @@ export async function runFullQualificationSuite({ seed = 6132026 } = {}) {
   const gates = [gateA, gateB, gateC, gateD, gateE, gateF, gateG, gateH];
   const allGatesPassed = gates.every((g) => g.passed);
 
-  const reportBody = {
+  const elapsedMs = Date.now() - tStart;
+  const dromologicalCurveScientific = {
+    ...dromologicalCurve,
+    points: dromologicalCurve.points.map(({ elapsed_ms: _omitWallClock, ...rest }) => rest),
+  };
+
+  const scientificContent = {
     schema: `${RECONSTRUCTION_LAB_SCHEMA_PREFIX}.qualification-suite-report/v2`,
     lab_version: RECONSTRUCTION_LAB_VERSION,
     seed,
-    elapsed_ms: Date.now() - tStart,
     preregistered_thresholds: thresholds,
     software_ci_vs_scientific_qualification_notice: 'Passing local deterministic qualification gates verifies controlled synthetic/fixture competence ONLY; it does NOT establish open-world authorship proof, external-origin exteriority, Golden Egg acquisition, or universal defensive immunity.',
     scientific_qualification_status: {
@@ -642,13 +648,37 @@ export async function runFullQualificationSuite({ seed = 6132026 } = {}) {
     gates,
     failed_experiments_recorded: failedExperiments,
     documented_counterexamples: documentedCounterexamples,
-    dromological_curve: dromologicalCurve,
+    dromological_curve_scientific: dromologicalCurveScientific,
     western_horizon_lock: WESTERN_HORIZON_CONSTITUTION,
   };
-  const digest = await sha256Hex(reportBody);
 
-  return deepFreeze({
-    ...reportBody,
-    report_sha256: digest,
+  const executionMetadata = {
+    elapsed_ms: elapsedMs,
+    dromological_curve_timings_ms: dromologicalCurve.points.map((pt) => ({
+      observation_budget_k: pt.observation_budget_k,
+      elapsed_ms: pt.elapsed_ms,
+    })),
+    executed_at_utc: new Date().toISOString(),
+  };
+
+  const dualDigest = await buildDualDigestEnvelope({
+    specificationVersion: `${RECONSTRUCTION_LAB_SCHEMA_PREFIX}.qualification-suite-report/v2`,
+    implementationVersion: RECONSTRUCTION_LAB_VERSION,
+    scientificContent,
+    executionMetadata,
   });
+
+  const reportBody = {
+    ...scientificContent,
+    elapsed_ms: elapsedMs,
+    dromological_curve: dromologicalCurve,
+    execution_metadata: executionMetadata,
+    canonical_scientific_sha256: dualDigest.canonical_scientific_sha256,
+    execution_receipt_sha256: dualDigest.execution_receipt_sha256,
+    digest_scope_contract: dualDigest.digest_scope_contract,
+    dual_digest_envelope: dualDigest,
+    report_sha256: dualDigest.execution_receipt_sha256,
+  };
+
+  return deepFreeze(reportBody);
 }

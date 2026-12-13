@@ -79,7 +79,9 @@ async function main() {
     console.log('TD613 · WILD FIELD · RECONSTRUCTION LABORATORY V2 QUALIFICATION');
     console.log('====================================================================');
     console.log(`Branch: ${git.branch} | Commit: ${git.commit} | Node: ${process.version}`);
-    console.log(`Seed: ${args.seed} | Elapsed: ${report.elapsed_ms} ms | Report SHA-256: ${report.report_sha256}`);
+    console.log(`Seed: ${args.seed} | Elapsed: ${report.elapsed_ms} ms`);
+    console.log(`Canonical Scientific SHA-256: ${report.canonical_scientific_sha256}`);
+    console.log(`Execution Receipt SHA-256:    ${report.execution_receipt_sha256}`);
     console.log(`Controlled Gates: ${report.scientific_qualification_status.gates_passed_count}/${report.scientific_qualification_status.gates_total_count} (${report.scientific_qualification_status.overall_controlled_gates_passed ? 'ALL CONTROLLED GATES PASSED' : 'FAILURES RECORDED'})`);
     console.log(`Open-World Empirical Status: ${report.scientific_qualification_status.open_world_empirical_status}`);
     console.log(`Western Horizon Golden Egg:  ${report.scientific_qualification_status.western_horizon_status}`);

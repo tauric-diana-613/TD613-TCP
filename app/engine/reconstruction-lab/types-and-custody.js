@@ -19,8 +19,26 @@ import {
   auditTemporalLedgerNonRetroactivity,
 } from '../dollhouse-temporal-custodian.js';
 
-export const RECONSTRUCTION_LAB_VERSION = '2.0.0-wild-field';
+export const HISTORICAL_V2_VERSION = '2.0.0-wild-field';
+export const RECONSTRUCTION_LAB_VERSION = '2.1.0-wild-field';
 export const RECONSTRUCTION_LAB_SCHEMA_PREFIX = 'td613.wild-field.reconstruction-lab';
+
+/**
+ * Explicit 9-class reconstruction operation taxonomy (V2.1 Section V).
+ * Every solver receipt MUST declare which operation actually occurred so
+ * closed-candidate matching is never represented as open-candidate reconstruction.
+ */
+export const OPERATION_CLASSES = Object.freeze({
+  RETRIEVAL: 'RETRIEVAL',
+  CLOSED_CANDIDATE_IDENTIFICATION: 'CLOSED_CANDIDATE_IDENTIFICATION',
+  OBSERVATION_LEVEL_EXTRACTION: 'OBSERVATION_LEVEL_EXTRACTION',
+  PARAMETER_INVERSION: 'PARAMETER_INVERSION',
+  STRUCTURAL_INFERENCE: 'STRUCTURAL_INFERENCE',
+  SEMANTIC_PROPERTY_RECONSTRUCTION: 'SEMANTIC_PROPERTY_RECONSTRUCTION',
+  GENERATIVE_APPROXIMATION: 'GENERATIVE_APPROXIMATION',
+  NON_IDENTIFIABILITY: 'NON_IDENTIFIABILITY',
+  APPROPRIATE_ABSTENTION: 'APPROPRIATE_ABSTENTION',
+});
 
 export const OBSERVATION_STATES = Object.freeze({
   OBSERVED: 'OBSERVED',
@@ -894,3 +912,225 @@ export async function runIsolationLeakageAudit() {
     checks,
   });
 }
+
+// ============================================================================
+// V2.1 RESTITUTION: DUAL-DIGEST CONTRACT (DEF-01), AUTHENTICATED PARTICIPANT
+// SIGNATURES, AND EXPLICIT TRUST-BOUNDARY ASSESSMENT (DEF-10)
+// ============================================================================
+
+/**
+ * Dual-Digest Receipt Envelope (Section IV / DEF-01 repair):
+ * Strictly separates:
+ *  1. `canonical_scientific_sha256` — deterministic digest over exact experiment
+ *     specification, implementation revision tag, and reproducible scientific content
+ *     (ZERO wall-clock timestamps or elapsed_ms timings).
+ *  2. `execution_receipt_sha256` — complete execution digest binding the canonical
+ *     scientific digest together with wall-clock elapsed_ms, dromological timings,
+ *     runtime version, and execution provenance (preserving Time as evidence).
+ */
+export async function buildDualDigestEnvelope({
+  specificationVersion,
+  implementationVersion = RECONSTRUCTION_LAB_VERSION,
+  scientificContent,
+  executionMetadata = {},
+}) {
+  if (!specificationVersion || typeof specificationVersion !== 'string') {
+    throw new Error('DUAL_DIGEST_SPECIFICATION_VERSION_REQUIRED');
+  }
+  const canonicalPayload = {
+    digest_scope: 'CANONICAL_SCIENTIFIC_CONTENT_ONLY',
+    specification_version: specificationVersion,
+    implementation_version: implementationVersion,
+    scientific_content: scientificContent,
+  };
+  const canonicalScientificSha256 = await sha256Hex(canonicalPayload);
+
+  const executionPayload = {
+    digest_scope: 'COMPLETE_EXECUTION_RECEIPT_WITH_TEMPORAL_EVIDENCE',
+    canonical_scientific_sha256: canonicalScientificSha256,
+    specification_version: specificationVersion,
+    implementation_version: implementationVersion,
+    execution_metadata: executionMetadata,
+  };
+  const executionReceiptSha256 = await sha256Hex(executionPayload);
+
+  return deepFreeze({
+    schema: `${RECONSTRUCTION_LAB_SCHEMA_PREFIX}.dual-digest-envelope/v1`,
+    specification_version: specificationVersion,
+    implementation_version: implementationVersion,
+    canonical_scientific_sha256: canonicalScientificSha256,
+    execution_receipt_sha256: executionReceiptSha256,
+    digest_scope_contract: {
+      canonical_scientific_sha256_excludes_wall_clock: true,
+      execution_receipt_sha256_preserves_temporal_evidence: true,
+      temporal_measurements_preserved_not_erased: true,
+    },
+    scientific_content: scientificContent,
+    execution_metadata: executionMetadata,
+  });
+}
+
+/**
+ * Independently verify both digest surfaces of a Dual-Digest Envelope.
+ */
+export async function verifyDualDigestEnvelope(envelope) {
+  const errors = [];
+  if (!envelope || envelope.schema !== `${RECONSTRUCTION_LAB_SCHEMA_PREFIX}.dual-digest-envelope/v1`) {
+    return deepFreeze({ valid: false, canonical_valid: false, execution_valid: false, errors: ['INVALID_DUAL_DIGEST_SCHEMA'] });
+  }
+  const expectedCanonical = await sha256Hex({
+    digest_scope: 'CANONICAL_SCIENTIFIC_CONTENT_ONLY',
+    specification_version: envelope.specification_version,
+    implementation_version: envelope.implementation_version,
+    scientific_content: envelope.scientific_content,
+  });
+  const canonicalValid = expectedCanonical === envelope.canonical_scientific_sha256;
+  if (!canonicalValid) errors.push('CANONICAL_SCIENTIFIC_SHA256_MISMATCH');
+
+  const expectedExecution = await sha256Hex({
+    digest_scope: 'COMPLETE_EXECUTION_RECEIPT_WITH_TEMPORAL_EVIDENCE',
+    canonical_scientific_sha256: envelope.canonical_scientific_sha256,
+    specification_version: envelope.specification_version,
+    implementation_version: envelope.implementation_version,
+    execution_metadata: envelope.execution_metadata,
+  });
+  const executionValid = expectedExecution === envelope.execution_receipt_sha256;
+  if (!executionValid) errors.push('EXECUTION_RECEIPT_SHA256_MISMATCH');
+
+  return deepFreeze({
+    valid: canonicalValid && executionValid,
+    canonical_valid: canonicalValid,
+    execution_valid: executionValid,
+    recomputed_canonical_sha256: expectedCanonical,
+    recomputed_execution_sha256: expectedExecution,
+    errors,
+  });
+}
+
+function bytesToBase64(bytes) {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 1) bin += String.fromCharCode(bytes[i]);
+  return globalThis.btoa(bin);
+}
+
+function base64ToBytes(b64) {
+  const bin = globalThis.atob(String(b64));
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+/**
+ * Generate a pure-WebCrypto ECDSA P-256 participant keypair (JWK export) for
+ * authenticated Salon commitments (Section III). Private key stays strictly
+ * local with the participant; public key is shared for verification.
+ */
+export async function createAuthenticatedParticipantIdentity(participantId) {
+  if (!participantId || typeof participantId !== 'string') {
+    throw new Error('PARTICIPANT_ID_REQUIRED');
+  }
+  const subtle = globalThis.crypto?.subtle;
+  if (!subtle) throw new Error('WEBCRYPTO_SUBTLE_UNAVAILABLE');
+  const kp = await subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+  const publicKeyJwk = await subtle.exportKey('jwk', kp.publicKey);
+  const privateKeyJwk = await subtle.exportKey('jwk', kp.privateKey);
+  const keyFingerprint = (await sha256Hex({ crv: publicKeyJwk.crv, x: publicKeyJwk.x, y: publicKeyJwk.y })).slice(0, 16);
+  return {
+    publicIdentity: deepFreeze({
+      schema: `${RECONSTRUCTION_LAB_SCHEMA_PREFIX}.participant-public-identity/v1`,
+      participant_id: participantId,
+      algorithm: 'ECDSA-P256-SHA256',
+      key_fingerprint: keyFingerprint,
+      public_key_jwk: publicKeyJwk,
+    }),
+    privateKeyLocalOnly: deepFreeze({
+      participant_id: participantId,
+      key_fingerprint: keyFingerprint,
+      private_key_jwk: privateKeyJwk,
+      confidentiality_warning: 'KEEP_STRICTLY_LOCAL_NEVER_EMBED_IN_PORTABLE_PACKETS',
+    }),
+  };
+}
+
+/**
+ * Sign a canonical JSON payload with an ECDSA P-256 private JWK under an explicit domain.
+ */
+export async function signCanonicalPayload({ privateKeyJwk, participantId, domain, payload }) {
+  const subtle = globalThis.crypto?.subtle;
+  if (!subtle) throw new Error('WEBCRYPTO_SUBTLE_UNAVAILABLE');
+  const key = await subtle.importKey('jwk', privateKeyJwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  const message = `${domain}|signer=${participantId}|payload=${canonicalizeLabJson(payload)}`;
+  const sigBuf = await subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(message));
+  const payloadDigest = await sha256Hex(payload);
+  return deepFreeze({
+    schema: `${RECONSTRUCTION_LAB_SCHEMA_PREFIX}.authenticated-signature/v1`,
+    algorithm: 'ECDSA-P256-SHA256',
+    domain,
+    signer_id: participantId,
+    payload_sha256: payloadDigest,
+    signature_b64: bytesToBase64(new Uint8Array(sigBuf)),
+  });
+}
+
+/**
+ * Verify an ECDSA P-256 signature against a declared public key JWK and payload.
+ */
+export async function verifyCanonicalSignature({ publicKeyJwk, signatureEnvelope, payload }) {
+  try {
+    if (!publicKeyJwk || !signatureEnvelope || signatureEnvelope.algorithm !== 'ECDSA-P256-SHA256') {
+      return deepFreeze({ valid: false, reason: 'INVALID_SIGNATURE_ENVELOPE' });
+    }
+    const subtle = globalThis.crypto?.subtle;
+    if (!subtle) throw new Error('WEBCRYPTO_SUBTLE_UNAVAILABLE');
+    const key = await subtle.importKey('jwk', publicKeyJwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+    const message = `${signatureEnvelope.domain}|signer=${signatureEnvelope.signer_id}|payload=${canonicalizeLabJson(payload)}`;
+    const ok = await subtle.verify(
+      { name: 'ECDSA', hash: 'SHA-256' },
+      key,
+      base64ToBytes(signatureEnvelope.signature_b64),
+      new TextEncoder().encode(message),
+    );
+    const payloadDigest = await sha256Hex(payload);
+    const digestMatches = payloadDigest === signatureEnvelope.payload_sha256;
+    return deepFreeze({
+      valid: Boolean(ok && digestMatches),
+      reason: ok && digestMatches ? 'SIGNATURE_VERIFIED' : 'SIGNATURE_OR_DIGEST_MISMATCH',
+      signer_id: signatureEnvelope.signer_id,
+    });
+  } catch (err) {
+    return deepFreeze({ valid: false, reason: `SIGNATURE_VERIFICATION_ERROR:${err.message}` });
+  }
+}
+
+/**
+ * Explicit Trust-Boundary Assessment (V2.1 Section III / DEF-10):
+ * Documents honestly what WeakMap isolation provides vs what requires OS-process
+ * or cross-party offline cryptographic custody.
+ */
+export const TRUST_BOUNDARY_ASSESSMENT = deepFreeze({
+  schema: `${RECONSTRUCTION_LAB_SCHEMA_PREFIX}.trust-boundary-assessment/v1`,
+  levels: [
+    {
+      level: 'L1_IN_PROCESS_WEAKMAP',
+      mechanism: 'Module-private WeakMap vault inside createExperimentalCustodySession()',
+      sufficient_for: 'Preventing accidental API-surface leakage, premature reveal bugs, and caller key-enumeration inside honest single-process unit tests.',
+      insufficient_for: 'Adversarial or unrestricted operators sharing the same Node/browser process (debugger, heap inspection, shared globals, or source access to inline fixtures).',
+      verdict: 'APPLICATION_LEVEL_ABSTRACTION_ONLY',
+    },
+    {
+      level: 'L2_OS_SUBPROCESS_ISOLATION',
+      mechanism: 'Child process worker (scripts/run-reconstruction-lab-isolated-operator.mjs) receiving ONLY canonical portable observation JSON over stdin with scrubbed environment and zero access to ground-truth files or salts.',
+      sufficient_for: 'Automated local qualification where the reconstruction operator process cannot read custodian vaults or concealed answer keys in parent memory.',
+      insufficient_for: 'Preventing a human operator who controls the host machine from reading local custodian files, or authenticating external wall-clock chronology.',
+      verdict: 'STRONG_LOCAL_AUTOMATED_BOUNDARY',
+    },
+    {
+      level: 'L3_CROSS_PARTY_OFFLINE_CUSTODY',
+      mechanism: 'Independent human Custodian (Tawanna / O\'Malley / Atilla) retains 256-bit salts + ground truth strictly offline; exchanges salted commitments + ECDSA P-256 signatures + optional external witness anchors (e.g. Git commit / RFC-3161 / third-party log) prior to revelation.',
+      sufficient_for: 'Genuine blind scientific qualification across independent participants and apparatuses.',
+      insufficient_for: 'External physical origin proof (Western Horizon exteriority remains I(Omega; f(A)|A) = 0 without exogenous witness).',
+      verdict: 'REQUIRED_FOR_BLIND_SCIENTIFIC_QUALIFICATION',
+    },
+  ],
+  internal_hash_non_equivalence_law: 'Internal SHA-256 digests and packet state strings establish byte consistency only; they do NOT establish external historical chronology or participant identity without independently witnessed timestamps and authenticated keys.',
+});
