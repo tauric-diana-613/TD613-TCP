@@ -202,7 +202,7 @@ h3 {
   color: var(--muted);
 }
 
-textarea, select {
+textarea, select, input[type="text"], input[type="file"] {
   background: var(--panel);
   color: var(--text);
   border: 1px solid var(--border);
@@ -210,6 +210,31 @@ textarea, select {
   padding: 0.55rem 0.7rem;
   font-family: var(--mono);
   font-size: 0.84rem;
+  max-width: 100%;
+}
+
+.verifier-card {
+  margin-bottom: 1rem;
+}
+
+.verifier-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 0.75rem;
+}
+
+.verifier-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.85rem;
+  color: var(--text);
 }
 
 .inline-controls {
@@ -248,6 +273,11 @@ pre {
   font-family: var(--mono);
   font-size: 0.78rem;
   color: #cdd9e5;
+  max-width: 100%;
+}
+
+.notice, .card {
+  overflow-wrap: anywhere;
 }
 
 .evidence-list {
@@ -274,4 +304,5 @@ pre {
   .lab-main { padding: 0.85rem; }
   h1 { font-size: 1.12rem; }
   table { display: block; overflow-x: auto; }
+  .card-grid { grid-template-columns: 1fr; }
 }
