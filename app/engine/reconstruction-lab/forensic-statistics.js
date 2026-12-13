@@ -208,10 +208,132 @@ export function evaluateProbabilisticForecasts(forecasts, { bins = 5, logFloor =
   });
 }
 
+// Exact log-factorial table cache for pure-JS exact binomial CDF & Clopper-Pearson / McNemar
+const LOG_FACT_CACHE = [0];
+function logFactorial(n) {
+  while (LOG_FACT_CACHE.length <= n) {
+    const next = LOG_FACT_CACHE.length;
+    LOG_FACT_CACHE.push(LOG_FACT_CACHE[next - 1] + Math.log(next));
+  }
+  return LOG_FACT_CACHE[n];
+}
+
+function binomialPmf(k, n, p) {
+  if (k < 0 || k > n) return 0;
+  if (p <= 0) return k === 0 ? 1 : 0;
+  if (p >= 1) return k === n ? 1 : 0;
+  const logC = logFactorial(n) - logFactorial(k) - logFactorial(n - k);
+  return Math.exp(logC + k * Math.log(p) + (n - k) * Math.log(1 - p));
+}
+
+function binomialLowerTail(k, n, p) {
+  let sum = 0;
+  for (let i = 0; i <= k; i += 1) sum += binomialPmf(i, n, p);
+  return sum;
+}
+
+function binomialUpperTail(k, n, p) {
+  let sum = 0;
+  for (let i = k; i <= n; i += 1) sum += binomialPmf(i, n, p);
+  return sum;
+}
+
 /**
- * Cluster-Aware Bootstrap Confidence Interval (Section XVI):
+ * Exact Clopper-Pearson Finite-Sample Binomial Confidence Interval (DEF-11 / Section IX).
+ * Solves exact binomial tail equations via bisection — never degenerates to [1, 1] at k=n
+ * or [0, 0] at k=0!
+ */
+export function clopperPearsonInterval(successes, n, alpha = 0.05) {
+  if (!Number.isInteger(n) || n < 1 || !Number.isInteger(successes) || successes < 0 || successes > n) {
+    return deepFreeze({
+      method: 'EXACT_CLOPPER_PEARSON',
+      successes,
+      n,
+      alpha,
+      estimate: null,
+      lower: 0,
+      upper: 1,
+      one_sided_lower: 0,
+      one_sided_upper: 1,
+    });
+  }
+  const halfAlpha = alpha / 2;
+  const solveLower = (targetTail) => {
+    if (successes === 0) return 0;
+    if (successes === n) return Math.pow(targetTail, 1 / n);
+    let lo = 0;
+    let hi = successes / n;
+    for (let iter = 0; iter < 80; iter += 1) {
+      const mid = (lo + hi) / 2;
+      if (binomialUpperTail(successes, n, mid) > targetTail) hi = mid;
+      else lo = mid;
+    }
+    return (lo + hi) / 2;
+  };
+  const solveUpper = (targetTail) => {
+    if (successes === n) return 1;
+    if (successes === 0) return 1 - Math.pow(targetTail, 1 / n);
+    let lo = successes / n;
+    let hi = 1;
+    for (let iter = 0; iter < 80; iter += 1) {
+      const mid = (lo + hi) / 2;
+      if (binomialLowerTail(successes, n, mid) > targetTail) lo = mid;
+      else hi = mid;
+    }
+    return (lo + hi) / 2;
+  };
+
+  return deepFreeze({
+    method: 'EXACT_CLOPPER_PEARSON',
+    successes,
+    n,
+    alpha,
+    confidence_level: round6(1 - alpha),
+    estimate: round6(successes / n),
+    lower: round6(solveLower(halfAlpha)),
+    upper: round6(solveUpper(halfAlpha)),
+    one_sided_lower: round6(solveLower(alpha)),
+    one_sided_upper: round6(solveUpper(alpha)),
+  });
+}
+
+/**
+ * Exact Two-Sided Paired McNemar Binomial Test on discordant pairs (b, c) (DEF-11 / Section IX).
+ * b = method A right & method B wrong; c = method A wrong & method B right.
+ */
+export function exactMcNemarTest(b, c) {
+  const nDiscordant = b + c;
+  if (nDiscordant === 0) {
+    return deepFreeze({
+      method: 'EXACT_MCNEMAR_BINOMIAL',
+      discordant_a_only: b,
+      discordant_b_only: c,
+      total_discordant: 0,
+      two_sided_p_value: 1.0,
+      significant_at_0_05: false,
+      note: 'Zero discordant pairs; paired difference is indistinguishable from zero.',
+    });
+  }
+  const m = Math.min(b, c);
+  const oneTail = binomialLowerTail(m, nDiscordant, 0.5);
+  const pVal = Math.min(1, 2 * oneTail);
+  return deepFreeze({
+    method: 'EXACT_MCNEMAR_BINOMIAL',
+    discordant_a_only: b,
+    discordant_b_only: c,
+    total_discordant: nDiscordant,
+    two_sided_p_value: round6(pVal),
+    significant_at_0_05: pVal <= 0.05,
+    note: `Exact two-sided binomial McNemar on ${nDiscordant} discordant cluster pairs (${b} vs ${c}).`,
+  });
+}
+
+/**
+ * Cluster-Aware Bootstrap Confidence Interval (Section XVI + V2.1 DEF-11 restitution):
  * Resamples SOURCE CLUSTERS (not repeated variants!) so repeated variants of one
  * source artifact NEVER falsely shrink confidence intervals.
+ * Explicitly detects degenerate zero-variance bootstrap intervals (e.g. [1, 1] at 100%)
+ * and pairs them with exact finite-sample Clopper-Pearson & Wilson bounds!
  *
  * @param {Array<{ clusterId: string, value: number }>} observations
  */
@@ -232,6 +354,7 @@ export function clusterAwareBootstrapCI(observations, { resamples = 1000, alpha 
   });
 
   const pointEstimate = clusterMeans.reduce((a, b) => a + b, 0) / clusterMeans.length;
+  const allClusterMeansIdentical = clusterMeans.every((m) => Math.abs(m - clusterMeans[0]) < 1e-12);
   const rng = createSeededRng(seed);
   const bootMeans = [];
   const k = clusterMeans.length;
@@ -247,6 +370,14 @@ export function clusterAwareBootstrapCI(observations, { resamples = 1000, alpha 
   const loIdx = Math.max(0, Math.floor((alpha / 2) * resamples));
   const hiIdx = Math.min(resamples - 1, Math.floor((1 - alpha / 2) * resamples));
 
+  const allBinaryClusters = clusterMeans.every((m) => m === 0 || m === 1);
+  const exactClusterCP = allBinaryClusters
+    ? clopperPearsonInterval(clusterMeans.filter((m) => m === 1).length, k, alpha)
+    : null;
+  const clusterWilson = (pointEstimate >= 0 && pointEstimate <= 1)
+    ? wilsonScoreInterval(Math.round(pointEstimate * k), k)
+    : null;
+
   return deepFreeze({
     schema: `${RECONSTRUCTION_LAB_SCHEMA_PREFIX}.cluster-bootstrap-ci/v1`,
     raw_observation_count: observations.length,
@@ -256,8 +387,64 @@ export function clusterAwareBootstrapCI(observations, { resamples = 1000, alpha 
     confidence_level: round6(1 - alpha),
     ci_lower: round6(bootMeans[loIdx]),
     ci_upper: round6(bootMeans[hiIdx]),
+    degenerate_bootstrap_warning: allClusterMeansIdentical,
+    degenerate_bootstrap_note: allClusterMeansIdentical
+      ? `All K=${k} cluster means are identical (${round6(pointEstimate)}); percentile bootstrap collapses to a point interval and CANNOT be interpreted as zero finite-sample uncertainty. Consult exact_cluster_clopper_pearson / cluster_wilson_ci.`
+      : null,
+    exact_cluster_clopper_pearson: exactClusterCP,
+    cluster_wilson_ci: clusterWilson,
     resamples,
     seed,
+  });
+}
+
+/**
+ * Hierarchical Ancestry & Design-Effect Accounting (Section IX / DEF-11).
+ * Distinguishes source clusters, transformation variants, contributors, and templates.
+ * Treats Kish's design effect DEFF = 1 + (m - 1) * rho strictly as a planning heuristic,
+ * never as a substitute for justified independence assumptions.
+ */
+export function buildHierarchicalAncestryAudit(trials, { assumedIntraClusterRho = 0.5 } = {}) {
+  const rows = Array.isArray(trials) ? trials : [];
+  const sourceClusters = new Set();
+  const variants = new Set();
+  const contributors = new Set();
+  const templates = new Set();
+  const perClusterCounts = new Map();
+
+  for (const t of rows) {
+    const sc = String(t.source_cluster_id || t.clusterId || 'UNSPECIFIED_SOURCE');
+    sourceClusters.add(sc);
+    perClusterCounts.set(sc, (perClusterCounts.get(sc) || 0) + 1);
+    if (t.variant_id) variants.add(String(t.variant_id));
+    if (t.contributor_id) contributors.add(String(t.contributor_id));
+    if (t.template_id) templates.add(String(t.template_id));
+  }
+
+  const rawN = rows.length;
+  const kSources = sourceClusters.size;
+  const meanClusterSize = kSources > 0 ? rawN / kSources : 0;
+  const deffHeuristic = meanClusterSize > 1 ? 1 + (meanClusterSize - 1) * assumedIntraClusterRho : 1;
+  const heuristicNEff = deffHeuristic > 0 ? rawN / deffHeuristic : 0;
+
+  return deepFreeze({
+    schema: `${RECONSTRUCTION_LAB_SCHEMA_PREFIX}.hierarchical-ancestry-audit/v1`,
+    raw_trial_count: rawN,
+    distinct_source_clusters: kSources,
+    distinct_transformation_variants: variants.size,
+    distinct_contributors: contributors.size,
+    distinct_templates: templates.size,
+    mean_trials_per_source_cluster: round6(meanClusterSize),
+    repeated_descendants_not_independent_enforced: true,
+    planning_heuristic_only: {
+      assumed_icc_rho: assumedIntraClusterRho,
+      kish_design_effect_deff: round6(deffHeuristic),
+      heuristic_effective_sample_size: round6(heuristicNEff),
+      disclaimer: 'DEFF = 1 + (m - 1)*rho is a planning heuristic ONLY, NOT an inferential proof of independence across shared contributors or templates.',
+    },
+    super_cluster_warning: (contributors.size > 0 && contributors.size <= 2) || (templates.size > 0 && templates.size <= 2)
+      ? `Low contributor (${contributors.size}) or template (${templates.size}) diversity creates super-clustering beyond source_cluster_id; external multi-contributor Salon challenges are required.`
+      : null,
   });
 }
 

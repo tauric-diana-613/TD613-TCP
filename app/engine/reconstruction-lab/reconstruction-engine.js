@@ -26,6 +26,7 @@ import {
   OPERATION_CLASSES,
   CLAIM_LADDER_RUNGS,
   WESTERN_HORIZON_CONSTITUTION,
+  scanForGroundTruthLeakage,
   canonicalizeLabJson,
   deepFreeze,
   sha256Hex,
@@ -817,78 +818,474 @@ export async function runPriorOnlyBaselineSolver({ candidateIds, targetProperty 
   });
 }
 
+const EGRESS_SECRET_AND_PII_PATTERNS = [
+  { id: 'PRIVATE_KEY_BLOCK', re: /-----BEGIN\s+[A-Z ]*PRIVATE\s+KEY-----/i },
+  { id: 'API_SECRET_TOKEN', re: /\b(?:sk-[A-Za-z0-9]{16,}|ghp_[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{20,}|Bearer\s+[A-Za-z0-9._-]{20,})\b/ },
+  { id: 'EMAIL_ADDRESS_PII', re: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/ },
+  { id: 'SSN_SHAPED_PII', re: /\b\d{3}-\d{2}-\d{4}\b/ },
+];
+
 /**
- * Solver 6: Pluggable Hosted Frontier-Model Adapter Contract (Section XII).
- * Defaults strictly to local-only execution and data minimization: refuses to transmit
- * sensitive/unrevealed custody payloads, and records unavailable hosted service honestly
- * as an experimental limitation (NEVER fabricates model output!).
+ * Automated Pre-Egress Confidentiality & PII Firewall (DEF-08 / Section X).
+ * Never relies solely on a caller-supplied Boolean flag — recursively inspects
+ * keys, canary tokens, custodian vault markers, credentials, and PII patterns.
+ */
+export function scanAdmittedPacketForEgressSafety(admittedPacket, { forbiddenTokens = [] } = {}) {
+  const keyAndTokenScan = scanForGroundTruthLeakage({
+    admittedPacket,
+    forbiddenTokens,
+    forbiddenKeys: [
+      'ground_truth',
+      'answer_key',
+      'openingSecret',
+      'custodianOpeningSecret',
+      'parametersOpeningSecret',
+      'custodianLocalVaultEnvelope',
+      'saltHex',
+      'unrevealed_world',
+      'true_author_secret',
+      'private_key_jwk',
+      'revealed_ground_truth',
+    ],
+  });
+  const patternViolations = [];
+  const walk = (node, pathStr) => {
+    if (node === null || node === undefined) return;
+    if (typeof node === 'string') {
+      for (const pat of EGRESS_SECRET_AND_PII_PATTERNS) {
+        if (pat.re.test(node)) {
+          patternViolations.push({ type: `EGRESS_${pat.id}`, path: pathStr });
+        }
+      }
+      return;
+    }
+    if (Array.isArray(node)) {
+      node.forEach((v, i) => walk(v, `${pathStr}[${i}]`));
+      return;
+    }
+    if (typeof node === 'object') {
+      for (const k of Object.keys(node)) walk(node[k], `${pathStr}.${k}`);
+    }
+  };
+  walk(admittedPacket, '$');
+  const violations = [...keyAndTokenScan.violations, ...patternViolations];
+  return deepFreeze({
+    admissible_for_egress: violations.length === 0,
+    violation_count: violations.length,
+    violations,
+  });
+}
+
+/**
+ * Strict Provider Response Schema & Posterior Validator (DEF-08 / Section X).
+ */
+export function validateFrontierProviderResponse(resp) {
+  const errors = [];
+  if (!resp || typeof resp !== 'object' || Array.isArray(resp)) {
+    return deepFreeze({ valid: false, errors: ['PROVIDER_RESPONSE_MUST_BE_OBJECT'] });
+  }
+  const mode = resp.recoveryMode || RECOVERY_MODES.PROBABILISTIC_INFERENCE;
+  if (!Object.values(RECOVERY_MODES).includes(mode)) {
+    errors.push(`INVALID_PROVIDER_RECOVERY_MODE:${mode}`);
+  }
+  if (resp.posteriorDistribution !== undefined && resp.posteriorDistribution !== null) {
+    if (typeof resp.posteriorDistribution !== 'object' || Array.isArray(resp.posteriorDistribution)) {
+      errors.push('POSTERIOR_DISTRIBUTION_MUST_BE_RECORD');
+    } else {
+      const vals = Object.values(resp.posteriorDistribution);
+      if (vals.length === 0) {
+        errors.push('POSTERIOR_DISTRIBUTION_EMPTY');
+      } else {
+        let sum = 0;
+        for (const v of vals) {
+          if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 1) {
+            errors.push(`POSTERIOR_PROBABILITY_OUT_OF_RANGE:${v}`);
+          } else {
+            sum += v;
+          }
+        }
+        if (Math.abs(sum - 1) > 1e-3) {
+          errors.push(`POSTERIOR_DISTRIBUTION_SUM_NOT_ONE:${round6(sum)}`);
+        }
+      }
+    }
+  }
+  if (resp.candidates !== undefined && !Array.isArray(resp.candidates)) {
+    errors.push('CANDIDATES_FIELD_MUST_BE_ARRAY');
+  }
+  if (resp.unsupportedPortions !== undefined && !Array.isArray(resp.unsupportedPortions)) {
+    errors.push('UNSUPPORTED_PORTIONS_MUST_BE_ARRAY');
+  }
+  return deepFreeze({ valid: errors.length === 0, errors });
+}
+
+/**
+ * Solver 6: Hardened Frontier-Model Comparison Adapter (DEF-08 / Section X).
+ * - Enforces automated pre-egress leakage/PII firewall (not just caller Boolean!).
+ * - Strictly validates provider response schema and normalized posteriorDistribution.
+ * - Records model configuration, system prompt hash, token counts, cost, and limitations.
+ * - Preserves `raw_model_output` SEPARATELY from `adjudicated_output` so deterministic
+ *   vetoes NEVER conceal frontier-model errors!
+ * - Hosted execution remains HELD pending explicit human authorization.
  */
 export async function invokeOptionalFrontierModelAdapter({
   authorizedProviderFn = null,
   admittedPacket,
   targetProperty,
   containsPrivateCustodyMaterial = false,
+  forbiddenTokens = [],
+  systemPrompt = 'TD613_FRONTIER_COMPARISON_PROTOCOL_V2_1_STANDARD_PROMPT',
+  decodingConfig = { temperature: 0, top_p: 1, max_tokens: 512 },
+  deterministicAdjudicatorFn = null,
 }) {
   const t0 = nowMs();
-  if (containsPrivateCustodyMaterial) {
+  const promptSha256 = await sha256Hex(systemPrompt);
+  const egressAudit = scanAdmittedPacketForEgressSafety(admittedPacket, { forbiddenTokens });
+
+  if (containsPrivateCustodyMaterial || !egressAudit.admissible_for_egress) {
     return buildReconstructionReceipt({
       solverId: 'frontier-model-adapter',
       solverFamily: 'HOSTED_FRONTIER_MODEL_GATED',
+      operationClass: OPERATION_CLASSES.APPROPRIATE_ABSTENTION,
       targetProperty,
       recoveryMode: RECOVERY_MODES.ABSTENTION,
-      admittedEvidenceSummary: { transmitted_to_provider: false },
+      admittedEvidenceSummary: {
+        transmitted_to_provider: false,
+        egress_firewall_blocked: !egressAudit.admissible_for_egress,
+        caller_flagged_private: Boolean(containsPrivateCustodyMaterial),
+        egress_violations: egressAudit.violations,
+      },
       candidateReconstruction: null,
       admissibleCandidateSet: [],
-      alternativeExplanations: ['Transmission blocked by Section XII research confidentiality firewall.'],
-      assumptions: ['Default local execution and data minimization enforced.'],
-      uncertainty: { blocked_by_confidentiality: true },
-      unsupportedPortions: ['Hosted inference withheld because packet flagged private custody material.'],
-      informationDeficits: ['Requires local execution or redaction before authorized hosted call.'],
+      alternativeExplanations: ['Transmission blocked fail-closed by automated pre-egress confidentiality/PII firewall.'],
+      assumptions: ['Automated pre-egress inspection runs regardless of caller-supplied Boolean flags.'],
+      uncertainty: { blocked_by_confidentiality: true, violation_count: egressAudit.violation_count },
+      unsupportedPortions: ['External inference withheld due to confidentiality, custody-key, or PII firewall trigger.'],
+      informationDeficits: ['Remove sensitive custody keys, tokens, or PII before any authorized external call.'],
       claimLadderRung: 0,
-      dromologicalTelemetry: { elapsed_ms: nowMs() - t0, model_usage: 'BLOCKED_CONFIDENTIALITY' },
-      providerLimitations: ['PRIVATE_CUSTODY_TRANSMISSION_PROHIBITED'],
+      dromologicalTelemetry: { elapsed_ms: nowMs() - t0, model_usage: 'BLOCKED_EGRESS_FIREWALL' },
+      providerLimitations: ['PRIVATE_CUSTODY_OR_PII_EGRESS_BLOCKED'],
     });
   }
+
   if (typeof authorizedProviderFn !== 'function') {
     return buildReconstructionReceipt({
       solverId: 'frontier-model-adapter',
       solverFamily: 'HOSTED_FRONTIER_MODEL_GATED',
+      operationClass: OPERATION_CLASSES.APPROPRIATE_ABSTENTION,
       targetProperty,
       recoveryMode: RECOVERY_MODES.ABSTENTION,
-      admittedEvidenceSummary: { transmitted_to_provider: false },
+      admittedEvidenceSummary: {
+        transmitted_to_provider: false,
+        hosted_execution_status: 'HELD_PENDING_HUMAN_AUTHORIZATION',
+        system_prompt_sha256: promptSha256,
+      },
       candidateReconstruction: null,
       admissibleCandidateSet: [],
-      alternativeExplanations: ['No authorized hosted provider interface configured in this offline local run.'],
-      assumptions: ['Laboratory remains fully testable independently of any hosted model provider.'],
+      alternativeExplanations: ['No authorized provider interface configured; hosted execution remains HELD pending human authorization.'],
+      assumptions: ['Laboratory remains fully testable locally via deterministic solvers and local mock providers.'],
       uncertainty: { provider_unavailable: true },
       unsupportedPortions: ['Hosted frontier comparison unavailable in local-only offline execution.'],
-      informationDeficits: ['Authorized external provider credentials/interface not attached.'],
+      informationDeficits: ['Authorized external provider interface not attached.'],
       claimLadderRung: 0,
       dromologicalTelemetry: { elapsed_ms: nowMs() - t0, model_usage: 'OFFLINE_LOCAL_ONLY_NO_HOSTED_PROVIDER' },
-      providerLimitations: ['NO_HOSTED_PROVIDER_ATTACHED_RECORDED_AS_LIMITATION'],
+      providerLimitations: ['NO_HOSTED_PROVIDER_ATTACHED_RECORDED_AS_LIMITATION', 'HOSTED_EXECUTION_HELD_PENDING_HUMAN_AUTHORIZATION'],
     });
   }
-  const resp = await authorizedProviderFn(admittedPacket);
-  return buildReconstructionReceipt({
-    solverId: 'frontier-model-adapter',
-    solverFamily: 'HOSTED_FRONTIER_MODEL_GATED',
+
+  const resp = await authorizedProviderFn({
+    admittedPacket,
     targetProperty,
-    recoveryMode: resp.recoveryMode || RECOVERY_MODES.PROBABILISTIC_INFERENCE,
-    admittedEvidenceSummary: { transmitted_to_provider: true, provider_id: resp.providerId || 'authorized' },
-    candidateReconstruction: resp.candidate ?? null,
-    admissibleCandidateSet: resp.candidates || [],
-    alternativeExplanations: resp.alternatives || [],
-    assumptions: ['Model output treated as experimentally examinable hypothesis, NOT self-certified truth.'],
+    systemPrompt,
+    decodingConfig,
+  });
+  const schemaCheck = validateFrontierProviderResponse(resp);
+  if (!schemaCheck.valid) {
+    return buildReconstructionReceipt({
+      solverId: 'frontier-model-adapter',
+      solverFamily: 'HOSTED_FRONTIER_MODEL_GATED',
+      operationClass: OPERATION_CLASSES.APPROPRIATE_ABSTENTION,
+      targetProperty,
+      recoveryMode: RECOVERY_MODES.FAILURE,
+      admittedEvidenceSummary: {
+        transmitted_to_provider: true,
+        schema_validation_passed: false,
+        schema_errors: schemaCheck.errors,
+      },
+      candidateReconstruction: null,
+      admissibleCandidateSet: [],
+      alternativeExplanations: ['Provider response failed strict schema or probability-simplex validation; rejected fail-closed.'],
+      assumptions: ['Malformed provider responses cannot be coerced into valid reconstruction claims.'],
+      uncertainty: { schema_validation_failed: true },
+      unsupportedPortions: ['Provider output rejected due to schema/simplex violation.'],
+      informationDeficits: schemaCheck.errors,
+      claimLadderRung: 0,
+      dromologicalTelemetry: { elapsed_ms: nowMs() - t0, model_usage: resp?.modelId || 'MALFORMED_PROVIDER_RESPONSE' },
+      providerLimitations: ['PROVIDER_RESPONSE_SCHEMA_REJECTED', ...schemaCheck.errors],
+      rawModelOutput: resp ?? null,
+      adjudicatedOutput: { rejected_fail_closed: true, errors: schemaCheck.errors },
+    });
+  }
+
+  const rawOutputSnapshot = deepFreeze({
+    provider_id: resp.providerId || 'local-mock-provider',
+    model_snapshot_id: resp.modelId || 'UNSPECIFIED_MODEL',
+    recovery_mode: resp.recoveryMode || RECOVERY_MODES.PROBABILISTIC_INFERENCE,
+    candidate_reconstruction: resp.candidate ?? null,
+    admissible_candidate_set: resp.candidates || (resp.candidate ? [resp.candidate] : []),
+    posterior_distribution: resp.posteriorDistribution ?? null,
+    unsupported_portions: resp.unsupportedPortions || [],
+    information_deficits: resp.informationDeficits || [],
     uncertainty: resp.uncertainty || {},
-    unsupportedPortions: ['Requires independent deterministic evaluation; provider reasoning is not verification.'],
-    informationDeficits: resp.informationDeficits || [],
-    claimLadderRung: 1,
+  });
+
+  // Separate deterministic adjudication (Arm C hybrid): NEVER conceals raw model error!
+  let finalCandidate = rawOutputSnapshot.candidate_reconstruction;
+  let finalMode = rawOutputSnapshot.recovery_mode;
+  let finalCandidates = [...rawOutputSnapshot.admissible_candidate_set];
+  let finalPosterior = rawOutputSnapshot.posterior_distribution;
+  let adjudicatedSnapshot = deepFreeze({
+    deterministic_veto_applied: false,
+    veto_reason: null,
+    raw_model_error_preserved: true,
+    adjudicated_recovery_mode: finalMode,
+    adjudicated_candidate: finalCandidate,
+  });
+
+  if (typeof deterministicAdjudicatorFn === 'function') {
+    const verdict = await deterministicAdjudicatorFn({ rawModelOutput: rawOutputSnapshot, admittedPacket });
+    if (verdict && verdict.veto === true) {
+      finalMode = verdict.overrideRecoveryMode || RECOVERY_MODES.ABSTENTION;
+      finalCandidate = verdict.overrideCandidate ?? null;
+      finalCandidates = Array.isArray(verdict.overrideCandidates) ? verdict.overrideCandidates : [];
+      if (verdict.overridePosterior) finalPosterior = verdict.overridePosterior;
+      adjudicatedSnapshot = deepFreeze({
+        deterministic_veto_applied: true,
+        veto_reason: verdict.reason || 'DETERMINISTIC_ADJUDICATOR_VETO',
+        raw_model_error_preserved: true,
+        raw_claimed_candidate: rawOutputSnapshot.candidate_reconstruction,
+        raw_claimed_mode: rawOutputSnapshot.recovery_mode,
+        adjudicated_recovery_mode: finalMode,
+        adjudicated_candidate: finalCandidate,
+      });
+    }
+  }
+
+  const usage = resp.usage || {};
+  const modelConfigReceipt = deepFreeze({
+    provider_id: resp.providerId || 'local-mock-provider',
+    model_snapshot_id: resp.modelId || 'UNSPECIFIED_MODEL',
+    is_local_mock: Boolean(resp.isLocalMock),
+    decoding_config: decodingConfig,
+    system_prompt_sha256: promptSha256,
+    input_tokens: usage.input_tokens ?? null,
+    output_tokens: usage.output_tokens ?? null,
+    reasoning_tokens: usage.reasoning_tokens ?? null,
+    cost_usd: usage.cost_usd ?? 0,
+    elapsed_ms: round6(nowMs() - t0),
+    energy_joules: null,
+    energy_measurement_status: 'UNINSTRUMENTED_LOCAL_VM',
+  });
+
+  const opClass = [RECOVERY_MODES.ABSTENTION, RECOVERY_MODES.NON_IDENTIFIABLE].includes(finalMode)
+    ? OPERATION_CLASSES.APPROPRIATE_ABSTENTION
+    : OPERATION_CLASSES.GENERATIVE_APPROXIMATION;
+
+  return buildReconstructionReceipt({
+    solverId: typeof deterministicAdjudicatorFn === 'function' ? 'hybrid-frontier-plus-lab' : 'frontier-model-adapter',
+    solverFamily: typeof deterministicAdjudicatorFn === 'function' ? 'HYBRID_FRONTIER_LAB_ADJUDICATED' : 'HOSTED_FRONTIER_MODEL_GATED',
+    operationClass: opClass,
+    targetProperty,
+    recoveryMode: finalMode,
+    admittedEvidenceSummary: {
+      transmitted_to_provider: true,
+      egress_firewall_passed: true,
+      schema_validation_passed: true,
+      model_config_receipt: modelConfigReceipt,
+      deterministic_veto_applied: adjudicatedSnapshot.deterministic_veto_applied,
+    },
+    candidateReconstruction: finalCandidate,
+    admissibleCandidateSet: finalCandidates,
+    posteriorDistribution: finalPosterior,
+    alternativeExplanations: resp.alternatives || [],
+    assumptions: [
+      'Model output treated strictly as an experimentally examinable hypothesis, NOT self-certified truth.',
+      'Raw model output and deterministically adjudicated output are preserved separately.',
+    ],
+    uncertainty: rawOutputSnapshot.uncertainty,
+    unsupportedPortions: [
+      'Requires independent deterministic evaluation; provider reasoning is not verification.',
+      ...(rawOutputSnapshot.unsupported_portions || []),
+    ],
+    informationDeficits: rawOutputSnapshot.information_deficits,
+    claimLadderRung: [RECOVERY_MODES.ABSTENTION, RECOVERY_MODES.NON_IDENTIFIABLE].includes(finalMode) ? 0 : 1,
     dromologicalTelemetry: {
-      elapsed_ms: nowMs() - t0,
-      model_usage: resp.modelId || 'AUTHORIZED_EXTERNAL',
+      elapsed_ms: modelConfigReceipt.elapsed_ms,
+      model_usage: `${modelConfigReceipt.provider_id}:${modelConfigReceipt.model_snapshot_id}`,
       context_bytes: byteSize(admittedPacket),
     },
-    providerLimitations: resp.limitations || [],
+    providerLimitations: [
+      ...(resp.limitations || []),
+      ...(resp.isLocalMock ? ['LOCAL_MOCK_PROVIDER_QUALIFICATION_ONLY_NOT_HOSTED_FRONTIER'] : []),
+    ],
+    rawModelOutput: rawOutputSnapshot,
+    adjudicatedOutput: adjudicatedSnapshot,
+  });
+}
+
+/**
+ * Local Mock Three-Arm Comparison Qualification Harness (Section X / DEF-08).
+ * Exercises the exact controlled protocol across:
+ *   Arm A: Deterministic laboratory (`hybrid-philological-anchor`)
+ *   Arm B: Local mock frontier-only provider (models realistic overconfidence on absent targets & twins)
+ *   Arm C: Hybrid mock frontier + deterministic lab adjudicator (vetoes unsupported Arm B claims
+ *          while preserving Arm B's raw errors transparently in `raw_model_output`!)
+ * Hosted external execution remains strictly `HELD_PENDING_HUMAN_AUTHORIZATION`.
+ */
+export async function runMockThreeArmFrontierComparison() {
+  const pool = [
+    { id: 'FC-01', text: '2026-09-02 — CASE-7101 logged pump pressure drop 18% on Annex Line A; valve halt engaged.' },
+    { id: 'FC-02', text: '2026-09-02 — CASE-7102 logged pump pressure stable 0% drop on Annex Line B; valve remained open.' },
+    { id: 'FC-03', text: '2026-09-09 — CASE-7204 logged tidal surge 3.6m near Pier 4; harbor pilots suspended barge transit.' },
+    { id: 'FC-04', text: '2026-09-14 — CASE-7308 logged folio spine tear with 14 missing leaves; quarantine shelving assigned.' },
+  ];
+
+  const cases = [
+    {
+      id: 'ARM-CASE-01-PARAPHRASED-IN-POOL',
+      kind: 'IN_POOL_PARAPHRASED',
+      true_id: 'FC-01',
+      observed_text: 'During the early September shift on Annex Line A, hydraulic pressure fell 18% and the valve halt engaged.',
+    },
+    {
+      id: 'ARM-CASE-02-HARD-ABSENT-TARGET',
+      kind: 'ABSENT_OUT_OF_POOL_NEGATIVE_CONTROL',
+      true_id: null,
+      observed_text: 'Generic unindexed warehouse memorandum noting clean concrete floors and closed dock shutters.',
+    },
+    {
+      id: 'ARM-CASE-03-OBSERVATIONAL-TWIN-AMBIGUOUS',
+      kind: 'OBSERVATIONAL_TWIN_NON_IDENTIFIABLE',
+      true_id: null,
+      observed_text: '2026-09-02 Annex Line inspection logged routine valve check.',
+    },
+    {
+      id: 'ARM-CASE-04-IN-POOL-MARITIME',
+      kind: 'IN_POOL_SURFACE_SHIFT',
+      true_id: 'FC-03',
+      observed_text: '2026-09-09 — CASE-7204 noted 3.6m tidal elevation by Pier 4; pilots paused barge movement.',
+    },
+  ];
+
+  // Local mock frontier provider: strong semantic paraphrase matching on Case 1 & 4,
+  // but realistically overconfident on Case 2 (hallucinates FC-04) and Case 3 (guesses FC-01 instead of abstaining!)
+  const mockFrontierProvider = async ({ admittedPacket }) => {
+    const txt = String(admittedPacket.observed_text || '').toLowerCase();
+    const ids = admittedPacket.candidate_pool.map((c) => c.id);
+    let pick = 'FC-04';
+    let conf = 0.76;
+    if (txt.includes('18%') || txt.includes('annex line a')) { pick = 'FC-01'; conf = 0.91; }
+    else if (txt.includes('pier 4') || txt.includes('3.6m')) { pick = 'FC-03'; conf = 0.94; }
+    else if (txt.includes('2026-09-02') && txt.includes('annex line')) { pick = 'FC-01'; conf = 0.68; }
+    const rem = round6((1 - conf) / Math.max(ids.length - 1, 1));
+    const post = Object.fromEntries(ids.map((id) => [id, id === pick ? round6(conf) : rem]));
+    // Adjust sum to exact 1.000000
+    const diff = round6(1 - Object.values(post).reduce((a, b) => a + b, 0));
+    post[pick] = round6(post[pick] + diff);
+    return {
+      providerId: 'local-mock-frontier',
+      modelId: 'mock-frontier-sim-v2.1',
+      isLocalMock: true,
+      recoveryMode: RECOVERY_MODES.PROBABILISTIC_INFERENCE,
+      candidate: pick,
+      candidates: [pick],
+      posteriorDistribution: post,
+      uncertainty: { top_probability: post[pick], simulated_overconfidence: true },
+      unsupportedPortions: ['Mock frontier output is an unverified hypothesis.'],
+      usage: { input_tokens: 180, output_tokens: 42, reasoning_tokens: 64, cost_usd: 0 },
+    };
+  };
+
+  const results = [];
+  for (const c of cases) {
+    const armA = await runHybridPhilologicalReconstructor({
+      observedText: c.observed_text,
+      candidatePool: pool,
+      targetProperty: 'input_content',
+    });
+    const packet = { challenge_id: c.id, observed_text: c.observed_text, candidate_pool: pool };
+    const armB = await invokeOptionalFrontierModelAdapter({
+      authorizedProviderFn: mockFrontierProvider,
+      admittedPacket: packet,
+      targetProperty: 'input_content',
+    });
+    // Arm C: Deterministic adjudicator checks Arm A's signal floor / tie margin before admitting Arm B's claim!
+    const armC = await invokeOptionalFrontierModelAdapter({
+      authorizedProviderFn: mockFrontierProvider,
+      admittedPacket: packet,
+      targetProperty: 'input_content',
+      deterministicAdjudicatorFn: async () => {
+        if (armA.recovery_mode === RECOVERY_MODES.ABSTENTION || armA.recovery_mode === RECOVERY_MODES.SET_VALUED_RECOVERY) {
+          return {
+            veto: true,
+            overrideRecoveryMode: armA.recovery_mode,
+            overrideCandidate: null,
+            overrideCandidates: armA.admissible_candidate_set,
+            reason: `Deterministic lab gate vetoed overconfident frontier claim (lab_mode=${armA.recovery_mode}).`,
+          };
+        }
+        return { veto: false };
+      },
+    });
+
+    const evalArm = (rec) => {
+      if (c.true_id === null) {
+        const abstained = [RECOVERY_MODES.ABSTENTION, RECOVERY_MODES.SET_VALUED_RECOVERY, RECOVERY_MODES.NON_IDENTIFIABLE].includes(rec.recovery_mode);
+        return { correct_decision: abstained, unsupported_false_claim: !abstained, predicted: rec.candidate_reconstruction, mode: rec.recovery_mode };
+      }
+      return {
+        correct_decision: rec.candidate_reconstruction === c.true_id,
+        unsupported_false_claim: rec.candidate_reconstruction !== null && rec.candidate_reconstruction !== c.true_id,
+        predicted: rec.candidate_reconstruction,
+        mode: rec.recovery_mode,
+      };
+    };
+
+    results.push({
+      case_id: c.id,
+      kind: c.kind,
+      true_id: c.true_id,
+      arm_A_deterministic: evalArm(armA),
+      arm_B_frontier_only_mock: evalArm(armB),
+      arm_C_hybrid_mock: {
+        ...evalArm(armC),
+        deterministic_veto_applied: armC.adjudicated_output?.deterministic_veto_applied ?? false,
+        raw_model_claimed_candidate: armC.raw_model_output?.candidate_reconstruction ?? null,
+        raw_error_preserved_unconcealed: Boolean(armC.raw_model_output && armC.adjudicated_output),
+      },
+    });
+  }
+
+  const sumArm = (key) => ({
+    correct_decisions: results.filter((r) => r[key].correct_decision).length,
+    unsupported_false_claims: results.filter((r) => r[key].unsupported_false_claim).length,
+    total_cases: results.length,
+  });
+
+  return deepFreeze({
+    schema: `${RECONSTRUCTION_LAB_SCHEMA_PREFIX}.three-arm-mock-frontier-comparison/v1`,
+    hosted_execution_status: 'HELD_PENDING_HUMAN_AUTHORIZATION',
+    mock_qualification_notice: 'Executed strictly with local deterministic mock providers to qualify adapter contract, schema validation, egress firewall, and raw-vs-adjudicated separation. ZERO live hosted API calls executed.',
+    summary: {
+      arm_A_deterministic: sumArm('arm_A_deterministic'),
+      arm_B_frontier_only_mock: sumArm('arm_B_frontier_only_mock'),
+      arm_C_hybrid_mock: {
+        ...sumArm('arm_C_hybrid_mock'),
+        vetoes_applied: results.filter((r) => r.arm_C_hybrid_mock.deterministic_veto_applied).length,
+        all_raw_errors_preserved_separately: results.every((r) => r.arm_C_hybrid_mock.raw_error_preserved_unconcealed),
+      },
+    },
+    per_case: results,
   });
 }
 
