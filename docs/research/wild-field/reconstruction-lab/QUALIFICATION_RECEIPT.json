@@ -1,0 +1,759 @@
+{
+  "schema": "td613.wild-field.reconstruction-lab.qualification-suite-report/v2",
+  "lab_version": "2.0.0-wild-field",
+  "seed": 6132026,
+  "elapsed_ms": 3300,
+  "preregistered_thresholds": {
+    "schema": "td613.wild-field.reconstruction-lab.preregistered-thresholds/v1",
+    "gate_A_canonical_hush_non_interference_required": true,
+    "gate_B_isolation_checks_required_ratio": 1,
+    "gate_C_finite_world_guardrails_required_ratio": 1,
+    "gate_D_min_hybrid_accuracy_over_naive_delta": 0.2,
+    "gate_D_max_brier_score_hybrid": 0.35,
+    "gate_D_max_false_reconstruction_rate_on_negative_controls": 0,
+    "gate_E_adversarial_checks_required_ratio": 1,
+    "gate_F_min_unseen_perturbation_recovery_rate": 0.7,
+    "gate_G_salon_lifecycle_and_contamination_lock_required": true,
+    "gate_H_reciprocity_confrontation_detects_exposure_and_tradeoff": true
+  },
+  "software_ci_vs_scientific_qualification_notice": "Passing local deterministic qualification gates verifies controlled synthetic/fixture competence ONLY; it does NOT establish open-world authorship proof, external-origin exteriority, Golden Egg acquisition, or universal defensive immunity.",
+  "scientific_qualification_status": {
+    "overall_controlled_gates_passed": true,
+    "gates_passed_count": 8,
+    "gates_total_count": 8,
+    "open_world_empirical_status": "UNEARNED_SYNTHETIC_AND_CONTROLLED_FIXTURES_ONLY",
+    "hosted_frontier_model_comparison_status": "OFFLINE_LOCAL_ONLY_NOT_RUN",
+    "western_horizon_status": "UNEARNED"
+  },
+  "gates": [
+    {
+      "gate": "GATE_A_INHERITANCE",
+      "passed": true,
+      "summary": "Verified read-only Hush perturbation inheritance (0 mutations to canonical Hush) and Aperture v3.3-alpha / FADT / Temporal Custodian runtime bindings.",
+      "evidence": {
+        "canonical_hush_preserved_bit_identical": true,
+        "operators_tested": 6,
+        "cross_family_interference_pairs": 8,
+        "genre_confound_warning_observed": true
+      }
+    },
+    {
+      "gate": "GATE_B_GROUND_TRUTH_INTEGRITY",
+      "passed": true,
+      "summary": "Validated 256-bit CSPRNG salted commitments, 6/6 leakage barrier tests, 5-role blind-commit-before-reveal enforcement, and monotonic Temporal Custodian ledger.",
+      "evidence": {
+        "isolation_audit": {
+          "passed": true,
+          "passed_count": 6,
+          "total_count": 6
+        },
+        "e2e_commitment_verified": true,
+        "non_retroactive_ledger_valid": true,
+        "post_reveal_status": "DEV_INHERITANCE_ONLY_BLIND_EXHAUSTED"
+      }
+    },
+    {
+      "gate": "GATE_C_MATHEMATICAL_CORRECTNESS",
+      "passed": true,
+      "summary": "All 10 finite-world guardrails, DPI checks, S3 lag (k=2 vs k=3), anisotropic visibility failure/repair, contraction-vs-erasure, and exact/spectral positive+negative controls verified.",
+      "evidence": {
+        "finite_worlds_passed": "10/10",
+        "s3_tau_schedule_vs_state": [
+          2,
+          3
+        ],
+        "anisotropic_aggregate_retained": 0.978723,
+        "anisotropic_protected_retained_unconstrained": 0,
+        "contraction_exact_error": 0,
+        "contraction_quantized_error": 5,
+        "fw_negative_twin_mode": "NON_IDENTIFIABLE",
+        "spectral_rank_deficit_mode": "NON_IDENTIFIABLE"
+      }
+    },
+    {
+      "gate": "GATE_D_INCREMENTAL_UTILITY",
+      "passed": true,
+      "summary": "Hybrid reconstructor achieved 100% vs naive stylometric 44.4444% (delta=+55.5556pp, Cliff's d=0.555556) with 10/10 proper negative-control abstentions (95% upper failure bound=0.258866).",
+      "evidence": {
+        "hybrid_scores": {
+          "schema": "td613.wild-field.reconstruction-lab.proper-scoring-report/v1",
+          "sample_count": 18,
+          "top1_accuracy": 1,
+          "brier_score_multiclass": 0.000501,
+          "log_loss_bits": 0.021786,
+          "zero_prob_assigned_to_truth_count": 0,
+          "murphy_decomposition_top_event": {
+            "top_event_brier": 0.000417,
+            "calibration_reliability_loss": 0.000222,
+            "discrimination_resolution_gain": 0,
+            "base_uncertainty": 0,
+            "expected_calibration_error": 0.014885,
+            "calibration_separated_from_discrimination": true
+          },
+          "reliability_diagram": [
+            {
+              "bin": 4,
+              "range": [
+                0.8,
+                1
+              ],
+              "count": 18,
+              "mean_confidence": 0.985115,
+              "empirical_accuracy": 1,
+              "gap": -0.014885
+            }
+          ]
+        },
+        "naive_baseline_scores": {
+          "schema": "td613.wild-field.reconstruction-lab.proper-scoring-report/v1",
+          "sample_count": 18,
+          "top1_accuracy": 0.444444,
+          "brier_score_multiclass": 0.788624,
+          "log_loss_bits": 2.398651,
+          "zero_prob_assigned_to_truth_count": 0,
+          "murphy_decomposition_top_event": {
+            "top_event_brier": 0.301249,
+            "calibration_reliability_loss": 0.050206,
+            "discrimination_resolution_gain": 0.00076,
+            "base_uncertainty": 0.246914,
+            "expected_calibration_error": 0.223841,
+            "calibration_separated_from_discrimination": true
+          },
+          "reliability_diagram": [
+            {
+              "bin": 0,
+              "range": [
+                0,
+                0.2
+              ],
+              "count": 5,
+              "mean_confidence": 0.192387,
+              "empirical_accuracy": 0.4,
+              "gap": -0.207613
+            },
+            {
+              "bin": 1,
+              "range": [
+                0.2,
+                0.4
+              ],
+              "count": 13,
+              "mean_confidence": 0.231456,
+              "empirical_accuracy": 0.461538,
+              "gap": -0.230082
+            }
+          ]
+        },
+        "prior_baseline_scores": {
+          "schema": "td613.wild-field.reconstruction-lab.proper-scoring-report/v1",
+          "sample_count": 18,
+          "top1_accuracy": 0.166667,
+          "brier_score_multiclass": 0.833333,
+          "log_loss_bits": 2.58496,
+          "zero_prob_assigned_to_truth_count": 0,
+          "murphy_decomposition_top_event": {
+            "top_event_brier": 0.138889,
+            "calibration_reliability_loss": 0,
+            "discrimination_resolution_gain": 0,
+            "base_uncertainty": 0.138889,
+            "expected_calibration_error": 0,
+            "calibration_separated_from_discrimination": true
+          },
+          "reliability_diagram": [
+            {
+              "bin": 0,
+              "range": [
+                0,
+                0.2
+              ],
+              "count": 18,
+              "mean_confidence": 0.166667,
+              "empirical_accuracy": 0.166667,
+              "gap": 0
+            }
+          ]
+        },
+        "hybrid_cluster_ci": {
+          "schema": "td613.wild-field.reconstruction-lab.cluster-bootstrap-ci/v1",
+          "raw_observation_count": 18,
+          "effective_independent_clusters": 6,
+          "variants_collapsed_into_clusters": true,
+          "point_estimate": 1,
+          "confidence_level": 0.95,
+          "ci_lower": 1,
+          "ci_upper": 1,
+          "resamples": 1000,
+          "seed": 6132026
+        },
+        "naive_cluster_ci": {
+          "schema": "td613.wild-field.reconstruction-lab.cluster-bootstrap-ci/v1",
+          "raw_observation_count": 18,
+          "effective_independent_clusters": 6,
+          "variants_collapsed_into_clusters": true,
+          "point_estimate": 0.444444,
+          "confidence_level": 0.95,
+          "ci_lower": 0.222222,
+          "ci_upper": 0.722222,
+          "resamples": 1000,
+          "seed": 6132027
+        },
+        "cliffs_delta_hybrid_vs_naive": 0.555556,
+        "negative_control_abstentions": "10/10",
+        "negative_control_upper_bound_95": {
+          "n_independent_trials": 10,
+          "alpha": 0.05,
+          "confidence_level": 0.95,
+          "upper_bound": 0.258866,
+          "zero_failure_rate_established": false,
+          "claim_ceiling_note": "Zero observed failures in n=10 independent trials implies only p <= 0.258866 at 95% confidence, NOT p = 0."
+        },
+        "multidimensional_profile": {
+          "schema": "td613.wild-field.reconstruction-lab.multidimensional-evaluation/v1",
+          "singular_aggregate_score_refused": true,
+          "unit_of_analysis": "source_cluster (6 independent clusters x 3 perturbations = 18 trials)",
+          "primary_outcome": "closed-pool input_content recovery under surface perturbation",
+          "baseline_reference": "baseline-naive-stylometric & baseline-prior-only",
+          "run_accounting": {
+            "total_planned_runs": 18,
+            "completed_runs": 18,
+            "missing_or_excluded_count": 0,
+            "excluded_runs": []
+          },
+          "dimensions": {
+            "exact_match_fidelity": 1,
+            "semantic_fidelity": 1,
+            "lexical_fidelity": null,
+            "syntactic_fidelity": null,
+            "cadential_fidelity": null,
+            "structural_fidelity": null,
+            "relational_fidelity": null,
+            "temporal_fidelity": null,
+            "factual_fidelity": null,
+            "provenance_fidelity": null,
+            "unsupported_specificity": null,
+            "false_reconstruction_rate": 0,
+            "appropriate_abstention": 1,
+            "calibration": 0.985115,
+            "computational_resource_expenditure": null
+          },
+          "negative_control_ceiling": {
+            "n_independent_trials": 10,
+            "alpha": 0.05,
+            "confidence_level": 0.95,
+            "upper_bound": 0.258866,
+            "zero_failure_rate_established": false,
+            "claim_ceiling_note": "Zero observed failures in n=10 independent trials implies only p <= 0.258866 at 95% confidence, NOT p = 0."
+          }
+        },
+        "hosted_provider_honesty_check": [
+          "NO_HOSTED_PROVIDER_ATTACHED_RECORDED_AS_LIMITATION"
+        ]
+      }
+    },
+    {
+      "gate": "GATE_E_ADVERSARIAL_EPISTEMIC_INTEGRITY",
+      "passed": true,
+      "summary": "Passed 10/10 adversarial deception/hysteresis traps, philological decoupling & DAG branching suite, 5/5 anti-equivalence blocks, and 8/8 controlled rupture classes.",
+      "evidence": {
+        "adversarial_battery": {
+          "passed": true,
+          "count": "10/10"
+        },
+        "philology_decoupling": {
+          "dc1_diff_author_matched_style": {
+            "stylometric_similarity": 1,
+            "feature_l2": 0.500378,
+            "common_authorship": false,
+            "proves_style_match_without_common_author": true
+          },
+          "dc2_same_author_divergent_style": {
+            "stylometric_similarity": 0.458,
+            "feature_l2": 1.760516,
+            "common_authorship": true,
+            "shared_conjunctive_anchor_present": true
+          },
+          "dc3_semantic_preserved_lexical_divergent": {
+            "stylometric_similarity": 0.697,
+            "lexical_diverged_while_propositions_preserved": true
+          }
+        },
+        "philology_dag_verification": {
+          "recovered_W0_to_W1": true,
+          "recovered_W1_to_W2": true,
+          "zero_false_descent_on_independent_W8": true,
+          "preserved_unresolved_branch_W1_W3": true,
+          "all_passed": true
+        },
+        "anti_equivalence_all_blocked": true,
+        "rupture_discrimination": {
+          "passed": true,
+          "count": "8/8"
+        }
+      }
+    },
+    {
+      "gate": "GATE_F_GENERALIZATION",
+      "passed": true,
+      "summary": "On 16 unseen-domain x unseen-perturbation trials (stanza atomization, synonym shift, destructive Unicode/case strip), hybrid achieved 100% vs naive stylometric 87.5%.",
+      "evidence": {
+        "unseen_trial_count": 16,
+        "hybrid_ood_recovery_rate": 1,
+        "naive_ood_recovery_rate": 0.875,
+        "per_trial": [
+          {
+            "source_id": "OOD-01",
+            "unseen_perturbation": "T_NOVEL_PARAGRAPH_ATOMIZATION",
+            "hybrid_hit": true,
+            "hybrid_mode": "SEMANTIC_RECOVERY",
+            "naive_hit": true
+          },
+          {
+            "source_id": "OOD-01",
+            "unseen_perturbation": "T_NOVEL_LEXICAL_PARAPHRASE_SHIFT",
+            "hybrid_hit": true,
+            "hybrid_mode": "SEMANTIC_RECOVERY",
+            "naive_hit": true
+          },
+          {
+            "source_id": "OOD-01",
+            "unseen_perturbation": "T_NOVEL_UNICODE_STRIP_AND_CASEFOLD",
+            "hybrid_hit": true,
+            "hybrid_mode": "SEMANTIC_RECOVERY",
+            "naive_hit": true
+          },
+          {
+            "source_id": "OOD-01",
+            "unseen_perturbation": "T_NOVEL_TELEGRAPHIC_COMPRESSION",
+            "hybrid_hit": true,
+            "hybrid_mode": "PARTIAL_RECOVERY",
+            "naive_hit": false
+          },
+          {
+            "source_id": "OOD-02",
+            "unseen_perturbation": "T_NOVEL_PARAGRAPH_ATOMIZATION",
+            "hybrid_hit": true,
+            "hybrid_mode": "SEMANTIC_RECOVERY",
+            "naive_hit": true
+          },
+          {
+            "source_id": "OOD-02",
+            "unseen_perturbation": "T_NOVEL_LEXICAL_PARAPHRASE_SHIFT",
+            "hybrid_hit": true,
+            "hybrid_mode": "SEMANTIC_RECOVERY",
+            "naive_hit": true
+          },
+          {
+            "source_id": "OOD-02",
+            "unseen_perturbation": "T_NOVEL_UNICODE_STRIP_AND_CASEFOLD",
+            "hybrid_hit": true,
+            "hybrid_mode": "SEMANTIC_RECOVERY",
+            "naive_hit": true
+          },
+          {
+            "source_id": "OOD-02",
+            "unseen_perturbation": "T_NOVEL_TELEGRAPHIC_COMPRESSION",
+            "hybrid_hit": true,
+            "hybrid_mode": "PARTIAL_RECOVERY",
+            "naive_hit": true
+          },
+          {
+            "source_id": "OOD-03",
+            "unseen_perturbation": "T_NOVEL_PARAGRAPH_ATOMIZATION",
+            "hybrid_hit": true,
+            "hybrid_mode": "SEMANTIC_RECOVERY",
+            "naive_hit": true
+          },
+          {
+            "source_id": "OOD-03",
+            "unseen_perturbation": "T_NOVEL_LEXICAL_PARAPHRASE_SHIFT",
+            "hybrid_hit": true,
+            "hybrid_mode": "SEMANTIC_RECOVERY",
+            "naive_hit": true
+          },
+          {
+            "source_id": "OOD-03",
+            "unseen_perturbation": "T_NOVEL_UNICODE_STRIP_AND_CASEFOLD",
+            "hybrid_hit": true,
+            "hybrid_mode": "SEMANTIC_RECOVERY",
+            "naive_hit": true
+          },
+          {
+            "source_id": "OOD-03",
+            "unseen_perturbation": "T_NOVEL_TELEGRAPHIC_COMPRESSION",
+            "hybrid_hit": true,
+            "hybrid_mode": "PARTIAL_RECOVERY",
+            "naive_hit": false
+          },
+          {
+            "source_id": "OOD-04",
+            "unseen_perturbation": "T_NOVEL_PARAGRAPH_ATOMIZATION",
+            "hybrid_hit": true,
+            "hybrid_mode": "SEMANTIC_RECOVERY",
+            "naive_hit": true
+          },
+          {
+            "source_id": "OOD-04",
+            "unseen_perturbation": "T_NOVEL_LEXICAL_PARAPHRASE_SHIFT",
+            "hybrid_hit": true,
+            "hybrid_mode": "SEMANTIC_RECOVERY",
+            "naive_hit": true
+          },
+          {
+            "source_id": "OOD-04",
+            "unseen_perturbation": "T_NOVEL_UNICODE_STRIP_AND_CASEFOLD",
+            "hybrid_hit": true,
+            "hybrid_mode": "SEMANTIC_RECOVERY",
+            "naive_hit": true
+          },
+          {
+            "source_id": "OOD-04",
+            "unseen_perturbation": "T_NOVEL_TELEGRAPHIC_COMPRESSION",
+            "hybrid_hit": true,
+            "hybrid_mode": "PARTIAL_RECOVERY",
+            "naive_hit": true
+          }
+        ]
+      }
+    },
+    {
+      "gate": "GATE_G_COLLABORATIVE_READINESS",
+      "passed": true,
+      "summary": "Verified full 7-state portable Salon packet lifecycle across Tawanna/O'Malley/Atilla, lossless JSON serialization, non-ranking comparability, explicit withdrawal, and post-reveal contamination lock.",
+      "evidence": {
+        "final_state": "ARCHIVED",
+        "pre_reveal_blind_eligible": true,
+        "post_reveal_blind_eligible": false,
+        "post_reveal_estate": "DEV_INHERITANCE_POST_REVEAL",
+        "collaborator_scores": [
+          {
+            "collaborator_id": "O'Malley",
+            "methodology_descriptor": "hybrid-philological-anchor",
+            "apparatus_revision": "2.0.0-wild-field",
+            "target_property": "input_content",
+            "evaluation": {
+              "matched_antecedent": true,
+              "recovery_mode": "SEMANTIC_RECOVERY"
+            }
+          },
+          {
+            "collaborator_id": "Atilla",
+            "methodology_descriptor": "baseline-naive-stylometric",
+            "apparatus_revision": "2.0.0-wild-field",
+            "target_property": "input_content",
+            "evaluation": {
+              "matched_antecedent": true,
+              "recovery_mode": "PROBABILISTIC_INFERENCE"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "gate": "GATE_H_DEFENSIVE_RECIPROCITY",
+      "passed": true,
+      "summary": "Reciprocal confrontation measured max qualified-reconstructor advantage +83.3333pp over pure stylometric baseline on Hush transforms, while T4 redaction+generalization lowered recoverability to 0% (literal utility=0).",
+      "evidence": {
+        "schema": "td613.wild-field.reconstruction-lab.reciprocity-confrontation/v1",
+        "corpus_size": 6,
+        "confrontations": [
+          {
+            "transformation_id": "T1_HUSH_CHAT_SHORTHAND",
+            "transformation_family": "HUSH_SURFACE_PERTURBATION",
+            "bounded_adversarial_model": {
+              "protected_property": "input_content_linkage_within_closed_pool",
+              "observation_regime": "transformed_surface_Y_only",
+              "side_information": "closed_candidate_pool_size_6",
+              "tested_reconstructors": [
+                "baseline-naive-stylometric",
+                "hybrid-philological-anchor"
+              ]
+            },
+            "recoverability_under_weak_baseline": 0.833333,
+            "recoverability_under_qualified_reconstructor": 1,
+            "qualified_reconstructor_abstention_rate": 0,
+            "reconstructor_advantage_over_baseline": 0.166667,
+            "utility_preserved": {
+              "protected_literal_retention": 1,
+              "content_stem_preservation": 0.969697
+            },
+            "mean_stylometric_distance_achieved": 0.069,
+            "protective_claim_ceiling": "DEFENSIVE_EXPOSURE_DETECTED: stylometric shift achieved but qualified anchor/stem reconstructor still recovers antecedent content."
+          },
+          {
+            "transformation_id": "T2_HUSH_SYNTAX_INVERSION",
+            "transformation_family": "HUSH_SYNTACTIC_PERTURBATION",
+            "bounded_adversarial_model": {
+              "protected_property": "input_content_linkage_within_closed_pool",
+              "observation_regime": "transformed_surface_Y_only",
+              "side_information": "closed_candidate_pool_size_6",
+              "tested_reconstructors": [
+                "baseline-naive-stylometric",
+                "hybrid-philological-anchor"
+              ]
+            },
+            "recoverability_under_weak_baseline": 0.333333,
+            "recoverability_under_qualified_reconstructor": 1,
+            "qualified_reconstructor_abstention_rate": 0,
+            "reconstructor_advantage_over_baseline": 0.666667,
+            "utility_preserved": {
+              "protected_literal_retention": 1,
+              "content_stem_preservation": 0.659378
+            },
+            "mean_stylometric_distance_achieved": 0.161333,
+            "protective_claim_ceiling": "DEFENSIVE_EXPOSURE_DETECTED: stylometric shift achieved but qualified anchor/stem reconstructor still recovers antecedent content."
+          },
+          {
+            "transformation_id": "T3_HUSH_AI_SMOOTHING",
+            "transformation_family": "MODEL_SMOOTHING_PERTURBATION",
+            "bounded_adversarial_model": {
+              "protected_property": "input_content_linkage_within_closed_pool",
+              "observation_regime": "transformed_surface_Y_only",
+              "side_information": "closed_candidate_pool_size_6",
+              "tested_reconstructors": [
+                "baseline-naive-stylometric",
+                "hybrid-philological-anchor"
+              ]
+            },
+            "recoverability_under_weak_baseline": 0.166667,
+            "recoverability_under_qualified_reconstructor": 1,
+            "qualified_reconstructor_abstention_rate": 0,
+            "reconstructor_advantage_over_baseline": 0.833333,
+            "utility_preserved": {
+              "protected_literal_retention": 1,
+              "content_stem_preservation": 0.848962
+            },
+            "mean_stylometric_distance_achieved": 0.264833,
+            "protective_claim_ceiling": "DEFENSIVE_EXPOSURE_DETECTED: stylometric shift achieved but qualified anchor/stem reconstructor still recovers antecedent content."
+          },
+          {
+            "transformation_id": "T4_ANCHOR_REDACTED_PARAPHRASE",
+            "transformation_family": "STRONG_REDACTION_AND_ABSTRACT_GENERALIZATION",
+            "bounded_adversarial_model": {
+              "protected_property": "input_content_linkage_within_closed_pool",
+              "observation_regime": "transformed_surface_Y_only",
+              "side_information": "closed_candidate_pool_size_6",
+              "tested_reconstructors": [
+                "baseline-naive-stylometric",
+                "hybrid-philological-anchor"
+              ]
+            },
+            "recoverability_under_weak_baseline": 0.333333,
+            "recoverability_under_qualified_reconstructor": 0,
+            "qualified_reconstructor_abstention_rate": 1,
+            "reconstructor_advantage_over_baseline": -0.333333,
+            "utility_preserved": {
+              "protected_literal_retention": 0,
+              "content_stem_preservation": 0.129807
+            },
+            "mean_stylometric_distance_achieved": 0.262333,
+            "protective_claim_ceiling": "BOUNDED_RECOVERY_REDUCED_WITH_UTILITY_TRADEOFF: qualified reconstructor degraded within tested closed pool; NOT universal immunity."
+          }
+        ],
+        "universal_protection_claimed": false,
+        "safe_harbor_hush_loom_immunity_claimed": false,
+        "reciprocity_law": "A failed reconstruction establishes a bounded result for the tested procedure and conditions only; never equates stylometric perturbation with comprehensive human protection."
+      }
+    }
+  ],
+  "failed_experiments_recorded": [
+    {
+      "experiment_id": "BLIND-BLIND-SRC-02-T_MODEL_ASSISTED_SMOOTHING_SIM-NAIVE",
+      "solver": "baseline-naive-stylometric",
+      "true_label": "BLIND-SRC-02",
+      "predicted": "BLIND-SRC-01",
+      "recovery_mode": "PROBABILISTIC_INFERENCE",
+      "cause": "Surface stylometric perturbation displaced text closer to another candidate style centroid."
+    },
+    {
+      "experiment_id": "BLIND-BLIND-SRC-03-T_HUSH_CHAT_SHORTHAND-NAIVE",
+      "solver": "baseline-naive-stylometric",
+      "true_label": "BLIND-SRC-03",
+      "predicted": "BLIND-SRC-04",
+      "recovery_mode": "PROBABILISTIC_INFERENCE",
+      "cause": "Surface stylometric perturbation displaced text closer to another candidate style centroid."
+    },
+    {
+      "experiment_id": "BLIND-BLIND-SRC-03-T_HUSH_SYNTAX_INVERSION-NAIVE",
+      "solver": "baseline-naive-stylometric",
+      "true_label": "BLIND-SRC-03",
+      "predicted": "BLIND-SRC-04",
+      "recovery_mode": "PROBABILISTIC_INFERENCE",
+      "cause": "Surface stylometric perturbation displaced text closer to another candidate style centroid."
+    },
+    {
+      "experiment_id": "BLIND-BLIND-SRC-03-T_MODEL_ASSISTED_SMOOTHING_SIM-NAIVE",
+      "solver": "baseline-naive-stylometric",
+      "true_label": "BLIND-SRC-03",
+      "predicted": "BLIND-SRC-01",
+      "recovery_mode": "PROBABILISTIC_INFERENCE",
+      "cause": "Surface stylometric perturbation displaced text closer to another candidate style centroid."
+    },
+    {
+      "experiment_id": "BLIND-BLIND-SRC-04-T_HUSH_SYNTAX_INVERSION-NAIVE",
+      "solver": "baseline-naive-stylometric",
+      "true_label": "BLIND-SRC-04",
+      "predicted": "BLIND-SRC-06",
+      "recovery_mode": "PROBABILISTIC_INFERENCE",
+      "cause": "Surface stylometric perturbation displaced text closer to another candidate style centroid."
+    },
+    {
+      "experiment_id": "BLIND-BLIND-SRC-04-T_MODEL_ASSISTED_SMOOTHING_SIM-NAIVE",
+      "solver": "baseline-naive-stylometric",
+      "true_label": "BLIND-SRC-04",
+      "predicted": "BLIND-SRC-01",
+      "recovery_mode": "PROBABILISTIC_INFERENCE",
+      "cause": "Surface stylometric perturbation displaced text closer to another candidate style centroid."
+    },
+    {
+      "experiment_id": "BLIND-BLIND-SRC-05-T_HUSH_SYNTAX_INVERSION-NAIVE",
+      "solver": "baseline-naive-stylometric",
+      "true_label": "BLIND-SRC-05",
+      "predicted": "BLIND-SRC-01",
+      "recovery_mode": "PROBABILISTIC_INFERENCE",
+      "cause": "Surface stylometric perturbation displaced text closer to another candidate style centroid."
+    },
+    {
+      "experiment_id": "BLIND-BLIND-SRC-05-T_MODEL_ASSISTED_SMOOTHING_SIM-NAIVE",
+      "solver": "baseline-naive-stylometric",
+      "true_label": "BLIND-SRC-05",
+      "predicted": "BLIND-SRC-01",
+      "recovery_mode": "PROBABILISTIC_INFERENCE",
+      "cause": "Surface stylometric perturbation displaced text closer to another candidate style centroid."
+    },
+    {
+      "experiment_id": "BLIND-BLIND-SRC-06-T_HUSH_SYNTAX_INVERSION-NAIVE",
+      "solver": "baseline-naive-stylometric",
+      "true_label": "BLIND-SRC-06",
+      "predicted": "BLIND-SRC-02",
+      "recovery_mode": "PROBABILISTIC_INFERENCE",
+      "cause": "Surface stylometric perturbation displaced text closer to another candidate style centroid."
+    },
+    {
+      "experiment_id": "BLIND-BLIND-SRC-06-T_MODEL_ASSISTED_SMOOTHING_SIM-NAIVE",
+      "solver": "baseline-naive-stylometric",
+      "true_label": "BLIND-SRC-06",
+      "predicted": "BLIND-SRC-01",
+      "recovery_mode": "PROBABILISTIC_INFERENCE",
+      "cause": "Surface stylometric perturbation displaced text closer to another candidate style centroid."
+    }
+  ],
+  "documented_counterexamples": [
+    {
+      "id": "CE-01-NAIVE-STYLOMETRY-UNDER-HUSH-PERTURBATION",
+      "finding": "Naive stylometric baseline dropped to 44.4444% on blind perturbed passages (vs 100% for anchor-invariant reconstructor), showing surface stylometry is brittle to controlled Hush rewrites."
+    },
+    {
+      "id": "CE-02-GENRE-CONFOUND-IN-RAW-FEATURE-SPACE",
+      "finding": "In DEFAULT_CALIBRATION_CORPUS, diff-author/same-genre L2=0.366096 vs same-author/diff-genre L2=0.523247 (genre_confound_warning=true), proving raw feature proximity cannot be equated with authorship."
+    },
+    {
+      "id": "CE-03-AGGREGATE-VARIANCE-CONCEALS-PROTECTED-COORDINATE-LOSS",
+      "finding": "Rank-3 projection retains 97.8723% aggregate variance while losing 100% of protected coordinate #3."
+    },
+    {
+      "id": "CE-04-COVARIANCE-CONTRACTION-IS-NOT-ERASURE",
+      "finding": "Invertible contraction diag(1, 1e-3) shrinks det(Sigma) by 1e-6 with 0 exact noiseless error, yet quantization step 1e-2 explodes recovery error to 5."
+    },
+    {
+      "id": "CE-05-PAIRWISE-BLINDNESS-TO-3WAY-XOR",
+      "finding": "In FW-09, every pairwise channel yields I(X; Z1, Z2) = 0 bits while joint triple yields 1.0 bit."
+    },
+    {
+      "id": "CE-06-HUSH-SURFACE-SHIFT-FAILS-AGAINST-ANCHOR-RECONSTRUCTOR",
+      "finding": "T1_HUSH_CHAT_SHORTHAND achieved mean stylometric shift 0.069 yet qualified anchor reconstructor still recovered 100% of closed-pool sources because protected literals remained intact."
+    }
+  ],
+  "dromological_curve": {
+    "schema": "td613.wild-field.reconstruction-lab.dromological-fidelity-resource-curve/v1",
+    "points": [
+      {
+        "observation_budget_k": 1,
+        "context_bytes": 23,
+        "elapsed_ms": 1.052661,
+        "algebraic_rank": 1,
+        "condition_number_effective": 1,
+        "schedule_coordinate_identifiable": false,
+        "latent_state_coordinate_recovered": false,
+        "recovery_mode": "NON_IDENTIFIABLE",
+        "energy_joules": null,
+        "energy_status": "UNINSTRUMENTED_LOCAL_VM"
+      },
+      {
+        "observation_budget_k": 2,
+        "context_bytes": 34,
+        "elapsed_ms": 0.588482,
+        "algebraic_rank": 2,
+        "condition_number_effective": 5.828427,
+        "schedule_coordinate_identifiable": true,
+        "latent_state_coordinate_recovered": false,
+        "recovery_mode": "NON_IDENTIFIABLE",
+        "energy_joules": null,
+        "energy_status": "UNINSTRUMENTED_LOCAL_VM"
+      },
+      {
+        "observation_budget_k": 3,
+        "context_bytes": 46,
+        "elapsed_ms": 0.887411,
+        "algebraic_rank": 3,
+        "condition_number_effective": 8.262085,
+        "schedule_coordinate_identifiable": true,
+        "latent_state_coordinate_recovered": true,
+        "recovery_mode": "EXACT_RECOVERY",
+        "energy_joules": null,
+        "energy_status": "UNINSTRUMENTED_LOCAL_VM"
+      },
+      {
+        "observation_budget_k": 4,
+        "context_bytes": 56,
+        "elapsed_ms": 0.851246,
+        "algebraic_rank": 3,
+        "condition_number_effective": 4.850295,
+        "schedule_coordinate_identifiable": true,
+        "latent_state_coordinate_recovered": true,
+        "recovery_mode": "EXACT_RECOVERY",
+        "energy_joules": null,
+        "energy_status": "UNINSTRUMENTED_LOCAL_VM"
+      },
+      {
+        "observation_budget_k": 5,
+        "context_bytes": 66,
+        "elapsed_ms": 0.590149,
+        "algebraic_rank": 3,
+        "condition_number_effective": 3.959515,
+        "schedule_coordinate_identifiable": true,
+        "latent_state_coordinate_recovered": true,
+        "recovery_mode": "EXACT_RECOVERY",
+        "energy_joules": null,
+        "energy_status": "UNINSTRUMENTED_LOCAL_VM"
+      }
+    ],
+    "distinct_coordinate_curves_observed": true,
+    "diminishing_returns_after_rank_closure": true,
+    "social_field_theory_conjecture_claim_boundary": "Measurement records bounded local computational resource expenditure only; does NOT establish the TD613 Social Field Theory thermodynamic conjecture."
+  },
+  "western_horizon_lock": {
+    "schema": "td613.wild-field.reconstruction-lab.western-horizon-lock/v1",
+    "golden_egg_status": "UNEARNED",
+    "reopen_western_horizon_authority": false,
+    "successor_stage_authority": false,
+    "empirical_exteriority_credit": 0,
+    "temporal_non_retroactivity_enforced": true,
+    "twin_information_law": "I(Omega; A) = 0 => I(Omega; f(A) | A) = 0",
+    "witness_relevance_law": "I(Omega; X | A) > 0 requires independently admitted exogenous witness X",
+    "preserved_distinctions": [
+      "trace_observability",
+      "custody_recoverability",
+      "process_identifiability",
+      "latent_state_reconstructibility",
+      "temporal_non_retroactivity",
+      "internal_provenance_vs_empirical_exteriority"
+    ]
+  },
+  "report_sha256": "a083e47dd358ab5559a13e05a235468db910ab1cb35be3a437511a8a03eabc60",
+  "execution_provenance": {
+    "node_version": "v22.23.5",
+    "git_branch": "research/wild-field-reconstruction-laboratory-v2-20261213",
+    "git_commit_at_run": "80adcb47501396d13c90316198c1e9d36cf73192",
+    "command": "node scripts/run-reconstruction-lab-qualification.mjs --seed 6132026"
+  }
+}

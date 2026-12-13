@@ -1,0 +1,262 @@
+{
+  "schema": "td613.wild-field.reconstruction-lab.inheritance-graph/v2",
+  "commission": "TD613.WILD.FIELD.RECONSTRUCTION.LABORATORY/V2",
+  "audited_base_commit": "80adcb47501396d13c90316198c1e9d36cf73192",
+  "audited_branch": "main",
+  "audit_date_utc": "2026-12-13",
+  "nodes": [
+    {
+      "id": "HUSH_STYLOMETRY_CORE",
+      "lineage": "Hush & Adversarial Bench",
+      "paths": ["app/engine/stylometry.js", "docs/STYLOMETRIC_MATH.md"],
+      "introducing_commit": "3a4b61ebaf93fb2c126686b1f13847222ee52d0a",
+      "latest_commit": "c0275b4f15b38633c537d4ff6323aa0ddf9c1ee6",
+      "original_purpose": "Shared contact-pressure stylometric profile extraction (27 scalar axes + 5 normalized distributions) and pairwise JS/Jaccard distance comparator.",
+      "implementation_state": "OPERATIONAL",
+      "io_contract": "extractCadenceProfile(text) -> profile; compareTexts(a,b) -> {similarity, traceability, 26 distances}; StylometricDeepMetrics.analyze(text)",
+      "mathematical_assumptions": "Normalized [0,1] heuristic scalar densities + Jensen-Shannon distances; Latin/English regex tokenization [a-z0-9']+.",
+      "known_failure_modes": [
+        "Code-vs-doc weight drift: docs/STYLOMETRIC_MATH.md sums 11/9 terms to 1.00 while live stylometry.js:8245-8283 sums 17/15 terms to 1.16/1.20 (clamped).",
+        "Downstream key drift: hush-mask-studio.js / hush-custom-mask.js / hush-residual-vector.js query lexicalDensity/lexicalEntropy instead of lexicalDispersion/lexicalEntropyScore."
+      ],
+      "dependencies": ["app/engine/td613-aperture.js", "app/engine/generator-v2.js"],
+      "qualification_evidence": ["tests/stylometry.test.mjs", "tests/stylometry-regression.test.mjs", "tests/swap-cadence-matrix.test.mjs"],
+      "claim_ceiling": "Local contact-pressure measurement only; never authorship or identity proof.",
+      "lab_secondary_utility": "Read-only core observable substrate for 24-coordinate phi(x) in hush-perturbation-bench.js (key/unit drifts fixed strictly in wrapper)."
+    },
+    {
+      "id": "HUSH_ESCAPE_VECTOR_AND_CONTROLLER",
+      "lineage": "Hush & Adversarial Bench",
+      "paths": ["app/engine/escape-vector.js", "app/engine/escape-controller.js", "app/engine/ingestion-friction.js", "app/engine/hush-source-residue.js", "app/engine/claim-ladder.js"],
+      "introducing_commit": "2fe9490d6b76c7f81df093a66f8c0a9713b357fe",
+      "latest_commit": "a4042bd7950e4fc561af436671d85d2162ee9380",
+      "original_purpose": "Closed-loop defensive surface movement scoring (R_s, F_m, Delta_m, Q_sem, L_m, BWC, I_f), Unicode survivability sensor, copy-residue audit, and 8-rung anti-overclaim ceiling.",
+      "implementation_state": "OPERATIONAL",
+      "io_contract": "buildEscapeVector(input); buildIngestionFrictionAudit({text}); buildSourceResidue({sourceText,outputText,protectedLiterals}); evaluateClaimCeiling(input)",
+      "mathematical_assumptions": "Calibrated source residual blends 0.72*bodyResidue + 0.28*comparisonCloseness; FNV-1a 32-bit local hashes (non-cryptographic).",
+      "known_failure_modes": [
+        "Dual claim-ladder indexing (0-7 in escape-vector.js vs 1-8 in claim-ladder.js).",
+        "Local regex tokenizer does not model subword BPE tokenizers."
+      ],
+      "dependencies": ["app/engine/stylometry.js"],
+      "qualification_evidence": ["tests/escape-vector.test.mjs", "tests/ingestion-friction.test.mjs", "tests/escape-controller.test.mjs", "tests/claim-ladder.test.mjs", "tests/hush-source-residue.test.mjs"],
+      "claim_ceiling": "Bounded local convergence only; local seal != publication safety.",
+      "lab_secondary_utility": "Direct read-only reuse of ingestion-friction.js and hush-source-residue.js for Unicode distortion and copy-residue verification."
+    },
+    {
+      "id": "HUSH_PERTURBATION_ACTUATORS",
+      "lineage": "Hush & Adversarial Bench",
+      "paths": ["app/engine/generator-v2.js", "app/engine/hush-mask-writer.js", "app/engine/hush-syntax-recomposer.js", "app/engine/hush-intervention-ensemble.js", "app/data/hush-masks.js"],
+      "introducing_commit": "83589f2d4d9781471f46e22c1123e61fdcfafd87",
+      "latest_commit": "9687024d96522cf66978cc05fa2c419ec7f3f537",
+      "original_purpose": "Deterministic multi-candidate surface transposition, 28 mask-writer strategies, 17 syntax-recomposer families, Canonical Thirteen masks, and 8-dimension Ash intervention ensemble.",
+      "implementation_state": "OPERATIONAL",
+      "io_contract": "buildCadenceTransferV2(text,shell); writeMaskCandidate({sourceText,mask,strategy,protectedLiterals}); recomposeSyntaxCandidate({sourceText,mask,family})",
+      "mathematical_assumptions": "Deterministic anchor-protected discrete textual interventions; candidate_only: true.",
+      "known_failure_modes": [
+        "hush-expressive-generator.js is fixture-hardcoded to rosebush/dromology phrases (excluded from lab).",
+        "hush-stylometric-feature-vector.js contains fixture-hardcoded WJCT/FILE-72 checks (excluded from lab).",
+        "Source line-break policy conflict between hush-source-layout-policy.js (false) and hush-phase13-profile-fidelity-gate.js:146 (hard block)."
+      ],
+      "dependencies": ["app/engine/stylometry.js", "app/data/hush-masks.js"],
+      "qualification_evidence": ["tests/hush-mask-writer.test.mjs", "tests/hush-syntax-recomposer.test.mjs", "tests/hush-phase7-mask-gallery-registry.test.mjs", "tests/hush-phase13-profile-fidelity-gate.test.mjs", "tests/hush-phase14-cognitive-authorship-gate.test.mjs"],
+      "claim_ceiling": "Local candidate perturbation only; zero anonymity or evasion guarantee.",
+      "lab_secondary_utility": "Primary philological calibration actuator measuring Delta_phi_T(x) = phi(T(x)) - phi(x) without mutating canonical defensive operation."
+    },
+    {
+      "id": "HUSH_PHASE37_AND_RECOGNITION_MEMORY",
+      "lineage": "Hush & Adversarial Bench",
+      "paths": ["app/engine/hush-generator-provider-phase35.js", "app/engine/recognition-field.js", "app/engine/persona-memory.js", "app/engine/iteration-ledger.js", "app/engine/hush-custom-mask.js", "app/engine/hush-customizer-packet.js"],
+      "introducing_commit": "562d6c1f551aca03ee94bd61ebefed128e4b5356",
+      "latest_commit": "e16877c9d03ed2f87295d3045152728f6ed33e5b",
+      "original_purpose": "Phase 37 ontology-carrying transformation packets, 8-context Recognition Field pressure simulation, stateful Mask Memory centroids/variance, black-box Flight Recorder ledger, and Customizer corpus governance.",
+      "implementation_state": "OPERATIONAL",
+      "io_contract": "buildPhase37ProviderTelemetry; buildRecognitionField; derivePersonaField; createIterationLedger; buildCustomizerPacket",
+      "mathematical_assumptions": "Rolling centroid/variance bands (+/-1.5 sigma, max 24 entries); corpus readiness tiers (12/24/40 samples, 20% holdout); SHA-256 packet custody in customizer-packet vs FNV-1a-32 in early ledger.",
+      "known_failure_modes": [
+        "Dual outbound flight packet paths in live browser (hush-pr123-strict-undefined-fallback.js vs hush-patch38.js).",
+        "app/engine/hush-aperture-bridge.js is a 2-line version stub; real bridge lives in hush-aperture-route.js.",
+        "Punctuation density unit mismatch (word-normalized in stylometry.js vs char-normalized sub-densities in layout-cadence/v1)."
+      ],
+      "dependencies": ["app/engine/stylometry.js", "app/engine/context-profile.js", "app/engine/claim-ladder.js"],
+      "qualification_evidence": ["tests/hush-phase37-flight-packet.test.mjs", "tests/recognition-field.test.mjs", "tests/persona-memory.test.mjs", "tests/iteration-ledger.test.mjs", "tests/hush-customizer-packet.test.mjs"],
+      "claim_ceiling": "Advisory local context/transformation telemetry only; raw private text excluded by default.",
+      "lab_secondary_utility": "Corpus stratification discipline, topic/entity confound separation, and Phase 37 structured perturbation packet pattern."
+    },
+    {
+      "id": "SAFE_HARBOR_GEN3_EVIDENCE_AND_STAGES",
+      "lineage": "Gen 3 Safe Harbor",
+      "paths": ["app/safe-harbor/app/safe-harbor-gen3-evidence-contract.js", "app/safe-harbor/app/safe-harbor-gen3-report-contract.js", "app/safe-harbor/app/safe-harbor-gen3-authorship-maturity.js", "app/safe-harbor/app/safe-harbor-gen3-stage2-controls.js", "app/safe-harbor/app/safe-harbor-gen3-presentation-core.js", "app/safe-harbor/app/binding-provenance.js"],
+      "introducing_commit": "5c77e724f",
+      "latest_commit": "2627c1adc",
+      "original_purpose": "Transition from static stylometric profiling to computational philology: hash-covered immutable evidence vs revisable non-hash interpretation, 5 isolated temporal authorities, 360-word windowed recurrence, prompt-vocabulary ablation, anti-sameness/chronology controls, and Temporal Bloom presentation.",
+      "implementation_state": "OPERATIONAL_WITH_DEFECT",
+      "io_contract": "applyGen3Stage1Prehash; buildControlledStage2AuthorshipMaturity; buildGen3ReportContract; buildProvenancePresentation",
+      "mathematical_assumptions": "3 non-overlapping ~120-word windows per lane; cosine/scalar similarity recurrence; prompt-token ablation >= 0.25; NFC+LF SHA-256 root anchor #9B07D8B (unsigned).",
+      "known_failure_modes": [
+        "DEFECT #1 (CRITICAL on main): safe-harbor-native-finalizer.js HASH_EXCLUDES omits 3 Gen 3 paths that safe-harbor-authority-verifier.js::packetHashReplayMaterial fails to exclude, breaking Phase 5 verifyHashReplay on finalized Gen 3 packets.",
+        "DEFECT #2 (HIGH on main): safe-harbor-gen3-authorship-maturity.js L249-255 uses average() instead of documented Math.min() in punctuation_boundary.",
+        "DEFECT #3 (MEDIUM): authorship-evidence.v1.schema.json additionalProperties:false rejects Stage 2 authorship_maturity.",
+        "DEFECT #4 (MEDIUM): main.js L863 reads blindResult.outcome||status instead of Track R's results.challenge_result.",
+        "DEFECT #5 (CI RED): tests/safe-harbor-phase9-1-ui-export-surfaces.test.mjs fails on main (v3.3-alpha vs expected v3.1-alpha)."
+      ],
+      "dependencies": ["app/engine/stylometry.js", "app/safe-harbor/app/safe-harbor-native-finalizer.js"],
+      "qualification_evidence": ["tests/safe-harbor-gen3-stage1-*.test.mjs", "tests/safe-harbor-gen3-stage2-*.test.mjs", "tests/safe-harbor-gen3-stage3-*.test.mjs", "tests/safe-harbor-binding-provenance.test.mjs"],
+      "claim_ceiling": "Closed-session triad custody and recurrence evidence only; authenticated profile provenance CANNOT prove authorship over an independently encountered external text.",
+      "lab_secondary_utility": "Dual-tier immutable-evidence vs revisable-interpretation dossier architecture, anti-equivalence locks, 5-authority chronology separation, and prompt-ablation methodology."
+    },
+    {
+      "id": "SAFE_HARBOR_GEN3_TRACK_R",
+      "lineage": "Gen 3 Safe Harbor",
+      "paths": ["app/safe-harbor/research/safe-harbor-blind-custody-challenge.js", "app/safe-harbor/research/safe-harbor-perturbation-invariance.js", "app/safe-harbor/research/safe-harbor-track-r.js"],
+      "introducing_commit": "059a0970be156f22fe6f2ea7f1b06f39407ed5fa",
+      "latest_commit": "059a0970be156f22fe6f2ea7f1b06f39407ed5fa",
+      "original_purpose": "Falsifiable closed-world 8-candidate Blind Custody Challenge (B-<12_hex>, 6 mandatory outcomes, identity_probability: null) and Restorative Stylodynamics displacement-gated perturbation invariance (elastic/plastic/brittle/adaptive/insufficient).",
+      "implementation_state": "RESEARCH_GATED_UNPROMOTED",
+      "io_contract": "createBlindPrecommitment; runBlindCustodyChallenge; replayBlindCustodyChallenge; analyzeFeatureResponse; buildPerturbationInvarianceReceipt; runSafeHarborTrackR",
+      "mathematical_assumptions": "Deterministic SHA-256 BigInt mod 9 holdout selection; verified displacement gate >= 0.05 before any recovery claim; operates on precomputed numeric feature objects (raw-text bridge unbuilt).",
+      "known_failure_modes": [
+        "Provisional uncalibrated thresholds (0.05) pending 12 calibration triads.",
+        "No live raw-text perturbation elicitation harness attached.",
+        "8 of 9 null slots in perturbation invariance are schema placeholders."
+      ],
+      "dependencies": ["WebCrypto / node:crypto SHA-256"],
+      "qualification_evidence": ["tests/safe-harbor-gen3-track-r-blind-custody.test.mjs", "tests/safe-harbor-gen3-track-r-perturbation-invariance.test.mjs", "tests/safe-harbor-gen3-track-r-gate.test.mjs", "tests/safe-harbor-gen3-track-r-schema-contract.test.mjs"],
+      "claim_ceiling": "Research-only unpromoted experimental receipts within closed declared candidate sets; never unforgeable, never open-set probability.",
+      "lab_secondary_utility": "Highest direct methodological inheritance: precommitment blinding, displacement-gated recoverability law, and mandatory negative-outcome taxonomy."
+    },
+    {
+      "id": "APERTURE_V33_AND_OBSERVATORY",
+      "lineage": "Aperture",
+      "paths": ["APERTURE.md", "app/engine/aperture-v32-typed-epistemic-deficit.js", "app/engine/aperture-v31-reconstruction.js", "app/engine/aperture-v31-snapshot-lattice.js", "app/engine/flowcore-observation-aperture.js"],
+      "introducing_commit": "562e6d689",
+      "latest_commit": "704be1576",
+      "original_purpose": "Observability/identifiability counter-tool: v3.1 rational snapshot lattice & signed residual ledgers; v3.3-alpha scale-safe one-sided Hestenes-Jacobi SVD, dual-space whitening, 5-way strict-SPD covariance refusal, and fail-closed PROPOSE/ABSTAIN/REJECT/ASK_NOTHING posture.",
+      "implementation_state": "OPERATIONAL",
+      "io_contract": "computeMatrixSvd(M); validateCovarianceMatrix(S,dim); auditTypedEpistemicDeficit(spec); compileObservationAperture(spec); compileTomographyReceipt(spec)",
+      "mathematical_assumptions": "Linear observation model y = M x + eps; rank tol = max(m,n)*sigma_1*1e-12; local operator-declared sigma_min_floor and kappa_ceiling.",
+      "known_failure_modes": [
+        "Doc-vs-code drift: aperture-v33-mathematical-inheritance.md writes M_eff = M L while whitenLatentMetric implements M Sigma_lat^{-1/2}.",
+        "docs/TD613_APERTURE.md lags release.json (says v3.1-alpha instead of v3.3-alpha).",
+        "classification_replay_stability remains HELD_NOT_YET_WITNESSED.",
+        "hestenesSvd maxSweeps=60 has no explicit non-convergence error return."
+      ],
+      "dependencies": ["app/dome-world/ash/canonical-json.js"],
+      "qualification_evidence": ["tests/aperture-v32-typed-epistemic-deficit.test.mjs", "tests/aperture-v31-reconstruction.test.mjs", "tests/aperture-sync-lane.test.mjs", "tests/aperture-dollhouse-inheritance.test.mjs", "tests/flowcore-observation-aperture.test.mjs"],
+      "claim_ceiling": "A2_DERIVATIONAL bounded audit only; proposal != execution; widening != validation; local ASK_NOTHING != global knowledge.",
+      "lab_secondary_utility": "Directly imported runtime engine in information-geometry.js and reconstruction-engine.js for SVD, SPD covariance validation, and fail-closed rank/noise abstention."
+    },
+    {
+      "id": "A15_R0_AND_FOUR_ROUTE_AIA",
+      "lineage": "A15-R0 & Four-Route AIA Compiler",
+      "paths": ["app/dome-world/previews/a15-r0/open-research-field.js", "app/dome-world/previews/a15-r0/known-forward-relational-reconstruction.js", "app/dome-world/previews/a15-r0/moire-mediated-interventional-identifiability.js", "app/engine/flowcore-pedagogue-aia.js", "app/engine/pedagogue-design-gate.js", "app/engine/aia-cistern-law.js"],
+      "introducing_commit": "ffeeb2baf",
+      "latest_commit": "635b46ec9",
+      "original_purpose": "Disposable zero-mutation research field (91 modules, 72 tests) proving anisotropic ARI/floor, mediator ablation do(m=0), held-out provenance-swap detection; plus 4-route AIA compiler projecting child/custodian/auditor/technical views with native station-authority invariant verification.",
+      "implementation_state": "OPERATIONAL",
+      "io_contract": "runObservabilityAssay; runReconstructionAssay; runKnownForwardRelationalReconstructionGauntlet; compileAIAView; verifyAIAInvariants; compilePedagogueDesignReview",
+      "mathematical_assumptions": "Exact finite/integer synthetic fixtures; 10 preserved invariants across 4 intentionally non-equivalent route surfaces; route edit-distance D_route.",
+      "known_failure_modes": [
+        "MINIMAL_ASH and PROTO_LOOM descriptors remain NOT_IMPLEMENTED.",
+        "docs/AIA_CISTERN_LAW.md (v0.2) lags app/engine/aia-cistern-law.js (v0.3).",
+        "Pairwise compareAIAViews alone misses unanimous 4-route action widening (requires verifyAIAInvariants)."
+      ],
+      "dependencies": ["app/engine/ash-keep-core.js", "app/dome-world/ash/canonical-json.js", "app/engine/flowcore-pedagogue-core.js"],
+      "qualification_evidence": ["tests/ash-a15-r0-open-research-field.test.mjs", "tests/loom-four-route-presentation.test.mjs", "tests/pedagogue-design-gate.test.mjs"],
+      "claim_ceiling": "NONCANONICAL / SYNTHETIC_ONLY; comparative structural compilation with zero autonomous redesign or release authority.",
+      "lab_secondary_utility": "Canonical counterexamples for passive residue != causal identification, ARI mean vs floor, and multi-audience invariant preservation."
+    },
+    {
+      "id": "S3_SCHEDULE_STATE_ATLAS_UNMERGED",
+      "lineage": "S3 Schedule/State Atlas (Unmerged A15-R0 Chambers)",
+      "paths": ["remotes/origin/research/a15-r0-dromological-s3-schedule-atlas-first-stratum-gate-20260827", "remotes/origin/research/a15-r0-schedule-state-identifiability-lag-20260827", "DOLLHOUSE.md#L280-L281"],
+      "introducing_commit": "77bca7024",
+      "latest_commit": "a51afae88",
+      "original_purpose": "Prove on 3 unimodular Z^3 operators (P, H, I with HI=IH) that first-stratum P controls unimodular invertibility, all 6 observation matrices O(pi) are distinct vs 4 terminal holonomies, and schedule identifiability (tau_schedule=2) strictly precedes latent-state identifiability (tau_state=3).",
+      "implementation_state": "UNMERGED_REMOTE_BRANCH",
+      "io_contract": "dromologicalS3ScheduleAtlasCertificate(); dromologicalScheduleStateIdentifiabilityLagCertificate()",
+      "mathematical_assumptions": "Exact integer arithmetic over Z^3 with fixed row aperture c=[1,0,0].",
+      "known_failure_modes": [
+        "Absent from main working tree AND absent from dollhouse/lineage/originals/ archive; exists only on unmerged remote git branches (#800/#802/#803)."
+      ],
+      "dependencies": ["PR #800 (40dfba93d)"],
+      "qualification_evidence": ["tests/ash-a15-r0-aperture-pedagogue-dromological-s3-schedule-atlas-first-stratum-gate.test.mjs (on remote ref)", "tests/ash-a15-r0-aperture-pedagogue-dromological-schedule-state-identifiability-lag.test.mjs (on remote ref)"],
+      "claim_ceiling": "Exact finite Z^3 witness; FIRST_STRATUM_GATE != UNIVERSAL_CAUSAL_PRIORITY; SCHEDULE_IDENTIFIABILITY != LATENT_STATE_IDENTIFIABILITY.",
+      "lab_secondary_utility": "Explicitly reproduced in finite-worlds.js (FW-08 + computeS3ScheduleStateAtlas) as an executable coordinate-asymmetry benchmark while preserving its unmerged provenance."
+    },
+    {
+      "id": "ATLAS_FADT_DOLLHOUSE_SIX_ROLE",
+      "lineage": "Atlas, FADT & Dollhouse",
+      "paths": ["ATLAS.md", "FADT.md", "DOLLHOUSE.md", "app/engine/atlas-mathematical-engine.js", "app/engine/dollhouse-fadt-reparative-assistance.js", "app/engine/dollhouse-temporal-custodian.js", "app/engine/dollhouse-ablation-harness.js", "app/engine/dollhouse-skill-dispatcher.js"],
+      "introducing_commit": "f28d4ad3c",
+      "latest_commit": "2627c1adc",
+      "original_purpose": "Six-role scientific audit architecture (Pedagogue, Aperture, Atlas 9-domain math + relational custody, FADT exact finite quotient descent & hitting-set recovery, Temporal Custodian monotonic chronology, Orchestrator veto-preserving adjudication).",
+      "implementation_state": "OPERATIONAL",
+      "io_contract": "computeFadtFiberBounds; evaluateFadtCoordinateRecovery; auditTemporalLedgerNonRetroactivity; dispatchAtlasMathematicalOperation; runDollhouseSkillAudit",
+      "mathematical_assumptions": "Exact finite quotient bounds (I_y, U_y, Gamma_y) with search budget <= 10,000; finite-field F_31 vs real SVD firebreak; Ed25519/HMAC receipt custody.",
+      "known_failure_modes": [
+        "FADT exhaustive recovery aborts fail-closed at n >= 14 coordinates (UNSUPPORTED_SEARCH_SIZE).",
+        "Geometry of Acquisition (PR #1825) remains strictly non-runtime research custody pending ATLAS-01..05 redpens."
+      ],
+      "dependencies": ["app/engine/aperture-v32-typed-epistemic-deficit.js"],
+      "qualification_evidence": ["tests/dollhouse-native-skill.test.mjs", "tests/test-atlas-mathematical-engine.test.mjs", "tests/dollhouse-fadt-reparative-assistance.test.mjs", "tests/dollhouse-temporal-custodian.test.mjs"],
+      "claim_ceiling": "Recommendation & verification clerk only; SHARED_ACQUISITION != INDEPENDENT_REPLICATION; zero release/merge authority.",
+      "lab_secondary_utility": "Directly imported in types-and-custody.js (Temporal Custodian) and finite-worlds.js (FADT fiber bounds), plus pre-PR 6-role scientific audit."
+    },
+    {
+      "id": "LOOM_AND_INFORMATION_DOME",
+      "lineage": "Loom & Information Dome (Dome-World)",
+      "paths": ["app/dome-world/holonomy-loom/observer-channel.js", "app/engine/portable-loom-reentry.js", "app/engine/portable-loom-challenge.js", "app/engine/ash-keep-moire.js", "app/engine/ash-keep-higher-order-interference.js", "packages/dome_world_exact/engine/residual_learner.py", "packages/dome_world_exact/engine/capacity.py"],
+      "introducing_commit": "6159861c0",
+      "latest_commit": "b3967420d",
+      "original_purpose": "Exact finite-channel MI/MAP lab (observer-channel.js), Check!=Admit CAS re-entry custody & anti-erasure Challenge Receiver, Ash Keep Choir pairwise/higher-order interference, and exact Q(theta) rational residual projection with Northcott capacity gating.",
+      "implementation_state": "OPERATIONAL",
+      "io_contract": "analyzeFiniteChannel; createPortableLoomReentryCustodian; createPortableLoomReceiverChallenge; ResidualLearner.observe/propose/confirm; capacity_decision",
+      "mathematical_assumptions": "Exact safe-integer finite channel enumeration; exact Fraction/int trace-form Gram G over Q(sqrt(2)+sqrt(3)) (index 8); Stretch 6 signed IE capped at k <= 6.",
+      "known_failure_modes": [
+        "E6 encoder seam (messy artifacts -> exact Q(theta) coords) explicitly UNIMPLEMENTED (returns ENCODER_REQUIRED).",
+        "Pairwise Moire blind to 3-way XOR (OBJ-02); single-process WeakMap CAS lacks cross-process fork exclusion without Neon OIDC custody."
+      ],
+      "dependencies": ["WebCrypto SHA-256", "Python stdlib + SymPy/mpmath for dome_world_exact"],
+      "qualification_evidence": ["tests/loom-observer-channel.test.mjs", "tests/portable-loom-session-challenge.test.mjs", "packages/dome_world_exact/engine/test_residual_learner.py", "tests/ash-keep-core.test.mjs"],
+      "claim_ceiling": "SYNTHETIC_ENUMERATED / packet_carriage_only / residual-is-audit-signal-not-proof.",
+      "lab_secondary_utility": "Exact finite MI/MAP benchmark semantics, private-ground-truth vs public-challenge separation, and anti-erasure challenge history."
+    },
+    {
+      "id": "WESTERN_HORIZON_AND_PHILOLOGY_AUX",
+      "lineage": "Western Horizon & Computational Philology Auxiliaries",
+      "paths": ["dollhouse/lineage/README.md", "dollhouse/lineage/originals/rest-1002-golden-egg-exteriority-convergence.js.source.md", "app/engine/dollhouse-claim-lift-runtime.js", "docs/research/2026-09-24-native-prosody-atlas/boundary_audit.py", "app/encyclopedia/reference/records/G-260.json", "docs/RUPTURE_AND_TONI_CLAUSE.md"],
+      "introducing_commit": "e04d88490",
+      "latest_commit": "f4f23ffef",
+      "original_purpose": "Empirical-shore exteriority boundary (I(Omega;A)=0 => I(Omega;f(A)|A)=0; Golden Egg UNEARNED), exact Unicode scalar-offset transmission auditing (boundary_audit.py), proposed Computational Philology entry G-260, and Rupture/Toni Clause visibility doctrine.",
+      "implementation_state": "DOCUMENTATION_ONLY",
+      "io_contract": "evaluateGoldenEggEpisodeCandidate (live adapter in dollhouse-claim-lift-runtime.js); boundary_audit.py::audit (Python CLI); archival #986-#1002 are inert .source.md",
+      "mathematical_assumptions": "Data-Processing Inequality on closed observational twins; exact unnormalized Unicode code-point comparison.",
+      "known_failure_modes": [
+        "Golden Egg single-episode statistical seam remains OPEN.",
+        "G-260 Computational Philology had zero installed runtime on main prior to this V2 Reconstruction Laboratory branch."
+      ],
+      "dependencies": ["None for archival specs; Python stdlib for boundary_audit.py"],
+      "qualification_evidence": ["dollhouse/lineage/source-records.json", "tests/dollhouse-claim-lift-runtime.test.mjs", "docs/research/2026-09-24-native-prosody-atlas/test_boundary_audit.py"],
+      "claim_ceiling": "GOLDEN_EGG = UNEARNED; REST != COMPLETION; zero automatic authority to reopen Western Horizon or claim empirical exteriority.",
+      "lab_secondary_utility": "Supreme epistemic boundary law encoded directly into WESTERN_HORIZON_CONSTITUTION, FW-04 twin DPI proof, and Rupture/Toni Clause failure visibility."
+    }
+  ],
+  "edges": [
+    { "type": "VERIFIED_DEPENDENCY", "from": "HUSH_ESCAPE_VECTOR_AND_CONTROLLER", "to": "HUSH_STYLOMETRY_CORE", "evidence": "Direct ESM import of compareTexts/extractCadenceProfile in escape-vector.js" },
+    { "type": "VERIFIED_DEPENDENCY", "from": "SAFE_HARBOR_GEN3_EVIDENCE_AND_STAGES", "to": "HUSH_STYLOMETRY_CORE", "evidence": "Direct import of extractCadenceProfile & StylometricDeepMetrics in safe-harbor-rich-stylometry-adapter.js" },
+    { "type": "VERIFIED_DEPENDENCY", "from": "ATLAS_FADT_DOLLHOUSE_SIX_ROLE", "to": "APERTURE_V33_AND_OBSERVATORY", "evidence": "atlas-mathematical-engine.js:28 and dollhouse-ablation-harness.js import computeMatrixSvd & auditTypedEpistemicDeficit" },
+    { "type": "VERIFIED_DEPENDENCY", "from": "A15_R0_AND_FOUR_ROUTE_AIA", "to": "LOOM_AND_INFORMATION_DOME", "evidence": "ash-kernel-adapter-core.js delegates directly to ash-keep-core.js & ash-keep-continuity.js" },
+    { "type": "CANDIDATE_CORRESPONDENCE", "from": "HUSH_PERTURBATION_ACTUATORS", "to": "SAFE_HARBOR_GEN3_TRACK_R", "evidence": "Hush supplies controlled perturbation actuators T(x) while Track R supplies displacement-gated response spectroscopy (unified read-only in hush-perturbation-bench.js)." },
+    { "type": "CANDIDATE_CORRESPONDENCE", "from": "S3_SCHEDULE_STATE_ATLAS_UNMERGED", "to": "APERTURE_V33_AND_OBSERVATORY", "evidence": "Discrete Z^3 schedule-state lag (tau_schedule=2 < tau_state=3) corresponds to sequential observation widening deficits (modeled in FW-08)." },
+    { "type": "CANDIDATE_CORRESPONDENCE", "from": "LOOM_AND_INFORMATION_DOME", "to": "SAFE_HARBOR_GEN3_TRACK_R", "evidence": "Portable Loom Challenge private-ground-truth vs public-challenge split parallels Safe Harbor Track R blind precommitment custody." },
+    { "type": "UNRESOLVED_RELATIONSHIP", "from": "SAFE_HARBOR_GEN3_EVIDENCE_AND_STAGES", "to": "SAFE_HARBOR_GEN3_TRACK_R", "evidence": "Unresolved on main: Defect #1 (HASH_EXCLUDES desync with Phase 5 verifyHashReplay), Defect #4 (main.js challenge_result mismatch), and missing raw-text-to-Track-R feature bridge." },
+    { "type": "UNRESOLVED_RELATIONSHIP", "from": "S3_SCHEDULE_STATE_ATLAS_UNMERGED", "to": "ATLAS_FADT_DOLLHOUSE_SIX_ROLE", "evidence": "Unmerged PRs #802/#803 remain outside main working tree and outside dollhouse/lineage/originals/." },
+    { "type": "UNRESOLVED_RELATIONSHIP", "from": "LOOM_AND_INFORMATION_DOME", "to": "WESTERN_HORIZON_AND_PHILOLOGY_AUX", "evidence": "E6 encoder seam (messy text -> exact Q(theta)) and Golden Egg single-episode statistical seam remain explicitly OPEN." },
+    { "type": "PROHIBITED_EQUIVALENCE", "from": "HUSH_STYLOMETRY_CORE", "to": "SAFE_HARBOR_GEN3_EVIDENCE_AND_STAGES", "law": "STYLOMETRIC_SIMILARITY != PROVENANCE; PROFILE_PROVENANCE != TEXTUAL_PROVENANCE; HUSH_MASK_ID != SAFE_HARBOR_SHI" },
+    { "type": "PROHIBITED_EQUIVALENCE", "from": "HUSH_PERTURBATION_ACTUATORS", "to": "WESTERN_HORIZON_AND_PHILOLOGY_AUX", "law": "LOCAL_STYLOMETRIC_PERTURBATION != UNIVERSAL_PROTECTION_OR_ANONYMITY" },
+    { "type": "PROHIBITED_EQUIVALENCE", "from": "LOOM_AND_INFORMATION_DOME", "to": "WESTERN_HORIZON_AND_PHILOLOGY_AUX", "law": "INTERNAL_CUSTODY_INTEGRITY != EMPIRICAL_EXTERIORITY; I(Omega; f(A) | A) = 0; GOLDEN_EGG = UNEARNED" },
+    { "type": "PROHIBITED_EQUIVALENCE", "from": "APERTURE_V33_AND_OBSERVATORY", "to": "HUSH_PHASE37_AND_RECOGNITION_MEMORY", "law": "APERTURE_DIAGNOSTIC != HUSH_RELEASE_AUTHORITY; PROPOSAL != EXECUTION" },
+    { "type": "PROHIBITED_EQUIVALENCE", "from": "ATLAS_FADT_DOLLHOUSE_SIX_ROLE", "to": "APERTURE_V33_AND_OBSERVATORY", "law": "FINITE_FIELD_RANK_F31 != REAL_METRIC_SVD; SHARED_ACQUISITION != INDEPENDENT_REPLICATION" }
+  ]
+}
