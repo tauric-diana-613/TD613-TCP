@@ -1,0 +1,129 @@
+{
+  "schema": "td613.wild-field.reconstruction-lab.reconciled-defect-register/v2.1",
+  "commission": "TD613.WILD.FIELD.RECONSTRUCTION.LABORATORY/V2.1.POST-AUDIT.RESTITUTION",
+  "audited_historical_commit": "97d6caefa65f0b35323cb43e1013c20ed20559de",
+  "historical_tree": "b5c22f836684a576f4682ae4ab74dae78ab0e785",
+  "reconciliation_note": "Reconciles the numbering collision in the V2 Independent Witness Audit Report where Section 7 assigned DEF-07 to the missing external Salon packet import/verify flow in the Operator UI, while Section VII assigned DEF-07 to forward-transform boilerplate stopwords hardcoded in extractAnchorTokens. Both findings are preserved under unambiguous identifiers (DEF-07A and DEF-07B), alongside six substantive unnumbered scientific audit findings assigned permanent identifiers DEF-09 through DEF-14.",
+  "defects": [
+    {
+      "id": "DEF-01",
+      "legacy_audit_ref": "Section III & Section VII (DEF-01)",
+      "severity": "HIGH",
+      "locations": ["app/engine/reconstruction-lab/qualification-suite.js:631,648"],
+      "summary": "report_sha256 hashes wall-clock elapsed_ms and dromological_curve.points[*].elapsed_ms, causing non-deterministic digests across identical runs.",
+      "remediation_contract": "Separate canonical_scientific_sha256 (deterministic spec + implementation + scientific content) from execution_receipt_sha256 (complete envelope preserving dromological timing evidence), with independent verification tests."
+    },
+    {
+      "id": "DEF-02",
+      "legacy_audit_ref": "Section V §3 (L4) & Section VII (DEF-02)",
+      "severity": "CRITICAL",
+      "locations": ["app/engine/reconstruction-lab/hush-perturbation-bench.js:338-361", "app/engine/reconstruction-lab/qualification-suite.js:143-168"],
+      "summary": "Gate F T_NOVEL_LEXICAL_PARAPHRASE_SHIFT matched 0/4 OOD passages (byte-identical no-op, l2=0, displacement_verified=false); OOD passages were 1-sentence plain ASCII despite 'multilingual cues' comment.",
+      "remediation_contract": "Enforce mandatory transformation-effect audit on every perturbation, segregate explicit identity controls from nontrivial generalization credit, and introduce genuine multi-sentence/non-ASCII/graded transformations."
+    },
+    {
+      "id": "DEF-03",
+      "legacy_audit_ref": "Section V §3 (L8b) & Section VII (DEF-03)",
+      "severity": "HIGH",
+      "locations": ["app/engine/reconstruction-lab/reconstruction-engine.js:444-445", "app/engine/reconstruction-lab/hush-perturbation-bench.js:222"],
+      "summary": "Dead key lookup residue?.sourceResidueRisk on buildSourceResidue() output (which exposes metrics.cadenceBodyRisk, whereas scoreSourceResidue() exposes sourceResidueRisk), leaving 0.20*bodyResidue and source_residue_risk permanently 0.",
+      "remediation_contract": "Repair sensor to use scoreSourceResidue(buildSourceResidue(...)) with full metric contract, and empirically test whether source residue is an independent coordinate or merely correlated with lexical Jaccard."
+    },
+    {
+      "id": "DEF-04",
+      "legacy_audit_ref": "Section V §7 & Section VII (DEF-04)",
+      "severity": "CRITICAL",
+      "locations": ["app/engine/reconstruction-lab/salon-packets.js:382-398,432-441"],
+      "summary": "importSalonPacketJson() and transitionSalonTerminal() do not verify monotonic 7-state history, admitted_observation_digest, commitment openings, submission receipt digests, scoring coverage, or post-reveal lock; forged ARCHIVED packets import cleanly and pass auditSalonBlindEligibility().",
+      "remediation_contract": "Implement comprehensive fail-closed verifySalonPacketIntegrity() enforced on import, terminal archival, and blind-eligibility auditing, rejecting forged, malformed, incomplete, duplicated, reordered, and inconsistent packets."
+    },
+    {
+      "id": "DEF-05",
+      "legacy_audit_ref": "Section V §7 & Section VII (DEF-05)",
+      "severity": "HIGH",
+      "locations": ["app/engine/reconstruction-lab/salon-packets.js:150-179"],
+      "summary": "commitSalonChallenge() discards params.openingSecret, rendering commitments.parameters permanently unopenable.",
+      "remediation_contract": "Return both groundTruthOpeningSecret and parametersOpeningSecret inside a custodian-local confidential vault envelope (never embedded in portable packets) and support independent parameter opening verification."
+    },
+    {
+      "id": "DEF-06",
+      "legacy_audit_ref": "Section V §7 & Section VII (DEF-06)",
+      "severity": "MEDIUM",
+      "locations": ["app/wild-field/reconstruction-lab/lab-ui.js:246-250", "scripts/run-reconstruction-lab-salon-cli.mjs:33-37"],
+      "summary": "Salon UI and CLI walkthroughs label developmental fixture DEFAULT_CALIBRATION_CORPUS[0] as EXPERIMENTAL_ESTATES.FRESH_COLLABORATOR and execute all roles in one shared JS scope.",
+      "remediation_contract": "Introduce explicit DEMO_SYNTHETIC_WALKTHROUGH estate permanently disqualified from blind credit, distinguish demo packets from externally authored blind challenges, and support isolated role execution."
+    },
+    {
+      "id": "DEF-07A",
+      "legacy_audit_ref": "Section V §3 (L1) & Section VII (DEF-07 — disambiguated from Section 7 DEF-07)",
+      "severity": "CRITICAL",
+      "locations": ["app/engine/reconstruction-lab/reconstruction-engine.js:407-416"],
+      "summary": "extractAnchorTokens() hardcodes exact boilerplate wrapper words of T3_HUSH_AI_SMOOTHING (summary, important, furthermore, perspective, highlights, overview) and T2_HUSH_SYNTAX_INVERSION (review, point, comes), leaking forward-transform parameters into the solver (+0.25 to +0.28 stem Jaccard inflation).",
+      "remediation_contract": "Remove all transform-specific boilerplate stopwords from extractAnchorTokens(), retaining only generic domain-neutral function words verified disjoint from transform wrapper signatures, and requalify closed-candidate baseline without fresh blind credit on revealed fixtures."
+    },
+    {
+      "id": "DEF-07B",
+      "legacy_audit_ref": "Section V §7 (item 4 / DEF-07 — disambiguated from Section VII DEF-07)",
+      "severity": "HIGH",
+      "locations": ["app/wild-field/reconstruction-lab/index.html:113-123", "app/wild-field/reconstruction-lab/lab-ui.js:243-318"],
+      "summary": "Operator UI Tab 6 runs only a single-click hardcoded demo and lacks an interactive external Salon packet import, cryptographic verification, and forged-packet rejection flow.",
+      "remediation_contract": "Integrate external JSON upload/paste verification, optional custodian salt/public-key verification, live forged-packet rejection controls, and clear DEMO vs EXTERNAL separation in the Operator UI."
+    },
+    {
+      "id": "DEF-08",
+      "legacy_audit_ref": "Section V §6 & Section VII (DEF-08)",
+      "severity": "HIGH",
+      "locations": ["app/engine/reconstruction-lab/reconstruction-engine.js:563-630"],
+      "summary": "invokeOptionalFrontierModelAdapter() trusts a caller-supplied Boolean privacy flag, omits posteriorDistribution, lacks response schema validation, omits token/cost/hyperparameter/prompt-hash telemetry, and lacks separate preservation of raw model output vs deterministically adjudicated output.",
+      "remediation_contract": "Implement automated pre-egress leakage/PII scanning, strict schema validation, normalized posterior support, complete config/resource telemetry, separate raw_model_output vs adjudicated_output (veto never conceals model errors), and local mock-provider 3-arm qualification (hosted calls HELD)."
+    },
+    {
+      "id": "DEF-09",
+      "legacy_audit_ref": "Unnumbered substantive audit finding (Section V §2 — Task Taxonomy & Open-Candidate Absence)",
+      "severity": "CRITICAL",
+      "locations": ["app/engine/reconstruction-lab/reconstruction-engine.js:431-529"],
+      "summary": "Laboratory textual reconstruction was purely closed-candidate matching over 4–6 disjoint items, incapable of recovering properties of artifacts absent from candidatePool, and produced false SEMANTIC_RECOVERY/PARTIAL_RECOVERY on unseen artifacts sharing a date or topic terms.",
+      "remediation_contract": "Stamp explicit operation_class taxonomy on every receipt, retain closed-candidate matcher strictly as a baseline, and build a genuine Open-Candidate Property Reconstruction lane over typed Psi(X) = (psi_1(X),...,psi_k(X)) separating directly observed, inferentially recovered, set-valued ambiguous, and unresolved properties."
+    },
+    {
+      "id": "DEF-10",
+      "legacy_audit_ref": "Unnumbered substantive audit finding (Section V §3 L6 & §7 — Trust Boundary & Inline Custody Bypass)",
+      "severity": "HIGH",
+      "locations": ["app/engine/reconstruction-lab/qualification-suite.js:304-595", "app/engine/reconstruction-lab/types-and-custody.js:396-711", "app/engine/reconstruction-lab/salon-packets.js:226-279"],
+      "summary": "Gates D, F, and H bypassed createExperimentalCustodySession() via inline arrays; WeakMap is only a single-process abstraction; commitSalonReconstruction() exposed plaintext candidate receipts before peer operators locked commitments; internal hashes lacked authenticated participant signatures / external witness anchors.",
+      "remediation_contract": "Document process-local WeakMap vs subprocess/OS trust boundary, add subprocess-isolated operator execution where ground truth is absent from the worker environment, enforce real custody sessions in V2.1 qualification, add two-phase Salon digest-commit-then-disclose, and support Ed25519/HMAC authenticated commitments."
+    },
+    {
+      "id": "DEF-11",
+      "legacy_audit_ref": "Unnumbered substantive audit finding (Section V §5 — Degenerate Bootstrap CI & Statistical Power/Clustering)",
+      "severity": "HIGH",
+      "locations": ["app/engine/reconstruction-lab/forensic-statistics.js:218-262", "app/engine/reconstruction-lab/qualification-suite.js:382-388,480-493"],
+      "summary": "Percentile bootstrap at 100% accuracy produced degenerate [1.0, 1.0] CIs hiding K=6/K=4 finite-sample uncertainty; Gate F & H omitted exact CIs and paired McNemar tests (T3 p=0.0625); common author/template super-clustering was unmodeled.",
+      "remediation_contract": "Add exact Clopper-Pearson intervals, exact paired McNemar test, degenerate-bootstrap warning paired with exact finite-sample bounds, and explicit source-cluster/variant/contributor/template hierarchy accounting."
+    },
+    {
+      "id": "DEF-12",
+      "legacy_audit_ref": "Unnumbered substantive audit finding (Section V §4 — Synthetic T3 Proxy & Degraded Hush Fallback T2)",
+      "severity": "HIGH",
+      "locations": ["app/engine/reconstruction-lab/hush-perturbation-bench.js:237-320", "app/engine/reconstruction-lab/reconstruction-engine.js:712-755"],
+      "summary": "T3_HUSH_AI_SMOOTHING was a 10-line synthetic proxy (not inherited Hush); T2 invoked recomposeSyntaxCandidate without meaningPlan/payloadMap (falling back to verbatim copy); T4 emitted destructive 'facility-event' gibberish.",
+      "remediation_contract": "Audit and wire full Hush pipeline (buildMeaningPlan -> buildPayloadMap -> buildPayloadBindingMap -> buildRealizationPlan -> recomposeSyntaxCandidate/writeMaskCandidate), enforce explicit transform provenance classes, require transformation-effect audits, and build graded utility-preserving transforms with independent semantic/relational utility metrics."
+    },
+    {
+      "id": "DEF-13",
+      "legacy_audit_ref": "Unnumbered substantive audit finding (Section V §2 — Symbolic Philology DAG vs Raw-Text Extraction & Loom Inheritance)",
+      "severity": "MEDIUM",
+      "locations": ["app/engine/reconstruction-lab/philology-dag.js:219-334"],
+      "summary": "reconstructPhilologicalDag() consumed hand-annotated propositions[] and rare_innovations[] rather than extracting relations from raw artifacts; Loom's finite-channel MI/synergy engine was not yet audited for read-only integration.",
+      "remediation_contract": "Separate raw-text proposition/relation extraction from symbolic DAG inference, add wording-changed/relation-preserved vs surface-similar/relation-flipped controls, preserve relational ambiguity, and integrate read-only Loom mathematical instruments (observer-channel.js, ash-keep-higher-order-interference.js)."
+    },
+    {
+      "id": "DEF-14",
+      "legacy_audit_ref": "Unnumbered substantive audit finding (Section V §8 — Unwitnessed Lab-Specific Classification/Abstention Stability)",
+      "severity": "MEDIUM",
+      "locations": ["app/engine/reconstruction-lab/reconstruction-engine.js:435-436", "app/engine/reconstruction-lab/intelligence-and-hypotheses.js:614-640"],
+      "summary": "While canonical APERTURE_V32_REPLAY_STABILITY remains HELD_NOT_YET_WITNESSED, the laboratory had zero sensitivity testing of its own abstention/classification thresholds across independent epochs or evidence-order permutations.",
+      "remediation_contract": "Add lab-specific classification & abstention stability audit and Latifa Inquiry Reserve probes across epochs and threshold/order perturbations without promoting or mutating canonical Aperture."
+    }
+  ]
+}

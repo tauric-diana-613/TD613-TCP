@@ -1,0 +1,79 @@
+{
+  "schema": "td613.wild-field.reconstruction-lab.custody-continuation-ledger/v1",
+  "repository": "tauric-diana-613/TD613-TCP",
+  "branch": "research/wild-field-reconstruction-laboratory-v2-20261213",
+  "pull_request": {
+    "number": 1842,
+    "url": "https://github.com/tauric-diana-613/TD613-TCP/pull/1842"
+  },
+  "heritage": {
+    "jurisdiction": "Wild Field",
+    "heritage_key": "Tauric Diana",
+    "covenant_key": "Khona‌lit-po",
+    "namespace": "U+10D613",
+    "binding": "TD613-Binding:#9B07D8B/SAC[X6ZNK5NO51]",
+    "shi": "TD613-SH-9B07D8B-78C5B2F3"
+  },
+  "ancestry_chain": {
+    "prerequisite_base_commit": "80adcb47501396d13c90316198c1e9d36cf73192",
+    "historical_v2_witness_commit": "97d6caefa65f0b35323cb43e1013c20ed20559de",
+    "historical_v2_witness_tree": "b5c22f836684a576f4682ae4ab74dae78ab0e785",
+    "historical_commit_preserved_unrewritten": true
+  },
+  "append_only_events": [
+    {
+      "seq": 1,
+      "timestamp_utc": "2026-12-13T13:37:56Z",
+      "event": "HISTORICAL_V2_COMMIT_CREATED",
+      "commit": "97d6caefa65f0b35323cb43e1013c20ed20559de",
+      "tree": "b5c22f836684a576f4682ae4ab74dae78ab0e785",
+      "note": "Originating workspace completed V2 laboratory locally; remote push blocked (HTTP 403) because session was outside project scope."
+    },
+    {
+      "seq": 2,
+      "timestamp_utc": "2026-12-13T15:31:00Z",
+      "event": "LOSSLESS_CUSTODY_BUNDLE_EXPORTED",
+      "archive_filename": "TD613-Reconstruction-Laboratory-V2-97d6caef-Workspace-Transfer.zip",
+      "bundle_sha256": "1430f2e3d1230f2852b22a920cd1b236a35c9ef4b72f175505d720eb2ae2c402",
+      "internal_manifest_files": 20,
+      "note": "Exported via git bundle anchored at 80adcb47501396d13c90316198c1e9d36cf73192 with 20 SHA256SUMS entries."
+    },
+    {
+      "seq": 3,
+      "timestamp_utc": "2026-12-13T17:58:38Z",
+      "event": "AUTHORIZED_WORKSPACE_IMPORT_AND_SHA_OBSERVATION",
+      "computed_outer_archive_sha256": "a1b909ab3be7bd25e168eef248eea8f40d55ad8b22a9c84c4d46d8e51aae90b3",
+      "operator_supplied_outer_sha256_at_import_time": null,
+      "import_time_observation": "OUTER_ARCHIVE_SHA256_UNSUPPLIED_BY_OPERATOR: Prompt template retained literal '[PASTE ORIGINAL ARCHIVE SHA-256 HERE]' at import time. Preserved verbatim; never retroactively overwritten.",
+      "internal_sha256sums_verified": "20/20 OK",
+      "recovered_commit_verified": "97d6caefa65f0b35323cb43e1013c20ed20559de",
+      "recovered_tree_verified": "b5c22f836684a576f4682ae4ab74dae78ab0e785",
+      "git_fsck_full": "PASSED_EXIT_0"
+    },
+    {
+      "seq": 4,
+      "timestamp_utc": "2026-12-13T18:08:10Z",
+      "event": "GITHUB_PR_1842_PUBLISHED_AND_REMOTE_CI_GREEN",
+      "commit": "97d6caefa65f0b35323cb43e1013c20ed20559de",
+      "pr_number": 1842,
+      "ci_workflow": "TD613 Consolidated Validation",
+      "ci_workflow_id": 318614897,
+      "ci_run_id": 49144484518,
+      "ci_conclusion": "success",
+      "note": "Independent witness qualification audit completed; DEF-01 through DEF-08 plus unnumbered scientific findings documented prior to any source mutation."
+    },
+    {
+      "seq": 5,
+      "timestamp_utc": "2026-12-13T19:27:14Z",
+      "event": "RETROSPECTIVE_OPERATOR_OUTER_SHA256_CONFIRMATION",
+      "confirming_authority": "Emergence HQ / Commissioner Tawanna C. Miller",
+      "commission": "TD613.WILD.FIELD.RECONSTRUCTION.LABORATORY/V2.1.POST-AUDIT.RESTITUTION",
+      "independently_recalculated_outer_archive_sha256": "a1b909ab3be7bd25e168eef248eea8f40d55ad8b22a9c84c4d46d8e51aae90b3",
+      "matches_originating_export_receipt": true,
+      "matches_receiving_workspace_computed_digest": true,
+      "internal_manifest_checksums_independently_verified": "20/20 OK",
+      "retroactive_rewrite_of_seq_3_prohibited": true,
+      "note": "Retrospectively closes the outer-archive checksum deficit observed in seq 3 without erasing or rewriting the historical import-time record."
+    }
+  ]
+}

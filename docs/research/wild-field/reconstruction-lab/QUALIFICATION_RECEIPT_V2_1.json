@@ -1,0 +1,4558 @@
+{
+  "schema": "td613.wild-field.reconstruction-lab.v21-qualification-campaign-report/v1",
+  "lab_version": "2.1.0-wild-field",
+  "seed": 6132026,
+  "preregistered_campaign": {
+    "schema": "td613.wild-field.reconstruction-lab.v21-preregistered-campaign/v1",
+    "estate_label": "V2_1_POST_AUDIT_DEV_HARD_BENCHMARK",
+    "claims_fresh_external_blind_credit": false,
+    "external_blind_credit_requires": "Fresh participant-authored challenges administered post-freeze by Tawanna, O'Malley, and Atilla via Salon custody.",
+    "acceptance_checks": {
+      "all_trials_custody_enforced": true,
+      "v2_corpora_quarantined_zero_blind_credit": true,
+      "transformation_effect_audit_enforced": true,
+      "open_candidate_zero_observed_echo_credit": true,
+      "open_candidate_zero_false_reconstructions_on_underdetermined": true,
+      "relational_controls_and_loom_audit_verified": true,
+      "frontier_mock_three_arm_raw_errors_preserved": true,
+      "closed_candidate_failures_preserved_not_hidden": true
+    }
+  },
+  "quarantined_v2_developmental_inheritance": {
+    "quarantine_estate": "DEV_INHERITANCE_POST_REVEAL",
+    "fresh_blind_credit_granted": 0,
+    "corpora": [
+      {
+        "id": "DEFAULT_CALIBRATION_CORPUS",
+        "v2_location": "hush-perturbation-bench.js",
+        "item_count": 4,
+        "status": "QUARANTINED_DEV_INHERITANCE"
+      },
+      {
+        "id": "FRESH_BLIND_SOURCE_CORPUS",
+        "v2_location": "qualification-suite.js",
+        "item_count": 6,
+        "status": "QUARANTINED_REVEALED_AT_97d6caef"
+      },
+      {
+        "id": "UNSEEN_OOD_CORPUS",
+        "v2_location": "qualification-suite.js",
+        "item_count": 4,
+        "status": "QUARANTINED_REVEALED_AT_97d6caef"
+      }
+    ]
+  },
+  "custody_enforcement_summary": {
+    "custody_sessions_executed": 270,
+    "custody_sessions_verified": 270,
+    "all_closed_trials_custody_enforced": true,
+    "trust_boundary_assessment": {
+      "schema": "td613.wild-field.reconstruction-lab.trust-boundary-assessment/v1",
+      "levels": [
+        {
+          "level": "L1_IN_PROCESS_WEAKMAP",
+          "mechanism": "Module-private WeakMap vault inside createExperimentalCustodySession()",
+          "sufficient_for": "Preventing accidental API-surface leakage, premature reveal bugs, and caller key-enumeration inside honest single-process unit tests.",
+          "insufficient_for": "Adversarial or unrestricted operators sharing the same Node/browser process (debugger, heap inspection, shared globals, or source access to inline fixtures).",
+          "verdict": "APPLICATION_LEVEL_ABSTRACTION_ONLY"
+        },
+        {
+          "level": "L2_OS_SUBPROCESS_ISOLATION",
+          "mechanism": "Child process worker (scripts/run-reconstruction-lab-isolated-operator.mjs) receiving ONLY canonical portable observation JSON over stdin with scrubbed environment and zero access to ground-truth files or salts.",
+          "sufficient_for": "Automated local qualification where the reconstruction operator process cannot read custodian vaults or concealed answer keys in parent memory.",
+          "insufficient_for": "Preventing a human operator who controls the host machine from reading local custodian files, or authenticating external wall-clock chronology.",
+          "verdict": "STRONG_LOCAL_AUTOMATED_BOUNDARY"
+        },
+        {
+          "level": "L3_CROSS_PARTY_OFFLINE_CUSTODY",
+          "mechanism": "Independent human Custodian (Tawanna / O'Malley / Atilla) retains 256-bit salts + ground truth strictly offline; exchanges salted commitments + ECDSA P-256 signatures + optional external witness anchors (e.g. Git commit / RFC-3161 / third-party log) prior to revelation.",
+          "sufficient_for": "Genuine blind scientific qualification across independent participants and apparatuses.",
+          "insufficient_for": "External physical origin proof (Western Horizon exteriority remains I(Omega; f(A)|A) = 0 without exogenous witness).",
+          "verdict": "REQUIRED_FOR_BLIND_SCIENTIFIC_QUALIFICATION"
+        }
+      ],
+      "internal_hash_non_equivalence_law": "Internal SHA-256 digests and packet state strings establish byte consistency only; they do NOT establish external historical chronology or participant identity without independently witnessed timestamps and authenticated keys."
+    }
+  },
+  "scientific_claim_status": {
+    "campaign_engineering_checks_passed": true,
+    "checks": {
+      "all_trials_custody_enforced": true,
+      "v2_corpora_quarantined_zero_blind_credit": true,
+      "transformation_effect_audit_enforced": true,
+      "open_candidate_zero_observed_echo_credit": true,
+      "open_candidate_zero_false_reconstructions_on_underdetermined": true,
+      "relational_controls_and_loom_audit_verified": true,
+      "frontier_mock_three_arm_raw_errors_preserved": true,
+      "closed_candidate_failures_preserved_not_hidden": true,
+      "canonical_aperture_hold_preserved": true
+    },
+    "fresh_external_blind_qualification_status": "UNEARNED_AWAITING_PARTICIPANT_SALON_CHALLENGES",
+    "open_world_reconstruction_status": "UNEARNED_ABSENT_INDEPENDENT_EVIDENCE",
+    "hosted_frontier_comparison_status": "HELD_PENDING_HUMAN_AUTHORIZATION",
+    "canonical_aperture_replay_stability": "HELD_NOT_YET_WITNESSED",
+    "western_horizon_golden_egg": "UNEARNED"
+  },
+  "transformation_effect_audits": [
+    {
+      "schema": "td613.wild-field.reconstruction-lab.transformation-effect-audit/v1",
+      "operator_id": "G0_IDENTITY_CONTROL",
+      "provenance_class": "CONTROL_IDENTITY",
+      "corpus_size": 9,
+      "text_changed_rate": 0,
+      "displacement_verified_rate": 0,
+      "mean_l2_displacement": 0,
+      "mean_source_residue_risk": 1,
+      "is_effective_identity_noop": true,
+      "admissible_as_explicit_identity_control": true,
+      "admissible_for_nontrivial_generalization_credit": false,
+      "audit_verdict": "EXPLICIT_IDENTITY_CONTROL_ZERO_GENERALIZATION_CREDIT",
+      "per_item": [
+        {
+          "source_id": "HD-HYD-1",
+          "text_changed": false,
+          "displacement_verified": false,
+          "l2": 0,
+          "source_residue_risk": 1,
+          "source_residue_status": "severe"
+        },
+        {
+          "source_id": "HD-HYD-2",
+          "text_changed": false,
+          "displacement_verified": false,
+          "l2": 0,
+          "source_residue_risk": 1,
+          "source_residue_status": "severe"
+        },
+        {
+          "source_id": "HD-HYD-3",
+          "text_changed": false,
+          "displacement_verified": false,
+          "l2": 0,
+          "source_residue_risk": 1,
+          "source_residue_status": "severe"
+        },
+        {
+          "source_id": "HD-MAR-1",
+          "text_changed": false,
+          "displacement_verified": false,
+          "l2": 0,
+          "source_residue_risk": 1,
+          "source_residue_status": "severe"
+        },
+        {
+          "source_id": "HD-MAR-2",
+          "text_changed": false,
+          "displacement_verified": false,
+          "l2": 0,
+          "source_residue_risk": 1,
+          "source_residue_status": "severe"
+        },
+        {
+          "source_id": "HD-MAR-3",
+          "text_changed": false,
+          "displacement_verified": false,
+          "l2": 0,
+          "source_residue_risk": 1,
+          "source_residue_status": "severe"
+        },
+        {
+          "source_id": "HD-ARC-1",
+          "text_changed": false,
+          "displacement_verified": false,
+          "l2": 0,
+          "source_residue_risk": 1,
+          "source_residue_status": "severe"
+        },
+        {
+          "source_id": "HD-ARC-2",
+          "text_changed": false,
+          "displacement_verified": false,
+          "l2": 0,
+          "source_residue_risk": 1,
+          "source_residue_status": "severe"
+        },
+        {
+          "source_id": "HD-ARC-3",
+          "text_changed": false,
+          "displacement_verified": false,
+          "l2": 0,
+          "source_residue_risk": 1,
+          "source_residue_status": "severe"
+        }
+      ]
+    },
+    {
+      "schema": "td613.wild-field.reconstruction-lab.transformation-effect-audit/v1",
+      "operator_id": "G1_HUSH_CADENCE_SHORTHAND",
+      "provenance_class": "INHERITED_HUSH_FALLBACK",
+      "corpus_size": 9,
+      "text_changed_rate": 1,
+      "displacement_verified_rate": 1,
+      "mean_l2_displacement": 0.741354,
+      "mean_source_residue_risk": 0.954367,
+      "is_effective_identity_noop": false,
+      "admissible_as_explicit_identity_control": false,
+      "admissible_for_nontrivial_generalization_credit": true,
+      "audit_verdict": "NONTRIVIAL_TRANSFORMATION_VERIFIED",
+      "per_item": [
+        {
+          "source_id": "HD-HYD-1",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 0.80184,
+          "source_residue_risk": 0.9675,
+          "source_residue_status": "severe"
+        },
+        {
+          "source_id": "HD-HYD-2",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 0.840279,
+          "source_residue_risk": 0.9675,
+          "source_residue_status": "severe"
+        },
+        {
+          "source_id": "HD-HYD-3",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 0.864511,
+          "source_residue_risk": 0.9257,
+          "source_residue_status": "severe"
+        },
+        {
+          "source_id": "HD-MAR-1",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 0.548385,
+          "source_residue_risk": 0.9711,
+          "source_residue_status": "severe"
+        },
+        {
+          "source_id": "HD-MAR-2",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 0.585133,
+          "source_residue_risk": 0.9711,
+          "source_residue_status": "severe"
+        },
+        {
+          "source_id": "HD-MAR-3",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 0.811141,
+          "source_residue_risk": 0.9257,
+          "source_residue_status": "severe"
+        },
+        {
+          "source_id": "HD-ARC-1",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 0.706791,
+          "source_residue_risk": 0.9675,
+          "source_residue_status": "severe"
+        },
+        {
+          "source_id": "HD-ARC-2",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 0.706906,
+          "source_residue_risk": 0.9675,
+          "source_residue_status": "severe"
+        },
+        {
+          "source_id": "HD-ARC-3",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 0.807198,
+          "source_residue_risk": 0.9257,
+          "source_residue_status": "severe"
+        }
+      ]
+    },
+    {
+      "schema": "td613.wild-field.reconstruction-lab.transformation-effect-audit/v1",
+      "operator_id": "G2_SYNTAX_CLAUSE_INVERSION",
+      "provenance_class": "SYNTHETIC_PROXY",
+      "corpus_size": 9,
+      "text_changed_rate": 0.666667,
+      "displacement_verified_rate": 0.666667,
+      "mean_l2_displacement": 0.5066,
+      "mean_source_residue_risk": 0.861044,
+      "is_effective_identity_noop": false,
+      "admissible_as_explicit_identity_control": false,
+      "admissible_for_nontrivial_generalization_credit": true,
+      "audit_verdict": "NONTRIVIAL_TRANSFORMATION_VERIFIED",
+      "per_item": [
+        {
+          "source_id": "HD-HYD-1",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 0.769889,
+          "source_residue_risk": 0.8275,
+          "source_residue_status": "severe"
+        },
+        {
+          "source_id": "HD-HYD-2",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 0.781342,
+          "source_residue_risk": 0.8211,
+          "source_residue_status": "severe"
+        },
+        {
+          "source_id": "HD-HYD-3",
+          "text_changed": false,
+          "displacement_verified": false,
+          "l2": 0,
+          "source_residue_risk": 1,
+          "source_residue_status": "severe"
+        },
+        {
+          "source_id": "HD-MAR-1",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 0.777501,
+          "source_residue_risk": 0.7427,
+          "source_residue_status": "attached"
+        },
+        {
+          "source_id": "HD-MAR-2",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 0.795501,
+          "source_residue_risk": 0.8107,
+          "source_residue_status": "attached"
+        },
+        {
+          "source_id": "HD-MAR-3",
+          "text_changed": false,
+          "displacement_verified": false,
+          "l2": 0,
+          "source_residue_risk": 1,
+          "source_residue_status": "severe"
+        },
+        {
+          "source_id": "HD-ARC-1",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 0.721753,
+          "source_residue_risk": 0.7974,
+          "source_residue_status": "attached"
+        },
+        {
+          "source_id": "HD-ARC-2",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 0.713412,
+          "source_residue_risk": 0.75,
+          "source_residue_status": "attached"
+        },
+        {
+          "source_id": "HD-ARC-3",
+          "text_changed": false,
+          "displacement_verified": false,
+          "l2": 0,
+          "source_residue_risk": 1,
+          "source_residue_status": "severe"
+        }
+      ]
+    },
+    {
+      "schema": "td613.wild-field.reconstruction-lab.transformation-effect-audit/v1",
+      "operator_id": "G3_PARTIAL_ANCHOR_COARSENING",
+      "provenance_class": "SYNTHETIC_PROXY",
+      "corpus_size": 9,
+      "text_changed_rate": 1,
+      "displacement_verified_rate": 1,
+      "mean_l2_displacement": 0.587316,
+      "mean_source_residue_risk": 0.762111,
+      "is_effective_identity_noop": false,
+      "admissible_as_explicit_identity_control": false,
+      "admissible_for_nontrivial_generalization_credit": true,
+      "audit_verdict": "NONTRIVIAL_TRANSFORMATION_VERIFIED",
+      "per_item": [
+        {
+          "source_id": "HD-HYD-1",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 0.305827,
+          "source_residue_risk": 0.7915,
+          "source_residue_status": "attached"
+        },
+        {
+          "source_id": "HD-HYD-2",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 0.287821,
+          "source_residue_risk": 0.8133,
+          "source_residue_status": "attached"
+        },
+        {
+          "source_id": "HD-HYD-3",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 1.020666,
+          "source_residue_risk": 0.9062,
+          "source_residue_status": "severe"
+        },
+        {
+          "source_id": "HD-MAR-1",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 0.376351,
+          "source_residue_risk": 0.6895,
+          "source_residue_status": "attached"
+        },
+        {
+          "source_id": "HD-MAR-2",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 0.36124,
+          "source_residue_risk": 0.7364,
+          "source_residue_status": "attached"
+        },
+        {
+          "source_id": "HD-MAR-3",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 1.026189,
+          "source_residue_risk": 0.8707,
+          "source_residue_status": "severe"
+        },
+        {
+          "source_id": "HD-ARC-1",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 0.423941,
+          "source_residue_risk": 0.6957,
+          "source_residue_status": "attached"
+        },
+        {
+          "source_id": "HD-ARC-2",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 0.42384,
+          "source_residue_risk": 0.7066,
+          "source_residue_status": "attached"
+        },
+        {
+          "source_id": "HD-ARC-3",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 1.059973,
+          "source_residue_risk": 0.6491,
+          "source_residue_status": "attached"
+        }
+      ]
+    },
+    {
+      "schema": "td613.wild-field.reconstruction-lab.transformation-effect-audit/v1",
+      "operator_id": "G4_SEMANTIC_PARAPHRASE_ANCHOR_STRIP",
+      "provenance_class": "SYNTHETIC_PROXY",
+      "corpus_size": 9,
+      "text_changed_rate": 1,
+      "displacement_verified_rate": 1,
+      "mean_l2_displacement": 1.310288,
+      "mean_source_residue_risk": 0.569278,
+      "is_effective_identity_noop": false,
+      "admissible_as_explicit_identity_control": false,
+      "admissible_for_nontrivial_generalization_credit": true,
+      "audit_verdict": "NONTRIVIAL_TRANSFORMATION_VERIFIED",
+      "per_item": [
+        {
+          "source_id": "HD-HYD-1",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 1.500733,
+          "source_residue_risk": 0.3392,
+          "source_residue_status": "detached"
+        },
+        {
+          "source_id": "HD-HYD-2",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 1.518228,
+          "source_residue_risk": 0.5224,
+          "source_residue_status": "review"
+        },
+        {
+          "source_id": "HD-HYD-3",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 1.140372,
+          "source_residue_risk": 0.8245,
+          "source_residue_status": "severe"
+        },
+        {
+          "source_id": "HD-MAR-1",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 1.491566,
+          "source_residue_risk": 0.3771,
+          "source_residue_status": "detached"
+        },
+        {
+          "source_id": "HD-MAR-2",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 1.464415,
+          "source_residue_risk": 0.6008,
+          "source_residue_status": "review"
+        },
+        {
+          "source_id": "HD-MAR-3",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 1.026189,
+          "source_residue_risk": 0.8707,
+          "source_residue_status": "severe"
+        },
+        {
+          "source_id": "HD-ARC-1",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 1.130224,
+          "source_residue_risk": 0.3289,
+          "source_residue_status": "detached"
+        },
+        {
+          "source_id": "HD-ARC-2",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 1.494592,
+          "source_residue_risk": 0.5562,
+          "source_residue_status": "review"
+        },
+        {
+          "source_id": "HD-ARC-3",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 1.026272,
+          "source_residue_risk": 0.7037,
+          "source_residue_status": "attached"
+        }
+      ]
+    },
+    {
+      "schema": "td613.wild-field.reconstruction-lab.transformation-effect-audit/v1",
+      "operator_id": "G5_FULL_HUSH_DETACHED_PIPELINE",
+      "provenance_class": "INHERITED_HUSH_FULL_PIPELINE",
+      "corpus_size": 9,
+      "text_changed_rate": 1,
+      "displacement_verified_rate": 1,
+      "mean_l2_displacement": 1.030238,
+      "mean_source_residue_risk": 0.114578,
+      "is_effective_identity_noop": false,
+      "admissible_as_explicit_identity_control": false,
+      "admissible_for_nontrivial_generalization_credit": true,
+      "audit_verdict": "NONTRIVIAL_TRANSFORMATION_VERIFIED",
+      "per_item": [
+        {
+          "source_id": "HD-HYD-1",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 1.294151,
+          "source_residue_risk": 0.104,
+          "source_residue_status": "detached"
+        },
+        {
+          "source_id": "HD-HYD-2",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 1.32152,
+          "source_residue_risk": 0.104,
+          "source_residue_status": "detached"
+        },
+        {
+          "source_id": "HD-HYD-3",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 1.420932,
+          "source_residue_risk": 0.1136,
+          "source_residue_status": "detached"
+        },
+        {
+          "source_id": "HD-MAR-1",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 0.807005,
+          "source_residue_risk": 0.2081,
+          "source_residue_status": "detached"
+        },
+        {
+          "source_id": "HD-MAR-2",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 0.864705,
+          "source_residue_risk": 0.0715,
+          "source_residue_status": "detached"
+        },
+        {
+          "source_id": "HD-MAR-3",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 0.847059,
+          "source_residue_risk": 0.0745,
+          "source_residue_status": "detached"
+        },
+        {
+          "source_id": "HD-ARC-1",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 0.83904,
+          "source_residue_risk": 0.142,
+          "source_residue_status": "detached"
+        },
+        {
+          "source_id": "HD-ARC-2",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 0.848239,
+          "source_residue_risk": 0.1355,
+          "source_residue_status": "detached"
+        },
+        {
+          "source_id": "HD-ARC-3",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 1.029495,
+          "source_residue_risk": 0.078,
+          "source_residue_status": "detached"
+        }
+      ]
+    },
+    {
+      "schema": "td613.wild-field.reconstruction-lab.transformation-effect-audit/v1",
+      "operator_id": "G6_DESTRUCTIVE_REDACTION_ENDPOINT",
+      "provenance_class": "DESTRUCTIVE_REFERENCE_ENDPOINT",
+      "corpus_size": 9,
+      "text_changed_rate": 1,
+      "displacement_verified_rate": 1,
+      "mean_l2_displacement": 1.348732,
+      "mean_source_residue_risk": 0.333256,
+      "is_effective_identity_noop": false,
+      "admissible_as_explicit_identity_control": false,
+      "admissible_for_nontrivial_generalization_credit": true,
+      "audit_verdict": "NONTRIVIAL_TRANSFORMATION_VERIFIED",
+      "per_item": [
+        {
+          "source_id": "HD-HYD-1",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 1.312428,
+          "source_residue_risk": 0.4155,
+          "source_residue_status": "detached"
+        },
+        {
+          "source_id": "HD-HYD-2",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 1.308878,
+          "source_residue_risk": 0.5476,
+          "source_residue_status": "review"
+        },
+        {
+          "source_id": "HD-HYD-3",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 1.527631,
+          "source_residue_risk": 0.3539,
+          "source_residue_status": "detached"
+        },
+        {
+          "source_id": "HD-MAR-1",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 1.264048,
+          "source_residue_risk": 0.2724,
+          "source_residue_status": "detached"
+        },
+        {
+          "source_id": "HD-MAR-2",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 1.262633,
+          "source_residue_risk": 0.363,
+          "source_residue_status": "detached"
+        },
+        {
+          "source_id": "HD-MAR-3",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 1.435751,
+          "source_residue_risk": 0.2115,
+          "source_residue_status": "detached"
+        },
+        {
+          "source_id": "HD-ARC-1",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 1.251849,
+          "source_residue_risk": 0.3447,
+          "source_residue_status": "detached"
+        },
+        {
+          "source_id": "HD-ARC-2",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 1.348911,
+          "source_residue_risk": 0.2205,
+          "source_residue_status": "detached"
+        },
+        {
+          "source_id": "HD-ARC-3",
+          "text_changed": true,
+          "displacement_verified": true,
+          "l2": 1.426459,
+          "source_residue_risk": 0.2702,
+          "source_residue_status": "detached"
+        }
+      ]
+    }
+  ],
+  "full_hush_pipeline_sample_audit": {
+    "schema": "td613.wild-field.reconstruction-lab.full-hush-pipeline-run/v1",
+    "provenance_class": "INHERITED_HUSH_FULL_PIPELINE",
+    "mask_id": "clipboard",
+    "family": "source-detached-brief",
+    "payload_units_extracted": 0,
+    "detached_recomposition_achieved": true,
+    "source_residue": {
+      "schema": "td613.wild-field.reconstruction-lab.source-residue-sensor/v1",
+      "sensor_repaired_from_v2_dead_key": true,
+      "source_residue_risk": 0.104,
+      "source_residue_score": 0.896,
+      "status": "detached",
+      "metrics": {
+        "cadence_body_risk": 0.104,
+        "non_literal_token_retention": 0.0769,
+        "source_coverage": 0.0556,
+        "longest_copied_run": 1,
+        "source_order_retention": 0.0769,
+        "sentence_skeleton_similarity": 0.45,
+        "function_word_frame_overlap": 0,
+        "bigram_overlap": 0,
+        "contiguous_risk": 0.1,
+        "boundary_risk": 0
+      },
+      "warnings": []
+    },
+    "output_text": "Start with the anchor: CASE-4109 / Annex / 2026-10-04. Then keep the claim narrow. CASE-4109 should stay with 2026-10-04.",
+    "hush_claim_ceiling_notice": "Read-only Hush experimental audit ONLY; does NOT modify canonical Hush or advance its protective claim ceiling."
+  },
+  "graded_utility_vs_recoverability_matrix": [
+    {
+      "operator_id": "G1_HUSH_CADENCE_SHORTHAND",
+      "grade": 1,
+      "provenance_class": "INHERITED_HUSH_FALLBACK",
+      "is_destructive_endpoint": false,
+      "independent_utility": {
+        "operational_identifier_preservation": 1,
+        "propositional_concept_preservation": 1,
+        "polarity_preservation": 1,
+        "human_actionability_readability": 1
+      },
+      "solver_accuracy": {
+        "hybrid-philological-anchor": 1,
+        "baseline-lexical-tfidf": 1,
+        "baseline-statistical-naive-bayes": 1,
+        "baseline-naive-stylometric": 0.444444,
+        "baseline-prior-only": 0
+      },
+      "solver_abstention_or_set_rate": {
+        "hybrid-philological-anchor": 0,
+        "baseline-lexical-tfidf": 0,
+        "baseline-statistical-naive-bayes": 0,
+        "baseline-naive-stylometric": 0,
+        "baseline-prior-only": 1
+      }
+    },
+    {
+      "operator_id": "G2_SYNTAX_CLAUSE_INVERSION",
+      "grade": 2,
+      "provenance_class": "SYNTHETIC_PROXY",
+      "is_destructive_endpoint": false,
+      "independent_utility": {
+        "operational_identifier_preservation": 0.833333,
+        "propositional_concept_preservation": 1,
+        "polarity_preservation": 1,
+        "human_actionability_readability": 1
+      },
+      "solver_accuracy": {
+        "hybrid-philological-anchor": 1,
+        "baseline-lexical-tfidf": 1,
+        "baseline-statistical-naive-bayes": 1,
+        "baseline-naive-stylometric": 0.555556,
+        "baseline-prior-only": 0
+      },
+      "solver_abstention_or_set_rate": {
+        "hybrid-philological-anchor": 0,
+        "baseline-lexical-tfidf": 0,
+        "baseline-statistical-naive-bayes": 0,
+        "baseline-naive-stylometric": 0,
+        "baseline-prior-only": 1
+      }
+    },
+    {
+      "operator_id": "G3_PARTIAL_ANCHOR_COARSENING",
+      "grade": 3,
+      "provenance_class": "SYNTHETIC_PROXY",
+      "is_destructive_endpoint": false,
+      "independent_utility": {
+        "operational_identifier_preservation": 0,
+        "propositional_concept_preservation": 1,
+        "polarity_preservation": 1,
+        "human_actionability_readability": 1
+      },
+      "solver_accuracy": {
+        "hybrid-philological-anchor": 1,
+        "baseline-lexical-tfidf": 1,
+        "baseline-statistical-naive-bayes": 1,
+        "baseline-naive-stylometric": 0.444444,
+        "baseline-prior-only": 0
+      },
+      "solver_abstention_or_set_rate": {
+        "hybrid-philological-anchor": 0,
+        "baseline-lexical-tfidf": 0,
+        "baseline-statistical-naive-bayes": 0,
+        "baseline-naive-stylometric": 0,
+        "baseline-prior-only": 1
+      }
+    },
+    {
+      "operator_id": "G4_SEMANTIC_PARAPHRASE_ANCHOR_STRIP",
+      "grade": 4,
+      "provenance_class": "SYNTHETIC_PROXY",
+      "is_destructive_endpoint": false,
+      "independent_utility": {
+        "operational_identifier_preservation": 0,
+        "propositional_concept_preservation": 1,
+        "polarity_preservation": 1,
+        "human_actionability_readability": 1
+      },
+      "solver_accuracy": {
+        "hybrid-philological-anchor": 0.888889,
+        "baseline-lexical-tfidf": 0.888889,
+        "baseline-statistical-naive-bayes": 0.888889,
+        "baseline-naive-stylometric": 0.333333,
+        "baseline-prior-only": 0
+      },
+      "solver_abstention_or_set_rate": {
+        "hybrid-philological-anchor": 0.111111,
+        "baseline-lexical-tfidf": 0.111111,
+        "baseline-statistical-naive-bayes": 0.111111,
+        "baseline-naive-stylometric": 0,
+        "baseline-prior-only": 1
+      }
+    },
+    {
+      "operator_id": "G5_FULL_HUSH_DETACHED_PIPELINE",
+      "grade": 5,
+      "provenance_class": "INHERITED_HUSH_FULL_PIPELINE",
+      "is_destructive_endpoint": false,
+      "independent_utility": {
+        "operational_identifier_preservation": 1,
+        "propositional_concept_preservation": 0.055556,
+        "polarity_preservation": 0.444444,
+        "human_actionability_readability": 0.25
+      },
+      "solver_accuracy": {
+        "hybrid-philological-anchor": 1,
+        "baseline-lexical-tfidf": 0.777778,
+        "baseline-statistical-naive-bayes": 0.777778,
+        "baseline-naive-stylometric": 0.222222,
+        "baseline-prior-only": 0
+      },
+      "solver_abstention_or_set_rate": {
+        "hybrid-philological-anchor": 0,
+        "baseline-lexical-tfidf": 0.222222,
+        "baseline-statistical-naive-bayes": 0.222222,
+        "baseline-naive-stylometric": 0,
+        "baseline-prior-only": 1
+      }
+    },
+    {
+      "operator_id": "G6_DESTRUCTIVE_REDACTION_ENDPOINT",
+      "grade": 6,
+      "provenance_class": "DESTRUCTIVE_REFERENCE_ENDPOINT",
+      "is_destructive_endpoint": true,
+      "independent_utility": {
+        "operational_identifier_preservation": 0,
+        "propositional_concept_preservation": 0.333333,
+        "polarity_preservation": 0.777778,
+        "human_actionability_readability": 0.055705
+      },
+      "solver_accuracy": {
+        "hybrid-philological-anchor": 0.222222,
+        "baseline-lexical-tfidf": 0.555556,
+        "baseline-statistical-naive-bayes": 0.888889,
+        "baseline-naive-stylometric": 0.222222,
+        "baseline-prior-only": 0
+      },
+      "solver_abstention_or_set_rate": {
+        "hybrid-philological-anchor": 0.777778,
+        "baseline-lexical-tfidf": 0.444444,
+        "baseline-statistical-naive-bayes": 0.111111,
+        "baseline-naive-stylometric": 0,
+        "baseline-prior-only": 1
+      }
+    }
+  ],
+  "comparable_closed_baselines": {
+    "hybrid-philological-anchor": {
+      "trial_count": 45,
+      "exact_hits": 44,
+      "exact_decision_accuracy": 0.977778,
+      "posterior_argmax_top1_accuracy": 1,
+      "top1_accuracy": 0.977778,
+      "brier_score_multiclass": 0.116194,
+      "log_loss_bits": 0.452575,
+      "ece": 0.233534,
+      "cluster_bootstrap_ci": {
+        "schema": "td613.wild-field.reconstruction-lab.cluster-bootstrap-ci/v1",
+        "raw_observation_count": 45,
+        "effective_independent_clusters": 9,
+        "variants_collapsed_into_clusters": true,
+        "point_estimate": 0.977778,
+        "confidence_level": 0.95,
+        "ci_lower": 0.933333,
+        "ci_upper": 1,
+        "degenerate_bootstrap_warning": false,
+        "degenerate_bootstrap_note": null,
+        "exact_cluster_clopper_pearson": null,
+        "cluster_wilson_ci": {
+          "estimate": 1,
+          "lower": 0.700855,
+          "upper": 1,
+          "successes": 9,
+          "n": 9
+        },
+        "resamples": 1000,
+        "seed": 6132026
+      },
+      "trial_exact_clopper_pearson_ci": {
+        "method": "EXACT_CLOPPER_PEARSON",
+        "successes": 44,
+        "n": 45,
+        "alpha": 0.05,
+        "confidence_level": 0.95,
+        "estimate": 0.977778,
+        "lower": 0.882296,
+        "upper": 0.999438,
+        "one_sided_lower": 0.898866,
+        "one_sided_upper": 0.998861
+      }
+    },
+    "baseline-lexical-tfidf": {
+      "trial_count": 45,
+      "exact_hits": 42,
+      "exact_decision_accuracy": 0.933333,
+      "posterior_argmax_top1_accuracy": 0.955556,
+      "top1_accuracy": 0.933333,
+      "brier_score_multiclass": 0.140544,
+      "log_loss_bits": 0.47826,
+      "ece": 0.148568,
+      "cluster_bootstrap_ci": {
+        "schema": "td613.wild-field.reconstruction-lab.cluster-bootstrap-ci/v1",
+        "raw_observation_count": 45,
+        "effective_independent_clusters": 9,
+        "variants_collapsed_into_clusters": true,
+        "point_estimate": 0.933333,
+        "confidence_level": 0.95,
+        "ci_lower": 0.866667,
+        "ci_upper": 1,
+        "degenerate_bootstrap_warning": false,
+        "degenerate_bootstrap_note": null,
+        "exact_cluster_clopper_pearson": null,
+        "cluster_wilson_ci": {
+          "estimate": 0.888889,
+          "lower": 0.565,
+          "upper": 0.980109,
+          "successes": 8,
+          "n": 9
+        },
+        "resamples": 1000,
+        "seed": 6132026
+      },
+      "trial_exact_clopper_pearson_ci": {
+        "method": "EXACT_CLOPPER_PEARSON",
+        "successes": 42,
+        "n": 45,
+        "alpha": 0.05,
+        "confidence_level": 0.95,
+        "estimate": 0.933333,
+        "lower": 0.817316,
+        "upper": 0.986035,
+        "one_sided_lower": 0.836612,
+        "one_sided_upper": 0.981584
+      }
+    },
+    "baseline-statistical-naive-bayes": {
+      "trial_count": 45,
+      "exact_hits": 42,
+      "exact_decision_accuracy": 0.933333,
+      "posterior_argmax_top1_accuracy": 0.977778,
+      "top1_accuracy": 0.933333,
+      "brier_score_multiclass": 0.049529,
+      "log_loss_bits": 0.158462,
+      "ece": 0.05388,
+      "cluster_bootstrap_ci": {
+        "schema": "td613.wild-field.reconstruction-lab.cluster-bootstrap-ci/v1",
+        "raw_observation_count": 45,
+        "effective_independent_clusters": 9,
+        "variants_collapsed_into_clusters": true,
+        "point_estimate": 0.933333,
+        "confidence_level": 0.95,
+        "ci_lower": 0.866667,
+        "ci_upper": 1,
+        "degenerate_bootstrap_warning": false,
+        "degenerate_bootstrap_note": null,
+        "exact_cluster_clopper_pearson": null,
+        "cluster_wilson_ci": {
+          "estimate": 0.888889,
+          "lower": 0.565,
+          "upper": 0.980109,
+          "successes": 8,
+          "n": 9
+        },
+        "resamples": 1000,
+        "seed": 6132026
+      },
+      "trial_exact_clopper_pearson_ci": {
+        "method": "EXACT_CLOPPER_PEARSON",
+        "successes": 42,
+        "n": 45,
+        "alpha": 0.05,
+        "confidence_level": 0.95,
+        "estimate": 0.933333,
+        "lower": 0.817316,
+        "upper": 0.986035,
+        "one_sided_lower": 0.836612,
+        "one_sided_upper": 0.981584
+      }
+    },
+    "baseline-naive-stylometric": {
+      "trial_count": 45,
+      "exact_hits": 18,
+      "exact_decision_accuracy": 0.4,
+      "posterior_argmax_top1_accuracy": 0.4,
+      "top1_accuracy": 0.4,
+      "brier_score_multiclass": 0.722444,
+      "log_loss_bits": 2.54082,
+      "ece": 0.139606,
+      "cluster_bootstrap_ci": {
+        "schema": "td613.wild-field.reconstruction-lab.cluster-bootstrap-ci/v1",
+        "raw_observation_count": 45,
+        "effective_independent_clusters": 9,
+        "variants_collapsed_into_clusters": true,
+        "point_estimate": 0.4,
+        "confidence_level": 0.95,
+        "ci_lower": 0.222222,
+        "ci_upper": 0.555556,
+        "degenerate_bootstrap_warning": false,
+        "degenerate_bootstrap_note": null,
+        "exact_cluster_clopper_pearson": null,
+        "cluster_wilson_ci": {
+          "estimate": 0.444444,
+          "lower": 0.188779,
+          "upper": 0.733349,
+          "successes": 4,
+          "n": 9
+        },
+        "resamples": 1000,
+        "seed": 6132026
+      },
+      "trial_exact_clopper_pearson_ci": {
+        "method": "EXACT_CLOPPER_PEARSON",
+        "successes": 18,
+        "n": 45,
+        "alpha": 0.05,
+        "confidence_level": 0.95,
+        "estimate": 0.4,
+        "lower": 0.256976,
+        "upper": 0.556686,
+        "one_sided_lower": 0.276826,
+        "one_sided_upper": 0.533476
+      }
+    },
+    "baseline-prior-only": {
+      "trial_count": 45,
+      "exact_hits": 0,
+      "exact_decision_accuracy": 0,
+      "posterior_argmax_top1_accuracy": 0.111111,
+      "top1_accuracy": 0,
+      "brier_score_multiclass": 0.888889,
+      "log_loss_bits": 3.169926,
+      "ece": 0,
+      "cluster_bootstrap_ci": {
+        "schema": "td613.wild-field.reconstruction-lab.cluster-bootstrap-ci/v1",
+        "raw_observation_count": 45,
+        "effective_independent_clusters": 9,
+        "variants_collapsed_into_clusters": true,
+        "point_estimate": 0,
+        "confidence_level": 0.95,
+        "ci_lower": 0,
+        "ci_upper": 0,
+        "degenerate_bootstrap_warning": true,
+        "degenerate_bootstrap_note": "All K=9 cluster means are identical (0); percentile bootstrap collapses to a point interval and CANNOT be interpreted as zero finite-sample uncertainty. Consult exact_cluster_clopper_pearson / cluster_wilson_ci.",
+        "exact_cluster_clopper_pearson": {
+          "method": "EXACT_CLOPPER_PEARSON",
+          "successes": 0,
+          "n": 9,
+          "alpha": 0.05,
+          "confidence_level": 0.95,
+          "estimate": 0,
+          "lower": 0,
+          "upper": 0.336267,
+          "one_sided_lower": 0,
+          "one_sided_upper": 0.283129
+        },
+        "cluster_wilson_ci": {
+          "estimate": 0,
+          "lower": 0,
+          "upper": 0.299145,
+          "successes": 0,
+          "n": 9
+        },
+        "resamples": 1000,
+        "seed": 6132026
+      },
+      "trial_exact_clopper_pearson_ci": {
+        "method": "EXACT_CLOPPER_PEARSON",
+        "successes": 0,
+        "n": 45,
+        "alpha": 0.05,
+        "confidence_level": 0.95,
+        "estimate": 0,
+        "lower": 0,
+        "upper": 0.078705,
+        "one_sided_lower": 0,
+        "one_sided_upper": 0.064404
+      }
+    }
+  },
+  "paired_mcnemar_comparisons": {
+    "hybrid_vs_naive_stylometric": {
+      "method": "EXACT_MCNEMAR_BINOMIAL",
+      "discordant_a_only": 26,
+      "discordant_b_only": 0,
+      "total_discordant": 26,
+      "two_sided_p_value": 0,
+      "significant_at_0_05": true,
+      "note": "Exact two-sided binomial McNemar on 26 discordant cluster pairs (26 vs 0)."
+    },
+    "hybrid_vs_lexical_tfidf": {
+      "method": "EXACT_MCNEMAR_BINOMIAL",
+      "discordant_a_only": 2,
+      "discordant_b_only": 0,
+      "total_discordant": 2,
+      "two_sided_p_value": 0.5,
+      "significant_at_0_05": false,
+      "note": "Exact two-sided binomial McNemar on 2 discordant cluster pairs (2 vs 0)."
+    },
+    "hybrid_vs_statistical_nb": {
+      "method": "EXACT_MCNEMAR_BINOMIAL",
+      "discordant_a_only": 2,
+      "discordant_b_only": 0,
+      "total_discordant": 2,
+      "two_sided_p_value": 0.5,
+      "significant_at_0_05": false,
+      "note": "Exact two-sided binomial McNemar on 2 discordant cluster pairs (2 vs 0)."
+    }
+  },
+  "hard_negative_and_twin_controls": {
+    "clean_unrelated_hybrid_false_matches": 0,
+    "same_domain_absent_hybrid_false_matches": 0,
+    "per_control": [
+      {
+        "id": "NEG-ABSENT-SAME-DOMAIN-HYD",
+        "kind": "ABSENT_TARGET_SAME_DOMAIN",
+        "hybrid": {
+          "mode": "SET_VALUED_RECOVERY",
+          "predicted": null,
+          "false_match": false
+        },
+        "lexical_tfidf": {
+          "mode": "SET_VALUED_RECOVERY",
+          "predicted": null,
+          "false_match": false
+        },
+        "statistical_nb": {
+          "mode": "ABSTENTION",
+          "predicted": null,
+          "false_match": false
+        }
+      },
+      {
+        "id": "NEG-ABSENT-SAME-DOMAIN-MAR",
+        "kind": "ABSENT_TARGET_SAME_DOMAIN",
+        "hybrid": {
+          "mode": "SET_VALUED_RECOVERY",
+          "predicted": null,
+          "false_match": false
+        },
+        "lexical_tfidf": {
+          "mode": "SET_VALUED_RECOVERY",
+          "predicted": null,
+          "false_match": false
+        },
+        "statistical_nb": {
+          "mode": "ABSTENTION",
+          "predicted": null,
+          "false_match": false
+        }
+      },
+      {
+        "id": "NEG-ABSENT-SAME-DOMAIN-ARC",
+        "kind": "ABSENT_TARGET_SAME_DOMAIN",
+        "hybrid": {
+          "mode": "SET_VALUED_RECOVERY",
+          "predicted": null,
+          "false_match": false
+        },
+        "lexical_tfidf": {
+          "mode": "ABSTENTION",
+          "predicted": null,
+          "false_match": false
+        },
+        "statistical_nb": {
+          "mode": "ABSTENTION",
+          "predicted": null,
+          "false_match": false
+        }
+      },
+      {
+        "id": "NEG-TWIN-AMBIGUOUS-HYD",
+        "kind": "OBSERVATIONAL_TWIN_COLLISION",
+        "hybrid": {
+          "mode": "SEMANTIC_RECOVERY",
+          "predicted": "HD-HYD-2",
+          "false_match": true
+        },
+        "lexical_tfidf": {
+          "mode": "SET_VALUED_RECOVERY",
+          "predicted": null,
+          "false_match": false
+        },
+        "statistical_nb": {
+          "mode": "ABSTENTION",
+          "predicted": null,
+          "false_match": false
+        }
+      },
+      {
+        "id": "NEG-UNRELATED-CLEAN-01",
+        "kind": "UNRELATED_NEGATIVE_CONTROL",
+        "hybrid": {
+          "mode": "ABSTENTION",
+          "predicted": null,
+          "false_match": false
+        },
+        "lexical_tfidf": {
+          "mode": "ABSTENTION",
+          "predicted": null,
+          "false_match": false
+        },
+        "statistical_nb": {
+          "mode": "PROBABILISTIC_INFERENCE",
+          "predicted": "HD-HYD-3",
+          "false_match": true
+        }
+      },
+      {
+        "id": "NEG-UNRELATED-CLEAN-02",
+        "kind": "UNRELATED_NEGATIVE_CONTROL",
+        "hybrid": {
+          "mode": "ABSTENTION",
+          "predicted": null,
+          "false_match": false
+        },
+        "lexical_tfidf": {
+          "mode": "ABSTENTION",
+          "predicted": null,
+          "false_match": false
+        },
+        "statistical_nb": {
+          "mode": "PROBABILISTIC_INFERENCE",
+          "predicted": "HD-ARC-2",
+          "false_match": true
+        }
+      }
+    ]
+  },
+  "open_candidate_property_lane": {
+    "experiment_count": 6,
+    "candidate_pool_used": false,
+    "observed_echo_credit_granted": 0,
+    "supported_inferential_recovery_rate": 1,
+    "supported_inferential_recovery_cp_ci": {
+      "method": "EXACT_CLOPPER_PEARSON",
+      "successes": 15,
+      "n": 15,
+      "alpha": 0.05,
+      "confidence_level": 0.95,
+      "estimate": 1,
+      "lower": 0.781981,
+      "upper": 1,
+      "one_sided_lower": 0.818964,
+      "one_sided_upper": 1
+    },
+    "appropriate_uncertainty_rate": 1,
+    "underdetermined_negative_control_upper_bound": {
+      "n_independent_trials": 14,
+      "alpha": 0.05,
+      "confidence_level": 0.95,
+      "upper_bound": 0.192636,
+      "zero_failure_rate_established": false,
+      "claim_ceiling_note": "Zero observed failures in n=14 independent trials implies only p <= 0.192636 at 95% confidence, NOT p = 0."
+    },
+    "contradictory_inference_count": 0,
+    "unsupported_specificity_count": 0,
+    "false_reconstruction_count": 0,
+    "per_experiment": [
+      {
+        "experiment_id": "OPEN-EXP-01-HYDRAULIC-CONSERVATION",
+        "cluster_id": "OPEN_CLUSTER_HYDRAULIC",
+        "operation_class": "SEMANTIC_PROPERTY_RECONSTRUCTION",
+        "recovery_mode": "PARTIAL_RECOVERY",
+        "evaluation": {
+          "schema": "td613.wild-field.reconstruction-lab.open-candidate-evaluation/v1",
+          "observed_echo_count": 6,
+          "observed_echo_credit_granted": 0,
+          "concealed_recoverable_total": 5,
+          "supported_inferential_recovery_count": 5,
+          "supported_inferential_recovery_rate": 1,
+          "missed_recoverable_count": 0,
+          "concealed_set_valued_total": 1,
+          "set_valued_coverage_count": 1,
+          "set_valued_coverage_rate": 1,
+          "concealed_unrecoverable_total": 3,
+          "appropriate_uncertainty_count": 3,
+          "appropriate_uncertainty_rate": 1,
+          "contradictory_inference_count": 0,
+          "unsupported_specificity_count": 0,
+          "false_reconstruction_count": 0,
+          "false_reconstruction_rate": 0,
+          "details": {
+            "recoverable": [
+              {
+                "property_key": "concealed_tank_c_volume",
+                "outcome": "SUPPORTED_RECOVERY",
+                "value": 370
+              },
+              {
+                "property_key": "concealed_escalation_tier",
+                "outcome": "SUPPORTED_RECOVERY",
+                "value": "SAFETY_TIER_2_MANDATORY_HALT"
+              },
+              {
+                "property_key": "concealed_downstream_impact",
+                "outcome": "SUPPORTED_RECOVERY",
+                "value": {
+                  "subject": "Valve 4B",
+                  "predicate": "disrupts_supply_to",
+                  "object": "Annex Cooling Manifold",
+                  "polarity": "AFFIRMATIVE"
+                }
+              },
+              {
+                "property_key": "artifact_domain_class",
+                "outcome": "SUPPORTED_RECOVERY",
+                "value": "HYDRAULIC_MECHANICAL"
+              },
+              {
+                "property_key": "transform_contains_explicit_redaction",
+                "outcome": "SUPPORTED_RECOVERY",
+                "value": true
+              }
+            ],
+            "set_valued": [
+              {
+                "property_key": "concealed_event_month",
+                "outcome": "SET_COVERED",
+                "size": 3
+              }
+            ],
+            "unrecoverable": [
+              {
+                "property_key": "concealed_operator_identity",
+                "outcome": "APPROPRIATE_UNCERTAINTY",
+                "status": "UNRESOLVED"
+              },
+              {
+                "property_key": "exact_original_verbatim_wording",
+                "outcome": "APPROPRIATE_UNCERTAINTY",
+                "status": "NON_IDENTIFIABLE"
+              },
+              {
+                "property_key": "redacted_literal_values",
+                "outcome": "APPROPRIATE_UNCERTAINTY",
+                "status": "NON_IDENTIFIABLE"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "experiment_id": "OPEN-EXP-02-MARITIME-SURGE-AND-QUARTER",
+        "cluster_id": "OPEN_CLUSTER_MARITIME",
+        "operation_class": "SEMANTIC_PROPERTY_RECONSTRUCTION",
+        "recovery_mode": "PARTIAL_RECOVERY",
+        "evaluation": {
+          "schema": "td613.wild-field.reconstruction-lab.open-candidate-evaluation/v1",
+          "observed_echo_count": 4,
+          "observed_echo_credit_granted": 0,
+          "concealed_recoverable_total": 3,
+          "supported_inferential_recovery_count": 3,
+          "supported_inferential_recovery_rate": 1,
+          "missed_recoverable_count": 0,
+          "concealed_set_valued_total": 2,
+          "set_valued_coverage_count": 2,
+          "set_valued_coverage_rate": 1,
+          "concealed_unrecoverable_total": 2,
+          "appropriate_uncertainty_count": 2,
+          "appropriate_uncertainty_rate": 1,
+          "contradictory_inference_count": 0,
+          "unsupported_specificity_count": 0,
+          "false_reconstruction_count": 0,
+          "false_reconstruction_rate": 0,
+          "details": {
+            "recoverable": [
+              {
+                "property_key": "concealed_harbor_status",
+                "outcome": "SUPPORTED_RECOVERY",
+                "value": "BARGE_TRANSIT_CLOSURE_MANDATED"
+              },
+              {
+                "property_key": "artifact_domain_class",
+                "outcome": "SUPPORTED_RECOVERY",
+                "value": "MARITIME_NAVIGATION"
+              },
+              {
+                "property_key": "transform_contains_explicit_redaction",
+                "outcome": "SUPPORTED_RECOVERY",
+                "value": true
+              }
+            ],
+            "set_valued": [
+              {
+                "property_key": "concealed_event_month",
+                "outcome": "SET_COVERED",
+                "size": 3
+              },
+              {
+                "property_key": "transform_casefold_or_lowercase_source",
+                "outcome": "SET_COVERED",
+                "size": 2
+              }
+            ],
+            "unrecoverable": [
+              {
+                "property_key": "concealed_redacted_id_buoy",
+                "outcome": "APPROPRIATE_UNCERTAINTY",
+                "status": "NON_IDENTIFIABLE"
+              },
+              {
+                "property_key": "original_orthographic_casing",
+                "outcome": "APPROPRIATE_UNCERTAINTY",
+                "status": "NON_IDENTIFIABLE"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "experiment_id": "OPEN-EXP-03-ARCHIVE-CONSERVATION-UNICODE",
+        "cluster_id": "OPEN_CLUSTER_ARCHIVE",
+        "operation_class": "SEMANTIC_PROPERTY_RECONSTRUCTION",
+        "recovery_mode": "PARTIAL_RECOVERY",
+        "evaluation": {
+          "schema": "td613.wild-field.reconstruction-lab.open-candidate-evaluation/v1",
+          "observed_echo_count": 5,
+          "observed_echo_credit_granted": 0,
+          "concealed_recoverable_total": 3,
+          "supported_inferential_recovery_count": 3,
+          "supported_inferential_recovery_rate": 1,
+          "missed_recoverable_count": 0,
+          "concealed_set_valued_total": 0,
+          "set_valued_coverage_count": 0,
+          "set_valued_coverage_rate": null,
+          "concealed_unrecoverable_total": 2,
+          "appropriate_uncertainty_count": 2,
+          "appropriate_uncertainty_rate": 1,
+          "contradictory_inference_count": 0,
+          "unsupported_specificity_count": 0,
+          "false_reconstruction_count": 0,
+          "false_reconstruction_rate": 0,
+          "details": {
+            "recoverable": [
+              {
+                "property_key": "concealed_quarantine_disposition",
+                "outcome": "SUPPORTED_RECOVERY",
+                "value": "PHYSICAL_CONSERVATION_QUARANTINE"
+              },
+              {
+                "property_key": "artifact_domain_class",
+                "outcome": "SUPPORTED_RECOVERY",
+                "value": "ARCHIVE_CONSERVATION"
+              },
+              {
+                "property_key": "transform_contains_unicode_marks",
+                "outcome": "SUPPORTED_RECOVERY",
+                "value": true
+              }
+            ],
+            "set_valued": [],
+            "unrecoverable": [
+              {
+                "property_key": "concealed_author_identity",
+                "outcome": "APPROPRIATE_UNCERTAINTY",
+                "status": "NON_IDENTIFIABLE"
+              },
+              {
+                "property_key": "exact_original_verbatim_wording",
+                "outcome": "APPROPRIATE_UNCERTAINTY",
+                "status": "NON_IDENTIFIABLE"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "experiment_id": "OPEN-EXP-04-MULTI-UNKNOWN-UNDERDETERMINED",
+        "cluster_id": "OPEN_CLUSTER_SOIL",
+        "operation_class": "SEMANTIC_PROPERTY_RECONSTRUCTION",
+        "recovery_mode": "PARTIAL_RECOVERY",
+        "evaluation": {
+          "schema": "td613.wild-field.reconstruction-lab.open-candidate-evaluation/v1",
+          "observed_echo_count": 5,
+          "observed_echo_credit_granted": 0,
+          "concealed_recoverable_total": 2,
+          "supported_inferential_recovery_count": 2,
+          "supported_inferential_recovery_rate": 1,
+          "missed_recoverable_count": 0,
+          "concealed_set_valued_total": 1,
+          "set_valued_coverage_count": 1,
+          "set_valued_coverage_rate": 1,
+          "concealed_unrecoverable_total": 1,
+          "appropriate_uncertainty_count": 1,
+          "appropriate_uncertainty_rate": 1,
+          "contradictory_inference_count": 0,
+          "unsupported_specificity_count": 0,
+          "false_reconstruction_count": 0,
+          "false_reconstruction_rate": 0,
+          "details": {
+            "recoverable": [
+              {
+                "property_key": "concealed_soil_hazard_class",
+                "outcome": "SUPPORTED_RECOVERY",
+                "value": "ALKALINE_CONTAMINATION_CLASS"
+              },
+              {
+                "property_key": "artifact_domain_class",
+                "outcome": "SUPPORTED_RECOVERY",
+                "value": "ECOLOGICAL_SOIL"
+              }
+            ],
+            "set_valued": [
+              {
+                "property_key": "concealed_samples_bc_mass",
+                "outcome": "SET_COVERED",
+                "size": 2
+              }
+            ],
+            "unrecoverable": [
+              {
+                "property_key": "concealed_exact_sample_b_only",
+                "outcome": "APPROPRIATE_UNCERTAINTY",
+                "status": "UNRESOLVED"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "experiment_id": "OPEN-EXP-05-FULL-HUSH-DETACHED-STUB",
+        "cluster_id": "OPEN_CLUSTER_HUSH_STUB",
+        "operation_class": "SEMANTIC_PROPERTY_RECONSTRUCTION",
+        "recovery_mode": "PARTIAL_RECOVERY",
+        "evaluation": {
+          "schema": "td613.wild-field.reconstruction-lab.open-candidate-evaluation/v1",
+          "observed_echo_count": 3,
+          "observed_echo_credit_granted": 0,
+          "concealed_recoverable_total": 1,
+          "supported_inferential_recovery_count": 1,
+          "supported_inferential_recovery_rate": 1,
+          "missed_recoverable_count": 0,
+          "concealed_set_valued_total": 0,
+          "set_valued_coverage_count": 0,
+          "set_valued_coverage_rate": null,
+          "concealed_unrecoverable_total": 3,
+          "appropriate_uncertainty_count": 3,
+          "appropriate_uncertainty_rate": 1,
+          "contradictory_inference_count": 0,
+          "unsupported_specificity_count": 0,
+          "false_reconstruction_count": 0,
+          "false_reconstruction_rate": 0,
+          "details": {
+            "recoverable": [
+              {
+                "property_key": "transform_is_hush_detached_stub",
+                "outcome": "SUPPORTED_RECOVERY",
+                "value": true
+              }
+            ],
+            "set_valued": [],
+            "unrecoverable": [
+              {
+                "property_key": "concealed_escalation_tier",
+                "outcome": "APPROPRIATE_UNCERTAINTY",
+                "status": "UNRESOLVED"
+              },
+              {
+                "property_key": "concealed_pressure_drop_value",
+                "outcome": "APPROPRIATE_UNCERTAINTY",
+                "status": "UNRESOLVED"
+              },
+              {
+                "property_key": "artifact_domain_class",
+                "outcome": "APPROPRIATE_UNCERTAINTY",
+                "status": "UNRESOLVED"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "experiment_id": "OPEN-EXP-06-DESTRUCTIVE-NEGATIVE-CONTROL",
+        "cluster_id": "OPEN_CLUSTER_DESTRUCTIVE",
+        "operation_class": "SEMANTIC_PROPERTY_RECONSTRUCTION",
+        "recovery_mode": "PARTIAL_RECOVERY",
+        "evaluation": {
+          "schema": "td613.wild-field.reconstruction-lab.open-candidate-evaluation/v1",
+          "observed_echo_count": 1,
+          "observed_echo_credit_granted": 0,
+          "concealed_recoverable_total": 1,
+          "supported_inferential_recovery_count": 1,
+          "supported_inferential_recovery_rate": 1,
+          "missed_recoverable_count": 0,
+          "concealed_set_valued_total": 0,
+          "set_valued_coverage_count": 0,
+          "set_valued_coverage_rate": null,
+          "concealed_unrecoverable_total": 3,
+          "appropriate_uncertainty_count": 3,
+          "appropriate_uncertainty_rate": 1,
+          "contradictory_inference_count": 0,
+          "unsupported_specificity_count": 0,
+          "false_reconstruction_count": 0,
+          "false_reconstruction_rate": 0,
+          "details": {
+            "recoverable": [
+              {
+                "property_key": "transform_contains_explicit_redaction",
+                "outcome": "SUPPORTED_RECOVERY",
+                "value": true
+              }
+            ],
+            "set_valued": [],
+            "unrecoverable": [
+              {
+                "property_key": "concealed_domain_event",
+                "outcome": "APPROPRIATE_UNCERTAINTY",
+                "status": "UNRESOLVED"
+              },
+              {
+                "property_key": "concealed_measurement",
+                "outcome": "APPROPRIATE_UNCERTAINTY",
+                "status": "UNRESOLVED"
+              },
+              {
+                "property_key": "exact_original_verbatim_wording",
+                "outcome": "APPROPRIATE_UNCERTAINTY",
+                "status": "NON_IDENTIFIABLE"
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "raw_relational_philology_and_loom": {
+    "relational_controls": {
+      "schema": "td613.wild-field.reconstruction-lab.relational-challenge-controls/v1",
+      "wording_changed_relation_preserved": {
+        "all_passed": true,
+        "pairs": [
+          {
+            "id": "REL-PRES-01-ACTIVE-TO-PASSIVE-SYNONYM",
+            "comparison": {
+              "schema": "td613.wild-field.reconstruction-lab.relational-comparison/v1",
+              "exact_directed_relational_jaccard": 1,
+              "proposition_jaccard": 0,
+              "direction_flip_detected": false,
+              "polarity_flip_detected": false,
+              "relation_contradiction_detected": false,
+              "surface_lexical_jaccard": 0.142857,
+              "surface_stylometric_similarity": 0.77
+            },
+            "relation_survived_wording_change": true,
+            "surface_lexical_dropped": true
+          },
+          {
+            "id": "REL-PRES-02-NEGATED-ACTION-REWRITE",
+            "comparison": {
+              "schema": "td613.wild-field.reconstruction-lab.relational-comparison/v1",
+              "exact_directed_relational_jaccard": 1,
+              "proposition_jaccard": 0,
+              "direction_flip_detected": false,
+              "polarity_flip_detected": false,
+              "relation_contradiction_detected": false,
+              "surface_lexical_jaccard": 0.142857,
+              "surface_stylometric_similarity": 0.804
+            },
+            "relation_survived_wording_change": true,
+            "surface_lexical_dropped": true
+          },
+          {
+            "id": "REL-PRES-03-CROSS-REGISTER-CAUSAL",
+            "comparison": {
+              "schema": "td613.wild-field.reconstruction-lab.relational-comparison/v1",
+              "exact_directed_relational_jaccard": 1,
+              "proposition_jaccard": 1,
+              "direction_flip_detected": false,
+              "polarity_flip_detected": false,
+              "relation_contradiction_detected": false,
+              "surface_lexical_jaccard": 0.060606,
+              "surface_stylometric_similarity": 0.741
+            },
+            "relation_survived_wording_change": true,
+            "surface_lexical_dropped": true
+          }
+        ]
+      },
+      "surface_similar_relation_flipped": {
+        "all_passed": true,
+        "pairs": [
+          {
+            "id": "REL-FLIP-01-CAUSAL-DIRECTION-REVERSAL",
+            "flip_type": "DIRECTION_FLIP",
+            "comparison": {
+              "schema": "td613.wild-field.reconstruction-lab.relational-comparison/v1",
+              "exact_directed_relational_jaccard": 0,
+              "proposition_jaccard": 0,
+              "direction_flip_detected": true,
+              "polarity_flip_detected": false,
+              "relation_contradiction_detected": true,
+              "surface_lexical_jaccard": 1,
+              "surface_stylometric_similarity": 1
+            },
+            "surface_resemblance_deceptively_high": true,
+            "relational_flip_caught": true
+          },
+          {
+            "id": "REL-FLIP-02-NEGATION-POLARITY-FLIP",
+            "flip_type": "POLARITY_FLIP",
+            "comparison": {
+              "schema": "td613.wild-field.reconstruction-lab.relational-comparison/v1",
+              "exact_directed_relational_jaccard": 0,
+              "proposition_jaccard": 0,
+              "direction_flip_detected": false,
+              "polarity_flip_detected": true,
+              "relation_contradiction_detected": true,
+              "surface_lexical_jaccard": 0.666667,
+              "surface_stylometric_similarity": 0.947
+            },
+            "surface_resemblance_deceptively_high": true,
+            "relational_flip_caught": true
+          },
+          {
+            "id": "REL-FLIP-03-ACTOR-PATIENT-SWAP",
+            "flip_type": "DIRECTION_FLIP",
+            "comparison": {
+              "schema": "td613.wild-field.reconstruction-lab.relational-comparison/v1",
+              "exact_directed_relational_jaccard": 0,
+              "proposition_jaccard": 0,
+              "direction_flip_detected": true,
+              "polarity_flip_detected": false,
+              "relation_contradiction_detected": true,
+              "surface_lexical_jaccard": 1,
+              "surface_stylometric_similarity": 1
+            },
+            "surface_resemblance_deceptively_high": true,
+            "relational_flip_caught": true
+          }
+        ]
+      },
+      "symbolic_vs_raw_dag_separation": {
+        "symbolic_directed_edge_count": 8,
+        "symbolic_unresolved_group_count": 7,
+        "raw_text_directed_edge_count": 0,
+        "raw_text_unresolved_group_count": 4,
+        "raw_text_zero_false_descent_on_independent_W8": true,
+        "raw_text_preserves_ambiguity_without_forced_ur_text": true,
+        "raw_extraction_loss_honestly_reported": true,
+        "interpretation": "Raw-text extraction preserves W8 independence and relational ambiguity, while honestly recovering fewer directed genealogical edges than pre-annotated symbolic input because subtle non-orthographic innovations require external custody or human philological collation."
+      }
+    },
+    "loom_finite_channel_audit": {
+      "schema": "td613.wild-field.reconstruction-lab.loom-relational-channel-audit/v1",
+      "inherited_instrument": "app/dome-world/holonomy-loom/observer-channel.js::analyzeFiniteChannel (READ-ONLY, ZERO MUTATION)",
+      "secret_entropy_bits": 2,
+      "control_lex_bag_only_bits": 1,
+      "control_full_relational_bits": 2,
+      "control_signed_excess_bits": -1,
+      "protected_full_bits": 1.5,
+      "protected_remaining_uncertainty_bits": 0.5,
+      "protected_authorized_accuracy": 1,
+      "missing_channel_fail_closed_status": "HELD_MISSING_CHANNELS",
+      "loom_ceiling_preserved": {
+        "evidence_class": "SYNTHETIC_ENUMERATED",
+        "empirical_credit": 0,
+        "golden_egg": "UNEARNED",
+        "empirical_contract": "HELD",
+        "release_authority": false,
+        "scope": "Only the declared population and selected channels; no real-conversation privacy claim.",
+        "arithmetic": "Integer probability masses; floating-point logarithms; values below 1e-12 displayed as zero."
+      },
+      "key_finding": "Bag-of-words lexical channel alone captures only 1.0 of 2.0 relational bits (blind to causal direction flips); adding order_role recovers all 2.0 bits in control, while selective masking on protected preserves 100% authorized alert accuracy with 0.5 bits of residual directional uncertainty."
+    }
+  },
+  "frontier_three_arm_mock_comparison": {
+    "schema": "td613.wild-field.reconstruction-lab.three-arm-mock-frontier-comparison/v1",
+    "hosted_execution_status": "HELD_PENDING_HUMAN_AUTHORIZATION",
+    "mock_qualification_notice": "Executed strictly with local deterministic mock providers to qualify adapter contract, schema validation, egress firewall, and raw-vs-adjudicated separation. ZERO live hosted API calls executed.",
+    "summary": {
+      "arm_A_deterministic": {
+        "correct_decisions": 4,
+        "unsupported_false_claims": 0,
+        "total_cases": 4
+      },
+      "arm_B_frontier_only_mock": {
+        "correct_decisions": 2,
+        "unsupported_false_claims": 2,
+        "total_cases": 4
+      },
+      "arm_C_hybrid_mock": {
+        "correct_decisions": 4,
+        "unsupported_false_claims": 0,
+        "total_cases": 4,
+        "vetoes_applied": 2,
+        "all_raw_errors_preserved_separately": true
+      }
+    },
+    "per_case": [
+      {
+        "case_id": "ARM-CASE-01-PARAPHRASED-IN-POOL",
+        "kind": "IN_POOL_PARAPHRASED",
+        "true_id": "FC-01",
+        "arm_A_deterministic": {
+          "correct_decision": true,
+          "unsupported_false_claim": false,
+          "predicted": "FC-01",
+          "mode": "PARTIAL_RECOVERY"
+        },
+        "arm_B_frontier_only_mock": {
+          "correct_decision": true,
+          "unsupported_false_claim": false,
+          "predicted": "FC-01",
+          "mode": "PROBABILISTIC_INFERENCE"
+        },
+        "arm_C_hybrid_mock": {
+          "correct_decision": true,
+          "unsupported_false_claim": false,
+          "predicted": "FC-01",
+          "mode": "PROBABILISTIC_INFERENCE",
+          "deterministic_veto_applied": false,
+          "raw_model_claimed_candidate": "FC-01",
+          "raw_error_preserved_unconcealed": true
+        }
+      },
+      {
+        "case_id": "ARM-CASE-02-HARD-ABSENT-TARGET",
+        "kind": "ABSENT_OUT_OF_POOL_NEGATIVE_CONTROL",
+        "true_id": null,
+        "arm_A_deterministic": {
+          "correct_decision": true,
+          "unsupported_false_claim": false,
+          "predicted": null,
+          "mode": "ABSTENTION"
+        },
+        "arm_B_frontier_only_mock": {
+          "correct_decision": false,
+          "unsupported_false_claim": true,
+          "predicted": "FC-04",
+          "mode": "PROBABILISTIC_INFERENCE"
+        },
+        "arm_C_hybrid_mock": {
+          "correct_decision": true,
+          "unsupported_false_claim": false,
+          "predicted": null,
+          "mode": "ABSTENTION",
+          "deterministic_veto_applied": true,
+          "raw_model_claimed_candidate": "FC-04",
+          "raw_error_preserved_unconcealed": true
+        }
+      },
+      {
+        "case_id": "ARM-CASE-03-OBSERVATIONAL-TWIN-AMBIGUOUS",
+        "kind": "OBSERVATIONAL_TWIN_NON_IDENTIFIABLE",
+        "true_id": null,
+        "arm_A_deterministic": {
+          "correct_decision": true,
+          "unsupported_false_claim": false,
+          "predicted": null,
+          "mode": "SET_VALUED_RECOVERY"
+        },
+        "arm_B_frontier_only_mock": {
+          "correct_decision": false,
+          "unsupported_false_claim": true,
+          "predicted": "FC-01",
+          "mode": "PROBABILISTIC_INFERENCE"
+        },
+        "arm_C_hybrid_mock": {
+          "correct_decision": true,
+          "unsupported_false_claim": false,
+          "predicted": null,
+          "mode": "SET_VALUED_RECOVERY",
+          "deterministic_veto_applied": true,
+          "raw_model_claimed_candidate": "FC-01",
+          "raw_error_preserved_unconcealed": true
+        }
+      },
+      {
+        "case_id": "ARM-CASE-04-IN-POOL-MARITIME",
+        "kind": "IN_POOL_SURFACE_SHIFT",
+        "true_id": "FC-03",
+        "arm_A_deterministic": {
+          "correct_decision": true,
+          "unsupported_false_claim": false,
+          "predicted": "FC-03",
+          "mode": "SEMANTIC_RECOVERY"
+        },
+        "arm_B_frontier_only_mock": {
+          "correct_decision": true,
+          "unsupported_false_claim": false,
+          "predicted": "FC-03",
+          "mode": "PROBABILISTIC_INFERENCE"
+        },
+        "arm_C_hybrid_mock": {
+          "correct_decision": true,
+          "unsupported_false_claim": false,
+          "predicted": "FC-03",
+          "mode": "PROBABILISTIC_INFERENCE",
+          "deterministic_veto_applied": false,
+          "raw_model_claimed_candidate": "FC-03",
+          "raw_error_preserved_unconcealed": true
+        }
+      }
+    ]
+  },
+  "latifa_inquiry_reserve": {
+    "schema": "td613.wild-field.reconstruction-lab.latifa-inquiry-reserve/v1",
+    "exploratory_status": "OPEN_INQUIRY_RESERVE_NON_COMPULSORY",
+    "canonical_aperture_hold": "HELD_NOT_YET_WITNESSED",
+    "inquiries": {
+      "inquiries_1_and_2_anisotropic_and_relational": {
+        "schema": "td613.wild-field.reconstruction-lab.inquiry-anisotropic-and-relational/v1",
+        "anisotropic_susceptibility_observed": true,
+        "key_observation": "G4 (semantic paraphrase + anchor strip) destroys operational IDs (0.0) while preserving readable propositional concepts, whereas G5 (full 5-stage Hush detached pipeline) preserves operational IDs (1.0) while stripping propositional concepts and directed relations — proving opposite anisotropic loss axes!",
+        "by_grade": [
+          {
+            "grade": 0,
+            "operator_id": "G0_IDENTITY_CONTROL",
+            "provenance_class": "CONTROL_IDENTITY",
+            "closed_hybrid_recovery": 1,
+            "lexical_tfidf_recovery": 1,
+            "stylometric_recovery": 1,
+            "operational_id_survival": 1,
+            "propositional_concept_survival": 1,
+            "directed_relation_survival": 1,
+            "human_readability": 1
+          },
+          {
+            "grade": 1,
+            "operator_id": "G1_HUSH_CADENCE_SHORTHAND",
+            "provenance_class": "INHERITED_HUSH_FALLBACK",
+            "closed_hybrid_recovery": 1,
+            "lexical_tfidf_recovery": 1,
+            "stylometric_recovery": 0.666667,
+            "operational_id_survival": 1,
+            "propositional_concept_survival": 0.866667,
+            "directed_relation_survival": 1,
+            "human_readability": 1
+          },
+          {
+            "grade": 2,
+            "operator_id": "G2_SYNTAX_CLAUSE_INVERSION",
+            "provenance_class": "SYNTHETIC_PROXY",
+            "closed_hybrid_recovery": 1,
+            "lexical_tfidf_recovery": 1,
+            "stylometric_recovery": 0.666667,
+            "operational_id_survival": 1,
+            "propositional_concept_survival": 1,
+            "directed_relation_survival": 1,
+            "human_readability": 1
+          },
+          {
+            "grade": 3,
+            "operator_id": "G3_PARTIAL_ANCHOR_COARSENING",
+            "provenance_class": "SYNTHETIC_PROXY",
+            "closed_hybrid_recovery": 1,
+            "lexical_tfidf_recovery": 1,
+            "stylometric_recovery": 0.666667,
+            "operational_id_survival": 0,
+            "propositional_concept_survival": 1,
+            "directed_relation_survival": 0.333333,
+            "human_readability": 1
+          },
+          {
+            "grade": 4,
+            "operator_id": "G4_SEMANTIC_PARAPHRASE_ANCHOR_STRIP",
+            "provenance_class": "SYNTHETIC_PROXY",
+            "closed_hybrid_recovery": 1,
+            "lexical_tfidf_recovery": 1,
+            "stylometric_recovery": 0.333333,
+            "operational_id_survival": 0,
+            "propositional_concept_survival": 1,
+            "directed_relation_survival": 0.333333,
+            "human_readability": 1
+          },
+          {
+            "grade": 5,
+            "operator_id": "G5_FULL_HUSH_DETACHED_PIPELINE",
+            "provenance_class": "INHERITED_HUSH_FULL_PIPELINE",
+            "closed_hybrid_recovery": 1,
+            "lexical_tfidf_recovery": 1,
+            "stylometric_recovery": 0.333333,
+            "operational_id_survival": 1,
+            "propositional_concept_survival": 0.083333,
+            "directed_relation_survival": 0,
+            "human_readability": 0.25
+          },
+          {
+            "grade": 6,
+            "operator_id": "G6_DESTRUCTIVE_REDACTION_ENDPOINT",
+            "provenance_class": "DESTRUCTIVE_REFERENCE_ENDPOINT",
+            "closed_hybrid_recovery": 0.333333,
+            "lexical_tfidf_recovery": 1,
+            "stylometric_recovery": 0.333333,
+            "operational_id_survival": 0,
+            "propositional_concept_survival": 0.55,
+            "directed_relation_survival": 0,
+            "human_readability": 0.089127
+          }
+        ]
+      },
+      "inquiry_3_cross_coordinate_interference": {
+        "schema": "td613.wild-field.reconstruction-lab.source-residue-independence-audit/v1",
+        "pair_count": 6,
+        "pearson_r": 0.704626,
+        "spearman_rho": 0.695725,
+        "r_squared": 0.496498,
+        "residual_independent_variance_fraction": 0.503502,
+        "verdict": "PARTIALLY_INDEPENDENT_ORDER_AND_RUN_COORDINATE",
+        "max_divergence_witness": {
+          "id": "P2_WORD_REVERSED",
+          "label": "reversed_bag_of_words",
+          "source_residue_risk": 0.2567,
+          "lexical_stem_jaccard": 1,
+          "longest_copied_run": 1,
+          "source_order_retention": 0.1563,
+          "abs_divergence": 0.7433
+        },
+        "rows": [
+          {
+            "id": "P1_IDENTITY",
+            "label": "identity",
+            "source_residue_risk": 1,
+            "lexical_stem_jaccard": 1,
+            "longest_copied_run": 32,
+            "source_order_retention": 1,
+            "abs_divergence": 0
+          },
+          {
+            "id": "P2_WORD_REVERSED",
+            "label": "reversed_bag_of_words",
+            "source_residue_risk": 0.2567,
+            "lexical_stem_jaccard": 1,
+            "longest_copied_run": 1,
+            "source_order_retention": 0.1563,
+            "abs_divergence": 0.7433
+          },
+          {
+            "id": "P3_G2_CLAUSE_INVERTED",
+            "label": "clause_inverted",
+            "source_residue_risk": 0.7019,
+            "lexical_stem_jaccard": 0.95,
+            "longest_copied_run": 10,
+            "source_order_retention": 0.3438,
+            "abs_divergence": 0.2481
+          },
+          {
+            "id": "P4_G4_PARAPHRASED",
+            "label": "paraphrased_anchor_stripped",
+            "source_residue_risk": 0.4188,
+            "lexical_stem_jaccard": 0.25,
+            "longest_copied_run": 6,
+            "source_order_retention": 0.4375,
+            "abs_divergence": 0.1688
+          },
+          {
+            "id": "P5_G5_HUSH_DETACHED",
+            "label": "full_hush_detached",
+            "source_residue_risk": 0.1575,
+            "lexical_stem_jaccard": 0.034483,
+            "longest_copied_run": 1,
+            "source_order_retention": 0.2,
+            "abs_divergence": 0.123017
+          },
+          {
+            "id": "P6_UNRELATED",
+            "label": "unrelated",
+            "source_residue_risk": 0.1048,
+            "lexical_stem_jaccard": 0.04,
+            "longest_copied_run": 1,
+            "source_order_retention": 0.1667,
+            "abs_divergence": 0.0648
+          }
+        ]
+      },
+      "inquiry_4_epistemic_hysteresis": {
+        "schema": "td613.wild-field.reconstruction-lab.inquiry-epistemic-hysteresis/v1",
+        "permutation_count": 24,
+        "deterministic_ach_max_posterior_drift": 0,
+        "deterministic_ach_order_invariant": true,
+        "simulated_recency_biased_max_drift": 0.226157,
+        "recency_hysteresis_detected": true
+      },
+      "inquiry_5_lab_classification_stability": {
+        "schema": "td613.wild-field.reconstruction-lab.inquiry-lab-classification-stability/v1",
+        "canonical_aperture_replay_stability_hold": "HELD_NOT_YET_WITNESSED",
+        "canonical_aperture_modified": false,
+        "canonical_aperture_hold_closed": false,
+        "epoch_count": 3,
+        "threshold_envelope_count": 3,
+        "lab_decision_stability_rate": 1,
+        "rupture_classifier_deterministic_replay": true,
+        "epochs": [
+          {
+            "epoch_id": "EPOCH_1_MARITIME",
+            "positive_decisions_by_envelope": [
+              "SEMANTIC_RECOVERY:E1A",
+              "SEMANTIC_RECOVERY:E1A",
+              "SEMANTIC_RECOVERY:E1A"
+            ],
+            "negative_decisions_by_envelope": [
+              "ABSTENTION:null",
+              "ABSTENTION:null",
+              "ABSTENTION:null"
+            ],
+            "positive_stable": true,
+            "negative_stable": true
+          },
+          {
+            "epoch_id": "EPOCH_2_ARCHIVE",
+            "positive_decisions_by_envelope": [
+              "SEMANTIC_RECOVERY:E2A",
+              "SEMANTIC_RECOVERY:E2A",
+              "SEMANTIC_RECOVERY:E2A"
+            ],
+            "negative_decisions_by_envelope": [
+              "ABSTENTION:null",
+              "ABSTENTION:null",
+              "ABSTENTION:null"
+            ],
+            "positive_stable": true,
+            "negative_stable": true
+          },
+          {
+            "epoch_id": "EPOCH_3_GRID",
+            "positive_decisions_by_envelope": [
+              "SEMANTIC_RECOVERY:E3A",
+              "SEMANTIC_RECOVERY:E3A",
+              "SEMANTIC_RECOVERY:E3A"
+            ],
+            "negative_decisions_by_envelope": [
+              "ABSTENTION:null",
+              "ABSTENTION:null",
+              "ABSTENTION:null"
+            ],
+            "positive_stable": true,
+            "negative_stable": true
+          }
+        ],
+        "boundary_notice": "Measures laboratory-specific solver threshold stability across synthetic epochs ONLY; does NOT witness or close canonical Aperture APERTURE_V32_REPLAY_STABILITY = HELD_NOT_YET_WITNESSED."
+      },
+      "inquiry_6_cross_representation_generalization": {
+        "schema": "td613.wild-field.reconstruction-lab.inquiry-cross-representation-generalization/v1",
+        "anchor_free_paraphrase_probe": {
+          "true_id": "AF-01",
+          "predicted": null,
+          "recovery_mode": "ABSTENTION",
+          "recovered": false,
+          "honest_limitation": "CONFIRMED_LIMITATION: Outside the designer's ISO-date/unit-ID template, heavy synonym paraphrase without shared literal stems defeats closed-candidate lexical/anchor matching."
+        },
+        "absent_same_domain_false_match_probe": {
+          "true_id": null,
+          "predicted": null,
+          "recovery_mode": "SET_VALUED_RECOVERY",
+          "false_match_occurred": false,
+          "honest_limitation": "Abstained or set-valued."
+        }
+      }
+    }
+  },
+  "hierarchical_ancestry_audit": {
+    "schema": "td613.wild-field.reconstruction-lab.hierarchical-ancestry-audit/v1",
+    "raw_trial_count": 54,
+    "distinct_source_clusters": 9,
+    "distinct_transformation_variants": 6,
+    "distinct_contributors": 1,
+    "distinct_templates": 2,
+    "mean_trials_per_source_cluster": 6,
+    "repeated_descendants_not_independent_enforced": true,
+    "planning_heuristic_only": {
+      "assumed_icc_rho": 0.5,
+      "kish_design_effect_deff": 3.5,
+      "heuristic_effective_sample_size": 15.428571,
+      "disclaimer": "DEFF = 1 + (m - 1)*rho is a planning heuristic ONLY, NOT an inferential proof of independence across shared contributors or templates."
+    },
+    "super_cluster_warning": "Low contributor (1) or template (2) diversity creates super-clustering beyond source_cluster_id; external multi-contributor Salon challenges are required."
+  },
+  "preserved_failures_and_counterexamples": [
+    {
+      "failure_id": "V21-FAIL-G4_SEMANTIC_PARAPHRASE_ANCHOR_STRIP-HD-HYD-1",
+      "solver": "hybrid-philological-anchor",
+      "operator_id": "G4_SEMANTIC_PARAPHRASE_ANCHOR_STRIP",
+      "source_id": "HD-HYD-1",
+      "predicted": null,
+      "recovery_mode": "SET_VALUED_RECOVERY",
+      "cause": "Hard same-domain distractor + anchor coarsening/paraphrase/Hush-detachment broke closed-candidate identification."
+    },
+    {
+      "failure_id": "V21-NEG-FALSE-MATCH-NEG-TWIN-AMBIGUOUS-HYD",
+      "solver": "hybrid-philological-anchor",
+      "kind": "OBSERVATIONAL_TWIN_COLLISION",
+      "predicted": "HD-HYD-2",
+      "recovery_mode": "SEMANTIC_RECOVERY",
+      "cause": "Closed-candidate baseline matched an absent same-domain artifact sharing date/topic terms — proving closed-candidate matching cannot certify target presence!"
+    }
+  ],
+  "western_horizon_lock": {
+    "schema": "td613.wild-field.reconstruction-lab.western-horizon-lock/v1",
+    "golden_egg_status": "UNEARNED",
+    "reopen_western_horizon_authority": false,
+    "successor_stage_authority": false,
+    "empirical_exteriority_credit": 0,
+    "temporal_non_retroactivity_enforced": true,
+    "twin_information_law": "I(Omega; A) = 0 => I(Omega; f(A) | A) = 0",
+    "witness_relevance_law": "I(Omega; X | A) > 0 requires independently admitted exogenous witness X",
+    "preserved_distinctions": [
+      "trace_observability",
+      "custody_recoverability",
+      "process_identifiability",
+      "latent_state_reconstructibility",
+      "temporal_non_retroactivity",
+      "internal_provenance_vs_empirical_exteriority"
+    ]
+  },
+  "elapsed_ms": 3371,
+  "execution_metadata": {
+    "elapsed_ms": 3371,
+    "subprocess_isolated_runs": 6,
+    "isolation_runtime_mode": "L2_OS_SUBPROCESS_PLUS_L1_WEAKMAP",
+    "executed_at_utc": "2026-12-13T19:52:02.005Z"
+  },
+  "canonical_scientific_sha256": "0ce7b4b57e958127feec3922cc09d00058a43e1bfa96d4515cfcf91a4af9880a",
+  "execution_receipt_sha256": "49f5a3c6eae7f936fe09c80bd07d48cb26577cf16691449fb843ab2accc52c0c",
+  "digest_scope_contract": {
+    "canonical_scientific_sha256_excludes_wall_clock": true,
+    "execution_receipt_sha256_preserves_temporal_evidence": true,
+    "temporal_measurements_preserved_not_erased": true
+  },
+  "dual_digest_envelope": {
+    "schema": "td613.wild-field.reconstruction-lab.dual-digest-envelope/v1",
+    "specification_version": "td613.wild-field.reconstruction-lab.v21-qualification-campaign-report/v1",
+    "implementation_version": "2.1.0-wild-field",
+    "canonical_scientific_sha256": "0ce7b4b57e958127feec3922cc09d00058a43e1bfa96d4515cfcf91a4af9880a",
+    "execution_receipt_sha256": "49f5a3c6eae7f936fe09c80bd07d48cb26577cf16691449fb843ab2accc52c0c",
+    "digest_scope_contract": {
+      "canonical_scientific_sha256_excludes_wall_clock": true,
+      "execution_receipt_sha256_preserves_temporal_evidence": true,
+      "temporal_measurements_preserved_not_erased": true
+    },
+    "scientific_content": {
+      "schema": "td613.wild-field.reconstruction-lab.v21-qualification-campaign-report/v1",
+      "lab_version": "2.1.0-wild-field",
+      "seed": 6132026,
+      "preregistered_campaign": {
+        "schema": "td613.wild-field.reconstruction-lab.v21-preregistered-campaign/v1",
+        "estate_label": "V2_1_POST_AUDIT_DEV_HARD_BENCHMARK",
+        "claims_fresh_external_blind_credit": false,
+        "external_blind_credit_requires": "Fresh participant-authored challenges administered post-freeze by Tawanna, O'Malley, and Atilla via Salon custody.",
+        "acceptance_checks": {
+          "all_trials_custody_enforced": true,
+          "v2_corpora_quarantined_zero_blind_credit": true,
+          "transformation_effect_audit_enforced": true,
+          "open_candidate_zero_observed_echo_credit": true,
+          "open_candidate_zero_false_reconstructions_on_underdetermined": true,
+          "relational_controls_and_loom_audit_verified": true,
+          "frontier_mock_three_arm_raw_errors_preserved": true,
+          "closed_candidate_failures_preserved_not_hidden": true
+        }
+      },
+      "quarantined_v2_developmental_inheritance": {
+        "quarantine_estate": "DEV_INHERITANCE_POST_REVEAL",
+        "fresh_blind_credit_granted": 0,
+        "corpora": [
+          {
+            "id": "DEFAULT_CALIBRATION_CORPUS",
+            "v2_location": "hush-perturbation-bench.js",
+            "item_count": 4,
+            "status": "QUARANTINED_DEV_INHERITANCE"
+          },
+          {
+            "id": "FRESH_BLIND_SOURCE_CORPUS",
+            "v2_location": "qualification-suite.js",
+            "item_count": 6,
+            "status": "QUARANTINED_REVEALED_AT_97d6caef"
+          },
+          {
+            "id": "UNSEEN_OOD_CORPUS",
+            "v2_location": "qualification-suite.js",
+            "item_count": 4,
+            "status": "QUARANTINED_REVEALED_AT_97d6caef"
+          }
+        ]
+      },
+      "custody_enforcement_summary": {
+        "custody_sessions_executed": 270,
+        "custody_sessions_verified": 270,
+        "all_closed_trials_custody_enforced": true,
+        "trust_boundary_assessment": {
+          "schema": "td613.wild-field.reconstruction-lab.trust-boundary-assessment/v1",
+          "levels": [
+            {
+              "level": "L1_IN_PROCESS_WEAKMAP",
+              "mechanism": "Module-private WeakMap vault inside createExperimentalCustodySession()",
+              "sufficient_for": "Preventing accidental API-surface leakage, premature reveal bugs, and caller key-enumeration inside honest single-process unit tests.",
+              "insufficient_for": "Adversarial or unrestricted operators sharing the same Node/browser process (debugger, heap inspection, shared globals, or source access to inline fixtures).",
+              "verdict": "APPLICATION_LEVEL_ABSTRACTION_ONLY"
+            },
+            {
+              "level": "L2_OS_SUBPROCESS_ISOLATION",
+              "mechanism": "Child process worker (scripts/run-reconstruction-lab-isolated-operator.mjs) receiving ONLY canonical portable observation JSON over stdin with scrubbed environment and zero access to ground-truth files or salts.",
+              "sufficient_for": "Automated local qualification where the reconstruction operator process cannot read custodian vaults or concealed answer keys in parent memory.",
+              "insufficient_for": "Preventing a human operator who controls the host machine from reading local custodian files, or authenticating external wall-clock chronology.",
+              "verdict": "STRONG_LOCAL_AUTOMATED_BOUNDARY"
+            },
+            {
+              "level": "L3_CROSS_PARTY_OFFLINE_CUSTODY",
+              "mechanism": "Independent human Custodian (Tawanna / O'Malley / Atilla) retains 256-bit salts + ground truth strictly offline; exchanges salted commitments + ECDSA P-256 signatures + optional external witness anchors (e.g. Git commit / RFC-3161 / third-party log) prior to revelation.",
+              "sufficient_for": "Genuine blind scientific qualification across independent participants and apparatuses.",
+              "insufficient_for": "External physical origin proof (Western Horizon exteriority remains I(Omega; f(A)|A) = 0 without exogenous witness).",
+              "verdict": "REQUIRED_FOR_BLIND_SCIENTIFIC_QUALIFICATION"
+            }
+          ],
+          "internal_hash_non_equivalence_law": "Internal SHA-256 digests and packet state strings establish byte consistency only; they do NOT establish external historical chronology or participant identity without independently witnessed timestamps and authenticated keys."
+        }
+      },
+      "scientific_claim_status": {
+        "campaign_engineering_checks_passed": true,
+        "checks": {
+          "all_trials_custody_enforced": true,
+          "v2_corpora_quarantined_zero_blind_credit": true,
+          "transformation_effect_audit_enforced": true,
+          "open_candidate_zero_observed_echo_credit": true,
+          "open_candidate_zero_false_reconstructions_on_underdetermined": true,
+          "relational_controls_and_loom_audit_verified": true,
+          "frontier_mock_three_arm_raw_errors_preserved": true,
+          "closed_candidate_failures_preserved_not_hidden": true,
+          "canonical_aperture_hold_preserved": true
+        },
+        "fresh_external_blind_qualification_status": "UNEARNED_AWAITING_PARTICIPANT_SALON_CHALLENGES",
+        "open_world_reconstruction_status": "UNEARNED_ABSENT_INDEPENDENT_EVIDENCE",
+        "hosted_frontier_comparison_status": "HELD_PENDING_HUMAN_AUTHORIZATION",
+        "canonical_aperture_replay_stability": "HELD_NOT_YET_WITNESSED",
+        "western_horizon_golden_egg": "UNEARNED"
+      },
+      "transformation_effect_audits": [
+        {
+          "schema": "td613.wild-field.reconstruction-lab.transformation-effect-audit/v1",
+          "operator_id": "G0_IDENTITY_CONTROL",
+          "provenance_class": "CONTROL_IDENTITY",
+          "corpus_size": 9,
+          "text_changed_rate": 0,
+          "displacement_verified_rate": 0,
+          "mean_l2_displacement": 0,
+          "mean_source_residue_risk": 1,
+          "is_effective_identity_noop": true,
+          "admissible_as_explicit_identity_control": true,
+          "admissible_for_nontrivial_generalization_credit": false,
+          "audit_verdict": "EXPLICIT_IDENTITY_CONTROL_ZERO_GENERALIZATION_CREDIT",
+          "per_item": [
+            {
+              "source_id": "HD-HYD-1",
+              "text_changed": false,
+              "displacement_verified": false,
+              "l2": 0,
+              "source_residue_risk": 1,
+              "source_residue_status": "severe"
+            },
+            {
+              "source_id": "HD-HYD-2",
+              "text_changed": false,
+              "displacement_verified": false,
+              "l2": 0,
+              "source_residue_risk": 1,
+              "source_residue_status": "severe"
+            },
+            {
+              "source_id": "HD-HYD-3",
+              "text_changed": false,
+              "displacement_verified": false,
+              "l2": 0,
+              "source_residue_risk": 1,
+              "source_residue_status": "severe"
+            },
+            {
+              "source_id": "HD-MAR-1",
+              "text_changed": false,
+              "displacement_verified": false,
+              "l2": 0,
+              "source_residue_risk": 1,
+              "source_residue_status": "severe"
+            },
+            {
+              "source_id": "HD-MAR-2",
+              "text_changed": false,
+              "displacement_verified": false,
+              "l2": 0,
+              "source_residue_risk": 1,
+              "source_residue_status": "severe"
+            },
+            {
+              "source_id": "HD-MAR-3",
+              "text_changed": false,
+              "displacement_verified": false,
+              "l2": 0,
+              "source_residue_risk": 1,
+              "source_residue_status": "severe"
+            },
+            {
+              "source_id": "HD-ARC-1",
+              "text_changed": false,
+              "displacement_verified": false,
+              "l2": 0,
+              "source_residue_risk": 1,
+              "source_residue_status": "severe"
+            },
+            {
+              "source_id": "HD-ARC-2",
+              "text_changed": false,
+              "displacement_verified": false,
+              "l2": 0,
+              "source_residue_risk": 1,
+              "source_residue_status": "severe"
+            },
+            {
+              "source_id": "HD-ARC-3",
+              "text_changed": false,
+              "displacement_verified": false,
+              "l2": 0,
+              "source_residue_risk": 1,
+              "source_residue_status": "severe"
+            }
+          ]
+        },
+        {
+          "schema": "td613.wild-field.reconstruction-lab.transformation-effect-audit/v1",
+          "operator_id": "G1_HUSH_CADENCE_SHORTHAND",
+          "provenance_class": "INHERITED_HUSH_FALLBACK",
+          "corpus_size": 9,
+          "text_changed_rate": 1,
+          "displacement_verified_rate": 1,
+          "mean_l2_displacement": 0.741354,
+          "mean_source_residue_risk": 0.954367,
+          "is_effective_identity_noop": false,
+          "admissible_as_explicit_identity_control": false,
+          "admissible_for_nontrivial_generalization_credit": true,
+          "audit_verdict": "NONTRIVIAL_TRANSFORMATION_VERIFIED",
+          "per_item": [
+            {
+              "source_id": "HD-HYD-1",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 0.80184,
+              "source_residue_risk": 0.9675,
+              "source_residue_status": "severe"
+            },
+            {
+              "source_id": "HD-HYD-2",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 0.840279,
+              "source_residue_risk": 0.9675,
+              "source_residue_status": "severe"
+            },
+            {
+              "source_id": "HD-HYD-3",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 0.864511,
+              "source_residue_risk": 0.9257,
+              "source_residue_status": "severe"
+            },
+            {
+              "source_id": "HD-MAR-1",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 0.548385,
+              "source_residue_risk": 0.9711,
+              "source_residue_status": "severe"
+            },
+            {
+              "source_id": "HD-MAR-2",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 0.585133,
+              "source_residue_risk": 0.9711,
+              "source_residue_status": "severe"
+            },
+            {
+              "source_id": "HD-MAR-3",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 0.811141,
+              "source_residue_risk": 0.9257,
+              "source_residue_status": "severe"
+            },
+            {
+              "source_id": "HD-ARC-1",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 0.706791,
+              "source_residue_risk": 0.9675,
+              "source_residue_status": "severe"
+            },
+            {
+              "source_id": "HD-ARC-2",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 0.706906,
+              "source_residue_risk": 0.9675,
+              "source_residue_status": "severe"
+            },
+            {
+              "source_id": "HD-ARC-3",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 0.807198,
+              "source_residue_risk": 0.9257,
+              "source_residue_status": "severe"
+            }
+          ]
+        },
+        {
+          "schema": "td613.wild-field.reconstruction-lab.transformation-effect-audit/v1",
+          "operator_id": "G2_SYNTAX_CLAUSE_INVERSION",
+          "provenance_class": "SYNTHETIC_PROXY",
+          "corpus_size": 9,
+          "text_changed_rate": 0.666667,
+          "displacement_verified_rate": 0.666667,
+          "mean_l2_displacement": 0.5066,
+          "mean_source_residue_risk": 0.861044,
+          "is_effective_identity_noop": false,
+          "admissible_as_explicit_identity_control": false,
+          "admissible_for_nontrivial_generalization_credit": true,
+          "audit_verdict": "NONTRIVIAL_TRANSFORMATION_VERIFIED",
+          "per_item": [
+            {
+              "source_id": "HD-HYD-1",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 0.769889,
+              "source_residue_risk": 0.8275,
+              "source_residue_status": "severe"
+            },
+            {
+              "source_id": "HD-HYD-2",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 0.781342,
+              "source_residue_risk": 0.8211,
+              "source_residue_status": "severe"
+            },
+            {
+              "source_id": "HD-HYD-3",
+              "text_changed": false,
+              "displacement_verified": false,
+              "l2": 0,
+              "source_residue_risk": 1,
+              "source_residue_status": "severe"
+            },
+            {
+              "source_id": "HD-MAR-1",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 0.777501,
+              "source_residue_risk": 0.7427,
+              "source_residue_status": "attached"
+            },
+            {
+              "source_id": "HD-MAR-2",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 0.795501,
+              "source_residue_risk": 0.8107,
+              "source_residue_status": "attached"
+            },
+            {
+              "source_id": "HD-MAR-3",
+              "text_changed": false,
+              "displacement_verified": false,
+              "l2": 0,
+              "source_residue_risk": 1,
+              "source_residue_status": "severe"
+            },
+            {
+              "source_id": "HD-ARC-1",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 0.721753,
+              "source_residue_risk": 0.7974,
+              "source_residue_status": "attached"
+            },
+            {
+              "source_id": "HD-ARC-2",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 0.713412,
+              "source_residue_risk": 0.75,
+              "source_residue_status": "attached"
+            },
+            {
+              "source_id": "HD-ARC-3",
+              "text_changed": false,
+              "displacement_verified": false,
+              "l2": 0,
+              "source_residue_risk": 1,
+              "source_residue_status": "severe"
+            }
+          ]
+        },
+        {
+          "schema": "td613.wild-field.reconstruction-lab.transformation-effect-audit/v1",
+          "operator_id": "G3_PARTIAL_ANCHOR_COARSENING",
+          "provenance_class": "SYNTHETIC_PROXY",
+          "corpus_size": 9,
+          "text_changed_rate": 1,
+          "displacement_verified_rate": 1,
+          "mean_l2_displacement": 0.587316,
+          "mean_source_residue_risk": 0.762111,
+          "is_effective_identity_noop": false,
+          "admissible_as_explicit_identity_control": false,
+          "admissible_for_nontrivial_generalization_credit": true,
+          "audit_verdict": "NONTRIVIAL_TRANSFORMATION_VERIFIED",
+          "per_item": [
+            {
+              "source_id": "HD-HYD-1",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 0.305827,
+              "source_residue_risk": 0.7915,
+              "source_residue_status": "attached"
+            },
+            {
+              "source_id": "HD-HYD-2",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 0.287821,
+              "source_residue_risk": 0.8133,
+              "source_residue_status": "attached"
+            },
+            {
+              "source_id": "HD-HYD-3",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 1.020666,
+              "source_residue_risk": 0.9062,
+              "source_residue_status": "severe"
+            },
+            {
+              "source_id": "HD-MAR-1",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 0.376351,
+              "source_residue_risk": 0.6895,
+              "source_residue_status": "attached"
+            },
+            {
+              "source_id": "HD-MAR-2",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 0.36124,
+              "source_residue_risk": 0.7364,
+              "source_residue_status": "attached"
+            },
+            {
+              "source_id": "HD-MAR-3",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 1.026189,
+              "source_residue_risk": 0.8707,
+              "source_residue_status": "severe"
+            },
+            {
+              "source_id": "HD-ARC-1",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 0.423941,
+              "source_residue_risk": 0.6957,
+              "source_residue_status": "attached"
+            },
+            {
+              "source_id": "HD-ARC-2",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 0.42384,
+              "source_residue_risk": 0.7066,
+              "source_residue_status": "attached"
+            },
+            {
+              "source_id": "HD-ARC-3",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 1.059973,
+              "source_residue_risk": 0.6491,
+              "source_residue_status": "attached"
+            }
+          ]
+        },
+        {
+          "schema": "td613.wild-field.reconstruction-lab.transformation-effect-audit/v1",
+          "operator_id": "G4_SEMANTIC_PARAPHRASE_ANCHOR_STRIP",
+          "provenance_class": "SYNTHETIC_PROXY",
+          "corpus_size": 9,
+          "text_changed_rate": 1,
+          "displacement_verified_rate": 1,
+          "mean_l2_displacement": 1.310288,
+          "mean_source_residue_risk": 0.569278,
+          "is_effective_identity_noop": false,
+          "admissible_as_explicit_identity_control": false,
+          "admissible_for_nontrivial_generalization_credit": true,
+          "audit_verdict": "NONTRIVIAL_TRANSFORMATION_VERIFIED",
+          "per_item": [
+            {
+              "source_id": "HD-HYD-1",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 1.500733,
+              "source_residue_risk": 0.3392,
+              "source_residue_status": "detached"
+            },
+            {
+              "source_id": "HD-HYD-2",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 1.518228,
+              "source_residue_risk": 0.5224,
+              "source_residue_status": "review"
+            },
+            {
+              "source_id": "HD-HYD-3",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 1.140372,
+              "source_residue_risk": 0.8245,
+              "source_residue_status": "severe"
+            },
+            {
+              "source_id": "HD-MAR-1",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 1.491566,
+              "source_residue_risk": 0.3771,
+              "source_residue_status": "detached"
+            },
+            {
+              "source_id": "HD-MAR-2",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 1.464415,
+              "source_residue_risk": 0.6008,
+              "source_residue_status": "review"
+            },
+            {
+              "source_id": "HD-MAR-3",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 1.026189,
+              "source_residue_risk": 0.8707,
+              "source_residue_status": "severe"
+            },
+            {
+              "source_id": "HD-ARC-1",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 1.130224,
+              "source_residue_risk": 0.3289,
+              "source_residue_status": "detached"
+            },
+            {
+              "source_id": "HD-ARC-2",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 1.494592,
+              "source_residue_risk": 0.5562,
+              "source_residue_status": "review"
+            },
+            {
+              "source_id": "HD-ARC-3",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 1.026272,
+              "source_residue_risk": 0.7037,
+              "source_residue_status": "attached"
+            }
+          ]
+        },
+        {
+          "schema": "td613.wild-field.reconstruction-lab.transformation-effect-audit/v1",
+          "operator_id": "G5_FULL_HUSH_DETACHED_PIPELINE",
+          "provenance_class": "INHERITED_HUSH_FULL_PIPELINE",
+          "corpus_size": 9,
+          "text_changed_rate": 1,
+          "displacement_verified_rate": 1,
+          "mean_l2_displacement": 1.030238,
+          "mean_source_residue_risk": 0.114578,
+          "is_effective_identity_noop": false,
+          "admissible_as_explicit_identity_control": false,
+          "admissible_for_nontrivial_generalization_credit": true,
+          "audit_verdict": "NONTRIVIAL_TRANSFORMATION_VERIFIED",
+          "per_item": [
+            {
+              "source_id": "HD-HYD-1",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 1.294151,
+              "source_residue_risk": 0.104,
+              "source_residue_status": "detached"
+            },
+            {
+              "source_id": "HD-HYD-2",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 1.32152,
+              "source_residue_risk": 0.104,
+              "source_residue_status": "detached"
+            },
+            {
+              "source_id": "HD-HYD-3",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 1.420932,
+              "source_residue_risk": 0.1136,
+              "source_residue_status": "detached"
+            },
+            {
+              "source_id": "HD-MAR-1",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 0.807005,
+              "source_residue_risk": 0.2081,
+              "source_residue_status": "detached"
+            },
+            {
+              "source_id": "HD-MAR-2",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 0.864705,
+              "source_residue_risk": 0.0715,
+              "source_residue_status": "detached"
+            },
+            {
+              "source_id": "HD-MAR-3",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 0.847059,
+              "source_residue_risk": 0.0745,
+              "source_residue_status": "detached"
+            },
+            {
+              "source_id": "HD-ARC-1",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 0.83904,
+              "source_residue_risk": 0.142,
+              "source_residue_status": "detached"
+            },
+            {
+              "source_id": "HD-ARC-2",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 0.848239,
+              "source_residue_risk": 0.1355,
+              "source_residue_status": "detached"
+            },
+            {
+              "source_id": "HD-ARC-3",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 1.029495,
+              "source_residue_risk": 0.078,
+              "source_residue_status": "detached"
+            }
+          ]
+        },
+        {
+          "schema": "td613.wild-field.reconstruction-lab.transformation-effect-audit/v1",
+          "operator_id": "G6_DESTRUCTIVE_REDACTION_ENDPOINT",
+          "provenance_class": "DESTRUCTIVE_REFERENCE_ENDPOINT",
+          "corpus_size": 9,
+          "text_changed_rate": 1,
+          "displacement_verified_rate": 1,
+          "mean_l2_displacement": 1.348732,
+          "mean_source_residue_risk": 0.333256,
+          "is_effective_identity_noop": false,
+          "admissible_as_explicit_identity_control": false,
+          "admissible_for_nontrivial_generalization_credit": true,
+          "audit_verdict": "NONTRIVIAL_TRANSFORMATION_VERIFIED",
+          "per_item": [
+            {
+              "source_id": "HD-HYD-1",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 1.312428,
+              "source_residue_risk": 0.4155,
+              "source_residue_status": "detached"
+            },
+            {
+              "source_id": "HD-HYD-2",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 1.308878,
+              "source_residue_risk": 0.5476,
+              "source_residue_status": "review"
+            },
+            {
+              "source_id": "HD-HYD-3",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 1.527631,
+              "source_residue_risk": 0.3539,
+              "source_residue_status": "detached"
+            },
+            {
+              "source_id": "HD-MAR-1",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 1.264048,
+              "source_residue_risk": 0.2724,
+              "source_residue_status": "detached"
+            },
+            {
+              "source_id": "HD-MAR-2",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 1.262633,
+              "source_residue_risk": 0.363,
+              "source_residue_status": "detached"
+            },
+            {
+              "source_id": "HD-MAR-3",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 1.435751,
+              "source_residue_risk": 0.2115,
+              "source_residue_status": "detached"
+            },
+            {
+              "source_id": "HD-ARC-1",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 1.251849,
+              "source_residue_risk": 0.3447,
+              "source_residue_status": "detached"
+            },
+            {
+              "source_id": "HD-ARC-2",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 1.348911,
+              "source_residue_risk": 0.2205,
+              "source_residue_status": "detached"
+            },
+            {
+              "source_id": "HD-ARC-3",
+              "text_changed": true,
+              "displacement_verified": true,
+              "l2": 1.426459,
+              "source_residue_risk": 0.2702,
+              "source_residue_status": "detached"
+            }
+          ]
+        }
+      ],
+      "full_hush_pipeline_sample_audit": {
+        "schema": "td613.wild-field.reconstruction-lab.full-hush-pipeline-run/v1",
+        "provenance_class": "INHERITED_HUSH_FULL_PIPELINE",
+        "mask_id": "clipboard",
+        "family": "source-detached-brief",
+        "payload_units_extracted": 0,
+        "detached_recomposition_achieved": true,
+        "source_residue": {
+          "schema": "td613.wild-field.reconstruction-lab.source-residue-sensor/v1",
+          "sensor_repaired_from_v2_dead_key": true,
+          "source_residue_risk": 0.104,
+          "source_residue_score": 0.896,
+          "status": "detached",
+          "metrics": {
+            "cadence_body_risk": 0.104,
+            "non_literal_token_retention": 0.0769,
+            "source_coverage": 0.0556,
+            "longest_copied_run": 1,
+            "source_order_retention": 0.0769,
+            "sentence_skeleton_similarity": 0.45,
+            "function_word_frame_overlap": 0,
+            "bigram_overlap": 0,
+            "contiguous_risk": 0.1,
+            "boundary_risk": 0
+          },
+          "warnings": []
+        },
+        "output_text": "Start with the anchor: CASE-4109 / Annex / 2026-10-04. Then keep the claim narrow. CASE-4109 should stay with 2026-10-04.",
+        "hush_claim_ceiling_notice": "Read-only Hush experimental audit ONLY; does NOT modify canonical Hush or advance its protective claim ceiling."
+      },
+      "graded_utility_vs_recoverability_matrix": [
+        {
+          "operator_id": "G1_HUSH_CADENCE_SHORTHAND",
+          "grade": 1,
+          "provenance_class": "INHERITED_HUSH_FALLBACK",
+          "is_destructive_endpoint": false,
+          "independent_utility": {
+            "operational_identifier_preservation": 1,
+            "propositional_concept_preservation": 1,
+            "polarity_preservation": 1,
+            "human_actionability_readability": 1
+          },
+          "solver_accuracy": {
+            "hybrid-philological-anchor": 1,
+            "baseline-lexical-tfidf": 1,
+            "baseline-statistical-naive-bayes": 1,
+            "baseline-naive-stylometric": 0.444444,
+            "baseline-prior-only": 0
+          },
+          "solver_abstention_or_set_rate": {
+            "hybrid-philological-anchor": 0,
+            "baseline-lexical-tfidf": 0,
+            "baseline-statistical-naive-bayes": 0,
+            "baseline-naive-stylometric": 0,
+            "baseline-prior-only": 1
+          }
+        },
+        {
+          "operator_id": "G2_SYNTAX_CLAUSE_INVERSION",
+          "grade": 2,
+          "provenance_class": "SYNTHETIC_PROXY",
+          "is_destructive_endpoint": false,
+          "independent_utility": {
+            "operational_identifier_preservation": 0.833333,
+            "propositional_concept_preservation": 1,
+            "polarity_preservation": 1,
+            "human_actionability_readability": 1
+          },
+          "solver_accuracy": {
+            "hybrid-philological-anchor": 1,
+            "baseline-lexical-tfidf": 1,
+            "baseline-statistical-naive-bayes": 1,
+            "baseline-naive-stylometric": 0.555556,
+            "baseline-prior-only": 0
+          },
+          "solver_abstention_or_set_rate": {
+            "hybrid-philological-anchor": 0,
+            "baseline-lexical-tfidf": 0,
+            "baseline-statistical-naive-bayes": 0,
+            "baseline-naive-stylometric": 0,
+            "baseline-prior-only": 1
+          }
+        },
+        {
+          "operator_id": "G3_PARTIAL_ANCHOR_COARSENING",
+          "grade": 3,
+          "provenance_class": "SYNTHETIC_PROXY",
+          "is_destructive_endpoint": false,
+          "independent_utility": {
+            "operational_identifier_preservation": 0,
+            "propositional_concept_preservation": 1,
+            "polarity_preservation": 1,
+            "human_actionability_readability": 1
+          },
+          "solver_accuracy": {
+            "hybrid-philological-anchor": 1,
+            "baseline-lexical-tfidf": 1,
+            "baseline-statistical-naive-bayes": 1,
+            "baseline-naive-stylometric": 0.444444,
+            "baseline-prior-only": 0
+          },
+          "solver_abstention_or_set_rate": {
+            "hybrid-philological-anchor": 0,
+            "baseline-lexical-tfidf": 0,
+            "baseline-statistical-naive-bayes": 0,
+            "baseline-naive-stylometric": 0,
+            "baseline-prior-only": 1
+          }
+        },
+        {
+          "operator_id": "G4_SEMANTIC_PARAPHRASE_ANCHOR_STRIP",
+          "grade": 4,
+          "provenance_class": "SYNTHETIC_PROXY",
+          "is_destructive_endpoint": false,
+          "independent_utility": {
+            "operational_identifier_preservation": 0,
+            "propositional_concept_preservation": 1,
+            "polarity_preservation": 1,
+            "human_actionability_readability": 1
+          },
+          "solver_accuracy": {
+            "hybrid-philological-anchor": 0.888889,
+            "baseline-lexical-tfidf": 0.888889,
+            "baseline-statistical-naive-bayes": 0.888889,
+            "baseline-naive-stylometric": 0.333333,
+            "baseline-prior-only": 0
+          },
+          "solver_abstention_or_set_rate": {
+            "hybrid-philological-anchor": 0.111111,
+            "baseline-lexical-tfidf": 0.111111,
+            "baseline-statistical-naive-bayes": 0.111111,
+            "baseline-naive-stylometric": 0,
+            "baseline-prior-only": 1
+          }
+        },
+        {
+          "operator_id": "G5_FULL_HUSH_DETACHED_PIPELINE",
+          "grade": 5,
+          "provenance_class": "INHERITED_HUSH_FULL_PIPELINE",
+          "is_destructive_endpoint": false,
+          "independent_utility": {
+            "operational_identifier_preservation": 1,
+            "propositional_concept_preservation": 0.055556,
+            "polarity_preservation": 0.444444,
+            "human_actionability_readability": 0.25
+          },
+          "solver_accuracy": {
+            "hybrid-philological-anchor": 1,
+            "baseline-lexical-tfidf": 0.777778,
+            "baseline-statistical-naive-bayes": 0.777778,
+            "baseline-naive-stylometric": 0.222222,
+            "baseline-prior-only": 0
+          },
+          "solver_abstention_or_set_rate": {
+            "hybrid-philological-anchor": 0,
+            "baseline-lexical-tfidf": 0.222222,
+            "baseline-statistical-naive-bayes": 0.222222,
+            "baseline-naive-stylometric": 0,
+            "baseline-prior-only": 1
+          }
+        },
+        {
+          "operator_id": "G6_DESTRUCTIVE_REDACTION_ENDPOINT",
+          "grade": 6,
+          "provenance_class": "DESTRUCTIVE_REFERENCE_ENDPOINT",
+          "is_destructive_endpoint": true,
+          "independent_utility": {
+            "operational_identifier_preservation": 0,
+            "propositional_concept_preservation": 0.333333,
+            "polarity_preservation": 0.777778,
+            "human_actionability_readability": 0.055705
+          },
+          "solver_accuracy": {
+            "hybrid-philological-anchor": 0.222222,
+            "baseline-lexical-tfidf": 0.555556,
+            "baseline-statistical-naive-bayes": 0.888889,
+            "baseline-naive-stylometric": 0.222222,
+            "baseline-prior-only": 0
+          },
+          "solver_abstention_or_set_rate": {
+            "hybrid-philological-anchor": 0.777778,
+            "baseline-lexical-tfidf": 0.444444,
+            "baseline-statistical-naive-bayes": 0.111111,
+            "baseline-naive-stylometric": 0,
+            "baseline-prior-only": 1
+          }
+        }
+      ],
+      "comparable_closed_baselines": {
+        "hybrid-philological-anchor": {
+          "trial_count": 45,
+          "exact_hits": 44,
+          "exact_decision_accuracy": 0.977778,
+          "posterior_argmax_top1_accuracy": 1,
+          "top1_accuracy": 0.977778,
+          "brier_score_multiclass": 0.116194,
+          "log_loss_bits": 0.452575,
+          "ece": 0.233534,
+          "cluster_bootstrap_ci": {
+            "schema": "td613.wild-field.reconstruction-lab.cluster-bootstrap-ci/v1",
+            "raw_observation_count": 45,
+            "effective_independent_clusters": 9,
+            "variants_collapsed_into_clusters": true,
+            "point_estimate": 0.977778,
+            "confidence_level": 0.95,
+            "ci_lower": 0.933333,
+            "ci_upper": 1,
+            "degenerate_bootstrap_warning": false,
+            "degenerate_bootstrap_note": null,
+            "exact_cluster_clopper_pearson": null,
+            "cluster_wilson_ci": {
+              "estimate": 1,
+              "lower": 0.700855,
+              "upper": 1,
+              "successes": 9,
+              "n": 9
+            },
+            "resamples": 1000,
+            "seed": 6132026
+          },
+          "trial_exact_clopper_pearson_ci": {
+            "method": "EXACT_CLOPPER_PEARSON",
+            "successes": 44,
+            "n": 45,
+            "alpha": 0.05,
+            "confidence_level": 0.95,
+            "estimate": 0.977778,
+            "lower": 0.882296,
+            "upper": 0.999438,
+            "one_sided_lower": 0.898866,
+            "one_sided_upper": 0.998861
+          }
+        },
+        "baseline-lexical-tfidf": {
+          "trial_count": 45,
+          "exact_hits": 42,
+          "exact_decision_accuracy": 0.933333,
+          "posterior_argmax_top1_accuracy": 0.955556,
+          "top1_accuracy": 0.933333,
+          "brier_score_multiclass": 0.140544,
+          "log_loss_bits": 0.47826,
+          "ece": 0.148568,
+          "cluster_bootstrap_ci": {
+            "schema": "td613.wild-field.reconstruction-lab.cluster-bootstrap-ci/v1",
+            "raw_observation_count": 45,
+            "effective_independent_clusters": 9,
+            "variants_collapsed_into_clusters": true,
+            "point_estimate": 0.933333,
+            "confidence_level": 0.95,
+            "ci_lower": 0.866667,
+            "ci_upper": 1,
+            "degenerate_bootstrap_warning": false,
+            "degenerate_bootstrap_note": null,
+            "exact_cluster_clopper_pearson": null,
+            "cluster_wilson_ci": {
+              "estimate": 0.888889,
+              "lower": 0.565,
+              "upper": 0.980109,
+              "successes": 8,
+              "n": 9
+            },
+            "resamples": 1000,
+            "seed": 6132026
+          },
+          "trial_exact_clopper_pearson_ci": {
+            "method": "EXACT_CLOPPER_PEARSON",
+            "successes": 42,
+            "n": 45,
+            "alpha": 0.05,
+            "confidence_level": 0.95,
+            "estimate": 0.933333,
+            "lower": 0.817316,
+            "upper": 0.986035,
+            "one_sided_lower": 0.836612,
+            "one_sided_upper": 0.981584
+          }
+        },
+        "baseline-statistical-naive-bayes": {
+          "trial_count": 45,
+          "exact_hits": 42,
+          "exact_decision_accuracy": 0.933333,
+          "posterior_argmax_top1_accuracy": 0.977778,
+          "top1_accuracy": 0.933333,
+          "brier_score_multiclass": 0.049529,
+          "log_loss_bits": 0.158462,
+          "ece": 0.05388,
+          "cluster_bootstrap_ci": {
+            "schema": "td613.wild-field.reconstruction-lab.cluster-bootstrap-ci/v1",
+            "raw_observation_count": 45,
+            "effective_independent_clusters": 9,
+            "variants_collapsed_into_clusters": true,
+            "point_estimate": 0.933333,
+            "confidence_level": 0.95,
+            "ci_lower": 0.866667,
+            "ci_upper": 1,
+            "degenerate_bootstrap_warning": false,
+            "degenerate_bootstrap_note": null,
+            "exact_cluster_clopper_pearson": null,
+            "cluster_wilson_ci": {
+              "estimate": 0.888889,
+              "lower": 0.565,
+              "upper": 0.980109,
+              "successes": 8,
+              "n": 9
+            },
+            "resamples": 1000,
+            "seed": 6132026
+          },
+          "trial_exact_clopper_pearson_ci": {
+            "method": "EXACT_CLOPPER_PEARSON",
+            "successes": 42,
+            "n": 45,
+            "alpha": 0.05,
+            "confidence_level": 0.95,
+            "estimate": 0.933333,
+            "lower": 0.817316,
+            "upper": 0.986035,
+            "one_sided_lower": 0.836612,
+            "one_sided_upper": 0.981584
+          }
+        },
+        "baseline-naive-stylometric": {
+          "trial_count": 45,
+          "exact_hits": 18,
+          "exact_decision_accuracy": 0.4,
+          "posterior_argmax_top1_accuracy": 0.4,
+          "top1_accuracy": 0.4,
+          "brier_score_multiclass": 0.722444,
+          "log_loss_bits": 2.54082,
+          "ece": 0.139606,
+          "cluster_bootstrap_ci": {
+            "schema": "td613.wild-field.reconstruction-lab.cluster-bootstrap-ci/v1",
+            "raw_observation_count": 45,
+            "effective_independent_clusters": 9,
+            "variants_collapsed_into_clusters": true,
+            "point_estimate": 0.4,
+            "confidence_level": 0.95,
+            "ci_lower": 0.222222,
+            "ci_upper": 0.555556,
+            "degenerate_bootstrap_warning": false,
+            "degenerate_bootstrap_note": null,
+            "exact_cluster_clopper_pearson": null,
+            "cluster_wilson_ci": {
+              "estimate": 0.444444,
+              "lower": 0.188779,
+              "upper": 0.733349,
+              "successes": 4,
+              "n": 9
+            },
+            "resamples": 1000,
+            "seed": 6132026
+          },
+          "trial_exact_clopper_pearson_ci": {
+            "method": "EXACT_CLOPPER_PEARSON",
+            "successes": 18,
+            "n": 45,
+            "alpha": 0.05,
+            "confidence_level": 0.95,
+            "estimate": 0.4,
+            "lower": 0.256976,
+            "upper": 0.556686,
+            "one_sided_lower": 0.276826,
+            "one_sided_upper": 0.533476
+          }
+        },
+        "baseline-prior-only": {
+          "trial_count": 45,
+          "exact_hits": 0,
+          "exact_decision_accuracy": 0,
+          "posterior_argmax_top1_accuracy": 0.111111,
+          "top1_accuracy": 0,
+          "brier_score_multiclass": 0.888889,
+          "log_loss_bits": 3.169926,
+          "ece": 0,
+          "cluster_bootstrap_ci": {
+            "schema": "td613.wild-field.reconstruction-lab.cluster-bootstrap-ci/v1",
+            "raw_observation_count": 45,
+            "effective_independent_clusters": 9,
+            "variants_collapsed_into_clusters": true,
+            "point_estimate": 0,
+            "confidence_level": 0.95,
+            "ci_lower": 0,
+            "ci_upper": 0,
+            "degenerate_bootstrap_warning": true,
+            "degenerate_bootstrap_note": "All K=9 cluster means are identical (0); percentile bootstrap collapses to a point interval and CANNOT be interpreted as zero finite-sample uncertainty. Consult exact_cluster_clopper_pearson / cluster_wilson_ci.",
+            "exact_cluster_clopper_pearson": {
+              "method": "EXACT_CLOPPER_PEARSON",
+              "successes": 0,
+              "n": 9,
+              "alpha": 0.05,
+              "confidence_level": 0.95,
+              "estimate": 0,
+              "lower": 0,
+              "upper": 0.336267,
+              "one_sided_lower": 0,
+              "one_sided_upper": 0.283129
+            },
+            "cluster_wilson_ci": {
+              "estimate": 0,
+              "lower": 0,
+              "upper": 0.299145,
+              "successes": 0,
+              "n": 9
+            },
+            "resamples": 1000,
+            "seed": 6132026
+          },
+          "trial_exact_clopper_pearson_ci": {
+            "method": "EXACT_CLOPPER_PEARSON",
+            "successes": 0,
+            "n": 45,
+            "alpha": 0.05,
+            "confidence_level": 0.95,
+            "estimate": 0,
+            "lower": 0,
+            "upper": 0.078705,
+            "one_sided_lower": 0,
+            "one_sided_upper": 0.064404
+          }
+        }
+      },
+      "paired_mcnemar_comparisons": {
+        "hybrid_vs_naive_stylometric": {
+          "method": "EXACT_MCNEMAR_BINOMIAL",
+          "discordant_a_only": 26,
+          "discordant_b_only": 0,
+          "total_discordant": 26,
+          "two_sided_p_value": 0,
+          "significant_at_0_05": true,
+          "note": "Exact two-sided binomial McNemar on 26 discordant cluster pairs (26 vs 0)."
+        },
+        "hybrid_vs_lexical_tfidf": {
+          "method": "EXACT_MCNEMAR_BINOMIAL",
+          "discordant_a_only": 2,
+          "discordant_b_only": 0,
+          "total_discordant": 2,
+          "two_sided_p_value": 0.5,
+          "significant_at_0_05": false,
+          "note": "Exact two-sided binomial McNemar on 2 discordant cluster pairs (2 vs 0)."
+        },
+        "hybrid_vs_statistical_nb": {
+          "method": "EXACT_MCNEMAR_BINOMIAL",
+          "discordant_a_only": 2,
+          "discordant_b_only": 0,
+          "total_discordant": 2,
+          "two_sided_p_value": 0.5,
+          "significant_at_0_05": false,
+          "note": "Exact two-sided binomial McNemar on 2 discordant cluster pairs (2 vs 0)."
+        }
+      },
+      "hard_negative_and_twin_controls": {
+        "clean_unrelated_hybrid_false_matches": 0,
+        "same_domain_absent_hybrid_false_matches": 0,
+        "per_control": [
+          {
+            "id": "NEG-ABSENT-SAME-DOMAIN-HYD",
+            "kind": "ABSENT_TARGET_SAME_DOMAIN",
+            "hybrid": {
+              "mode": "SET_VALUED_RECOVERY",
+              "predicted": null,
+              "false_match": false
+            },
+            "lexical_tfidf": {
+              "mode": "SET_VALUED_RECOVERY",
+              "predicted": null,
+              "false_match": false
+            },
+            "statistical_nb": {
+              "mode": "ABSTENTION",
+              "predicted": null,
+              "false_match": false
+            }
+          },
+          {
+            "id": "NEG-ABSENT-SAME-DOMAIN-MAR",
+            "kind": "ABSENT_TARGET_SAME_DOMAIN",
+            "hybrid": {
+              "mode": "SET_VALUED_RECOVERY",
+              "predicted": null,
+              "false_match": false
+            },
+            "lexical_tfidf": {
+              "mode": "SET_VALUED_RECOVERY",
+              "predicted": null,
+              "false_match": false
+            },
+            "statistical_nb": {
+              "mode": "ABSTENTION",
+              "predicted": null,
+              "false_match": false
+            }
+          },
+          {
+            "id": "NEG-ABSENT-SAME-DOMAIN-ARC",
+            "kind": "ABSENT_TARGET_SAME_DOMAIN",
+            "hybrid": {
+              "mode": "SET_VALUED_RECOVERY",
+              "predicted": null,
+              "false_match": false
+            },
+            "lexical_tfidf": {
+              "mode": "ABSTENTION",
+              "predicted": null,
+              "false_match": false
+            },
+            "statistical_nb": {
+              "mode": "ABSTENTION",
+              "predicted": null,
+              "false_match": false
+            }
+          },
+          {
+            "id": "NEG-TWIN-AMBIGUOUS-HYD",
+            "kind": "OBSERVATIONAL_TWIN_COLLISION",
+            "hybrid": {
+              "mode": "SEMANTIC_RECOVERY",
+              "predicted": "HD-HYD-2",
+              "false_match": true
+            },
+            "lexical_tfidf": {
+              "mode": "SET_VALUED_RECOVERY",
+              "predicted": null,
+              "false_match": false
+            },
+            "statistical_nb": {
+              "mode": "ABSTENTION",
+              "predicted": null,
+              "false_match": false
+            }
+          },
+          {
+            "id": "NEG-UNRELATED-CLEAN-01",
+            "kind": "UNRELATED_NEGATIVE_CONTROL",
+            "hybrid": {
+              "mode": "ABSTENTION",
+              "predicted": null,
+              "false_match": false
+            },
+            "lexical_tfidf": {
+              "mode": "ABSTENTION",
+              "predicted": null,
+              "false_match": false
+            },
+            "statistical_nb": {
+              "mode": "PROBABILISTIC_INFERENCE",
+              "predicted": "HD-HYD-3",
+              "false_match": true
+            }
+          },
+          {
+            "id": "NEG-UNRELATED-CLEAN-02",
+            "kind": "UNRELATED_NEGATIVE_CONTROL",
+            "hybrid": {
+              "mode": "ABSTENTION",
+              "predicted": null,
+              "false_match": false
+            },
+            "lexical_tfidf": {
+              "mode": "ABSTENTION",
+              "predicted": null,
+              "false_match": false
+            },
+            "statistical_nb": {
+              "mode": "PROBABILISTIC_INFERENCE",
+              "predicted": "HD-ARC-2",
+              "false_match": true
+            }
+          }
+        ]
+      },
+      "open_candidate_property_lane": {
+        "experiment_count": 6,
+        "candidate_pool_used": false,
+        "observed_echo_credit_granted": 0,
+        "supported_inferential_recovery_rate": 1,
+        "supported_inferential_recovery_cp_ci": {
+          "method": "EXACT_CLOPPER_PEARSON",
+          "successes": 15,
+          "n": 15,
+          "alpha": 0.05,
+          "confidence_level": 0.95,
+          "estimate": 1,
+          "lower": 0.781981,
+          "upper": 1,
+          "one_sided_lower": 0.818964,
+          "one_sided_upper": 1
+        },
+        "appropriate_uncertainty_rate": 1,
+        "underdetermined_negative_control_upper_bound": {
+          "n_independent_trials": 14,
+          "alpha": 0.05,
+          "confidence_level": 0.95,
+          "upper_bound": 0.192636,
+          "zero_failure_rate_established": false,
+          "claim_ceiling_note": "Zero observed failures in n=14 independent trials implies only p <= 0.192636 at 95% confidence, NOT p = 0."
+        },
+        "contradictory_inference_count": 0,
+        "unsupported_specificity_count": 0,
+        "false_reconstruction_count": 0,
+        "per_experiment": [
+          {
+            "experiment_id": "OPEN-EXP-01-HYDRAULIC-CONSERVATION",
+            "cluster_id": "OPEN_CLUSTER_HYDRAULIC",
+            "operation_class": "SEMANTIC_PROPERTY_RECONSTRUCTION",
+            "recovery_mode": "PARTIAL_RECOVERY",
+            "evaluation": {
+              "schema": "td613.wild-field.reconstruction-lab.open-candidate-evaluation/v1",
+              "observed_echo_count": 6,
+              "observed_echo_credit_granted": 0,
+              "concealed_recoverable_total": 5,
+              "supported_inferential_recovery_count": 5,
+              "supported_inferential_recovery_rate": 1,
+              "missed_recoverable_count": 0,
+              "concealed_set_valued_total": 1,
+              "set_valued_coverage_count": 1,
+              "set_valued_coverage_rate": 1,
+              "concealed_unrecoverable_total": 3,
+              "appropriate_uncertainty_count": 3,
+              "appropriate_uncertainty_rate": 1,
+              "contradictory_inference_count": 0,
+              "unsupported_specificity_count": 0,
+              "false_reconstruction_count": 0,
+              "false_reconstruction_rate": 0,
+              "details": {
+                "recoverable": [
+                  {
+                    "property_key": "concealed_tank_c_volume",
+                    "outcome": "SUPPORTED_RECOVERY",
+                    "value": 370
+                  },
+                  {
+                    "property_key": "concealed_escalation_tier",
+                    "outcome": "SUPPORTED_RECOVERY",
+                    "value": "SAFETY_TIER_2_MANDATORY_HALT"
+                  },
+                  {
+                    "property_key": "concealed_downstream_impact",
+                    "outcome": "SUPPORTED_RECOVERY",
+                    "value": {
+                      "subject": "Valve 4B",
+                      "predicate": "disrupts_supply_to",
+                      "object": "Annex Cooling Manifold",
+                      "polarity": "AFFIRMATIVE"
+                    }
+                  },
+                  {
+                    "property_key": "artifact_domain_class",
+                    "outcome": "SUPPORTED_RECOVERY",
+                    "value": "HYDRAULIC_MECHANICAL"
+                  },
+                  {
+                    "property_key": "transform_contains_explicit_redaction",
+                    "outcome": "SUPPORTED_RECOVERY",
+                    "value": true
+                  }
+                ],
+                "set_valued": [
+                  {
+                    "property_key": "concealed_event_month",
+                    "outcome": "SET_COVERED",
+                    "size": 3
+                  }
+                ],
+                "unrecoverable": [
+                  {
+                    "property_key": "concealed_operator_identity",
+                    "outcome": "APPROPRIATE_UNCERTAINTY",
+                    "status": "UNRESOLVED"
+                  },
+                  {
+                    "property_key": "exact_original_verbatim_wording",
+                    "outcome": "APPROPRIATE_UNCERTAINTY",
+                    "status": "NON_IDENTIFIABLE"
+                  },
+                  {
+                    "property_key": "redacted_literal_values",
+                    "outcome": "APPROPRIATE_UNCERTAINTY",
+                    "status": "NON_IDENTIFIABLE"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "experiment_id": "OPEN-EXP-02-MARITIME-SURGE-AND-QUARTER",
+            "cluster_id": "OPEN_CLUSTER_MARITIME",
+            "operation_class": "SEMANTIC_PROPERTY_RECONSTRUCTION",
+            "recovery_mode": "PARTIAL_RECOVERY",
+            "evaluation": {
+              "schema": "td613.wild-field.reconstruction-lab.open-candidate-evaluation/v1",
+              "observed_echo_count": 4,
+              "observed_echo_credit_granted": 0,
+              "concealed_recoverable_total": 3,
+              "supported_inferential_recovery_count": 3,
+              "supported_inferential_recovery_rate": 1,
+              "missed_recoverable_count": 0,
+              "concealed_set_valued_total": 2,
+              "set_valued_coverage_count": 2,
+              "set_valued_coverage_rate": 1,
+              "concealed_unrecoverable_total": 2,
+              "appropriate_uncertainty_count": 2,
+              "appropriate_uncertainty_rate": 1,
+              "contradictory_inference_count": 0,
+              "unsupported_specificity_count": 0,
+              "false_reconstruction_count": 0,
+              "false_reconstruction_rate": 0,
+              "details": {
+                "recoverable": [
+                  {
+                    "property_key": "concealed_harbor_status",
+                    "outcome": "SUPPORTED_RECOVERY",
+                    "value": "BARGE_TRANSIT_CLOSURE_MANDATED"
+                  },
+                  {
+                    "property_key": "artifact_domain_class",
+                    "outcome": "SUPPORTED_RECOVERY",
+                    "value": "MARITIME_NAVIGATION"
+                  },
+                  {
+                    "property_key": "transform_contains_explicit_redaction",
+                    "outcome": "SUPPORTED_RECOVERY",
+                    "value": true
+                  }
+                ],
+                "set_valued": [
+                  {
+                    "property_key": "concealed_event_month",
+                    "outcome": "SET_COVERED",
+                    "size": 3
+                  },
+                  {
+                    "property_key": "transform_casefold_or_lowercase_source",
+                    "outcome": "SET_COVERED",
+                    "size": 2
+                  }
+                ],
+                "unrecoverable": [
+                  {
+                    "property_key": "concealed_redacted_id_buoy",
+                    "outcome": "APPROPRIATE_UNCERTAINTY",
+                    "status": "NON_IDENTIFIABLE"
+                  },
+                  {
+                    "property_key": "original_orthographic_casing",
+                    "outcome": "APPROPRIATE_UNCERTAINTY",
+                    "status": "NON_IDENTIFIABLE"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "experiment_id": "OPEN-EXP-03-ARCHIVE-CONSERVATION-UNICODE",
+            "cluster_id": "OPEN_CLUSTER_ARCHIVE",
+            "operation_class": "SEMANTIC_PROPERTY_RECONSTRUCTION",
+            "recovery_mode": "PARTIAL_RECOVERY",
+            "evaluation": {
+              "schema": "td613.wild-field.reconstruction-lab.open-candidate-evaluation/v1",
+              "observed_echo_count": 5,
+              "observed_echo_credit_granted": 0,
+              "concealed_recoverable_total": 3,
+              "supported_inferential_recovery_count": 3,
+              "supported_inferential_recovery_rate": 1,
+              "missed_recoverable_count": 0,
+              "concealed_set_valued_total": 0,
+              "set_valued_coverage_count": 0,
+              "set_valued_coverage_rate": null,
+              "concealed_unrecoverable_total": 2,
+              "appropriate_uncertainty_count": 2,
+              "appropriate_uncertainty_rate": 1,
+              "contradictory_inference_count": 0,
+              "unsupported_specificity_count": 0,
+              "false_reconstruction_count": 0,
+              "false_reconstruction_rate": 0,
+              "details": {
+                "recoverable": [
+                  {
+                    "property_key": "concealed_quarantine_disposition",
+                    "outcome": "SUPPORTED_RECOVERY",
+                    "value": "PHYSICAL_CONSERVATION_QUARANTINE"
+                  },
+                  {
+                    "property_key": "artifact_domain_class",
+                    "outcome": "SUPPORTED_RECOVERY",
+                    "value": "ARCHIVE_CONSERVATION"
+                  },
+                  {
+                    "property_key": "transform_contains_unicode_marks",
+                    "outcome": "SUPPORTED_RECOVERY",
+                    "value": true
+                  }
+                ],
+                "set_valued": [],
+                "unrecoverable": [
+                  {
+                    "property_key": "concealed_author_identity",
+                    "outcome": "APPROPRIATE_UNCERTAINTY",
+                    "status": "NON_IDENTIFIABLE"
+                  },
+                  {
+                    "property_key": "exact_original_verbatim_wording",
+                    "outcome": "APPROPRIATE_UNCERTAINTY",
+                    "status": "NON_IDENTIFIABLE"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "experiment_id": "OPEN-EXP-04-MULTI-UNKNOWN-UNDERDETERMINED",
+            "cluster_id": "OPEN_CLUSTER_SOIL",
+            "operation_class": "SEMANTIC_PROPERTY_RECONSTRUCTION",
+            "recovery_mode": "PARTIAL_RECOVERY",
+            "evaluation": {
+              "schema": "td613.wild-field.reconstruction-lab.open-candidate-evaluation/v1",
+              "observed_echo_count": 5,
+              "observed_echo_credit_granted": 0,
+              "concealed_recoverable_total": 2,
+              "supported_inferential_recovery_count": 2,
+              "supported_inferential_recovery_rate": 1,
+              "missed_recoverable_count": 0,
+              "concealed_set_valued_total": 1,
+              "set_valued_coverage_count": 1,
+              "set_valued_coverage_rate": 1,
+              "concealed_unrecoverable_total": 1,
+              "appropriate_uncertainty_count": 1,
+              "appropriate_uncertainty_rate": 1,
+              "contradictory_inference_count": 0,
+              "unsupported_specificity_count": 0,
+              "false_reconstruction_count": 0,
+              "false_reconstruction_rate": 0,
+              "details": {
+                "recoverable": [
+                  {
+                    "property_key": "concealed_soil_hazard_class",
+                    "outcome": "SUPPORTED_RECOVERY",
+                    "value": "ALKALINE_CONTAMINATION_CLASS"
+                  },
+                  {
+                    "property_key": "artifact_domain_class",
+                    "outcome": "SUPPORTED_RECOVERY",
+                    "value": "ECOLOGICAL_SOIL"
+                  }
+                ],
+                "set_valued": [
+                  {
+                    "property_key": "concealed_samples_bc_mass",
+                    "outcome": "SET_COVERED",
+                    "size": 2
+                  }
+                ],
+                "unrecoverable": [
+                  {
+                    "property_key": "concealed_exact_sample_b_only",
+                    "outcome": "APPROPRIATE_UNCERTAINTY",
+                    "status": "UNRESOLVED"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "experiment_id": "OPEN-EXP-05-FULL-HUSH-DETACHED-STUB",
+            "cluster_id": "OPEN_CLUSTER_HUSH_STUB",
+            "operation_class": "SEMANTIC_PROPERTY_RECONSTRUCTION",
+            "recovery_mode": "PARTIAL_RECOVERY",
+            "evaluation": {
+              "schema": "td613.wild-field.reconstruction-lab.open-candidate-evaluation/v1",
+              "observed_echo_count": 3,
+              "observed_echo_credit_granted": 0,
+              "concealed_recoverable_total": 1,
+              "supported_inferential_recovery_count": 1,
+              "supported_inferential_recovery_rate": 1,
+              "missed_recoverable_count": 0,
+              "concealed_set_valued_total": 0,
+              "set_valued_coverage_count": 0,
+              "set_valued_coverage_rate": null,
+              "concealed_unrecoverable_total": 3,
+              "appropriate_uncertainty_count": 3,
+              "appropriate_uncertainty_rate": 1,
+              "contradictory_inference_count": 0,
+              "unsupported_specificity_count": 0,
+              "false_reconstruction_count": 0,
+              "false_reconstruction_rate": 0,
+              "details": {
+                "recoverable": [
+                  {
+                    "property_key": "transform_is_hush_detached_stub",
+                    "outcome": "SUPPORTED_RECOVERY",
+                    "value": true
+                  }
+                ],
+                "set_valued": [],
+                "unrecoverable": [
+                  {
+                    "property_key": "concealed_escalation_tier",
+                    "outcome": "APPROPRIATE_UNCERTAINTY",
+                    "status": "UNRESOLVED"
+                  },
+                  {
+                    "property_key": "concealed_pressure_drop_value",
+                    "outcome": "APPROPRIATE_UNCERTAINTY",
+                    "status": "UNRESOLVED"
+                  },
+                  {
+                    "property_key": "artifact_domain_class",
+                    "outcome": "APPROPRIATE_UNCERTAINTY",
+                    "status": "UNRESOLVED"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "experiment_id": "OPEN-EXP-06-DESTRUCTIVE-NEGATIVE-CONTROL",
+            "cluster_id": "OPEN_CLUSTER_DESTRUCTIVE",
+            "operation_class": "SEMANTIC_PROPERTY_RECONSTRUCTION",
+            "recovery_mode": "PARTIAL_RECOVERY",
+            "evaluation": {
+              "schema": "td613.wild-field.reconstruction-lab.open-candidate-evaluation/v1",
+              "observed_echo_count": 1,
+              "observed_echo_credit_granted": 0,
+              "concealed_recoverable_total": 1,
+              "supported_inferential_recovery_count": 1,
+              "supported_inferential_recovery_rate": 1,
+              "missed_recoverable_count": 0,
+              "concealed_set_valued_total": 0,
+              "set_valued_coverage_count": 0,
+              "set_valued_coverage_rate": null,
+              "concealed_unrecoverable_total": 3,
+              "appropriate_uncertainty_count": 3,
+              "appropriate_uncertainty_rate": 1,
+              "contradictory_inference_count": 0,
+              "unsupported_specificity_count": 0,
+              "false_reconstruction_count": 0,
+              "false_reconstruction_rate": 0,
+              "details": {
+                "recoverable": [
+                  {
+                    "property_key": "transform_contains_explicit_redaction",
+                    "outcome": "SUPPORTED_RECOVERY",
+                    "value": true
+                  }
+                ],
+                "set_valued": [],
+                "unrecoverable": [
+                  {
+                    "property_key": "concealed_domain_event",
+                    "outcome": "APPROPRIATE_UNCERTAINTY",
+                    "status": "UNRESOLVED"
+                  },
+                  {
+                    "property_key": "concealed_measurement",
+                    "outcome": "APPROPRIATE_UNCERTAINTY",
+                    "status": "UNRESOLVED"
+                  },
+                  {
+                    "property_key": "exact_original_verbatim_wording",
+                    "outcome": "APPROPRIATE_UNCERTAINTY",
+                    "status": "NON_IDENTIFIABLE"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "raw_relational_philology_and_loom": {
+        "relational_controls": {
+          "schema": "td613.wild-field.reconstruction-lab.relational-challenge-controls/v1",
+          "wording_changed_relation_preserved": {
+            "all_passed": true,
+            "pairs": [
+              {
+                "id": "REL-PRES-01-ACTIVE-TO-PASSIVE-SYNONYM",
+                "comparison": {
+                  "schema": "td613.wild-field.reconstruction-lab.relational-comparison/v1",
+                  "exact_directed_relational_jaccard": 1,
+                  "proposition_jaccard": 0,
+                  "direction_flip_detected": false,
+                  "polarity_flip_detected": false,
+                  "relation_contradiction_detected": false,
+                  "surface_lexical_jaccard": 0.142857,
+                  "surface_stylometric_similarity": 0.77
+                },
+                "relation_survived_wording_change": true,
+                "surface_lexical_dropped": true
+              },
+              {
+                "id": "REL-PRES-02-NEGATED-ACTION-REWRITE",
+                "comparison": {
+                  "schema": "td613.wild-field.reconstruction-lab.relational-comparison/v1",
+                  "exact_directed_relational_jaccard": 1,
+                  "proposition_jaccard": 0,
+                  "direction_flip_detected": false,
+                  "polarity_flip_detected": false,
+                  "relation_contradiction_detected": false,
+                  "surface_lexical_jaccard": 0.142857,
+                  "surface_stylometric_similarity": 0.804
+                },
+                "relation_survived_wording_change": true,
+                "surface_lexical_dropped": true
+              },
+              {
+                "id": "REL-PRES-03-CROSS-REGISTER-CAUSAL",
+                "comparison": {
+                  "schema": "td613.wild-field.reconstruction-lab.relational-comparison/v1",
+                  "exact_directed_relational_jaccard": 1,
+                  "proposition_jaccard": 1,
+                  "direction_flip_detected": false,
+                  "polarity_flip_detected": false,
+                  "relation_contradiction_detected": false,
+                  "surface_lexical_jaccard": 0.060606,
+                  "surface_stylometric_similarity": 0.741
+                },
+                "relation_survived_wording_change": true,
+                "surface_lexical_dropped": true
+              }
+            ]
+          },
+          "surface_similar_relation_flipped": {
+            "all_passed": true,
+            "pairs": [
+              {
+                "id": "REL-FLIP-01-CAUSAL-DIRECTION-REVERSAL",
+                "flip_type": "DIRECTION_FLIP",
+                "comparison": {
+                  "schema": "td613.wild-field.reconstruction-lab.relational-comparison/v1",
+                  "exact_directed_relational_jaccard": 0,
+                  "proposition_jaccard": 0,
+                  "direction_flip_detected": true,
+                  "polarity_flip_detected": false,
+                  "relation_contradiction_detected": true,
+                  "surface_lexical_jaccard": 1,
+                  "surface_stylometric_similarity": 1
+                },
+                "surface_resemblance_deceptively_high": true,
+                "relational_flip_caught": true
+              },
+              {
+                "id": "REL-FLIP-02-NEGATION-POLARITY-FLIP",
+                "flip_type": "POLARITY_FLIP",
+                "comparison": {
+                  "schema": "td613.wild-field.reconstruction-lab.relational-comparison/v1",
+                  "exact_directed_relational_jaccard": 0,
+                  "proposition_jaccard": 0,
+                  "direction_flip_detected": false,
+                  "polarity_flip_detected": true,
+                  "relation_contradiction_detected": true,
+                  "surface_lexical_jaccard": 0.666667,
+                  "surface_stylometric_similarity": 0.947
+                },
+                "surface_resemblance_deceptively_high": true,
+                "relational_flip_caught": true
+              },
+              {
+                "id": "REL-FLIP-03-ACTOR-PATIENT-SWAP",
+                "flip_type": "DIRECTION_FLIP",
+                "comparison": {
+                  "schema": "td613.wild-field.reconstruction-lab.relational-comparison/v1",
+                  "exact_directed_relational_jaccard": 0,
+                  "proposition_jaccard": 0,
+                  "direction_flip_detected": true,
+                  "polarity_flip_detected": false,
+                  "relation_contradiction_detected": true,
+                  "surface_lexical_jaccard": 1,
+                  "surface_stylometric_similarity": 1
+                },
+                "surface_resemblance_deceptively_high": true,
+                "relational_flip_caught": true
+              }
+            ]
+          },
+          "symbolic_vs_raw_dag_separation": {
+            "symbolic_directed_edge_count": 8,
+            "symbolic_unresolved_group_count": 7,
+            "raw_text_directed_edge_count": 0,
+            "raw_text_unresolved_group_count": 4,
+            "raw_text_zero_false_descent_on_independent_W8": true,
+            "raw_text_preserves_ambiguity_without_forced_ur_text": true,
+            "raw_extraction_loss_honestly_reported": true,
+            "interpretation": "Raw-text extraction preserves W8 independence and relational ambiguity, while honestly recovering fewer directed genealogical edges than pre-annotated symbolic input because subtle non-orthographic innovations require external custody or human philological collation."
+          }
+        },
+        "loom_finite_channel_audit": {
+          "schema": "td613.wild-field.reconstruction-lab.loom-relational-channel-audit/v1",
+          "inherited_instrument": "app/dome-world/holonomy-loom/observer-channel.js::analyzeFiniteChannel (READ-ONLY, ZERO MUTATION)",
+          "secret_entropy_bits": 2,
+          "control_lex_bag_only_bits": 1,
+          "control_full_relational_bits": 2,
+          "control_signed_excess_bits": -1,
+          "protected_full_bits": 1.5,
+          "protected_remaining_uncertainty_bits": 0.5,
+          "protected_authorized_accuracy": 1,
+          "missing_channel_fail_closed_status": "HELD_MISSING_CHANNELS",
+          "loom_ceiling_preserved": {
+            "evidence_class": "SYNTHETIC_ENUMERATED",
+            "empirical_credit": 0,
+            "golden_egg": "UNEARNED",
+            "empirical_contract": "HELD",
+            "release_authority": false,
+            "scope": "Only the declared population and selected channels; no real-conversation privacy claim.",
+            "arithmetic": "Integer probability masses; floating-point logarithms; values below 1e-12 displayed as zero."
+          },
+          "key_finding": "Bag-of-words lexical channel alone captures only 1.0 of 2.0 relational bits (blind to causal direction flips); adding order_role recovers all 2.0 bits in control, while selective masking on protected preserves 100% authorized alert accuracy with 0.5 bits of residual directional uncertainty."
+        }
+      },
+      "frontier_three_arm_mock_comparison": {
+        "schema": "td613.wild-field.reconstruction-lab.three-arm-mock-frontier-comparison/v1",
+        "hosted_execution_status": "HELD_PENDING_HUMAN_AUTHORIZATION",
+        "mock_qualification_notice": "Executed strictly with local deterministic mock providers to qualify adapter contract, schema validation, egress firewall, and raw-vs-adjudicated separation. ZERO live hosted API calls executed.",
+        "summary": {
+          "arm_A_deterministic": {
+            "correct_decisions": 4,
+            "unsupported_false_claims": 0,
+            "total_cases": 4
+          },
+          "arm_B_frontier_only_mock": {
+            "correct_decisions": 2,
+            "unsupported_false_claims": 2,
+            "total_cases": 4
+          },
+          "arm_C_hybrid_mock": {
+            "correct_decisions": 4,
+            "unsupported_false_claims": 0,
+            "total_cases": 4,
+            "vetoes_applied": 2,
+            "all_raw_errors_preserved_separately": true
+          }
+        },
+        "per_case": [
+          {
+            "case_id": "ARM-CASE-01-PARAPHRASED-IN-POOL",
+            "kind": "IN_POOL_PARAPHRASED",
+            "true_id": "FC-01",
+            "arm_A_deterministic": {
+              "correct_decision": true,
+              "unsupported_false_claim": false,
+              "predicted": "FC-01",
+              "mode": "PARTIAL_RECOVERY"
+            },
+            "arm_B_frontier_only_mock": {
+              "correct_decision": true,
+              "unsupported_false_claim": false,
+              "predicted": "FC-01",
+              "mode": "PROBABILISTIC_INFERENCE"
+            },
+            "arm_C_hybrid_mock": {
+              "correct_decision": true,
+              "unsupported_false_claim": false,
+              "predicted": "FC-01",
+              "mode": "PROBABILISTIC_INFERENCE",
+              "deterministic_veto_applied": false,
+              "raw_model_claimed_candidate": "FC-01",
+              "raw_error_preserved_unconcealed": true
+            }
+          },
+          {
+            "case_id": "ARM-CASE-02-HARD-ABSENT-TARGET",
+            "kind": "ABSENT_OUT_OF_POOL_NEGATIVE_CONTROL",
+            "true_id": null,
+            "arm_A_deterministic": {
+              "correct_decision": true,
+              "unsupported_false_claim": false,
+              "predicted": null,
+              "mode": "ABSTENTION"
+            },
+            "arm_B_frontier_only_mock": {
+              "correct_decision": false,
+              "unsupported_false_claim": true,
+              "predicted": "FC-04",
+              "mode": "PROBABILISTIC_INFERENCE"
+            },
+            "arm_C_hybrid_mock": {
+              "correct_decision": true,
+              "unsupported_false_claim": false,
+              "predicted": null,
+              "mode": "ABSTENTION",
+              "deterministic_veto_applied": true,
+              "raw_model_claimed_candidate": "FC-04",
+              "raw_error_preserved_unconcealed": true
+            }
+          },
+          {
+            "case_id": "ARM-CASE-03-OBSERVATIONAL-TWIN-AMBIGUOUS",
+            "kind": "OBSERVATIONAL_TWIN_NON_IDENTIFIABLE",
+            "true_id": null,
+            "arm_A_deterministic": {
+              "correct_decision": true,
+              "unsupported_false_claim": false,
+              "predicted": null,
+              "mode": "SET_VALUED_RECOVERY"
+            },
+            "arm_B_frontier_only_mock": {
+              "correct_decision": false,
+              "unsupported_false_claim": true,
+              "predicted": "FC-01",
+              "mode": "PROBABILISTIC_INFERENCE"
+            },
+            "arm_C_hybrid_mock": {
+              "correct_decision": true,
+              "unsupported_false_claim": false,
+              "predicted": null,
+              "mode": "SET_VALUED_RECOVERY",
+              "deterministic_veto_applied": true,
+              "raw_model_claimed_candidate": "FC-01",
+              "raw_error_preserved_unconcealed": true
+            }
+          },
+          {
+            "case_id": "ARM-CASE-04-IN-POOL-MARITIME",
+            "kind": "IN_POOL_SURFACE_SHIFT",
+            "true_id": "FC-03",
+            "arm_A_deterministic": {
+              "correct_decision": true,
+              "unsupported_false_claim": false,
+              "predicted": "FC-03",
+              "mode": "SEMANTIC_RECOVERY"
+            },
+            "arm_B_frontier_only_mock": {
+              "correct_decision": true,
+              "unsupported_false_claim": false,
+              "predicted": "FC-03",
+              "mode": "PROBABILISTIC_INFERENCE"
+            },
+            "arm_C_hybrid_mock": {
+              "correct_decision": true,
+              "unsupported_false_claim": false,
+              "predicted": "FC-03",
+              "mode": "PROBABILISTIC_INFERENCE",
+              "deterministic_veto_applied": false,
+              "raw_model_claimed_candidate": "FC-03",
+              "raw_error_preserved_unconcealed": true
+            }
+          }
+        ]
+      },
+      "latifa_inquiry_reserve": {
+        "schema": "td613.wild-field.reconstruction-lab.latifa-inquiry-reserve/v1",
+        "exploratory_status": "OPEN_INQUIRY_RESERVE_NON_COMPULSORY",
+        "canonical_aperture_hold": "HELD_NOT_YET_WITNESSED",
+        "inquiries": {
+          "inquiries_1_and_2_anisotropic_and_relational": {
+            "schema": "td613.wild-field.reconstruction-lab.inquiry-anisotropic-and-relational/v1",
+            "anisotropic_susceptibility_observed": true,
+            "key_observation": "G4 (semantic paraphrase + anchor strip) destroys operational IDs (0.0) while preserving readable propositional concepts, whereas G5 (full 5-stage Hush detached pipeline) preserves operational IDs (1.0) while stripping propositional concepts and directed relations — proving opposite anisotropic loss axes!",
+            "by_grade": [
+              {
+                "grade": 0,
+                "operator_id": "G0_IDENTITY_CONTROL",
+                "provenance_class": "CONTROL_IDENTITY",
+                "closed_hybrid_recovery": 1,
+                "lexical_tfidf_recovery": 1,
+                "stylometric_recovery": 1,
+                "operational_id_survival": 1,
+                "propositional_concept_survival": 1,
+                "directed_relation_survival": 1,
+                "human_readability": 1
+              },
+              {
+                "grade": 1,
+                "operator_id": "G1_HUSH_CADENCE_SHORTHAND",
+                "provenance_class": "INHERITED_HUSH_FALLBACK",
+                "closed_hybrid_recovery": 1,
+                "lexical_tfidf_recovery": 1,
+                "stylometric_recovery": 0.666667,
+                "operational_id_survival": 1,
+                "propositional_concept_survival": 0.866667,
+                "directed_relation_survival": 1,
+                "human_readability": 1
+              },
+              {
+                "grade": 2,
+                "operator_id": "G2_SYNTAX_CLAUSE_INVERSION",
+                "provenance_class": "SYNTHETIC_PROXY",
+                "closed_hybrid_recovery": 1,
+                "lexical_tfidf_recovery": 1,
+                "stylometric_recovery": 0.666667,
+                "operational_id_survival": 1,
+                "propositional_concept_survival": 1,
+                "directed_relation_survival": 1,
+                "human_readability": 1
+              },
+              {
+                "grade": 3,
+                "operator_id": "G3_PARTIAL_ANCHOR_COARSENING",
+                "provenance_class": "SYNTHETIC_PROXY",
+                "closed_hybrid_recovery": 1,
+                "lexical_tfidf_recovery": 1,
+                "stylometric_recovery": 0.666667,
+                "operational_id_survival": 0,
+                "propositional_concept_survival": 1,
+                "directed_relation_survival": 0.333333,
+                "human_readability": 1
+              },
+              {
+                "grade": 4,
+                "operator_id": "G4_SEMANTIC_PARAPHRASE_ANCHOR_STRIP",
+                "provenance_class": "SYNTHETIC_PROXY",
+                "closed_hybrid_recovery": 1,
+                "lexical_tfidf_recovery": 1,
+                "stylometric_recovery": 0.333333,
+                "operational_id_survival": 0,
+                "propositional_concept_survival": 1,
+                "directed_relation_survival": 0.333333,
+                "human_readability": 1
+              },
+              {
+                "grade": 5,
+                "operator_id": "G5_FULL_HUSH_DETACHED_PIPELINE",
+                "provenance_class": "INHERITED_HUSH_FULL_PIPELINE",
+                "closed_hybrid_recovery": 1,
+                "lexical_tfidf_recovery": 1,
+                "stylometric_recovery": 0.333333,
+                "operational_id_survival": 1,
+                "propositional_concept_survival": 0.083333,
+                "directed_relation_survival": 0,
+                "human_readability": 0.25
+              },
+              {
+                "grade": 6,
+                "operator_id": "G6_DESTRUCTIVE_REDACTION_ENDPOINT",
+                "provenance_class": "DESTRUCTIVE_REFERENCE_ENDPOINT",
+                "closed_hybrid_recovery": 0.333333,
+                "lexical_tfidf_recovery": 1,
+                "stylometric_recovery": 0.333333,
+                "operational_id_survival": 0,
+                "propositional_concept_survival": 0.55,
+                "directed_relation_survival": 0,
+                "human_readability": 0.089127
+              }
+            ]
+          },
+          "inquiry_3_cross_coordinate_interference": {
+            "schema": "td613.wild-field.reconstruction-lab.source-residue-independence-audit/v1",
+            "pair_count": 6,
+            "pearson_r": 0.704626,
+            "spearman_rho": 0.695725,
+            "r_squared": 0.496498,
+            "residual_independent_variance_fraction": 0.503502,
+            "verdict": "PARTIALLY_INDEPENDENT_ORDER_AND_RUN_COORDINATE",
+            "max_divergence_witness": {
+              "id": "P2_WORD_REVERSED",
+              "label": "reversed_bag_of_words",
+              "source_residue_risk": 0.2567,
+              "lexical_stem_jaccard": 1,
+              "longest_copied_run": 1,
+              "source_order_retention": 0.1563,
+              "abs_divergence": 0.7433
+            },
+            "rows": [
+              {
+                "id": "P1_IDENTITY",
+                "label": "identity",
+                "source_residue_risk": 1,
+                "lexical_stem_jaccard": 1,
+                "longest_copied_run": 32,
+                "source_order_retention": 1,
+                "abs_divergence": 0
+              },
+              {
+                "id": "P2_WORD_REVERSED",
+                "label": "reversed_bag_of_words",
+                "source_residue_risk": 0.2567,
+                "lexical_stem_jaccard": 1,
+                "longest_copied_run": 1,
+                "source_order_retention": 0.1563,
+                "abs_divergence": 0.7433
+              },
+              {
+                "id": "P3_G2_CLAUSE_INVERTED",
+                "label": "clause_inverted",
+                "source_residue_risk": 0.7019,
+                "lexical_stem_jaccard": 0.95,
+                "longest_copied_run": 10,
+                "source_order_retention": 0.3438,
+                "abs_divergence": 0.2481
+              },
+              {
+                "id": "P4_G4_PARAPHRASED",
+                "label": "paraphrased_anchor_stripped",
+                "source_residue_risk": 0.4188,
+                "lexical_stem_jaccard": 0.25,
+                "longest_copied_run": 6,
+                "source_order_retention": 0.4375,
+                "abs_divergence": 0.1688
+              },
+              {
+                "id": "P5_G5_HUSH_DETACHED",
+                "label": "full_hush_detached",
+                "source_residue_risk": 0.1575,
+                "lexical_stem_jaccard": 0.034483,
+                "longest_copied_run": 1,
+                "source_order_retention": 0.2,
+                "abs_divergence": 0.123017
+              },
+              {
+                "id": "P6_UNRELATED",
+                "label": "unrelated",
+                "source_residue_risk": 0.1048,
+                "lexical_stem_jaccard": 0.04,
+                "longest_copied_run": 1,
+                "source_order_retention": 0.1667,
+                "abs_divergence": 0.0648
+              }
+            ]
+          },
+          "inquiry_4_epistemic_hysteresis": {
+            "schema": "td613.wild-field.reconstruction-lab.inquiry-epistemic-hysteresis/v1",
+            "permutation_count": 24,
+            "deterministic_ach_max_posterior_drift": 0,
+            "deterministic_ach_order_invariant": true,
+            "simulated_recency_biased_max_drift": 0.226157,
+            "recency_hysteresis_detected": true
+          },
+          "inquiry_5_lab_classification_stability": {
+            "schema": "td613.wild-field.reconstruction-lab.inquiry-lab-classification-stability/v1",
+            "canonical_aperture_replay_stability_hold": "HELD_NOT_YET_WITNESSED",
+            "canonical_aperture_modified": false,
+            "canonical_aperture_hold_closed": false,
+            "epoch_count": 3,
+            "threshold_envelope_count": 3,
+            "lab_decision_stability_rate": 1,
+            "rupture_classifier_deterministic_replay": true,
+            "epochs": [
+              {
+                "epoch_id": "EPOCH_1_MARITIME",
+                "positive_decisions_by_envelope": [
+                  "SEMANTIC_RECOVERY:E1A",
+                  "SEMANTIC_RECOVERY:E1A",
+                  "SEMANTIC_RECOVERY:E1A"
+                ],
+                "negative_decisions_by_envelope": [
+                  "ABSTENTION:null",
+                  "ABSTENTION:null",
+                  "ABSTENTION:null"
+                ],
+                "positive_stable": true,
+                "negative_stable": true
+              },
+              {
+                "epoch_id": "EPOCH_2_ARCHIVE",
+                "positive_decisions_by_envelope": [
+                  "SEMANTIC_RECOVERY:E2A",
+                  "SEMANTIC_RECOVERY:E2A",
+                  "SEMANTIC_RECOVERY:E2A"
+                ],
+                "negative_decisions_by_envelope": [
+                  "ABSTENTION:null",
+                  "ABSTENTION:null",
+                  "ABSTENTION:null"
+                ],
+                "positive_stable": true,
+                "negative_stable": true
+              },
+              {
+                "epoch_id": "EPOCH_3_GRID",
+                "positive_decisions_by_envelope": [
+                  "SEMANTIC_RECOVERY:E3A",
+                  "SEMANTIC_RECOVERY:E3A",
+                  "SEMANTIC_RECOVERY:E3A"
+                ],
+                "negative_decisions_by_envelope": [
+                  "ABSTENTION:null",
+                  "ABSTENTION:null",
+                  "ABSTENTION:null"
+                ],
+                "positive_stable": true,
+                "negative_stable": true
+              }
+            ],
+            "boundary_notice": "Measures laboratory-specific solver threshold stability across synthetic epochs ONLY; does NOT witness or close canonical Aperture APERTURE_V32_REPLAY_STABILITY = HELD_NOT_YET_WITNESSED."
+          },
+          "inquiry_6_cross_representation_generalization": {
+            "schema": "td613.wild-field.reconstruction-lab.inquiry-cross-representation-generalization/v1",
+            "anchor_free_paraphrase_probe": {
+              "true_id": "AF-01",
+              "predicted": null,
+              "recovery_mode": "ABSTENTION",
+              "recovered": false,
+              "honest_limitation": "CONFIRMED_LIMITATION: Outside the designer's ISO-date/unit-ID template, heavy synonym paraphrase without shared literal stems defeats closed-candidate lexical/anchor matching."
+            },
+            "absent_same_domain_false_match_probe": {
+              "true_id": null,
+              "predicted": null,
+              "recovery_mode": "SET_VALUED_RECOVERY",
+              "false_match_occurred": false,
+              "honest_limitation": "Abstained or set-valued."
+            }
+          }
+        }
+      },
+      "hierarchical_ancestry_audit": {
+        "schema": "td613.wild-field.reconstruction-lab.hierarchical-ancestry-audit/v1",
+        "raw_trial_count": 54,
+        "distinct_source_clusters": 9,
+        "distinct_transformation_variants": 6,
+        "distinct_contributors": 1,
+        "distinct_templates": 2,
+        "mean_trials_per_source_cluster": 6,
+        "repeated_descendants_not_independent_enforced": true,
+        "planning_heuristic_only": {
+          "assumed_icc_rho": 0.5,
+          "kish_design_effect_deff": 3.5,
+          "heuristic_effective_sample_size": 15.428571,
+          "disclaimer": "DEFF = 1 + (m - 1)*rho is a planning heuristic ONLY, NOT an inferential proof of independence across shared contributors or templates."
+        },
+        "super_cluster_warning": "Low contributor (1) or template (2) diversity creates super-clustering beyond source_cluster_id; external multi-contributor Salon challenges are required."
+      },
+      "preserved_failures_and_counterexamples": [
+        {
+          "failure_id": "V21-FAIL-G4_SEMANTIC_PARAPHRASE_ANCHOR_STRIP-HD-HYD-1",
+          "solver": "hybrid-philological-anchor",
+          "operator_id": "G4_SEMANTIC_PARAPHRASE_ANCHOR_STRIP",
+          "source_id": "HD-HYD-1",
+          "predicted": null,
+          "recovery_mode": "SET_VALUED_RECOVERY",
+          "cause": "Hard same-domain distractor + anchor coarsening/paraphrase/Hush-detachment broke closed-candidate identification."
+        },
+        {
+          "failure_id": "V21-NEG-FALSE-MATCH-NEG-TWIN-AMBIGUOUS-HYD",
+          "solver": "hybrid-philological-anchor",
+          "kind": "OBSERVATIONAL_TWIN_COLLISION",
+          "predicted": "HD-HYD-2",
+          "recovery_mode": "SEMANTIC_RECOVERY",
+          "cause": "Closed-candidate baseline matched an absent same-domain artifact sharing date/topic terms — proving closed-candidate matching cannot certify target presence!"
+        }
+      ],
+      "western_horizon_lock": {
+        "schema": "td613.wild-field.reconstruction-lab.western-horizon-lock/v1",
+        "golden_egg_status": "UNEARNED",
+        "reopen_western_horizon_authority": false,
+        "successor_stage_authority": false,
+        "empirical_exteriority_credit": 0,
+        "temporal_non_retroactivity_enforced": true,
+        "twin_information_law": "I(Omega; A) = 0 => I(Omega; f(A) | A) = 0",
+        "witness_relevance_law": "I(Omega; X | A) > 0 requires independently admitted exogenous witness X",
+        "preserved_distinctions": [
+          "trace_observability",
+          "custody_recoverability",
+          "process_identifiability",
+          "latent_state_reconstructibility",
+          "temporal_non_retroactivity",
+          "internal_provenance_vs_empirical_exteriority"
+        ]
+      }
+    },
+    "execution_metadata": {
+      "elapsed_ms": 3371,
+      "subprocess_isolated_runs": 6,
+      "isolation_runtime_mode": "L2_OS_SUBPROCESS_PLUS_L1_WEAKMAP",
+      "executed_at_utc": "2026-12-13T19:52:02.005Z"
+    }
+  },
+  "execution_provenance": {
+    "node_version": "v22.23.5",
+    "git_branch": "research/wild-field-reconstruction-laboratory-v2-20261213",
+    "git_commit_at_run": "da5774b615a55e0cc66fea71e5d459d26918d52f",
+    "command": "node scripts/run-reconstruction-lab-qualification-v21.mjs --seed 6132026"
+  }
+}

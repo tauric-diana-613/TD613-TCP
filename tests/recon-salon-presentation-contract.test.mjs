@@ -1,0 +1,85 @@
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+
+const FROZEN_COMMIT = '9d88e3c4d98d3f3df3d718bf9c3325c5ebc4e0b0';
+const root = process.cwd();
+const salonDir = path.join(root, 'app', 'wild-field', 'recon-salon');
+const docsDir = path.join(root, 'docs', 'research', 'wild-field', 'reconstruction-lab');
+
+function sha256File(absPath) {
+  return crypto.createHash('sha256').update(fs.readFileSync(absPath)).digest('hex');
+}
+
+test('Recon Salon presentation HTML preserves branding, preflight, frozen lab-ui.js, and 7 chambers', () => {
+  const html = fs.readFileSync(path.join(salonDir, 'index.html'), 'utf8');
+  assert.match(html, /<h1>Recon Salon<\/h1>/);
+  assert.match(html, /Wild Field Reconstruction Laboratory/);
+  assert.match(html, /<meta\s+name="robots"\s+content="noindex, nofollow, noarchive">/);
+  assert.match(html, /id="td613-sitewide-reset-preflight"/);
+  assert.match(html, /src="\.\.\/reconstruction-lab\/lab-ui\.js"/);
+  assert.match(html, /src="\.\/recon-salon-presentation\.js"/);
+
+  for (const tab of ['gates', 'open-v21', 'finite', 'hush', 'geometry', 'adversarial', 'salon']) {
+    assert.ok(html.includes(`data-tab="${tab}"`), `Missing chamber tab: ${tab}`);
+    assert.ok(html.includes(`id="tab-${tab}"`), `Missing chamber panel: ${tab}`);
+  }
+
+  for (const id of [
+    'btn-run-gates', 'gates-status-banner', 'gates-grid', 'counterexamples-box', 'counterexamples-list',
+    'btn-run-open-exp', 'btn-run-v21-campaign', 'open-exp-select', 'open-v21-output',
+    'btn-run-finite', 'finite-output',
+    'hush-source-input', 'hush-operator-select', 'btn-run-hush', 'btn-run-sight', 'hush-output',
+    'btn-run-geometry', 'geometry-output',
+    'btn-run-adversarial', 'adversarial-output',
+    'btn-run-salon', 'salon-file-input', 'btn-load-valid-salon', 'btn-load-forged-salon',
+    'salon-packet-input', 'salon-gt-salt', 'salon-params-salt', 'salon-trusted-keys',
+    'salon-require-archived', 'btn-verify-salon-packet', 'salon-verify-output', 'salon-output',
+  ]) {
+    assert.ok(html.includes(`id="${id}"`), `Missing required lab-ui.js DOM id: ${id}`);
+  }
+});
+
+test('Recon Salon participant materials match committed frozen docs byte-for-byte', () => {
+  for (const name of [
+    'SALON_PARTICIPANT_SOP_V2_1.md',
+    'EVIDENCE_CAPSULE_V2_1.md',
+    'ADR_REGISTER_V2_1.md',
+    'RECONCILED_DEFECT_REGISTER_V2_1.json',
+  ]) {
+    const srcBuf = fs.readFileSync(path.join(docsDir, name));
+    const dstBuf = fs.readFileSync(path.join(salonDir, 'materials', name));
+    assert.ok(srcBuf.equals(dstBuf), `Material byte mismatch for ${name}`);
+  }
+});
+
+test('Recon Salon preview-provenance.json hashes match disk files and preserve ceilings', () => {
+  const prov = JSON.parse(fs.readFileSync(path.join(salonDir, 'preview-provenance.json'), 'utf8'));
+  assert.equal(prov.frozen_source_commit, FROZEN_COMMIT);
+  assert.equal(prov.preserved_ceilings?.hosted_frontier, 'HELD_PENDING_HUMAN_AUTHORIZATION');
+  assert.equal(prov.preserved_ceilings?.western_horizon, 'AT_REST_GOLDEN_EGG_UNEARNED');
+  assert.equal(prov.preserved_ceilings?.aperture_replay_stability, 'HELD_NOT_YET_WITNESSED');
+  assert.ok(Array.isArray(prov.files) && prov.files.length >= 20, 'Expected full provenance file list');
+
+  for (const entry of prov.files) {
+    const diskPath = path.join(root, entry.repo_path);
+    assert.ok(fs.existsSync(diskPath), `Missing file in provenance: ${entry.repo_path}`);
+    assert.equal(sha256File(diskPath), entry.sha256, `SHA-256 mismatch for ${entry.repo_path}`);
+  }
+});
+
+test('vercel.json routes /wild-field/recon-salon cleanly while preserving deploymentEnabled=false', () => {
+  const vercel = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));
+  assert.equal(vercel.git?.deploymentEnabled, false);
+
+  const redirect = (vercel.redirects || []).find((r) => r.source === '/wild-field/recon-salon');
+  assert.equal(redirect?.destination, '/wild-field/recon-salon/');
+
+  const rewrites = vercel.rewrites || [];
+  assert.ok(
+    rewrites.some((r) => r.source === '/(.*)' && r.destination === '/app/$1'),
+    'vercel.json must retain the /(.*) -> /app/$1 catch-all rewrite',
+  );
+});

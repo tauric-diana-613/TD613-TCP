@@ -115,7 +115,11 @@
     "test:safe-harbor:gen3:track-r": "node tests/safe-harbor-gen3-track-r-blind-custody.test.mjs && node tests/safe-harbor-gen3-track-r-perturbation-invariance.test.mjs && node tests/safe-harbor-gen3-track-r-gate.test.mjs && node tests/safe-harbor-gen3-track-r-schema-contract.test.mjs",
     "test:safe-harbor:gen3:stage3": "node tests/safe-harbor-gen3-stage3-temporal-bloom.test.mjs && node tests/safe-harbor-gen3-stage3-provenance.test.mjs && node tests/safe-harbor-gen3-stage3-ui-contract.test.mjs && node tests/safe-harbor-gen3-stage3-renderer.test.mjs",
     "test:safe-harbor:gen3:wave-b": "npm run test:safe-harbor:gen3:wave-a && npm run test:safe-harbor:gen3:stage3",
-    "dollhouse:claim-ceilings": "node scripts/run-dollhouse-claim-ceiling-audit.mjs"
+    "dollhouse:claim-ceilings": "node scripts/run-dollhouse-claim-ceiling-audit.mjs",
+    "test:reconstruction-lab": "node --test tests/reconstruction-lab-custody-isolation.test.mjs tests/reconstruction-lab-finite-worlds.test.mjs tests/reconstruction-lab-hush-perturbation-geometry.test.mjs tests/reconstruction-lab-philology-adversarial.test.mjs tests/reconstruction-lab-statistics-salon-gates.test.mjs tests/reconstruction-lab-v21-custody-and-digests.test.mjs tests/reconstruction-lab-v21-open-and-philology.test.mjs tests/reconstruction-lab-v21-frontier-stats-suite.test.mjs",
+    "qualify:reconstruction-lab": "node scripts/run-reconstruction-lab-qualification.mjs",
+    "qualify:reconstruction-lab:v21": "node scripts/run-reconstruction-lab-qualification-v21.mjs",
+    "salon:reconstruction-lab": "node scripts/run-reconstruction-lab-salon-cli.mjs"
   },
   "devDependencies": {
     "jsdom": "^29.1.0"
