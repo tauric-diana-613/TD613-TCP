@@ -242,7 +242,7 @@ assert.equal(c.getState().animating,false);
                     data=response.read()
                     self.assertEqual(data,(root/dest.lstrip("/")).read_bytes())
                     if path.endswith(".zip"):
-                        self.assertEqual(hashlib.sha256(data).hexdigest(),"4cea5aef6c89a257beee52e7559804954f4300e1dd4331bc56e9d7226e2aed76")
+                        self.assertEqual(hashlib.sha256(data).hexdigest(),"cc08ed876e760cd06c49b25aa5256209210ee50311bf70418b344df1c4cacbdf")
                         self.assertEqual(response.headers.get("Content-Type"),"application/zip")
                         self.assertEqual(response.headers.get("Content-Disposition"),'attachment; filename="'+name+'"')
                     if path=="/favicon.svg":
