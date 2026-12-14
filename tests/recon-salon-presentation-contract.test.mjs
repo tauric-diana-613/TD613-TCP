@@ -42,6 +42,24 @@ test('Recon Salon presentation HTML preserves branding, preflight, frozen lab-ui
   }
 });
 
+test('Recon Salon v2.0.0 spatial layer preserves offline OFL fonts, WebGL/Canvas stage, Rest freeze, and zero remote CDN calls', () => {
+  const html = fs.readFileSync(path.join(salonDir, 'index.html'), 'utf8');
+  const fontsCss = fs.readFileSync(path.join(salonDir, 'fonts.css'), 'utf8');
+  const presJs = fs.readFileSync(path.join(salonDir, 'recon-salon-presentation.js'), 'utf8');
+
+  assert.match(html, /href="\.\/fonts\.css"/);
+  assert.match(html, /id="salon-webgl"/);
+  assert.match(html, /id="salon-stage"/);
+  assert.match(html, /id="btn-toggle-rest"/);
+  assert.match(html, /id="btn-register-jewel"/);
+  assert.doesNotMatch(html, /https:\/\/fonts\.(googleapis|gstatic)\.com/i);
+  assert.doesNotMatch(fontsCss, /https?:\/\//i);
+  assert.match(presJs, /runLatifaInquiryReserveSuite/);
+  assert.match(presJs, /salon-latifa-dancer\.js/);
+  assert.match(presJs, /salon-webgl-field\.js/);
+  assert.match(presJs, /salon-chambers-canvas\.js/);
+});
+
 test('Recon Salon participant materials match committed frozen docs byte-for-byte', () => {
   for (const name of [
     'SALON_PARTICIPANT_SOP_V2_1.md',
