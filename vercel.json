@@ -57,6 +57,11 @@
       "source": "/aperture/index.html",
       "destination": "/aperture/",
       "permanent": true
+    },
+    {
+      "source": "/wild-field/recon-salon",
+      "destination": "/wild-field/recon-salon/",
+      "permanent": false
     }
   ],
   "headers": [
