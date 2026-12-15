@@ -77,6 +77,42 @@ export function suggestTicket(left) {
   return best;
 }
 
+// Read only admitted reports and checks, never the hidden answer or reveal flag.
+export function analyzeMidnightAcquisition({ reports, checks, forgery }) {
+  let left = possibleTickets({ reports, checks: [], forgery });
+  const initial = left.length;
+  const steps = [];
+  for (const [i, check] of checks.entries()) {
+    if (!left.length) throw new Error('INCONSISTENT_CASE_HISTORY');
+    const groups = [0, 0, 0, 0];
+    for (const ticket of left) groups[matches(check.ticket, ticket)]++;
+    const next = left.filter(ticket => matches(ticket, check.ticket) === check.count);
+    if (!next.length) throw new Error('INCONSISTENT_CASE_HISTORY');
+    const expectedBits = groups.reduce((sum, n) => n ? sum - (n / left.length) * Math.log2(n / left.length) : sum, 0);
+    steps.push({
+      step: i + 1, ticket: [...check.ticket], count: check.count,
+      before: left.length, after: next.length, reply_groups: groups,
+      information_bits: Math.log2(left.length / next.length),
+      expected_bits_uniform: expectedBits,
+      worst_case: Math.max(...groups),
+      survivor_minimax_worst: suggestTicket(left).worst,
+    });
+    left = next;
+  }
+  return {
+    schema: 'td613.midnight-line.acquisition/v1', scope: 'FICTIONAL_LOCAL_DEDUCTION',
+    empirical_credit: 'R0_UNEARNED', forgery: Boolean(forgery),
+    opening_reports: reports.map(r => ({ ticket: [...r.ticket], count: r.count })),
+    initial_candidates: initial, remaining_candidates: left.map(t => [...t]),
+    checks: steps, cost_checks: steps.length,
+    information_bits: initial && left.length ? Math.log2(initial / left.length) : 0,
+    resolved: left.length === 1,
+    corrected_openings: left.length === 1 ? reports.map(r => ({
+      reported: r.count, actual: matches(r.ticket, left[0]),
+    })) : null,
+  };
+}
+
 function isTicket(value, partial = false) {
   return Array.isArray(value) && value.length === fields.length
     && value.every((item, i) => (partial && item === '') || fields[i][1].includes(item));
@@ -154,7 +190,10 @@ function solution(game) {
     <div class="ml-icons">${game.answer.map(ticketArt).join('')}</div>
     <h3>${who} took the ${what} to the ${where}.</h3>
     <p>${story}</p>
-    <div class="ml-actions">${entryButtons(game)}</div>
+    <div class="ml-actions">${entryButtons(game)}
+      <button type="button" class="ml-link" id="ml-investigate">Investigate this case in Lab Bench →</button>
+    </div>
+    <p>${analyzeMidnightAcquisition(game).information_bits.toFixed(2)} bits of candidate-set reduction · ${game.checks.length} checks. Uniform candidate model; opening reports excluded from check cost.</p>
   </div>`;
 }
 
@@ -209,7 +248,7 @@ function board(game, showHint) {
   </section>`;
 }
 
-export function createMidnightLine() {
+export function createMidnightLine({ onInvestigate } = {}) {
   let game = null;
   let showHint = false;
   try {
@@ -242,7 +281,10 @@ export function createMidnightLine() {
         render(root, exit, 'ml-title');
       };
     });
-    if (finished(game)) return;
+    if (finished(game)) {
+      find('ml-investigate').onclick = () => onInvestigate?.(analyzeMidnightAcquisition(game));
+      return;
+    }
     const form = find('ml-ticket');
     const submit = form.querySelector('button');
     function update() {

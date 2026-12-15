@@ -261,7 +261,15 @@ function bootReconSalon() {
   const glField = createSalonWebGLField(webglCanvas);
   const latifaDancer = createLatifaDancer();
   const chamberInstruments = createChamberInstruments();
+  let midnightCase = null;
   const playArenaCtrl = createPlayArenaController({
+    onInvestigateMidnight: (report) => {
+      midnightCase = report;
+      v3Ctrl.state.activePlane = 'p1';
+      switchWorkspaceMode('V3_FIVE_PLANE');
+      document.getElementById('midnight-case-study')?.focus({ preventScroll: true });
+      document.getElementById('midnight-case-study')?.scrollIntoView({ block: 'nearest' });
+    },
     onStatus: (msg) => setInspect(msg),
     onOpenInLedgerVerifier: ({
       archivedJson,
@@ -319,6 +327,45 @@ function bootReconSalon() {
     wb.hidden = false;
     wb.innerHTML = v3Ctrl.renderPanelMarkup();
     v3Ctrl.wirePanelEvents(wb);
+    if (midnightCase && v3Ctrl.state.activePlane === 'p1') {
+      const study = document.createElement('section');
+      study.id = 'midnight-case-study';
+      study.className = 'v3-card';
+      study.tabIndex = -1;
+      const add = (tag, value) => {
+        const el = document.createElement(tag);
+        el.textContent = value;
+        study.append(el);
+        return el;
+      };
+      add('h3', 'The Midnight Line · Your acquisition history');
+      add('p', 'Fictional case · uniform candidate-set model · R0 unearned. One check = one unit of cost; opening reports are free.');
+      add('p', midnightCase.initial_candidates + ' opening candidates → ' + midnightCase.remaining_candidates.length
+        + ' remaining · ' + midnightCase.cost_checks + ' checks · ' + midnightCase.information_bits.toFixed(2) + ' bits of reduction.');
+      for (const [i, opening] of midnightCase.opening_reports.entries()) {
+        const corrected = midnightCase.corrected_openings?.[i];
+        add('p', 'Opening ' + (i + 1) + ': ' + opening.ticket.join(' · ') + ' — ' + opening.count + '/3'
+          + (corrected ? ' (deduced actual: ' + corrected.actual + '/3)' : ''));
+      }
+      for (const step of midnightCase.checks) {
+        add('p', 'Check ' + step.step + ': ' + step.ticket.join(' · ') + ' → ' + step.count + '/3; '
+          + step.before + ' → ' + step.after + ' worlds; ' + step.information_bits.toFixed(2)
+          + ' bits observed; uniform expected gain ' + step.expected_bits_uniform.toFixed(2)
+          + ' bits; reply groups [' + step.reply_groups.join(', ') + ']; worst case ' + step.worst_case
+          + ' vs survivor-only minimax ' + step.survivor_minimax_worst + '.');
+      }
+      add('p', 'Remaining compatible tickets: ' + midnightCase.remaining_candidates.map(t => t.join(' · ')).join('; '));
+      if (!midnightCase.resolved) add('p', 'The admitted checks do not uniquely determine the ticket. Revealing the answer does not retroactively supply inferential credit.');
+      const back = add('button', 'Return to your case');
+      back.type = 'button';
+      back.className = 'arena-btn';
+      back.onclick = () => switchWorkspaceMode('PLAY_SALON');
+      const clear = add('button', 'Clear case study');
+      clear.type = 'button';
+      clear.className = 'arena-btn';
+      clear.onclick = () => { midnightCase = null; renderV3Workbench(); };
+      wb.prepend(study);
+    }
   }
 
   function switchV3Plane(planeId) {

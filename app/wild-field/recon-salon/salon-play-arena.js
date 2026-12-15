@@ -24,7 +24,33 @@ import {
 } from '../../engine/recon-salon-v3/salon-round-engine.js';
 
 import { createMidnightLine } from './midnight-line.js';
-import { importAndVerifySalonPacketJson } from '../../engine/reconstruction-lab/index.js';
+import { importAndVerifySalonPacketJson, sha256Hex } from '../../engine/reconstruction-lab/index.js';
+
+// A separate, explicitly unsigned human annotation, not a change to the
+// archived automatic score or a claim of independent participant identity.
+export async function buildHumanReviewReceipt(round, challenger, notes) {
+  const verified = round?.verification?.valid === true;
+  const submission = round?.challengerBreakdowns?.find(c =>
+    c.submission_digest === challenger?.submission_digest && c.collaborator_id === challenger?.collaborator_id);
+  const reviewer = String(notes?.reviewer || '').trim();
+  const accuracy = String(notes?.accuracy || '').trim();
+  const warrant = String(notes?.warrant || '').trim();
+  if (!verified || !submission?.submission_digest || !reviewer || !accuracy || !warrant) {
+    throw new Error('VERIFIED_SUBMISSION_AND_COMPLETE_REVIEW_REQUIRED');
+  }
+  const body = {
+    schema: 'td613.recon-salon.human-review/v1',
+    challenge_id: round.archivedPacket.challenge_id,
+    admitted_observation_digest: round.archivedPacket.commitments.admitted_observation_digest,
+    submission_digest: submission.submission_digest,
+    collaborator_id: submission.collaborator_id,
+    reviewer_declared: reviewer, accuracy, warrant,
+    recorded_at_local_clock: new Date().toISOString(),
+    authority: 'UNSIGNED_SELF_DECLARED_HUMAN_ANNOTATION',
+    empirical_credit: 'R0_UNEARNED',
+  };
+  return { ...body, review_sha256: await sha256Hex(body) };
+}
 
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({
@@ -104,7 +130,7 @@ function resolveModelName(platform, customModel) {
   return platform || 'Any AI';
 }
 
-export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) {
+export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus, onInvestigateMidnight }) {
   const state = {
     activeTab: 'set', // 'set' | 'crack' | 'reveal'
     errorBanner: '',
@@ -149,7 +175,7 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
     externalVerifyOutput: null,
   };
 
-  const midnight = createMidnightLine();
+  const midnight = createMidnightLine({ onInvestigate: onInvestigateMidnight });
   let onTrain = false;
   let rootEl = null;
   let inspectionSequence = 0;
@@ -603,7 +629,8 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
       round.archivedPacket.commitments.admitted_observation_digest,
       challenger.submission_digest,
     ]);
-    const review = state.semanticReviews.get(reviewKey);
+    const reviews = state.semanticReviews.get(reviewKey) || [];
+    const review = reviews.at(-1);
     const draft = state.reviewDrafts.get(reviewKey);
     const label = draft ? 'Unsaved notes' : review ? 'Notes saved for this session' : 'Pending';
     return `
@@ -611,6 +638,10 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
         <summary>Human review · ${label}</summary>
         <form class="arena-fold-body" data-review-key="${esc(reviewKey)}">
           <p class="arena-muted">Compare each claim with the original. Note accurate paraphrases, contradictions and unresolved claims. Separately, cite what the clue supports and mark correct guesses that could have been lucky.</p>
+          <label class="arena-field">
+            <span>Reviewer handle (self-declared)</span>
+            <input name="reviewer" required value="${esc((draft ?? review)?.reviewer ?? review?.reviewer_declared)}">
+          </label>
           <label class="arena-field">
             <span>Accuracy and contradictions</span>
             <textarea name="accuracy" rows="3" required>${esc((draft ?? review)?.accuracy)}</textarea>
@@ -620,7 +651,8 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
             <textarea name="warrant" rows="3" required>${esc((draft ?? review)?.warrant)}</textarea>
           </label>
           <button type="submit" class="arena-btn arena-btn-secondary">Save Review for This Session</button>
-          <p class="arena-muted">Review notes stay in this tab. The round export carries the automatic comparison only.</p>
+          <button type="button" class="arena-btn" data-export-review ${reviews.length ? '' : 'disabled'}>Export Saved Review Receipts (${reviews.length})</button>
+          <p class="arena-muted">Reviews append separately, even when reviewers disagree. Export notes explicitly before closing the tab. The archive carries the automatic comparison only; reviews are unsigned annotations bound to the verified submission, not independent blind credit.</p>
           <p role="status" class="arena-muted">${review && !draft ? 'Review notes saved for this session.' : ''}</p>
         </form>
       </details>
@@ -1206,6 +1238,7 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
         const summary = form.closest('details').querySelector('summary');
         const status = form.querySelector('[role="status"]');
         const notes = () => ({
+          reviewer: form.elements.namedItem('reviewer').value,
           accuracy: form.elements.namedItem('accuracy').value,
           warrant: form.elements.namedItem('warrant').value,
         });
@@ -1214,17 +1247,35 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
           summary.textContent = 'Human review · Unsaved notes';
           status.textContent = '';
         });
-        form.addEventListener('submit', (e) => {
+        const exportButton = form.querySelector('[data-export-review]');
+        exportButton.addEventListener('click', () => {
+          const reviews = state.semanticReviews.get(key) || [];
+          if (reviews.length) downloadTextFile('recon-salon-human-reviews.json',
+            JSON.stringify({ schema: 'td613.recon-salon.human-review-bundle/v1', reviews }, null, 2));
+        });
+        form.addEventListener('submit', async (e) => {
           e.preventDefault();
-          const { accuracy, warrant } = notes();
-          if (!accuracy.trim() || !warrant.trim()) {
-            status.textContent = 'Enter both accuracy and warrant notes.';
+          const values = notes();
+          const round = state.revealResult;
+          const [challengeId, observationDigest, submissionDigest] = JSON.parse(key);
+          const challenger = round?.challengerBreakdowns.find(c => c.submission_digest === submissionDigest);
+          if (!round || round.archivedPacket.challenge_id !== challengeId
+            || JSON.stringify(round.archivedPacket.commitments.admitted_observation_digest) !== JSON.stringify(observationDigest)) {
+            status.textContent = 'Round changed; reopen the verified result.';
             return;
           }
-          state.semanticReviews.set(key, { accuracy, warrant });
-          state.reviewDrafts.delete(key);
-          summary.textContent = 'Human review · Notes saved for this session';
-          status.textContent = 'Review notes saved for this session.';
+          try {
+            const receipt = await buildHumanReviewReceipt(round, challenger, values);
+            const reviews = [...(state.semanticReviews.get(key) || []), receipt];
+            state.semanticReviews.set(key, reviews);
+            if (JSON.stringify(notes()) === JSON.stringify(values)) state.reviewDrafts.delete(key);
+            summary.textContent = 'Human review · Notes saved for this session';
+            status.textContent = 'Review appended. Export to keep it beyond this session.';
+            exportButton.disabled = false;
+            exportButton.textContent = 'Export Saved Review Receipts (' + reviews.length + ')';
+          } catch (err) {
+            status.textContent = err.message;
+          }
         });
       });
       rootEl.querySelector('#arena-rev-challenge')?.addEventListener('input', (e) => { state.revealChallengeInput = e.target.value; });

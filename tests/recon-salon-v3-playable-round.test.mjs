@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { buildHumanReviewReceipt } from '../app/wild-field/recon-salon/salon-play-arena.js';
 import {
-  deal, matches, possibleTickets, restoreGame, suggestTicket,
+  deal, matches, possibleTickets, restoreGame, suggestTicket, analyzeMidnightAcquisition,
 } from '../app/wild-field/recon-salon/midnight-line.js';
 import {
   PRACTICE_FIXTURES,
@@ -306,4 +307,42 @@ test('Midnight Line: recover a partial ticket, reject corrupt or contradictory s
   assert.equal(load({ ...game, reports: [] }), null);
   assert.equal(load({ ...game, checks: [{ ticket: game.answer, count: 3 }, check] }), null);
   assert.deepEqual(load({ ...game, revealed: true }), { ...game, revealed: true });
+});
+
+
+test('Midnight Line: case analysis is answer-blind, telescopes information and keeps early reveal unresolved', () => {
+  const game = deal(true, null, () => 0.4);
+  const before = analyzeMidnightAcquisition(game);
+  const altered = { ...game, answer: ['Cat', 'Rose', 'Tower'], revealed: true };
+  assert.deepEqual(analyzeMidnightAcquisition(altered), before);
+  assert.equal(before.resolved, false);
+  assert.equal(before.cost_checks, 0);
+  for (let i = 0; i < 27; i++) {
+    const left = possibleTickets(game);
+    const { ticket } = suggestTicket(left);
+    game.checks.push({ ticket, count: matches(ticket, game.answer) });
+    if (game.checks.at(-1).count === 3) break;
+  }
+  const result = analyzeMidnightAcquisition(game);
+  assert.equal(result.resolved, true);
+  assert.deepEqual(result.remaining_candidates, [game.answer]);
+  assert.equal(result.cost_checks, game.checks.length);
+  assert.ok(Math.abs(result.information_bits - result.checks.reduce((s, c) => s + c.information_bits, 0)) < 1e-10);
+  assert.equal(result.corrected_openings.filter(r => r.reported !== r.actual).length, 1);
+  assert.ok(result.checks.every(c => c.reply_groups.reduce((a,b) => a+b,0) === c.before));
+});
+
+test('Human reviews are separate unsigned receipts tied to verified submission; disagreement survives', async () => {
+  const sealed = await sealPlayableChallenge({ hostAlias: 'Host', secretText: 'Fox carried a rose.', maskedClue: 'A courier carried a parcel.' });
+  const guess = await lockChallengerGuess({ challengeInput: sealed.challengeCode, challengerAlias: 'Guest', guessText: 'A fox carried a rose.' });
+  const round = await revealAndScoreRound({ challengeInput: sealed.challengeCode, hostUnlockInput: sealed.hostUnlockCode, guessInputs: [guess.guessCode] });
+  const challenger = round.challengerBreakdowns[0];
+  const a = await buildHumanReviewReceipt(round, challenger, { reviewer:'Reviewer A', accuracy:'Correct', warrant:'Not supported by clue' });
+  const b = await buildHumanReviewReceipt(round, challenger, { reviewer:'Reviewer B', accuracy:'Correct', warrant:'Weakly supported' });
+  assert.equal(a.submission_digest, challenger.submission_digest);
+  assert.equal(a.authority, 'UNSIGNED_SELF_DECLARED_HUMAN_ANNOTATION');
+  assert.equal(a.empirical_credit, 'R0_UNEARNED');
+  assert.notEqual(a.review_sha256, b.review_sha256);
+  await assert.rejects(() => buildHumanReviewReceipt(round, {...challenger, submission_digest:'fake'}, {reviewer:'A',accuracy:'x',warrant:'y'}));
+  await assert.rejects(() => buildHumanReviewReceipt({...round,verification:{valid:false}}, challenger, {reviewer:'A',accuracy:'x',warrant:'y'}));
 });
