@@ -190,8 +190,8 @@
       "repo_path": "app/wild-field/recon-salon/index.html",
       "served_path": "/wild-field/recon-salon/index.html",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 26693,
-      "sha256": "79a739cd1b7ba922bc4198edbe21fcbb8bb55ddd53f9d7c67456e5203c3c89f1",
+      "bytes": 26740,
+      "sha256": "97a995c218501a9f6e2d73091351395c032b774cbc4ca14cdecbb42783ab6d11",
       "presentation_version": "recon-salon-v3/v3.0.0"
     },
     {
@@ -382,16 +382,16 @@
       "repo_path": "app/engine/recon-salon-v3/salon-round-engine.js",
       "served_path": "/engine/recon-salon-v3/salon-round-engine.js",
       "classification": "RECON_SALON_V3_ENGINE",
-      "bytes": 39622,
-      "sha256": "1c8488523377938d9b0628e5983f5b745bbe1f8ab7122b7d908560dc88dbeb91",
+      "bytes": 39809,
+      "sha256": "7698664fa9d9a6ef0d7ac5fce760f37646f81d49a2268e1e8cf7a684a49d487d",
       "apparatus_version": "3.0.0-wild-field"
     },
     {
       "repo_path": "app/wild-field/recon-salon/salon-play-arena.js",
       "served_path": "/wild-field/recon-salon/salon-play-arena.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 51649,
-      "sha256": "6b3c8ca581491d9b37d76c6e47ef0e4722bc5cfc889a09b40ff1b935f679f001",
+      "bytes": 54530,
+      "sha256": "289b84c0067cd493c5186669c7bf35af71faf9e9d706edcdc9a15ab1b81272a4",
       "presentation_version": "recon-salon-v3/v3.0.0"
     }
   ],
