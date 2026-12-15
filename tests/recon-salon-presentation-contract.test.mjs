@@ -42,6 +42,24 @@ test('Recon Salon presentation HTML preserves branding, preflight, frozen lab-ui
   }
 });
 
+test('Recon Salon v2.0.0 spatial layer preserves offline OFL fonts, WebGL/Canvas stage, Rest freeze, and zero remote CDN calls', () => {
+  const html = fs.readFileSync(path.join(salonDir, 'index.html'), 'utf8');
+  const fontsCss = fs.readFileSync(path.join(salonDir, 'fonts.css'), 'utf8');
+  const presJs = fs.readFileSync(path.join(salonDir, 'recon-salon-presentation.js'), 'utf8');
+
+  assert.match(html, /href="\.\/fonts\.css"/);
+  assert.match(html, /id="salon-webgl"/);
+  assert.match(html, /id="salon-stage"/);
+  assert.match(html, /id="btn-toggle-rest"/);
+  assert.match(html, /id="btn-register-jewel"/);
+  assert.doesNotMatch(html, /https:\/\/fonts\.(googleapis|gstatic)\.com/i);
+  assert.doesNotMatch(fontsCss, /https?:\/\//i);
+  assert.match(presJs, /runLatifaInquiryReserveSuite/);
+  assert.match(presJs, /salon-latifa-dancer\.js/);
+  assert.match(presJs, /salon-webgl-field\.js/);
+  assert.match(presJs, /salon-chambers-canvas\.js/);
+});
+
 test('Recon Salon participant materials match committed frozen docs byte-for-byte', () => {
   for (const name of [
     'SALON_PARTICIPANT_SOP_V2_1.md',
@@ -68,6 +86,64 @@ test('Recon Salon preview-provenance.json hashes match disk files and preserve c
     assert.ok(fs.existsSync(diskPath), `Missing file in provenance: ${entry.repo_path}`);
     assert.equal(sha256File(diskPath), entry.sha256, `SHA-256 mismatch for ${entry.repo_path}`);
   }
+});
+
+test('Recon Salon V3 five-plane overlay preserves V2.1 archive toggle and P-044 register separation', () => {
+  const html = fs.readFileSync(path.join(salonDir, 'index.html'), 'utf8');
+  const presJs = fs.readFileSync(path.join(salonDir, 'recon-salon-presentation.js'), 'utf8');
+  const v3Ui = fs.readFileSync(path.join(salonDir, 'salon-v3-instruments.js'), 'utf8');
+
+  assert.match(html, /id="v3-plane-nav"/);
+  assert.match(html, /id="v21-chamber-nav"/);
+  assert.match(html, /id="btn-workspace-mode"/);
+  assert.match(html, /id="v3-workbench"/);
+  for (const p of ['p1', 'p2', 'p3', 'p4', 'p5']) {
+    assert.ok(html.includes(`data-plane="${p}"`), `Missing V3 plane tab: ${p}`);
+  }
+
+  assert.match(presJs, /salon-v3-instruments\.js/);
+  assert.match(presJs, /salon-play-arena\.js/);
+  assert.match(presJs, /switchWorkspaceMode/);
+  assert.match(presJs, /switchV3Plane/);
+  assert.match(v3Ui, /\.\.\/\.\.\/engine\/recon-salon-v3\/index\.js/);
+  assert.match(v3Ui, /runP044RegisterInvarianceAssay/);
+  // P-044 purity: presentation UI controller must never compute using DOM register strings as scientific input
+  assert.doesNotMatch(presJs, /computePlane\([^)]*registerIdx/);
+});
+
+test('OPERAHOUSE != OPERA != PERFORMER: zero hardcoded performer names in active Recon Salon UI & round engine', () => {
+  const html = fs.readFileSync(path.join(salonDir, 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(salonDir, 'styles.css'), 'utf8');
+  const presJs = fs.readFileSync(path.join(salonDir, 'recon-salon-presentation.js'), 'utf8');
+  const arenaJs = fs.readFileSync(path.join(salonDir, 'salon-play-arena.js'), 'utf8');
+  const v3Ui = fs.readFileSync(path.join(salonDir, 'salon-v3-instruments.js'), 'utf8');
+  const chambJs = fs.readFileSync(path.join(salonDir, 'salon-chambers-canvas.js'), 'utf8');
+  const roundJs = fs.readFileSync(path.join(root, 'app', 'engine', 'recon-salon-v3', 'salon-round-engine.js'), 'utf8');
+  const p5Js = fs.readFileSync(path.join(root, 'app', 'engine', 'recon-salon-v3', 'plane5-exchange-p044.js'), 'utf8');
+
+  assert.match(html, /id="play-arena"/);
+  assert.match(html, /id="workspace-switcher"/);
+  assert.match(html, /id="btn-mobile-tools"/);
+  assert.match(html, /id="whisper-actions"/);
+  assert.match(css, /html\[data-workspace="PLAY_SALON"\]/);
+  assert.match(css, /font-size:\s*16px;/);
+  assert.match(presJs, /if \(app\.workspaceMode === 'PLAY_SALON'\)[\s\S]*PLAY SALON · BLIND RECONSTRUCTION ARENA/);
+  assert.match(p5Js, /'VELVET_STAGE'/);
+  assert.doesNotMatch(p5Js, /LATIFA_VELVET/);
+  assert.doesNotMatch(presJs, /LATIFA_VELVET/);
+
+  const forbiddenAll = /\b(Tawanna|Atilla|O'Malley|Latifa|Carbon)\b/i;
+  for (const [label, src] of [
+    ['index.html', html],
+    ['styles.css', css],
+    ['salon-play-arena.js', arenaJs],
+    ['salon-v3-instruments.js', v3Ui],
+    ['salon-chambers-canvas.js', chambJs],
+    ['salon-round-engine.js', roundJs],
+  ]) {
+    assert.doesNotMatch(src, forbiddenAll, `Performer name leaked into ${label}`);
+  }
+  assert.doesNotMatch(presJs, /\b(Tawanna|Atilla|O'Malley|Carbon)\b/i, 'Performer name leaked into recon-salon-presentation.js');
 });
 
 test('vercel.json routes /wild-field/recon-salon cleanly while preserving deploymentEnabled=false', () => {

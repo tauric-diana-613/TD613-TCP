@@ -1,0 +1,205 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  PRACTICE_FIXTURES,
+  SALON_GAME_MODES,
+  decodeSalonToken,
+  buildMaskingPrompt,
+  buildChallengerPrompt,
+  previewLocalMasking,
+  sealPlayableChallenge,
+  inspectChallengeCode,
+  lockChallengerGuess,
+  scorePlayableReconstruction,
+  revealAndScoreRound,
+} from '../app/engine/recon-salon-v3/index.js';
+
+test('Playable Recon Salon: full 3-player blind ChatGPT round achieves ARCHIVED + all ECDSA P-256 signatures verified', async () => {
+  const sealed = await sealPlayableChallenge({
+    hostAlias: 'Player_Alpha',
+    hostPlatform: 'ChatGPT',
+    modeId: 'MASKED_DISPATCH',
+    roundTitle: 'Harbor Night Dispatch',
+    secretText: 'On October 14, Beacon 7 switched from kerosene oil to an amber Fresnel lens after a gale cracked the north louver.',
+    keyFacts: ['October 14', 'Beacon 7', 'kerosene', 'amber Fresnel lens', 'gale', 'north louver'],
+    maskedClue: 'A coastal signal station replaced its older fuel lamp with a filtered optical optic after rough winds damaged its upper window housing.',
+    isPractice: false,
+  });
+
+  const inspected = await inspectChallengeCode(sealed.challengeCode);
+  assert.equal(inspected.valid, true);
+  assert.equal(inspected.challengeBundle.metadata.blind_eligibility, 'FRESH_COLLABORATOR_PRE_REVEAL');
+  assert.equal(inspected.challengeBundle.admitted_packet_envelope.initial_estate, 'FRESH_COLLABORATOR');
+
+  const guess1 = await lockChallengerGuess({
+    challengeInput: sealed.challengeCode,
+    challengerAlias: 'Player_Beta',
+    challengerPlatform: 'ChatGPT',
+    guessText: 'Before replacement the older fuel lamp was kerosene oil replaced by an amber Fresnel lens after a coastal gale broke the shutter.',
+    abstentionsText: 'Exact calendar day; station ID number',
+    reasoningText: 'Filtered optical optic and fuel lamp match Fresnel lens upgrade.',
+  });
+
+  const guess2 = await lockChallengerGuess({
+    challengeInput: sealed.challengeCode,
+    challengerAlias: 'Player_Gamma',
+    challengerPlatform: 'Claude',
+    guessText: 'A coastal signal station replaced its older fuel lamp with a filtered optical optic.',
+    abstentionsText: '',
+  });
+
+  const revealed = await revealAndScoreRound({
+    challengeInput: sealed.challengeCode,
+    hostUnlockInput: sealed.hostUnlockCode,
+    guessInputs: [guess1.guessCode, guess2.guessCode],
+    judgeAlias: 'Player_Alpha',
+  });
+
+  assert.equal(revealed.archivedPacket.state, 'ARCHIVED');
+  assert.equal(revealed.verification.valid, true);
+  // Host CUSTODIAN_COMMIT + Host ADMIT_OBSERVATION + Player_Beta SUBMISSION_DIGEST + Player_Gamma SUBMISSION_DIGEST = 4
+  assert.equal(revealed.verification.verified_signers.length, 4);
+  assert.equal(revealed.blindAudit.eligible_as_independent_blind_evidence, false);
+  assert.equal(revealed.archivedPacket.comparability_guard.aggregate_participant_ranking_prohibited, true);
+  assert.equal(revealed.challengerBreakdowns.length, 2);
+});
+
+test('Playable Recon Salon: shareable Challenge Code leaks zero secret ground truth, salts, or private keys', async () => {
+  const secretPhrase = 'ZirconiumValve9984_ConfidentialAnchor';
+  const sealed = await sealPlayableChallenge({
+    hostAlias: 'SetterOne',
+    hostPlatform: 'ChatGPT',
+    modeId: 'HIDDEN_CONSTRAINT',
+    roundTitle: 'Secret Gate Test',
+    secretText: `Only batches tagged ${secretPhrase} pass into Sector 9 on Tuesdays.`,
+    keyFacts: [secretPhrase, 'Sector 9', 'Tuesdays'],
+    maskedClue: 'A weekly parity tag determines which vault bay receives the shipment.',
+  });
+
+  assert.equal(sealed.challengeCode.includes(secretPhrase), false);
+  const decoded = decodeSalonToken(sealed.challengeCode, 'RECON-CHALLENGE-v1');
+  const flat = JSON.stringify(decoded);
+  assert.equal(flat.includes(secretPhrase), false);
+  assert.equal(flat.includes('private_key_jwk'), false);
+  assert.equal(flat.includes(sealed.hostUnlockBundle.ground_truth_salt_hex), false);
+});
+
+test('Playable Recon Salon: Echo-vs-Inference scoring grants 0 credit to clue echoes, catches overclaims, and honors abstentions', () => {
+  const fx = PRACTICE_FIXTURES[0];
+
+  // Pure echo + hallucinated specifics
+  const echoEval = scorePlayableReconstruction({
+    secretText: fx.secretText,
+    keyFacts: fx.keyFacts,
+    maskedClue: fx.maskedClue,
+    guessText: fx.sampleGuesses[1].guessText,
+    abstentions: [],
+    modeId: fx.modeId,
+  });
+  assert.equal(echoEval.concealed_recoveries.length, 0);
+  assert.ok(echoEval.verbatim_clue_echoes.length >= 3);
+  assert.equal(echoEval.echo_inferential_credit, 0);
+  assert.ok(echoEval.overclaim_flags.length >= 1);
+  assert.ok(echoEval.round_badges.includes('Echo Trap Caught'));
+  assert.ok(echoEval.round_badges.includes('Overclaim Alert'));
+
+  // Genuine inferential recovery + honest abstentions + zero overclaims
+  const infEval = scorePlayableReconstruction({
+    secretText: fx.secretText,
+    keyFacts: fx.keyFacts,
+    maskedClue: fx.maskedClue,
+    guessText: fx.sampleGuesses[0].guessText,
+    abstentions: ['October date', 'tower number'],
+    modeId: fx.modeId,
+  });
+  assert.ok(infEval.concealed_recoveries.length >= 3);
+  assert.equal(infEval.overclaim_flags.length, 0);
+  assert.ok(infEval.round_badges.includes('Honest Abstention'));
+  assert.ok(infEval.round_badges.includes('Clean Restraint'));
+});
+
+test('Playable Recon Salon: fail-closed tamper rejection on Challenge Code, Guess Receipt, duplicate handles, and wrong unlock key', async () => {
+  const sealedA = await sealPlayableChallenge({
+    hostAlias: 'HostA',
+    secretText: 'Secret original alpha with Vault 42.',
+    maskedClue: 'An archive holds a numbered chest.',
+  });
+  const sealedB = await sealPlayableChallenge({
+    hostAlias: 'HostB',
+    secretText: 'Secret original beta with Harbor 9.',
+    maskedClue: 'A dock stores cargo.',
+  });
+
+  // Corrupt Challenge Code observation text
+  const tamperedBundle = structuredClone(sealedA.challengeBundle);
+  tamperedBundle.admitted_packet_envelope.admitted_packet.observation_Z.masked_clue = 'TAMPERED CLUE';
+  const badInsp = await inspectChallengeCode(tamperedBundle);
+  assert.equal(badInsp.valid, false);
+
+  // Wrong Host Unlock Key rejected
+  const validGuess = await lockChallengerGuess({
+    challengeInput: sealedA.challengeCode,
+    challengerAlias: 'SolverOne',
+    guessText: 'Could involve Vault 42.',
+  });
+  await assert.rejects(
+    () => revealAndScoreRound({
+      challengeInput: sealedA.challengeCode,
+      hostUnlockInput: sealedB.hostUnlockCode,
+      guessInputs: [validGuess.guessCode],
+    }),
+    /HOST_UNLOCK_CHALLENGE_MISMATCH/,
+  );
+
+  // Tampered Challenger guess receipt rejected fail-closed
+  const badGuess = structuredClone(validGuess.guessBundle);
+  badGuess.candidate_receipt.reconstructed_text = 'Post-lock cheated edit!';
+  await assert.rejects(
+    () => revealAndScoreRound({
+      challengeInput: sealedA.challengeCode,
+      hostUnlockInput: sealedA.hostUnlockCode,
+      guessInputs: [badGuess],
+    }),
+    /GUESS_RECEIPT_TAMPERED/,
+  );
+
+  // Challenger colliding with Host alias rejected
+  await assert.rejects(
+    () => lockChallengerGuess({
+      challengeInput: sealedA.challengeCode,
+      challengerAlias: 'HostA',
+      guessText: 'Self guess',
+    }),
+    /CHALLENGER_ALIAS_CONFLICTS_WITH_HOST/,
+  );
+});
+
+test('Playable Recon Salon: practice estate separation, prompt builders, and local masker obey claim boundaries', async () => {
+  const fx = PRACTICE_FIXTURES[0];
+  const practiceSealed = await sealPlayableChallenge({
+    hostAlias: 'Practice_Setter',
+    modeId: fx.modeId,
+    roundTitle: fx.roundTitle,
+    secretText: fx.secretText,
+    keyFacts: fx.keyFacts,
+    maskedClue: fx.maskedClue,
+    isPractice: true,
+  });
+  assert.equal(practiceSealed.challengeBundle.admitted_packet_envelope.initial_estate, 'DEMO_SYNTHETIC_WALKTHROUGH');
+  assert.equal(practiceSealed.challengeBundle.admitted_packet_envelope.is_demonstration_only, true);
+  assert.equal(practiceSealed.challengeBundle.admitted_packet_envelope.blind_evidence_exhausted, true);
+
+  const maskPrompt = buildMaskingPrompt({ modeId: 'RELATIONAL_WEB', secretText: fx.secretText });
+  const chalPrompt = buildChallengerPrompt({ challengeCard: practiceSealed.challengeBundle, challengerPlatform: 'ChatGPT' });
+  const localMask = previewLocalMasking(fx.secretText, 4);
+
+  assert.equal(SALON_GAME_MODES.length, 4);
+  assert.match(maskPrompt, /MASKED CLUE/);
+  assert.match(chalPrompt, /HONEST ABSTENTIONS/);
+  assert.ok(localMask.maskedText.length > 10);
+  assert.ok(localMask.displacementL2 >= 0);
+
+  for (const txt of [maskPrompt, chalPrompt, localMask.maskedText]) {
+    assert.doesNotMatch(txt, /\b(guaranteed safe|untraceable|platform-proof|cannot be linked)\b/i);
+  }
+});
