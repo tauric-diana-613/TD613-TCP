@@ -1398,7 +1398,7 @@ function bootReconSalon() {
     if (ev.defaultPrevented || ev.metaKey || ev.ctrlKey || ev.altKey
       || document.querySelector('dialog.salon-modal-backdrop[open]')) return;
     const tag = document.activeElement?.tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
+    if ((tag === 'INPUT' && document.activeElement.type !== 'radio') || tag === 'TEXTAREA' || tag === 'SELECT') {
       if (ev.key === 'Escape') document.activeElement.blur();
       return;
     }

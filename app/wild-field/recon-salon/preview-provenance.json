@@ -22,8 +22,8 @@
   "counts": {
     "frozen_files": 20,
     "v3_engine_files": 9,
-    "presentation_files": 17,
-    "total_tracked_files": 46
+    "presentation_files": 20,
+    "total_tracked_files": 49
   },
   "files": [
     {
@@ -190,8 +190,8 @@
       "repo_path": "app/wild-field/recon-salon/index.html",
       "served_path": "/wild-field/recon-salon/index.html",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 26288,
-      "sha256": "1865d8ad11ce9846d585f8b702e03136d628ba180c522cfd14f60ac24edc7711",
+      "bytes": 26838,
+      "sha256": "ec912857cc07b9d6a3dc7f41fa7ef4c7c680d23ec1179f4dc8342bf4524f684d",
       "presentation_version": "recon-salon-v3/v3.0.0"
     },
     {
@@ -214,8 +214,8 @@
       "repo_path": "app/wild-field/recon-salon/recon-salon-presentation.js",
       "served_path": "/wild-field/recon-salon/recon-salon-presentation.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 65905,
-      "sha256": "5165f1045ca667f12ba48ecc1a47ef991014ea6e28258e9471ba9b52c5a483e3",
+      "bytes": 65950,
+      "sha256": "ad4b901ac89aad5727dfd24f6fb8472b4541155423dd9f28ef07a94d6eb1239b",
       "presentation_version": "recon-salon-v3/v3.0.0"
     },
     {
@@ -390,8 +390,32 @@
       "repo_path": "app/wild-field/recon-salon/salon-play-arena.js",
       "served_path": "/wild-field/recon-salon/salon-play-arena.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 61319,
-      "sha256": "38942b06f69e77e571ac6da3a5192e3fbbe29a4f4ffb3819e0c5a5e24b7f97ff",
+      "bytes": 62781,
+      "sha256": "c1693a105c42eed75c80d8cafe8dd6aadb2206a06de5335e4ac02e77b8bde84f",
+      "presentation_version": "recon-salon-v3/v3.0.0"
+    },
+    {
+      "repo_path": "app/wild-field/recon-salon/midnight-line.js",
+      "served_path": "/wild-field/recon-salon/midnight-line.js",
+      "classification": "PRESENTATION_OVERLAY_ONLY",
+      "bytes": 12932,
+      "sha256": "6c3e3a7471f146c82498b2699c7ccdaadad3dc81ea7afce88c7fbef7b438a259",
+      "presentation_version": "recon-salon-v3/v3.0.0"
+    },
+    {
+      "repo_path": "app/wild-field/recon-salon/midnight-art.js",
+      "served_path": "/wild-field/recon-salon/midnight-art.js",
+      "classification": "PRESENTATION_OVERLAY_ONLY",
+      "bytes": 6633,
+      "sha256": "5d8d07323800a9cefe7ceed193ae28eb27bb00636b8ae2ddac9f71799ef7bb60",
+      "presentation_version": "recon-salon-v3/v3.0.0"
+    },
+    {
+      "repo_path": "app/wild-field/recon-salon/midnight-line.css",
+      "served_path": "/wild-field/recon-salon/midnight-line.css",
+      "classification": "PRESENTATION_OVERLAY_ONLY",
+      "bytes": 9762,
+      "sha256": "344d73cdaaaaeb5783b695ce6a077098f9a271e0ba294f744ddced7f300495d3",
       "presentation_version": "recon-salon-v3/v3.0.0"
     }
   ],

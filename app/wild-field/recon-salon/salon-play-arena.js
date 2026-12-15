@@ -23,6 +23,7 @@ import {
   decodeSalonToken,
 } from '../../engine/recon-salon-v3/salon-round-engine.js';
 
+import { createMidnightLine } from './midnight-line.js';
 import { importAndVerifySalonPacketJson } from '../../engine/reconstruction-lab/index.js';
 
 function esc(s) {
@@ -148,24 +149,28 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
     externalVerifyOutput: null,
   };
 
+  const midnight = createMidnightLine();
+  let onTrain = false;
   let rootEl = null;
   let inspectionSequence = 0;
 
-  function scrollTopSmooth() {
+  function returnToTop() {
     if (rootEl && rootEl.scrollTop > 0) rootEl.scrollTop = 0;
-    if (typeof window !== 'undefined' && window.scrollY > 120) {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (typeof window !== 'undefined' && window.scrollY > 0) {
+      const still = rootEl?.closest('[data-rest="true"]') || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: 0, behavior: still ? 'instant' : 'smooth' });
     }
   }
 
   function setTab(tabId) {
     if (state.busy || !['set', 'crack', 'reveal'].includes(tabId)) return;
+    onTrain = false;
     state.practice = null;
     state.activeTab = tabId;
     state.errorBanner = '';
     render();
     rootEl?.querySelector('[aria-selected="true"][data-arena-tab]')?.focus({ preventScroll: true });
-    scrollTopSmooth();
+    returnToTop();
   }
 
   function renderLeakageMeterMarkup(meter) {
@@ -196,19 +201,20 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
     box.innerHTML = renderLeakageMeterMarkup(meter);
   }
 
-  function runQuickPracticeRound() {
+  function runQuickPracticeRound(index = 0) {
     if (state.busy) return;
-    state.practice = { guess: '', result: null };
+    onTrain = false;
+    state.practice = { index, guess: '', result: null };
     state.errorBanner = '';
     render();
     rootEl?.querySelector('#arena-practice-guess')?.focus({ preventScroll: true });
-    scrollTopSmooth();
+    returnToTop();
   }
 
   async function revealPractice() {
     const practice = state.practice;
-    const fx = PRACTICE_FIXTURES[0];
     if (!practice?.guess.trim() || state.busy) return;
+    const fx = PRACTICE_FIXTURES[practice.index];
     state.busy = true;
     state.errorBanner = '';
     render();
@@ -250,21 +256,23 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
       state.busy = false;
       render();
       rootEl?.querySelector(practice.result ? '#arena-practice-result' : '#arena-practice-guess')?.focus({ preventScroll: true });
-      scrollTopSmooth();
+      returnToTop();
     }
   }
 
   function renderPractice() {
-    const { result, guess } = state.practice;
-    const fx = PRACTICE_FIXTURES[0];
+    const { result, guess, index } = state.practice;
+    const fx = PRACTICE_FIXTURES[index];
+    const next = (index + 1) % PRACTICE_FIXTURES.length;
     return `
       <section class="arena-stage-card" aria-label="Fictional practice round">
         <div class="arena-panel">
           <div class="arena-action-bar">
             <button type="button" id="btn-exit-practice" class="arena-btn" ${state.busy ? 'disabled' : ''}>Back to Play Salon</button>
+            ${result ? `<button type="button" id="btn-next-practice" class="arena-btn arena-btn-primary">Next · ${esc(PRACTICE_FIXTURES[next].roundTitle)} →</button>` : ''}
           </div>
-          <h3 id="arena-practice-result" tabindex="-1">${result ? 'Practice Reveal' : 'Practice · Harbor Beacon'}</h3>
-          <p class="arena-muted">Fictional round · no blind qualification credit.</p>
+          <h3 id="arena-practice-result" tabindex="-1">${result ? 'Practice Reveal' : 'Practice'} · ${esc(fx.roundTitle)}</h3>
+          <p class="arena-muted">Fictional round ${index + 1} of ${PRACTICE_FIXTURES.length} · no blind qualification credit.</p>
           ${result ? '' : `
             <blockquote class="arena-clue-quote">${esc(fx.maskedClue)}</blockquote>
             <form id="arena-practice-form">
@@ -489,7 +497,7 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
           </div>
 
           ${insp && !insp.valid ? `
-            <div class="arena-alert is-danger">
+            <div id="arena-seal-error" class="arena-alert is-danger" role="alert">
               <strong>Seal Verification Failed:</strong> ${esc((insp.errors || []).join('; '))}
             </div>
           ` : ''}
@@ -800,21 +808,32 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
     if (!rootEl) return;
     if (rootEl.hidden) return;
 
+    if (onTrain) {
+      midnight.render(rootEl, () => {
+        setTab(state.activeTab);
+        rootEl.querySelector('[data-board]')?.focus({ preventScroll: true });
+      });
+      return;
+    }
     const isCompactHero = state.activeTab !== 'set' || Boolean(state.sealedResult) || Boolean(state.revealResult);
 
     rootEl.innerHTML = `
+      ${state.practice ? '' : `
+      ${isCompactHero ? '' : midnight.teaser(false)}
       <div class="arena-hero ${isCompactHero ? 'is-compact' : ''}">
         <div class="arena-hero-copy">
-          <h2>Can their AI crack what yours hid — without getting tricked by echoes?</h2>
-          ${isCompactHero ? '' : '<p>One player masks a secret. Challengers work from the clue with an AI or on their own. Reveal the original, then compare what each guess got right and what the clue supported.</p>'}
+          <h2>Play with friends</h2>
+          ${isCompactHero ? '' : '<p>Hide a secret in a clue. Trade codes and try to crack it together, with or without AI.</p>'}
         </div>
         <div class="arena-hero-actions">
+          ${isCompactHero ? midnight.teaser(true) : ''}
           <button type="button" id="btn-quick-practice" class="arena-btn arena-btn-accent" ${state.busy ? 'disabled' : ''}>
-            <span class="tab-long">▶ Play a Practice Round</span>
-            <span class="tab-short">▶ Practice Round</span>
+            <span class="tab-long">Play a Practice Round</span>
+            <span class="tab-short">Practice Round</span>
           </button>
         </div>
       </div>
+      `}
 
       ${state.errorBanner ? `<div role="alert" class="arena-alert is-danger"><strong>Check Input:</strong> ${esc(state.errorBanner)}</div>` : ''}
       ${state.practice ? renderPractice() : `
@@ -873,8 +892,22 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
   function wireEvents() {
     if (!rootEl) return;
 
-    rootEl.querySelector('#btn-quick-practice')?.addEventListener('click', runQuickPracticeRound);
+    rootEl.querySelectorAll('[data-board]').forEach(btn => {
+      btn.disabled = state.busy;
+      btn.addEventListener('click', () => {
+        if (state.busy) return;
+        onTrain = true;
+        midnight.start(btn.dataset.board);
+        render();
+        rootEl.querySelector('#ml-title')?.focus({ preventScroll: true });
+        returnToTop();
+      });
+    });
+    rootEl.querySelector('#btn-quick-practice')?.addEventListener('click', () => runQuickPracticeRound());
     if (state.practice) {
+      rootEl.querySelector('#btn-next-practice')?.addEventListener('click', () => {
+        runQuickPracticeRound((state.practice.index + 1) % PRACTICE_FIXTURES.length);
+      });
       rootEl.querySelector('#btn-exit-practice')?.addEventListener('click', () => {
         setTab(state.activeTab);
         rootEl.querySelector('#btn-quick-practice')?.focus({ preventScroll: true });
@@ -1055,6 +1088,7 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
         state.crackChallengeInput = e.target.value;
         state.inspectedChallenge = null;
         state.lockedGuessResult = null;
+        rootEl.querySelector('#arena-seal-error')?.remove();
         rootEl.querySelector('.arena-clue-card')?.remove();
         rootEl.querySelector('#arena-guess-receipt-box')?.remove();
         rootEl.querySelector('#btn-lock-guess').disabled = true;
@@ -1279,7 +1313,7 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
             const setup = rootEl.querySelector('#arena-reveal-inputs');
             if (setup) setup.open = true;
           }
-          scrollTopSmooth();
+          returnToTop();
         }
       });
 

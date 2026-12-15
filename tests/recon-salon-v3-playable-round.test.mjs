@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  deal, matches, possibleTickets, restoreGame, suggestTicket,
+} from '../app/wild-field/recon-salon/midnight-line.js';
+import {
   PRACTICE_FIXTURES,
   SALON_GAME_MODES,
   decodeSalonToken,
@@ -223,4 +226,84 @@ test('Playable Recon Salon: practice estate separation, prompt builders, and loc
   for (const txt of [maskPrompt, chalPrompt, localMask.maskedText]) {
     assert.doesNotMatch(txt, /\b(guaranteed safe|untraceable|platform-proof|cannot be linked)\b/i);
   }
+});
+
+test('Midnight Line: every playable report pair has exact counts and a terminating hint strategy', () => {
+  const deck = possibleTickets({ reports: [], checks: [], forgery: false });
+  assert.equal(new Set(deck.map(t => t.join('/'))).size, 27);
+  const count = (a, b) => Number(a[0] === b[0]) + Number(a[1] === b[1]) + Number(a[2] === b[2]);
+  const solved = new Set();
+  function checkHints(left) {
+    const key = left.map(t => deck.indexOf(t)).join(',');
+    if (solved.has(key)) return;
+    const { ticket, worst } = suggestTicket(left);
+    assert.ok(left.includes(ticket));
+    const replies = Array.from({ length: 4 }, (_, i) => left.filter(t => count(t, ticket) === i));
+    assert.equal(worst, Math.max(...replies.map(group => group.length)));
+    assert.deepEqual(replies[3], [ticket]);
+    for (const group of replies.slice(0, 3)) {
+      if (!group.length) continue;
+      assert.ok(group.length < left.length);
+      checkHints(group);
+    }
+    solved.add(key);
+  }
+  for (const forgery of [false, true]) {
+    for (const a of deck) for (const b of deck) {
+      if (a === b) continue;
+      for (let i = 0; i <= 2; i++) for (let j = 0; j <= 2; j++) {
+        const reports = [{ ticket: a, count: i }, { ticket: b, count: j }];
+        const left = possibleTickets({ reports, checks: [], forgery });
+        const expected = deck.filter(t => {
+          const first = count(a, t) === i;
+          const second = count(b, t) === j;
+          return forgery ? first !== second : first && second;
+        });
+        assert.deepEqual(left, expected);
+        if (left.length < 3) continue;
+        assert.ok(forgery ? left.length >= 8 && left.length <= 16 : left.length <= 6);
+        checkHints(left);
+      }
+    }
+  }
+});
+
+test('Midnight Line: a new case changes the solution and hints only use player-visible clues', () => {
+  const deck = possibleTickets({ reports: [], checks: [], forgery: false });
+  for (const forgery of [false, true]) {
+    for (const previous of deck) for (const seed of [0, 0.4, 0.999]) {
+      const game = deal(forgery, [...previous], () => seed);
+      const { reports, answer, checks } = game;
+      const left = possibleTickets({ reports, forgery, checks });
+      assert.ok(left.includes(answer) && !left.includes(previous));
+      assert.equal(reports.filter(r => matches(answer, r.ticket) !== r.count).length, Number(forgery));
+      for (let i = 0; i < left.length; i++) {
+        const survivors = possibleTickets({ reports, forgery, checks });
+        const { ticket } = suggestTicket(survivors);
+        checks.push({ ticket, count: matches(ticket, answer) });
+        assert.ok(possibleTickets(game).includes(answer));
+        if (checks.at(-1).count === 3) break;
+      }
+      assert.deepEqual(possibleTickets(game), [answer]);
+      assert.equal(checks.at(-1).count, 3);
+    }
+  }
+});
+
+test('Midnight Line: recover a partial ticket, reject corrupt or contradictory stored rounds', () => {
+  const game = deal(true, null, () => 0.4);
+  game.draft = ['Owl', '', 'Pier'];
+  const ticket = possibleTickets(game).find(t => t !== game.answer);
+  const check = { ticket, count: matches(ticket, game.answer) };
+  game.checks.push(check);
+  const load = value => restoreGame(JSON.stringify(value));
+  assert.deepEqual(load(game), game);
+  assert.equal(restoreGame('broken json'), null);
+  assert.equal(load({ ...game, forgery: false }), null);
+  assert.equal(load({ ...game, draft: ['Cat', '<b>test</b>', ''] }), null);
+  assert.equal(load({ ...game, checks: [check, check] }), null);
+  assert.equal(load({ ...game, checks: [{ ticket, count: 3 }] }), null);
+  assert.equal(load({ ...game, reports: [] }), null);
+  assert.equal(load({ ...game, checks: [{ ticket: game.answer, count: 3 }, check] }), null);
+  assert.deepEqual(load({ ...game, revealed: true }), { ...game, revealed: true });
 });
