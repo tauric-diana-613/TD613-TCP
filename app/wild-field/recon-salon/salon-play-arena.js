@@ -102,6 +102,14 @@ async function pasteIntoField(btn, applyText) {
   }, 1500);
 }
 
+function resolveModelName(platform, customModel) {
+  if (platform === 'Custom Model…') {
+    const clean = String(customModel || '').trim();
+    return clean || 'Custom AI';
+  }
+  return platform || 'Any AI';
+}
+
 export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) {
   const state = {
     activeTab: 'set', // 'set' | 'crack' | 'reveal'
@@ -111,7 +119,8 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
 
     // Tab 1: Set a Challenge
     hostAlias: 'Host',
-    hostPlatform: 'ChatGPT',
+    hostPlatform: 'Any AI',
+    hostCustomModel: '',
     modeId: 'MASKED_DISPATCH',
     practiceFixtureId: '',
     isPractice: false,
@@ -126,7 +135,8 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
     crackChallengeInput: '',
     inspectedChallenge: null,
     challengerAlias: 'Challenger 1',
-    challengerPlatform: 'ChatGPT',
+    challengerPlatform: 'Any AI',
+    challengerCustomModel: '',
     guessText: '',
     abstentionsText: '',
     reasoningText: '',
@@ -196,7 +206,8 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
     render();
     try {
       state.hostAlias = 'Practice_Host';
-      state.hostPlatform = 'ChatGPT';
+      state.hostPlatform = 'Any AI';
+      state.hostCustomModel = '';
       state.modeId = fx.modeId;
       state.practiceFixtureId = fx.id;
       state.isPractice = true;
@@ -207,7 +218,7 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
 
       const sealed = await sealPlayableChallenge({
         hostAlias: state.hostAlias,
-        hostPlatform: state.hostPlatform,
+        hostPlatform: resolveModelName(state.hostPlatform, state.hostCustomModel),
         modeId: state.modeId,
         roundTitle: state.roundTitle,
         secretText: state.secretText,
@@ -262,6 +273,7 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
   function renderSetTab() {
     const meter = measureClueLeakage(state.secretText, state.maskedClue);
     const sealed = state.sealedResult;
+    const hostModel = resolveModelName(state.hostPlatform, state.hostCustomModel);
     const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
     return `
       <div class="arena-grid">
@@ -277,12 +289,18 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
               <input id="arena-host-alias" type="text" value="${esc(state.hostAlias)}" placeholder="e.g. Player A">
             </label>
             <label class="arena-field">
-              <span>Platform You Used to Mask (Optional)</span>
+              <span>Model / Solver Used to Mask</span>
               <select id="arena-host-platform">
                 ${PLATFORM_OPTIONS.map((p) => `<option value="${esc(p)}" ${state.hostPlatform === p ? 'selected' : ''}>${esc(p)}</option>`).join('')}
               </select>
             </label>
           </div>
+          ${state.hostPlatform === 'Custom Model…' ? `
+            <label class="arena-field">
+              <span>Custom Model Name</span>
+              <input id="arena-host-custom-model" type="text" value="${esc(state.hostCustomModel)}" placeholder="e.g. Claude Opus 4, GPT-5, DeepSeek-R1, Qwen3">
+            </label>
+          ` : ''}
 
           <div class="arena-field">
             <span>Choose Challenge Mode</span>
@@ -326,11 +344,11 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
         <div class="arena-panel">
           <div class="arena-step-head">
             <span class="arena-step-num">STEP 2</span>
-            <h3>Mask It (ChatGPT or Local)</h3>
+            <h3 id="arena-mask-heading">Mask It (${esc(hostModel)} or Local)</h3>
           </div>
 
           <div class="arena-action-bar">
-            <button type="button" id="btn-copy-mask-prompt" class="arena-btn arena-btn-secondary">Copy Masking Prompt for ChatGPT</button>
+            <button type="button" id="btn-copy-mask-prompt" class="arena-btn arena-btn-secondary">Copy Masking Prompt for ${esc(hostModel)}</button>
             <div class="arena-inline-group">
               <select id="arena-local-grade" aria-label="Local masking strength">
                 <option value="1" ${state.localMaskGrade === 1 ? 'selected' : ''}>G1 · Light Cadence</option>
@@ -347,7 +365,7 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
               <span>Masked Clue (What Challengers Actually See)</span>
               <button type="button" id="btn-paste-clue" class="arena-mini-btn">Paste Clue</button>
             </div>
-            <textarea id="arena-masked-clue" rows="5" placeholder="Paste your ChatGPT-masked rewrite here, or tap Auto-Mask Locally above...">${esc(state.maskedClue)}</textarea>
+            <textarea id="arena-masked-clue" rows="5" placeholder="Paste your ${esc(hostModel)}-masked rewrite here, or tap Auto-Mask Locally above...">${esc(state.maskedClue)}</textarea>
           </div>
 
           <div id="arena-leakage-meter">${renderLeakageMeterMarkup(meter)}</div>
@@ -407,8 +425,9 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
   function renderCrackTab() {
     const insp = state.inspectedChallenge;
     const validCard = insp?.valid ? insp.challengeBundle : null;
+    const challengerModel = resolveModelName(state.challengerPlatform, state.challengerCustomModel);
     const promptText = validCard
-      ? buildChallengerPrompt({ challengeCard: validCard, challengerPlatform: state.challengerPlatform })
+      ? buildChallengerPrompt({ challengeCard: validCard, challengerPlatform: challengerModel })
       : '';
     const locked = state.lockedGuessResult;
     const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
@@ -455,10 +474,10 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
               <blockquote class="arena-clue-quote">${esc(insp.maskedClue)}</blockquote>
 
               <div class="arena-action-bar">
-                <button type="button" id="btn-copy-ai-prompt" class="arena-btn arena-btn-accent">Copy Prompt for ${esc(state.challengerPlatform)}</button>
+                <button type="button" id="btn-copy-ai-prompt" class="arena-btn arena-btn-accent">Copy Prompt for ${esc(challengerModel)}</button>
                 <button type="button" id="btn-toggle-prompt-preview" class="arena-btn">${state.showAiPromptPreview ? 'Hide Prompt' : 'Preview Prompt'}</button>
               </div>
-              ${state.showAiPromptPreview ? `<pre class="arena-prompt-pre">${esc(promptText)}</pre>` : ''}
+              ${state.showAiPromptPreview ? `<pre class="arena-prompt-pre" id="arena-prompt-pre">${esc(promptText)}</pre>` : ''}
             </div>
           ` : ''}
         </div>
@@ -481,13 +500,19 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
               </select>
             </label>
           </div>
+          ${state.challengerPlatform === 'Custom Model…' ? `
+            <label class="arena-field">
+              <span>Custom Model Name</span>
+              <input id="arena-challenger-custom-model" type="text" value="${esc(state.challengerCustomModel)}" placeholder="e.g. Claude Sonnet 4, Gemini 2.5, Llama 4, Qwen3">
+            </label>
+          ` : ''}
 
           <div class="arena-field">
             <div class="arena-field-head">
               <span>Blind Guess / What Your AI Deduced (Echoes Score 0)</span>
               <button type="button" id="btn-paste-guess" class="arena-mini-btn">Paste Reply</button>
             </div>
-            <textarea id="arena-guess-text" rows="5" placeholder="Paste your ChatGPT reconstruction here (or write your own deduction)...">${esc(state.guessText)}</textarea>
+            <textarea id="arena-guess-text" rows="5" placeholder="Paste your ${esc(challengerModel)} reconstruction here (or write your own deduction)...">${esc(state.guessText)}</textarea>
           </div>
 
           <label class="arena-field">
@@ -714,7 +739,7 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
     rootEl.innerHTML = `
       <div class="arena-hero ${isCompactHero ? 'is-compact' : ''}">
         <div class="arena-hero-copy">
-          <h2>Can their ChatGPT crack what yours hid — without getting tricked by echoes?</h2>
+          <h2>Can their AI crack what yours hid — without getting tricked by echoes?</h2>
           ${isCompactHero ? '' : '<p>Seal a secret locally in your browser, send the spoiler-free Challenge Code, prompt any AI blind, then crack the seal and see who inferred hidden truth vs. echoed or hallucinated.</p>'}
         </div>
         <div class="arena-hero-actions">
@@ -761,7 +786,20 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
 
     if (state.activeTab === 'set') {
       rootEl.querySelector('#arena-host-alias')?.addEventListener('input', (e) => { state.hostAlias = e.target.value; });
-      rootEl.querySelector('#arena-host-platform')?.addEventListener('change', (e) => { state.hostPlatform = e.target.value; });
+      rootEl.querySelector('#arena-host-platform')?.addEventListener('change', (e) => {
+        state.hostPlatform = e.target.value;
+        render();
+      });
+      rootEl.querySelector('#arena-host-custom-model')?.addEventListener('input', (e) => {
+        state.hostCustomModel = e.target.value;
+        const m = resolveModelName(state.hostPlatform, state.hostCustomModel);
+        const h3 = rootEl.querySelector('#arena-mask-heading');
+        if (h3) h3.textContent = `Mask It (${m} or Local)`;
+        const btn = rootEl.querySelector('#btn-copy-mask-prompt');
+        if (btn) btn.textContent = `Copy Masking Prompt for ${m}`;
+        const ta = rootEl.querySelector('#arena-masked-clue');
+        if (ta) ta.placeholder = `Paste your ${m}-masked rewrite here, or tap Auto-Mask Locally above...`;
+      });
       rootEl.querySelector('#arena-round-title')?.addEventListener('input', (e) => { state.roundTitle = e.target.value; });
       rootEl.querySelector('#arena-key-facts')?.addEventListener('input', (e) => { state.keyFactsText = e.target.value; });
       rootEl.querySelector('#arena-local-grade')?.addEventListener('change', (e) => { state.localMaskGrade = Number(e.target.value); });
@@ -825,7 +863,7 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
           modeId: state.modeId,
           secretText: state.secretText,
           roundTitle: state.roundTitle,
-          hostPlatform: state.hostPlatform,
+          hostPlatform: resolveModelName(state.hostPlatform, state.hostCustomModel),
         });
         await copyWithFeedback(e.currentTarget, p);
       });
@@ -850,7 +888,7 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
         try {
           const sealed = await sealPlayableChallenge({
             hostAlias: state.hostAlias,
-            hostPlatform: state.hostPlatform,
+            hostPlatform: resolveModelName(state.hostPlatform, state.hostCustomModel),
             modeId: state.modeId,
             roundTitle: state.roundTitle,
             secretText: state.secretText,
@@ -923,8 +961,22 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
       rootEl.querySelector('#arena-challenger-alias')?.addEventListener('input', (e) => { state.challengerAlias = e.target.value; });
       rootEl.querySelector('#arena-challenger-platform')?.addEventListener('change', (e) => {
         state.challengerPlatform = e.target.value;
+        render();
+      });
+      rootEl.querySelector('#arena-challenger-custom-model')?.addEventListener('input', (e) => {
+        state.challengerCustomModel = e.target.value;
+        const m = resolveModelName(state.challengerPlatform, state.challengerCustomModel);
         const copyBtn = rootEl.querySelector('#btn-copy-ai-prompt');
-        if (copyBtn) copyBtn.textContent = `Copy Prompt for ${state.challengerPlatform}`;
+        if (copyBtn) copyBtn.textContent = `Copy Prompt for ${m}`;
+        const guessTa = rootEl.querySelector('#arena-guess-text');
+        if (guessTa) guessTa.placeholder = `Paste your ${m} reconstruction here (or write your own deduction)...`;
+        const pre = rootEl.querySelector('#arena-prompt-pre');
+        if (pre && state.inspectedChallenge?.valid) {
+          pre.textContent = buildChallengerPrompt({
+            challengeCard: state.inspectedChallenge.challengeBundle,
+            challengerPlatform: m,
+          });
+        }
       });
       rootEl.querySelector('#arena-guess-text')?.addEventListener('input', (e) => { state.guessText = e.target.value; });
       rootEl.querySelector('#btn-paste-guess')?.addEventListener('click', (e) => {
@@ -957,7 +1009,7 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
         if (!state.inspectedChallenge?.valid) return;
         const prompt = buildChallengerPrompt({
           challengeCard: state.inspectedChallenge.challengeBundle,
-          challengerPlatform: state.challengerPlatform,
+          challengerPlatform: resolveModelName(state.challengerPlatform, state.challengerCustomModel),
         });
         copyWithFeedback(e.currentTarget, prompt);
       });
@@ -975,7 +1027,7 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
           const locked = await lockChallengerGuess({
             challengeInput: state.crackChallengeInput,
             challengerAlias: state.challengerAlias,
-            challengerPlatform: state.challengerPlatform,
+            challengerPlatform: resolveModelName(state.challengerPlatform, state.challengerCustomModel),
             guessText: state.guessText,
             abstentionsText: state.abstentionsText,
             reasoningText: state.reasoningText,

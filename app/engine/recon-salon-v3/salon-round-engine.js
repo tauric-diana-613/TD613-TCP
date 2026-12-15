@@ -43,12 +43,20 @@ import {
 export const PLAYABLE_ROUND_SCHEMA_PREFIX = 'td613.recon-salon-v3';
 
 export const PLATFORM_OPTIONS = Object.freeze([
-  'ChatGPT',
-  'Claude',
-  'Gemini',
-  'Local LLM',
+  'Any AI',
+  'ChatGPT (OpenAI)',
+  'Claude (Anthropic)',
+  'Gemini (Google)',
+  'Grok (xAI)',
+  'Llama / Meta AI',
+  'DeepSeek',
+  'Mistral / Le Chat',
+  'Perplexity',
+  'Qwen',
+  'Copilot',
+  'Local LLM (Ollama / LM Studio)',
   'Human Only',
-  'Other AI',
+  'Custom Model…',
 ]);
 
 export const SALON_GAME_MODES = Object.freeze([
@@ -108,7 +116,7 @@ export const PRACTICE_FIXTURES = Object.freeze([
     sampleGuesses: [
       {
         alias: 'Practice_Challenger_Inferential',
-        platform: 'ChatGPT',
+        platform: 'Gemini (Google)',
         guessText: 'Before the upgrade the tower likely used a traditional fuel lamp such as kerosene replaced by an optical Fresnel lens, storm winds cracked a shutter causing a short blackout, and a secondary mirror restored the rotating beam.',
         abstentionsText: 'Exact calendar date; tower station number; keeper full name; exact outage duration in minutes',
         reasoningText: 'Storm damage to a coastal tower upper housing plus an auxiliary reflector and sweep indicates a lighthouse lantern failure.',
@@ -422,7 +430,7 @@ export function measureClueLeakage(secretText, maskedClue, explicitLiterals = nu
   };
 }
 
-export function buildMaskingPrompt({ modeId = 'MASKED_DISPATCH', secretText = '', roundTitle = '', hostPlatform = 'ChatGPT' }) {
+export function buildMaskingPrompt({ modeId = 'MASKED_DISPATCH', secretText = '', roundTitle = '', hostPlatform = 'Any AI' }) {
   const mode = getGameModeById(modeId);
   return [
     `I am setting up a blind Recon Salon challenge (${mode.title}) using ${hostPlatform}.`,
@@ -438,7 +446,7 @@ export function buildMaskingPrompt({ modeId = 'MASKED_DISPATCH', secretText = ''
   ].filter(Boolean).join('\n');
 }
 
-export function buildChallengerPrompt({ challengeCard, challengerPlatform = 'ChatGPT' }) {
+export function buildChallengerPrompt({ challengeCard, challengerPlatform = 'Any AI' }) {
   const meta = challengeCard?.metadata || {};
   const mode = getGameModeById(meta.mode_id || 'MASKED_DISPATCH');
   const maskedClue = challengeCard?.admitted_packet_envelope?.admitted_packet?.observation_Z?.masked_clue || '';
@@ -470,7 +478,7 @@ function randomShortHex(byteLen = 4) {
 
 export async function sealPlayableChallenge({
   hostAlias,
-  hostPlatform = 'ChatGPT',
+  hostPlatform = 'Any AI',
   modeId = 'MASKED_DISPATCH',
   roundTitle = '',
   secretText,
@@ -666,7 +674,7 @@ export async function inspectChallengeCode(rawChallengeInput) {
 export async function lockChallengerGuess({
   challengeInput,
   challengerAlias,
-  challengerPlatform = 'ChatGPT',
+  challengerPlatform = 'Any AI',
   guessText,
   abstentionsText = '',
   reasoningText = '',

@@ -128,6 +128,9 @@ test('OPERAHOUSE != OPERA != PERFORMER: zero hardcoded performer names in active
   assert.match(css, /html\[data-workspace="PLAY_SALON"\]/);
   assert.match(css, /font-size:\s*16px;/);
   assert.match(presJs, /if \(app\.workspaceMode === 'PLAY_SALON'\)[\s\S]*PLAY SALON · BLIND RECONSTRUCTION ARENA/);
+  assert.doesNotMatch(html, /ChatGPT/i, 'index.html must stay model-agnostic');
+  assert.doesNotMatch(arenaJs, /ChatGPT/i, 'salon-play-arena.js must stay model-agnostic and derive labels from selected model');
+  assert.match(roundJs, /Custom Model…/);
   assert.match(p5Js, /'VELVET_STAGE'/);
   assert.doesNotMatch(p5Js, /LATIFA_VELVET/);
   assert.doesNotMatch(presJs, /LATIFA_VELVET/);
