@@ -102,12 +102,43 @@ test('Recon Salon V3 five-plane overlay preserves V2.1 archive toggle and P-044 
   }
 
   assert.match(presJs, /salon-v3-instruments\.js/);
+  assert.match(presJs, /salon-play-arena\.js/);
   assert.match(presJs, /switchWorkspaceMode/);
   assert.match(presJs, /switchV3Plane/);
   assert.match(v3Ui, /\.\.\/\.\.\/engine\/recon-salon-v3\/index\.js/);
   assert.match(v3Ui, /runP044RegisterInvarianceAssay/);
   // P-044 purity: presentation UI controller must never compute using DOM register strings as scientific input
   assert.doesNotMatch(presJs, /computePlane\([^)]*registerIdx/);
+});
+
+test('OPERAHOUSE != OPERA != PERFORMER: zero hardcoded performer names in active Recon Salon UI & round engine', () => {
+  const html = fs.readFileSync(path.join(salonDir, 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(salonDir, 'styles.css'), 'utf8');
+  const presJs = fs.readFileSync(path.join(salonDir, 'recon-salon-presentation.js'), 'utf8');
+  const arenaJs = fs.readFileSync(path.join(salonDir, 'salon-play-arena.js'), 'utf8');
+  const v3Ui = fs.readFileSync(path.join(salonDir, 'salon-v3-instruments.js'), 'utf8');
+  const chambJs = fs.readFileSync(path.join(salonDir, 'salon-chambers-canvas.js'), 'utf8');
+  const roundJs = fs.readFileSync(path.join(root, 'app', 'engine', 'recon-salon-v3', 'salon-round-engine.js'), 'utf8');
+  const p5Js = fs.readFileSync(path.join(root, 'app', 'engine', 'recon-salon-v3', 'plane5-exchange-p044.js'), 'utf8');
+
+  assert.match(html, /id="play-arena"/);
+  assert.match(html, /id="workspace-switcher"/);
+  assert.match(p5Js, /'VELVET_STAGE'/);
+  assert.doesNotMatch(p5Js, /LATIFA_VELVET/);
+  assert.doesNotMatch(presJs, /LATIFA_VELVET/);
+
+  const forbiddenAll = /\b(Tawanna|Atilla|O'Malley|Latifa|Carbon)\b/i;
+  for (const [label, src] of [
+    ['index.html', html],
+    ['styles.css', css],
+    ['salon-play-arena.js', arenaJs],
+    ['salon-v3-instruments.js', v3Ui],
+    ['salon-chambers-canvas.js', chambJs],
+    ['salon-round-engine.js', roundJs],
+  ]) {
+    assert.doesNotMatch(src, forbiddenAll, `Performer name leaked into ${label}`);
+  }
+  assert.doesNotMatch(presJs, /\b(Tawanna|Atilla|O'Malley|Carbon)\b/i, 'Performer name leaked into recon-salon-presentation.js');
 });
 
 test('vercel.json routes /wild-field/recon-salon cleanly while preserving deploymentEnabled=false', () => {

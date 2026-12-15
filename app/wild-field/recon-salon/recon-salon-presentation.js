@@ -4,7 +4,7 @@
  * Passed through The Same Floor Twice:
  *   - Living kinetic glyph typography (`Recon Salon`) responding to mathematical tension
  *   - Single coordinated rAF loop with instant Rest (𝄐) zero-motion freeze & hidden-tab pause
- *   - 3 bespoke Recon Salon registers (Nocturne · Latifa Velvet · Archival Parchment)
+ *   - 3 bespoke Recon Salon registers (Nocturne · Velvet Stage · Archival Parchment)
  *   - 100% live frozen engine bindings (`../../engine/reconstruction-lab/index.js`) with
  *     seamless bidirectional sync to frozen `../reconstruction-lab/lab-ui.js` controls
  *   - Zero mutations to frozen scientific apparatus; all qualification ceilings preserved
@@ -51,10 +51,11 @@ import { createSalonWebGLField } from './salon-webgl-field.js';
 import { createLatifaDancer, LATIFA_MOVEMENTS } from './salon-latifa-dancer.js';
 import { createChamberInstruments } from './salon-chambers-canvas.js';
 import { createV3InstrumentsController, V3_PLANE_META } from './salon-v3-instruments.js';
+import { createPlayArenaController } from './salon-play-arena.js';
 
 const REGISTERS = Object.freeze([
   { id: 'SALON_NOCTURNE', label: '◈ Nocturne', index: 0 },
-  { id: 'LATIFA_VELVET', label: '✦ Latifa Velvet', index: 1 },
+  { id: 'VELVET_STAGE', label: '✦ Velvet Stage', index: 1 },
   { id: 'ARCHIVAL_PARCHMENT', label: '▤ Parchment', index: 2 },
 ]);
 
@@ -78,7 +79,7 @@ const PALETTES = Object.freeze({
     cinnabarSoft: 'rgba(242, 100, 125, 0.38)',
     echo: '#9bb0c9',
   },
-  LATIFA_VELVET: {
+  VELVET_STAGE: {
     ink: '#fdf5ff',
     inkSoft: 'rgba(235, 212, 245, 0.80)',
     surface: 'rgba(18, 9, 32, 0.85)',
@@ -133,11 +134,11 @@ const CHAMBERS = Object.freeze([
     id: 'open-v21',
     index: 1,
     roman: 'II',
-    eyebrow: "II · LATIFA'S FLOOR & OPEN-CANDIDATE Ψ(X)",
-    heading: "Chamber II · Latifa's Inquiry Reserve, Open Ψ(X) & V2.1 Campaign",
-    kicker: 'ZERO CANDIDATE POOL · LATIFA RESERVE LIVE',
-    title: "Latifa's Floor & Open Ψ(X)",
-    desc: "Drag Latifa's wrists or crown to lead her; drag the floor to orbit 3D space; click any orbiting Ψ(X) satellite to inspect its derivation.",
+    eyebrow: 'II · INQUIRY FLOOR & OPEN-CANDIDATE Ψ(X)',
+    heading: 'Chamber II · Inquiry Reserve, Open Ψ(X) & V2.1 Campaign',
+    kicker: 'ZERO CANDIDATE POOL · INQUIRY RESERVE LIVE',
+    title: 'Inquiry Floor & Open Ψ(X)',
+    desc: 'Drag the glowing stage resonators or orbit 3D space; click any orbiting Ψ(X) satellite to inspect its derivation.',
   },
   {
     id: 'finite',
@@ -217,8 +218,8 @@ function bootReconSalon() {
   const openExperiments = buildOpenCandidateMatchedExperiments();
 
   const app = {
-    workspaceMode: 'V3_FIVE_PLANE',
-    chamberId: 'open-v21', // Opens directly on Chamber II: Latifa's Dance Floor & Open Ψ(X)!
+    workspaceMode: 'PLAY_SALON',
+    chamberId: 'open-v21', // Default V2.1 archive chamber: Inquiry Floor & Open Ψ(X)
     registerIdx: 0,
     isRest: prefersReduced,
     isComputingHeavy: false,
@@ -260,6 +261,30 @@ function bootReconSalon() {
   const glField = createSalonWebGLField(webglCanvas);
   const latifaDancer = createLatifaDancer();
   const chamberInstruments = createChamberInstruments();
+  const playArenaCtrl = createPlayArenaController({
+    onStatus: (msg) => setInspect(msg),
+    onOpenInLedgerVerifier: ({
+      archivedJson,
+      trustedPublicKeys,
+      groundTruthSaltHex,
+      parametersSaltHex,
+    }) => {
+      switchWorkspaceMode('V21_FROZEN_ARCHIVE');
+      switchChamber('salon');
+      const pktEl = document.getElementById('salon-packet-input');
+      const keysEl = document.getElementById('salon-trusted-keys');
+      const gtEl = document.getElementById('salon-gt-salt');
+      const prEl = document.getElementById('salon-params-salt');
+      const reqEl = document.getElementById('salon-require-archived');
+      if (pktEl) pktEl.value = archivedJson || '';
+      if (keysEl) keysEl.value = trustedPublicKeys ? JSON.stringify(trustedPublicKeys, null, 2) : '';
+      if (gtEl) gtEl.value = groundTruthSaltHex || '';
+      if (prEl) prEl.value = parametersSaltHex || '';
+      if (reqEl) reqEl.checked = true;
+      openLedgerDrawer(true);
+      verifyCurrentSalonPacketLive(true);
+    },
+  });
   const v3Ctrl = createV3InstrumentsController({
     getPalette,
     onStateChange: () => {
@@ -311,26 +336,51 @@ function bootReconSalon() {
   }
 
   function switchWorkspaceMode(mode) {
-    app.workspaceMode = mode === 'V21_FROZEN_ARCHIVE' ? 'V21_FROZEN_ARCHIVE' : 'V3_FIVE_PLANE';
+    const validModes = new Set(['PLAY_SALON', 'V3_FIVE_PLANE', 'V21_FROZEN_ARCHIVE']);
+    app.workspaceMode = validModes.has(mode) ? mode : 'PLAY_SALON';
+    const isPlay = app.workspaceMode === 'PLAY_SALON';
     const isV3 = app.workspaceMode === 'V3_FIVE_PLANE';
+    const isV21 = app.workspaceMode === 'V21_FROZEN_ARCHIVE';
     shell.setAttribute('data-workspace', app.workspaceMode);
 
+    const playArena = document.getElementById('play-arena');
     const v3Nav = document.getElementById('v3-plane-nav');
     const v21Nav = document.getElementById('v21-chamber-nav');
     const wb = document.getElementById('v3-workbench');
     const dock = document.getElementById('center-dock');
     const modeBtn = document.getElementById('btn-workspace-mode');
 
+    if (playArena) {
+      playArena.hidden = !isPlay;
+      if (isPlay) playArenaCtrl.mount(playArena);
+    }
     if (v3Nav) v3Nav.hidden = !isV3;
-    if (v21Nav) v21Nav.hidden = isV3;
+    if (v21Nav) v21Nav.hidden = !isV21;
     if (wb) wb.hidden = !isV3;
-    if (dock) dock.hidden = isV3;
+    if (dock) dock.hidden = !isV21;
+
+    document.querySelectorAll('#workspace-switcher .ws-btn').forEach((btn) => {
+      const active = btn.dataset.workspaceTarget === app.workspaceMode;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', String(active));
+    });
+
     if (modeBtn) {
-      modeBtn.setAttribute('aria-pressed', String(isV3));
-      modeBtn.textContent = isV3 ? 'V3 Five-Plane ⇄ V2.1' : 'V2.1 Archive ⇄ V3';
+      modeBtn.setAttribute('aria-pressed', String(!isPlay));
+      modeBtn.textContent = isPlay
+        ? 'Play Salon ⇄ Lab Bench'
+        : isV3
+          ? 'Lab Bench ⇄ V2.1'
+          : 'V2.1 Archive ⇄ Play';
     }
 
-    if (isV3) {
+    if (isPlay) {
+      const eyebrow = document.getElementById('hud-chamber-eyebrow');
+      const heading = document.getElementById('ledger-chamber-heading');
+      if (eyebrow) eyebrow.textContent = 'PLAY SALON · BLIND RECONSTRUCTION ARENA';
+      if (heading) heading.textContent = 'Play Salon & Verified Cryptographic Ledger';
+      renderOnce();
+    } else if (isV3) {
       setInspect('');
       switchV3Plane(v3Ctrl.state.activePlane || 'p1');
     } else {
@@ -403,6 +453,10 @@ function bootReconSalon() {
     });
 
     stageCtx.clearRect(0, 0, w, h);
+
+    if (app.workspaceMode === 'PLAY_SALON') {
+      return;
+    }
 
     if (isV3) {
       v3Ctrl.drawCanvas(stageCtx, w, h, app.time, app.isRest);
@@ -559,7 +613,7 @@ function bootReconSalon() {
       const ev = app.data.openEval;
       if (desc && mv) desc.textContent = mv.subtitle;
       stats = [
-        { label: 'Latifa Movement', val: mv.short, cls: 'is-accent' },
+        { label: 'Inquiry Movement', val: mv.short, cls: 'is-accent' },
         { label: 'Candidate Pool', val: 'FALSE (OPEN)', cls: 'is-primary' },
         {
           label: 'Inferential Rec.',
@@ -643,7 +697,7 @@ function bootReconSalon() {
       grpMov.className = 'dock-group';
       const lbl = document.createElement('span');
       lbl.className = 'dock-label';
-      lbl.textContent = 'Latifa Dance';
+      lbl.textContent = 'Inquiry Sequence';
       grpMov.appendChild(lbl);
 
       LATIFA_MOVEMENTS.forEach((mv, idx) => {
@@ -939,7 +993,7 @@ function bootReconSalon() {
   }
 
   function renderLatifaLedgerSummary(res) {
-    const box = document.getElementById('latifa-ledger-output');
+    const box = document.getElementById('inquiry-reserve-ledger-output');
     if (!box || !res) return;
     const i12 = res.inquiries.inquiries_1_and_2_anisotropic_and_relational;
     const i3 = res.inquiries.inquiry_3_cross_coordinate_interference;
@@ -947,7 +1001,7 @@ function bootReconSalon() {
     const i5 = res.inquiries.inquiry_5_lab_classification_stability;
     const i6 = res.inquiries.inquiry_6_cross_representation_generalization;
     box.innerHTML = `
-      <h3>Latifa's Optional Inquiry Reserve (6 Live Exploratory Assays)</h3>
+      <h3>Optional Inquiry Reserve (6 Live Exploratory Assays)</h3>
       <div class="notice">
         <strong>Status:</strong> <code>${esc(res.exploratory_status)}</code> |
         <strong>Anisotropy Observed:</strong> ${i12.anisotropic_susceptibility_observed} |
@@ -1027,17 +1081,17 @@ function bootReconSalon() {
 
   async function runSalonDemoLive(triggerLedgerButton) {
     setInspect('Generating WebCrypto ECDSA P-256 keys & sealing 7-state walkthrough (DEMO ONLY)...');
-    const tawanna = await createAuthenticatedParticipantIdentity('Tawanna');
-    const atilla = await createAuthenticatedParticipantIdentity('Atilla');
-    const omalley = await createAuthenticatedParticipantIdentity("O'Malley");
+    const setter = await createAuthenticatedParticipantIdentity('Practice_Setter');
+    const gatekeeper = await createAuthenticatedParticipantIdentity('Practice_Gatekeeper');
+    const challengerA = await createAuthenticatedParticipantIdentity('Practice_Challenger_A');
     const src = DEFAULT_CALIBRATION_CORPUS[0];
     const pool = DEFAULT_CALIBRATION_CORPUS.map((p) => ({ id: p.id, text: p.text }));
 
     const draft = createSalonChallengeDraft({
       challengeId: 'SALON-SPATIAL-DEMO-01',
       estate: EXPERIMENTAL_ESTATES.DEMO_SYNTHETIC_WALKTHROUGH,
-      authorCollaborator: 'Tawanna',
-      custodianCollaborator: 'Tawanna',
+      authorCollaborator: 'Practice_Setter',
+      custodianCollaborator: 'Practice_Setter',
       targetProperty: 'input_content',
       methodologyNotes: 'DEMO ONLY: synthetic browser walkthrough (zero blind qualification credit).',
     });
@@ -1050,38 +1104,38 @@ function bootReconSalon() {
       groundTruthPayload: { source_id: src.id },
       experimentalParameters: { pool_size: pool.length },
       permittedEvidenceManifest: ['transformed_text_only'],
-      custodianPrivateKeyJwk: tawanna.privateKeyLocalOnly.private_key_jwk,
+      custodianPrivateKeyJwk: setter.privateKeyLocalOnly.private_key_jwk,
     });
     const admitted = await admitSalonObservation(committed, {
-      apertureController: 'Atilla',
+      apertureController: 'Practice_Gatekeeper',
       observationZ: {
         transformed_text: DEV_PERTURBATION_OPERATORS[1].apply(src.text, src.protectedLiterals),
       },
-      aperturePrivateKeyJwk: atilla.privateKeyLocalOnly.private_key_jwk,
+      aperturePrivateKeyJwk: gatekeeper.privateKeyLocalOnly.private_key_jwk,
     });
-    const recOMalley = await runHybridPhilologicalReconstructor({
+    const recA = await runHybridPhilologicalReconstructor({
       observedText: admitted.admitted_packet.observation_Z.transformed_text,
       candidatePool: pool,
       targetProperty: 'input_content',
     });
-    const recAtilla = await runNaiveStylometricBaselineSolver({
+    const recB = await runNaiveStylometricBaselineSolver({
       observedText: admitted.admitted_packet.observation_Z.transformed_text,
       candidatePool: pool,
       targetProperty: 'input_content',
     });
     let pkt = await commitSalonReconstruction(admitted, {
-      collaboratorId: "O'Malley",
+      collaboratorId: 'Practice_Challenger_A',
       methodologyDescriptor: 'hybrid-philological-anchor',
       apparatusRevision: RECONSTRUCTION_LAB_VERSION,
-      candidateReceipt: recOMalley,
-      operatorPrivateKeyJwk: omalley.privateKeyLocalOnly.private_key_jwk,
+      candidateReceipt: recA,
+      operatorPrivateKeyJwk: challengerA.privateKeyLocalOnly.private_key_jwk,
     });
     pkt = await commitSalonReconstruction(pkt, {
-      collaboratorId: 'Atilla',
+      collaboratorId: 'Practice_Gatekeeper',
       methodologyDescriptor: 'baseline-naive-stylometric',
       apparatusRevision: RECONSTRUCTION_LAB_VERSION,
-      candidateReceipt: recAtilla,
-      operatorPrivateKeyJwk: atilla.privateKeyLocalOnly.private_key_jwk,
+      candidateReceipt: recB,
+      operatorPrivateKeyJwk: gatekeeper.privateKeyLocalOnly.private_key_jwk,
     });
     const preElig = auditSalonBlindEligibility(pkt);
     const revealed = await revealSalonGroundTruth(pkt, {
@@ -1092,7 +1146,7 @@ function bootReconSalon() {
     });
     const postElig = auditSalonBlindEligibility(revealed);
     const scored = scoreSalonChallenge(revealed, {
-      evaluatorId: 'Tawanna',
+      evaluatorId: 'Practice_Setter',
       scorerFn: ({ groundTruth, submission }) => ({
         matched: submission.committed_receipt.candidate_reconstruction === groundTruth.source_id,
         recovery_mode: submission.committed_receipt.recovery_mode,
@@ -1104,9 +1158,9 @@ function bootReconSalon() {
       parametersSaltHex: parametersOpeningSecret.saltHex,
       requireArchived: true,
       trustedPublicKeys: {
-        Tawanna: tawanna.publicIdentity.public_key_jwk,
-        Atilla: atilla.publicIdentity.public_key_jwk,
-        "O'Malley": omalley.publicIdentity.public_key_jwk,
+        Practice_Setter: setter.publicIdentity.public_key_jwk,
+        Practice_Gatekeeper: gatekeeper.publicIdentity.public_key_jwk,
+        Practice_Challenger_A: challengerA.publicIdentity.public_key_jwk,
       },
     });
     app.data.salonDemo = { archived, integrity, preElig, postElig };
@@ -1142,11 +1196,10 @@ function bootReconSalon() {
     renderOnce();
   }
 
-  // =========================================================================
-  // STAGE POINTER INTERACTION (Drag Latifa, Orbit 3D Ellipsoid, Click Nodes)
+  // STAGE POINTER INTERACTION (Drag Inquiry Resonators, Orbit 3D Ellipsoid, Click Nodes)
   // =========================================================================
   stageCanvas.addEventListener('pointerdown', (ev) => {
-    if (app.workspaceMode === 'V3_FIVE_PLANE') return;
+    if (app.workspaceMode !== 'V21_FROZEN_ARCHIVE') return;
     const rect = stageCanvas.getBoundingClientRect();
     const x = ev.clientX - rect.left;
     const y = ev.clientY - rect.top;
@@ -1163,7 +1216,7 @@ function bootReconSalon() {
         }
       } else if (hit?.kind === 'joint-grab') {
         stageCanvas.classList.add('is-dragging');
-        setInspect(`Leading Latifa via ${hit.jointId} resonator — release to spring gently back into choreography.`);
+        setInspect(`Leading stage via ${hit.jointId} resonator — release to spring gently back into motion.`);
       } else {
         stageCanvas.classList.add('is-dragging');
       }
@@ -1183,7 +1236,7 @@ function bootReconSalon() {
     const y = ev.clientY - rect.top;
     app.probeX = x / Math.max(1, rect.width);
     app.probeY = y / Math.max(1, rect.height);
-    if (app.workspaceMode === 'V3_FIVE_PLANE') return;
+    if (app.workspaceMode !== 'V21_FROZEN_ARCHIVE') return;
 
     let res = { dragging: false, hoverTarget: false };
     if (app.chamberId === 'open-v21') {
@@ -1209,17 +1262,26 @@ function bootReconSalon() {
   // =========================================================================
   document.querySelectorAll('.constellation-nav .tab-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
-      if (app.workspaceMode === 'V3_FIVE_PLANE') switchWorkspaceMode('V21_FROZEN_ARCHIVE');
+      if (app.workspaceMode !== 'V21_FROZEN_ARCHIVE') switchWorkspaceMode('V21_FROZEN_ARCHIVE');
       switchChamber(btn.dataset.tab);
     });
   });
 
   document.querySelectorAll('#v3-plane-nav .tab-btn').forEach((btn) => {
-    btn.addEventListener('click', () => switchV3Plane(btn.dataset.plane));
+    btn.addEventListener('click', () => {
+      if (app.workspaceMode !== 'V3_FIVE_PLANE') switchWorkspaceMode('V3_FIVE_PLANE');
+      switchV3Plane(btn.dataset.plane);
+    });
+  });
+
+  document.querySelectorAll('#workspace-switcher .ws-btn').forEach((btn) => {
+    btn.addEventListener('click', () => switchWorkspaceMode(btn.dataset.workspaceTarget));
   });
 
   document.getElementById('btn-workspace-mode')?.addEventListener('click', () => {
-    switchWorkspaceMode(app.workspaceMode === 'V3_FIVE_PLANE' ? 'V21_FROZEN_ARCHIVE' : 'V3_FIVE_PLANE');
+    const order = ['PLAY_SALON', 'V3_FIVE_PLANE', 'V21_FROZEN_ARCHIVE'];
+    const next = order[(order.indexOf(app.workspaceMode) + 1) % order.length];
+    switchWorkspaceMode(next);
   });
 
   document.getElementById('btn-register-jewel')?.addEventListener('click', () => applyRegister(app.registerIdx + 1));
@@ -1316,7 +1378,11 @@ function bootReconSalon() {
       closeAllModals();
       openLedgerDrawer(false);
     } else if (ev.key >= '1' && ev.key <= '7') {
-      if (app.workspaceMode === 'V3_FIVE_PLANE') {
+      if (app.workspaceMode === 'PLAY_SALON') {
+        const idx = parseInt(ev.key, 10) - 1;
+        const tabIds = ['set', 'crack', 'reveal'];
+        if (tabIds[idx]) playArenaCtrl.setTab(tabIds[idx]);
+      } else if (app.workspaceMode === 'V3_FIVE_PLANE') {
         const idx = parseInt(ev.key, 10) - 1;
         const plane = V3_PLANE_META[idx];
         if (plane) switchV3Plane(plane.id);
@@ -1325,7 +1391,9 @@ function bootReconSalon() {
         if (ch) switchChamber(ch.id);
       }
     } else if (ev.key === 'v' || ev.key === 'V') {
-      switchWorkspaceMode(app.workspaceMode === 'V3_FIVE_PLANE' ? 'V21_FROZEN_ARCHIVE' : 'V3_FIVE_PLANE');
+      const order = ['PLAY_SALON', 'V3_FIVE_PLANE', 'V21_FROZEN_ARCHIVE'];
+      const next = order[(order.indexOf(app.workspaceMode) + 1) % order.length];
+      switchWorkspaceMode(next);
     } else if (ev.key === 'r' || ev.key === 'R') {
       applyRest(!app.isRest);
     } else if (ev.key === 'g' || ev.key === 'G') {
@@ -1358,11 +1426,11 @@ function bootReconSalon() {
   refreshHushMeasurement(V21_GRADED_PERTURBATION_LADDER[app.hushGradeIdx].id, false);
 
   switchChamber('open-v21');
-  switchWorkspaceMode('V3_FIVE_PLANE');
+  switchWorkspaceMode('PLAY_SALON');
   resizeCanvases();
   ensureLoop();
 
-  // Async frozen computations (fast < 0.5s: Latifa Inquiry Reserve + Open-Candidate Ψ(X) EXP-01)
+  // Async frozen computations (fast < 0.5s: Inquiry Reserve + Open-Candidate Ψ(X) EXP-01)
   Promise.all([
     refreshLatifaReserve(),
     refreshOpenCandidateExperiment(app.selectedOpenExpId, false),

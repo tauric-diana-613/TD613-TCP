@@ -13,3 +13,4 @@ export * from './plane3-blind-tomography.js';
 export * from './plane4-custody-cells.js';
 export * from './plane5-exchange-p044.js';
 export * from './compositions.js';
+export * from './salon-round-engine.js';

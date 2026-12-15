@@ -6,7 +6,7 @@
  *   5A. Repeated-observation & multi-channel (body, byte-length, timing, cross-round state)
  *       ingress noninterference harness (CR-8; explicitly NOT a production security proof)
  *   5B. Authoritative P-044 Metamorphic Kernel & Authority Invariance Assay across
- *       eligible presentation registers (Nocturne, Latifa Velvet, Archival Parchment),
+ *       eligible presentation registers (Nocturne, Velvet Stage, Archival Parchment),
  *       including positive relational-ambiance control and deliberate mutation rejection (RCA-01)
  */
 
@@ -203,7 +203,7 @@ export async function runIngressNoninterferenceSuite({
 
 export const ELIGIBLE_PRESENTATION_REGISTERS = Object.freeze([
   'SALON_NOCTURNE',
-  'LATIFA_VELVET',
+  'VELVET_STAGE',
   'ARCHIVAL_PARCHMENT',
 ]);
 

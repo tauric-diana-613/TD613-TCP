@@ -1062,12 +1062,12 @@ function renderPhilologyLoomRupture(ctx, { width, height, palette, time, isRest,
    CHAMBER VII · RECIPROCAL SALON — 7-STATION CRYPTOGRAPHIC CUSTODY ASTROLABE
    ========================================================================== */
 const SALON_STATIONS = [
-  { id: 'DRAFT', label: '1 · DRAFT', actor: 'Tawanna', detail: 'Challenge drafted under declared estate (DEMO_SYNTHETIC_WALKTHROUGH or FRESH_COLLABORATOR).' },
-  { id: 'COMMITTED', label: '2 · COMMITTED', actor: 'Tawanna', detail: 'Salted SHA-256 ground-truth & parameters sealed; ECDSA P-256 custodian signature recorded.' },
-  { id: 'ADMITTED', label: '3 · ADMITTED', actor: 'Atilla', detail: 'Aperture controller admits bounded observation Z and signs admission receipt.' },
-  { id: 'RECONSTRUCTION_COMMITTED', label: '4 · SUBMISSIONS', actor: "O'Malley & Atilla", detail: 'Operators submit signed candidate reconstructions prior to reveal (blind eligible: TRUE).' },
+  { id: 'DRAFT', label: '1 · DRAFT', actor: 'Setter', detail: 'Challenge drafted under declared estate (DEMO_SYNTHETIC_WALKTHROUGH or FRESH_COLLABORATOR).' },
+  { id: 'COMMITTED', label: '2 · COMMITTED', actor: 'Custodian', detail: 'Salted SHA-256 ground-truth & parameters sealed; ECDSA P-256 custodian signature recorded.' },
+  { id: 'ADMITTED', label: '3 · ADMITTED', actor: 'Gatekeeper', detail: 'Aperture controller admits bounded observation Z and signs admission receipt.' },
+  { id: 'RECONSTRUCTION_COMMITTED', label: '4 · SUBMISSIONS', actor: 'Challengers', detail: 'Challengers submit signed candidate reconstructions prior to reveal (blind eligible: TRUE).' },
   { id: 'REVEALED', label: '5 · REVEALED', actor: 'SEAL BREAK', detail: 'Opening salts verified against commitments; blind evidence permanently exhausted (TRUE → FALSE).' },
-  { id: 'SCORED', label: '6 · SCORED', actor: 'Tawanna', detail: 'Non-ranking methodological scoring applied against verified ground truth.' },
+  { id: 'SCORED', label: '6 · SCORED', actor: 'Referee', detail: 'Non-ranking methodological scoring applied against verified ground truth.' },
   { id: 'ARCHIVED', label: '7 · ARCHIVED', actor: 'IMMUTABLE', detail: 'Terminal custody packet ready for independent fail-closed external verification.' },
 ];
 

@@ -4,7 +4,7 @@
  *
  * Strictly governed by P-044 Conditional Presentation Invariance:
  *   - All mathematical kernels and ReconIR digests depend solely on declared inputs (D, S)
- *   - Visual presentation registers (Nocturne / Latifa Velvet / Archival Parchment) affect
+ *   - Visual presentation registers (Nocturne / Velvet Stage / Archival Parchment) affect
  *     Canvas/CSS colors ONLY and never alter scientific outputs or authority state.
  *   - Rest (𝄐) pauses decorative animation without disabling interactive computation.
  */
@@ -306,7 +306,7 @@ export function createV3InstrumentsController({ getPalette, onStateChange }) {
           c1_canonical_sha256: c1.composition.digests.canonical_scientific_sha256,
           relational_mode: isRestricted ? 'RESTRICTED' : 'FULL_SYNTHETIC',
         };
-        if (state.p5P044MutateTest && presentationRegister === 'LATIFA_VELVET') {
+        if (state.p5P044MutateTest && presentationRegister === 'VELVET_STAGE') {
           kernelOutput.__deliberate_fault = 1;
         }
         return {
@@ -499,7 +499,7 @@ export function createV3InstrumentsController({ getPalette, onStateChange }) {
             <span>Stage-5 Custody Strategy</span>
             <select id="v3-p4-strat">
               <option value="DUAL_TRIGGER_U36" ${state.stage5Strategy === 'DUAL_TRIGGER_U36' ? 'selected' : ''}>Dual-Trigger SAC + U₃,₆ Corroboration</option>
-              <option value="SAC_PLUS_S3_FLIP" ${state.stage5Strategy === 'SAC_PLUS_S3_FLIP' ? 'selected' : ''}>Carbon SAC + Stage-3 Flip Only</option>
+              <option value="SAC_PLUS_S3_FLIP" ${state.stage5Strategy === 'SAC_PLUS_S3_FLIP' ? 'selected' : ''}>Pre-Committed Seal + Stage-3 Flip Only</option>
               <option value="PURE_ANON_AACP" ${state.stage5Strategy === 'PURE_ANON_AACP' ? 'selected' : ''}>Pure Anonymous AACP (No SAC)</option>
             </select>
           </label>

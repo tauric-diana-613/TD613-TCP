@@ -84,7 +84,7 @@ void main() {
     field = anisoWave(uv * 1.1, t * 0.45, 0.35) * 0.55 + rings * sectors * 0.38;
     ridge = smoothstep(0.52, 0.96, abs(sin(r * 9.0 - t * 0.35)) * (0.4 + 0.6 * sectors));
   } else if (u_chamber == 1) {
-    // II · Latifa's Dance Floor & Open Psi(X): luminous lemniscate & caustic silk
+    // II · Inquiry Floor & Open Psi(X): luminous lemniscate & caustic silk
     vec2 swirl = vec2(
       uv.x * cos(r * 0.45 - t * 0.22) - uv.y * sin(r * 0.45 - t * 0.22),
       uv.x * sin(r * 0.45 - t * 0.22) + uv.y * cos(r * 0.45 - t * 0.22)
@@ -134,7 +134,7 @@ void main() {
   vec3 accentCol;
 
   if (u_register == 1) {
-    // LATIFA_VELVET: Deep plum-indigo ballroom, electric aqua & coral-rose silk caustics
+    // VELVET_STAGE: Deep plum-indigo stage, electric aqua & coral-rose silk caustics
     baseCol    = vec3(0.036, 0.018, 0.072);
     midCol     = vec3(0.115, 0.048, 0.195);
     primaryCol = vec3(0.24, 0.94, 0.85);

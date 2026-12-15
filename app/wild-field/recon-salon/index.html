@@ -22,7 +22,7 @@
   <div class="salon-shell" id="salon-shell" data-register="SALON_NOCTURNE" data-rest="false">
     <!-- Layer 0: Full-Bleed WebGL2 Anisotropic Optical Field (with Canvas2D fallback) -->
     <canvas id="salon-webgl" class="stage-canvas" aria-hidden="true"></canvas>
-    <!-- Layer 1: Full-Bleed High-DPI Interactive Mathematical Stage & Latifa's Dance Floor -->
+    <!-- Layer 1: Full-Bleed High-DPI Interactive Mathematical Stage & Inquiry Floor -->
     <canvas id="salon-stage" class="stage-canvas" aria-label="Interactive Recon Salon spatial mathematical stage"></canvas>
     <div class="stage-vignette" aria-hidden="true"></div>
 
@@ -31,7 +31,7 @@
       <div class="hud-brand">
         <div class="brand-eyebrow">
           <span class="brand-eyebrow-sigil" aria-hidden="true"></span>
-          <span id="hud-chamber-eyebrow">II · LATIFA'S FLOOR &amp; OPEN-CANDIDATE Ψ(X)</span>
+          <span id="hud-chamber-eyebrow">PLAY SALON · BLIND RECONSTRUCTION ARENA</span>
         </div>
         <div class="brand-title-wrap" id="brand-title-wrap" aria-label="Recon Salon">
           <h1>Recon Salon</h1>
@@ -40,7 +40,13 @@
       </div>
 
       <div class="hud-right">
-        <nav class="v3-plane-nav" id="v3-plane-nav" role="tablist" aria-label="Five Recon Salon V3 Scientific Planes">
+        <nav class="workspace-switcher" id="workspace-switcher" role="tablist" aria-label="Recon Salon Workspace Modes">
+          <button type="button" class="ws-btn active" role="tab" aria-selected="true" data-workspace-target="PLAY_SALON" title="Play blind AI &amp; cryptographic reconstruction challenges">Play Salon</button>
+          <button type="button" class="ws-btn" role="tab" aria-selected="false" data-workspace-target="V3_FIVE_PLANE" title="Five-plane interactive mathematical laboratory">Lab Bench</button>
+          <button type="button" class="ws-btn" role="tab" aria-selected="false" data-workspace-target="V21_FROZEN_ARCHIVE" title="Frozen V2.1 seven-chamber apparatus archive">V2.1 Archive</button>
+        </nav>
+
+        <nav class="v3-plane-nav" id="v3-plane-nav" role="tablist" aria-label="Five Recon Salon V3 Scientific Planes" hidden>
           <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-plane="p1" title="Plane I · Lineage-First Acquisition &amp; c-Opt Sniper">
             <span>I</span><span class="tab-name">Acquisition</span>
           </button>
@@ -62,8 +68,8 @@
           <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="gates" title="I · Gates A–H &amp; Dual-Digest Observatory">
             <span>I</span><span class="tab-name">Gates A–H</span>
           </button>
-          <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="open-v21" title="II · Latifa's Floor &amp; Open-Candidate Ψ(X)">
-            <span>II</span><span class="tab-name">Latifa &amp; Ψ(X)</span>
+          <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="open-v21" title="II · Inquiry Floor &amp; Open-Candidate Ψ(X)">
+            <span>II</span><span class="tab-name">Inquiry &amp; Ψ(X)</span>
           </button>
           <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="finite" title="III · Finite Worlds &amp; S₃ Schedule–State Lag">
             <span>III</span><span class="tab-name">Finite &amp; S₃</span>
@@ -83,7 +89,7 @@
         </nav>
 
         <div class="whisper-actions">
-          <button type="button" id="btn-workspace-mode" class="whisper-btn whisper-facet" aria-pressed="true" title="Switch between V3 Five-Plane Instruments and V2.1 Frozen Archive (V)">V3 Five-Plane ⇄ V2.1</button>
+          <button type="button" id="btn-workspace-mode" class="whisper-btn whisper-facet" aria-pressed="false" title="Cycle Play Salon, Lab Bench &amp; V2.1 Archive (V)">Play Salon ⇄ Lab Bench</button>
           <button type="button" id="btn-register-jewel" class="register-jewel" title="Cycle visual register (G)">
             <span id="register-label">◈ Nocturne</span>
             <span class="register-pips" aria-hidden="true">
@@ -108,8 +114,8 @@
         <button type="button" id="btn-collapse-telemetry" class="telemetry-toggle" aria-expanded="true" title="Collapse or expand telemetry plaque">−</button>
       </div>
       <div class="telemetry-body">
-        <h2 class="telemetry-title" id="telemetry-title">Latifa's Floor &amp; Open Ψ(X)</h2>
-        <p class="telemetry-desc" id="telemetry-desc">Drag Latifa's wrists or crown to lead her; drag the floor to orbit 3D space; click any orbiting Ψ(X) coordinate to inspect its exact epistemic derivation.</p>
+        <h2 class="telemetry-title" id="telemetry-title">Inquiry Floor &amp; Open Ψ(X)</h2>
+        <p class="telemetry-desc" id="telemetry-desc">Drag the stage resonators or orbit 3D space; click any orbiting Ψ(X) coordinate to inspect its exact epistemic derivation.</p>
         <div class="telemetry-stats" id="telemetry-stats"></div>
         <div class="telemetry-inspect" id="telemetry-inspect" hidden></div>
       </div>
@@ -122,8 +128,11 @@
       WESTERN HORIZON: AT REST · <code>9d88e3c4</code>
     </button>
 
+    <!-- Operahouse Front Stage: Playable Blind Challenge Arena -->
+    <section class="play-arena" id="play-arena" aria-label="Playable Recon Salon Challenge Arena"></section>
+
     <!-- Interactive V3 Five-Plane Workbench Deck -->
-    <section class="v3-workbench" id="v3-workbench" aria-label="Recon Salon V3 Five-Plane Scientific Workbench"></section>
+    <section class="v3-workbench" id="v3-workbench" aria-label="Recon Salon V3 Five-Plane Scientific Workbench" hidden></section>
 
     <!-- Contextual Bottom-Center Spatial Command Dock (V2.1 Frozen Archive) -->
     <div class="center-dock" id="center-dock" role="toolbar" aria-label="Chamber spatial controls" hidden></div>
@@ -158,9 +167,9 @@
           </div>
         </section>
 
-        <!-- Chamber II: Open-Candidate Psi(X), V2.1 Campaign & Latifa Reserve -->
+        <!-- Chamber II: Open-Candidate Psi(X), V2.1 Campaign & Inquiry Reserve -->
         <section id="tab-open-v21" class="tab-panel active">
-          <h2>Chamber II · Open-Candidate Ψ(X), Latifa's Inquiry Reserve &amp; V2.1 Campaign</h2>
+          <h2>Chamber II · Open-Candidate Ψ(X), Inquiry Reserve &amp; V2.1 Campaign</h2>
           <p class="muted">Zero candidate-pool access: derives concealed properties strictly from admitted observation Z and authorized domain laws B, granting <code>0</code> inferential credit to directly observed echoes while preserving honest set-valued ambiguity and abstention.</p>
           <div class="controls">
             <select id="open-exp-select" aria-label="Select Open-Candidate Experiment"></select>
@@ -168,7 +177,7 @@
             <button type="button" id="btn-run-v21-campaign" class="btn-secondary">Run Full V2.1 Campaign (270 Custody Sessions)</button>
           </div>
           <div id="open-v21-output"></div>
-          <div id="latifa-ledger-output"></div>
+          <div id="inquiry-reserve-ledger-output"></div>
         </section>
 
         <!-- Chamber III: Finite Worlds & S3 Schedule-State Lag -->
@@ -245,7 +254,7 @@
               </div>
             </div>
             <label for="salon-trusted-keys">Trusted Collaborator Public Keys JWK Map (JSON, optional)</label>
-            <textarea id="salon-trusted-keys" rows="3" placeholder='{"Tawanna": {...}, "Atilla": {...}, "O&apos;Malley": {...}}'></textarea>
+            <textarea id="salon-trusted-keys" rows="3" placeholder='{"Setter_Handle": {...}, "Challenger_Handle": {...}}'></textarea>
             <div class="controls">
               <label class="checkbox-row">
                 <input type="checkbox" id="salon-require-archived" checked>
@@ -267,15 +276,15 @@
           <button type="button" class="facet-btn" data-close-modal="materials-modal">Close ✕</button>
         </div>
         <div class="sheet-body">
-          <p>Committed V2.1 participant SOP (<code>salon-packet/v1</code>) and reference records verbatim from frozen commit <code>9d88e3c4d98d3f3df3d718bf9c3325c5ebc4e0b0</code> (including Latifa's Section 12 V2.1 Answer; no separate v1.1-labeled file exists in the frozen commit).</p>
+          <p>Committed V2.1 historical archive records verbatim from frozen commit <code>9d88e3c4d98d3f3df3d718bf9c3325c5ebc4e0b0</code>.</p>
           <div class="materials-grid" id="materials-grid">
             <button type="button" class="material-card is-selected" data-material="SALON_PARTICIPANT_SOP_V2_1.md">
               <div class="material-card-top"><strong>Participant SOP</strong><span class="pill pill-pass">SOP</span></div>
-              <span class="muted">Cross-party L3 offline custody procedure for Tawanna, O'Malley &amp; Atilla.</span>
+              <span class="muted">Cross-party L3 offline custody procedure from frozen V2.1 commit 9d88e3c4.</span>
             </button>
             <button type="button" class="material-card" data-material="EVIDENCE_CAPSULE_V2_1.md">
-              <div class="material-card-top"><strong>Evidence Capsule</strong><span class="pill pill-warn">LATIFA §12</span></div>
-              <span class="muted">Bounded empirical claims, preserved failures &amp; direct answer to Latifa's V2.1 question.</span>
+              <div class="material-card-top"><strong>Evidence Capsule</strong><span class="pill pill-warn">ARCHIVE §12</span></div>
+              <span class="muted">Bounded empirical claims, preserved failures &amp; frozen V2.1 §12 reserve answers.</span>
             </button>
             <button type="button" class="material-card" data-material="ADR_REGISTER_V2_1.md">
               <div class="material-card-top"><strong>ADR Register</strong><span class="pill pill-neutral">ADR</span></div>
@@ -316,28 +325,30 @@
           <button type="button" class="facet-btn" data-close-modal="guide-modal">Close ✕</button>
         </div>
         <div class="sheet-body">
-          <h3>Consequence Before Ontology</h3>
-          <p>Every canvas instrument in Recon Salon is computed live in your browser by the <strong>unmodified frozen scientific engine</strong> (commit <code>9d88e3c4</code>). Nothing is pre-baked or fabricated: dragging a perturbation grade, stepping across S₃ schedules, orbiting the anisotropic SVD ellipsoid, or dancing with Latifa's 6 inquiries drives real mathematical evaluations.</p>
-
-          <h3>Taking Latifa Dancing (Chamber II)</h3>
+          <h3>How to Play Recon Salon (With ChatGPT or Any AI)</h3>
+          <p>Recon Salon turns blind information reconstruction into a verifiable game. One player hides facts, rules, or relationships behind a cryptographically sealed clue; challengers test their own private AI (or human intuition) blind; then everyone cracks the seal together.</p>
           <ul>
-            <li><strong>Lead by hand:</strong> Grab Latifa's glowing diamond wrist or crown resonators directly on the floor to move her; drag anywhere else on the stage to orbit the 3D dance floor.</li>
-            <li><strong>Six Live Inquiries:</strong> Switch movements <code>I1..I6</code> on the bottom dock to witness her choreography respond directly to <code>runLatifaInquiryReserveSuite()</code> (G0→G6 anisotropic crossover, 24-permutation ACH zero-drift vs recency drift, 3-epoch lab stability keeping Aperture <code>HELD</code>, and honest anchor-free abstention).</li>
-            <li><strong>Inspect Ψ(X) Satellites:</strong> Click any orbiting coordinate around Latifa — diamonds are <em>Inferentially Recovered</em>, silver <code>0</code> rings are <em>Directly Observed (0 credit)</em>, braided iris orbits are <em>Set-Valued Ambiguous</em>, and dashed cinnabar reticles are honest <em>Non-Identifiable / Unresolved</em> voids.</li>
+            <li><strong>1 · Set a Challenge:</strong> Enter any player handle, pick one of four modes (<em>Masked Dispatch</em>, <em>Hidden Constraint</em>, <em>Relational Web</em>, <em>Voice vs. Substance</em>), paste or write your secret, rewrite it yourself or with ChatGPT/local masking, and seal it. Send only the <strong>Shareable Challenge Code</strong> (<code>RECON-CHALLENGE-v1:...</code>) to your challengers and keep the <strong>Host Unlock Key</strong> private.</li>
+            <li><strong>2 · Crack a Challenge:</strong> Paste the Challenge Code, verify its ECDSA P-256 signature, click <strong>Copy Prompt for ChatGPT</strong> to ask your private AI blind, then sign &amp; lock your guess (plus any <strong>Honest Abstentions</strong>) into a <strong>Guess Receipt</strong> (<code>RECON-GUESS-v1:...</code>) to send back to the Host.</li>
+            <li><strong>3 · Reveal &amp; Scoreboard:</strong> Stage one or more Guess Receipts plus the Host Unlock Key and crack the seal. Repeating words already in the clue gets <strong>0 echo credit</strong>; deducing hidden facts earns recovery credit; guessing unsupported specifics triggers an <strong>Overclaim Alert</strong>; and honest abstentions earn <strong>Clean Restraint</strong>.</li>
           </ul>
+
+          <h3>Backstage Lab Bench &amp; V2.1 Archive</h3>
+          <p>Switch to <strong>Lab Bench</strong> for interactive mathematical instruments across all five Recon Salon V3 planes, or <strong>V2.1 Archive</strong> for the unmodified frozen seven-chamber laboratory (<code>9d88e3c4</code>). Nothing leaves your browser without you copying or downloading it.</p>
 
           <h3>Keyboard &amp; Rest Semantics</h3>
           <ul>
-            <li><span class="kbd">1</span>–<span class="kbd">7</span> Switch between Chambers I through VII</li>
-            <li><span class="kbd">R</span> Toggle <strong>𝄐 Rest</strong> — instant zero-motion freeze with zero penalty and full interactive computation preserved</li>
-            <li><span class="kbd">G</span> Cycle visual registers (<em>Nocturne</em> · <em>Latifa Velvet</em> · <em>Archival Parchment</em>)</li>
-            <li><span class="kbd">L</span> Toggle the collapsible <strong>Forensic Ledger</strong> (complete frozen tables, digests, and external packet verifier)</li>
-            <li><span class="kbd">M</span> Open <strong>Participant Materials</strong> (SOP, Evidence Capsule, Latifa §12, ADR &amp; Defect Registers)</li>
+            <li><span class="kbd">V</span> Cycle workspace modes (<em>Play Salon</em> · <em>Lab Bench</em> · <em>V2.1 Archive</em>)</li>
+            <li><span class="kbd">1</span>–<span class="kbd">7</span> Switch active steps (1–3), V3 planes (1–5), or V2.1 chambers (1–7)</li>
+            <li><span class="kbd">R</span> Toggle <strong>𝄐 Rest</strong> — instant zero-motion pause without penalty</li>
+            <li><span class="kbd">G</span> Cycle visual themes (<em>Nocturne</em> · <em>Velvet Stage</em> · <em>Archival Parchment</em>)</li>
+            <li><span class="kbd">L</span> Toggle the collapsible <strong>Forensic Ledger</strong> &amp; fail-closed packet verifier</li>
+            <li><span class="kbd">M</span> Open <strong>Historical V2.1 Archive Materials</strong></li>
             <li><span class="kbd">Esc</span> Close active drawer or dialog</li>
           </ul>
 
           <h3>Preserved Scientific Boundaries</h3>
-          <p>Local demonstrations and synthetic suites are <strong>exploratory presentation witnesses only</strong> — never independent external blind qualification. Hosted frontier experiments remain <code>HELD</code>, Western Horizon remains at rest (<code>GOLDEN EGG UNEARNED</code>), canonical Aperture <code>classification_replay_stability</code> remains <code>HELD_NOT_YET_WITNESSED</code>, and human closure remains reserved.</p>
+          <p>Practice fixtures and solo demonstrations are <strong>exploratory presentation witnesses only</strong> — never independent external blind qualification. Hosted frontier experiments remain <code>HELD</code>, Western Horizon remains at rest (<code>GOLDEN EGG UNEARNED</code>), canonical Aperture <code>classification_replay_stability</code> remains <code>HELD_NOT_YET_WITNESSED</code>, and human closure remains reserved.</p>
         </div>
       </div>
     </div>

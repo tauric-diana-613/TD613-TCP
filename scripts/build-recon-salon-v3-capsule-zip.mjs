@@ -224,7 +224,7 @@ function buildCommandsReadme(headSha) {
     '## Reproduction Commands (from unpacked capsule root)',
     '',
     '```bash',
-    'node --test tests/recon-salon-v3-plane1-acquisition.test.mjs tests/recon-salon-v3-plane2-algebra-mahler.test.mjs tests/recon-salon-v3-plane3-blind-tomography.test.mjs tests/recon-salon-v3-plane4-custody-cells-survival.test.mjs tests/recon-salon-v3-plane5-compositions-p044-ingress.test.mjs tests/recon-salon-presentation-contract.test.mjs',
+    'node --test tests/recon-salon-v3-plane1-acquisition.test.mjs tests/recon-salon-v3-plane2-algebra-mahler.test.mjs tests/recon-salon-v3-plane3-blind-tomography.test.mjs tests/recon-salon-v3-plane4-custody-cells-survival.test.mjs tests/recon-salon-v3-plane5-compositions-p044-ingress.test.mjs tests/recon-salon-v3-playable-round.test.mjs tests/recon-salon-presentation-contract.test.mjs',
     'node scripts/run-recon-salon-v3-qualification.mjs --seed 6132026 --format human',
     'node carbon-witnesses/verify_v3_wild_field_theorems.mjs',
     'node carbon-witnesses/run_v4_restitution_and_m1_m4_mixture_assay.mjs',
@@ -263,6 +263,7 @@ const singleFiles = [
   ['tests/recon-salon-v3-plane3-blind-tomography.test.mjs', 'tests/recon-salon-v3-plane3-blind-tomography.test.mjs'],
   ['tests/recon-salon-v3-plane4-custody-cells-survival.test.mjs', 'tests/recon-salon-v3-plane4-custody-cells-survival.test.mjs'],
   ['tests/recon-salon-v3-plane5-compositions-p044-ingress.test.mjs', 'tests/recon-salon-v3-plane5-compositions-p044-ingress.test.mjs'],
+  ['tests/recon-salon-v3-playable-round.test.mjs', 'tests/recon-salon-v3-playable-round.test.mjs'],
 ];
 
 const entriesMap = new Map();
@@ -403,6 +404,7 @@ if (args.verify) {
         'tests/recon-salon-v3-plane3-blind-tomography.test.mjs',
         'tests/recon-salon-v3-plane4-custody-cells-survival.test.mjs',
         'tests/recon-salon-v3-plane5-compositions-p044-ingress.test.mjs',
+        'tests/recon-salon-v3-playable-round.test.mjs',
         'tests/recon-salon-presentation-contract.test.mjs',
       ],
       { cwd: tmpDir, stdio: 'inherit' },

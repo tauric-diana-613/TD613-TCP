@@ -42,6 +42,10 @@ import {
   runIngressNoninterferenceSuite,
   runP044RegisterInvarianceAssay,
   runAllFivePlaneCompositions,
+  PRACTICE_FIXTURES,
+  sealPlayableChallenge,
+  lockChallengerGuess,
+  revealAndScoreRound,
   canonicalizeLabJson,
 } from '../app/engine/recon-salon-v3/index.js';
 
@@ -235,6 +239,38 @@ async function runQualification(seed) {
     executedAtUtc: FIXED_UTC,
   });
 
+  // 6b. Playable Operahouse Front-Stage Round Sanity Check (Practice fixture)
+  const fx = PRACTICE_FIXTURES[0];
+  const sealedPractice = await sealPlayableChallenge({
+    hostAlias: 'Practice_Qual_Host',
+    hostPlatform: 'ChatGPT',
+    modeId: fx.modeId,
+    roundTitle: fx.roundTitle,
+    secretText: fx.secretText,
+    keyFacts: fx.keyFacts,
+    maskedClue: fx.maskedClue,
+    isPractice: true,
+    clock: () => FIXED_UTC,
+  });
+  const practiceGuess = await lockChallengerGuess({
+    challengeInput: sealedPractice.challengeCode,
+    challengerAlias: 'Practice_Qual_Challenger',
+    challengerPlatform: 'ChatGPT',
+    guessText: fx.sampleGuesses[0].guessText,
+    abstentionsText: fx.sampleGuesses[0].abstentionsText,
+    clock: () => FIXED_UTC,
+  });
+  const practiceReveal = await revealAndScoreRound({
+    challengeInput: sealedPractice.challengeCode,
+    hostUnlockInput: sealedPractice.hostUnlockCode,
+    guessInputs: [practiceGuess.guessCode],
+    judgeAlias: 'Practice_Qual_Host',
+    clock: () => FIXED_UTC,
+  });
+  if (practiceReveal.archivedPacket.state !== 'ARCHIVED' || !practiceReveal.verification.valid) {
+    throw new Error('PLAYABLE_ROUND_SANITY_FAILED');
+  }
+
   // 7. V3 Tracked Artifacts Manifest
   const v3EnginePaths = [
     'app/engine/recon-salon-v3/recon-ir.js',
@@ -244,12 +280,14 @@ async function runQualification(seed) {
     'app/engine/recon-salon-v3/plane4-custody-cells.js',
     'app/engine/recon-salon-v3/plane5-exchange-p044.js',
     'app/engine/recon-salon-v3/compositions.js',
+    'app/engine/recon-salon-v3/salon-round-engine.js',
     'app/engine/recon-salon-v3/index.js',
   ];
   const v3PresentationPaths = [
     'app/wild-field/recon-salon/index.html',
     'app/wild-field/recon-salon/styles.css',
     'app/wild-field/recon-salon/recon-salon-presentation.js',
+    'app/wild-field/recon-salon/salon-play-arena.js',
     'app/wild-field/recon-salon/salon-v3-instruments.js',
   ];
 
