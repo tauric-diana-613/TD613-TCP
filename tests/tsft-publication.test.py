@@ -84,11 +84,11 @@ class Publication(unittest.TestCase):
         manifest=json.loads((pub/"manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["edition"],"v6.1.0")
         self.assertEqual(manifest["status"],"CANDIDATE_UNPUBLISHED")
-        self.assertEqual(report["source_edition_sha256"],"cda3907a82ef9abebdaecad050558a71062e6af812f6362587464937ff18a13c")
-        self.assertEqual(report["hosted_sha256"],"79f5a40c51b452f4efc2566e4f79297273d5457bde85d4f5dbd47e000aaa8a57")
-        self.assertEqual(report["companion_sha256"],"314f5406f1e7b03bb3d655e8cb0bc93c12ebcec916166ea44448031bab24aad6")
+        self.assertEqual(report["source_edition_sha256"],"6a3cfd97cf8c866ae88047dc6e689da9c476ee3f4f789323a624f77fbd8e4dae")
+        self.assertEqual(report["hosted_sha256"],"44ffd74be287ec01d7cfff3a5ae03ec5b20e9df48f5308debccd85e33ac1b1bc")
+        self.assertEqual(report["companion_sha256"],"a0d9100bd313334808d3148b69a34924d95f22c25e2ace01343b04401380416f")
         self.assertEqual(report["companion_file"],"The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip")
-        self.assertEqual(report["entries"],147)
+        self.assertEqual(report["entries"],148)
         self.assertEqual((pub/(report["companion_file"]+".sha256")).read_text(encoding="utf-8"),report["companion_sha256"]+"  "+report["companion_file"]+"\n")
         discovery=(pub/"llms.txt").read_text(encoding="utf-8")
         for value in (report["edition"],report["source_edition_sha256"],report["hosted_sha256"],report["companion_sha256"],M.RESOURCE_PATH+report["companion_file"]):
@@ -103,8 +103,8 @@ class Publication(unittest.TestCase):
         report,host,companion=M.validate(pub)
         # Structural validator remains non-executing. This separate, explicit test
         # runs only the reviewed, digest-bound patch edition in a disposable tree.
-        self.assertEqual(report["companion_sha256"],"314f5406f1e7b03bb3d655e8cb0bc93c12ebcec916166ea44448031bab24aad6")
-        self.assertEqual(report["hosted_sha256"],"79f5a40c51b452f4efc2566e4f79297273d5457bde85d4f5dbd47e000aaa8a57")
+        self.assertEqual(report["companion_sha256"],"a0d9100bd313334808d3148b69a34924d95f22c25e2ace01343b04401380416f")
+        self.assertEqual(report["hosted_sha256"],"44ffd74be287ec01d7cfff3a5ae03ec5b20e9df48f5308debccd85e33ac1b1bc")
         with tempfile.TemporaryDirectory(prefix="tsft-exact-rebuild-") as temp:
             workspace=Path(temp)
             with zipfile.ZipFile(io.BytesIO(companion)) as z:
@@ -180,7 +180,7 @@ assert.equal(c.getState().animating,false);
                 result=subprocess.run(["node",script],cwd=workspace,check=True,capture_output=True,text=True,encoding="utf-8",timeout=180)
                 return json.loads(result.stdout)
             result=run_node("build/stage-publication.mjs")
-            self.assertEqual(result["offline_html_sha256"],"324098372f85f3609b82054dea276acd1a62050b4bd50b5a585f23b730a4d9dd")
+            self.assertEqual(result["offline_html_sha256"],"01d3a3357f01c3690d4305b3362ef9ec4640f8db59075927d10e6eb81ad443eb")
             offline_text=(workspace/"dist/The_Same_Floor_Twice_v6.1.0.html").read_text(encoding="utf-8")
             self.assertIn("<title>the same floor twice</title>",offline_text)
             icon=re.search(r'<link rel="icon" type="image/svg\+xml" href="data:image/svg\+xml;base64,([^"]+)">',offline_text)
@@ -242,7 +242,7 @@ assert.equal(c.getState().animating,false);
                     data=response.read()
                     self.assertEqual(data,(root/dest.lstrip("/")).read_bytes())
                     if path.endswith(".zip"):
-                        self.assertEqual(hashlib.sha256(data).hexdigest(),"314f5406f1e7b03bb3d655e8cb0bc93c12ebcec916166ea44448031bab24aad6")
+                        self.assertEqual(hashlib.sha256(data).hexdigest(),"a0d9100bd313334808d3148b69a34924d95f22c25e2ace01343b04401380416f")
                         self.assertEqual(response.headers.get("Content-Type"),"application/zip")
                         self.assertEqual(response.headers.get("Content-Disposition"),'attachment; filename="'+name+'"')
                     if path=="/favicon.svg":
