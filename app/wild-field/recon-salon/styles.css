@@ -1091,16 +1091,18 @@ html, body {
   .brand-whisper { font-size: 13px; }
   .hud-right { align-items: stretch; gap: 5px; }
   .constellation-nav {
-    justify-content: space-between;
+    justify-content: flex-start;
     padding: 4px 8px;
     overflow-x: auto;
     max-width: 100%;
   }
   .constellation-nav .tab-btn {
+    flex: 0 0 auto;
+    min-height: 32px;
     padding: 4px 7px;
     font-size: 13px;
   }
-  .constellation-nav .tab-btn.active .tab-name { display: none; }
+  .constellation-nav .tab-name { display: inline; white-space: nowrap; }
   .whisper-actions {
     justify-content: flex-start;
     gap: 5px;
@@ -1397,17 +1399,12 @@ html, body {
   }
 
   .v3-plane-nav .tab-btn {
+    min-height: 32px;
     padding: 4px 7px;
-    font-size: 10px;
-    gap: 3px;
   }
 
-  .v3-plane-nav .tab-name {
+  .v3-plane-nav .tab-btn > span:first-child {
     display: none;
-  }
-
-  .v3-plane-nav .tab-btn.active .tab-name {
-    display: inline;
   }
 
   .v3-workbench {
@@ -1648,7 +1645,7 @@ html, body {
   min-width: 0;
 }
 .arena-field > span,
-.arena-field-head > span {
+.arena-field-head > :is(span, label) {
   font-family: var(--font-mono);
   font-size: 10.5px;
   letter-spacing: 0.06em;
@@ -1998,7 +1995,6 @@ html, body {
   flex-wrap: wrap;
   gap: 8px;
 }
-.arena-badges { display: flex; flex-wrap: wrap; gap: 5px; }
 .arena-guess-preview {
   margin: 8px 0 10px;
   font-size: 13px;
@@ -2226,4 +2222,9 @@ html, body {
   .ledger-drawer {
     top: 126px;
   }
+}
+
+.brand-whisper a, .sheet-body a {
+  color: inherit;
+  text-underline-offset: 0.18em;
 }

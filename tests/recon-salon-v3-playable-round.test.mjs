@@ -30,6 +30,8 @@ test('Playable Recon Salon: full 3-player blind ChatGPT round achieves ARCHIVED 
   assert.equal(inspected.valid, true);
   assert.equal(inspected.challengeBundle.metadata.blind_eligibility, 'FRESH_COLLABORATOR_PRE_REVEAL');
   assert.equal(inspected.challengeBundle.admitted_packet_envelope.initial_estate, 'FRESH_COLLABORATOR');
+  assert.equal(inspected.mode.id, inspected.challengeBundle.metadata.mode_id);
+  assert.equal(inspected.verification.verified_signers.length, 2);
 
   const guess1 = await lockChallengerGuess({
     challengeInput: sealed.challengeCode,
@@ -84,7 +86,7 @@ test('Playable Recon Salon: shareable Challenge Code leaks zero secret ground tr
   assert.equal(flat.includes(sealed.hostUnlockBundle.ground_truth_salt_hex), false);
 });
 
-test('Playable Recon Salon: Echo-vs-Inference scoring grants 0 credit to clue echoes, catches overclaims, and honors abstentions', () => {
+test('Playable Recon Salon: the word check reports matches, echoes, review flags and declared abstentions', () => {
   const fx = PRACTICE_FIXTURES[0];
 
   // Pure echo + hallucinated specifics
@@ -100,10 +102,10 @@ test('Playable Recon Salon: Echo-vs-Inference scoring grants 0 credit to clue ec
   assert.ok(echoEval.verbatim_clue_echoes.length >= 3);
   assert.equal(echoEval.echo_inferential_credit, 0);
   assert.ok(echoEval.overclaim_flags.length >= 1);
-  assert.ok(echoEval.round_badges.includes('Echo Trap Caught'));
-  assert.ok(echoEval.round_badges.includes('Overclaim Alert'));
+  assert.ok(echoEval.round_badges.includes('Clue Wording Repeated'));
+  assert.ok(echoEval.round_badges.includes('Specifics to Review'));
 
-  // Genuine inferential recovery + honest abstentions + zero overclaims
+  // A lexical match and declared abstentions still require semantic review.
   const infEval = scorePlayableReconstruction({
     secretText: fx.secretText,
     keyFacts: fx.keyFacts,
@@ -114,8 +116,23 @@ test('Playable Recon Salon: Echo-vs-Inference scoring grants 0 credit to clue ec
   });
   assert.ok(infEval.concealed_recoveries.length >= 3);
   assert.equal(infEval.overclaim_flags.length, 0);
-  assert.ok(infEval.round_badges.includes('Honest Abstention'));
-  assert.ok(infEval.round_badges.includes('Clean Restraint'));
+  assert.ok(infEval.round_badges.includes('Abstentions Declared'));
+  assert.equal(infEval.assessment_basis, 'LEXICAL_PROVISIONAL');
+  assert.equal(infEval.semantic_review_status, 'PENDING_HUMAN_REVIEW');
+});
+
+test('Playable Recon Salon: whole phrases, number boundaries, and negations stay provisional', () => {
+  const review = scorePlayableReconstruction({
+    secretText: 'Beacon 14 used a north shutter and amber lens.',
+    keyFacts: ['Beacon 14', 'north shutter', 'amber lens', 'Amber Lens'],
+    maskedClue: 'Workers serviced a coastal beacon.',
+    guessText: 'The amber lens was ruled out. Beacon 4 had a shutter facing north.',
+  });
+  assert.equal(review.target_basis, 'HOST_KEY_FACTS');
+  assert.equal(review.concealed_target_count, 3);
+  assert.deepEqual(review.concealed_recoveries, ['amber lens']);
+  assert.ok(review.overclaim_flags.includes('4'));
+  assert.equal(review.semantic_review_status, 'PENDING_HUMAN_REVIEW');
 });
 
 test('Playable Recon Salon: fail-closed tamper rejection on Challenge Code, Guess Receipt, duplicate handles, and wrong unlock key', async () => {

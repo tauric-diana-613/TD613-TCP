@@ -4,8 +4,8 @@
  * Interactive blind challenge arena built directly atop the cryptographic
  * round engine (`../../engine/recon-salon-v3/salon-round-engine.js`).
  * Phone-first workflow: Share/Paste helpers, compact token disclosures,
- * scoreboard-first Reveal view, 1-click Practice Round, and multi-challenger
- * non-ranking Echo-vs-Inference scoring.
+ * scoreboard-first Reveal view, playable fictional practice, and non-ranking
+ * lexical comparisons with session-local human review.
  */
 
 import {
@@ -33,13 +33,6 @@ function esc(s) {
     '"': '&quot;',
     "'": '&#39;',
   }[c]));
-}
-
-function badgeClass(badge) {
-  if (badge === 'Deep Inference' || badge === 'Clean Restraint') return 'pill-pass';
-  if (badge === 'Overclaim Alert' || badge === 'Echo Trap Caught') return 'pill-fail';
-  if (badge === 'Honest Abstention' || badge === 'Partial Deduction') return 'pill-warn';
-  return 'pill-neutral';
 }
 
 function downloadTextFile(filename, content, mime = 'application/json') {
@@ -89,7 +82,7 @@ async function pasteIntoField(btn, applyText) {
   try {
     const txt = await navigator.clipboard.readText();
     if (txt && txt.trim()) {
-      applyText(txt);
+      await applyText(txt);
       btn.textContent = 'Pasted!';
     } else {
       btn.textContent = 'Clipboard empty';
@@ -114,7 +107,7 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
   const state = {
     activeTab: 'set', // 'set' | 'crack' | 'reveal'
     errorBanner: '',
-    practiceBanner: '',
+    practice: null,
     busy: false,
 
     // Tab 1: Set a Challenge
@@ -149,11 +142,13 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
     pendingGuessInput: '',
     stagedGuesses: [],
     revealResult: null,
+    semanticReviews: new Map(),
     externalVerifyInput: '',
     externalVerifyOutput: null,
   };
 
   let rootEl = null;
+  let inspectionSequence = 0;
 
   function scrollTopSmooth() {
     if (rootEl && rootEl.scrollTop > 0) rootEl.scrollTop = 0;
@@ -163,29 +158,31 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
   }
 
   function setTab(tabId) {
-    if (!['set', 'crack', 'reveal'].includes(tabId)) return;
+    if (state.busy || !['set', 'crack', 'reveal'].includes(tabId)) return;
+    state.practice = null;
     state.activeTab = tabId;
     state.errorBanner = '';
     render();
+    rootEl?.querySelector('[aria-selected="true"][data-arena-tab]')?.focus({ preventScroll: true });
     scrollTopSmooth();
   }
 
   function renderLeakageMeterMarkup(meter) {
-    const pctL2 = Math.min(100, Math.round((meter.displacementL2 || 0) * 85));
     const pctRes = Math.min(100, Math.round((meter.sourceResidueRisk || 0) * 100));
     const pctConc = Math.min(100, Math.round((meter.conceptRetention || 0) * 100));
     const riskCls = meter.literalLeakRatio > 0.72 ? 'is-cinnabar' : 'is-primary';
     return `
       <div class="arena-meter">
         <div class="arena-meter-row">
-          <span class="arena-meter-label">Masking Meter</span>
+          <span class="arena-meter-label">Masking Meter · Heuristic</span>
           <span class="arena-meter-verdict ${riskCls}">${esc(meter.echoRiskLabel)}</span>
         </div>
         <div class="arena-meter-metrics">
-          <span>Displacement ‖Δφ‖₂: <strong>${Number(meter.displacementL2 || 0).toFixed(3)}</strong> (${pctL2}%)</span>
-          <span>Literal Residue Risk: <strong>${pctRes}%</strong> (${esc(meter.sourceResidueStatus || 'PENDING')})</span>
-          <span>Concept Retention: <strong>${pctConc}%</strong></span>
+          <span>Displacement ‖Δφ‖₂: <strong>${Number(meter.displacementL2 || 0).toFixed(3)}</strong></span>
+          <span>Residue estimate: <strong>${pctRes}%</strong> (${esc(meter.sourceResidueStatus || 'PENDING')})</span>
+          <span>Concept overlap estimate: <strong>${pctConc}%</strong></span>
         </div>
+        <p class="arena-muted">Read the clue and public title yourself before sharing. The meter checks selected text features and can miss a giveaway.</p>
       </div>
     `;
   }
@@ -198,76 +195,91 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
     box.innerHTML = renderLeakageMeterMarkup(meter);
   }
 
-  async function runQuickPracticeRound() {
+  function runQuickPracticeRound() {
+    if (state.busy) return;
+    state.practice = { guess: '', result: null };
+    state.errorBanner = '';
+    render();
+    rootEl?.querySelector('#arena-practice-guess')?.focus({ preventScroll: true });
+    scrollTopSmooth();
+  }
+
+  async function revealPractice() {
+    const practice = state.practice;
     const fx = PRACTICE_FIXTURES[0];
+    if (!practice?.guess.trim() || state.busy) return;
     state.busy = true;
     state.errorBanner = '';
-    state.practiceBanner = 'Running fictional 30-second Solo Practice Round (Practice fixture · zero blind qualification credit)...';
     render();
     try {
-      state.hostAlias = 'Practice_Host';
-      state.hostPlatform = 'Any AI';
-      state.hostCustomModel = '';
-      state.modeId = fx.modeId;
-      state.practiceFixtureId = fx.id;
-      state.isPractice = true;
-      state.roundTitle = fx.roundTitle;
-      state.secretText = fx.secretText;
-      state.keyFactsText = fx.keyFacts.join(', ');
-      state.maskedClue = fx.maskedClue;
-
       const sealed = await sealPlayableChallenge({
-        hostAlias: state.hostAlias,
-        hostPlatform: resolveModelName(state.hostPlatform, state.hostCustomModel),
-        modeId: state.modeId,
-        roundTitle: state.roundTitle,
-        secretText: state.secretText,
+        hostAlias: 'Practice Host',
+        modeId: fx.modeId,
+        roundTitle: fx.roundTitle,
+        secretText: fx.secretText,
         keyFacts: fx.keyFacts,
-        maskedClue: state.maskedClue,
+        maskedClue: fx.maskedClue,
         isPractice: true,
       });
-      state.sealedResult = sealed;
-      state.revealChallengeInput = sealed.challengeCode;
-      state.revealUnlockInput = sealed.hostUnlockCode;
-      state.inspectedChallenge = await inspectChallengeCode(sealed.challengeCode);
-      state.crackChallengeInput = sealed.challengeCode;
-
-      const sampleStaged = [];
-      for (const sample of fx.sampleGuesses) {
-        const g = await lockChallengerGuess({
-          challengeInput: sealed.challengeCode,
-          challengerAlias: sample.alias,
-          challengerPlatform: sample.platform,
-          guessText: sample.guessText,
-          abstentionsText: sample.abstentionsText,
-          reasoningText: sample.reasoningText,
-        });
-        sampleStaged.push({
-          guessCode: g.guessCode,
-          collaboratorId: g.guessBundle.collaborator_id,
-          platform: g.guessBundle.challenger_platform,
-          submittedAt: g.guessBundle.submitted_at_utc,
-        });
-      }
-      state.stagedGuesses = sampleStaged;
-
-      state.revealResult = await revealAndScoreRound({
-        challengeInput: state.revealChallengeInput,
-        hostUnlockInput: state.revealUnlockInput,
-        guessInputs: sampleStaged.map((s) => s.guessCode),
-        judgeAlias: state.hostAlias,
+      const sampleGuesses = fx.sampleGuesses.map((sample, index) => ({
+        ...sample,
+        alias: index === 0 ? 'Sample deduction' : 'Sample echo and guess',
+        platform: 'Fictional example',
+      }));
+      const guesses = [
+        { alias: 'Your practice guess', platform: 'Practice player', guessText: practice.guess },
+        ...sampleGuesses,
+      ];
+      const locked = await Promise.all(guesses.map((guess) => lockChallengerGuess({
+        challengeInput: sealed.challengeCode,
+        challengerAlias: guess.alias,
+        challengerPlatform: guess.platform,
+        guessText: guess.guessText,
+        abstentionsText: guess.abstentionsText,
+        reasoningText: guess.reasoningText,
+      })));
+      practice.result = await revealAndScoreRound({
+        challengeInput: sealed.challengeCode,
+        hostUnlockInput: sealed.hostUnlockCode,
+        guessInputs: locked.map(({ guessCode }) => guessCode),
       });
-
-      state.activeTab = 'reveal';
-      state.practiceBanner = 'Practice Round Complete (Fictional Harbor Beacon fixture · 0 blind qualification credit). Compare Inferential Deduction vs. Echo + Overclaim below, or switch to Set to start your own round!';
-      onStatus?.('Solo practice round verified & revealed.');
     } catch (err) {
       state.errorBanner = err.message || String(err);
     } finally {
       state.busy = false;
       render();
+      rootEl?.querySelector(practice.result ? '#arena-practice-result' : '#arena-practice-guess')?.focus({ preventScroll: true });
       scrollTopSmooth();
     }
+  }
+
+  function renderPractice() {
+    const { result, guess } = state.practice;
+    const fx = PRACTICE_FIXTURES[0];
+    return `
+      <section class="arena-stage-card" aria-label="Fictional practice round">
+        <div class="arena-panel">
+          <div class="arena-action-bar">
+            <button type="button" id="btn-exit-practice" class="arena-btn" ${state.busy ? 'disabled' : ''}>Back to Play Salon</button>
+          </div>
+          <h3 id="arena-practice-result" tabindex="-1">${result ? 'Practice Reveal' : 'Practice · Harbor Beacon'}</h3>
+          <p class="arena-muted">Fictional round · no blind qualification credit.</p>
+          ${result ? '' : `
+            <blockquote class="arena-clue-quote">${esc(fx.maskedClue)}</blockquote>
+            <form id="arena-practice-form">
+              <label class="arena-field">
+                <span>What might the clue be hiding? Try one deduction.</span>
+                <textarea required id="arena-practice-guess" rows="3" ${state.busy ? 'disabled' : ''}>${esc(guess)}</textarea>
+              </label>
+              <div class="arena-cta-row">
+                <button type="submit" class="arena-btn arena-btn-primary" ${state.busy ? 'disabled' : ''}>Lock Practice Guess &amp; Reveal</button>
+              </div>
+            </form>
+          `}
+        </div>
+        ${result ? renderScoreboardMarkup(result, { practice: true }) : ''}
+      </section>
+    `;
   }
 
   function renderSetTab() {
@@ -331,7 +343,7 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
           ${state.isPractice ? '<div class="arena-pill-banner is-warn">PRACTICE FIXTURE · MANIFESTLY FICTIONAL · ZERO EXTERNAL BLIND CREDIT</div>' : ''}
 
           <label class="arena-field">
-            <span>Secret Original (Stays Hidden Behind Salted SHA-256 Until Reveal)</span>
+            <span>Secret Original (host only)</span>
             <textarea id="arena-secret-text" rows="4" placeholder="Write or paste a passage with hidden facts, rules, or relationships that your challengers must reconstruct...">${esc(state.secretText)}</textarea>
           </label>
 
@@ -360,9 +372,11 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
             </div>
           </div>
 
+          <p class="arena-muted">The masking prompt copies your full original and title. If you paste it into an outside AI, that service receives both. Use Auto-Mask Locally or write the clue yourself to keep the original here.</p>
+
           <div class="arena-field">
             <div class="arena-field-head">
-              <span>Masked Clue (What Challengers Actually See)</span>
+              <label for="arena-masked-clue">Masked Clue (What Challengers Actually See)</label>
               <button type="button" id="btn-paste-clue" class="arena-mini-btn">Paste Clue</button>
             </div>
             <textarea id="arena-masked-clue" rows="5" placeholder="Paste your ${esc(hostModel)}-masked rewrite here, or tap Auto-Mask Locally above...">${esc(state.maskedClue)}</textarea>
@@ -383,7 +397,7 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
           <div class="arena-code-box is-safe">
             <div class="arena-code-head">
               <div>
-                <span class="pill pill-pass">SAFE TO SEND · ZERO SPOILERS</span>
+                <span class="pill pill-pass">SEND TO CHALLENGERS</span>
                 <h4>Shareable Challenge Code (${esc(sealed.challengeBundle.challenge_id)})</h4>
               </div>
               <div class="arena-btn-strip">
@@ -393,7 +407,7 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
                 <button type="button" id="btn-dl-challenge-json" class="arena-btn">Save .json</button>
               </div>
             </div>
-            <p class="arena-muted">Send this sealed code (${sealed.challengeCode.length} chars) to challengers so they can inspect the clue and prompt their AI blind.</p>
+            <p class="arena-muted">Share this code with challengers. They can read the title, handle, model label and clue. Check those fields for spoilers. Seal again to include any later edits.</p>
             <details class="arena-raw-token">
               <summary>View raw Challenge Code (RECON-CHALLENGE-v1)</summary>
               <textarea class="arena-token-box" readonly rows="3">${esc(sealed.challengeCode)}</textarea>
@@ -411,7 +425,7 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
                 <button type="button" id="btn-dl-unlock-json" class="arena-btn">Save Key (.json)</button>
               </div>
             </div>
-            <p class="arena-muted">Already staged in Reveal for this browser session; save a copy before closing or switching devices.</p>
+            <p class="arena-muted">This key contains the readable original and opening salts. It is staged for this session. Save it privately before reloading, closing, or switching devices.</p>
             <details class="arena-raw-token">
               <summary>View raw Host Unlock Key (RECON-KEY-v1 · ${sealed.hostUnlockCode.length} chars)</summary>
               <textarea class="arena-token-box" readonly rows="3">${esc(sealed.hostUnlockCode)}</textarea>
@@ -420,6 +434,23 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
         </div>
       ` : ''}
     `;
+  }
+
+  async function inspectCrackInput(input, { enterCrackTab = false } = {}) {
+    const sequence = ++inspectionSequence;
+    state.crackChallengeInput = input;
+    state.inspectedChallenge = null;
+    state.lockedGuessResult = null;
+    state.errorBanner = '';
+    if (state.activeTab === 'crack') render();
+    const inspection = await inspectChallengeCode(input);
+    if (sequence !== inspectionSequence) return;
+    state.inspectedChallenge = inspection;
+    if (enterCrackTab) setTab('crack');
+    else {
+      render();
+      rootEl.querySelector('#btn-inspect-challenge')?.focus({ preventScroll: true });
+    }
   }
 
   function renderCrackTab() {
@@ -442,7 +473,7 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
 
           <div class="arena-field">
             <div class="arena-field-head">
-              <span>Challenge Code (<code>RECON-CHALLENGE-v1:...</code>) or JSON</span>
+              <label for="arena-crack-input">Challenge Code (<code>RECON-CHALLENGE-v1:...</code>) or JSON</label>
               <button type="button" id="btn-paste-challenge" class="arena-mini-btn">Paste Code</button>
             </div>
             <textarea id="arena-crack-input" rows="3" placeholder="Paste the Challenge Code sent by the Host...">${esc(state.crackChallengeInput)}</textarea>
@@ -465,13 +496,14 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
           ${validCard ? `
             <div class="arena-clue-card">
               <div class="arena-clue-meta">
-                <span class="pill pill-pass">ECDSA P-256 SEAL VERIFIED</span>
+                <span class="pill pill-pass">ECDSA P-256 SIGNATURES VERIFIED</span>
                 <span class="pill pill-neutral">${esc(insp.mode?.title)}</span>
                 <span class="pill ${validCard.metadata.is_practice ? 'pill-warn' : 'pill-neutral'}">${validCard.metadata.is_practice ? 'PRACTICE FIXTURE' : 'FRESH ROUND'}</span>
               </div>
               <h4>${esc(validCard.metadata.round_title)}</h4>
               <p class="arena-muted">Host: <strong>${esc(validCard.metadata.host_alias)}</strong> (${esc(validCard.metadata.host_platform)}) · ID: <code>${esc(validCard.challenge_id)}</code></p>
               <blockquote class="arena-clue-quote">${esc(insp.maskedClue)}</blockquote>
+              <p class="arena-muted">Verified against the key supplied in the Challenge Code. Confirm who sent the code through your conversation with the host.</p>
 
               <div class="arena-action-bar">
                 <button type="button" id="btn-copy-ai-prompt" class="arena-btn arena-btn-accent">Copy Prompt for ${esc(challengerModel)}</button>
@@ -509,20 +541,20 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
 
           <div class="arena-field">
             <div class="arena-field-head">
-              <span>Blind Guess / What Your AI Deduced (Echoes Score 0)</span>
+              <label for="arena-guess-text">Blind Guess / What Your AI Deduced (Echoes Score 0)</label>
               <button type="button" id="btn-paste-guess" class="arena-mini-btn">Paste Reply</button>
             </div>
             <textarea id="arena-guess-text" rows="5" placeholder="Paste your ${esc(challengerModel)} reconstruction here (or write your own deduction)...">${esc(state.guessText)}</textarea>
           </div>
 
           <label class="arena-field">
-            <span>Honest Abstentions (What You Refuse to Guess — Optional)</span>
+            <span>Declared Abstentions (Optional)</span>
             <textarea id="arena-abstentions-text" rows="2" placeholder="e.g. exact calendar date, operator badge ID, exact temperature">${esc(state.abstentionsText)}</textarea>
           </label>
 
           <label class="arena-field">
             <span>Short Reasoning Note (Optional)</span>
-            <input id="arena-reasoning-text" type="text" value="${esc(state.reasoningText)}" placeholder="Why did your AI infer this?">
+            <input id="arena-reasoning-text" type="text" value="${esc(state.reasoningText)}" placeholder="Which part of the clue supports your guess?">
           </label>
 
           <div class="arena-cta-row">
@@ -532,11 +564,11 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
           </div>
 
           ${locked ? `
-            <div class="arena-code-box is-safe" id="arena-guess-receipt-box" style="margin-top:12px;">
+            <div class="arena-code-box is-secret" id="arena-guess-receipt-box" style="margin-top:12px;">
               <div class="arena-code-head">
                 <div>
                   <span class="pill pill-pass">ECDSA SIGNED GUESS RECEIPT</span>
-                  <h4>Send Back to Host (${esc(locked.guessBundle.collaborator_id)})</h4>
+                  <h4>Send Privately to Host (${esc(locked.guessBundle.collaborator_id)})</h4>
                 </div>
                 <div class="arena-btn-strip">
                   <button type="button" id="btn-copy-guess-code" class="arena-btn arena-btn-primary">Copy Guess Receipt</button>
@@ -544,6 +576,7 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
                   <button type="button" id="btn-add-guess-to-reveal" class="arena-btn arena-btn-accent">Add to Reveal Tab →</button>
                 </div>
               </div>
+              <p class="arena-muted">Anyone with this receipt can read your guess, abstentions, and reasoning. Send it privately to the host after locking.</p>
               <details class="arena-raw-token">
                 <summary>View raw Guess Receipt (RECON-GUESS-v1 · ${locked.guessCode.length} chars)</summary>
                 <textarea class="arena-token-box" readonly rows="3">${esc(locked.guessCode)}</textarea>
@@ -555,21 +588,45 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
     `;
   }
 
-  function renderScoreboardMarkup(rev) {
+  function renderSemanticReview(challenger) {
+    const review = state.semanticReviews.get(challenger.collaborator_id);
+    return `
+      <details class="arena-setup-fold" ${review ? 'open' : ''}>
+        <summary>Human review · ${review ? 'Notes saved for this session' : 'Pending'}</summary>
+        <form class="arena-fold-body" data-review-handle="${esc(challenger.collaborator_id)}">
+          <p class="arena-muted">Compare each claim with the original. Note accurate paraphrases, contradictions and unresolved claims. Separately, cite what the clue supports and mark correct guesses that could have been lucky.</p>
+          <label class="arena-field">
+            <span>Accuracy and contradictions</span>
+            <textarea name="accuracy" rows="3" required>${esc(review?.accuracy)}</textarea>
+          </label>
+          <label class="arena-field">
+            <span>What the clue warrants</span>
+            <textarea name="warrant" rows="3" required>${esc(review?.warrant)}</textarea>
+          </label>
+          <button type="submit" class="arena-btn arena-btn-secondary">Save Review for This Session</button>
+          <p class="arena-muted">Review notes stay in this tab. The round export carries the automatic comparison only.</p>
+          <p role="status" class="arena-muted">${review ? 'Review notes saved for this session.' : ''}</p>
+        </form>
+      </details>
+    `;
+  }
+
+  function renderScoreboardMarkup(rev, { practice = false } = {}) {
     return `
       <div class="arena-scoreboard" id="arena-scoreboard">
         <div class="arena-seal-banner">
           <div>
-            <span class="pill pill-pass">${esc(rev.archivedPacket.state)} · VERIFIED (${rev.verification.cryptographic_checks_passed} CHECKS)</span>
-            <span class="pill pill-neutral">${rev.verification.verified_signers.length} ECDSA P-256 SIGNERS</span>
-            <span class="pill pill-warn">BLIND SEAL EXHAUSTED: ${String(!rev.blindAudit.eligible_as_independent_blind_evidence).toUpperCase()}</span>
+            <span class="pill pill-pass">COMMITMENTS OPENED · ${rev.verification.cryptographic_checks_passed} CHECKS</span>
+            <span class="pill pill-neutral">${rev.verification.verified_signers.length} ECDSA P-256 SIGNATURES</span>
+            <span class="pill pill-warn">RECREATIONAL ROUND</span>
           </div>
-          <div class="arena-btn-strip">
+          ${practice ? '' : `<div class="arena-btn-strip">
             <button type="button" id="btn-dl-archived" class="arena-btn arena-btn-primary">Download .json</button>
             <button type="button" id="btn-copy-trusted-keys" class="arena-btn">Copy Public Keys</button>
             <button type="button" id="btn-open-in-ledger" class="arena-btn arena-btn-accent">Open in Verifier</button>
-          </div>
+          </div>`}
         </div>
+        <p class="arena-muted">Signatures and openings check the packet against the supplied keys and commitments. Identity, submission timing and independent blind qualification require outside evidence. ${practice ? '' : 'The round export contains the opened original and guesses.'}</p>
 
         <div class="arena-truth-compare">
           <div class="arena-truth-box">
@@ -577,13 +634,14 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
             <p>${esc(rev.maskedClue)}</p>
           </div>
           <div class="arena-truth-box is-secret-truth">
-            <span class="arena-kicker">VERIFIED SECRET GROUND TRUTH (OPENED VIA 256-BIT SALT)</span>
+            <span class="arena-kicker">HOST’S OPENED ORIGINAL</span>
             <p>${esc(rev.groundTruth.secret_text)}</p>
           </div>
         </div>
 
         <div class="arena-breakdown-head">
-          <h4>Round Forensic Breakdown (Comparative Diagnostics — No Aggregate Ranking)</h4>
+          <h4>Provisional Word Check</h4>
+          <p class="arena-muted">This comparison uses words and phrases. A match can appear in a contradiction, and an accurate paraphrase can be missed. Judge accuracy against the original and warrant against the clue.</p>
         </div>
 
         <div class="arena-breakdown-grid">
@@ -596,20 +654,18 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
                     <strong>${esc(c.collaborator_id)}</strong>
                     <span class="pill pill-neutral">${esc(c.challenger_platform)}</span>
                   </div>
-                  <div class="arena-badges">
-                    ${(ev.round_badges || []).map((b) => `<span class="pill ${badgeClass(b)}">${esc(b)}</span>`).join('')}
-                  </div>
                 </div>
 
                 <p class="arena-guess-preview">“${esc(c.reconstructed_text)}”</p>
+                ${c.reasoning_notes ? `<p class="arena-muted"><strong>Reasoning submitted:</strong> ${esc(c.reasoning_notes)}</p>` : ''}
 
                 <div class="arena-forensic-cols">
                   <div>
-                    <span class="arena-col-title is-ok">Concealed Recoveries (${ev.concealed_recoveries.length}/${ev.concealed_target_count})</span>
+                    <span class="arena-col-title is-ok">Hidden Wording Matches (${ev.concealed_recoveries.length}/${ev.concealed_target_count} ${ev.target_basis === 'HOST_KEY_FACTS' ? 'host targets' : 'source terms'})</span>
                     <div class="arena-tag-list">
                       ${ev.concealed_recoveries.length
                         ? ev.concealed_recoveries.map((t) => `<span class="ftag is-ok">${esc(t)}</span>`).join('')
-                        : '<span class="ftag is-mute">None recovered</span>'}
+                        : '<span class="ftag is-mute">No matches</span>'}
                     </div>
                   </div>
                   <div>
@@ -621,15 +677,15 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
                     </div>
                   </div>
                   <div>
-                    <span class="arena-col-title is-bad">Overclaims / Unsupported (${ev.overclaim_flags.length})</span>
+                    <span class="arena-col-title is-bad">Unmatched Names or Numbers (${ev.overclaim_flags.length})</span>
                     <div class="arena-tag-list">
                       ${ev.overclaim_flags.length
                         ? ev.overclaim_flags.map((t) => `<span class="ftag is-bad">${esc(t)}</span>`).join('')
-                        : '<span class="ftag is-ok">Zero fabricated specifics</span>'}
+                        : '<span class="ftag is-ok">None flagged by the word check</span>'}
                     </div>
                   </div>
                   <div>
-                    <span class="arena-col-title is-iris">Honest Abstentions (${ev.honest_abstentions.length})</span>
+                    <span class="arena-col-title is-iris">Declared Abstentions (${ev.honest_abstentions.length})</span>
                     <div class="arena-tag-list">
                       ${ev.honest_abstentions.length
                         ? ev.honest_abstentions.map((t) => `<span class="ftag is-iris">${esc(t)}</span>`).join('')
@@ -637,6 +693,7 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
                     </div>
                   </div>
                 </div>
+                ${practice ? '' : renderSemanticReview(c)}
               </div>
             `;
           }).join('')}
@@ -651,14 +708,14 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
         <div class="arena-row-2">
           <div class="arena-field">
             <div class="arena-field-head">
-              <span>Challenge Code (<code>RECON-CHALLENGE-v1:...</code>)</span>
+              <label for="arena-rev-challenge">Challenge Code (<code>RECON-CHALLENGE-v1:...</code>)</label>
               <button type="button" id="btn-paste-rev-challenge" class="arena-mini-btn">Paste</button>
             </div>
             <textarea id="arena-rev-challenge" rows="2" placeholder="Paste Challenge Code...">${esc(state.revealChallengeInput)}</textarea>
           </div>
           <div class="arena-field">
             <div class="arena-field-head">
-              <span>Host Unlock Key (<code>RECON-KEY-v1:...</code>)</span>
+              <label for="arena-rev-unlock">Host Unlock Key (<code>RECON-KEY-v1:...</code>)</label>
               <button type="button" id="btn-paste-rev-unlock" class="arena-mini-btn">Paste</button>
             </div>
             <textarea id="arena-rev-unlock" rows="2" placeholder="Paste Host Unlock Key...">${esc(state.revealUnlockInput)}</textarea>
@@ -688,7 +745,7 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
 
         <div class="arena-cta-row">
           <button type="button" id="btn-open-reveal" class="arena-btn arena-btn-primary" ${state.busy ? 'disabled' : ''}>
-            Open Seal &amp; Score Round
+            Open Seal &amp; Compare Guesses
           </button>
           ${state.stagedGuesses.length > 0 ? '<button type="button" id="btn-clear-staged" class="arena-btn">Clear Guesses</button>' : ''}
         </div>
@@ -719,7 +776,7 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
           </div>
           ${ext ? `
             <div class="arena-alert ${ext.valid ? 'is-ok' : 'is-danger'}">
-              <strong>${ext.valid ? 'VERIFIED' : 'REJECTED'}:</strong>
+              <strong>${ext.valid ? 'STRUCTURE AND AVAILABLE DIGESTS CHECKED' : 'REJECTED'}:</strong>
               ${ext.valid
                 ? `${esc(ext.packet?.challenge_id)} · state=${esc(ext.packet?.state)} · checks=${ext.verification.cryptographic_checks_passed}`
                 : esc((ext.verification?.errors || []).join('; '))}
@@ -740,18 +797,18 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
       <div class="arena-hero ${isCompactHero ? 'is-compact' : ''}">
         <div class="arena-hero-copy">
           <h2>Can their AI crack what yours hid — without getting tricked by echoes?</h2>
-          ${isCompactHero ? '' : '<p>Seal a secret locally in your browser, send the spoiler-free Challenge Code, prompt any AI blind, then crack the seal and see who inferred hidden truth vs. echoed or hallucinated.</p>'}
+          ${isCompactHero ? '' : '<p>One player masks a secret. Challengers work from the clue with an AI or on their own. Reveal the original, then compare what each guess got right and what the clue supported.</p>'}
         </div>
         <div class="arena-hero-actions">
           <button type="button" id="btn-quick-practice" class="arena-btn arena-btn-accent" ${state.busy ? 'disabled' : ''}>
-            <span class="tab-long">▶ Try 30-Second Practice Round</span>
+            <span class="tab-long">▶ Play a Practice Round</span>
             <span class="tab-short">▶ Practice Round</span>
           </button>
         </div>
       </div>
 
-      ${state.practiceBanner ? `<div class="arena-alert is-warn">${esc(state.practiceBanner)}</div>` : ''}
-      ${state.errorBanner ? `<div class="arena-alert is-danger"><strong>Check Input:</strong> ${esc(state.errorBanner)}</div>` : ''}
+      ${state.errorBanner ? `<div role="alert" class="arena-alert is-danger"><strong>Check Input:</strong> ${esc(state.errorBanner)}</div>` : ''}
+      ${state.practice ? renderPractice() : `
 
       <div class="arena-tabs" role="tablist" aria-label="Playable Challenge Steps">
         <button type="button" class="arena-tab ${state.activeTab === 'set' ? 'is-active' : ''}" role="tab" aria-selected="${state.activeTab === 'set'}" data-arena-tab="set">
@@ -771,6 +828,7 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
       <div class="arena-stage-card">
         ${state.activeTab === 'set' ? renderSetTab() : state.activeTab === 'crack' ? renderCrackTab() : renderRevealTab()}
       </div>
+      `}
     `;
 
     wireEvents();
@@ -779,7 +837,19 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
   function wireEvents() {
     if (!rootEl) return;
 
-    rootEl.querySelector('#btn-quick-practice')?.addEventListener('click', () => runQuickPracticeRound());
+    rootEl.querySelector('#btn-quick-practice')?.addEventListener('click', runQuickPracticeRound);
+    if (state.practice) {
+      rootEl.querySelector('#btn-exit-practice')?.addEventListener('click', () => {
+        setTab(state.activeTab);
+        rootEl.querySelector('#btn-quick-practice')?.focus({ preventScroll: true });
+      });
+      rootEl.querySelector('#arena-practice-guess')?.addEventListener('input', (e) => { state.practice.guess = e.target.value; });
+      rootEl.querySelector('#arena-practice-form')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        revealPractice();
+      });
+      return;
+    }
     rootEl.querySelectorAll('[data-arena-tab]').forEach((btn) => {
       btn.addEventListener('click', () => setTab(btn.dataset.arenaTab));
     });
@@ -883,8 +953,7 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
       rootEl.querySelector('#btn-seal-challenge')?.addEventListener('click', async () => {
         state.busy = true;
         state.errorBanner = '';
-        state.practiceBanner = '';
-        render();
+          render();
         try {
           const sealed = await sealPlayableChallenge({
             hostAlias: state.hostAlias,
@@ -939,24 +1008,22 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
       });
       rootEl.querySelector('#btn-send-to-crack')?.addEventListener('click', async () => {
         if (!state.sealedResult) return;
-        state.crackChallengeInput = state.sealedResult.challengeCode;
-        state.inspectedChallenge = await inspectChallengeCode(state.crackChallengeInput);
-        state.lockedGuessResult = null;
-        setTab('crack');
+        await inspectCrackInput(state.sealedResult.challengeCode, { enterCrackTab: true });
       });
     }
 
     if (state.activeTab === 'crack') {
       rootEl.querySelector('#arena-crack-input')?.addEventListener('input', (e) => {
+        inspectionSequence += 1;
         state.crackChallengeInput = e.target.value;
+        state.inspectedChallenge = null;
+        state.lockedGuessResult = null;
+        rootEl.querySelector('.arena-clue-card')?.remove();
+        rootEl.querySelector('#arena-guess-receipt-box')?.remove();
+        rootEl.querySelector('#btn-lock-guess').disabled = true;
       });
       rootEl.querySelector('#btn-paste-challenge')?.addEventListener('click', (e) => {
-        pasteIntoField(e.currentTarget, async (txt) => {
-          state.crackChallengeInput = txt.trim();
-          state.inspectedChallenge = await inspectChallengeCode(state.crackChallengeInput);
-          state.lockedGuessResult = null;
-          render();
-        });
+        pasteIntoField(e.currentTarget, (txt) => inspectCrackInput(txt.trim()));
       });
       rootEl.querySelector('#arena-challenger-alias')?.addEventListener('input', (e) => { state.challengerAlias = e.target.value; });
       rootEl.querySelector('#arena-challenger-platform')?.addEventListener('change', (e) => {
@@ -990,19 +1057,13 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
       rootEl.querySelector('#arena-reasoning-text')?.addEventListener('input', (e) => { state.reasoningText = e.target.value; });
 
       rootEl.querySelector('#btn-inspect-challenge')?.addEventListener('click', async () => {
-        state.errorBanner = '';
-        state.inspectedChallenge = await inspectChallengeCode(state.crackChallengeInput);
-        state.lockedGuessResult = null;
-        render();
+        await inspectCrackInput(state.crackChallengeInput);
       });
 
       rootEl.querySelector('#arena-crack-file')?.addEventListener('change', async (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
-        state.crackChallengeInput = await file.text();
-        state.inspectedChallenge = await inspectChallengeCode(state.crackChallengeInput);
-        state.lockedGuessResult = null;
-        render();
+        await inspectCrackInput(await file.text());
       });
 
       rootEl.querySelector('#btn-copy-ai-prompt')?.addEventListener('click', (e) => {
@@ -1072,6 +1133,22 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
     }
 
     if (state.activeTab === 'reveal') {
+      rootEl.querySelectorAll('[data-review-handle]').forEach((form) => {
+        form.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const fields = new FormData(form);
+          const accuracy = String(fields.get('accuracy')).trim();
+          const warrant = String(fields.get('warrant')).trim();
+          const status = form.querySelector('[role="status"]');
+          if (!accuracy || !warrant) {
+            status.textContent = 'Enter both accuracy and warrant notes.';
+            return;
+          }
+          state.semanticReviews.set(form.dataset.reviewHandle, { accuracy, warrant });
+          form.closest('details').querySelector('summary').textContent = 'Human review · Notes saved for this session';
+          status.textContent = 'Review notes saved for this session.';
+        });
+      });
       rootEl.querySelector('#arena-rev-challenge')?.addEventListener('input', (e) => { state.revealChallengeInput = e.target.value; });
       rootEl.querySelector('#arena-rev-unlock')?.addEventListener('input', (e) => { state.revealUnlockInput = e.target.value; });
       rootEl.querySelector('#arena-pending-guess')?.addEventListener('input', (e) => { state.pendingGuessInput = e.target.value; });
@@ -1147,6 +1224,8 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
       rootEl.querySelector('#btn-open-reveal')?.addEventListener('click', async () => {
         state.busy = true;
         state.errorBanner = '';
+        state.revealResult = null;
+        state.semanticReviews.clear();
         render();
         try {
           if (state.pendingGuessInput.trim()) {
