@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {survey,custom,stock,policy,replay,toBench,bit,range,ablate} from '../app/engine/recon-salon-v3/astra/field.js'
 import {importAndQualifyReconIRBundle} from '../app/engine/recon-salon-v3/recon-ir.js'
 import {observer,frontier,obstruction} from '../app/engine/recon-salon-v3/astra/inverse.js'
-import {admit,sourceURL,acquirePublic,roots,stemma,trajectory,interval,bridge} from '../app/engine/recon-salon-v3/astra/archive.js'
+import {admit,sourceURL,acquirePublic,roots,study,stemma,trajectory,interval,bridge} from '../app/engine/recon-salon-v3/astra/archive.js'
 import {createSeat,modes} from '../app/engine/recon-salon-v3/astra/exchange.js'
 import {plate,readPlate,chime,readChime,calibrate} from '../app/engine/recon-salon-v3/astra/tide.js'
 const at=(q,key,i)=>({key,value:q.ops.find(o=>o.key===key).values[i]})
@@ -175,4 +175,12 @@ test('compass wager switches both adaptive branches under prior ambiguity',()=>{
 test('instant registration can coexist with a modeled beacon, without a High Π zone',()=>{
   const [t]=trajectory([{observation:[3,3],op:[1,1],inst:[1,1],closure:.2,influence:.8,window:1,variance:.2}])
   assert.equal(t.beacon,true);assert.equal(t.zone,false);assert.equal(t.run,1)
+})
+test('a late comparison control cannot change earlier collision estimates or appear in a replay export',async()=>{
+  const a=await admit({title:'edition',text:'Hold the copper key.',when:[4,6],genre:'folio'})
+  const b={...await admit({title:'earlier form',text:a.text,when:[1,2],genre:'folio'}),control:true}
+  assert.deepEqual(study([a,b],'PRIVATE',1),study([a]))
+  assert.equal(study([a,b]).nodes[0].features[0].collisions,1)
+  assert.equal(study([a,b],'WWW').visible.length,0)
+  assert.throws(()=>study([a,b],'PRIVATE',-1))
 })

@@ -153,3 +153,13 @@ export function bridge(graph,steps=[],asOf=steps.length) {
   const state=replay(q,steps,asOf),possible=state.ids.map(i=>histories[i])
   return {q,possible,state,policy:policy(q,state),lenses:unique(possible.map(h=>h.inverted)),sources:unique(possible.map(h=>h.source))}
 }
+
+// Apply the observation boundary before separating controls and editions.
+// Archive records acquired at different times can describe the same historical edition.
+export function study(log,scope='PRIVATE',prefix=log.length) {
+  check(Number.isInteger(prefix)&&prefix>=0&&prefix<=log.length,'Invalid observation boundary')
+  const visible=log.slice(0,prefix).filter(e=>scope==='COMPARE'||e.scope===scope)
+  const editions=visible.filter(e=>!e.control)
+  const controls=visible.filter(e=>e.control)
+  return {...stemma(editions,scope,editions.length,controls),controls,visible}
+}

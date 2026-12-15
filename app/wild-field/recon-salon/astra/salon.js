@@ -1,6 +1,6 @@
 import {survey,custom,stock,replay,policy,toBench,range,bit,ablate,check} from '../../../engine/recon-salon-v3/astra/field.js'
 import {plate,chime,wav,readPlate,readChime} from '../../../engine/recon-salon-v3/astra/tide.js'
-import {admit,acquirePublic,roots,stemma,trajectory,bridge} from '../../../engine/recon-salon-v3/astra/archive.js'
+import {admit,acquirePublic,roots,study,trajectory,bridge} from '../../../engine/recon-salon-v3/astra/archive.js'
 import {obstruction,observer,frontier} from '../../../engine/recon-salon-v3/astra/inverse.js'
 import {keyring,createSeat,modes,authentic} from '../../../engine/recon-salon-v3/astra/exchange.js'
 import {importAndQualifyReconIRBundle,sha256Hex} from '../../../engine/recon-salon-v3/recon-ir.js'
@@ -220,7 +220,7 @@ function bench(){
     $('#verified').innerHTML=dump(await importAndQualifyReconIRBundle(await f.text()))
   }
 }
-const docs=[],controls=[]
+const docs=[]
 let scope='PRIVATE',prefix=0,steps=[],signer=null
 const examples=[
  ['Quay notebook','Amber glass marks the quay. Hold the copper key. A tide returns.','local'],
@@ -228,13 +228,13 @@ const examples=[
  ['Composite leaf','Amber glass marks the quay. Hold the copper key. Red ink above the fold. Rain crossed the seal.','local']
 ]
 async function example(){
-  check(docs.length+controls.length<=28,'Open a new study before loading more examples')
+  check(docs.length<=28,'Open a new study before loading more examples')
   for(const [i,[name,text]] of examples.entries()) docs.push(await admit({title:name,text,when:[i+1,i+1],genre:'folio',notes:'fictional control'}))
-  controls.push(await admit({title:'Boilerplate',text:'Hold the copper key. Hold the copper key.',when:[0,0],genre:'folio'}))
+  docs.push({...await admit({title:'Boilerplate',text:'Hold the copper key. Hold the copper key.',when:[0,0],genre:'folio'}),control:true})
   scope='PRIVATE';prefix=docs.length;steps=[];draw()
 }
 function archive(){
-  const g=stemma(docs,scope,prefix,controls),d=g.docs.at(-1),n=g.nodes.at(-1)
+  const g=study(docs,scope,prefix),d=g.docs.at(-1),n=g.nodes.at(-1)
   const b=d?bridge(g,steps):null
   main.innerHTML=title('The <em>stemma</em>','Register editions in observation order. Use the same artifact title for successive versions. Text stays in this tab. Export deliberately before closing.')+
   `<div class="row"><select id="sight" aria-label="Sight">${options([['PRIVATE','Private'],['WWW','Public documents'],['COMPARE','Compare both locally']],scope)}</select><button id="sample">Load fictional folios</button></div>
@@ -254,8 +254,8 @@ function archive(){
   <div class="row"><button id="keep">Export visible collection</button><button id="preserve">Prepare custody request</button></div>
   <label>Restore local collection<input id="restore" type="file" accept=".json"></label>
   <p>Custody requests contain digests only. Preservation, escalation and disclosure stay separate.</p></section>
-  <section><small>${g.docs.length} editions · ${g.roots.clusters} candidate roots</small>
-  <label>Observed through ${prefix} / ${docs.length}<input id="prefix" type="range" min="0" max="${docs.length}" value="${prefix}"></label>
+  <section><small>${g.docs.length} editions · ${g.controls.length} controls · ${g.roots.clusters} candidate roots</small>
+  <label>Observed through entry ${prefix} / ${docs.length}<input id="prefix" type="range" min="0" max="${docs.length}" value="${prefix}"></label>
   ${table(['ID','Artifact','Edition interval','Digest'],g.docs.map((e,i)=>[i,e.title,e.when.join('–'),e.digest.slice(0,10)]))}
   ${d?`<h2>${h(d.title)}</h2>
   ${scope==='WWW'?'<button id="rescan">Prepare rescan</button>':''}
@@ -283,27 +283,29 @@ function archive(){
     const input=e.submitter.value==='fetch'?await acquirePublic(values.url):{}
     const item=await admit({...values,...input,scope:collection,when:[+values.start,+values.end]})
     signer??=await keyring()
-    item.claim=await signer.sign({title:item.title,digest:item.digest,when:item.when,notes:item.notes,change:item.change,scope:item.scope,url:item.url})
-    check(docs.length+controls.length<32,'Study limit reached')
-    ;(values.role==='Edition'?docs:controls).push(item);prefix=docs.length;steps=[];draw();notice('Edition registered locally')
+    item.control=values.role!=='Edition'
+    item.claim=await signer.sign({control:item.control,title:item.title,digest:item.digest,when:item.when,notes:item.notes,change:item.change,scope:item.scope,url:item.url})
+    check(docs.length<32,'Study limit reached')
+    docs.push(item);prefix=docs.length;steps=[];draw();notice('Edition registered locally')
   }
-  on('#keep',()=>save('Astra_Estates',{editions:g.docs,controls:controls.filter(e=>scope==='COMPARE'||scope===e.scope)}))
+  on('#keep',()=>save('Astra_Estates',{schema:'astra.estate/1',observations:g.visible}))
   on('#preserve',()=>save('Astra_Custody_Request',{status:'proposal only',authority:'none transferred',digests:g.docs.map(e=>e.digest)}))
   $('#restore').onchange=async e=>{
     const file=e.target.files[0];check(file&&file.size<=3500000,'Select a collection under 3.5 MB')
     const incoming=JSON.parse(await file.text())
-    check(Array.isArray(incoming.editions)&&Array.isArray(incoming.controls)&&docs.length+controls.length+incoming.editions.length+incoming.controls.length<=32,'Up to 32 items')
+    check(incoming.schema==='astra.estate/1'&&Array.isArray(incoming.observations)&&docs.length+incoming.observations.length<=32,'Up to 32 items')
     const loaded=[]
-    for(const raw of [...incoming.editions,...incoming.controls]){
+    for(const raw of incoming.observations){
       const item=await admit(raw)
+      item.control=raw.control===true
       check(item.digest===raw.digest,'Edition changed')
       if(item.claim){
         const body=await authentic(item.claim,item.claim.pub)
-        check(['title','digest','when','notes','change','scope','url'].every(k=>JSON.stringify(body[k])===JSON.stringify(item[k])),'Claim mismatch')
+        check(['control','title','digest','when','notes','change','scope','url'].every(k=>JSON.stringify(body[k])===JSON.stringify(item[k])),'Claim mismatch')
       }
       loaded.push({...item,previousObservation:raw.observed})
     }
-    docs.push(...loaded.slice(0,incoming.editions.length));controls.push(...loaded.slice(incoming.editions.length))
+    docs.push(...loaded)
     prefix=docs.length;steps=[];draw();notice('Restored as fresh observations. Prior timestamps remain declarations.')
   }
 }
@@ -312,7 +314,7 @@ const span=a=>a?a[0]+'…'+(a[1]??'open'):'unknown'
 const status=b=>b==null?'unknown':b?'present':'absent'
 function clock(){
   const r=trajectory(ladder)
-  const e=stemma(docs,scope,prefix,controls)
+  const e=study(docs,scope,prefix)
   const shared=e.nodes.at(-1)?.features.find(f=>f.parents.length)
   const paths=e.nodes.at(-1)?.paths??[]
   main.innerHTML=title('Rupture <em>observatory</em>','A clock study in hours. A registered event can still await faithful closure. Read each row at its own observation time.')+

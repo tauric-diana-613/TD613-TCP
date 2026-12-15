@@ -422,8 +422,8 @@
       "repo_path": "app/engine/recon-salon-v3/astra/archive.js",
       "served_path": "/engine/recon-salon-v3/astra/archive.js",
       "classification": "RECON_SALON_V3_ENGINE",
-      "bytes": 9520,
-      "sha256": "9d65de92de6fb4c06e9f0e1617859d9ff7cf44e8b7bbbbc2f123ba6b268288ab",
+      "bytes": 10100,
+      "sha256": "d4a519bbc646ad00dad54299db64192afd2f64af892eb859ac4306796b4fca30",
       "apparatus_version": "3.0.0-wild-field"
     },
     {
@@ -478,16 +478,16 @@
       "repo_path": "app/wild-field/recon-salon/astra/index.html",
       "served_path": "/wild-field/recon-salon/astra/index.html",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 1516,
-      "sha256": "8c66883b85d5e90a357cf6e8bd8e32b7f6c3d79ef632aa6e6abc07fbff76093d",
+      "bytes": 1615,
+      "sha256": "a7e0873772b56c413e1c6bd815d1b72e2e28634c5f25bd3aa1906ca266db96ff",
       "presentation_version": "recon-salon-v3/v3.0.0"
     },
     {
       "repo_path": "app/wild-field/recon-salon/astra/salon.js",
       "served_path": "/wild-field/recon-salon/astra/salon.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 38140,
-      "sha256": "47b7290f0da20d8449cc12e2bc9b9c60c2f6f5339cf394d2522329f0551cc54c",
+      "bytes": 38025,
+      "sha256": "9e6e42938951c10953a6ad2daffbfd5c013492d9bda384f42c80c5c34a30ca2a",
       "presentation_version": "recon-salon-v3/v3.0.0"
     }
   ],
