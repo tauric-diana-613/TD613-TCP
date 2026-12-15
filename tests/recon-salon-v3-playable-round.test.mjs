@@ -64,6 +64,10 @@ test('Playable Recon Salon: full 3-player blind ChatGPT round achieves ARCHIVED 
   assert.equal(revealed.blindAudit.eligible_as_independent_blind_evidence, false);
   assert.equal(revealed.archivedPacket.comparability_guard.aggregate_participant_ranking_prohibited, true);
   assert.equal(revealed.challengerBreakdowns.length, 2);
+  assert.deepEqual(
+    revealed.challengerBreakdowns.map(({ submission_digest }) => submission_digest),
+    [guess1.guessBundle.commitment.digest, guess2.guessBundle.commitment.digest],
+  );
 });
 
 test('Playable Recon Salon: shareable Challenge Code leaks zero secret ground truth, salts, or private keys', async () => {

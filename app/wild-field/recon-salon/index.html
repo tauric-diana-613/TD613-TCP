@@ -272,11 +272,11 @@
     </aside>
 
     <!-- Modal 1: Participant Materials & V2.1 Reference Kit -->
-    <div class="salon-modal-backdrop" id="materials-modal" hidden role="dialog" aria-modal="true" aria-labelledby="materials-title">
+    <dialog class="salon-modal-backdrop" id="materials-modal" aria-labelledby="materials-title">
       <div class="salon-sheet">
         <div class="sheet-head">
           <h2 id="materials-title">Participant Materials &amp; V2.1 Reference Kit</h2>
-          <button type="button" class="facet-btn" data-close-modal="materials-modal">Close ✕</button>
+          <button type="button" class="facet-btn" autofocus data-close-modal="materials-modal">Close ✕</button>
         </div>
         <div class="sheet-body">
           <p>Committed V2.1 historical archive records verbatim from frozen commit <code>9d88e3c4d98d3f3df3d718bf9c3325c5ebc4e0b0</code>.</p>
@@ -305,27 +305,27 @@
           <pre class="material-viewer" id="material-viewer">Select a document above to inspect verbatim frozen material.</pre>
         </div>
       </div>
-    </div>
+    </dialog>
 
     <!-- Modal 2: Provenance & Qualification Ceilings -->
-    <div class="salon-modal-backdrop" id="provenance-modal" hidden role="dialog" aria-modal="true" aria-labelledby="provenance-title">
+    <dialog class="salon-modal-backdrop" id="provenance-modal" aria-labelledby="provenance-title">
       <div class="salon-sheet">
         <div class="sheet-head">
           <h2 id="provenance-title">Frozen Apparatus Provenance &amp; Claim Ceilings</h2>
-          <button type="button" class="facet-btn" data-close-modal="provenance-modal">Close ✕</button>
+          <button type="button" class="facet-btn" autofocus data-close-modal="provenance-modal">Close ✕</button>
         </div>
         <div class="sheet-body" id="provenance-body">
           <p>Loading <code>preview-provenance.json</code>...</p>
         </div>
       </div>
-    </div>
+    </dialog>
 
     <!-- Modal 3: Spatial Exhibition Guide -->
-    <div class="salon-modal-backdrop" id="guide-modal" hidden role="dialog" aria-modal="true" aria-labelledby="guide-title">
+    <dialog class="salon-modal-backdrop" id="guide-modal" aria-labelledby="guide-title">
       <div class="salon-sheet">
         <div class="sheet-head">
           <h2 id="guide-title">Recon Salon — Spatial Instrument Guide</h2>
-          <button type="button" class="facet-btn" data-close-modal="guide-modal">Close ✕</button>
+          <button type="button" class="facet-btn" autofocus data-close-modal="guide-modal">Close ✕</button>
         </div>
         <div class="sheet-body">
           <h3>How to Play</h3>
@@ -354,7 +354,7 @@
           <p>Practice fixtures and solo demonstrations are <strong>exploratory presentation witnesses only</strong> — never independent external blind qualification. Hosted frontier experiments remain <code>HELD</code>, Western Horizon remains at rest (<code>GOLDEN EGG UNEARNED</code>), canonical Aperture <code>classification_replay_stability</code> remains <code>HELD_NOT_YET_WITNESSED</code>, and human closure remains reserved.</p>
         </div>
       </div>
-    </div>
+    </dialog>
   </div>
 
   <!-- Frozen scientific UI & engine first, then Recon Salon spatial exhibition controller -->

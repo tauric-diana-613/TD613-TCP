@@ -1039,6 +1039,7 @@ export async function revealAndScoreRound({
   const challengerBreakdowns = parsedGuesses.map((g, idx) => ({
     collaborator_id: g.collaborator_id,
     challenger_platform: g.challenger_platform,
+    submission_digest: g.commitment.digest,
     reconstructed_text: g.candidate_receipt.reconstructed_text,
     reasoning_notes: g.candidate_receipt.reasoning_notes || '',
     evaluation: archivedPacket.scoring_records[idx].evaluation,

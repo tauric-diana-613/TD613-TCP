@@ -951,7 +951,14 @@ html, body {
 .salon-modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 50;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  box-sizing: border-box;
+  margin: 0;
+  border: 0;
+  color: var(--ink);
   background: rgba(3, 5, 14, 0.72);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
@@ -960,7 +967,8 @@ html, body {
   justify-content: center;
   padding: 20px;
 }
-.salon-modal-backdrop[hidden] { display: none; }
+.salon-modal-backdrop:not([open]) { display: none; }
+.salon-modal-backdrop::backdrop { background: transparent; }
 
 .salon-sheet {
   width: min(860px, 100%);

@@ -143,6 +143,7 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
     stagedGuesses: [],
     revealResult: null,
     semanticReviews: new Map(),
+    reviewDrafts: new Map(),
     externalVerifyInput: '',
     externalVerifyOutput: null,
   };
@@ -359,8 +360,10 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
             <h3 id="arena-mask-heading">Mask It (${esc(hostModel)} or Local)</h3>
           </div>
 
+          <p id="arena-mask-disclosure" class="arena-muted">The masking prompt copies your full original and title. If you paste it into an outside AI, that service receives both. Use Auto-Mask Locally or write the clue yourself to keep the original here.</p>
+
           <div class="arena-action-bar">
-            <button type="button" id="btn-copy-mask-prompt" class="arena-btn arena-btn-secondary">Copy Masking Prompt for ${esc(hostModel)}</button>
+            <button type="button" id="btn-copy-mask-prompt" aria-describedby="arena-mask-disclosure" class="arena-btn arena-btn-secondary">Copy Masking Prompt for ${esc(hostModel)}</button>
             <div class="arena-inline-group">
               <select id="arena-local-grade" aria-label="Local masking strength">
                 <option value="1" ${state.localMaskGrade === 1 ? 'selected' : ''}>G1 · Light Cadence</option>
@@ -371,8 +374,6 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
               <button type="button" id="btn-auto-mask" class="arena-btn arena-btn-accent">Auto-Mask Locally</button>
             </div>
           </div>
-
-          <p class="arena-muted">The masking prompt copies your full original and title. If you paste it into an outside AI, that service receives both. Use Auto-Mask Locally or write the clue yourself to keep the original here.</p>
 
           <div class="arena-field">
             <div class="arena-field-head">
@@ -588,24 +589,31 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
     `;
   }
 
-  function renderSemanticReview(challenger) {
-    const review = state.semanticReviews.get(challenger.collaborator_id);
+  function renderSemanticReview(round, challenger) {
+    const reviewKey = JSON.stringify([
+      round.archivedPacket.challenge_id,
+      round.archivedPacket.commitments.admitted_observation_digest,
+      challenger.submission_digest,
+    ]);
+    const review = state.semanticReviews.get(reviewKey);
+    const draft = state.reviewDrafts.get(reviewKey);
+    const label = draft ? 'Unsaved notes' : review ? 'Notes saved for this session' : 'Pending';
     return `
-      <details class="arena-setup-fold" ${review ? 'open' : ''}>
-        <summary>Human review · ${review ? 'Notes saved for this session' : 'Pending'}</summary>
-        <form class="arena-fold-body" data-review-handle="${esc(challenger.collaborator_id)}">
+      <details class="arena-setup-fold" ${review || draft ? 'open' : ''}>
+        <summary>Human review · ${label}</summary>
+        <form class="arena-fold-body" data-review-key="${esc(reviewKey)}">
           <p class="arena-muted">Compare each claim with the original. Note accurate paraphrases, contradictions and unresolved claims. Separately, cite what the clue supports and mark correct guesses that could have been lucky.</p>
           <label class="arena-field">
             <span>Accuracy and contradictions</span>
-            <textarea name="accuracy" rows="3" required>${esc(review?.accuracy)}</textarea>
+            <textarea name="accuracy" rows="3" required>${esc((draft ?? review)?.accuracy)}</textarea>
           </label>
           <label class="arena-field">
             <span>What the clue warrants</span>
-            <textarea name="warrant" rows="3" required>${esc(review?.warrant)}</textarea>
+            <textarea name="warrant" rows="3" required>${esc((draft ?? review)?.warrant)}</textarea>
           </label>
           <button type="submit" class="arena-btn arena-btn-secondary">Save Review for This Session</button>
           <p class="arena-muted">Review notes stay in this tab. The round export carries the automatic comparison only.</p>
-          <p role="status" class="arena-muted">${review ? 'Review notes saved for this session.' : ''}</p>
+          <p role="status" class="arena-muted">${review && !draft ? 'Review notes saved for this session.' : ''}</p>
         </form>
       </details>
     `;
@@ -626,6 +634,7 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
             <button type="button" id="btn-open-in-ledger" class="arena-btn arena-btn-accent">Open in Verifier</button>
           </div>`}
         </div>
+        ${practice ? '' : `<p class="arena-muted">Last verified comparison · <code>${esc(rev.archivedPacket.challenge_id)}</code></p>`}
         <p class="arena-muted">Signatures and openings check the packet against the supplied keys and commitments. Identity, submission timing and independent blind qualification require outside evidence. ${practice ? '' : 'The round export contains the opened original and guesses.'}</p>
 
         <div class="arena-truth-compare">
@@ -693,7 +702,7 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
                     </div>
                   </div>
                 </div>
-                ${practice ? '' : renderSemanticReview(c)}
+                ${practice ? '' : renderSemanticReview(rev, c)}
               </div>
             `;
           }).join('')}
@@ -709,34 +718,34 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
           <div class="arena-field">
             <div class="arena-field-head">
               <label for="arena-rev-challenge">Challenge Code (<code>RECON-CHALLENGE-v1:...</code>)</label>
-              <button type="button" id="btn-paste-rev-challenge" class="arena-mini-btn">Paste</button>
+              <button type="button" id="btn-paste-rev-challenge" ${state.busy ? 'disabled' : ''} class="arena-mini-btn">Paste</button>
             </div>
-            <textarea id="arena-rev-challenge" rows="2" placeholder="Paste Challenge Code...">${esc(state.revealChallengeInput)}</textarea>
+            <textarea id="arena-rev-challenge" ${state.busy ? 'disabled' : ''} rows="2" placeholder="Paste Challenge Code...">${esc(state.revealChallengeInput)}</textarea>
           </div>
           <div class="arena-field">
             <div class="arena-field-head">
               <label for="arena-rev-unlock">Host Unlock Key (<code>RECON-KEY-v1:...</code>)</label>
-              <button type="button" id="btn-paste-rev-unlock" class="arena-mini-btn">Paste</button>
+              <button type="button" id="btn-paste-rev-unlock" ${state.busy ? 'disabled' : ''} class="arena-mini-btn">Paste</button>
             </div>
-            <textarea id="arena-rev-unlock" rows="2" placeholder="Paste Host Unlock Key...">${esc(state.revealUnlockInput)}</textarea>
+            <textarea id="arena-rev-unlock" ${state.busy ? 'disabled' : ''} rows="2" placeholder="Paste Host Unlock Key...">${esc(state.revealUnlockInput)}</textarea>
           </div>
         </div>
 
         <div class="arena-field">
           <div class="arena-field-head">
-            <span>Challenger Guess Receipts (${state.stagedGuesses.length} staged)</span>
-            <button type="button" id="btn-paste-rev-guess" class="arena-mini-btn">Paste Receipt</button>
+            <label for="arena-pending-guess">Challenger Guess Receipts (${state.stagedGuesses.length} staged)</label>
+            <button type="button" id="btn-paste-rev-guess" ${state.busy ? 'disabled' : ''} class="arena-mini-btn">Paste Receipt</button>
           </div>
           <div class="arena-inline-add">
-            <textarea id="arena-pending-guess" rows="2" placeholder="Paste a Challenger's RECON-GUESS-v1:... receipt and tap + Add Challenger Guess">${esc(state.pendingGuessInput)}</textarea>
-            <button type="button" id="btn-stage-guess" class="arena-btn arena-btn-secondary">+ Add Challenger Guess</button>
+            <textarea id="arena-pending-guess" ${state.busy ? 'disabled' : ''} rows="2" placeholder="Paste a Challenger's RECON-GUESS-v1:... receipt and tap + Add Challenger Guess">${esc(state.pendingGuessInput)}</textarea>
+            <button type="button" id="btn-stage-guess" ${state.busy ? 'disabled' : ''} class="arena-btn arena-btn-secondary">+ Add Challenger Guess</button>
           </div>
           ${state.stagedGuesses.length > 0 ? `
             <div class="arena-staged-chips">
               ${state.stagedGuesses.map((g, idx) => `
                 <span class="arena-chip">
                   <strong>${esc(g.collaboratorId)}</strong> · ${esc(g.platform)}
-                  <button type="button" class="arena-chip-rm" data-remove-guess="${idx}" title="Remove challenger">✕</button>
+                  <button type="button" class="arena-chip-rm" data-remove-guess="${idx}" aria-label="Remove receipt for ${esc(g.collaboratorId)}" ${state.busy ? 'disabled' : ''}>✕</button>
                 </span>
               `).join('')}
             </div>
@@ -747,7 +756,7 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
           <button type="button" id="btn-open-reveal" class="arena-btn arena-btn-primary" ${state.busy ? 'disabled' : ''}>
             Open Seal &amp; Compare Guesses
           </button>
-          ${state.stagedGuesses.length > 0 ? '<button type="button" id="btn-clear-staged" class="arena-btn">Clear Guesses</button>' : ''}
+          ${state.stagedGuesses.length > 0 ? `<button type="button" id="btn-clear-staged" class="arena-btn" ${state.busy ? 'disabled' : ''}>Clear Guesses</button>` : ''}
         </div>
       </div>
     `;
@@ -761,7 +770,7 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
       ${rev ? renderScoreboardMarkup(rev) : ''}
 
       ${rev ? `
-        <details class="arena-setup-fold">
+        <details class="arena-setup-fold" id="arena-reveal-inputs">
           <summary>Edit Round Inputs / Add More Challenger Receipts (${state.stagedGuesses.length} staged)</summary>
           <div class="arena-fold-body">${renderRevealSetupMarkup()}</div>
         </details>
@@ -832,6 +841,33 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
     `;
 
     wireEvents();
+  }
+
+  function candidateForStaging(raw, challengeInput) {
+    const guessCode = raw.trim();
+    if (!guessCode) throw new Error('Paste a challenger’s Guess Receipt first.');
+    const receipt = decodeSalonToken(guessCode, 'RECON-GUESS-v1');
+    if (!receipt?.challenge_id || !receipt.collaborator_id || !receipt.candidate_receipt) {
+      throw new Error('The Guess Receipt is incomplete.');
+    }
+    const roundId = challengeInput.trim()
+      ? decodeSalonToken(challengeInput, 'RECON-CHALLENGE-v1')?.challenge_id
+      : state.stagedGuesses[0]?.roundId;
+    if (roundId && receipt.challenge_id !== roundId) {
+      throw new Error('This Guess Receipt belongs to a different round.');
+    }
+    if (state.stagedGuesses.some((guess) => guess.roundId !== receipt.challenge_id)) {
+      throw new Error('Remove the staged receipts from the previous round before adding this one.');
+    }
+    if (state.stagedGuesses.some((guess) => guess.collaboratorId === receipt.collaborator_id)) {
+      throw new Error(`A receipt for "${receipt.collaborator_id}" is already staged. Remove it before replacing it.`);
+    }
+    return {
+      guessCode,
+      roundId: receipt.challenge_id,
+      collaboratorId: receipt.collaborator_id,
+      platform: receipt.challenger_platform || 'Unknown',
+    };
   }
 
   function wireEvents() {
@@ -953,7 +989,7 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
       rootEl.querySelector('#btn-seal-challenge')?.addEventListener('click', async () => {
         state.busy = true;
         state.errorBanner = '';
-          render();
+        render();
         try {
           const sealed = await sealPlayableChallenge({
             hostAlias: state.hostAlias,
@@ -968,6 +1004,7 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
           state.sealedResult = sealed;
           state.revealChallengeInput = sealed.challengeCode;
           state.revealUnlockInput = sealed.hostUnlockCode;
+          state.pendingGuessInput = '';
           state.stagedGuesses = [];
           state.revealResult = null;
           onStatus?.(`Sealed challenge ${sealed.challengeBundle.challenge_id}.`);
@@ -1116,36 +1153,43 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
 
       rootEl.querySelector('#btn-add-guess-to-reveal')?.addEventListener('click', () => {
         if (!state.lockedGuessResult) return;
-        const g = state.lockedGuessResult.guessBundle;
-        if (!state.revealChallengeInput && state.crackChallengeInput) {
-          state.revealChallengeInput = state.crackChallengeInput;
+        const challengeInput = state.revealChallengeInput.trim() || state.crackChallengeInput;
+        try {
+          const candidate = candidateForStaging(state.lockedGuessResult.guessCode, challengeInput);
+          state.revealChallengeInput = challengeInput;
+          state.stagedGuesses.push(candidate);
+          setTab('reveal');
+        } catch (err) {
+          state.errorBanner = err.message || String(err);
+          render();
         }
-        if (!state.stagedGuesses.some((s) => s.collaboratorId === g.collaborator_id)) {
-          state.stagedGuesses.push({
-            guessCode: state.lockedGuessResult.guessCode,
-            collaboratorId: g.collaborator_id,
-            platform: g.challenger_platform,
-            submittedAt: g.submitted_at_utc,
-          });
-        }
-        setTab('reveal');
       });
     }
 
     if (state.activeTab === 'reveal') {
-      rootEl.querySelectorAll('[data-review-handle]').forEach((form) => {
+      rootEl.querySelectorAll('[data-review-key]').forEach((form) => {
+        const key = form.dataset.reviewKey;
+        const summary = form.closest('details').querySelector('summary');
+        const status = form.querySelector('[role="status"]');
+        const notes = () => ({
+          accuracy: form.elements.namedItem('accuracy').value,
+          warrant: form.elements.namedItem('warrant').value,
+        });
+        form.addEventListener('input', () => {
+          state.reviewDrafts.set(key, notes());
+          summary.textContent = 'Human review · Unsaved notes';
+          status.textContent = '';
+        });
         form.addEventListener('submit', (e) => {
           e.preventDefault();
-          const fields = new FormData(form);
-          const accuracy = String(fields.get('accuracy')).trim();
-          const warrant = String(fields.get('warrant')).trim();
-          const status = form.querySelector('[role="status"]');
-          if (!accuracy || !warrant) {
+          const { accuracy, warrant } = notes();
+          if (!accuracy.trim() || !warrant.trim()) {
             status.textContent = 'Enter both accuracy and warrant notes.';
             return;
           }
-          state.semanticReviews.set(form.dataset.reviewHandle, { accuracy, warrant });
-          form.closest('details').querySelector('summary').textContent = 'Human review · Notes saved for this session';
+          state.semanticReviews.set(key, { accuracy, warrant });
+          state.reviewDrafts.delete(key);
+          summary.textContent = 'Human review · Notes saved for this session';
           status.textContent = 'Review notes saved for this session.';
         });
       });
@@ -1178,33 +1222,17 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
 
       rootEl.querySelector('#btn-stage-guess')?.addEventListener('click', () => {
         state.errorBanner = '';
-        const raw = state.pendingGuessInput.trim();
-        if (!raw) {
-          state.errorBanner = 'Paste a Challenger guess receipt first.';
-          render();
-          return;
-        }
         try {
-          const fakeIdx = state.stagedGuesses.length;
-          const parsed = decodeSalonToken(raw, 'RECON-GUESS-v1');
-          if (!parsed?.collaborator_id || !parsed?.candidate_receipt) {
-            throw new Error('MALFORMED_GUESS_RECEIPT');
-          }
-          if (state.stagedGuesses.some((s) => s.collaboratorId === parsed.collaborator_id)) {
-            throw new Error(`Duplicate challenger handle "${parsed.collaborator_id}" (item ${fakeIdx + 1}).`);
-          }
-          state.stagedGuesses.push({
-            guessCode: raw,
-            collaboratorId: parsed.collaborator_id,
-            platform: parsed.challenger_platform || parsed.methodology_descriptor || 'Unknown',
-            submittedAt: parsed.submitted_at_utc || '',
-          });
+          const candidate = candidateForStaging(state.pendingGuessInput, state.revealChallengeInput);
+          state.stagedGuesses.push(candidate);
           state.pendingGuessInput = '';
-          render();
         } catch (err) {
           state.errorBanner = err.message || String(err);
-          render();
         }
+        render();
+        const setup = rootEl.querySelector('#arena-reveal-inputs');
+        if (setup) setup.open = true;
+        rootEl.querySelector('#arena-pending-guess')?.focus({ preventScroll: true });
       });
 
       rootEl.querySelectorAll('[data-remove-guess]').forEach((btn) => {
@@ -1224,33 +1252,33 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
       rootEl.querySelector('#btn-open-reveal')?.addEventListener('click', async () => {
         state.busy = true;
         state.errorBanner = '';
-        state.revealResult = null;
-        state.semanticReviews.clear();
+        const challengeInput = state.revealChallengeInput;
+        const hostUnlockInput = state.revealUnlockInput;
+        const pendingInput = state.pendingGuessInput;
         render();
         try {
-          if (state.pendingGuessInput.trim()) {
-            const parsed = decodeSalonToken(state.pendingGuessInput.trim(), 'RECON-GUESS-v1');
-            if (parsed?.collaborator_id && !state.stagedGuesses.some((s) => s.collaboratorId === parsed.collaborator_id)) {
-              state.stagedGuesses.push({
-                guessCode: state.pendingGuessInput.trim(),
-                collaboratorId: parsed.collaborator_id,
-                platform: parsed.challenger_platform || 'AI',
-                submittedAt: parsed.submitted_at_utc || '',
-              });
-              state.pendingGuessInput = '';
-            }
-          }
-          state.revealResult = await revealAndScoreRound({
-            challengeInput: state.revealChallengeInput,
-            hostUnlockInput: state.revealUnlockInput,
-            guessInputs: state.stagedGuesses.map((s) => s.guessCode),
+          const candidate = pendingInput.trim() ? candidateForStaging(pendingInput, challengeInput) : null;
+          const guesses = candidate ? [...state.stagedGuesses, candidate] : state.stagedGuesses;
+          const result = await revealAndScoreRound({
+            challengeInput,
+            hostUnlockInput,
+            guessInputs: guesses.map(({ guessCode }) => guessCode),
           });
-          onStatus?.(`Opened & verified ${state.revealResult.archivedPacket.challenge_id}.`);
+          if (candidate) {
+            state.stagedGuesses.push(candidate);
+            if (state.pendingGuessInput === pendingInput) state.pendingGuessInput = '';
+          }
+          state.revealResult = result;
+          onStatus?.(`Opened & verified ${result.archivedPacket.challenge_id}.`);
         } catch (err) {
           state.errorBanner = err.message || String(err);
         } finally {
           state.busy = false;
           render();
+          if (state.errorBanner) {
+            const setup = rootEl.querySelector('#arena-reveal-inputs');
+            if (setup) setup.open = true;
+          }
           scrollTopSmooth();
         }
       });

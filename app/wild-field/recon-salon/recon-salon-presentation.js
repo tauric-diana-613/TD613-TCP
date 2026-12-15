@@ -1350,42 +1350,40 @@ function bootReconSalon() {
     verifyCurrentSalonPacketLive(false);
   });
 
-  // Modals: Materials, Provenance, Guide
-  const openModal = (id) => {
-    const el = document.getElementById(id);
-    if (el) el.hidden = false;
+  // On phones the Tools tray closes after launch, so its toggle becomes the return point.
+  const modalOpeners = new WeakMap();
+  const openModal = (id, opener = document.activeElement) => {
+    const dialog = document.getElementById(id);
+    if (!dialog || dialog.open) return;
+    modalOpeners.set(dialog, opener);
+    dialog.showModal();
   };
-  const closeAllModals = () => {
-    ['materials-modal', 'provenance-modal', 'guide-modal'].forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) el.hidden = true;
+  document.querySelectorAll('dialog.salon-modal-backdrop').forEach((dialog) => {
+    dialog.querySelector('[data-close-modal]')?.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', (ev) => {
+      if (ev.target === dialog) dialog.close();
     });
-  };
-  document.querySelectorAll('[data-close-modal]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const el = document.getElementById(btn.dataset.closeModal);
-      if (el) el.hidden = true;
-    });
-  });
-  ['materials-modal', 'provenance-modal', 'guide-modal'].forEach((id) => {
-    document.getElementById(id)?.addEventListener('click', (ev) => {
-      if (ev.target === ev.currentTarget) ev.currentTarget.hidden = true;
+    dialog.addEventListener('close', () => {
+      const opener = modalOpeners.get(dialog);
+      const mobileToggle = document.getElementById('btn-mobile-tools');
+      const target = opener?.getClientRects().length ? opener : mobileToggle;
+      if (target?.getClientRects().length) target.focus({ preventScroll: true });
     });
   });
 
-  document.getElementById('btn-open-materials')?.addEventListener('click', () => {
-    openModal('materials-modal');
+  document.getElementById('btn-open-materials')?.addEventListener('click', (ev) => {
+    openModal('materials-modal', ev.currentTarget);
     loadMaterialDocument('SALON_PARTICIPANT_SOP_V2_1.md');
   });
-  document.getElementById('btn-open-provenance')?.addEventListener('click', () => {
-    openModal('provenance-modal');
+  document.getElementById('btn-open-provenance')?.addEventListener('click', (ev) => {
+    openModal('provenance-modal', ev.currentTarget);
     loadProvenanceModal();
   });
-  document.getElementById('ceiling-seal')?.addEventListener('click', () => {
-    openModal('provenance-modal');
+  document.getElementById('ceiling-seal')?.addEventListener('click', (ev) => {
+    openModal('provenance-modal', ev.currentTarget);
     loadProvenanceModal();
   });
-  document.getElementById('btn-open-guide')?.addEventListener('click', () => openModal('guide-modal'));
+  document.getElementById('btn-open-guide')?.addEventListener('click', (ev) => openModal('guide-modal', ev.currentTarget));
 
   document.querySelectorAll('.material-card').forEach((card) => {
     card.addEventListener('click', () => {
@@ -1397,6 +1395,8 @@ function bootReconSalon() {
 
   // Keyboard shortcuts (ignored when typing inside inputs/textareas/selects)
   window.addEventListener('keydown', (ev) => {
+    if (ev.defaultPrevented || ev.metaKey || ev.ctrlKey || ev.altKey
+      || document.querySelector('dialog.salon-modal-backdrop[open]')) return;
     const tag = document.activeElement?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
       if (ev.key === 'Escape') document.activeElement.blur();
@@ -1404,7 +1404,6 @@ function bootReconSalon() {
     }
     if (ev.key === 'Escape') {
       setMobileToolsOpen(false);
-      closeAllModals();
       openLedgerDrawer(false);
     } else if (ev.key >= '1' && ev.key <= '7') {
       if (app.workspaceMode === 'PLAY_SALON') {
