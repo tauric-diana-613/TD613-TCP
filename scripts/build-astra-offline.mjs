@@ -1,0 +1,22 @@
+// Produce a single file without a package manager, server or a change to the scientific sources.
+import {readFileSync,writeFileSync} from 'node:fs'
+import {join,dirname} from 'node:path'
+const salon='app/wild-field/recon-salon',root=salon+'/astra'
+const read=p=>readFileSync(p,'utf8')
+const data=(type,b)=>'data:'+type+';base64,'+Buffer.from(b).toString('base64')
+const imports={}
+function gather(file) {
+  const id='astra/'+file
+  if(imports[id])return id
+  const code=read(file).replace(/from\s*'(\.[^']+\.js)'/g,(_,rel)=>"from '"+gather(join(dirname(file),rel))+"'")
+  imports[id]=data('text/javascript',code)
+  return id
+}
+const entry=gather(root+'/salon.js')
+const fonts=read(salon+'/fonts.css').replace(/url\('([^']+)'\)/g,(_,f)=>'url('+data('font/woff2',readFileSync(join(salon,f)))+')')
+const html=read(root+'/index.html')
+  .replace(/<link rel="stylesheet".*\n/g,'')
+  .replace('</head>',()=>'<style>'+fonts+'\n'+read(root+'/field.css')+'</style>\n<!-- '+read(salon+'/fonts/OFL-1.1.txt').replaceAll('--','—')+' -->\n</head>')
+  .replace('href="../index.html" aria-label="Back to Recon Salon"','href="#main" aria-label="Return to case"')
+  .replace('<script type="module" src="./salon.js"></script>',()=>'<script type="importmap">'+JSON.stringify({imports})+'</script><script type="module">import "'+entry+'"</script>')
+writeFileSync(process.argv[2]||'Astra.html',html)

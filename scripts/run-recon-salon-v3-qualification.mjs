@@ -282,6 +282,11 @@ async function runQualification(seed) {
     'app/engine/recon-salon-v3/compositions.js',
     'app/engine/recon-salon-v3/salon-round-engine.js',
     'app/engine/recon-salon-v3/index.js',
+    'app/engine/recon-salon-v3/astra/archive.js',
+    'app/engine/recon-salon-v3/astra/exchange.js',
+    'app/engine/recon-salon-v3/astra/field.js',
+    'app/engine/recon-salon-v3/astra/inverse.js',
+    'app/engine/recon-salon-v3/astra/tide.js',
   ];
   const v3PresentationPaths = [
     'app/wild-field/recon-salon/index.html',
@@ -291,6 +296,10 @@ async function runQualification(seed) {
     'app/wild-field/recon-salon/midnight-line.js',
     'app/wild-field/recon-salon/midnight-art.js',
     'app/wild-field/recon-salon/midnight-line.css',
+    'app/wild-field/recon-salon/astra/chart.js',
+    'app/wild-field/recon-salon/astra/field.css',
+    'app/wild-field/recon-salon/astra/index.html',
+    'app/wild-field/recon-salon/astra/salon.js',
     'app/wild-field/recon-salon/salon-v3-instruments.js',
   ];
 

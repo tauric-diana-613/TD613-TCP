@@ -224,7 +224,7 @@ function buildCommandsReadme(headSha) {
     '## Reproduction Commands (from unpacked capsule root)',
     '',
     '```bash',
-    'node --test tests/recon-salon-v3-plane1-acquisition.test.mjs tests/recon-salon-v3-plane2-algebra-mahler.test.mjs tests/recon-salon-v3-plane3-blind-tomography.test.mjs tests/recon-salon-v3-plane4-custody-cells-survival.test.mjs tests/recon-salon-v3-plane5-compositions-p044-ingress.test.mjs tests/recon-salon-v3-playable-round.test.mjs tests/recon-salon-presentation-contract.test.mjs',
+    'node --test tests/recon-salon-v3-plane1-acquisition.test.mjs tests/recon-salon-v3-plane2-algebra-mahler.test.mjs tests/recon-salon-v3-plane3-blind-tomography.test.mjs tests/recon-salon-v3-plane4-custody-cells-survival.test.mjs tests/recon-salon-v3-plane5-compositions-p044-ingress.test.mjs tests/recon-salon-v3-playable-round.test.mjs tests/recon-salon-astra.test.mjs tests/recon-salon-presentation-contract.test.mjs',
     'node scripts/run-recon-salon-v3-qualification.mjs --seed 6132026 --format human',
     'node carbon-witnesses/verify_v3_wild_field_theorems.mjs',
     'node carbon-witnesses/run_v4_restitution_and_m1_m4_mixture_assay.mjs',
@@ -265,6 +265,11 @@ const singleFiles = [
   ['tests/recon-salon-v3-plane3-blind-tomography.test.mjs', 'tests/recon-salon-v3-plane3-blind-tomography.test.mjs'],
   ['tests/recon-salon-v3-plane4-custody-cells-survival.test.mjs', 'tests/recon-salon-v3-plane4-custody-cells-survival.test.mjs'],
   ['tests/recon-salon-v3-plane5-compositions-p044-ingress.test.mjs', 'tests/recon-salon-v3-plane5-compositions-p044-ingress.test.mjs'],
+  ['tests/recon-salon-astra.test.mjs', 'tests/recon-salon-astra.test.mjs'],
+  ['scripts/astra-blind-trials.mjs', 'scripts/astra-blind-trials.mjs'],
+  ['scripts/astra-browser.cjs', 'scripts/astra-browser.cjs'],
+  ['scripts/astra-witness.mjs', 'scripts/astra-witness.mjs'],
+  ['scripts/build-astra-offline.mjs', 'scripts/build-astra-offline.mjs'],
   ['tests/recon-salon-v3-playable-round.test.mjs', 'tests/recon-salon-v3-playable-round.test.mjs'],
 ];
 
@@ -319,11 +324,11 @@ while (closureQueue.length > 0) {
 const entries = [...entriesMap.values()];
 
 // Original Carbon witnesses & Neon checkpoint
-const carbonV3Buf = fs.readFileSync('C:\\tawmi\\clean-room\\verify_v3_wild_field_theorems.mjs');
+const carbonV3Buf = fs.readFileSync(process.env.TD613_CARBON_DIR ? path.join(process.env.TD613_CARBON_DIR, 'verify_v3_wild_field_theorems.mjs') : 'C:\\tawmi\\clean-room\\verify_v3_wild_field_theorems.mjs');
 if (sha256(carbonV3Buf) !== CARBON_V3_SHA) throw new Error('CARBON_V3_WITNESS_SHA256_MISMATCH');
 entries.push({ name: 'carbon-witnesses/verify_v3_wild_field_theorems.mjs', data: carbonV3Buf, category: 'CARBON_WITNESS' });
 
-const carbonV4Buf = fs.readFileSync('C:\\tawmi\\clean-room\\run_v4_restitution_and_m1_m4_mixture_assay.mjs');
+const carbonV4Buf = fs.readFileSync(process.env.TD613_CARBON_DIR ? path.join(process.env.TD613_CARBON_DIR, 'run_v4_restitution_and_m1_m4_mixture_assay.mjs') : 'C:\\tawmi\\clean-room\\run_v4_restitution_and_m1_m4_mixture_assay.mjs');
 if (sha256(carbonV4Buf) !== CARBON_V4_SHA) throw new Error('CARBON_V4_WITNESS_SHA256_MISMATCH');
 entries.push({ name: 'carbon-witnesses/run_v4_restitution_and_m1_m4_mixture_assay.mjs', data: carbonV4Buf, category: 'CARBON_WITNESS' });
 
@@ -406,6 +411,7 @@ if (args.verify) {
         'tests/recon-salon-v3-plane3-blind-tomography.test.mjs',
         'tests/recon-salon-v3-plane4-custody-cells-survival.test.mjs',
         'tests/recon-salon-v3-plane5-compositions-p044-ingress.test.mjs',
+        'tests/recon-salon-astra.test.mjs',
         'tests/recon-salon-v3-playable-round.test.mjs',
         'tests/recon-salon-presentation-contract.test.mjs',
       ],

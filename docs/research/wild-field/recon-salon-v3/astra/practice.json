@@ -1,0 +1,44 @@
+{
+  "schema": "td613.pedagogue-practice-fixture/v0.1",
+  "fixture_id": "astra.silent-key/v1",
+  "surface_reference": "wild-field/recon-salon/astra",
+  "operator_label": "Fictional Bell Archive practice",
+  "manifestly_fictional": true,
+  "runtime_binding": true,
+  "operator_read_only_retrieval_allowed": false,
+  "practice_custody_write_allowed": false,
+  "fictional_payload": {
+    "fictional": true,
+    "container_label": "FICTIONAL — two turns",
+    "task_label": "Identify a register folio"
+  },
+  "teaching_contrasts": [
+    {
+      "contrast_id": "key-versus-slip",
+      "now": "Each costs a turn.",
+      "why": "The key opens a decisive second observation.",
+      "exact": "The quay slip leaves four alternatives and insufficient budget to open and read."
+    },
+    {
+      "contrast_id": "finding-versus-reveal",
+      "now": "Commit a world or reveal it.",
+      "why": "A reveal exposes the hidden answer.",
+      "exact": "The receipt preserves guided, assisted, independent and revealed status."
+    },
+    {
+      "contrast_id": "receipt-versus-custody",
+      "now": "Inspect previous turns before export.",
+      "why": "A record binds visible history.",
+      "exact": "Local verification does not independently witness hidden custody."
+    }
+  ],
+  "expected_route_steps": [
+    "choose-silent-key",
+    "open-vault",
+    "inspect-register",
+    "select-world",
+    "commit-finding",
+    "replay-in-lab-bench"
+  ],
+  "expected_endpoint": "replay-in-lab-bench"
+}

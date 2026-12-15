@@ -120,7 +120,7 @@
     "qualify:reconstruction-lab": "node scripts/run-reconstruction-lab-qualification.mjs",
     "qualify:reconstruction-lab:v21": "node scripts/run-reconstruction-lab-qualification-v21.mjs",
     "salon:reconstruction-lab": "node scripts/run-reconstruction-lab-salon-cli.mjs",
-    "test:recon-salon-v3": "node --test tests/recon-salon-v3-plane1-acquisition.test.mjs tests/recon-salon-v3-plane2-algebra-mahler.test.mjs tests/recon-salon-v3-plane3-blind-tomography.test.mjs tests/recon-salon-v3-plane4-custody-cells-survival.test.mjs tests/recon-salon-v3-plane5-compositions-p044-ingress.test.mjs tests/recon-salon-v3-playable-round.test.mjs tests/recon-salon-presentation-contract.test.mjs",
+    "test:recon-salon-v3": "node --test tests/recon-salon-v3-plane1-acquisition.test.mjs tests/recon-salon-v3-plane2-algebra-mahler.test.mjs tests/recon-salon-v3-plane3-blind-tomography.test.mjs tests/recon-salon-v3-plane4-custody-cells-survival.test.mjs tests/recon-salon-v3-plane5-compositions-p044-ingress.test.mjs tests/recon-salon-v3-playable-round.test.mjs tests/recon-salon-astra.test.mjs tests/recon-salon-presentation-contract.test.mjs",
     "qualify:recon-salon-v3": "node scripts/run-recon-salon-v3-qualification.mjs"
   },
   "devDependencies": {

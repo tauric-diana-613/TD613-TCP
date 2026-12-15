@@ -21,9 +21,9 @@
   },
   "counts": {
     "frozen_files": 20,
-    "v3_engine_files": 9,
-    "presentation_files": 20,
-    "total_tracked_files": 49
+    "v3_engine_files": 14,
+    "presentation_files": 24,
+    "total_tracked_files": 58
   },
   "files": [
     {
@@ -390,8 +390,8 @@
       "repo_path": "app/wild-field/recon-salon/salon-play-arena.js",
       "served_path": "/wild-field/recon-salon/salon-play-arena.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 66149,
-      "sha256": "08f68acf000ae2af867c1832ee86cc7ad7923415eca2b1e8e854e946547820e4",
+      "bytes": 66270,
+      "sha256": "6a78fb611501c2064f4702ee55e8ab497117dff043ed814753d6d1bad757fb93",
       "presentation_version": "recon-salon-v3/v3.0.0"
     },
     {
@@ -416,6 +416,78 @@
       "classification": "PRESENTATION_OVERLAY_ONLY",
       "bytes": 9762,
       "sha256": "344d73cdaaaaeb5783b695ce6a077098f9a271e0ba294f744ddced7f300495d3",
+      "presentation_version": "recon-salon-v3/v3.0.0"
+    },
+    {
+      "repo_path": "app/engine/recon-salon-v3/astra/archive.js",
+      "served_path": "/engine/recon-salon-v3/astra/archive.js",
+      "classification": "RECON_SALON_V3_ENGINE",
+      "bytes": 9520,
+      "sha256": "9d65de92de6fb4c06e9f0e1617859d9ff7cf44e8b7bbbbc2f123ba6b268288ab",
+      "apparatus_version": "3.0.0-wild-field"
+    },
+    {
+      "repo_path": "app/engine/recon-salon-v3/astra/exchange.js",
+      "served_path": "/engine/recon-salon-v3/astra/exchange.js",
+      "classification": "RECON_SALON_V3_ENGINE",
+      "bytes": 4733,
+      "sha256": "0df20cf04328d7127a3195832f6927cf362b95fdbe6777e166440b91efa59880",
+      "apparatus_version": "3.0.0-wild-field"
+    },
+    {
+      "repo_path": "app/engine/recon-salon-v3/astra/field.js",
+      "served_path": "/engine/recon-salon-v3/astra/field.js",
+      "classification": "RECON_SALON_V3_ENGINE",
+      "bytes": 11582,
+      "sha256": "6c03d15c33dffbf47fcc61ae49c4f1d490b3a2029cd85ee4399ae9e910f89a34",
+      "apparatus_version": "3.0.0-wild-field"
+    },
+    {
+      "repo_path": "app/engine/recon-salon-v3/astra/inverse.js",
+      "served_path": "/engine/recon-salon-v3/astra/inverse.js",
+      "classification": "RECON_SALON_V3_ENGINE",
+      "bytes": 5916,
+      "sha256": "42270bd1ae49e05c4c7b206c5f1ef619e73349dc2dc79b447d99e9a180804a4c",
+      "apparatus_version": "3.0.0-wild-field"
+    },
+    {
+      "repo_path": "app/engine/recon-salon-v3/astra/tide.js",
+      "served_path": "/engine/recon-salon-v3/astra/tide.js",
+      "classification": "RECON_SALON_V3_ENGINE",
+      "bytes": 2576,
+      "sha256": "472baf2ec65ab04d30e6f195237a44c4de5a9a724cb2393bafcb86933b97fb32",
+      "apparatus_version": "3.0.0-wild-field"
+    },
+    {
+      "repo_path": "app/wild-field/recon-salon/astra/chart.js",
+      "served_path": "/wild-field/recon-salon/astra/chart.js",
+      "classification": "PRESENTATION_OVERLAY_ONLY",
+      "bytes": 3962,
+      "sha256": "e53b3dc86a6f303cae31252655692bcf12c47348a90807bb31dfbf85c14374e3",
+      "presentation_version": "recon-salon-v3/v3.0.0"
+    },
+    {
+      "repo_path": "app/wild-field/recon-salon/astra/field.css",
+      "served_path": "/wild-field/recon-salon/astra/field.css",
+      "classification": "PRESENTATION_OVERLAY_ONLY",
+      "bytes": 5632,
+      "sha256": "8fbaab21a10a785a12943e1815314aa817047c6c1279e624bbb40338ee716de5",
+      "presentation_version": "recon-salon-v3/v3.0.0"
+    },
+    {
+      "repo_path": "app/wild-field/recon-salon/astra/index.html",
+      "served_path": "/wild-field/recon-salon/astra/index.html",
+      "classification": "PRESENTATION_OVERLAY_ONLY",
+      "bytes": 1516,
+      "sha256": "8c66883b85d5e90a357cf6e8bd8e32b7f6c3d79ef632aa6e6abc07fbff76093d",
+      "presentation_version": "recon-salon-v3/v3.0.0"
+    },
+    {
+      "repo_path": "app/wild-field/recon-salon/astra/salon.js",
+      "served_path": "/wild-field/recon-salon/astra/salon.js",
+      "classification": "PRESENTATION_OVERLAY_ONLY",
+      "bytes": 38140,
+      "sha256": "47b7290f0da20d8449cc12e2bc9b9c60c2f6f5339cf394d2522329f0551cc54c",
       "presentation_version": "recon-salon-v3/v3.0.0"
     }
   ],
