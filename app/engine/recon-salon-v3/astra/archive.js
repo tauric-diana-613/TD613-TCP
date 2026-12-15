@@ -113,7 +113,7 @@ const delta=(b,a)=>a&&b?[b[0]-a[1],b[1]===null?null:b[1]-a[0]]:null
 export function trajectory(rows) {
   let run=0, last=null, onset=null
   return rows.map((r,i)=>{
-    for(const key of ['event','sense','model','op','inst','faithful','pub','observation']) {
+    for(const key of ['event','sense','model','op','inst','faithful','pub','pds','ire','observation']) {
       const v=r[key]
       check(v==null||(Array.isArray(v)&&v.length===2&&Number.isFinite(v[0])&&((v[1]===null&&key!=='observation')||(Number.isFinite(v[1])&&v[0]<=v[1]))),'Malformed clock '+key)
     }
@@ -121,6 +121,9 @@ export function trajectory(rows) {
     check((r.variance==null||Number.isFinite(r.variance)&&r.variance>=0)&&(r.influence==null||Number.isFinite(r.influence)&&r.influence>=0&&r.influence<=1)&&(r.window==null||Number.isFinite(r.window)&&r.window>=0),'Invalid measurement')
     const rupture=r.closure===1?false:!r.op||r.op[1]===null||r.closure==null||r.op[1]>r.observation[0]?null:true
     const pi=delta(r.inst,r.op?.[1]!=null?r.op:null),faithGap=delta(r.faithful,r.op?.[1]!=null?r.op:null)
+    // Paper II §3.3 uses two independently admitted clocks. No implicit anchor substitution.
+    const nlf=delta(r.ire,r.pds?.[1]!=null?r.pds:null)
+    const opposite=pi&&nlf?((pi[1]!=null&&pi[1]<0&&nlf[0]>0)||(nlf[1]!=null&&nlf[1]<0&&pi[0]>0)):null
     const zone=rupture===false||r.closure>=.75||(r.variance!=null&&r.variance<=.05)||pi?.[1]!=null&&pi[1]<=6?false:rupture&&pi&&pi[0]>6&&Number.isFinite(r.variance)?true:null
     const integral=r.influence==null||r.window==null?null:r.influence*r.window
     const beacon=rupture===false||integral!=null&&integral<=.75?false:rupture&&integral!=null?true:null
@@ -128,7 +131,7 @@ export function trajectory(rows) {
     run=rupture&&!r.missing?(reset?1:run+1):0
     if(run===1) onset=i
     last=r
-    return {i,pi,faithGap,rupture,zone,integral,beacon,run,onset:run?onset:null,persistence:run>=3?'candidate':'unresolved',
+    return {i,pi,nlf,opposite,faithGap,rupture,zone,integral,beacon,run,onset:run?onset:null,persistence:run>=3?'candidate':'unresolved',
       recognition:r.inst?.[1]!=null&&r.inst[1]<=r.observation[0]?true:null,missing:r.missing??null,observedAt:r.observation,publication:r.pub??null}
   })
 }

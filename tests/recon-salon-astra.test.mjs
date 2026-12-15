@@ -184,3 +184,12 @@ test('a late comparison control cannot change earlier collision estimates or app
   assert.equal(study([a,b],'WWW').visible.length,0)
   assert.throws(()=>study([a,b],'PRIVATE',-1))
 })
+test('Paper II and Aperture clocks admit opposite signs, missing evidence and right censoring',()=>{
+  const row={op:[3,3],inst:[5,6],observation:[10,10],closure:.4}
+  const [missing,opposite,censored]=trajectory([row,{...row,pds:[7,8],ire:[5,6]},{...row,pds:[1,2],ire:[10,null]}])
+  assert.equal(missing.nlf,null)
+  assert.deepEqual(opposite.nlf,[-3,-1])
+  assert.deepEqual(opposite.pi,[2,3])
+  assert.equal(opposite.opposite,true)
+  assert.deepEqual(censored.nlf,[8,null])
+})

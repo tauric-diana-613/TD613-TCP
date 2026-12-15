@@ -309,7 +309,7 @@ function archive(){
     prefix=docs.length;steps=[];draw();notice('Restored as fresh observations. Prior timestamps remain declarations.')
   }
 }
-let ladder=[10,12,15].map(t=>({event:[0,1],sense:[1,2],model:[2,3],op:[3,3],inst:[5,6],faithful:[t,null],pub:null,observation:[t,t],closure:.4,variance:.1,influence:.5,window:t-9,condition:'A'}))
+let ladder=[10,12,15].map(t=>({event:[0,1],pds:[7,8],ire:[5,6],sense:[1,2],model:[2,3],op:[3,3],inst:[5,6],faithful:[t,null],pub:null,observation:[t,t],closure:.4,variance:.1,influence:.5,window:t-9,condition:'A'}))
 const span=a=>a?a[0]+'…'+(a[1]??'open'):'unknown'
 const status=b=>b==null?'unknown':b?'present':'absent'
 function clock(){
@@ -320,12 +320,14 @@ function clock(){
   main.innerHTML=title('Rupture <em>observatory</em>','A clock study in hours. A registered event can still await faithful closure. Read each row at its own observation time.')+
   `<div class="spread"><section><small>Longitudinal candidate · controlled study</small>
   <h2>${r.at(-1)?.persistence??'Awaiting evidence'}</h2>
-  ${table(['Observed','Π','Faith gap','Rupture','High Π zone','Beacon','Run'],r.map(t=>[span(t.observedAt),span(t.pi),span(t.faithGap),status(t.rupture),status(t.zone),status(t.beacon),t.run]))}
+  ${table(['Observed','Π','NLF','Faith gap','Rupture','High Π zone','Beacon','Run'],r.map(t=>[span(t.observedAt),span(t.pi),span(t.nlf),span(t.faithGap),status(t.rupture),status(t.zone),status(t.beacon),t.run]))}
+  <p>Paper II measures narrative lag (NLF) from a qualifying public detection signal (pds) to institutional recognition (ire). These clocks need their own evidence.</p>
+  ${r.some(t=>t.opposite)?'<aside>The two lags have opposite signs. Check when public evidence crossed the detection threshold and when the action took effect.</aside>':''}
   <p>Π subtracts operation from registration. The faithful gap uses faithful closure instead. Finite operation and closure below 1 establish the modeled predicate. The zone also requires Π over 6 hours, closure below .75 and variance above .05.</p>
   <p>A beacon requires rupture and influence × window above .75. Three separate, comparable observations flag a candidate here. Missing rows, overlapping windows or a new measurement condition break the run. Six display frames have no longitudinal weight. Missing records may be selective.</p>
   ${shared?`<aside>Possible recurrence · ${h(shared.f)}. ${paths.length} competing paths. Seek a dated antecedent and a separate closure record before drawing conclusions. This recurrence contributes zero predicate weight.</aside>`:''}
   <button id="delay">Try ordinary delay</button> <button id="broken">Change receiver</button> <button id="clockExport">Export trajectory</button></section>
-  <section><h3>Observation ladder</h3><p>Use [early, late], [last known, null] for right censoring, or null for missing. Retain event, sense, model, operation, registration, faithful closure, publication and observation separately.</p>
+  <section><h3>Observation ladder</h3><p>Use [early, late], [last known, null] for right censoring, or null for missing. Retain event, sense, model, operation, registration, faithful closure, publication, public detection, recognition and observation separately.</p>
   <textarea id="ladder" rows="15" aria-label="Clock observations">${h(ladder.map(row=>JSON.stringify(row)).join('\n'))}</textarea><button id="runClock" class="primary">Recompute trajectory</button>
   ${more('Inspect transitions',r)}</section></div>`
   on('#runClock',()=>{const a=$('#ladder').value.trim().split('\n').map(t=>JSON.parse(t));trajectory(a);ladder=a;draw()})
