@@ -7,8 +7,8 @@
   },
   "frozen_source_commit": "9d88e3c4d98d3f3df3d718bf9c3325c5ebc4e0b0",
   "research_pr": 1842,
-  "apparatus_version": "2.1.0-wild-field",
-  "presentation_layer_version": "recon-salon-preview/v2.0.0",
+  "apparatus_version": "3.0.0-wild-field",
+  "presentation_layer_version": "recon-salon-v3/v3.0.0",
   "route": "/wild-field/recon-salon/",
   "participant_materials_note": "Committed V2.1 Participant SOP (SALON_PARTICIPANT_SOP_V2_1.md, salon-packet/v1) and V2.1 reference records surfaced from frozen commit 9d88e3c4; no separate v1.1-labeled document exists in 9d88e3c4.",
   "preserved_ceilings": {
@@ -21,8 +21,9 @@
   },
   "counts": {
     "frozen_files": 20,
-    "presentation_files": 15,
-    "total_tracked_files": 35
+    "v3_engine_files": 8,
+    "presentation_files": 16,
+    "total_tracked_files": 44
   },
   "files": [
     {
@@ -189,17 +190,17 @@
       "repo_path": "app/wild-field/recon-salon/index.html",
       "served_path": "/wild-field/recon-salon/index.html",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "presentation_version": "recon-salon-preview/v2.0.0",
-      "bytes": 23321,
-      "sha256": "0b6b3a0152bf6dea7a479317098aaf705efa749802bea32b1f41879eaa829d50"
+      "bytes": 25138,
+      "sha256": "5b9ca711ebcba453d9123e0007bf06723400dc9c14556406cf733b8074e98a5a",
+      "presentation_version": "recon-salon-v3/v3.0.0"
     },
     {
       "repo_path": "app/wild-field/recon-salon/styles.css",
       "served_path": "/wild-field/recon-salon/styles.css",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "presentation_version": "recon-salon-preview/v2.0.0",
-      "bytes": 29619,
-      "sha256": "d75ebcf0da131ccc675fe75d1a20c9b580d98b9b2133b4561c4814d9a8fcbbdb"
+      "bytes": 34896,
+      "sha256": "960c2f08563f9d45f3cb3909314ad49e6f1000a675f236018a69418927b405fb",
+      "presentation_version": "recon-salon-v3/v3.0.0"
     },
     {
       "repo_path": "app/wild-field/recon-salon/fonts.css",
@@ -213,9 +214,9 @@
       "repo_path": "app/wild-field/recon-salon/recon-salon-presentation.js",
       "served_path": "/wild-field/recon-salon/recon-salon-presentation.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "presentation_version": "recon-salon-preview/v2.0.0",
-      "bytes": 56213,
-      "sha256": "d6b7eeea8d50be53f2b83466e7c50c582b07f7fd0d946501da0df1cf869c0bd9"
+      "bytes": 61319,
+      "sha256": "275e51217064b42e4cb9bb91fb78499b8f133b0bbab58598efd099390fb3c1ff",
+      "presentation_version": "recon-salon-v3/v3.0.0"
     },
     {
       "repo_path": "app/wild-field/recon-salon/salon-webgl-field.js",
@@ -304,6 +305,78 @@
       "presentation_version": "recon-salon-preview/v2.0.0",
       "bytes": 34608,
       "sha256": "68b623f0e45b905041b2edb9b2e4f563a505f13db1cd06b5f1946eb2e1f47048"
+    },
+    {
+      "repo_path": "app/engine/recon-salon-v3/recon-ir.js",
+      "served_path": "/engine/recon-salon-v3/recon-ir.js",
+      "classification": "RECON_SALON_V3_ENGINE",
+      "bytes": 17403,
+      "sha256": "c82f387fa0f611e1eeed3604645423e9b88d819714e4e63e889f3e89b9218680",
+      "apparatus_version": "3.0.0-wild-field"
+    },
+    {
+      "repo_path": "app/engine/recon-salon-v3/plane1-acquisition.js",
+      "served_path": "/engine/recon-salon-v3/plane1-acquisition.js",
+      "classification": "RECON_SALON_V3_ENGINE",
+      "bytes": 37243,
+      "sha256": "a06dffcb29b8bde3a9b8620788efde3212793aa5cd58f7ce1a1f76b96b784707",
+      "apparatus_version": "3.0.0-wild-field"
+    },
+    {
+      "repo_path": "app/engine/recon-salon-v3/plane2-exact-algebra.js",
+      "served_path": "/engine/recon-salon-v3/plane2-exact-algebra.js",
+      "classification": "RECON_SALON_V3_ENGINE",
+      "bytes": 49773,
+      "sha256": "86fea14b590c431aa325922f885b3e5ce51877d44776c7d5749d3569eec24555",
+      "apparatus_version": "3.0.0-wild-field"
+    },
+    {
+      "repo_path": "app/engine/recon-salon-v3/plane3-blind-tomography.js",
+      "served_path": "/engine/recon-salon-v3/plane3-blind-tomography.js",
+      "classification": "RECON_SALON_V3_ENGINE",
+      "bytes": 24973,
+      "sha256": "aece542f3fd085872de5feeb1140dc544e69cf103b47dcce3b4d396682b21f15",
+      "apparatus_version": "3.0.0-wild-field"
+    },
+    {
+      "repo_path": "app/engine/recon-salon-v3/plane4-custody-cells.js",
+      "served_path": "/engine/recon-salon-v3/plane4-custody-cells.js",
+      "classification": "RECON_SALON_V3_ENGINE",
+      "bytes": 26621,
+      "sha256": "2928e52c08bc90b7a64e6c30255367a54ee160d47e17360b0f8c7e0206676f93",
+      "apparatus_version": "3.0.0-wild-field"
+    },
+    {
+      "repo_path": "app/engine/recon-salon-v3/plane5-exchange-p044.js",
+      "served_path": "/engine/recon-salon-v3/plane5-exchange-p044.js",
+      "classification": "RECON_SALON_V3_ENGINE",
+      "bytes": 13736,
+      "sha256": "24e279ee8fd65a591bdc9d092eb18f4b527eec844566304afd2d92704eb179df",
+      "apparatus_version": "3.0.0-wild-field"
+    },
+    {
+      "repo_path": "app/engine/recon-salon-v3/compositions.js",
+      "served_path": "/engine/recon-salon-v3/compositions.js",
+      "classification": "RECON_SALON_V3_ENGINE",
+      "bytes": 15239,
+      "sha256": "456ab4445d17c41d8d14d703bb585b5e2cd5cf1a7efdc43821b013211efa396c",
+      "apparatus_version": "3.0.0-wild-field"
+    },
+    {
+      "repo_path": "app/engine/recon-salon-v3/index.js",
+      "served_path": "/engine/recon-salon-v3/index.js",
+      "classification": "RECON_SALON_V3_ENGINE",
+      "bytes": 555,
+      "sha256": "bb51dd7bfc85d284d9ef5a4336973caa776fbc2c829e1ed1cb2a7af6b6f4001b",
+      "apparatus_version": "3.0.0-wild-field"
+    },
+    {
+      "repo_path": "app/wild-field/recon-salon/salon-v3-instruments.js",
+      "served_path": "/wild-field/recon-salon/salon-v3-instruments.js",
+      "classification": "PRESENTATION_OVERLAY_ONLY",
+      "bytes": 42836,
+      "sha256": "f5873403de2966f9b000f8f7ac5ea5c5f491120c92aa3ba8aa57c1bd6fb6c96b",
+      "presentation_version": "recon-salon-v3/v3.0.0"
     }
   ],
   "presentation_transformation_note": "Passed through The Same Floor Twice computational rendering vocabulary (WebGL2 optical field, articulated Latifa 3D choreography driven live by runLatifaInquiryReserveSuite and Ψ(X), offline OFL-1.1 fonts, 3 bespoke Recon Salon registers, and Rest freeze semantics) with zero mutation to frozen scientific apparatus 9d88e3c4."

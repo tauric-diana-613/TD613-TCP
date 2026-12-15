@@ -50,6 +50,7 @@ import {
 import { createSalonWebGLField } from './salon-webgl-field.js';
 import { createLatifaDancer, LATIFA_MOVEMENTS } from './salon-latifa-dancer.js';
 import { createChamberInstruments } from './salon-chambers-canvas.js';
+import { createV3InstrumentsController, V3_PLANE_META } from './salon-v3-instruments.js';
 
 const REGISTERS = Object.freeze([
   { id: 'SALON_NOCTURNE', label: '◈ Nocturne', index: 0 },
@@ -216,6 +217,7 @@ function bootReconSalon() {
   const openExperiments = buildOpenCandidateMatchedExperiments();
 
   const app = {
+    workspaceMode: 'V3_FIVE_PLANE',
     chamberId: 'open-v21', // Opens directly on Chamber II: Latifa's Dance Floor & Open Ψ(X)!
     registerIdx: 0,
     isRest: prefersReduced,
@@ -258,6 +260,14 @@ function bootReconSalon() {
   const glField = createSalonWebGLField(webglCanvas);
   const latifaDancer = createLatifaDancer();
   const chamberInstruments = createChamberInstruments();
+  const v3Ctrl = createV3InstrumentsController({
+    getPalette,
+    onStateChange: () => {
+      renderV3Workbench();
+      updateTelemetryPlaque();
+      renderOnce();
+    },
+  });
 
   // Kinetic living typography on <h1>Recon Salon</h1>
   const glyphSpans = initializeKineticTitle();
@@ -272,6 +282,62 @@ function bootReconSalon() {
 
   function getPalette() {
     return PALETTES[REGISTERS[app.registerIdx].id] || PALETTES.SALON_NOCTURNE;
+  }
+
+  function renderV3Workbench() {
+    const wb = document.getElementById('v3-workbench');
+    if (!wb) return;
+    if (app.workspaceMode !== 'V3_FIVE_PLANE') {
+      wb.hidden = true;
+      return;
+    }
+    wb.hidden = false;
+    wb.innerHTML = v3Ctrl.renderPanelMarkup();
+    v3Ctrl.wirePanelEvents(wb);
+  }
+
+  function switchV3Plane(planeId) {
+    const meta = V3_PLANE_META.find((p) => p.id === planeId) || V3_PLANE_META[0];
+    v3Ctrl.state.activePlane = meta.id;
+    document.querySelectorAll('#v3-plane-nav .tab-btn').forEach((btn) => {
+      const active = btn.dataset.plane === meta.id;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', String(active));
+    });
+    renderV3Workbench();
+    updateTelemetryPlaque();
+    renderOnce();
+    v3Ctrl.computePlane(meta.id);
+  }
+
+  function switchWorkspaceMode(mode) {
+    app.workspaceMode = mode === 'V21_FROZEN_ARCHIVE' ? 'V21_FROZEN_ARCHIVE' : 'V3_FIVE_PLANE';
+    const isV3 = app.workspaceMode === 'V3_FIVE_PLANE';
+    shell.setAttribute('data-workspace', app.workspaceMode);
+
+    const v3Nav = document.getElementById('v3-plane-nav');
+    const v21Nav = document.getElementById('v21-chamber-nav');
+    const wb = document.getElementById('v3-workbench');
+    const dock = document.getElementById('center-dock');
+    const modeBtn = document.getElementById('btn-workspace-mode');
+
+    if (v3Nav) v3Nav.hidden = !isV3;
+    if (v21Nav) v21Nav.hidden = isV3;
+    if (wb) wb.hidden = !isV3;
+    if (dock) dock.hidden = isV3;
+    if (modeBtn) {
+      modeBtn.setAttribute('aria-pressed', String(isV3));
+      modeBtn.textContent = isV3 ? 'V3 Five-Plane ⇄ V2.1' : 'V2.1 Archive ⇄ V3';
+    }
+
+    if (isV3) {
+      setInspect('');
+      switchV3Plane(v3Ctrl.state.activePlane || 'p1');
+    } else {
+      updateTelemetryPlaque();
+      renderCenterDock();
+      renderOnce();
+    }
   }
 
   function resizeCanvases() {
@@ -324,10 +390,12 @@ function bootReconSalon() {
     const h = window.innerHeight;
     const ch = getChamber();
     const palette = getPalette();
+    const isV3 = app.workspaceMode === 'V3_FIVE_PLANE';
+    const v3Idx = Math.max(0, V3_PLANE_META.findIndex((p) => p.id === v3Ctrl.state.activePlane));
 
     glField.render({
       time: app.time,
-      chamberIndex: ch.index,
+      chamberIndex: isV3 ? v3Idx : ch.index,
       registerIndex: app.registerIdx,
       probeX: app.probeX,
       probeY: app.probeY,
@@ -335,6 +403,11 @@ function bootReconSalon() {
     });
 
     stageCtx.clearRect(0, 0, w, h);
+
+    if (isV3) {
+      v3Ctrl.drawCanvas(stageCtx, w, h, app.time, app.isRest);
+      return;
+    }
 
     if (app.chamberId === 'open-v21') {
       latifaDancer.render(stageCtx, {
@@ -367,7 +440,7 @@ function bootReconSalon() {
     const dt = app.lastFrameTs ? Math.min(0.05, (ts - app.lastFrameTs) / 1000) : 0.016;
     app.lastFrameTs = ts;
     app.time += dt;
-    if (app.chamberId === 'open-v21') {
+    if (app.workspaceMode === 'V21_FROZEN_ARCHIVE' && app.chamberId === 'open-v21') {
       latifaDancer.step(dt, false);
     }
     updateKineticTypography();
@@ -433,6 +506,39 @@ function bootReconSalon() {
   }
 
   function updateTelemetryPlaque() {
+    if (app.workspaceMode === 'V3_FIVE_PLANE') {
+      const meta = V3_PLANE_META.find((p) => p.id === v3Ctrl.state.activePlane) || V3_PLANE_META[0];
+      const reg = REGISTERS[app.registerIdx] || REGISTERS[0];
+      const eyebrow = document.getElementById('hud-chamber-eyebrow');
+      const heading = document.getElementById('ledger-chamber-heading');
+      const kicker = document.getElementById('telemetry-kicker');
+      const title = document.getElementById('telemetry-title');
+      const desc = document.getElementById('telemetry-desc');
+      const statsEl = document.getElementById('telemetry-stats');
+
+      if (eyebrow) eyebrow.textContent = meta.eyebrow;
+      if (heading) heading.textContent = `${meta.roman} · ${meta.title} (V2.1 Archive Available)`;
+      if (kicker) kicker.textContent = 'RECON SALON V3 · FIVE-PLANE APPARATUS';
+      if (title) title.textContent = meta.title;
+      if (desc) desc.textContent = meta.desc;
+
+      if (statsEl) {
+        const v3Stats = [
+          { label: 'Active Plane', val: `${meta.roman} · ${meta.shortLabel}`, cls: 'is-primary' },
+          { label: 'ReconIR Ceiling', val: 'R0_UNEARNED', cls: 'is-accent' },
+          { label: 'P-044 Register', val: `${reg.id} (UI ONLY)`, cls: 'is-iris' },
+          { label: 'Frozen V2.1', val: '20/20 BYTE-IDENTICAL', cls: 'is-primary' },
+        ];
+        statsEl.innerHTML = v3Stats.map((s) => `
+          <div class="t-stat">
+            <span class="t-stat-label">${esc(s.label)}</span>
+            <span class="t-stat-val ${s.cls || ''}">${esc(s.val)}</span>
+          </div>
+        `).join('');
+      }
+      return;
+    }
+
     const ch = getChamber();
     const eyebrow = document.getElementById('hud-chamber-eyebrow');
     const heading = document.getElementById('ledger-chamber-heading');
@@ -1040,6 +1146,7 @@ function bootReconSalon() {
   // STAGE POINTER INTERACTION (Drag Latifa, Orbit 3D Ellipsoid, Click Nodes)
   // =========================================================================
   stageCanvas.addEventListener('pointerdown', (ev) => {
+    if (app.workspaceMode === 'V3_FIVE_PLANE') return;
     const rect = stageCanvas.getBoundingClientRect();
     const x = ev.clientX - rect.left;
     const y = ev.clientY - rect.top;
@@ -1076,6 +1183,7 @@ function bootReconSalon() {
     const y = ev.clientY - rect.top;
     app.probeX = x / Math.max(1, rect.width);
     app.probeY = y / Math.max(1, rect.height);
+    if (app.workspaceMode === 'V3_FIVE_PLANE') return;
 
     let res = { dragging: false, hoverTarget: false };
     if (app.chamberId === 'open-v21') {
@@ -1100,7 +1208,18 @@ function bootReconSalon() {
   // UI EVENTS, BIDIRECTIONAL LEDGER SYNC & MODALS
   // =========================================================================
   document.querySelectorAll('.constellation-nav .tab-btn').forEach((btn) => {
-    btn.addEventListener('click', () => switchChamber(btn.dataset.tab));
+    btn.addEventListener('click', () => {
+      if (app.workspaceMode === 'V3_FIVE_PLANE') switchWorkspaceMode('V21_FROZEN_ARCHIVE');
+      switchChamber(btn.dataset.tab);
+    });
+  });
+
+  document.querySelectorAll('#v3-plane-nav .tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => switchV3Plane(btn.dataset.plane));
+  });
+
+  document.getElementById('btn-workspace-mode')?.addEventListener('click', () => {
+    switchWorkspaceMode(app.workspaceMode === 'V3_FIVE_PLANE' ? 'V21_FROZEN_ARCHIVE' : 'V3_FIVE_PLANE');
   });
 
   document.getElementById('btn-register-jewel')?.addEventListener('click', () => applyRegister(app.registerIdx + 1));
@@ -1197,8 +1316,16 @@ function bootReconSalon() {
       closeAllModals();
       openLedgerDrawer(false);
     } else if (ev.key >= '1' && ev.key <= '7') {
-      const ch = CHAMBERS[parseInt(ev.key, 10) - 1];
-      if (ch) switchChamber(ch.id);
+      if (app.workspaceMode === 'V3_FIVE_PLANE') {
+        const idx = parseInt(ev.key, 10) - 1;
+        const plane = V3_PLANE_META[idx];
+        if (plane) switchV3Plane(plane.id);
+      } else {
+        const ch = CHAMBERS[parseInt(ev.key, 10) - 1];
+        if (ch) switchChamber(ch.id);
+      }
+    } else if (ev.key === 'v' || ev.key === 'V') {
+      switchWorkspaceMode(app.workspaceMode === 'V3_FIVE_PLANE' ? 'V21_FROZEN_ARCHIVE' : 'V3_FIVE_PLANE');
     } else if (ev.key === 'r' || ev.key === 'R') {
       applyRest(!app.isRest);
     } else if (ev.key === 'g' || ev.key === 'G') {
@@ -1231,6 +1358,7 @@ function bootReconSalon() {
   refreshHushMeasurement(V21_GRADED_PERTURBATION_LADDER[app.hushGradeIdx].id, false);
 
   switchChamber('open-v21');
+  switchWorkspaceMode('V3_FIVE_PLANE');
   resizeCanvases();
   ensureLoop();
 

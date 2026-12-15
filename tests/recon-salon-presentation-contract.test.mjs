@@ -88,6 +88,28 @@ test('Recon Salon preview-provenance.json hashes match disk files and preserve c
   }
 });
 
+test('Recon Salon V3 five-plane overlay preserves V2.1 archive toggle and P-044 register separation', () => {
+  const html = fs.readFileSync(path.join(salonDir, 'index.html'), 'utf8');
+  const presJs = fs.readFileSync(path.join(salonDir, 'recon-salon-presentation.js'), 'utf8');
+  const v3Ui = fs.readFileSync(path.join(salonDir, 'salon-v3-instruments.js'), 'utf8');
+
+  assert.match(html, /id="v3-plane-nav"/);
+  assert.match(html, /id="v21-chamber-nav"/);
+  assert.match(html, /id="btn-workspace-mode"/);
+  assert.match(html, /id="v3-workbench"/);
+  for (const p of ['p1', 'p2', 'p3', 'p4', 'p5']) {
+    assert.ok(html.includes(`data-plane="${p}"`), `Missing V3 plane tab: ${p}`);
+  }
+
+  assert.match(presJs, /salon-v3-instruments\.js/);
+  assert.match(presJs, /switchWorkspaceMode/);
+  assert.match(presJs, /switchV3Plane/);
+  assert.match(v3Ui, /\.\.\/\.\.\/engine\/recon-salon-v3\/index\.js/);
+  assert.match(v3Ui, /runP044RegisterInvarianceAssay/);
+  // P-044 purity: presentation UI controller must never compute using DOM register strings as scientific input
+  assert.doesNotMatch(presJs, /computePlane\([^)]*registerIdx/);
+});
+
 test('vercel.json routes /wild-field/recon-salon cleanly while preserving deploymentEnabled=false', () => {
   const vercel = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));
   assert.equal(vercel.git?.deploymentEnabled, false);

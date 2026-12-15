@@ -119,7 +119,9 @@
     "test:reconstruction-lab": "node --test tests/reconstruction-lab-custody-isolation.test.mjs tests/reconstruction-lab-finite-worlds.test.mjs tests/reconstruction-lab-hush-perturbation-geometry.test.mjs tests/reconstruction-lab-philology-adversarial.test.mjs tests/reconstruction-lab-statistics-salon-gates.test.mjs tests/reconstruction-lab-v21-custody-and-digests.test.mjs tests/reconstruction-lab-v21-open-and-philology.test.mjs tests/reconstruction-lab-v21-frontier-stats-suite.test.mjs",
     "qualify:reconstruction-lab": "node scripts/run-reconstruction-lab-qualification.mjs",
     "qualify:reconstruction-lab:v21": "node scripts/run-reconstruction-lab-qualification-v21.mjs",
-    "salon:reconstruction-lab": "node scripts/run-reconstruction-lab-salon-cli.mjs"
+    "salon:reconstruction-lab": "node scripts/run-reconstruction-lab-salon-cli.mjs",
+    "test:recon-salon-v3": "node --test tests/recon-salon-v3-plane1-acquisition.test.mjs tests/recon-salon-v3-plane2-algebra-mahler.test.mjs tests/recon-salon-v3-plane3-blind-tomography.test.mjs tests/recon-salon-v3-plane4-custody-cells-survival.test.mjs tests/recon-salon-v3-plane5-compositions-p044-ingress.test.mjs tests/recon-salon-presentation-contract.test.mjs",
+    "qualify:recon-salon-v3": "node scripts/run-recon-salon-v3-qualification.mjs"
   },
   "devDependencies": {
     "jsdom": "^29.1.0"
