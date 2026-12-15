@@ -59,6 +59,11 @@
       "permanent": true
     },
     {
+      "source": "/wild-field",
+      "destination": "/wild-field/",
+      "permanent": false
+    },
+    {
       "source": "/wild-field/recon-salon",
       "destination": "/wild-field/recon-salon/",
       "permanent": false
@@ -1203,6 +1208,10 @@
     {
       "source": "/giving/history/(.*)",
       "destination": "/app/giving/history/$1"
+    },
+    {
+      "source": "/wild-field/",
+      "destination": "/app/wild-field/index.html"
     },
     {
       "source": "/wild-field/the-same-floor-twice",

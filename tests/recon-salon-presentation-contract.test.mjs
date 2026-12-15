@@ -157,6 +157,11 @@ test('vercel.json routes /wild-field/recon-salon cleanly while preserving deploy
   assert.equal(redirect?.destination, '/wild-field/recon-salon/');
 
   const rewrites = vercel.rewrites || [];
+  assert.equal(vercel.redirects.find((r) => r.source === '/wild-field')?.destination, '/wild-field/');
+  assert.equal(rewrites.find((r) => r.source === '/wild-field/')?.destination, '/app/wild-field/index.html');
+  const wildField = fs.readFileSync(path.join(salonDir, '..', 'index.html'), 'utf8');
+  assert.match(wildField, /href="\/wild-field\/recon-salon\/"/);
+  assert.match(wildField, /href="\/the-same-floor-twice"/);
   assert.ok(
     rewrites.some((r) => r.source === '/(.*)' && r.destination === '/app/$1'),
     'vercel.json must retain the /(.*) -> /app/$1 catch-all rewrite',

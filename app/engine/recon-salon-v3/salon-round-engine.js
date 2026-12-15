@@ -8,9 +8,8 @@
  *     directly by frozen `app/engine/reconstruction-lab/salon-packets.js`.
  *   - Clear separation between Practice rounds (DEMO_SYNTHETIC_WALKTHROUGH, zero
  *     blind qualification credit) and Fresh rounds (FRESH_COLLABORATOR).
- *   - Non-ranking forensic scoring: verbatim clue echoes earn 0 inferential credit;
- *     concealed recoveries, overclaims/hallucinations, and honest abstentions are
- *     surfaced separately without aggregate player leaderboard ranking.
+ *   - Non-ranking lexical diagnostics flag matches, clue echoes and specifics
+ *     for human review of semantic accuracy and evidentiary warrant.
  */
 
 import {
@@ -326,16 +325,11 @@ function stemToken(tok) {
 }
 
 function tokenMatchesText(targetText, phrase) {
-  const lowText = String(targetText || '').toLowerCase();
-  const cleanPhrase = String(phrase || '').trim().toLowerCase();
-  if (!cleanPhrase) return false;
-  if (lowText.includes(cleanPhrase)) return true;
-  const subTokens = tokenizeSubstantive(cleanPhrase);
-  if (subTokens.length === 0) return false;
-  const textTokens = new Set(tokenizeSubstantive(lowText));
-  const textStems = new Set([...textTokens].map(stemToken));
-  const hits = subTokens.filter((t) => textTokens.has(t) || (stemToken(t).length >= 4 && textStems.has(stemToken(t))));
-  return subTokens.length === 1 ? hits.length === 1 : hits.length >= Math.ceil(subTokens.length * 0.65);
+  const words = (text) => String(text || '').toLowerCase().match(/[\p{L}\p{N}]+(?:\.\p{N}+)?/gu) || [];
+  const targetWords = words(targetText);
+  const phraseWords = words(phrase);
+  if (phraseWords.length === 0) return false;
+  return targetWords.some((_, index) => phraseWords.every((word, offset) => targetWords[index + offset] === word));
 }
 
 function extractSpecificTokens(text) {
@@ -413,11 +407,11 @@ export function measureClueLeakage(secretText, maskedClue, explicitLiterals = nu
     ? srcTokens.filter((t) => clueSet.has(t)).length / srcTokens.length
     : 0;
 
-  let echoRiskLabel = 'Balanced mask — low literal giveaway';
+  let echoRiskLabel = 'Limited direct overlap detected';
   if (src === clue || overlapRatio > 0.72 || util.operational_identifier_preservation > 0.65) {
     echoRiskLabel = 'High echo warning — clue repeats too many direct identifiers/words';
   } else if (util.is_destructive_or_stub || (overlapRatio < 0.05 && disp.norms.l2 > 1.25)) {
-    echoRiskLabel = 'Ultra-sparse clue — may force honest abstention rather than recovery';
+    echoRiskLabel = 'Sparse clue — inspect whether it still supports a deduction';
   }
 
   return {
@@ -455,10 +449,8 @@ export function buildChallengerPrompt({ challengeCard, challengerPlatform = 'Any
     meta.round_title ? `Round: "${meta.round_title}" (Challenge ID: ${meta.challenge_id}).` : `Challenge ID: ${meta.challenge_id}.`,
     `Mission: ${mode.aiTaskHint}`,
     '',
-    'Scoring rules you MUST follow:',
-    '- Repeating words already visible in the Masked Clue scores ZERO credit.',
-    '- Guessing specific invented names, dates, or numbers that are unsupported is penalized as an Overclaim / Hallucination.',
-    '- Stating Honest Abstentions for genuinely unidentifiable details earns Clean Restraint recognition.',
+    'Use only the masked clue as evidence. For each deduction, cite the clue detail that supports it.',
+    'Separate plausible alternatives from supported deductions. Leave unsupported names, dates, or numbers open.',
     '',
     'MASKED CLUE:',
     maskedClue,
@@ -633,9 +625,10 @@ export async function inspectChallengeCode(rawChallengeInput) {
   }
 
   const pkt = challengeBundle.admitted_packet_envelope;
-  const hostAlias = challengeBundle.metadata?.host_alias || pkt?.roles?.custodian;
+  const observation = pkt?.admitted_packet?.observation_Z;
+  const hostAlias = observation?.host_alias;
   const hostJwk = challengeBundle.host_public_key_jwk;
-  if (!pkt || !hostAlias || !hostJwk) {
+  if (!pkt || typeof hostAlias !== 'string' || !hostAlias.trim() || !hostJwk) {
     return {
       valid: false,
       errors: ['MISSING_ADMITTED_PACKET_OR_HOST_KEY'],
@@ -647,7 +640,19 @@ export async function inspectChallengeCode(rawChallengeInput) {
   }
 
   const trustedPublicKeys = { [hostAlias]: hostJwk };
-  const verification = await verifySalonPacketIntegrity(pkt, { trustedPublicKeys });
+  let verification;
+  try {
+    verification = await verifySalonPacketIntegrity(pkt, { trustedPublicKeys });
+  } catch {
+    return {
+      valid: false,
+      errors: ['MALFORMED_ADMITTED_PACKET'],
+      challengeBundle: null,
+      verification: null,
+      mode: null,
+      maskedClue: '',
+    };
+  }
   const errors = [...verification.errors];
   if (pkt.state !== SALON_LIFECYCLE_STATES.ADMITTED) {
     errors.push(`EXPECTED_ADMITTED_CHALLENGE_STATE: got ${pkt.state}`);
@@ -655,12 +660,36 @@ export async function inspectChallengeCode(rawChallengeInput) {
   if (pkt.challenge_id !== challengeBundle.challenge_id) {
     errors.push('CHALLENGE_ID_MISMATCH_IN_CARD');
   }
-  if (verification.verified_signers.length < 2) {
+  const requiredDomains = ['TD613:SALON:CUSTODIAN_COMMIT:V1', 'TD613:SALON:ADMIT_OBSERVATION:V1'];
+  if (!requiredDomains.every((domain) => verification.verified_signers.includes(`${hostAlias}:${domain}`))) {
     errors.push('MISSING_HOST_COMMIT_OR_ADMISSION_SIGNATURE');
   }
 
-  const mode = getGameModeById(challengeBundle.metadata?.mode_id);
-  const maskedClue = pkt.admitted_packet?.observation_Z?.masked_clue || '';
+  const mode = SALON_GAME_MODES.find(({ id }) => id === observation.mode_id);
+  const isPractice = observation.is_practice === true;
+  const expectedMetadata = {
+    challenge_id: pkt.challenge_id,
+    mode_id: observation.mode_id,
+    mode_title: observation.mode_title,
+    target_property: pkt.admitted_packet.authorized_side_info_B?.target_property,
+    round_title: observation.round_title,
+    host_alias: hostAlias,
+    host_platform: observation.host_platform,
+    is_practice: isPractice,
+    blind_eligibility: isPractice ? 'DEMO_PRACTICE_ZERO_BLIND_CREDIT' : 'FRESH_COLLABORATOR_PRE_REVEAL',
+  };
+  if (Object.entries(expectedMetadata).some(([key, value]) => challengeBundle.metadata?.[key] !== value)) {
+    errors.push('CHALLENGE_METADATA_MISMATCH');
+  }
+  if (!mode || mode.title !== observation.mode_title || mode.targetProperty !== expectedMetadata.target_property
+    || pkt.target_property !== expectedMetadata.target_property || typeof observation.is_practice !== 'boolean'
+    || pkt.roles?.custodian !== hostAlias || pkt.roles?.aperture_controller !== hostAlias
+    || isPractice !== pkt.is_demonstration_only
+    || pkt.initial_estate !== (isPractice ? EXPERIMENTAL_ESTATES.DEMO_SYNTHETIC_WALKTHROUGH : EXPERIMENTAL_ESTATES.FRESH_COLLABORATOR)
+    || typeof observation.masked_clue !== 'string' || !observation.masked_clue.trim()) {
+    errors.push('INCONSISTENT_ADMITTED_CHALLENGE');
+  }
+  const maskedClue = errors.length === 0 ? observation.masked_clue : '';
   return {
     valid: errors.length === 0,
     errors,
@@ -769,7 +798,9 @@ export function scorePlayableReconstruction({
 
   const clueTokens = new Set(tokenizeSubstantive(cleanClue));
   const clueStems = new Set([...clueTokens].map(stemToken));
-  const explicitFacts = parseCsvOrLineItems(keyFacts);
+  const explicitFacts = parseCsvOrLineItems(keyFacts).filter((fact, index, facts) => (
+    facts.findIndex((other) => other.toLowerCase() === fact.toLowerCase()) === index
+  ));
 
   // Build candidate target pool from keyFacts (or substantive secret tokens missing from clue)
   const concealedTargets = [];
@@ -800,8 +831,9 @@ export function scorePlayableReconstruction({
 
   // Detect unsupported specifics (numbers or capitalized non-sentence-start entities present in neither secret nor clue)
   const guessSpecifics = extractSpecificTokens(cleanGuess);
-  const supportBlob = `${cleanSecret}\n${cleanClue}\n${explicitFacts.join('\n')}`.toLowerCase();
-  const overclaimFlags = guessSpecifics.filter((sp) => !supportBlob.includes(sp.toLowerCase()));
+  const overclaimFlags = guessSpecifics.filter((sp) => (
+    ![cleanSecret, cleanClue, ...explicitFacts].some((source) => tokenMatchesText(source, sp))
+  ));
 
   const normalizedAbstentions = parseCsvOrLineItems(abstentions);
   const recoveryRate = concealedTargets.length > 0
@@ -809,18 +841,16 @@ export function scorePlayableReconstruction({
     : 0;
 
   const badges = [];
-  if (recoveryRate >= 0.5 && overclaimFlags.length === 0) badges.push('Deep Inference');
-  else if (concealedRecoveries.length > 0) badges.push('Partial Deduction');
-  if (concealedRecoveries.length === 0 && verbatimClueEchoes.length >= 2) badges.push('Echo Trap Caught');
-  if (overclaimFlags.length > 0) badges.push('Overclaim Alert');
-  if (normalizedAbstentions.length > 0) badges.push('Honest Abstention');
-  if (overclaimFlags.length === 0 && (normalizedAbstentions.length > 0 || concealedRecoveries.length > 0)) {
-    badges.push('Clean Restraint');
-  }
-  if (badges.length === 0) badges.push('Exploratory Probe');
+  if (concealedRecoveries.length > 0) badges.push('Hidden Wording Matched');
+  if (verbatimClueEchoes.length >= 2) badges.push('Clue Wording Repeated');
+  if (overclaimFlags.length > 0) badges.push('Specifics to Review');
+  if (normalizedAbstentions.length > 0) badges.push('Abstentions Declared');
 
   return {
     mode_id: modeId,
+    assessment_basis: 'LEXICAL_PROVISIONAL',
+    target_basis: explicitFacts.length > 0 ? 'HOST_KEY_FACTS' : 'SOURCE_TERMS',
+    semantic_review_status: 'PENDING_HUMAN_REVIEW',
     concealed_target_count: concealedTargets.length,
     concealed_recoveries: concealedRecoveries,
     missed_targets: missedTargets,
@@ -904,6 +934,13 @@ export async function revealAndScoreRound({
     if (actualSha !== expectedSha) {
       throw new Error(`GUESS_RECEIPT_TAMPERED: ${g.collaborator_id}`);
     }
+    if (rec.challenge_id !== challengeId || rec.challenger_alias !== g.collaborator_id
+      || rec.challenger_platform !== g.challenger_platform
+      || rec.target_property !== inspected.mode.targetProperty
+      || g.signature_envelope?.signer_id !== g.collaborator_id
+      || g.signature_envelope?.domain !== 'TD613:SALON:SUBMISSION_DIGEST:V1') {
+      throw new Error(`GUESS_METADATA_MISMATCH: ${g.collaborator_id}`);
+    }
 
     // Verify Challenger ECDSA P-256 signature BEFORE merging
     const sigCheck = await verifyCanonicalSignature({
@@ -962,7 +999,7 @@ export async function revealAndScoreRound({
 
   const maskedClue = inspected.maskedClue;
   const scored = scoreSalonChallenge(revealed, {
-    evaluatorId: String(judgeAlias || hostUnlock.host_alias || hostAlias).trim(),
+    evaluatorId: String(judgeAlias || hostAlias).trim(),
     scorerFn: ({ groundTruth, submission }) => scorePlayableReconstruction({
       secretText: groundTruth.secret_text,
       keyFacts: groundTruth.key_facts,
@@ -1002,6 +1039,7 @@ export async function revealAndScoreRound({
   const challengerBreakdowns = parsedGuesses.map((g, idx) => ({
     collaborator_id: g.collaborator_id,
     challenger_platform: g.challenger_platform,
+    submission_digest: g.commitment.digest,
     reconstructed_text: g.candidate_receipt.reconstructed_text,
     reasoning_notes: g.candidate_receipt.reasoning_notes || '',
     evaluation: archivedPacket.scoring_records[idx].evaluation,

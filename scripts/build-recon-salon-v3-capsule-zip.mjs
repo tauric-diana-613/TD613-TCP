@@ -254,6 +254,8 @@ const dirSpecs = [
   ['docs/research/wild-field/reconstruction-lab', 'docs/research/wild-field/reconstruction-lab'],
 ];
 const singleFiles = [
+  ['app/wild-field/index.html', 'app/wild-field/index.html'],
+  ['app/site-epoch-preflight.js', 'app/site-epoch-preflight.js'],
   ['vercel.json', 'vercel.json'],
   ['scripts/run-recon-salon-v3-qualification.mjs', 'scripts/run-recon-salon-v3-qualification.mjs'],
   ['scripts/build-recon-salon-v3-capsule-zip.mjs', 'scripts/build-recon-salon-v3-capsule-zip.mjs'],

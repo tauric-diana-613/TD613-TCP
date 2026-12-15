@@ -288,6 +288,9 @@ async function runQualification(seed) {
     'app/wild-field/recon-salon/styles.css',
     'app/wild-field/recon-salon/recon-salon-presentation.js',
     'app/wild-field/recon-salon/salon-play-arena.js',
+    'app/wild-field/recon-salon/midnight-line.js',
+    'app/wild-field/recon-salon/midnight-art.js',
+    'app/wild-field/recon-salon/midnight-line.css',
     'app/wild-field/recon-salon/salon-v3-instruments.js',
   ];
 
