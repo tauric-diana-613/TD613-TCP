@@ -304,6 +304,10 @@ async function runQualification(seed) {
       plane3_blind_tomography: {
         unseen_5d_strict_pass: score5D.passed_strict_mechanism_set_and_abstention,
         total_m3_honest_abstention_pass: scoreTot.passed_strict_mechanism_set_and_abstention,
+        plane3_synthetic_latch_scope_preserved:
+          cl5D.payload.oracle_synthetic_scope?.forked_kv_mechanism
+            === 'MODELED_SYNTHETIC_ORDER_DEPENDENT_LATCH_NOT_LIVE_LLM_KV_CACHE'
+          && cl5D.payload.oracle_synthetic_scope?.grants_physical_llm_inference_credit === false,
         bch_loschmidt_plus_err: p3Bch.payload.interferometric_loschmidt_plus_err_O_t3,
       },
       plane4_custody_cells: {
@@ -324,6 +328,12 @@ async function runQualification(seed) {
           p5P044.payload.deliberate_mutation_rejection.kernel_mutation_caught
           && p5P044.payload.deliberate_mutation_rejection.authority_mutation_caught,
         all_five_compositions_valid: compositions.all_compositions_valid,
+        all_bundles_recursively_qualified: compositions.all_bundles_recursively_qualified,
+        c1_mobius_lift_0_to_4:
+          compositions.c1.composition.payload.mobius_before === '0'
+          && compositions.c1.composition.payload.mobius_after === '4',
+        c1_k1_residual_reduced: compositions.c1.composition.payload.k1_residual_strictly_reduced,
+        composition_modes: compositions.composition_modes,
         all_negative_controls_triggered: compositions.all_negative_controls_triggered,
       },
     },
@@ -336,6 +346,12 @@ async function runQualification(seed) {
     frozen_v21_files_verified: frozenChecks,
     v3_engine_files: v3EnginePaths.map((p) => fileRecord(root, p, 'RECON_SALON_V3_ENGINE')),
     v3_presentation_files: v3PresentationPaths.map((p) => fileRecord(root, p, 'PRESENTATION_OVERLAY_ONLY')),
+    v3_tooling_files: [
+      fileRecord(root, 'scripts/run-recon-salon-v3-qualification.mjs', 'RECON_SALON_V3_QUALIFICATION_SCRIPT'),
+      ...(fs.existsSync(path.join(root, 'scripts/build-recon-salon-v3-capsule-zip.mjs'))
+        ? [fileRecord(root, 'scripts/build-recon-salon-v3-capsule-zip.mjs', 'RECON_SALON_V3_CAPSULE_BUILDER')]
+        : []),
+    ],
   };
 
   return { receipt, manifest, existingProv };
@@ -403,9 +419,13 @@ const allOk = receipt.frozen_v21_verification.all_byte_identical
   && receipt.plane_summaries.plane2_exact_algebra.pell_matches_canonical_T2
   && receipt.plane_summaries.plane3_blind_tomography.unseen_5d_strict_pass
   && receipt.plane_summaries.plane3_blind_tomography.total_m3_honest_abstention_pass
+  && receipt.plane_summaries.plane3_blind_tomography.plane3_synthetic_latch_scope_preserved
   && !receipt.plane_summaries.plane4_custody_cells.canonical_aperture_mutated
   && receipt.plane_summaries.plane4_custody_cells.u36_3plus_ceiling_break
   && receipt.plane_summaries.plane5_exchange_p044.all_five_compositions_valid
+  && receipt.plane_summaries.plane5_exchange_p044.all_bundles_recursively_qualified
+  && receipt.plane_summaries.plane5_exchange_p044.c1_mobius_lift_0_to_4
+  && receipt.plane_summaries.plane5_exchange_p044.c1_k1_residual_reduced
   && receipt.plane_summaries.plane5_exchange_p044.all_negative_controls_triggered;
 
 if (!allOk) {

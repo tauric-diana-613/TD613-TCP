@@ -26,6 +26,8 @@ All V3 modules live additively under `app/engine/recon-salon-v3/`, bridged into 
 
 1. **`recon-ir.js` (`ReconIR` `td613.wild-field.recon-salon-v3.recon-ir/v1`):**
    - Enforces **scientific non-amplification** (`CEILING_RANK(child) <= min parent CEILING_RANK`; verified negative test throws `SCIENTIFIC_NON_AMPLIFICATION_VIOLATION`).
+   - Distinguishes composition modes via `VALID_COMPOSITION_MODES` (`MATHEMATICAL_TRANSFORMATION`, `AGGREGATED_EVIDENCE_RECEIPT`, `HYBRID_TRANSFORMATION_AND_AUDIT`) and explicit `dataflow_edges`.
+   - Enforces **recursive bundle import qualification** (`exportReconIRBundle`, `importAndQualifyReconIRBundle`, and `verifyReconIR(..., { parentResolver, requireResolvableParents: true })`): fails closed on dangling parents, lineage cycles, tampered ancestor digests, unpropagated `FALSIFIED_HOLD` parents, and imported ceiling amplification.
    - Enforces open-world empirical credit lock (`R0_UNEARNED`), 6/6 mandatory `ATLAS-05` context categories, strict `ATLAS-04` scalar codec (`FINITE`, `UNBOUNDED_POSITIVE_INFINITY`, `INDETERMINATE_NAN`, `MISSING_UNDECLARED`, `NOT_APPLICABLE`), `intervention_authority`, and V2.1 dual-digest envelopes (`canonical_scientific_sha256` vs `execution_receipt_sha256`).
 2. **Plane I — Lineage-First Acquisition & De-Eclipsing (`plane1-acquisition.js`):**
    - Tarjan SCC *contaminatio* cycle detection & `origin_lineage_id` effective-sample deduplication (`n_eff`).
@@ -38,6 +40,7 @@ All V3 modules live additively under `app/engine/recon-salon-v3/`, bridged into 
    - **`CR-3` (Relational Path-Join & 4-Coordinate Quotient):** Exact `BigInt` Möbius inversion (`+4` vs `0` linear span) plus strictly separated `(1) boolean_compatibility`, `(2) cardinality_multiplicity`, `(3) probability_weighting`, and `(4) acquisition_and_unfolding_cost` with finite NESS curl scope disclaimer.
 4. **Plane III — Blind Black-Box Tomography (`plane3-blind-tomography.js`):**
    - **`CR-4` (4-Role Blind Separation):** WeakMap-sealed opaque oracle (`sealOpaqueCounterworldOracle`) preventing leakage of ground-truth mechanism flags or latent tensors into classifier or scorer. Tested across baseline 4D worlds, quiet 2D negative controls, **unseen 5D / soft-M3 regimes**, **deliberately indistinguishable Total-M3-masked `M4` regimes** (honest abstention `ABSTAIN_M4_MASKED_BY_TOTAL_NOVEL_AXIS_SUPPRESSION`), and **inverted-order negative controls** (`INVERTED_AC2_BEFORE_AC3`) failing to detect masked `M3` (`AC-3 < AC-2` demonstrated inside declared counterworlds).
+   - **Explicit Modeled Synthetic Oracle Scope:** `oracle.meta.synthetic_scope` stamps `forked_kv_mechanism: 'MODELED_SYNTHETIC_ORDER_DEPENDENT_LATCH_NOT_LIVE_LLM_KV_CACHE'`, `independent_qualification_ceiling: 'SYNTHETIC_CONTROLLED_MODEL'`, `open_world_empirical_credit: 'R0_UNEARNED'`, and `grants_physical_llm_inference_credit: false`.
    - `Y-03`/`Y-04` Loschmidt BCH unlearning wake sign separation (`+t^2[H_0, V]` at $O(t^3)$ vs `-tau^2[H_0, V]` at $O(t^2)$) and `Y-02` credal equivalence (`V_exp = 0.45`).
 5. **Plane IV — Custody Fibers, Aperture Coordinates, Stage-5 Survival & $U_{3,6}$ (`plane4-custody-cells.js`):**
    - Longitudinal $G_4 \times G_5$ pullback pinch firewall & Maslov free-energy curve.
@@ -58,6 +61,7 @@ Run from repository root (`C:\td613-worktrees\recon-salon-v3`):
 npm run test:reconstruction-lab
 npm run test:recon-salon-v3
 npm run qualify:recon-salon-v3 -- --seed 6132026 --format human
+node scripts/build-recon-salon-v3-capsule-zip.mjs --out C:\tawmi\clean-room\TD613_Recon_Salon_V3_Portable_Capsule.zip --verify
 ```
 
 Committed deterministic qualification receipts and file manifests live alongside this document:

@@ -310,16 +310,16 @@
       "repo_path": "app/engine/recon-salon-v3/recon-ir.js",
       "served_path": "/engine/recon-salon-v3/recon-ir.js",
       "classification": "RECON_SALON_V3_ENGINE",
-      "bytes": 17403,
-      "sha256": "c82f387fa0f611e1eeed3604645423e9b88d819714e4e63e889f3e89b9218680",
+      "bytes": 26855,
+      "sha256": "430e360541b9caf9a5a9e438b5015be33f2298ef90dabd774ffe3696258c62d0",
       "apparatus_version": "3.0.0-wild-field"
     },
     {
       "repo_path": "app/engine/recon-salon-v3/plane1-acquisition.js",
       "served_path": "/engine/recon-salon-v3/plane1-acquisition.js",
       "classification": "RECON_SALON_V3_ENGINE",
-      "bytes": 37243,
-      "sha256": "a06dffcb29b8bde3a9b8620788efde3212793aa5cd58f7ce1a1f76b96b784707",
+      "bytes": 38096,
+      "sha256": "21ce0a18509d9fbe002d56b2aef8f12c0931e17a6ab37b3719d8b2c823fec76b",
       "apparatus_version": "3.0.0-wild-field"
     },
     {
@@ -334,8 +334,8 @@
       "repo_path": "app/engine/recon-salon-v3/plane3-blind-tomography.js",
       "served_path": "/engine/recon-salon-v3/plane3-blind-tomography.js",
       "classification": "RECON_SALON_V3_ENGINE",
-      "bytes": 24973,
-      "sha256": "aece542f3fd085872de5feeb1140dc544e69cf103b47dcce3b4d396682b21f15",
+      "bytes": 25633,
+      "sha256": "cd59665747e7edbc8b71ef56c050d6767fc45951678fd728ebef6560fef67f16",
       "apparatus_version": "3.0.0-wild-field"
     },
     {
@@ -358,8 +358,8 @@
       "repo_path": "app/engine/recon-salon-v3/compositions.js",
       "served_path": "/engine/recon-salon-v3/compositions.js",
       "classification": "RECON_SALON_V3_ENGINE",
-      "bytes": 15239,
-      "sha256": "456ab4445d17c41d8d14d703bb585b5e2cd5cf1a7efdc43821b013211efa396c",
+      "bytes": 25499,
+      "sha256": "5922f2a2865c840de7912d8ef38ff7a4dd193a6f1c5f596f7528f208c4010878",
       "apparatus_version": "3.0.0-wild-field"
     },
     {
@@ -374,8 +374,8 @@
       "repo_path": "app/wild-field/recon-salon/salon-v3-instruments.js",
       "served_path": "/wild-field/recon-salon/salon-v3-instruments.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 42836,
-      "sha256": "f5873403de2966f9b000f8f7ac5ea5c5f491120c92aa3ba8aa57c1bd6fb6c96b",
+      "bytes": 47129,
+      "sha256": "a71037e0726757e45a73306e91457c476ec8ae14afce72075ed3a8fe743ec700",
       "presentation_version": "recon-salon-v3/v3.0.0"
     }
   ],

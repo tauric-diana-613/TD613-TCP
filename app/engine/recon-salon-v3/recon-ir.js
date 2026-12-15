@@ -24,6 +24,13 @@ import {
 
 export const RECON_SALON_V3_VERSION = '3.0.0-wild-field';
 export const RECON_IR_SCHEMA = 'td613.wild-field.recon-salon-v3.recon-ir/v1';
+export const RECON_IR_BUNDLE_SCHEMA = 'td613.wild-field.recon-salon-v3.recon-ir-bundle/v1';
+
+export const VALID_COMPOSITION_MODES = Object.freeze([
+  'MATHEMATICAL_TRANSFORMATION',
+  'AGGREGATED_EVIDENCE_RECEIPT',
+  'HYBRID_TRANSFORMATION_AND_AUDIT',
+]);
 
 export const RECON_PLANES = Object.freeze({
   P1_ACQUISITION: 'P1_ACQUISITION',
@@ -273,6 +280,7 @@ export async function createReconIR({
   atlas05Context,
   mathScalars = {},
   payload = {},
+  compositionLineage = null,
   compositionalFalsifiers = [],
   elapsedMs = 0,
   executedAtUtc = null,
@@ -304,6 +312,11 @@ export async function createReconIR({
   const falsifiers = normalizeFalsifiers(compositionalFalsifiers);
 
   const parentIds = parents.map((p) => p.ir_id);
+  let validatedCompositionLineage = null;
+  if (compositionLineage !== null && compositionLineage !== undefined) {
+    validatedCompositionLineage = validateCompositionLineage(compositionLineage, parentIds);
+  }
+
   const parentBlocked = parents.some((p) => p.admissibility === 'FALSIFIED_HOLD');
   const localBlocked = falsifiers.some((f) => f.severity === 'BLOCK' && !f.passed);
   const admissibility = localBlocked || parentBlocked ? 'FALSIFIED_HOLD' : 'ADMISSIBLE_WITHIN_CEILING';
@@ -318,6 +331,7 @@ export async function createReconIR({
     intervention_authority: validatedAuthority,
     atlas05_context: atlas05Context,
     math_scalars: validatedScalars,
+    ...(validatedCompositionLineage ? { composition_lineage: validatedCompositionLineage } : {}),
     compositional_falsifiers: falsifiers,
     payload,
   };
@@ -351,6 +365,8 @@ export async function composeReconIR({
   compositionId,
   parents,
   declaredCeiling = null,
+  compositionMode = 'AGGREGATED_EVIDENCE_RECEIPT',
+  dataflowEdges = [],
   interventionAuthority = {
     class: 'RECOMMENDATION_ONLY',
     authorized_environment: 'SYNTHETIC_LOCAL_RESEARCH',
@@ -439,21 +455,86 @@ export async function composeReconIR({
     atlas05Context,
     mathScalars,
     payload,
+    compositionLineage: {
+      mode: compositionMode,
+      dataflow_edges: dataflowEdges,
+    },
     compositionalFalsifiers,
     elapsedMs,
     executedAtUtc,
   });
 }
 
+function validateCompositionLineage(lineage, parentIds) {
+  if (!lineage || typeof lineage !== 'object') {
+    throw new Error('INVALID_COMPOSITION_LINEAGE');
+  }
+  if (!VALID_COMPOSITION_MODES.includes(lineage.mode)) {
+    throw new Error(`INVALID_COMPOSITION_MODE: ${String(lineage.mode)}`);
+  }
+  if (!Array.isArray(lineage.dataflow_edges)) {
+    throw new Error('COMPOSITION_DATAFLOW_EDGES_MUST_BE_ARRAY');
+  }
+  const parentSet = new Set(parentIds);
+  const normalizedEdges = lineage.dataflow_edges.map((e) => {
+    if (!e || typeof e !== 'object' || typeof e.from_ir_id !== 'string' || typeof e.from_field !== 'string') {
+      throw new Error('INVALID_DATAFLOW_EDGE');
+    }
+    if (!parentSet.has(e.from_ir_id)) {
+      throw new Error(`DATAFLOW_EDGE_UNKNOWN_PARENT: ${e.from_ir_id}`);
+    }
+    return {
+      from_ir_id: e.from_ir_id,
+      from_field: e.from_field,
+      to_instrument: String(e.to_instrument || ''),
+      to_input: String(e.to_input || ''),
+      transformation_kind: String(e.transformation_kind || lineage.mode),
+    };
+  });
+  return deepFreeze({
+    mode: lineage.mode,
+    dataflow_edges: normalizedEdges,
+  });
+}
+
+async function resolveParentFromProvider(parentResolver, pid) {
+  if (typeof parentResolver === 'function') {
+    return parentResolver(pid);
+  }
+  if (parentResolver instanceof Map) {
+    return parentResolver.get(pid);
+  }
+  if (parentResolver && typeof parentResolver === 'object') {
+    return Object.prototype.hasOwnProperty.call(parentResolver, pid) ? parentResolver[pid] : undefined;
+  }
+  return undefined;
+}
+
 /**
  * Independently verify a ReconIR artifact's schema, dual digests, scalar tags,
- * ceiling invariants, and ATLAS-05 context completeness.
+ * ceiling invariants, ATLAS-05 context completeness, and optional recursive
+ * parent lineage / admissibility propagation / ceiling non-amplification.
  */
-export async function verifyReconIR(ir) {
+export async function verifyReconIR(
+  ir,
+  { parentResolver = null, requireResolvableParents = false, _stack = null, _memo = null } = {},
+) {
   const errors = [];
   if (!ir || typeof ir !== 'object' || ir.schema !== RECON_IR_SCHEMA) {
     return deepFreeze({ valid: false, errors: ['INVALID_RECON_IR_SCHEMA'] });
   }
+  const stack = _stack || new Set();
+  const memo = _memo || new Map();
+
+  if (typeof ir.ir_id === 'string' && stack.has(ir.ir_id)) {
+    return deepFreeze({
+      valid: false,
+      admissibility: ir.admissibility ?? 'FALSIFIED_HOLD',
+      canonical_scientific_sha256: ir.digests?.canonical_scientific_sha256 ?? null,
+      errors: [`PARENT_LINEAGE_CYCLE_DETECTED:${ir.ir_id}`],
+    });
+  }
+
   try {
     validateAtlas05Context(ir.atlas05_context);
   } catch (err) {
@@ -464,14 +545,36 @@ export async function verifyReconIR(ir) {
   } catch (err) {
     errors.push(err.message);
   }
-  if (!ir.epistemic_ceiling || ir.epistemic_ceiling.empirical_open_world_credit !== 'R0_UNEARNED') {
-    errors.push('INVALID_OPEN_WORLD_CREDIT');
+  if (
+    !ir.epistemic_ceiling
+    || !(ir.epistemic_ceiling.level in CEILING_RANK)
+    || ir.epistemic_ceiling.rank !== CEILING_RANK[ir.epistemic_ceiling.level]
+    || ir.epistemic_ceiling.empirical_open_world_credit !== 'R0_UNEARNED'
+    || ir.epistemic_ceiling.non_amplification_enforced !== true
+  ) {
+    errors.push('INVALID_EPISTEMIC_CEILING_OR_CREDIT');
   }
   try {
     validateMathScalarsMap(ir.math_scalars);
   } catch (err) {
     errors.push(err.message);
   }
+  if (!Array.isArray(ir.parent_ir_ids)) {
+    errors.push('PARENT_IR_IDS_MUST_BE_ARRAY');
+  }
+  if (ir.composition_lineage !== undefined && ir.composition_lineage !== null) {
+    try {
+      validateCompositionLineage(ir.composition_lineage, Array.isArray(ir.parent_ir_ids) ? ir.parent_ir_ids : []);
+    } catch (err) {
+      errors.push(err.message);
+    }
+  }
+  const localBlockFailed = Array.isArray(ir.compositional_falsifiers)
+    && ir.compositional_falsifiers.some((f) => f && f.severity === 'BLOCK' && !f.passed);
+  if (localBlockFailed && ir.admissibility !== 'FALSIFIED_HOLD') {
+    errors.push('ADMISSIBILITY_LOCAL_FALSIFIER_MISMATCH');
+  }
+
   const digestCheck = await verifyDualDigestEnvelope(ir.digests);
   if (!digestCheck.valid) {
     errors.push(...digestCheck.errors);
@@ -481,7 +584,7 @@ export async function verifyReconIR(ir) {
       errors.push('IR_ID_DIGEST_MISMATCH');
     }
   }
-  // Verify canonical scientific content matches top-level IR fields
+
   const recomputedContentDigest = await sha256Hex({
     digest_scope: 'CANONICAL_SCIENTIFIC_CONTENT_ONLY',
     specification_version: RECON_IR_SCHEMA,
@@ -496,6 +599,7 @@ export async function verifyReconIR(ir) {
       intervention_authority: ir.intervention_authority,
       atlas05_context: ir.atlas05_context,
       math_scalars: ir.math_scalars,
+      ...(ir.composition_lineage !== undefined ? { composition_lineage: ir.composition_lineage } : {}),
       compositional_falsifiers: ir.compositional_falsifiers,
       payload: ir.payload,
     },
@@ -503,10 +607,183 @@ export async function verifyReconIR(ir) {
   if (recomputedContentDigest !== ir.digests?.canonical_scientific_sha256) {
     errors.push('TOP_LEVEL_FIELDS_DIVERGE_FROM_DIGEST');
   }
+
+  const parentIds = Array.isArray(ir.parent_ir_ids) ? ir.parent_ir_ids : [];
+  if ((requireResolvableParents || parentResolver !== null) && parentIds.length > 0) {
+    if (!parentResolver) {
+      errors.push('PARENT_RESOLVER_REQUIRED_FOR_NON_LEAF_IR');
+    } else {
+      const nextStack = new Set(stack);
+      if (typeof ir.ir_id === 'string') nextStack.add(ir.ir_id);
+
+      let minParentRank = Infinity;
+      let anyParentFalsified = false;
+      for (const pid of parentIds) {
+        if (nextStack.has(pid)) {
+          errors.push(`PARENT_LINEAGE_CYCLE_DETECTED:${pid}`);
+          continue;
+        }
+        const parentIR = await resolveParentFromProvider(parentResolver, pid);
+        if (!parentIR) {
+          errors.push(`UNRESOLVED_PARENT_IR:${pid}`);
+          continue;
+        }
+        if (parentIR.ir_id !== pid) {
+          errors.push(`RESOLVED_PARENT_ID_MISMATCH:${pid}`);
+        }
+        let parentVer = memo.get(pid);
+        if (!parentVer) {
+          parentVer = await verifyReconIR(parentIR, {
+            parentResolver,
+            requireResolvableParents: true,
+            _stack: nextStack,
+            _memo: memo,
+          });
+          memo.set(pid, parentVer);
+        }
+        if (!parentVer.valid) {
+          errors.push(`ANCESTOR_VERIFICATION_FAILED:${pid}`);
+        }
+        if (parentIR.admissibility === 'FALSIFIED_HOLD') {
+          anyParentFalsified = true;
+        }
+        const pRank = CEILING_RANK[parentIR.epistemic_ceiling?.level];
+        if (typeof pRank === 'number' && pRank < minParentRank) {
+          minParentRank = pRank;
+        }
+      }
+      if (anyParentFalsified && ir.admissibility !== 'FALSIFIED_HOLD') {
+        errors.push('ADMISSIBILITY_PROPAGATION_VIOLATION_PARENT_FALSIFIED');
+      }
+      const childRank = CEILING_RANK[ir.epistemic_ceiling?.level];
+      if (typeof childRank === 'number' && Number.isFinite(minParentRank) && childRank > minParentRank) {
+        errors.push('IMPORT_CEILING_AMPLIFICATION_VIOLATION');
+      }
+    }
+  }
+
   return deepFreeze({
     valid: errors.length === 0,
     admissibility: ir.admissibility,
     canonical_scientific_sha256: ir.digests?.canonical_scientific_sha256 ?? null,
+    errors,
+  });
+}
+
+/**
+ * Export a self-contained ReconIR bundle enclosing rootIR and all transitive parents.
+ */
+export function exportReconIRBundle(rootIR, ancestorIRs = []) {
+  if (!rootIR || typeof rootIR !== 'object' || rootIR.schema !== RECON_IR_SCHEMA) {
+    throw new Error('EXPORT_BUNDLE_REQUIRES_VALID_ROOT_IR');
+  }
+  const pool = new Map();
+  pool.set(rootIR.ir_id, rootIR);
+  const items = ancestorIRs instanceof Map ? ancestorIRs.values() : ancestorIRs;
+  for (const item of items || []) {
+    if (item && typeof item === 'object' && typeof item.ir_id === 'string') {
+      pool.set(item.ir_id, item);
+    }
+  }
+
+  const collected = new Map();
+  const queue = [rootIR.ir_id];
+  while (queue.length > 0) {
+    const id = queue.shift();
+    if (collected.has(id)) continue;
+    const node = pool.get(id);
+    if (!node) {
+      throw new Error(`EXPORT_BUNDLE_MISSING_PARENT_IR:${id}`);
+    }
+    collected.set(id, node);
+    for (const pid of node.parent_ir_ids || []) {
+      if (!collected.has(pid)) queue.push(pid);
+    }
+  }
+
+  const nodes = {};
+  for (const id of [...collected.keys()].sort()) {
+    nodes[id] = collected.get(id);
+  }
+  return deepFreeze({
+    schema: RECON_IR_BUNDLE_SCHEMA,
+    root_ir_id: rootIR.ir_id,
+    node_count: collected.size,
+    nodes,
+  });
+}
+
+/**
+ * Fail-closed recursive import qualification of an exported ReconIR bundle (object or JSON).
+ */
+export async function importAndQualifyReconIRBundle(bundleOrJson) {
+  let bundle = bundleOrJson;
+  if (typeof bundleOrJson === 'string') {
+    try {
+      bundle = JSON.parse(bundleOrJson);
+    } catch {
+      return deepFreeze({
+        valid: false,
+        root_ir_id: null,
+        verified_node_count: 0,
+        errors: ['INVALID_BUNDLE_JSON'],
+      });
+    }
+  }
+  if (!bundle || typeof bundle !== 'object' || bundle.schema !== RECON_IR_BUNDLE_SCHEMA) {
+    return deepFreeze({
+      valid: false,
+      root_ir_id: bundle?.root_ir_id ?? null,
+      verified_node_count: 0,
+      errors: ['INVALID_RECON_IR_BUNDLE_SCHEMA'],
+    });
+  }
+  if (!bundle.nodes || typeof bundle.nodes !== 'object' || typeof bundle.root_ir_id !== 'string') {
+    return deepFreeze({
+      valid: false,
+      root_ir_id: bundle.root_ir_id ?? null,
+      verified_node_count: 0,
+      errors: ['MALFORMED_RECON_IR_BUNDLE_NODES'],
+    });
+  }
+
+  const rootIR = Object.prototype.hasOwnProperty.call(bundle.nodes, bundle.root_ir_id)
+    ? bundle.nodes[bundle.root_ir_id]
+    : null;
+  if (!rootIR) {
+    return deepFreeze({
+      valid: false,
+      root_ir_id: bundle.root_ir_id,
+      verified_node_count: 0,
+      errors: [`MISSING_BUNDLE_ROOT_IR:${bundle.root_ir_id}`],
+    });
+  }
+
+  const errors = [];
+  for (const [k, node] of Object.entries(bundle.nodes)) {
+    if (!node || typeof node !== 'object' || node.ir_id !== k) {
+      errors.push(`BUNDLE_NODE_KEY_MISMATCH:${k}`);
+    }
+  }
+
+  const memo = new Map();
+  const rootResult = await verifyReconIR(rootIR, {
+    parentResolver: (id) => (Object.prototype.hasOwnProperty.call(bundle.nodes, id) ? bundle.nodes[id] : undefined),
+    requireResolvableParents: true,
+    _memo: memo,
+  });
+  for (const e of rootResult.errors) {
+    if (!errors.includes(e)) errors.push(e);
+  }
+
+  return deepFreeze({
+    valid: errors.length === 0,
+    root_ir_id: bundle.root_ir_id,
+    verified_node_count: 1 + memo.size,
+    admissibility: rootIR.admissibility ?? null,
+    epistemic_ceiling: rootIR.epistemic_ceiling ?? null,
+    composition_mode: rootIR.composition_lineage?.mode ?? null,
+    canonical_scientific_sha256: rootResult.canonical_scientific_sha256 ?? null,
     errors,
   });
 }

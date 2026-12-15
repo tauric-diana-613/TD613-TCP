@@ -170,6 +170,18 @@ export function sealOpaqueCounterworldOracle(groundTruth) {
       known_dim: groundTruth.known_dim,
       novel_axes: groundTruth.novel_axes,
       capabilities: caps,
+      synthetic_scope: {
+        oracle_class: 'SYNTHETIC_COUNTERWORLD_OPAQUE_ORACLE',
+        forked_kv_mechanism: 'MODELED_SYNTHETIC_ORDER_DEPENDENT_LATCH_NOT_LIVE_LLM_KV_CACHE',
+        latch_model_parameters: {
+          latch_gain: 0.42,
+          readout_coupling: 0.15,
+          sham_zero_invariant: true,
+        },
+        independent_qualification_ceiling: 'SYNTHETIC_CONTROLLED_MODEL',
+        open_world_empirical_credit: 'R0_UNEARNED',
+        grants_physical_llm_inference_credit: false,
+      },
     }),
     observeAmbient({ widened = false, repairedMetric = false } = {}) {
       if (widened && !caps.allowWidening) throw new Error('PROBE_CAPABILITY_UNAVAILABLE: allowWidening=false');
@@ -423,6 +435,7 @@ export async function runBlindPosetClassifier({
         module: 'plane3-blind-tomography.js::runBlindPosetClassifier',
         poset_scope: 'DECLARED_COUNTERWORLD_ACQUISITION_DEPENDENCY_NOT_UNIVERSAL_ORDER',
         probe_order: probeOrder,
+        oracle_synthetic_scope: opaqueOracle.meta.synthetic_scope || null,
       },
       epistemic_coordinates: {
         passive_growth_events: passiveGrowth,
@@ -443,6 +456,7 @@ export async function runBlindPosetClassifier({
     },
     payload: {
       poset_scope_note: 'DECLARED_COUNTERWORLD_ACQUISITION_DEPENDENCY_NOT_UNIVERSAL_ORDER',
+      oracle_synthetic_scope: opaqueOracle.meta.synthetic_scope || null,
       probe_order: probeOrder,
       passive_growth_events: passiveGrowth,
       n_eff_ratio: nEffRatio,

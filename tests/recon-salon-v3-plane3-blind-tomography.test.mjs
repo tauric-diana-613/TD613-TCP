@@ -11,7 +11,7 @@ import {
 
 const FIXED_UTC = '2026-12-15T00:00:00.000Z';
 
-test('Plane 3 (CR-4): Strict 4-role WeakMap separation prevents ground-truth oracle leakage', async () => {
+test('Plane 3 (CR-4): Strict 4-role WeakMap separation and synthetic modeled-latch scope preservation', async () => {
   const gt = createCounterworldGroundTruth({ regimeId: 'SEAL_CHECK', m2Axes: [2, 3], m4Kind: 'M4b_RADICAL' });
   const oracle = sealOpaqueCounterworldOracle(gt);
   const serialized = JSON.stringify(oracle);
@@ -21,6 +21,18 @@ test('Plane 3 (CR-4): Strict 4-role WeakMap separation prevents ground-truth ora
   assert.equal(typeof oracle.probeVector, 'function');
   assert.equal(oracle.meta.dim, 4);
   assert.equal(oracle.meta.known_dim, 2);
+
+  assert.equal(oracle.meta.synthetic_scope.oracle_class, 'SYNTHETIC_COUNTERWORLD_OPAQUE_ORACLE');
+  assert.equal(
+    oracle.meta.synthetic_scope.forked_kv_mechanism,
+    'MODELED_SYNTHETIC_ORDER_DEPENDENT_LATCH_NOT_LIVE_LLM_KV_CACHE',
+  );
+  assert.equal(oracle.meta.synthetic_scope.independent_qualification_ceiling, 'SYNTHETIC_CONTROLLED_MODEL');
+  assert.equal(oracle.meta.synthetic_scope.open_world_empirical_credit, 'R0_UNEARNED');
+  assert.equal(oracle.meta.synthetic_scope.grants_physical_llm_inference_credit, false);
+
+  const cl = await runBlindPosetClassifier({ opaqueOracle: oracle, executedAtUtc: FIXED_UTC });
+  assert.deepEqual(cl.payload.oracle_synthetic_scope, oracle.meta.synthetic_scope);
 });
 
 test('Plane 3 (CR-4): Blind classification across baseline 4D regimes, quiet negative control, unseen 5D regime, Total-M3 abstention, and inverted-order falsifier', async () => {

@@ -131,6 +131,8 @@ export async function analyzeContaminatioAndLineage(documents, edges = [], optio
       id: nodeIds[i],
       channel: d.channel ?? 'UNKNOWN',
       is_reference: Boolean(d.is_reference),
+      carried_edges: Array.isArray(d.edges) ? [...d.edges] : [],
+      k1_parity_slot: d.k1_parity_slot ?? null,
     });
   }
 
@@ -142,6 +144,8 @@ export async function analyzeContaminatioAndLineage(documents, edges = [], optio
     origin_lineage_id: root,
     member_count: clusters.get(root).length,
     representative_id: clusters.get(root)[0].id,
+    carried_edges: clusters.get(root)[0].carried_edges,
+    k1_parity_slot: clusters.get(root)[0].k1_parity_slot,
   }));
 
   const elapsedMs = performance.now() - t0;
@@ -616,6 +620,9 @@ export async function whitenPerCandidateSPD({
     evaluated.push({
       index: idx,
       label: c.label ?? `cand_${idx}`,
+      origin_lineage_id: c.origin_lineage_id ?? null,
+      carried_edges: Array.isArray(c.carried_edges) ? [...c.carried_edges] : [],
+      k1_parity_slot: c.k1_parity_slot ?? null,
       covariance_valid: true,
       covariance_scale_max_abs: candCovCheck.scale_max_abs,
       covariance_condition_number: candCovCheck.condition_number,
@@ -633,6 +640,16 @@ export async function whitenPerCandidateSPD({
       whitened_rank_after: whitenedAugSvd.rank,
     });
   }
+
+  const survivingDeEclipsedChannels = evaluated
+    .filter((e) => e.covariance_valid && e.genuine_de_eclipse && !e.lineage_collision)
+    .map((e) => ({
+      label: e.label,
+      origin_lineage_id: e.origin_lineage_id,
+      amplification_factor: e.amplification_factor,
+      carried_edges: e.carried_edges || [],
+      k1_parity_slot: e.k1_parity_slot ?? null,
+    }));
 
   if (cloneCollisionCount > 0) {
     falsifiers.push({
@@ -688,6 +705,7 @@ export async function whitenPerCandidateSPD({
       base_raw_svd: serializeSvdForIR(baseRawSvd),
       base_whitened_svd: serializeSvdForIR(baseWhitenedSvd),
       candidates: evaluated,
+      surviving_de_eclipsed_channels: survivingDeEclipsedChannels,
     },
     compositionalFalsifiers: falsifiers,
     elapsedMs,

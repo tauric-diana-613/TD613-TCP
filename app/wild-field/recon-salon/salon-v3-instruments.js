@@ -462,7 +462,7 @@ export function createV3InstrumentsController({ getPalette, onStateChange }) {
           <div class="v3-card ${sc?.passed_strict_mechanism_set_and_abstention ? 'is-ok' : 'is-hold'}">
             <div class="v3-kicker">BLIND CONFIRMED MECHANISMS</div>
             <div class="v3-val">${esc(cp?.confirmed_mechanisms?.join(', ') || (cp?.benign_quiet_world_candidate ? 'QUIET_2D_WORLD' : 'NONE'))}</div>
-            <div class="v3-sub">Passive Growth = ${cp?.passive_growth_events ?? '?'} · n_eff = ${cp?.n_eff_ratio ?? '?'}</div>
+            <div class="v3-sub">Passive Growth=${cp?.passive_growth_events ?? '?'} · Modeled Latch (Synthetic · R0_UNEARNED)</div>
           </div>
           <div class="v3-card ${cp?.unidentifiable_mechanisms?.length ? 'is-warn' : ''}">
             <div class="v3-kicker">HONEST ABSTENTIONS / UNIDENTIFIABLE</div>
@@ -552,7 +552,7 @@ export function createV3InstrumentsController({ getPalette, onStateChange }) {
         <div class="v3-card ${comp?.all_compositions_valid && comp?.all_negative_controls_triggered ? 'is-ok' : 'is-hold'}">
           <div class="v3-kicker">RECONIR COMPOSITIONS C₁–C₅</div>
           <div class="v3-val">${comp?.all_compositions_valid ? '5/5 ADMISSIBLE' : 'CHECK HOLD'}</div>
-          <div class="v3-sub">Neg Controls=${comp?.all_negative_controls_triggered} · Non-Amplification=ENFORCED · R0=UNEARNED</div>
+          <div class="v3-sub">Bundles=${comp?.all_bundles_recursively_qualified ? 'VERIFIED' : 'HOLD'} · C₁ ΔM=${comp?.c1?.composition?.payload?.mobius_before ?? '0'}→+${comp?.c1?.composition?.payload?.mobius_after ?? '4'} · R0=UNEARNED</div>
         </div>
         <div class="v3-card ${p044?.kernel_invariant && p044?.authority_invariant ? 'is-ok' : 'is-hold'}">
           <div class="v3-kicker">P-044 METAMORPHIC INVARIANCE</div>
@@ -567,12 +567,23 @@ export function createV3InstrumentsController({ getPalette, onStateChange }) {
       </div>`;
   }
 
+  function fitText(ctx, text, maxWidth) {
+    const s = String(text ?? '');
+    if (maxWidth <= 8) return '';
+    if (ctx.measureText(s).width <= maxWidth) return s;
+    let out = s;
+    while (out.length > 1 && ctx.measureText(`${out}…`).width > maxWidth) {
+      out = out.slice(0, -1);
+    }
+    return `${out}…`;
+  }
+
   function drawCanvas(ctx, w, h, time, isRest) {
     const pal = getPalette();
     ctx.clearRect(0, 0, w, h);
     const phase = isRest ? 0 : time * 0.8;
     const compact = w < 820;
-    const topPad = compact ? 132 : 148;
+    const topPad = compact ? 152 : 148;
     const leftX = compact ? 16 : Math.max(368, w * 0.5 - 320);
     const rightLimit = compact ? w - 16 : Math.min(w - 28, leftX + 860);
     const panelW = Math.max(260, rightLimit - leftX);
@@ -602,21 +613,65 @@ export function createV3InstrumentsController({ getPalette, onStateChange }) {
   }
 
   function drawPlane1Canvas(ctx, x0, y0, w, h, pal, phase) {
+    const narrow = w < 560;
     const cand = state.p1Result?.whitenerIR?.payload?.candidates?.[0];
     const pr = state.p1Result?.probeIR?.payload;
+    const cands = pr?.candidates || [];
+    const amp = cand?.amplification_factor || 1;
+    const logBar = Math.min(1, Math.log10(Math.max(1, amp)) / 2.2);
+
+    if (narrow) {
+      const pad = 8;
+      const availW = w - pad * 2;
+      const cx = x0 + w * 0.5;
+      const cy = y0 + 78;
+      const rMax = Math.min(w * 0.26, 48);
+
+      ctx.fillStyle = pal.ink;
+      ctx.font = '600 10.5px "JetBrains Mono", monospace';
+      ctx.fillText(fitText(ctx, `LIFT: ${amp}x (${cand?.atlas02_verdict || 'READY'})`, availW), x0 + pad, y0 + 18);
+
+      ctx.strokeStyle = pal.primary;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rMax, rMax * Math.max(0.16, 1 - state.rho23 * 0.84), Math.sin(phase * 0.3) * 0.04, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = cand?.genuine_de_eclipse ? pal.primary : pal.cinnabar;
+      ctx.fillRect(cx - rMax, cy + rMax + 10, rMax * 2 * logBar, 6);
+      ctx.strokeStyle = pal.hairlineStrong;
+      ctx.strokeRect(cx - rMax, cy + rMax + 10, rMax * 2, 6);
+
+      const listTop = cy + rMax + 34;
+      ctx.fillStyle = pal.accent;
+      ctx.font = '600 10.5px "JetBrains Mono", monospace';
+      ctx.fillText(fitText(ctx, 'c-OPT DROP vs GLOBAL κ', availW), x0 + pad, listTop);
+      cands.forEach((c, idx) => {
+        const by = listTop + 18 + idx * 32;
+        const drop = Math.min(1, (c.c_opt_target_variance_drop || 0) * 4);
+        ctx.fillStyle = pal.ink;
+        ctx.font = '500 9.5px "JetBrains Mono", monospace';
+        ctx.fillText(
+          fitText(ctx, `${c.label} Δ=${(c.c_opt_target_variance_drop || 0).toFixed(3)} E=${c.global_e_opt_accepted ? 'OK' : 'NO'}`, availW),
+          x0 + pad,
+          by + 8,
+        );
+        ctx.fillStyle = c.global_e_opt_accepted ? pal.primary : pal.cinnabar;
+        ctx.fillRect(x0 + pad, by + 13, Math.max(6, availW * drop), 7);
+      });
+      return;
+    }
+
     const cx = x0 + w * 0.28;
     const cy = y0 + h * 0.52;
     const rMax = Math.min(w * 0.2, h * 0.36);
 
-    // Draw whitening amplification gauge
     ctx.strokeStyle = pal.primary;
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.ellipse(cx, cy, rMax, rMax * Math.max(0.14, 1 - state.rho23 * 0.85), Math.sin(phase * 0.3) * 0.04, 0, Math.PI * 2);
     ctx.stroke();
 
-    const amp = cand?.amplification_factor || 1;
-    const logBar = Math.min(1, Math.log10(Math.max(1, amp)) / 2.2);
     ctx.fillStyle = cand?.genuine_de_eclipse ? pal.primary : pal.cinnabar;
     ctx.fillRect(cx - rMax, cy + rMax + 14, rMax * 2 * logBar, 7);
     ctx.strokeStyle = pal.hairlineStrong;
@@ -624,14 +679,12 @@ export function createV3InstrumentsController({ getPalette, onStateChange }) {
 
     ctx.fillStyle = pal.ink;
     ctx.font = '600 12px "JetBrains Mono", monospace';
-    ctx.fillText(`WHITEN LIFT: ${amp}x  (${cand?.atlas02_verdict || 'READY'})`, cx - rMax, cy - rMax - 12);
+    ctx.fillText(fitText(ctx, `WHITEN LIFT: ${amp}x  (${cand?.atlas02_verdict || 'READY'})`, w * 0.48), cx - rMax, cy - rMax - 12);
 
-    // Right side: Global E-Opt vs c-Opt comparison bars
     const rx = x0 + w * 0.56;
     const rw = w * 0.38;
-    const cands = pr?.candidates || [];
     ctx.fillStyle = pal.accent;
-    ctx.fillText('TARGET c-OPT VARIANCE DROP vs GLOBAL κ', rx, y0 + 28);
+    ctx.fillText(fitText(ctx, 'TARGET c-OPT VARIANCE DROP vs GLOBAL κ', rw + 20), rx, y0 + 28);
     cands.forEach((c, idx) => {
       const by = y0 + 54 + idx * 54;
       const drop = Math.min(1, (c.c_opt_target_variance_drop || 0) * 4);
@@ -639,19 +692,27 @@ export function createV3InstrumentsController({ getPalette, onStateChange }) {
       ctx.fillRect(rx, by + 16, Math.max(6, rw * drop), 10);
       ctx.fillStyle = pal.ink;
       ctx.font = '500 11px "JetBrains Mono", monospace';
-      ctx.fillText(`${c.label}  ΔVar(c)=${(c.c_opt_target_variance_drop || 0).toFixed(4)}  E-Opt=${c.global_e_opt_accepted ? 'OK' : 'NO'}`, rx, by + 10);
+      ctx.fillText(
+        fitText(ctx, `${c.label}  ΔVar(c)=${(c.c_opt_target_variance_drop || 0).toFixed(4)}  E-Opt=${c.global_e_opt_accepted ? 'OK' : 'NO'}`, rw + 20),
+        rx,
+        by + 10,
+      );
     });
   }
 
   function drawPlane2Canvas(ctx, x0, y0, w, h, pal, phase) {
+    const narrow = w < 560;
     const mp = state.p2Result?.mahlerIR?.payload;
-    const cx = x0 + w * 0.28;
-    const cy = y0 + h * 0.52;
-    const rUnit = Math.min(w * 0.16, h * 0.3);
-    const phiScale = 1.6180339887;
-    const rPhi = rUnit * phiScale;
+    const kp = state.p2Result?.k1IR?.payload;
+    const verdict = mp?.verdict || '';
+    const markerColor = verdict === 'CERTIFIED_BELOW_PHI_VIOLATION' ? pal.cinnabar : pal.primary;
+    const deg = mp?.core_degree || 6;
 
-    // Unit circle & Phi circle
+    const cx = narrow ? x0 + w * 0.5 : x0 + w * 0.28;
+    const cy = narrow ? y0 + 96 : y0 + h * 0.52;
+    const rUnit = narrow ? 36 : Math.min(w * 0.16, h * 0.3);
+    const rPhi = rUnit * 1.6180339887;
+
     ctx.strokeStyle = pal.echo;
     ctx.setLineDash([4, 4]);
     ctx.beginPath();
@@ -665,81 +726,113 @@ export function createV3InstrumentsController({ getPalette, onStateChange }) {
     ctx.arc(cx, cy, rPhi, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Roots / Salem locus indicator
-    const verdict = mp?.verdict || '';
-    const markerColor = verdict === 'CERTIFIED_BELOW_PHI_VIOLATION' ? pal.cinnabar : pal.primary;
-    const deg = mp?.core_degree || 6;
     for (let k = 0; k < Math.min(10, deg); k += 1) {
       const ang = (k / Math.max(1, deg)) * Math.PI * 2 + phase * 0.12;
       const rad = k === 0 && verdict !== 'CERTIFIED_UNIT_M_EQ_1' ? rUnit * 1.35 : rUnit;
       ctx.fillStyle = markerColor;
       ctx.beginPath();
-      ctx.arc(cx + Math.cos(ang) * rad, cy + Math.sin(ang) * rad, 4.5, 0, Math.PI * 2);
+      ctx.arc(cx + Math.cos(ang) * rad, cy + Math.sin(ang) * rad, 4, 0, Math.PI * 2);
       ctx.fill();
     }
-    ctx.fillStyle = pal.ink;
-    ctx.font = '600 12px "JetBrains Mono", monospace';
-    ctx.fillText(`|z|=1 (inner) vs |z|=φ (outer) · ${verdict}`, x0 + 24, y0 + 26);
 
-    // Right side: K1 Pell distortion & Mobius lattice
-    const rx = x0 + w * 0.55;
-    const kp = state.p2Result?.k1IR?.payload;
+    ctx.fillStyle = pal.ink;
+    ctx.font = narrow ? '600 10.5px "JetBrains Mono", monospace' : '600 12px "JetBrains Mono", monospace';
+    ctx.fillText(
+      fitText(ctx, `|z|=1 vs φ · ${verdict}`, narrow ? w - 16 : w * 0.5),
+      x0 + (narrow ? 8 : 24),
+      y0 + 22,
+    );
+
+    const rx = narrow ? x0 + 8 : x0 + w * 0.55;
+    const rw = narrow ? w - 16 : w * 0.43;
+    const ry = narrow ? y0 + 174 : y0 + 26;
     ctx.fillStyle = pal.primary;
-    ctx.fillText('K₁ RATIONAL CLOSURE & PELL NORMALIZATION', rx, y0 + 26);
+    ctx.fillText(fitText(ctx, narrow ? 'K₁ CLOSURE & PELL NORM' : 'K₁ RATIONAL CLOSURE & PELL NORMALIZATION', rw), rx, ry);
     const lines = [
       `Metric: ${state.k1MetricMode}`,
-      `q-Normalized: ${kp?.is_q_normalized}`,
-      `Proj in Q: ${kp?.rational_projection_closure?.projector_is_pure_Q}`,
-      `T2 in Q: ${kp?.rational_projection_closure?.t2_canonical_projector_is_pure_Q}`,
-      `Matches T2 identically: ${kp?.rational_projection_closure?.matches_canonical_T2_identically}`,
-      `Parity-split over-capture: ${kp?.parity_over_capture_audit?.parity_split_overcaptures_unseen_tau_conjugate}`,
+      `q-Norm=${kp?.is_q_normalized} · ProjQ=${kp?.rational_projection_closure?.projector_is_pure_Q}`,
+      `Matches T2=${kp?.rational_projection_closure?.matches_canonical_T2_identically} · OverCap=${kp?.parity_over_capture_audit?.parity_split_overcaptures_unseen_tau_conjugate}`,
       `Residual ||r||^2: ${kp?.rational_projection_closure?.residual_norm_str}`,
     ];
     ctx.fillStyle = pal.inkSoft;
-    ctx.font = '500 11.5px "JetBrains Mono", monospace';
-    lines.forEach((ln, i) => ctx.fillText(ln, rx, y0 + 56 + i * 24));
+    ctx.font = narrow ? '500 10px "JetBrains Mono", monospace' : '500 11.5px "JetBrains Mono", monospace';
+    lines.forEach((ln, i) => ctx.fillText(fitText(ctx, ln, rw), rx, ry + (narrow ? 20 : 30) + i * (narrow ? 19 : 24)));
   }
 
   function drawPlane3Canvas(ctx, x0, y0, w, h, pal) {
+    const narrow = w < 560;
     const traces = state.p3Result?.classifierIR?.payload?.axis_traces || [];
-    const stages = ['AC-1b Seed', 'AC-3 Widen', 'AC-2 KV-Hyst', 'AC-4a/4b Metric'];
-    const stepW = (w - 80) / stages.length;
-    stages.forEach((lbl, i) => {
-      const bx = x0 + 40 + i * stepW;
-      const by = y0 + 44;
-      ctx.strokeStyle = i > 0 ? pal.primary : pal.accent;
-      ctx.lineWidth = 1.6;
-      ctx.strokeRect(bx, by, stepW - 24, 44);
-      ctx.fillStyle = pal.ink;
-      ctx.font = '600 11.5px "JetBrains Mono", monospace';
-      ctx.fillText(lbl, bx + 10, by + 26);
-      if (i < stages.length - 1) {
-        ctx.beginPath();
-        ctx.moveTo(bx + stepW - 24, by + 22);
-        ctx.lineTo(bx + stepW, by + 22);
-        ctx.stroke();
-      }
-    });
+    const stages = narrow ? ['AC-1b Seed', 'AC-3 Widen', 'AC-2 KV', 'AC-4 Metric'] : ['AC-1b Seed', 'AC-3 Widen', 'AC-2 KV-Hyst', 'AC-4a/4b Metric'];
+    const pad = narrow ? 8 : 40;
 
+    if (narrow) {
+      const colW = (w - pad * 2 - 8) * 0.5;
+      stages.forEach((lbl, i) => {
+        const col = i % 2;
+        const row = Math.floor(i / 2);
+        const bx = x0 + pad + col * (colW + 8);
+        const by = y0 + 14 + row * 38;
+        ctx.strokeStyle = i > 0 ? pal.primary : pal.accent;
+        ctx.lineWidth = 1.4;
+        ctx.strokeRect(bx, by, colW, 30);
+        ctx.fillStyle = pal.ink;
+        ctx.font = '600 10.5px "JetBrains Mono", monospace';
+        ctx.fillText(fitText(ctx, lbl, colW - 12), bx + 8, by + 19);
+      });
+    } else {
+      const stepW = (w - 80) / stages.length;
+      stages.forEach((lbl, i) => {
+        const bx = x0 + 40 + i * stepW;
+        const by = y0 + 44;
+        ctx.strokeStyle = i > 0 ? pal.primary : pal.accent;
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(bx, by, stepW - 24, 44);
+        ctx.fillStyle = pal.ink;
+        ctx.font = '600 11.5px "JetBrains Mono", monospace';
+        ctx.fillText(fitText(ctx, lbl, stepW - 36), bx + 10, by + 26);
+        if (i < stages.length - 1) {
+          ctx.beginPath();
+          ctx.moveTo(bx + stepW - 24, by + 22);
+          ctx.lineTo(bx + stepW, by + 22);
+          ctx.stroke();
+        }
+      });
+    }
+
+    const traceY = narrow ? y0 + 106 : y0 + 122;
+    const availW = w - pad * 2;
     ctx.fillStyle = pal.accent;
-    ctx.font = '600 12px "JetBrains Mono", monospace';
-    ctx.fillText('PER-AXIS OPAQUE ORACLE TRACE (POST-AC3 HYSTERESIS & TRANSMISSION)', x0 + 40, y0 + 122);
+    ctx.font = narrow ? '600 10px "JetBrains Mono", monospace' : '600 12px "JetBrains Mono", monospace';
+    ctx.fillText(
+      fitText(ctx, narrow ? 'OPAQUE ORACLE TRACE (POST-AC3 SYNTHETIC LATCH)' : 'PER-AXIS OPAQUE ORACLE TRACE (POST-AC3 HYSTERESIS & TRANSMISSION)', availW),
+      x0 + pad,
+      traceY,
+    );
     traces.forEach((tr, idx) => {
-      const ty = y0 + 148 + idx * 36;
+      const ty = traceY + (narrow ? 20 : 26) + idx * (narrow ? 30 : 36);
       ctx.fillStyle = pal.ink;
-      ctx.fillText(`Axis e_${tr.axis}: preSPD=${tr.pre_spd_transmits}  postSPD=${tr.post_spd_transmits}  KV_pre=${tr.kv_hysteresis_pre?.toFixed(3) ?? '-'}  KV_post=${tr.kv_hysteresis_post?.toFixed(3) ?? '-'}`, x0 + 40, ty);
+      ctx.font = narrow ? '500 9.5px "JetBrains Mono", monospace' : '500 11.5px "JetBrains Mono", monospace';
+      const line = narrow
+        ? `e_${tr.axis}: pre=${tr.pre_spd_transmits} post=${tr.post_spd_transmits} H=${tr.kv_hysteresis_post?.toFixed(3) ?? '-'}`
+        : `Axis e_${tr.axis}: preSPD=${tr.pre_spd_transmits}  postSPD=${tr.post_spd_transmits}  KV_pre=${tr.kv_hysteresis_pre?.toFixed(3) ?? '-'}  KV_post=${tr.kv_hysteresis_post?.toFixed(3) ?? '-'}`;
+      ctx.fillText(fitText(ctx, line, availW), x0 + pad, ty);
       const bar = Math.min(1, (tr.kv_hysteresis_post || 0) / 0.4);
       ctx.fillStyle = bar > 0 ? pal.cinnabar : pal.primary;
-      ctx.fillRect(x0 + 40, ty + 8, Math.max(4, (w - 100) * bar), 6);
+      ctx.fillRect(x0 + pad, ty + 7, Math.max(4, availW * bar), 6);
     });
   }
 
   function drawPlane4Canvas(ctx, x0, y0, w, h, pal) {
-    // Left: 6-node U_{3,6} ring
-    const cx = x0 + w * 0.25;
-    const cy = y0 + h * 0.52;
-    const rad = Math.min(w * 0.16, h * 0.30);
+    const narrow = w < 560;
+    const cx = narrow ? x0 + w * 0.5 : x0 + w * 0.25;
+    const cy = narrow ? y0 + 96 : y0 + h * 0.52;
+    const rad = narrow ? 46 : Math.min(w * 0.16, h * 0.30);
     const cp = state.p4Result?.cellIR?.payload;
+
+    ctx.fillStyle = pal.ink;
+    ctx.font = narrow ? '600 10.5px "JetBrains Mono", monospace' : '600 11.5px "JetBrains Mono", monospace';
+    ctx.fillText(fitText(ctx, `U₃,₆ (F₂₅₇): ${cp?.status || ''}`, narrow ? w - 16 : w * 0.48), x0 + (narrow ? 8 : 24), y0 + 22);
+
     for (let i = 0; i < 6; i += 1) {
       const ang = (i / 6) * Math.PI * 2 - Math.PI / 2;
       const nx = cx + Math.cos(ang) * rad;
@@ -748,21 +841,18 @@ export function createV3InstrumentsController({ getPalette, onStateChange }) {
       ctx.strokeStyle = bad ? pal.cinnabar : pal.primary;
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(nx, ny, 16, 0, Math.PI * 2);
+      ctx.arc(nx, ny, narrow ? 13 : 16, 0, Math.PI * 2);
       ctx.stroke();
       ctx.fillStyle = bad ? pal.cinnabarSoft : pal.primarySoft;
       ctx.fill();
       ctx.fillStyle = pal.ink;
-      ctx.font = '600 11px "JetBrains Mono", monospace';
-      ctx.fillText(`N${i}`, nx - 7, ny + 4);
+      ctx.font = narrow ? '600 9.5px "JetBrains Mono", monospace' : '600 11px "JetBrains Mono", monospace';
+      ctx.fillText(`N${i}`, nx - 6, ny + 4);
     }
-    ctx.fillStyle = pal.ink;
-    ctx.font = '600 11.5px "JetBrains Mono", monospace';
-    ctx.fillText(`U₃,₆ (F₂₅₇): ${cp?.status || ''}`, x0 + 24, y0 + 26);
 
-    // Right: Stage-5 4-coordinate bars
-    const rx = x0 + w * 0.52;
-    const bw = w * 0.40;
+    const rx = narrow ? x0 + 8 : x0 + w * 0.52;
+    const bw = narrow ? w - 16 : w * 0.44;
+    const ry = narrow ? y0 + 170 : y0 + 26;
     const s5 = state.p4Result?.stage5IR?.payload?.four_non_fungible_coordinates;
     if (s5) {
       const bars = [
@@ -772,13 +862,15 @@ export function createV3InstrumentsController({ getPalette, onStateChange }) {
         ['Social Recognition', s5.institutional_social_recognition, pal.iris],
       ];
       ctx.fillStyle = pal.accent;
-      ctx.fillText('STAGE-5 COMPETING-RISKS 4-COORDINATE SEPARATION', rx, y0 + 26);
+      ctx.font = narrow ? '600 10px "JetBrains Mono", monospace' : '600 11.5px "JetBrains Mono", monospace';
+      ctx.fillText(fitText(ctx, narrow ? 'STAGE-5 4-COORDINATES' : 'STAGE-5 COMPETING-RISKS 4-COORDINATE SEPARATION', bw), rx, ry);
       bars.forEach(([label, val, col], idx) => {
-        const by = y0 + 54 + idx * 44;
+        const by = ry + (narrow ? 14 : 28) + idx * (narrow ? 28 : 44);
         ctx.fillStyle = pal.ink;
-        ctx.fillText(`${label}: ${(val ?? 0).toFixed(4)}`, rx, by + 10);
+        ctx.font = narrow ? '500 9.5px "JetBrains Mono", monospace' : '500 11px "JetBrains Mono", monospace';
+        ctx.fillText(fitText(ctx, `${label}: ${(val ?? 0).toFixed(4)}`, bw), rx, by + 9);
         ctx.fillStyle = col;
-        ctx.fillRect(rx, by + 16, Math.max(4, bw * Math.min(1, val || 0)), 9);
+        ctx.fillRect(rx, by + 13, Math.max(4, bw * Math.min(1, val || 0)), narrow ? 7 : 9);
       });
     }
   }
