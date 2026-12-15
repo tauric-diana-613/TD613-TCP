@@ -1528,6 +1528,44 @@ html, body {
 .arena-hero-actions {
   flex-shrink: 0;
 }
+.arena-hero.is-compact {
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+}
+.arena-hero.is-compact h2 {
+  font-size: clamp(16px, 1.7vw, 20px);
+  margin: 0;
+}
+
+.hud-brand-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+}
+.mobile-tools-btn {
+  display: none;
+  border: 1px solid var(--hairline-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 6px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.mobile-tools-btn[aria-expanded="true"] {
+  background: var(--primary);
+  color: var(--primary-ink);
+  border-color: var(--primary);
+}
+.tab-short { display: none; }
+.tab-long { display: inline; }
 
 .arena-tabs {
   display: flex;
@@ -1609,13 +1647,34 @@ html, body {
   margin-bottom: 11px;
   min-width: 0;
 }
-.arena-field > span {
+.arena-field > span,
+.arena-field-head > span {
   font-family: var(--font-mono);
   font-size: 10.5px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ink-soft);
 }
+.arena-field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.arena-mini-btn {
+  border: 1px solid var(--hairline-strong);
+  background: rgba(127, 148, 178, 0.14);
+  color: var(--primary);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.arena-mini-btn:hover { filter: brightness(1.12); }
 .arena-field input[type="text"],
 .arena-field select,
 .arena-field textarea,
@@ -1980,22 +2039,108 @@ html, body {
 .ftag.is-iris { background: var(--iris-soft); color: var(--iris); }
 .ftag.is-mute { opacity: 0.7; }
 
-.arena-ext-verifier {
-  margin-top: 14px;
-  padding: 10px 13px;
+.arena-ext-verifier,
+.arena-raw-token,
+.arena-setup-fold {
+  margin-top: 12px;
+  padding: 9px 12px;
   border-radius: 10px;
   background: var(--surface);
   border: 1px solid var(--hairline);
 }
-.arena-ext-verifier summary {
+.arena-raw-token {
+  margin-top: 8px;
+  padding: 7px 10px;
+  background: var(--ground-deep);
+}
+.arena-ext-verifier summary,
+.arena-raw-token summary,
+.arena-setup-fold summary {
   cursor: pointer;
   font-family: var(--font-mono);
   font-size: 11.5px;
   color: var(--ink-soft);
 }
-.arena-ext-body { margin-top: 10px; }
+.arena-raw-token summary { font-size: 11px; color: var(--primary); }
+.arena-ext-body,
+.arena-fold-body { margin-top: 10px; }
+.arena-raw-token textarea { margin-top: 8px; }
 
 @media (max-width: 820px) {
+  .mobile-tools-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+  }
+  .whisper-actions {
+    display: none;
+    justify-content: flex-start;
+    gap: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--hairline);
+  }
+  .whisper-actions.is-open {
+    display: flex;
+  }
+  #btn-workspace-mode {
+    display: none;
+  }
+  .whisper-btn,
+  .register-jewel {
+    font-size: 10.5px;
+    padding: 6px 10px;
+    min-height: 36px;
+  }
+
+  .tab-short { display: inline; }
+  .tab-long { display: none; }
+
+  /* Natural document scroll on phone in Play Salon (WebGL canvas stays fixed behind) */
+  html[data-workspace="PLAY_SALON"],
+  html[data-workspace="PLAY_SALON"] body {
+    height: auto;
+    min-height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+  html[data-workspace="PLAY_SALON"] .salon-shell {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+  html[data-workspace="PLAY_SALON"] .hud-top {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    padding: 8px 12px 9px;
+    background: var(--surface-elev);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--hairline);
+  }
+  html[data-workspace="PLAY_SALON"] .brand-eyebrow,
+  html[data-workspace="PLAY_SALON"] .brand-whisper {
+    display: none;
+  }
+  html[data-workspace="PLAY_SALON"] .brand-title-wrap h1 {
+    font-size: 20px;
+  }
+  html[data-workspace="PLAY_SALON"] .play-arena {
+    position: relative;
+    top: auto;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    transform: none;
+    width: auto;
+    margin: 10px 8px calc(28px + env(safe-area-inset-bottom, 0px));
+    padding: 12px 12px 18px;
+    border-radius: 12px;
+    overflow: visible;
+  }
+
   .workspace-switcher {
     width: 100%;
     justify-content: space-between;
@@ -2003,25 +2148,70 @@ html, body {
   }
   .ws-btn {
     flex: 1 1 auto;
-    font-size: 10px;
-    padding: 5px 8px;
+    font-size: 10.5px;
+    padding: 6px 8px;
+    min-height: 38px;
     text-align: center;
   }
-  .play-arena {
-    left: 8px;
-    right: 8px;
-    top: 168px;
-    bottom: 8px;
-    transform: none;
-    width: auto;
-    padding: 12px 12px 18px;
-    border-radius: 12px;
-  }
+
   .arena-hero {
     flex-direction: column;
     align-items: flex-start;
-    gap: 10px;
+    gap: 8px;
   }
+  .arena-hero.is-compact {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .arena-hero-actions {
+    width: auto;
+  }
+  .arena-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .arena-tab {
+    padding: 8px 6px;
+    font-size: 12px;
+    text-align: center;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .arena-btn,
+  .arena-upload-btn {
+    min-height: 44px;
+    padding: 9px 13px;
+    font-size: 13px;
+  }
+  .arena-mini-btn {
+    min-height: 36px;
+    padding: 6px 11px;
+    font-size: 12px;
+  }
+
+  /* Prevent iOS Safari input auto-zoom (minimum 16px computed font size) */
+  .arena-field input[type="text"],
+  .arena-field select,
+  .arena-field textarea,
+  .arena-inline-group select,
+  .arena-ext-body textarea,
+  .arena-token-box {
+    font-size: 16px;
+    padding: 10px 11px;
+  }
+  .arena-inline-group {
+    width: 100%;
+  }
+  .arena-inline-group select {
+    flex: 1 1 auto;
+    min-height: 44px;
+  }
+
   .arena-grid,
   .arena-row-2,
   .arena-mode-cards,
@@ -2034,6 +2224,6 @@ html, body {
     flex-direction: column;
   }
   .ledger-drawer {
-    top: 168px;
+    top: 126px;
   }
 }

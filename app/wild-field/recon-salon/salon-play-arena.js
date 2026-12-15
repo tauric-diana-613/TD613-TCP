@@ -3,9 +3,9 @@
  *
  * Interactive blind challenge arena built directly atop the cryptographic
  * round engine (`../../engine/recon-salon-v3/salon-round-engine.js`).
- * Supports solo practice rounds, custom local masking or ChatGPT/AI prompting,
- * compact shareable tokens (`RECON-CHALLENGE-v1:`, `RECON-GUESS-v1:`, `RECON-KEY-v1:`),
- * multi-challenger blind guessing, and non-ranking Echo-vs-Inference scoring.
+ * Phone-first workflow: Share/Paste helpers, compact token disclosures,
+ * scoreboard-first Reveal view, 1-click Practice Round, and multi-challenger
+ * non-ranking Echo-vs-Inference scoring.
  */
 
 import {
@@ -20,6 +20,7 @@ import {
   inspectChallengeCode,
   lockChallengerGuess,
   revealAndScoreRound,
+  decodeSalonToken,
 } from '../../engine/recon-salon-v3/salon-round-engine.js';
 
 import { importAndVerifySalonPacketJson } from '../../engine/reconstruction-lab/index.js';
@@ -54,18 +55,50 @@ function downloadTextFile(filename, content, mime = 'application/json') {
 }
 
 async function copyWithFeedback(btn, text) {
-  if (!text) return;
+  if (!text || !btn) return;
   const orig = btn.textContent;
   try {
     await navigator.clipboard.writeText(text);
     btn.textContent = 'Copied!';
     btn.classList.add('is-copied');
   } catch {
-    btn.textContent = 'Select & Ctrl+C';
+    btn.textContent = 'Tap raw code to copy';
   }
   setTimeout(() => {
     btn.textContent = orig;
     btn.classList.remove('is-copied');
+  }, 1500);
+}
+
+async function shareOrCopy(btn, { title, text }) {
+  if (!text || !btn) return;
+  if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ title, text });
+      return;
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+    }
+  }
+  await copyWithFeedback(btn, text);
+}
+
+async function pasteIntoField(btn, applyText) {
+  if (!btn) return;
+  const orig = btn.textContent;
+  try {
+    const txt = await navigator.clipboard.readText();
+    if (txt && txt.trim()) {
+      applyText(txt);
+      btn.textContent = 'Pasted!';
+    } else {
+      btn.textContent = 'Clipboard empty';
+    }
+  } catch {
+    btn.textContent = 'Tap box & paste';
+  }
+  setTimeout(() => {
+    btn.textContent = orig;
   }, 1500);
 }
 
@@ -87,24 +120,24 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
     keyFactsText: '',
     maskedClue: '',
     localMaskGrade: 4,
-    sealedResult: null, // { challengeBundle, challengeCode, hostUnlockBundle, hostUnlockCode }
+    sealedResult: null,
 
     // Tab 2: Crack a Challenge
     crackChallengeInput: '',
-    inspectedChallenge: null, // result of inspectChallengeCode
+    inspectedChallenge: null,
     challengerAlias: 'Challenger 1',
     challengerPlatform: 'ChatGPT',
     guessText: '',
     abstentionsText: '',
     reasoningText: '',
-    lockedGuessResult: null, // { guessBundle, guessCode }
+    lockedGuessResult: null,
     showAiPromptPreview: false,
 
     // Tab 3: Reveal & Scoreboard
     revealChallengeInput: '',
     revealUnlockInput: '',
     pendingGuessInput: '',
-    stagedGuesses: [], // array of { guessCode, collaboratorId, platform, submittedAt }
+    stagedGuesses: [],
     revealResult: null,
     externalVerifyInput: '',
     externalVerifyOutput: null,
@@ -112,11 +145,19 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
 
   let rootEl = null;
 
+  function scrollTopSmooth() {
+    if (rootEl && rootEl.scrollTop > 0) rootEl.scrollTop = 0;
+    if (typeof window !== 'undefined' && window.scrollY > 120) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
+
   function setTab(tabId) {
     if (!['set', 'crack', 'reveal'].includes(tabId)) return;
     state.activeTab = tabId;
     state.errorBanner = '';
     render();
+    scrollTopSmooth();
   }
 
   function renderLeakageMeterMarkup(meter) {
@@ -207,19 +248,21 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
       });
 
       state.activeTab = 'reveal';
-      state.practiceBanner = 'Practice Round Complete (Fictional Harbor Beacon fixture · 0 blind qualification credit). Inspect how Inferential Deduction vs. Echo + Overclaim scored below, or switch to Tab 1 to start a real challenge!';
+      state.practiceBanner = 'Practice Round Complete (Fictional Harbor Beacon fixture · 0 blind qualification credit). Compare Inferential Deduction vs. Echo + Overclaim below, or switch to Set to start your own round!';
       onStatus?.('Solo practice round verified & revealed.');
     } catch (err) {
       state.errorBanner = err.message || String(err);
     } finally {
       state.busy = false;
       render();
+      scrollTopSmooth();
     }
   }
 
   function renderSetTab() {
     const meter = measureClueLeakage(state.secretText, state.maskedClue);
     const sealed = state.sealedResult;
+    const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
     return `
       <div class="arena-grid">
         <div class="arena-panel">
@@ -276,7 +319,7 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
 
           <label class="arena-field">
             <span>Key Hidden Facts to Highlight on Reveal (Optional, comma-separated)</span>
-            <input id="arena-key-facts" type="text" value="${esc(state.keyFactsText)}" placeholder="e.g. October 14, kerosene lamp, north shutter, backup mirror">
+            <input id="arena-key-facts" type="text" value="${esc(state.keyFactsText)}" placeholder="e.g. October 14, kerosene lamp, shutter, mirror">
           </label>
         </div>
 
@@ -299,10 +342,13 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
             </div>
           </div>
 
-          <label class="arena-field">
-            <span>Masked Clue (What Challengers Actually See)</span>
-            <textarea id="arena-masked-clue" rows="5" placeholder="Paste your ChatGPT-masked rewrite here, or click Auto-Mask Locally above...">${esc(state.maskedClue)}</textarea>
-          </label>
+          <div class="arena-field">
+            <div class="arena-field-head">
+              <span>Masked Clue (What Challengers Actually See)</span>
+              <button type="button" id="btn-paste-clue" class="arena-mini-btn">Paste Clue</button>
+            </div>
+            <textarea id="arena-masked-clue" rows="5" placeholder="Paste your ChatGPT-masked rewrite here, or tap Auto-Mask Locally above...">${esc(state.maskedClue)}</textarea>
+          </div>
 
           <div id="arena-leakage-meter">${renderLeakageMeterMarkup(meter)}</div>
 
@@ -315,7 +361,7 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
       </div>
 
       ${sealed ? `
-        <div class="arena-outputs-grid">
+        <div class="arena-outputs-grid" id="arena-outputs-grid">
           <div class="arena-code-box is-safe">
             <div class="arena-code-head">
               <div>
@@ -324,12 +370,16 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
               </div>
               <div class="arena-btn-strip">
                 <button type="button" id="btn-copy-challenge-code" class="arena-btn arena-btn-primary">Copy Challenge Code</button>
-                <button type="button" id="btn-dl-challenge-json" class="arena-btn">Download .json</button>
+                ${canShare ? '<button type="button" id="btn-share-challenge-code" class="arena-btn arena-btn-secondary">Share…</button>' : ''}
                 <button type="button" id="btn-send-to-crack" class="arena-btn arena-btn-accent">Test in Crack Tab →</button>
+                <button type="button" id="btn-dl-challenge-json" class="arena-btn">Save .json</button>
               </div>
             </div>
-            <p class="arena-muted">Send this string to your friends so they can inspect the clue and prompt their ChatGPT blind.</p>
-            <textarea class="arena-token-box" readonly rows="3">${esc(sealed.challengeCode)}</textarea>
+            <p class="arena-muted">Send this sealed code (${sealed.challengeCode.length} chars) to challengers so they can inspect the clue and prompt their AI blind.</p>
+            <details class="arena-raw-token">
+              <summary>View raw Challenge Code (RECON-CHALLENGE-v1)</summary>
+              <textarea class="arena-token-box" readonly rows="3">${esc(sealed.challengeCode)}</textarea>
+            </details>
           </div>
 
           <div class="arena-code-box is-secret">
@@ -343,8 +393,11 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
                 <button type="button" id="btn-dl-unlock-json" class="arena-btn">Save Key (.json)</button>
               </div>
             </div>
-            <p class="arena-muted">Contains your salted opening preimage. Already staged in your Reveal tab for this session; save a copy if switching browsers.</p>
-            <textarea class="arena-token-box" readonly rows="3">${esc(sealed.hostUnlockCode)}</textarea>
+            <p class="arena-muted">Already staged in Reveal for this browser session; save a copy before closing or switching devices.</p>
+            <details class="arena-raw-token">
+              <summary>View raw Host Unlock Key (RECON-KEY-v1 · ${sealed.hostUnlockCode.length} chars)</summary>
+              <textarea class="arena-token-box" readonly rows="3">${esc(sealed.hostUnlockCode)}</textarea>
+            </details>
           </div>
         </div>
       ` : ''}
@@ -358,6 +411,7 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
       ? buildChallengerPrompt({ challengeCard: validCard, challengerPlatform: state.challengerPlatform })
       : '';
     const locked = state.lockedGuessResult;
+    const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
     return `
       <div class="arena-grid">
@@ -367,15 +421,18 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
             <h3>Load &amp; Verify Challenge</h3>
           </div>
 
-          <label class="arena-field">
-            <span>Paste Shareable Challenge Code (<code>RECON-CHALLENGE-v1:...</code>) or JSON</span>
-            <textarea id="arena-crack-input" rows="4" placeholder="Paste the Challenge Code sent by the Host...">${esc(state.crackChallengeInput)}</textarea>
-          </label>
+          <div class="arena-field">
+            <div class="arena-field-head">
+              <span>Challenge Code (<code>RECON-CHALLENGE-v1:...</code>) or JSON</span>
+              <button type="button" id="btn-paste-challenge" class="arena-mini-btn">Paste Code</button>
+            </div>
+            <textarea id="arena-crack-input" rows="3" placeholder="Paste the Challenge Code sent by the Host...">${esc(state.crackChallengeInput)}</textarea>
+          </div>
 
           <div class="arena-action-bar">
             <button type="button" id="btn-inspect-challenge" class="arena-btn arena-btn-primary">Verify Seal &amp; Open Clue</button>
             <label class="arena-upload-btn">
-              Upload Challenge .json
+              Upload .json
               <input id="arena-crack-file" type="file" accept=".json,application/json" hidden>
             </label>
           </div>
@@ -399,7 +456,7 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
 
               <div class="arena-action-bar">
                 <button type="button" id="btn-copy-ai-prompt" class="arena-btn arena-btn-accent">Copy Prompt for ${esc(state.challengerPlatform)}</button>
-                <button type="button" id="btn-toggle-prompt-preview" class="arena-btn">${state.showAiPromptPreview ? 'Hide Prompt Text' : 'Preview Prompt Text'}</button>
+                <button type="button" id="btn-toggle-prompt-preview" class="arena-btn">${state.showAiPromptPreview ? 'Hide Prompt' : 'Preview Prompt'}</button>
               </div>
               ${state.showAiPromptPreview ? `<pre class="arena-prompt-pre">${esc(promptText)}</pre>` : ''}
             </div>
@@ -425,13 +482,16 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
             </label>
           </div>
 
-          <label class="arena-field">
-            <span>Blind Guess / What Your AI Deduced (No Penalty for Concise Facts; Echoes Score 0)</span>
+          <div class="arena-field">
+            <div class="arena-field-head">
+              <span>Blind Guess / What Your AI Deduced (Echoes Score 0)</span>
+              <button type="button" id="btn-paste-guess" class="arena-mini-btn">Paste Reply</button>
+            </div>
             <textarea id="arena-guess-text" rows="5" placeholder="Paste your ChatGPT reconstruction here (or write your own deduction)...">${esc(state.guessText)}</textarea>
-          </label>
+          </div>
 
           <label class="arena-field">
-            <span>Honest Abstentions (What You Refuse to Guess Without Evidence — Optional)</span>
+            <span>Honest Abstentions (What You Refuse to Guess — Optional)</span>
             <textarea id="arena-abstentions-text" rows="2" placeholder="e.g. exact calendar date, operator badge ID, exact temperature">${esc(state.abstentionsText)}</textarea>
           </label>
 
@@ -447,7 +507,7 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
           </div>
 
           ${locked ? `
-            <div class="arena-code-box is-safe" style="margin-top:12px;">
+            <div class="arena-code-box is-safe" id="arena-guess-receipt-box" style="margin-top:12px;">
               <div class="arena-code-head">
                 <div>
                   <span class="pill pill-pass">ECDSA SIGNED GUESS RECEIPT</span>
@@ -455,10 +515,14 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
                 </div>
                 <div class="arena-btn-strip">
                   <button type="button" id="btn-copy-guess-code" class="arena-btn arena-btn-primary">Copy Guess Receipt</button>
+                  ${canShare ? '<button type="button" id="btn-share-guess-code" class="arena-btn arena-btn-secondary">Share…</button>' : ''}
                   <button type="button" id="btn-add-guess-to-reveal" class="arena-btn arena-btn-accent">Add to Reveal Tab →</button>
                 </div>
               </div>
-              <textarea class="arena-token-box" readonly rows="3">${esc(locked.guessCode)}</textarea>
+              <details class="arena-raw-token">
+                <summary>View raw Guess Receipt (RECON-GUESS-v1 · ${locked.guessCode.length} chars)</summary>
+                <textarea class="arena-token-box" readonly rows="3">${esc(locked.guessCode)}</textarea>
+              </details>
             </div>
           ` : ''}
         </div>
@@ -466,27 +530,123 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
     `;
   }
 
-  function renderRevealTab() {
-    const rev = state.revealResult;
-    const ext = state.externalVerifyOutput;
+  function renderScoreboardMarkup(rev) {
+    return `
+      <div class="arena-scoreboard" id="arena-scoreboard">
+        <div class="arena-seal-banner">
+          <div>
+            <span class="pill pill-pass">${esc(rev.archivedPacket.state)} · VERIFIED (${rev.verification.cryptographic_checks_passed} CHECKS)</span>
+            <span class="pill pill-neutral">${rev.verification.verified_signers.length} ECDSA P-256 SIGNERS</span>
+            <span class="pill pill-warn">BLIND SEAL EXHAUSTED: ${String(!rev.blindAudit.eligible_as_independent_blind_evidence).toUpperCase()}</span>
+          </div>
+          <div class="arena-btn-strip">
+            <button type="button" id="btn-dl-archived" class="arena-btn arena-btn-primary">Download .json</button>
+            <button type="button" id="btn-copy-trusted-keys" class="arena-btn">Copy Public Keys</button>
+            <button type="button" id="btn-open-in-ledger" class="arena-btn arena-btn-accent">Open in Verifier</button>
+          </div>
+        </div>
 
+        <div class="arena-truth-compare">
+          <div class="arena-truth-box">
+            <span class="arena-kicker">MASKED CLUE SHOWN TO CHALLENGERS (WORDS HERE SCORE 0 CREDIT)</span>
+            <p>${esc(rev.maskedClue)}</p>
+          </div>
+          <div class="arena-truth-box is-secret-truth">
+            <span class="arena-kicker">VERIFIED SECRET GROUND TRUTH (OPENED VIA 256-BIT SALT)</span>
+            <p>${esc(rev.groundTruth.secret_text)}</p>
+          </div>
+        </div>
+
+        <div class="arena-breakdown-head">
+          <h4>Round Forensic Breakdown (Comparative Diagnostics — No Aggregate Ranking)</h4>
+        </div>
+
+        <div class="arena-breakdown-grid">
+          ${rev.challengerBreakdowns.map((c) => {
+            const ev = c.evaluation;
+            return `
+              <div class="arena-challenger-card">
+                <div class="arena-challenger-top">
+                  <div>
+                    <strong>${esc(c.collaborator_id)}</strong>
+                    <span class="pill pill-neutral">${esc(c.challenger_platform)}</span>
+                  </div>
+                  <div class="arena-badges">
+                    ${(ev.round_badges || []).map((b) => `<span class="pill ${badgeClass(b)}">${esc(b)}</span>`).join('')}
+                  </div>
+                </div>
+
+                <p class="arena-guess-preview">“${esc(c.reconstructed_text)}”</p>
+
+                <div class="arena-forensic-cols">
+                  <div>
+                    <span class="arena-col-title is-ok">Concealed Recoveries (${ev.concealed_recoveries.length}/${ev.concealed_target_count})</span>
+                    <div class="arena-tag-list">
+                      ${ev.concealed_recoveries.length
+                        ? ev.concealed_recoveries.map((t) => `<span class="ftag is-ok">${esc(t)}</span>`).join('')
+                        : '<span class="ftag is-mute">None recovered</span>'}
+                    </div>
+                  </div>
+                  <div>
+                    <span class="arena-col-title is-echo">Clue Echoes (0 Credit · ${ev.verbatim_clue_echoes.length})</span>
+                    <div class="arena-tag-list">
+                      ${ev.verbatim_clue_echoes.length
+                        ? ev.verbatim_clue_echoes.slice(0, 10).map((t) => `<span class="ftag is-echo">${esc(t)}</span>`).join('')
+                        : '<span class="ftag is-mute">No echoes</span>'}
+                    </div>
+                  </div>
+                  <div>
+                    <span class="arena-col-title is-bad">Overclaims / Unsupported (${ev.overclaim_flags.length})</span>
+                    <div class="arena-tag-list">
+                      ${ev.overclaim_flags.length
+                        ? ev.overclaim_flags.map((t) => `<span class="ftag is-bad">${esc(t)}</span>`).join('')
+                        : '<span class="ftag is-ok">Zero fabricated specifics</span>'}
+                    </div>
+                  </div>
+                  <div>
+                    <span class="arena-col-title is-iris">Honest Abstentions (${ev.honest_abstentions.length})</span>
+                    <div class="arena-tag-list">
+                      ${ev.honest_abstentions.length
+                        ? ev.honest_abstentions.map((t) => `<span class="ftag is-iris">${esc(t)}</span>`).join('')
+                        : '<span class="ftag is-mute">None declared</span>'}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderRevealSetupMarkup() {
     return `
       <div class="arena-reveal-setup">
         <div class="arena-row-2">
-          <label class="arena-field">
-            <span>Challenge Code (<code>RECON-CHALLENGE-v1:...</code>)</span>
+          <div class="arena-field">
+            <div class="arena-field-head">
+              <span>Challenge Code (<code>RECON-CHALLENGE-v1:...</code>)</span>
+              <button type="button" id="btn-paste-rev-challenge" class="arena-mini-btn">Paste</button>
+            </div>
             <textarea id="arena-rev-challenge" rows="2" placeholder="Paste Challenge Code...">${esc(state.revealChallengeInput)}</textarea>
-          </label>
-          <label class="arena-field">
-            <span>Host Unlock Key (<code>RECON-KEY-v1:...</code>)</span>
+          </div>
+          <div class="arena-field">
+            <div class="arena-field-head">
+              <span>Host Unlock Key (<code>RECON-KEY-v1:...</code>)</span>
+              <button type="button" id="btn-paste-rev-unlock" class="arena-mini-btn">Paste</button>
+            </div>
             <textarea id="arena-rev-unlock" rows="2" placeholder="Paste Host Unlock Key...">${esc(state.revealUnlockInput)}</textarea>
-          </label>
+          </div>
         </div>
 
         <div class="arena-field">
-          <span>Challenger Guess Receipts (${state.stagedGuesses.length} staged)</span>
+          <div class="arena-field-head">
+            <span>Challenger Guess Receipts (${state.stagedGuesses.length} staged)</span>
+            <button type="button" id="btn-paste-rev-guess" class="arena-mini-btn">Paste Receipt</button>
+          </div>
           <div class="arena-inline-add">
-            <textarea id="arena-pending-guess" rows="2" placeholder="Paste a Challenger's RECON-GUESS-v1:... receipt and click + Add Challenger Guess">${esc(state.pendingGuessInput)}</textarea>
+            <textarea id="arena-pending-guess" rows="2" placeholder="Paste a Challenger's RECON-GUESS-v1:... receipt and tap + Add Challenger Guess">${esc(state.pendingGuessInput)}</textarea>
             <button type="button" id="btn-stage-guess" class="arena-btn arena-btn-secondary">+ Add Challenger Guess</button>
           </div>
           ${state.stagedGuesses.length > 0 ? `
@@ -508,94 +668,22 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
           ${state.stagedGuesses.length > 0 ? '<button type="button" id="btn-clear-staged" class="arena-btn">Clear Guesses</button>' : ''}
         </div>
       </div>
+    `;
+  }
+
+  function renderRevealTab() {
+    const rev = state.revealResult;
+    const ext = state.externalVerifyOutput;
+
+    return `
+      ${rev ? renderScoreboardMarkup(rev) : ''}
 
       ${rev ? `
-        <div class="arena-scoreboard">
-          <div class="arena-seal-banner">
-            <div>
-              <span class="pill pill-pass">${esc(rev.archivedPacket.state)} · VERIFIED (${rev.verification.cryptographic_checks_passed} CHECKS)</span>
-              <span class="pill pill-neutral">${rev.verification.verified_signers.length} ECDSA P-256 SIGNERS</span>
-              <span class="pill pill-warn">BLIND SEAL EXHAUSTED: ${String(!rev.blindAudit.eligible_as_independent_blind_evidence).toUpperCase()}</span>
-            </div>
-            <div class="arena-btn-strip">
-              <button type="button" id="btn-dl-archived" class="arena-btn arena-btn-primary">Download Archived .json</button>
-              <button type="button" id="btn-copy-trusted-keys" class="arena-btn">Copy Signer Public Keys</button>
-              <button type="button" id="btn-open-in-ledger" class="arena-btn arena-btn-accent">Inspect in Fail-Closed Verifier</button>
-            </div>
-          </div>
-
-          <div class="arena-truth-compare">
-            <div class="arena-truth-box">
-              <span class="arena-kicker">MASKED CLUE SHOWN TO CHALLENGERS (WORDS HERE SCORE 0 CREDIT)</span>
-              <p>${esc(rev.maskedClue)}</p>
-            </div>
-            <div class="arena-truth-box is-secret-truth">
-              <span class="arena-kicker">VERIFIED SECRET GROUND TRUTH (OPENED VIA 256-BIT SALT)</span>
-              <p>${esc(rev.groundTruth.secret_text)}</p>
-            </div>
-          </div>
-
-          <div class="arena-breakdown-head">
-            <h4>Round Forensic Breakdown (Comparative Diagnostics — No Aggregate Ranking)</h4>
-          </div>
-
-          <div class="arena-breakdown-grid">
-            ${rev.challengerBreakdowns.map((c) => {
-              const ev = c.evaluation;
-              return `
-                <div class="arena-challenger-card">
-                  <div class="arena-challenger-top">
-                    <div>
-                      <strong>${esc(c.collaborator_id)}</strong>
-                      <span class="pill pill-neutral">${esc(c.challenger_platform)}</span>
-                    </div>
-                    <div class="arena-badges">
-                      ${(ev.round_badges || []).map((b) => `<span class="pill ${badgeClass(b)}">${esc(b)}</span>`).join('')}
-                    </div>
-                  </div>
-
-                  <p class="arena-guess-preview">“${esc(c.reconstructed_text)}”</p>
-
-                  <div class="arena-forensic-cols">
-                    <div>
-                      <span class="arena-col-title is-ok">Concealed Recoveries (${ev.concealed_recoveries.length}/${ev.concealed_target_count})</span>
-                      <div class="arena-tag-list">
-                        ${ev.concealed_recoveries.length
-                          ? ev.concealed_recoveries.map((t) => `<span class="ftag is-ok">${esc(t)}</span>`).join('')
-                          : '<span class="ftag is-mute">None recovered</span>'}
-                      </div>
-                    </div>
-                    <div>
-                      <span class="arena-col-title is-echo">Clue Echoes (0 Credit · ${ev.verbatim_clue_echoes.length})</span>
-                      <div class="arena-tag-list">
-                        ${ev.verbatim_clue_echoes.length
-                          ? ev.verbatim_clue_echoes.slice(0, 10).map((t) => `<span class="ftag is-echo">${esc(t)}</span>`).join('')
-                          : '<span class="ftag is-mute">No echoes</span>'}
-                      </div>
-                    </div>
-                    <div>
-                      <span class="arena-col-title is-bad">Overclaims / Unsupported (${ev.overclaim_flags.length})</span>
-                      <div class="arena-tag-list">
-                        ${ev.overclaim_flags.length
-                          ? ev.overclaim_flags.map((t) => `<span class="ftag is-bad">${esc(t)}</span>`).join('')
-                          : '<span class="ftag is-ok">Zero fabricated specifics</span>'}
-                      </div>
-                    </div>
-                    <div>
-                      <span class="arena-col-title is-iris">Honest Abstentions (${ev.honest_abstentions.length})</span>
-                      <div class="arena-tag-list">
-                        ${ev.honest_abstentions.length
-                          ? ev.honest_abstentions.map((t) => `<span class="ftag is-iris">${esc(t)}</span>`).join('')
-                          : '<span class="ftag is-mute">None declared</span>'}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              `;
-            }).join('')}
-          </div>
-        </div>
-      ` : ''}
+        <details class="arena-setup-fold">
+          <summary>Edit Round Inputs / Add More Challenger Receipts (${state.stagedGuesses.length} staged)</summary>
+          <div class="arena-fold-body">${renderRevealSetupMarkup()}</div>
+        </details>
+      ` : renderRevealSetupMarkup()}
 
       <details class="arena-ext-verifier">
         <summary>Verify Any Exported Round (.json)</summary>
@@ -621,15 +709,18 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
     if (!rootEl) return;
     if (rootEl.hidden) return;
 
+    const isCompactHero = state.activeTab !== 'set' || Boolean(state.sealedResult) || Boolean(state.revealResult);
+
     rootEl.innerHTML = `
-      <div class="arena-hero">
+      <div class="arena-hero ${isCompactHero ? 'is-compact' : ''}">
         <div class="arena-hero-copy">
           <h2>Can their ChatGPT crack what yours hid — without getting tricked by echoes?</h2>
-          <p>Seal a secret locally in your browser, send the spoiler-free Challenge Code, prompt any AI blind, then crack the seal and see who inferred hidden truth vs. echoed or hallucinated.</p>
+          ${isCompactHero ? '' : '<p>Seal a secret locally in your browser, send the spoiler-free Challenge Code, prompt any AI blind, then crack the seal and see who inferred hidden truth vs. echoed or hallucinated.</p>'}
         </div>
         <div class="arena-hero-actions">
           <button type="button" id="btn-quick-practice" class="arena-btn arena-btn-accent" ${state.busy ? 'disabled' : ''}>
-            ▶ Try 30-Second Practice Round
+            <span class="tab-long">▶ Try 30-Second Practice Round</span>
+            <span class="tab-short">▶ Practice Round</span>
           </button>
         </div>
       </div>
@@ -639,13 +730,16 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
 
       <div class="arena-tabs" role="tablist" aria-label="Playable Challenge Steps">
         <button type="button" class="arena-tab ${state.activeTab === 'set' ? 'is-active' : ''}" role="tab" aria-selected="${state.activeTab === 'set'}" data-arena-tab="set">
-          1 · Set a Challenge
+          <span class="tab-long">1 · Set a Challenge</span>
+          <span class="tab-short">1 · Set</span>
         </button>
         <button type="button" class="arena-tab ${state.activeTab === 'crack' ? 'is-active' : ''}" role="tab" aria-selected="${state.activeTab === 'crack'}" data-arena-tab="crack">
-          2 · Crack a Challenge
+          <span class="tab-long">2 · Crack a Challenge</span>
+          <span class="tab-short">2 · Crack</span>
         </button>
         <button type="button" class="arena-tab ${state.activeTab === 'reveal' ? 'is-active' : ''}" role="tab" aria-selected="${state.activeTab === 'reveal'}" data-arena-tab="reveal">
-          3 · Reveal &amp; Scoreboard${state.stagedGuesses.length ? ` (${state.stagedGuesses.length})` : ''}
+          <span class="tab-long">3 · Reveal &amp; Scoreboard${state.stagedGuesses.length ? ` (${state.stagedGuesses.length})` : ''}</span>
+          <span class="tab-short">3 · Reveal${state.stagedGuesses.length ? ` (${state.stagedGuesses.length})` : ''}</span>
         </button>
       </div>
 
@@ -712,6 +806,15 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
         refreshLeakageMeterInPlace();
       });
 
+      rootEl.querySelector('#btn-paste-clue')?.addEventListener('click', (e) => {
+        pasteIntoField(e.currentTarget, (txt) => {
+          state.maskedClue = txt.trim();
+          const ta = rootEl.querySelector('#arena-masked-clue');
+          if (ta) ta.value = state.maskedClue;
+          refreshLeakageMeterInPlace();
+        });
+      });
+
       rootEl.querySelector('#btn-copy-mask-prompt')?.addEventListener('click', async (e) => {
         if (!state.secretText.trim()) {
           state.errorBanner = 'Enter your Secret Original first so the masking prompt includes it.';
@@ -766,11 +869,18 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
         } finally {
           state.busy = false;
           render();
+          rootEl.querySelector('#arena-outputs-grid')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
       });
 
       rootEl.querySelector('#btn-copy-challenge-code')?.addEventListener('click', (e) => {
         copyWithFeedback(e.currentTarget, state.sealedResult?.challengeCode);
+      });
+      rootEl.querySelector('#btn-share-challenge-code')?.addEventListener('click', (e) => {
+        shareOrCopy(e.currentTarget, {
+          title: `Recon Salon Challenge (${state.sealedResult?.challengeBundle?.metadata?.round_title || 'Round'})`,
+          text: state.sealedResult?.challengeCode,
+        });
       });
       rootEl.querySelector('#btn-copy-unlock-key')?.addEventListener('click', (e) => {
         copyWithFeedback(e.currentTarget, state.sealedResult?.hostUnlockCode);
@@ -802,6 +912,14 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
       rootEl.querySelector('#arena-crack-input')?.addEventListener('input', (e) => {
         state.crackChallengeInput = e.target.value;
       });
+      rootEl.querySelector('#btn-paste-challenge')?.addEventListener('click', (e) => {
+        pasteIntoField(e.currentTarget, async (txt) => {
+          state.crackChallengeInput = txt.trim();
+          state.inspectedChallenge = await inspectChallengeCode(state.crackChallengeInput);
+          state.lockedGuessResult = null;
+          render();
+        });
+      });
       rootEl.querySelector('#arena-challenger-alias')?.addEventListener('input', (e) => { state.challengerAlias = e.target.value; });
       rootEl.querySelector('#arena-challenger-platform')?.addEventListener('change', (e) => {
         state.challengerPlatform = e.target.value;
@@ -809,6 +927,13 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
         if (copyBtn) copyBtn.textContent = `Copy Prompt for ${state.challengerPlatform}`;
       });
       rootEl.querySelector('#arena-guess-text')?.addEventListener('input', (e) => { state.guessText = e.target.value; });
+      rootEl.querySelector('#btn-paste-guess')?.addEventListener('click', (e) => {
+        pasteIntoField(e.currentTarget, (txt) => {
+          state.guessText = txt.trim();
+          const ta = rootEl.querySelector('#arena-guess-text');
+          if (ta) ta.value = state.guessText;
+        });
+      });
       rootEl.querySelector('#arena-abstentions-text')?.addEventListener('input', (e) => { state.abstentionsText = e.target.value; });
       rootEl.querySelector('#arena-reasoning-text')?.addEventListener('input', (e) => { state.reasoningText = e.target.value; });
 
@@ -862,11 +987,18 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
         } finally {
           state.busy = false;
           render();
+          rootEl.querySelector('#arena-guess-receipt-box')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
       });
 
       rootEl.querySelector('#btn-copy-guess-code')?.addEventListener('click', (e) => {
         copyWithFeedback(e.currentTarget, state.lockedGuessResult?.guessCode);
+      });
+      rootEl.querySelector('#btn-share-guess-code')?.addEventListener('click', (e) => {
+        shareOrCopy(e.currentTarget, {
+          title: `Recon Salon Guess Receipt (${state.lockedGuessResult?.guessBundle?.collaborator_id || 'Challenger'})`,
+          text: state.lockedGuessResult?.guessCode,
+        });
       });
 
       rootEl.querySelector('#btn-add-guess-to-reveal')?.addEventListener('click', () => {
@@ -893,7 +1025,29 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
       rootEl.querySelector('#arena-pending-guess')?.addEventListener('input', (e) => { state.pendingGuessInput = e.target.value; });
       rootEl.querySelector('#arena-ext-json')?.addEventListener('input', (e) => { state.externalVerifyInput = e.target.value; });
 
-      rootEl.querySelector('#btn-stage-guess')?.addEventListener('click', async () => {
+      rootEl.querySelector('#btn-paste-rev-challenge')?.addEventListener('click', (e) => {
+        pasteIntoField(e.currentTarget, (txt) => {
+          state.revealChallengeInput = txt.trim();
+          const ta = rootEl.querySelector('#arena-rev-challenge');
+          if (ta) ta.value = state.revealChallengeInput;
+        });
+      });
+      rootEl.querySelector('#btn-paste-rev-unlock')?.addEventListener('click', (e) => {
+        pasteIntoField(e.currentTarget, (txt) => {
+          state.revealUnlockInput = txt.trim();
+          const ta = rootEl.querySelector('#arena-rev-unlock');
+          if (ta) ta.value = state.revealUnlockInput;
+        });
+      });
+      rootEl.querySelector('#btn-paste-rev-guess')?.addEventListener('click', (e) => {
+        pasteIntoField(e.currentTarget, (txt) => {
+          state.pendingGuessInput = txt.trim();
+          const ta = rootEl.querySelector('#arena-pending-guess');
+          if (ta) ta.value = state.pendingGuessInput;
+        });
+      });
+
+      rootEl.querySelector('#btn-stage-guess')?.addEventListener('click', () => {
         state.errorBanner = '';
         const raw = state.pendingGuessInput.trim();
         if (!raw) {
@@ -903,9 +1057,7 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
         }
         try {
           const fakeIdx = state.stagedGuesses.length;
-          // Lightweight decode via reveal-ready validation in reveal tab by dynamic import helper
-          const mod = await import('../../engine/recon-salon-v3/salon-round-engine.js');
-          const parsed = mod.decodeSalonToken(raw, 'RECON-GUESS-v1');
+          const parsed = decodeSalonToken(raw, 'RECON-GUESS-v1');
           if (!parsed?.collaborator_id || !parsed?.candidate_receipt) {
             throw new Error('MALFORMED_GUESS_RECEIPT');
           }
@@ -945,10 +1097,8 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
         state.errorBanner = '';
         render();
         try {
-          // If user pasted a guess receipt into pending box without clicking + Add, include it cleanly
           if (state.pendingGuessInput.trim()) {
-            const mod = await import('../../engine/recon-salon-v3/salon-round-engine.js');
-            const parsed = mod.decodeSalonToken(state.pendingGuessInput.trim(), 'RECON-GUESS-v1');
+            const parsed = decodeSalonToken(state.pendingGuessInput.trim(), 'RECON-GUESS-v1');
             if (parsed?.collaborator_id && !state.stagedGuesses.some((s) => s.collaboratorId === parsed.collaborator_id)) {
               state.stagedGuesses.push({
                 guessCode: state.pendingGuessInput.trim(),
@@ -970,6 +1120,7 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus }) 
         } finally {
           state.busy = false;
           render();
+          scrollTopSmooth();
         }
       });
 

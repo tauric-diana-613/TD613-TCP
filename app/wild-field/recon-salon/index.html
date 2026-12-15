@@ -33,8 +33,11 @@
           <span class="brand-eyebrow-sigil" aria-hidden="true"></span>
           <span id="hud-chamber-eyebrow">PLAY SALON · BLIND RECONSTRUCTION ARENA</span>
         </div>
-        <div class="brand-title-wrap" id="brand-title-wrap" aria-label="Recon Salon">
-          <h1>Recon Salon</h1>
+        <div class="hud-brand-row">
+          <div class="brand-title-wrap" id="brand-title-wrap" aria-label="Recon Salon">
+            <h1>Recon Salon</h1>
+          </div>
+          <button type="button" id="btn-mobile-tools" class="mobile-tools-btn" aria-expanded="false" aria-controls="whisper-actions" title="Theme, Rest, Ledger &amp; Archive Tools">Tools ▾</button>
         </div>
         <p class="brand-whisper">Wild Field Reconstruction Laboratory</p>
       </div>
@@ -88,7 +91,7 @@
           </button>
         </nav>
 
-        <div class="whisper-actions">
+        <div class="whisper-actions" id="whisper-actions">
           <button type="button" id="btn-workspace-mode" class="whisper-btn whisper-facet" aria-pressed="false" title="Cycle Play Salon, Lab Bench &amp; V2.1 Archive (V)">Play Salon ⇄ Lab Bench</button>
           <button type="button" id="btn-register-jewel" class="register-jewel" title="Cycle visual register (G)">
             <span id="register-label">◈ Nocturne</span>

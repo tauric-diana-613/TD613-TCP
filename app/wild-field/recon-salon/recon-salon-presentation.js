@@ -342,6 +342,8 @@ function bootReconSalon() {
     const isV3 = app.workspaceMode === 'V3_FIVE_PLANE';
     const isV21 = app.workspaceMode === 'V21_FROZEN_ARCHIVE';
     shell.setAttribute('data-workspace', app.workspaceMode);
+    document.documentElement.setAttribute('data-workspace', app.workspaceMode);
+    setMobileToolsOpen(false);
 
     const playArena = document.getElementById('play-arena');
     const v3Nav = document.getElementById('v3-plane-nav');
@@ -517,10 +519,21 @@ function bootReconSalon() {
     }
   }
 
+  function setMobileToolsOpen(open) {
+    const tray = document.getElementById('whisper-actions');
+    const toggle = document.getElementById('btn-mobile-tools');
+    if (tray) tray.classList.toggle('is-open', Boolean(open));
+    if (toggle) {
+      toggle.setAttribute('aria-expanded', String(Boolean(open)));
+      toggle.textContent = open ? 'Tools ✕' : 'Tools ▾';
+    }
+  }
+
   function applyRegister(idx) {
     app.registerIdx = ((idx % REGISTERS.length) + REGISTERS.length) % REGISTERS.length;
     const reg = REGISTERS[app.registerIdx];
     shell.setAttribute('data-register', reg.id);
+    document.documentElement.setAttribute('data-register', reg.id);
     const lbl = document.getElementById('register-label');
     if (lbl) lbl.textContent = reg.label;
     document.querySelectorAll('.register-pip').forEach((p, i) => {
@@ -560,6 +573,13 @@ function bootReconSalon() {
   }
 
   function updateTelemetryPlaque() {
+    if (app.workspaceMode === 'PLAY_SALON') {
+      const eyebrow = document.getElementById('hud-chamber-eyebrow');
+      const heading = document.getElementById('ledger-chamber-heading');
+      if (eyebrow) eyebrow.textContent = 'PLAY SALON · BLIND RECONSTRUCTION ARENA';
+      if (heading) heading.textContent = 'Play Salon & Verified Cryptographic Ledger';
+      return;
+    }
     if (app.workspaceMode === 'V3_FIVE_PLANE') {
       const meta = V3_PLANE_META.find((p) => p.id === v3Ctrl.state.activePlane) || V3_PLANE_META[0];
       const reg = REGISTERS[app.registerIdx] || REGISTERS[0];
@@ -1284,6 +1304,14 @@ function bootReconSalon() {
     switchWorkspaceMode(next);
   });
 
+  document.getElementById('btn-mobile-tools')?.addEventListener('click', () => {
+    const tray = document.getElementById('whisper-actions');
+    setMobileToolsOpen(!tray?.classList.contains('is-open'));
+  });
+  document.getElementById('whisper-actions')?.addEventListener('click', (ev) => {
+    if (ev.target?.closest?.('button')) setMobileToolsOpen(false);
+  });
+
   document.getElementById('btn-register-jewel')?.addEventListener('click', () => applyRegister(app.registerIdx + 1));
   document.getElementById('btn-toggle-rest')?.addEventListener('click', () => applyRest(!app.isRest));
   document.getElementById('btn-toggle-ledger')?.addEventListener('click', () => {
@@ -1375,6 +1403,7 @@ function bootReconSalon() {
       return;
     }
     if (ev.key === 'Escape') {
+      setMobileToolsOpen(false);
       closeAllModals();
       openLedgerDrawer(false);
     } else if (ev.key >= '1' && ev.key <= '7') {

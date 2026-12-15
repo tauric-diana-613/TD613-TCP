@@ -583,11 +583,18 @@ export function createV3InstrumentsController({ getPalette, onStateChange }) {
     ctx.clearRect(0, 0, w, h);
     const phase = isRest ? 0 : time * 0.8;
     const compact = w < 820;
-    const topPad = compact ? 152 : 148;
+    const hudBottom = typeof document !== 'undefined'
+      ? (document.querySelector('.hud-top')?.getBoundingClientRect()?.bottom || 0)
+      : 0;
+    const wbRect = typeof document !== 'undefined'
+      ? document.getElementById('v3-workbench')?.getBoundingClientRect()
+      : null;
+    const topPad = compact ? Math.max(128, Math.ceil(hudBottom) + 10) : Math.max(148, Math.ceil(hudBottom) + 10);
     const leftX = compact ? 16 : Math.max(368, w * 0.5 - 320);
     const rightLimit = compact ? w - 16 : Math.min(w - 28, leftX + 860);
     const panelW = Math.max(260, rightLimit - leftX);
-    const stageH = Math.max(190, h - topPad - (compact ? 355 : 272));
+    const bottomReserve = wbRect && wbRect.height > 0 ? Math.ceil(wbRect.height) + 22 : (compact ? 355 : 272);
+    const stageH = Math.max(150, h - topPad - bottomReserve);
 
     ctx.save();
     ctx.beginPath();

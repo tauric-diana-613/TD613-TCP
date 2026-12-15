@@ -123,6 +123,11 @@ test('OPERAHOUSE != OPERA != PERFORMER: zero hardcoded performer names in active
 
   assert.match(html, /id="play-arena"/);
   assert.match(html, /id="workspace-switcher"/);
+  assert.match(html, /id="btn-mobile-tools"/);
+  assert.match(html, /id="whisper-actions"/);
+  assert.match(css, /html\[data-workspace="PLAY_SALON"\]/);
+  assert.match(css, /font-size:\s*16px;/);
+  assert.match(presJs, /if \(app\.workspaceMode === 'PLAY_SALON'\)[\s\S]*PLAY SALON · BLIND RECONSTRUCTION ARENA/);
   assert.match(p5Js, /'VELVET_STAGE'/);
   assert.doesNotMatch(p5Js, /LATIFA_VELVET/);
   assert.doesNotMatch(presJs, /LATIFA_VELVET/);
