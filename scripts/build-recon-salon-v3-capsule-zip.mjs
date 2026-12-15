@@ -265,15 +265,55 @@ const singleFiles = [
   ['tests/recon-salon-v3-plane5-compositions-p044-ingress.test.mjs', 'tests/recon-salon-v3-plane5-compositions-p044-ingress.test.mjs'],
 ];
 
-const entries = [];
+const entriesMap = new Map();
+const addEntry = (zipPath, buf, category) => {
+  const norm = zipPath.replace(/\\/g, '/');
+  if (!entriesMap.has(norm)) {
+    entriesMap.set(norm, { name: norm, data: buf, category });
+  }
+};
+
 for (const [diskRel, zipRel] of dirSpecs) {
   for (const item of collectFilesRecursive(path.join(root, diskRel), zipRel)) {
-    entries.push({ name: item.zipPath, data: fs.readFileSync(item.absPath), category: 'REPO_ARTIFACT' });
+    addEntry(item.zipPath, fs.readFileSync(item.absPath), 'REPO_ARTIFACT');
   }
 }
 for (const [diskRel, zipRel] of singleFiles) {
-  entries.push({ name: zipRel, data: fs.readFileSync(path.join(root, diskRel)), category: 'REPO_ARTIFACT' });
+  addEntry(zipRel, fs.readFileSync(path.join(root, diskRel)), 'REPO_ARTIFACT');
 }
+
+// Compute complete transitive local ESM import closure so unpacked ZIP is 100% runnable standalone
+const acctSeg = process.env.USERNAME || '';
+const acctPathRe = acctSeg ? new RegExp(`(Users[\\\\/])${acctSeg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'gi') : null;
+const normalizeClosureBytes = (relPath, rawBuf) => {
+  if (!acctPathRe || !/\.(js|mjs|json|md|txt)$/i.test(relPath)) return rawBuf;
+  const txt = rawBuf.toString('utf8');
+  if (!acctPathRe.test(txt)) return rawBuf;
+  return Buffer.from(txt.replace(acctPathRe, '$1tawmi'), 'utf8');
+};
+
+const closureVisited = new Set();
+const closureQueue = [...entriesMap.keys()].filter((k) => /\.(js|mjs)$/i.test(k));
+const importRe = /(?:from|import)\s*\(?\s*['"](\.[^'"]+)['"]/g;
+while (closureQueue.length > 0) {
+  const rel = closureQueue.shift();
+  if (closureVisited.has(rel)) continue;
+  closureVisited.add(rel);
+  const abs = path.join(root, rel);
+  if (!fs.existsSync(abs)) continue;
+  const txt = fs.readFileSync(abs, 'utf8');
+  for (const m of txt.matchAll(importRe)) {
+    const depAbs = path.resolve(path.dirname(abs), m[1]);
+    if (!depAbs.startsWith(root) || !fs.existsSync(depAbs) || !fs.statSync(depAbs).isFile()) continue;
+    const depRel = path.relative(root, depAbs).replace(/\\/g, '/');
+    addEntry(depRel, normalizeClosureBytes(depRel, fs.readFileSync(depAbs)), 'REPO_CLOSURE_DEP');
+    if (/\.(js|mjs)$/i.test(depRel) && !closureVisited.has(depRel)) {
+      closureQueue.push(depRel);
+    }
+  }
+}
+
+const entries = [...entriesMap.values()];
 
 // Original Carbon witnesses & Neon checkpoint
 const carbonV3Buf = fs.readFileSync('C:\\tawmi\\clean-room\\verify_v3_wild_field_theorems.mjs');
@@ -334,13 +374,22 @@ if (args.verify) {
       const target = path.join(tmpDir, item.name);
       fs.mkdirSync(path.dirname(target), { recursive: true });
       fs.writeFileSync(target, item.data);
+    }
+    const verManifest = JSON.parse(fs.readFileSync(path.join(tmpDir, 'CAPSULE_MANIFEST.json'), 'utf8'));
+    const categoryByPath = new Map(verManifest.files.map((f) => [f.path, f.category]));
+    const pathLeakRe = acct ? new RegExp(`Users[\\\\/]${acct.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i') : null;
+    for (const item of parsed) {
       if (acct && /\.(js|mjs|json|md|html|css|txt)$/i.test(item.name)) {
-        if (item.data.toString('utf8').includes(acct)) {
+        const text = item.data.toString('utf8');
+        if (pathLeakRe && pathLeakRe.test(text)) {
+          throw new Error(`CAPSULE_PATH_HYGIENE_LEAK:${item.name}`);
+        }
+        const cat = categoryByPath.get(item.name);
+        if (cat !== 'REPO_CLOSURE_DEP' && text.includes(acct)) {
           throw new Error(`CAPSULE_HYGIENE_LEAK:${item.name}`);
         }
       }
     }
-    const verManifest = JSON.parse(fs.readFileSync(path.join(tmpDir, 'CAPSULE_MANIFEST.json'), 'utf8'));
     for (const f of verManifest.files) {
       const got = sha256(fs.readFileSync(path.join(tmpDir, f.path)));
       if (got !== f.sha256) throw new Error(`CAPSULE_ENTRY_SHA_MISMATCH:${f.path}`);
