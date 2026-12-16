@@ -1,7 +1,7 @@
 {
   "schema": "td613.pedagogue-practice-fixture/v0.1",
-  "fixture_id": "astra.silent-key/v1",
-  "surface_reference": "wild-field/recon-salon/astra",
+  "fixture_id": "bell-archive.silent-key/v1",
+  "surface_reference": "wild-field/recon-salon/bell-archive",
   "operator_label": "Fictional Bell Archive practice",
   "manifestly_fictional": true,
   "runtime_binding": true,

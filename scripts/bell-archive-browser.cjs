@@ -12,7 +12,7 @@ const assert=require('node:assert/strict')
       p.setDefaultTimeout(5000)
       p.on('pageerror',e=>errors.push(e.message))
       p.on('request',r=>{if(/^https?:/.test(r.url())&&!r.url().startsWith('http://127.0.0.1:'))remote.push(r.url())})
-      const url=process.argv[2]||'http://127.0.0.1:4379/wild-field/recon-salon/astra/'
+      const url=process.argv[2]||'http://127.0.0.1:4379/wild-field/recon-salon/bell-archive/'
       await p.goto(url)
       const click=s=>p.locator(s).click(), page=s=>click('[data-page='+s+']')
       await p.waitForSelector('#map')
@@ -23,6 +23,19 @@ const assert=require('node:assert/strict')
         function frame(t){times.push(t);if(times.length<51) requestAnimationFrame(frame)
           else resolve(times.slice(1).map((v,i)=>v-times[i]).sort((a,b)=>a-b)[47])}
         requestAnimationFrame(frame)
+      }))
+      const redraw=await p.evaluate(()=>new Promise((resolve,reject)=>{
+        const stamps=[],dial=document.querySelector('#dial')
+        const timer=setTimeout(()=>{observer.disconnect();reject(Error('Missing instrument updates'))},12000)
+        const observer=new MutationObserver(()=>{
+          stamps.push(performance.now())
+          if(stamps.length===25){
+            clearTimeout(timer);observer.disconnect()
+            const dt=stamps.slice(1).map((t,i)=>t-stamps[i]).sort((a,b)=>a-b)
+            resolve({renderer:document.querySelector('#map').dataset.renderer,medianMs:dt[11],p95Ms:dt[22]})
+          }
+        })
+        observer.observe(dial,{attributes:true,attributeFilter:['transform']})
       }))
       const fits=async()=>assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'horizontal overflow '+width+' '+await p.locator('h1').innerText())
       await fits()
@@ -104,7 +117,7 @@ const assert=require('node:assert/strict')
       await p.waitForFunction(()=>document.querySelector('#notice').textContent.includes('Restored as fresh'))
       assert((await p.textContent('main')).includes('my private string'))
       assert.deepEqual(errors,[]);assert.deepEqual(remote,[])
-      results.push({width,p95ms:+pacing.toFixed(2),errors,remote,flow:'pass'})
+      results.push({width,redraw,rafP95ms:+pacing.toFixed(2),errors,remote,flow:'pass'})
       await p.close()
     }
     console.log(JSON.stringify(results))

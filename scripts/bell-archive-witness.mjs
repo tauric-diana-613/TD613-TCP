@@ -1,9 +1,9 @@
 import {readFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
-import {survey,replay,policy,range,ablate,stock,bit} from '../app/engine/recon-salon-v3/astra/field.js'
-import {obstruction,frontier} from '../app/engine/recon-salon-v3/astra/inverse.js'
-import {readPlate,readChime} from '../app/engine/recon-salon-v3/astra/tide.js'
-import {roots} from '../app/engine/recon-salon-v3/astra/archive.js'
+import {survey,replay,policy,range,ablate,stock,bit} from '../app/engine/recon-salon-v3/bell-archive/field.js'
+import {obstruction,frontier} from '../app/engine/recon-salon-v3/bell-archive/inverse.js'
+import {readPlate,readChime} from '../app/engine/recon-salon-v3/bell-archive/tide.js'
+import {roots} from '../app/engine/recon-salon-v3/bell-archive/archive.js'
 const dir=process.argv[2]
 const predictions=range(32).map(i=>{
   const rgb=readFileSync(dir+'/'+i+'.ppm').subarray(-48000)

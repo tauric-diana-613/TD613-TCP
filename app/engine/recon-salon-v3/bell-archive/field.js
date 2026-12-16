@@ -1,5 +1,5 @@
 // Exact support propagation. A survey is public geometry only. A reading is a separate input.
-import {createReconIR, defaultHeldFirebreaks, exportReconIRBundle} from '../recon-ir.js'
+import {importAndQualifyReconIRBundle,createReconIR, defaultHeldFirebreaks, exportReconIRBundle} from '../recon-ir.js'
 import {sha256Hex} from '../../reconstruction-lab/types-and-custody.js'
 
 export const range = n => Array.from({length:n},(_,i)=>i)
@@ -159,12 +159,12 @@ export async function toBench(q,events,decision,assistance,reviews=[]) {
     const history=events.slice(0,n), state=replay(q,history), p=policy(q,state)
     const observation=history.at(-1)??null
     const ir=await createReconIR({
-      plane:'P1_ACQUISITION',instrumentId:'astra.survey.v1',
+      plane:'P1_ACQUISITION',instrumentId:'bell-archive.survey.v1',
       parents:ancestors.slice(-1),atlas05Context:{
         edition_provenance:{edition:await sha256Hex(q),sequence:n},
         epistemic_coordinates:{compatible:state.ids,latent:q.axes},
         covariance_and_nullity_state:{supportOnly:true,contradiction:!state.ids.length},
-        negative_control_outcomes:[],lineage_cluster_ids:state.used,
+        negative_control_outcomes:[],lineage_cluster_ids:unique(state.used.map(key=>q.kind==='echo'&&key.startsWith('slip')?'dispatch':key)),
         held_firebreaks:defaultHeldFirebreaks()
       },
       payload:{survey:n===0?q:null,observation,state,policy:p,closure:n===events.length?{decision,assistance,reviews}:null},
@@ -173,4 +173,34 @@ export async function toBench(q,events,decision,assistance,reviews=[]) {
     ancestors.push(ir)
   }
   return exportReconIRBundle(ancestors.at(-1),ancestors.slice(0,-1))
+}
+
+// Hash integrity alone is insufficient. Rebuild the admitted public model and
+// independently replay every prefix before letting a saved investigation resume.
+export async function recoverSurvey(bundle) {
+  const checked=await importAndQualifyReconIRBundle(bundle)
+  check(checked.valid,checked.errors.join(', '))
+  const nodes=[]
+  for(let id=bundle.root_ir_id;id;){
+    const n=bundle.nodes[id]
+    check(n.instrument_id==='bell-archive.survey.v1'&&n.parent_ir_ids.length<=1&&nodes.length<10,'Expected a Bell Archive survey chain')
+    nodes.unshift(n);id=n.parent_ir_ids[0]
+  }
+  check(nodes.length===Object.keys(bundle.nodes).length,'Unrelated nodes')
+  const s=nodes[0].payload.survey
+  const q=s.kind==='custom'?custom({axes:s.axes,budget:s.budget,values:s.ops.map(o=>[o.name,o.cost,o.values.join('')])}):survey(s.kind,s.variant)
+  check(await sha256Hex(q)===await sha256Hex(s),'Survey model changed')
+  const events=nodes.slice(1).map(n=>n.payload.observation)
+  for(const e of events){
+    const o=q.ops.find(o=>o.key===e.key)
+    check(o&&(e.cost===undefined||e.cost===o.cost)&&(e.authority===undefined||e.authority===o.authority)&&(e.channel===undefined||e.channel===o.channel),'Observation metadata conflict')
+  }
+  const {decision,assistance,reviews}=nodes.at(-1).payload.closure
+  const regenerated=await toBench(q,events,decision,assistance,reviews)
+  check(regenerated.root_ir_id===bundle.root_ir_id,'Recorded support, policy or ancestry failed replay')
+  const ids=replay(q,events).ids
+  const authorized=decision?.truth
+  const assessment=!decision?'Unclosed study':!Number.isInteger(authorized)||!q.prior[authorized]?'Invalid answer declaration':
+    !ids.includes(authorized)?'Contradiction with declared key':ids.length===1?'Unique under recorded readings':'Several worlds remain'
+  return {q,events,assistance,reviews,assessment,ids,declared:decision,standing:'Internal replay only. Claims and declared key lack independent custody.'}
 }

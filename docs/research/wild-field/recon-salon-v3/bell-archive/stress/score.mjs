@@ -1,9 +1,9 @@
-// Usage from the extracted repository root: node docs/research/wild-field/recon-salon-v3/astra/stress/score.mjs /tmp/stim
+// Usage from the extracted repository root: node docs/research/wild-field/recon-salon-v3/bell-archive/stress/score.mjs /tmp/stim
 import {pathToFileURL} from 'node:url'
 import {resolve,join} from 'node:path'
 import {readFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
-const {readPlate,readChime,relativePlate,relativeChime}=await import(pathToFileURL(resolve('app/engine/recon-salon-v3/astra/tide.js')))
+const {readPlate,readChime,relativePlate,relativeChime}=await import(pathToFileURL(resolve('app/engine/recon-salon-v3/bell-archive/tide.js')))
 const dir=process.argv[2]
 const hash=data=>createHash('sha256').update(data).digest('hex')
 const score=(pred,truth)=>({n:truth.length,position:pred.filter((p,i)=>p[0]===truth[i][0]).length,pulses:pred.filter((p,i)=>p[1]===truth[i][1]).length,pairs:pred.filter((p,i)=>p.join()===truth[i].join()).length,abstain:pred.filter(p=>p.includes(null)).length})

@@ -76,3 +76,69 @@ export function relativeChime(pcm,rate=8000) {
   }
   return [1,2].includes(count)?count-1:null
 }
+
+// Selective local readings for controlled, opaque calibration plates and gated tone bursts.
+// Do not convert a uniform field, a two-sided plate or isolated clicks into an acquisition.
+export function inspectPlate(rgba,width){
+  const n=rgba.length/4
+  check(Number.isInteger(width)&&width>=16&&Number.isInteger(n/width)&&n/width>=8&&n<=4000000,'Unsupported calibration plate')
+  const colors=new Uint32Array(256)
+  let peak=0
+  for(let j=0;j<rgba.length;j+=4){
+    if(rgba[j+3]!==255)return {value:null,reason:'Transparency'}
+    peak=Math.max(peak,rgba[j]);colors[rgba[j]]++
+  }
+  let baseline=0,count=colors[0]
+  while(count<n/2)count+=colors[++baseline]
+  const cut=baseline+.7*(peak-baseline)
+  let west=0,east=0,center=0
+  for(let j=0;j<rgba.length;j+=4)if(rgba[j]>=cut){
+    const x=(j/4%width+.5)/width
+    if(x<.44)west++
+    else if(x>.56)east++
+    else center++
+  }
+  const area=west+east+center,side=Math.max(west,east)
+  const ok=peak-baseline>=24&&area>=Math.max(10,n*.001)&&area<n*.28&&side>.94*area
+  return {value:ok?+(east>west):null,west,east,center,peak,baseline,area}
+}
+export function inspectChime(pcm,rate){
+  check(Number.isInteger(rate)&&rate>=4000&&rate<=96000&&pcm.length<=rate*10&&pcm.length>=rate*.1,'Use 0.1–10 seconds of mono audio')
+  const step=Math.floor(rate/100)
+  const envelope=[]
+  for(let i=0;i<pcm.length;i+=step){
+    let energy=0
+    for(let j=i;j<Math.min(i+step,pcm.length);j++)energy+=pcm[j]**2
+    envelope.push(Math.sqrt(energy/step))
+  }
+  const peak=Math.max(...envelope),floor=[...envelope].sort((a,b)=>a-b)[Math.floor(envelope.length*.1)]
+  const runs=[]
+  for(const [i,v] of envelope.entries())if(v>Math.max(80,floor*5,.22*peak)){
+    if(!runs.length||i-runs.at(-1).end>3)runs.push({start:i,end:i,active:1})
+    else{runs.at(-1).end=i;runs.at(-1).active++}
+  }
+  const ok=[1,2].includes(runs.length)&&runs.every(r=>r.active>=4&&r.active<=65&&r.start>0&&r.end<envelope.length-1)
+  return {value:ok?runs.length-1:null,runs,peak,floor,step,envelope}
+}
+
+// A short silence inside one envelope can be either a second strike or a
+// dropout. Distinguish what the samples show from what the operator warrants.
+export function resolveBursts(pcm,rate,continuous=false){
+  const coarse=inspectChime(pcm,rate)
+  const gaps=[]
+  const threshold=Math.max(3,coarse.floor*2,coarse.peak*.06)
+  for(const run of coarse.runs){
+    let active=-1
+    const first=Math.max(0,(run.start-1)*coarse.step)
+    const last=Math.min(pcm.length,(run.end+2)*coarse.step)
+    for(let i=first;i<last;i++){
+      if(Math.abs(pcm[i])<=threshold)continue
+      if(active>=0&&i-active-1>=rate*.001&&active-first>=rate*.03&&last-i>=rate*.03)gaps.push([active+1,i])
+      active=i
+    }
+  }
+  if(coarse.value!==0||!gaps.length)return {...coarse,value:gaps.length?null:coarse.value,gaps,coarse:coarse.value}
+  return {...coarse,value:continuous&&gaps.length===1?1:null,gaps,coarse:coarse.value,
+    alternatives:['Continuous recording of two separated bursts','One sustained sound with signal dropout'],
+    assumption:continuous?'Continuous calibrated capture with no internal tone gating':'Unknown recording continuity'}
+}

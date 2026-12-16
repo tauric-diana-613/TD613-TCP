@@ -859,7 +859,7 @@ export function createPlayArenaController({ onOpenInLedgerVerifier, onStatus, on
         </div>
         <div class="arena-hero-actions">
           ${isCompactHero ? midnight.teaser(true) : ''}
-          <a class="arena-btn" href="./astra/index.html" target="_blank" rel="noopener">Astra · Solo &amp; Duet ↗</a>
+          <a class="arena-btn" href="./bell-archive/index.html" target="_blank" rel="noopener">The Bell Archive ↗</a>
           <button type="button" id="btn-quick-practice" class="arena-btn arena-btn-accent" ${state.busy ? 'disabled' : ''}>
             <span class="tab-long">Play a Practice Round</span>
             <span class="tab-short">Practice Round</span>

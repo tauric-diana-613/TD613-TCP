@@ -1,9 +1,11 @@
-# Astra · The Bell Archive
+# Recon Salon · The Bell Archive
+
+> Historical first increment at e5578a7. See [the current evidence ledger](continuation/README.md) for corrections, new tests and open questions. Paths below now point to the corresponding files in this tree.
 
 **Research preview** · TD613.WILD.FIELD.RECON.SALON.ASTRA.ADVANCED.RECONSTRUCTION/V1
 Commissioned by Tawanna C. Miller · Wild Field · OPEN_FIELD discovery · Grade Gate for promotion
 
-This first increment works with fictional finite worlds and individually selected documentary artifacts. Open **Astra · Solo & Duet** in Play Salon. A standalone build works without an account, server, model or network. Open the saved HTML in a current browser with WebCrypto and import maps. Keep any active table open. Reload discards session keys and unsaved material.
+This first increment works with fictional finite worlds and individually selected documentary artifacts. Open **Recon Salon · Solo & Duet** in Play Salon. A standalone build works without an account, server, model or network. Open the saved HTML in a current browser with WebCrypto and import maps. Keep any active table open. Reload discards session keys and unsaved material.
 
 ## Three investigations worth trying
 
@@ -13,7 +15,7 @@ This first increment works with fictional finite worlds and individually selecte
 
 ## Capability differential
 
-The comparison point is main **138e20300422250bd844fbd9784c2babe866489c** including PR 1851. The merge, provider deployment and public runtime are separate evidence. The following comparisons concern source and local execution. All module names below are relative to `app/engine/recon-salon-v3/astra/` unless otherwise stated. The tests are in `tests/recon-salon-astra.test.mjs`.
+The comparison point is main **138e20300422250bd844fbd9784c2babe866489c** including PR 1851. The merge, provider deployment and public runtime are separate evidence. The following comparisons concern source and local execution. All module names below are relative to `app/engine/recon-salon-v3/bell-archive/` unless otherwise stated. The tests are in `tests/recon-salon-bell-archive.test.mjs`.
 
 | Area | Inherited ability and boundary | Executable change and witness | Counterexample or remaining limit |
 |---|---|---|---|
@@ -47,7 +49,7 @@ The comparison point is main **138e20300422250bd844fbd9784c2babe866489c** includ
 - Kenough recovery ZIP SHA-256 `52cef39a21fdc5be8fc4eadd15e215133615afe71111baf390ce959c73b86497`. Verified all 55 manifest records. Out-of-repository Rulefield reference `f1928fcafd359f071cc9ded5750fe00b22bb8b02`, 89 tests. Carbon V1–V4 continuity and restitution dossiers accompany the two executed witnesses. Neon checkpoint and both Carbon programs are hash-checked inside the capsule.
 - V2.1 `9d88e3c4d98d3f3df3d718bf9c3325c5ebc4e0b0`. See `docs/research/wild-field/reconstruction-lab/` for the custody ledger, reconciled defect register and qualifier. The original v1.1 observer defects and admission defects remain historical evidence. These new controls grant zero restoration credit.
 - Five planes, ReconIR and C1–C5 reside in `app/engine/recon-salon-v3/`. The Midnight Line, Play Salon, review handoffs and Latifa renderer remain under `app/wild-field/recon-salon/`. No historical participant receipt has been rewritten. The renderer comparison includes `scripts/tsft-v61-render-equivalence.mjs` and its worker companion. The new instrument reuses the local typefaces.
-- Temporal sources include `APERTURE.md`, `ATLAS.md`, `dollhouse/lineage/aperture-mathematical-cradle.md`, `app/hush-pr99-rupture-assist-drawer.js` and the recovered `Aperture_v3_3-alpha.html` lines 14885–14889, 15262–15271 and 25582–25593. The historical runtime accepted broader action proxies including actor gaps. Astra requires a bounded observed operation for a positive predicate. The implementation separates the influence integral from three comparable observations and from six-frame historical software dwell. Carbon’s AIINT dossier section 3.1 transmits the Paper II distinction. The complete ten-page Paper II, *Temporal Misalignment in Institutional–Public Knowledge Systems*, was independently recovered by title and matched to the parent SHA-256 `6d2248eb9e54bca7d6ed50b1c907a0e1a97306054b787dc55a4e57299b548450` in `app/encyclopedia/reference/records/PDF-SR_P2_PDF.json`. See also the source derivative `packages/dome_world_exact/fixtures/a15-r0/SRC/03-DERIVATIVES/text/zenodo/zenodo-20076214-file-0.md`. Sections 3.1–3.5 anchor NLF to public detection and institutional recognition. These clocks are separately entered. Recognition at [5,6] after operation at 3 and registration at [5,6] can precede the first qualifying public signal at [7,8]. Then Π lies in [2,3] and NLF in [−3,−1]. The paper’s SRD requires an event population, and DVR requires classified denominators. Repeated rows for one event supply neither. The paper supplies no independent calibration of the Aperture thresholds.
+- Temporal sources include `APERTURE.md`, `ATLAS.md`, `dollhouse/lineage/aperture-mathematical-cradle.md`, `app/hush-pr99-rupture-assist-drawer.js` and the recovered `Aperture_v3_3-alpha.html` lines 14885–14889, 15262–15271 and 25582–25593. The historical runtime accepted broader action proxies including actor gaps. Recon Salon requires a bounded observed operation for a positive predicate. The implementation separates the influence integral from three comparable observations and from six-frame historical software dwell. Carbon’s AIINT dossier section 3.1 transmits the Paper II distinction. The complete ten-page Paper II, *Temporal Misalignment in Institutional–Public Knowledge Systems*, was independently recovered by title and matched to the parent SHA-256 `6d2248eb9e54bca7d6ed50b1c907a0e1a97306054b787dc55a4e57299b548450` in `app/encyclopedia/reference/records/PDF-SR_P2_PDF.json`. See also the source derivative `packages/dome_world_exact/fixtures/a15-r0/SRC/03-DERIVATIVES/text/zenodo/zenodo-20076214-file-0.md`. Sections 3.1–3.5 anchor NLF to public detection and institutional recognition. These clocks are separately entered. Recognition at [5,6] after operation at 3 and registration at [5,6] can precede the first qualifying public signal at [7,8]. Then Π lies in [2,3] and NLF in [−3,−1]. The paper’s SRD requires an event population, and DVR requires classified denominators. Repeated rows for one event supply neither. The paper supplies no independent calibration of the Aperture thresholds.
 - Related boundaries and controls include `app/engine/hush-phase8-dromological-paul.js`, `tests/td613-prcsa-ordering-scab-assay-v04.test.mjs`, `app/engine/reconstruction-lab/philology-dag.js`, `app/engine/ash-safe-harbor-ingress.js`, `server/loom-assay-contract.js`, `docs/research/wolfram-rule-atlas/` and `packages/dome_world_exact/`. These are comparators. This increment grants no new empirical standing to those systems.
 - Preserve Tawanna C. Miller’s intellectual contribution and O’Malley’s executable contribution as specified by the commission. Keep independently documented collaborators’ records distinct. An entered claim or structural match cannot allocate credit. Signature “syntax” and cadence are proxies. Per-feature collision estimates use add-one smoothing on supplied same-genre controls. Sensitivity ratios assume persistence 0.4 to 0.9 divided by that mean. They are uncalibrated and never multiplied. Semantic, multimodal, population and authorship validation remain open.
 - Keep hosted Frontier, live model benchmarking, Western Horizon, canonical Aperture replay stability, human P-044 effects and human closure held. No personal monitoring, provider calls, automatic acquisition, Safe Harbor write, accusation, disclosure, merge or #405 production action.
@@ -59,15 +61,15 @@ Run from the repository or the portable capsule root using Node 22 or later. Use
 ```sh
 npm run test:recon-salon-v3
 node scripts/run-recon-salon-v3-qualification.mjs --seed 6132026
-node scripts/astra-blind-trials.mjs /tmp/astra-draw a2dae4cfde4e71eee2e5062f64e3e831
-node scripts/astra-witness.mjs /tmp/astra-draw > /tmp/astra-witness.json
-diff -u docs/research/wild-field/recon-salon-v3/astra/witness.json /tmp/astra-witness.json
-node scripts/build-astra-offline.mjs /tmp/Astra.html
+node scripts/bell-archive-blind-trials.mjs /tmp/bell-archive-draw a2dae4cfde4e71eee2e5062f64e3e831
+node scripts/bell-archive-witness.mjs /tmp/bell-archive-draw > /tmp/bell-archive-witness.json
+diff -u docs/research/wild-field/recon-salon-v3/bell-archive/witness.json /tmp/bell-archive-witness.json
+node scripts/build-bell-archive-offline.mjs /tmp/Recon_Salon_Bell_Archive.html
 ```
 
 Omit the seed for a fresh draw. The direct four-item record is fixed and appears only on the original seed. Trial index 2 was scored as one pulse and had two. The sample-level decoder was exercised on a separate generator producing occluded diamonds and shifted windowed tones, with the scoring join after prediction. Both were authored in this session. This controls textual proxies and supports reproducibility, with separate external replication and independent custody still open. The experiment gives no comparative model-release claim.
 
-With Playwright and Chromium available, run `node scripts/astra-browser.cjs file:///tmp/Astra.html`. In the repository the practice check is `node scripts/run-pedagogue-design-gate.mjs docs/research/wild-field/recon-salon-v3/astra/practice.json`. To rebuild the full archive set `TD613_CARBON_DIR` to the two original Carbon programs and supply `--neon-checkpoint` to `scripts/build-recon-salon-v3-capsule-zip.mjs` together with `--verify --out /tmp/Astra.zip`.
+With Playwright and Chromium available, run `node scripts/bell-archive-browser.cjs file:///tmp/Recon_Salon_Bell_Archive.html`. In the repository the practice check is `node scripts/run-pedagogue-design-gate.mjs docs/research/wild-field/recon-salon-v3/bell-archive/practice.json`. To rebuild the full archive set `TD613_CARBON_DIR` to the two original Carbon programs and supply `--neon-checkpoint` to `scripts/build-recon-salon-v3-capsule-zip.mjs` together with `--verify --out /tmp/Recon Salon.zip`.
 ## Stress extension · Dim plates and close pulses
 
 A separate holdout generator uses split bars, attenuated amplitudes and two onset spacings. A single direct reading of the twelve images and corresponding audio clips got all pairs right before the answer key was opened. The fixed reader returned six correct pairs, four abstentions and two merged counts. This supplements the original four-item direct result, including the original error. It gives no population comparison with any model release.
@@ -77,7 +79,7 @@ A relative red-channel threshold and a peak-relative PCM threshold with 40 ms se
 From the root, use a fresh destination and run
 
 ```sh
-D=docs/research/wild-field/recon-salon-v3/astra/stress
+D=docs/research/wild-field/recon-salon-v3/bell-archive/stress
 node "$D/probe.mjs" /tmp/second-study 0d892483002142757b1a5bb41b738d17
 node "$D/score.mjs" /tmp/second-study | diff -u "$D/score.json" -
 ```

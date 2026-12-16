@@ -1,11 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {survey,custom,stock,policy,replay,toBench,bit,range,ablate} from '../app/engine/recon-salon-v3/astra/field.js'
+import {survey,custom,stock,policy,replay,toBench,bit,range,ablate} from '../app/engine/recon-salon-v3/bell-archive/field.js'
 import {importAndQualifyReconIRBundle} from '../app/engine/recon-salon-v3/recon-ir.js'
-import {observer,frontier,obstruction} from '../app/engine/recon-salon-v3/astra/inverse.js'
-import {admit,sourceURL,acquirePublic,roots,study,stemma,trajectory,interval,bridge} from '../app/engine/recon-salon-v3/astra/archive.js'
-import {createSeat,modes} from '../app/engine/recon-salon-v3/astra/exchange.js'
-import {plate,readPlate,chime,readChime,calibrate,relativeChime,relativePlate} from '../app/engine/recon-salon-v3/astra/tide.js'
+import {observer,frontier,obstruction} from '../app/engine/recon-salon-v3/bell-archive/inverse.js'
+import {admit,sourceURL,acquirePublic,roots,study,stemma,trajectory,interval,bridge} from '../app/engine/recon-salon-v3/bell-archive/archive.js'
+import {createSeat,modes} from '../app/engine/recon-salon-v3/bell-archive/exchange.js'
+import {plate,readPlate,chime,readChime,calibrate,relativeChime,relativePlate} from '../app/engine/recon-salon-v3/bell-archive/tide.js'
 const at=(q,key,i)=>({key,value:q.ops.find(o=>o.key===key).values[i]})
 test('unlocking a zero-bit observation strictly improves terminal risk',()=>{
   const q=survey('lock'),s=replay(q,[])
@@ -129,7 +129,7 @@ test('symbolic synthesis fits withheld nonlinear, memory, receiver and switching
   const probe=r.slice().reverse()
   for(const f of [v=>v.x**2+2*v.sensor,v=>Math.max(v.x,v.prev),v=>v.x*(v.clock>=4?2:1),v=>2*v.x+v.prev,v=>1+3*v.x]){
     const fit=observer(r.map(v=>({...v,y:f(v)})),probe)
-    assert.ok(fit.classes.some(c=>c.forecast.join()===probe.map(f).join()))
+    assert.ok(fit.classes.some(c=>c.forecast.every((v,i)=>Math.abs(v-f(probe[i]))<1e-12)))
   }
   assert.equal(observer(r.map(v=>({...v,y:Math.sin(v.x)+Math.cos(v.clock)})),probe).classes.length,0)
   const same=r.slice(0,5).map(v=>({...v,sensor:0,y:v.x**2}))

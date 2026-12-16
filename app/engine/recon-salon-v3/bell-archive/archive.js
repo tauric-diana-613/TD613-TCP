@@ -45,7 +45,7 @@ export async function acquirePublic(url,request=fetch) {
   const uri=sourceURL(url)
   const r=await request(uri,{credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',cache:'no-store',mode:'cors',signal:AbortSignal.timeout(10000)})
   check(r.ok&&/^(text\/(plain|html|markdown)|application\/json)\b/i.test(r.headers.get('content-type')||''),'Need a CORS-readable text edition')
-  const reader=r.body.getReader(),decoder=new TextDecoder('utf-8',{fatal:true})
+  const reader=r.body.getReader(),decoder=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true})
   let size=0, text=''
   try {
     while(true){
@@ -57,12 +57,17 @@ export async function acquirePublic(url,request=fetch) {
     }
     text+=decoder.decode()
   } finally {await reader.cancel()}
-  return {text,url:uri,route:'operator GET',retrieved:new Date().toISOString()}
+  return {text,submittedLocator:url,retrievalLocator:uri,url:uri,artifactDigest:await sha256Hex(text),byteCount:size,route:'operator GET',retrieved:new Date().toISOString()}
 }
-export async function admit({title,text,scope='PRIVATE',url='',route='local admission',retrieved=null,when,genre='',notes='',claim=null,change=''}){
+export async function admit({title,text,scope='PRIVATE',url='',submittedLocator=url,retrievalLocator,artifactDigest,route='local admission',retrieved=null,when,genre='',notes='',claim=null,change=''}){
   check(['PRIVATE','WWW'].includes(scope)&&typeof text==='string'&&text.trim()&&text.length<=64000&&title.trim(),'Supply a title and up to 64k characters')
   check(Array.isArray(when)&&when.length===2&&when.every(Number.isFinite)&&when[0]<=when[1],'Give an ordered edition interval')
-  return {title,text,scope,url:scope==='WWW'?sourceURL(url):'',route,retrieved,when,genre,notes,claim,change,digest:await sha256Hex(text),observed:new Date().toISOString()}
+  const digest=await sha256Hex(text), isWeb=scope==='WWW'
+  const locator=isWeb?sourceURL(submittedLocator):''
+  if(isWeb)check(typeof submittedLocator==='string'&&sourceURL(url)===locator&&(!retrievalLocator||retrievalLocator===locator),'Locator mismatch')
+  check(artifactDigest===undefined||artifactDigest===digest,'Artifact bytes changed')
+  return {title,text,scope,url:locator,submittedLocator:isWeb?submittedLocator:'',retrievalLocator:locator,
+    artifactDigest:digest,route,retrieved,when,genre,notes,claim,change,digest,observed:new Date().toISOString()}
 }
 
 // Time and access filters precede both vocabulary formation and population estimates.
@@ -77,6 +82,7 @@ export function stemma(entries,scope='PRIVATE',prefix=entries.length,controls=[]
   const pop=comparisons.map(d=>new Set(signatures(d.text)))
   return {docs,roots:rootsFound,nodes:docs.map((e,i)=>{
     const previous=range(docs.length).filter(j=>i!==j&&docs[j].when[1]<e.when[0])
+    const antecedents=roots(previous.map(j=>docs[j].text)).labels
     const unordered=range(docs.length).filter(j=>i!==j&&docs[j].when[1]>=e.when[0]&&e.when[1]>=docs[j].when[0])
     const sameGenre=pop.filter((_,k)=>comparisons[k].genre===e.genre)
     const features=[...sets[i]].map(f=>{
@@ -89,7 +95,7 @@ export function stemma(entries,scope='PRIVATE',prefix=entries.length,controls=[]
     const plans=[[]]
     for(const j of previous) {
       plans.push([j])
-      for(const k of previous.filter(k=>k<j&&rootsFound.labels[k]!==rootsFound.labels[j])) plans.push([k,j])
+      for(const k of previous.filter(k=>k<j&&antecedents[previous.indexOf(k)]!==antecedents[previous.indexOf(j)])) plans.push([k,j])
     }
     const paths=plans.map(from=>{
       const inherited=new Set(from.flatMap(j=>[...sets[j]]))
