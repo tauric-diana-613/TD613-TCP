@@ -68,3 +68,18 @@ node scripts/build-astra-offline.mjs /tmp/Astra.html
 Omit the seed for a fresh draw. The direct four-item record is fixed and appears only on the original seed. Trial index 2 was scored as one pulse and had two. The sample-level decoder was exercised on a separate generator producing occluded diamonds and shifted windowed tones, with the scoring join after prediction. Both were authored in this session. This controls textual proxies and supports reproducibility, with separate external replication and independent custody still open. The experiment gives no comparative model-release claim.
 
 With Playwright and Chromium available, run `node scripts/astra-browser.cjs file:///tmp/Astra.html`. In the repository the practice check is `node scripts/run-pedagogue-design-gate.mjs docs/research/wild-field/recon-salon-v3/astra/practice.json`. To rebuild the full archive set `TD613_CARBON_DIR` to the two original Carbon programs and supply `--neon-checkpoint` to `scripts/build-recon-salon-v3-capsule-zip.mjs` together with `--verify --out /tmp/Astra.zip`.
+## Stress extension · Dim plates and close pulses
+
+A separate holdout generator uses split bars, attenuated amplitudes and two onset spacings. A single direct reading of the twelve images and corresponding audio clips got all pairs right before the answer key was opened. The fixed reader returned six correct pairs, four abstentions and two merged counts. This supplements the original four-item direct result, including the original error. It gives no population comparison with any model release.
+
+A relative red-channel threshold and a peak-relative PCM threshold with 40 ms separation were selected **after** inspecting that failure. On ten fresh twelve-pair draws the relative reader returned 120 correct pairs against 56 for the original, including 40 original abstentions. The improvement applies to this synthetic family. Clicks can impersonate bells, gain can amplify noise, and a wrong sample rate changes the inferred count. The browser retains both readers and attenuates some Phantom tide cases. These changes affect observation access. They are outside presentation-only P-044 invariance.
+
+From the root, use a fresh destination and run
+
+```sh
+D=docs/research/wild-field/recon-salon-v3/astra/stress
+node "$D/probe.mjs" /tmp/second-study 0d892483002142757b1a5bb41b738d17
+node "$D/score.mjs" /tmp/second-study | diff -u "$D/score.json" -
+```
+
+`stress/replication.jsonl` contains independent random seeds, key digests and both scores for the ten follow-up draws. Repeat with each seed or omit it to sample anew. The recorded direct result is emitted only when the original key digest matches. Original media were rendered as PNG and 24 kHz WAV for a direct read. The automated scorers use RGB and 8 kHz PCM. Ground truth and predictions were separated procedurally within this session. Independent institutional custody remains open.

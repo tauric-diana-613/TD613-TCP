@@ -5,7 +5,7 @@ import {importAndQualifyReconIRBundle} from '../app/engine/recon-salon-v3/recon-
 import {observer,frontier,obstruction} from '../app/engine/recon-salon-v3/astra/inverse.js'
 import {admit,sourceURL,acquirePublic,roots,study,stemma,trajectory,interval,bridge} from '../app/engine/recon-salon-v3/astra/archive.js'
 import {createSeat,modes} from '../app/engine/recon-salon-v3/astra/exchange.js'
-import {plate,readPlate,chime,readChime,calibrate} from '../app/engine/recon-salon-v3/astra/tide.js'
+import {plate,readPlate,chime,readChime,calibrate,relativeChime,relativePlate} from '../app/engine/recon-salon-v3/astra/tide.js'
 const at=(q,key,i)=>({key,value:q.ops.find(o=>o.key===key).values[i]})
 test('unlocking a zero-bit observation strictly improves terminal risk',()=>{
   const q=survey('lock'),s=replay(q,[])
@@ -192,4 +192,18 @@ test('Paper II and Aperture clocks admit opposite signs, missing evidence and ri
   assert.deepEqual(opposite.pi,[2,3])
   assert.equal(opposite.opposite,true)
   assert.deepEqual(censored.nlf,[8,null])
+})
+test('relative decoder restores attenuated stimuli, preserves abstention and exposes a failure boundary',()=>{
+  for(const i of [0,1]){
+    const pcm=chime(i).map(v=>Math.round(v/16))
+    const image=plate(i).map((v,k)=>k%4===3?v:Math.round(v*.62))
+    assert.equal(readChime(pcm),null);assert.equal(readPlate(image,320),null)
+    assert.equal(relativeChime(pcm),i);assert.equal(relativePlate(image,320),i)
+    assert.equal(relativePlate(plate(i),320),i);assert.equal(relativeChime(chime(i)),i)
+  }
+  assert.equal(relativeChime(new Int16Array(5000)),null)
+  const impulses=new Int16Array(5000);impulses[500]=2000;impulses[1080]=2000
+  assert.equal(relativeChime(impulses),1,'two clicks impersonate two bells')
+  assert.equal(relativeChime(impulses,16000),0,'incorrect time base merges clicks')
+  assert.equal(relativePlate(new Uint8Array(100),5),null)
 })

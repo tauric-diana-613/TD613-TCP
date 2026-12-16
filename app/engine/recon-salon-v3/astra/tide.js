@@ -55,3 +55,24 @@ export function calibrate(observations,errors=0) {
     return {...w,faults:[...new Set(wrong.map(r=>r.channel))]}
   }).filter(w=>w.faults.length<=errors)
 }
+
+// Relative thresholds calibrated on controlled two-sided plates and separated bursts.
+// Keep the original absolute readers above as frozen comparators for the stress assay.
+export function relativePlate(rgba,width) {
+  let peak=0,sum=0,n=0
+  for(let j=0;j<rgba.length;j+=4) peak=Math.max(peak,rgba[j])
+  for(let j=0;j<rgba.length;j+=4) if(peak>60&&rgba[j]>=.82*peak) {
+    sum+=j/4%width
+    n++
+  }
+  return n>8?+(sum/n>width/2):null
+}
+export function relativeChime(pcm,rate=8000) {
+  const peak=pcm.reduce((m,v)=>Math.max(m,Math.abs(v)),0)
+  let last=-rate,count=0
+  for(let k=0;k<pcm.length;k++) if(peak>200&&Math.abs(pcm[k])>=peak*.22) {
+    if(k-last>.04*rate) count++
+    last=k
+  }
+  return [1,2].includes(count)?count-1:null
+}

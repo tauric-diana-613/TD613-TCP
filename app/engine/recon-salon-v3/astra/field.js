@@ -83,7 +83,7 @@ export function survey(kind='pilot',variant=0) {
       ops.at(-1).suspect=true
     }
   }
-  return {kind,title,brief,variant,axes,budget,ops,prior:ids.map(()=>1)}
+  return {kind,title,brief,variant,axes,budget,ops,prior:ids.map(()=>1),signal:kind==='phantom'&&bit(variant,2)?'attenuated':'ordinary'}
 }
 
 export function custom({axes,values,budget}) {

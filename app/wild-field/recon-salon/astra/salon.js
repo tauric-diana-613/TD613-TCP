@@ -1,5 +1,5 @@
 import {survey,custom,stock,replay,policy,toBench,range,bit,ablate,check} from '../../../engine/recon-salon-v3/astra/field.js'
-import {plate,chime,wav,readPlate,readChime} from '../../../engine/recon-salon-v3/astra/tide.js'
+import {plate,chime,wav,readPlate,readChime,relativePlate,relativeChime} from '../../../engine/recon-salon-v3/astra/tide.js'
 import {admit,acquirePublic,roots,study,trajectory,bridge} from '../../../engine/recon-salon-v3/astra/archive.js'
 import {obstruction,observer,frontier} from '../../../engine/recon-salon-v3/astra/inverse.js'
 import {keyring,createSeat,modes,authentic} from '../../../engine/recon-salon-v3/astra/exchange.js'
@@ -98,7 +98,7 @@ function play(){
   </section><section id="next" tabindex="-1">
   <div class="row between"><small>02 &nbsp; / &nbsp; Fieldwork</small><span class="credit">${s.budget} <small>of ${q.budget} turns</small></span></div>
   <h2>${decision?'The tide turns':pending?'Make a reading':events.length?'Follow the evidence':'Take a reading'}</h2>
-  <p>${h(q.brief)} Each reading spends turns. Select a world and commit when ready.</p>
+  <p>${h(q.brief)} ${q.signal==='attenuated'?'Dim plate and quiet audio. Compare both thresholds. ':''}Each reading spends turns. Select a world and commit when ready.</p>
   ${decision?`<aside><h3>${decision.result}</h3><p>Sealed world ${folio(decision.truth)} · ${h(world(decision.truth))}</p><strong>${h(decision.mode)}</strong><p>${s.ids.length===1&&s.ids[0]===decision.truth?'Unique support under the recorded model.':'Inspect unresolved alternatives and transcription errors on the bench.'}</p><button id="transfer" class="primary">Open on Lab Bench</button> <button id="again">Next case</button></aside>`:''}
   <div id="reading"></div>
   ${live&&!pending?q.ops.map((o,j)=>`<div class="action"><div><small>${folio(j)} / ${h(o.channel)} · ${o.cost} turn${o.cost===1?'':'s'}</small><h3>${h(o.name)}</h3><p>${h(o.note)}</p></div>
@@ -133,7 +133,12 @@ function play(){
       if(pending||decision||!valid(o,replay(q,events)))return
       const v=read(o.key)
       if(o.key==='bell'||o.key==='plate'){
-        pending={o,data:o.key==='bell'?chime(v):plate(v)}
+        const data=o.key==='bell'?chime(v):plate(v)
+        if(q.signal==='attenuated') {
+          if(o.key==='bell')for(let i=0;i<data.length;i++)data[i]=Math.round(data[i]/16)
+          else for(let i=0;i<data.length;i++)if(i%4!==3)data[i]=Math.round(data[i]*.62)
+        }
+        pending={o,data}
         draw('#next')
       } else observe(o,v,'direct')
     }
@@ -143,11 +148,18 @@ function play(){
     $('#reading').innerHTML=`<aside><small>${h(o.name)} · ${o.cost} turn reserved</small>
     ${audio?'<audio controls aria-label="Count the chimes"></audio>':'<canvas width="320" height="144" aria-label="Locate the bright disk. Accessible reading below."></canvas>'}
     <p>${audio?'Count the strikes':'Locate the bright disk'}. Record your observation or use the accessible instrument.</p>
-    <div class="row"><button id="zero">${o.labels[0]} · 0</button><button id="one">${o.labels[1]} · 1</button><button id="auto">Read for me</button></div></aside>`
+    <div class="row"><button id="zero">${o.labels[0]} · 0</button><button id="one">${o.labels[1]} · 1</button><button id="auto">Read for me</button><button id="absolute">Try fixed threshold</button></div></aside>`
     if(audio){mediaURL=URL.createObjectURL(wav(data));$('audio').src=mediaURL}
     else $('canvas').getContext('2d')?.putImageData(new ImageData(data,320,144),0,0)
     on('#zero',()=>observe(o,0,'manual'));on('#one',()=>observe(o,1,'manual'))
-    on('#auto',()=>{assistance.push('instrument');observe(o,audio?readChime(data):readPlate(data,320),'instrument')})
+    function decode(fixed){
+      const result=audio?(fixed?readChime(data):relativeChime(data)):(fixed?readPlate(data,320):relativePlate(data,320))
+      const method=fixed?'fixed threshold':'relative threshold'
+      assistance.push(method)
+      if(result===null){notice('The instrument abstained. Try another reading method.');return}
+      observe(o,result,method)
+    }
+    on('#auto',()=>decode(false));on('#absolute',()=>decode(true))
   }
   on('#help',()=>{
     assistance.push('guide')
