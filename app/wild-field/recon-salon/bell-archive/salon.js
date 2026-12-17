@@ -76,7 +76,7 @@ const table=(head,rows)=>`<div class="scroll"><table><thead><tr>${head.map(x=>'<
   const isNum=typeof x==='number'||(typeof x==='string'&&/^-?\d+(\.\d+)?(e[+-]?\d+)?%?$/.test(x.trim()))
   return `<td${isNum?' class="num"':''}>${h(x)}</td>`
 }).join('')+'</tr>').join('')}</tbody></table></div>`
-const title=(a,b)=>`<div class="intro"><small>Recon Salon &nbsp; / &nbsp; AIINT · CI Laboratory</small><h1>${a}</h1><p>${b}</p></div>`
+const title=(a,b)=>`<div class="intro"><small>Recon Salon &nbsp; / &nbsp; Human &amp; AI Reconstruction Laboratory</small><h1>${a}</h1><p>${b}</p></div>`
 const save=(name,data)=>{
   const a=document.createElement('a')
   a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}))
@@ -461,24 +461,25 @@ function renderLineageLens(){
   const sutSrc=nonCtrlDocs[0]?.text||''
   const sutCand=(nonCtrlDocs.length>1?nonCtrlDocs.at(-1)?.text:'')||aacpText||''
   const sut=sutSrc&&sutCand?auditSutureTensionAndRelational(sutSrc,sutCand,g.controls.map(c=>c.text)):null
-  return `<small>Lens 2 · Structural Philology, Stratum-3 Relational Graph, Read-Only Holonomy Loom &amp; S3 Barium Meals</small>
+  return `<small>1B · Textual Lineage, Causal Graphs, Holonomy Loom &amp; Decoy Briefings</small>
     <div class="row between">
-      <h2>Authorship, Relational Lineage &amp; Barium Meals</h2>
+      <h2>Authorship, Relational Lineage &amp; Decoy Briefings</h2>
       <div class="row">
         <select id="sight" aria-label="Estate Scope">${options([['COMPARE','Compare Private + WWW'],['PRIVATE','Private Estate Only'],['WWW','Public Documents (WWW)']],scope)}</select>
         ${g.docs.length>1?'<button id="newRoute" class="mini-btn">Compile Competing Histories → Drills</button>':''}
         ${t&&t.paths.length>1?'<button id="trace" class="primary mini-btn">Test Lineage Ambiguity → Fusion</button>':''}
       </div>
     </div>
-    ${!g.docs.length?'<p>Add or load specimens in the left locker to run 6-family structural philology, Stratum-3 relational DAG, Suture Tension cover-up scanning, Plane 1 Tarjan SCC citogenesis, and S3 Barium Meal minting.</p>':`
+    <p style="font-size:14px">Trace how drafts descend from one another across edits and AI rewrites, plant paraphrase-proof causal decoys before sharing sensitive notes, and check whether copied rumors are inflating witness counts.</p>
+    ${!g.docs.length?'<p>Add or load specimens in the left locker to run structural philology, causal graph lineage, cover-up tension checks, echo-loop deduplication, and decoy briefing minting.</p>':`
     <label>Chronological prefix slider (${prefix} / ${docs.length})<input id="prefix" type="range" min="0" max="${docs.length}" value="${prefix}"></label>
 
     ${sut?`<div class="audit-card ${sut.sutureVerdict==='COVER_UP_SUTURE_TENSION'?'is-warn':''}">
-      <div class="row between"><strong>EHQ-03 · Suture Tension (χ_Phase14 − J_rel) &amp; Excess-Over-Prior Prompt Leak (ΔI_prompt)</strong>
+      <div class="row between"><strong>Polish vs. Causality Check · Suture Tension (χ − J_rel) &amp; Prompt Leak (ΔI_prompt)</strong>
       <span class="risk-pill ${sut.sutureVerdict==='COVER_UP_SUTURE_TENSION'?'high':'low'}">${h(sut.sutureVerdict)}</span></div>
       <div class="kpi-strip" style="margin:6px 0">
-        <div class="kpi"><small>Phase-14 Completion χ</small><strong>${sut.chiPhase14}</strong></div>
-        <div class="kpi"><small>Stratum-3 J_rel</small><strong>${sut.jRel}</strong></div>
+        <div class="kpi"><small>AI Polish Score χ</small><strong>${sut.chiPhase14}</strong></div>
+        <div class="kpi"><small>Causal Preserved J_rel</small><strong>${sut.jRel}</strong></div>
         <div class="kpi ${sut.sutureTension>0.35?'is-warn':'is-ok'}"><small>Suture Tension (χ−J)</small><strong>${sut.sutureTension}</strong></div>
         <div class="kpi"><small>Excess Leak ΔI_prompt</small><strong>${sut.deltaIPromptBits} b</strong></div>
       </div>
@@ -487,7 +488,7 @@ function renderLineageLens(){
 
     <div class="audit-card">
       <div class="row between">
-        <strong>EHQ-05 · Paraphrase-Proof Decoy Briefings (Stratum-3 Barium Meals)</strong>
+        <strong>Paraphrase-Proof Decoy Briefings (Stratum-3 Barium Meals)</strong>
         <button id="mintBarium" class="primary mini-btn">Mint 4 Paraphrase-Proof S3 Barium Meals</button>
       </div>
       <p><b>What a Barium Meal is:</b> Before sharing a sensitive draft with four recipients, embed a unique harmless cause-and-effect detail in each copy (e.g., <code>Valve 4B → Surge 9A</code> vs. <code>Pump 2C → Turbine 3A</code>). Even if someone rewrites the leak through an AI, the surviving causal pair pinpoints which copy leaked.</p>
@@ -498,8 +499,9 @@ function renderLineageLens(){
     </div>
 
     ${cito?`<div class="audit-card ${!cito.isAcyclicDag||cito.nEff<cito.rawCount?'is-warn':''}">
-      <div class="row between"><strong>Plane 1 · Tarjan SCC Citogenesis &amp; Effective Source Audit</strong>
+      <div class="row between"><strong>Echo-Loop &amp; Independent-Root Audit (Tarjan SCC · Plane 1)</strong>
       <span class="risk-pill ${cito.isAcyclicDag?'low':'high'}">${cito.isAcyclicDag?'ACYCLIC DAG':'CIRCULAR ECHO SCC DETECTED'}</span></div>
+      <p style="font-size:13px">Checks whether texts cite each other in a loop so one repeated rumor is never counted as multiple independent witnesses.</p>
       <div class="kpi-strip" style="margin:6px 0">
         <div class="kpi"><small>Raw Documents (N)</small><strong>${cito.rawCount}</strong></div>
         <div class="kpi ${cito.nEff<cito.rawCount?'is-warn':'is-ok'}"><small>Effective Roots (n_eff)</small><strong>${cito.nEff}</strong></div>
@@ -698,7 +700,7 @@ function renderRuptureLens(){
   hydrateAsync(ruptureLoomCache,'loom_v21',()=>runFrozenRuptureAndLoomSuite(),()=>page==='desk'&&(deskTab==='lineage'||deskTab==='rupture'))
   const rl=ruptureLoomCache.data
 
-  return `<small>Lens 4 · Paper II Clocks, Dual-Receiver Rupture Beacon, Safe Harbor / Aperture v3.3-alpha &amp; U₃,₆ Harbor Cell</small>
+  return `<small>1C · Timing Clocks, Dual-Receiver Rupture Beacon, Safe Harbor Routing &amp; Custody Shares</small>
     <div class="row between">
       <h2>${h(verdict)}</h2>
       <div class="row">
@@ -709,6 +711,7 @@ function renderRuptureLens(){
         <button id="clockExport" class="mini-btn">Export JSON</button>
       </div>
     </div>
+    <p style="font-size:14px">Distinguish ordinary bureaucratic delay from an unresolved break (rupture), model whether protective allies or institutional recapture arrive first, split witness digests into tamper-evident shares, and lock pre-transform authorship seals.</p>
 
     <div class="audit-card"><p><b>Clock Law:</b> <b>Π = inst − op</b> (internal lag) · <b>NLF = ire − pds</b> (independent public detection lag — never substituted for Π) · <b>Rupture</b> requires finite operation AND incomplete closure (<code>closure &lt; 1</code>), never delay alone.</p></div>
 
@@ -725,8 +728,9 @@ function renderRuptureLens(){
 
     <div class="spread" style="margin-top:16px">
       <section class="audit-card" style="margin:0">
-        <div class="row between"><small>Real harbor.js + td613-aperture.js (${h(haRoute.apertureVersion)})</small><span class="risk-pill ${haRoute.decision==='passage'?'low':haRoute.decision==='criticality'?'high':''}">${h(haRoute.decision.toUpperCase())} → ${h(haRoute.harborFunction)}</span></div>
+        <div class="row between"><small>Safe Harbor &amp; Aperture Routing Engine (${h(haRoute.apertureVersion)})</small><span class="risk-pill ${haRoute.decision==='passage'?'low':haRoute.decision==='criticality'?'high':''}">${h(haRoute.decision.toUpperCase())} → ${h(haRoute.harborFunction)}</span></div>
         <h3>Safe Harbor &amp; Aperture Routing</h3>
+        <p style="font-size:13px">Recommends a protective routing posture (<code>mirror.off</code>, <code>receipt.capture</code>, or <code>provenance.seal</code>) based on timing pressure and recapture risk.</p>
         <div class="kpi-strip" style="margin:6px 0">
           <div class="kpi"><small>Harbor Mode</small><strong>${h(haRoute.harborFunction)}</strong></div>
           <div class="kpi ${haRoute.apertureContext.recaptureRisk>=0.52?'is-warn':'is-ok'}"><small>Recapture Risk</small><strong>${fmt(haRoute.apertureContext.recaptureRisk)}</strong></div>
@@ -741,8 +745,9 @@ function renderRuptureLens(){
       </section>
 
       <section class="audit-card" style="margin:0">
-        <div class="row between"><small>Carbon V1–V4 · Chaz Dual-Receiver Rupture Beacon</small><span class="risk-pill ${dualBeacon.regime==='MORPHEUS_WINDOW_FAVORABLE'?'low':dualBeacon.regime==='PRCSA_RECAPTURE_DOMINANT'?'high':''}">${h(dualBeacon.regime)}</span></div>
-        <h3>Morpheus vs. PRCS-A Race &amp; Π vs Π*</h3>
+        <div class="row between"><small>Dual-Receiver Arrival Race (Paper II · Rupture as Beacon)</small><span class="risk-pill ${dualBeacon.regime==='MORPHEUS_WINDOW_FAVORABLE'?'low':dualBeacon.regime==='PRCSA_RECAPTURE_DOMINANT'?'high':''}">${h(dualBeacon.regime)}</span></div>
+        <h3>Morpheus Allies vs. PRCS-A Recapture (Π vs Π*)</h3>
+        <p style="font-size:13px">Move the arrival-rate sliders to model whether protective allies (Morpheus) or institutional recapture (PRCS-A) reach an open signal first.</p>
         <div class="row">
           <label>Morpheus λ_M (${beaconOpts.morpheusRate})<input id="bMorph" type="range" min="0.05" max="0.9" step="0.05" value="${beaconOpts.morpheusRate}" style="width:120px"></label>
           <label>PRCS-A λ_P (${beaconOpts.prcsaRate})<input id="bPrcsa" type="range" min="0.05" max="0.9" step="0.05" value="${beaconOpts.prcsaRate}" style="width:120px"></label>
@@ -759,8 +764,9 @@ function renderRuptureLens(){
     </div>
 
     <div class="audit-card ${disTensor.classification==='COVER_UP_LEDGER'||disTensor.classification==='ONTOLOGICAL_TEAR'?'is-warn':''}">
-      <div class="row between"><strong>Evaluator-Disagreement Tomography Tensor · (Record, Testimony, Behavior)</strong>
+      <div class="row between"><strong>Evaluator-Disagreement Tensor · (Official Record, Lived Testimony, Observed Behavior)</strong>
       <span class="risk-pill ${disTensor.classification==='COHERENT_ALIGNMENT'?'low':'high'}">${h(disTensor.classification)} (‖D‖=${disTensor.frobeniusNorm})</span></div>
+      <p style="font-size:13px">Move the three sliders to compare what an official record claims against lived testimony and actual behavior—separating a Cover-Up Ledger from an Ontological Tear.</p>
       <div class="row">
         <label>Record Closure (${tensorOpts.recordClosure})<input id="tRec" type="range" min="0" max="1" step="0.05" value="${tensorOpts.recordClosure}" style="width:130px"></label>
         <label>Testimony Openness (${tensorOpts.testimonyOpen})<input id="tTest" type="range" min="0" max="1" step="0.05" value="${tensorOpts.testimonyOpen}" style="width:130px"></label>
@@ -770,8 +776,9 @@ function renderRuptureLens(){
     </div>
 
     <div class="lined">
-      <small>Plane 4 · Stage-5 Competing-Risks Survival &amp; Harbor vs. Recapture (Δ_Morpheus)</small>
+      <small>Stage-5 Survival &amp; Harbor Advantage (Δ_Morpheus = H_E − R_c · Plane 4)</small>
       <h3>Four Non-Fungible Survival Coordinates (Synthetic ODE + Monte Carlo)</h3>
+      <p style="font-size:13px">Toggle pre-commitments and recapture pressure to track four separate outcomes: whether words circulate, keep their meaning, remain provably authored, and earn social recognition.</p>
       <div class="row">
         <label class="row"><input type="checkbox" id="s5Sac" ${stage5Opts.preCommittedSAC?'checked':''}>Pre-Committed SAC</label>
         <label class="row"><input type="checkbox" id="s5Flip" ${stage5Opts.flipOnS3?'checked':''}>S3 Flip Protocol</label>
@@ -829,9 +836,10 @@ function renderRuptureLens(){
 
     <div class="audit-card" style="margin-top:14px">
       <div class="row between">
-        <strong>Safe Harbor Provenance Attestation &amp; Pre-Transform Human Authorship Lock (EHQ-06)</strong>
+        <strong>Safe Harbor Provenance Attestation &amp; Pre-Transform Authorship Lock</strong>
         ${activeDoc?'<button id="lockPreTransform" class="primary mini-btn">Lock Active Specimen (Salted NFC-LF SHA-256 + SAC)</button>':''}
       </div>
+      <p style="font-size:13px">Lock a cryptographic seal to your raw human draft <em>before</em> any masking or AI rewriting so you can later prove original authorship without exposing private notes early.</p>
       ${prov&&prov.present?`<p><span class="risk-pill ${prov.status==='VERIFIED_TD613_ATTESTATION'?'low':prov.status==='MISMATCH_HOLD'?'high':''}">${h(prov.status)}</span> · <b>PUA (U+10D613):</b> ${prov.puaGlyphCount?prov.puaGlyphCount+' glyph(s)':'None'} · <b>Mode:</b> <code>${h(prov.schemaFamily)} / ${h(prov.cpfgMode)}</code> · <b>Khona‌lit-po (U+200C):</b> ${prov.khonaCount} · ${prov.shis.length?prov.shis.map(s=>`<code>${h(s.shi)}</code> (entrant <code>${h(s.entrantSuffix)}</code>${s.isSyntheticPlaceholder?' · synthetic fixture':''})`).join(', '):'No SHI#'}</p>`:'<p>Select a TD613-attested specimen to inspect its Safe Harbor PUA/SAC/SHI# binding, or lock any raw human antecedent below before Hush/perturbation transformation.</p>'}
       ${preLock?`<p><b>Locked:</b> <code>${h(preLock.publicSeal.title)}</code> · <b>Public Seal SHA-256:</b> <code>${h(preLock.publicSeal.saltedCommitmentSha256.slice(0,20))}…</code> · <b>SAC:</b> <code>${h(preLock.publicSeal.sacToken)}</code></p>
       <div class="row"><button id="verifyStage3" class="mini-btn">Verify Stage-3 Reveal Proof</button><button id="exportStage3" class="mini-btn">Export Stage-3 Reveal Proof JSON</button></div>
@@ -897,14 +905,16 @@ function renderFirewallLens(){
   const menu=releaseSearch(estate.training,estate.held,limit)
   const f=frontier(bias,budget),r=f.rows[mask]
 
-  return `<small>Lens 5 · Occupied-Fiber Sword–Shield Adjunction (∃q ⊣ q* ⊣ ∀q), Plane 4 Pinch &amp; Adaptive Release Firewall</small>
+  return `<small>1D · Exposure Gaps, Cross-Surface De-Anonymization Pinch &amp; Counter-Recon</small>
     <h2>Release Firewall, Adjunction &amp; Cross-Surface Pinch</h2>
+    <p style="font-size:14px">Test whether separate public disclosures accidentally intersect to pinpoint a single source, and stress-test your outgoing masked drafts against attribution before publishing.</p>
 
     <div class="audit-card ${adj&&!adj.exactDescent?'is-warn':''}">
       <div class="row between">
-        <strong>Carbon V1–V4 · Occupied-Fiber Sword–Shield Hyperdoctrine (∃q ⊣ q* ⊣ ∀q) &amp; 4-Coordinate Quotient</strong>
+        <strong>Attacker Reach vs. Safe Interior (Occupied-Fiber Sword–Shield Adjunction: ∃q ⊣ q* ⊣ ∀q)</strong>
         <select id="adjPreset" aria-label="Adjunction Witness">${options([['G4_X_G5_PINCH','4-State G4×G5 Pinch (Δ ≠ ∅, Joint Fiber = 1)'],['EXACT_DESCENT','Exact Finite Descent (Δ = ∅)']],adjPreset)}</select>
       </div>
+      <p style="font-size:13px">Switch the test scenario to compare what an observer can narrow down (<code>∃q</code>) against what remains safely indistinguishable (<code>∀q</code>), exposing the exact ambiguity gap (<code>Δ</code>).</p>
       ${adj?`<p><b>${h(adj.title)}</b> · Secret Predicate P = <code>{${adj.secretPredicate.join(', ')}}</code></p>
       <div class="kpi-strip" style="margin:6px 0">
         <div class="kpi"><small>Sword Union ∃q(P)</small><strong>{${adj.existsQ.join(', ')||'∅'}}</strong></div>
@@ -926,6 +936,7 @@ function renderFirewallLens(){
 
     <div class="spread">
       <section><small>Cross-Surface XOR Pinch Explorer</small>
+      <p style="font-size:13px">Check or uncheck channels below to see how two disclosures that look harmless on their own can combine to expose a protected bit.</p>
       ${['Channel A','Channel B','XOR Pinch (A ⊕ B ⊕ S)','Routed A ? B : Pinch','Routed A ? Pinch : B'].map((name,i)=>`<label class="row"><input type="checkbox" data-mask="${i}" ${bit(mask,i)?'checked':''}>${name}</label>`).join('')}
       <label>Secret Prior P(S = 1) · ${bias}<input type="range" id="bias" min=".1" max=".9" step=".1" value="${bias}"></label>
       <label>Attacker Query Budget · ${budget}<input type="range" id="budget" min="0" max="5" value="${budget}"></label>
@@ -1117,7 +1128,7 @@ function renderSightSettingReconLens(){
       <ol style="font-size:13px;color:var(--muted);margin:4px 0">
         <li><b>Load texts on the left:</b> Click the gold <b>Load Whistleblower + LLM Leak Case</b> button (or drop your own <code>.txt</code> / <code>.md</code> / chat files).</li>
         <li><b>Read the 24-feature fingerprint &amp; open reconstruction below:</b> See what structure survived AI rewriting without guessing from a suspect list.</li>
-        <li><b>Explore the other rooms at your own pace:</b> Trace leaks &amp; decoys (<code>1B</code>), check timing &amp; custody (<code>1C</code>), test 2-player blind duels (<code>3A</code>), or try the interactive visual drills (<code>4A</code>).</li>
+        <li><b>Choose your track:</b> <b>Philology &amp; Text researchers</b> start on <code>1A</code> (Sight-Setting &amp; Ψ(X)) → <code>1B</code> (Lineage, Viterbi Collation &amp; Decoys) → <code>3A</code> (Blind Text Duel). <b>Cyber, Safety &amp; Math specialists</b> pair <code>1C–1D</code> (Rupture Timing, <code>U₃,₆</code> Shares, Pinch &amp; Counter-Recon) with <code>2A–2C</code> (Tomography, Geometry/ACH, FADT &amp; Exact Algebra) and <code>4C</code> (Frozen Audits).</li>
       </ol>
       ${renderFieldGlossary()}
     </div>`:renderFieldGlossary()}
@@ -1232,7 +1243,7 @@ function renderSightSettingReconLens(){
 
     <div class="audit-card">
       <div class="row between">
-        <strong>Open-Candidate Property Reconstructor Ψ(X) (Zero candidatePool · Frozen V2.1 DEF-09)</strong>
+        <strong>Open-Candidate Property Reconstructor Ψ(X) — No Suspect List, Zero Echo Credit</strong>
         <span class="risk-pill low">${h(rc.psiReceipt.operation_class)} · ECHO CREDIT = 0</span>
       </div>
       <p style="font-size:13px">Separates <b>DIRECTLY_OBSERVED</b> (0 inferential credit) from <b>INFERENTIALLY_RECOVERED</b>, <b>SET_VALUED_AMBIGUOUS</b>, and honest <b>NON_IDENTIFIABLE / UNRESOLVED</b> abstentions across 8 typed property families.</p>
@@ -1281,7 +1292,7 @@ function renderSightSettingReconLens(){
 
       <div class="lined" style="margin-top:10px">
         <div class="row between">
-          <strong>Closed-Loop Probe Re-Sighting (DEF-08 Separated · Never Elevated to Ground Truth)</strong>
+          <strong>Score an AI's Reconstructed Draft Against Your Locker (DEF-08 Quarantined)</strong>
           <button id="resightProbeBtn" class="mini-btn primary">Re-Sight Probe Reconstruction Against Locker (DEF-08 Separated)</button>
         </div>
         <label>Paste External Relay Reply or Edit Probe LLM Reconstructed Human Draft
@@ -1509,10 +1520,11 @@ function inverse(){
   hydrateAsync(p5Cache,p5Key,()=>runPlane5AndEnglertSuite(p5Englert),()=>page==='tomography'&&tomoTab==='probe')
   const p3=plane3Cache.data,p1=p1Cache.data,p5=p5Cache.data
 
-  main.innerHTML=title('Black-Box Probe &amp; <em>Active Tomography</em>','Deduce hidden rules and hysteresis latches from traces — united with Plane 1 Acquisition (CLAIM-05 70.71× De-Eclipse, OBJ-01 Sniper, HXC1_4 GLS), Plane 3 Blind M1–M4 + BCH Loschmidt Wake, Plane 5 Ingress Noninterference / P-044, and Englert / Moiré Policy-Drift.')+
+  main.innerHTML=title('Black-Box Probe &amp; <em>Active Tomography</em>','Test whether a hidden rule or diagnostic instrument can actually be trusted: deduce rules from traces, check correlated-noise de-eclipsing (Plane 1), classify blind failure modes (Plane 3), and audit side-channel intake leakage &amp; policy drift (Plane 5).')+
   `<div class="spread"><section>
     <small>${result.tested} equations fitted / ${result.classes.length} distinct forecast classes</small>
     <h2>${h(result.status)}</h2>
+    <p style="font-size:13px">Click a preset or add input/output rows below to test whether a hidden rule is uniquely identifiable—or if rival rules still match the exact same evidence.</p>
     <p>Best equation: <b>${h(result.best.formula)}</b> · max residual ${fmt(result.best.error)}.</p>
     <div class="row">
       <button id="small" class="mini-btn">Precision Trap (1e-5)</button>
@@ -1545,8 +1557,9 @@ function inverse(){
     </details>
 
     <div class="lined">
-      <small>Plane 1 · Acquisition Geometry (CLAIM-05 70.71× · OBJ-01 Sniper · HXC1_4 GLS)</small>
-      <h3>SPD Correlated-Ref De-Eclipsing &amp; Covariance Poison-Pill</h3>
+      <small>Signal Recovery &amp; Correlated Noise · Plane 1 (CLAIM-05 70.71× · OBJ-01 · HXC1_4 GLS)</small>
+      <h3>Correlated-Reference De-Eclipsing &amp; Covariance Audit</h3>
+      <p style="font-size:13px">Switch modes below to test when an independent reference sensor genuinely lifts a buried signal—versus when a cloned copy is blocked fail-closed by the ATLAS-02 gate.</p>
       <div class="row">
         <label>CLAIM-05 Mode<select id="p1De">${options([['CLAIM05_POSITIVE','Positive Independent Nuisance Z₃ (70.71×)'],['ALREADY_RETAINED_CONTROL','ATLAS-02 Negative Control (Already Retained)'],['CLONE_MASQUERADE_HOLD','Same-Lineage Clone Masquerade (HOLD)']],p1DeEclipse)}</select></label>
         <label>HXC1_4 GLS Regime<select id="p1Gls">${options([['SQUARE_INVARIANT','Regime 1: Square m=n (Exact W-Invariance)'],['OVERDETERMINED_STEERING','Regime 3: Overdetermined m>n (Covariance Steering)']],p1Gls)}</select></label>
@@ -1564,8 +1577,9 @@ function inverse(){
   </section>
 
   <section>
-    <small>Plane 3 · Blind Mechanism Poset Tomography (M1–M4) &amp; BCH Loschmidt Unlearning Wake</small>
+    <small>Blind Failure-Mode Classifier · Plane 3 (M1–M4 Poset &amp; BCH Loschmidt Wake)</small>
     <h2>Opaque Counterworld Forensics</h2>
+    <p style="font-size:13px">Choose a hidden failure regime (feedback loops, saturation, censorship, or metric collapse) and flip Acquisition Order to see when measuring in the wrong sequence blinds the lab.</p>
     <div class="row">
       <label>Counterworld Regime<select id="p3Preset">${options([
         ['FOUR_WAY_SPIRAL','4D Coexisting M1+M2+M3+M4b Spiral'],
@@ -1594,8 +1608,9 @@ function inverse(){
     </div>`:'<p>Running Plane 3 opaque counterworld tomography…</p>'}
 
     <div class="lined">
-      <small>Plane 5 · Safe Harbor Ingress Noninterference, P-044 Register Invariance &amp; Englert / Moiré Drift</small>
+      <small>Intake Leakage &amp; Policy-Drift Checks · Plane 5 (Noninterference · P-044 · Englert / Moiré)</small>
       <h3>Side-Channel Noninterference &amp; Policy-Drift Tripwire</h3>
+      <p style="font-size:13px">Compare whether intake formatting leaks hidden metadata over 20 rounds, and move the Visibility (V) or Distinguishability (D) sliders to test the coherence tripwire.</p>
       <div class="row">
         <label>Englert Visibility V (${p5Englert.visibilityV})<input id="engV" type="range" min="0" max="1" step="0.02" value="${p5Englert.visibilityV}" style="width:130px"></label>
         <label>Path Distinguishability D (${p5Englert.distinguishabilityD})<input id="engD" type="range" min="0" max="1" step="0.02" value="${p5Englert.distinguishabilityD}" style="width:130px"></label>

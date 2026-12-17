@@ -165,11 +165,12 @@ export function expedition(api){
    <p><b>FADT Acquisition-Order Sensitivity:</b> ${h(fadtText)}</p></div>
 
    <div class="audit-card ${fadtLive.collidingBuckets?'is-warn':''}">
-   <div class="row between"><strong>Live FADT Occupied-Fiber Hyperdoctrine &amp; Quantale Change-of-Base</strong>
+   <div class="row between"><strong>Variable-Erasure &amp; Repair Audit (FADT Occupied-Fiber Hyperdoctrine &amp; Quantales)</strong>
    <div class="row">
      <label class="row">Erase <select id="erasedAxis">${options(draft.axes.map((a,i)=>[i,a]),erasedAxis)}</select></label>
      <label class="row">Quantale <select id="quantaleMode">${options([['BOOLEAN','Boolean FADT'],['COUNTING','Counting Pinch Multiplicity'],['TROPICAL','Tropical Min-Cost Crease']],quantaleMode)}</select></label>
    </div></div>
+   <p style="font-size:13px">Erase one variable above to see whether the rule still holds cleanly or creates an ambiguous collision—and which single coordinate restores exactness.</p>
    <p><b>${h(fadtLive.quantale.label)}:</b> ${h(fadtLive.quantale.readout)}</p>
    <p><b>Reconnaissance Hull U_y (∃q):</b> <code>[${(fadtLive.worstBucket?.reconnaissanceHullU||[]).join(', ')}]</code> · <b>Sound Interior I_y (∀q):</b> <code>[${(fadtLive.worstBucket?.soundInteriorI||[]).join(', ')||'∅'}]</code> · <b>Irreducible Floor |Γ_y|:</b> <b>${fadtLive.worstBucket?.irreducibleFloorGamma??0}</b></p>
    <p><b>Consequence-Weighted Harm H(μ_y, w⁺=${harmWPlus}, w⁻=${harmWMinus}):</b> worst fiber = <b>${fadtLive.consequenceHarm.worstFiberHarm}</b> · mean = <b>${fadtLive.consequenceHarm.meanHarm}</b> · <b>Non-Submodular Repair:</b> <code>${h(fadtLive.recovery.status)}</code> ${fadtLive.recovery.best_extension?`→ Restore <code>[${fadtLive.recovery.best_extension.join(', ')}]</code>`:''}</p></div>
@@ -190,10 +191,11 @@ export function expedition(api){
    <label>Verify Public Challenge File<input id="checkDesign" type="file"></label><div id="inspected"></div></section></div>
 
    <div class="lined">
-   <small>Plane 2 · Exact BigInt Algebra Bench (K₁ Repair-2A vs T₂ 2B · 4-Valued Mahler · E6 × e₆ Möbius)</small>
+   <small>Exact Arithmetic &amp; Stability Guards · Plane 2 (K₁ Repair-2A vs T₂ 2B · Mahler · E6 × e₆ Möbius)</small>
    <div class="spread" style="margin-top:8px">
      <section class="audit-card" style="margin:0">
        <h3>K₁ Rational Repair (2A) vs. Exact Minkowski T₂ (2B)</h3>
+       <p style="font-size:13px">Compare exact integer-ratio distance metrics against canonical Minkowski geometry without floating-point rounding drift.</p>
        <div class="row">
          <label>Metric<select id="p2Metric">${options([
            ['PELL_LOWER_17_38','Pell Lower 17/38 (2A · dist 1.00035)'],
@@ -209,6 +211,7 @@ export function expedition(api){
      </section>
      <section class="audit-card" style="margin:0">
        <h3>4-Valued BigInt Mahler Guard &amp; E6 × e₆ Path-Join Möbius</h3>
+       <p style="font-size:13px">Select a polynomial witness to verify whether recurrence dynamics stay above the golden-ratio stability floor (φ) and inspect higher-order path joins.</p>
        <label>Polynomial Witness<select id="p2Mahler">${options(Object.entries(MAHLER_PRESETS).map(([k,v])=>[k,v.label]),p2Mahler)}</select></label>
        ${p2?`<p><span class="risk-pill ${p2.mahler.verdict==='CERTIFIED_BELOW_PHI_VIOLATION'?'high':p2.mahler.verdict==='UNRESOLVED_WITHIN_BUDGET'?'':'low'}">${h(p2.mahler.verdict)}</span> · Method: <code>${h(p2.mahler.method)}</code></p>
        <p><b>Smyth / Dobrowolski Split:</b> <code>${h(p2.reciprocitySplit.regime)}</code> (${h(p2.reciprocitySplit.floorConstant)}) · <b>Root-Free Landau Bound:</b> L(P) = √${h(p2.reciprocitySplit.landauSumSqExact)} ≈ <b>${p2.reciprocitySplit.landauUpperDisplay}</b></p>
