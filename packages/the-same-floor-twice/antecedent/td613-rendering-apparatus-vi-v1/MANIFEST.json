@@ -1,0 +1,350 @@
+{
+  "schema": "td613.rendering-apparatus.vi-kit-manifest/v1",
+  "title": "TD613 Portable Computational Rendering Apparatus — Visiting Intelligence Source Kit (v0.1 Provisional)",
+  "commission": "TD613.RENDERING.APPARATUS.PORTABLE.PREPARATION/V1",
+  "empirical_credit": 0,
+  "file_count": 68,
+  "total_bytes": 1984551,
+  "files": [
+    {
+      "path": "CAPABILITY_INDEX.json",
+      "bytes": 26090,
+      "sha256": "d51f13e4b6b52344ad0566fcccc0255764432cd6d262306e8d63067c0ed33064"
+    },
+    {
+      "path": "CAPABILITY_REFERENCE.md",
+      "bytes": 18749,
+      "sha256": "8ad1a6be04f0c0763c21b5757a2e715cb5e62921c38811d54f1a98490fbd721f"
+    },
+    {
+      "path": "README.md",
+      "bytes": 2466,
+      "sha256": "a5810f0c76da4de931caae6c553be2e98340207172a5c424ebf03920a10dc1fc"
+    },
+    {
+      "path": "START_HERE.md",
+      "bytes": 1652,
+      "sha256": "dc747889a6af83c95edd4306c9a706913b47083c99d3389a426d62bfea0c6040"
+    },
+    {
+      "path": "apparatus/bilateral/bias-draft.mjs",
+      "bytes": 41458,
+      "sha256": "b1e6ab17a12d342801a3caaf9c5c605321b04e3d796bcd38f1136dc68746c0df"
+    },
+    {
+      "path": "apparatus/bilateral/bias-grain.mjs",
+      "bytes": 14700,
+      "sha256": "68a91af04101cb55bf81bc4b46db0479d609fe20c31fdaa8f00660b1ab566693"
+    },
+    {
+      "path": "apparatus/core/backend-interface.mjs",
+      "bytes": 2498,
+      "sha256": "d9d427b5c1ec873720b293c03b59d44712f48854c94595e08ad16206afe511bc"
+    },
+    {
+      "path": "apparatus/core/clock-scheduler.mjs",
+      "bytes": 6857,
+      "sha256": "ddfec909df9ddb3fc09aee568ca40d2cfdd9c1a5dd40128c4b42fe093b33332e"
+    },
+    {
+      "path": "apparatus/core/math-scalars.mjs",
+      "bytes": 4390,
+      "sha256": "ec0242e3bf2ea1297d5ab8448d89363ad2aa6102b784b1226624750501b16dcc"
+    },
+    {
+      "path": "apparatus/core/provenance-truth.mjs",
+      "bytes": 2964,
+      "sha256": "15cbbe5cf3674c96d25f74ee0ab408027b029c3f8ca0e2678000e9a48c0a22c2"
+    },
+    {
+      "path": "apparatus/core/viewport-bounds.mjs",
+      "bytes": 2943,
+      "sha256": "70a11cdf6b43024c2d97143dfec44c84b090688587e95a0e93f692de1bf75870"
+    },
+    {
+      "path": "apparatus/directors/canonical-json.mjs",
+      "bytes": 5607,
+      "sha256": "4d2e1112ed3030e8996480e2fcdae41ed1defc1260786605c5f814b149efe425"
+    },
+    {
+      "path": "apparatus/directors/flowcore-glyph-semantics.mjs",
+      "bytes": 6866,
+      "sha256": "88f3e8119ce5b3a27822615f08df0b8f2c23cf7b385c1db534099d908658657f"
+    },
+    {
+      "path": "apparatus/directors/flowcore-pedagogue-visual.mjs",
+      "bytes": 9923,
+      "sha256": "807a98d06c6db7fd1c3fe1b531a31a595a8096c580a23d63f94e0798d0385a8f"
+    },
+    {
+      "path": "apparatus/directors/semantic-motion-bridge.mjs",
+      "bytes": 81703,
+      "sha256": "23ff204861978a67fc5e12bce6f49b8b55c86a518ceabb5930cb762647bf015d"
+    },
+    {
+      "path": "apparatus/fields/beat-radiometry.mjs",
+      "bytes": 5785,
+      "sha256": "df3ac42c62bacb85577173c300fc4ed0a037cb3cf841fd34f1040ed6c1d39c59"
+    },
+    {
+      "path": "apparatus/fields/computational-score.mjs",
+      "bytes": 21456,
+      "sha256": "0fe9c7626d17532563a33ef57b9dcbb1447cef6b652e89c44f6575e1d11a9bb3"
+    },
+    {
+      "path": "apparatus/fields/dome-art-lattice.mjs",
+      "bytes": 5629,
+      "sha256": "d4a633bcb551412f3505c2d23e196d4b7be0a46fc64e427f13699f2c5334e658"
+    },
+    {
+      "path": "apparatus/fields/foundry-frag-source.mjs",
+      "bytes": 9252,
+      "sha256": "f82e96fea6843bedf02cf07b2bc94ee4f3e78f74478e7c33b2fbd6bc1e2d58a2"
+    },
+    {
+      "path": "apparatus/fields/foundry-kernel.mjs",
+      "bytes": 11773,
+      "sha256": "e884194ad381da9e2bbb5b3b01007b9bc2f0a67d1597c406ebc31aaa749c8f99"
+    },
+    {
+      "path": "apparatus/fields/foundry-renderer.mjs",
+      "bytes": 10571,
+      "sha256": "f8481b22b13097402271b12ed80ebef1a388ea7dde46241dd943eead28d0da6d"
+    },
+    {
+      "path": "apparatus/fields/foundry.frag",
+      "bytes": 8778,
+      "sha256": "e6e4fda82c7a744d7323d3bf1f1fb1ca68073fdf3c6162413116a4244f8018b8"
+    },
+    {
+      "path": "apparatus/fields/optical-instrument-contract.mjs",
+      "bytes": 6877,
+      "sha256": "05ec1cfe0d8267107aa549a7519939fc858f8d8cb7c98386350a0e6a3bc98e5c"
+    },
+    {
+      "path": "apparatus/geometry/animation-coordinator.mjs",
+      "bytes": 13435,
+      "sha256": "967251b8bea98820b208d2bfc0346d24ad2274e51def0a8477cf499f534b95a9"
+    },
+    {
+      "path": "apparatus/geometry/flowcore-choreography.mjs",
+      "bytes": 10650,
+      "sha256": "2877c9afd5371bf265d7c5c5f9658fe5e7d785cccc155c993cedca776a4277b1"
+    },
+    {
+      "path": "apparatus/geometry/folded-cuirass.mjs",
+      "bytes": 36883,
+      "sha256": "ff7e6beb435cc4bed99bfef3744575abf3f0b2c80e46fbf57160ad7705f0a3eb"
+    },
+    {
+      "path": "apparatus/geometry/live-mesh.mjs",
+      "bytes": 9719,
+      "sha256": "fc2a169dc5d2f1e38421a7afbe760808ffba6812ced8c511f8a1a7924e9dfe55"
+    },
+    {
+      "path": "apparatus/geometry/living-geometry.mjs",
+      "bytes": 14247,
+      "sha256": "5ab052730af6feedccc7e3128a7666e147255a1d4c46f09b5821a7b3153f3188"
+    },
+    {
+      "path": "apparatus/geometry/opaline-geometry.mjs",
+      "bytes": 10431,
+      "sha256": "072d2bddb7dcf2c0103a1205dc414b7d63a414af7878f6423f5b4d387e805eba"
+    },
+    {
+      "path": "apparatus/geometry/salon-ambient-field.mjs",
+      "bytes": 16104,
+      "sha256": "8cbe6dc92dc7b535aedaa26c62bd141ab2bc9470272346d7995c8e341aa7a7b0"
+    },
+    {
+      "path": "apparatus/geometry/swarm-composition.mjs",
+      "bytes": 5089,
+      "sha256": "2404c11a7ae0be429ef23bb91657db1994fe7b0868a96b3fca46f2952bbb1c80"
+    },
+    {
+      "path": "apparatus/geometry/theater-geometry.mjs",
+      "bytes": 2448,
+      "sha256": "eea0c202e40c4b38075c97fbab0ea9e7ed53f4c48ecdeb37a951e6eaa3335a87"
+    },
+    {
+      "path": "apparatus/index.mjs",
+      "bytes": 2659,
+      "sha256": "7f50b57c35a11c165245c4fb6eb9ae7aa93a36a9f77760bbc3594aaa93d2790a"
+    },
+    {
+      "path": "apparatus/open-form/open-form-protocol.mjs",
+      "bytes": 7965,
+      "sha256": "ac21d4faf15fddaaffd85f76870670444ebd17730e9d2f2a825350e33ed45235"
+    },
+    {
+      "path": "apparatus/open-form/score-auditions.mjs",
+      "bytes": 13474,
+      "sha256": "6d9b162bbe5b65a2e8c2bf3480e8d6160612e9001294065625b906031dd4c6cd"
+    },
+    {
+      "path": "apparatus/phasonic/design-grammar.mjs",
+      "bytes": 15271,
+      "sha256": "4afe99005a2d4108ad1a8449fb941c278f8abd5fbe6987fb1cd1b509f4f6f182"
+    },
+    {
+      "path": "apparatus/phasonic/inquiry-lens.mjs",
+      "bytes": 31077,
+      "sha256": "4292097d9132c66461bc5b57a2fd5eb12e22f8f97549a7dfe0dad8c3ff404ea4"
+    },
+    {
+      "path": "apparatus/phasonic/phasonic-stave.mjs",
+      "bytes": 3324,
+      "sha256": "705fb1da5d157fadf5d426c2cd601f1f3ad4bcc38a647d697f2f2d01b74cb147"
+    },
+    {
+      "path": "companions/aperture/aperture-v31-core.mjs",
+      "bytes": 2219,
+      "sha256": "5f367b93fd6f8079e50609700ca898f75690a0610dbced0d32cc39497c61b4a0"
+    },
+    {
+      "path": "companions/aperture/aperture-v31-phason-susceptibility.mjs",
+      "bytes": 2169,
+      "sha256": "a2911b79775b0570190b4bffb1e4b363a0fb10ee48d92bbcf0260152ee6fd7a9"
+    },
+    {
+      "path": "companions/aperture/aperture-v31-shared-layer.mjs",
+      "bytes": 1997,
+      "sha256": "5a0944a0fbab760ec0f7141ac75e387c6ab908771b460f1acc0e95fb9dfc048b"
+    },
+    {
+      "path": "companions/aperture/aperture-v31-snapshot-lattice.mjs",
+      "bytes": 5829,
+      "sha256": "a83609fb951a3c8658734ed3a802c2a69944129401643aeb01f429749a8af645"
+    },
+    {
+      "path": "companions/aperture/aperture-v31-temporal-tomography.mjs",
+      "bytes": 1882,
+      "sha256": "518ae02ac58bce28b456d5e1f8bbed1aa6491e18cc63f0a6f79d1cf720bd57b9"
+    },
+    {
+      "path": "companions/aperture/aperture-v32-typed-epistemic-deficit.mjs",
+      "bytes": 56842,
+      "sha256": "ac31197747010576dc82cf54be8836ba362c9720e0eea3a52558e4f37b574df3"
+    },
+    {
+      "path": "companions/ash-keep/ash-constitutional-convergence.mjs",
+      "bytes": 16126,
+      "sha256": "53e436786649a6ae6cbece3496a71ff7e8b7f8e3ebb78e0de958cbf8ca9524e9"
+    },
+    {
+      "path": "companions/ash-keep/ash-keep-benign-controls.mjs",
+      "bytes": 23150,
+      "sha256": "4dc60edff4be66788d7a8d879720588deb0a8492daf19ced71819c3b7dcaff78"
+    },
+    {
+      "path": "companions/ash-keep/ash-keep-choir-calibration-binding.mjs",
+      "bytes": 4062,
+      "sha256": "744fa0236a33ea1a3201582261d097195a06d3597829e945a6f3470f8f2978e7"
+    },
+    {
+      "path": "companions/ash-keep/ash-keep-choir-calibration-inspect.mjs",
+      "bytes": 8168,
+      "sha256": "323a1b1a9aadfb70c944483bc7d21450a6c0bad0fe39851fc30ab1128ea2ee11"
+    },
+    {
+      "path": "companions/ash-keep/ash-keep-core.mjs",
+      "bytes": 22266,
+      "sha256": "c4d043c88ffc65b528dd84ab47770cd5699217caa4e0fb6efb5f523c7873d2b3"
+    },
+    {
+      "path": "companions/ash-keep/ash-keep-higher-order-interference.mjs",
+      "bytes": 10970,
+      "sha256": "c73a4a649b5cfedce14abf4bf9122700d3957c0e4f9bbd63f29693bdd1603e8f"
+    },
+    {
+      "path": "companions/ash-keep/ash-keep-moire.mjs",
+      "bytes": 20852,
+      "sha256": "ec1bab0f9e79636276326f6a5d480e249ab06572b3041b41f1f9e84e3613487a"
+    },
+    {
+      "path": "companions/ash-keep/ash-keep-ordered-route-sequence.mjs",
+      "bytes": 15517,
+      "sha256": "587909ff5e5338a0454e96b8e038931212a4b814cb595db988b85898f85417a7"
+    },
+    {
+      "path": "companions/ash-keep/ash-keep-reader-adapters.mjs",
+      "bytes": 16510,
+      "sha256": "f0de40f4fe0a8c6bdee091611fd112b9478441bb975d6955137871e66d932f75"
+    },
+    {
+      "path": "companions/ash-keep/ash-keep-reader-disagreement.mjs",
+      "bytes": 19333,
+      "sha256": "a379bd75b8aaa7072131c195b1c158f3bff0e8dfbbe5a54041e110cc0232d187"
+    },
+    {
+      "path": "companions/ash-keep/moire-mediated-interventional-identifiability.mjs",
+      "bytes": 11516,
+      "sha256": "eabaecaa18593453cf108a235a12758ec26866802beb306464d3179a9d13c7ad"
+    },
+    {
+      "path": "companions/atlas-goa/atlas-math-runtime-successor.mjs",
+      "bytes": 92702,
+      "sha256": "03d3f6875e9a1a8ece3840cb77003f12ddd8a293914fadbebd5c14ea1ecebfac"
+    },
+    {
+      "path": "companions/atlas-goa/atlas-mathematical-engine.mjs",
+      "bytes": 79648,
+      "sha256": "c76bdebd6656d6e87d017897b2d8849642d9fb45589d37c4857dd7dfda9630fb"
+    },
+    {
+      "path": "companions/atlas-goa/atlas-relational-custody.mjs",
+      "bytes": 42223,
+      "sha256": "8c03796664a06345b536e0e1b8d709112ff88caac707151f191e49b276d81495"
+    },
+    {
+      "path": "companions/atlas-goa/goa-v07-engine.mjs",
+      "bytes": 114351,
+      "sha256": "5044c820bb3ec89e70ffb8be85cfc449bda8fd89175fda25a9319be01cdf63e7"
+    },
+    {
+      "path": "companions/exact-6d-python/README.md",
+      "bytes": 1687,
+      "sha256": "5f4abefc7c6c2f2f6dfc806c55257c951e3f130f92d97b3ccbfae37216449b18"
+    },
+    {
+      "path": "companions/exact-6d-python/bridge/phason_gate_exact.py",
+      "bytes": 8215,
+      "sha256": "2ec8aa55ffecf68f38d3e9a03be84045b2e8643c1c763081c4d6f0d6c59c6d95"
+    },
+    {
+      "path": "companions/exact-6d-python/engine/projector.py",
+      "bytes": 3461,
+      "sha256": "8ddf64cfc6deeaea6c015cff5a429b9b464a5c548812258d85e536e82681429a"
+    },
+    {
+      "path": "companions/exact-6d-python/requirements.txt",
+      "bytes": 668,
+      "sha256": "c0099be13c5b82e96ea3c612a259369dae52c8b8db1236dbd6f064fd65dfbec4"
+    },
+    {
+      "path": "companions/exact-6d-python/schemas/phason-gate.schema.json",
+      "bytes": 656,
+      "sha256": "f24eb46e387b14d7af3818eb627469d8a6301aa196b9b4ae3736af0deeb49fb6"
+    },
+    {
+      "path": "examples/run_examples.mjs",
+      "bytes": 3581,
+      "sha256": "0c9e01a8667e6332ca936f34109e9b655322aa06837b530e38c5c17fbc2bc2de"
+    },
+    {
+      "path": "instrument/TD613_Portable_Rendering_Apparatus_Instrument_v1.html",
+      "bytes": 885673,
+      "sha256": "43e4dabe287e35cfd2e9adbb5304e6d428c6acd382982e2ab7df0153a6ad222c"
+    },
+    {
+      "path": "package.json",
+      "bytes": 124,
+      "sha256": "42a676a0bca9c5ca6a4df49935b99726068fc9bf9785d195f7b8390af1a52cb5"
+    },
+    {
+      "path": "verify/run_kit_self_check.mjs",
+      "bytes": 10391,
+      "sha256": "b6d17de6de3c0fb46c4a09b8737d017b911305bc9c41cf5de3cbbb4d8897cb58"
+    }
+  ]
+}

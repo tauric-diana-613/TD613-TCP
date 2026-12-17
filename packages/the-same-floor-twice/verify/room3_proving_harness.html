@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TSFT V5 · Room III Playground Proving Harness</title>
+  <link rel="stylesheet" href="../src/styles/exhibition.css" />
+  <style>
+    body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #050610; color: #f6f3ee; }
+    #harness-mount { width: 100%; height: 100%; position: relative; }
+  </style>
+</head>
+<body data-register="WILD_RAVE">
+  <div id="harness-mount"></div>
+  <script type="module">
+    import { createExhibitionState } from '../src/app/state.mjs';
+    import { createFoundryRoom } from '../src/rooms/room-tawanna-amari.mjs';
+
+    const controller = createExhibitionState();
+    controller.setRoom('foundry');
+    const room = createFoundryRoom(controller);
+    const mount = document.getElementById('harness-mount');
+    room.mount(mount);
+
+    controller.subscribe((st, reason) => room.onState(st, reason));
+    controller.state.clock.subscribe((snap, reason) => room.onClock(snap, controller.state, reason));
+    controller.state.clock.start();
+
+    window.__TSFT_ROOM3_HARNESS__ = {
+      controller,
+      room,
+      stepClock(dt = 0.03) {
+        const snap = controller.state.clock.step(dt * 1000);
+        return room.getRoomStatus();
+      }
+    };
+  </script>
+</body>
+</html>
