@@ -36,17 +36,18 @@ export async function offer(k,seat,mode,deadline,book=null,first=null){
   await examine(packet,seat,await fingerprint(k.pub),first)
   return packet
 }
-export async function examine(packet,seat,pin,first=null){
+export async function examine(packet,seat,pin,first=null,opts={live:true}){
   check(hex(pin)&&pin===await fingerprint(packet.pub),'Independently compare the full public fingerprint')
   const b=await authentic(packet,packet.pub)
-  check(exact(b,'phase version law seat mode deadline nonce reply pub')&&b.phase==='offer'&&b.version===2&&b.law===law&&b.seat===seat&&['A','B'].includes(seat)&&hex(b.nonce)&&Number.isInteger(b.mode)&&forms[b.mode]&&Number.isSafeInteger(b.deadline)&&b.deadline>Date.now(),'Invalid or expired offer')
+  const live=opts?.live!==false
+  check(exact(b,'phase version law seat mode deadline nonce reply pub')&&b.phase==='offer'&&b.version===2&&b.law===law&&b.seat===seat&&['A','B'].includes(seat)&&hex(b.nonce)&&Number.isInteger(b.mode)&&forms[b.mode]&&Number.isSafeInteger(b.deadline)&&(!live||b.deadline>Date.now()),'Invalid or expired offer')
   check(seat==='A'?b.reply===null:first&&b.mode===first.body.mode&&b.deadline===first.body.deadline&&b.reply===await hash(first.body)&&pin!==await fingerprint(first.pub),'Wrong reply or roster')
   validOffer(b.mode,seat,b.pub)
   return b
 }
-export async function roster(first,reply,pins){
-  await examine(first,'A',pins.A)
-  await examine(reply,'B',pins.B,first)
+export async function roster(first,reply,pins,opts={live:true}){
+  await examine(first,'A',pins.A,null,opts)
+  await examine(reply,'B',pins.B,first,opts)
   const id=await hash({first,reply})
   return {id,offers:{A:first,B:reply},mode:first.body.mode,deadline:first.body.deadline}
 }
@@ -78,28 +79,35 @@ export async function move(r,k,log,phase,data){
 }
 const order=['seal','disclose','gold']
 async function prefix(r,log,phase){
-  const prior=phase==='review'?3:phase==='invalidate'?0:order.indexOf(phase)
+  if(phase==='invalidate')return hash([r.id,...log])
+  const prior=phase==='review'?3:order.indexOf(phase)
   return hash([r.id,...order.slice(0,prior).flatMap(step=>['A','B'].map(s=>log.find(p=>p.body.phase===step&&p.body.seat===s)??null))])
 }
-export async function accept(r,log,packet){
+export async function accept(r,log,packet,opts={live:true}){
   check(log.length<50&&!log.some(x=>x.body.phase==='invalidate'),'Withdrawn or closed session')
   const seat=packet.body.seat
+  const live=opts?.live!==false
   check(['A','B'].includes(seat),'Unknown seat')
   const b=await authentic(packet,r.offers[seat].pub)
   if(r.mode===6&&b.phase!=='invalidate'){
-    const stamp=await anchor(r,r.witness?.packet,r.witness?.pin)
+    const stamp=await anchor(r,r.witness?.packet,r.witness?.pin,opts)
     check(stamp.packet.body.at<=b.at,'Witness must precede sealing')
   }
   const {phase,payload}=b
-  check(exact(b,'table seat phase at payload previous')&&b.table===r.id&&Number.isSafeInteger(b.at)&&b.at>0&&b.at<=Date.now()+60000&&b.previous===await prefix(r,log,phase),'Wrong table or transcript')
+  check(exact(b,'table seat phase at payload previous')&&b.table===r.id&&Number.isSafeInteger(b.at)&&b.at>0&&(!live||b.at<=Date.now()+60000)&&b.previous===await prefix(r,log,phase),'Wrong table or transcript')
   const find=(step,s=seat)=>log.find(x=>x.body.phase===step&&x.body.seat===s)
   const both=step=>find(step,'A')&&find(step,'B')
-  if(phase==='review'||phase==='invalidate'){
-    check((phase==='invalidate'||both('gold'))&&typeof payload==='string'&&payload.trim()&&payload.length<=1500&&!log.some(x=>same(x.body,b)),'Unbound review or missing reason')
+  if(phase==='invalidate'){
+    check(!both('disclose'),'Cannot retroactively invalidate after disclosure; record a signed custody dispute in review')
+    check(typeof payload==='string'&&payload.trim()&&payload.length<=1500&&!log.some(x=>same(x.body,b)),'Unbound invalidation or missing reason')
+    return [...log,packet]
+  }
+  if(phase==='review'){
+    check(both('gold')&&typeof payload==='string'&&payload.trim()&&payload.length<=1500&&!log.some(x=>same(x.body,b)),'Unbound review or missing reason')
     return [...log,packet]
   }
   check(order.includes(phase)&&!find(phase),'Stale or unknown phase')
-  if(phase==='seal')check(hex(payload)&&b.at<=r.deadline&&Date.now()<=r.deadline,'Invalid seal or deadline passed')
+  if(phase==='seal')check(hex(payload)&&b.at<=r.deadline&&(!live||Date.now()<=r.deadline),'Invalid seal or deadline passed')
   else{
     const prev=order[order.indexOf(phase)-1]
     check(both(prev)&&find(prev).body.at<=b.at,'Wait for both '+prev+' records')
@@ -135,8 +143,9 @@ export function outcome(r,log){
 export async function witness(k,id){
   return sign(k,{domain:'salon.witness/2',id,at:Date.now()})
 }
-export async function anchor(r,packet,pin){
+export async function anchor(r,packet,pin,opts={live:true}){
   const b=await authentic(packet,packet.pub)
-  check(pin===await fingerprint(packet.pub)&&!(await Promise.all(Object.values(r.offers).map(x=>fingerprint(x.pub)))).includes(pin)&&exact(b,'domain id at')&&b.domain==='salon.witness/2'&&b.id===r.id&&Number.isSafeInteger(b.at)&&b.at>0&&b.at<=Date.now()&&b.at<r.deadline,'Invalid witness')
+  const live=opts?.live!==false
+  check(pin===await fingerprint(packet.pub)&&!(await Promise.all(Object.values(r.offers).map(x=>fingerprint(x.pub)))).includes(pin)&&exact(b,'domain id at')&&b.domain==='salon.witness/2'&&b.id===r.id&&Number.isSafeInteger(b.at)&&b.at>0&&(!live||b.at<=Date.now())&&b.at<r.deadline,'Invalid witness')
   return {packet,pin}
 }

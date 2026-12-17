@@ -169,6 +169,19 @@ body:has(.course){background:#081f28}
 body:has(.course) header{background:#081f28}
 header nav{flex:1;justify-content:center}
 header nav button{font-size:13px;padding:8px 9px}
+.ops-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:16px;margin:24px 0}
+.ops-card{border:1px solid var(--hair);background:#0c2231;padding:20px;display:grid;gap:10px;align-content:start}
+.ops-card h2,.ops-card h3{margin:0;font-size:26px}
+.ops-card p{margin:0;font-size:15px}
+.pipeline-bar,.step-rail{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 14px;border:1px solid var(--hair);background:#0a1d2b;margin:14px 0}
+.step-rail span{font:500 12px var(--mono);padding:6px 10px;border:1px solid var(--hair);color:var(--muted)}
+.step-rail span.is-now{border-color:var(--gold);color:var(--gold);background:#172d40}
+.step-rail span.is-done{border-color:var(--mint);color:var(--mint)}
+.audit-card{border:1px solid var(--hair);border-left:3px solid var(--mint);background:#0a1d2b;padding:14px 16px;margin:14px 0;display:grid;gap:8px}
+.audit-card.is-warn{border-left-color:var(--red)}
+.risk-pill{display:inline-block;font:600 12px var(--mono);padding:4px 9px;border:1px solid var(--gold);color:var(--gold);letter-spacing:.08em}
+.risk-pill.high{border-color:var(--red);color:var(--red)}
+.risk-pill.low{border-color:var(--mint);color:var(--mint)}
 .course{max-width:1230px;margin:auto}
 .mast,.balance{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .mast{padding:0 0 12px;border-bottom:1px solid #766246}

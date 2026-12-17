@@ -71,22 +71,25 @@ export function inspect(c,events=[],prefix=events.length){
   validate(c)
   check(Array.isArray(events)&&int(prefix,events.length)&&prefix<=c.probes.length,'Invalid observation boundary')
   let ids=range(c.worlds.length),left=c.budget
-  const weights=c.worlds.map(w=>w.weight),log=[],frames=[]
+  const weights=c.worlds.map(w=>w.weight),log=[],trustedLog=[],frames=[]
   for(const e of events.slice(0,prefix)){
     const p=c.probes.find(t=>t.id===e.id)
     check(exact(e,'id value')&&int(e.value)&&p&&permitted(p,log,left),'Stale, restricted or unaffordable observation')
-    const before=ids,part=branches(c,ids,p,log),g=part.find(([x])=>x===e.value)
+    const before=ids,part=branches(c,ids,p,trustedLog),g=part.find(([x])=>x===e.value)
     check(g,'Contradiction. Quarantine the record')
-    if(p.quality!=='suspect')ids=g[1]
+    if(p.quality!=='suspect'){
+      ids=g[1]
+      trustedLog.push(e)
+    }
     left-=p.cost
     frames.push({...e,time:log.length+1,tool:p.tool,source:p.quality==='copy'?p.after:e.id,quality:p.quality,reading:p.labels[e.value]??String(e.value),before,ids,left,entropy:H(ids,weights),excluded:before.filter(i=>!ids.includes(i))})
     log.push(e)
   }
   const menu=c.probes.filter(p=>permitted(p,log,left)).map(p=>{
-    const groups=branches(c,ids,p,log),gain=p.quality==='suspect'?0:H(ids,weights,i=>read(c.worlds[i],p,log))
+    const groups=branches(c,ids,p,trustedLog),gain=p.quality==='suspect'?0:H(ids,weights,i=>read(c.worlds[i],p,trustedLog))
     return {p,groups,gain}
   })
-  return {ids,frames,left,log,menu,bits:H(ids,weights),weights}
+  return {ids,frames,left,log,trustedLog,menu,bits:H(ids,weights),weights}
 }
 export function sample(c,events,id,world){
   const {menu}=inspect(c,events)
@@ -94,42 +97,47 @@ export function sample(c,events,id,world){
   check(match,'Unavailable reading')
   return {id,value:match[0]}
 }
-// Cache the purchased set, posterior support and immediately preceding value.
-// Omitting that last coordinate is unsound with lag-dependent probes.
+// Cache the purchased set, posterior support and immediately preceding trusted value.
+// Quarantined suspect readings are excluded from both strategy planning and lag priming.
 export function strategy(c,events=[],target=-1){
   const s=inspect(c,events),memo=new Map(),project=i=>target<0?i:c.worlds[i].state[target]
   check(target===-1||int(target,c.axes.length-1),'Unknown target')
   let nodes=0
-  function solve(ids,left,log){
-    const key=[ids.join('.'),left,log.map(e=>e.id).sort().join('.'),log.at(-1)?.value].join('/')
+  function solve(ids,left,log,trusted){
+    const key=[ids.join('.'),left,log.map(e=>e.id).sort().join('.'),trusted.at(-1)?.value].join('/')
     if(memo.has(key))return memo.get(key)
     check(++nodes<=20000,'Policy exceeds 20,000 states. Narrow the scope')
     const span=unique(ids.map(project)).length
     let best={worst:span,cost:0,id:null}
-    if(span>1&&left)for(const p of c.probes)if(permitted(p,log,left)){
-      const children=branches(c,ids,p,log).map(([value,g])=>solve(p.quality==='suspect'?ids:g,left-p.cost,[...log,{id:p.id,value}]))
+    if(span>1&&left)for(const p of c.probes)if(permitted(p,log,left)&&p.quality!=='suspect'){
+      const children=branches(c,ids,p,trusted).map(([value,g])=>{
+        const ev={id:p.id,value}
+        return solve(g,left-p.cost,[...log,ev],[...trusted,ev])
+      })
       const worst=Math.max(...children.map(v=>v.worst)),cost=p.cost+Math.max(...children.map(v=>v.cost))
       if(worst<best.worst||worst===best.worst&&cost<best.cost)best={worst,cost,id:p.id}
     }
     memo.set(key,best)
     return best
   }
-  return {...solve(s.ids,s.left,s.log),nodes}
+  return {...solve(s.ids,s.left,s.log,s.trustedLog),nodes}
 }
 export function twins(c,s,a,b){
   check(a!==b&&[a,b].every(i=>s.ids.includes(i)),'Select two surviving alternatives')
   // Find a cheapest permitted distinguishing word, including zero-gain calibration steps.
-  const q=[{log:s.log,left:s.left}],seen=new Set()
+  const startTrusted=s.trustedLog??s.log.filter(e=>c.probes.find(t=>t.id===e.id)?.quality!=='suspect')
+  const q=[{log:s.log,trusted:startTrusted,left:s.left}],seen=new Set()
   while(q.length){
     q.sort((u,v)=>v.left-u.left)
-    const {log,left,answer}=q.shift()
+    const {log,trusted,left,answer}=q.shift()
     if(answer)return {price:s.left-left,path:log.slice(s.log.length).map(e=>e.id),predictions:answer}
-    const key=[log.map(e=>e.id).sort().join('.'),log.at(-1)?.value].join('/')
+    const key=[log.map(e=>e.id).sort().join('.'),trusted.at(-1)?.value].join('/')
     if(seen.has(key))continue
     seen.add(key)
     for(const p of c.probes)if(permitted(p,log,left)&&p.quality!=='suspect'){
-      const [x,y]=[a,b].map(i=>read(c.worlds[i],p,log))
-      q.push({log:[...log,{id:p.id,value:x}],left:left-p.cost,answer:x===y?null:[x,y]})
+      const [x,y]=[a,b].map(i=>read(c.worlds[i],p,trusted))
+      const ev={id:p.id,value:x}
+      q.push({log:[...log,ev],trusted:[...trusted,ev],left:left-p.cost,answer:x===y?null:[x,y]})
     }
   }
   return null

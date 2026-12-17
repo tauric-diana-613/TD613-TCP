@@ -273,6 +273,7 @@ async function runQualification(seed) {
 
   // 7. V3 Tracked Artifacts Manifest
   const v3EnginePaths = [
+    'app/engine/recon-salon-v3/bell-archive/bridge.js',
     'app/engine/recon-salon-v3/bell-archive/contract.js',
     'app/engine/recon-salon-v3/bell-archive/epoch.js',
     'app/engine/recon-salon-v3/bell-archive/foundry.js',

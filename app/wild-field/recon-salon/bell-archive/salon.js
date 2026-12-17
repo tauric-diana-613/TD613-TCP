@@ -13,6 +13,7 @@ import {admit,acquirePublic,locatorPlan,roots,study,trajectory,bridge} from '../
 import {obstruction,observer,frontier} from '../../../engine/recon-salon-v3/bell-archive/inverse.js'
 import {keyring,createSeat,modes,authentic} from '../../../engine/recon-salon-v3/bell-archive/exchange.js'
 import {importAndQualifyReconIRBundle,sha256Hex} from '../../../engine/recon-salon-v3/recon-ir.js'
+import {redactionStressTest,editionsToClockLadder,observerToFoundryCase} from '../../../engine/recon-salon-v3/bell-archive/bridge.js'
 import {chart,folio,braid} from './chart.js'
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)]
 const h=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -21,7 +22,7 @@ const dump=v=>`<pre>${h(JSON.stringify(v,null,2))}</pre>`
 const more=(name,v)=>`<details><summary>${h(name)}</summary>${dump(v)}</details>`
 const options=(a,selected)=>a.map(([v,t])=>`<option value="${h(v)}" ${String(v)===String(selected)?'selected':''}>${h(t)}</option>`).join('')
 const table=(head,rows)=>`<div class="scroll"><table><thead><tr>${head.map(x=>'<th>'+h(x)+'</th>').join('')}</tr></thead><tbody>${rows.map(row=>'<tr>'+row.map(x=>'<td>'+h(x)+'</td>').join('')+'</tr>').join('')}</tbody></table></div>`
-const title=(a,b)=>`<div class="intro"><small>Recon Salon &nbsp; / &nbsp; The Bell Archive</small><h1>${a}</h1><p>${b}</p></div>`
+const title=(a,b)=>`<div class="intro"><small>Recon Salon &nbsp; / &nbsp; AIINT · CI Laboratory</small><h1>${a}</h1><p>${b}</p></div>`
 const save=(name,data)=>{
   const a=document.createElement('a')
   a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}))
@@ -29,7 +30,7 @@ const save=(name,data)=>{
 }
 const notice=s=>$('#notice').textContent=s
 const random=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n
-let page='campaign',rest=matchMedia('(prefers-reduced-motion: reduce)').matches,instrument=null,mediaURL,engraved=false
+let page='home',rest=matchMedia('(prefers-reduced-motion: reduce)').matches,instrument=null,mediaURL,engraved=false
 const main=$('#main')
 function motion(){
   instrument?.motion(rest)
@@ -50,9 +51,26 @@ function draw(focus=''){
   if(mediaURL)URL.revokeObjectURL(mediaURL)
   $$('[data-page]').forEach(b=>{if(b.dataset.page===page)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})
   if(Object.hasOwn(trip,page))instrument=trip[page]()
-  else ({play,bench,fusion,archive,clock,inverse,shield,duet})[page]()
+  else ({home,play,bench,fusion,archive,clock,inverse,shield,duet})[page]()
   motion()
   if(focus)$(focus)?.focus({preventScroll:true})
+}
+function home(){
+  main.innerHTML=title('AIINT / CI <em>Operations Lab</em>','Offline-first surveillance, counter-surveillance, and inverse-reconstruction workbench paired with a blind 1-player and 2-player testing arena. Nothing leaves this browser unless you explicitly authorize a public HTTPS GET in Authorship.')+
+  `<div class="ops-grid">
+    <section class="ops-card"><small>Workbench 01 · Philology &amp; AACP</small><h3>Authorship &amp; Redaction</h3><p>Cross-estate stemmatic lineage, variable-renamed formula detection, boilerplate discounting, and live redaction stress-testing (AACP).</p><button class="primary" data-jump="archive">Open Authorship Lab</button></section>
+    <section class="ops-card"><small>Workbench 02 · Paper II &amp; Aperture</small><h3>Rupture &amp; Delay Clocks</h3><p>Separate ordinary bureaucratic delay from open closure, clock resets, opposite-sign Π/NLF inversion, and selective cohort censoring.</p><button class="primary" data-jump="clock">Open Rupture Clocks</button></section>
+    <section class="ops-card"><small>Workbench 03 · Inverse Tomography</small><h3>Black-Box Observer Probe</h3><p>Deduce hidden rules, receiver biases, precision traps (1e-5), and stateful hysteresis relays from query-response traces.</p><button class="primary" data-jump="inverse">Open Black-Box Probe</button></section>
+    <section class="ops-card"><small>Workbench 04 · Defensive Partition</small><h3>Release Firewall</h3><p>Compute exact utility vs. adaptive attacker leakage frontiers across cross-surface releases and exportable training/held datasets.</p><button class="primary" data-jump="shield">Open Release Firewall</button></section>
+    <section class="ops-card"><small>Workbench 05 · Citogenesis Defense</small><h3>Correlated Source Fusion</h3><p>Collapse derivative copy chains to one root vote and inspect credal probability bounds instead of naive Bayesian bit inflation.</p><button class="primary" data-jump="fusion">Open Source Fusion</button></section>
+    <section class="ops-card"><small>Arena · Blind &amp; Adversarial</small><h3>Drills (1P), Exchange (2P) &amp; Builder</h3><p>Train on 10 budgeted AIINT/CI drills, run signed 2-player commit-before-reveal duels across devices, or audit custom models for jamming cuts &amp; FADT order traps.</p><div class="row"><button data-jump="campaign">1P Drills</button><button data-jump="partners">2P Exchange</button><button data-jump="foundry">Scenario Builder</button></div></section>
+  </div>
+  <details><summary>Epistemic Boundaries &amp; Claim Ceilings (Click to inspect)</summary>
+  <p><b>1. Local execution is not external custody:</b> Browser clocks and local JSON can be inspected or rewritten by the host operator. Formal custody requires an external chronology anchor and isolated custody vaults.<br>
+  <b>2. Structural overlap is not authorship proof:</b> Formula/syntax matches in Authorship remain hypothesis rankings alongside common-form convergence.<br>
+  <b>3. Late registration is not rupture:</b> Rupture requires finite operation and incomplete closure (<code>closure &lt; 1</code>), never long latency alone.<br>
+  <b>4. Held Research Gates:</b> Hosted Frontier, physical-device trials, empirical human transfer, and Western Horizon remain held; final closure belongs to the human investigator.</p></details>`
+  $$('[data-jump]').forEach(b=>b.onclick=()=>openPage(b.dataset.jump))
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#instruments').open=false})
 $$('[data-page]').forEach(b=>b.onclick=()=>openPage(b.dataset.page))
@@ -261,72 +279,85 @@ function bench(){
   }
 }
 const docs=[]
-let scope='PRIVATE',prefix=0,steps=[],signer=null
+let scope='PRIVATE',prefix=0,steps=[],signer=null,aacpText='',aacpResult=null
 const examples=[
- ['Quay notebook','Amber glass marks the quay. Hold the copper key. A tide returns.','local'],
- ['North index','Wick and water. Red ink above the fold. Rain crossed the seal.','local'],
- ['Composite leaf','Amber glass marks the quay. Hold the copper key. Red ink above the fold. Rain crossed the seal.','local']
+ ['Internal Technical Draft','Signal threshold obeys a = b + b when night shift logs anomalous carrier drift. Preserve raw calibration hashes before closure.','memo'],
+ ['Public Press Brief','Compliance review confirmed standard filing windows across all regional offices. Routine schedule checks remained nominal.','memo'],
+ ['Laundered Composite Memo','External briefing noted that threshold obeys x = y + y when night shift logs anomalous carrier drift. Routine schedule checks remained nominal.','memo']
 ]
 async function example(){
   check(docs.length<=28,'Open a new study before loading more examples')
-  for(const [i,[name,text]] of examples.entries()) docs.push(await admit({title:name,text,when:[i+1,i+1],genre:'folio',notes:'fictional control'}))
-  docs.push({...await admit({title:'Boilerplate',text:'Hold the copper key. Hold the copper key.',when:[0,0],genre:'folio'}),control:true})
-  scope='PRIVATE';prefix=docs.length;steps=[];draw()
+  for(const [i,[name,text,genre]] of examples.entries()) docs.push(await admit({title:name,text,when:[i+1,i+1],genre,notes:'synthetic tradecraft control'}))
+  docs.push({...await admit({title:'Stock Legal Disclaimer',text:'Compliance review confirmed standard filing windows. All regional offices followed guideline protocol.',when:[0,0],genre:'memo'}),control:true})
+  if(!aacpText)aacpText='Oversight memo confirms threshold obeys x = y + y when night shift logs anomalous carrier drift.'
+  scope='PRIVATE';prefix=docs.length;steps=[];aacpResult=null;draw()
 }
 function archive(){
   const g=study(docs,scope,prefix),d=g.docs.at(-1),n=g.nodes.at(-1)
   const b=d?bridge(g,steps):null
   let t,err
   if(d)try{t=transmission(g)}catch(e){err=e.message}
-  main.innerHTML=title('The <em>stemma</em>','Register editions in observation order. Use the same artifact title for successive versions. Text stays in this tab. Export deliberately before closing.')+
-  `<div class="row"><select id="sight" aria-label="Sight">${options([['PRIVATE','Private'],['WWW','Public documents'],['COMPARE','Compare both locally']],scope)}</select><button id="sample">Load fictional folios</button></div>
-  <div class="spread"><section><h2>Register an edition</h2>
-  ${scope==='COMPARE'?'<p>Combined local comparison. Switch to a single collection to add material.</p>':`<form id="entry">
-  <label>Artifact title<input name="title" required maxlength="140"></label>
-  ${scope==='WWW'?'<label>Selected public document URL<input required type="url" name="url" placeholder="https://…"></label><p>The original locator, including any fragment or tracking values, stays in the local receipt and its export. Only Fetch contacts the sanitized retrieval URL. Use a public, authorized UTF-8 text document. CORS and a 64 KB limit apply. You can paste an edition if retrieval fails.</p>':''}
-  <div class="row"><label>Earliest hour<input name="start" type="number" required value="${docs.length+1}"></label><label>Latest hour<input name="end" type="number" required value="${docs.length+1}"></label></div>
-  <label>Genre or template family<input name="genre" value="folio"></label>
-  <label>Edition text<textarea name="text" rows="4"></textarea></label>
-  <label>Annotation, authority and contribution record<input name="notes" placeholder="Source and permission"></label>
-  <label>Transformation since antecedent<input name="change"></label>
-  <label>Use as<select name="role"><option>Edition</option><option>Comparison control</option></select></label>
-  <label class="row"><input required type="checkbox"> I have authority to examine this artifact.</label>
-  <button class="primary" value="paste">Sign &amp; register locally</button> ${scope==='WWW'?'<button value="fetch">Fetch &amp; register</button>':''}</form>`}
-  <p>Signatures bind the text digest to this session’s key and claim. Identity, contribution, authorship and descent require separate evidence.</p>
-  <div class="row"><button id="keep">Export visible collection</button><button id="preserve">Prepare custody request</button></div>
-  <label>Restore local collection<input id="restore" type="file" accept=".json"></label>
-  <p>Custody requests contain digests only. Preservation, escalation and disclosure stay separate.</p></section>
-  <section><small>${g.docs.length} editions · ${g.controls.length} controls · ${g.roots.clusters} candidate roots</small>
-  <label>Observed through entry ${prefix} / ${docs.length}<input id="prefix" type="range" min="0" max="${docs.length}" value="${prefix}"></label>
-  ${table(['ID','Artifact','Edition interval','Digest'],g.docs.map((e,i)=>[i,e.title,e.when.join('–'),e.digest.slice(0,10)]))}
+  main.innerHTML=title('Authorship &amp; <em>AACP Stemma</em>','Analyze cross-estate text lineage, variable-renamed algebraic signatures, boilerplate discounting, and counter-philology redaction survival (AACP). Private and public estates stay separate until you switch Sight to Compare.')+
+  `<div class="row"><select id="sight" aria-label="Sight">${options([['PRIVATE','Private Estate'],['WWW','Public Documents (WWW)'],['COMPARE','Compare Both Locally']],scope)}</select><button id="sample" class="primary">Load Synthetic Leak Corpus</button>${g.docs.length?'<button id="toClocks">Send Timeline → Rupture Clocks</button>':''}</div>
+  <div class="spread"><section><h2>Register Document / Edition</h2>
+  ${scope==='COMPARE'?'<p>Combined local comparison mode. Switch Sight back to Private Estate or Public Documents to ingest more texts.</p>':`<form id="entry">
+  <label>Artifact title (reuse exact title for later revisions)<input name="title" required maxlength="140"></label>
+  ${scope==='WWW'?'<label>Public HTTPS Document URL<input required type="url" name="url" placeholder="https://…"></label><p>Strips fragments and tracking tags while preserving raw query spelling and blocking local/private hosts or redirects. CORS + 64 KB UTF-8 limit apply.</p>':''}
+  <div class="row"><label>Earliest time<input name="start" type="number" required value="${docs.length+1}"></label><label>Latest time<input name="end" type="number" required value="${docs.length+1}"></label></div>
+  <label>Genre or template family<input name="genre" value="memo"></label>
+  <label>Document text<textarea name="text" rows="4"></textarea></label>
+  <label>Source provenance / notes<input name="notes" placeholder="Authoring context"></label>
+  <label>Declared transformation since antecedent<input name="change"></label>
+  <label>Role<select name="role"><option>Edition</option><option>Comparison control</option></select></label>
+  <label class="row"><input required type="checkbox"> I have authority to inspect this document.</label>
+  <button class="primary" value="paste">Sign &amp; Register Locally</button> ${scope==='WWW'?'<button value="fetch">Fetch Public URL &amp; Register</button>':''}</form>`}
+  <div class="audit-card"><h3>AACP Redaction Stress Test</h3>
+  <p>Paste a candidate redacted/paraphrased release below to test whether this suite can still link it back to your registered non-control documents via 3-gram phrases, syntax proxies, skip-arcs, or variable-invariant formulas (<code>a=b+b ↔ x=y+y</code>).</p>
+  <label>Candidate release draft<textarea id="aacpDraft" rows="3" placeholder="Paste candidate outgoing text to test for authorship leakage...">${h(aacpText)}</textarea></label>
+  <button id="runAacp" class="primary">Run AACP Exposure Audit</button>
+  ${aacpResult?`<div id="aacpReport"><span class="risk-pill ${aacpResult.exposureLevel==='HIGH'?'high':aacpResult.exposureLevel==='UNLINKED_WITHIN_VOCABULARY'?'low':''}">EXPOSURE: ${h(aacpResult.exposureLevel)}</span>
+  <p><b>Top Attribution Route:</b> ${aacpResult.topRouteParents.length?h(aacpResult.topRouteParents.join(' + ')):'Independent Convergence'} (score ${aacpResult.topScore}, margin over convergence ${aacpResult.attributionMargin})</p>
+  ${aacpResult.leakingMotifs.length?`<p><b>Surviving Non-Boilerplate Signatures (${aacpResult.leakingMotifs.length}):</b> ${aacpResult.leakingMotifs.slice(0,8).map(m=>'<code>'+h(m.motif)+'</code>').join(' · ')}</p>`:'<p>Zero surviving rare signatures detected within this vocabulary.</p>'}
+  ${aacpResult.matchedClauses.length?table(['Clause','Matched Doc','Score','Uncommon Motifs'],aacpResult.matchedClauses.map(c=>[c.clauseIndex,c.matchedDoc,c.score,c.uncommonMotifs.slice(0,3).join(', ')])):''}</div>`:''}</div>
+  <div class="row"><button id="keep">Export Visible Collection</button><button id="preserve">Export Digests-Only Custody Request</button></div>
+  <label>Import Saved Collection<input id="restore" type="file" accept=".json"></label></section>
+  <section><small>${g.docs.length} documents · ${g.controls.length} controls · ${g.roots.clusters} text-overlap clusters</small>
+  <label>Chronological prefix slider (${prefix} / ${docs.length})<input id="prefix" type="range" min="0" max="${docs.length}" value="${prefix}"></label>
+  ${table(['ID','Title','Interval','SHA-256 Prefix'],g.docs.map((e,i)=>[i,e.title,e.when.join('–'),e.digest.slice(0,10)]))}
   ${d?`<h2>${h(d.title)}</h2>
-  ${g.docs.length>1?'<button id="newRoute">Simulate rival histories → Solo</button>':''}
-  ${scope==='WWW'?'<button id="rescan">Prepare rescan</button>':''}
-  <p>${n.count} structural features. ${n.continuity?'Previous edition '+n.continuity.earlier+' · '+n.continuity.retained+' / '+n.continuity.total+' retained · '+(n.continuity.changed?'text changed':'same text'):'First strictly dated edition in this series.'}</p>
-  ${table(['Possible sources','Edit score','Gains','Losses'],n.paths.map(p=>[p.from.join(' + ')||'independent',p.cost,p.gainCount,p.lossCount]))}
-  <p>Overlapping dates leave ${n.unordered.length} orderings open. Scores penalize each parent by 2, gain by 1 and loss by ¼. Shared templates and an unseen common source remain possible.</p>
-  ${t?`<div class="lined"><small>Passage by passage · ${t.n} control roots</small>
+  ${g.docs.length>1?'<button id="newRoute">Compile Competing Histories → Drills (1P)</button>':''}
+  ${scope==='WWW'?'<button id="rescan">Prefill URL Rescan</button>':''}
+  <p>${n.count} extracted structural signatures. ${n.continuity?'Prior version #'+n.continuity.earlier+' · '+n.continuity.retained+' / '+n.continuity.total+' retained · '+(n.continuity.changed?'modified':'unchanged'):'Earliest dated artifact in series.'}</p>
+  ${table(['Candidate Parents','Edit Cost','Gains','Losses'],n.paths.map(p=>[p.from.join(' + ')||'independent',p.cost,p.gainCount,p.lossCount]))}
+  ${t?`<div class="lined"><small>Viterbi Passage Collation · ${t.n} control root(s)</small>
   <h3>${h(t.standing)}</h3>
   <div class="collation">${t.parts.map((v,i)=>{
     const j=t.paths[0].route[i].j
-    return `<blockquote style="border-color:${j<0?'#829cab':['#f6bf74','#70ceeb','#71d4ba','#ff805d'][j%4]}"><small>${j<0?'Unresolved':h(t.titles[j])+' · '+(t.paths[0].route[i].k+1)}</small><br>${h(v)}</blockquote>`
+    return `<blockquote style="border-color:${j<0?'#829cab':['#f6bf74','#70ceeb','#71d4ba','#ff805d'][j%4]}"><small>${j<0?'Unattributed / Independent':h(t.titles[j])+' · clause '+(t.paths[0].route[i].k+1)}</small><br>${h(v)}</blockquote>`
   }).join('')}</div>
-  <p>Passage ${t.question.passage+1} has ${t.question.alternatives} proposed assignments among leading routes. Is there a strictly earlier dated copy with the same mark?</p>
-  ${table(['Parents','Route score','Sequence'],t.paths.map(p=>[p.parents.join(' + ')||'Independent',fmt(p.score),p.route.map(c=>c.j<0?'?':c.j).join(' → ')]))}
-  <p>Scores rank alignments by motif coverage and word order with switching and parent penalties. Controls discount common motifs. Repeated editions share history. Collision and persistence intervals are descriptive. Shared inheritance remains possible.</p>
-  ${t.paths.length>1?'<button id="trace" class="primary">Test competing paths in Fusion</button>':''}
-  ${more('Reordering, persistence and control collisions',{order:t.order,motifs:t.motifs})}
-  ${more('Shared marks and template exclusions',t.paths)}</div>`:h(err)}
-  ${more('Innovations and same-genre collision controls',n.features)}
-  ${more('Competing edits and possible mixture',n.paths)}
-  ${more('Dependence and copy edges',g.roots)}
-  ${more('Signed or declared provenance',d)}
-  <h3>Reconstruct a missing leaf</h3><p>A fictional follow-up on these paths. A late entry flips the intermediate mark. An inverted lens flips its reading. Test hypothetical evidence without changing the archive.</p>
-  <aside>${b.possible.length} histories · ${b.sources.length} source options · ${b.lenses.length} lens states<br>Suggested test · ${h(b.q.ops.find(o=>o.key===b.policy.key)?.name??'stop')}</aside>
+  <p>Clause ${t.question.passage+1} shows ${t.question.alternatives} competing assignments across leading routes.</p>
+  ${table(['Parents','Score','Clause Sequence'],t.paths.map(p=>[p.parents.join(' + ')||'Independent',fmt(p.score),p.route.map(c=>c.j<0?'?':c.j).join(' → ')]))}
+  ${t.paths.length>1?'<button id="trace" class="primary">Test Lineage Ambiguity in Source Fusion</button>':''}
+  ${more('Order reversals & high-signal motifs',{order:t.order,motifs:t.motifs})}
+  ${more('Full Viterbi candidate paths',t.paths)}</div>`:h(err)}
+  ${more('Rare features & negative-control collision rates',n.features)}
+  ${more('Edit paths & multi-parent hypotheses',n.paths)}
+  ${more('Copy-cluster edges',g.roots)}
+  ${more('Signed local metadata',d)}
+  <h3>Counterfactual Missing-Link Probe</h3><p>Simulate downstream trace delay or reader inversion without modifying the registered estate.</p>
+  <aside>${b.possible.length} consistent histories · ${b.sources.length} source states · ${b.lenses.length} reader states<br>Recommended check: ${h(b.q.ops.find(o=>o.key===b.policy.key)?.name??'stop')}</aside>
   ${b.q.ops.filter(o=>valid(o,b.state)).map(o=>`<div class="action"><div>${o.name}<br><select aria-label="${o.name}" id="v${o.key}">${options(o.labels.map((l,i)=>[i,l]))}</select></div><button data-probe="${o.key}">Simulate</button></div>`).join('')}
-  <button id="undo">Undo reading</button> ${more('Possible histories',b.possible)}`:'<p>Try the fictional folios to investigate mixed descent.</p>'}
+  <button id="undo">Undo Simulation Step</button> ${more('Surviving counterfactual histories',b.possible)}`:'<p>Register documents on the left or load the Synthetic Leak Corpus above to begin lineage &amp; AACP testing.</p>'}
   </section></div>`
-  on('#trace',()=>loadStudy({name:'Hypothetical passage study',spec:inquiry(t,g),entries:[]}))
+  on('#runAacp',async()=>{
+    aacpText=$('#aacpDraft').value
+    const nonCtrl=g.docs.filter(x=>!x.control)
+    check(nonCtrl.length>0,'Load or register at least one non-control document first')
+    aacpResult=await redactionStressTest(nonCtrl,aacpText,g.controls)
+    draw('#runAacp');notice('AACP exposure audit complete: '+aacpResult.exposureLevel)
+  })
+  on('#toClocks',()=>{ladder=editionsToClockLadder(g.docs);openPage('clock');notice('Imported dated timeline into Rupture Clocks')})
+  on('#trace',()=>loadStudy({name:'Lineage Descent Credal Study',spec:inquiry(t,g),entries:[]}))
   on('#sample',example)
   $('#sight').onchange=e=>{scope=e.target.value;steps=[];draw('#sight')}
   $('#prefix').oninput=e=>{prefix=+e.target.value;steps=[];draw('#prefix')}
@@ -386,28 +417,33 @@ function clock(){
   const e=study(docs,scope,prefix)
   const shared=e.nodes.at(-1)?.features.find(f=>f.parents.length)
   const paths=e.nodes.at(-1)?.paths??[]
-  main.innerHTML=title('Rupture <em>observatory</em>','A clock study in hours. A registered event can still await faithful closure. Read each row at its own observation time.')+
-  `<div class="spread"><section><small>Longitudinal candidate · controlled study</small>
+  main.innerHTML=title('Rupture &amp; <em>Delay Clocks</em>','Audit Paper II &amp; Aperture dual-clock intervals in hours. Late institutional registration alone never establishes rupture—both finite operation and incomplete closure (&lt; 1) are required.')+
+  `<div class="audit-card"><p><b>Clock Metric Key:</b> <b>Π = inst − op</b> (internal lag from event operation to registration) · <b>NLF = ire − pds</b> (independent public detection to recognition lag — never substituted for Π) · <b>Faith gap = faithful − op</b> · <b>High-Π Zone</b> requires Π &gt; 6h, closure &lt; 0.75 &amp; variance &gt; 0.05 · <b>Beacon</b> requires rupture &amp; influence × window &gt; 0.75 across ≥ 3 non-interrupted observations.</p></div>
+  <div class="spread"><section><small>Longitudinal candidate · controlled trajectory</small>
   <h2>${r.at(-1)?.persistence??'Awaiting evidence'}</h2>
-  ${table(['Observed','Π','NLF','Faith gap','Rupture','High Π zone','Beacon','Run'],r.map(t=>[span(t.observedAt),span(t.pi),span(t.nlf),span(t.faithGap),status(t.rupture),status(t.zone),status(t.beacon),t.run]))}
-  <p>Paper II measures narrative lag (NLF) from a qualifying public detection signal (pds) to institutional recognition (ire). These clocks need their own evidence.</p>
-  ${r.some(t=>t.opposite)?'<aside>The two lags have opposite signs. Check when public evidence crossed the detection threshold and when the action took effect.</aside>':''}
-  <p>Π subtracts operation from registration. The faithful gap uses faithful closure instead. Finite operation and closure below 1 establish the modeled predicate. The zone also requires Π over 6 hours, closure below .75 and variance above .05.</p>
-  <p>A beacon requires rupture and influence × window above .75. Three separate, comparable observations flag a candidate here. Missing rows, overlapping windows or a new measurement condition break the run. Six display frames have no longitudinal weight. Missing records may be selective.</p>
-  ${shared?`<aside>Possible recurrence · ${h(shared.f)}. ${paths.length} competing paths. Seek a dated antecedent and a separate closure record before drawing conclusions. This recurrence contributes zero predicate weight.</aside>`:''}
-  <button id="delay">Try ordinary delay</button> <button id="broken">Change receiver</button> <button id="clockExport">Export trajectory</button></section>
-  <section><h3>Observation ladder</h3><p>Use [early, late], [last known, null] for right censoring, or null for missing. Retain event, sense, model, operation, registration, faithful closure, publication, public detection, recognition and observation separately.</p>
-  <textarea id="ladder" rows="15" aria-label="Clock observations">${h(ladder.map(row=>JSON.stringify(row)).join('\n'))}</textarea><button id="runClock" class="primary">Recompute trajectory</button>
-  ${more('Inspect transitions',r)}${more('Maximum split contrast and exact permutation check',changes)}
-  <button id="regime">Try a sustained shift</button></section></div>
-  <div class="spread"><section><small>Separate cohort · first transitions</small><h2>When did the record change?</h2>
-  <p>One row per distinct case. Use a closed interval, an open upper bound for a right-censored record, or missing for a wholly unobserved case. Select a cause only when observed.</p>
+  ${table(['Observed','Π','NLF','Faith gap','Rupture','High-Π Zone','Beacon','Run'],r.map(t=>[span(t.observedAt),span(t.pi),span(t.nlf),span(t.faithGap),status(t.rupture),status(t.zone),status(t.beacon),t.run]))}
+  ${r.some(t=>t.opposite)?'<aside>Opposite Π vs NLF signs detected: verify when public detection crossed threshold versus internal operation timing.</aside>':''}
+  <button id="delay">Test Ordinary Delay (Closure = 1)</button> <button id="broken">Test Receiver Alternation</button> <button id="clockExport">Export Clocks JSON</button></section>
+  <section><h3>Append Observation Row</h3>
+  <div class="row"><label>Op [lo,hi]<input id="cOp" value="3"></label><label>Inst reg<input id="cInst" value="10"></label><label>Closure (0–1)<input id="cClos" type="number" step="0.05" min="0" max="1" value="0.4"></label><label>Obs time<input id="cObs" type="number" value="${Math.round((ladder.at(-1)?.observation[1]??15)+2)}"></label></div>
+  <button id="addRow">Append Row &amp; Recompute</button>
+  <h3>Raw Observation Ladder (JSONL)</h3><p>Edit intervals directly: <code>[lo, hi]</code>, <code>[lo, null]</code> (right-censored), or <code>null</code>.</p>
+  <textarea id="ladder" rows="11" aria-label="Clock observations">${h(ladder.map(row=>JSON.stringify(row)).join('\n'))}</textarea><button id="runClock" class="primary">Recompute Trajectory</button>
+  ${more('Inspect Transitions',r)}${more('Max Split Contrast & Exact Permutation Test',changes)}
+  <button id="regime">Simulate Regime Break (t = 17)</button></section></div>
+  <div class="spread"><section><small>Separate Cohort · First-Transition Incidence</small><h2>Censored Cohort Bounds</h2>
+  <p>One row per distinct case. Finite bounds, right-censored <code>hi: null</code>, or wholly missing (<code>missing: true</code>).</p>
   <textarea id="cohort" aria-label="Independent events" rows="8">${h(cohort.map(v=>JSON.stringify(v)).join('\n'))}</textarea>
-  <button class="primary" id="estimate">Estimate incidence</button></section><section>
+  <button class="primary" id="estimate">Estimate Incidence &amp; Manski Bounds</button></section><section>
   <h3>${history.missing} missing · ${history.converged?'converged':'iteration limit'}</h3>
-  <p>The fitted cumulative shares assume ignorable coarsening on this grid. The range lets selective absence hide any outcome. Repeated readings of one event belong in the ladder above.</p>
-  ${table(['Hour','Any','Range','Closure','Registration'],history.curve.map(c=>[c.time,fmt(c.all.fraction),c.all.bounds.map(fmt).join(' – '),fmt(c.causes.closure.fraction),fmt(c.causes.registration.fraction)]))}
-  ${more('Support, cause bounds and likelihood',history)}</section></div>`
+  <p>Cumulative fraction assumes ignorable coarsening; Worst-Case Range leaves selective omissions unconstrained.</p>
+  ${table(['Hour','EM Estimate','Worst-Case Range','Closure','Registration'],history.curve.map(c=>[c.time,fmt(c.all.fraction),c.all.bounds.map(fmt).join(' – '),fmt(c.causes.closure.fraction),fmt(c.causes.registration.fraction)]))}
+  ${more('Cohort Atoms & Likelihood',history)}</section></div>`
+  on('#addRow',()=>{
+    const o=+$('#cOp').value,ins=+$('#cInst').value,cl=+$('#cClos').value,ob=+$('#cObs').value
+    const row={event:[o,o],pds:[o+1,o+1],ire:[ins,ins],op:[o,o],inst:[ins,ins],faithful:[ob,null],observation:[ob,ob],closure:cl,variance:0.1,influence:0.5,window:Math.max(1,ob-o),condition:ladder.at(-1)?.condition??'A'}
+    const next=[...ladder,row];trajectory(next);ladder=next;draw()
+  })
   on('#regime',()=>{ladder=range(10).map(i=>({...ladder[0],condition:'fixed',missing:false,op:[2,2],observation:[12+i,12+i],closure:i<5?1:.3}));draw()})
   on('#estimate',()=>{const data=$('#cohort').value.trim().split('\n').map(v=>JSON.parse(v));eventHistory(data);cohort=data;draw('#estimate')})
   on('#runClock',()=>{const a=$('#ladder').value.trim().split('\n').map(t=>JSON.parse(t));trajectory(a);ladder=a;draw()})
@@ -421,25 +457,28 @@ let tolerance=1e-8,radius=1e-8
 let probes=range(6).flatMap(j=>[0,1].flatMap(sensor=>[-1,1].map(dir=>trial(j-3,j-3+dir,6+j,sensor))))
 function inverse(){
   const result=observer(rows,probes,tolerance,radius),test=result.test
-  main.innerHTML=title('Observe the <em>observer</em>','Fit short equations to measurements. Coefficients come from your data. Stored forecasts share a class only when identical across the grid. A measurement with error can cover several classes.')+
-  `<div class="spread"><section><small>${result.tested} fits / ${result.classes.length} forecast classes</small><h2>${h(result.status)}</h2>
-  <p>Best candidate · <b>${h(result.best.formula)}</b> · maximal residual ${fmt(result.best.error)}. A fit can depend on the receiver, prior input or a switch in time.</p>
-  ${test?`<aside><h3>Discriminate the classes</h3>${dump(test.probe)}
-  <p>At most ${test.worst} classes fit one reading with error ±${radius}. ${test.separated} pairs have disjoint intervals.</p>
-  <button id="try">Measure synthetic receiver</button></aside>`:'<p>Expand the experiment grid or model vocabulary if uncertainty remains.</p>'}
-  <p>The synthetic receiver reads x² plus twice the receiver index. Try a second instrument on the same input before changing the event model.</p>
-  <h3>What escapes this grid?</h3><p>${h(result.openFamily.status)}. An interpolating polynomial can shift arbitrarily at a fresh input while preserving every measured knot when the samples are single-valued.</p>
-  ${more('Construct the indistinguishable family',result.openFamily)}
-  <h3>${result.memory.length} stateful relay fits</h3><p>Check ordered, two-level trials for hysteresis. Each test starts from the same last state.</p>
-  ${more('Threshold candidates',result.memory)}
-  ${more('All surviving equations and forecasts',result.classes)}
-  ${more('Best residuals and ranked intervention',result.best)}</section>
-  <section><h3>Trial book</h3><p>Each line holds input, previous input, tick, receiver and measured output. Edit or append a measurement to challenge the fit.</p>
-  <textarea rows="12" id="trials" aria-label="Trial book">${h(rows.map(r=>JSON.stringify(r)).join('\n'))}</textarea>
+  main.innerHTML=title('Black-Box <em>Observer Probe</em>','Infer hidden scoring rules, receiver-dependent bias, mid-run rule switches, and stateful hysteresis latches from query-response logs. Preserves every model class compatible within your measurement radius.')+
+  `<div class="spread"><section><small>${result.tested} equations fitted / ${result.classes.length} distinct forecast classes</small><h2>${h(result.status)}</h2>
+  <p>Best equation: <b>${h(result.best.formula)}</b> · max training residual ${fmt(result.best.error)}.</p>
+  ${result.classes.length>=2?'<button id="exportBuilder" class="primary">Export Surviving Model Classes → Scenario Builder</button>':''}
+  ${test?`<aside><h3>Optimal Next Separating Query</h3>${dump(test.probe)}
+  <p>At most ${test.worst} classes collide under radius ±${radius}. ${test.separated} pairs have disjoint outcome intervals.</p>
+  <button id="try">Execute Synthetic Probe</button></aside>`:'<p>Expand candidate queries or tolerance to separate surviving model classes.</p>'}
+  <h3>Indistinguishable Open Family</h3><p>${h(result.openFamily.status)}. Matching every knot does not bound behavior at a fresh input unless you rule out higher-degree terms.</p>
+  ${more('Construct Indistinguishable Polynomial Family',result.openFamily)}
+  <h3>${result.memory.length} Stateful Hysteresis Latch Fits</h3>
+  ${more('Matched Latch Thresholds',result.memory)}
+  ${more('All Surviving Forecast Classes',result.classes)}
+  ${more('Residual Details',result.best)}</section>
+  <section><h3>Presets &amp; Query Trace Log</h3>
+  <div class="row"><button id="small">Precision Trap (1e-5)</button><button id="relay">Hysteresis Latch</button><button id="swapPreset">Receiver Bias (x² + 2r)</button><button id="switchPreset">Mid-Run Switch</button></div>
+  <label>Observed Traces (<code>{x, prev, clock, sensor, y}</code> JSONL)<textarea rows="10" id="trials" aria-label="Trial book">${h(rows.map(r=>JSON.stringify(r)).join('\n'))}</textarea></label>
   <div class="row"><label>Fit tolerance<input id="tol" type="number" min="0" step="any" value="${tolerance}"></label><label>Measurement radius<input id="radius" type="number" min="0" step="any" value="${radius}"></label></div>
-  <label>Proposed measurements<textarea id="grid" rows="5">${h(probes.map(p=>JSON.stringify(p)).join('\n'))}</textarea></label>
-  <button id="small">Try HQ’s precision test</button> <button id="relay">Try a relay</button>
-  <button class="primary" id="fit">Refit equations</button> <button id="swap">Switch receiver</button> <button id="outlier">Inject outlier</button></section></div>`
+  <label>Candidate Next Queries (JSONL)<textarea id="grid" rows="4">${h(probes.map(p=>JSON.stringify(p)).join('\n'))}</textarea></label>
+  <button class="primary" id="fit">Refit Models</button> <button id="swap">Probe Alternate Receiver</button> <button id="outlier">Inject +1 Outlier</button></section></div>`
+  on('#exportBuilder',()=>trip.loadCustomScenario(observerToFoundryCase(result,probes)))
+  on('#swapPreset',()=>{rows=[-2,-1,0,1,2].map((x,i)=>({...trial(x,x-1,i,i%2),y:x*x+2*(i%2)}));probes=range(6).flatMap(j=>[0,1].map(sensor=>trial(j-3,j-4,6+j,sensor)));tolerance=radius=1e-8;draw()})
+  on('#switchPreset',()=>{rows=range(8).map(i=>({...trial(i-3,i-4,i,0),y:(i-3)*(i>=4?2:1)}));probes=[trial(2,1,8,0),trial(2,1,2,0)];tolerance=radius=1e-8;draw()})
   on('#fit',()=>{const a=$('#trials').value.trim().split('\n').map(t=>JSON.parse(t));const grid=$('#grid').value.trim().split('\n').map(t=>JSON.parse(t))
     const t=+$('#tol').value,r=+$('#radius').value
     observer(a,grid,t,r);rows=a;probes=grid;tolerance=t;radius=r;draw()})
@@ -450,43 +489,41 @@ function inverse(){
   on('#swap',()=>take({...rows[0],sensor:1-rows[0].sensor}))
   on('#outlier',()=>{check(rows.length<128,'Trial limit reached');rows.push({...rows[0],y:rows[0].y+1});draw()})
 }
-let bias=.5,budget=2,mask=7
+let bias=.5,budget=2,mask=7,estateTitle='Default 4-Feature Correlation Assay (x₀..x₃)'
 let estate={training:challengeRows(),held:challengeRows(32)},limit=2
 function shield(){
   const menu=releaseSearch(estate.training,estate.held,limit)
   const f=frontier(bias,budget),r=f.rows[mask]
-  main.innerHTML=title('Sword <em>&amp;</em> Shield','Two independent fair masks A and B hide a fictional bit S. Keep the pair useful while an adaptive solver tries to guess S.')+
-  `<div class="spread"><section><small>Shield · release set</small>
-  ${f.rows[31].names.map((name,i)=>`<label class="row"><input type="checkbox" data-mask="${i}" ${bit(mask,i)?'checked':''}>${name}</label>`).join('')}
-  <label>Prior P(S = 1) · ${bias}<input type="range" id="bias" min=".1" max=".9" step=".1" value="${bias}"></label>
-  <label>Sword query budget · ${budget}<input type="range" id="budget" min="0" max="5" value="${budget}"></label>
-  <h3>What can the solver recover?</h3>
-  ${table(['Prior','Adaptive','All releases','Worst cell','Utility'],[[f.base,r.adaptive.success,r.joint,r.worst,r.util].map(fmt)])}
-  <p>Utility weights optimal pair recovery twice and recovery of the braided release once. Leakage gain is the increase in success on S. The solver receives projections only. The local scorer holds the target column.</p>
-  ${more('Optimal adaptive branch',r.adaptive)}
-  </section><section><h2>32 release policies</h2>
+  main.innerHTML=title('Release <em>Firewall</em>','Maximize useful signal published to recipients while bounding what an adaptive adversary can reconstruct about your protected secret bit (S / hidden).')+
+  `<div class="spread"><section><small>Cross-Surface XOR Pinch Explorer</small>
+  ${['Channel A','Channel B','XOR Pinch (A ⊕ B ⊕ S)','Routed A ? B : Pinch','Routed A ? Pinch : B'].map((name,i)=>`<label class="row"><input type="checkbox" data-mask="${i}" ${bit(mask,i)?'checked':''}>${name}</label>`).join('')}
+  <label>Secret Prior P(S = 1) · ${bias}<input type="range" id="bias" min=".1" max=".9" step=".1" value="${bias}"></label>
+  <label>Attacker Query Budget · ${budget}<input type="range" id="budget" min="0" max="5" value="${budget}"></label>
+  <h3>Exposure Metrics</h3>
+  ${table(['Prior','Adaptive Attacker','Full Joint','Worst Cell','Published Utility'],[[f.base,r.adaptive.success,r.joint,r.worst,r.util].map(fmt)])}
+  ${more('Optimal Adaptive Attack Tree',r.adaptive)}
+  </section><section><h2>32 Release Policies (Utility vs. Leakage)</h2>
   <svg class="chart" viewBox="0 0 530 310" role="img" aria-label="Utility and leakage, selected policy in gold">
   <path d="M50 25V260H505" fill="none" stroke="#96b6ab"/>
   ${f.rows.map(a=>`<circle cx="${50+430*a.util}" cy="${260-420*a.gain}" r="${4+a.names.length}" fill="none" stroke="${f.pareto.includes(a)?'#98e6cf':'#db9584'}"/>`).join('')}
   <circle cx="${50+430*r.util}" cy="${260-420*r.gain}" r="13" stroke="#f5c47d" stroke-width="3" fill="none"/>
   <text x="14" y="23">+.5</text><text x="65" y="25">leakage gain ↑</text><text x="25" y="264">0</text><text x="245" y="290">utility →</text><text x="478" y="283">1</text></svg>
-  <p>Gold marks your selection. Mint marks the Pareto frontier. Equal scores occupy the same position.</p>
-  ${table(['Minimal revealing combinations','Gain'],f.minimal.map(a=>[a.names.join(' / '),fmt(a.gain)]))}
-  ${more('All policies',f.rows)}</section></div>
-  <div class="spread"><section><small>Experimental design · synthetic tables</small>
-  <h2>Find a better release</h2><p>Each row contains observations x, a utility target use and a protected category hidden. A solver learns adaptive trees from training rows. Held rows score the frozen rules. The default repeat covers the same sixteen inputs twice.</p>
-  <label>Query budget<select id="limit">${options(range(4).map(j=>[j,j]),limit)}</select></label>
-  <label>Training and withheld cases<textarea id="estate" rows="10">${h(JSON.stringify(estate))}</textarea></label>
-  <button class="primary" id="search">Run search</button> <button id="shift">Try a regime reversal</button> <button id="resetMenu">Reset</button></section>
-  <section><small>${menu.results.length} transformations · ${menu.frontier.length} on training frontier</small>
-  <h3>Held prior success ${fmt(menu.baseline)}</h3>
-  <p>Columns start at zero. Parity releases only the sum modulo two. A negative gain indicates that the learned rule underperformed its prior.</p>
-  ${table(['Training frontier','Use','Held use','Held gain','Worst fit cell'],menu.results.filter(a=>menu.frontier.includes(a.name)).map(a=>[a.name,fmt(a.fit.use),fmt(a.held.use),fmt(a.held.gain),fmt(a.fit.worst)]))}
-  ${more('Inspect every tree and held result',menu.results)}
-  <button id="saveMenu">Export the experiment</button></section></div>`
-  on('#search',()=>{const data=JSON.parse($('#estate').value),n=+$('#limit').value;releaseSearch(data.training,data.held,n);estate=data;limit=n;draw('#search')})
-  on('#shift',()=>{estate={training:challengeRows(),held:challengeRows(32).map(r=>({...r,hidden:1-r.hidden}))};draw('#shift')})
-  on('#resetMenu',()=>{estate={training:challengeRows(),held:challengeRows(32)};draw('#resetMenu')})
+  <p>Gold marks your current release policy. Mint marks the Pareto optimal frontier.</p>
+  ${table(['Minimal Secret-Leaking Sets','Leakage Gain'],f.minimal.map(a=>[a.names.join(' / '),fmt(a.gain)]))}
+  ${more('All 32 Release Policies',f.rows)}</section></div>
+  <div class="spread"><section><small>${h(estateTitle)}</small>
+  <h2>Custom Feature Release Search</h2><p>Each row carries binary features <code>x</code>, a public target <code>use</code>, and a protected secret <code>hidden</code>. Attacker trees train on <code>training</code> only and are scored on <code>held</code>.</p>
+  <label>Attacker Query Budget<select id="limit">${options(range(4).map(j=>[j,j]),limit)}</select></label>
+  <label>Training &amp; Held-Out Rows (JSON)<textarea id="estate" rows="10">${h(JSON.stringify(estate))}</textarea></label>
+  <button class="primary" id="search">Run Firewall Search</button> <button id="shift">Test Regime Reversal (Flip Held Secret)</button> <button id="resetMenu">Reset Default</button></section>
+  <section><small>${menu.results.length} candidate releases · ${menu.frontier.length} on Pareto frontier</small>
+  <h3>Held Prior Success: ${fmt(menu.baseline)}</h3>
+  ${table(['Pareto Frontier Release','Use','Held Use','Held Leakage Gain','Worst Cell'],menu.results.filter(a=>menu.frontier.includes(a.name)).map(a=>[a.name,fmt(a.fit.use),fmt(a.held.use),fmt(a.held.gain),fmt(a.fit.worst)]))}
+  ${more('All Candidate Trees & Held Metrics',menu.results)}
+  <button id="saveMenu">Export Firewall Audit JSON</button></section></div>`
+  on('#search',()=>{const data=JSON.parse($('#estate').value),n=+$('#limit').value;releaseSearch(data.training,data.held,n);estate=data;limit=n;estateTitle='Custom Release Dataset';draw('#search')})
+  on('#shift',()=>{estate={training:challengeRows(),held:challengeRows(32).map(r=>({...r,hidden:1-r.hidden}))};estateTitle='Regime-Reversed Validation Control';draw('#shift')})
+  on('#resetMenu',()=>{estate={training:challengeRows(),held:challengeRows(32)};estateTitle='Default 4-Feature Correlation Assay (x₀..x₃)';draw('#resetMenu')})
   on('#saveMenu',()=>save('Recon_Salon_Releases',{estate,limit,menu}))
   $$('[data-mask]').forEach(b=>b.onchange=()=>{mask^=1<<+b.dataset.mask;draw('[data-mask="'+b.dataset.mask+'"]')})
   $('#bias').oninput=e=>{bias=+e.target.value;draw('#bias')}
@@ -531,7 +568,7 @@ function duet(){
   const release=s?.seat==='A'&&mode===modes[3]?s.reply:s?.intro.publication
   const solves=s?.seat==='B'||[modes[2],modes[3]].includes(mode)
   const joint=s?.other&&s?.opened&&mode===modes[0]?jointCase(seat.fusion()):null
-  main.innerHTML=title('Two <em>keepers</em>','Use two separate tabs or devices. Exchange small signed JSON files. Keep each tab open until the exchange ends. Keys live in memory.')+
+  main.innerHTML=title('Legacy Unpinned <em>Exchange Table</em>','Deprecated memory-only 2-player rehearsal without out-of-band key pinning or IndexedDB persistence. Use Exchange (2P) for pinned fingerprints and recoverable seats.')+
   `<div class="spread"><section>${!s?`<h2>Start a table</h2><label>Configuration<select id="mode">${options(modes.map(m=>[m,m]))}</select></label>
   <p id="prompt">${prompts[0]}</p><div id="compose"></div><label>Public case and agreed exchange boundary<textarea id="puzzle" rows="4" placeholder="Include only the observations both may see."></textarea></label>
   <button id="invite" class="primary">Create invitation</button>`:
@@ -608,7 +645,7 @@ function duet(){
   on('#send',()=>save('Recon_Salon_'+outgoing.body.type,outgoing))
   $$('[data-resend]').forEach(b=>b.onclick=()=>save('Recon_Salon_'+b.dataset.resend,[seat.welcome,s.commit,s.opened].find(p=>p?.body.type===b.dataset.resend)))
 }
-const demoStudy=()=>({name:'The quay dispatch',spec:tideModel(),entries:[]})
+const demoStudy=()=>({name:'Correlated Field Dispatch',spec:tideModel(),entries:[]})
 let notebook=demoStudy(),at=0,depth=2,penalty=0,loss='entropy'
 function loadStudy(x){
   fuse(compile(x.spec),x.entries)
@@ -625,19 +662,19 @@ function fusion(){
     const f=fuse(m,entries,i)
     return [i,entries[i-1]?.key??'Prior',entries[i-1]?.value??'—',f.roots.length,decimal(f.bits),decimal(f.naiveBits)]
   })
-  main.innerHTML=title('Evidence <em>fusion</em>','Record a reading, then trace how a change of source or instrument changes the inference. Each trial uses only the local model.')+
+  main.innerHTML=title('Correlated <em>Source Fusion</em>','Collapse derivative copy chains (citogenesis) to one independent vote and bound posterior probabilities across rival source-attribution hypotheses rather than multiplying echoed likelihoods.')+
   `<div class="spread"><section><small>${h(name)} · ${s.left} credits left</small>
-  <h2>${s.mixture?s.mixture.filter(x=>x>0).length+' viable states':'Check for conflict'}</h2>
+  <h2>${s.mixture?s.mixture.filter(x=>x>0).length+' viable states':'Conflicting Evidence'}</h2>
   ${spec.axisNames?'<p>'+spec.axisNames.map((v,i)=>(i+1)+' · '+h(v)).join(' / ')+'</p>':''}
-  ${spec.edition?'<aside>Hypothetical trace tests from Editions. A positive passage mark flips for each late clock or reversed reader. Check the dated threshold in the model. Scores carry zero prior weight.</aside>':''}
-  <p>${s.roots.length} candidate roots · ${s.distributions.length} compatible source choices · ${s.contradictoryBranches} conflicts. Bars span marginal probabilities across source choices.</p>
+  ${spec.edition?'<aside>Compiled from Authorship &amp; AACP Stemma lineage paths. Test delayed clocks or inverted readers directly below.</aside>':''}
+  <p>${s.roots.length} independent root clusters · ${s.distributions.length} credal source models · ${s.contradictoryBranches} conflict branches. Bars span min–max probability mass across models.</p>
   <div class="mass">${rows.map(([k,l,r])=>`<div><span>${h(k)} · ${h(l)}</span><span class="rail">${r?`<i style="width:${100*r[1]}%"></i><b style="width:${100*r[0]}%"></b>`:''}</span><span>${r?[...new Set(r.map(x=>decimal(100*x)+'%'))].join(' – '):'—'}</span></div>`).join('')}</div>
-  <label>As of reading ${at}<input type="range" min="0" max="${entries.length}" id="asof" value="${at}"></label>
-  ${table(['Turn','Channel','Seen','Roots','Bits','Naive bits'],timeline)}
-  <p>Naive bits multiply every likelihood. The working estimate gives aligned copies one vote and averages competing source choices equally. Matching text alone can also group independent reports. The planner assumes fresh sources.</p>
-  ${more('Root groups, copy links and first-branch removal effects',{groups:s.roots,links:s.links,matched:s.association,variation:s.influence})}
-  <button id="journal">Export this prefix</button> <button id="copies">Try copied dispatches</button> <button id="clean">New quay study</button>
-  </section><section><small>Next experiment · ${h(m.target??'all coordinates')}</small>
+  <label>As of turn ${at}<input type="range" min="0" max="${entries.length}" id="asof" value="${at}"></label>
+  ${table(['Turn','Channel','Seen','Root Clusters','Credal Bits','Naive Bits'],timeline)}
+  <p>Naive bits multiply every echoed copy; Credal Bits cluster matching excerpts and assign aligned copies one root vote.</p>
+  ${more('Root clusters, derivation links & ablation impact',{groups:s.roots,links:s.links,matched:s.association,variation:s.influence})}
+  <button id="journal">Export Fusion Audit JSON</button> <button id="copies" class="primary">Load Echoed-Reprint Trap</button> <button id="clean">Reset Study</button>
+  </section><section><small>Non-Myopic Collection Planner · target: ${h(m.target??'all variables')}</small>
   <h2>${h(plan.choice??'Pause')}</h2>
   <p>${h(plan.reason??'Minimum expected improvement across source choices, including cost, at this step')} ${decimal(plan.value)}</p>
   <div class="row"><label>Look ahead<select id="depth">${options([1,2,3].map(i=>[i,i+' steps']),depth)}</select></label>
@@ -706,7 +743,7 @@ function fusion(){
     const {name,spec,entries}=readJSON(await f.text(),4000000);loadStudy({name,spec,entries})
   }
   on('#clean',()=>loadStudy(demoStudy()))
-  on('#copies',()=>loadStudy({...demoStudy(),entries:['ledger','reprint'].map((key,sequence)=>({id:'r'+sequence,sequence,key,value:'1',source:sequence?'BLUE quay north.':'Blue quay NORTH!',parents:[]}))}))
+  on('#copies',()=>loadStudy({...demoStudy(),entries:['ledger','reprint'].map((key,sequence)=>({id:'r'+sequence,sequence,key,value:'1',source:sequence?'NIGHT SHIFT anomalous carrier drift!':'Night shift anomalous carrier drift.',parents:[]}))}))
 }
 async function readLocal(file,key,continuous){
   const bytes=await file.arrayBuffer(),v=new DataView(bytes)
@@ -734,5 +771,9 @@ async function readLocal(file,key,continuous){
   }
   throw Error('No audio payload')
 }
-const trip=expedition({$,$$,main,h,options,table,dump,more,save,on,draw,openPage,notice,random})
+const trip=expedition({$,$$,main,h,options,table,dump,more,save,on,draw,openPage,notice,random,pushFirewall:rows=>{
+  estate={training:rows.training,held:rows.held}
+  estateTitle='Scenario Builder Audit ('+rows.secretAxisName+' secret · '+rows.useAxisName+' utility · cols: '+rows.columnNames.join(', ')+')'
+  openPage('shield')
+}})
 draw()

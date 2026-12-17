@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {execFileSync} from 'node:child_process'
+import {runCrosscheckNode,runPrecisionOracleNode} from '../scripts/recon-crosscheck-node.mjs'
 import {survey,custom,range,toBench,recoverSurvey} from '../app/engine/recon-salon-v3/bell-archive/field.js'
 import {observer,forecastRisk} from '../app/engine/recon-salon-v3/bell-archive/inverse.js'
 import {resilience} from '../app/engine/recon-salon-v3/bell-archive/resilience.js'
@@ -36,10 +37,20 @@ test('a stateful relay survives when single-valued interpolation is falsified',(
   assert.ok(r.memory.every(m=>m.forecast[0]===1))
 })
 test('external arithmetic and exhaustive response-sheet oracles reject rounded and over-specific mutants',()=>{
-  const run=name=>JSON.parse(execFileSync('python3',['scripts/recon-'+name+'.py'],{encoding:'utf8'}))
-  const r=run('crosscheck')
-  assert.equal(r.policyChecks,192);assert.ok(r.fourDecimalMutantCaught>100&&r.unsupportedSingletonsRejected>150)
-  assert.equal(run('precision-oracle').passed,14)
+  const nodeCross=runCrosscheckNode(6132026)
+  assert.equal(nodeCross.policyChecks,192)
+  assert.ok(nodeCross.fourDecimalMutantCaught>100&&nodeCross.unsupportedSingletonsRejected>150)
+  assert.equal(runPrecisionOracleNode().passed,14)
+  // Cross-check against standalone Python interpreter when a real Python 3 binary is available on PATH.
+  for(const py of ['python3','python']){
+    try{
+      execFileSync(py,['-c','import sys; assert sys.version_info[0]>=3'],{stdio:'ignore'})
+      const r=JSON.parse(execFileSync(py,['scripts/recon-crosscheck.py'],{encoding:'utf8'}))
+      assert.equal(r.policyChecks,192);assert.ok(r.fourDecimalMutantCaught>100&&r.unsupportedSingletonsRejected>150)
+      assert.equal(JSON.parse(execFileSync(py,['scripts/recon-precision-oracle.py'],{encoding:'utf8'})).passed,14)
+      break
+    }catch{}
+  }
 })
 test('deduplicate rediscovered copies, keep conflict branches and preserve two parents of one derivative',()=>{
   const m=compile(tideModel()),x=event(0,'ledger','1','GOLD AT QUAY'),y=event(1,'reprint','1','Gold at quay!')

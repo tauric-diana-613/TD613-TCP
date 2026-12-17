@@ -277,6 +277,7 @@ const singleFiles = [
   ['scripts/recon-signals.py', 'scripts/recon-signals.py'],
   ['scripts/recon-review.cjs', 'scripts/recon-review.cjs'],
   ['scripts/recon-crosscheck.py', 'scripts/recon-crosscheck.py'],
+  ['scripts/recon-crosscheck-node.mjs', 'scripts/recon-crosscheck-node.mjs'],
   ['tests/recon-salon-bell-archive.test.mjs', 'tests/recon-salon-bell-archive.test.mjs'],
   ['scripts/bell-archive-blind-trials.mjs', 'scripts/bell-archive-blind-trials.mjs'],
   ['scripts/bell-archive-browser.cjs', 'scripts/bell-archive-browser.cjs'],
