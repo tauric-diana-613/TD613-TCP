@@ -76,16 +76,16 @@ for (const d of INCLUDED_DIRS) {
 
 collected.sort((a, b) => a.name.localeCompare(b.name));
 const zipBuf = buildZipBuffer(collected);
-const outZip = path.join(rootDir, 'dist', 'The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip');
+const outZip = path.join(rootDir, 'dist', 'The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip');
 const outSha = `${outZip}.sha256`;
 fs.mkdirSync(path.dirname(outZip), { recursive: true });
 fs.writeFileSync(outZip, zipBuf);
 const sha256 = crypto.createHash('sha256').update(zipBuf).digest('hex');
-fs.writeFileSync(outSha, `${sha256}  The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip\n`, 'utf8');
+fs.writeFileSync(outSha, `${sha256}  The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip\n`, 'utf8');
 
 console.log(JSON.stringify({
   packager: 'the-same-floor-twice.package-archive/v6',
-  output: 'dist/The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip',
+  output: 'dist/The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip',
   bytes: zipBuf.length,
   sha256,
   file_count: collected.length,

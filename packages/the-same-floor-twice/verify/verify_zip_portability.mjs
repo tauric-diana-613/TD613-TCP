@@ -21,7 +21,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
 
 const argv = process.argv.slice(2);
-const zipPath = path.resolve(argv[0] || path.join(rootDir, 'dist', 'The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip'));
+const zipPath = path.resolve(argv[0] || path.join(rootDir, 'dist', 'The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip'));
 const buf = fs.readFileSync(zipPath);
 
 let eocdOff = -1;

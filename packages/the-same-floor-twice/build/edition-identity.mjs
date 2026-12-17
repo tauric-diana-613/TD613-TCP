@@ -7,7 +7,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
-export const EDITION_VERSION = 'v6.1.0';
+export const EDITION_VERSION = 'v6.2.0';
 export const EDITION_SCHEMA = 'wildfield.same-floor.edition-identity/v6';
 
 /** Replace comments, strings, and template literals with spaces (1:1 index-preserving) before scanning relative ESM imports. */

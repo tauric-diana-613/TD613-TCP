@@ -3,11 +3,11 @@
   "work": {
     "title": "The Same Floor Twice",
     "subtitle": "The Body of Light · An Exhibition of Available and Impossible Forms",
-    "edition": "v6.1.0",
-    "commission": "TD613.WILD.FIELD.TSFT.V6.FINAL.RELEASE.QUALIFICATION/V1",
-    "entry_html": "dist/The_Same_Floor_Twice_v6.1.0.html",
-    "integrity_manifest": "dist/The_Same_Floor_Twice_v6.1.0.html.integrity.json",
-    "companion_zip": "dist/The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip",
+    "edition": "v6.2.0",
+    "commission": "TD613.WILD.FIELD.TSFT.V6.2.UPDATE/V1",
+    "entry_html": "dist/The_Same_Floor_Twice_v6.2.0.html",
+    "integrity_manifest": "dist/The_Same_Floor_Twice_v6.2.0.html.integrity.json",
+    "companion_zip": "dist/The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip",
     "companion_purpose": "AIx Companion — Give this instrument to an AI",
     "start_here": "START_HERE.md",
     "callable_contracts": "CALLABLE_CONTRACTS.md",
@@ -47,6 +47,7 @@
         "tsft_30_astrarium_layout_stability",
         "tsft_31_35_37_38_hierarchical_rig_stationary_ik_and_silver_hold",
         "tsft_34_39_40_41_recovery_gravity_optics_and_webgl2_materials",
+        "tsft_48_49_51_32dof_aether_and_couture_3d_armoire",
         "antecedent_139_exports_preserved"
       ],
       "enforces_aesthetic_rules": false

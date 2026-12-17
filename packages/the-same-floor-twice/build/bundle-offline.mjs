@@ -24,8 +24,8 @@ const cssFile = path.join(rootDir, 'src', 'styles', 'exhibition.css');
 const argv = process.argv.slice(2);
 const getArg = (name) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : null; };
 const mode = getArg('--mode') === 'hosted' ? 'hosted' : 'offline';
-const outHtml = path.resolve(getArg('--out') || path.join(rootDir, 'dist', 'The_Same_Floor_Twice_v6.1.0.html'));
-const companionHref = getArg('--companion-href') || (mode === 'hosted' ? '/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip' : null);
+const outHtml = path.resolve(getArg('--out') || path.join(rootDir, 'dist', 'The_Same_Floor_Twice_v6.2.0.html'));
+const companionHref = getArg('--companion-href') || (mode === 'hosted' ? '/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip' : null);
 const companionSha256 = getArg('--companion-sha256') || null;
 const companionBytes = getArg('--companion-bytes') ? Number(getArg('--companion-bytes')) : null;
 
@@ -333,7 +333,7 @@ const editionMeta = {
   source_edition_sha256: sourceIdentity.source_edition_sha256,
   modules_bundled: modEntries.length,
   companion: companionHref ? {
-    filename: 'The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip',
+    filename: 'The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip',
     href: companionHref,
     mediaType: 'application/zip',
     bytes: Number.isFinite(companionBytes) ? companionBytes : null,

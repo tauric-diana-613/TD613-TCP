@@ -3,7 +3,7 @@
 import json, math, sys, hashlib, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-root=Path(__file__).resolve().parents[1]; H=root/'dist/The_Same_Floor_Twice_v6.1.0.html'; out=Path(sys.argv[1]);out.mkdir(exist_ok=True,parents=True)
+root=Path(__file__).resolve().parents[1]; H=root/'dist/The_Same_Floor_Twice_v6.2.0.html'; out=Path(sys.argv[1]);out.mkdir(exist_ok=True,parents=True)
 W='window.__THE_SAME_FLOOR_TWICE__'; S=f'{W}.getActiveRoomView().getRoomStatus()'; R={'sha256':hashlib.sha256(H.read_bytes()).hexdigest(),'transport':'document injection','checks':{},'errors':[],'empirical_credit':0};C=R['checks']
 def mark(k,v): C[k]=v; print(k,json.dumps(v),flush=True);(out/'report.json').write_text(json.dumps(R,indent=2)+'\n')
 def rel(s):return {k:v for k,v in s['foundryState']['pose'].items() if k!='rootPos'}

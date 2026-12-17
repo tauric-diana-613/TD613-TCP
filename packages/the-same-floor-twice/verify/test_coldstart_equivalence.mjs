@@ -67,7 +67,7 @@ results.checks.push({ name: 'tsft_09_coldstart_vs_live_equivalence', pass: true,
 
 // 2. TSFT-10 + TSFT-14.3 Freshness & Actual-Byte Integrity Checks on cached base bundle
 const distDir = path.join(rootDir, 'dist');
-const bundlePath = path.join(distDir, 'The_Same_Floor_Twice_v6.1.0.html');
+const bundlePath = path.join(distDir, 'The_Same_Floor_Twice_v6.2.0.html');
 const integrityPath = `${bundlePath}.integrity.json`;
 const distExistedBefore = fs.existsSync(distDir);
 const bundleExistedBefore = fs.existsSync(bundlePath);

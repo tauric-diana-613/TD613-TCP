@@ -31,7 +31,7 @@ assert.equal(capJson.overall, 'PASS');
 results.steps.push({ name: 'sovereign_capabilities_profile', pass: true, substeps: capJson.steps.length });
 
 // 2. Verify fresh offline bundle, integrity sidecar, CSP & zero external URLs
-const htmlPath = path.join(rootDir, 'dist', 'The_Same_Floor_Twice_v6.1.0.html');
+const htmlPath = path.join(rootDir, 'dist', 'The_Same_Floor_Twice_v6.2.0.html');
 const integrityPath = `${htmlPath}.integrity.json`;
 const htmlBytes = fs.readFileSync(htmlPath);
 const html = htmlBytes.toString('utf8');

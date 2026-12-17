@@ -1,10 +1,10 @@
-# Visiting Intelligence — Start Here (*The Same Floor Twice* · V6.1.0 AIx Companion)
+# Visiting Intelligence — Start Here (*The Same Floor Twice* · V6.2.0 AIx Companion)
 
 **AIx Companion — Give this instrument to an AI:**
-This self-contained workspace (`Node >= 20`, **zero `npm install`**, zero network dependencies) packages independently navigable, editable, and callable exact $\mathbb{Z}[\tau]$ quasicrystal computation (**`τ-Gate`** 5D→2D Penrose P3 and **`cupola-6d`** 6D→3D icosahedral cupola), **The Body of Light** hierarchical 3D articulated optical & physics playground (`Opaline`, `39-Swarm`, `Mesh`, `Cuirass`, 5 gravity regimes, exact 2-bone IK + parallel-transport bend planes, restored V2/V3 caustics & Signed $\Psi$ wave interference), **The Icosahedral Astrarium** camera/projection instrument, a literal-safe AIx spec/draft & realization-snapshot compiler, and the seven-room exhibition *The Same Floor Twice*.
+This self-contained workspace (`Node >= 20`, **zero `npm install`**, zero network dependencies) packages independently navigable, editable, and callable exact $\mathbb{Z}[\tau]$ quasicrystal computation (**`τ-Gate`** 5D→2D Penrose P3 and **`cupola-6d`** 6D→3D icosahedral cupola), **The Body of Light** hierarchical 3D articulated optical, couture & 32-DOF rigid-link physics playground (`39-Swarm`, `Opaline`, `Mesh`, `Cuirass`, 6 gravity modes including `AETHER`, `Dancer Aether` + `Armoire` 3D couture, exact 2-bone IK + parallel-transport bend planes, restored V2/V3 caustics & Signed $\Psi$ wave interference), **The Icosahedral Astrarium** camera/projection instrument, a literal-safe AIx spec/draft & realization-snapshot compiler, and the seven-room exhibition *The Same Floor Twice*.
 
 > **Important Note on Fresh Companion Extraction (`TSFT-21`):**
-> A freshly unpacked `The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip` contains editable source, build, verify, font licenses, and preserved `antecedent/` estates — it **excludes** pre-generated `dist/` and `public-publication-candidate/` directories. Choose the path below that matches your goal (acquisition is distinct from automatic execution).
+> A freshly unpacked `The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip` contains editable source, build, verify, font licenses, and preserved `antecedent/` estates — it **excludes** pre-generated `dist/` and `public-publication-candidate/` directories. Choose the path below that matches your goal (acquisition is distinct from automatic execution).
 
 ---
 
@@ -22,7 +22,7 @@ node verify/verify_capabilities.mjs
 
 ### B. Render a Custom Specification, Copy Draft, or Snapshot
 
-Compiles any Markdown spec, rendered HTML draft, or exported realization JSON into a standalone offline HTML work (auto-rebuilds `dist/The_Same_Floor_Twice_v6.1.0.html` on demand if `dist/` does not yet exist):
+Compiles any Markdown spec, rendered HTML draft, or exported realization JSON into a standalone offline HTML work (auto-rebuilds `dist/The_Same_Floor_Twice_v6.2.0.html` on demand if `dist/` does not yet exist):
 
 ```bash
 node build/render-spec.mjs my-spec.md --out dist/My_Work.html
@@ -31,7 +31,7 @@ node build/render-spec.mjs draft-v2.html --compare draft-v1.html --out dist/Draf
 
 ### C. Full Edition & Publication Reproduction (Start Here From a Fresh Archive)
 
-To regenerate the standalone offline HTML (`dist/The_Same_Floor_Twice_v6.1.0.html`), companion archive (`dist/The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip`), and staged publication tree (`public-publication-candidate/`) deterministically before running all downstream verifiers:
+To regenerate the standalone offline HTML (`dist/The_Same_Floor_Twice_v6.2.0.html`), companion archive (`dist/The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip`), and staged publication tree (`public-publication-candidate/`) deterministically before running all downstream verifiers:
 
 ```bash
 node build/stage-publication.mjs
@@ -79,4 +79,9 @@ Inactive room tabs use independent randomized phases and distinct cycle duration
 
 ### V6.1 presentation revision
 
-Seven room subtitles now name implemented mathematical or computational operations; navigation tooltips use room titles only. Public numerical comparison omits development attribution while retaining antecedent custody. Edition remains v6.1.0; distinguish exact revisions by source and artifact digests, not edition number alone.
+Seven room subtitles now name implemented mathematical or computational operations; navigation tooltips use room titles only. Public numerical comparison omits development attribution while retaining antecedent custody.
+
+### V6.2.0 · Room III Armoire, 3D Couture & Contract Fidelity
+- Room III adds the 3D Couture WebGL2 sculpture (`src/app/body-of-light/couture-3d.mjs`), `Dancer Aether` generalized-PD choreography, `Armoire` (`Dress ⌃`) in the `MATERIAL` panel to the right of `Cuirass`, a rainbow `𝌋‌` Material+Armoire shuffle button between `Cuirass` and `Dress ⌃`, and `Reset Material` below `Reset Pose` (restoring `39-Swarm` bare).
+- Room I compiles `FOUNDRY_FRAGMENT_SHADER` asynchronously (`KHR_parallel_shader_compile` with `setTimeout` fallback) and uses a 48 MiB living-title sprite cache.
+- Edition is `v6.2.0`; distinguish exact revisions by `source_edition_sha256` and artifact digests, not edition label alone.

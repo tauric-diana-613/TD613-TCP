@@ -13,6 +13,11 @@ import { fileURLToPath } from 'node:url';
 import * as TG from '../src/tau-gate/index.mjs';
 import { createArcballCamera } from '../src/app/camera-3d.mjs';
 
+import fs from 'node:fs';
+import { EDITION_VERSION } from '../build/edition-identity.mjs';
+import { GRAVITY_ENVIRONMENTS, PHYSICS_SCALE } from '../src/app/body-of-light/physics-body.mjs';
+import * as couture3d from '../src/app/body-of-light/couture-3d.mjs';
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
 
@@ -63,6 +68,23 @@ const c6 = TG.cupola6d.generateCupola6D(f6, { shiftExact: { raw: [[1n, 0n], [0n,
 assert.equal(c6.shift_input_mode, 'EXACT_Q_TAU');
 assert.ok(c6.stats.vertices > 0);
 results.steps.push({ name: 'direct_callable_smoke', pass: true, camera_unit_quat_ok: true, cupola_exact_qtau_verts: c6.stats.vertices });
+
+// 6. Callable-contract fidelity (AIx-04)
+const capManifest = JSON.parse(fs.readFileSync(path.join(rootDir, 'CAPABILITY_MANIFEST.json'), 'utf8'));
+assert.equal(capManifest.work.edition, EDITION_VERSION);
+assert.equal(PHYSICS_SCALE.gRef, 2.0);
+assert.equal(Object.keys(GRAVITY_ENVIRONMENTS).length, 6);
+assert.ok(GRAVITY_ENVIRONMENTS.AETHER);
+assert.equal(typeof couture3d.createCoutureDynamicsState, 'function');
+assert.equal(typeof couture3d.stepCoutureDynamics, 'function');
+assert.equal(typeof couture3d.buildCouture3DGeometry, 'function');
+const contractsText = fs.readFileSync(path.join(rootDir, 'CALLABLE_CONTRACTS.md'), 'utf8');
+assert.ok(contractsText.includes('PHYSICS_SCALE.gRef = 2.0'));
+assert.ok(contractsText.includes('AETHER'));
+assert.ok(contractsText.includes('couture-3d.mjs'));
+assert.ok(contractsText.includes('Armoire'));
+assert.ok(contractsText.includes(EDITION_VERSION));
+results.steps.push({ name: 'callable_contract_fidelity', pass: true, edition: EDITION_VERSION });
 
 results.overall = 'PASS';
 console.log(JSON.stringify(results, null, 2));

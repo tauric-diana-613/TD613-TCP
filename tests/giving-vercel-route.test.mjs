@@ -113,12 +113,12 @@ const tsftRoutes = [
     "destination": "/app/wild-field/the-same-floor-twice/llms.txt"
   },
   {
-    "source": "/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip",
-    "destination": "/app/wild-field/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip"
+    "source": "/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip",
+    "destination": "/app/wild-field/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip"
   },
   {
-    "source": "/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip.sha256",
-    "destination": "/app/wild-field/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip.sha256"
+    "source": "/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip.sha256",
+    "destination": "/app/wild-field/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip.sha256"
   },
   {
     "source": "/favicon.svg",
@@ -148,7 +148,7 @@ baselineProjection.rewrites=baselineProjection.rewrites.filter(entry=>!tsftSourc
 // Admit the exact two download and two namespace-favicon header policies only.
 const tsftHeaders = [
   {
-    "source": "/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip",
+    "source": "/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip",
     "headers": [
       {
         "key": "Content-Type",
@@ -156,7 +156,7 @@ const tsftHeaders = [
       },
       {
         "key": "Content-Disposition",
-        "value": "attachment; filename=\"The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip\""
+        "value": "attachment; filename=\"The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip\""
       },
       {
         "key": "Cache-Control",
@@ -169,7 +169,7 @@ const tsftHeaders = [
     ]
   },
   {
-    "source": "/wild-field/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip",
+    "source": "/wild-field/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip",
     "headers": [
       {
         "key": "Content-Type",
@@ -177,7 +177,7 @@ const tsftHeaders = [
       },
       {
         "key": "Content-Disposition",
-        "value": "attachment; filename=\"The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip\""
+        "value": "attachment; filename=\"The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip\""
       },
       {
         "key": "Cache-Control",
