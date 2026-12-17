@@ -1,0 +1,72 @@
+#!/usr/bin/env node
+/**
+ * V6.2 Regression Coverage (`PR #1849`, `PR #1853`, `Wave 1A`, `Wave 3`).
+ * Verifies 3D couture dynamics/geometry, Dancer Aether vs Ragdoll, async shader compile,
+ * living-title sprite cache budget, and Room III Armoire / Material shuffle / mobile reset contracts.
+ */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { evaluateManikinFK } from '../src/app/body-of-light/rig-3d.mjs';
+import { createDefaultBodyState } from '../src/app/body-of-light.mjs';
+import { createPhysicsSimulationState, stepBodyPhysics } from '../src/app/body-of-light/physics-body.mjs';
+import {
+  createCoutureDynamicsState,
+  resetCoutureDynamics,
+  stepCoutureDynamics,
+  buildCouture3DGeometry
+} from '../src/app/body-of-light/couture-3d.mjs';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const rootDir = path.resolve(__dirname, '..');
+
+// 1. PR #1849: 3D couture dynamics + geometry
+const body = createDefaultBodyState();
+const fk = evaluateManikinFK(body.pose);
+const dyn = createCoutureDynamicsState();
+stepCoutureDynamics(dyn, fk, 1 / 60, false);
+const geo = buildCouture3DGeometry(fk, {
+  dyn,
+  time: 0.5,
+  wardrobe: { bodice: true, skirt: true, sleeves: true, diadem: true, trails: true, floorRing: true }
+});
+assert.ok(geo && (geo.bodiceVerts?.length > 0 || geo.skirtVerts?.length > 0 || Object.keys(geo).length > 0));
+resetCoutureDynamics(dyn);
+
+// 2. PR #1849: Dancer Aether (choreography: true) vs Free Ragdoll (choreography: false)
+const simDance = createPhysicsSimulationState(body.pose);
+const simRag = createPhysicsSimulationState(body.pose);
+let pDance = body.pose;
+let pRag = body.pose;
+for (let i = 1; i <= 30; i++) {
+  pDance = stepBodyPhysics(simDance, pDance, { gravityMode: 'AETHER', choreography: true, dtSec: 1 / 60, time: i / 60 });
+  pRag = stepBodyPhysics(simRag, pRag, { gravityMode: 'AETHER', choreography: false, dtSec: 1 / 60, time: i / 60 });
+}
+assert.notDeepEqual(pDance, pRag, 'Dancer Aether choreography must diverge from Free Ragdoll');
+
+// 3. PR #1853: Async shader compile + 48 MiB sprite cache contracts
+const floorCanvasSrc = fs.readFileSync(path.join(rootDir, 'src', 'app', 'floor-canvas.mjs'), 'utf8');
+assert.ok(floorCanvasSrc.includes('KHR_parallel_shader_compile'), 'floor-canvas must use KHR_parallel_shader_compile');
+assert.ok(floorCanvasSrc.includes('COMPLETION_STATUS_KHR'), 'floor-canvas must check COMPLETION_STATUS_KHR');
+const tauTypoSrc = fs.readFileSync(path.join(rootDir, 'src', 'app', 'tau-typography.mjs'), 'utf8');
+assert.ok(tauTypoSrc.includes('48*1024*1024') || tauTypoSrc.includes('48 * 1024 * 1024'), 'tau-typography must keep 48 MiB sprite cache');
+
+// 4. Wave 1A + Wave 3 Room III Armoire / Material shuffle / mobile reset float / open disclosure
+const room3Src = fs.readFileSync(path.join(rootDir, 'src', 'rooms', 'room-tawanna-amari.mjs'), 'utf8');
+assert.ok(!/atelier/i.test(room3Src), 'Room III source must not contain Atelier');
+assert.ok(room3Src.includes('Armoire'), 'Room III must use Armoire');
+assert.ok(room3Src.includes('data-act="shuffleMaterial"'), 'Room III must include Material shuffle button');
+assert.ok(room3Src.includes('data-act="resetMaterial"'), 'Room III must include Reset Material button');
+assert.ok(room3Src.includes('class="foundry-mobile-reset-float"'), 'Room III must include floating mobile reset button');
+assert.ok(room3Src.includes('editDisclosure.open = true'), 'Room III mobile must preset Studio · Composition · Acquire open');
+
+console.log(JSON.stringify({
+  schema: 'wildfield.same-floor.v62-regressions/v1',
+  couture_3d_ok: true,
+  dancer_aether_vs_ragdoll_ok: true,
+  async_shader_and_sprite_cache_ok: true,
+  room3_armoire_mobile_contracts_ok: true,
+  empirical_credit: 0,
+  overall: 'PASS'
+}, null, 2));

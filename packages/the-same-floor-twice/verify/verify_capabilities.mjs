@@ -91,5 +91,10 @@ const opJson = JSON.parse(execFileSync(process.execPath, [path.join(rootDir, 've
 assert.equal(opJson.overall, 'PASS');
 results.steps.push({ name: 'operahouse_independence_witness', pass: true, imported_modules: opJson.imported_modules });
 
+// 8. V6.2 regression coverage (PR #1849, #1853, Wave 1A, Wave 3)
+const regJson = JSON.parse(execFileSync(process.execPath, [path.join(rootDir, 'verify', 'test_v62_regressions.mjs')], { cwd: rootDir, encoding: 'utf8' }));
+assert.equal(regJson.overall, 'PASS');
+results.steps.push({ name: 'v62_regressions', pass: true });
+
 results.overall = 'PASS';
 console.log(JSON.stringify(results, null, 2));
