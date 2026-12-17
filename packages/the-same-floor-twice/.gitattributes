@@ -1,4 +1,5 @@
 * text=auto eol=lf
+antecedent/** -text
 *.woff2 binary
 *.zip binary
 *.png binary
