@@ -10,14 +10,14 @@
       "file": "index.html",
       "url": "/the-same-floor-twice",
       "bytes": 1967434,
-      "sha256": "85b1fcadeb9d6fd3b81d1d362f1e085d85629467fa5f4e3bcba5d587ab96ac3d"
+      "sha256": "600d8657e1ab67e42f45114885540ced641eccf86f43e078246515594bf163bf"
     },
     "companion_zip": {
       "file": "The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip",
       "url": "/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip",
-      "bytes": 1369421,
-      "sha256": "9e986e5dfd413edf587f87cd13d52bf55e2c03972167caf94cb37806f44b2939",
-      "entries": 148,
+      "bytes": 1378211,
+      "sha256": "6757909c606b30cc4c77bcba39d15708b2ec613a276f4d0d09dd989e4676d170",
+      "entries": 152,
       "media_type": "application/zip"
     }
   },
