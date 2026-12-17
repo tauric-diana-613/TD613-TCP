@@ -3,20 +3,20 @@
   "status": "CANDIDATE_UNPUBLISHED",
   "title": "The Same Floor Twice",
   "edition": "v6.1.0",
-  "source_edition_sha256": "a29473dd41c48f9edf1a60ff253912db20521a49c4b219a543d0ccdad77b48fc",
+  "source_edition_sha256": "3f9b4642e2f6379993ac36159b3687a7c61a90999ea90486b8c6039b93bc3417",
   "canonical_path": "/the-same-floor-twice",
   "artifacts": {
     "hosted_html": {
       "file": "index.html",
       "url": "/the-same-floor-twice",
-      "bytes": 1963801,
-      "sha256": "ff7a4693429beda4a8b1533ce76fa411fea6e522c48d609e0fcb287d84557e0f"
+      "bytes": 1967434,
+      "sha256": "16acd08ea3353c02476a9b89c30e507872db626c84d63b5f04797f96a01bf641"
     },
     "companion_zip": {
       "file": "The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip",
       "url": "/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip",
-      "bytes": 1366888,
-      "sha256": "25f077340a0abd618ca95982633b15989e10a4681f0b8a8403267ac832db83d7",
+      "bytes": 1368060,
+      "sha256": "9b613e42effe4f3ab36b682c2e1d9b06af0de6925d235e9780df292e2f05e7ae",
       "entries": 148,
       "media_type": "application/zip"
     }
