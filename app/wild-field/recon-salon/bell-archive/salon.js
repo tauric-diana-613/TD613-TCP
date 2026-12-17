@@ -195,8 +195,8 @@ let tensorOpts={recordClosure:0.85,testimonyOpen:0.8,behaviorDivergence:0.75}
 let p1DeEclipse='CLAIM05_POSITIVE',p1Gls='SQUARE_INVARIANT',p1Cache={key:'',pending:false,data:null,err:null}
 let p5Englert={visibilityV:0.68,distinguishabilityD:0.62},p5Cache={key:'',pending:false,data:null,err:null}
 let frictionCache={key:'',pending:false,data:null,err:null}
-let targetLlmId='gpt4o_o3',probeLlmMode='deterministic_local'
-let probeEndpoint='http://localhost:11434/v1/chat/completions',probeModelName='llama3.1:8b',probeApiKey=''
+let targetLlmId='openai_frontier',targetModelExact='',probeLlmMode='deterministic_local'
+let probeEndpoint='http://localhost:11434/v1/chat/completions',probeModelName='local-or-custom-model',probeApiKey=''
 let reconTargetText='',reconCache={key:'',pending:false,data:null,err:null},probeLiveReply='',probeLiveErr=''
 
 async function addSpecimenRaw(raw){
@@ -1074,6 +1074,7 @@ function renderHumanReconLens(){
       <div class="spread" style="margin-top:8px">
         <label>What LLM are you targeting? (Target Source Model)
           <select id="reconTargetLlm">${options(targetOpts,targetLlmId)}</select>
+          <input id="reconTargetExact" type="text" value="${h(targetModelExact)}" placeholder="Optional exact model ID (e.g. gpt-5.2, claude-4.5-opus, gemini-4)">
           <small style="text-transform:none;letter-spacing:0;color:var(--muted)">${h(selTarget.signatureNote)}</small>
         </label>
         <label>What LLM are you using as Recon Engine? (Probe LLM)
@@ -1137,6 +1138,7 @@ function renderHumanReconLens(){
 
 function wireHumanReconLens(){
   if($('#reconTargetLlm'))$('#reconTargetLlm').onchange=e=>{targetLlmId=e.target.value;draw('#reconTargetLlm')}
+  if($('#reconTargetExact'))$('#reconTargetExact').oninput=e=>{targetModelExact=e.target.value}
   if($('#reconProbeLlm'))$('#reconProbeLlm').onchange=e=>{probeLlmMode=e.target.value;draw('#reconProbeLlm')}
   if($('#reconEndpoint'))$('#reconEndpoint').oninput=e=>{probeEndpoint=e.target.value}
   if($('#reconModel'))$('#reconModel').oninput=e=>{probeModelName=e.target.value}

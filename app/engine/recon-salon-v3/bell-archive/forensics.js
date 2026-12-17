@@ -781,36 +781,36 @@ export function parseUniversalSpecimenImport(rawText, filename = 'specimen.txt')
 }
 
 export const TARGET_LLM_PROFILES = Object.freeze({
-  gpt4o_o3: {
-    id: 'gpt4o_o3',
-    label: 'GPT-4o / o3 (OpenAI)',
+  openai_frontier: {
+    id: 'openai_frontier',
+    label: 'OpenAI Family (GPT-5 / Reasoning Series)',
     sheenMarkers: ['here is a clear summary', 'in summary', 'key takeaways', 'notably', 'additionally', 'overall'],
     expectedSheenPrior: 0.42,
     causalPreservationRate: 0.68,
     formulaRenameRate: 0.72,
     signatureNote: 'High transitional polish and systematic variable renaming (a=b+b -> x=y+y); often preserves rare domain bigrams and causal order.',
   },
-  claude_35_4: {
-    id: 'claude_35_4',
-    label: 'Claude 3.5 / 4 (Anthropic)',
+  anthropic_claude: {
+    id: 'anthropic_claude',
+    label: 'Anthropic Family (Claude 4 / Opus / Sonnet)',
     sheenMarkers: ['to summarize', 'it is worth noting', 'importantly', 'specifically', 'in essence'],
     expectedSheenPrior: 0.34,
     causalPreservationRate: 0.76,
     formulaRenameRate: 0.55,
     signatureNote: 'Balanced hedging with strong technical noun retention; leaks human register when domain constraints are tight.',
   },
-  gemini_25_4: {
-    id: 'gemini_25_4',
-    label: 'Gemini 2.5 / 4 (Google)',
+  google_gemini: {
+    id: 'google_gemini',
+    label: 'Google Family (Gemini 4 / Flash / Pro)',
     sheenMarkers: ['based on the provided', 'summary of', 'key points', 'furthermore', 'consequently'],
     expectedSheenPrior: 0.38,
     causalPreservationRate: 0.64,
     formulaRenameRate: 0.62,
     signatureNote: 'Structured compression and synonym substitution; tends to flatten multi-hop human clauses into parallel bullets.',
   },
-  llama_open: {
-    id: 'llama_open',
-    label: 'Llama / Mistral / Qwen (Open-Weights)',
+  open_weights: {
+    id: 'open_weights',
+    label: 'Open-Weights (Llama 4 / Qwen / DeepSeek / Mistral)',
     sheenMarkers: ['here is the', 'sure,', 'below is', 'as requested'],
     expectedSheenPrior: 0.25,
     causalPreservationRate: 0.81,
@@ -819,7 +819,7 @@ export const TARGET_LLM_PROFILES = Object.freeze({
   },
   unknown_mixed: {
     id: 'unknown_mixed',
-    label: 'Unknown / Mixed AI',
+    label: 'Unknown / Mixed AI / Custom Model',
     sheenMarkers: ['in summary', 'here is', 'key points', 'furthermore', 'overall'],
     expectedSheenPrior: 0.35,
     causalPreservationRate: 0.70,
