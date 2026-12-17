@@ -436,19 +436,20 @@ test('Unified Spine Cutover: Pre-Transform Lock (EHQ-06), Suture Tension (EHQ-03
  assert.equal(p2Salem.reciprocitySplit.regime,'DOBROWOLSKI_RECIPROCAL_LANE')
 
  // Human Reconnaissance & Target/Probe LLM Input Reconstructor
- assert.ok(TARGET_LLM_PROFILES.openai_frontier&&TARGET_LLM_PROFILES.anthropic_claude&&TARGET_LLM_PROFILES.google_gemini)
- assert.ok(PROBE_LLM_MODES.deterministic_local&&PROBE_LLM_MODES.external_relay&&PROBE_LLM_MODES.openai_compatible_byok)
- const wwwQ=buildWwwHumanSearchQueries(demo.specimens[3].text,'openai_frontier')
+ assert.ok(TARGET_LLM_PROFILES.openai_gpt6&&TARGET_LLM_PROFILES.anthropic_claude&&TARGET_LLM_PROFILES.google_gemini&&TARGET_LLM_PROFILES.xai_grok&&TARGET_LLM_PROFILES.open_weights)
+ assert.ok(PROBE_LLM_MODES.deterministic_local&&PROBE_LLM_MODES.external_relay&&PROBE_LLM_MODES.openai_compatible_byok&&PROBE_LLM_MODES.anthropic_byok&&PROBE_LLM_MODES.gemini_byok)
+ const wwwQ=buildWwwHumanSearchQueries(demo.specimens[3].text,'openai_gpt6')
  assert.ok(wwwQ.formulaSkeletons.length>=1&&wwwQ.queries.length>=1)
  const hr=await reconstructHumanTargetProfile({
   targetText:demo.specimens[3].text,
   baselineDocs:demo.specimens.filter(s=>!s.control),
   controlDocs:demo.specimens.filter(s=>s.control),
-  targetLlmId:'openai_frontier',
+  targetLlmId:'openai_gpt6',
+  targetModelExact:'gpt-6.3-astra',
   probeLlmMode:'external_relay',
-  probeModelName:'Claude 4',
+  probeModelName:'claude-opus-5.5',
  })
  assert.ok(hr.reconstructionVerdict.includes('HUMAN'))
  assert.ok(hr.baselineRankings.length>=1&&hr.baselineRankings[0].linkScore>0)
- assert.ok(hr.probePrompt.includes('OpenAI Family')&&hr.probePrompt.includes('Claude 4'))
+ assert.ok(hr.probePrompt.includes('gpt-6.3-astra')&&hr.probePrompt.includes('claude-opus-5.5'))
 })

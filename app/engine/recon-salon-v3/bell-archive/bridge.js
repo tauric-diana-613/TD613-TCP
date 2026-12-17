@@ -1741,6 +1741,7 @@ export async function reconstructHumanTargetProfile({
   baselineDocs = [],
   controlDocs = [],
   targetLlmId = 'unknown_mixed',
+  targetModelExact = '',
   probeLlmMode = 'deterministic_local',
   probeModelName = 'Built-In Deterministic Engine',
 } = {}) {
@@ -1759,7 +1760,7 @@ export async function reconstructHumanTargetProfile({
   const lower = cleanTarget.toLowerCase()
   const matchedSheenMarkers = targetProfile.sheenMarkers.filter((m) => lower.includes(m))
 
-  const nonCtrlBaselines = (baselineDocs || []).filter((b) => !b.control && String(b.text || '').trim())
+  const nonCtrlBaselines = (baselineDocs || []).filter((b) => !b.control && String(b.text || '').trim() && String(b.text || '').trim() !== cleanTarget)
   const baselineRankings = nonCtrlBaselines.map((b) => {
     const baseSigs = new Set(signatures(b.text).filter((s) => !ctrlSigs.has(s)))
     const sharedSigs = targetSigs.filter((s) => baseSigs.has(s))
@@ -1790,6 +1791,7 @@ export async function reconstructHumanTargetProfile({
   const probePrompt = buildHumanReconProbePrompt({
     targetText: cleanTarget,
     targetLlmId,
+    targetModelExact,
     probeModelName,
     rareAnchors: wwwSearch.rareAnchors,
     formulaSkeletons: wwwSearch.formulaSkeletons,
@@ -1797,7 +1799,7 @@ export async function reconstructHumanTargetProfile({
   })
 
   let reconstructionVerdict = 'SYNTHETIC_OR_INSUFFICIENT_HUMAN_SIGNAL'
-  if (targetLlmId === 'direct_human' || substrate.classification === 'user-authored-likely') {
+  if (targetLlmId === 'direct_human' || substrate?.state === 'user-authored-likely') {
     reconstructionVerdict = topMatch && topMatch.linkScore >= 0.35
       ? 'DIRECT_HUMAN_ORIGIN_LINKED'
       : 'UNMEDIATED_HUMAN_SIGNAL_DETECTED'

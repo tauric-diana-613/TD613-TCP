@@ -20,6 +20,7 @@ export function createTextDuel(api) {
 
   let hostAlias = 'Analyst_A'
   let hostPlatform = 'Claude (Anthropic)'
+  let hostModelExact = ''
   let modeId = 'MASKED_DISPATCH'
   let roundTitle = ''
   let secretText = ''
@@ -33,6 +34,7 @@ export function createTextDuel(api) {
   let inspected = null // { valid, errors, challengeBundle, mode, maskedClue }
   let chalAlias = 'Analyst_B'
   let chalPlatform = 'Gemini (Google)'
+  let chalModelExact = ''
   let chalGuessText = ''
   let chalAbstentions = ''
   let chalReasoning = ''
@@ -65,15 +67,22 @@ export function createTextDuel(api) {
   }
 
   function renderHtml() {
+    const effectiveHostPlat = hostModelExact.trim() ? `${hostPlatform} [${hostModelExact.trim()}]` : hostPlatform
     const leakage = secretText.trim() && maskedClue.trim()
       ? measureClueLeakage(secretText, maskedClue, keyFactsText.split(/[,\n]+/).map((s) => s.trim()).filter(Boolean))
       : null
     const maskPrompt = secretText.trim()
-      ? buildMaskingPrompt({ modeId, secretText, roundTitle, hostPlatform })
+      ? buildMaskingPrompt({ modeId, secretText, roundTitle, hostPlatform: effectiveHostPlat })
       : ''
 
-    return `<div class="audit-card">
-      <p><b>Text &amp; LLM Reconstruction Duel:</b> Seal a real prose passage, hidden rule, or causal web into an ECDSA P-256 signed <code>RECON-CHALLENGE-v1</code> token. Test whether a partner — or an external LLM (Claude, Gemini, ChatGPT, Ollama) — can reconstruct concealed source inputs beyond surface clue echoes, with strict <b>zero-echo-credit</b> scoring and direct Case Desk AACP integration.</p>
+    return `<datalist id="tdDuelModels">
+      <option value="gpt-6.3-astra"></option><option value="gpt-6.3-sol"></option><option value="gpt-6.3-luna"></option>
+      <option value="claude-opus-5.5"></option><option value="claude-sonnet-5.5"></option><option value="claude-fable-5.2"></option><option value="claude-mythos-5.2"></option>
+      <option value="gemini-4-neon"></option><option value="gemini-4-carbon"></option><option value="gemini-titanium"></option><option value="gemini-3-flash"></option>
+      <option value="grok-4.7"></option><option value="deepseek-v4.1-flash-1214"></option><option value="qwen4-max"></option><option value="qwen4-35b-a3b"></option><option value="llama-4-maverick"></option>
+    </datalist>
+    <div class="audit-card">
+      <p><b>Text &amp; LLM Reconstruction Duel:</b> Seal a real prose passage, hidden rule, or causal web into an ECDSA P-256 signed <code>RECON-CHALLENGE-v1</code> token. Test whether a partner — or an external LLM (GPT-6, Claude 5.5/Fable, Gemini 4/3, Grok 4, DeepSeek, Qwen4, Llama 4, Ollama, or any custom model) — can reconstruct concealed source inputs beyond surface clue echoes, with strict <b>zero-echo-credit</b> scoring and direct Case Desk AACP integration.</p>
       <div class="row">
         ${PRACTICE_FIXTURES.map((f, i) => `<button class="mini-btn" data-td-fix="${h(f.id)}">Practice ${i + 1}: ${h(f.roundTitle)}</button>`).join('')}
       </div>
@@ -86,7 +95,8 @@ export function createTextDuel(api) {
         <div class="row">
           <label>Mode<select id="tdMode">${options(SALON_GAME_MODES.map((m) => [m.id, m.title]), modeId)}</select></label>
           <label>Host Alias<input id="tdHost" value="${h(hostAlias)}" maxlength="40"></label>
-          <label>Masking Model<select id="tdHostPlat">${options(PLATFORM_OPTIONS.map((p) => [p, p]), hostPlatform)}</select></label>
+          <label>Masking Vendor<select id="tdHostPlat">${options(PLATFORM_OPTIONS.map((p) => [p, p]), hostPlatform)}</select></label>
+          <label>Exact Model ID (Optional)<input id="tdHostModel" list="tdDuelModels" value="${h(hostModelExact)}" placeholder="e.g. gpt-6.3-astra, claude-opus-5.5, gemini-4-neon"></label>
         </div>
         <label>Round Title<input id="tdTitle" value="${h(roundTitle)}" placeholder="e.g. Night Relay Outage Memo"></label>
         <label>Concealed Secret Passage (never leaves browser until Reveal)<textarea id="tdSecret" rows="4" placeholder="Paste the concealed source facts, rule, or prompt to protect...">${h(secretText)}</textarea></label>
@@ -133,7 +143,8 @@ export function createTextDuel(api) {
           <blockquote>${h(inspected.maskedClue)}</blockquote>
           <div class="row">
             <label>Challenger Alias<input id="tdChalAlias" value="${h(chalAlias)}" maxlength="40"></label>
-            <label>Reconstructing AI / Method<select id="tdChalPlat">${options(PLATFORM_OPTIONS.map((p) => [p, p]), chalPlatform)}</select></label>
+            <label>Reconstructing AI Vendor<select id="tdChalPlat">${options(PLATFORM_OPTIONS.map((p) => [p, p]), chalPlatform)}</select></label>
+            <label>Exact Model ID (Optional)<input id="tdChalModel" list="tdDuelModels" value="${h(chalModelExact)}" placeholder="e.g. gpt-6.3-astra, claude-opus-5.5, gemini-4-neon"></label>
           </div>
           <div class="row"><button id="tdCopyChalPrompt" class="mini-btn">Copy Blind Prompt for External LLM</button></div>
           <label>Blind Reconstruction (deduced hidden facts beyond clue words)<textarea id="tdGuess" rows="4" placeholder="Paste your own or your LLM's deduced hidden facts...">${h(chalGuessText)}</textarea></label>
@@ -184,6 +195,7 @@ export function createTextDuel(api) {
       if ($('#tdMode')) modeId = $('#tdMode').value
       if ($('#tdHost')) hostAlias = $('#tdHost').value
       if ($('#tdHostPlat')) hostPlatform = $('#tdHostPlat').value
+      if ($('#tdHostModel')) hostModelExact = $('#tdHostModel').value
       if ($('#tdTitle')) roundTitle = $('#tdTitle').value
       if ($('#tdSecret')) secretText = $('#tdSecret').value
       if ($('#tdFacts')) keyFactsText = $('#tdFacts').value
@@ -194,6 +206,7 @@ export function createTextDuel(api) {
       if ($('#tdInChal')) chalCodeInput = $('#tdInChal').value
       if ($('#tdChalAlias')) chalAlias = $('#tdChalAlias').value
       if ($('#tdChalPlat')) chalPlatform = $('#tdChalPlat').value
+      if ($('#tdChalModel')) chalModelExact = $('#tdChalModel').value
       if ($('#tdGuess')) chalGuessText = $('#tdGuess').value
       if ($('#tdAbstain')) chalAbstentions = $('#tdAbstain').value
       if ($('#tdReason')) chalReasoning = $('#tdReason').value
@@ -217,7 +230,8 @@ export function createTextDuel(api) {
 
     on('#tdCopyMaskPrompt', async () => {
       syncHost()
-      await navigator.clipboard.writeText(buildMaskingPrompt({ modeId, secretText, roundTitle, hostPlatform }))
+      const effHost = hostModelExact.trim() ? `${hostPlatform} [${hostModelExact.trim()}]` : hostPlatform
+      await navigator.clipboard.writeText(buildMaskingPrompt({ modeId, secretText, roundTitle, hostPlatform: effHost }))
       notice('Copied LLM Masking Prompt to clipboard')
     })
 
@@ -228,9 +242,10 @@ export function createTextDuel(api) {
 
     on('#tdSeal', async () => {
       syncHost()
+      const effHost = hostModelExact.trim() ? `${hostPlatform} [${hostModelExact.trim()}]` : hostPlatform
       sealed = await sealPlayableChallenge({
         hostAlias: hostAlias || 'Analyst_A',
-        hostPlatform,
+        hostPlatform: effHost,
         modeId,
         roundTitle: roundTitle || 'Recon Text Duel',
         secretText,
@@ -263,16 +278,18 @@ export function createTextDuel(api) {
 
     on('#tdCopyChalPrompt', async () => {
       syncChal()
-      await navigator.clipboard.writeText(buildChallengerPrompt({ challengeCard: inspected.challengeBundle, challengerPlatform: chalPlatform }))
+      const effChal = chalModelExact.trim() ? `${chalPlatform} [${chalModelExact.trim()}]` : chalPlatform
+      await navigator.clipboard.writeText(buildChallengerPrompt({ challengeCard: inspected.challengeBundle, challengerPlatform: effChal }))
       notice('Copied Blind Challenger Prompt to clipboard')
     })
 
     on('#tdLockGuess', async () => {
       syncChal()
+      const effChal = chalModelExact.trim() ? `${chalPlatform} [${chalModelExact.trim()}]` : chalPlatform
       lockedGuess = await lockChallengerGuess({
         challengeInput: chalCodeInput,
         challengerAlias: chalAlias || 'Analyst_B',
-        challengerPlatform: chalPlatform,
+        challengerPlatform: effChal,
         guessText: chalGuessText,
         abstentionsText: chalAbstentions,
         reasoningText: chalReasoning,

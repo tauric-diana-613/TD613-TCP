@@ -470,8 +470,8 @@
       "repo_path": "app/wild-field/recon-salon/bell-archive/field.css",
       "served_path": "/wild-field/recon-salon/bell-archive/field.css",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 20619,
-      "sha256": "def2656c027135a459ef6c62cfd6baee2b76acb9bc6342dc710438769c9664d6",
+      "bytes": 20707,
+      "sha256": "0527b78d9d830570b97ac32e686603528dbe988f18b2406d7a8b2a18ab80e0dd",
       "presentation_version": "recon-salon-v3/v3.0.0"
     },
     {
@@ -486,8 +486,8 @@
       "repo_path": "app/wild-field/recon-salon/bell-archive/salon.js",
       "served_path": "/wild-field/recon-salon/bell-archive/salon.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 128779,
-      "sha256": "ead9626f5a21be837dd9b23c148ffbde0a347aa295e070cd14d21d740954fd5c",
+      "bytes": 130874,
+      "sha256": "037295f8c0bba80d58d3c8238eb39013448f6e72eab6be0128d1727aa99c754f",
       "presentation_version": "recon-salon-v3/v3.0.0"
     },
     {
@@ -614,8 +614,8 @@
       "repo_path": "app/engine/recon-salon-v3/bell-archive/bridge.js",
       "served_path": "/engine/recon-salon-v3/bell-archive/bridge.js",
       "classification": "RECON_SALON_V3_ENGINE",
-      "bytes": 78612,
-      "sha256": "34694b118129f9a798b831b192c4250417b66950b88587520589c12b4764846f",
+      "bytes": 78698,
+      "sha256": "ff1cdd8b0982cf8614b0b3e1f25e46388fe40c5da8ed06d067a689dcd2a7b233",
       "apparatus_version": "3.0.0-wild-field"
     },
     {
@@ -623,16 +623,16 @@
       "served_path": "/engine/recon-salon-v3/bell-archive/forensics.js",
       "classification": "V3_ENGINE_MODULE",
       "source_commit": "working-tree-unmerged",
-      "bytes": 44049,
-      "sha256": "dbf5b7df1c84731f7a7416f401a374e9888c9a8d93cebf025e666cbd183d0688"
+      "bytes": 46438,
+      "sha256": "ffb735167916979061a02d0341457a52a812128aca939d251010e5698d976e15"
     },
     {
       "repo_path": "app/wild-field/recon-salon/bell-archive/text-duel.js",
       "served_path": "/wild-field/recon-salon/bell-archive/text-duel.js",
       "classification": "PRESENTATION_ONLY_UNMERGED_LAYER",
       "source_commit": "working-tree-unmerged",
-      "bytes": 17173,
-      "sha256": "1e0300c0fa03859df95068ffbb134249bd8b313011bcbee1eece491e8d43a1c7"
+      "bytes": 19097,
+      "sha256": "faf49093f62019381c7b4e5e3c47e30aff38d5ba35fd6a626b25fc01c71e45e6"
     }
   ],
   "presentation_transformation_note": "Passed through The Same Floor Twice computational rendering vocabulary (WebGL2 optical field, articulated Latifa 3D choreography driven live by runLatifaInquiryReserveSuite and Ψ(X), offline OFL-1.1 fonts, 3 bespoke Recon Salon registers, and Rest freeze semantics) with zero mutation to frozen scientific apparatus 9d88e3c4."

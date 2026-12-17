@@ -200,6 +200,7 @@ td.num{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:now
 .kpi small{font-size:10px;color:var(--muted)}
 .kpi strong{font:600 clamp(14px,1.25vw,18px)/1.15 var(--mono);color:var(--ink);overflow-wrap:break-word}
 .nowrap-first td:first-child,.nowrap-first th:first-child{white-space:nowrap}
+.nowrap-meta td:not(:first-child),.nowrap-meta th:not(:first-child){white-space:nowrap}
 .kpi.is-warn strong{color:var(--red)}
 .kpi.is-ok strong{color:var(--mint)}
 .share-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:10px 0}

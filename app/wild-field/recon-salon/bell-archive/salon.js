@@ -195,8 +195,8 @@ let tensorOpts={recordClosure:0.85,testimonyOpen:0.8,behaviorDivergence:0.75}
 let p1DeEclipse='CLAIM05_POSITIVE',p1Gls='SQUARE_INVARIANT',p1Cache={key:'',pending:false,data:null,err:null}
 let p5Englert={visibilityV:0.68,distinguishabilityD:0.62},p5Cache={key:'',pending:false,data:null,err:null}
 let frictionCache={key:'',pending:false,data:null,err:null}
-let targetLlmId='openai_frontier',targetModelExact='',probeLlmMode='deterministic_local'
-let probeEndpoint='http://localhost:11434/v1/chat/completions',probeModelName='local-or-custom-model',probeApiKey=''
+let targetLlmId='openai_gpt6',targetModelExact='',probeLlmMode='deterministic_local'
+let probeEndpoint='https://api.openai.com/v1/chat/completions',probeModelName='gpt-6.3-astra',probeApiKey=''
 let reconTargetText='',reconCache={key:'',pending:false,data:null,err:null},probeLiveReply='',probeLiveErr=''
 
 async function addSpecimenRaw(raw){
@@ -307,10 +307,12 @@ async function ingestFiles(fileList){
 }
 
 function hydrateAsync(cache,key,fn,shouldRedraw){
-  if(cache.key===key||cache.pending)return
-  cache.pending=true;cache.key=key
+  if(cache.key===key&&!cache.dirty)return
+  if(cache.pending){cache.dirty=true;cache.latestFn=fn;cache.latestKey=key;return}
+  cache.pending=true;cache.dirty=false;cache.key=key
   Promise.resolve().then(fn).then(data=>{
     cache.pending=false;cache.data=data;cache.err=null
+    if(cache.dirty){const nFn=cache.latestFn,nKey=cache.latestKey;cache.dirty=false;hydrateAsync(cache,nKey,nFn,shouldRedraw);return}
     if(shouldRedraw())draw()
   }).catch(err=>{
     cache.pending=false;cache.data=null;cache.err=err?.message||String(err)
@@ -1043,13 +1045,14 @@ function renderHumanReconLens(){
   const nonCtrl=docs.filter(d=>!d.control)
   const ctrls=docs.filter(d=>d.control)
   const activeTarget=reconTargetText.trim()||(docs[selectedDocIdx]??docs[0])?.text||''
-  const rKey=[targetLlmId,probeLlmMode,probeModelName,activeTarget.slice(0,80),nonCtrl.map(d=>d.digest).join(',')].join('|')
+  const rKey=[targetLlmId,targetModelExact,probeLlmMode,probeModelName,activeTarget.slice(0,80),nonCtrl.map(d=>d.digest).join(',')].join('|')
   if(activeTarget){
     hydrateAsync(reconCache,rKey,()=>reconstructHumanTargetProfile({
       targetText:activeTarget,
       baselineDocs:nonCtrl,
       controlDocs:ctrls,
       targetLlmId,
+      targetModelExact,
       probeLlmMode,
       probeModelName:probeLlmMode==='deterministic_local'?'Built-In Deterministic Engine':probeModelName,
     }),()=>page==='desk'&&deskTab==='recon')
@@ -1059,6 +1062,8 @@ function renderHumanReconLens(){
   const probeOpts=Object.values(PROBE_LLM_MODES).map(p=>[p.id,p.label])
   const selTarget=TARGET_LLM_PROFILES[targetLlmId]||TARGET_LLM_PROFILES.unknown_mixed
   const selProbe=PROBE_LLM_MODES[probeLlmMode]||PROBE_LLM_MODES.deterministic_local
+  const allCatalogModels=[...new Set(Object.values(TARGET_LLM_PROFILES).flatMap(p=>p.models||[]).filter(Boolean))]
+  const targetPresetList=(selTarget.models&&selTarget.models.length?selTarget.models:allCatalogModels)
 
   return `<small>Lens 1 · Human Authorship Detection, LLM Input Reconstruction &amp; Open-Web Search Targeting</small>
     <div class="row between">
@@ -1070,11 +1075,13 @@ function renderHumanReconLens(){
     </div>
 
     <div class="audit-card">
-      <div class="row between"><strong>Target &amp; Probe LLM Supply Configuration</strong><span class="risk-pill low">${h(selProbe.requiresNetwork?'NETWORK BYOK / LOCALHOST':'ZERO-TELEMETRY LOCAL')}</span></div>
+      <div class="row between"><strong>Target &amp; Probe LLM Supply Configuration</strong><span class="risk-pill low">${h(selProbe.requiresNetwork?'DIRECT API / LOCALHOST':'ZERO-TELEMETRY LOCAL')}</span></div>
+      <datalist id="td613TargetModels">${targetPresetList.map(m=>`<option value="${h(m)}"></option>`).join('')}</datalist>
+      <datalist id="td613ProbeModels">${allCatalogModels.map(m=>`<option value="${h(m)}"></option>`).join('')}</datalist>
       <div class="spread" style="margin-top:8px">
         <label>What LLM are you targeting? (Target Source Model)
           <select id="reconTargetLlm">${options(targetOpts,targetLlmId)}</select>
-          <input id="reconTargetExact" type="text" value="${h(targetModelExact)}" placeholder="Optional exact model ID (e.g. gpt-5.2, claude-4.5-opus, gemini-4)">
+          <input id="reconTargetExact" type="text" list="td613TargetModels" value="${h(targetModelExact)}" placeholder="Exact model ID (e.g. gpt-6.3-astra, claude-opus-5.5, gemini-4-neon, grok-4.7, deepseek-v4.1-flash-1214)">
           <small style="text-transform:none;letter-spacing:0;color:var(--muted)">${h(selTarget.signatureNote)}</small>
         </label>
         <label>What LLM are you using as Recon Engine? (Probe LLM)
@@ -1082,12 +1089,12 @@ function renderHumanReconLens(){
           <small style="text-transform:none;letter-spacing:0;color:var(--muted)">${h(selProbe.description)}</small>
         </label>
       </div>
-      ${probeLlmMode==='openai_compatible_byok'?`<div class="row" style="margin-top:8px">
-        <label style="flex:2 1 220px">Endpoint URL (Ollama / OpenAI-compatible)<input id="reconEndpoint" type="url" value="${h(probeEndpoint)}"></label>
-        <label style="flex:1 1 150px">Probe Model Name<input id="reconModel" type="text" value="${h(probeModelName)}"></label>
-        <label style="flex:1 1 150px">API Key (RAM-only, optional for Ollama)<input id="reconApiKey" type="password" value="${h(probeApiKey)}" placeholder="sk-..."></label>
+      ${selProbe.requiresNetwork?`<div class="row" style="margin-top:8px">
+        <label style="flex:2 1 220px">${probeLlmMode==='gemini_byok'?'Gemini API Base URL':'Endpoint URL (OpenAI / Anthropic / Grok / DeepSeek / Ollama)'}<input id="reconEndpoint" type="url" value="${h(probeEndpoint)}"></label>
+        <label style="flex:1 1 180px">Probe Model ID (any standard/frontier)<input id="reconModel" type="text" list="td613ProbeModels" value="${h(probeModelName)}"></label>
+        <label style="flex:1 1 150px">API Key (RAM-only, optional for local Ollama)<input id="reconApiKey" type="password" value="${h(probeApiKey)}" placeholder="API key..."></label>
       </div>`:probeLlmMode==='external_relay'?`<div class="row" style="margin-top:8px">
-        <label style="flex:1 1 240px">External Probe Model Name (for prompt header)<input id="reconModel" type="text" value="${h(probeModelName)}" placeholder="Claude 4 / Gemini 2.5 / GPT-4o / Ollama"></label>
+        <label style="flex:1 1 260px">External Probe Model Name (any model — autocomplete or type custom)<input id="reconModel" type="text" list="td613ProbeModels" value="${h(probeModelName)}" placeholder="gpt-6.3-astra / claude-opus-5.5 / gemini-4-neon / grok-4.7 / qwen4-35b-a3b"></label>
       </div>`:''}
     </div>
 
@@ -1096,9 +1103,10 @@ function renderHumanReconLens(){
     </label>
 
     ${!activeTarget?'<div class="audit-card"><p>Load the <b>Whistleblower + LLM Leak Case</b> on the left (1 click) or paste any suspect public post / AI-rewritten output above to detect human origin, reconstruct the latent human input, and generate targeted WWW search queries.</p></div>':
+    reconCache.err?`<div class="audit-card is-warn"><p class="bad">${h(reconCache.err)}</p></div>`:
     !rc?'<p>Running Human Reconnaissance &amp; LLM Input Reconstruction…</p>':`
     <div class="kpi-strip">
-      <div class="kpi ${rc.reconstructionVerdict.includes('LINKED')||rc.reconstructionVerdict.includes('HUMAN')?'is-ok':''}"><small>Human Detection</small><strong>${h(rc.substrate.classification.toUpperCase())}</strong></div>
+      <div class="kpi ${rc.reconstructionVerdict.includes('LINKED')||rc.reconstructionVerdict.includes('HUMAN')?'is-ok':''}"><small>Human Detection</small><strong>${h((rc.substrate?.state||'unknown').toUpperCase())}</strong></div>
       <div class="kpi"><small>Target LLM Prior</small><strong>${h(rc.targetProfile.label.split(' ')[0])}</strong></div>
       <div class="kpi ${rc.jRel>=0.25?'is-ok':''}"><small>Causal Kept (J_rel)</small><strong>${rc.jRel}</strong></div>
       <div class="kpi ${rc.sutureTension>0.35?'is-warn':'is-ok'}"><small>Laundering (χ−J)</small><strong>${rc.sutureTension}</strong></div>
@@ -1117,20 +1125,20 @@ function renderHumanReconLens(){
         <div class="row between"><strong>Targeted WWW Search Queries (Open-Web Human Hunt)</strong><button id="copyWwwQueries" class="mini-btn">Copy Queries</button></div>
         ${rc.wwwQueries.length?rc.wwwQueries.map(q=>`<div style="border-top:1px solid var(--hair);padding-top:8px"><small>${h(q.purpose)}</small><br><code>${h(q.query)}</code></div>`).join(''):'<p>Add more domain context to synthesize boolean WWW search queries.</p>'}
       </section>
-      <section class="audit-card" style="margin:0">
+      <section class="audit-card nowrap-meta" style="margin:0">
         <strong>Human Origin Linkage (${rc.baselineRankings.length} Locker Baselines)</strong>
-        ${rc.baselineRankings.length?table(['Human Baseline','Scope','Link Score','Causal J_rel','Formulas'],rc.baselineRankings.map(r=>[r.title,r.scope,r.linkScore,r.jRel,r.sharedFormulaCount])):'<p>Add known human writings or prompts to the left Locker to rank human-author linkage.</p>'}
+        ${rc.baselineRankings.length?table(['Human Baseline','Scope','Link','Rel · Fmla'],rc.baselineRankings.map(r=>[r.title,r.scope,r.linkScore,`${r.jRel} · ${r.sharedFormulaCount}`])):'<p>Add known human writings or prompts to the left Locker to rank human-author linkage.</p>'}
       </section>
     </div>
 
     <div class="audit-card" style="margin-top:14px">
       <div class="row between">
         <strong>Probe LLM Execution (${h(rc.probeMode.label)})</strong>
-        ${probeLlmMode==='external_relay'?'<button id="copyProbePrompt" class="primary mini-btn">Copy Probe LLM Prompt</button>':probeLlmMode==='openai_compatible_byok'?'<button id="runProbeByok" class="primary mini-btn">Run Live Probe LLM Reconstruction</button>':''}
+        ${probeLlmMode==='external_relay'?'<button id="copyProbePrompt" class="primary mini-btn">Copy Probe LLM Prompt</button>':rc.probeMode.requiresNetwork?'<button id="runProbeByok" class="primary mini-btn">Run Live Probe LLM Reconstruction</button>':''}
       </div>
       ${probeLlmMode==='deterministic_local'?`<p><b>Local Reconstruction Summary:</b> Target text carries <code>${rc.formulaSkeletons.length}</code> variable-invariant formula(s), <code>${rc.causalEdges.length}</code> causal relation(s), and <code>${rc.rareAnchors.length}</code> rare anchor(s) under <b>${h(rc.targetProfile.label)}</b> prior. Top linked human baseline: <b>${h(rc.baselineRankings[0]?.title||'None loaded')}</b> (${rc.baselineRankings[0]?.linkScore??0}).</p>`
       :probeLlmMode==='external_relay'?`<textarea id="probePromptBox" rows="7" readonly>${h(rc.probePrompt)}</textarea>`
-      :`<details open><summary>Target-Calibrated Prompt Sent to ${h(probeModelName)}</summary><pre>${h(rc.probePrompt)}</pre></details>
+      :`<details open><summary>Target-Calibrated Prompt Prepared for ${h(probeModelName)}</summary><pre>${h(rc.probePrompt)}</pre></details>
       ${probeLiveErr?`<p class="bad">${h(probeLiveErr)}</p>`:''}
       ${probeLiveReply?`<div class="audit-card"><strong>Probe LLM Reconstruction Output (${h(probeModelName)}):</strong><pre>${h(probeLiveReply)}</pre></div>`:''}`}
     </div>`}`
@@ -1138,8 +1146,13 @@ function renderHumanReconLens(){
 
 function wireHumanReconLens(){
   if($('#reconTargetLlm'))$('#reconTargetLlm').onchange=e=>{targetLlmId=e.target.value;draw('#reconTargetLlm')}
-  if($('#reconTargetExact'))$('#reconTargetExact').oninput=e=>{targetModelExact=e.target.value}
-  if($('#reconProbeLlm'))$('#reconProbeLlm').onchange=e=>{probeLlmMode=e.target.value;draw('#reconProbeLlm')}
+  if($('#reconTargetExact'))$('#reconTargetExact').oninput=e=>{targetModelExact=e.target.value;draw('#reconTargetExact')}
+  if($('#reconProbeLlm'))$('#reconProbeLlm').onchange=e=>{
+    probeLlmMode=e.target.value
+    const pm=PROBE_LLM_MODES[probeLlmMode]
+    if(pm){if(pm.defaultEndpoint)probeEndpoint=pm.defaultEndpoint;if(pm.defaultModel)probeModelName=pm.defaultModel}
+    probeLiveReply='';probeLiveErr='';draw('#reconProbeLlm')
+  }
   if($('#reconEndpoint'))$('#reconEndpoint').oninput=e=>{probeEndpoint=e.target.value}
   if($('#reconModel'))$('#reconModel').oninput=e=>{probeModelName=e.target.value}
   if($('#reconApiKey'))$('#reconApiKey').oninput=e=>{probeApiKey=e.target.value}
@@ -1158,16 +1171,27 @@ function wireHumanReconLens(){
   on('#runProbeByok',async()=>{
     probeLiveErr='';probeLiveReply='Querying '+probeModelName+'…';draw()
     try{
-      const headers={'Content-Type':'application/json'}
-      if(probeApiKey.trim())headers.Authorization='Bearer '+probeApiKey.trim()
-      const res=await fetch(probeEndpoint,{
-        method:'POST',
-        headers,
-        body:JSON.stringify({model:probeModelName,messages:[{role:'user',content:reconCache.data?.probePrompt||''}],temperature:0.2}),
-      })
+      const promptText=reconCache.data?.probePrompt||''
+      let url=probeEndpoint.trim()
+      let headers={'Content-Type':'application/json'}
+      let body={}
+      if(probeLlmMode==='anthropic_byok'){
+        headers['x-api-key']=probeApiKey.trim()
+        headers['anthropic-version']='2023-06-01'
+        headers['anthropic-dangerous-direct-browser-access']='true'
+        body={model:probeModelName.trim(),max_tokens:1536,messages:[{role:'user',content:promptText}]}
+      }else if(probeLlmMode==='gemini_byok'){
+        url=`${url.replace(/\/+$/,'')}/models/${encodeURIComponent(probeModelName.trim())}:generateContent`
+        if(probeApiKey.trim())headers['x-goog-api-key']=probeApiKey.trim()
+        body={contents:[{parts:[{text:promptText}]}]}
+      }else{
+        if(probeApiKey.trim())headers.Authorization='Bearer '+probeApiKey.trim()
+        body={model:probeModelName.trim(),messages:[{role:'user',content:promptText}],temperature:0.2}
+      }
+      const res=await fetch(url,{method:'POST',headers,body:JSON.stringify(body)})
       if(!res.ok)throw new Error(`HTTP ${res.status} ${res.statusText}`)
       const data=await res.json()
-      probeLiveReply=data.choices?.[0]?.message?.content||data.response||JSON.stringify(data,null,2)
+      probeLiveReply=data.choices?.[0]?.message?.content||data.content?.[0]?.text||data.candidates?.[0]?.content?.parts?.map(p=>p.text).join('\n')||data.response||JSON.stringify(data,null,2)
       notice('Probe LLM reconstruction received')
     }catch(err){
       probeLiveReply=''
