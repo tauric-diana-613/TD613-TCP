@@ -1746,14 +1746,18 @@ input[type="range"]::-moz-range-thumb {
 .astrarium-rose-wrap .ast-side-button:focus-visible {outline:1px solid var(--gold);outline-offset:1px;}
 .astrarium-rose-wrap .ast-shuffle {position:absolute;right:calc(100% + 3px);top:50%;transform:translateY(-50%);isolation:isolate;}
 .astrarium-rose-wrap .ast-compact-zoom {position:absolute;left:calc(100% + 3px);top:50%;transform:translateY(-50%);display:grid;gap:1px;}
-.ast-shuffle .foundry-shuffle-glyph {width:17px;height:18px;}
-.ast-shuffle .foundry-shuffle-stratum {font-size:16px;line-height:18px;text-shadow:0 0 2px #fff,0 0 6px currentColor;}
-.ast-shuffle .foundry-shuffle-stratum:nth-child(1){color:#ff83d3;}
-.ast-shuffle .foundry-shuffle-stratum:nth-child(2){color:#ffe5a7;}
-.ast-shuffle .foundry-shuffle-stratum:nth-child(3){color:#a1fff1;}
-.ast-shuffle .foundry-shuffle-stratum:nth-child(4){color:#96b7ff;}
-.ast-shuffle:active .foundry-shuffle-glyph {transform:scaleY(.78) scaleX(1.12);}
-@media(prefers-reduced-motion:reduce){.ast-shuffle .foundry-shuffle-glyph{transition:none;}}
+.ast-shuffle .foundry-shuffle-glyph, .material-shuffle .foundry-shuffle-glyph {width:17px;height:18px;}
+.ast-shuffle .foundry-shuffle-stratum, .material-shuffle .foundry-shuffle-stratum {font-size:16px;line-height:18px;text-shadow:0 0 2px #fff,0 0 6px currentColor;}
+.ast-shuffle .foundry-shuffle-stratum:nth-child(1), .material-shuffle .foundry-shuffle-stratum:nth-child(1){color:#ff83d3;}
+.ast-shuffle .foundry-shuffle-stratum:nth-child(2), .material-shuffle .foundry-shuffle-stratum:nth-child(2){color:#ffe5a7;}
+.ast-shuffle .foundry-shuffle-stratum:nth-child(3), .material-shuffle .foundry-shuffle-stratum:nth-child(3){color:#a1fff1;}
+.ast-shuffle .foundry-shuffle-stratum:nth-child(4), .material-shuffle .foundry-shuffle-stratum:nth-child(4){color:#96b7ff;}
+.ast-shuffle:active .foundry-shuffle-glyph, .material-shuffle:active .foundry-shuffle-glyph {transform:scaleY(.78) scaleX(1.12);}
+@media(prefers-reduced-motion:reduce){.ast-shuffle .foundry-shuffle-glyph,.material-shuffle .foundry-shuffle-glyph{transition:none;}}
+.foundry-room .material-shuffle {position:relative;display:grid;place-items:center;box-sizing:border-box;width:26px;height:26px;padding:0;border:0;border-radius:3px;background:transparent;cursor:pointer;touch-action:manipulation;isolation:isolate;flex:0 0 auto;}
+.foundry-room .material-shuffle::before {content:"";position:absolute;inset:-6px;z-index:-1;pointer-events:none;opacity:calc(var(--jewel-glow,.62) * .65);background:radial-gradient(ellipse at center,hsl(var(--jewel-hue,174) 95% 65% / .42) 0%,transparent 70%);filter:blur(4px);}
+.foundry-room .material-shuffle:hover::before {opacity:.95;}
+.foundry-room .material-shuffle:focus-visible {outline:1px solid var(--gold);outline-offset:2px;}
 
 /* TSFT-56: visible recovery controls, compact three-column mobile dock. */
 @media(max-width:820px){
@@ -1882,10 +1886,13 @@ input[type="range"]::-moz-range-thumb {
     top:calc(var(--tsft-seal-end,var(--tsft-hud-end,148px)) + 8px);
   }
   .foundry-room .foundry-material-bank .foundry-group-controls {
-    display:flex;flex-wrap:nowrap;gap:2px;min-width:0;
+    display:flex;flex-wrap:wrap;gap:2px;min-width:0;align-items:center;
+  }
+  .foundry-room .foundry-material-bank {
+    flex-wrap:wrap;gap:6px 10px;
   }
   .foundry-room .foundry-material-bank .foundry-group-controls .pill {
-    min-width:0;flex:0 1 auto;padding:4px 3px;font-size:clamp(8px,2.55vw,10px);
+    min-width:0;flex:0 1 auto;padding:4px 5px;font-size:clamp(8px,2.55vw,10px);
   }
   .foundry-room .foundry-material-bank .foundry-group-controls .tsft-mobile-reset {
     display:inline-flex;align-items:center;justify-content:center;
@@ -1908,9 +1915,11 @@ input[type="range"]::-moz-range-thumb {
 .tau-native-scars .tau-scar-proxy { position:absolute; display:block; left:0; top:0; transition:none; pointer-events:none; will-change:transform; }
 .tau-native-scars[data-scar-regime="RETURNED"] .tau-scar-proxy[data-scar="1"]::after { height:2px; opacity:.95; box-shadow:0 0 8px var(--teal); }
 
-/* Room III Atelier Dressing Drawer (strict TSFT-51 surface tokens, zero 999px radius). */
+/* Room III Armoire Dressing Drawer (strict TSFT-51 surface tokens, zero 999px radius). */
 @media(min-width:821px){
-  .foundry-room .foundry-dock {grid-template-columns:max-content minmax(215px,max-content) minmax(145px,195px);}
+  .foundry-room .foundry-dock {grid-template-columns:max-content minmax(150px,max-content) minmax(175px,max-content);}
+  .foundry-room .foundry-edit-disclosure summary {white-space:nowrap;}
+  .foundry-room .foundry-armoire-group {flex:0 0 auto;border-left:1px solid var(--hairline);padding-left:10px;}
 }
 .foundry-room .foundry-wardrobe-drawer {left:auto;right:18px;bottom:100px;width:min(368px,calc(100vw - 36px));max-height:min(390px,calc(100vh - 220px));z-index:36;clip-path:none;border:1px solid var(--hairline);border-top:1px solid var(--gold);background:var(--surface-solid);box-shadow:0 12px 32px rgba(0,0,0,.55);display:grid;gap:10px;padding:12px 14px;}
 .foundry-room .foundry-wardrobe-drawer[hidden] {display:none;}

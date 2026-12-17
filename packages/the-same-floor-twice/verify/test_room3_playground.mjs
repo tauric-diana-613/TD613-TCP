@@ -187,6 +187,42 @@ try {
   const droppedStatus = await page.evaluate(() => window.__TSFT_ROOM3_HARNESS__.room.getRoomStatus());
   assert.equal(droppedStatus.foundryState.silverHold, false, 'Dropping repositioned figure must release Silver Hold');
 
+  // Verify TSFT-34 / V6.2 Armoire placement, Material shuffle, and Reset Material
+  const armoireLayout = await page.evaluate(() => {
+    const bank = document.querySelector('.foundry-material-bank');
+    const cuirass = bank.querySelector('[data-geom="cuirass"]').getBoundingClientRect();
+    const shuffle = bank.querySelector('[data-act="shuffleMaterial"]').getBoundingClientRect();
+    const dress = bank.querySelector('[data-act="toggleWardrobe"]').getBoundingClientRect();
+    const resetPose = document.querySelector('[data-act="resetPose"]').getBoundingClientRect();
+    const resetMat = document.querySelector('[data-act="resetMaterial"]').getBoundingClientRect();
+    const text = document.body.innerText;
+    return {
+      hasAtelierText: /atelier/i.test(text),
+      hasArmoireText: /armoire/i.test(bank.textContent),
+      shuffleBetweenCuirassAndDress: cuirass.right <= shuffle.left + 4 && shuffle.right <= dress.left + 4,
+      resetMaterialBelowResetPose: resetMat.top >= resetPose.bottom - 2
+    };
+  });
+  assert.equal(armoireLayout.hasAtelierText, false, 'Atelier must not appear anywhere in Room III');
+  assert.equal(armoireLayout.hasArmoireText, true, 'Armoire must appear inside Material bank');
+  assert.equal(armoireLayout.shuffleBetweenCuirassAndDress, true, 'Material shuffle must sit between Cuirass and Dress');
+  assert.equal(armoireLayout.resetMaterialBelowResetPose, true, 'Reset Material must sit below Reset Pose');
+
+  const beforeShuffle = await page.evaluate(() => window.__TSFT_ROOM3_HARNESS__.room.getRoomStatus().foundryState);
+  await page.click('[data-act="shuffleMaterial"]');
+  await page.waitForTimeout(120);
+  const afterShuffle = await page.evaluate(() => window.__TSFT_ROOM3_HARNESS__.room.getRoomStatus().foundryState);
+  assert.notEqual(afterShuffle.geomMode, beforeShuffle.geomMode, 'Material shuffle must switch material');
+  assert.notDeepEqual(afterShuffle.wardrobe, beforeShuffle.wardrobe, 'Material shuffle must randomize Armoire');
+
+  await page.click('[data-act="resetMaterial"]');
+  await page.waitForTimeout(120);
+  const afterResetMat = await page.evaluate(() => window.__TSFT_ROOM3_HARNESS__.room.getRoomStatus().foundryState);
+  assert.equal(afterResetMat.geomMode, 'swarm', 'Reset Material must restore 39-Swarm');
+  for (const k of ['bodice', 'skirt', 'sleeves', 'diadem', 'trails', 'floorRing']) {
+    assert.equal(afterResetMat.wardrobe[k], false, `Reset Material must clear ${k}`);
+  }
+
   // TSFT-34 Undo & Reset Pose check
   await page.click('[data-act="resetPose"]');
   await page.selectOption('[data-el="presetSelect"]', 'CONTRAPPOSTO');

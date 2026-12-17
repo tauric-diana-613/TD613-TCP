@@ -137,6 +137,7 @@ export function createFoundryRoom(controller) {
   // Distinct optical families and broad parameter contrasts; no new clock.
   const shuffleBags = new Map();
   let lastShuffleTime = -Infinity;
+  let lastMaterialShuffleTime = -Infinity;
   function drawDifferent(key, choices, previous) {
     let bag = shuffleBags.get(key) || [];
     if (!bag.length) {
@@ -175,21 +176,42 @@ export function createFoundryRoom(controller) {
     updateField({...fs,pose:currentPose(),optic,fieldMode,symmetryFold,gain,twist,dispersion,latticeCoupling});
     syncShuffleGlyph(controller.state.clock.snapshot());
   }
+  function shuffleMaterial() {
+    const fs = fstate();
+    const geomMode = drawDifferent('material', MATERIAL_MODES, fs.geomMode);
+    const curWardrobe = fs.wardrobe || DEFAULT_WARDROBE;
+    const keys = ['bodice', 'skirt', 'sleeves', 'diadem', 'trails', 'floorRing'];
+    const nextWardrobe = { ...curWardrobe };
+    let changed = false;
+    for (const k of keys) {
+      nextWardrobe[k] = Math.random() >= 0.5;
+      if (nextWardrobe[k] !== Boolean(curWardrobe[k])) changed = true;
+    }
+    if (!changed) {
+      const flipKey = keys[Math.floor(Math.random() * keys.length)];
+      nextWardrobe[flipKey] = !curWardrobe[flipKey];
+    }
+    lastMaterialShuffleTime = controller.state.clock.snapshot().domains.ambient;
+    updateField({ ...fs, pose: currentPose(), geomMode, wardrobe: nextWardrobe });
+    syncShuffleGlyph(controller.state.clock.snapshot());
+  }
   function syncShuffleGlyph(snap) {
-    if (!els.shuffleBtn) return;
     const t=snap.domains.ambient;
     const still=snap.ambient_frozen || controller.state.clock.reducedMotion;
     const radiance=computePhasonicInterference(t*.12,.86);
-    els.shuffleBtn.style.setProperty('--jewel-hue',String(still?174:(t*54+radiance.periodic_d3*33)%360));
-    els.shuffleBtn.style.setProperty('--jewel-glow',String(still?.62:.57+.19*radiance.quasiperiodic_phi));
-    const pull=still?0:Math.max(0,1-(t-lastShuffleTime)*3.1);
-    for (const [i,layer] of [...els.shuffleBtn.querySelectorAll('.foundry-shuffle-stratum')].entries()) {
-      const w=computePhasonicInterference(i*.19+t*.13,.86);
-      const dy=still?0:w.interference*1.45+(i-1.5)*pull*2.2;
-      const sx=still?1:1+w.quasiperiodic_phi*.10-pull*.17;
-      layer.style.transform=`translateY(${dy.toFixed(2)}px) scaleX(${sx.toFixed(3)})`;
-      layer.style.color=`hsl(${still?174:(t*76+i*78+w.periodic_d3*24)%360} 96% 80%)`;
-      layer.style.fontVariationSettings=`"wght" ${Math.round(650+w.quasiperiodic_phi*120)}`;
+    for (const [btn, lastTime] of [[els.shuffleBtn, lastShuffleTime], [els.materialShuffleBtn, lastMaterialShuffleTime]]) {
+      if (!btn) continue;
+      btn.style.setProperty('--jewel-hue',String(still?174:(t*54+radiance.periodic_d3*33)%360));
+      btn.style.setProperty('--jewel-glow',String(still?.62:.57+.19*radiance.quasiperiodic_phi));
+      const pull=still?0:Math.max(0,1-(t-lastTime)*3.1);
+      for (const [i,layer] of [...btn.querySelectorAll('.foundry-shuffle-stratum')].entries()) {
+        const w=computePhasonicInterference(i*.19+t*.13,.86);
+        const dy=still?0:w.interference*1.45+(i-1.5)*pull*2.2;
+        const sx=still?1:1+w.quasiperiodic_phi*.10-pull*.17;
+        layer.style.transform=`translateY(${dy.toFixed(2)}px) scaleX(${sx.toFixed(3)})`;
+        layer.style.color=`hsl(${still?174:(t*76+i*78+w.periodic_d3*24)%360} 96% 80%)`;
+        layer.style.fontVariationSettings=`"wght" ${Math.round(650+w.quasiperiodic_phi*120)}`;
+      }
     }
   }
 
@@ -732,17 +754,18 @@ export function createFoundryRoom(controller) {
         <section class="foundry-control-group" aria-label="Reset"><span class="foundry-group-title">Reset</span><div class="foundry-group-controls">
         <button type="button" class="pill" data-act="resetRoom" title="Reset full Room III playground">Reset Room</button>
         <button type="button" class="pill" data-act="resetPose" title="Reset manikin joints to neutral studio pose">Reset Pose</button>
+        <button type="button" class="pill" data-act="resetMaterial" title="Remove all dress and switch back to 39-Swarm bare">Reset Material</button>
         </div></section>
       </div>
 
-        <div class="foundry-control-bank foundry-material-bank"><section class="foundry-control-group foundry-materials" aria-label="Material"><span class="foundry-group-title">Material</span><div class="foundry-group-controls"><button type="button" class="pill" data-geom="swarm" aria-pressed="true">39-Swarm</button><button type="button" class="pill" data-geom="opaline" aria-pressed="false">Opaline</button><button type="button" class="pill" data-geom="mesh" aria-pressed="false">Mesh</button><button type="button" class="pill" data-geom="cuirass" aria-pressed="false">Cuirass</button><button type="button" class="pill tsft-mobile-reset" data-act="mobileResetRoom" aria-label="Reset everything in Room III" title="Reset full Room III playground">↺</button></div></section></div>
-        <div class="foundry-control-bank foundry-action-bank"><section class="foundry-control-group " aria-label="Studio"><span class="foundry-group-title">Studio</span><div class="foundry-group-controls"><label class="foundry-select-label">Optics<select class="foundry-inline-select" data-el="opticSelect" aria-label="Optical Caustic Mode"></select></label></div></section><section class="foundry-control-group " aria-label="Atelier"><span class="foundry-group-title">Atelier</span><div class="foundry-group-controls"><button type="button" class="pill" data-act="toggleWardrobe" aria-expanded="false" aria-controls="tsft-wardrobe-drawer">Dress ⌃</button></div></section></div>
+        <div class="foundry-control-bank foundry-material-bank"><section class="foundry-control-group foundry-materials" aria-label="Material"><span class="foundry-group-title">Material</span><div class="foundry-group-controls"><button type="button" class="pill" data-geom="swarm" aria-pressed="true">39-Swarm</button><button type="button" class="pill" data-geom="opaline" aria-pressed="false">Opaline</button><button type="button" class="pill" data-geom="mesh" aria-pressed="false">Mesh</button><button type="button" class="pill" data-geom="cuirass" aria-pressed="false">Cuirass</button><button type="button" class="material-shuffle" data-act="shuffleMaterial" aria-label="Shuffle Material and Armoire" title="Shuffle Material and Armoire"><span class="foundry-shuffle-glyph" aria-hidden="true"><span class="foundry-shuffle-stratum">𝌋‌</span><span class="foundry-shuffle-stratum">𝌋‌</span><span class="foundry-shuffle-stratum">𝌋‌</span><span class="foundry-shuffle-stratum">𝌋‌</span></span></button><button type="button" class="pill tsft-mobile-reset" data-act="mobileResetRoom" aria-label="Reset everything in Room III" title="Reset full Room III playground">↺</button></div></section><section class="foundry-control-group foundry-armoire-group" aria-label="Armoire"><span class="foundry-group-title">Armoire</span><div class="foundry-group-controls"><button type="button" class="pill" data-act="toggleWardrobe" aria-expanded="false" aria-controls="tsft-wardrobe-drawer">Dress ⌃</button></div></section></div>
+        <div class="foundry-control-bank foundry-action-bank"><section class="foundry-control-group " aria-label="Studio"><span class="foundry-group-title">Studio</span><div class="foundry-group-controls"><label class="foundry-select-label">Optics<select class="foundry-inline-select" data-el="opticSelect" aria-label="Optical Caustic Mode"></select></label></div></section></div>
         <details class="foundry-edit-disclosure"><summary>Studio · Composition · Acquire</summary><div class="foundry-control-bank foundry-edit-bank"><section class="foundry-control-group " aria-label="Symmetry"><span class="foundry-group-title">Symmetry</span><div class="foundry-group-controls"><button type="button" class="pill" data-fold="3" aria-pressed="false">3f</button><button type="button" class="pill" data-fold="5" aria-pressed="false">5f</button><button type="button" class="pill" data-fold="6" aria-pressed="false">6f</button><button type="button" class="pill" data-fold="10" aria-pressed="true">10f</button></div></section><section class="foundry-control-group" aria-label="Pose"><span class="foundry-group-title">Pose</span><div class="foundry-group-controls"><label class="foundry-select-label">Pose<select class="foundry-inline-select" data-el="presetSelect" aria-label="Pose Preset"></select></label></div></section><section class="foundry-control-group " aria-label="View"><span class="foundry-group-title">View</span><div class="foundry-group-controls"><button type="button" class="pill" data-cam="front" title="Front studio angle">Front</button><button type="button" class="pill" data-cam="threeQuarter" title="3/4 sculptural angle">3/4</button><button type="button" class="pill" data-cam="side" title="Profile view">Side</button></div></section><section class="foundry-control-group " aria-label="Composition"><span class="foundry-group-title">Composition</span><div class="foundry-group-controls"><button type="button" class="pill" data-act="harmonicRing" title="Plant harmonic ring of free stage resonators">Harmonic Ring</button><button type="button" class="pill" data-act="mirror" aria-pressed="false" title="Toggle bilateral limb mirroring">Mirror</button><button type="button" class="pill" data-act="clearNodes" title="Clear planted free stage emitters">Clear Nodes</button><button type="button" class="pill" data-act="undo" disabled title="Undo last Room III edit">Undo</button></div></section><section class="foundry-control-group " aria-label="Acquisition"><span class="foundry-group-title">Acquisition</span><div class="foundry-group-controls"><button type="button" class="pill" data-act="bookmarkCompare" title="Bookmark current σ for equivalence comparison">Compare</button><button type="button" class="pill pill-gold pill-preserve-case" data-act="acquireFloor" title="Acquire static Ψ(t=0) phason moment into Room I Floor σ">Acquire → Floor σ</button><button type="button" class="pill" data-act="toggleDrawer" aria-expanded="false">Instrument ⌃</button></div></section></div></details>
       </div>
 
       <div id="tsft-wardrobe-drawer" class="glass-drawer foundry-wardrobe-drawer" data-el="wardrobeDrawer" hidden>
         <div class="drawer-head">
-          <strong>Atelier · Dress the Vessel</strong>
+          <strong>Armoire · Dress the Vessel</strong>
           <button type="button" class="pill" data-act="closeWardrobe">Close ✕</button>
         </div>
         <div class="mono micro-sub" data-el="wardrobeCount"></div>
@@ -828,6 +851,7 @@ export function createFoundryRoom(controller) {
       coupleBtn: q('[data-act="toggleCouple"]'),
       geomBtns: Array.from(root.querySelectorAll('[data-geom]')),
       shuffleBtn: q('[data-act="shuffleBackground"]'),
+      materialShuffleBtn: q('[data-act="shuffleMaterial"]'),
       fieldBtns: Array.from(root.querySelectorAll('[data-field]')),
       foldBtns: Array.from(root.querySelectorAll('[data-fold]')),
       archiveOverlay: q('[data-el="archiveOverlay"]'),
@@ -1103,6 +1127,7 @@ export function createFoundryRoom(controller) {
     });
     // Controls wiring
     els.shuffleBtn.addEventListener('click', shuffleBackground);
+    els.materialShuffleBtn.addEventListener('click', shuffleMaterial);
     syncShuffleGlyph(controller.state.clock.snapshot());
     els.geomBtns.forEach((b) => b.addEventListener('click', () => {
       updateField({ ...fstate(), pose: currentPose(), geomMode: b.dataset.geom });
@@ -1134,6 +1159,24 @@ export function createFoundryRoom(controller) {
       if (fstate().silverHold) return;
       const next = applyPosePreset(fstate(), 'ANATOMICAL_NEUTRAL');
       updateField(next, { pushHistory: true, resyncPhysics: true });
+    });
+    q('[data-act="resetMaterial"]').addEventListener('click', () => {
+      const fs = fstate();
+      const curWardrobe = fs.wardrobe || DEFAULT_WARDROBE;
+      updateField({
+        ...fs,
+        pose: currentPose(),
+        geomMode: 'swarm',
+        wardrobe: {
+          ...curWardrobe,
+          bodice: false,
+          skirt: false,
+          sleeves: false,
+          diadem: false,
+          trails: false,
+          floorRing: false
+        }
+      }, { pushHistory: true });
     });
     const resetWholeRoom = () => {
       bookmarkedCompare = null;

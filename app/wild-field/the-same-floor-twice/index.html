@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; worker-src blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none';">
 <script id="td613-sitewide-reset-preflight" src="/site-epoch-preflight.js?v=20260927-v1"></script>
 <meta name="tsft-edition" content="v6.1.0">
-<meta name="tsft-source-sha256" content="a29473dd41c48f9edf1a60ff253912db20521a49c4b219a543d0ccdad77b48fc">
+<meta name="tsft-source-sha256" content="3f9b4642e2f6379993ac36159b3687a7c61a90999ea90486b8c6039b93bc3417">
 <meta name="tsft-distribution-mode" content="hosted">
 <title>the same floor twice</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSLwnYyLIj4KICA8dGl0bGU+8J2MiyDigJQgVEQ2MTM8L3RpdGxlPgogIDxyZWN0IHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgcng9IjEwIiBmaWxsPSIjMTExNDFiIi8+CiAgPHBhdGggZmlsbD0iI2Y1ZTViYyIgZD0iTTEwIDEwaDQ0djdIMTB6TTEwIDIzaDQ0djdIMTB6TTEwIDM2aDE4djdIMTB6TTM2IDM2aDE4djdIMzZ6TTEwIDQ5aDl2N0gxMHpNMjcuNSA0OWg5djdoLTl6TTQ1IDQ5aDl2N2gtOXoiLz4KPC9zdmc+Cg==">
@@ -1831,14 +1831,18 @@ input[type="range"]::-moz-range-thumb {
 .astrarium-rose-wrap .ast-side-button:focus-visible {outline:1px solid var(--gold);outline-offset:1px;}
 .astrarium-rose-wrap .ast-shuffle {position:absolute;right:calc(100% + 3px);top:50%;transform:translateY(-50%);isolation:isolate;}
 .astrarium-rose-wrap .ast-compact-zoom {position:absolute;left:calc(100% + 3px);top:50%;transform:translateY(-50%);display:grid;gap:1px;}
-.ast-shuffle .foundry-shuffle-glyph {width:17px;height:18px;}
-.ast-shuffle .foundry-shuffle-stratum {font-size:16px;line-height:18px;text-shadow:0 0 2px #fff,0 0 6px currentColor;}
-.ast-shuffle .foundry-shuffle-stratum:nth-child(1){color:#ff83d3;}
-.ast-shuffle .foundry-shuffle-stratum:nth-child(2){color:#ffe5a7;}
-.ast-shuffle .foundry-shuffle-stratum:nth-child(3){color:#a1fff1;}
-.ast-shuffle .foundry-shuffle-stratum:nth-child(4){color:#96b7ff;}
-.ast-shuffle:active .foundry-shuffle-glyph {transform:scaleY(.78) scaleX(1.12);}
-@media(prefers-reduced-motion:reduce){.ast-shuffle .foundry-shuffle-glyph{transition:none;}}
+.ast-shuffle .foundry-shuffle-glyph, .material-shuffle .foundry-shuffle-glyph {width:17px;height:18px;}
+.ast-shuffle .foundry-shuffle-stratum, .material-shuffle .foundry-shuffle-stratum {font-size:16px;line-height:18px;text-shadow:0 0 2px #fff,0 0 6px currentColor;}
+.ast-shuffle .foundry-shuffle-stratum:nth-child(1), .material-shuffle .foundry-shuffle-stratum:nth-child(1){color:#ff83d3;}
+.ast-shuffle .foundry-shuffle-stratum:nth-child(2), .material-shuffle .foundry-shuffle-stratum:nth-child(2){color:#ffe5a7;}
+.ast-shuffle .foundry-shuffle-stratum:nth-child(3), .material-shuffle .foundry-shuffle-stratum:nth-child(3){color:#a1fff1;}
+.ast-shuffle .foundry-shuffle-stratum:nth-child(4), .material-shuffle .foundry-shuffle-stratum:nth-child(4){color:#96b7ff;}
+.ast-shuffle:active .foundry-shuffle-glyph, .material-shuffle:active .foundry-shuffle-glyph {transform:scaleY(.78) scaleX(1.12);}
+@media(prefers-reduced-motion:reduce){.ast-shuffle .foundry-shuffle-glyph,.material-shuffle .foundry-shuffle-glyph{transition:none;}}
+.foundry-room .material-shuffle {position:relative;display:grid;place-items:center;box-sizing:border-box;width:26px;height:26px;padding:0;border:0;border-radius:3px;background:transparent;cursor:pointer;touch-action:manipulation;isolation:isolate;flex:0 0 auto;}
+.foundry-room .material-shuffle::before {content:"";position:absolute;inset:-6px;z-index:-1;pointer-events:none;opacity:calc(var(--jewel-glow,.62) * .65);background:radial-gradient(ellipse at center,hsl(var(--jewel-hue,174) 95% 65% / .42) 0%,transparent 70%);filter:blur(4px);}
+.foundry-room .material-shuffle:hover::before {opacity:.95;}
+.foundry-room .material-shuffle:focus-visible {outline:1px solid var(--gold);outline-offset:2px;}
 
 /* TSFT-56: visible recovery controls, compact three-column mobile dock. */
 @media(max-width:820px){
@@ -1967,10 +1971,13 @@ input[type="range"]::-moz-range-thumb {
     top:calc(var(--tsft-seal-end,var(--tsft-hud-end,148px)) + 8px);
   }
   .foundry-room .foundry-material-bank .foundry-group-controls {
-    display:flex;flex-wrap:nowrap;gap:2px;min-width:0;
+    display:flex;flex-wrap:wrap;gap:2px;min-width:0;align-items:center;
+  }
+  .foundry-room .foundry-material-bank {
+    flex-wrap:wrap;gap:6px 10px;
   }
   .foundry-room .foundry-material-bank .foundry-group-controls .pill {
-    min-width:0;flex:0 1 auto;padding:4px 3px;font-size:clamp(8px,2.55vw,10px);
+    min-width:0;flex:0 1 auto;padding:4px 5px;font-size:clamp(8px,2.55vw,10px);
   }
   .foundry-room .foundry-material-bank .foundry-group-controls .tsft-mobile-reset {
     display:inline-flex;align-items:center;justify-content:center;
@@ -1993,9 +2000,11 @@ input[type="range"]::-moz-range-thumb {
 .tau-native-scars .tau-scar-proxy { position:absolute; display:block; left:0; top:0; transition:none; pointer-events:none; will-change:transform; }
 .tau-native-scars[data-scar-regime="RETURNED"] .tau-scar-proxy[data-scar="1"]::after { height:2px; opacity:.95; box-shadow:0 0 8px var(--teal); }
 
-/* Room III Atelier Dressing Drawer (strict TSFT-51 surface tokens, zero 999px radius). */
+/* Room III Armoire Dressing Drawer (strict TSFT-51 surface tokens, zero 999px radius). */
 @media(min-width:821px){
-  .foundry-room .foundry-dock {grid-template-columns:max-content minmax(215px,max-content) minmax(145px,195px);}
+  .foundry-room .foundry-dock {grid-template-columns:max-content minmax(150px,max-content) minmax(175px,max-content);}
+  .foundry-room .foundry-edit-disclosure summary {white-space:nowrap;}
+  .foundry-room .foundry-armoire-group {flex:0 0 auto;border-left:1px solid var(--hairline);padding-left:10px;}
 }
 .foundry-room .foundry-wardrobe-drawer {left:auto;right:18px;bottom:100px;width:min(368px,calc(100vw - 36px));max-height:min(390px,calc(100vh - 220px));z-index:36;clip-path:none;border:1px solid var(--hairline);border-top:1px solid var(--gold);background:var(--surface-solid);box-shadow:0 12px 32px rgba(0,0,0,.55);display:grid;gap:10px;padding:12px 14px;}
 .foundry-room .foundry-wardrobe-drawer[hidden] {display:none;}
@@ -2019,7 +2028,7 @@ input[type="range"]::-moz-range-thumb {
   </div>
 </noscript>
 <div id="exhibitionRoot"></div>
-<script>window.__TSFT_EDITION__ = {"edition":"v6.1.0","distribution_mode":"hosted","source_edition_sha256":"a29473dd41c48f9edf1a60ff253912db20521a49c4b219a543d0ccdad77b48fc","modules_bundled":67,"companion":{"filename":"The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip","href":"/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip","mediaType":"application/zip","bytes":1366888,"sha256":"25f077340a0abd618ca95982633b15989e10a4681f0b8a8403267ac832db83d7"},"empirical_credit":0};</script>
+<script>window.__TSFT_EDITION__ = {"edition":"v6.1.0","distribution_mode":"hosted","source_edition_sha256":"3f9b4642e2f6379993ac36159b3687a7c61a90999ea90486b8c6039b93bc3417","modules_bundled":67,"companion":{"filename":"The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip","href":"/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip","mediaType":"application/zip","bytes":1368060,"sha256":"9b613e42effe4f3ab36b682c2e1d9b06af0de6925d235e9780df292e2f05e7ae"},"empirical_credit":0};</script>
 <script>window.__TSFT_LICENSES__ = {"schema":"wildfield.same-floor.embedded-licenses/v1","ofl_1_1":"Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\nThis license is copied below, and is also available with a FAQ at:\nhttps://openfontlicense.org\n\n\n-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded, \nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION \u0026 CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE.\n","third_party_notices":"# Third-Party Notices, Permissions \u0026 Redistribution Attribution\n\nThis edition redistributes zero external runtime npm packages (`dependencies: 0`), zero runtime CDN calls, and self-contained offline assets under explicit licensing, modification permissions, and genealogical separation (`TSFT-14.4`).\n\n---\n\n## 1. Bundled SIL Open Font License 1.1 (OFL-1.1) Font Software (`src/fonts/`)\n\nThe seven deduplicated variable WOFF2 font files in `src/fonts/` (inlined via `src/styles/fonts-embedded.css` and embedded together with the complete OFL-1.1 notice inside `window.__TSFT_LICENSES__` in standalone HTML editions) are licensed under the **SIL Open Font License, Version 1.1**. The complete verbatim license text is preserved in [`src/fonts/OFL-1.1.txt`](src/fonts/OFL-1.1.txt) (`SHA-256: a76abf002c49097d146e86740a3105a5d00450b1592e820a1109a8c5680cd697`).\n\n| Family | Upstream Copyright Notice \u0026 Source | Bundled Subset Files (`src/fonts/`) |\n|---|---|---|\n| **Syne** | Copyright 2017 The Syne Project Authors (`https://gitlab.com/bonjour-monde/fonderie/syne-typeface`) | `syne-normal-500-800-latin.woff2` (`34,608` B), `syne-normal-500-800-greek.woff2` (`11,200` B) |\n| **Cormorant Garamond** | Copyright 2015 the Cormorant Project Authors (`github.com/CatharsisFonts/Cormorant`) | `cormorant-garamond-normal-400-700-latin.woff2` (`37,640` B), `cormorant-garamond-italic-400-600-latin.woff2` (`39,260` B) |\n| **Space Grotesk** | Copyright 2020 The Space Grotesk Project Authors (`https://github.com/floriankarsten/space-grotesk`) | `space-grotesk-normal-400-700-latin.woff2` (`22,288` B) |\n| **JetBrains Mono** | Copyright 2020 The JetBrains Mono Project Authors (`https://github.com/JetBrains/JetBrainsMono`) | `jetbrains-mono-normal-400-600-latin.woff2` (`31,432` B), `jetbrains-mono-normal-400-600-greek.woff2` (`6,836` B) |\n\n**OFL-1.1 Permissions \u0026 Conditions Observed:**\n- Neither the Font Software nor individual WOFF2 components are sold by themselves.\n- Original copyright notices and full SIL OFL-1.1 text accompany both the AIx Companion archive (`src/fonts/OFL-1.1.txt`) and every standalone offline/hosted HTML build (readable offline in the Provenance \u0026 Licenses panel without opening any external ZIP).\n- In compliance with OFL-1.1 Section 2, bundled WOFF2 files retain their original upstream metadata and may be embedded/redistributed under OFL-1.1 provided the license and copyright notices remain intact.\n\n---\n\n## 2. Computational Source Acquisition, Modification \u0026 Redistribution Boundaries\n\n1. **Supplied Antecedent Apparatus (`antecedent/td613-rendering-apparatus-vi-v1/`):**\n   - **Status:** Preserved intact byte-for-byte with original `SHA256SUMS.txt` (`69` verified files, `139` verified exports), `MANIFEST.json`, `README.md`, and companions (`aperture`, `ash-keep`, `atlas-goa`, `exact-6d-python`).\n   - **Declared Terms inside Companion:** Permitted for inspection, execution, and bounded import within this workspace/companion bundle. **Modification Constraint:** Do not alter files inside `antecedent/` if claiming continuity with the delivered V1/V2/V3 apparatus (`verify/verify_capabilities.mjs` enforces intact `SHA256SUMS.txt`). Any downstream standalone redistribution of modified antecedent apparatus modules outside this commission remains governed by human custodian authorization.\n2. **Original Interrupted Claude Opus Encounter (`antecedent/opus-interrupted-encounter/`):**\n   - **Status:** Preserves Opus's three authored modules (`src/tau-gate/zt.mjs`, `src/tau-gate/sha256.mjs`, `src/tau-gate/tau-gate.mjs`) byte-for-byte with `SHA256SUMS.txt` alongside the active qualified modules in `src/tau-gate/`.\n3. **Edition Source, Builders \u0026 Verification Estate (`src/app/`, `src/rooms/`, `src/styles/`, `build/`, `verify/`):**\n   - **AIx Acquisition \u0026 Compilation:** Any visiting human operator or AI collaborator acquiring the Companion archive (`AIx Companion — Give this instrument to an AI`) may run `node verify/*.mjs`, compile custom specs/drafts via `node build/render-spec.mjs`, reproduce the complete offline + hosted distribution via `node build/stage-publication.mjs`, or author independent Sovereign Descendants (`CALLABLE_CONTRACTS.md` \u0026 `AIX_COLLABORATOR_CHARTER.md`). Acquisition of the archive is distinct from automatic code execution.\n   - **Human-Gated Authorities Never Implied:** Possession of this offline bundle, companion ZIP, or staged `public-publication-candidate/` tree grants **zero authority** to merge into upstream TD613 repositories, alter protected production routes (`proposed-site-root/` remains an unmerged proposal), deploy to Vercel without governed release authorization, or claim empirical certification (`empirical_credit: 0`).\n\n`OPERAHOUSE ≠ OPERA ≠ PERFORMER` · `empirical_credit: 0` · `𝌋‌⟐`\n"};</script>
 <script>
 (function() {
@@ -31699,6 +31708,7 @@ function createFoundryRoom(controller) {
   // Distinct optical families and broad parameter contrasts; no new clock.
   const shuffleBags = new Map();
   let lastShuffleTime = -Infinity;
+  let lastMaterialShuffleTime = -Infinity;
   function drawDifferent(key, choices, previous) {
     let bag = shuffleBags.get(key) || [];
     if (!bag.length) {
@@ -31737,21 +31747,42 @@ function createFoundryRoom(controller) {
     updateField({...fs,pose:currentPose(),optic,fieldMode,symmetryFold,gain,twist,dispersion,latticeCoupling});
     syncShuffleGlyph(controller.state.clock.snapshot());
   }
+  function shuffleMaterial() {
+    const fs = fstate();
+    const geomMode = drawDifferent('material', MATERIAL_MODES, fs.geomMode);
+    const curWardrobe = fs.wardrobe || DEFAULT_WARDROBE;
+    const keys = ['bodice', 'skirt', 'sleeves', 'diadem', 'trails', 'floorRing'];
+    const nextWardrobe = { ...curWardrobe };
+    let changed = false;
+    for (const k of keys) {
+      nextWardrobe[k] = Math.random() >= 0.5;
+      if (nextWardrobe[k] !== Boolean(curWardrobe[k])) changed = true;
+    }
+    if (!changed) {
+      const flipKey = keys[Math.floor(Math.random() * keys.length)];
+      nextWardrobe[flipKey] = !curWardrobe[flipKey];
+    }
+    lastMaterialShuffleTime = controller.state.clock.snapshot().domains.ambient;
+    updateField({ ...fs, pose: currentPose(), geomMode, wardrobe: nextWardrobe });
+    syncShuffleGlyph(controller.state.clock.snapshot());
+  }
   function syncShuffleGlyph(snap) {
-    if (!els.shuffleBtn) return;
     const t=snap.domains.ambient;
     const still=snap.ambient_frozen || controller.state.clock.reducedMotion;
     const radiance=computePhasonicInterference(t*.12,.86);
-    els.shuffleBtn.style.setProperty('--jewel-hue',String(still?174:(t*54+radiance.periodic_d3*33)%360));
-    els.shuffleBtn.style.setProperty('--jewel-glow',String(still?.62:.57+.19*radiance.quasiperiodic_phi));
-    const pull=still?0:Math.max(0,1-(t-lastShuffleTime)*3.1);
-    for (const [i,layer] of [...els.shuffleBtn.querySelectorAll('.foundry-shuffle-stratum')].entries()) {
-      const w=computePhasonicInterference(i*.19+t*.13,.86);
-      const dy=still?0:w.interference*1.45+(i-1.5)*pull*2.2;
-      const sx=still?1:1+w.quasiperiodic_phi*.10-pull*.17;
-      layer.style.transform=`translateY(${dy.toFixed(2)}px) scaleX(${sx.toFixed(3)})`;
-      layer.style.color=`hsl(${still?174:(t*76+i*78+w.periodic_d3*24)%360} 96% 80%)`;
-      layer.style.fontVariationSettings=`"wght" ${Math.round(650+w.quasiperiodic_phi*120)}`;
+    for (const [btn, lastTime] of [[els.shuffleBtn, lastShuffleTime], [els.materialShuffleBtn, lastMaterialShuffleTime]]) {
+      if (!btn) continue;
+      btn.style.setProperty('--jewel-hue',String(still?174:(t*54+radiance.periodic_d3*33)%360));
+      btn.style.setProperty('--jewel-glow',String(still?.62:.57+.19*radiance.quasiperiodic_phi));
+      const pull=still?0:Math.max(0,1-(t-lastTime)*3.1);
+      for (const [i,layer] of [...btn.querySelectorAll('.foundry-shuffle-stratum')].entries()) {
+        const w=computePhasonicInterference(i*.19+t*.13,.86);
+        const dy=still?0:w.interference*1.45+(i-1.5)*pull*2.2;
+        const sx=still?1:1+w.quasiperiodic_phi*.10-pull*.17;
+        layer.style.transform=`translateY(${dy.toFixed(2)}px) scaleX(${sx.toFixed(3)})`;
+        layer.style.color=`hsl(${still?174:(t*76+i*78+w.periodic_d3*24)%360} 96% 80%)`;
+        layer.style.fontVariationSettings=`"wght" ${Math.round(650+w.quasiperiodic_phi*120)}`;
+      }
     }
   }
 
@@ -32294,17 +32325,18 @@ function createFoundryRoom(controller) {
         <section class="foundry-control-group" aria-label="Reset"><span class="foundry-group-title">Reset</span><div class="foundry-group-controls">
         <button type="button" class="pill" data-act="resetRoom" title="Reset full Room III playground">Reset Room</button>
         <button type="button" class="pill" data-act="resetPose" title="Reset manikin joints to neutral studio pose">Reset Pose</button>
+        <button type="button" class="pill" data-act="resetMaterial" title="Remove all dress and switch back to 39-Swarm bare">Reset Material</button>
         </div></section>
       </div>
 
-        <div class="foundry-control-bank foundry-material-bank"><section class="foundry-control-group foundry-materials" aria-label="Material"><span class="foundry-group-title">Material</span><div class="foundry-group-controls"><button type="button" class="pill" data-geom="swarm" aria-pressed="true">39-Swarm</button><button type="button" class="pill" data-geom="opaline" aria-pressed="false">Opaline</button><button type="button" class="pill" data-geom="mesh" aria-pressed="false">Mesh</button><button type="button" class="pill" data-geom="cuirass" aria-pressed="false">Cuirass</button><button type="button" class="pill tsft-mobile-reset" data-act="mobileResetRoom" aria-label="Reset everything in Room III" title="Reset full Room III playground">↺</button></div></section></div>
-        <div class="foundry-control-bank foundry-action-bank"><section class="foundry-control-group " aria-label="Studio"><span class="foundry-group-title">Studio</span><div class="foundry-group-controls"><label class="foundry-select-label">Optics<select class="foundry-inline-select" data-el="opticSelect" aria-label="Optical Caustic Mode"></select></label></div></section><section class="foundry-control-group " aria-label="Atelier"><span class="foundry-group-title">Atelier</span><div class="foundry-group-controls"><button type="button" class="pill" data-act="toggleWardrobe" aria-expanded="false" aria-controls="tsft-wardrobe-drawer">Dress ⌃</button></div></section></div>
+        <div class="foundry-control-bank foundry-material-bank"><section class="foundry-control-group foundry-materials" aria-label="Material"><span class="foundry-group-title">Material</span><div class="foundry-group-controls"><button type="button" class="pill" data-geom="swarm" aria-pressed="true">39-Swarm</button><button type="button" class="pill" data-geom="opaline" aria-pressed="false">Opaline</button><button type="button" class="pill" data-geom="mesh" aria-pressed="false">Mesh</button><button type="button" class="pill" data-geom="cuirass" aria-pressed="false">Cuirass</button><button type="button" class="material-shuffle" data-act="shuffleMaterial" aria-label="Shuffle Material and Armoire" title="Shuffle Material and Armoire"><span class="foundry-shuffle-glyph" aria-hidden="true"><span class="foundry-shuffle-stratum">𝌋‌</span><span class="foundry-shuffle-stratum">𝌋‌</span><span class="foundry-shuffle-stratum">𝌋‌</span><span class="foundry-shuffle-stratum">𝌋‌</span></span></button><button type="button" class="pill tsft-mobile-reset" data-act="mobileResetRoom" aria-label="Reset everything in Room III" title="Reset full Room III playground">↺</button></div></section><section class="foundry-control-group foundry-armoire-group" aria-label="Armoire"><span class="foundry-group-title">Armoire</span><div class="foundry-group-controls"><button type="button" class="pill" data-act="toggleWardrobe" aria-expanded="false" aria-controls="tsft-wardrobe-drawer">Dress ⌃</button></div></section></div>
+        <div class="foundry-control-bank foundry-action-bank"><section class="foundry-control-group " aria-label="Studio"><span class="foundry-group-title">Studio</span><div class="foundry-group-controls"><label class="foundry-select-label">Optics<select class="foundry-inline-select" data-el="opticSelect" aria-label="Optical Caustic Mode"></select></label></div></section></div>
         <details class="foundry-edit-disclosure"><summary>Studio · Composition · Acquire</summary><div class="foundry-control-bank foundry-edit-bank"><section class="foundry-control-group " aria-label="Symmetry"><span class="foundry-group-title">Symmetry</span><div class="foundry-group-controls"><button type="button" class="pill" data-fold="3" aria-pressed="false">3f</button><button type="button" class="pill" data-fold="5" aria-pressed="false">5f</button><button type="button" class="pill" data-fold="6" aria-pressed="false">6f</button><button type="button" class="pill" data-fold="10" aria-pressed="true">10f</button></div></section><section class="foundry-control-group" aria-label="Pose"><span class="foundry-group-title">Pose</span><div class="foundry-group-controls"><label class="foundry-select-label">Pose<select class="foundry-inline-select" data-el="presetSelect" aria-label="Pose Preset"></select></label></div></section><section class="foundry-control-group " aria-label="View"><span class="foundry-group-title">View</span><div class="foundry-group-controls"><button type="button" class="pill" data-cam="front" title="Front studio angle">Front</button><button type="button" class="pill" data-cam="threeQuarter" title="3/4 sculptural angle">3/4</button><button type="button" class="pill" data-cam="side" title="Profile view">Side</button></div></section><section class="foundry-control-group " aria-label="Composition"><span class="foundry-group-title">Composition</span><div class="foundry-group-controls"><button type="button" class="pill" data-act="harmonicRing" title="Plant harmonic ring of free stage resonators">Harmonic Ring</button><button type="button" class="pill" data-act="mirror" aria-pressed="false" title="Toggle bilateral limb mirroring">Mirror</button><button type="button" class="pill" data-act="clearNodes" title="Clear planted free stage emitters">Clear Nodes</button><button type="button" class="pill" data-act="undo" disabled title="Undo last Room III edit">Undo</button></div></section><section class="foundry-control-group " aria-label="Acquisition"><span class="foundry-group-title">Acquisition</span><div class="foundry-group-controls"><button type="button" class="pill" data-act="bookmarkCompare" title="Bookmark current σ for equivalence comparison">Compare</button><button type="button" class="pill pill-gold pill-preserve-case" data-act="acquireFloor" title="Acquire static Ψ(t=0) phason moment into Room I Floor σ">Acquire → Floor σ</button><button type="button" class="pill" data-act="toggleDrawer" aria-expanded="false">Instrument ⌃</button></div></section></div></details>
       </div>
 
       <div id="tsft-wardrobe-drawer" class="glass-drawer foundry-wardrobe-drawer" data-el="wardrobeDrawer" hidden>
         <div class="drawer-head">
-          <strong>Atelier · Dress the Vessel</strong>
+          <strong>Armoire · Dress the Vessel</strong>
           <button type="button" class="pill" data-act="closeWardrobe">Close ✕</button>
         </div>
         <div class="mono micro-sub" data-el="wardrobeCount"></div>
@@ -32390,6 +32422,7 @@ function createFoundryRoom(controller) {
       coupleBtn: q('[data-act="toggleCouple"]'),
       geomBtns: Array.from(root.querySelectorAll('[data-geom]')),
       shuffleBtn: q('[data-act="shuffleBackground"]'),
+      materialShuffleBtn: q('[data-act="shuffleMaterial"]'),
       fieldBtns: Array.from(root.querySelectorAll('[data-field]')),
       foldBtns: Array.from(root.querySelectorAll('[data-fold]')),
       archiveOverlay: q('[data-el="archiveOverlay"]'),
@@ -32665,6 +32698,7 @@ function createFoundryRoom(controller) {
     });
     // Controls wiring
     els.shuffleBtn.addEventListener('click', shuffleBackground);
+    els.materialShuffleBtn.addEventListener('click', shuffleMaterial);
     syncShuffleGlyph(controller.state.clock.snapshot());
     els.geomBtns.forEach((b) => b.addEventListener('click', () => {
       updateField({ ...fstate(), pose: currentPose(), geomMode: b.dataset.geom });
@@ -32696,6 +32730,24 @@ function createFoundryRoom(controller) {
       if (fstate().silverHold) return;
       const next = applyPosePreset(fstate(), 'ANATOMICAL_NEUTRAL');
       updateField(next, { pushHistory: true, resyncPhysics: true });
+    });
+    q('[data-act="resetMaterial"]').addEventListener('click', () => {
+      const fs = fstate();
+      const curWardrobe = fs.wardrobe || DEFAULT_WARDROBE;
+      updateField({
+        ...fs,
+        pose: currentPose(),
+        geomMode: 'swarm',
+        wardrobe: {
+          ...curWardrobe,
+          bodice: false,
+          skirt: false,
+          sleeves: false,
+          diadem: false,
+          trails: false,
+          floorRing: false
+        }
+      }, { pushHistory: true });
     });
     const resetWholeRoom = () => {
       bookmarkedCompare = null;
