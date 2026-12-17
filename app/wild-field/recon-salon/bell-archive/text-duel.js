@@ -124,10 +124,12 @@ export function createTextDuel(api) {
 
         ${sealed ? `<div class="audit-card">
           <span class="risk-pill low">SEALED · ${h(sealed.challengeBundle.challenge_id)}</span>
-          <label>Public Challenge Code (send to Challenger)<textarea id="tdOutChal" rows="3" readonly>${h(sealed.challengeCode)}</textarea></label>
-          <div class="row"><button id="tdCopyChal" class="primary mini-btn">Copy Challenge Code</button><button id="tdLoadSelf" class="mini-btn">Load Into Challenger Panel →</button></div>
-          <label>Host Private Unlock Key (KEEP PRIVATE until Challenger locks guess!)<textarea id="tdOutVault" rows="2" readonly>${h(sealed.hostUnlockCode)}</textarea></label>
-          <button id="tdCopyVault" class="mini-btn">Copy Host Unlock Key</button>
+          <p style="font-size:13px">Sealed cleanly with ECDSA P-256. Send the public Challenge Code to a partner (or click <b>Load Into Challenger Panel →</b> to test solo), and keep your Host Unlock Key private until they lock their guess.</p>
+          <div class="row"><button id="tdCopyChal" class="primary mini-btn">Copy Challenge Code</button><button id="tdLoadSelf" class="mini-btn">Load Into Challenger Panel →</button><button id="tdCopyVault" class="mini-btn">Copy Host Unlock Key</button></div>
+          <details><summary>Inspect Raw Signed Challenge &amp; Unlock Tokens</summary>
+            <label>Public Challenge Code (send to Challenger)<textarea id="tdOutChal" rows="3" readonly>${h(sealed.challengeCode)}</textarea></label>
+            <label>Host Private Unlock Key (KEEP PRIVATE until Challenger locks guess!)<textarea id="tdOutVault" rows="2" readonly>${h(sealed.hostUnlockCode)}</textarea></label>
+          </details>
         </div>` : ''}
       </section>
 
@@ -155,8 +157,11 @@ export function createTextDuel(api) {
 
         ${lockedGuess ? `<div class="audit-card">
           <span class="risk-pill low">BLIND GUESS LOCKED · ${h(lockedGuess.guessBundle.collaborator_id)}</span>
-          <label>Signed Guess Code (send back to Host for Reveal &amp; Scoring)<textarea id="tdOutSub" rows="3" readonly>${h(lockedGuess.guessCode)}</textarea></label>
-          <button id="tdCopySub" class="mini-btn">Copy Guess Code</button>
+          <p style="font-size:13px">Signed blind guess locked. Send the Guess Code back to the Host (or scroll straight to Phase 3 below if testing locally).</p>
+          <button id="tdCopySub" class="mini-btn primary">Copy Guess Code</button>
+          <details><summary>Inspect Raw Signed Guess Token</summary>
+            <label>Signed Guess Code (send back to Host for Reveal &amp; Scoring)<textarea id="tdOutSub" rows="3" readonly>${h(lockedGuess.guessCode)}</textarea></label>
+          </details>
         </div>` : ''}
 
         <div class="lined">

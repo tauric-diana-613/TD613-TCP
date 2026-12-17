@@ -45,6 +45,7 @@ import {
   runFrozenRuptureAndLoomSuite,
   runFrozenV21Audit,
   verifyExternalSalonPacket,
+  buildSampleVerifiedSalonPacket,
 } from '../../../engine/recon-salon-v3/bell-archive/bridge.js'
 import {
   TARGET_LLM_PROFILES,
@@ -103,7 +104,7 @@ function motion(){
   }
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)$('audio')?.pause();motion()})
-$('#rest').onclick=()=>{rest=!rest;motion()}
+$('#rest').onclick=()=>{rest=!rest;motion();notice(rest?'𝄐 Rest mode active — motion and audio paused. Take a breath; click ▷ Resume whenever you are ready.':'▷ Motion resumed.')}
 
 function resolveRoute(p){
   if(p==='home'||p==='desk')return ['desk',deskTab]
@@ -150,30 +151,30 @@ function draw(focus=''){
     else if(tomoTab==='fusion')fusion()
     else trip.foundry()
     mountSubtabs([
-      ['probe','2A. Black-Box Probe & Active Tomography (Planes 1, 3, 5)'],
-      ['fusion','2B. Information Geometry, ACH & Source Fusion'],
-      ['builder','2C. Scenario Builder, FADT & Plane 2 Exact Algebra'],
+      ['probe','2A. Black-Box Probe (Planes 1,3,5)'],
+      ['fusion','2B. Geometry, ACH & Fusion'],
+      ['builder','2C. Builder, FADT & Algebra'],
     ],tomoTab,t=>{tomoTab=t})
   } else if(page==='exchange'){
     if(exchTab==='textduel'){
-      main.innerHTML=title('Text &amp; LLM <em>Blind Duel</em>','Two-analyst &amp; frontier-LLM blind reconstruction protocol powered by ECDSA P-256 commitments and zero-echo-credit scoring.')+textDuel.renderHtml()
+      main.innerHTML=title('Text &amp; LLM <em>Blind Duel</em>','Test whether a colleague or frontier AI can recover concealed source facts from a masked clue—scored with strict zero credit for echoing surface words.')+textDuel.renderHtml()
       textDuel.wire()
     } else if(exchTab==='verifier'){
       renderPacketVerifier()
     } else trip.partners()
     mountSubtabs([
-      ['textduel','3A. Text & LLM Blind Duel (2P + AI)'],
-      ['protocol','3B. Cryptographic 2P Protocol (ECDSA P-256 · 7 Modes)'],
-      ['verifier','3C. External Salon Packet Verifier (V2.1)'],
+      ['textduel','3A. Text & LLM Duel'],
+      ['protocol','3B. Cryptographic 2P (7 Modes)'],
+      ['verifier','3C. Packet Verifier'],
     ],exchTab,t=>{exchTab=t})
   } else if(page==='drills'){
     if(drillTab==='campaign')instrument=trip.campaign()
     else if(drillTab==='v21audits')renderV21Audits()
     else trip.log()
     mountSubtabs([
-      ['campaign','4A. Calibration Drills (1P Simulator)'],
-      ['replay','4B. Replay & Counterfactual Audit'],
-      ['v21audits','4C. Frozen V2.1 Gates A–H, Finite Worlds S₃ & Latifa Reserve'],
+      ['campaign','4A. Calibration Drills (1P)'],
+      ['replay','4B. Replay & Audit'],
+      ['v21audits','4C. Frozen V2.1 Audits'],
     ],drillTab,t=>{drillTab=t})
   } else if(Object.hasOwn(trip,page)){
     instrument=trip[page]()
@@ -481,15 +482,15 @@ function renderLineageLens(){
         <div class="kpi ${sut.sutureTension>0.35?'is-warn':'is-ok'}"><small>Suture Tension (χ−J)</small><strong>${sut.sutureTension}</strong></div>
         <div class="kpi"><small>Excess Leak ΔI_prompt</small><strong>${sut.deltaIPromptBits} b</strong></div>
       </div>
-      <p>Compares Phase-14 synthetic completion smoothness (<code>hush-phase14-cognitive-authorship-gate.js</code>) against Stratum-3 directed causal graph preservation (<code>philology-raw-relational.js</code>). High smooth completion paired with collapsed causal preservation flags institutional cover-up or laundering tension.</p>
+      <p>Compares AI-style smooth completion score (χ) against preserved cause-and-effect links (J_rel). High smoothness paired with collapsed causality flags institutional laundering or cover-up tension.</p>
     </div>`:''}
 
     <div class="audit-card">
       <div class="row between">
-        <strong>EHQ-05 · Paraphrase-Proof Stratum-3 Barium Meal Canary Minter &amp; Tracer</strong>
+        <strong>EHQ-05 · Paraphrase-Proof Decoy Briefings (Stratum-3 Barium Meals)</strong>
         <button id="mintBarium" class="primary mini-btn">Mint 4 Paraphrase-Proof S3 Barium Meals</button>
       </div>
-      <p>Weaves unique directed Stratum-3 causal micro-dependencies (<code>Valve 4B → Surge 9A</code>, <code>Pump 2C → Turbine 3A</code>, <code>Inspector Kline → Annex Seal</code>, <code>North Sluice → Basin 14%</code>) into the active specimen that survive G4 LLM paraphrasing.</p>
+      <p><b>What a Barium Meal is:</b> Before sharing a sensitive draft with four recipients, embed a unique harmless cause-and-effect detail in each copy (e.g., <code>Valve 4B → Surge 9A</code> vs. <code>Pump 2C → Turbine 3A</code>). Even if someone rewrites the leak through an AI, the surviving causal pair pinpoints which copy leaked.</p>
       ${bariumMeals.length?`<div class="nowrap-first">${table(['Recipient','Injected Stratum-3 Causal Canary'],bariumMeals.map(m=>[m.recipient,m.causalTag]))}</div>
       <label>Paste suspected paraphrased/laundered leak copy to pinpoint exact recipient<textarea id="bariumInput" rows="2" placeholder="e.g. External note claimed gate assembly 4B obstructed pressure surge 9A right before stabilization...">${h(bariumLeakText)}</textarea></label>
       <div class="row"><button id="traceBarium" class="primary mini-btn">Trace Leaked Copy → Recipient</button><button id="demoBariumLeak" class="mini-btn">Test Paraphrased Leak (Alpha)</button></div>
@@ -514,7 +515,7 @@ function renderLineageLens(){
     <p>${n.count} extracted structural signatures. ${n.continuity?'Prior version #'+n.continuity.earlier+' · '+n.continuity.retained+' / '+n.continuity.total+' retained · '+(n.continuity.changed?'modified':'unchanged'):'Earliest dated artifact in series.'}</p>
     ${table(['Candidate Parents','Edit Cost','Gains','Losses'],n.paths.map(p=>[p.from.join(' + ')||'independent',p.cost,p.gainCount,p.lossCount]))}
     ${t?`<div class="lined"><small>Multi-Parent Viterbi Passage Collation · ${t.n} boilerplate control(s)</small>
-    <h3>${h(t.standing)}</h3>
+    <h3>${h(t.standing==='insufficient comparison roots'?'Add at least 2 baseline texts to compare multi-parent lineage':t.standing)}</h3>
     <div class="collation">${t.parts.map((v,i)=>{
       const j=t.paths[0].route[i].j
       return `<blockquote style="border-color:${j<0?'#829cab':['#f6bf74','#70ceeb','#71d4ba','#ff805d'][j%4]}"><small>${j<0?'Unattributed / Independent':h(t.titles[j])+' · clause '+(t.paths[0].route[i].k+1)}</small><br>${h(v)}</blockquote>`
@@ -534,7 +535,8 @@ function renderLineageLens(){
       <span class="risk-pill low">${rl.loomAudit.loom_ceiling_preserved?'LOOM CEILING PRESERVED':'CHECK'}</span></div>
       <p><b>Holonomy Loom Audit:</b> Control relational MI = <code>${fmt(rl.loomAudit.control_full_relational_bits)}</code> bits (vs lex-bag only <code>${fmt(rl.loomAudit.control_lex_bag_only_bits)}</code> b) · Protected remaining uncertainty = <code>${fmt(rl.loomAudit.protected_remaining_uncertainty_bits)}</code> bits · Missing-channel gate: <code>${h(rl.loomAudit.missing_channel_fail_closed_status)}</code>.</p>
       <p style="font-size:13px">${h(rl.loomAudit.key_finding)}</p>
-      ${more('Raw Relational Challenge Controls (Wording-Changed vs Relation-Flipped)',rl.relationalControls)}
+      ${rl.relationalControls?.controls?table(['Relational Control','Expected Relation Match','Observed','Result'],(Array.isArray(rl.relationalControls.controls)?rl.relationalControls.controls:Object.entries(rl.relationalControls.controls).map(([k,v])=>({id:k,...v}))).map(rc=>[rc.id||rc.name||'Control',rc.expected||'—',rc.observed||rc.summary||String(rc.passed??'—'),rc.passed===false?'FAIL':'PASS'])):''}
+      ${more('View Raw JSON · Relational Controls & Holonomy Loom Audit',rl.relationalControls)}
     </div>`:''}`
 }
 
@@ -821,7 +823,8 @@ function renderRuptureLens(){
     ${rl?`<div class="audit-card" style="margin-top:14px">
       <div class="row between"><strong>Frozen V2.1 · 8-Class Controlled Rupture Discrimination (Zero External Rupture Attribution)</strong>
       <span class="risk-pill ${rl.ruptureSuite.passed?'low':'high'}">${rl.ruptureSuite.passed_count} / ${rl.ruptureSuite.total_count} CLASSES DISCRIMINATED</span></div>
-      ${table(['Case','Expected Class','Classified','Substrate'],(rl.ruptureSuite.cases||[]).slice(0,8).map(c=>[c.id||c.case_id||'—',c.expected_class||c.expected||'—',c.classified_class||c.classified||'—',c.substrate||'synthetic']))}
+      <p style="font-size:13px">Tests whether sudden signal jumps are genuine breaks versus ordinary noise, schema changes, or gradual drift—never jumping to unverified external attribution.</p>
+      ${table(['#','Expected Class','Classified As','Match','Substrate'],(rl.ruptureSuite.cases||[]).slice(0,8).map((c,i)=>[i+1,c.expected||'—',c.observed||'—',c.matched?'MATCH':'MISS',c.substrate||'synthetic']))}
     </div>`:''}
 
     <div class="audit-card" style="margin-top:14px">
@@ -1004,8 +1007,8 @@ function renderSightScopeSvg(vector=[],delta=[],opts={}){
     </g>`
   }).join('')
   const legendTxt=mode==='baseline'
-    ? `φ(target) vs. ${String(opts.baselineTitle||'Top Baseline').slice(0,30)} (gold tick = φ(x) · coral bar = |φ_target − φ_x|)`
-    : 'φ: X → ℝ²⁴ (colored = observed sight · gold = |Δφ_T| perturbation shift)'
+    ? `φ(target) vs. ${String(opts.baselineTitle||'Top Baseline').slice(0,22)} (gold = φ(x) · coral = |Δ|)`
+    : 'φ: X → ℝ²⁴ (colored = observed sight · gold = |Δφ_T| shift)'
   return `<svg class="sight-scope" viewBox="0 0 ${w} ${hSvg}" role="img" aria-label="24-Coordinate Philological Sight-Scope spectrum">
     <line x1="${padL}" y1="${padT}" x2="${w-padR}" y2="${padT}" stroke="#1b3446" stroke-dasharray="3 3"/>
     <line x1="${padL}" y1="${padT+plotH/2}" x2="${w-padR}" y2="${padT+plotH/2}" stroke="#1b3446" stroke-dasharray="3 3"/>
@@ -1045,19 +1048,35 @@ function epClass(st){
   return 'unresolved'
 }
 
+function renderFieldGlossary(){
+  return `<details class="glossary-box" style="margin-top:10px"><summary>Plain-Language Field Glossary (What Every Lab Term Means)</summary>
+    <div style="font-size:13px;display:grid;gap:6px;margin-top:8px">
+      <p style="margin:0"><b>24D Sight-Setting (φ: X → ℝ²⁴):</b> A 24-feature fingerprint of sentence rhythm, wording, punctuation, and structure—plus a built-in warning when topic or genre mimics an author's voice.</p>
+      <p style="margin:0"><b>Open-Candidate Ψ(X):</b> Reconstructing hidden facts from a text <em>without</em> peeking at a multiple-choice suspect list. Copying words already visible in the text earns <b>0 credit</b>.</p>
+      <p style="margin:0"><b>Suture Tension (χ − J_rel):</b> Measures smooth AI polish (χ) minus surviving cause-and-effect links (J_rel). High polish with missing causality flags potential cover-up or laundering.</p>
+      <p style="margin:0"><b>Barium Meal (1B):</b> A harmless, unique cause-and-effect detail planted in each copy of a briefing so a paraphrased leak still identifies which recipient leaked it.</p>
+      <p style="margin:0"><b>Rupture Beacon &amp; Morpheus vs. PRCS-A (1C):</b> When an unresolved break stays open, its signal acts as a beacon—racing whether protective allies (Morpheus) or institutional recapture (PRCS-A) arrive first.</p>
+      <p style="margin:0"><b>Pinch Collapse &amp; Tarjan SCC (1A / 1D):</b> <em>Pinch Collapse</em> warns when two separately safe clues intersect to uniquely expose one person (|F_joint| = 1). <em>Tarjan SCC</em> detects circular echo loops so copied rumors aren't double-counted as independent witnesses.</p>
+      <p style="margin:0"><b>DEF-08 Separation:</b> Any draft reconstructed by an external AI stays quarantined as an unverified hypothesis—it is never silently promoted into Locker ground truth.</p>
+      <p style="margin:0"><b>FADT / ICD-203 ACH / BYOK (2A–2C):</b> <em>FADT</em> tests whether hiding a variable or changing measurement order breaks a rule; <em>ACH</em> scores competing hypotheses against deception traps; <em>BYOK</em> lets you optionally plug in your own API key (RAM-only, never stored).</p>
+    </div>
+  </details>`
+}
+
 function renderSightSettingReconLens(){
   const nonCtrl=docs.filter(d=>!d.control)
   const ctrls=docs.filter(d=>d.control)
+  const isolatedBench=Boolean(openExpResult)
   const activeTarget=reconTargetText.trim()||(docs[selectedDocIdx]??docs[0])?.text||''
   let parsedSideB={}
   try{parsedSideB=JSON.parse(sideInfoJson||'{}')||{}}catch{parsedSideB={}}
-  const rKey=[targetLlmId,targetModelExact,probeLlmMode,probeModelName,sightOpId,sideInfoJson.slice(0,80),activeTarget.slice(0,120),activeTarget.length,docs.map(d=>d.digest).join(',')].join('|')
+  const rKey=[isolatedBench?'BENCH':'CASE',targetLlmId,targetModelExact,probeLlmMode,probeModelName,sightOpId,sideInfoJson.slice(0,80),activeTarget.slice(0,120),activeTarget.length,isolatedBench?'none':docs.map(d=>d.digest).join(',')].join('|')
   if(activeTarget){
     hydrateAsync(reconCache,rKey,()=>reconstructHumanTargetProfile({
       targetText:activeTarget,
-      baselineDocs:nonCtrl,
-      controlDocs:ctrls,
-      allDocs:docs,
+      baselineDocs:isolatedBench?[]:nonCtrl,
+      controlDocs:isolatedBench?[]:ctrls,
+      allDocs:isolatedBench?[]:docs,
       targetLlmId,
       targetModelExact,
       probeLlmMode,
@@ -1091,6 +1110,17 @@ function renderSightSettingReconLens(){
         <button id="reconToLineage" class="mini-btn">Mosaic &amp; Barium Meals →</button>
       </div>
     </div>
+
+    ${docs.length===0&&!activeTarget?`<div class="audit-card" id="startHereCard">
+      <strong>New Here? Start in 30 Seconds (Plain-English Guide)</strong>
+      <p style="font-size:14px">This laboratory helps you check whether a public post or AI-rewritten message came from a real human draft, trace where a leak traveled, and verify whether an investigative tool is actually reliable—all privately inside your browser with zero external tracking.</p>
+      <ol style="font-size:13px;color:var(--muted);margin:4px 0">
+        <li><b>Load texts on the left:</b> Click the gold <b>Load Whistleblower + LLM Leak Case</b> button (or drop your own <code>.txt</code> / <code>.md</code> / chat files).</li>
+        <li><b>Read the 24-feature fingerprint &amp; open reconstruction below:</b> See what structure survived AI rewriting without guessing from a suspect list.</li>
+        <li><b>Explore the other rooms at your own pace:</b> Trace leaks &amp; decoys (<code>1B</code>), check timing &amp; custody (<code>1C</code>), test 2-player blind duels (<code>3A</code>), or try the interactive visual drills (<code>4A</code>).</li>
+      </ol>
+      ${renderFieldGlossary()}
+    </div>`:renderFieldGlossary()}
 
     <div class="audit-card">
       <div class="row between">
@@ -1141,7 +1171,10 @@ function renderSightSettingReconLens(){
     ${openExpResult?`<div class="audit-card" style="margin-top:12px">
       <div class="row between">
         <strong>Frozen V2.1 Open-Candidate Benchmark · ${h(openExpResult.experiment.id)}</strong>
-        <span class="risk-pill low">ZERO CANDIDATE POOL · ECHO CREDIT = 0</span>
+        <div class="row" style="gap:6px">
+          <span class="risk-pill low">ISOLATED SYNTHETIC BENCHMARK · LOCKER PAUSED</span>
+          <button id="exitOpenExp" class="mini-btn">Return to Case Locker</button>
+        </div>
       </div>
       <div class="kpi-strip" style="margin:6px 0">
         <div class="kpi is-ok"><small>Inferential Recovery</small><strong>${openExpResult.evaluation.supported_inferential_recovery_rate!==null?(openExpResult.evaluation.supported_inferential_recovery_rate*100).toFixed(0)+'%':'N/A'}</strong></div>
@@ -1150,7 +1183,7 @@ function renderSightSettingReconLens(){
         <div class="kpi ${openExpResult.evaluation.false_reconstruction_count?'is-warn':'is-ok'}"><small>False Claims</small><strong>${openExpResult.evaluation.false_reconstruction_count}</strong></div>
         <div class="kpi"><small>Observed Echoes</small><strong>${openExpResult.evaluation.observed_echo_count} (0 cr)</strong></div>
       </div>
-      <p style="font-size:13px"><b>Observed Z:</b> ${h(openExpResult.experiment.observation_Z.transformed_text)}</p>
+      <p style="font-size:13px"><b>Observed Z (Isolated):</b> ${h(openExpResult.experiment.observation_Z.transformed_text)}</p>
     </div>`:''}
 
     ${!activeTarget?'<div class="audit-card"><p>Click <b>Load Whistleblower + LLM Leak Case</b> on the left (or paste any observed public post / LLM rewrite above) to launch the 24-Coordinate Sight-Scope, Open-Candidate Property Reconstructor Ψ(X), Rupture Beacon Strip, Human Linkage, and WWW Search Targeting.</p></div>':
@@ -1286,6 +1319,11 @@ function wireSightSettingReconLens(){
   on('#scopePerturb',()=>{sightScopeMode='perturbation';draw('#scopePerturb')})
   on('#scopeBaseline',()=>{sightScopeMode='baseline';draw('#scopeBaseline')})
   on('#openBeaconLab1C',()=>{deskTab='rupture';draw();window.scrollTo({top:0,behavior:'smooth'})})
+  on('#exitOpenExp',()=>{
+    openExpResult=null;openExpId='';sideInfoJson='{}'
+    reconTargetText=docs.find(d=>d.genre==='llm-output')?.text||(docs[selectedDocIdx]??docs[0])?.text||''
+    draw();notice('Exited isolated synthetic benchmark — restored active Case Locker')
+  })
   on('#runOpenExpBtn',async()=>{
     const id=$('#openExpSel')?.value||openExpId||getOpenCandidateExperiments()[0]?.id
     openExpId=id
@@ -1431,10 +1469,10 @@ function wireSightSettingReconLens(){
 function renderDesk(){
   if(!['sight','lineage','rupture','firewall'].includes(deskTab))deskTab='sight'
   const subtabs=[
-    ['sight','1A. Sight-Setting & Open Reconstruction Ψ(X)'],
-    ['lineage','1B. Human Lineage, Loom & Barium Meals'],
-    ['rupture','1C. Rupture Beacon & Custody (Morpheus vs PRCS-A)'],
-    ['firewall','1D. De-Anonymization Pinch & Counter-Recon'],
+    ['sight','1A. Sight-Setting & Ψ(X)'],
+    ['lineage','1B. Lineage, Loom & Decoys'],
+    ['rupture','1C. Rupture & Custody'],
+    ['firewall','1D. Pinch & Counter-Recon'],
   ]
   const lensHtml=deskTab==='sight'?renderSightSettingReconLens()
     :deskTab==='lineage'?renderLineageLens()
@@ -1569,7 +1607,7 @@ function inverse(){
           <div class="kpi ${p5.englert.withinWaveParticleBound?'is-ok':'is-warn'}"><small>Englert D² + V²</small><strong>${p5.englert.d2PlusV2}</strong></div>
           <div class="kpi"><small>Moiré Registry Jumps</small><strong>${p5.moire.jump_count} ${p5.moire.jump_count===1?'JUMP':'JUMPS'}</strong></div>
         </div>
-        <p><b>Englert Honey-Tripwire:</b> <code>${h(p5.englert.tripwireStatus)}</code> · <b>Moiré Class:</b> <code>${h(p5.moire.sequence_class)}</code> · <b>Commensuration:</b> <code>${h(p5.moire.commensuration_state)}</code> (<code>aperture-v31-registry-dynamics.js</code>)</p>
+        <p><b>Englert Honey-Tripwire:</b> <code>${h(p5.englert.tripwireStatus)}</code> · <b>Moiré Class:</b> <code>${h(p5.moire.sequence_class)}</code> · <b>Commensuration:</b> <code>${h(p5.moire.commensuration_state)}</code></p>
         ${table(['Ingress Design (T=20 rounds)','Cumulative MI (bits)','Noninterference'],p5.ingress.designs.map(d=>[d.design_id,fmt(d.cumulative_T_round_mi_bits),d.passes_finite_noninterference?'ZERO-DIFF PASS':'LEAKS']))}
       </div>`:'<p>Running Plane 5 ingress noninterference &amp; P-044 assay…</p>'}
     </div>
@@ -1617,14 +1655,17 @@ function fusion(){
   `${ga?`<div class="spread" style="margin-bottom:18px">
     <section class="audit-card" style="margin:0">
       <div class="row between"><strong>Frozen V2.1 · Information Geometry (Aperture v3.3-alpha SVD)</strong><span class="risk-pill low">${ga.contraction.contraction_does_not_entail_erasure_proven?'CONTRACTION ≠ ERASURE PROVEN':'CHECK'}</span></div>
+      <p style="font-size:13px">Shows why hiding signal strength along one direction does <em>not</em> erase it if an observer can still rotate their probe—and computes exact optimal noise allocation.</p>
       <p style="font-size:13px"><b>Source Eigenvalues:</b> <code>[${(ga.anisotropic.source_eigenvalues||[]).map(fmt).join(', ')}]</code> · <b>Protected Axis:</b> <code>e_${ga.anisotropic.protected_coordinate_index}</code></p>
       <p style="font-size:13px">${h(ga.contraction.distinction_statement)}</p>
-      ${more('Anisotropic Visibility, Rate-Distortion Water-Filling & SPD Audits',ga.anisotropic)}
+      ${Array.isArray(ga.anisotropic.channels)?table(['Channel / Direction','Eigenvalue','Visibility / Gain'],ga.anisotropic.channels.slice(0,6).map(ch=>[ch.id||ch.label||'Axis',fmt(ch.eigenvalue??ch.signal_variance),fmt(ch.visibility??ch.snr??ch.gain)])):''}
+      ${more('View Raw JSON · Anisotropic Visibility, Water-Filling & SPD Audits',ga.anisotropic)}
     </section>
     <section class="audit-card" style="margin:0">
       <div class="row between"><strong>Frozen V2.1 · ICD-203 ACH &amp; Adversarial Epistemology</strong><span class="risk-pill ${ga.achBattery.passed?'low':'high'}">${ga.achBattery.passed_count} / ${ga.achBattery.total_count} TRAPS PASSED</span></div>
-      <p style="font-size:13px">Live battery testing evidence deduplication, red-herring trajectories, self-contamination hysteresis, and 10 adversarial deception traps.</p>
-      ${more('All 10 Adversarial Epistemology Trap Results',ga.achBattery.challenges)}
+      <p style="font-size:13px">10 controlled tests catching common intelligence traps (copied rumors, red herrings, order bias, and forced false choices).</p>
+      ${table(['Trap','Status','What It Catches'],(ga.achBattery.challenges||[]).map(ch=>[String(ch.id||'').replace(/^ADV-\d+-/,'').replace(/-/g,' '),ch.passed?'PASS':'FAIL',ch.detail||'—']))}
+      ${more('View Raw JSON · All 10 Adversarial Epistemology Traps',ga.achBattery.challenges)}
     </section>
   </div>`:'<p>Loading Frozen V2.1 Information Geometry &amp; ICD-203 ACH…</p>'}
   <div class="spread"><section><small>${h(name)} · ${s.left} credits left</small>
@@ -1829,23 +1870,29 @@ function boundaries(){
     <section class="ops-card"><small>Boundary 01 · Custody</small><h3>Local Execution ≠ External Custody</h3><p>Browser clocks, local JSON, and single-device IndexedDB state can be inspected or rewritten by the host operator. Formal blind custody requires out-of-band key pinning across isolated devices/profiles and external chronology anchors.</p></section>
     <section class="ops-card"><small>Boundary 02 · Philology</small><h3>Structural Overlap ≠ Authorship Proof</h3><p>6-family structural matches, variable-invariant formulas, and Viterbi multi-parent routes remain ranked attribution hypotheses alongside common-form convergence. Human investigator closure remains mandatory.</p></section>
     <section class="ops-card"><small>Boundary 03 · Paper II</small><h3>Late Registration ≠ Rupture</h3><p>Rupture requires finite operation and incomplete closure (<code>closure &lt; 1</code>), never long bureaucratic latency alone. Stage-5 survival coordinates are parameter-dependent synthetic models, not empirical clinical fits.</p></section>
-    <section class="ops-card"><small>Boundary 04 · Staged Access &amp; Open Conjectures</small><h3>Operator Secret Membrane (Post-CI) &amp; ADR-008</h3><p><b>Social-Field Thermodynamics</b> (<code>(ambient AI ⊆ institutional AI) ⊢ laws of thermodynamics ∈₌ social field theory</code>) remains honestly typed as <b>[OC] Open Conjecture</b> under ADR-008 (never promoted as demonstrated physical law). Once CI is approved, hosted deployment wires cleanly into TD613 Giving’s <code>SIGNED_OPERATOR_SESSION</code> membrane (<code>server/giving/security.js</code> + <code>session-access.js</code> revocable Neon ledger) gating <code>/wild-field/recon-salon/</code> without altering any frozen scientific engine.</p></section>
+    <section class="ops-card"><small>Boundary 04 · Staged Access &amp; Open Conjectures</small><h3>Operator Secret Membrane (Post-CI) &amp; ADR-008</h3><p><b>Social-Field Thermodynamics</b> (<code>(ambient AI ⊆ institutional AI) ⊢ laws of thermodynamics ∈₌ social field theory</code>) remains honestly typed as <b>[OC] Open Conjecture</b> under ADR-008 (never promoted as demonstrated physical law). Once CI is approved, hosted deployment wires cleanly into TD613 Giving’s revocable signed-session membrane (<code>SIGNED_OPERATOR_SESSION</code>) gating <code>/wild-field/recon-salon/</code> without altering any frozen scientific engine.</p></section>
   </div>
+  ${renderFieldGlossary()}
   <div class="audit-card"><small>Optional Zero-Dependency Workstation Companion</small><h3>Local CLI Specimen Harvester</h3>
   <p>Because standalone browser HTML files enforce CORS and cannot scrape external indices directly, use the opt-in local CLI harvester to normalize local folders, ChatGPT/Claude chat exports, and authorized public HTTPS URLs into a drop-in <code>.recon-case.json</code> bundle:</p>
   <pre>node scripts/recon-harvest.mjs --dir ./notes --chat ./conversations.json --url https://example.org/public.txt --control ./boilerplate.txt -o case.recon-case.json</pre></div>`
 }
 
 function renderPacketVerifier(){
-  main.innerHTML=title('External Salon <em>Packet Verifier</em>','Fail-closed cryptographic verifier for externally authored V2.1 salon-packet/v1 artifacts (7-state history, salted ground-truth/parameter openings, and optional ECDSA P-256 participant keys).')+
+  main.innerHTML=title('External Salon <em>Packet Verifier</em>','Check whether a saved 2-player blind reconstruction packet is authentic and untampered—without trusting the sender’s word. Upload or paste any V2.1 packet, or generate a live verified sample below.')+
   `<div class="audit-card">
-    <div class="row"><label>Upload Salon Packet (.json)<input id="extPktFile" type="file" accept=".json,application/json"></label></div>
-    <label>Or Paste Salon Packet JSON<textarea id="extPktJson" rows="7" placeholder='{"schema":"td613.wild-field.reconstruction-lab.salon-packet/v1",...}'>${h(extPacketJson)}</textarea></label>
-    <div class="param-grid">
-      <label>Ground-Truth Salt Hex (optional)<input id="extGtSalt" type="text" value="${h(extGtSalt)}" placeholder="64-hex salt"></label>
-      <label>Parameters Salt Hex (optional)<input id="extParamsSalt" type="text" value="${h(extParamsSalt)}" placeholder="64-hex salt"></label>
+    <div class="row between">
+      <label style="margin:0">Upload Salon Packet (.json)<input id="extPktFile" type="file" accept=".json,application/json"></label>
+      <button id="loadSamplePacket" class="mini-btn">Load &amp; Verify Sample V2.1 Packet</button>
     </div>
-    <label>Trusted Public Keys JWK Map JSON (optional)<textarea id="extKeys" rows="2" placeholder='{"Analyst_A": {...}}'>${h(extTrustedKeys)}</textarea></label>
+    <label>Or Paste Salon Packet JSON<textarea id="extPktJson" rows="6" placeholder='{"schema":"td613.wild-field.reconstruction-lab.salon-packet/v1",...}'>${h(extPacketJson)}</textarea></label>
+    <details><summary>Optional: Cryptographic Salt Openings &amp; Trusted Public Keys (JWK Map)</summary>
+      <div class="param-grid">
+        <label>Ground-Truth Salt Hex (optional)<input id="extGtSalt" type="text" value="${h(extGtSalt)}" placeholder="64-hex salt"></label>
+        <label>Parameters Salt Hex (optional)<input id="extParamsSalt" type="text" value="${h(extParamsSalt)}" placeholder="64-hex salt"></label>
+      </div>
+      <label>Trusted Public Keys JWK Map JSON (optional)<textarea id="extKeys" rows="2" placeholder='{"Analyst_A": {...}}'>${h(extTrustedKeys)}</textarea></label>
+    </details>
     <div class="row">
       <label class="row"><input id="extReqArch" type="checkbox" ${extRequireArchived?'checked':''}>Require complete 7-state ARCHIVED lifecycle</label>
       <button id="runExtVerify" class="primary">Verify External Salon Packet (Fail-Closed)</button>
@@ -1853,7 +1900,7 @@ function renderPacketVerifier(){
     ${extVerifyErr?`<p class="bad">${h(extVerifyErr)}</p>`:''}
     ${extVerifyResult?`<div class="audit-card ${extVerifyResult.integrity.valid?'':'is-warn'}">
       <div class="row between"><strong>Verification Standing</strong><span class="risk-pill ${extVerifyResult.integrity.valid?'low':'high'}">${extVerifyResult.integrity.valid?'PACKET INTEGRITY VERIFIED':'FAIL-CLOSED REJECTED'}</span></div>
-      <p><b>Structure Valid:</b> ${extVerifyResult.structure.valid?'YES':'NO'} · <b>Blind Eligibility:</b> <code>${h(extVerifyResult.blindAudit.standing||extVerifyResult.blindAudit.blind_eligibility||'evaluated')}</code></p>
+      <p><b>Structure Valid:</b> ${extVerifyResult.structure.valid?'YES':'NO'} · <b>Eligible as Independent Blind Evidence:</b> <code>${extVerifyResult.blindAudit.eligible_as_independent_blind_evidence?'YES':'NO ('+h((extVerifyResult.blindAudit.ineligible_reasons||[]).join(', ')||'demo/post-reveal')+')'}</code></p>
       ${more('Full Integrity, Structure & Blind-Eligibility Audit',extVerifyResult)}
     </div>`:''}
   </div>`
@@ -1863,6 +1910,16 @@ function renderPacketVerifier(){
   if($('#extParamsSalt'))$('#extParamsSalt').oninput=e=>{extParamsSalt=e.target.value}
   if($('#extKeys'))$('#extKeys').oninput=e=>{extTrustedKeys=e.target.value}
   if($('#extReqArch'))$('#extReqArch').onchange=e=>{extRequireArchived=e.target.checked}
+  on('#loadSamplePacket',async()=>{
+    extVerifyErr='';extVerifyResult=null
+    const sample=await buildSampleVerifiedSalonPacket()
+    extPacketJson=JSON.stringify(sample.packet,null,2)
+    extGtSalt=sample.groundTruthSaltHex
+    extParamsSalt=sample.parametersSaltHex
+    extVerifyResult=await verifyExternalSalonPacket(sample.packet,{groundTruthSaltHex:extGtSalt,parametersSaltHex:extParamsSalt,requireArchived:extRequireArchived})
+    notice('Generated & verified live ECDSA P-256 V2.1 sample Salon packet')
+    draw()
+  })
   on('#runExtVerify',async()=>{
     extVerifyErr='';extVerifyResult=null
     try{
@@ -1875,10 +1932,32 @@ function renderPacketVerifier(){
   })
 }
 
+function summarizeLatifaInquiries(inqObj){
+  if(!inqObj||typeof inqObj!=='object')return []
+  const entries=Array.isArray(inqObj)?inqObj.map((v,i)=>[`Q${i+1}`,v]):Object.entries(inqObj)
+  const labels={
+    inquiries_1_and_2_anisotropic_and_relational:['Q1–Q2','Anisotropic Susceptibility & Relational Survival (G0..G6)'],
+    inquiry_3_cross_coordinate_interference:['Q3','Cross-Coordinate Measurement Interference & Residue Independence'],
+    inquiry_4_epistemic_hysteresis:['Q4','Epistemic Hysteresis Under All 24 Evidence-Order Permutations'],
+    inquiry_5_lab_classification_stability:['Q5','Lab Classification & Abstention Stability Across 3 Epochs'],
+    inquiry_6_cross_representation_generalization:['Q6','Cross-Representation Generalization (Anchor-Free Prose & Absent Targets)'],
+  }
+  return entries.map(([k,v])=>{
+    const [id,titleLbl]=labels[k]||[k,k.replace(/_/g,' ')]
+    let finding='Exploratory probe completed'
+    if(v?.anchor_free_paraphrase_probe)finding=`Anchor-free paraphrase recovered: ${v.anchor_free_paraphrase_probe.recovered?'Yes':'No (limitation confirmed)'} · Absent-target false match: ${v.absent_same_domain_false_match_probe?.false_match_occurred?'Yes (confirms open-candidate need)':'No'}`
+    else if(Array.isArray(v?.grade_ladder_rows))finding=`Evaluated ${v.grade_ladder_rows.length} perturbation grades (G0..G6) separating lexical vs. relational survival`
+    else if(v?.coupled_pair_count!=null)finding=`${v.coupled_pair_count} coupled coordinate pairs (|r|≥0.70) · residue independence audited`
+    else if(v?.ach_order_invariant!=null)finding=`ACH 24-permutation order invariant: ${v.ach_order_invariant?'YES (0 hysteresis)':'NO'} · recency-biased mock drifted: ${v.mock_recency_drifted?'YES':'NO'}`
+    else if(v?.epochs_tested!=null||v?.canonical_aperture_untouched!=null)finding=`Epochs tested: ${v.epochs_tested??3} · canonical Aperture hold preserved untouched`
+    return [id,titleLbl,finding,v?.standing||v?.status||'OPEN_EXPLORATORY']
+  })
+}
+
 function renderV21Audits(){
   const r=v21AuditData?.report
   const k=v21AuditData?.kind
-  main.innerHTML=title('Frozen V2.1 <em>Scientific Audits</em>','Execute the frozen 9d88e3c4 Reconstruction Laboratory engines live in this browser: Gates A–H, Finite Worlds &amp; S₃ Schedule–State Lag, Full V2.1 Custody Campaign, and the Latifa Inquiry Reserve (6 Open Questions).')+
+  main.innerHTML=title('Frozen V2.1 <em>Scientific Audits</em>','Run the untouched 9d88e3c4 verification engines live in your browser to confirm every guardrail, finite world, custody campaign, and Latifa open question directly.')+
   `<div class="audit-card">
     <div class="row">
       <button id="runV21Gates" class="${v21AuditKind==='gates'?'primary':''}">Run Gates A–H Live</button>
@@ -1899,9 +1978,9 @@ function renderV21Audits(){
     </div>`:''}
     ${r&&k==='latifa'?`<div class="lined">
       <div class="row between"><strong>Latifa Inquiry Reserve (6 Frontier Open Questions)</strong><span class="risk-pill low">${h(r.exploratory_status)}</span></div>
-      <p style="font-size:13px"><b>Canonical Aperture Hold:</b> <code>${h(r.canonical_aperture_hold)}</code></p>
-      ${table(['ID','Inquiry','Standing'],(r.inquiries||[]).map(q=>[q.id||q.inquiry_id||'—',q.title||q.question||'—',q.standing||q.status||'OPEN']))}
-      ${more('Full Latifa Inquiry Reserve JSON',r)}
+      <p style="font-size:13px"><b>Canonical Aperture Hold Preserved:</b> <code>${h(typeof r.canonical_aperture_hold==='object'?(r.canonical_aperture_hold.status||JSON.stringify(r.canonical_aperture_hold)):String(r.canonical_aperture_hold))}</code></p>
+      ${table(['ID','Open Question','Key Empirical Finding','Standing'],summarizeLatifaInquiries(r.inquiries))}
+      ${more('View Raw JSON · Full Latifa Inquiry Reserve',r)}
     </div>`:''}
     ${r&&k==='v21'?`<div class="lined">
       <div class="row between"><strong>Full V2.1 Custody-Enforced Campaign + 3-Arm Mock Frontier</strong><span class="risk-pill low">${r.scientific_claim_status.campaign_engineering_checks_passed?'ALL CHECKS PASSED':'CHECK'}</span></div>
@@ -1912,6 +1991,7 @@ function renderV21Audits(){
   const runAudit=async kind=>{
     v21AuditKind=kind;v21AuditBusy=true;draw()
     try{v21AuditData=await runFrozenV21Audit(kind);notice('Frozen V2.1 audit complete: '+kind)}
+    catch(err){notice('Frozen V2.1 audit error: '+(err?.message||String(err)))}
     finally{v21AuditBusy=false;draw()}
   }
   on('#runV21Gates',()=>runAudit('gates'))

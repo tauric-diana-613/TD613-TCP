@@ -7,7 +7,7 @@ import {deal,verifyDeal} from '../app/engine/recon-salon-v3/bell-archive/duet.js
 import {validate,inspect,sample,score,strategy,twins,publish,blind,reveal,closure,exposures} from '../app/engine/recon-salon-v3/bell-archive/foundry.js'
 import {bench,restoreBench,originalCase,editionsCase,voyage,probe,world,makeCase} from '../app/engine/recon-salon-v3/bell-archive/voyage.js'
 import {identity,fingerprint,offer,roster,move,accept,outcome,witness,anchor} from '../app/engine/recon-salon-v3/bell-archive/table.js'
-import {tenHistoriesPreset,chamberVIICounterpartyXRayPreset,redactionStressTest,auditScenario,auditBuilderFadtHyperdoctrine,editionsToClockLadder,foundryToReleaseRows,observerToFoundryCase,auditCitogenesisSCC,runCasePinchAudit,runCaseStage5Forecast,buildAndAuditHarborCell,runTomographyPlanes,runHushAuditSuite,runHarborApertureRouting,runDualReceiverBeaconAudit,runPlane2AlgebraSuite,runSwordShieldAdjunctionAudit,auditSutureTensionAndRelational,mintS3BariumMeals,traceBariumMealLeak,auditAntiEquivalenceAndCodeSwitch,evaluateDisagreementTensor,runPlane1AcquisitionSuite,runPlane5AndEnglertSuite,auditIngestionFrictionAndMaskFatigue,computeTargetPriorSightWeights,computeWeighted24DSightSimilarity,reconstructHumanTargetProfile,resightProbeReconstruction,runFullSightSettingCalibration,runMatchedOpenCandidateExperiment,runFrozenGeometryAndAchSuite,runFrozenRuptureAndLoomSuite,runFrozenV21Audit} from '../app/engine/recon-salon-v3/bell-archive/bridge.js'
+import {tenHistoriesPreset,chamberVIICounterpartyXRayPreset,redactionStressTest,auditScenario,auditBuilderFadtHyperdoctrine,editionsToClockLadder,foundryToReleaseRows,observerToFoundryCase,auditCitogenesisSCC,runCasePinchAudit,runCaseStage5Forecast,buildAndAuditHarborCell,runTomographyPlanes,runHushAuditSuite,runHarborApertureRouting,runDualReceiverBeaconAudit,runPlane2AlgebraSuite,runSwordShieldAdjunctionAudit,auditSutureTensionAndRelational,mintS3BariumMeals,traceBariumMealLeak,auditAntiEquivalenceAndCodeSwitch,evaluateDisagreementTensor,runPlane1AcquisitionSuite,runPlane5AndEnglertSuite,auditIngestionFrictionAndMaskFatigue,computeTargetPriorSightWeights,computeWeighted24DSightSimilarity,reconstructHumanTargetProfile,resightProbeReconstruction,runFullSightSettingCalibration,runMatchedOpenCandidateExperiment,runFrozenGeometryAndAchSuite,runFrozenRuptureAndLoomSuite,runFrozenV21Audit,verifyExternalSalonPacket,buildSampleVerifiedSalonPacket} from '../app/engine/recon-salon-v3/bell-archive/bridge.js'
 import {TARGET_LLM_PROFILES,PROBE_LLM_MODES,buildWwwHumanSearchQueries,decodeTD613Provenance,lockHumanAuthorshipAntecedent,verifyStage3RevealProof,inspectSpecimenForensics,comparePromptToOutput,parseUniversalSpecimenImport,parseFlexibleRecords,demoWhistleblowerCase} from '../app/engine/recon-salon-v3/bell-archive/forensics.js'
 import {aiintSourceModel,compile as compileFusion,fuse as fuseModel} from '../app/engine/recon-salon-v3/bell-archive/fusion.js'
 import {study as studyEstate} from '../app/engine/recon-salon-v3/bell-archive/archive.js'
@@ -531,4 +531,14 @@ test('1A 5-point fusion: 24D sight-vector linkage + LLM prior weights, live beac
  assert.equal(resight.elevatedToGroundTruth,false)
  assert.equal(resight.lockerMutated,false)
  assert.ok(resight.topMatch&&resight.topMatch.linkScore>0.5&&resight.topMatch.sightCosine>0.7)
+
+ // 6. Sedgwickian browser-run regression locks: 3C sample verified packet, 4C Latifa Reserve, 1C 8-class keys
+ const samplePkt=await buildSampleVerifiedSalonPacket()
+ const ver=await verifyExternalSalonPacket(samplePkt.packet,{groundTruthSaltHex:samplePkt.groundTruthSaltHex,parametersSaltHex:samplePkt.parametersSaltHex,requireArchived:true})
+ assert.equal(ver.structure.valid,true)
+ assert.equal(ver.integrity.valid,true)
+ const lat=await runFrozenV21Audit('latifa')
+ assert.ok(lat.report.inquiries&&Object.keys(lat.report.inquiries).length===5)
+ const rls=await runFrozenRuptureAndLoomSuite()
+ assert.ok(rls.ruptureSuite.cases.every(c=>c.expected&&c.observed&&c.matched===true))
 })

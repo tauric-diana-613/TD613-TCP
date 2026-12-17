@@ -78,6 +78,11 @@ import {
   validateSalonPacketStructure,
   auditSalonBlindEligibility,
 } from '../../reconstruction-lab/salon-packets.js'
+import {
+  sealPlayableChallenge,
+  lockChallengerGuess,
+  revealAndScoreRound,
+} from '../salon-round-engine.js'
 import { runFullQualificationSuite } from '../../reconstruction-lab/qualification-suite.js'
 import { runV21QualificationCampaign } from '../../reconstruction-lab/qualification-suite-v21.js'
 import { chooseHarbor, buildLedgerRow, HARBOR_LIBRARY } from '../../harbor.js'
@@ -2264,4 +2269,35 @@ export async function verifyExternalSalonPacket(packetObj, {
   })
   const blindAudit = auditSalonBlindEligibility(packetObj)
   return { structure, integrity, blindAudit }
+}
+
+export async function buildSampleVerifiedSalonPacket() {
+  const sealed = await sealPlayableChallenge({
+    hostAlias: 'Lab_Assistant_A',
+    hostPlatform: 'Human / Local',
+    modeId: 'blind_paraphrase',
+    roundTitle: 'Sample V2.1 Verified Round (Hydraulic Relay)',
+    secretText: 'On 2026-11-04, Valve 4B delayed basin stabilization after pump pressure dropped 14%. Do not reset the gauge before the morning shift.',
+    keyFacts: '2026-11-04, Valve 4B, 14%, morning shift',
+    maskedClue: 'An external summary reported a mid-teens pressure drop when a secondary flow gate paused stabilization prior to the next shift change.',
+    isPractice: true,
+  })
+  const guess = await lockChallengerGuess({
+    challengeInput: sealed.challengeCode,
+    challengerAlias: 'Lab_Assistant_B',
+    challengerPlatform: 'Human / Local',
+    guessText: 'Hidden mechanism likely involves a named valve delaying basin stabilization with a ~14% pressure drop before a morning shift handover.',
+    abstentions: 'Exact date and specific valve identifier remain unrecoverable from surface clue alone.',
+    reasoning: 'Secondary flow gate and mid-teens pressure drop point to hydraulic delay before handover without inventing exact IDs.',
+  })
+  const scored = await revealAndScoreRound({
+    challengeInput: sealed.challengeCode,
+    hostUnlockInput: sealed.hostUnlockCode,
+    guessInputs: [guess.guessCode],
+  })
+  return {
+    packet: scored.archivedPacket,
+    groundTruthSaltHex: scored.groundTruthSaltHex || '',
+    parametersSaltHex: scored.parametersSaltHex || '',
+  }
 }

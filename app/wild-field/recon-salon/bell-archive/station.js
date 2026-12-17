@@ -94,10 +94,10 @@ export function station(api,getBook,transfer){
     const rail='<div class="step-rail" aria-label="Exchange progress">'+railLabels.map((lbl,idx)=>`<span class="${idx<phaseIdx?'is-done':idx===phaseIdx?'is-now':''}">${lbl}</span>`).join('')+'</div>'
     const slotKey=s?((s.r?s.r.id.slice(0,12):'offer-'+s.pin.slice(0,10))+'-'+s.seat):''
     main.innerHTML=`<small>2-Player Offline Signed Protocol · Zero Central Server</small><h1>${step}</h1>
-    <p>Run across two devices or isolated browser profiles. Exchange signed JSON files over Signal/Slack/email, verify key fingerprints out-of-band, commit answers blind, then disclose and score.</p>
+    <p>Run across two devices or isolated browser profiles with zero central server. Exchange signed JSON files over Signal/Slack/email, verify key fingerprints out-of-band, commit answers blind, then disclose and score.</p>
     ${rail}
-    <div class="row"><button id="cli">Epoch-01 Port</button><button id="make">Scenario Builder</button><button id="classic">Legacy Unpinned Table</button>
-    ${s?'<button id="backup">Save Seat Snapshot</button><button id="resetTable">Leave Session</button>':''}</div>
+    <div class="row"><small style="color:var(--muted)">Related tools:</small><button id="make" class="mini-btn">Scenario Builder (2C)</button><button id="cli" class="mini-btn">Epoch-01 Port</button><button id="classic" class="mini-btn">Legacy Table</button>
+    ${s?'<button id="backup" class="mini-btn">Save Seat Snapshot</button><button id="resetTable" class="mini-btn">Leave Session</button>':''}</div>
     <div class="spread"><section>
     ${!s?`<h2>${opening?'Join Session as Analyst B':'Initialize Session as Analyst A'}</h2>
     <label>Operational Mode<select id="form" ${opening?'disabled':''}>${options(forms.map((l,i)=>[i,i===5?'Release Firewall Duel':l]),opening?.mode??mode)}</select></label>
