@@ -38,6 +38,7 @@ import {
   SIGHT_PERTURBATION_OPERATORS,
   getOpenCandidateExperiments,
   reconstructHumanTargetProfile,
+  resightProbeReconstruction,
   runFullSightSettingCalibration,
   runMatchedOpenCandidateExperiment,
   runFrozenGeometryAndAchSuite,
@@ -218,6 +219,7 @@ let targetLlmId='openai_gpt6',targetModelExact='',probeLlmMode='deterministic_lo
 let probeEndpoint='https://api.openai.com/v1/chat/completions',probeModelName='gpt-6.3-astra',probeApiKey=''
 let sightOpId='dev_lexical_paraphrase',openExpId='',sideInfoJson='{}'
 let reconTargetText='',reconCache={key:'',pending:false,data:null,err:null},probeLiveReply='',probeLiveErr=''
+let sightScopeMode='perturbation',probeResightResult=null
 let sightCalibData=null,sightCalibBusy=false
 let openExpResult=null
 let geomAchCache={key:'',pending:false,data:null,err:null}
@@ -285,7 +287,7 @@ async function loadWhistleblowerDemo(){
   for(const sp of demo.specimens) await addSpecimenRaw(sp)
   aacpText=demo.aacpDraft
   reconTargetText=demo.specimens.find(s=>s.genre==='llm-output')?.text||demo.aacpDraft
-  probeLiveReply='';probeLiveErr=''
+  probeLiveReply='';probeLiveErr='';probeResightResult=null
   scope='COMPARE'
   prefix=docs.length
   selectedDocIdx=0
@@ -967,11 +969,13 @@ function wireFirewallLens(){
   wireCounterReconStressSection()
 }
 
-function renderSightScopeSvg(vector=[],delta=[]){
+function renderSightScopeSvg(vector=[],delta=[],opts={}){
   const w=720,hSvg=176,padL=26,padR=12,padT=24,padB=38
   const plotW=w-padL-padR,plotH=hSvg-padT-padB
   const n=SIGHT_COORDINATES.length||24
   const step=plotW/n,barW=Math.max(8,step-6)
+  const mode=opts.mode==='baseline'&&Array.isArray(opts.baselineVector)&&opts.baselineVector.length?'baseline':'perturbation'
+  const baseVec=mode==='baseline'?opts.baselineVector:[]
   const famColor={
     lexical_selection:'#70ceeb',syntax:'#71d4ba',cadence:'#f6bf74',
     punctuation:'#a3b8cc',orthography:'#d6a5ff',register:'#79d2a6',
@@ -980,20 +984,28 @@ function renderSightScopeSvg(vector=[],delta=[]){
   }
   const bars=SIGHT_COORDINATES.map((c,i)=>{
     const v=Math.max(0,Math.min(1,Number(vector[i]||0)))
-    const dv=Math.abs(Number(delta[i]||0))
+    const bv=mode==='baseline'?Math.max(0,Math.min(1,Number(baseVec[i]||0))):0
+    const dv=mode==='baseline'?Math.abs(v-bv):Math.abs(Number(delta[i]||0))
     const x=padL+i*step+3
     const bh=Math.max(2,v*plotH)
     const y=padT+(plotH-bh)
+    const by=padT+(plotH-Math.max(2,bv*plotH))
     const dh=Math.min(plotH,dv*plotH)
     const col=famColor[c.family]||'#71d4ba'
     const shortLbl=c.id.replace(/^[a-z]+_/,'').slice(0,5)
     return `<g>
-      <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" fill="${col}" opacity="0.82"/>
-      ${dv>0.01?`<rect x="${(x+barW*0.25).toFixed(1)}" y="${(padT+plotH-dh).toFixed(1)}" width="${(barW*0.5).toFixed(1)}" height="${dh.toFixed(1)}" fill="#f6bf74" opacity="0.95"/>`:''}
+      <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" fill="${col}" opacity="0.80"/>
+      ${mode==='baseline'
+        ? `<line x1="${(x-1.5).toFixed(1)}" y1="${by.toFixed(1)}" x2="${(x+barW+1.5).toFixed(1)}" y2="${by.toFixed(1)}" stroke="#f6bf74" stroke-width="2.2"/>
+           ${dv>0.01?`<rect x="${(x+barW*0.3).toFixed(1)}" y="${Math.min(y,by).toFixed(1)}" width="${(barW*0.4).toFixed(1)}" height="${Math.max(1.5,Math.abs(y-by)).toFixed(1)}" fill="#ff987d" opacity="0.85"/>`:''}`
+        : `${dv>0.01?`<rect x="${(x+barW*0.25).toFixed(1)}" y="${(padT+plotH-dh).toFixed(1)}" width="${(barW*0.5).toFixed(1)}" height="${dh.toFixed(1)}" fill="#f6bf74" opacity="0.95"/>`:''}`}
       <text x="${(x+barW/2).toFixed(1)}" y="${(hSvg-14).toFixed(1)}" fill="#9bb2c2" font-size="8" font-family="monospace" text-anchor="middle" transform="rotate(-38 ${(x+barW/2).toFixed(1)} ${(hSvg-14).toFixed(1)})">${h(shortLbl)}</text>
-      <title>${h(c.id)} (${h(c.family)}): value=${v.toFixed(3)}, |Δφ_T|=${dv.toFixed(3)}</title>
+      <title>${h(c.id)} (${h(c.family)}): target=${v.toFixed(3)}${mode==='baseline'?', baseline='+bv.toFixed(3)+', |Δ|='+dv.toFixed(3):', |Δφ_T|='+dv.toFixed(3)}</title>
     </g>`
   }).join('')
+  const legendTxt=mode==='baseline'
+    ? `φ(target) vs. ${String(opts.baselineTitle||'Top Baseline').slice(0,30)} (gold tick = φ(x) · coral bar = |φ_target − φ_x|)`
+    : 'φ: X → ℝ²⁴ (colored = observed sight · gold = |Δφ_T| perturbation shift)'
   return `<svg class="sight-scope" viewBox="0 0 ${w} ${hSvg}" role="img" aria-label="24-Coordinate Philological Sight-Scope spectrum">
     <line x1="${padL}" y1="${padT}" x2="${w-padR}" y2="${padT}" stroke="#1b3446" stroke-dasharray="3 3"/>
     <line x1="${padL}" y1="${padT+plotH/2}" x2="${w-padR}" y2="${padT+plotH/2}" stroke="#1b3446" stroke-dasharray="3 3"/>
@@ -1001,7 +1013,7 @@ function renderSightScopeSvg(vector=[],delta=[]){
     <text x="3" y="${padT+4}" fill="#7f9bab" font-size="8" font-family="monospace">1.0</text>
     <text x="3" y="${padT+plotH/2+3}" fill="#7f9bab" font-size="8" font-family="monospace">0.5</text>
     <text x="3" y="${padT+plotH+3}" fill="#7f9bab" font-size="8" font-family="monospace">0.0</text>
-    <text x="${padL}" y="13" fill="#9bb2c2" font-size="9" font-family="monospace">φ: X → ℝ²⁴ (colored = observed sight · gold = |Δφ_T| shift)</text>
+    <text x="${padL}" y="13" fill="#9bb2c2" font-size="9" font-family="monospace">${h(legendTxt)}</text>
     ${bars}
   </svg>`
 }
@@ -1039,18 +1051,20 @@ function renderSightSettingReconLens(){
   const activeTarget=reconTargetText.trim()||(docs[selectedDocIdx]??docs[0])?.text||''
   let parsedSideB={}
   try{parsedSideB=JSON.parse(sideInfoJson||'{}')||{}}catch{parsedSideB={}}
-  const rKey=[targetLlmId,targetModelExact,probeLlmMode,probeModelName,sightOpId,sideInfoJson.slice(0,80),activeTarget.slice(0,120),activeTarget.length,nonCtrl.map(d=>d.digest).join(',')].join('|')
+  const rKey=[targetLlmId,targetModelExact,probeLlmMode,probeModelName,sightOpId,sideInfoJson.slice(0,80),activeTarget.slice(0,120),activeTarget.length,docs.map(d=>d.digest).join(',')].join('|')
   if(activeTarget){
     hydrateAsync(reconCache,rKey,()=>reconstructHumanTargetProfile({
       targetText:activeTarget,
       baselineDocs:nonCtrl,
       controlDocs:ctrls,
+      allDocs:docs,
       targetLlmId,
       targetModelExact,
       probeLlmMode,
       probeModelName:probeLlmMode==='deterministic_local'?'Built-In Deterministic Engine':probeModelName,
       perturbationOpId:sightOpId,
       authorizedSideInfoB:parsedSideB,
+      beaconOpts,
     }),()=>page==='desk'&&deskTab==='sight')
   }
   const rc=reconCache.data
@@ -1062,13 +1076,18 @@ function renderSightSettingReconLens(){
   const selProbe=PROBE_LLM_MODES[probeLlmMode]||PROBE_LLM_MODES.deterministic_local
   const allCatalogModels=[...new Set(Object.values(TARGET_LLM_PROFILES).flatMap(p=>p.models||[]).filter(Boolean))]
   const targetPresetList=(selTarget.models&&selTarget.models.length?selTarget.models:allCatalogModels)
+  const topBase=rc?.baselineRankings?.[0]||null
+  const rb=rc?.ruptureBeaconStrip||null
+  const pa=rc?.pinchAudit||null
+  const ca=rc?.citogenesisAudit||null
 
-  return `<small>Crown Jewel · 24-Coordinate Philological Sight-Setting, Open-Candidate Property Reconstruction Ψ(X) &amp; Human Recon</small>
+  return `<small>Primary Instrument · Sight-Setting, Open Reconstruction Ψ(X) &amp; Beacon Targeting</small>
     <div class="row between">
       <h2>Sight-Setting &amp; Open-Candidate Input Reconstruction</h2>
       <div class="row">
         ${docs.length?'<button id="reconFromSel" class="mini-btn">Pull Active Locker Item</button>':''}
         <button id="runSightCalib" class="mini-btn">${sightCalibBusy?'Calibrating…':'Calibrate Full 24D Sight-Setting'}</button>
+        ${rc?'<button id="exportReconPacket" class="mini-btn">Export Recon Packet (.json)</button>':''}
         <button id="reconToLineage" class="mini-btn">Mosaic &amp; Barium Meals →</button>
       </div>
     </div>
@@ -1101,21 +1120,23 @@ function renderSightSettingReconLens(){
       </div>`:probeLlmMode==='external_relay'?`<div class="row" style="margin-top:8px">
         <label style="flex:1 1 260px">External Probe Model Name (any model — autocomplete or custom)<input id="reconModel" type="text" list="td613ProbeModels" value="${h(probeModelName)}" placeholder="gpt-6.3-astra / claude-opus-5.5 / gemini-4-neon / grok-4.7 / qwen4-35b-a3b"></label>
       </div>`:''}
-      <div class="row" style="margin-top:8px">
-        <label style="flex:1 1 260px">Or Run Frozen V2.1 Open-Candidate Experiment (Zero Candidate Pool)
-          <select id="openExpSel">${options([['','— Use Custom Target Text Below —'],...openExps.map(e=>[e.id,e.id])],openExpId)}</select>
-        </label>
-        <button id="runOpenExpBtn" class="mini-btn" style="align-self:end;margin-bottom:10px">Run Selected Ψ(X) Experiment</button>
-      </div>
     </div>
 
     <label>2. Observed Target Signal (Public WWW Post, Anonymous Text, or AI-Rewritten Output)
       <textarea id="reconTargetInput" rows="3" placeholder="Paste any public post, anonymous clue, or AI-rewritten text here — or click Load Whistleblower + LLM Leak Case on the left...">${h(activeTarget)}</textarea>
     </label>
-    <details><summary>Optional: Authorized Side Constraints B (JSON for Conditional Ψ(X) Inference)</summary>
-      <textarea id="reconSideB" rows="3" placeholder='{"known_domain":"hydraulics","conservation_law":true}'>${h(sideInfoJson)}</textarea>
-      <button id="applySideB" class="mini-btn">Apply Side Info B &amp; Re-Run Ψ(X)</button>
-    </details>
+    <div class="row" style="gap:16px;align-items:flex-start">
+      <details style="flex:1 1 280px"><summary>Optional: Authorized Side Constraints B (JSON for Conditional Ψ(X))</summary>
+        <textarea id="reconSideB" rows="3" placeholder='{"known_domain":"hydraulics","conservation_law":true}'>${h(sideInfoJson)}</textarea>
+        <button id="applySideB" class="mini-btn">Apply Side Info B &amp; Re-Run Ψ(X)</button>
+      </details>
+      <details style="flex:1 1 280px" ${openExpResult?'open':''}><summary>Verify Against Frozen V2.1 Synthetic Benchmark (Zero Candidate Pool)</summary>
+        <div class="row" style="margin-top:6px">
+          <select id="openExpSel" aria-label="Frozen V2.1 Synthetic Benchmark" style="flex:1 1 200px">${options([['','— Select OPEN-EXP-01..06 —'],...openExps.map(e=>[e.id,e.id])],openExpId)}</select>
+          <button id="runOpenExpBtn" class="mini-btn">Run Benchmark</button>
+        </div>
+      </details>
+    </div>
 
     ${openExpResult?`<div class="audit-card" style="margin-top:12px">
       <div class="row between">
@@ -1132,9 +1153,9 @@ function renderSightSettingReconLens(){
       <p style="font-size:13px"><b>Observed Z:</b> ${h(openExpResult.experiment.observation_Z.transformed_text)}</p>
     </div>`:''}
 
-    ${!activeTarget?'<div class="audit-card"><p>Click <b>Load Whistleblower + LLM Leak Case</b> on the left (or select an <b>Open-Candidate Ψ(X) Experiment</b> above, or paste your own text) to launch the 24-Coordinate Sight-Scope, Open-Candidate Property Reconstructor Ψ(X), Human Linkage, and WWW Search Targeting.</p></div>':
+    ${!activeTarget?'<div class="audit-card"><p>Click <b>Load Whistleblower + LLM Leak Case</b> on the left (or paste any observed public post / LLM rewrite above) to launch the 24-Coordinate Sight-Scope, Open-Candidate Property Reconstructor Ψ(X), Rupture Beacon Strip, Human Linkage, and WWW Search Targeting.</p></div>':
     reconCache.err?`<div class="audit-card is-warn"><p class="bad">${h(reconCache.err)}</p></div>`:
-    !rc?'<p>Running 24-Coordinate Sight-Setting &amp; Open-Candidate Ψ(X)…</p>':`
+    !rc?'<p>Running 24-Coordinate Sight-Setting, Open-Candidate Ψ(X) &amp; Beacon Targeting…</p>':`
     <div class="kpi-strip">
       <div class="kpi ${rc.reconstructionVerdict.includes('LINKED')||rc.reconstructionVerdict.includes('HUMAN')?'is-ok':''}" title="${h(rc.reconstructionVerdict)}"><small>Recon Verdict</small><strong>${h(shortReconVerdict(rc.reconstructionVerdict))}</strong></div>
       <div class="kpi is-ok"><small>Ψ(X) Inferred</small><strong>${rc.psiCounts.INFERENTIALLY_RECOVERED??0}</strong></div>
@@ -1144,13 +1165,29 @@ function renderSightSettingReconLens(){
       <div class="kpi"><small>Δφ_T L2 Shift</small><strong>${fmt(rc.sightDisplacement?.norms?.l2??0)}</strong></div>
     </div>
 
+    ${rb?`<div class="pipeline-bar between" id="ruptureBeaconStrip">
+      <div class="row" style="gap:8px">
+        <small>Rupture Beacon &amp; Arrival Strip</small>
+        <span class="risk-pill ${rb.rupturePresent?'high':'low'}">RUPTURE: ${rb.rupturePresent?'PRESENT':'ABSENT'}</span>
+        <span class="badge ${rb.deltaMorpheus>=0?'ok':'warn'}">Δ_Morpheus (H_E−R_c): ${rb.deltaMorpheus>=0?'+':''}${fmt(rb.deltaMorpheus)}</span>
+        <span class="badge priv">HARBOR: ${h(rb.harborFunction)}</span>
+        <small style="color:var(--muted)">Morpheus ${(rb.pMorpheusFirst*100).toFixed(0)}% vs PRCS-A ${(rb.pPrcsaFirst*100).toFixed(0)}% · H_E=${fmt(rb.H_E)} · R_c=${fmt(rb.R_c)} · ${h(rb.regime)}</small>
+      </div>
+      <button id="openBeaconLab1C" class="mini-btn">Open Full Beacon Lab → 1C</button>
+    </div>`:''}
+
     <div class="audit-card">
       <div class="row between">
         <strong>24-Coordinate Philological Sight-Scope (φ: X → ℝ²⁴ · Frozen V2.1 Hush Perturbation Bench)</strong>
-        <span class="risk-pill low">${rc.sightDisplacement?.displacement_verified?'DISPLACEMENT VERIFIED':'LOW SHIFT'} · RESIDUE ${fmt(rc.sightDisplacement?.source_residue_risk??0)} (${h(rc.sightDisplacement?.source_residue_status||'n/a')})</span>
+        <div class="row" style="gap:6px">
+          <button id="scopePerturb" class="mini-btn" aria-pressed="${sightScopeMode==='perturbation'}">vs. Perturbation Δφ_T</button>
+          <button id="scopeBaseline" class="mini-btn" aria-pressed="${sightScopeMode==='baseline'}" ${topBase?'':'disabled'}>vs. Top Human Baseline φ(x)</button>
+          <span class="risk-pill low">${rc.sightDisplacement?.displacement_verified?'DISPLACEMENT VERIFIED':'LOW SHIFT'} · RESIDUE ${fmt(rc.sightDisplacement?.source_residue_risk??0)} (${h(rc.sightDisplacement?.source_residue_status||'n/a')})</span>
+        </div>
       </div>
-      ${renderSightScopeSvg(rc.sightVector.vector,rc.sightDisplacement?.delta_vector||[])}
+      ${renderSightScopeSvg(rc.sightVector.vector,rc.sightDisplacement?.delta_vector||[],{mode:sightScopeMode,baselineVector:topBase?.sightVector,baselineTitle:topBase?.title})}
       <p style="font-size:13px"><b>Active Sight Operator:</b> <code>${h(rc.sightOperator?.id||'none')}</code> · <b>L2 / L∞ Shift:</b> <code>${fmt(rc.sightDisplacement?.norms?.l2??0)}</code> / <code>${fmt(rc.sightDisplacement?.norms?.linf??0)}</code> · <b>Specificity Ratio:</b> <code>${fmt(rc.sightDisplacement?.coordinate_specificity_ratio??0)}</code> · <b>Independent Utility (4-Axis Mean):</b> <code>${fmt(sightUtilityMean(rc.sightUtility))}</code> (IDs ${fmt(rc.sightUtility?.operational_identifier_preservation??0)} · Concepts ${fmt(rc.sightUtility?.propositional_concept_preservation??0)} · Polarity ${rc.sightUtility?.polarity_preservation??0} · Readability ${fmt(rc.sightUtility?.human_actionability_readability??0)}) · <b>Substrate:</b> <code>${h(rc.substrate?.state||'unknown')}</code> · <b>Formula Skeletons:</b> ${rc.formulaSkeletons.length?rc.formulaSkeletons.map(f=>'<code>'+h(f)+'</code>').join(', '):'None'}</p>
+      ${topBase&&sightScopeMode==='baseline'?`<p style="font-size:13px"><b>24D Sight Comparison vs. ${h(topBase.title)}:</b> Weighted Cosine <code>${topBase.sightCosine}</code> · Weighted L2 Dist <code>${topBase.sightL2Dist}</code> · Sight Similarity <code>${topBase.sightSimilarity}</code> (LLM-smoothed surface coords weighted <code>${rc.priorWeights.surfaceCoordWeight}</code>, structural coords <code>${rc.priorWeights.structuralCoordWeight}</code> under <b>${h(rc.targetProfile.label)}</b>).</p>`:''}
       <p style="font-size:13px"><b>Stratum-3 Causal Edges Extracted:</b> ${rc.causalEdges.length?rc.causalEdges.map(e=>'<code>'+h(e)+'</code>').join(' · '):'No explicit causal verb edge extracted — relying on 24D sight vector, formula &amp; rare-anchor invariants.'}</p>
       ${sightCalibData?`<div class="lined">
         <div class="row between"><strong>Full 24D Sight-Setting Calibration (${h(sightCalibData.sourceCorpus)})</strong>
@@ -1179,24 +1216,53 @@ function renderSightSettingReconLens(){
     <div class="spread">
       <section class="audit-card" style="margin:0">
         <div class="row between"><strong>Targeted WWW Search Queries (Open-Web Human Hunt)</strong><button id="copyWwwQueries" class="mini-btn">Copy Queries</button></div>
-        ${rc.wwwQueries.length?rc.wwwQueries.map(q=>`<div style="border-top:1px solid var(--hair);padding-top:8px"><small>${h(q.purpose)}</small><br><code>${h(q.query)}</code></div>`).join(''):'<p>Add more domain context to synthesize boolean WWW search queries.</p>'}
+        <small style="color:var(--muted);text-transform:none;letter-spacing:0">Boilerplate-stripped · Manual operator click links only (zero auto-telemetry).</small>
+        ${rc.wwwQueries.length?rc.wwwQueries.map(q=>`<div style="border-top:1px solid var(--hair);padding-top:8px">
+          <div class="row between" style="gap:6px"><small>${h(q.purpose)}</small>${q.sourceTag?`<span class="badge www">${h(q.sourceTag)}</span>`:''}</div>
+          <code style="display:block;margin:4px 0">${h(q.query)}</code>
+          ${q.operatorLinks?.length?`<div class="search-links">${q.operatorLinks.map(l=>`<a href="${h(l.url)}" target="_blank" rel="noopener noreferrer">${h(l.engine)} ↗</a>`).join(' · ')}</div>`:''}
+        </div>`).join(''):'<p>Add more domain context to synthesize boolean WWW search queries.</p>'}
       </section>
       <section class="audit-card nowrap-meta" style="margin:0">
         <strong>Human Origin Linkage (${rc.baselineRankings.length} Locker Baselines)</strong>
-        ${rc.baselineRankings.length?table(['Human Baseline','Scope','Link','J_rel · Fmla'],rc.baselineRankings.map(r=>[r.title+(r.directionFlip?' [DIR-FLIP]':'')+(r.polarityFlip?' [POL-FLIP]':''),r.scope,r.linkScore,`${r.jRel} · ${r.sharedFormulaCount}`])):'<p>Add known human writings or prompts to the left Locker to rank human-author linkage.</p>'}
+        <div class="row" style="gap:6px">
+          ${pa?`<span class="badge ${pa.pinchCollapse?'warn':'ok'}">${pa.pinchCollapse?`PINCH COLLAPSE |F_joint| = ${pa.jointSize}`:pa.empty?'PINCH: NO SURFACE MATCH':`k-SAFE |F_joint| = ${pa.jointSize}`}</span>`:''}
+          ${ca?`<span class="badge ${ca.isAcyclicDag?'ok':'warn'}">CITOGENESIS: n_eff=${ca.nEff}/${ca.rawCount} · ${ca.isAcyclicDag?'ACYCLIC DAG':'⚠ CIRCULAR SCC (|SCC|≥2) ABSTAINED'}</span>`:''}
+        </div>
+        ${rc.priorWeights?`<small style="color:var(--muted);text-transform:none;letter-spacing:0">Prior (${h(rc.targetProfile.id)}): 24D Sight ${(rc.priorWeights.wSight*100).toFixed(0)}% · Stratum-3 ${(rc.priorWeights.wRel*100).toFixed(0)}% · Sig ${(rc.priorWeights.wSig*100).toFixed(0)}% · Surface down-weight ${rc.priorWeights.surfaceCoordWeight}</small>`:''}
+        ${rc.baselineRankings.length?table(['Human Baseline','Scope','Link','24D Cos','J_rel · Fmla'],rc.baselineRankings.map(r=>[r.title+(r.directionFlip?' [DIR-FLIP]':'')+(r.polarityFlip?' [POL-FLIP]':''),r.scope,r.linkScore,r.sightCosine,`${r.jRel} · ${r.sharedFormulaCount}`])):'<p>Add known human writings or prompts to the left Locker to rank 24D sight + Stratum-3 human-author linkage.</p>'}
       </section>
     </div>
 
     <div class="audit-card" style="margin-top:14px">
       <div class="row between">
         <strong>AI-Interoperable Probe Execution (${h(rc.probeMode.label)})</strong>
-        ${probeLlmMode==='external_relay'?'<button id="copyProbePrompt" class="primary mini-btn">Copy Sight-Calibrated Probe Prompt</button>':rc.probeMode.requiresNetwork?'<button id="runProbeByok" class="primary mini-btn">Run Live Probe LLM Reconstruction</button>':''}
+        <div class="row" style="gap:6px">
+          ${probeLlmMode==='external_relay'?'<button id="copyProbePrompt" class="primary mini-btn">Copy Sight-Calibrated Probe Prompt</button>':rc.probeMode.requiresNetwork?'<button id="runProbeByok" class="primary mini-btn">Run Live Probe LLM Reconstruction</button>':''}
+        </div>
       </div>
-      ${probeLlmMode==='deterministic_local'?`<p style="font-size:13px"><b>Local Deterministic Summary:</b> 24D sight vector measured · <code>${rc.psiCoords.length}</code> typed Ψ(X) coordinates extracted (<code>${rc.psiCounts.INFERENTIALLY_RECOVERED??0}</code> inferred, <code>${rc.psiCounts.SET_VALUED_AMBIGUOUS??0}</code> set-valued) · <code>${rc.formulaSkeletons.length}</code> variable-invariant formula(s) &amp; <code>${rc.causalEdges.length}</code> Stratum-3 causal edge(s) under <b>${h(rc.targetProfile.label)}</b> prior. Top linked human baseline: <b>${h(rc.baselineRankings[0]?.title||'None loaded')}</b> (${rc.baselineRankings[0]?.linkScore??0}).</p>`
-      :probeLlmMode==='external_relay'?`<textarea id="probePromptBox" rows="8" readonly>${h(rc.probePrompt)}</textarea>`
+      ${probeLlmMode==='deterministic_local'?`<p style="font-size:13px"><b>Local Deterministic Summary:</b> 24D sight vector measured · <code>${rc.psiCoords.length}</code> typed Ψ(X) coordinates extracted (<code>${rc.psiCounts.INFERENTIALLY_RECOVERED??0}</code> inferred, <code>${rc.psiCounts.SET_VALUED_AMBIGUOUS??0}</code> set-valued) · <code>${rc.formulaSkeletons.length}</code> variable-invariant formula(s) &amp; <code>${rc.causalEdges.length}</code> Stratum-3 causal edge(s) under <b>${h(rc.targetProfile.label)}</b> prior. Top linked human baseline: <b>${h(rc.baselineRankings[0]?.title||'None loaded')}</b> (Link <code>${rc.baselineRankings[0]?.linkScore??0}</code>, 24D cos <code>${rc.baselineRankings[0]?.sightCosine??0}</code>).</p>`
+      :probeLlmMode==='external_relay'?`<textarea id="probePromptBox" rows="7" readonly>${h(rc.probePrompt)}</textarea>`
       :`<details open><summary>Sight-Setting + Ψ(X) Calibrated Prompt Prepared for ${h(probeModelName)}</summary><pre>${h(rc.probePrompt)}</pre></details>
-      ${probeLiveErr?`<p class="bad">${h(probeLiveErr)}</p>`:''}
-      ${probeLiveReply?`<div class="audit-card"><strong>Probe LLM Reconstruction Output (${h(probeModelName)}):</strong><pre>${h(probeLiveReply)}</pre></div>`:''}`}
+      ${probeLiveErr?`<p class="bad">${h(probeLiveErr)}</p>`:''}`}
+
+      <div class="lined" style="margin-top:10px">
+        <div class="row between">
+          <strong>Closed-Loop Probe Re-Sighting (DEF-08 Separated · Never Elevated to Ground Truth)</strong>
+          <button id="resightProbeBtn" class="mini-btn primary">Re-Sight Probe Reconstruction Against Locker (DEF-08 Separated)</button>
+        </div>
+        <label>Paste External Relay Reply or Edit Probe LLM Reconstructed Human Draft
+          <textarea id="probeRelayPaste" rows="3" placeholder="Paste the reconstructed human input returned by GPT-6, Claude 5.5, Gemini 4, Grok 4, or Ollama (auto-filled on BYOK run) to score it deterministically against your Locker baselines...">${h(probeLiveReply)}</textarea>
+        </label>
+        ${probeResightResult?`<div class="audit-card ${probeResightResult.echoWarning?'is-warn':''}" id="probeResightCard">
+          <div class="row between">
+            <strong>DEF-08 Re-Sight Evaluation · ${h(probeResightResult.epistemicStanding)}</strong>
+            <span class="risk-pill ${probeResightResult.echoWarning?'high':'low'}">${probeResightResult.echoWarning?'ECHO WARNING (NEAR-COPY OF TARGET)':'GROUND TRUTH UNMUTATED'}</span>
+          </div>
+          <p style="font-size:13px"><b>Top Locker Match for Probe Hypothesis:</b> <b>${h(probeResightResult.topMatch?.title||'No Locker baselines')}</b> (Link <code>${probeResightResult.topMatch?.linkScore??0}</code> · 24D Sight Cos <code>${probeResightResult.topMatch?.sightCosine??0}</code> · Stratum-3 J_rel <code>${probeResightResult.topMatch?.jRel??0}</code> · Target Echo Cos <code>${probeResightResult.targetEchoCosine??'—'}</code>). ${h(probeResightResult.standingNote)}</p>
+          ${probeResightResult.rankings.length?table(['Locker Baseline','Scope','Probe Link','24D Cos','J_rel','Formulas'],probeResightResult.rankings.map(r=>[r.title,r.scope,r.linkScore,r.sightCosine,r.jRel,r.sharedFormulaCount])):''}
+        </div>`:''}
+      </div>
     </div>`}`
 }
 
@@ -1209,20 +1275,25 @@ function wireSightSettingReconLens(){
     probeLlmMode=e.target.value
     const pm=PROBE_LLM_MODES[probeLlmMode]
     if(pm){if(pm.defaultEndpoint)probeEndpoint=pm.defaultEndpoint;if(pm.defaultModel)probeModelName=pm.defaultModel}
-    probeLiveReply='';probeLiveErr='';draw('#reconProbeLlm')
+    probeLiveReply='';probeLiveErr='';probeResightResult=null;draw('#reconProbeLlm')
   }
   if($('#reconEndpoint'))$('#reconEndpoint').oninput=e=>{probeEndpoint=e.target.value}
   if($('#reconModel'))$('#reconModel').oninput=e=>{probeModelName=e.target.value}
   if($('#reconApiKey'))$('#reconApiKey').oninput=e=>{probeApiKey=e.target.value}
-  if($('#reconTargetInput'))$('#reconTargetInput').onchange=e=>{reconTargetText=e.target.value;openExpResult=null;draw('#reconTargetInput')}
+  if($('#reconTargetInput'))$('#reconTargetInput').onchange=e=>{reconTargetText=e.target.value;openExpResult=null;probeResightResult=null;draw('#reconTargetInput')}
+  if($('#probeRelayPaste'))$('#probeRelayPaste').oninput=e=>{probeLiveReply=e.target.value}
   if($('#openExpSel'))$('#openExpSel').onchange=e=>{openExpId=e.target.value}
+  on('#scopePerturb',()=>{sightScopeMode='perturbation';draw('#scopePerturb')})
+  on('#scopeBaseline',()=>{sightScopeMode='baseline';draw('#scopeBaseline')})
+  on('#openBeaconLab1C',()=>{deskTab='rupture';draw();window.scrollTo({top:0,behavior:'smooth'})})
   on('#runOpenExpBtn',async()=>{
     const id=$('#openExpSel')?.value||openExpId||getOpenCandidateExperiments()[0]?.id
     openExpId=id
     openExpResult=await runMatchedOpenCandidateExperiment(id)
     reconTargetText=openExpResult.experiment.observation_Z.transformed_text
     sideInfoJson=JSON.stringify(openExpResult.experiment.authorized_side_info_B||{},null,2)
-    draw();notice('Executed frozen V2.1 Open-Candidate experiment: '+id)
+    probeResightResult=null
+    draw();notice('Executed frozen V2.1 Open-Candidate benchmark: '+id)
   })
   on('#applySideB',()=>{
     sideInfoJson=$('#reconSideB')?.value||'{}'
@@ -1236,7 +1307,84 @@ function wireSightSettingReconLens(){
       notice('24-Coordinate Philological Sight-Setting calibration complete')
     }finally{sightCalibBusy=false;draw()}
   })
-  on('#reconFromSel',()=>{const d=docs[selectedDocIdx]??docs[0];if(d){reconTargetText=d.text;openExpResult=null;draw();notice('Loaded selected Locker specimen into Sight-Setting target')}})
+  on('#exportReconPacket',()=>{
+    const rc=reconCache.data
+    check(rc,'Run sight-setting on a target signal before exporting a Recon Packet')
+    const activeTarget=reconTargetText.trim()||(docs[selectedDocIdx]??docs[0])?.text||''
+    const shortTag=(rc.psiReceipt?.receipt_sha256||'local').slice(0,10)
+    save('Recon_Salon_Packet_'+shortTag,{
+      schema:'td613.recon-salon.1a-recon-packet/v1',
+      exported_at_utc:new Date().toISOString(),
+      claim_ceiling:'LOCAL_EXECUTION_ONLY · DEMONSTRATIONS_NOT_INDEPENDENT_QUALIFICATION · HUMAN_CLOSURE_RESERVED',
+      targeting_parameters:{
+        target_profile_id:rc.targetProfile.id,
+        target_profile_label:rc.targetProfile.label,
+        target_model_exact:targetModelExact||null,
+        prior_weights:rc.priorWeights,
+        probe_mode:rc.probeMode.id,
+        probe_model_name:rc.probeModelName,
+        sight_operator:rc.sightOperator,
+      },
+      observed_target:{
+        text:activeTarget,
+        reconstruction_verdict:rc.reconstructionVerdict,
+        substrate:rc.substrate,
+        chi_phase14:rc.chiPhase14,
+        j_rel:rc.jRel,
+        suture_tension:rc.sutureTension,
+        matched_sheen_markers:rc.matchedSheenMarkers,
+        causal_edges:rc.causalEdges,
+        formula_skeletons:rc.formulaSkeletons,
+      },
+      sight_vector_24d:{
+        vector:rc.sightVector.vector,
+        by_id:rc.sightVector.by_id||null,
+        perturbation_displacement:rc.sightDisplacement,
+        independent_utility:rc.sightUtility,
+        calibration_summary:sightCalibData?{sourceCorpus:sightCalibData.sourceCorpus,genre_confound_warning:sightCalibData.report.genre_topic_confounding.genre_confound_warning,coupled_pair_count:sightCalibData.report.cross_coordinate_interference.coupled_pair_count}:null,
+      },
+      open_candidate_psi:{
+        operation_class:rc.psiReceipt?.operation_class||null,
+        receipt_sha256:rc.psiReceipt?.receipt_sha256||null,
+        coordinate_counts_by_status:rc.psiCounts,
+        coordinates:rc.psiCoords,
+        receipt:rc.psiReceipt,
+      },
+      human_origin_linkage:{
+        baseline_rankings:rc.baselineRankings.map(({sightVector:_,...rest})=>rest),
+        pinch_audit:rc.pinchAudit,
+        citogenesis_scc:rc.citogenesisAudit?{rawCount:rc.citogenesisAudit.rawCount,nEff:rc.citogenesisAudit.nEff,isAcyclicDag:rc.citogenesisAudit.isAcyclicDag,contaminatioSCCs:rc.citogenesisAudit.contaminatioSCCs,patientZeroStanding:rc.citogenesisAudit.patientZeroStanding}:null,
+      },
+      rupture_beacon_strip:rc.ruptureBeaconStrip,
+      www_human_search_queries:{
+        rare_anchors:rc.rareAnchors,
+        formula_skeletons:rc.formulaSkeletons,
+        queries:rc.wwwQueries,
+      },
+      def08_separated_probe:{
+        epistemic_standing:'DEF-08_UNVERIFIED_MODEL_HYPOTHESIS_NOT_GROUND_TRUTH',
+        elevated_to_ground_truth:false,
+        probe_prompt:rc.probePrompt,
+        probe_reply:probeLiveReply||null,
+        resight_evaluation:probeResightResult,
+      },
+    })
+    notice('Exported Recon Packet (.json) with 24D sight vector, Ψ(X) receipt_sha256, beacon strip & DEF-08 probe block')
+  })
+  on('#resightProbeBtn',()=>{
+    const draft=($('#probeRelayPaste')?.value||probeLiveReply||'').trim()
+    probeLiveReply=draft
+    const activeTarget=reconTargetText.trim()||(docs[selectedDocIdx]??docs[0])?.text||''
+    probeResightResult=resightProbeReconstruction({
+      probeDraftText:draft,
+      originalTargetText:activeTarget,
+      baselineDocs:docs.filter(d=>!d.control),
+      controlDocs:docs.filter(d=>d.control),
+      targetLlmId,
+    })
+    draw();notice('DEF-08 Re-Sight complete (hypothesis only — ground truth unmutated)')
+  })
+  on('#reconFromSel',()=>{const d=docs[selectedDocIdx]??docs[0];if(d){reconTargetText=d.text;openExpResult=null;probeResightResult=null;draw();notice('Loaded selected Locker specimen into Sight-Setting target')}})
   on('#reconToLineage',()=>{deskTab='lineage';draw()})
   on('#copyWwwQueries',async()=>{
     const q=(reconCache.data?.wwwQueries||[]).map(x=>`# ${x.purpose}\n${x.query}`).join('\n\n')
@@ -1248,7 +1396,7 @@ function wireSightSettingReconLens(){
     notice('Copied Sight-Setting + Ψ(X) Probe Prompt to clipboard')
   })
   on('#runProbeByok',async()=>{
-    probeLiveErr='';probeLiveReply='Querying '+probeModelName+'…';draw()
+    probeLiveErr='';probeLiveReply='Querying '+probeModelName+'…';probeResightResult=null;draw()
     try{
       const promptText=reconCache.data?.probePrompt||''
       let url=probeEndpoint.trim()
@@ -1271,7 +1419,7 @@ function wireSightSettingReconLens(){
       if(!res.ok)throw new Error(`HTTP ${res.status} ${res.statusText}`)
       const data=await res.json()
       probeLiveReply=data.choices?.[0]?.message?.content||data.content?.[0]?.text||data.candidates?.[0]?.content?.parts?.map(p=>p.text).join('\n')||data.response||JSON.stringify(data,null,2)
-      notice('Probe LLM reconstruction received')
+      notice('Probe LLM reconstruction received — click Re-Sight to score against Locker (DEF-08 separated)')
     }catch(err){
       probeLiveReply=''
       probeLiveErr='Probe endpoint error: '+(err?.message||String(err))

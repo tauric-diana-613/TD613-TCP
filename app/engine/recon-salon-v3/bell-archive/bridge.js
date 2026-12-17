@@ -1775,24 +1775,94 @@ export function getOpenCandidateExperiments() {
   return buildOpenCandidateMatchedExperiments()
 }
 
+const LLM_SMOOTHED_SIGHT_FAMILIES = new Set([
+  'lexical_selection',
+  'punctuation',
+  'orthography',
+  'register',
+  'discourse',
+  'unicode_representational',
+])
+
+export function computeTargetPriorSightWeights(targetProfile = TARGET_LLM_PROFILES.unknown_mixed) {
+  const sheen = Number(targetProfile?.expectedSheenPrior ?? 0.35)
+  const causalKeep = Number(targetProfile?.causalPreservationRate ?? 0.70)
+  const formulaRename = Number(targetProfile?.formulaRenameRate ?? 0.55)
+  const surfaceWeight = Number(Math.max(0.25, 1 - 0.85 * sheen).toFixed(4))
+  const structuralWeight = Number((0.55 + 0.45 * causalKeep).toFixed(4))
+  const coordWeights = PHILOLOGICAL_COORDINATES.map((c) => (
+    LLM_SMOOTHED_SIGHT_FAMILIES.has(c.family) ? surfaceWeight : structuralWeight
+  ))
+
+  const rawSig = 0.32 * (1 - 0.55 * sheen)
+  const rawRel = 0.34 * (0.65 + 0.35 * causalKeep)
+  const rawSight = 0.34
+  const total = rawSig + rawRel + rawSight
+  return {
+    expectedSheenPrior: sheen,
+    causalPreservationRate: causalKeep,
+    formulaRenameRate: formulaRename,
+    surfaceCoordWeight: surfaceWeight,
+    structuralCoordWeight: structuralWeight,
+    coordWeights,
+    wSig: Number((rawSig / total).toFixed(4)),
+    wRel: Number((rawRel / total).toFixed(4)),
+    wSight: Number((rawSight / total).toFixed(4)),
+    formulaBonusPerMatch: Number((0.18 + 0.14 * formulaRename).toFixed(4)),
+  }
+}
+
+export function computeWeighted24DSightSimilarity(vecA = [], vecB = [], targetProfile = TARGET_LLM_PROFILES.unknown_mixed) {
+  const pw = computeTargetPriorSightWeights(targetProfile)
+  const n = Math.min(vecA.length, vecB.length, pw.coordWeights.length)
+  if (!n) {
+    return { sightCosine: 0, sightL2Dist: 1, sightL2Sim: 0, sightSimilarity: 0, sightDelta: [], priorWeightsUsed: pw }
+  }
+  let dot = 0, normA = 0, normB = 0, sqDiff = 0, wSum = 0
+  const sightDelta = []
+  for (let i = 0; i < n; i += 1) {
+    const a = Number(vecA[i] || 0)
+    const b = Number(vecB[i] || 0)
+    const w = pw.coordWeights[i]
+    dot += w * a * b
+    normA += w * a * a
+    normB += w * b * b
+    const d = a - b
+    sqDiff += w * d * d
+    wSum += w
+    sightDelta.push(Number(d.toFixed(4)))
+  }
+  const sightCosine = (normA > 1e-12 && normB > 1e-12)
+    ? Number(Math.max(0, Math.min(1, dot / (Math.sqrt(normA) * Math.sqrt(normB)))).toFixed(4))
+    : 0
+  const sightL2Dist = Number(Math.sqrt(sqDiff / Math.max(wSum, 1e-12)).toFixed(4))
+  const sightL2Sim = Number(Math.max(0, Math.min(1, 1 - 2.2 * sightL2Dist)).toFixed(4))
+  const sightSimilarity = Number((0.60 * sightCosine + 0.40 * sightL2Sim).toFixed(4))
+  return { sightCosine, sightL2Dist, sightL2Sim, sightSimilarity, sightDelta, priorWeightsUsed: pw }
+}
+
 /**
- * Crown Jewel: Sight-Setting (R^24) + Open-Candidate Property Reconstructor Psi(X)
- * + Stratum-3 Relational Linkage + Targeted WWW Hunt + AI-Interoperable Probe Relay.
+ * Primary Instrument: 24D Sight-Setting (R^24) + Open-Candidate Property Reconstructor Psi(X)
+ * + Target-LLM-Prior 24D Sight & Stratum-3 Linkage + Live Rupture Beacon / Pinch / SCC Guard
+ * + Upgraded WWW Hunt + AI-Interoperable Probe Relay.
  */
 export async function reconstructHumanTargetProfile({
   targetText = '',
   baselineDocs = [],
   controlDocs = [],
+  allDocs = null,
   targetLlmId = 'openai_gpt6',
   targetModelExact = '',
   probeLlmMode = 'deterministic_local',
   probeModelName = 'Built-In Deterministic Engine',
   perturbationOpId = 'dev_lexical_paraphrase',
   authorizedSideInfoB = {},
+  beaconOpts = {},
 } = {}) {
   const cleanTarget = String(targetText || '').trim()
   const targetProfile = TARGET_LLM_PROFILES[targetLlmId] || TARGET_LLM_PROFILES.unknown_mixed
   const probeMode = PROBE_LLM_MODES[probeLlmMode] || PROBE_LLM_MODES.deterministic_local
+  const priorWeights = computeTargetPriorSightWeights(targetProfile)
 
   // 1. Frozen V2.1 24-Coordinate Philological Feature Vector (Sight-Scope)
   const sightVector = extractPhilologicalFeatureVector(cleanTarget)
@@ -1823,8 +1893,9 @@ export async function reconstructHumanTargetProfile({
   const psiCoords = Object.values(psiReceipt?.candidate_reconstruction?.psi || {}).flat()
   const psiCounts = psiReceipt?.admitted_evidence?.coordinate_counts_by_status || {}
 
-  // 3. Stratum-3 Raw-Text Relational Philology & Non-Self Human Origin Linkage
-  const ctrlSigs = new Set((controlDocs || []).flatMap((c) => signatures(c.text || '')))
+  // 3. Stratum-3 Raw-Text Relational Philology + Target-LLM-Prior Weighted 24D Sight Linkage
+  const ctrlTexts = (controlDocs || []).map((c) => String(c.text || '')).filter(Boolean)
+  const ctrlSigs = new Set(ctrlTexts.flatMap((t) => signatures(t)))
   const rawRep = extractRawPhilologicalRepresentation(cleanTarget, { witnessId: 'TARGET_OBS' })
   const targetSigs = signatures(cleanTarget).filter((s) => !ctrlSigs.has(s))
   const formulaSignatures = targetSigs.filter((s) => s.startsWith('formula '))
@@ -1847,13 +1918,25 @@ export async function reconstructHumanTargetProfile({
       Number(rel.proposition_jaccard ?? 0) * 0.85,
     ).toFixed(3))
     const sigOverlap = targetSigs.length ? Number((sharedSigs.length / targetSigs.length).toFixed(3)) : 0
-    const formulaBonus = sharedFormulas.length ? Math.min(0.35, 0.22 * sharedFormulas.length) : 0
-    const linkScore = Number(Math.min(1, 0.42 * sigOverlap + 0.43 * jRel + formulaBonus).toFixed(3))
+
+    // 24D Sight-Vector Linkage with Target-LLM Prior Weighting
+    const baseSight = extractPhilologicalFeatureVector(b.text)
+    const sightMatch = computeWeighted24DSightSimilarity(sightVector.vector, baseSight.vector, targetProfile)
+    const formulaBonus = sharedFormulas.length
+      ? Math.min(0.35, priorWeights.formulaBonusPerMatch * sharedFormulas.length)
+      : 0
+    const composite = priorWeights.wSig * sigOverlap + priorWeights.wRel * jRel + priorWeights.wSight * sightMatch.sightSimilarity + formulaBonus
+    const linkScore = Number(Math.min(1, composite).toFixed(3))
     return {
       title: b.title || 'Baseline Human Specimen',
       scope: b.scope || 'PRIVATE',
       linkScore,
       jRel,
+      sightCosine: sightMatch.sightCosine,
+      sightL2Dist: sightMatch.sightL2Dist,
+      sightSimilarity: sightMatch.sightSimilarity,
+      sightVector: baseSight.vector,
+      sightDeltaToTarget: sightMatch.sightDelta,
       directionFlip: Boolean(rel.direction_flip_detected),
       polarityFlip: Boolean(rel.polarity_flip_detected),
       sigOverlap,
@@ -1867,6 +1950,104 @@ export async function reconstructHumanTargetProfile({
   const jRelTop = topMatch ? topMatch.jRel : Number((rawRep.relations?.length ? Math.min(1, rawRep.relations.length * 0.25) : 0).toFixed(3))
   const sutureTension = Number((chi - jRelTop).toFixed(3))
 
+  // 4. Live Rupture Beacon & Arrival Strip + Plane 4 Pinch Audit + Plane 1 Tarjan SCC Guard
+  const corpusDocs = Array.isArray(allDocs) && allDocs.length ? allDocs : [...(baselineDocs || []), ...(controlDocs || [])]
+  const nonCtrlCorpus = corpusDocs.filter((d) => !d.control && String(d.text || '').trim())
+
+  let ruptureBeaconStrip = null
+  const ruptureAnchors = []
+  if (nonCtrlCorpus.length >= 1) {
+    try {
+      const dated = nonCtrlCorpus.map((d, i) => ({
+        ...d,
+        when: Array.isArray(d.when) && d.when.length === 2 ? d.when : [i + 1, i + 1],
+      }))
+      const clockRows = editionsToClockLadder(dated)
+      const traj = trajectory(clockRows)
+      const trajRows = Array.isArray(traj) ? traj : (traj?.rows || [])
+      const dualReceiver = runDualReceiverBeaconAudit(trajRows, {
+        piStar: beaconOpts.piStar ?? 6.0,
+        morpheusRate: beaconOpts.morpheusRate ?? 0.28,
+        prcsaRate: beaconOpts.prcsaRate ?? 0.16,
+        horizonT: beaconOpts.horizonT ?? 8.0,
+      })
+      const harborRouting = runHarborApertureRouting(trajRows, cleanTarget, { chi })
+      const openRatio = trajRows.length ? trajRows.filter((r) => r.rupture === true).length / trajRows.length : 0.5
+      const beaconCount = trajRows.filter((r) => r.beacon === true).length
+      const zoneHit = trajRows.some((r) => r.zone === true)
+      const harborIR = await evaluateHarborAndEscalationCoordinates({
+        deltaObs: Math.min(0.95, 0.35 + openRatio * 0.5),
+        etaN: 0.09,
+        sigma: 0.06,
+        gamma: 0.25,
+        chi: zoneHit ? Math.max(chi, 0.62) : chi,
+        beta: 0.72,
+        rho: 0.2,
+        persistence: Math.min(1, beaconCount / Math.max(1, trajRows.length) + 0.25),
+        activeSigma: true,
+      })
+      const hp = harborIR.payload.historical_aperture_emergency_predicate
+      const deltaMorpheus = harborIR.payload.preventive_preservation.delta_morpheus
+      ruptureBeaconStrip = {
+        rupturePresent: dualReceiver.flags.hasRupture,
+        beaconPresent: dualReceiver.flags.hasBeacon,
+        highPiZone: dualReceiver.flags.hasHighPiZone,
+        regime: dualReceiver.regime,
+        observedPi: dualReceiver.observedPi,
+        piStar: dualReceiver.piStar,
+        H_E: hp.H_E,
+        R_c: hp.R_c,
+        deltaMorpheus,
+        routeState: hp.route_state,
+        pMorpheusFirst: dualReceiver.probabilities.pMorpheusFirst,
+        pPrcsaFirst: dualReceiver.probabilities.pPrcsaFirst,
+        harborFunction: harborRouting.harborFunction,
+        apertureDecision: harborRouting.decision,
+        datedCount: dated.length,
+        standing: dualReceiver.standing,
+      }
+      if (dualReceiver.flags.hasRupture || dualReceiver.flags.hasBeacon) {
+        const allDates = unique(nonCtrlCorpus.flatMap((d) => String(d.text || '').match(/\b20\d{2}-\d{2}-\d{2}\b/g) || []))
+        const allIds = unique(nonCtrlCorpus.flatMap((d) => String(d.text || '').match(/\b(?:EXHIBIT|CASE|DOCKET|VALVE)[-\s]?\d+[A-Z0-9-]*\b/gi) || []))
+        ruptureAnchors.push(...allDates.slice(0, 2), ...allIds.slice(0, 2))
+      }
+    } catch {
+      ruptureBeaconStrip = null
+    }
+  }
+
+  let pinchAudit = null
+  if (nonCtrlCorpus.length >= 2 && cleanTarget) {
+    try {
+      pinchAudit = await runCasePinchAudit(nonCtrlCorpus, cleanTarget, controlDocs || [], 2)
+    } catch {
+      pinchAudit = null
+    }
+  }
+
+  let citogenesisAudit = null
+  if (corpusDocs.length >= 2) {
+    try {
+      const admittedDocs = await Promise.all(corpusDocs.map(async (d, idx) => {
+        if (d.digest && Array.isArray(d.when)) return d
+        const item = await admit({
+          title: d.title || `Doc ${idx + 1}`,
+          text: String(d.text || ''),
+          scope: d.scope === 'WWW' && /^https:\/\//i.test(String(d.url || '')) ? 'WWW' : 'PRIVATE',
+          when: Array.isArray(d.when) && d.when.length === 2 ? d.when : [idx + 1, idx + 1],
+          genre: d.genre || 'memo',
+          url: d.scope === 'WWW' && /^https:\/\//i.test(String(d.url || '')) ? d.url : '',
+        })
+        item.control = d.control === true
+        return item
+      }))
+      const g = study(admittedDocs, 'COMPARE', admittedDocs.length)
+      citogenesisAudit = await auditCitogenesisSCC(g)
+    } catch {
+      citogenesisAudit = null
+    }
+  }
+
   const topSightCoords = PHILOLOGICAL_COORDINATES
     .map((c, idx) => ({ id: c.id, family: c.family, value: sightVector.vector[idx] }))
     .sort((a, b) => b.value - a.value)
@@ -1877,7 +2058,12 @@ export async function reconstructHumanTargetProfile({
     .slice(0, 6)
     .map((c) => `${c.property_key}[${c.epistemic_status}]=${c.value !== null ? JSON.stringify(c.value) : c.compatible_alternatives.join('|')}`)
 
-  const wwwSearch = buildWwwHumanSearchQueries(cleanTarget, targetLlmId)
+  const wwwSearch = buildWwwHumanSearchQueries(cleanTarget, targetLlmId, {
+    controlTexts: ctrlTexts,
+    causalRelations: rawRep.relations || [],
+    psiCoords,
+    ruptureAnchors,
+  })
   const probePrompt = buildHumanReconProbePrompt({
     targetText: cleanTarget,
     targetLlmId,
@@ -1903,6 +2089,7 @@ export async function reconstructHumanTargetProfile({
 
   return {
     targetProfile,
+    priorWeights,
     probeMode,
     probeModelName,
     reconstructionVerdict,
@@ -1916,6 +2103,9 @@ export async function reconstructHumanTargetProfile({
     rareAnchors: wwwSearch.rareAnchors,
     wwwQueries: wwwSearch.queries,
     baselineRankings,
+    ruptureBeaconStrip,
+    pinchAudit,
+    citogenesisAudit,
     probePrompt,
     sightVector,
     sightOperator: selectedOp ? { id: selectedOp.id, label: selectedOp.label || selectedOp.id, intendedFamilies: selectedOp.intended_families || [] } : null,
@@ -1925,6 +2115,85 @@ export async function reconstructHumanTargetProfile({
     psiReceipt,
     psiCoords,
     psiCounts,
+  }
+}
+
+/**
+ * Closed-Loop Probe Re-Sighting (DEF-08 Separated):
+ * Deterministically scores an External Relay / BYOK Probe LLM's reconstructed draft
+ * against the Case Locker baselines via 24D Sight-Setting + Stratum-3 J_rel + Formulas
+ * WITHOUT ever elevating model output to ground truth or altering Locker custody.
+ */
+export function resightProbeReconstruction({
+  probeDraftText = '',
+  originalTargetText = '',
+  baselineDocs = [],
+  controlDocs = [],
+  targetLlmId = 'direct_human',
+} = {}) {
+  const cleanProbe = String(probeDraftText || '').trim()
+  check(cleanProbe.length > 0, 'Paste or receive a Probe LLM reconstruction before re-sighting')
+  const cleanTarget = String(originalTargetText || '').trim()
+  // Probe draft attempts to reconstruct unmediated human text, so compare under direct_human prior
+  const directPrior = TARGET_LLM_PROFILES.direct_human
+  const pw = computeTargetPriorSightWeights(directPrior)
+  const ctrlSigs = new Set((controlDocs || []).flatMap((c) => signatures(c.text || '')))
+
+  const probeSight = extractPhilologicalFeatureVector(cleanProbe)
+  const probeRep = extractRawPhilologicalRepresentation(cleanProbe, { witnessId: 'PROBE_HYPOTHESIS_DEF08' })
+  const probeSigs = signatures(cleanProbe).filter((s) => !ctrlSigs.has(s))
+  const probeFormulas = probeSigs.filter((s) => s.startsWith('formula '))
+
+  let targetEchoSight = null
+  if (cleanTarget) {
+    const tgtSight = extractPhilologicalFeatureVector(cleanTarget)
+    targetEchoSight = computeWeighted24DSightSimilarity(probeSight.vector, tgtSight.vector, TARGET_LLM_PROFILES[targetLlmId] || directPrior)
+  }
+
+  const nonCtrlBaselines = (baselineDocs || []).filter((b) => !b.control && String(b.text || '').trim() && String(b.text || '').trim() !== cleanTarget)
+  const rankings = nonCtrlBaselines.map((b, idx) => {
+    const baseSigs = new Set(signatures(b.text).filter((s) => !ctrlSigs.has(s)))
+    const sharedSigs = probeSigs.filter((s) => baseSigs.has(s))
+    const sharedFormulas = probeFormulas.filter((s) => baseSigs.has(s))
+    const baseRep = extractRawPhilologicalRepresentation(b.text, { witnessId: `RESIGHT_BASE_${idx}` })
+    const rel = compareRelationalRepresentations(baseRep, probeRep, b.text, cleanProbe)
+    const jRel = Number(Math.max(
+      Number(rel.exact_directed_relational_jaccard ?? 0),
+      Number(rel.proposition_jaccard ?? 0) * 0.85,
+    ).toFixed(3))
+    const sigOverlap = probeSigs.length ? Number((sharedSigs.length / probeSigs.length).toFixed(3)) : 0
+    const baseSight = extractPhilologicalFeatureVector(b.text)
+    const sm = computeWeighted24DSightSimilarity(probeSight.vector, baseSight.vector, directPrior)
+    const formulaBonus = sharedFormulas.length ? Math.min(0.35, pw.formulaBonusPerMatch * sharedFormulas.length) : 0
+    const linkScore = Number(Math.min(1, pw.wSig * sigOverlap + pw.wRel * jRel + pw.wSight * sm.sightSimilarity + formulaBonus).toFixed(3))
+    return {
+      title: b.title || `Baseline ${idx + 1}`,
+      scope: b.scope || 'PRIVATE',
+      linkScore,
+      sightCosine: sm.sightCosine,
+      sightL2Dist: sm.sightL2Dist,
+      sightSimilarity: sm.sightSimilarity,
+      jRel,
+      sigOverlap,
+      sharedFormulaCount: sharedFormulas.length,
+    }
+  }).sort((a, b) => b.linkScore - a.linkScore)
+
+  const top = rankings[0] || null
+  const echoWarning = Boolean(targetEchoSight && targetEchoSight.sightCosine >= 0.96 && (!top || top.linkScore < 0.35))
+  return {
+    epistemicStanding: 'DEF-08_UNVERIFIED_MODEL_HYPOTHESIS_NOT_GROUND_TRUTH',
+    elevatedToGroundTruth: false,
+    lockerMutated: false,
+    probeCharCount: cleanProbe.length,
+    probeSightVector: probeSight.vector,
+    probeCausalEdgeCount: (probeRep.relations || []).length,
+    probeFormulaCount: probeFormulas.length,
+    targetEchoCosine: targetEchoSight?.sightCosine ?? null,
+    echoWarning,
+    topMatch: top,
+    rankings,
+    standingNote: 'DEF-08 Separation: Probe output is scored deterministically as an unverified candidate hypothesis; it never enters Locker ground truth or overrides human adjudication.',
   }
 }
 

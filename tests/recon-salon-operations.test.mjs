@@ -7,7 +7,7 @@ import {deal,verifyDeal} from '../app/engine/recon-salon-v3/bell-archive/duet.js
 import {validate,inspect,sample,score,strategy,twins,publish,blind,reveal,closure,exposures} from '../app/engine/recon-salon-v3/bell-archive/foundry.js'
 import {bench,restoreBench,originalCase,editionsCase,voyage,probe,world,makeCase} from '../app/engine/recon-salon-v3/bell-archive/voyage.js'
 import {identity,fingerprint,offer,roster,move,accept,outcome,witness,anchor} from '../app/engine/recon-salon-v3/bell-archive/table.js'
-import {tenHistoriesPreset,chamberVIICounterpartyXRayPreset,redactionStressTest,auditScenario,auditBuilderFadtHyperdoctrine,editionsToClockLadder,foundryToReleaseRows,observerToFoundryCase,auditCitogenesisSCC,runCasePinchAudit,runCaseStage5Forecast,buildAndAuditHarborCell,runTomographyPlanes,runHushAuditSuite,runHarborApertureRouting,runDualReceiverBeaconAudit,runPlane2AlgebraSuite,runSwordShieldAdjunctionAudit,auditSutureTensionAndRelational,mintS3BariumMeals,traceBariumMealLeak,auditAntiEquivalenceAndCodeSwitch,evaluateDisagreementTensor,runPlane1AcquisitionSuite,runPlane5AndEnglertSuite,auditIngestionFrictionAndMaskFatigue,reconstructHumanTargetProfile,runFullSightSettingCalibration,runMatchedOpenCandidateExperiment,runFrozenGeometryAndAchSuite,runFrozenRuptureAndLoomSuite,runFrozenV21Audit} from '../app/engine/recon-salon-v3/bell-archive/bridge.js'
+import {tenHistoriesPreset,chamberVIICounterpartyXRayPreset,redactionStressTest,auditScenario,auditBuilderFadtHyperdoctrine,editionsToClockLadder,foundryToReleaseRows,observerToFoundryCase,auditCitogenesisSCC,runCasePinchAudit,runCaseStage5Forecast,buildAndAuditHarborCell,runTomographyPlanes,runHushAuditSuite,runHarborApertureRouting,runDualReceiverBeaconAudit,runPlane2AlgebraSuite,runSwordShieldAdjunctionAudit,auditSutureTensionAndRelational,mintS3BariumMeals,traceBariumMealLeak,auditAntiEquivalenceAndCodeSwitch,evaluateDisagreementTensor,runPlane1AcquisitionSuite,runPlane5AndEnglertSuite,auditIngestionFrictionAndMaskFatigue,computeTargetPriorSightWeights,computeWeighted24DSightSimilarity,reconstructHumanTargetProfile,resightProbeReconstruction,runFullSightSettingCalibration,runMatchedOpenCandidateExperiment,runFrozenGeometryAndAchSuite,runFrozenRuptureAndLoomSuite,runFrozenV21Audit} from '../app/engine/recon-salon-v3/bell-archive/bridge.js'
 import {TARGET_LLM_PROFILES,PROBE_LLM_MODES,buildWwwHumanSearchQueries,decodeTD613Provenance,lockHumanAuthorshipAntecedent,verifyStage3RevealProof,inspectSpecimenForensics,comparePromptToOutput,parseUniversalSpecimenImport,parseFlexibleRecords,demoWhistleblowerCase} from '../app/engine/recon-salon-v3/bell-archive/forensics.js'
 import {aiintSourceModel,compile as compileFusion,fuse as fuseModel} from '../app/engine/recon-salon-v3/bell-archive/fusion.js'
 import {study as studyEstate} from '../app/engine/recon-salon-v3/bell-archive/archive.js'
@@ -465,4 +465,70 @@ test('Unified Spine Cutover: Pre-Transform Lock (EHQ-06), Suture Tension (EHQ-03
  assert.equal(rl.loomAudit.loom_ceiling_preserved?.release_authority,false)
  const fin=await runFrozenV21Audit('finite')
  assert.equal(fin.report.passed_count,fin.report.total_count)
+})
+
+test('1A 5-point fusion: 24D sight-vector linkage + LLM prior weights, live beacon/pinch/SCC, upgraded WWW queries & DEF-08 re-sight',async()=>{
+ const demo=demoWhistleblowerCase()
+ const nonCtrl=demo.specimens.filter(s=>!s.control)
+ const ctrls=demo.specimens.filter(s=>s.control)
+
+ // 1. Target-LLM prior weights down-weight smoothed surface coords vs direct_human
+ const pwGpt6=computeTargetPriorSightWeights(TARGET_LLM_PROFILES.openai_gpt6)
+ const pwHuman=computeTargetPriorSightWeights(TARGET_LLM_PROFILES.direct_human)
+ assert.ok(pwGpt6.surfaceCoordWeight<pwHuman.surfaceCoordWeight,'frontier LLM prior down-weights smoothed surface coordinates')
+ assert.ok(pwGpt6.wSig<pwHuman.wSig,'frontier LLM prior shifts weight away from raw surface signatures')
+ assert.ok(pwGpt6.formulaBonusPerMatch>pwHuman.formulaBonusPerMatch,'frontier LLM prior rewards variable-invariant formulas')
+
+ // 2. Reconstruct with full allDocs -> live 24D sight cosine, beacon strip, pinch & SCC
+ const hr=await reconstructHumanTargetProfile({
+  targetText:demo.specimens[3].text,
+  baselineDocs:nonCtrl,
+  controlDocs:ctrls,
+  allDocs:demo.specimens,
+  targetLlmId:'openai_gpt6',
+  targetModelExact:'gpt-6.3-astra',
+  probeLlmMode:'external_relay',
+  probeModelName:'claude-opus-5.5',
+ })
+ assert.ok(hr.baselineRankings[0].sightCosine>0&&hr.baselineRankings[0].sightCosine<=1)
+ assert.equal(hr.baselineRankings[0].sightVector.length,24)
+ assert.equal(hr.baselineRankings[0].sightDeltaToTarget.length,24)
+ assert.ok(hr.ruptureBeaconStrip&&typeof hr.ruptureBeaconStrip.deltaMorpheus==='number')
+ assert.ok(['mirror.off','receipt.capture','provenance.seal'].includes(hr.ruptureBeaconStrip.harborFunction))
+ assert.ok(hr.pinchAudit&&typeof hr.pinchAudit.jointSize==='number')
+ assert.ok(hr.citogenesisAudit&&hr.citogenesisAudit.nEff>=1&&hr.citogenesisAudit.rawCount===nonCtrl.length)
+
+ // 3. Zero-ngram aggressive paraphrase still links via 24D sight vector!
+ const zeroNgram=await reconstructHumanTargetProfile({
+  targetText:'Hydraulic equilibrium faltered because secondary flow control hesitated prior to equilibrium checks.',
+  baselineDocs:nonCtrl,
+  controlDocs:ctrls,
+  targetLlmId:'google_gemini',
+ })
+ assert.ok(zeroNgram.baselineRankings.length>=1&&zeroNgram.baselineRankings[0].sightSimilarity>0&&zeroNgram.baselineRankings[0].linkScore>0)
+
+ // 4. Upgraded WWW queries strip boilerplate & include manual zero-telemetry search links
+ const wwwUp=buildWwwHumanSearchQueries(demo.specimens[3].text,'openai_gpt6',{
+  controlTexts:ctrls.map(c=>c.text),
+  causalRelations:[{subject:'gate assembly 4B',predicate:'delayed',object:'basin stabilization',polarity:'affirmed'}],
+  psiCoords:hr.psiCoords,
+  ruptureAnchors:['2026-11-04','EXHIBIT-72'],
+ })
+ assert.ok(wwwUp.queries.some(q=>q.sourceTag==='STRATUM3_CAUSAL'))
+ assert.ok(wwwUp.queries.some(q=>q.sourceTag==='RUPTURE_BEACON'))
+ assert.ok(wwwUp.queries.every(q=>Array.isArray(q.operatorLinks)&&q.operatorLinks.length===4))
+ assert.ok(!wwwUp.queries.some(q=>/\bfiling windows\b/i.test(q.query)),'boilerplate stripped from WWW queries')
+
+ // 5. Closed-loop DEF-08 Probe Re-Sighting never elevates hypothesis to ground truth
+ const resight=resightProbeReconstruction({
+  probeDraftText:'Internal draft 2026-11-04 EXHIBIT-72: pump pressure fell 14% after Valve 4B delayed basin stabilization where threshold obeys a = b + b across regional relay nodes.',
+  originalTargetText:demo.specimens[3].text,
+  baselineDocs:nonCtrl,
+  controlDocs:ctrls,
+  targetLlmId:'openai_gpt6',
+ })
+ assert.equal(resight.epistemicStanding,'DEF-08_UNVERIFIED_MODEL_HYPOTHESIS_NOT_GROUND_TRUTH')
+ assert.equal(resight.elevatedToGroundTruth,false)
+ assert.equal(resight.lockerMutated,false)
+ assert.ok(resight.topMatch&&resight.topMatch.linkScore>0.5&&resight.topMatch.sightCosine>0.7)
 })

@@ -652,54 +652,208 @@ export const PROBE_LLM_MODES = Object.freeze({
   },
 })
 
-export function buildWwwHumanSearchQueries(text = '', targetLlmId = 'unknown_mixed') {
+const GENERAL_ENGLISH_STOPWORDS = new Set([
+  'about', 'above', 'across', 'after', 'again', 'against', 'almost', 'alone', 'along', 'already',
+  'also', 'although', 'always', 'among', 'another', 'around', 'asked', 'asking', 'because', 'become',
+  'becomes', 'been', 'before', 'began', 'behind', 'being', 'below', 'beside', 'besides', 'between',
+  'beyond', 'both', 'brief', 'briefing', 'bring', 'called', 'cannot', 'certain', 'clear', 'clearly',
+  'come', 'comes', 'confirmed', 'consider', 'could', 'course', 'current', 'currently', 'despite', 'detail',
+  'details', 'different', 'does', 'doing', 'done', 'down', 'during', 'each', 'early', 'either', 'else',
+  'enough', 'entire', 'especially', 'even', 'ever', 'every', 'everyone', 'everything', 'example', 'external',
+  'fact', 'feel', 'few', 'find', 'first', 'following', 'form', 'former', 'found', 'from', 'full',
+  'further', 'furthermore', 'general', 'generally', 'given', 'gives', 'going', 'good', 'great', 'group',
+  'have', 'having', 'here', 'hers', 'herself', 'high', 'himself', 'however', 'important', 'importantly',
+  'include', 'included', 'includes', 'including', 'indeed', 'instead', 'into', 'issue', 'items', 'itself',
+  'just', 'keep', 'kept', 'kind', 'knew', 'know', 'known', 'large', 'largely', 'last', 'later', 'least',
+  'less', 'like', 'likely', 'line', 'little', 'long', 'look', 'made', 'mainly', 'make', 'makes', 'making',
+  'many', 'matter', 'maybe', 'mean', 'means', 'might', 'more', 'moreover', 'most', 'mostly', 'much', 'must',
+  'myself', 'near', 'nearly', 'need', 'needed', 'needs', 'neither', 'never', 'next', 'nominal', 'none',
+  'notably', 'note', 'noted', 'nothing', 'number', 'often', 'once', 'only', 'onto', 'open', 'order', 'other',
+  'others', 'otherwise', 'ought', 'ours', 'ourselves', 'over', 'overall', 'oversight', 'part', 'particular',
+  'particularly', 'past', 'people', 'perhaps', 'place', 'point', 'points', 'possible', 'present', 'probably',
+  'problem', 'provide', 'provided', 'provides', 'public', 'quarter', 'quite', 'rather', 'really', 'recent',
+  'recently', 'regarding', 'related', 'remain', 'remained', 'remains', 'report', 'reported', 'result',
+  'results', 'right', 'routine', 'said', 'same', 'schedule', 'second', 'section', 'seem', 'seemed', 'seems',
+  'seen', 'several', 'shall', 'should', 'show', 'showed', 'shown', 'shows', 'since', 'small', 'some',
+  'someone', 'something', 'sometimes', 'somewhat', 'soon', 'specifically', 'standard', 'state', 'stated',
+  'still', 'such', 'summary', 'summarize', 'sure', 'system', 'take', 'taken', 'takes', 'tell', 'than',
+  'that', 'their', 'theirs', 'them', 'themselves', 'then', 'there', 'thereby', 'therefore', 'these', 'they',
+  'thing', 'things', 'think', 'third', 'this', 'those', 'though', 'three', 'through', 'throughout', 'thus',
+  'time', 'times', 'today', 'together', 'told', 'took', 'toward', 'towards', 'true', 'turn', 'under',
+  'until', 'upon', 'used', 'using', 'usually', 'various', 'very', 'want', 'well', 'went', 'were', 'what',
+  'whatever', 'when', 'whenever', 'where', 'whereas', 'whereby', 'whether', 'which', 'while', 'whilst',
+  'whoever', 'whole', 'whom', 'whose', 'will', 'with', 'within', 'without', 'word', 'words', 'work', 'works',
+  'world', 'worth', 'would', 'year', 'years', 'your', 'yours', 'yourself', 'additionally', 'according',
+  'consequently', 'essentially', 'essence', 'based', 'breakdown', 'bottom', 'takeaways', 'checks',
+])
+
+export function buildOperatorSearchLinks(query) {
+  const q = String(query || '').trim()
+  if (!q) return []
+  const enc = encodeURIComponent(q)
+  return [
+    { engine: 'DuckDuckGo', url: `https://duckduckgo.com/?q=${enc}` },
+    { engine: 'Google', url: `https://www.google.com/search?q=${enc}` },
+    { engine: 'GitHub', url: `https://github.com/search?type=code&q=${enc}` },
+    { engine: 'arXiv', url: `https://arxiv.org/search/?query=${enc}&searchtype=all` },
+  ]
+}
+
+export function buildWwwHumanSearchQueries(text = '', targetLlmId = 'unknown_mixed', opts = {}) {
   const raw = String(text || '').trim()
   const targetProfile = TARGET_LLM_PROFILES[targetLlmId] || TARGET_LLM_PROFILES.unknown_mixed
   if (!raw) return { queries: [], rareAnchors: [], formulaSkeletons: [], bigrams: [], targetProfile }
-  const sigs = signatures(raw)
+
+  const controlTexts = Array.isArray(opts.controlTexts) ? opts.controlTexts : []
+  const causalRelations = Array.isArray(opts.causalRelations) ? opts.causalRelations : []
+  const psiCoords = Array.isArray(opts.psiCoords) ? opts.psiCoords : []
+  const ruptureAnchors = Array.isArray(opts.ruptureAnchors) ? opts.ruptureAnchors : []
+
+  const ctrlWordSet = new Set(controlTexts.flatMap((c) => tokenizeWords(c)))
+  const ctrlBigrams = new Set()
+  for (const c of controlTexts) {
+    const ct = tokenizeWords(c)
+    for (let i = 0; i < ct.length - 1; i += 1) ctrlBigrams.add(`${ct[i]} ${ct[i + 1]}`)
+  }
+  const ctrlSigs = new Set(controlTexts.flatMap((c) => signatures(c)))
+
+  const sigs = signatures(raw).filter((s) => !ctrlSigs.has(s))
   const formulaSkeletons = sigs.filter((s) => s.startsWith('formula ')).map((s) => s.slice(8)).slice(0, 6)
 
-  const codeTokens = unique([...raw.matchAll(/\b[A-Z]{2,}[_-]?\d+[A-Z0-9_-]*\b/g)].map((m) => m[0])).slice(0, 6)
-  const stop = new Set(['summary', 'external', 'oversight', 'briefing', 'routine', 'schedule', 'remained', 'nominal', 'throughout', 'quarter', 'whenever', 'across', 'confirmed', 'standard', 'however', 'therefore', 'because', 'between', 'without'])
-  const words = raw.toLowerCase().replace(/[^a-z0-9\s-]/g, ' ').split(/\s+/).filter((w) => w.length >= 6 && !stop.has(w))
-  const rareWords = unique(words).slice(0, 8)
+  const codeTokens = unique([
+    ...[...raw.matchAll(/\b[A-Z]{2,}[_-]?\d+[A-Z0-9_-]*\b/g)].map((m) => m[0]),
+    ...[...raw.matchAll(/\b(?:valve|gate|pump|unit|pier|node|annex|sector|basin|exhibit|docket)\s+[A-Z0-9]{1,5}\b/gi)].map((m) => m[0].trim()),
+  ]).filter((tok) => !ctrlWordSet.has(tok.toLowerCase())).slice(0, 6)
+
+  const cleanTokens = tokenizeWords(raw)
+  const rareWords = unique(
+    cleanTokens.filter((w) => w.length >= 5 && !GENERAL_ENGLISH_STOPWORDS.has(w) && !ctrlWordSet.has(w) && !/^\d+$/.test(w)),
+  ).slice(0, 10)
+
   const bigrams = []
-  const cleanTokens = raw.toLowerCase().replace(/[^a-z0-9\s-]/g, ' ').split(/\s+/).filter(Boolean)
   for (let i = 0; i < cleanTokens.length - 1; i += 1) {
     const a = cleanTokens[i], b = cleanTokens[i + 1]
-    if (a.length >= 5 && b.length >= 5 && !stop.has(a) && !stop.has(b)) {
-      bigrams.push(`"${a} ${b}"`)
+    const pair = `${a} ${b}`
+    if (
+      a.length >= 4 && b.length >= 4 &&
+      !GENERAL_ENGLISH_STOPWORDS.has(a) && !GENERAL_ENGLISH_STOPWORDS.has(b) &&
+      !ctrlBigrams.has(pair) && !(ctrlWordSet.has(a) && ctrlWordSet.has(b))
+    ) {
+      bigrams.push(`"${pair}"`)
     }
   }
-  const uniqueBigrams = unique(bigrams).slice(0, 5)
+  const uniqueBigrams = unique(bigrams).slice(0, 6)
+
+  const sanitizePhrase = (s) => String(s || '')
+    .replace(/["\r\n]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter((w) => w.length >= 3 && !GENERAL_ENGLISH_STOPWORDS.has(w.toLowerCase()) && !ctrlWordSet.has(w.toLowerCase()))
+    .slice(0, 3)
+    .join(' ')
+
+  const pushQuery = (list, purpose, query, sourceTag) => {
+    const cleanQ = String(query || '').replace(/\s+/g, ' ').trim()
+    if (!cleanQ || list.some((x) => x.query === cleanQ)) return
+    list.push({
+      purpose,
+      sourceTag,
+      query: cleanQ,
+      operatorLinks: buildOperatorSearchLinks(cleanQ),
+    })
+  }
+
   const queries = []
   if (codeTokens.length && rareWords.length) {
-    queries.push({
-      purpose: 'Identifier + Domain Anchor Search (WWW / Forums / GitHub)',
-      query: `"${codeTokens[0]}" ${rareWords.slice(0, 3).map((w) => `"${w}"`).join(' ')}`,
-    })
+    pushQuery(
+      queries,
+      'Identifier + Non-Boilerplate Domain Anchor (WWW / Forums / GitHub)',
+      `"${codeTokens[0]}" ${rareWords.slice(0, 3).map((w) => `"${w}"`).join(' ')}`,
+      'ANCHOR',
+    )
   }
+
+  // Stratum-3 Causal Subject–Object Pair Query
+  const topRel = causalRelations.find((r) => sanitizePhrase(r?.subject) && sanitizePhrase(r?.object))
+  if (topRel) {
+    const subj = sanitizePhrase(topRel.subject)
+    const obj = sanitizePhrase(topRel.object)
+    const negClause = topRel.polarity === 'negated' ? ' ("not" OR "never" OR "failed")' : ''
+    pushQuery(
+      queries,
+      'Stratum-3 Causal Subject–Object Dependency (Survives Paraphrase)',
+      `"${subj}" "${obj}"${negClause}`,
+      'STRATUM3_CAUSAL',
+    )
+  }
+
+  // Open-Candidate Psi(X) Inferred / Set-Valued Property Query
+  const psiTerms = []
+  for (const coord of psiCoords) {
+    if (coord?.epistemic_status !== 'INFERENTIALLY_RECOVERED' && coord?.epistemic_status !== 'SET_VALUED_AMBIGUOUS') continue
+    const rawVal = coord.value !== null && coord.value !== undefined
+      ? (typeof coord.value === 'object' ? Object.values(coord.value).join(' ') : String(coord.value))
+      : (Array.isArray(coord.compatible_alternatives) ? coord.compatible_alternatives.join(' ') : '')
+    const cleaned = sanitizePhrase(rawVal)
+    if (cleaned && cleaned.length >= 6) psiTerms.push(cleaned)
+    if (psiTerms.length >= 2) break
+  }
+  if (psiTerms.length) {
+    const anchor = codeTokens[0] ? `"${codeTokens[0]}" ` : (rareWords[0] ? `"${rareWords[0]}" ` : '')
+    pushQuery(
+      queries,
+      'Open-Candidate Ψ(X) Inferred Property & Temporal/Causal Sequence',
+      `${anchor}"${psiTerms[0]}"${psiTerms[1] ? ` "${psiTerms[1]}"` : ''}`,
+      'PSI_INFERRED',
+    )
+  }
+
+  // Active Rupture Beacon Anchor Query
+  const cleanRupture = unique(ruptureAnchors.map((a) => String(a || '').trim()).filter((a) => a.length >= 3)).slice(0, 3)
+  if (cleanRupture.length) {
+    const anchorPair = codeTokens[0] ? `"${codeTokens[0]}"` : (uniqueBigrams[0] || (rareWords[0] ? `"${rareWords[0]}"` : ''))
+    if (anchorPair) {
+      pushQuery(
+        queries,
+        'Rupture Beacon Pre-Recapture Hunt (Dated / Open-Disclosure Window)',
+        `${anchorPair} (${cleanRupture.map((r) => `"${r}"`).join(' OR ')})`,
+        'RUPTURE_BEACON',
+      )
+    }
+  }
+
   if (uniqueBigrams.length >= 2) {
-    queries.push({
-      purpose: 'Surviving Conceptual Bigram Pair (Post-LLM Paraphrase Match)',
-      query: `${uniqueBigrams[0]} ${uniqueBigrams[1]}`,
-    })
+    pushQuery(
+      queries,
+      'Surviving Conceptual Bigram Pair (Boilerplate-Stripped Post-LLM Match)',
+      `${uniqueBigrams[0]} ${uniqueBigrams[1]}`,
+      'BIGRAM',
+    )
   }
+
   if (formulaSkeletons.length) {
-    queries.push({
-      purpose: 'Invariant Structural Relation Search (Variable-Renamed)',
-      query: `${uniqueBigrams[0] || rareWords.slice(0, 2).join(' ')} ("=" OR "obeys" OR "equals")`,
-    })
+    pushQuery(
+      queries,
+      'Invariant Structural Relation Search (Variable-Renamed Formula)',
+      `${uniqueBigrams[0] || rareWords.slice(0, 2).map((w) => `"${w}"`).join(' ')} ("=" OR "obeys" OR "equals")`,
+      'FORMULA',
+    )
   }
-  if (rareWords.length >= 4) {
-    queries.push({
-      purpose: 'Broad Human Vocabulary Cluster (Exclude AI Summary Boilerplate)',
-      query: `${rareWords.slice(0, 4).join(' ')} -"Here is a clear summary" -"In summary"`,
-    })
+
+  if (rareWords.length >= 3) {
+    const sheenExcludes = (targetProfile.sheenMarkers || []).slice(0, 2).map((m) => `-"${m}"`).join(' ')
+    pushQuery(
+      queries,
+      `Broad Human Vocabulary Cluster (Exclude ${targetProfile.id === 'direct_human' ? 'Summary' : targetProfile.label.split('(')[0].trim()} Sheen)`,
+      `${rareWords.slice(0, 4).join(' ')} ${sheenExcludes || '-"Here is a clear summary" -"In summary"'}`,
+      'VOCAB_CLUSTER',
+    )
   }
+
   return {
     targetProfile,
-    rareAnchors: [...codeTokens, ...rareWords].slice(0, 10),
+    rareAnchors: unique([...codeTokens, ...rareWords]).slice(0, 10),
     formulaSkeletons,
     bigrams: uniqueBigrams,
     queries,
