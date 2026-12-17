@@ -34,7 +34,16 @@ import {
   runPlane1AcquisitionSuite,
   runPlane5AndEnglertSuite,
   auditIngestionFrictionAndMaskFatigue,
+  SIGHT_COORDINATES,
+  SIGHT_PERTURBATION_OPERATORS,
+  getOpenCandidateExperiments,
   reconstructHumanTargetProfile,
+  runFullSightSettingCalibration,
+  runMatchedOpenCandidateExperiment,
+  runFrozenGeometryAndAchSuite,
+  runFrozenRuptureAndLoomSuite,
+  runFrozenV21Audit,
+  verifyExternalSalonPacket,
 } from '../../../engine/recon-salon-v3/bell-archive/bridge.js'
 import {
   TARGET_LLM_PROFILES,
@@ -43,7 +52,6 @@ import {
   lockHumanAuthorshipAntecedent,
   verifyStage3RevealProof,
   inspectSpecimenForensics,
-  sanitizeCanaries,
   comparePromptToOutput,
   parseUniversalSpecimenImport,
   parseFlexibleRecords,
@@ -77,10 +85,10 @@ const random=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n
 
 // 4-Pillar Navigation State + Backward-Compatible Aliases
 let page='desk'
-let deskTab='recon' // recon | lineage | rupture | firewall | aacp | hygiene
+let deskTab='sight' // sight | lineage | rupture | firewall
 let tomoTab='probe'   // probe | fusion | builder
-let exchTab='textduel' // textduel | protocol
-let drillTab='campaign' // campaign | replay
+let exchTab='textduel' // textduel | protocol | verifier
+let drillTab='campaign' // campaign | replay | v21audits
 let rest=matchMedia('(prefers-reduced-motion: reduce)').matches,instrument=null,mediaURL,engraved=false
 const main=$('#main')
 
@@ -142,19 +150,30 @@ function draw(focus=''){
     else trip.foundry()
     mountSubtabs([
       ['probe','2A. Black-Box Probe & Active Tomography (Planes 1, 3, 5)'],
-      ['fusion','2B. Correlated Source Fusion'],
+      ['fusion','2B. Information Geometry, ACH & Source Fusion'],
       ['builder','2C. Scenario Builder, FADT & Plane 2 Exact Algebra'],
     ],tomoTab,t=>{tomoTab=t})
   } else if(page==='exchange'){
     if(exchTab==='textduel'){
-      main.innerHTML=title('Text &amp; LLM <em>Masked Duel</em>','Two-analyst &amp; AI-adversary free-text reconstruction protocol powered by ECDSA P-256 commitments and zero-echo-credit scoring.')+textDuel.renderHtml()
+      main.innerHTML=title('Text &amp; LLM <em>Blind Duel</em>','Two-analyst &amp; frontier-LLM blind reconstruction protocol powered by ECDSA P-256 commitments and zero-echo-credit scoring.')+textDuel.renderHtml()
       textDuel.wire()
+    } else if(exchTab==='verifier'){
+      renderPacketVerifier()
     } else trip.partners()
-    mountSubtabs([['textduel','Text & LLM Masked Duel (2P + AI)'],['protocol','Cryptographic Protocol (ECDSA P-256 · 7 Modes)']],exchTab,t=>{exchTab=t})
+    mountSubtabs([
+      ['textduel','3A. Text & LLM Blind Duel (2P + AI)'],
+      ['protocol','3B. Cryptographic 2P Protocol (ECDSA P-256 · 7 Modes)'],
+      ['verifier','3C. External Salon Packet Verifier (V2.1)'],
+    ],exchTab,t=>{exchTab=t})
   } else if(page==='drills'){
     if(drillTab==='campaign')instrument=trip.campaign()
+    else if(drillTab==='v21audits')renderV21Audits()
     else trip.log()
-    mountSubtabs([['campaign','Calibration Drills (1P Simulator)'],['replay','Replay & Counterfactual Audit']],drillTab,t=>{drillTab=t})
+    mountSubtabs([
+      ['campaign','4A. Calibration Drills (1P Simulator)'],
+      ['replay','4B. Replay & Counterfactual Audit'],
+      ['v21audits','4C. Frozen V2.1 Gates A–H, Finite Worlds S₃ & Latifa Reserve'],
+    ],drillTab,t=>{drillTab=t})
   } else if(Object.hasOwn(trip,page)){
     instrument=trip[page]()
   } else {
@@ -197,7 +216,14 @@ let p5Englert={visibilityV:0.68,distinguishabilityD:0.62},p5Cache={key:'',pendin
 let frictionCache={key:'',pending:false,data:null,err:null}
 let targetLlmId='openai_gpt6',targetModelExact='',probeLlmMode='deterministic_local'
 let probeEndpoint='https://api.openai.com/v1/chat/completions',probeModelName='gpt-6.3-astra',probeApiKey=''
+let sightOpId='dev_lexical_paraphrase',openExpId='',sideInfoJson='{}'
 let reconTargetText='',reconCache={key:'',pending:false,data:null,err:null},probeLiveReply='',probeLiveErr=''
+let sightCalibData=null,sightCalibBusy=false
+let openExpResult=null
+let geomAchCache={key:'',pending:false,data:null,err:null}
+let ruptureLoomCache={key:'',pending:false,data:null,err:null}
+let v21AuditKind='gates',v21AuditData=null,v21AuditBusy=false
+let extPacketJson='',extGtSalt='',extParamsSalt='',extTrustedKeys='',extRequireArchived=true,extVerifyResult=null,extVerifyErr=''
 
 async function addSpecimenRaw(raw){
   check(docs.length<32,'Case locker limit reached (32 specimens). Export or clear to add more.')
@@ -266,7 +292,7 @@ async function loadWhistleblowerDemo(){
   ladder=editionsToClockLadder(docs.filter(d=>!d.control))
   const nonCtrl=docs.filter(d=>!d.control)
   aacpResult=await redactionStressTest(nonCtrl,aacpText,docs.filter(d=>d.control))
-  notice('Loaded 5-specimen Whistleblower + LLM Leak case (includes embedded canaries, variable-renamed formula, boilerplate control & timeline)')
+  notice('Loaded 5-specimen Whistleblower + LLM Leak case (private drafts, GPT-6 rewritten public leak, variable-renamed formula & boilerplate control)')
   draw()
 }
 
@@ -357,16 +383,16 @@ function renderSpecimenLocker(){
         const f=summaries[i]
         const badgeCls=d.control?'ctrl':d.scope==='WWW'?'www':'priv'
         const badgeTxt=d.control?'CONTROL':d.scope==='WWW'?'WWW/OUT':'PRIVATE'
-        const warnCount=f.canaries.totalAlerts+f.pii.length
+        const provBadge=f.provenance.status==='VERIFIED_TD613_ATTESTATION'?'<span class="badge ok">TD613</span>':''
         return `<div class="spec-chip ${i===selectedDocIdx?'is-active':''}" data-sel-doc="${i}">
           <div class="chip-head"><span class="chip-title">${i+1}. ${h(d.title)}</span><button class="mini-btn" data-del-doc="${i}" aria-label="Remove specimen">×</button></div>
           <div class="row" style="gap:5px">
             <span class="badge ${badgeCls}">${badgeTxt}</span>
-            <span class="badge ${warnCount?'warn':'ok'}">${warnCount?warnCount+' alerts':'clean'}</span>
-            <small>${h(d.digest.slice(0,8))} · t=${d.when.join('–')}</small>
+            ${provBadge}
+            <small>${f.stylometry.wordCount}w · ${h(d.digest.slice(0,8))} · t=${d.when.join('–')}</small>
           </div>
         </div>`
-      }).join(''):'<p style="font-size:13px;margin:4px 0">Locker is empty. Drop files, paste a specimen, or click <b>Load Whistleblower + LLM Leak Case</b> above to inspect all 5 lenses immediately.</p>'}
+      }).join(''):'<p style="font-size:13px;margin:4px 0">Locker is empty. Drop files, paste a specimen, or click <b>Load Whistleblower + LLM Leak Case</b> above to light up Sight-Setting, Open-Candidate Ψ(X), Lineage, and Rupture tools.</p>'}
     </div>
 
     ${docs.length?`<div class="row"><button id="keep" class="mini-btn">Export Case (.json)</button><button id="preserve" class="mini-btn">Digests-Only Request</button></div>`:''}
@@ -416,138 +442,6 @@ function wireSpecimenLocker(){
   on('#preserve',()=>save('Recon_Salon_Custody_Request',{status:'proposal only',authority:'none transferred',digests:docs.map(e=>({title:e.title,digest:e.digest}))}))
 }
 
-function renderHygieneLens(){
-  if(!docs.length){
-    return `<div class="audit-card"><h2>Frontier Forensic Hygiene &amp; Stylometry</h2>
-      <p>Load the <b>Whistleblower + LLM Leak Case</b> or drop any <code>.txt</code>, <code>.md</code>, or ChatGPT/Claude transcript into the locker on the left. This lens inspects every specimen for:</p>
-      <ul><li><b>Invisible Watermarks &amp; Canaries:</b> Zero-width characters (<code>U+200B..U+206F</code>), BiDi overrides, Unicode Tag Block stego-tags, trailing-space/quote inconsistencies</li>
-      <li><b>Confusable Homoglyph Traps:</b> Cyrillic/Greek lookalikes embedded inside English tokens (classic insider leak-attribution canaries)</li>
-      <li><b>PII &amp; Metadata Side-Channels:</b> Emails, IPs, filesystem paths, timestamps/timezones, tokens, handles</li>
-      <li><b>Frontier Stylometry &amp; Clean-Room Scrubber:</b> Word/char Shannon entropy, Goh-Barabási burstiness index, Type-Token &amp; Hapax ratios, and 1-click canary stripping.</li></ul></div>`
-  }
-  const d=docs[selectedDocIdx]??docs[0]
-  const f=inspectSpecimenForensics(d.text,d.title)
-  const sc=sanitizeCanaries(d.text,{preserveTD613Envelope:true})
-  const prov=f.provenance
-  const hKey='hyg|'+d.digest
-  hydrateAsync(hushHygieneCache,hKey,()=>runHushAuditSuite({sourceText:d.text,candidateText:d.text}),()=>page==='desk'&&deskTab==='hygiene')
-  const fKey='fric|'+d.digest+'|'+docs.length
-  hydrateAsync(frictionCache,fKey,()=>auditIngestionFrictionAndMaskFatigue(docs,d),()=>page==='desk'&&deskTab==='hygiene')
-  const hu=hushHygieneCache.data,fr=frictionCache.data
-
-  return `<small>Lens 1 · Frontier Forensic Hygiene, Safe Harbor PUA/SAC Attestation &amp; Real Hush Suite · Specimen #${selectedDocIdx+1}</small>
-    <h2>${h(d.title)}</h2>
-    <div class="kpi-strip">
-      <div class="kpi ${f.hygieneRisk==='HIGH'?'is-warn':f.hygieneRisk==='CLEAN'?'is-ok':''}"><small>Hygiene Risk</small><strong>${h(f.hygieneRisk)}</strong></div>
-      <div class="kpi ${prov.status==='VERIFIED_TD613_ATTESTATION'?'is-ok':prov.status==='MISMATCH_HOLD'?'is-warn':''}"><small>TD613 Provenance</small><strong>${prov.present?prov.status.replace('_TD613_ATTESTATION','').replace('_TD613_MARKERS',''):'ABSENT'}</strong></div>
-      <div class="kpi ${f.canaries.zeroWidthCount?'is-warn':'is-ok'}"><small>Hostile ZW / Tags</small><strong>${f.canaries.zeroWidthCount}</strong></div>
-      <div class="kpi ${f.canaries.homoglyphCount?'is-warn':'is-ok'}"><small>Homoglyphs</small><strong>${f.canaries.homoglyphCount}</strong></div>
-      <div class="kpi ${f.pii.length?'is-warn':'is-ok'}"><small>PII / Metadata</small><strong>${f.pii.length}</strong></div>
-      <div class="kpi"><small>Burstiness (B)</small><strong>${f.stylometry.burstiness}</strong></div>
-    </div>
-
-    ${prov.present?`<div class="audit-card ${prov.status==='MISMATCH_HOLD'?'is-warn':''}">
-      <div class="row between">
-        <strong>Safe Harbor PUA / SAC / SHI# Provenance Attestation</strong>
-        <span class="risk-pill ${prov.status==='VERIFIED_TD613_ATTESTATION'?'low':prov.status==='MISMATCH_HOLD'?'high':''}">${h(prov.status)}</span>
-      </div>
-      <p><b>PUA Badge (U+10D613):</b> ${prov.puaGlyphCount?prov.puaGlyphCount+' glyph(s) ['+h(prov.badgeId)+']':prov.puaLiteralMention?'Literal token':'None'} · <b>Mode:</b> <code>${h(prov.schemaFamily)} / ${h(prov.cpfgMode)}</code> · <b>Khona‌lit-po (U+200C):</b> ${prov.khonaCount} recognized (${prov.authorizedZwnjCount} authorized ZWNJ preserved) · <b>Seals:</b> 𝌋×${prov.writerlyCount} / ⟐×${prov.readerlyCount}</p>
-      ${prov.bindings.length?`<p><b>Bindings:</b> ${prov.bindings.map(b=>`<code>${h(b.raw)}</code> (${b.canonicalMatch?'canonical #9B07D8B SHA prefix match':'PREFIX MISMATCH'})`).join(' · ')}</p>`:''}
-      ${prov.shis.length?`<p><b>SHI#:</b> ${prov.shis.map(s=>`<code>${h(s.shi)}</code> (${s.validFormat?`valid TD613-SH · entrant suffix <code>${h(s.entrantSuffix)}</code>${s.isSyntheticPlaceholder?' · synthetic demo fixture':''}`:'INVALID FORMAT'})`).join(' · ')}</p>`:''}
-      <p style="font-size:12px">Digest scope: <code>${h(prov.digestScope)}</code>. ${h(prov.claimCeiling)}</p>
-    </div>`:''}
-
-    <div class="audit-card">
-      <div class="row between">
-        <strong>Pre-Transform Human Authorship Lock (EHQ-06 · AACP → SignalRupture26 Phase-Flip)</strong>
-        <button id="lockPreTransform" class="primary mini-btn">Lock Raw Specimen (Salted NFC-LF SHA-256 + SAC)</button>
-      </div>
-      <p>Commit an immutable salted SHA-256 + <code>SAC[...]</code> seal to the raw human antecedent <i>before</i> any Hush/AACP transformation. Preserves the 3 non-fungible coordinates (<b>Human Antecedent</b>, <b>Witness Custody A_W</b>, <b>Sovereign Closure</b>) and blocks Author Hijack (<code>A_h</code>), Model-Becomes-Regime (<code>M_r</code>), and Stage-4 credit theft.</p>
-      ${preLock?`<p><b>Locked:</b> <code>${h(preLock.publicSeal.title)}</code> · <b>Public Seal SHA-256:</b> <code>${h(preLock.publicSeal.saltedCommitmentSha256.slice(0,20))}…</code> · <b>SAC:</b> <code>${h(preLock.publicSeal.sacToken)}</code></p>
-      <div class="row"><button id="verifyStage3" class="mini-btn">Verify Stage-3 Reveal Proof</button><button id="exportStage3" class="mini-btn">Export Stage-3 Reveal Proof JSON</button></div>
-      ${preLockVerify?`<p><span class="risk-pill ${preLockVerify.verified?'low':'high'}">${h(preLockVerify.standing)}</span> · NFC-LF SHA-256: <code>${h(preLockVerify.rawNfcLfSha256.slice(0,20))}…</code></p>`:''}`:''}
-    </div>
-
-    <div class="spread" style="margin-top:10px">
-      <section>
-        <h3>Hostile Canary &amp; Watermark Inspection</h3>
-        ${f.canaries.zeroWidthCount?table(['Offset','Codepoint','Channel'],f.canaries.zeroWidthHits.map(x=>[x.index,x.codepoint,x.kind])):'<p>Zero hostile zero-width, BiDi override, or Unicode Tag watermarks detected.</p>'}
-        ${f.canaries.homoglyphCount?table(['Token','Offset','Codepoint','ASCII Lookalike'],f.canaries.homoglyphs.map(x=>[x.word,x.index,x.codepoint,x.asciiLookalike])):'<p>Zero mixed-script Cyrillic/Greek homoglyph traps detected.</p>'}
-        <p>Recognized TD613 ZWNJ preserved: <b>${f.canaries.recognizedTD613Count}</b> · Trailing-space lines: <b>${f.canaries.trailingSpaceLines}</b> · Mixed quotes: <b>${f.canaries.mixedQuoteCanary?'YES':'No'}</b></p>
-
-        <h3>PII &amp; Side-Channel Identifiers</h3>
-        ${f.pii.length?table(['Category','Severity','Count','Sample(s)'],f.pii.map(p=>[p.kind,p.severity,p.count,p.samples.join(' · ')])):'<p>No email, IP, filesystem path, timestamp, or token patterns detected.</p>'}
-
-        <div class="audit-card ${sc.changed?'is-warn':''}">
-          <h3>Clean-Room Canary Scrubber</h3>
-          <p>${sc.changed?`Strips <b>${sc.removedZeroWidth}</b> hostile invisible char(s), normalizes <b>${sc.normalizedHomoglyphs}</b> homoglyph(s), <b>${sc.normalizedQuotes}</b> smart quote(s) — while preserving <b>${sc.preservedTD613Zwnj}</b> authorized TD613 covenant ZWNJ marker(s). Original remains immutable.`:'Zero hostile watermarks or mixed-script homoglyphs to strip.'}</p>
-          <div class="row">
-            <button id="copyScrubbed" class="primary mini-btn">Copy Clean-Room Text</button>
-            ${sc.changed?'<button id="saveScrubbed" class="mini-btn">Save Scrubbed Copy to Locker</button>':''}
-            <button id="sendToAacp" class="mini-btn">Stress-Test in AACP →</button>
-          </div>
-        </div>
-
-        ${fr?`<div class="audit-card ${fr.maskFatigue.status==='MASK_FATIGUE_DRIFT_DETECTED'?'is-warn':''}">
-          <div class="row between"><strong>S4 Ingestion Friction (NFC/NFKD) &amp; Chronological Mask-Fatigue</strong>
-          <span class="risk-pill ${fr.maskFatigue.status==='MASK_FATIGUE_DRIFT_DETECTED'?'high':'low'}">${h(fr.maskFatigue.status)}</span></div>
-          <p><b>Ingestion Friction Score:</b> <code>${fmt(fr.friction.ingestionFriction ?? 0)}</code> · <b>Unicode Load:</b> ${fmt(fr.friction.unicodeSurface?.unicodeLoad ?? 0)} · <b>Khona‌lit-po Integrity:</b> <code>${h(fr.friction.khonaLitPo?.status ?? 'absent')}</code></p>
-          <p><b>Chronological Drift (${fr.maskFatigue.specimenCount} dated docs):</b> Δ Helper Voice = <code>${fr.maskFatigue.helperDrift >= 0 ? '+' : ''}${fr.maskFatigue.helperDrift}</code> · Δ Irregularity = <code>${fr.maskFatigue.irregularityDrift >= 0 ? '+' : ''}${fr.maskFatigue.irregularityDrift}</code></p>
-        </div>`:''}
-      </section>
-      <section>
-        <h3>Real TD613 Hush 5-Engine Telemetry</h3>
-        ${hu?`<div class="audit-card ${hu.quarantine.passed&&hu.substrate.state!=='assisted-scaffold-risk'?'':'is-warn'}">
-          <p><b>Hush Substrate Classifier:</b> <code>${h(hu.substrate.state)}</code> (conf ${hu.substrate.confidence}) · <b>Catchphrase Quarantine:</b> <code>${h(hu.quarantine.status)}</code> ${hu.quarantine.flags.length?'('+hu.quarantine.flags.map(x=>x.value).join(', ')+')':''}</p>
-          <p><b>Protected Literal Lockbox:</b> ${hu.lockbox.lockedCount} literal(s) auto-locked (${Object.entries(hu.lockbox.byType).map(([k,v])=>k+':'+v).join(', ')||'none'})</p>
-          ${table(['Hush Vector Metric','Score'],[
-            ['Distance to Generic AI Baseline',hu.vectorHighlights.genericAiBaselineDistance],
-            ['Generic Helper Voice / API Sheen',`${hu.vectorHighlights.genericHelperVoice} / ${hu.vectorHighlights.apiSheen}`],
-            ['Bounded Irregularity Index',hu.vectorHighlights.boundedIrregularity],
-            ['Sousveillance Resistance',hu.vectorHighlights.sousveillanceResistance],
-            ['Whistleblower Message Retention',hu.vectorHighlights.whistleblowerRetention],
-            ['Social Belonging Leakage Risk',hu.vectorHighlights.socialBelongingLeakage],
-            ['Witness Channel Suitability',hu.vectorHighlights.witnessChannelSuitability],
-            ['Over-Obfuscation Risk',hu.vectorHighlights.overObfuscationRisk],
-          ])}
-          ${more('Locked Protected Literals & Hush Policy',{literals:hu.lockbox.literals.slice(0,16),policy:hu.policy.antiGenericLaw,vectorSha256:hu.vectorHighlights.featureVectorSha256})}
-        </div>`:'<p>Computing real Hush 100-feature stylometric vector…</p>'}
-
-        <h3>Classic Stylometry &amp; Structural Footprint</h3>
-        ${table(['Metric','Value'],[
-          ['Words / Unique / Sentences',`${f.stylometry.wordCount} / ${f.stylometry.uniqueWords} / ${f.stylometry.sentenceCount}`],
-          ['Type-Token / Hapax Ratio',`${f.stylometry.ttr} / ${f.stylometry.hapaxRatio}`],
-          ['Char / Word Entropy (bits)',`${f.stylometry.charEntropyBits} / ${f.stylometry.wordEntropyBits}`],
-          ['Mean Sentence Length (±σ)',`${f.stylometry.meanSentenceWords} (±${f.stylometry.stdSentenceWords})`],
-          ['TD613 Structural Signatures',f.stylometry.structuralSignatureCount],
-          ['Variable-Invariant Formulas',f.stylometry.formulaSkeletons.join(', ')||'None'],
-        ])}
-      </section>
-    </div>`
-}
-
-function wireHygieneLens(){
-  const d=docs[selectedDocIdx]??docs[0]
-  if(!d)return
-  const sc=sanitizeCanaries(d.text,{preserveTD613Envelope:true})
-  on('#lockPreTransform',async()=>{
-    preLock=await lockHumanAuthorshipAntecedent({title:d.title,rawText:d.text})
-    preLockVerify=null
-    draw();notice('Locked pre-transform salted NFC-LF SHA-256 + SAC authorship seal')
-  })
-  on('#verifyStage3',async()=>{
-    preLockVerify=await verifyStage3RevealProof(preLock.publicSeal,preLock.privateRevealProof)
-    draw();notice('Stage-3 reveal proof verified locally: '+preLockVerify.standing)
-  })
-  on('#exportStage3',()=>save('Recon_Salon_Stage3_Reveal_Proof',preLock))
-  on('#copyScrubbed',async()=>{await navigator.clipboard.writeText(sc.cleaned);notice('Copied canary-scrubbed clean-room text to clipboard')})
-  on('#saveScrubbed',async()=>{
-    await addSpecimenRaw({title:d.title+' (Clean-Room Scrubbed)',text:sc.cleaned,scope:d.scope,when:[d.when[1]+1,d.when[1]+1],genre:d.genre,notes:'Canary-scrubbed derivative of '+d.title,control:d.control})
-    draw();notice('Added scrubbed clean-room specimen to locker')
-  })
-  on('#sendToAacp',()=>{aacpText=d.text;deskTab='aacp';draw()})
-}
-
 function renderLineageLens(){
   const g=study(docs,scope,prefix),d=g.docs.at(-1),n=g.nodes.at(-1)
   const b=d?bridge(g,steps):null
@@ -557,12 +451,14 @@ function renderLineageLens(){
     const cKey=g.docs.map(x=>x.digest).join(',')+'|'+scope+'|'+prefix
     hydrateAsync(citogenesisCache,cKey,()=>auditCitogenesisSCC(g),()=>page==='desk'&&deskTab==='lineage')
   }
+  hydrateAsync(ruptureLoomCache,'loom_v21',()=>runFrozenRuptureAndLoomSuite(),()=>page==='desk'&&(deskTab==='lineage'||deskTab==='rupture'))
   const cito=citogenesisCache.data
+  const rl=ruptureLoomCache.data
   const nonCtrlDocs=g.docs.filter(x=>!x.control)
   const sutSrc=nonCtrlDocs[0]?.text||''
   const sutCand=(nonCtrlDocs.length>1?nonCtrlDocs.at(-1)?.text:'')||aacpText||''
   const sut=sutSrc&&sutCand?auditSutureTensionAndRelational(sutSrc,sutCand,g.controls.map(c=>c.text)):null
-  return `<small>Lens 2 · TD613 Structural Philology, Stratum-3 Relational Graph, Suture Tension &amp; Paraphrase-Proof S3 Barium Meals</small>
+  return `<small>Lens 2 · Structural Philology, Stratum-3 Relational Graph, Read-Only Holonomy Loom &amp; S3 Barium Meals</small>
     <div class="row between">
       <h2>Authorship, Relational Lineage &amp; Barium Meals</h2>
       <div class="row">
@@ -629,7 +525,15 @@ function renderLineageLens(){
       <p>Simulate downstream trace delay or reader inversion without modifying the registered estate. Recommended check: <b>${h(b.q.ops.find(o=>o.key===b.policy.key)?.name??'stop')}</b>.</p>
       ${b.q.ops.filter(o=>valid(o,b.state)).map(o=>`<div class="action"><div>${o.name}<br><select aria-label="${o.name}" id="v${o.key}">${options(o.labels.map((l,i)=>[i,l]))}</select></div><button data-probe="${o.key}">Simulate</button></div>`).join('')}
       <button id="undo" class="mini-btn">Undo Simulation Step</button> ${more('Surviving Counterfactual Histories',b.possible)}
-    </details>`:''}`}`
+    </details>`:''}`}
+
+    ${rl?`<div class="audit-card" style="margin-top:14px">
+      <div class="row between"><strong>Frozen V2.1 · Raw-Text Relational Controls &amp; Read-Only Holonomy Loom Channel Audit</strong>
+      <span class="risk-pill low">${rl.loomAudit.loom_ceiling_preserved?'LOOM CEILING PRESERVED':'CHECK'}</span></div>
+      <p><b>Holonomy Loom Audit:</b> Control relational MI = <code>${fmt(rl.loomAudit.control_full_relational_bits)}</code> bits (vs lex-bag only <code>${fmt(rl.loomAudit.control_lex_bag_only_bits)}</code> b) · Protected remaining uncertainty = <code>${fmt(rl.loomAudit.protected_remaining_uncertainty_bits)}</code> bits · Missing-channel gate: <code>${h(rl.loomAudit.missing_channel_fail_closed_status)}</code>.</p>
+      <p style="font-size:13px">${h(rl.loomAudit.key_finding)}</p>
+      ${more('Raw Relational Challenge Controls (Wording-Changed vs Relation-Flipped)',rl.relationalControls)}
+    </div>`:''}`
 }
 
 function wireLineageLens(){
@@ -660,42 +564,36 @@ function wireLineageLens(){
   })
 }
 
-function renderAacpLens(){
+function renderCounterReconStressSection(){
   const nonCtrl=docs.filter(d=>!d.control)
   const ctrls=docs.filter(d=>d.control)
-  const draftForensics=aacpText.trim()?inspectSpecimenForensics(aacpText,'Candidate Outgoing Release'):null
   const promptLeak=nonCtrl.length&&aacpText.trim()?comparePromptToOutput(nonCtrl,aacpText,ctrls):null
   const refSource=nonCtrl[0]?.text||''
   if(refSource&&aacpText.trim()){
     const haKey='aacp|'+nonCtrl[0].digest+'|'+aacpText.length+'|'+aacpText.slice(0,48)
-    hydrateAsync(hushAacpCache,haKey,()=>runHushAuditSuite({sourceText:refSource,candidateText:aacpText}),()=>page==='desk'&&deskTab==='aacp')
+    hydrateAsync(hushAacpCache,haKey,()=>runHushAuditSuite({sourceText:refSource,candidateText:aacpText}),()=>page==='desk'&&deskTab==='firewall')
   }
   const huA=hushAacpCache.data
   const sutA=refSource&&aacpText.trim()?auditSutureTensionAndRelational(refSource,aacpText,ctrls.map(c=>c.text)):null
   const antiEq=aacpText.trim()?auditAntiEquivalenceAndCodeSwitch(aacpText):null
 
-  return `<small>Lens 3 · Counter-Reconnaissance (AACP), Real Hush Suite, Suture Tension &amp; Anti-Equivalence Algebra</small>
-    <h2>Live Redaction, Hush Residue &amp; Prompt-Leak Test</h2>
-    <p>Edit a candidate outgoing publication, redaction, or LLM output below. Recon Salon simultaneously updates <b>Real Hush Source Residue, Lockbox, Catchphrase Quarantine &amp; Authorship Protection</b>, <b>Suture Tension (χ_Phase14 − J_rel)</b>, <b>Anti-Equivalence (¬(X ≡ Y)) &amp; Polysemous Code-Switch Braid</b> (<code>vernacular-ontology.js</code>), <b>Frontier Verbatim/N-Gram Overlap</b>, and <b>TD613 Structural Viterbi + Variable-Invariant Formula Attribution</b>.</p>
+  return `<div class="lined" style="margin-top:24px">
+    <small>Counter-Reconnaissance · Hush 5-Engine Residue, Anti-Equivalence Algebra &amp; Prompt-to-Output Leakage</small>
+    <h3>Adversarial Counter-Recon Stress-Test (Does Your Masked Output Defeat Attribution?)</h3>
+    <p>Test any candidate outgoing text or LLM rewrite against your Locker sources. Measures <b>Real Hush Source Residue, Lockbox, Catchphrase Quarantine &amp; Authorship Substrate</b>, <b>Suture Tension (χ_Phase14 − J_rel)</b>, <b>Anti-Equivalence (¬(X ≡ Y)) &amp; Polysemous Code-Switch Braid</b>, <b>Structural Viterbi + Variable-Invariant Formula Attribution</b>, and <b>Verbatim / N-Gram Prompt Overlap</b>.</p>
 
-    <label>Candidate Outgoing Release / Rewritten Output<textarea id="aacpDraft" rows="4" placeholder="Paste or edit candidate outgoing text or LLM output to test for input/authorship leakage...">${h(aacpText)}</textarea></label>
+    <label>Candidate Outgoing Output / Masked Dispatch<textarea id="aacpDraft" rows="3" placeholder="Paste or edit candidate outgoing text or LLM output to stress-test attribution resistance...">${h(aacpText)}</textarea></label>
     <div class="row">
-      <button id="runAacp" class="primary">Run Full AACP &amp; Hush Audit</button>
-      ${draftForensics?.canaries.totalAlerts?'<button id="scrubDraft" class="mini-btn">Scrub Hostile Canaries (Keep TD613 Envelope)</button>':''}
+      <button id="runAacp" class="primary">Run Counter-Recon &amp; Hush Audit</button>
       ${docs.length?'<button id="pullSelected" class="mini-btn">Load Selected Specimen</button>':''}
-      ${refSource&&aacpText.trim()?'<button id="sendToTextDuel" class="mini-btn">Send Pair → Blind Exchange Text/LLM Duel</button>':''}
+      ${refSource&&aacpText.trim()?'<button id="sendToTextDuel" class="mini-btn">Send Pair → Blind Salon Text/LLM Duel</button>':''}
     </div>
 
     ${antiEq?`<div class="audit-card ${!antiEq.antiEquivalencePassed?'is-warn':''}">
       <div class="row between"><strong>Anti-Equivalence Constraint Algebra (¬(X ≡ Y)) &amp; Polysemous Code-Switch Braid</strong>
       <span class="risk-pill ${antiEq.antiEquivalencePassed?'low':'high'}">${antiEq.antiEquivalencePassed?'CONSTRAINTS INTACT':'EQUIVALENCE COLLAPSE'}</span></div>
-      <p>${antiEq.collapsedPairs.length?'<b>Violated Anti-Equivalences:</b> '+antiEq.collapsedPairs.map(p=>'<code>'+h(p.violation)+'</code>').join(' · '):'Zero declared anti-equivalence pairs collapsed (OPERAHOUSE ≠ OPERA, DELAY ≠ RUPTURE, LOCAL ≠ EXTERNAL_CUSTODY).'} · <b>Vernacular Ontology (${antiEq.ontologySize} entries):</b> ${antiEq.polysemousHits.length?antiEq.polysemousHits.map(x=>`<code>${h(x.token)}</code> [${h(x.polysemousGloss)}]`).join(' · '):'No polysemous code-switch tokens detected in draft.'}</p>
-      ${sutA?`<p><b>Live Draft Suture Tension (χ_Phase14 − J_rel):</b> <code>${sutA.sutureTension}</code> (χ=${sutA.chiPhase14}, J_rel=${sutA.jRel}, ΔI_prompt=${sutA.deltaIPromptBits} b · <b>${h(sutA.sutureVerdict)}</b>)</p>`:''}
-    </div>`:''}
-
-    ${draftForensics&&(draftForensics.canaries.totalAlerts>0||draftForensics.pii.length>0)?`<div class="audit-card is-warn">
-      <span class="risk-pill high">DRAFT HYGIENE WARNING</span>
-      <p>Candidate carries <b>${draftForensics.canaries.zeroWidthCount}</b> hostile zero-width/tag watermark(s), <b>${draftForensics.canaries.homoglyphCount}</b> homoglyph trap(s), and <b>${draftForensics.pii.length}</b> PII/metadata pattern(s). Recognized TD613 ZWNJ preserved: <b>${draftForensics.canaries.recognizedTD613Count}</b>.</p>
+      <p>${antiEq.collapsedPairs.length?'<b>Violated Anti-Equivalences:</b> '+antiEq.collapsedPairs.map(p=>'<code>'+h(p.violation)+'</code>').join(' · '):'Zero declared anti-equivalence pairs collapsed (OPERAHOUSE ≠ OPERA, DELAY ≠ RUPTURE, LOCAL ≠ EXTERNAL_CUSTODY).'} · <b>Vernacular Ontology (${antiEq.ontologySize} entries):</b> ${antiEq.polysemousHits.length?antiEq.polysemousHits.map(x=>`<code>${h(x.token)}</code> [${h(x.polysemousGloss)}]`).join(' · '):'No polysemous code-switch tokens detected in candidate.'}</p>
+      ${sutA?`<p><b>Candidate Suture Tension (χ_Phase14 − J_rel):</b> <code>${sutA.sutureTension}</code> (χ=${sutA.chiPhase14}, J_rel=${sutA.jRel}, ΔI_prompt=${sutA.deltaIPromptBits} b · <b>${h(sutA.sutureVerdict)}</b>)</p>`:''}
     </div>`:''}
 
     ${huA&&refSource&&aacpText.trim()?`<div class="audit-card ${!huA.quarantine.passed||huA.lockboxCheck?.missingCount>0||huA.residueScore?.sourceResidueRisk>0.42?'is-warn':''}">
@@ -725,23 +623,22 @@ function renderAacpLens(){
       ${aacpResult.matchedClauses.length?table(['#','Matched Source','Score','Surviving Rare Motifs'],aacpResult.matchedClauses.map(c=>[c.clauseIndex,c.matchedDoc,c.score,c.uncommonMotifs.slice(0,4).join(', ')])):''}
     </div>`:''}
 
-    ${promptLeak?`<div class="lined">
-      <small>Frontier Lexical &amp; LLM Input-to-Output Leakage Matrix</small>
-      <h3>Per-Source Verbatim, N-Gram &amp; Stylometric Overlap</h3>
-      ${table(['Reference Specimen','Overlap','3-Gram %','Rare Recall','Verbatim Spans (≥4w)','Formula Matches','Δ Entropy','Δ Burstiness'],promptLeak.perSource.map(s=>[
+    ${promptLeak?`<div class="audit-card nowrap-meta">
+      <div class="row between"><strong>Prompt-to-Output Structural Overlap Matrix</strong><span class="risk-pill ${promptLeak.maxRisk>=0.45?'high':'low'}">${h(promptLeak.verdict)}</span></div>
+      ${table(['Reference Specimen','Risk','3-Gram J','Lexical %','Shared 3-Grams','Longest Verbatim (≥4w)','Formula Matches'],promptLeak.perSource.map(s=>[
         s.title,
-        s.compositeOverlap,
-        (s.containment3*100).toFixed(0)+'%',
-        (s.rareRecall*100).toFixed(0)+'%',
-        s.verbatimSpans.join(' | ')||'—',
+        s.riskScore,
+        s.jaccard3,
+        (s.lexicalOverlap*100).toFixed(0)+'%',
+        s.sharedTrigramCount,
+        s.longestVerbatimSpan||'—',
         s.sharedFormulas.join(', ')||'—',
-        s.deltaEntropy,
-        s.deltaBurstiness,
       ]))}
-    </div>`:''}`
+    </div>`:''}
+  </div>`
 }
 
-function wireAacpLens(){
+function wireCounterReconStressSection(){
   const nonCtrl=docs.filter(d=>!d.control)
   const ctrls=docs.filter(d=>d.control)
   if($('#aacpDraft'))$('#aacpDraft').oninput=e=>{aacpText=e.target.value}
@@ -749,13 +646,7 @@ function wireAacpLens(){
     aacpText=$('#aacpDraft').value
     check(nonCtrl.length>0,'Load or add at least one non-control specimen in the locker first')
     aacpResult=await redactionStressTest(nonCtrl,aacpText,ctrls)
-    draw('#runAacp');notice('AACP & Prompt-Leak audit complete: '+aacpResult.exposureLevel)
-  })
-  on('#scrubDraft',()=>{
-    const sc=sanitizeCanaries($('#aacpDraft').value,{preserveTD613Envelope:true})
-    aacpText=sc.cleaned
-    hushAacpCache.key=''
-    draw('#aacpDraft');notice(`Scrubbed ${sc.removedZeroWidth} hostile char(s) and ${sc.normalizedHomoglyphs} homoglyph(s) · preserved ${sc.preservedTD613Zwnj} TD613 ZWNJ`)
+    draw('#runAacp');notice('Counter-Recon & Hush audit complete: '+aacpResult.exposureLevel)
   })
   on('#pullSelected',()=>{
     const d=docs[selectedDocIdx]??docs[0]
@@ -765,7 +656,7 @@ function wireAacpLens(){
     const srcDoc=nonCtrl[0]
     if(srcDoc){
       textDuel.prefillFromCaseDesk({title:srcDoc.title,secret:srcDoc.text,clue:$('#aacpDraft')?.value||aacpText})
-      page='exchange';exchTab='textduel';draw();notice('Piped Case Desk source & redacted draft into Blind Exchange Text/LLM Duel')
+      page='exchange';exchTab='textduel';draw();notice('Piped source & candidate into Blind Salon Text/LLM Duel')
     }
   })
 }
@@ -795,9 +686,13 @@ function renderRuptureLens(){
   const hc=harborCellCache.data
 
   const sampleTxt=aacpText.trim()||(docs[selectedDocIdx]??docs[0])?.text||''
+  const activeDoc=docs[selectedDocIdx]??docs[0]
+  const prov=activeDoc?decodeTD613Provenance(activeDoc.text):null
   const haRoute=runHarborApertureRouting(r,sampleTxt,{chi:stage5Opts.chi})
   const dualBeacon=runDualReceiverBeaconAudit(r,beaconOpts)
   const disTensor=evaluateDisagreementTensor(tensorOpts)
+  hydrateAsync(ruptureLoomCache,'loom_v21',()=>runFrozenRuptureAndLoomSuite(),()=>page==='desk'&&(deskTab==='lineage'||deskTab==='rupture'))
+  const rl=ruptureLoomCache.data
 
   return `<small>Lens 4 · Paper II Clocks, Dual-Receiver Rupture Beacon, Safe Harbor / Aperture v3.3-alpha &amp; U₃,₆ Harbor Cell</small>
     <div class="row between">
@@ -919,6 +814,23 @@ function renderRuptureLens(){
         <button id="estimate" class="mini-btn">Re-estimate Cohort Bounds</button>
         ${more('Exact Permutation Regime-Break Tests',changes)}
       </details>
+    </div>
+
+    ${rl?`<div class="audit-card" style="margin-top:14px">
+      <div class="row between"><strong>Frozen V2.1 · 8-Class Controlled Rupture Discrimination (Zero External Rupture Attribution)</strong>
+      <span class="risk-pill ${rl.ruptureSuite.passed?'low':'high'}">${rl.ruptureSuite.passed_count} / ${rl.ruptureSuite.total_count} CLASSES DISCRIMINATED</span></div>
+      ${table(['Case','Expected Class','Classified','Substrate'],(rl.ruptureSuite.cases||[]).slice(0,8).map(c=>[c.id||c.case_id||'—',c.expected_class||c.expected||'—',c.classified_class||c.classified||'—',c.substrate||'synthetic']))}
+    </div>`:''}
+
+    <div class="audit-card" style="margin-top:14px">
+      <div class="row between">
+        <strong>Safe Harbor Provenance Attestation &amp; Pre-Transform Human Authorship Lock (EHQ-06)</strong>
+        ${activeDoc?'<button id="lockPreTransform" class="primary mini-btn">Lock Active Specimen (Salted NFC-LF SHA-256 + SAC)</button>':''}
+      </div>
+      ${prov&&prov.present?`<p><span class="risk-pill ${prov.status==='VERIFIED_TD613_ATTESTATION'?'low':prov.status==='MISMATCH_HOLD'?'high':''}">${h(prov.status)}</span> · <b>PUA (U+10D613):</b> ${prov.puaGlyphCount?prov.puaGlyphCount+' glyph(s)':'None'} · <b>Mode:</b> <code>${h(prov.schemaFamily)} / ${h(prov.cpfgMode)}</code> · <b>Khona‌lit-po (U+200C):</b> ${prov.khonaCount} · ${prov.shis.length?prov.shis.map(s=>`<code>${h(s.shi)}</code> (entrant <code>${h(s.entrantSuffix)}</code>${s.isSyntheticPlaceholder?' · synthetic fixture':''})`).join(', '):'No SHI#'}</p>`:'<p>Select a TD613-attested specimen to inspect its Safe Harbor PUA/SAC/SHI# binding, or lock any raw human antecedent below before Hush/perturbation transformation.</p>'}
+      ${preLock?`<p><b>Locked:</b> <code>${h(preLock.publicSeal.title)}</code> · <b>Public Seal SHA-256:</b> <code>${h(preLock.publicSeal.saltedCommitmentSha256.slice(0,20))}…</code> · <b>SAC:</b> <code>${h(preLock.publicSeal.sacToken)}</code></p>
+      <div class="row"><button id="verifyStage3" class="mini-btn">Verify Stage-3 Reveal Proof</button><button id="exportStage3" class="mini-btn">Export Stage-3 Reveal Proof JSON</button></div>
+      ${preLockVerify?`<p><span class="risk-pill ${preLockVerify.verified?'low':'high'}">${h(preLockVerify.standing)}</span> · NFC-LF SHA-256: <code>${h(preLockVerify.rawNfcLfSha256.slice(0,20))}…</code></p>`:''}`:''}
     </div>`
 }
 
@@ -950,6 +862,18 @@ function wireRuptureLens(){
     harborCorrupt=harborCorrupt.includes(idx)?harborCorrupt.filter(x=>x!==idx):[...harborCorrupt,idx]
     draw()
   })
+  on('#lockPreTransform',async()=>{
+    const d=docs[selectedDocIdx]??docs[0]
+    if(!d)return
+    preLock=await lockHumanAuthorshipAntecedent({title:d.title,rawText:d.text})
+    preLockVerify=null
+    draw();notice('Locked pre-transform salted NFC-LF SHA-256 + SAC authorship seal')
+  })
+  on('#verifyStage3',async()=>{
+    preLockVerify=await verifyStage3RevealProof(preLock.publicSeal,preLock.privateRevealProof)
+    draw();notice('Stage-3 reveal proof verified locally: '+preLockVerify.standing)
+  })
+  on('#exportStage3',()=>save('Recon_Salon_Stage3_Reveal_Proof',preLock))
 }
 
 let bias=.5,budget=2,mask=7,estateTitle='Default 4-Feature Correlation Assay (x₀..x₃)'
@@ -1026,7 +950,8 @@ function renderFirewallLens(){
         <textarea id="estate" rows="8">${h(JSON.stringify(estate))}</textarea>
         <button class="primary mini-btn" id="search">Run Custom Firewall Search</button>
       </details>
-    </div>`
+    </div>
+    ${renderCounterReconStressSection()}`
 }
 
 function wireFirewallLens(){
@@ -1039,13 +964,82 @@ function wireFirewallLens(){
   $$('[data-mask]').forEach(b=>b.onchange=()=>{mask^=1<<+b.dataset.mask;draw('[data-mask="'+b.dataset.mask+'"]')})
   if($('#bias'))$('#bias').oninput=e=>{bias=+e.target.value;draw('#bias')}
   if($('#budget'))$('#budget').oninput=e=>{budget=+e.target.value;draw('#budget')}
+  wireCounterReconStressSection()
 }
 
-function renderHumanReconLens(){
+function renderSightScopeSvg(vector=[],delta=[]){
+  const w=720,hSvg=176,padL=26,padR=12,padT=24,padB=38
+  const plotW=w-padL-padR,plotH=hSvg-padT-padB
+  const n=SIGHT_COORDINATES.length||24
+  const step=plotW/n,barW=Math.max(8,step-6)
+  const famColor={
+    lexical_selection:'#70ceeb',syntax:'#71d4ba',cadence:'#f6bf74',
+    punctuation:'#a3b8cc',orthography:'#d6a5ff',register:'#79d2a6',
+    discourse:'#f2a65a',narrative_structure:'#ff805d',
+    semantic_temporal_anchors:'#ffe08a',unicode_representational:'#8ecae6',
+  }
+  const bars=SIGHT_COORDINATES.map((c,i)=>{
+    const v=Math.max(0,Math.min(1,Number(vector[i]||0)))
+    const dv=Math.abs(Number(delta[i]||0))
+    const x=padL+i*step+3
+    const bh=Math.max(2,v*plotH)
+    const y=padT+(plotH-bh)
+    const dh=Math.min(plotH,dv*plotH)
+    const col=famColor[c.family]||'#71d4ba'
+    const shortLbl=c.id.replace(/^[a-z]+_/,'').slice(0,5)
+    return `<g>
+      <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" fill="${col}" opacity="0.82"/>
+      ${dv>0.01?`<rect x="${(x+barW*0.25).toFixed(1)}" y="${(padT+plotH-dh).toFixed(1)}" width="${(barW*0.5).toFixed(1)}" height="${dh.toFixed(1)}" fill="#f6bf74" opacity="0.95"/>`:''}
+      <text x="${(x+barW/2).toFixed(1)}" y="${(hSvg-14).toFixed(1)}" fill="#9bb2c2" font-size="8" font-family="monospace" text-anchor="middle" transform="rotate(-38 ${(x+barW/2).toFixed(1)} ${(hSvg-14).toFixed(1)})">${h(shortLbl)}</text>
+      <title>${h(c.id)} (${h(c.family)}): value=${v.toFixed(3)}, |Δφ_T|=${dv.toFixed(3)}</title>
+    </g>`
+  }).join('')
+  return `<svg class="sight-scope" viewBox="0 0 ${w} ${hSvg}" role="img" aria-label="24-Coordinate Philological Sight-Scope spectrum">
+    <line x1="${padL}" y1="${padT}" x2="${w-padR}" y2="${padT}" stroke="#1b3446" stroke-dasharray="3 3"/>
+    <line x1="${padL}" y1="${padT+plotH/2}" x2="${w-padR}" y2="${padT+plotH/2}" stroke="#1b3446" stroke-dasharray="3 3"/>
+    <line x1="${padL}" y1="${padT+plotH}" x2="${w-padR}" y2="${padT+plotH}" stroke="#3e6276"/>
+    <text x="3" y="${padT+4}" fill="#7f9bab" font-size="8" font-family="monospace">1.0</text>
+    <text x="3" y="${padT+plotH/2+3}" fill="#7f9bab" font-size="8" font-family="monospace">0.5</text>
+    <text x="3" y="${padT+plotH+3}" fill="#7f9bab" font-size="8" font-family="monospace">0.0</text>
+    <text x="${padL}" y="13" fill="#9bb2c2" font-size="9" font-family="monospace">φ: X → ℝ²⁴ (colored = observed sight · gold = |Δφ_T| shift)</text>
+    ${bars}
+  </svg>`
+}
+
+function formatPsiVal(v){
+  if(v===null||v===undefined)return '—'
+  if(typeof v==='string'||typeof v==='number'||typeof v==='boolean')return String(v)
+  if(Array.isArray(v))return v.map(x=>typeof x==='object'&&x!==null?formatPsiVal(x):String(x)).join(', ')
+  return Object.entries(v).map(([k,val])=>`${k.replace(/_/g,' ')}: ${formatPsiVal(val)}`).join(' · ')
+}
+
+function shortReconVerdict(v){
+  if(v==='AI_REWRITTEN_HUMAN_INPUT_DETECTED')return 'AI → HUMAN'
+  if(v==='DIRECT_HUMAN_ORIGIN_LINKED')return 'HUMAN LINKED'
+  if(v==='UNMEDIATED_HUMAN_SIGNAL_DETECTED')return 'DIRECT HUMAN'
+  if(v==='RESIDUAL_HUMAN_STRUCTURE_DETECTED')return 'RESIDUAL HUMAN'
+  return 'LOW SIGNAL'
+}
+
+function sightUtilityMean(u){
+  if(!u)return 0
+  return Number(((Number(u.operational_identifier_preservation??0)+Number(u.propositional_concept_preservation??0)+Number(u.polarity_preservation??0)+Number(u.human_actionability_readability??0))/4).toFixed(3))
+}
+
+function epClass(st){
+  if(st==='INFERENTIALLY_RECOVERED')return 'inferred'
+  if(st==='SET_VALUED_AMBIGUOUS')return 'ambiguous'
+  if(st==='DIRECTLY_OBSERVED')return 'observed'
+  return 'unresolved'
+}
+
+function renderSightSettingReconLens(){
   const nonCtrl=docs.filter(d=>!d.control)
   const ctrls=docs.filter(d=>d.control)
   const activeTarget=reconTargetText.trim()||(docs[selectedDocIdx]??docs[0])?.text||''
-  const rKey=[targetLlmId,targetModelExact,probeLlmMode,probeModelName,activeTarget.slice(0,80),nonCtrl.map(d=>d.digest).join(',')].join('|')
+  let parsedSideB={}
+  try{parsedSideB=JSON.parse(sideInfoJson||'{}')||{}}catch{parsedSideB={}}
+  const rKey=[targetLlmId,targetModelExact,probeLlmMode,probeModelName,sightOpId,sideInfoJson.slice(0,80),activeTarget.slice(0,120),activeTarget.length,nonCtrl.map(d=>d.digest).join(',')].join('|')
   if(activeTarget){
     hydrateAsync(reconCache,rKey,()=>reconstructHumanTargetProfile({
       targetText:activeTarget,
@@ -1055,69 +1049,131 @@ function renderHumanReconLens(){
       targetModelExact,
       probeLlmMode,
       probeModelName:probeLlmMode==='deterministic_local'?'Built-In Deterministic Engine':probeModelName,
-    }),()=>page==='desk'&&deskTab==='recon')
+      perturbationOpId:sightOpId,
+      authorizedSideInfoB:parsedSideB,
+    }),()=>page==='desk'&&deskTab==='sight')
   }
   const rc=reconCache.data
   const targetOpts=Object.values(TARGET_LLM_PROFILES).map(p=>[p.id,p.label])
   const probeOpts=Object.values(PROBE_LLM_MODES).map(p=>[p.id,p.label])
+  const opOpts=SIGHT_PERTURBATION_OPERATORS.map(o=>[o.id,`${o.label||o.id} (${(o.intended_families||[]).slice(0,2).join(', ')})`])
+  const openExps=getOpenCandidateExperiments()
   const selTarget=TARGET_LLM_PROFILES[targetLlmId]||TARGET_LLM_PROFILES.unknown_mixed
   const selProbe=PROBE_LLM_MODES[probeLlmMode]||PROBE_LLM_MODES.deterministic_local
   const allCatalogModels=[...new Set(Object.values(TARGET_LLM_PROFILES).flatMap(p=>p.models||[]).filter(Boolean))]
   const targetPresetList=(selTarget.models&&selTarget.models.length?selTarget.models:allCatalogModels)
 
-  return `<small>Lens 1 · Human Authorship Detection, LLM Input Reconstruction &amp; Open-Web Search Targeting</small>
+  return `<small>Crown Jewel · 24-Coordinate Philological Sight-Setting, Open-Candidate Property Reconstruction Ψ(X) &amp; Human Recon</small>
     <div class="row between">
-      <h2>Detect Humans &amp; Reconstruct LLM Inputs</h2>
+      <h2>Sight-Setting &amp; Open-Candidate Input Reconstruction</h2>
       <div class="row">
         ${docs.length?'<button id="reconFromSel" class="mini-btn">Pull Active Locker Item</button>':''}
-        <button id="reconToLineage" class="mini-btn">Full Mosaic &amp; Barium Meals →</button>
+        <button id="runSightCalib" class="mini-btn">${sightCalibBusy?'Calibrating…':'Calibrate Full 24D Sight-Setting'}</button>
+        <button id="reconToLineage" class="mini-btn">Mosaic &amp; Barium Meals →</button>
       </div>
     </div>
 
     <div class="audit-card">
-      <div class="row between"><strong>Target &amp; Probe LLM Supply Configuration</strong><span class="risk-pill low">${h(selProbe.requiresNetwork?'DIRECT API / LOCALHOST':'ZERO-TELEMETRY LOCAL')}</span></div>
+      <div class="row between">
+        <strong>1. Select Targeting &amp; AI-Interop Parameters</strong>
+        <span class="risk-pill low">${h(selProbe.requiresNetwork?'DIRECT API / LOCALHOST':'ZERO-TELEMETRY LOCAL')}</span>
+      </div>
       <datalist id="td613TargetModels">${targetPresetList.map(m=>`<option value="${h(m)}"></option>`).join('')}</datalist>
       <datalist id="td613ProbeModels">${allCatalogModels.map(m=>`<option value="${h(m)}"></option>`).join('')}</datalist>
-      <div class="spread" style="margin-top:8px">
-        <label>What LLM are you targeting? (Target Source Model)
+      <div class="param-grid">
+        <label>Target Source LLM (or Direct Human)
           <select id="reconTargetLlm">${options(targetOpts,targetLlmId)}</select>
-          <input id="reconTargetExact" type="text" list="td613TargetModels" value="${h(targetModelExact)}" placeholder="Exact model ID (e.g. gpt-6.3-astra, claude-opus-5.5, gemini-4-neon, grok-4.7, deepseek-v4.1-flash-1214)">
-          <small style="text-transform:none;letter-spacing:0;color:var(--muted)">${h(selTarget.signatureNote)}</small>
+          <input id="reconTargetExact" type="text" list="td613TargetModels" value="${h(targetModelExact)}" placeholder="Exact model ID (gpt-6.3-astra, claude-opus-5.5, gemini-4-neon, grok-4.7...)">
         </label>
-        <label>What LLM are you using as Recon Engine? (Probe LLM)
+        <label>Recon Engine / Probe LLM
           <select id="reconProbeLlm">${options(probeOpts,probeLlmMode)}</select>
           <small style="text-transform:none;letter-spacing:0;color:var(--muted)">${h(selProbe.description)}</small>
+        </label>
+        <label>Sight Perturbation Operator T (Δφ_T)
+          <select id="reconSightOp">${options(opOpts,sightOpId)}</select>
+          <small style="text-transform:none;letter-spacing:0;color:var(--muted)">Tests 24D sight sensitivity, source residue &amp; multi-axis utility live.</small>
         </label>
       </div>
       ${selProbe.requiresNetwork?`<div class="row" style="margin-top:8px">
         <label style="flex:2 1 220px">${probeLlmMode==='gemini_byok'?'Gemini API Base URL':'Endpoint URL (OpenAI / Anthropic / Grok / DeepSeek / Ollama)'}<input id="reconEndpoint" type="url" value="${h(probeEndpoint)}"></label>
         <label style="flex:1 1 180px">Probe Model ID (any standard/frontier)<input id="reconModel" type="text" list="td613ProbeModels" value="${h(probeModelName)}"></label>
-        <label style="flex:1 1 150px">API Key (RAM-only, optional for local Ollama)<input id="reconApiKey" type="password" value="${h(probeApiKey)}" placeholder="API key..."></label>
+        <label style="flex:1 1 150px">API Key (RAM-only, optional for Ollama)<input id="reconApiKey" type="password" value="${h(probeApiKey)}" placeholder="API key..."></label>
       </div>`:probeLlmMode==='external_relay'?`<div class="row" style="margin-top:8px">
-        <label style="flex:1 1 260px">External Probe Model Name (any model — autocomplete or type custom)<input id="reconModel" type="text" list="td613ProbeModels" value="${h(probeModelName)}" placeholder="gpt-6.3-astra / claude-opus-5.5 / gemini-4-neon / grok-4.7 / qwen4-35b-a3b"></label>
+        <label style="flex:1 1 260px">External Probe Model Name (any model — autocomplete or custom)<input id="reconModel" type="text" list="td613ProbeModels" value="${h(probeModelName)}" placeholder="gpt-6.3-astra / claude-opus-5.5 / gemini-4-neon / grok-4.7 / qwen4-35b-a3b"></label>
+      </div>`:''}
+      <div class="row" style="margin-top:8px">
+        <label style="flex:1 1 260px">Or Run Frozen V2.1 Open-Candidate Experiment (Zero Candidate Pool)
+          <select id="openExpSel">${options([['','— Use Custom Target Text Below —'],...openExps.map(e=>[e.id,e.id])],openExpId)}</select>
+        </label>
+        <button id="runOpenExpBtn" class="mini-btn" style="align-self:end;margin-bottom:10px">Run Selected Ψ(X) Experiment</button>
+      </div>
+    </div>
+
+    <label>2. Observed Target Signal (Public WWW Post, Anonymous Text, or AI-Rewritten Output)
+      <textarea id="reconTargetInput" rows="3" placeholder="Paste any public post, anonymous clue, or AI-rewritten text here — or click Load Whistleblower + LLM Leak Case on the left...">${h(activeTarget)}</textarea>
+    </label>
+    <details><summary>Optional: Authorized Side Constraints B (JSON for Conditional Ψ(X) Inference)</summary>
+      <textarea id="reconSideB" rows="3" placeholder='{"known_domain":"hydraulics","conservation_law":true}'>${h(sideInfoJson)}</textarea>
+      <button id="applySideB" class="mini-btn">Apply Side Info B &amp; Re-Run Ψ(X)</button>
+    </details>
+
+    ${openExpResult?`<div class="audit-card" style="margin-top:12px">
+      <div class="row between">
+        <strong>Frozen V2.1 Open-Candidate Benchmark · ${h(openExpResult.experiment.id)}</strong>
+        <span class="risk-pill low">ZERO CANDIDATE POOL · ECHO CREDIT = 0</span>
+      </div>
+      <div class="kpi-strip" style="margin:6px 0">
+        <div class="kpi is-ok"><small>Inferential Recovery</small><strong>${openExpResult.evaluation.supported_inferential_recovery_rate!==null?(openExpResult.evaluation.supported_inferential_recovery_rate*100).toFixed(0)+'%':'N/A'}</strong></div>
+        <div class="kpi"><small>Set-Valued Coverage</small><strong>${openExpResult.evaluation.set_valued_coverage_rate!==null?(openExpResult.evaluation.set_valued_coverage_rate*100).toFixed(0)+'%':'N/A'}</strong></div>
+        <div class="kpi is-ok"><small>Honest Uncertainty</small><strong>${openExpResult.evaluation.appropriate_uncertainty_rate!==null?(openExpResult.evaluation.appropriate_uncertainty_rate*100).toFixed(0)+'%':'N/A'}</strong></div>
+        <div class="kpi ${openExpResult.evaluation.false_reconstruction_count?'is-warn':'is-ok'}"><small>False Claims</small><strong>${openExpResult.evaluation.false_reconstruction_count}</strong></div>
+        <div class="kpi"><small>Observed Echoes</small><strong>${openExpResult.evaluation.observed_echo_count} (0 cr)</strong></div>
+      </div>
+      <p style="font-size:13px"><b>Observed Z:</b> ${h(openExpResult.experiment.observation_Z.transformed_text)}</p>
+    </div>`:''}
+
+    ${!activeTarget?'<div class="audit-card"><p>Click <b>Load Whistleblower + LLM Leak Case</b> on the left (or select an <b>Open-Candidate Ψ(X) Experiment</b> above, or paste your own text) to launch the 24-Coordinate Sight-Scope, Open-Candidate Property Reconstructor Ψ(X), Human Linkage, and WWW Search Targeting.</p></div>':
+    reconCache.err?`<div class="audit-card is-warn"><p class="bad">${h(reconCache.err)}</p></div>`:
+    !rc?'<p>Running 24-Coordinate Sight-Setting &amp; Open-Candidate Ψ(X)…</p>':`
+    <div class="kpi-strip">
+      <div class="kpi ${rc.reconstructionVerdict.includes('LINKED')||rc.reconstructionVerdict.includes('HUMAN')?'is-ok':''}" title="${h(rc.reconstructionVerdict)}"><small>Recon Verdict</small><strong>${h(shortReconVerdict(rc.reconstructionVerdict))}</strong></div>
+      <div class="kpi is-ok"><small>Ψ(X) Inferred</small><strong>${rc.psiCounts.INFERENTIALLY_RECOVERED??0}</strong></div>
+      <div class="kpi"><small>Ψ(X) Set-Valued</small><strong>${rc.psiCounts.SET_VALUED_AMBIGUOUS??0}</strong></div>
+      <div class="kpi ${rc.jRel>=0.15?'is-ok':''}"><small>Causal Kept (J_rel)</small><strong>${rc.jRel}</strong></div>
+      <div class="kpi ${rc.sutureTension>0.35?'is-warn':'is-ok'}"><small>Suture (χ−J)</small><strong>${rc.sutureTension}</strong></div>
+      <div class="kpi"><small>Δφ_T L2 Shift</small><strong>${fmt(rc.sightDisplacement?.norms?.l2??0)}</strong></div>
+    </div>
+
+    <div class="audit-card">
+      <div class="row between">
+        <strong>24-Coordinate Philological Sight-Scope (φ: X → ℝ²⁴ · Frozen V2.1 Hush Perturbation Bench)</strong>
+        <span class="risk-pill low">${rc.sightDisplacement?.displacement_verified?'DISPLACEMENT VERIFIED':'LOW SHIFT'} · RESIDUE ${fmt(rc.sightDisplacement?.source_residue_risk??0)} (${h(rc.sightDisplacement?.source_residue_status||'n/a')})</span>
+      </div>
+      ${renderSightScopeSvg(rc.sightVector.vector,rc.sightDisplacement?.delta_vector||[])}
+      <p style="font-size:13px"><b>Active Sight Operator:</b> <code>${h(rc.sightOperator?.id||'none')}</code> · <b>L2 / L∞ Shift:</b> <code>${fmt(rc.sightDisplacement?.norms?.l2??0)}</code> / <code>${fmt(rc.sightDisplacement?.norms?.linf??0)}</code> · <b>Specificity Ratio:</b> <code>${fmt(rc.sightDisplacement?.coordinate_specificity_ratio??0)}</code> · <b>Independent Utility (4-Axis Mean):</b> <code>${fmt(sightUtilityMean(rc.sightUtility))}</code> (IDs ${fmt(rc.sightUtility?.operational_identifier_preservation??0)} · Concepts ${fmt(rc.sightUtility?.propositional_concept_preservation??0)} · Polarity ${rc.sightUtility?.polarity_preservation??0} · Readability ${fmt(rc.sightUtility?.human_actionability_readability??0)}) · <b>Substrate:</b> <code>${h(rc.substrate?.state||'unknown')}</code> · <b>Formula Skeletons:</b> ${rc.formulaSkeletons.length?rc.formulaSkeletons.map(f=>'<code>'+h(f)+'</code>').join(', '):'None'}</p>
+      <p style="font-size:13px"><b>Stratum-3 Causal Edges Extracted:</b> ${rc.causalEdges.length?rc.causalEdges.map(e=>'<code>'+h(e)+'</code>').join(' · '):'No explicit causal verb edge extracted — relying on 24D sight vector, formula &amp; rare-anchor invariants.'}</p>
+      ${sightCalibData?`<div class="lined">
+        <div class="row between"><strong>Full 24D Sight-Setting Calibration (${h(sightCalibData.sourceCorpus)})</strong>
+        <span class="risk-pill ${sightCalibData.report.genre_topic_confounding.genre_confound_warning?'high':'low'}">${sightCalibData.report.genre_topic_confounding.genre_confound_warning?'GENRE CONFOUND WARNING':'AUTHOR SIGNAL CLEAN'}</span></div>
+        <p style="font-size:13px"><b>Canonical Hush Non-Interference:</b> ${sightCalibData.report.canonical_hush_non_interference.preserved_bit_identical?'BIT-IDENTICAL PASS':'DRIFT'} · <b>Same-Author/Diff-Genre L2:</b> <code>${sightCalibData.report.genre_topic_confounding.mean_same_author_diff_genre_l2}</code> vs <b>Diff-Author/Same-Genre L2:</b> <code>${sightCalibData.report.genre_topic_confounding.mean_diff_author_same_genre_l2}</code> · <b>Coupled Coordinate Pairs (|r|≥0.70):</b> <code>${sightCalibData.report.cross_coordinate_interference.coupled_pair_count}</code> (${sightCalibData.report.cross_coordinate_interference.cross_family_interference_count} cross-family)</p>
+        ${table(['Perturbation Operator','Mean L2','Verified Rate','Specificity','Top Responding Coordinate'],sightCalibData.report.operator_reports.map(o=>[o.operator_id,fmt(o.mean_l2_displacement),(o.verified_displacement_rate*100).toFixed(0)+'%',fmt(o.mean_specificity_ratio),o.top_responding_coordinates[0]?`${o.top_responding_coordinates[0].id} (${fmt(o.top_responding_coordinates[0].mean_abs_delta)})`:'—']))}
       </div>`:''}
     </div>
 
-    <label>Target Suspect Output / Public WWW Post / AI-Rewritten Text to Trace Back to a Human
-      <textarea id="reconTargetInput" rows="4" placeholder="Paste any AI output, public WWW post, or anonymous comment here — or click Load Whistleblower + LLM Leak Case on the left...">${h(activeTarget)}</textarea>
-    </label>
-
-    ${!activeTarget?'<div class="audit-card"><p>Load the <b>Whistleblower + LLM Leak Case</b> on the left (1 click) or paste any suspect public post / AI-rewritten output above to detect human origin, reconstruct the latent human input, and generate targeted WWW search queries.</p></div>':
-    reconCache.err?`<div class="audit-card is-warn"><p class="bad">${h(reconCache.err)}</p></div>`:
-    !rc?'<p>Running Human Reconnaissance &amp; LLM Input Reconstruction…</p>':`
-    <div class="kpi-strip">
-      <div class="kpi ${rc.reconstructionVerdict.includes('LINKED')||rc.reconstructionVerdict.includes('HUMAN')?'is-ok':''}"><small>Human Detection</small><strong>${h((rc.substrate?.state||'unknown').toUpperCase())}</strong></div>
-      <div class="kpi"><small>Target LLM Prior</small><strong>${h(rc.targetProfile.label.split(' ')[0])}</strong></div>
-      <div class="kpi ${rc.jRel>=0.25?'is-ok':''}"><small>Causal Kept (J_rel)</small><strong>${rc.jRel}</strong></div>
-      <div class="kpi ${rc.sutureTension>0.35?'is-warn':'is-ok'}"><small>Laundering (χ−J)</small><strong>${rc.sutureTension}</strong></div>
-      <div class="kpi"><small>Formula Invariants</small><strong>${rc.formulaSkeletons.length}</strong></div>
-    </div>
-
-    <div class="audit-card ${rc.sutureTension>0.35?'is-warn':''}">
-      <div class="row between"><strong>Reconstructed Latent Human Input &amp; Surviving Invariants</strong><span class="risk-pill">${h(rc.reconstructionVerdict)}</span></div>
-      <p><b>Target Model Sheen Detected (${h(rc.targetProfile.label)}):</b> ${rc.matchedSheenMarkers.length?rc.matchedSheenMarkers.map(m=>'<code>'+h(m)+'</code>').join(', '):'None of the default wrapper phrases detected (or direct human register).'}</p>
-      <p><b>Stratum-3 Causal Claims Extracted:</b> ${rc.causalEdges.length?rc.causalEdges.map(e=>'<code>'+h(e)+'</code>').join(' · '):'No explicit causal verb edge extracted — relying on formula &amp; rare-anchor invariants.'}</p>
-      <p><b>Variable-Invariant Formula Skeletons:</b> ${rc.formulaSkeletons.length?rc.formulaSkeletons.map(f=>'<code>'+h(f)+'</code>').join(' · '):'None'} · <b>Rare Domain Anchors:</b> ${rc.rareAnchors.length?rc.rareAnchors.map(a=>'<code>'+h(a)+'</code>').join(', '):'None'}</p>
+    <div class="audit-card">
+      <div class="row between">
+        <strong>Open-Candidate Property Reconstructor Ψ(X) (Zero candidatePool · Frozen V2.1 DEF-09)</strong>
+        <span class="risk-pill low">${h(rc.psiReceipt.operation_class)} · ECHO CREDIT = 0</span>
+      </div>
+      <p style="font-size:13px">Separates <b>DIRECTLY_OBSERVED</b> (0 inferential credit) from <b>INFERENTIALLY_RECOVERED</b>, <b>SET_VALUED_AMBIGUOUS</b>, and honest <b>NON_IDENTIFIABLE / UNRESOLVED</b> abstentions across 8 typed property families.</p>
+      <div class="scroll"><table><thead><tr><th>Family</th><th>Coordinate</th><th>Epistemic Status</th><th>Recovered Value / Compatible Set</th></tr></thead><tbody>
+        ${rc.psiCoords.slice(0,18).map(c=>`<tr>
+          <td>${h(String(c.family||'').replace(/_/g,' '))}</td>
+          <td><code>${h(String(c.property_key||'').replace(/_/g,' '))}</code></td>
+          <td><span class="ep-pill ${epClass(c.epistemic_status)}">${h(c.epistemic_status)}${c.epistemic_status==='DIRECTLY_OBSERVED'?' (0 CR)':''}</span></td>
+          <td>${c.value!==null?h(formatPsiVal(c.value)):(c.compatible_alternatives?.length?h(c.compatible_alternatives.join(' | ')):'—')}</td>
+        </tr>`).join('')}
+      </tbody></table></div>
     </div>
 
     <div class="spread">
@@ -1127,26 +1183,28 @@ function renderHumanReconLens(){
       </section>
       <section class="audit-card nowrap-meta" style="margin:0">
         <strong>Human Origin Linkage (${rc.baselineRankings.length} Locker Baselines)</strong>
-        ${rc.baselineRankings.length?table(['Human Baseline','Scope','Link','Rel · Fmla'],rc.baselineRankings.map(r=>[r.title,r.scope,r.linkScore,`${r.jRel} · ${r.sharedFormulaCount}`])):'<p>Add known human writings or prompts to the left Locker to rank human-author linkage.</p>'}
+        ${rc.baselineRankings.length?table(['Human Baseline','Scope','Link','J_rel · Fmla'],rc.baselineRankings.map(r=>[r.title+(r.directionFlip?' [DIR-FLIP]':'')+(r.polarityFlip?' [POL-FLIP]':''),r.scope,r.linkScore,`${r.jRel} · ${r.sharedFormulaCount}`])):'<p>Add known human writings or prompts to the left Locker to rank human-author linkage.</p>'}
       </section>
     </div>
 
     <div class="audit-card" style="margin-top:14px">
       <div class="row between">
-        <strong>Probe LLM Execution (${h(rc.probeMode.label)})</strong>
-        ${probeLlmMode==='external_relay'?'<button id="copyProbePrompt" class="primary mini-btn">Copy Probe LLM Prompt</button>':rc.probeMode.requiresNetwork?'<button id="runProbeByok" class="primary mini-btn">Run Live Probe LLM Reconstruction</button>':''}
+        <strong>AI-Interoperable Probe Execution (${h(rc.probeMode.label)})</strong>
+        ${probeLlmMode==='external_relay'?'<button id="copyProbePrompt" class="primary mini-btn">Copy Sight-Calibrated Probe Prompt</button>':rc.probeMode.requiresNetwork?'<button id="runProbeByok" class="primary mini-btn">Run Live Probe LLM Reconstruction</button>':''}
       </div>
-      ${probeLlmMode==='deterministic_local'?`<p><b>Local Reconstruction Summary:</b> Target text carries <code>${rc.formulaSkeletons.length}</code> variable-invariant formula(s), <code>${rc.causalEdges.length}</code> causal relation(s), and <code>${rc.rareAnchors.length}</code> rare anchor(s) under <b>${h(rc.targetProfile.label)}</b> prior. Top linked human baseline: <b>${h(rc.baselineRankings[0]?.title||'None loaded')}</b> (${rc.baselineRankings[0]?.linkScore??0}).</p>`
-      :probeLlmMode==='external_relay'?`<textarea id="probePromptBox" rows="7" readonly>${h(rc.probePrompt)}</textarea>`
-      :`<details open><summary>Target-Calibrated Prompt Prepared for ${h(probeModelName)}</summary><pre>${h(rc.probePrompt)}</pre></details>
+      ${probeLlmMode==='deterministic_local'?`<p style="font-size:13px"><b>Local Deterministic Summary:</b> 24D sight vector measured · <code>${rc.psiCoords.length}</code> typed Ψ(X) coordinates extracted (<code>${rc.psiCounts.INFERENTIALLY_RECOVERED??0}</code> inferred, <code>${rc.psiCounts.SET_VALUED_AMBIGUOUS??0}</code> set-valued) · <code>${rc.formulaSkeletons.length}</code> variable-invariant formula(s) &amp; <code>${rc.causalEdges.length}</code> Stratum-3 causal edge(s) under <b>${h(rc.targetProfile.label)}</b> prior. Top linked human baseline: <b>${h(rc.baselineRankings[0]?.title||'None loaded')}</b> (${rc.baselineRankings[0]?.linkScore??0}).</p>`
+      :probeLlmMode==='external_relay'?`<textarea id="probePromptBox" rows="8" readonly>${h(rc.probePrompt)}</textarea>`
+      :`<details open><summary>Sight-Setting + Ψ(X) Calibrated Prompt Prepared for ${h(probeModelName)}</summary><pre>${h(rc.probePrompt)}</pre></details>
       ${probeLiveErr?`<p class="bad">${h(probeLiveErr)}</p>`:''}
       ${probeLiveReply?`<div class="audit-card"><strong>Probe LLM Reconstruction Output (${h(probeModelName)}):</strong><pre>${h(probeLiveReply)}</pre></div>`:''}`}
     </div>`}`
 }
 
-function wireHumanReconLens(){
+function wireSightSettingReconLens(){
   if($('#reconTargetLlm'))$('#reconTargetLlm').onchange=e=>{targetLlmId=e.target.value;draw('#reconTargetLlm')}
-  if($('#reconTargetExact'))$('#reconTargetExact').oninput=e=>{targetModelExact=e.target.value;draw('#reconTargetExact')}
+  if($('#reconTargetExact'))$('#reconTargetExact').oninput=e=>{targetModelExact=e.target.value}
+  if($('#reconTargetExact'))$('#reconTargetExact').onchange=e=>{targetModelExact=e.target.value;draw('#reconTargetExact')}
+  if($('#reconSightOp'))$('#reconSightOp').onchange=e=>{sightOpId=e.target.value;draw('#reconSightOp')}
   if($('#reconProbeLlm'))$('#reconProbeLlm').onchange=e=>{
     probeLlmMode=e.target.value
     const pm=PROBE_LLM_MODES[probeLlmMode]
@@ -1156,8 +1214,29 @@ function wireHumanReconLens(){
   if($('#reconEndpoint'))$('#reconEndpoint').oninput=e=>{probeEndpoint=e.target.value}
   if($('#reconModel'))$('#reconModel').oninput=e=>{probeModelName=e.target.value}
   if($('#reconApiKey'))$('#reconApiKey').oninput=e=>{probeApiKey=e.target.value}
-  if($('#reconTargetInput'))$('#reconTargetInput').oninput=e=>{reconTargetText=e.target.value;draw('#reconTargetInput')}
-  on('#reconFromSel',()=>{const d=docs[selectedDocIdx]??docs[0];if(d){reconTargetText=d.text;draw();notice('Loaded selected Locker specimen into Human Recon target')}})
+  if($('#reconTargetInput'))$('#reconTargetInput').onchange=e=>{reconTargetText=e.target.value;openExpResult=null;draw('#reconTargetInput')}
+  if($('#openExpSel'))$('#openExpSel').onchange=e=>{openExpId=e.target.value}
+  on('#runOpenExpBtn',async()=>{
+    const id=$('#openExpSel')?.value||openExpId||getOpenCandidateExperiments()[0]?.id
+    openExpId=id
+    openExpResult=await runMatchedOpenCandidateExperiment(id)
+    reconTargetText=openExpResult.experiment.observation_Z.transformed_text
+    sideInfoJson=JSON.stringify(openExpResult.experiment.authorized_side_info_B||{},null,2)
+    draw();notice('Executed frozen V2.1 Open-Candidate experiment: '+id)
+  })
+  on('#applySideB',()=>{
+    sideInfoJson=$('#reconSideB')?.value||'{}'
+    JSON.parse(sideInfoJson)
+    draw();notice('Applied authorized side constraints B to Open-Candidate Ψ(X)')
+  })
+  on('#runSightCalib',async()=>{
+    sightCalibBusy=true;draw()
+    try{
+      sightCalibData=await runFullSightSettingCalibration(docs)
+      notice('24-Coordinate Philological Sight-Setting calibration complete')
+    }finally{sightCalibBusy=false;draw()}
+  })
+  on('#reconFromSel',()=>{const d=docs[selectedDocIdx]??docs[0];if(d){reconTargetText=d.text;openExpResult=null;draw();notice('Loaded selected Locker specimen into Sight-Setting target')}})
   on('#reconToLineage',()=>{deskTab='lineage';draw()})
   on('#copyWwwQueries',async()=>{
     const q=(reconCache.data?.wwwQueries||[]).map(x=>`# ${x.purpose}\n${x.query}`).join('\n\n')
@@ -1166,7 +1245,7 @@ function wireHumanReconLens(){
   })
   on('#copyProbePrompt',async()=>{
     await navigator.clipboard?.writeText(reconCache.data?.probePrompt||'')
-    notice('Copied Target-LLM-calibrated Probe Prompt to clipboard')
+    notice('Copied Sight-Setting + Ψ(X) Probe Prompt to clipboard')
   })
   on('#runProbeByok',async()=>{
     probeLiveErr='';probeLiveReply='Querying '+probeModelName+'…';draw()
@@ -1202,33 +1281,28 @@ function wireHumanReconLens(){
 }
 
 function renderDesk(){
+  if(!['sight','lineage','rupture','firewall'].includes(deskTab))deskTab='sight'
   const subtabs=[
-    ['recon','1. Human Detector & LLM Input'],
-    ['lineage','2. Human Linkage & Barium Meals'],
-    ['rupture','3. Rupture Beacon (Morpheus vs PRCS-A)'],
-    ['firewall','4. De-Anonymization Pinch'],
-    ['aacp','5. Counter-Recon & Prompt-Leak'],
-    ['hygiene','6. Shield, Badges & Watermarks'],
+    ['sight','1A. Sight-Setting & Open Reconstruction Ψ(X)'],
+    ['lineage','1B. Human Lineage, Loom & Barium Meals'],
+    ['rupture','1C. Rupture Beacon & Custody (Morpheus vs PRCS-A)'],
+    ['firewall','1D. De-Anonymization Pinch & Counter-Recon'],
   ]
-  const lensHtml=deskTab==='recon'?renderHumanReconLens()
+  const lensHtml=deskTab==='sight'?renderSightSettingReconLens()
     :deskTab==='lineage'?renderLineageLens()
     :deskTab==='rupture'?renderRuptureLens()
-    :deskTab==='firewall'?renderFirewallLens()
-    :deskTab==='aacp'?renderAacpLens()
-    :renderHygieneLens()
-  main.innerHTML=title('Human <em>Reconnaissance Lab</em>','Detect human authors across WWW posts and AI-rewritten outputs, supply your Target LLM &amp; Probe LLM, reconstruct latent human inputs, and hunt human rupture beacons before institutional AI recapture.')+
+    :renderFirewallLens()
+  main.innerHTML=title('Sight-Setting &amp; <em>Human Recon</em>','Calibrate 24-coordinate philological sight, reconstruct concealed inputs without a candidate pool (Ψ(X)), hunt open-web human traces across frontier LLMs, and track rupture beacons before institutional AI recapture.')+
   `<div class="desk-layout">${renderSpecimenLocker()}<section style="min-width:0">
     <div class="subtabs" role="tablist">${subtabs.map(([id,lbl])=>`<button role="tab" data-desktab="${id}" aria-selected="${id===deskTab}">${lbl}</button>`).join('')}</div>
     ${lensHtml}
   </section></div>`
   $$('[data-desktab]').forEach(b=>b.onclick=()=>{deskTab=b.dataset.desktab;notice('');draw()})
   wireSpecimenLocker()
-  if(deskTab==='recon')wireHumanReconLens()
+  if(deskTab==='sight')wireSightSettingReconLens()
   else if(deskTab==='lineage')wireLineageLens()
   else if(deskTab==='rupture')wireRuptureLens()
-  else if(deskTab==='firewall')wireFirewallLens()
-  else if(deskTab==='aacp')wireAacpLens()
-  else wireHygieneLens()
+  else wireFirewallLens()
 }
 
 // ============================================================================
@@ -1389,8 +1463,23 @@ function fusion(){
     const f=fuse(m,entries,i)
     return [i,entries[i-1]?.key??'Prior',entries[i-1]?.value??'—',f.roots.length,decimal(f.bits),decimal(f.naiveBits)]
   })
-  main.innerHTML=title('Correlated <em>Source Fusion</em>','Collapse derivative copy chains (citogenesis) to one independent vote and bound posterior probabilities across rival source-attribution hypotheses rather than multiplying echoed likelihoods.')+
-  `<div class="spread"><section><small>${h(name)} · ${s.left} credits left</small>
+  hydrateAsync(geomAchCache,'v21_geom_ach',()=>runFrozenGeometryAndAchSuite(),()=>page==='tomography'&&tomoTab==='fusion')
+  const ga=geomAchCache.data
+  main.innerHTML=title('Information Geometry, ACH &amp; <em>Source Fusion</em>','Anisotropic concealment &amp; Aperture SVD information geometry, ICD-203 Analysis of Competing Hypotheses (10 adversarial deception traps), and credal correlated-source fusion.')+
+  `${ga?`<div class="spread" style="margin-bottom:18px">
+    <section class="audit-card" style="margin:0">
+      <div class="row between"><strong>Frozen V2.1 · Information Geometry (Aperture v3.3-alpha SVD)</strong><span class="risk-pill low">${ga.contraction.contraction_does_not_entail_erasure_proven?'CONTRACTION ≠ ERASURE PROVEN':'CHECK'}</span></div>
+      <p style="font-size:13px"><b>Source Eigenvalues:</b> <code>[${(ga.anisotropic.source_eigenvalues||[]).map(fmt).join(', ')}]</code> · <b>Protected Axis:</b> <code>e_${ga.anisotropic.protected_coordinate_index}</code></p>
+      <p style="font-size:13px">${h(ga.contraction.distinction_statement)}</p>
+      ${more('Anisotropic Visibility, Rate-Distortion Water-Filling & SPD Audits',ga.anisotropic)}
+    </section>
+    <section class="audit-card" style="margin:0">
+      <div class="row between"><strong>Frozen V2.1 · ICD-203 ACH &amp; Adversarial Epistemology</strong><span class="risk-pill ${ga.achBattery.passed?'low':'high'}">${ga.achBattery.passed_count} / ${ga.achBattery.total_count} TRAPS PASSED</span></div>
+      <p style="font-size:13px">Live battery testing evidence deduplication, red-herring trajectories, self-contamination hysteresis, and 10 adversarial deception traps.</p>
+      ${more('All 10 Adversarial Epistemology Trap Results',ga.achBattery.challenges)}
+    </section>
+  </div>`:'<p>Loading Frozen V2.1 Information Geometry &amp; ICD-203 ACH…</p>'}
+  <div class="spread"><section><small>${h(name)} · ${s.left} credits left</small>
   <h2>${s.mixture?s.mixture.filter(x=>x>0).length+' viable states':'Conflicting Evidence'}</h2>
   ${spec.axisNames?'<p>'+spec.axisNames.map((v,i)=>(i+1)+' · '+h(v)).join(' / ')+'</p>':''}
   ${spec.edition?'<aside>Compiled from Case Desk Authorship &amp; Lineage paths. Test delayed clocks or inverted readers directly below.</aside>':''}
@@ -1599,15 +1688,100 @@ function boundaries(){
   <pre>node scripts/recon-harvest.mjs --dir ./notes --chat ./conversations.json --url https://example.org/public.txt --control ./boilerplate.txt -o case.recon-case.json</pre></div>`
 }
 
+function renderPacketVerifier(){
+  main.innerHTML=title('External Salon <em>Packet Verifier</em>','Fail-closed cryptographic verifier for externally authored V2.1 salon-packet/v1 artifacts (7-state history, salted ground-truth/parameter openings, and optional ECDSA P-256 participant keys).')+
+  `<div class="audit-card">
+    <div class="row"><label>Upload Salon Packet (.json)<input id="extPktFile" type="file" accept=".json,application/json"></label></div>
+    <label>Or Paste Salon Packet JSON<textarea id="extPktJson" rows="7" placeholder='{"schema":"td613.wild-field.reconstruction-lab.salon-packet/v1",...}'>${h(extPacketJson)}</textarea></label>
+    <div class="param-grid">
+      <label>Ground-Truth Salt Hex (optional)<input id="extGtSalt" type="text" value="${h(extGtSalt)}" placeholder="64-hex salt"></label>
+      <label>Parameters Salt Hex (optional)<input id="extParamsSalt" type="text" value="${h(extParamsSalt)}" placeholder="64-hex salt"></label>
+    </div>
+    <label>Trusted Public Keys JWK Map JSON (optional)<textarea id="extKeys" rows="2" placeholder='{"Analyst_A": {...}}'>${h(extTrustedKeys)}</textarea></label>
+    <div class="row">
+      <label class="row"><input id="extReqArch" type="checkbox" ${extRequireArchived?'checked':''}>Require complete 7-state ARCHIVED lifecycle</label>
+      <button id="runExtVerify" class="primary">Verify External Salon Packet (Fail-Closed)</button>
+    </div>
+    ${extVerifyErr?`<p class="bad">${h(extVerifyErr)}</p>`:''}
+    ${extVerifyResult?`<div class="audit-card ${extVerifyResult.integrity.valid?'':'is-warn'}">
+      <div class="row between"><strong>Verification Standing</strong><span class="risk-pill ${extVerifyResult.integrity.valid?'low':'high'}">${extVerifyResult.integrity.valid?'PACKET INTEGRITY VERIFIED':'FAIL-CLOSED REJECTED'}</span></div>
+      <p><b>Structure Valid:</b> ${extVerifyResult.structure.valid?'YES':'NO'} · <b>Blind Eligibility:</b> <code>${h(extVerifyResult.blindAudit.standing||extVerifyResult.blindAudit.blind_eligibility||'evaluated')}</code></p>
+      ${more('Full Integrity, Structure & Blind-Eligibility Audit',extVerifyResult)}
+    </div>`:''}
+  </div>`
+  if($('#extPktFile'))$('#extPktFile').onchange=async e=>{const f=e.target.files[0];if(f){extPacketJson=await f.text();draw()}}
+  if($('#extPktJson'))$('#extPktJson').oninput=e=>{extPacketJson=e.target.value}
+  if($('#extGtSalt'))$('#extGtSalt').oninput=e=>{extGtSalt=e.target.value}
+  if($('#extParamsSalt'))$('#extParamsSalt').oninput=e=>{extParamsSalt=e.target.value}
+  if($('#extKeys'))$('#extKeys').oninput=e=>{extTrustedKeys=e.target.value}
+  if($('#extReqArch'))$('#extReqArch').onchange=e=>{extRequireArchived=e.target.checked}
+  on('#runExtVerify',async()=>{
+    extVerifyErr='';extVerifyResult=null
+    try{
+      const pkt=JSON.parse(extPacketJson)
+      const keys=extTrustedKeys.trim()?JSON.parse(extTrustedKeys):null
+      extVerifyResult=await verifyExternalSalonPacket(pkt,{groundTruthSaltHex:extGtSalt.trim(),parametersSaltHex:extParamsSalt.trim(),trustedPublicKeysJwk:keys,requireArchived:extRequireArchived})
+      notice(extVerifyResult.integrity.valid?'Salon packet verified fail-closed':'Salon packet rejected fail-closed')
+    }catch(err){extVerifyErr='Verification error: '+(err?.message||String(err))}
+    draw()
+  })
+}
+
+function renderV21Audits(){
+  const r=v21AuditData?.report
+  const k=v21AuditData?.kind
+  main.innerHTML=title('Frozen V2.1 <em>Scientific Audits</em>','Execute the frozen 9d88e3c4 Reconstruction Laboratory engines live in this browser: Gates A–H, Finite Worlds &amp; S₃ Schedule–State Lag, Full V2.1 Custody Campaign, and the Latifa Inquiry Reserve (6 Open Questions).')+
+  `<div class="audit-card">
+    <div class="row">
+      <button id="runV21Gates" class="${v21AuditKind==='gates'?'primary':''}">Run Gates A–H Live</button>
+      <button id="runV21Finite" class="${v21AuditKind==='finite'?'primary':''}">Run 10 Finite Worlds &amp; S₃ Lag</button>
+      <button id="runV21Latifa" class="${v21AuditKind==='latifa'?'primary':''}">Run Latifa Inquiry Reserve (6 Questions)</button>
+      <button id="runV21Camp" class="${v21AuditKind==='v21'?'primary':''}">Run Full V2.1 Custody Campaign</button>
+    </div>
+    ${v21AuditBusy?'<p>Executing frozen 9d88e3c4 scientific engine live…</p>':''}
+    ${r&&k==='gates'?`<div class="lined">
+      <div class="row between"><strong>Gates A–H Qualification Suite</strong><span class="risk-pill low">${r.scientific_qualification_status.gates_passed_count} / ${r.scientific_qualification_status.gates_total_count} PASSED</span></div>
+      <p style="font-size:13px"><b>Canonical Scientific SHA-256:</b> <code>${h(r.canonical_scientific_sha256.slice(0,24))}…</code> · <b>Western Horizon:</b> <code>${h(r.scientific_qualification_status.western_horizon_status)}</code></p>
+      ${table(['Gate','Status','Summary'],r.gates.map(g=>[g.gate,g.passed?'PASS':'FAIL',g.summary]))}
+    </div>`:''}
+    ${r&&k==='finite'?`<div class="lined">
+      <div class="row between"><strong>Finite Worlds &amp; S₃ Schedule–State Identifiability Lag</strong><span class="risk-pill low">${r.passed_count} / ${r.total_count} VERIFIED</span></div>
+      <p style="font-size:13px"><b>S₃ Lag:</b> τ_schedule = <code>${r.s3_schedule_state_atlas.tau_schedule}</code> &lt; τ_state = <code>${r.s3_schedule_state_atlas.tau_state_on_unimodular}</code> · Western Horizon Twin DPI: <code>${r.dpi_checks.western_horizon_twin.passed?'HOLD (I=0)':'FAIL'}</code></p>
+      ${table(['ID','Status','Guardrail'],r.assertions.map(a=>[a.id,a.passed?'VERIFIED':'FAILED',a.name]))}
+    </div>`:''}
+    ${r&&k==='latifa'?`<div class="lined">
+      <div class="row between"><strong>Latifa Inquiry Reserve (6 Frontier Open Questions)</strong><span class="risk-pill low">${h(r.exploratory_status)}</span></div>
+      <p style="font-size:13px"><b>Canonical Aperture Hold:</b> <code>${h(r.canonical_aperture_hold)}</code></p>
+      ${table(['ID','Inquiry','Standing'],(r.inquiries||[]).map(q=>[q.id||q.inquiry_id||'—',q.title||q.question||'—',q.standing||q.status||'OPEN']))}
+      ${more('Full Latifa Inquiry Reserve JSON',r)}
+    </div>`:''}
+    ${r&&k==='v21'?`<div class="lined">
+      <div class="row between"><strong>Full V2.1 Custody-Enforced Campaign + 3-Arm Mock Frontier</strong><span class="risk-pill low">${r.scientific_claim_status.campaign_engineering_checks_passed?'ALL CHECKS PASSED':'CHECK'}</span></div>
+      <p style="font-size:13px"><b>Custody Sessions Verified:</b> <code>${r.custody_enforcement_summary.custody_sessions_verified}/${r.custody_enforcement_summary.custody_sessions_executed}</code> · <b>Canonical Scientific SHA-256:</b> <code>${h(r.canonical_scientific_sha256.slice(0,24))}…</code></p>
+      ${more('Comparable Baselines, 3-Arm Mock & Preserved Counterexamples',r)}
+    </div>`:''}
+  </div>`
+  const runAudit=async kind=>{
+    v21AuditKind=kind;v21AuditBusy=true;draw()
+    try{v21AuditData=await runFrozenV21Audit(kind);notice('Frozen V2.1 audit complete: '+kind)}
+    finally{v21AuditBusy=false;draw()}
+  }
+  on('#runV21Gates',()=>runAudit('gates'))
+  on('#runV21Finite',()=>runAudit('finite'))
+  on('#runV21Latifa',()=>runAudit('latifa'))
+  on('#runV21Camp',()=>runAudit('v21'))
+}
+
 const textDuel=createTextDuel({
   $,$$,h,options,more,on,draw,notice,save,
   sendToCaseDesk:async({title:tTitle,secretText:sec,maskedClue:clue})=>{
-    await addSpecimenRaw({title:tTitle+' (Secret Original)',text:sec,scope:'PRIVATE',when:[docs.length+1,docs.length+1],genre:'duel-secret',notes:'Piped from Text/LLM Masked Duel',control:false})
+    await addSpecimenRaw({title:tTitle+' (Secret Original)',text:sec,scope:'PRIVATE',when:[docs.length+1,docs.length+1],genre:'duel-secret',notes:'Piped from Text/LLM Blind Duel',control:false})
     aacpText=clue
+    reconTargetText=clue
     scope='COMPARE'
     const nonCtrl=docs.filter(d=>!d.control)
     aacpResult=await redactionStressTest(nonCtrl,aacpText,docs.filter(d=>d.control))
-    page='desk';deskTab='aacp';draw();notice('Piped Secret Original & Masked Clue into Case Desk AACP & Canary Auditor')
+    page='desk';deskTab='sight';draw();notice('Piped Secret Original & Masked Clue into Sight-Setting & Open Reconstruction Ψ(X)')
   }
 })
 

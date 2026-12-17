@@ -470,24 +470,24 @@
       "repo_path": "app/wild-field/recon-salon/bell-archive/field.css",
       "served_path": "/wild-field/recon-salon/bell-archive/field.css",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 20707,
-      "sha256": "0527b78d9d830570b97ac32e686603528dbe988f18b2406d7a8b2a18ab80e0dd",
+      "bytes": 21432,
+      "sha256": "3800b7771881a1bf73d58a438aa77e21f06fcad1bc5f5caa0c3ac1bbda3d2c31",
       "presentation_version": "recon-salon-v3/v3.0.0"
     },
     {
       "repo_path": "app/wild-field/recon-salon/bell-archive/index.html",
       "served_path": "/wild-field/recon-salon/bell-archive/index.html",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 2737,
-      "sha256": "7d92a17fafbf949cb9f309005e6a82eb7f76cd2608d743d60b1f0011693650ee",
+      "bytes": 2780,
+      "sha256": "d35a5d4419cb6b307afe7ffb9a6ad6c5b1c54707b0cc0e373fb2792880a8c14b",
       "presentation_version": "recon-salon-v3/v3.0.0"
     },
     {
       "repo_path": "app/wild-field/recon-salon/bell-archive/salon.js",
       "served_path": "/wild-field/recon-salon/bell-archive/salon.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 130874,
-      "sha256": "037295f8c0bba80d58d3c8238eb39013448f6e72eab6be0128d1727aa99c754f",
+      "bytes": 143912,
+      "sha256": "c91f537ec2a7dad52abc80c5b2a0e6cf3619b83837c8481fdf6e8153bb9523c0",
       "presentation_version": "recon-salon-v3/v3.0.0"
     },
     {
@@ -614,8 +614,8 @@
       "repo_path": "app/engine/recon-salon-v3/bell-archive/bridge.js",
       "served_path": "/engine/recon-salon-v3/bell-archive/bridge.js",
       "classification": "RECON_SALON_V3_ENGINE",
-      "bytes": 78698,
-      "sha256": "ff1cdd8b0982cf8614b0b3e1f25e46388fe40c5da8ed06d067a689dcd2a7b233",
+      "bytes": 86308,
+      "sha256": "685a3137c8d07cc26269893843eb65d0e0eec1aced419477d917e2db904a47ed",
       "apparatus_version": "3.0.0-wild-field"
     },
     {
@@ -623,8 +623,8 @@
       "served_path": "/engine/recon-salon-v3/bell-archive/forensics.js",
       "classification": "V3_ENGINE_MODULE",
       "source_commit": "working-tree-unmerged",
-      "bytes": 46438,
-      "sha256": "ffb735167916979061a02d0341457a52a812128aca939d251010e5698d976e15"
+      "bytes": 35111,
+      "sha256": "2e8a62f1b75609a701df50bb11a43e45a624ca48df46c54a5232b0566d9c32da"
     },
     {
       "repo_path": "app/wild-field/recon-salon/bell-archive/text-duel.js",

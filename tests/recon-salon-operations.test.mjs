@@ -7,8 +7,8 @@ import {deal,verifyDeal} from '../app/engine/recon-salon-v3/bell-archive/duet.js
 import {validate,inspect,sample,score,strategy,twins,publish,blind,reveal,closure,exposures} from '../app/engine/recon-salon-v3/bell-archive/foundry.js'
 import {bench,restoreBench,originalCase,editionsCase,voyage,probe,world,makeCase} from '../app/engine/recon-salon-v3/bell-archive/voyage.js'
 import {identity,fingerprint,offer,roster,move,accept,outcome,witness,anchor} from '../app/engine/recon-salon-v3/bell-archive/table.js'
-import {tenHistoriesPreset,chamberVIICounterpartyXRayPreset,redactionStressTest,auditScenario,auditBuilderFadtHyperdoctrine,editionsToClockLadder,foundryToReleaseRows,observerToFoundryCase,auditCitogenesisSCC,runCasePinchAudit,runCaseStage5Forecast,buildAndAuditHarborCell,runTomographyPlanes,runHushAuditSuite,runHarborApertureRouting,runDualReceiverBeaconAudit,runPlane2AlgebraSuite,runSwordShieldAdjunctionAudit,auditSutureTensionAndRelational,mintS3BariumMeals,traceBariumMealLeak,auditAntiEquivalenceAndCodeSwitch,evaluateDisagreementTensor,runPlane1AcquisitionSuite,runPlane5AndEnglertSuite,auditIngestionFrictionAndMaskFatigue,reconstructHumanTargetProfile} from '../app/engine/recon-salon-v3/bell-archive/bridge.js'
-import {TARGET_LLM_PROFILES,PROBE_LLM_MODES,buildWwwHumanSearchQueries,decodeTD613Provenance,lockHumanAuthorshipAntecedent,verifyStage3RevealProof,inspectSpecimenForensics,sanitizeCanaries,comparePromptToOutput,parseUniversalSpecimenImport,parseFlexibleRecords,demoWhistleblowerCase} from '../app/engine/recon-salon-v3/bell-archive/forensics.js'
+import {tenHistoriesPreset,chamberVIICounterpartyXRayPreset,redactionStressTest,auditScenario,auditBuilderFadtHyperdoctrine,editionsToClockLadder,foundryToReleaseRows,observerToFoundryCase,auditCitogenesisSCC,runCasePinchAudit,runCaseStage5Forecast,buildAndAuditHarborCell,runTomographyPlanes,runHushAuditSuite,runHarborApertureRouting,runDualReceiverBeaconAudit,runPlane2AlgebraSuite,runSwordShieldAdjunctionAudit,auditSutureTensionAndRelational,mintS3BariumMeals,traceBariumMealLeak,auditAntiEquivalenceAndCodeSwitch,evaluateDisagreementTensor,runPlane1AcquisitionSuite,runPlane5AndEnglertSuite,auditIngestionFrictionAndMaskFatigue,reconstructHumanTargetProfile,runFullSightSettingCalibration,runMatchedOpenCandidateExperiment,runFrozenGeometryAndAchSuite,runFrozenRuptureAndLoomSuite,runFrozenV21Audit} from '../app/engine/recon-salon-v3/bell-archive/bridge.js'
+import {TARGET_LLM_PROFILES,PROBE_LLM_MODES,buildWwwHumanSearchQueries,decodeTD613Provenance,lockHumanAuthorshipAntecedent,verifyStage3RevealProof,inspectSpecimenForensics,comparePromptToOutput,parseUniversalSpecimenImport,parseFlexibleRecords,demoWhistleblowerCase} from '../app/engine/recon-salon-v3/bell-archive/forensics.js'
 import {aiintSourceModel,compile as compileFusion,fuse as fuseModel} from '../app/engine/recon-salon-v3/bell-archive/fusion.js'
 import {study as studyEstate} from '../app/engine/recon-salon-v3/bell-archive/archive.js'
 import {harvestSpecimens,parseHarvestArgs} from '../scripts/recon-harvest.mjs'
@@ -243,18 +243,16 @@ test('Bridge latent armaments: AACP redaction audit, Scenario cuts/Byzantine/FAD
  assert.ok(obsCase.worlds.length>=2&&obsCase.probes.length===1)
 })
 
-test('Safe Harbor PUA/SAC/SHI# attestation verifier separates authorized TD613 markers from hostile canaries',()=>{
+test('Safe Harbor PUA/SAC/SHI# attestation verifier validates generic per-entrant SHI suffixes cleanly',()=>{
  const demo=demoWhistleblowerCase()
  const doc0=demo.specimens[0]
  const f=inspectSpecimenForensics(doc0.text,doc0.title)
  assert.equal(f.provenance.status,'VERIFIED_TD613_ATTESTATION')
  assert.equal(f.provenance.puaGlyphCount,1)
  assert.equal(f.provenance.khonaCount,1)
- assert.equal(f.canaries.recognizedTD613Count,1)
- assert.equal(f.canaries.zeroWidthCount,1,'only hostile U+200B counted as hostile watermark')
- assert.equal(f.canaries.homoglyphCount,1,'Cyrillic homoglyph caught')
  assert.equal(f.provenance.shis[0].entrantSuffix,'00000001','demo fixture uses synthetic practice entrant suffix')
  assert.equal(f.provenance.shis[0].isSyntheticPlaceholder,true)
+ assert.ok(f.stylometry.wordCount>=20&&f.stylometry.signatureCount>=20)
 
  // Verify arbitrary per-entrant 8-hex SHI suffixes validate generically
  const entrantA=decodeTD613Provenance('\u{10D613} Khona\u200Clit-po TD613-Binding:#9B07D8B/SAC[X6ZNK5NO51] SHI#:TD613-SH-9B07D8B-A1B2C3D4')
@@ -264,13 +262,6 @@ test('Safe Harbor PUA/SAC/SHI# attestation verifier separates authorized TD613 m
  assert.equal(entrantA.shis[0].isSyntheticPlaceholder,false)
  assert.equal(entrantB.status,'VERIFIED_TD613_ATTESTATION')
  assert.equal(entrantB.shis[0].entrantSuffix,'F0E1D2C3')
-
- const scrubbed=sanitizeCanaries(doc0.text,{preserveTD613Envelope:true})
- assert.equal(scrubbed.removedZeroWidth,1)
- assert.equal(scrubbed.preservedTD613Zwnj,1)
- assert.equal(scrubbed.normalizedHomoglyphs,1)
- assert.ok(scrubbed.cleaned.includes('Khona\u200Clit-po'),'verified TD613 ZWNJ preserved during scrub')
- assert.ok(!scrubbed.cleaned.includes('\u200B'),'hostile U+200B stripped')
 
  const badBind=decodeTD613Provenance('TD613-Binding:#DEADBEE/SAC[TEST1234] SHI#:TD613-SH-DEADBEE-12345678')
  assert.equal(badBind.status,'MISMATCH_HOLD')
@@ -284,7 +275,7 @@ test('Universal importer handles ChatGPT, Claude/OpenAI chat JSON, CSV, and Mark
  assert.equal(gpt.items[1].scope,'WWW')
 
  const claude=parseUniversalSpecimenImport(JSON.stringify({chat_messages:[{sender:'human',text:'Private input'},{sender:'assistant',text:'Public reply'}]}),'claude.json')
- assert.equal(claude.format,'llm-chat-json')
+ assert.equal(claude.format,'chat-json')
  assert.equal(claude.items.length,2)
 
  const md=parseUniversalSpecimenImport('---\ntitle: Public Memo\nscope: WWW\n---\nBody text here.','note.md')
@@ -296,7 +287,7 @@ test('Universal importer handles ChatGPT, Claude/OpenAI chat JSON, CSV, and Mark
  assert.equal(recs[1].y,4)
 
  const leak=comparePromptToOutput(demoWhistleblowerCase().specimens.slice(0,2),demoWhistleblowerCase().aacpDraft,demoWhistleblowerCase().specimens.slice(4))
- assert.ok(leak.formulaMatches.length>=1)
+ assert.ok(leak.perSource.some(s=>s.sharedFormulas.length>=1))
 })
 
 test('Real Hush 5-engine suite, Harbor/Aperture routing, Planes 1-4 bridges, clean aiintSourceModel, and CLI harvester',async()=>{
@@ -435,7 +426,7 @@ test('Unified Spine Cutover: Pre-Transform Lock (EHQ-06), Suture Tension (EHQ-03
  const p2Salem=await runPlane2AlgebraSuite({mahlerPreset:'SALEM_R6_PLUS'})
  assert.equal(p2Salem.reciprocitySplit.regime,'DOBROWOLSKI_RECIPROCAL_LANE')
 
- // Human Reconnaissance & Target/Probe LLM Input Reconstructor
+ // Crown Jewel: 24-Coordinate Sight-Setting, Open-Candidate Psi(X), Geometry, ACH, Loom & Frontier LLMs
  assert.ok(TARGET_LLM_PROFILES.openai_gpt6&&TARGET_LLM_PROFILES.anthropic_claude&&TARGET_LLM_PROFILES.google_gemini&&TARGET_LLM_PROFILES.xai_grok&&TARGET_LLM_PROFILES.open_weights)
  assert.ok(PROBE_LLM_MODES.deterministic_local&&PROBE_LLM_MODES.external_relay&&PROBE_LLM_MODES.openai_compatible_byok&&PROBE_LLM_MODES.anthropic_byok&&PROBE_LLM_MODES.gemini_byok)
  const wwwQ=buildWwwHumanSearchQueries(demo.specimens[3].text,'openai_gpt6')
@@ -450,6 +441,28 @@ test('Unified Spine Cutover: Pre-Transform Lock (EHQ-06), Suture Tension (EHQ-03
   probeModelName:'claude-opus-5.5',
  })
  assert.ok(hr.reconstructionVerdict.includes('HUMAN'))
+ assert.equal(hr.sightVector.dimension,24)
+ assert.ok(hr.sightDisplacement&&hr.sightDisplacement.norms.l2>=0)
+ assert.equal(hr.psiReceipt.admitted_evidence.candidate_pool_used,false)
+ assert.equal(hr.psiReceipt.candidate_reconstruction.candidate_pool_absent,true)
+ assert.ok(hr.psiCoords.length>=2)
  assert.ok(hr.baselineRankings.length>=1&&hr.baselineRankings[0].linkScore>0)
  assert.ok(hr.probePrompt.includes('gpt-6.3-astra')&&hr.probePrompt.includes('claude-opus-5.5'))
+
+ const sc=await runFullSightSettingCalibration([])
+ assert.equal(sc.report.coordinate_count,24)
+ assert.equal(sc.report.canonical_hush_non_interference.preserved_bit_identical,true)
+ const oc=await runMatchedOpenCandidateExperiment('OPEN-EXP-01-HYDRAULIC-CONSERVATION')
+ assert.equal(oc.receipt.admitted_evidence.candidate_pool_used,false)
+ assert.equal(oc.receipt.candidate_reconstruction.candidate_pool_absent,true)
+ assert.equal(oc.evaluation.observed_echo_credit_granted,0)
+ const ga=await runFrozenGeometryAndAchSuite()
+ assert.equal(ga.contraction.contraction_does_not_entail_erasure_proven,true)
+ assert.equal(ga.achBattery.passed,true)
+ const rl=await runFrozenRuptureAndLoomSuite()
+ assert.equal(rl.ruptureSuite.passed,true)
+ assert.equal(rl.loomAudit.loom_ceiling_preserved?.golden_egg,'UNEARNED')
+ assert.equal(rl.loomAudit.loom_ceiling_preserved?.release_authority,false)
+ const fin=await runFrozenV21Audit('finite')
+ assert.equal(fin.report.passed_count,fin.report.total_count)
 })

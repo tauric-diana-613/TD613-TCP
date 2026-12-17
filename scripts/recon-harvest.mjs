@@ -80,12 +80,10 @@ export async function harvestSpecimens(opts, fetchImpl = fetch) {
     observations.push({
       ...admitted,
       harvestForensicsSummary: {
-        hygieneRisk: forensics.hygieneRisk,
-        zeroWidthCount: forensics.canaries.zeroWidthCount,
-        homoglyphCount: forensics.canaries.homoglyphCount,
-        piiKinds: forensics.pii.map((p) => p.kind),
+        provenanceStatus: forensics.provenance.status,
         wordCount: forensics.stylometry.wordCount,
         burstiness: forensics.stylometry.burstiness,
+        signatureCount: forensics.stylometry.signatureCount,
       },
     })
     seq++

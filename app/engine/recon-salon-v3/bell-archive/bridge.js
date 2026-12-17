@@ -44,7 +44,42 @@ import {
   extractRawPhilologicalRepresentation,
   compareRelationalRepresentations,
   reconstructRawPhilologyDag,
+  runRelationalChallengeControls,
+  runLoomRelationalChannelAudit,
 } from '../../reconstruction-lab/philology-raw-relational.js'
+import {
+  PHILOLOGICAL_COORDINATES,
+  DEV_PERTURBATION_OPERATORS,
+  HELD_OUT_NOVEL_PERTURBATIONS,
+  DEFAULT_CALIBRATION_CORPUS,
+  extractPhilologicalFeatureVector,
+  measureFinitePerturbationDisplacement,
+  measureSourceResidueSensor,
+  evaluateIndependentTransformationUtility,
+  runPhilologicalSightSetting,
+} from '../../reconstruction-lab/hush-perturbation-bench.js'
+import {
+  runOpenCandidatePropertyReconstructor,
+  evaluateOpenCandidateReconstruction,
+  buildOpenCandidateMatchedExperiments,
+} from '../../reconstruction-lab/open-candidate-reconstructor.js'
+import {
+  runAnisotropicVisibilityExperiment,
+  runContractionVsErasureExperiment,
+} from '../../reconstruction-lab/information-geometry.js'
+import {
+  runAdversarialEpistemologyBattery,
+  runRuptureDiscriminationSuite,
+} from '../../reconstruction-lab/intelligence-and-hypotheses.js'
+import { runFiniteWorldGuardrailBattery } from '../../reconstruction-lab/finite-worlds.js'
+import { runLatifaInquiryReserveSuite } from '../../reconstruction-lab/inquiry-reserve.js'
+import {
+  verifySalonPacketIntegrity,
+  validateSalonPacketStructure,
+  auditSalonBlindEligibility,
+} from '../../reconstruction-lab/salon-packets.js'
+import { runFullQualificationSuite } from '../../reconstruction-lab/qualification-suite.js'
+import { runV21QualificationCampaign } from '../../reconstruction-lab/qualification-suite-v21.js'
 import { chooseHarbor, buildLedgerRow, HARBOR_LIBRARY } from '../../harbor.js'
 import {
   TD613_APERTURE_VERSION,
@@ -1218,7 +1253,7 @@ export function auditSutureTensionAndRelational(sourceText = '', candidateText =
   const genUnion = new Set([...genA, ...genB]).size
   const genJ = genUnion ? genInter / genUnion : 0
 
-  const rawJRel = Number(relCmp.relation_jaccard ?? relCmp.relational_overlap ?? 0)
+  const rawJRel = Number(relCmp.exact_directed_relational_jaccard ?? relCmp.relation_jaccard ?? relCmp.proposition_jaccard ?? 0)
   const jRel = Number(Math.max(rawJRel, genJ).toFixed(4))
   const chiPhase14 = scoreCompletionPrior(cand)
   const memoryReturn = scoreMemoryReturn(cand)
@@ -1321,8 +1356,8 @@ export function traceBariumMealLeak(meals = [], leakedText = '') {
     const clauseRep = extractRawPhilologicalRepresentation(meal.injectedClause, { witnessId: meal.recipient + '_CLAUSE' })
     const clauseCmp = compareRelationalRepresentations(clauseRep, leakRep, meal.injectedClause, leak)
     const propHit = Number(clauseCmp.proposition_jaccard ?? 0)
-    const relHit = Number(clauseCmp.relation_jaccard ?? 0)
-    const entHit = Number(clauseCmp.entity_jaccard ?? 0)
+    const relHit = Number(clauseCmp.exact_directed_relational_jaccard ?? clauseCmp.relation_jaccard ?? 0)
+    const entHit = Number(clauseCmp.surface_lexical_jaccard ?? 0)
     const sigOverlap = signatures(meal.injectedClause).filter((s) => leakSigs.has(s)).length
     const score = Number((relHit * 0.45 + propHit * 0.30 + entHit * 0.20 + Math.min(0.25, sigOverlap * 0.03)).toFixed(4))
     return {
@@ -1730,51 +1765,97 @@ export function chamberVIICounterpartyXRayPreset() {
   })
 }
 
+export const SIGHT_COORDINATES = PHILOLOGICAL_COORDINATES
+export const SIGHT_PERTURBATION_OPERATORS = Object.freeze([
+  ...DEV_PERTURBATION_OPERATORS,
+  ...HELD_OUT_NOVEL_PERTURBATIONS,
+])
+
+export function getOpenCandidateExperiments() {
+  return buildOpenCandidateMatchedExperiments()
+}
+
 /**
- * Primary Human Reconnaissance & LLM-Input Reconstruction Engine.
- * Links suspect public/LLM outputs back to human authorship baselines,
- * reconstructs latent human inputs/causal skeletons, calibrates against the
- * declared Target LLM masking prior, and generates WWW search queries + Probe LLM prompts.
+ * Crown Jewel: Sight-Setting (R^24) + Open-Candidate Property Reconstructor Psi(X)
+ * + Stratum-3 Relational Linkage + Targeted WWW Hunt + AI-Interoperable Probe Relay.
  */
 export async function reconstructHumanTargetProfile({
   targetText = '',
   baselineDocs = [],
   controlDocs = [],
-  targetLlmId = 'unknown_mixed',
+  targetLlmId = 'openai_gpt6',
   targetModelExact = '',
   probeLlmMode = 'deterministic_local',
   probeModelName = 'Built-In Deterministic Engine',
+  perturbationOpId = 'dev_lexical_paraphrase',
+  authorizedSideInfoB = {},
 } = {}) {
   const cleanTarget = String(targetText || '').trim()
   const targetProfile = TARGET_LLM_PROFILES[targetLlmId] || TARGET_LLM_PROFILES.unknown_mixed
   const probeMode = PROBE_LLM_MODES[probeLlmMode] || PROBE_LLM_MODES.deterministic_local
 
+  // 1. Frozen V2.1 24-Coordinate Philological Feature Vector (Sight-Scope)
+  const sightVector = extractPhilologicalFeatureVector(cleanTarget)
+  const selectedOp = SIGHT_PERTURBATION_OPERATORS.find((o) => o.id === perturbationOpId) || SIGHT_PERTURBATION_OPERATORS[0]
+  const autoProtected = unique([
+    ...(cleanTarget.match(/\b\d{4}-\d{2}-\d{2}\b/g) || []),
+    ...(cleanTarget.match(/\b(?:CASE|EXHIBIT|DOCKET|UNIT|VALVE|PIER)[-\s]?\d+[A-Z0-9-]*\b/gi) || []),
+  ]).slice(0, 8)
+  const perturbedText = selectedOp ? selectedOp.apply(cleanTarget, autoProtected) : cleanTarget
+  const sightDisplacement = selectedOp ? measureFinitePerturbationDisplacement({
+    sourceText: cleanTarget,
+    transformedText: perturbedText,
+    perturbationId: selectedOp.id,
+    intendedFamilies: selectedOp.intended_families || [],
+    protectedLiterals: autoProtected,
+  }) : null
+  const sightUtility = selectedOp ? evaluateIndependentTransformationUtility(
+    { text: cleanTarget, protectedLiterals: autoProtected },
+    perturbedText,
+  ) : null
+
+  // 2. Frozen V2.1 Open-Candidate Property Reconstructor Psi(X) (ZERO candidatePool!)
+  const psiReceipt = await runOpenCandidatePropertyReconstructor({
+    observationZ: { transformed_text: cleanTarget },
+    authorizedSideInfoB: authorizedSideInfoB || {},
+    requestedProperties: [],
+  })
+  const psiCoords = Object.values(psiReceipt?.candidate_reconstruction?.psi || {}).flat()
+  const psiCounts = psiReceipt?.admitted_evidence?.coordinate_counts_by_status || {}
+
+  // 3. Stratum-3 Raw-Text Relational Philology & Non-Self Human Origin Linkage
   const ctrlSigs = new Set((controlDocs || []).flatMap((c) => signatures(c.text || '')))
-  const rawRep = extractRawPhilologicalRepresentation(cleanTarget)
+  const rawRep = extractRawPhilologicalRepresentation(cleanTarget, { witnessId: 'TARGET_OBS' })
   const targetSigs = signatures(cleanTarget).filter((s) => !ctrlSigs.has(s))
   const formulaSignatures = targetSigs.filter((s) => s.startsWith('formula '))
-  const causalEdges = (rawRep.relations || []).map((r) => `${r.source || r.from || '?'} -[${r.relation || r.label || '->'}]-> ${r.target || r.to || '?'}`)
+  const causalEdges = (rawRep.relations || []).map((r) => `${r.subject} -[${r.polarity === 'negated' ? 'NOT ' : ''}${r.predicate}]-> ${r.object}`)
 
   const substrate = classifySourceSubstrate(cleanTarget)
-  const completionPrior = scoreCompletionPrior(cleanTarget)
+  const chi = Number((Number(scoreCompletionPrior(cleanTarget)) || 0).toFixed(3))
   const lower = cleanTarget.toLowerCase()
   const matchedSheenMarkers = targetProfile.sheenMarkers.filter((m) => lower.includes(m))
 
   const nonCtrlBaselines = (baselineDocs || []).filter((b) => !b.control && String(b.text || '').trim() && String(b.text || '').trim() !== cleanTarget)
-  const baselineRankings = nonCtrlBaselines.map((b) => {
+  const baselineRankings = nonCtrlBaselines.map((b, idx) => {
     const baseSigs = new Set(signatures(b.text).filter((s) => !ctrlSigs.has(s)))
     const sharedSigs = targetSigs.filter((s) => baseSigs.has(s))
     const sharedFormulas = formulaSignatures.filter((s) => baseSigs.has(s))
-    const rel = compareRelationalRepresentations(b.text, cleanTarget)
-    const jRel = Number((rel.relationJaccard ?? rel.propositionJaccard ?? 0).toFixed(3))
+    const baseRep = extractRawPhilologicalRepresentation(b.text, { witnessId: `BASE_${idx}` })
+    const rel = compareRelationalRepresentations(baseRep, rawRep, b.text, cleanTarget)
+    const jRel = Number(Math.max(
+      Number(rel.exact_directed_relational_jaccard ?? 0),
+      Number(rel.proposition_jaccard ?? 0) * 0.85,
+    ).toFixed(3))
     const sigOverlap = targetSigs.length ? Number((sharedSigs.length / targetSigs.length).toFixed(3)) : 0
-    const formulaBonus = sharedFormulas.length ? Math.min(0.35, 0.2 * sharedFormulas.length) : 0
-    const linkScore = Number(Math.min(1, 0.45 * sigOverlap + 0.45 * jRel + formulaBonus).toFixed(3))
+    const formulaBonus = sharedFormulas.length ? Math.min(0.35, 0.22 * sharedFormulas.length) : 0
+    const linkScore = Number(Math.min(1, 0.42 * sigOverlap + 0.43 * jRel + formulaBonus).toFixed(3))
     return {
       title: b.title || 'Baseline Human Specimen',
       scope: b.scope || 'PRIVATE',
       linkScore,
       jRel,
+      directionFlip: Boolean(rel.direction_flip_detected),
+      polarityFlip: Boolean(rel.polarity_flip_detected),
       sigOverlap,
       sharedFormulaCount: sharedFormulas.length,
       sharedFormulas: sharedFormulas.map((s) => s.slice(8)),
@@ -1783,9 +1864,18 @@ export async function reconstructHumanTargetProfile({
   }).sort((a, b) => b.linkScore - a.linkScore)
 
   const topMatch = baselineRankings[0] || null
-  const chi = Number((completionPrior.score ?? 0).toFixed(3))
   const jRelTop = topMatch ? topMatch.jRel : Number((rawRep.relations?.length ? Math.min(1, rawRep.relations.length * 0.25) : 0).toFixed(3))
   const sutureTension = Number((chi - jRelTop).toFixed(3))
+
+  const topSightCoords = PHILOLOGICAL_COORDINATES
+    .map((c, idx) => ({ id: c.id, family: c.family, value: sightVector.vector[idx] }))
+    .sort((a, b) => b.value - a.value)
+    .slice(0, 6)
+    .map((c) => `${c.id}=${c.value.toFixed(2)}`)
+  const psiInferredSummary = psiCoords
+    .filter((c) => c.epistemic_status === 'INFERENTIALLY_RECOVERED' || c.epistemic_status === 'SET_VALUED_AMBIGUOUS')
+    .slice(0, 6)
+    .map((c) => `${c.property_key}[${c.epistemic_status}]=${c.value !== null ? JSON.stringify(c.value) : c.compatible_alternatives.join('|')}`)
 
   const wwwSearch = buildWwwHumanSearchQueries(cleanTarget, targetLlmId)
   const probePrompt = buildHumanReconProbePrompt({
@@ -1796,15 +1886,17 @@ export async function reconstructHumanTargetProfile({
     rareAnchors: wwwSearch.rareAnchors,
     formulaSkeletons: wwwSearch.formulaSkeletons,
     causalTriples: causalEdges.slice(0, 6),
+    topSightCoords,
+    psiInferredSummary,
   })
 
   let reconstructionVerdict = 'SYNTHETIC_OR_INSUFFICIENT_HUMAN_SIGNAL'
   if (targetLlmId === 'direct_human' || substrate?.state === 'user-authored-likely') {
-    reconstructionVerdict = topMatch && topMatch.linkScore >= 0.35
+    reconstructionVerdict = topMatch && topMatch.linkScore >= 0.30
       ? 'DIRECT_HUMAN_ORIGIN_LINKED'
       : 'UNMEDIATED_HUMAN_SIGNAL_DETECTED'
-  } else if ((topMatch && topMatch.linkScore >= 0.25) || formulaSignatures.length > 0 || causalEdges.length > 0) {
-    reconstructionVerdict = matchedSheenMarkers.length > 0 || chi >= 0.3
+  } else if ((topMatch && topMatch.linkScore >= 0.20) || formulaSignatures.length > 0 || causalEdges.length > 0) {
+    reconstructionVerdict = matchedSheenMarkers.length > 0 || chi >= 0.30
       ? 'AI_REWRITTEN_HUMAN_INPUT_DETECTED'
       : 'RESIDUAL_HUMAN_STRUCTURE_DETECTED'
   }
@@ -1825,5 +1917,82 @@ export async function reconstructHumanTargetProfile({
     wwwQueries: wwwSearch.queries,
     baselineRankings,
     probePrompt,
+    sightVector,
+    sightOperator: selectedOp ? { id: selectedOp.id, label: selectedOp.label || selectedOp.id, intendedFamilies: selectedOp.intended_families || [] } : null,
+    perturbedText,
+    sightDisplacement,
+    sightUtility,
+    psiReceipt,
+    psiCoords,
+    psiCounts,
   }
+}
+
+export async function runFullSightSettingCalibration(docs = []) {
+  const nonCtrl = (docs || []).filter((d) => !d.control && String(d.text || '').trim().length >= 30)
+  const useCustom = nonCtrl.length >= 4
+  const corpus = useCustom
+    ? nonCtrl.slice(0, 8).map((d, i) => ({
+      id: `CASE_${i + 1}`,
+      author: d.scope === 'WWW' ? 'Public_Surface' : 'Private_Origin',
+      genre: d.genre || (i % 2 === 0 ? 'memo' : 'briefing'),
+      text: d.text,
+      protectedLiterals: unique([
+        ...(d.text.match(/\b\d{4}-\d{2}-\d{2}\b/g) || []),
+        ...(d.text.match(/\b(?:CASE|EXHIBIT|DOCKET|VALVE)[-\s]?\d+[A-Z0-9-]*\b/gi) || []),
+      ]),
+    }))
+    : DEFAULT_CALIBRATION_CORPUS
+  const report = await runPhilologicalSightSetting(corpus)
+  return { sourceCorpus: useCustom ? 'ACTIVE_CASE_LOCKER' : 'FROZEN_V21_CALIBRATION_CORPUS', report }
+}
+
+export async function runMatchedOpenCandidateExperiment(expId = null) {
+  const exps = buildOpenCandidateMatchedExperiments()
+  const exp = exps.find((e) => e.id === expId) || exps[0]
+  const receipt = await runOpenCandidatePropertyReconstructor({
+    observationZ: exp.observation_Z,
+    authorizedSideInfoB: exp.authorized_side_info_B,
+    requestedProperties: exp.requested_properties,
+  })
+  const evaluation = evaluateOpenCandidateReconstruction(receipt, exp.ground_truth)
+  return { experiment: exp, receipt, evaluation, allExperiments: exps.map((e) => ({ id: e.id, title: e.title || e.id })) }
+}
+
+export async function runFrozenGeometryAndAchSuite() {
+  const anisotropic = runAnisotropicVisibilityExperiment()
+  const contraction = runContractionVsErasureExperiment()
+  const achBattery = runAdversarialEpistemologyBattery()
+  return { anisotropic, contraction, achBattery }
+}
+
+export async function runFrozenRuptureAndLoomSuite() {
+  const ruptureSuite = runRuptureDiscriminationSuite()
+  const relationalControls = runRelationalChallengeControls()
+  const loomAudit = runLoomRelationalChannelAudit()
+  return { ruptureSuite, relationalControls, loomAudit }
+}
+
+export async function runFrozenV21Audit(kind = 'gates') {
+  if (kind === 'finite') return { kind, report: runFiniteWorldGuardrailBattery() }
+  if (kind === 'latifa') return { kind, report: await runLatifaInquiryReserveSuite() }
+  if (kind === 'v21') return { kind, report: await runV21QualificationCampaign({ seed: 6132026 }) }
+  return { kind: 'gates', report: await runFullQualificationSuite({ seed: 6132026 }) }
+}
+
+export async function verifyExternalSalonPacket(packetObj, {
+  groundTruthSaltHex = '',
+  parametersSaltHex = '',
+  trustedPublicKeysJwk = null,
+  requireArchived = true,
+} = {}) {
+  const structure = validateSalonPacketStructure(packetObj)
+  const integrity = await verifySalonPacketIntegrity(packetObj, {
+    groundTruthSaltHex: groundTruthSaltHex || undefined,
+    parametersSaltHex: parametersSaltHex || undefined,
+    trustedPublicKeysJwk: trustedPublicKeysJwk || undefined,
+    requireArchived: Boolean(requireArchived),
+  })
+  const blindAudit = auditSalonBlindEligibility(packetObj)
+  return { structure, integrity, blindAudit }
 }

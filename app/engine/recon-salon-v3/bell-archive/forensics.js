@@ -1,12 +1,10 @@
-// Frontier AIINT / CI Forensic Hygiene, Safe Harbor PUA/SAC/SHI# Attestation Verifier,
-// Stylometry, Prompt-Leakage & Universal Importer.
+// Recon Salon — Safe Harbor Provenance Attestation, Pre-Transform Custody Lock,
+// Frontier LLM Targeting Profiles, WWW Open-Web Query Synthesis, Prompt-Overlap
+// & Universal Transcript/Document Importer.
 // Zero external dependencies; deterministic pure-JS execution in browser and Node.
 import { check, unique } from './field.js'
 import { signatures } from './archive.js'
 import { expression } from './transmission.js'
-
-const ZERO_WIDTH_RE = /[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF\uFE00-\uFE0F]/g
-const TAG_BLOCK_RE = /[\u{E0000}-\u{E007F}]/gu
 
 // Canonical TD613 Safe Harbor PUA Badge & Provenance Attestation Constants
 // Synchronized with app/safe-harbor/reference/12_TD613_PUA_Badge_Provenance_Attestation_Registry.json
@@ -28,26 +26,22 @@ export const TD613_PROVENANCE_CONSTANTS = Object.freeze({
   SHI_PATTERN: /^TD613-SH-9B07D8B-[0-9A-F]{8}$/u,
 })
 
-/**
- * Canonical Safe Harbor NFC-LF normalization (NFC UTF-8 with LF newlines + terminal LF)
- * and SHA-256 hex digest using WebCrypto (works in browser and Node 20+).
- */
 export function normalizeNfcLf(text = '') {
   const nfc = String(text ?? '').normalize('NFC').replace(/\r\n?/g, '\n')
-  return nfc.endsWith('\n') ? nfc : nfc + '\n'
+  return nfc.endsWith('\n') ? nfc : `${nfc}\n`
 }
 
 export async function sha256NfcLfHex(text = '') {
   const bytes = new TextEncoder().encode(normalizeNfcLf(text))
   const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes)
-  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
 /**
- * EHQ-06 Pre-Transform Human Authorship Lock & Timed Dual-Phase AACP -> SignalRupture26 Phase-Flip.
+ * Pre-Transform Human Authorship Lock & Stage-3 Provenance Reveal Proof.
  * Commits a 256-bit salted NFC-LF SHA-256 + SAC[...] seal to a raw human antecedent BEFORE
- * any Hush/AACP transformation, preserving 3 non-fungible coordinates and blocking Author Hijack (A_h)
- * and Model-Becomes-Regime (M_r).
+ * any Hush/perturbation transformation, preserving Human Antecedent, Witness Custody A_W,
+ * and Sovereign Closure as non-fungible coordinates.
  */
 export async function lockHumanAuthorshipAntecedent({
   title = 'Human Antecedent',
@@ -56,8 +50,8 @@ export async function lockHumanAuthorshipAntecedent({
   custodyArchive = 'A_W',
   saltHex = null,
 } = {}) {
-  const clean = String(rawText ?? '')
-  check(clean.trim().length > 0, 'Provide raw human specimen text to lock before transformation')
+  const clean = String(rawText || '')
+  check(clean.trim().length > 0, 'Provide non-empty human antecedent text before locking')
   const salt = saltHex || Array.from(globalThis.crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, '0')).join('')
   const rawNfcLfSha256 = await sha256NfcLfHex(clean)
   const commitmentInput = `td613.pre-transform-lock/v1|${sacToken}|${salt}|${rawNfcLfSha256}`
@@ -72,12 +66,12 @@ export async function lockHumanAuthorshipAntecedent({
       digestScope: TD613_PROVENANCE_CONSTANTS.DIGEST_SCOPE,
       saltedCommitmentSha256,
       lockedAtUtc,
-      threeNonFungibleCoordinates: {
-        humanAntecedent: 'PRE_TRANSFORM_RAW_COMMITTED',
+      custodyCoordinates: {
+        humanAntecedent: 'COMMITTED_PRE_TRANSFORM',
         witnessCustody: custodyArchive,
-        sovereignClosure: 'HUMAN_SOVEREIGN_RESERVED',
+        sovereignClosure: 'RESERVED_TO_HUMAN_OPERATOR',
       },
-      blockedPathologies: ['AUTHOR_HIJACK_A_h', 'MODEL_BECOMES_REGIME_M_r', 'STAGE4_CREDIT_THEFT'],
+      protectedAgainst: ['Author Hijack (A_h)', 'Model-Becomes-Regime (M_r)', 'Stage-4 Credit Theft'],
     },
     privateRevealProof: {
       schema: 'td613.recon-salon.stage3-provenance-reveal-proof/v1',
@@ -86,153 +80,91 @@ export async function lockHumanAuthorshipAntecedent({
       saltHex: salt,
       rawNfcLfSha256,
       saltedCommitmentSha256,
-      rawText: clean,
       lockedAtUtc,
+      rawText: clean,
     },
   }
 }
 
-export async function verifyStage3RevealProof(publicSeal, revealProof) {
-  check(publicSeal && revealProof, 'Both public seal and Stage-3 reveal proof are required')
-  const recomputedRawSha = await sha256NfcLfHex(revealProof.rawText || '')
-  const commitmentInput = `td613.pre-transform-lock/v1|${revealProof.sacToken}|${revealProof.saltHex}|${recomputedRawSha}`
-  const recomputedCommit = await sha256NfcLfHex(commitmentInput)
-  const rawMatch = recomputedRawSha === revealProof.rawNfcLfSha256
+export async function verifyStage3RevealProof(publicSeal, privateRevealProof) {
+  check(publicSeal && privateRevealProof, 'Provide both publicSeal and privateRevealProof')
+  const recomputedRaw = await sha256NfcLfHex(privateRevealProof.rawText ?? privateRevealProof.rawAntecedentText ?? '')
+  const recomputedCommit = await sha256NfcLfHex(
+    `td613.pre-transform-lock/v1|${privateRevealProof.sacToken}|${privateRevealProof.saltHex}|${recomputedRaw}`,
+  )
+  const rawMatch = recomputedRaw === privateRevealProof.rawNfcLfSha256
   const commitMatch = recomputedCommit === publicSeal.saltedCommitmentSha256
-  const sacMatch = revealProof.sacToken === publicSeal.sacToken
+  const sacMatch = privateRevealProof.sacToken === publicSeal.sacToken
   return {
     verified: rawMatch && commitMatch && sacMatch,
-    rawNfcLfSha256: recomputedRawSha,
-    recomputedCommit,
-    expectedCommit: publicSeal.saltedCommitmentSha256,
-    checks: { rawMatch, commitMatch, sacMatch },
+    rawMatch,
+    commitMatch,
+    sacMatch,
+    rawNfcLfSha256: recomputedRaw,
+    saltedCommitmentSha256: recomputedCommit,
     standing: rawMatch && commitMatch && sacMatch
       ? 'PRE_TRANSFORM_ANTECEDENT_VERIFIED_LOCAL'
       : 'REVEAL_PROOF_MISMATCH_HOLD',
   }
 }
 
-// Common Cyrillic & Greek confusable homoglyphs used in insider canary / watermark traps.
-const HOMOGLYPH_MAP = new Map([
-  ['\u0430', 'a'], ['\u0410', 'A'], ['\u0435', 'e'], ['\u0415', 'E'],
-  ['\u043E', 'o'], ['\u041E', 'O'], ['\u0440', 'p'], ['\u0420', 'P'],
-  ['\u0441', 'c'], ['\u0421', 'C'], ['\u0443', 'y'], ['\u0423', 'Y'],
-  ['\u0445', 'x'], ['\u0425', 'X'], ['\u0456', 'i'], ['\u0406', 'I'],
-  ['\u0455', 's'], ['\u0405', 'S'], ['\u0458', 'j'], ['\u0408', 'J'],
-  ['\u0412', 'B'], ['\u041D', 'H'], ['\u041A', 'K'], ['\u041C', 'M'],
-  ['\u0422', 'T'], ['\u0391', 'A'], ['\u0392', 'B'], ['\u0395', 'E'],
-  ['\u0396', 'Z'], ['\u0397', 'H'], ['\u0399', 'I'], ['\u039A', 'K'],
-  ['\u039C', 'M'], ['\u039D', 'N'], ['\u039F', 'O'], ['\u03A1', 'P'],
-  ['\u03A4', 'T'], ['\u03A5', 'Y'], ['\u03A7', 'X'], ['\u03BF', 'o'],
-  ['\u03B1', 'a'], ['\u03B5', 'e'], ['\u03B9', 'i'], ['\u03BA', 'k'],
-  ['\u03BD', 'v'], ['\u03C1', 'p'], ['\u03C5', 'u'],
-])
-
-const FUNCTION_WORDS = new Set([
-  'the', 'of', 'and', 'to', 'a', 'in', 'that', 'is', 'was', 'for', 'on', 'with',
-  'as', 'by', 'at', 'from', 'or', 'an', 'be', 'this', 'which', 'not', 'but',
-  'are', 'have', 'had', 'has', 'were', 'been', 'will', 'would', 'should',
-  'could', 'may', 'might', 'must', 'if', 'when', 'where', 'while', 'than',
-  'then', 'before', 'after', 'during', 'between', 'across', 'under', 'over',
-  'into', 'through', 'without', 'within', 'only', 'also', 'however', 'yet',
-  'still', 'already', 'never', 'always', 'all', 'each', 'every', 'both',
-])
-
-const STOPWORDS = new Set([
-  ...FUNCTION_WORDS,
-  'it', 'its', 'he', 'she', 'they', 'them', 'their', 'we', 'our', 'you', 'your',
-  'i', 'my', 'me', 'us', 'who', 'whom', 'whose', 'what', 'there', 'here', 'so',
-  'no', 'yes', 'do', 'does', 'did', 'done', 'can', 'just', 'more', 'most',
-  'some', 'any', 'other', 'such', 'about', 'out', 'up', 'down', 'off', 'one',
-  'two', 'three', 'very', 'much', 'many', 'well', 'even', 'back', 'now',
-])
-
-function shannonEntropy(items) {
-  if (!items.length) return 0
-  const counts = new Map()
-  for (const item of items) counts.set(item, (counts.get(item) || 0) + 1)
-  let h = 0
-  for (const c of counts.values()) {
-    const p = c / items.length
-    h -= p * Math.log2(p)
-  }
-  return Number(h.toFixed(3))
-}
-
-function codepointHex(ch) {
-  return 'U+' + ch.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')
-}
-
-function tokenizeWords(text) {
-  return (String(text || '').toLowerCase().match(/[a-z0-9']+/g) || []).filter(Boolean)
-}
-
 /**
- * Decode & verify Safe Harbor TD613 PUA / SAC / SHI# provenance attestations.
- * Identifies exact string indices of authorized TD613 ZWNJ (U+200C) covenant carriers
- * so forensic watermark scanners never misclassify Khona‌lit-po or 𝌋‌⟐ seals as hostile stego.
+ * Decodes and verifies TD613 Safe Harbor PUA Badge & Binding Provenance Attestations.
+ * Accepts arbitrary per-entrant 8-hex SHI# suffixes under canonical TD613-SH-9B07D8B-.
  */
 export function decodeTD613Provenance(text = '') {
   const raw = String(text ?? '')
-  const authorizedInvisibleOffsets = new Set()
-
-  // 1. PUA Badge U+10D613 (actual supplementary PUA codepoint or literal text token)
-  const puaGlyphCount = (raw.match(/\u{10D613}/gu) || []).length
+  const puaIndices = []
+  for (let i = 0; i < raw.length; ) {
+    const cp = raw.codePointAt(i)
+    const step = cp > 0xffff ? 2 : 1
+    if (cp === 0x10d613) puaIndices.push(i)
+    i += step
+  }
   const puaLiteralMention = /\bU\+10D613\b/u.test(raw)
 
-  // 2. Covenant Greeting Khona\u200Clit-po (exact U+200C ZWNJ offset)
   const khonaMatches = []
-  for (const m of raw.matchAll(/Khona(\u200C)lit-po/gu)) {
-    const zwnjIndex = m.index + 5
-    authorizedInvisibleOffsets.add(zwnjIndex)
-    khonaMatches.push({ index: m.index, zwnjOffset: zwnjIndex })
+  for (const m of raw.matchAll(/Khona\u200Clit-po/gu)) {
+    khonaMatches.push({ index: m.index, zwnjIndex: m.index + 5 })
   }
 
-  // 3. Writerly / Readerly Seal Glyphs (𝌋 U+1D30B, ⟐ U+27D0, 𝄐 U+1D110) and directly adjacent ZWNJ envelope carriers
   const writerlyCount = (raw.match(/\u{1D30B}/gu) || []).length
   const readerlyCount = (raw.match(/\u27D0/gu) || []).length
   const fermataCount = (raw.match(/\u{1D110}/gu) || []).length
-  for (const m of raw.matchAll(/\u200C/gu)) {
-    const idx = m.index
-    const left = raw.slice(Math.max(0, idx - 4), idx)
-    const right = raw.slice(idx + 1, Math.min(raw.length, idx + 6))
-    if (/[\u{1D30B}\u27D0\u{10D613}\u200A]/u.test(left) || /[\u{1D30B}\u27D0\u{10D613}]/u.test(right)) {
-      authorizedInvisibleOffsets.add(idx)
-    }
-  }
 
-  // 4. TD613-Binding:#<HEX>/SAC[<TOKEN>] & standalone SAC[...]
   const bindings = []
-  for (const m of raw.matchAll(/TD613-Binding:#([0-9A-Fa-f]{7,64})\/SAC\[([A-Z0-9_-]{4,32})\]/gu)) {
-    const prefixHex = m[1].toUpperCase()
+  for (const m of raw.matchAll(/TD613-Binding:#([0-9A-Fa-f]{7})\/SAC\[([A-Z0-9_-]{4,32})\]/gu)) {
+    const prefix = m[1].toUpperCase()
     const sacToken = m[2]
-    const canonicalMatch = TD613_PROVENANCE_CONSTANTS.BINDING_TEXT_SHA256.toUpperCase().startsWith(prefixHex)
-    bindings.push({ raw: m[0], bindingHashPrefix: prefixHex, sacToken, canonicalMatch })
+    bindings.push({
+      raw: m[0],
+      prefix,
+      sacToken,
+      canonicalMatch: prefix === TD613_PROVENANCE_CONSTANTS.CANONICAL_BINDING_PREFIX,
+    })
   }
   const sacTokens = unique([
     ...bindings.map((b) => b.sacToken),
     ...[...raw.matchAll(/SAC\[([A-Z0-9_-]{4,32})\]/gu)].map((m) => m[1]),
   ])
 
-  // 5. SHI#:TD613-SH-9B07D8B-XXXXXXXX (last 8 hex digits are unique per harbor entrant — never hardcoded)
+  // SHI#:TD613-SH-9B07D8B-XXXXXXXX (last 8 hex digits are unique per harbor entrant)
   const shis = []
   for (const m of raw.matchAll(/(?:SHI#\s*:\s*)?(TD613-SH-[0-9A-Fa-f]{7}-[0-9A-Fa-f]{8})/gu)) {
     const shi = m[1].toUpperCase()
     const validFormat = TD613_PROVENANCE_CONSTANTS.SHI_PATTERN.test(shi)
     const entrantSuffix = shi.slice(-8)
-    const isSyntheticPlaceholder = /^0{4,8}[0-9A-F]*$/u.test(entrantSuffix) && (entrantSuffix === '00000000' || entrantSuffix === '00000001')
+    const isSyntheticPlaceholder = entrantSuffix === '00000000' || entrantSuffix === '00000001'
     shis.push({ shi, entrantSuffix, isSyntheticPlaceholder, validFormat, canonicalPrefixMatch: shi.startsWith('TD613-SH-9B07D8B-') })
   }
 
-  // 6. Covenant & Payload Metadata
   const canonicalCovenantPresent = /Tauric Diana\s*[—-]\s*Crimean heritage custodianship/iu.test(raw)
   const displayCovenantPresent = /Blood Rite 613/iu.test(raw)
   const payloadMatch = raw.match(/\bpayload\s+(\d+)\b/iu)
   const dateMatch = raw.match(/\b(20\d{2}-\d{2}-\d{2})\b/u)
 
-  const present = puaGlyphCount > 0 || puaLiteralMention || khonaMatches.length > 0 || bindings.length > 0 || shis.length > 0 || sacTokens.length > 0 || (writerlyCount > 0 && readerlyCount > 0)
   const checks = {
-    pua_present: puaGlyphCount > 0 || puaLiteralMention,
+    pua_present: puaIndices.length > 0 || puaLiteralMention,
     khona_zwnj_intact: khonaMatches.length > 0,
     binding_canonical_sha_prefix: bindings.length > 0 && bindings.every((b) => b.canonicalMatch),
     shi_valid_pattern: shis.length > 0 && shis.every((s) => s.validFormat),
@@ -240,7 +172,7 @@ export function decodeTD613Provenance(text = '') {
     envelope_seals_present: writerlyCount > 0 || readerlyCount > 0,
   }
   const passedChecks = Object.values(checks).filter(Boolean).length
-
+  const present = passedChecks > 0 || canonicalCovenantPresent || displayCovenantPresent
   let status = 'ABSENT'
   let cpfgMode = 'none'
   if (present) {
@@ -256,16 +188,14 @@ export function decodeTD613Provenance(text = '') {
   return {
     present,
     status,
-    schema: 'td613.safe-harbor.pua-provenance-attestation/v1',
     schemaFamily: TD613_PROVENANCE_CONSTANTS.SCHEMA_FAMILY,
     cpfgMode,
     digestScope: TD613_PROVENANCE_CONSTANTS.DIGEST_SCOPE,
-    badgeId: checks.pua_present ? TD613_PROVENANCE_CONSTANTS.BADGE_ID : null,
-    namespace: present ? TD613_PROVENANCE_CONSTANTS.NAMESPACE : null,
-    principal: present ? TD613_PROVENANCE_CONSTANTS.PRINCIPAL : null,
-    puaGlyphCount,
+    badgeId: puaIndices.length > 0 ? TD613_PROVENANCE_CONSTANTS.BADGE_ID : null,
+    puaGlyphCount: puaIndices.length,
     puaLiteralMention,
     khonaCount: khonaMatches.length,
+    authorizedZwnjCount: khonaMatches.length,
     writerlyCount,
     readerlyCount,
     fermataCount,
@@ -275,498 +205,292 @@ export function decodeTD613Provenance(text = '') {
     canonicalCovenantPresent,
     displayCovenantPresent,
     payloadNumber: payloadMatch ? Number(payloadMatch[1]) : null,
-    attestationDate: dateMatch ? dateMatch[1] : null,
-    authorizedInvisibleOffsets,
-    authorizedZwnjCount: authorizedInvisibleOffsets.size,
+    declaredDate: dateMatch ? dateMatch[1] : null,
     checks,
-    passedChecks,
     claimCeiling: 'Provenance markers attest structural format and canonical SHA-256 prefix locally; they do not substitute for independent external custody or identity adjudication.',
   }
 }
 
+function tokenizeWords(text) {
+  return String(text || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9'\-]+/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+}
+
+function shannonEntropy(items) {
+  if (!items.length) return 0
+  const counts = new Map()
+  for (const x of items) counts.set(x, (counts.get(x) || 0) + 1)
+  let H = 0
+  const n = items.length
+  for (const c of counts.values()) {
+    const p = c / n
+    H -= p * Math.log2(p)
+  }
+  return Number(H.toFixed(3))
+}
+
+function wordNgrams(tokens, n) {
+  const out = new Set()
+  for (let i = 0; i + n <= tokens.length; i += 1) {
+    out.add(tokens.slice(i, i + n).join(' '))
+  }
+  return out
+}
+
+/**
+ * Clean philological & provenance profile for any specimen (zero watermark/redactor scanning).
+ */
 export function inspectSpecimenForensics(text, title = 'Specimen') {
   const raw = String(text ?? '')
   const provenance = decodeTD613Provenance(raw)
-  const zeroWidthHits = []
-  const recognizedTD613Invisibles = []
-
-  for (const m of raw.matchAll(ZERO_WIDTH_RE)) {
-    if (provenance.authorizedInvisibleOffsets.has(m.index)) {
-      recognizedTD613Invisibles.push({
-        index: m.index,
-        codepoint: codepointHex(m[0]),
-        role: 'authorized-td613-covenant-zwnj',
-      })
-    } else {
-      zeroWidthHits.push({
-        index: m.index,
-        codepoint: codepointHex(m[0]),
-        kind: m[0] >= '\u202A' && m[0] <= '\u202E' ? 'bidi-override' : 'hostile-zero-width',
-      })
-    }
-  }
-  for (const m of raw.matchAll(TAG_BLOCK_RE)) {
-    zeroWidthHits.push({ index: m.index, codepoint: codepointHex(m[0]), kind: 'unicode-tag-watermark' })
-  }
-
-  // Detect mixed-script homoglyphs inside tokens containing at least one ASCII Latin letter
-  const homoglyphs = []
-  const tokenRe = /\S+/g
-  for (const m of raw.matchAll(tokenRe)) {
-    const tok = m[0]
-    if (!/[A-Za-z]/.test(tok)) continue
-    for (let i = 0; i < tok.length; i++) {
-      const ch = tok[i]
-      if (HOMOGLYPH_MAP.has(ch)) {
-        homoglyphs.push({
-          word: tok,
-          index: m.index + i,
-          char: ch,
-          codepoint: codepointHex(ch),
-          asciiLookalike: HOMOGLYPH_MAP.get(ch),
-        })
-      }
-    }
-  }
-
-  // Whitespace & quote canary checks
-  const trailingSpaceLines = raw.split(/\r?\n/).filter((line) => /[ \t]+$/.test(line)).length
-  const doubleSpaces = (raw.match(/[^\n] {2,}[^\n]/g) || []).length
-  const smartQuotes = (raw.match(/[\u2018\u2019\u201C\u201D]/g) || []).length
-  const straightQuotes = (raw.match(/['"]/g) || []).length
-  const mixedQuoteCanary = smartQuotes > 0 && straightQuotes > 0
-
-  // PII / Operational Identifier / Side-channel scanner
-  const pii = []
-  const scanPattern = (kind, regex, severity = 'MEDIUM') => {
-    const matches = unique([...raw.matchAll(regex)].map((m) => m[0]))
-    if (matches.length) pii.push({ kind, severity, count: matches.length, samples: matches.slice(0, 4) })
-  }
-  scanPattern('Email Address', /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, 'HIGH')
-  scanPattern('IPv4 Address', /\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b/g, 'HIGH')
-  scanPattern('Filesystem / Home Path', /(?:[A-Za-z]:\\(?:Users|home|tawmi|Documents)[^\s"'<>]+|\/(?:Users|home)\/[A-Za-z0-9._-]+[^\s"'<>]*)/gi, 'HIGH')
-  scanPattern('URL / Domain Link', /\bhttps?:\/\/[^\s"'<>]+/gi, 'MEDIUM')
-  scanPattern('Handle / Mention', /(?:^|[\s(])@[A-Za-z0-9_]{3,32}\b/g, 'MEDIUM')
-  scanPattern('Timestamp / TZ Side-Channel', /\b\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:?\d{2})?)?\b/g, 'MEDIUM')
-  scanPattern('UUID / Session Token', /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, 'MEDIUM')
-  scanPattern('Long Hex / API Key Shape', /\b(?:sk-[A-Za-z0-9]{16,}|ghp_[A-Za-z0-9]{20,}|[0-9a-f]{32,64})\b/g, 'HIGH')
-  scanPattern('Phone Number Shape', /\b(?:\+?1[-.\s]?)?\(?\d{3}\)?[-.\s]\d{3}[-.\s]\d{4}\b/g, 'HIGH')
-
-  // Classic Frontier Stylometry & Cadence Telemetry
-  const cleanForStyle = sanitizeCanaries(raw, { preserveTD613Envelope: false }).cleaned
-  const words = tokenizeWords(cleanForStyle)
-  const wordCount = words.length
+  const words = tokenizeWords(raw)
+  const chars = [...raw.replace(/\s+/g, '')]
+  const sentences = raw.split(/[.!?]+/).map((s) => s.trim()).filter(Boolean)
+  const sentLens = sentences.map((s) => tokenizeWords(s).length).filter((n) => n > 0)
+  const meanSent = sentLens.length ? sentLens.reduce((a, b) => a + b, 0) / sentLens.length : 0
+  const sdSent = sentLens.length > 1
+    ? Math.sqrt(sentLens.reduce((a, b) => a + (b - meanSent) ** 2, 0) / sentLens.length)
+    : 0
+  const burstiness = (sdSent + meanSent) > 0
+    ? Number(((sdSent - meanSent) / (sdSent + meanSent)).toFixed(3))
+    : 0
+  const uniqueWords = new Set(words)
   const freq = new Map()
   for (const w of words) freq.set(w, (freq.get(w) || 0) + 1)
-  const uniqueWords = freq.size
   const hapaxCount = [...freq.values()].filter((c) => c === 1).length
-  const ttr = wordCount ? Number((uniqueWords / wordCount).toFixed(3)) : 0
-  const hapaxRatio = wordCount ? Number((hapaxCount / wordCount).toFixed(3)) : 0
-
-  const sentences = cleanForStyle
-    .split(/(?<=[.!?])\s+|\n+/)
-    .map((s) => s.trim())
-    .filter(Boolean)
-  const sentLens = sentences.map((s) => tokenizeWords(s).length).filter((n) => n > 0)
-  const meanSentLen = sentLens.length ? sentLens.reduce((a, b) => a + b, 0) / sentLens.length : 0
-  const varianceSent = sentLens.length
-    ? sentLens.reduce((a, n) => a + (n - meanSentLen) ** 2, 0) / sentLens.length
-    : 0
-  const stdSentLen = Math.sqrt(varianceSent)
-  const burstiness = meanSentLen + stdSentLen > 0
-    ? Number(((stdSentLen - meanSentLen) / (stdSentLen + meanSentLen)).toFixed(3))
-    : 0
-
-  const topFunctionWords = [...freq.entries()]
-    .filter(([w]) => FUNCTION_WORDS.has(w))
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .slice(0, 8)
-    .map(([word, count]) => ({ word, count, rate: Number((count / Math.max(1, wordCount)).toFixed(3)) }))
-
-  const structuralSigs = signatures(cleanForStyle)
-  const formulaSigs = structuralSigs.filter((s) => s.startsWith('formula '))
-
-  const canaryAlerts = zeroWidthHits.length + homoglyphs.length + (mixedQuoteCanary ? 1 : 0) + (trailingSpaceLines > 1 ? 1 : 0)
-  const piiHighCount = pii.filter((p) => p.severity === 'HIGH').length
-  let hygieneRisk = 'CLEAN'
-  if (zeroWidthHits.length > 0 || homoglyphs.length > 0 || piiHighCount > 0 || provenance.status === 'MISMATCH_HOLD') hygieneRisk = 'HIGH'
-  else if (canaryAlerts > 0 || pii.length > 0) hygieneRisk = 'MODERATE'
+  const sigCount = signatures(raw).length
 
   return {
     title,
-    hygieneRisk,
     provenance,
-    canaries: {
-      zeroWidthCount: zeroWidthHits.length,
-      zeroWidthHits: zeroWidthHits.slice(0, 16),
-      recognizedTD613Count: recognizedTD613Invisibles.length,
-      recognizedTD613Invisibles: recognizedTD613Invisibles.slice(0, 16),
-      homoglyphCount: homoglyphs.length,
-      homoglyphs: homoglyphs.slice(0, 16),
-      trailingSpaceLines,
-      doubleSpaces,
-      mixedQuoteCanary,
-      smartQuotes,
-      straightQuotes,
-      totalAlerts: canaryAlerts,
-    },
-    pii,
     stylometry: {
-      charCount: raw.length,
-      wordCount,
-      uniqueWords,
+      wordCount: words.length,
+      uniqueWords: uniqueWords.size,
       sentenceCount: sentences.length,
-      ttr,
-      hapaxRatio,
-      charEntropyBits: shannonEntropy([...cleanForStyle]),
-      wordEntropyBits: shannonEntropy(words),
-      meanSentenceWords: Number(meanSentLen.toFixed(2)),
-      stdSentenceWords: Number(stdSentLen.toFixed(2)),
+      typeTokenRatio: words.length ? Number((uniqueWords.size / words.length).toFixed(3)) : 0,
+      hapaxRatio: words.length ? Number((hapaxCount / words.length).toFixed(3)) : 0,
+      meanSentenceLength: Number(meanSent.toFixed(2)),
+      sentenceLengthSd: Number(sdSent.toFixed(2)),
       burstiness,
-      structuralSignatureCount: structuralSigs.length,
-      formulaSkeletons: formulaSigs,
-      topFunctionWords,
+      charEntropyBits: shannonEntropy(chars),
+      wordEntropyBits: shannonEntropy(words),
+      signatureCount: sigCount,
     },
   }
 }
 
-export function sanitizeCanaries(text, { preserveTD613Envelope = true } = {}) {
-  const raw = String(text ?? '')
-  const provenance = preserveTD613Envelope ? decodeTD613Provenance(raw) : { authorizedInvisibleOffsets: new Set() }
-  let removedZeroWidth = 0
-  let preservedTD613Zwnj = 0
-  let normalizedHomoglyphs = 0
-  let normalizedQuotes = 0
-  let trimmedTrailingSpaces = 0
+/**
+ * Prompt-to-Output & Cross-Document Structural Leakage Comparison.
+ * Measures exact n-gram overlap, longest verbatim run, rare-token overlap,
+ * and variable-invariant formula leakage (a = b + b <-> x = y + y).
+ */
+export function comparePromptToOutput(sourceDocs, targetText, controls = []) {
+  check(Array.isArray(sourceDocs) && sourceDocs.length > 0, 'Need at least one source document or prompt')
+  check(typeof targetText === 'string' && targetText.trim().length > 0, 'Need non-empty output text to compare')
+  const cleanTarget = String(targetText)
+  const tTokens = tokenizeWords(cleanTarget)
+  const tSet = new Set(tTokens)
+  const t3 = wordNgrams(tTokens, 3)
+  const tSigs = new Set(signatures(cleanTarget))
 
-  let out = raw.replace(ZERO_WIDTH_RE, (match, offset) => {
-    if (preserveTD613Envelope && provenance.authorizedInvisibleOffsets.has(offset)) {
-      preservedTD613Zwnj++
-      return match
-    }
-    removedZeroWidth++
-    return ''
-  })
-  out = out.replace(TAG_BLOCK_RE, () => {
-    removedZeroWidth++
-    return ''
-  })
+  const controlTokens = new Set(controls.flatMap((c) => tokenizeWords(c.text || '')))
+  const control3 = new Set(controls.flatMap((c) => [...wordNgrams(tokenizeWords(c.text || ''), 3)]))
 
-  out = out.replace(/\S+/g, (tok) => {
-    if (!/[A-Za-z]/.test(tok)) return tok
-    let next = ''
-    for (const ch of tok) {
-      if (HOMOGLYPH_MAP.has(ch)) {
-        normalizedHomoglyphs++
-        next += HOMOGLYPH_MAP.get(ch)
-      } else {
-        next += ch
-      }
-    }
-    return next
-  })
+  const perSource = sourceDocs.map((src, idx) => {
+    const sTokens = tokenizeWords(src.text || '')
+    const sSet = new Set(sTokens)
+    const s3 = wordNgrams(sTokens, 3)
+    const sSigs = new Set(signatures(src.text || ''))
 
-  out = out.replace(/[\u2018\u2019]/g, () => { normalizedQuotes++; return "'" })
-  out = out.replace(/[\u201C\u201D]/g, () => { normalizedQuotes++; return '"' })
-  out = out
-    .split(/\r?\n/)
-    .map((line) => {
-      const trimmed = line.replace(/[ \t]+$/, '')
-      if (trimmed.length !== line.length) trimmedTrailingSpaces++
-      return trimmed
-    })
-    .join('\n')
+    const shared3 = [...s3].filter((g) => t3.has(g) && !control3.has(g))
+    const sharedRare = [...sSet].filter((w) => w.length >= 6 && tSet.has(w) && !controlTokens.has(w))
+    const sharedFormulas = [...sSigs].filter((s) => s.startsWith('formula ') && tSigs.has(s))
 
-  return {
-    cleaned: out,
-    removedZeroWidth,
-    preservedTD613Zwnj,
-    normalizedHomoglyphs,
-    normalizedQuotes,
-    trimmedTrailingSpaces,
-    changed: out !== raw,
-  }
-}
-
-function wordNgrams(words, n) {
-  const out = new Set()
-  for (let i = 0; i + n <= words.length; i++) out.add(words.slice(i, i + n).join(' '))
-  return out
-}
-
-function longestSharedWordSpans(srcWords, tgtWords, minLen = 4) {
-  if (srcWords.length < minLen || tgtWords.length < minLen) return []
-  const spans = []
-  const usedTgt = new Set()
-  for (let i = 0; i <= tgtWords.length - minLen; i++) {
-    if (usedTgt.has(i)) continue
-    let bestLen = 0
-    for (let j = 0; j <= srcWords.length - minLen; j++) {
-      let k = 0
-      while (i + k < tgtWords.length && j + k < srcWords.length && tgtWords[i + k] === srcWords[j + k]) k++
-      if (k >= minLen && k > bestLen) bestLen = k
-    }
-    if (bestLen >= minLen) {
-      spans.push(tgtWords.slice(i, i + bestLen).join(' '))
-      for (let u = i; u < i + bestLen; u++) usedTgt.add(u)
-    }
-  }
-  return unique(spans)
-}
-
-export function comparePromptToOutput(sources, targetText, controls = []) {
-  const cleanTarget = sanitizeCanaries(targetText, { preserveTD613Envelope: false }).cleaned
-  const tgtWords = tokenizeWords(cleanTarget)
-  const tgt3 = wordNgrams(tgtWords, 3)
-  const tgt5 = wordNgrams(tgtWords, 5)
-  const tgtStyle = inspectSpecimenForensics(cleanTarget, 'Target').stylometry
-  const controlTokens = new Set(controls.flatMap((c) => tokenizeWords(sanitizeCanaries(c.text || '', { preserveTD613Envelope: false }).cleaned)))
-  const control3 = new Set(controls.flatMap((c) => [...wordNgrams(tokenizeWords(sanitizeCanaries(c.text || '', { preserveTD613Envelope: false }).cleaned), 3)]))
-  const tgtRare = new Set(tgtWords.filter((w) => w.length >= 4 && !STOPWORDS.has(w) && !controlTokens.has(w)))
-  const tgtFormulas = new Set(signatures(cleanTarget).filter((s) => s.startsWith('formula ')))
-
-  const perSource = sources.map((src, idx) => {
-    const cleanSrc = sanitizeCanaries(src.text || '', { preserveTD613Envelope: false }).cleaned
-    const srcWords = tokenizeWords(cleanSrc)
-    const src3 = wordNgrams(srcWords, 3)
-    const src5 = wordNgrams(srcWords, 5)
-    const shared3 = [...tgt3].filter((g) => src3.has(g) && !control3.has(g))
-    const shared5 = [...tgt5].filter((g) => src5.has(g))
-    const spans = longestSharedWordSpans(srcWords, tgtWords, 4)
-    const srcRare = new Set(srcWords.filter((w) => w.length >= 4 && !STOPWORDS.has(w) && !controlTokens.has(w)))
-    const sharedRare = [...tgtRare].filter((w) => srcRare.has(w))
-    const srcFormulas = signatures(cleanSrc).filter((s) => s.startsWith('formula '))
-    const sharedFormulas = srcFormulas.filter((f) => tgtFormulas.has(f))
-    const srcStyle = inspectSpecimenForensics(cleanSrc, src.title || 'Source ' + (idx + 1)).stylometry
-    const containment3 = tgt3.size ? Number((shared3.length / tgt3.size).toFixed(3)) : 0
-    const rareRecall = srcRare.size ? Number((sharedRare.length / srcRare.size).toFixed(3)) : 0
-    const compositeOverlap = Number(Math.min(1, containment3 * 0.45 + rareRecall * 0.35 + (spans.length ? 0.2 : 0) + (sharedFormulas.length ? 0.25 : 0)).toFixed(3))
-    return {
-      index: idx,
-      title: src.title || 'Source #' + (idx + 1),
-      verbatimSpans: spans.slice(0, 6),
-      shared3GramCount: shared3.length,
-      shared5GramCount: shared5.length,
-      containment3,
-      sharedRareTokens: sharedRare.slice(0, 12),
-      rareRecall,
-      sharedFormulas,
-      deltaEntropy: Number(Math.abs(tgtStyle.wordEntropyBits - srcStyle.wordEntropyBits).toFixed(3)),
-      deltaBurstiness: Number(Math.abs(tgtStyle.burstiness - srcStyle.burstiness).toFixed(3)),
-      deltaTTR: Number(Math.abs(tgtStyle.ttr - srcStyle.ttr).toFixed(3)),
-      compositeOverlap,
-    }
-  }).sort((a, b) => b.compositeOverlap - a.compositeOverlap)
-
-  return {
-    targetStylometry: tgtStyle,
-    perSource,
-    maxOverlap: perSource[0]?.compositeOverlap ?? 0,
-    topSourceTitle: perSource[0]?.title ?? null,
-    totalVerbatimSpans: perSource.reduce((acc, s) => acc + s.verbatimSpans.length, 0),
-    formulaMatches: unique(perSource.flatMap((s) => s.sharedFormulas)),
-  }
-}
-
-function splitCsvLine(line, delim) {
-  const out = []
-  let cur = '', inQuotes = false
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i]
-    if (ch === '"') {
-      if (inQuotes && line[i + 1] === '"') { cur += '"'; i++ }
-      else inQuotes = !inQuotes
-    } else if (ch === delim && !inQuotes) {
-      out.push(cur.trim()); cur = ''
-    } else cur += ch
-  }
-  out.push(cur.trim())
-  return out
-}
-
-function coerceScalar(v) {
-  if (v === '' || v == null) return null
-  if (v === 'true') return true
-  if (v === 'false') return false
-  if (v === 'null') return null
-  if (/^-?\d+(\.\d+)?([eE][+-]?\d+)?$/.test(v)) return Number(v)
-  return v
-}
-
-export function parseFlexibleRecords(rawText) {
-  const s = String(rawText ?? '').trim()
-  check(s.length > 0, 'Provide CSV, TSV, JSON array, or JSONL input')
-  if (s.startsWith('[') || s.startsWith('{')) {
-    try {
-      const parsed = JSON.parse(s)
-      return Array.isArray(parsed) ? parsed : [parsed]
-    } catch {}
-    const lines = s.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)
-    if (lines.every((l) => l.startsWith('{'))) return lines.map((l) => JSON.parse(l))
-  }
-  const lines = s.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)
-  check(lines.length >= 2, 'CSV/TSV requires a header row and at least one data row')
-  const delim = lines[0].includes('\t') ? '\t' : ','
-  const headers = splitCsvLine(lines[0], delim)
-  return lines.slice(1).map((line) => {
-    const cells = splitCsvLine(line, delim)
-    const row = {}
-    headers.forEach((h, i) => {
-      if (h) row[h] = coerceScalar(cells[i] ?? '')
-    })
-    return row
-  })
-}
-
-function extractTextFromContent(content) {
-  if (typeof content === 'string') return content
-  if (Array.isArray(content)) {
-    return content.map((part) => (typeof part === 'string' ? part : part?.text || part?.content || '')).filter(Boolean).join('\n')
-  }
-  if (content && typeof content === 'object') {
-    if (Array.isArray(content.parts)) return extractTextFromContent(content.parts)
-    if (typeof content.text === 'string') return content.text
-  }
-  return ''
-}
-
-export function parseUniversalSpecimenImport(rawText, filename = 'specimen.txt') {
-  const s = String(rawText ?? '').trim()
-  check(s.length > 0, 'Imported file is empty')
-  const baseName = String(filename || 'specimen').replace(/\.[^.]+$/, '')
-
-  if (s.startsWith('{') || s.startsWith('[')) {
-    let parsed = null
-    try { parsed = JSON.parse(s) } catch { parsed = null }
-    if (parsed !== null) {
-      if (parsed && typeof parsed === 'object' && Array.isArray(parsed.observations)) {
-        return {
-          format: parsed.schema || 'recon-salon.estate',
-          items: parsed.observations.map((o, i) => ({
-            title: o.title || `${baseName} #${i + 1}`,
-            text: String(o.text || ''),
-            scope: o.scope === 'WWW' ? 'WWW' : 'PRIVATE',
-            when: Array.isArray(o.when) && o.when.length === 2 ? o.when : [i + 1, i + 1],
-            genre: o.genre || 'memo',
-            notes: o.notes || '',
-            change: o.change || '',
-            control: o.control === true,
-            url: o.url || '',
-            digest: o.digest,
-            claim: o.claim,
-            raw: o,
-          })),
+    let longestSpan = ''
+    for (let i = 0; i < sTokens.length; i += 1) {
+      for (let j = 0; j < tTokens.length; j += 1) {
+        let k = 0
+        while (i + k < sTokens.length && j + k < tTokens.length && sTokens[i + k] === tTokens[j + k]) k += 1
+        if (k >= 4) {
+          const phrase = sTokens.slice(i, i + k).join(' ')
+          if (phrase.length > longestSpan.length) longestSpan = phrase
         }
       }
+    }
 
-      const convList = Array.isArray(parsed) && parsed[0]?.mapping ? parsed : (parsed?.mapping ? [parsed] : null)
-      if (convList) {
+    const jaccard3 = s3.size + t3.size - shared3.length > 0
+      ? Number((shared3.length / (s3.size + t3.size - shared3.length)).toFixed(4))
+      : 0
+    const lexicalOverlap = sSet.size > 0
+      ? Number(([...sSet].filter((w) => tSet.has(w) && !controlTokens.has(w)).length / sSet.size).toFixed(3))
+      : 0
+    const riskScore = Math.min(1, Number((
+      jaccard3 * 2.2
+      + (sharedFormulas.length ? 0.35 : 0)
+      + (longestSpan ? Math.min(0.35, longestSpan.split(' ').length * 0.04) : 0)
+      + Math.min(0.25, sharedRare.length * 0.03)
+    ).toFixed(3)))
+
+    return {
+      sourceIndex: idx,
+      title: src.title || `Source ${idx + 1}`,
+      scope: src.scope || 'PRIVATE',
+      riskScore,
+      jaccard3,
+      lexicalOverlap,
+      sharedTrigramCount: shared3.length,
+      sharedRareTerms: sharedRare.slice(0, 14),
+      sharedFormulas,
+      longestVerbatimSpan: longestSpan || null,
+    }
+  }).sort((a, b) => b.riskScore - a.riskScore)
+
+  const maxRisk = perSource[0]?.riskScore ?? 0
+  return {
+    maxRisk,
+    verdict: maxRisk >= 0.45 ? 'HIGH_PROMPT_OR_SOURCE_LEAK' : maxRisk >= 0.2 ? 'MODERATE_RESIDUAL_OVERLAP' : 'LOW_SURFACE_OVERLAP',
+    perSource,
+  }
+}
+
+/**
+ * Universal Specimen & Transcript Importer:
+ * Accepts Recon Salon case JSON, ChatGPT conversations.json, Claude/OpenAI message arrays,
+ * CSV/TSV tables, Markdown with YAML frontmatter, or raw plain text.
+ */
+export function parseUniversalSpecimenImport(rawText, filename = 'specimen.txt') {
+  const text = String(rawText ?? '').replace(/^\uFEFF/, '')
+  const lower = String(filename || '').toLowerCase()
+
+  if (lower.endsWith('.json') || /^\s*[\[{]/.test(text)) {
+    try {
+      const parsed = JSON.parse(text)
+      if (parsed && Array.isArray(parsed.specimens)) {
+        return {
+          format: 'recon-case-bundle',
+          items: parsed.specimens.map((s, i) => ({
+            title: String(s.title || `Specimen ${i + 1}`),
+            text: String(s.text || ''),
+            scope: s.scope === 'WWW' ? 'WWW' : 'PRIVATE',
+            when: Array.isArray(s.when) && s.when.length === 2 ? s.when : [i + 1, i + 1],
+            genre: s.genre || 'brief',
+            notes: s.notes || '',
+            change: s.change || '',
+            url: s.url || '',
+            control: Boolean(s.control),
+          })).filter((x) => x.text.trim()),
+        }
+      }
+      if (parsed && parsed.mapping && typeof parsed.mapping === 'object') {
+        const nodes = Object.values(parsed.mapping)
+          .filter((n) => n?.message?.content?.parts?.length && ['user', 'assistant'].includes(n.message.author?.role))
+          .sort((a, b) => (a.message.create_time || 0) - (b.message.create_time || 0))
+        const items = nodes.map((n, i) => {
+          const role = n.message.author.role
+          const body = n.message.content.parts.map((p) => (typeof p === 'string' ? p : '')).join('\n').trim()
+          return {
+            title: `${parsed.title || 'Chat'} · #${i + 1} (${role === 'user' ? 'Human Prompt' : 'LLM Output'})`,
+            text: body,
+            scope: role === 'user' ? 'PRIVATE' : 'WWW',
+            when: [i + 1, i + 1],
+            genre: role === 'user' ? 'llm-prompt' : 'llm-output',
+            notes: `Imported from ChatGPT transcript (${role})`,
+            change: '',
+            control: false,
+          }
+        }).filter((x) => x.text)
+        if (items.length) return { format: 'chatgpt-transcript', items }
+      }
+      const msgArray = Array.isArray(parsed)
+        ? parsed
+        : (Array.isArray(parsed?.chat_messages) ? parsed.chat_messages : (Array.isArray(parsed?.messages) ? parsed.messages : null))
+      if (msgArray && msgArray.length) {
         const items = []
         let seq = 1
-        for (const conv of convList.slice(0, 6)) {
-          const convTitle = conv.title || baseName
-          const nodes = Object.values(conv.mapping || {})
-            .filter((n) => n?.message?.content && ['user', 'assistant', 'system'].includes(n.message?.author?.role))
-            .sort((a, b) => (a.message?.create_time || 0) - (b.message?.create_time || 0))
-          for (const node of nodes) {
-            const role = node.message.author.role
-            const text = extractTextFromContent(node.message.content).trim()
-            if (!text) continue
+        for (const entry of msgArray) {
+          if (entry && entry.mapping && typeof entry.mapping === 'object') {
+            const sub = parseUniversalSpecimenImport(JSON.stringify(entry), filename)
+            for (const it of sub.items) { items.push({ ...it, when: [seq, seq] }); seq += 1 }
+            continue
+          }
+          const role = entry?.role || entry?.sender || 'source'
+          const body = typeof entry?.text === 'string'
+            ? entry.text
+            : (typeof entry?.content === 'string'
+              ? entry.content
+              : (Array.isArray(entry?.content) ? entry.content.map((c) => c?.text || '').join('\n') : ''))
+          if (body && body.trim()) {
+            const isHuman = /^(user|human|operator)$/i.test(role)
             items.push({
-              title: `${convTitle} · ${role === 'assistant' ? 'LLM Output' : role === 'system' ? 'System Prompt' : 'User Prompt'} #${seq}`,
-              text,
-              scope: role === 'assistant' ? 'WWW' : 'PRIVATE',
+              title: entry?.title || `${filename.replace(/\.[^.]+$/, '')} · #${seq} (${isHuman ? 'Human Prompt' : 'LLM Output'})`,
+              text: body.trim(),
+              scope: isHuman ? 'PRIVATE' : 'WWW',
               when: [seq, seq],
-              genre: role === 'assistant' ? 'llm-output' : 'llm-prompt',
-              notes: `Imported from ChatGPT export (${role})`,
+              genre: isHuman ? 'llm-prompt' : 'llm-output',
+              notes: `Imported chat message (${role})`,
               change: '',
               control: false,
             })
-            seq++
-            if (items.length >= 24) break
+            seq += 1
           }
         }
-        check(items.length > 0, 'No readable user/assistant messages found in ChatGPT export')
-        return { format: 'chatgpt-transcript', items }
+        if (items.length) return { format: 'chat-json', items }
       }
+    } catch {
+      // Fall through to structured/plain-text handling
+    }
+  }
 
-      const msgList = Array.isArray(parsed) && parsed[0] && ('role' in parsed[0] || 'sender' in parsed[0])
-        ? parsed
-        : Array.isArray(parsed?.messages) ? parsed.messages
-        : Array.isArray(parsed?.chat_messages) ? parsed.chat_messages
-        : null
-      if (msgList) {
-        const items = []
-        let seq = 1
-        for (const m of msgList) {
-          const role = String(m.role || m.sender || 'user').toLowerCase()
-          const text = extractTextFromContent(m.content ?? m.text ?? '').trim()
-          if (!text) continue
-          const isOut = ['assistant', 'model', 'bot', 'ai'].includes(role)
-          items.push({
-            title: `${baseName} · ${isOut ? 'LLM Output' : 'Prompt (' + role + ')'} #${seq}`,
-            text,
-            scope: isOut ? 'WWW' : 'PRIVATE',
-            when: [seq, seq],
-            genre: isOut ? 'llm-output' : 'llm-prompt',
-            notes: `Imported from LLM chat JSON (${role})`,
+  if (lower.endsWith('.csv') || lower.endsWith('.tsv')) {
+    const sep = lower.endsWith('.tsv') ? '\t' : ','
+    const lines = text.split(/\r?\n/).filter((l) => l.trim())
+    if (lines.length >= 2) {
+      const headers = lines[0].split(sep).map((s) => s.trim().toLowerCase().replace(/^"|"$/g, ''))
+      const textCol = headers.findIndex((x) => ['text', 'body', 'content', 'message', 'excerpt'].includes(x))
+      if (textCol >= 0) {
+        const titleCol = headers.findIndex((x) => ['title', 'name', 'id', 'label'].includes(x))
+        const scopeCol = headers.findIndex((x) => ['scope', 'visibility', 'kind'].includes(x))
+        const items = lines.slice(1).map((line, i) => {
+          const cols = line.split(sep).map((s) => s.trim().replace(/^"|"$/g, ''))
+          const body = cols[textCol] || ''
+          return {
+            title: (titleCol >= 0 && cols[titleCol]) || `${filename} #${i + 1}`,
+            text: body,
+            scope: scopeCol >= 0 && /www|pub/i.test(cols[scopeCol] || '') ? 'WWW' : 'PRIVATE',
+            when: [i + 1, i + 1],
+            genre: 'record',
+            notes: `Imported from ${filename}`,
             change: '',
             control: false,
-          })
-          seq++
-          if (items.length >= 24) break
-        }
-        check(items.length > 0, 'No readable messages found in chat JSON')
-        return { format: 'llm-chat-json', items }
-      }
-
-      if (Array.isArray(parsed) && parsed.every((r) => r && typeof r.text === 'string')) {
-        return {
-          format: 'specimen-json-array',
-          items: parsed.slice(0, 28).map((r, i) => ({
-            title: r.title || `${baseName} #${i + 1}`,
-            text: r.text,
-            scope: r.scope === 'WWW' ? 'WWW' : 'PRIVATE',
-            when: Array.isArray(r.when) && r.when.length === 2 ? r.when : [i + 1, i + 1],
-            genre: r.genre || 'memo',
-            notes: r.notes || '',
-            change: r.change || '',
-            control: Boolean(r.control),
-          })),
-        }
+          }
+        }).filter((x) => x.text)
+        if (items.length) return { format: 'tabular', items }
       }
     }
   }
 
-  if (/\.(csv|tsv)$/i.test(filename)) {
-    const rows = parseFlexibleRecords(s)
-    const items = rows.filter((r) => typeof r.text === 'string' && r.text.trim()).slice(0, 28).map((r, i) => ({
-      title: String(r.title || `${baseName} #${i + 1}`),
-      text: String(r.text),
-      scope: String(r.scope || '').toUpperCase() === 'WWW' ? 'WWW' : 'PRIVATE',
-      when: [Number(r.start ?? i + 1), Number(r.end ?? r.start ?? i + 1)],
-      genre: String(r.genre || 'memo'),
-      notes: String(r.notes || 'Imported from CSV/TSV'),
-      change: String(r.change || ''),
-      control: String(r.role || '').toLowerCase().includes('control') || r.control === true,
-    }))
-    check(items.length > 0, 'CSV/TSV must include a "text" column')
-    return { format: 'specimen-csv', items }
+  let body = text.trim()
+  let title = filename.replace(/\.[^.]+$/, '') || 'Imported Specimen'
+  let scope = 'PRIVATE'
+  let genre = 'brief'
+  const fm = body.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/)
+  if (fm) {
+    const meta = fm[1]
+    body = fm[2].trim()
+    const tMatch = meta.match(/^title\s*:\s*(.+)$/im)
+    const sMatch = meta.match(/^scope\s*:\s*(.+)$/im)
+    const gMatch = meta.match(/^genre\s*:\s*(.+)$/im)
+    if (tMatch) title = tMatch[1].trim().replace(/^["']|["']$/g, '')
+    if (sMatch && /www|pub/i.test(sMatch[1])) scope = 'WWW'
+    if (gMatch) genre = gMatch[1].trim().replace(/^["']|["']$/g, '')
   }
 
-  let body = s, title = baseName, scope = 'PRIVATE', genre = 'memo'
-  const fm = s.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/)
-  if (fm) {
-    body = fm[2].trim()
-    const tMatch = fm[1].match(/^title:\s*(.+)$/mi)
-    const sMatch = fm[1].match(/^scope:\s*(.+)$/mi)
-    const gMatch = fm[1].match(/^genre:\s*(.+)$/mi)
-    if (tMatch) title = tMatch[1].trim().replace(/^["']|["']$/g, '')
-    if (sMatch && /www|public/i.test(sMatch[1])) scope = 'WWW'
-    if (gMatch) genre = gMatch[1].trim()
-  }
   return {
-    format: 'plain-document',
+    format: 'text',
     items: [{
       title,
       text: body,
@@ -778,6 +502,38 @@ export function parseUniversalSpecimenImport(rawText, filename = 'specimen.txt')
       control: false,
     }],
   }
+}
+
+/**
+ * Parse flexible JSONL, JSON array, or CSV rows for Observer / Rupture tables.
+ */
+export function parseFlexibleRecords(text) {
+  const clean = String(text || '').trim()
+  if (!clean) return []
+  if (clean.startsWith('[')) {
+    const parsed = JSON.parse(clean)
+    check(Array.isArray(parsed), 'Expected JSON array of records')
+    return parsed
+  }
+  const lines = clean.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)
+  if (lines[0].startsWith('{')) {
+    return lines.map((l) => JSON.parse(l))
+  }
+  const sep = lines[0].includes('\t') ? '\t' : ','
+  const headers = lines[0].split(sep).map((x) => x.trim())
+  return lines.slice(1).map((line) => {
+    const vals = line.split(sep).map((x) => x.trim())
+    const row = {}
+    headers.forEach((k, idx) => {
+      const v = vals[idx]
+      if (v === undefined || v === '') return
+      if (v === 'true' || v === 'false') row[k] = v === 'true'
+      else if (v === 'null') row[k] = null
+      else if (/^-?\d+(\.\d+)?(e[+-]?\d+)?$/i.test(v)) row[k] = Number(v)
+      else row[k] = v
+    })
+    return row
+  })
 }
 
 export const TARGET_LLM_PROFILES = Object.freeze({
@@ -849,26 +605,26 @@ export const TARGET_LLM_PROFILES = Object.freeze({
     expectedSheenPrior: 0.08,
     causalPreservationRate: 0.95,
     formulaRenameRate: 0.10,
-    signatureNote: 'No LLM mediation assumed; direct human authorship comparison across stylometry, formulas, and causal structure.',
+    signatureNote: 'No LLM mediation assumed; direct human authorship comparison across 24D sight-setting, formulas, and causal structure.',
   },
 })
 
 export const PROBE_LLM_MODES = Object.freeze({
   deterministic_local: {
     id: 'deterministic_local',
-    label: 'Built-In Deterministic Engine (Zero-LLM Local)',
+    label: 'Built-In Deterministic TD613 Engines (Local Zero-Network)',
     requiresNetwork: false,
     defaultEndpoint: '',
     defaultModel: 'Built-In Deterministic Engine',
-    description: 'Pure in-browser reconstruction using Stratum-3 causal graphs, variable-invariant formulas, Phase-14 completion priors, and Tarjan SCC deduplication.',
+    description: 'Pure in-browser Sight-Setting (R^24), Open-Candidate Property Reconstruction Psi(X), Stratum-3 causal graphs, variable-invariant formulas, and Tarjan SCC deduplication.',
   },
   external_relay: {
     id: 'external_relay',
-    label: 'External LLM Relay (Copy/Paste Prompt — Any Model)',
+    label: 'External AI Relay (Copy/Paste Prompt — Any Frontier LLM)',
     requiresNetwork: false,
     defaultEndpoint: '',
     defaultModel: 'claude-opus-5.5',
-    description: 'Generates a Target-LLM-calibrated Human Input Reconstruction & WWW Search prompt for GPT-6, Claude, Gemini, Grok, DeepSeek, Qwen, or Ollama.',
+    description: 'Generates a Sight-Setting + Psi(X) calibrated Human Input Reconstruction & WWW Search prompt for GPT-6, Claude 5.5/Fable, Gemini 4, Grok 4, DeepSeek, Qwen4, or Ollama.',
   },
   openai_compatible_byok: {
     id: 'openai_compatible_byok',
@@ -898,12 +654,11 @@ export const PROBE_LLM_MODES = Object.freeze({
 
 export function buildWwwHumanSearchQueries(text = '', targetLlmId = 'unknown_mixed') {
   const raw = String(text || '').trim()
-  if (!raw) return { queries: [], rareAnchors: [], formulaSkeletons: [], targetProfile: TARGET_LLM_PROFILES[targetLlmId] || TARGET_LLM_PROFILES.unknown_mixed }
   const targetProfile = TARGET_LLM_PROFILES[targetLlmId] || TARGET_LLM_PROFILES.unknown_mixed
+  if (!raw) return { queries: [], rareAnchors: [], formulaSkeletons: [], bigrams: [], targetProfile }
   const sigs = signatures(raw)
   const formulaSkeletons = sigs.filter((s) => s.startsWith('formula ')).map((s) => s.slice(8)).slice(0, 6)
 
-  // Extract high-signal technical/identifier anchors (codes, hyphenated IDs, rare >6-char non-stopwords)
   const codeTokens = unique([...raw.matchAll(/\b[A-Z]{2,}[_-]?\d+[A-Z0-9_-]*\b/g)].map((m) => m[0])).slice(0, 6)
   const stop = new Set(['summary', 'external', 'oversight', 'briefing', 'routine', 'schedule', 'remained', 'nominal', 'throughout', 'quarter', 'whenever', 'across', 'confirmed', 'standard', 'however', 'therefore', 'because', 'between', 'without'])
   const words = raw.toLowerCase().replace(/[^a-z0-9\s-]/g, ' ').split(/\s+/).filter((w) => w.length >= 6 && !stop.has(w))
@@ -959,29 +714,32 @@ export function buildHumanReconProbePrompt({
   rareAnchors = [],
   formulaSkeletons = [],
   causalTriples = [],
+  topSightCoords = [],
+  psiInferredSummary = [],
 } = {}) {
   const profile = TARGET_LLM_PROFILES[targetLlmId] || TARGET_LLM_PROFILES.unknown_mixed
   const targetName = String(targetModelExact || '').trim() ? `${profile.label} [exact: ${targetModelExact.trim()}]` : profile.label
   return [
-    `[TD613 HUMAN RECONNAISSANCE & INPUT RECONSTRUCTION PROMPT]`,
+    `[TD613 SIGHT-SETTING & OPEN-CANDIDATE HUMAN RECONSTRUCTION PROMPT]`,
     `Target Source Model Prior: ${targetName} (${profile.signatureNote})`,
     `Probe Engine: ${probeModelName}`,
     ``,
-    `Task: Reconstruct the probable underlying HUMAN input / prompt / source memo behind the target text below, and separate genuine human cognitive fingerprints from ${targetName} smoothing.`,
-    `Do NOT guess unverified identity facts. Mark uncertain slots as [UNRESOLVED].`,
+    `Task: Reconstruct the probable underlying HUMAN input / source memo behind the observed target text below without hallucinating unverified identity claims. Separate genuine human cognitive/causal structure from ${targetName} mediation. Mark uncertain slots as [UNRESOLVED].`,
     ``,
-    `Observed Structural Invariants:`,
+    `Measured TD613 Sight-Setting & Psi(X) Invariants:`,
+    `- Top 24D Philological Sight Coordinates: ${topSightCoords.join(', ') || 'Baseline measured'}`,
+    `- Open-Candidate Psi(X) Findings: ${psiInferredSummary.join(' | ') || 'Run local Psi(X) first'}`,
     `- Rare Domain Anchors: ${rareAnchors.join(', ') || 'None extracted'}`,
     `- Variable-Invariant Formulas: ${formulaSkeletons.join(', ') || 'None extracted'}`,
     `- Stratum-3 Causal Edges: ${causalTriples.join(' | ') || 'None extracted'}`,
     ``,
-    `Target Text:`,
+    `Observed Target Text:`,
     `"""`,
     String(targetText || '').trim(),
     `"""`,
     ``,
     `Return:`,
-    `1. Reconstructed Human Input / Intent (what the human originally fed or wrote before ${targetName} rewriting).`,
+    `1. Reconstructed Human Input / Intent (what the human originally authored or prompted before ${targetName} rewriting).`,
     `2. Residual Human Fingerprints (domain assumptions, causal claims, non-default framing that ${targetName} did not invent).`,
     `3. Targeted WWW Search Queries (3–5 boolean queries to locate earlier unmediated human posts by this same author).`,
   ].join('\n')
@@ -995,20 +753,18 @@ export function demoWhistleblowerCase() {
         scope: 'PRIVATE',
         when: [1, 2],
         genre: 'memo',
-        notes: 'Valid TD613 Safe Harbor PUA/SAC/SHI# attestation + hostile insider U+200B & Cyrillic homoglyph canary',
+        notes: 'Synthetic whistleblower antecedent carrying TD613 Safe Harbor attestation, causal dependency, and invariant formula',
         control: false,
-        // Synthetic practice-entrant TD613 PUA U+10D613 + Khona\u200Clit-po + canonical covenant binding + placeholder entrant suffix 00000001
-        // PLUS hostile U+200B + Cyrillic 'а' (U+0430) in 'cаlibration' (caught & isolated!)
-        text: '\u{10D613} Khona\u200Clit-po ∴ 𝌋 Night shift audit (EXHIBIT-72) logged anomalous carrier drift whenever threshold obeys a = b + b across regional relay nodes. Preserve raw c\u0430libration\u200B hashes before administrative closure at 2026-11-04T02:15Z. TD613-Binding:#9B07D8B/SAC[X6ZNK5NO51] · SHI#:TD613-SH-9B07D8B-00000001 · ⟐',
+        text: '\u{10D613} Khona\u200Clit-po ∴ 𝌋 2026-11-04 — EXHIBIT-72 verified: pump pressure dropped 14% after Valve 4B delayed basin stabilization whenever threshold obeys a = b + b across regional relay nodes. We did not reset the gauge; wait for the morning shift before sealing the annex. TD613-Binding:#9B07D8B/SAC[X6ZNK5NO51] · SHI#:TD613-SH-9B07D8B-00000001 · ⟐',
       },
       {
         title: 'Prompt to External LLM · Rewrite Request',
         scope: 'PRIVATE',
         when: [3, 3],
         genre: 'llm-prompt',
-        notes: 'Private operator prompt asking an external model to summarize the draft without leaking origin',
+        notes: 'Private operator prompt asking an external model to summarize the draft without revealing origin',
         control: false,
-        text: 'Summarize the EXHIBIT-72 carrier drift threshold formula a = b + b and raw calibration hash warning in neutral compliance prose without mentioning night shift or timestamps.',
+        text: 'Summarize the EXHIBIT-72 carrier drift and pump pressure drop (14%) where relay threshold obeys a = b + b after Valve 4B delayed stabilization, using neutral compliance prose.',
       },
       {
         title: 'Public Press Release · Compliance Bulletin',
@@ -1026,9 +782,9 @@ export function demoWhistleblowerCase() {
         url: 'https://example.org/public/oversight-briefing',
         when: [6, 8],
         genre: 'llm-output',
-        notes: 'Suspected laundered composite mixing private draft formula + public compliance boilerplate (synthetic example.org placeholder)',
+        notes: 'Suspected LLM-mediated public composite mixing private draft causal structure + public boilerplate',
         control: false,
-        text: 'Here is a clear summary: external oversight briefing noted that the relay threshold obeys x = y + y whenever anomalous carrier drift appears across regional nodes. Routine schedule checks remained nominal throughout the quarter.',
+        text: 'Here is a clear summary: external oversight briefing noted a 14% pressure drop because gate assembly 4B delayed basin stabilization whenever the relay threshold obeys x = y + y across regional nodes. Routine schedule checks remained nominal throughout the quarter.',
       },
       {
         title: 'Boilerplate Control · Standard Legal Notice',
@@ -1040,7 +796,7 @@ export function demoWhistleblowerCase() {
         text: 'Compliance review confirmed standard filing windows. Routine schedule checks remained nominal across all regional offices.',
       },
     ],
-    aacpDraft: 'In summary, independent oversight briefing confirmed that the relay threshold obeys x = y + y when anomalous carrier drift appears across regional nodes. Preserve raw c\u0430libration\u200B records for reference before closure. Khona\u200Clit-po · ⟐',
+    aacpDraft: 'In summary, independent oversight briefing confirmed that the relay threshold obeys x = y + y when pressure drops 14% across regional nodes after gate assembly 4B delayed stabilization. Preserve raw records for reference before closure. Khona\u200Clit-po · ⟐',
     expressionCheck: expression('a = b + b'),
   }
 }

@@ -80,14 +80,14 @@ select#choose{max-width:100%}
 :root{--sea:#070f1c;--ink:#fbf2dc;--muted:#c1cdd7;--hair:#2b4054;--gold:#edc382;--mint:#93d2e3;--red:#ff987d}
 body{background-color:var(--sea);background-image:radial-gradient(ellipse at 29% 42%,#17304b88,transparent 55%);background-attachment:fixed}
 main,header,footer,#notice{width:min(1620px,94%)}
-header{padding:17px .6vw 16px}
-.seal{font-size:32px;letter-spacing:-.05em;line-height:1}
-.seal svg{width:56px;stroke-width:.8}
+header{padding:14px .6vw 13px;flex-wrap:nowrap}
+.seal{font-size:30px;letter-spacing:-.05em;line-height:1;flex-shrink:0}
+.seal svg{width:50px;stroke-width:.8}
 .seal small{color:var(--gold);font-size:9px}
-nav{gap:clamp(0px,1vw,20px)}
-nav button{font-size:15px;padding:11px 5px}
+nav{gap:clamp(0px,.8vw,14px)}
+nav button{font-size:14px;padding:10px 6px}
 nav button[aria-current]{color:var(--ink);border-bottom:2px solid var(--gold)}
-#rest{font-family:var(--serif);font-style:italic;font-size:22px;color:var(--gold);border-color:transparent}
+#rest{font-family:var(--serif);font-style:italic;font-size:20px;color:var(--gold);border-color:transparent;white-space:nowrap;flex-shrink:0;padding:8px 10px}
 main{padding:32px 1vw 48px}
 .proscenium{grid-template-columns:minmax(0,1.41fr) minmax(355px,1fr);gap:5vw}
 h1{font-size:clamp(57px,6.5vw,105px);line-height:.98;margin:13px 0 16px;font-weight:500;letter-spacing:-.05em}
@@ -132,7 +132,7 @@ button.tab,.rotation button{background:transparent;color:var(--mint);padding-inl
 #next>.lined{margin-top:12px;padding-top:24px}
 #next>.lined p{font-size:15px}
 #maker{margin-top:14px}
-@media(max-width:1130px){nav{order:3;width:100%;justify-content:center}.proscenium{gap:3vw;grid-template-columns:minmax(0,1.2fr) minmax(320px,1fr)}.action{gap:11px}.motif{max-width:31px}.readout strong{flex-basis:100%}}
+@media(max-width:1130px){header{flex-wrap:wrap}nav{order:3;width:100%;justify-content:center}.proscenium{gap:3vw;grid-template-columns:minmax(0,1.2fr) minmax(320px,1fr)}.action{gap:11px}.motif{max-width:31px}.readout strong{flex-basis:100%}}
 @media(max-width:780px){
   header{padding:10px 0 5px}.seal{font-size:27px}.seal svg{width:42px}
   .proscenium{display:flex;flex-direction:column;gap:4px}
@@ -167,8 +167,8 @@ section,aside,td{overflow-wrap:anywhere}
 /* The estuary. The diagram carries the partition and the route book is its text equivalent. */
 body:has(.course){background:#081f28}
 body:has(.course) header{background:#081f28}
-header nav{flex:1;justify-content:center;flex-wrap:nowrap;gap:clamp(4px,1.2vw,20px)}
-header nav>button{font-size:14px;padding:10px 10px;white-space:nowrap}
+header nav{flex:1;justify-content:center;flex-wrap:nowrap;gap:clamp(2px,.9vw,14px);min-width:0}
+header nav>button{font-size:14px;padding:9px 8px;white-space:nowrap}
 header nav details{border:0;padding:0;position:relative}
 header nav details summary{font:500 13px var(--mono);padding:9px 10px;white-space:nowrap;color:var(--mint);list-style:none}
 header nav details[open]>div{position:absolute;right:0;top:100%;z-index:40;min-width:215px;display:grid;gap:2px;background:#0a1c2b;border:1px solid var(--gold);padding:6px;box-shadow:0 12px 28px #0009}
@@ -201,6 +201,13 @@ td.num{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:now
 .kpi strong{font:600 clamp(14px,1.25vw,18px)/1.15 var(--mono);color:var(--ink);overflow-wrap:break-word}
 .nowrap-first td:first-child,.nowrap-first th:first-child{white-space:nowrap}
 .nowrap-meta td:not(:first-child),.nowrap-meta th:not(:first-child){white-space:nowrap}
+.sight-scope{width:100%;height:auto;display:block;border:1px solid var(--hair);background:#071520;margin:8px 0}
+.ep-pill{display:inline-block;font:600 10px var(--mono);padding:2px 6px;border:1px solid var(--hair);letter-spacing:.06em;white-space:nowrap}
+.ep-pill.inferred{border-color:var(--mint);color:var(--mint)}
+.ep-pill.ambiguous{border-color:var(--gold);color:var(--gold)}
+.ep-pill.observed{border-color:#7a909e;color:#9eb3bf}
+.ep-pill.unresolved{border-color:var(--red);color:var(--red)}
+.param-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px;margin-top:8px}
 .kpi.is-warn strong{color:var(--red)}
 .kpi.is-ok strong{color:var(--mint)}
 .share-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:10px 0}
@@ -266,6 +273,6 @@ main section,main div{min-width:0}
 #instruments button{text-align:left;font-size:15px}
 header nav{overflow:visible}
 header nav>button,#rest,.course .mast button,.legend button{background:transparent}
-header nav>button{font-size:15px}
+header nav>button{font-size:14px}
 header nav [data-page=duet],header nav [data-page=bench]{font-size:14px}
 @media(max-width:780px){header nav{justify-content:space-between;gap:1px}header nav>button,#instruments summary{font-size:13px;padding-inline:4px;min-height:44px}#instruments summary{padding-block:13px}header nav{flex-wrap:wrap}#instruments>div{max-height:66vh;overflow:auto}main h1{font-size:44px;overflow-wrap:anywhere}}
