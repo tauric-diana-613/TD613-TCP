@@ -20,10 +20,10 @@
     "release_conduit": "ISSUE_405_OPERATOR_AUTHORIZED"
   },
   "counts": {
-    "frozen_files": 20,
-    "v3_engine_files": 9,
-    "presentation_files": 20,
-    "total_tracked_files": 49
+    "frozen_files": 16,
+    "v3_engine_files": 1,
+    "presentation_files": 1,
+    "total_tracked_files": 76
   },
   "files": [
     {
@@ -390,8 +390,8 @@
       "repo_path": "app/wild-field/recon-salon/salon-play-arena.js",
       "served_path": "/wild-field/recon-salon/salon-play-arena.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 66149,
-      "sha256": "08f68acf000ae2af867c1832ee86cc7ad7923415eca2b1e8e854e946547820e4",
+      "bytes": 66276,
+      "sha256": "17bf92f0f696886ffcb07234dd67e79640dbadb9de25ccb14e17981313a11f25",
       "presentation_version": "recon-salon-v3/v3.0.0"
     },
     {
@@ -417,6 +417,222 @@
       "bytes": 9762,
       "sha256": "344d73cdaaaaeb5783b695ce6a077098f9a271e0ba294f744ddced7f300495d3",
       "presentation_version": "recon-salon-v3/v3.0.0"
+    },
+    {
+      "repo_path": "app/engine/recon-salon-v3/bell-archive/archive.js",
+      "served_path": "/engine/recon-salon-v3/bell-archive/archive.js",
+      "classification": "RECON_SALON_V3_ENGINE",
+      "bytes": 13003,
+      "sha256": "f4318a03fe39e4aed9540a791f531c5ee81405d57be3e4bd14bc94fe0be5c495",
+      "apparatus_version": "3.0.0-wild-field"
+    },
+    {
+      "repo_path": "app/engine/recon-salon-v3/bell-archive/exchange.js",
+      "served_path": "/engine/recon-salon-v3/bell-archive/exchange.js",
+      "classification": "RECON_SALON_V3_ENGINE",
+      "bytes": 6726,
+      "sha256": "40d2c465b533c4a5f6162fba1744f716f955c4b7dd11b698fd25afb933e97ee0",
+      "apparatus_version": "3.0.0-wild-field"
+    },
+    {
+      "repo_path": "app/engine/recon-salon-v3/bell-archive/field.js",
+      "served_path": "/engine/recon-salon-v3/bell-archive/field.js",
+      "classification": "RECON_SALON_V3_ENGINE",
+      "bytes": 13717,
+      "sha256": "d828fb954dff01347f0a4b51625e1e0768633151e5d8f2c22068950fe421af2e",
+      "apparatus_version": "3.0.0-wild-field"
+    },
+    {
+      "repo_path": "app/engine/recon-salon-v3/bell-archive/inverse.js",
+      "served_path": "/engine/recon-salon-v3/bell-archive/inverse.js",
+      "classification": "RECON_SALON_V3_ENGINE",
+      "bytes": 9731,
+      "sha256": "c29eb0d5f53ffacddeb8173abe80462ebe1a292aab0050313d21941a105f09a4",
+      "apparatus_version": "3.0.0-wild-field"
+    },
+    {
+      "repo_path": "app/engine/recon-salon-v3/bell-archive/tide.js",
+      "served_path": "/engine/recon-salon-v3/bell-archive/tide.js",
+      "classification": "RECON_SALON_V3_ENGINE",
+      "bytes": 6458,
+      "sha256": "99a46169deb82032328f9564cdb6f15cc2e78fb218eec8a54e577bebceaf3fdb",
+      "apparatus_version": "3.0.0-wild-field"
+    },
+    {
+      "repo_path": "app/wild-field/recon-salon/bell-archive/chart.js",
+      "served_path": "/wild-field/recon-salon/bell-archive/chart.js",
+      "classification": "PRESENTATION_OVERLAY_ONLY",
+      "bytes": 3969,
+      "sha256": "55208c7b9f1d44a0307da00b7946c9cb905ff2ed4a604366c4e23cb6fdc669a5",
+      "presentation_version": "recon-salon-v3/v3.0.0"
+    },
+    {
+      "repo_path": "app/wild-field/recon-salon/bell-archive/field.css",
+      "served_path": "/wild-field/recon-salon/bell-archive/field.css",
+      "classification": "PRESENTATION_OVERLAY_ONLY",
+      "bytes": 20619,
+      "sha256": "def2656c027135a459ef6c62cfd6baee2b76acb9bc6342dc710438769c9664d6",
+      "presentation_version": "recon-salon-v3/v3.0.0"
+    },
+    {
+      "repo_path": "app/wild-field/recon-salon/bell-archive/index.html",
+      "served_path": "/wild-field/recon-salon/bell-archive/index.html",
+      "classification": "PRESENTATION_OVERLAY_ONLY",
+      "bytes": 2678,
+      "sha256": "9f20c6828ff97694de67094c946fb94c41a42b1d22d4356a45f10c9f61fa6b82",
+      "presentation_version": "recon-salon-v3/v3.0.0"
+    },
+    {
+      "repo_path": "app/wild-field/recon-salon/bell-archive/salon.js",
+      "served_path": "/wild-field/recon-salon/bell-archive/salon.js",
+      "classification": "PRESENTATION_OVERLAY_ONLY",
+      "bytes": 117411,
+      "sha256": "6f18381426969ba188e0021afe1fe844cc5cc15f83f88b9fa27c3ce79593c4bb",
+      "presentation_version": "recon-salon-v3/v3.0.0"
+    },
+    {
+      "repo_path": "app/engine/recon-salon-v3/bell-archive/arena.js",
+      "served_path": "/engine/recon-salon-v3/bell-archive/arena.js",
+      "classification": "RECON_SALON_V3_ENGINE",
+      "bytes": 4131,
+      "sha256": "bfa33c9ab739f748f8935d12b4faaccf130673cbf4cd054d188c4ae2bf9da74b",
+      "apparatus_version": "3.0.0-wild-field"
+    },
+    {
+      "repo_path": "app/engine/recon-salon-v3/bell-archive/duet.js",
+      "served_path": "/engine/recon-salon-v3/bell-archive/duet.js",
+      "classification": "RECON_SALON_V3_ENGINE",
+      "bytes": 2520,
+      "sha256": "5826c089a6620613e80b3c41257bb813fd3ae7070b69805fa7647ded77ff1e6d",
+      "apparatus_version": "3.0.0-wild-field"
+    },
+    {
+      "repo_path": "app/engine/recon-salon-v3/bell-archive/fusion.js",
+      "served_path": "/engine/recon-salon-v3/bell-archive/fusion.js",
+      "classification": "RECON_SALON_V3_ENGINE",
+      "bytes": 11703,
+      "sha256": "c70504f16c93bc8f0929e8f3219116bd93280b783317ea16dc3c3e734151e749",
+      "apparatus_version": "3.0.0-wild-field"
+    },
+    {
+      "repo_path": "app/engine/recon-salon-v3/bell-archive/history.js",
+      "served_path": "/engine/recon-salon-v3/bell-archive/history.js",
+      "classification": "RECON_SALON_V3_ENGINE",
+      "bytes": 4260,
+      "sha256": "73ba726f39550428a67c3a99b602509f6a853732ddb0686c2f6e334ec7b7e5a3",
+      "apparatus_version": "3.0.0-wild-field"
+    },
+    {
+      "repo_path": "app/engine/recon-salon-v3/bell-archive/resilience.js",
+      "served_path": "/engine/recon-salon-v3/bell-archive/resilience.js",
+      "classification": "RECON_SALON_V3_ENGINE",
+      "bytes": 3565,
+      "sha256": "64e94d3587516a3574cc28d141563ea5fe7b2b1207e735aad7a2ff5d3be6d8ac",
+      "apparatus_version": "3.0.0-wild-field"
+    },
+    {
+      "repo_path": "app/engine/recon-salon-v3/bell-archive/transmission.js",
+      "served_path": "/engine/recon-salon-v3/bell-archive/transmission.js",
+      "classification": "RECON_SALON_V3_ENGINE",
+      "bytes": 7470,
+      "sha256": "22a5a8817d31742b48f90e38e772821e31dfe903a9f444349c772d0c0e897fdb",
+      "apparatus_version": "3.0.0-wild-field"
+    },
+    {
+      "repo_path": "app/wild-field/recon-salon/bell-archive/strings.js",
+      "served_path": "/wild-field/recon-salon/bell-archive/strings.js",
+      "classification": "PRESENTATION_OVERLAY_ONLY",
+      "bytes": 9708,
+      "sha256": "04842f091127c07758235ca98d2c6eb25323ae890c7fecd875ddc6410462417d",
+      "presentation_version": "recon-salon-v3/v3.0.0"
+    },
+    {
+      "repo_path": "app/engine/recon-salon-v3/bell-archive/contract.js",
+      "served_path": "/engine/recon-salon-v3/bell-archive/contract.js",
+      "classification": "RECON_SALON_V3_ENGINE",
+      "bytes": 1608,
+      "sha256": "d7901957405347a8947bffda1a1afe43d7a8dc5a54d27e97b43c4bf3b43305f9",
+      "apparatus_version": "3.0.0-wild-field"
+    },
+    {
+      "repo_path": "app/engine/recon-salon-v3/bell-archive/epoch.js",
+      "served_path": "/engine/recon-salon-v3/bell-archive/epoch.js",
+      "classification": "RECON_SALON_V3_ENGINE",
+      "bytes": 6840,
+      "sha256": "e27657b95c333a280fc12a1e631853c772405bb4e7c9261e701a8fbe70478c1a",
+      "apparatus_version": "3.0.0-wild-field"
+    },
+    {
+      "repo_path": "app/engine/recon-salon-v3/bell-archive/foundry.js",
+      "served_path": "/engine/recon-salon-v3/bell-archive/foundry.js",
+      "classification": "RECON_SALON_V3_ENGINE",
+      "bytes": 12092,
+      "sha256": "579e0d269c693ee77ccd50d781aab304982db63324a0b9db1304bc598685cbe5",
+      "apparatus_version": "3.0.0-wild-field"
+    },
+    {
+      "repo_path": "app/engine/recon-salon-v3/bell-archive/table.js",
+      "served_path": "/engine/recon-salon-v3/bell-archive/table.js",
+      "classification": "RECON_SALON_V3_ENGINE",
+      "bytes": 8595,
+      "sha256": "08620d3b244ed013205a7d04e891545bf46e43856507e07bb1e553637b6dcb41",
+      "apparatus_version": "3.0.0-wild-field"
+    },
+    {
+      "repo_path": "app/engine/recon-salon-v3/bell-archive/voyage.js",
+      "served_path": "/engine/recon-salon-v3/bell-archive/voyage.js",
+      "classification": "RECON_SALON_V3_ENGINE",
+      "bytes": 10044,
+      "sha256": "4cbad25d8a59e055e929d35dd87963306a950b52104cb9b352b7cd652d5b1d90",
+      "apparatus_version": "3.0.0-wild-field"
+    },
+    {
+      "repo_path": "app/wild-field/recon-salon/bell-archive/atlas.js",
+      "served_path": "/wild-field/recon-salon/bell-archive/atlas.js",
+      "classification": "PRESENTATION_OVERLAY_ONLY",
+      "bytes": 5827,
+      "sha256": "8df74a2dcd068853866846eab4ce0dedbe0e85753551b9272789975aba07c30b",
+      "presentation_version": "recon-salon-v3/v3.0.0"
+    },
+    {
+      "repo_path": "app/wild-field/recon-salon/bell-archive/expedition.js",
+      "served_path": "/wild-field/recon-salon/bell-archive/expedition.js",
+      "classification": "PRESENTATION_OVERLAY_ONLY",
+      "bytes": 29792,
+      "sha256": "ea325f17979ba493c19331fdf3d9770141685b5f6719de6196d7b3863d613fe3",
+      "presentation_version": "recon-salon-v3/v3.0.0"
+    },
+    {
+      "repo_path": "app/wild-field/recon-salon/bell-archive/station.js",
+      "served_path": "/wild-field/recon-salon/bell-archive/station.js",
+      "classification": "PRESENTATION_OVERLAY_ONLY",
+      "bytes": 17840,
+      "sha256": "3ac99aeffde11de12444f87d0d853e430ecc0d02d2156c5add2aa8e713bc106c",
+      "presentation_version": "recon-salon-v3/v3.0.0"
+    },
+    {
+      "repo_path": "app/engine/recon-salon-v3/bell-archive/bridge.js",
+      "served_path": "/engine/recon-salon-v3/bell-archive/bridge.js",
+      "classification": "RECON_SALON_V3_ENGINE",
+      "bytes": 74116,
+      "sha256": "4727a60d183c6765bdcf6354078295d8e918cf46d119cd195d286e8d46491da2",
+      "apparatus_version": "3.0.0-wild-field"
+    },
+    {
+      "repo_path": "app/engine/recon-salon-v3/bell-archive/forensics.js",
+      "served_path": "/engine/recon-salon-v3/bell-archive/forensics.js",
+      "classification": "V3_ENGINE_MODULE",
+      "source_commit": "working-tree-unmerged",
+      "bytes": 36301,
+      "sha256": "284121f0ab63b2522a01336e0d1e8460fb3eb7d8032f0f6f24a613ea35823152"
+    },
+    {
+      "repo_path": "app/wild-field/recon-salon/bell-archive/text-duel.js",
+      "served_path": "/wild-field/recon-salon/bell-archive/text-duel.js",
+      "classification": "PRESENTATION_ONLY_UNMERGED_LAYER",
+      "source_commit": "working-tree-unmerged",
+      "bytes": 17173,
+      "sha256": "1e0300c0fa03859df95068ffbb134249bd8b313011bcbee1eece491e8d43a1c7"
     }
   ],
   "presentation_transformation_note": "Passed through The Same Floor Twice computational rendering vocabulary (WebGL2 optical field, articulated Latifa 3D choreography driven live by runLatifaInquiryReserveSuite and Ψ(X), offline OFL-1.1 fonts, 3 bespoke Recon Salon registers, and Rest freeze semantics) with zero mutation to frozen scientific apparatus 9d88e3c4."

@@ -1,0 +1,906 @@
+{
+  "schema": "td613.astra.witness/1",
+  "standing": "SYNTHETIC_ONLY",
+  "seed": "a2dae4cfde4e71eee2e5062f64e3e831",
+  "keySha": "74a377f3e93c201930ee99e1896150db4455ee693510fa1faec557de82fd918c",
+  "instrument": {
+    "n": 32,
+    "visual": 32,
+    "acoustic": 32,
+    "joint": 32
+  },
+  "direct": {
+    "recorded": [
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        2
+      ]
+    ],
+    "score": {
+      "n": 4,
+      "visual": 4,
+      "acoustic": 3,
+      "joint": 3
+    },
+    "failure": "trial 2 pulse count, zero based",
+    "authority": "single read, same operator, no independent custody"
+  },
+  "greedy": {
+    "key": "slip",
+    "loss": 2,
+    "cost": 1,
+    "stopLoss": 3,
+    "choices": [
+      {
+        "key": "slip",
+        "risk": 2,
+        "expectedCost": 1,
+        "separates": [
+          "east berth"
+        ],
+        "branches": [
+          {
+            "value": 0,
+            "worlds": [
+              0,
+              2,
+              4,
+              6
+            ],
+            "next": null
+          },
+          {
+            "value": 1,
+            "worlds": [
+              1,
+              3,
+              5,
+              7
+            ],
+            "next": null
+          }
+        ]
+      },
+      {
+        "key": "key",
+        "risk": 3,
+        "expectedCost": 1,
+        "separates": [],
+        "branches": [
+          {
+            "value": 0,
+            "worlds": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "next": null
+          }
+        ]
+      }
+    ],
+    "nodes": 4
+  },
+  "full": {
+    "key": "key",
+    "loss": 0,
+    "cost": 2,
+    "stopLoss": 3,
+    "choices": [
+      {
+        "key": "key",
+        "risk": 0,
+        "expectedCost": 2,
+        "separates": [],
+        "branches": [
+          {
+            "value": 0,
+            "worlds": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "next": "ledger"
+          }
+        ]
+      },
+      {
+        "key": "slip",
+        "risk": 2,
+        "expectedCost": 1,
+        "separates": [
+          "east berth"
+        ],
+        "branches": [
+          {
+            "value": 0,
+            "worlds": [
+              0,
+              2,
+              4,
+              6
+            ],
+            "next": null
+          },
+          {
+            "value": 1,
+            "worlds": [
+              1,
+              3,
+              5,
+              7
+            ],
+            "next": null
+          }
+        ]
+      }
+    ],
+    "nodes": 14
+  },
+  "regretBits": 2,
+  "caseRisks": [
+    [
+      "pilot",
+      1
+    ],
+    [
+      "lock",
+      1
+    ],
+    [
+      "echo",
+      1
+    ],
+    [
+      "phantom",
+      1
+    ],
+    [
+      "stem",
+      1
+    ],
+    [
+      "rupture",
+      1
+    ],
+    [
+      "operator",
+      1
+    ],
+    [
+      "wager",
+      5
+    ],
+    [
+      "veil",
+      1
+    ]
+  ],
+  "observedClusters": 1,
+  "phantom": {
+    "alias": null,
+    "bases": [
+      [
+        "bell",
+        "stamp"
+      ],
+      [
+        "shore"
+      ],
+      [
+        "plate",
+        "link",
+        "leaf"
+      ]
+    ],
+    "cuts": [
+      [
+        "plate",
+        "bell",
+        "shore"
+      ],
+      [
+        "plate",
+        "stamp",
+        "shore"
+      ],
+      [
+        "bell",
+        "shore",
+        "link"
+      ],
+      [
+        "stamp",
+        "shore",
+        "link"
+      ],
+      [
+        "bell",
+        "shore",
+        "leaf"
+      ],
+      [
+        "stamp",
+        "shore",
+        "leaf"
+      ]
+    ]
+  },
+  "ablation": [
+    {
+      "keys": [],
+      "worst": 2,
+      "classes": 1
+    },
+    {
+      "keys": [
+        "plate"
+      ],
+      "worst": 2,
+      "classes": 2
+    },
+    {
+      "keys": [
+        "bell"
+      ],
+      "worst": 2,
+      "classes": 2
+    },
+    {
+      "keys": [
+        "plate",
+        "bell"
+      ],
+      "worst": 2,
+      "classes": 4
+    },
+    {
+      "keys": [
+        "stamp"
+      ],
+      "worst": 2,
+      "classes": 2
+    },
+    {
+      "keys": [
+        "plate",
+        "stamp"
+      ],
+      "worst": 2,
+      "classes": 4
+    },
+    {
+      "keys": [
+        "bell",
+        "stamp"
+      ],
+      "worst": 1,
+      "classes": 4
+    },
+    {
+      "keys": [
+        "plate",
+        "bell",
+        "stamp"
+      ],
+      "worst": 1,
+      "classes": 8
+    },
+    {
+      "keys": [
+        "shore"
+      ],
+      "worst": 1,
+      "classes": 2
+    },
+    {
+      "keys": [
+        "plate",
+        "shore"
+      ],
+      "worst": 1,
+      "classes": 4
+    },
+    {
+      "keys": [
+        "bell",
+        "shore"
+      ],
+      "worst": 1,
+      "classes": 4
+    },
+    {
+      "keys": [
+        "plate",
+        "bell",
+        "shore"
+      ],
+      "worst": 1,
+      "classes": 8
+    },
+    {
+      "keys": [
+        "stamp",
+        "shore"
+      ],
+      "worst": 1,
+      "classes": 4
+    },
+    {
+      "keys": [
+        "plate",
+        "stamp",
+        "shore"
+      ],
+      "worst": 1,
+      "classes": 8
+    },
+    {
+      "keys": [
+        "bell",
+        "stamp",
+        "shore"
+      ],
+      "worst": 1,
+      "classes": 4
+    },
+    {
+      "keys": [
+        "plate",
+        "bell",
+        "stamp",
+        "shore"
+      ],
+      "worst": 1,
+      "classes": 8
+    },
+    {
+      "keys": [
+        "link"
+      ],
+      "worst": 2,
+      "classes": 2
+    },
+    {
+      "keys": [
+        "plate",
+        "link"
+      ],
+      "worst": 2,
+      "classes": 4
+    },
+    {
+      "keys": [
+        "bell",
+        "link"
+      ],
+      "worst": 2,
+      "classes": 4
+    },
+    {
+      "keys": [
+        "plate",
+        "bell",
+        "link"
+      ],
+      "worst": 2,
+      "classes": 8
+    },
+    {
+      "keys": [
+        "stamp",
+        "link"
+      ],
+      "worst": 2,
+      "classes": 4
+    },
+    {
+      "keys": [
+        "plate",
+        "stamp",
+        "link"
+      ],
+      "worst": 2,
+      "classes": 8
+    },
+    {
+      "keys": [
+        "bell",
+        "stamp",
+        "link"
+      ],
+      "worst": 1,
+      "classes": 8
+    },
+    {
+      "keys": [
+        "plate",
+        "bell",
+        "stamp",
+        "link"
+      ],
+      "worst": 1,
+      "classes": 16
+    },
+    {
+      "keys": [
+        "shore",
+        "link"
+      ],
+      "worst": 1,
+      "classes": 4
+    },
+    {
+      "keys": [
+        "plate",
+        "shore",
+        "link"
+      ],
+      "worst": 1,
+      "classes": 8
+    },
+    {
+      "keys": [
+        "bell",
+        "shore",
+        "link"
+      ],
+      "worst": 1,
+      "classes": 8
+    },
+    {
+      "keys": [
+        "plate",
+        "bell",
+        "shore",
+        "link"
+      ],
+      "worst": 1,
+      "classes": 16
+    },
+    {
+      "keys": [
+        "stamp",
+        "shore",
+        "link"
+      ],
+      "worst": 1,
+      "classes": 8
+    },
+    {
+      "keys": [
+        "plate",
+        "stamp",
+        "shore",
+        "link"
+      ],
+      "worst": 1,
+      "classes": 16
+    },
+    {
+      "keys": [
+        "bell",
+        "stamp",
+        "shore",
+        "link"
+      ],
+      "worst": 1,
+      "classes": 8
+    },
+    {
+      "keys": [
+        "plate",
+        "bell",
+        "stamp",
+        "shore",
+        "link"
+      ],
+      "worst": 1,
+      "classes": 16
+    },
+    {
+      "keys": [
+        "leaf"
+      ],
+      "worst": 2,
+      "classes": 2
+    },
+    {
+      "keys": [
+        "plate",
+        "leaf"
+      ],
+      "worst": 2,
+      "classes": 4
+    },
+    {
+      "keys": [
+        "bell",
+        "leaf"
+      ],
+      "worst": 2,
+      "classes": 4
+    },
+    {
+      "keys": [
+        "plate",
+        "bell",
+        "leaf"
+      ],
+      "worst": 2,
+      "classes": 8
+    },
+    {
+      "keys": [
+        "stamp",
+        "leaf"
+      ],
+      "worst": 2,
+      "classes": 4
+    },
+    {
+      "keys": [
+        "plate",
+        "stamp",
+        "leaf"
+      ],
+      "worst": 2,
+      "classes": 8
+    },
+    {
+      "keys": [
+        "bell",
+        "stamp",
+        "leaf"
+      ],
+      "worst": 1,
+      "classes": 8
+    },
+    {
+      "keys": [
+        "plate",
+        "bell",
+        "stamp",
+        "leaf"
+      ],
+      "worst": 1,
+      "classes": 16
+    },
+    {
+      "keys": [
+        "shore",
+        "leaf"
+      ],
+      "worst": 1,
+      "classes": 4
+    },
+    {
+      "keys": [
+        "plate",
+        "shore",
+        "leaf"
+      ],
+      "worst": 1,
+      "classes": 8
+    },
+    {
+      "keys": [
+        "bell",
+        "shore",
+        "leaf"
+      ],
+      "worst": 1,
+      "classes": 8
+    },
+    {
+      "keys": [
+        "plate",
+        "bell",
+        "shore",
+        "leaf"
+      ],
+      "worst": 1,
+      "classes": 16
+    },
+    {
+      "keys": [
+        "stamp",
+        "shore",
+        "leaf"
+      ],
+      "worst": 1,
+      "classes": 8
+    },
+    {
+      "keys": [
+        "plate",
+        "stamp",
+        "shore",
+        "leaf"
+      ],
+      "worst": 1,
+      "classes": 16
+    },
+    {
+      "keys": [
+        "bell",
+        "stamp",
+        "shore",
+        "leaf"
+      ],
+      "worst": 1,
+      "classes": 8
+    },
+    {
+      "keys": [
+        "plate",
+        "bell",
+        "stamp",
+        "shore",
+        "leaf"
+      ],
+      "worst": 1,
+      "classes": 16
+    },
+    {
+      "keys": [
+        "link",
+        "leaf"
+      ],
+      "worst": 2,
+      "classes": 4
+    },
+    {
+      "keys": [
+        "plate",
+        "link",
+        "leaf"
+      ],
+      "worst": 1,
+      "classes": 8
+    },
+    {
+      "keys": [
+        "bell",
+        "link",
+        "leaf"
+      ],
+      "worst": 2,
+      "classes": 8
+    },
+    {
+      "keys": [
+        "plate",
+        "bell",
+        "link",
+        "leaf"
+      ],
+      "worst": 1,
+      "classes": 16
+    },
+    {
+      "keys": [
+        "stamp",
+        "link",
+        "leaf"
+      ],
+      "worst": 2,
+      "classes": 8
+    },
+    {
+      "keys": [
+        "plate",
+        "stamp",
+        "link",
+        "leaf"
+      ],
+      "worst": 1,
+      "classes": 16
+    },
+    {
+      "keys": [
+        "bell",
+        "stamp",
+        "link",
+        "leaf"
+      ],
+      "worst": 1,
+      "classes": 16
+    },
+    {
+      "keys": [
+        "plate",
+        "bell",
+        "stamp",
+        "link",
+        "leaf"
+      ],
+      "worst": 1,
+      "classes": 16
+    },
+    {
+      "keys": [
+        "shore",
+        "link",
+        "leaf"
+      ],
+      "worst": 1,
+      "classes": 8
+    },
+    {
+      "keys": [
+        "plate",
+        "shore",
+        "link",
+        "leaf"
+      ],
+      "worst": 1,
+      "classes": 8
+    },
+    {
+      "keys": [
+        "bell",
+        "shore",
+        "link",
+        "leaf"
+      ],
+      "worst": 1,
+      "classes": 16
+    },
+    {
+      "keys": [
+        "plate",
+        "bell",
+        "shore",
+        "link",
+        "leaf"
+      ],
+      "worst": 1,
+      "classes": 16
+    },
+    {
+      "keys": [
+        "stamp",
+        "shore",
+        "link",
+        "leaf"
+      ],
+      "worst": 1,
+      "classes": 16
+    },
+    {
+      "keys": [
+        "plate",
+        "stamp",
+        "shore",
+        "link",
+        "leaf"
+      ],
+      "worst": 1,
+      "classes": 16
+    },
+    {
+      "keys": [
+        "bell",
+        "stamp",
+        "shore",
+        "link",
+        "leaf"
+      ],
+      "worst": 1,
+      "classes": 16
+    },
+    {
+      "keys": [
+        "plate",
+        "bell",
+        "stamp",
+        "shore",
+        "link",
+        "leaf"
+      ],
+      "worst": 1,
+      "classes": 16
+    }
+  ],
+  "minimalLeaks": [
+    [
+      7,
+      0.5
+    ],
+    [
+      10,
+      0.25
+    ],
+    [
+      12,
+      0.25
+    ],
+    [
+      18,
+      0.25
+    ],
+    [
+      20,
+      0.25
+    ],
+    [
+      25,
+      0.5
+    ]
+  ],
+  "frontier": [
+    [
+      3,
+      0.8333333333333334,
+      0
+    ],
+    [
+      7,
+      1,
+      0.5
+    ],
+    [
+      11,
+      0.9166666666666667,
+      0.25
+    ],
+    [
+      15,
+      1,
+      0.5
+    ],
+    [
+      19,
+      0.9166666666666667,
+      0.25
+    ],
+    [
+      23,
+      1,
+      0.5
+    ],
+    [
+      25,
+      1,
+      0.5
+    ],
+    [
+      27,
+      1,
+      0.5
+    ],
+    [
+      29,
+      1,
+      0.5
+    ],
+    [
+      31,
+      1,
+      0.5
+    ]
+  ]
+}

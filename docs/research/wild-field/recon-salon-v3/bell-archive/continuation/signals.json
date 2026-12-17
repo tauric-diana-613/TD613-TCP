@@ -1,0 +1,37 @@
+{
+  "calibration": {
+    "n": 100,
+    "relative": 87,
+    "selective": 100,
+    "continuous": 100,
+    "unknownAudioAbstains": 0
+  },
+  "impostors": {
+    "n": 20,
+    "relative": 0,
+    "selective": 20,
+    "continuous": 20,
+    "unknownAudioAbstains": 20
+  },
+  "merged_bursts": {
+    "n": 20,
+    "relative": 0,
+    "selective": 0,
+    "continuous": 20,
+    "unknownAudioAbstains": 20
+  },
+  "fresh_subframe": {
+    "n": 64,
+    "relative": 0,
+    "selective": 0,
+    "continuous": 64,
+    "unknownAudioAbstains": 64
+  },
+  "identical_dropout_twin": {
+    "n": 64,
+    "relative": 64,
+    "selective": 64,
+    "continuous": 0,
+    "unknownAudioAbstains": 64
+  }
+}
