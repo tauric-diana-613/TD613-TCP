@@ -1,0 +1,686 @@
+{
+  "schema": "td613.rendering-apparatus.capability-index/v1",
+  "version": "0.1.0-provisional",
+  "standing": "PRODUCT_INDEPENDENT_VISITING_INTELLIGENCE_CAPABILITY_INDEX",
+  "empirical_credit": 0,
+  "visual_prescription": null,
+  "product_name_assigned": false,
+  "entrypoints": {
+    "start_here": "START_HERE.md",
+    "readme": "README.md",
+    "capability_reference": "CAPABILITY_REFERENCE.md",
+    "esm_barrel": "apparatus/index.mjs",
+    "offline_html_instrument": "instrument/TD613_Portable_Rendering_Apparatus_Instrument_v1.html",
+    "examples": "examples/run_examples.mjs",
+    "self_check": "verify/run_kit_self_check.mjs"
+  },
+  "historical_lineages_distinct_from_families": [
+    {
+      "id": "L1_TAWANNA_AMARI",
+      "name": "Tawanna + Amari",
+      "role": "Primary computational optics, D3/phi fields, P111/SVD2, 16-mode WebGL2 shader + CPU 2D fallback, RGI15 pre-paint radiometry, parametric Canvas 2D geometry, Open-Form protocol"
+    },
+    {
+      "id": "L2_ANTIGRAVITY_PHOENIX",
+      "name": "Antigravity Phoenix",
+      "role": "Phasonic interference cadence (D3 x phi x H), decoupled 3-wave SVG stave, perturbation-sensitivity inquiry lens"
+    },
+    {
+      "id": "L3_OPUS_COUTURE",
+      "name": "Opus Couture",
+      "role": "Bilateral directional chord seam (Bias Draft) and corpus-agnostic directional TF-IDF positional seam (Bias Grain)"
+    },
+    {
+      "id": "L4_SEVENTH_FITTING",
+      "name": "Kenough's Seventh Fitting",
+      "role": "Numerical rehabilitation (RGI15 IEEE-754 ULP budget clamp), comparative multi-mode composition analysis, custody/accessibility restraint (not a separate rendering engine)"
+    }
+  ],
+  "thin_waist_core": [
+    {
+      "module": "apparatus/core/clock-scheduler.mjs",
+      "exports": [
+        "createHostClock",
+        "HostClockScheduler",
+        "CLOCK_DOMAINS",
+        "CLOCK_SCHEMA"
+      ],
+      "contract": "Single host-owned animation pump preserving four distinct semantic clock domains: ambient, mathematical, eventHistory, resynthesis; enforces maxFps, reducedMotion, and rest static hold."
+    },
+    {
+      "module": "apparatus/core/viewport-bounds.mjs",
+      "exports": [
+        "normalizeViewport",
+        "checkNyquistSampling",
+        "DEFAULT_RESOURCE_LIMITS"
+      ],
+      "contract": "Normalizes CSS dimensions, DPR ceiling, backing-pixel ceiling, and spatial Nyquist sampling ratio k/(pi*dpr)."
+    },
+    {
+      "module": "apparatus/core/math-scalars.mjs",
+      "exports": [
+        "encodeMathScalar",
+        "decodeMathScalar",
+        "validateMathScalar",
+        "ALLOWED_SCALAR_KINDS"
+      ],
+      "contract": "Lossless typed scalar codec including FINITE, +/-Infinity, NaN, MISSING_UNDECLARED, NOT_APPLICABLE, EXACT_RATIONAL_Q."
+    },
+    {
+      "module": "apparatus/core/provenance-truth.mjs",
+      "exports": [
+        "createProvenanceRecord",
+        "createDisclosure",
+        "DISCLOSURE_CLASSES"
+      ],
+      "contract": "Inspectable mathematical disclosures and raw-vs-display provenance without visual prescriptions."
+    },
+    {
+      "module": "apparatus/core/backend-interface.mjs",
+      "exports": [
+        "invokeOperator",
+        "BACKEND_KINDS",
+        "OUTPUT_KINDS"
+      ],
+      "contract": "Thin-waist wrapper attaching host clock, viewport, and provenance while keeping native operator models distinct."
+    }
+  ],
+  "capability_families": [
+    {
+      "family": "F1",
+      "name": "Continuous Fields, Beat Radiometry & GPU/CPU Caustics",
+      "modules": [
+        {
+          "path": "apparatus/fields/dome-art-lattice.mjs",
+          "lineage": "Dome-World",
+          "callables": [
+            "computeTriangularMoireSample",
+            "computeQuasiperiodicPhiSample",
+            "computeHeterostratigraphicPotential",
+            "computeGradientMisfit",
+            "computeHeterostratigraphicMotionSample"
+          ],
+          "inputs": "(x, y, { k, theta, kPhi, phase })",
+          "outputs": "2D scalar field, fold_density, 2D gradients, gradient_misfit",
+          "runtime": [
+            "node",
+            "browser"
+          ],
+          "limits": "2D heterostratigraphic model only; not a 6D Cupola renderer."
+        },
+        {
+          "path": "apparatus/fields/foundry-kernel.mjs",
+          "lineage": "L1_TAWANNA_AMARI",
+          "callables": [
+            "project111",
+            "singularValues2",
+            "triangular",
+            "quasiperiodic",
+            "gradientMisfit",
+            "fieldAt",
+            "fiveClockTicks"
+          ],
+          "constants": [
+            "CARRIERS",
+            "LABS",
+            "PHI"
+          ],
+          "inputs": "R^3 vectors, 2x2 matrices, 2D coordinates, phase/lag",
+          "outputs": "Orthogonal P111 projections, 2x2 SVD sigma/rank/condition, 39-carrier roster",
+          "runtime": [
+            "node",
+            "browser"
+          ],
+          "limits": "Formal operators only; empirical_credit = 0."
+        },
+        {
+          "path": "apparatus/fields/foundry-renderer.mjs",
+          "dependencies": [
+            "apparatus/fields/foundry-kernel.mjs",
+            "apparatus/fields/foundry-frag-source.mjs",
+            "apparatus/fields/foundry.frag"
+          ],
+          "lineage": "L1_TAWANNA_AMARI",
+          "callables": [
+            "createFoundryRenderer"
+          ],
+          "constants": [
+            "OPTICS",
+            "RENDERER_CONTRACT"
+          ],
+          "inputs": "(canvas, { preferGPU, fragmentSource }) -> paint({ optic, model, pointer, time })",
+          "outputs": "WebGL2 GLSL ES 3.00 GPU caustic pixels or deterministic CPU 2D fallback pixels",
+          "runtime": [
+            "browser_webgl2",
+            "browser_canvas2d"
+          ],
+          "limits": "Requires HTMLCanvasElement with WebGL2 or 2D context; works offline under file:// via inline shader string."
+        },
+        {
+          "path": "apparatus/fields/beat-radiometry.mjs",
+          "lineage": "L1_TAWANNA_AMARI + L4_SEVENTH_FITTING",
+          "callables": [
+            "waveVector",
+            "beatFieldAt",
+            "reinhardBounded",
+            "allocateBloom",
+            "measureCoutureBeats"
+          ],
+          "inputs": "{ width, height, devicePixelRatio, time, seed, samplePoints }",
+          "outputs": "Pre-paint Nyquist-guarded peaks, aliasRatio, capped totalEmission <= 2.4",
+          "runtime": [
+            "node",
+            "browser"
+          ],
+          "limits": "Reinhard tone-mapping compresses large input ratios asymptotically; display budget is not physical energy conservation."
+        },
+        {
+          "path": "apparatus/fields/computational-score.mjs",
+          "dependencies": [
+            "apparatus/fields/foundry-kernel.mjs"
+          ],
+          "lineage": "L1_TAWANNA_AMARI",
+          "callables": [
+            "paintComputationalScore"
+          ],
+          "constants": [
+            "SCORE_CONTRACT"
+          ],
+          "inputs": "(canvas, { labId, model, time, pointer })",
+          "outputs": "Canvas 2D vector formula score overlay rendered directly onto canvas",
+          "runtime": [
+            "browser_canvas2d"
+          ],
+          "limits": "Requires an HTMLCanvasElement (uses getBoundingClientRect and getContext('2d')), not a raw CanvasRenderingContext2D."
+        },
+        {
+          "path": "apparatus/fields/optical-instrument-contract.mjs",
+          "lineage": "L1_TAWANNA_AMARI + L4_SEVENTH_FITTING",
+          "callables": [
+            "measureObservatoryOpticalInstrument"
+          ],
+          "inputs": "{ width, height, workIds }",
+          "outputs": "Four-operator optical diagnostic receipt",
+          "runtime": [
+            "node",
+            "browser"
+          ],
+          "limits": "Diagnostic model receipt only."
+        }
+      ]
+    },
+    {
+      "family": "F2",
+      "name": "Parametric & Topological Vector/Canvas Geometry",
+      "modules": [
+        {
+          "path": "apparatus/geometry/opaline-geometry.mjs",
+          "lineage": "L1_TAWANNA_AMARI",
+          "callables": [
+            "coutureGeometry",
+            "paintOpalineCouture"
+          ],
+          "inputs": "{ width, height, time, sourceIds, devicePixelRatio } + Canvas 2D ctx",
+          "outputs": "39 ribs, 15 hoops, pre-paint beats; Canvas 2D paint",
+          "runtime": [
+            "node_geometry",
+            "browser_canvas2d"
+          ],
+          "limits": "Decoupled pure builder/painter; host owns clock."
+        },
+        {
+          "path": "apparatus/geometry/folded-cuirass.mjs",
+          "lineage": "L1_TAWANNA_AMARI",
+          "callables": [
+            "sampleCuirassFields",
+            "coutureBackingSize",
+            "buildFoldedCuirass",
+            "paintFoldedCuirass",
+            "paintSalonChargePresentation"
+          ],
+          "inputs": "{ width, height, time, sourceIds, beatToGeometryGain, route, lag } + Canvas 2D ctx",
+          "outputs": "Folded faces, metal strips, lattice nodes/edges, seams, glints; Canvas 2D paint",
+          "runtime": [
+            "node_geometry",
+            "browser_canvas2d"
+          ],
+          "limits": "Decoupled pure builder/painter; host owns clock."
+        },
+        {
+          "path": "apparatus/geometry/live-mesh.mjs",
+          "lineage": "L1_TAWANNA_AMARI",
+          "callables": [
+            "normalizeComposerVisualField",
+            "adaptMeshPaintQuality",
+            "buildLivingMesh",
+            "clipMeshExclusions",
+            "paintLivingMesh"
+          ],
+          "inputs": "{ width, height, time, phase, sourceIds } + exclusion rects + Canvas 2D ctx",
+          "outputs": "39 exclusion-clipped fibers; Canvas 2D paint",
+          "runtime": [
+            "node_geometry",
+            "browser_canvas2d"
+          ],
+          "limits": "Decoupled pure builder/painter; host owns clock."
+        },
+        {
+          "path": "apparatus/geometry/salon-ambient-field.mjs",
+          "lineage": "L1_TAWANNA_AMARI",
+          "callables": [
+            "buildSalonField",
+            "chargeSeamEnvelope",
+            "paintSalonField",
+            "traceFieldPath",
+            "traceSilkBeam",
+            "paintFieldSpark"
+          ],
+          "inputs": "{ width, height, time, field, sourceIds } + paintSalonField(ctx, { scene }, opts)",
+          "outputs": "Field trails, crossings, nodes, contacts; Canvas 2D paint",
+          "runtime": [
+            "node_geometry",
+            "browser_canvas2d"
+          ],
+          "limits": "Paint sparks use browser canvas sprite cache when painting in DOM."
+        },
+        {
+          "path": "apparatus/geometry/swarm-composition.mjs",
+          "lineage": "L1_TAWANNA_AMARI",
+          "callables": [
+            "computeSwarmComposition",
+            "paintSwarmComposition"
+          ],
+          "inputs": "{ width, height, sourceIds, phase, iterations, alignment, cohesion, separation } + Canvas 2D ctx",
+          "outputs": "39-agent D3/phi flocking trajectories + convergence trace; Canvas 2D paint",
+          "runtime": [
+            "node_geometry",
+            "browser_canvas2d"
+          ],
+          "limits": "Headless math in Node; Canvas 2D paint in browser."
+        },
+        {
+          "path": "apparatus/geometry/theater-geometry.mjs",
+          "lineage": "Holonomy-Loom",
+          "callables": [
+            "projectLoomGeometry"
+          ],
+          "inputs": "{ packet: { geometry: { pressure, route, missingness, rest }, analysis, alert }, progress }",
+          "outputs": "SVG path strings with literal topological strand fracture when missingness.length > 0",
+          "runtime": [
+            "node",
+            "browser"
+          ],
+          "limits": "Missingness fracture is strictly for missing/unobserved records, not low-margin scalar sensitivity."
+        },
+        {
+          "path": "apparatus/geometry/living-geometry.mjs",
+          "dependencies": [
+            "apparatus/geometry/animation-coordinator.mjs"
+          ],
+          "lineage": "Holonomy-Loom",
+          "callables": [
+            "livingGeometryViewport",
+            "projectLivingGeometry",
+            "drawLivingGeometry"
+          ],
+          "inputs": "livingGeometryViewport(w, h, dpr), projectLivingGeometry(state, snapshot), drawLivingGeometry(ctx, viewport, field)",
+          "outputs": "Paired anisotropic sections, phi-rosette, folded route ribbon",
+          "runtime": [
+            "node_geometry",
+            "browser_canvas2d"
+          ],
+          "limits": "Bounded by maxDpr 1.5, maxPixels 2M, maxFps 30."
+        },
+        {
+          "path": "apparatus/geometry/flowcore-choreography.mjs",
+          "dependencies": [
+            "apparatus/fields/dome-art-lattice.mjs"
+          ],
+          "lineage": "Holonomy-Loom",
+          "callables": [
+            "selectFlowcoreChoreography",
+            "nextFlowcoreChoreography",
+            "projectFlowcoreMotionFamily",
+            "projectFlowcoreRevisit"
+          ],
+          "constants": [
+            "FLOWCORE_CHOREOGRAPHIES",
+            "FLOWCORE_MOTION_FAMILIES",
+            "FLOWCORE_CHOREOGRAPHY_SCHEMA"
+          ],
+          "inputs": "(index) or (familyId, { index, count, seconds, phase, depth, x, y })",
+          "outputs": "Choreography selection + motion descriptors { dx, dy, roll, scale, opacity } across 9 motion families",
+          "runtime": [
+            "node",
+            "browser"
+          ],
+          "limits": "Pure headless JS."
+        }
+      ]
+    },
+    {
+      "family": "F3",
+      "name": "Multi-Director Semantic Motion & Pure-SVG Bridge",
+      "modules": [
+        {
+          "path": "apparatus/directors/semantic-motion-bridge.mjs",
+          "dependencies": [
+            "apparatus/directors/flowcore-glyph-semantics.mjs",
+            "apparatus/fields/dome-art-lattice.mjs"
+          ],
+          "lineage": "Dome-World",
+          "callables": [
+            "renderDomeArt",
+            "renderDiagnosticSvg",
+            "renderLithicTectonicSvg",
+            "renderOrganzaChoreographySvg",
+            "renderApertureMonochromeSvg",
+            "renderDirectorsCutSvg",
+            "generateSvgSnapshot"
+          ],
+          "inputs": "(viewId, worldSnapshot, viewport, timeMs) (timeMs in milliseconds)",
+          "outputs": "39-carrier frame keeping 4 perceptual channels orthogonal -> 5 distinct pure SVG strings",
+          "runtime": [
+            "node",
+            "browser"
+          ],
+          "limits": "Emits standalone SVG strings; browser renders into live SVG DOM."
+        },
+        {
+          "path": "apparatus/directors/flowcore-pedagogue-visual.mjs",
+          "dependencies": [
+            "apparatus/directors/canonical-json.mjs",
+            "apparatus/directors/flowcore-glyph-semantics.mjs"
+          ],
+          "lineage": "Dome-World",
+          "callables": [
+            "renderPedagogueScene",
+            "renderPedagogueStaticFrame",
+            "compileVisualReceipt"
+          ],
+          "inputs": "Scene descriptors",
+          "outputs": "Visual frame models and canonical digest receipts",
+          "runtime": [
+            "node",
+            "browser"
+          ],
+          "limits": "Pure JS."
+        }
+      ]
+    },
+    {
+      "family": "F4",
+      "name": "Bilateral Directional Seams",
+      "modules": [
+        {
+          "path": "apparatus/bilateral/bias-draft.mjs",
+          "lineage": "L3_OPUS_COUTURE",
+          "callables": [
+            "encounterPhase",
+            "composeBiasDraft",
+            "renderBiasDraftSVG"
+          ],
+          "inputs": "{ leftIndex, rightIndex, leftId, rightId, lag, reversed }",
+          "outputs": "39+39 chord geometry across signed T-Q seam + standalone SVG string",
+          "runtime": [
+            "node",
+            "browser"
+          ],
+          "limits": "Decoupled pure builder + SVG string emitter."
+        },
+        {
+          "path": "apparatus/bilateral/bias-grain.mjs",
+          "lineage": "L3_OPUS_COUTURE",
+          "callables": [
+            "buildGrainCorpus",
+            "composeBiasGrain",
+            "renderBiasGrainSVG"
+          ],
+          "inputs": "{ work_id, title, text }[] corpus + { workIdA, workIdB, lag, reversed, carriers }",
+          "outputs": "Directional TF-IDF positional seam (JOINED/LOOSE/RAW) + standalone SVG string",
+          "runtime": [
+            "node",
+            "browser"
+          ],
+          "limits": "Even-count interpolated median vs nearest occurrence yields nonzero self-distance (s[k]-s[k-1])/2 on identical periodic texts under narrow lag; lexical co-occurrence only."
+        }
+      ]
+    },
+    {
+      "family": "F5",
+      "name": "Phasonic Interference Cadence & Perturbation Staves",
+      "modules": [
+        {
+          "path": "apparatus/phasonic/design-grammar.mjs",
+          "lineage": "L2_ANTIGRAVITY_PHOENIX",
+          "callables": [
+            "computePhasonicInterference",
+            "analyzeSeedSemantics",
+            "scoreDesignCadence",
+            "deriveDesignGrammarSynthesis"
+          ],
+          "inputs": "(phase, gamma, ...) or seed text",
+          "outputs": "D3, phi, interference scalars and cadence synthesis",
+          "runtime": [
+            "node",
+            "browser"
+          ],
+          "limits": "Pure JS."
+        },
+        {
+          "path": "apparatus/phasonic/phasonic-stave.mjs",
+          "dependencies": [
+            "apparatus/phasonic/design-grammar.mjs"
+          ],
+          "lineage": "L2_ANTIGRAVITY_PHOENIX",
+          "callables": [
+            "renderPhasonicStaveSVG",
+            "classifyClauseSyntax"
+          ],
+          "inputs": "{ width, height, gamma, phaseOffset, slippage, parataxis }",
+          "outputs": "Pure 3-waveform SVG stave + clause syntax classification",
+          "runtime": [
+            "node",
+            "browser"
+          ],
+          "limits": "Fully decoupled from browser session infrastructure."
+        },
+        {
+          "path": "apparatus/phasonic/inquiry-lens.mjs",
+          "lineage": "L2_ANTIGRAVITY_PHOENIX",
+          "callables": [
+            "computeOrderAsymmetry",
+            "computeNullCollapseProbe",
+            "renderSensitivityDistributionSVG"
+          ],
+          "inputs": "Directional counts, weight arrays, floor",
+          "outputs": "Perturbation receipts + standalone sensitivity distribution SVG",
+          "runtime": [
+            "node",
+            "browser"
+          ],
+          "limits": "Pure JS."
+        }
+      ]
+    },
+    {
+      "family": "F6",
+      "name": "Safe Open-Form Declarative Protocol",
+      "modules": [
+        {
+          "path": "apparatus/open-form/open-form-protocol.mjs",
+          "lineage": "L1_TAWANNA_AMARI",
+          "callables": [
+            "planOpenFormComposition"
+          ],
+          "inputs": "{ labs, proposals, sourceIds, synthesis, selectionId }",
+          "outputs": "Ranked open-form plan (proposed, eligible_proposal_count, renderer_installed: false)",
+          "runtime": [
+            "node",
+            "browser"
+          ],
+          "limits": "Zero arbitrary code execution; selection does not install a renderer."
+        },
+        {
+          "path": "apparatus/open-form/score-auditions.mjs",
+          "lineage": "L1_TAWANNA_AMARI",
+          "callables": [
+            "buildVisualScoreAuditions",
+            "buildVisualAuditionGallery"
+          ],
+          "inputs": "Plan from planOpenFormComposition (plan.proposed) with optional visual_grammar.preview_scene.layers primitives (kind, normalized [0,1] coords)",
+          "outputs": "Sanitized offline HTML/SVG audition studies (standalone_html, preview_type: DECLARED_VECTOR_SCENE_STUDY | GENERATED_GRAMMAR_STORYBOARD, actual_renderer_installed: false)",
+          "runtime": [
+            "node",
+            "browser"
+          ],
+          "limits": "Strict primitive allowlist; schematic audition is distinct from an installed executable renderer."
+        }
+      ]
+    }
+  ],
+  "optional_mathematical_companions": [
+    {
+      "id": "companions/atlas-goa",
+      "compulsory": false,
+      "modules": [
+        "companions/atlas-goa/atlas-mathematical-engine.mjs",
+        "companions/atlas-goa/atlas-relational-custody.mjs",
+        "companions/atlas-goa/goa-v07-engine.mjs",
+        "companions/atlas-goa/atlas-math-runtime-successor.mjs"
+      ],
+      "primary_callables": {
+        "companions/atlas-goa/atlas-mathematical-engine.mjs": [
+          "dispatchAtlasMathematicalOperation",
+          "evaluateLadderOperatorCommutator",
+          "evaluateRankAndConditioning",
+          "computeComplexHermitianSpectrum"
+        ],
+        "companions/atlas-goa/atlas-relational-custody.mjs": [
+          "auditAtlasHolonomyHistoryParity",
+          "classifyAtlasRelationIdentity",
+          "auditPhasonCustodyDiff",
+          "canonicalSerialize"
+        ],
+        "companions/atlas-goa/goa-v07-engine.mjs": [
+          "evaluateClaimRelativeV7",
+          "analyzeInformationVsConditioningStepV7",
+          "qualifyCandidatePoolByObjectiveV7",
+          "searchSequentialTrajectoriesV7"
+        ],
+        "companions/atlas-goa/atlas-math-runtime-successor.mjs": [
+          "runComparativeComposition",
+          "invertMatrixFloat",
+          "validateCovarianceShared",
+          "replayHistoricalClaimDefect",
+          "verifyAndRecomputePortablePacket",
+          "runAtlasMathSelfTest"
+        ]
+      },
+      "capabilities": "Atlas canonical 9+1 (A-01..A-09, A-09-LADDER), GoA v0.7 exact-Q vs float64 dual geometry, complementarity law, successor runtime with ATLAS-01..05 corrections (honest reconstruction tags, before/after de-eclipse guard, scale-safe matrix inversion, recompute-on-import portable packet verifier, scope non-equivalences)."
+    },
+    {
+      "id": "companions/aperture",
+      "compulsory": false,
+      "modules": [
+        "companions/aperture/aperture-v32-typed-epistemic-deficit.mjs",
+        "companions/aperture/aperture-v31-core.mjs",
+        "companions/aperture/aperture-v31-shared-layer.mjs",
+        "companions/aperture/aperture-v31-phason-susceptibility.mjs",
+        "companions/aperture/aperture-v31-temporal-tomography.mjs",
+        "companions/aperture/aperture-v31-snapshot-lattice.mjs"
+      ],
+      "primary_callables": {
+        "companions/aperture/aperture-v32-typed-epistemic-deficit.mjs": [
+          "auditTypedEpistemicDeficit",
+          "computeMatrixSvd",
+          "evaluateCandidateProbeStability",
+          "selfTestTypedEpistemicDeficit"
+        ],
+        "companions/aperture/aperture-v31-shared-layer.mjs": [
+          "estimateSharedLayerBurden"
+        ],
+        "companions/aperture/aperture-v31-phason-susceptibility.mjs": [
+          "estimatePhasonSusceptibility"
+        ],
+        "companions/aperture/aperture-v31-temporal-tomography.mjs": [
+          "estimateTemporalRoute"
+        ],
+        "companions/aperture/aperture-v31-snapshot-lattice.mjs": [
+          "compileSnapshotLattice",
+          "verifySnapshotLattice"
+        ]
+      },
+      "capabilities": "Typed epistemic deficit audit (SPD Cholesky whitening, PROPOSE/ASK_NOTHING/ABSTAIN/REJECT), shared-layer burden, phason susceptibility, temporal tomography, snapshot lattice."
+    },
+    {
+      "id": "companions/ash-keep",
+      "compulsory": false,
+      "modules": [
+        "companions/ash-keep/ash-keep-moire.mjs",
+        "companions/ash-keep/ash-keep-higher-order-interference.mjs",
+        "companions/ash-keep/ash-keep-ordered-route-sequence.mjs",
+        "companions/ash-keep/moire-mediated-interventional-identifiability.mjs"
+      ],
+      "primary_callables": {
+        "companions/ash-keep/ash-keep-moire.mjs": [
+          "compileMoireRebuildAssay",
+          "runDeterministicMoireAssay",
+          "verifyMoireRebuildAssay"
+        ],
+        "companions/ash-keep/ash-keep-higher-order-interference.mjs": [
+          "compileHigherOrderInterference",
+          "verifyHigherOrderInterference"
+        ],
+        "companions/ash-keep/ash-keep-ordered-route-sequence.mjs": [
+          "compileOrderedRouteSequence",
+          "verifyOrderedRouteSequence"
+        ],
+        "companions/ash-keep/moire-mediated-interventional-identifiability.mjs": [
+          "buildMediatedIdentifiabilityCertificate",
+          "observeSyntheticProcess",
+          "pairInteractionResidue"
+        ]
+      },
+      "capabilities": "Pairwise moire rebuild assay, signed 2^k higher-order Mobius inclusion-exclusion (k <= 6), ordered route sequence divergence, mediated interventional identifiability."
+    },
+    {
+      "id": "companions/exact-6d-python",
+      "compulsory": false,
+      "runtime_requirements": "Python >= 3.10 (stdlib fractions for projector.py; sympy required for bridge/phason_gate_exact.py)",
+      "modules": [
+        "companions/exact-6d-python/engine/projector.py",
+        "companions/exact-6d-python/bridge/phason_gate_exact.py",
+        "companions/exact-6d-python/schemas/phason-gate.schema.json"
+      ],
+      "primary_callables": {
+        "companions/exact-6d-python/engine/projector.py": [
+          "gram_inverse",
+          "projector_matrix",
+          "project",
+          "residual",
+          "residual_norm"
+        ],
+        "companions/exact-6d-python/bridge/phason_gate_exact.py": [
+          "projector",
+          "in_window_exact",
+          "custody_coord",
+          "phason_event"
+        ]
+      },
+      "capabilities": "Exact rational G-orthogonal subspace projector over Q/Z and exact Q(tau) 6D->3D icosahedral cut-and-project + phason acceptance-window gate. Browser float layers must never impersonate exact acceptance-window proof."
+    }
+  ],
+  "unrealized_research_horizons": [
+    {
+      "id": "CUPOLA_SUPERMOIRE_INTEGRATION",
+      "status": "HELD_UNREALIZED",
+      "records": [
+        "G-084",
+        "G-087",
+        "H-09"
+      ],
+      "note": "Integrated 6D phasonic supermoire / Cupola visual renderer is intentionally not fabricated here; preserved as an available research horizon."
+    }
+  ]
+}
