@@ -42,7 +42,7 @@ export function atlas(canvas,groups,weights,select,etch,focus=[]){
     for(let r=38;r<=335;r+=37)disc(C,C,r,'#1d4048')
     disc(C,C,338,'#b69f73')
     disc(C,C,363,'#57767a')
-    for(let j=0;j<4;j++)word(...pt(C,C,tau*j/4,321),['E','S','W','N'][j],18,ink)
+    for(let j=0;j<4;j++)word(...pt(C,C,tau*j/4,321),['0°','90°','180°','270°'][j],15,ink)
     if(!etch)for(let i=-46;i<=46;i++){
       const y=i*6.6,span=Math.sqrt(310**2-y*y)
       path(seq(121,j=>{

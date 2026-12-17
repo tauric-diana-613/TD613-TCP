@@ -152,6 +152,26 @@ export function tideModel(){
   ]}
 }
 
+export function aiintSourceModel(){
+  const variables={
+    origin:['Internal','External'],
+    clock:['Aligned','Skewed'],
+    relay:['Direct','Inverted'],
+    provenance:['Primary','Derivative'],
+  }
+  return {variables,target:'origin',budget:6,channels:[
+    factor('optical_sensor',['origin','relay'],[2,2],(x,z)=>x^z,.96),
+    factor('acoustic_sensor',['origin','clock'],[2,2],(x,y)=>x^y,.91),
+    factor('primary_feed',['origin'],[2],x=>x,.74),
+    factor('echo_reprint',['origin'],[2],x=>x,.74),
+    factor('timing_audit',['clock'],[2],x=>x,.95),
+    factor('chain_seal',['relay','provenance'],[2,2],(x,y)=>x^y,.94),
+    factor('provenance_log',['provenance'],[2],x=>x,.98),
+    factor('relay_audit',['relay'],[2],x=>x,.99,2),
+    {...factor('sealed_vault',['origin'],[2],x=>x),access:'held'}
+  ]}
+}
+
 // The first coordinate of the casebook varies fastest. A prefix carries only paid
 // observations, never the opening, the player's finding or a future observation.
 export function fromSurvey(q,events,through=events.length,accuracy=1) {

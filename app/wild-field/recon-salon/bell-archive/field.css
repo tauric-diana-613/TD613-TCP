@@ -167,8 +167,45 @@ section,aside,td{overflow-wrap:anywhere}
 /* The estuary. The diagram carries the partition and the route book is its text equivalent. */
 body:has(.course){background:#081f28}
 body:has(.course) header{background:#081f28}
-header nav{flex:1;justify-content:center}
-header nav button{font-size:13px;padding:8px 9px}
+header nav{flex:1;justify-content:center;flex-wrap:nowrap;gap:clamp(4px,1.2vw,20px)}
+header nav>button{font-size:14px;padding:10px 10px;white-space:nowrap}
+header nav details{border:0;padding:0;position:relative}
+header nav details summary{font:500 13px var(--mono);padding:9px 10px;white-space:nowrap;color:var(--mint);list-style:none}
+header nav details[open]>div{position:absolute;right:0;top:100%;z-index:40;min-width:215px;display:grid;gap:2px;background:#0a1c2b;border:1px solid var(--gold);padding:6px;box-shadow:0 12px 28px #0009}
+header nav details[open]>div button{text-align:left;font-size:13px;padding:8px 10px;min-height:38px}
+th{white-space:nowrap}
+td.num{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.subtabs{display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid var(--hair);padding-bottom:10px;margin:14px 0 20px}
+.subtabs button{border:1px solid var(--hair);background:#0a1b2a;color:var(--muted);font:500 13px var(--mono);padding:8px 13px;min-height:38px}
+.subtabs button[aria-selected="true"]{border-color:var(--gold);background:#172e42;color:var(--gold)}
+.desk-layout{display:grid;grid-template-columns:minmax(310px,400px) minmax(0,1fr);gap:24px;align-items:start}
+.locker{border:1px solid var(--hair);background:#0a1c2b;padding:16px;display:grid;gap:12px}
+.dropzone{border:1.5px dashed var(--mint);background:#0d2536;padding:14px;text-align:center;cursor:pointer;display:grid;gap:4px;transition:background .15s,border-color .15s}
+.dropzone:hover,.dropzone.is-over{background:#14364a;border-color:var(--gold)}
+.dropzone strong{font-size:14px;color:var(--ink)}
+.dropzone small{font-size:10px;color:var(--muted)}
+.spec-list{display:grid;gap:6px;max-height:310px;overflow:auto;padding-right:2px}
+.spec-chip{border:1px solid var(--hair);background:#081624;padding:8px 10px;display:grid;gap:4px}
+.spec-chip.is-active{border-color:var(--gold);background:#12283a}
+.spec-chip .chip-head{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.spec-chip .chip-title{font-size:13px;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+.badge{display:inline-block;font:600 10px var(--mono);padding:2px 6px;border:1px solid var(--hair);letter-spacing:.06em;text-transform:uppercase}
+.badge.priv{border-color:var(--gold);color:var(--gold)}
+.badge.www{border-color:var(--mint);color:var(--mint)}
+.badge.ctrl{border-color:#7a909e;color:#9eb3bf}
+.badge.warn{border-color:var(--red);color:var(--red)}
+.badge.ok{border-color:var(--mint);color:var(--mint)}
+.kpi-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:10px;margin:12px 0 18px}
+.kpi{min-width:0;border:1px solid var(--hair);background:#091a28;padding:10px 12px;display:grid;gap:3px}
+.kpi small{font-size:10px;color:var(--muted)}
+.kpi strong{font:600 clamp(14px,1.25vw,18px)/1.15 var(--mono);color:var(--ink);overflow-wrap:break-word}
+.nowrap-first td:first-child,.nowrap-first th:first-child{white-space:nowrap}
+.kpi.is-warn strong{color:var(--red)}
+.kpi.is-ok strong{color:var(--mint)}
+.share-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:10px 0}
+.share-cell{border:1px solid var(--mint);background:#0c2433;padding:10px;text-align:center;display:grid;gap:4px;min-height:66px}
+.share-cell.is-bad{border-color:var(--red);background:#2d161b;color:var(--red)}
+.mini-btn{padding:5px 9px;min-height:32px;font-size:12px}
 .ops-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:16px;margin:24px 0}
 .ops-card{border:1px solid var(--hair);background:#0c2231;padding:20px;display:grid;gap:10px;align-content:start}
 .ops-card h2,.ops-card h3{margin:0;font-size:26px}
@@ -182,6 +219,7 @@ header nav button{font-size:13px;padding:8px 9px}
 .risk-pill{display:inline-block;font:600 12px var(--mono);padding:4px 9px;border:1px solid var(--gold);color:var(--gold);letter-spacing:.08em}
 .risk-pill.high{border-color:var(--red);color:var(--red)}
 .risk-pill.low{border-color:var(--mint);color:var(--mint)}
+@media(max-width:1040px){.desk-layout{grid-template-columns:minmax(0,1fr)}header nav{flex-wrap:wrap}}
 .course{max-width:1230px;margin:auto}
 .mast,.balance{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .mast{padding:0 0 12px;border-bottom:1px solid #766246}

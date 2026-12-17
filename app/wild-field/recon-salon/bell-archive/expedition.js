@@ -4,7 +4,15 @@ import {readJSON} from '../../../engine/recon-salon-v3/bell-archive/contract.js'
 import {validate,inspect,strategy,sample,score,twins,publish,blind,law} from '../../../engine/recon-salon-v3/bell-archive/foundry.js'
 import {chapters,originalCase,voyage,bench,restoreBench,editionsCase} from '../../../engine/recon-salon-v3/bell-archive/voyage.js'
 import {plate,chime,wav} from '../../../engine/recon-salon-v3/bell-archive/tide.js'
-import {tenHistoriesPreset,auditScenario,foundryToReleaseRows} from '../../../engine/recon-salon-v3/bell-archive/bridge.js'
+import {
+  tenHistoriesPreset,
+  chamberVIICounterpartyXRayPreset,
+  auditScenario,
+  auditBuilderFadtHyperdoctrine,
+  foundryToReleaseRows,
+  runPlane2AlgebraSuite,
+  MAHLER_PRESETS,
+} from '../../../engine/recon-salon-v3/bell-archive/bridge.js'
 import {station} from './station.js'
 
 export function expedition(api){
@@ -15,7 +23,8 @@ export function expedition(api){
  const logbook=load('progress',[])
  const levels=['Practice (Forecasts Visible)','Assisted','Blind (Forecasts Hidden)']
  let chapter=0,seed=0,level=0,hard=false,c,events,at,read,decision,hint='',etch=false,selected='',picks=[],notes='',trial=null,answerMethod='Human',confidence=80,book=null
- let draft=originalCase(),order=[],gold=0,gradePrivate,auditFaults=1
+ let draft=originalCase(),order=[],gold=0,gradePrivate,auditFaults=1,erasedAxis=0,quantaleMode='BOOLEAN',harmWPlus=1.0,harmWMinus=2.0
+ let p2Metric='PELL_LOWER_17_38',p2Basis='PARITY_GRADED',p2Mahler='SALEM_R6_NEGATED',p2Cache={key:'',pending:false,data:null}
  const place=station(api,()=>book,(x)=>{trial=x;cursor=null;lens='';openPage('log')})
  function begin(n,variant=random(65536),custom=null){
    chapter=n;seed=variant
@@ -38,7 +47,7 @@ export function expedition(api){
    const result=decision?.result
    const chartText=blindRun?'Blind Mode · prior partition forecasts hidden':groups.map(([v,g])=>(focus?focus.p.labels[v]??v:'Surviving')+' → '+keys(g)).join('   /   ')
    main.innerHTML=`<div class="course">
-   <div class="mast"><small>${chapter<0?'Custom Scenario':'Drill '+String(chapter+1).padStart(2,'0')+' / 10'} &nbsp; · &nbsp; ${levels[level]} ${hard?' · Tight budget (−1 cr)':''}</small><div class="row"><button id="route">Course · ${unique(logbook.filter(l=>l.pass).map(x=>x.n)).length}/10</button><button id="repeat">New Draw</button></div></div>
+   <div class="mast"><small>${chapter<0?'Custom Scenario':'Calibration Drill '+String(chapter+1).padStart(2,'0')+' / 10'} &nbsp; · &nbsp; Synthetic Local Ground Truth &nbsp; · &nbsp; ${levels[level]} ${hard?' · Tight budget (−1 cr)':''}</small><div class="row"><button id="route">Course · ${unique(logbook.filter(l=>l.pass).map(x=>x.n)).length}/10</button><button id="repeat">New Draw</button></div></div>
    <dialog id="routeMap"><form method="dialog"><button>Close</button></form><h2>Tradecraft Drills (1P Calibration)</h2>
    <p>Select any AIINT/CI operation below. Each drill hides one ground-truth hypothesis, enforces a collection credit budget, and requires reporting the entire surviving hypothesis set (never a lucky guess).</p>
    <div class="row"><label>Forecast Mode<select id="helpMode">${options(levels.map((l,i)=>[i,l]),level)}</select></label><label>Budget<select id="depth">${options([[0,'Standard Budget'],[1,'Tight Budget (−1 credit)']],+hard)}</select></label></div>
@@ -123,47 +132,107 @@ export function expedition(api){
    const worlds=draft.worlds.map((w,i)=>[i,w.name])
    const plan=strategy(draft)
    const redAudit=auditScenario(draft,order.length?readings(order):[],auditFaults)
+   if(erasedAxis>=draft.axes.length)erasedAxis=0
+   const fadtLive=auditBuilderFadtHyperdoctrine(draft,erasedAxis,{quantale:quantaleMode,wPlus:harmWPlus,wMinus:harmWMinus})
+   const p2Key=p2Metric+'|'+p2Basis+'|'+p2Mahler
+   if(p2Cache.key!==p2Key&&!p2Cache.pending){
+     p2Cache.pending=true;p2Cache.key=p2Key
+     runPlane2AlgebraSuite({metricMode:p2Metric,basisKind:p2Basis,mahlerPreset:p2Mahler}).then(data=>{p2Cache.pending=false;p2Cache.data=data;if($('#p2Metric'))draw()}).catch(()=>{p2Cache.pending=false})
+   }
+   const p2=p2Cache.data
    function readings(ids){const es=[];for(const id of ids)es.push(sample(draft,es,id,gold));return es}
    const fadtText=redAudit.hasLag
      ?(redAudit.orderTrap?.detected
        ?`ORDER TRAP DETECTED: "${redAudit.orderTrap.solvableOrder}" gives worst=${redAudit.orderTrap.solvableWorst} while "${redAudit.orderTrap.unsolvableOrder}" gives worst=${redAudit.orderTrap.collidedWorst} on shared support [${redAudit.orderTrap.sharedSupport.join(', ')}] with ${redAudit.orderTrap.sharedBudgetLeft} cr left.`
        :`No order trap found in ${redAudit.orderTrap?.exploredPrefixes??0} explored prefixes (lag probe present).`)
      :'Memoryless scenario (no lag steps).'
-   main.innerHTML=`<small>Scenario Compiler &amp; Red-Team Structural Auditor · salon.foundry/2</small><h1>Scenario <em>Builder</em></h1>
-   <p>Formalize any operational hypothesis space (2–32 hypotheses, 1–12 axes, 1–9 probes with costs, prerequisites, fault tags &amp; lag memory). Validate, inspect minimal jamming cuts and FADT order sensitivity, or seal a blind challenge for 2P Exchange.</p>
-   <div class="row"><button id="original">Directed Relay</button><button id="loadOrderTrap">10-World Order Trap (FADT)</button><button id="use">Adapt Active Drill</button><button id="emptyCase">Blank Pair</button></div>
-   <div class="spread"><div><label>Public Scenario JSON · edit or import<textarea id="spec" rows="17" spellcheck="false">${h(JSON.stringify(draft,null,2))}</textarea></label>
-   <button id="validate" class="primary">Validate Design</button> <button id="outDesign">Export Design JSON</button><label>Import Scenario JSON<input type="file" id="inDesign"></label>
-   <details><summary>Scenario Schema Reference (salon.foundry/2)</summary><p>2–32 weighted worlds, 1–12 integer axes (0–255), directed edge pairs and ordered path. Up to 9 probes with unique lowercase IDs, cost 1–7, optional prerequisite <code>after</code>.</p>
-   <p>Instructions apply in order: <code>add</code>, <code>mul</code>, <code>xor</code>, <code>mod</code>, <code>power</code> (2/3), <code>equal</code>, <code>flip</code>, <code>fold</code>, <code>past</code>, <code>edge</code>, <code>lag</code>. Output must end in 0–255. Qualities: <code>original</code>, <code>copy</code>, <code>suspect</code>, <code>closed</code>.</p></details></div>
-   <section><small>Validated Model · ${draft.worlds.length} Hypotheses</small><h2>${h(draft.title)}</h2><p id="bound"></p>
+   main.innerHTML=`<small>Spine 2C · Scenario Compiler, Live FADT Hyperdoctrine Repair &amp; Plane 2 Exact Algebra</small><h1>Scenario <em>Builder</em></h1>
+   <p>Formalize any operational hypothesis space (2–32 hypotheses, 1–12 axes, 1–9 probes). Run Minimal Jamming Cuts, Byzantine Margin, FADT Order-Trap &amp; Hitting-Set Coordinate Repair, Plane 2 Exact Algebra, or stage Chamber VII straight into 2P Exchange.</p>
+   <div class="row">
+     <button id="chamber7" class="primary">Compile Chamber VII Prior-B &amp; Σ̂ X-Ray</button>
+     <button id="loadOrderTrap">10-World FADT Order Trap</button>
+     <button id="original">Directed Relay</button>
+     <button id="use">Adapt Active Drill</button>
+     <button id="emptyCase">Blank Pair</button>
+   </div>
+   <div class="spread"><div>
+   <small>Validated Model · ${draft.worlds.length} Hypotheses</small><h2>${h(draft.title)}</h2><p id="bound"></p>
    <div class="audit-card ${redAudit.byzantineCollision||redAudit.orderTrap?.detected?'is-warn':''}">
    <div class="row between"><strong>Red-Team Structural Audit</strong><label class="row">Corrupted roots <select id="auditFaults">${options([[0,'0'],[1,'1'],[2,'2'],[3,'3']],auditFaults)}</select></label></div>
-   <p><b>Minimal Jamming Cuts (sensor removals defeating resolution):</b> ${redAudit.cuts.length?redAudit.cuts.map(c=>c.join(' + ')).join(' &nbsp;|&nbsp; '):'Already ambiguous'}</p>
-   <p><b>Minimal Sufficient Sensor Bases:</b> ${redAudit.bases.length?redAudit.bases.slice(0,6).map(b=>'['+b.join(', ')+']').join(' · '):'None (unresolvable alias exists)'}</p>
-   <p><b>Byzantine Fault Margin (${auditFaults} faulty roots):</b> ${redAudit.byzantineMargin} ${redAudit.byzantineCollision?`— COLLISION WITNESS between ${redAudit.byzantineCollision.names.join(' and ')} (first blames [${redAudit.byzantineCollision.rootsBlamedByFirst.join(', ')}], second blames [${redAudit.byzantineCollision.rootsBlamedBySecond.join(', ')}])`:'— Survives '+auditFaults+' faulty roots'}</p>
+   <p><b>Minimal Jamming Cuts:</b> ${redAudit.cuts.length?redAudit.cuts.map(c=>c.join(' + ')).join(' &nbsp;|&nbsp; '):'Already ambiguous'}</p>
+   <p><b>Minimal Sufficient Bases:</b> ${redAudit.bases.length?redAudit.bases.slice(0,6).map(b=>'['+b.join(', ')+']').join(' · '):'None (alias exists)'}</p>
+   <p><b>Byzantine Fault Margin (${auditFaults} roots):</b> ${redAudit.byzantineMargin} ${redAudit.byzantineCollision?`— COLLISION between ${redAudit.byzantineCollision.names.join(' and ')}`:'— Survives '+auditFaults+' faulty roots'}</p>
    <p><b>FADT Acquisition-Order Sensitivity:</b> ${h(fadtText)}</p></div>
-   <div class="row"><button id="practice">Test Solo Draw</button><button id="toFirewall">Audit Secret Exposure → Release Firewall</button></div>
-   <label>Private Ground-Truth Route (excluded from public files)<select id="gold">${options(worlds,gold)}</select></label>
-   <p>Click sensors in order to stage public observations for a blind 2P challenge:</p>
-   <div class="row">${draft.probes.map(p=>`<button data-add="${p.id}">+ ${h(p.title)} (${p.cost})</button>`).join('')}<button id="clear">Reset Readings</button></div>
+
+   <div class="audit-card ${fadtLive.collidingBuckets?'is-warn':''}">
+   <div class="row between"><strong>Live FADT Occupied-Fiber Hyperdoctrine &amp; Quantale Change-of-Base</strong>
+   <div class="row">
+     <label class="row">Erase <select id="erasedAxis">${options(draft.axes.map((a,i)=>[i,a]),erasedAxis)}</select></label>
+     <label class="row">Quantale <select id="quantaleMode">${options([['BOOLEAN','Boolean FADT'],['COUNTING','Counting Pinch Multiplicity'],['TROPICAL','Tropical Min-Cost Crease']],quantaleMode)}</select></label>
+   </div></div>
+   <p><b>${h(fadtLive.quantale.label)}:</b> ${h(fadtLive.quantale.readout)}</p>
+   <p><b>Reconnaissance Hull U_y (∃q):</b> <code>[${(fadtLive.worstBucket?.reconnaissanceHullU||[]).join(', ')}]</code> · <b>Sound Interior I_y (∀q):</b> <code>[${(fadtLive.worstBucket?.soundInteriorI||[]).join(', ')||'∅'}]</code> · <b>Irreducible Floor |Γ_y|:</b> <b>${fadtLive.worstBucket?.irreducibleFloorGamma??0}</b></p>
+   <p><b>Consequence-Weighted Harm H(μ_y, w⁺=${harmWPlus}, w⁻=${harmWMinus}):</b> worst fiber = <b>${fadtLive.consequenceHarm.worstFiberHarm}</b> · mean = <b>${fadtLive.consequenceHarm.meanHarm}</b> · <b>Non-Submodular Repair:</b> <code>${h(fadtLive.recovery.status)}</code> ${fadtLive.recovery.best_extension?`→ Restore <code>[${fadtLive.recovery.best_extension.join(', ')}]</code>`:''}</p></div>
+
+   <details><summary>Advanced: Edit / Import Scenario Schema JSON (salon.foundry/2)</summary>
+   <textarea id="spec" rows="14" spellcheck="false">${h(JSON.stringify(draft,null,2))}</textarea>
+   <div class="row"><button id="validate" class="primary mini-btn">Validate JSON Edits</button> <button id="outDesign" class="mini-btn">Export Design JSON</button><label>Import JSON<input type="file" id="inDesign"></label></div></details></div>
+
+   <section><h3>Stage Blind Challenge → 2P Exchange or Firewall</h3>
+   <div class="row"><button id="practice" class="mini-btn">Test Solo Draw</button><button id="toFirewall" class="mini-btn">Push → Release Firewall</button></div>
+   <label>Private Ground-Truth Route (never enters public file)<select id="gold">${options(worlds,gold)}</select></label>
+   <p>Click sensors in order to stage public observations:</p>
+   <div class="row">${draft.probes.map(p=>`<button class="mini-btn" data-add="${p.id}">+ ${h(p.title)} (${p.cost})</button>`).join('')}<button id="clear" class="mini-btn">Reset</button></div>
    <p><b>Selected sequence:</b> ${order.join(' → ')||'Choose at least one reading'}</p>
    ${order.length?more('Preview generated public observations',readings(order)):''}
    <button id="publish" class="primary">Seal Private Ground Truth</button>
-   ${book?`<p>Sealed cleanly. Keep this tab open until reveal.</p><button id="publication">Save Public Challenge File</button> <button id="table">Take to Exchange (2P) →</button>${more('Inspect public JSON before sharing',book.public)}`:''}
-   <label>Verify Public Challenge File<input id="checkDesign" type="file"></label><div id="inspected"></div></section></div>`
-   const set=q=>{validate(q);strategy(q);draft=q;order=[];gold=0;book=null;draw()}
+   ${book?`<p>Sealed cleanly. Keep this tab open until reveal.</p><button id="publication" class="mini-btn">Save Public Challenge File</button> <button id="table" class="primary mini-btn">Take to Exchange (2P) →</button>${more('Inspect public JSON before sharing',book.public)}`:''}
+   <label>Verify Public Challenge File<input id="checkDesign" type="file"></label><div id="inspected"></div></section></div>
+
+   <div class="lined">
+   <small>Plane 2 · Exact BigInt Algebra Bench (K₁ Repair-2A vs T₂ 2B · 4-Valued Mahler · E6 × e₆ Möbius)</small>
+   <div class="spread" style="margin-top:8px">
+     <section class="audit-card" style="margin:0">
+       <h3>K₁ Rational Repair (2A) vs. Exact Minkowski T₂ (2B)</h3>
+       <div class="row">
+         <label>Metric<select id="p2Metric">${options([
+           ['PELL_LOWER_17_38','Pell Lower 17/38 (2A · dist 1.00035)'],
+           ['PELL_UPPER_4_9','Pell Upper 4/9 (2A · dist 1.00623)'],
+           ['T2_CANONICAL_QS5','Canonical Minkowski T₂ over ℚ(√5) (2B · 1.000×)'],
+           ['EVELYN_1_2_5_11','Rational Floor (1,2,5,11) (dist 1.118×)'],
+           ['NAIVE_INDEFINITE_TRACE','Withdrawn Indefinite Trace (12,4)'],
+         ],p2Metric)}</select></label>
+         <label>Basis<select id="p2Basis">${options([['PARITY_GRADED','ℤ/2ℤ Parity-Graded (Exact T₂ Match)'],['MIXED_PARITY','Mixed-Parity (1+α · Over-Capture)']],p2Basis)}</select></label>
+       </div>
+       ${p2?`<p><b>q-Normalized:</b> ${p2.k1.is_q_normalized?'YES':'NO'} · <b>Matches T₂ Over ℚ:</b> <code>${p2.k1.rational_projection_closure?.matches_canonical_T2_identically?'EXACT':'DIVERGES'}</code> · <b>Parity Over-Capture:</b> <code>${p2.k1.parity_over_capture_audit?.parity_split_overcaptures_unseen_tau_conjugate?'EXPOSED':'NONE'}</code> · <b>Floor Gate (1/4):</b> <code>${h(p2.floorCheck?.admissibility||'WITHDRAWN')}</code></p>
+       <p style="font-size:12px">Encoder faithfulness remains uncertified by arithmetic exactness alone.</p>`:'<p>Computing exact BigInt K₁ projection…</p>'}
+     </section>
+     <section class="audit-card" style="margin:0">
+       <h3>4-Valued BigInt Mahler Guard &amp; E6 × e₆ Path-Join Möbius</h3>
+       <label>Polynomial Witness<select id="p2Mahler">${options(Object.entries(MAHLER_PRESETS).map(([k,v])=>[k,v.label]),p2Mahler)}</select></label>
+       ${p2?`<p><span class="risk-pill ${p2.mahler.verdict==='CERTIFIED_BELOW_PHI_VIOLATION'?'high':p2.mahler.verdict==='UNRESOLVED_WITHIN_BUDGET'?'':'low'}">${h(p2.mahler.verdict)}</span> · Method: <code>${h(p2.mahler.method)}</code></p>
+       <p><b>Smyth / Dobrowolski Split:</b> <code>${h(p2.reciprocitySplit.regime)}</code> (${h(p2.reciprocitySplit.floorConstant)}) · <b>Root-Free Landau Bound:</b> L(P) = √${h(p2.reciprocitySplit.landauSumSqExact)} ≈ <b>${p2.reciprocitySplit.landauUpperDisplay}</b></p>
+       <p><b>E6 × e₆ Higher-Order Relational Path-Join Möbius:</b> <code>μ_rel = +${h(p2.mobius.relational_mobius_exact)}</code> vs Linear-Span Collapse <code>μ_lin = ${h(p2.mobius.linear_span_mobius_exact)}</code> (over <code>[A→B], [B→C], [C→D] ↦ A→D</code>).</p>`:'<p>Running BigInt Mahler &amp; Möbius engines…</p>'}
+     </section>
+   </div></div>`
+   const set=q=>{validate(q);strategy(q);draft=q;order=[];gold=0;book=null;erasedAxis=0;draw()}
    $('#bound').textContent='Smallest guaranteed set '+plan.worst+' · worst price '+plan.cost+' · '+plan.nodes+' policy states. Ground truth stays separate.'
+   on('#chamber7',()=>{set(chamberVIICounterpartyXRayPreset());notice('Loaded Chamber VII · Counterparty Prior-B & Σ̂ X-Ray preset')})
    on('#original',()=>set(originalCase()))
    on('#loadOrderTrap',()=>{set(tenHistoriesPreset());notice('Loaded FADT 10-world order-dependence witness (430 reachable states)')})
    on('#emptyCase',()=>{const q=originalCase();q.worlds=q.worlds.slice(0,2);q.title='Custom Binary Pair';q.brief='Edit these two rival hypotheses and probes.';q.probes=q.probes.slice(0,1);set(q)})
    on('#use',()=>set(structuredClone(c)))
    on('#validate',()=>{set(readJSON($('#spec').value));notice('Scenario accepted')})
-   const current=()=>check(JSON.stringify(readJSON($('#spec').value))===JSON.stringify(draft),'Validate edits first')
+   const current=()=>check(!$('#spec')||JSON.stringify(readJSON($('#spec').value))===JSON.stringify(draft),'Validate edits first')
    on('#outDesign',()=>{current();save('design',draft)})
    $('#inDesign').onchange=async e=>set(await file(e))
    $('#gold').onchange=e=>{current();gold=+e.target.value;book=null;draw()}
    $('#auditFaults').onchange=e=>{auditFaults=+e.target.value;draw('#auditFaults')}
+   $('#erasedAxis').onchange=e=>{erasedAxis=+e.target.value;draw('#erasedAxis')}
+   $('#quantaleMode').onchange=e=>{quantaleMode=e.target.value;draw('#quantaleMode')}
+   $('#p2Metric').onchange=e=>{p2Metric=e.target.value;draw('#p2Metric')}
+   $('#p2Basis').onchange=e=>{p2Basis=e.target.value;draw('#p2Basis')}
+   $('#p2Mahler').onchange=e=>{p2Mahler=e.target.value;draw('#p2Mahler')}
    on('#toFirewall',()=>{current();pushFirewall(foundryToReleaseRows(draft))})
    for(const el of $$('[data-add]'))on('[data-add="'+el.dataset.add+'"]',()=>{current();readings([...order,el.dataset.add]);order.push(el.dataset.add);book=null;draw()})
    on('#clear',()=>{order=[];book=null;draw()})

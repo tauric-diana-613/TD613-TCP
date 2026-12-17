@@ -7,7 +7,11 @@ import {deal,verifyDeal} from '../app/engine/recon-salon-v3/bell-archive/duet.js
 import {validate,inspect,sample,score,strategy,twins,publish,blind,reveal,closure,exposures} from '../app/engine/recon-salon-v3/bell-archive/foundry.js'
 import {bench,restoreBench,originalCase,editionsCase,voyage,probe,world,makeCase} from '../app/engine/recon-salon-v3/bell-archive/voyage.js'
 import {identity,fingerprint,offer,roster,move,accept,outcome,witness,anchor} from '../app/engine/recon-salon-v3/bell-archive/table.js'
-import {tenHistoriesPreset,redactionStressTest,auditScenario,editionsToClockLadder,foundryToReleaseRows,observerToFoundryCase} from '../app/engine/recon-salon-v3/bell-archive/bridge.js'
+import {tenHistoriesPreset,chamberVIICounterpartyXRayPreset,redactionStressTest,auditScenario,auditBuilderFadtHyperdoctrine,editionsToClockLadder,foundryToReleaseRows,observerToFoundryCase,auditCitogenesisSCC,runCasePinchAudit,runCaseStage5Forecast,buildAndAuditHarborCell,runTomographyPlanes,runHushAuditSuite,runHarborApertureRouting,runDualReceiverBeaconAudit,runPlane2AlgebraSuite,runSwordShieldAdjunctionAudit,auditSutureTensionAndRelational,mintS3BariumMeals,traceBariumMealLeak,auditAntiEquivalenceAndCodeSwitch,evaluateDisagreementTensor,runPlane1AcquisitionSuite,runPlane5AndEnglertSuite,auditIngestionFrictionAndMaskFatigue} from '../app/engine/recon-salon-v3/bell-archive/bridge.js'
+import {decodeTD613Provenance,lockHumanAuthorshipAntecedent,verifyStage3RevealProof,inspectSpecimenForensics,sanitizeCanaries,comparePromptToOutput,parseUniversalSpecimenImport,parseFlexibleRecords,demoWhistleblowerCase} from '../app/engine/recon-salon-v3/bell-archive/forensics.js'
+import {aiintSourceModel,compile as compileFusion,fuse as fuseModel} from '../app/engine/recon-salon-v3/bell-archive/fusion.js'
+import {study as studyEstate} from '../app/engine/recon-salon-v3/bell-archive/archive.js'
+import {harvestSpecimens,parseHarvestArgs} from '../scripts/recon-harvest.mjs'
 import {observer} from '../app/engine/recon-salon-v3/bell-archive/inverse.js'
 import {releaseSearch} from '../app/engine/recon-salon-v3/bell-archive/arena.js'
 const answer=(set,confidence=80)=>({set,reason:'independent enumeration',confidence,method:'external'})
@@ -237,4 +241,197 @@ test('Bridge latent armaments: AACP redaction audit, Scenario cuts/Byzantine/FAD
  const fit=observer([0,1,2].map(x=>({x,prev:0,clock:0,sensor:0,y:1e-5*x})),[{x:3,prev:0,clock:0,sensor:0}],1e-8,1e-8)
  const obsCase=observerToFoundryCase(fit,[{x:3,prev:0,clock:0,sensor:0}])
  assert.ok(obsCase.worlds.length>=2&&obsCase.probes.length===1)
+})
+
+test('Safe Harbor PUA/SAC/SHI# attestation verifier separates authorized TD613 markers from hostile canaries',()=>{
+ const demo=demoWhistleblowerCase()
+ const doc0=demo.specimens[0]
+ const f=inspectSpecimenForensics(doc0.text,doc0.title)
+ assert.equal(f.provenance.status,'VERIFIED_TD613_ATTESTATION')
+ assert.equal(f.provenance.puaGlyphCount,1)
+ assert.equal(f.provenance.khonaCount,1)
+ assert.equal(f.canaries.recognizedTD613Count,1)
+ assert.equal(f.canaries.zeroWidthCount,1,'only hostile U+200B counted as hostile watermark')
+ assert.equal(f.canaries.homoglyphCount,1,'Cyrillic homoglyph caught')
+ assert.equal(f.provenance.shis[0].entrantSuffix,'00000001','demo fixture uses synthetic practice entrant suffix')
+ assert.equal(f.provenance.shis[0].isSyntheticPlaceholder,true)
+
+ // Verify arbitrary per-entrant 8-hex SHI suffixes validate generically
+ const entrantA=decodeTD613Provenance('\u{10D613} Khona\u200Clit-po TD613-Binding:#9B07D8B/SAC[X6ZNK5NO51] SHI#:TD613-SH-9B07D8B-A1B2C3D4')
+ const entrantB=decodeTD613Provenance('\u{10D613} Khona\u200Clit-po TD613-Binding:#9B07D8B/SAC[X6ZNK5NO51] SHI#:TD613-SH-9B07D8B-f0e1d2c3')
+ assert.equal(entrantA.status,'VERIFIED_TD613_ATTESTATION')
+ assert.equal(entrantA.shis[0].entrantSuffix,'A1B2C3D4')
+ assert.equal(entrantA.shis[0].isSyntheticPlaceholder,false)
+ assert.equal(entrantB.status,'VERIFIED_TD613_ATTESTATION')
+ assert.equal(entrantB.shis[0].entrantSuffix,'F0E1D2C3')
+
+ const scrubbed=sanitizeCanaries(doc0.text,{preserveTD613Envelope:true})
+ assert.equal(scrubbed.removedZeroWidth,1)
+ assert.equal(scrubbed.preservedTD613Zwnj,1)
+ assert.equal(scrubbed.normalizedHomoglyphs,1)
+ assert.ok(scrubbed.cleaned.includes('Khona\u200Clit-po'),'verified TD613 ZWNJ preserved during scrub')
+ assert.ok(!scrubbed.cleaned.includes('\u200B'),'hostile U+200B stripped')
+
+ const badBind=decodeTD613Provenance('TD613-Binding:#DEADBEE/SAC[TEST1234] SHI#:TD613-SH-DEADBEE-12345678')
+ assert.equal(badBind.status,'MISMATCH_HOLD')
+})
+
+test('Universal importer handles ChatGPT, Claude/OpenAI chat JSON, CSV, and Markdown frontmatter',()=>{
+ const gpt=parseUniversalSpecimenImport(JSON.stringify({title:'Audit Chat',mapping:{n1:{message:{author:{role:'user'},create_time:1,content:{parts:['Secret prompt x = y + y']}}},n2:{message:{author:{role:'assistant'},create_time:2,content:{parts:['Rewritten output summary']}}}}}),'conversations.json')
+ assert.equal(gpt.format,'chatgpt-transcript')
+ assert.equal(gpt.items.length,2)
+ assert.equal(gpt.items[0].scope,'PRIVATE')
+ assert.equal(gpt.items[1].scope,'WWW')
+
+ const claude=parseUniversalSpecimenImport(JSON.stringify({chat_messages:[{sender:'human',text:'Private input'},{sender:'assistant',text:'Public reply'}]}),'claude.json')
+ assert.equal(claude.format,'llm-chat-json')
+ assert.equal(claude.items.length,2)
+
+ const md=parseUniversalSpecimenImport('---\ntitle: Public Memo\nscope: WWW\n---\nBody text here.','note.md')
+ assert.equal(md.items[0].title,'Public Memo')
+ assert.equal(md.items[0].scope,'WWW')
+
+ const recs=parseFlexibleRecords('x,prev,clock,sensor,y\n1,0,1,0,2\n2,1,2,0,4')
+ assert.equal(recs.length,2)
+ assert.equal(recs[1].y,4)
+
+ const leak=comparePromptToOutput(demoWhistleblowerCase().specimens.slice(0,2),demoWhistleblowerCase().aacpDraft,demoWhistleblowerCase().specimens.slice(4))
+ assert.ok(leak.formulaMatches.length>=1)
+})
+
+test('Real Hush 5-engine suite, Harbor/Aperture routing, Planes 1-4 bridges, clean aiintSourceModel, and CLI harvester',async()=>{
+ const demo=demoWhistleblowerCase()
+ const hu=await runHushAuditSuite({sourceText:demo.specimens[0].text,candidateText:demo.aacpDraft})
+ assert.ok(hu.lockbox.lockedCount>=2)
+ assert.equal(hu.quarantine.passed,false,'catches fixed catchphrase "for reference"')
+ assert.ok(hu.vectorHighlights.genericAiBaselineDistance>=0)
+
+ const traj=[{rupture:true,beacon:true,zone:false,run:3,pi:[4,5]}]
+ const ha=runHarborApertureRouting(traj,demo.aacpDraft)
+ assert.equal(ha.apertureVersion,'v3.3-alpha')
+ assert.ok(['mirror.off','receipt.capture','provenance.seal'].includes(ha.harborFunction))
+ assert.ok(ha.ledgerRow.reuse_gain>0)
+
+ const dr=runDualReceiverBeaconAudit(traj)
+ assert.equal(dr.flags.nonEquivalenceWitness,true)
+ assert.ok(dr.probabilities.pMorpheusFirst>0.5)
+
+ const p2=await runPlane2AlgebraSuite({metricMode:'PELL_LOWER_17_38',basisKind:'PARITY_GRADED',mahlerPreset:'SALEM_R6_NEGATED'})
+ assert.equal(p2.k1.rational_projection_closure.matches_canonical_T2_identically,true)
+ assert.equal(p2.mahler.verdict,'CERTIFIED_BELOW_PHI_VIOLATION')
+ assert.equal(p2.mobius.relational_mobius_exact,'4')
+ assert.equal(p2.mobius.linear_span_mobius_exact,'0')
+
+ const adj=await runSwordShieldAdjunctionAudit('G4_X_G5_PINCH')
+ assert.deepEqual(adj.existsQ,['cA','cB'])
+ assert.deepEqual(adj.forallQ,[])
+ assert.equal(adj.fourCoordinates.boolean_compatibility.is_weakly_cartesian,true)
+ assert.equal(adj.fourCoordinates.cardinality_multiplicity.min_positive_joint_fiber,1)
+
+ const p3=await runTomographyPlanes('FOUR_WAY_SPIRAL')
+ assert.equal(p3.scored.passed_strict_mechanism_set_and_abstention,true)
+ assert.ok(p3.loschmidt.sequential_unlearning_scar_norm>0)
+
+ const cell1=await buildAndAuditHarborCell('ab12',{corruptNodes:[3]})
+ assert.equal(cell1.decoded.status,'SINGLE_ERROR_CORRECTED_NODE_IDENTIFIED')
+ assert.equal(cell1.decoded.identified_corrupted_node,3)
+ const cell2=await buildAndAuditHarborCell('ab12',{corruptNodes:[1,4]})
+ assert.equal(cell2.decoded.status,'MULTI_ERROR_DETECTED_HOLD')
+ assert.equal(cell2.decoded.recovered_secret,null)
+
+ const st5=await runCaseStage5Forecast(traj)
+ assert.ok(st5.stage5.four_non_fungible_coordinates.cryptographic_contestability>=0.9)
+
+ const admittedDocs=[]
+ for(const sp of demo.specimens)admittedDocs.push({...await admit(sp),control:sp.control})
+ const cito=await auditCitogenesisSCC(studyEstate(admittedDocs,'COMPARE',admittedDocs.length))
+ assert.ok(cito.rawCount>=4&&cito.nEff>=1)
+ const pinch=await runCasePinchAudit(admittedDocs.filter(d=>!d.control),demo.aacpDraft,admittedDocs.filter(d=>d.control))
+ assert.ok(pinch.marginalFibers.length>=2)
+
+ const fm=compileFusion(aiintSourceModel())
+ const fs=fuseModel(fm,[{id:'r0',sequence:0,key:'primary_feed',value:'1',source:'drift',parents:[]},{id:'r1',sequence:1,key:'echo_reprint',value:'1',source:'DRIFT!',parents:[]}])
+ assert.equal(fs.roots.length,1)
+ assert.ok(fs.bounds.origin[1].range[0]>0.7)
+
+ const parsedArgs=parseHarvestArgs(['--url','https://example.org/pub?utm_source=x#top','-o','out.json'])
+ const harvested=await harvestSpecimens(parsedArgs,async(u)=>{
+   assert.equal(u,'https://example.org/pub')
+   return new Response('<html><body><p>Public disclosure note with x = y + y.</p></body></html>',{headers:{'content-type':'text/html'}})
+ })
+ assert.equal(harvested.count,1)
+ assert.equal(harvested.observations[0].scope,'WWW')
+ assert.ok(harvested.observations[0].text.includes('x = y + y'))
+})
+
+test('Unified Spine Cutover: Pre-Transform Lock (EHQ-06), Suture Tension (EHQ-03), S3 Barium Meals (EHQ-05), Anti-Equivalence, Disagreement Tensor, Planes 1 & 5, and Chamber VII FADT Repair',async()=>{
+ const demo=demoWhistleblowerCase()
+
+ // 1A: Pre-Transform Human Authorship Lock + Stage-3 Reveal Proof (NFC-LF SHA-256 + SAC)
+ const lock=await lockHumanAuthorshipAntecedent({title:demo.specimens[0].title,rawText:demo.specimens[0].text})
+ const verOk=await verifyStage3RevealProof(lock.publicSeal,lock.privateRevealProof)
+ assert.equal(verOk.verified,true)
+ assert.equal(verOk.standing,'PRE_TRANSFORM_ANTECEDENT_VERIFIED_LOCAL')
+ const verBad=await verifyStage3RevealProof(lock.publicSeal,{...lock.privateRevealProof,rawText:'tampered text'})
+ assert.equal(verBad.verified,false)
+
+ // 1B: Suture Tension (chi_Phase14 - J_rel) & S3 Paraphrase-Proof Barium Meals
+ const sut=auditSutureTensionAndRelational(demo.specimens[0].text,demo.aacpDraft,[demo.specimens[4].text])
+ assert.ok(Number.isFinite(sut.sutureTension)&&sut.deltaIPromptBits>=0)
+ const meals=mintS3BariumMeals(demo.specimens[0].text,4)
+ assert.equal(meals.length,4)
+ const traced=traceBariumMealLeak(meals,'External note stated that gate assembly 4B obstructed pressure surge 9A right before stabilization.')
+ assert.equal(traced.attributedRecipient,'Recipient_Alpha')
+ assert.ok(traced.margin>0.05)
+
+ // 1C: Anti-Equivalence Constraint Algebra & Polysemous Code-Switch Braid
+ const anti=auditAntiEquivalenceAndCodeSwitch('frfr rn: delay is rupture and operahouse equals opera.')
+ assert.equal(anti.antiEquivalencePassed,false)
+ assert.equal(anti.collapsedPairs.length,2)
+ assert.ok(anti.polysemousHits.some(x=>x.token==='frfr'))
+
+ // 1D: Evaluator-Disagreement Tomography Tensor
+ const coverUp=evaluateDisagreementTensor({recordClosure:0.9,testimonyOpen:0.85,behaviorDivergence:0.8})
+ assert.equal(coverUp.classification,'COVER_UP_LEDGER')
+ assert.equal(coverUp.fiveHarmIndicators.length,5)
+ assert.equal(coverUp.sixSurvivalCapacities.length,6)
+
+ // 2A: Plane 1 Acquisition Suite (CLAIM-05 70.71x, OBJ-01 Sniper, HXC1_4 GLS) + Plane 5 & Englert/Moire
+ const p1=await runPlane1AcquisitionSuite({deEclipseMode:'CLAIM05_POSITIVE',glsRegime:'SQUARE_INVARIANT'})
+ assert.ok(p1.whitening.candidate.amplification_factor>70&&p1.whitening.candidate.amplification_factor<72)
+ assert.equal(p1.obj01.global_vs_copt_divergence,true)
+ assert.equal(p1.gls.regime_class,'CRITICALLY_DETERMINED_SQUARE_INVARIANT')
+
+ const p5=await runPlane5AndEnglertSuite({visibilityV:0.68,distinguishabilityD:0.62})
+ assert.equal(p5.ingress.designs.find(d=>d.design_id==='CONSTANT_SHAPE_PADDED_BATCHED').cumulative_T_round_mi_bits,0)
+ assert.equal(p5.p044.kernel_invariant,true)
+ assert.equal(p5.englert.withinWaveParticleBound,true)
+ assert.ok(p5.moire.jump_count>=1)
+
+ // 2C: Chamber VII Counterparty Prior-B & Sigma-hat X-Ray + Live FADT Hyperdoctrine Quantales & Harm
+ const ch7=chamberVIICounterpartyXRayPreset()
+ const fadtBool=auditBuilderFadtHyperdoctrine(ch7,0,{quantale:'BOOLEAN',wPlus:1,wMinus:2})
+ const fadtCnt=auditBuilderFadtHyperdoctrine(ch7,0,{quantale:'COUNTING',wPlus:1,wMinus:2})
+ const fadtTrop=auditBuilderFadtHyperdoctrine(ch7,0,{quantale:'TROPICAL',wPlus:1,wMinus:2})
+ assert.ok(fadtBool.collidingBuckets>=1&&fadtBool.worstBucket.irreducibleFloorGamma>=1)
+ assert.ok(Array.isArray(fadtBool.worstBucket.reconnaissanceHullU)&&fadtBool.worstBucket.reconnaissanceHullU.length>=2)
+ assert.ok(Array.isArray(fadtBool.worstBucket.soundInteriorI))
+ assert.equal(fadtBool.recovery.status,'RESTORING_COORDINATE_EXTENSION_FOUND')
+ assert.deepEqual(fadtBool.recovery.best_extension,['prior_tilt'])
+ assert.equal(fadtCnt.quantale.mode,'COUNTING')
+ assert.equal(fadtTrop.quantale.mode,'TROPICAL')
+ assert.ok(fadtBool.consequenceHarm.worstFiberHarm>0)
+
+ // Final V1-V4 deltas: S4 Ingestion Friction + Mask Fatigue, Plane 3 STAPLE/TEAR, Smyth/Dobrowolski/Landau
+ const fric=await auditIngestionFrictionAndMaskFatigue(demo.specimens,demo.specimens[0])
+ assert.ok(fric.friction&&fric.maskFatigue.specimenCount>=2)
+ assert.ok(typeof fric.friction.ingestionFriction==='number'&&fric.friction.ingestionFriction>0)
+ assert.equal(fric.friction.khonaLitPo?.status,'intact')
+ const p3Spiral=await runTomographyPlanes('FOUR_WAY_SPIRAL')
+ assert.ok(p3Spiral.repairability.some(r=>r.class==='STAPLE')&&p3Spiral.repairability.some(r=>r.class==='TEAR'))
+ const p2Plastic=await runPlane2AlgebraSuite({mahlerPreset:'PLASTIC_CUBIC'})
+ assert.equal(p2Plastic.reciprocitySplit.regime,'SMYTH_NON_RECIPROCAL_LANE')
+ assert.equal(p2Plastic.reciprocitySplit.landauSumSqExact,'3')
+ const p2Salem=await runPlane2AlgebraSuite({mahlerPreset:'SALEM_R6_PLUS'})
+ assert.equal(p2Salem.reciprocitySplit.regime,'DOBROWOLSKI_RECIPROCAL_LANE')
 })

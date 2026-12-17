@@ -9,7 +9,8 @@ const imports={}
 function gather(file) {
   const clean=norm(file)
   const id='bell-archive/'+clean
-  if(imports[id])return id
+  if(Object.hasOwn(imports,id))return id
+  imports[id]=''
   const code=read(clean).replace(/from\s*['"](\.[^'"]+\.js)['"]/g,(_,rel)=>"from '"+gather(posix.join(posix.dirname(clean),rel))+"'")
   imports[id]=data('text/javascript',code)
   return id
