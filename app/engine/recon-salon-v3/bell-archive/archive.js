@@ -34,15 +34,25 @@ export function roots(texts) {
   return {edges,labels,clusters:unique(labels).length}
 }
 
-export function sourceURL(s) {
+export function locatorPlan(s,strip=true){
+  check(typeof s==='string'&&s.length<=8192&&/^https:\/\/[^/?#]+/i.test(s)&&!/[\\\s\u0000-\u001f\u007f]/.test(s)&&!/%(?![\da-f]{2})/i.test(s),'Invalid public locator')
   const u=new URL(s)
-  check(u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&!/^(localhost$|.*\.(?:local|localhost|internal)$|\[|[\d.]+$)/i.test(u.hostname)&&u.hostname.includes('.'),'Select one public HTTPS document')
-  u.hash=''
-  for(const k of [...u.searchParams.keys()]) if(/^(utm_|mc_|fbclid$|gclid$|msclkid$|dclid$|igshid$|_ga$)/i.test(k))u.searchParams.delete(k)
-  return u.href
+  check(!u.username&&!u.password&&!u.port&&!/^(localhost$|.*\.(?:local|localhost|internal|home|lan|onion|arpa)$|\[|[\d.]+$)/i.test(u.hostname.replace(/\.$/,''))&&u.hostname.includes('.')&&!u.hostname.endsWith('.'),'Select one public HTTPS document')
+  const [base]=s.split('#'),idx=base.indexOf('?'),removed=[]
+  const keep=idx<0?[]:base.slice(idx+1).split('&').filter((arg,i)=>{
+    const k=decodeURIComponent(arg.split('=')[0])
+    check(!/^(?:access_token|api[_-]?key|token|password|authorization|x-amz-credential)$/i.test(k),'Use a credential-free public locator')
+    if(strip&&/^(utm_|mc_|fbclid$|gclid$|msclkid$|dclid$|igshid$|_ga$)/i.test(k)){removed.push(i);return false}
+    return true
+  })
+  const transformedLocator=idx<0?base:base.slice(0,idx)+(keep.length?'?'+keep.join('&'):'')
+  const retrievalLocator=new URL(transformedLocator).href
+  return {submittedLocator:s,transformedLocator,removed,strip,retrievalLocator,normalized:retrievalLocator!==transformedLocator}
 }
-export async function acquirePublic(url,request=fetch) {
-  const uri=sourceURL(url)
+export const sourceURL=s=>locatorPlan(s).retrievalLocator
+export async function acquirePublic(url,request=fetch,authorization=null) {
+  const plan=locatorPlan(url,authorization?.strip??true),uri=plan.retrievalLocator
+  check(authorization?authorization.locator===uri&&authorization.public===true:request!==fetch,'Authorize this exact public GET first')
   const r=await request(uri,{credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',cache:'no-store',mode:'cors',signal:AbortSignal.timeout(10000)})
   check(r.ok&&/^(text\/(plain|html|markdown)|application\/json)\b/i.test(r.headers.get('content-type')||''),'Need a CORS-readable text edition')
   const reader=r.body.getReader(),decoder=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true})
@@ -57,16 +67,18 @@ export async function acquirePublic(url,request=fetch) {
     }
     text+=decoder.decode()
   } finally {await reader.cancel()}
-  return {text,submittedLocator:url,retrievalLocator:uri,url:uri,artifactDigest:await sha256Hex(text),byteCount:size,route:'operator GET',retrieved:new Date().toISOString()}
+  check(!r.redirected&&(!r.url||r.url===uri),'Unexpected response locator')
+  return {text,...plan,authorizedLocator:uri,requestedLocator:uri,responseLocator:r.url||null,url:uri,artifactDigest:await sha256Hex(text),byteCount:size,route:'operator GET',retrieved:new Date().toISOString()}
 }
-export async function admit({title,text,scope='PRIVATE',url='',submittedLocator=url,retrievalLocator,artifactDigest,route='local admission',retrieved=null,when,genre='',notes='',claim=null,change=''}){
+export async function admit({title,text,scope='PRIVATE',url='',submittedLocator=url,retrievalLocator,strip=true,transformedLocator,authorizedLocator=null,requestedLocator=null,responseLocator=null,artifactDigest,route='local admission',retrieved=null,when,genre='',notes='',claim=null,change=''}){
   check(['PRIVATE','WWW'].includes(scope)&&typeof text==='string'&&text.trim()&&text.length<=64000&&title.trim(),'Supply a title and up to 64k characters')
   check(Array.isArray(when)&&when.length===2&&when.every(Number.isFinite)&&when[0]<=when[1],'Give an ordered edition interval')
   const digest=await sha256Hex(text), isWeb=scope==='WWW'
-  const locator=isWeb?sourceURL(submittedLocator):''
-  if(isWeb)check(typeof submittedLocator==='string'&&sourceURL(url)===locator&&(!retrievalLocator||retrievalLocator===locator),'Locator mismatch')
+  const plan=isWeb?locatorPlan(submittedLocator,strip):{}, locator=plan.retrievalLocator||''
+  if(isWeb)check(typeof submittedLocator==='string'&&typeof strip==='boolean'&&locatorPlan(url,strip).retrievalLocator===locator&&(transformedLocator===undefined||transformedLocator===plan.transformedLocator)&&[authorizedLocator,requestedLocator,responseLocator].every(x=>x===null||x===locator)&&(!requestedLocator||authorizedLocator===locator)&&(!responseLocator||requestedLocator===locator)&&(!retrievalLocator||retrievalLocator===locator),'Locator mismatch')
+  check(route!=='operator GET'||(isWeb&&requestedLocator===locator&&authorizedLocator===locator&&typeof retrieved==='string'&&Number.isFinite(Date.parse(retrieved))&&artifactDigest===digest),'Incomplete retrieval proof')
   check(artifactDigest===undefined||artifactDigest===digest,'Artifact bytes changed')
-  return {title,text,scope,url:locator,submittedLocator:isWeb?submittedLocator:'',retrievalLocator:locator,
+  return {title,text,scope,...plan,authorizedLocator:isWeb?authorizedLocator:null,requestedLocator:isWeb?requestedLocator:null,responseLocator:isWeb?responseLocator:null,url:locator,submittedLocator:isWeb?submittedLocator:'',retrievalLocator:locator,
     artifactDigest:digest,route,retrieved,when,genre,notes,claim,change,digest,observed:new Date().toISOString()}
 }
 
@@ -127,7 +139,7 @@ export function trajectory(rows) {
     check((r.variance==null||Number.isFinite(r.variance)&&r.variance>=0)&&(r.influence==null||Number.isFinite(r.influence)&&r.influence>=0&&r.influence<=1)&&(r.window==null||Number.isFinite(r.window)&&r.window>=0),'Invalid measurement')
     const rupture=r.closure===1?false:!r.op||r.op[1]===null||r.closure==null||r.op[1]>r.observation[0]?null:true
     const pi=delta(r.inst,r.op?.[1]!=null?r.op:null),faithGap=delta(r.faithful,r.op?.[1]!=null?r.op:null)
-    // Paper II §3.3 uses two independently admitted clocks. No implicit anchor substitution.
+    // Paper II `3.3 uses two independently admitted clocks. No implicit anchor substitution.
     const nlf=delta(r.ire,r.pds?.[1]!=null?r.pds:null)
     const opposite=pi&&nlf?((pi[1]!=null&&pi[1]<0&&nlf[0]>0)||(nlf[1]!=null&&nlf[1]<0&&pi[0]>0)):null
     const zone=rupture===false||r.closure>=.75||(r.variance!=null&&r.variance<=.05)||pi?.[1]!=null&&pi[1]<=6?false:rupture&&pi&&pi[0]>6&&Number.isFinite(r.variance)?true:null

@@ -6,13 +6,13 @@ const fs=require('node:fs'),assert=require('node:assert/strict')
   const browser=await chromium.launch(sp?{executablePath:await sp.executablePath(),args:sp.args.filter(a=>a!=='--single-process')}: {})
   const result=[],errors=[],requests=[]
   const url=process.argv[2]
-  const nav=async(p,id)=>p.click('[data-page="'+id+'"]')
+  const nav=async(p,id)=>{await p.click('#instruments summary');await p.click('[data-page="'+id+'"]')}
   async function tab(width){
     const p=await browser.newPage({viewport:{width,height:880},reducedMotion:'reduce'})
     p.setDefaultTimeout(6500)
     p.on('pageerror',e=>errors.push(e.message))
     p.on('request',r=>{if(/^https?:/.test(r.url())&&!r.url().startsWith('http://127.0.0.1:'))requests.push(r.url())})
-    await p.goto(url);await p.waitForSelector('#map');return p
+    await p.goto(url);await nav(p,'play');await p.waitForSelector('#map');return p
   }
   async function download(p,selector){
     const dl=p.waitForEvent('download');await p.click(selector);return (await dl).path()

@@ -1,3 +1,5 @@
+import {readJSON} from '../../../engine/recon-salon-v3/bell-archive/contract.js'
+import {expedition} from './expedition.js'
 import {resilience} from '../../../engine/recon-salon-v3/bell-archive/resilience.js'
 import {deal,support,grade,jointCase} from '../../../engine/recon-salon-v3/bell-archive/duet.js'
 import {fromSurvey,compile,design,fuse,tideModel} from '../../../engine/recon-salon-v3/bell-archive/fusion.js'
@@ -7,7 +9,7 @@ import {releaseSearch,challengeRows} from '../../../engine/recon-salon-v3/bell-a
 import {plateMarkup,strings} from './strings.js'
 import {recoverSurvey,survey,custom,stock,replay,policy,toBench,range,bit,ablate,check} from '../../../engine/recon-salon-v3/bell-archive/field.js'
 import {inspectPlate,resolveBursts,plate,chime,wav,readPlate,readChime,relativePlate,relativeChime} from '../../../engine/recon-salon-v3/bell-archive/tide.js'
-import {admit,acquirePublic,roots,study,trajectory,bridge} from '../../../engine/recon-salon-v3/bell-archive/archive.js'
+import {admit,acquirePublic,locatorPlan,roots,study,trajectory,bridge} from '../../../engine/recon-salon-v3/bell-archive/archive.js'
 import {obstruction,observer,frontier} from '../../../engine/recon-salon-v3/bell-archive/inverse.js'
 import {keyring,createSeat,modes,authentic} from '../../../engine/recon-salon-v3/bell-archive/exchange.js'
 import {importAndQualifyReconIRBundle,sha256Hex} from '../../../engine/recon-salon-v3/recon-ir.js'
@@ -27,7 +29,7 @@ const save=(name,data)=>{
 }
 const notice=s=>$('#notice').textContent=s
 const random=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n
-let page='play',rest=matchMedia('(prefers-reduced-motion: reduce)').matches,instrument=null,mediaURL,engraved=false
+let page='campaign',rest=matchMedia('(prefers-reduced-motion: reduce)').matches,instrument=null,mediaURL,engraved=false
 const main=$('#main')
 function motion(){
   instrument?.motion(rest)
@@ -41,16 +43,18 @@ function motion(){
 document.addEventListener('visibilitychange',()=>{if(document.hidden)$('audio')?.pause();motion()})
 $('#rest').onclick=()=>{rest=!rest;motion()}
 function openPage(p){
-  page=p;notice('');draw();main.focus({preventScroll:true});scrollTo(0,0)
+  page=p;$('#instruments').open=false;notice('');draw();main.focus({preventScroll:true});scrollTo(0,0)
 }
 function draw(focus=''){
   instrument?.close();instrument=null
   if(mediaURL)URL.revokeObjectURL(mediaURL)
   $$('[data-page]').forEach(b=>{if(b.dataset.page===page)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})
-  ;({play,bench,fusion,archive,clock,inverse,shield,duet})[page]()
+  if(Object.hasOwn(trip,page))instrument=trip[page]()
+  else ({play,bench,fusion,archive,clock,inverse,shield,duet})[page]()
   motion()
   if(focus)$(focus)?.focus({preventScroll:true})
 }
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#instruments').open=false})
 $$('[data-page]').forEach(b=>b.onclick=()=>openPage(b.dataset.page))
 window.addEventListener('unhandledrejection',e=>{notice(e.reason.message);e.preventDefault()})
 window.addEventListener('error',e=>notice(e.message))
@@ -296,6 +300,7 @@ function archive(){
   <label>Observed through entry ${prefix} / ${docs.length}<input id="prefix" type="range" min="0" max="${docs.length}" value="${prefix}"></label>
   ${table(['ID','Artifact','Edition interval','Digest'],g.docs.map((e,i)=>[i,e.title,e.when.join('–'),e.digest.slice(0,10)]))}
   ${d?`<h2>${h(d.title)}</h2>
+  ${g.docs.length>1?'<button id="newRoute">Simulate rival histories → Solo</button>':''}
   ${scope==='WWW'?'<button id="rescan">Prepare rescan</button>':''}
   <p>${n.count} structural features. ${n.continuity?'Previous edition '+n.continuity.earlier+' · '+n.continuity.retained+' / '+n.continuity.total+' retained · '+(n.continuity.changed?'text changed':'same text'):'First strictly dated edition in this series.'}</p>
   ${table(['Possible sources','Edit score','Gains','Losses'],n.paths.map(p=>[p.from.join(' + ')||'independent',p.cost,p.gainCount,p.lossCount]))}
@@ -327,15 +332,21 @@ function archive(){
   $('#prefix').oninput=e=>{prefix=+e.target.value;steps=[];draw('#prefix')}
   $$('[data-probe]').forEach(el=>el.onclick=()=>{const key=el.dataset.probe;steps.push({key,value:+$('#v'+key).value});draw('#undo')})
   on('#undo',()=>{steps.pop();draw('#undo')})
+  on('#newRoute',()=>trip.fromTexts(g.docs.map(d=>d.text)))
   on('#rescan',()=>{const f=$('#entry').elements;f.title.value=d.title;f.url.value=d.submittedLocator||d.url;f.genre.value=d.genre;f.url.focus()})
   if($('#entry'))$('#entry').onsubmit=async e=>{
     e.preventDefault()
     const values=Object.fromEntries(new FormData(e.target)),collection=scope
-    const input=e.submitter.value==='fetch'?await acquirePublic(values.url):{}
+    let input={}
+    if(e.submitter.value==='fetch'){
+      const plan=locatorPlan(values.url)
+      if(!confirm('I have authority for this public, credential-free document and its access terms permit retrieval. Remove the fragment and listed tracking fields. Signed links may break. Only the following URL will be requested.\n\n'+plan.retrievalLocator+'\n\nRemoved query positions (zero based) '+plan.removed.join(', ')+' · browser normalization '+plan.normalized))return
+      input=await acquirePublic(values.url,fetch,{locator:plan.retrievalLocator,public:true})
+    }
     const item=await admit({...values,...input,scope:collection,when:[+values.start,+values.end]})
     signer??=await keyring()
     item.control=values.role!=='Edition'
-    item.claim=await signer.sign({submittedLocator:item.submittedLocator,retrievalLocator:item.retrievalLocator,artifactDigest:item.artifactDigest,retrieved:item.retrieved,route:item.route,control:item.control,title:item.title,digest:item.digest,when:item.when,notes:item.notes,change:item.change,scope:item.scope,url:item.url})
+    item.claim=await signer.sign({transformedLocator:item.transformedLocator??null,requestedLocator:item.requestedLocator,authorizedLocator:item.authorizedLocator,responseLocator:item.responseLocator,submittedLocator:item.submittedLocator,retrievalLocator:item.retrievalLocator,artifactDigest:item.artifactDigest,retrieved:item.retrieved,route:item.route,control:item.control,title:item.title,digest:item.digest,when:item.when,notes:item.notes,change:item.change,scope:item.scope,url:item.url})
     check(docs.length<32,'Study limit reached')
     docs.push(item);prefix=docs.length;steps=[];draw();notice('Edition registered locally')
   }
@@ -343,7 +354,7 @@ function archive(){
   on('#preserve',()=>save('Recon_Salon_Custody_Request',{status:'proposal only',authority:'none transferred',digests:g.docs.map(e=>e.digest)}))
   $('#restore').onchange=async e=>{
     const file=e.target.files[0];check(file&&file.size<=3500000,'Select a collection under 3.5 MB')
-    const incoming=JSON.parse(await file.text())
+    const incoming=readJSON(await file.text(),3500000)
     check(['bell-archive.estate/1','astra.estate/1'].includes(incoming.schema)&&Array.isArray(incoming.observations)&&docs.length+incoming.observations.length<=32,'Up to 32 items')
     const loaded=[]
     for(const raw of incoming.observations){
@@ -353,6 +364,7 @@ function archive(){
       if(item.claim){
         const body=await authentic(item.claim,item.claim.pub)
         const fields=['control','title','digest','when','notes','change','scope','url']
+        if('transformedLocator' in body){check((item.transformedLocator??null)===body.transformedLocator,'Source mismatch');fields.push('requestedLocator','authorizedLocator','responseLocator')}
         if('artifactDigest' in body)fields.push('artifactDigest','submittedLocator','retrievalLocator','retrieved','route')
         else item.locatorStanding='Legacy locator and retrieval fields lack signed provenance'
         check(fields.every(k=>JSON.stringify(body[k])===JSON.stringify(item[k])),'Claim mismatch')
@@ -580,7 +592,7 @@ function duet(){
   })
   $('#receive').onchange=async e=>{
     const file=e.target.files[0];check(file&&file.size<100000,'Use a small exchange file')
-    const packet=JSON.parse(await file.text())
+    const packet=readJSON(await file.text())
     if(!seat&&packet.body?.mode===modes[3]&&packet.body.publication){
       await authentic(packet,packet.pub);support(packet.body.publication);responding=packet;draw();notice('Create your own challenge to accept.');return
     }
@@ -691,7 +703,7 @@ function fusion(){
   on('#journal',()=>save('Recon_Salon_Fusion',{name,spec,entries:entries.slice(0,at),bounds:s.bounds,plan}))
   $('#readJournal').onchange=async e=>{
     const f=e.target.files[0];check(f&&f.size<4000000,'Study exceeds 4 MB')
-    const {name,spec,entries}=JSON.parse(await f.text());loadStudy({name,spec,entries})
+    const {name,spec,entries}=readJSON(await f.text(),4000000);loadStudy({name,spec,entries})
   }
   on('#clean',()=>loadStudy(demoStudy()))
   on('#copies',()=>loadStudy({...demoStudy(),entries:['ledger','reprint'].map((key,sequence)=>({id:'r'+sequence,sequence,key,value:'1',source:sequence?'BLUE quay north.':'Blue quay NORTH!',parents:[]}))}))
@@ -722,4 +734,5 @@ async function readLocal(file,key,continuous){
   }
   throw Error('No audio payload')
 }
+const trip=expedition({$,$$,main,h,options,table,dump,more,save,on,draw,openPage,notice,random})
 draw()

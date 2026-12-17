@@ -1,3 +1,4 @@
+import {exact,hex,bind} from './contract.js'
 import {support,verifyDeal} from './duet.js'
 import {check} from './field.js'
 import {sha256Hex,generateCommitmentSaltHex,canonicalizeLabJson} from '../../reconstruction-lab/types-and-custody.js'
@@ -16,7 +17,7 @@ export async function keyring() {
   return {pub,sign}
 }
 export async function authentic(packet,anchor) {
-  check(packet&&anchor&&canonicalizeLabJson(packet.pub)===canonicalizeLabJson(anchor),'Unexpected signing key')
+  check(exact(packet,'body signature pub')&&Array.isArray(packet.signature)&&packet.signature.length===64&&packet.signature.every(x=>Number.isInteger(x)&&x>=0&&x<=255)&&anchor&&canonicalizeLabJson(packet.pub)===canonicalizeLabJson(anchor),'Unexpected signing key')
   const key=await crypto.subtle.importKey('jwk',anchor,params,false,['verify'])
   const ok=await crypto.subtle.verify(algorithm,key,new Uint8Array(packet.signature),encoder.encode(canonicalizeLabJson(packet.body)))
   check(ok,'Altered signature')
@@ -25,7 +26,7 @@ export async function authentic(packet,anchor) {
 export async function createSeat(invite=null,mode=modes[0],puzzle='',book=null) {
   const keys=await keyring(),seat=invite?'B':'A',peer=invite?'A':'B'
   const intro=invite?await authentic(invite,invite.pub):{type:'invite',id:generateCommitmentSaltHex(),mode,puzzle,...(book?{publication:book.publication}:{})}
-  check(intro.type==='invite'&&modes.includes(intro.mode)&&typeof intro.puzzle==='string'&&intro.puzzle.length<=6000,'Invalid invitation')
+  check(hex(intro.id)&&intro.type==='invite'&&modes.includes(intro.mode)&&typeof intro.puzzle==='string'&&intro.puzzle.length<=6000,'Invalid invitation')
   const typed=!!intro.publication,reciprocal=intro.mode===modes[3]
   if(typed){
     check(intro.mode!==modes[0],'Incompatible game')
@@ -68,7 +69,7 @@ export async function createSeat(invite=null,mode=modes[0],puzzle='',book=null) 
           data={...data,opening:seat==='A'||reciprocal?book.opening:null}
         }
         secret={...header,answer:structuredClone(data),salt:generateCommitmentSaltHex()}
-        commit=await keys.sign({...header,type,digest:await sha256Hex(secret)})
+        commit=await keys.sign({...header,type,digest:await bind('lock',roster,secret)})
         return commit
       }
       if(type==='open'){
@@ -86,15 +87,18 @@ export async function createSeat(invite=null,mode=modes[0],puzzle='',book=null) 
       const b=await authentic(data,remote)
       check(b.roster===roster&&b.seat===peer,'Different session')
       if(b.type==='lock'){
-        check(!theirs&&/^[a-f0-9]{64}$/.test(b.digest),'Stale lock')
+        check(!theirs&&exact(b,'type roster seat digest')&&hex(b.digest),'Stale lock')
         theirs=data
       } else if(b.type==='open'){
-        check(commit&&theirs&&!other&&b.locks[seat]===commit.body.digest&&b.locks[peer]===theirs.body.digest&&b.secret.seat===peer&&b.secret.roster===roster&&await sha256Hex(b.secret)===theirs.body.digest,'Opening mismatch')
+        check(commit&&theirs&&!other&&b.locks[seat]===commit.body.digest&&b.locks[peer]===theirs.body.digest&&exact(b,'type roster seat locks secret')&&exact(b.locks,'A B')&&exact(b.secret,'roster seat answer salt')&&hex(b.secret.salt)&&b.secret.seat===peer&&b.secret.roster===roster&&await bind('lock',roster,b.secret)===theirs.body.digest,'Opening mismatch')
+        const a=b.secret.answer
+        check(a&&typeof a.guess==='string'&&a.guess.trim()&&a.guess.length<=4000&&typeof a.share==='string'&&a.share.length<=4000&&Object.keys(a).every(k=>['guess','share','finding','participation',...(typed?['opening']:[])].includes(k)),'Invalid answer envelope')
         if(intro.mode===modes[0])check(/^[01]$/.test(b.secret.answer.share),'Invalid share')
         if(typed){
           const answer=b.secret.answer
           check(Array.isArray(answer.finding)&&answer.finding.every(Number.isInteger)&&new Set(answer.finding).size===answer.finding.length,'Invalid peer finding')
           if(peer==='A'||reciprocal)await verifyDeal(peer==='A'?intro.publication:reply,answer.opening)
+          else check(answer.opening===null,'Unexpected opening')
         }
         other=data
       } else {

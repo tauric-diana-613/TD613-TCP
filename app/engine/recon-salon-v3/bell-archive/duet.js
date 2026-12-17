@@ -1,5 +1,5 @@
 import {survey,replay,bit,unique,check} from './field.js'
-import {sha256Hex,generateCommitmentSaltHex} from '../../reconstruction-lab/types-and-custody.js'
+import {token,hex,bind,exact} from './contract.js'
 
 // The commitment preimage remains in its author's tab until the opening.
 // A public case can be replayed and solved without the preimage.
@@ -12,22 +12,23 @@ export async function deal(kind,variant,keys,world) {
     return {key,value:o.values[world]}
   })
   replay(q,events)
-  const context={kind,variant,events}
-  const opening={world,salt:generateCommitmentSaltHex()}
-  return {publication:{...context,commitment:await sha256Hex({context,opening})},opening}
+  const context={kind,variant,events,session:token()}
+  const opening={world,salt:token()}
+  return {publication:{...context,commitment:await bind('case',context.session,{...opening,context})},opening}
 }
 export function support(publication,secretOnly=false) {
   const {kind,variant,events,commitment}=publication
   const q=survey(kind,variant)
   check(!secretOnly||kind==='veil','Expected a veil')
-  check(Object.keys(publication).length===4&&/^[a-f0-9]{64}$/.test(commitment)&&Array.isArray(events)&&events.length>0&&events.every(e=>Object.keys(e).length===2&&q.ops.some(o=>o.key===e.key&&!o.suspect)),'Invalid public case')
+  check(exact(publication,'kind variant events session commitment')&&hex(publication.session)&&hex(commitment)&&Number.isSafeInteger(variant)&&Array.isArray(events)&&events.length>0&&events.every(e=>exact(e,'key value')&&Number.isSafeInteger(e.value)&&q.ops.some(o=>o.key===e.key&&!o.suspect)),'Invalid public case')
   const {ids}=replay(q,events)
   check(ids.length,'Impossible publication')
   return secretOnly?unique(ids.map(i=>bit(i,0))).sort():ids
 }
 export async function verifyDeal(publication,opening){
   const {kind,variant,events,commitment}=publication
-  check(support(publication).includes(opening.world)&&await sha256Hex({context:{kind,variant,events},opening})===commitment,'Opening conflicts with case')
+  const {session}=publication
+  check(exact(opening,'world salt')&&Number.isSafeInteger(opening.world)&&support(publication).includes(opening.world)&&await bind('case',session,{...opening,context:{kind,variant,events,session}})===commitment,'Opening conflicts with case')
   return true
 }
 // Grade the entire epistemic claim. Never reward guessing the latent key.
