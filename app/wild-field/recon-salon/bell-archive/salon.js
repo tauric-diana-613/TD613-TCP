@@ -1074,6 +1074,34 @@ function renderFieldGlossary(){
   </details>`
 }
 
+function renderPlainEnglishReadout(rc,topBase,pa,rb){
+  const v=rc.reconstructionVerdict||''
+  const lead=v==='AI_REWRITTEN_HUMAN_INPUT_DETECTED'
+    ?`This text looks like an <b>AI-rewritten version of a human draft</b> under the <b>${h(rc.targetProfile.label.split('(')[0].trim())}</b> profile.`
+    :v==='DIRECT_HUMAN_ORIGIN_LINKED'
+      ?'This text reads like <b>direct, unmediated human writing</b> that matches a known baseline in your Locker.'
+      :v==='UNMEDIATED_HUMAN_SIGNAL_DETECTED'
+        ?'This text reads like <b>direct human writing</b> (no strong AI rewrite polish detected).'
+        :v==='RESIDUAL_HUMAN_STRUCTURE_DETECTED'
+          ?'<b>Residual human structure</b> survived inside this text even without obvious AI summary phrasing.'
+          :'<b>Insufficient distinctive human signal</b> yet—paste a longer passage or add comparison drafts in the left Locker.'
+  const linkSentence=topBase
+    ?`Even after wording changes, it links most closely to <b>${h(topBase.title)}</b> (overall link <code>${topBase.linkScore}</code> · structural rhythm match <code>${topBase.sightCosine}</code> · causal structure kept <code>${Math.round(topBase.jRel*100)}%</code>${topBase.sharedFormulaCount?` · <b>${topBase.sharedFormulaCount}</b> variable-renamed formula match`:''}).`
+    :'Add one or more suspected original drafts to the left Locker to test whether this text traces back to a specific source.'
+  const infCount=rc.psiCounts?.INFERENTIALLY_RECOVERED??0
+  const ambCount=rc.psiCounts?.SET_VALUED_AMBIGUOUS??0
+  const psiSentence=`Without peeking at any suspect list, the open reconstructor deduced <b>${infCount}</b> hidden relation${infCount===1?'':'s'}${ambCount?` and flagged <b>${ambCount}</b> genuinely ambiguous slot${ambCount===1?'':'s'} honestly`:''} (surface echoes earn 0 credit).`
+  const safetyNote=pa?.pinchCollapse
+    ?' <b class="warn">Privacy warning:</b> multiple clues intersect here to single out one source (Pinch Collapse).'
+    :rb?.rupturePresent
+      ?` Timing note: the open disclosure window is active (recommended protective posture: <code>${h(rb.harborFunction)}</code>).`
+      :''
+  return `<div class="audit-card" id="plainReadout" style="border-left-color:var(--gold);margin-top:0">
+    <strong>In Plain English (What These Scores Mean)</strong>
+    <p style="font-size:14px;margin:2px 0">${lead} ${linkSentence} ${psiSentence}${safetyNote}</p>
+  </div>`
+}
+
 function renderSightSettingReconLens(){
   const nonCtrl=docs.filter(d=>!d.control)
   const ctrls=docs.filter(d=>d.control)
@@ -1123,35 +1151,36 @@ function renderSightSettingReconLens(){
     </div>
 
     ${docs.length===0&&!activeTarget?`<div class="audit-card" id="startHereCard">
-      <strong>New Here? Start in 30 Seconds (Plain-English Guide)</strong>
-      <p style="font-size:14px">This laboratory helps you check whether a public post or AI-rewritten message came from a real human draft, trace where a leak traveled, and verify whether an investigative tool is actually reliable—all privately inside your browser with zero external tracking.</p>
-      <ol style="font-size:13px;color:var(--muted);margin:4px 0">
-        <li><b>Load texts on the left:</b> Click the gold <b>Load Whistleblower + LLM Leak Case</b> button (or drop your own <code>.txt</code> / <code>.md</code> / chat files).</li>
-        <li><b>Read the 24-feature fingerprint &amp; open reconstruction below:</b> See what structure survived AI rewriting without guessing from a suspect list.</li>
-        <li><b>Choose your track:</b> <b>Philology &amp; Text researchers</b> start on <code>1A</code> (Sight-Setting &amp; Ψ(X)) → <code>1B</code> (Lineage, Viterbi Collation &amp; Decoys) → <code>3A</code> (Blind Text Duel). <b>Cyber, Safety &amp; Math specialists</b> pair <code>1C–1D</code> (Rupture Timing, <code>U₃,₆</code> Shares, Pinch &amp; Counter-Recon) with <code>2A–2C</code> (Tomography, Geometry/ACH, FADT &amp; Exact Algebra) and <code>4C</code> (Frozen Audits).</li>
-      </ol>
+      <strong>New Here? Pick a 60-Second Guided Entry (No Jargon Required)</strong>
+      <p style="font-size:14px">Recon Salon tests whether a public post or AI-rewritten summary can be traced back to a human draft, checks how leaks travel, and audits whether forensic tools are actually trustworthy—all privately in your browser with zero tracking.</p>
+      <div class="row" style="gap:8px;margin:4px 0">
+        <button id="tourJournalist" class="primary mini-btn">Journalists &amp; Whistleblowers: Test an AI-Rewritten Leak →</button>
+        <button id="tourPhilologist" class="mini-btn">Philologists: Explore Lineage &amp; Decoy Briefings (1B) →</button>
+        <button id="tourSpecialist" class="mini-btn">Cyber / Safety / Math: Geometry, ACH &amp; Traps (2B) →</button>
+      </div>
+      <p style="font-size:13px;margin:2px 0">Or drop your own <code>.txt</code> / <code>.md</code> / <code>.csv</code> / ChatGPT or Claude <code>.json</code> files into the left Locker, paste any text in Step 2 below, and open the plain-language glossary whenever a specialist term catches your eye.</p>
       ${renderFieldGlossary()}
     </div>`:renderFieldGlossary()}
 
     <div class="audit-card">
       <div class="row between">
-        <strong>1. Select Targeting &amp; AI-Interop Parameters</strong>
+        <strong>1. Choose the AI Model &amp; Analysis Settings (or keep defaults)</strong>
         <span class="risk-pill low">${h(selProbe.requiresNetwork?'DIRECT API / LOCALHOST':'ZERO-TELEMETRY LOCAL')}</span>
       </div>
       <datalist id="td613TargetModels">${targetPresetList.map(m=>`<option value="${h(m)}"></option>`).join('')}</datalist>
       <datalist id="td613ProbeModels">${allCatalogModels.map(m=>`<option value="${h(m)}"></option>`).join('')}</datalist>
       <div class="param-grid">
-        <label>Target Source LLM (or Direct Human)
+        <label>Which AI probably rewrote this text? (or Direct Human)
           <select id="reconTargetLlm">${options(targetOpts,targetLlmId)}</select>
           <input id="reconTargetExact" type="text" list="td613TargetModels" value="${h(targetModelExact)}" placeholder="Exact model ID (gpt-6.3-astra, claude-opus-5.5, gemini-4-neon, grok-4.7...)">
         </label>
-        <label>Recon Engine / Probe LLM
+        <label>How should Recon Salon analyze it?
           <select id="reconProbeLlm">${options(probeOpts,probeLlmMode)}</select>
           <small style="text-transform:none;letter-spacing:0;color:var(--muted)">${h(selProbe.description)}</small>
         </label>
-        <label>Sight Perturbation Operator T (Δφ_T)
+        <label>Sensitivity Test — Perturbation Operator T (Δφ_T)
           <select id="reconSightOp">${options(opOpts,sightOpId)}</select>
-          <small style="text-transform:none;letter-spacing:0;color:var(--muted)">Tests 24D sight sensitivity, source residue &amp; multi-axis utility live.</small>
+          <small style="text-transform:none;letter-spacing:0;color:var(--muted)">Tests how much the 24-feature fingerprint shifts under a controlled rewrite.</small>
         </label>
       </div>
       ${selProbe.requiresNetwork?`<div class="row" style="margin-top:8px">
@@ -1163,8 +1192,8 @@ function renderSightSettingReconLens(){
       </div>`:''}
     </div>
 
-    <label>2. Observed Target Signal (Public WWW Post, Anonymous Text, or AI-Rewritten Output)
-      <textarea id="reconTargetInput" rows="3" placeholder="Paste any public post, anonymous clue, or AI-rewritten text here — or click Load Whistleblower + LLM Leak Case on the left...">${h(activeTarget)}</textarea>
+    <label>2. Paste Any Public Post, Anonymous Leak, or AI-Rewritten Text
+      <textarea id="reconTargetInput" rows="3" placeholder="Paste any public post, anonymous clue, or AI-rewritten text here — or click Test an AI-Rewritten Leak above...">${h(activeTarget)}</textarea>
     </label>
     <div class="row" style="gap:16px;align-items:flex-start">
       <details style="flex:1 1 280px"><summary>Optional: Authorized Side Constraints B (JSON for Conditional Ψ(X))</summary>
@@ -1208,6 +1237,8 @@ function renderSightSettingReconLens(){
       <div class="kpi ${rc.sutureTension>0.35?'is-warn':'is-ok'}"><small>Suture (χ−J)</small><strong>${rc.sutureTension}</strong></div>
       <div class="kpi"><small>Δφ_T L2 Shift</small><strong>${fmt(rc.sightDisplacement?.norms?.l2??0)}</strong></div>
     </div>
+
+    ${renderPlainEnglishReadout(rc,topBase,pa,rb)}
 
     ${rb?`<div class="pipeline-bar between" id="ruptureBeaconStrip">
       <div class="row" style="gap:8px">
@@ -1327,6 +1358,9 @@ function wireSightSettingReconLens(){
   if($('#reconTargetInput'))$('#reconTargetInput').onchange=e=>{reconTargetText=e.target.value;openExpResult=null;probeResightResult=null;draw('#reconTargetInput')}
   if($('#probeRelayPaste'))$('#probeRelayPaste').oninput=e=>{probeLiveReply=e.target.value}
   if($('#openExpSel'))$('#openExpSel').onchange=e=>{openExpId=e.target.value}
+  on('#tourJournalist',async()=>{await loadWhistleblowerDemo();$('#plainReadout')?.scrollIntoView({behavior:'smooth',block:'nearest'})})
+  on('#tourPhilologist',async()=>{await loadWhistleblowerDemo();deskTab='lineage';draw();notice('Loaded sample case into 1B — inspect manuscript lineage or click Mint 4 Paraphrase-Proof S3 Barium Meals')})
+  on('#tourSpecialist',()=>{page='tomography';tomoTab='fusion';draw();notice('Opened 2B — Aperture SVD Information Geometry, 10 ACH Deception Traps & Echoed-Reprint Trap')})
   on('#scopePerturb',()=>{sightScopeMode='perturbation';draw('#scopePerturb')})
   on('#scopeBaseline',()=>{sightScopeMode='baseline';draw('#scopeBaseline')})
   on('#openBeaconLab1C',()=>{deskTab='rupture';draw();window.scrollTo({top:0,behavior:'smooth'})})
