@@ -81,6 +81,12 @@ import {
 } from '../../hush-phase14-cognitive-authorship-gate.js'
 import { BLIP_SHORTHAND_ONTOLOGY } from '../../vernacular-ontology.js'
 import { buildIngestionFrictionAudit } from '../../ingestion-friction.js'
+import {
+  TARGET_LLM_PROFILES,
+  PROBE_LLM_MODES,
+  buildWwwHumanSearchQueries,
+  buildHumanReconProbePrompt,
+} from './forensics.js'
 
 export function tenHistoriesPreset() {
   return validate({
@@ -1722,4 +1728,100 @@ export function chamberVIICounterpartyXRayPreset() {
       { id: 'spoof', title: 'Hostile Telemetry Spoof (Quarantine)', tool: 'Observer', slot: 0, steps: [['flip', 1]], labels: ['Spoof-0', 'Spoof-1'], cost: 1, quality: 'suspect', after: '' },
     ],
   })
+}
+
+/**
+ * Primary Human Reconnaissance & LLM-Input Reconstruction Engine.
+ * Links suspect public/LLM outputs back to human authorship baselines,
+ * reconstructs latent human inputs/causal skeletons, calibrates against the
+ * declared Target LLM masking prior, and generates WWW search queries + Probe LLM prompts.
+ */
+export async function reconstructHumanTargetProfile({
+  targetText = '',
+  baselineDocs = [],
+  controlDocs = [],
+  targetLlmId = 'unknown_mixed',
+  probeLlmMode = 'deterministic_local',
+  probeModelName = 'Built-In Deterministic Engine',
+} = {}) {
+  const cleanTarget = String(targetText || '').trim()
+  const targetProfile = TARGET_LLM_PROFILES[targetLlmId] || TARGET_LLM_PROFILES.unknown_mixed
+  const probeMode = PROBE_LLM_MODES[probeLlmMode] || PROBE_LLM_MODES.deterministic_local
+
+  const ctrlSigs = new Set((controlDocs || []).flatMap((c) => signatures(c.text || '')))
+  const rawRep = extractRawPhilologicalRepresentation(cleanTarget)
+  const targetSigs = signatures(cleanTarget).filter((s) => !ctrlSigs.has(s))
+  const formulaSignatures = targetSigs.filter((s) => s.startsWith('formula '))
+  const causalEdges = (rawRep.relations || []).map((r) => `${r.source || r.from || '?'} -[${r.relation || r.label || '->'}]-> ${r.target || r.to || '?'}`)
+
+  const substrate = classifySourceSubstrate(cleanTarget)
+  const completionPrior = scoreCompletionPrior(cleanTarget)
+  const lower = cleanTarget.toLowerCase()
+  const matchedSheenMarkers = targetProfile.sheenMarkers.filter((m) => lower.includes(m))
+
+  const nonCtrlBaselines = (baselineDocs || []).filter((b) => !b.control && String(b.text || '').trim())
+  const baselineRankings = nonCtrlBaselines.map((b) => {
+    const baseSigs = new Set(signatures(b.text).filter((s) => !ctrlSigs.has(s)))
+    const sharedSigs = targetSigs.filter((s) => baseSigs.has(s))
+    const sharedFormulas = formulaSignatures.filter((s) => baseSigs.has(s))
+    const rel = compareRelationalRepresentations(b.text, cleanTarget)
+    const jRel = Number((rel.relationJaccard ?? rel.propositionJaccard ?? 0).toFixed(3))
+    const sigOverlap = targetSigs.length ? Number((sharedSigs.length / targetSigs.length).toFixed(3)) : 0
+    const formulaBonus = sharedFormulas.length ? Math.min(0.35, 0.2 * sharedFormulas.length) : 0
+    const linkScore = Number(Math.min(1, 0.45 * sigOverlap + 0.45 * jRel + formulaBonus).toFixed(3))
+    return {
+      title: b.title || 'Baseline Human Specimen',
+      scope: b.scope || 'PRIVATE',
+      linkScore,
+      jRel,
+      sigOverlap,
+      sharedFormulaCount: sharedFormulas.length,
+      sharedFormulas: sharedFormulas.map((s) => s.slice(8)),
+      sharedSample: sharedSigs.slice(0, 6),
+    }
+  }).sort((a, b) => b.linkScore - a.linkScore)
+
+  const topMatch = baselineRankings[0] || null
+  const chi = Number((completionPrior.score ?? 0).toFixed(3))
+  const jRelTop = topMatch ? topMatch.jRel : Number((rawRep.relations?.length ? Math.min(1, rawRep.relations.length * 0.25) : 0).toFixed(3))
+  const sutureTension = Number((chi - jRelTop).toFixed(3))
+
+  const wwwSearch = buildWwwHumanSearchQueries(cleanTarget, targetLlmId)
+  const probePrompt = buildHumanReconProbePrompt({
+    targetText: cleanTarget,
+    targetLlmId,
+    probeModelName,
+    rareAnchors: wwwSearch.rareAnchors,
+    formulaSkeletons: wwwSearch.formulaSkeletons,
+    causalTriples: causalEdges.slice(0, 6),
+  })
+
+  let reconstructionVerdict = 'SYNTHETIC_OR_INSUFFICIENT_HUMAN_SIGNAL'
+  if (targetLlmId === 'direct_human' || substrate.classification === 'user-authored-likely') {
+    reconstructionVerdict = topMatch && topMatch.linkScore >= 0.35
+      ? 'DIRECT_HUMAN_ORIGIN_LINKED'
+      : 'UNMEDIATED_HUMAN_SIGNAL_DETECTED'
+  } else if ((topMatch && topMatch.linkScore >= 0.25) || formulaSignatures.length > 0 || causalEdges.length > 0) {
+    reconstructionVerdict = matchedSheenMarkers.length > 0 || chi >= 0.3
+      ? 'AI_REWRITTEN_HUMAN_INPUT_DETECTED'
+      : 'RESIDUAL_HUMAN_STRUCTURE_DETECTED'
+  }
+
+  return {
+    targetProfile,
+    probeMode,
+    probeModelName,
+    reconstructionVerdict,
+    substrate,
+    chiPhase14: chi,
+    jRel: jRelTop,
+    sutureTension,
+    matchedSheenMarkers,
+    causalEdges: causalEdges.slice(0, 10),
+    formulaSkeletons: wwwSearch.formulaSkeletons,
+    rareAnchors: wwwSearch.rareAnchors,
+    wwwQueries: wwwSearch.queries,
+    baselineRankings,
+    probePrompt,
+  }
 }

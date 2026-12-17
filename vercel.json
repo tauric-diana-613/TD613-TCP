@@ -67,6 +67,11 @@
       "source": "/wild-field/recon-salon",
       "destination": "/wild-field/recon-salon/",
       "permanent": false
+    },
+    {
+      "source": "/wild-field/recon-salon/",
+      "destination": "/wild-field/recon-salon/bell-archive/",
+      "permanent": false
     }
   ],
   "headers": [

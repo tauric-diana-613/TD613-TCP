@@ -34,8 +34,11 @@ import {
   runPlane1AcquisitionSuite,
   runPlane5AndEnglertSuite,
   auditIngestionFrictionAndMaskFatigue,
+  reconstructHumanTargetProfile,
 } from '../../../engine/recon-salon-v3/bell-archive/bridge.js'
 import {
+  TARGET_LLM_PROFILES,
+  PROBE_LLM_MODES,
   decodeTD613Provenance,
   lockHumanAuthorshipAntecedent,
   verifyStage3RevealProof,
@@ -74,7 +77,7 @@ const random=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n
 
 // 4-Pillar Navigation State + Backward-Compatible Aliases
 let page='desk'
-let deskTab='hygiene' // hygiene | lineage | aacp | rupture | firewall
+let deskTab='recon' // recon | lineage | rupture | firewall | aacp | hygiene
 let tomoTab='probe'   // probe | fusion | builder
 let exchTab='textduel' // textduel | protocol
 let drillTab='campaign' // campaign | replay
@@ -111,6 +114,7 @@ function resolveRoute(p){
 }
 
 function openPage(p){
+  if(p==='chambers'){window.open('../index.html','_blank','noopener');if($('#instruments'))$('#instruments').open=false;return}
   const [pillar,sub]=resolveRoute(p)
   page=pillar
   if(pillar==='desk'&&sub)deskTab=sub
@@ -191,6 +195,9 @@ let tensorOpts={recordClosure:0.85,testimonyOpen:0.8,behaviorDivergence:0.75}
 let p1DeEclipse='CLAIM05_POSITIVE',p1Gls='SQUARE_INVARIANT',p1Cache={key:'',pending:false,data:null,err:null}
 let p5Englert={visibilityV:0.68,distinguishabilityD:0.62},p5Cache={key:'',pending:false,data:null,err:null}
 let frictionCache={key:'',pending:false,data:null,err:null}
+let targetLlmId='gpt4o_o3',probeLlmMode='deterministic_local'
+let probeEndpoint='http://localhost:11434/v1/chat/completions',probeModelName='llama3.1:8b',probeApiKey=''
+let reconTargetText='',reconCache={key:'',pending:false,data:null,err:null},probeLiveReply='',probeLiveErr=''
 
 async function addSpecimenRaw(raw){
   check(docs.length<32,'Case locker limit reached (32 specimens). Export or clear to add more.')
@@ -251,6 +258,8 @@ async function loadWhistleblowerDemo(){
   const demo=demoWhistleblowerCase()
   for(const sp of demo.specimens) await addSpecimenRaw(sp)
   aacpText=demo.aacpDraft
+  reconTargetText=demo.specimens.find(s=>s.genre==='llm-output')?.text||demo.aacpDraft
+  probeLiveReply='';probeLiveErr=''
   scope='COMPARE'
   prefix=docs.length
   selectedDocIdx=0
@@ -1030,31 +1039,170 @@ function wireFirewallLens(){
   if($('#budget'))$('#budget').oninput=e=>{budget=+e.target.value;draw('#budget')}
 }
 
+function renderHumanReconLens(){
+  const nonCtrl=docs.filter(d=>!d.control)
+  const ctrls=docs.filter(d=>d.control)
+  const activeTarget=reconTargetText.trim()||(docs[selectedDocIdx]??docs[0])?.text||''
+  const rKey=[targetLlmId,probeLlmMode,probeModelName,activeTarget.slice(0,80),nonCtrl.map(d=>d.digest).join(',')].join('|')
+  if(activeTarget){
+    hydrateAsync(reconCache,rKey,()=>reconstructHumanTargetProfile({
+      targetText:activeTarget,
+      baselineDocs:nonCtrl,
+      controlDocs:ctrls,
+      targetLlmId,
+      probeLlmMode,
+      probeModelName:probeLlmMode==='deterministic_local'?'Built-In Deterministic Engine':probeModelName,
+    }),()=>page==='desk'&&deskTab==='recon')
+  }
+  const rc=reconCache.data
+  const targetOpts=Object.values(TARGET_LLM_PROFILES).map(p=>[p.id,p.label])
+  const probeOpts=Object.values(PROBE_LLM_MODES).map(p=>[p.id,p.label])
+  const selTarget=TARGET_LLM_PROFILES[targetLlmId]||TARGET_LLM_PROFILES.unknown_mixed
+  const selProbe=PROBE_LLM_MODES[probeLlmMode]||PROBE_LLM_MODES.deterministic_local
+
+  return `<small>Lens 1 · Human Authorship Detection, LLM Input Reconstruction &amp; Open-Web Search Targeting</small>
+    <div class="row between">
+      <h2>Detect Humans &amp; Reconstruct LLM Inputs</h2>
+      <div class="row">
+        ${docs.length?'<button id="reconFromSel" class="mini-btn">Pull Active Locker Item</button>':''}
+        <button id="reconToLineage" class="mini-btn">Full Mosaic &amp; Barium Meals →</button>
+      </div>
+    </div>
+
+    <div class="audit-card">
+      <div class="row between"><strong>Target &amp; Probe LLM Supply Configuration</strong><span class="risk-pill low">${h(selProbe.requiresNetwork?'NETWORK BYOK / LOCALHOST':'ZERO-TELEMETRY LOCAL')}</span></div>
+      <div class="spread" style="margin-top:8px">
+        <label>What LLM are you targeting? (Target Source Model)
+          <select id="reconTargetLlm">${options(targetOpts,targetLlmId)}</select>
+          <small style="text-transform:none;letter-spacing:0;color:var(--muted)">${h(selTarget.signatureNote)}</small>
+        </label>
+        <label>What LLM are you using as Recon Engine? (Probe LLM)
+          <select id="reconProbeLlm">${options(probeOpts,probeLlmMode)}</select>
+          <small style="text-transform:none;letter-spacing:0;color:var(--muted)">${h(selProbe.description)}</small>
+        </label>
+      </div>
+      ${probeLlmMode==='openai_compatible_byok'?`<div class="row" style="margin-top:8px">
+        <label style="flex:2 1 220px">Endpoint URL (Ollama / OpenAI-compatible)<input id="reconEndpoint" type="url" value="${h(probeEndpoint)}"></label>
+        <label style="flex:1 1 150px">Probe Model Name<input id="reconModel" type="text" value="${h(probeModelName)}"></label>
+        <label style="flex:1 1 150px">API Key (RAM-only, optional for Ollama)<input id="reconApiKey" type="password" value="${h(probeApiKey)}" placeholder="sk-..."></label>
+      </div>`:probeLlmMode==='external_relay'?`<div class="row" style="margin-top:8px">
+        <label style="flex:1 1 240px">External Probe Model Name (for prompt header)<input id="reconModel" type="text" value="${h(probeModelName)}" placeholder="Claude 4 / Gemini 2.5 / GPT-4o / Ollama"></label>
+      </div>`:''}
+    </div>
+
+    <label>Target Suspect Output / Public WWW Post / AI-Rewritten Text to Trace Back to a Human
+      <textarea id="reconTargetInput" rows="4" placeholder="Paste any AI output, public WWW post, or anonymous comment here — or click Load Whistleblower + LLM Leak Case on the left...">${h(activeTarget)}</textarea>
+    </label>
+
+    ${!activeTarget?'<div class="audit-card"><p>Load the <b>Whistleblower + LLM Leak Case</b> on the left (1 click) or paste any suspect public post / AI-rewritten output above to detect human origin, reconstruct the latent human input, and generate targeted WWW search queries.</p></div>':
+    !rc?'<p>Running Human Reconnaissance &amp; LLM Input Reconstruction…</p>':`
+    <div class="kpi-strip">
+      <div class="kpi ${rc.reconstructionVerdict.includes('LINKED')||rc.reconstructionVerdict.includes('HUMAN')?'is-ok':''}"><small>Human Detection</small><strong>${h(rc.substrate.classification.toUpperCase())}</strong></div>
+      <div class="kpi"><small>Target LLM Prior</small><strong>${h(rc.targetProfile.label.split(' ')[0])}</strong></div>
+      <div class="kpi ${rc.jRel>=0.25?'is-ok':''}"><small>Causal Kept (J_rel)</small><strong>${rc.jRel}</strong></div>
+      <div class="kpi ${rc.sutureTension>0.35?'is-warn':'is-ok'}"><small>Laundering (χ−J)</small><strong>${rc.sutureTension}</strong></div>
+      <div class="kpi"><small>Formula Invariants</small><strong>${rc.formulaSkeletons.length}</strong></div>
+    </div>
+
+    <div class="audit-card ${rc.sutureTension>0.35?'is-warn':''}">
+      <div class="row between"><strong>Reconstructed Latent Human Input &amp; Surviving Invariants</strong><span class="risk-pill">${h(rc.reconstructionVerdict)}</span></div>
+      <p><b>Target Model Sheen Detected (${h(rc.targetProfile.label)}):</b> ${rc.matchedSheenMarkers.length?rc.matchedSheenMarkers.map(m=>'<code>'+h(m)+'</code>').join(', '):'None of the default wrapper phrases detected (or direct human register).'}</p>
+      <p><b>Stratum-3 Causal Claims Extracted:</b> ${rc.causalEdges.length?rc.causalEdges.map(e=>'<code>'+h(e)+'</code>').join(' · '):'No explicit causal verb edge extracted — relying on formula &amp; rare-anchor invariants.'}</p>
+      <p><b>Variable-Invariant Formula Skeletons:</b> ${rc.formulaSkeletons.length?rc.formulaSkeletons.map(f=>'<code>'+h(f)+'</code>').join(' · '):'None'} · <b>Rare Domain Anchors:</b> ${rc.rareAnchors.length?rc.rareAnchors.map(a=>'<code>'+h(a)+'</code>').join(', '):'None'}</p>
+    </div>
+
+    <div class="spread">
+      <section class="audit-card" style="margin:0">
+        <div class="row between"><strong>Targeted WWW Search Queries (Open-Web Human Hunt)</strong><button id="copyWwwQueries" class="mini-btn">Copy Queries</button></div>
+        ${rc.wwwQueries.length?rc.wwwQueries.map(q=>`<div style="border-top:1px solid var(--hair);padding-top:8px"><small>${h(q.purpose)}</small><br><code>${h(q.query)}</code></div>`).join(''):'<p>Add more domain context to synthesize boolean WWW search queries.</p>'}
+      </section>
+      <section class="audit-card" style="margin:0">
+        <strong>Human Origin Linkage (${rc.baselineRankings.length} Locker Baselines)</strong>
+        ${rc.baselineRankings.length?table(['Human Baseline','Scope','Link Score','Causal J_rel','Formulas'],rc.baselineRankings.map(r=>[r.title,r.scope,r.linkScore,r.jRel,r.sharedFormulaCount])):'<p>Add known human writings or prompts to the left Locker to rank human-author linkage.</p>'}
+      </section>
+    </div>
+
+    <div class="audit-card" style="margin-top:14px">
+      <div class="row between">
+        <strong>Probe LLM Execution (${h(rc.probeMode.label)})</strong>
+        ${probeLlmMode==='external_relay'?'<button id="copyProbePrompt" class="primary mini-btn">Copy Probe LLM Prompt</button>':probeLlmMode==='openai_compatible_byok'?'<button id="runProbeByok" class="primary mini-btn">Run Live Probe LLM Reconstruction</button>':''}
+      </div>
+      ${probeLlmMode==='deterministic_local'?`<p><b>Local Reconstruction Summary:</b> Target text carries <code>${rc.formulaSkeletons.length}</code> variable-invariant formula(s), <code>${rc.causalEdges.length}</code> causal relation(s), and <code>${rc.rareAnchors.length}</code> rare anchor(s) under <b>${h(rc.targetProfile.label)}</b> prior. Top linked human baseline: <b>${h(rc.baselineRankings[0]?.title||'None loaded')}</b> (${rc.baselineRankings[0]?.linkScore??0}).</p>`
+      :probeLlmMode==='external_relay'?`<textarea id="probePromptBox" rows="7" readonly>${h(rc.probePrompt)}</textarea>`
+      :`<details open><summary>Target-Calibrated Prompt Sent to ${h(probeModelName)}</summary><pre>${h(rc.probePrompt)}</pre></details>
+      ${probeLiveErr?`<p class="bad">${h(probeLiveErr)}</p>`:''}
+      ${probeLiveReply?`<div class="audit-card"><strong>Probe LLM Reconstruction Output (${h(probeModelName)}):</strong><pre>${h(probeLiveReply)}</pre></div>`:''}`}
+    </div>`}`
+}
+
+function wireHumanReconLens(){
+  if($('#reconTargetLlm'))$('#reconTargetLlm').onchange=e=>{targetLlmId=e.target.value;draw('#reconTargetLlm')}
+  if($('#reconProbeLlm'))$('#reconProbeLlm').onchange=e=>{probeLlmMode=e.target.value;draw('#reconProbeLlm')}
+  if($('#reconEndpoint'))$('#reconEndpoint').oninput=e=>{probeEndpoint=e.target.value}
+  if($('#reconModel'))$('#reconModel').oninput=e=>{probeModelName=e.target.value}
+  if($('#reconApiKey'))$('#reconApiKey').oninput=e=>{probeApiKey=e.target.value}
+  if($('#reconTargetInput'))$('#reconTargetInput').oninput=e=>{reconTargetText=e.target.value;draw('#reconTargetInput')}
+  on('#reconFromSel',()=>{const d=docs[selectedDocIdx]??docs[0];if(d){reconTargetText=d.text;draw();notice('Loaded selected Locker specimen into Human Recon target')}})
+  on('#reconToLineage',()=>{deskTab='lineage';draw()})
+  on('#copyWwwQueries',async()=>{
+    const q=(reconCache.data?.wwwQueries||[]).map(x=>`# ${x.purpose}\n${x.query}`).join('\n\n')
+    await navigator.clipboard?.writeText(q)
+    notice('Copied WWW Human Search Queries to clipboard')
+  })
+  on('#copyProbePrompt',async()=>{
+    await navigator.clipboard?.writeText(reconCache.data?.probePrompt||'')
+    notice('Copied Target-LLM-calibrated Probe Prompt to clipboard')
+  })
+  on('#runProbeByok',async()=>{
+    probeLiveErr='';probeLiveReply='Querying '+probeModelName+'…';draw()
+    try{
+      const headers={'Content-Type':'application/json'}
+      if(probeApiKey.trim())headers.Authorization='Bearer '+probeApiKey.trim()
+      const res=await fetch(probeEndpoint,{
+        method:'POST',
+        headers,
+        body:JSON.stringify({model:probeModelName,messages:[{role:'user',content:reconCache.data?.probePrompt||''}],temperature:0.2}),
+      })
+      if(!res.ok)throw new Error(`HTTP ${res.status} ${res.statusText}`)
+      const data=await res.json()
+      probeLiveReply=data.choices?.[0]?.message?.content||data.response||JSON.stringify(data,null,2)
+      notice('Probe LLM reconstruction received')
+    }catch(err){
+      probeLiveReply=''
+      probeLiveErr='Probe endpoint error: '+(err?.message||String(err))
+    }
+    draw()
+  })
+}
+
 function renderDesk(){
   const subtabs=[
-    ['hygiene','1. Hygiene & Telemetry'],
-    ['lineage','2. Authorship & Lineage'],
-    ['aacp','3. AACP & Prompt-Leak'],
-    ['rupture','4. Rupture, Stage-5 & Harbor'],
-    ['firewall','5. Release Firewall'],
+    ['recon','1. Human Detector & LLM Input'],
+    ['lineage','2. Human Linkage & Barium Meals'],
+    ['rupture','3. Rupture Beacon (Morpheus vs PRCS-A)'],
+    ['firewall','4. De-Anonymization Pinch'],
+    ['aacp','5. Counter-Recon & Prompt-Leak'],
+    ['hygiene','6. Shield, Badges & Watermarks'],
   ]
-  const lensHtml=deskTab==='hygiene'?renderHygieneLens()
+  const lensHtml=deskTab==='recon'?renderHumanReconLens()
     :deskTab==='lineage'?renderLineageLens()
-    :deskTab==='aacp'?renderAacpLens()
     :deskTab==='rupture'?renderRuptureLens()
-    :renderFirewallLens()
-  main.innerHTML=title('Unified <em>Case Desk</em>','Drop documents, LLM transcripts, or authorized public HTTPS URLs once — inspect forensic canaries, structural philology, prompt leakage, Paper II rupture survival, and cross-surface release pinches across one live case.')+
+    :deskTab==='firewall'?renderFirewallLens()
+    :deskTab==='aacp'?renderAacpLens()
+    :renderHygieneLens()
+  main.innerHTML=title('Human <em>Reconnaissance Lab</em>','Detect human authors across WWW posts and AI-rewritten outputs, supply your Target LLM &amp; Probe LLM, reconstruct latent human inputs, and hunt human rupture beacons before institutional AI recapture.')+
   `<div class="desk-layout">${renderSpecimenLocker()}<section style="min-width:0">
     <div class="subtabs" role="tablist">${subtabs.map(([id,lbl])=>`<button role="tab" data-desktab="${id}" aria-selected="${id===deskTab}">${lbl}</button>`).join('')}</div>
     ${lensHtml}
   </section></div>`
   $$('[data-desktab]').forEach(b=>b.onclick=()=>{deskTab=b.dataset.desktab;notice('');draw()})
   wireSpecimenLocker()
-  if(deskTab==='hygiene')wireHygieneLens()
+  if(deskTab==='recon')wireHumanReconLens()
   else if(deskTab==='lineage')wireLineageLens()
-  else if(deskTab==='aacp')wireAacpLens()
   else if(deskTab==='rupture')wireRuptureLens()
-  else wireFirewallLens()
+  else if(deskTab==='firewall')wireFirewallLens()
+  else if(deskTab==='aacp')wireAacpLens()
+  else wireHygieneLens()
 }
 
 // ============================================================================

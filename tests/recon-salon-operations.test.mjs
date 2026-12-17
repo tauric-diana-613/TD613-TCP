@@ -7,8 +7,8 @@ import {deal,verifyDeal} from '../app/engine/recon-salon-v3/bell-archive/duet.js
 import {validate,inspect,sample,score,strategy,twins,publish,blind,reveal,closure,exposures} from '../app/engine/recon-salon-v3/bell-archive/foundry.js'
 import {bench,restoreBench,originalCase,editionsCase,voyage,probe,world,makeCase} from '../app/engine/recon-salon-v3/bell-archive/voyage.js'
 import {identity,fingerprint,offer,roster,move,accept,outcome,witness,anchor} from '../app/engine/recon-salon-v3/bell-archive/table.js'
-import {tenHistoriesPreset,chamberVIICounterpartyXRayPreset,redactionStressTest,auditScenario,auditBuilderFadtHyperdoctrine,editionsToClockLadder,foundryToReleaseRows,observerToFoundryCase,auditCitogenesisSCC,runCasePinchAudit,runCaseStage5Forecast,buildAndAuditHarborCell,runTomographyPlanes,runHushAuditSuite,runHarborApertureRouting,runDualReceiverBeaconAudit,runPlane2AlgebraSuite,runSwordShieldAdjunctionAudit,auditSutureTensionAndRelational,mintS3BariumMeals,traceBariumMealLeak,auditAntiEquivalenceAndCodeSwitch,evaluateDisagreementTensor,runPlane1AcquisitionSuite,runPlane5AndEnglertSuite,auditIngestionFrictionAndMaskFatigue} from '../app/engine/recon-salon-v3/bell-archive/bridge.js'
-import {decodeTD613Provenance,lockHumanAuthorshipAntecedent,verifyStage3RevealProof,inspectSpecimenForensics,sanitizeCanaries,comparePromptToOutput,parseUniversalSpecimenImport,parseFlexibleRecords,demoWhistleblowerCase} from '../app/engine/recon-salon-v3/bell-archive/forensics.js'
+import {tenHistoriesPreset,chamberVIICounterpartyXRayPreset,redactionStressTest,auditScenario,auditBuilderFadtHyperdoctrine,editionsToClockLadder,foundryToReleaseRows,observerToFoundryCase,auditCitogenesisSCC,runCasePinchAudit,runCaseStage5Forecast,buildAndAuditHarborCell,runTomographyPlanes,runHushAuditSuite,runHarborApertureRouting,runDualReceiverBeaconAudit,runPlane2AlgebraSuite,runSwordShieldAdjunctionAudit,auditSutureTensionAndRelational,mintS3BariumMeals,traceBariumMealLeak,auditAntiEquivalenceAndCodeSwitch,evaluateDisagreementTensor,runPlane1AcquisitionSuite,runPlane5AndEnglertSuite,auditIngestionFrictionAndMaskFatigue,reconstructHumanTargetProfile} from '../app/engine/recon-salon-v3/bell-archive/bridge.js'
+import {TARGET_LLM_PROFILES,PROBE_LLM_MODES,buildWwwHumanSearchQueries,decodeTD613Provenance,lockHumanAuthorshipAntecedent,verifyStage3RevealProof,inspectSpecimenForensics,sanitizeCanaries,comparePromptToOutput,parseUniversalSpecimenImport,parseFlexibleRecords,demoWhistleblowerCase} from '../app/engine/recon-salon-v3/bell-archive/forensics.js'
 import {aiintSourceModel,compile as compileFusion,fuse as fuseModel} from '../app/engine/recon-salon-v3/bell-archive/fusion.js'
 import {study as studyEstate} from '../app/engine/recon-salon-v3/bell-archive/archive.js'
 import {harvestSpecimens,parseHarvestArgs} from '../scripts/recon-harvest.mjs'
@@ -434,4 +434,21 @@ test('Unified Spine Cutover: Pre-Transform Lock (EHQ-06), Suture Tension (EHQ-03
  assert.equal(p2Plastic.reciprocitySplit.landauSumSqExact,'3')
  const p2Salem=await runPlane2AlgebraSuite({mahlerPreset:'SALEM_R6_PLUS'})
  assert.equal(p2Salem.reciprocitySplit.regime,'DOBROWOLSKI_RECIPROCAL_LANE')
+
+ // Human Reconnaissance & Target/Probe LLM Input Reconstructor
+ assert.ok(TARGET_LLM_PROFILES.gpt4o_o3&&TARGET_LLM_PROFILES.claude_35_4&&TARGET_LLM_PROFILES.gemini_25_4)
+ assert.ok(PROBE_LLM_MODES.deterministic_local&&PROBE_LLM_MODES.external_relay&&PROBE_LLM_MODES.openai_compatible_byok)
+ const wwwQ=buildWwwHumanSearchQueries(demo.specimens[3].text,'gpt4o_o3')
+ assert.ok(wwwQ.formulaSkeletons.length>=1&&wwwQ.queries.length>=1)
+ const hr=await reconstructHumanTargetProfile({
+  targetText:demo.specimens[3].text,
+  baselineDocs:demo.specimens.filter(s=>!s.control),
+  controlDocs:demo.specimens.filter(s=>s.control),
+  targetLlmId:'gpt4o_o3',
+  probeLlmMode:'external_relay',
+  probeModelName:'Claude 4',
+ })
+ assert.ok(hr.reconstructionVerdict.includes('HUMAN'))
+ assert.ok(hr.baselineRankings.length>=1&&hr.baselineRankings[0].linkScore>0)
+ assert.ok(hr.probePrompt.includes('GPT-4o / o3')&&hr.probePrompt.includes('Claude 4'))
 })

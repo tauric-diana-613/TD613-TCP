@@ -780,6 +780,173 @@ export function parseUniversalSpecimenImport(rawText, filename = 'specimen.txt')
   }
 }
 
+export const TARGET_LLM_PROFILES = Object.freeze({
+  gpt4o_o3: {
+    id: 'gpt4o_o3',
+    label: 'GPT-4o / o3 (OpenAI)',
+    sheenMarkers: ['here is a clear summary', 'in summary', 'key takeaways', 'notably', 'additionally', 'overall'],
+    expectedSheenPrior: 0.42,
+    causalPreservationRate: 0.68,
+    formulaRenameRate: 0.72,
+    signatureNote: 'High transitional polish and systematic variable renaming (a=b+b -> x=y+y); often preserves rare domain bigrams and causal order.',
+  },
+  claude_35_4: {
+    id: 'claude_35_4',
+    label: 'Claude 3.5 / 4 (Anthropic)',
+    sheenMarkers: ['to summarize', 'it is worth noting', 'importantly', 'specifically', 'in essence'],
+    expectedSheenPrior: 0.34,
+    causalPreservationRate: 0.76,
+    formulaRenameRate: 0.55,
+    signatureNote: 'Balanced hedging with strong technical noun retention; leaks human register when domain constraints are tight.',
+  },
+  gemini_25_4: {
+    id: 'gemini_25_4',
+    label: 'Gemini 2.5 / 4 (Google)',
+    sheenMarkers: ['based on the provided', 'summary of', 'key points', 'furthermore', 'consequently'],
+    expectedSheenPrior: 0.38,
+    causalPreservationRate: 0.64,
+    formulaRenameRate: 0.62,
+    signatureNote: 'Structured compression and synonym substitution; tends to flatten multi-hop human clauses into parallel bullets.',
+  },
+  llama_open: {
+    id: 'llama_open',
+    label: 'Llama / Mistral / Qwen (Open-Weights)',
+    sheenMarkers: ['here is the', 'sure,', 'below is', 'as requested'],
+    expectedSheenPrior: 0.25,
+    causalPreservationRate: 0.81,
+    formulaRenameRate: 0.35,
+    signatureNote: 'Lower paraphrase distance; frequently retains verbatim human n-grams, formulas, and idiosyncratic phrasing.',
+  },
+  unknown_mixed: {
+    id: 'unknown_mixed',
+    label: 'Unknown / Mixed AI',
+    sheenMarkers: ['in summary', 'here is', 'key points', 'furthermore', 'overall'],
+    expectedSheenPrior: 0.35,
+    causalPreservationRate: 0.70,
+    formulaRenameRate: 0.55,
+    signatureNote: 'Agnostic multi-model prior weighting structural formulas, causal graphs, and helper-voice residuals equally.',
+  },
+  direct_human: {
+    id: 'direct_human',
+    label: 'Direct Human (Unmediated)',
+    sheenMarkers: [],
+    expectedSheenPrior: 0.08,
+    causalPreservationRate: 0.95,
+    formulaRenameRate: 0.10,
+    signatureNote: 'No LLM mediation assumed; direct human authorship comparison across stylometry, formulas, and causal structure.',
+  },
+})
+
+export const PROBE_LLM_MODES = Object.freeze({
+  deterministic_local: {
+    id: 'deterministic_local',
+    label: 'Built-In Deterministic Engine (Zero-LLM Local)',
+    requiresNetwork: false,
+    description: 'Pure in-browser reconstruction using Stratum-3 causal graphs, variable-invariant formulas, Phase-14 completion priors, and Tarjan SCC deduplication.',
+  },
+  external_relay: {
+    id: 'external_relay',
+    label: 'External LLM Relay (Copy/Paste Prompt)',
+    requiresNetwork: false,
+    description: 'Generates a Target-LLM-calibrated Human Input Reconstruction & WWW Search prompt for Claude, Gemini, ChatGPT, or local Ollama.',
+  },
+  openai_compatible_byok: {
+    id: 'openai_compatible_byok',
+    label: 'Direct Endpoint (Ollama / OpenAI-Compatible BYOK)',
+    requiresNetwork: true,
+    description: 'Sends only the selected target excerpt + structural invariants to your local Ollama or user-supplied API endpoint on explicit click.',
+  },
+})
+
+export function buildWwwHumanSearchQueries(text = '', targetLlmId = 'unknown_mixed') {
+  const raw = String(text || '').trim()
+  if (!raw) return { queries: [], rareAnchors: [], formulaSkeletons: [], targetProfile: TARGET_LLM_PROFILES[targetLlmId] || TARGET_LLM_PROFILES.unknown_mixed }
+  const targetProfile = TARGET_LLM_PROFILES[targetLlmId] || TARGET_LLM_PROFILES.unknown_mixed
+  const sigs = signatures(raw)
+  const formulaSkeletons = sigs.filter((s) => s.startsWith('formula ')).map((s) => s.slice(8)).slice(0, 6)
+
+  // Extract high-signal technical/identifier anchors (codes, hyphenated IDs, rare >6-char non-stopwords)
+  const codeTokens = unique([...raw.matchAll(/\b[A-Z]{2,}[_-]?\d+[A-Z0-9_-]*\b/g)].map((m) => m[0])).slice(0, 6)
+  const stop = new Set(['summary', 'external', 'oversight', 'briefing', 'routine', 'schedule', 'remained', 'nominal', 'throughout', 'quarter', 'whenever', 'across', 'confirmed', 'standard', 'however', 'therefore', 'because', 'between', 'without'])
+  const words = raw.toLowerCase().replace(/[^a-z0-9\s-]/g, ' ').split(/\s+/).filter((w) => w.length >= 6 && !stop.has(w))
+  const rareWords = unique(words).slice(0, 8)
+  const bigrams = []
+  const cleanTokens = raw.toLowerCase().replace(/[^a-z0-9\s-]/g, ' ').split(/\s+/).filter(Boolean)
+  for (let i = 0; i < cleanTokens.length - 1; i += 1) {
+    const a = cleanTokens[i], b = cleanTokens[i + 1]
+    if (a.length >= 5 && b.length >= 5 && !stop.has(a) && !stop.has(b)) {
+      bigrams.push(`"${a} ${b}"`)
+    }
+  }
+  const uniqueBigrams = unique(bigrams).slice(0, 5)
+  const queries = []
+  if (codeTokens.length && rareWords.length) {
+    queries.push({
+      purpose: 'Identifier + Domain Anchor Search (WWW / Forums / GitHub)',
+      query: `"${codeTokens[0]}" ${rareWords.slice(0, 3).map((w) => `"${w}"`).join(' ')}`,
+    })
+  }
+  if (uniqueBigrams.length >= 2) {
+    queries.push({
+      purpose: 'Surviving Conceptual Bigram Pair (Post-LLM Paraphrase Match)',
+      query: `${uniqueBigrams[0]} ${uniqueBigrams[1]}`,
+    })
+  }
+  if (formulaSkeletons.length) {
+    queries.push({
+      purpose: 'Invariant Structural Relation Search (Variable-Renamed)',
+      query: `${uniqueBigrams[0] || rareWords.slice(0, 2).join(' ')} ("=" OR "obeys" OR "equals")`,
+    })
+  }
+  if (rareWords.length >= 4) {
+    queries.push({
+      purpose: 'Broad Human Vocabulary Cluster (Exclude AI Summary Boilerplate)',
+      query: `${rareWords.slice(0, 4).join(' ')} -"Here is a clear summary" -"In summary"`,
+    })
+  }
+  return {
+    targetProfile,
+    rareAnchors: [...codeTokens, ...rareWords].slice(0, 10),
+    formulaSkeletons,
+    bigrams: uniqueBigrams,
+    queries,
+  }
+}
+
+export function buildHumanReconProbePrompt({
+  targetText = '',
+  targetLlmId = 'unknown_mixed',
+  probeModelName = 'Operator Probe LLM',
+  rareAnchors = [],
+  formulaSkeletons = [],
+  causalTriples = [],
+} = {}) {
+  const profile = TARGET_LLM_PROFILES[targetLlmId] || TARGET_LLM_PROFILES.unknown_mixed
+  return [
+    `[TD613 HUMAN RECONNAISSANCE & INPUT RECONSTRUCTION PROMPT]`,
+    `Target Source Model Prior: ${profile.label} (${profile.signatureNote})`,
+    `Probe Engine: ${probeModelName}`,
+    ``,
+    `Task: Reconstruct the probable underlying HUMAN input / prompt / source memo behind the target text below, and separate genuine human cognitive fingerprints from ${profile.label} smoothing.`,
+    `Do NOT guess unverified identity facts. Mark uncertain slots as [UNRESOLVED].`,
+    ``,
+    `Observed Structural Invariants:`,
+    `- Rare Domain Anchors: ${rareAnchors.join(', ') || 'None extracted'}`,
+    `- Variable-Invariant Formulas: ${formulaSkeletons.join(', ') || 'None extracted'}`,
+    `- Stratum-3 Causal Edges: ${causalTriples.join(' | ') || 'None extracted'}`,
+    ``,
+    `Target Text:`,
+    `"""`,
+    String(targetText || '').trim(),
+    `"""`,
+    ``,
+    `Return:`,
+    `1. Reconstructed Human Input / Intent (what the human originally fed or wrote before ${profile.label} rewriting).`,
+    `2. Residual Human Fingerprints (domain assumptions, causal claims, non-default framing that ${profile.label} did not invent).`,
+    `3. Targeted WWW Search Queries (3–5 boolean queries to locate earlier unmediated human posts by this same author).`,
+  ].join('\n')
+}
+
 export function demoWhistleblowerCase() {
   return {
     specimens: [
