@@ -88,7 +88,7 @@ class Publication(unittest.TestCase):
         self.assertEqual(report["hosted_sha256"],"600d8657e1ab67e42f45114885540ced641eccf86f43e078246515594bf163bf")
         self.assertEqual(report["companion_sha256"],"6757909c606b30cc4c77bcba39d15708b2ec613a276f4d0d09dd989e4676d170")
         self.assertEqual(report["companion_file"],"The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip")
-        self.assertEqual(report["entries"],148)
+        self.assertEqual(report["entries"],152)
         self.assertEqual((pub/(report["companion_file"]+".sha256")).read_text(encoding="utf-8"),report["companion_sha256"]+"  "+report["companion_file"]+"\n")
         discovery=(pub/"llms.txt").read_text(encoding="utf-8")
         for value in (report["edition"],report["source_edition_sha256"],report["hosted_sha256"],report["companion_sha256"],M.RESOURCE_PATH+report["companion_file"]):
