@@ -85,8 +85,8 @@ class Publication(unittest.TestCase):
         self.assertEqual(manifest["edition"],"v6.2.0")
         self.assertEqual(manifest["status"],"CANDIDATE_UNPUBLISHED")
         self.assertEqual(report["source_edition_sha256"],"715b198c041b0e10ad5a5390e2fc38feac76052e6d197b54aea0838521b6c888")
-        self.assertEqual(report["hosted_sha256"],"9771a8365819cd9ba9106549ffdd6b60a1e9f7885a84e5789df009edd7f16c5b")
-        self.assertEqual(report["companion_sha256"],"573db80b02f2d6a344bb15f8354f9ea51606b40bb269c49238b4512fadf18e76")
+        self.assertEqual(report["hosted_sha256"],"86ec61ee5c8cd936ef3088048f09243656384ac2232c46d659cb74a500a304d4")
+        self.assertEqual(report["companion_sha256"],"890f9fcd784613bf30eb2b079d6c1bc4063bcb5a17d49a5144c37a09c4d3c0ca")
         self.assertEqual(report["companion_file"],"The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip")
         self.assertEqual(report["entries"],153)
         self.assertEqual((pub/(report["companion_file"]+".sha256")).read_text(encoding="utf-8"),report["companion_sha256"]+"  "+report["companion_file"]+"\n")
@@ -103,8 +103,8 @@ class Publication(unittest.TestCase):
         report,host,companion=M.validate(pub)
         # Structural validator remains non-executing. This separate, explicit test
         # runs only the reviewed, digest-bound patch edition in a disposable tree.
-        self.assertEqual(report["companion_sha256"],"573db80b02f2d6a344bb15f8354f9ea51606b40bb269c49238b4512fadf18e76")
-        self.assertEqual(report["hosted_sha256"],"9771a8365819cd9ba9106549ffdd6b60a1e9f7885a84e5789df009edd7f16c5b")
+        self.assertEqual(report["companion_sha256"],"890f9fcd784613bf30eb2b079d6c1bc4063bcb5a17d49a5144c37a09c4d3c0ca")
+        self.assertEqual(report["hosted_sha256"],"86ec61ee5c8cd936ef3088048f09243656384ac2232c46d659cb74a500a304d4")
         with tempfile.TemporaryDirectory(prefix="tsft-exact-rebuild-") as temp:
             workspace=Path(temp)
             with zipfile.ZipFile(io.BytesIO(companion)) as z:
@@ -242,7 +242,7 @@ assert.equal(c.getState().animating,false);
                     data=response.read()
                     self.assertEqual(data,(root/dest.lstrip("/")).read_bytes())
                     if path.endswith(".zip"):
-                        self.assertEqual(hashlib.sha256(data).hexdigest(),"573db80b02f2d6a344bb15f8354f9ea51606b40bb269c49238b4512fadf18e76")
+                        self.assertEqual(hashlib.sha256(data).hexdigest(),"890f9fcd784613bf30eb2b079d6c1bc4063bcb5a17d49a5144c37a09c4d3c0ca")
                         self.assertEqual(response.headers.get("Content-Type"),"application/zip")
                         self.assertEqual(response.headers.get("Content-Disposition"),'attachment; filename="'+name+'"')
                     if path=="/favicon.svg":
