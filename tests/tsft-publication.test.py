@@ -63,7 +63,7 @@ class Publication(unittest.TestCase):
         pub=root/"app"/M.STORAGE_PATH
         report,_,_=M.validate(pub)
         self.assertEqual(report["status"],"STRUCTURALLY_VALIDATED_CANDIDATE")
-        self.assertEqual(report["edition"],"v6.1.0")
+        self.assertEqual(report["edition"],"v6.2.0")
         self.assertFalse(report["publication_authority"])
         text=(pub/"index.html").read_text(encoding="utf-8")
         self.assertEqual(text.count("<title>the same floor twice</title>"),1)
@@ -82,12 +82,12 @@ class Publication(unittest.TestCase):
         self.assertEqual(text.count(shim),1)
         self.assertLess(text.index("Content-Security-Policy"),text.index(shim))
         manifest=json.loads((pub/"manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual(manifest["edition"],"v6.1.0")
+        self.assertEqual(manifest["edition"],"v6.2.0")
         self.assertEqual(manifest["status"],"CANDIDATE_UNPUBLISHED")
-        self.assertEqual(report["source_edition_sha256"],"3f9b4642e2f6379993ac36159b3687a7c61a90999ea90486b8c6039b93bc3417")
-        self.assertEqual(report["hosted_sha256"],"16acd08ea3353c02476a9b89c30e507872db626c84d63b5f04797f96a01bf641")
-        self.assertEqual(report["companion_sha256"],"9b613e42effe4f3ab36b682c2e1d9b06af0de6925d235e9780df292e2f05e7ae")
-        self.assertEqual(report["companion_file"],"The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip")
+        self.assertEqual(report["source_edition_sha256"],"8a9093a49cec03a35f5d0bc2d18607c67e3f2192de76a09d5d2cbd2ed7088efd")
+        self.assertEqual(report["hosted_sha256"],"85b1fcadeb9d6fd3b81d1d362f1e085d85629467fa5f4e3bcba5d587ab96ac3d")
+        self.assertEqual(report["companion_sha256"],"9e986e5dfd413edf587f87cd13d52bf55e2c03972167caf94cb37806f44b2939")
+        self.assertEqual(report["companion_file"],"The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip")
         self.assertEqual(report["entries"],148)
         self.assertEqual((pub/(report["companion_file"]+".sha256")).read_text(encoding="utf-8"),report["companion_sha256"]+"  "+report["companion_file"]+"\n")
         discovery=(pub/"llms.txt").read_text(encoding="utf-8")
@@ -103,8 +103,8 @@ class Publication(unittest.TestCase):
         report,host,companion=M.validate(pub)
         # Structural validator remains non-executing. This separate, explicit test
         # runs only the reviewed, digest-bound patch edition in a disposable tree.
-        self.assertEqual(report["companion_sha256"],"9b613e42effe4f3ab36b682c2e1d9b06af0de6925d235e9780df292e2f05e7ae")
-        self.assertEqual(report["hosted_sha256"],"16acd08ea3353c02476a9b89c30e507872db626c84d63b5f04797f96a01bf641")
+        self.assertEqual(report["companion_sha256"],"9e986e5dfd413edf587f87cd13d52bf55e2c03972167caf94cb37806f44b2939")
+        self.assertEqual(report["hosted_sha256"],"85b1fcadeb9d6fd3b81d1d362f1e085d85629467fa5f4e3bcba5d587ab96ac3d")
         with tempfile.TemporaryDirectory(prefix="tsft-exact-rebuild-") as temp:
             workspace=Path(temp)
             with zipfile.ZipFile(io.BytesIO(companion)) as z:
@@ -180,8 +180,8 @@ assert.equal(c.getState().animating,false);
                 result=subprocess.run(["node",script],cwd=workspace,check=True,capture_output=True,text=True,encoding="utf-8",timeout=180)
                 return json.loads(result.stdout)
             result=run_node("build/stage-publication.mjs")
-            self.assertEqual(result["offline_html_sha256"],"756aa980e46b07984a70b0f0f3b70bf8264858d017daa598aa2adeef75f66764")
-            offline_text=(workspace/"dist/The_Same_Floor_Twice_v6.1.0.html").read_text(encoding="utf-8")
+            self.assertEqual(result["offline_html_sha256"],"1c10f1ac7bfe8cd3a3b378f4b5b1ba8e32488d563f26fda8ff90c225dc2447c1")
+            offline_text=(workspace/"dist/The_Same_Floor_Twice_v6.2.0.html").read_text(encoding="utf-8")
             self.assertIn("<title>the same floor twice</title>",offline_text)
             icon=re.search(r'<link rel="icon" type="image/svg\+xml" href="data:image/svg\+xml;base64,([^"]+)">',offline_text)
             self.assertIsNotNone(icon)
@@ -197,7 +197,7 @@ assert.equal(c.getState().animating,false);
     def test_routes_locked_and_scoped(self):
         root=Path(__file__).resolve().parents[1]
         v=json.loads((root/"vercel.json").read_text());self.assertIs(v["git"]["deploymentEnabled"],False)
-        name="The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip"
+        name="The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip"
         internal="/app/"+M.STORAGE_PATH+"/"
         old="/"+M.STORAGE_PATH
         rules=v["rewrites"]
@@ -242,7 +242,7 @@ assert.equal(c.getState().animating,false);
                     data=response.read()
                     self.assertEqual(data,(root/dest.lstrip("/")).read_bytes())
                     if path.endswith(".zip"):
-                        self.assertEqual(hashlib.sha256(data).hexdigest(),"9b613e42effe4f3ab36b682c2e1d9b06af0de6925d235e9780df292e2f05e7ae")
+                        self.assertEqual(hashlib.sha256(data).hexdigest(),"9e986e5dfd413edf587f87cd13d52bf55e2c03972167caf94cb37806f44b2939")
                         self.assertEqual(response.headers.get("Content-Type"),"application/zip")
                         self.assertEqual(response.headers.get("Content-Disposition"),'attachment; filename="'+name+'"')
                     if path=="/favicon.svg":

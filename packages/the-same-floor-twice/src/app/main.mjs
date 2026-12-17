@@ -247,7 +247,7 @@ export function bootExhibition(mountEl = document.body, initialSpec = null) {
     const isFile = typeof location !== 'undefined' && location.protocol === 'file:';
     const hasHostedZip = Boolean(ed && ed.distribution_mode === 'hosted' && ed.companion?.href && !isFile);
     const zipMeta = ed?.companion || {};
-    const filename = zipMeta.filename || 'The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip';
+    const filename = zipMeta.filename || 'The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip';
     const sizeKb = zipMeta.bytes ? `${(zipMeta.bytes / 1024).toFixed(1)} KB` : '1.2 MB';
 
     acquireHostCard.appendChild(domEl('strong', {
@@ -285,7 +285,7 @@ export function bootExhibition(mountEl = document.body, initialSpec = null) {
     }
 
     if (acquireHashLine) {
-      acquireHashLine.textContent = `edition=${ed?.edition || 'v6.1.0'} · source_edition_sha256=${ed?.source_edition_sha256 || 'embedded-local'} · zip_sha256=${zipMeta.sha256 || 'see SHA256 sidecar'}`;
+      acquireHashLine.textContent = `edition=${ed?.edition || 'v6.2.0'} · source_edition_sha256=${ed?.source_edition_sha256 || 'embedded-local'} · zip_sha256=${zipMeta.sha256 || 'see SHA256 sidecar'}`;
     }
     if (acquireHashActions && zipMeta.sha256) {
       const copyBtn = domEl('button', { type: 'button', className: 'pill', textContent: 'Copy ZIP SHA-256' });
@@ -297,7 +297,7 @@ export function bootExhibition(mountEl = document.body, initialSpec = null) {
     }
 
     acquireQuickstart.textContent = [
-      '# 1. Unpack The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip (excludes dist/ & public-publication-candidate/):',
+      '# 1. Unpack The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip (excludes dist/ & public-publication-candidate/):',
       'cat START_HERE.md',
       '# 2. Sovereign Capability verification (Node >= 20, zero npm install):',
       'node verify/verify_capabilities.mjs',

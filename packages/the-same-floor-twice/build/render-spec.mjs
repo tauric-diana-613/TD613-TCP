@@ -45,7 +45,7 @@ if (registerArg) {
 }
 
 const liveDigest = computeBundleSourceDigest(rootDir, crawlEntryModules(rootDir)).source_edition_sha256;
-const baseHtmlPath = path.join(rootDir, 'dist', 'The_Same_Floor_Twice_v6.1.0.html');
+const baseHtmlPath = path.join(rootDir, 'dist', 'The_Same_Floor_Twice_v6.2.0.html');
 const baseIntegrityPath = `${baseHtmlPath}.integrity.json`;
 
 function extractBundleSourceSha(htmlText) {

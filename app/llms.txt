@@ -8,4 +8,6 @@
 
 ## Wild Field
 
-- [The Same Floor Twice v6.1.0 publication candidate](/the-same-floor-twice/llms.txt): Unpublished V6.1.0 exhibition and AIx companion (`The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip`), staged; exact-edition human acceptance and production authorization remain reserved.
+- [Wild Field directory](/wild-field/): Public computational exhibitions from TD613.
+- [Recon Salon](/wild-field/recon-salon/): Wild Field Reconstruction Laboratory & *The Midnight Line*.
+- [The Same Floor Twice v6.2.0](/the-same-floor-twice/llms.txt): Seven-room computational exhibition (`/the-same-floor-twice`) and AIx companion (`The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip`).

@@ -26,7 +26,7 @@ const siteRootDir = path.join(pubDir, 'proposed-site-root');
 
 const indexPath = path.join(wfDir, 'index.html');
 const indexIntPath = path.join(wfDir, 'index.html.integrity.json');
-const zipPath = path.join(wfDir, 'The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip');
+const zipPath = path.join(wfDir, 'The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip');
 const zipShaPath = `${zipPath}.sha256`;
 const manifestPath = path.join(wfDir, 'manifest.json');
 const wfLlmsPath = path.join(wfDir, 'llms.txt');
@@ -57,10 +57,10 @@ const zipBytes = fs.readFileSync(zipPath);
 const zipSha = crypto.createHash('sha256').update(zipBytes).digest('hex');
 const shaSidecar = fs.readFileSync(zipShaPath, 'utf8').trim().split(/\s+/)[0];
 assert.equal(shaSidecar, zipSha, 'Companion ZIP .sha256 sidecar mismatch');
-assert.equal(editionJson.companion?.href, '/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip');
+assert.equal(editionJson.companion?.href, '/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip');
 assert.ok(html.includes('<title>the same floor twice</title>'));
 assert.ok(html.includes('<link rel="canonical" href="https://td613.com/the-same-floor-twice">'));
-assert.equal(editionJson.companion?.filename, 'The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip');
+assert.equal(editionJson.companion?.filename, 'The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip');
 assert.equal(editionJson.companion?.sha256, zipSha, 'Embedded hosted companion SHA-256 mismatch');
 assert.equal(editionJson.companion?.bytes, zipBytes.length, 'Embedded hosted companion byte count mismatch');
 
@@ -74,7 +74,7 @@ assert.equal(manifest.artifacts?.companion_zip?.sha256, zipSha);
 const rootLlms = fs.readFileSync(rootLlmsPath, 'utf8');
 assert.ok(rootLlms.includes('/encyclopedia/llms.txt'), 'proposed-site-root/llms.txt must preserve /encyclopedia/llms.txt');
 assert.ok(rootLlms.includes('/encyclopedia/vix-cyb/llms.txt'), 'proposed-site-root/llms.txt must preserve /encyclopedia/vix-cyb/llms.txt');
-assert.ok(rootLlms.includes('/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip'));
+assert.ok(rootLlms.includes('/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip'));
 
 const rawUser = os.userInfo().username;
 if (rawUser && rawUser.length >= 3) {

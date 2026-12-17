@@ -14,5 +14,5 @@ test('unpacked TSFT source-of-truth builds byte-for-byte identical publication a
   });
   const parsed = JSON.parse(out);
   assert.equal(parsed.status, 'PASS');
-  assert.equal(parsed.edition, 'v6.1.0');
+  assert.equal(parsed.edition, 'v6.2.0');
 });
