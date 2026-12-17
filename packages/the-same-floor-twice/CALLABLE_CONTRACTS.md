@@ -78,7 +78,12 @@ Every module below is pure ESM (`Node >= 20` or browser), zero-dependency, and s
 - `node build/stage-publication.mjs` → builds `dist/The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip`, `dist/The_Same_Floor_Twice_v6.2.0.html`, and `public-publication-candidate/` deterministically from source (`TSFT-21`).
 - `node build/render-spec.mjs <spec.md|draft.html|spec-or-snapshot.json> [--compare <earlier>] [--register WILD_RAVE|OBSIDIAN_CAUSTIC|VELLUM_FOLIO] [--out <out.html>] [--no-rebuild]` → verifies `dist/The_Same_Floor_Twice_v6.2.0.html.integrity.json` AND actual HTML bytes before injecting `__PREBAKED_SPEC__` via `safeLiteralReplace`.
 
-## 12. Preserved Antecedent Apparatus (`139` Exports) — `antecedent/td613-rendering-apparatus-vi-v1/`
+## 12. OPERAHOUSE Independent Mount & Generative UI/UX Apparatus — `src/operahouse/` (`AIx-01`, `AIx-03`, `AIx-13`, `AIx-14`)
+- `src/operahouse/index.mjs` — Default zero-shell entry point for sovereign descendants (`OPERAHOUSE ≠ OPERA ≠ PERFORMER`). Zero imports from `src/rooms/*`, `src/app/main.mjs`, or `src/styles/exhibition.css`.
+- `src/operahouse/mount.mjs` — `OPERAHOUSE_BOUNDARY`, `mountOpticalStage({ canvas, sigmaActual, approach, windowRadius, reducedMotion })`, `mountCoupledVesselStage({ gravityMode, choreography })` with `step()`, `pause()`, `resume()`, `getBackendInfo()`, and `dispose()`.
+- `src/operahouse/ui-apparatus.mjs` — Composable, theme-agnostic mechanisms: `createPhasonicShuffleMechanism`, `createLivingVariableTypography`, `createSpeculativeGleamController`, `createResponsiveStageHost`.
+
+## 13. Preserved Antecedent Apparatus (`139` Exports) — `antecedent/td613-rendering-apparatus-vi-v1/`
 - Unmodified historical kit preserved byte-for-byte (`69` verified SHA-256 files, `139` exports). Includes `HostClockScheduler`, GOA v0.7, `foundry-renderer`, `opaline-geometry`, `folded-cuirass`, `live-mesh`, `swarm-composition`, `phasonic-stave`, `bias-grain`, `atlas-relational-custody`, `open-form-protocol`, and `phason_gate_exact.py`.
 
 ## TSFT-51 native realization policy

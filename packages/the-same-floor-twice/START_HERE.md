@@ -48,8 +48,8 @@ Choose the contract that matches your intent — **never conflate computational 
 
 | Intent | Read First | Verification Profile | Aesthetics / Stack Freedom |
 |---|---|---|---|
-| **Build a Sovereign Descendant** (new game, instrument, installation, math workflow, UI, palette, fonts) | [`CALLABLE_CONTRACTS.md`](CALLABLE_CONTRACTS.md) · [`AIX_COLLABORATOR_CHARTER.md`](AIX_COLLABORATOR_CHARTER.md) §2 | `node verify/verify_capabilities.mjs` | **100% open** — bring any layout, register, typography, 3D/6D visuals, or shaders. Zero CSS/font/pill checks enforced. |
-| **Continue or Inspect This Edition** (*The Same Floor Twice* offline / hosted exhibition) | [`AIX_COLLABORATOR_CHARTER.md`](AIX_COLLABORATOR_CHARTER.md) §3 · [`AUTHORSHIP_AND_QUALIFICATION.md`](AUTHORSHIP_AND_QUALIFICATION.md) | `node build/stage-publication.mjs` then `node verify/verify_edition.mjs` | Preserves OFL-1.1 offline fonts (`src/fonts/OFL-1.1.txt`), living `tau-typography`, 72° facet chrome, CSP, and source freshness. |
+| **Build a Sovereign Descendant** (new game, instrument, installation, math workflow, UI, palette, fonts) | [`src/operahouse/index.mjs`](src/operahouse/index.mjs) · [`CALLABLE_CONTRACTS.md`](CALLABLE_CONTRACTS.md) · [`AIX_COLLABORATOR_CHARTER.md`](AIX_COLLABORATOR_CHARTER.md) §2 | `node verify/verify_capabilities.mjs` | **100% open** — import `src/operahouse/index.mjs` (`mountOpticalStage`, `mountCoupledVesselStage`, `createPhasonicShuffleMechanism`, `createLivingVariableTypography`, `createSpeculativeGleamController`, `createResponsiveStageHost`) with zero TSFT shell/CSS. |
+| **Reproduce or Adapt TSFT** (*The Same Floor Twice* offline / hosted exhibition) | [`AIX_COLLABORATOR_CHARTER.md`](AIX_COLLABORATOR_CHARTER.md) §3 · [`AUTHORSHIP_AND_QUALIFICATION.md`](AUTHORSHIP_AND_QUALIFICATION.md) | `node build/stage-publication.mjs` then `node verify/verify_edition.mjs` | Opt-in reproduction/adaptation via `build/render-spec.mjs`; preserves OFL-1.1 offline fonts, living `tau-typography`, 72° facet chrome, CSP, and source freshness. |
 
 ---
 

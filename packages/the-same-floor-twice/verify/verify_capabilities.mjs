@@ -86,5 +86,10 @@ assert.ok(contractsText.includes('Armoire'));
 assert.ok(contractsText.includes(EDITION_VERSION));
 results.steps.push({ name: 'callable_contract_fidelity', pass: true, edition: EDITION_VERSION });
 
+// 7. OPERAHOUSE ≠ OPERA ≠ PERFORMER independence witness (AIx-01..03, AIx-05, AIx-13..15)
+const opJson = JSON.parse(execFileSync(process.execPath, [path.join(rootDir, 'verify', 'test_operahouse_independence.mjs')], { cwd: rootDir, encoding: 'utf8' }));
+assert.equal(opJson.overall, 'PASS');
+results.steps.push({ name: 'operahouse_independence_witness', pass: true, imported_modules: opJson.imported_modules });
+
 results.overall = 'PASS';
 console.log(JSON.stringify(results, null, 2));
