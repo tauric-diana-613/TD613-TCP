@@ -46,7 +46,12 @@ import {
   runFrozenV21Audit,
   verifyExternalSalonPacket,
   buildSampleVerifiedSalonPacket,
+  compileCorpusBiometric,
+  synthesizePrivateLlmCartridge,
+  CARTRIDGE_POSTURES,
+  computeWeighted24DSightSimilarity,
 } from '../../../engine/recon-salon-v3/bell-archive/bridge.js'
+import {CONCEPT_BRIDGES,buildCoordinateBridge} from './concepts.js'
 import {
   TARGET_LLM_PROFILES,
   PROBE_LLM_MODES,
@@ -91,8 +96,87 @@ let deskTab='sight' // sight | lineage | rupture | firewall
 let tomoTab='probe'   // probe | fusion | builder
 let exchTab='textduel' // textduel | protocol | verifier
 let drillTab='campaign' // campaign | replay | v21audits
+let registerMode='everyday' // everyday | research
+let cartridgePosture='recon_recovery' // recon_recovery | counter_recon_shield | research_synthesis
+let cartridgeRecipient='Local Private LLM (Ollama / LM Studio / vLLM / BYOK)'
 let rest=matchMedia('(prefers-reduced-motion: reduce)').matches,instrument=null,mediaURL,engraved=false
 const main=$('#main')
+document.body.dataset.register=registerMode
+
+const reg=(plain,formal)=>registerMode==='research'?formal:plain
+const bridgeBtn=(id,lbl='? Bridge')=>`<button type="button" class="bridge-chip" data-bridge="${h(id)}" title="Open interactive cross-disciplinary explanation &amp; live values">${h(lbl)}</button>`
+
+function syncRegisterUi(){
+  document.body.dataset.register=registerMode
+  if($('#regEveryday'))$('#regEveryday').setAttribute('aria-pressed',registerMode==='everyday')
+  if($('#regResearch'))$('#regResearch').setAttribute('aria-pressed',registerMode==='research')
+}
+function setRegister(mode){
+  registerMode=mode==='research'?'research':'everyday'
+  syncRegisterUi()
+  draw()
+  notice(registerMode==='research'?'Research register active — formal notation, theorem tags & exact receipts shown inline.':'Everyday register active — plain product language with ? Bridge drawers on demand.')
+}
+if($('#regEveryday'))$('#regEveryday').onclick=()=>setRegister('everyday')
+if($('#regResearch'))$('#regResearch').onclick=()=>setRegister('research')
+
+function liveNumbersForBridge(id){
+  const rc=reconCache.data
+  const bio=getActiveBiometric()
+  if(id==='sight_24d'&&rc)return [`Active target 24D vector measured · Δφ_T L2 shift = ${fmt(rc.sightDisplacement?.norms?.l2??0)} · Residue = ${fmt(rc.sightDisplacement?.source_residue_risk??0)}`,`Compiled Voice Biometric: ${bio.specimenCount} specimen(s) [${bio.biometricStrength}]`]
+  if(id==='biometric_cartridge')return [`Compiled Biometric: ${bio.specimenCount} specimen(s) · ${bio.causalSkeleton.length} causal edges · ${bio.formulaSkeletons.length} formulas`,`Active transfer posture: ${CARTRIDGE_POSTURES[cartridgePosture]?.label||cartridgePosture}`]
+  if(id==='open_psi'&&rc)return [`Ψ(X) Inferred: ${rc.psiCounts?.INFERENTIALLY_RECOVERED??0} · Set-Valued: ${rc.psiCounts?.SET_VALUED_AMBIGUOUS??0} · Observed Echoes: ${rc.psiCounts?.DIRECTLY_OBSERVED??0} (0 credit)`,`Receipt SHA-256: ${(rc.psiReceipt?.receipt_sha256||'—').slice(0,20)}…`]
+  if(id==='suture_tension'&&rc)return [`Active Suture Tension (χ − J_rel) = ${rc.sutureTension} (AI Polish χ = ${rc.chiPhase14}, Causal Kept J_rel = ${rc.jRel})`]
+  if(id==='rupture_beacon'&&rc?.ruptureBeaconStrip)return [`Rupture: ${rc.ruptureBeaconStrip.rupturePresent?'PRESENT':'ABSENT'} · Δ_Morpheus = ${fmt(rc.ruptureBeaconStrip.deltaMorpheus)} · Harbor = ${rc.ruptureBeaconStrip.harborFunction}`]
+  if(id==='pinch_collapse'&&rc?.pinchAudit)return [`Live Joint Fiber |F_joint| = ${rc.pinchAudit.jointSize} (${rc.pinchAudit.pinchCollapse?'PINCH COLLAPSE':'k-SAFE'})`]
+  if(id==='citogenesis_scc'&&rc?.citogenesisAudit)return [`Effective Roots n_eff = ${rc.citogenesisAudit.nEff} / ${rc.citogenesisAudit.rawCount} (${rc.citogenesisAudit.isAcyclicDag?'Acyclic DAG':'Circular SCC Detected'})`]
+  return []
+}
+
+function closeBridgeDrawer(){
+  if($('#bridgeDrawer'))$('#bridgeDrawer').hidden=true
+  if($('#bridgeBackdrop'))$('#bridgeBackdrop').hidden=true
+}
+
+function openBridgeDrawer(idOrObj){
+  const drawer=$('#bridgeDrawer'),backdrop=$('#bridgeBackdrop')
+  if(!drawer||!backdrop)return
+  const entry=typeof idOrObj==='string'?CONCEPT_BRIDGES[idOrObj]:idOrObj
+  if(!entry)return
+  const liveLines=typeof idOrObj==='string'?liveNumbersForBridge(idOrObj):(entry.liveLines||[])
+  drawer.innerHTML=`<div class="row between"><small>Interactive Concept &amp; Receipt Bridge</small><button type="button" id="closeBridge" class="mini-btn">Close ×</button></div>
+    <h3>${h(entry.title)}</h3>
+    <span class="badge priv" style="justify-self:start">${h(entry.formalTag)}</span>
+    <p style="font-size:14px;color:var(--ink);margin:0">${h(entry.plain)}</p>
+    ${liveLines.length?`<div class="audit-card" style="margin:4px 0"><small>Live From Your Active Session</small>${liveLines.map(l=>`<p style="font-size:12px;margin:2px 0;color:var(--gold)">${h(l)}</p>`).join('')}</div>`:''}
+    <small style="margin-top:4px">Cross-Disciplinary Bridges (Same Object, Four Languages)</small>
+    ${Object.entries(entry.fields||{}).map(([disc,txt])=>`<div class="bridge-field"><b>${h(disc)}</b><p>${h(txt)}</p></div>`).join('')}
+    <div class="bridge-field"><b>Epistemic Ceiling &amp; Custody</b><p style="color:var(--muted)">${h(entry.ceiling||'')}</p></div>
+    <div class="row" style="margin-top:6px">
+      <button type="button" id="drawerFlipReg" class="primary mini-btn">Switch to ${registerMode==='everyday'?'Research (Show Formal Notation)':'Everyday (Plain Labels)'}</button>
+    </div>`
+  drawer.hidden=false;backdrop.hidden=false
+  if($('#closeBridge'))$('#closeBridge').onclick=closeBridgeDrawer
+  if($('#drawerFlipReg'))$('#drawerFlipReg').onclick=()=>{setRegister(registerMode==='everyday'?'research':'everyday');closeBridgeDrawer()}
+}
+
+if($('#bridgeBackdrop'))$('#bridgeBackdrop').onclick=closeBridgeDrawer
+document.addEventListener('click',e=>{
+  const btn=e.target.closest?.('[data-bridge]')
+  if(btn){e.preventDefault();openBridgeDrawer(btn.dataset.bridge);return}
+  const bar=e.target.closest?.('[data-coord-idx]')
+  if(bar){
+    const idx=+bar.dataset.coordIdx
+    const coord=SIGHT_COORDINATES[idx]
+    if(!coord)return
+    const rc=reconCache.data,bio=getActiveBiometric()
+    const targetVal=rc?.sightVector?.vector?.[idx]??null
+    const bioMean=bio.specimenCount?bio.meanVector[idx]:null
+    const bioStd=bio.specimenCount?bio.stdVector[idx]:null
+    const deltaVal=sightScopeMode==='biometric'&&bioMean!==null&&targetVal!==null?(targetVal-bioMean):(rc?.sightDisplacement?.delta_vector?.[idx]??null)
+    openBridgeDrawer(buildCoordinateBridge(coord,{targetVal,bioMean,bioStd,deltaVal}))
+  }
+})
 
 function motion(){
   instrument?.motion(rest)
@@ -185,7 +269,7 @@ function draw(focus=''){
   if(focus)$(focus)?.focus({preventScroll:true})
 }
 
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#instruments'))$('#instruments').open=false})
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#instruments'))$('#instruments').open=false;closeBridgeDrawer()}})
 $$('[data-page]').forEach(b=>b.onclick=()=>openPage(b.dataset.page))
 window.addEventListener('unhandledrejection',e=>{notice(e.reason?.message||String(e.reason));e.preventDefault()})
 window.addEventListener('error',e=>notice(e.message))
@@ -253,6 +337,7 @@ async function addSpecimenRaw(raw){
     route:raw.route,
   })
   item.control=raw.control===true
+  item.bioIncluded=raw.bioIncluded!==undefined?Boolean(raw.bioIncluded):(!item.control&&item.scope==='PRIVATE')
   signer??=await keyring()
   item.claim=await signer.sign({
     transformedLocator:item.transformedLocator??null,
@@ -349,20 +434,43 @@ function hydrateAsync(cache,key,fn,shouldRedraw){
   })
 }
 
+function getActiveBiometric(){
+  const selected=docs.filter(d=>!d.control&&d.bioIncluded!==false)
+  const fallback=selected.length?selected:docs.filter(d=>!d.control)
+  return compileCorpusBiometric({
+    docs:fallback,
+    controlDocs:docs.filter(d=>d.control),
+    label:selected.length?`Voice Biometric (${selected.length} selected)`:'Voice Biometric',
+  })
+}
+
 // ============================================================================
-// Pillar 1 — Unified Case Desk (Shared Specimen Locker + 5 Live Lenses)
+// Pillar 1 — Unified Workbench (Corpus & Voice Biometric + 4 Interoperable Views)
 // ============================================================================
 function renderSpecimenLocker(){
   const summaries=docs.map(d=>inspectSpecimenForensics(d.text,d.title))
+  const bio=getActiveBiometric()
   return `<aside class="locker" style="border-left:1px solid var(--hair);padding:16px;margin:0">
-    <div class="row between"><small>Shared Specimen Locker · ${docs.length} / 32</small>
+    <div class="row between"><small>Corpus &amp; Voice Biometric · ${docs.length} / 32</small>
       ${docs.length?'<button id="clearLocker" class="mini-btn">Clear</button>':''}
     </div>
-    <button id="loadDemo" class="primary">Load Whistleblower + LLM Leak Case</button>
+    <button id="loadDemo" class="primary">Load Sample Case (Whistleblower + GPT-6 Leak)</button>
+
+    ${bio.specimenCount?`<div class="bio-card" id="liveBiometricCard">
+      <div class="row between">
+        <strong style="font-size:13px">Compiled Voice Biometric ${bridgeBtn('sight_24d','?')}</strong>
+        <span class="badge ok">${bio.specimenCount} SPECIMEN${bio.specimenCount===1?'':'S'}</span>
+      </div>
+      <div style="display:grid;gap:4px">
+        ${bio.invariantAnchors.slice(0,4).map(c=>`<div class="bio-bar" title="Stability ${c.stability} · Spread ±${c.std}"><span>${h(c.label.slice(0,18))}</span><span class="bio-meter"><i style="width:${Math.round(c.mean*100)}%"></i></span><span>${c.mean.toFixed(2)}</span></div>`).join('')}
+      </div>
+      <small style="color:var(--muted);text-transform:none;letter-spacing:0">${bio.causalSkeleton.length} causal edges · ${bio.formulaSkeletons.length} formulas · ${bio.rareAnchors.length} domain anchors</small>
+      <button id="jumpSynthesizer" class="mini-btn">Operationalize → Private-LLM Synthesizer ↓</button>
+    </div>`:''}
 
     <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Drop or select specimen files">
-      <strong>Drop Files or Click to Import</strong>
-      <small>.txt · .md · .csv · .tsv · .recon-case.json · ChatGPT / Claude JSON exports</small>
+      <strong>Drop Writing Samples or Chat Exports</strong>
+      <small>.txt · .md · .csv · .tsv · .recon-case.json · ChatGPT / Claude JSON</small>
       <input id="universalFile" type="file" multiple accept=".txt,.md,.markdown,.json,.csv,.tsv,.log" hidden>
     </div>
 
@@ -370,14 +478,14 @@ function renderSpecimenLocker(){
       <form id="quickEntry">
         <label>Title<input name="title" required maxlength="140" placeholder="e.g. Internal Draft or Public Post"></label>
         <div class="row">
-          <label>Estate<select name="scope"><option value="PRIVATE" ${quickScope==='PRIVATE'?'selected':''}>Private Draft / Prompt</option><option value="WWW" ${quickScope==='WWW'?'selected':''}>Public / WWW / LLM Output</option></select></label>
-          <label>Role<select name="role"><option value="Edition" ${!quickControl?'selected':''}>Specimen</option><option value="Control" ${quickControl?'selected':''}>Boilerplate Control</option></select></label>
+          <label>Estate<select name="scope"><option value="PRIVATE" ${quickScope==='PRIVATE'?'selected':''}>Private Draft / Baseline</option><option value="WWW" ${quickScope==='WWW'?'selected':''}>Public Post / AI Output</option></select></label>
+          <label>Role<select name="role"><option value="Edition" ${!quickControl?'selected':''}>Specimen</option><option value="Control" ${quickControl?'selected':''}>Boilerplate Ignore</option></select></label>
         </div>
         <label>Authorized Public HTTPS URL (optional — CORS + 64 KB limit)<input type="url" name="url" placeholder="https://example.org/public-doc.txt"></label>
         <div class="row"><label>Time Start<input name="start" type="number" value="${docs.length+1}"></label><label>Time End<input name="end" type="number" value="${docs.length+1}"></label></div>
         <label>Paste Text (leave blank if fetching URL above)<textarea name="text" rows="3" placeholder="Paste draft, prompt, LLM output, or public comment..."></textarea></label>
         <label class="row"><input required type="checkbox" checked> Authorized to inspect this specimen locally.</label>
-        <div class="row"><button class="primary mini-btn" value="paste">Add Specimen</button><button class="mini-btn" value="fetch">Fetch Public URL</button></div>
+        <div class="row"><button class="primary mini-btn" value="paste">Add to Corpus</button><button class="mini-btn" value="fetch">Fetch Public URL</button></div>
       </form>
     </details>
 
@@ -385,17 +493,16 @@ function renderSpecimenLocker(){
       ${docs.length?docs.map((d,i)=>{
         const f=summaries[i]
         const badgeCls=d.control?'ctrl':d.scope==='WWW'?'www':'priv'
-        const badgeTxt=d.control?'CONTROL':d.scope==='WWW'?'WWW/OUT':'PRIVATE'
+        const badgeTxt=d.control?'IGNORE':d.scope==='WWW'?'PUBLIC':'BASELINE'
         const provBadge=f.provenance.status==='VERIFIED_TD613_ATTESTATION'?'<span class="badge ok">TD613</span>':''
         return `<div class="spec-chip ${i===selectedDocIdx?'is-active':''}" data-sel-doc="${i}">
           <div class="chip-head"><span class="chip-title">${i+1}. ${h(d.title)}</span><button class="mini-btn" data-del-doc="${i}" aria-label="Remove specimen">×</button></div>
-          <div class="row" style="gap:5px">
-            <span class="badge ${badgeCls}">${badgeTxt}</span>
-            ${provBadge}
-            <small>${f.stylometry.wordCount}w · ${h(d.digest.slice(0,8))} · t=${d.when.join('–')}</small>
+          <div class="row between" style="gap:5px">
+            <div class="row" style="gap:5px"><span class="badge ${badgeCls}">${badgeTxt}</span>${provBadge}<small>${f.stylometry.wordCount}w · t=${d.when.join('–')}</small></div>
+            ${!d.control?`<label class="row" style="margin:0;font-size:11px;gap:4px;cursor:pointer" title="Include this specimen in the live 24D Voice Biometric"><input type="checkbox" data-bio-doc="${i}" ${d.bioIncluded!==false?'checked':''} style="min-height:16px;padding:0;width:15px">Bio</label>`:''}
           </div>
         </div>`
-      }).join(''):'<p style="font-size:13px;margin:4px 0">Locker is empty. Drop files, paste a specimen, or click <b>Load Whistleblower + LLM Leak Case</b> above to light up Sight-Setting, Open-Candidate Ψ(X), Lineage, and Rupture tools.</p>'}
+      }).join(''):'<p style="font-size:13px;margin:4px 0">Your corpus is empty. Drop files, paste writing samples, or click <b>Load Sample Case</b> above to compile a live 24-feature Voice Biometric and transferable Private-LLM interface.</p>'}
     </div>
 
     ${docs.length?`<div class="row"><button id="keep" class="mini-btn">Export Case (.json)</button><button id="preserve" class="mini-btn">Digests-Only Request</button></div>`:''}
@@ -405,7 +512,8 @@ function renderSpecimenLocker(){
 
 function wireSpecimenLocker(){
   on('#loadDemo',loadWhistleblowerDemo)
-  on('#clearLocker',()=>{docs.length=0;prefix=0;selectedDocIdx=0;aacpResult=null;scrubPreview=null;draw();notice('Case locker cleared')})
+  on('#clearLocker',()=>{docs.length=0;prefix=0;selectedDocIdx=0;aacpResult=null;scrubPreview=null;probeResightResult=null;draw();notice('Corpus cleared')})
+  on('#jumpSynthesizer',()=>{if(deskTab!=='sight'){deskTab='sight';draw()}setTimeout(()=>$('#privateLlmSynth')?.scrollIntoView({behavior:'smooth',block:'start'}),40)})
   const dz=$('#dropzone'),fi=$('#universalFile')
   if(dz&&fi){
     dz.onclick=()=>fi.click()
@@ -415,8 +523,14 @@ function wireSpecimenLocker(){
     dz.ondrop=async e=>{e.preventDefault();dz.classList.remove('is-over');if(e.dataTransfer?.files?.length)await ingestFiles(e.dataTransfer.files)}
     fi.onchange=async e=>{if(e.target.files?.length)await ingestFiles(e.target.files)}
   }
+  $$('[data-bio-doc]').forEach(cb=>cb.onchange=e=>{
+    e.stopPropagation()
+    const idx=+cb.dataset.bioDoc
+    if(docs[idx])docs[idx].bioIncluded=cb.checked
+    draw();notice('Updated live Voice Biometric corpus selection')
+  })
   $$('[data-sel-doc]').forEach(el=>el.onclick=e=>{
-    if(e.target.closest('[data-del-doc]'))return
+    if(e.target.closest('[data-del-doc]')||e.target.closest('[data-bio-doc]')||e.target.tagName==='LABEL')return
     selectedDocIdx=+el.dataset.selDoc;scrubPreview=null;draw()
   })
   $$('[data-del-doc]').forEach(el=>el.onclick=e=>{
@@ -475,7 +589,7 @@ function renderLineageLens(){
     <label>Chronological prefix slider (${prefix} / ${docs.length})<input id="prefix" type="range" min="0" max="${docs.length}" value="${prefix}"></label>
 
     ${sut?`<div class="audit-card ${sut.sutureVerdict==='COVER_UP_SUTURE_TENSION'?'is-warn':''}">
-      <div class="row between"><strong>Polish vs. Causality Check · Suture Tension (χ − J_rel) &amp; Prompt Leak (ΔI_prompt)</strong>
+      <div class="row between"><strong>${reg('Polish vs. Causality Check','Suture Tension (χ_Phase14 − J_rel) &amp; Prompt Leak (ΔI_prompt)')} ${bridgeBtn('suture_tension')}</strong>
       <span class="risk-pill ${sut.sutureVerdict==='COVER_UP_SUTURE_TENSION'?'high':'low'}">${h(sut.sutureVerdict)}</span></div>
       <div class="kpi-strip" style="margin:6px 0">
         <div class="kpi"><small>AI Polish Score χ</small><strong>${sut.chiPhase14}</strong></div>
@@ -488,7 +602,7 @@ function renderLineageLens(){
 
     <div class="audit-card">
       <div class="row between">
-        <strong>Paraphrase-Proof Decoy Briefings (Stratum-3 Barium Meals)</strong>
+        <strong>${reg('Paraphrase-Proof Leak Decoys','Paraphrase-Proof Decoy Briefings (Stratum-3 Barium Meals)')} ${bridgeBtn('barium_meals')}</strong>
         <button id="mintBarium" class="primary mini-btn">Mint 4 Paraphrase-Proof S3 Barium Meals</button>
       </div>
       <p><b>What a Barium Meal is:</b> Before sharing a sensitive draft with four recipients, embed a unique harmless cause-and-effect detail in each copy (e.g., <code>Valve 4B → Surge 9A</code> vs. <code>Pump 2C → Turbine 3A</code>). Even if someone rewrites the leak through an AI, the surviving causal pair pinpoints which copy leaked.</p>
@@ -499,7 +613,7 @@ function renderLineageLens(){
     </div>
 
     ${cito?`<div class="audit-card ${!cito.isAcyclicDag||cito.nEff<cito.rawCount?'is-warn':''}">
-      <div class="row between"><strong>Echo-Loop &amp; Independent-Root Audit (Tarjan SCC · Plane 1)</strong>
+      <div class="row between"><strong>${reg('Echo-Loop &amp; Independent-Source Check','Echo-Loop &amp; Independent-Root Audit (Tarjan SCC · Plane 1)')} ${bridgeBtn('citogenesis_scc')}</strong>
       <span class="risk-pill ${cito.isAcyclicDag?'low':'high'}">${cito.isAcyclicDag?'ACYCLIC DAG':'CIRCULAR ECHO SCC DETECTED'}</span></div>
       <p style="font-size:13px">Checks whether texts cite each other in a loop so one repeated rumor is never counted as multiple independent witnesses.</p>
       <div class="kpi-strip" style="margin:6px 0">
@@ -746,7 +860,7 @@ function renderRuptureLens(){
 
       <section class="audit-card" style="margin:0">
         <div class="row between"><small>Dual-Receiver Arrival Race (Paper II · Rupture as Beacon)</small><span class="risk-pill ${dualBeacon.regime==='MORPHEUS_WINDOW_FAVORABLE'?'low':dualBeacon.regime==='PRCSA_RECAPTURE_DOMINANT'?'high':''}">${h(dualBeacon.regime)}</span></div>
-        <h3>Morpheus Allies vs. PRCS-A Recapture (Π vs Π*)</h3>
+        <h3>${reg('Protective Allies vs. Institutional Recapture','Morpheus Allies vs. PRCS-A Recapture (Π vs Π*)')} ${bridgeBtn('rupture_beacon')}</h3>
         <p style="font-size:13px">Move the arrival-rate sliders to model whether protective allies (Morpheus) or institutional recapture (PRCS-A) reach an open signal first.</p>
         <div class="row">
           <label>Morpheus λ_M (${beaconOpts.morpheusRate})<input id="bMorph" type="range" min="0.05" max="0.9" step="0.05" value="${beaconOpts.morpheusRate}" style="width:120px"></label>
@@ -764,7 +878,7 @@ function renderRuptureLens(){
     </div>
 
     <div class="audit-card ${disTensor.classification==='COVER_UP_LEDGER'||disTensor.classification==='ONTOLOGICAL_TEAR'?'is-warn':''}">
-      <div class="row between"><strong>Evaluator-Disagreement Tensor · (Official Record, Lived Testimony, Observed Behavior)</strong>
+      <div class="row between"><strong>${reg('Record vs. Testimony vs. Behavior Check','Evaluator-Disagreement Tensor · (Official Record, Lived Testimony, Observed Behavior)')} ${bridgeBtn('disagreement_tensor')}</strong>
       <span class="risk-pill ${disTensor.classification==='COHERENT_ALIGNMENT'?'low':'high'}">${h(disTensor.classification)} (‖D‖=${disTensor.frobeniusNorm})</span></div>
       <p style="font-size:13px">Move the three sliders to compare what an official record claims against lived testimony and actual behavior—separating a Cover-Up Ledger from an Ontological Tear.</p>
       <div class="row">
@@ -798,7 +912,7 @@ function renderRuptureLens(){
 
     <div class="lined">
       <small>Plane 4 · U₃,₆ over F₂₅₇ Bounded-Distance Threshold Harbor Cell</small>
-      <h3>Split Witness Into 6 Tamper-Evident Shares (Click Shares to Simulate Corruption)</h3>
+      <h3>${reg('Split Witness Into 6 Tamper-Evident Shares','Split Witness Into 6 Tamper-Evident Shares (U₃,₆ over F₂₅₇)')} ${bridgeBtn('harbor_cell_u36')}</h3>
       ${hc?`<p>Seeded from active specimen digest (${h(hc.secretSource)}). Any 3 clean shares recover the secret; <b>1 corrupted share</b> is auto-corrected and pinpointed; <b>2 corrupted shares</b> fail closed (<code>HOLD</code>) with 0% false framing.</p>
       <div class="share-grid">
         ${hc.deliveredShares.map((val,idx)=>{
@@ -911,7 +1025,7 @@ function renderFirewallLens(){
 
     <div class="audit-card ${adj&&!adj.exactDescent?'is-warn':''}">
       <div class="row between">
-        <strong>Attacker Reach vs. Safe Interior (Occupied-Fiber Sword–Shield Adjunction: ∃q ⊣ q* ⊣ ∀q)</strong>
+        <strong>${reg('Attacker Reach vs. Safe Interior','Attacker Reach vs. Safe Interior (Occupied-Fiber Sword–Shield Adjunction: ∃q ⊣ q* ⊣ ∀q)')} ${bridgeBtn('sword_shield')}</strong>
         <select id="adjPreset" aria-label="Adjunction Witness">${options([['G4_X_G5_PINCH','4-State G4×G5 Pinch (Δ ≠ ∅, Joint Fiber = 1)'],['EXACT_DESCENT','Exact Finite Descent (Δ = ∅)']],adjPreset)}</select>
       </div>
       <p style="font-size:13px">Switch the test scenario to compare what an observer can narrow down (<code>∃q</code>) against what remains safely indistinguishable (<code>∀q</code>), exposing the exact ambiguity gap (<code>Δ</code>).</p>
@@ -927,7 +1041,7 @@ function renderFirewallLens(){
     </div>
 
     ${nonCtrl.length>=2&&cand?`<div class="audit-card ${pinch?.pinchCollapse?'is-warn':''}">
-      <div class="row between"><strong>Plane 4 · Live Case Desk Longitudinal Pinch Audit (k = 2)</strong>
+      <div class="row between"><strong>${reg('Cross-Surface De-Anonymization Pinch Check','Plane 4 · Live Case Desk Longitudinal Pinch Audit (k = 2)')} ${bridgeBtn('pinch_collapse')}</strong>
       <span class="risk-pill ${pinch?.pinchCollapse?'high':'low'}">${pinch?(pinch.pinchCollapse?'PINCH COLLAPSE |F_joint| < 2':'JOINT FIBER |F_joint| = '+pinch.jointSize):'AUDITING…'}</span></div>
       ${pinch&&!pinch.empty?`<p>Tests whether individual structural signature surfaces appear marginally safe (≥ 2 docs match) while their joint cross-surface intersection collapses to a single identifiable source.</p>
       ${table(['Signature Surface','Marginal Matches','Marginal k≥2','Matched Docs'],pinch.marginalFibers.map(m=>[m.surface_id,m.marginal_size,m.passes_marginal_k?'Pass':'Collapse',m.members.join(' · ')]))}
@@ -988,8 +1102,9 @@ function renderSightScopeSvg(vector=[],delta=[],opts={}){
   const plotW=w-padL-padR,plotH=hSvg-padT-padB
   const n=SIGHT_COORDINATES.length||24
   const step=plotW/n,barW=Math.max(8,step-6)
-  const mode=opts.mode==='baseline'&&Array.isArray(opts.baselineVector)&&opts.baselineVector.length?'baseline':'perturbation'
-  const baseVec=mode==='baseline'?opts.baselineVector:[]
+  const isDiff=(opts.mode==='baseline'||opts.mode==='biometric')&&Array.isArray(opts.baselineVector)&&opts.baselineVector.length
+  const mode=isDiff?opts.mode:'perturbation'
+  const baseVec=isDiff?opts.baselineVector:[]
   const famColor={
     lexical_selection:'#70ceeb',syntax:'#71d4ba',cadence:'#f6bf74',
     punctuation:'#a3b8cc',orthography:'#d6a5ff',register:'#79d2a6',
@@ -998,8 +1113,8 @@ function renderSightScopeSvg(vector=[],delta=[],opts={}){
   }
   const bars=SIGHT_COORDINATES.map((c,i)=>{
     const v=Math.max(0,Math.min(1,Number(vector[i]||0)))
-    const bv=mode==='baseline'?Math.max(0,Math.min(1,Number(baseVec[i]||0))):0
-    const dv=mode==='baseline'?Math.abs(v-bv):Math.abs(Number(delta[i]||0))
+    const bv=isDiff?Math.max(0,Math.min(1,Number(baseVec[i]||0))):0
+    const dv=isDiff?Math.abs(v-bv):Math.abs(Number(delta[i]||0))
     const x=padL+i*step+3
     const bh=Math.max(2,v*plotH)
     const y=padT+(plotH-bh)
@@ -1007,20 +1122,22 @@ function renderSightScopeSvg(vector=[],delta=[],opts={}){
     const dh=Math.min(plotH,dv*plotH)
     const col=famColor[c.family]||'#71d4ba'
     const shortLbl=c.id.replace(/^[a-z]+_/,'').slice(0,5)
-    return `<g>
+    return `<g class="bar-hit" data-coord-idx="${i}" role="button" tabindex="0" aria-label="Inspect coordinate ${h(c.id)}">
       <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" fill="${col}" opacity="0.80"/>
-      ${mode==='baseline'
+      ${isDiff
         ? `<line x1="${(x-1.5).toFixed(1)}" y1="${by.toFixed(1)}" x2="${(x+barW+1.5).toFixed(1)}" y2="${by.toFixed(1)}" stroke="#f6bf74" stroke-width="2.2"/>
            ${dv>0.01?`<rect x="${(x+barW*0.3).toFixed(1)}" y="${Math.min(y,by).toFixed(1)}" width="${(barW*0.4).toFixed(1)}" height="${Math.max(1.5,Math.abs(y-by)).toFixed(1)}" fill="#ff987d" opacity="0.85"/>`:''}`
         : `${dv>0.01?`<rect x="${(x+barW*0.25).toFixed(1)}" y="${(padT+plotH-dh).toFixed(1)}" width="${(barW*0.5).toFixed(1)}" height="${dh.toFixed(1)}" fill="#f6bf74" opacity="0.95"/>`:''}`}
       <text x="${(x+barW/2).toFixed(1)}" y="${(hSvg-14).toFixed(1)}" fill="#9bb2c2" font-size="8" font-family="monospace" text-anchor="middle" transform="rotate(-38 ${(x+barW/2).toFixed(1)} ${(hSvg-14).toFixed(1)})">${h(shortLbl)}</text>
-      <title>${h(c.id)} (${h(c.family)}): target=${v.toFixed(3)}${mode==='baseline'?', baseline='+bv.toFixed(3)+', |Δ|='+dv.toFixed(3):', |Δφ_T|='+dv.toFixed(3)}</title>
+      <title>${h(c.id)} (${h(c.family)}): target=${v.toFixed(3)}${isDiff?', ref='+bv.toFixed(3)+', |Δ|='+dv.toFixed(3):', |Δφ_T|='+dv.toFixed(3)} · Click bar to inspect</title>
     </g>`
   }).join('')
-  const legendTxt=mode==='baseline'
-    ? `φ(target) vs. ${String(opts.baselineTitle||'Top Baseline').slice(0,22)} (gold = φ(x) · coral = |Δ|)`
-    : 'φ: X → ℝ²⁴ (colored = observed sight · gold = |Δφ_T| shift)'
-  return `<svg class="sight-scope" viewBox="0 0 ${w} ${hSvg}" role="img" aria-label="24-Coordinate Philological Sight-Scope spectrum">
+  const legendTxt=mode==='biometric'
+    ? 'φ(target) vs. Voice Biometric μ_φ (gold = μ_φ · coral = |Δ| · click any bar)'
+    : mode==='baseline'
+      ? `φ(target) vs. ${String(opts.baselineTitle||'Top Baseline').slice(0,22)} (gold = φ(x) · coral = |Δ|)`
+      : 'φ: X → ℝ²⁴ (colored = sight · gold = |Δφ_T| shift · click any bar)'
+  return `<svg class="sight-scope" viewBox="0 0 ${w} ${hSvg}" role="img" aria-label="24-Coordinate Voice Biometric Sight-Scope spectrum">
     <line x1="${padL}" y1="${padT}" x2="${w-padR}" y2="${padT}" stroke="#1b3446" stroke-dasharray="3 3"/>
     <line x1="${padL}" y1="${padT+plotH/2}" x2="${w-padR}" y2="${padT+plotH/2}" stroke="#1b3446" stroke-dasharray="3 3"/>
     <line x1="${padL}" y1="${padT+plotH}" x2="${w-padR}" y2="${padT+plotH}" stroke="#3e6276"/>
@@ -1138,27 +1255,37 @@ function renderSightSettingReconLens(){
   const rb=rc?.ruptureBeaconStrip||null
   const pa=rc?.pinchAudit||null
   const ca=rc?.citogenesisAudit||null
+  const bio=isolatedBench?compileCorpusBiometric():getActiveBiometric()
+  const bioCentroidMatch=rc&&bio.specimenCount?computeWeighted24DSightSimilarity(rc.sightVector.vector,bio.meanVector,rc.targetProfile):null
+  const synth=synthesizePrivateLlmCartridge({
+    biometric:bio,
+    reconProfile:rc,
+    posture:cartridgePosture,
+    targetLlmId,
+    targetModelExact,
+    recipientEngine:cartridgeRecipient,
+    activeTargetText:activeTarget,
+  })
 
   return `<small>Primary Instrument · Sight-Setting, Open Reconstruction Ψ(X) &amp; Beacon Targeting</small>
     <div class="row between">
-      <h2>Sight-Setting &amp; Open-Candidate Input Reconstruction</h2>
+      <h2>${reg('Voice Biometric, Open Reconstruction &amp; Private-LLM Synthesis','Sight-Setting (φ: X → ℝ²⁴), Open-Candidate Ψ(X) &amp; Biometric Transfer')}</h2>
       <div class="row">
-        ${docs.length?'<button id="reconFromSel" class="mini-btn">Pull Active Locker Item</button>':''}
+        ${docs.length?'<button id="reconFromSel" class="mini-btn">Pull Active Corpus Item</button>':''}
         <button id="runSightCalib" class="mini-btn">${sightCalibBusy?'Calibrating…':'Calibrate Full 24D Sight-Setting'}</button>
         ${rc?'<button id="exportReconPacket" class="mini-btn">Export Recon Packet (.json)</button>':''}
-        <button id="reconToLineage" class="mini-btn">Mosaic &amp; Barium Meals →</button>
+        <button id="reconToLineage" class="mini-btn">Lineage &amp; Decoys →</button>
       </div>
     </div>
 
     ${docs.length===0&&!activeTarget?`<div class="audit-card" id="startHereCard">
-      <strong>New Here? Pick a 60-Second Guided Entry (No Jargon Required)</strong>
-      <p style="font-size:14px">Recon Salon tests whether a public post or AI-rewritten summary can be traced back to a human draft, checks how leaks travel, and audits whether forensic tools are actually trustworthy—all privately in your browser with zero tracking.</p>
+      <strong>One Unobstructed Workbench — Turn Writing Samples Into an Operational Voice Biometric</strong>
+      <p style="font-size:14px">Specimens entered on the left aren’t scanned for watermarks—they are <b>biometricized</b> into a live 24-feature structural &amp; causal profile you can use to test unknown AI-rewritten texts, check privacy pinches, or export straight into a private local LLM. Switch <b>Everyday | Research</b> anytime in the top bar, or click any <b>? Bridge</b> pill to inspect live formulas and cross-disciplinary analogies without leaving your workbench.</p>
       <div class="row" style="gap:8px;margin:4px 0">
-        <button id="tourJournalist" class="primary mini-btn">Journalists &amp; Whistleblowers: Test an AI-Rewritten Leak →</button>
-        <button id="tourPhilologist" class="mini-btn">Philologists: Explore Lineage &amp; Decoy Briefings (1B) →</button>
-        <button id="tourSpecialist" class="mini-btn">Cyber / Safety / Math: Geometry, ACH &amp; Traps (2B) →</button>
+        <button id="startSampleCase" class="primary mini-btn">Load Sample Case (Whistleblower + GPT-6 Leak)</button>
+        ${bridgeBtn('biometric_cartridge','? How Biometric Synthesis Works')}
+        ${bridgeBtn('sight_24d','? What 24D Sight Measures')}
       </div>
-      <p style="font-size:13px;margin:2px 0">Or drop your own <code>.txt</code> / <code>.md</code> / <code>.csv</code> / ChatGPT or Claude <code>.json</code> files into the left Locker, paste any text in Step 2 below, and open the plain-language glossary whenever a specialist term catches your eye.</p>
       ${renderFieldGlossary()}
     </div>`:renderFieldGlossary()}
 
@@ -1242,27 +1369,29 @@ function renderSightSettingReconLens(){
 
     ${rb?`<div class="pipeline-bar between" id="ruptureBeaconStrip">
       <div class="row" style="gap:8px">
-        <small>Rupture Beacon &amp; Arrival Strip</small>
+        <small>Rupture Beacon &amp; Arrival Strip ${bridgeBtn('rupture_beacon','?')}</small>
         <span class="risk-pill ${rb.rupturePresent?'high':'low'}">RUPTURE: ${rb.rupturePresent?'PRESENT':'ABSENT'}</span>
         <span class="badge ${rb.deltaMorpheus>=0?'ok':'warn'}">Δ_Morpheus (H_E−R_c): ${rb.deltaMorpheus>=0?'+':''}${fmt(rb.deltaMorpheus)}</span>
         <span class="badge priv">HARBOR: ${h(rb.harborFunction)}</span>
-        <small style="color:var(--muted)">Morpheus ${(rb.pMorpheusFirst*100).toFixed(0)}% vs PRCS-A ${(rb.pPrcsaFirst*100).toFixed(0)}% · H_E=${fmt(rb.H_E)} · R_c=${fmt(rb.R_c)} · ${h(rb.regime)}</small>
+        <small style="color:var(--muted)">Morpheus ${(rb.pMorpheusFirst*100).toFixed(0)}% vs PRCS-A ${(rb.pPrcsaFirst*100).toFixed(0)}% <span class="tech-only">· H_E=${fmt(rb.H_E)} · R_c=${fmt(rb.R_c)} · ${h(rb.regime)}</span></small>
       </div>
       <button id="openBeaconLab1C" class="mini-btn">Open Full Beacon Lab → 1C</button>
     </div>`:''}
 
     <div class="audit-card">
       <div class="row between">
-        <strong>24-Coordinate Philological Sight-Scope (φ: X → ℝ²⁴ · Frozen V2.1 Hush Perturbation Bench)</strong>
+        <strong>${reg('24-Feature Voice Biometric Scope (Click Any Bar to Inspect)','24-Coordinate Philological Sight-Scope (φ: X → ℝ²⁴ · Frozen V2.1 Hush Perturbation Bench)')} ${bridgeBtn('sight_24d')}</strong>
         <div class="row" style="gap:6px">
           <button id="scopePerturb" class="mini-btn" aria-pressed="${sightScopeMode==='perturbation'}">vs. Perturbation Δφ_T</button>
+          <button id="scopeBiometric" class="mini-btn" aria-pressed="${sightScopeMode==='biometric'}" ${bio.specimenCount?'':'disabled'}>vs. Voice Biometric μ_φ</button>
           <button id="scopeBaseline" class="mini-btn" aria-pressed="${sightScopeMode==='baseline'}" ${topBase?'':'disabled'}>vs. Top Human Baseline φ(x)</button>
           <span class="risk-pill low">${rc.sightDisplacement?.displacement_verified?'DISPLACEMENT VERIFIED':'LOW SHIFT'} · RESIDUE ${fmt(rc.sightDisplacement?.source_residue_risk??0)} (${h(rc.sightDisplacement?.source_residue_status||'n/a')})</span>
         </div>
       </div>
-      ${renderSightScopeSvg(rc.sightVector.vector,rc.sightDisplacement?.delta_vector||[],{mode:sightScopeMode,baselineVector:topBase?.sightVector,baselineTitle:topBase?.title})}
-      <p style="font-size:13px"><b>Active Sight Operator:</b> <code>${h(rc.sightOperator?.id||'none')}</code> · <b>L2 / L∞ Shift:</b> <code>${fmt(rc.sightDisplacement?.norms?.l2??0)}</code> / <code>${fmt(rc.sightDisplacement?.norms?.linf??0)}</code> · <b>Specificity Ratio:</b> <code>${fmt(rc.sightDisplacement?.coordinate_specificity_ratio??0)}</code> · <b>Independent Utility (4-Axis Mean):</b> <code>${fmt(sightUtilityMean(rc.sightUtility))}</code> (IDs ${fmt(rc.sightUtility?.operational_identifier_preservation??0)} · Concepts ${fmt(rc.sightUtility?.propositional_concept_preservation??0)} · Polarity ${rc.sightUtility?.polarity_preservation??0} · Readability ${fmt(rc.sightUtility?.human_actionability_readability??0)}) · <b>Substrate:</b> <code>${h(rc.substrate?.state||'unknown')}</code> · <b>Formula Skeletons:</b> ${rc.formulaSkeletons.length?rc.formulaSkeletons.map(f=>'<code>'+h(f)+'</code>').join(', '):'None'}</p>
-      ${topBase&&sightScopeMode==='baseline'?`<p style="font-size:13px"><b>24D Sight Comparison vs. ${h(topBase.title)}:</b> Weighted Cosine <code>${topBase.sightCosine}</code> · Weighted L2 Dist <code>${topBase.sightL2Dist}</code> · Sight Similarity <code>${topBase.sightSimilarity}</code> (LLM-smoothed surface coords weighted <code>${rc.priorWeights.surfaceCoordWeight}</code>, structural coords <code>${rc.priorWeights.structuralCoordWeight}</code> under <b>${h(rc.targetProfile.label)}</b>).</p>`:''}
+      ${renderSightScopeSvg(rc.sightVector.vector,rc.sightDisplacement?.delta_vector||[],{mode:sightScopeMode,baselineVector:sightScopeMode==='biometric'?bio.meanVector:topBase?.sightVector,baselineTitle:sightScopeMode==='biometric'?bio.label:topBase?.title})}
+      <p style="font-size:13px"><b>Active Sight Operator:</b> <code>${h(rc.sightOperator?.id||'none')}</code> · <b>L2 / L∞ Shift:</b> <code>${fmt(rc.sightDisplacement?.norms?.l2??0)}</code> / <code>${fmt(rc.sightDisplacement?.norms?.linf??0)}</code> · <b>Specificity Ratio:</b> <code>${fmt(rc.sightDisplacement?.coordinate_specificity_ratio??0)}</code> · <b>Independent Utility (4-Axis Mean):</b> <code>${fmt(sightUtilityMean(rc.sightUtility))}</code> <span class="tech-only">(IDs ${fmt(rc.sightUtility?.operational_identifier_preservation??0)} · Concepts ${fmt(rc.sightUtility?.propositional_concept_preservation??0)} · Polarity ${rc.sightUtility?.polarity_preservation??0} · Readability ${fmt(rc.sightUtility?.human_actionability_readability??0)})</span> · <b>Substrate:</b> <code>${h(rc.substrate?.state||'unknown')}</code> · <b>Formula Skeletons:</b> ${rc.formulaSkeletons.length?rc.formulaSkeletons.map(f=>'<code>'+h(f)+'</code>').join(', '):'None'}</p>
+      ${bioCentroidMatch&&sightScopeMode==='biometric'?`<p style="font-size:13px"><b>24D Match vs. Compiled Voice Biometric (${bio.specimenCount} specimen${bio.specimenCount===1?'':'s'}):</b> Weighted Cosine <code>${bioCentroidMatch.sightCosine}</code> · Weighted L2 Dist <code>${bioCentroidMatch.sightL2Dist}</code> · Biometric Similarity <code>${bioCentroidMatch.sightSimilarity}</code>.</p>`:''}
+      ${topBase&&sightScopeMode==='baseline'?`<p style="font-size:13px"><b>24D Sight Comparison vs. ${h(topBase.title)}:</b> Weighted Cosine <code>${topBase.sightCosine}</code> · Weighted L2 Dist <code>${topBase.sightL2Dist}</code> · Sight Similarity <code>${topBase.sightSimilarity}</code> <span class="tech-only">(LLM-smoothed surface coords weighted <code>${rc.priorWeights.surfaceCoordWeight}</code>, structural coords <code>${rc.priorWeights.structuralCoordWeight}</code> under <b>${h(rc.targetProfile.label)}</b>)</span>.</p>`:''}
       <p style="font-size:13px"><b>Stratum-3 Causal Edges Extracted:</b> ${rc.causalEdges.length?rc.causalEdges.map(e=>'<code>'+h(e)+'</code>').join(' · '):'No explicit causal verb edge extracted — relying on 24D sight vector, formula &amp; rare-anchor invariants.'}</p>
       ${sightCalibData?`<div class="lined">
         <div class="row between"><strong>Full 24D Sight-Setting Calibration (${h(sightCalibData.sourceCorpus)})</strong>
@@ -1274,7 +1403,7 @@ function renderSightSettingReconLens(){
 
     <div class="audit-card">
       <div class="row between">
-        <strong>Open-Candidate Property Reconstructor Ψ(X) — No Suspect List, Zero Echo Credit</strong>
+        <strong>Open-Candidate Property Reconstructor Ψ(X) — No Suspect List, Zero Echo Credit ${bridgeBtn('open_psi')}</strong>
         <span class="risk-pill low">${h(rc.psiReceipt.operation_class)} · ECHO CREDIT = 0</span>
       </div>
       <p style="font-size:13px">Separates <b>DIRECTLY_OBSERVED</b> (0 inferential credit) from <b>INFERENTIALLY_RECOVERED</b>, <b>SET_VALUED_AMBIGUOUS</b>, and honest <b>NON_IDENTIFIABLE / UNRESOLVED</b> abstentions across 8 typed property families.</p>
@@ -1299,35 +1428,44 @@ function renderSightSettingReconLens(){
         </div>`).join(''):'<p>Add more domain context to synthesize boolean WWW search queries.</p>'}
       </section>
       <section class="audit-card nowrap-meta" style="margin:0">
-        <strong>Human Origin Linkage (${rc.baselineRankings.length} Locker Baselines)</strong>
+        <strong>Human Origin Linkage (${rc.baselineRankings.length} Locker Baselines) ${bridgeBtn('pinch_collapse','? Pinch')} ${bridgeBtn('citogenesis_scc','? SCC')}</strong>
         <div class="row" style="gap:6px">
+          ${bioCentroidMatch?`<span class="badge ok">BIOMETRIC CENTROID COS: ${bioCentroidMatch.sightCosine}</span>`:''}
           ${pa?`<span class="badge ${pa.pinchCollapse?'warn':'ok'}">${pa.pinchCollapse?`PINCH COLLAPSE |F_joint| = ${pa.jointSize}`:pa.empty?'PINCH: NO SURFACE MATCH':`k-SAFE |F_joint| = ${pa.jointSize}`}</span>`:''}
           ${ca?`<span class="badge ${ca.isAcyclicDag?'ok':'warn'}">CITOGENESIS: n_eff=${ca.nEff}/${ca.rawCount} · ${ca.isAcyclicDag?'ACYCLIC DAG':'⚠ CIRCULAR SCC (|SCC|≥2) ABSTAINED'}</span>`:''}
         </div>
-        ${rc.priorWeights?`<small style="color:var(--muted);text-transform:none;letter-spacing:0">Prior (${h(rc.targetProfile.id)}): 24D Sight ${(rc.priorWeights.wSight*100).toFixed(0)}% · Stratum-3 ${(rc.priorWeights.wRel*100).toFixed(0)}% · Sig ${(rc.priorWeights.wSig*100).toFixed(0)}% · Surface down-weight ${rc.priorWeights.surfaceCoordWeight}</small>`:''}
-        ${rc.baselineRankings.length?table(['Human Baseline','Scope','Link','24D Cos','J_rel · Fmla'],rc.baselineRankings.map(r=>[r.title+(r.directionFlip?' [DIR-FLIP]':'')+(r.polarityFlip?' [POL-FLIP]':''),r.scope,r.linkScore,r.sightCosine,`${r.jRel} · ${r.sharedFormulaCount}`])):'<p>Add known human writings or prompts to the left Locker to rank 24D sight + Stratum-3 human-author linkage.</p>'}
+        ${rc.priorWeights?`<small class="tech-only" style="color:var(--muted);text-transform:none;letter-spacing:0">Prior (${h(rc.targetProfile.id)}): 24D Sight ${(rc.priorWeights.wSight*100).toFixed(0)}% · Stratum-3 ${(rc.priorWeights.wRel*100).toFixed(0)}% · Sig ${(rc.priorWeights.wSig*100).toFixed(0)}% · Surface down-weight ${rc.priorWeights.surfaceCoordWeight}</small>`:''}
+        ${rc.baselineRankings.length?table(['Human Baseline','Scope','Link','24D Cos','J_rel · Fmla'],rc.baselineRankings.map(r=>[r.title+(r.directionFlip?' [DIR-FLIP]':'')+(r.polarityFlip?' [POL-FLIP]':''),r.scope,r.linkScore,r.sightCosine,`${r.jRel} · ${r.sharedFormulaCount}`])):'<p>Add known human writings or prompts to the left Corpus to rank 24D biometric + causal human-author linkage.</p>'}
       </section>
     </div>
 
-    <div class="audit-card" style="margin-top:14px">
+    <div class="audit-card" id="privateLlmSynth" style="margin-top:14px;border-left-color:var(--gold)">
       <div class="row between">
-        <strong>AI-Interoperable Probe Execution (${h(rc.probeMode.label)})</strong>
+        <strong>${reg('Private-LLM Biometric Synthesizer &amp; Transfer Interface','Operational Biometric Synthesizer · Private-LLM Cartridge &amp; DEF-08 Quarantine')} ${bridgeBtn('biometric_cartridge')}</strong>
         <div class="row" style="gap:6px">
-          ${probeLlmMode==='external_relay'?'<button id="copyProbePrompt" class="primary mini-btn">Copy Sight-Calibrated Probe Prompt</button>':rc.probeMode.requiresNetwork?'<button id="runProbeByok" class="primary mini-btn">Run Live Probe LLM Reconstruction</button>':''}
+          <button id="copyCartridgePrompt" class="primary mini-btn">Copy Private-LLM System Prompt</button>
+          <button id="exportCartridgeJson" class="mini-btn">Export Biometric Cartridge (.json)</button>
+          ${rc.probeMode.requiresNetwork?'<button id="runProbeByok" class="mini-btn">Run Live Private / BYOK API</button>':''}
         </div>
       </div>
-      ${probeLlmMode==='deterministic_local'?`<p style="font-size:13px"><b>Local Deterministic Summary:</b> 24D sight vector measured · <code>${rc.psiCoords.length}</code> typed Ψ(X) coordinates extracted (<code>${rc.psiCounts.INFERENTIALLY_RECOVERED??0}</code> inferred, <code>${rc.psiCounts.SET_VALUED_AMBIGUOUS??0}</code> set-valued) · <code>${rc.formulaSkeletons.length}</code> variable-invariant formula(s) &amp; <code>${rc.causalEdges.length}</code> Stratum-3 causal edge(s) under <b>${h(rc.targetProfile.label)}</b> prior. Top linked human baseline: <b>${h(rc.baselineRankings[0]?.title||'None loaded')}</b> (Link <code>${rc.baselineRankings[0]?.linkScore??0}</code>, 24D cos <code>${rc.baselineRankings[0]?.sightCosine??0}</code>).</p>`
-      :probeLlmMode==='external_relay'?`<textarea id="probePromptBox" rows="7" readonly>${h(rc.probePrompt)}</textarea>`
-      :`<details open><summary>Sight-Setting + Ψ(X) Calibrated Prompt Prepared for ${h(probeModelName)}</summary><pre>${h(rc.probePrompt)}</pre></details>
-      ${probeLiveErr?`<p class="bad">${h(probeLiveErr)}</p>`:''}`}
+      <p style="font-size:13px;margin:2px 0">Operationalizes your compiled 24-feature Voice Biometric (<code>${bio.specimenCount}</code> specimen${bio.specimenCount===1?'':'s'}, <code>${bio.causalSkeleton.length}</code> causal edges, <code>${bio.formulaSkeletons.length}</code> formulas) into a portable prompt + JSON cartridge you can drop into Ollama, LM Studio, vLLM, or any private LLM.</p>
+      <div class="posture-pills" role="group" aria-label="Biometric Operational Posture">
+        ${Object.values(CARTRIDGE_POSTURES).map(p=>`<button type="button" data-posture="${h(p.id)}" aria-pressed="${cartridgePosture===p.id}">${h(p.shortLabel)} <span class="tech-only">(${h(p.id)})</span></button>`).join('')}
+      </div>
+      <p style="font-size:12px;color:var(--muted);margin:0">${h(synth.posture.summary)}</p>
+      <label style="margin:6px 0 4px">Intended Private LLM / Local Engine<input id="cartridgeEngineInput" type="text" value="${h(cartridgeRecipient)}" placeholder="e.g. Local Ollama (llama4-maverick / deepseek-v4.1 / qwen4-35b) or Private Claude 5.5"></label>
+      <details ${probeLlmMode!=='deterministic_local'?'open':''}><summary>Inspect / Copy Synthesized Private-LLM System Prompt (${synth.systemPrompt.length} chars)</summary>
+        <textarea id="cartridgePromptBox" rows="8" readonly>${h(synth.systemPrompt)}</textarea>
+      </details>
+      ${probeLiveErr?`<p class="bad">${h(probeLiveErr)}</p>`:''}
 
       <div class="lined" style="margin-top:10px">
         <div class="row between">
           <strong>Score an AI's Reconstructed Draft Against Your Locker (DEF-08 Quarantined)</strong>
           <button id="resightProbeBtn" class="mini-btn primary">Re-Sight Probe Reconstruction Against Locker (DEF-08 Separated)</button>
         </div>
-        <label>Paste External Relay Reply or Edit Probe LLM Reconstructed Human Draft
-          <textarea id="probeRelayPaste" rows="3" placeholder="Paste the reconstructed human input returned by GPT-6, Claude 5.5, Gemini 4, Grok 4, or Ollama (auto-filled on BYOK run) to score it deterministically against your Locker baselines...">${h(probeLiveReply)}</textarea>
+        <label>Paste Private-LLM Reply or Edit Reconstructed Human Draft
+          <textarea id="probeRelayPaste" rows="3" placeholder="Paste the output returned by your private LLM (Ollama, GPT-6, Claude 5.5, Gemini 4, Grok 4, DeepSeek, Qwen4) to score it deterministically against your Corpus without mutating ground truth...">${h(probeLiveReply)}</textarea>
         </label>
         ${probeResightResult?`<div class="audit-card ${probeResightResult.echoWarning?'is-warn':''}" id="probeResightCard">
           <div class="row between">
@@ -1358,11 +1496,24 @@ function wireSightSettingReconLens(){
   if($('#reconTargetInput'))$('#reconTargetInput').onchange=e=>{reconTargetText=e.target.value;openExpResult=null;probeResightResult=null;draw('#reconTargetInput')}
   if($('#probeRelayPaste'))$('#probeRelayPaste').oninput=e=>{probeLiveReply=e.target.value}
   if($('#openExpSel'))$('#openExpSel').onchange=e=>{openExpId=e.target.value}
-  on('#tourJournalist',async()=>{await loadWhistleblowerDemo();$('#plainReadout')?.scrollIntoView({behavior:'smooth',block:'nearest'})})
-  on('#tourPhilologist',async()=>{await loadWhistleblowerDemo();deskTab='lineage';draw();notice('Loaded sample case into 1B — inspect manuscript lineage or click Mint 4 Paraphrase-Proof S3 Barium Meals')})
-  on('#tourSpecialist',()=>{page='tomography';tomoTab='fusion';draw();notice('Opened 2B — Aperture SVD Information Geometry, 10 ACH Deception Traps & Echoed-Reprint Trap')})
+  on('#startSampleCase',async()=>{await loadWhistleblowerDemo();$('#plainReadout')?.scrollIntoView({behavior:'smooth',block:'nearest'})})
   on('#scopePerturb',()=>{sightScopeMode='perturbation';draw('#scopePerturb')})
+  on('#scopeBiometric',()=>{sightScopeMode='biometric';draw('#scopeBiometric')})
   on('#scopeBaseline',()=>{sightScopeMode='baseline';draw('#scopeBaseline')})
+  $$('[data-posture]').forEach(b=>b.onclick=()=>{cartridgePosture=b.dataset.posture;draw()})
+  if($('#cartridgeEngineInput'))$('#cartridgeEngineInput').oninput=e=>{cartridgeRecipient=e.target.value}
+  on('#copyCartridgePrompt',async()=>{
+    const activeTarget=reconTargetText.trim()||(docs[selectedDocIdx]??docs[0])?.text||''
+    const s=synthesizePrivateLlmCartridge({biometric:getActiveBiometric(),reconProfile:reconCache.data,posture:cartridgePosture,targetLlmId,targetModelExact,recipientEngine:cartridgeRecipient,activeTargetText:activeTarget})
+    await navigator.clipboard?.writeText(s.systemPrompt)
+    notice('Copied Private-LLM Biometric System Prompt ('+s.posture.shortLabel+') to clipboard')
+  })
+  on('#exportCartridgeJson',()=>{
+    const activeTarget=reconTargetText.trim()||(docs[selectedDocIdx]??docs[0])?.text||''
+    const s=synthesizePrivateLlmCartridge({biometric:getActiveBiometric(),reconProfile:reconCache.data,posture:cartridgePosture,targetLlmId,targetModelExact,recipientEngine:cartridgeRecipient,activeTargetText:activeTarget})
+    save('Recon_Salon_Biometric_Cartridge_'+cartridgePosture,s.cartridge)
+    notice('Exported Portable Private-LLM Biometric Cartridge (.json)')
+  })
   on('#openBeaconLab1C',()=>{deskTab='rupture';draw();window.scrollTo({top:0,behavior:'smooth'})})
   on('#exitOpenExp',()=>{
     openExpResult=null;openExpId='';sideInfoJson='{}'
@@ -1444,6 +1595,16 @@ function wireSightSettingReconLens(){
         formula_skeletons:rc.formulaSkeletons,
         queries:rc.wwwQueries,
       },
+      voice_biometric:getActiveBiometric(),
+      private_llm_cartridge:synthesizePrivateLlmCartridge({
+        biometric:getActiveBiometric(),
+        reconProfile:rc,
+        posture:cartridgePosture,
+        targetLlmId,
+        targetModelExact,
+        recipientEngine:cartridgeRecipient,
+        activeTargetText:activeTarget,
+      }).cartridge,
       def08_separated_probe:{
         epistemic_standing:'DEF-08_UNVERIFIED_MODEL_HYPOTHESIS_NOT_GROUND_TRUTH',
         elevated_to_ground_truth:false,
@@ -1452,7 +1613,7 @@ function wireSightSettingReconLens(){
         resight_evaluation:probeResightResult,
       },
     })
-    notice('Exported Recon Packet (.json) with 24D sight vector, Ψ(X) receipt_sha256, beacon strip & DEF-08 probe block')
+    notice('Exported Recon Packet (.json) with 24D sight vector, Voice Biometric, Ψ(X) receipt_sha256, beacon strip & DEF-08 probe block')
   })
   on('#resightProbeBtn',()=>{
     const draft=($('#probeRelayPaste')?.value||probeLiveReply||'').trim()
@@ -1481,7 +1642,16 @@ function wireSightSettingReconLens(){
   on('#runProbeByok',async()=>{
     probeLiveErr='';probeLiveReply='Querying '+probeModelName+'…';probeResightResult=null;draw()
     try{
-      const promptText=reconCache.data?.probePrompt||''
+      const activeTarget=reconTargetText.trim()||(docs[selectedDocIdx]??docs[0])?.text||''
+      const promptText=synthesizePrivateLlmCartridge({
+        biometric:getActiveBiometric(),
+        reconProfile:reconCache.data,
+        posture:cartridgePosture,
+        targetLlmId,
+        targetModelExact,
+        recipientEngine:cartridgeRecipient,
+        activeTargetText:activeTarget,
+      }).systemPrompt
       let url=probeEndpoint.trim()
       let headers={'Content-Type':'application/json'}
       let body={}
@@ -1592,7 +1762,7 @@ function inverse(){
 
     <div class="lined">
       <small>Signal Recovery &amp; Correlated Noise · Plane 1 (CLAIM-05 70.71× · OBJ-01 · HXC1_4 GLS)</small>
-      <h3>Correlated-Reference De-Eclipsing &amp; Covariance Audit</h3>
+      <h3>${reg('Signal Recovery &amp; Cloned-Reference Check','Correlated-Reference De-Eclipsing &amp; Covariance Audit')} ${bridgeBtn('claim05_gls')}</h3>
       <p style="font-size:13px">Switch modes below to test when an independent reference sensor genuinely lifts a buried signal—versus when a cloned copy is blocked fail-closed by the ATLAS-02 gate.</p>
       <div class="row">
         <label>CLAIM-05 Mode<select id="p1De">${options([['CLAIM05_POSITIVE','Positive Independent Nuisance Z₃ (70.71×)'],['ALREADY_RETAINED_CONTROL','ATLAS-02 Negative Control (Already Retained)'],['CLONE_MASQUERADE_HOLD','Same-Lineage Clone Masquerade (HOLD)']],p1DeEclipse)}</select></label>
@@ -1612,7 +1782,7 @@ function inverse(){
 
   <section>
     <small>Blind Failure-Mode Classifier · Plane 3 (M1–M4 Poset &amp; BCH Loschmidt Wake)</small>
-    <h2>Opaque Counterworld Forensics</h2>
+    <h2>${reg('Blind Failure-Mode Classifier','Opaque Counterworld Forensics')} ${bridgeBtn('blind_m1m4')}</h2>
     <p style="font-size:13px">Choose a hidden failure regime (feedback loops, saturation, censorship, or metric collapse) and flip Acquisition Order to see when measuring in the wrong sequence blinds the lab.</p>
     <div class="row">
       <label>Counterworld Regime<select id="p3Preset">${options([
@@ -1643,7 +1813,7 @@ function inverse(){
 
     <div class="lined">
       <small>Intake Leakage &amp; Policy-Drift Checks · Plane 5 (Noninterference · P-044 · Englert / Moiré)</small>
-      <h3>Side-Channel Noninterference &amp; Policy-Drift Tripwire</h3>
+      <h3>${reg('Intake Leakage &amp; Coherence Tripwire','Side-Channel Noninterference &amp; Policy-Drift Tripwire')} ${bridgeBtn('englert_moire')}</h3>
       <p style="font-size:13px">Compare whether intake formatting leaks hidden metadata over 20 rounds, and move the Visibility (V) or Distinguishability (D) sliders to test the coherence tripwire.</p>
       <div class="row">
         <label>Englert Visibility V (${p5Englert.visibilityV})<input id="engV" type="range" min="0" max="1" step="0.02" value="${p5Englert.visibilityV}" style="width:130px"></label>
@@ -1703,7 +1873,7 @@ function fusion(){
   main.innerHTML=title('Information Geometry, ACH &amp; <em>Source Fusion</em>','Anisotropic concealment &amp; Aperture SVD information geometry, ICD-203 Analysis of Competing Hypotheses (10 adversarial deception traps), and credal correlated-source fusion.')+
   `${ga?`<div class="spread" style="margin-bottom:18px">
     <section class="audit-card" style="margin:0">
-      <div class="row between"><strong>Frozen V2.1 · Information Geometry (Aperture v3.3-alpha SVD)</strong><span class="risk-pill low">${ga.contraction.contraction_does_not_entail_erasure_proven?'CONTRACTION ≠ ERASURE PROVEN':'CHECK'}</span></div>
+      <div class="row between"><strong>${reg('Information Geometry (Compressing ≠ Erasing)','Frozen V2.1 · Information Geometry (Aperture v3.3-alpha SVD)')} ${bridgeBtn('info_geom_ach')}</strong><span class="risk-pill low">${ga.contraction.contraction_does_not_entail_erasure_proven?'CONTRACTION ≠ ERASURE PROVEN':'CHECK'}</span></div>
       <p style="font-size:13px">Shows why hiding signal strength along one direction does <em>not</em> erase it if an observer can still rotate their probe—and computes exact optimal noise allocation.</p>
       <p style="font-size:13px"><b>Source Eigenvalues:</b> <code>[${(ga.anisotropic.source_eigenvalues||[]).map(fmt).join(', ')}]</code> · <b>Protected Axis:</b> <code>e_${ga.anisotropic.protected_coordinate_index}</code></p>
       <p style="font-size:13px">${h(ga.contraction.distinction_statement)}</p>
@@ -1928,7 +2098,7 @@ function boundaries(){
 }
 
 function renderPacketVerifier(){
-  main.innerHTML=title('External Salon <em>Packet Verifier</em>','Check whether a saved 2-player blind reconstruction packet is authentic and untampered—without trusting the sender’s word. Upload or paste any V2.1 packet, or generate a live verified sample below.')+
+  main.innerHTML=title('External Salon <em>Packet Verifier</em>','Check whether a saved 2-player blind reconstruction packet is authentic and untampered—without trusting the sender’s word. Upload or paste any V2.1 packet, or generate a live verified sample below. '+bridgeBtn('blind_duel'))+
   `<div class="audit-card">
     <div class="row between">
       <label style="margin:0">Upload Salon Packet (.json)<input id="extPktFile" type="file" accept=".json,application/json"></label>
@@ -2006,7 +2176,7 @@ function summarizeLatifaInquiries(inqObj){
 function renderV21Audits(){
   const r=v21AuditData?.report
   const k=v21AuditData?.kind
-  main.innerHTML=title('Frozen V2.1 <em>Scientific Audits</em>','Run the untouched 9d88e3c4 verification engines live in your browser to confirm every guardrail, finite world, custody campaign, and Latifa open question directly.')+
+  main.innerHTML=title('Frozen V2.1 <em>Scientific Audits</em>','Run the untouched 9d88e3c4 verification engines live in your browser to confirm every guardrail, finite world, custody campaign, and Latifa open question directly. '+bridgeBtn('drills_minimax'))+
   `<div class="audit-card">
     <div class="row">
       <button id="runV21Gates" class="${v21AuditKind==='gates'?'primary':''}">Run Gates A–H Live</button>

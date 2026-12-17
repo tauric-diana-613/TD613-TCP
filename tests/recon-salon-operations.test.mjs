@@ -7,7 +7,7 @@ import {deal,verifyDeal} from '../app/engine/recon-salon-v3/bell-archive/duet.js
 import {validate,inspect,sample,score,strategy,twins,publish,blind,reveal,closure,exposures} from '../app/engine/recon-salon-v3/bell-archive/foundry.js'
 import {bench,restoreBench,originalCase,editionsCase,voyage,probe,world,makeCase} from '../app/engine/recon-salon-v3/bell-archive/voyage.js'
 import {identity,fingerprint,offer,roster,move,accept,outcome,witness,anchor} from '../app/engine/recon-salon-v3/bell-archive/table.js'
-import {tenHistoriesPreset,chamberVIICounterpartyXRayPreset,redactionStressTest,auditScenario,auditBuilderFadtHyperdoctrine,editionsToClockLadder,foundryToReleaseRows,observerToFoundryCase,auditCitogenesisSCC,runCasePinchAudit,runCaseStage5Forecast,buildAndAuditHarborCell,runTomographyPlanes,runHushAuditSuite,runHarborApertureRouting,runDualReceiverBeaconAudit,runPlane2AlgebraSuite,runSwordShieldAdjunctionAudit,auditSutureTensionAndRelational,mintS3BariumMeals,traceBariumMealLeak,auditAntiEquivalenceAndCodeSwitch,evaluateDisagreementTensor,runPlane1AcquisitionSuite,runPlane5AndEnglertSuite,auditIngestionFrictionAndMaskFatigue,computeTargetPriorSightWeights,computeWeighted24DSightSimilarity,reconstructHumanTargetProfile,resightProbeReconstruction,runFullSightSettingCalibration,runMatchedOpenCandidateExperiment,runFrozenGeometryAndAchSuite,runFrozenRuptureAndLoomSuite,runFrozenV21Audit,verifyExternalSalonPacket,buildSampleVerifiedSalonPacket} from '../app/engine/recon-salon-v3/bell-archive/bridge.js'
+import {tenHistoriesPreset,chamberVIICounterpartyXRayPreset,redactionStressTest,auditScenario,auditBuilderFadtHyperdoctrine,editionsToClockLadder,foundryToReleaseRows,observerToFoundryCase,auditCitogenesisSCC,runCasePinchAudit,runCaseStage5Forecast,buildAndAuditHarborCell,runTomographyPlanes,runHushAuditSuite,runHarborApertureRouting,runDualReceiverBeaconAudit,runPlane2AlgebraSuite,runSwordShieldAdjunctionAudit,auditSutureTensionAndRelational,mintS3BariumMeals,traceBariumMealLeak,auditAntiEquivalenceAndCodeSwitch,evaluateDisagreementTensor,runPlane1AcquisitionSuite,runPlane5AndEnglertSuite,auditIngestionFrictionAndMaskFatigue,computeTargetPriorSightWeights,computeWeighted24DSightSimilarity,reconstructHumanTargetProfile,resightProbeReconstruction,runFullSightSettingCalibration,runMatchedOpenCandidateExperiment,runFrozenGeometryAndAchSuite,runFrozenRuptureAndLoomSuite,runFrozenV21Audit,verifyExternalSalonPacket,buildSampleVerifiedSalonPacket,compileCorpusBiometric,synthesizePrivateLlmCartridge,CARTRIDGE_POSTURES} from '../app/engine/recon-salon-v3/bell-archive/bridge.js'
 import {TARGET_LLM_PROFILES,PROBE_LLM_MODES,buildWwwHumanSearchQueries,decodeTD613Provenance,lockHumanAuthorshipAntecedent,verifyStage3RevealProof,inspectSpecimenForensics,comparePromptToOutput,parseUniversalSpecimenImport,parseFlexibleRecords,demoWhistleblowerCase} from '../app/engine/recon-salon-v3/bell-archive/forensics.js'
 import {aiintSourceModel,compile as compileFusion,fuse as fuseModel} from '../app/engine/recon-salon-v3/bell-archive/fusion.js'
 import {study as studyEstate} from '../app/engine/recon-salon-v3/bell-archive/archive.js'
@@ -541,4 +541,63 @@ test('1A 5-point fusion: 24D sight-vector linkage + LLM prior weights, live beac
  assert.ok(lat.report.inquiries&&Object.keys(lat.report.inquiries).length===5)
  const rls=await runFrozenRuptureAndLoomSuite()
  assert.ok(rls.ruptureSuite.cases.every(c=>c.expected&&c.observed&&c.matched===true))
+})
+
+test('Voice Biometric compilation & 3-posture Private-LLM Cartridge synthesizer (DEF-08 quarantined)',async()=>{
+ const demo=demoWhistleblowerCase()
+ const privDocs=demo.specimens.filter(s=>!s.control&&s.scope==='PRIVATE')
+ const ctrls=demo.specimens.filter(s=>s.control)
+
+ // Empty biometric stays honest & zero-padded
+ const emptyBio=compileCorpusBiometric({docs:[],controlDocs:ctrls})
+ assert.equal(emptyBio.specimenCount,0)
+ assert.equal(emptyBio.meanVector.length,24)
+ assert.equal(emptyBio.biometricStrength,'EMPTY')
+
+ // Multi-specimen human corpus compiles live 24D centroid, stability, causal skeleton & invariant formulas
+ const bio=compileCorpusBiometric({docs:privDocs,controlDocs:ctrls,label:'Test Whistleblower Voice'})
+ assert.equal(bio.specimenCount,privDocs.length)
+ assert.equal(bio.meanVector.length,24)
+ assert.equal(bio.stdVector.length,24)
+ assert.equal(bio.stabilityVector.length,24)
+ assert.ok(bio.invariantAnchors.length>0,'identifies top invariant biometric coordinates')
+ assert.ok(bio.volatileSurface.length>0,'separates volatile surface coordinates')
+ assert.ok(bio.causalSkeleton.length>0,'extracts directed Stratum-3 causal skeleton')
+ assert.ok(bio.formulaSkeletons.length>0,'preserves variable-invariant mathematical formulas')
+ assert.ok(['MULTI_SPECIMEN_BIOMETRIC','DUAL_SPECIMEN_BIOMETRIC','SINGLE_SPECIMEN_BASELINE'].includes(bio.biometricStrength))
+
+ // Synthesize Private-LLM Cartridge across all 3 operational postures
+ const hr=await reconstructHumanTargetProfile({
+  targetText:demo.specimens[3].text,
+  baselineDocs:demo.specimens.filter(s=>!s.control),
+  controlDocs:ctrls,
+  allDocs:demo.specimens,
+  targetLlmId:'openai_gpt6',
+ })
+ const postures=['recon_recovery','counter_recon_shield','research_synthesis']
+ assert.deepEqual(Object.keys(CARTRIDGE_POSTURES),postures)
+ const prompts={}
+ for(const posture of postures){
+  const out=synthesizePrivateLlmCartridge({
+   biometric:bio,
+   reconProfile:hr,
+   posture,
+   targetLlmId:'openai_gpt6',
+   targetModelExact:'gpt-6.3-astra',
+   recipientEngine:'Local Ollama (llama4-maverick)',
+   activeTargetText:demo.specimens[3].text,
+  })
+  prompts[posture]=out.systemPrompt
+  assert.equal(out.cartridge.schema,'td613.recon-salon.private-llm-biometric-cartridge/v1')
+  assert.equal(out.cartridge.posture,posture)
+  assert.equal(out.cartridge.biometric.mean_vector_24d.length,24)
+  assert.equal(out.cartridge.def08_quarantine.elevated_to_ground_truth,false)
+  assert.equal(out.cartridge.def08_quarantine.epistemic_standing,'DEF-08_UNVERIFIED_MODEL_HYPOTHESIS_NOT_GROUND_TRUTH')
+  assert.ok(out.systemPrompt.includes('COMPILED 24-COORDINATE VOICE'))
+ }
+ assert.ok(prompts.recon_recovery.includes('RECONNAISSANCE & HUMAN INPUT RECOVERY'))
+ assert.ok(prompts.counter_recon_shield.includes('ANTI-RECONSTRUCTIVE SHIELD'))
+ assert.ok(prompts.research_synthesis.includes('CROSS-DISCIPLINARY RESEARCH & ARCHIVAL SYNTHESIS'))
+ assert.notEqual(prompts.recon_recovery,prompts.counter_recon_shield)
+ assert.notEqual(prompts.counter_recon_shield,prompts.research_synthesis)
 })

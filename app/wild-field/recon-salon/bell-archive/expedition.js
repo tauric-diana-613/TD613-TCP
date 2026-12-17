@@ -165,7 +165,7 @@ export function expedition(api){
    <p><b>FADT Acquisition-Order Sensitivity:</b> ${h(fadtText)}</p></div>
 
    <div class="audit-card ${fadtLive.collidingBuckets?'is-warn':''}">
-   <div class="row between"><strong>Variable-Erasure &amp; Repair Audit (FADT Occupied-Fiber Hyperdoctrine &amp; Quantales)</strong>
+   <div class="row between"><strong>Variable-Erasure &amp; Repair Audit <button type="button" class="bridge-chip" data-bridge="fadt_quantales">? Bridge</button></strong>
    <div class="row">
      <label class="row">Erase <select id="erasedAxis">${options(draft.axes.map((a,i)=>[i,a]),erasedAxis)}</select></label>
      <label class="row">Quantale <select id="quantaleMode">${options([['BOOLEAN','Boolean FADT'],['COUNTING','Counting Pinch Multiplicity'],['TROPICAL','Tropical Min-Cost Crease']],quantaleMode)}</select></label>
@@ -194,7 +194,7 @@ export function expedition(api){
    <small>Exact Arithmetic &amp; Stability Guards · Plane 2 (K₁ Repair-2A vs T₂ 2B · Mahler · E6 × e₆ Möbius)</small>
    <div class="spread" style="margin-top:8px">
      <section class="audit-card" style="margin:0">
-       <h3>K₁ Rational Repair (2A) vs. Exact Minkowski T₂ (2B)</h3>
+       <h3>K₁ Rational Repair (2A) vs. Exact Minkowski T₂ (2B) <button type="button" class="bridge-chip" data-bridge="fadt_quantales">? Bridge</button></h3>
        <p style="font-size:13px">Compare exact integer-ratio distance metrics against canonical Minkowski geometry without floating-point rounding drift.</p>
        <div class="row">
          <label>Metric<select id="p2Metric">${options([
