@@ -1,9 +1,9 @@
-# The Same Floor Twice — V6.2 AIx prospective upgrade capsule
+# The Same Floor Twice — V6.2 prospective update capsule
 
 **TD613 · Wild Field · U+10D613 · 𝌋‌⟐**
 
 Record: `TD613.WILD.FIELD.TSFT.V6.2.AIX.PROSPECTIVE.UPGRADE.CAPSULE/V1`
-Initial accession: 2026-12-14 (operator-local date)
+Initial accession: 2026-12-14 (operator-local date) · Re-baselined: 2026-12-16 (Stage 0)
 Status: **PROSPECTIVE / DOCUMENTATION ONLY / DO NOT MERGE OR DEPLOY**
 Human closure: reserved. This capsule is a cross-thread, cross-platform planning ledger, not an implementation commission, scientific promotion, or standing authorization. All checkboxes remain open pending explicit scope adoption and qualification. Preserve the public V6.1 artwork and current performance corrections. No new artistic edition is declared here.
 
@@ -22,11 +22,13 @@ Three explicit acquisition modes should remain distinguishable: reproduce TSFT; 
 ## 1. Frozen baseline and observed limitations
 
 Repository baseline at capsule opening: [main c783223620be33822c2169992ddebc5aee6e2407](https://github.com/tauric-diana-613/TD613-TCP/tree/c783223620be33822c2169992ddebc5aee6e2407).
-Public artwork: V6.1 (artifact edition v6.1.0). Latest synchronized repairs: [#1843](https://github.com/tauric-diana-613/TD613-TCP/pull/1843), [#1845](https://github.com/tauric-diana-613/TD613-TCP/pull/1845). Preserve #1828, #1829, #1830, #1834, #1839 lineage and latest performance improvements. [Pinned manifest](https://github.com/tauric-diana-613/TD613-TCP/blob/c783223620be33822c2169992ddebc5aee6e2407/app/wild-field/the-same-floor-twice/manifest.json).
-- Source edition SHA-256: `cda3907a82ef9abebdaecad050558a71062e6af812f6362587464937ff18a13c`.
-- Hosted HTML SHA-256: `79f5a40c51b452f4efc2566e4f79297273d5457bde85d4f5dbd47e000aaa8a57`.
-- Companion SHA-256: `314f5406f1e7b03bb3d655e8cb0bc93c12ebcec916166ea44448031bab24aad6`, 1,350,526 bytes, 147 entries.
-- [Main validation](https://github.com/tauric-diana-613/TD613-TCP/actions/runs/49206386662) and [release record](https://github.com/tauric-diana-613/TD613-TCP/actions/runs/49206894342) successful in prior inspection. Live ZIP bytes not independently downloaded in that inspection.
+Current Stage 0 re-baseline (`2026-12-16`): [main caeb9c96c09b256fbea5ee9d54d49ebd09cceb18](https://github.com/tauric-diana-613/TD613-TCP/tree/caeb9c96c09b256fbea5ee9d54d49ebd09cceb18) (Issue #405 production release receipt `2026-12-16T02:40:59Z`).
+Public artwork: V6.1 (artifact edition v6.1.0). Latest synchronized repairs: [#1843](https://github.com/tauric-diana-613/TD613-TCP/pull/1843), [#1844](https://github.com/tauric-diana-613/TD613-TCP/pull/1844), [#1845](https://github.com/tauric-diana-613/TD613-TCP/pull/1845), [#1849](https://github.com/tauric-diana-613/TD613-TCP/pull/1849) (Room III 3D couture sculpture, Dancer Aether & Atelier drawer), and [#1853](https://github.com/tauric-diana-613/TD613-TCP/pull/1853) (async `FOUNDRY_FRAGMENT_SHADER` compile, smooth title `wght` + 48 MiB sprite cache, Room I/III speedup, short-desktop collision fix). Preserve #1828, #1829, #1830, #1834, #1839 lineage and latest performance improvements. Superseded draft PRs [#1840](https://github.com/tauric-diana-613/TD613-TCP/pull/1840) and [#1841](https://github.com/tauric-diana-613/TD613-TCP/pull/1841) closed in Stage 0. [Pinned manifest (`caeb9c96…`)](https://github.com/tauric-diana-613/TD613-TCP/blob/caeb9c96c09b256fbea5ee9d54d49ebd09cceb18/app/wild-field/the-same-floor-twice/manifest.json).
+- Source edition SHA-256 (`caeb9c96…`): `a29473dd41c48f9edf1a60ff253912db20521a49c4b219a543d0ccdad77b48fc` (prior #1845 baseline: `cda3907a82ef9abebdaecad050558a71062e6af812f6362587464937ff18a13c`).
+- Hosted HTML SHA-256 (`caeb9c96…`): `ff7a4693429beda4a8b1533ce76fa411fea6e522c48d609e0fcb287d84557e0f`, 1,963,801 bytes (prior #1845: `79f5a40c51b452f4efc2566e4f79297273d5457bde85d4f5dbd47e000aaa8a57`).
+- Companion SHA-256 (`caeb9c96…`): `25f077340a0abd618ca95982633b15989e10a4681f0b8a8403267ac832db83d7`, 1,366,888 bytes, 148 entries (prior #1845: `314f5406f1e7b03bb3d655e8cb0bc93c12ebcec916166ea44448031bab24aad6`, 1,350,526 bytes, 147 entries).
+- Live production browser witness (`2026-12-16`, emulated `1440×900` desktop & `390×844` portrait; physical-device witness remains distinct): HTTP `200`, zero console errors, Room I / Room III (`39-Swarm`, `Cuirass`, `Atelier`, `Dancer Aether`) / Room VII / `Take Instrument` all functional; live `/the-same-floor-twice/manifest.json` matches `caeb9c96…` byte-for-byte.
+- Newly observed live/repo drift for V6.2 resolution: (a) live `manifest.json` still reports `"status": "CANDIDATE_UNPUBLISHED"` and `/the-same-floor-twice/llms.txt` + `/llms.txt` still describe the released surface as unpublished/candidate; (b) `CALLABLE_CONTRACTS.md` Section 10 still documents Verlet/5 modes/`g_ref=2.40` and omits `couture-3d.mjs` / Dancer Aether / Atelier; (c) Room III `Studio · Composition · Acquire ⌄` chevron wraps on expansion and Room VII `Still Floor` card slightly touches the subtitle at ~1000px intermediate desktop width.
 - Earlier independently examined v6.1.0 archive: `fbe2daf6491c455d75b784fd96205b189d5429627848893ccd9b38945459948a` (1,305,183 bytes); Ozy's inherited v6.1.0 archive: `42fd543cf1b2b78eb1114ff08a33409e2cd15a9f4cc27387f68fea7779386ac7` (1,309,194 bytes). Prior comparison found ten differing files with same inventory. Do not conflate version label, exact revision, runtime environment or qualification receipt.
 - The simplest documented build route, `build/render-spec.mjs`, injects a specification into the existing exhibition. Direct independent mounts require lower-level discovery. The provisional Rendering Flight Supplement was bound to the earlier fbe2… archive, not automatically qualified for either other archive.
 - Prior callable documentation described obsolete Verlet/FK dynamics, five gravity modes and g_ref=2.40, while the examined V6.1 source used reduced-coordinate rigid-link dynamics, six modes including AETHER and g_ref=2.0. Recheck current source rather than transplanting stale signatures.
@@ -74,6 +76,13 @@ Audit/extract/document and where warranted develop composable programmable mecha
 Test with independent receiving lineages and clean entry points, on deliberately different commissions. Evaluate rendering integration, visual ambition, interaction, mobile composition, origin of shell/branding, actual mathematical behavior, and independent artistic acceptance separately. Preserve generic accessible controls where useful; no arbitrary similarity threshold or requirement that every descendant look like TSFT. Compare intended borrowing versus default template leakage. Record acquisition friction, failures, null results and time/context expenditure; vary one condition where possible (prompt, package, model, scope). Model capability/laziness/filmmaking conditioning are hypotheses, not findings.
 **Witness:** independently authored work(s) with different UI/UX architecture and visual grammar, documented deliberate borrowing, operative inherited computation, actual browser/visual evidence and human adjudication. A beautiful screenshot, passing math test or imported module alone is insufficient.
 
+## 2A. Operator-directed Room III *Body of Light* refinements (Stage 1 · Wave 1A)
+
+- [ ] **TSFT-V62-R3-01 — Replace `Atelier` with `Armoire`:** Replace every instance of `atelier` / `Atelier` across the entirety of TSFT (`src/rooms/room-tawanna-amari.mjs`, `src/styles/exhibition.css`, and any related contracts/tests) with `armoire` / `Armoire`.
+- [ ] **TSFT-V62-R3-02 — Relocate `Armoire` (`Dress`) to `MATERIAL` panel:** Move the `Armoire` (`Dress`) drawer out of the `STUDIO` panel into the `MATERIAL` panel, positioned to the right of `Cuirass`.
+- [ ] **TSFT-V62-R3-03 — Rainbow `𝌋` Material + Armoire shuffle button:** Place a rainbow `𝌋` shuffle button between `Cuirass` and `Dress` matching the Room I Astrolabe and Room III corner shuffle jewels (same motionful font and styling). Pressing `𝌋` shuffles the Material section, switching between the 4 materials (`39-Swarm`, `Opaline`, `Mesh`, `Cuirass`) and randomizing the `Armoire` configuration each time.
+- [ ] **TSFT-V62-R3-04 — `Reset Material` button:** Add a `Reset Material` button below `Reset Pose` that removes all dress/garments/trails from the manikin and switches the material back to `39-Swarm` bare.
+
 ## 3. Reciprocal architecture candidates — tracked here, separately scoped
 
 AIx-08 through AIx-12 are prospective advancement, not automatically V6.2 release requirements. Preserve them for explicit scope adjudication; avoid a universal protocol or compulsory integration.
@@ -119,7 +128,7 @@ Ozy / Atilla lineage (prior conversation-reported inspections):
 - Phase Score: sequential action/transition contract; Unwitnessed Preparation return.
 - Proof Press: prefix-sensitive public-belief diagnosis, learned signs and scoped representation transfer; Fault That Moves return.
 - Latest Ozy return: operator reports receipt, awaiting intake/adjudication; no claims about contents here.
-- Kenough / Recon Salon: operator reports beautiful original computational exhibits and interactive simulations but uncommissioned TSFT icons, branding, buttons, room organization and UX. Strong second-lineage diagnostic, **not independently inspected**. Obtain exact prompt, inherited archive digest, standalone and editable sources, and visual witnesses; distinguish observed copying, justified reuse and acquisition friction.
+- Kenough / Recon Salon: operator reports beautiful original computational exhibits and interactive simulations but uncommissioned TSFT icons, branding, buttons, room organization and UX. Strong second-lineage diagnostic; Recon Salon V2/V3 has since been merged onto `main` via [#1846](https://github.com/tauric-diana-613/TD613-TCP/pull/1846), [#1848](https://github.com/tauric-diana-613/TD613-TCP/pull/1848), [#1850](https://github.com/tauric-diana-613/TD613-TCP/pull/1850), and [#1851](https://github.com/tauric-diana-613/TD613-TCP/pull/1851), with *The Bell Archive* open in [#1852](https://github.com/tauric-diana-613/TD613-TCP/pull/1852). Continue to distinguish observed copying, justified reuse and acquisition friction.
 
 Prior experimental supplement: `TSFT_V6.1_Rendering_Flight_Supplement_v1.zip` (optional, source-bound guide, mount probe and executable checks; document-injected Canvas2D witness, not hardware WebGL evidence). Requalify before treating as current. Preserve previous independent returns and original artifacts in their existing custody, not attached to this documentation PR.
 
@@ -139,12 +148,12 @@ Record candidate crosswalks, not established equivalences or novel general theor
 
 ## 7. Proposed implementation order and qualification gates (not authorized by this capsule)
 
-1. Freeze baseline and gather missing exact recipient artifacts; audit redpens and current callable/source/distribution contracts; separate findings from hypotheses.
-2. Design the independence architecture around AIx-01/02/03/13/14, with AIx-15 acceptance fixtures defined before implementation. Keep TSFT reproduction and opt-in adaptation intact. Avoid prescribing a single new aesthetic.
-3. Rehabilitate source-bound documentation, identity and mobile examples (04/05/06); scope automatic synchronization (07) after source authority is clear. Prefer bounded small commits and nonrecursive tests.
-4. Qualify clean cold extraction, mathematical/edition/reproduction tests, distinct independent compositions, source identity and no uncommissioned shell dependence, visible desktop/mobile behavior, accessible controls, frame pacing and real fallback. Retain negative controls; report hardware vs emulated vs synthetic witnesses separately. Confirm no V6.1 regressions.
-5. Consider 08–12 separately, informed by recipient experiments; optional research shelf remains independent.
-6. Human adjudication of proposed scope, artwork, adoption and any merge. Production deployment remains a distinct explicit #405 authorization. Passing tests never grant merge or publication authority.
+1. **Stage 0 (Housekeeping & Source-of-Truth):** Re-baseline this capsule to `caeb9c96…`; close superseded draft PRs #1840/#1841; unpack TSFT editable source (`src/`, `build/`, `verify/`, `START_HERE.md`, `CALLABLE_CONTRACTS.md`, `CAPABILITY_MANIFEST.json`, etc.) into tracked repo files with deterministic sync verification.
+2. **Stage 1 · Wave 1A (Room III *Body of Light* refinements):** Execute `TSFT-V62-R3-01`..`04` (`Atelier` → `Armoire`, relocate `Dress` to `Material` panel right of `Cuirass`, rainbow `𝌋` Material+Armoire shuffle button, `Reset Material` below `Reset Pose`), with desktop (`1440×900`) and mobile (`390×844`) browser witnesses.
+3. **Stage 1 · Wave 1B (Contracts, `v6.2.0` Identity & Discovery Hygiene):** Reconcile `CALLABLE_CONTRACTS.md` / `CAPABILITY_MANIFEST.json` / `START_HERE.md` with actual code (`AIx-04`), bump edition to `v6.2.0` (`AIx-06`), and fix stale `CANDIDATE_UNPUBLISHED` / `llms.txt` discovery wording.
+4. **Stage 1 · Wave 2 (`OPERAHOUSE ≠ OPERA ≠ PERFORMER` Decoupling):** Design and qualify the independence architecture around `AIx-01`/`02`/`03`/`05`/`13`/`14`, with `AIx-15` acceptance fixtures defined before implementation. Keep TSFT reproduction and opt-in adaptation intact.
+5. **Stage 1 · Wave 3 (CI Sync, Redpen Closure & Witnessed Polish):** Add deterministic CI artifact-sync verification (`AIx-07`), PR #1849/#1853 regression tests, Section 4 redpen re-adjudication, and minor Room III/VII layout polish.
+6. **Separate / Post-V6.2:** Consider `AIx-08`–`12` separately; optional Section 6 research shelf remains independent. Human adjudication and explicit Issue #405 authorization remain required before any production deployment. Passing tests never grant merge or publication authority.
 
 ## 8. Cross-thread / cross-platform maintenance protocol
 
