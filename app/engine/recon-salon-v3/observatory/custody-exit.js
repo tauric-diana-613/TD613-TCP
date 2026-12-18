@@ -155,6 +155,60 @@ export function scrubTransientObservatoryInputs(doc = typeof document !== 'undef
   return { available: true, clearedIds };
 }
 
+export function resolveClientExecutionBoundary({
+  locationProtocol = typeof window !== 'undefined' ? window.location?.protocol : 'http:',
+  operatorSession = null,
+} = {}) {
+  if (locationProtocol === 'file:') return 'OFFLINE_STANDALONE';
+  if (operatorSession && operatorSession.authenticated && operatorSession.boundary === 'OPERATOR_AUTHENTICATED') {
+    return 'OPERATOR_AUTHENTICATED';
+  }
+  return 'PUBLIC_UNAUTHENTICATED';
+}
+
+export function invalidateOperatorSessionOnExit({
+  activeSession = null,
+  sessionEndpoint = null,
+  fetchImpl = typeof fetch === 'function' ? fetch : null,
+  locationProtocol = typeof window !== 'undefined' ? window.location?.protocol : 'file:',
+} = {}) {
+  const hadActiveSession = Boolean(activeSession && activeSession.authenticated);
+  const canNotifyServer = Boolean(
+    hadActiveSession
+    && sessionEndpoint
+    && locationProtocol !== 'file:'
+    && typeof fetchImpl === 'function',
+  );
+  let remoteRequestDispatched = false;
+  if (canNotifyServer) {
+    remoteRequestDispatched = true;
+    try {
+      Promise.resolve(fetchImpl(sessionEndpoint, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          schema: 'td613.recon-salon.session-request/v1',
+          request_id: `verified-exit-${Date.now()}`,
+          operation: 'session.verified-exit',
+          execution_boundary: 'OPERATOR_AUTHENTICATED',
+          intent: { nonce: activeSession.intent_nonce || null },
+          payload: { reason: 'VERIFIED_EXIT' },
+        }),
+      })).catch(() => {});
+    } catch {
+      // Fail-closed locally regardless of remote transport availability
+    }
+  }
+  return {
+    schema: 'td613.recon-salon.operator-session-invalidation/v1',
+    hadActiveSession,
+    localSessionCleared: true,
+    remoteRevocationDispatched: remoteRequestDispatched,
+    nextBoundary: locationProtocol === 'file:' ? 'OFFLINE_STANDALONE' : 'PUBLIC_UNAUTHENTICATED',
+  };
+}
+
 /**
  * Temporal custody lifecycle controller (RS-1861-R06 / R06.2):
  * Monotonic generation counter + tracked blob registry + AbortController cancellation.
@@ -301,7 +355,8 @@ export function auditResidualCustody({
        !observatoryState.opsecResult &&
        !observatoryState.opsecModalOpen &&
        !observatoryState.bridgeOpen &&
-       !observatoryState.activeMaterialBlobUrl)
+       !observatoryState.activeMaterialBlobUrl &&
+       !observatoryState.operatorSession)
     : true;
 
   const passed = remainingOwnedSessionKeys.length === 0 &&
@@ -329,6 +384,7 @@ export function auditResidualCustody({
       residualBlobCount,
       clean: residualBlobCount === 0,
     },
+    operatorSessionClean: observatoryState ? !observatoryState.operatorSession : true,
     lifecycleAudit: lifecycleStats,
     observatoryStateClean: stateClean,
   };

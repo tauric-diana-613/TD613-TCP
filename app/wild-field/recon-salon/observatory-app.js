@@ -138,6 +138,8 @@ import {
   scrubV21ChamberDom,
   scrubTransientObservatoryInputs,
   auditResidualCustody,
+  resolveClientExecutionBoundary,
+  invalidateOperatorSessionOnExit,
 } from '../../engine/recon-salon-v3/observatory/custody-exit.js';
 import {
   verifyFrozenMaterialBytes,
@@ -199,6 +201,8 @@ function initialState() {
     bridgeLang: 'plain',
     opsecModalOpen: false,
     opsecConfirmed: false,
+    operatorSession: null,
+    executionBoundary: resolveClientExecutionBoundary({ operatorSession: null }),
     exitModalOpen: false,
     exitReceipt: null,
     docs,
@@ -2231,8 +2235,8 @@ function renderBridgeRoom(container) {
       </div>
 
       <div class="card" style="margin-top:16px;">
-        <h3>Access Gate Readiness Hook, FADT Quotient Resolution & Sealed Case Export</h3>
-        <pre class="output-box">${esc(pretty({ operatorSessionGateHook: OPERATOR_SESSION_GATE_HOOK, fadtQuotientCheck: auditExportDisclosureQuotient() }))}</pre>
+        <h3>Access Gate Readiness Hook, Execution Boundary, FADT Quotient & Sealed Case Export</h3>
+        <pre class="output-box">${esc(pretty({ activeExecutionBoundary: state.executionBoundary, operatorSession: state.operatorSession, operatorSessionGateHook: OPERATOR_SESSION_GATE_HOOK, fadtQuotientCheck: auditExportDisclosureQuotient() }))}</pre>
         <pre class="output-box" id="sealed-export-preview" data-testid="sealed-export-out">${state.sealedExportJson ? esc(state.sealedExportJson) : 'Click "Export Sealed Observatory Case" above to run complete-serialization disclosure scanning and generate a case bundle.'}</pre>
       </div>
     `;
@@ -2558,10 +2562,16 @@ function renderExitModal() {
   };
   $('#btn-exit-case-reset', modal).onclick = () => {
     const genReport = custodyLifecycle.advanceGeneration('CASE_RESET');
+    const sessionInvalidation = invalidateOperatorSessionOnExit({
+      activeSession: state.operatorSession,
+      sessionEndpoint: state.operatorSession?.endpoint || null,
+    });
     const keepExitOpen = true;
     const prevStorageUntouched = true;
     state = {
       ...initialState(),
+      operatorSession: null,
+      executionBoundary: resolveClientExecutionBoundary({ operatorSession: null }),
       exitModalOpen: keepExitOpen,
       exitReceipt: {
         action: 'CASE_RESET_ONLY',
@@ -2569,6 +2579,7 @@ function renderExitModal() {
         sevenChamberDomScrubbed: false,
         caseResetToPracticeBaseline: true,
         lifecycleTransition: genReport,
+        operatorSessionInvalidation: sessionInvalidation,
       },
     };
     renderMain();
@@ -2586,11 +2597,17 @@ function renderExitModal() {
 }
 
 function executeVerifiedExit() {
+  const sessionInvalidation = invalidateOperatorSessionOnExit({
+    activeSession: state.operatorSession,
+    sessionEndpoint: state.operatorSession?.endpoint || null,
+  });
   const lifecycleTransition = custodyLifecycle.advanceGeneration('VERIFIED_EXIT');
   const storageReport = clearScopedObservatoryStorage();
   const v21Scrub = scrubV21ChamberDom();
   const transientScrub = scrubTransientObservatoryInputs();
   const next = initialState();
+  next.operatorSession = null;
+  next.executionBoundary = resolveClientExecutionBoundary({ operatorSession: null });
   const residualAudit = auditResidualCustody({ observatoryState: next, lifecycle: custodyLifecycle });
   state = {
     ...next,
@@ -2601,6 +2618,7 @@ function executeVerifiedExit() {
       action: 'VERIFIED_EXIT',
       executedAtUtc: new Date().toISOString(),
       lifecycleTransition,
+      operatorSessionInvalidation: sessionInvalidation,
       storageReport,
       v21Scrub,
       transientScrub,
@@ -2726,8 +2744,14 @@ function bootObservatory() {
       verifyProvenanceBytes: verifyProvenanceArchiveBytes,
       runSerializedFadtAudit: auditSerializedDisclosureQuotient,
       hasSensitiveExportState: () => Boolean(
-        state.sealedExportJson || state.missionPacketResult || state.custodyLockResult || state.opsecResult || state.activeMaterialBlobUrl,
+        state.sealedExportJson || state.missionPacketResult || state.custodyLockResult || state.opsecResult || state.activeMaterialBlobUrl || state.operatorSession,
       ),
+      setOperatorSessionStateForTest: (sessionObj) => {
+        state.operatorSession = sessionObj;
+        state.executionBoundary = resolveClientExecutionBoundary({ operatorSession: sessionObj });
+        return state.executionBoundary;
+      },
+      getExecutionBoundary: () => state.executionBoundary,
       launchDeferredExport: (gateOrMs = 80, receiverClass = RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT) => {
         const gen = custodyLifecycle.getGeneration();
         const docsSnapshot = state.docs;
