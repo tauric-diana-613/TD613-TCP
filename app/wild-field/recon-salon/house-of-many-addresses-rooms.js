@@ -40,6 +40,8 @@ import {
 } from '../../engine/recon-salon-v3/observatory/symbiotic-packets.js';
 import { SESSION_LIFECYCLE_STATES } from '../../engine/recon-salon-v3/observatory/custody-exit.js';
 
+import { createLocalApprovalChain } from '../../engine/recon-salon-v3/house-of-many-addresses/local-approval-chain.js';
+
 function esc(str) {
   return String(str ?? '')
     .replace(/&/g, '&amp;')
@@ -86,6 +88,10 @@ export function createHmaRoomState() {
     // Room 4 (Lab Bench)
     contractCheckInvariant: 'CASCADE_NEVER_TRIGGERS_OUTSIDE_TIME_WINDOW',
     contractComparisonResult: null,
+    localApprovalChain: null,
+    localApprovalResult: null,
+    localApprovalError: null,
+    localApprovalBusy: false,
     holonomyResult: runHolonomicLoopExperiment(),
     experimentsResult: null,
     crosswalkResult: null,
@@ -386,6 +392,18 @@ function renderRoom4Annex(state, hma) {
         </div>
       </div>
 
+      <div class="card" data-testid="hma-local-approval-chain">
+        <h4>Executable Local Approval Chain</h4>
+        <p class="muted">Generate an ephemeral signing identity, execute an approval or revocation, and inspect the signed, hash-linked state transition. This TD613 instructional chain runs entirely in this page and holds no transferable assets.</p>
+        <label class="field-label" for="hma-local-approval-amount">Allowance (0–1,000,000 local units)</label>
+        <input id="hma-local-approval-amount" type="number" min="0" max="1000000" step="1" value="100" ${hma.localApprovalBusy ? 'disabled' : ''}>
+        <div class="btn-row">
+          <button type="button" class="btn-primary" id="btn-hma-local-approve" ${hma.localApprovalBusy ? 'disabled' : ''}>Sign &amp; commit approval</button>
+          <button type="button" class="btn-secondary" id="btn-hma-local-revoke" ${hma.localApprovalBusy ? 'disabled' : ''}>Revoke allowance</button>
+        </div>
+        <p class="muted" role="status">${hma.localApprovalBusy ? 'Executing local transaction…' : hma.localApprovalError ? esc(hma.localApprovalError) : 'Ready'}</p>
+        ${hma.localApprovalResult ? '<pre class="output-box" data-testid="hma-local-approval-receipt">' + esc(pretty(hma.localApprovalResult)) + '</pre>' : ''}
+      </div>
       <div class="grid-2">
         <div class="card">
           <h4>Synthetic Contract Lab &amp; Bounded Model Checker</h4>
@@ -637,6 +655,32 @@ export function renderHmaRoomAnnex(container, state, { custodyLifecycle, onUpdat
       onUpdate();
     };
   } else if (state.room === 'bench') {
+    const executeLocal = async (amount) => {
+      if (hma.localApprovalBusy) return;
+      const gen = custodyLifecycle.getGeneration();
+      hma.localApprovalBusy = true;
+      hma.localApprovalError = null;
+      onUpdate();
+      try {
+        const chain = hma.localApprovalChain || await createLocalApprovalChain();
+        if (!custodyLifecycle.isCurrent(gen)) return;
+        hma.localApprovalChain = chain;
+        const result = await chain.approve(amount);
+        const historyVerified = await chain.verifyHistory();
+        if (!custodyLifecycle.isCurrent(gen)) return;
+        hma.localApprovalResult = { ...result, history_verified: historyVerified };
+      } catch (error) {
+        if (!custodyLifecycle.isCurrent(gen)) return;
+        hma.localApprovalError = error instanceof Error ? error.message : 'LOCAL_EXECUTION_FAILED';
+      } finally {
+        if (custodyLifecycle.isCurrent(gen)) {
+          hma.localApprovalBusy = false;
+          onUpdate();
+        }
+      }
+    };
+    wrapper.querySelector('#btn-hma-local-approve').onclick = () => executeLocal(wrapper.querySelector('#hma-local-approval-amount').value);
+    wrapper.querySelector('#btn-hma-local-revoke').onclick = () => executeLocal('0');
     wrapper.querySelector('#btn-hma-run-contracts').onclick = () => {
       const inv = wrapper.querySelector('#hma-mc-invariant').value;
       hma.contractCheckInvariant = inv;

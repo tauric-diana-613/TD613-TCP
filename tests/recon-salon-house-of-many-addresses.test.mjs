@@ -324,3 +324,33 @@ test('All Comparative Architecture Experiments (Exp 1-4), Holonomy Bifurcation, 
     assert.ok(svg.includes('<svg') && svg.includes('is-quiet') && svg.includes('role="img"'));
   }
 });
+
+test('Local approval chain signs and commits state transitions with independently verifiable receipts', async () => {
+  const { createLocalApprovalChain } = await import('../app/engine/recon-salon-v3/house-of-many-addresses/local-approval-chain.js');
+  const c = await createLocalApprovalChain();
+  assert.equal(c.snapshot().allowance, '0');
+  const approved = await c.approve('100');
+  assert.equal(approved.allowance, '100');
+  const receipt = approved.receipts[0];
+  assert.equal(receipt.before, '0');
+  assert.equal(receipt.after, '100');
+  assert.equal(receipt.tx.previous, approved.genesis);
+  const fromHex = h => Uint8Array.from(h.match(/../g), x => parseInt(x, 16));
+  const pub = await crypto.subtle.importKey('raw', fromHex(approved.public_key), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+  const verify = tx => crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, pub, fromHex(receipt.signature), new TextEncoder().encode(JSON.stringify(tx)));
+  assert.equal(await verify(receipt.tx), true);
+  assert.equal(await verify({ ...receipt.tx, amount: '101' }), false);
+  await assert.rejects(c.approve('-1'), /AMOUNT_OUT_OF_RANGE/);
+  assert.equal(c.snapshot().block_height, 1);
+  const [changed, revoked] = await Promise.all([c.approve('50'), c.approve('0')]);
+  assert.equal(changed.allowance, '50');
+  assert.equal(revoked.allowance, '0');
+  assert.equal(revoked.block_height, 3);
+  assert.equal(revoked.receipts[2].tx.previous, revoked.receipts[1].block_hash);
+  assert.equal(await c.verifyHistory(), true);
+  revoked.receipts[0].tx.amount = '999';
+  assert.equal(await c.verifyHistory(), true);
+  const independent = await createLocalApprovalChain();
+  assert.notEqual(independent.snapshot().session, revoked.session);
+  assert.equal(independent.snapshot().block_height, 0);
+});

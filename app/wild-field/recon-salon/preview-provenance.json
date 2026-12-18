@@ -21,9 +21,9 @@
   },
   "counts": {
     "frozen_files": 20,
-    "v3_engine_files": 44,
+    "v3_engine_files": 45,
     "presentation_files": 35,
-    "total_tracked_files": 99
+    "total_tracked_files": 100
   },
   "files": [
     {
@@ -814,9 +814,17 @@
       "repo_path": "app/wild-field/recon-salon/house-of-many-addresses-rooms.js",
       "served_path": "/wild-field/recon-salon/house-of-many-addresses-rooms.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 41690,
-      "sha256": "be2e63122f6483facaf8037e4e1816203f85d7be18cc5e497dd3bb29f15044c1",
+      "bytes": 44474,
+      "sha256": "d169fa949f6e8edafc90c096795470c70a12134b4b1609360c10f06d29ccebda",
       "presentation_version": "recon-salon-observatory/v3.2"
+    },
+    {
+      "repo_path": "app/engine/recon-salon-v3/house-of-many-addresses/local-approval-chain.js",
+      "served_path": "/engine/recon-salon-v3/house-of-many-addresses/local-approval-chain.js",
+      "classification": "RECON_SALON_V3_ENGINE",
+      "bytes": 3896,
+      "sha256": "9c96f7a7450451a2ee02b28945d9f7254b7489825fa3f0e66e4679438253f6df",
+      "apparatus_version": "3.0.0-wild-field"
     }
   ],
   "presentation_transformation_note": "Passed through The Same Floor Twice computational rendering vocabulary (WebGL2 optical field, articulated Latifa 3D choreography driven live by runLatifaInquiryReserveSuite and Ψ(X), offline OFL-1.1 fonts, 3 bespoke Recon Salon registers, and Rest freeze semantics) with zero mutation to frozen scientific apparatus 9d88e3c4."
