@@ -266,7 +266,7 @@ export async function invalidateOperatorSessionOnExit({
   sessionEndpoint = '/api/khonapolit?operation=recon-salon-session',
   fetchImpl = typeof fetch === 'function' ? fetch : null,
   locationProtocol = typeof window !== 'undefined' ? window.location?.protocol : 'file:',
-  checkRemoteOnHosted = false,
+  checkRemoteOnHosted = true,
   timeoutMs = 6_000,
 } = {}) {
   const hadActiveSession = Boolean(activeSession && activeSession.authenticated);
@@ -293,14 +293,18 @@ export async function invalidateOperatorSessionOnExit({
     };
   }
 
+  // OG-04.3: On hosted same-origin contexts, prior CONFIRMED_ANONYMOUS or REVOCATION_ACKNOWLEDGED
+  // client states can be invalidated by another tab/window authenticating with the shared HttpOnly
+  // cookie jar. Always reconcile against the authoritative server boundary unless an explicit
+  // non-hosted caller opts out while genuinely holding no active session or pending transition.
   const normalizedPriorState = Object.values(SESSION_LIFECYCLE_STATES).includes(sessionLifecycleState)
     ? sessionLifecycleState
     : (hadActiveSession ? SESSION_LIFECYCLE_STATES.AUTHENTICATED : SESSION_LIFECYCLE_STATES.HOSTED_STATUS_UNRESOLVED);
 
   const canSkipHostedReconciliation = Boolean(
-    !hadActiveSession
+    checkRemoteOnHosted === false
+    && !hadActiveSession
     && !hasPendingTransition
-    && !checkRemoteOnHosted
     && (normalizedPriorState === SESSION_LIFECYCLE_STATES.CONFIRMED_ANONYMOUS
       || normalizedPriorState === SESSION_LIFECYCLE_STATES.REVOCATION_ACKNOWLEDGED),
   );
@@ -616,13 +620,22 @@ export function auditSessionReconciliationQuotient(observedCases = null) {
           mustReconcileRemotely: false,
         },
         {
-          id: 'confirmed-anonymous-exit',
+          id: 'confirmed-anonymous-shared-origin-exit',
           locationProtocol: 'https:',
           hasClientSession: false,
           sessionLifecycleState: SESSION_LIFECYCLE_STATES.CONFIRMED_ANONYMOUS,
           hasPendingTransition: false,
-          authoritativeServerSessionExists: false,
-          mustReconcileRemotely: false,
+          authoritativeServerSessionExists: true,
+          mustReconcileRemotely: true,
+        },
+        {
+          id: 'prior-revocation-shared-origin-exit',
+          locationProtocol: 'https:',
+          hasClientSession: false,
+          sessionLifecycleState: SESSION_LIFECYCLE_STATES.REVOCATION_ACKNOWLEDGED,
+          hasPendingTransition: false,
+          authoritativeServerSessionExists: true,
+          mustReconcileRemotely: true,
         },
         {
           id: 'unresolved-startup-anonymous-server',
@@ -665,7 +678,7 @@ export function auditSessionReconciliationQuotient(observedCases = null) {
   const naiveFibers = new Map();
   const restoredFibers = new Map();
   for (const c of cases) {
-    const naiveKey = `${c.locationProtocol}|clientSession:${Boolean(c.hasClientSession)}`;
+    const naiveKey = `clientSession:${Boolean(c.hasClientSession)}`;
     if (!naiveFibers.has(naiveKey)) naiveFibers.set(naiveKey, new Set());
     naiveFibers.get(naiveKey).add(c.mustReconcileRemotely);
 

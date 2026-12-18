@@ -781,18 +781,34 @@ test('OG-04.2: Temporal session reconciliation across unresolved startup, delaye
   assert.equal(postureHosted.stagedPreEgressRelayHook.mode, 'STAGED_POST_CI_NOT_ACTIVE');
   assert.equal(postureHosted.stagedPreEgressRelayHook.gateActive, false);
 
-  // 2. Genuinely confirmed anonymous exit -> skips remote calls with explicit confirmation
+  // 2. Hosted CONFIRMED_ANONYMOUS MUST still reconcile against authoritative server state (OG-04.3)
   let calledDuringConfirmedAnon = 0;
   const anonExit = await invalidateOperatorSessionOnExit({
     activeSession: null,
     sessionLifecycleState: SESSION_LIFECYCLE_STATES.CONFIRMED_ANONYMOUS,
     hasPendingTransition: false,
     locationProtocol: 'https:',
-    fetchImpl: async () => { calledDuringConfirmedAnon += 1; return { ok: true, status: 200 }; },
+    fetchImpl: async () => {
+      calledDuringConfirmedAnon += 1;
+      return {
+        ok: true,
+        status: 200,
+        async json() {
+          return {
+            ok: true,
+            session: { authenticated: false, execution_boundary: EXECUTION_BOUNDARIES.PUBLIC_UNAUTHENTICATED },
+            receipt: { receipt_digest: 'anon-reconciled-digest' },
+          };
+        },
+      };
+    },
   });
-  assert.equal(calledDuringConfirmedAnon, 0);
-  assert.equal(anonExit.remoteStatus, 'NOT_APPLICABLE_CONFIRMED_ANONYMOUS');
-  assert.equal(anonExit.confirmedAnonymousBeforeExit, true);
+  assert.equal(calledDuringConfirmedAnon, 1);
+  assert.equal(anonExit.remoteRevocationAttempted, true);
+  assert.equal(anonExit.remoteRevocationDispatched, true);
+  assert.equal(anonExit.reconciledViaStatusProbe, true);
+  assert.equal(anonExit.authoritativeServerSessionExisted, false);
+  assert.equal(anonExit.remoteStatus, 'CONFIRMED_NO_SERVER_SESSION_ON_RECONCILIATION');
   assert.equal(anonExit.resultingLifecycleState, SESSION_LIFECYCLE_STATES.CONFIRMED_ANONYMOUS);
 
   // 3. Reproducible counterexample check: live server session exists while startup session.status is still pending (HOSTED_STATUS_UNRESOLVED)
@@ -927,4 +943,86 @@ test('OG-04.2: Temporal session reconciliation across unresolved startup, delaye
   assert.equal(fullReady.production_ready_when_env_provisioned, true);
   assert.equal(JSON.stringify(fullReady).includes('rs_pass_secret_123'), false);
   assert.equal(JSON.stringify(fullReady).includes('.neon.tech'), false);
+});
+
+test('OG-04.3: Shared-cookie reconciliation across Tab A cached CONFIRMED_ANONYMOUS / REVOCATION_ACKNOWLEDGED and Tab B authentication', async () => {
+  const store = createInMemoryRevocationStore();
+  let sharedCookie = null;
+
+  const sharedJarFetch = async (url, init) => {
+    const reqHeaders = { host: 'td613.com', origin: 'https://td613.com' };
+    if (sharedCookie) reqHeaders.cookie = sharedCookie;
+    const out = await invoke({ method: 'POST', url, headers: reqHeaders, body: init.body }, { revocationStore: store });
+    if (out.headers['set-cookie']) {
+      if (/Max-Age=0/.test(out.headers['set-cookie'])) sharedCookie = null;
+      else sharedCookie = extractCookieValue(out.headers['set-cookie']);
+    }
+    return {
+      ok: out.status >= 200 && out.status < 300,
+      status: out.status,
+      async json() { return out.body; },
+    };
+  };
+
+  for (const cachedPriorState of [SESSION_LIFECYCLE_STATES.CONFIRMED_ANONYMOUS, SESSION_LIFECYCLE_STATES.REVOCATION_ACKNOWLEDGED]) {
+    for (const exitReason of ['VERIFIED_EXIT', 'CASE_RESET']) {
+      sharedCookie = null;
+      // Tab B signs in on the shared same-origin cookie jar AFTER Tab A cached prior state
+      const tabBLogin = await invoke(
+        makeReq('session.create', { access_secret: INDEPENDENT_ENV.TD613_RECON_SALON_ACCESS_SECRET }),
+        { revocationStore: store },
+      );
+      assert.equal(tabBLogin.status, 200);
+      sharedCookie = extractCookieValue(tabBLogin.headers['set-cookie']);
+      const capturedTabBCookie = sharedCookie;
+      const tabBNonce = tabBLogin.body.session.intent_nonce;
+
+      // Tab A executes Verified Exit / Case Reset while holding cached state & activeSession: null
+      const tabAExit = await invalidateOperatorSessionOnExit({
+        activeSession: null,
+        sessionLifecycleState: cachedPriorState,
+        hasPendingTransition: false,
+        exitReason,
+        sessionEndpoint: '/api/khonapolit?operation=recon-salon-session',
+        locationProtocol: 'https:',
+        fetchImpl: sharedJarFetch,
+      });
+
+      assert.equal(tabAExit.localCleanupComplete, true);
+      assert.equal(tabAExit.remoteRevocationAttempted, true);
+      assert.equal(tabAExit.remoteRevocationDispatched, true);
+      assert.equal(tabAExit.remoteRevocationAcknowledged, true);
+      assert.equal(tabAExit.remoteRevocationUnresolved, false);
+      assert.equal(tabAExit.reconciledViaStatusProbe, true);
+      assert.equal(tabAExit.authoritativeServerSessionExisted, true);
+      assert.equal(tabAExit.serverSessionRevoked, true);
+      assert.equal(tabAExit.remoteStatus, 'ACKNOWLEDGED_SERVER_REVOKED');
+      assert.equal(tabAExit.resultingLifecycleState, SESSION_LIFECYCLE_STATES.REVOCATION_ACKNOWLEDGED);
+
+      // Verify independent server rejection of Tab B's pre-exit cookie
+      const tabBPostCheck = await invoke(
+        makeReq('operator.vault-export', {}, { cookie: capturedTabBCookie, nonce: tabBNonce }),
+        { revocationStore: store },
+      );
+      assert.equal(tabBPostCheck.status, 401);
+      assert.equal(tabBPostCheck.body.error.code, 'session-revoked-by-verified-exit');
+    }
+  }
+
+  // Transport failure during cached CONFIRMED_ANONYMOUS or REVOCATION_ACKNOWLEDGED MUST fail unresolved (never affirmative anonymous/revoked)
+  for (const cachedPriorState of [SESSION_LIFECYCLE_STATES.CONFIRMED_ANONYMOUS, SESSION_LIFECYCLE_STATES.REVOCATION_ACKNOWLEDGED]) {
+    const netFailRes = await invalidateOperatorSessionOnExit({
+      activeSession: null,
+      sessionLifecycleState: cachedPriorState,
+      hasPendingTransition: false,
+      locationProtocol: 'https:',
+      fetchImpl: async () => { throw new TypeError('Failed to fetch'); },
+    });
+    assert.equal(netFailRes.remoteRevocationAttempted, true);
+    assert.equal(netFailRes.remoteRevocationDispatched, false);
+    assert.equal(netFailRes.remoteRevocationAcknowledged, false);
+    assert.equal(netFailRes.remoteRevocationUnresolved, true);
+    assert.equal(netFailRes.remoteStatus, 'FAILED_TRANSPORT_UNRESOLVED');
+    assert.equal(netFailRes.resultingLifecycleState, SESSION_LIFECYCLE_STATES.REVOCATION_UNRESOLVED);
+  }
 });

@@ -2683,13 +2683,10 @@ async function runHostedExitOrResetReconciliation({ mode = 'VERIFIED_EXIT' } = {
   const isOffline = locProto === 'file:';
   const hadActive = Boolean(prevSession && prevSession.authenticated);
 
-  const canSkipHosted = Boolean(
-    !isOffline
-    && !hadActive
-    && !hasPending
-    && (prevLifecycleState === SESSION_LIFECYCLE_STATES.CONFIRMED_ANONYMOUS
-      || prevLifecycleState === SESSION_LIFECYCLE_STATES.REVOCATION_ACKNOWLEDGED),
-  );
+  // OG-04.3: Never skip hosted remote reconciliation on cached CONFIRMED_ANONYMOUS or
+  // REVOCATION_ACKNOWLEDGED state; another same-origin tab sharing the HttpOnly cookie
+  // jar may have authenticated since this tab last observed status.
+  const canSkipHosted = false;
 
   const lifecycleTransition = custodyLifecycle.advanceGeneration(mode);
   const exitGen = custodyLifecycle.getGeneration();
@@ -2703,21 +2700,21 @@ async function runHostedExitOrResetReconciliation({ mode = 'VERIFIED_EXIT' } = {
   next.executionBoundary = resolveClientExecutionBoundary({ locationProtocol: locProto, operatorSession: null });
   next.sessionLifecycleState = isOffline
     ? SESSION_LIFECYCLE_STATES.OFFLINE_STANDALONE
-    : (canSkipHosted ? SESSION_LIFECYCLE_STATES.CONFIRMED_ANONYMOUS : SESSION_LIFECYCLE_STATES.REVOCATION_PENDING);
+    : SESSION_LIFECYCLE_STATES.REVOCATION_PENDING;
 
   const initialInvalidation = {
     schema: 'td613.recon-salon.operator-session-invalidation/v1',
     hadActiveSession: hadActive,
-    confirmedAnonymousBeforeExit: canSkipHosted,
+    confirmedAnonymousBeforeExit: false,
     localCleanupComplete: true,
     localSessionCleared: true,
-    remoteRevocationAttempted: !isOffline && !canSkipHosted,
+    remoteRevocationAttempted: !isOffline,
     remoteRevocationDispatched: false,
     remoteRevocationAcknowledged: false,
-    remoteRevocationUnresolved: !isOffline && !canSkipHosted,
+    remoteRevocationUnresolved: !isOffline,
     remoteStatus: isOffline
       ? 'NOT_APPLICABLE_OFFLINE'
-      : (canSkipHosted ? 'NOT_APPLICABLE_CONFIRMED_ANONYMOUS' : 'PENDING_REMOTE_RECONCILIATION'),
+      : 'PENDING_REMOTE_RECONCILIATION',
     resultingLifecycleState: next.sessionLifecycleState,
     serverSessionRevoked: false,
     nextBoundary: next.executionBoundary,
