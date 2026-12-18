@@ -54,6 +54,7 @@ export const BASE_SECURITY_HEADERS = Object.freeze({
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
   'Referrer-Policy': 'no-referrer',
+  'X-Robots-Tag': 'noindex, nofollow, noarchive',
 });
 
 export const RECON_SALON_ENVIRONMENT = Object.freeze({

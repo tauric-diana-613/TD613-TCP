@@ -168,7 +168,7 @@ export function resolveClientExecutionBoundary({
 
 export async function invalidateOperatorSessionOnExit({
   activeSession = null,
-  sessionEndpoint = '/api/recon-salon-session',
+  sessionEndpoint = '/api/khonapolit?operation=recon-salon-session',
   fetchImpl = typeof fetch === 'function' ? fetch : null,
   locationProtocol = typeof window !== 'undefined' ? window.location?.protocol : 'file:',
   checkRemoteOnHosted = false,

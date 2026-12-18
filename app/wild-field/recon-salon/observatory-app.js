@@ -204,7 +204,7 @@ function initialState() {
     operatorSession: null,
     operatorSessionResult: null,
     operatorActionResult: null,
-    sessionEndpoint: '/api/recon-salon-session',
+    sessionEndpoint: '/api/khonapolit?operation=recon-salon-session',
     executionBoundary: resolveClientExecutionBoundary({ operatorSession: null }),
     exitModalOpen: false,
     exitReceipt: null,
@@ -2239,7 +2239,7 @@ function renderBridgeRoom(container) {
       </div>
 
       <div class="card" style="margin-top:16px;">
-        <h3>Hosted Operator Session Gate (/api/recon-salon-session), Execution Boundary &amp; Sealed Export</h3>
+        <h3>Hosted Operator Session Gate (/api/khonapolit?operation=recon-salon-session), Execution Boundary &amp; Sealed Export</h3>
         ${state.executionBoundary === 'OFFLINE_STANDALONE' ? `
           <p class="muted" data-testid="op-offline-notice"><strong>OFFLINE_STANDALONE boundary active (<code>file://</code>):</strong> Remote login and hosted session endpoints are disabled. Local analysis and non-disclosing exports run entirely in memory without server custody claims.</p>
         ` : `
@@ -2249,7 +2249,7 @@ function renderBridgeRoom(container) {
               <label class="field-label" for="op-access-secret">Operator Access Secret (cleared from RAM after POST; never saved to storage)</label>
               <input type="password" id="op-access-secret" data-testid="op-access-secret" autocomplete="off" placeholder="Enter hosted TD613 Recon Salon operator credential">
             </div>
-            <button type="button" class="btn-primary" id="btn-op-login" data-testid="btn-op-login">Sign In (/api/recon-salon-session)</button>
+            <button type="button" class="btn-primary" id="btn-op-login" data-testid="btn-op-login">Sign In (/api/khonapolit?operation=recon-salon-session)</button>
             <button type="button" class="btn-secondary" id="btn-op-refresh" data-testid="btn-op-refresh">Check Session Status</button>
           </div>
           <div class="btn-row" style="margin-bottom:10px;">
@@ -2686,7 +2686,7 @@ function renderExitModal() {
 
 async function executeVerifiedExit() {
   const prevSession = state.operatorSession;
-  const endpoint = prevSession?.endpoint || state.sessionEndpoint || '/api/recon-salon-session';
+  const endpoint = prevSession?.endpoint || state.sessionEndpoint || '/api/khonapolit?operation=recon-salon-session';
   const isOffline = typeof window !== 'undefined' && window.location?.protocol === 'file:';
   const hadActive = Boolean(prevSession && prevSession.authenticated);
 
@@ -2851,7 +2851,7 @@ async function callOperatorSessionEndpoint(operation, payload = {}, { executionB
   const gen = custodyLifecycle.getGeneration();
   const reqId = `obs-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`;
   try {
-    const resp = await fetch(state.sessionEndpoint || '/api/recon-salon-session', {
+    const resp = await fetch(state.sessionEndpoint || '/api/khonapolit?operation=recon-salon-session', {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
@@ -2873,7 +2873,7 @@ async function callOperatorSessionEndpoint(operation, payload = {}, { executionB
       if (json.session.authenticated && json.execution_boundary === 'OPERATOR_AUTHENTICATED') {
         state.operatorSession = {
           ...json.session,
-          endpoint: state.sessionEndpoint || '/api/recon-salon-session',
+          endpoint: state.sessionEndpoint || '/api/khonapolit?operation=recon-salon-session',
           boundary: 'OPERATOR_AUTHENTICATED',
         };
       } else if (json.execution_boundary === 'PUBLIC_UNAUTHENTICATED' || json.session.authenticated === false || resp.status === 401) {

@@ -355,14 +355,10 @@ test('Recon Salon Operator-Session Extension & OG-01..OG-04 core contracts', asy
   assert.equal(ownerRevoke.body.receipt.reserved_successor_modality, 'The House of Many Addresses (RESERVED_NOT_AUTHORIZED_OR_IMPLEMENTED)');
 });
 
-test('OG-01: Production boundary removes test-state setters, routes /api/recon-salon-session through khonapolit.js, and works over HTTP', async () => {
+test('OG-01: Production boundary removes test-state setters, preserves Giving vercel.json baseline, and routes recon-salon-session through khonapolit.js over HTTP', async () => {
   const obsApp = fs.readFileSync(path.join(repoRoot, 'app', 'wild-field', 'recon-salon', 'observatory-app.js'), 'utf8');
   assert.doesNotMatch(obsApp, /setOperatorSessionStateForTest/, 'Production bundle must not contain auth test-state setters');
-  assert.match(obsApp, /\/api\/recon-salon-session/, 'Observatory client must invoke /api/recon-salon-session');
-
-  const vercel = JSON.parse(fs.readFileSync(path.join(repoRoot, 'vercel.json'), 'utf8'));
-  const rw = (vercel.rewrites || []).find((r) => r.source === '/api/recon-salon-session');
-  assert.equal(rw?.destination, '/api/khonapolit?operation=recon-salon-session');
+  assert.match(obsApp, /\/api\/khonapolit\?operation=recon-salon-session/, 'Observatory client must invoke /api/khonapolit?operation=recon-salon-session');
 
   // Verify default api/khonapolit.js dispatches operation=recon-salon-session through handler with durable file/Neon config
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rs-khona-route-'));
