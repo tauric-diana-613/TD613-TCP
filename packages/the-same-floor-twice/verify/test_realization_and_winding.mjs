@@ -151,28 +151,31 @@ check('tsft_12_portable_realization_snapshot_and_cli_roundtrip', () => {
   // Path D: compileFromInput & CLI build/render-spec.mjs -> __PREBAKED_SPEC__ round-trip
   const compiled = compileFromInput(JSON.stringify(snap));
   assert.equal(compiled.detectedFormat, 'JSON_EXHIBITION_SPEC');
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tsft-snap-'));
-  try {
-    const snapFile = path.join(tmpDir, 'snapshot.json');
-    const outHtml = path.join(tmpDir, 'Snapshot_Rendered.html');
-    fs.writeFileSync(snapFile, JSON.stringify(snap, null, 2), 'utf8');
-    execFileSync(process.execPath, [path.join(rootDir, 'build', 'render-spec.mjs'), snapFile, '--out', outHtml], {
-      cwd: rootDir,
-      stdio: 'pipe'
-    });
-    const html = fs.readFileSync(outHtml, 'utf8');
-    const m = html.match(/window\.__PREBAKED_SPEC__\s*=\s*(\{[\s\S]*?\});\s*<\/script>/);
-    assert.ok(m, 'Missing __PREBAKED_SPEC__ in snapshot-rendered HTML');
-    const reopenedSpec = JSON.parse(m[1]);
-    const cliReopenedCtrl = createExhibitionState({ reducedMotion: true, spec: reopenedSpec });
-    assert.equal(cliReopenedCtrl.state.floor.digest, liveFloorDigest);
-    assert.equal(cliReopenedCtrl.state.cupola.digest, HQ_NONDEFAULT_CUPOLA_DIGEST);
-    assert.deepEqual(cliReopenedCtrl.state.chamberState.candidateN, [1, -1, 0, 1, 0]);
-  } finally {
-    fs.rmSync(tmpDir, { recursive: true, force: true });
+  const skipHtmlCompiler = process.env.TSFT_SKIP_HTML_COMPILER === '1' || process.argv.includes('--skip-html-bundle');
+  if (!skipHtmlCompiler) {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tsft-snap-'));
+    try {
+      const snapFile = path.join(tmpDir, 'snapshot.json');
+      const outHtml = path.join(tmpDir, 'Snapshot_Rendered.html');
+      fs.writeFileSync(snapFile, JSON.stringify(snap, null, 2), 'utf8');
+      execFileSync(process.execPath, [path.join(rootDir, 'build', 'render-spec.mjs'), snapFile, '--out', outHtml], {
+        cwd: rootDir,
+        stdio: 'pipe'
+      });
+      const html = fs.readFileSync(outHtml, 'utf8');
+      const m = html.match(/window\.__PREBAKED_SPEC__\s*=\s*(\{[\s\S]*?\});\s*<\/script>/);
+      assert.ok(m, 'Missing __PREBAKED_SPEC__ in snapshot-rendered HTML');
+      const reopenedSpec = JSON.parse(m[1]);
+      const cliReopenedCtrl = createExhibitionState({ reducedMotion: true, spec: reopenedSpec });
+      assert.equal(cliReopenedCtrl.state.floor.digest, liveFloorDigest);
+      assert.equal(cliReopenedCtrl.state.cupola.digest, HQ_NONDEFAULT_CUPOLA_DIGEST);
+      assert.deepEqual(cliReopenedCtrl.state.chamberState.candidateN, [1, -1, 0, 1, 0]);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   }
 
-  return { liveFloorDigest, liveCupolaDigest: HQ_NONDEFAULT_CUPOLA_DIGEST };
+  return { liveFloorDigest, liveCupolaDigest: HQ_NONDEFAULT_CUPOLA_DIGEST, html_compiler_checked: !skipHtmlCompiler };
 });
 
 // 2. TSFT-13 Self-Application Winding Consistency

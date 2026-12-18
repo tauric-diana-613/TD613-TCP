@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Diagnostic Minimal OPERAHOUSE Host Example (Zero TSFT Shell)</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f6f7f9;
+      color: #1c2430;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(280px, 1fr) 320px;
+      gap: 16px;
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+    @media (max-width: 720px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .stage-box {
+      position: relative;
+      height: 460px;
+      border: 1px solid #cfd6df;
+      background: #0a0e16;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .stage-box canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .panel {
+      background: #ffffff;
+      border: 1px solid #cfd6df;
+      border-radius: 6px;
+      padding: 14px;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    button, input {
+      margin: 4px 2px;
+      font: inherit;
+    }
+    pre {
+      background: #eef1f5;
+      padding: 8px;
+      border-radius: 4px;
+      overflow: auto;
+      font-size: 11px;
+    }
+  </style>
+</head>
+<body>
+  <div class="grid">
+    <div class="stage-box">
+      <canvas id="gl-canvas"></canvas>
+      <canvas id="stage-canvas"></canvas>
+    </div>
+    <div class="panel">
+      <h1 style="margin:0 0 8px;font-size:16px;">Diagnostic Minimal OPERAHOUSE Host</h1>
+      <p style="margin:0 0 10px;">
+        <strong>Diagnostic probe (not a visual design template; discard freely).</strong>
+        Imports only <code>../src/operahouse/index.mjs</code> with zero TSFT shell or rooms, and runs a host-owned clamped clock loop with visibility &amp; reduced-motion handling. Note: default <code>mountOpticalStage</code> uses TSFT's opt-in <code>OBSIDIAN_CAUSTIC</code> realization renderer; new works can consume raw <code>tauGate</code> / <code>camera3d</code> / <code>bodyOfLight</code> / <code>ui-apparatus</code> seams directly.
+      </p>
+      <label>Sigma X <input id="sx" type="range" min="-0.8" max="0.8" step="0.01" value="0.0082" /></label><br />
+      <label>Sigma Y <input id="sy" type="range" min="-0.8" max="0.8" step="0.01" value="0.0037" /></label><br />
+      <label><input id="reduced-motion-toggle" type="checkbox" /> Reduced motion (freeze clock)</label>
+      <div>
+        <button id="orbit-btn" type="button">Orbit Camera</button>
+        <button id="pause-btn" type="button">Pause / Resume</button>
+        <button id="step-btn" type="button">Step +1/60s</button>
+        <button id="shuffle-btn" type="button">Phasonic Trigger</button>
+      </div>
+      <pre id="telemetry">initializing...</pre>
+    </div>
+  </div>
+  <script type="module" src="./minimal-operahouse-host.mjs"></script>
+</body>
+</html>

@@ -92,6 +92,7 @@ export function createGlowSpriteBank(rgbList, size = 64) {
     c.width = size;
     c.height = size;
     const g = c.getContext('2d');
+    if (!g || typeof g.createRadialGradient !== 'function') return c;
     const h = size * 0.5;
     const grad = g.createRadialGradient(h, h, 0, h, h, h);
     grad.addColorStop(0, 'rgba(255, 252, 244, 1.0)');

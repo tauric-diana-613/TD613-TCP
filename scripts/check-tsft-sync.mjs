@@ -2,7 +2,8 @@
 /**
  * Verifies that the unpacked TSFT source-of-truth in `packages/the-same-floor-twice/`
  * builds deterministically and matches `app/wild-field/the-same-floor-twice/`
- * (`manifest.json`, `The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip`, and `index.html`).
+ * (`manifest.json`, `manifest.artifacts.companion_zip.file`, and `index.html`).
+ * Mode: automated CI drift detection (never auto-commits rebuilt artifacts).
  */
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -46,6 +47,7 @@ try {
 
   const builtHtml = fs.readFileSync(path.join(stagedPub, 'index.html'));
   const builtZip = fs.readFileSync(path.join(stagedPub, manifest.artifacts.companion_zip.file));
+  const stagedManifest = JSON.parse(fs.readFileSync(path.join(stagedPub, 'manifest.json'), 'utf8'));
   const committedHtml = fs.readFileSync(path.join(pubDir, 'index.html'));
   const committedZip = fs.readFileSync(path.join(pubDir, manifest.artifacts.companion_zip.file));
 
@@ -55,6 +57,15 @@ try {
   const committedZipSha = sha256(committedZip);
 
   const errors = [];
+  if (stagedManifest.edition !== manifest.edition) {
+    errors.push(`edition mismatch: staged=${stagedManifest.edition} manifest=${manifest.edition}`);
+  }
+  if (stagedManifest.source_edition_sha256 !== manifest.source_edition_sha256) {
+    errors.push(`source_edition_sha256 mismatch: staged=${stagedManifest.source_edition_sha256} manifest=${manifest.source_edition_sha256}`);
+  }
+  if (builtHtml.length !== manifest.artifacts.hosted_html.bytes) {
+    errors.push(`hosted_html bytes mismatch: built=${builtHtml.length} manifest=${manifest.artifacts.hosted_html.bytes}`);
+  }
   if (builtHtmlSha !== manifest.artifacts.hosted_html.sha256) {
     errors.push(`hosted_html sha256 mismatch: built=${builtHtmlSha} manifest=${manifest.artifacts.hosted_html.sha256}`);
   }

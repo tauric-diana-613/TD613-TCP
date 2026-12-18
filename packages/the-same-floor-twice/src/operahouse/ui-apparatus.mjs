@@ -38,23 +38,24 @@ export function createPhasonicShuffleMechanism({
 
   function sample(time = 0, { reducedMotion = false, frozen = false } = {}) {
     const still = Boolean(reducedMotion || frozen);
-    const radiance = phasonicSignal(time * 0.12, 0.86);
-    const pull = still ? 0 : Math.max(0, 1 - (time - lastTriggerTime) * 3.1);
-    const jewelHue = still ? baseHue : (time * 54 + radiance.periodic_d3 * 33) % 360;
+    const effectiveTime = still ? 0 : (Number.isFinite(time) ? time : 0);
+    const radiance = phasonicSignal(effectiveTime * 0.12, 0.86);
+    const pull = still ? 0 : Math.max(0, 1 - (effectiveTime - lastTriggerTime) * 3.1);
+    const jewelHue = still ? baseHue : (effectiveTime * 54 + radiance.periodic_d3 * 33) % 360;
     const jewelGlow = still ? 0.62 : 0.57 + 0.19 * radiance.quasiperiodic_phi;
     const strata = [];
 
     for (let i = 0; i < count; i++) {
-      const w = phasonicSignal(i * 0.19 + time * 0.13, 0.86);
+      const w = phasonicSignal(i * 0.19 + effectiveTime * 0.13, 0.86);
       const dy = still ? 0 : w.interference * 1.45 + (i - (count - 1) / 2) * pull * 2.2;
       const sx = still ? 1 : 1 + w.quasiperiodic_phi * 0.10 - pull * 0.17;
-      const hue = still ? baseHue : ((time * 76 + i * hueStep + w.periodic_d3 * 24) % 360 + 360) % 360;
+      const hue = still ? baseHue : ((effectiveTime * 76 + i * hueStep + w.periodic_d3 * 24) % 360 + 360) % 360;
       const color = typeof paletteForStratum === 'function'
         ? paletteForStratum({ index: i, hue, still, signal: w })
         : `hsl(${hue.toFixed(1)} 96% 80%)`;
-      const weight = Math.round(
-        minWeight + ((w.quasiperiodic_phi + 1) * 0.5) * (maxWeight - minWeight)
-      );
+      const weight = still
+        ? Math.round((minWeight + maxWeight) * 0.5)
+        : Math.round(minWeight + ((w.quasiperiodic_phi + 1) * 0.5) * (maxWeight - minWeight));
       strata.push({ index: i, dy, sx, hue, color, weight });
     }
 

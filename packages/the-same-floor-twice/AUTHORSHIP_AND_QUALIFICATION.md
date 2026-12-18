@@ -1,6 +1,14 @@
-# Authorship Continuity & Mathematical Qualification Receipt (`V6`)
+# Authorship Continuity & Mathematical Qualification Receipt (`V6` -> `V6.2`)
 
 **Work:** *The Same Floor Twice — The Body of Light & the Icosahedral Astrarium*  
+**Current Candidate Edition:** `v6.2.0` (`TD613.WILD.FIELD.TSFT.V6.2.UPDATE/V1`; supersedes `v6.1.0` historical note below while retaining all prior V1–V6.1 custody intact)  
+**V6.2 Summary (`R4-06`):** Adds 32-DOF reduced-coordinate rigid-link physics with **6 gravity regimes** (`AETHER` default exhibition regime + `POSE`, `WEIGHTLESS`, `LUNAR`, `TERRESTRIAL`, `PHASON_TIDE`), `Dancer Aether` generalized-PD choreography (`physics-body.mjs`), `Armoire` 3D couture sculpture (`couture-3d.mjs`), Room III Material+Armoire `𝌋‌` shuffle & `Reset Material` / mobile floating rainbow `↺` reset, async `FOUNDRY_FRAGMENT_SHADER` compile + 48 MiB sprite cache, and decoupled `src/operahouse/` independent mounts (`verify/verify_operahouse.mjs`, `verify/verify_edition.mjs`).  
+**Evidence Scope:** `empirical_credit: 0`. Source integrity, deterministic staging (`scripts/check-tsft-sync.mjs`), and local verifiers are established in source; hardware GPU variance, physical mobile device witness, external receiving-lineage trials (`AIx-15`), and Issue `#405` production deployment remain `HELD` / require explicit human adjudication. Notice `.gitattributes` pins `antecedent/** -text` to preserve original antecedent byte/CRLF custody (`Portable_Rendering_Apparatus_Instrument_v1.html` `885,673` bytes matching `SHA256SUMS.txt` `43e4dabe...`).
+
+---
+
+## Historical V6.1 Record (Retained Intact)
+
 **Edition:** `v6.1.0` (TSFT-51 Aether, Silver Hold and interface successor to `v6.0.3`; `TD613.WILD.FIELD.TSFT.V6.FINAL.RELEASE.CLOSURE/V1`)  
 **New Capabilities:** Hierarchical 21-landmark 3D Artist Manikin (`src/app/body-of-light/rig-3d.mjs`) with Exact Stationary-Preserving IK & Continuous Bend Planes, 5 Gravity Regimes (`physics-body.mjs`), Live-Pose Custody (`TSFT-44`), Single Authoritative Fixed-Timestep Clock (`TSFT-45`), Material-point rigid-link grab (`TSFT-48`, superseding the V6 post-FK correction), Clean-Deliverable Self-Contained Offline Boot (`TSFT-46`), Restored Tone-Mapped V3 Caustics & Stage-Registered Signed Ψ (`optical-field.mjs`), Z-Buffered WebGL2 `Opaline`/`39-Swarm`/`Mesh`/`Cuirass` Materials (`materials.mjs`, `webgl-manikin.mjs`), Post-Import Live Modification Honesty (`TSFT-27`), and Stabilized Astrarium (`TSFT-30`)  
 **Standing:** Standalone offline & hosted full-bleed 7-room exhibition incorporating the retained V5 milestones and bounded `TSFT-42`–`TSFT-51` engineering changes. `empirical_credit: 0`; unpublished; technical browser qualification and Tawanna C. Miller's direct pre-merge acceptance remain HELD (zero merge/deploy/Issue #405).

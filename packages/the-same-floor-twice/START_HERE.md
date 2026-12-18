@@ -1,10 +1,40 @@
 # Visiting Intelligence — Start Here (*The Same Floor Twice* · V6.2.0 AIx Companion)
 
+## 1. Start With the Apparatus (`src/operahouse/index.mjs`) — New Works & Descendants
+
+If you are building something new on the exact $\mathbb{Z}[\tau]$ / 6D cut-and-project math, optical fields, 3D camera, 32-DOF rigid-link physics, or UI mechanisms, start directly with [`src/operahouse/index.mjs`](src/operahouse/index.mjs) instead of the TSFT exhibition shell or offline compiler:
+
+```js
+import {
+  tauGate,
+  mountOpticalStage,
+  mountCoupledVesselStage,
+  createPhasonicShuffleMechanism,
+  createLivingVariableTypography,
+  createSpeculativeGleamController,
+  createResponsiveStageHost
+} from './src/operahouse/index.mjs';
+```
+
+- **Three Explicit Commission Modes (`R4-05`):**
+  1. **New Sovereign Work (default):** Build directly from [`src/operahouse/index.mjs`](src/operahouse/index.mjs) raw seams (`tauGate`, `cupola6d`, `camera3d`, `bodyOfLight`, `opticalField`, `physicsBody`, `couture3d`, `createPhasonicShuffleMechanism`, `createLivingVariableTypography`, `createSpeculativeGleamController`, `createResponsiveStageHost`) with your own renderer, palette, typography, layout, and controls.
+  2. **Scoped Named Borrowing:** Deliberately adopt specific named TSFT abstractions (preserving technical provenance and original attribution without importing TSFT's exhibition shell).
+  3. **Explicit TSFT Reproduction / Opt-In Adaptation:** Use `build/render-spec.mjs` to reproduce or adapt *The Same Floor Twice*, or opt into TSFT's authored `OBSIDIAN_CAUSTIC` / `createFloorCanvas` visual realization preset via `mountOpticalStage`.
+- **Diagnostic Example (Discard Freely):** [`examples/minimal-operahouse-host.html`](examples/minimal-operahouse-host.html) and [`examples/minimal-operahouse-host.mjs`](examples/minimal-operahouse-host.mjs) are neutral diagnostic probes with a host-owned clamped clock loop — **not** an artistic template. Notice `mountOpticalStage` defaults `register` to TSFT's opt-in `OBSIDIAN_CAUSTIC` / `createFloorCanvas` realization; for completely original visual scenes, drive raw geometry/field/camera/UI seams directly instead of copying `OBSIDIAN_CAUSTIC` registers or TSFT colors.
+- **Shell-Free Descendant Verification (`AIx-01`..`AIx-14`):**
+
+```bash
+node verify/verify_operahouse.mjs
+node verify/verify_capabilities.mjs
+```
+
+`verify/verify_operahouse.mjs` has zero dependency on `src/rooms/`, `src/app/main.mjs`, `src/styles/exhibition.css`, or `build/render-spec.mjs` — a descendant that omits TSFT's exhibition files can run it directly and pass.
+
 **AIx Companion — Give this instrument to an AI:**
 This self-contained workspace (`Node >= 20`, **zero `npm install`**, zero network dependencies) packages independently navigable, editable, and callable exact $\mathbb{Z}[\tau]$ quasicrystal computation (**`τ-Gate`** 5D→2D Penrose P3 and **`cupola-6d`** 6D→3D icosahedral cupola), **The Body of Light** hierarchical 3D articulated optical, couture & 32-DOF rigid-link physics playground (`39-Swarm`, `Opaline`, `Mesh`, `Cuirass`, 6 gravity modes including `AETHER`, `Dancer Aether` + `Armoire` 3D couture, exact 2-bone IK + parallel-transport bend planes, restored V2/V3 caustics & Signed $\Psi$ wave interference), **The Icosahedral Astrarium** camera/projection instrument, a literal-safe AIx spec/draft & realization-snapshot compiler, and the seven-room exhibition *The Same Floor Twice*.
 
 > **Important Note on Fresh Companion Extraction (`TSFT-21`):**
-> A freshly unpacked `The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip` contains editable source, build, verify, font licenses, and preserved `antecedent/` estates — it **excludes** pre-generated `dist/` and `public-publication-candidate/` directories. Choose the path below that matches your goal (acquisition is distinct from automatic execution).
+> A freshly unpacked `The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip` contains editable source, build, verify, font licenses, and preserved `antecedent/` estates — it **excludes** pre-generated `dist/` and `public-publication-candidate/` directories. Choose the path below that matches your goal (acquisition is distinct from automatic execution). Note on `AIx-07`: repository CI runs automated byte-parity drift detection (`scripts/check-tsft-sync.mjs` via temp staging), not an auto-committing refresh workflow.
 
 ---
 
@@ -12,26 +42,27 @@ V6.0.9 (TSFT-51 operator simplification and lower-left shuffle jewel) is a bound
 
 ## Quickstart Paths
 
-### A. Verify Sovereign Computational Capabilities (Fresh Companion Ready)
+### A. Verify Independent OPERAHOUSE & Sovereign Capabilities (Fresh Companion Ready)
 
-Runs all math, security, winding, realization-restoration, identity-verification, Body of Light, and Astrarium symmetry contracts directly from source (zero prebuilt `dist/` required):
+Runs all math, optical mount acceptance, `reducedMotion` / `frozen` stability, security, winding, realization-restoration, identity-verification, Body of Light, and Astrarium symmetry contracts directly from source (zero prebuilt `dist/` required):
 
 ```bash
+node verify/verify_operahouse.mjs
 node verify/verify_capabilities.mjs
 ```
 
-### B. Render a Custom Specification, Copy Draft, or Snapshot
+### B. Opt-In Reproduction or Adaptation of *The Same Floor Twice* (`build/render-spec.mjs`)
 
-Compiles any Markdown spec, rendered HTML draft, or exported realization JSON into a standalone offline HTML work (auto-rebuilds `dist/The_Same_Floor_Twice_v6.2.0.html` on demand if `dist/` does not yet exist):
+Use `build/render-spec.mjs` **only when reproducing or adapting the seven-room TSFT HTML exhibition** (auto-rebuilds `dist/The_Same_Floor_Twice_v6.2.0.html` on demand if `dist/` does not yet exist; new works should start in `src/operahouse/index.mjs` above):
 
 ```bash
 node build/render-spec.mjs my-spec.md --out dist/My_Work.html
 node build/render-spec.mjs draft-v2.html --compare draft-v1.html --out dist/Draft_Compare.html
 ```
 
-### C. Full Edition & Publication Reproduction (Start Here From a Fresh Archive)
+### C. Full TSFT Edition & Publication Reproduction (Start Here From a Fresh Archive)
 
-To regenerate the standalone offline HTML (`dist/The_Same_Floor_Twice_v6.2.0.html`), companion archive (`dist/The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip`), and staged publication tree (`public-publication-candidate/`) deterministically before running all downstream verifiers:
+To regenerate the standalone offline HTML (`dist/The_Same_Floor_Twice_v6.2.0.html`), companion archive (`dist/The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip`), and staged publication tree (`public-publication-candidate/`) deterministically before running edition & publication verifiers (including TSFT Room III regression checks):
 
 ```bash
 node build/stage-publication.mjs
@@ -48,7 +79,7 @@ Choose the contract that matches your intent — **never conflate computational 
 
 | Intent | Read First | Verification Profile | Aesthetics / Stack Freedom |
 |---|---|---|---|
-| **Build a Sovereign Descendant** (new game, instrument, installation, math workflow, UI, palette, fonts) | [`src/operahouse/index.mjs`](src/operahouse/index.mjs) · [`CALLABLE_CONTRACTS.md`](CALLABLE_CONTRACTS.md) · [`AIX_COLLABORATOR_CHARTER.md`](AIX_COLLABORATOR_CHARTER.md) §2 | `node verify/verify_capabilities.mjs` | **100% open** — import `src/operahouse/index.mjs` (`mountOpticalStage`, `mountCoupledVesselStage`, `createPhasonicShuffleMechanism`, `createLivingVariableTypography`, `createSpeculativeGleamController`, `createResponsiveStageHost`) with zero TSFT shell/CSS. |
+| **Build a Sovereign Descendant** (new game, instrument, installation, math workflow, UI, palette, fonts) | [`src/operahouse/index.mjs`](src/operahouse/index.mjs) · [`examples/minimal-operahouse-host.html`](examples/minimal-operahouse-host.html) · [`CALLABLE_CONTRACTS.md`](CALLABLE_CONTRACTS.md) §12 | `node verify/verify_operahouse.mjs` (and `node verify/verify_capabilities.mjs`) | **100% open** — import `src/operahouse/index.mjs` (`mountOpticalStage`, `mountCoupledVesselStage`, `createPhasonicShuffleMechanism`, `createLivingVariableTypography`, `createSpeculativeGleamController`, `createResponsiveStageHost`) with zero TSFT shell/CSS. |
 | **Reproduce or Adapt TSFT** (*The Same Floor Twice* offline / hosted exhibition) | [`AIX_COLLABORATOR_CHARTER.md`](AIX_COLLABORATOR_CHARTER.md) §3 · [`AUTHORSHIP_AND_QUALIFICATION.md`](AUTHORSHIP_AND_QUALIFICATION.md) | `node build/stage-publication.mjs` then `node verify/verify_edition.mjs` | Opt-in reproduction/adaptation via `build/render-spec.mjs`; preserves OFL-1.1 offline fonts, living `tau-typography`, 72° facet chrome, CSP, and source freshness. |
 
 ---

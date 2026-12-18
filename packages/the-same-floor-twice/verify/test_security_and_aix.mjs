@@ -37,26 +37,29 @@ check('tsft_03_literal_replacement_and_inline_json_fidelity', () => {
   assert.equal(compiled.spec.title, mdTitle, 'Compiled title must retain exact literal $$ and $&');
   assert.ok(compiled.spec.sourceDraft.plainText.includes('$$a+b$$') && compiled.spec.sourceDraft.plainText.includes('$&'));
 
-  // CLI build/render-spec.mjs round-trip into temp HTML and parse embedded __PREBAKED_SPEC__
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tsft-sec-'));
-  try {
-    const mdPath = path.join(tmpDir, 'literal-hazard.md');
-    const outPath = path.join(tmpDir, 'Rendered_Literal.html');
-    fs.writeFileSync(mdPath, mdSpec, 'utf8');
-    execFileSync(process.execPath, [path.join(rootDir, 'build', 'render-spec.mjs'), mdPath, '--out', outPath], {
-      cwd: rootDir,
-      stdio: 'pipe'
-    });
-    const outHtml = fs.readFileSync(outPath, 'utf8');
-    const m = outHtml.match(/window\.__PREBAKED_SPEC__\s*=\s*(\{[\s\S]*?\});\s*<\/script>/);
-    assert.ok(m, 'Missing embedded window.__PREBAKED_SPEC__ JSON block');
-    const parsedSpec = JSON.parse(m[1]);
-    assert.equal(parsedSpec.title, mdTitle, 'CLI render-spec corrupted literal $$ or $& in embedded JSON!');
-    assert.ok(parsedSpec.sourceDraft.plainText.includes('$$a+b$$'));
-  } finally {
-    fs.rmSync(tmpDir, { recursive: true, force: true });
+  const skipHtmlCompiler = process.env.TSFT_SKIP_HTML_COMPILER === '1' || process.argv.includes('--skip-html-bundle');
+  if (!skipHtmlCompiler) {
+    // CLI build/render-spec.mjs round-trip into temp HTML and parse embedded __PREBAKED_SPEC__
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tsft-sec-'));
+    try {
+      const mdPath = path.join(tmpDir, 'literal-hazard.md');
+      const outPath = path.join(tmpDir, 'Rendered_Literal.html');
+      fs.writeFileSync(mdPath, mdSpec, 'utf8');
+      execFileSync(process.execPath, [path.join(rootDir, 'build', 'render-spec.mjs'), mdPath, '--out', outPath], {
+        cwd: rootDir,
+        stdio: 'pipe'
+      });
+      const outHtml = fs.readFileSync(outPath, 'utf8');
+      const m = outHtml.match(/window\.__PREBAKED_SPEC__\s*=\s*(\{[\s\S]*?\});\s*<\/script>/);
+      assert.ok(m, 'Missing embedded window.__PREBAKED_SPEC__ JSON block');
+      const parsedSpec = JSON.parse(m[1]);
+      assert.equal(parsedSpec.title, mdTitle, 'CLI render-spec corrupted literal $$ or $& in embedded JSON!');
+      assert.ok(parsedSpec.sourceDraft.plainText.includes('$$a+b$$'));
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   }
-  return { title_roundtrip: mdTitle };
+  return { title_roundtrip: mdTitle, html_compiler_checked: !skipHtmlCompiler };
 });
 
 // 2. TSFT-04 XSS sanitization & prototype-pollution / schema bounds guards
