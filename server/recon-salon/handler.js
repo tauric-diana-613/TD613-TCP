@@ -8,7 +8,7 @@ import {
   RECON_SALON_SESSION_COOKIE,
   SESSION_ROLES,
 } from './constants.js';
-import { resolveProductionRevocationStore } from './durability.js';
+import { reconSalonOperatorGateReadiness, resolveProductionRevocationStore } from './durability.js';
 import { enforceServerSessionReceiptBoundary } from './receipts.js';
 import {
   ReconSalonSessionError,
@@ -263,6 +263,7 @@ export async function reconSalonSessionHandler(
             durableRevocationConfigured: Boolean(store),
             revocationMode: store?.mode || 'UNCONFIGURED_FAIL_CLOSED',
             revocationStoreReadiness: store && typeof store.readiness === 'function' ? store.readiness() : null,
+            operatorGateReadiness: reconSalonOperatorGateReadiness(env),
           },
           env,
           extraSensitiveTokens,
@@ -299,6 +300,7 @@ export async function reconSalonSessionHandler(
             durableRevocationConfigured: true,
             revocationMode: store.mode,
             revocationStoreReadiness: typeof store.readiness === 'function' ? store.readiness() : null,
+            operatorGateReadiness: reconSalonOperatorGateReadiness(env),
           },
           env,
           extraSensitiveTokens,
@@ -322,6 +324,7 @@ export async function reconSalonSessionHandler(
               ownerRevocationConfigured: credStatus.ownerReady,
               durableRevocationConfigured: true,
               revocationMode: store.mode,
+              operatorGateReadiness: reconSalonOperatorGateReadiness(env),
             },
             env,
             extraSensitiveTokens,
@@ -476,6 +479,7 @@ export async function reconSalonSessionHandler(
           ownerAuthorityReady: credStatus.ownerReady,
           durableRevocationMode: store.mode,
           readiness: typeof store.readiness === 'function' ? store.readiness() : null,
+          operatorGateReadiness: reconSalonOperatorGateReadiness(env),
         },
         env,
         extraSensitiveTokens,

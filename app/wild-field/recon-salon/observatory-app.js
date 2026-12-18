@@ -133,6 +133,10 @@ import {
   RESERVED_SUCCESSOR_MODALITY,
 } from '../../engine/recon-salon-v3/observatory/symbiotic-packets.js';
 import {
+  SESSION_LIFECYCLE_STATES,
+  initialSessionLifecycleState,
+  describeOperatorBoundaryPosture,
+  auditSessionReconciliationQuotient,
   createCustodyLifecycle,
   clearScopedObservatoryStorage,
   scrubV21ChamberDom,
@@ -174,6 +178,7 @@ function pretty(obj) {
 
 const REGISTERS = ['slate-brass', 'obsidian-cyan', 'parchment-ink'];
 const custodyLifecycle = createCustodyLifecycle();
+const pendingSessionTransitions = new Set();
 
 function initialState() {
   const practice = demoHarborRelayPracticeCase();
@@ -205,6 +210,7 @@ function initialState() {
     operatorSessionResult: null,
     operatorActionResult: null,
     sessionEndpoint: '/api/khonapolit?operation=recon-salon-session',
+    sessionLifecycleState: initialSessionLifecycleState(),
     executionBoundary: resolveClientExecutionBoundary({ operatorSession: null }),
     exitModalOpen: false,
     exitReceipt: null,
@@ -328,6 +334,7 @@ function refreshSignalBar() {
         <span class="kpi-pill" data-testid="kpi-target">${isFormal ? 'φ-Target' : 'Target'}: <strong>${esc(target.title)}</strong></span>
         <span class="kpi-pill" data-testid="kpi-specimens">Specimens: <strong>${state.docs.length}</strong></span>
         <span class="kpi-pill ${state.executionBoundary === 'OPERATOR_AUTHENTICATED' ? 'ok' : ''}" data-testid="kpi-boundary">Boundary: <strong>${esc(state.executionBoundary)}</strong>${state.operatorSession?.role ? ` (${esc(state.operatorSession.role)})` : ''}</span>
+        <span class="kpi-pill ${state.sessionLifecycleState === SESSION_LIFECYCLE_STATES.AUTHENTICATED || state.sessionLifecycleState === SESSION_LIFECYCLE_STATES.CONFIRMED_ANONYMOUS ? 'ok' : (state.sessionLifecycleState === SESSION_LIFECYCLE_STATES.REVOCATION_UNRESOLVED ? 'danger' : 'warn')}" data-testid="kpi-session-state">Session: <strong>${esc(state.sessionLifecycleState)}</strong></span>
         <span class="kpi-pill ${apClass}" data-testid="kpi-aperture">Aperture: <strong>${esc(apBadge)}</strong></span>
         <span class="kpi-pill warn" data-testid="kpi-clocks">Clocks: <strong>${esc(clkBadge)}</strong></span>
         <span class="kpi-pill" data-testid="kpi-replay">Replay Stability: <strong>HELD_NOT_YET_WITNESSED</strong></span>
@@ -2168,6 +2175,18 @@ function renderBridgeRoom(container) {
     archivedV21.hidden = !(state.room === 'bridge' && state.bridgeSub === 'v21');
   }
 
+  const isOperatorAuthed = state.executionBoundary === 'OPERATOR_AUTHENTICATED'
+    && state.sessionLifecycleState === SESSION_LIFECYCLE_STATES.AUTHENTICATED;
+  if (!isOperatorAuthed && state.exportReceiverClass === RECEIVER_CLASSES.OPERATOR_PRIVATE_VAULT) {
+    state.exportReceiverClass = RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT;
+  }
+  const boundaryPosture = describeOperatorBoundaryPosture({
+    locationProtocol: typeof window !== 'undefined' ? window.location?.protocol : 'http:',
+    sessionLifecycleState: state.sessionLifecycleState,
+    executionBoundary: state.executionBoundary,
+    preEgressHook: OPERATOR_SESSION_GATE_HOOK,
+  });
+
   container.innerHTML = `
     <div class="room-banner">
       <div>
@@ -2179,6 +2198,7 @@ function renderBridgeRoom(container) {
           <option value="${RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT}" ${state.exportReceiverClass === RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT ? 'selected' : ''}>Receiver: Public Sealed Export</option>
           <option value="${RECEIVER_CLASSES.EXTERNAL_COLLABORATOR_BLIND}" ${state.exportReceiverClass === RECEIVER_CLASSES.EXTERNAL_COLLABORATOR_BLIND ? 'selected' : ''}>Receiver: External Collaborator (Blind)</option>
           <option value="${RECEIVER_CLASSES.LOCALHOST_RELAY}" ${state.exportReceiverClass === RECEIVER_CLASSES.LOCALHOST_RELAY ? 'selected' : ''}>Receiver: Localhost Relay</option>
+          ${isOperatorAuthed ? `<option value="${RECEIVER_CLASSES.OPERATOR_PRIVATE_VAULT}" ${state.exportReceiverClass === RECEIVER_CLASSES.OPERATOR_PRIVATE_VAULT ? 'selected' : ''}>Receiver: Operator Private Vault (Authenticated)</option>` : ''}
         </select>
         <button type="button" class="btn-primary" id="btn-export-observatory-case">Export Sealed Observatory Case (raw_text_exported: false)</button>
       </div>
@@ -2239,11 +2259,15 @@ function renderBridgeRoom(container) {
       </div>
 
       <div class="card" style="margin-top:16px;">
-        <h3>Hosted Operator Session Gate (/api/khonapolit?operation=recon-salon-session), Execution Boundary &amp; Sealed Export</h3>
+        <h3>Hosted Operator Session Gate (/api/khonapolit?operation=recon-salon-session), Dual-Gate Posture &amp; Sealed Export</h3>
+        <div class="specimen-item" style="margin-bottom:10px;" data-testid="dual-gate-posture">
+          <div><strong>Integrated Hosted Session Gate:</strong> <code>${esc(boundaryPosture.integratedHostedSessionGate.status)}</code> · lifecycle=<code>${esc(state.sessionLifecycleState)}</code> · pendingTransitions=${pendingSessionTransitions.size} · route=<code>${esc(boundaryPosture.integratedHostedSessionGate.endpoint)}</code></div>
+          <div class="muted"><strong>Staged Pre-Egress Relay Hook:</strong> <code>${esc(boundaryPosture.stagedPreEgressRelayHook.mode)}</code> (<code>gateActive=${String(boundaryPosture.stagedPreEgressRelayHook.gateActive)}</code> — ${esc(boundaryPosture.stagedPreEgressRelayHook.governs)})</div>
+        </div>
         ${state.executionBoundary === 'OFFLINE_STANDALONE' ? `
           <p class="muted" data-testid="op-offline-notice"><strong>OFFLINE_STANDALONE boundary active (<code>file://</code>):</strong> Remote login and hosted session endpoints are disabled. Local analysis and non-disclosing exports run entirely in memory without server custody claims.</p>
         ` : `
-          <p class="muted">Hosted execution separates <code>PUBLIC_UNAUTHENTICATED</code> (read-only calibration, open reconstruction, local hygiene) from <code>OPERATOR_AUTHENTICATED</code> (same-origin <code>HttpOnly</code> cookie + single-use intent nonce rotation + durable revocation).</p>
+          <p class="muted">Hosted execution separates <code>PUBLIC_UNAUTHENTICATED</code> (read-only calibration, open reconstruction, local hygiene) from <code>OPERATOR_AUTHENTICATED</code> (same-origin <code>HttpOnly</code> cookie + single-use intent nonce rotation + durable revocation). Unresolved or pending transitions fail closed and reconcile authoritatively on Verified Exit / Case Reset.</p>
           <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:10px;">
             <div style="flex:1;min-width:220px;">
               <label class="field-label" for="op-access-secret">Operator Access Secret (cleared from RAM after POST; never saved to storage)</label>
@@ -2258,7 +2282,7 @@ function renderBridgeRoom(container) {
             ${state.operatorSession?.authenticated ? `<button type="button" class="btn-secondary" id="btn-op-close-session" data-testid="btn-op-close-session">Close Operator Session</button>` : ''}
           </div>
         `}
-        <pre class="output-box" data-testid="op-session-out">${esc(pretty({ activeExecutionBoundary: state.executionBoundary, operatorSession: state.operatorSession, lastSessionResponse: state.operatorSessionResult, lastRestrictedActionResult: state.operatorActionResult, preEgressRelayHook: OPERATOR_SESSION_GATE_HOOK, fadtQuotientCheck: auditExportDisclosureQuotient() }))}</pre>
+        <pre class="output-box" data-testid="op-session-out">${esc(pretty({ activeExecutionBoundary: state.executionBoundary, sessionLifecycleState: state.sessionLifecycleState, boundaryPosture, operatorSession: state.operatorSession, lastSessionResponse: state.operatorSessionResult, lastRestrictedActionResult: state.operatorActionResult, preEgressRelayHook: OPERATOR_SESSION_GATE_HOOK, fadtQuotientCheck: auditExportDisclosureQuotient(), fadtSessionReconciliationCheck: auditSessionReconciliationQuotient() }))}</pre>
         <pre class="output-box" id="sealed-export-preview" data-testid="sealed-export-out">${state.sealedExportJson ? esc(state.sealedExportJson) : 'Click "Export Sealed Observatory Case" above to run complete-serialization disclosure scanning and generate a case bundle.'}</pre>
       </div>
     `;
@@ -2468,10 +2492,20 @@ function renderBridgeRoom(container) {
   }
 
   $('#export-receiver-class', container).onchange = (e) => {
-    state.exportReceiverClass = e.target.value;
+    const val = e.target.value;
+    if (val === RECEIVER_CLASSES.OPERATOR_PRIVATE_VAULT && !(state.executionBoundary === 'OPERATOR_AUTHENTICATED' && state.sessionLifecycleState === SESSION_LIFECYCLE_STATES.AUTHENTICATED)) {
+      state.exportReceiverClass = RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT;
+      renderMain();
+      return;
+    }
+    state.exportReceiverClass = val;
   };
   $('#btn-export-observatory-case', container).onclick = async () => {
     const gen = custodyLifecycle.getGeneration();
+    const canVault = state.executionBoundary === 'OPERATOR_AUTHENTICATED' && state.sessionLifecycleState === SESSION_LIFECYCLE_STATES.AUTHENTICATED;
+    const effectiveReceiver = (state.exportReceiverClass === RECEIVER_CLASSES.OPERATOR_PRIVATE_VAULT && !canVault)
+      ? RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT
+      : state.exportReceiverClass;
     const exported = await exportSealedObservatoryCase({
       docs: state.docs,
       lane1: state.lane1Result,
@@ -2479,7 +2513,7 @@ function renderBridgeRoom(container) {
       beacon: state.beaconResult,
       shield: state.shieldResult,
       includeRawText: false,
-      receiverClass: state.exportReceiverClass,
+      receiverClass: effectiveReceiver,
     });
     if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
     state.sealedExportJson = pretty(exported);
@@ -2532,7 +2566,7 @@ function renderOpsecModal() {
         <h3 id="opsec-title" style="margin:0;">Pre-Egress OPSEC Firewall (Advisory · Egress · Operator Auth)</h3>
         <button type="button" class="btn-secondary" id="btn-close-opsec">Close</button>
       </div>
-      <p class="muted">Zero network calls happen automatically. Separately audits (1) advisory payload inspection (protected markers, PRIVATE spans, PII, SHI#, OS paths), (2) enforced egress transport rules, and (3) explicit operator approval with the session gate remaining <code>${esc(OPERATOR_SESSION_GATE_HOOK.mode)}</code>.</p>
+      <p class="muted">Zero network calls happen automatically. Separately audits (1) advisory payload inspection (protected markers, PRIVATE spans, PII, SHI#, OS paths), (2) enforced egress transport rules, and (3) explicit operator approval with the staged client-side pre-egress hook remaining <code>${esc(OPERATOR_SESSION_GATE_HOOK.mode)}</code> (distinct from the active hosted login boundary at <code>/api/khonapolit?operation=recon-salon-session</code>).</p>
       <label class="field-label" for="opsec-mode-sel">Relay Mode</label>
       <select id="opsec-mode-sel">
         <option value="sealed_mission_packet" ${state.opsecMode === 'sealed_mission_packet' ? 'selected' : ''}>Offline Sealed Packet (Zero Network)</option>
@@ -2623,55 +2657,7 @@ function renderExitModal() {
     state.exitReceipt = null;
     renderMain();
   };
-  $('#btn-exit-case-reset', modal).onclick = async () => {
-    const prevSession = state.operatorSession;
-    const endpoint = prevSession?.endpoint || state.sessionEndpoint || '/api/recon-salon-session';
-    const isOffline = typeof window !== 'undefined' && window.location?.protocol === 'file:';
-    const genReport = custodyLifecycle.advanceGeneration('CASE_RESET');
-    const resetGen = custodyLifecycle.getGeneration();
-    const pendingInvalidation = {
-      schema: 'td613.recon-salon.operator-session-invalidation/v1',
-      hadActiveSession: Boolean(prevSession && prevSession.authenticated),
-      localCleanupComplete: true,
-      localSessionCleared: true,
-      remoteRevocationAttempted: Boolean(prevSession && prevSession.authenticated && !isOffline),
-      remoteRevocationDispatched: false,
-      remoteRevocationAcknowledged: false,
-      remoteRevocationUnresolved: Boolean(prevSession && prevSession.authenticated && !isOffline),
-      remoteStatus: isOffline ? 'NOT_APPLICABLE_OFFLINE' : (prevSession?.authenticated ? 'PENDING_REMOTE_REVOCATION' : 'NOT_APPLICABLE_NO_SESSION'),
-      serverSessionRevoked: false,
-      nextBoundary: isOffline ? 'OFFLINE_STANDALONE' : 'PUBLIC_UNAUTHENTICATED',
-    };
-    const keepExitOpen = true;
-    const prevStorageUntouched = true;
-    state = {
-      ...initialState(),
-      operatorSession: null,
-      executionBoundary: resolveClientExecutionBoundary({ operatorSession: null }),
-      exitModalOpen: keepExitOpen,
-      exitReceipt: {
-        action: 'CASE_RESET_ONLY',
-        storageTouched: !prevStorageUntouched,
-        sevenChamberDomScrubbed: false,
-        caseResetToPracticeBaseline: true,
-        lifecycleTransition: genReport,
-        operatorSessionInvalidation: pendingInvalidation,
-      },
-    };
-    renderMain();
-    if (prevSession?.authenticated && !isOffline) {
-      const invReport = await invalidateOperatorSessionOnExit({
-        activeSession: prevSession,
-        sessionEndpoint: endpoint,
-        checkRemoteOnHosted: true,
-      });
-      if (custodyLifecycle.isCurrent(resetGen) && state.exitReceipt) {
-        state.exitReceipt.operatorSessionInvalidation = invReport;
-        state.operatorSessionResult = invReport;
-        renderMain();
-      }
-    }
-  };
+  $('#btn-exit-case-reset', modal).onclick = () => runHostedExitOrResetReconciliation({ mode: 'CASE_RESET' });
   $('#btn-exit-scoped-storage', modal).onclick = () => {
     const storageReport = clearScopedObservatoryStorage();
     state.exitReceipt = {
@@ -2681,64 +2667,112 @@ function renderExitModal() {
     };
     renderMain();
   };
-  $('#btn-exit-verified', modal).onclick = executeVerifiedExit;
+  $('#btn-exit-verified', modal).onclick = () => runHostedExitOrResetReconciliation({ mode: 'VERIFIED_EXIT' });
 }
 
-async function executeVerifiedExit() {
+async function runHostedExitOrResetReconciliation({ mode = 'VERIFIED_EXIT' } = {}) {
+  const isVerifiedExit = mode === 'VERIFIED_EXIT';
   const prevSession = state.operatorSession;
+  const prevLifecycleState = state.sessionLifecycleState;
+  const hasPending = pendingSessionTransitions.size > 0;
+  const pendingPromise = hasPending
+    ? Promise.allSettled([...pendingSessionTransitions].map((t) => t.promise))
+    : null;
   const endpoint = prevSession?.endpoint || state.sessionEndpoint || '/api/khonapolit?operation=recon-salon-session';
-  const isOffline = typeof window !== 'undefined' && window.location?.protocol === 'file:';
+  const locProto = typeof window !== 'undefined' && window.location?.protocol ? window.location.protocol : 'file:';
+  const isOffline = locProto === 'file:';
   const hadActive = Boolean(prevSession && prevSession.authenticated);
 
-  const lifecycleTransition = custodyLifecycle.advanceGeneration('VERIFIED_EXIT');
+  const canSkipHosted = Boolean(
+    !isOffline
+    && !hadActive
+    && !hasPending
+    && (prevLifecycleState === SESSION_LIFECYCLE_STATES.CONFIRMED_ANONYMOUS
+      || prevLifecycleState === SESSION_LIFECYCLE_STATES.REVOCATION_ACKNOWLEDGED),
+  );
+
+  const lifecycleTransition = custodyLifecycle.advanceGeneration(mode);
   const exitGen = custodyLifecycle.getGeneration();
-  const storageReport = clearScopedObservatoryStorage();
-  const v21Scrub = scrubV21ChamberDom();
-  const transientScrub = scrubTransientObservatoryInputs();
+  const storageReport = isVerifiedExit ? clearScopedObservatoryStorage() : null;
+  const v21Scrub = isVerifiedExit ? scrubV21ChamberDom() : null;
+  const transientScrub = isVerifiedExit ? scrubTransientObservatoryInputs() : null;
+
   const next = initialState();
   next.operatorSession = null;
-  next.executionBoundary = resolveClientExecutionBoundary({ operatorSession: null });
-  const residualAudit = auditResidualCustody({ observatoryState: next, lifecycle: custodyLifecycle });
+  next.exportReceiverClass = RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT;
+  next.executionBoundary = resolveClientExecutionBoundary({ locationProtocol: locProto, operatorSession: null });
+  next.sessionLifecycleState = isOffline
+    ? SESSION_LIFECYCLE_STATES.OFFLINE_STANDALONE
+    : (canSkipHosted ? SESSION_LIFECYCLE_STATES.CONFIRMED_ANONYMOUS : SESSION_LIFECYCLE_STATES.REVOCATION_PENDING);
+
   const initialInvalidation = {
     schema: 'td613.recon-salon.operator-session-invalidation/v1',
     hadActiveSession: hadActive,
+    confirmedAnonymousBeforeExit: canSkipHosted,
     localCleanupComplete: true,
     localSessionCleared: true,
-    remoteRevocationAttempted: Boolean(hadActive && !isOffline),
+    remoteRevocationAttempted: !isOffline && !canSkipHosted,
     remoteRevocationDispatched: false,
     remoteRevocationAcknowledged: false,
-    remoteRevocationUnresolved: Boolean(hadActive && !isOffline),
-    remoteStatus: isOffline ? 'NOT_APPLICABLE_OFFLINE' : (hadActive ? 'PENDING_REMOTE_REVOCATION' : 'NOT_APPLICABLE_NO_SESSION'),
+    remoteRevocationUnresolved: !isOffline && !canSkipHosted,
+    remoteStatus: isOffline
+      ? 'NOT_APPLICABLE_OFFLINE'
+      : (canSkipHosted ? 'NOT_APPLICABLE_CONFIRMED_ANONYMOUS' : 'PENDING_REMOTE_RECONCILIATION'),
+    resultingLifecycleState: next.sessionLifecycleState,
     serverSessionRevoked: false,
     nextBoundary: next.executionBoundary,
   };
-  state = {
-    ...next,
-    visualRestOnly: true,
-    exitModalOpen: true,
-    exitReceipt: {
-      schema: 'td613.recon-salon.verified-exit-receipt/v1',
-      action: 'VERIFIED_EXIT',
-      executedAtUtc: new Date().toISOString(),
-      lifecycleTransition,
-      operatorSessionInvalidation: initialInvalidation,
-      storageReport,
-      v21Scrub,
-      transientScrub,
-      residualAudit,
-    },
-  };
+
+  if (isVerifiedExit) {
+    const residualAudit = auditResidualCustody({ observatoryState: next, lifecycle: custodyLifecycle });
+    state = {
+      ...next,
+      visualRestOnly: true,
+      exitModalOpen: true,
+      exitReceipt: {
+        schema: 'td613.recon-salon.verified-exit-receipt/v1',
+        action: 'VERIFIED_EXIT',
+        executedAtUtc: new Date().toISOString(),
+        lifecycleTransition,
+        priorSessionLifecycleState: prevLifecycleState,
+        operatorSessionInvalidation: initialInvalidation,
+        storageReport,
+        v21Scrub,
+        transientScrub,
+        residualAudit,
+      },
+    };
+  } else {
+    state = {
+      ...next,
+      exitModalOpen: true,
+      exitReceipt: {
+        action: 'CASE_RESET_ONLY',
+        storageTouched: false,
+        sevenChamberDomScrubbed: false,
+        caseResetToPracticeBaseline: true,
+        lifecycleTransition,
+        priorSessionLifecycleState: prevLifecycleState,
+        operatorSessionInvalidation: initialInvalidation,
+      },
+    };
+  }
   renderMain();
 
-  if (hadActive && !isOffline) {
-    const resolvedInvalidation = await invalidateOperatorSessionOnExit({
+  if (!isOffline && !canSkipHosted) {
+    const resolved = await invalidateOperatorSessionOnExit({
       activeSession: prevSession,
+      sessionLifecycleState: prevLifecycleState,
+      hasPendingTransition: hasPending,
+      pendingTransitionsPromise: pendingPromise,
+      exitReason: mode,
       sessionEndpoint: endpoint,
-      checkRemoteOnHosted: true,
+      locationProtocol: locProto,
     });
     if (custodyLifecycle.isCurrent(exitGen) && state.exitReceipt) {
-      state.exitReceipt.operatorSessionInvalidation = resolvedInvalidation;
-      state.operatorSessionResult = resolvedInvalidation;
+      state.sessionLifecycleState = resolved.resultingLifecycleState || SESSION_LIFECYCLE_STATES.REVOCATION_UNRESOLVED;
+      state.exitReceipt.operatorSessionInvalidation = resolved;
+      state.operatorSessionResult = resolved;
       renderMain();
     }
   }
@@ -2840,6 +2874,7 @@ function bindGlobalChrome() {
 
 async function callOperatorSessionEndpoint(operation, payload = {}, { executionBoundary = state.executionBoundary } = {}) {
   if (typeof window !== 'undefined' && window.location?.protocol === 'file:') {
+    state.sessionLifecycleState = SESSION_LIFECYCLE_STATES.OFFLINE_STANDALONE;
     return {
       ok: false,
       httpStatus: null,
@@ -2849,59 +2884,116 @@ async function callOperatorSessionEndpoint(operation, payload = {}, { executionB
     };
   }
   const gen = custodyLifecycle.getGeneration();
+  const priorLifecycle = state.sessionLifecycleState;
   const reqId = `obs-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`;
-  try {
-    const resp = await fetch(state.sessionEndpoint || '/api/khonapolit?operation=recon-salon-session', {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        schema: 'td613.recon-salon.session-request/v1',
-        request_id: reqId,
-        operation,
-        execution_boundary: executionBoundary === 'OFFLINE_STANDALONE' ? 'PUBLIC_UNAUTHENTICATED' : executionBoundary,
-        intent: state.operatorSession?.intent_nonce ? { nonce: state.operatorSession.intent_nonce } : undefined,
-        payload,
-      }),
-    });
-    const json = await resp.json().catch(() => null);
-    if (!custodyLifecycle.isCurrent(gen)) {
-      custodyLifecycle.recordStaleDrop();
-      return { ok: false, stale: true, httpStatus: resp.status, body: json };
-    }
-    if (json?.session && typeof json.session === 'object') {
-      if (json.session.authenticated && json.execution_boundary === 'OPERATOR_AUTHENTICATED') {
+  const abortHandle = custodyLifecycle.createAbortSignal();
+  const transition = { id: reqId, operation, generation: gen, promise: null };
+
+  if (operation !== 'session.status' || priorLifecycle !== SESSION_LIFECYCLE_STATES.HOSTED_STATUS_UNRESOLVED) {
+    state.sessionLifecycleState = SESSION_LIFECYCLE_STATES.SESSION_TRANSITION_PENDING;
+    refreshSignalBar();
+  }
+
+  const reqPromise = (async () => {
+    try {
+      const resp = await fetch(state.sessionEndpoint || '/api/khonapolit?operation=recon-salon-session', {
+        method: 'POST',
+        credentials: 'same-origin',
+        signal: abortHandle.signal,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          schema: 'td613.recon-salon.session-request/v1',
+          request_id: reqId,
+          operation,
+          execution_boundary: executionBoundary === 'OFFLINE_STANDALONE' ? 'PUBLIC_UNAUTHENTICATED' : executionBoundary,
+          intent: state.operatorSession?.intent_nonce ? { nonce: state.operatorSession.intent_nonce } : undefined,
+          payload,
+        }),
+      });
+      const json = await resp.json().catch(() => null);
+      if (!custodyLifecycle.isCurrent(gen)) {
+        custodyLifecycle.recordStaleDrop();
+        if (json?.session?.authenticated && json?.session?.intent_nonce) {
+          invalidateOperatorSessionOnExit({
+            activeSession: json.session,
+            sessionLifecycleState: SESSION_LIFECYCLE_STATES.AUTHENTICATED,
+            exitReason: 'STALE_POST_EXIT_RECONCILIATION',
+            sessionEndpoint: state.sessionEndpoint || '/api/khonapolit?operation=recon-salon-session',
+          }).catch(() => {});
+        }
+        return { ok: false, stale: true, httpStatus: resp.status, body: json };
+      }
+
+      if (json?.session?.authenticated && json.execution_boundary === 'OPERATOR_AUTHENTICATED') {
         state.operatorSession = {
           ...json.session,
           endpoint: state.sessionEndpoint || '/api/khonapolit?operation=recon-salon-session',
           boundary: 'OPERATOR_AUTHENTICATED',
         };
-      } else if (json.execution_boundary === 'PUBLIC_UNAUTHENTICATED' || json.session.authenticated === false || resp.status === 401) {
+        state.sessionLifecycleState = SESSION_LIFECYCLE_STATES.AUTHENTICATED;
+      } else if (operation === 'session.close') {
         state.operatorSession = null;
+        state.sessionLifecycleState = (resp.ok && resp.status === 200 && json?.ok && json?.data?.sessionRevoked)
+          ? SESSION_LIFECYCLE_STATES.REVOCATION_ACKNOWLEDGED
+          : SESSION_LIFECYCLE_STATES.REVOCATION_UNRESOLVED;
+      } else if (operation === 'session.status' && resp.ok && resp.status === 200 && json?.ok && json?.session?.authenticated === false) {
+        state.operatorSession = null;
+        state.sessionLifecycleState = SESSION_LIFECYCLE_STATES.CONFIRMED_ANONYMOUS;
+      } else if (operation === 'session.create' && (resp.status === 401 || resp.status === 403)) {
+        state.operatorSession = null;
+        state.sessionLifecycleState = priorLifecycle === SESSION_LIFECYCLE_STATES.CONFIRMED_ANONYMOUS
+          ? SESSION_LIFECYCLE_STATES.CONFIRMED_ANONYMOUS
+          : SESSION_LIFECYCLE_STATES.HOSTED_STATUS_UNRESOLVED;
+      } else if (resp.status === 401) {
+        state.operatorSession = null;
+        state.sessionLifecycleState = json?.error?.code === 'session-revoked-by-verified-exit'
+          ? SESSION_LIFECYCLE_STATES.REVOCATION_ACKNOWLEDGED
+          : SESSION_LIFECYCLE_STATES.CONFIRMED_ANONYMOUS;
+      } else {
+        state.operatorSession = null;
+        state.sessionLifecycleState = SESSION_LIFECYCLE_STATES.HOSTED_STATUS_UNRESOLVED;
       }
+
       state.executionBoundary = resolveClientExecutionBoundary({ operatorSession: state.operatorSession });
-    } else if (resp.status === 401) {
+      if (state.executionBoundary !== 'OPERATOR_AUTHENTICATED' && state.exportReceiverClass === RECEIVER_CLASSES.OPERATOR_PRIVATE_VAULT) {
+        state.exportReceiverClass = RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT;
+      }
+      return {
+        ok: Boolean(resp.ok && json?.ok),
+        httpStatus: resp.status,
+        body: json,
+        stale: false,
+      };
+    } catch (err) {
+      if (!custodyLifecycle.isCurrent(gen)) {
+        custodyLifecycle.recordStaleDrop();
+        return { ok: false, stale: true, httpStatus: null, body: null };
+      }
       state.operatorSession = null;
       state.executionBoundary = resolveClientExecutionBoundary({ operatorSession: null });
+      state.sessionLifecycleState = priorLifecycle === SESSION_LIFECYCLE_STATES.AUTHENTICATED
+        ? SESSION_LIFECYCLE_STATES.REVOCATION_UNRESOLVED
+        : SESSION_LIFECYCLE_STATES.HOSTED_STATUS_UNRESOLVED;
+      if (state.exportReceiverClass === RECEIVER_CLASSES.OPERATOR_PRIVATE_VAULT) {
+        state.exportReceiverClass = RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT;
+      }
+      return {
+        ok: false,
+        httpStatus: null,
+        transportError: err?.message || 'Session endpoint unavailable',
+        body: null,
+        stale: false,
+      };
     }
-    return {
-      ok: Boolean(resp.ok && json?.ok),
-      httpStatus: resp.status,
-      body: json,
-      stale: false,
-    };
-  } catch (err) {
-    if (!custodyLifecycle.isCurrent(gen)) {
-      custodyLifecycle.recordStaleDrop();
-      return { ok: false, stale: true, httpStatus: null, body: null };
-    }
-    return {
-      ok: false,
-      httpStatus: null,
-      transportError: err?.message || 'Session endpoint unavailable',
-      body: null,
-      stale: false,
-    };
+  })();
+
+  transition.promise = reqPromise;
+  pendingSessionTransitions.add(transition);
+  try {
+    return await reqPromise;
+  } finally {
+    pendingSessionTransitions.delete(transition);
+    if (typeof abortHandle.release === 'function') abortHandle.release();
   }
 }
 
@@ -2921,7 +3013,7 @@ function bootObservatory() {
 
   if (typeof window !== 'undefined' && window.location?.protocol !== 'file:' && typeof fetch === 'function') {
     callOperatorSessionEndpoint('session.status', {}, { executionBoundary: 'PUBLIC_UNAUTHENTICATED' }).then((res) => {
-      if (!res?.stale && res?.body) {
+      if (!res?.stale && (res?.body || res?.transportError || res?.httpStatus)) {
         state.operatorSessionResult = res;
         renderMain();
       }
@@ -2939,6 +3031,8 @@ function bootObservatory() {
         state.sealedExportJson || state.missionPacketResult || state.custodyLockResult || state.opsecResult || state.activeMaterialBlobUrl || state.operatorSession,
       ),
       getExecutionBoundary: () => state.executionBoundary,
+      getSessionLifecycleState: () => state.sessionLifecycleState,
+      runSessionReconciliationFadtAudit: auditSessionReconciliationQuotient,
       launchDeferredExport: (gateOrMs = 80, receiverClass = RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT) => {
         const gen = custodyLifecycle.getGeneration();
         const docsSnapshot = state.docs;

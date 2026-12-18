@@ -21,6 +21,7 @@ import {
 import {
   createDurableNeonRevocationStore,
   reconSalonDatabaseConfiguration,
+  reconSalonOperatorGateReadiness,
 } from '../server/recon-salon/durability.js';
 import {
   auditServerSessionReceiptQuotient,
@@ -28,6 +29,10 @@ import {
 } from '../server/recon-salon/receipts.js';
 import { reconSalonSessionHandler } from '../server/recon-salon/handler.js';
 import {
+  SESSION_LIFECYCLE_STATES,
+  initialSessionLifecycleState,
+  describeOperatorBoundaryPosture,
+  auditSessionReconciliationQuotient,
   auditResidualCustody,
   invalidateOperatorSessionOnExit,
   resolveClientExecutionBoundary,
@@ -759,4 +764,167 @@ test('OG-04: Acknowledged remote exit separates local cleanup, dispatch, ack, an
 
   assert.equal(auditResidualCustody({ observatoryState: { operatorSession: { authenticated: true } } }).passed, false);
   assert.equal(auditResidualCustody({ observatoryState: { operatorSession: null } }).operatorSessionClean, true);
+});
+
+test('OG-04.2: Temporal session reconciliation across unresolved startup, delayed transitions, Case Reset, Native FADT, and zero-secret readiness', async () => {
+  // 1. Distinct initial lifecycle states (never assumes CONFIRMED_ANONYMOUS on hosted HTTP startup)
+  assert.equal(initialSessionLifecycleState({ locationProtocol: 'file:' }), SESSION_LIFECYCLE_STATES.OFFLINE_STANDALONE);
+  assert.equal(initialSessionLifecycleState({ locationProtocol: 'https:' }), SESSION_LIFECYCLE_STATES.HOSTED_STATUS_UNRESOLVED);
+
+  const postureHosted = describeOperatorBoundaryPosture({
+    locationProtocol: 'https:',
+    sessionLifecycleState: SESSION_LIFECYCLE_STATES.AUTHENTICATED,
+    executionBoundary: EXECUTION_BOUNDARIES.OPERATOR_AUTHENTICATED,
+    preEgressHook: { mode: 'STAGED_POST_CI_NOT_ACTIVE', gateActive: false },
+  });
+  assert.equal(postureHosted.integratedHostedSessionGate.status, 'ACTIVE_HOSTED_BOUNDARY');
+  assert.equal(postureHosted.stagedPreEgressRelayHook.mode, 'STAGED_POST_CI_NOT_ACTIVE');
+  assert.equal(postureHosted.stagedPreEgressRelayHook.gateActive, false);
+
+  // 2. Genuinely confirmed anonymous exit -> skips remote calls with explicit confirmation
+  let calledDuringConfirmedAnon = 0;
+  const anonExit = await invalidateOperatorSessionOnExit({
+    activeSession: null,
+    sessionLifecycleState: SESSION_LIFECYCLE_STATES.CONFIRMED_ANONYMOUS,
+    hasPendingTransition: false,
+    locationProtocol: 'https:',
+    fetchImpl: async () => { calledDuringConfirmedAnon += 1; return { ok: true, status: 200 }; },
+  });
+  assert.equal(calledDuringConfirmedAnon, 0);
+  assert.equal(anonExit.remoteStatus, 'NOT_APPLICABLE_CONFIRMED_ANONYMOUS');
+  assert.equal(anonExit.confirmedAnonymousBeforeExit, true);
+  assert.equal(anonExit.resultingLifecycleState, SESSION_LIFECYCLE_STATES.CONFIRMED_ANONYMOUS);
+
+  // 3. Reproducible counterexample check: live server session exists while startup session.status is still pending (HOSTED_STATUS_UNRESOLVED)
+  const store = createInMemoryRevocationStore();
+  const loginRes = await invoke(
+    makeReq('session.create', { access_secret: INDEPENDENT_ENV.TD613_RECON_SALON_ACCESS_SECRET }),
+    { revocationStore: store },
+  );
+  assert.equal(loginRes.status, 200);
+  let activeCookie = extractCookieValue(loginRes.headers['set-cookie']);
+  let liveSidNonce = loginRes.body.session.intent_nonce;
+
+  // Fetch shim modeling browser SameSite/HttpOnly cookie jar against real reconSalonSessionHandler
+  const jarFetch = async (url, init) => {
+    const reqHeaders = { host: 'td613.com', origin: 'https://td613.com' };
+    if (activeCookie) reqHeaders.cookie = activeCookie;
+    const out = await invoke({ method: 'POST', url, headers: reqHeaders, body: init.body }, { revocationStore: store });
+    if (out.headers['set-cookie']) {
+      if (/Max-Age=0/.test(out.headers['set-cookie'])) activeCookie = null;
+      else activeCookie = extractCookieValue(out.headers['set-cookie']);
+    }
+    return {
+      ok: out.status >= 200 && out.status < 300,
+      status: out.status,
+      async json() { return out.body; },
+    };
+  };
+
+  // Client unpopulated (activeSession: null) + HOSTED_STATUS_UNRESOLVED MUST probe & revoke authoritative server session!
+  const reconciledUnresolved = await invalidateOperatorSessionOnExit({
+    activeSession: null,
+    sessionLifecycleState: SESSION_LIFECYCLE_STATES.HOSTED_STATUS_UNRESOLVED,
+    hasPendingTransition: true,
+    pendingTransitionsPromise: Promise.resolve(),
+    exitReason: 'VERIFIED_EXIT',
+    sessionEndpoint: '/api/khonapolit?operation=recon-salon-session',
+    locationProtocol: 'https:',
+    fetchImpl: jarFetch,
+  });
+  assert.equal(reconciledUnresolved.localCleanupComplete, true);
+  assert.equal(reconciledUnresolved.remoteRevocationAttempted, true);
+  assert.equal(reconciledUnresolved.remoteRevocationDispatched, true);
+  assert.equal(reconciledUnresolved.remoteRevocationAcknowledged, true);
+  assert.equal(reconciledUnresolved.remoteRevocationUnresolved, false);
+  assert.equal(reconciledUnresolved.reconciledViaStatusProbe, true);
+  assert.equal(reconciledUnresolved.authoritativeServerSessionExisted, true);
+  assert.equal(reconciledUnresolved.serverSessionRevoked, true);
+  assert.equal(reconciledUnresolved.remoteStatus, 'ACKNOWLEDGED_SERVER_REVOKED');
+  assert.equal(reconciledUnresolved.resultingLifecycleState, SESSION_LIFECYCLE_STATES.REVOCATION_ACKNOWLEDGED);
+
+  // Post-reconciliation independent server inspection MUST reject the prior cookie
+  const postRecheck = await invoke(
+    makeReq('operator.vault-export', {}, { cookie: extractCookieValue(loginRes.headers['set-cookie']), nonce: liveSidNonce }),
+    { revocationStore: store },
+  );
+  assert.equal(postRecheck.status, 401);
+  assert.equal(postRecheck.body.error.code, 'session-revoked-by-verified-exit');
+
+  // 4. Case Reset when server truly has NO session during unresolved startup -> CONFIRMED_NO_SERVER_SESSION_ON_RECONCILIATION
+  activeCookie = null;
+  const resetNoServerSession = await invalidateOperatorSessionOnExit({
+    activeSession: null,
+    sessionLifecycleState: SESSION_LIFECYCLE_STATES.HOSTED_STATUS_UNRESOLVED,
+    hasPendingTransition: true,
+    exitReason: 'CASE_RESET',
+    sessionEndpoint: '/api/khonapolit?operation=recon-salon-session',
+    locationProtocol: 'https:',
+    fetchImpl: jarFetch,
+  });
+  assert.equal(resetNoServerSession.reconciledViaStatusProbe, true);
+  assert.equal(resetNoServerSession.authoritativeServerSessionExisted, false);
+  assert.equal(resetNoServerSession.remoteStatus, 'CONFIRMED_NO_SERVER_SESSION_ON_RECONCILIATION');
+  assert.equal(resetNoServerSession.resultingLifecycleState, SESSION_LIFECYCLE_STATES.CONFIRMED_ANONYMOUS);
+
+  // 5. Delayed login / rotated nonce 403 fallback recovery via authoritative session.status
+  const loginRes2 = await invoke(
+    makeReq('session.create', { access_secret: INDEPENDENT_ENV.TD613_RECON_SALON_ACCESS_SECRET }),
+    { revocationStore: store },
+  );
+  activeCookie = extractCookieValue(loginRes2.headers['set-cookie']);
+  const staleNonce = 'rs_nonce_stale_pre_rotation';
+  const rotatedFallback = await invalidateOperatorSessionOnExit({
+    activeSession: { authenticated: true, intent_nonce: staleNonce },
+    sessionLifecycleState: SESSION_LIFECYCLE_STATES.AUTHENTICATED,
+    hasPendingTransition: false,
+    sessionEndpoint: '/api/khonapolit?operation=recon-salon-session',
+    locationProtocol: 'https:',
+    fetchImpl: jarFetch,
+  });
+  assert.equal(rotatedFallback.reconciledViaStatusProbe, true);
+  assert.equal(rotatedFallback.serverSessionRevoked, true);
+  assert.equal(rotatedFallback.remoteStatus, 'ACKNOWLEDGED_SERVER_REVOKED');
+
+  // 6. Native FADT adjudication for REPORT_NO_SESSION proves naive projection erases target and conditioning resolves
+  const fadtRecon = auditSessionReconciliationQuotient();
+  assert.equal(fadtRecon.target_property, 'REPORT_NO_SESSION');
+  assert.equal(fadtRecon.naive_status, 'PROJECTION_ERASES_TARGET');
+  assert.equal(fadtRecon.condition_required, true);
+  assert.ok(fadtRecon.naive_report_no_session_collapsing_fibers >= 1);
+  assert.equal(fadtRecon.exact_descent_on_naive_projection, false);
+  assert.equal(fadtRecon.restored_report_no_session_collapsing_fibers, 0);
+  assert.equal(fadtRecon.exact_descent_restored, true);
+  assert.equal(fadtRecon.resolved, true);
+  assert.equal(fadtRecon.empirical_replication_count, 0);
+  assert.equal(fadtRecon.release_authority, false);
+
+  // 7. Zero-secret production configuration readiness across unconfigured, colliding, and valid Neon envs
+  const unconfReady = reconSalonOperatorGateReadiness({});
+  assert.equal(unconfReady.production_ready_when_env_provisioned, false);
+  assert.equal(unconfReady.credentials_disclosed, false);
+
+  const collidingReady = reconSalonOperatorGateReadiness({
+    ...INDEPENDENT_ENV,
+    TD613_RECON_SALON_NEON_DATABASE_URL: NEON_GIVING_URL,
+    TD613_GIVING_NEON_DATABASE_URL: NEON_GIVING_URL,
+  });
+  assert.equal(collidingReady.giving_credentials_isolated, false);
+  assert.equal(collidingReady.production_ready_when_env_provisioned, false);
+  assert.equal(JSON.stringify(collidingReady).includes('giving_pass'), false);
+
+  const fullReady = reconSalonOperatorGateReadiness({
+    ...INDEPENDENT_ENV,
+    TD613_RECON_SALON_NEON_DATABASE_URL: NEON_RECON_URL,
+    TD613_GIVING_NEON_DATABASE_URL: NEON_GIVING_URL,
+  });
+  assert.equal(fullReady.access_secret_configured, true);
+  assert.equal(fullReady.signing_secret_configured, true);
+  assert.equal(fullReady.owner_secret_configured, true);
+  assert.equal(fullReady.giving_credentials_isolated, true);
+  assert.equal(fullReady.durable_neon_ledger_configured, true);
+  assert.match(fullReady.neon_host_digest, /^[0-9a-f]{64}$/);
+  assert.equal(fullReady.production_ready_when_env_provisioned, true);
+  assert.equal(JSON.stringify(fullReady).includes('rs_pass_secret_123'), false);
+  assert.equal(JSON.stringify(fullReady).includes('.neon.tech'), false);
 });

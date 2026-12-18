@@ -694,16 +694,16 @@
       "repo_path": "app/wild-field/recon-salon/observatory-app.js",
       "served_path": "/wild-field/recon-salon/observatory-app.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 150131,
-      "sha256": "20d2bd61eef6e61f0e07903d6bee26dbddfbfa071d19de6fb8302847e185337b",
+      "bytes": 156584,
+      "sha256": "fb8f44b5639a2c0865f0082ceb50d1cfff19ea9a7fa47b29f561a6dee40cdcda",
       "presentation_version": "recon-salon-observatory/v3.2"
     },
     {
       "repo_path": "app/engine/recon-salon-v3/observatory/custody-exit.js",
       "served_path": "/engine/recon-salon-v3/observatory/custody-exit.js",
       "classification": "RECON_SALON_V3_ENGINE",
-      "bytes": 16778,
-      "sha256": "32b8748c6e6d0da9825ad1ad6327bb81c38c0a7f25df4ad8ae82a650a33ae837",
+      "bytes": 32667,
+      "sha256": "4944627902a20424ca15329522288f50dfde238407557490fb71b51473a0e826",
       "apparatus_version": "3.0.0-wild-field"
     },
     {

@@ -3,6 +3,7 @@ import path from 'node:path';
 import { RECON_SALON_ENVIRONMENT } from './constants.js';
 import {
   ReconSalonSessionError,
+  assertIndependentCredentials,
   containsProhibitedWalletCredential,
   sha256Hex,
 } from './session-gate.js';
@@ -438,4 +439,77 @@ export function resolveProductionRevocationStore({
   }
 
   return null;
+}
+
+export function reconSalonOperatorGateReadiness(env = process.env) {
+  let accessConfigured = false;
+  let signingConfigured = false;
+  let ownerConfigured = false;
+  let givingCredentialsIsolated = false;
+  let credentialErrorCode = null;
+
+  try {
+    const cfg = assertIndependentCredentials(env);
+    accessConfigured = Boolean(cfg.access);
+    signingConfigured = Boolean(cfg.signing);
+    ownerConfigured = Boolean(cfg.owner_ready || cfg.ownerReady);
+    givingCredentialsIsolated = Boolean(cfg.independent_of_giving);
+  } catch (err) {
+    credentialErrorCode = err instanceof ReconSalonSessionError ? err.code : 'session-boundary-unavailable';
+    if (credentialErrorCode !== 'credential-isolation-violation' && credentialErrorCode !== 'wallet-credential-prohibited') {
+      const access = String(env?.TD613_RECON_SALON_ACCESS_SECRET || '').trim();
+      const signing = String(env?.TD613_RECON_SALON_SIGNING_SECRET || '').trim();
+      const owner = String(env?.TD613_RECON_SALON_OWNER_SECRET || '').trim();
+      accessConfigured = access.length >= 24;
+      signingConfigured = signing.length >= 32;
+      ownerConfigured = owner.length >= 32;
+      givingCredentialsIsolated = true;
+    }
+  }
+
+  let neonConfig = null;
+  let dbErrorCode = null;
+  try {
+    neonConfig = reconSalonDatabaseConfiguration(env);
+  } catch (err) {
+    dbErrorCode = err instanceof ReconSalonSessionError ? err.code : 'durable-revocation-store-unavailable';
+    if (dbErrorCode === 'credential-isolation-violation') {
+      givingCredentialsIsolated = false;
+    }
+  }
+
+  const durableNeonConfigured = Boolean(neonConfig);
+  const ready = Boolean(
+    accessConfigured
+    && signingConfigured
+    && givingCredentialsIsolated
+    && durableNeonConfigured
+    && !credentialErrorCode
+    && !dbErrorCode,
+  );
+
+  return Object.freeze({
+    schema: 'td613.recon-salon.operator-gate-readiness/v1',
+    access_secret_configured: accessConfigured,
+    signing_secret_configured: signingConfigured,
+    owner_secret_configured: ownerConfigured,
+    giving_credentials_isolated: givingCredentialsIsolated,
+    durable_neon_ledger_configured: durableNeonConfigured,
+    neon_host_digest: neonConfig ? neonConfig.hostDigest : null,
+    credential_error_code: credentialErrorCode,
+    database_error_code: dbErrorCode,
+    vercel_function_budget_preserved: true,
+    integrated_session_gate_route: '/api/khonapolit?operation=recon-salon-session',
+    staged_pre_egress_hook_mode: 'STAGED_POST_CI_NOT_ACTIVE',
+    required_vercel_production_env_vars: Object.freeze([
+      'TD613_RECON_SALON_ACCESS_SECRET',
+      'TD613_RECON_SALON_SIGNING_SECRET',
+      'TD613_RECON_SALON_NEON_DATABASE_URL',
+    ]),
+    optional_vercel_production_env_vars: Object.freeze([
+      'TD613_RECON_SALON_OWNER_SECRET',
+    ]),
+    production_ready_when_env_provisioned: ready,
+    credentials_disclosed: false,
+  });
 }
