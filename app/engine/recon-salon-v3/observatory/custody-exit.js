@@ -789,6 +789,10 @@ export function createCustodyLifecycle({
         try {
           if (typeof h.stop === 'function') await h.stop(reason);
           else if (typeof h.close === 'function') await h.close(reason);
+          else if (typeof h.terminate === 'function') {
+            const result = await h.terminate(reason);
+            if (result?.terminated === false) throw new Error('TERMINATION_UNCONFIRMED');
+          } else throw new Error('TERMINATION_UNSUPPORTED');
           terminatedCount += 1;
         } catch {
           unresolvedCount += 1;

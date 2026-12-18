@@ -115,6 +115,19 @@ export async function runSyntheticNativeBoundaryQualification() {
     assert.equal(missingSynthDecl.error_code, CLOSED_ERROR_CODES.SYNTHETIC_DECLARATION_REQUIRED);
     assert.equal(JSON.stringify(missingSynthDecl).includes('abandon'), false, 'Denied receipt must never echo mnemonic words');
 
+    // A true declaration cannot turn an unlisted vector or passphrase into a fixture.
+    for (const candidate of [
+      { mnemonic: SYNTHETIC_TEST_MNEMONICS.LEGAL_WINNER_12, passphrase: '' },
+      { mnemonic: SYNTHETIC_TEST_MNEMONICS.ABANDON_12, passphrase: 'NOT-A-DECLARED-TEST-VARIANT' },
+    ]) {
+      const rejected = await boundary.call('session.open_synthetic', {
+        ...candidate, synthetic_fixture_declaration: true,
+      });
+      assert.equal(rejected.ok, false);
+      assert.equal(rejected.error_code, CLOSED_ERROR_CODES.SYNTHETIC_FIXTURE_NOT_ALLOWED);
+      assert.equal(JSON.stringify(rejected).includes(candidate.mnemonic), false);
+    }
+
     // 6. Strict non-echoing format validation (bad checksum + unknown word)
     const badCheck = await boundary.call('session.validate_format', { mnemonic: SYNTHETIC_TEST_MNEMONICS.BAD_CHECKSUM_12 });
     assert.equal(badCheck.ok, false);
@@ -221,6 +234,7 @@ export async function runSyntheticNativeBoundaryQualification() {
       dev_server_rejected: devServerRejected,
       error_indistinguishability_passed: true,
       passphrase_divergence_passed: true,
+      fixture_allowlist_enforced: true,
       multi_profile_collision_dedup_passed: true,
       real_credentials_used: false,
       universal_noninterference_claimed: false,

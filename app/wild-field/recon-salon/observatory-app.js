@@ -144,7 +144,6 @@ import {
   auditResidualCustody,
   resolveClientExecutionBoundary,
   invalidateOperatorSessionOnExit,
-  executeFourWayCustodyExit,
 } from '../../engine/recon-salon-v3/observatory/custody-exit.js';
 import {
   verifyFrozenMaterialBytes,
@@ -2702,6 +2701,7 @@ async function runHostedExitOrResetReconciliation({ mode = 'VERIFIED_EXIT' } = {
 
   const lifecycleTransition = custodyLifecycle.advanceGeneration(mode);
   const exitGen = custodyLifecycle.getGeneration();
+  const localTermination = custodyLifecycle.terminateLocalBoundaries(mode);
   const storageReport = isVerifiedExit ? clearScopedObservatoryStorage() : null;
   const v21Scrub = isVerifiedExit ? scrubV21ChamberDom() : null;
   const transientScrub = isVerifiedExit ? scrubTransientObservatoryInputs() : null;
@@ -2743,6 +2743,7 @@ async function runHostedExitOrResetReconciliation({ mode = 'VERIFIED_EXIT' } = {
         action: 'VERIFIED_EXIT',
         executedAtUtc: new Date().toISOString(),
         lifecycleTransition,
+        privateProcessTermination: { status: 'TERMINATION_PENDING' },
         priorSessionLifecycleState: prevLifecycleState,
         operatorSessionInvalidation: initialInvalidation,
         storageReport,
@@ -2761,12 +2762,19 @@ async function runHostedExitOrResetReconciliation({ mode = 'VERIFIED_EXIT' } = {
         sevenChamberDomScrubbed: false,
         caseResetToPracticeBaseline: true,
         lifecycleTransition,
+        privateProcessTermination: { status: 'TERMINATION_PENDING' },
         priorSessionLifecycleState: prevLifecycleState,
         operatorSessionInvalidation: initialInvalidation,
       },
     };
   }
   renderMain();
+
+  const privateProcessTermination = await localTermination;
+  if (custodyLifecycle.isCurrent(exitGen) && state.exitReceipt) {
+    state.exitReceipt.privateProcessTermination = privateProcessTermination;
+    renderMain();
+  }
 
   if (!isOffline && !canSkipHosted) {
     const resolved = await invalidateOperatorSessionOnExit({

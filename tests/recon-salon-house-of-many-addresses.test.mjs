@@ -190,6 +190,17 @@ test('Four-Way Custody Exit terminates registered local boundaries and distingui
   assert.equal(exitOut.residualAudit.passed, true);
 });
 
+test('Local exit reports unsupported or unconfirmed termination accurately', async () => {
+  const lifecycle = createCustodyLifecycle();
+  lifecycle.registerLocalBoundary({});
+  lifecycle.registerLocalBoundary({ terminate: async () => ({ terminated: false }) });
+  lifecycle.registerLocalBoundary({ terminate: async () => ({ terminated: true }) });
+  const report = await lifecycle.terminateLocalBoundaries('VERIFIED_EXIT');
+  assert.equal(report.terminatedCount, 1);
+  assert.equal(report.unresolvedCount, 2);
+  assert.equal(report.status, 'TERMINATION_UNRESOLVED');
+});
+
 test('Generative Cartographer, Paired-World Observatory, Contract Lab, Finite Descent & Pareto 4D', async () => {
   assert.equal(SYNTHETIC_WALLET_PROFILES.length, 9);
   const map = buildSyntheticCartographyMap({

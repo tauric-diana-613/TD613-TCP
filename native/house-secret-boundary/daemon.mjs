@@ -69,6 +69,7 @@ export const CLOSED_ERROR_CODES = Object.freeze({
   UNKNOWN_OPERATION: 'UNKNOWN_OPERATION',
   PROHIBITED_OPERATION: 'PROHIBITED_OPERATION',
   SYNTHETIC_DECLARATION_REQUIRED: 'SYNTHETIC_DECLARATION_REQUIRED',
+  SYNTHETIC_FIXTURE_NOT_ALLOWED: 'SYNTHETIC_FIXTURE_NOT_ALLOWED',
   INVALID_SESSION_HANDLE: 'INVALID_SESSION_HANDLE',
   STALE_CUSTODY_GENERATION: 'STALE_CUSTODY_GENERATION',
   SESSION_EXPIRED: 'SESSION_EXPIRED',
@@ -328,6 +329,17 @@ export function createIsolatedBoundaryServer({
         }, extraSensitive);
       }
       const passphraseStr = String(payload.passphrase ?? '');
+      // V2 accepts only the public regression vector and its two declared variants.
+      // A caller-provided declaration is not evidence of fixture identity.
+      const publicFixture = 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';
+      if (payload.mnemonic !== publicFixture || !['', 'TREZOR-SYNTHETIC-TEST'].includes(passphraseStr)) {
+        return makeResponse({
+          ok: false,
+          operation: op,
+          error_code: CLOSED_ERROR_CODES.SYNTHETIC_FIXTURE_NOT_ALLOWED,
+        }, extraSensitive);
+      }
+
       const passphraseProvided = passphraseStr.length > 0;
       const val = validateMnemonicFormat(payload.mnemonic ?? '', {
         standard: payload.standard || 'BIP39_EN',

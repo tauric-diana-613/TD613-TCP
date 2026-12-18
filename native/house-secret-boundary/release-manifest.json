@@ -18,8 +18,8 @@
     },
     {
       "file": "daemon.mjs",
-      "bytes": 21636,
-      "sha256": "a6cacca935bcb86b1e62a33d5efd9bb055260e963c0f16a00323c4343fc50610"
+      "bytes": 22279,
+      "sha256": "9ef537696546c875e92adb9e70373ea4d9f085706f6776fcddcaafdc19657df8"
     },
     {
       "file": "launcher.mjs",
@@ -32,7 +32,7 @@
       "sha256": "a042d1307ea6ae2c3b1c9b1eadec75b0d42e79cf4acf2797735d276532997992"
     }
   ],
-  "manifest_sha256": "95bfb8079972b84ec80a220832fa23c48f43db1f015e3366a72e48a7f56f8210",
+  "manifest_sha256": "5838eaee476f18d8e8779b3173fb631c978eb48f8ccd581971e1c27385ce0e19",
   "attestation": {
     "algorithm": "SHA256_COMMIT_BOUND_MANIFEST",
     "detached_ed25519_signature_b64": null,
