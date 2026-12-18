@@ -89,6 +89,9 @@ assert.ok(room3Src.includes('data-act="shuffleMaterial"'), 'Room III must includ
 assert.ok(room3Src.includes('data-act="resetMaterial"'), 'Room III must include Reset Material button');
 assert.ok(room3Src.includes('class="foundry-mobile-reset-float"'), 'Room III must include floating mobile reset button');
 assert.ok(room3Src.includes('editDisclosure.open = true'), 'Room III mobile must preset Studio · Composition · Acquire open');
+assert.ok(room3Src.includes('syncViewportChrome'), 'Room III must guard wide/landscape transitions on editDisclosure');
+const cssSrc = fs.readFileSync(path.join(rootDir, 'src', 'styles', 'exhibition.css'), 'utf8');
+assert.ok(cssSrc.includes('@media(min-width:821px) and (max-height:520px)'), 'Room III must keep short-landscape sidebar clearance rules');
 
 console.log(JSON.stringify({
   schema: 'wildfield.same-floor.v62-regressions/v1',

@@ -413,6 +413,10 @@ export function createFloorCanvas(canvas, {
         rendererHardwareClass: 'UNAVAILABLE',
         hasDedicatedGl: false,
         underCanvasSize: 0,
+        layerStatus: {
+          overlay: disposed ? 'DISPOSED' : 'UNAVAILABLE',
+          underlight: disposed ? 'DISPOSED' : 'UNAVAILABLE'
+        },
         cameraState: camera.getState(),
         breathing: { breathTime: 0, breathScale: 1, breathLiftZ: 0, cupolaDigest: null },
         lastBeatReport: null,
@@ -452,6 +456,11 @@ export function createFloorCanvas(canvas, {
   let underCanvasSize = 160;
   let lastUnderPaintTime = -999;
   let lastOpticRendered = '';
+  let lastUnderCacheKey = '';
+  let lastLayerStatus = {
+    overlay: 'IDLE',
+    underlight: underCanvas ? 'PENDING' : 'UNAVAILABLE'
+  };
   let lastGlOpacity = '';
   let glMetrics = null;
 
@@ -892,11 +901,19 @@ export function createFloorCanvas(canvas, {
     const isImpossibleExclude = floor.tieMode === 'EXCLUDE_ALL' && floor.stats.ties > 0;
 
     // 1. GPU-resident WebGL2 underlight (dedicated layer on GPU; low-rate cached underlay on SwiftShader)
+    // Invalidate cache explicitly on optical parameter, sigma, register, floor digest, or surface changes (`R4-01`).
     const desiredOptic = state.layers.underlightOptic || 'GRADIENT_CAUSTIC';
-    if (state.layers.underlight && foundry && foundryReady) {
+    if (!state.layers.underlight) {
+      underCacheValid = false;
+      lastUnderCacheKey = '';
+      if (underCacheCtx && underCache2D) underCacheCtx.clearRect(0, 0, underCache2D.width, underCache2D.height);
+      lastLayerStatus.underlight = 'DISABLED';
+    } else if (foundry && foundryReady) {
       const refreshInterval = tier === 'CALM' ? 0.55 : (isSoftwareRenderer ? 0.45 : 0.05);
-      const opticChanged = desiredOptic !== lastOpticRendered;
-      if (!underCacheValid || opticChanged || (!cameraOnly && !clockSnap.ambient_frozen && Math.abs(t - lastUnderPaintTime) >= refreshInterval)) {
+      const buildUnderKey = () => `${desiredOptic}|${state.register || ''}|${sigX.toFixed(6)},${sigY.toFixed(6)}|${floor.digest || ''}|${underCanvas?.width || 0}x${underCanvas?.height || 0}`;
+      const underKey = buildUnderKey();
+      const explicitOpticalChanged = !underCacheValid || underKey !== lastUnderCacheKey;
+      if (explicitOpticalChanged || (!cameraOnly && !clockSnap.ambient_frozen && Math.abs(t - lastUnderPaintTime) >= refreshInterval)) {
         let paintedUnder = false;
         try {
           paintedUnder = foundry.paint({
@@ -924,13 +941,27 @@ export function createFloorCanvas(canvas, {
         if (paintedUnder !== false && foundry) {
           lastUnderPaintTime = t;
           lastOpticRendered = desiredOptic;
+          lastUnderCacheKey = buildUnderKey();
           if (!compositeSeparatedGl && underCacheCtx) {
             underCacheCtx.clearRect(0, 0, underCache2D.width, underCache2D.height);
             underCacheCtx.drawImage(underCanvas, 0, 0, underCache2D.width, underCache2D.height);
           }
           underCacheValid = true;
+          lastLayerStatus.underlight = /webgl/i.test(String(foundryBackend)) ? 'PAINTED_WEBGL' : 'PAINTED_CPU_FALLBACK';
+        } else {
+          underCacheValid = false;
+          lastUnderCacheKey = '';
+          if (underCacheCtx && underCache2D) underCacheCtx.clearRect(0, 0, underCache2D.width, underCache2D.height);
+          lastLayerStatus.underlight = 'UNAVAILABLE';
         }
+      } else {
+        lastLayerStatus.underlight = 'CACHE_HIT';
       }
+    } else {
+      if (!underCacheValid && underCacheCtx && underCache2D) {
+        underCacheCtx.clearRect(0, 0, underCache2D.width, underCache2D.height);
+      }
+      lastLayerStatus.underlight = foundryState === 'PENDING' ? 'PENDING' : 'UNAVAILABLE';
     }
     const useGlScene = Boolean(compositeSeparatedGl && foundry && foundry.drawScene);
     if (useGlScene) {
@@ -1693,6 +1724,7 @@ export function createFloorCanvas(canvas, {
     ctx.restore();
 
     const camNow = camera.getState();
+    lastLayerStatus.overlay = 'PAINTED';
     if (!disposed && (camNow.animating || camNow.joystickActive)) scheduleCameraPaint();
     return true;
   }
@@ -1714,6 +1746,7 @@ export function createFloorCanvas(canvas, {
       rendererHardwareClass: disposed ? 'DISPOSED' : rendererHardwareClass,
       hasDedicatedGl,
       underCanvasSize,
+      layerStatus: disposed ? { overlay: 'DISPOSED', underlight: 'DISPOSED' } : { ...lastLayerStatus },
       cameraState: camera.getState(),
       breathing: lastBreathTelemetry,
       lastBeatReport,
@@ -1724,6 +1757,9 @@ export function createFloorCanvas(canvas, {
       disposed = true;
       foundryReady = false;
       foundryState = 'DISPOSED';
+      underCacheValid = false;
+      lastUnderCacheKey = '';
+      lastLayerStatus = { overlay: 'DISPOSED', underlight: 'DISPOSED' };
       if (camRafId !== null && typeof cancelAnimationFrame === 'function') {
         cancelAnimationFrame(camRafId);
         camRafId = null;

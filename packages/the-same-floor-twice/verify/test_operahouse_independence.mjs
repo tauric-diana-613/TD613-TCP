@@ -76,9 +76,15 @@ assert.equal(optical.getBackendInfo().disposed, true);
 
 const vessel = mountCoupledVesselStage({ gravityMode: 'AETHER', choreography: true });
 const v0 = vessel.step(1 / 120);
-assert.ok(v0 && v0.projectedCount > 0);
+assert.ok(v0 && v0.projectedCount > 0 && v0.pose);
 vessel.pause();
 assert.equal(vessel.step(1 / 120), null);
+const pausedVesselState = vessel.getState();
+assert.equal(pausedVesselState.paused, true);
+assert.ok(pausedVesselState.pose && typeof pausedVesselState.pose === 'object', 'vessel.getState() must expose inspectable pose snapshot (`R4-02`)');
+assert.deepEqual(pausedVesselState.pose, v0.pose);
+pausedVesselState.pose.pelvis = [99, 99, 99];
+assert.notDeepEqual(vessel.getState().pose.pelvis, [99, 99, 99], 'mutating inspected pose snapshot must not mutate internal vessel state');
 vessel.resume();
 assert.ok(vessel.step(1 / 120));
 vessel.dispose();

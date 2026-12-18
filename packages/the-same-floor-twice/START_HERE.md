@@ -16,7 +16,11 @@ import {
 } from './src/operahouse/index.mjs';
 ```
 
-- **Minimal New-Work Host (Zero TSFT Layout):** [`examples/minimal-operahouse-host.html`](examples/minimal-operahouse-host.html) and [`examples/minimal-operahouse-host.mjs`](examples/minimal-operahouse-host.mjs) demonstrate mounting `mountOpticalStage` + `createPhasonicShuffleMechanism` onto a plain `<canvas>` without TSFT rooms, CSS, or compiler injection.
+- **Three Explicit Commission Modes (`R4-05`):**
+  1. **New Sovereign Work (default):** Build directly from [`src/operahouse/index.mjs`](src/operahouse/index.mjs) raw seams (`tauGate`, `cupola6d`, `camera3d`, `bodyOfLight`, `opticalField`, `physicsBody`, `couture3d`, `createPhasonicShuffleMechanism`, `createLivingVariableTypography`, `createSpeculativeGleamController`, `createResponsiveStageHost`) with your own renderer, palette, typography, layout, and controls.
+  2. **Scoped Named Borrowing:** Deliberately adopt specific named TSFT abstractions (preserving technical provenance and original attribution without importing TSFT's exhibition shell).
+  3. **Explicit TSFT Reproduction / Opt-In Adaptation:** Use `build/render-spec.mjs` to reproduce or adapt *The Same Floor Twice*, or opt into TSFT's authored `OBSIDIAN_CAUSTIC` / `createFloorCanvas` visual realization preset via `mountOpticalStage`.
+- **Diagnostic Example (Discard Freely):** [`examples/minimal-operahouse-host.html`](examples/minimal-operahouse-host.html) and [`examples/minimal-operahouse-host.mjs`](examples/minimal-operahouse-host.mjs) are neutral diagnostic probes with a host-owned clamped clock loop — **not** an artistic template. Notice `mountOpticalStage` defaults `register` to TSFT's opt-in `OBSIDIAN_CAUSTIC` / `createFloorCanvas` realization; for completely original visual scenes, drive raw geometry/field/camera/UI seams directly instead of copying `OBSIDIAN_CAUSTIC` registers or TSFT colors.
 - **Shell-Free Descendant Verification (`AIx-01`..`AIx-14`):**
 
 ```bash

@@ -131,12 +131,35 @@ export function mountOpticalStage({
 
   function step(dtSec = 1 / 60) {
     if (disposed || paused) {
-      return { time, paused, disposed, painted: false, floorDigest: floor.digest, cupolaDigest: cupola.digest };
+      return {
+        time,
+        paused,
+        disposed,
+        painted: false,
+        layers: getLayerStatus(),
+        floorDigest: floor.digest,
+        cupolaDigest: cupola.digest
+      };
     }
     const dt = Math.max(0, Math.min(0.1, Number(dtSec) || 0));
     time += dt;
     const painted = render();
-    return { time, paused, disposed, painted, floorDigest: floor.digest, cupolaDigest: cupola.digest };
+    return {
+      time,
+      paused,
+      disposed,
+      painted,
+      layers: getLayerStatus(),
+      floorDigest: floor.digest,
+      cupolaDigest: cupola.digest
+    };
+  }
+
+  function getLayerStatus() {
+    if (disposed) return { overlay: 'DISPOSED', underlight: 'DISPOSED' };
+    if (!canvas) return { overlay: 'HEADLESS', underlight: 'HEADLESS' };
+    const st = renderer?.status?.() || null;
+    return st?.layerStatus ? { ...st.layerStatus } : { overlay: 'UNAVAILABLE', underlight: 'UNAVAILABLE' };
   }
 
   function setSigma(sx, sy) {
@@ -178,6 +201,7 @@ export function mountOpticalStage({
         foundryState: 'HEADLESS',
         foundryReady: false,
         hasDedicatedGl: false,
+        layers: { overlay: 'HEADLESS', underlight: 'HEADLESS' },
         hardware_verified: false,
         paused,
         disposed,
@@ -188,15 +212,20 @@ export function mountOpticalStage({
     const overlayBackend = disposed ? 'DISPOSED' : (st?.overlayBackend || 'UNAVAILABLE');
     const foundryBackend = disposed ? 'DISPOSED' : (st?.foundryBackend || 'UNAVAILABLE');
     const foundryState = disposed ? 'DISPOSED' : (st?.foundryState || 'UNAVAILABLE');
+    const fbUpper = String(foundryBackend).toUpperCase();
     let derivedBackend = 'canvas2d';
     if (disposed) {
       derivedBackend = 'disposed';
     } else if (overlayBackend === 'UNAVAILABLE') {
       derivedBackend = 'unavailable';
     } else if (/webgl/i.test(String(foundryBackend)) && st?.foundryReady) {
-      derivedBackend = foundryBackend.toLowerCase().includes('webgl2') ? 'webgl2+canvas2d' : 'webgl+canvas2d';
-    } else if (foundryBackend === 'FALLBACK_2D' || foundryBackend === '2D_FALLBACK') {
+      derivedBackend = fbUpper.includes('WEBGL2') ? 'webgl2+canvas2d' : 'webgl+canvas2d';
+    } else if (fbUpper === 'CANVAS2D_DETERMINISTIC_FIELD' && st?.foundryReady) {
+      derivedBackend = 'canvas2d+deterministic-field';
+    } else if ((fbUpper === 'FALLBACK_2D' || fbUpper === '2D_FALLBACK') && st?.foundryReady) {
       derivedBackend = 'canvas2d-fallback';
+    } else if (foundryState === 'PENDING') {
+      derivedBackend = 'canvas2d+foundry-pending';
     }
     return {
       backend: derivedBackend,
@@ -206,6 +235,7 @@ export function mountOpticalStage({
       foundryReady: Boolean(!disposed && st?.foundryReady),
       hasDedicatedGl: Boolean(st?.hasDedicatedGl),
       rendererHardwareClass: st?.rendererHardwareClass || 'UNKNOWN',
+      layers: getLayerStatus(),
       hardware_verified: false,
       paused,
       disposed,
@@ -232,12 +262,14 @@ export function mountOpticalStage({
     resume,
     getFloor: () => floor,
     getCupola: () => cupola,
+    getLayerStatus,
     getState: () => ({
       time,
       paused,
       disposed,
       register: curRegister,
       reducedMotion: Boolean(reducedMotion),
+      layers: getLayerStatus(),
       floorDigest: floor.digest,
       cupolaDigest: cupola.digest,
       camera: camera.getState()
@@ -245,6 +277,15 @@ export function mountOpticalStage({
     getBackendInfo,
     dispose
   };
+}
+
+function clonePoseSnapshot(pose) {
+  if (!pose || typeof pose !== 'object') return pose;
+  const out = {};
+  for (const [k, v] of Object.entries(pose)) {
+    out[k] = Array.isArray(v) ? v.slice() : v;
+  }
+  return out;
 }
 
 /**
@@ -264,7 +305,7 @@ export function mountCoupledVesselStage({
   let disposed = false;
   let time = 0;
 
-  let curPose = bodyState.pose;
+  let curPose = clonePoseSnapshot(bodyState.pose);
 
   function step(dtSec = 1 / 120) {
     if (disposed || paused) return null;
@@ -278,9 +319,10 @@ export function mountCoupledVesselStage({
       time,
       dragPin: null
     });
-    const projected = extractProjectedSources3D({ ...bodyState, pose: curPose });
-    const sample = evaluateBodyOpticalField({ ...bodyState, pose: curPose }, 0, 0, time);
-    return { time, pose: curPose, projectedCount: projected.length, sample };
+    const poseSnapshot = clonePoseSnapshot(curPose);
+    const projected = extractProjectedSources3D({ ...bodyState, pose: poseSnapshot });
+    const sample = evaluateBodyOpticalField({ ...bodyState, pose: poseSnapshot }, 0, 0, time);
+    return { time, pose: poseSnapshot, projectedCount: projected.length, sample };
   }
 
   return {
@@ -288,6 +330,13 @@ export function mountCoupledVesselStage({
     pause: () => { paused = true; },
     resume: () => { if (!disposed) paused = false; },
     dispose: () => { disposed = true; paused = true; },
-    getState: () => ({ time, paused, disposed, gravityMode, choreography })
+    getState: () => ({
+      time,
+      paused,
+      disposed,
+      gravityMode: bodyState.gravityMode,
+      choreography,
+      pose: clonePoseSnapshot(curPose)
+    })
   };
 }

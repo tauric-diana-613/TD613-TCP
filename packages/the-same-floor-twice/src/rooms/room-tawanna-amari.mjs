@@ -1119,9 +1119,32 @@ export function createFoundryRoom(controller) {
 
     // The mobile console is opt-in; the physical stage retains its size.
     const editDisclosure = root.querySelector('.foundry-edit-disclosure');
-    if (editDisclosure && typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 820px)').matches) {
-      editDisclosure.open = true;
+    const narrowMq = typeof window.matchMedia === 'function' ? window.matchMedia('(max-width: 820px)') : null;
+    const isNarrowViewport = () => (narrowMq ? narrowMq.matches : (window.innerWidth <= 820));
+    let userEditedDisclosureOnWide = false;
+    if (editDisclosure) {
+      if (isNarrowViewport()) {
+        editDisclosure.open = true;
+      }
+      editDisclosure.addEventListener('toggle', () => {
+        if (!isNarrowViewport()) userEditedDisclosureOnWide = editDisclosure.open;
+      });
     }
+    let wasNarrow = isNarrowViewport();
+    const syncViewportChrome = () => {
+      const nowNarrow = isNarrowViewport();
+      if (nowNarrow !== wasNarrow) {
+        wasNarrow = nowNarrow;
+        if (editDisclosure) {
+          editDisclosure.open = nowNarrow ? true : Boolean(userEditedDisclosureOnWide);
+        }
+        if (!nowNarrow && root.dataset.mobileControls === 'open') {
+          root.dataset.mobileControls = 'closed';
+        }
+      }
+    };
+    narrowMq?.addEventListener?.('change', syncViewportChrome);
+    window.addEventListener('resize', syncViewportChrome);
     const mobileControls=q('[data-act="mobileControls"]');
     mobileControls.addEventListener('click', () => {
       const open=root.dataset.mobileControls!=='open';

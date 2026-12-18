@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Minimal OPERAHOUSE Host Example (Zero TSFT Shell)</title>
+  <title>Diagnostic Minimal OPERAHOUSE Host Example (Zero TSFT Shell)</title>
   <style>
     body {
       margin: 0;
@@ -14,9 +14,9 @@
     }
     .grid {
       display: grid;
-      grid-template-columns: minmax(280px, 1fr) 300px;
+      grid-template-columns: minmax(280px, 1fr) 320px;
       gap: 16px;
-      max-width: 1080px;
+      max-width: 1120px;
       margin: 0 auto;
     }
     @media (max-width: 720px) {
@@ -46,7 +46,7 @@
       line-height: 1.45;
     }
     button, input {
-      margin: 4px 0;
+      margin: 4px 2px;
       font: inherit;
     }
     pre {
@@ -65,13 +65,18 @@
       <canvas id="stage-canvas"></canvas>
     </div>
     <div class="panel">
-      <h1 style="margin:0 0 8px;font-size:16px;">Minimal OPERAHOUSE Host</h1>
-      <p style="margin:0 0 10px;">Zero TSFT shell, rooms, or exhibition layout. Imports only <code>../src/operahouse/index.mjs</code>.</p>
+      <h1 style="margin:0 0 8px;font-size:16px;">Diagnostic Minimal OPERAHOUSE Host</h1>
+      <p style="margin:0 0 10px;">
+        <strong>Diagnostic probe (not a visual design template; discard freely).</strong>
+        Imports only <code>../src/operahouse/index.mjs</code> with zero TSFT shell or rooms, and runs a host-owned clamped clock loop with visibility &amp; reduced-motion handling. Note: default <code>mountOpticalStage</code> uses TSFT's opt-in <code>OBSIDIAN_CAUSTIC</code> realization renderer; new works can consume raw <code>tauGate</code> / <code>camera3d</code> / <code>bodyOfLight</code> / <code>ui-apparatus</code> seams directly.
+      </p>
       <label>Sigma X <input id="sx" type="range" min="-0.8" max="0.8" step="0.01" value="0.0082" /></label><br />
       <label>Sigma Y <input id="sy" type="range" min="-0.8" max="0.8" step="0.01" value="0.0037" /></label><br />
+      <label><input id="reduced-motion-toggle" type="checkbox" /> Reduced motion (freeze clock)</label>
       <div>
         <button id="orbit-btn" type="button">Orbit Camera</button>
         <button id="pause-btn" type="button">Pause / Resume</button>
+        <button id="step-btn" type="button">Step +1/60s</button>
         <button id="shuffle-btn" type="button">Phasonic Trigger</button>
       </div>
       <pre id="telemetry">initializing...</pre>

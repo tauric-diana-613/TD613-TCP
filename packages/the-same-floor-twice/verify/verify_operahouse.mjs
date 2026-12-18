@@ -28,11 +28,12 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
 const skipShellSubtest = process.argv.includes('--no-shell-subtest');
 
-function createRecordingCanvas(width = 800, height = 600, { enable2d = true } = {}) {
+function createRecordingCanvas(width = 800, height = 600, { enable2d = true, captureUnderlight = null } = {}) {
   const ops = [];
   let pathOps = 0;
   let fillCalls = 0;
   let strokeCalls = 0;
+  const grad = { addColorStop() {} };
   const ctx = enable2d
     ? {
       fillStyle: '#000',
@@ -58,8 +59,13 @@ function createRecordingCanvas(width = 800, height = 600, { enable2d = true } = 
       stroke() { strokeCalls += 1; ops.push(`stroke:${this.strokeStyle}:${this.lineWidth}`); },
       fillText(txt, x, y) { fillCalls += 1; ops.push(`ft:${String(txt).slice(0, 24)}@${x.toFixed(1)},${y.toFixed(1)}`); },
       drawImage() { ops.push('img'); },
-      createRadialGradient() {
-        return { addColorStop() {} };
+      createRadialGradient() { return grad; },
+      createLinearGradient() { return grad; },
+      createImageData(w, h) { return { data: new Uint8ClampedArray(w * h * 4) }; },
+      putImageData(img) {
+        const hash = crypto.createHash('sha256').update(img.data).digest('hex');
+        ops.push(`putImg:${hash.slice(0, 12)}`);
+        if (Array.isArray(captureUnderlight)) captureUnderlight.push(hash);
       }
     }
     : null;
@@ -259,15 +265,104 @@ results.steps.push({ name: 'tau_gate_and_independence', pass: true, checks: qual
     else globalThis.document = prevDocument;
   }
 
-  // 3h. Minimal non-TSFT host example mounts and operates cleanly
+  // 3h. Fixed-clock underlight cache invalidation (`R4-01`) & truthful CPU fallback (`R4-02`)
+  try {
+    const underHashes = [];
+    const glRec = createRecordingCanvas(640, 420, { enable2d: true, captureUnderlight: underHashes });
+    const overlayRec = createRecordingCanvas(640, 420, { enable2d: true, captureUnderlight: underHashes });
+    globalThis.document = {
+      createElement() {
+        return createRecordingCanvas(160, 100, { enable2d: true, captureUnderlight: underHashes }).canvas;
+      }
+    };
+    const uStage = mountOpticalStage({ canvas: overlayRec.canvas, glCanvas: glRec.canvas, tilted: false });
+    uStage.step(0);
+    await new Promise((r) => setTimeout(r, 25));
+    assert.equal(uStage.render(), true);
+    const biCpu = uStage.getBackendInfo();
+    assert.equal(biCpu.foundryBackend, 'CANVAS2D_DETERMINISTIC_FIELD');
+    assert.equal(biCpu.backend, 'canvas2d+deterministic-field', 'CANVAS2D_DETERMINISTIC_FIELD must not be conflated with plain canvas2d');
+    assert.ok(biCpu.layers.underlight === 'PAINTED_CPU_FALLBACK' || biCpu.layers.underlight === 'CACHE_HIT');
+    assert.equal(biCpu.layers.overlay, 'PAINTED');
+    assert.equal(underHashes.length, 1, 'initial paint must rasterize underlight once');
+
+    // Matched no-change control while paused -> cache hit, ZERO redundant underlight raster
+    uStage.pause();
+    assert.equal(uStage.render(), true);
+    assert.equal(uStage.getLayerStatus().underlight, 'CACHE_HIT');
+    assert.equal(underHashes.length, 1, 'no-change frame must not recompute CPU underlight');
+
+    // Explicit sigma change while paused at t=0 -> underlight cache MUST invalidate & repaint!
+    uStage.setSigma(0.42, -0.31);
+    assert.equal(uStage.render(), true);
+    assert.equal(uStage.getLayerStatus().underlight, 'PAINTED_CPU_FALLBACK');
+    assert.equal(underHashes.length, 2, 'setSigma under paused clock must regenerate underlight raster');
+    assert.notEqual(underHashes[1], underHashes[0], 'sigma change must produce distinct CPU underlight pixels');
+
+    // Explicit register change while paused at t=0 -> underlight cache MUST invalidate & repaint!
+    uStage.setRegister('WILD_RAVE');
+    assert.equal(uStage.render(), true);
+    assert.equal(uStage.getLayerStatus().underlight, 'PAINTED_CPU_FALLBACK');
+    assert.equal(underHashes.length, 3, 'setRegister under paused clock must regenerate underlight raster');
+    assert.notEqual(underHashes[2], underHashes[1], 'register change must produce distinct CPU underlight pixels');
+
+    // Disabling underlight layer reports DISABLED truthfully
+    uStage.setLayers({ underlight: false });
+    assert.equal(uStage.render(), true);
+    assert.equal(uStage.getLayerStatus().underlight, 'DISABLED');
+    assert.equal(uStage.getLayerStatus().overlay, 'PAINTED');
+    uStage.dispose();
+  } finally {
+    if (prevDocument === undefined) delete globalThis.document;
+    else globalThis.document = prevDocument;
+  }
+
+  // 3i. Minimal non-TSFT diagnostic host real clock loop, pause/resume, slider sync & disposal (`R4-03`)
   const hostRec = createRecordingCanvas(640, 420, { enable2d: true });
   const telemetryEl = { textContent: '' };
-  const hostApp = startMinimalOperahouseHost({ canvas: hostRec.canvas, telemetryEl });
+  const fakeListeners = { input: new Map(), click: new Map() };
+  const mkInput = (v) => ({
+    value: String(v),
+    addEventListener(ev, fn) { fakeListeners.input.set(this, fn); },
+    removeEventListener(ev, fn) { if (fakeListeners.input.get(this) === fn) fakeListeners.input.delete(this); }
+  });
+  const mkBtn = () => ({
+    listeners: new Set(),
+    addEventListener(ev, fn) { this.listeners.add(fn); },
+    removeEventListener(ev, fn) { this.listeners.delete(fn); },
+    click() { for (const fn of this.listeners) fn(); }
+  });
+  const sxInput = mkInput(0.0082);
+  const syInput = mkInput(0.0037);
+  const pauseBtn = mkBtn();
+  const shuffleBtn = mkBtn();
+  const stepBtn = mkBtn();
+  const hostApp = startMinimalOperahouseHost({
+    canvas: hostRec.canvas,
+    telemetryEl,
+    controls: { sxInput, syInput, pauseBtn, shuffleBtn, stepBtn }
+  });
+  const t1 = hostApp.stage.getState().time;
+  await new Promise((r) => setTimeout(r, 70));
+  const t2 = hostApp.stage.getState().time;
+  assert.ok(t2 > t1, `minimal host loop must advance time continuously (t1=${t1}, t2=${t2})`);
+  pauseBtn.click();
+  assert.equal(hostApp.stage.getState().paused, true);
+  const tPaused = hostApp.stage.getState().time;
+  await new Promise((r) => setTimeout(r, 45));
+  assert.equal(hostApp.stage.getState().time, tPaused, 'paused minimal host must hold time invariant');
+  stepBtn.click();
+  assert.ok(hostApp.stage.getState().time > tPaused, 'manual step button must advance paused minimal host');
+  shuffleBtn.click();
+  assert.equal(Number(sxInput.value), 0.42, 'programmatic preset trigger must update sx slider value');
+  assert.equal(Number(syInput.value), -0.31, 'programmatic preset trigger must update sy slider value');
   const tel = JSON.parse(telemetryEl.textContent);
   assert.equal(tel.backend, 'canvas2d');
   assert.equal(tel.stepPainted, true);
   assert.ok(typeof tel.floorDigest === 'string' && tel.floorDigest.length === 64);
-  hostApp.stage.dispose();
+  hostApp.dispose();
+  assert.equal(hostApp.stage.getState().disposed, true);
+  assert.equal(pauseBtn.listeners.size, 0, 'host.dispose() must detach control listeners');
 
   results.steps.push({
     name: 'optical_mount_acceptance',
@@ -275,9 +370,10 @@ results.steps.push({ name: 'tau_gate_and_independence', pass: true, checks: qual
     initial_ops: f0.opCount,
     sigma_ops: fSigma1.opCount,
     orbit_ops: fCam.opCount,
+    underlight_cache_invalidation_verified: true,
     unavailable_handled: true,
     early_dispose_safe: true,
-    minimal_host_ok: true
+    minimal_host_live_clock_ok: true
   });
 }
 

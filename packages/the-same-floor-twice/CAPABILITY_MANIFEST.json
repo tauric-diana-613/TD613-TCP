@@ -19,6 +19,24 @@
     "exhibition_source_entry": "src/app/main.mjs",
     "independent_example_host": "examples/minimal-operahouse-host.html",
     "ai_x07_sync_mode": "AUTOMATED_DRIFT_DETECTION_CI",
+    "commission_modes": {
+      "default": "new_sovereign_work",
+      "new_sovereign_work": {
+        "entry": "src/operahouse/index.mjs",
+        "verifier": "node verify/verify_operahouse.mjs",
+        "note": "Default path for original works; use raw tauGate/cupola6d/camera3d/bodyOfLight/opticalField/physicsBody/couture3d/ui-apparatus seams with custom scene realization."
+      },
+      "scoped_named_borrowing": {
+        "entry": "src/operahouse/index.mjs",
+        "note": "Permits expressly commissioned named borrowing while preserving attribution and excluding uncommissioned TSFT shell."
+      },
+      "tsft_reproduction_or_adaptation": {
+        "entry": "src/app/main.mjs",
+        "compiler": "node build/render-spec.mjs",
+        "verifier": "node verify/verify_edition.mjs",
+        "authored_optical_preset_note": "mountOpticalStage defaults register OBSIDIAN_CAUSTIC and createFloorCanvas as an opt-in authored visual realization preset."
+      }
+    },
     "stage_publication_command": "node build/stage-publication.mjs",
     "build_command": "node build/bundle-offline.mjs",
     "package_command": "node build/package-archive.mjs",
