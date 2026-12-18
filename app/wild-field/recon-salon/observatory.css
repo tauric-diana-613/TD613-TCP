@@ -754,3 +754,108 @@ table.obs-table th {
     font-size: 0.72rem;
   }
 }
+
+/* House of Many Addresses Annex · TSFT Chamfered Architecture, Visual Geometry & Exact Tables */
+.hma-panel {
+  margin-top: 18px;
+  padding: 16px 18px;
+  background: var(--bg-panel, rgba(16, 22, 32, 0.92));
+  border: 1px solid var(--border-strong, rgba(218, 172, 88, 0.35));
+  border-radius: 6px;
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  box-sizing: border-box;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.hma-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+}
+
+.hma-banner h3 {
+  margin: 0;
+  font-size: 1.02rem;
+  letter-spacing: 0.02em;
+}
+
+.hma-geo-card {
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: rgba(8, 12, 18, 0.45);
+  overflow-x: auto;
+}
+
+[data-register="parchment-ink"] .hma-geo-card {
+  background: rgba(255, 250, 240, 0.7);
+}
+
+.hma-geo-svg svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  max-width: 100%;
+}
+
+.hma-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin-top: 8px;
+}
+
+.hma-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.hma-table th,
+.hma-table td {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.hma-table th {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.hma-quiet-mode .hma-geo-svg {
+  filter: saturate(0.25) contrast(1.05);
+}
+
+.hma-panel button:focus-visible,
+.hma-panel select:focus-visible,
+.hma-panel input:focus-visible,
+.hma-panel summary:focus-visible,
+.obs-tools button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hma-panel * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+@media (max-width: 720px) {
+  .hma-panel {
+    padding: 12px;
+    clip-path: none;
+  }
+  .hma-banner {
+    gap: 8px;
+  }
+}
