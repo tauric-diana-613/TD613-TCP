@@ -402,11 +402,13 @@ jobs:
           node --test tests/test-flight-launchbridge.test.mjs
           node tests/test-heterogeneous-discovery-harness.mjs
           node tests/test-evaluator-oracle.mjs
-      - name: Validate Wild Field Reconstruction Laboratory V2 & V2.1 suites
+      - name: Validate Wild Field Reconstruction Laboratory V2, V2.1, & Recon Salon V3 suites
         run: |
           npm run test:reconstruction-lab
           npm run qualify:reconstruction-lab -- --seed 6132026
           npm run qualify:reconstruction-lab:v21 -- --seed 6132026
+          npm run test:recon-salon-v3
+          npm run qualify:recon-salon-v3 -- --seed 6132026
       - name: Execute clean exact-head Dollhouse browser witness
         run: |
           mkdir -p artifacts/dollhouse-browser-witness

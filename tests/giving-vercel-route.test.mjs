@@ -61,6 +61,21 @@ for (const handler of pythonHandlers) {
 baselineProjection.functions['api/dome-world-engine.py'].excludeFiles =
   'packages/dome_world_exact/{bridge,fixtures,schemas,tests,verification}/**';
 for (const handler of pythonHandlers.slice(1)) delete baselineProjection.functions[handler].excludeFiles;
+// The Wild Field directory serves one exact static index. Preserve the
+// baseline comparison for every remaining rewrite and verify its redirect.
+const wildFieldDirectory = {
+  source: '/wild-field/',
+  destination: '/app/wild-field/index.html',
+};
+assert.deepEqual(config.redirects.filter(({ source }) => source === '/wild-field'), [
+  { source: '/wild-field', destination: '/wild-field/', permanent: false },
+], 'the directory redirect must use the exact trailing-slash URL');
+assert.deepEqual(config.rewrites.filter(({ source }) => source === wildFieldDirectory.source),
+  [wildFieldDirectory], 'the directory URL must serve only the static Wild Field index');
+const directoryIndex = config.rewrites.findIndex(({ source }) => source === wildFieldDirectory.source);
+const staticExhibitIndex = config.rewrites.findIndex(({ source }) => source === '/wild-field/the-same-floor-twice');
+assert.equal(directoryIndex + 1, staticExhibitIndex, 'the directory rewrite must precede the static exhibit routes');
+baselineProjection.rewrites = baselineProjection.rewrites.filter(({ source }) => source !== wildFieldDirectory.source);
 // Independently commissioned TSFT publication preparation (PR #1828).
 // Admit only the exact static rewrites, in the reviewed position. Preserve
 // the original Giving baseline hash and reject any other configuration drift.
@@ -98,12 +113,12 @@ const tsftRoutes = [
     "destination": "/app/wild-field/the-same-floor-twice/llms.txt"
   },
   {
-    "source": "/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip",
-    "destination": "/app/wild-field/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip"
+    "source": "/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip",
+    "destination": "/app/wild-field/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip"
   },
   {
-    "source": "/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip.sha256",
-    "destination": "/app/wild-field/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip.sha256"
+    "source": "/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip.sha256",
+    "destination": "/app/wild-field/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip.sha256"
   },
   {
     "source": "/favicon.svg",
@@ -133,7 +148,7 @@ baselineProjection.rewrites=baselineProjection.rewrites.filter(entry=>!tsftSourc
 // Admit the exact two download and two namespace-favicon header policies only.
 const tsftHeaders = [
   {
-    "source": "/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip",
+    "source": "/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip",
     "headers": [
       {
         "key": "Content-Type",
@@ -141,7 +156,7 @@ const tsftHeaders = [
       },
       {
         "key": "Content-Disposition",
-        "value": "attachment; filename=\"The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip\""
+        "value": "attachment; filename=\"The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip\""
       },
       {
         "key": "Cache-Control",
@@ -154,7 +169,7 @@ const tsftHeaders = [
     ]
   },
   {
-    "source": "/wild-field/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip",
+    "source": "/wild-field/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip",
     "headers": [
       {
         "key": "Content-Type",
@@ -162,7 +177,7 @@ const tsftHeaders = [
       },
       {
         "key": "Content-Disposition",
-        "value": "attachment; filename=\"The_Same_Floor_Twice_AIx_Companion_v6.1.0.zip\""
+        "value": "attachment; filename=\"The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip\""
       },
       {
         "key": "Cache-Control",
@@ -221,7 +236,7 @@ const gitBlob = Buffer.concat([
   Buffer.from(baselineRaw)
 ]);
 const projectedSha = crypto.createHash('sha1').update(gitBlob).digest('hex');
-assert.equal(projectedSha, BASELINE_VERCEL_BLOB_SHA, 'outside exact-admitted Giving redirects, browser compatibility routes, TSFT static routes, Kʰonapolit carriage, and four verified Python bundle exclusions, vercel.json must remain byte-equivalent to the reviewed baseline');
+assert.equal(projectedSha, BASELINE_VERCEL_BLOB_SHA, 'outside exact-admitted Giving redirects, browser compatibility routes, Wild Field and TSFT static routes, Kʰonapolit carriage, and four verified Python bundle exclusions, vercel.json must remain byte-equivalent to the reviewed baseline');
 
 const slashlessRewrite = (config.rewrites || []).find((entry) => entry.source === '/giving/history');
 const slashfulRewrite = (config.rewrites || []).find((entry) => entry.source === '/giving/history/');

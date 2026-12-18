@@ -1,0 +1,1934 @@
+/* ==========================================================================
+   THE SAME FLOOR TWICE — FULL-BLEED 100vw × 100vh SPATIAL EXHIBITION CSS
+   Embedded OFL Variable Typefaces (Syne · Cormorant Garamond · Space Grotesk · JetBrains Mono)
+   Golden-Ratio Modular Scale (τ = 1.618034) · 72° Penrose-Faceted Architectural Instruments
+   Zero Google-Forms chrome · Zero generic rounded-pill SaaS bars · Zero system fallback UI
+   ========================================================================== */
+:root,
+[data-register="WILD_RAVE"] {
+  --ground: #03040a;
+  --surface: rgba(8, 9, 22, 0.86);
+  --surface-solid: #090a18;
+  --surface-elev: rgba(14, 13, 34, 0.94);
+  --ink: #f8f3ff;
+  --ink-soft: rgba(216, 222, 248, 0.72);
+  --hairline: rgba(255, 224, 102, 0.16);
+  --hairline-strong: rgba(0, 245, 212, 0.34);
+  --gold: #ffe066;
+  --gold-soft: rgba(255, 224, 102, 0.15);
+  --teal: #00f5d4;
+  --teal-ink: #031517;
+  --teal-soft: rgba(0, 245, 212, 0.16);
+  --rust: #ff4d6d;
+  --rust-soft: rgba(255, 77, 109, 0.18);
+  --magenta: #ff3d9a;
+  --violet: #9d6cff;
+
+  --tau: 1.61803398875;
+  --tau-tracking: 0.035em;
+  --tau-tension: 0.25;
+
+  /* Bundled OFL-1.1 Variable Typefaces (Zero System UI Fallback!) */
+  --font-display: 'Syne', 'Cormorant Garamond', serif;
+  --font-serif: 'Cormorant Garamond', serif;
+  --font-sans: 'Space Grotesk', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  /* Penrose 72° Rhombic & Octagonal-Chamfered Clip Paths */
+  --clip-facet: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
+  --clip-rail: polygon(12px 0, calc(100% - 12px) 0, 100% 12px, 100% calc(100% - 12px), calc(100% - 12px) 100%, 12px 100%, 0 calc(100% - 12px), 0 12px);
+  --clip-chamfer: polygon(16px 0, calc(100% - 16px) 0, 100% 16px, 100% calc(100% - 16px), calc(100% - 16px) 100%, 16px 100%, 0 calc(100% - 16px), 0 16px);
+}
+
+[data-register="OBSIDIAN_CAUSTIC"] {
+  --ground: #06080e;
+  --surface: rgba(10, 13, 21, 0.88);
+  --surface-solid: #0b0f19;
+  --surface-elev: rgba(16, 21, 34, 0.94);
+  --ink: #f2ebe0;
+  --ink-soft: rgba(214, 206, 192, 0.72);
+  --hairline: rgba(224, 179, 84, 0.20);
+  --hairline-strong: rgba(224, 179, 84, 0.44);
+  --gold: #e4b653;
+  --gold-soft: rgba(228, 182, 83, 0.16);
+  --teal: #4fd1c5;
+  --teal-ink: #07191c;
+  --teal-soft: rgba(79, 209, 197, 0.16);
+  --rust: #e55d47;
+  --rust-soft: rgba(229, 93, 71, 0.18);
+  --magenta: #d4a238;
+  --violet: #4fd1c5;
+  --font-display: 'Cormorant Garamond', 'Syne', serif;
+}
+
+[data-register="VELLUM_FOLIO"] {
+  --ground: #f4efe4;
+  --surface: rgba(246, 241, 231, 0.92);
+  --surface-solid: #faf6ee;
+  --surface-elev: rgba(238, 231, 217, 0.96);
+  --ink: #162033;
+  --ink-soft: rgba(22, 32, 51, 0.68);
+  --hairline: rgba(22, 32, 51, 0.16);
+  --hairline-strong: rgba(22, 32, 51, 0.36);
+  --gold: #9a6911;
+  --gold-soft: rgba(154, 105, 17, 0.14);
+  --teal: #175c67;
+  --teal-ink: #ffffff;
+  --teal-soft: rgba(23, 92, 103, 0.14);
+  --rust: #a63420;
+  --rust-soft: rgba(166, 52, 32, 0.14);
+  --magenta: #9a6911;
+  --violet: #175c67;
+  --font-display: 'Cormorant Garamond', 'Syne', serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+:focus-visible { outline: 1.5px solid var(--gold); outline-offset: 3px; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.text-gold { color: var(--gold); }
+.text-teal { color: var(--teal); }
+.text-rust { color: var(--rust); }
+
+/* ==========================================================================
+   CUSTOM ARCHITECTURAL RANGE SLIDERS & SELECTS (ZERO BROWSER FORM CHROME!)
+   ========================================================================== */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+  height: 20px;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 1.5px;
+  background: linear-gradient(90deg, var(--gold) 0%, var(--teal) 100%);
+  opacity: 0.72;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 10px;
+  height: 10px;
+  margin-top: -4.25px;
+  background: var(--gold);
+  border: 1px solid var(--ground);
+  transform: rotate(45deg);
+  box-shadow: 0 0 10px var(--gold);
+  transition: transform 140ms ease, background 140ms ease;
+}
+input[type="range"]:hover::-webkit-slider-thumb {
+  background: var(--teal);
+  transform: rotate(45deg) scale(1.22);
+  box-shadow: 0 0 14px var(--teal);
+}
+input[type="range"]::-moz-range-track {
+  height: 1.5px;
+  background: linear-gradient(90deg, var(--gold) 0%, var(--teal) 100%);
+}
+input[type="range"]::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border-radius: 0;
+  background: var(--gold);
+  border: 1px solid var(--ground);
+  transform: rotate(45deg);
+}
+
+/* ==========================================================================
+   FULL-BLEED SHELL + LIVING Z[τ] TYPOGRAPHY (THE SAME FLOOR TWICE ON TYPE!)
+   ========================================================================== */
+.exhibition-shell {
+  position: relative;
+  width: 100vw;
+  min-height: 100vh;
+  background: var(--ground);
+  color: var(--ink);
+}
+
+.hud-top {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 26px;
+  pointer-events: none;
+}
+.hud-top > * { pointer-events: auto; }
+
+.hud-brand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 680px;
+  text-shadow: 0 3px 22px rgba(0, 0, 0, 0.8);
+}
+[data-register="VELLUM_FOLIO"] .hud-brand { text-shadow: none; }
+
+.brand-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.brand-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(20px, 2.05vw, 28px);
+  font-weight: 700;
+  letter-spacing: 0.035em;
+  line-height: 1.08;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: baseline;
+  position: relative;
+  min-width: 0;
+  contain: layout style;
+}
+[data-register="OBSIDIAN_CAUSTIC"] .brand-title,
+[data-register="VELLUM_FOLIO"] .brand-title {
+  font-size: clamp(26px, 2.75vw, 36px);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.tau-word { display: inline-flex; white-space: nowrap; }
+.tau-space { display: inline-block; width: 0.34em; }
+.tau-glyph {
+  position: relative;
+  display: inline-block;
+  will-change: transform;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), color 180ms ease, text-shadow 220ms ease;
+}
+
+/* Kintsugi baseline scar on letters that witnessed boundary flips */
+.tau-glyph[data-scar="1"]::after {
+  content: '';
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: -2px;
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent, var(--teal), var(--gold), transparent);
+  opacity: 0.72;
+  pointer-events: none;
+}
+[data-typo-regime="RETURNED"] .tau-glyph[data-scar="1"]::after {
+  height: 2px;
+  opacity: 0.95;
+  box-shadow: 0 0 8px var(--teal);
+}
+
+/* Impossible Over-Tiled Supernova -> Chromatic Double-Exposed Ghost Typography */
+[data-typo-regime="SUPERNOVA"] .tau-glyph {
+  color: #fff6e0;
+  text-shadow:
+    -3px -1px 0 rgba(255, 61, 154, 0.72),
+    3px 1.5px 0 rgba(0, 245, 212, 0.68),
+    0 0 18px rgba(255, 224, 102, 0.55);
+}
+
+/* Impossible Fractured Abyss -> Hollow Gold-Stroked Outline Typography */
+[data-typo-regime="ABYSS"] .tau-glyph {
+  color: transparent;
+  -webkit-text-stroke: 1.1px var(--gold);
+  text-shadow: 0 0 12px rgba(255, 77, 109, 0.38);
+}
+
+.brand-whisper {
+  margin: 2px 0 0;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 14.5px;
+  letter-spacing: 0.03em;
+  color: var(--ink-soft);
+}
+
+/* Top-Right Octagonal-Chamfered Roman Constellation + Whisper Actions */
+.hud-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 7px;
+}
+
+.constellation-nav {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 14px;
+  background: var(--surface);
+  clip-path: var(--clip-rail);
+  border-top: 1px solid var(--hairline-strong);
+  border-bottom: 1px solid var(--hairline);
+}
+.nav-dot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border: none;
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: var(--font-serif);
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  clip-path: var(--clip-facet);
+  transition: color 160ms ease, background 160ms ease;
+}
+.nav-dot:hover { color: var(--ink); background: rgba(255, 255, 255, 0.07); }
+.nav-dot[aria-current="page"] {
+  color: var(--gold);
+  background: var(--gold-soft);
+}
+.nav-label-hover {
+  display: none;
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.nav-dot[aria-current="page"] .nav-label-hover {
+  display: inline;
+  color: var(--ink);
+}
+
+.whisper-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 2px 6px;
+}
+.whisper-btn {
+  border: none;
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  padding: 4px 4px;
+  border-bottom: 1px solid transparent;
+  transition: color 140ms ease, border-color 140ms ease, background 160ms ease, box-shadow 180ms ease;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.72);
+}
+[data-register="VELLUM_FOLIO"] .whisper-btn { text-shadow: none; }
+.whisper-btn:hover,
+.whisper-btn:focus-visible { color: var(--ink); border-bottom-color: var(--gold); outline: none; }
+.whisper-btn[aria-pressed="true"],
+.whisper-btn[aria-expanded="true"],
+.whisper-btn.is-active { color: var(--teal); border-bottom-color: var(--teal); }
+.whisper-instrument {
+  padding: 5px 11px;
+  clip-path: var(--clip-facet);
+  background: var(--gold-soft);
+  color: var(--gold);
+  border-bottom: none;
+}
+.whisper-instrument:hover,
+.whisper-instrument:focus-visible {
+  background: var(--gold);
+  color: #05060f;
+}
+.whisper-instrument[aria-expanded="true"] {
+  background: var(--teal);
+  color: #05060f;
+}
+
+/* Living Register Jewel Selector (`TSFT-08`) — 72deg faceted prism with active state pips */
+.tau-register-jewel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 112px;
+  gap: 7px;
+  padding: 5px 12px;
+  overflow: hidden;
+  clip-path: var(--clip-facet);
+  border-bottom: none;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--gold);
+  text-shadow: none;
+}
+[data-register="WILD_RAVE"] .tau-register-jewel {
+  background: linear-gradient(120deg, rgba(255, 61, 154, 0.24), rgba(0, 245, 212, 0.18));
+  color: #fff6e0;
+  box-shadow: inset 0 0 0 1px rgba(255, 224, 102, 0.36);
+}
+[data-register="OBSIDIAN_CAUSTIC"] .tau-register-jewel {
+  background: linear-gradient(120deg, rgba(228, 182, 83, 0.20), rgba(16, 26, 48, 0.65));
+  color: var(--gold);
+}
+[data-register="VELLUM_FOLIO"] .tau-register-jewel {
+  background: rgba(26, 37, 56, 0.08);
+  color: #182234;
+}
+.tau-register-jewel:hover,
+.tau-register-jewel:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--teal), 0 0 16px rgba(0, 245, 212, 0.28);
+  color: var(--ink);
+}
+.tau-reg-pips { display: inline-flex; align-items: center; gap: 4px; }
+.tau-reg-pip {
+  width: 5px;
+  height: 5px;
+  transform: rotate(45deg);
+  background: currentColor;
+  opacity: 0.28;
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+.tau-reg-pip.is-current { opacity: 1; transform: rotate(45deg) scale(1.25); background: var(--teal); }
+.tau-reg-label {
+  display: inline-flex;
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+.tau-reg-char { display: inline-block; transition: transform 180ms ease; }
+.tau-register-jewel.is-frozen .tau-reg-char { transform: none !important; }
+
+.clock-whisper {
+  font-size: 9.5px;
+  letter-spacing: 0.07em;
+  color: var(--ink-soft);
+  padding: 0 6px;
+  pointer-events: none;
+  opacity: 0.7;
+}
+
+/* ==========================================================================
+   FULL-BLEED GALLERY STAGE
+   ========================================================================== */
+.gallery-stage {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+}
+
+.fullbleed-room {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--ground);
+}
+.fullbleed-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 2;
+}
+.fullbleed-gl-under {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 1;
+  pointer-events: none;
+}
+.cupola-focus-bar[hidden] { display: none; }
+.cupola-focus-bar {
+  position: fixed;
+  left: 26px;
+  top: 108px;
+  transform: none;
+  z-index: 29;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 5px 8px;
+  max-width: min(560px, calc(100vw - 200px));
+  padding: 6px 14px;
+  background: var(--surface);
+  clip-path: var(--clip-rail);
+  border-top: 1px solid var(--teal);
+  border-bottom: 1px solid var(--hairline);
+}
+.room2-sculpt-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.room2-sculpt-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 4px;
+  background: rgba(255, 255, 255, 0.03);
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+  clip-path: var(--clip-facet);
+}
+
+/* Floating Architectural Seal Whisper (top-left, right beneath brand title) */
+.floating-seal {
+  position: fixed;
+  top: 112px;
+  left: 26px;
+  z-index: 25;
+  max-width: 460px;
+  pointer-events: none;
+  padding-left: 14px;
+  border-left: 2px solid var(--gold);
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.88);
+}
+[data-register="VELLUM_FOLIO"] .floating-seal { text-shadow: none; }
+.floating-seal.seal-holonomy { border-left-color: var(--teal); }
+.floating-seal.seal-impossible { border-left-color: var(--rust); }
+.floating-seal .seal-title {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  line-height: 1.15;
+}
+.floating-seal .seal-sub {
+  font-size: 10px;
+  color: var(--ink-soft);
+  margin-top: 3px;
+  letter-spacing: 0.03em;
+}
+.floating-seal .seal-echo {
+  font-size: 10px;
+  color: var(--teal);
+  margin-top: 3px;
+}
+
+/* Bottom-Right Floating Phason Astrolabe (Octagonal-chamfered dock, ZERO SaaS pill) */
+.floating-astrolabe {
+  position: fixed;
+  right: 26px;
+  bottom: 22px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.astrolabe-ring {
+  position: relative;
+  width: 186px;
+  height: 186px;
+  border-radius: 50%;
+  box-shadow: 0 14px 46px rgba(0, 0, 0, 0.68), 0 0 28px rgba(0, 245, 212, 0.14);
+}
+.dial-canvas {
+  width: 186px;
+  height: 186px;
+  display: block;
+  border-radius: 50%;
+  cursor: crosshair;
+  touch-action: none;
+}
+.astrolabe-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 14px;
+  background: var(--surface);
+  clip-path: var(--clip-rail);
+  border-top: 1px solid var(--hairline-strong);
+  border-bottom: 1px solid var(--hairline);
+}
+
+/* Bottom-Left Floating Phasonic Horizon + Penrose-Chamfered Instrument Rail */
+.floating-horizon {
+  position: fixed;
+  left: 26px;
+  bottom: 22px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: min(740px, calc(100vw - 260px));
+}
+.horizon-stave {
+  width: 100%;
+  opacity: 0.92;
+  pointer-events: none;
+  filter: drop-shadow(0 0 8px rgba(255, 61, 154, 0.35));
+}
+.floating-dock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 16px;
+  background: var(--surface);
+  clip-path: var(--clip-rail);
+  border-top: 1px solid var(--hairline-strong);
+  border-bottom: 1px solid var(--hairline);
+}
+
+/* Collapsible Chamfered Glass Instrument Tray (Hidden by default -> 95% Pure Art!) */
+.glass-drawer[hidden] { display: none; }
+.glass-drawer {
+  position: fixed;
+  left: 26px;
+  bottom: 84px;
+  z-index: 35;
+  width: min(472px, calc(100vw - 52px));
+  max-height: min(630px, calc(100vh - 175px));
+  overflow-y: auto;
+  padding: 14px 18px;
+  clip-path: var(--clip-chamfer);
+  background: var(--surface-elev);
+  border-top: 1px solid var(--gold);
+  border-bottom: 1px solid var(--hairline-strong);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.72);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+/* 72° PENROSE RHOMBIC FACET CONTROLS (Replaces Generic Rounded Pills Everywhere!) */
+.pill {
+  border: none;
+  padding: 5px 13px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  cursor: pointer;
+  clip-path: var(--clip-facet);
+  transition: background 140ms ease, color 140ms ease, transform 140ms ease;
+}
+.pill:hover {
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.09);
+}
+.pill[aria-pressed="true"], .pill.is-on {
+  background: var(--teal);
+  color: var(--teal-ink);
+  font-weight: 600;
+}
+.pill-gold {
+  color: var(--gold);
+  background: var(--gold-soft);
+}
+.pill-gold:hover { background: var(--gold); color: #05060f; }
+.pill-rave {
+  color: #fff;
+  background: linear-gradient(125deg, #ff3d9a 0%, #8338ec 55%, #00c4a7 100%);
+  font-weight: 600;
+  box-shadow: 0 0 18px rgba(255, 61, 154, 0.42);
+}
+.pill-rave:hover { filter: brightness(1.14); }
+.pill-rust[aria-pressed="true"] { background: var(--rust); color: #fff; }
+
+/* Bottom-Center Octagonal-Chamfered Instrument Rail for Full-Bleed Rooms III, IV, V, VII */
+.center-dock {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  z-index: 32;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 10px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 7px 20px;
+  background: var(--surface);
+  clip-path: var(--clip-rail);
+  border-top: 1px solid var(--hairline-strong);
+  border-bottom: 1px solid var(--hairline);
+  box-shadow: 0 14px 44px rgba(0, 0, 0, 0.58);
+}
+.center-dock select {
+  border: none;
+  border-bottom: 1px solid var(--hairline-strong);
+  background: transparent;
+  color: var(--gold);
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  padding: 2px 6px 3px 2px;
+}
+.center-dock select option { background: var(--surface-solid); color: var(--ink); }
+.center-dock input[type="range"] { width: 74px; }
+.center-dock label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  color: var(--ink-soft);
+  text-transform: uppercase;
+}
+
+.dock-divider {
+  width: 6px;
+  height: 6px;
+  background: var(--gold);
+  opacity: 0.55;
+  transform: rotate(45deg);
+}
+
+/* ==========================================================================
+   EDITORIAL ARCHITECTURAL LAYOUT (Rooms II & VI — Atmospheric Backdrop + Hairlines!)
+   ========================================================================== */
+.editorial-room {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  padding: 120px 34px 88px;
+  max-width: 1480px;
+  margin: 0 auto;
+  z-index: 2;
+}
+.editorial-backdrop {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.52;
+}
+.editorial-room > *:not(.editorial-backdrop) { position: relative; z-index: 2; }
+
+.editorial-split {
+  display: grid;
+  grid-template-columns: minmax(290px, 430px) minmax(0, 1fr);
+  gap: 36px;
+  align-items: start;
+}
+.editorial-split > * { min-width: 0; }
+
+.micro-label {
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  color: var(--gold);
+  margin-bottom: 6px;
+}
+.micro-sub {
+  font-size: 11.5px;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
+.verdict-line {
+  padding: 12px 16px;
+  border-left: 3px solid var(--teal);
+  border-top: 1px solid var(--hairline-strong);
+  border-bottom: 1px solid var(--hairline);
+  background: linear-gradient(90deg, var(--teal-soft) 0%, transparent 72%);
+  font-size: 13px;
+  margin-bottom: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.verdict-disagree {
+  border-left-color: var(--rust);
+  border-top-color: var(--rust);
+  background: linear-gradient(90deg, var(--rust-soft) 0%, transparent 72%);
+}
+
+.meta-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 12px 20px;
+  margin: 0 0 18px;
+}
+.meta-strip dt {
+  font-family: var(--font-sans);
+  font-size: 9.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--ink-soft);
+}
+.meta-strip dd { margin: 3px 0 0; font-size: 12.5px; overflow-wrap: anywhere; }
+
+.table-wrap { overflow-x: auto; max-width: 100%; }
+.proof-table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+.proof-table th, .proof-table td {
+  text-align: left;
+  padding: 10px 11px;
+  border-bottom: 1px solid var(--hairline);
+  vertical-align: top;
+}
+.proof-table th {
+  font-family: var(--font-sans);
+  font-size: 9.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--gold);
+}
+.proof-step { line-height: 1.45; }
+
+.window-canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  box-shadow: 0 0 54px rgba(157, 108, 255, 0.22), inset 0 0 0 1px var(--hairline-strong);
+}
+
+.cliff-canvas {
+  display: block;
+  width: 100%;
+  height: 310px;
+  cursor: ew-resize;
+  border-top: 1px solid var(--hairline-strong);
+  border-bottom: 1px solid var(--hairline-strong);
+}
+
+.open-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 24px;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+.open-metric-num {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  margin: 4px 0;
+}
+
+.ledger-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 14px;
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--hairline);
+}
+.ledger-grid dt {
+  font-family: var(--font-sans);
+  font-size: 9px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--ink-soft);
+}
+.ledger-grid dd { margin: 1px 0 0; font-size: 11.5px; }
+
+.sector-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-top: 6px; }
+.sector-btn {
+  padding: 5px 2px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  border: none;
+  background: var(--gold-soft);
+  color: var(--gold);
+  clip-path: var(--clip-facet);
+  cursor: pointer;
+}
+.sector-btn:hover { background: var(--gold); color: #05060f; }
+
+/* Archived SVG overlay drawer inside full-bleed rooms III/IV/V/VII */
+.archive-overlay[hidden] { display: none; }
+.archive-overlay {
+  position: fixed;
+  inset: 84px 26px 86px 26px;
+  z-index: 34;
+  overflow-y: auto;
+  padding: 22px 26px;
+  clip-path: var(--clip-chamfer);
+  background: rgba(6, 7, 16, 0.96);
+  border-top: 1px solid var(--gold);
+  border-bottom: 1px solid var(--hairline-strong);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+[data-register="VELLUM_FOLIO"] .archive-overlay { background: rgba(250, 246, 238, 0.96); }
+.archive-overlay svg { width: 100%; height: auto; display: block; }
+.archive-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.archive-canvas { width: 100%; height: 360px; display: block; }
+
+.orrery-stave-ribbon {
+  position: fixed;
+  left: 50%;
+  bottom: 72px;
+  transform: translateX(-50%);
+  z-index: 26;
+  width: min(620px, calc(100vw - 48px));
+  pointer-events: none;
+  opacity: 0.92;
+  filter: drop-shadow(0 0 10px rgba(255, 61, 154, 0.36));
+}
+[data-register="VELLUM_FOLIO"] .orrery-stave-ribbon { filter: none; opacity: 0.96; }
+
+/* Still Floor Rest Sanctuary Overlay in Room VII (Octagonal Chamfered Altar) */
+.still-whisper[hidden] { display: none; }
+.still-whisper {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 26;
+  text-align: center;
+  max-width: 500px;
+  width: calc(100vw - 36px);
+  padding: 26px 32px;
+  clip-path: var(--clip-chamfer);
+  background: var(--surface);
+  border-top: 1px solid var(--gold);
+  border-bottom: 1px solid var(--hairline-strong);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.56);
+}
+.still-whisper .rest-glyph { font-size: 36px; color: var(--gold); line-height: 1; margin-bottom: 6px; }
+.still-whisper h2 {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+.still-whisper p {
+  margin: 0 0 18px;
+  font-family: var(--font-serif);
+  font-size: 16px;
+  line-height: 1.48;
+  color: var(--ink-soft);
+}
+.still-constellation { display: block; margin: 0 auto 6px; opacity: 0.9; }
+
+/* Chamfered Architectural Modals (Spec / Copy-Draft Studio & Provenance Colophon) */
+.colophon-backdrop[hidden] { display: none; }
+.colophon-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: rgba(2, 3, 9, 0.86);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.colophon-sheet {
+  width: 100%;
+  max-width: 780px;
+  max-height: 88vh;
+  overflow-y: auto;
+  background: var(--surface-solid);
+  color: var(--ink);
+  clip-path: var(--clip-chamfer);
+  border-top: 2px solid var(--gold);
+  border-bottom: 1px solid var(--hairline-strong);
+  padding: 24px 28px;
+  box-shadow: 0 34px 96px rgba(0, 0, 0, 0.8);
+}
+.colophon-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--hairline);
+  padding-bottom: 12px;
+}
+.colophon-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+.colophon-body h3 {
+  margin: 16px 0 6px;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 19px;
+  color: var(--gold);
+}
+.colophon-body ul { padding-left: 18px; margin: 6px 0; }
+.colophon-body li { margin-bottom: 7px; font-size: 12.5px; color: var(--ink-soft); }
+.colophon-body strong { color: var(--ink); }
+
+.spec-editor, .seed-box {
+  width: 100%;
+  padding: 11px 13px;
+  border: none;
+  border-left: 2px solid var(--gold);
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+  background: rgba(3, 4, 10, 0.88);
+  color: #f6f2ff;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.48;
+  resize: vertical;
+}
+.spec-status {
+  margin: 12px 0 0;
+  padding: 11px 13px;
+  max-height: 180px;
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  background: rgba(3, 4, 10, 0.88);
+  color: var(--teal);
+  border-left: 2px solid var(--teal);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.action-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+.witness-toast[hidden] { display: none; }
+.witness-toast {
+  position: fixed;
+  top: 188px;
+  left: 26px;
+  z-index: 32;
+  max-width: 450px;
+  padding: 11px 16px;
+  background: var(--surface-elev);
+  border-left: 2px solid var(--teal);
+  border-top: 1px solid var(--hairline-strong);
+  font-size: 11px;
+}
+
+.drawer-cupola-box {
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid var(--hairline);
+}
+.cupola-sliders {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px 10px;
+}
+.cupola-slider-lbl {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  color: var(--ink-soft);
+}
+.cupola-slider-lbl input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--teal);
+}
+.cupola-slider-lbl span:last-child {
+  min-width: 34px;
+  text-align: right;
+  font-size: 10px;
+}
+
+.studio-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--hairline);
+}
+.studio-tab {
+  border: none;
+  padding: 7px 14px;
+  clip-path: var(--clip-facet);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ink-soft);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+}
+.studio-tab[aria-selected="true"] {
+  background: var(--gold);
+  color: #05060f;
+}
+.studio-panel[hidden] { display: none; }
+.acquire-card {
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border-left: 2px solid var(--teal);
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+}
+.acquire-card code { word-break: break-all; }
+
+/* Luminous 72deg Chamfered Hero Download Beacon inside Take Instrument */
+@keyframes tsft-download-beacon {
+  0%, 100% {
+    box-shadow: 0 0 18px rgba(0, 245, 212, 0.34), inset 0 0 0 1px rgba(255, 224, 102, 0.52);
+    filter: brightness(1.0);
+  }
+  50% {
+    box-shadow: 0 0 34px rgba(0, 245, 212, 0.72), 0 0 52px rgba(255, 61, 154, 0.32), inset 0 0 0 1.5px var(--gold);
+    filter: brightness(1.12);
+  }
+}
+.acquire-hero-download {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 100%;
+  padding: 15px 22px;
+  text-decoration: none;
+  text-align: center;
+  clip-path: var(--clip-facet);
+  background: linear-gradient(125deg, rgba(0, 245, 212, 0.24), rgba(255, 224, 102, 0.24) 55%, rgba(255, 61, 154, 0.22));
+  color: var(--ink);
+  border-top: 1.5px solid var(--teal);
+  border-bottom: 1.5px solid var(--gold);
+  animation: tsft-download-beacon 2.2s ease-in-out infinite;
+  transition: transform 140ms ease, background 160ms ease;
+}
+[data-register="VELLUM_FOLIO"] .acquire-hero-download {
+  background: linear-gradient(125deg, rgba(23, 92, 103, 0.16), rgba(154, 105, 17, 0.20));
+  color: #162033;
+}
+.acquire-hero-download:hover,
+.acquire-hero-download:focus-visible {
+  transform: translateY(-1px);
+  background: linear-gradient(125deg, var(--teal), var(--gold));
+  color: #04070d;
+  outline: none;
+}
+.acquire-hero-download:hover .acquire-hero-sub,
+.acquire-hero-download:focus-visible .acquire-hero-sub {
+  color: #08121a;
+}
+.acquire-hero-main {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.acquire-hero-sub {
+  font-size: 10.5px;
+  color: var(--ink-soft);
+  letter-spacing: 0.04em;
+}
+[data-typo-regime="STILL"] .acquire-hero-download {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .acquire-hero-download { animation: none; }
+}
+
+/* ==========================================================================
+   ROOM II · EXACT Z[tau] PROOF WORKBENCH
+   ========================================================================== */
+.chamber-room {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  padding: 118px 28px 64px;
+  max-width: 1440px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.chamber-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px 18px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--hairline);
+}
+.chamber-title {
+  margin: 2px 0 0;
+  font-size: 16px;
+  color: var(--ink);
+  letter-spacing: 0.01em;
+}
+.chamber-canvases {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.chamber-canvas-card {
+  border-top: 1px solid var(--hairline-strong);
+  border-bottom: 1px solid var(--hairline);
+  background: var(--surface);
+  padding: 6px;
+  clip-path: var(--clip-facet);
+}
+.chamber-sculpt, .chamber-trace {
+  padding: 10px 14px;
+  background: var(--surface);
+  border-left: 2px solid var(--gold);
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+}
+.sculpt-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.sculpt-axes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sculpt-axis {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 6px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--hairline);
+  clip-path: var(--clip-facet);
+}
+.trace-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.trace-row {
+  display: grid;
+  grid-template-columns: 76px 145px minmax(0, 1fr);
+  gap: 10px;
+  font-size: 11px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+/* ==========================================================================
+   V4: CONSTELLATION ? GUIDE GLYPH, LIVING EXHIBITION GUIDE & ICOSAHEDRAL ASTRARIUM
+   (Zero generic SaaS pills or 999px corners · Native Rave / Obsidian / Vellum)
+   ========================================================================== */
+.constellation-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.guide-glyph-btn {
+  position: relative;
+  contain: layout style;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-top: 1px solid var(--hairline-strong);
+  border-bottom: 1px solid var(--hairline);
+  background: var(--surface);
+  color: var(--gold);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  clip-path: var(--clip-facet);
+  transition: color 180ms ease, background 180ms ease, box-shadow 220ms ease;
+}
+.guide-glyph-btn:hover,
+.guide-glyph-btn:focus-visible {
+  color: var(--teal);
+  background: var(--gold-soft);
+  box-shadow: 0 0 18px rgba(0, 245, 212, 0.34);
+  outline: none;
+}
+.guide-glyph-btn[aria-expanded="true"] {
+  background: var(--teal);
+  color: #05060f;
+}
+.guide-glyph-mark {
+  display: inline-block;
+  line-height: 1;
+  will-change: transform;
+}
+@keyframes tsft-glyph-electrify {
+  0%   { filter: drop-shadow(0 0 2px var(--gold)); text-shadow: -2px 0 0 var(--magenta), 2px 0 0 var(--teal); }
+  45%  { filter: drop-shadow(0 0 12px var(--teal)); text-shadow: -3px -1px 0 var(--teal), 3px 1px 0 var(--gold); }
+  100% { filter: drop-shadow(0 0 0 transparent); text-shadow: none; }
+}
+.guide-glyph-btn[data-electrified="1"]:not(.is-frozen) .guide-glyph-mark {
+  animation: tsft-glyph-electrify 480ms cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .guide-glyph-btn[data-electrified="1"] .guide-glyph-mark { animation: none; }
+}
+.guide-tooltip {
+  position: absolute;
+  top: calc(100% + 7px);
+  right: 0;
+  padding: 4px 10px;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-3px);
+  background: var(--surface-solid);
+  color: var(--ink);
+  border-top: 1px solid var(--gold);
+  border-bottom: 1px solid var(--hairline-strong);
+  clip-path: var(--clip-facet);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.52);
+  transition: opacity 150ms ease, transform 150ms ease;
+}
+.guide-glyph-btn:hover .guide-tooltip,
+.guide-glyph-btn:focus-visible .guide-tooltip {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Living Progressive Guide Dialog */
+.guide-sheet { max-width: 820px; }
+.guide-first-encounter {
+  margin: 12px 0 14px;
+  padding: 12px 15px;
+  background: rgba(255, 255, 255, 0.03);
+  border-left: 2px solid var(--teal);
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+}
+.guide-gesture-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+.guide-gesture-list li { margin-bottom: 4px; }
+.guide-chapters {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.guide-chapter {
+  background: rgba(255, 255, 255, 0.025);
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+  padding: 2px 12px;
+}
+.guide-chapter[open] {
+  border-top-color: var(--gold);
+  background: rgba(255, 255, 255, 0.045);
+}
+.guide-chapter-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 2px;
+  cursor: pointer;
+  list-style: none;
+  font-family: var(--font-serif);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.guide-chapter-summary::-webkit-details-marker { display: none; }
+.guide-chapter[open] .guide-chapter-title { color: var(--gold); }
+.guide-chapter-toggle { color: var(--teal); font-size: 12px; }
+.guide-chapter-body { padding: 0 2px 10px; }
+.guide-plain { margin: 0 0 6px; font-size: 12.5px; color: var(--ink); line-height: 1.5; }
+.guide-deep { margin: 0; font-size: 11.5px; color: var(--ink-soft); line-height: 1.48; border-left: 1.5px solid var(--hairline-strong); padding-left: 10px; }
+
+/* The Icosahedral Astrarium (Room I Cartographic Jewel + Expandable Sheet) */
+.astrarium-dock {
+  position: fixed;
+  top: 112px;
+  right: 26px;
+  z-index: 31;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  pointer-events: none;
+}
+.astrarium-dock > * { pointer-events: auto; }
+.astrarium-jewel-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  width: 214px;
+  min-width: 214px;
+  max-width: 214px;
+  flex: 0 0 214px;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  background: var(--surface);
+  clip-path: var(--clip-chamfer);
+  border-top: 1px solid var(--hairline-strong);
+  border-bottom: 1px solid var(--hairline);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.56);
+}
+.astrarium-rose-wrap { position: relative; width: 132px; height: 132px; flex: 0 0 132px; margin-inline: auto; }
+.astrarium-svg {
+  display: block;
+  width: 132px;
+  height: 132px;
+  cursor: grab;
+  touch-action: none;
+  outline: none;
+}
+.astrarium-svg:active { cursor: grabbing; }
+.astrarium-svg:focus-visible .ast-outer-bezel { stroke: var(--teal); stroke-width: 1.8; }
+.ast-outer-bezel { fill: rgba(4, 6, 15, 0.45); stroke: var(--hairline-strong); stroke-width: 1.1; }
+[data-register="VELLUM_FOLIO"] .ast-outer-bezel { fill: rgba(244, 239, 228, 0.72); }
+.ast-tick-minor { stroke: var(--ink-soft); stroke-width: 0.7; opacity: 0.45; }
+.ast-tick-major { stroke: var(--gold); stroke-width: 1.25; opacity: 0.9; }
+.ast-roll-marker { fill: var(--gold); }
+.ast-arc { fill: none; stroke-linecap: butt; transition: opacity 150ms ease; }
+.ast-arc-c5 { stroke: var(--teal); stroke-width: 2.0; }
+.ast-arc-c3 { stroke: var(--gold); stroke-width: 1.7; }
+.ast-arc-c2 { stroke: var(--magenta); stroke-width: 1.4; }
+.ast-arc.is-aligned { filter: drop-shadow(0 0 5px currentColor); stroke-width: 2.6; }
+.ast-well { fill: rgba(255, 255, 255, 0.03); stroke: var(--hairline); stroke-width: 0.85; }
+.ast-edge-back { stroke: var(--ink-soft); stroke-width: 0.65; opacity: 0.25; }
+.ast-edge-front { stroke: var(--gold); stroke-width: 1.05; opacity: 0.85; }
+.ast-pole-dot { fill: var(--teal); }
+.ast-joy-tether { stroke: var(--teal); stroke-width: 1.2; opacity: 0.78; }
+.ast-joy-puck { fill: rgba(0, 245, 212, 0.14); stroke: var(--teal); stroke-width: 1.2; transition: fill 120ms ease; }
+.astrarium-svg.is-active .ast-joy-puck { fill: rgba(0, 245, 212, 0.34); stroke: var(--gold); }
+.ast-joy-core { fill: var(--gold); }
+.astrarium-status {
+  display: grid;
+  grid-template-columns: 7.5ch auto 6.5ch auto 9.5ch;
+  align-items: center;
+  justify-items: center;
+  width: 100%;
+  font-size: 9.5px;
+  line-height: 1.25;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--ink-soft);
+}
+.ast-slot { text-align: center; overflow: hidden; white-space: nowrap; }
+.ast-slot-sep { opacity: 0.55; padding: 0 2px; }
+.astrarium-status.is-aligned { color: var(--teal); }
+.astrarium-compact-bar { display: flex; align-items: center; justify-content: center; gap: 3px; width: 100%; }
+.ast-mini-btn { padding: 3px 6px; font-size: 9.5px; letter-spacing: 0.04em; }
+
+.seal-hint {
+  margin-top: 4px;
+  font-size: 10px;
+  letter-spacing: 0.03em;
+  color: var(--ink-soft);
+  opacity: 0.72;
+  font-style: italic;
+}
+.foundry-inline-select {
+  background: var(--surface-solid);
+  color: var(--gold);
+  border: 1px solid var(--hairline);
+  border-radius: 4px;
+  padding: 3px 6px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  max-width: 138px;
+}
+.foundry-field-dock {
+  position: fixed;
+  top: 120px;
+  right: 18px;
+  z-index: 25;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+  padding: 6px 8px;
+  background: var(--surface);
+  clip-path: var(--clip-chamfer);
+  border-top: 1px solid var(--hairline-strong);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.astrarium-sheet[hidden] { display: none; }
+.astrarium-sheet {
+  width: min(418px, calc(100vw - 196px));
+  max-height: calc(100vh - 200px);
+  overflow-y: auto;
+  padding: 12px 15px;
+  background: var(--surface-elev);
+  clip-path: var(--clip-chamfer);
+  border-top: 1px solid var(--teal);
+  border-bottom: 1px solid var(--hairline-strong);
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.72);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pill-preserve-case { text-transform: none; }
+.astrarium-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.astrarium-sym-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.astrarium-sym-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 3px;
+  background: rgba(255, 255, 255, 0.03);
+  border-top: 1px solid var(--hairline);
+  font-size: 9.5px;
+  color: var(--ink-soft);
+}
+.astrarium-sym-cell strong { font-size: 11px; color: var(--ink); margin-top: 1px; }
+.astrarium-perp-section {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--teal);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pill.is-saved { border-left: 2px solid var(--gold); color: var(--gold); }
+.pill.is-neg { border-left: 2px solid var(--magenta); color: var(--magenta); }
+.pill.is-muted { opacity: 0.48; }
+.pill.is-selected { box-shadow: inset 0 0 0 1px var(--gold); }
+
+/* ==========================================================================
+   RESPONSIVE (Narrow Mobile 390px)
+   ========================================================================== */
+@media (max-width: 820px) {
+  .hud-top { padding: 12px 14px; flex-direction: column; align-items: stretch; gap: 6px; }
+  .hud-right { align-items: flex-start; }
+  .brand-title { font-size: 18px; flex-wrap: wrap; }
+  .brand-whisper, .clock-whisper { display: none; }
+  .nav-dot[aria-current="page"] .nav-label-hover { display: none; }
+  .floating-seal { top: 148px; left: 14px; right: 14px; max-width: none; }
+  .fullbleed-room:has(.foundry-field-dock) .floating-seal { top: 176px; }
+  .cupola-focus-bar { top: 146px; left: 10px; right: 10px; transform: none; max-width: none; padding: 6px 8px; }
+  .floating-astrolabe { right: 12px; bottom: 110px; }
+  .astrolabe-ring, .dial-canvas { width: 118px; height: 118px; }
+  .astrarium-dock { top: 212px; right: 10px; flex-direction: column-reverse; align-items: flex-end; }
+  .astrarium-jewel-card { padding: 6px 7px; width: 184px; min-width: 184px; max-width: 184px; flex: 0 0 184px; }
+  .astrarium-status { font-size: 8.5px; grid-template-columns: 7.2ch auto 5.8ch auto 8.8ch; }
+  .astrarium-rose-wrap, .astrarium-svg { width: 102px; height: 102px; flex-basis: 102px; }
+  .foundry-field-dock { top: 142px; right: 8px; left: 8px; justify-content: center; padding: 3px 4px; gap: 2px; }
+  .foundry-field-dock .pill { padding: 2px 5px; font-size: 8px; letter-spacing: 0.03em; }
+  .center-dock { left: 8px; right: 8px; bottom: 8px; transform: none; width: auto; max-width: calc(100vw - 16px); padding: 6px 8px; clip-path: var(--clip-chamfer); }
+  .center-dock.foundry-dock .action-row { flex-wrap: wrap; justify-content: center; gap: 3px; width: 100%; }
+  .center-dock.foundry-dock .pill { padding: 3px 6px; font-size: 9px; letter-spacing: 0.04em; }
+  .foundry-inline-select { font-size: 9.5px; max-width: 108px; padding: 2px 4px; }
+  .astrarium-sheet { width: min(358px, calc(100vw - 20px)); max-height: 44vh; }
+  .guide-tooltip { right: auto; left: 50%; transform: translateX(-50%) translateY(-3px); }
+  .guide-glyph-btn:hover .guide-tooltip, .guide-glyph-btn:focus-visible .guide-tooltip { transform: translateX(-50%) translateY(0); }
+  .floating-horizon { left: 12px; right: 12px; bottom: 12px; max-width: none; }
+  .horizon-stave, .orrery-stave-ribbon { display: none; }
+  .editorial-room { padding: 154px 14px 86px; }
+  .chamber-room { padding: 154px 12px 64px; }
+  .chamber-canvases { grid-template-columns: 1fr; }
+  .trace-row { grid-template-columns: 64px 110px minmax(0, 1fr); gap: 6px; font-size: 10px; }
+  .editorial-split, .archive-duo { grid-template-columns: 1fr; }
+}
+
+@media (min-width: 821px) and (max-height: 620px) {
+  .astrarium-dock { top: 94px; right: 16px; }
+  .astrarium-jewel-card { width: 178px; min-width: 178px; max-width: 178px; flex: 0 0 178px; padding: 6px 8px; gap: 3px; }
+  .astrarium-rose-wrap, .astrarium-svg { width: 96px; height: 96px; flex-basis: 96px; }
+  .astrarium-status { font-size: 8.5px; }
+  .floating-astrolabe { right: 16px; bottom: 12px; gap: 4px; }
+  .astrolabe-ring, .dial-canvas { width: 126px; height: 126px; }
+  .astrolabe-actions { padding: 3px 10px; }
+}
+
+/* TSFT-50: articulated instrument console and the live, held dancefloor. */
+.annex-interactive-canvas { touch-action: none; cursor: crosshair; }
+.foundry-room .foundry-dock { position:fixed; z-index:32; left:50%; bottom:14px; transform:translateX(-50%); width:min(1160px,calc(100vw - 32px)); display:grid; grid-template-columns:0.88fr 1.12fr; gap:5px; pointer-events:none; }
+.foundry-control-bank { pointer-events:auto; background:var(--surface); border:1px solid var(--hairline); border-top-color:var(--hairline-strong); padding:7px 11px; display:flex; gap:10px; align-items:flex-start; justify-content:space-between; }
+.foundry-material-bank { grid-column:1; border-top-color:var(--gold); }
+.foundry-action-bank { grid-column:2; }
+.foundry-edit-bank { grid-column:1 / -1; }
+.foundry-control-group { min-width:0; flex:1 1 auto; }
+.foundry-group-title { display:block; font-family:var(--font-mono); font-size:9px; color:var(--gold); letter-spacing:.15em; text-transform:uppercase; margin:0 0 4px; }
+.foundry-group-controls { display:flex; flex-wrap:wrap; gap:3px; align-items:center; }
+.foundry-control-bank .pill { padding:5px 8px; letter-spacing:.035em; text-transform:none; }
+.foundry-materials .pill { border-bottom:1px solid var(--hairline-strong); font-size:12px; }
+.foundry-materials .pill[aria-pressed="true"] { color:var(--gold); background:var(--gold-soft); border-bottom-color:var(--gold); }
+.foundry-select-label { display:grid; gap:2px; font:9px var(--font-mono); color:var(--ink-soft); }
+.foundry-select-label select { min-width:0; max-width:145px; }
+.foundry-field-dock .foundry-group-title { margin:0 3px; }
+.foundry-room .foundry-instrument-drawer { bottom:145px; max-height:calc(100vh - 290px); }
+@media(max-width:780px){
+ .foundry-room .foundry-dock { left:8px; right:8px; bottom:6px; transform:none; width:auto; grid-template-columns:1fr; gap:3px; max-height:36vh; overflow-y:auto; pointer-events:auto; }
+ .foundry-material-bank,.foundry-action-bank,.foundry-edit-bank { grid-column:1; }
+ .foundry-control-bank { padding:4px 6px; gap:5px; }
+ .foundry-control-bank .pill { font-size:10px; padding:4px 6px; }
+ .foundry-select-label select { max-width:102px; }
+ .foundry-room .foundry-instrument-drawer { bottom:calc(36vh + 10px); max-height:calc(64vh - 155px); }
+ .foundry-room:has(.foundry-field-dock) .floating-seal { top:185px; }
+}
+
+/* TSFT-51 · Aether instrument restitution, confined to Room III. */
+.foundry-room .floating-seal {max-width: min(410px, 43vw);}
+.foundry-room .seal-sub {font-variant-numeric:tabular-nums; min-height:2.4em;}
+.foundry-room .foundry-field-dock {width:156px; box-sizing:border-box; right:18px; left:auto; top:112px; display:grid; gap:10px; padding:11px 10px; clip-path:none; border:1px solid var(--hairline); border-top-color:var(--gold); background:var(--surface-elev);}
+.foundry-room .foundry-field-dock .foundry-group-controls {display:grid; grid-template-columns:1fr; gap:4px;}
+.foundry-room .foundry-field-dock .foundry-group-title {margin:0 0 5px;}
+.foundry-room .foundry-dock {width:min(1010px,calc(100vw - 36px)); grid-template-columns:1fr 1fr; gap:6px; bottom:12px;}
+.foundry-room .foundry-control-bank {background:var(--surface-elev); gap:12px; border-top:1px solid var(--gold); padding:9px 12px;}
+.foundry-room .foundry-group-title {font-size:10px; letter-spacing:.14em; margin-bottom:6px;}
+.foundry-room :is(.foundry-control-bank,.foundry-field-dock,.foundry-instrument-drawer) .pill {border:1px solid var(--hairline-strong); border-radius:2px; clip-path:none; padding:6px 9px; background:var(--surface-solid); color:var(--ink); font-size:11px; text-transform:none; letter-spacing:.02em; white-space:nowrap;}
+.foundry-room :is(.foundry-control-bank,.foundry-field-dock,.foundry-instrument-drawer) .pill[aria-pressed="true"] {color:var(--gold); background:var(--gold-soft); border-color:var(--gold); box-shadow:inset 0 -2px 0 var(--gold);}
+.foundry-room :is(.foundry-control-bank,.foundry-field-dock,.foundry-instrument-drawer) .pill:hover:not(:disabled) {border-color:var(--gold); color:var(--gold);}
+.foundry-room :is(button,summary,select):focus-visible {outline:2px solid var(--gold); outline-offset:2px;}
+.foundry-room .pill:active:not(:disabled) {transform:translateY(1px);}
+.foundry-room .pill:disabled {opacity:.4; cursor:default;}
+.foundry-room .foundry-select-label select {border-color:var(--hairline-strong); min-height:29px; font-size:11px;}
+.foundry-edit-disclosure {grid-column:1/-1; pointer-events:auto; justify-self:center; position:relative; width:min(100%,700px);}
+.foundry-edit-disclosure summary {list-style:none; cursor:pointer; width:max-content; margin:auto; padding:5px 12px; border:1px solid var(--hairline-strong); border-radius:2px; background:var(--surface-elev); color:var(--ink); font:11px var(--font-sans); letter-spacing:.06em;}
+.foundry-edit-disclosure summary::-webkit-details-marker {display:none;}
+.foundry-edit-disclosure summary::after {content:'  ⌃'; color:var(--gold);}
+.foundry-edit-disclosure[open] summary::after {content:'  ⌄';}
+.foundry-edit-disclosure[open] .foundry-edit-bank {position:absolute; bottom:100%; left:0; right:0; margin-bottom:4px; box-shadow:0 10px 30px #0006;}
+.foundry-room .foundry-instrument-drawer {bottom:116px; max-height: min(48vh,420px);}
+@media(max-width:1020px){
+ .foundry-room .foundry-dock {width:calc(100vw - 24px);}
+ .foundry-room .foundry-control-bank {padding:7px 8px; gap:6px;}
+ .foundry-room .foundry-field-dock {width:140px; right:12px;}
+ .foundry-room .foundry-control-bank .pill {padding:5px 7px;}
+}
+@media(max-width:820px){
+ .foundry-room:has(.foundry-field-dock) .floating-seal {top:147px; left:12px; right:12px; max-width:none; padding-left:8px;}
+ .foundry-room .floating-seal .seal-title {font-size:15px;}
+ .foundry-room .seal-sub {font-size:9px; min-height:2.4em;}
+ .foundry-room .foundry-field-dock {top:239px; left:12px; right:12px; width:auto; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:7px; padding:6px;}
+ .foundry-room .foundry-field-dock .foundry-group-controls {display:flex; flex-wrap:wrap; gap:3px;}
+ .foundry-room .foundry-field-dock .pill {font-size:10px; padding:5px 6px;}
+ .foundry-room .foundry-dock {left:8px; right:8px; bottom:8px; width:auto; max-height:none; overflow:visible; grid-template-columns:1fr; gap:4px; transform:none; pointer-events:none;}
+ .foundry-room .foundry-material-bank,.foundry-room .foundry-action-bank {grid-column:1;}
+ .foundry-room .foundry-control-bank {padding:5px 7px; gap:5px;}
+ .foundry-room .foundry-control-bank .pill {font-size:10px; padding:5px 6px;}
+ .foundry-room .foundry-group-title {font-size:9px; margin-bottom:3px;}
+ .foundry-room .foundry-select-label select {max-width:108px; font-size:10px; min-height:26px;}
+ .foundry-room .foundry-instrument-drawer {bottom:180px; max-height:36vh; left:8px; width:calc(100vw - 16px);}
+ .foundry-room .foundry-edit-disclosure[open] .foundry-edit-bank {flex-wrap:wrap; max-height:28vh; overflow-y:auto;}
+}
+
+/* Compact primary strip after direct examination at 900px and mobile. */
+.foundry-room .foundry-dock {width:min(1040px,calc(100vw - 28px)); grid-template-columns:minmax(0,2.1fr) minmax(0,.72fr) minmax(0,1.05fr); align-items:end;}
+.foundry-room .foundry-action-bank {grid-column:2;}
+.foundry-room .foundry-edit-disclosure {grid-column:3; width:100%; align-self:end;}
+.foundry-room .foundry-edit-disclosure summary {box-sizing:border-box; width:100%; text-align:center; padding:12px 6px; line-height:1.3;}
+.foundry-room .foundry-edit-disclosure[open] .foundry-edit-bank {width:min(700px,calc(100vw - 32px)); left:auto; right:0; display:flex; flex-wrap:wrap; padding:12px;}
+.foundry-room .foundry-action-bank .foundry-select-label select {width:100%; max-width:175px;}
+.foundry-room .foundry-action-bank .foundry-group-controls {display:block;}
+.foundry-room .foundry-instrument-drawer {bottom:100px;}
+@media(max-width:820px){
+ .foundry-room .foundry-dock {width:auto; grid-template-columns:minmax(0,1fr) minmax(0,1.2fr); gap:4px;}
+ .foundry-room .foundry-material-bank {grid-column:1/-1;}
+ .foundry-room .foundry-action-bank {grid-column:1;}
+ .foundry-room .foundry-edit-disclosure {grid-column:2;}
+ .foundry-room .foundry-field-dock {top:auto; bottom:118px;}
+ .foundry-room .foundry-edit-disclosure[open] .foundry-edit-bank {width:calc(100vw - 16px); max-height:30vh; bottom:calc(100% + 58px);}
+ .foundry-room .foundry-instrument-drawer {bottom:212px; max-height:35vh;}
+ .foundry-room .foundry-action-bank .foundry-select-label select {max-width:100%;}
+}
+@media(max-width:820px) and (max-height:720px){
+ .foundry-room .fullbleed-canvas,.foundry-room .fullbleed-gl-under {top:218px; bottom:210px; height:calc(100% - 428px); min-height:110px;}
+}
+
+.foundry-room .foundry-dock {left:0;right:0;margin-inline:auto;transform:none;}
+.foundry-room .foundry-field-dock {pointer-events:auto;}
+@media(max-width:820px){
+ .foundry-room .foundry-dock {left:8px;right:8px; margin:0;}
+ .foundry-room .foundry-field-dock {position:static; grid-column:1/-1; width:100%;}
+ .foundry-room .foundry-edit-disclosure[open] .foundry-edit-bank {bottom:calc(100% + 132px);}
+ .foundry-room .foundry-instrument-drawer {bottom:238px;max-height:32vh;}
+}
+@media(max-width:820px) and (max-height:720px){
+ .foundry-room .fullbleed-canvas,.foundry-room .fullbleed-gl-under {top:232px;bottom:224px;height:calc(100% - 456px);min-height:100px;}
+}
+
+/* TSFT-51 final disclosure clearance: temporary overlay above sibling banks. */
+.foundry-room .foundry-edit-disclosure[open] {z-index:40;}
+.foundry-room .foundry-edit-disclosure[open] .foundry-edit-bank {background:var(--surface-solid);}
+@media(max-width:820px){
+ .foundry-room .foundry-edit-disclosure[open] .foundry-edit-bank {bottom:calc(100% + 156px);max-height:30vh;overflow-y:auto;overscroll-behavior:contain;}
+}
+
+/* Foundry-only phasonic shuffle jewel. Its four optical strata move within a fixed hit area. */
+.foundry-shuffle {position:fixed;z-index:31;left:clamp(24px,3.3vw,48px);bottom:112px;display:grid;place-items:center;width:44px;height:38px;padding:0;border:1px solid var(--hairline-strong);border-radius:3px;background:linear-gradient(135deg,rgba(255,61,154,.13),rgba(0,245,212,.09));cursor:pointer;overflow:hidden;transition:background 160ms,border-color 160ms,box-shadow 160ms;}
+.foundry-shuffle:hover,.foundry-shuffle:focus-visible {border-color:var(--teal);box-shadow:0 0 10px rgba(0,245,212,.32);outline:2px solid var(--gold);outline-offset:2px;}
+.foundry-shuffle:active .foundry-shuffle-glyph {transform:scaleY(.78) scaleX(1.12);}
+.foundry-shuffle-glyph {position:relative;display:block;width:25px;height:24px;transition:transform 140ms ease;}
+.foundry-shuffle-stratum {position:absolute;inset:0;display:grid;place-items:center;font-family:"Noto Sans Symbols 2","DejaVu Sans",var(--font-display),sans-serif;font-size:23px;line-height:24px;font-weight:700;text-shadow:0 0 5px currentColor;pointer-events:none;}
+.foundry-shuffle-stratum:nth-child(1){clip-path:inset(0 0 75% 0);}
+.foundry-shuffle-stratum:nth-child(2){clip-path:inset(25% 0 50% 0);}
+.foundry-shuffle-stratum:nth-child(3){clip-path:inset(50% 0 25% 0);}
+.foundry-shuffle-stratum:nth-child(4){clip-path:inset(75% 0 0 0);}
+.annex-deck-rest {min-width:32px;min-height:28px;padding:2px 7px;white-space:nowrap;font-family:var(--font-mono),monospace;font-size:15px;line-height:1;text-align:center;font-variant-emoji:text;}
+@media(max-width:820px){.foundry-shuffle{left:20px;bottom:240px;}}
+@media(prefers-reduced-motion:reduce){.foundry-shuffle,.foundry-shuffle-glyph{transition:none}.foundry-shuffle-stratum{transform:none!important;}}
+
+/* TSFT-59: negative-space jewel, content-sized materials and rare navigation gleam. */
+.constellation-nav .nav-dot:not([aria-current="page"]) {background:rgba(255,255,255,.035);box-shadow:inset 0 -1px 0 var(--hairline-strong);color:var(--ink);overflow:hidden;isolation:isolate;}
+/* Quiet, overlapping pulses, with independent non-harmonic phases. No traveling sweep. */
+.constellation-nav .nav-dot:not([aria-current="page"])::after {content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 75%,rgba(255,232,177,.38),rgba(225,211,255,.12) 49%,transparent 83%);box-shadow:inset 0 -1px 0 rgba(255,241,200,.8);opacity:0;animation:tsft-nav-gleam var(--gleam-period,27s) var(--gleam-phase,-9s) infinite;}
+@keyframes tsft-nav-gleam {0%,100%{opacity:0} 12%{opacity:0} 20%{opacity:var(--gleam-strength,.7);animation-timing-function:ease-in-out} 32%{opacity:0} 49%{opacity:0} 59%{opacity:calc(var(--gleam-strength,.7)*.68);animation-timing-function:ease-in-out} 73%{opacity:0} }
+.constellation-nav .nav-dot:not([aria-current="page"]):hover {background:var(--gold-soft);color:var(--gold);}
+.constellation-nav .nav-dot:focus-visible {outline:2px solid var(--gold);outline-offset:-3px;}
+.constellation-nav .nav-dot:is(:hover,:focus-visible)::after {animation-play-state:paused;opacity:0;}
+.foundry-room .foundry-dock {width:max-content;max-width:calc(100vw - 28px);grid-template-columns:max-content minmax(145px,190px) minmax(145px,195px);}
+.foundry-room .foundry-material-bank {width:max-content;max-width:100%;justify-self:start;box-sizing:border-box;}
+.foundry-room .foundry-shuffle {left:clamp(62px,13vw,184px);bottom:clamp(126px,20vh,190px);width:56px;height:56px;border:0;border-radius:50%;background:transparent;overflow:visible;box-shadow:none;outline:none;isolation:isolate;}
+.foundry-room .foundry-shuffle::before {content:"";position:absolute;inset:-24px;z-index:-1;pointer-events:none;opacity:var(--jewel-glow,.62);background:radial-gradient(ellipse at center,hsl(var(--jewel-hue,174) 95% 65% / .53) 0%,hsl(calc(var(--jewel-hue,174) + 95) 90% 55% / .20) 29%,transparent 68%);filter:blur(5px);}
+.foundry-room .foundry-shuffle:hover::before {opacity:1;}
+.foundry-room .foundry-shuffle:focus-visible {outline:1px solid var(--gold);outline-offset:4px;}
+.foundry-room .foundry-shuffle-glyph {width:33px;height:32px;}
+.foundry-room .foundry-shuffle-stratum {font-size:31px;line-height:32px;text-shadow:0 0 6px currentColor,0 0 16px currentColor;}
+@media(max-width:820px){.foundry-room .foundry-dock{width:auto;max-width:none;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}.foundry-room .foundry-material-bank{justify-self:center}.foundry-room .foundry-shuffle{left:clamp(30px,11vw,85px);bottom:240px;width:48px;height:48px;}.foundry-room .foundry-shuffle::before{inset:-15px;}}
+@media(max-width:820px) and (max-height:720px){.foundry-room .foundry-shuffle{bottom:234px;}}
+@media(prefers-reduced-motion:reduce){.constellation-nav .nav-dot::after{animation:none!important;opacity:0}.foundry-room .foundry-shuffle::before{opacity:.62;}}
+
+/* V6.1: a luminous, borderless glyph, not an enlarged frame. */
+.foundry-room .foundry-shuffle {width:90px;height:90px;}
+.foundry-room .foundry-shuffle-glyph {width:66px;height:64px;}
+.foundry-room .foundry-shuffle-stratum {font-size:60px;line-height:64px;text-shadow:0 0 2px #fff,0 0 7px currentColor,0 0 18px currentColor;}
+.foundry-room .foundry-shuffle::before {inset:-25px;filter:blur(7px);}
+@media(max-width:820px){.foundry-room .foundry-shuffle{width:68px;height:68px;}.foundry-room .foundry-shuffle-glyph{width:48px;height:48px;}.foundry-room .foundry-shuffle-stratum{font-size:45px;line-height:48px;}.foundry-room .foundry-shuffle::before{inset:-16px;}}
+
+/* TSFT-55: tiny borderless Astrarium controls; no card or rose resizing. */
+.astrarium-rose-wrap .ast-side-button {display:grid;place-items:center;box-sizing:border-box;width:26px;height:26px;padding:0;border:0;background:transparent;color:var(--ink);font:400 17px/1 var(--font-display),serif;cursor:pointer;touch-action:manipulation;border-radius:3px;}
+.astrarium-rose-wrap .ast-side-button:hover {color:var(--teal);background:rgba(0,245,212,.07);}
+.astrarium-rose-wrap .ast-side-button:focus-visible {outline:1px solid var(--gold);outline-offset:1px;}
+.astrarium-rose-wrap .ast-shuffle {position:absolute;right:calc(100% + 3px);top:50%;transform:translateY(-50%);isolation:isolate;}
+.astrarium-rose-wrap .ast-compact-zoom {position:absolute;left:calc(100% + 3px);top:50%;transform:translateY(-50%);display:grid;gap:1px;}
+.ast-shuffle .foundry-shuffle-glyph, .material-shuffle .foundry-shuffle-glyph {width:17px;height:18px;}
+.ast-shuffle .foundry-shuffle-stratum, .material-shuffle .foundry-shuffle-stratum {font-size:16px;line-height:18px;text-shadow:0 0 2px #fff,0 0 6px currentColor;}
+.ast-shuffle .foundry-shuffle-stratum:nth-child(1), .material-shuffle .foundry-shuffle-stratum:nth-child(1){color:#ff83d3;}
+.ast-shuffle .foundry-shuffle-stratum:nth-child(2), .material-shuffle .foundry-shuffle-stratum:nth-child(2){color:#ffe5a7;}
+.ast-shuffle .foundry-shuffle-stratum:nth-child(3), .material-shuffle .foundry-shuffle-stratum:nth-child(3){color:#a1fff1;}
+.ast-shuffle .foundry-shuffle-stratum:nth-child(4), .material-shuffle .foundry-shuffle-stratum:nth-child(4){color:#96b7ff;}
+.ast-shuffle:active .foundry-shuffle-glyph, .material-shuffle:active .foundry-shuffle-glyph {transform:scaleY(.78) scaleX(1.12);}
+@media(prefers-reduced-motion:reduce){.ast-shuffle .foundry-shuffle-glyph,.material-shuffle .foundry-shuffle-glyph{transition:none;}}
+.foundry-room .material-shuffle {position:relative;display:grid;place-items:center;box-sizing:border-box;width:26px;height:26px;padding:0;border:0;border-radius:3px;background:transparent;cursor:pointer;touch-action:manipulation;isolation:isolate;flex:0 0 auto;}
+.foundry-room .material-shuffle::before {content:"";position:absolute;inset:-6px;z-index:-1;pointer-events:none;opacity:calc(var(--jewel-glow,.62) * .65);background:radial-gradient(ellipse at center,hsl(var(--jewel-hue,174) 95% 65% / .42) 0%,transparent 70%);filter:blur(4px);}
+.foundry-room .material-shuffle:hover::before {opacity:.95;}
+.foundry-room .material-shuffle:focus-visible {outline:1px solid var(--gold);outline-offset:2px;}
+
+/* TSFT-56: visible recovery controls, compact three-column mobile dock. */
+@media(max-width:820px){
+ .foundry-room .foundry-field-dock {grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);gap:5px;}
+ .foundry-room .foundry-field-dock .foundry-group-controls {display:grid;grid-template-columns:minmax(0,1fr);gap:3px;}
+ .foundry-room .foundry-field-dock .pill {padding:3px 4px;min-width:0;font-size:10px;}
+}
+
+/* TSFT V6.1 mobile interaction rehabilitation. Desktop remains unchanged. */
+.tsft-mobile-controls {display:none;}
+@media (max-width:820px) {
+  .hud-top {padding:8px 12px;gap:4px;}
+  .hud-right {gap:4px;min-width:0;}
+  .constellation-row {max-width:100%;gap:4px;}
+  .constellation-nav {padding:3px 5px;gap:2px;}
+  .nav-dot {padding:5px 9px;min-height:30px;box-sizing:border-box;}
+  .whisper-actions {flex-wrap:wrap;gap:3px;}
+  .whisper-actions .whisper-btn {min-height:32px;}
+  .fullbleed-room {height:100dvh;}
+  .fullbleed-room:has([data-el="floorCanvas"]) .astrarium-dock {display:none;}
+  .fullbleed-room:has([data-el="floorCanvas"]) :is(.fullbleed-canvas,.fullbleed-gl-under),
+  .foundry-room :is(.fullbleed-canvas,.fullbleed-gl-under),
+  .fullbleed-room:has([data-el="orreryCanvas"]) .fullbleed-canvas {
+    inset:var(--tsft-stage-top,185px) 0 auto; width:100%;
+    height:calc(100% - var(--tsft-stage-top,185px) - var(--tsft-stage-bottom,105px));
+    min-height:0; touch-action:none;
+  }
+  .fullbleed-room:has([data-el="floorCanvas"]) {--tsft-stage-bottom:156px;--tsft-stage-top:190px;}
+  .foundry-room {--tsft-stage-top:165px;--tsft-stage-bottom:88px;}
+  .fullbleed-room:has([data-el="orreryCanvas"]) {--tsft-stage-top:185px;--tsft-stage-bottom:130px;}
+  .fullbleed-room:has([data-el="floorCanvas"]) .floating-seal,
+  .foundry-room:has(.foundry-field-dock) .floating-seal,
+  .fullbleed-room:has([data-el="orreryCanvas"]) .floating-seal {top:120px;left:12px;right:12px;max-width:none;padding-left:8px;}
+  .fullbleed-room .floating-seal .seal-title {font-size:15px;}
+  .fullbleed-room .floating-seal :is(.seal-sub,.seal-echo) {font-size:9px;line-height:1.35;overflow-wrap:anywhere;}
+  .fullbleed-room:has([data-el="floorCanvas"]) .floating-horizon {left:8px;right:108px;bottom:max(8px,env(safe-area-inset-bottom));max-width:none;z-index:30;}
+  .fullbleed-room:has([data-el="floorCanvas"]) .floating-dock {padding:4px;gap:2px;clip-path:none;justify-content:flex-start;}
+  .fullbleed-room:has([data-el="floorCanvas"]) .floating-dock .pill {font-size:10px;letter-spacing:.02em;padding:4px 6px;min-height:32px;clip-path:none;}
+  .fullbleed-room:has([data-el="floorCanvas"]) .floating-dock .dock-divider {display:none;}
+  .fullbleed-room:has([data-el="floorCanvas"]) .floating-astrolabe {right:8px;bottom:max(8px,env(safe-area-inset-bottom));width:94px;gap:3px;}
+  .fullbleed-room:has([data-el="floorCanvas"]) :is(.astrolabe-ring,.dial-canvas) {width:84px;height:84px;}
+  .fullbleed-room:has([data-el="floorCanvas"]) .astrolabe-actions {display:grid;grid-template-columns:1fr 1fr;padding:2px;gap:1px;width:100%;clip-path:none;}
+  .fullbleed-room:has([data-el="floorCanvas"]) .astrolabe-actions .pill {font-size:9px;min-height:30px;padding:2px;letter-spacing:0;clip-path:none;}
+  .fullbleed-room:has([data-el="floorCanvas"]) .cupola-focus-bar {top:170px;z-index:29;}
+  .fullbleed-room .glass-drawer {left:8px;right:8px;width:auto;box-sizing:border-box;max-height:min(55dvh,420px);bottom:142px;overflow:auto;overscroll-behavior:contain;}
+  .foundry-room .foundry-dock {position:fixed;left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));margin:0;width:auto;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:4px;pointer-events:none;max-height:none;overflow:visible;}
+  .foundry-room .foundry-material-bank {grid-column:1;width:100%;justify-self:stretch;min-width:0;}
+  .foundry-room .foundry-material-bank .foundry-group-controls {gap:2px;}
+  .foundry-room .foundry-material-bank .pill {min-height:34px;padding:3px 5px;font-size:10px;}
+  .foundry-room .foundry-dock > :is(.foundry-field-dock,.foundry-action-bank,.foundry-edit-disclosure) {display:none;}
+  .foundry-room .tsft-mobile-controls {display:block;grid-column:2;grid-row:1;pointer-events:auto;min-height:44px;padding:6px 9px;clip-path:none;background:var(--surface-elev);border:1px solid var(--gold);color:var(--gold);}
+  .foundry-room[data-mobile-controls="open"] .foundry-dock {grid-template-columns:minmax(0,1fr) auto;max-height:min(48dvh,360px);overflow:auto;overscroll-behavior:contain;pointer-events:auto;background:var(--surface-solid);padding:5px;box-sizing:border-box;align-items:start;}
+  .foundry-room[data-mobile-controls="open"] .foundry-dock > :is(.foundry-field-dock,.foundry-action-bank,.foundry-edit-disclosure) {display:grid;grid-column:1/-1;position:static;max-width:100%;width:100%;box-sizing:border-box;}
+  .foundry-room[data-mobile-controls="open"] .foundry-edit-disclosure[open] .foundry-edit-bank {position:static;width:100%;max-height:none;box-sizing:border-box;margin:4px 0 0;}
+  .foundry-room .foundry-dock :is(button,summary,select) {min-height:36px;touch-action:manipulation;}
+  .foundry-room .foundry-shuffle {left:14px;bottom:92px;width:58px;height:58px;}
+  .foundry-room .foundry-instrument-drawer {bottom:80px;max-height:55dvh;}
+  .fullbleed-room:has([data-el="orreryCanvas"]) .center-dock {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:6px;box-sizing:border-box;clip-path:none;}
+  .fullbleed-room:has([data-el="orreryCanvas"]) .center-dock .dock-divider {display:none;}
+  .fullbleed-room:has([data-el="orreryCanvas"]) .center-dock label {grid-row:2;display:flex;flex-direction:column;align-items:stretch;gap:1px;min-width:0;}
+  .fullbleed-room:has([data-el="orreryCanvas"]) .center-dock input[type="range"] {width:100%;min-height:32px;margin:0;touch-action:pan-y;}
+  .fullbleed-room:has([data-el="orreryCanvas"]) .center-dock .pill {min-height:36px;padding:4px;font-size:10px;letter-spacing:0;clip-path:none;}
+  .fullbleed-room .archive-overlay {inset:116px 8px 12px;padding:12px;overscroll-behavior:contain;}
+}
+@media (max-width:820px) and (max-height:620px) {
+  .fullbleed-room:has([data-el="floorCanvas"]) {--tsft-stage-top:164px;--tsft-stage-bottom:156px;}
+  .foundry-room {--tsft-stage-top:153px;--tsft-stage-bottom:80px;}
+  .fullbleed-room:has([data-el="orreryCanvas"]) {--tsft-stage-top:162px;--tsft-stage-bottom:105px;}
+}
+
+/* V6.1 Room III: reserve the stage and isolate the mobile scroll console.
+   Avoid a fixed scrolling layer overlapping the optical canvas. */
+@media(max-width:820px){
+  .foundry-room {
+    --tsft-console-bottom:max(8px,env(safe-area-inset-bottom));
+    --tsft-console-height:max(100px,min(38dvh,320px,calc(100dvh - var(--tsft-stage-top,165px) - 246px)));
+    --tsft-console-bar:48px;
+  }
+  .foundry-room .foundry-dock {
+    transform:none;max-width:none;right:116px;bottom:var(--tsft-console-bottom);
+    grid-template-columns:minmax(0,1fr);
+  }
+  .foundry-room .foundry-dock .foundry-material-bank {grid-column:1/-1;}
+  .foundry-room .tsft-mobile-controls {
+    position:fixed;right:8px;bottom:var(--tsft-console-bottom);z-index:34;
+    width:100px;min-height:44px;box-sizing:border-box;touch-action:manipulation;
+  }
+  .foundry-room[data-mobile-controls="open"] {
+    --tsft-stage-bottom:calc(var(--tsft-console-height) + var(--tsft-console-bar) + var(--tsft-console-bottom) + 6px);
+  }
+  .foundry-room[data-mobile-controls="open"] .foundry-dock {
+    left:8px;right:8px;bottom:var(--tsft-console-bottom);height:var(--tsft-console-height);
+    max-height:none;display:flex;flex-direction:column;align-items:stretch;
+    overflow-y:auto;overflow-x:hidden;isolation:isolate;contain:paint;
+  }
+  .foundry-room[data-mobile-controls="open"] .foundry-dock > * {
+    flex:0 0 auto;position:static;max-width:100%;width:100%;box-sizing:border-box;
+  }
+  .foundry-room[data-mobile-controls="open"] .tsft-mobile-controls {
+    bottom:calc(var(--tsft-console-bottom) + var(--tsft-console-height) + 4px);
+  }
+  .foundry-room[data-mobile-controls="open"] .foundry-shuffle {bottom:calc(var(--tsft-stage-bottom) + 8px);}
+  .foundry-room .fullbleed-gl-under {pointer-events:none;}
+}
+
+/* V6.1: measured mobile chrome clearance; quick full Room III reset. */
+.foundry-room .tsft-mobile-reset {display:none;}
+@media(max-width:820px){
+  .exhibition-shell .fullbleed-room:has(.floating-seal) .floating-seal {
+    top:calc(var(--tsft-hud-end,148px) + 6px);
+    left:12px;right:12px;max-width:none;
+  }
+  .exhibition-shell .fullbleed-room:has([data-el="floorCanvas"]),
+  .exhibition-shell .foundry-room,
+  .exhibition-shell .fullbleed-room:has([data-el="orreryCanvas"]) {
+    --tsft-stage-top:calc(var(--tsft-seal-end,190px) + 8px);
+  }
+  .exhibition-shell .fullbleed-room:has([data-el="floorCanvas"]) .cupola-focus-bar {
+    top:calc(var(--tsft-seal-end,190px) + 8px);
+  }
+  .exhibition-shell .editorial-room,
+  .exhibition-shell .chamber-room {
+    padding-top:max(154px,calc(var(--tsft-hud-end,148px) + 8px));
+  }
+  .exhibition-shell .fullbleed-room .archive-overlay {
+    top:calc(var(--tsft-seal-end,var(--tsft-hud-end,148px)) + 8px);
+  }
+  .foundry-room .foundry-material-bank .foundry-group-controls {
+    display:flex;flex-wrap:wrap;gap:2px;min-width:0;align-items:center;
+  }
+  .foundry-room .foundry-material-bank {
+    flex-wrap:wrap;gap:6px 10px;
+  }
+  .foundry-room .foundry-material-bank .foundry-group-controls .pill {
+    min-width:0;flex:0 1 auto;padding:4px 5px;font-size:clamp(8px,2.55vw,10px);
+  }
+  .foundry-room .foundry-material-bank .foundry-group-controls .tsft-mobile-reset {
+    display:inline-flex;align-items:center;justify-content:center;
+    flex:0 0 34px;min-height:40px;font-size:20px;color:var(--gold);
+  }
+}
+
+/* V6.1 living typography restitution: preserve immediate Rest/OS motion lock. */
+[data-typo-regime="STILL"] .brand-title,
+[data-typo-regime="STILL"] .tau-glyph {transition:none;}
+@media(prefers-reduced-motion:reduce){
+  .brand-title,.tau-glyph {transition:none!important;}
+}
+
+
+.brand-title{position:relative;letter-spacing:.1em!important;transition:none!important;contain:layout style}.brand-title>.tau-word,.brand-title>.tau-space{visibility:hidden}.tau-size-glyph{display:inline-block}.tau-title-run{position:absolute;inset:0;pointer-events:none;transform:scaleX(.8464);transform-origin:left center}.tau-title-raster,.tau-title-scars{position:absolute;left:-24px;top:-24px;width:calc(100% + 48px);height:calc(100% + 48px);pointer-events:none}.tau-title-raster{filter:drop-shadow(0 3px 11px rgba(0,0,0,.8))}[data-register="VELLUM_FOLIO"] .tau-title-raster{filter:none}
+
+/* Scar-only native optical layer. Letter pixels continue to use the accepted raster renderer. */
+.tau-native-scars { position:absolute; inset:0; pointer-events:none; }
+.tau-native-scars .tau-scar-proxy { position:absolute; display:block; left:0; top:0; transition:none; pointer-events:none; will-change:transform; }
+.tau-native-scars[data-scar-regime="RETURNED"] .tau-scar-proxy[data-scar="1"]::after { height:2px; opacity:.95; box-shadow:0 0 8px var(--teal); }
+
+/* Room III Armoire Dressing Drawer (strict TSFT-51 surface tokens, zero 999px radius). */
+@media(min-width:821px){
+  .foundry-room .foundry-dock {grid-template-columns:max-content minmax(150px,max-content) minmax(175px,max-content);}
+  .foundry-room .foundry-edit-disclosure summary {white-space:nowrap;}
+  .foundry-room .foundry-armoire-group {flex:0 0 auto;border-left:1px solid var(--hairline);padding-left:10px;}
+}
+.foundry-room .foundry-wardrobe-drawer {left:auto;right:18px;bottom:100px;width:min(368px,calc(100vw - 36px));max-height:min(390px,calc(100vh - 220px));z-index:36;clip-path:none;border:1px solid var(--hairline);border-top:1px solid var(--gold);background:var(--surface-solid);box-shadow:0 12px 32px rgba(0,0,0,.55);display:grid;gap:10px;padding:12px 14px;}
+.foundry-room .foundry-wardrobe-drawer[hidden] {display:none;}
+.foundry-room .foundry-wardrobe-drawer .wardrobe-section {display:grid;gap:4px;}
+.foundry-room .foundry-wardrobe-drawer .action-row {display:flex;flex-wrap:wrap;gap:5px;margin:0;}
+.foundry-room .foundry-wardrobe-drawer .pill {border:1px solid var(--hairline-strong);border-radius:2px;clip-path:none;padding:6px 9px;background:var(--surface-solid);color:var(--ink);font-size:11px;text-transform:none;letter-spacing:.02em;white-space:nowrap;}
+.foundry-room .foundry-wardrobe-drawer .pill.pill-gold {border-color:var(--gold);color:var(--gold);background:var(--gold-soft);}
+.foundry-room .foundry-wardrobe-drawer .pill[aria-pressed="true"] {color:var(--gold);background:var(--gold-soft);border-color:var(--gold);box-shadow:inset 0 -2px 0 var(--gold);}
+.foundry-room .foundry-wardrobe-drawer .pill:hover:not(:disabled) {border-color:var(--gold);color:var(--gold);}
+@media(max-width:820px){
+  .foundry-room .foundry-wardrobe-drawer {left:8px;right:8px;width:auto;bottom:80px;max-height:55dvh;}
+}

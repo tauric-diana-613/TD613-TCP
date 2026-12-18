@@ -1,0 +1,69 @@
+{
+  "license": "SIL Open Font License 1.1",
+  "total_unique_woff2_bytes": 183264,
+  "faces": [
+    {
+      "file": "cormorant-garamond-italic-400-600-latin.woff2",
+      "family": "Cormorant Garamond",
+      "style": "italic",
+      "weight": "400 600",
+      "subset": "latin",
+      "bytes": 39260,
+      "license": "SIL Open Font License 1.1 (OFL-1.1)"
+    },
+    {
+      "file": "cormorant-garamond-normal-400-700-latin.woff2",
+      "family": "Cormorant Garamond",
+      "style": "normal",
+      "weight": "400 700",
+      "subset": "latin",
+      "bytes": 37640,
+      "license": "SIL Open Font License 1.1 (OFL-1.1)"
+    },
+    {
+      "file": "jetbrains-mono-normal-400-600-greek.woff2",
+      "family": "JetBrains Mono",
+      "style": "normal",
+      "weight": "400 600",
+      "subset": "greek",
+      "bytes": 6836,
+      "license": "SIL Open Font License 1.1 (OFL-1.1)"
+    },
+    {
+      "file": "jetbrains-mono-normal-400-600-latin.woff2",
+      "family": "JetBrains Mono",
+      "style": "normal",
+      "weight": "400 600",
+      "subset": "latin",
+      "bytes": 31432,
+      "license": "SIL Open Font License 1.1 (OFL-1.1)"
+    },
+    {
+      "file": "space-grotesk-normal-400-700-latin.woff2",
+      "family": "Space Grotesk",
+      "style": "normal",
+      "weight": "400 700",
+      "subset": "latin",
+      "bytes": 22288,
+      "license": "SIL Open Font License 1.1 (OFL-1.1)"
+    },
+    {
+      "file": "syne-normal-500-800-greek.woff2",
+      "family": "Syne",
+      "style": "normal",
+      "weight": "500 800",
+      "subset": "greek",
+      "bytes": 11200,
+      "license": "SIL Open Font License 1.1 (OFL-1.1)"
+    },
+    {
+      "file": "syne-normal-500-800-latin.woff2",
+      "family": "Syne",
+      "style": "normal",
+      "weight": "500 800",
+      "subset": "latin",
+      "bytes": 34608,
+      "license": "SIL Open Font License 1.1 (OFL-1.1)"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "seed": 6131852,
+  "geometryDigest": "855f8fc8a3affc4e065bd3db56a5f61c62729c2c7c761c18c8ea9132040405dc",
+  "policyChecks": 192,
+  "constructiveCollisions": 108,
+  "unsupportedSingletonsRejected": 170,
+  "intervalChecks": 256,
+  "fourDecimalMutantCaught": 120,
+  "rationalPosteriorChecks": 96,
+  "worstAbsoluteError": 3.3306690738754696e-16,
+  "standing": "Independent calculations in separate processes. Shared authorship, synthetic controls."
+}
