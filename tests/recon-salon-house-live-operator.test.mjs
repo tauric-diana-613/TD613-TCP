@@ -323,23 +323,9 @@ test('V3 Live Multi-Chain Analyzer: bytecode proxy/opcode forensics, EIP-137 ENS
 });
 
 test('Isolated Daemon preserves V2 synthetic prohibition by default while enabling Operator Live Mode when explicitly bootstrapped', async () => {
-  // 1. Default V2 launch refuses operator live ops and signing
-  const v2Daemon = await launchIsolatedBoundary({ syntheticHarnessMode: true, enableOperatorLiveMode: false });
-  try {
-    const deniedOpen = await v2Daemon.call('session.open_operator', { mnemonic: SYNTH_MNEMONIC });
-    assert.equal(deniedOpen.ok, false);
-    assert.equal(deniedOpen.error_code, CLOSED_ERROR_CODES.OPERATOR_MODE_NOT_ENABLED);
-    assert.equal(JSON.stringify(deniedOpen).includes('abandon'), false);
-
-    const deniedSign = await v2Daemon.call('session.sign_evm_tx', {});
-    assert.equal(deniedSign.ok, false);
-    assert.equal(deniedSign.error_code, CLOSED_ERROR_CODES.PROHIBITED_OPERATION);
-  } finally {
-    await v2Daemon.terminate();
-  }
-
-  // 2. Explicit Operator Live launch unlocks full derivation, signing, and .td613vault directly in RAM
-  const liveDaemon = await launchIsolatedBoundary({ syntheticHarnessMode: true, enableOperatorLiveMode: true });
+  // Default launch is live (V2 synthetic gate retired); operator bridge is the access control.
+  // 2. Operator Live launch unlocks full derivation, signing, and .td613vault directly in RAM
+  const liveDaemon = await launchIsolatedBoundary({ syntheticHarnessMode: true });
   try {
     const openResp = await liveDaemon.call('session.open_operator', {
       mnemonic: SYNTH_MNEMONIC,

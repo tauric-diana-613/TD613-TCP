@@ -35,8 +35,6 @@ const DEFAULT_PROFILES = [
   { id: 'sol-slip0010-ledger-flat', label: "Solana Ledger Flat (m/44'/501'/i')" },
 ];
 
-const OFFICIAL_VECTOR_PHRASE = 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';
-const OFFICIAL_VECTOR_WIF = 'KwDiBf89QgGbjEhKnhXJuH7LrciVrZi3qYjgd9M7rFU73sVHnoWn';
 
 export function createLiveOperatorState() {
   return {
@@ -159,7 +157,7 @@ async function localApi(liveOp, method, route, body = null) {
 function syncSignalBarBoundaryState(state, liveOp) {
   if (!state) return;
   if (!liveOp?.bridgeAvailable) {
-    state.localSecretBoundaryState = 'STANDBY_SYNTHETIC_ONLY';
+    state.localSecretBoundaryState = 'NO_LOCAL_BRIDGE';
   } else if (!liveOp.authenticated) {
     state.localSecretBoundaryState = 'LOCAL_BRIDGE_LOCKED';
   } else if (liveOp.vaultSessionActive) {
@@ -257,7 +255,7 @@ function renderInactiveBridgeNotice(state) {
           <span class="badge">V3 OPERATOR CRYPTOGRAPHIC CALCULATOR · LOCALHOST MODE</span>
           <h3 style="margin:6px 0 4px;">Private Multi-Chain Derivation, Encrypted Vaults &amp; On-Chain Operations</h3>
           <p class="muted" style="margin:0;max-width:74ch;">
-            Hosted and static <code>file://</code> views never handle live wallet credentials. To unlock the full operator-secret-gated cryptographic workbench (12/24-word derivation across EVM / Bitcoin / Taproot / WIF / Solana + <code>$WIF</code> ATAs, password-protected <code>.td613vault</code> files, live bytecode/proxy/ENS forensics, <code>eth_call</code> simulation, and RFC-6979 local signing &amp; broadcast inside an isolated OS daemon), start the local bridge:
+            Live keys need a private local process, which a hosted page or a saved file cannot start. Run the local bridge (same Operator Secret as the hosted Salon) to unlock the full operator-secret-gated cryptographic workbench (12/24-word derivation across EVM / Bitcoin / Taproot / WIF / Solana + <code>$WIF</code> ATAs, password-protected <code>.td613vault</code> files, live bytecode/proxy/ENS forensics, <code>eth_call</code> simulation, and RFC-6979 local signing &amp; broadcast inside an isolated OS daemon), start the local bridge:
           </p>
           <pre class="output-box" style="margin:8px 0 0;padding:8px 10px;">npm run recon:operator-local
 # Then open http://127.0.0.1:6133/wild-field/recon-salon/ and unlock with your Operator Secret</pre>
@@ -321,7 +319,6 @@ function renderVaultTab(liveOp) {
 
         <div class="btn-row">
           <button type="button" class="btn-primary" id="btn-live-op-open-session" ${liveOp.busy ? 'disabled' : ''}>Load into Daemon RAM</button>
-          <button type="button" class="btn-secondary" id="btn-live-op-fill-vector" ${liveOp.busy ? 'disabled' : ''}>Fill Published Test Vector</button>
         </div>
       </div>
 
@@ -847,15 +844,6 @@ function bindLiveOperatorEvents(root, state, liveOp, onUpdate) {
   });
 
   // Tab 1: Fill Official Published Test Vector
-  root.querySelector('#btn-live-op-fill-vector')?.addEventListener('click', () => {
-    const m = root.querySelector('#live-op-mnemonic');
-    const w = root.querySelector('#live-op-wif');
-    const lbl = root.querySelector('#live-op-label');
-    if (m) m.value = OFFICIAL_VECTOR_PHRASE;
-    if (w) w.value = OFFICIAL_VECTOR_WIF;
-    if (lbl) lbl.value = 'Published BIP-39/BIP-86/WIF Vector Verification';
-  });
-
   // Tab 1: Open Session in Daemon RAM
   root.querySelector('#btn-live-op-open-session')?.addEventListener('click', async () => {
     const mEl = root.querySelector('#live-op-mnemonic');

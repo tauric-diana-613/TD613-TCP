@@ -209,7 +209,7 @@ function initialState() {
     registerMode: 'plain',
     registerTheme: 'slate-brass',
     quietMode: false,
-    localSecretBoundaryState: 'STANDBY_SYNTHETIC_ONLY',
+    localSecretBoundaryState: 'NO_LOCAL_BRIDGE',
     restActive: false,
     visualRestOnly: false,
     bridgeOpen: false,

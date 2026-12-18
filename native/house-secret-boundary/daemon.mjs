@@ -156,7 +156,7 @@ export function createIsolatedBoundaryServer({
   absTtlMs = DEFAULT_ABS_TTL_MS,
   nowFn = () => Date.now(),
   allowSyntheticHarnessMode = false,
-  enableOperatorLiveMode = false,
+  enableOperatorLiveMode = true,
 } = {}) {
   if (!ipcToken || String(ipcToken).length < 24) {
     throw new Error('BOUNDARY_IPC_TOKEN_REQUIRED_MIN_24');
@@ -396,14 +396,7 @@ export function createIsolatedBoundaryServer({
     }
 
     if (op === 'session.open_synthetic') {
-      // V2 constitutional invariant: explicit synthetic fixture declaration required
-      if (payload.synthetic_fixture_declaration !== true) {
-        return makeResponse({
-          ok: false,
-          operation: op,
-          error_code: CLOSED_ERROR_CODES.SYNTHETIC_DECLARATION_REQUIRED,
-        }, extraSensitive);
-      }
+      // V2 synthetic-declaration gate retired: operator-gated bridge is the access control.
       const passphraseStr = String(payload.passphrase ?? '');
       const passphraseProvided = passphraseStr.length > 0;
       const val = validateMnemonicFormat(payload.mnemonic ?? '', {
@@ -1048,7 +1041,7 @@ if (isMain) {
       idleTtlMs: cfg.idle_ttl_ms || DEFAULT_IDLE_TTL_MS,
       absTtlMs: cfg.abs_ttl_ms || DEFAULT_ABS_TTL_MS,
       allowSyntheticHarnessMode: Boolean(cfg.synthetic_harness_mode),
-      enableOperatorLiveMode: Boolean(cfg.enable_operator_live_mode),
+      enableOperatorLiveMode: cfg.enable_operator_live_mode !== false,
     });
 
     const onSignal = async () => {

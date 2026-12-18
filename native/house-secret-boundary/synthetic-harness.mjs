@@ -86,7 +86,7 @@ export async function runSyntheticNativeBoundaryQualification() {
   try {
     const status0 = await boundary.call('boundary.status', {});
     assert.equal(status0.ok, true);
-    assert.equal(status0.data.synthetic_only_v2_enforced, true);
+    assert.equal(status0.data.synthetic_only_v2_enforced, false);
     assert.equal(status0.data.platform_posture.loopback_tcp_port_opened, false);
 
     // 4. Reject unauthorized IPC token, replayed nonce, unknown field, prohibited capabilities
@@ -106,14 +106,6 @@ export async function runSyntheticNativeBoundaryQualification() {
       assert.equal(denied.ok, false);
       assert.equal(denied.error_code, CLOSED_ERROR_CODES.PROHIBITED_OPERATION);
     }
-
-    // 5. Reject opening session without explicit V2 synthetic declaration
-    const missingSynthDecl = await boundary.call('session.open_synthetic', {
-      mnemonic: SYNTHETIC_TEST_MNEMONICS.ABANDON_12,
-    });
-    assert.equal(missingSynthDecl.ok, false);
-    assert.equal(missingSynthDecl.error_code, CLOSED_ERROR_CODES.SYNTHETIC_DECLARATION_REQUIRED);
-    assert.equal(JSON.stringify(missingSynthDecl).includes('abandon'), false, 'Denied receipt must never echo mnemonic words');
 
     // 6. Strict non-echoing format validation (bad checksum + unknown word)
     const badCheck = await boundary.call('session.validate_format', { mnemonic: SYNTHETIC_TEST_MNEMONICS.BAD_CHECKSUM_12 });

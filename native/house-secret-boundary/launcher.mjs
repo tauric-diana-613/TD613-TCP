@@ -86,7 +86,7 @@ export async function launchIsolatedBoundary({
   idleTtlMs = 5 * 60 * 1000,
   absTtlMs = 20 * 60 * 1000,
   syntheticHarnessMode = false,
-  enableOperatorLiveMode = false,
+  enableOperatorLiveMode = true,
   envCheckOverride = process.env,
   execArgvOverride = process.execArgv,
 } = {}) {
