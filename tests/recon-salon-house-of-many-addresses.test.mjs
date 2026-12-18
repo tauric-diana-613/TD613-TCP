@@ -354,3 +354,22 @@ test('Local approval chain signs and commits state transitions with independentl
   assert.notEqual(independent.snapshot().session, revoked.session);
   assert.equal(independent.snapshot().block_height, 0);
 });
+
+test('One-button clues rank attributed hints without promoting them into observations', async () => {
+  const { reconstructLocalClues } = await import('../app/engine/recon-salon-v3/house-of-many-addresses/local-clue-workbench.js');
+  const hints = reconstructLocalClues('hint: transaction_relation=separate\nhint: explicit_time_condition=present');
+  assert.equal(hints.candidates.length, 6);
+  assert.equal(hints.eliminated_count, 0);
+  assert.equal(hints.candidates[0].matching_attributed_hints, 2);
+  assert.ok(hints.next_clue.question);
+  const partial = reconstructLocalClues('record: transaction_relation=separate\nrecord: linkage_evidence=present');
+  assert.equal(partial.candidates.length, 2);
+  assert.equal(partial.next_clue.feature, 'explicit_time_condition');
+  const resolved = reconstructLocalClues('record: transaction_relation=separate\nrecord: linkage_evidence=present\nrecord: explicit_time_condition=present');
+  assert.equal(resolved.status, 'UNIQUE_WITHIN_DECLARED_MODELS');
+  assert.equal(resolved.external_evidence_verified, false);
+  assert.equal(resolved.models_exhaustive, false);
+  assert.equal(resolved.next_clue, null);
+  assert.throws(() => reconstructLocalClues('unstructured invalid input'), /INVALID_EVIDENCE_FORMAT/);
+  assert.throws(() => reconstructLocalClues('record: transaction_relation=same\nrecord: transaction_relation=separate'), /CONTRADICTORY_INPUT/);
+});

@@ -296,6 +296,7 @@ async function runQualification(seed) {
     'app/engine/recon-salon-v3/house-of-many-addresses/holonomic-return.js',
     'app/engine/recon-salon-v3/house-of-many-addresses/index.js',
     'app/engine/recon-salon-v3/house-of-many-addresses/local-approval-chain.js',
+    'app/engine/recon-salon-v3/house-of-many-addresses/local-clue-workbench.js',
     'app/engine/recon-salon-v3/house-of-many-addresses/visual-geometry.js',
     'app/engine/recon-salon-v3/house-of-many-addresses/wallet-catalogue.js',
     'app/engine/recon-salon-v3/recon-ir.js',

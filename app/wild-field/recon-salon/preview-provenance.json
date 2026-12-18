@@ -21,9 +21,9 @@
   },
   "counts": {
     "frozen_files": 20,
-    "v3_engine_files": 45,
+    "v3_engine_files": 46,
     "presentation_files": 35,
-    "total_tracked_files": 100
+    "total_tracked_files": 101
   },
   "files": [
     {
@@ -814,8 +814,8 @@
       "repo_path": "app/wild-field/recon-salon/house-of-many-addresses-rooms.js",
       "served_path": "/wild-field/recon-salon/house-of-many-addresses-rooms.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 44474,
-      "sha256": "d169fa949f6e8edafc90c096795470c70a12134b4b1609360c10f06d29ccebda",
+      "bytes": 46732,
+      "sha256": "8ae5b8599f10e45e167af175b7d2941ab6f44f8cd3bb5297c8eacd231d3f28db",
       "presentation_version": "recon-salon-observatory/v3.2"
     },
     {
@@ -824,6 +824,14 @@
       "classification": "RECON_SALON_V3_ENGINE",
       "bytes": 3896,
       "sha256": "9c96f7a7450451a2ee02b28945d9f7254b7489825fa3f0e66e4679438253f6df",
+      "apparatus_version": "3.0.0-wild-field"
+    },
+    {
+      "repo_path": "app/engine/recon-salon-v3/house-of-many-addresses/local-clue-workbench.js",
+      "served_path": "/engine/recon-salon-v3/house-of-many-addresses/local-clue-workbench.js",
+      "classification": "RECON_SALON_V3_ENGINE",
+      "bytes": 4423,
+      "sha256": "4791218be3146da6a743a5414c14816a08c8257badffd493d6e85fb2d9645963",
       "apparatus_version": "3.0.0-wild-field"
     }
   ],
