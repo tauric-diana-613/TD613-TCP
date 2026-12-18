@@ -1,367 +1,174 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-register="slate-brass">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow, noarchive">
-  <meta name="td613-recon-salon-presentation" content="recon-salon-v3/v3.0.0">
+  <meta name="td613-recon-salon-presentation" content="recon-salon-observatory/v3.2">
   <meta name="td613-recon-salon-frozen-source" content="9d88e3c4d98d3f3df3d718bf9c3325c5ebc4e0b0">
   <script id="td613-sitewide-reset-preflight" src="/site-epoch-preflight.js?v=20260927-v1"></script>
-  <title>Recon Salon — Wild Field Reconstruction Laboratory</title>
+  <title>Recon Salon — Wild Field Reconstruction Observatory</title>
   <link rel="stylesheet" href="./fonts.css">
-  <link rel="stylesheet" href="./styles.css">
-  <link rel="stylesheet" href="./midnight-line.css">
+  <link rel="stylesheet" href="./observatory.css">
 </head>
 <body>
   <noscript>
-    <div style="max-width:640px;margin:40px auto;padding:24px;font-family:Georgia,serif;border:1px solid #38e8c8;background:#0a1020;color:#eff4fb;">
+    <div style="max-width:640px;margin:40px auto;padding:24px;border:1px solid #daac58;background:#0b0e13;color:#eef1f6;">
       <h1>Recon Salon</h1>
-      <p>Wild Field Reconstruction Laboratory requires JavaScript to execute its frozen mathematical engine and render its seven interactive spatial chambers.</p>
+      <p>Wild Field Reconstruction Observatory requires JavaScript to run the reconstruction calibration drills, structural lenses, and verification suites locally.</p>
     </div>
   </noscript>
 
-  <div class="salon-shell" id="salon-shell" data-register="SALON_NOCTURNE" data-rest="false">
-    <!-- Layer 0: Full-Bleed WebGL2 Anisotropic Optical Field (with Canvas2D fallback) -->
-    <canvas id="salon-webgl" class="stage-canvas" aria-hidden="true"></canvas>
-    <!-- Layer 1: Full-Bleed High-DPI Interactive Mathematical Stage & Inquiry Floor -->
-    <canvas id="salon-stage" class="stage-canvas" aria-label="Interactive Recon Salon spatial mathematical stage"></canvas>
-    <div class="stage-vignette" aria-hidden="true"></div>
+  <canvas id="observatory-field-canvas" aria-hidden="true"></canvas>
 
-    <!-- Floating Sculptural Top HUD (Zero Boxed Navbar Chrome) -->
-    <header class="hud-top" role="banner">
-      <div class="hud-brand">
-        <div class="brand-eyebrow">
-          <span class="brand-eyebrow-sigil" aria-hidden="true"></span>
-          <span id="hud-chamber-eyebrow">PLAY SALON · BLIND RECONSTRUCTION ARENA</span>
+  <div class="obs-shell" id="obs-shell">
+    <header class="obs-header" role="banner">
+      <div class="obs-header-inner">
+        <div class="obs-brand">
+          <h1 class="obs-brand-title">Recon Salon</h1>
+          <span class="obs-brand-sub">Wild Field Reconstruction Observatory</span>
         </div>
-        <div class="hud-brand-row">
-          <div class="brand-title-wrap" id="brand-title-wrap" aria-label="Recon Salon">
-            <h1>Recon Salon</h1>
-          </div>
-          <button type="button" id="btn-mobile-tools" class="mobile-tools-btn" aria-expanded="false" aria-controls="whisper-actions" title="Theme, Rest, Ledger &amp; Archive Tools">Tools ▾</button>
-        </div>
-        <p class="brand-whisper"><a href="/wild-field/">Wild Field</a> Reconstruction Laboratory</p>
-      </div>
 
-      <div class="hud-right">
-        <nav class="workspace-switcher" id="workspace-switcher" role="tablist" aria-label="Recon Salon Workspace Modes">
-          <button type="button" class="ws-btn active" role="tab" aria-selected="true" data-workspace-target="PLAY_SALON" title="Play blind AI &amp; cryptographic reconstruction challenges">Play Salon</button>
-          <button type="button" class="ws-btn" role="tab" aria-selected="false" data-workspace-target="V3_FIVE_PLANE" title="Five-plane interactive mathematical laboratory">Lab Bench</button>
-          <button type="button" class="ws-btn" role="tab" aria-selected="false" data-workspace-target="V21_FROZEN_ARCHIVE" title="Frozen V2.1 seven-chamber apparatus archive">V2.1 Archive</button>
-        </nav>
+        <nav class="obs-nav" id="obs-nav" role="tablist" aria-label="Recon Salon Observatory Rooms"></nav>
 
-        <nav class="v3-plane-nav" id="v3-plane-nav" role="tablist" aria-label="Five Recon Salon V3 Scientific Planes" hidden>
-          <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-plane="p1" aria-label="Acquisition" title="Plane I · Lineage-First Acquisition &amp; c-Opt Sniper">
-            <span>I</span><span class="tab-name">Acquisition</span>
-          </button>
-          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-plane="p2" aria-label="Algebra" title="Plane II · K₁ Pell Parity &amp; 4-Valued Mahler">
-            <span>II</span><span class="tab-name">Algebra</span>
-          </button>
-          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-plane="p3" aria-label="Tomography" title="Plane III · Blind M₁–M₄ Poset Tomography">
-            <span>III</span><span class="tab-name">Tomography</span>
-          </button>
-          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-plane="p4" aria-label="Custody" title="Plane IV · Pinch, Stage-5 &amp; U₃,₆ Syndrome Ring">
-            <span>IV</span><span class="tab-name">Custody</span>
-          </button>
-          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-plane="p5" aria-label="ReconIR" title="Plane V · ReconIR C₁–C₅, Ingress MI &amp; P-044">
-            <span>V</span><span class="tab-name">ReconIR</span>
-          </button>
-        </nav>
-
-        <nav class="constellation-nav" id="v21-chamber-nav" role="tablist" aria-label="Seven Laboratory Chambers" hidden>
-          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="gates" aria-label="Gates A–H" title="I · Gates A–H &amp; Dual-Digest Observatory">
-            <span>I</span><span class="tab-name">Gates A–H</span>
-          </button>
-          <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="open-v21" aria-label="Inquiry &amp; Ψ(X)" title="II · Inquiry Floor &amp; Open-Candidate Ψ(X)">
-            <span>II</span><span class="tab-name">Inquiry &amp; Ψ(X)</span>
-          </button>
-          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="finite" aria-label="Finite &amp; S₃" title="III · Finite Worlds &amp; S₃ Schedule–State Lag">
-            <span>III</span><span class="tab-name">Finite &amp; S₃</span>
-          </button>
-          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="hush" aria-label="Hush Δφ" title="IV · Hush Perturbation Δφ_T(x)">
-            <span>IV</span><span class="tab-name">Hush Δφ</span>
-          </button>
-          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="geometry" aria-label="Geometry" title="V · Information Geometry &amp; Aperture SVD">
-            <span>V</span><span class="tab-name">Geometry</span>
-          </button>
-          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="adversarial" aria-label="Philology" title="VI · Philology, Read-Only Loom &amp; Rupture">
-            <span>VI</span><span class="tab-name">Philology</span>
-          </button>
-          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="salon" aria-label="Salon Custody" title="VII · Reciprocal Salon &amp; Cryptographic Verifier">
-            <span>VII</span><span class="tab-name">Salon Custody</span>
-          </button>
-        </nav>
-
-        <div class="whisper-actions" id="whisper-actions">
-          <button type="button" id="btn-workspace-mode" class="whisper-btn whisper-facet" aria-pressed="false" title="Cycle Play Salon, Lab Bench &amp; V2.1 Archive (V)">Play Salon ⇄ Lab Bench</button>
-          <button type="button" id="btn-register-jewel" class="register-jewel" title="Cycle visual register (G)">
-            <span id="register-label">◈ Nocturne</span>
-            <span class="register-pips" aria-hidden="true">
-              <span class="register-pip is-on" data-pip="0"></span>
-              <span class="register-pip" data-pip="1"></span>
-              <span class="register-pip" data-pip="2"></span>
-            </span>
-          </button>
-          <button type="button" id="btn-toggle-ledger" class="whisper-btn whisper-facet" aria-expanded="false" aria-controls="ledger-drawer" title="Open Forensic Ledger &amp; Frozen Controls (L)">Ledger</button>
-          <button type="button" id="btn-open-materials" class="whisper-btn" title="Participant SOP &amp; V2.1 Reference Records (M)">Materials</button>
-          <button type="button" id="btn-open-provenance" class="whisper-btn" title="Frozen Apparatus Provenance &amp; Qualification Ceilings">Provenance</button>
-          <button type="button" id="btn-open-guide" class="whisper-btn" title="Exhibition Guide &amp; Keyboard Shortcuts (?)">?</button>
-          <button type="button" id="btn-toggle-rest" class="whisper-btn whisper-facet" aria-pressed="false" title="Instant motion freeze without penalty (R)">𝄐 Rest</button>
+        <div class="obs-tools">
+          <button type="button" id="btn-toggle-register" class="tool-chip" title="Toggle Plain English vs Formal Mathematics terminology">Register: Plain</button>
+          <button type="button" id="btn-toggle-bridge" class="tool-chip" title="Open Four-Language Concept Bridge (?)">? Bridge</button>
+          <button type="button" id="btn-cycle-theme" class="tool-chip" title="Cycle Observatory visual palette">Theme</button>
+          <button type="button" id="btn-toggle-rest" class="tool-chip" title="Toggle Privacy Shutter (R) — press Esc to exit">𝄐 Rest</button>
+          <button type="button" id="btn-clear-leave" class="tool-chip is-danger" title="Open Scoped Exit, Case Reset &amp; Custody Cleanup Controls">Exit &amp; Reset</button>
         </div>
       </div>
     </header>
 
-    <!-- Floating Live Epistemic Telemetry Plaque (Left) -->
-    <aside class="floating-telemetry" id="floating-telemetry" aria-live="polite">
-      <div class="telemetry-head">
-        <span class="telemetry-kicker" id="telemetry-kicker">OPEN-CANDIDATE MANIFOLD · LIVE ENGINE</span>
-        <button type="button" id="btn-collapse-telemetry" class="telemetry-toggle" aria-expanded="true" title="Collapse or expand telemetry plaque">−</button>
-      </div>
-      <div class="telemetry-body">
-        <h2 class="telemetry-title" id="telemetry-title">Inquiry Floor &amp; Open Ψ(X)</h2>
-        <p class="telemetry-desc" id="telemetry-desc">Drag the stage resonators or orbit 3D space; click any orbiting Ψ(X) coordinate to inspect its exact epistemic derivation.</p>
-        <div class="telemetry-stats" id="telemetry-stats"></div>
-        <div class="telemetry-inspect" id="telemetry-inspect" hidden></div>
-      </div>
-    </aside>
+    <div class="obs-signal-bar" id="obs-signal-bar" aria-live="polite"></div>
 
-    <!-- Unobtrusive Epistemic Ceiling Whisper Seal (Right) -->
-    <button type="button" class="ceiling-seal" id="ceiling-seal" title="Inspect frozen qualification boundaries">
-      <strong>DEMONSTRATION ≠ QUALIFICATION</strong><br>
-      FRONTIER: HELD · APERTURE: HELD<br>
-      WESTERN HORIZON: AT REST · <code>9d88e3c4</code>
-    </button>
+    <main class="obs-main" id="obs-main-stage" role="main"></main>
 
-    <!-- Operahouse Front Stage: Playable Blind Challenge Arena -->
-    <section class="play-arena" id="play-arena" aria-label="Playable Recon Salon Challenge Arena"></section>
-
-    <!-- Interactive V3 Five-Plane Workbench Deck -->
-    <section class="v3-workbench" id="v3-workbench" aria-label="Recon Salon V3 Five-Plane Scientific Workbench" hidden></section>
-
-    <!-- Contextual Bottom-Center Spatial Command Dock (V2.1 Frozen Archive) -->
-    <div class="center-dock" id="center-dock" role="toolbar" aria-label="Chamber spatial controls" hidden></div>
-
-    <!-- Collapsible Chamfered Forensic Ledger Drawer (Houses all 7 frozen lab-ui.js chambers & exact DOM IDs) -->
-    <aside class="ledger-drawer" id="ledger-drawer" hidden aria-label="Forensic Ledger and Frozen Apparatus Controls">
-      <div class="ledger-head">
-        <div class="ledger-head-title">
-          <span>FROZEN SCIENTIFIC ENGINE · 9d88e3c4 · ZERO MUTATION</span>
-          <strong id="ledger-chamber-heading">Chamber II · Open-Candidate Ψ(X) &amp; V2.1 Campaign</strong>
-        </div>
-        <button type="button" id="btn-close-ledger" class="facet-btn">Close Ledger ✕</button>
-      </div>
-
-      <div class="ledger-body">
-        <div class="notice notice-warn">
-          <strong>Boundary Notice:</strong> Interactive browser runs below execute the real frozen ESM engine (<code>app/engine/reconstruction-lab/*</code>) locally. Demonstrations and synthetic suites are <strong>not</strong> independent post-freeze external blind qualification. Hosted Frontier remains <code>HELD</code>; Western Horizon remains <code>AT REST (GOLDEN EGG UNEARNED)</code>; canonical Aperture <code>classification_replay_stability</code> remains <code>HELD_NOT_YET_WITNESSED</code>.
-        </div>
-
-        <!-- Chamber I: Gates A-H -->
-        <section id="tab-gates" class="tab-panel" hidden>
-          <h2>Chamber I · Controlled Qualification Gates A–H &amp; Dual-Digest Restitution</h2>
-          <p class="muted">Executes the live frozen qualification battery separating wall-clock-invariant <code>canonical_scientific_sha256</code> from temporal <code>execution_receipt_sha256</code>.</p>
-          <div class="controls">
-            <button type="button" id="btn-run-gates" class="btn-primary">Run Live Gates A–H Qualification</button>
-          </div>
-          <div id="gates-status-banner" class="notice">Ready — click above or in the Spatial Dock to execute Gates A–H live.</div>
-          <div id="gates-grid" class="gates-grid"></div>
-          <div id="counterexamples-box" class="hidden">
-            <h3>Documented Counterexamples</h3>
-            <ul id="counterexamples-list" class="evidence-list"></ul>
-          </div>
-        </section>
-
-        <!-- Chamber II: Open-Candidate Psi(X), V2.1 Campaign & Inquiry Reserve -->
-        <section id="tab-open-v21" class="tab-panel active">
-          <h2>Chamber II · Open-Candidate Ψ(X), Inquiry Reserve &amp; V2.1 Campaign</h2>
-          <p class="muted">Zero candidate-pool access: derives concealed properties strictly from admitted observation Z and authorized domain laws B, granting <code>0</code> inferential credit to directly observed echoes while preserving honest set-valued ambiguity and abstention.</p>
-          <div class="controls">
-            <select id="open-exp-select" aria-label="Select Open-Candidate Experiment"></select>
-            <button type="button" id="btn-run-open-exp" class="btn-primary">Run Open-Candidate Ψ(X)</button>
-            <button type="button" id="btn-run-v21-campaign" class="btn-secondary">Run Full V2.1 Campaign (270 Custody Sessions)</button>
-          </div>
-          <div id="open-v21-output"></div>
-          <div id="inquiry-reserve-ledger-output"></div>
-        </section>
-
-        <!-- Chamber III: Finite Worlds & S3 Schedule-State Lag -->
-        <section id="tab-finite" class="tab-panel" hidden>
-          <h2>Chamber III · 10 Finite Worlds &amp; Exact S₃ Schedule–State Lag</h2>
-          <p class="muted">Verifies exact discrete Shannon entropy H, mutual information I, Data Processing Inequality, FADT quotient fibers, and the strict asymmetry <code>τ_schedule = 2 &lt; τ_state = 3</code> across all 6 S₃ schedules.</p>
-          <div class="controls">
-            <button type="button" id="btn-run-finite" class="btn-primary">Run 10 Finite Worlds &amp; S₃ Atlas</button>
-          </div>
-          <div id="finite-output"></div>
-        </section>
-
-        <!-- Chamber IV: Hush Perturbation Bench -->
-        <section id="tab-hush" class="tab-panel" hidden>
-          <h2>Chamber IV · Hush Perturbation Δφ_T(x) &amp; Repaired Source Residue</h2>
-          <p class="muted">Measures signed 24-coordinate displacement Δφ_T(x), independent 4-axis transformation utility, repaired source-residue risk, and canonical Hush bit-identical non-interference.</p>
-          <label for="hush-source-input">Source Surface x</label>
-          <textarea id="hush-source-input" rows="3">2026-04-12 — CASE-4401 verified; Valve 4B caused Surge 9A after pump pressure dropped 14%. Do not reset the gauge before noon shift (Docket 44B).</textarea>
-          <label for="hush-operator-select">Perturbation Operator (V2.1 Graded Ladder G0–G6 / Calibration / Held-Out)</label>
-          <div class="controls">
-            <select id="hush-operator-select" aria-label="Select Perturbation Operator"></select>
-            <button type="button" id="btn-run-hush" class="btn-primary">Measure Δφ_T(x) &amp; Utility</button>
-            <button type="button" id="btn-run-sight" class="btn-secondary">Run Sight-Setting Audit</button>
-          </div>
-          <div id="hush-output"></div>
-        </section>
-
-        <!-- Chamber V: Information Geometry & Aperture SVD -->
-        <section id="tab-geometry" class="tab-panel" hidden>
-          <h2>Chamber V · Anisotropic Information Geometry &amp; Aperture v3.3-alpha SVD</h2>
-          <p class="muted">Demonstrates anisotropic variance concealment (97.87% aggregate retained while Protected Coordinate #3 collapses to 0.00%), Gaussian rate-distortion water-filling, and invertible contraction ≠ genuinely lossy projection. Canonical <code>APERTURE / classification_replay_stability</code> remains <code>HELD_NOT_YET_WITNESSED</code>.</p>
-          <div class="controls">
-            <button type="button" id="btn-run-geometry" class="btn-primary">Run Anisotropic SVD &amp; Contraction Experiments</button>
-          </div>
-          <div id="geometry-output"></div>
-        </section>
-
-        <!-- Chamber VI: Philology, Read-Only Loom & Rupture -->
-        <section id="tab-adversarial" class="tab-panel" hidden>
-          <h2>Chamber VI · Relational Philology, Read-Only Loom &amp; 8-Class Rupture</h2>
-          <p class="muted">Decouples wording-changed/relation-preserved witnesses from surface-similar/relation-flipped traps, audits Holonomy Loom finite channels strictly read-only, and runs 10 adversarial epistemology traps plus 8-class rupture discrimination.</p>
-          <div class="controls">
-            <button type="button" id="btn-run-adversarial" class="btn-primary">Run Philology, Loom &amp; Rupture Battery</button>
-          </div>
-          <div id="adversarial-output"></div>
-        </section>
-
-        <!-- Chamber VII: Reciprocal Salon & External Packet Verifier -->
-        <section id="tab-salon" class="tab-panel" hidden>
-          <h2>Chamber VII · Reciprocal Salon Custody &amp; External Packet Verifier</h2>
-          <p class="muted">Executes the full 7-state WebCrypto ECDSA P-256 lifecycle (<code>DEMO_SYNTHETIC_WALKTHROUGH</code> — zero blind qualification credit) and provides an independent fail-closed verifier for external collaborator packets.</p>
-          <div class="controls">
-            <button type="button" id="btn-run-salon" class="btn-primary">Run Synthetic 7-State Salon Demo (DEMO ONLY)</button>
-          </div>
-          <div id="salon-output"></div>
-
-          <div class="verifier-panel">
-            <h3>Fail-Closed External Salon Packet Verifier</h3>
-            <div class="controls">
-              <input type="file" id="salon-file-input" accept=".json,application/json" aria-label="Upload Salon Packet JSON">
-              <button type="button" id="btn-load-valid-salon" class="btn-secondary">Load Signed Valid Demo</button>
-              <button type="button" id="btn-load-forged-salon" class="btn-secondary">Load Forged Hostile Packet</button>
-            </div>
-            <label for="salon-packet-input">Salon Packet JSON</label>
-            <textarea id="salon-packet-input" rows="5" placeholder="Paste or upload an exported Salon Packet JSON..."></textarea>
-            <div class="verifier-grid">
-              <div>
-                <label for="salon-gt-salt">Ground-Truth Opening Salt (Hex, optional)</label>
-                <input type="text" id="salon-gt-salt" placeholder="64-hex salt...">
-              </div>
-              <div>
-                <label for="salon-params-salt">Parameters Opening Salt (Hex, optional)</label>
-                <input type="text" id="salon-params-salt" placeholder="64-hex salt...">
-              </div>
-            </div>
-            <label for="salon-trusted-keys">Trusted Collaborator Public Keys JWK Map (JSON, optional)</label>
-            <textarea id="salon-trusted-keys" rows="3" placeholder='{"Setter_Handle": {...}, "Challenger_Handle": {...}}'></textarea>
-            <div class="controls">
-              <label class="checkbox-row">
-                <input type="checkbox" id="salon-require-archived" checked>
-                Require ARCHIVED terminal state
-              </label>
-              <button type="button" id="btn-verify-salon-packet" class="btn-primary">Verify Packet Fail-Closed</button>
-            </div>
-            <div id="salon-verify-output"></div>
-          </div>
-        </section>
-      </div>
-    </aside>
-
-    <!-- Modal 1: Participant Materials & V2.1 Reference Kit -->
-    <dialog class="salon-modal-backdrop" id="materials-modal" aria-labelledby="materials-title">
-      <div class="salon-sheet">
-        <div class="sheet-head">
-          <h2 id="materials-title">Participant Materials &amp; V2.1 Reference Kit</h2>
-          <button type="button" class="facet-btn" autofocus data-close-modal="materials-modal">Close ✕</button>
-        </div>
-        <div class="sheet-body">
-          <p>Committed V2.1 historical archive records verbatim from frozen commit <code>9d88e3c4d98d3f3df3d718bf9c3325c5ebc4e0b0</code>.</p>
-          <div class="materials-grid" id="materials-grid">
-            <button type="button" class="material-card is-selected" data-material="SALON_PARTICIPANT_SOP_V2_1.md">
-              <div class="material-card-top"><strong>Participant SOP</strong><span class="pill pill-pass">SOP</span></div>
-              <span class="muted">Cross-party L3 offline custody procedure from frozen V2.1 commit 9d88e3c4.</span>
-            </button>
-            <button type="button" class="material-card" data-material="EVIDENCE_CAPSULE_V2_1.md">
-              <div class="material-card-top"><strong>Evidence Capsule</strong><span class="pill pill-warn">ARCHIVE §12</span></div>
-              <span class="muted">Bounded empirical claims, preserved failures &amp; frozen V2.1 §12 reserve answers.</span>
-            </button>
-            <button type="button" class="material-card" data-material="ADR_REGISTER_V2_1.md">
-              <div class="material-card-top"><strong>ADR Register</strong><span class="pill pill-neutral">ADR</span></div>
-              <span class="muted">Architectural decisions locking Aperture holds and open-candidate boundaries.</span>
-            </button>
-            <button type="button" class="material-card" data-material="RECONCILED_DEFECT_REGISTER_V2_1.json">
-              <div class="material-card-top"><strong>Defect Register</strong><span class="pill pill-neutral">JSON</span></div>
-              <span class="muted">Reconciled DEF-01 through DEF-14 remediation ledger.</span>
-            </button>
-          </div>
-          <div class="material-actions">
-            <strong id="material-active-name">SALON_PARTICIPANT_SOP_V2_1.md</strong>
-            <a id="material-download-link" href="./materials/SALON_PARTICIPANT_SOP_V2_1.md" download>Download verbatim copy ↓</a>
-          </div>
-          <pre class="material-viewer" id="material-viewer">Select a document above to inspect verbatim frozen material.</pre>
-        </div>
-      </div>
-    </dialog>
-
-    <!-- Modal 2: Provenance & Qualification Ceilings -->
-    <dialog class="salon-modal-backdrop" id="provenance-modal" aria-labelledby="provenance-title">
-      <div class="salon-sheet">
-        <div class="sheet-head">
-          <h2 id="provenance-title">Frozen Apparatus Provenance &amp; Claim Ceilings</h2>
-          <button type="button" class="facet-btn" autofocus data-close-modal="provenance-modal">Close ✕</button>
-        </div>
-        <div class="sheet-body" id="provenance-body">
-          <p>Loading <code>preview-provenance.json</code>...</p>
-        </div>
-      </div>
-    </dialog>
-
-    <!-- Modal 3: Spatial Exhibition Guide -->
-    <dialog class="salon-modal-backdrop" id="guide-modal" aria-labelledby="guide-title">
-      <div class="salon-sheet">
-        <div class="sheet-head">
-          <h2 id="guide-title">Recon Salon — Spatial Instrument Guide</h2>
-          <button type="button" class="facet-btn" autofocus data-close-modal="guide-modal">Close ✕</button>
-        </div>
-        <div class="sheet-body">
-          <h3>How to Play</h3>
-          <p><strong>The Midnight Line.</strong> Read two reports and build a ticket. A count of 2/3 means two details match the lost ticket. Change a single detail and check again to see whether the count moves. In One lie, exactly one opening count is false. Your own checks are always accurate.</p>
-          <p>Try a hint or take as many turns as you like. Back to Play Salon keeps the puzzle in this tab. Only fictional ticket data is saved for reload when session storage is available.</p>
-          <p>Try the three fictional practice rounds for a turn as a challenger. To play with others, trade codes privately and agree when to reveal.</p>
-          <ol>
-            <li><strong>Set a Challenge.</strong> Write a secret and a masked clue. The outside-AI masking prompt includes the full original. Use local masking or write the clue yourself to keep it here. Share the Challenge Code after checking the clue and title for giveaways. Keep the readable Host Unlock Key private until everyone submits.</li>
-            <li><strong>Crack a Challenge.</strong> Verify the code, then work from the clue. Give your reasoning and name what remains uncertain. Send the Guess Receipt privately to the host. Anyone with the receipt can read the guess and notes.</li>
-            <li><strong>Reveal &amp; Scoreboard.</strong> The host opens the committed original and compares the guesses. Automated word matches are provisional. Review meaning and contradictions against the original, then check what the clue warranted.</li>
-          </ol>
-
-          <h3>Lab Bench &amp; V2.1 Archive</h3>
-          <p>Open <strong>Lab Bench</strong> for the five interactive instruments or <strong>V2.1 Archive</strong> for the frozen seven-chamber laboratory (<code>9d88e3c4</code>). <a href="/wild-field/">Browse Wild Field</a>.</p>
-
-          <h3>Keyboard &amp; Rest Semantics</h3>
-          <ul>
-            <li><span class="kbd">V</span> Cycle workspace modes (<em>Play Salon</em> · <em>Lab Bench</em> · <em>V2.1 Archive</em>)</li>
-            <li><span class="kbd">1</span>–<span class="kbd">7</span> Switch active steps (1–3), V3 planes (1–5), or V2.1 chambers (1–7)</li>
-            <li><span class="kbd">R</span> Toggle <strong>𝄐 Rest</strong> — instant zero-motion pause without penalty</li>
-            <li><span class="kbd">G</span> Cycle visual themes (<em>Nocturne</em> · <em>Velvet Stage</em> · <em>Archival Parchment</em>)</li>
-            <li><span class="kbd">L</span> Toggle the collapsible <strong>Forensic Ledger</strong> &amp; fail-closed packet verifier</li>
-            <li><span class="kbd">M</span> Open <strong>Historical V2.1 Archive Materials</strong></li>
-            <li><span class="kbd">Esc</span> Close active drawer or dialog</li>
-          </ul>
-
-          <h3>Preserved Scientific Boundaries</h3>
-          <p>Practice fixtures and solo demonstrations are <strong>exploratory presentation witnesses only</strong> — never independent external blind qualification. Hosted frontier experiments remain <code>HELD</code>, Western Horizon remains at rest (<code>GOLDEN EGG UNEARNED</code>), canonical Aperture <code>classification_replay_stability</code> remains <code>HELD_NOT_YET_WITNESSED</code>, and human closure remains reserved.</p>
-        </div>
-      </div>
-    </dialog>
+    <footer class="obs-footer">
+      <div>Recon Salon · Exploratory Presentation &amp; Research Observatory (Frozen Source <code>9d88e3c4</code> Intact)</div>
+      <div>Boundaries: <code>classification_replay_stability = HELD_NOT_YET_WITNESSED</code> · <code>empirical_replication_count = 0</code> · <code>release_authority = false</code></div>
+    </footer>
   </div>
 
-  <!-- Frozen scientific UI & engine first, then Recon Salon spatial exhibition controller -->
+  <!-- Four-Language ? Bridge Drawer -->
+  <aside class="bridge-drawer" id="bridge-drawer" hidden aria-label="Four-Language Concept Bridge"></aside>
+
+  <!-- Pre-Egress OPSEC Firewall Modal -->
+  <div class="opsec-modal" id="opsec-modal" hidden></div>
+
+  <!-- Scoped Exit, Reset & Custody Modal -->
+  <div class="opsec-modal" id="exit-modal" hidden></div>
+
+  <!-- Instant Privacy Shutter / Rest Veil -->
+  <div class="rest-shutter" id="rest-shutter" hidden>
+    <div class="rest-shutter-card">
+      <h2 style="margin-top:0;">𝄐 Privacy Shutter Active — Visual Field Paused</h2>
+      <p class="muted">Motion is stopped and open specimen views are veiled cleanly without clearing loaded case memory or touching other TD613 apps. Press <kbd>R</kbd>, <kbd>Esc</kbd>, or choose an action below.</p>
+      <div class="btn-row" style="justify-content:center;">
+        <button type="button" class="btn-primary" id="btn-resume-rest">Resume Observatory</button>
+        <button type="button" class="btn-secondary" id="btn-pause-field-only">Pause Visual Field Only (Unveil)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Frozen V2.1 7-Chamber Host (Controlled directly by frozen ../reconstruction-lab/lab-ui.js) -->
+  <div id="v21-hidden-dock" hidden aria-hidden="true">
+    <div id="v21-frozen-host" class="v21-archive-frame card" hidden>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <strong>Frozen Scientific Apparatus · Commit <code>9d88e3c4</code> (Zero Mutation)</strong>
+        <span class="badge badge-warn">V2.1 Archive Mode</span>
+      </div>
+      <div class="btn-row" role="tablist" aria-label="Seven Frozen V2.1 Chambers" style="margin-bottom:12px;">
+        <button type="button" class="btn-chip tab" role="tab" aria-selected="false" data-tab="gates">I · Gates A–H</button>
+        <button type="button" class="btn-chip tab active" role="tab" aria-selected="true" data-tab="open-v21">II · Open-Candidate Ψ(X)</button>
+        <button type="button" class="btn-chip tab" role="tab" aria-selected="false" data-tab="finite">III · Finite &amp; S₃</button>
+        <button type="button" class="btn-chip tab" role="tab" aria-selected="false" data-tab="hush">IV · Hush Perturbation</button>
+        <button type="button" class="btn-chip tab" role="tab" aria-selected="false" data-tab="geometry">V · Geometry &amp; SVD</button>
+        <button type="button" class="btn-chip tab" role="tab" aria-selected="false" data-tab="adversarial">VI · Philology &amp; Rupture</button>
+        <button type="button" class="btn-chip tab" role="tab" aria-selected="false" data-tab="salon">VII · Salon Custody</button>
+      </div>
+
+      <section id="tab-gates" class="panel" hidden>
+        <h3>Chamber I · Controlled Qualification Gates A–H</h3>
+        <div class="btn-row"><button type="button" id="btn-run-gates" class="btn-primary">Run Live Gates A–H Qualification</button></div>
+        <div id="gates-status-banner" class="muted" style="margin-top:8px;">Ready.</div>
+        <div id="gates-grid"></div>
+        <div id="counterexamples-box" hidden><h4>Documented Counterexamples</h4><ul id="counterexamples-list"></ul></div>
+      </section>
+
+      <section id="tab-open-v21" class="panel active">
+        <h3>Chamber II · Open-Candidate Ψ(X) &amp; V2.1 Campaign</h3>
+        <div class="btn-row">
+          <select id="open-exp-select" aria-label="Select Open-Candidate Experiment"></select>
+          <button type="button" id="btn-run-open-exp" class="btn-primary">Run Open-Candidate Ψ(X)</button>
+          <button type="button" id="btn-run-v21-campaign" class="btn-secondary">Run Full V2.1 Campaign</button>
+        </div>
+        <div id="open-v21-output"></div>
+        <div id="inquiry-reserve-ledger-output"></div>
+      </section>
+
+      <section id="tab-finite" class="panel" hidden>
+        <h3>Chamber III · 10 Finite Worlds &amp; Exact S₃ Lag</h3>
+        <div class="btn-row"><button type="button" id="btn-run-finite" class="btn-primary">Run 10 Finite Worlds &amp; S₃ Atlas</button></div>
+        <div id="finite-output"></div>
+      </section>
+
+      <section id="tab-hush" class="panel" hidden>
+        <h3>Chamber IV · Hush Perturbation Benchmark</h3>
+        <label class="field-label" for="hush-source-input">Source Surface</label>
+        <textarea id="hush-source-input" rows="3">2026-04-12 — CASE-4401 verified; Valve 4B caused Surge 9A after pump pressure dropped 14%. Do not reset the gauge before noon shift (Docket 44B).</textarea>
+        <div class="btn-row">
+          <select id="hush-operator-select" aria-label="Select Perturbation Operator"></select>
+          <button type="button" id="btn-run-hush" class="btn-primary">Measure Perturbation &amp; Utility</button>
+          <button type="button" id="btn-run-sight" class="btn-secondary">Run Sight-Setting Audit</button>
+        </div>
+        <div id="hush-output"></div>
+      </section>
+
+      <section id="tab-geometry" class="panel" hidden>
+        <h3>Chamber V · Information Geometry &amp; Aperture SVD</h3>
+        <div class="btn-row"><button type="button" id="btn-run-geometry" class="btn-primary">Run Geometry &amp; Contraction Experiments</button></div>
+        <div id="geometry-output"></div>
+      </section>
+
+      <section id="tab-adversarial" class="panel" hidden>
+        <h3>Chamber VI · Relational Philology, Loom &amp; Rupture</h3>
+        <div class="btn-row"><button type="button" id="btn-run-adversarial" class="btn-primary">Run Philology, Loom &amp; Rupture Battery</button></div>
+        <div id="adversarial-output"></div>
+      </section>
+
+      <section id="tab-salon" class="panel" hidden>
+        <h3>Chamber VII · Reciprocal Salon Custody &amp; External Verifier</h3>
+        <div class="btn-row"><button type="button" id="btn-run-salon" class="btn-primary">Run Synthetic 7-State Salon Demo (DEMO ONLY)</button></div>
+        <div id="salon-output"></div>
+        <div style="margin-top:12px;">
+          <h4>Fail-Closed External Salon Packet Verifier</h4>
+          <div class="btn-row">
+            <input type="file" id="salon-file-input" accept=".json,application/json" aria-label="Upload Salon Packet JSON">
+            <button type="button" id="btn-load-valid-salon" class="btn-secondary">Load Signed Valid Demo</button>
+            <button type="button" id="btn-load-forged-salon" class="btn-secondary">Load Forged Hostile Packet</button>
+          </div>
+          <label class="field-label" for="salon-packet-input">Salon Packet JSON</label>
+          <textarea id="salon-packet-input" class="mono" rows="4" placeholder="Paste Salon Packet JSON..."></textarea>
+          <div class="grid-2">
+            <div><label class="field-label" for="salon-gt-salt">Ground-Truth Salt (Hex)</label><input type="text" id="salon-gt-salt"></div>
+            <div><label class="field-label" for="salon-params-salt">Parameters Salt (Hex)</label><input type="text" id="salon-params-salt"></div>
+          </div>
+          <label class="field-label" for="salon-trusted-keys">Trusted Collaborator JWK Map (JSON)</label>
+          <textarea id="salon-trusted-keys" class="mono" rows="2"></textarea>
+          <div class="btn-row">
+            <label><input type="checkbox" id="salon-require-archived" checked> Require ARCHIVED terminal state</label>
+            <button type="button" id="btn-verify-salon-packet" class="btn-primary">Verify Packet Fail-Closed</button>
+          </div>
+          <div id="salon-verify-output"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Frozen V2.1 Lab UI controller first, then Observatory Unified App -->
   <script type="module" src="../reconstruction-lab/lab-ui.js"></script>
-  <script type="module" src="./recon-salon-presentation.js"></script>
+  <script type="module" src="./observatory-app.js"></script>
 </body>
 </html>

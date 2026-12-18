@@ -76,7 +76,7 @@ export function expedition(api){
    ${more('External Answer Schema (0-based indices)',{set:[],method:'Human or own solver',confidence:50,reason:'State remaining ambiguity.'})}`:''}
    <details><summary>Inspect World State Table &amp; Sensor Definitions</summary>${table(['#',...c.axes,'Path','Weight'],c.worlds.map((w,i)=>[i+1,...w.state,w.path.join(' → '),w.weight]))}${dump(c.probes)}</details>
    <p>${h(law)}.</p></section>
-   ${events.length?`<label>Time-travel turn ${at} of ${events.length}<input type="range" id="past" min="0" max="${events.length}" value="${at}"></label>${table(['Turn','Probe ID','Reading','Source','Credits Left'],s.frames.map(f=>[f.time,f.id,f.reading,f.source,f.left]))}`:''}
+   ${events.length?`<label>Time-travel turn ${at} of ${events.length}<input type="range" id="past" min="0" max="${events.length}" value="${at}"></label>${table(['Turn','Sensor','Reading','Source','Credits Left'],s.frames.map(f=>[f.time,c.probes.find(p=>p.id===f.id)?.title||f.id,f.reading,f.source,f.left]))}`:''}
    </div>`
    const focusPick=i=>{if(live){picks=picks.includes(i)?picks.filter(x=>x!==i):picks.concat(i);draw('[data-pick="'+i+'"]')}}
    if($('#signal'))$('#signal').getContext('2d').putImageData(new ImageData(plate(last.value),320,144),0,0)
@@ -146,8 +146,8 @@ export function expedition(api){
        ?`ORDER TRAP DETECTED: "${redAudit.orderTrap.solvableOrder}" gives worst=${redAudit.orderTrap.solvableWorst} while "${redAudit.orderTrap.unsolvableOrder}" gives worst=${redAudit.orderTrap.collidedWorst} on shared support [${redAudit.orderTrap.sharedSupport.join(', ')}] with ${redAudit.orderTrap.sharedBudgetLeft} cr left.`
        :`No order trap found in ${redAudit.orderTrap?.exploredPrefixes??0} explored prefixes (lag probe present).`)
      :'Memoryless scenario (no lag steps).'
-   main.innerHTML=`<small>Spine 2C · Scenario Compiler, Live FADT Hyperdoctrine Repair &amp; Plane 2 Exact Algebra</small><h1>Scenario <em>Builder</em></h1>
-   <p>Formalize any operational hypothesis space (2–32 hypotheses, 1–12 axes, 1–9 probes). Run Minimal Jamming Cuts, Byzantine Margin, FADT Order-Trap &amp; Hitting-Set Coordinate Repair, Plane 2 Exact Algebra, or stage Chamber VII straight into 2P Exchange.</p>
+   main.innerHTML=`<small>Recon Salon / Tomography &amp; Geometry · 2C</small><h1>Scenario <em>Builder</em></h1>
+   <p>Design a small test world (2–32 hypotheses) to stress-test investigative logic: see which sensors can be jammed, how many lying sources break a conclusion, whether measurement order creates a trap (FADT), or run Plane 2 exact arithmetic checks.</p>
    <div class="row">
      <button id="chamber7" class="primary">Compile Chamber VII Prior-B &amp; Σ̂ X-Ray</button>
      <button id="loadOrderTrap">10-World FADT Order Trap</button>
@@ -161,15 +161,16 @@ export function expedition(api){
    <div class="row between"><strong>Red-Team Structural Audit</strong><label class="row">Corrupted roots <select id="auditFaults">${options([[0,'0'],[1,'1'],[2,'2'],[3,'3']],auditFaults)}</select></label></div>
    <p><b>Minimal Jamming Cuts:</b> ${redAudit.cuts.length?redAudit.cuts.map(c=>c.join(' + ')).join(' &nbsp;|&nbsp; '):'Already ambiguous'}</p>
    <p><b>Minimal Sufficient Bases:</b> ${redAudit.bases.length?redAudit.bases.slice(0,6).map(b=>'['+b.join(', ')+']').join(' · '):'None (alias exists)'}</p>
-   <p><b>Byzantine Fault Margin (${auditFaults} roots):</b> ${redAudit.byzantineMargin} ${redAudit.byzantineCollision?`— COLLISION between ${redAudit.byzantineCollision.names.join(' and ')}`:'— Survives '+auditFaults+' faulty roots'}</p>
+   <p><b>Byzantine Fault Margin (${auditFaults} roots):</b> ${redAudit.byzantineMargin==null?'None (0-fault ceiling or tie)':redAudit.byzantineMargin} ${redAudit.byzantineCollision?`— COLLISION between ${redAudit.byzantineCollision.names.join(' and ')}`:'— Survives '+auditFaults+' faulty roots'}</p>
    <p><b>FADT Acquisition-Order Sensitivity:</b> ${h(fadtText)}</p></div>
 
    <div class="audit-card ${fadtLive.collidingBuckets?'is-warn':''}">
-   <div class="row between"><strong>Live FADT Occupied-Fiber Hyperdoctrine &amp; Quantale Change-of-Base</strong>
+   <div class="row between"><strong>Variable-Erasure &amp; Repair Audit <button type="button" class="bridge-chip" data-bridge="fadt_quantales">? Bridge</button></strong>
    <div class="row">
      <label class="row">Erase <select id="erasedAxis">${options(draft.axes.map((a,i)=>[i,a]),erasedAxis)}</select></label>
      <label class="row">Quantale <select id="quantaleMode">${options([['BOOLEAN','Boolean FADT'],['COUNTING','Counting Pinch Multiplicity'],['TROPICAL','Tropical Min-Cost Crease']],quantaleMode)}</select></label>
    </div></div>
+   <p style="font-size:13px">Erase one variable above to see whether the rule still holds cleanly or creates an ambiguous collision—and which single coordinate restores exactness.</p>
    <p><b>${h(fadtLive.quantale.label)}:</b> ${h(fadtLive.quantale.readout)}</p>
    <p><b>Reconnaissance Hull U_y (∃q):</b> <code>[${(fadtLive.worstBucket?.reconnaissanceHullU||[]).join(', ')}]</code> · <b>Sound Interior I_y (∀q):</b> <code>[${(fadtLive.worstBucket?.soundInteriorI||[]).join(', ')||'∅'}]</code> · <b>Irreducible Floor |Γ_y|:</b> <b>${fadtLive.worstBucket?.irreducibleFloorGamma??0}</b></p>
    <p><b>Consequence-Weighted Harm H(μ_y, w⁺=${harmWPlus}, w⁻=${harmWMinus}):</b> worst fiber = <b>${fadtLive.consequenceHarm.worstFiberHarm}</b> · mean = <b>${fadtLive.consequenceHarm.meanHarm}</b> · <b>Non-Submodular Repair:</b> <code>${h(fadtLive.recovery.status)}</code> ${fadtLive.recovery.best_extension?`→ Restore <code>[${fadtLive.recovery.best_extension.join(', ')}]</code>`:''}</p></div>
@@ -190,10 +191,11 @@ export function expedition(api){
    <label>Verify Public Challenge File<input id="checkDesign" type="file"></label><div id="inspected"></div></section></div>
 
    <div class="lined">
-   <small>Plane 2 · Exact BigInt Algebra Bench (K₁ Repair-2A vs T₂ 2B · 4-Valued Mahler · E6 × e₆ Möbius)</small>
+   <small>Exact Arithmetic &amp; Stability Guards · Plane 2 (K₁ Repair-2A vs T₂ 2B · Mahler · E6 × e₆ Möbius)</small>
    <div class="spread" style="margin-top:8px">
      <section class="audit-card" style="margin:0">
-       <h3>K₁ Rational Repair (2A) vs. Exact Minkowski T₂ (2B)</h3>
+       <h3>K₁ Rational Repair (2A) vs. Exact Minkowski T₂ (2B) <button type="button" class="bridge-chip" data-bridge="fadt_quantales">? Bridge</button></h3>
+       <p style="font-size:13px">Compare exact integer-ratio distance metrics against canonical Minkowski geometry without floating-point rounding drift.</p>
        <div class="row">
          <label>Metric<select id="p2Metric">${options([
            ['PELL_LOWER_17_38','Pell Lower 17/38 (2A · dist 1.00035)'],
@@ -209,6 +211,7 @@ export function expedition(api){
      </section>
      <section class="audit-card" style="margin:0">
        <h3>4-Valued BigInt Mahler Guard &amp; E6 × e₆ Path-Join Möbius</h3>
+       <p style="font-size:13px">Select a polynomial witness to verify whether recurrence dynamics stay above the golden-ratio stability floor (φ) and inspect higher-order path joins.</p>
        <label>Polynomial Witness<select id="p2Mahler">${options(Object.entries(MAHLER_PRESETS).map(([k,v])=>[k,v.label]),p2Mahler)}</select></label>
        ${p2?`<p><span class="risk-pill ${p2.mahler.verdict==='CERTIFIED_BELOW_PHI_VIOLATION'?'high':p2.mahler.verdict==='UNRESOLVED_WITHIN_BUDGET'?'':'low'}">${h(p2.mahler.verdict)}</span> · Method: <code>${h(p2.mahler.method)}</code></p>
        <p><b>Smyth / Dobrowolski Split:</b> <code>${h(p2.reciprocitySplit.regime)}</code> (${h(p2.reciprocitySplit.floorConstant)}) · <b>Root-Free Landau Bound:</b> L(P) = √${h(p2.reciprocitySplit.landauSumSqExact)} ≈ <b>${p2.reciprocitySplit.landauUpperDisplay}</b></p>
@@ -270,7 +273,7 @@ export function expedition(api){
      ${table(['Axis','Compatible Values','Bits'],b.axes.map(a=>[a.name,a.values.join(', '),a.uncertainty.toFixed(3)]))}
      ${shot.axes.join('|')==='Source|Cause|Mirror|Operation|Closure|Recognition|Binding'&&shot.worlds.every(w=>w.state[1]<=3&&w.state[4]<=2)?`<p>Clock Audit Grid (Registration = 8h, Closure 0 = Open, 1 = Faithful, 2 = Missing):</p>${table(['Cause','Operation','Π','Closure','Recognition'],unique(s.ids.map(i=>shot.worlds[i].state[1])).map(k=>{const a=shot.worlds[s.ids.find(i=>shot.worlds[i].state[1]===k)].state;return [['Break','Latency','Clock change','Incomplete'][k],a[3],8-a[3],['Open','Faithful','Missing'][a[4]],a[5]===255?'Unknown':a[5]]}))}`:''}
      ${pair.length===2?`<h3>Cheapest Separating Sequence (twins)</h3>${pair.map((v,i)=>`<label>Hypothesis ${i+1}<select id="pair${i}">${options(worlds.filter(([k])=>s.ids.includes(k)),v)}</select></label>`).join('')}<button id="diff">Compute Separating Probes</button><p id="difference"></p>`:''}
-     <div class="audit-card"><p><b>Jamming Cuts at Turn ${s.log.length}:</b> ${redAudit.cuts.length?redAudit.cuts.map(c=>c.join(' + ')).join(' | '):'Already ambiguous'}</p><p><b>1-Fault Byzantine Margin:</b> ${redAudit.byzantineMargin}</p></div></section>
+     <div class="audit-card"><p><b>Jamming Cuts at Turn ${s.log.length}:</b> ${redAudit.cuts.length?redAudit.cuts.map(c=>c.join(' + ')).join(' | '):'Already ambiguous'}</p><p><b>1-Fault Byzantine Margin:</b> ${redAudit.byzantineMargin==null?'None (0-fault ceiling or already narrowed)':redAudit.byzantineMargin}</p></div></section>
      <section><h2>Counterfactual Policy</h2><p>${plan.id?'Optimal next probe: '+h(plan.id):'Terminal state'} · guaranteed worst set ${plan.worst} · worst cost ${plan.cost}.</p>
      <div class="row">${['',...sight].map(t=>`<button data-lens="${t}" aria-pressed="${lens===t}">${t||'All Modules'}</button>`).join('')}</div>
      ${table(['Sensor','Cost','Bit Gain','Partitions'],choices.map(x=>[x.p.title,x.p.cost,x.gain.toFixed(3),x.groups.map(([v,g])=>v+' → '+keys(g)).join(' / ')]))}

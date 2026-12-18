@@ -44,7 +44,46 @@ import {
   extractRawPhilologicalRepresentation,
   compareRelationalRepresentations,
   reconstructRawPhilologyDag,
+  runRelationalChallengeControls,
+  runLoomRelationalChannelAudit,
 } from '../../reconstruction-lab/philology-raw-relational.js'
+import {
+  PHILOLOGICAL_COORDINATES,
+  DEV_PERTURBATION_OPERATORS,
+  DEFAULT_CALIBRATION_CORPUS,
+  extractPhilologicalFeatureVector,
+  measureFinitePerturbationDisplacement,
+  measureSourceResidueSensor,
+  evaluateIndependentTransformationUtility,
+  runPhilologicalSightSetting,
+} from '../../reconstruction-lab/hush-perturbation-bench.js'
+import {
+  runOpenCandidatePropertyReconstructor,
+  evaluateOpenCandidateReconstruction,
+  buildOpenCandidateMatchedExperiments,
+} from '../../reconstruction-lab/open-candidate-reconstructor.js'
+import {
+  runAnisotropicVisibilityExperiment,
+  runContractionVsErasureExperiment,
+} from '../../reconstruction-lab/information-geometry.js'
+import {
+  runAdversarialEpistemologyBattery,
+  runRuptureDiscriminationSuite,
+} from '../../reconstruction-lab/intelligence-and-hypotheses.js'
+import { runFiniteWorldGuardrailBattery } from '../../reconstruction-lab/finite-worlds.js'
+import { runLatifaInquiryReserveSuite } from '../../reconstruction-lab/inquiry-reserve.js'
+import {
+  verifySalonPacketIntegrity,
+  validateSalonPacketStructure,
+  auditSalonBlindEligibility,
+} from '../../reconstruction-lab/salon-packets.js'
+import {
+  sealPlayableChallenge,
+  lockChallengerGuess,
+  revealAndScoreRound,
+} from '../salon-round-engine.js'
+import { runFullQualificationSuite } from '../../reconstruction-lab/qualification-suite.js'
+import { runV21QualificationCampaign } from '../../reconstruction-lab/qualification-suite-v21.js'
 import { chooseHarbor, buildLedgerRow, HARBOR_LIBRARY } from '../../harbor.js'
 import {
   TD613_APERTURE_VERSION,
@@ -58,6 +97,7 @@ import {
   computeFadtFiberBounds,
   evaluateFadtCoordinateRecovery,
   evaluateFadtDiscrepancyIdentity,
+  encodeFadtPartitionKey,
 } from '../../dollhouse-fadt-reparative-assistance.js'
 import { buildSourceResidue, scoreSourceResidue } from '../../hush-source-residue.js'
 import { classifySourceSubstrate, buildAuthorshipProtectionPolicy } from '../../hush-authorship-protection.js'
@@ -81,6 +121,10 @@ import {
 } from '../../hush-phase14-cognitive-authorship-gate.js'
 import { BLIP_SHORTHAND_ONTOLOGY } from '../../vernacular-ontology.js'
 import { buildIngestionFrictionAudit } from '../../ingestion-friction.js'
+import {
+  TARGET_LLM_PROFILES,
+  PROBE_LLM_MODES,
+} from './forensics.js'
 
 export function tenHistoriesPreset() {
   return validate({
@@ -313,14 +357,11 @@ export function auditScenario(caseSpec, events = [], faults = 1, targetAxis = -1
       explored++
       const s = inspect(caseSpec, curLog)
       const opt = strategy(caseSpec, curLog, targetAxis)
-      const bucketKey = [
-        curLog
-          .map((e) => e.id + '=' + e.value)
-          .sort()
-          .join(','),
-        s.ids.join('.'),
+      const bucketKey = JSON.stringify([
+        curLog.map((e) => [e.id, e.value]).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0))),
+        s.ids,
         s.left,
-      ].join('|')
+      ])
       if (!buckets.has(bucketKey)) buckets.set(bucketKey, [])
       const group = buckets.get(bucketKey)
       for (const prev of group) {
@@ -373,24 +414,27 @@ export function editionsToClockLadder(docs) {
     const t0 = d.when[0]
     const t1 = d.when[1]
     const spanLen = Math.max(1, t1 - t0)
-    const isPublic = d.scope === 'WWW'
-    const closure = isPublic ? 0.5 : 0.35
+    const declaredClosure = Number.isFinite(d.closure) ? d.closure : null
+    const declaredVariance = Number.isFinite(d.variance) ? d.variance : null
+    const declaredInfluence = Number.isFinite(d.influence) ? d.influence : null
     return {
       event: [t0, t0],
-      op: [t0, t0],
+      op: Array.isArray(d.op) ? d.op : [t0, d.opEnd !== undefined ? d.opEnd : (declaredClosure !== null ? t0 : null)],
       inst: [t1, t1],
-      faithful: [t1 + 1, null],
-      pds: isPublic ? [t0, t1] : null,
-      ire: isPublic ? [t1 + 2, t1 + 3] : null,
+      faithful: Array.isArray(d.faithful) ? d.faithful : null,
+      pds: Array.isArray(d.pds) ? d.pds : null,
+      ire: Array.isArray(d.ire) ? d.ire : null,
       observation: [t1 + idx * 0.01 + 1, t1 + idx * 0.01 + 1],
-      closure,
-      variance: 0.12,
-      influence: 0.7,
-      window: Math.max(1.2, spanLen + 1),
+      closure: declaredClosure,
+      variance: declaredVariance,
+      influence: declaredInfluence,
+      pi: Array.isArray(d.pi) ? d.pi : null,
+      window: Number.isFinite(d.window) ? d.window : Math.max(1.2, spanLen + 1),
       condition: d.genre || 'document-series',
+      clockDeclared: declaredClosure !== null,
     }
   })
-  // Validate strictly before handing off
+  // Validate strictly before handing off (null closure yields honest rupture=null / CLOSURE_UNDECLARED)
   trajectory(rows)
   return rows
 }
@@ -962,13 +1006,16 @@ export function runDualReceiverBeaconAudit(trajectoryRows = [], { piStar = 6.0, 
   const pPrcsaWithinT = Number((pPrcsaFirst * finiteHorizonResolution).toFixed(4))
   const pUnresolvedWithinT = Number((1 - finiteHorizonResolution).toFixed(4))
 
-  const regime = !hasRupture
-    ? 'NO_RUPTURE_BEACON_ABSENT'
-    : pMorpheusFirst > 0.55 && !hasHighPiZone
-      ? 'MORPHEUS_WINDOW_FAVORABLE'
-      : pPrcsaFirst >= pMorpheusFirst
-        ? 'PRCSA_RECAPTURE_DOMINANT'
-        : 'CONTESTED_DUAL_RECEIVER_RACE'
+  const anyClosureUndeclared = rows.length > 0 && rows.some((r) => r.closure == null || r.rupture === null)
+  const regime = !hasRupture && anyClosureUndeclared
+    ? 'CLOSURE_UNDECLARED'
+    : !hasRupture
+      ? 'NO_RUPTURE_BEACON_ABSENT'
+      : pMorpheusFirst > 0.55 && !hasHighPiZone
+        ? 'MORPHEUS_WINDOW_FAVORABLE'
+        : pPrcsaFirst >= pMorpheusFirst
+          ? 'PRCSA_RECAPTURE_DOMINANT'
+          : 'CONTESTED_DUAL_RECEIVER_RACE'
 
   return {
     regime,
@@ -1212,7 +1259,7 @@ export function auditSutureTensionAndRelational(sourceText = '', candidateText =
   const genUnion = new Set([...genA, ...genB]).size
   const genJ = genUnion ? genInter / genUnion : 0
 
-  const rawJRel = Number(relCmp.relation_jaccard ?? relCmp.relational_overlap ?? 0)
+  const rawJRel = Number(relCmp.exact_directed_relational_jaccard ?? relCmp.relation_jaccard ?? relCmp.proposition_jaccard ?? 0)
   const jRel = Number(Math.max(rawJRel, genJ).toFixed(4))
   const chiPhase14 = scoreCompletionPrior(cand)
   const memoryReturn = scoreMemoryReturn(cand)
@@ -1315,8 +1362,8 @@ export function traceBariumMealLeak(meals = [], leakedText = '') {
     const clauseRep = extractRawPhilologicalRepresentation(meal.injectedClause, { witnessId: meal.recipient + '_CLAUSE' })
     const clauseCmp = compareRelationalRepresentations(clauseRep, leakRep, meal.injectedClause, leak)
     const propHit = Number(clauseCmp.proposition_jaccard ?? 0)
-    const relHit = Number(clauseCmp.relation_jaccard ?? 0)
-    const entHit = Number(clauseCmp.entity_jaccard ?? 0)
+    const relHit = Number(clauseCmp.exact_directed_relational_jaccard ?? clauseCmp.relation_jaccard ?? 0)
+    const entHit = Number(clauseCmp.surface_lexical_jaccard ?? 0)
     const sigOverlap = signatures(meal.injectedClause).filter((s) => leakSigs.has(s)).length
     const score = Number((relHit * 0.45 + propHit * 0.30 + entHit * 0.20 + Math.min(0.25, sigOverlap * 0.03)).toFixed(4))
     return {
@@ -1573,9 +1620,12 @@ export function auditBuilderFadtHyperdoctrine(caseSpec, erasedAxisIndex = 0, { q
       const p0 = activeProbes[0]
       supportActions.push(`${p0.id}_${w.state[p0.slot] ?? 0}`)
     }
-    const bucketKey = keptAxes.length ? keptAxes.map((j) => `${axes[j]}=${w.state[j]}`).join('|') : 'ALL_ERASED'
-    const creaseCost = Number((0.4 + 0.35 * (w.state[safeAxis] || 0) + 0.1 * idx).toFixed(3))
-    return { id: w.name, bucketKey, coordinates: coords, support: supportActions, worldIndex: idx, weight: w.weight || 1, creaseCost }
+    const keptCoordNames = keptAxes.map((j) => axes[j])
+    const bucketKey = keptCoordNames.length ? encodeFadtPartitionKey(keptCoordNames, coords) : 'ALL_ERASED'
+    const axisVal = Number(w.state[safeAxis] ?? 0)
+    const creaseCost = Number((0.4 + 0.35 * (Number.isFinite(axisVal) ? axisVal : 0) + 0.1 * idx).toFixed(3))
+    const rawWeight = w.weight === undefined || w.weight === null ? 1 : Number(w.weight)
+    return { id: w.name, bucketKey, coordinates: coords, support: supportActions, worldIndex: idx, weight: Number.isFinite(rawWeight) ? rawWeight : 1, creaseCost }
   })
 
   const byBucket = new Map()
@@ -1588,8 +1638,16 @@ export function auditBuilderFadtHyperdoctrine(caseSpec, erasedAxisIndex = 0, { q
   const buckets = []
   for (const [key, group] of byBucket.entries()) {
     const bounds = computeFadtFiberBounds(group)
-    const totalW = group.reduce((acc, g) => acc + g.weight, 0) || 1
-    const posMass = group.filter((g) => g.coordinates[axes[safeAxis]] > 0).reduce((acc, g) => acc + g.weight, 0) / totalW
+    const totalW = group.reduce((acc, g) => acc + g.weight, 0)
+    const posWeight = group
+      .filter((g) => {
+        const val = g.coordinates[axes[safeAxis]]
+        if (typeof val === 'number') return val > 0
+        if (typeof val === 'boolean') return val === true
+        return val !== null && val !== undefined && val !== '' && val !== '0' && val !== 'false'
+      })
+      .reduce((acc, g) => acc + g.weight, 0)
+    const posMass = totalW > 0 ? posWeight / totalW : 0
     const harmAcceptAll = Number((wPlus * (1 - posMass)).toFixed(4))
     const harmRejectAll = Number((wMinus * posMass).toFixed(4))
     const bayesWeightedHarm = Number(Math.min(harmAcceptAll, harmRejectAll).toFixed(4))
@@ -1602,9 +1660,18 @@ export function auditBuilderFadtHyperdoctrine(caseSpec, erasedAxisIndex = 0, { q
     }
   }
 
-  const candidateCoords = axes.slice(0, 8)
+  const MAX_RECOVERY_AXES = 8
   const recovery = worstBucket && !worstBucket.bounds.exact_descent_exists
-    ? evaluateFadtCoordinateRecovery(worstBucket.rows, candidateCoords)
+    ? (axes.length > MAX_RECOVERY_AXES
+      ? {
+        status: 'UNSUPPORTED_SEARCH_SIZE',
+        reason: `Axis count (${axes.length}) exceeds bounded exact hitting-set search ceiling (${MAX_RECOVERY_AXES}).`,
+        axisCount: axes.length,
+        maxSupportedAxes: MAX_RECOVERY_AXES,
+        minimal_resolving_sets: [],
+        best_extension: null,
+      }
+      : evaluateFadtCoordinateRecovery(worstBucket.rows, axes))
     : { status: 'ALREADY_EXACT_NO_RECOVERY_NEEDED', minimal_resolving_sets: [], best_extension: null }
 
   const hullSet = worstBucket ? worstBucket.bounds.union_support : []
@@ -1723,3 +1790,303 @@ export function chamberVIICounterpartyXRayPreset() {
     ],
   })
 }
+
+export const SIGHT_COORDINATES = PHILOLOGICAL_COORDINATES
+export const SIGHT_PERTURBATION_OPERATORS = Object.freeze([
+  ...DEV_PERTURBATION_OPERATORS,
+])
+
+export function getOpenCandidateExperiments() {
+  return buildOpenCandidateMatchedExperiments()
+}
+
+export function compute24DSightSimilarity(vecA = [], vecB = [], { coordWeights = null } = {}) {
+  const dim = PHILOLOGICAL_COORDINATES.length
+  const n = Math.min(vecA.length, vecB.length, dim)
+  if (!n) {
+    return { sightCosine: 0, sightL2Dist: 1, sightL2Sim: 0, sightDelta: [] }
+  }
+  let dot = 0, normA = 0, normB = 0, sqDiff = 0, wSum = 0
+  const sightDelta = []
+  for (let i = 0; i < n; i += 1) {
+    const a = Number(vecA[i] || 0)
+    const b = Number(vecB[i] || 0)
+    const w = Array.isArray(coordWeights) && Number.isFinite(coordWeights[i]) ? Number(coordWeights[i]) : 1
+    dot += w * a * b
+    normA += w * a * a
+    normB += w * b * b
+    const d = a - b
+    sqDiff += w * d * d
+    wSum += w
+    sightDelta.push(Number(d.toFixed(4)))
+  }
+  const sightCosine = (normA > 1e-12 && normB > 1e-12)
+    ? Number(Math.max(0, Math.min(1, dot / (Math.sqrt(normA) * Math.sqrt(normB)))).toFixed(4))
+    : 0
+  const sightL2Dist = Number(Math.sqrt(sqDiff / Math.max(wSum, 1e-12)).toFixed(4))
+  const sightL2Sim = Number(Math.max(0, Math.min(1, 1 - 2.2 * sightL2Dist)).toFixed(4))
+  return { sightCosine, sightL2Dist, sightL2Sim, sightDelta }
+}
+
+export function extractGeneralCausalEdges(text = '') {
+  const out = []
+  const seen = new Set()
+  const add = (edge) => {
+    const clean = String(edge || '').replace(/\s+/g, ' ').trim()
+    if (clean && !seen.has(clean)) { seen.add(clean); out.push(clean) }
+  }
+  const sentences = String(text || '').split(/(?<=[.!?;])\s+|\n+/).map((s) => s.trim()).filter(Boolean)
+  const verbRe = /\b([A-Z]?[A-Za-z0-9_-]+(?:\s+[A-Za-z0-9_-]+){0,3})\s+(delayed|caused|triggered|blocked|prevented|suppressed|masked|shifted|enabled|forced|reduced|increased|dropped|exceeded|halted|concealed|preserved|obscured|diverted|stabilized)\s+([A-Za-z0-9_%-]+(?:\s+[A-Za-z0-9_%-]+){0,4})/i
+  const conjRe = /([A-Za-z0-9_%-]+(?:\s+[A-Za-z0-9_%-]+){1,4})\s+\b(because|after|before|unless|whereas|although)\b\s+([A-Za-z0-9_%-]+(?:\s+[A-Za-z0-9_%-]+){1,5})/i
+  for (const s of sentences) {
+    const vm = s.match(verbRe)
+    if (vm) add(`${vm[1].trim()} -[${vm[2].toLowerCase()}]-> ${vm[3].trim()}`)
+    const cm = s.match(conjRe)
+    if (cm) add(`${cm[3].trim()} -[${cm[2].toLowerCase()}]-> ${cm[1].trim()}`)
+  }
+  return out.slice(0, 12)
+}
+
+export async function runFullSightSettingCalibration(docs = []) {
+  const nonCtrl = (docs || []).filter((d) => !d.control && String(d.text || '').trim().length >= 30)
+  const useCustom = nonCtrl.length >= 4
+  const corpus = useCustom
+    ? nonCtrl.slice(0, 8).map((d, i) => ({
+      id: `CASE_${i + 1}`,
+      author: String(d.declaredAuthor || `Unattributed_Specimen_${i + 1}`),
+      genre: d.genre || (i % 2 === 0 ? 'memo' : 'briefing'),
+      text: d.text,
+      protectedLiterals: unique([
+        ...(d.text.match(/\b\d{4}-\d{2}-\d{2}\b/g) || []),
+        ...(d.text.match(/\b(?:CASE|EXHIBIT|DOCKET|VALVE)[-\s]?\d+[A-Z0-9-]*\b/gi) || []),
+      ]),
+    }))
+    : DEFAULT_CALIBRATION_CORPUS
+  const report = await runPhilologicalSightSetting(corpus)
+  return { sourceCorpus: useCustom ? 'ACTIVE_CASE_LOCKER' : 'FROZEN_V21_CALIBRATION_CORPUS', report }
+}
+
+export async function runMatchedOpenCandidateExperiment(expId = null) {
+  const exps = buildOpenCandidateMatchedExperiments()
+  const exp = exps.find((e) => e.id === expId) || exps[0]
+  const receipt = await runOpenCandidatePropertyReconstructor({
+    observationZ: exp.observation_Z,
+    authorizedSideInfoB: exp.authorized_side_info_B,
+    requestedProperties: exp.requested_properties,
+  })
+  const evaluation = evaluateOpenCandidateReconstruction(receipt, exp.ground_truth)
+  return { experiment: exp, receipt, evaluation, allExperiments: exps.map((e) => ({ id: e.id, title: e.title || e.id })) }
+}
+
+export async function runFrozenGeometryAndAchSuite() {
+  const anisotropic = runAnisotropicVisibilityExperiment()
+  const contraction = runContractionVsErasureExperiment()
+  const achBattery = runAdversarialEpistemologyBattery()
+  return { anisotropic, contraction, achBattery }
+}
+
+export async function runFrozenRuptureAndLoomSuite() {
+  const ruptureSuite = runRuptureDiscriminationSuite()
+  const relationalControls = runRelationalChallengeControls()
+  const loomAudit = runLoomRelationalChannelAudit()
+  return { ruptureSuite, relationalControls, loomAudit }
+}
+
+export async function runFrozenV21Audit(kind = 'gates') {
+  if (kind === 'finite') return { kind, report: runFiniteWorldGuardrailBattery() }
+  if (kind === 'latifa') return { kind, report: await runLatifaInquiryReserveSuite() }
+  if (kind === 'v21') return { kind, report: await runV21QualificationCampaign({ seed: 6132026 }) }
+  return { kind: 'gates', report: await runFullQualificationSuite({ seed: 6132026 }) }
+}
+
+export async function verifyExternalSalonPacket(packetObj, {
+  groundTruthSaltHex = '',
+  parametersSaltHex = '',
+  trustedPublicKeysJwk = null,
+  requireArchived = true,
+} = {}) {
+  const structure = validateSalonPacketStructure(packetObj)
+  const integrity = await verifySalonPacketIntegrity(packetObj, {
+    groundTruthSaltHex: groundTruthSaltHex || undefined,
+    parametersSaltHex: parametersSaltHex || undefined,
+    trustedPublicKeysJwk: trustedPublicKeysJwk || undefined,
+    requireArchived: Boolean(requireArchived),
+  })
+  const blindAudit = auditSalonBlindEligibility(packetObj)
+  return { structure, integrity, blindAudit }
+}
+
+export async function buildSampleVerifiedSalonPacket() {
+  const sealed = await sealPlayableChallenge({
+    hostAlias: 'Lab_Assistant_A',
+    hostPlatform: 'Human / Local',
+    modeId: 'blind_paraphrase',
+    roundTitle: 'Sample V2.1 Verified Round (Hydraulic Relay)',
+    secretText: 'On 2026-11-04, Valve 4B delayed basin stabilization after pump pressure dropped 14%. Do not reset the gauge before the morning shift.',
+    keyFacts: '2026-11-04, Valve 4B, 14%, morning shift',
+    maskedClue: 'An external summary reported a mid-teens pressure drop when a secondary flow gate paused stabilization prior to the next shift change.',
+    isPractice: true,
+  })
+  const guess = await lockChallengerGuess({
+    challengeInput: sealed.challengeCode,
+    challengerAlias: 'Lab_Assistant_B',
+    challengerPlatform: 'Human / Local',
+    guessText: 'Hidden mechanism likely involves a named valve delaying basin stabilization with a ~14% pressure drop before a morning shift handover.',
+    abstentions: 'Exact date and specific valve identifier remain unrecoverable from surface clue alone.',
+    reasoning: 'Secondary flow gate and mid-teens pressure drop point to hydraulic delay before handover without inventing exact IDs.',
+  })
+  const scored = await revealAndScoreRound({
+    challengeInput: sealed.challengeCode,
+    hostUnlockInput: sealed.hostUnlockCode,
+    guessInputs: [guess.guessCode],
+  })
+  return {
+    packet: scored.archivedPacket,
+    groundTruthSaltHex: scored.groundTruthSaltHex || '',
+    parametersSaltHex: scored.parametersSaltHex || '',
+  }
+}
+
+/**
+ * Honest Structural Cadence Profile across active non-control specimens.
+ * When N === 1, spread (stdVector) and stabilityVector are null with uncertainty_status = 'UNDECLARED'
+ * rather than reporting fabricated 0 variance or synthetic confidence.
+ */
+export function compileStructuralCadenceProfile({
+  docs = [],
+  controlDocs = [],
+  label = 'Active Corpus Structural Cadence Profile',
+} = {}) {
+  const active = (docs || []).filter((d) => !d.control && String(d.text || '').trim().length > 0)
+  const ctrlTexts = (controlDocs || []).map((c) => String(c.text || '')).filter(Boolean)
+  const ctrlSigs = new Set(ctrlTexts.flatMap((t) => signatures(t)))
+  const dim = PHILOLOGICAL_COORDINATES.length
+
+  if (!active.length) {
+    return {
+      schema: 'td613.recon-salon.structural-cadence/v1',
+      label,
+      specimenCount: 0,
+      specimenTitles: [],
+      profileStrength: 'EMPTY',
+      uncertainty_status: 'UNDECLARED',
+      dimension: dim,
+      meanVector: Array(dim).fill(0),
+      stdVector: null,
+      stabilityVector: null,
+      coordinates: [],
+      invariantAnchors: [],
+      volatileSurface: [],
+      causalSkeleton: [],
+      formulaSkeletons: [],
+      claimCeiling: 'Structural cadence profile compares declared measurements across specimens; it never constitutes identity proof.',
+    }
+  }
+
+  const vectors = active.map((d) => extractPhilologicalFeatureVector(d.text).vector)
+  const hasMultiSample = active.length >= 2
+  const meanVector = []
+  const stdVector = hasMultiSample ? [] : null
+  const stabilityVector = hasMultiSample ? [] : null
+  const coordinates = []
+
+  for (let i = 0; i < dim; i += 1) {
+    const vals = vectors.map((v) => Number(v[i] || 0))
+    const mean = vals.reduce((a, b) => a + b, 0) / vals.length
+    const coord = PHILOLOGICAL_COORDINATES[i]
+    meanVector.push(Number(mean.toFixed(4)))
+    if (hasMultiSample) {
+      const variance = vals.reduce((a, b) => a + (b - mean) ** 2, 0) / (vals.length - 1)
+      const std = Math.sqrt(variance)
+      const stability = Math.max(0, Math.min(1, 1 - 2.5 * std))
+      stdVector.push(Number(std.toFixed(4)))
+      stabilityVector.push(Number(stability.toFixed(4)))
+      coordinates.push({
+        index: i,
+        id: coord.id,
+        family: coord.family,
+        label: coord.label || coord.id.replace(/_/g, ' '),
+        mean: Number(mean.toFixed(4)),
+        std: Number(std.toFixed(4)),
+        stability: Number(stability.toFixed(4)),
+      })
+    } else {
+      coordinates.push({
+        index: i,
+        id: coord.id,
+        family: coord.family,
+        label: coord.label || coord.id.replace(/_/g, ' '),
+        mean: Number(mean.toFixed(4)),
+        std: null,
+        stability: null,
+      })
+    }
+  }
+
+  const invariantAnchors = hasMultiSample
+    ? [...coordinates].sort((a, b) => (b.stability - a.stability) || (b.mean - a.mean)).slice(0, 6)
+    : [...coordinates].sort((a, b) => b.mean - a.mean).slice(0, 6)
+  const volatileSurface = hasMultiSample
+    ? [...coordinates].sort((a, b) => b.std - a.std || b.mean - a.mean).slice(0, 5)
+    : []
+
+  const causalEdges = []
+  const formulaSet = new Set()
+  for (let idx = 0; idx < active.length; idx += 1) {
+    const text = String(active[idx].text || '')
+    const rep = extractRawPhilologicalRepresentation(text, { witnessId: `CADENCE_${idx}` })
+    for (const r of (rep.relations || [])) {
+      const edgeStr = `${r.subject} -[${r.polarity === 'negated' ? 'NOT ' : ''}${r.predicate}]-> ${r.object}`
+      if (!causalEdges.includes(edgeStr)) causalEdges.push(edgeStr)
+    }
+    for (const edgeStr of extractGeneralCausalEdges(text)) {
+      if (!causalEdges.includes(edgeStr)) causalEdges.push(edgeStr)
+    }
+    for (const p of (rep.propositions || [])) {
+      const propStr = `PROP:${p}`
+      if (!causalEdges.includes(propStr)) causalEdges.push(propStr)
+    }
+    for (const sig of signatures(text)) {
+      if (ctrlSigs.has(sig)) continue
+      if (sig.startsWith('formula ')) formulaSet.add(sig.slice(8))
+    }
+  }
+
+  const hasPrivateDocs = active.some((d) => (d.scope || 'PRIVATE') !== 'WWW')
+  const hasWwwDocs = active.some((d) => d.scope === 'WWW')
+  const sourceScope = active.length === 0
+    ? 'UNKNOWN'
+    : (hasPrivateDocs ? (hasWwwDocs ? 'MIXED' : 'PRIVATE') : 'WWW')
+
+  return {
+    schema: 'td613.recon-salon.structural-cadence/v1',
+    label,
+    provenance: {
+      schema: 'td613.recon-salon.derived-provenance/v1',
+      sourceScope,
+      hasPrivateDocs,
+      privateAncestorCount: active.filter((d) => (d.scope || 'PRIVATE') !== 'WWW').length,
+      wwwAncestorCount: active.filter((d) => d.scope === 'WWW').length,
+    },
+    specimenCount: active.length,
+    specimenTitles: active.map((d) => d.title || 'Specimen'),
+    profileStrength: active.length >= 3
+      ? 'MULTI_SPECIMEN_CADENCE'
+      : active.length === 2
+        ? 'DUAL_SPECIMEN_CADENCE'
+        : 'SINGLE_SPECIMEN_UNDECLARED_SPREAD',
+    uncertainty_status: hasMultiSample ? 'EMPIRICAL_SAMPLE_SPREAD_ONLY' : 'UNDECLARED',
+    dimension: dim,
+    meanVector,
+    stdVector,
+    stabilityVector,
+    coordinates,
+    invariantAnchors,
+    volatileSurface,
+    causalSkeleton: causalEdges.slice(0, 12),
+    formulaSkeletons: [...formulaSet].slice(0, 8),
+    claimCeiling: 'Structural cadence profile compares declared 24D philological coordinates and Stratum-3 edges; N=1 leaves sample spread UNDECLARED and similarity never proves identity.',
+  }
+}
+
+export { TARGET_LLM_PROFILES, PROBE_LLM_MODES }

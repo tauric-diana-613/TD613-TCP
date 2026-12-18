@@ -273,12 +273,18 @@ async function runQualification(seed) {
 
   // 7. V3 Tracked Artifacts Manifest
   const v3EnginePaths = [
+    'app/engine/recon-salon-v3/bell-archive/forensics.js',
     'app/engine/recon-salon-v3/bell-archive/bridge.js',
     'app/engine/recon-salon-v3/bell-archive/contract.js',
     'app/engine/recon-salon-v3/bell-archive/epoch.js',
     'app/engine/recon-salon-v3/bell-archive/foundry.js',
     'app/engine/recon-salon-v3/bell-archive/table.js',
     'app/engine/recon-salon-v3/bell-archive/voyage.js',
+    'app/engine/recon-salon-v3/observatory/aperture-dual-recon.js',
+    'app/engine/recon-salon-v3/observatory/carbon-upgrades.js',
+    'app/engine/recon-salon-v3/observatory/symbiotic-packets.js',
+    'app/engine/recon-salon-v3/observatory/custody-exit.js',
+    'app/engine/recon-salon-v3/observatory/archive-identity.js',
     'app/engine/recon-salon-v3/recon-ir.js',
     'app/engine/recon-salon-v3/plane1-acquisition.js',
     'app/engine/recon-salon-v3/plane2-exact-algebra.js',
@@ -304,6 +310,10 @@ async function runQualification(seed) {
     'app/wild-field/recon-salon/bell-archive/atlas.js',
     'app/wild-field/recon-salon/bell-archive/expedition.js',
     'app/wild-field/recon-salon/bell-archive/station.js',
+    'app/wild-field/recon-salon/observatory-field.js',
+    'app/wild-field/recon-salon/observatory-concepts.js',
+    'app/wild-field/recon-salon/observatory.css',
+    'app/wild-field/recon-salon/observatory-app.js',
     'app/wild-field/recon-salon/index.html',
     'app/wild-field/recon-salon/styles.css',
     'app/wild-field/recon-salon/recon-salon-presentation.js',
@@ -426,7 +436,7 @@ async function runQualification(seed) {
 function updatePreviewProvenance(existingProv, manifest) {
   const root = process.cwd();
   const updatedMap = new Map(
-    manifest.v3_presentation_files.map((r) => [r.repo_path, { ...r, presentation_version: 'recon-salon-v3/v3.0.0' }]),
+    manifest.v3_presentation_files.map((r) => [r.repo_path, { ...r, presentation_version: 'recon-salon-observatory/v3.2' }]),
   );
   const v3EngineMap = new Map(
     manifest.v3_engine_files.map((r) => [r.repo_path, { ...r, apparatus_version: RECON_SALON_V3_VERSION }]),
@@ -440,13 +450,26 @@ function updatePreviewProvenance(existingProv, manifest) {
     seen.add(entry.repo_path);
     if (isFrozenEntry(entry)) {
       nextFiles.push(entry);
+    } else if (v3EngineMap.has(entry.repo_path)) {
+      nextFiles.push(v3EngineMap.get(entry.repo_path));
     } else if (updatedMap.has(entry.repo_path)) {
       nextFiles.push(updatedMap.get(entry.repo_path));
     } else {
       const abs = path.join(root, entry.repo_path);
       const buf = fs.readFileSync(abs);
+      const cleanEntry = { ...entry };
+      if (cleanEntry.status === 'working-tree-unmerged' || cleanEntry.source_status === 'working-tree-unmerged' || cleanEntry.source_commit === 'working-tree-unmerged') {
+        delete cleanEntry.status;
+        if (cleanEntry.source_commit === 'working-tree-unmerged') delete cleanEntry.source_commit;
+        cleanEntry.source_status = 'COMMITTED_WORKSPACE';
+      }
+      if (cleanEntry.classification === 'V3_ENGINE_MODULE') {
+        cleanEntry.classification = 'RECON_SALON_V3_ENGINE';
+      } else if (cleanEntry.classification === 'PRESENTATION_ONLY_UNMERGED_LAYER') {
+        cleanEntry.classification = 'PRESENTATION_OVERLAY_ONLY';
+      }
       nextFiles.push({
-        ...entry,
+        ...cleanEntry,
         bytes: buf.length,
         sha256: crypto.createHash('sha256').update(buf).digest('hex'),
       });
@@ -466,7 +489,7 @@ function updatePreviewProvenance(existingProv, manifest) {
   return {
     ...existingProv,
     apparatus_version: RECON_SALON_V3_VERSION,
-    presentation_layer_version: 'recon-salon-v3/v3.0.0',
+    presentation_layer_version: 'recon-salon-observatory/v3.2',
     counts: {
       frozen_files: frozenCount,
       v3_engine_files: v3EngineCount,

@@ -14,6 +14,7 @@ import {
 import loomAdvisoryHandler from '../server/holonomy-loom-khonapolit-advisory.js';
 import loomAssayHandler from '../server/loom-assay.js';
 import loomAssayCredentialHandler from '../server/loom-assay-credential.js';
+import reconSalonSessionHandler from '../server/recon-salon/handler.js';
 import {
   GEMINI_GENERATION_PROFILE_KHONAPOLIT_INTERACTIVE,
   withGeminiGenerationProfile
@@ -43,6 +44,7 @@ function requestHasAttachments(req = {}) {
 }
 
 export default function handler(req, res) {
+  if (requestedOperation(req) === 'recon-salon-session') return reconSalonSessionHandler(req, res);
   if (requestedOperation(req) === 'attachment-upload') return marrowlineAttachmentUploadHandler(req, res);
   if (requestedOperation(req) === 'episode-claim') return episodeClaimHandler(req, res);
   if (requestedOperation(req) === 'episode-consume') return episodeConsumeHandler(req, res);

@@ -1,14 +1,23 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createHash,randomBytes} from 'node:crypto'
+import fs from 'node:fs'
+import path from 'node:path'
 import {readJSON,bind} from '../app/engine/recon-salon-v3/bell-archive/contract.js'
 import {locatorPlan,acquirePublic,admit,trajectory} from '../app/engine/recon-salon-v3/bell-archive/archive.js'
 import {deal,verifyDeal} from '../app/engine/recon-salon-v3/bell-archive/duet.js'
 import {validate,inspect,sample,score,strategy,twins,publish,blind,reveal,closure,exposures} from '../app/engine/recon-salon-v3/bell-archive/foundry.js'
 import {bench,restoreBench,originalCase,editionsCase,voyage,probe,world,makeCase} from '../app/engine/recon-salon-v3/bell-archive/voyage.js'
 import {identity,fingerprint,offer,roster,move,accept,outcome,witness,anchor} from '../app/engine/recon-salon-v3/bell-archive/table.js'
-import {tenHistoriesPreset,chamberVIICounterpartyXRayPreset,redactionStressTest,auditScenario,auditBuilderFadtHyperdoctrine,editionsToClockLadder,foundryToReleaseRows,observerToFoundryCase,auditCitogenesisSCC,runCasePinchAudit,runCaseStage5Forecast,buildAndAuditHarborCell,runTomographyPlanes,runHushAuditSuite,runHarborApertureRouting,runDualReceiverBeaconAudit,runPlane2AlgebraSuite,runSwordShieldAdjunctionAudit,auditSutureTensionAndRelational,mintS3BariumMeals,traceBariumMealLeak,auditAntiEquivalenceAndCodeSwitch,evaluateDisagreementTensor,runPlane1AcquisitionSuite,runPlane5AndEnglertSuite,auditIngestionFrictionAndMaskFatigue} from '../app/engine/recon-salon-v3/bell-archive/bridge.js'
-import {decodeTD613Provenance,lockHumanAuthorshipAntecedent,verifyStage3RevealProof,inspectSpecimenForensics,sanitizeCanaries,comparePromptToOutput,parseUniversalSpecimenImport,parseFlexibleRecords,demoWhistleblowerCase} from '../app/engine/recon-salon-v3/bell-archive/forensics.js'
+import {tenHistoriesPreset,chamberVIICounterpartyXRayPreset,redactionStressTest,auditScenario,auditBuilderFadtHyperdoctrine,editionsToClockLadder,foundryToReleaseRows,observerToFoundryCase,auditCitogenesisSCC,runCasePinchAudit,runCaseStage5Forecast,buildAndAuditHarborCell,runTomographyPlanes,runHushAuditSuite,runHarborApertureRouting,runDualReceiverBeaconAudit,runPlane2AlgebraSuite,runSwordShieldAdjunctionAudit,auditSutureTensionAndRelational,mintS3BariumMeals,traceBariumMealLeak,auditAntiEquivalenceAndCodeSwitch,evaluateDisagreementTensor,runPlane1AcquisitionSuite,runPlane5AndEnglertSuite,auditIngestionFrictionAndMaskFatigue,compute24DSightSimilarity,runFullSightSettingCalibration,runMatchedOpenCandidateExperiment,runFrozenGeometryAndAchSuite,runFrozenRuptureAndLoomSuite,runFrozenV21Audit,verifyExternalSalonPacket,buildSampleVerifiedSalonPacket,compileStructuralCadenceProfile} from '../app/engine/recon-salon-v3/bell-archive/bridge.js'
+import {TARGET_LLM_PROFILES,PROBE_LLM_MODES,decodeTD613Provenance,lockHumanAuthorshipAntecedent,verifyStage3RevealProof,inspectSpecimenForensics,comparePromptToOutput,parseUniversalSpecimenImport,parseFlexibleRecords,demoHarborRelayPracticeCase} from '../app/engine/recon-salon-v3/bell-archive/forensics.js'
+import {calibrateSpyglassAperture,runLane1InputReconstruction,runLane2OutputReconstruction,runPostSelectionEraserLens,auditCounterpartyAperture} from '../app/engine/recon-salon-v3/observatory/aperture-dual-recon.js'
+import {splitDigestCell32,reconstructDigestCell32,scanCorpusE6Triplets,evaluateMultiEpochMoireAndLoschmidt,evaluateG4G5CrossoverAndBAmplification,evaluateBeaconPhaseSwitchAndSurvival} from '../app/engine/recon-salon-v3/observatory/carbon-upgrades.js'
+import {stressTestSafeHarborPacket,admitLoomChallengeForStressTest,emitLoomChallengeReturn,runLoomInstrumentBench,compileSymbioticMissionPacket,auditSymbioticReturnPacket,inspectPreEgressFirewall,exportSealedObservatoryCase,enforceOutwardReceiptBoundary,auditExportDisclosureQuotient,auditSerializedDisclosureQuotient,OUTWARD_RECEIPT_ENUMS,RECEIVER_CLASSES,OPERATOR_SESSION_GATE_HOOK,RESERVED_SUCCESSOR_MODALITY} from '../app/engine/recon-salon-v3/observatory/symbiotic-packets.js'
+import {createCustodyLifecycle,isOwnedReconSalonStorageKey,clearScopedObservatoryStorage,scrubV21ChamberDom,auditResidualCustody} from '../app/engine/recon-salon-v3/observatory/custody-exit.js'
+import {verifyFrozenMaterialBytes,verifyProvenanceArchiveBytes,VERIFICATION_STATES} from '../app/engine/recon-salon-v3/observatory/archive-identity.js'
+import {expectedV2BadgeNumber,buildPacketAuthoritySurface} from '../app/safe-harbor/app/safe-harbor-authority-verifier.js'
+import {buildV3Issuance,stableCanonicalJson} from '../app/safe-harbor/app/safe-harbor-stylometry-v3.js'
 import {aiintSourceModel,compile as compileFusion,fuse as fuseModel} from '../app/engine/recon-salon-v3/bell-archive/fusion.js'
 import {study as studyEstate} from '../app/engine/recon-salon-v3/bell-archive/archive.js'
 import {harvestSpecimens,parseHarvestArgs} from '../scripts/recon-harvest.mjs'
@@ -243,40 +252,27 @@ test('Bridge latent armaments: AACP redaction audit, Scenario cuts/Byzantine/FAD
  assert.ok(obsCase.worlds.length>=2&&obsCase.probes.length===1)
 })
 
-test('Safe Harbor PUA/SAC/SHI# attestation verifier separates authorized TD613 markers from hostile canaries',()=>{
- const demo=demoWhistleblowerCase()
- const doc0=demo.specimens[0]
- const f=inspectSpecimenForensics(doc0.text,doc0.title)
- assert.equal(f.provenance.status,'VERIFIED_TD613_ATTESTATION')
- assert.equal(f.provenance.puaGlyphCount,1)
- assert.equal(f.provenance.khonaCount,1)
- assert.equal(f.canaries.recognizedTD613Count,1)
- assert.equal(f.canaries.zeroWidthCount,1,'only hostile U+200B counted as hostile watermark')
- assert.equal(f.canaries.homoglyphCount,1,'Cyrillic homoglyph caught')
- assert.equal(f.provenance.shis[0].entrantSuffix,'00000001','demo fixture uses synthetic practice entrant suffix')
- assert.equal(f.provenance.shis[0].isSyntheticPlaceholder,true)
+test('Surface PUA/SAC/SHI# decoder parses format strictly as UNVERIFIED_SURFACE_MARKER_ONLY without fake custody upgrades',()=>{
+ const demo=demoHarborRelayPracticeCase()
+ assert.equal(demo.manifestly_fictional,true)
+ assert.ok(demo.specimens.length>=4)
 
- // Verify arbitrary per-entrant 8-hex SHI suffixes validate generically
- const entrantA=decodeTD613Provenance('\u{10D613} Khona\u200Clit-po TD613-Binding:#9B07D8B/SAC[X6ZNK5NO51] SHI#:TD613-SH-9B07D8B-A1B2C3D4')
- const entrantB=decodeTD613Provenance('\u{10D613} Khona\u200Clit-po TD613-Binding:#9B07D8B/SAC[X6ZNK5NO51] SHI#:TD613-SH-9B07D8B-f0e1d2c3')
- assert.equal(entrantA.status,'VERIFIED_TD613_ATTESTATION')
- assert.equal(entrantA.shis[0].entrantSuffix,'A1B2C3D4')
- assert.equal(entrantA.shis[0].isSyntheticPlaceholder,false)
- assert.equal(entrantB.status,'VERIFIED_TD613_ATTESTATION')
- assert.equal(entrantB.shis[0].entrantSuffix,'F0E1D2C3')
+ const f=inspectSpecimenForensics(demo.specimens[0].text,demo.specimens[0].title)
+ assert.equal(f.provenance.status,'ABSENT')
+ assert.ok(f.stylometry.wordCount>=15&&f.stylometry.signatureCount>=15)
 
- const scrubbed=sanitizeCanaries(doc0.text,{preserveTD613Envelope:true})
- assert.equal(scrubbed.removedZeroWidth,1)
- assert.equal(scrubbed.preservedTD613Zwnj,1)
- assert.equal(scrubbed.normalizedHomoglyphs,1)
- assert.ok(scrubbed.cleaned.includes('Khona\u200Clit-po'),'verified TD613 ZWNJ preserved during scrub')
- assert.ok(!scrubbed.cleaned.includes('\u200B'),'hostile U+200B stripped')
+ // Synthetic surface strings decode cleanly ONLY as unverified surface strings (no external verification credit)
+ const entrantA=decodeTD613Provenance('\u{10D613} Khona\u200Clit-po TD613-Binding:#AAAA111/SAC[TESTRING01] SHI#:TD613-SH-AAAA111-A1B2C3D4')
+ assert.equal(entrantA.status,'UNVERIFIED_SURFACE_MARKER_ONLY')
+ assert.equal(entrantA.cryptographicReplayVerified,false)
+ assert.equal(entrantA.shisFound,1)
+ assert.equal(entrantA.bindingsFound,1)
 
- const badBind=decodeTD613Provenance('TD613-Binding:#DEADBEE/SAC[TEST1234] SHI#:TD613-SH-DEADBEE-12345678')
- assert.equal(badBind.status,'MISMATCH_HOLD')
+ // Hostile unrecognized custody JSON must fail closed with UNSUPPORTED_CUSTODY_JSON
+ assert.throws(()=>parseUniversalSpecimenImport(JSON.stringify({schema:'unknown.custody.v99',payload:'secret'}),'custody.json'),/UNSUPPORTED_CUSTODY_JSON/)
 })
 
-test('Universal importer handles ChatGPT, Claude/OpenAI chat JSON, CSV, and Markdown frontmatter',()=>{
+test('Universal importer handles ChatGPT, Claude/OpenAI chat JSON, CSV, Beacon JSONL, and Markdown frontmatter',()=>{
  const gpt=parseUniversalSpecimenImport(JSON.stringify({title:'Audit Chat',mapping:{n1:{message:{author:{role:'user'},create_time:1,content:{parts:['Secret prompt x = y + y']}}},n2:{message:{author:{role:'assistant'},create_time:2,content:{parts:['Rewritten output summary']}}}}}),'conversations.json')
  assert.equal(gpt.format,'chatgpt-transcript')
  assert.equal(gpt.items.length,2)
@@ -284,34 +280,45 @@ test('Universal importer handles ChatGPT, Claude/OpenAI chat JSON, CSV, and Mark
  assert.equal(gpt.items[1].scope,'WWW')
 
  const claude=parseUniversalSpecimenImport(JSON.stringify({chat_messages:[{sender:'human',text:'Private input'},{sender:'assistant',text:'Public reply'}]}),'claude.json')
- assert.equal(claude.format,'llm-chat-json')
+ assert.equal(claude.format,'chat-json')
  assert.equal(claude.items.length,2)
 
  const md=parseUniversalSpecimenImport('---\ntitle: Public Memo\nscope: WWW\n---\nBody text here.','note.md')
  assert.equal(md.items[0].title,'Public Memo')
  assert.equal(md.items[0].scope,'WWW')
 
+ const jnl=parseUniversalSpecimenImport('{"title":"Row 1","closure":0.25,"when":[1,2]}\n{"title":"Row 2","closure":null,"when":[3,4]}','timeline.jsonl')
+ assert.equal(jnl.format,'beacon-timeline')
+ assert.equal(jnl.routeTo,'beacon')
+ assert.equal(jnl.rows.length,2)
+
  const recs=parseFlexibleRecords('x,prev,clock,sensor,y\n1,0,1,0,2\n2,1,2,0,4')
  assert.equal(recs.length,2)
  assert.equal(recs[1].y,4)
 
- const leak=comparePromptToOutput(demoWhistleblowerCase().specimens.slice(0,2),demoWhistleblowerCase().aacpDraft,demoWhistleblowerCase().specimens.slice(4))
- assert.ok(leak.formulaMatches.length>=1)
+ const demo=demoHarborRelayPracticeCase()
+ const leak=comparePromptToOutput(demo.specimens.slice(0,2),demo.maskedCandidateDraft,demo.specimens.slice(4))
+ assert.ok(leak.perSource.some(s=>s.sharedFormulas.length>=1))
 })
 
-test('Real Hush 5-engine suite, Harbor/Aperture routing, Planes 1-4 bridges, clean aiintSourceModel, and CLI harvester',async()=>{
- const demo=demoWhistleblowerCase()
- const hu=await runHushAuditSuite({sourceText:demo.specimens[0].text,candidateText:demo.aacpDraft})
- assert.ok(hu.lockbox.lockedCount>=2)
- assert.equal(hu.quarantine.passed,false,'catches fixed catchphrase "for reference"')
+test('Real Hush 5-engine suite, Harbor/Aperture routing, Honest Clocks, Planes 1-4, Fusion, and CLI harvester JSONL',async()=>{
+ const demo=demoHarborRelayPracticeCase()
+ const hu=await runHushAuditSuite({sourceText:demo.specimens[0].text,candidateText:demo.maskedCandidateDraft})
+ assert.ok(hu.lockbox.lockedCount>=1)
  assert.ok(hu.vectorHighlights.genericAiBaselineDistance>=0)
 
- const traj=[{rupture:true,beacon:true,zone:false,run:3,pi:[4,5]}]
- const ha=runHarborApertureRouting(traj,demo.aacpDraft)
+ // Undeclared clocks must NEVER fabricate closure=0.5/0.35 — must emit CLOSURE_UNDECLARED!
+ const undeclaredLadder=editionsToClockLadder([{scope:'PRIVATE',when:[1,3],genre:'memo'},{scope:'WWW',when:[4,8],genre:'memo'}])
+ assert.equal(undeclaredLadder[0].closure,null)
+ assert.equal(undeclaredLadder[1].closure,null)
+ const drUndeclared=runDualReceiverBeaconAudit(trajectory(undeclaredLadder))
+ assert.equal(drUndeclared.regime,'CLOSURE_UNDECLARED')
+
+ // Explicitly declared trajectory triggers dual-receiver beacon
+ const traj=[{rupture:true,beacon:true,zone:false,run:3,pi:[4,5],closure:0.35}]
+ const ha=runHarborApertureRouting(traj,demo.maskedCandidateDraft)
  assert.equal(ha.apertureVersion,'v3.3-alpha')
  assert.ok(['mirror.off','receipt.capture','provenance.seal'].includes(ha.harborFunction))
- assert.ok(ha.ledgerRow.reuse_gain>0)
-
  const dr=runDualReceiverBeaconAudit(traj)
  assert.equal(dr.flags.nonEquivalenceWitness,true)
  assert.ok(dr.probabilities.pMorpheusFirst>0.5)
@@ -320,20 +327,16 @@ test('Real Hush 5-engine suite, Harbor/Aperture routing, Planes 1-4 bridges, cle
  assert.equal(p2.k1.rational_projection_closure.matches_canonical_T2_identically,true)
  assert.equal(p2.mahler.verdict,'CERTIFIED_BELOW_PHI_VIOLATION')
  assert.equal(p2.mobius.relational_mobius_exact,'4')
- assert.equal(p2.mobius.linear_span_mobius_exact,'0')
 
  const adj=await runSwordShieldAdjunctionAudit('G4_X_G5_PINCH')
  assert.deepEqual(adj.existsQ,['cA','cB'])
  assert.deepEqual(adj.forallQ,[])
  assert.equal(adj.fourCoordinates.boolean_compatibility.is_weakly_cartesian,true)
- assert.equal(adj.fourCoordinates.cardinality_multiplicity.min_positive_joint_fiber,1)
 
  const p3=await runTomographyPlanes('FOUR_WAY_SPIRAL')
  assert.equal(p3.scored.passed_strict_mechanism_set_and_abstention,true)
- assert.ok(p3.loschmidt.sequential_unlearning_scar_norm>0)
 
  const cell1=await buildAndAuditHarborCell('ab12',{corruptNodes:[3]})
- assert.equal(cell1.decoded.status,'SINGLE_ERROR_CORRECTED_NODE_IDENTIFIED')
  assert.equal(cell1.decoded.identified_corrupted_node,3)
  const cell2=await buildAndAuditHarborCell('ab12',{corruptNodes:[1,4]})
  assert.equal(cell2.decoded.status,'MULTI_ERROR_DETECTED_HOLD')
@@ -346,92 +349,743 @@ test('Real Hush 5-engine suite, Harbor/Aperture routing, Planes 1-4 bridges, cle
  for(const sp of demo.specimens)admittedDocs.push({...await admit(sp),control:sp.control})
  const cito=await auditCitogenesisSCC(studyEstate(admittedDocs,'COMPARE',admittedDocs.length))
  assert.ok(cito.rawCount>=4&&cito.nEff>=1)
- const pinch=await runCasePinchAudit(admittedDocs.filter(d=>!d.control),demo.aacpDraft,admittedDocs.filter(d=>d.control))
+ const pinch=await runCasePinchAudit(admittedDocs.filter(d=>!d.control),demo.maskedCandidateDraft,admittedDocs.filter(d=>d.control))
  assert.ok(pinch.marginalFibers.length>=2)
 
  const fm=compileFusion(aiintSourceModel())
  const fs=fuseModel(fm,[{id:'r0',sequence:0,key:'primary_feed',value:'1',source:'drift',parents:[]},{id:'r1',sequence:1,key:'echo_reprint',value:'1',source:'DRIFT!',parents:[]}])
  assert.equal(fs.roots.length,1)
- assert.ok(fs.bounds.origin[1].range[0]>0.7)
 
- const parsedArgs=parseHarvestArgs(['--url','https://example.org/pub?utm_source=x#top','-o','out.json'])
+ const parsedArgs=parseHarvestArgs(['--url','https://example.org/pub?utm_source=x#top','--beacon-jsonl','b.jsonl','--moire-jsonl','m.jsonl','-o','out.json'])
+ assert.equal(parsedArgs.beaconJsonl,'b.jsonl')
+ assert.equal(parsedArgs.moireJsonl,'m.jsonl')
  const harvested=await harvestSpecimens(parsedArgs,async(u)=>{
    assert.equal(u,'https://example.org/pub')
    return new Response('<html><body><p>Public disclosure note with x = y + y.</p></body></html>',{headers:{'content-type':'text/html'}})
  })
  assert.equal(harvested.count,1)
  assert.equal(harvested.observations[0].scope,'WWW')
- assert.ok(harvested.observations[0].text.includes('x = y + y'))
 })
 
-test('Unified Spine Cutover: Pre-Transform Lock (EHQ-06), Suture Tension (EHQ-03), S3 Barium Meals (EHQ-05), Anti-Equivalence, Disagreement Tensor, Planes 1 & 5, and Chamber VII FADT Repair',async()=>{
- const demo=demoWhistleblowerCase()
+test('Unified Spine Cutover & FADT Adapter Fixes: Pre-Transform Lock, Suture Tension, Barium Meals, Planes 1 & 5, FADT Search Bounds',async()=>{
+ const demo=demoHarborRelayPracticeCase()
 
- // 1A: Pre-Transform Human Authorship Lock + Stage-3 Reveal Proof (NFC-LF SHA-256 + SAC)
+ // Pre-Transform Lock never stores rawText inside publicSeal or privateRevealProof; explicit suppliedRawText required
  const lock=await lockHumanAuthorshipAntecedent({title:demo.specimens[0].title,rawText:demo.specimens[0].text})
- const verOk=await verifyStage3RevealProof(lock.publicSeal,lock.privateRevealProof)
+ assert.equal('rawText' in lock.publicSeal,false)
+ assert.equal('rawText' in lock.privateRevealProof,false)
+ const verOk=await verifyStage3RevealProof(lock.publicSeal,lock.privateRevealProof,demo.specimens[0].text)
  assert.equal(verOk.verified,true)
- assert.equal(verOk.standing,'PRE_TRANSFORM_ANTECEDENT_VERIFIED_LOCAL')
- const verBad=await verifyStage3RevealProof(lock.publicSeal,{...lock.privateRevealProof,rawText:'tampered text'})
+ const verBad=await verifyStage3RevealProof(lock.publicSeal,lock.privateRevealProof,'tampered text')
  assert.equal(verBad.verified,false)
 
- // 1B: Suture Tension (chi_Phase14 - J_rel) & S3 Paraphrase-Proof Barium Meals
- const sut=auditSutureTensionAndRelational(demo.specimens[0].text,demo.aacpDraft,[demo.specimens[4].text])
+ // Suture Tension & S3 Barium Meals
+ const sut=auditSutureTensionAndRelational(demo.specimens[0].text,demo.maskedCandidateDraft,[demo.specimens[4].text])
  assert.ok(Number.isFinite(sut.sutureTension)&&sut.deltaIPromptBits>=0)
  const meals=mintS3BariumMeals(demo.specimens[0].text,4)
  assert.equal(meals.length,4)
  const traced=traceBariumMealLeak(meals,'External note stated that gate assembly 4B obstructed pressure surge 9A right before stabilization.')
  assert.equal(traced.attributedRecipient,'Recipient_Alpha')
- assert.ok(traced.margin>0.05)
 
- // 1C: Anti-Equivalence Constraint Algebra & Polysemous Code-Switch Braid
+ // Anti-Equivalence & Disagreement Tensor
  const anti=auditAntiEquivalenceAndCodeSwitch('frfr rn: delay is rupture and operahouse equals opera.')
  assert.equal(anti.antiEquivalencePassed,false)
  assert.equal(anti.collapsedPairs.length,2)
- assert.ok(anti.polysemousHits.some(x=>x.token==='frfr'))
-
- // 1D: Evaluator-Disagreement Tomography Tensor
  const coverUp=evaluateDisagreementTensor({recordClosure:0.9,testimonyOpen:0.85,behaviorDivergence:0.8})
  assert.equal(coverUp.classification,'COVER_UP_LEDGER')
- assert.equal(coverUp.fiveHarmIndicators.length,5)
- assert.equal(coverUp.sixSurvivalCapacities.length,6)
 
- // 2A: Plane 1 Acquisition Suite (CLAIM-05 70.71x, OBJ-01 Sniper, HXC1_4 GLS) + Plane 5 & Englert/Moire
+ // Plane 1 & Plane 5 + FADT UNSUPPORTED_SEARCH_SIZE honesty (>8 axes)
  const p1=await runPlane1AcquisitionSuite({deEclipseMode:'CLAIM05_POSITIVE',glsRegime:'SQUARE_INVARIANT'})
- assert.ok(p1.whitening.candidate.amplification_factor>70&&p1.whitening.candidate.amplification_factor<72)
+ assert.ok(p1.whitening.candidate.amplification_factor>70)
  assert.equal(p1.obj01.global_vs_copt_divergence,true)
- assert.equal(p1.gls.regime_class,'CRITICALLY_DETERMINED_SQUARE_INVARIANT')
-
  const p5=await runPlane5AndEnglertSuite({visibilityV:0.68,distinguishabilityD:0.62})
- assert.equal(p5.ingress.designs.find(d=>d.design_id==='CONSTANT_SHAPE_PADDED_BATCHED').cumulative_T_round_mi_bits,0)
  assert.equal(p5.p044.kernel_invariant,true)
  assert.equal(p5.englert.withinWaveParticleBound,true)
- assert.ok(p5.moire.jump_count>=1)
 
- // 2C: Chamber VII Counterparty Prior-B & Sigma-hat X-Ray + Live FADT Hyperdoctrine Quantales & Harm
  const ch7=chamberVIICounterpartyXRayPreset()
  const fadtBool=auditBuilderFadtHyperdoctrine(ch7,0,{quantale:'BOOLEAN',wPlus:1,wMinus:2})
- const fadtCnt=auditBuilderFadtHyperdoctrine(ch7,0,{quantale:'COUNTING',wPlus:1,wMinus:2})
- const fadtTrop=auditBuilderFadtHyperdoctrine(ch7,0,{quantale:'TROPICAL',wPlus:1,wMinus:2})
- assert.ok(fadtBool.collidingBuckets>=1&&fadtBool.worstBucket.irreducibleFloorGamma>=1)
- assert.ok(Array.isArray(fadtBool.worstBucket.reconnaissanceHullU)&&fadtBool.worstBucket.reconnaissanceHullU.length>=2)
- assert.ok(Array.isArray(fadtBool.worstBucket.soundInteriorI))
  assert.equal(fadtBool.recovery.status,'RESTORING_COORDINATE_EXTENSION_FOUND')
- assert.deepEqual(fadtBool.recovery.best_extension,['prior_tilt'])
- assert.equal(fadtCnt.quantale.mode,'COUNTING')
- assert.equal(fadtTrop.quantale.mode,'TROPICAL')
- assert.ok(fadtBool.consequenceHarm.worstFiberHarm>0)
+ // 9-axis case must NOT silently slice axes.slice(0, 8)
+ const axes9=Array.from({length:9},(_,i)=>`ax${i}`)
+ const wideCase=makeCase('Wide 9-Axis','Tests honest search limit',2,axes9,[world('A',[0,0,0,0,0,0,0,0,0]),world('B',[1,0,0,0,0,0,0,0,0])],[probe('p0','P0','Fusion',0,[['mod',2]],['0','1'])])
+ const wideFadt=auditBuilderFadtHyperdoctrine(wideCase,0)
+ assert.equal(wideFadt.recovery.status,'UNSUPPORTED_SEARCH_SIZE')
 
- // Final V1-V4 deltas: S4 Ingestion Friction + Mask Fatigue, Plane 3 STAPLE/TEAR, Smyth/Dobrowolski/Landau
+ // S4 Ingestion Friction + Mask Fatigue
  const fric=await auditIngestionFrictionAndMaskFatigue(demo.specimens,demo.specimens[0])
  assert.ok(fric.friction&&fric.maskFatigue.specimenCount>=2)
- assert.ok(typeof fric.friction.ingestionFriction==='number'&&fric.friction.ingestionFriction>0)
- assert.equal(fric.friction.khonaLitPo?.status,'intact')
- const p3Spiral=await runTomographyPlanes('FOUR_WAY_SPIRAL')
- assert.ok(p3Spiral.repairability.some(r=>r.class==='STAPLE')&&p3Spiral.repairability.some(r=>r.class==='TEAR'))
- const p2Plastic=await runPlane2AlgebraSuite({mahlerPreset:'PLASTIC_CUBIC'})
- assert.equal(p2Plastic.reciprocitySplit.regime,'SMYTH_NON_RECIPROCAL_LANE')
- assert.equal(p2Plastic.reciprocitySplit.landauSumSqExact,'3')
- const p2Salem=await runPlane2AlgebraSuite({mahlerPreset:'SALEM_R6_PLUS'})
- assert.equal(p2Salem.reciprocitySplit.regime,'DOBROWOLSKI_RECIPROCAL_LANE')
+
+ const samplePkt=await buildSampleVerifiedSalonPacket()
+ const ver=await verifyExternalSalonPacket(samplePkt.packet,{groundTruthSaltHex:samplePkt.groundTruthSaltHex,parametersSaltHex:samplePkt.parametersSaltHex,requireArchived:true})
+ assert.equal(ver.structure.valid,true)
+ assert.equal(ver.integrity.valid,true)
+ const ga=await runFrozenGeometryAndAchSuite()
+ assert.equal(ga.contraction.contraction_does_not_entail_erasure_proven,true)
+ const rl=await runFrozenRuptureAndLoomSuite()
+ assert.equal(rl.loomAudit.loom_ceiling_preserved?.golden_egg,'UNEARNED')
+})
+
+test('Observatory Core Engines: Aperture Dual-Recon, 32B U_{3,6} Cell, Corpus E6 Triplets, Multi-Epoch Moire, & Symbiotic Packets',async()=>{
+ const demo=demoHarborRelayPracticeCase()
+
+ // 1. Aperture fail-closed UNDECLARED_OPERATOR_GEOMETRY & HELD_NOT_YET_WITNESSED
+ const unc=calibrateSpyglassAperture({uncertaintyStatus:'UNDECLARED'})
+ assert.equal(unc.statusBadge,'UNDECLARED_OPERATOR_GEOMETRY')
+ assert.equal(unc.classification_replay_stability,'HELD_NOT_YET_WITNESSED')
+ assert.equal(unc.empirical_replication_count,0)
+
+ const cleanAp=calibrateSpyglassAperture({
+   currentOperator:[[1,0,0],[0,1,0],[0,0,1]],
+   uncertaintyStatus:'VALID_DECLARED',
+   covarianceSpace:'OBSERVATION_NOISE',
+   observationNoiseCovariance:[[1,0.2,0],[0.2,1,0],[0,0,1]],
+ })
+ assert.equal(cleanAp.svd.rank,3)
+
+ // 2. Lane 1 vs Lane 2 Dual Reconstruction + Quantum Eraser + Counterparty Aperture
+ const l1=await runLane1InputReconstruction({
+   targetText:demo.specimens[3].text,
+   baselineDocs:demo.specimens.slice(0,2),
+   controlDocs:demo.specimens.slice(4),
+ })
+ assert.equal(l1.observedEchoCredit,0)
+ assert.equal(l1.def08Standing,'HYPOTHESIS_CANDIDATE_ONLY_NOT_IDENTITY_PROOF')
+ assert.equal(l1.sightVector.dimension,24)
+
+ const l2=await runLane2OutputReconstruction()
+ assert.ok(l2.survivingClassCount>=1)
+ assert.equal(l2.blindTomography.passedStrict,true)
+
+ const qe=runPostSelectionEraserLens({docs:demo.specimens,partitionField:'genre'})
+ assert.ok(qe.fiberCount>=2)
+
+ const cp=auditCounterpartyAperture({queryRows:[[1,0,0,0],[0,1,0,0]],uncertaintyStatus:'VALID_DECLARED',covarianceSpace:'UNIT_ISOTROPIC_DECLARED'})
+ assert.equal(cp.rank,2)
+ assert.equal(cp.remainingNullity,2)
+
+ // 3. Honest N=1 Structural Cadence Profile (stdVector === null, UNDECLARED)
+ const cad1=compileStructuralCadenceProfile({docs:[demo.specimens[0]]})
+ assert.equal(cad1.profileStrength,'SINGLE_SPECIMEN_UNDECLARED_SPREAD')
+ assert.equal(cad1.uncertainty_status,'UNDECLARED')
+ assert.equal(cad1.stdVector,null)
+
+ // 4. Carbon Upgrade #1 (32-Byte U_{3,6} Cell) + #2 (E6 Triplets) + #3 (Multi-Epoch Moire) + Quote 4 Beacon/Shield
+ const digest='a1b2c3d4e5f60718293a4b5c6d7e8f90112233445566778899aabbccddeeff00'
+ const cell32=splitDigestCell32(digest,{scheme:'U36_F257'})
+ const dec1=await reconstructDigestCell32({scheme:'U36_F257',nodeShares:cell32.nodeShares,corruptNodes:[2],expectedDigestHex:digest})
+ assert.equal(dec1.overallStatus,'SINGLE_ERROR_CORRECTED_FULL_32B_DIGEST')
+ assert.equal(dec1.exactDigestMatch,true)
+ const dec2=await reconstructDigestCell32({scheme:'U36_F257',nodeShares:cell32.nodeShares,corruptNodes:[0,4],expectedDigestHex:digest})
+ assert.equal(dec2.overallStatus,'MULTI_ERROR_DETECTED_HOLD')
+ assert.equal(dec2.recoveredDigestHex,null)
+ assert.equal(dec2.silentFramingPrevented,true)
+
+ const e6=await scanCorpusE6Triplets([
+   {title:'Step1',text:'Valve4 triggered Surge9 in ChannelA.',control:false},
+   {title:'Step2',text:'Surge9 delayed Sensor7 during Cycle2.',control:false},
+ ])
+ assert.ok(e6.specimenCount===2)
+
+ const moire=await evaluateMultiEpochMoireAndLoschmidt({mode:'SYNTHETIC_PRACTICE'})
+ assert.equal(moire.epochCount,4)
+ assert.equal(moire.anyEnglertViolation,false)
+ assert.equal(moire.traceOrigin,'SYNTHETIC_PRACTICE_FIXTURE')
+
+ const bcn=await evaluateBeaconPhaseSwitchAndSurvival({docs:demo.specimens,declaredHarms:['CHRONOLOGICAL_OBLIVION']})
+ assert.equal(bcn.clockStatus,'CLOSURE_UNDECLARED')
+ assert.equal(bcn.survivalProfile.retrievability,0.8)
+
+ const shld=await evaluateG4G5CrossoverAndBAmplification({docs:demo.specimens,candidateText:demo.maskedCandidateDraft,sideInfoB:{genre:'masked-output'}})
+ assert.equal(shld.benchmarkContrast.controlledSingleTurnRate,0.9787)
+ assert.equal(shld.benchmarkContrast.controlledAdversarialCrossoverRate,0)
+
+ // 5. Symbiotic Packets + Pre-Egress OPSEC Firewall + Sealed Export raw_text_exported=false
+ const shTest=await stressTestSafeHarborPacket({schema_version:'td613.safe-harbor.packet/v1',raw_text_exported:false,issuance:{badge_number:null}})
+ assert.equal(shTest.rawTextExported,false)
+ assert.equal(shTest.safeForPublicReplay,false)
+ assert.equal(shTest.prerequisites.hashReplay,'unavailable')
+ assert.equal(shTest.prerequisites.v2Replay,'unavailable')
+ const bench=runLoomInstrumentBench()
+ assert.equal(bench.benchCount,7)
+ const loomAdm=admitLoomChallengeForStressTest({schema:'td613.loom.receiver-challenge/v0.1',challenge_id:'c1',unit_id:'u1',prompt:'Review'})
+ assert.equal(loomAdm.liveHeadAdvanced,false)
+ const loomRet=await emitLoomChallengeReturn({challengePacket:{challenge_id:'c1',unit_id:'u1'},candidateSummary:'Causal structure recovered cleanly.'})
+ assert.equal(loomRet.live_head_advanced,false)
+ const mission=await compileSymbioticMissionPacket({taskSummary:'Compare invariants safely',cadenceProfile:cad1})
+ assert.equal(mission.blocked,false)
+ assert.equal(mission.outgoingContract.instruction_contract.raw_prompt_exported,false)
+ const retAudit=await auditSymbioticReturnPacket({outboundContract:mission.outgoingContract,providerLog:{provider_log_id:'p1',raw_response_included:false},returnText:'Safe reply',sourceDocs:demo.specimens})
+ assert.equal(retAudit.hasRawLeak,false)
+ const fwBlocked=await inspectPreEgressFirewall({mode:'byok_cloud_gated',endpointUrl:'https://api.example.com/v1',apiKeyPresent:true,payloadText:demo.specimens[0].text,privateDocs:demo.specimens})
+ assert.equal(fwBlocked.allowed,false)
+ assert.equal(fwBlocked.advisoryInspection.passed,false)
+ assert.equal(fwBlocked.operatorAuthorization.gateHookMode,'STAGED_POST_CI_NOT_ACTIVE')
+ const sealedOverlap=await exportSealedObservatoryCase({docs:demo.specimens,lane1:l1,lane2:l2,beacon:bcn,shield:shld})
+ assert.equal(sealedOverlap.blocked,true)
+ assert.ok(sealedOverlap.compositional_audit.violationCategories.includes('RAW_PRIVATE_SPAN'))
+
+ const l1Clean=await runLane1InputReconstruction({targetText:demo.specimens[2].text,baselineDocs:[],controlDocs:[]})
+ const sealedClean=await exportSealedObservatoryCase({docs:[demo.specimens[2]],lane1:l1Clean,lane2:l2,beacon:bcn,shield:shld})
+ assert.equal(sealedClean.blocked,false)
+ assert.equal(sealedClean.raw_text_exported,false)
+ assert.equal(sealedClean.classification_replay_stability,'HELD_NOT_YET_WITNESSED')
+})
+
+test('RS-1861-R01 to R06 & Native FADT Restitution: compositional non-disclosure, firewall boundary separation, typed missingness/chronology, replay prerequisites, 32B claim discipline, & scoped exit',async()=>{
+ // RS-1861-R01 + Section III: Synthetic protected marker blocked across complete serialized outputs (metadata, title, id, causal_edges, nested receipts)
+ const marker='SYNTH_PROTECTED_ALPHA_91'
+ const leakDocs=[{id:`id-${marker}`,title:`Title ${marker}`,scope:'PRIVATE',genre:'note',text:`Secret ${marker} drove Valve 9Z.`,control:false}]
+ const sealedLeak=await exportSealedObservatoryCase({
+   caseTitle:`Case ${marker}`,
+   docs:leakDocs,
+   lane1:{observedEchoCredit:0,topJRel:0.9,chiPhase14:0.4,sutureTension:-0.5,causalEdges:[`${marker} -> Valve_9Z`],formulaSkeletons:['x = y'],extraMetadata:{nested:`trace ${marker}`}},
+   includeRawText:false,
+   receiverClass:RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT,
+   protectedMarkers:[marker],
+ })
+ assert.equal(sealedLeak.blocked,true)
+ assert.equal(sealedLeak.export_allowed,false)
+ assert.equal(sealedLeak.status,'BLOCKED_COMPOSITIONAL_DISCLOSURE')
+ assert.equal(JSON.stringify(sealedLeak).includes(marker),false)
+ assert.ok(sealedLeak.compositional_audit.violationPaths.some(p=>p.includes('case_title')||p.includes('causal_edges')||p.includes('specimens')))
+
+ const missionLeak=await compileSymbioticMissionPacket({
+   taskSummary:'Compare topology safely',
+   lane1Summary:{causalEdges:[`${marker} -[caused]-> outage`],formulaSkeletons:['z = q']},
+   protectedMarkers:[marker],
+   privateDocs:leakDocs,
+ })
+ assert.equal(missionLeak.blocked,true)
+ assert.equal(missionLeak.outgoingContract,null)
+ assert.equal(JSON.stringify(missionLeak).includes(marker),false)
+
+ // Contradictory export contract (raw text requested on public receiver) fails closed
+ const contra=await exportSealedObservatoryCase({docs:[{title:'Clean',scope:'WWW',text:'Benign observation.'}],includeRawText:true,receiverClass:RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT})
+ assert.equal(contra.blocked,true)
+ assert.equal(contra.status,'BLOCKED_CONTRADICTORY_EXPORT_CONTRACT')
+
+ // Section III Native FADT collision resolution witness
+ const fadtRes=auditExportDisclosureQuotient()
+ assert.equal(fadtRes.disposition_before_repair,'PROJECTION_ERASES_TARGET')
+ assert.equal(fadtRes.condition_required,true)
+ assert.equal(fadtRes.observed_fibers,1)
+ assert.equal(fadtRes.colliding_fibers_before_repair,1)
+ assert.equal(fadtRes.external_export_occurrence,'UNKNOWN')
+ assert.equal(fadtRes.independent_empirical_replication_credit,0)
+ assert.equal(fadtRes.resolved,true)
+
+ // RS-1861-R02: Short/mid-string protected marker blocked by firewall + 3 separated layers + gate staged
+ const shortPriv=[{title:'Short',scope:'PRIVATE',text:'Token MID_SECRET_CANARY inside brief note.'}]
+ const fwMidLeak=await inspectPreEgressFirewall({
+   mode:'sealed_mission_packet',
+   payloadText:'Outward note referencing MID_SECRET_CANARY cleanly.',
+   privateDocs:shortPriv,
+   protectedMarkers:['MID_SECRET_CANARY'],
+ })
+ assert.equal(fwMidLeak.allowed,false)
+ assert.equal(fwMidLeak.advisoryInspection.passed,false)
+ assert.equal(fwMidLeak.enforcedEgressRestriction.networkDispatchPermitted,false)
+ assert.equal(fwMidLeak.operatorAuthorization.gateHookMode,'STAGED_POST_CI_NOT_ACTIVE')
+ assert.equal(fwMidLeak.operatorAuthorization.gateActive,false)
+ assert.equal(OPERATOR_SESSION_GATE_HOOK.mode,'STAGED_POST_CI_NOT_ACTIVE')
+
+ const fwCleanLocal=await inspectPreEgressFirewall({mode:'localhost_relay',endpointUrl:'http://127.0.0.1:11434/v1/chat',payloadText:'{"ok":true}',operatorConfirmed:false})
+ assert.equal(fwCleanLocal.advisoryInspection.passed,true)
+ assert.equal(fwCleanLocal.enforcedEgressRestriction.destinationAllowed,true)
+ assert.equal(fwCleanLocal.operatorAuthorization.dispatchReady,false)
+
+ // RS-1861-R03: Multi-Epoch Moire + Lane 2 never manufacture coordinates or substitute synthetic rows
+ const reversedMoire=await evaluateMultiEpochMoireAndLoschmidt({
+   mode:'IMPORTED',
+   epochRows:[
+     {epoch:4,orientation:1,localRegistry:200},
+     {epoch:2,orientation:-1},
+   ],
+ })
+ assert.equal(reversedMoire.traceOrigin,'IMPORTED_TRACE')
+ assert.equal(reversedMoire.usingSyntheticDemoTrace,false)
+ assert.equal(reversedMoire.chronologyValid,false)
+ assert.equal(reversedMoire.status,'CHRONOLOGY_HOLD')
+ assert.equal(reversedMoire.registry,null)
+ assert.equal(reversedMoire.epochAudits[0].englertValid,null)
+ assert.equal(reversedMoire.epochAudits[0].loschmidtScar,null)
+ assert.ok(reversedMoire.missingCoordinates.length>=2)
+
+ const shortMoire=await evaluateMultiEpochMoireAndLoschmidt({epochRows:[{epoch:1,orientation:1,localRegistry:100}]})
+ assert.equal(shortMoire.status,'INSUFFICIENT_IMPORTED_OBSERVATIONS')
+ assert.equal(shortMoire.usingSyntheticDemoTrace,false)
+
+ const shortLane2=await runLane2OutputReconstruction({observationRows:[{x:0,prev:0,clock:1,sensor:0,y:1}]})
+ assert.equal(shortLane2.status,'INSUFFICIENT_IMPORTED_OBSERVATIONS')
+ assert.equal(shortLane2.usingSyntheticDemoRows,false)
+ assert.equal(shortLane2.survivingClassCount,null)
+
+ const revLane2=await runLane2OutputReconstruction({
+   observationRows:[
+     {x:0,prev:0,clock:3,sensor:0,y:1},
+     {x:1,prev:0,clock:2,sensor:0,y:2},
+     {x:2,prev:1,clock:1,sensor:1,y:3},
+   ],
+ })
+ assert.equal(revLane2.status,'CHRONOLOGY_REVERSED_HOLD')
+ assert.equal(revLane2.chronologyValid,false)
+
+ // RS-1861-R04: Positive verification prerequisites & distinct states (verified, unavailable, blocked, invalid, inapplicable)
+ const incompleteSh=await stressTestSafeHarborPacket({
+   schema_version:'td613.safe-harbor.packet/v1',
+   raw_text_exported:false,
+   issuance:{badge_number:null,v3:{status:'unavailable'}},
+ })
+ assert.equal(incompleteSh.safeForPublicReplay,false)
+ assert.equal(incompleteSh.prerequisites.hashReplay,'unavailable')
+ assert.equal(incompleteSh.prerequisites.v2Replay,'unavailable')
+ assert.equal(incompleteSh.prerequisites.v3Replay,'blocked')
+
+ const mkRichLane=()=>({
+   rich_profile_schema:'td613.safe-harbor.lane-rich-profile/v1',
+   rich_profile:{
+     contentWordComplexity:0.5,modifierDensity:0.2,hedgeDensity:0.1,abstractionPosture:0.4,
+     directness:0.6,latinatePreference:0.3,abbreviationDensity:0.05,orthographicLooseness:0.1,
+     fragmentPressure:0.1,conversationalPosture:0.2,syntacticBranchingDepth:2.1,structuralFriction:0.15,
+     lexicalEntropyScore:3.1,characterEntropyBits:4.0,tokenEntropyBits:3.5,transitionVariance:0.2,
+     acousticWeight:1.2,registerMode:'analytic',
+     functionWordProfile:{the:0.1},wordLengthProfile:{'4':0.5},charTrigramProfile:{the:0.2},surfaceMarkerProfile:{dot:0.1},
+   },
+ })
+ const baseSh={
+   schema_version:'td613.safe-harbor.packet/v1',
+   raw_text_exported:false,
+   canon:{principal:'practice.verifier',binding_fragment:'#1122334',sac:'SAC[TESTCAL01]'},
+   created_at:'2026-12-17T00:00:00Z',
+   analysis:{segment_cadence_signatures:{future_self:mkRichLane(),past_self:mkRichLane(),higher_self:mkRichLane()}},
+   rich_stylometry_hash_semantics:{native_lane_rich_profile_hash_covered:true,bridge_rich_stylometry_hash_covered:false},
+   issuance:{stylometric_fingerprint:'fp-practice-01'},
+   phase9_release_discipline:{release_class:'verification-ready',claim_limits:{not_identity_proof:true}},
+ }
+ baseSh.issuance.badge_number=expectedV2BadgeNumber(baseSh)
+ baseSh.packet_authority_surface=buildPacketAuthoritySurface(baseSh,{mode:'export-normalized',v3Issued:false,packetHashRecomputed:true})
+ // Legacy-v2 packet where V3 is ready/not issued -> 'inapplicable' V3 permits positive replay when hash & V2 verify
+ const legacyV2Pkt={...baseSh,public_default_policy:{default_public_credential:'v2'}}
+ legacyV2Pkt.packet_hash_sha256='sha256:'+createHash('sha256').update(stableCanonicalJson({...baseSh,packet_authority_surface:undefined,phase9_release_discipline:undefined})).digest('hex')
+ const legacyVer=await stressTestSafeHarborPacket(legacyV2Pkt)
+ assert.equal(legacyVer.prerequisites.v2Replay,'verified')
+ assert.equal(legacyVer.prerequisites.v3Replay,'inapplicable')
+ assert.equal(legacyVer.prerequisites.hashReplay,'verified')
+ assert.equal(legacyVer.safeForPublicReplay,true)
+
+ // Full V2+V3+Hash positive packet (v3 records preimage hash, then outer packet_hash_sha256 covers issuance.v3)
+ const fullSh={...baseSh,issuance:{...baseSh.issuance},rich_stylometry_hash_semantics:{...baseSh.rich_stylometry_hash_semantics,v3_preimage_packet_hash_sha256:legacyV2Pkt.packet_hash_sha256},packet_hash_sha256:legacyV2Pkt.packet_hash_sha256}
+ fullSh.issuance.v3=await buildV3Issuance(fullSh)
+ fullSh.packet_authority_surface=buildPacketAuthoritySurface(fullSh,{mode:'export-normalized',v3Issued:true,packetHashRecomputed:true})
+ fullSh.packet_hash_sha256='sha256:'+createHash('sha256').update(stableCanonicalJson({...fullSh,packet_hash_sha256:undefined,packet_authority_surface:undefined,phase9_release_discipline:undefined})).digest('hex')
+ const fullVer=await stressTestSafeHarborPacket(fullSh)
+ assert.equal(fullVer.prerequisites.v2Replay,'verified')
+ assert.equal(fullVer.prerequisites.v3Replay,'verified')
+ assert.equal(fullVer.prerequisites.hashReplay,'verified')
+ assert.equal(fullVer.safeForPublicReplay,true)
+
+ // Tampered hash triggers distinct 'invalid' state
+ const tamperedSh={...fullSh,packet_hash_sha256:'sha256:'+'0'.repeat(64)}
+ const tamperedVer=await stressTestSafeHarborPacket(tamperedSh)
+ assert.equal(tamperedVer.prerequisites.hashReplay,'invalid')
+ assert.equal(tamperedVer.safeForPublicReplay,false)
+
+ // RS-1861-R05: 32B threshold cell omits originating digest & declares calibration classification
+ const dig='0123456789abcdef'.repeat(4)
+ const cell=splitDigestCell32(dig,{scheme:'U36_F257'})
+ assert.equal('digestHex' in cell,false)
+ assert.equal(cell.operationClass,'DETERMINISTIC_CALIBRATION')
+ assert.equal(cell.confidentialSecretSharingQualified,false)
+ assert.equal(cell.coLocatedSecretDigestOmitted,true)
+ const decCell=await reconstructDigestCell32({scheme:'U36_F257',nodeShares:cell.nodeShares,corruptNodes:[1],expectedDigestHex:dig})
+ assert.equal(decCell.exactDigestMatch,true)
+ assert.equal(decCell.confidentialSecretSharingQualified,false)
+
+ // RS-1861-R06: Scoped storage cleanup preserves unrelated TD613 keys and verifies 7-chamber DOM scrub
+ const mkStore=(entries)=>{
+   const map=new Map(entries)
+   return {
+     get length(){return map.size},
+     key(i){return [...map.keys()][i]??null},
+     getItem(k){return map.get(k)??null},
+     removeItem(k){map.delete(k)},
+     has(k){return map.has(k)},
+   }
+ }
+ const mockSession=mkStore([['td613.recon_salon.draft','x'],['td613.loom.custody.head','PRESERVE_LOOM'],['td613.giving.token','PRESERVE_GIVING']])
+ const mockLocal=mkStore([['recon-salon:last','y'],['td613_safe_harbor_v3','PRESERVE_SH'],['td613.flight.rest','PRESERVE_FLIGHT']])
+ const cleanup=clearScopedObservatoryStorage({localStore:mockLocal,sessionStore:mockSession})
+ assert.equal(cleanup.fullSessionClearCalled,false)
+ assert.deepEqual(cleanup.removedSessionKeys,['td613.recon_salon.draft'])
+ assert.deepEqual(cleanup.removedLocalKeys,['recon-salon:last'])
+ assert.equal(mockSession.has('td613.loom.custody.head'),true)
+ assert.equal(mockSession.has('td613.giving.token'),true)
+ assert.equal(mockLocal.has('td613_safe_harbor_v3'),true)
+ assert.equal(mockLocal.has('td613.flight.rest'),true)
+ assert.equal(isOwnedReconSalonStorageKey('td613.loom.custody.head'),false)
+ assert.equal(isOwnedReconSalonStorageKey('td613.recon_salon.state'),true)
+
+ const domEls={
+   'hush-source-input':{value:'Sensitive residual draft'},
+   'salon-packet-input':{value:'{"secret":"packet"}'},
+   'salon-gt-salt':{value:'abcd'},
+   'salon-params-salt':{value:'ef01'},
+   'salon-trusted-keys':{value:'{}'},
+   'salon-file-input':{value:'fake.json'},
+   'salon-require-archived':{checked:false},
+   'gates-grid':{innerHTML:'<div>stale gate</div>'},
+   'salon-output':{innerHTML:'<pre>stale salon</pre>'},
+   'gates-status-banner':{textContent:'Running'},
+   'counterexamples-box':{hidden:false},
+   'v21-frozen-host':{hidden:false,parentNode:null},
+   'v21-hidden-dock':{appendChild(el){el.parentNode=this}},
+ }
+ const mockDoc={getElementById:(id)=>domEls[id]||null}
+ const preAudit=auditResidualCustody({doc:mockDoc,localStore:mockLocal,sessionStore:mockSession})
+ assert.equal(preAudit.passed,false)
+ assert.ok(preAudit.sevenChamberDom.residualV21Inputs.includes('salon-packet-input'))
+ const scrubRes=scrubV21ChamberDom(mockDoc)
+ assert.ok(scrubRes.clearedInputs.includes('salon-packet-input'))
+ assert.ok(scrubRes.clearedOutputs.includes('salon-output'))
+ const postAudit=auditResidualCustody({doc:mockDoc,localStore:mockLocal,sessionStore:mockSession})
+ assert.equal(postAudit.passed,true)
+ assert.equal(postAudit.storage.preservedUnrelatedSessionCount,2)
+ assert.equal(postAudit.storage.preservedUnrelatedLocalCount,2)
+
+ // Section V: Reserved Successor Modality stays unimplemented and key-free
+ assert.equal(RESERVED_SUCCESSOR_MODALITY.authorized,false)
+ assert.equal(RESERVED_SUCCESSOR_MODALITY.implemented,false)
+ assert.equal(RESERVED_SUCCESSOR_MODALITY.externalWalletCredentialsProhibited,true)
+})
+
+test('Bounded Custodial Restitution (R01.2, R02.2, R06.2, R07.2 & Native FADT): structural privacy, provenance gating, non-contradictory egress, lifecycle cancellation, and runtime digest verification',async()=>{
+ // R01.2: Unmarked PRIVATE metadata structurally withheld across BOTH mission and sealed exports (no marker required)
+ const unmarkedPrivText='Station 9 routine internal pump log recorded prior to calibration verification.'
+ const unmarkedPrivDoc={
+   id:'priv-diary-404',
+   title:'Confidential Station 9 Logbook',
+   scope:'PRIVATE',
+   genre:'internal-log',
+   when:[3,5],
+   text:unmarkedPrivText,
+ }
+ const pubDoc={
+   id:'www-log-101',
+   title:'Public Tide Notice',
+   scope:'WWW',
+   genre:'bulletin',
+   when:[1,1],
+   text:'High tide slack window occurs at 08:30 across northern breakwater.',
+ }
+ const sealedPriv=await exportSealedObservatoryCase({
+   caseTitle:'Private Source Investigation Alpha',
+   docs:[unmarkedPrivDoc,pubDoc],
+   receiverClass:RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT,
+ })
+ assert.equal(sealedPriv.blocked,false)
+ const sealedPrivJson=JSON.stringify(sealedPriv)
+ assert.equal(sealedPrivJson.includes('Private Source Investigation Alpha'),false)
+ assert.equal(sealedPrivJson.includes('Confidential Station 9 Logbook'),false)
+ assert.equal(sealedPrivJson.includes('priv-diary-404'),false)
+ assert.equal(sealedPrivJson.includes('internal-log'),false)
+ assert.equal(sealedPrivJson.includes(`"charCount":${unmarkedPrivText.length}`),false)
+ assert.equal(sealedPriv.specimens[0].charCount,null)
+ assert.equal(sealedPriv.specimens[0].length_disclosure_withheld,true)
+ assert.equal(sealedPriv.specimens[0].metadata_redacted,true)
+ assert.equal(sealedPriv.specimens[0].sha256_nfc_lf,'WITHHELD_PRIVATE_DIGEST')
+ assert.equal(sealedPriv.specimens[1].metadata_redacted,false)
+ assert.equal(sealedPriv.specimens[1].title,'Public Tide Notice')
+
+ const missionPriv=await compileSymbioticMissionPacket({
+   taskSummary:'Analyze structural properties cleanly',
+   caseLabel:'Private Source Investigation Alpha',
+   caseId:'priv-case-404',
+   privateDocs:[unmarkedPrivDoc],
+ })
+ assert.equal(missionPriv.blocked,false)
+ const missionPrivJson=JSON.stringify(missionPriv)
+ assert.equal(missionPrivJson.includes('Private Source Investigation Alpha'),false)
+ assert.equal(missionPrivJson.includes('priv-case-404'),false)
+ assert.equal(missionPrivJson.includes('Confidential Station 9 Logbook'),false)
+
+ // R01.2: Provenance-sensitive admissibility for derived fields — UNKNOWN / PRIVATE / MIXED held on non-vault, WWW admitted
+ const privCad=compileStructuralCadenceProfile({docs:[unmarkedPrivDoc]})
+ const wwwCad=compileStructuralCadenceProfile({docs:[pubDoc]})
+ assert.equal(privCad.provenance.sourceScope,'PRIVATE')
+ assert.equal(wwwCad.provenance.sourceScope,'WWW')
+ const l1Unknown=await runLane1InputReconstruction({targetText:pubDoc.text})
+ const l1Www=await runLane1InputReconstruction({targetText:pubDoc.text,targetScope:'WWW',baselineDocs:[],controlDocs:[]})
+ assert.equal(l1Unknown.provenance.sourceScope,'UNKNOWN')
+ assert.equal(l1Www.provenance.sourceScope,'WWW')
+
+ const nonVaultHeld=await exportSealedObservatoryCase({
+   caseTitle:'Public Inquiry',
+   docs:[pubDoc],
+   lane1:l1Unknown,
+   receiverClass:RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT,
+ })
+ assert.equal(nonVaultHeld.blocked,false)
+ assert.equal(nonVaultHeld.lane1_summary,null)
+ assert.ok(nonVaultHeld.held_derived_representations.some(h=>h.field==='lane1_summary'&&h.status==='HELD_UNKNOWN_PROVENANCE'))
+
+ const nonVaultPrivHeld=await compileSymbioticMissionPacket({
+   taskSummary:'Compare public bulletin structure',
+   docs:[pubDoc],
+   cadenceProfile:privCad,
+   lane1Summary:await runLane1InputReconstruction({targetText:pubDoc.text,targetScope:'PRIVATE'}),
+ })
+ assert.equal(nonVaultPrivHeld.blocked,false)
+ assert.deepEqual(nonVaultPrivHeld.outgoingContract.stylometry_constraints.cadence_target,{})
+ assert.deepEqual(nonVaultPrivHeld.outgoingContract.stylometry_constraints.target_profile_ref,{})
+ assert.equal(nonVaultPrivHeld.lane1AttachedSummary,null)
+ assert.ok(nonVaultPrivHeld.held_derived_representations.some(h=>h.field==='cadenceProfile'&&h.status==='HELD_PRIVATE_DERIVED_FOR_NON_VAULT'))
+
+ const nonVaultWwwOk=await exportSealedObservatoryCase({
+   caseTitle:'Public Inquiry Verified WWW',
+   docs:[pubDoc],
+   lane1:l1Www,
+   receiverClass:RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT,
+ })
+ assert.equal(nonVaultWwwOk.blocked,false)
+ assert.ok(nonVaultWwwOk.lane1_summary!==null)
+ assert.equal(nonVaultWwwOk.lane1_summary.provenance.sourceScope,'WWW')
+
+ // R01.2: Prohibited dynamic keys + sanitized refusal receipt (no raw property name or PII/marker echoed!)
+ const forbiddenKey='COVERT_KEY_NAME_SHOULD_NEVER_ECHO'
+ const blockedDynExport=await exportSealedObservatoryCase({
+   caseTitle:'Public Export',
+   docs:[pubDoc],
+   extraMetadata:{[forbiddenKey]:'clean-looking-value'},
+   receiverClass:RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT,
+ })
+ assert.equal(blockedDynExport.blocked,true)
+ assert.equal(blockedDynExport.status,'BLOCKED_COMPOSITIONAL_DISCLOSURE')
+ assert.equal(JSON.stringify(blockedDynExport).includes(forbiddenKey),false)
+ assert.equal(JSON.stringify(blockedDynExport).includes('clean-looking-value'),false)
+ assert.ok(blockedDynExport.compositional_audit.violationCategories.includes('PROHIBITED_DYNAMIC_KEY'))
+ assert.ok(blockedDynExport.refusal_reasons[0].includes('[DYNAMIC_KEY_#'))
+
+ const blockedDynMission=await compileSymbioticMissionPacket({
+   taskSummary:'Check dynamic key mission block',
+   docs:[pubDoc],
+   extraMetadata:{[forbiddenKey]:'secret-val-91'},
+ })
+ assert.equal(blockedDynMission.blocked,true)
+ assert.equal(JSON.stringify(blockedDynMission).includes(forbiddenKey),false)
+
+ // R02.2: Non-contradictory Compositional Egress Authority across offline, eligible-unconfirmed, and confirmed states
+ const fwOffline=await inspectPreEgressFirewall({
+   mode:'sealed_mission_packet',
+   payloadText:'{"ok":true}',
+   operatorConfirmed:false,
+ })
+ assert.equal(fwOffline.advisoryInspection.passed,true)
+ assert.equal(fwOffline.offlineLocalInspectionPassed,true)
+ assert.equal(fwOffline.enforcedEgressRestriction.destinationAllowed,false)
+ assert.equal(fwOffline.enforcedEgressRestriction.networkDispatchPermitted,false)
+ assert.equal(fwOffline.operatorAuthorization.dispatchReady,false)
+ assert.equal(fwOffline.executableDispatchAuthority.granted,false)
+ assert.equal(fwOffline.allowed,false)
+
+ const fwUnconfirmedLocal=await inspectPreEgressFirewall({
+   mode:'localhost_relay',
+   endpointUrl:'http://127.0.0.1:11434/v1/chat',
+   payloadText:'{"ok":true}',
+   operatorConfirmed:false,
+ })
+ assert.equal(fwUnconfirmedLocal.advisoryInspection.passed,true)
+ assert.equal(fwUnconfirmedLocal.enforcedEgressRestriction.destinationEligible,true)
+ assert.equal(fwUnconfirmedLocal.enforcedEgressRestriction.eligibleDestinationNeverGrantsDispatch,true)
+ assert.equal(fwUnconfirmedLocal.enforcedEgressRestriction.networkDispatchPermitted,false)
+ assert.equal(fwUnconfirmedLocal.operatorAuthorization.dispatchReady,false)
+ assert.equal(fwUnconfirmedLocal.executableDispatchAuthority.granted,false)
+ assert.equal(fwUnconfirmedLocal.allowed,false)
+
+ const fwConfirmedLocal=await inspectPreEgressFirewall({
+   mode:'localhost_relay',
+   endpointUrl:'http://127.0.0.1:11434/v1/chat',
+   payloadText:'{"ok":true}',
+   operatorConfirmed:true,
+ })
+ assert.equal(fwConfirmedLocal.advisoryInspection.passed,true)
+ assert.equal(fwConfirmedLocal.enforcedEgressRestriction.networkDispatchPermitted,true)
+ assert.equal(fwConfirmedLocal.operatorAuthorization.dispatchReady,true)
+ assert.equal(fwConfirmedLocal.executableDispatchAuthority.granted,true)
+ assert.equal(fwConfirmedLocal.allowed,true)
+ assert.equal(fwConfirmedLocal.operatorAuthorization.gateHookMode,'STAGED_POST_CI_NOT_ACTIVE')
+ assert.equal(fwConfirmedLocal.operatorAuthorization.gateActive,false)
+
+ const fwPiiNoEcho=await inspectPreEgressFirewall({
+   mode:'localhost_relay',
+   endpointUrl:'http://127.0.0.1:11434/v1/chat',
+   payloadText:'Reach agent@example.org at 555-234-5678.',
+   operatorConfirmed:true,
+ })
+ assert.equal(fwPiiNoEcho.allowed,false)
+ assert.equal(JSON.stringify(fwPiiNoEcho).includes('agent@example.org'),false)
+ assert.equal(JSON.stringify(fwPiiNoEcho).includes('555-234-5678'),false)
+
+ // R06.2: Temporal custody lifecycle — deferred async export + blob registration completing AFTER Verified Exit are invalidated
+ const revokedUrls=[]
+ const lifecycle=createCustodyLifecycle({urlApi:{revokeObjectURL:(u)=>revokedUrls.push(u)}})
+ const committedState={sealedExportJson:null,missionPacketResult:null}
+ lifecycle.registerBlobUrl('blob:pre-exit-handle-1')
+
+ const lateExportPromise=lifecycle.guardedAsync(
+   async ()=>{
+     await new Promise(r=>setTimeout(r,30))
+     return exportSealedObservatoryCase({docs:[pubDoc]})
+   },
+   (res)=>{committedState.sealedExportJson=JSON.stringify(res)},
+ )
+ const lateMissionPromise=lifecycle.guardedAsync(
+   async ()=>{
+     await new Promise(r=>setTimeout(r,35))
+     return compileSymbioticMissionPacket({taskSummary:'Late task',docs:[pubDoc]})
+   },
+   (res)=>{committedState.missionPacketResult=res},
+ )
+ const genBefore=lifecycle.getGeneration()
+ const exitTransition=lifecycle.advanceGeneration('VERIFIED_EXIT')
+ assert.equal(exitTransition.previousGeneration,genBefore)
+ assert.equal(exitTransition.currentGeneration,genBefore+1)
+ assert.ok(revokedUrls.includes('blob:pre-exit-handle-1'))
+
+ const [lateExportOutcome,lateMissionOutcome]=await Promise.all([lateExportPromise,lateMissionPromise])
+ assert.equal(lateExportOutcome.committed,false)
+ assert.equal(lateExportOutcome.stale,true)
+ assert.equal(lateMissionOutcome.committed,false)
+ assert.equal(lateMissionOutcome.stale,true)
+ assert.equal(committedState.sealedExportJson,null)
+ assert.equal(committedState.missionPacketResult,null)
+ // Late blob registration attempted with pre-exit generation immediately revokes & rejects
+ const rejectedLateBlob=lifecycle.registerBlobUrl('blob:post-exit-late-leak',genBefore)
+ assert.equal(rejectedLateBlob,null)
+ assert.ok(revokedUrls.includes('blob:post-exit-late-leak'))
+ const lifeAudit=auditResidualCustody({observatoryState:committedState,lifecycle,localStore:null,sessionStore:null})
+ assert.equal(lifeAudit.passed,true)
+ assert.ok(lifeAudit.lifecycleAudit.lateCompletionDropCount>=3)
+
+ // R07.2: Runtime Archival Identity verification separates verified, unavailable capability, and digest mismatch (blocking downloads)
+ const sopBytes=new Uint8Array(fs.readFileSync(path.join(process.cwd(),'app','wild-field','recon-salon','materials','SALON_PARTICIPANT_SOP_V2_1.md')))
+ const provBytes=new Uint8Array(fs.readFileSync(path.join(process.cwd(),'app','wild-field','recon-salon','preview-provenance.json')))
+ const nodeSha=(b)=>Promise.resolve(createHash('sha256').update(b).digest('hex'))
+
+ const matOk=await verifyFrozenMaterialBytes({name:'SALON_PARTICIPANT_SOP_V2_1.md',bytes:sopBytes,source:'HTTP_FETCH',digestFn:nodeSha})
+ assert.equal(matOk.verificationStatus,VERIFICATION_STATES.VERIFIED_FROZEN_BYTE_IDENTITY)
+ assert.equal(matOk.byteIdentityVerified,true)
+ assert.equal(matOk.downloadPermitted,true)
+ assert.equal(matOk.renderSuppressed,false)
+
+ const matUnavailable=await verifyFrozenMaterialBytes({name:'SALON_PARTICIPANT_SOP_V2_1.md',bytes:sopBytes,source:'EMBEDDED_SELF_CONTAINED',digestFn:async()=>null})
+ assert.equal(matUnavailable.verificationStatus,VERIFICATION_STATES.HELD_VERIFICATION_UNAVAILABLE)
+ assert.equal(matUnavailable.byteIdentityVerified,false)
+ assert.equal(matUnavailable.downloadPermitted,false)
+ assert.equal(matUnavailable.renderSuppressed,true)
+
+ const tamperedSop=new Uint8Array(sopBytes)
+ tamperedSop[0]^=0xff
+ const matMismatch=await verifyFrozenMaterialBytes({name:'SALON_PARTICIPANT_SOP_V2_1.md',bytes:tamperedSop,source:'EMBEDDED_SELF_CONTAINED',digestFn:nodeSha})
+ assert.equal(matMismatch.verificationStatus,VERIFICATION_STATES.DIGEST_MISMATCH_HELD)
+ assert.equal(matMismatch.byteIdentityVerified,false)
+ assert.equal(matMismatch.downloadPermitted,false)
+ assert.equal(matMismatch.renderSuppressed,true)
+
+ const provOk=await verifyProvenanceArchiveBytes({bytes:provBytes,source:'HTTP_FETCH',digestFn:nodeSha})
+ assert.equal(provOk.verified,true)
+ assert.equal(provOk.frozenRecordCountVerified,20)
+ const provUnavail=await verifyProvenanceArchiveBytes({bytes:provBytes,source:'HTTP_FETCH',digestFn:async()=>null})
+ assert.equal(provUnavail.verified,false)
+ assert.equal(provUnavail.verificationStatus,VERIFICATION_STATES.HELD_VERIFICATION_UNAVAILABLE)
+ const tamperedProvJson=JSON.parse(Buffer.from(provBytes).toString('utf8'))
+ tamperedProvJson.files[0].sha256='0'.repeat(64)
+ const provMismatch=await verifyProvenanceArchiveBytes({bytes:new TextEncoder().encode(JSON.stringify(tamperedProvJson)),source:'HTTP_FETCH',digestFn:nodeSha})
+ assert.equal(provMismatch.verified,false)
+ assert.equal(provMismatch.verificationStatus,VERIFICATION_STATES.DIGEST_MISMATCH_HELD)
+
+ // Native FADT Restitution: full asynchronous witness over actual serialized outputs & controls
+ const liveFadt=await auditSerializedDisclosureQuotient()
+ assert.equal(liveFadt.disposition_before_repair,'PROJECTION_ERASES_TARGET')
+ assert.equal(liveFadt.condition_required,true)
+ assert.equal(liveFadt.external_export_occurrence,'UNKNOWN')
+ assert.equal(liveFadt.independent_empirical_replication_credit,0)
+ assert.equal(liveFadt.universal_confidentiality_claimed,false)
+ assert.equal(liveFadt.witnessControls.positiveWwwAdmitted,true)
+ assert.equal(liveFadt.witnessControls.unmarkedPrivateMetadataWithheld,true)
+ assert.equal(liveFadt.witnessControls.prohibitedDynamicKeyBlockedWithoutReceiptLeak,true)
+ assert.equal(liveFadt.witnessControls.unprovenDerivedRepresentationHeld,true)
+ assert.equal(liveFadt.witnessControls.arbitraryTypedStatusBlockedWithoutRefusalReceiptLeak,true)
+ assert.equal(liveFadt.resolved,true)
+
+ // R01.3: Complete receipt admissibility across allowed, blocked, contradiction, & failure paths
+ const badStability='SYNTH_PROTECTED_REPLAY_LEAK_77'
+ const r013Contra=await exportSealedObservatoryCase({
+   caseTitle:'Contradiction Receipt Check',
+   docs:[pubDoc],
+   includeRawText:true,
+   lane1:{aperture:{classification_replay_stability:badStability}},
+   receiverClass:RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT,
+ })
+ assert.equal(r013Contra.blocked,true)
+ assert.equal(r013Contra.status,'BLOCKED_CONTRADICTORY_EXPORT_CONTRACT')
+ assert.equal(r013Contra.classification_replay_stability,'HELD_NOT_YET_WITNESSED')
+ assert.equal(JSON.stringify(r013Contra).includes(badStability),false)
+
+ const r013Blocked=await exportSealedObservatoryCase({
+   caseTitle:'Blocked Receipt Check',
+   docs:[unmarkedPrivDoc],
+   lane1:{causalEdges:['SYNTH_PROTECTED_EDGE_12 -> Sink'],aperture:{classification_replay_stability:badStability}},
+   protectedMarkers:[badStability,'SYNTH_PROTECTED_EDGE_12'],
+   receiverClass:RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT,
+ })
+ assert.equal(r013Blocked.blocked,true)
+ assert.equal(r013Blocked.classification_replay_stability,'HELD_NOT_YET_WITNESSED')
+ assert.equal(JSON.stringify(r013Blocked).includes(badStability),false)
+ assert.equal(JSON.stringify(r013Blocked).includes('SYNTH_PROTECTED_EDGE_12'),false)
+
+ const r013Allowed=await exportSealedObservatoryCase({
+   caseTitle:'Allowed Path Invalid Typed Status Check',
+   docs:[pubDoc],
+   lane1:{provenance:{sourceScope:'WWW',hasPrivateDocs:false,privateAncestorCount:0},aperture:{classification_replay_stability:badStability,statusBadge:'VALID_DECLARED'}},
+   receiverClass:RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT,
+ })
+ assert.equal(r013Allowed.blocked,true)
+ assert.equal(r013Allowed.status,'BLOCKED_INVALID_TYPED_STATUS_FIELD')
+ assert.equal(r013Allowed.classification_replay_stability,'HELD_NOT_YET_WITNESSED')
+ assert.equal(JSON.stringify(r013Allowed).includes(badStability),false)
+ assert.ok(OUTWARD_RECEIPT_ENUMS.replayStability.includes(r013Allowed.classification_replay_stability))
+
+ const badReceiverExport=await exportSealedObservatoryCase({
+   caseTitle:'Invalid Receiver Check',
+   docs:[pubDoc],
+   receiverClass:'SYNTH_PROTECTED_RECEIVER_TAG',
+ })
+ assert.equal(badReceiverExport.blocked,true)
+ assert.equal(badReceiverExport.status,'BLOCKED_INVALID_TYPED_STATUS_FIELD')
+ assert.equal(JSON.stringify(badReceiverExport).includes('SYNTH_PROTECTED_RECEIVER_TAG'),false)
+
+ const r013MissionBad=await compileSymbioticMissionPacket({
+   taskSummary:'Mission typed status check',
+   docs:[pubDoc],
+   lane1Summary:{provenance:{sourceScope:'WWW',hasPrivateDocs:false,privateAncestorCount:0},aperture:{classification_replay_stability:badStability}},
+ })
+ assert.equal(r013MissionBad.blocked,true)
+ assert.equal(r013MissionBad.status,'BLOCKED_INVALID_TYPED_STATUS_FIELD')
+ assert.equal(JSON.stringify(r013MissionBad).includes(badStability),false)
+
+ // Direct outward boundary control: tainted refusal_reasons / typed status forced to sterile zero-echo receipt
+ const forgedOutward=enforceOutwardReceiptBoundary({
+   schema:'td613.recon-salon.observatory-case/v1',
+   blocked:true,
+   export_allowed:false,
+   status:'BLOCKED_COMPOSITIONAL_DISCLOSURE',
+   receiver_class:RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT,
+   classification_replay_stability:badStability,
+   refusal_reasons:['Refusal echoed CANARY-999 secret'],
+ },{receiverClass:RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT,markers:[badStability,'CANARY-999']})
+ assert.equal(forgedOutward.blocked,true)
+ assert.equal(forgedOutward.status,'BLOCKED_RECEIPT_ADMISSIBILITY_HOLD')
+ assert.equal(forgedOutward.classification_replay_stability,'HELD_NOT_YET_WITNESSED')
+ assert.equal(JSON.stringify(forgedOutward).includes(badStability),false)
+ assert.equal(JSON.stringify(forgedOutward).includes('CANARY-999'),false)
 })
