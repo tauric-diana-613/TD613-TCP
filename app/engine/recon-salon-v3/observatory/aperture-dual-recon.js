@@ -239,11 +239,15 @@ export async function runLane1InputReconstruction({
  * Lane 2: Unseen / Withheld Output Z Reconstruction.
  * Combines black-box functional equivalence class recovery (inverse.js observer),
  * signal recovery calibration (tide.js), and opaque multi-mechanism blind tomography
- * (plane3-blind-tomography.js) without inventing empirical validation.
+ * (plane3-blind-tomography.js).
+ * Unequivocally separates IMPORTED_OBSERVATIONS from SYNTHETIC_PRACTICE_FIXTURE:
+ * never substitutes synthetic demonstration rows for insufficient, incomplete, or
+ * temporally reversed imported observations.
  */
 export async function runLane2OutputReconstruction({
   observationRows = null,
   probeQueries = null,
+  useSyntheticPractice = null,
   tolerance = 1e-4,
   resolution = 1e-4,
   counterworldPreset = 'FOUR_WAY_SPIRAL',
@@ -262,8 +266,167 @@ export async function runLane2OutputReconstruction({
     { x: 2, prev: 2, clock: 5, sensor: 1 },
     { x: 0, prev: 1, clock: 6, sensor: 1 },
   ];
-  const rows = Array.isArray(observationRows) && observationRows.length >= 3 ? observationRows : defaultRows;
-  const probes = Array.isArray(probeQueries) && probeQueries.length >= 1 ? probeQueries : defaultProbes;
+
+  const isImportedMode = (observationRows !== null && observationRows !== undefined) || useSyntheticPractice === false;
+  const dataOrigin = isImportedMode ? 'IMPORTED_OBSERVATIONS' : 'SYNTHETIC_PRACTICE_FIXTURE';
+
+  let rows = null;
+  let probes = null;
+
+  if (isImportedMode) {
+    const supplied = Array.isArray(observationRows) ? observationRows : [];
+    if (supplied.length < 3) {
+      return {
+        schema: 'td613.recon-salon.lane2-output-reconstruction/v1',
+        lane: 'LANE_2_WITHHELD_OUTPUT_Z',
+        status: 'INSUFFICIENT_IMPORTED_OBSERVATIONS',
+        abstained: true,
+        dataOrigin,
+        usingSyntheticDemoRows: false,
+        epistemicStanding: 'IMPORTED_OBSERVATION_HOLD_NO_SYNTHETIC_FALLBACK',
+        suppliedRowCount: supplied.length,
+        requiredRowCount: 3,
+        chronologyValid: null,
+        missingness: [{ field: 'observationRows', missingnessType: 'INSUFFICIENT_COUNT', required: 3, supplied: supplied.length }],
+        survivingClassCount: null,
+        observerStatus: 'HELD_INSUFFICIENT_OBSERVATIONS',
+        survivingClasses: [],
+        bestModelFormula: null,
+        bestModelError: null,
+        nextSeparatingProbe: null,
+        openInterpolationFamily: null,
+        memoryFit: null,
+        blindTomography: null,
+        tideCalibration: null,
+      };
+    }
+
+    const rowMissingness = [];
+    for (let i = 0; i < supplied.length; i += 1) {
+      const r = supplied[i] || {};
+      const missingFields = [];
+      for (const k of ['x', 'prev', 'clock', 'sensor', 'y']) {
+        if (r[k] === null || r[k] === undefined || r[k] === '' || !Number.isFinite(Number(r[k]))) {
+          missingFields.push(k);
+        }
+      }
+      if (missingFields.length > 0) {
+        rowMissingness.push({ rowIndex: i, missingFields, missingnessType: 'UNDECLARED_COORDINATE' });
+      }
+    }
+    if (rowMissingness.length > 0) {
+      return {
+        schema: 'td613.recon-salon.lane2-output-reconstruction/v1',
+        lane: 'LANE_2_WITHHELD_OUTPUT_Z',
+        status: 'IMPORTED_TYPED_MISSINGNESS_HOLD',
+        abstained: true,
+        dataOrigin,
+        usingSyntheticDemoRows: false,
+        epistemicStanding: 'IMPORTED_OBSERVATION_HOLD_NO_SYNTHETIC_FALLBACK',
+        suppliedRowCount: supplied.length,
+        chronologyValid: null,
+        missingness: rowMissingness,
+        survivingClassCount: null,
+        observerStatus: 'HELD_TYPED_MISSINGNESS',
+        survivingClasses: [],
+        bestModelFormula: null,
+        bestModelError: null,
+        nextSeparatingProbe: null,
+        openInterpolationFamily: null,
+        memoryFit: null,
+        blindTomography: null,
+        tideCalibration: null,
+      };
+    }
+
+    const chronologyReversals = [];
+    for (let i = 1; i < supplied.length; i += 1) {
+      const prevClk = Number(supplied[i - 1].clock);
+      const currClk = Number(supplied[i].clock);
+      if (currClk < prevClk) {
+        chronologyReversals.push({ fromIndex: i - 1, toIndex: i, prevClock: prevClk, currClock: currClk });
+      }
+    }
+    if (chronologyReversals.length > 0) {
+      return {
+        schema: 'td613.recon-salon.lane2-output-reconstruction/v1',
+        lane: 'LANE_2_WITHHELD_OUTPUT_Z',
+        status: 'CHRONOLOGY_REVERSED_HOLD',
+        abstained: true,
+        dataOrigin,
+        usingSyntheticDemoRows: false,
+        epistemicStanding: 'IMPORTED_OBSERVATION_HOLD_CHRONOLOGY_VIOLATION',
+        suppliedRowCount: supplied.length,
+        chronologyValid: false,
+        chronologyReversals,
+        missingness: [],
+        survivingClassCount: null,
+        observerStatus: 'HELD_CHRONOLOGY_REVERSED',
+        survivingClasses: [],
+        bestModelFormula: null,
+        bestModelError: null,
+        nextSeparatingProbe: null,
+        openInterpolationFamily: null,
+        memoryFit: null,
+        blindTomography: null,
+        tideCalibration: null,
+      };
+    }
+
+    rows = supplied.map((r) => ({
+      x: Number(r.x),
+      prev: Number(r.prev),
+      clock: Number(r.clock),
+      sensor: Number(r.sensor),
+      y: Number(r.y),
+    }));
+
+    if (Array.isArray(probeQueries) && probeQueries.length > 0) {
+      const probeMissing = [];
+      for (let i = 0; i < probeQueries.length; i += 1) {
+        const p = probeQueries[i] || {};
+        const mf = ['x', 'prev', 'clock', 'sensor'].filter(
+          (k) => p[k] === null || p[k] === undefined || p[k] === '' || !Number.isFinite(Number(p[k])),
+        );
+        if (mf.length > 0) probeMissing.push({ probeIndex: i, missingFields: mf, missingnessType: 'UNDECLARED_PROBE_COORDINATE' });
+      }
+      if (probeMissing.length > 0) {
+        return {
+          schema: 'td613.recon-salon.lane2-output-reconstruction/v1',
+          lane: 'LANE_2_WITHHELD_OUTPUT_Z',
+          status: 'IMPORTED_TYPED_MISSINGNESS_HOLD',
+          abstained: true,
+          dataOrigin,
+          usingSyntheticDemoRows: false,
+          epistemicStanding: 'IMPORTED_OBSERVATION_HOLD_NO_SYNTHETIC_FALLBACK',
+          suppliedRowCount: supplied.length,
+          chronologyValid: true,
+          missingness: probeMissing,
+          survivingClassCount: null,
+          observerStatus: 'HELD_TYPED_MISSINGNESS',
+          survivingClasses: [],
+          bestModelFormula: null,
+          bestModelError: null,
+          nextSeparatingProbe: null,
+          openInterpolationFamily: null,
+          memoryFit: null,
+          blindTomography: null,
+          tideCalibration: null,
+        };
+      }
+      probes = probeQueries.map((p) => ({
+        x: Number(p.x),
+        prev: Number(p.prev),
+        clock: Number(p.clock),
+        sensor: Number(p.sensor),
+      }));
+    } else {
+      probes = [];
+    }
+  } else {
+    rows = defaultRows;
+    probes = Array.isArray(probeQueries) && probeQueries.length >= 1 ? probeQueries : defaultProbes;
+  }
 
   const observerReport = observer(rows, probes, tolerance, resolution);
 
@@ -292,8 +455,15 @@ export async function runLane2OutputReconstruction({
   return {
     schema: 'td613.recon-salon.lane2-output-reconstruction/v1',
     lane: 'LANE_2_WITHHELD_OUTPUT_Z',
-    usingSyntheticDemoRows: !(Array.isArray(observationRows) && observationRows.length >= 3),
-    epistemicStanding: 'SYNTHETIC_WITHHELD_OUTPUT_OBSERVABILITY_AUDIT',
+    status: 'RECONSTRUCTED',
+    abstained: false,
+    dataOrigin,
+    usingSyntheticDemoRows: !isImportedMode,
+    chronologyValid: true,
+    missingness: [],
+    epistemicStanding: isImportedMode
+      ? 'IMPORTED_WITHHELD_OUTPUT_OBSERVABILITY_AUDIT'
+      : 'SYNTHETIC_PRACTICE_FIXTURE_ONLY',
     survivingClassCount: observerReport.classes.length,
     observerStatus: observerReport.status,
     survivingClasses: observerReport.classes.slice(0, 8),

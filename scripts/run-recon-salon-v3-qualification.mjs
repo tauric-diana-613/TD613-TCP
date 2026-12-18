@@ -283,6 +283,7 @@ async function runQualification(seed) {
     'app/engine/recon-salon-v3/observatory/aperture-dual-recon.js',
     'app/engine/recon-salon-v3/observatory/carbon-upgrades.js',
     'app/engine/recon-salon-v3/observatory/symbiotic-packets.js',
+    'app/engine/recon-salon-v3/observatory/custody-exit.js',
     'app/engine/recon-salon-v3/recon-ir.js',
     'app/engine/recon-salon-v3/plane1-acquisition.js',
     'app/engine/recon-salon-v3/plane2-exact-algebra.js',

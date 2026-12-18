@@ -35,8 +35,8 @@
           <button type="button" id="btn-toggle-register" class="tool-chip" title="Toggle Plain English vs Formal Mathematics terminology">Register: Plain</button>
           <button type="button" id="btn-toggle-bridge" class="tool-chip" title="Open Four-Language Concept Bridge (?)">? Bridge</button>
           <button type="button" id="btn-cycle-theme" class="tool-chip" title="Cycle Observatory visual palette">Theme</button>
-          <button type="button" id="btn-toggle-rest" class="tool-chip" title="Pause visual field and veil screen safely (R)">𝄐 Rest</button>
-          <button type="button" id="btn-clear-leave" class="tool-chip is-danger" title="Clear transient storage and reset workspace">Clear &amp; Leave</button>
+          <button type="button" id="btn-toggle-rest" class="tool-chip" title="Toggle Privacy Shutter (R) — press Esc to exit">𝄐 Rest</button>
+          <button type="button" id="btn-clear-leave" class="tool-chip is-danger" title="Open Scoped Exit, Case Reset &amp; Custody Cleanup Controls">Exit &amp; Reset</button>
         </div>
       </div>
     </header>
@@ -57,13 +57,17 @@
   <!-- Pre-Egress OPSEC Firewall Modal -->
   <div class="opsec-modal" id="opsec-modal" hidden></div>
 
+  <!-- Scoped Exit, Reset & Custody Modal -->
+  <div class="opsec-modal" id="exit-modal" hidden></div>
+
   <!-- Instant Privacy Shutter / Rest Veil -->
   <div class="rest-shutter" id="rest-shutter" hidden>
     <div class="rest-shutter-card">
-      <h2 style="margin-top:0;">𝄐 Rest Active — Visual Field Paused</h2>
-      <p class="muted">Motion is stopped and open specimen views are veiled cleanly without clearing loaded case memory. Press <kbd>R</kbd>, <kbd>Esc</kbd>, or click below to resume.</p>
+      <h2 style="margin-top:0;">𝄐 Privacy Shutter Active — Visual Field Paused</h2>
+      <p class="muted">Motion is stopped and open specimen views are veiled cleanly without clearing loaded case memory or touching other TD613 apps. Press <kbd>R</kbd>, <kbd>Esc</kbd>, or choose an action below.</p>
       <div class="btn-row" style="justify-content:center;">
         <button type="button" class="btn-primary" id="btn-resume-rest">Resume Observatory</button>
+        <button type="button" class="btn-secondary" id="btn-pause-field-only">Pause Visual Field Only (Unveil)</button>
       </div>
     </div>
   </div>

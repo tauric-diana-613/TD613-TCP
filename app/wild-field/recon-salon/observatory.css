@@ -702,6 +702,15 @@ table.obs-table th {
   display: none;
 }
 
+.card a, .obs-main a {
+  color: var(--signal);
+  text-underline-offset: 3px;
+}
+
+.card a:hover, .obs-main a:hover {
+  color: var(--accent);
+}
+
 /* Footer Boundaries */
 .obs-footer {
   max-width: 1440px;

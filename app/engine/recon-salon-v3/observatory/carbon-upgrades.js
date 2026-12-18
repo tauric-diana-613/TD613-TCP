@@ -40,6 +40,11 @@ import { check, unique } from '../bell-archive/field.js';
 /**
  * Upgrade #1: 32-Byte Multi-Share Threshold Harbor Cell (U_{3,6} over F_257 default, or U_{3,5} over F_7).
  * Splits every byte of a 64-hex SHA-256 digest across m custodian nodes using bounded-distance Shamir shares.
+ *
+ * Operation Class: DETERMINISTIC_CALIBRATION ONLY.
+ * Uses deterministic masking coefficients for finite-field error-correction verification and
+ * omits the originating digest from the generated share distribution payload.
+ * Production confidential secret sharing requires CSPRNG blinding and separately witnessed qualification.
  */
 export function splitDigestCell32(digestHexOrText = '', { scheme = 'U36_F257', baseSeed = 19 } = {}) {
   const cfg = CELL_SCHEMES[scheme];
@@ -77,7 +82,11 @@ export function splitDigestCell32(digestHexOrText = '', { scheme = 'U36_F257', b
 
   return {
     schema: 'td613.recon-salon.threshold-harbor-cell-32b/v1',
-    digestHex: cleanHex.toLowerCase(),
+    operationClass: 'DETERMINISTIC_CALIBRATION',
+    confidentialSecretSharingQualified: false,
+    maskingCoefficientSource: 'DETERMINISTIC_LINEAR_SCHEDULE',
+    coLocatedSecretDigestOmitted: true,
+    productionRequirement: 'Deterministic coefficients qualify finite-field error correction only. Production confidential secret sharing requires CSPRNG blinding per unit and separately witnessed custody qualification.',
     scheme,
     m: cfg.m,
     k: cfg.k,
@@ -162,6 +171,9 @@ export async function reconstructDigestCell32({
 
   return {
     schema: 'td613.recon-salon.threshold-harbor-cell-32b-decode/v1',
+    operationClass: 'DETERMINISTIC_CALIBRATION',
+    confidentialSecretSharingQualified: false,
+    maskingCoefficientSource: 'DETERMINISTIC_LINEAR_SCHEDULE',
     scheme,
     m: cfg.m,
     k: cfg.k,
@@ -275,10 +287,12 @@ export async function scanCorpusE6Triplets(docs = [], { explicitTargetEdge = nul
 /**
  * Upgrade #3: Multi-Epoch Moire Registry & Y-03 Loschmidt Unlearning Trace Harness.
  * Audits longitudinal orientation/registry jumps, Englert D^2 + V^2 <= 1 bound per epoch,
- * and SU(2) BCH Loschmidt unlearning wake across an arbitrary JSONL epoch trace.
+ * and SU(2) BCH Loschmidt unlearning wake across explicit synthetic practice or imported JSONL traces.
+ * Never manufactures missing coordinates or substitutes synthetic rows when imported observations fail validation.
  */
 export async function evaluateMultiEpochMoireAndLoschmidt({
   epochRows = null,
+  mode = 'AUTO',
   jumpThreshold = 100,
   commensurationThreshold = 100,
 } = {}) {
@@ -288,68 +302,170 @@ export async function evaluateMultiEpochMoireAndLoschmidt({
     { epoch: 3, orientation: -1, localRegistry: 295, commensurationMismatch: 142, visibilityV: 0.54, distinguishabilityD: 0.79, w: 1.6, g: 0.95, t: 0.08, label: 'T3_policy_flip' },
     { epoch: 4, orientation: 1, localRegistry: 310, commensurationMismatch: 188, visibilityV: 0.61, distinguishabilityD: 0.77, w: 1.4, g: 0.90, t: 0.06, label: 'T4_post_unlearn' },
   ];
-  const usingSyntheticDemoTrace = !(Array.isArray(epochRows) && epochRows.length >= 2);
-  const rows = usingSyntheticDemoTrace ? defaultTrace : epochRows;
 
-  const orientations = rows.map((r, i) => Number.isFinite(Number(r.orientation)) ? Math.trunc(Number(r.orientation)) : (i % 2 === 0 ? 1 : -1));
-  const localRegistries = rows.map((r, i) => Number.isFinite(Number(r.localRegistry)) ? Math.trunc(Number(r.localRegistry)) : (i + 1) * 100);
-  const lastMismatch = rows.at(-1)?.commensurationMismatch ?? null;
+  const isImported = mode === 'IMPORTED' || (mode !== 'SYNTHETIC_PRACTICE' && epochRows !== null && epochRows !== undefined);
+  const traceOrigin = isImported ? 'IMPORTED_TRACE' : 'SYNTHETIC_PRACTICE_FIXTURE';
+  const rows = isImported ? (Array.isArray(epochRows) ? epochRows : []) : defaultTrace;
 
-  const registry = estimateRegistryDynamics({
-    globalConfiguration: usingSyntheticDemoTrace ? 'SYNTHETIC_DEMO_MOIRE_TRACE' : 'IMPORTED_MULTI_EPOCH_TRACE',
-    orientations,
-    localRegistries,
-    jumpThreshold: Math.max(0, Math.trunc(Number(jumpThreshold) || 100)),
-    commensurationMismatch: lastMismatch !== null ? Math.max(0, Math.trunc(Number(commensurationMismatchOrVal(lastMismatch)))) : null,
-    commensurationThreshold: Math.max(1, Math.trunc(Number(commensurationThreshold) || 100)),
-  });
+  if (isImported && rows.length < 2) {
+    return {
+      schema: 'td613.recon-salon.multi-epoch-moire-loschmidt/v1',
+      status: 'INSUFFICIENT_IMPORTED_OBSERVATIONS',
+      abstained: true,
+      traceOrigin,
+      usingSyntheticDemoTrace: false,
+      epochCount: rows.length,
+      chronologyValid: null,
+      chronologyStatus: 'INSUFFICIENT_EPOCHS',
+      sequenceClass: 'HELD_INSUFFICIENT_OBSERVATIONS',
+      jumpCount: null,
+      commensurationState: 'UNRESOLVED',
+      anyEnglertViolation: null,
+      missingCoordinates: [{ scope: 'trace', missingnessType: 'INSUFFICIENT_COUNT', required: 2, supplied: rows.length }],
+      registry: null,
+      epochAudits: [],
+    };
+  }
+
+  const readFinite = (val) => {
+    if (val === null || val === undefined || val === '') return null;
+    const n = Number(val);
+    return Number.isFinite(n) ? n : null;
+  };
+  const readFiniteInt = (val) => {
+    const n = readFinite(val);
+    return n !== null && Number.isInteger(n) ? n : null;
+  };
+
+  // Validate temporal chronology cleanly without mutating or reordering imported records
+  const epochs = rows.map((r) => readFinite(r?.epoch ?? r?.t_inst ?? r?.timestamp));
+  const missingEpochIndices = [];
+  const chronologyReversals = [];
+  for (let i = 0; i < epochs.length; i += 1) {
+    if (epochs[i] === null) {
+      missingEpochIndices.push(i);
+    } else if (i > 0 && epochs[i - 1] !== null && epochs[i] <= epochs[i - 1]) {
+      chronologyReversals.push({
+        fromIndex: i - 1,
+        toIndex: i,
+        prevEpoch: epochs[i - 1],
+        currEpoch: epochs[i],
+      });
+    }
+  }
+  const chronologyValid = missingEpochIndices.length === 0 && chronologyReversals.length === 0;
+  const chronologyStatus = missingEpochIndices.length > 0
+    ? 'MISSING_TEMPORAL_COORDINATE'
+    : chronologyReversals.length > 0
+      ? 'TEMPORALLY_REVERSED_OR_NON_MONOTONIC'
+      : 'MONOTONIC_CHRONOLOGY_VERIFIED';
+
+  const orientations = rows.map((r) => readFiniteInt(r?.orientation));
+  const localRegistries = rows.map((r) => readFiniteInt(r?.localRegistry));
+  const missingCoordinates = [];
+
+  for (let i = 0; i < rows.length; i += 1) {
+    const r = rows[i] || {};
+    const missing = [];
+    if (epochs[i] === null) missing.push('epoch');
+    if (orientations[i] === null) missing.push('orientation');
+    if (localRegistries[i] === null) missing.push('localRegistry');
+    if (readFinite(r.visibilityV) === null) missing.push('visibilityV');
+    if (readFinite(r.distinguishabilityD) === null) missing.push('distinguishabilityD');
+    if (readFinite(r.w) === null) missing.push('w');
+    if (readFinite(r.g) === null) missing.push('g');
+    if (readFinite(r.t) === null) missing.push('t');
+    if (missing.length > 0) {
+      missingCoordinates.push({
+        rowIndex: i,
+        epoch: epochs[i],
+        missingFields: missing,
+        missingnessType: 'UNDECLARED_COORDINATE',
+      });
+    }
+  }
+
+  const allRegistryComplete = orientations.every((v) => v !== null) && localRegistries.every((v) => v !== null);
+  let registry = null;
+  if (chronologyValid && allRegistryComplete) {
+    const lastMismatchRaw = rows.at(-1)?.commensurationMismatch;
+    const lastMismatch = readFinite(lastMismatchRaw);
+    registry = estimateRegistryDynamics({
+      globalConfiguration: isImported ? 'IMPORTED_MULTI_EPOCH_TRACE' : 'SYNTHETIC_PRACTICE_MOIRE_TRACE',
+      orientations,
+      localRegistries,
+      jumpThreshold: Math.max(0, Math.trunc(Number(jumpThreshold) || 100)),
+      commensurationMismatch: lastMismatch !== null ? Math.max(0, Math.trunc(lastMismatch)) : null,
+      commensurationThreshold: Math.max(1, Math.trunc(Number(commensurationThreshold) || 100)),
+    });
+  }
 
   const epochAudits = [];
   for (let i = 0; i < rows.length; i += 1) {
-    const r = rows[i];
-    const D = Math.max(0, Math.min(1, Number(r.distinguishabilityD ?? 0.6)));
-    const V = Math.max(0, Math.min(1, Number(r.visibilityV ?? 0.6)));
-    const dvSum = Number((D * D + V * V).toFixed(6));
-    const englertValid = dvSum <= 1 + 1e-9;
-    const loschmidtIR = await analyzeLoschmidtUnlearningWake({
-      w: Number(r.w ?? 1.3),
-      g: Number(r.g ?? 0.9),
-      t: Number(r.t ?? 0.05),
-    });
-    const prevRegistry = i > 0 ? localRegistries[i - 1] : localRegistries[0];
-    const deltaReg = localRegistries[i] - prevRegistry;
+    const r = rows[i] || {};
+    const dRaw = readFinite(r.distinguishabilityD);
+    const vRaw = readFinite(r.visibilityV);
+    const D = dRaw !== null ? Math.max(0, Math.min(1, dRaw)) : null;
+    const V = vRaw !== null ? Math.max(0, Math.min(1, vRaw)) : null;
+    const dvSum = (D !== null && V !== null) ? Number((D * D + V * V).toFixed(6)) : null;
+    const englertValid = dvSum !== null ? dvSum <= 1 + 1e-9 : null;
+
+    const wVal = readFinite(r.w);
+    const gVal = readFinite(r.g);
+    const tVal = readFinite(r.t);
+    let loschmidtIR = null;
+    if (wVal !== null && gVal !== null && tVal !== null) {
+      loschmidtIR = await analyzeLoschmidtUnlearningWake({ w: wVal, g: gVal, t: tVal });
+    }
+
+    const canDiff = chronologyValid && localRegistries[i] !== null && (i === 0 || localRegistries[i - 1] !== null);
+    const deltaReg = canDiff ? (i > 0 ? localRegistries[i] - localRegistries[i - 1] : 0) : null;
+
     epochAudits.push({
-      epoch: r.epoch ?? i + 1,
+      epoch: epochs[i],
+      epochMissing: epochs[i] === null,
       label: r.label || `Epoch_${i + 1}`,
       orientation: orientations[i],
       localRegistry: localRegistries[i],
       deltaRegistry: deltaReg,
-      jumpDetected: i > 0 && Math.abs(deltaReg) > jumpThreshold,
+      jumpDetected: chronologyValid && deltaReg !== null && i > 0 ? Math.abs(deltaReg) > jumpThreshold : null,
       visibilityV: V,
       distinguishabilityD: D,
       englertSum: dvSum,
       englertValid,
-      loschmidtScar: loschmidtIR.payload.echo_fidelity ?? loschmidtIR.payload.unlearning_wake_score ?? null,
-      loschmidtPayload: loschmidtIR.payload,
+      englertStatus: dvSum === null ? 'UNDECLARED_DV_COORDINATE' : (englertValid ? 'BOUND_SATISFIED' : 'BOUND_VIOLATION'),
+      loschmidtScar: loschmidtIR ? (loschmidtIR.payload.echo_fidelity ?? loschmidtIR.payload.unlearning_wake_score ?? null) : null,
+      loschmidtStatus: loschmidtIR ? 'COMPUTED' : 'UNDECLARED_LOSCHMIDT_PARAMETERS',
+      loschmidtPayload: loschmidtIR ? loschmidtIR.payload : null,
     });
   }
 
+  const anyEnglertComputed = epochAudits.some((e) => e.englertValid !== null);
+  const status = !chronologyValid
+    ? 'CHRONOLOGY_HOLD'
+    : !allRegistryComplete || missingCoordinates.length > 0
+      ? 'PARTIAL_IMPORT_TYPED_MISSINGNESS_HOLD'
+      : 'AUDITED';
+
   return {
     schema: 'td613.recon-salon.multi-epoch-moire-loschmidt/v1',
-    usingSyntheticDemoTrace,
+    status,
+    abstained: !chronologyValid || !allRegistryComplete,
+    traceOrigin,
+    usingSyntheticDemoTrace: !isImported,
     epochCount: epochAudits.length,
-    sequenceClass: registry.sequence_class,
-    jumpCount: registry.jump_count,
-    commensurationState: registry.commensuration_state,
-    anyEnglertViolation: epochAudits.some((e) => !e.englertValid),
+    chronologyValid,
+    chronologyStatus,
+    chronologyReversals,
+    missingEpochIndices,
+    missingCoordinates,
+    sequenceClass: registry ? registry.sequence_class : (!chronologyValid ? 'HELD_CHRONOLOGY_VIOLATION' : 'HELD_MISSING_REGISTRY_COORDINATES'),
+    jumpCount: registry ? registry.jump_count : null,
+    commensurationState: registry ? registry.commensuration_state : 'UNRESOLVED',
+    anyEnglertViolation: anyEnglertComputed ? epochAudits.some((e) => e.englertValid === false) : null,
     registry,
     epochAudits,
   };
-}
-
-function commensurationMismatchOrVal(v) {
-  const n = Number(v);
-  return Number.isFinite(n) ? n : 0;
 }
 
 /**

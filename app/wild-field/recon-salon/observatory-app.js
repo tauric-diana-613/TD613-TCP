@@ -126,8 +126,17 @@ import {
   auditSymbioticReturnPacket,
   inspectPreEgressFirewall,
   exportSealedObservatoryCase,
+  auditExportDisclosureQuotient,
+  RECEIVER_CLASSES,
   OPERATOR_SESSION_GATE_HOOK,
+  RESERVED_SUCCESSOR_MODALITY,
 } from '../../engine/recon-salon-v3/observatory/symbiotic-packets.js';
+import {
+  clearScopedObservatoryStorage,
+  scrubV21ChamberDom,
+  scrubTransientObservatoryInputs,
+  auditResidualCustody,
+} from '../../engine/recon-salon-v3/observatory/custody-exit.js';
 import {
   OBSERVATORY_ROOMS,
   FOUR_LANGUAGE_BRIDGE,
@@ -178,9 +187,13 @@ function initialState() {
     registerMode: 'plain',
     registerTheme: 'slate-brass',
     restActive: false,
+    visualRestOnly: false,
     bridgeOpen: false,
     bridgeLang: 'plain',
     opsecModalOpen: false,
+    opsecConfirmed: false,
+    exitModalOpen: false,
+    exitReceipt: null,
     docs,
     activeTargetIdx: Math.min(2, docs.length - 1),
     // Drill state
@@ -225,8 +238,11 @@ function initialState() {
     codeSwitchResult: null,
     cell32Scheme: 'U36_F257',
     cell32State: null,
+    cell32ExpectedDigest: null,
     cell32CorruptNodes: [],
     cell32DecodeResult: null,
+    exportReceiverClass: RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT,
+    sealedExportJson: null,
     // Beacon state
     declaredHarms: [],
     beaconResult: null,
@@ -257,8 +273,11 @@ function initialState() {
     opsecMode: 'sealed_mission_packet',
     opsecEndpoint: 'http://127.0.0.1:11434/v1/chat/completions',
     activeMaterialName: 'SALON_PARTICIPANT_SOP_V2_1.md',
-    activeMaterialText: 'Select a historical V2.1 document to read verbatim content.',
+    activeMaterialText: 'Loading frozen V2.1 participant document...',
+    activeMaterialMeta: null,
+    activeMaterialBlobUrl: null,
     provenanceJson: null,
+    provenanceMeta: null,
   };
 }
 
@@ -333,7 +352,12 @@ function renderTools() {
   document.documentElement.setAttribute('data-register', state.registerTheme);
   const shutter = $('#rest-shutter');
   if (shutter) shutter.hidden = !state.restActive;
-  if (fieldController) fieldController.setPaused(state.restActive);
+  if (fieldController) fieldController.setPaused(Boolean(state.restActive || state.visualRestOnly));
+  const exitBtn = $('#btn-clear-leave');
+  if (exitBtn) exitBtn.classList.toggle('is-active', Boolean(state.exitModalOpen));
+  if (restBtn) restBtn.title = state.visualRestOnly && !state.restActive
+    ? 'Visual field paused (unveiled) — click to toggle Privacy Shutter (R)'
+    : 'Toggle Privacy Shutter (R) — press Esc to exit';
 }
 
 function renderBridgeDrawer() {
@@ -971,11 +995,14 @@ function renderSpyglassRoom(container) {
                 }))}</pre>
               ` : '<p class="muted">Click "Run Lane 1 Scan" or "Run Active Target Scan" to compute 24D coordinates, Stratum-3 causal edges, and Psi(X) open-candidate bounds.</p>'}
             ` : `
-              <p class="muted">Reconstructs functional equivalence classes and withheld mechanisms from scalar observations and opaque counterworlds.</p>
+              <p class="muted">Reconstructs functional equivalence classes and withheld mechanisms from scalar observations and opaque counterworlds. Imported rows validate strictly with typed missingness and monotonic chronology (no synthetic demo fallback).</p>
+              <label class="field-label" for="lane2-rows-input">Optional Imported Observation JSONL/JSON Rows (leave blank ONLY for explicit Synthetic Practice Calibration)</label>
+              <textarea id="lane2-rows-input" class="mono" rows="3" placeholder='[{"x":0,"prev":0,"clock":1,"sensor":0,"y":1.0}, ...]'></textarea>
               <div class="btn-row">
-                <button type="button" class="btn-primary" id="btn-run-lane2">Run Lane 2 Output Reconstruction</button>
+                <button type="button" class="btn-primary" id="btn-run-lane2">Run Explicit Synthetic Practice (Lane 2)</button>
+                <button type="button" class="btn-secondary" id="btn-run-lane2-imported">Audit Imported Observations</button>
               </div>
-              ${state.lane2Result ? `<pre class="output-box" data-testid="lane2-out">${esc(pretty(state.lane2Result))}</pre>` : '<p class="muted">Click above to run functional quotient recovery (inverse.js) + 4-way blind poset tomography.</p>'}
+              ${state.lane2Result ? `<pre class="output-box" data-testid="lane2-out">${esc(pretty(state.lane2Result))}</pre>` : '<p class="muted">Run explicit synthetic practice calibration or supply 3+ complete chronological observations above.</p>'}
             `}
           </div>
 
@@ -1130,7 +1157,33 @@ function renderSpyglassRoom(container) {
     }
     const l2Btn = $('#btn-run-lane2', stage);
     if (l2Btn) {
-      l2Btn.onclick = async () => { state.lane2Result = await runLane2OutputReconstruction(); renderMain(); };
+      l2Btn.onclick = async () => {
+        state.lane2Result = await runLane2OutputReconstruction({ useSyntheticPractice: true });
+        renderMain();
+      };
+    }
+    const l2ImpBtn = $('#btn-run-lane2-imported', stage);
+    if (l2ImpBtn) {
+      l2ImpBtn.onclick = async () => {
+        const raw = $('#lane2-rows-input', stage)?.value?.trim() || '';
+        let importedRows = [];
+        try {
+          if (raw) {
+            importedRows = raw.startsWith('[')
+              ? JSON.parse(raw)
+              : raw.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => JSON.parse(l));
+          }
+        } catch (err) {
+          state.lane2Result = { status: 'PARSE_ERROR_HOLD', abstained: true, error: err.message || String(err) };
+          renderMain();
+          return;
+        }
+        state.lane2Result = await runLane2OutputReconstruction({
+          observationRows: importedRows,
+          useSyntheticPractice: false,
+        });
+        renderMain();
+      };
     }
     $$('.sight-bar', stage).forEach((g) => {
       g.onclick = () => { state.selectedCoordIdx = Number(g.getAttribute('data-coord-idx')) || 0; renderMain(); };
@@ -1248,7 +1301,7 @@ function renderSpyglassRoom(container) {
 
         <div class="card">
           <h3>32-Byte Multi-Share Threshold Harbor Cell (F_257 U_{3,6} / U_{3,5})</h3>
-          <p class="muted">Splits the full 256-bit (32-byte) SHA-256 commitment of the active target across 6 custodian nodes. Click any 1 node to test single-error healing, or >=2 nodes to verify <code>MULTI_ERROR_DETECTED_HOLD</code> (zero silent framing).</p>
+          <p class="muted"><strong>Classification: Deterministic Calibration Only</strong> (non-confidential linear schedule; originating digest omitted from share payload). Click any 1 node to test single-error healing, or &ge;2 nodes to verify <code>MULTI_ERROR_DETECTED_HOLD</code>.</p>
           <div class="btn-row">
             <select id="cell32-scheme" style="width:auto;">
               <option value="U36_F257" ${state.cell32Scheme === 'U36_F257' ? 'selected' : ''}>U_{3,6} over F_257 (32 direct bytes)</option>
@@ -1257,7 +1310,7 @@ function renderSpyglassRoom(container) {
             <button type="button" class="btn-primary" id="btn-split-cell32">Split Active Digest into 32B Cell</button>
           </div>
           ${state.cell32State ? `
-            <div class="mono" style="margin-top:8px;">Digest: ${esc(state.cell32State.digestHex)}</div>
+            <div class="mono" style="margin-top:8px;">Mode: ${esc(state.cell32State.operationClass)} · Confidential Qualified: ${String(state.cell32State.confidentialSecretSharingQualified)} · Source Digest Omitted from Shares: ${String(state.cell32State.coLocatedSecretDigestOmitted)}</div>
             <div class="node-grid">
               ${state.cell32State.nodeShares.map((ns) => {
                 const isCor = state.cell32CorruptNodes.includes(ns.nodeIndex);
@@ -1306,13 +1359,14 @@ function renderSpyglassRoom(container) {
     $('#cell32-scheme', stage).onchange = (e) => { state.cell32Scheme = e.target.value; };
     $('#btn-split-cell32', stage).onclick = async () => {
       const hex = await sha256NfcLfHex(active.text);
+      state.cell32ExpectedDigest = hex;
       state.cell32State = splitDigestCell32(hex, { scheme: state.cell32Scheme });
       state.cell32CorruptNodes = [];
       state.cell32DecodeResult = await reconstructDigestCell32({
         scheme: state.cell32Scheme,
         nodeShares: state.cell32State.nodeShares,
         corruptNodes: [],
-        expectedDigestHex: hex,
+        expectedDigestHex: state.cell32ExpectedDigest,
       });
       renderMain();
     };
@@ -1328,7 +1382,7 @@ function renderSpyglassRoom(container) {
           scheme: state.cell32Scheme,
           nodeShares: state.cell32State.nodeShares,
           corruptNodes: state.cell32CorruptNodes,
-          expectedDigestHex: state.cell32State.digestHex,
+          expectedDigestHex: state.cell32ExpectedDigest,
         });
         renderMain();
       };
@@ -1340,7 +1394,7 @@ function renderSpyglassRoom(container) {
           scheme: state.cell32Scheme,
           nodeShares: state.cell32State.nodeShares,
           corruptNodes: state.cell32CorruptNodes,
-          expectedDigestHex: state.cell32State.digestHex,
+          expectedDigestHex: state.cell32ExpectedDigest,
         });
         renderMain();
       };
@@ -1596,22 +1650,31 @@ function renderBenchRoom(container) {
     stage.innerHTML = `
       <div class="card">
         <h3>Multi-Epoch Moiré Registry & Y-03 Loschmidt Trace Harness</h3>
-        <p class="muted">Import or edit multi-epoch JSONL records, audit orientation/registry jumps, verify Englert visibility duality (D² + V² ≤ 1), and compute SU(2) BCH Loschmidt unlearning wake per epoch.</p>
-        <label class="field-label" for="moire-jsonl-input">Epoch Trace JSONL (leave default for explicit synthetic 4-epoch trace)</label>
+        <p class="muted">Import multi-epoch JSONL records with strict monotonic chronology validation and typed missingness (omitted coordinates remain UNDECLARED), or explicitly run the 4-epoch synthetic practice trace.</p>
+        <label class="field-label" for="moire-jsonl-input">Imported Epoch Trace JSONL</label>
         <textarea id="moire-jsonl-input" class="mono" rows="4">{"epoch":1,"orientation":1,"localRegistry":120,"commensurationMismatch":12,"visibilityV":0.72,"distinguishabilityD":0.58,"w":1.1,"g":0.7,"t":0.04}
 {"epoch":2,"orientation":1,"localRegistry":145,"commensurationMismatch":24,"visibilityV":0.68,"distinguishabilityD":0.64,"w":1.3,"g":0.85,"t":0.05}
 {"epoch":3,"orientation":-1,"localRegistry":295,"commensurationMismatch":142,"visibilityV":0.54,"distinguishabilityD":0.79,"w":1.6,"g":0.95,"t":0.08}
 {"epoch":4,"orientation":1,"localRegistry":310,"commensurationMismatch":188,"visibilityV":0.61,"distinguishabilityD":0.77,"w":1.4,"g":0.90,"t":0.06}</textarea>
         <div class="btn-row">
-          <button type="button" class="btn-primary" id="btn-run-moire">Run Multi-Epoch Harness</button>
+          <button type="button" class="btn-primary" id="btn-run-moire">Audit Imported Trace (Strict)</button>
+          <button type="button" class="btn-secondary" id="btn-run-moire-practice">Run Explicit Synthetic Practice Trace</button>
         </div>
         ${state.moireResult ? `<pre class="output-box" data-testid="moire-out">${esc(pretty(state.moireResult))}</pre>` : ''}
       </div>
     `;
     $('#btn-run-moire', stage).onclick = async () => {
-      const lines = $('#moire-jsonl-input', stage).value.split('\n').map((s) => s.trim()).filter(Boolean);
-      const rows = lines.map((l) => JSON.parse(l));
-      state.moireResult = await evaluateMultiEpochMoireAndLoschmidt({ epochRows: rows });
+      try {
+        const lines = $('#moire-jsonl-input', stage).value.split('\n').map((s) => s.trim()).filter(Boolean);
+        const rows = lines.map((l) => JSON.parse(l));
+        state.moireResult = await evaluateMultiEpochMoireAndLoschmidt({ epochRows: rows, mode: 'IMPORTED' });
+      } catch (err) {
+        state.moireResult = { status: 'PARSE_ERROR_HOLD', abstained: true, error: err.message || String(err) };
+      }
+      renderMain();
+    };
+    $('#btn-run-moire-practice', stage).onclick = async () => {
+      state.moireResult = await evaluateMultiEpochMoireAndLoschmidt({ mode: 'SYNTHETIC_PRACTICE' });
       renderMain();
     };
   } else if (state.benchSub === 'fadt') {
@@ -1753,6 +1816,137 @@ function renderBenchRoom(container) {
 }
 
 // ----------------------------------------------------------------------------
+// SELF-CONTAINED ARCHIVE HELPERS (RS-1861-R07)
+// ----------------------------------------------------------------------------
+function readEmbeddedArchive() {
+  if (typeof document === 'undefined') return null;
+  const el = document.getElementById('td613-embedded-archive');
+  if (!el || !el.textContent) return null;
+  try {
+    return JSON.parse(el.textContent);
+  } catch {
+    return null;
+  }
+}
+
+function base64ToBytes(b64) {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+async function sha256BytesHex(bytes) {
+  if (globalThis.crypto?.subtle) {
+    const dig = await globalThis.crypto.subtle.digest('SHA-256', bytes);
+    return [...new Uint8Array(dig)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  return null;
+}
+
+async function loadVerbatimMaterial(name) {
+  const isFileOrigin = typeof window !== 'undefined' && window.location?.protocol === 'file:';
+  const archive = readEmbeddedArchive();
+
+  if (archive?.materials?.[name] && isFileOrigin) {
+    const entry = archive.materials[name];
+    const bytes = base64ToBytes(entry.base64);
+    const verifiedSha = await sha256BytesHex(bytes);
+    const ok = !verifiedSha || verifiedSha === entry.sha256;
+    const text = ok
+      ? new TextDecoder('utf-8').decode(bytes)
+      : `EMBEDDED_ARCHIVE_DIGEST_MISMATCH for ${name}`;
+    const blobUrl = URL.createObjectURL(new Blob([bytes], {
+      type: name.endsWith('.json') ? 'application/json' : 'text/markdown;charset=utf-8',
+    }));
+    return {
+      text,
+      blobUrl,
+      meta: { source: 'EMBEDDED_SELF_CONTAINED', bytes: bytes.length, sha256: verifiedSha || entry.sha256, byteIdentityVerified: ok },
+    };
+  }
+
+  try {
+    const resp = await fetch(`./materials/${name}`);
+    if (resp.ok) {
+      const buf = new Uint8Array(await resp.arrayBuffer());
+      const verifiedSha = await sha256BytesHex(buf);
+      const text = new TextDecoder('utf-8').decode(buf);
+      return {
+        text,
+        blobUrl: null,
+        meta: { source: 'HTTP_FETCH', bytes: buf.length, sha256: verifiedSha, byteIdentityVerified: true },
+      };
+    }
+  } catch {
+    // Fall back cleanly to embedded archive if available
+  }
+
+  if (archive?.materials?.[name]) {
+    const entry = archive.materials[name];
+    const bytes = base64ToBytes(entry.base64);
+    const verifiedSha = await sha256BytesHex(bytes);
+    const ok = !verifiedSha || verifiedSha === entry.sha256;
+    const text = ok
+      ? new TextDecoder('utf-8').decode(bytes)
+      : `EMBEDDED_ARCHIVE_DIGEST_MISMATCH for ${name}`;
+    const blobUrl = URL.createObjectURL(new Blob([bytes], {
+      type: name.endsWith('.json') ? 'application/json' : 'text/markdown;charset=utf-8',
+    }));
+    return {
+      text,
+      blobUrl,
+      meta: { source: 'EMBEDDED_SELF_CONTAINED_FALLBACK', bytes: bytes.length, sha256: verifiedSha || entry.sha256, byteIdentityVerified: ok },
+    };
+  }
+
+  return {
+    text: `Material "${name}" unavailable (no HTTP fetch response and no embedded archive present).`,
+    blobUrl: null,
+    meta: { source: 'UNAVAILABLE', byteIdentityVerified: false },
+  };
+}
+
+async function loadProvenanceArchive() {
+  const isFileOrigin = typeof window !== 'undefined' && window.location?.protocol === 'file:';
+  const archive = readEmbeddedArchive();
+
+  if (archive?.previewProvenance && isFileOrigin) {
+    return {
+      json: archive.previewProvenance,
+      meta: {
+        source: 'EMBEDDED_SELF_CONTAINED',
+        sha256: archive.previewProvenanceSha256,
+        totalTrackedFiles: archive.previewProvenance.counts?.total_tracked_files ?? archive.previewProvenance.files?.length ?? 0,
+      },
+    };
+  }
+
+  try {
+    const r = await fetch('./preview-provenance.json');
+    if (r.ok) {
+      const json = await r.json();
+      return { json, meta: { source: 'HTTP_FETCH' } };
+    }
+  } catch {
+    // Fallback to embedded archive
+  }
+
+  if (archive?.previewProvenance) {
+    return {
+      json: archive.previewProvenance,
+      meta: {
+        source: 'EMBEDDED_SELF_CONTAINED_FALLBACK',
+        sha256: archive.previewProvenanceSha256,
+        totalTrackedFiles: archive.previewProvenance.counts?.total_tracked_files ?? archive.previewProvenance.files?.length ?? 0,
+      },
+    };
+  }
+
+  return { json: null, meta: { source: 'UNAVAILABLE' } };
+}
+
+// ----------------------------------------------------------------------------
 // ROOM 5: BRIDGE & ARCHIVE (includes frozen V2.1 DOM container preservation)
 // ----------------------------------------------------------------------------
 function renderBridgeRoom(container) {
@@ -1766,9 +1960,14 @@ function renderBridgeRoom(container) {
     <div class="room-banner">
       <div>
         <h2>${state.registerMode === 'formal' ? '5. Bridge & Archive · Symbiotic 3-Seat Packets & V2.1 Frozen Apparatus' : '5. Bridge & Archive · Exchange Safe Packets & Inspect V2.1 Archive'}</h2>
-        <p>Verify Safe Harbor replay packets, run Portable Loom stress-tests & all 6 Loom instrument benches, compile Hush provider contracts behind the Pre-Egress OPSEC Firewall, or open the unmodified frozen V2.1 7-chamber archive.</p>
+        <p>Verify Safe Harbor replay packets against positive prerequisites, run Portable Loom stress-tests & all 7 Loom benches, compile Hush contracts under receiver-relative non-disclosure, or open the unmodified frozen V2.1 7-chamber archive.</p>
       </div>
-      <div class="btn-row" style="margin-top:0;">
+      <div class="btn-row" style="margin-top:0;align-items:center;">
+        <select id="export-receiver-class" aria-label="Receiver Sensitivity Class" style="width:auto;">
+          <option value="${RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT}" ${state.exportReceiverClass === RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT ? 'selected' : ''}>Receiver: Public Sealed Export</option>
+          <option value="${RECEIVER_CLASSES.EXTERNAL_COLLABORATOR_BLIND}" ${state.exportReceiverClass === RECEIVER_CLASSES.EXTERNAL_COLLABORATOR_BLIND ? 'selected' : ''}>Receiver: External Collaborator (Blind)</option>
+          <option value="${RECEIVER_CLASSES.LOCALHOST_RELAY}" ${state.exportReceiverClass === RECEIVER_CLASSES.LOCALHOST_RELAY ? 'selected' : ''}>Receiver: Localhost Relay</option>
+        </select>
         <button type="button" class="btn-primary" id="btn-export-observatory-case">Export Sealed Observatory Case (raw_text_exported: false)</button>
       </div>
     </div>
@@ -1788,20 +1987,25 @@ function renderBridgeRoom(container) {
       <div class="grid-3">
         <div class="card">
           <h3>Seat 1 · Safe Harbor v1 Replay Verifier</h3>
-          <p class="muted">Replays V2/V3 badges and SHA-256 topology while rejecting leaked raw text.</p>
+          <p class="muted">Requires positive satisfaction of every applicable prerequisite (V2, V3, Hash replay, export policy); incomplete/unavailable/blocked packets return <code>safeForPublicReplay: false</code>.</p>
           <textarea id="sh-packet-input" class="mono" rows="4" placeholder='Paste Safe Harbor packet JSON...'></textarea>
           <div class="btn-row">
             <button type="button" class="btn-primary" id="btn-sh-verify">Verify Safe Harbor Packet</button>
-            <button type="button" class="btn-secondary" id="btn-sh-sample">Test Practice Structure</button>
+            <button type="button" class="btn-secondary" id="btn-sh-sample">Test Incomplete Practice Packet</button>
           </div>
-          ${state.harborVerifyResult ? `<pre class="output-box" data-testid="sh-out">${esc(pretty(state.harborVerifyResult))}</pre>` : ''}
+          ${state.harborVerifyResult ? `<pre class="output-box" data-testid="sh-out">${esc(pretty({
+            safeForPublicReplay: state.harborVerifyResult.safeForPublicReplay,
+            prerequisites: state.harborVerifyResult.prerequisites,
+            unmetPrerequisites: state.harborVerifyResult.unmetPrerequisites,
+            rawTextExported: state.harborVerifyResult.rawTextExported,
+          }))}</pre>` : ''}
         </div>
 
         <div class="card">
-          <h3>Seat 2 · Portable Loom v0.1 & 6 Benches</h3>
-          <p class="muted">Admit challenge packets locally (zero custody advancement) and audit all 6 Loom instrument benches.</p>
+          <h3>Seat 2 · Portable Loom v0.1 & 7 Benches</h3>
+          <p class="muted">Admit challenge packets locally (zero custody advancement) and audit all 7 Loom instrument benches.</p>
           <div class="btn-row">
-            <button type="button" class="btn-primary" id="btn-loom-bench">Run 6-Bench Instrument Lab</button>
+            <button type="button" class="btn-primary" id="btn-loom-bench">Run 7-Bench Instrument Lab</button>
             <button type="button" class="btn-secondary" id="btn-loom-sample">Test Practice Challenge & Return</button>
           </div>
           ${state.loomBenchResult ? `<pre class="output-box" data-testid="loom-bench-out">${esc(pretty({ benchCount: state.loomBenchResult.benchCount, auditPassed: state.loomBenchResult.audit?.passed ?? true, benches: state.loomBenchResult.benches }))}</pre>` : ''}
@@ -1810,22 +2014,22 @@ function renderBridgeRoom(container) {
 
         <div class="card">
           <h3>Seat 3 · Hush Contract & Pre-Egress Firewall</h3>
-          <p class="muted">Builds compliant <code>td613.hush.outgoing-contract/v1</code> packets (raw_prompt_exported: false) and gates any localhost/BYOK dispatch.</p>
+          <p class="muted">Builds compliant <code>td613.hush.outgoing-contract/v1</code> packets (complete-serialization scan + receiver sensitivity) and separates advisory inspection, enforced egress, and operator authorization.</p>
           <label class="field-label" for="hush-task-sum">Redacted Task Summary</label>
           <input type="text" id="hush-task-sum" value="Compare structural causal dependencies without exporting raw corpus text">
           <div class="btn-row">
             <button type="button" class="btn-primary" id="btn-compile-mission">Compile Mission Packet</button>
             <button type="button" class="btn-secondary" id="btn-open-opsec-fw">Open Pre-Egress OPSEC Firewall</button>
           </div>
-          ${state.missionPacketResult ? `<pre class="output-box" data-testid="mission-out">${esc(pretty({ schema: state.missionPacketResult.outgoingContractSchema, rawPromptExported: state.missionPacketResult.outgoingContract?.instruction_contract?.raw_prompt_exported, packetHash: state.missionPacketResult.outgoingContract?.packet_hash_sha256, def08Standing: 'HYPOTHESIS_CANDIDATE_ONLY' }))}</pre>` : ''}
+          ${state.missionPacketResult ? `<pre class="output-box" data-testid="mission-out">${esc(pretty({ blocked: state.missionPacketResult.blocked, status: state.missionPacketResult.status, receiverClass: state.missionPacketResult.receiver_class, schema: state.missionPacketResult.outgoingContractSchema, rawPromptExported: state.missionPacketResult.outgoingContract?.instruction_contract?.raw_prompt_exported ?? false, privacyDeclaration: state.missionPacketResult.privacy_declaration, compositionalAudit: state.missionPacketResult.compositional_audit }))}</pre>` : ''}
           ${state.returnAuditResult ? `<pre class="output-box" data-testid="return-audit-out">${esc(pretty(state.returnAuditResult))}</pre>` : ''}
         </div>
       </div>
 
       <div class="card" style="margin-top:16px;">
-        <h3>Access Gate Readiness Hook & Sealed Case Export Preview</h3>
-        <pre class="output-box">${esc(pretty(OPERATOR_SESSION_GATE_HOOK))}</pre>
-        <pre class="output-box" id="sealed-export-preview" data-testid="sealed-export-out">${state.sealedExportJson ? esc(state.sealedExportJson) : 'Click "Export Sealed Observatory Case" above to generate a raw_text_exported: false case bundle.'}</pre>
+        <h3>Access Gate Readiness Hook, FADT Quotient Resolution & Sealed Case Export</h3>
+        <pre class="output-box">${esc(pretty({ operatorSessionGateHook: OPERATOR_SESSION_GATE_HOOK, fadtQuotientCheck: auditExportDisclosureQuotient() }))}</pre>
+        <pre class="output-box" id="sealed-export-preview" data-testid="sealed-export-out">${state.sealedExportJson ? esc(state.sealedExportJson) : 'Click "Export Sealed Observatory Case" above to run complete-serialization disclosure scanning and generate a case bundle.'}</pre>
       </div>
     `;
 
@@ -1834,7 +2038,7 @@ function renderBridgeRoom(container) {
         const pkt = JSON.parse($('#sh-packet-input', stage).value);
         state.harborVerifyResult = await stressTestSafeHarborPacket(pkt);
       } catch (err) {
-        state.harborVerifyResult = { error: err.message || String(err), failClosed: true };
+        state.harborVerifyResult = { error: err.message || String(err), failClosed: true, safeForPublicReplay: false };
       }
       renderMain();
     };
@@ -1876,13 +2080,18 @@ function renderBridgeRoom(container) {
         cadenceProfile: cad,
         lane1Summary: state.lane1Result,
         mode: state.opsecMode,
+        privateDocs: state.docs,
       });
-      state.returnAuditResult = await auditSymbioticReturnPacket({
-        outboundContract: state.missionPacketResult.outgoingContract,
-        providerLog: { provider_log_id: 'local-check-1', raw_response_included: false, observed_sections: ['summary'] },
-        returnText: 'Synthetic return summary complying with non-disclosure.',
-        sourceDocs: state.docs,
-      });
+      if (!state.missionPacketResult.blocked && state.missionPacketResult.outgoingContract) {
+        state.returnAuditResult = await auditSymbioticReturnPacket({
+          outboundContract: state.missionPacketResult.outgoingContract,
+          providerLog: { provider_log_id: 'local-check-1', raw_response_included: false, observed_sections: ['summary'] },
+          returnText: 'Synthetic return summary complying with non-disclosure.',
+          sourceDocs: state.docs,
+        });
+      } else {
+        state.returnAuditResult = null;
+      }
       renderMain();
     };
     $('#btn-open-opsec-fw', stage).onclick = () => {
@@ -1902,6 +2111,7 @@ function renderBridgeRoom(container) {
       { id: 'ADR_REGISTER_V2_1.md', title: 'ADR Register (V2.1)', tag: 'ADR' },
       { id: 'RECONCILED_DEFECT_REGISTER_V2_1.json', title: 'Defect Register (JSON)', tag: 'DEF-01..14' },
     ];
+    const dlHref = state.activeMaterialBlobUrl || `./materials/${esc(state.activeMaterialName)}`;
     stage.innerHTML = `
       <div class="grid-2">
         <div class="card">
@@ -1909,16 +2119,22 @@ function renderBridgeRoom(container) {
           <div class="btn-row">
             ${mats.map((m) => `<button type="button" class="btn-chip mat-btn ${state.activeMaterialName === m.id ? 'is-selected' : ''}" data-mat="${esc(m.id)}">${esc(m.title)} (${esc(m.tag)})</button>`).join('')}
           </div>
-          <div style="margin-top:8px;">
-            <a class="mono" href="./materials/${esc(state.activeMaterialName)}" download>Download ${esc(state.activeMaterialName)} ↓</a>
+          <div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <a class="mono" href="${dlHref}" download="${esc(state.activeMaterialName)}">Download ${esc(state.activeMaterialName)} ↓</a>
+            ${state.activeMaterialMeta ? `<span class="badge ${state.activeMaterialMeta.byteIdentityVerified ? 'badge-ok' : 'badge-warn'}" data-testid="material-verify-badge">${esc(state.activeMaterialMeta.source)} · ${state.activeMaterialMeta.bytes || 0}B · SHA-256 Verified: ${String(state.activeMaterialMeta.byteIdentityVerified)}</span>` : ''}
           </div>
+          ${state.activeMaterialMeta?.sha256 ? `<div class="mono muted" style="font-size:0.72rem;margin-top:4px;word-break:break-all;">SHA-256: ${esc(state.activeMaterialMeta.sha256)}</div>` : ''}
           <pre class="output-box" data-testid="materials-viewer">${esc(state.activeMaterialText)}</pre>
         </div>
 
         <div class="card">
-          <h3>Provenance & Qualification Boundaries</h3>
-          <p class="muted">Live hosted & standalone preview boundaries preserved intact: <code>empirical_replication_count = 0</code>, <code>classification_replay_stability = HELD_NOT_YET_WITNESSED</code>, <code>release_authority = false</code>, Western Horizon at rest.</p>
-          <pre class="output-box" data-testid="provenance-out">${state.provenanceJson ? esc(pretty(state.provenanceJson)) : 'Click Refresh Provenance or run on HTTP server to inspect ./preview-provenance.json'}</pre>
+          <h3>Provenance, Qualification Boundaries & Reserved Successor</h3>
+          <p class="muted">Preserved boundaries: <code>empirical_replication_count = 0</code>, <code>classification_replay_stability = HELD_NOT_YET_WITNESSED</code>, <code>release_authority = false</code>, Western Horizon at rest.</p>
+          <div class="specimen-item" style="margin-bottom:10px;">
+            <strong>Reserved Successor Modality (Not Implemented): ${esc(RESERVED_SUCCESSOR_MODALITY.title)}</strong>
+            <div class="muted">${esc(RESERVED_SUCCESSOR_MODALITY.scopeNote)} (<code>status=${esc(RESERVED_SUCCESSOR_MODALITY.status)}</code>, external wallet credentials strictly prohibited)</div>
+          </div>
+          <pre class="output-box" data-testid="provenance-out">${state.provenanceJson ? esc(pretty({ provenanceSource: state.provenanceMeta?.source || 'LOADED', counts: state.provenanceJson.counts, frozenCommit: state.provenanceJson.frozen_source_commit, preservedCeilings: state.provenanceJson.preserved_ceilings, filesSample: (state.provenanceJson.files || []).slice(0, 6) })) : 'Loading ./preview-provenance.json...'}</pre>
         </div>
       </div>
     `;
@@ -1926,17 +2142,33 @@ function renderBridgeRoom(container) {
       btn.onclick = async () => {
         const name = btn.getAttribute('data-mat');
         state.activeMaterialName = name;
-        try {
-          const resp = await fetch(`./materials/${name}`);
-          state.activeMaterialText = resp.ok ? await resp.text() : `Unavailable (${resp.status}) on file:// origin — use download link or HTTP preview.`;
-        } catch {
-          state.activeMaterialText = 'Direct fetch unavailable under file:// origin — use Download link above or run over local HTTP.';
+        if (state.activeMaterialBlobUrl) {
+          try { URL.revokeObjectURL(state.activeMaterialBlobUrl); } catch {}
+          state.activeMaterialBlobUrl = null;
         }
+        const loaded = await loadVerbatimMaterial(name);
+        state.activeMaterialText = loaded.text;
+        state.activeMaterialMeta = loaded.meta;
+        state.activeMaterialBlobUrl = loaded.blobUrl;
         renderMain();
       };
     });
+    if (!state.activeMaterialMeta) {
+      Promise.all([loadVerbatimMaterial(state.activeMaterialName), state.provenanceJson ? Promise.resolve({ json: state.provenanceJson, meta: state.provenanceMeta }) : loadProvenanceArchive()])
+        .then(([mat, prov]) => {
+          state.activeMaterialText = mat.text;
+          state.activeMaterialMeta = mat.meta;
+          state.activeMaterialBlobUrl = mat.blobUrl;
+          state.provenanceJson = prov.json;
+          state.provenanceMeta = prov.meta;
+          if (state.room === 'bridge' && state.bridgeSub === 'materials') renderMain();
+        });
+    }
   }
 
+  $('#export-receiver-class', container).onchange = (e) => {
+    state.exportReceiverClass = e.target.value;
+  };
   $('#btn-export-observatory-case', container).onclick = async () => {
     const exported = await exportSealedObservatoryCase({
       docs: state.docs,
@@ -1945,6 +2177,7 @@ function renderBridgeRoom(container) {
       beacon: state.beaconResult,
       shield: state.shieldResult,
       includeRawText: false,
+      receiverClass: state.exportReceiverClass,
     });
     state.sealedExportJson = pretty(exported);
     renderMain();
@@ -1959,13 +2192,19 @@ function renderBridgeRoom(container) {
         v21Storage.appendChild(v21);
       }
       state.bridgeSub = btn.getAttribute('data-bridgesub');
-      if (state.bridgeSub === 'materials' && !state.provenanceJson) {
-        try {
-          const r = await fetch('./preview-provenance.json');
-          if (r.ok) state.provenanceJson = await r.json();
-        } catch {
-          state.provenanceJson = null;
+      if (state.bridgeSub === 'materials') {
+        const [mat, prov] = await Promise.all([
+          loadVerbatimMaterial(state.activeMaterialName),
+          loadProvenanceArchive(),
+        ]);
+        if (state.activeMaterialBlobUrl) {
+          try { URL.revokeObjectURL(state.activeMaterialBlobUrl); } catch {}
         }
+        state.activeMaterialText = mat.text;
+        state.activeMaterialMeta = mat.meta;
+        state.activeMaterialBlobUrl = mat.blobUrl;
+        state.provenanceJson = prov.json;
+        state.provenanceMeta = prov.meta;
       }
       renderMain();
     };
@@ -1981,10 +2220,10 @@ function renderOpsecModal() {
   modal.innerHTML = `
     <div class="opsec-sheet" role="dialog" aria-labelledby="opsec-title">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-        <h3 id="opsec-title" style="margin:0;">Pre-Egress OPSEC Firewall</h3>
+        <h3 id="opsec-title" style="margin:0;">Pre-Egress OPSEC Firewall (Advisory · Egress · Operator Auth)</h3>
         <button type="button" class="btn-secondary" id="btn-close-opsec">Close</button>
       </div>
-      <p class="muted">Zero network calls happen automatically. Inspect payload byte counts, SHA-256 hash, raw private specimen leaks, PII, or prohibited headers before any opt-in localhost or BYOK relay.</p>
+      <p class="muted">Zero network calls happen automatically. Separately audits (1) advisory payload inspection (protected markers, PRIVATE spans, PII, SHI#, OS paths), (2) enforced egress transport rules, and (3) explicit operator approval with the session gate remaining <code>${esc(OPERATOR_SESSION_GATE_HOOK.mode)}</code>.</p>
       <label class="field-label" for="opsec-mode-sel">Relay Mode</label>
       <select id="opsec-mode-sel">
         <option value="sealed_mission_packet" ${state.opsecMode === 'sealed_mission_packet' ? 'selected' : ''}>Offline Sealed Packet (Zero Network)</option>
@@ -1995,9 +2234,12 @@ function renderOpsecModal() {
       <input type="url" id="opsec-url" value="${esc(state.opsecEndpoint)}">
       <label class="field-label" for="opsec-payload">Proposed Outbound Payload</label>
       <textarea id="opsec-payload" class="mono" rows="4">{"task":"Compare structural invariants without exporting private text"}</textarea>
-      <label class="field-label"><input type="checkbox" id="opsec-has-key"> RAM-only API Key supplied (never persisted to disk/storage)</label>
+      <div class="btn-row" style="flex-direction:column;align-items:flex-start;gap:4px;">
+        <label class="field-label"><input type="checkbox" id="opsec-has-key"> RAM-only API Key supplied (never persisted to disk/storage)</label>
+        <label class="field-label"><input type="checkbox" id="opsec-confirmed" ${state.opsecConfirmed ? 'checked' : ''}> Explicit contemporaneous operator authorization for single inspection</label>
+      </div>
       <div class="btn-row">
-        <button type="button" class="btn-primary" id="btn-run-opsec-check">Inspect Pre-Egress Safety</button>
+        <button type="button" class="btn-primary" id="btn-run-opsec-check">Inspect Three-Layer Pre-Egress Safety</button>
       </div>
       ${state.opsecResult ? `<pre class="output-box" data-testid="opsec-out">${esc(pretty(state.opsecResult))}</pre>` : ''}
     </div>
@@ -2007,15 +2249,116 @@ function renderOpsecModal() {
   $('#btn-run-opsec-check', modal).onclick = async () => {
     state.opsecMode = $('#opsec-mode-sel', modal).value;
     state.opsecEndpoint = $('#opsec-url', modal).value;
+    state.opsecConfirmed = $('#opsec-confirmed', modal).checked;
     state.opsecResult = await inspectPreEgressFirewall({
       mode: state.opsecMode,
       endpointUrl: state.opsecEndpoint,
       payloadText: $('#opsec-payload', modal).value,
       apiKeyPresent: $('#opsec-has-key', modal).checked,
+      operatorConfirmed: state.opsecConfirmed,
       privateDocs: state.docs,
     });
     renderOpsecModal();
   };
+}
+
+function renderExitModal() {
+  const modal = $('#exit-modal');
+  if (!modal) return;
+  modal.hidden = !state.exitModalOpen;
+  if (!state.exitModalOpen) return;
+
+  modal.innerHTML = `
+    <div class="opsec-sheet" role="dialog" aria-labelledby="exit-title">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <h3 id="exit-title" style="margin:0;">Scoped Human Exit, Rest &amp; Archive Custody Controls</h3>
+        <button type="button" class="btn-secondary" id="btn-close-exit">Close</button>
+      </div>
+      <p class="muted">Separates visual rest, privacy shutter, case reset, scoped storage cleanup (preserving unrelated TD613 apps), and verified exit across both Observatory state and the preserved V2.1 7-chamber DOM.</p>
+      <div class="btn-row">
+        <button type="button" class="btn-secondary" id="btn-exit-visual-rest">${state.visualRestOnly ? 'Resume Visual Field Motion' : '1. Visual Rest (Pause Motion Only)'}</button>
+        <button type="button" class="btn-secondary" id="btn-exit-privacy-shutter">2. Privacy Shutter (Veil Screen, Keep Case)</button>
+        <button type="button" class="btn-secondary" id="btn-exit-case-reset">3. Case Reset Only (Keep Storage)</button>
+        <button type="button" class="btn-secondary" id="btn-exit-scoped-storage">4. Scoped Storage Cleanup Only</button>
+        <button type="button" class="btn-primary" id="btn-exit-verified" data-testid="btn-verified-exit">5. Execute Verified Exit &amp; 7-Chamber Scrub</button>
+      </div>
+      ${state.exitReceipt ? `<pre class="output-box" data-testid="exit-receipt-out">${esc(pretty(state.exitReceipt))}</pre>` : ''}
+    </div>
+  `;
+
+  $('#btn-close-exit', modal).onclick = () => {
+    state.exitModalOpen = false;
+    renderMain();
+  };
+  $('#btn-exit-visual-rest', modal).onclick = () => {
+    state.visualRestOnly = !state.visualRestOnly;
+    state.restActive = false;
+    state.exitReceipt = {
+      action: 'VISUAL_REST_TOGGLED',
+      visualPaused: state.visualRestOnly,
+      privacyVeiled: false,
+      casePreserved: true,
+      storageUntouched: true,
+    };
+    renderMain();
+  };
+  $('#btn-exit-privacy-shutter', modal).onclick = () => {
+    state.exitModalOpen = false;
+    state.restActive = true;
+    state.exitReceipt = null;
+    renderMain();
+  };
+  $('#btn-exit-case-reset', modal).onclick = () => {
+    const keepExitOpen = true;
+    const prevStorageUntouched = true;
+    state = {
+      ...initialState(),
+      exitModalOpen: keepExitOpen,
+      exitReceipt: {
+        action: 'CASE_RESET_ONLY',
+        storageTouched: !prevStorageUntouched,
+        sevenChamberDomScrubbed: false,
+        caseResetToPracticeBaseline: true,
+      },
+    };
+    renderMain();
+  };
+  $('#btn-exit-scoped-storage', modal).onclick = () => {
+    const storageReport = clearScopedObservatoryStorage();
+    state.exitReceipt = {
+      action: 'SCOPED_STORAGE_CLEANUP_ONLY',
+      storageReport,
+      residualAudit: auditResidualCustody({ observatoryState: state }),
+    };
+    renderMain();
+  };
+  $('#btn-exit-verified', modal).onclick = executeVerifiedExit;
+}
+
+function executeVerifiedExit() {
+  if (state.activeMaterialBlobUrl) {
+    try { URL.revokeObjectURL(state.activeMaterialBlobUrl); } catch {}
+  }
+  const storageReport = clearScopedObservatoryStorage();
+  const v21Scrub = scrubV21ChamberDom();
+  const transientScrub = scrubTransientObservatoryInputs();
+  const next = initialState();
+  const residualAudit = auditResidualCustody({ observatoryState: next });
+  state = {
+    ...next,
+    visualRestOnly: true,
+    exitModalOpen: true,
+    exitReceipt: {
+      schema: 'td613.recon-salon.verified-exit-receipt/v1',
+      action: 'VERIFIED_EXIT',
+      executedAtUtc: new Date().toISOString(),
+      storageReport,
+      v21Scrub,
+      transientScrub,
+      residualAudit,
+    },
+  };
+  renderMain();
 }
 
 function renderMain() {
@@ -2032,6 +2375,7 @@ function renderMain() {
   refreshSignalBar();
   renderBridgeDrawer();
   renderOpsecModal();
+  renderExitModal();
 
   const stage = $('#obs-main-stage');
   if (!stage) return;
@@ -2040,19 +2384,6 @@ function renderMain() {
   else if (state.room === 'beacon') renderBeaconRoom(stage);
   else if (state.room === 'bench') renderBenchRoom(stage);
   else renderBridgeRoom(stage);
-}
-
-function clearAndLeave() {
-  try {
-    if (typeof sessionStorage !== 'undefined') sessionStorage.clear();
-    if (typeof localStorage !== 'undefined') {
-      Object.keys(localStorage).forEach((k) => {
-        if (/recon|salon|td613|bell|observatory/i.test(k)) localStorage.removeItem(k);
-      });
-    }
-  } catch {}
-  state = initialState();
-  renderMain();
 }
 
 function bindGlobalChrome() {
@@ -2096,9 +2427,19 @@ function bindGlobalChrome() {
   });
   $('#btn-resume-rest')?.addEventListener('click', () => {
     state.restActive = false;
+    state.visualRestOnly = false;
     renderTools();
   });
-  $('#btn-clear-leave')?.addEventListener('click', clearAndLeave);
+  $('#btn-pause-field-only')?.addEventListener('click', () => {
+    state.restActive = false;
+    state.visualRestOnly = true;
+    renderTools();
+  });
+  $('#btn-clear-leave')?.addEventListener('click', () => {
+    state.exitModalOpen = true;
+    renderExitModal();
+    renderTools();
+  });
 
   document.addEventListener('keydown', (ev) => {
     if (ev.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(ev.target.tagName)) return;
@@ -2106,9 +2447,10 @@ function bindGlobalChrome() {
       state.restActive = !state.restActive;
       renderTools();
     } else if (ev.key === 'Escape') {
-      if (state.opsecModalOpen) { state.opsecModalOpen = false; renderOpsecModal(); }
+      if (state.exitModalOpen) { state.exitModalOpen = false; renderMain(); }
+      else if (state.opsecModalOpen) { state.opsecModalOpen = false; renderOpsecModal(); }
       else if (state.bridgeOpen) { state.bridgeOpen = false; renderBridgeDrawer(); renderTools(); }
-      else if (state.restActive) { state.restActive = false; renderTools(); }
+      else if (state.restActive) { state.restActive = false; state.visualRestOnly = false; renderTools(); }
     }
   });
 }

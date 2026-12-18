@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
@@ -120,6 +122,7 @@ test('Clean-house architectural & OPSEC hygiene: zero invented lore, cover-blowi
     path.join(engineDir, 'observatory', 'aperture-dual-recon.js'),
     path.join(engineDir, 'observatory', 'carbon-upgrades.js'),
     path.join(engineDir, 'observatory', 'symbiotic-packets.js'),
+    path.join(engineDir, 'observatory', 'custody-exit.js'),
   ];
 
   const bannedUiPatterns = [
@@ -185,4 +188,52 @@ test('vercel.json routes /wild-field/recon-salon/ cleanly with zero bell-archive
     rewrites.some((r) => r.source === '/(.*)' && r.destination === '/app/$1'),
     'vercel.json must retain the /(.*) -> /app/$1 catch-all rewrite',
   );
+});
+
+test('RS-1861-R06 & R07: Standalone offline bundle embeds exact byte-identical V2.1 materials + provenance and Observatory cleanly separates 5 exit/rest operations', () => {
+  const obsApp = fs.readFileSync(path.join(salonDir, 'observatory-app.js'), 'utf8');
+  const obsHtml = fs.readFileSync(path.join(salonDir, 'index.html'), 'utf8');
+  assert.match(obsHtml, /id="exit-modal"/);
+  assert.match(obsHtml, /id="btn-pause-field-only"/);
+  assert.doesNotMatch(obsApp, /sessionStorage\.clear\s*\(\)/, 'Must never wipe unrelated sessionStorage');
+  assert.match(obsApp, /td613-embedded-archive/);
+  assert.match(obsApp, /clearScopedObservatoryStorage/);
+  assert.match(obsApp, /scrubV21ChamberDom/);
+
+  // Zero wallet credentials or external seed phrases in Observatory modules (Section V reserved modality posture)
+  for (const fname of ['symbiotic-packets.js', 'custody-exit.js', 'carbon-upgrades.js', 'aperture-dual-recon.js']) {
+    const src = fs.readFileSync(path.join(engineDir, 'observatory', fname), 'utf8');
+    assert.doesNotMatch(src, /\b(bip39|seed_phrase|mnemonic_phrase|xprv|wif_key)\b/i);
+  }
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rs-offline-r07-'));
+  const outHtml = path.join(tmpDir, 'Recon_Salon_Observatory_Isolated.html');
+  try {
+    execFileSync(process.execPath, [path.join(root, 'scripts', 'build-recon-salon-offline.mjs'), outHtml], {
+      cwd: root,
+      stdio: 'pipe',
+    });
+    const html = fs.readFileSync(outHtml, 'utf8');
+    const m = html.match(/<script id="td613-embedded-archive" type="application\/json">([\s\S]*?)<\/script>/);
+    assert.ok(m, 'Offline bundle must embed td613-embedded-archive JSON payload');
+    const archive = JSON.parse(m[1].replace(/\\u003c/g, '<'));
+    assert.equal(archive.schema, 'td613.recon-salon.embedded-archive/v1');
+    assert.equal(archive.self_contained, true);
+    assert.equal(archive.previewProvenance.counts.frozen_files, 20);
+    for (const name of [
+      'SALON_PARTICIPANT_SOP_V2_1.md',
+      'EVIDENCE_CAPSULE_V2_1.md',
+      'ADR_REGISTER_V2_1.md',
+      'RECONCILED_DEFECT_REGISTER_V2_1.json',
+    ]) {
+      const entry = archive.materials[name];
+      assert.ok(entry && entry.base64, `Embedded archive missing ${name}`);
+      const decoded = Buffer.from(entry.base64, 'base64');
+      const expected = fs.readFileSync(path.join(docsDir, name));
+      assert.ok(decoded.equals(expected), `Embedded base64 bytes mismatch committed ${name}`);
+      assert.equal(sha256File(path.join(docsDir, name)), entry.sha256);
+    }
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 });

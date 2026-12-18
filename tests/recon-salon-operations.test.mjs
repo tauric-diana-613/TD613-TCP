@@ -11,7 +11,10 @@ import {tenHistoriesPreset,chamberVIICounterpartyXRayPreset,redactionStressTest,
 import {TARGET_LLM_PROFILES,PROBE_LLM_MODES,decodeTD613Provenance,lockHumanAuthorshipAntecedent,verifyStage3RevealProof,inspectSpecimenForensics,comparePromptToOutput,parseUniversalSpecimenImport,parseFlexibleRecords,demoHarborRelayPracticeCase} from '../app/engine/recon-salon-v3/bell-archive/forensics.js'
 import {calibrateSpyglassAperture,runLane1InputReconstruction,runLane2OutputReconstruction,runPostSelectionEraserLens,auditCounterpartyAperture} from '../app/engine/recon-salon-v3/observatory/aperture-dual-recon.js'
 import {splitDigestCell32,reconstructDigestCell32,scanCorpusE6Triplets,evaluateMultiEpochMoireAndLoschmidt,evaluateG4G5CrossoverAndBAmplification,evaluateBeaconPhaseSwitchAndSurvival} from '../app/engine/recon-salon-v3/observatory/carbon-upgrades.js'
-import {stressTestSafeHarborPacket,admitLoomChallengeForStressTest,emitLoomChallengeReturn,runLoomInstrumentBench,compileSymbioticMissionPacket,auditSymbioticReturnPacket,inspectPreEgressFirewall,exportSealedObservatoryCase} from '../app/engine/recon-salon-v3/observatory/symbiotic-packets.js'
+import {stressTestSafeHarborPacket,admitLoomChallengeForStressTest,emitLoomChallengeReturn,runLoomInstrumentBench,compileSymbioticMissionPacket,auditSymbioticReturnPacket,inspectPreEgressFirewall,exportSealedObservatoryCase,auditExportDisclosureQuotient,RECEIVER_CLASSES,OPERATOR_SESSION_GATE_HOOK,RESERVED_SUCCESSOR_MODALITY} from '../app/engine/recon-salon-v3/observatory/symbiotic-packets.js'
+import {isOwnedReconSalonStorageKey,clearScopedObservatoryStorage,scrubV21ChamberDom,auditResidualCustody} from '../app/engine/recon-salon-v3/observatory/custody-exit.js'
+import {expectedV2BadgeNumber,buildPacketAuthoritySurface} from '../app/safe-harbor/app/safe-harbor-authority-verifier.js'
+import {buildV3Issuance,stableCanonicalJson} from '../app/safe-harbor/app/safe-harbor-stylometry-v3.js'
 import {aiintSourceModel,compile as compileFusion,fuse as fuseModel} from '../app/engine/recon-salon-v3/bell-archive/fusion.js'
 import {study as studyEstate} from '../app/engine/recon-salon-v3/bell-archive/archive.js'
 import {harvestSpecimens,parseHarvestArgs} from '../scripts/recon-harvest.mjs'
@@ -480,9 +483,10 @@ test('Observatory Core Engines: Aperture Dual-Recon, 32B U_{3,6} Cell, Corpus E6
  ])
  assert.ok(e6.specimenCount===2)
 
- const moire=await evaluateMultiEpochMoireAndLoschmidt()
+ const moire=await evaluateMultiEpochMoireAndLoschmidt({mode:'SYNTHETIC_PRACTICE'})
  assert.equal(moire.epochCount,4)
  assert.equal(moire.anyEnglertViolation,false)
+ assert.equal(moire.traceOrigin,'SYNTHETIC_PRACTICE_FIXTURE')
 
  const bcn=await evaluateBeaconPhaseSwitchAndSurvival({docs:demo.specimens,declaredHarms:['CHRONOLOGICAL_OBLIVION']})
  assert.equal(bcn.clockStatus,'CLOSURE_UNDECLARED')
@@ -495,6 +499,9 @@ test('Observatory Core Engines: Aperture Dual-Recon, 32B U_{3,6} Cell, Corpus E6
  // 5. Symbiotic Packets + Pre-Egress OPSEC Firewall + Sealed Export raw_text_exported=false
  const shTest=await stressTestSafeHarborPacket({schema_version:'td613.safe-harbor.packet/v1',raw_text_exported:false,issuance:{badge_number:null}})
  assert.equal(shTest.rawTextExported,false)
+ assert.equal(shTest.safeForPublicReplay,false)
+ assert.equal(shTest.prerequisites.hashReplay,'unavailable')
+ assert.equal(shTest.prerequisites.v2Replay,'unavailable')
  const bench=runLoomInstrumentBench()
  assert.equal(bench.benchCount,7)
  const loomAdm=admitLoomChallengeForStressTest({schema:'td613.loom.receiver-challenge/v0.1',challenge_id:'c1',unit_id:'u1',prompt:'Review'})
@@ -502,12 +509,248 @@ test('Observatory Core Engines: Aperture Dual-Recon, 32B U_{3,6} Cell, Corpus E6
  const loomRet=await emitLoomChallengeReturn({challengePacket:{challenge_id:'c1',unit_id:'u1'},candidateSummary:'Causal structure recovered cleanly.'})
  assert.equal(loomRet.live_head_advanced,false)
  const mission=await compileSymbioticMissionPacket({taskSummary:'Compare invariants safely',cadenceProfile:cad1})
+ assert.equal(mission.blocked,false)
  assert.equal(mission.outgoingContract.instruction_contract.raw_prompt_exported,false)
  const retAudit=await auditSymbioticReturnPacket({outboundContract:mission.outgoingContract,providerLog:{provider_log_id:'p1',raw_response_included:false},returnText:'Safe reply',sourceDocs:demo.specimens})
  assert.equal(retAudit.hasRawLeak,false)
  const fwBlocked=await inspectPreEgressFirewall({mode:'byok_cloud_gated',endpointUrl:'https://api.example.com/v1',apiKeyPresent:true,payloadText:demo.specimens[0].text,privateDocs:demo.specimens})
  assert.equal(fwBlocked.allowed,false)
- const sealedCase=await exportSealedObservatoryCase({docs:demo.specimens,lane1:l1,lane2:l2,beacon:bcn,shield:shld})
- assert.equal(sealedCase.raw_text_exported,false)
- assert.equal(sealedCase.classification_replay_stability,'HELD_NOT_YET_WITNESSED')
+ assert.equal(fwBlocked.advisoryInspection.passed,false)
+ assert.equal(fwBlocked.operatorAuthorization.gateHookMode,'STAGED_POST_CI_NOT_ACTIVE')
+ const sealedOverlap=await exportSealedObservatoryCase({docs:demo.specimens,lane1:l1,lane2:l2,beacon:bcn,shield:shld})
+ assert.equal(sealedOverlap.blocked,true)
+ assert.ok(sealedOverlap.compositional_audit.violationCategories.includes('RAW_PRIVATE_SPAN'))
+
+ const l1Clean=await runLane1InputReconstruction({targetText:demo.specimens[2].text,baselineDocs:[],controlDocs:[]})
+ const sealedClean=await exportSealedObservatoryCase({docs:[demo.specimens[2]],lane1:l1Clean,lane2:l2,beacon:bcn,shield:shld})
+ assert.equal(sealedClean.blocked,false)
+ assert.equal(sealedClean.raw_text_exported,false)
+ assert.equal(sealedClean.classification_replay_stability,'HELD_NOT_YET_WITNESSED')
+})
+
+test('RS-1861-R01 to R06 & Native FADT Restitution: compositional non-disclosure, firewall boundary separation, typed missingness/chronology, replay prerequisites, 32B claim discipline, & scoped exit',async()=>{
+ // RS-1861-R01 + Section III: Synthetic protected marker blocked across complete serialized outputs (metadata, title, id, causal_edges, nested receipts)
+ const marker='SYNTH_PROTECTED_ALPHA_91'
+ const leakDocs=[{id:`id-${marker}`,title:`Title ${marker}`,scope:'PRIVATE',genre:'note',text:`Secret ${marker} drove Valve 9Z.`,control:false}]
+ const sealedLeak=await exportSealedObservatoryCase({
+   caseTitle:`Case ${marker}`,
+   docs:leakDocs,
+   lane1:{observedEchoCredit:0,topJRel:0.9,chiPhase14:0.4,sutureTension:-0.5,causalEdges:[`${marker} -> Valve_9Z`],formulaSkeletons:['x = y'],extraMetadata:{nested:`trace ${marker}`}},
+   includeRawText:false,
+   receiverClass:RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT,
+   protectedMarkers:[marker],
+ })
+ assert.equal(sealedLeak.blocked,true)
+ assert.equal(sealedLeak.export_allowed,false)
+ assert.equal(sealedLeak.status,'BLOCKED_COMPOSITIONAL_DISCLOSURE')
+ assert.equal(JSON.stringify(sealedLeak).includes(marker),false)
+ assert.ok(sealedLeak.compositional_audit.violationPaths.some(p=>p.includes('case_title')||p.includes('causal_edges')||p.includes('specimens')))
+
+ const missionLeak=await compileSymbioticMissionPacket({
+   taskSummary:'Compare topology safely',
+   lane1Summary:{causalEdges:[`${marker} -[caused]-> outage`],formulaSkeletons:['z = q']},
+   protectedMarkers:[marker],
+   privateDocs:leakDocs,
+ })
+ assert.equal(missionLeak.blocked,true)
+ assert.equal(missionLeak.outgoingContract,null)
+ assert.equal(JSON.stringify(missionLeak).includes(marker),false)
+
+ // Contradictory export contract (raw text requested on public receiver) fails closed
+ const contra=await exportSealedObservatoryCase({docs:[{title:'Clean',scope:'WWW',text:'Benign observation.'}],includeRawText:true,receiverClass:RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT})
+ assert.equal(contra.blocked,true)
+ assert.equal(contra.status,'BLOCKED_CONTRADICTORY_EXPORT_CONTRACT')
+
+ // Section III Native FADT collision resolution witness
+ const fadtRes=auditExportDisclosureQuotient()
+ assert.equal(fadtRes.disposition_before_repair,'PROJECTION_ERASES_TARGET')
+ assert.equal(fadtRes.condition_required,true)
+ assert.equal(fadtRes.observed_fibers,1)
+ assert.equal(fadtRes.colliding_fibers_before_repair,1)
+ assert.equal(fadtRes.external_export_occurrence,'UNKNOWN')
+ assert.equal(fadtRes.independent_empirical_replication_credit,0)
+ assert.equal(fadtRes.resolved,true)
+
+ // RS-1861-R02: Short/mid-string protected marker blocked by firewall + 3 separated layers + gate staged
+ const shortPriv=[{title:'Short',scope:'PRIVATE',text:'Token MID_SECRET_CANARY inside brief note.'}]
+ const fwMidLeak=await inspectPreEgressFirewall({
+   mode:'sealed_mission_packet',
+   payloadText:'Outward note referencing MID_SECRET_CANARY cleanly.',
+   privateDocs:shortPriv,
+   protectedMarkers:['MID_SECRET_CANARY'],
+ })
+ assert.equal(fwMidLeak.allowed,false)
+ assert.equal(fwMidLeak.advisoryInspection.passed,false)
+ assert.equal(fwMidLeak.enforcedEgressRestriction.networkDispatchPermitted,false)
+ assert.equal(fwMidLeak.operatorAuthorization.gateHookMode,'STAGED_POST_CI_NOT_ACTIVE')
+ assert.equal(fwMidLeak.operatorAuthorization.gateActive,false)
+ assert.equal(OPERATOR_SESSION_GATE_HOOK.mode,'STAGED_POST_CI_NOT_ACTIVE')
+
+ const fwCleanLocal=await inspectPreEgressFirewall({mode:'localhost_relay',endpointUrl:'http://127.0.0.1:11434/v1/chat',payloadText:'{"ok":true}',operatorConfirmed:false})
+ assert.equal(fwCleanLocal.advisoryInspection.passed,true)
+ assert.equal(fwCleanLocal.enforcedEgressRestriction.destinationAllowed,true)
+ assert.equal(fwCleanLocal.operatorAuthorization.dispatchReady,false)
+
+ // RS-1861-R03: Multi-Epoch Moire + Lane 2 never manufacture coordinates or substitute synthetic rows
+ const reversedMoire=await evaluateMultiEpochMoireAndLoschmidt({
+   mode:'IMPORTED',
+   epochRows:[
+     {epoch:4,orientation:1,localRegistry:200},
+     {epoch:2,orientation:-1},
+   ],
+ })
+ assert.equal(reversedMoire.traceOrigin,'IMPORTED_TRACE')
+ assert.equal(reversedMoire.usingSyntheticDemoTrace,false)
+ assert.equal(reversedMoire.chronologyValid,false)
+ assert.equal(reversedMoire.status,'CHRONOLOGY_HOLD')
+ assert.equal(reversedMoire.registry,null)
+ assert.equal(reversedMoire.epochAudits[0].englertValid,null)
+ assert.equal(reversedMoire.epochAudits[0].loschmidtScar,null)
+ assert.ok(reversedMoire.missingCoordinates.length>=2)
+
+ const shortMoire=await evaluateMultiEpochMoireAndLoschmidt({epochRows:[{epoch:1,orientation:1,localRegistry:100}]})
+ assert.equal(shortMoire.status,'INSUFFICIENT_IMPORTED_OBSERVATIONS')
+ assert.equal(shortMoire.usingSyntheticDemoTrace,false)
+
+ const shortLane2=await runLane2OutputReconstruction({observationRows:[{x:0,prev:0,clock:1,sensor:0,y:1}]})
+ assert.equal(shortLane2.status,'INSUFFICIENT_IMPORTED_OBSERVATIONS')
+ assert.equal(shortLane2.usingSyntheticDemoRows,false)
+ assert.equal(shortLane2.survivingClassCount,null)
+
+ const revLane2=await runLane2OutputReconstruction({
+   observationRows:[
+     {x:0,prev:0,clock:3,sensor:0,y:1},
+     {x:1,prev:0,clock:2,sensor:0,y:2},
+     {x:2,prev:1,clock:1,sensor:1,y:3},
+   ],
+ })
+ assert.equal(revLane2.status,'CHRONOLOGY_REVERSED_HOLD')
+ assert.equal(revLane2.chronologyValid,false)
+
+ // RS-1861-R04: Positive verification prerequisites & distinct states (verified, unavailable, blocked, invalid, inapplicable)
+ const incompleteSh=await stressTestSafeHarborPacket({
+   schema_version:'td613.safe-harbor.packet/v1',
+   raw_text_exported:false,
+   issuance:{badge_number:null,v3:{status:'unavailable'}},
+ })
+ assert.equal(incompleteSh.safeForPublicReplay,false)
+ assert.equal(incompleteSh.prerequisites.hashReplay,'unavailable')
+ assert.equal(incompleteSh.prerequisites.v2Replay,'unavailable')
+ assert.equal(incompleteSh.prerequisites.v3Replay,'blocked')
+
+ const mkRichLane=()=>({
+   rich_profile_schema:'td613.safe-harbor.lane-rich-profile/v1',
+   rich_profile:{
+     contentWordComplexity:0.5,modifierDensity:0.2,hedgeDensity:0.1,abstractionPosture:0.4,
+     directness:0.6,latinatePreference:0.3,abbreviationDensity:0.05,orthographicLooseness:0.1,
+     fragmentPressure:0.1,conversationalPosture:0.2,syntacticBranchingDepth:2.1,structuralFriction:0.15,
+     lexicalEntropyScore:3.1,characterEntropyBits:4.0,tokenEntropyBits:3.5,transitionVariance:0.2,
+     acousticWeight:1.2,registerMode:'analytic',
+     functionWordProfile:{the:0.1},wordLengthProfile:{'4':0.5},charTrigramProfile:{the:0.2},surfaceMarkerProfile:{dot:0.1},
+   },
+ })
+ const baseSh={
+   schema_version:'td613.safe-harbor.packet/v1',
+   raw_text_exported:false,
+   canon:{principal:'practice.verifier',binding_fragment:'#1122334',sac:'SAC[TESTCAL01]'},
+   created_at:'2026-12-17T00:00:00Z',
+   analysis:{segment_cadence_signatures:{future_self:mkRichLane(),past_self:mkRichLane(),higher_self:mkRichLane()}},
+   rich_stylometry_hash_semantics:{native_lane_rich_profile_hash_covered:true,bridge_rich_stylometry_hash_covered:false},
+   issuance:{stylometric_fingerprint:'fp-practice-01'},
+   phase9_release_discipline:{release_class:'verification-ready',claim_limits:{not_identity_proof:true}},
+ }
+ baseSh.issuance.badge_number=expectedV2BadgeNumber(baseSh)
+ baseSh.packet_authority_surface=buildPacketAuthoritySurface(baseSh,{mode:'export-normalized',v3Issued:false,packetHashRecomputed:true})
+ // Legacy-v2 packet where V3 is ready/not issued -> 'inapplicable' V3 permits positive replay when hash & V2 verify
+ const legacyV2Pkt={...baseSh,public_default_policy:{default_public_credential:'v2'}}
+ legacyV2Pkt.packet_hash_sha256='sha256:'+createHash('sha256').update(stableCanonicalJson({...baseSh,packet_authority_surface:undefined,phase9_release_discipline:undefined})).digest('hex')
+ const legacyVer=await stressTestSafeHarborPacket(legacyV2Pkt)
+ assert.equal(legacyVer.prerequisites.v2Replay,'verified')
+ assert.equal(legacyVer.prerequisites.v3Replay,'inapplicable')
+ assert.equal(legacyVer.prerequisites.hashReplay,'verified')
+ assert.equal(legacyVer.safeForPublicReplay,true)
+
+ // Full V2+V3+Hash positive packet (v3 records preimage hash, then outer packet_hash_sha256 covers issuance.v3)
+ const fullSh={...baseSh,issuance:{...baseSh.issuance},rich_stylometry_hash_semantics:{...baseSh.rich_stylometry_hash_semantics,v3_preimage_packet_hash_sha256:legacyV2Pkt.packet_hash_sha256},packet_hash_sha256:legacyV2Pkt.packet_hash_sha256}
+ fullSh.issuance.v3=await buildV3Issuance(fullSh)
+ fullSh.packet_authority_surface=buildPacketAuthoritySurface(fullSh,{mode:'export-normalized',v3Issued:true,packetHashRecomputed:true})
+ fullSh.packet_hash_sha256='sha256:'+createHash('sha256').update(stableCanonicalJson({...fullSh,packet_hash_sha256:undefined,packet_authority_surface:undefined,phase9_release_discipline:undefined})).digest('hex')
+ const fullVer=await stressTestSafeHarborPacket(fullSh)
+ assert.equal(fullVer.prerequisites.v2Replay,'verified')
+ assert.equal(fullVer.prerequisites.v3Replay,'verified')
+ assert.equal(fullVer.prerequisites.hashReplay,'verified')
+ assert.equal(fullVer.safeForPublicReplay,true)
+
+ // Tampered hash triggers distinct 'invalid' state
+ const tamperedSh={...fullSh,packet_hash_sha256:'sha256:'+'0'.repeat(64)}
+ const tamperedVer=await stressTestSafeHarborPacket(tamperedSh)
+ assert.equal(tamperedVer.prerequisites.hashReplay,'invalid')
+ assert.equal(tamperedVer.safeForPublicReplay,false)
+
+ // RS-1861-R05: 32B threshold cell omits originating digest & declares calibration classification
+ const dig='0123456789abcdef'.repeat(4)
+ const cell=splitDigestCell32(dig,{scheme:'U36_F257'})
+ assert.equal('digestHex' in cell,false)
+ assert.equal(cell.operationClass,'DETERMINISTIC_CALIBRATION')
+ assert.equal(cell.confidentialSecretSharingQualified,false)
+ assert.equal(cell.coLocatedSecretDigestOmitted,true)
+ const decCell=await reconstructDigestCell32({scheme:'U36_F257',nodeShares:cell.nodeShares,corruptNodes:[1],expectedDigestHex:dig})
+ assert.equal(decCell.exactDigestMatch,true)
+ assert.equal(decCell.confidentialSecretSharingQualified,false)
+
+ // RS-1861-R06: Scoped storage cleanup preserves unrelated TD613 keys and verifies 7-chamber DOM scrub
+ const mkStore=(entries)=>{
+   const map=new Map(entries)
+   return {
+     get length(){return map.size},
+     key(i){return [...map.keys()][i]??null},
+     getItem(k){return map.get(k)??null},
+     removeItem(k){map.delete(k)},
+     has(k){return map.has(k)},
+   }
+ }
+ const mockSession=mkStore([['td613.recon_salon.draft','x'],['td613.loom.custody.head','PRESERVE_LOOM'],['td613.giving.token','PRESERVE_GIVING']])
+ const mockLocal=mkStore([['recon-salon:last','y'],['td613_safe_harbor_v3','PRESERVE_SH'],['td613.flight.rest','PRESERVE_FLIGHT']])
+ const cleanup=clearScopedObservatoryStorage({localStore:mockLocal,sessionStore:mockSession})
+ assert.equal(cleanup.fullSessionClearCalled,false)
+ assert.deepEqual(cleanup.removedSessionKeys,['td613.recon_salon.draft'])
+ assert.deepEqual(cleanup.removedLocalKeys,['recon-salon:last'])
+ assert.equal(mockSession.has('td613.loom.custody.head'),true)
+ assert.equal(mockSession.has('td613.giving.token'),true)
+ assert.equal(mockLocal.has('td613_safe_harbor_v3'),true)
+ assert.equal(mockLocal.has('td613.flight.rest'),true)
+ assert.equal(isOwnedReconSalonStorageKey('td613.loom.custody.head'),false)
+ assert.equal(isOwnedReconSalonStorageKey('td613.recon_salon.state'),true)
+
+ const domEls={
+   'hush-source-input':{value:'Sensitive residual draft'},
+   'salon-packet-input':{value:'{"secret":"packet"}'},
+   'salon-gt-salt':{value:'abcd'},
+   'salon-params-salt':{value:'ef01'},
+   'salon-trusted-keys':{value:'{}'},
+   'salon-file-input':{value:'fake.json'},
+   'salon-require-archived':{checked:false},
+   'gates-grid':{innerHTML:'<div>stale gate</div>'},
+   'salon-output':{innerHTML:'<pre>stale salon</pre>'},
+   'gates-status-banner':{textContent:'Running'},
+   'counterexamples-box':{hidden:false},
+   'v21-frozen-host':{hidden:false,parentNode:null},
+   'v21-hidden-dock':{appendChild(el){el.parentNode=this}},
+ }
+ const mockDoc={getElementById:(id)=>domEls[id]||null}
+ const preAudit=auditResidualCustody({doc:mockDoc,localStore:mockLocal,sessionStore:mockSession})
+ assert.equal(preAudit.passed,false)
+ assert.ok(preAudit.sevenChamberDom.residualV21Inputs.includes('salon-packet-input'))
+ const scrubRes=scrubV21ChamberDom(mockDoc)
+ assert.ok(scrubRes.clearedInputs.includes('salon-packet-input'))
+ assert.ok(scrubRes.clearedOutputs.includes('salon-output'))
+ const postAudit=auditResidualCustody({doc:mockDoc,localStore:mockLocal,sessionStore:mockSession})
+ assert.equal(postAudit.passed,true)
+ assert.equal(postAudit.storage.preservedUnrelatedSessionCount,2)
+ assert.equal(postAudit.storage.preservedUnrelatedLocalCount,2)
+
+ // Section V: Reserved Successor Modality stays unimplemented and key-free
+ assert.equal(RESERVED_SUCCESSOR_MODALITY.authorized,false)
+ assert.equal(RESERVED_SUCCESSOR_MODALITY.implemented,false)
+ assert.equal(RESERVED_SUCCESSOR_MODALITY.externalWalletCredentialsProhibited,true)
 })
