@@ -158,6 +158,12 @@ import {
 } from './observatory-concepts.js';
 import { createObservatoryField, REGISTER_PALETTES } from './observatory-field.js';
 import { createHmaRoomState, renderHmaRoomAnnex } from './house-of-many-addresses-rooms.js';
+import {
+  createLiveOperatorState,
+  probeLocalOperatorBridge,
+  renderLiveOperatorWorkbench,
+  terminateLocalOperatorBridgeSession,
+} from './live-operator-workbench.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -303,6 +309,7 @@ function initialState() {
     provenanceJson: null,
     provenanceMeta: null,
     hma: createHmaRoomState(),
+    liveOp: createLiveOperatorState(),
   };
 }
 
@@ -2685,6 +2692,7 @@ function renderExitModal() {
 async function runHostedExitOrResetReconciliation({ mode = 'VERIFIED_EXIT' } = {}) {
   const isVerifiedExit = mode === 'VERIFIED_EXIT';
   const prevSession = state.operatorSession;
+  const prevLiveOp = state.liveOp;
   const prevLifecycleState = state.sessionLifecycleState;
   const hasPending = pendingSessionTransitions.size > 0;
   const pendingPromise = hasPending
@@ -2707,6 +2715,20 @@ async function runHostedExitOrResetReconciliation({ mode = 'VERIFIED_EXIT' } = {
   const transientScrub = isVerifiedExit ? scrubTransientObservatoryInputs() : null;
 
   const next = initialState();
+  if (prevLiveOp?.bridgeAvailable) {
+    next.liveOp.probed = true;
+    next.liveOp.bridgeAvailable = true;
+    next.liveOp.secretSource = prevLiveOp.secretSource;
+    next.liveOp.daemonPid = prevLiveOp.daemonPid;
+    next.liveOp.daemonTransport = prevLiveOp.daemonTransport;
+    next.liveOp.manifestSha256 = prevLiveOp.manifestSha256;
+    next.liveOp.rpcPresets = prevLiveOp.rpcPresets;
+    next.liveOp.canonicalSolanaMints = prevLiveOp.canonicalSolanaMints;
+    next.liveOp.statusMessage = 'Verified Exit zeroized local daemon RAM and locked console.';
+  }
+  if (prevLiveOp?.bridgeAvailable && prevLiveOp?.authenticated) {
+    terminateLocalOperatorBridgeSession({ liveOp: prevLiveOp }).catch(() => {});
+  }
   next.operatorSession = null;
   next.exportReceiverClass = RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT;
   next.executionBoundary = resolveClientExecutionBoundary({ locationProtocol: locProto, operatorSession: null });
@@ -2812,6 +2834,7 @@ function renderMain() {
   else renderBridgeRoom(stage);
 
   renderHmaRoomAnnex(stage, state, { custodyLifecycle, onUpdate: renderMain });
+  renderLiveOperatorWorkbench(stage, state, { onUpdate: renderMain });
 }
 
 function bindGlobalChrome() {
@@ -3028,6 +3051,8 @@ function bootObservatory() {
   bindGlobalChrome();
   initDrillCase();
   renderMain();
+
+  probeLocalOperatorBridge(state, renderMain).catch(() => {});
 
   if (typeof window !== 'undefined' && window.location?.protocol !== 'file:' && typeof fetch === 'function') {
     callOperatorSessionEndpoint('session.status', {}, { executionBoundary: 'PUBLIC_UNAUTHENTICATED' }).then((res) => {

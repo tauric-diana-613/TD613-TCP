@@ -86,6 +86,7 @@ export async function launchIsolatedBoundary({
   idleTtlMs = 5 * 60 * 1000,
   absTtlMs = 20 * 60 * 1000,
   syntheticHarnessMode = false,
+  enableOperatorLiveMode = false,
   envCheckOverride = process.env,
   execArgvOverride = process.execArgv,
 } = {}) {
@@ -144,6 +145,7 @@ export async function launchIsolatedBoundary({
       idle_ttl_ms: idleTtlMs,
       abs_ttl_ms: absTtlMs,
       synthetic_harness_mode: Boolean(syntheticHarnessMode),
+      enable_operator_live_mode: Boolean(enableOperatorLiveMode),
     })}\n`);
     child.stdin.end();
   });
@@ -169,8 +171,9 @@ export async function launchIsolatedBoundary({
       custodyGeneration: opts.custodyGenerationOverride !== undefined ? opts.custodyGenerationOverride : activeGeneration,
       payload,
       ipcNonce: opts.ipcNonce || null,
+      timeoutMs: opts.timeoutMs || 15_000,
     });
-    if (operation === 'session.open_synthetic' && resp.ok && resp.data?.session_handle) {
+    if ((operation === 'session.open_synthetic' || operation === 'session.open_operator' || operation === 'vault.decrypt_and_open') && resp.ok && resp.data?.session_handle) {
       activeHandle = resp.data.session_handle;
       activeGeneration = resp.data.custody_generation;
     } else if (operation === 'session.close' && resp.ok) {

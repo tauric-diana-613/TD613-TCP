@@ -325,6 +325,7 @@ async function runQualification(seed) {
     'app/wild-field/recon-salon/observatory-field.js',
     'app/wild-field/recon-salon/observatory-concepts.js',
     'app/wild-field/recon-salon/house-of-many-addresses-rooms.js',
+    'app/wild-field/recon-salon/live-operator-workbench.js',
     'app/wild-field/recon-salon/observatory.css',
     'app/wild-field/recon-salon/observatory-app.js',
     'app/wild-field/recon-salon/index.html',
