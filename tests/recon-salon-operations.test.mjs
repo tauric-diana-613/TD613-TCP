@@ -13,7 +13,7 @@ import {tenHistoriesPreset,chamberVIICounterpartyXRayPreset,redactionStressTest,
 import {TARGET_LLM_PROFILES,PROBE_LLM_MODES,decodeTD613Provenance,lockHumanAuthorshipAntecedent,verifyStage3RevealProof,inspectSpecimenForensics,comparePromptToOutput,parseUniversalSpecimenImport,parseFlexibleRecords,demoHarborRelayPracticeCase} from '../app/engine/recon-salon-v3/bell-archive/forensics.js'
 import {calibrateSpyglassAperture,runLane1InputReconstruction,runLane2OutputReconstruction,runPostSelectionEraserLens,auditCounterpartyAperture} from '../app/engine/recon-salon-v3/observatory/aperture-dual-recon.js'
 import {splitDigestCell32,reconstructDigestCell32,scanCorpusE6Triplets,evaluateMultiEpochMoireAndLoschmidt,evaluateG4G5CrossoverAndBAmplification,evaluateBeaconPhaseSwitchAndSurvival} from '../app/engine/recon-salon-v3/observatory/carbon-upgrades.js'
-import {stressTestSafeHarborPacket,admitLoomChallengeForStressTest,emitLoomChallengeReturn,runLoomInstrumentBench,compileSymbioticMissionPacket,auditSymbioticReturnPacket,inspectPreEgressFirewall,exportSealedObservatoryCase,auditExportDisclosureQuotient,auditSerializedDisclosureQuotient,RECEIVER_CLASSES,OPERATOR_SESSION_GATE_HOOK,RESERVED_SUCCESSOR_MODALITY} from '../app/engine/recon-salon-v3/observatory/symbiotic-packets.js'
+import {stressTestSafeHarborPacket,admitLoomChallengeForStressTest,emitLoomChallengeReturn,runLoomInstrumentBench,compileSymbioticMissionPacket,auditSymbioticReturnPacket,inspectPreEgressFirewall,exportSealedObservatoryCase,enforceOutwardReceiptBoundary,auditExportDisclosureQuotient,auditSerializedDisclosureQuotient,OUTWARD_RECEIPT_ENUMS,RECEIVER_CLASSES,OPERATOR_SESSION_GATE_HOOK,RESERVED_SUCCESSOR_MODALITY} from '../app/engine/recon-salon-v3/observatory/symbiotic-packets.js'
 import {createCustodyLifecycle,isOwnedReconSalonStorageKey,clearScopedObservatoryStorage,scrubV21ChamberDom,auditResidualCustody} from '../app/engine/recon-salon-v3/observatory/custody-exit.js'
 import {verifyFrozenMaterialBytes,verifyProvenanceArchiveBytes,VERIFICATION_STATES} from '../app/engine/recon-salon-v3/observatory/archive-identity.js'
 import {expectedV2BadgeNumber,buildPacketAuthoritySurface} from '../app/safe-harbor/app/safe-harbor-authority-verifier.js'
@@ -1014,5 +1014,78 @@ test('Bounded Custodial Restitution (R01.2, R02.2, R06.2, R07.2 & Native FADT): 
  assert.equal(liveFadt.witnessControls.unmarkedPrivateMetadataWithheld,true)
  assert.equal(liveFadt.witnessControls.prohibitedDynamicKeyBlockedWithoutReceiptLeak,true)
  assert.equal(liveFadt.witnessControls.unprovenDerivedRepresentationHeld,true)
+ assert.equal(liveFadt.witnessControls.arbitraryTypedStatusBlockedWithoutRefusalReceiptLeak,true)
  assert.equal(liveFadt.resolved,true)
+
+ // R01.3: Complete receipt admissibility across allowed, blocked, contradiction, & failure paths
+ const badStability='SYNTH_PROTECTED_REPLAY_LEAK_77'
+ const r013Contra=await exportSealedObservatoryCase({
+   caseTitle:'Contradiction Receipt Check',
+   docs:[pubDoc],
+   includeRawText:true,
+   lane1:{aperture:{classification_replay_stability:badStability}},
+   receiverClass:RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT,
+ })
+ assert.equal(r013Contra.blocked,true)
+ assert.equal(r013Contra.status,'BLOCKED_CONTRADICTORY_EXPORT_CONTRACT')
+ assert.equal(r013Contra.classification_replay_stability,'HELD_NOT_YET_WITNESSED')
+ assert.equal(JSON.stringify(r013Contra).includes(badStability),false)
+
+ const r013Blocked=await exportSealedObservatoryCase({
+   caseTitle:'Blocked Receipt Check',
+   docs:[unmarkedPrivDoc],
+   lane1:{causalEdges:['SYNTH_PROTECTED_EDGE_12 -> Sink'],aperture:{classification_replay_stability:badStability}},
+   protectedMarkers:[badStability,'SYNTH_PROTECTED_EDGE_12'],
+   receiverClass:RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT,
+ })
+ assert.equal(r013Blocked.blocked,true)
+ assert.equal(r013Blocked.classification_replay_stability,'HELD_NOT_YET_WITNESSED')
+ assert.equal(JSON.stringify(r013Blocked).includes(badStability),false)
+ assert.equal(JSON.stringify(r013Blocked).includes('SYNTH_PROTECTED_EDGE_12'),false)
+
+ const r013Allowed=await exportSealedObservatoryCase({
+   caseTitle:'Allowed Path Invalid Typed Status Check',
+   docs:[pubDoc],
+   lane1:{provenance:{sourceScope:'WWW',hasPrivateDocs:false,privateAncestorCount:0},aperture:{classification_replay_stability:badStability,statusBadge:'VALID_DECLARED'}},
+   receiverClass:RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT,
+ })
+ assert.equal(r013Allowed.blocked,true)
+ assert.equal(r013Allowed.status,'BLOCKED_INVALID_TYPED_STATUS_FIELD')
+ assert.equal(r013Allowed.classification_replay_stability,'HELD_NOT_YET_WITNESSED')
+ assert.equal(JSON.stringify(r013Allowed).includes(badStability),false)
+ assert.ok(OUTWARD_RECEIPT_ENUMS.replayStability.includes(r013Allowed.classification_replay_stability))
+
+ const badReceiverExport=await exportSealedObservatoryCase({
+   caseTitle:'Invalid Receiver Check',
+   docs:[pubDoc],
+   receiverClass:'SYNTH_PROTECTED_RECEIVER_TAG',
+ })
+ assert.equal(badReceiverExport.blocked,true)
+ assert.equal(badReceiverExport.status,'BLOCKED_INVALID_TYPED_STATUS_FIELD')
+ assert.equal(JSON.stringify(badReceiverExport).includes('SYNTH_PROTECTED_RECEIVER_TAG'),false)
+
+ const r013MissionBad=await compileSymbioticMissionPacket({
+   taskSummary:'Mission typed status check',
+   docs:[pubDoc],
+   lane1Summary:{provenance:{sourceScope:'WWW',hasPrivateDocs:false,privateAncestorCount:0},aperture:{classification_replay_stability:badStability}},
+ })
+ assert.equal(r013MissionBad.blocked,true)
+ assert.equal(r013MissionBad.status,'BLOCKED_INVALID_TYPED_STATUS_FIELD')
+ assert.equal(JSON.stringify(r013MissionBad).includes(badStability),false)
+
+ // Direct outward boundary control: tainted refusal_reasons / typed status forced to sterile zero-echo receipt
+ const forgedOutward=enforceOutwardReceiptBoundary({
+   schema:'td613.recon-salon.observatory-case/v1',
+   blocked:true,
+   export_allowed:false,
+   status:'BLOCKED_COMPOSITIONAL_DISCLOSURE',
+   receiver_class:RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT,
+   classification_replay_stability:badStability,
+   refusal_reasons:['Refusal echoed CANARY-999 secret'],
+ },{receiverClass:RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT,markers:[badStability,'CANARY-999']})
+ assert.equal(forgedOutward.blocked,true)
+ assert.equal(forgedOutward.status,'BLOCKED_RECEIPT_ADMISSIBILITY_HOLD')
+ assert.equal(forgedOutward.classification_replay_stability,'HELD_NOT_YET_WITNESSED')
+ assert.equal(JSON.stringify(forgedOutward).includes(badStability),false)
+ assert.equal(JSON.stringify(forgedOutward).includes('CANARY-999'),false)
 })

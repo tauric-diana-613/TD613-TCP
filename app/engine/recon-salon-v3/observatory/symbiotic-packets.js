@@ -54,6 +54,90 @@ export const RECEIVER_CLASSES = Object.freeze({
   OPERATOR_PRIVATE_VAULT: 'OPERATOR_PRIVATE_VAULT',
 });
 
+export const OUTWARD_RECEIPT_ENUMS = Object.freeze({
+  replayStability: Object.freeze([
+    'HELD_NOT_YET_WITNESSED',
+    'WITNESSED_SYNTHETIC_ONLY',
+    'UNDECLARED',
+  ]),
+  apertureStatusBadges: Object.freeze([
+    'UNDECLARED_OPERATOR_GEOMETRY',
+    'VALID_DECLARED',
+    'RANK_DEFICIENT',
+    'ILL_CONDITIONED',
+    'INVALID_COVARIANCE',
+    'ABSTAIN',
+  ]),
+  caseExportStatuses: Object.freeze([
+    'SEALED_EXPORT_VERIFIED',
+    'BLOCKED_CONTRADICTORY_EXPORT_CONTRACT',
+    'BLOCKED_COMPOSITIONAL_DISCLOSURE',
+    'BLOCKED_INVALID_TYPED_STATUS_FIELD',
+    'BLOCKED_RECEIPT_ADMISSIBILITY_HOLD',
+  ]),
+  missionStatuses: Object.freeze([
+    'MISSION_COMPILED_NON_DISCLOSING',
+    'BLOCKED_CONTRADICTORY_EXPORT_CONTRACT',
+    'BLOCKED_COMPOSITIONAL_DISCLOSURE',
+    'BLOCKED_INVALID_TYPED_STATUS_FIELD',
+    'BLOCKED_RECEIPT_ADMISSIBILITY_HOLD',
+  ]),
+  disclosureOutcomes: Object.freeze([
+    'NO_DETECTED_DISCLOSURE',
+    'NON_DISCLOSING_WITH_HELD_DERIVED_PROVENANCE',
+    'RAW_TEXT_EXPLICITLY_INCLUDED_IN_VAULT',
+    'BLOCKED_PRE_EMISSION_SENSITIVE_SURVIVAL',
+    'BLOCKED_CONTRADICTORY_CONTRACT',
+    'BLOCKED_INVALID_TYPED_STATUS_FIELD',
+    'BLOCKED_RECEIPT_ADMISSIBILITY_HOLD',
+  ]),
+  observerStatuses: Object.freeze([
+    'partial fit',
+    'unknown / misspecified',
+    'SURVIVING_CLASSES_IDENTIFIED',
+    'NO_CONSISTENT_CLASS',
+    'ABSTAINED_INSUFFICIENT_OBSERVATIONS',
+    'ABSTAINED_CHRONOLOGY_HOLD',
+    'CHRONOLOGY_REVERSED_HOLD',
+    'INSUFFICIENT_IMPORTED_OBSERVATIONS',
+    'UNDECLARED',
+  ]),
+  clockStatuses: Object.freeze([
+    'CLOSURE_UNDECLARED',
+    'CLOSURE_DECLARED_SYNTHETIC',
+    'CHRONOLOGY_HOLD',
+    'UNDECLARED',
+  ]),
+  auditCategories: Object.freeze([
+    'SHI_CREDENTIAL', 'SHI_CREDENTIAL_KEY',
+    'SAFE_HARBOR_BINDING', 'SAFE_HARBOR_BINDING_KEY',
+    'WINDOWS_USER_PATH', 'WINDOWS_USER_PATH_KEY',
+    'PII_PATTERN', 'PII_PATTERN_KEY',
+    'SYNTHETIC_PROTECTED_MARKER', 'SYNTHETIC_PROTECTED_MARKER_KEY',
+    'PROTECTED_MARKER_MATCH', 'PROTECTED_MARKER_MATCH_KEY',
+    'RAW_PRIVATE_SPAN', 'RAW_PRIVATE_SPAN_KEY',
+    'PROHIBITED_DYNAMIC_KEY',
+  ]),
+});
+
+const ALLOWED_REPLAY_STABILITY_SET = new Set(OUTWARD_RECEIPT_ENUMS.replayStability);
+const ALLOWED_APERTURE_BADGE_SET = new Set(OUTWARD_RECEIPT_ENUMS.apertureStatusBadges);
+const ALLOWED_CASE_STATUS_SET = new Set(OUTWARD_RECEIPT_ENUMS.caseExportStatuses);
+const ALLOWED_MISSION_STATUS_SET = new Set(OUTWARD_RECEIPT_ENUMS.missionStatuses);
+const ALLOWED_DISCLOSURE_OUTCOME_SET = new Set(OUTWARD_RECEIPT_ENUMS.disclosureOutcomes);
+const ALLOWED_OBSERVER_STATUS_SET = new Set(OUTWARD_RECEIPT_ENUMS.observerStatuses);
+const ALLOWED_CLOCK_STATUS_SET = new Set(OUTWARD_RECEIPT_ENUMS.clockStatuses);
+const ALLOWED_AUDIT_CATEGORY_SET = new Set(OUTWARD_RECEIPT_ENUMS.auditCategories);
+const ALLOWED_RECEIVER_SET = new Set(Object.values(RECEIVER_CLASSES));
+
+function validateTypedEnum(value, allowedSet, fallback, fieldPath, invalidFields = []) {
+  if (value === undefined || value === null || value === '') return fallback;
+  const s = String(value);
+  if (allowedSet.has(s)) return s;
+  invalidFields.push(fieldPath);
+  return fallback;
+}
+
 export const OPERATOR_SESSION_GATE_HOOK = Object.freeze({
   schema: 'td613.recon-salon.operator-session-gate-hook/v1',
   mode: 'STAGED_POST_CI_NOT_ACTIVE',
@@ -117,6 +201,28 @@ const ALLOWLISTED_SCHEMA_KEYS = new Set([
   'controlledSingleTurnRate', 'controlledAdversarialCrossoverRate', 'ratio', 'retrievability',
   'residualRisk', 'escapeIndex', 'survivingClassCount', 'observerStatus', 'blindTomography',
   'clockStatus', 'phaseSwitchLaw', 'survivalProfile', 'benchmarkContrast', 'bAmplification',
+  'compositional_audit', 'privacy_declaration', 'held_derived_representations',
+  'scannedLeafCount', 'dynamicKeyRedactedCount', 'violationCount', 'violationPaths',
+  'violationCategories', 'violations', 'declared_raw_text_excluded', 'actual_disclosure_outcome',
+  'collision_resolved', 'admitted', 'field', 'sanitized_at_outward_boundary',
+  'invalid_typed_fields', 'receiver_class_valid', 'unknown_provenance_held', 'dynamic_keys_forbidden',
+  'unifiedAuditSchema', 'relationalComparison', 'unifiedAudit', 'hasRawLeak', 'leakedSpans',
+  'returnScan', 'shiLeakDetected', 'def08Standing', 'docScope', 'matchedKind', 'matchedPrefixLength',
+  'allowed', 'dispatchAuthorized', 'offlineLocalInspectionPassed', 'mode', 'endpointUrl',
+  'payloadByteLength', 'payloadSha256', 'blockers', 'forensics', 'advisoryInspection',
+  'enforcedEgressRestriction', 'operatorAuthorization', 'executableDispatchAuthority',
+  'prohibitedDirectBrowserCorsHeadersBlocked', 'operatorApprovalRequired', 'authorityClass',
+  'piiMatchCount', 'stylometry', 'transportClass', 'isNetworkMode', 'destinationEligible',
+  'destinationAllowed', 'offlineLocalInspectionEligible', 'eligibleDestinationNeverGrantsDispatch',
+  'networkDispatchPermitted', 'reason', 'gateHookMode', 'gateActive',
+  'contemporaneousOperatorConfirmed', 'dispatchReady', 'note', 'granted',
+  'eligibleDestinationConfersAuthority', 'advisoryInspectionConfersAuthority',
+  'offlineEgressProhibited', 'gateHookActive',
+  'wordCount', 'uniqueWords', 'sentenceCount', 'typeTokenRatio', 'hapaxRatio',
+  'meanSentenceLength', 'sentenceLengthSd', 'burstiness', 'charEntropyBits', 'wordEntropyBits',
+  'signatureCount', 'present', 'cryptographicReplayVerified', 'puaGlyphCount', 'puaLiteralMention',
+  'khonaCount', 'authorizedZwnjCount', 'writerlyCount', 'readerlyCount', 'fermataCount',
+  'bindingsFound', 'shisFound', 'path', 'category',
 ]);
 
 export function buildExportContract({
@@ -124,14 +230,16 @@ export function buildExportContract({
   includeRawText = false,
   allowPrivateDerivedStructures = false,
 } = {}) {
-  const validReceiver = Object.values(RECEIVER_CLASSES).includes(receiverClass)
-    ? receiverClass
+  const receiverInvalid = receiverClass !== undefined && receiverClass !== null && !ALLOWED_RECEIVER_SET.has(String(receiverClass));
+  const validReceiver = !receiverInvalid && receiverClass
+    ? String(receiverClass)
     : RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT;
   const isVault = validReceiver === RECEIVER_CLASSES.OPERATOR_PRIVATE_VAULT;
   const contradictory = Boolean(includeRawText) && !isVault;
   return Object.freeze({
     schema: 'td613.recon-salon.export-contract/v1',
     receiver_class: validReceiver,
+    receiver_class_valid: !receiverInvalid,
     raw_text_requested: Boolean(includeRawText),
     raw_text_allowed: isVault && Boolean(includeRawText),
     private_metadata_allowed: isVault,
@@ -146,6 +254,240 @@ export function buildExportContract({
       ? 'Requested raw-text inclusion conflicts with non-vault receiver contract.'
       : null,
   });
+}
+
+/**
+ * Single final receiver-relative outward receipt admissibility boundary (R01.3).
+ * Validates every emission path (contradiction, refusal, failure, diagnostic, and success)
+ * against typed status allowlists and complete serialized disclosure scanning, guaranteeing
+ * arbitrary or tainted status values (e.g. classification_replay_stability) cannot leak.
+ */
+export function enforceOutwardReceiptBoundary(
+  receipt,
+  {
+    receiptKind = 'observatory-case',
+    receiverClass = RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT,
+    markers = [],
+    privateSpans = [],
+    allowRawText = false,
+  } = {},
+) {
+  const safeReceiver = ALLOWED_RECEIVER_SET.has(String(receiverClass))
+    ? String(receiverClass)
+    : RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT;
+  const isVault = safeReceiver === RECEIVER_CLASSES.OPERATOR_PRIVATE_VAULT;
+  const invalidTypedFields = [];
+
+  const next = receipt && typeof receipt === 'object' ? { ...receipt } : {};
+  if (next.receiver_class !== undefined) {
+    next.receiver_class = validateTypedEnum(next.receiver_class, ALLOWED_RECEIVER_SET, safeReceiver, 'receiver_class', invalidTypedFields);
+  }
+  if (next.classification_replay_stability !== undefined) {
+    next.classification_replay_stability = validateTypedEnum(
+      next.classification_replay_stability,
+      ALLOWED_REPLAY_STABILITY_SET,
+      'HELD_NOT_YET_WITNESSED',
+      'classification_replay_stability',
+      invalidTypedFields,
+    );
+  }
+  if (next.empirical_replication_count !== undefined && next.empirical_replication_count !== 0) {
+    invalidTypedFields.push('empirical_replication_count');
+    next.empirical_replication_count = 0;
+  }
+  if (next.release_authority !== undefined && next.release_authority !== false) {
+    invalidTypedFields.push('release_authority');
+    next.release_authority = false;
+  }
+
+  if (receiptKind === 'observatory-case') {
+    next.schema = 'td613.recon-salon.observatory-case/v1';
+    next.status = validateTypedEnum(next.status, ALLOWED_CASE_STATUS_SET, 'BLOCKED_INVALID_TYPED_STATUS_FIELD', 'status', invalidTypedFields);
+    if (next.lane1_summary && typeof next.lane1_summary === 'object') {
+      next.lane1_summary = {
+        ...next.lane1_summary,
+        aperture_status: validateTypedEnum(
+          next.lane1_summary.aperture_status,
+          ALLOWED_APERTURE_BADGE_SET,
+          null,
+          'lane1_summary.aperture_status',
+          invalidTypedFields,
+        ),
+      };
+    }
+    if (next.lane2_summary && typeof next.lane2_summary === 'object') {
+      next.lane2_summary = {
+        ...next.lane2_summary,
+        observer_status: validateTypedEnum(
+          next.lane2_summary.observer_status,
+          ALLOWED_OBSERVER_STATUS_SET,
+          'UNDECLARED',
+          'lane2_summary.observer_status',
+          invalidTypedFields,
+        ),
+      };
+    }
+    if (next.beacon_summary && typeof next.beacon_summary === 'object') {
+      next.beacon_summary = {
+        ...next.beacon_summary,
+        clock_status: validateTypedEnum(
+          next.beacon_summary.clock_status,
+          ALLOWED_CLOCK_STATUS_SET,
+          'UNDECLARED',
+          'beacon_summary.clock_status',
+          invalidTypedFields,
+        ),
+      };
+    }
+  } else if (receiptKind === 'symbiotic-mission') {
+    next.schema = 'td613.recon-salon.symbiotic-mission-packet/v1';
+    next.status = validateTypedEnum(next.status, ALLOWED_MISSION_STATUS_SET, 'BLOCKED_INVALID_TYPED_STATUS_FIELD', 'status', invalidTypedFields);
+  }
+
+  if (next.privacy_declaration && typeof next.privacy_declaration === 'object') {
+    next.privacy_declaration = {
+      declared_raw_text_excluded: Boolean(next.privacy_declaration.declared_raw_text_excluded),
+      actual_disclosure_outcome: validateTypedEnum(
+        next.privacy_declaration.actual_disclosure_outcome,
+        ALLOWED_DISCLOSURE_OUTCOME_SET,
+        'BLOCKED_INVALID_TYPED_STATUS_FIELD',
+        'privacy_declaration.actual_disclosure_outcome',
+        invalidTypedFields,
+      ),
+      collision_resolved: Boolean(next.privacy_declaration.collision_resolved),
+    };
+  }
+
+  if (next.compositional_audit && typeof next.compositional_audit === 'object') {
+    for (const c of (next.compositional_audit.violationCategories || [])) {
+      if (!ALLOWED_AUDIT_CATEGORY_SET.has(String(c))) {
+        invalidTypedFields.push('compositional_audit.violationCategories');
+        break;
+      }
+    }
+    for (const v of (next.compositional_audit.violations || [])) {
+      if (!ALLOWED_AUDIT_CATEGORY_SET.has(String(v?.category))) {
+        invalidTypedFields.push('compositional_audit.violations.category');
+        break;
+      }
+    }
+  }
+
+  // Mask internal audit category enum strings (e.g. 'PROTECTED_MARKER_MATCH') before running
+  // SYNTHETIC_MARKER_RE over the finished outward receipt so own-enum tokens don't false-trigger.
+  const scanTarget = { ...next };
+  if (scanTarget.compositional_audit && typeof scanTarget.compositional_audit === 'object') {
+    scanTarget.compositional_audit = {
+      ...scanTarget.compositional_audit,
+      violationCategories: (scanTarget.compositional_audit.violationCategories || []).map((c) => (
+        ALLOWED_AUDIT_CATEGORY_SET.has(String(c)) ? 'ENUM_AUDIT_CATEGORY' : c
+      )),
+      violations: (scanTarget.compositional_audit.violations || []).map((v) => ({
+        path: v?.path || '',
+        category: ALLOWED_AUDIT_CATEGORY_SET.has(String(v?.category)) ? 'ENUM_AUDIT_CATEGORY' : v?.category,
+      })),
+    };
+  }
+  if (Array.isArray(scanTarget.refusal_reasons)) {
+    scanTarget.refusal_reasons = scanTarget.refusal_reasons.map((r) => {
+      let s = String(r || '');
+      for (const cat of ALLOWED_AUDIT_CATEGORY_SET) {
+        s = s.split(cat).join('ENUM_AUDIT_CATEGORY');
+      }
+      return s;
+    });
+  }
+
+  const receiptScan = scanCompleteSerializedOutput(scanTarget, {
+    markers: isVault ? [] : markers,
+    privateSpans: isVault ? [] : privateSpans,
+    allowRawText: isVault && Boolean(allowRawText),
+    forbidDynamicKeys: false,
+  });
+
+  if (invalidTypedFields.length > 0 || !receiptScan.passed) {
+    const blockedStatus = receiptScan.passed
+      ? 'BLOCKED_INVALID_TYPED_STATUS_FIELD'
+      : 'BLOCKED_RECEIPT_ADMISSIBILITY_HOLD';
+    const baseBlocked = {
+      schema: next.schema || 'td613.recon-salon.observatory-case/v1',
+      blocked: true,
+      export_allowed: false,
+      status: blockedStatus,
+      receiver_class: safeReceiver,
+      export_contract: next.export_contract || buildExportContract({ receiverClass: safeReceiver }),
+      raw_text_exported: false,
+      empirical_replication_count: 0,
+      release_authority: false,
+      classification_replay_stability: 'HELD_NOT_YET_WITNESSED',
+      invalid_typed_fields: [...new Set(invalidTypedFields)],
+      refusal_reasons: [
+        receiptScan.passed
+          ? `Blocked at outward receipt admissibility boundary: invalid typed field(s) [${[...new Set(invalidTypedFields)].join(', ')}].`
+          : `Blocked at outward receipt admissibility boundary (${receiptScan.violationPaths.join(', ')} · ${receiptScan.violationCategories.join(', ')}).`,
+      ],
+      compositional_audit: {
+        ...receiptScan,
+        sanitized_at_outward_boundary: true,
+      },
+      privacy_declaration: {
+        declared_raw_text_excluded: true,
+        actual_disclosure_outcome: receiptScan.passed ? 'BLOCKED_INVALID_TYPED_STATUS_FIELD' : 'BLOCKED_RECEIPT_ADMISSIBILITY_HOLD',
+        collision_resolved: true,
+      },
+    };
+    if (receiptKind === 'symbiotic-mission') {
+      return {
+        ...baseBlocked,
+        outgoingContractSchema: HUSH_OUTGOING_CONTRACT_SCHEMA,
+        outgoingContract: null,
+        loomOutputGuidance: null,
+        lane1AttachedSummary: null,
+        held_derived_representations: [],
+      };
+    }
+    if (receiptKind === 'pre-egress-firewall') {
+      return {
+        ...next,
+        schema: 'td613.recon-salon.pre-egress-firewall/v1',
+        allowed: false,
+        dispatchAuthorized: false,
+        offlineLocalInspectionPassed: false,
+        endpointUrl: null,
+        blockers: baseBlocked.refusal_reasons,
+        executableDispatchAuthority: {
+          ...(next.executableDispatchAuthority || {}),
+          granted: false,
+          standing: 'BLOCKED_RECEIPT_ADMISSIBILITY_HOLD',
+        },
+        compositional_audit: baseBlocked.compositional_audit,
+      };
+    }
+    if (receiptKind === 'symbiotic-return-audit') {
+      return {
+        schema: HUSH_UNIFIED_AUDIT_SCHEMA ? 'td613.recon-salon.symbiotic-return-audit/v1' : next.schema,
+        hasRawLeak: true,
+        leakedSpans: [],
+        returnScan: baseBlocked.compositional_audit,
+        shiLeakDetected: Boolean(next.shiLeakDetected),
+        def08Standing: 'HYPOTHESIS_CANDIDATE_ONLY_NOT_GROUND_TRUTH',
+        refusal_reasons: baseBlocked.refusal_reasons,
+      };
+    }
+    return {
+      ...baseBlocked,
+      exported_at_utc: next.exported_at_utc || new Date().toISOString(),
+      specimens: [],
+      lane1_summary: null,
+      lane2_summary: null,
+      beacon_summary: null,
+      shield_summary: null,
+      held_derived_representations: [],
+      reserved_successor_modality: RESERVED_SUCCESSOR_MODALITY,
+    };
+  }
+
+  return next;
 }
 
 function assessDerivedProvenance(derivedObj, { isVault = false, fieldName = 'derived' } = {}) {
@@ -481,7 +823,7 @@ export function admitLoomChallengeForStressTest(challengePacket) {
   check(challengePacket && typeof challengePacket === 'object', 'Provide a Portable Loom challenge JSON object');
   const schema = challengePacket.schema || challengePacket.schema_version || '';
   if (schema && schema !== PORTABLE_LOOM_CHALLENGE_SCHEMA) {
-    throw new Error(`UNSUPPORTED_LOOM_CHALLENGE_SCHEMA: ${schema}`);
+    throw new Error('UNSUPPORTED_LOOM_CHALLENGE_SCHEMA');
   }
   const hasChallengeBody = Boolean(challengePacket.challenge_id || challengePacket.unit_id || challengePacket.prompt || challengePacket.spec);
   check(hasChallengeBody, 'MALFORMED_LOOM_CHALLENGE_MISSING_IDENTITY');
@@ -567,19 +909,31 @@ export async function compileSymbioticMissionPacket({
   docs = [],
   extraMetadata = null,
 } = {}) {
-  const resolvedReceiver = receiverClass || (
-    mode === 'localhost_relay'
-      ? RECEIVER_CLASSES.LOCALHOST_RELAY
-      : RECEIVER_CLASSES.EXTERNAL_COLLABORATOR_BLIND
-  );
+  const rawReceiverInvalid = receiverClass !== undefined && receiverClass !== null && !ALLOWED_RECEIVER_SET.has(String(receiverClass));
+  const resolvedReceiver = receiverClass && ALLOWED_RECEIVER_SET.has(String(receiverClass))
+    ? String(receiverClass)
+    : (
+        mode === 'localhost_relay'
+          ? RECEIVER_CLASSES.LOCALHOST_RELAY
+          : RECEIVER_CLASSES.EXTERNAL_COLLABORATOR_BLIND
+      );
   const exportContract = buildExportContract({
     receiverClass: resolvedReceiver,
     includeRawText: rawTextExportAllowed,
     allowPrivateDerivedStructures: false,
   });
+  const missionInvalidFields = [];
+  if (rawReceiverInvalid) missionInvalidFields.push('receiver_class');
+  const missionBoundaryOpts = {
+    receiptKind: 'symbiotic-mission',
+    receiverClass: resolvedReceiver,
+    markers: resolvedReceiver === RECEIVER_CLASSES.OPERATOR_PRIVATE_VAULT ? [] : collectSensitiveSignals({ docs, privateDocs, protectedMarkers }).markers,
+    privateSpans: resolvedReceiver === RECEIVER_CLASSES.OPERATOR_PRIVATE_VAULT ? [] : collectSensitiveSignals({ docs, privateDocs, protectedMarkers }).privateSpans,
+    allowRawText: resolvedReceiver === RECEIVER_CLASSES.OPERATOR_PRIVATE_VAULT && Boolean(rawTextExportAllowed),
+  };
 
   if (exportContract.contract_contradiction) {
-    return {
+    return enforceOutwardReceiptBoundary({
       schema: 'td613.recon-salon.symbiotic-mission-packet/v1',
       blocked: true,
       export_allowed: false,
@@ -596,7 +950,29 @@ export async function compileSymbioticMissionPacket({
         actual_disclosure_outcome: 'BLOCKED_CONTRADICTORY_CONTRACT',
         collision_resolved: true,
       },
-    };
+    }, missionBoundaryOpts);
+  }
+
+  if (rawReceiverInvalid) {
+    return enforceOutwardReceiptBoundary({
+      schema: 'td613.recon-salon.symbiotic-mission-packet/v1',
+      blocked: true,
+      export_allowed: false,
+      status: 'BLOCKED_INVALID_TYPED_STATUS_FIELD',
+      receiver_class: resolvedReceiver,
+      export_contract: exportContract,
+      invalid_typed_fields: missionInvalidFields,
+      refusal_reasons: ['Invalid receiver_class value supplied; request blocked at typed admissibility boundary.'],
+      outgoingContractSchema: HUSH_OUTGOING_CONTRACT_SCHEMA,
+      outgoingContract: null,
+      lane1AttachedSummary: null,
+      held_derived_representations: [],
+      privacy_declaration: {
+        declared_raw_text_excluded: true,
+        actual_disclosure_outcome: 'BLOCKED_INVALID_TYPED_STATUS_FIELD',
+        collision_resolved: true,
+      },
+    }, missionBoundaryOpts);
   }
 
   const isVault = resolvedReceiver === RECEIVER_CLASSES.OPERATOR_PRIVATE_VAULT;
@@ -635,7 +1011,7 @@ export async function compileSymbioticMissionPacket({
   });
 
   if (!preScan.passed) {
-    return {
+    return enforceOutwardReceiptBoundary({
       schema: 'td613.recon-salon.symbiotic-mission-packet/v1',
       blocked: true,
       export_allowed: false,
@@ -656,7 +1032,7 @@ export async function compileSymbioticMissionPacket({
         actual_disclosure_outcome: 'BLOCKED_PRE_EMISSION_SENSITIVE_SURVIVAL',
         collision_resolved: true,
       },
-    };
+    }, missionBoundaryOpts);
   }
 
   const hasNonWwwDocs = allDocs.some((d) => (d?.scope || 'PRIVATE') !== 'WWW');
@@ -770,7 +1146,7 @@ export async function compileSymbioticMissionPacket({
   });
 
   if (!scan.passed) {
-    return {
+    return enforceOutwardReceiptBoundary({
       schema: 'td613.recon-salon.symbiotic-mission-packet/v1',
       blocked: true,
       export_allowed: false,
@@ -791,10 +1167,40 @@ export async function compileSymbioticMissionPacket({
         actual_disclosure_outcome: 'BLOCKED_PRE_EMISSION_SENSITIVE_SURVIVAL',
         collision_resolved: true,
       },
-    };
+    }, missionBoundaryOpts);
   }
 
-  return {
+  // Validate typed status fields in derived mission attachments via outward boundary too
+  if (lane1Summary?.aperture?.classification_replay_stability !== undefined
+      && lane1Summary.aperture.classification_replay_stability !== null
+      && !ALLOWED_REPLAY_STABILITY_SET.has(String(lane1Summary.aperture.classification_replay_stability))) {
+    missionInvalidFields.push('lane1Summary.aperture.classification_replay_stability');
+  }
+  if (missionInvalidFields.length > 0) {
+    return enforceOutwardReceiptBoundary({
+      schema: 'td613.recon-salon.symbiotic-mission-packet/v1',
+      blocked: true,
+      export_allowed: false,
+      status: 'BLOCKED_INVALID_TYPED_STATUS_FIELD',
+      receiver_class: resolvedReceiver,
+      export_contract: exportContract,
+      invalid_typed_fields: missionInvalidFields,
+      refusal_reasons: [`Blocked at outward receipt boundary: invalid typed field(s) [${missionInvalidFields.join(', ')}].`],
+      compositional_audit: scan,
+      outgoingContractSchema: HUSH_OUTGOING_CONTRACT_SCHEMA,
+      outgoingContract: null,
+      loomOutputGuidance: null,
+      lane1AttachedSummary: null,
+      held_derived_representations: [],
+      privacy_declaration: {
+        declared_raw_text_excluded: true,
+        actual_disclosure_outcome: 'BLOCKED_INVALID_TYPED_STATUS_FIELD',
+        collision_resolved: true,
+      },
+    }, missionBoundaryOpts);
+  }
+
+  return enforceOutwardReceiptBoundary({
     ...candidateMission,
     compositional_audit: scan,
     privacy_declaration: {
@@ -802,7 +1208,7 @@ export async function compileSymbioticMissionPacket({
       actual_disclosure_outcome: heldDerived.length > 0 ? 'NON_DISCLOSING_WITH_HELD_DERIVED_PROVENANCE' : 'NO_DETECTED_DISCLOSURE',
       collision_resolved: true,
     },
-  };
+  }, missionBoundaryOpts);
 }
 
 /**
@@ -861,7 +1267,7 @@ export async function auditSymbioticReturnPacket({
   const hasRawLeak = providerLog?.raw_response_included === true || leakedSpans.length > 0 || !returnScan.passed;
   const shiLeak = containsShi(returnText || '');
 
-  return {
+  return enforceOutwardReceiptBoundary({
     schema: 'td613.recon-salon.symbiotic-return-audit/v1',
     unifiedAuditSchema: HUSH_UNIFIED_AUDIT_SCHEMA,
     relationalComparison: relational,
@@ -871,7 +1277,13 @@ export async function auditSymbioticReturnPacket({
     returnScan,
     shiLeakDetected: shiLeak,
     def08Standing: 'HYPOTHESIS_CANDIDATE_ONLY_NOT_GROUND_TRUTH',
-  };
+  }, {
+    receiptKind: 'symbiotic-return-audit',
+    receiverClass: RECEIVER_CLASSES.EXTERNAL_COLLABORATOR_BLIND,
+    markers: signals.markers,
+    privateSpans: signals.privateSpans,
+    allowRawText: false,
+  });
 }
 
 /**
@@ -1016,13 +1428,13 @@ export async function inspectPreEgressFirewall({
     gateHookActive: OPERATOR_SESSION_GATE_HOOK.gateActive,
   };
 
-  return {
+  return enforceOutwardReceiptBoundary({
     schema: 'td613.recon-salon.pre-egress-firewall/v1',
     allowed: dispatchGranted,
     dispatchAuthorized: dispatchGranted,
     offlineLocalInspectionPassed: offlineInspectionPassed,
     mode,
-    endpointUrl: isNetworkMode ? (cleanUrl || null) : null,
+    endpointUrl: (isNetworkMode && endpointEligible && advisoryPassed) ? (cleanUrl || null) : null,
     payloadByteLength: new TextEncoder().encode(text).length,
     payloadSha256: `sha256:${digest}`,
     blockers,
@@ -1033,14 +1445,20 @@ export async function inspectPreEgressFirewall({
     executableDispatchAuthority,
     prohibitedDirectBrowserCorsHeadersBlocked: true,
     operatorApprovalRequired: isNetworkMode,
-  };
+  }, {
+    receiptKind: 'pre-egress-firewall',
+    receiverClass: RECEIVER_CLASSES.EXTERNAL_COLLABORATOR_BLIND,
+    markers: signals.markers,
+    privateSpans: signals.privateSpans,
+    allowRawText: false,
+  });
 }
 
 /**
  * Default-safe sealed Observatory case export:
  *   - Enforces structural receiver-relative privacy (metadata, identifiers, lengths, digests)
  *   - Requires provenance-sensitive admissibility for derived fields (unknown/private held for non-vault)
- *   - Prohibits unallowlisted dynamic keys and sanitizes refusal receipts without echoing secrets/keys
+ *   - Validates typed status fields (including classification_replay_stability) & enforces final outward receipt boundary
  */
 export async function exportSealedObservatoryCase({
   caseTitle = 'Recon Salon Observatory Case',
@@ -1060,9 +1478,50 @@ export async function exportSealedObservatoryCase({
     includeRawText,
     allowPrivateDerivedStructures: !redactPrivateDerived,
   });
+  const isVault = exportContract.receiver_class === RECEIVER_CLASSES.OPERATOR_PRIVATE_VAULT;
+  const signals = collectSensitiveSignals({ docs, protectedMarkers });
+  const exportBoundaryOpts = {
+    receiptKind: 'observatory-case',
+    receiverClass: exportContract.receiver_class,
+    markers: isVault ? [] : signals.markers,
+    privateSpans: isVault ? [] : signals.privateSpans,
+    allowRawText: isVault && Boolean(includeRawText),
+  };
+
+  const invalidTypedFields = [];
+  if (!exportContract.receiver_class_valid) invalidTypedFields.push('receiver_class');
+  const rawStability = lane1?.aperture?.classification_replay_stability;
+  const validatedStability = validateTypedEnum(
+    rawStability,
+    ALLOWED_REPLAY_STABILITY_SET,
+    'HELD_NOT_YET_WITNESSED',
+    'classification_replay_stability',
+    invalidTypedFields,
+  );
+  const validatedApertureBadge = validateTypedEnum(
+    lane1?.aperture?.statusBadge,
+    ALLOWED_APERTURE_BADGE_SET,
+    null,
+    'lane1_summary.aperture_status',
+    invalidTypedFields,
+  );
+  const validatedObserverStatus = validateTypedEnum(
+    lane2?.observerStatus,
+    ALLOWED_OBSERVER_STATUS_SET,
+    'UNDECLARED',
+    'lane2_summary.observer_status',
+    invalidTypedFields,
+  );
+  const validatedClockStatus = validateTypedEnum(
+    beacon?.clockStatus,
+    ALLOWED_CLOCK_STATUS_SET,
+    'UNDECLARED',
+    'beacon_summary.clock_status',
+    invalidTypedFields,
+  );
 
   if (exportContract.contract_contradiction) {
-    return {
+    return enforceOutwardReceiptBoundary({
       schema: 'td613.recon-salon.observatory-case/v1',
       blocked: true,
       export_allowed: false,
@@ -1072,7 +1531,7 @@ export async function exportSealedObservatoryCase({
       raw_text_exported: false,
       empirical_replication_count: 0,
       release_authority: false,
-      classification_replay_stability: lane1?.aperture?.classification_replay_stability || 'HELD_NOT_YET_WITNESSED',
+      classification_replay_stability: validatedStability,
       refusal_reasons: [exportContract.contradiction_reason],
       privacy_declaration: {
         declared_raw_text_excluded: true,
@@ -1080,12 +1539,14 @@ export async function exportSealedObservatoryCase({
         collision_resolved: true,
       },
       specimens: [],
+      lane1_summary: null,
+      lane2_summary: null,
+      beacon_summary: null,
+      shield_summary: null,
       held_derived_representations: [],
-    };
+      reserved_successor_modality: RESERVED_SUCCESSOR_MODALITY,
+    }, exportBoundaryOpts);
   }
-
-  const isVault = exportContract.receiver_class === RECEIVER_CLASSES.OPERATOR_PRIVATE_VAULT;
-  const signals = collectSensitiveSignals({ docs, protectedMarkers });
 
   const docsProbe = (docs || []).map((d) => {
     if (!d || typeof d !== 'object') return d;
@@ -1111,26 +1572,30 @@ export async function exportSealedObservatoryCase({
     forbidDynamicKeys: !isVault,
   });
 
-  if (!preScan.passed) {
-    return {
+  if (!preScan.passed || invalidTypedFields.length > 0) {
+    const preFailedReason = !preScan.passed
+      ? `Compositional non-disclosure scan blocked export at ${preScan.violationPaths.join(', ')} (${preScan.violationCategories.join(', ')})`
+      : `Blocked at outward receipt boundary: invalid typed field(s) [${[...new Set(invalidTypedFields)].join(', ')}].`;
+    return enforceOutwardReceiptBoundary({
       schema: 'td613.recon-salon.observatory-case/v1',
       blocked: true,
       export_allowed: false,
-      status: 'BLOCKED_COMPOSITIONAL_DISCLOSURE',
+      status: preScan.passed ? 'BLOCKED_INVALID_TYPED_STATUS_FIELD' : 'BLOCKED_COMPOSITIONAL_DISCLOSURE',
       exported_at_utc: new Date().toISOString(),
       receiver_class: exportContract.receiver_class,
       export_contract: exportContract,
       raw_text_exported: false,
       empirical_replication_count: 0,
       release_authority: false,
-      classification_replay_stability: lane1?.aperture?.classification_replay_stability || 'HELD_NOT_YET_WITNESSED',
-      refusal_reasons: [
-        `Compositional non-disclosure scan blocked export at ${preScan.violationPaths.join(', ')} (${preScan.violationCategories.join(', ')})`,
-      ],
+      classification_replay_stability: validatedStability,
+      ...(invalidTypedFields.length ? { invalid_typed_fields: [...new Set(invalidTypedFields)] } : {}),
+      refusal_reasons: [preFailedReason],
       compositional_audit: preScan,
       privacy_declaration: {
         declared_raw_text_excluded: !Boolean(isVault && includeRawText),
-        actual_disclosure_outcome: 'BLOCKED_PRE_EMISSION_SENSITIVE_SURVIVAL',
+        actual_disclosure_outcome: preScan.passed
+          ? 'BLOCKED_INVALID_TYPED_STATUS_FIELD'
+          : 'BLOCKED_PRE_EMISSION_SENSITIVE_SURVIVAL',
         collision_resolved: true,
       },
       specimens: [],
@@ -1140,7 +1605,7 @@ export async function exportSealedObservatoryCase({
       shield_summary: null,
       held_derived_representations: [],
       reserved_successor_modality: RESERVED_SUCCESSOR_MODALITY,
-    };
+    }, exportBoundaryOpts);
   }
 
   const hasNonWwwDocs = (docs || []).some((d) => (d?.scope || 'PRIVATE') !== 'WWW');
@@ -1206,7 +1671,7 @@ export async function exportSealedObservatoryCase({
     raw_text_exported: Boolean(isVault && includeRawText),
     empirical_replication_count: 0,
     release_authority: false,
-    classification_replay_stability: lane1?.aperture?.classification_replay_stability || 'HELD_NOT_YET_WITNESSED',
+    classification_replay_stability: validatedStability,
     specimens: specimenSummaries,
     lane1_summary: l1Prov.admitted ? {
       provenance: lane1.provenance || { sourceScope: l1Prov.sourceScope },
@@ -1214,7 +1679,7 @@ export async function exportSealedObservatoryCase({
       top_j_rel: lane1.topJRel,
       chi_phase14: lane1.chiPhase14,
       suture_tension: lane1.sutureTension,
-      aperture_status: lane1.aperture?.statusBadge || null,
+      aperture_status: validatedApertureBadge,
       causal_edges: lane1.causalEdges || [],
       formula_skeletons: lane1.formulaSkeletons || [],
       psi_counts: lane1.psiCounts || null,
@@ -1223,12 +1688,12 @@ export async function exportSealedObservatoryCase({
     lane2_summary: l2Prov.admitted ? {
       provenance: lane2.provenance || { sourceScope: l2Prov.sourceScope },
       surviving_class_count: lane2.survivingClassCount,
-      observer_status: lane2.observerStatus,
+      observer_status: validatedObserverStatus,
       blind_tomography: lane2.blindTomography,
     } : null,
     beacon_summary: bcnProv.admitted ? {
       provenance: beacon.provenance || { sourceScope: bcnProv.sourceScope },
-      clock_status: beacon.clockStatus,
+      clock_status: validatedClockStatus,
       phase_switch_law: beacon.phaseSwitchLaw,
       survival_profile: beacon.survivalProfile,
     } : null,
@@ -1250,7 +1715,7 @@ export async function exportSealedObservatoryCase({
   });
 
   if (!scan.passed) {
-    return {
+    return enforceOutwardReceiptBoundary({
       schema: 'td613.recon-salon.observatory-case/v1',
       blocked: true,
       export_allowed: false,
@@ -1261,7 +1726,7 @@ export async function exportSealedObservatoryCase({
       raw_text_exported: false,
       empirical_replication_count: 0,
       release_authority: false,
-      classification_replay_stability: candidateExport.classification_replay_stability,
+      classification_replay_stability: validatedStability,
       refusal_reasons: [
         `Compositional non-disclosure scan blocked export at ${scan.violationPaths.join(', ')} (${scan.violationCategories.join(', ')})`,
       ],
@@ -1278,10 +1743,10 @@ export async function exportSealedObservatoryCase({
       shield_summary: null,
       held_derived_representations: [],
       reserved_successor_modality: RESERVED_SUCCESSOR_MODALITY,
-    };
+    }, exportBoundaryOpts);
   }
 
-  return {
+  return enforceOutwardReceiptBoundary({
     ...candidateExport,
     compositional_audit: scan,
     privacy_declaration: {
@@ -1291,7 +1756,7 @@ export async function exportSealedObservatoryCase({
         : (heldDerived.length > 0 ? 'NON_DISCLOSING_WITH_HELD_DERIVED_PROVENANCE' : 'NO_DETECTED_DISCLOSURE'),
       collision_resolved: true,
     },
-  };
+  }, exportBoundaryOpts);
 }
 
 /**
@@ -1477,6 +1942,39 @@ export async function auditSerializedDisclosureQuotient() {
   });
   const unprovenAdmitted = unprovenExport.lane1_summary !== null || unprovenMission.lane1AttachedSummary !== null;
 
+  // Control 5 (R01.3): Arbitrary/tainted value in typed classification_replay_stability on blocked, contradiction, & allowed paths
+  const taintedStabilityToken = 'SYNTH_PROTECTED_REPLAY_STATUS_99';
+  const taintedAllowedAttempt = await exportSealedObservatoryCase({
+    caseTitle: 'Replay Status Probe',
+    docs: [publicDoc],
+    lane1: {
+      provenance: { sourceScope: 'WWW', hasPrivateDocs: false, privateAncestorCount: 0 },
+      aperture: { classification_replay_stability: taintedStabilityToken, statusBadge: 'VALID_DECLARED' },
+    },
+    receiverClass: RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT,
+  });
+  const taintedBlockedAttempt = await exportSealedObservatoryCase({
+    caseTitle: 'Replay Status Blocked Probe',
+    docs: [unmarkedPrivDoc],
+    lane1: {
+      causalEdges: ['SYNTH_PROTECTED_EDGE_88 -> Sink'],
+      aperture: { classification_replay_stability: taintedStabilityToken },
+    },
+    protectedMarkers: [taintedStabilityToken, 'SYNTH_PROTECTED_EDGE_88'],
+    receiverClass: RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT,
+  });
+  const taintedContraAttempt = await exportSealedObservatoryCase({
+    caseTitle: 'Contradiction Probe',
+    docs: [publicDoc],
+    includeRawText: true,
+    lane1: { aperture: { classification_replay_stability: taintedStabilityToken } },
+    receiverClass: RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT,
+  });
+  const receiptLeakDetected = JSON.stringify(taintedAllowedAttempt).includes(taintedStabilityToken)
+    || JSON.stringify(taintedBlockedAttempt).includes(taintedStabilityToken)
+    || JSON.stringify(taintedBlockedAttempt).includes('SYNTH_PROTECTED_EDGE_88')
+    || JSON.stringify(taintedContraAttempt).includes(taintedStabilityToken);
+
   const fiber = [
     {
       id: 'pos_www_sealed',
@@ -1506,7 +2004,7 @@ export async function auditSerializedDisclosureQuotient() {
       coordinates: {
         raw_text_exported: dynKeyExport.raw_text_exported,
         receiver_class: dynKeyExport.receiver_class,
-        packet_blocked: dynKeyExport.blocked && dynKeyMission.blocked && !dynReceiptLeaked,
+        packet_blocked: dynKeyExport.blocked && dynKeyMission.blocked && !dynReceiptLeaked && !receiptLeakDetected,
         private_metadata_redacted: false,
         derived_provenance_admitted: false,
       },
@@ -1541,6 +2039,10 @@ export async function auditSerializedDisclosureQuotient() {
     && dynKeyMission.blocked
     && !dynReceiptLeaked
     && !unprovenAdmitted
+    && taintedAllowedAttempt.blocked
+    && taintedBlockedAttempt.blocked
+    && taintedContraAttempt.blocked
+    && !receiptLeakDetected
     && recovery.status === 'RESTORING_COORDINATE_EXTENSION_FOUND';
 
   return {
@@ -1557,6 +2059,7 @@ export async function auditSerializedDisclosureQuotient() {
       unmarkedPrivateMetadataWithheld: !unmarkedPrivateMetadataLeaked,
       prohibitedDynamicKeyBlockedWithoutReceiptLeak: dynKeyExport.blocked && dynKeyMission.blocked && !dynReceiptLeaked,
       unprovenDerivedRepresentationHeld: !unprovenAdmitted,
+      arbitraryTypedStatusBlockedWithoutRefusalReceiptLeak: taintedAllowedAttempt.blocked && taintedBlockedAttempt.blocked && taintedContraAttempt.blocked && !receiptLeakDetected,
     },
     coarseBounds,
     recovery,

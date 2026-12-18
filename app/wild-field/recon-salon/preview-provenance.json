@@ -662,8 +662,8 @@
       "repo_path": "app/engine/recon-salon-v3/observatory/symbiotic-packets.js",
       "served_path": "/engine/recon-salon-v3/observatory/symbiotic-packets.js",
       "classification": "RECON_SALON_V3_ENGINE",
-      "bytes": 62558,
-      "sha256": "5e75fe8dbf187a644bf8c4a036cdb41304e388ce4a05c9031dc2e878d1b3d127",
+      "bytes": 84663,
+      "sha256": "f8628d3958c0c673fae2d9a0de86931a8ae468222cef965823ebd6194fb0e250",
       "apparatus_version": "3.0.0-wild-field"
     },
     {
