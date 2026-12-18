@@ -221,10 +221,10 @@ function buildCommandsReadme(headSha) {
     `- **Source Commit:** \`${headSha}\``,
     `- **Frozen V2.1 Baseline:** \`9d88e3c4d98d3f3df3d718bf9c3325c5ebc4e0b0\` (20/20 files intact)`,
     '',
-    '## Reproduction Commands (from unpacked capsule root)',
+    '## Reproduction commands · Node 22+ and Python 3.9+ on PATH as python3',
     '',
     '```bash',
-    'node --test tests/recon-salon-v3-plane1-acquisition.test.mjs tests/recon-salon-v3-plane2-algebra-mahler.test.mjs tests/recon-salon-v3-plane3-blind-tomography.test.mjs tests/recon-salon-v3-plane4-custody-cells-survival.test.mjs tests/recon-salon-v3-plane5-compositions-p044-ingress.test.mjs tests/recon-salon-v3-playable-round.test.mjs tests/recon-salon-presentation-contract.test.mjs',
+    'node --test tests/recon-salon-v3-plane1-acquisition.test.mjs tests/recon-salon-v3-plane2-algebra-mahler.test.mjs tests/recon-salon-v3-plane3-blind-tomography.test.mjs tests/recon-salon-v3-plane4-custody-cells-survival.test.mjs tests/recon-salon-v3-plane5-compositions-p044-ingress.test.mjs tests/recon-salon-v3-playable-round.test.mjs tests/recon-salon-bell-archive.test.mjs tests/recon-salon-second-order.test.mjs tests/recon-salon-operations.test.mjs tests/recon-salon-presentation-contract.test.mjs',
     'node scripts/run-recon-salon-v3-qualification.mjs --seed 6132026 --format human',
     'node carbon-witnesses/verify_v3_wild_field_theorems.mjs',
     'node carbon-witnesses/run_v4_restitution_and_m1_m4_mixture_assay.mjs',
@@ -254,6 +254,13 @@ const dirSpecs = [
   ['docs/research/wild-field/reconstruction-lab', 'docs/research/wild-field/reconstruction-lab'],
 ];
 const singleFiles = [
+  ['scripts/recon-forward.mjs','scripts/recon-forward.mjs'],
+  ['scripts/recon-comparison.mjs', 'scripts/recon-comparison.mjs'],
+  ['scripts/recon-crossings.cjs', 'scripts/recon-crossings.cjs'],
+  ['scripts/recon-interop.mjs', 'scripts/recon-interop.mjs'],
+  ['scripts/recon-oracle.py', 'scripts/recon-oracle.py'],
+  ['scripts/recon-restitution.py', 'scripts/recon-restitution.py'],
+  ['tests/recon-salon-operations.test.mjs', 'tests/recon-salon-operations.test.mjs'],
   ['app/wild-field/index.html', 'app/wild-field/index.html'],
   ['app/site-epoch-preflight.js', 'app/site-epoch-preflight.js'],
   ['vercel.json', 'vercel.json'],
@@ -265,6 +272,17 @@ const singleFiles = [
   ['tests/recon-salon-v3-plane3-blind-tomography.test.mjs', 'tests/recon-salon-v3-plane3-blind-tomography.test.mjs'],
   ['tests/recon-salon-v3-plane4-custody-cells-survival.test.mjs', 'tests/recon-salon-v3-plane4-custody-cells-survival.test.mjs'],
   ['tests/recon-salon-v3-plane5-compositions-p044-ingress.test.mjs', 'tests/recon-salon-v3-plane5-compositions-p044-ingress.test.mjs'],
+  ['tests/recon-salon-second-order.test.mjs', 'tests/recon-salon-second-order.test.mjs'],
+  ['scripts/recon-precision-oracle.py', 'scripts/recon-precision-oracle.py'],
+  ['scripts/recon-signals.py', 'scripts/recon-signals.py'],
+  ['scripts/recon-review.cjs', 'scripts/recon-review.cjs'],
+  ['scripts/recon-crosscheck.py', 'scripts/recon-crosscheck.py'],
+  ['scripts/recon-crosscheck-node.mjs', 'scripts/recon-crosscheck-node.mjs'],
+  ['tests/recon-salon-bell-archive.test.mjs', 'tests/recon-salon-bell-archive.test.mjs'],
+  ['scripts/bell-archive-blind-trials.mjs', 'scripts/bell-archive-blind-trials.mjs'],
+  ['scripts/bell-archive-browser.cjs', 'scripts/bell-archive-browser.cjs'],
+  ['scripts/bell-archive-witness.mjs', 'scripts/bell-archive-witness.mjs'],
+  ['scripts/build-bell-archive-offline.mjs', 'scripts/build-bell-archive-offline.mjs'],
   ['tests/recon-salon-v3-playable-round.test.mjs', 'tests/recon-salon-v3-playable-round.test.mjs'],
 ];
 
@@ -319,11 +337,11 @@ while (closureQueue.length > 0) {
 const entries = [...entriesMap.values()];
 
 // Original Carbon witnesses & Neon checkpoint
-const carbonV3Buf = fs.readFileSync('C:\\tawmi\\clean-room\\verify_v3_wild_field_theorems.mjs');
+const carbonV3Buf = fs.readFileSync(process.env.TD613_CARBON_DIR ? path.join(process.env.TD613_CARBON_DIR, 'verify_v3_wild_field_theorems.mjs') : 'C:\\tawmi\\clean-room\\verify_v3_wild_field_theorems.mjs');
 if (sha256(carbonV3Buf) !== CARBON_V3_SHA) throw new Error('CARBON_V3_WITNESS_SHA256_MISMATCH');
 entries.push({ name: 'carbon-witnesses/verify_v3_wild_field_theorems.mjs', data: carbonV3Buf, category: 'CARBON_WITNESS' });
 
-const carbonV4Buf = fs.readFileSync('C:\\tawmi\\clean-room\\run_v4_restitution_and_m1_m4_mixture_assay.mjs');
+const carbonV4Buf = fs.readFileSync(process.env.TD613_CARBON_DIR ? path.join(process.env.TD613_CARBON_DIR, 'run_v4_restitution_and_m1_m4_mixture_assay.mjs') : 'C:\\tawmi\\clean-room\\run_v4_restitution_and_m1_m4_mixture_assay.mjs');
 if (sha256(carbonV4Buf) !== CARBON_V4_SHA) throw new Error('CARBON_V4_WITNESS_SHA256_MISMATCH');
 entries.push({ name: 'carbon-witnesses/run_v4_restitution_and_m1_m4_mixture_assay.mjs', data: carbonV4Buf, category: 'CARBON_WITNESS' });
 
@@ -406,6 +424,9 @@ if (args.verify) {
         'tests/recon-salon-v3-plane3-blind-tomography.test.mjs',
         'tests/recon-salon-v3-plane4-custody-cells-survival.test.mjs',
         'tests/recon-salon-v3-plane5-compositions-p044-ingress.test.mjs',
+        'tests/recon-salon-bell-archive.test.mjs',
+        'tests/recon-salon-second-order.test.mjs',
+        'tests/recon-salon-operations.test.mjs',
         'tests/recon-salon-v3-playable-round.test.mjs',
         'tests/recon-salon-presentation-contract.test.mjs',
       ],
