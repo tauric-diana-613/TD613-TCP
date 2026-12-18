@@ -25,7 +25,7 @@ const INCLUDED_ROOT_FILES = [
   'THIRD_PARTY_LICENSES.md'
 ];
 
-const INCLUDED_DIRS = ['src', 'build', 'verify', 'antecedent'];
+const INCLUDED_DIRS = ['src', 'build', 'verify', 'examples', 'antecedent'];
 const EXCLUDED_DIR_NAMES = new Set(['dist', 'private-research-estate', 'public-publication-candidate', 'screenshots-room3', 'screenshots', 'screenshots-v5', '.git', 'node_modules', '__pycache__', '.pytest_cache']);
 const EXCLUDED_EXT = new Set(['.pyc', '.pyo', '.tmp', '.log']);
 const BINARY_EXT = new Set(['.woff2', '.png', '.jpg', '.jpeg', '.webp', '.zip', '.ico']);

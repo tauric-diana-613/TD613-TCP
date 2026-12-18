@@ -21,17 +21,46 @@ import {
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
 
-// 1. PR #1849: 3D couture dynamics + geometry
+// 1. PR #1849: 3D couture dynamics + geometry (equipped positive check + empty negative control)
 const body = createDefaultBodyState();
 const fk = evaluateManikinFK(body.pose);
 const dyn = createCoutureDynamicsState();
 stepCoutureDynamics(dyn, fk, 1 / 60, false);
-const geo = buildCouture3DGeometry(fk, {
+const equippedGeo = buildCouture3DGeometry(fk, {
   dyn,
   time: 0.5,
   wardrobe: { bodice: true, skirt: true, sleeves: true, diadem: true, trails: true, floorRing: true }
 });
-assert.ok(geo && (geo.bodiceVerts?.length > 0 || geo.skirtVerts?.length > 0 || Object.keys(geo).length > 0));
+function assertEquippedCoutureGeometry(geo) {
+  assert.ok(geo && geo.data instanceof Float32Array, 'couture geometry data must be Float32Array');
+  assert.ok(Number.isInteger(geo.vertexCount) && geo.vertexCount > 0, 'equipped couture vertexCount must be > 0');
+  assert.equal(geo.data.length, geo.vertexCount * 9, 'couture geometry stride must equal 9 floats per vertex');
+  assert.ok(geo.diademVerts > 0 && geo.gownVerts > 0 && geo.veilVerts > 0, 'equipped couture must populate diadem, gown, and veil slices');
+  for (let i = 0; i < geo.data.length; i += 9) {
+    const px = geo.data[i], py = geo.data[i + 1], pz = geo.data[i + 2];
+    const nx = geo.data[i + 3], ny = geo.data[i + 4], nz = geo.data[i + 5];
+    const u = geo.data[i + 6], v = geo.data[i + 7], kind = geo.data[i + 8];
+    assert.ok(Number.isFinite(px) && Number.isFinite(py) && Number.isFinite(pz), 'positions must be finite');
+    assert.ok(Math.abs(px) < 10 && Math.abs(py) < 10 && Math.abs(pz) < 10, 'positions must stay within bounded stage range');
+    const nLen = Math.hypot(nx, ny, nz);
+    assert.ok(Number.isFinite(nLen) && nLen > 0.5 && nLen < 1.5, 'normals must be finite near-unit vectors');
+    assert.ok(Number.isFinite(u) && Number.isFinite(v) && Number.isFinite(kind), 'uv and kind attributes must be finite');
+  }
+}
+assertEquippedCoutureGeometry(equippedGeo);
+
+const emptyGeo = buildCouture3DGeometry(fk, {
+  dyn,
+  time: 0.5,
+  wardrobe: { bodice: false, skirt: false, sleeves: false, diadem: false, trails: false, floorRing: false }
+});
+assert.equal(emptyGeo.vertexCount, 0, 'empty wardrobe control must emit 0 vertices');
+assert.equal(emptyGeo.data.length, 0, 'empty wardrobe control must emit 0 floats');
+assert.throws(
+  () => assertEquippedCoutureGeometry(emptyGeo),
+  /vertexCount must be > 0/,
+  'empty wardrobe control must fail equipped geometry assertion'
+);
 resetCoutureDynamics(dyn);
 
 // 2. PR #1849: Dancer Aether (choreography: true) vs Free Ragdoll (choreography: false)

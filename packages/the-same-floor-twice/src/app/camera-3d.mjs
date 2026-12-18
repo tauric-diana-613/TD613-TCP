@@ -863,6 +863,10 @@ export function attachCameraInput(canvas, camera, {
     }
   };
 
+  if (typeof canvas?.addEventListener !== 'function') {
+    return function detach() {};
+  }
+
   canvas.addEventListener('contextmenu', onContextMenu);
   canvas.addEventListener('pointerdown', onPointerDown);
   canvas.addEventListener('pointermove', onPointerMove);

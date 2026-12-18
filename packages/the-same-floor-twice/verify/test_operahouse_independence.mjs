@@ -47,9 +47,11 @@ for (const rel of imported) {
   assert.ok(!rel.endsWith('.css'), `OPERAHOUSE must not import CSS: ${rel}`);
 }
 
-for (const rel of ['src/operahouse/index.mjs', 'src/operahouse/mount.mjs', 'src/operahouse/ui-apparatus.mjs']) {
+const checkedFiles = ['src/operahouse/index.mjs', 'src/operahouse/mount.mjs', 'src/operahouse/ui-apparatus.mjs'];
+const checkedForbiddenStrings = ['The Same Floor Twice', 'The Body of Light', 'Tawanna', 'Amari', 'Armoire', 'Atelier'];
+for (const rel of checkedFiles) {
   const txt = fs.readFileSync(path.join(rootDir, rel), 'utf8');
-  for (const forbidden of ['The Same Floor Twice', 'The Body of Light', 'Tawanna', 'Amari', 'Armoire', 'Atelier']) {
+  for (const forbidden of checkedForbiddenStrings) {
     assert.ok(!txt.includes(forbidden), `${rel} must not contain TSFT Opera branding: ${forbidden}`);
   }
 }
@@ -82,13 +84,17 @@ assert.ok(vessel.step(1 / 120));
 vessel.dispose();
 assert.equal(vessel.getState().disposed, true);
 
-// 3. AIx-14: One shared mechanism generates two distinct descendant designs
+// 3. AIx-14: Shared ui-apparatus mechanisms across two distinct configurations + reducedMotion/frozen stability
+let callbackSignalsFrozen = [];
+let callbackSignalsReduced = [];
 let tideMode = 'ebb';
 const tideShuffle = createPhasonicShuffleMechanism({
   strataCount: 3,
   minWeight: 300,
   maxWeight: 600,
-  paletteForStratum: ({ index, hue }) => `hsl(${(hue + index * 15) % 360} 70% 62%)`,
+  paletteForStratum: ({ index, hue, signal }) => {
+    return `hsl(${(hue + index * 15) % 360} 70% ${(62 + signal.periodic_d3 * 2).toFixed(2)}%)`;
+  },
   onShuffle: () => { tideMode = tideMode === 'ebb' ? 'flood' : 'ebb'; return tideMode; }
 });
 const tideTypo = createLivingVariableTypography({ minWeight: 300, maxWeight: 600, quantizeStep: 10 });
@@ -99,7 +105,11 @@ const atlasShuffle = createPhasonicShuffleMechanism({
   strataCount: 6,
   minWeight: 450,
   maxWeight: 800,
-  paletteForStratum: ({ index }) => ['#88d498', '#c6dabf', '#f3e9d2', '#a3b18a', '#dad7cd', '#588157'][index % 6],
+  paletteForStratum: ({ index, still, signal }) => {
+    const entry = { index, still, qp: signal.quasiperiodic_phi };
+    if (still && index === 0) callbackSignalsFrozen.push(entry);
+    return ['#88d498', '#c6dabf', '#f3e9d2', '#a3b18a', '#dad7cd', '#588157'][index % 6];
+  },
   onShuffle: () => { atlasLayer = atlasLayer === 'flora' ? 'canopy' : 'flora'; return atlasLayer; }
 });
 const atlasTypo = createLivingVariableTypography({ minWeight: 450, maxWeight: 800, quantizeStep: 4 });
@@ -117,11 +127,47 @@ assert.equal(tideGleam.sample(1.2).length, 5);
 assert.equal(atlasGleam.sample(1.2).length, 3);
 assert.equal(tideTypo.evaluate(1.2, { reducedMotion: true }).still, true);
 
-// 4. AIx-02: Semantic independence (expressive vs investigative use of tauGate)
+// Frozen & reducedMotion invariant across arbitrary timestamps, then live resume
+const reducedShuffle = createPhasonicShuffleMechanism({
+  strataCount: 4,
+  minWeight: 560,
+  maxWeight: 780,
+  paletteForStratum: ({ index, signal }) => {
+    if (index === 0) callbackSignalsReduced.push(signal.quasiperiodic_phi);
+    return `rgb(${index}, ${Math.round((signal.quasiperiodic_phi + 1) * 100)}, 200)`;
+  }
+});
+const frozenSnapshots = [0, 60, 120].map((ts) => tideShuffle.sample(ts, { frozen: true }));
+const reducedSnapshots = [0, 60, 120].map((ts) => reducedShuffle.sample(ts, { reducedMotion: true }));
+for (let k = 1; k < 3; k++) {
+  assert.deepEqual(frozenSnapshots[k], frozenSnapshots[0], 'frozen sample must remain identical across t=0,60,120');
+  assert.deepEqual(reducedSnapshots[k], reducedSnapshots[0], 'reducedMotion sample must remain identical across t=0,60,120');
+  assert.equal(callbackSignalsReduced[k], callbackSignalsReduced[0], 'callback signal must remain frozen when reducedMotion=true');
+}
+for (const ts of [0, 60, 120]) atlasShuffle.sample(ts, { frozen: true });
+assert.equal(callbackSignalsFrozen.length, 3);
+assert.deepEqual(callbackSignalsFrozen[1], callbackSignalsFrozen[0]);
+assert.deepEqual(callbackSignalsFrozen[2], callbackSignalsFrozen[0]);
+
+const resumedA = tideShuffle.sample(1.0, { reducedMotion: false, frozen: false });
+const resumedB = tideShuffle.sample(6.5, { reducedMotion: false, frozen: false });
+assert.equal(resumedA.still, false);
+assert.notDeepEqual(resumedA.strata, resumedB.strata, 'resuming live motion must restore phasonic variation');
+
+// 4. AIx-02: Semantic independence — separate expressive vs investigative demonstrations
+const expressiveShuffle = tideShuffle.sample(4.2);
+const expressiveVessel = mountCoupledVesselStage({ gravityMode: 'AETHER', choreography: true });
+const expressiveStep = expressiveVessel.step(1 / 120);
+assert.ok(expressiveShuffle.strata.length === 3 && expressiveStep.projectedCount > 0);
+expressiveVessel.dispose();
+
 const disk = tauGate.buildCandidateField({ radius: 7 });
-const floor = tauGate.generateFloor(disk, { sigma: tauGate.SIGMA_CENTER, tieMode: 'APPROACH' });
-const integrity = tauGate.verifyTilingIntegrity(floor);
+const floorA = tauGate.generateFloor(disk, { sigma: tauGate.SIGMA_CENTER, tieMode: 'APPROACH' });
+const floorB = tauGate.generateFloor(disk, { sigma: tauGate.sigmaFromActual(0.35, -0.22), tieMode: 'APPROACH' });
+const integrity = tauGate.verifyTilingIntegrity(floorA);
+const delta = tauGate.diffFloors(floorA, floorB);
 assert.equal(integrity.scope, 'FINITE_DISK_INTERIOR_PATCH_VERIFICATION');
+assert.ok(delta.flips > 0, 'investigative floor perturbation must report measurable finite-disk flips');
 
 // 5. AIx-05: Desktop vs portrait 390px mobile responsive host
 const stageHost = createResponsiveStageHost();
@@ -134,12 +180,17 @@ assert.equal(mobile.orientation, 'portrait');
 assert.ok(mobile.stageMaxPixels < desktop.stageMaxPixels);
 
 console.log(JSON.stringify({
-  schema: 'wildfield.operahouse.independence-witness/v1',
-  imported_modules: imported.length,
-  shell_bleed_detected: false,
+  schema: 'wildfield.operahouse.independence-witness/v2',
+  checked_imported_files: imported,
+  checked_brand_files: checkedFiles,
+  checked_forbidden_strings: checkedForbiddenStrings,
+  imports_and_checked_strings_clean: true,
   optical_mount_ok: true,
   coupled_vessel_mount_ok: true,
-  distinct_designs_verified: 2,
+  reduced_motion_and_frozen_stable: true,
+  mechanism_configurations_verified: 2,
+  aix_02_demos: { expressive: 'choreography+phasonic-shuffle', investigative: 'finite-disk-integrity+diffFloors' },
+  aix_15_status: 'OPEN_PROPOSED_AWAITING_EXTERNAL_TRIALS',
   mobile_390_profile_ok: true,
   empirical_credit: 0,
   overall: 'PASS'

@@ -14,11 +14,16 @@
     "aix_charter": "AIX_COLLABORATOR_CHARTER.md",
     "licenses": "THIRD_PARTY_LICENSES.md",
     "ofl_notice": "src/fonts/OFL-1.1.txt",
-    "source_entry": "src/app/main.mjs",
+    "source_entry": "src/operahouse/index.mjs",
+    "independent_source_entry": "src/operahouse/index.mjs",
+    "exhibition_source_entry": "src/app/main.mjs",
+    "independent_example_host": "examples/minimal-operahouse-host.html",
+    "ai_x07_sync_mode": "AUTOMATED_DRIFT_DETECTION_CI",
     "stage_publication_command": "node build/stage-publication.mjs",
     "build_command": "node build/bundle-offline.mjs",
     "package_command": "node build/package-archive.mjs",
     "render_spec_cli": "node build/render-spec.mjs <spec.md|draft.html|spec-or-snapshot.json> --out <out.html>",
+    "verify_operahouse_command": "node verify/verify_operahouse.mjs",
     "verify_capabilities_command": "node verify/verify_capabilities.mjs",
     "verify_edition_command": "node verify/verify_edition.mjs",
     "verify_zip_command": "node verify/verify_zip_portability.mjs",
@@ -26,9 +31,21 @@
     "empirical_credit": 0
   },
   "verification_profiles": {
+    "operahouse_independent": {
+      "script": "verify/verify_operahouse.mjs",
+      "enforces": [
+        "shell_free_operahouse_import_and_execution",
+        "optical_stage_mount_rendering_camera_pause_fallback_dispose",
+        "reduced_motion_and_frozen_shuffle_invariance",
+        "withheld_tsft_exhibition_files_pass",
+        "broken_inherited_operation_negative_control_fails"
+      ],
+      "enforces_aesthetic_rules": false
+    },
     "sovereign_capabilities": {
       "script": "verify/verify_capabilities.mjs",
       "enforces": [
+        "operahouse_independent_verification",
         "tau_gate_5d_exact_math_and_sat_tiling",
         "cupola_6d_exact_custody_box_and_incidence",
         "tsft_01_winding_and_history_separation",
