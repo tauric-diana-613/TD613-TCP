@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; worker-src blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none';">
 <script id="td613-sitewide-reset-preflight" src="/site-epoch-preflight.js?v=20260927-v1"></script>
 <meta name="tsft-edition" content="v6.2.0">
-<meta name="tsft-source-sha256" content="8a9093a49cec03a35f5d0bc2d18607c67e3f2192de76a09d5d2cbd2ed7088efd">
+<meta name="tsft-source-sha256" content="9d049fc69914cbeca13da7b47489c32264c7c4c410100582e628425ae781b632">
 <meta name="tsft-distribution-mode" content="hosted">
 <title>the same floor twice</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSLwnYyLIj4KICA8dGl0bGU+8J2MiyDigJQgVEQ2MTM8L3RpdGxlPgogIDxyZWN0IHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgcng9IjEwIiBmaWxsPSIjMTExNDFiIi8+CiAgPHBhdGggZmlsbD0iI2Y1ZTViYyIgZD0iTTEwIDEwaDQ0djdIMTB6TTEwIDIzaDQ0djdIMTB6TTEwIDM2aDE4djdIMTB6TTM2IDM2aDE4djdIMzZ6TTEwIDQ5aDl2N0gxMHpNMjcuNSA0OWg5djdoLTl6TTQ1IDQ5aDl2N2gtOXoiLz4KPC9zdmc+Cg==">
@@ -1010,6 +1010,9 @@ input[type="range"]::-moz-range-thumb {
   border-bottom: 1px solid var(--hairline-strong);
   box-shadow: 0 28px 80px rgba(0, 0, 0, 0.56);
 }
+@media (min-width: 821px) and (max-height: 760px) {
+  .still-whisper { top: max(54vh, 290px); }
+}
 .still-whisper .rest-glyph { font-size: 36px; color: var(--gold); line-height: 1; margin-bottom: 6px; }
 .still-whisper h2 {
   margin: 0 0 8px;
@@ -1823,7 +1826,21 @@ input[type="range"]::-moz-range-thumb {
 .foundry-room .foundry-shuffle-glyph {width:66px;height:64px;}
 .foundry-room .foundry-shuffle-stratum {font-size:60px;line-height:64px;text-shadow:0 0 2px #fff,0 0 7px currentColor,0 0 18px currentColor;}
 .foundry-room .foundry-shuffle::before {inset:-25px;filter:blur(7px);}
-@media(max-width:820px){.foundry-room .foundry-shuffle{width:68px;height:68px;}.foundry-room .foundry-shuffle-glyph{width:48px;height:48px;}.foundry-room .foundry-shuffle-stratum{font-size:45px;line-height:48px;}.foundry-room .foundry-shuffle::before{inset:-16px;}}
+.foundry-room .foundry-mobile-reset-float {display:none;}
+@media(max-width:820px){
+  .foundry-room .foundry-shuffle{width:68px;height:68px;}
+  .foundry-room .foundry-shuffle-glyph{width:48px;height:48px;}
+  .foundry-room .foundry-shuffle-stratum{font-size:45px;line-height:48px;}
+  .foundry-room .foundry-shuffle::before{inset:-16px;}
+  .foundry-room .foundry-mobile-reset-float {position:fixed;z-index:31;right:clamp(20px,6vw,40px);bottom:108px;display:grid;place-items:center;width:58px;height:58px;padding:0;border:0;border-radius:50%;background:transparent;overflow:visible;box-shadow:none;outline:none;cursor:pointer;touch-action:manipulation;isolation:isolate;}
+  .foundry-room .foundry-mobile-reset-float::before {content:"";position:absolute;inset:-16px;z-index:-1;pointer-events:none;opacity:var(--jewel-glow,.62);background:radial-gradient(ellipse at center,hsl(var(--jewel-hue,174) 95% 65% / .53) 0%,hsl(calc(var(--jewel-hue,174) + 95) 90% 55% / .20) 29%,transparent 68%);filter:blur(7px);}
+  .foundry-room .foundry-mobile-reset-float:hover::before {opacity:1;}
+  .foundry-room .foundry-mobile-reset-float:focus-visible {outline:1px solid var(--gold);outline-offset:4px;}
+  .foundry-room .foundry-mobile-reset-float:active .foundry-shuffle-glyph {transform:scaleY(.78) scaleX(1.12);}
+  .foundry-room .foundry-mobile-reset-float .foundry-shuffle-glyph {width:48px;height:48px;}
+  .foundry-room .foundry-mobile-reset-float .foundry-shuffle-stratum {font-size:42px;line-height:48px;}
+  .foundry-room[data-mobile-controls="open"] .foundry-mobile-reset-float {bottom:calc(var(--tsft-stage-bottom) + 8px);}
+}
 
 /* TSFT-55: tiny borderless Astrarium controls; no card or rose resizing. */
 .astrarium-rose-wrap .ast-side-button {display:grid;place-items:center;box-sizing:border-box;width:26px;height:26px;padding:0;border:0;background:transparent;color:var(--ink);font:400 17px/1 var(--font-display),serif;cursor:pointer;touch-action:manipulation;border-radius:3px;}
@@ -1971,13 +1988,16 @@ input[type="range"]::-moz-range-thumb {
     top:calc(var(--tsft-seal-end,var(--tsft-hud-end,148px)) + 8px);
   }
   .foundry-room .foundry-material-bank .foundry-group-controls {
-    display:flex;flex-wrap:wrap;gap:2px;min-width:0;align-items:center;
+    display:flex;flex-wrap:nowrap;gap:2px;min-width:0;align-items:center;
   }
   .foundry-room .foundry-material-bank {
-    flex-wrap:wrap;gap:6px 10px;
+    flex-wrap:nowrap;gap:6px;padding:6px 8px;align-items:flex-end;
   }
   .foundry-room .foundry-material-bank .foundry-group-controls .pill {
-    min-width:0;flex:0 1 auto;padding:4px 5px;font-size:clamp(8px,2.55vw,10px);
+    min-width:0;flex:0 1 auto;padding:4px 5px;font-size:clamp(8px,2.5vw,10px);
+  }
+  .foundry-room .foundry-armoire-group {
+    flex:0 0 auto;border-left:1px solid var(--hairline);padding-left:6px;
   }
   .foundry-room .foundry-material-bank .foundry-group-controls .tsft-mobile-reset {
     display:inline-flex;align-items:center;justify-content:center;
@@ -2004,6 +2024,7 @@ input[type="range"]::-moz-range-thumb {
 @media(min-width:821px){
   .foundry-room .foundry-dock {grid-template-columns:max-content minmax(150px,max-content) minmax(175px,max-content);}
   .foundry-room .foundry-edit-disclosure summary {white-space:nowrap;}
+  .foundry-room .foundry-edit-disclosure[open] .foundry-edit-bank {bottom:calc(100% + 26px);}
   .foundry-room .foundry-armoire-group {flex:0 0 auto;border-left:1px solid var(--hairline);padding-left:10px;}
 }
 .foundry-room .foundry-wardrobe-drawer {left:auto;right:18px;bottom:100px;width:min(368px,calc(100vw - 36px));max-height:min(390px,calc(100vh - 220px));z-index:36;clip-path:none;border:1px solid var(--hairline);border-top:1px solid var(--gold);background:var(--surface-solid);box-shadow:0 12px 32px rgba(0,0,0,.55);display:grid;gap:10px;padding:12px 14px;}
@@ -2018,6 +2039,35 @@ input[type="range"]::-moz-range-thumb {
   .foundry-room .foundry-wardrobe-drawer {left:8px;right:8px;width:auto;bottom:80px;max-height:55dvh;}
 }
 
+/* R4-04: Short desktop & mobile landscape clearance (`min-width: 821px` + `max-height: 760px` / `520px`). */
+@media(min-width:821px){
+  .foundry-room .foundry-field-dock {max-height:calc(100dvh - 204px);overflow-y:auto;overscroll-behavior:contain;}
+  .foundry-room .foundry-edit-disclosure[open] .foundry-edit-bank {max-width:calc(100vw - 216px);max-height:calc(100dvh - 210px);overflow-y:auto;overscroll-behavior:contain;}
+}
+@media(min-width:821px) and (max-height:660px){
+  .foundry-room .foundry-field-dock {top:92px;max-height:calc(100dvh - 178px);gap:6px;padding:7px 8px;}
+  .foundry-room .foundry-field-dock .foundry-group-title {margin-bottom:3px;font-size:9px;}
+  .foundry-room .foundry-field-dock .pill {padding:4px 7px;font-size:10px;}
+  .foundry-room .foundry-shuffle {bottom:84px;}
+}
+@media(min-width:821px) and (max-height:520px){
+  .foundry-room .hud-top,.exhibition-shell:has(.foundry-room) .hud-top {padding:6px 14px;}
+  .exhibition-shell:has(.foundry-room) .brand-whisper,.exhibition-shell:has(.foundry-room) .clock-whisper {display:none;}
+  .foundry-room:has(.foundry-field-dock) .floating-seal {top:66px;max-width:calc(100vw - 188px);}
+  .foundry-room .floating-seal .seal-title {font-size:15px;}
+  .foundry-room .floating-seal .seal-sub {font-size:9.5px;}
+  .foundry-room .foundry-field-dock {top:70px;right:10px;width:148px;max-height:calc(100dvh - 96px);padding:5px 6px;gap:4px;}
+  .foundry-room .foundry-field-dock .foundry-group-controls {gap:2px;}
+  .foundry-room .foundry-field-dock .pill {padding:3px 6px;font-size:9.5px;}
+  .foundry-room .foundry-dock {left:10px;right:170px;width:auto;bottom:max(6px,env(safe-area-inset-bottom));margin:0;gap:4px;grid-template-columns:minmax(0,1.9fr) minmax(0,.72fr) minmax(0,1.05fr);}
+  .foundry-room .foundry-control-bank {padding:5px 7px;gap:6px;}
+  .foundry-room .foundry-control-bank .pill {padding:4px 6px;font-size:10px;}
+  .foundry-room .foundry-edit-disclosure summary {padding:8px 6px;font-size:10px;}
+  .foundry-room .foundry-edit-disclosure[open] .foundry-edit-bank {right:0;left:auto;width:min(620px,calc(100vw - 190px));max-width:calc(100vw - 190px);max-height:calc(100dvh - 144px);bottom:calc(100% + 10px);}
+  .foundry-room .foundry-shuffle {left:12px;bottom:68px;width:38px;height:34px;}
+  .foundry-room .foundry-wardrobe-drawer {right:170px;bottom:68px;max-height:calc(100dvh - 140px);}
+}
+
 </style>
 </head>
 <body>
@@ -2028,7 +2078,7 @@ input[type="range"]::-moz-range-thumb {
   </div>
 </noscript>
 <div id="exhibitionRoot"></div>
-<script>window.__TSFT_EDITION__ = {"edition":"v6.2.0","distribution_mode":"hosted","source_edition_sha256":"8a9093a49cec03a35f5d0bc2d18607c67e3f2192de76a09d5d2cbd2ed7088efd","modules_bundled":67,"companion":{"filename":"The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip","href":"/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip","mediaType":"application/zip","bytes":1378211,"sha256":"6757909c606b30cc4c77bcba39d15708b2ec613a276f4d0d09dd989e4676d170"},"empirical_credit":0};</script>
+<script>window.__TSFT_EDITION__ = {"edition":"v6.2.0","distribution_mode":"hosted","source_edition_sha256":"9d049fc69914cbeca13da7b47489c32264c7c4c410100582e628425ae781b632","modules_bundled":67,"companion":{"filename":"The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip","href":"/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip","mediaType":"application/zip","bytes":1399103,"sha256":"ff63ce97d199c3cb71496c8e61df10558c3844fdc4e74454717ccfde4e4c7095"},"empirical_credit":0};</script>
 <script>window.__TSFT_LICENSES__ = {"schema":"wildfield.same-floor.embedded-licenses/v1","ofl_1_1":"Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\nThis license is copied below, and is also available with a FAQ at:\nhttps://openfontlicense.org\n\n\n-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded, \nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION \u0026 CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE.\n","third_party_notices":"# Third-Party Notices, Permissions \u0026 Redistribution Attribution\n\nThis edition redistributes zero external runtime npm packages (`dependencies: 0`), zero runtime CDN calls, and self-contained offline assets under explicit licensing, modification permissions, and genealogical separation (`TSFT-14.4`).\n\n---\n\n## 1. Bundled SIL Open Font License 1.1 (OFL-1.1) Font Software (`src/fonts/`)\n\nThe seven deduplicated variable WOFF2 font files in `src/fonts/` (inlined via `src/styles/fonts-embedded.css` and embedded together with the complete OFL-1.1 notice inside `window.__TSFT_LICENSES__` in standalone HTML editions) are licensed under the **SIL Open Font License, Version 1.1**. The complete verbatim license text is preserved in [`src/fonts/OFL-1.1.txt`](src/fonts/OFL-1.1.txt) (`SHA-256: a76abf002c49097d146e86740a3105a5d00450b1592e820a1109a8c5680cd697`).\n\n| Family | Upstream Copyright Notice \u0026 Source | Bundled Subset Files (`src/fonts/`) |\n|---|---|---|\n| **Syne** | Copyright 2017 The Syne Project Authors (`https://gitlab.com/bonjour-monde/fonderie/syne-typeface`) | `syne-normal-500-800-latin.woff2` (`34,608` B), `syne-normal-500-800-greek.woff2` (`11,200` B) |\n| **Cormorant Garamond** | Copyright 2015 the Cormorant Project Authors (`github.com/CatharsisFonts/Cormorant`) | `cormorant-garamond-normal-400-700-latin.woff2` (`37,640` B), `cormorant-garamond-italic-400-600-latin.woff2` (`39,260` B) |\n| **Space Grotesk** | Copyright 2020 The Space Grotesk Project Authors (`https://github.com/floriankarsten/space-grotesk`) | `space-grotesk-normal-400-700-latin.woff2` (`22,288` B) |\n| **JetBrains Mono** | Copyright 2020 The JetBrains Mono Project Authors (`https://github.com/JetBrains/JetBrainsMono`) | `jetbrains-mono-normal-400-600-latin.woff2` (`31,432` B), `jetbrains-mono-normal-400-600-greek.woff2` (`6,836` B) |\n\n**OFL-1.1 Permissions \u0026 Conditions Observed:**\n- Neither the Font Software nor individual WOFF2 components are sold by themselves.\n- Original copyright notices and full SIL OFL-1.1 text accompany both the AIx Companion archive (`src/fonts/OFL-1.1.txt`) and every standalone offline/hosted HTML build (readable offline in the Provenance \u0026 Licenses panel without opening any external ZIP).\n- In compliance with OFL-1.1 Section 2, bundled WOFF2 files retain their original upstream metadata and may be embedded/redistributed under OFL-1.1 provided the license and copyright notices remain intact.\n\n---\n\n## 2. Computational Source Acquisition, Modification \u0026 Redistribution Boundaries\n\n1. **Supplied Antecedent Apparatus (`antecedent/td613-rendering-apparatus-vi-v1/`):**\n   - **Status:** Preserved intact byte-for-byte with original `SHA256SUMS.txt` (`69` verified files, `139` verified exports), `MANIFEST.json`, `README.md`, and companions (`aperture`, `ash-keep`, `atlas-goa`, `exact-6d-python`).\n   - **Declared Terms inside Companion:** Permitted for inspection, execution, and bounded import within this workspace/companion bundle. **Modification Constraint:** Do not alter files inside `antecedent/` if claiming continuity with the delivered V1/V2/V3 apparatus (`verify/verify_capabilities.mjs` enforces intact `SHA256SUMS.txt`). Any downstream standalone redistribution of modified antecedent apparatus modules outside this commission remains governed by human custodian authorization.\n2. **Original Interrupted Claude Opus Encounter (`antecedent/opus-interrupted-encounter/`):**\n   - **Status:** Preserves Opus's three authored modules (`src/tau-gate/zt.mjs`, `src/tau-gate/sha256.mjs`, `src/tau-gate/tau-gate.mjs`) byte-for-byte with `SHA256SUMS.txt` alongside the active qualified modules in `src/tau-gate/`.\n3. **Edition Source, Builders \u0026 Verification Estate (`src/app/`, `src/rooms/`, `src/styles/`, `build/`, `verify/`):**\n   - **AIx Acquisition \u0026 Compilation:** Any visiting human operator or AI collaborator acquiring the Companion archive (`AIx Companion — Give this instrument to an AI`) may run `node verify/*.mjs`, compile custom specs/drafts via `node build/render-spec.mjs`, reproduce the complete offline + hosted distribution via `node build/stage-publication.mjs`, or author independent Sovereign Descendants (`CALLABLE_CONTRACTS.md` \u0026 `AIX_COLLABORATOR_CHARTER.md`). Acquisition of the archive is distinct from automatic code execution.\n   - **Human-Gated Authorities Never Implied:** Possession of this offline bundle, companion ZIP, or staged `public-publication-candidate/` tree grants **zero authority** to merge into upstream TD613 repositories, alter protected production routes (`proposed-site-root/` remains an unmerged proposal), deploy to Vercel without governed release authorization, or claim empirical certification (`empirical_credit: 0`).\n\n`OPERAHOUSE ≠ OPERA ≠ PERFORMER` · `empirical_credit: 0` · `𝌋‌⟐`\n"};</script>
 <script>
 (function() {
@@ -23015,6 +23065,10 @@ function attachCameraInput(canvas, camera, {
     }
   };
 
+  if (typeof canvas?.addEventListener !== 'function') {
+    return function detach() {};
+  }
+
   canvas.addEventListener('contextmenu', onContextMenu);
   canvas.addEventListener('pointerdown', onPointerDown);
   canvas.addEventListener('pointermove', onPointerMove);
@@ -23148,6 +23202,7 @@ function createGlowSpriteBank(rgbList, size = 64) {
     c.width = size;
     c.height = size;
     const g = c.getContext('2d');
+    if (!g || typeof g.createRadialGradient !== 'function') return c;
     const h = size * 0.5;
     const grad = g.createRadialGradient(h, h, 0, h, h, h);
     grad.addColorStop(0, 'rgba(255, 252, 244, 1.0)');
@@ -24530,22 +24585,65 @@ function createDirectFoundryGl(canvas) {
 
 function createFloorCanvas(canvas, {
   glCanvas = null,
+  camera: externalCamera = null,
+  autoRotate = true,
+  ambientDrift = true,
+  tilted = true,
   onPickCandidate,
   onPickCupolaVertex,
   onCameraInteraction
 } = {}) {
-  const ctx = canvas.getContext('2d');
+  const camera = externalCamera || createArcballCamera({ autoRotate, ambientDrift, tilted });
+  const ctx = (canvas && typeof canvas.getContext === 'function') ? canvas.getContext('2d') : null;
+  let disposed = false;
+
+  if (!ctx) {
+    return {
+      paint: () => false,
+      paintCameraOnly: () => false,
+      camera,
+      resize: () => ({ width: 0, height: 0, dpr: 1, cx: 0, cy: 0, scale: 1 }),
+      setFocusMode: () => {},
+      getBreathingTelemetry: () => ({ breathTime: 0, breathScale: 1, breathLiftZ: 0, cupolaDigest: null }),
+      getSelectedCupolaVertex: () => null,
+      clearSelectedCupolaVertex: () => {},
+      status: () => ({
+        overlayBackend: 'UNAVAILABLE',
+        foundryBackend: 'UNAVAILABLE',
+        foundryState: disposed ? 'DISPOSED' : 'UNAVAILABLE',
+        foundryReady: false,
+        rendererHardwareClass: 'UNAVAILABLE',
+        hasDedicatedGl: false,
+        underCanvasSize: 0,
+        layerStatus: {
+          overlay: disposed ? 'DISPOSED' : 'UNAVAILABLE',
+          underlight: disposed ? 'DISPOSED' : 'UNAVAILABLE'
+        },
+        cameraState: camera.getState(),
+        breathing: { breathTime: 0, breathScale: 1, breathLiftZ: 0, cupolaDigest: null },
+        lastBeatReport: null,
+        disposed
+      }),
+      dispose: () => { disposed = true; }
+    };
+  }
+
   const glowSprites = createGlowSpriteBank(FAIRY_COLORS, 64);
   const goldSprite = createGlowSpriteBank([[228, 182, 83]], 64)[0];
 
   const hasDedicatedGl = Boolean(glCanvas && glCanvas !== canvas);
   let compositeSeparatedGl = hasDedicatedGl;
-  const underCanvas = hasDedicatedGl ? glCanvas : document.createElement('canvas');
-  let underCache2D = document.createElement('canvas');
-  underCache2D.width = 160;
-  underCache2D.height = 100;
-  let underCacheCtx = underCache2D.getContext('2d');
-  if (!hasDedicatedGl) {
+  const canCreateCanvas = typeof document !== 'undefined' && typeof document.createElement === 'function';
+  const underCanvas = hasDedicatedGl ? glCanvas : (canCreateCanvas ? document.createElement('canvas') : null);
+  let underCache2D = canCreateCanvas ? document.createElement('canvas') : null;
+  if (underCache2D) {
+    underCache2D.width = 160;
+    underCache2D.height = 100;
+  }
+  let underCacheCtx = (underCache2D && typeof underCache2D.getContext === 'function')
+    ? underCache2D.getContext('2d')
+    : null;
+  if (!hasDedicatedGl && underCanvas) {
     underCanvas.width = 160;
     underCanvas.height = 100;
   }
@@ -24553,26 +24651,33 @@ function createFloorCanvas(canvas, {
   let underCacheValid = false;
   let foundry = null;
   let foundryReady = false;
-  let foundryBackend = 'INITIALIZING';
-  let rendererHardwareClass = 'UNKNOWN';
+  let foundryBackend = underCanvas ? 'INITIALIZING' : 'NONE_2D_ONLY';
+  let foundryState = underCanvas ? 'PENDING' : 'UNAVAILABLE';
+  let rendererHardwareClass = underCanvas ? 'UNKNOWN' : 'CANVAS_2D_ONLY';
   let isSoftwareRenderer = false;
   let underCanvasSize = 160;
   let lastUnderPaintTime = -999;
   let lastOpticRendered = '';
+  let lastUnderCacheKey = '';
+  let lastLayerStatus = {
+    overlay: 'IDLE',
+    underlight: underCanvas ? 'PENDING' : 'UNAVAILABLE'
+  };
   let lastGlOpacity = '';
   let glMetrics = null;
 
-  if (hasDedicatedGl) {
+  if (hasDedicatedGl && underCanvas) {
     const direct = createDirectFoundryGl(underCanvas);
     if (direct) {
       foundry = direct;
       foundryBackend = direct.backend;
+      foundryState = 'READY';
       isSoftwareRenderer = direct.isSoftware;
       rendererHardwareClass = isSoftwareRenderer ? 'SOFTWARE_RASTERIZER' : 'HARDWARE_OR_NATIVE';
       compositeSeparatedGl = !isSoftwareRenderer;
       if (isSoftwareRenderer) {
         // Avoid full-viewport multi-layer WebGL2-over-Skia compositor stalls on software SwiftShader
-        underCanvas.style.display = 'none';
+        if (underCanvas.style) underCanvas.style.display = 'none';
         underCanvas.width = 160;
         underCanvas.height = 100;
         underCanvasSize = 160;
@@ -24599,35 +24704,71 @@ function createFloorCanvas(canvas, {
         onResize: () => { underCacheValid = false; }
       });
       createFoundryRenderer(underCanvas, { preferGPU: true }).then((inst) => {
+        if (disposed) { inst?.dispose?.(); return; }
         foundry = inst;
-        foundryBackend = inst.status().backend || 'READY';
-        rendererHardwareClass = 'FALLBACK_2D';
+        const st = inst?.status?.() || {};
+        foundryBackend = st.backend || 'READY';
+        const hasGl = /webgl/i.test(String(foundryBackend));
+        if (!hasGl || foundryBackend === 'UNAVAILABLE') {
+          foundryReady = foundryBackend !== 'UNAVAILABLE';
+          foundryState = foundryBackend === 'UNAVAILABLE' ? 'UNAVAILABLE' : 'READY';
+          rendererHardwareClass = foundryBackend === 'UNAVAILABLE' ? 'UNAVAILABLE' : 'FALLBACK_2D';
+        } else {
+          foundryState = 'READY';
+          rendererHardwareClass = 'FALLBACK_2D';
+          foundryReady = true;
+        }
         underCanvasSize = Math.max(underCanvas.width, underCanvas.height);
         underCacheValid = false;
-        foundryReady = true;
         if (lastState && lastClockSnap) scheduleCameraPaint();
-      }).catch(() => { foundryReady = false; foundryBackend = 'UNAVAILABLE'; });
+      }).catch(() => {
+        if (disposed) return;
+        foundryReady = false;
+        foundryBackend = 'UNAVAILABLE';
+        foundryState = 'UNAVAILABLE';
+      });
     }
-  } else {
+  } else if (underCanvas) {
     createFoundryRenderer(underCanvas, { preferGPU: true }).then((inst) => {
+      if (disposed) { inst?.dispose?.(); return; }
       foundry = inst;
-      const st = inst.status();
+      const st = inst?.status?.() || {};
       foundryBackend = st.backend || 'READY';
-      const gl = underCanvas.getContext('webgl2') || underCanvas.getContext('webgl');
+      if (foundryBackend === 'UNAVAILABLE') {
+        foundryReady = false;
+        foundryState = 'UNAVAILABLE';
+        rendererHardwareClass = 'UNAVAILABLE';
+        return;
+      }
+      let gl = null;
+      if (/webgl/i.test(String(foundryBackend)) && typeof underCanvas.getContext === 'function') {
+        try {
+          gl = underCanvas.getContext('webgl2') || underCanvas.getContext('webgl');
+        } catch {
+          gl = null;
+        }
+      }
       isSoftwareRenderer = detectSoftwareRasterizer(gl);
-      rendererHardwareClass = isSoftwareRenderer ? 'SOFTWARE_RASTERIZER' : 'HARDWARE_OR_NATIVE';
+      rendererHardwareClass = /webgl/i.test(String(foundryBackend))
+        ? (isSoftwareRenderer ? 'SOFTWARE_RASTERIZER' : 'HARDWARE_OR_NATIVE')
+        : 'FALLBACK_2D';
       underCanvasSize = isSoftwareRenderer ? 144 : 192;
       underCanvas.width = underCanvasSize;
       underCanvas.height = underCanvasSize;
-      underCache2D.width = underCanvasSize;
-      underCache2D.height = underCanvasSize;
-      foundry.resize(underCanvasSize, underCanvasSize);
+      if (underCache2D) {
+        underCache2D.width = underCanvasSize;
+        underCache2D.height = underCanvasSize;
+      }
+      foundry.resize?.(underCanvasSize, underCanvasSize);
       underCacheValid = false;
       foundryReady = true;
+      foundryState = 'READY';
       if (lastState && lastClockSnap) scheduleCameraPaint();
     }).catch(() => {
+      if (disposed) return;
       foundryReady = false;
       foundryBackend = 'UNAVAILABLE';
+      foundryState = 'UNAVAILABLE';
     });
   }
 
@@ -24646,7 +24787,6 @@ function createFloorCanvas(canvas, {
   });
 
   const comet = [];
-  const camera = createArcballCamera({ autoRotate: true, ambientDrift: true, tilted: true });
   let lastState = null;
   let lastClockSnap = null;
   let lastFloor = null;
@@ -24733,7 +24873,7 @@ function createFloorCanvas(canvas, {
   let lastCamStepTs = 0;
 
   function scheduleCameraPaint() {
-    if (!lastState || !lastClockSnap) return;
+    if (disposed || !lastState || !lastClockSnap) return;
     if (typeof requestAnimationFrame !== 'function') {
       paint(lastState, lastClockSnap, { cameraOnly: true });
       return;
@@ -24741,7 +24881,7 @@ function createFloorCanvas(canvas, {
     if (camRafId !== null) return;
     camRafId = requestAnimationFrame(() => {
       camRafId = null;
-      if (lastState && lastClockSnap) paint(lastState, lastClockSnap, { cameraOnly: true });
+      if (!disposed && lastState && lastClockSnap) paint(lastState, lastClockSnap, { cameraOnly: true });
     });
   }
 
@@ -24827,7 +24967,7 @@ function createFloorCanvas(canvas, {
   }
 
   canvas.tabIndex = 0;
-  canvas.style.cursor = 'grab';
+  if (canvas.style) canvas.style.cursor = 'grab';
   const detachInput = attachCameraInput(canvas, camera, {
     is3DEnabled: () => Boolean(lastState?.layers?.tilt3d),
     isFrozen: () => Boolean(lastClockSnap?.ambient_frozen),
@@ -24861,7 +25001,7 @@ function createFloorCanvas(canvas, {
       if (nextFloorKey !== hoveredKey || nextCupKey !== hoveredCupolaKey) {
         hoveredKey = nextFloorKey;
         hoveredCupolaKey = nextCupKey;
-        canvas.style.cursor = hit.item ? 'pointer' : 'grab';
+        if (canvas.style) canvas.style.cursor = hit.item ? 'pointer' : 'grab';
         scheduleCameraPaint();
       }
     },
@@ -24902,6 +25042,7 @@ function createFloorCanvas(canvas, {
   }
 
   function paint(state, clockSnap, { cameraOnly = false } = {}) {
+    if (disposed || !ctx) return false;
     // The host-clock paint incorporates pending pointer/resize camera state.
     // Avoid a second full raster in the same animation-frame batch.
     if(!cameraOnly && camRafId!==null){cancelAnimationFrame(camRafId);camRafId=null;}
@@ -24962,32 +25103,67 @@ function createFloorCanvas(canvas, {
     const isImpossibleExclude = floor.tieMode === 'EXCLUDE_ALL' && floor.stats.ties > 0;
 
     // 1. GPU-resident WebGL2 underlight (dedicated layer on GPU; low-rate cached underlay on SwiftShader)
+    // Invalidate cache explicitly on optical parameter, sigma, register, floor digest, or surface changes (`R4-01`).
     const desiredOptic = state.layers.underlightOptic || 'GRADIENT_CAUSTIC';
-    if (state.layers.underlight && foundry && foundryReady) {
+    if (!state.layers.underlight) {
+      underCacheValid = false;
+      lastUnderCacheKey = '';
+      if (underCacheCtx && underCache2D) underCacheCtx.clearRect(0, 0, underCache2D.width, underCache2D.height);
+      lastLayerStatus.underlight = 'DISABLED';
+    } else if (foundry && foundryReady) {
       const refreshInterval = tier === 'CALM' ? 0.55 : (isSoftwareRenderer ? 0.45 : 0.05);
-      const opticChanged = desiredOptic !== lastOpticRendered;
-      if (!underCacheValid || opticChanged || (!cameraOnly && !clockSnap.ambient_frozen && Math.abs(t - lastUnderPaintTime) >= refreshInterval)) {
-        const paintedUnder = foundry.paint({
-          optic: desiredOptic,
-          model: {
-            gain: (rave ? 0.88 : 0.68) + 0.14 * Math.min(1, Math.hypot(sigX, sigY)),
-            witness: rave ? 0.88 : 0.72,
-            voltage: rave ? 0.95 : 0.82,
-            twist: 0.35 + 0.35 * Math.sin(t * 0.28 + Math.atan2(sigY, sigX))
-          },
-          pointer: { x: sigX * 0.75, y: sigY * 0.75 },
-          time: t * (rave ? 1.15 : 0.65)
-        });
-        if (paintedUnder !== false) {
+      const buildUnderKey = () => `${desiredOptic}|${state.register || ''}|${sigX.toFixed(6)},${sigY.toFixed(6)}|${floor.digest || ''}|${underCanvas?.width || 0}x${underCanvas?.height || 0}`;
+      const underKey = buildUnderKey();
+      const explicitOpticalChanged = !underCacheValid || underKey !== lastUnderCacheKey;
+      if (explicitOpticalChanged || (!cameraOnly && !clockSnap.ambient_frozen && Math.abs(t - lastUnderPaintTime) >= refreshInterval)) {
+        let paintedUnder = false;
+        try {
+          paintedUnder = foundry.paint({
+            optic: desiredOptic,
+            model: {
+              gain: (rave ? 0.88 : 0.68) + 0.14 * Math.min(1, Math.hypot(sigX, sigY)),
+              witness: rave ? 0.88 : 0.72,
+              voltage: rave ? 0.95 : 0.82,
+              twist: 0.35 + 0.35 * Math.sin(t * 0.28 + Math.atan2(sigY, sigX))
+            },
+            pointer: { x: sigX * 0.75, y: sigY * 0.75 },
+            time: t * (rave ? 1.15 : 0.65)
+          });
+        } catch {
+          paintedUnder = false;
+          foundryReady = false;
+          foundryBackend = 'UNAVAILABLE';
+          foundryState = 'UNAVAILABLE';
+          rendererHardwareClass = 'CANVAS_2D_ONLY';
+          if (typeof foundry?.dispose === 'function') {
+            try { foundry.dispose(); } catch {}
+          }
+          foundry = null;
+        }
+        if (paintedUnder !== false && foundry) {
           lastUnderPaintTime = t;
           lastOpticRendered = desiredOptic;
+          lastUnderCacheKey = buildUnderKey();
           if (!compositeSeparatedGl && underCacheCtx) {
             underCacheCtx.clearRect(0, 0, underCache2D.width, underCache2D.height);
             underCacheCtx.drawImage(underCanvas, 0, 0, underCache2D.width, underCache2D.height);
           }
           underCacheValid = true;
+          lastLayerStatus.underlight = /webgl/i.test(String(foundryBackend)) ? 'PAINTED_WEBGL' : 'PAINTED_CPU_FALLBACK';
+        } else {
+          underCacheValid = false;
+          lastUnderCacheKey = '';
+          if (underCacheCtx && underCache2D) underCacheCtx.clearRect(0, 0, underCache2D.width, underCache2D.height);
+          lastLayerStatus.underlight = 'UNAVAILABLE';
         }
+      } else {
+        lastLayerStatus.underlight = 'CACHE_HIT';
       }
+    } else {
+      if (!underCacheValid && underCacheCtx && underCache2D) {
+        underCacheCtx.clearRect(0, 0, underCache2D.width, underCache2D.height);
+      }
+      lastLayerStatus.underlight = foundryState === 'PENDING' ? 'PENDING' : 'UNAVAILABLE';
     }
     const useGlScene = Boolean(compositeSeparatedGl && foundry && foundry.drawScene);
     if (useGlScene) {
@@ -24997,7 +25173,7 @@ function createFloorCanvas(canvas, {
       glAddLines.reset();
       if (lastGlOpacity !== '1') {
         lastGlOpacity = '1';
-        underCanvas.style.opacity = '1';
+        if (underCanvas?.style) underCanvas.style.opacity = '1';
       }
     } else if (compositeSeparatedGl) {
       const nextOp = !state.layers.underlight
@@ -25005,7 +25181,7 @@ function createFloorCanvas(canvas, {
         : (inFocus ? '0.18' : (vellum ? '0.18' : (isImpossibleExclude ? '0.78' : (rave ? '0.52' : '0.36'))));
       if (nextOp !== lastGlOpacity) {
         lastGlOpacity = nextOp;
-        underCanvas.style.opacity = nextOp;
+        if (underCanvas?.style) underCanvas.style.opacity = nextOp;
       }
     }
 
@@ -25750,7 +25926,9 @@ function createFloorCanvas(canvas, {
     ctx.restore();
 
     const camNow = camera.getState();
-    if (camNow.animating || camNow.joystickActive) scheduleCameraPaint();
+    lastLayerStatus.overlay = 'PAINTED';
+    if (!disposed && (camNow.animating || camNow.joystickActive)) scheduleCameraPaint();
+    return true;
   }
 
   return {
@@ -25763,20 +25941,36 @@ function createFloorCanvas(canvas, {
     getSelectedCupolaVertex: () => (selectedCupolaKey !== null && lastCupola ? (lastCupola.vertices.get(selectedCupolaKey) || null) : null),
     clearSelectedCupolaVertex: () => { selectedCupolaKey = null; hoveredCupolaKey = null; scheduleCameraPaint(); },
     status: () => ({
-      foundryBackend,
-      rendererHardwareClass,
+      overlayBackend: disposed ? 'DISPOSED' : 'canvas2d',
+      foundryBackend: disposed ? 'DISPOSED' : foundryBackend,
+      foundryState: disposed ? 'DISPOSED' : foundryState,
+      foundryReady: Boolean(!disposed && foundryReady),
+      rendererHardwareClass: disposed ? 'DISPOSED' : rendererHardwareClass,
       hasDedicatedGl,
       underCanvasSize,
+      layerStatus: disposed ? { overlay: 'DISPOSED', underlight: 'DISPOSED' } : { ...lastLayerStatus },
       cameraState: camera.getState(),
       breathing: lastBreathTelemetry,
-      lastBeatReport
+      lastBeatReport,
+      disposed
     }),
     dispose: () => {
-      if (camRafId !== null && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(camRafId);
+      if (disposed) return;
+      disposed = true;
+      foundryReady = false;
+      foundryState = 'DISPOSED';
+      underCacheValid = false;
+      lastUnderCacheKey = '';
+      lastLayerStatus = { overlay: 'DISPOSED', underlight: 'DISPOSED' };
+      if (camRafId !== null && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(camRafId);
+        camRafId = null;
+      }
       stageMetrics.dispose();
       if (glMetrics) glMetrics.dispose();
       detachInput();
       if (foundry && typeof foundry.dispose === 'function') foundry.dispose();
+      foundry = null;
     }
   };
 }
@@ -31709,6 +31903,7 @@ function createFoundryRoom(controller) {
   const shuffleBags = new Map();
   let lastShuffleTime = -Infinity;
   let lastMaterialShuffleTime = -Infinity;
+  let lastMobileResetTime = -Infinity;
   function drawDifferent(key, choices, previous) {
     let bag = shuffleBags.get(key) || [];
     if (!bag.length) {
@@ -31770,7 +31965,7 @@ function createFoundryRoom(controller) {
     const t=snap.domains.ambient;
     const still=snap.ambient_frozen || controller.state.clock.reducedMotion;
     const radiance=computePhasonicInterference(t*.12,.86);
-    for (const [btn, lastTime] of [[els.shuffleBtn, lastShuffleTime], [els.materialShuffleBtn, lastMaterialShuffleTime]]) {
+    for (const [btn, lastTime] of [[els.shuffleBtn, lastShuffleTime], [els.materialShuffleBtn, lastMaterialShuffleTime], [els.mobileResetBtn, lastMobileResetTime]]) {
       if (!btn) continue;
       btn.style.setProperty('--jewel-hue',String(still?174:(t*54+radiance.periodic_d3*33)%360));
       btn.style.setProperty('--jewel-glow',String(still?.62:.57+.19*radiance.quasiperiodic_phi));
@@ -32310,6 +32505,7 @@ function createFoundryRoom(controller) {
       </div>
 
       <button type="button" class="foundry-shuffle" data-act="shuffleBackground" aria-label="Shuffle Room III optical background" title="Shuffle the optical background"><span class="foundry-shuffle-glyph" aria-hidden="true"><span class="foundry-shuffle-stratum">𝌋‌</span><span class="foundry-shuffle-stratum">𝌋‌</span><span class="foundry-shuffle-stratum">𝌋‌</span><span class="foundry-shuffle-stratum">𝌋‌</span></span></button>
+      <button type="button" class="foundry-mobile-reset-float" data-act="mobileResetRoom" aria-label="Reset Room, Pose, and Material" title="Reset Room, Pose, and Material"><span class="foundry-shuffle-glyph" aria-hidden="true"><span class="foundry-shuffle-stratum">↺</span><span class="foundry-shuffle-stratum">↺</span><span class="foundry-shuffle-stratum">↺</span><span class="foundry-shuffle-stratum">↺</span></span></button>
 
       <button type="button" class="pill tsft-mobile-controls" data-act="mobileControls" aria-expanded="false" aria-controls="tsft-foundry-console">Controls ⌃</button>
       <div id="tsft-foundry-console" class="foundry-dock" aria-label="Room III instrument controls">
@@ -32329,7 +32525,7 @@ function createFoundryRoom(controller) {
         </div></section>
       </div>
 
-        <div class="foundry-control-bank foundry-material-bank"><section class="foundry-control-group foundry-materials" aria-label="Material"><span class="foundry-group-title">Material</span><div class="foundry-group-controls"><button type="button" class="pill" data-geom="swarm" aria-pressed="true">39-Swarm</button><button type="button" class="pill" data-geom="opaline" aria-pressed="false">Opaline</button><button type="button" class="pill" data-geom="mesh" aria-pressed="false">Mesh</button><button type="button" class="pill" data-geom="cuirass" aria-pressed="false">Cuirass</button><button type="button" class="material-shuffle" data-act="shuffleMaterial" aria-label="Shuffle Material and Armoire" title="Shuffle Material and Armoire"><span class="foundry-shuffle-glyph" aria-hidden="true"><span class="foundry-shuffle-stratum">𝌋‌</span><span class="foundry-shuffle-stratum">𝌋‌</span><span class="foundry-shuffle-stratum">𝌋‌</span><span class="foundry-shuffle-stratum">𝌋‌</span></span></button><button type="button" class="pill tsft-mobile-reset" data-act="mobileResetRoom" aria-label="Reset everything in Room III" title="Reset full Room III playground">↺</button></div></section><section class="foundry-control-group foundry-armoire-group" aria-label="Armoire"><span class="foundry-group-title">Armoire</span><div class="foundry-group-controls"><button type="button" class="pill" data-act="toggleWardrobe" aria-expanded="false" aria-controls="tsft-wardrobe-drawer">Dress ⌃</button></div></section></div>
+        <div class="foundry-control-bank foundry-material-bank"><section class="foundry-control-group foundry-materials" aria-label="Material"><span class="foundry-group-title">Material</span><div class="foundry-group-controls"><button type="button" class="pill" data-geom="swarm" aria-pressed="true">39-Swarm</button><button type="button" class="pill" data-geom="opaline" aria-pressed="false">Opaline</button><button type="button" class="pill" data-geom="mesh" aria-pressed="false">Mesh</button><button type="button" class="pill" data-geom="cuirass" aria-pressed="false">Cuirass</button><button type="button" class="material-shuffle" data-act="shuffleMaterial" aria-label="Shuffle Material and Armoire" title="Shuffle Material and Armoire"><span class="foundry-shuffle-glyph" aria-hidden="true"><span class="foundry-shuffle-stratum">𝌋‌</span><span class="foundry-shuffle-stratum">𝌋‌</span><span class="foundry-shuffle-stratum">𝌋‌</span><span class="foundry-shuffle-stratum">𝌋‌</span></span></button></div></section><section class="foundry-control-group foundry-armoire-group" aria-label="Armoire"><span class="foundry-group-title">Armoire</span><div class="foundry-group-controls"><button type="button" class="pill" data-act="toggleWardrobe" aria-expanded="false" aria-controls="tsft-wardrobe-drawer">Dress ⌃</button></div></section></div>
         <div class="foundry-control-bank foundry-action-bank"><section class="foundry-control-group " aria-label="Studio"><span class="foundry-group-title">Studio</span><div class="foundry-group-controls"><label class="foundry-select-label">Optics<select class="foundry-inline-select" data-el="opticSelect" aria-label="Optical Caustic Mode"></select></label></div></section></div>
         <details class="foundry-edit-disclosure"><summary>Studio · Composition · Acquire</summary><div class="foundry-control-bank foundry-edit-bank"><section class="foundry-control-group " aria-label="Symmetry"><span class="foundry-group-title">Symmetry</span><div class="foundry-group-controls"><button type="button" class="pill" data-fold="3" aria-pressed="false">3f</button><button type="button" class="pill" data-fold="5" aria-pressed="false">5f</button><button type="button" class="pill" data-fold="6" aria-pressed="false">6f</button><button type="button" class="pill" data-fold="10" aria-pressed="true">10f</button></div></section><section class="foundry-control-group" aria-label="Pose"><span class="foundry-group-title">Pose</span><div class="foundry-group-controls"><label class="foundry-select-label">Pose<select class="foundry-inline-select" data-el="presetSelect" aria-label="Pose Preset"></select></label></div></section><section class="foundry-control-group " aria-label="View"><span class="foundry-group-title">View</span><div class="foundry-group-controls"><button type="button" class="pill" data-cam="front" title="Front studio angle">Front</button><button type="button" class="pill" data-cam="threeQuarter" title="3/4 sculptural angle">3/4</button><button type="button" class="pill" data-cam="side" title="Profile view">Side</button></div></section><section class="foundry-control-group " aria-label="Composition"><span class="foundry-group-title">Composition</span><div class="foundry-group-controls"><button type="button" class="pill" data-act="harmonicRing" title="Plant harmonic ring of free stage resonators">Harmonic Ring</button><button type="button" class="pill" data-act="mirror" aria-pressed="false" title="Toggle bilateral limb mirroring">Mirror</button><button type="button" class="pill" data-act="clearNodes" title="Clear planted free stage emitters">Clear Nodes</button><button type="button" class="pill" data-act="undo" disabled title="Undo last Room III edit">Undo</button></div></section><section class="foundry-control-group " aria-label="Acquisition"><span class="foundry-group-title">Acquisition</span><div class="foundry-group-controls"><button type="button" class="pill" data-act="bookmarkCompare" title="Bookmark current σ for equivalence comparison">Compare</button><button type="button" class="pill pill-gold pill-preserve-case" data-act="acquireFloor" title="Acquire static Ψ(t=0) phason moment into Room I Floor σ">Acquire → Floor σ</button><button type="button" class="pill" data-act="toggleDrawer" aria-expanded="false">Instrument ⌃</button></div></section></div></details>
       </div>
@@ -32423,6 +32619,7 @@ function createFoundryRoom(controller) {
       geomBtns: Array.from(root.querySelectorAll('[data-geom]')),
       shuffleBtn: q('[data-act="shuffleBackground"]'),
       materialShuffleBtn: q('[data-act="shuffleMaterial"]'),
+      mobileResetBtn: q('[data-act="mobileResetRoom"]'),
       fieldBtns: Array.from(root.querySelectorAll('[data-field]')),
       foldBtns: Array.from(root.querySelectorAll('[data-fold]')),
       archiveOverlay: q('[data-el="archiveOverlay"]'),
@@ -32686,12 +32883,40 @@ function createFoundryRoom(controller) {
     els.loomCanvas.addEventListener('lostpointercapture', finishDrag);
 
     // The mobile console is opt-in; the physical stage retains its size.
+    const editDisclosure = root.querySelector('.foundry-edit-disclosure');
+    const narrowMq = typeof window.matchMedia === 'function' ? window.matchMedia('(max-width: 820px)') : null;
+    const isNarrowViewport = () => (narrowMq ? narrowMq.matches : (window.innerWidth <= 820));
+    let userEditedDisclosureOnWide = false;
+    if (editDisclosure) {
+      if (isNarrowViewport()) {
+        editDisclosure.open = true;
+      }
+      editDisclosure.addEventListener('toggle', () => {
+        if (!isNarrowViewport()) userEditedDisclosureOnWide = editDisclosure.open;
+      });
+    }
+    let wasNarrow = isNarrowViewport();
+    const syncViewportChrome = () => {
+      const nowNarrow = isNarrowViewport();
+      if (nowNarrow !== wasNarrow) {
+        wasNarrow = nowNarrow;
+        if (editDisclosure) {
+          editDisclosure.open = nowNarrow ? true : Boolean(userEditedDisclosureOnWide);
+        }
+        if (!nowNarrow && root.dataset.mobileControls === 'open') {
+          root.dataset.mobileControls = 'closed';
+        }
+      }
+    };
+    narrowMq?.addEventListener?.('change', syncViewportChrome);
+    window.addEventListener('resize', syncViewportChrome);
     const mobileControls=q('[data-act="mobileControls"]');
     mobileControls.addEventListener('click', () => {
       const open=root.dataset.mobileControls!=='open';
       root.dataset.mobileControls=open?'open':'closed';
       mobileControls.setAttribute('aria-expanded',String(open));
       mobileControls.textContent=open?'Close controls ⌄':'Controls ⌃';
+      if (open && editDisclosure) editDisclosure.open = true;
       // Both canvas layers must adopt the same newly reserved stage before the next coordinated paint.
       overlayObs?.syncNow();glObs?.syncNow();syncRect();paintDirty=true;
       paintFrame(controller.state.clock.snapshot());
@@ -32755,7 +32980,28 @@ function createFoundryRoom(controller) {
       updateField({ ...DEFAULT_BODY_STATE, silverHold: fstate().silverHold, pose: fstate().silverHold ? currentPose() : DEFAULT_BODY_STATE.pose }, { pushHistory: true, resyncPhysics: true });
     };
     q('[data-act="resetRoom"]').addEventListener('click', resetWholeRoom);
-    q('[data-act="mobileResetRoom"]').addEventListener('click', resetWholeRoom);
+    q('[data-act="mobileResetRoom"]').addEventListener('click', () => {
+      bookmarkedCompare = null;
+      lastAcquisition = null;
+      lastMobileResetTime = controller.state.clock.snapshot().domains.ambient;
+      const neutralPose = applyPosePreset(DEFAULT_BODY_STATE, 'ANATOMICAL_NEUTRAL').pose;
+      updateField({
+        ...DEFAULT_BODY_STATE,
+        geomMode: 'swarm',
+        silverHold: false,
+        pose: neutralPose,
+        wardrobe: {
+          ...DEFAULT_WARDROBE,
+          bodice: false,
+          skirt: false,
+          sleeves: false,
+          diadem: false,
+          trails: false,
+          floorRing: false
+        }
+      }, { pushHistory: true, resyncPhysics: true });
+      syncShuffleGlyph(controller.state.clock.snapshot());
+    });
     q('[data-act="harmonicRing"]').addEventListener('click', () => {
       const fs = fstate();
       updateField({ ...fs, pose: currentPose(), emitters: buildHarmonicRingEmitters(fs) });

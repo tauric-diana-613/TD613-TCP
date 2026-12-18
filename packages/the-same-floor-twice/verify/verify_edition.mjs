@@ -25,10 +25,21 @@ const results = {
   empirical_credit: 0
 };
 
-// 1. Run all Sovereign Computational Capabilities first
+// 1. Run all Sovereign Computational Capabilities first (requiring full TSFT shell & HTML compiler checks)
 const capJson = JSON.parse(execFileSync(process.execPath, [path.join(rootDir, 'verify', 'verify_capabilities.mjs')], { cwd: rootDir, encoding: 'utf8' }));
 assert.equal(capJson.overall, 'PASS');
+assert.equal(capJson.html_compiler_checks, 'PASS', 'verify_edition.mjs requires full TSFT HTML compiler verification');
 results.steps.push({ name: 'sovereign_capabilities_profile', pass: true, substeps: capJson.steps.length });
+
+// 1b. Full OPERAHOUSE shell-free descendant verification (including shell-withholding and broken-op negative controls)
+const opFullJson = JSON.parse(execFileSync(process.execPath, [path.join(rootDir, 'verify', 'verify_operahouse.mjs')], { cwd: rootDir, encoding: 'utf8' }));
+assert.equal(opFullJson.overall, 'PASS');
+results.steps.push({ name: 'operahouse_full_isolation_and_optical_acceptance', pass: true, substeps: opFullJson.steps.length });
+
+// 1c. Edition-specific V6.2 regression checks (3D couture, Dancer Aether, async shader compile, 48 MiB cache, Room III Armoire & mobile reset)
+const regJson = JSON.parse(execFileSync(process.execPath, [path.join(rootDir, 'verify', 'test_v62_regressions.mjs')], { cwd: rootDir, encoding: 'utf8' }));
+assert.equal(regJson.overall, 'PASS');
+results.steps.push({ name: 'v62_edition_regressions', pass: true });
 
 // 2. Verify fresh offline bundle, integrity sidecar, CSP & zero external URLs
 const htmlPath = path.join(rootDir, 'dist', 'The_Same_Floor_Twice_v6.2.0.html');
