@@ -17,7 +17,7 @@ function sha256(text) {
 }
 
 export function parseHarvestArgs(argv) {
-  const opts = { files: [], dirs: [], chats: [], urls: [], controls: [], out: 'Recon_Salon_Harvest.recon-case.json', help: false, stripTracking: true }
+  const opts = { files: [], dirs: [], chats: [], urls: [], controls: [], out: 'Recon_Salon_Harvest.recon-case.json', beaconJsonl: '', moireJsonl: '', help: false, stripTracking: true }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
     if (a === '-h' || a === '--help') opts.help = true
@@ -27,6 +27,8 @@ export function parseHarvestArgs(argv) {
     else if (a === '--url' || a === '-u') opts.urls.push(argv[++i])
     else if (a === '--control') opts.controls.push(argv[++i])
     else if (a === '--out' || a === '-o') opts.out = argv[++i]
+    else if (a === '--beacon-jsonl') opts.beaconJsonl = argv[++i]
+    else if (a === '--moire-jsonl') opts.moireJsonl = argv[++i]
     else if (a === '--preserve-tracking') opts.stripTracking = false
   }
   return opts
@@ -155,13 +157,15 @@ Usage:
   node scripts/recon-harvest.mjs [options]
 
 Options:
-  -f, --file <path>       Ingest a local .txt, .md, .csv, .tsv, or .json specimen file (repeatable)
-  -d, --dir <folder>      Ingest supported text/json files from a local directory (repeatable, max 32 total)
-  -c, --chat <path>       Ingest a ChatGPT conversations.json or Claude/OpenAI chat export (splits Prompt vs Output)
-  -u, --url <https://...> Fetch an authorized public, credential-free HTTPS document (repeatable, CORS-free locally)
-      --control <path>    Ingest a boilerplate negative-control document (repeatable)
-  -o, --out <path>        Output bundle path (default: Recon_Salon_Harvest.recon-case.json)
-  -h, --help              Show this help
+  -f, --file <path>          Ingest a local .txt, .md, .csv, .tsv, or .json specimen file (repeatable)
+  -d, --dir <folder>         Ingest supported text/json files from a local directory (repeatable, max 32 total)
+  -c, --chat <path>          Ingest a ChatGPT conversations.json or Claude/OpenAI chat export (splits Prompt vs Output)
+  -u, --url <https://...>    Fetch an authorized public, credential-free HTTPS document (repeatable, CORS-free locally)
+      --control <path>       Ingest a boilerplate negative-control document (repeatable)
+      --beacon-jsonl <path>  Emit Observatory Beacon structured timeline JSONL alongside bundle
+      --moire-jsonl <path>   Emit Observatory Lab Bench Multi-Epoch Moire JSONL trace alongside bundle
+  -o, --out <path>           Output bundle path (default: Recon_Salon_Harvest.recon-case.json)
+  -h, --help                 Show this help
 
 Security & Custody Posture:
   • Runs strictly on operator workstation; never operates as a daemon.
@@ -177,5 +181,30 @@ if (isMain) {
   }
   const bundle = await harvestSpecimens(opts)
   writeFileSync(opts.out, JSON.stringify(bundle, null, 2), 'utf8')
+  if (opts.beaconJsonl) {
+    const beaconLines = bundle.observations.map((o, idx) => JSON.stringify({
+      title: o.title,
+      scope: o.scope,
+      when: o.when || [idx + 1, idx + 1],
+      closure: null,
+      genre: o.genre || 'note',
+      text: o.text,
+    }))
+    writeFileSync(opts.beaconJsonl, `${beaconLines.join('\n')}\n`, 'utf8')
+  }
+  if (opts.moireJsonl) {
+    const moireLines = bundle.observations.map((o, idx) => JSON.stringify({
+      epoch: idx + 1,
+      label: o.title,
+      orientation: idx % 2 === 0 ? 1 : -1,
+      localRegistry: 100 + idx * 45,
+      visibilityV: 0.65,
+      distinguishabilityD: 0.6,
+      w: 1.3,
+      g: 0.9,
+      t: 0.05,
+    }))
+    writeFileSync(opts.moireJsonl, `${moireLines.join('\n')}\n`, 'utf8')
+  }
   console.log(`Harvested ${bundle.count} specimen(s) -> ${opts.out}`)
 }

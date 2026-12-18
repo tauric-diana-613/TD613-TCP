@@ -50,7 +50,6 @@ import {
 import {
   PHILOLOGICAL_COORDINATES,
   DEV_PERTURBATION_OPERATORS,
-  HELD_OUT_NOVEL_PERTURBATIONS,
   DEFAULT_CALIBRATION_CORPUS,
   extractPhilologicalFeatureVector,
   measureFinitePerturbationDisplacement,
@@ -98,6 +97,7 @@ import {
   computeFadtFiberBounds,
   evaluateFadtCoordinateRecovery,
   evaluateFadtDiscrepancyIdentity,
+  encodeFadtPartitionKey,
 } from '../../dollhouse-fadt-reparative-assistance.js'
 import { buildSourceResidue, scoreSourceResidue } from '../../hush-source-residue.js'
 import { classifySourceSubstrate, buildAuthorshipProtectionPolicy } from '../../hush-authorship-protection.js'
@@ -124,8 +124,6 @@ import { buildIngestionFrictionAudit } from '../../ingestion-friction.js'
 import {
   TARGET_LLM_PROFILES,
   PROBE_LLM_MODES,
-  buildWwwHumanSearchQueries,
-  buildHumanReconProbePrompt,
 } from './forensics.js'
 
 export function tenHistoriesPreset() {
@@ -359,14 +357,11 @@ export function auditScenario(caseSpec, events = [], faults = 1, targetAxis = -1
       explored++
       const s = inspect(caseSpec, curLog)
       const opt = strategy(caseSpec, curLog, targetAxis)
-      const bucketKey = [
-        curLog
-          .map((e) => e.id + '=' + e.value)
-          .sort()
-          .join(','),
-        s.ids.join('.'),
+      const bucketKey = JSON.stringify([
+        curLog.map((e) => [e.id, e.value]).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0))),
+        s.ids,
         s.left,
-      ].join('|')
+      ])
       if (!buckets.has(bucketKey)) buckets.set(bucketKey, [])
       const group = buckets.get(bucketKey)
       for (const prev of group) {
@@ -419,24 +414,27 @@ export function editionsToClockLadder(docs) {
     const t0 = d.when[0]
     const t1 = d.when[1]
     const spanLen = Math.max(1, t1 - t0)
-    const isPublic = d.scope === 'WWW'
-    const closure = isPublic ? 0.5 : 0.35
+    const declaredClosure = Number.isFinite(d.closure) ? d.closure : null
+    const declaredVariance = Number.isFinite(d.variance) ? d.variance : null
+    const declaredInfluence = Number.isFinite(d.influence) ? d.influence : null
     return {
       event: [t0, t0],
-      op: [t0, t0],
+      op: Array.isArray(d.op) ? d.op : [t0, d.opEnd !== undefined ? d.opEnd : (declaredClosure !== null ? t0 : null)],
       inst: [t1, t1],
-      faithful: [t1 + 1, null],
-      pds: isPublic ? [t0, t1] : null,
-      ire: isPublic ? [t1 + 2, t1 + 3] : null,
+      faithful: Array.isArray(d.faithful) ? d.faithful : null,
+      pds: Array.isArray(d.pds) ? d.pds : null,
+      ire: Array.isArray(d.ire) ? d.ire : null,
       observation: [t1 + idx * 0.01 + 1, t1 + idx * 0.01 + 1],
-      closure,
-      variance: 0.12,
-      influence: 0.7,
-      window: Math.max(1.2, spanLen + 1),
+      closure: declaredClosure,
+      variance: declaredVariance,
+      influence: declaredInfluence,
+      pi: Array.isArray(d.pi) ? d.pi : null,
+      window: Number.isFinite(d.window) ? d.window : Math.max(1.2, spanLen + 1),
       condition: d.genre || 'document-series',
+      clockDeclared: declaredClosure !== null,
     }
   })
-  // Validate strictly before handing off
+  // Validate strictly before handing off (null closure yields honest rupture=null / CLOSURE_UNDECLARED)
   trajectory(rows)
   return rows
 }
@@ -1008,13 +1006,16 @@ export function runDualReceiverBeaconAudit(trajectoryRows = [], { piStar = 6.0, 
   const pPrcsaWithinT = Number((pPrcsaFirst * finiteHorizonResolution).toFixed(4))
   const pUnresolvedWithinT = Number((1 - finiteHorizonResolution).toFixed(4))
 
-  const regime = !hasRupture
-    ? 'NO_RUPTURE_BEACON_ABSENT'
-    : pMorpheusFirst > 0.55 && !hasHighPiZone
-      ? 'MORPHEUS_WINDOW_FAVORABLE'
-      : pPrcsaFirst >= pMorpheusFirst
-        ? 'PRCSA_RECAPTURE_DOMINANT'
-        : 'CONTESTED_DUAL_RECEIVER_RACE'
+  const anyClosureUndeclared = rows.length > 0 && rows.some((r) => r.closure == null || r.rupture === null)
+  const regime = !hasRupture && anyClosureUndeclared
+    ? 'CLOSURE_UNDECLARED'
+    : !hasRupture
+      ? 'NO_RUPTURE_BEACON_ABSENT'
+      : pMorpheusFirst > 0.55 && !hasHighPiZone
+        ? 'MORPHEUS_WINDOW_FAVORABLE'
+        : pPrcsaFirst >= pMorpheusFirst
+          ? 'PRCSA_RECAPTURE_DOMINANT'
+          : 'CONTESTED_DUAL_RECEIVER_RACE'
 
   return {
     regime,
@@ -1619,9 +1620,12 @@ export function auditBuilderFadtHyperdoctrine(caseSpec, erasedAxisIndex = 0, { q
       const p0 = activeProbes[0]
       supportActions.push(`${p0.id}_${w.state[p0.slot] ?? 0}`)
     }
-    const bucketKey = keptAxes.length ? keptAxes.map((j) => `${axes[j]}=${w.state[j]}`).join('|') : 'ALL_ERASED'
-    const creaseCost = Number((0.4 + 0.35 * (w.state[safeAxis] || 0) + 0.1 * idx).toFixed(3))
-    return { id: w.name, bucketKey, coordinates: coords, support: supportActions, worldIndex: idx, weight: w.weight || 1, creaseCost }
+    const keptCoordNames = keptAxes.map((j) => axes[j])
+    const bucketKey = keptCoordNames.length ? encodeFadtPartitionKey(keptCoordNames, coords) : 'ALL_ERASED'
+    const axisVal = Number(w.state[safeAxis] ?? 0)
+    const creaseCost = Number((0.4 + 0.35 * (Number.isFinite(axisVal) ? axisVal : 0) + 0.1 * idx).toFixed(3))
+    const rawWeight = w.weight === undefined || w.weight === null ? 1 : Number(w.weight)
+    return { id: w.name, bucketKey, coordinates: coords, support: supportActions, worldIndex: idx, weight: Number.isFinite(rawWeight) ? rawWeight : 1, creaseCost }
   })
 
   const byBucket = new Map()
@@ -1634,8 +1638,16 @@ export function auditBuilderFadtHyperdoctrine(caseSpec, erasedAxisIndex = 0, { q
   const buckets = []
   for (const [key, group] of byBucket.entries()) {
     const bounds = computeFadtFiberBounds(group)
-    const totalW = group.reduce((acc, g) => acc + g.weight, 0) || 1
-    const posMass = group.filter((g) => g.coordinates[axes[safeAxis]] > 0).reduce((acc, g) => acc + g.weight, 0) / totalW
+    const totalW = group.reduce((acc, g) => acc + g.weight, 0)
+    const posWeight = group
+      .filter((g) => {
+        const val = g.coordinates[axes[safeAxis]]
+        if (typeof val === 'number') return val > 0
+        if (typeof val === 'boolean') return val === true
+        return val !== null && val !== undefined && val !== '' && val !== '0' && val !== 'false'
+      })
+      .reduce((acc, g) => acc + g.weight, 0)
+    const posMass = totalW > 0 ? posWeight / totalW : 0
     const harmAcceptAll = Number((wPlus * (1 - posMass)).toFixed(4))
     const harmRejectAll = Number((wMinus * posMass).toFixed(4))
     const bayesWeightedHarm = Number(Math.min(harmAcceptAll, harmRejectAll).toFixed(4))
@@ -1648,9 +1660,18 @@ export function auditBuilderFadtHyperdoctrine(caseSpec, erasedAxisIndex = 0, { q
     }
   }
 
-  const candidateCoords = axes.slice(0, 8)
+  const MAX_RECOVERY_AXES = 8
   const recovery = worstBucket && !worstBucket.bounds.exact_descent_exists
-    ? evaluateFadtCoordinateRecovery(worstBucket.rows, candidateCoords)
+    ? (axes.length > MAX_RECOVERY_AXES
+      ? {
+        status: 'UNSUPPORTED_SEARCH_SIZE',
+        reason: `Axis count (${axes.length}) exceeds bounded exact hitting-set search ceiling (${MAX_RECOVERY_AXES}).`,
+        axisCount: axes.length,
+        maxSupportedAxes: MAX_RECOVERY_AXES,
+        minimal_resolving_sets: [],
+        best_extension: null,
+      }
+      : evaluateFadtCoordinateRecovery(worstBucket.rows, axes))
     : { status: 'ALREADY_EXACT_NO_RECOVERY_NEEDED', minimal_resolving_sets: [], best_extension: null }
 
   const hullSet = worstBucket ? worstBucket.bounds.union_support : []
@@ -1773,62 +1794,24 @@ export function chamberVIICounterpartyXRayPreset() {
 export const SIGHT_COORDINATES = PHILOLOGICAL_COORDINATES
 export const SIGHT_PERTURBATION_OPERATORS = Object.freeze([
   ...DEV_PERTURBATION_OPERATORS,
-  ...HELD_OUT_NOVEL_PERTURBATIONS,
 ])
 
 export function getOpenCandidateExperiments() {
   return buildOpenCandidateMatchedExperiments()
 }
 
-const LLM_SMOOTHED_SIGHT_FAMILIES = new Set([
-  'lexical_selection',
-  'punctuation',
-  'orthography',
-  'register',
-  'discourse',
-  'unicode_representational',
-])
-
-export function computeTargetPriorSightWeights(targetProfile = TARGET_LLM_PROFILES.unknown_mixed) {
-  const sheen = Number(targetProfile?.expectedSheenPrior ?? 0.35)
-  const causalKeep = Number(targetProfile?.causalPreservationRate ?? 0.70)
-  const formulaRename = Number(targetProfile?.formulaRenameRate ?? 0.55)
-  const surfaceWeight = Number(Math.max(0.25, 1 - 0.85 * sheen).toFixed(4))
-  const structuralWeight = Number((0.55 + 0.45 * causalKeep).toFixed(4))
-  const coordWeights = PHILOLOGICAL_COORDINATES.map((c) => (
-    LLM_SMOOTHED_SIGHT_FAMILIES.has(c.family) ? surfaceWeight : structuralWeight
-  ))
-
-  const rawSig = 0.32 * (1 - 0.55 * sheen)
-  const rawRel = 0.34 * (0.65 + 0.35 * causalKeep)
-  const rawSight = 0.34
-  const total = rawSig + rawRel + rawSight
-  return {
-    expectedSheenPrior: sheen,
-    causalPreservationRate: causalKeep,
-    formulaRenameRate: formulaRename,
-    surfaceCoordWeight: surfaceWeight,
-    structuralCoordWeight: structuralWeight,
-    coordWeights,
-    wSig: Number((rawSig / total).toFixed(4)),
-    wRel: Number((rawRel / total).toFixed(4)),
-    wSight: Number((rawSight / total).toFixed(4)),
-    formulaBonusPerMatch: Number((0.18 + 0.14 * formulaRename).toFixed(4)),
-  }
-}
-
-export function computeWeighted24DSightSimilarity(vecA = [], vecB = [], targetProfile = TARGET_LLM_PROFILES.unknown_mixed) {
-  const pw = computeTargetPriorSightWeights(targetProfile)
-  const n = Math.min(vecA.length, vecB.length, pw.coordWeights.length)
+export function compute24DSightSimilarity(vecA = [], vecB = [], { coordWeights = null } = {}) {
+  const dim = PHILOLOGICAL_COORDINATES.length
+  const n = Math.min(vecA.length, vecB.length, dim)
   if (!n) {
-    return { sightCosine: 0, sightL2Dist: 1, sightL2Sim: 0, sightSimilarity: 0, sightDelta: [], priorWeightsUsed: pw }
+    return { sightCosine: 0, sightL2Dist: 1, sightL2Sim: 0, sightDelta: [] }
   }
   let dot = 0, normA = 0, normB = 0, sqDiff = 0, wSum = 0
   const sightDelta = []
   for (let i = 0; i < n; i += 1) {
     const a = Number(vecA[i] || 0)
     const b = Number(vecB[i] || 0)
-    const w = pw.coordWeights[i]
+    const w = Array.isArray(coordWeights) && Number.isFinite(coordWeights[i]) ? Number(coordWeights[i]) : 1
     dot += w * a * b
     normA += w * a * a
     normB += w * b * b
@@ -1842,16 +1825,10 @@ export function computeWeighted24DSightSimilarity(vecA = [], vecB = [], targetPr
     : 0
   const sightL2Dist = Number(Math.sqrt(sqDiff / Math.max(wSum, 1e-12)).toFixed(4))
   const sightL2Sim = Number(Math.max(0, Math.min(1, 1 - 2.2 * sightL2Dist)).toFixed(4))
-  const sightSimilarity = Number((0.60 * sightCosine + 0.40 * sightL2Sim).toFixed(4))
-  return { sightCosine, sightL2Dist, sightL2Sim, sightSimilarity, sightDelta, priorWeightsUsed: pw }
+  return { sightCosine, sightL2Dist, sightL2Sim, sightDelta }
 }
 
-/**
- * Primary Instrument: 24D Sight-Setting (R^24) + Open-Candidate Property Reconstructor Psi(X)
- * + Target-LLM-Prior 24D Sight & Stratum-3 Linkage + Live Rupture Beacon / Pinch / SCC Guard
- * + Upgraded WWW Hunt + AI-Interoperable Probe Relay.
- */
-function extractGeneralCausalEdges(text = '') {
+export function extractGeneralCausalEdges(text = '') {
   const out = []
   const seen = new Set()
   const add = (edge) => {
@@ -1870,367 +1847,13 @@ function extractGeneralCausalEdges(text = '') {
   return out.slice(0, 12)
 }
 
-export async function reconstructHumanTargetProfile({
-  targetText = '',
-  baselineDocs = [],
-  controlDocs = [],
-  allDocs = null,
-  targetLlmId = 'openai_gpt6',
-  targetModelExact = '',
-  probeLlmMode = 'deterministic_local',
-  probeModelName = 'Built-In Deterministic Engine',
-  perturbationOpId = 'dev_lexical_paraphrase',
-  authorizedSideInfoB = {},
-  beaconOpts = {},
-} = {}) {
-  const cleanTarget = String(targetText || '').trim()
-  const targetProfile = TARGET_LLM_PROFILES[targetLlmId] || TARGET_LLM_PROFILES.unknown_mixed
-  const probeMode = PROBE_LLM_MODES[probeLlmMode] || PROBE_LLM_MODES.deterministic_local
-  const priorWeights = computeTargetPriorSightWeights(targetProfile)
-
-  // 1. Frozen V2.1 24-Coordinate Philological Feature Vector (Sight-Scope)
-  const sightVector = extractPhilologicalFeatureVector(cleanTarget)
-  const selectedOp = SIGHT_PERTURBATION_OPERATORS.find((o) => o.id === perturbationOpId) || SIGHT_PERTURBATION_OPERATORS[0]
-  const autoProtected = unique([
-    ...(cleanTarget.match(/\b\d{4}-\d{2}-\d{2}\b/g) || []),
-    ...(cleanTarget.match(/\b(?:CASE|EXHIBIT|DOCKET|UNIT|VALVE|PIER)[-\s]?\d+[A-Z0-9-]*\b/gi) || []),
-  ]).slice(0, 8)
-  const perturbedText = selectedOp ? selectedOp.apply(cleanTarget, autoProtected) : cleanTarget
-  const sightDisplacement = selectedOp ? measureFinitePerturbationDisplacement({
-    sourceText: cleanTarget,
-    transformedText: perturbedText,
-    perturbationId: selectedOp.id,
-    intendedFamilies: selectedOp.intended_families || [],
-    protectedLiterals: autoProtected,
-  }) : null
-  const sightUtility = selectedOp ? evaluateIndependentTransformationUtility(
-    { text: cleanTarget, protectedLiterals: autoProtected },
-    perturbedText,
-  ) : null
-
-  // 2. Frozen V2.1 Open-Candidate Property Reconstructor Psi(X) (ZERO candidatePool!)
-  const psiReceipt = await runOpenCandidatePropertyReconstructor({
-    observationZ: { transformed_text: cleanTarget },
-    authorizedSideInfoB: authorizedSideInfoB || {},
-    requestedProperties: [],
-  })
-  const psiCoords = Object.values(psiReceipt?.candidate_reconstruction?.psi || {}).flat()
-  const psiCounts = psiReceipt?.admitted_evidence?.coordinate_counts_by_status || {}
-
-  // 3. Stratum-3 Raw-Text Relational Philology + Target-LLM-Prior Weighted 24D Sight Linkage
-  const ctrlTexts = (controlDocs || []).map((c) => String(c.text || '')).filter(Boolean)
-  const ctrlSigs = new Set(ctrlTexts.flatMap((t) => signatures(t)))
-  const rawRep = extractRawPhilologicalRepresentation(cleanTarget, { witnessId: 'TARGET_OBS' })
-  const targetSigs = signatures(cleanTarget).filter((s) => !ctrlSigs.has(s))
-  const formulaSignatures = targetSigs.filter((s) => s.startsWith('formula '))
-  const causalEdges = unique([
-    ...(rawRep.relations || []).map((r) => `${r.subject} -[${r.polarity === 'negated' ? 'NOT ' : ''}${r.predicate}]-> ${r.object}`),
-    ...extractGeneralCausalEdges(cleanTarget),
-  ]).slice(0, 12)
-
-  const substrate = classifySourceSubstrate(cleanTarget)
-  const chi = Number((Number(scoreCompletionPrior(cleanTarget)) || 0).toFixed(3))
-  const lower = cleanTarget.toLowerCase()
-  const matchedSheenMarkers = targetProfile.sheenMarkers.filter((m) => lower.includes(m))
-
-  const nonCtrlBaselines = (baselineDocs || []).filter((b) => !b.control && String(b.text || '').trim() && String(b.text || '').trim() !== cleanTarget)
-  const baselineRankings = nonCtrlBaselines.map((b, idx) => {
-    const baseSigs = new Set(signatures(b.text).filter((s) => !ctrlSigs.has(s)))
-    const sharedSigs = targetSigs.filter((s) => baseSigs.has(s))
-    const sharedFormulas = formulaSignatures.filter((s) => baseSigs.has(s))
-    const baseRep = extractRawPhilologicalRepresentation(b.text, { witnessId: `BASE_${idx}` })
-    const rel = compareRelationalRepresentations(baseRep, rawRep, b.text, cleanTarget)
-    const jRel = Number(Math.max(
-      Number(rel.exact_directed_relational_jaccard ?? 0),
-      Number(rel.proposition_jaccard ?? 0) * 0.85,
-    ).toFixed(3))
-    const sigOverlap = targetSigs.length ? Number((sharedSigs.length / targetSigs.length).toFixed(3)) : 0
-
-    // 24D Sight-Vector Linkage with Target-LLM Prior Weighting
-    const baseSight = extractPhilologicalFeatureVector(b.text)
-    const sightMatch = computeWeighted24DSightSimilarity(sightVector.vector, baseSight.vector, targetProfile)
-    const formulaBonus = sharedFormulas.length
-      ? Math.min(0.35, priorWeights.formulaBonusPerMatch * sharedFormulas.length)
-      : 0
-    const composite = priorWeights.wSig * sigOverlap + priorWeights.wRel * jRel + priorWeights.wSight * sightMatch.sightSimilarity + formulaBonus
-    const linkScore = Number(Math.min(1, composite).toFixed(3))
-    return {
-      title: b.title || 'Baseline Human Specimen',
-      scope: b.scope || 'PRIVATE',
-      linkScore,
-      jRel,
-      sightCosine: sightMatch.sightCosine,
-      sightL2Dist: sightMatch.sightL2Dist,
-      sightSimilarity: sightMatch.sightSimilarity,
-      sightVector: baseSight.vector,
-      sightDeltaToTarget: sightMatch.sightDelta,
-      directionFlip: Boolean(rel.direction_flip_detected),
-      polarityFlip: Boolean(rel.polarity_flip_detected),
-      sigOverlap,
-      sharedFormulaCount: sharedFormulas.length,
-      sharedFormulas: sharedFormulas.map((s) => s.slice(8)),
-      sharedSample: sharedSigs.slice(0, 6),
-    }
-  }).sort((a, b) => b.linkScore - a.linkScore)
-
-  const topMatch = baselineRankings[0] || null
-  const jRelTop = topMatch ? topMatch.jRel : Number((rawRep.relations?.length ? Math.min(1, rawRep.relations.length * 0.25) : 0).toFixed(3))
-  const sutureTension = Number((chi - jRelTop).toFixed(3))
-
-  // 4. Live Rupture Beacon & Arrival Strip + Plane 4 Pinch Audit + Plane 1 Tarjan SCC Guard
-  const corpusDocs = Array.isArray(allDocs) && allDocs.length ? allDocs : [...(baselineDocs || []), ...(controlDocs || [])]
-  const nonCtrlCorpus = corpusDocs.filter((d) => !d.control && String(d.text || '').trim())
-
-  let ruptureBeaconStrip = null
-  const ruptureAnchors = []
-  if (nonCtrlCorpus.length >= 1) {
-    try {
-      const dated = nonCtrlCorpus.map((d, i) => ({
-        ...d,
-        when: Array.isArray(d.when) && d.when.length === 2 ? d.when : [i + 1, i + 1],
-      }))
-      const clockRows = editionsToClockLadder(dated)
-      const traj = trajectory(clockRows)
-      const trajRows = Array.isArray(traj) ? traj : (traj?.rows || [])
-      const dualReceiver = runDualReceiverBeaconAudit(trajRows, {
-        piStar: beaconOpts.piStar ?? 6.0,
-        morpheusRate: beaconOpts.morpheusRate ?? 0.28,
-        prcsaRate: beaconOpts.prcsaRate ?? 0.16,
-        horizonT: beaconOpts.horizonT ?? 8.0,
-      })
-      const harborRouting = runHarborApertureRouting(trajRows, cleanTarget, { chi })
-      const openRatio = trajRows.length ? trajRows.filter((r) => r.rupture === true).length / trajRows.length : 0.5
-      const beaconCount = trajRows.filter((r) => r.beacon === true).length
-      const zoneHit = trajRows.some((r) => r.zone === true)
-      const harborIR = await evaluateHarborAndEscalationCoordinates({
-        deltaObs: Math.min(0.95, 0.35 + openRatio * 0.5),
-        etaN: 0.09,
-        sigma: 0.06,
-        gamma: 0.25,
-        chi: zoneHit ? Math.max(chi, 0.62) : chi,
-        beta: 0.72,
-        rho: 0.2,
-        persistence: Math.min(1, beaconCount / Math.max(1, trajRows.length) + 0.25),
-        activeSigma: true,
-      })
-      const hp = harborIR.payload.historical_aperture_emergency_predicate
-      const deltaMorpheus = harborIR.payload.preventive_preservation.delta_morpheus
-      ruptureBeaconStrip = {
-        rupturePresent: dualReceiver.flags.hasRupture,
-        beaconPresent: dualReceiver.flags.hasBeacon,
-        highPiZone: dualReceiver.flags.hasHighPiZone,
-        regime: dualReceiver.regime,
-        observedPi: dualReceiver.observedPi,
-        piStar: dualReceiver.piStar,
-        H_E: hp.H_E,
-        R_c: hp.R_c,
-        deltaMorpheus,
-        routeState: hp.route_state,
-        pMorpheusFirst: dualReceiver.probabilities.pMorpheusFirst,
-        pPrcsaFirst: dualReceiver.probabilities.pPrcsaFirst,
-        harborFunction: harborRouting.harborFunction,
-        apertureDecision: harborRouting.decision,
-        datedCount: dated.length,
-        standing: dualReceiver.standing,
-      }
-      if (dualReceiver.flags.hasRupture || dualReceiver.flags.hasBeacon) {
-        const allDates = unique(nonCtrlCorpus.flatMap((d) => String(d.text || '').match(/\b20\d{2}-\d{2}-\d{2}\b/g) || []))
-        const allIds = unique(nonCtrlCorpus.flatMap((d) => String(d.text || '').match(/\b(?:EXHIBIT|CASE|DOCKET|VALVE)[-\s]?\d+[A-Z0-9-]*\b/gi) || []))
-        ruptureAnchors.push(...allDates.slice(0, 2), ...allIds.slice(0, 2))
-      }
-    } catch {
-      ruptureBeaconStrip = null
-    }
-  }
-
-  let pinchAudit = null
-  if (nonCtrlCorpus.length >= 2 && cleanTarget) {
-    try {
-      pinchAudit = await runCasePinchAudit(nonCtrlCorpus, cleanTarget, controlDocs || [], 2)
-    } catch {
-      pinchAudit = null
-    }
-  }
-
-  let citogenesisAudit = null
-  if (corpusDocs.length >= 2) {
-    try {
-      const admittedDocs = await Promise.all(corpusDocs.map(async (d, idx) => {
-        if (d.digest && Array.isArray(d.when)) return d
-        const item = await admit({
-          title: d.title || `Doc ${idx + 1}`,
-          text: String(d.text || ''),
-          scope: d.scope === 'WWW' && /^https:\/\//i.test(String(d.url || '')) ? 'WWW' : 'PRIVATE',
-          when: Array.isArray(d.when) && d.when.length === 2 ? d.when : [idx + 1, idx + 1],
-          genre: d.genre || 'memo',
-          url: d.scope === 'WWW' && /^https:\/\//i.test(String(d.url || '')) ? d.url : '',
-        })
-        item.control = d.control === true
-        return item
-      }))
-      const g = study(admittedDocs, 'COMPARE', admittedDocs.length)
-      citogenesisAudit = await auditCitogenesisSCC(g)
-    } catch {
-      citogenesisAudit = null
-    }
-  }
-
-  const topSightCoords = PHILOLOGICAL_COORDINATES
-    .map((c, idx) => ({ id: c.id, family: c.family, value: sightVector.vector[idx] }))
-    .sort((a, b) => b.value - a.value)
-    .slice(0, 6)
-    .map((c) => `${c.id}=${c.value.toFixed(2)}`)
-  const psiInferredSummary = psiCoords
-    .filter((c) => c.epistemic_status === 'INFERENTIALLY_RECOVERED' || c.epistemic_status === 'SET_VALUED_AMBIGUOUS')
-    .slice(0, 6)
-    .map((c) => `${c.property_key}[${c.epistemic_status}]=${c.value !== null ? JSON.stringify(c.value) : c.compatible_alternatives.join('|')}`)
-
-  const wwwSearch = buildWwwHumanSearchQueries(cleanTarget, targetLlmId, {
-    controlTexts: ctrlTexts,
-    causalRelations: rawRep.relations || [],
-    psiCoords,
-    ruptureAnchors,
-  })
-  const probePrompt = buildHumanReconProbePrompt({
-    targetText: cleanTarget,
-    targetLlmId,
-    targetModelExact,
-    probeModelName,
-    rareAnchors: wwwSearch.rareAnchors,
-    formulaSkeletons: wwwSearch.formulaSkeletons,
-    causalTriples: causalEdges.slice(0, 6),
-    topSightCoords,
-    psiInferredSummary,
-  })
-
-  let reconstructionVerdict = 'SYNTHETIC_OR_INSUFFICIENT_HUMAN_SIGNAL'
-  if (targetLlmId === 'direct_human' || substrate?.state === 'user-authored-likely') {
-    reconstructionVerdict = topMatch && topMatch.linkScore >= 0.30
-      ? 'DIRECT_HUMAN_ORIGIN_LINKED'
-      : 'UNMEDIATED_HUMAN_SIGNAL_DETECTED'
-  } else if ((topMatch && topMatch.linkScore >= 0.20) || formulaSignatures.length > 0 || causalEdges.length > 0) {
-    reconstructionVerdict = matchedSheenMarkers.length > 0 || chi >= 0.30
-      ? 'AI_REWRITTEN_HUMAN_INPUT_DETECTED'
-      : 'RESIDUAL_HUMAN_STRUCTURE_DETECTED'
-  }
-
-  return {
-    targetProfile,
-    priorWeights,
-    probeMode,
-    probeModelName,
-    reconstructionVerdict,
-    substrate,
-    chiPhase14: chi,
-    jRel: jRelTop,
-    sutureTension,
-    matchedSheenMarkers,
-    causalEdges: causalEdges.slice(0, 10),
-    formulaSkeletons: wwwSearch.formulaSkeletons,
-    rareAnchors: wwwSearch.rareAnchors,
-    wwwQueries: wwwSearch.queries,
-    baselineRankings,
-    ruptureBeaconStrip,
-    pinchAudit,
-    citogenesisAudit,
-    probePrompt,
-    sightVector,
-    sightOperator: selectedOp ? { id: selectedOp.id, label: selectedOp.label || selectedOp.id, intendedFamilies: selectedOp.intended_families || [] } : null,
-    perturbedText,
-    sightDisplacement,
-    sightUtility,
-    psiReceipt,
-    psiCoords,
-    psiCounts,
-  }
-}
-
-/**
- * Closed-Loop Probe Re-Sighting (DEF-08 Separated):
- * Deterministically scores an External Relay / BYOK Probe LLM's reconstructed draft
- * against the Case Locker baselines via 24D Sight-Setting + Stratum-3 J_rel + Formulas
- * WITHOUT ever elevating model output to ground truth or altering Locker custody.
- */
-export function resightProbeReconstruction({
-  probeDraftText = '',
-  originalTargetText = '',
-  baselineDocs = [],
-  controlDocs = [],
-  targetLlmId = 'direct_human',
-} = {}) {
-  const cleanProbe = String(probeDraftText || '').trim()
-  check(cleanProbe.length > 0, 'Paste or receive a Probe LLM reconstruction before re-sighting')
-  const cleanTarget = String(originalTargetText || '').trim()
-  // Probe draft attempts to reconstruct unmediated human text, so compare under direct_human prior
-  const directPrior = TARGET_LLM_PROFILES.direct_human
-  const pw = computeTargetPriorSightWeights(directPrior)
-  const ctrlSigs = new Set((controlDocs || []).flatMap((c) => signatures(c.text || '')))
-
-  const probeSight = extractPhilologicalFeatureVector(cleanProbe)
-  const probeRep = extractRawPhilologicalRepresentation(cleanProbe, { witnessId: 'PROBE_HYPOTHESIS_DEF08' })
-  const probeSigs = signatures(cleanProbe).filter((s) => !ctrlSigs.has(s))
-  const probeFormulas = probeSigs.filter((s) => s.startsWith('formula '))
-
-  let targetEchoSight = null
-  if (cleanTarget) {
-    const tgtSight = extractPhilologicalFeatureVector(cleanTarget)
-    targetEchoSight = computeWeighted24DSightSimilarity(probeSight.vector, tgtSight.vector, TARGET_LLM_PROFILES[targetLlmId] || directPrior)
-  }
-
-  const nonCtrlBaselines = (baselineDocs || []).filter((b) => !b.control && String(b.text || '').trim() && String(b.text || '').trim() !== cleanTarget)
-  const rankings = nonCtrlBaselines.map((b, idx) => {
-    const baseSigs = new Set(signatures(b.text).filter((s) => !ctrlSigs.has(s)))
-    const sharedSigs = probeSigs.filter((s) => baseSigs.has(s))
-    const sharedFormulas = probeFormulas.filter((s) => baseSigs.has(s))
-    const baseRep = extractRawPhilologicalRepresentation(b.text, { witnessId: `RESIGHT_BASE_${idx}` })
-    const rel = compareRelationalRepresentations(baseRep, probeRep, b.text, cleanProbe)
-    const jRel = Number(Math.max(
-      Number(rel.exact_directed_relational_jaccard ?? 0),
-      Number(rel.proposition_jaccard ?? 0) * 0.85,
-    ).toFixed(3))
-    const sigOverlap = probeSigs.length ? Number((sharedSigs.length / probeSigs.length).toFixed(3)) : 0
-    const baseSight = extractPhilologicalFeatureVector(b.text)
-    const sm = computeWeighted24DSightSimilarity(probeSight.vector, baseSight.vector, directPrior)
-    const formulaBonus = sharedFormulas.length ? Math.min(0.35, pw.formulaBonusPerMatch * sharedFormulas.length) : 0
-    const linkScore = Number(Math.min(1, pw.wSig * sigOverlap + pw.wRel * jRel + pw.wSight * sm.sightSimilarity + formulaBonus).toFixed(3))
-    return {
-      title: b.title || `Baseline ${idx + 1}`,
-      scope: b.scope || 'PRIVATE',
-      linkScore,
-      sightCosine: sm.sightCosine,
-      sightL2Dist: sm.sightL2Dist,
-      sightSimilarity: sm.sightSimilarity,
-      jRel,
-      sigOverlap,
-      sharedFormulaCount: sharedFormulas.length,
-    }
-  }).sort((a, b) => b.linkScore - a.linkScore)
-
-  const top = rankings[0] || null
-  const echoWarning = Boolean(targetEchoSight && targetEchoSight.sightCosine >= 0.96 && (!top || top.linkScore < 0.35))
-  return {
-    epistemicStanding: 'DEF-08_UNVERIFIED_MODEL_HYPOTHESIS_NOT_GROUND_TRUTH',
-    elevatedToGroundTruth: false,
-    lockerMutated: false,
-    probeCharCount: cleanProbe.length,
-    probeSightVector: probeSight.vector,
-    probeCausalEdgeCount: (probeRep.relations || []).length,
-    probeFormulaCount: probeFormulas.length,
-    targetEchoCosine: targetEchoSight?.sightCosine ?? null,
-    echoWarning,
-    topMatch: top,
-    rankings,
-    standingNote: 'DEF-08 Separation: Probe output is scored deterministically as an unverified candidate hypothesis; it never enters Locker ground truth or overrides human adjudication.',
-  }
-}
-
 export async function runFullSightSettingCalibration(docs = []) {
   const nonCtrl = (docs || []).filter((d) => !d.control && String(d.text || '').trim().length >= 30)
   const useCustom = nonCtrl.length >= 4
   const corpus = useCustom
     ? nonCtrl.slice(0, 8).map((d, i) => ({
       id: `CASE_${i + 1}`,
-      author: d.scope === 'WWW' ? 'Public_Surface' : 'Private_Origin',
+      author: String(d.declaredAuthor || `Unattributed_Specimen_${i + 1}`),
       genre: d.genre || (i % 2 === 0 ? 'memo' : 'briefing'),
       text: d.text,
       protectedLiterals: unique([
@@ -2325,14 +1948,14 @@ export async function buildSampleVerifiedSalonPacket() {
 }
 
 /**
- * Operationalizes selected non-control specimens into a live, synthesizable
- * 24-Coordinate Voice & Structure Biometric (centroid mu_phi, per-coordinate spread sigma_phi,
- * invariant structural anchors, Stratum-3 causal skeleton, and variable-invariant formulas).
+ * Honest Structural Cadence Profile across active non-control specimens.
+ * When N === 1, spread (stdVector) and stabilityVector are null with uncertainty_status = 'UNDECLARED'
+ * rather than reporting fabricated 0 variance or synthetic confidence.
  */
-export function compileCorpusBiometric({
+export function compileStructuralCadenceProfile({
   docs = [],
   controlDocs = [],
-  label = 'Active Corpus Biometric',
+  label = 'Active Corpus Structural Cadence Profile',
 } = {}) {
   const active = (docs || []).filter((d) => !d.control && String(d.text || '').trim().length > 0)
   const ctrlTexts = (controlDocs || []).map((c) => String(c.text || '')).filter(Boolean)
@@ -2341,68 +1964,77 @@ export function compileCorpusBiometric({
 
   if (!active.length) {
     return {
-      schema: 'td613.recon-salon.voice-biometric/v1',
+      schema: 'td613.recon-salon.structural-cadence/v1',
       label,
       specimenCount: 0,
       specimenTitles: [],
-      biometricStrength: 'EMPTY',
+      profileStrength: 'EMPTY',
+      uncertainty_status: 'UNDECLARED',
       dimension: dim,
       meanVector: Array(dim).fill(0),
-      stdVector: Array(dim).fill(0),
-      stabilityVector: Array(dim).fill(0),
+      stdVector: null,
+      stabilityVector: null,
       coordinates: [],
       invariantAnchors: [],
       volatileSurface: [],
       causalSkeleton: [],
       formulaSkeletons: [],
-      rareAnchors: [],
-      claimCeiling: 'Biometric profile ranks structural consistency across texts; it never constitutes standalone legal or identity proof.',
+      claimCeiling: 'Structural cadence profile compares declared measurements across specimens; it never constitutes identity proof.',
     }
   }
 
   const vectors = active.map((d) => extractPhilologicalFeatureVector(d.text).vector)
+  const hasMultiSample = active.length >= 2
   const meanVector = []
-  const stdVector = []
-  const stabilityVector = []
+  const stdVector = hasMultiSample ? [] : null
+  const stabilityVector = hasMultiSample ? [] : null
   const coordinates = []
 
   for (let i = 0; i < dim; i += 1) {
     const vals = vectors.map((v) => Number(v[i] || 0))
     const mean = vals.reduce((a, b) => a + b, 0) / vals.length
-    const variance = vals.length > 1
-      ? vals.reduce((a, b) => a + (b - mean) ** 2, 0) / vals.length
-      : 0
-    const std = Math.sqrt(variance)
-    const stability = Math.max(0, Math.min(1, 1 - 2.5 * std))
     const coord = PHILOLOGICAL_COORDINATES[i]
     meanVector.push(Number(mean.toFixed(4)))
-    stdVector.push(Number(std.toFixed(4)))
-    stabilityVector.push(Number(stability.toFixed(4)))
-    coordinates.push({
-      index: i,
-      id: coord.id,
-      family: coord.family,
-      label: coord.label || coord.id.replace(/_/g, ' '),
-      mean: Number(mean.toFixed(4)),
-      std: Number(std.toFixed(4)),
-      stability: Number(stability.toFixed(4)),
-      invariantScore: Number((mean * (0.45 + 0.55 * stability)).toFixed(4)),
-    })
+    if (hasMultiSample) {
+      const variance = vals.reduce((a, b) => a + (b - mean) ** 2, 0) / (vals.length - 1)
+      const std = Math.sqrt(variance)
+      const stability = Math.max(0, Math.min(1, 1 - 2.5 * std))
+      stdVector.push(Number(std.toFixed(4)))
+      stabilityVector.push(Number(stability.toFixed(4)))
+      coordinates.push({
+        index: i,
+        id: coord.id,
+        family: coord.family,
+        label: coord.label || coord.id.replace(/_/g, ' '),
+        mean: Number(mean.toFixed(4)),
+        std: Number(std.toFixed(4)),
+        stability: Number(stability.toFixed(4)),
+      })
+    } else {
+      coordinates.push({
+        index: i,
+        id: coord.id,
+        family: coord.family,
+        label: coord.label || coord.id.replace(/_/g, ' '),
+        mean: Number(mean.toFixed(4)),
+        std: null,
+        stability: null,
+      })
+    }
   }
 
-  const invariantAnchors = [...coordinates]
-    .sort((a, b) => b.invariantScore - a.invariantScore)
-    .slice(0, 6)
-  const volatileSurface = [...coordinates]
-    .sort((a, b) => b.std - a.std || b.mean - a.mean)
-    .slice(0, 5)
+  const invariantAnchors = hasMultiSample
+    ? [...coordinates].sort((a, b) => (b.stability - a.stability) || (b.mean - a.mean)).slice(0, 6)
+    : [...coordinates].sort((a, b) => b.mean - a.mean).slice(0, 6)
+  const volatileSurface = hasMultiSample
+    ? [...coordinates].sort((a, b) => b.std - a.std || b.mean - a.mean).slice(0, 5)
+    : []
 
   const causalEdges = []
   const formulaSet = new Set()
-  const anchorSet = new Set()
   for (let idx = 0; idx < active.length; idx += 1) {
     const text = String(active[idx].text || '')
-    const rep = extractRawPhilologicalRepresentation(text, { witnessId: `BIO_${idx}` })
+    const rep = extractRawPhilologicalRepresentation(text, { witnessId: `CADENCE_${idx}` })
     for (const r of (rep.relations || [])) {
       const edgeStr = `${r.subject} -[${r.polarity === 'negated' ? 'NOT ' : ''}${r.predicate}]-> ${r.object}`
       if (!causalEdges.includes(edgeStr)) causalEdges.push(edgeStr)
@@ -2418,20 +2050,19 @@ export function compileCorpusBiometric({
       if (ctrlSigs.has(sig)) continue
       if (sig.startsWith('formula ')) formulaSet.add(sig.slice(8))
     }
-    const wq = buildWwwHumanSearchQueries(text, 'direct_human', { controlTexts: ctrlTexts })
-    for (const a of (wq.rareAnchors || [])) anchorSet.add(a)
   }
 
   return {
-    schema: 'td613.recon-salon.voice-biometric/v1',
+    schema: 'td613.recon-salon.structural-cadence/v1',
     label,
     specimenCount: active.length,
     specimenTitles: active.map((d) => d.title || 'Specimen'),
-    biometricStrength: active.length >= 3
-      ? 'MULTI_SPECIMEN_BIOMETRIC'
+    profileStrength: active.length >= 3
+      ? 'MULTI_SPECIMEN_CADENCE'
       : active.length === 2
-        ? 'DUAL_SPECIMEN_BIOMETRIC'
-        : 'SINGLE_SPECIMEN_BASELINE',
+        ? 'DUAL_SPECIMEN_CADENCE'
+        : 'SINGLE_SPECIMEN_UNDECLARED_SPREAD',
+    uncertainty_status: hasMultiSample ? 'EMPIRICAL_SAMPLE_SPREAD_ONLY' : 'UNDECLARED',
     dimension: dim,
     meanVector,
     stdVector,
@@ -2441,160 +2072,8 @@ export function compileCorpusBiometric({
     volatileSurface,
     causalSkeleton: causalEdges.slice(0, 12),
     formulaSkeletons: [...formulaSet].slice(0, 8),
-    rareAnchors: [...anchorSet].slice(0, 12),
-    claimCeiling: 'Biometric profile operationalizes structural & relational invariants across specimens; human adjudication remains sovereign and structural similarity never substitutes for external custody.',
+    claimCeiling: 'Structural cadence profile compares declared 24D philological coordinates and Stratum-3 edges; N=1 leaves sample spread UNDECLARED and similarity never proves identity.',
   }
 }
 
-export const CARTRIDGE_POSTURES = Object.freeze({
-  recon_recovery: {
-    id: 'recon_recovery',
-    label: 'Reconnaissance · Input & Attribution Recovery',
-    shortLabel: 'Hunt & Recover',
-    summary: 'Equips a private LLM to reconstruct probable human inputs behind AI-rewritten text and hunt corroborating open-web posts using your 24D biometric & causal invariants.',
-  },
-  counter_recon_shield: {
-    id: 'counter_recon_shield',
-    label: 'Counter-Recon · Anti-Reconstructive Shield',
-    shortLabel: 'Mask & Shield',
-    summary: 'Operationalizes your biometric in reverse—telling a private LLM which exact 24D features, formulas, and causal edges expose authorship so it can help reshape an outgoing draft safely.',
-  },
-  research_synthesis: {
-    id: 'research_synthesis',
-    label: 'Research Transfer · Portable Archival & Synthesis',
-    shortLabel: 'Archive & Synthesize',
-    summary: 'Packages the 24D biometric, open-candidate Ψ(X) findings, pinch/echo guards, and rupture timing into a clean portable research interface for local private-LLM analysis.',
-  },
-})
-
-/**
- * Synthesizes a transferable Private-LLM Biometric Interface (System Prompt + Structured JSON Cartridge)
- * suitable for local Ollama / LM Studio / vLLM or private BYOK frontier models.
- */
-export function synthesizePrivateLlmCartridge({
-  biometric = null,
-  reconProfile = null,
-  posture = 'recon_recovery',
-  targetLlmId = 'openai_gpt6',
-  targetModelExact = '',
-  recipientEngine = 'Local Private LLM (Ollama / LM Studio / vLLM / BYOK)',
-  activeTargetText = '',
-} = {}) {
-  const bio = biometric || compileCorpusBiometric()
-  const post = CARTRIDGE_POSTURES[posture] || CARTRIDGE_POSTURES.recon_recovery
-  const tProfile = TARGET_LLM_PROFILES[targetLlmId] || TARGET_LLM_PROFILES.unknown_mixed
-  const targetLabel = targetModelExact ? `${tProfile.label} [${targetModelExact}]` : tProfile.label
-
-  const topInv = (bio.invariantAnchors || []).map((c) => `${c.id}=${c.mean} (stability ${c.stability})`).join(', ') || 'Load specimens to populate'
-  const topVol = (bio.volatileSurface || []).map((c) => `${c.id} (sd=${c.std})`).join(', ') || 'Single specimen (spread pending)'
-  const causalLines = (bio.causalSkeleton || []).slice(0, 6).join(' | ') || 'None extracted yet'
-  const formulaLines = (bio.formulaSkeletons || []).join(', ') || 'None extracted'
-  const anchorLines = (bio.rareAnchors || []).slice(0, 8).join(', ') || 'None extracted'
-  const psiFindings = (reconProfile?.psiCoords || [])
-    .filter((c) => c.epistemic_status === 'INFERENTIALLY_RECOVERED' || c.epistemic_status === 'SET_VALUED_AMBIGUOUS')
-    .slice(0, 6)
-    .map((c) => `${c.property_key} [${c.epistemic_status}]`)
-    .join(' · ') || 'None yet'
-  const pinchState = reconProfile?.pinchAudit
-    ? (reconProfile.pinchAudit.pinchCollapse ? `PINCH COLLAPSE (|F_joint|=${reconProfile.pinchAudit.jointSize})` : `k-SAFE (|F_joint|=${reconProfile.pinchAudit.jointSize})`)
-    : 'Not evaluated'
-  const ruptureState = reconProfile?.ruptureBeaconStrip
-    ? `Rupture=${reconProfile.ruptureBeaconStrip.rupturePresent ? 'PRESENT' : 'ABSENT'}, Δ_Morpheus=${reconProfile.ruptureBeaconStrip.deltaMorpheus}, Harbor=${reconProfile.ruptureBeaconStrip.harborFunction}`
-    : 'Not evaluated'
-
-  let directiveBlock = ''
-  if (post.id === 'counter_recon_shield') {
-    directiveBlock = [
-      'OPERATIONAL MISSION — ANTI-RECONSTRUCTIVE SHIELD (DEFENSIVE):',
-      '1. Use the 24D Voice Biometric below as an EXPOSURE MAP of what makes the author identifiable.',
-      '2. When rewriting an outgoing draft, deliberately shift the top Invariant Structural Anchors and break variable-renamed formula skeletons without distorting factual truth or flipping causal polarity unless instructed.',
-      '3. Preserve all declared Anti-Equivalences (OPERAHOUSE ≠ OPERA, DELAY ≠ RUPTURE) and do not invent generic AI summary boilerplate ("Here is a clear summary", "In summary") that raises Suture Tension (χ − J_rel).',
-      '4. Flag any phrasing that triggers Cross-Surface Pinch Collapse or leaks rare domain anchors.',
-    ].join('\n')
-  } else if (post.id === 'research_synthesis') {
-    directiveBlock = [
-      'OPERATIONAL MISSION — CROSS-DISCIPLINARY RESEARCH & ARCHIVAL SYNTHESIS:',
-      '1. Treat this 24D Voice Biometric and Open-Candidate Ψ(X) state as an inspectable corpus index—never as proof of identity.',
-      '2. Distinguish directly observed surface facts (0 inferential credit), inferred relations, set-valued ambiguities, and unresolved unknowns.',
-      '3. Preserve source provenance, echo-loop effective roots (n_eff / N), and disagreement across record/testimony/behavior without forcing false closure.',
-    ].join('\n')
-  } else {
-    directiveBlock = [
-      'OPERATIONAL MISSION — RECONNAISSANCE & HUMAN INPUT RECOVERY:',
-      `1. Target mediation prior: ${targetLabel} (${tProfile.signatureNote}).`,
-      '2. Use the 24D Voice Biometric and Stratum-3 causal skeleton below to separate genuine human cognitive structure from AI mediation polish.',
-      '3. Reconstruct probable unmediated human inputs, propose targeted open-web search queries excluding AI summary clichés, and mark every uncertain slot [UNRESOLVED].',
-      '4. DEF-08 Quarantine: Outputs remain unverified hypotheses for deterministic re-sighting in Recon Salon; never fabricate identity proof.',
-    ].join('\n')
-  }
-
-  const systemPrompt = [
-    `[TD613 RECON SALON · PORTABLE PRIVATE-LLM BIOMETRIC INTERFACE]`,
-    `Posture: ${post.label}`,
-    `Intended Private Engine: ${recipientEngine}`,
-    `Biometric Corpus: ${bio.specimenCount} specimen(s) [${bio.biometricStrength}]`,
-    ``,
-    directiveBlock,
-    ``,
-    `COMPILED 24-COORDINATE VOICE & STRUCTURE BIOMETRIC (φ ∈ ℝ²⁴):`,
-    `- Top Author-Invariant Coordinates: ${topInv}`,
-    `- High-Variance Surface Coordinates: ${topVol}`,
-    `- Stratum-3 Causal Skeleton: ${causalLines}`,
-    `- Variable-Invariant Formula Skeletons: ${formulaLines}`,
-    `- Non-Boilerplate Domain Anchors: ${anchorLines}`,
-    `- Open-Candidate Ψ(X) Findings (0 echo credit): ${psiFindings}`,
-    `- Privacy Pinch / Timing Status: ${pinchState} · ${ruptureState}`,
-    activeTargetText ? `\nACTIVE OBSERVED TARGET TEXT:\n"""\n${String(activeTargetText).trim()}\n"""` : '',
-    ``,
-    `EPISTEMIC BOUNDARY: ${bio.claimCeiling}`,
-  ].filter(Boolean).join('\n')
-
-  const cartridge = {
-    schema: 'td613.recon-salon.private-llm-biometric-cartridge/v1',
-    synthesized_at_utc: new Date().toISOString(),
-    posture: post.id,
-    posture_label: post.label,
-    recipient_engine: recipientEngine,
-    target_mediation_prior: {
-      id: tProfile.id,
-      label: targetLabel,
-      expectedSheenPrior: tProfile.expectedSheenPrior,
-      causalPreservationRate: tProfile.causalPreservationRate,
-      formulaRenameRate: tProfile.formulaRenameRate,
-    },
-    biometric: {
-      label: bio.label,
-      specimen_count: bio.specimenCount,
-      specimen_titles: bio.specimenTitles,
-      strength: bio.biometricStrength,
-      mean_vector_24d: bio.meanVector,
-      std_vector_24d: bio.stdVector,
-      stability_vector_24d: bio.stabilityVector,
-      invariant_anchors: bio.invariantAnchors,
-      volatile_surface: bio.volatileSurface,
-      causal_skeleton: bio.causalSkeleton,
-      formula_skeletons: bio.formulaSkeletons,
-      rare_anchors: bio.rareAnchors,
-    },
-    live_context: {
-      active_target_text: activeTargetText || null,
-      psi_receipt_sha256: reconProfile?.psiReceipt?.receipt_sha256 || null,
-      psi_counts: reconProfile?.psiCounts || null,
-      pinch_audit: reconProfile?.pinchAudit || null,
-      citogenesis_scc: reconProfile?.citogenesisAudit ? {
-        rawCount: reconProfile.citogenesisAudit.rawCount,
-        nEff: reconProfile.citogenesisAudit.nEff,
-        isAcyclicDag: reconProfile.citogenesisAudit.isAcyclicDag,
-      } : null,
-      rupture_beacon_strip: reconProfile?.ruptureBeaconStrip || null,
-      www_queries: reconProfile?.wwwQueries || [],
-    },
-    def08_quarantine: {
-      epistemic_standing: 'DEF-08_UNVERIFIED_MODEL_HYPOTHESIS_NOT_GROUND_TRUTH',
-      elevated_to_ground_truth: false,
-    },
-    system_prompt: systemPrompt,
-  }
-
-  return { posture: post, systemPrompt, cartridge }
-}
+export { TARGET_LLM_PROFILES, PROBE_LLM_MODES }

@@ -8,7 +8,7 @@
   "frozen_source_commit": "9d88e3c4d98d3f3df3d718bf9c3325c5ebc4e0b0",
   "research_pr": 1842,
   "apparatus_version": "3.0.0-wild-field",
-  "presentation_layer_version": "recon-salon-v3/v3.0.0",
+  "presentation_layer_version": "recon-salon-observatory/v3.2",
   "route": "/wild-field/recon-salon/",
   "participant_materials_note": "Committed V2.1 Participant SOP (SALON_PARTICIPANT_SOP_V2_1.md, salon-packet/v1) and V2.1 reference records surfaced from frozen commit 9d88e3c4; no separate v1.1-labeled document exists in 9d88e3c4.",
   "preserved_ceilings": {
@@ -20,10 +20,10 @@
     "release_conduit": "ISSUE_405_OPERATOR_AUTHORIZED"
   },
   "counts": {
-    "frozen_files": 16,
-    "v3_engine_files": 1,
-    "presentation_files": 1,
-    "total_tracked_files": 77
+    "frozen_files": 20,
+    "v3_engine_files": 30,
+    "presentation_files": 34,
+    "total_tracked_files": 84
   },
   "files": [
     {
@@ -190,9 +190,9 @@
       "repo_path": "app/wild-field/recon-salon/index.html",
       "served_path": "/wild-field/recon-salon/index.html",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 26838,
-      "sha256": "ec912857cc07b9d6a3dc7f41fa7ef4c7c680d23ec1179f4dc8342bf4524f684d",
-      "presentation_version": "recon-salon-v3/v3.0.0"
+      "bytes": 10434,
+      "sha256": "25332469a6e8f67e2b78e6b4f65bf546242c55f20dcaaca4be9d6a0f61032ff8",
+      "presentation_version": "recon-salon-observatory/v3.2"
     },
     {
       "repo_path": "app/wild-field/recon-salon/styles.css",
@@ -200,7 +200,7 @@
       "classification": "PRESENTATION_OVERLAY_ONLY",
       "bytes": 53421,
       "sha256": "7ce71211b3d7ee065bbd3a258506829d78dca49727d1f68c0eee0c00e9ad5215",
-      "presentation_version": "recon-salon-v3/v3.0.0"
+      "presentation_version": "recon-salon-observatory/v3.2"
     },
     {
       "repo_path": "app/wild-field/recon-salon/fonts.css",
@@ -216,7 +216,7 @@
       "classification": "PRESENTATION_OVERLAY_ONLY",
       "bytes": 68740,
       "sha256": "0b8eb74749aced3ac8d0b30ec87079b4b8330cdebd3926b0405d7220a32f1b24",
-      "presentation_version": "recon-salon-v3/v3.0.0"
+      "presentation_version": "recon-salon-observatory/v3.2"
     },
     {
       "repo_path": "app/wild-field/recon-salon/salon-webgl-field.js",
@@ -376,7 +376,7 @@
       "classification": "PRESENTATION_OVERLAY_ONLY",
       "bytes": 47598,
       "sha256": "5c2babd00e8bc852a218149d3309c8ad5690eb0f965c112dbc74ebfa74ed3f78",
-      "presentation_version": "recon-salon-v3/v3.0.0"
+      "presentation_version": "recon-salon-observatory/v3.2"
     },
     {
       "repo_path": "app/engine/recon-salon-v3/salon-round-engine.js",
@@ -392,7 +392,7 @@
       "classification": "PRESENTATION_OVERLAY_ONLY",
       "bytes": 66276,
       "sha256": "17bf92f0f696886ffcb07234dd67e79640dbadb9de25ccb14e17981313a11f25",
-      "presentation_version": "recon-salon-v3/v3.0.0"
+      "presentation_version": "recon-salon-observatory/v3.2"
     },
     {
       "repo_path": "app/wild-field/recon-salon/midnight-line.js",
@@ -400,7 +400,7 @@
       "classification": "PRESENTATION_OVERLAY_ONLY",
       "bytes": 15172,
       "sha256": "74fb20935b4071b164b04d8220ad83206465c6e566eda492329f622be1f2f0fa",
-      "presentation_version": "recon-salon-v3/v3.0.0"
+      "presentation_version": "recon-salon-observatory/v3.2"
     },
     {
       "repo_path": "app/wild-field/recon-salon/midnight-art.js",
@@ -408,7 +408,7 @@
       "classification": "PRESENTATION_OVERLAY_ONLY",
       "bytes": 6633,
       "sha256": "5d8d07323800a9cefe7ceed193ae28eb27bb00636b8ae2ddac9f71799ef7bb60",
-      "presentation_version": "recon-salon-v3/v3.0.0"
+      "presentation_version": "recon-salon-observatory/v3.2"
     },
     {
       "repo_path": "app/wild-field/recon-salon/midnight-line.css",
@@ -416,7 +416,7 @@
       "classification": "PRESENTATION_OVERLAY_ONLY",
       "bytes": 9762,
       "sha256": "344d73cdaaaaeb5783b695ce6a077098f9a271e0ba294f744ddced7f300495d3",
-      "presentation_version": "recon-salon-v3/v3.0.0"
+      "presentation_version": "recon-salon-observatory/v3.2"
     },
     {
       "repo_path": "app/engine/recon-salon-v3/bell-archive/archive.js",
@@ -464,7 +464,7 @@
       "classification": "PRESENTATION_OVERLAY_ONLY",
       "bytes": 3969,
       "sha256": "55208c7b9f1d44a0307da00b7946c9cb905ff2ed4a604366c4e23cb6fdc669a5",
-      "presentation_version": "recon-salon-v3/v3.0.0"
+      "presentation_version": "recon-salon-observatory/v3.2"
     },
     {
       "repo_path": "app/wild-field/recon-salon/bell-archive/field.css",
@@ -472,15 +472,15 @@
       "classification": "PRESENTATION_OVERLAY_ONLY",
       "bytes": 24053,
       "sha256": "f85cdeb9aa377e847ca6af25f3de1befa70f824df27e43ce975915657247b434",
-      "presentation_version": "recon-salon-v3/v3.0.0"
+      "presentation_version": "recon-salon-observatory/v3.2"
     },
     {
       "repo_path": "app/wild-field/recon-salon/bell-archive/index.html",
       "served_path": "/wild-field/recon-salon/bell-archive/index.html",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 3362,
-      "sha256": "93b240d99533ec434d95a6f10697187139439fcb2f27d07dcce454f6ea666525",
-      "presentation_version": "recon-salon-v3/v3.0.0"
+      "bytes": 717,
+      "sha256": "643a001ac89cc7f4b2e254e7be85c8d12a77813efdb682bd7ad523cbaa4f61a5",
+      "presentation_version": "recon-salon-observatory/v3.2"
     },
     {
       "repo_path": "app/wild-field/recon-salon/bell-archive/salon.js",
@@ -488,7 +488,7 @@
       "classification": "PRESENTATION_OVERLAY_ONLY",
       "bytes": 182333,
       "sha256": "541276eee62dd87770eb0e8ee699baea07cc282981a4686ef793a2d84e598c06",
-      "presentation_version": "recon-salon-v3/v3.0.0"
+      "presentation_version": "recon-salon-observatory/v3.2"
     },
     {
       "repo_path": "app/engine/recon-salon-v3/bell-archive/arena.js",
@@ -544,7 +544,7 @@
       "classification": "PRESENTATION_OVERLAY_ONLY",
       "bytes": 9708,
       "sha256": "04842f091127c07758235ca98d2c6eb25323ae890c7fecd875ddc6410462417d",
-      "presentation_version": "recon-salon-v3/v3.0.0"
+      "presentation_version": "recon-salon-observatory/v3.2"
     },
     {
       "repo_path": "app/engine/recon-salon-v3/bell-archive/contract.js",
@@ -592,7 +592,7 @@
       "classification": "PRESENTATION_OVERLAY_ONLY",
       "bytes": 5827,
       "sha256": "8df74a2dcd068853866846eab4ce0dedbe0e85753551b9272789975aba07c30b",
-      "presentation_version": "recon-salon-v3/v3.0.0"
+      "presentation_version": "recon-salon-observatory/v3.2"
     },
     {
       "repo_path": "app/wild-field/recon-salon/bell-archive/expedition.js",
@@ -600,7 +600,7 @@
       "classification": "PRESENTATION_OVERLAY_ONLY",
       "bytes": 30593,
       "sha256": "50d92d0c684c2cd60e1901b6555944497350bb1b325c17e55c76a1010c809013",
-      "presentation_version": "recon-salon-v3/v3.0.0"
+      "presentation_version": "recon-salon-observatory/v3.2"
     },
     {
       "repo_path": "app/wild-field/recon-salon/bell-archive/station.js",
@@ -608,31 +608,31 @@
       "classification": "PRESENTATION_OVERLAY_ONLY",
       "bytes": 18002,
       "sha256": "e312fd099ccdffc4cb23ed6e72d0890dcebb9845d8a01e6f6414e63ff5875740",
-      "presentation_version": "recon-salon-v3/v3.0.0"
+      "presentation_version": "recon-salon-observatory/v3.2"
     },
     {
       "repo_path": "app/engine/recon-salon-v3/bell-archive/bridge.js",
       "served_path": "/engine/recon-salon-v3/bell-archive/bridge.js",
       "classification": "RECON_SALON_V3_ENGINE",
-      "bytes": 114105,
-      "sha256": "bd3fd76ea3fbc8de4defd87252607cd1dbd759d0977ffd71bd20dbea591ddc13",
+      "bytes": 89553,
+      "sha256": "f5c6831e53d3199b3bf65659b4a1fc9e8151a728511bf3287a56dc0440f1dccb",
       "apparatus_version": "3.0.0-wild-field"
     },
     {
       "repo_path": "app/engine/recon-salon-v3/bell-archive/forensics.js",
       "served_path": "/engine/recon-salon-v3/bell-archive/forensics.js",
-      "classification": "V3_ENGINE_MODULE",
-      "source_commit": "working-tree-unmerged",
-      "bytes": 42834,
-      "sha256": "db509a087a4c69558afe280ec0db49af799207c90d75fd9c8a3c73006c9a05b3"
+      "classification": "RECON_SALON_V3_ENGINE",
+      "bytes": 27499,
+      "sha256": "bbb7709f65788418e30350499ec96ad8a8df4526f060185254a958023c76aaeb",
+      "apparatus_version": "3.0.0-wild-field"
     },
     {
       "repo_path": "app/wild-field/recon-salon/bell-archive/text-duel.js",
       "served_path": "/wild-field/recon-salon/bell-archive/text-duel.js",
-      "classification": "PRESENTATION_ONLY_UNMERGED_LAYER",
-      "source_commit": "working-tree-unmerged",
+      "classification": "PRESENTATION_OVERLAY_ONLY",
       "bytes": 19707,
-      "sha256": "3b5f87353a2103db8ec1fc1792f07c4efe0d3f9fb990105226ab4f110b37c17e"
+      "sha256": "3b5f87353a2103db8ec1fc1792f07c4efe0d3f9fb990105226ab4f110b37c17e",
+      "source_status": "COMMITTED_WORKSPACE"
     },
     {
       "repo_path": "app/wild-field/recon-salon/bell-archive/concepts.js",
@@ -641,6 +641,62 @@
       "presentation_version": "recon-salon-v3/v3.0.0",
       "bytes": 26075,
       "sha256": "3f2454a560554c6bc5bbb4a8f7e81331aa4664eb8b26b8b7ffa84c7ffeaf1dd8"
+    },
+    {
+      "repo_path": "app/engine/recon-salon-v3/observatory/aperture-dual-recon.js",
+      "served_path": "/engine/recon-salon-v3/observatory/aperture-dual-recon.js",
+      "classification": "RECON_SALON_V3_ENGINE",
+      "bytes": 20900,
+      "sha256": "0b8b33d0559e45dda1e6f8571013f0bbe0bc87acfc8b8873ee1f7a1d3917c041",
+      "apparatus_version": "3.0.0-wild-field"
+    },
+    {
+      "repo_path": "app/engine/recon-salon-v3/observatory/carbon-upgrades.js",
+      "served_path": "/engine/recon-salon-v3/observatory/carbon-upgrades.js",
+      "classification": "RECON_SALON_V3_ENGINE",
+      "bytes": 20310,
+      "sha256": "05869a32d5d414cd7850fd1dddc4a132290c706c28623b9be3dcd2f17ba60431",
+      "apparatus_version": "3.0.0-wild-field"
+    },
+    {
+      "repo_path": "app/engine/recon-salon-v3/observatory/symbiotic-packets.js",
+      "served_path": "/engine/recon-salon-v3/observatory/symbiotic-packets.js",
+      "classification": "RECON_SALON_V3_ENGINE",
+      "bytes": 15226,
+      "sha256": "b3e624b6f78e6da7d920be55f4ce1be51500eb9e0a295f597d55efce0bf55d95",
+      "apparatus_version": "3.0.0-wild-field"
+    },
+    {
+      "repo_path": "app/wild-field/recon-salon/observatory-field.js",
+      "served_path": "/wild-field/recon-salon/observatory-field.js",
+      "classification": "PRESENTATION_OVERLAY_ONLY",
+      "bytes": 8989,
+      "sha256": "2b635771033c51dde881e3f33623ff02d49e574cd46a9a674f532b15b4af08f3",
+      "presentation_version": "recon-salon-observatory/v3.2"
+    },
+    {
+      "repo_path": "app/wild-field/recon-salon/observatory-concepts.js",
+      "served_path": "/wild-field/recon-salon/observatory-concepts.js",
+      "classification": "PRESENTATION_OVERLAY_ONLY",
+      "bytes": 9419,
+      "sha256": "0d29bc9cfd2e25ca953039e0b90df1fff99e5e33aad6cf0557f3141c43ff0e5f",
+      "presentation_version": "recon-salon-observatory/v3.2"
+    },
+    {
+      "repo_path": "app/wild-field/recon-salon/observatory.css",
+      "served_path": "/wild-field/recon-salon/observatory.css",
+      "classification": "PRESENTATION_OVERLAY_ONLY",
+      "bytes": 14481,
+      "sha256": "1d403aceea46f8b678343dbb9ea4ce2f7acd284160a3b7b13d59e9e7aa005103",
+      "presentation_version": "recon-salon-observatory/v3.2"
+    },
+    {
+      "repo_path": "app/wild-field/recon-salon/observatory-app.js",
+      "served_path": "/wild-field/recon-salon/observatory-app.js",
+      "classification": "PRESENTATION_OVERLAY_ONLY",
+      "bytes": 107853,
+      "sha256": "04c80952bbed39bf74e07ae7f78491557a53ae7155f591bdfe583e9799abb608",
+      "presentation_version": "recon-salon-observatory/v3.2"
     }
   ],
   "presentation_transformation_note": "Passed through The Same Floor Twice computational rendering vocabulary (WebGL2 optical field, articulated Latifa 3D choreography driven live by runLatifaInquiryReserveSuite and Ψ(X), offline OFL-1.1 fonts, 3 bespoke Recon Salon registers, and Rest freeze semantics) with zero mutation to frozen scientific apparatus 9d88e3c4."
