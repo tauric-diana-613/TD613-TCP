@@ -202,6 +202,9 @@ function initialState() {
     opsecModalOpen: false,
     opsecConfirmed: false,
     operatorSession: null,
+    operatorSessionResult: null,
+    operatorActionResult: null,
+    sessionEndpoint: '/api/recon-salon-session',
     executionBoundary: resolveClientExecutionBoundary({ operatorSession: null }),
     exitModalOpen: false,
     exitReceipt: null,
@@ -324,6 +327,7 @@ function refreshSignalBar() {
       <div class="signal-kpis">
         <span class="kpi-pill" data-testid="kpi-target">${isFormal ? 'φ-Target' : 'Target'}: <strong>${esc(target.title)}</strong></span>
         <span class="kpi-pill" data-testid="kpi-specimens">Specimens: <strong>${state.docs.length}</strong></span>
+        <span class="kpi-pill ${state.executionBoundary === 'OPERATOR_AUTHENTICATED' ? 'ok' : ''}" data-testid="kpi-boundary">Boundary: <strong>${esc(state.executionBoundary)}</strong>${state.operatorSession?.role ? ` (${esc(state.operatorSession.role)})` : ''}</span>
         <span class="kpi-pill ${apClass}" data-testid="kpi-aperture">Aperture: <strong>${esc(apBadge)}</strong></span>
         <span class="kpi-pill warn" data-testid="kpi-clocks">Clocks: <strong>${esc(clkBadge)}</strong></span>
         <span class="kpi-pill" data-testid="kpi-replay">Replay Stability: <strong>HELD_NOT_YET_WITNESSED</strong></span>
@@ -2235,8 +2239,26 @@ function renderBridgeRoom(container) {
       </div>
 
       <div class="card" style="margin-top:16px;">
-        <h3>Access Gate Readiness Hook, Execution Boundary, FADT Quotient & Sealed Case Export</h3>
-        <pre class="output-box">${esc(pretty({ activeExecutionBoundary: state.executionBoundary, operatorSession: state.operatorSession, operatorSessionGateHook: OPERATOR_SESSION_GATE_HOOK, fadtQuotientCheck: auditExportDisclosureQuotient() }))}</pre>
+        <h3>Hosted Operator Session Gate (/api/recon-salon-session), Execution Boundary &amp; Sealed Export</h3>
+        ${state.executionBoundary === 'OFFLINE_STANDALONE' ? `
+          <p class="muted" data-testid="op-offline-notice"><strong>OFFLINE_STANDALONE boundary active (<code>file://</code>):</strong> Remote login and hosted session endpoints are disabled. Local analysis and non-disclosing exports run entirely in memory without server custody claims.</p>
+        ` : `
+          <p class="muted">Hosted execution separates <code>PUBLIC_UNAUTHENTICATED</code> (read-only calibration, open reconstruction, local hygiene) from <code>OPERATOR_AUTHENTICATED</code> (same-origin <code>HttpOnly</code> cookie + single-use intent nonce rotation + durable revocation).</p>
+          <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:10px;">
+            <div style="flex:1;min-width:220px;">
+              <label class="field-label" for="op-access-secret">Operator Access Secret (cleared from RAM after POST; never saved to storage)</label>
+              <input type="password" id="op-access-secret" data-testid="op-access-secret" autocomplete="off" placeholder="Enter hosted TD613 Recon Salon operator credential">
+            </div>
+            <button type="button" class="btn-primary" id="btn-op-login" data-testid="btn-op-login">Sign In (/api/recon-salon-session)</button>
+            <button type="button" class="btn-secondary" id="btn-op-refresh" data-testid="btn-op-refresh">Check Session Status</button>
+          </div>
+          <div class="btn-row" style="margin-bottom:10px;">
+            <button type="button" class="btn-secondary" id="btn-op-test-vault" data-testid="btn-op-test-vault">Test Restricted Vault Boundary</button>
+            <button type="button" class="btn-secondary" id="btn-op-test-dispatch" data-testid="btn-op-test-dispatch">Test Restricted Dispatch Boundary</button>
+            ${state.operatorSession?.authenticated ? `<button type="button" class="btn-secondary" id="btn-op-close-session" data-testid="btn-op-close-session">Close Operator Session</button>` : ''}
+          </div>
+        `}
+        <pre class="output-box" data-testid="op-session-out">${esc(pretty({ activeExecutionBoundary: state.executionBoundary, operatorSession: state.operatorSession, lastSessionResponse: state.operatorSessionResult, lastRestrictedActionResult: state.operatorActionResult, preEgressRelayHook: OPERATOR_SESSION_GATE_HOOK, fadtQuotientCheck: auditExportDisclosureQuotient() }))}</pre>
         <pre class="output-box" id="sealed-export-preview" data-testid="sealed-export-out">${state.sealedExportJson ? esc(state.sealedExportJson) : 'Click "Export Sealed Observatory Case" above to run complete-serialization disclosure scanning and generate a case bundle.'}</pre>
       </div>
     `;
@@ -2322,6 +2344,47 @@ function renderBridgeRoom(container) {
       state.opsecModalOpen = true;
       renderOpsecModal();
     };
+    $('#btn-op-login', stage)?.addEventListener('click', async () => {
+      const input = $('#op-access-secret', stage);
+      const accessSecret = input ? input.value : '';
+      if (input) input.value = '';
+      state.operatorActionResult = null;
+      const res = await callOperatorSessionEndpoint('session.create', { access_secret: accessSecret }, { executionBoundary: 'PUBLIC_UNAUTHENTICATED' });
+      if (!res.stale) {
+        state.operatorSessionResult = res;
+        renderMain();
+      }
+    });
+    $('#btn-op-refresh', stage)?.addEventListener('click', async () => {
+      const res = await callOperatorSessionEndpoint('session.status', {});
+      if (!res.stale) {
+        state.operatorSessionResult = res;
+        renderMain();
+      }
+    });
+    $('#btn-op-test-vault', stage)?.addEventListener('click', async () => {
+      const caseDigest = await sha256NfcLfHex(active.text || active.title || 'recon-salon');
+      const res = await callOperatorSessionEndpoint('operator.vault-export', { case_digest: caseDigest });
+      if (!res.stale) {
+        state.operatorActionResult = res;
+        renderMain();
+      }
+    });
+    $('#btn-op-test-dispatch', stage)?.addEventListener('click', async () => {
+      const res = await callOperatorSessionEndpoint('operator.dispatch-authorize', { endpoint_url: state.opsecEndpoint || 'https://127.0.0.1:11434' });
+      if (!res.stale) {
+        state.operatorActionResult = res;
+        renderMain();
+      }
+    });
+    $('#btn-op-close-session', stage)?.addEventListener('click', async () => {
+      const res = await callOperatorSessionEndpoint('session.close', { reason: 'OPERATOR_LOCK' });
+      if (!res.stale) {
+        state.operatorSessionResult = res;
+        state.operatorActionResult = null;
+        renderMain();
+      }
+    });
   } else if (state.bridgeSub === 'v21') {
     stage.innerHTML = `<p class="muted" style="margin-bottom:8px;">Below sits the unmodified frozen V2.1 7-chamber scientific laboratory committed at <code>9d88e3c4</code>.</p>`;
     if (archivedV21) {
@@ -2560,12 +2623,25 @@ function renderExitModal() {
     state.exitReceipt = null;
     renderMain();
   };
-  $('#btn-exit-case-reset', modal).onclick = () => {
+  $('#btn-exit-case-reset', modal).onclick = async () => {
+    const prevSession = state.operatorSession;
+    const endpoint = prevSession?.endpoint || state.sessionEndpoint || '/api/recon-salon-session';
+    const isOffline = typeof window !== 'undefined' && window.location?.protocol === 'file:';
     const genReport = custodyLifecycle.advanceGeneration('CASE_RESET');
-    const sessionInvalidation = invalidateOperatorSessionOnExit({
-      activeSession: state.operatorSession,
-      sessionEndpoint: state.operatorSession?.endpoint || null,
-    });
+    const resetGen = custodyLifecycle.getGeneration();
+    const pendingInvalidation = {
+      schema: 'td613.recon-salon.operator-session-invalidation/v1',
+      hadActiveSession: Boolean(prevSession && prevSession.authenticated),
+      localCleanupComplete: true,
+      localSessionCleared: true,
+      remoteRevocationAttempted: Boolean(prevSession && prevSession.authenticated && !isOffline),
+      remoteRevocationDispatched: false,
+      remoteRevocationAcknowledged: false,
+      remoteRevocationUnresolved: Boolean(prevSession && prevSession.authenticated && !isOffline),
+      remoteStatus: isOffline ? 'NOT_APPLICABLE_OFFLINE' : (prevSession?.authenticated ? 'PENDING_REMOTE_REVOCATION' : 'NOT_APPLICABLE_NO_SESSION'),
+      serverSessionRevoked: false,
+      nextBoundary: isOffline ? 'OFFLINE_STANDALONE' : 'PUBLIC_UNAUTHENTICATED',
+    };
     const keepExitOpen = true;
     const prevStorageUntouched = true;
     state = {
@@ -2579,10 +2655,22 @@ function renderExitModal() {
         sevenChamberDomScrubbed: false,
         caseResetToPracticeBaseline: true,
         lifecycleTransition: genReport,
-        operatorSessionInvalidation: sessionInvalidation,
+        operatorSessionInvalidation: pendingInvalidation,
       },
     };
     renderMain();
+    if (prevSession?.authenticated && !isOffline) {
+      const invReport = await invalidateOperatorSessionOnExit({
+        activeSession: prevSession,
+        sessionEndpoint: endpoint,
+        checkRemoteOnHosted: true,
+      });
+      if (custodyLifecycle.isCurrent(resetGen) && state.exitReceipt) {
+        state.exitReceipt.operatorSessionInvalidation = invReport;
+        state.operatorSessionResult = invReport;
+        renderMain();
+      }
+    }
   };
   $('#btn-exit-scoped-storage', modal).onclick = () => {
     const storageReport = clearScopedObservatoryStorage();
@@ -2596,12 +2684,14 @@ function renderExitModal() {
   $('#btn-exit-verified', modal).onclick = executeVerifiedExit;
 }
 
-function executeVerifiedExit() {
-  const sessionInvalidation = invalidateOperatorSessionOnExit({
-    activeSession: state.operatorSession,
-    sessionEndpoint: state.operatorSession?.endpoint || null,
-  });
+async function executeVerifiedExit() {
+  const prevSession = state.operatorSession;
+  const endpoint = prevSession?.endpoint || state.sessionEndpoint || '/api/recon-salon-session';
+  const isOffline = typeof window !== 'undefined' && window.location?.protocol === 'file:';
+  const hadActive = Boolean(prevSession && prevSession.authenticated);
+
   const lifecycleTransition = custodyLifecycle.advanceGeneration('VERIFIED_EXIT');
+  const exitGen = custodyLifecycle.getGeneration();
   const storageReport = clearScopedObservatoryStorage();
   const v21Scrub = scrubV21ChamberDom();
   const transientScrub = scrubTransientObservatoryInputs();
@@ -2609,6 +2699,19 @@ function executeVerifiedExit() {
   next.operatorSession = null;
   next.executionBoundary = resolveClientExecutionBoundary({ operatorSession: null });
   const residualAudit = auditResidualCustody({ observatoryState: next, lifecycle: custodyLifecycle });
+  const initialInvalidation = {
+    schema: 'td613.recon-salon.operator-session-invalidation/v1',
+    hadActiveSession: hadActive,
+    localCleanupComplete: true,
+    localSessionCleared: true,
+    remoteRevocationAttempted: Boolean(hadActive && !isOffline),
+    remoteRevocationDispatched: false,
+    remoteRevocationAcknowledged: false,
+    remoteRevocationUnresolved: Boolean(hadActive && !isOffline),
+    remoteStatus: isOffline ? 'NOT_APPLICABLE_OFFLINE' : (hadActive ? 'PENDING_REMOTE_REVOCATION' : 'NOT_APPLICABLE_NO_SESSION'),
+    serverSessionRevoked: false,
+    nextBoundary: next.executionBoundary,
+  };
   state = {
     ...next,
     visualRestOnly: true,
@@ -2618,7 +2721,7 @@ function executeVerifiedExit() {
       action: 'VERIFIED_EXIT',
       executedAtUtc: new Date().toISOString(),
       lifecycleTransition,
-      operatorSessionInvalidation: sessionInvalidation,
+      operatorSessionInvalidation: initialInvalidation,
       storageReport,
       v21Scrub,
       transientScrub,
@@ -2626,6 +2729,19 @@ function executeVerifiedExit() {
     },
   };
   renderMain();
+
+  if (hadActive && !isOffline) {
+    const resolvedInvalidation = await invalidateOperatorSessionOnExit({
+      activeSession: prevSession,
+      sessionEndpoint: endpoint,
+      checkRemoteOnHosted: true,
+    });
+    if (custodyLifecycle.isCurrent(exitGen) && state.exitReceipt) {
+      state.exitReceipt.operatorSessionInvalidation = resolvedInvalidation;
+      state.operatorSessionResult = resolvedInvalidation;
+      renderMain();
+    }
+  }
 }
 
 function renderMain() {
@@ -2722,6 +2838,73 @@ function bindGlobalChrome() {
   });
 }
 
+async function callOperatorSessionEndpoint(operation, payload = {}, { executionBoundary = state.executionBoundary } = {}) {
+  if (typeof window !== 'undefined' && window.location?.protocol === 'file:') {
+    return {
+      ok: false,
+      httpStatus: null,
+      offlineStandalone: true,
+      stale: false,
+      error: { code: 'offline-boundary-local-only', message: 'Offline standalone execution executes locally without server session endpoints.' },
+    };
+  }
+  const gen = custodyLifecycle.getGeneration();
+  const reqId = `obs-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`;
+  try {
+    const resp = await fetch(state.sessionEndpoint || '/api/recon-salon-session', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        schema: 'td613.recon-salon.session-request/v1',
+        request_id: reqId,
+        operation,
+        execution_boundary: executionBoundary === 'OFFLINE_STANDALONE' ? 'PUBLIC_UNAUTHENTICATED' : executionBoundary,
+        intent: state.operatorSession?.intent_nonce ? { nonce: state.operatorSession.intent_nonce } : undefined,
+        payload,
+      }),
+    });
+    const json = await resp.json().catch(() => null);
+    if (!custodyLifecycle.isCurrent(gen)) {
+      custodyLifecycle.recordStaleDrop();
+      return { ok: false, stale: true, httpStatus: resp.status, body: json };
+    }
+    if (json?.session && typeof json.session === 'object') {
+      if (json.session.authenticated && json.execution_boundary === 'OPERATOR_AUTHENTICATED') {
+        state.operatorSession = {
+          ...json.session,
+          endpoint: state.sessionEndpoint || '/api/recon-salon-session',
+          boundary: 'OPERATOR_AUTHENTICATED',
+        };
+      } else if (json.execution_boundary === 'PUBLIC_UNAUTHENTICATED' || json.session.authenticated === false || resp.status === 401) {
+        state.operatorSession = null;
+      }
+      state.executionBoundary = resolveClientExecutionBoundary({ operatorSession: state.operatorSession });
+    } else if (resp.status === 401) {
+      state.operatorSession = null;
+      state.executionBoundary = resolveClientExecutionBoundary({ operatorSession: null });
+    }
+    return {
+      ok: Boolean(resp.ok && json?.ok),
+      httpStatus: resp.status,
+      body: json,
+      stale: false,
+    };
+  } catch (err) {
+    if (!custodyLifecycle.isCurrent(gen)) {
+      custodyLifecycle.recordStaleDrop();
+      return { ok: false, stale: true, httpStatus: null, body: null };
+    }
+    return {
+      ok: false,
+      httpStatus: null,
+      transportError: err?.message || 'Session endpoint unavailable',
+      body: null,
+      stale: false,
+    };
+  }
+}
+
 function bootObservatory() {
   fieldController = createObservatoryField($('#observatory-field-canvas'), () => ({
     room: state.room,
@@ -2736,6 +2919,15 @@ function bootObservatory() {
   initDrillCase();
   renderMain();
 
+  if (typeof window !== 'undefined' && window.location?.protocol !== 'file:' && typeof fetch === 'function') {
+    callOperatorSessionEndpoint('session.status', {}, { executionBoundary: 'PUBLIC_UNAUTHENTICATED' }).then((res) => {
+      if (!res?.stale && res?.body) {
+        state.operatorSessionResult = res;
+        renderMain();
+      }
+    });
+  }
+
   if (typeof window !== 'undefined') {
     window.__td613ObservatoryLifecycle = {
       getStats: () => custodyLifecycle.getStats(),
@@ -2746,11 +2938,6 @@ function bootObservatory() {
       hasSensitiveExportState: () => Boolean(
         state.sealedExportJson || state.missionPacketResult || state.custodyLockResult || state.opsecResult || state.activeMaterialBlobUrl || state.operatorSession,
       ),
-      setOperatorSessionStateForTest: (sessionObj) => {
-        state.operatorSession = sessionObj;
-        state.executionBoundary = resolveClientExecutionBoundary({ operatorSession: sessionObj });
-        return state.executionBoundary;
-      },
       getExecutionBoundary: () => state.executionBoundary,
       launchDeferredExport: (gateOrMs = 80, receiverClass = RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT) => {
         const gen = custodyLifecycle.getGeneration();

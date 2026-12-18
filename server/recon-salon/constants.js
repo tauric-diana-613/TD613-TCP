@@ -60,4 +60,6 @@ export const RECON_SALON_ENVIRONMENT = Object.freeze({
   TD613_RECON_SALON_ACCESS_SECRET: 'required for hosted operator session login, 24+ chars; strictly independent from TD613_GIVING_* secrets',
   TD613_RECON_SALON_SIGNING_SECRET: 'required for hosted operator session HMAC signing, 32+ chars; strictly independent from access/owner and Giving secrets',
   TD613_RECON_SALON_OWNER_SECRET: 'optional distinct owner revocation secret, 32+ chars; required for owner.revoke-all',
+  TD613_RECON_SALON_NEON_DATABASE_URL: 'required in hosted Vercel environments for durable atomic revocation and single-use nonce tracking; strictly independent from TD613_GIVING_NEON_DATABASE_URL',
+  TD613_RECON_SALON_REVOCATION_STORE_FILE: 'optional non-Vercel local file path for atomic cross-process revocation testing outside production',
 });

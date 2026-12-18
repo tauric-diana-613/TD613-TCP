@@ -3,12 +3,13 @@ import {
   BASE_SECURITY_HEADERS,
   EXECUTION_BOUNDARIES,
   MUTATION_OPERATIONS,
-  OPERATOR_OPERATIONS,
   RECON_SALON_MAX_REQUEST_BYTES,
-  RECON_SALON_RECEIPT_SCHEMA,
   RECON_SALON_REQUEST_SCHEMA,
+  RECON_SALON_SESSION_COOKIE,
   SESSION_ROLES,
 } from './constants.js';
+import { resolveProductionRevocationStore } from './durability.js';
+import { enforceServerSessionReceiptBoundary } from './receipts.js';
 import {
   ReconSalonSessionError,
   assertIndependentCredentials,
@@ -16,10 +17,8 @@ import {
   assertSameOrigin,
   clearReconSalonSessionCookie,
   containsProhibitedWalletCredential,
-  createInMemoryRevocationStore,
   createReconSalonSession,
   decodeAndVerifyReconSalonSession,
-  expectedOrigin,
   headerValue,
   publicSessionSummary,
   requireIntentNonce,
@@ -27,50 +26,88 @@ import {
   sha256Hex,
 } from './session-gate.js';
 
-const DEFAULT_REVOCATION_STORE = createInMemoryRevocationStore();
-
-function corsHeaders(req) {
-  const origin = expectedOrigin(req);
-  const supplied = headerValue(req, 'origin');
-  return origin && supplied === origin ? {
-    'Access-Control-Allow-Origin': origin,
-    'Access-Control-Allow-Credentials': 'true',
-    Vary: 'Origin',
-  } : {};
-}
-
-function sendJson(res, status, payload, extraHeaders = {}) {
-  for (const [k, v] of Object.entries({ ...BASE_SECURITY_HEADERS, ...extraHeaders })) {
+function applyBaseHeaders(res) {
+  for (const [k, v] of Object.entries(BASE_SECURITY_HEADERS)) {
     res.setHeader(k, v);
   }
-  res.statusCode = status;
-  res.end(JSON.stringify(payload));
 }
 
-async function readEnvelopeBody(req) {
-  if (req.body && typeof req.body === 'object' && !Buffer.isBuffer(req.body)) {
-    return req.body;
-  }
-  if (typeof req.body === 'string') {
-    if (Buffer.byteLength(req.body) > RECON_SALON_MAX_REQUEST_BYTES) {
-      throw new ReconSalonSessionError('request-too-large', 'Request exceeded maximum allowed byte budget.', 413);
-    }
-    return JSON.parse(req.body);
-  }
-  if (typeof req?.[Symbol.asyncIterator] === 'function') {
-    const chunks = [];
-    let total = 0;
-    for await (const chunk of req) {
-      const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
-      total += buf.byteLength;
-      if (total > RECON_SALON_MAX_REQUEST_BYTES) {
-        throw new ReconSalonSessionError('request-too-large', 'Request exceeded maximum allowed byte budget.', 413);
+function sendGuardedJson(res, {
+  statusCode = 200,
+  ok = true,
+  requestId = null,
+  operation = 'REJECTED_UNADMITTED_OPERATION',
+  executionBoundary = EXECUTION_BOUNDARIES.PUBLIC_UNAUTHENTICATED,
+  outcome = 'COMPLETED',
+  errorCode = null,
+  sessionSummary = null,
+  data = null,
+  env = process.env,
+  extraSensitiveTokens = [],
+}) {
+  applyBaseHeaders(res);
+  const guarded = enforceServerSessionReceiptBoundary({
+    statusCode,
+    ok,
+    requestId,
+    operation,
+    executionBoundary,
+    outcome,
+    errorCode,
+    sessionSummary,
+    data,
+    env,
+    extraSensitiveTokens,
+  });
+  res.statusCode = guarded.statusCode;
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.end(JSON.stringify(guarded.payload));
+  return guarded.payload;
+}
+
+async function readJsonBody(req) {
+  if (req?.body !== undefined) {
+    if (typeof req.body === 'string' || Buffer.isBuffer(req.body)) {
+      const buf = Buffer.isBuffer(req.body) ? req.body : Buffer.from(req.body, 'utf8');
+      if (buf.byteLength > RECON_SALON_MAX_REQUEST_BYTES) {
+        throw new ReconSalonSessionError('request-too-large', 'Request exceeded maximum allowed bytes.', 413);
       }
-      chunks.push(buf);
+      return JSON.parse(buf.toString('utf8') || '{}');
     }
-    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    if (typeof req.body === 'object' && req.body !== null) return req.body;
   }
-  throw new ReconSalonSessionError('invalid-json', 'Expected a JSON request envelope.', 400);
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk), 'utf8');
+    size += buf.byteLength;
+    if (size > RECON_SALON_MAX_REQUEST_BYTES) {
+      throw new ReconSalonSessionError('request-too-large', 'Request exceeded maximum allowed bytes.', 413);
+    }
+    chunks.push(buf);
+  }
+  const raw = Buffer.concat(chunks).toString('utf8').trim();
+  if (!raw) throw new ReconSalonSessionError('invalid-json', 'Expected a JSON request envelope.', 400);
+  try {
+    return JSON.parse(raw);
+  } catch {
+    throw new ReconSalonSessionError('invalid-json', 'Request body is not valid JSON.', 400);
+  }
+}
+
+function collectRequestSecretsForZeroEcho(body) {
+  const tokens = [];
+  const candidates = [
+    body?.payload?.access_secret,
+    body?.payload?.owner_secret,
+    body?.payload?.rawText,
+    body?.payload?.raw_text,
+    body?.payload?.rawPrompt,
+  ];
+  for (const c of candidates) {
+    if (typeof c === 'string' && c.trim().length >= 6) tokens.push(c.trim());
+  }
+  return tokens;
 }
 
 function validateEnvelope(body) {
@@ -78,225 +115,465 @@ function validateEnvelope(body) {
     throw new ReconSalonSessionError('invalid-envelope', 'Request body must be a JSON object.', 400);
   }
   if (body.schema !== RECON_SALON_REQUEST_SCHEMA) {
-    throw new ReconSalonSessionError('invalid-schema', 'Unsupported Recon Salon session request schema.', 400);
+    throw new ReconSalonSessionError('invalid-schema', `Unsupported Recon Salon session request schema: expected ${RECON_SALON_REQUEST_SCHEMA}.`, 400);
   }
-  if (!/^[A-Za-z0-9][A-Za-z0-9_.:-]{7,127}$/.test(String(body.request_id || ''))) {
-    throw new ReconSalonSessionError('invalid-request-id', 'request_id must be a bounded opaque identifier.', 400);
+  if (typeof body.request_id !== 'string' || !/^[A-Za-z0-9._:-]{1,64}$/.test(body.request_id)) {
+    throw new ReconSalonSessionError('invalid-request-id', 'request_id must be a bounded alphanumeric identifier.', 400);
   }
   if (!ALLOWED_OPERATIONS.has(body.operation)) {
-    throw new ReconSalonSessionError('operation-withheld', 'Requested Recon Salon operation is not admitted.', 400);
+    throw new ReconSalonSessionError('operation-withheld', 'Requested Recon Salon operation is withheld or unrecognized.', 400);
   }
   if (body.execution_boundary === EXECUTION_BOUNDARIES.OFFLINE_STANDALONE) {
     throw new ReconSalonSessionError(
       'offline-boundary-prohibited-on-server',
       'OFFLINE_STANDALONE execution executes locally without server session endpoints.',
       403,
-      EXECUTION_BOUNDARIES.OFFLINE_STANDALONE,
     );
   }
-  // Enforce external wallet prohibition across payload strings
-  const rawSerialized = JSON.stringify(body.payload || {});
-  if (containsProhibitedWalletCredential(rawSerialized)) {
+  const serialized = JSON.stringify(body);
+  if (containsProhibitedWalletCredential(serialized)) {
     throw new ReconSalonSessionError(
       'wallet-credential-prohibited',
       'External wallet credentials are strictly prohibited.',
       400,
     );
   }
+  return body;
 }
 
-function buildSessionReceipt(body, session, boundary, outcome = 'COMPLETED', extra = {}) {
-  return {
-    schema: RECON_SALON_RECEIPT_SCHEMA,
-    request_id: body?.request_id || null,
-    operation: body?.operation || null,
-    execution_boundary: boundary,
-    session_id_digest: session?.sid ? sha256Hex(session.sid) : null,
-    empirical_replication_count: 0,
-    release_authority: false,
-    classification_replay_stability: 'HELD_NOT_YET_WITNESSED',
-    reserved_successor_modality: 'The House of Many Addresses (RESERVED_NOT_AUTHORIZED_OR_IMPLEMENTED)',
-    outcome,
-    completed_at_utc: new Date().toISOString(),
-    ...extra,
-  };
+function credentialsReadySafe(env) {
+  try {
+    const cfg = assertIndependentCredentials(env);
+    return { ready: true, ownerReady: cfg.ownerReady, errorCode: null };
+  } catch (err) {
+    return {
+      ready: false,
+      ownerReady: false,
+      errorCode: err instanceof ReconSalonSessionError ? err.code : 'session-boundary-unavailable',
+    };
+  }
 }
 
-/**
- * Proposed Separately Reviewable Recon Salon Operator-Session Server Dispatcher.
- * Enforces independent TD613_RECON_SALON_* credentials, strict public/operator/offline boundaries,
- * HMAC-SHA256 origin-bound sessions, single-use intent nonces, and Verified Exit invalidation.
- */
+function requestHasSessionCookie(req) {
+  const raw = headerValue(req, 'cookie');
+  if (!raw) return false;
+  return raw.split(';').some((part) => part.trim().startsWith(`${RECON_SALON_SESSION_COOKIE}=`));
+}
+
 export async function reconSalonSessionHandler(
   req,
   res,
   {
     env = process.env,
-    revocationStore = DEFAULT_REVOCATION_STORE,
+    revocationStore = null,
+    fetchImpl = globalThis.fetch,
     nowMs = Date.now(),
+    now = null,
   } = {},
 ) {
-  const method = String(req?.method || 'POST').toUpperCase();
-  if (method !== 'POST') {
-    return sendJson(res, 405, {
+  const effectiveNowMs = typeof now === 'function' ? Number(now()) : Number(nowMs);
+  let rawReqId = null;
+  let rawOp = null;
+  let extraSensitiveTokens = [];
+
+  if (String(req?.method || '').toUpperCase() !== 'POST') {
+    return sendGuardedJson(res, {
+      statusCode: 405,
       ok: false,
-      error: { code: 'method-not-allowed', message: 'Use POST with td613.recon-salon.session-request/v1.' },
-      receipt: buildSessionReceipt(null, null, EXECUTION_BOUNDARIES.PUBLIC_UNAUTHENTICATED, 'WITHHELD'),
+      requestId: null,
+      operation: 'REJECTED_METHOD_NOT_ALLOWED',
+      executionBoundary: EXECUTION_BOUNDARIES.PUBLIC_UNAUTHENTICATED,
+      outcome: 'WITHHELD',
+      errorCode: 'method-not-allowed',
+      sessionSummary: publicSessionSummary(null),
+      env,
     });
   }
 
-  let body = null;
-  let session = null;
+  let body;
+  try {
+    body = await readJsonBody(req);
+    rawReqId = typeof body?.request_id === 'string' ? body.request_id : null;
+    rawOp = typeof body?.operation === 'string' ? body.operation : null;
+    extraSensitiveTokens = collectRequestSecretsForZeroEcho(body);
+    validateEnvelope(body);
+  } catch (err) {
+    const known = err instanceof ReconSalonSessionError;
+    return sendGuardedJson(res, {
+      statusCode: known ? err.status : 400,
+      ok: false,
+      requestId: rawReqId,
+      operation: rawOp || 'REJECTED_MALFORMED_ENVELOPE',
+      executionBoundary: EXECUTION_BOUNDARIES.PUBLIC_UNAUTHENTICATED,
+      outcome: 'WITHHELD',
+      errorCode: known ? err.code : 'invalid-json',
+      sessionSummary: publicSessionSummary(null),
+      env,
+      extraSensitiveTokens,
+    });
+  }
 
   try {
-    body = await readEnvelopeBody(req);
-    validateEnvelope(body);
-    assertSameOrigin(req);
-    const cors = corsHeaders(req);
-    const op = body.operation;
+    const store = resolveProductionRevocationStore({ env, fetchImpl, revocationStore });
+    const credStatus = credentialsReadySafe(env);
 
-    // Boundary 1: session.status safely inspects cookie state without requiring login
-    if (op === 'session.status') {
-      try {
-        session = decodeAndVerifyReconSalonSession(req, { env, revocationStore, nowMs });
-        return sendJson(res, 200, {
-          ok: true,
-          execution_boundary: EXECUTION_BOUNDARIES.OPERATOR_AUTHENTICATED,
-          session: publicSessionSummary(session, { revocationStore }),
-          receipt: buildSessionReceipt(body, session, EXECUTION_BOUNDARIES.OPERATOR_AUTHENTICATED, 'COMPLETED'),
-        }, cors);
-      } catch {
-        return sendJson(res, 200, {
-          ok: true,
-          execution_boundary: EXECUTION_BOUNDARIES.PUBLIC_UNAUTHENTICATED,
-          session: publicSessionSummary(null, { revocationStore }),
-          receipt: buildSessionReceipt(body, null, EXECUTION_BOUNDARIES.PUBLIC_UNAUTHENTICATED, 'COMPLETED'),
-        }, cors);
-      }
-    }
-
-    // Public unauthenticated operations: strictly read-only WWW/practice surfaces only
-    if (op === 'public.practice-summary' || op === 'public.verify-www') {
-      if (body.execution_boundary === EXECUTION_BOUNDARIES.OPERATOR_AUTHENTICATED) {
-        session = decodeAndVerifyReconSalonSession(req, { env, revocationStore, nowMs });
-      }
-      const boundary = session
-        ? EXECUTION_BOUNDARIES.OPERATOR_AUTHENTICATED
-        : EXECUTION_BOUNDARIES.PUBLIC_UNAUTHENTICATED;
-      return sendJson(res, 200, {
+    // Public boundaries (no session cookie required; never trust cookies without durable store)
+    if (body.operation === 'public.practice-summary' || body.operation === 'public.replay-gate') {
+      const origin = assertSameOrigin(req);
+      return sendGuardedJson(res, {
+        statusCode: 200,
         ok: true,
-        execution_boundary: boundary,
+        requestId: body.request_id,
+        operation: body.operation,
+        executionBoundary: EXECUTION_BOUNDARIES.PUBLIC_UNAUTHENTICATED,
+        outcome: 'COMPLETED',
+        sessionSummary: publicSessionSummary(null),
         data: {
-          mode: op,
-          rawPrivateExportAllowed: false,
+          boundary: EXECUTION_BOUNDARIES.PUBLIC_UNAUTHENTICATED,
+          origin,
           vaultAccessGranted: false,
+          operatorCredentialsConfigured: credStatus.ready,
+          durableRevocationConfigured: Boolean(store),
+          revocationMode: store?.mode || 'UNCONFIGURED_FAIL_CLOSED',
+          empirical_replication_count: 0,
+          classification_replay_stability: 'HELD_NOT_YET_WITNESSED',
         },
-        session: publicSessionSummary(session, { revocationStore }),
-        receipt: buildSessionReceipt(body, session, boundary, 'COMPLETED'),
-      }, cors);
+        env,
+        extraSensitiveTokens,
+      });
     }
 
-    // Login: session.create (mints new origin-bound operator session using independent secrets)
-    if (op === 'session.create') {
-      assertIndependentCredentials(env);
-      const origin = expectedOrigin(req);
-      const created = createReconSalonSession(body.payload?.access_secret, {
+    if (body.operation === 'session.status') {
+      const origin = assertSameOrigin(req);
+      const hasCookie = requestHasSessionCookie(req);
+      if (!hasCookie) {
+        return sendGuardedJson(res, {
+          statusCode: 200,
+          ok: true,
+          requestId: body.request_id,
+          operation: body.operation,
+          executionBoundary: EXECUTION_BOUNDARIES.PUBLIC_UNAUTHENTICATED,
+          outcome: 'COMPLETED',
+          sessionSummary: publicSessionSummary(null),
+          data: {
+            origin,
+            authenticated: false,
+            operatorCredentialsConfigured: credStatus.ready,
+            ownerRevocationConfigured: credStatus.ownerReady,
+            durableRevocationConfigured: Boolean(store),
+            revocationMode: store?.mode || 'UNCONFIGURED_FAIL_CLOSED',
+            revocationStoreReadiness: store && typeof store.readiness === 'function' ? store.readiness() : null,
+          },
+          env,
+          extraSensitiveTokens,
+        });
+      }
+
+      if (!store) {
+        throw new ReconSalonSessionError(
+          'durable-revocation-store-unavailable',
+          'Durable atomic revocation authority is required to inspect an operator session.',
+          503,
+        );
+      }
+      try {
+        const verified = await decodeAndVerifyReconSalonSession(req, {
+          env,
+          revocationStore: store,
+          nowMs: effectiveNowMs,
+        });
+        return sendGuardedJson(res, {
+          statusCode: 200,
+          ok: true,
+          requestId: body.request_id,
+          operation: body.operation,
+          executionBoundary: EXECUTION_BOUNDARIES.OPERATOR_AUTHENTICATED,
+          outcome: 'COMPLETED',
+          sessionSummary: publicSessionSummary(verified),
+          data: {
+            origin,
+            authenticated: true,
+            role: verified.role,
+            operatorCredentialsConfigured: credStatus.ready,
+            ownerRevocationConfigured: credStatus.ownerReady,
+            durableRevocationConfigured: true,
+            revocationMode: store.mode,
+            revocationStoreReadiness: typeof store.readiness === 'function' ? store.readiness() : null,
+          },
+          env,
+          extraSensitiveTokens,
+        });
+      } catch (err) {
+        if (err instanceof ReconSalonSessionError && err.status === 401) {
+          res.setHeader('Set-Cookie', clearReconSalonSessionCookie());
+          return sendGuardedJson(res, {
+            statusCode: 200,
+            ok: true,
+            requestId: body.request_id,
+            operation: body.operation,
+            executionBoundary: EXECUTION_BOUNDARIES.PUBLIC_UNAUTHENTICATED,
+            outcome: 'COMPLETED',
+            sessionSummary: publicSessionSummary(null, { revoked: err.code.includes('revoked') }),
+            data: {
+              origin,
+              authenticated: false,
+              downgradeReason: err.code,
+              operatorCredentialsConfigured: credStatus.ready,
+              ownerRevocationConfigured: credStatus.ownerReady,
+              durableRevocationConfigured: true,
+              revocationMode: store.mode,
+            },
+            env,
+            extraSensitiveTokens,
+          });
+        }
+        throw err;
+      }
+    }
+
+    if (body.operation === 'session.create') {
+      const origin = assertSameOrigin(req);
+      if (!store) {
+        throw new ReconSalonSessionError(
+          'durable-revocation-store-unavailable',
+          'Operator login failed closed: durable revocation store is not configured.',
+          503,
+        );
+      }
+      const created = createReconSalonSession({
+        accessSecret: body?.payload?.access_secret,
         audience: origin,
         env,
-        nowMs,
+        nowMs: effectiveNowMs,
       });
-      return sendJson(res, 200, {
+      const initialRevCheck = await store.isRevoked(created.claims.sid, created.claims.iat_ms);
+      if (initialRevCheck?.revoked) {
+        throw new ReconSalonSessionError('session-revoked', 'Session rejected by revocation boundary.', 401);
+      }
+      res.setHeader('Set-Cookie', created.cookie);
+      return sendGuardedJson(res, {
+        statusCode: 200,
         ok: true,
-        execution_boundary: EXECUTION_BOUNDARIES.OPERATOR_AUTHENTICATED,
-        session: publicSessionSummary(created.payload, { revocationStore }),
-        receipt: buildSessionReceipt(body, created.payload, EXECUTION_BOUNDARIES.OPERATOR_AUTHENTICATED, 'SESSION_ISSUED'),
-      }, { ...cors, 'Set-Cookie': created.cookie });
+        requestId: body.request_id,
+        operation: body.operation,
+        executionBoundary: EXECUTION_BOUNDARIES.OPERATOR_AUTHENTICATED,
+        outcome: 'SESSION_ISSUED',
+        sessionSummary: publicSessionSummary(created.claims),
+        data: {
+          authenticated: true,
+          role: created.claims.role,
+          durableRevocationMode: store.mode,
+          sessionExpiresAtUtc: new Date(created.claims.exp * 1000).toISOString(),
+        },
+        env,
+        extraSensitiveTokens,
+      });
     }
 
-    // Every remaining operator/owner operation REQUIRES valid unexpired non-revoked session
-    session = decodeAndVerifyReconSalonSession(req, { env, revocationStore, nowMs });
+    // All remaining operations require origin + durable revocation store + verified active session
+    assertSameOrigin(req);
+    if (!store) {
+      throw new ReconSalonSessionError(
+        'durable-revocation-store-unavailable',
+        'Operator request failed closed: durable revocation store is unavailable.',
+        503,
+      );
+    }
 
-    if (OPERATOR_OPERATIONS.has(op) && MUTATION_OPERATIONS.has(op)) {
+    const session = await decodeAndVerifyReconSalonSession(req, {
+      env,
+      revocationStore: store,
+      nowMs: effectiveNowMs,
+    });
+
+    if (body.operation === 'session.close' || body.operation === 'session.verified-exit') {
       requireIntentNonce(body, session);
+      const spent = await store.spendNonce(session.sid, session.nonce, effectiveNowMs);
+      if (!spent) {
+        throw new ReconSalonSessionError('replayed-intent-nonce', 'Operator intent nonce was already consumed.', 403);
+      }
+      const reason = body.operation === 'session.verified-exit' ? 'VERIFIED_EXIT' : 'SESSION_CLOSED';
+      await store.revokeSid(session.sid, reason, effectiveNowMs);
+      res.setHeader('Set-Cookie', clearReconSalonSessionCookie());
+      return sendGuardedJson(res, {
+        statusCode: 200,
+        ok: true,
+        requestId: body.request_id,
+        operation: body.operation,
+        executionBoundary: EXECUTION_BOUNDARIES.PUBLIC_UNAUTHENTICATED,
+        outcome: 'SESSION_INVALIDATED',
+        sessionSummary: publicSessionSummary(null, { revoked: true }),
+        data: {
+          sessionRevoked: true,
+          reason,
+          sidDigest: sha256Hex(session.sid).slice(0, 16),
+          durableRevocationMode: store.mode,
+        },
+        env,
+        extraSensitiveTokens,
+      });
     }
 
-    if (op === 'owner.revoke-all') {
+    if (body.operation === 'owner.revoke-all' || body.operation === 'owner.rotation-status') {
       if (session.role !== SESSION_ROLES.OWNER) {
         throw new ReconSalonSessionError(
           'owner-role-required',
           'Global operator session revocation requires OWNER role.',
           403,
-          EXECUTION_BOUNDARIES.OPERATOR_AUTHENTICATED,
         );
       }
-      assertOwnerSecret(body.payload?.owner_secret, env);
     }
 
-    if (OPERATOR_OPERATIONS.has(op) && MUTATION_OPERATIONS.has(op) && revocationStore) {
-      if (!revocationStore.spendNonce(session.sid, session.nonce)) {
-        throw new ReconSalonSessionError('replayed-intent-nonce', 'Operator intent nonce already spent.', 403, EXECUTION_BOUNDARIES.OPERATOR_AUTHENTICATED);
+    let activeSession = session;
+    if (MUTATION_OPERATIONS.has(body.operation)) {
+      requireIntentNonce(body, session);
+      const spent = await store.spendNonce(session.sid, session.nonce, effectiveNowMs);
+      if (!spent) {
+        throw new ReconSalonSessionError('replayed-intent-nonce', 'Operator intent nonce was already consumed.', 403);
+      }
+      if (body.operation !== 'owner.revoke-all') {
+        const rotated = await rotateSessionIntent(session, {
+          env,
+          nowMs: effectiveNowMs,
+          revocationStore: store,
+        });
+        activeSession = rotated.claims;
+        res.setHeader('Set-Cookie', rotated.cookie);
       }
     }
 
-    if (op === 'session.close' || op === 'session.verified-exit') {
-      const reason = op === 'session.verified-exit' ? 'VERIFIED_EXIT' : 'SESSION_CLOSED';
-      revocationStore.revokeSid(session.sid, reason, nowMs);
-      return sendJson(res, 200, {
+    if (body.operation === 'owner.revoke-all') {
+      assertOwnerSecret(body?.payload?.owner_secret, env);
+      const cutoff = await store.revokeAllBefore(effectiveNowMs);
+      res.setHeader('Set-Cookie', clearReconSalonSessionCookie());
+      return sendGuardedJson(res, {
+        statusCode: 200,
         ok: true,
-        execution_boundary: EXECUTION_BOUNDARIES.PUBLIC_UNAUTHENTICATED,
+        requestId: body.request_id,
+        operation: body.operation,
+        executionBoundary: EXECUTION_BOUNDARIES.PUBLIC_UNAUTHENTICATED,
+        outcome: 'ALL_SESSIONS_REVOKED',
+        sessionSummary: publicSessionSummary(null, { revoked: true }),
         data: {
-          sessionRevoked: true,
-          revocationReason: reason,
+          allSessionsRevokedBeforeMs: cutoff,
+          durableRevocationMode: store.mode,
         },
-        session: publicSessionSummary(null, { revocationStore }),
-        receipt: buildSessionReceipt(body, session, EXECUTION_BOUNDARIES.PUBLIC_UNAUTHENTICATED, 'SESSION_INVALIDATED', {
-          revoked_by: reason,
-        }),
-      }, { ...cors, 'Set-Cookie': clearReconSalonSessionCookie() });
+        env,
+        extraSensitiveTokens,
+      });
     }
 
-    if (op === 'owner.revoke-all') {
-      const revRes = revocationStore.revokeAllBefore(nowMs, 'OWNER_REVOKE_ALL');
-      revocationStore.revokeSid(session.sid, 'OWNER_REVOKE_ALL_ROTATE', nowMs);
-      return sendJson(res, 200, {
+    if (body.operation === 'owner.rotation-status') {
+      return sendGuardedJson(res, {
+        statusCode: 200,
         ok: true,
-        execution_boundary: EXECUTION_BOUNDARIES.PUBLIC_UNAUTHENTICATED,
+        requestId: body.request_id,
+        operation: body.operation,
+        executionBoundary: EXECUTION_BOUNDARIES.OPERATOR_AUTHENTICATED,
+        outcome: 'COMPLETED',
+        sessionSummary: publicSessionSummary(activeSession),
         data: {
-          allSessionsRevokedBeforeMs: revRes.revokedBeforeMs,
+          ownerAuthorityReady: credStatus.ownerReady,
+          durableRevocationMode: store.mode,
+          readiness: typeof store.readiness === 'function' ? store.readiness() : null,
         },
-        session: publicSessionSummary(null, { revocationStore }),
-        receipt: buildSessionReceipt(body, session, EXECUTION_BOUNDARIES.PUBLIC_UNAUTHENTICATED, 'ALL_SESSIONS_REVOKED'),
-      }, { ...cors, 'Set-Cookie': clearReconSalonSessionCookie() });
+        env,
+        extraSensitiveTokens,
+      });
     }
 
-    // Authenticated single-use intent rotation on operator.vault-export / operator.dispatch-authorize
-    const rotated = rotateSessionIntent(session, { env, nowMs, revocationStore });
-    return sendJson(res, 200, {
-      ok: true,
-      execution_boundary: EXECUTION_BOUNDARIES.OPERATOR_AUTHENTICATED,
-      data: {
-        authorizedOperation: op,
-        receiverClassPermitted: op === 'operator.vault-export' ? 'OPERATOR_PRIVATE_VAULT' : 'CONFIRMED_SINGLE_DISPATCH',
-      },
-      session: publicSessionSummary(rotated.payload, { revocationStore }),
-      receipt: buildSessionReceipt(body, rotated.payload, EXECUTION_BOUNDARIES.OPERATOR_AUTHENTICATED, 'COMPLETED'),
-    }, { ...cors, 'Set-Cookie': rotated.cookie });
+    if (body.operation === 'operator.custody-status') {
+      return sendGuardedJson(res, {
+        statusCode: 200,
+        ok: true,
+        requestId: body.request_id,
+        operation: body.operation,
+        executionBoundary: EXECUTION_BOUNDARIES.OPERATOR_AUTHENTICATED,
+        outcome: 'COMPLETED',
+        sessionSummary: publicSessionSummary(activeSession),
+        data: {
+          custodyStatus: 'AUTHENTICATED_OPERATOR_ACTIVE',
+          role: activeSession.role,
+          durableRevocationMode: store.mode,
+          reservedSuccessorModality: 'HOUSE_OF_MANY_ADDRESSES_RESERVED_UNIMPLEMENTED',
+        },
+        env,
+        extraSensitiveTokens,
+      });
+    }
+
+    if (body.operation === 'operator.vault-export') {
+      const digest = String(body?.payload?.case_digest || '').trim();
+      const safeDigest = /^[0-9a-f]{64}$/i.test(digest) ? digest.toLowerCase() : null;
+      return sendGuardedJson(res, {
+        statusCode: 200,
+        ok: true,
+        requestId: body.request_id,
+        operation: body.operation,
+        executionBoundary: EXECUTION_BOUNDARIES.OPERATOR_AUTHENTICATED,
+        outcome: 'COMPLETED',
+        sessionSummary: publicSessionSummary(activeSession),
+        data: {
+          authorizedVaultExport: true,
+          receiverClass: 'OPERATOR_AUTHENTICATED',
+          receiverClassPermitted: 'OPERATOR_PRIVATE_VAULT',
+          rawTextExported: false,
+          caseDigest: safeDigest,
+          durableRevocationMode: store.mode,
+        },
+        env,
+        extraSensitiveTokens,
+      });
+    }
+
+    if (body.operation === 'operator.dispatch-authorize') {
+      const targetUrl = String(body?.payload?.endpoint_url || '').trim();
+      let safeHost = null;
+      try {
+        const u = new URL(targetUrl);
+        if (u.protocol === 'https:' || (u.protocol === 'http:' && /^(localhost|127\.0\.0\.1)$/i.test(u.hostname))) {
+          safeHost = `${u.protocol}//${u.host}`;
+        }
+      } catch {
+        safeHost = null;
+      }
+      return sendGuardedJson(res, {
+        statusCode: 200,
+        ok: true,
+        requestId: body.request_id,
+        operation: body.operation,
+        executionBoundary: EXECUTION_BOUNDARIES.OPERATOR_AUTHENTICATED,
+        outcome: 'COMPLETED',
+        sessionSummary: publicSessionSummary(activeSession),
+        data: {
+          dispatchAuthorized: Boolean(safeHost),
+          admittedTargetOrigin: safeHost,
+          singleUseNonceRotated: true,
+          durableRevocationMode: store.mode,
+        },
+        env,
+        extraSensitiveTokens,
+      });
+    }
+
+    throw new ReconSalonSessionError('operation-withheld', 'Requested operation was withheld.', 400);
   } catch (err) {
     const known = err instanceof ReconSalonSessionError;
-    const status = known ? err.status : 500;
-    const boundary = known ? err.boundary : EXECUTION_BOUNDARIES.PUBLIC_UNAUTHENTICATED;
-    return sendJson(res, status, {
+    if (known && (err.code === 'session-revoked' || err.code === 'session-revoked-by-verified-exit' || err.code === 'session-expired')) {
+      res.setHeader('Set-Cookie', clearReconSalonSessionCookie());
+    }
+    return sendGuardedJson(res, {
+      statusCode: known ? err.status : 500,
       ok: false,
-      execution_boundary: boundary,
-      data: null,
-      error: {
-        code: known ? err.code : 'internal-session-error',
-        message: known ? err.message : 'Recon Salon session operation did not complete.',
-      },
-      receipt: buildSessionReceipt(body, session, boundary, 'WITHHELD', {
-        refusal_code: known ? err.code : 'internal-session-error',
-      }),
-    }, corsHeaders(req));
+      requestId: body?.request_id || rawReqId,
+      operation: body?.operation || rawOp || 'REJECTED_UNADMITTED_OPERATION',
+      executionBoundary: EXECUTION_BOUNDARIES.PUBLIC_UNAUTHENTICATED,
+      outcome: 'WITHHELD',
+      errorCode: known ? err.code : 'internal-session-error',
+      sessionSummary: publicSessionSummary(null),
+      env,
+      extraSensitiveTokens,
+    });
   }
 }
 

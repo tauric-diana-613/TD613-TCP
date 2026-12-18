@@ -7,69 +7,69 @@ import {
 } from './constants.js';
 
 export class ReconSalonSessionError extends Error {
-  constructor(code, message, status = 400, boundary = EXECUTION_BOUNDARIES.PUBLIC_UNAUTHENTICATED) {
+  constructor(code, message, status = 400) {
     super(message);
     this.name = 'ReconSalonSessionError';
     this.code = code;
     this.status = status;
-    this.boundary = boundary;
   }
 }
 
-// Reject any external cryptocurrency / mnemonic wallet credentials from entering configs or payloads
-const PROHIBITED_WALLET_PATTERN = /\b(?:xprv|tprv|zprv)[1-9A-HJ-NP-Za-km-z]{20,}|^(?:0x)?[0-9a-f]{64}$/i;
+const WALLET_CREDENTIAL_PATTERNS = [
+  /\b(?:mnemonic|mnemonic_phrase|seed_phrase|bip39|xprv|xpub|wif_key|wallet_key|private_key)\b/i,
+  /\b0x[0-9a-fA-F]{64}\b/,
+  /^(?:[a-z]{3,10}\s+){11,23}[a-z]{3,10}$/,
+];
 
 export function containsProhibitedWalletCredential(value = '') {
-  const s = String(value || '').trim();
+  const s = String(value ?? '').trim();
   if (!s) return false;
-  if (PROHIBITED_WALLET_PATTERN.test(s)) return true;
-  if (/\b(?:seed\s+phrase|mnemonic|recovery\s+phrase|bip39)\b/i.test(s) && s.split(/\s+/).length >= 12) return true;
-  return false;
+  return WALLET_CREDENTIAL_PATTERNS.some((re) => re.test(s));
 }
 
 export function constantTimeEqual(left, right) {
-  const a = Buffer.from(String(left || ''));
-  const b = Buffer.from(String(right || ''));
-  return a.length > 0 && a.length === b.length && crypto.timingSafeEqual(a, b);
+  const a = Buffer.from(String(left ?? ''), 'utf8');
+  const b = Buffer.from(String(right ?? ''), 'utf8');
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
 }
 
 export function sha256Hex(value) {
-  const input = typeof value === 'string' ? value : JSON.stringify(value ?? null);
-  return crypto.createHash('sha256').update(input).digest('hex');
+  return crypto.createHash('sha256').update(String(value ?? ''), 'utf8').digest('hex');
 }
 
 export function hmacSha256(secret, value) {
-  return crypto.createHmac('sha256', secret).update(String(value || '')).digest('base64url');
+  return crypto.createHmac('sha256', String(secret ?? '')).update(String(value ?? ''), 'utf8').digest('base64url');
 }
 
 export function randomOpaqueId(prefix = 'rs') {
-  return `${prefix}_${crypto.randomBytes(18).toString('base64url')}`;
+  return `${prefix}_${crypto.randomBytes(16).toString('base64url')}`;
 }
 
 export function headerValue(req, name) {
-  const raw = req?.headers?.[name] ?? req?.headers?.[String(name).toLowerCase()];
-  if (Array.isArray(raw)) return String(raw[0] || '').trim();
-  return String(raw || '').trim();
+  const raw = req?.headers?.[name] ?? req?.headers?.[name.toLowerCase()];
+  if (Array.isArray(raw)) return String(raw[0] ?? '').trim();
+  return String(raw ?? '').trim();
 }
 
 export function assertIndependentCredentials(env = process.env) {
-  const access = String(env.TD613_RECON_SALON_ACCESS_SECRET || '');
-  const signing = String(env.TD613_RECON_SALON_SIGNING_SECRET || '');
-  const owner = String(env.TD613_RECON_SALON_OWNER_SECRET || '');
+  const access = String(env?.TD613_RECON_SALON_ACCESS_SECRET || '').trim();
+  const signing = String(env?.TD613_RECON_SALON_SIGNING_SECRET || '').trim();
+  const owner = String(env?.TD613_RECON_SALON_OWNER_SECRET || '').trim();
+  const reconNeon = String(env?.TD613_RECON_SALON_NEON_DATABASE_URL || '').trim();
 
   const accessReady = access.length >= 24;
   const signingReady = signing.length >= 32;
-  const ownerConfigured = owner.length > 0;
-  const ownerReady = owner.length >= 32;
-
-  if (!accessReady || !signingReady || constantTimeEqual(access, signing)) {
+  const distinctCore = accessReady && signingReady && !constantTimeEqual(access, signing);
+  if (!distinctCore) {
     throw new ReconSalonSessionError(
       'session-boundary-unavailable',
       'Recon Salon operator session boundary is not configured with distinct access and signing secrets.',
       503,
     );
   }
-  if (ownerConfigured && (!ownerReady || constantTimeEqual(owner, access) || constantTimeEqual(owner, signing))) {
+
+  if (owner && (owner.length < 32 || constantTimeEqual(owner, access) || constantTimeEqual(owner, signing))) {
     throw new ReconSalonSessionError(
       'invalid-owner-secret-configuration',
       'Recon Salon owner secret must be >= 32 characters and distinct from access/signing secrets.',
@@ -77,23 +77,26 @@ export function assertIndependentCredentials(env = process.env) {
     );
   }
 
-  // Strictly forbid reusing Giving credentials
-  const givingSecrets = [
-    env.TD613_GIVING_ACCESS_SECRET,
-    env.TD613_GIVING_SESSION_SECRET,
-    env.TD613_GIVING_OWNER_SECRET,
-  ].filter((v) => typeof v === 'string' && v.length > 0);
+  const givingAccess = String(env?.TD613_GIVING_ACCESS_SECRET || '').trim();
+  const givingSigning = String(env?.TD613_GIVING_SESSION_SECRET || '').trim();
+  const givingOwner = String(env?.TD613_GIVING_OWNER_SECRET || '').trim();
+  const givingNeon = String(env?.TD613_GIVING_NEON_DATABASE_URL || '').trim();
 
-  for (const rsSecret of [access, signing, owner].filter(Boolean)) {
-    if (containsProhibitedWalletCredential(rsSecret)) {
+  for (const val of [access, signing, owner, reconNeon]) {
+    if (containsProhibitedWalletCredential(val)) {
       throw new ReconSalonSessionError(
         'wallet-credential-prohibited',
         'External wallet credentials are strictly prohibited inside operator session configuration.',
-        503,
+        400,
       );
     }
-    for (const gs of givingSecrets) {
-      if (constantTimeEqual(rsSecret, gs)) {
+  }
+
+  const reconAuthSecrets = [access, signing, owner].filter(Boolean);
+  const givingAuthSecrets = [givingAccess, givingSigning, givingOwner].filter(Boolean);
+  for (const rSec of reconAuthSecrets) {
+    for (const gSec of givingAuthSecrets) {
+      if (constantTimeEqual(rSec, gSec)) {
         throw new ReconSalonSessionError(
           'credential-isolation-violation',
           'Recon Salon operator session must not reuse Giving credentials.',
@@ -103,11 +106,20 @@ export function assertIndependentCredentials(env = process.env) {
     }
   }
 
+  if (reconNeon && givingNeon && constantTimeEqual(reconNeon, givingNeon)) {
+    throw new ReconSalonSessionError(
+      'credential-isolation-violation',
+      'Recon Salon durable revocation store must not reuse Giving Neon database credentials.',
+      503,
+    );
+  }
+
   return {
     access,
     signing,
     owner,
-    owner_ready: ownerReady,
+    ownerReady: owner.length >= 32,
+    owner_ready: owner.length >= 32,
     independent_of_giving: true,
   };
 }
@@ -116,38 +128,38 @@ export function classifyOperatorSecret(accessSecret, env = process.env) {
   const secrets = assertIndependentCredentials(env);
   const supplied = String(accessSecret || '');
   if (containsProhibitedWalletCredential(supplied)) {
-    throw new ReconSalonSessionError('wallet-credential-prohibited', 'External wallet credentials are prohibited.', 400);
+    throw new ReconSalonSessionError('wallet-credential-prohibited', 'External wallet credentials are strictly prohibited.', 400);
   }
-  if (secrets.owner_ready && constantTimeEqual(supplied, secrets.owner)) {
+  if (secrets.ownerReady && constantTimeEqual(supplied, secrets.owner)) {
     return SESSION_ROLES.OWNER;
   }
   if (constantTimeEqual(supplied, secrets.access)) {
     return SESSION_ROLES.OPERATOR;
   }
-  throw new ReconSalonSessionError('access-denied', 'Recon Salon operator credential was not accepted.', 401);
+  throw new ReconSalonSessionError('access-denied', 'Recon Salon operator credential was rejected.', 401);
 }
 
 export function assertOwnerSecret(ownerSecret, env = process.env) {
   const secrets = assertIndependentCredentials(env);
-  if (!secrets.owner_ready) {
+  if (!secrets.ownerReady) {
     throw new ReconSalonSessionError('owner-authority-unavailable', 'Owner revocation authority is not configured.', 503);
   }
   if (!constantTimeEqual(String(ownerSecret || ''), secrets.owner)) {
-    throw new ReconSalonSessionError('owner-authority-withheld', 'Recon Salon owner authority was not accepted.', 403);
+    throw new ReconSalonSessionError('owner-authority-withheld', 'Recon Salon owner authority was rejected.', 403);
   }
   return true;
 }
 
 export function expectedOrigin(req) {
   const host = headerValue(req, 'x-forwarded-host') || headerValue(req, 'host');
-  const forwarded = headerValue(req, 'x-forwarded-proto').split(',')[0].trim();
+  const forwarded = headerValue(req, 'x-forwarded-proto').split(',')[0].trim().toLowerCase();
   let protocol = forwarded || 'https';
   if (!forwarded && /^(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(host)) {
     try {
       const supplied = new URL(headerValue(req, 'origin'));
       if (supplied.host === host && supplied.protocol === 'http:') protocol = 'http';
     } catch {
-      // handled cleanly by assertSameOrigin
+      // Fall back safely; same-origin check requires exact Origin match.
     }
   }
   if (!host || !['https', 'http'].includes(protocol)) return null;
@@ -168,15 +180,20 @@ export function assertSameOrigin(req) {
 }
 
 function parseCookies(req) {
-  return Object.fromEntries(headerValue(req, 'cookie').split(';').map((part) => {
-    const idx = part.indexOf('=');
-    if (idx < 0) return ['', ''];
-    return [part.slice(0, idx).trim(), part.slice(idx + 1).trim()];
-  }).filter(([k]) => k));
+  return Object.fromEntries(
+    headerValue(req, 'cookie')
+      .split(';')
+      .map((part) => {
+        const idx = part.indexOf('=');
+        if (idx < 0) return ['', ''];
+        return [part.slice(0, idx).trim(), part.slice(idx + 1).trim()];
+      })
+      .filter(([k]) => k),
+  );
 }
 
-function encodeSessionToken(payload, signingSecret) {
-  const encoded = Buffer.from(JSON.stringify(payload)).toString('base64url');
+function signClaims(claims, signingSecret) {
+  const encoded = Buffer.from(JSON.stringify(claims), 'utf8').toString('base64url');
   return `${encoded}.${hmacSha256(signingSecret, encoded)}`;
 }
 
@@ -185,78 +202,79 @@ function buildCookieString(token, maxAgeSeconds) {
 }
 
 export function clearReconSalonSessionCookie() {
-  return buildCookieString('', 0);
+  return `${RECON_SALON_SESSION_COOKIE}=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Strict`;
 }
 
+/**
+ * In-memory revocation store reserved exclusively for isolated unit-test injection.
+ * Hosted server routes fail closed without an independent durable revocation store.
+ */
 export function createInMemoryRevocationStore() {
   const revokedSids = new Map();
   const spentNonces = new Set();
   let revokedBeforeMs = 0;
 
   return {
-    revokeSid(sid, reason = 'SESSION_CLOSED', atMs = Date.now()) {
-      if (sid) revokedSids.set(String(sid), { reason: String(reason), atMs: Number(atMs) });
+    mode: 'IN_MEMORY_UNIT_TEST_ONLY',
+    durable: false,
+    revokeSid(sid, reason = 'REVOKED', atMs = Date.now()) {
+      revokedSids.set(String(sid), { reason: String(reason), atMs: Number(atMs) });
+      return { revoked: true, sid: String(sid), reason: String(reason) };
     },
-    revokeAllBefore(atMs = Date.now(), reason = 'OWNER_REVOKE_ALL') {
-      revokedBeforeMs = Math.max(revokedBeforeMs, Number(atMs));
-      return { revokedBeforeMs, reason };
+    revokeAllBefore(cutoffMs = Date.now()) {
+      revokedBeforeMs = Math.max(revokedBeforeMs, Number(cutoffMs));
+      return revokedBeforeMs;
     },
     spendNonce(sid, nonce) {
-      if (!sid || !nonce) return false;
-      const key = `${String(sid)}:${String(nonce)}`;
+      const key = `${sid}:${nonce}`;
       if (spentNonces.has(key)) return false;
       spentNonces.add(key);
       return true;
     },
-    isRevoked(sid, iatMs) {
-      if (sid && revokedSids.has(String(sid))) {
+    isRevoked(sid, issuedAtMs) {
+      if (revokedSids.has(String(sid))) {
         return { revoked: true, reason: revokedSids.get(String(sid)).reason };
       }
-      if (Number.isFinite(iatMs) && iatMs <= revokedBeforeMs) {
-        return { revoked: true, reason: 'REVOKED_PRIOR_TO_EPOCH' };
+      if (revokedBeforeMs > 0 && (!Number.isFinite(issuedAtMs) || issuedAtMs <= revokedBeforeMs)) {
+        return { revoked: true, reason: 'OWNER_GLOBAL_REVOCATION' };
       }
       return { revoked: false, reason: null };
     },
-    getSummary: () => ({
-      revokedSidCount: revokedSids.size,
-      spentNonceCount: spentNonces.size,
-      revokedBeforeMs,
-    }),
+    readiness() {
+      return { mode: 'IN_MEMORY_UNIT_TEST_ONLY', durable: false, giving_isolated: true };
+    },
   };
 }
 
-export function createReconSalonSession(
+export function createReconSalonSession({
   accessSecret,
-  {
-    audience = null,
-    env = process.env,
-    nowMs = Date.now(),
-    ttlSeconds = RECON_SALON_SESSION_TTL_SECONDS,
-  } = {},
-) {
+  audience = null,
+  env = process.env,
+  nowMs = Date.now(),
+} = {}) {
   const secrets = assertIndependentCredentials(env);
   const role = classifyOperatorSecret(accessSecret, env);
   const nowSec = Math.floor(nowMs / 1000);
-  const ttl = Math.max(1, Number(ttlSeconds) || RECON_SALON_SESSION_TTL_SECONDS);
-  const payload = {
+  const claims = {
     v: 1,
+    aud: 'td613-recon-salon',
     sid: randomOpaqueId('rs_sid'),
     nonce: randomOpaqueId('rs_nonce'),
-    aud: audience ? sha256Hex(String(audience)) : null,
+    origin_digest: audience ? sha256Hex(audience) : null,
     role,
     iat: nowSec,
     iat_ms: nowMs,
-    exp: nowSec + ttl,
+    exp: nowSec + RECON_SALON_SESSION_TTL_SECONDS,
   };
-  const token = encodeSessionToken(payload, secrets.signing);
+  const token = signClaims(claims, secrets.signing);
   return {
-    payload,
+    claims,
     token,
-    cookie: buildCookieString(token, ttl),
+    cookie: buildCookieString(token, RECON_SALON_SESSION_TTL_SECONDS),
   };
 }
 
-export function decodeAndVerifyReconSalonSession(
+export async function decodeAndVerifyReconSalonSession(
   req,
   {
     env = process.env,
@@ -265,98 +283,120 @@ export function decodeAndVerifyReconSalonSession(
   } = {},
 ) {
   const secrets = assertIndependentCredentials(env);
-  const token = parseCookies(req)[RECON_SALON_SESSION_COOKIE];
-  const [encoded, sig, extra] = String(token || '').split('.');
-  if (!encoded || !sig || extra || !constantTimeEqual(sig, hmacSha256(secrets.signing, encoded))) {
-    throw new ReconSalonSessionError('invalid-session', 'Operator session token is missing or invalid.', 401);
+  const cookieJar = parseCookies(req);
+  const rawToken = cookieJar[RECON_SALON_SESSION_COOKIE];
+  if (!rawToken) {
+    throw new ReconSalonSessionError('invalid-session', 'Operator session token is missing.', 401);
   }
-  let payload;
+  const parts = String(rawToken).split('.');
+  if (parts.length !== 2 || !constantTimeEqual(parts[1], hmacSha256(secrets.signing, parts[0]))) {
+    throw new ReconSalonSessionError('invalid-session', 'Operator session signature failed verification.', 401);
+  }
+  let claims;
   try {
-    payload = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'));
+    claims = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8'));
   } catch {
     throw new ReconSalonSessionError('invalid-session', 'Operator session payload is malformed.', 401);
   }
   const nowSec = Math.floor(nowMs / 1000);
   if (
-    payload?.v !== 1
-    || !payload?.sid
-    || !payload?.nonce
-    || !Number.isFinite(payload?.exp)
-    || !Object.values(SESSION_ROLES).includes(payload?.role)
+    claims?.v !== 1
+    || !claims?.sid
+    || !claims?.nonce
+    || !Number.isFinite(claims?.exp)
+    || !Object.values(SESSION_ROLES).includes(claims?.role)
   ) {
     throw new ReconSalonSessionError('invalid-session', 'Operator session claims are invalid.', 401);
   }
-  if (payload.exp <= nowSec) {
+  if (claims.exp <= nowSec) {
     throw new ReconSalonSessionError('session-expired', 'Operator session has expired.', 401);
   }
-  const expectedAud = expectedOrigin(req);
-  if (!expectedAud || !payload.aud || !constantTimeEqual(payload.aud, sha256Hex(expectedAud))) {
-    throw new ReconSalonSessionError('invalid-session-audience', 'Operator session does not match request origin.', 401);
+  if (claims.aud !== 'td613-recon-salon') {
+    throw new ReconSalonSessionError('invalid-session-audience', 'Operator session does not belong to Recon Salon.', 401);
   }
-  if (revocationStore) {
-    const rev = revocationStore.isRevoked(payload.sid, payload.iat_ms);
-    if (rev.revoked) {
-      throw new ReconSalonSessionError(
-        rev.reason === 'VERIFIED_EXIT' ? 'session-revoked-by-verified-exit' : 'session-revoked',
-        'Operator session has been invalidated and may not be replayed.',
-        401,
-      );
-    }
+  if (!revocationStore || typeof revocationStore.isRevoked !== 'function') {
+    throw new ReconSalonSessionError(
+      'durable-revocation-store-unavailable',
+      'Durable atomic revocation authority is required to verify operator sessions.',
+      503,
+    );
   }
-  return payload;
+  const rev = await revocationStore.isRevoked(claims.sid, claims.iat_ms);
+  if (rev?.revoked) {
+    throw new ReconSalonSessionError(
+      rev.reason === 'VERIFIED_EXIT' ? 'session-revoked-by-verified-exit' : 'session-revoked',
+      'Operator session has been invalidated and may not be replayed.',
+      401,
+    );
+  }
+  return claims;
 }
 
 export function requireIntentNonce(envelope, session) {
-  const supplied = envelope?.intent?.nonce;
+  const supplied = String(envelope?.intent?.nonce || '');
   if (!supplied || !session?.nonce || !constantTimeEqual(supplied, session.nonce)) {
     throw new ReconSalonSessionError('invalid-intent-nonce', 'Single-use operator intent nonce missing or mismatched.', 403);
   }
-  return supplied;
+  return true;
 }
 
-export function rotateSessionIntent(session, { env = process.env, nowMs = Date.now(), revocationStore = null } = {}) {
+export async function rotateSessionIntent(
+  session,
+  { env = process.env, nowMs = Date.now(), revocationStore = null } = {},
+) {
   const secrets = assertIndependentCredentials(env);
   const nowSec = Math.floor(nowMs / 1000);
-  if (!session?.sid || !session?.aud || !Number.isFinite(session?.exp) || session.exp <= nowSec) {
-    throw new ReconSalonSessionError('invalid-session', 'Operator session cannot rotate intent.', 401);
+  if (!session?.sid || !Number.isFinite(session?.exp) || session.exp <= nowSec) {
+    throw new ReconSalonSessionError('invalid-session', 'Operator session cannot rotate intent nonce.', 401);
   }
-  // Single-use nonce enforcement: revoke prior nonce window indirectly via rotated nonce; also keep sid valid
-  if (revocationStore) {
-    const rev = revocationStore.isRevoked(session.sid, session.iat_ms);
-    if (rev.revoked) {
-      throw new ReconSalonSessionError('session-revoked', 'Revoked operator session cannot rotate intent.', 401);
-    }
+  if (!revocationStore || typeof revocationStore.isRevoked !== 'function') {
+    throw new ReconSalonSessionError(
+      'durable-revocation-store-unavailable',
+      'Durable atomic revocation authority is required to rotate session intent.',
+      503,
+    );
   }
-  const payload = {
+  const rev = await revocationStore.isRevoked(session.sid, session.iat_ms);
+  if (rev?.revoked) {
+    throw new ReconSalonSessionError(
+      rev.reason === 'VERIFIED_EXIT' ? 'session-revoked-by-verified-exit' : 'session-revoked',
+      'Revoked operator session cannot rotate nonce.',
+      401,
+    );
+  }
+  const nextClaims = {
     ...session,
     nonce: randomOpaqueId('rs_nonce'),
   };
-  const token = encodeSessionToken(payload, secrets.signing);
+  const token = signClaims(nextClaims, secrets.signing);
   return {
-    payload,
+    claims: nextClaims,
     token,
-    cookie: buildCookieString(token, Math.max(1, payload.exp - nowSec)),
+    cookie: buildCookieString(token, nextClaims.exp - nowSec),
   };
 }
 
-export function publicSessionSummary(session, { revocationStore = null } = {}) {
-  if (!session) {
+export function publicSessionSummary(session, { revoked = false } = {}) {
+  if (!session || revoked) {
     return {
       authenticated: false,
-      boundary: EXECUTION_BOUNDARIES.PUBLIC_UNAUTHENTICATED,
+      execution_boundary: EXECUTION_BOUNDARIES.PUBLIC_UNAUTHENTICATED,
       role: null,
-      exp: null,
-      revocationStats: revocationStore ? revocationStore.getSummary() : null,
+      sid_digest: null,
+      issued_at_utc: null,
+      expires_at_utc: null,
+      intent_nonce: null,
+      revoked: Boolean(revoked),
     };
   }
   return {
     authenticated: true,
-    boundary: EXECUTION_BOUNDARIES.OPERATOR_AUTHENTICATED,
+    execution_boundary: EXECUTION_BOUNDARIES.OPERATOR_AUTHENTICATED,
     role: session.role,
-    session_id_digest: sha256Hex(session.sid),
+    sid_digest: sha256Hex(session.sid).slice(0, 16),
+    issued_at_utc: new Date(session.iat_ms || session.iat * 1000).toISOString(),
+    expires_at_utc: new Date(session.exp * 1000).toISOString(),
     intent_nonce: session.nonce,
-    iat: session.iat,
-    exp: session.exp,
-    revocationStats: revocationStore ? revocationStore.getSummary() : null,
+    revoked: false,
   };
 }

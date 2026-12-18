@@ -885,6 +885,19 @@
       ]
     },
     {
+      "source": "/api/recon-salon-session",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store, max-age=0"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        }
+      ]
+    },
+    {
       "source": "/api/marrowline",
       "headers": [
         {
@@ -1180,6 +1193,10 @@
     {
       "source": "/api/gemini-readiness",
       "destination": "/api/khonapolit?operation=gemini-readiness"
+    },
+    {
+      "source": "/api/recon-salon-session",
+      "destination": "/api/khonapolit?operation=recon-salon-session"
     },
     {
       "source": "/api/td613-ledger",

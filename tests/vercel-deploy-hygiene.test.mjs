@@ -120,6 +120,7 @@ assertRewrite('/api/dome-world-engine', '/api/dome-world-engine-guard');
 assertRewrite('/api/hush-generate-strict-pr124', '/api/hush-generate-strict');
 assertRewrite('/api/khonapolit-quality', '/api/khonapolit');
 assertRewrite('/api/gemini-readiness', '/api/khonapolit?operation=gemini-readiness');
+assertRewrite('/api/recon-salon-session', '/api/khonapolit?operation=recon-salon-session');
 assertRewrite('/api/flowcore-context', '/api/dome-world-engine-guard?operation=flowcore-context');
 assertRewrite('/api/dome-world/flowcore-context', '/api/dome-world-engine-guard?operation=flowcore-context');
 assertRewrite('/api/aperture-bridge', '/api/dome-world-engine-guard?operation=aperture-bridge-readiness');
@@ -164,6 +165,7 @@ assertRewriteBefore('/api/dome-world-engine', '/api/(.*)');
 assertRewriteBefore('/api/hush-generate-strict-pr124', '/api/(.*)');
 assertRewriteBefore('/api/khonapolit-quality', '/api/(.*)');
 assertRewriteBefore('/api/gemini-readiness', '/api/(.*)');
+assertRewriteBefore('/api/recon-salon-session', '/api/(.*)');
 assertRewriteBefore('/api/flowcore-context', '/api/(.*)');
 assertRewriteBefore('/api/aperture-bridge', '/api/(.*)');
 assertRewriteBefore('/dome-world', '/dome-world/(.*)');
@@ -199,6 +201,7 @@ assert.match(headerValue('/giving/history', 'Content-Security-Policy'), /frame-a
   '/dome-world/ash/canonical-json.js', '/app/dome-world/ash/canonical-json.js',
   '/api/aperture-bridge', '/api/dome-world/aperture-bridge',
   '/api/dome-world-engine', '/api/ash-local-commitment',
+  '/api/recon-salon-session',
   '/api/flowcore-context', '/api/dome-world/flowcore-context',
   '/api/dome-world-engine-guard', '/api/ash-local-commitment-guard'
 ].forEach(assertNoStore);

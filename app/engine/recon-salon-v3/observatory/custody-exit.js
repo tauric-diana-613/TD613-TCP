@@ -144,7 +144,7 @@ export function scrubTransientObservatoryInputs(doc = typeof document !== 'undef
   const clearedIds = [];
   const roots = [doc.getElementById('opsec-modal'), doc.getElementById('obs-main-stage')].filter(Boolean);
   for (const root of roots) {
-    const controls = root.querySelectorAll('textarea, input[type="file"], input[type="text"], input[type="url"]');
+    const controls = root.querySelectorAll('textarea, input[type="file"], input[type="text"], input[type="url"], input[type="password"]');
     for (const el of controls) {
       if ('value' in el && el.value !== '') {
         el.value = '';
@@ -166,46 +166,149 @@ export function resolveClientExecutionBoundary({
   return 'PUBLIC_UNAUTHENTICATED';
 }
 
-export function invalidateOperatorSessionOnExit({
+export async function invalidateOperatorSessionOnExit({
   activeSession = null,
-  sessionEndpoint = null,
+  sessionEndpoint = '/api/recon-salon-session',
   fetchImpl = typeof fetch === 'function' ? fetch : null,
   locationProtocol = typeof window !== 'undefined' ? window.location?.protocol : 'file:',
+  checkRemoteOnHosted = false,
+  timeoutMs = 6_000,
 } = {}) {
   const hadActiveSession = Boolean(activeSession && activeSession.authenticated);
-  const canNotifyServer = Boolean(
-    hadActiveSession
-    && sessionEndpoint
-    && locationProtocol !== 'file:'
-    && typeof fetchImpl === 'function',
-  );
-  let remoteRequestDispatched = false;
-  if (canNotifyServer) {
-    remoteRequestDispatched = true;
-    try {
-      Promise.resolve(fetchImpl(sessionEndpoint, {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          schema: 'td613.recon-salon.session-request/v1',
-          request_id: `verified-exit-${Date.now()}`,
-          operation: 'session.verified-exit',
-          execution_boundary: 'OPERATOR_AUTHENTICATED',
-          intent: { nonce: activeSession.intent_nonce || null },
-          payload: { reason: 'VERIFIED_EXIT' },
-        }),
-      })).catch(() => {});
-    } catch {
-      // Fail-closed locally regardless of remote transport availability
-    }
+  if (locationProtocol === 'file:') {
+    return {
+      schema: 'td613.recon-salon.operator-session-invalidation/v1',
+      hadActiveSession,
+      localCleanupComplete: true,
+      localSessionCleared: true,
+      remoteRevocationAttempted: false,
+      remoteRevocationDispatched: false,
+      remoteRevocationAcknowledged: false,
+      remoteRevocationUnresolved: false,
+      remoteStatus: 'NOT_APPLICABLE_OFFLINE',
+      serverSessionRevoked: false,
+      serverReceiptDigest: null,
+      httpStatus: null,
+      nextBoundary: 'OFFLINE_STANDALONE',
+    };
   }
+
+  const shouldNotifyServer = Boolean(hadActiveSession || checkRemoteOnHosted);
+  if (!shouldNotifyServer) {
+    return {
+      schema: 'td613.recon-salon.operator-session-invalidation/v1',
+      hadActiveSession: false,
+      localCleanupComplete: true,
+      localSessionCleared: true,
+      remoteRevocationAttempted: false,
+      remoteRevocationDispatched: false,
+      remoteRevocationAcknowledged: false,
+      remoteRevocationUnresolved: false,
+      remoteStatus: 'NOT_APPLICABLE_NO_SESSION',
+      serverSessionRevoked: false,
+      serverReceiptDigest: null,
+      httpStatus: null,
+      nextBoundary: 'PUBLIC_UNAUTHENTICATED',
+    };
+  }
+
+  if (!sessionEndpoint || typeof fetchImpl !== 'function') {
+    return {
+      schema: 'td613.recon-salon.operator-session-invalidation/v1',
+      hadActiveSession,
+      localCleanupComplete: true,
+      localSessionCleared: true,
+      remoteRevocationAttempted: true,
+      remoteRevocationDispatched: false,
+      remoteRevocationAcknowledged: false,
+      remoteRevocationUnresolved: true,
+      remoteStatus: 'UNRESOLVED_TRANSPORT_UNAVAILABLE',
+      serverSessionRevoked: false,
+      serverReceiptDigest: null,
+      httpStatus: null,
+      nextBoundary: 'PUBLIC_UNAUTHENTICATED',
+    };
+  }
+
+  let remoteDispatched = false;
+  let remoteAcknowledged = false;
+  let remoteUnresolved = true;
+  let remoteStatus = 'FAILED_TRANSPORT_UNRESOLVED';
+  let serverSessionRevoked = false;
+  let serverReceiptDigest = null;
+  let httpStatus = null;
+  let serverErrorCode = null;
+
+  const controller = typeof AbortController === 'function' ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), Math.max(200, timeoutMs)) : null;
+
+  try {
+    const response = await fetchImpl(sessionEndpoint, {
+      method: 'POST',
+      credentials: 'same-origin',
+      signal: controller ? controller.signal : undefined,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        schema: 'td613.recon-salon.session-request/v1',
+        request_id: `verified-exit-${Date.now()}`,
+        operation: 'session.verified-exit',
+        execution_boundary: 'OPERATOR_AUTHENTICATED',
+        intent: { nonce: activeSession?.intent_nonce || null },
+        payload: { reason: 'VERIFIED_EXIT' },
+      }),
+    });
+
+    remoteDispatched = Boolean(response && typeof response.status === 'number');
+    httpStatus = remoteDispatched ? response.status : null;
+
+    let body = null;
+    if (response && typeof response.json === 'function') {
+      try {
+        body = await response.json();
+      } catch {
+        body = null;
+      }
+    }
+
+    if (response?.ok && response.status === 200 && body?.ok === true && body?.data?.sessionRevoked === true) {
+      remoteAcknowledged = true;
+      remoteUnresolved = false;
+      remoteStatus = 'ACKNOWLEDGED_SERVER_REVOKED';
+      serverSessionRevoked = true;
+      serverReceiptDigest = body?.receipt?.receipt_digest || null;
+    } else {
+      remoteAcknowledged = false;
+      remoteUnresolved = true;
+      serverErrorCode = body?.error?.code || null;
+      remoteStatus = remoteDispatched ? 'UNRESOLVED_SERVER_ERROR_STATUS' : 'FAILED_TRANSPORT_UNRESOLVED';
+      serverSessionRevoked = false;
+    }
+  } catch {
+    // Transport rejection/timeout must never be reported as dispatched or revoked.
+    remoteDispatched = false;
+    remoteAcknowledged = false;
+    remoteUnresolved = true;
+    remoteStatus = 'FAILED_TRANSPORT_UNRESOLVED';
+    serverSessionRevoked = false;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+
   return {
     schema: 'td613.recon-salon.operator-session-invalidation/v1',
     hadActiveSession,
+    localCleanupComplete: true,
     localSessionCleared: true,
-    remoteRevocationDispatched: remoteRequestDispatched,
-    nextBoundary: locationProtocol === 'file:' ? 'OFFLINE_STANDALONE' : 'PUBLIC_UNAUTHENTICATED',
+    remoteRevocationAttempted: true,
+    remoteRevocationDispatched: remoteDispatched,
+    remoteRevocationAcknowledged: remoteAcknowledged,
+    remoteRevocationUnresolved: remoteUnresolved,
+    remoteStatus,
+    serverSessionRevoked,
+    serverReceiptDigest,
+    serverErrorCode,
+    httpStatus,
+    nextBoundary: 'PUBLIC_UNAUTHENTICATED',
   };
 }
 
