@@ -159,6 +159,50 @@ export const RESERVED_SUCCESSOR_MODALITY = Object.freeze({
   scopeNote: 'Provisionally identified successor research extension point preserved without implementation or external key material.',
 });
 
+export const HOUSE_OF_MANY_ADDRESSES_ANNEX = Object.freeze({
+  id: 'house_of_many_addresses_annex',
+  title: 'The House of Many Addresses (Synthetic & Public Evidence Annex V2)',
+  status: 'AUTHORIZED_SYNTHETIC_AND_PUBLIC_RESEARCH_ONLY',
+  authorized: true,
+  implemented: true,
+  externalWalletCredentialsProhibited: true,
+  liveSigningProhibited: true,
+  liveBroadcastProhibited: true,
+  scopeNote: 'Qualified exclusively on synthetic credentials, published cryptographic vectors, and frozen public evidence snapshots.',
+});
+
+export const HMA_DATA_CLASSES = Object.freeze({
+  OPERATOR_SECRET_MATERIAL: Object.freeze({
+    id: 'OPERATOR_SECRET_MATERIAL',
+    serializableInPublicExport: false,
+    serializableInBlindExport: false,
+    serializableInLocalhostRelay: false,
+    serializableInVault: false,
+    relabelingToWwwAllowed: false,
+    note: 'Strictly confined to volatile RAM inside isolated separate-process secret boundary; never serialized even in OPERATOR_PRIVATE_VAULT.',
+  }),
+  DERIVATION_PROVENANCE_PRIVATE: Object.freeze({
+    id: 'DERIVATION_PROVENANCE_PRIVATE',
+    serializableInPublicExport: false,
+    serializableInBlindExport: false,
+    serializableInLocalhostRelay: false,
+    serializableInVault: true,
+    relabelingToWwwAllowed: false,
+    requiresPerRelationshipDeclassification: true,
+    note: 'Internal derivation paths, candidate cluster memberships, and secret-dependent counts cannot be relabeled WWW or exported publicly without explicit per-relationship declassification.',
+  }),
+  EXTENDED_PUBLIC_CLUSTER: Object.freeze({
+    id: 'EXTENDED_PUBLIC_CLUSTER',
+    serializableInPublicExport: true,
+    serializableInBlindExport: true,
+    serializableInLocalhostRelay: true,
+    serializableInVault: true,
+    relabelingToWwwAllowed: false,
+    requiresNoSecretDependentCounts: true,
+    note: 'Extended public cluster admissible across non-secret boundaries ONLY if explicitly marked public and carrying zero secret-dependent derived counts.',
+  }),
+});
+
 const SYNTHETIC_MARKER_RE = /(?:\[(?:PROTECTED|SECRET|CANARY|SEALED|PRIVATE)[-_:\sA-Z0-9]*\]|(?:SYNTH|PROTECTED|CANARY|SECRET)[_-][A-Z0-9_-]{2,}|CANARY[-_]?\d+[A-Z0-9_-]*)/g;
 const WINDOWS_USER_PATH_RE = /[A-Za-z]:\\Users\\[^\\\s"']+/i;
 const SAFE_HARBOR_BINDING_RE = /TD613-Binding:#[0-9A-Fa-f]{7}\/SAC\[[A-Z0-9_-]{4,32}\]/u;
@@ -223,6 +267,13 @@ const ALLOWLISTED_SCHEMA_KEYS = new Set([
   'signatureCount', 'present', 'cryptographicReplayVerified', 'puaGlyphCount', 'puaLiteralMention',
   'khonaCount', 'authorizedZwnjCount', 'writerlyCount', 'readerlyCount', 'fermataCount',
   'bindingsFound', 'shisFound', 'path', 'category',
+  'dataClass', 'relationshipId', 'relationships', 'sourceScope', 'relabelToWww', 'secretDependentCount',
+  'declassified', 'secretMaterialAttempted', 'derivationProvenanceHeldCount',
+  'evidenceSummary', 'compositionSummary', 'reciprocalSummary', 'hmaAnnex',
+  'snapshot_sha256', 'snapshot_id', 'western_horizon_empirical_credit',
+  'commission_id', 'external_third_party_mnemonics_prohibited', 'live_signing_and_broadcast_prohibited',
+  'syntheticAndPublicOnly', 'liveSigningProhibited', 'liveBroadcastProhibited',
+  'unavailable_oracle_count',
 ]);
 
 export function buildExportContract({
@@ -2065,4 +2116,252 @@ export async function auditSerializedDisclosureQuotient() {
     recovery,
     resolved: controlsPassed,
   };
+}
+
+const SECRET_RESIDUE_FIELD_RE = /(?:phrase_?hash|recovery_?words?|recovery_?digest|secret_?fingerprint|entropy_?hex|root_?key_?material|private_?scalar|unsearched_?gap_?secret)/i;
+
+/**
+ * Inspects candidate House of Many Addresses payloads for:
+ *  1) OPERATOR_SECRET_MATERIAL (non-serializable EVEN in OPERATOR_PRIVATE_VAULT)
+ *  2) DERIVATION_PROVENANCE_PRIVATE relabeled as WWW without explicit per-relationship declassification
+ *  3) Secret-dependent counts or phrase-hash/key-material residue
+ *  4) Standard receiver-relative compositional disclosure (markers, PII, SHI#, OS paths, dynamic keys)
+ */
+export function auditDerivationProvenanceRelease(
+  payload,
+  {
+    receiverClass = RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT,
+    declassifiedRelationshipIds = [],
+    protectedMarkers = [],
+    privateSpans = [],
+  } = {},
+) {
+  const safeReceiver = ALLOWED_RECEIVER_SET.has(String(receiverClass))
+    ? String(receiverClass)
+    : RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT;
+  const isVault = safeReceiver === RECEIVER_CLASSES.OPERATOR_PRIVATE_VAULT;
+  const declassifiedSet = new Set((declassifiedRelationshipIds || []).map(String));
+
+  const violations = [];
+  let heldPrivateCount = 0;
+
+  const visit = (node, safePath) => {
+    if (node === null || node === undefined) return;
+    if (typeof node !== 'object') {
+      const s = String(node);
+      if (s === 'OPERATOR_SECRET_MATERIAL') {
+        violations.push({ path: safePath, category: 'OPERATOR_SECRET_MATERIAL_NON_SERIALIZABLE' });
+      }
+      if (SECRET_RESIDUE_FIELD_RE.test(s)) {
+        violations.push({ path: safePath, category: 'SECRET_DERIVATION_RESIDUE' });
+      }
+      return;
+    }
+    if (Array.isArray(node)) {
+      for (let i = 0; i < node.length; i += 1) {
+        visit(node[i], `${safePath}[${i}]`);
+      }
+      return;
+    }
+
+    if (node.dataClass === 'OPERATOR_SECRET_MATERIAL' || node.data_class === 'OPERATOR_SECRET_MATERIAL') {
+      violations.push({ path: safePath, category: 'OPERATOR_SECRET_MATERIAL_NON_SERIALIZABLE' });
+    }
+    if (node.secretDependentCount !== undefined && node.secretDependentCount !== null && !isVault) {
+      violations.push({ path: safePath, category: 'SECRET_DEPENDENT_COUNT_BLOCKED' });
+    }
+    if (node.dataClass === 'DERIVATION_PROVENANCE_PRIVATE') {
+      const relId = String(node.relationshipId || '');
+      const relabeledWww = Boolean(node.relabelToWww) || String(node.sourceScope || '').toUpperCase() === 'WWW';
+      if (relabeledWww && !declassifiedSet.has(relId)) {
+        violations.push({ path: safePath, category: 'PROHIBITED_WWW_RELABELING' });
+      } else if (!isVault && !declassifiedSet.has(relId)) {
+        heldPrivateCount += 1;
+      }
+    }
+
+    for (const [k, v] of Object.entries(node)) {
+      const isAllow = ALLOWLISTED_SCHEMA_KEYS.has(k);
+      const seg = isAllow ? `.${k}` : '.[REDACTED_KEY]';
+      if (SECRET_RESIDUE_FIELD_RE.test(k)) {
+        violations.push({ path: `${safePath}${seg}`, category: 'SECRET_DERIVATION_RESIDUE_KEY' });
+      }
+      visit(v, `${safePath}${seg}`);
+    }
+  };
+
+  visit(payload, '$');
+
+  const compScan = scanCompleteSerializedOutput(payload, {
+    markers: isVault ? [] : protectedMarkers,
+    privateSpans: isVault ? [] : privateSpans,
+    allowRawText: false,
+    forbidDynamicKeys: !isVault,
+  });
+
+  const combined = [...violations];
+  if (!compScan.passed) {
+    for (const v of compScan.violations) {
+      combined.push(v);
+    }
+  }
+
+  return Object.freeze({
+    schema: 'td613.recon-salon.derivation-provenance-audit/v1',
+    receiver_class: safeReceiver,
+    passed: combined.length === 0,
+    held_private_relationships_count: heldPrivateCount,
+    violation_count: combined.length,
+    violation_categories: Object.freeze([...new Set(combined.map((v) => v.category))]),
+    violation_paths: Object.freeze([...new Set(combined.map((v) => v.path))]),
+    compositional_scan: compScan,
+  });
+}
+
+/**
+ * Exports a public/synthetic House of Many Addresses evidence packet, enforcing:
+ *  - Zero serialization of OPERATOR_SECRET_MATERIAL (even into OPERATOR_PRIVATE_VAULT)
+ *  - Zero un-declassified DERIVATION_PROVENANCE_PRIVATE disclosure or WWW relabeling
+ *  - Complete outward receipt validation via enforceOutwardReceiptBoundary()
+ */
+export async function exportHousePublicEvidencePacket({
+  caseTitle = 'House of Many Addresses Synthetic Evidence Packet',
+  publicDocs = [],
+  relationships = [],
+  evidenceSummary = null,
+  compositionSummary = null,
+  reciprocalSummary = null,
+  receiverClass = RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT,
+  declassifiedRelationshipIds = [],
+  protectedMarkers = [],
+  includeSecretMaterialAttempt = false,
+  secretFixtureTokens = [],
+} = {}) {
+  const safeReceiver = ALLOWED_RECEIVER_SET.has(String(receiverClass))
+    ? String(receiverClass)
+    : RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT;
+  const isVault = safeReceiver === RECEIVER_CLASSES.OPERATOR_PRIVATE_VAULT;
+  const declassifiedSet = new Set((declassifiedRelationshipIds || []).map(String));
+
+  const auditInput = {
+    case_title: caseTitle,
+    secretMaterialAttempted: Boolean(includeSecretMaterialAttempt),
+    relationships: (relationships || []).map((r) => ({ ...r })),
+    evidenceSummary,
+    compositionSummary,
+    reciprocalSummary,
+  };
+
+  const preAudit = auditDerivationProvenanceRelease(auditInput, {
+    receiverClass: safeReceiver,
+    declassifiedRelationshipIds,
+    protectedMarkers: [...protectedMarkers, ...secretFixtureTokens],
+  });
+
+  if (includeSecretMaterialAttempt || !preAudit.passed) {
+    return enforceOutwardReceiptBoundary({
+      schema: 'td613.recon-salon.observatory-case/v1',
+      blocked: true,
+      export_allowed: false,
+      status: 'BLOCKED_COMPOSITIONAL_DISCLOSURE',
+      exported_at_utc: new Date().toISOString(),
+      receiver_class: safeReceiver,
+      export_contract: buildExportContract({ receiverClass: safeReceiver, includeRawText: false }),
+      raw_text_exported: false,
+      empirical_replication_count: 0,
+      release_authority: false,
+      classification_replay_stability: 'HELD_NOT_YET_WITNESSED',
+      refusal_reasons: [
+        includeSecretMaterialAttempt
+          ? 'Blocked: OPERATOR_SECRET_MATERIAL cannot be serialized into any export surface, including OPERATOR_PRIVATE_VAULT.'
+          : `Blocked at HMA derivation provenance boundary (${preAudit.violation_categories.join(', ')}).`,
+      ],
+      privacy_declaration: {
+        declared_raw_text_excluded: true,
+        actual_disclosure_outcome: 'BLOCKED_PRE_EMISSION_SENSITIVE_SURVIVAL',
+        collision_resolved: true,
+      },
+      specimens: [],
+      held_derived_representations: preAudit.violation_categories.map((cat) => ({
+        field: 'hma_packet',
+        status: cat,
+        sourceScope: 'HELD',
+        admitted: false,
+      })),
+      reserved_successor_modality: RESERVED_SUCCESSOR_MODALITY,
+    }, {
+      receiptKind: 'observatory-case',
+      receiverClass: safeReceiver,
+      markers: [...protectedMarkers, ...secretFixtureTokens],
+      allowRawText: false,
+    });
+  }
+
+  const admittedRelationships = [];
+  let heldCount = 0;
+  for (const rel of (relationships || [])) {
+    if (!rel || typeof rel !== 'object') continue;
+    const relClass = rel.dataClass || 'EXTENDED_PUBLIC_CLUSTER';
+    const relId = String(rel.relationshipId || rel.id || '');
+    const explicitPublic = relClass === 'EXTENDED_PUBLIC_CLUSTER' && String(rel.sourceScope || '').toUpperCase() === 'WWW';
+    const explicitlyDeclassified = relClass === 'DERIVATION_PROVENANCE_PRIVATE' && declassifiedSet.has(relId);
+
+    if (explicitPublic || explicitlyDeclassified || isVault) {
+      admittedRelationships.push({
+        relationshipId: relId || 'rel_admitted',
+        dataClass: relClass,
+        sourceScope: explicitlyDeclassified ? 'DECLASSIFIED_PUBLIC' : (rel.sourceScope || 'PUBLIC_SYNTHETIC'),
+        declassified: explicitlyDeclassified,
+      });
+    } else {
+      heldCount += 1;
+    }
+  }
+
+  return enforceOutwardReceiptBoundary({
+    schema: 'td613.recon-salon.observatory-case/v1',
+    blocked: false,
+    export_allowed: true,
+    status: 'SEALED_EXPORT_VERIFIED',
+    exported_at_utc: new Date().toISOString(),
+    receiver_class: safeReceiver,
+    export_contract: buildExportContract({ receiverClass: safeReceiver, includeRawText: false }),
+    case_title: caseTitle,
+    raw_text_exported: false,
+    empirical_replication_count: 0,
+    release_authority: false,
+    classification_replay_stability: 'WITNESSED_SYNTHETIC_ONLY',
+    specimens: (publicDocs || []).map((d, i) => ({
+      id: String(d.id || `pub_${i + 1}`),
+      title: String(d.title || `Public Evidence ${i + 1}`),
+      scope: 'WWW',
+      provenance_scope: 'WWW',
+      metadata_redacted: false,
+      genre: String(d.genre || 'evidence_snapshot'),
+      control: Boolean(d.control),
+      when: Array.isArray(d.when) ? d.when : null,
+      charCount: String(d.text || '').length,
+      sha256_nfc_lf: String(d.sha256_nfc_lf || 'SYNTHETIC_UNHASHED'),
+    })),
+    evidenceSummary,
+    compositionSummary,
+    reciprocalSummary,
+    derivationProvenanceHeldCount: heldCount,
+    hmaAnnex: HOUSE_OF_MANY_ADDRESSES_ANNEX,
+    western_horizon_empirical_credit: 0,
+    privacy_declaration: {
+      declared_raw_text_excluded: true,
+      actual_disclosure_outcome: heldCount > 0 ? 'NON_DISCLOSING_WITH_HELD_DERIVED_PROVENANCE' : 'NO_DETECTED_DISCLOSURE',
+      collision_resolved: true,
+    },
+    held_derived_representations: heldCount > 0
+      ? [{ field: 'relationships', status: 'HELD_PRIVATE_DERIVATION_PROVENANCE', sourceScope: 'DERIVATION_PROVENANCE_PRIVATE', admitted: false }]
+      : [],
+    reserved_successor_modality: RESERVED_SUCCESSOR_MODALITY,
+  }, {
+    receiptKind: 'observatory-case',
+    receiverClass: safeReceiver,
+    markers: [...protectedMarkers, ...secretFixtureTokens],
+    allowRawText: false,
+  });
 }

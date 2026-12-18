@@ -725,6 +725,7 @@ export function createCustodyLifecycle({
   let lateCompletionDropCount = 0;
   const activeBlobs = new Set();
   const activeControllers = new Set();
+  const activeLocalBoundaries = new Set();
 
   const revokeSingleBlob = (url) => {
     if (!url) return false;
@@ -764,6 +765,44 @@ export function createCustodyLifecycle({
         controller,
         signal: controller.signal,
         release: () => activeControllers.delete(controller),
+      };
+    },
+    registerLocalBoundary(boundaryHandle) {
+      if (!boundaryHandle || typeof boundaryHandle !== 'object') return null;
+      activeLocalBoundaries.add(boundaryHandle);
+      return boundaryHandle;
+    },
+    async terminateLocalBoundaries(reason = 'VERIFIED_EXIT') {
+      const handles = [...activeLocalBoundaries];
+      if (handles.length === 0) {
+        return {
+          attempted: false,
+          terminatedCount: 0,
+          unresolvedCount: 0,
+          status: 'NONE_ACTIVE',
+        };
+      }
+      let terminatedCount = 0;
+      let unresolvedCount = 0;
+      for (const h of handles) {
+        activeLocalBoundaries.delete(h);
+        try {
+          if (typeof h.stop === 'function') await h.stop(reason);
+          else if (typeof h.close === 'function') await h.close(reason);
+          else if (typeof h.terminate === 'function') {
+            const result = await h.terminate(reason);
+            if (result?.terminated === false) throw new Error('TERMINATION_UNCONFIRMED');
+          } else throw new Error('TERMINATION_UNSUPPORTED');
+          terminatedCount += 1;
+        } catch {
+          unresolvedCount += 1;
+        }
+      }
+      return {
+        attempted: true,
+        terminatedCount,
+        unresolvedCount,
+        status: unresolvedCount > 0 ? 'TERMINATION_UNRESOLVED' : 'TERMINATED_CLEANLY',
       };
     },
     recordStaleDrop() {
@@ -812,7 +851,90 @@ export function createCustodyLifecycle({
       lastInvalidatedGeneration,
       activeBlobCount: activeBlobs.size,
       activeAbortControllerCount: activeControllers.size,
+      activeLocalBoundaryCount: activeLocalBoundaries.size,
       lateCompletionDropCount,
+    }),
+  };
+}
+
+/**
+ * Unified Four-Way Return & Custody Exit (V1 + V2):
+ * Keeps four distinct operational outcomes strictly separated:
+ *  1) localCleanup (generation advancement, storage/DOM/blob revocation)
+ *  2) privateProcessTermination (isolated local secret-boundary process shutdown & zeroization attempt)
+ *  3) hostedSessionReconciliation (OG-04.3 authoritative remote session reconciliation)
+ *  4) residualExternalNotice (honest non-claim that externally disclosed data cannot be clawed back)
+ */
+export async function executeFourWayCustodyExit({
+  lifecycle = null,
+  activeSession = null,
+  sessionLifecycleState = undefined,
+  hasPendingTransition = false,
+  pendingTransitionsPromise = null,
+  exitReason = 'VERIFIED_EXIT',
+  sessionEndpoint = '/api/khonapolit?operation=recon-salon-session',
+  fetchImpl = typeof fetch === 'function' ? fetch : null,
+  locationProtocol = typeof window !== 'undefined' ? window.location?.protocol : 'file:',
+  doc = typeof document !== 'undefined' ? document : null,
+  localStore = typeof localStorage !== 'undefined' ? localStorage : null,
+  sessionStore = typeof sessionStorage !== 'undefined' ? sessionStorage : null,
+  observatoryState = null,
+  externalReceiversPreviouslyNotified = [],
+} = {}) {
+  const genTransition = lifecycle
+    ? lifecycle.advanceGeneration(exitReason)
+    : { reason: exitReason, previousGeneration: 0, currentGeneration: 1, abortedPendingCount: 0, revokedBlobCount: 0 };
+
+  const storageCleanup = clearScopedObservatoryStorage({ localStore, sessionStore });
+  const domCleanup = scrubV21ChamberDom(doc);
+  const transientCleanup = scrubTransientObservatoryInputs(doc);
+  const privateProcessTermination = lifecycle
+    ? await lifecycle.terminateLocalBoundaries(exitReason)
+    : { attempted: false, terminatedCount: 0, unresolvedCount: 0, status: 'NONE_ACTIVE' };
+
+  const hostedSessionReconciliation = await invalidateOperatorSessionOnExit({
+    activeSession,
+    sessionLifecycleState,
+    hasPendingTransition,
+    pendingTransitionsPromise,
+    exitReason,
+    sessionEndpoint,
+    fetchImpl,
+    locationProtocol,
+  });
+
+  const externalList = Array.isArray(externalReceiversPreviouslyNotified)
+    ? [...new Set(externalReceiversPreviouslyNotified.map(String).filter(Boolean))]
+    : [];
+
+  return {
+    schema: 'td613.recon-salon.four-way-custody-exit/v1',
+    exitReason,
+    postconditions: {
+      localCleanup: {
+        complete: Boolean(storageCleanup.scopedOnly),
+        generationTransition: genTransition,
+        storageCleanup,
+        domCleanup,
+        transientCleanup,
+      },
+      privateProcessTermination,
+      hostedSessionReconciliation,
+      residualExternalNotice: {
+        externalReceiversNotifiedCount: externalList.length,
+        externalReceiversNotified: externalList,
+        universalPhysicalErasureClaimed: false,
+        note: externalList.length > 0
+          ? 'External providers or collaborators already contacted retain whatever observations left this device; local exit stops future disclosure only.'
+          : 'No external transmitters logged in current run; browser memory/swap remains subject to OS/browser lifecycle limits.',
+      },
+    },
+    residualAudit: auditResidualCustody({
+      doc,
+      localStore,
+      sessionStore,
+      observatoryState,
+      lifecycle,
     }),
   };
 }

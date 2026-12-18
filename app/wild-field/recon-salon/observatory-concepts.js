@@ -107,6 +107,42 @@ export const FOUR_LANGUAGE_BRIDGE = Object.freeze([
     infosec: 'Enforces raw_text_exported: false by default, blocks localhost/cloud leaks (PII, SHI#, OS paths), and isolates DEF-08 model hypotheses.',
     math: 'Canonical JSON + dual SHA-256 replay + Hush Phase-6 relational comparison + Loom 6-bench invariance invariants.',
   },
+  {
+    id: 'hma-finite-descent',
+    room: 'bench',
+    title: 'Finite Descent, Minimal Contradictory Subset & Pareto 4D Acquisition',
+    plain: 'Instead of guessing from partial clues, the tool keeps EVERY explanation that still fits your evidence and tells you which exact check will separate them cleanly.',
+    semiotics: 'Replaces single-narrative attribution with the full surviving fiber g(H(O)) and its smallest separating evidence cut.',
+    infosec: 'Optimizes across four real tradeoffs (accuracy, compute, external disclosure cost, robustness under wrong priors) rather than leaking queries to third parties just to look clever.',
+    math: 'Computes fiber g(H(O)) ⊆ T; abstains iff |g(H(O))| > 1; identifies MUS for empty hypothesis support and Pareto-optimal minimax probes.',
+  },
+  {
+    id: 'hma-holonomy-vs-path',
+    room: 'bench',
+    title: 'Holonomy vs. Epistemic Path Dependence',
+    plain: 'The order in which you check things changes both what you learn and what outside servers notice about you — and pressing Reset never erases what an external server already saw.',
+    semiotics: 'Distinguishes irreversible query disclosure histories (non-invertible monoids) from genuine convention/proxy frame loops (finite gauge groupoids).',
+    infosec: 'Demonstrates that Order A (local check before targeted RPC lookup: 0.4 bits leaked) and Order B (broad RPC sweep first: 1.5 bits leaked) yield the same answer at strictly different exposure.',
+    math: 'Bifurcates PATH_DEPENDENCE_NON_INVERTIBLE_MONOID (epistemic contractions) from VERIFIED_FINITE_TRANSPORT_HOLONOMY (order-3 S_3 plaquette permutations over discrete groupoids).',
+  },
+  {
+    id: 'hma-double-entry-chronograph',
+    room: 'beacon',
+    title: 'Double-Entry Ledger & Typed Observation Clocks',
+    plain: 'Separates real deposits from borrowed debt, receipt tokens, and orphaned blocks, while keeping missing RPC data marked UNKNOWN instead of pretending it is zero.',
+    semiotics: 'Refuses syntactic inflation where one transaction emitting multiple logs or minting a receipt token poses as multiple distinct economic gains.',
+    infosec: 'Enforces finality invalidation (REORGED_ORPHAN), shared-upstream RPC deduplication (Plane 1 n_eff < N), historical ENS snapshots, and right-censored response abstention.',
+    math: 'Exact Base-10 BigInt double-entry invariant Net = Principal + Collateral - Debt - Fees; non-retroactive replay ledger via Temporal Custodian.',
+  },
+  {
+    id: 'hma-composition-and-custody',
+    room: 'bridge',
+    title: 'Cumulative Multi-Receiver Composition & Isolated Secret Boundary',
+    plain: 'Two separate outputs that look harmless alone can reveal everything once combined; meanwhile secret key derivation stays inside a separate local process that normal exports can never read.',
+    semiotics: 'Models multi-receiver epistemic join across releases where each individual carrier carries zero pointwise residue.',
+    infosec: 'Closes Loom XOR composition blind spots (I(X;Y1)=I(X;Y2)=0 yet I(X;Y1,Y2)=1) and refuses serialization of OPERATOR_SECRET_MATERIAL even in private vaults.',
+    math: 'ReceiverCumulativeKnowledgeLedger lattice intersection over finite support sets + non-serializable receiver-relative export boundary.',
+  },
 ]);
 
 export const SIGHT_COORDINATE_DESCRIPTIONS = Object.freeze({

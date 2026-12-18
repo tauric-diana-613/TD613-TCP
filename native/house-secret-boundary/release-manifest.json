@@ -1,0 +1,42 @@
+{
+  "schema": "td613.hma.native-boundary-manifest/v1",
+  "boundary_version": "1.0.0-v2-synthetic-only",
+  "wordlist_sha256": "2f5eed53a4727b4bf8880d8f3f199efc90e58503646d9ff8eff3a2ed3b24dbda",
+  "trust_source": "TD613-TCP repository committed manifest (verify git commit SHA before private operator execution)",
+  "node_engine_requirement": ">=20.0.0 (OpenSSL secp256k1 + ed25519 + sha256/512/ripemd160)",
+  "external_npm_dependencies": [],
+  "files": [
+    {
+      "file": "bip39-english-wordlist.mjs",
+      "bytes": 17551,
+      "sha256": "49308aaa0bf8cececaa4de62ce3285af7c3d795769af91dc69a7c8b65e936a0b"
+    },
+    {
+      "file": "crypto-profiles.mjs",
+      "bytes": 42072,
+      "sha256": "fc604fd7b062db7c1457bed72e620e50c7bed6c588d36b812c87804b551b3697"
+    },
+    {
+      "file": "daemon.mjs",
+      "bytes": 22279,
+      "sha256": "9ef537696546c875e92adb9e70373ea4d9f085706f6776fcddcaafdc19657df8"
+    },
+    {
+      "file": "launcher.mjs",
+      "bytes": 7495,
+      "sha256": "e5e33e0c8d23744918379557ee55015282f30e0170a58645a14bd3290c52a76d"
+    },
+    {
+      "file": "manifest.mjs",
+      "bytes": 7334,
+      "sha256": "a042d1307ea6ae2c3b1c9b1eadec75b0d42e79cf4acf2797735d276532997992"
+    }
+  ],
+  "manifest_sha256": "5838eaee476f18d8e8779b3173fb631c978eb48f8ccd581971e1c27385ce0e19",
+  "attestation": {
+    "algorithm": "SHA256_COMMIT_BOUND_MANIFEST",
+    "detached_ed25519_signature_b64": null,
+    "public_key_spki_pem": null,
+    "note": "Byte identity holds relative to the committed TD613-TCP git commit SHA or an operator-supplied Ed25519 key."
+  }
+}

@@ -156,6 +156,7 @@ import {
   PEDAGOGUE_CONTRAST_CARDS,
 } from './observatory-concepts.js';
 import { createObservatoryField, REGISTER_PALETTES } from './observatory-field.js';
+import { createHmaRoomState, renderHmaRoomAnnex } from './house-of-many-addresses-rooms.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -200,6 +201,8 @@ function initialState() {
     bridgeSub: 'symbiotic',
     registerMode: 'plain',
     registerTheme: 'slate-brass',
+    quietMode: false,
+    localSecretBoundaryState: 'STANDBY_SYNTHETIC_ONLY',
     restActive: false,
     visualRestOnly: false,
     bridgeOpen: false,
@@ -298,6 +301,7 @@ function initialState() {
     activeMaterialBlobUrl: null,
     provenanceJson: null,
     provenanceMeta: null,
+    hma: createHmaRoomState(),
   };
 }
 
@@ -337,6 +341,7 @@ function refreshSignalBar() {
         <span class="kpi-pill ${state.sessionLifecycleState === SESSION_LIFECYCLE_STATES.AUTHENTICATED || state.sessionLifecycleState === SESSION_LIFECYCLE_STATES.CONFIRMED_ANONYMOUS ? 'ok' : (state.sessionLifecycleState === SESSION_LIFECYCLE_STATES.REVOCATION_UNRESOLVED ? 'danger' : 'warn')}" data-testid="kpi-session-state">Session: <strong>${esc(state.sessionLifecycleState)}</strong></span>
         <span class="kpi-pill ${apClass}" data-testid="kpi-aperture">Aperture: <strong>${esc(apBadge)}</strong></span>
         <span class="kpi-pill warn" data-testid="kpi-clocks">Clocks: <strong>${esc(clkBadge)}</strong></span>
+        <span class="kpi-pill" data-testid="kpi-local-secret">Local Secret: <strong>${esc(state.localSecretBoundaryState)}</strong></span>
         <span class="kpi-pill" data-testid="kpi-replay">Replay Stability: <strong>HELD_NOT_YET_WITNESSED</strong></span>
       </div>
       <div class="muted mono">${isFormal ? 'Empirical n=0 · DEF-08 Isolated · Release Authority=false' : 'Exploratory Lab · Zero empirical proof claims'}</div>
@@ -363,6 +368,11 @@ function renderTools() {
     regBtn.textContent = state.registerMode === 'plain' ? 'Register: Plain' : 'Register: Formal';
     regBtn.classList.toggle('is-active', state.registerMode === 'formal');
   }
+  const quietBtn = $('#btn-toggle-quiet');
+  if (quietBtn) {
+    quietBtn.textContent = state.quietMode ? 'Quiet: On' : 'Quiet: Off';
+    quietBtn.classList.toggle('is-active', state.quietMode);
+  }
   const restBtn = $('#btn-toggle-rest');
   if (restBtn) {
     restBtn.classList.toggle('is-active', state.restActive);
@@ -372,9 +382,10 @@ function renderTools() {
     brBtn.classList.toggle('is-active', state.bridgeOpen);
   }
   document.documentElement.setAttribute('data-register', state.registerTheme);
+  $('#obs-shell')?.classList.toggle('hma-quiet-mode', Boolean(state.quietMode));
   const shutter = $('#rest-shutter');
   if (shutter) shutter.hidden = !state.restActive;
-  if (fieldController) fieldController.setPaused(Boolean(state.restActive || state.visualRestOnly));
+  if (fieldController) fieldController.setPaused(Boolean(state.restActive || state.visualRestOnly || state.quietMode));
   const exitBtn = $('#btn-clear-leave');
   if (exitBtn) exitBtn.classList.toggle('is-active', Boolean(state.exitModalOpen));
   if (restBtn) restBtn.title = state.visualRestOnly && !state.restActive
@@ -2690,6 +2701,7 @@ async function runHostedExitOrResetReconciliation({ mode = 'VERIFIED_EXIT' } = {
 
   const lifecycleTransition = custodyLifecycle.advanceGeneration(mode);
   const exitGen = custodyLifecycle.getGeneration();
+  const localTermination = custodyLifecycle.terminateLocalBoundaries(mode);
   const storageReport = isVerifiedExit ? clearScopedObservatoryStorage() : null;
   const v21Scrub = isVerifiedExit ? scrubV21ChamberDom() : null;
   const transientScrub = isVerifiedExit ? scrubTransientObservatoryInputs() : null;
@@ -2731,6 +2743,7 @@ async function runHostedExitOrResetReconciliation({ mode = 'VERIFIED_EXIT' } = {
         action: 'VERIFIED_EXIT',
         executedAtUtc: new Date().toISOString(),
         lifecycleTransition,
+        privateProcessTermination: { status: 'TERMINATION_PENDING' },
         priorSessionLifecycleState: prevLifecycleState,
         operatorSessionInvalidation: initialInvalidation,
         storageReport,
@@ -2749,12 +2762,19 @@ async function runHostedExitOrResetReconciliation({ mode = 'VERIFIED_EXIT' } = {
         sevenChamberDomScrubbed: false,
         caseResetToPracticeBaseline: true,
         lifecycleTransition,
+        privateProcessTermination: { status: 'TERMINATION_PENDING' },
         priorSessionLifecycleState: prevLifecycleState,
         operatorSessionInvalidation: initialInvalidation,
       },
     };
   }
   renderMain();
+
+  const privateProcessTermination = await localTermination;
+  if (custodyLifecycle.isCurrent(exitGen) && state.exitReceipt) {
+    state.exitReceipt.privateProcessTermination = privateProcessTermination;
+    renderMain();
+  }
 
   if (!isOffline && !canSkipHosted) {
     const resolved = await invalidateOperatorSessionOnExit({
@@ -2798,6 +2818,8 @@ function renderMain() {
   else if (state.room === 'beacon') renderBeaconRoom(stage);
   else if (state.room === 'bench') renderBenchRoom(stage);
   else renderBridgeRoom(stage);
+
+  renderHmaRoomAnnex(stage, state, { custodyLifecycle, onUpdate: renderMain });
 }
 
 function bindGlobalChrome() {
@@ -2812,6 +2834,10 @@ function bindGlobalChrome() {
   }
   $('#btn-toggle-register')?.addEventListener('click', () => {
     state.registerMode = state.registerMode === 'plain' ? 'formal' : 'plain';
+    renderMain();
+  });
+  $('#btn-toggle-quiet')?.addEventListener('click', () => {
+    state.quietMode = !state.quietMode;
     renderMain();
   });
   $('#btn-toggle-bridge')?.addEventListener('click', () => {
@@ -2857,7 +2883,10 @@ function bindGlobalChrome() {
 
   document.addEventListener('keydown', (ev) => {
     if (ev.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(ev.target.tagName)) return;
-    if (ev.key === 'r' || ev.key === 'R') {
+    if (ev.key === 'q' || ev.key === 'Q') {
+      state.quietMode = !state.quietMode;
+      renderMain();
+    } else if (ev.key === 'r' || ev.key === 'R') {
       state.restActive = !state.restActive;
       renderTools();
     } else if (ev.key === 'Escape') {
