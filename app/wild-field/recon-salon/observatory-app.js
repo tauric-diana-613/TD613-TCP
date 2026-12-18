@@ -127,16 +127,22 @@ import {
   inspectPreEgressFirewall,
   exportSealedObservatoryCase,
   auditExportDisclosureQuotient,
+  auditSerializedDisclosureQuotient,
   RECEIVER_CLASSES,
   OPERATOR_SESSION_GATE_HOOK,
   RESERVED_SUCCESSOR_MODALITY,
 } from '../../engine/recon-salon-v3/observatory/symbiotic-packets.js';
 import {
+  createCustodyLifecycle,
   clearScopedObservatoryStorage,
   scrubV21ChamberDom,
   scrubTransientObservatoryInputs,
   auditResidualCustody,
 } from '../../engine/recon-salon-v3/observatory/custody-exit.js';
+import {
+  verifyFrozenMaterialBytes,
+  verifyProvenanceArchiveBytes,
+} from '../../engine/recon-salon-v3/observatory/archive-identity.js';
 import {
   OBSERVATORY_ROOMS,
   FOUR_LANGUAGE_BRIDGE,
@@ -165,6 +171,7 @@ function pretty(obj) {
 }
 
 const REGISTERS = ['slate-brass', 'obsidian-cyan', 'parchment-ink'];
+const custodyLifecycle = createCustodyLifecycle();
 
 function initialState() {
   const practice = demoHarborRelayPracticeCase();
@@ -654,7 +661,8 @@ function renderPlayRoom(container) {
       $('#arena-leak-meter', subStage).textContent = `Local leak check: ${leak.leakedCount || 0} shared literals detected.`;
     };
     $('#btn-arena-seal', subStage).onclick = async () => {
-      state.arenaHostResult = await sealPlayableChallenge({
+      const gen = custodyLifecycle.getGeneration();
+      const res = await sealPlayableChallenge({
         modeId: $('#arena-mode', subStage).value,
         roundTitle: $('#arena-title', subStage).value,
         secretText: $('#arena-secret', subStage).value,
@@ -664,23 +672,31 @@ function renderPlayRoom(container) {
         hostPlatform: PLATFORM_OPTIONS[0]?.id || 'Human / Local',
         isPractice: true,
       });
+      if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+      state.arenaHostResult = res;
       renderMain();
     };
     $('#btn-arena-inspect', subStage).onclick = async () => {
+      const gen = custodyLifecycle.getGeneration();
       const code = $('#arena-challenge-input', subStage).value.trim();
-      state.arenaChallengeInspect = await inspectChallengeCode(code);
+      const res = await inspectChallengeCode(code);
+      if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+      state.arenaChallengeInspect = res;
       renderMain();
     };
     $('#btn-arena-ai-prompt', subStage).onclick = async () => {
+      const gen = custodyLifecycle.getGeneration();
       const code = $('#arena-challenge-input', subStage).value.trim();
       const inspected = await inspectChallengeCode(code);
+      if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
       const promptText = buildChallengerPrompt({ challengeCard: inspected.challengeBundle, challengerPlatform: 'External Blind Peer' });
       state.arenaChallengeInspect = { ...inspected, challengerPrompt: promptText };
       renderMain();
     };
     $('#btn-arena-lock-guess', subStage).onclick = async () => {
+      const gen = custodyLifecycle.getGeneration();
       const code = $('#arena-challenge-input', subStage).value.trim();
-      state.arenaGuessResult = await lockChallengerGuess({
+      const res = await lockChallengerGuess({
         challengeInput: code,
         challengerAlias: 'Challenger_Operator',
         challengerPlatform: 'Human / Local',
@@ -688,15 +704,20 @@ function renderPlayRoom(container) {
         abstentions: $('#arena-abstentions', subStage).value,
         reasoning: 'Blind clue inference without guessing unbacked literals.',
       });
+      if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+      state.arenaGuessResult = res;
       renderMain();
     };
     $('#btn-arena-reveal', subStage).onclick = async () => {
       if (!state.arenaHostResult || !state.arenaGuessResult) return;
-      state.arenaRevealResult = await revealAndScoreRound({
+      const gen = custodyLifecycle.getGeneration();
+      const res = await revealAndScoreRound({
         challengeInput: state.arenaHostResult.challengeCode,
         hostUnlockInput: state.arenaHostResult.hostUnlockCode,
         guessInputs: [state.arenaGuessResult.guessCode],
       });
+      if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+      state.arenaRevealResult = res;
       renderMain();
     };
     $('#btn-cp-audit', subStage).onclick = () => {
@@ -756,6 +777,7 @@ function renderPlayRoom(container) {
 
     $('#duet-mode-select', subStage).onchange = (e) => { state.duetMode = Number(e.target.value) || 0; };
     $('#btn-run-duet', subStage).onclick = async () => {
+      const gen = custodyLifecycle.getGeneration();
       const kA = await duetIdentity();
       const kB = await duetIdentity();
       const pinA = await duetFingerprint(kA.pub);
@@ -768,6 +790,7 @@ function renderPlayRoom(container) {
       const assignA = duetAssignment(r, 'A');
       const mA = await duetMove(r, kA, [], 'seal', { report: { set: [0, 2], method: 'p256_commit', confidence: 80, reason: 'Seat A cooperative half' }, share: 0 });
       const mB = await duetMove(r, kB, [mA.packet], 'seal', { report: { set: [0, 1], method: 'p256_commit', confidence: 80, reason: 'Seat B cooperative half' }, share: 0 });
+      if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
       const out = duetOutcome(r, [mA.packet, mB.packet]);
       state.duetSession = {
         selectedLabel: DUET_FORMS[state.duetMode],
@@ -781,19 +804,26 @@ function renderPlayRoom(container) {
       renderMain();
     };
     $('#btn-build-verify-sample', subStage).onclick = async () => {
+      const gen = custodyLifecycle.getGeneration();
       const sample = await buildSampleVerifiedSalonPacket();
-      state.samplePacketBundle = sample;
-      state.verifierResult = await verifyExternalSalonPacket(sample.packet, {
+      const ver = await verifyExternalSalonPacket(sample.packet, {
         groundTruthSaltHex: sample.groundTruthSaltHex,
         parametersSaltHex: sample.parametersSaltHex,
       });
+      if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+      state.samplePacketBundle = sample;
+      state.verifierResult = ver;
       renderMain();
     };
     $('#btn-run-external-verify', subStage).onclick = async () => {
+      const gen = custodyLifecycle.getGeneration();
       try {
         const parsed = JSON.parse($('#verifier-packet-json', subStage).value);
-        state.verifierResult = await verifyExternalSalonPacket(parsed);
+        const ver = await verifyExternalSalonPacket(parsed);
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        state.verifierResult = ver;
       } catch (err) {
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
         state.verifierResult = { error: err.message || String(err), failClosed: true };
       }
       renderMain();
@@ -1078,8 +1108,10 @@ function renderSpyglassRoom(container) {
       fileInput.onchange = async () => {
         const file = fileInput.files?.[0];
         if (!file) return;
+        const gen = custodyLifecycle.getGeneration();
         try {
           const text = await file.text();
+          if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
           const imported = parseUniversalSpecimenImport(text, file.name);
           const list = imported.items || [];
           if (list.length) {
@@ -1144,27 +1176,35 @@ function renderSpyglassRoom(container) {
     const l1Btn = $('#btn-run-lane1', stage);
     if (l1Btn) {
       l1Btn.onclick = async () => {
+        const gen = custodyLifecycle.getGeneration();
         const tgt = getActiveTarget();
-        state.lane1Result = await runLane1InputReconstruction({
+        const res = await runLane1InputReconstruction({
           targetText: tgt.text,
+          targetScope: tgt.scope,
           baselineDocs: state.docs.filter((_, i) => i !== state.activeTargetIdx),
           controlDocs: state.docs.filter((d) => d.control),
           perturbationOpId: state.perturbationOpId,
           apertureCalibration: state.apertureResult,
         });
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        state.lane1Result = res;
         renderMain();
       };
     }
     const l2Btn = $('#btn-run-lane2', stage);
     if (l2Btn) {
       l2Btn.onclick = async () => {
-        state.lane2Result = await runLane2OutputReconstruction({ useSyntheticPractice: true });
+        const gen = custodyLifecycle.getGeneration();
+        const res = await runLane2OutputReconstruction({ useSyntheticPractice: true });
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        state.lane2Result = res;
         renderMain();
       };
     }
     const l2ImpBtn = $('#btn-run-lane2-imported', stage);
     if (l2ImpBtn) {
       l2ImpBtn.onclick = async () => {
+        const gen = custodyLifecycle.getGeneration();
         const raw = $('#lane2-rows-input', stage)?.value?.trim() || '';
         let importedRows = [];
         try {
@@ -1178,10 +1218,12 @@ function renderSpyglassRoom(container) {
           renderMain();
           return;
         }
-        state.lane2Result = await runLane2OutputReconstruction({
+        const res = await runLane2OutputReconstruction({
           observationRows: importedRows,
           useSyntheticPractice: false,
         });
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        state.lane2Result = res;
         renderMain();
       };
     }
@@ -1231,6 +1273,7 @@ function renderSpyglassRoom(container) {
     `;
 
     $('#btn-run-scc', stage).onclick = async () => {
+      const gen = custodyLifecycle.getGeneration();
       const admitted = [];
       for (let i = 0; i < state.docs.length; i += 1) {
         const d = state.docs[i];
@@ -1241,17 +1284,22 @@ function renderSpyglassRoom(container) {
           when: d.when || [i + 1, i + 1],
           genre: d.genre || 'note',
         });
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
         ad.control = Boolean(d.control);
         admitted.push(ad);
       }
       const graph = archiveStudy(admitted, 'COMPARE', admitted.length);
       const scc = await auditCitogenesisSCC(graph);
+      if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
       const sut = auditSutureTensionAndRelational(state.docs[0]?.text || '', active.text, state.docs.filter((d) => d.control).map((d) => d.text));
       state.stemmaSccResult = { scc, sutureTension: sut };
       renderMain();
     };
     $('#btn-run-e6', stage).onclick = async () => {
-      state.e6TripletResult = await scanCorpusE6Triplets(state.docs);
+      const gen = custodyLifecycle.getGeneration();
+      const res = await scanCorpusE6Triplets(state.docs);
+      if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+      state.e6TripletResult = res;
       renderMain();
     };
     $('#btn-mint-barium', stage).onclick = () => {
@@ -1327,29 +1375,38 @@ function renderSpyglassRoom(container) {
     `;
 
     $('#btn-seal-antecedent', stage).onclick = async () => {
-      state.custodyLockResult = await lockHumanAuthorshipAntecedent({
+      const gen = custodyLifecycle.getGeneration();
+      const res = await lockHumanAuthorshipAntecedent({
         rawText: active.text,
         holderAlias: $('#custody-holder', stage).value || 'Custodian-A',
       });
+      if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+      state.custodyLockResult = res;
       state.custodyRevealResult = null;
       renderMain();
     };
     $('#btn-verify-antecedent', stage).onclick = async () => {
       if (!state.custodyLockResult) return;
-      state.custodyRevealResult = await verifyStage3RevealProof(
+      const gen = custodyLifecycle.getGeneration();
+      const res = await verifyStage3RevealProof(
         state.custodyLockResult.publicSeal,
         state.custodyLockResult.privateRevealProof,
         active.text,
       );
+      if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+      state.custodyRevealResult = res;
       renderMain();
     };
     $('#btn-run-shield-suite', stage).onclick = async () => {
-      state.shieldResult = await evaluateG4G5CrossoverAndBAmplification({
+      const gen = custodyLifecycle.getGeneration();
+      const res = await evaluateG4G5CrossoverAndBAmplification({
         docs: state.docs,
         candidateText: active.text,
         controls: state.docs.filter((d) => d.control),
         sideInfoB: { genre: active.genre, scope: active.scope },
       });
+      if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+      state.shieldResult = res;
       renderMain();
     };
     $('#btn-run-codeswitch', stage).onclick = () => {
@@ -1358,58 +1415,71 @@ function renderSpyglassRoom(container) {
     };
     $('#cell32-scheme', stage).onchange = (e) => { state.cell32Scheme = e.target.value; };
     $('#btn-split-cell32', stage).onclick = async () => {
+      const gen = custodyLifecycle.getGeneration();
       const hex = await sha256NfcLfHex(active.text);
-      state.cell32ExpectedDigest = hex;
-      state.cell32State = splitDigestCell32(hex, { scheme: state.cell32Scheme });
-      state.cell32CorruptNodes = [];
-      state.cell32DecodeResult = await reconstructDigestCell32({
+      const cellState = splitDigestCell32(hex, { scheme: state.cell32Scheme });
+      const dec = await reconstructDigestCell32({
         scheme: state.cell32Scheme,
-        nodeShares: state.cell32State.nodeShares,
+        nodeShares: cellState.nodeShares,
         corruptNodes: [],
-        expectedDigestHex: state.cell32ExpectedDigest,
+        expectedDigestHex: hex,
       });
+      if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+      state.cell32ExpectedDigest = hex;
+      state.cell32State = cellState;
+      state.cell32CorruptNodes = [];
+      state.cell32DecodeResult = dec;
       renderMain();
     };
     $$('[data-cell-node]', stage).forEach((btn) => {
       btn.onclick = async () => {
+        const gen = custodyLifecycle.getGeneration();
         const idx = Number(btn.getAttribute('data-cell-node'));
-        if (state.cell32CorruptNodes.includes(idx)) {
-          state.cell32CorruptNodes = state.cell32CorruptNodes.filter((n) => n !== idx);
-        } else {
-          state.cell32CorruptNodes = [...state.cell32CorruptNodes, idx];
-        }
-        state.cell32DecodeResult = await reconstructDigestCell32({
+        const nextCorrupt = state.cell32CorruptNodes.includes(idx)
+          ? state.cell32CorruptNodes.filter((n) => n !== idx)
+          : [...state.cell32CorruptNodes, idx];
+        const dec = await reconstructDigestCell32({
           scheme: state.cell32Scheme,
           nodeShares: state.cell32State.nodeShares,
-          corruptNodes: state.cell32CorruptNodes,
+          corruptNodes: nextCorrupt,
           expectedDigestHex: state.cell32ExpectedDigest,
         });
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        state.cell32CorruptNodes = nextCorrupt;
+        state.cell32DecodeResult = dec;
         renderMain();
       };
     });
     const decBtn = $('#btn-decode-cell32', stage);
     if (decBtn) {
       decBtn.onclick = async () => {
-        state.cell32DecodeResult = await reconstructDigestCell32({
+        const gen = custodyLifecycle.getGeneration();
+        const dec = await reconstructDigestCell32({
           scheme: state.cell32Scheme,
           nodeShares: state.cell32State.nodeShares,
           corruptNodes: state.cell32CorruptNodes,
           expectedDigestHex: state.cell32ExpectedDigest,
         });
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        state.cell32DecodeResult = dec;
         renderMain();
       };
     }
   }
 
   $('#btn-run-all-spyglass', container).onclick = async () => {
+    const gen = custodyLifecycle.getGeneration();
     const tgt = getActiveTarget();
-    state.lane1Result = await runLane1InputReconstruction({
+    const l1 = await runLane1InputReconstruction({
       targetText: tgt.text,
+      targetScope: tgt.scope,
       baselineDocs: state.docs.filter((_, i) => i !== state.activeTargetIdx),
       controlDocs: state.docs.filter((d) => d.control),
       perturbationOpId: state.perturbationOpId,
       apertureCalibration: state.apertureResult,
     });
+    if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+    state.lane1Result = l1;
     state.cadenceProfile = compileStructuralCadenceProfile({ docs: [tgt], controlDocs: state.docs.filter((d) => d.control) });
     renderMain();
   };
@@ -1500,55 +1570,72 @@ function renderBeaconRoom(container) {
   `;
 
   $('#btn-run-beacon', container).onclick = async () => {
-    state.declaredHarms = $$('.harm-chk:checked', container).map((c) => c.value);
-    state.disagreement = {
+    const gen = custodyLifecycle.getGeneration();
+    const harms = $$('.harm-chk:checked', container).map((c) => c.value);
+    const dis = {
       recordClosure: Number($('#dt-rec', container).value) || 0,
       testimonyOpen: Number($('#dt-test', container).value) || 0,
       behaviorDivergence: Number($('#dt-beh', container).value) || 0,
     };
-    state.beaconResult = await evaluateBeaconPhaseSwitchAndSurvival({
+    const res = await evaluateBeaconPhaseSwitchAndSurvival({
       docs: state.docs,
-      declaredHarms: state.declaredHarms,
-      disagreement: state.disagreement,
+      declaredHarms: harms,
+      disagreement: dis,
     });
+    if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+    state.declaredHarms = harms;
+    state.disagreement = dis;
+    state.beaconResult = res;
     renderMain();
   };
   $('#btn-beacon-declare-practice', container).onclick = async () => {
-    state.docs = state.docs.map((d, i) => ({
+    const gen = custodyLifecycle.getGeneration();
+    const nextDocs = state.docs.map((d, i) => ({
       ...d,
       closure: d.control ? null : (i % 2 === 0 ? 0.25 : 0.45),
       variance: 0.14,
       influence: 0.68,
       pi: [6.8, 7.2],
     }));
-    state.beaconResult = await evaluateBeaconPhaseSwitchAndSurvival({
-      docs: state.docs,
+    const res = await evaluateBeaconPhaseSwitchAndSurvival({
+      docs: nextDocs,
       declaredHarms: state.declaredHarms,
       disagreement: state.disagreement,
     });
+    if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+    state.docs = nextDocs;
+    state.beaconResult = res;
     renderMain();
   };
   $('#btn-beacon-clear-closure', container).onclick = async () => {
-    state.docs = state.docs.map((d) => ({ ...d, closure: null, variance: null, influence: null, pi: null }));
-    state.beaconResult = await evaluateBeaconPhaseSwitchAndSurvival({
-      docs: state.docs,
+    const gen = custodyLifecycle.getGeneration();
+    const nextDocs = state.docs.map((d) => ({ ...d, closure: null, variance: null, influence: null, pi: null }));
+    const res = await evaluateBeaconPhaseSwitchAndSurvival({
+      docs: nextDocs,
       declaredHarms: state.declaredHarms,
       disagreement: state.disagreement,
     });
+    if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+    state.docs = nextDocs;
+    state.beaconResult = res;
     renderMain();
   };
   $('#btn-beacon-lock-spyglass', container).onclick = async () => {
+    const gen = custodyLifecycle.getGeneration();
     const tgt = getActiveTarget();
-    state.room = 'spyglass';
-    state.spyglassSub = 'recon';
-    state.reconLane = 'lane1';
-    state.lane1Result = await runLane1InputReconstruction({
+    const res = await runLane1InputReconstruction({
       targetText: tgt.text,
+      targetScope: tgt.scope,
       baselineDocs: state.docs.filter((_, i) => i !== state.activeTargetIdx),
       controlDocs: state.docs.filter((d) => d.control),
       perturbationOpId: state.perturbationOpId,
       apertureCalibration: state.apertureResult,
     });
+    if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+    state.room = 'spyglass';
+    state.spyglassSub = 'recon';
+    state.reconLane = 'lane1';
+    state.lane1Result = res;
     renderMain();
   };
 }
@@ -1607,7 +1694,9 @@ function renderBenchRoom(container) {
     `;
     $('#gls-regime-select', stage).onchange = (e) => { state.glsRegime = e.target.value; };
     $('#btn-run-planes-all', stage).onclick = async () => {
+      const gen = custodyLifecycle.getGeneration();
       const comps = await runAllFivePlaneCompositions();
+      if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
       const glsArgs = state.glsRegime === 'POISON_PILL_R3'
         ? {
             A: [[1, 0], [0, 1], [1, 1]],
@@ -1635,6 +1724,7 @@ function renderBenchRoom(container) {
             };
       const glsAudit = await auditThreeRegimeGLS(glsArgs);
       const ingress = await runIngressNoninterferenceSuite();
+      if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
       state.planesResult = {
         glsAudit,
         compositions: comps,
@@ -1664,17 +1754,24 @@ function renderBenchRoom(container) {
       </div>
     `;
     $('#btn-run-moire', stage).onclick = async () => {
+      const gen = custodyLifecycle.getGeneration();
       try {
         const lines = $('#moire-jsonl-input', stage).value.split('\n').map((s) => s.trim()).filter(Boolean);
         const rows = lines.map((l) => JSON.parse(l));
-        state.moireResult = await evaluateMultiEpochMoireAndLoschmidt({ epochRows: rows, mode: 'IMPORTED' });
+        const res = await evaluateMultiEpochMoireAndLoschmidt({ epochRows: rows, mode: 'IMPORTED' });
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        state.moireResult = res;
       } catch (err) {
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
         state.moireResult = { status: 'PARSE_ERROR_HOLD', abstained: true, error: err.message || String(err) };
       }
       renderMain();
     };
     $('#btn-run-moire-practice', stage).onclick = async () => {
-      state.moireResult = await evaluateMultiEpochMoireAndLoschmidt({ mode: 'SYNTHETIC_PRACTICE' });
+      const gen = custodyLifecycle.getGeneration();
+      const res = await evaluateMultiEpochMoireAndLoschmidt({ mode: 'SYNTHETIC_PRACTICE' });
+      if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+      state.moireResult = res;
       renderMain();
     };
   } else if (state.benchSub === 'fadt') {
@@ -1756,7 +1853,9 @@ function renderBenchRoom(container) {
       tf.onchange = async () => {
         const file = tf.files?.[0];
         if (!file) return;
+        const gen = custodyLifecycle.getGeneration();
         const buf = new Uint8Array(await file.arrayBuffer());
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
         const dv = new DataView(buf.buffer);
         const pcm = [];
         for (let i = 44; i + 1 < buf.length && pcm.length < 4000; i += 2) {
@@ -1793,6 +1892,7 @@ function renderBenchRoom(container) {
     $('#k1-metric', stage).onchange = (e) => { state.k1MetricMode = e.target.value; };
     $('#mahler-preset', stage).onchange = (e) => { state.mahlerPreset = e.target.value; };
     $('#btn-run-exact-alg', stage).onclick = async () => {
+      const gen = custodyLifecycle.getGeneration();
       const mPreset = MAHLER_PRESETS[state.mahlerPreset] || MAHLER_PRESETS.CHEBYSHEV;
       const coeffs = (mPreset.coeffs || [1n, -1n, -1n]).map((x) => BigInt(x));
       const mahler = await certifyMahlerFloorExact(coeffs, { exactDegreeBudget: 6 });
@@ -1801,6 +1901,7 @@ function renderBenchRoom(container) {
       const targ = new Array(16).fill(0); targ[4] = 1;
       const k1 = await projectK1Exact({ basisCols: [bEven, bOdd], targetVec: targ, metricMode: state.k1MetricMode });
       const mobius = await computeRelationalPathJoinMobius({ channelEdges: [['A->B'], ['B->C'], ['C->D']], targetEdge: 'A->D' });
+      if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
       state.exactAlgebraResult = {
         k1Projection: k1.payload,
         mahlerVerdict: mahler.payload,
@@ -1844,106 +1945,209 @@ async function sha256BytesHex(bytes) {
   return null;
 }
 
-async function loadVerbatimMaterial(name) {
+async function loadVerbatimMaterial(name, { capturedGeneration = custodyLifecycle.getGeneration() } = {}) {
   const isFileOrigin = typeof window !== 'undefined' && window.location?.protocol === 'file:';
   const archive = readEmbeddedArchive();
+
+  const finalizeVerifiedResult = async ({ bytes, source, embeddedDeclaredSha256 = null }) => {
+    const verification = await verifyFrozenMaterialBytes({
+      name,
+      bytes,
+      source,
+      embeddedDeclaredSha256,
+      digestFn: sha256BytesHex,
+    });
+    if (!custodyLifecycle.isCurrent(capturedGeneration)) {
+      custodyLifecycle.recordStaleDrop();
+      return {
+        stale: true,
+        text: '[CANCELLED_BY_CUSTODY_EXIT]',
+        blobUrl: null,
+        meta: { ...verification, downloadPermitted: false, cancelledByCustodyExit: true },
+      };
+    }
+    if (!verification.byteIdentityVerified || !verification.downloadPermitted) {
+      return {
+        text: `[${verification.verificationStatus} · ${verification.suppressedReason || 'UNVERIFIED'}] Verbatim body suppressed because runtime byte verification did not pass.`,
+        blobUrl: null,
+        meta: {
+          ...verification,
+          sha256: verification.computedSha256 || verification.expectedFrozenSha256,
+        },
+      };
+    }
+    const text = new TextDecoder('utf-8').decode(bytes);
+    const rawBlobUrl = URL.createObjectURL(new Blob([bytes], {
+      type: name.endsWith('.json') ? 'application/json' : 'text/markdown;charset=utf-8',
+    }));
+    const blobUrl = custodyLifecycle.registerBlobUrl(rawBlobUrl, capturedGeneration);
+    if (!blobUrl) {
+      return {
+        stale: true,
+        text: '[CANCELLED_BY_CUSTODY_EXIT]',
+        blobUrl: null,
+        meta: { ...verification, byteIdentityVerified: false, downloadPermitted: false, cancelledByCustodyExit: true },
+      };
+    }
+    return {
+      text,
+      blobUrl,
+      meta: {
+        ...verification,
+        sha256: verification.computedSha256,
+      },
+    };
+  };
 
   if (archive?.materials?.[name] && isFileOrigin) {
     const entry = archive.materials[name];
     const bytes = base64ToBytes(entry.base64);
-    const verifiedSha = await sha256BytesHex(bytes);
-    const ok = !verifiedSha || verifiedSha === entry.sha256;
-    const text = ok
-      ? new TextDecoder('utf-8').decode(bytes)
-      : `EMBEDDED_ARCHIVE_DIGEST_MISMATCH for ${name}`;
-    const blobUrl = URL.createObjectURL(new Blob([bytes], {
-      type: name.endsWith('.json') ? 'application/json' : 'text/markdown;charset=utf-8',
-    }));
-    return {
-      text,
-      blobUrl,
-      meta: { source: 'EMBEDDED_SELF_CONTAINED', bytes: bytes.length, sha256: verifiedSha || entry.sha256, byteIdentityVerified: ok },
-    };
+    return finalizeVerifiedResult({
+      bytes,
+      source: 'EMBEDDED_SELF_CONTAINED',
+      embeddedDeclaredSha256: entry.sha256 || null,
+    });
   }
 
+  const abortCtx = custodyLifecycle.createAbortSignal();
   try {
-    const resp = await fetch(`./materials/${name}`);
+    const resp = await fetch(`./materials/${name}`, abortCtx.signal ? { signal: abortCtx.signal } : undefined);
     if (resp.ok) {
       const buf = new Uint8Array(await resp.arrayBuffer());
-      const verifiedSha = await sha256BytesHex(buf);
-      const text = new TextDecoder('utf-8').decode(buf);
-      return {
-        text,
-        blobUrl: null,
-        meta: { source: 'HTTP_FETCH', bytes: buf.length, sha256: verifiedSha, byteIdentityVerified: true },
-      };
+      return await finalizeVerifiedResult({
+        bytes: buf,
+        source: 'HTTP_FETCH',
+      });
     }
   } catch {
-    // Fall back cleanly to embedded archive if available
+    // Fall back cleanly to embedded archive if available and still same generation
+  } finally {
+    if (abortCtx.release) abortCtx.release();
+  }
+
+  if (!custodyLifecycle.isCurrent(capturedGeneration)) {
+    custodyLifecycle.recordStaleDrop();
+    return {
+      stale: true,
+      text: '[CANCELLED_BY_CUSTODY_EXIT]',
+      blobUrl: null,
+      meta: { source: 'CANCELLED_BY_EXIT', verificationStatus: 'HELD_VERIFICATION_UNAVAILABLE', byteIdentityVerified: false, downloadPermitted: false },
+    };
   }
 
   if (archive?.materials?.[name]) {
     const entry = archive.materials[name];
     const bytes = base64ToBytes(entry.base64);
-    const verifiedSha = await sha256BytesHex(bytes);
-    const ok = !verifiedSha || verifiedSha === entry.sha256;
-    const text = ok
-      ? new TextDecoder('utf-8').decode(bytes)
-      : `EMBEDDED_ARCHIVE_DIGEST_MISMATCH for ${name}`;
-    const blobUrl = URL.createObjectURL(new Blob([bytes], {
-      type: name.endsWith('.json') ? 'application/json' : 'text/markdown;charset=utf-8',
-    }));
-    return {
-      text,
-      blobUrl,
-      meta: { source: 'EMBEDDED_SELF_CONTAINED_FALLBACK', bytes: bytes.length, sha256: verifiedSha || entry.sha256, byteIdentityVerified: ok },
-    };
+    return finalizeVerifiedResult({
+      bytes,
+      source: 'EMBEDDED_SELF_CONTAINED_FALLBACK',
+      embeddedDeclaredSha256: entry.sha256 || null,
+    });
   }
 
+  const missing = await verifyFrozenMaterialBytes({ name, bytes: null, source: 'UNAVAILABLE', digestFn: sha256BytesHex });
   return {
     text: `Material "${name}" unavailable (no HTTP fetch response and no embedded archive present).`,
     blobUrl: null,
-    meta: { source: 'UNAVAILABLE', byteIdentityVerified: false },
+    meta: missing,
   };
 }
 
-async function loadProvenanceArchive() {
+async function loadProvenanceArchive({ capturedGeneration = custodyLifecycle.getGeneration() } = {}) {
   const isFileOrigin = typeof window !== 'undefined' && window.location?.protocol === 'file:';
   const archive = readEmbeddedArchive();
 
-  if (archive?.previewProvenance && isFileOrigin) {
+  const finalizeProvenance = async ({ bytes, parsedJson = null, source, expectedSha = null }) => {
+    const verification = await verifyProvenanceArchiveBytes({
+      bytes,
+      parsedJson,
+      source,
+      expectedProvenanceSha256: expectedSha,
+      digestFn: sha256BytesHex,
+    });
+    if (!custodyLifecycle.isCurrent(capturedGeneration)) {
+      custodyLifecycle.recordStaleDrop();
+      return {
+        stale: true,
+        json: null,
+        meta: { ...verification, verified: false, renderSuppressed: true, cancelledByCustodyExit: true },
+      };
+    }
+    let resolvedJson = null;
+    if (verification.verified) {
+      if (parsedJson) {
+        resolvedJson = parsedJson;
+      } else if (bytes) {
+        try {
+          resolvedJson = JSON.parse(new TextDecoder('utf-8').decode(bytes));
+        } catch {
+          resolvedJson = null;
+        }
+      }
+    }
     return {
-      json: archive.previewProvenance,
+      json: verification.verified ? resolvedJson : null,
       meta: {
-        source: 'EMBEDDED_SELF_CONTAINED',
-        sha256: archive.previewProvenanceSha256,
-        totalTrackedFiles: archive.previewProvenance.counts?.total_tracked_files ?? archive.previewProvenance.files?.length ?? 0,
+        ...verification,
+        sha256: verification.computedSha256,
+        totalTrackedFiles: resolvedJson?.counts?.total_tracked_files ?? resolvedJson?.files?.length ?? 0,
       },
     };
+  };
+
+  if (archive?.previewProvenance && isFileOrigin) {
+    const bytes = archive.previewProvenanceBase64
+      ? base64ToBytes(archive.previewProvenanceBase64)
+      : new TextEncoder().encode(JSON.stringify(archive.previewProvenance));
+    return finalizeProvenance({
+      bytes,
+      parsedJson: archive.previewProvenanceBase64 ? null : archive.previewProvenance,
+      source: 'EMBEDDED_SELF_CONTAINED',
+      expectedSha: archive.previewProvenanceBase64 ? (archive.previewProvenanceSha256 || null) : null,
+    });
   }
 
+  const abortCtx = custodyLifecycle.createAbortSignal();
   try {
-    const r = await fetch('./preview-provenance.json');
+    const r = await fetch('./preview-provenance.json', abortCtx.signal ? { signal: abortCtx.signal } : undefined);
     if (r.ok) {
-      const json = await r.json();
-      return { json, meta: { source: 'HTTP_FETCH' } };
+      const bytes = new Uint8Array(await r.arrayBuffer());
+      return await finalizeProvenance({
+        bytes,
+        source: 'HTTP_FETCH',
+      });
     }
   } catch {
-    // Fallback to embedded archive
+    // Fallback to embedded archive if available
+  } finally {
+    if (abortCtx.release) abortCtx.release();
+  }
+
+  if (!custodyLifecycle.isCurrent(capturedGeneration)) {
+    custodyLifecycle.recordStaleDrop();
+    return {
+      stale: true,
+      json: null,
+      meta: { source: 'CANCELLED_BY_EXIT', verificationStatus: 'HELD_VERIFICATION_UNAVAILABLE', verified: false, renderSuppressed: true },
+    };
   }
 
   if (archive?.previewProvenance) {
-    return {
-      json: archive.previewProvenance,
-      meta: {
-        source: 'EMBEDDED_SELF_CONTAINED_FALLBACK',
-        sha256: archive.previewProvenanceSha256,
-        totalTrackedFiles: archive.previewProvenance.counts?.total_tracked_files ?? archive.previewProvenance.files?.length ?? 0,
-      },
-    };
+    const bytes = archive.previewProvenanceBase64
+      ? base64ToBytes(archive.previewProvenanceBase64)
+      : new TextEncoder().encode(JSON.stringify(archive.previewProvenance));
+    return finalizeProvenance({
+      bytes,
+      parsedJson: archive.previewProvenanceBase64 ? null : archive.previewProvenance,
+      source: 'EMBEDDED_SELF_CONTAINED_FALLBACK',
+      expectedSha: archive.previewProvenanceBase64 ? (archive.previewProvenanceSha256 || null) : null,
+    });
   }
 
-  return { json: null, meta: { source: 'UNAVAILABLE' } };
+  return {
+    json: null,
+    meta: await verifyProvenanceArchiveBytes({ bytes: null, source: 'UNAVAILABLE', digestFn: sha256BytesHex }),
+  };
 }
 
 // ----------------------------------------------------------------------------
@@ -2034,21 +2238,28 @@ function renderBridgeRoom(container) {
     `;
 
     $('#btn-sh-verify', stage).onclick = async () => {
+      const gen = custodyLifecycle.getGeneration();
       try {
         const pkt = JSON.parse($('#sh-packet-input', stage).value);
-        state.harborVerifyResult = await stressTestSafeHarborPacket(pkt);
+        const res = await stressTestSafeHarborPacket(pkt);
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        state.harborVerifyResult = res;
       } catch (err) {
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
         state.harborVerifyResult = { error: err.message || String(err), failClosed: true, safeForPublicReplay: false };
       }
       renderMain();
     };
     $('#btn-sh-sample', stage).onclick = async () => {
+      const gen = custodyLifecycle.getGeneration();
       const practiceSafe = {
         schema_version: 'td613.safe-harbor.packet/v1',
         raw_text_exported: false,
         issuance: { badge_number: null, v3: { status: 'unavailable' } },
       };
-      state.harborVerifyResult = await stressTestSafeHarborPacket(practiceSafe);
+      const res = await stressTestSafeHarborPacket(practiceSafe);
+      if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+      state.harborVerifyResult = res;
       renderMain();
     };
     $('#btn-loom-bench', stage).onclick = () => {
@@ -2056,6 +2267,7 @@ function renderBridgeRoom(container) {
       renderMain();
     };
     $('#btn-loom-sample', stage).onclick = async () => {
+      const gen = custodyLifecycle.getGeneration();
       const chal = {
         schema: 'td613.loom.receiver-challenge/v0.1',
         challenge_id: 'practice-challenge-local',
@@ -2068,27 +2280,35 @@ function renderBridgeRoom(container) {
         candidateSummary: 'Candidate causal links noted; exact unrevealed identity remains unresolved.',
         abstentions: ['Source author name unresolved'],
       });
+      if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
       state.loomAdmissionResult = adm;
       state.loomReturnResult = { admissionSchema: adm.acceptedSchema, liveHeadAdvanced: adm.liveHeadAdvanced, returnPacket: ret };
       renderMain();
     };
     $('#btn-compile-mission', stage).onclick = async () => {
+      const gen = custodyLifecycle.getGeneration();
       const sum = $('#hush-task-sum', stage).value;
       const cad = compileStructuralCadenceProfile({ docs: [active], controlDocs: state.docs.filter((d) => d.control) });
-      state.missionPacketResult = await compileSymbioticMissionPacket({
+      const res = await compileSymbioticMissionPacket({
         taskSummary: sum,
+        caseLabel: active.title,
+        caseId: active.id,
         cadenceProfile: cad,
         lane1Summary: state.lane1Result,
         mode: state.opsecMode,
         privateDocs: state.docs,
       });
-      if (!state.missionPacketResult.blocked && state.missionPacketResult.outgoingContract) {
-        state.returnAuditResult = await auditSymbioticReturnPacket({
-          outboundContract: state.missionPacketResult.outgoingContract,
+      if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+      state.missionPacketResult = res;
+      if (!res.blocked && res.outgoingContract) {
+        const retAudit = await auditSymbioticReturnPacket({
+          outboundContract: res.outgoingContract,
           providerLog: { provider_log_id: 'local-check-1', raw_response_included: false, observed_sections: ['summary'] },
           returnText: 'Synthetic return summary complying with non-disclosure.',
           sourceDocs: state.docs,
         });
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        state.returnAuditResult = retAudit;
       } else {
         state.returnAuditResult = null;
       }
@@ -2111,7 +2331,7 @@ function renderBridgeRoom(container) {
       { id: 'ADR_REGISTER_V2_1.md', title: 'ADR Register (V2.1)', tag: 'ADR' },
       { id: 'RECONCILED_DEFECT_REGISTER_V2_1.json', title: 'Defect Register (JSON)', tag: 'DEF-01..14' },
     ];
-    const dlHref = state.activeMaterialBlobUrl || `./materials/${esc(state.activeMaterialName)}`;
+    const canDownload = Boolean(state.activeMaterialMeta?.downloadPermitted && state.activeMaterialBlobUrl);
     stage.innerHTML = `
       <div class="grid-2">
         <div class="card">
@@ -2120,8 +2340,10 @@ function renderBridgeRoom(container) {
             ${mats.map((m) => `<button type="button" class="btn-chip mat-btn ${state.activeMaterialName === m.id ? 'is-selected' : ''}" data-mat="${esc(m.id)}">${esc(m.title)} (${esc(m.tag)})</button>`).join('')}
           </div>
           <div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-            <a class="mono" href="${dlHref}" download="${esc(state.activeMaterialName)}">Download ${esc(state.activeMaterialName)} ↓</a>
-            ${state.activeMaterialMeta ? `<span class="badge ${state.activeMaterialMeta.byteIdentityVerified ? 'badge-ok' : 'badge-warn'}" data-testid="material-verify-badge">${esc(state.activeMaterialMeta.source)} · ${state.activeMaterialMeta.bytes || 0}B · SHA-256 Verified: ${String(state.activeMaterialMeta.byteIdentityVerified)}</span>` : ''}
+            ${canDownload
+              ? `<a class="mono" href="${esc(state.activeMaterialBlobUrl)}" download="${esc(state.activeMaterialName)}">Download ${esc(state.activeMaterialName)} ↓</a>`
+              : `<span class="mono muted" data-testid="material-download-suppressed">Download suppressed (${esc(state.activeMaterialMeta?.verificationStatus || 'UNVERIFIED_HELD')})</span>`}
+            ${state.activeMaterialMeta ? `<span class="badge ${state.activeMaterialMeta.byteIdentityVerified ? 'badge-ok' : 'badge-warn'}" data-testid="material-verify-badge">${esc(state.activeMaterialMeta.source)} · ${esc(state.activeMaterialMeta.verificationStatus)} · ${state.activeMaterialMeta.bytes || 0}B · SHA-256 Verified: ${String(state.activeMaterialMeta.byteIdentityVerified)}</span>` : ''}
           </div>
           ${state.activeMaterialMeta?.sha256 ? `<div class="mono muted" style="font-size:0.72rem;margin-top:4px;word-break:break-all;">SHA-256: ${esc(state.activeMaterialMeta.sha256)}</div>` : ''}
           <pre class="output-box" data-testid="materials-viewer">${esc(state.activeMaterialText)}</pre>
@@ -2134,19 +2356,22 @@ function renderBridgeRoom(container) {
             <strong>Reserved Successor Modality (Not Implemented): ${esc(RESERVED_SUCCESSOR_MODALITY.title)}</strong>
             <div class="muted">${esc(RESERVED_SUCCESSOR_MODALITY.scopeNote)} (<code>status=${esc(RESERVED_SUCCESSOR_MODALITY.status)}</code>, external wallet credentials strictly prohibited)</div>
           </div>
-          <pre class="output-box" data-testid="provenance-out">${state.provenanceJson ? esc(pretty({ provenanceSource: state.provenanceMeta?.source || 'LOADED', counts: state.provenanceJson.counts, frozenCommit: state.provenanceJson.frozen_source_commit, preservedCeilings: state.provenanceJson.preserved_ceilings, filesSample: (state.provenanceJson.files || []).slice(0, 6) })) : 'Loading ./preview-provenance.json...'}</pre>
+          ${state.provenanceMeta ? `<div style="margin-bottom:6px;"><span class="badge ${state.provenanceMeta.verified ? 'badge-ok' : 'badge-warn'}" data-testid="provenance-verify-badge">${esc(state.provenanceMeta.source)} · ${esc(state.provenanceMeta.verificationStatus)} · Verified: ${String(state.provenanceMeta.verified)}</span></div>` : ''}
+          <pre class="output-box" data-testid="provenance-out">${state.provenanceMeta && !state.provenanceMeta.verified ? esc(pretty({ provenanceSuppressed: true, meta: state.provenanceMeta })) : (state.provenanceJson ? esc(pretty({ provenanceSource: state.provenanceMeta?.source || 'LOADED', verificationStatus: state.provenanceMeta?.verificationStatus, counts: state.provenanceJson.counts, frozenCommit: state.provenanceJson.frozen_source_commit, preservedCeilings: state.provenanceJson.preserved_ceilings, filesSample: (state.provenanceJson.files || []).slice(0, 6) })) : 'Loading ./preview-provenance.json...')}</pre>
         </div>
       </div>
     `;
     $$('.mat-btn', stage).forEach((btn) => {
       btn.onclick = async () => {
+        const gen = custodyLifecycle.getGeneration();
         const name = btn.getAttribute('data-mat');
-        state.activeMaterialName = name;
         if (state.activeMaterialBlobUrl) {
-          try { URL.revokeObjectURL(state.activeMaterialBlobUrl); } catch {}
+          custodyLifecycle.revokeBlobUrl(state.activeMaterialBlobUrl);
           state.activeMaterialBlobUrl = null;
         }
-        const loaded = await loadVerbatimMaterial(name);
+        const loaded = await loadVerbatimMaterial(name, { capturedGeneration: gen });
+        if (loaded.stale || !custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        state.activeMaterialName = name;
         state.activeMaterialText = loaded.text;
         state.activeMaterialMeta = loaded.meta;
         state.activeMaterialBlobUrl = loaded.blobUrl;
@@ -2154,15 +2379,24 @@ function renderBridgeRoom(container) {
       };
     });
     if (!state.activeMaterialMeta) {
-      Promise.all([loadVerbatimMaterial(state.activeMaterialName), state.provenanceJson ? Promise.resolve({ json: state.provenanceJson, meta: state.provenanceMeta }) : loadProvenanceArchive()])
-        .then(([mat, prov]) => {
-          state.activeMaterialText = mat.text;
-          state.activeMaterialMeta = mat.meta;
-          state.activeMaterialBlobUrl = mat.blobUrl;
-          state.provenanceJson = prov.json;
-          state.provenanceMeta = prov.meta;
-          if (state.room === 'bridge' && state.bridgeSub === 'materials') renderMain();
-        });
+      const gen = custodyLifecycle.getGeneration();
+      Promise.all([
+        loadVerbatimMaterial(state.activeMaterialName, { capturedGeneration: gen }),
+        state.provenanceJson
+          ? Promise.resolve({ json: state.provenanceJson, meta: state.provenanceMeta })
+          : loadProvenanceArchive({ capturedGeneration: gen }),
+      ]).then(([mat, prov]) => {
+        if (mat.stale || prov.stale || !custodyLifecycle.isCurrent(gen)) {
+          custodyLifecycle.recordStaleDrop();
+          return;
+        }
+        state.activeMaterialText = mat.text;
+        state.activeMaterialMeta = mat.meta;
+        state.activeMaterialBlobUrl = mat.blobUrl;
+        state.provenanceJson = prov.json;
+        state.provenanceMeta = prov.meta;
+        if (state.room === 'bridge' && state.bridgeSub === 'materials') renderMain();
+      });
     }
   }
 
@@ -2170,6 +2404,7 @@ function renderBridgeRoom(container) {
     state.exportReceiverClass = e.target.value;
   };
   $('#btn-export-observatory-case', container).onclick = async () => {
+    const gen = custodyLifecycle.getGeneration();
     const exported = await exportSealedObservatoryCase({
       docs: state.docs,
       lane1: state.lane1Result,
@@ -2179,11 +2414,13 @@ function renderBridgeRoom(container) {
       includeRawText: false,
       receiverClass: state.exportReceiverClass,
     });
+    if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
     state.sealedExportJson = pretty(exported);
     renderMain();
   };
   $$('[data-bridgesub]', container).forEach((btn) => {
     btn.onclick = async () => {
+      const gen = custodyLifecycle.getGeneration();
       // Rescue v21 host node before clearing stage DOM
       const v21 = $('#v21-frozen-host');
       const v21Storage = $('#v21-hidden-dock');
@@ -2191,14 +2428,19 @@ function renderBridgeRoom(container) {
         v21.hidden = true;
         v21Storage.appendChild(v21);
       }
-      state.bridgeSub = btn.getAttribute('data-bridgesub');
-      if (state.bridgeSub === 'materials') {
+      const nextSub = btn.getAttribute('data-bridgesub');
+      state.bridgeSub = nextSub;
+      if (nextSub === 'materials') {
         const [mat, prov] = await Promise.all([
-          loadVerbatimMaterial(state.activeMaterialName),
-          loadProvenanceArchive(),
+          loadVerbatimMaterial(state.activeMaterialName, { capturedGeneration: gen }),
+          loadProvenanceArchive({ capturedGeneration: gen }),
         ]);
+        if (mat.stale || prov.stale || !custodyLifecycle.isCurrent(gen)) {
+          custodyLifecycle.recordStaleDrop();
+          return;
+        }
         if (state.activeMaterialBlobUrl) {
-          try { URL.revokeObjectURL(state.activeMaterialBlobUrl); } catch {}
+          custodyLifecycle.revokeBlobUrl(state.activeMaterialBlobUrl);
         }
         state.activeMaterialText = mat.text;
         state.activeMaterialMeta = mat.meta;
@@ -2247,17 +2489,23 @@ function renderOpsecModal() {
 
   $('#btn-close-opsec', modal).onclick = () => { state.opsecModalOpen = false; renderOpsecModal(); };
   $('#btn-run-opsec-check', modal).onclick = async () => {
-    state.opsecMode = $('#opsec-mode-sel', modal).value;
-    state.opsecEndpoint = $('#opsec-url', modal).value;
-    state.opsecConfirmed = $('#opsec-confirmed', modal).checked;
-    state.opsecResult = await inspectPreEgressFirewall({
-      mode: state.opsecMode,
-      endpointUrl: state.opsecEndpoint,
+    const gen = custodyLifecycle.getGeneration();
+    const mode = $('#opsec-mode-sel', modal).value;
+    const endpoint = $('#opsec-url', modal).value;
+    const confirmed = $('#opsec-confirmed', modal).checked;
+    const res = await inspectPreEgressFirewall({
+      mode,
+      endpointUrl: endpoint,
       payloadText: $('#opsec-payload', modal).value,
       apiKeyPresent: $('#opsec-has-key', modal).checked,
-      operatorConfirmed: state.opsecConfirmed,
+      operatorConfirmed: confirmed,
       privateDocs: state.docs,
     });
+    if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+    state.opsecMode = mode;
+    state.opsecEndpoint = endpoint;
+    state.opsecConfirmed = confirmed;
+    state.opsecResult = res;
     renderOpsecModal();
   };
 }
@@ -2309,6 +2557,7 @@ function renderExitModal() {
     renderMain();
   };
   $('#btn-exit-case-reset', modal).onclick = () => {
+    const genReport = custodyLifecycle.advanceGeneration('CASE_RESET');
     const keepExitOpen = true;
     const prevStorageUntouched = true;
     state = {
@@ -2319,6 +2568,7 @@ function renderExitModal() {
         storageTouched: !prevStorageUntouched,
         sevenChamberDomScrubbed: false,
         caseResetToPracticeBaseline: true,
+        lifecycleTransition: genReport,
       },
     };
     renderMain();
@@ -2328,7 +2578,7 @@ function renderExitModal() {
     state.exitReceipt = {
       action: 'SCOPED_STORAGE_CLEANUP_ONLY',
       storageReport,
-      residualAudit: auditResidualCustody({ observatoryState: state }),
+      residualAudit: auditResidualCustody({ observatoryState: state, lifecycle: custodyLifecycle }),
     };
     renderMain();
   };
@@ -2336,14 +2586,12 @@ function renderExitModal() {
 }
 
 function executeVerifiedExit() {
-  if (state.activeMaterialBlobUrl) {
-    try { URL.revokeObjectURL(state.activeMaterialBlobUrl); } catch {}
-  }
+  const lifecycleTransition = custodyLifecycle.advanceGeneration('VERIFIED_EXIT');
   const storageReport = clearScopedObservatoryStorage();
   const v21Scrub = scrubV21ChamberDom();
   const transientScrub = scrubTransientObservatoryInputs();
   const next = initialState();
-  const residualAudit = auditResidualCustody({ observatoryState: next });
+  const residualAudit = auditResidualCustody({ observatoryState: next, lifecycle: custodyLifecycle });
   state = {
     ...next,
     visualRestOnly: true,
@@ -2352,6 +2600,7 @@ function executeVerifiedExit() {
       schema: 'td613.recon-salon.verified-exit-receipt/v1',
       action: 'VERIFIED_EXIT',
       executedAtUtc: new Date().toISOString(),
+      lifecycleTransition,
       storageReport,
       v21Scrub,
       transientScrub,
@@ -2468,6 +2717,60 @@ function bootObservatory() {
   bindGlobalChrome();
   initDrillCase();
   renderMain();
+
+  if (typeof window !== 'undefined') {
+    window.__td613ObservatoryLifecycle = {
+      getStats: () => custodyLifecycle.getStats(),
+      auditResidualCustody: () => auditResidualCustody({ observatoryState: state, lifecycle: custodyLifecycle }),
+      verifyMaterialBytes: verifyFrozenMaterialBytes,
+      verifyProvenanceBytes: verifyProvenanceArchiveBytes,
+      runSerializedFadtAudit: auditSerializedDisclosureQuotient,
+      hasSensitiveExportState: () => Boolean(
+        state.sealedExportJson || state.missionPacketResult || state.custodyLockResult || state.opsecResult || state.activeMaterialBlobUrl,
+      ),
+      launchDeferredExport: (gateOrMs = 80, receiverClass = RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT) => {
+        const gen = custodyLifecycle.getGeneration();
+        const docsSnapshot = state.docs;
+        const gatePromise = typeof gateOrMs === 'number'
+          ? new Promise((r) => { setTimeout(r, gateOrMs); })
+          : Promise.resolve(gateOrMs);
+        return gatePromise.then(async () => {
+          const exported = await exportSealedObservatoryCase({
+            docs: docsSnapshot,
+            receiverClass,
+            includeRawText: false,
+          });
+          if (!custodyLifecycle.isCurrent(gen)) {
+            custodyLifecycle.recordStaleDrop();
+            return { applied: false, stale: true, capturedGeneration: gen, currentGeneration: custodyLifecycle.getGeneration() };
+          }
+          state.sealedExportJson = pretty(exported);
+          renderMain();
+          return { applied: true, stale: false, capturedGeneration: gen, currentGeneration: custodyLifecycle.getGeneration() };
+        });
+      },
+      launchDeferredMissionCompile: (gateOrMs = 80) => {
+        const gen = custodyLifecycle.getGeneration();
+        const docsSnapshot = state.docs;
+        const gatePromise = typeof gateOrMs === 'number'
+          ? new Promise((r) => { setTimeout(r, gateOrMs); })
+          : Promise.resolve(gateOrMs);
+        return gatePromise.then(async () => {
+          const res = await compileSymbioticMissionPacket({
+            taskSummary: 'Deferred late mission compile check',
+            docs: docsSnapshot,
+          });
+          if (!custodyLifecycle.isCurrent(gen)) {
+            custodyLifecycle.recordStaleDrop();
+            return { applied: false, stale: true, capturedGeneration: gen, currentGeneration: custodyLifecycle.getGeneration() };
+          }
+          state.missionPacketResult = res;
+          renderMain();
+          return { applied: true, stale: false, capturedGeneration: gen, currentGeneration: custodyLifecycle.getGeneration() };
+        });
+      },
+    };
+  }
 }
 
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {

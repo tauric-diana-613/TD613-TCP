@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createHash,randomBytes} from 'node:crypto'
+import fs from 'node:fs'
+import path from 'node:path'
 import {readJSON,bind} from '../app/engine/recon-salon-v3/bell-archive/contract.js'
 import {locatorPlan,acquirePublic,admit,trajectory} from '../app/engine/recon-salon-v3/bell-archive/archive.js'
 import {deal,verifyDeal} from '../app/engine/recon-salon-v3/bell-archive/duet.js'
@@ -11,8 +13,9 @@ import {tenHistoriesPreset,chamberVIICounterpartyXRayPreset,redactionStressTest,
 import {TARGET_LLM_PROFILES,PROBE_LLM_MODES,decodeTD613Provenance,lockHumanAuthorshipAntecedent,verifyStage3RevealProof,inspectSpecimenForensics,comparePromptToOutput,parseUniversalSpecimenImport,parseFlexibleRecords,demoHarborRelayPracticeCase} from '../app/engine/recon-salon-v3/bell-archive/forensics.js'
 import {calibrateSpyglassAperture,runLane1InputReconstruction,runLane2OutputReconstruction,runPostSelectionEraserLens,auditCounterpartyAperture} from '../app/engine/recon-salon-v3/observatory/aperture-dual-recon.js'
 import {splitDigestCell32,reconstructDigestCell32,scanCorpusE6Triplets,evaluateMultiEpochMoireAndLoschmidt,evaluateG4G5CrossoverAndBAmplification,evaluateBeaconPhaseSwitchAndSurvival} from '../app/engine/recon-salon-v3/observatory/carbon-upgrades.js'
-import {stressTestSafeHarborPacket,admitLoomChallengeForStressTest,emitLoomChallengeReturn,runLoomInstrumentBench,compileSymbioticMissionPacket,auditSymbioticReturnPacket,inspectPreEgressFirewall,exportSealedObservatoryCase,auditExportDisclosureQuotient,RECEIVER_CLASSES,OPERATOR_SESSION_GATE_HOOK,RESERVED_SUCCESSOR_MODALITY} from '../app/engine/recon-salon-v3/observatory/symbiotic-packets.js'
-import {isOwnedReconSalonStorageKey,clearScopedObservatoryStorage,scrubV21ChamberDom,auditResidualCustody} from '../app/engine/recon-salon-v3/observatory/custody-exit.js'
+import {stressTestSafeHarborPacket,admitLoomChallengeForStressTest,emitLoomChallengeReturn,runLoomInstrumentBench,compileSymbioticMissionPacket,auditSymbioticReturnPacket,inspectPreEgressFirewall,exportSealedObservatoryCase,auditExportDisclosureQuotient,auditSerializedDisclosureQuotient,RECEIVER_CLASSES,OPERATOR_SESSION_GATE_HOOK,RESERVED_SUCCESSOR_MODALITY} from '../app/engine/recon-salon-v3/observatory/symbiotic-packets.js'
+import {createCustodyLifecycle,isOwnedReconSalonStorageKey,clearScopedObservatoryStorage,scrubV21ChamberDom,auditResidualCustody} from '../app/engine/recon-salon-v3/observatory/custody-exit.js'
+import {verifyFrozenMaterialBytes,verifyProvenanceArchiveBytes,VERIFICATION_STATES} from '../app/engine/recon-salon-v3/observatory/archive-identity.js'
 import {expectedV2BadgeNumber,buildPacketAuthoritySurface} from '../app/safe-harbor/app/safe-harbor-authority-verifier.js'
 import {buildV3Issuance,stableCanonicalJson} from '../app/safe-harbor/app/safe-harbor-stylometry-v3.js'
 import {aiintSourceModel,compile as compileFusion,fuse as fuseModel} from '../app/engine/recon-salon-v3/bell-archive/fusion.js'
@@ -753,4 +756,263 @@ test('RS-1861-R01 to R06 & Native FADT Restitution: compositional non-disclosure
  assert.equal(RESERVED_SUCCESSOR_MODALITY.authorized,false)
  assert.equal(RESERVED_SUCCESSOR_MODALITY.implemented,false)
  assert.equal(RESERVED_SUCCESSOR_MODALITY.externalWalletCredentialsProhibited,true)
+})
+
+test('Bounded Custodial Restitution (R01.2, R02.2, R06.2, R07.2 & Native FADT): structural privacy, provenance gating, non-contradictory egress, lifecycle cancellation, and runtime digest verification',async()=>{
+ // R01.2: Unmarked PRIVATE metadata structurally withheld across BOTH mission and sealed exports (no marker required)
+ const unmarkedPrivText='Station 9 routine internal pump log recorded prior to calibration verification.'
+ const unmarkedPrivDoc={
+   id:'priv-diary-404',
+   title:'Confidential Station 9 Logbook',
+   scope:'PRIVATE',
+   genre:'internal-log',
+   when:[3,5],
+   text:unmarkedPrivText,
+ }
+ const pubDoc={
+   id:'www-log-101',
+   title:'Public Tide Notice',
+   scope:'WWW',
+   genre:'bulletin',
+   when:[1,1],
+   text:'High tide slack window occurs at 08:30 across northern breakwater.',
+ }
+ const sealedPriv=await exportSealedObservatoryCase({
+   caseTitle:'Private Source Investigation Alpha',
+   docs:[unmarkedPrivDoc,pubDoc],
+   receiverClass:RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT,
+ })
+ assert.equal(sealedPriv.blocked,false)
+ const sealedPrivJson=JSON.stringify(sealedPriv)
+ assert.equal(sealedPrivJson.includes('Private Source Investigation Alpha'),false)
+ assert.equal(sealedPrivJson.includes('Confidential Station 9 Logbook'),false)
+ assert.equal(sealedPrivJson.includes('priv-diary-404'),false)
+ assert.equal(sealedPrivJson.includes('internal-log'),false)
+ assert.equal(sealedPrivJson.includes(`"charCount":${unmarkedPrivText.length}`),false)
+ assert.equal(sealedPriv.specimens[0].charCount,null)
+ assert.equal(sealedPriv.specimens[0].length_disclosure_withheld,true)
+ assert.equal(sealedPriv.specimens[0].metadata_redacted,true)
+ assert.equal(sealedPriv.specimens[0].sha256_nfc_lf,'WITHHELD_PRIVATE_DIGEST')
+ assert.equal(sealedPriv.specimens[1].metadata_redacted,false)
+ assert.equal(sealedPriv.specimens[1].title,'Public Tide Notice')
+
+ const missionPriv=await compileSymbioticMissionPacket({
+   taskSummary:'Analyze structural properties cleanly',
+   caseLabel:'Private Source Investigation Alpha',
+   caseId:'priv-case-404',
+   privateDocs:[unmarkedPrivDoc],
+ })
+ assert.equal(missionPriv.blocked,false)
+ const missionPrivJson=JSON.stringify(missionPriv)
+ assert.equal(missionPrivJson.includes('Private Source Investigation Alpha'),false)
+ assert.equal(missionPrivJson.includes('priv-case-404'),false)
+ assert.equal(missionPrivJson.includes('Confidential Station 9 Logbook'),false)
+
+ // R01.2: Provenance-sensitive admissibility for derived fields — UNKNOWN / PRIVATE / MIXED held on non-vault, WWW admitted
+ const privCad=compileStructuralCadenceProfile({docs:[unmarkedPrivDoc]})
+ const wwwCad=compileStructuralCadenceProfile({docs:[pubDoc]})
+ assert.equal(privCad.provenance.sourceScope,'PRIVATE')
+ assert.equal(wwwCad.provenance.sourceScope,'WWW')
+ const l1Unknown=await runLane1InputReconstruction({targetText:pubDoc.text})
+ const l1Www=await runLane1InputReconstruction({targetText:pubDoc.text,targetScope:'WWW',baselineDocs:[],controlDocs:[]})
+ assert.equal(l1Unknown.provenance.sourceScope,'UNKNOWN')
+ assert.equal(l1Www.provenance.sourceScope,'WWW')
+
+ const nonVaultHeld=await exportSealedObservatoryCase({
+   caseTitle:'Public Inquiry',
+   docs:[pubDoc],
+   lane1:l1Unknown,
+   receiverClass:RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT,
+ })
+ assert.equal(nonVaultHeld.blocked,false)
+ assert.equal(nonVaultHeld.lane1_summary,null)
+ assert.ok(nonVaultHeld.held_derived_representations.some(h=>h.field==='lane1_summary'&&h.status==='HELD_UNKNOWN_PROVENANCE'))
+
+ const nonVaultPrivHeld=await compileSymbioticMissionPacket({
+   taskSummary:'Compare public bulletin structure',
+   docs:[pubDoc],
+   cadenceProfile:privCad,
+   lane1Summary:await runLane1InputReconstruction({targetText:pubDoc.text,targetScope:'PRIVATE'}),
+ })
+ assert.equal(nonVaultPrivHeld.blocked,false)
+ assert.deepEqual(nonVaultPrivHeld.outgoingContract.stylometry_constraints.cadence_target,{})
+ assert.deepEqual(nonVaultPrivHeld.outgoingContract.stylometry_constraints.target_profile_ref,{})
+ assert.equal(nonVaultPrivHeld.lane1AttachedSummary,null)
+ assert.ok(nonVaultPrivHeld.held_derived_representations.some(h=>h.field==='cadenceProfile'&&h.status==='HELD_PRIVATE_DERIVED_FOR_NON_VAULT'))
+
+ const nonVaultWwwOk=await exportSealedObservatoryCase({
+   caseTitle:'Public Inquiry Verified WWW',
+   docs:[pubDoc],
+   lane1:l1Www,
+   receiverClass:RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT,
+ })
+ assert.equal(nonVaultWwwOk.blocked,false)
+ assert.ok(nonVaultWwwOk.lane1_summary!==null)
+ assert.equal(nonVaultWwwOk.lane1_summary.provenance.sourceScope,'WWW')
+
+ // R01.2: Prohibited dynamic keys + sanitized refusal receipt (no raw property name or PII/marker echoed!)
+ const forbiddenKey='COVERT_KEY_NAME_SHOULD_NEVER_ECHO'
+ const blockedDynExport=await exportSealedObservatoryCase({
+   caseTitle:'Public Export',
+   docs:[pubDoc],
+   extraMetadata:{[forbiddenKey]:'clean-looking-value'},
+   receiverClass:RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT,
+ })
+ assert.equal(blockedDynExport.blocked,true)
+ assert.equal(blockedDynExport.status,'BLOCKED_COMPOSITIONAL_DISCLOSURE')
+ assert.equal(JSON.stringify(blockedDynExport).includes(forbiddenKey),false)
+ assert.equal(JSON.stringify(blockedDynExport).includes('clean-looking-value'),false)
+ assert.ok(blockedDynExport.compositional_audit.violationCategories.includes('PROHIBITED_DYNAMIC_KEY'))
+ assert.ok(blockedDynExport.refusal_reasons[0].includes('[DYNAMIC_KEY_#'))
+
+ const blockedDynMission=await compileSymbioticMissionPacket({
+   taskSummary:'Check dynamic key mission block',
+   docs:[pubDoc],
+   extraMetadata:{[forbiddenKey]:'secret-val-91'},
+ })
+ assert.equal(blockedDynMission.blocked,true)
+ assert.equal(JSON.stringify(blockedDynMission).includes(forbiddenKey),false)
+
+ // R02.2: Non-contradictory Compositional Egress Authority across offline, eligible-unconfirmed, and confirmed states
+ const fwOffline=await inspectPreEgressFirewall({
+   mode:'sealed_mission_packet',
+   payloadText:'{"ok":true}',
+   operatorConfirmed:false,
+ })
+ assert.equal(fwOffline.advisoryInspection.passed,true)
+ assert.equal(fwOffline.offlineLocalInspectionPassed,true)
+ assert.equal(fwOffline.enforcedEgressRestriction.destinationAllowed,false)
+ assert.equal(fwOffline.enforcedEgressRestriction.networkDispatchPermitted,false)
+ assert.equal(fwOffline.operatorAuthorization.dispatchReady,false)
+ assert.equal(fwOffline.executableDispatchAuthority.granted,false)
+ assert.equal(fwOffline.allowed,false)
+
+ const fwUnconfirmedLocal=await inspectPreEgressFirewall({
+   mode:'localhost_relay',
+   endpointUrl:'http://127.0.0.1:11434/v1/chat',
+   payloadText:'{"ok":true}',
+   operatorConfirmed:false,
+ })
+ assert.equal(fwUnconfirmedLocal.advisoryInspection.passed,true)
+ assert.equal(fwUnconfirmedLocal.enforcedEgressRestriction.destinationEligible,true)
+ assert.equal(fwUnconfirmedLocal.enforcedEgressRestriction.eligibleDestinationNeverGrantsDispatch,true)
+ assert.equal(fwUnconfirmedLocal.enforcedEgressRestriction.networkDispatchPermitted,false)
+ assert.equal(fwUnconfirmedLocal.operatorAuthorization.dispatchReady,false)
+ assert.equal(fwUnconfirmedLocal.executableDispatchAuthority.granted,false)
+ assert.equal(fwUnconfirmedLocal.allowed,false)
+
+ const fwConfirmedLocal=await inspectPreEgressFirewall({
+   mode:'localhost_relay',
+   endpointUrl:'http://127.0.0.1:11434/v1/chat',
+   payloadText:'{"ok":true}',
+   operatorConfirmed:true,
+ })
+ assert.equal(fwConfirmedLocal.advisoryInspection.passed,true)
+ assert.equal(fwConfirmedLocal.enforcedEgressRestriction.networkDispatchPermitted,true)
+ assert.equal(fwConfirmedLocal.operatorAuthorization.dispatchReady,true)
+ assert.equal(fwConfirmedLocal.executableDispatchAuthority.granted,true)
+ assert.equal(fwConfirmedLocal.allowed,true)
+ assert.equal(fwConfirmedLocal.operatorAuthorization.gateHookMode,'STAGED_POST_CI_NOT_ACTIVE')
+ assert.equal(fwConfirmedLocal.operatorAuthorization.gateActive,false)
+
+ const fwPiiNoEcho=await inspectPreEgressFirewall({
+   mode:'localhost_relay',
+   endpointUrl:'http://127.0.0.1:11434/v1/chat',
+   payloadText:'Reach agent@example.org at 555-234-5678.',
+   operatorConfirmed:true,
+ })
+ assert.equal(fwPiiNoEcho.allowed,false)
+ assert.equal(JSON.stringify(fwPiiNoEcho).includes('agent@example.org'),false)
+ assert.equal(JSON.stringify(fwPiiNoEcho).includes('555-234-5678'),false)
+
+ // R06.2: Temporal custody lifecycle — deferred async export + blob registration completing AFTER Verified Exit are invalidated
+ const revokedUrls=[]
+ const lifecycle=createCustodyLifecycle({urlApi:{revokeObjectURL:(u)=>revokedUrls.push(u)}})
+ const committedState={sealedExportJson:null,missionPacketResult:null}
+ lifecycle.registerBlobUrl('blob:pre-exit-handle-1')
+
+ const lateExportPromise=lifecycle.guardedAsync(
+   async ()=>{
+     await new Promise(r=>setTimeout(r,30))
+     return exportSealedObservatoryCase({docs:[pubDoc]})
+   },
+   (res)=>{committedState.sealedExportJson=JSON.stringify(res)},
+ )
+ const lateMissionPromise=lifecycle.guardedAsync(
+   async ()=>{
+     await new Promise(r=>setTimeout(r,35))
+     return compileSymbioticMissionPacket({taskSummary:'Late task',docs:[pubDoc]})
+   },
+   (res)=>{committedState.missionPacketResult=res},
+ )
+ const genBefore=lifecycle.getGeneration()
+ const exitTransition=lifecycle.advanceGeneration('VERIFIED_EXIT')
+ assert.equal(exitTransition.previousGeneration,genBefore)
+ assert.equal(exitTransition.currentGeneration,genBefore+1)
+ assert.ok(revokedUrls.includes('blob:pre-exit-handle-1'))
+
+ const [lateExportOutcome,lateMissionOutcome]=await Promise.all([lateExportPromise,lateMissionPromise])
+ assert.equal(lateExportOutcome.committed,false)
+ assert.equal(lateExportOutcome.stale,true)
+ assert.equal(lateMissionOutcome.committed,false)
+ assert.equal(lateMissionOutcome.stale,true)
+ assert.equal(committedState.sealedExportJson,null)
+ assert.equal(committedState.missionPacketResult,null)
+ // Late blob registration attempted with pre-exit generation immediately revokes & rejects
+ const rejectedLateBlob=lifecycle.registerBlobUrl('blob:post-exit-late-leak',genBefore)
+ assert.equal(rejectedLateBlob,null)
+ assert.ok(revokedUrls.includes('blob:post-exit-late-leak'))
+ const lifeAudit=auditResidualCustody({observatoryState:committedState,lifecycle,localStore:null,sessionStore:null})
+ assert.equal(lifeAudit.passed,true)
+ assert.ok(lifeAudit.lifecycleAudit.lateCompletionDropCount>=3)
+
+ // R07.2: Runtime Archival Identity verification separates verified, unavailable capability, and digest mismatch (blocking downloads)
+ const sopBytes=new Uint8Array(fs.readFileSync(path.join(process.cwd(),'app','wild-field','recon-salon','materials','SALON_PARTICIPANT_SOP_V2_1.md')))
+ const provBytes=new Uint8Array(fs.readFileSync(path.join(process.cwd(),'app','wild-field','recon-salon','preview-provenance.json')))
+ const nodeSha=(b)=>Promise.resolve(createHash('sha256').update(b).digest('hex'))
+
+ const matOk=await verifyFrozenMaterialBytes({name:'SALON_PARTICIPANT_SOP_V2_1.md',bytes:sopBytes,source:'HTTP_FETCH',digestFn:nodeSha})
+ assert.equal(matOk.verificationStatus,VERIFICATION_STATES.VERIFIED_FROZEN_BYTE_IDENTITY)
+ assert.equal(matOk.byteIdentityVerified,true)
+ assert.equal(matOk.downloadPermitted,true)
+ assert.equal(matOk.renderSuppressed,false)
+
+ const matUnavailable=await verifyFrozenMaterialBytes({name:'SALON_PARTICIPANT_SOP_V2_1.md',bytes:sopBytes,source:'EMBEDDED_SELF_CONTAINED',digestFn:async()=>null})
+ assert.equal(matUnavailable.verificationStatus,VERIFICATION_STATES.HELD_VERIFICATION_UNAVAILABLE)
+ assert.equal(matUnavailable.byteIdentityVerified,false)
+ assert.equal(matUnavailable.downloadPermitted,false)
+ assert.equal(matUnavailable.renderSuppressed,true)
+
+ const tamperedSop=new Uint8Array(sopBytes)
+ tamperedSop[0]^=0xff
+ const matMismatch=await verifyFrozenMaterialBytes({name:'SALON_PARTICIPANT_SOP_V2_1.md',bytes:tamperedSop,source:'EMBEDDED_SELF_CONTAINED',digestFn:nodeSha})
+ assert.equal(matMismatch.verificationStatus,VERIFICATION_STATES.DIGEST_MISMATCH_HELD)
+ assert.equal(matMismatch.byteIdentityVerified,false)
+ assert.equal(matMismatch.downloadPermitted,false)
+ assert.equal(matMismatch.renderSuppressed,true)
+
+ const provOk=await verifyProvenanceArchiveBytes({bytes:provBytes,source:'HTTP_FETCH',digestFn:nodeSha})
+ assert.equal(provOk.verified,true)
+ assert.equal(provOk.frozenRecordCountVerified,20)
+ const provUnavail=await verifyProvenanceArchiveBytes({bytes:provBytes,source:'HTTP_FETCH',digestFn:async()=>null})
+ assert.equal(provUnavail.verified,false)
+ assert.equal(provUnavail.verificationStatus,VERIFICATION_STATES.HELD_VERIFICATION_UNAVAILABLE)
+ const tamperedProvJson=JSON.parse(Buffer.from(provBytes).toString('utf8'))
+ tamperedProvJson.files[0].sha256='0'.repeat(64)
+ const provMismatch=await verifyProvenanceArchiveBytes({bytes:new TextEncoder().encode(JSON.stringify(tamperedProvJson)),source:'HTTP_FETCH',digestFn:nodeSha})
+ assert.equal(provMismatch.verified,false)
+ assert.equal(provMismatch.verificationStatus,VERIFICATION_STATES.DIGEST_MISMATCH_HELD)
+
+ // Native FADT Restitution: full asynchronous witness over actual serialized outputs & controls
+ const liveFadt=await auditSerializedDisclosureQuotient()
+ assert.equal(liveFadt.disposition_before_repair,'PROJECTION_ERASES_TARGET')
+ assert.equal(liveFadt.condition_required,true)
+ assert.equal(liveFadt.external_export_occurrence,'UNKNOWN')
+ assert.equal(liveFadt.independent_empirical_replication_credit,0)
+ assert.equal(liveFadt.universal_confidentiality_claimed,false)
+ assert.equal(liveFadt.witnessControls.positiveWwwAdmitted,true)
+ assert.equal(liveFadt.witnessControls.unmarkedPrivateMetadataWithheld,true)
+ assert.equal(liveFadt.witnessControls.prohibitedDynamicKeyBlockedWithoutReceiptLeak,true)
+ assert.equal(liveFadt.witnessControls.unprovenDerivedRepresentationHeld,true)
+ assert.equal(liveFadt.resolved,true)
 })

@@ -2052,9 +2052,22 @@ export function compileStructuralCadenceProfile({
     }
   }
 
+  const hasPrivateDocs = active.some((d) => (d.scope || 'PRIVATE') !== 'WWW')
+  const hasWwwDocs = active.some((d) => d.scope === 'WWW')
+  const sourceScope = active.length === 0
+    ? 'UNKNOWN'
+    : (hasPrivateDocs ? (hasWwwDocs ? 'MIXED' : 'PRIVATE') : 'WWW')
+
   return {
     schema: 'td613.recon-salon.structural-cadence/v1',
     label,
+    provenance: {
+      schema: 'td613.recon-salon.derived-provenance/v1',
+      sourceScope,
+      hasPrivateDocs,
+      privateAncestorCount: active.filter((d) => (d.scope || 'PRIVATE') !== 'WWW').length,
+      wwwAncestorCount: active.filter((d) => d.scope === 'WWW').length,
+    },
     specimenCount: active.length,
     specimenTitles: active.map((d) => d.title || 'Specimen'),
     profileStrength: active.length >= 3

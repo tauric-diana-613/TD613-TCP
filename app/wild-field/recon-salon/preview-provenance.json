@@ -21,9 +21,9 @@
   },
   "counts": {
     "frozen_files": 20,
-    "v3_engine_files": 31,
+    "v3_engine_files": 32,
     "presentation_files": 34,
-    "total_tracked_files": 85
+    "total_tracked_files": 86
   },
   "files": [
     {
@@ -614,8 +614,8 @@
       "repo_path": "app/engine/recon-salon-v3/bell-archive/bridge.js",
       "served_path": "/engine/recon-salon-v3/bell-archive/bridge.js",
       "classification": "RECON_SALON_V3_ENGINE",
-      "bytes": 89553,
-      "sha256": "f5c6831e53d3199b3bf65659b4a1fc9e8151a728511bf3287a56dc0440f1dccb",
+      "bytes": 90103,
+      "sha256": "86bcd694cf68252f039b113a28805a28124db9436d16466c594b489d9cacb01f",
       "apparatus_version": "3.0.0-wild-field"
     },
     {
@@ -646,8 +646,8 @@
       "repo_path": "app/engine/recon-salon-v3/observatory/aperture-dual-recon.js",
       "served_path": "/engine/recon-salon-v3/observatory/aperture-dual-recon.js",
       "classification": "RECON_SALON_V3_ENGINE",
-      "bytes": 26822,
-      "sha256": "f4dbf83baa7a132824c508d94c47c3972adea48e67a4328b95bab8cf4d46d9ef",
+      "bytes": 27752,
+      "sha256": "8259665493b64288508297f60dd47eca4c2fe8f92a8c8c765b110ec825ef0c7b",
       "apparatus_version": "3.0.0-wild-field"
     },
     {
@@ -662,8 +662,8 @@
       "repo_path": "app/engine/recon-salon-v3/observatory/symbiotic-packets.js",
       "served_path": "/engine/recon-salon-v3/observatory/symbiotic-packets.js",
       "classification": "RECON_SALON_V3_ENGINE",
-      "bytes": 36565,
-      "sha256": "d5b893215432857086e3761f413f3db6fad457d577b9aa0b77034376a5e4b9b3",
+      "bytes": 62558,
+      "sha256": "5e75fe8dbf187a644bf8c4a036cdb41304e388ce4a05c9031dc2e878d1b3d127",
       "apparatus_version": "3.0.0-wild-field"
     },
     {
@@ -694,16 +694,24 @@
       "repo_path": "app/wild-field/recon-salon/observatory-app.js",
       "served_path": "/wild-field/recon-salon/observatory-app.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 124019,
-      "sha256": "8f86332b2a376c896f228d1af01788c3bb06435f414889ea5f2f5aab3fe21e9d",
+      "bytes": 138875,
+      "sha256": "494703d1397ff1a5b8ea533d6e254e4d1b00e9b8c342dc893a2c1d01c2bdc701",
       "presentation_version": "recon-salon-observatory/v3.2"
     },
     {
       "repo_path": "app/engine/recon-salon-v3/observatory/custody-exit.js",
       "served_path": "/engine/recon-salon-v3/observatory/custody-exit.js",
       "classification": "RECON_SALON_V3_ENGINE",
-      "bytes": 7026,
-      "sha256": "f3c1b8b0c4104a273c8955304e5acc67f29f5b94d9932d45dc1bbd928a80026b",
+      "bytes": 11097,
+      "sha256": "11a414b7c338cbb184eef1873419d12e3657bd4f6b2622844bd1af54f4cff312",
+      "apparatus_version": "3.0.0-wild-field"
+    },
+    {
+      "repo_path": "app/engine/recon-salon-v3/observatory/archive-identity.js",
+      "served_path": "/engine/recon-salon-v3/observatory/archive-identity.js",
+      "classification": "RECON_SALON_V3_ENGINE",
+      "bytes": 13453,
+      "sha256": "9ba6e8996c49f1ded38c725006a6be49259bd3f6277f3b7be4928148b9ae80d6",
       "apparatus_version": "3.0.0-wild-field"
     }
   ],

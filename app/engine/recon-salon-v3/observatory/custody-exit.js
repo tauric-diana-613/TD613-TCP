@@ -155,11 +155,118 @@ export function scrubTransientObservatoryInputs(doc = typeof document !== 'undef
   return { available: true, clearedIds };
 }
 
+/**
+ * Temporal custody lifecycle controller (RS-1861-R06 / R06.2):
+ * Monotonic generation counter + tracked blob registry + AbortController cancellation.
+ * Verified Exit / Case Reset advances generation so any pre-exit in-flight async work
+ * is structurally unable to repopulate state, DOM, storage, or blob handles upon settling.
+ */
+export function createCustodyLifecycle({
+  urlApi = typeof URL !== 'undefined' ? URL : null,
+} = {}) {
+  let generation = 1;
+  let lastInvalidatedGeneration = 0;
+  let lateCompletionDropCount = 0;
+  const activeBlobs = new Set();
+  const activeControllers = new Set();
+
+  const revokeSingleBlob = (url) => {
+    if (!url) return false;
+    activeBlobs.delete(url);
+    if (urlApi && typeof urlApi.revokeObjectURL === 'function') {
+      try { urlApi.revokeObjectURL(url); } catch {}
+    }
+    return true;
+  };
+
+  return {
+    getGeneration: () => generation,
+    isCurrent: (gen) => Number(gen) === generation,
+    registerBlobUrl(url, capturedGeneration = generation) {
+      if (!url) return null;
+      if (Number(capturedGeneration) !== generation) {
+        if (urlApi && typeof urlApi.revokeObjectURL === 'function') {
+          try { urlApi.revokeObjectURL(url); } catch {}
+        }
+        lateCompletionDropCount += 1;
+        return null;
+      }
+      activeBlobs.add(url);
+      return url;
+    },
+    revokeBlobUrl: revokeSingleBlob,
+    revokeAllBlobs() {
+      const urls = [...activeBlobs];
+      for (const u of urls) revokeSingleBlob(u);
+      return urls.length;
+    },
+    createAbortSignal() {
+      if (typeof AbortController === 'undefined') return { controller: null, signal: undefined };
+      const controller = new AbortController();
+      activeControllers.add(controller);
+      return {
+        controller,
+        signal: controller.signal,
+        release: () => activeControllers.delete(controller),
+      };
+    },
+    recordStaleDrop() {
+      lateCompletionDropCount += 1;
+      return lateCompletionDropCount;
+    },
+    advanceGeneration(reason = 'VERIFIED_EXIT') {
+      lastInvalidatedGeneration = generation;
+      generation += 1;
+      const abortedPendingCount = activeControllers.size;
+      for (const ctrl of [...activeControllers]) {
+        try { ctrl.abort(reason); } catch {}
+        activeControllers.delete(ctrl);
+      }
+      const revokedBlobCount = this.revokeAllBlobs();
+      return {
+        reason,
+        previousGeneration: lastInvalidatedGeneration,
+        currentGeneration: generation,
+        abortedPendingCount,
+        revokedBlobCount,
+      };
+    },
+    async guardedAsync(taskFn, onCommit) {
+      const captured = generation;
+      try {
+        const result = await taskFn();
+        if (captured !== generation) {
+          lateCompletionDropCount += 1;
+          return { committed: false, stale: true, capturedGeneration: captured, currentGeneration: generation, result: null };
+        }
+        if (typeof onCommit === 'function') {
+          await onCommit(result, captured);
+        }
+        return { committed: true, stale: false, capturedGeneration: captured, currentGeneration: generation, result };
+      } catch (err) {
+        if (captured !== generation) {
+          lateCompletionDropCount += 1;
+          return { committed: false, stale: true, capturedGeneration: captured, currentGeneration: generation, error: 'CANCELLED_STALE_EXIT' };
+        }
+        throw err;
+      }
+    },
+    getStats: () => ({
+      currentGeneration: generation,
+      lastInvalidatedGeneration,
+      activeBlobCount: activeBlobs.size,
+      activeAbortControllerCount: activeControllers.size,
+      lateCompletionDropCount,
+    }),
+  };
+}
+
 export function auditResidualCustody({
   doc = typeof document !== 'undefined' ? document : null,
   localStore = typeof localStorage !== 'undefined' ? localStorage : null,
   sessionStore = typeof sessionStorage !== 'undefined' ? sessionStorage : null,
   observatoryState = null,
+  lifecycle = null,
 } = {}) {
   const remainingOwnedSessionKeys = listStorageKeys(sessionStore).filter(isOwnedReconSalonStorageKey);
   const remainingOwnedLocalKeys = listStorageKeys(localStore).filter(isOwnedReconSalonStorageKey);
@@ -183,6 +290,9 @@ export function auditResidualCustody({
     }
   }
 
+  const lifecycleStats = lifecycle ? lifecycle.getStats() : null;
+  const residualBlobCount = (lifecycleStats?.activeBlobCount ?? 0) + (observatoryState?.activeMaterialBlobUrl ? 1 : 0);
+
   const stateClean = observatoryState
     ? (!observatoryState.custodyLockResult &&
        !observatoryState.custodyRevealResult &&
@@ -190,13 +300,15 @@ export function auditResidualCustody({
        !observatoryState.sealedExportJson &&
        !observatoryState.opsecResult &&
        !observatoryState.opsecModalOpen &&
-       !observatoryState.bridgeOpen)
+       !observatoryState.bridgeOpen &&
+       !observatoryState.activeMaterialBlobUrl)
     : true;
 
   const passed = remainingOwnedSessionKeys.length === 0 &&
     remainingOwnedLocalKeys.length === 0 &&
     residualV21Inputs.length === 0 &&
     residualV21Outputs.length === 0 &&
+    residualBlobCount === 0 &&
     stateClean;
 
   return {
@@ -213,6 +325,11 @@ export function auditResidualCustody({
       residualV21Outputs,
       clean: residualV21Inputs.length === 0 && residualV21Outputs.length === 0,
     },
+    blobHandles: {
+      residualBlobCount,
+      clean: residualBlobCount === 0,
+    },
+    lifecycleAudit: lifecycleStats,
     observatoryStateClean: stateClean,
   };
 }

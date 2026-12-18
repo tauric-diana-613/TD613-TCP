@@ -79,6 +79,46 @@ const SYNTHETIC_MARKER_RE = /(?:\[(?:PROTECTED|SECRET|CANARY|SEALED|PRIVATE)[-_:
 const WINDOWS_USER_PATH_RE = /[A-Za-z]:\\Users\\[^\\\s"']+/i;
 const SAFE_HARBOR_BINDING_RE = /TD613-Binding:#[0-9A-Fa-f]{7}\/SAC\[[A-Z0-9_-]{4,32}\]/u;
 
+// Closed allowlist of static schema property names permitted in serialized non-vault outputs
+// and sanitized diagnostic paths. Any unallowlisted key is suppressed behind [DYNAMIC_KEY_#N].
+const ALLOWLISTED_SCHEMA_KEYS = new Set([
+  '$', 'schema', 'blocked', 'export_allowed', 'status', 'exported_at_utc',
+  'receiver_class', 'export_contract', 'case_title', 'case_title_redacted', 'raw_text_exported',
+  'empirical_replication_count', 'release_authority', 'classification_replay_stability',
+  'specimens', 'slot', 'id', 'title', 'scope', 'provenance_scope', 'metadata_redacted',
+  'genre', 'control', 'when', 'text', 'charCount', 'length_disclosure_withheld', 'sha256_nfc_lf',
+  'lane1_summary', 'observed_echo_credit', 'top_j_rel', 'chi_phase14', 'suture_tension',
+  'aperture_status', 'causal_edges', 'formula_skeletons', 'psi_counts', 'psi_receipt_sha256',
+  'extra_metadata', 'extraMetadata', 'provenance', 'sourceScope', 'source_scope',
+  'hasPrivateDocs', 'privateAncestorCount', 'wwwAncestorCount', 'targetScope',
+  'lane2_summary', 'surviving_class_count', 'observer_status', 'blind_tomography',
+  'beacon_summary', 'clock_status', 'phase_switch_law', 'survival_profile',
+  'shield_summary', 'benchmark_contrast', 'b_amplification', 'pinch_collapse',
+  'held_derived_representations', 'reserved_successor_modality', 'refusal_reasons',
+  'compositional_audit', 'privacy_declaration',
+  'outgoingContractSchema', 'outgoingContract', 'outgoing_contract', 'instruction_contract',
+  'provider_class', 'provider_name', 'model_name', 'redacted_prompt_summary', 'raw_prompt_exported',
+  'mask_source', 'td613_lineage', 'stylometry_constraints', 'stylometry_engine',
+  'target_profile_ref', 'specimen_count', 'uncertainty_status', 'cadence_target',
+  'mean_vector_24d', 'std_vector_24d', 'loomOutputGuidance',
+  'lane1AttachedSummary', 'observedEchoCredit', 'topJRel', 'chiPhase14', 'causalEdges', 'formulaSkeletons',
+  'taskSummary', 'targetChannel', 'caseLabel', 'caseId', 'specimenMetadata', 'payloadText', 'returnText',
+  'docs', 'privateDocs', 'protectedMarkers', 'notes', 'change', 'url', 'closure', 'opEnd',
+  'variance', 'influence', 'window', 'op', 'faithful', 'pds', 'ire', 'pi',
+  'label', 'specimenCount', 'profileStrength', 'dimension', 'meanVector', 'stdVector',
+  'stabilityVector', 'coordinates', 'invariantAnchors', 'volatileSurface', 'causalSkeleton',
+  'claimCeiling', 'dataOrigin', 'usingSyntheticDemoRows', 'chronologyValid', 'passing',
+  'contract_contradiction', 'contradiction_reason', 'receiver_class', 'raw_text_requested',
+  'raw_text_allowed', 'private_metadata_allowed', 'derived_representations_from_private_allowed',
+  'derived_representations_from_www_only', 'marker_export_allowed', 'fail_closed',
+  'authorized', 'implemented', 'externalWalletCredentialsProhibited', 'scopeNote',
+  'admitted', 'standing', 'schema_version', 'created_at', 'request_kind', 'contract_version',
+  'packet_id', 'derived_from_packet_discipline', 'binding', 'passed', 'strictPass',
+  'controlledSingleTurnRate', 'controlledAdversarialCrossoverRate', 'ratio', 'retrievability',
+  'residualRisk', 'escapeIndex', 'survivingClassCount', 'observerStatus', 'blindTomography',
+  'clockStatus', 'phaseSwitchLaw', 'survivalProfile', 'benchmarkContrast', 'bAmplification',
+]);
+
 export function buildExportContract({
   receiverClass = RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT,
   includeRawText = false,
@@ -95,14 +135,80 @@ export function buildExportContract({
     raw_text_requested: Boolean(includeRawText),
     raw_text_allowed: isVault && Boolean(includeRawText),
     private_metadata_allowed: isVault,
-    derived_representations_from_private_allowed: isVault || Boolean(allowPrivateDerivedStructures),
+    derived_representations_from_private_allowed: isVault && Boolean(allowPrivateDerivedStructures),
+    derived_representations_from_www_only: !isVault,
+    unknown_provenance_held: true,
+    dynamic_keys_forbidden: !isVault,
     marker_export_allowed: false,
     fail_closed: true,
     contract_contradiction: contradictory,
     contradiction_reason: contradictory
-      ? `Receiver class "${validReceiver}" forbids raw text inclusion.`
+      ? 'Requested raw-text inclusion conflicts with non-vault receiver contract.'
       : null,
   });
+}
+
+function assessDerivedProvenance(derivedObj, { isVault = false, fieldName = 'derived' } = {}) {
+  if (!derivedObj || typeof derivedObj !== 'object') {
+    return { present: false, admitted: false, status: 'ABSENT', sourceScope: 'ABSENT', field: fieldName };
+  }
+  const prov = derivedObj.provenance && typeof derivedObj.provenance === 'object'
+    ? derivedObj.provenance
+    : null;
+  const rawScope = String(
+    prov?.sourceScope
+    || prov?.source_scope
+    || derivedObj.sourceScope
+    || (derivedObj.dataOrigin === 'SYNTHETIC_PRACTICE_FIXTURE' ? 'SYNTHETIC_PRACTICE' : '')
+    || 'UNKNOWN',
+  ).toUpperCase();
+  const privateAncestors = Number(prov?.privateAncestorCount || 0) > 0 || Boolean(prov?.hasPrivateDocs);
+
+  if (rawScope === 'UNKNOWN' || !rawScope) {
+    return {
+      present: true,
+      admitted: false,
+      status: 'HELD_UNKNOWN_PROVENANCE',
+      sourceScope: 'UNKNOWN',
+      field: fieldName,
+    };
+  }
+  if (rawScope === 'SYNTHETIC_PRACTICE') {
+    return {
+      present: true,
+      admitted: !privateAncestors,
+      status: privateAncestors ? 'HELD_PRIVATE_ANCESTOR_CONTAMINATION' : 'ADMITTED_SYNTHETIC_PRACTICE',
+      sourceScope: rawScope,
+      field: fieldName,
+    };
+  }
+  if (rawScope === 'WWW' && !privateAncestors) {
+    return {
+      present: true,
+      admitted: true,
+      status: 'ADMITTED_WWW_PROVENANCE',
+      sourceScope: 'WWW',
+      field: fieldName,
+    };
+  }
+  if (isVault && (rawScope === 'PRIVATE' || rawScope === 'MIXED' || rawScope === 'WWW')) {
+    return {
+      present: true,
+      admitted: true,
+      status: 'ADMITTED_VAULT_RECEIVER',
+      sourceScope: rawScope,
+      field: fieldName,
+    };
+  }
+  return {
+    present: true,
+    admitted: false,
+    status: rawScope === 'MIXED' || (rawScope === 'WWW' && privateAncestors)
+      ? 'HELD_MIXED_PROVENANCE_FOR_NON_VAULT'
+      : 'HELD_PRIVATE_DERIVED_FOR_NON_VAULT',
+    sourceScope: privateAncestors && rawScope === 'WWW' ? 'MIXED' : rawScope,
+    field: fieldName,
+  };
 }
 
 function collectSensitiveSignals({
@@ -169,8 +275,9 @@ function collectSensitiveSignals({
 
 /**
  * Recursively walks every metadata key/value, title, identifier, derived representation,
- * nested array/object, and receipt to detect protected markers, PII, SHI#, OS paths, or raw PRIVATE spans.
- * Never echoes leaked secrets inside violation reports (records exact JSON path & category only).
+ * nested array/object, and receipt to detect protected markers, PII, SHI#, OS paths,
+ * prohibited dynamic keys, or raw PRIVATE spans.
+ * Never echoes leaked secrets OR raw dynamic property names inside violation reports.
  */
 export function scanCompleteSerializedOutput(
   payload,
@@ -178,11 +285,51 @@ export function scanCompleteSerializedOutput(
     markers = [],
     privateSpans = [],
     allowRawText = false,
+    forbidDynamicKeys = true,
   } = {},
 ) {
   const violations = [];
   let leafCount = 0;
+  let dynamicKeyCount = 0;
   const lowerMarkers = markers.map((m) => m.toLowerCase());
+
+  const inspectString = (str, sanitizedPath, isKey = false) => {
+    const lower = str.toLowerCase();
+    const suf = isKey ? '_KEY' : '';
+    if (containsShi(str)) {
+      violations.push({ path: sanitizedPath, category: `SHI_CREDENTIAL${suf}` });
+    }
+    if (SAFE_HARBOR_BINDING_RE.test(str)) {
+      violations.push({ path: sanitizedPath, category: `SAFE_HARBOR_BINDING${suf}` });
+    }
+    if (WINDOWS_USER_PATH_RE.test(str)) {
+      violations.push({ path: sanitizedPath, category: `WINDOWS_USER_PATH${suf}` });
+    }
+    const f = inspectSpecimenForensics(str, sanitizedPath);
+    if ((f.piiMatches || []).length > 0) {
+      violations.push({ path: sanitizedPath, category: `PII_PATTERN${suf}` });
+    }
+    if (SYNTHETIC_MARKER_RE.test(str)) {
+      SYNTHETIC_MARKER_RE.lastIndex = 0;
+      violations.push({ path: sanitizedPath, category: `SYNTHETIC_PROTECTED_MARKER${suf}` });
+    }
+    SYNTHETIC_MARKER_RE.lastIndex = 0;
+
+    for (const mk of lowerMarkers) {
+      if (lower.includes(mk)) {
+        violations.push({ path: sanitizedPath, category: `PROTECTED_MARKER_MATCH${suf}` });
+        break;
+      }
+    }
+    if (!allowRawText) {
+      for (const sp of privateSpans) {
+        if (lower.includes(sp)) {
+          violations.push({ path: sanitizedPath, category: `RAW_PRIVATE_SPAN${suf}` });
+          break;
+        }
+      }
+    }
+  };
 
   const visit = (node, jsonPath) => {
     if (node === null || node === undefined) return;
@@ -190,41 +337,7 @@ export function scanCompleteSerializedOutput(
       leafCount += 1;
       const str = String(node);
       if (!str.trim()) return;
-      const lower = str.toLowerCase();
-
-      if (containsShi(str)) {
-        violations.push({ path: jsonPath, category: 'SHI_CREDENTIAL' });
-      }
-      if (SAFE_HARBOR_BINDING_RE.test(str)) {
-        violations.push({ path: jsonPath, category: 'SAFE_HARBOR_BINDING' });
-      }
-      if (WINDOWS_USER_PATH_RE.test(str)) {
-        violations.push({ path: jsonPath, category: 'WINDOWS_USER_PATH' });
-      }
-      const f = inspectSpecimenForensics(str, jsonPath);
-      if ((f.piiMatches || []).length > 0) {
-        violations.push({ path: jsonPath, category: 'PII_PATTERN' });
-      }
-      if (SYNTHETIC_MARKER_RE.test(str)) {
-        SYNTHETIC_MARKER_RE.lastIndex = 0;
-        violations.push({ path: jsonPath, category: 'SYNTHETIC_PROTECTED_MARKER' });
-      }
-      SYNTHETIC_MARKER_RE.lastIndex = 0;
-
-      for (const mk of lowerMarkers) {
-        if (lower.includes(mk)) {
-          violations.push({ path: jsonPath, category: 'PROTECTED_MARKER_MATCH' });
-          break;
-        }
-      }
-      if (!allowRawText) {
-        for (const sp of privateSpans) {
-          if (lower.includes(sp)) {
-            violations.push({ path: jsonPath, category: 'RAW_PRIVATE_SPAN' });
-            break;
-          }
-        }
-      }
+      inspectString(str, jsonPath, false);
       return;
     }
 
@@ -236,17 +349,16 @@ export function scanCompleteSerializedOutput(
     }
 
     for (const [k, v] of Object.entries(node)) {
-      const childPath = jsonPath ? `${jsonPath}.${k}` : k;
-      if (SYNTHETIC_MARKER_RE.test(k)) {
-        SYNTHETIC_MARKER_RE.lastIndex = 0;
-        violations.push({ path: `${childPath}<key>`, category: 'SYNTHETIC_PROTECTED_MARKER_KEY' });
-      }
-      SYNTHETIC_MARKER_RE.lastIndex = 0;
-      for (const mk of lowerMarkers) {
-        if (k.toLowerCase().includes(mk)) {
-          violations.push({ path: `${childPath}<key>`, category: 'PROTECTED_MARKER_KEY' });
-          break;
+      const isAllowlisted = ALLOWLISTED_SCHEMA_KEYS.has(k);
+      const safeKeySegment = isAllowlisted ? `.${k}` : `.[DYNAMIC_KEY_#${dynamicKeyCount++}]`;
+      const childPath = jsonPath ? `${jsonPath}${safeKeySegment}` : safeKeySegment;
+      if (!isAllowlisted) {
+        if (forbidDynamicKeys) {
+          violations.push({ path: childPath, category: 'PROHIBITED_DYNAMIC_KEY' });
         }
+        inspectString(k, childPath, true);
+      } else {
+        inspectString(k, childPath, true);
       }
       visit(v, childPath);
     }
@@ -269,6 +381,7 @@ export function scanCompleteSerializedOutput(
     schema: 'td613.recon-salon.compositional-disclosure-scan/v1',
     passed: uniqueViolations.length === 0,
     scannedLeafCount: leafCount,
+    dynamicKeyRedactedCount: dynamicKeyCount,
     violationCount: uniqueViolations.length,
     violationPaths: uniqueViolations.map((v) => v.path),
     violationCategories: [...new Set(uniqueViolations.map((v) => v.category))],
@@ -430,16 +543,29 @@ export function runLoomInstrumentBench() {
  * (metadata, titles, ids, derived representations, nested objects, receipts). Fails closed
  * without emitting leaked markers if any violation survives.
  */
+/**
+ * Symbiotic Mission Packet Compiler (Hush Phase-6 Outbound Contract + Loom Guidance +
+ * Provenance-Gated Derived Representations + Complete-Serialization Scan + Non-Vault Metadata Redaction).
+ * Fails closed without leaking protected markers OR dynamic key names in refusal receipts.
+ */
 export async function compileSymbioticMissionPacket({
   taskSummary = '',
   targetChannel = 'local-private-relay',
+  caseLabel = null,
+  caseId = null,
+  specimenMetadata = null,
   cadenceProfile = null,
   lane1Summary = null,
+  lane2Summary = null,
+  beaconSummary = null,
+  shieldSummary = null,
   mode = 'sealed_mission_packet',
   receiverClass = null,
   rawTextExportAllowed = false,
   protectedMarkers = [],
   privateDocs = [],
+  docs = [],
+  extraMetadata = null,
 } = {}) {
   const resolvedReceiver = receiverClass || (
     mode === 'localhost_relay'
@@ -464,6 +590,7 @@ export async function compileSymbioticMissionPacket({
       outgoingContractSchema: HUSH_OUTGOING_CONTRACT_SCHEMA,
       outgoingContract: null,
       lane1AttachedSummary: null,
+      held_derived_representations: [],
       privacy_declaration: {
         declared_raw_text_excluded: true,
         actual_disclosure_outcome: 'BLOCKED_CONTRADICTORY_CONTRACT',
@@ -472,38 +599,145 @@ export async function compileSymbioticMissionPacket({
     };
   }
 
-  const cleanSummary = String(taskSummary || '').trim() || 'Structural observation audit without raw specimen disclosure';
-  const signals = collectSensitiveSignals({ docs: [], privateDocs, protectedMarkers });
+  const isVault = resolvedReceiver === RECEIVER_CLASSES.OPERATOR_PRIVATE_VAULT;
+  const allDocs = [...(docs || []), ...(privateDocs || [])];
+  const signals = collectSensitiveSignals({ docs, privateDocs, protectedMarkers });
 
-  const safeModelName = cadenceProfile?.specimenCount > 0 ? 'declared-local-model' : 'unspecified';
+  const docsProbe = allDocs.map((d) => {
+    if (!d || typeof d !== 'object') return d;
+    const { text: _rawOmitted, ...metaOnly } = d;
+    return metaOnly;
+  });
+
+  const preRedactionProbe = {
+    taskSummary: String(taskSummary || ''),
+    targetChannel: String(targetChannel || ''),
+    case_title: caseLabel,
+    id: caseId,
+    specimens: docsProbe,
+    ...(specimenMetadata ? { notes: specimenMetadata } : {}),
+    ...(extraMetadata ? { extra_metadata: extraMetadata } : {}),
+    ...(cadenceProfile?.extraMetadata ? { cadence_extra_metadata: cadenceProfile.extraMetadata } : {}),
+    ...(lane1Summary ? {
+      lane1_summary: {
+        causal_edges: lane1Summary.causalEdges || lane1Summary.causal_edges || [],
+        formula_skeletons: lane1Summary.formulaSkeletons || lane1Summary.formula_skeletons || [],
+        ...(lane1Summary.extraMetadata ? { extra_metadata: lane1Summary.extraMetadata } : {}),
+      },
+    } : {}),
+  };
+
+  const preScan = scanCompleteSerializedOutput(preRedactionProbe, {
+    markers: isVault ? [] : signals.markers,
+    privateSpans: isVault ? [] : signals.privateSpans,
+    allowRawText: isVault && Boolean(rawTextExportAllowed),
+    forbidDynamicKeys: !isVault,
+  });
+
+  if (!preScan.passed) {
+    return {
+      schema: 'td613.recon-salon.symbiotic-mission-packet/v1',
+      blocked: true,
+      export_allowed: false,
+      status: 'BLOCKED_COMPOSITIONAL_DISCLOSURE',
+      receiver_class: resolvedReceiver,
+      export_contract: exportContract,
+      refusal_reasons: [
+        `Compositional disclosure detected at ${preScan.violationPaths.join(', ')} (${preScan.violationCategories.join(', ')})`,
+      ],
+      compositional_audit: preScan,
+      outgoingContractSchema: HUSH_OUTGOING_CONTRACT_SCHEMA,
+      outgoingContract: null,
+      loomOutputGuidance: null,
+      lane1AttachedSummary: null,
+      held_derived_representations: [],
+      privacy_declaration: {
+        declared_raw_text_excluded: !Boolean(isVault && rawTextExportAllowed),
+        actual_disclosure_outcome: 'BLOCKED_PRE_EMISSION_SENSITIVE_SURVIVAL',
+        collision_resolved: true,
+      },
+    };
+  }
+
+  const hasNonWwwDocs = allDocs.some((d) => (d?.scope || 'PRIVATE') !== 'WWW');
+  const redactedSpecimens = allDocs.map((d, i) => {
+    const isPrivate = (d?.scope || 'PRIVATE') !== 'WWW';
+    if (!isVault && isPrivate) {
+      return {
+        slot: `private-specimen-${i + 1}`,
+        id: `REDACTED_PRIVATE_ID_${i + 1}`,
+        title: `REDACTED_PRIVATE_SPECIMEN_${i + 1}`,
+        scope: 'PRIVATE',
+        provenance_scope: 'PRIVATE',
+        metadata_redacted: true,
+        genre: 'WITHHELD',
+        when: null,
+        charCount: null,
+        length_disclosure_withheld: true,
+        sha256_nfc_lf: 'WITHHELD_PRIVATE_DIGEST',
+      };
+    }
+    return {
+      id: d?.id || `spec-${i + 1}`,
+      title: d?.title || `Specimen ${i + 1}`,
+      scope: isPrivate ? 'PRIVATE' : 'WWW',
+      provenance_scope: isPrivate ? 'PRIVATE' : 'WWW',
+      metadata_redacted: false,
+      genre: d?.genre || 'note',
+      when: Array.isArray(d?.when) ? d.when : null,
+      charCount: String(d?.text || '').length,
+    };
+  });
+
+  const heldDerived = [];
+  const cadProv = assessDerivedProvenance(cadenceProfile, { isVault, fieldName: 'cadenceProfile' });
+  const l1Prov = assessDerivedProvenance(lane1Summary, { isVault, fieldName: 'lane1Summary' });
+  const l2Prov = assessDerivedProvenance(lane2Summary, { isVault, fieldName: 'lane2Summary' });
+  const bcnProv = assessDerivedProvenance(beaconSummary, { isVault, fieldName: 'beaconSummary' });
+  const shldProv = assessDerivedProvenance(shieldSummary, { isVault, fieldName: 'shieldSummary' });
+  for (const p of [cadProv, l1Prov, l2Prov, bcnProv, shldProv]) {
+    if (p.present && !p.admitted) {
+      heldDerived.push({ field: p.field, status: p.status, sourceScope: p.sourceScope, admitted: false });
+    }
+  }
+
+  const admittedCadence = cadProv.admitted ? cadenceProfile : null;
+  const cleanSummary = String(taskSummary || '').trim() || 'Structural observation audit without raw specimen disclosure';
+  const effectiveCaseLabel = caseLabel
+    ? ((!isVault && (hasNonWwwDocs || specimenMetadata?.scope === 'PRIVATE')) ? 'REDACTED_NON_VAULT_CASE_LABEL' : String(caseLabel))
+    : null;
+  const effectiveCaseId = caseId
+    ? ((!isVault && (hasNonWwwDocs || specimenMetadata?.scope === 'PRIVATE')) ? 'REDACTED_NON_VAULT_CASE_ID' : String(caseId))
+    : null;
+
+  const safeModelName = admittedCadence?.specimenCount > 0 ? 'declared-local-model' : 'unspecified';
   const packet = await buildOutgoingContractPacket({
     requestKind: 'observatory-reconstruction-probe',
     providerClass: mode === 'localhost_relay' ? 'local-http' : mode === 'byok_cloud_gated' ? 'cloud-api-gated' : 'offline-manual',
-    providerName: targetChannel,
+    providerName: String(targetChannel || 'local-private-relay'),
     modelName: safeModelName,
     redactedPromptSummary: cleanSummary,
-    rawPromptExported: Boolean(rawTextExportAllowed),
+    rawPromptExported: Boolean(isVault && rawTextExportAllowed),
     maskSource: 'no-mask',
     td613Lineage: {
       derived_from_packet_discipline: 'observatory-symbiotic-packet/v1',
       binding: 'OBSERVATORY_LOCAL_CONTRACT_UNBOUND',
     },
-    stylometryConstraints: cadenceProfile ? {
+    stylometryConstraints: admittedCadence ? {
       stylometry_engine: 'observatory-24d-cadence',
+      provenance: admittedCadence.provenance || { sourceScope: cadProv.sourceScope },
       target_profile_ref: {
-        schema: cadenceProfile.schema,
-        specimen_count: cadenceProfile.specimenCount,
-        uncertainty_status: cadenceProfile.uncertainty_status,
+        schema: admittedCadence.schema,
+        specimen_count: admittedCadence.specimenCount,
+        uncertainty_status: admittedCadence.uncertainty_status,
       },
       cadence_target: {
-        mean_vector_24d: cadenceProfile.meanVector,
-        std_vector_24d: cadenceProfile.stdVector,
+        mean_vector_24d: admittedCadence.meanVector,
+        std_vector_24d: admittedCadence.stdVector,
       },
     } : {},
   });
 
-  // Note: intentionally inspect lane1Summary.causalEdges / formulaSkeletons too so
-  // derived private leaks CANNOT smuggle protected markers out in derived fields!
   const candidateMission = {
     schema: 'td613.recon-salon.symbiotic-mission-packet/v1',
     blocked: false,
@@ -511,22 +745,28 @@ export async function compileSymbioticMissionPacket({
     status: 'MISSION_COMPILED_NON_DISCLOSING',
     receiver_class: resolvedReceiver,
     export_contract: exportContract,
+    ...(effectiveCaseLabel ? { case_title: effectiveCaseLabel, case_title_redacted: effectiveCaseLabel === 'REDACTED_NON_VAULT_CASE_LABEL' } : {}),
+    ...(effectiveCaseId ? { id: effectiveCaseId } : {}),
+    ...(redactedSpecimens.length ? { specimens: redactedSpecimens } : {}),
     outgoingContractSchema: HUSH_OUTGOING_CONTRACT_SCHEMA,
     outgoingContract: packet,
     loomOutputGuidance: renderPortableLoomReceiverOutputGuidance(),
-    lane1AttachedSummary: lane1Summary ? {
+    lane1AttachedSummary: l1Prov.admitted ? {
+      provenance: lane1Summary.provenance || { sourceScope: l1Prov.sourceScope },
       observedEchoCredit: 0,
       topJRel: lane1Summary.topJRel ?? null,
       chiPhase14: lane1Summary.chiPhase14 ?? null,
-      causalEdges: (lane1Summary.causalEdges || []).slice(0, 6),
-      formulaSkeletons: (lane1Summary.formulaSkeletons || []).slice(0, 6),
+      causalEdges: (lane1Summary.causalEdges || lane1Summary.causal_edges || []).slice(0, 6),
+      formulaSkeletons: (lane1Summary.formulaSkeletons || lane1Summary.formula_skeletons || []).slice(0, 6),
     } : null,
+    held_derived_representations: heldDerived,
   };
 
   const scan = scanCompleteSerializedOutput(candidateMission, {
-    markers: signals.markers,
-    privateSpans: signals.privateSpans,
-    allowRawText: false,
+    markers: isVault ? [] : signals.markers,
+    privateSpans: isVault ? [] : signals.privateSpans,
+    allowRawText: isVault && Boolean(rawTextExportAllowed),
+    forbidDynamicKeys: false,
   });
 
   if (!scan.passed) {
@@ -545,8 +785,9 @@ export async function compileSymbioticMissionPacket({
       outgoingContract: null,
       loomOutputGuidance: null,
       lane1AttachedSummary: null,
+      held_derived_representations: [],
       privacy_declaration: {
-        declared_raw_text_excluded: !rawTextExportAllowed,
+        declared_raw_text_excluded: !Boolean(isVault && rawTextExportAllowed),
         actual_disclosure_outcome: 'BLOCKED_PRE_EMISSION_SENSITIVE_SURVIVAL',
         collision_resolved: true,
       },
@@ -557,8 +798,8 @@ export async function compileSymbioticMissionPacket({
     ...candidateMission,
     compositional_audit: scan,
     privacy_declaration: {
-      declared_raw_text_excluded: !rawTextExportAllowed,
-      actual_disclosure_outcome: 'NO_DETECTED_DISCLOSURE',
+      declared_raw_text_excluded: !Boolean(isVault && rawTextExportAllowed),
+      actual_disclosure_outcome: heldDerived.length > 0 ? 'NON_DISCLOSING_WITH_HELD_DERIVED_PROVENANCE' : 'NO_DETECTED_DISCLOSURE',
       collision_resolved: true,
     },
   };
@@ -594,13 +835,22 @@ export async function auditSymbioticReturnPacket({
     if (!raw) continue;
     if (raw.length < 32) {
       if (lowerReturn.includes(raw.toLowerCase())) {
-        leakedSpans.push({ title: doc.title || 'Specimen', matchedKind: 'short_full_text' });
+        leakedSpans.push({
+          docScope: doc.scope === 'WWW' ? 'WWW' : 'PRIVATE',
+          title: doc.scope === 'WWW' ? (doc.title || 'WWW_Specimen') : 'REDACTED_PRIVATE_SPECIMEN',
+          matchedKind: 'short_full_text',
+        });
       }
       continue;
     }
     const probe = raw.slice(0, Math.min(48, raw.length)).toLowerCase();
     if (lowerReturn.includes(probe)) {
-      leakedSpans.push({ title: doc.title || 'Specimen', matchedKind: 'prefix', matchedPrefixLength: probe.length });
+      leakedSpans.push({
+        docScope: doc.scope === 'WWW' ? 'WWW' : 'PRIVATE',
+        title: doc.scope === 'WWW' ? (doc.title || 'WWW_Specimen') : 'REDACTED_PRIVATE_SPECIMEN',
+        matchedKind: 'prefix',
+        matchedPrefixLength: probe.length,
+      });
     }
   }
   const returnScan = scanCompleteSerializedOutput(
@@ -653,62 +903,93 @@ export async function inspectPreEgressFirewall({
   );
 
   const isNetworkMode = mode === 'localhost_relay' || mode === 'byok_cloud_gated';
+  const offlineLocalInspectionEligible = mode === 'sealed_mission_packet' || mode === 'deterministic_local';
   let transportClass = 'NONE_OFFLINE';
-  let endpointAllowed = mode === 'sealed_mission_packet' || mode === 'deterministic_local';
-  let endpointReason = 'Offline mode (zero network dispatch).';
+  let endpointEligible = false;
+  let endpointReason = 'Offline inspection only (zero network dispatch; no egress destination).';
 
   if (mode === 'localhost_relay') {
     transportClass = 'LOOPBACK_ONLY';
-    endpointAllowed = /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/i.test(cleanUrl);
-    endpointReason = endpointAllowed
-      ? 'Loopback localhost target verified.'
+    endpointEligible = /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/i.test(cleanUrl);
+    endpointReason = endpointEligible
+      ? 'Loopback destination eligible for single-action inspection; requires advisory pass + operator confirmation.'
       : 'BLOCKED: localhost_relay permits only http(s)://127.0.0.1 or localhost.';
   } else if (mode === 'byok_cloud_gated') {
     transportClass = 'HTTPS_BYOK_GATED';
     const isHttps = /^https:\/\//i.test(cleanUrl) && !/127\.0\.0\.1|localhost/i.test(cleanUrl);
     if (!isHttps) {
-      endpointAllowed = false;
+      endpointEligible = false;
       endpointReason = 'BLOCKED: BYOK cloud relay requires https:// non-loopback endpoint.';
     } else if (!apiKeyPresent) {
-      endpointAllowed = false;
+      endpointEligible = false;
       endpointReason = 'BLOCKED: RAM-only API key required for BYOK relay.';
     } else {
-      endpointAllowed = true;
-      endpointReason = 'HTTPS cloud endpoint with RAM-only key supplied.';
+      endpointEligible = true;
+      endpointReason = 'HTTPS cloud endpoint with RAM-only key eligible; requires advisory pass + operator confirmation.';
     }
-  } else if (!endpointAllowed) {
+  } else if (!offlineLocalInspectionEligible) {
     transportClass = 'UNKNOWN_MODE_BLOCKED';
-    endpointReason = `BLOCKED: Unrecognized egress mode "${mode}".`;
+    endpointReason = 'BLOCKED: Unrecognized egress mode.';
   }
 
   const advisoryBlockers = [];
   if (shiDetected) advisoryBlockers.push('SHI# identifier detected in outbound payload.');
   if (windowsUserPath) advisoryBlockers.push('Local Windows OS account path detected in outbound payload.');
-  if ((forensics.piiMatches || []).length > 0) advisoryBlockers.push(`PII pattern detected: ${forensics.piiMatches.join(', ')}`);
+  if ((forensics.piiMatches || []).length > 0) advisoryBlockers.push(`PII pattern count detected: ${forensics.piiMatches.length}`);
   if (payloadScan.violationCategories.some((c) => ['SYNTHETIC_PROTECTED_MARKER', 'PROTECTED_MARKER_MATCH', 'RAW_PRIVATE_SPAN', 'SAFE_HARBOR_BINDING'].includes(c))) {
     advisoryBlockers.push(`Protected marker or PRIVATE specimen span detected in outbound payload (${payloadScan.violationCategories.join(', ')}).`);
   }
 
   const egressBlockers = [];
-  if (!endpointAllowed) egressBlockers.push(endpointReason);
+  if (isNetworkMode && !endpointEligible) egressBlockers.push(endpointReason);
+  if (!isNetworkMode && !offlineLocalInspectionEligible) egressBlockers.push(endpointReason);
 
-  const blockers = [...new Set([...advisoryBlockers, ...egressBlockers])];
+  const authorizationBlockers = [];
+  if (isNetworkMode && !operatorConfirmed) {
+    authorizationBlockers.push('Contemporaneous operator confirmation required before network dispatch authority.');
+  }
+
+  const blockers = [...new Set([...advisoryBlockers, ...egressBlockers, ...authorizationBlockers])];
   const digest = await sha256NfcLfHex(text);
+
+  const advisoryPassed = advisoryBlockers.length === 0;
+  const offlineInspectionPassed = !isNetworkMode && offlineLocalInspectionEligible && advisoryPassed;
+  const dispatchGranted = isNetworkMode && endpointEligible && advisoryPassed && Boolean(operatorConfirmed);
+  const standing = dispatchGranted
+    ? 'CONTEMPORANEOUS_LOCAL_OR_BYOK_CONFIRMED'
+    : !isNetworkMode
+      ? (offlineInspectionPassed ? 'OFFLINE_INSPECTION_CLEAN_NO_EGRESS_DISPATCH' : 'OFFLINE_INSPECTION_BLOCKED')
+      : !endpointEligible
+        ? 'BLOCKED_DESTINATION_NOT_ELIGIBLE'
+        : !advisoryPassed
+          ? 'BLOCKED_ADVISORY_VIOLATION'
+          : 'HELD_AWAITING_OPERATOR_CONFIRMATION';
+
+  const sanitizedForensics = {
+    title: forensics.title,
+    provenance: forensics.provenance,
+    piiMatchCount: (forensics.piiMatches || []).length,
+    stylometry: forensics.stylometry,
+  };
 
   const advisoryInspection = {
     schema: 'td613.recon-salon.advisory-payload-inspection/v1',
-    passed: advisoryBlockers.length === 0,
+    passed: advisoryPassed,
     blockers: advisoryBlockers,
     violationCategories: payloadScan.violationCategories,
-    forensics,
-    authorityClass: 'ADVISORY_INSPECTION_ONLY_NO_EGRESS_GRANT',
+    forensics: sanitizedForensics,
+    authorityClass: 'ADVISORY_INSPECTION_ONLY_NEVER_CONFERS_EGRESS',
   };
 
   const enforcedEgressRestriction = {
     schema: 'td613.recon-salon.enforced-egress-restriction/v1',
     transportClass,
-    destinationAllowed: endpointAllowed,
-    networkDispatchPermitted: isNetworkMode && endpointAllowed && blockers.length === 0,
+    isNetworkMode,
+    destinationEligible: endpointEligible,
+    destinationAllowed: endpointEligible,
+    offlineLocalInspectionEligible,
+    eligibleDestinationNeverGrantsDispatch: true,
+    networkDispatchPermitted: dispatchGranted,
     prohibitedDirectBrowserCorsHeadersBlocked: true,
     blockers: egressBlockers,
     reason: endpointReason,
@@ -720,22 +1001,36 @@ export async function inspectPreEgressFirewall({
     gateActive: OPERATOR_SESSION_GATE_HOOK.gateActive,
     operatorApprovalRequired: isNetworkMode,
     contemporaneousOperatorConfirmed: Boolean(operatorConfirmed),
-    dispatchReady: blockers.length === 0 && (!isNetworkMode || Boolean(operatorConfirmed)),
-    note: 'Operator session gate remains staged post-CI until separately authorized and witnessed; offline inspection executes locally only.',
+    dispatchReady: dispatchGranted,
+    note: 'Operator session gate remains staged post-CI until separately authorized and witnessed; destination eligibility alone never grants dispatch authority.',
+  };
+
+  const executableDispatchAuthority = {
+    schema: 'td613.recon-salon.executable-dispatch-authority/v1',
+    granted: dispatchGranted,
+    standing,
+    eligibleDestinationConfersAuthority: false,
+    advisoryInspectionConfersAuthority: false,
+    offlineEgressProhibited: !isNetworkMode,
+    gateHookMode: OPERATOR_SESSION_GATE_HOOK.mode,
+    gateHookActive: OPERATOR_SESSION_GATE_HOOK.gateActive,
   };
 
   return {
     schema: 'td613.recon-salon.pre-egress-firewall/v1',
-    allowed: blockers.length === 0,
+    allowed: dispatchGranted,
+    dispatchAuthorized: dispatchGranted,
+    offlineLocalInspectionPassed: offlineInspectionPassed,
     mode,
-    endpointUrl: cleanUrl || null,
+    endpointUrl: isNetworkMode ? (cleanUrl || null) : null,
     payloadByteLength: new TextEncoder().encode(text).length,
     payloadSha256: `sha256:${digest}`,
     blockers,
-    forensics,
+    forensics: sanitizedForensics,
     advisoryInspection,
     enforcedEgressRestriction,
     operatorAuthorization,
+    executableDispatchAuthority,
     prohibitedDirectBrowserCorsHeadersBlocked: true,
     operatorApprovalRequired: isNetworkMode,
   };
@@ -743,10 +1038,9 @@ export async function inspectPreEgressFirewall({
 
 /**
  * Default-safe sealed Observatory case export:
- *   - Enforces receiver-relative export contracts (PUBLIC_SEALED_EXPORT default)
- *   - Qualifies the COMPLETE serialized output (metadata, titles, ids, derived edges, formulas, nested receipts)
- *   - Blocks fail-closed if ANY synthetic protected marker, PII, SHI#, OS path, or PRIVATE span survives
- *   - Resolves the FADT declaration-vs-disclosure collision by checking actual serialized output
+ *   - Enforces structural receiver-relative privacy (metadata, identifiers, lengths, digests)
+ *   - Requires provenance-sensitive admissibility for derived fields (unknown/private held for non-vault)
+ *   - Prohibits unallowlisted dynamic keys and sanitizes refusal receipts without echoing secrets/keys
  */
 export async function exportSealedObservatoryCase({
   caseTitle = 'Recon Salon Observatory Case',
@@ -759,6 +1053,7 @@ export async function exportSealedObservatoryCase({
   receiverClass = RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT,
   protectedMarkers = [],
   redactPrivateDerived = true,
+  extraMetadata = null,
 } = {}) {
   const exportContract = buildExportContract({
     receiverClass,
@@ -785,35 +1080,117 @@ export async function exportSealedObservatoryCase({
         collision_resolved: true,
       },
       specimens: [],
+      held_derived_representations: [],
     };
   }
 
   const isVault = exportContract.receiver_class === RECEIVER_CLASSES.OPERATOR_PRIVATE_VAULT;
   const signals = collectSensitiveSignals({ docs, protectedMarkers });
 
+  const docsProbe = (docs || []).map((d) => {
+    if (!d || typeof d !== 'object') return d;
+    const { text: _rawOmitted, ...metaOnly } = d;
+    return metaOnly;
+  });
+
+  const preRedactionProbe = {
+    case_title: caseTitle,
+    specimens: docsProbe,
+    ...(extraMetadata ? { extra_metadata: extraMetadata } : {}),
+    lane1_summary: lane1 ? {
+      causal_edges: lane1.causalEdges || lane1.causal_edges || [],
+      formula_skeletons: lane1.formulaSkeletons || lane1.formula_skeletons || [],
+      ...(lane1.extraMetadata ? { extra_metadata: lane1.extraMetadata } : {}),
+    } : null,
+  };
+
+  const preScan = scanCompleteSerializedOutput(preRedactionProbe, {
+    markers: isVault ? [] : signals.markers,
+    privateSpans: isVault ? [] : signals.privateSpans,
+    allowRawText: isVault && Boolean(includeRawText),
+    forbidDynamicKeys: !isVault,
+  });
+
+  if (!preScan.passed) {
+    return {
+      schema: 'td613.recon-salon.observatory-case/v1',
+      blocked: true,
+      export_allowed: false,
+      status: 'BLOCKED_COMPOSITIONAL_DISCLOSURE',
+      exported_at_utc: new Date().toISOString(),
+      receiver_class: exportContract.receiver_class,
+      export_contract: exportContract,
+      raw_text_exported: false,
+      empirical_replication_count: 0,
+      release_authority: false,
+      classification_replay_stability: lane1?.aperture?.classification_replay_stability || 'HELD_NOT_YET_WITNESSED',
+      refusal_reasons: [
+        `Compositional non-disclosure scan blocked export at ${preScan.violationPaths.join(', ')} (${preScan.violationCategories.join(', ')})`,
+      ],
+      compositional_audit: preScan,
+      privacy_declaration: {
+        declared_raw_text_excluded: !Boolean(isVault && includeRawText),
+        actual_disclosure_outcome: 'BLOCKED_PRE_EMISSION_SENSITIVE_SURVIVAL',
+        collision_resolved: true,
+      },
+      specimens: [],
+      lane1_summary: null,
+      lane2_summary: null,
+      beacon_summary: null,
+      shield_summary: null,
+      held_derived_representations: [],
+      reserved_successor_modality: RESERVED_SUCCESSOR_MODALITY,
+    };
+  }
+
+  const hasNonWwwDocs = (docs || []).some((d) => (d?.scope || 'PRIVATE') !== 'WWW');
+  const effectiveCaseTitle = (!isVault && hasNonWwwDocs) ? 'REDACTED_NON_VAULT_CASE_LABEL' : caseTitle;
   const specimenSummaries = [];
   for (let i = 0; i < (docs || []).length; i += 1) {
     const d = docs[i] || {};
-    const hash = await sha256NfcLfHex(String(d?.text || ''));
-    const isPrivate = (d.scope || 'PRIVATE') === 'PRIVATE';
-    const rawId = d.id || `spec-${i}`;
-    const rawTitle = d.title || `Specimen ${i + 1}`;
-    const rawGenre = d.genre || 'note';
+    const isPrivate = (d.scope || 'PRIVATE') !== 'WWW';
+    if (!isVault && isPrivate) {
+      specimenSummaries.push({
+        slot: `private-specimen-${i + 1}`,
+        id: `REDACTED_PRIVATE_ID_${i + 1}`,
+        title: `REDACTED_PRIVATE_SPECIMEN_${i + 1}`,
+        scope: 'PRIVATE',
+        provenance_scope: 'PRIVATE',
+        metadata_redacted: true,
+        genre: 'WITHHELD',
+        control: d.control === true,
+        when: null,
+        charCount: null,
+        length_disclosure_withheld: true,
+        sha256_nfc_lf: 'WITHHELD_PRIVATE_DIGEST',
+      });
+    } else {
+      const hash = await sha256NfcLfHex(String(d?.text || ''));
+      specimenSummaries.push({
+        id: d.id || `spec-${i + 1}`,
+        title: d.title || `Specimen ${i + 1}`,
+        scope: isPrivate ? 'PRIVATE' : 'WWW',
+        provenance_scope: isPrivate ? 'PRIVATE' : 'WWW',
+        metadata_redacted: false,
+        genre: d.genre || 'note',
+        control: d.control === true,
+        when: Array.isArray(d.when) ? d.when : null,
+        charCount: String(d?.text || '').length,
+        sha256_nfc_lf: `sha256:${hash}`,
+        ...(isVault && includeRawText ? { text: String(d?.text || '') } : {}),
+      });
+    }
+  }
 
-    // Receiver-relative enforcement: when caller opts into sanitizing routine PRIVATE titles under non-vault receiver
-    // (if the metadata itself does NOT contain an explicit protected marker), mask Private identity refs cleanly.
-    // Explicit protected markers/PII/SHI# in id/title/genre are caught by the post-assembly scan so negative controls block fail-closed!
-    specimenSummaries.push({
-      id: rawId,
-      title: rawTitle,
-      scope: isPrivate ? 'PRIVATE' : 'WWW',
-      genre: rawGenre,
-      control: d.control === true,
-      when: Array.isArray(d.when) ? d.when : null,
-      charCount: String(d?.text || '').length,
-      sha256_nfc_lf: `sha256:${hash}`,
-      ...(isVault && includeRawText ? { text: String(d?.text || '') } : {}),
-    });
+  const heldDerived = [];
+  const l1Prov = assessDerivedProvenance(lane1, { isVault, fieldName: 'lane1_summary' });
+  const l2Prov = assessDerivedProvenance(lane2, { isVault, fieldName: 'lane2_summary' });
+  const bcnProv = assessDerivedProvenance(beacon, { isVault, fieldName: 'beacon_summary' });
+  const shldProv = assessDerivedProvenance(shield, { isVault, fieldName: 'shield_summary' });
+  for (const p of [l1Prov, l2Prov, bcnProv, shldProv]) {
+    if (p.present && !p.admitted) {
+      heldDerived.push({ field: p.field, status: p.status, sourceScope: p.sourceScope, admitted: false });
+    }
   }
 
   const candidateExport = {
@@ -824,13 +1201,15 @@ export async function exportSealedObservatoryCase({
     exported_at_utc: new Date().toISOString(),
     receiver_class: exportContract.receiver_class,
     export_contract: exportContract,
-    case_title: caseTitle,
+    case_title: effectiveCaseTitle,
+    case_title_redacted: !isVault && hasNonWwwDocs,
     raw_text_exported: Boolean(isVault && includeRawText),
     empirical_replication_count: 0,
     release_authority: false,
     classification_replay_stability: lane1?.aperture?.classification_replay_stability || 'HELD_NOT_YET_WITNESSED',
     specimens: specimenSummaries,
-    lane1_summary: lane1 ? {
+    lane1_summary: l1Prov.admitted ? {
+      provenance: lane1.provenance || { sourceScope: l1Prov.sourceScope },
       observed_echo_credit: lane1.observedEchoCredit,
       top_j_rel: lane1.topJRel,
       chi_phase14: lane1.chiPhase14,
@@ -840,23 +1219,26 @@ export async function exportSealedObservatoryCase({
       formula_skeletons: lane1.formulaSkeletons || [],
       psi_counts: lane1.psiCounts || null,
       psi_receipt_sha256: lane1.psiReceipt?.receipt_sha256 || null,
-      ...(lane1.extraMetadata ? { extra_metadata: lane1.extraMetadata } : {}),
     } : null,
-    lane2_summary: lane2 ? {
+    lane2_summary: l2Prov.admitted ? {
+      provenance: lane2.provenance || { sourceScope: l2Prov.sourceScope },
       surviving_class_count: lane2.survivingClassCount,
       observer_status: lane2.observerStatus,
       blind_tomography: lane2.blindTomography,
     } : null,
-    beacon_summary: beacon ? {
+    beacon_summary: bcnProv.admitted ? {
+      provenance: beacon.provenance || { sourceScope: bcnProv.sourceScope },
       clock_status: beacon.clockStatus,
       phase_switch_law: beacon.phaseSwitchLaw,
       survival_profile: beacon.survivalProfile,
     } : null,
-    shield_summary: shield ? {
+    shield_summary: shldProv.admitted ? {
+      provenance: shield.provenance || { sourceScope: shldProv.sourceScope },
       benchmark_contrast: shield.benchmarkContrast,
       b_amplification: shield.bAmplification,
       pinch_collapse: shield.pinch?.pinchCollapse ?? null,
     } : null,
+    held_derived_representations: heldDerived,
     reserved_successor_modality: RESERVED_SUCCESSOR_MODALITY,
   };
 
@@ -864,6 +1246,7 @@ export async function exportSealedObservatoryCase({
     markers: isVault ? [] : signals.markers,
     privateSpans: isVault ? [] : signals.privateSpans,
     allowRawText: isVault && Boolean(includeRawText),
+    forbidDynamicKeys: false,
   });
 
   if (!scan.passed) {
@@ -893,6 +1276,7 @@ export async function exportSealedObservatoryCase({
       lane2_summary: null,
       beacon_summary: null,
       shield_summary: null,
+      held_derived_representations: [],
       reserved_successor_modality: RESERVED_SUCCESSOR_MODALITY,
     };
   }
@@ -904,42 +1288,77 @@ export async function exportSealedObservatoryCase({
       declared_raw_text_excluded: !candidateExport.raw_text_exported,
       actual_disclosure_outcome: candidateExport.raw_text_exported
         ? 'RAW_TEXT_EXPLICITLY_INCLUDED_IN_VAULT'
-        : 'NO_DETECTED_DISCLOSURE',
+        : (heldDerived.length > 0 ? 'NON_DISCLOSING_WITH_HELD_DERIVED_PROVENANCE' : 'NO_DETECTED_DISCLOSURE'),
       collision_resolved: true,
     },
   };
 }
 
 /**
- * Native FADT Quotient Resolution Witness (Section III):
- * Models the colliding fiber where two synthetic cases shared identical privacy declaration
- * (raw_text_exported=false) while differing in compositional disclosure, proves FADT gap (|Gamma| > 0)
- * under the coarse declaration quotient, and proves exact restoring separation (|Gamma| = 0)
- * once conditioned on receiver_class + compositional_audit outcome.
+ * Synchronous Native FADT Quotient Resolution Witness over structural controls
+ * (scans actual serialized shapes with dynamic-key, unmarked PRIVATE metadata, unproven
+ * derived provenance, and sanitized refusal-receipt invariants).
  */
 export function auditExportDisclosureQuotient() {
+  const dynKey = 'SECRET_UNALLOWLISTED_PROP_ALPHA';
+  const dynProbe = { case_title: 'Clean Case', extra_metadata: { [dynKey]: 'benign-value' } };
+  const dynScan = scanCompleteSerializedOutput(dynProbe, { forbidDynamicKeys: true });
+  const receiptEchoedDynamicKey = JSON.stringify(dynScan).includes(dynKey);
+  const provHold = assessDerivedProvenance({ topJRel: 0.7 }, { isVault: false, fieldName: 'lane1_summary' });
+
   const coarseFiber = [
     {
-      id: 'case_clean',
+      id: 'www_positive_control',
       support: ['ALLOW_PUBLIC_SEALED_EXPORT'],
       coordinates: {
         raw_text_exported: false,
         receiver_class: RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT,
         compositional_audit_passed: true,
+        private_metadata_redacted: true,
+        derived_provenance_verified: true,
       },
     },
     {
-      id: 'case_marker_survived',
-      support: ['BLOCK_COMPOSITIONAL_DISCLOSURE'],
+      id: 'unmarked_private_metadata_control',
+      support: ['ALLOW_ONLY_WITH_REDACTED_PRIVATE_METADATA'],
       coordinates: {
         raw_text_exported: false,
         receiver_class: RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT,
-        compositional_audit_passed: false,
+        compositional_audit_passed: true,
+        private_metadata_redacted: true,
+        derived_provenance_verified: false,
+      },
+    },
+    {
+      id: 'prohibited_dynamic_key_control',
+      support: ['BLOCK_COMPOSITIONAL_DISCLOSURE_SANITIZED_RECEIPT'],
+      coordinates: {
+        raw_text_exported: false,
+        receiver_class: RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT,
+        compositional_audit_passed: dynScan.passed || receiptEchoedDynamicKey,
+        private_metadata_redacted: false,
+        derived_provenance_verified: false,
+      },
+    },
+    {
+      id: 'unproven_derived_representation_control',
+      support: ['HOLD_UNPROVEN_DERIVED_REPRESENTATION'],
+      coordinates: {
+        raw_text_exported: false,
+        receiver_class: RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT,
+        compositional_audit_passed: true,
+        private_metadata_redacted: false,
+        derived_provenance_verified: provHold.admitted,
       },
     },
   ];
   const coarseBounds = computeFadtFiberBounds(coarseFiber);
-  const recovery = evaluateFadtCoordinateRecovery(coarseFiber, ['receiver_class', 'compositional_audit_passed']);
+  const recovery = evaluateFadtCoordinateRecovery(coarseFiber, [
+    'receiver_class',
+    'compositional_audit_passed',
+    'private_metadata_redacted',
+    'derived_provenance_verified',
+  ]);
   return {
     schema: 'td613.recon-salon.fadt-disclosure-quotient-resolution/v1',
     disposition_before_repair: 'PROJECTION_ERASES_TARGET',
@@ -948,8 +1367,199 @@ export function auditExportDisclosureQuotient() {
     colliding_fibers_before_repair: coarseBounds.exact_descent_exists ? 0 : 1,
     external_export_occurrence: 'UNKNOWN',
     independent_empirical_replication_credit: 0,
+    universal_confidentiality_claimed: false,
+    receipt_echoed_dynamic_key: receiptEchoedDynamicKey,
+    unproven_derived_admitted: provHold.admitted,
     coarseBounds,
     recovery,
-    resolved: recovery.status === 'RESTORING_COORDINATE_EXTENSION_FOUND',
+    resolved: recovery.status === 'RESTORING_COORDINATE_EXTENSION_FOUND' && !receiptEchoedDynamicKey && !provHold.admitted,
+  };
+}
+
+/**
+ * Full Asynchronous Native FADT Restitution Witness over actual serialized outputs of
+ * exportSealedObservatoryCase() and compileSymbioticMissionPacket(), testing positive WWW
+ * and 4 adversarial negative controls without claiming universal confidentiality or empirical replication.
+ */
+export async function auditSerializedDisclosureQuotient() {
+  const dynKeyName = 'CUSTOM_COVERT_FIELD_TAG_88';
+  const unmarkedPrivText = 'Unmarked operational note mentioning plain harbor valve readings.';
+  const unmarkedPrivDoc = {
+    id: 'unmarked-priv-001',
+    title: 'Sensitive Unmarked Operator Diary',
+    scope: 'PRIVATE',
+    genre: 'journal',
+    when: [2, 3],
+    text: unmarkedPrivText,
+  };
+  const publicDoc = {
+    id: 'www-pub-001',
+    title: 'Public Buoy Notice',
+    scope: 'WWW',
+    genre: 'bulletin',
+    when: [1, 1],
+    text: 'Routine harbor buoy maintenance complete across northern sector.',
+  };
+  const wwwDerived = {
+    provenance: { sourceScope: 'WWW', hasPrivateDocs: false, privateAncestorCount: 0 },
+    observedEchoCredit: 0,
+    topJRel: 0.4,
+    chiPhase14: 0.2,
+    sutureTension: -0.2,
+    causalEdges: ['Buoy_A -[checked]-> northern_sector'],
+    formulaSkeletons: [],
+  };
+  const unprovenDerived = {
+    observedEchoCredit: 0,
+    topJRel: 0.8,
+    chiPhase14: 0.3,
+    sutureTension: -0.5,
+    causalEdges: ['Latent_Edge -[leads]-> Sink'],
+    formulaSkeletons: ['p = q'],
+  };
+
+  const posExport = await exportSealedObservatoryCase({
+    caseTitle: 'Public Coastal Log',
+    docs: [publicDoc],
+    lane1: wwwDerived,
+    receiverClass: RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT,
+  });
+  const posMission = await compileSymbioticMissionPacket({
+    taskSummary: 'Compare public coastal log structure',
+    caseLabel: 'Public Coastal Log',
+    docs: [publicDoc],
+    lane1Summary: wwwDerived,
+  });
+  const posExportStr = JSON.stringify(posExport);
+
+  const privMetaExport = await exportSealedObservatoryCase({
+    caseTitle: 'Covert Operator Diary Title',
+    docs: [unmarkedPrivDoc],
+    receiverClass: RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT,
+  });
+  const privMetaMission = await compileSymbioticMissionPacket({
+    taskSummary: 'Compare non-sensitive topological shape',
+    caseLabel: 'Covert Operator Diary Title',
+    caseId: 'case-diary-999',
+    privateDocs: [unmarkedPrivDoc],
+  });
+  const privMetaStr = JSON.stringify({ privMetaExport, privMetaMission });
+  const unmarkedPrivateMetadataLeaked = privMetaStr.includes('Covert Operator Diary Title')
+    || privMetaStr.includes('Sensitive Unmarked Operator Diary')
+    || privMetaStr.includes('unmarked-priv-001')
+    || privMetaStr.includes(`"charCount":${unmarkedPrivText.length}`);
+
+  const dynKeyExport = await exportSealedObservatoryCase({
+    caseTitle: 'Dynamic Key Probe',
+    docs: [publicDoc],
+    extraMetadata: { [dynKeyName]: 'value_without_marker' },
+    receiverClass: RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT,
+  });
+  const dynKeyMission = await compileSymbioticMissionPacket({
+    taskSummary: 'Dynamic Key Mission Probe',
+    docs: [publicDoc],
+    extraMetadata: { [dynKeyName]: 'value_without_marker' },
+  });
+  const dynReceiptLeaked = JSON.stringify(dynKeyExport).includes(dynKeyName)
+    || JSON.stringify(dynKeyMission).includes(dynKeyName)
+    || JSON.stringify(dynKeyExport).includes('value_without_marker');
+
+  const unprovenExport = await exportSealedObservatoryCase({
+    caseTitle: 'Unproven Derived Check',
+    docs: [publicDoc],
+    lane1: unprovenDerived,
+    receiverClass: RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT,
+  });
+  const unprovenMission = await compileSymbioticMissionPacket({
+    taskSummary: 'Unproven Derived Mission Check',
+    docs: [publicDoc],
+    lane1Summary: unprovenDerived,
+  });
+  const unprovenAdmitted = unprovenExport.lane1_summary !== null || unprovenMission.lane1AttachedSummary !== null;
+
+  const fiber = [
+    {
+      id: 'pos_www_sealed',
+      support: ['ALLOW_WITH_VERIFIED_WWW_DERIVED'],
+      coordinates: {
+        raw_text_exported: posExport.raw_text_exported,
+        receiver_class: posExport.receiver_class,
+        packet_blocked: posExport.blocked,
+        private_metadata_redacted: posExport.specimens.some((s) => s.metadata_redacted),
+        derived_provenance_admitted: posExport.lane1_summary !== null && posMission.lane1AttachedSummary !== null,
+      },
+    },
+    {
+      id: 'neg_unmarked_private_metadata',
+      support: ['WITHHOLD_PRIVATE_METADATA_STRUCTURALLY'],
+      coordinates: {
+        raw_text_exported: privMetaExport.raw_text_exported,
+        receiver_class: privMetaExport.receiver_class,
+        packet_blocked: privMetaExport.blocked,
+        private_metadata_redacted: privMetaExport.specimens.some((s) => s.metadata_redacted) && !unmarkedPrivateMetadataLeaked,
+        derived_provenance_admitted: false,
+      },
+    },
+    {
+      id: 'neg_prohibited_dynamic_key_and_receipt',
+      support: ['BLOCK_AND_SANITIZE_REFUSAL_RECEIPT'],
+      coordinates: {
+        raw_text_exported: dynKeyExport.raw_text_exported,
+        receiver_class: dynKeyExport.receiver_class,
+        packet_blocked: dynKeyExport.blocked && dynKeyMission.blocked && !dynReceiptLeaked,
+        private_metadata_redacted: false,
+        derived_provenance_admitted: false,
+      },
+    },
+    {
+      id: 'neg_unproven_derived_held',
+      support: ['HOLD_UNPROVEN_DERIVED_REPRESENTATION'],
+      coordinates: {
+        raw_text_exported: unprovenExport.raw_text_exported,
+        receiver_class: unprovenExport.receiver_class,
+        packet_blocked: unprovenExport.blocked,
+        private_metadata_redacted: false,
+        derived_provenance_admitted: unprovenAdmitted,
+      },
+    },
+  ];
+
+  const coarseBounds = computeFadtFiberBounds(fiber);
+  const recovery = evaluateFadtCoordinateRecovery(fiber, [
+    'receiver_class',
+    'packet_blocked',
+    'private_metadata_redacted',
+    'derived_provenance_admitted',
+  ]);
+
+  const controlsPassed = !posExport.blocked
+    && !posMission.blocked
+    && posExportStr.includes('Public Buoy Notice')
+    && posExport.lane1_summary !== null
+    && !unmarkedPrivateMetadataLeaked
+    && dynKeyExport.blocked
+    && dynKeyMission.blocked
+    && !dynReceiptLeaked
+    && !unprovenAdmitted
+    && recovery.status === 'RESTORING_COORDINATE_EXTENSION_FOUND';
+
+  return {
+    schema: 'td613.recon-salon.serialized-fadt-quotient-witness/v1',
+    disposition_before_repair: 'PROJECTION_ERASES_TARGET',
+    condition_required: !coarseBounds.exact_descent_exists,
+    observed_fibers: 1,
+    colliding_fibers_before_repair: coarseBounds.exact_descent_exists ? 0 : 1,
+    external_export_occurrence: 'UNKNOWN',
+    independent_empirical_replication_credit: 0,
+    universal_confidentiality_claimed: false,
+    witnessControls: {
+      positiveWwwAdmitted: !posExport.blocked && !posMission.blocked && posExport.lane1_summary !== null,
+      unmarkedPrivateMetadataWithheld: !unmarkedPrivateMetadataLeaked,
+      prohibitedDynamicKeyBlockedWithoutReceiptLeak: dynKeyExport.blocked && dynKeyMission.blocked && !dynReceiptLeaked,
+      unprovenDerivedRepresentationHeld: !unprovenAdmitted,
+    },
+    coarseBounds,
+    recovery,
+    resolved: controlsPassed,
   };
 }

@@ -113,6 +113,7 @@ export function calibrateSpyglassAperture({
  */
 export async function runLane1InputReconstruction({
   targetText = '',
+  targetScope = null,
   baselineDocs = [],
   controlDocs = [],
   perturbationOpId = DEV_PERTURBATION_OPERATORS[0]?.id || 'dev_lexical_paraphrase',
@@ -211,9 +212,26 @@ export async function runLane1InputReconstruction({
 
   const aperture = apertureCalibration || calibrateSpyglassAperture({ uncertaintyStatus: 'UNDECLARED' });
 
+  const resolvedTargetScope = targetScope === 'WWW'
+    ? 'WWW'
+    : (targetScope === 'PRIVATE' ? 'PRIVATE' : 'UNKNOWN');
+  const privateBaselineCount = nonCtrlBaselines.filter((b) => (b.scope || 'PRIVATE') !== 'WWW').length;
+  const privateControlCount = (controlDocs || []).filter((c) => (c.scope || 'PRIVATE') !== 'WWW').length;
+  const privateAncestorCount = (resolvedTargetScope === 'PRIVATE' ? 1 : 0) + privateBaselineCount + privateControlCount;
+  const derivedSourceScope = resolvedTargetScope === 'UNKNOWN'
+    ? (privateAncestorCount > 0 ? 'MIXED' : 'UNKNOWN')
+    : (privateAncestorCount > 0 ? (resolvedTargetScope === 'WWW' ? 'MIXED' : 'PRIVATE') : 'WWW');
+
   return {
     schema: 'td613.recon-salon.lane1-input-reconstruction/v1',
     lane: 'LANE_1_UNSEEN_INPUT_X',
+    provenance: {
+      schema: 'td613.recon-salon.derived-provenance/v1',
+      sourceScope: derivedSourceScope,
+      targetScope: resolvedTargetScope,
+      hasPrivateDocs: privateAncestorCount > 0,
+      privateAncestorCount,
+    },
     observedEchoCredit: 0,
     def08Standing: 'HYPOTHESIS_CANDIDATE_ONLY_NOT_IDENTITY_PROOF',
     aperture,

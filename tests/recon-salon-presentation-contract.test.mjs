@@ -123,6 +123,7 @@ test('Clean-house architectural & OPSEC hygiene: zero invented lore, cover-blowi
     path.join(engineDir, 'observatory', 'carbon-upgrades.js'),
     path.join(engineDir, 'observatory', 'symbiotic-packets.js'),
     path.join(engineDir, 'observatory', 'custody-exit.js'),
+    path.join(engineDir, 'observatory', 'archive-identity.js'),
   ];
 
   const bannedUiPatterns = [

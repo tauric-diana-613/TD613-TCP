@@ -63,6 +63,7 @@ const embeddedArchive = {
   self_contained: true,
   materials: embeddedMaterials,
   previewProvenance: JSON.parse(provBuf.toString('utf8')),
+  previewProvenanceBase64: provBuf.toString('base64'),
   previewProvenanceSha256: sha256Buf(provBuf),
 };
 const safeEmbeddedJson = JSON.stringify(embeddedArchive).replace(/</g, '\\u003c');
