@@ -2724,7 +2724,14 @@ async function runHostedExitOrResetReconciliation({ mode = 'VERIFIED_EXIT' } = {
     next.liveOp.manifestSha256 = prevLiveOp.manifestSha256;
     next.liveOp.rpcPresets = prevLiveOp.rpcPresets;
     next.liveOp.canonicalSolanaMints = prevLiveOp.canonicalSolanaMints;
-    next.liveOp.statusMessage = 'Verified Exit zeroized local daemon RAM and locked console.';
+    next.liveOp.statusMessage = 'Verified Exit zeroized local key memory and locked console.';
+    if (prevLiveOp.standalone) {
+      next.liveOp.standalone = prevLiveOp.standalone;
+      next.liveOp.authenticated = true;
+      next.liveOp.role = 'STANDALONE';
+      next.liveOp.daemonTransport = 'IN_PAGE_MEMORY';
+      prevLiveOp.standalone.wipe();
+    }
   }
   if (prevLiveOp?.bridgeAvailable && prevLiveOp?.authenticated) {
     terminateLocalOperatorBridgeSession({ liveOp: prevLiveOp }).catch(() => {});

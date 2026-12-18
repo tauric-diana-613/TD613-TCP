@@ -141,6 +141,7 @@ function isLoopbackHost() {
 }
 
 async function localApi(liveOp, method, route, body = null) {
+  if (liveOp.standalone) return liveOp.standalone.handle(method, route, body || {});
   const headers = {};
   if (method !== 'GET') headers['Content-Type'] = 'application/json';
   if (liveOp.csrfToken) headers['X-TD613-Local-Csrf'] = liveOp.csrfToken;
@@ -169,6 +170,24 @@ function syncSignalBarBoundaryState(state, liveOp) {
 
 export async function probeLocalOperatorBridge(state, onUpdate) {
   const liveOp = ensureLiveOp(state);
+  if (typeof window !== 'undefined' && window.location?.protocol === 'file:') {
+    try {
+      const mod = await import('./standalone/standalone-engine.js');
+      liveOp.standalone = mod.createStandaloneEngine();
+      liveOp.probed = true;
+      liveOp.bridgeAvailable = true;
+      liveOp.authenticated = true;
+      liveOp.role = 'STANDALONE';
+      liveOp.daemonTransport = 'IN_PAGE_MEMORY';
+      liveOp.rpcPresets = (await liveOp.standalone.handle('GET', '/local-api/status')).json.rpc_presets;
+      syncSignalBarBoundaryState(state, liveOp);
+      if (typeof onUpdate === 'function') onUpdate();
+    } catch {
+      liveOp.probed = true;
+      liveOp.bridgeAvailable = false;
+    }
+    return liveOp;
+  }
   if (!isLoopbackHost() || typeof fetch !== 'function') {
     liveOp.probed = true;
     liveOp.bridgeAvailable = false;
@@ -208,6 +227,13 @@ export async function probeLocalOperatorBridge(state, onUpdate) {
 export async function terminateLocalOperatorBridgeSession(state) {
   const liveOp = state?.liveOp;
   if (!liveOp || !liveOp.bridgeAvailable) return { attempted: false, zeroized: false };
+  if (liveOp.standalone) {
+    const z = liveOp.standalone.wipe();
+    const fresh = createLiveOperatorState();
+    Object.assign(fresh, { probed: true, bridgeAvailable: true, authenticated: true, role: 'STANDALONE', standalone: liveOp.standalone, daemonTransport: 'IN_PAGE_MEMORY', rpcPresets: liveOp.rpcPresets });
+    state.liveOp = fresh;
+    return { attempted: true, zeroized: z };
+  }
   try {
     if (liveOp.authenticated && liveOp.csrfToken) {
       const { json } = await localApi(liveOp, 'POST', '/local-api/auth/logout', {});
@@ -751,7 +777,7 @@ export function renderLiveOperatorWorkbench(stage, state, { onUpdate } = {}) {
     <section class="card live-op-shell" data-testid="live-operator-workbench" style="margin-bottom:18px;border:1px solid var(--accent-gold, #c99d4a);">
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
         <div>
-          <span class="badge badge-ok">LOCAL OPERATOR CRYPTOGRAPHIC BRIDGE · 127.0.0.1</span>
+          <span class="badge badge-ok">${liveOp.standalone ? 'STANDALONE OFFLINE ENGINE · IN-PAGE MEMORY' : 'LOCAL OPERATOR CRYPTOGRAPHIC BRIDGE · 127.0.0.1'}</span>
           <span class="badge">${liveOp.authenticated ? `AUTH: ${esc(liveOp.role)}` : 'LOCKED'}</span>
           <span class="badge">${liveOp.vaultSessionActive ? `RAM: ${esc(keyBadges)}` : 'RAM: EMPTY'}</span>
           <h3 style="margin:6px 0 2px;">The House of Many Addresses — Operator Cryptographic Calculator</h3>

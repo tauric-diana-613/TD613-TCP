@@ -29,11 +29,16 @@ function gatherModule(filePath) {
   if (Object.hasOwn(imports, key)) return key;
   imports[key] = '';
   const src = readText(clean);
-  // Rewrite static ES module `from './...'` (covering both import and re-export) while leaving dynamic node:crypto fallbacks untouched.
-  const rewritten = src.replace(/(\bfrom\s*)['"](\.[^'"]+\.js)['"]/g, (_, prefix, rel) => {
-    const resolved = posix.join(posix.dirname(clean), rel);
-    return `${prefix}'${gatherModule(resolved)}'`;
-  });
+  // Rewrite static + dynamic relative ES module specifiers (.js/.mjs); route node:crypto to the pure-JS standalone shim.
+  const shimKey = () => gatherModule('app/wild-field/recon-salon/standalone/node-crypto-shim.js');
+  const rel2key = (rel) => gatherModule(posix.join(posix.dirname(clean), rel));
+  let rewritten = src
+    .replace(/(\bfrom\s*)['"](\.[^'"]+\.m?js)['"]/g, (_, p, rel) => `${p}'${rel2key(rel)}'`)
+    .replace(/(\bimport\s*\(\s*)['"](\.[^'"]+\.m?js)['"]/g, (_, p, rel) => `${p}'${rel2key(rel)}'`)
+    .replace(/(\bimport\s+)['"](\.[^'"]+\.m?js)['"]/g, (_, p, rel) => `${p}'${rel2key(rel)}'`);
+  if (!clean.endsWith('node-crypto-shim.js')) {
+    rewritten = rewritten.replace(/from\s+['"]node:crypto['"]/g, () => `from '${shimKey()}'`);
+  }
   imports[key] = dataUri('text/javascript', rewritten);
   return key;
 }
