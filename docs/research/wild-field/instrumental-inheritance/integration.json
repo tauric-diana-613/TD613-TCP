@@ -1,0 +1,59 @@
+{
+  "schema": "td613.dollhouse.territory-v.integration/v1",
+  "baseline": "516f39ad542f6f733ae024b0ab5e85199583ba76",
+  "stage": "PARTIAL_NATIVE_CANDIDATE",
+  "sharedOwner": "Kenough I-IV integration branch",
+  "optional": true,
+  "acceptance": [
+    "V-01 identity and lookup",
+    "V-02 open-choice encounter and trusted execution",
+    "V-03 typed composition",
+    "V-04 candidate classification",
+    "V-05 six-coordinate reconstruction",
+    "V-06 deterministic archive manifest",
+    "V-07 independent encounters",
+    "V-08 human canonical accession"
+  ],
+  "held": [
+    "actual I-IV checkpoint",
+    "central callsites",
+    "real package adapters and full callable catalogue",
+    "archive writer/extractor and clean distribution",
+    "V-07 independent encounter",
+    "TSFT final successor",
+    "installed hosts",
+    "exact-head qualification"
+  ],
+  "paths": [
+    "app/engine/wild-field/instrumental-inheritance.mjs",
+    "tests/wild-field-instrumental-inheritance.test.mjs",
+    "docs/research/wild-field/instrumental-inheritance/"
+  ],
+  "recovery": [
+    {
+      "name": "Emergence_HQ_Dollhouse_Four_Territory_Substantive_Adjudication_v1.zip",
+      "sha256": "b366e41b96a3fb90b94a77a9b38ba139f9d418394350013b3ef26134821d2be0",
+      "state": "RECOVERED_LIBRARY",
+      "bytes": 45096
+    },
+    {
+      "name": "TD613_Portable_Rendering_Apparatus_Evidence_Capsule_v1.zip",
+      "sha256": "b34b5515cf5abf3a12f48607631718c07daa984dc0c0686159f271298501255d",
+      "state": "RECOVERED_LIBRARY"
+    },
+    {
+      "name": "TD613_Portable_Rendering_Apparatus_Opus_Launch_Kit_v1.zip",
+      "sha256": "72b4e64664b9765411fafea2fa492d9eb05a45b8e6cf11bcad64af89923d472b",
+      "state": "RECOVERED_LIBRARY",
+      "bytes": 584717
+    },
+    {
+      "name": "feat/dollhouse-four-territory-core-and-installer",
+      "state": "LOCAL_RECOVERY_REQUIRED"
+    },
+    {
+      "name": "TD613.WILD.FIELD.TSFT.V2.PUBLICATION.CLOSURE/V1",
+      "state": "FINAL_SUCCESSOR_LOCAL_RECOVERY_REQUIRED"
+    }
+  ]
+}
