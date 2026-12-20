@@ -133,7 +133,7 @@ Treat cascade triggers, ENS shortnames, mixer/whirlpool flows, Aave leverage/min
 
 ## 4. Qualification Boundaries & What Remains NOT EVALUATED
 
-Consult historical `TD613_HMA_V33_Qualification_Dossier.md` for the prior V3.3 R0–R33 register and failed controls alongside current V3.4 machine-verified test suites. Development suites qualify synthetic vectors, browser DOM custody, standalone/Python/Node bridge parity, and fixture-controlled RPC paths; the following external-world items remain explicitly **NOT EVALUATED**:
+Consult historical `TD613_HMA_V33_Qualification_Dossier.md` for the prior V3.3 R0–R33 register and failed controls, alongside [CAMPAIGN_I_FORMULA_AND_RESEARCH_KERNEL_QUALIFICATION_V3_4.md](./CAMPAIGN_I_FORMULA_AND_RESEARCH_KERNEL_QUALIFICATION_V3_4.md) for the reconciled V3.4 Campaign I (`R34–R40`, Formulae 1–6 & `CFK-01..CFK-06`) qualification record and current V3.4 machine-verified test suites. Development suites qualify synthetic vectors, browser DOM custody, standalone/Python/Node bridge parity, and fixture-controlled RPC paths; the following external-world items remain explicitly **NOT EVALUATED**:
 
 | Subject | Standing | Required Witness |
 | --- | --- | --- |
