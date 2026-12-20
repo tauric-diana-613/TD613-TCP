@@ -228,7 +228,7 @@ test('V3 Live Multi-Chain Analyzer: bytecode proxy/opcode forensics, EIP-137 ENS
   assert.equal(ensNamehash('vitalik.eth'), '0xee6c4522aab0003e8d14cd40a6af439055fd2577951148c14b6cea9a53475835');
 
   const contractAudit = await inspectEvmContractLive({
-    rpcUrl: 'http://mock.local',
+    rpcUrl: 'https://rpc.mock.test',
     contractAddress: '0x2222222222222222222222222222222222222222',
     fetchImpl: mockFetch,
   });
@@ -242,13 +242,13 @@ test('V3 Live Multi-Chain Analyzer: bytecode proxy/opcode forensics, EIP-137 ENS
   assert.ok(contractAudit.forensic_flags.some((f) => f.includes('PROXY_DETECTED')));
   assert.ok(contractAudit.forensic_flags.some((f) => f.includes('TIME_OR_BLOCK_GATED_LOGIC')));
 
-  const ensAudit = await inspectEnsNameLive({ rpcUrl: 'http://mock.local', ensName: 'vitalik.eth', fetchImpl: mockFetch });
+  const ensAudit = await inspectEnsNameLive({ rpcUrl: 'https://rpc.mock.test', ensName: 'vitalik.eth', fetchImpl: mockFetch });
   assert.equal(ensAudit.registry_owner_current, '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045');
   assert.equal(ensAudit.resolved_address_current, '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045');
 
   const matrix = deriveFullPuzzleMatrix({ mnemonic: SYNTH_MNEMONIC, wif: SYNTH_WIF_KEY1, count: 1, extraIndices: [] });
   const evmHarvest = await harvestEvmAddressesLive({
-    rpcUrl: 'http://mock.local',
+    rpcUrl: 'https://rpc.mock.test',
     chainId: 1,
     addresses: ['0x9858EfFD232B4033E47d90003D41EC34EcaEda94', '0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf'],
     tokenContracts: ['0x2222222222222222222222222222222222222222'],
@@ -259,7 +259,7 @@ test('V3 Live Multi-Chain Analyzer: bytecode proxy/opcode forensics, EIP-137 ENS
   assert.equal(drainedRow.zero_balance_with_prior_activity, true);
 
   const btcHarvest = await harvestBitcoinAddressesLive({
-    esploraUrl: 'http://mock.esplora',
+    esploraUrl: 'https://esplora.mock.test',
     addresses: ['bc1p5cyxnuxmeuwuvkwfem96lqzszd02n6xdcjrs20cac6yqjjwudpxqkedrcr'],
     fetchImpl: mockFetch,
   });
@@ -268,7 +268,7 @@ test('V3 Live Multi-Chain Analyzer: bytecode proxy/opcode forensics, EIP-137 ENS
 
   const solAddr = matrix.identifiers.find((x) => x.family === 'SOL').address;
   const solHarvest = await harvestSolanaAddressesLive({
-    rpcUrl: 'http://mock.sol',
+    rpcUrl: 'https://sol.mock.test',
     addresses: [solAddr],
     fetchImpl: mockFetch,
   });
@@ -289,7 +289,7 @@ test('V3 Live Multi-Chain Analyzer: bytecode proxy/opcode forensics, EIP-137 ENS
 
   // Simulation success + revert decode + broadcast receipt
   const simOk = await simulateEvmTransactionLive({
-    rpcUrl: 'http://mock.local',
+    rpcUrl: 'https://rpc.mock.test',
     from: '0x9858EfFD232B4033E47d90003D41EC34EcaEda94',
     to: '0x2222222222222222222222222222222222222222',
     data: encodeErc20Calldata('approve', { spender: '0x000000000000000000000000000000000000dead', amount: 0n }),
@@ -300,7 +300,7 @@ test('V3 Live Multi-Chain Analyzer: bytecode proxy/opcode forensics, EIP-137 ENS
   assert.equal(simOk.estimated_gas, '46520');
 
   const simRev = await simulateEvmTransactionLive({
-    rpcUrl: 'http://mock.local',
+    rpcUrl: 'https://rpc.mock.test',
     from: '0x9858EfFD232B4033E47d90003D41EC34EcaEda94',
     to: '0x2222222222222222222222222222222222222222',
     data: '0xdeadbeef',
@@ -311,7 +311,7 @@ test('V3 Live Multi-Chain Analyzer: bytecode proxy/opcode forensics, EIP-137 ENS
   assert.equal(simRev.decoded_revert.message, 'Window closed');
 
   const bcast = await broadcastSignedEvmTransactionLive({
-    rpcUrl: 'http://mock.local',
+    rpcUrl: 'https://rpc.mock.test',
     rawTransactionHex: '0x02f801',
     fetchImpl: mockFetch,
   });
@@ -522,7 +522,7 @@ test('Operator Localhost Bridge enforces 127.0.0.1 Host/Origin, Operator Secret,
       method: 'POST',
       path: '/local-api/contract/inspect',
       headers: authHeaders,
-      body: { rpc_url: 'http://mock.local', contract_address: '0x2222222222222222222222222222222222222222' },
+      body: { rpc_url: 'https://rpc.mock.test', contract_address: '0x2222222222222222222222222222222222222222' },
     });
     assert.equal(contract.status, 200);
     assert.equal(contract.json.data.resolved_implementation_address, '0x1111111111111111111111111111111111111111');
@@ -533,7 +533,7 @@ test('Operator Localhost Bridge enforces 127.0.0.1 Host/Origin, Operator Secret,
       path: '/local-api/chain/harvest',
       headers: authHeaders,
       body: {
-        evm_targets: [{ rpc_url: 'http://mock.local', chain_id: 1 }],
+        evm_targets: [{ rpc_url: 'https://rpc.mock.test', chain_id: 1 }],
         evm_addresses: ['0x9858EfFD232B4033E47d90003D41EC34EcaEda94'],
         btc_addresses: ['bc1p5cyxnuxmeuwuvkwfem96lqzszd02n6xdcjrs20cac6yqjjwudpxqkedrcr'],
         sol_addresses: [matrix.json.data.identifiers.find((x) => x.family === 'SOL').address],
@@ -558,7 +558,7 @@ test('Operator Localhost Bridge enforces 127.0.0.1 Host/Origin, Operator Secret,
       path: '/local-api/evm/simulate',
       headers: authHeaders,
       body: {
-        rpc_url: 'http://mock.local',
+        rpc_url: 'https://rpc.mock.test',
         from: '0x9858EfFD232B4033E47d90003D41EC34EcaEda94',
         to: '0x2222222222222222222222222222222222222222',
         data: calldata.json.data.calldata,
@@ -598,7 +598,7 @@ test('Operator Localhost Bridge enforces 127.0.0.1 Host/Origin, Operator Secret,
       method: 'POST',
       path: '/local-api/evm/broadcast',
       headers: authHeaders,
-      body: { rpc_url: 'http://mock.local', raw_transaction_hex: signed.json.data.rawTransactionHex },
+      body: { rpc_url: 'https://rpc.mock.test', raw_transaction_hex: signed.json.data.rawTransactionHex },
     });
     assert.equal(unconfirmedBcast.status, 400);
     assert.equal(unconfirmedBcast.json.error_code, 'EXPLICIT_OPERATOR_BROADCAST_CONFIRMATION_REQUIRED');
@@ -611,7 +611,7 @@ test('Operator Localhost Bridge enforces 127.0.0.1 Host/Origin, Operator Secret,
       headers: authHeaders,
       body: {
         operator_confirmed_broadcast: true,
-        rpc_url: 'http://mock.local',
+        rpc_url: 'https://rpc.mock.test',
         raw_transaction_hex: signed.json.data.rawTransactionHex,
       },
     });

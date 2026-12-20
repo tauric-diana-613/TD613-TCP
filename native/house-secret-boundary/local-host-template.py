@@ -2,7 +2,8 @@
 """
 TD613 Recon Salon — Companion Localhost Cryptographic Host (V3.4)
 Serves Recon_Salon_Standalone_V34_Reconciled.html on 127.0.0.1 behind a styled
-Operator Secret session cookie and provides an SSRF-guarded /local-api/public-rpc proxy.
+Operator Secret session cookie + per-session CSRF token and provides an
+SSRF-guarded (no-redirect, bounded-read) /local-api/public-rpc proxy.
 Zero external dependencies (Python 3.10+ stdlib only).
 """
 
@@ -28,6 +29,7 @@ from urllib.parse import parse_qs, urlsplit
 COOKIE_NAME = "td613_py_op_session"
 SESSION_TTL_SEC = 4 * 60 * 60
 MAX_BODY_BYTES = 1_048_576
+MAX_RPC_RESPONSE_BYTES = 4 * 1024 * 1024
 DEFAULT_PORT = 8765
 
 LOGIN_HTML = """<!doctype html>
@@ -74,7 +76,7 @@ LOGIN_HTML = """<!doctype html>
   <main class="membrane">
     <p class="eyebrow">TD613 · Local Python Operator Membrane</p>
     <h1>Unlock Recon Salon Localhost</h1>
-    <p>Strictly bound to <strong>127.0.0.1</strong> with an SSRF-guarded RPC proxy. Enter the Operator Secret printed in your launch terminal or configured via <code>TD613_RECON_SALON_ACCESS_SECRET</code>.</p>
+    <p>Strictly bound to <strong>127.0.0.1</strong> with a CSRF- and SSRF-guarded RPC proxy. Enter the Operator Secret printed in your launch terminal or configured via <code>TD613_RECON_SALON_ACCESS_SECRET</code>.</p>
     __ERROR_BLOCK__
     <form method="POST" action="/login">
       <label for="secret">Operator Secret</label>
@@ -86,6 +88,13 @@ LOGIN_HTML = """<!doctype html>
 </body>
 </html>
 """
+
+
+class NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Fail-closed against HTTP 3xx SSRF redirects into private or metadata endpoints."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise urllib.error.HTTPError(req.full_url, 403, "UPSTREAM_REDIRECT_BLOCKED", headers, fp)
 
 
 def is_permitted_public_rpc_url(raw_url: str, allow_loopback: bool = False) -> bool:
@@ -136,29 +145,30 @@ def is_permitted_public_rpc_url(raw_url: str, allow_loopback: bool = False) -> b
 
 
 def make_handler(html_bytes: bytes, secret_hash: bytes, salt: bytes, allow_loopback_rpc: bool = False):
-    sessions: dict[str, float] = {}
+    sessions: dict[str, dict[str, object]] = {}
     failures: list[float] = []
+    opener = urllib.request.build_opener(NoRedirectHandler())
 
-    def current_session(req_headers) -> str | None:
+    def current_session(req_headers) -> tuple[str, dict[str, object]] | tuple[None, None]:
         raw_cookie = req_headers.get("Cookie", "")
         if not raw_cookie:
-            return None
+            return None, None
         jar = cookies.SimpleCookie()
         try:
             jar.load(raw_cookie)
         except Exception:
-            return None
+            return None, None
         morsel = jar.get(COOKIE_NAME)
         if not morsel:
-            return None
+            return None, None
         sid = morsel.value
-        exp = sessions.get(sid)
-        if exp is None:
-            return None
-        if time.time() >= exp:
+        rec = sessions.get(sid)
+        if rec is None:
+            return None, None
+        if time.time() >= float(rec["expires_at"]):
             sessions.pop(sid, None)
-            return None
-        return sid
+            return None, None
+        return sid, rec
 
     class ReconLocalHandler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
@@ -196,7 +206,7 @@ def make_handler(html_bytes: bytes, secret_hash: bytes, salt: bytes, allow_loopb
                 self.send_payload(403, {"ok": False, "error_code": "LOOPBACK_ORIGIN_OR_HOST_REJECTED"})
                 return
             path = urlsplit(self.path).path
-            sid = current_session(self.headers)
+            sid, rec = current_session(self.headers)
             if path == "/local-api/status":
                 self.send_payload(200, {
                     "ok": True,
@@ -206,6 +216,7 @@ def make_handler(html_bytes: bytes, secret_hash: bytes, salt: bytes, allow_loopb
                     "loopback_only": True,
                     "authenticated": bool(sid),
                     "role": "LOCAL_PYTHON_OPERATOR" if sid else None,
+                    "csrf_token": str(rec["csrf_token"]) if rec else None,
                     "daemon_transport": "IN_PAGE_MEMORY",
                 })
                 return
@@ -217,7 +228,7 @@ def make_handler(html_bytes: bytes, secret_hash: bytes, salt: bytes, allow_loopb
                     "receipt": {"receipt_digest": "local-python-host-loopback"},
                 })
                 return
-            if path in ("/", "/index.html"):
+            if path in ("/", "/index.html", "/wild-field/recon-salon", "/wild-field/recon-salon/"):
                 if not sid:
                     page = LOGIN_HTML.replace("__ERROR_BLOCK__", "").encode("utf-8")
                     self.send_payload(200, page, "text/html; charset=utf-8")
@@ -253,7 +264,8 @@ def make_handler(html_bytes: bytes, secret_hash: bytes, salt: bytes, allow_loopb
                     return
                 sessions.clear()
                 sid = secrets.token_urlsafe(32)
-                sessions[sid] = time.time() + SESSION_TTL_SEC
+                csrf_token = f"pycsrf_{secrets.token_urlsafe(24)}"
+                sessions[sid] = {"expires_at": time.time() + SESSION_TTL_SEC, "csrf_token": csrf_token}
                 cookie = f"{COOKIE_NAME}={sid}; HttpOnly; SameSite=Strict; Path=/"
                 self.send_response(303)
                 self.send_header("Location", "/")
@@ -262,16 +274,25 @@ def make_handler(html_bytes: bytes, secret_hash: bytes, salt: bytes, allow_loopb
                 self.end_headers()
                 return
 
-            sid = current_session(self.headers)
+            sid, rec = current_session(self.headers)
             if path == "/local-api/auth/logout":
-                if sid:
+                if sid and rec:
+                    csrf = (self.headers.get("X-TD613-Local-CSRF") or "").strip()
+                    if not hmac.compare_digest(csrf, str(rec["csrf_token"])):
+                        self.send_payload(403, {"ok": False, "error_code": "CSRF_TOKEN_MISMATCH"})
+                        return
                     sessions.pop(sid, None)
                 clear = f"{COOKIE_NAME}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0"
                 self.send_payload(200, {"ok": True, "authenticated": False}, extra_headers={"Set-Cookie": clear})
                 return
 
-            if not sid:
+            if not sid or not rec:
                 self.send_payload(401, {"ok": False, "error_code": "OPERATOR_AUTHENTICATION_REQUIRED"})
+                return
+
+            csrf = (self.headers.get("X-TD613-Local-CSRF") or "").strip()
+            if not hmac.compare_digest(csrf, str(rec["csrf_token"])):
+                self.send_payload(403, {"ok": False, "error_code": "CSRF_TOKEN_MISMATCH"})
                 return
 
             if path == "/local-api/public-rpc":
@@ -299,11 +320,17 @@ def make_handler(html_bytes: bytes, secret_hash: bytes, salt: bytes, allow_loopb
                         method=method,
                         headers={"Content-Type": "application/json", "Accept": "application/json"},
                     )
-                    with urllib.request.urlopen(req, timeout=25) as resp:
-                        upstream = resp.read()
+                    with opener.open(req, timeout=25) as resp:
+                        upstream = resp.read(MAX_RPC_RESPONSE_BYTES + 1)
+                        if len(upstream) > MAX_RPC_RESPONSE_BYTES:
+                            self.send_payload(502, {"ok": False, "error_code": "UPSTREAM_RESPONSE_TOO_LARGE"})
+                            return
                         self.send_payload(resp.status, upstream, "application/json; charset=utf-8")
                         return
                 except urllib.error.HTTPError as err:
+                    if err.msg == "UPSTREAM_REDIRECT_BLOCKED":
+                        self.send_payload(403, {"ok": False, "error_code": "UPSTREAM_REDIRECT_BLOCKED"})
+                        return
                     self.send_payload(err.code, {"ok": False, "error_code": "UPSTREAM_HTTP_ERROR", "status": err.code})
                     return
                 except Exception:

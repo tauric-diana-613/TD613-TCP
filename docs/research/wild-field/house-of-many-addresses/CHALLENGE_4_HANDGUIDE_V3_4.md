@@ -3,7 +3,7 @@
 **Supersedes:** December Challenge No. 4 Handguide (V3.3 divergence) & V3.0 standalone calculator notes  
 **Unified Branch:** `wild-field/house-of-many-addresses-v34-unified`  
 **Standalone Offline Deliverable:** `~/Downloads/Recon_Salon_Standalone_V34_Reconciled.html`  
-**Deliverable SHA-256:** `6c7bd3ed0253da4aa255cbcb02a2fc3819aaafc870843d7c9adde633bbdfb0a6`  
+**Deliverable SHA-256:** `db0d5b0fba1fdb453a5c16347e77b591f237e5d85ff0c56976f6c28e2814ae52`  
 **Frozen Source Basis:** `9d88e3c4d98d3f3df3d718bf9c3325c5ebc4e0b0` (zero mutations across all 20 frozen files)
 
 ---
@@ -14,7 +14,7 @@ Every button, derivation path, forensic analyzer, and signing boundary in V3.4 o
 
 1. **Direct Offline File (`file://` · `STANDALONE_FILE`) — Zero Server Required**
    - Double-click `~/Downloads/Recon_Salon_Standalone_V34_Reconciled.html` directly in Chromium, Chrome, Edge, or Brave.
-   - All 14 multi-chain derivation profiles, `.td613vault` AES-256-GCM encryption/decryption, Campaign H (`R0–R33`) & Campaign I (`R34–R40` / Formulae 1–6) labs, and EVM/Solana transaction simulation + signing work immediately offline inside in-tab byte buffers (`BufferShim` + `node-crypto-shim.js`).
+   - All 13 multi-chain derivation profiles, `.td613vault` AES-256-GCM encryption/decryption, Campaign H (`R0–R33`) & Campaign I (`R34–R40` / Formulae 1–6) labs, and EVM/Solana transaction simulation + signing work immediately offline inside in-tab byte buffers (`BufferShim` + `node-crypto-shim.js`).
    - *Trade-off:* Public RPC calls execute directly from the browser (`fetch()`), so third-party RPC hosts with strict CORS headers require switching RPC endpoints or launching one of the loopback hosts below.
 
 2. **Companion Localhost Python Host (`127.0.0.1` · `LOCAL_PYTHON_HOST`) — CORS-Free Loopback Proxy**
@@ -45,20 +45,20 @@ Every button, derivation path, forensic analyzer, and signing boundary in V3.4 o
   - Import standalone Bitcoin WIF keys (`5...`, `K...`, `L...`, `c...`) or 64-hex raw secp256k1 private keys.
   - Export password-protected AES-256-GCM + `scrypt` `.td613vault` archives with granular selection checkboxes (`Include mnemonic`, `Include WIF`, `Include raw key`, `Include passphrases`, `Include findings & hint snapshot`). Snapshot-only `.td613vault` files restore findings without loading secrets (`session_restored: false`).
 
-### Tab 2 · Address Matrix (All 14 Profiles + Default Indices `37, 613`)
-Derive all standard, legacy, change-branch, and frontier Challenge-4 wallet paths at once, with `Select All (14)` and `+100` sequential offset pagination (`Show next 100 indices`) and no arbitrary 512-address hard cap:
-- **Ethereum / EVM:**
+### Tab 2 · Address Matrix (All 13 Profiles + Direct WIF/Raw + Default Indices `37, 613`)
+Derive all standard, legacy, change-branch, and frontier Challenge-4 wallet paths at once, with `Select All (13)`, custom BIP-32/SLIP-0010 path overrides, and `+100` sequential offset pagination (`Show next 100 indices`) and no arbitrary 512-address hard cap:
+- **Ethereum / EVM (3):**
   - `evm-bip44-standard` (`m/44'/60'/0'/0/i` — MetaMask, Rabby, Zerion, Exodus) & branch `1` support
   - `evm-ledger-live` (`m/44'/60'/i'/0/0`)
   - `evm-ledger-legacy` (`m/44'/60'/0'/i`)
-- **Bitcoin & WIF:**
-  - `btc-bip44-p2pkh` (`1...`), `btc-bip49-p2sh-p2wpkh` (`3...`), `btc-bip84-p2wpkh` (`bc1q...`), `btc-bip86-p2tr` (Taproot `bc1p...`), and `btc-electrum-legacy` / direct WIF (compressed + uncompressed)
-- **Solana SLIP-0010 (plus canonical `$WIF`, `USDC`, and custom SPL ATAs):**
+- **Bitcoin (4 + Direct WIF / Raw Hex):**
+  - `btc-bip44-p2pkh` (`1...`), `btc-bip49-p2sh-p2wpkh` (`3...`), `btc-bip84-p2wpkh` (`bc1q...`), `btc-bip86-p2tr` (Taproot `bc1p...`); direct WIF & 64-hex keys loaded in Tab 1 automatically derive P2PKH / P2SH-P2WPKH / Native SegWit / Taproot + EVM EIP-55
+- **Solana SLIP-0010 (6 Variants + canonical `$WIF`, `USDC`, and custom SPL ATAs):**
   - `sol-slip0010-standard` (`m/44'/501'/i'/0'` — Phantom / Solflare)
-  - `sol-slip0010-trust` (`m/44'/501'/0'`)
-  - `sol-slip0010-ledger-flat` (`m/44'/501'/i'`)
-  - `sol-slip0010-coinbase` (`m/44'/501'/i'/0'/0'` — Coinbase Wallet)
-  - `sol-slip0010-change-index` (`m/44'/501'/0'/0'/i'` — Phantom/Solflare change index)
+  - `sol-slip0010-trust` (`m/44'/501'/i'` — Trust Depth-3)
+  - `sol-slip0010-change-index` (`m/44'/501'/account'/i'` — Account/Index Depth-4)
+  - `sol-slip0010-coinbase` (`m/44'/501'/i'/0'/0'` — Coinbase Wallet Depth-5)
+  - `sol-slip0010-phantom-depth5` (`m/44'/501'/0'/0'/i'` — Phantom/Solflare Change-Sweep Depth-5)
   - `sol-slip0010-sollet-legacy` (`m/501'/i'/0'/0'` — deprecated Sollet root)
 
 ### Tab 3 · Discovery, Forensic Signals, Oracle Hint Log & Campaign H/I Lab
@@ -69,7 +69,7 @@ Switch cleanly back and forth between **Findings Summary** and **Networks, Contr
 2. **EVM Cascade & Transfer Signals:** Detects `Approve → TransferFrom` cascades, zero-address mint/burn transfers, and multi-hop transfers among derived addresses.
 3. **Bitcoin nLockTime, RBF & Script Signals:** Surfaces non-zero `nLockTime` values (distinguishing block-height `< 500,000,000` vs. Unix timestamp), active BIP-125 RBF sequences (`< 0xfffffffe`), and non-standard input scripts.
 4. **Structured Oracle & Entrant Hint Log (Cross-Room Interoperable):**
-   - Record categorized hints (`PATH`, `PASSPHRASE`, `TIMING`, `CONTRACT`, `OTHER`).
+   - Record categorized hints (`PATH`, `PASSPHRASE`, `TIMING`, `CONTRACT`, `FEATURE` for Room 4, `OTHER`).
    - **Pipe Hints → Room 4 Clues:** Appends structured hints straight into Room 4 **One-Button Reconstruction (`local-clue-workbench.js`)** without exposing secrets.
    - **Pipe Hints → Room 5 Oracle:** Feeds structured summaries straight into Room 5 **Reciprocal Exam & Counterparty Oracle**.
 5. **Campaign H (`R0–R33`) & Campaign I Frontier Kernel (`R34–R40`, Formulae 1–6):**
@@ -80,8 +80,9 @@ Switch cleanly back and forth between **Findings Summary** and **Networks, Contr
 
 ### Tab 4 · Approval & Signer + Room 4 Ephemeral Chain Rehearsal
 - **Guided ERC-20 Approval (`Execute configured approval`):** Simulates via `eth_call` + `eth_estimateGas`, checks chain ID & target contract bytecode, signs with your chosen derivation path, and **strictly stays in `SIGNED_DRY_RUN` unless the explicit broadcast confirmation box is checked**. Once broadcast, `Refresh transaction receipt` polls and validates block-bound post-state allowance.
+- **Tab 3 Advanced Tools:** Includes **Disassemble Offline Bytecode** (Order A bytecode inspector without making any RPC call) alongside live Contract & ENS inspection.
+- **Tab 4 Guided & Advanced Signer:** Select **Key Source** (`MNEMONIC`, `WIF Direct`, or `Raw 64-Hex Key`), encode ERC-20 calldata, simulate via `eth_call`, sign dry-run, or broadcast with explicit confirmation.
 - **Rehearse on Room 4 Ephemeral Local Chain:** One click pre-fills your allowance amount into **Room 4 (Lab Bench) → Executable Local Approval Chain** for risk-free rehearsal before mainnet signing.
-- **Advanced Tx Builder & EIP-191 / Solana Signer:** Bidirectional toggle for raw EVM transaction signing, EIP-191 messages, and Ed25519 Solana message signing.
 
 ---
 

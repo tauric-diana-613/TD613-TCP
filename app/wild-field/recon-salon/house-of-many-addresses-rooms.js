@@ -90,6 +90,7 @@ export function createHmaRoomState() {
     contractCheckInvariant: 'CASCADE_NEVER_TRIGGERS_OUTSIDE_TIME_WINDOW',
     contractComparisonResult: null,
     localClueInput: EXAMPLE_CLUE_INPUT,
+    pipedContextNotes: [],
     localClueResult: null,
     localClueError: null,
     localApprovalChain: null,
@@ -399,6 +400,14 @@ function renderRoom4Annex(state, hma) {
 
       <div class="card" data-testid="hma-local-clue-workbench">
         <h4>One-Button Reconstruction</h4>
+        ${Array.isArray(hma.pipedContextNotes) && hma.pipedContextNotes.length ? `
+          <div class="specimen-item" data-testid="hma-piped-context-notes" style="margin-bottom:8px;">
+            <strong>Piped Discovery / Oracle Context Notes (Read-Only Context):</strong>
+            <ul class="muted" style="margin:4px 0 0;padding-left:18px;">
+              ${hma.pipedContextNotes.map((n) => `<li>${esc(n)}</li>`).join('')}
+            </ul>
+          </div>
+        ` : ''}
         <label class="field-label" for="hma-local-clue-input">Public observations and attributed hints</label>
         <textarea class="mono" id="hma-local-clue-input" rows="5" spellcheck="false">${esc(hma.localClueInput)}</textarea>
         <details><summary>Accepted evidence format</summary><p class="muted">Use one line per observation: <code>record: transaction_relation=same</code> or <code>hint: transaction_relation=separate</code>. Other fields: explicit_time_condition=present/absent; linkage_evidence=present/absent. Only enter public observation categories. No credentials.</p></details>
@@ -685,6 +694,7 @@ export function renderHmaRoomAnnex(container, state, { custodyLifecycle, onUpdat
     };
     wrapper.querySelector('#btn-hma-clear-clues').onclick = () => {
       hma.localClueInput = '';
+      hma.pipedContextNotes = [];
       hma.localClueError = null;
       hma.localClueResult = null;
       onUpdate();

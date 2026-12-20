@@ -2325,8 +2325,24 @@ function renderBridgeRoom(container) {
         },
         onPipeClueToRoom4: (hints) => {
           if (!state.hma) state.hma = createHmaRoomState();
-          const lines = (hints || []).map((h) => `hint: [${h.category}] ${h.note}`).join('\n');
-          state.hma.localClueInput = [state.hma.localClueInput, lines].filter(Boolean).join('\n');
+          const featureLineRe = /^(?:record|hint):\s*(?:transaction_relation=(?:same|separate)|explicit_time_condition=(?:present|absent)|linkage_evidence=(?:present|absent))$/i;
+          const validLines = [];
+          const contextNotes = [];
+          for (const h of (hints || [])) {
+            const rawNote = String(h?.note || '').trim();
+            if (!rawNote) continue;
+            if (featureLineRe.test(rawNote)) {
+              validLines.push(rawNote);
+            } else {
+              contextNotes.push(`[${h?.category || 'NOTE'}] ${rawNote}`);
+            }
+          }
+          if (validLines.length > 0) {
+            state.hma.localClueInput = [state.hma.localClueInput, ...validLines].filter(Boolean).join('\n');
+          }
+          if (contextNotes.length > 0) {
+            state.hma.pipedContextNotes = [...new Set([...(state.hma.pipedContextNotes || []), ...contextNotes])];
+          }
           state.room = 'bench';
           renderMain();
         },
@@ -2730,6 +2746,7 @@ function renderOperatorIngressModal() {
         return;
       }
       await probeLocalOperatorBridge(state.liveOp);
+      registerLiveBoundary();
     } else {
       const res = await callOperatorSessionEndpoint('session.create', { access_secret: secret }, { executionBoundary: 'PUBLIC_UNAUTHENTICATED' });
       if (!res.stale) state.operatorSessionResult = res;
@@ -2809,6 +2826,7 @@ async function runHostedExitOrResetReconciliation({ mode = 'VERIFIED_EXIT' } = {
   const isVerifiedExit = mode === 'VERIFIED_EXIT';
   const prevSession = state.operatorSession;
   const prevLifecycleState = state.sessionLifecycleState;
+  const prevLiveOpKind = state.liveOp?.bridgeKind || 'NONE';
   const hasPending = pendingSessionTransitions.size > 0;
   const pendingPromise = hasPending
     ? Promise.allSettled([...pendingSessionTransitions].map((t) => t.promise))
@@ -2816,12 +2834,13 @@ async function runHostedExitOrResetReconciliation({ mode = 'VERIFIED_EXIT' } = {
   const endpoint = prevSession?.endpoint || state.sessionEndpoint || '/api/khonapolit?operation=recon-salon-session';
   const locProto = typeof window !== 'undefined' && window.location?.protocol ? window.location.protocol : 'file:';
   const isOffline = locProto === 'file:';
+  const isLocalBridge = prevLiveOpKind !== 'NONE' && prevLiveOpKind !== 'STANDALONE_FILE';
   const hadActive = Boolean(prevSession && prevSession.authenticated);
 
   // OG-04.3: Never skip hosted remote reconciliation on cached CONFIRMED_ANONYMOUS or
-  // REVOCATION_ACKNOWLEDGED state; another same-origin tab sharing the HttpOnly cookie
-  // jar may have authenticated since this tab last observed status.
-  const canSkipHosted = false;
+  // REVOCATION_ACKNOWLEDGED state; skip only when actually on offline file:// or a verified
+  // localhost operator daemon / Python host (which owns its own local revocation lifecycle).
+  const canSkipHosted = Boolean(isOffline || isLocalBridge);
 
   const lifecycleTransition = custodyLifecycle.advanceGeneration(mode);
   const exitGen = custodyLifecycle.getGeneration();
@@ -2834,7 +2853,7 @@ async function runHostedExitOrResetReconciliation({ mode = 'VERIFIED_EXIT' } = {
   next.operatorSession = null;
   next.exportReceiverClass = RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT;
   next.executionBoundary = resolveClientExecutionBoundary({ locationProtocol: locProto, operatorSession: null });
-  next.sessionLifecycleState = isOffline
+  next.sessionLifecycleState = (isOffline || isLocalBridge)
     ? SESSION_LIFECYCLE_STATES.OFFLINE_STANDALONE
     : SESSION_LIFECYCLE_STATES.REVOCATION_PENDING;
 
@@ -2844,13 +2863,15 @@ async function runHostedExitOrResetReconciliation({ mode = 'VERIFIED_EXIT' } = {
     confirmedAnonymousBeforeExit: false,
     localCleanupComplete: true,
     localSessionCleared: true,
-    remoteRevocationAttempted: !isOffline,
+    remoteRevocationAttempted: !canSkipHosted,
     remoteRevocationDispatched: false,
     remoteRevocationAcknowledged: false,
-    remoteRevocationUnresolved: !isOffline,
+    remoteRevocationUnresolved: !canSkipHosted,
     remoteStatus: isOffline
       ? 'NOT_APPLICABLE_OFFLINE'
-      : 'PENDING_REMOTE_RECONCILIATION',
+      : isLocalBridge
+        ? 'NOT_APPLICABLE_LOCAL_BRIDGE'
+        : 'PENDING_REMOTE_RECONCILIATION',
     resultingLifecycleState: next.sessionLifecycleState,
     serverSessionRevoked: false,
     nextBoundary: next.executionBoundary,
@@ -2895,12 +2916,15 @@ async function runHostedExitOrResetReconciliation({ mode = 'VERIFIED_EXIT' } = {
   renderMain();
 
   const privateProcessTermination = await localTermination;
+  // R05: Re-arm live boundary hook and local runtime availability so second-cycle logins & exits remain protected
+  registerLiveBoundary();
+  await probeLocalOperatorBridge(state.liveOp).catch(() => false);
   if (custodyLifecycle.isCurrent(exitGen) && state.exitReceipt) {
     state.exitReceipt.privateProcessTermination = privateProcessTermination;
     renderMain();
   }
 
-  if (!isOffline && !canSkipHosted) {
+  if (!canSkipHosted) {
     const resolved = await invalidateOperatorSessionOnExit({
       activeSession: prevSession,
       sessionLifecycleState: prevLifecycleState,
@@ -3153,6 +3177,16 @@ async function callOperatorSessionEndpoint(operation, payload = {}, { executionB
   }
 }
 
+const LIVE_BOUNDARY_HANDLE = {
+  terminate: () => terminateLocalOperatorBridgeSession(state.liveOp, (lbl) => {
+    state.localSecretBoundaryState = lbl;
+  }),
+};
+
+function registerLiveBoundary() {
+  custodyLifecycle.registerLocalBoundary(LIVE_BOUNDARY_HANDLE);
+}
+
 function bootObservatory() {
   fieldController = createObservatoryField($('#observatory-field-canvas'), () => ({
     room: state.room,
@@ -3163,17 +3197,14 @@ function bootObservatory() {
     pinchCollapse: Boolean(state.shieldResult?.pinch?.pinchCollapse),
     ruptureActive: Boolean(state.beaconResult?.closureDeclared && state.beaconResult?.dualReceiver?.flags?.hasRupture),
   }));
-  custodyLifecycle.registerLocalBoundary({
-    terminate: () => terminateLocalOperatorBridgeSession(state.liveOp, (lbl) => {
-      state.localSecretBoundaryState = lbl;
-    }),
-  });
+  registerLiveBoundary();
   bindGlobalChrome();
   initDrillCase();
   renderMain();
 
   probeLocalOperatorBridge(state.liveOp).then((bridgeActive) => {
     if (bridgeActive) {
+      registerLiveBoundary();
       state.localSecretBoundaryState = state.liveOp.vaultSessionActive
         ? (state.liveOp.bridgeKind === 'NODE_OS_DAEMON' ? 'DAEMON_KEY_LOADED' : 'TAB_KEY_LOADED')
         : state.liveOp.bridgeKind === 'NODE_OS_DAEMON'

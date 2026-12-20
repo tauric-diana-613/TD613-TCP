@@ -444,7 +444,7 @@ export const EXTENDED_V34_PROFILES = Object.freeze([
     wallet_hints: Object.freeze(['Coinbase Wallet (Solana BIP-44 depth-5)', 'Exodus / SLIP-0010 variant']),
   }),
   Object.freeze({
-    id: 'sol-slip0010-change-index',
+    id: 'sol-slip0010-phantom-depth5',
     family: 'SOL',
     network: 'solana-mainnet',
     curve: 'ed25519',
@@ -452,7 +452,7 @@ export const EXTENDED_V34_PROFILES = Object.freeze([
     default_branch: 0,
     allowed_branches: Object.freeze([0]),
     address_encoding: 'BASE58_ED25519_PUBKEY',
-    wallet_hints: Object.freeze(['Phantom / Solflare (index-level sweep)', 'Solana CLI depth-5']),
+    wallet_hints: Object.freeze(['Phantom / Solflare (depth-5 change sweep)', 'Solana CLI depth-5']),
   }),
   Object.freeze({
     id: 'sol-slip0010-sollet-legacy',

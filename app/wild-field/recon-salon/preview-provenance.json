@@ -694,8 +694,8 @@
       "repo_path": "app/wild-field/recon-salon/observatory-app.js",
       "served_path": "/wild-field/recon-salon/observatory-app.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 164662,
-      "sha256": "96317c2af291674557fae6a00c1d51e0fa56ecf9a61fc7efa80d4b9fd293e61a",
+      "bytes": 166051,
+      "sha256": "78d35a26569f7ad41e0fcbf233bfb5778be1ab025a4b75a087b14cc53b1a713b",
       "presentation_version": "recon-salon-observatory/v3.2"
     },
     {
@@ -814,8 +814,8 @@
       "repo_path": "app/wild-field/recon-salon/house-of-many-addresses-rooms.js",
       "served_path": "/wild-field/recon-salon/house-of-many-addresses-rooms.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 46860,
-      "sha256": "a5a2c523182f1837fbba12ec3ecaf118d2a663640560daff8433596968024abc",
+      "bytes": 47401,
+      "sha256": "ee2b20bf8b19e3eff001c04926eb2bb13e06f9ef21b362102b04cdc88ed7c5cc",
       "presentation_version": "recon-salon-observatory/v3.2"
     },
     {
@@ -846,8 +846,8 @@
       "repo_path": "app/wild-field/recon-salon/live-operator-workbench.js",
       "served_path": "/wild-field/recon-salon/live-operator-workbench.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 103752,
-      "sha256": "3c0ba8357e4bbd4c5a937fcb4f7ba504022821f32b12f213fcbe7c200821528f",
+      "bytes": 114887,
+      "sha256": "bd4be27e53726bf36d69b9a601e4260c220ddcf2ea6e7c4a257939f22bcf1cd6",
       "presentation_version": "recon-salon-observatory/v3.2"
     },
     {

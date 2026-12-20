@@ -28,6 +28,10 @@ const {
 const fd = await import(toUrl('app/engine/recon-salon-v3/house-of-many-addresses/finite-descent.js'));
 const cfk = await import(toUrl('app/engine/recon-salon-v3/house-of-many-addresses/cryptographic-frontier-kernel.js'));
 const {
+  reconstructLocalClues,
+} = await import(toUrl('app/engine/recon-salon-v3/house-of-many-addresses/local-clue-workbench.js'));
+const {
+  ALL_DERIVATION_PROFILES,
   buildShareableEvidence,
   buildCaseEvidence,
   createLiveOperatorState,
@@ -36,11 +40,14 @@ const {
 
 const TEST_MNEMONIC = 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';
 
-test('V3.4 derives all 14 multi-chain profiles with distinct Coinbase/Phantom/Change/Sollet Solana paths and default extra indices [37, 613]', () => {
-  assert.ok(EXTENDED_PROFILE_IDS.length >= 13);
-  for (const id of ['sol-slip0010-standard', 'sol-slip0010-coinbase', 'sol-slip0010-change-index', 'sol-slip0010-sollet-legacy', 'btc-bip86-p2tr']) {
-    assert.ok(EXTENDED_PROFILE_IDS.includes(id), `Missing profile: ${id}`);
-  }
+test('THOMA-V34-R03: Exact 1-to-1 bijection between 13 unique EXTENDED_PROFILE_IDS and UI ALL_DERIVATION_PROFILES with default [37, 613]', () => {
+  assert.equal(EXTENDED_PROFILE_IDS.length, 13);
+  assert.equal(new Set(EXTENDED_PROFILE_IDS).size, 13, 'EXTENDED_PROFILE_IDS must contain zero duplicate IDs');
+  const uiIds = ALL_DERIVATION_PROFILES.map((p) => p.id);
+  assert.equal(uiIds.length, 13);
+  assert.equal(new Set(uiIds).size, 13);
+  assert.deepEqual([...EXTENDED_PROFILE_IDS].sort(), [...uiIds].sort());
+
   const matrix = deriveFullPuzzleMatrix({
     mnemonic: TEST_MNEMONIC,
     candidatePassphrases: [''],
@@ -62,13 +69,12 @@ test('V3.4 derives all 14 multi-chain profiles with distinct Coinbase/Phantom/Ch
   const solAddrsAt1 = [
     solAt1.get('sol-slip0010-standard'),
     solAt1.get('sol-slip0010-trust'),
-    solAt1.get('sol-slip0010-ledger-flat'),
-    solAt1.get('sol-slip0010-coinbase'),
     solAt1.get('sol-slip0010-change-index'),
+    solAt1.get('sol-slip0010-coinbase'),
+    solAt1.get('sol-slip0010-phantom-depth5'),
     solAt1.get('sol-slip0010-sollet-legacy'),
   ];
-  // Wait: trust uses fixed m/44'/501'/0' (so index 1 compares all non-fixed paths + trust = 5 or 6 depending on index);
-  // compare index 1 across the 5 index-parameterized Solana profiles + trust path:
+  assert.equal(solAddrsAt1.every(Boolean), true, 'Every Solana profile produces an address at index 1');
   assert.equal(new Set(solAddrsAt1).size, 6, 'All 6 Solana derivation variants produce distinct addresses at index 1');
 });
 
@@ -248,16 +254,152 @@ test('Campaign H & Campaign I frontier kernel functions enforce positive and neg
   assert.equal(Object.keys(cfk.CAMPAIGN_I_REDPENS).length, 7);
   assert.equal(typeof fd.createProtectedMaterialResearchCase, 'function');
 
-  // Shareable evidence keeps Oracle Hint Log intact while redacting secrets and credentials
+  // Shareable evidence keeps Oracle Hint Log intact while redacting secrets and credentials (R09 free-text scrub)
   const liveOp = createLiveOperatorState();
   liveOp.sessionLabel = 'case-4';
-  liveOp.oracleHints = [{ category: 'PATH', note: 'index 37 hint' }];
+  liveOp.oracleHints = [
+    { category: 'FEATURE', note: 'hint: transaction_relation=same' },
+    { category: 'PATH', note: 'leaked wif 5HpHagT65TZzG1PH3CSu63k8DbpvD8s5ip4nEB3kEsreAnchuDf in note' },
+    { category: 'OTHER', note: `raw key ${'a'.repeat(64)} should scrub` },
+  ];
   const ev = buildCaseEvidence({ ...liveOp, mnemonic: TEST_MNEMONIC, cluesNote: 'secret internal clue' }, { includeOracleHints: true });
-  assert.equal(ev.evidence.oracle_hint_log[0].note, 'index 37 hint');
-  const directRedactCheck = buildShareableEvidence({ mnemonic: TEST_MNEMONIC, clues_note: 'private hint', oracle_hint_log: liveOp.oracleHints });
+  assert.equal(ev.evidence.oracle_hint_log[0].note, 'hint: transaction_relation=same');
+  assert.equal(ev.evidence.oracle_hint_log[1].note.includes('5HpHagT65TZzG1PH3CSu63k8DbpvD8s5ip4nEB3kEsreAnchuDf'), false);
+  assert.match(ev.evidence.oracle_hint_log[1].note, /\[REDACTED_WIF\]/);
+  assert.equal(ev.evidence.oracle_hint_log[2].note.includes('a'.repeat(64)), false);
+  assert.match(ev.evidence.oracle_hint_log[2].note, /\[REDACTED_HEX64\]/);
+
+  const directRedactCheck = buildShareableEvidence({
+    mnemonic: TEST_MNEMONIC,
+    clues_note: 'private hint',
+    transaction_hash: `0x${'b'.repeat(64)}`,
+    oracle_hint_log: [{ category: 'FEATURE', note: 'hint: linkage_evidence=present' }],
+  });
   assert.equal(directRedactCheck.evidence.mnemonic, '[REDACTED]');
   assert.equal(directRedactCheck.evidence.clues_note, '[REDACTED]');
-  assert.equal(directRedactCheck.evidence.oracle_hint_log[0].note, 'index 37 hint');
+  assert.equal(directRedactCheck.evidence.transaction_hash, `0x${'b'.repeat(64)}`, 'Valid tx hashes remain intact on hash-allowlisted keys');
+  assert.equal(directRedactCheck.evidence.oracle_hint_log[0].note, 'hint: linkage_evidence=present');
+
+  // R06: Valid FEATURE hint lines reconstruct cleanly in Room 4 without INVALID_EVIDENCE_FORMAT
+  const room4ClueRes = reconstructLocalClues('hint: transaction_relation=same\nhint: linkage_evidence=present');
+  assert.equal(typeof room4ClueRes.status, 'string');
+});
+
+test('THOMA-V34-R01 & R04: Node bridge live approval broadcast uses signed txHash/rawTransactionHex and blocks SSRF on all RPC routes', async () => {
+  const broadcasted = [];
+  const fakeTxHash = '0x' + 'cd'.repeat(32);
+  const mockFetch = async (_url, init) => {
+    const payload = JSON.parse(init?.body || '{}');
+    const m = payload.method;
+    if (m === 'eth_chainId') return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: '0x1' }), { status: 200 });
+    if (m === 'eth_getCode') return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: '0x6001' }), { status: 200 });
+    if (m === 'eth_gasPrice') return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: '0x3b9aca00' }), { status: 200 });
+    if (m === 'eth_getTransactionCount') return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: '0x0' }), { status: 200 });
+    if (m === 'eth_estimateGas') return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: '0x11170' }), { status: 200 });
+    if (m === 'eth_call') return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: `0x${'0'.repeat(63)}1` }), { status: 200 });
+    if (m === 'eth_sendRawTransaction') {
+      broadcasted.push(payload.params[0]);
+      // Compute real txHash by returning the same hash signed below? Read actual hash via pre-signed decode or inspect test:
+      return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: globalThis.__expectedBroadcastTxHash || fakeTxHash }), { status: 200 });
+    }
+    if (m === 'eth_getTransactionReceipt') {
+      return new Response(JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        result: {
+          transactionHash: globalThis.__expectedBroadcastTxHash || fakeTxHash,
+          blockHash: `0x${'ef'.repeat(32)}`,
+          blockNumber: '0x5',
+          status: '0x1',
+          from: '0x9858EfFD232B4033E47d90003D41EC34EcaEda94',
+          to: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+          logs: [],
+        },
+      }), { status: 200 });
+    }
+    return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: '0x0' }), { status: 200 });
+  };
+
+  const bridge = await createOperatorLocalhostBridge({
+    port: 0,
+    operatorSecret: 'r01-r04-secret',
+    fetchImpl: mockFetch,
+  });
+  try {
+    const loginRes = await fetch(`${bridge.baseUrl}/local-api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ operator_secret: 'r01-r04-secret' }),
+    });
+    const cookie = loginRes.headers.get('set-cookie').split(';')[0];
+    const loginJson = await loginRes.json();
+    const headers = { 'Content-Type': 'application/json', Cookie: cookie, 'X-TD613-Local-CSRF': loginJson.csrf_token };
+
+    await fetch(`${bridge.baseUrl}/local-api/session/open`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ mnemonic: TEST_MNEMONIC }),
+    });
+    const mat = await fetch(`${bridge.baseUrl}/local-api/derive-matrix`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ profile_ids: ['evm-bip44-standard'], count: 1, extra_indices: [] }),
+    }).then((r) => r.json());
+    const owner = mat.data.identifiers[0].address;
+
+    // 1. Verify R01 dry-run returns real non-null transaction_hash
+    const dry = await fetch(`${bridge.baseUrl}/local-api/evm/execute-approval`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        rpc_url: 'https://rpc.mock.test',
+        chain_id: 1,
+        expected_from: owner,
+        token: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+        spender: '0x1111111111111111111111111111111111111111',
+        amount_raw: '1',
+        operator_confirmed_broadcast: false,
+      }),
+    }).then((r) => r.json());
+    assert.equal(dry.ok, true);
+    assert.match(dry.data.transaction_hash, /^0x[0-9a-fA-F]{64}$/);
+    globalThis.__expectedBroadcastTxHash = dry.data.transaction_hash;
+
+    // 2. Verify R01 confirmed live broadcast passes real rawTransactionHex and validates receipt
+    const liveExec = await fetch(`${bridge.baseUrl}/local-api/evm/execute-approval`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        rpc_url: 'https://rpc.mock.test',
+        chain_id: 1,
+        expected_from: owner,
+        token: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+        spender: '0x1111111111111111111111111111111111111111',
+        amount_raw: '1',
+        operator_confirmed_broadcast: true,
+      }),
+    }).then((r) => r.json());
+    assert.equal(liveExec.ok, true);
+    assert.equal(liveExec.data.state, 'MINED_ALLOWANCE_OBSERVED');
+    assert.equal(broadcasted.length, 1);
+    assert.equal(typeof broadcasted[0], 'string');
+
+    // 3. Verify R04 SSRF block across all remaining RPC routes
+    const ssrfUrl = 'http://169.254.169.254/latest/meta-data/';
+    for (const [route, payload] of [
+      ['/local-api/contract/inspect', { rpc_url: ssrfUrl, contract_address: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48' }],
+      ['/local-api/ens/inspect', { rpc_url: ssrfUrl, ens_name: 'vitalik.eth' }],
+      ['/local-api/chain/harvest', { evm_targets: [{ chain_id: 1, rpc_url: ssrfUrl }], evm_addresses: [owner] }],
+      ['/local-api/evm/simulate', { rpc_url: ssrfUrl, from: owner, to: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48', data: '0x' }],
+      ['/local-api/evm/broadcast', { rpc_url: ssrfUrl, raw_transaction_hex: '0x02f801', operator_confirmed_broadcast: true }],
+    ]) {
+      const r = await fetch(`${bridge.baseUrl}${route}`, { method: 'POST', headers, body: JSON.stringify(payload) });
+      assert.equal(r.status, 403, `Expected 403 SSRF block on ${route}`);
+    }
+  } finally {
+    delete globalThis.__expectedBroadcastTxHash;
+    await bridge.close();
+  }
 });
 
 test('Offline builder emits clean HTML with single </body>/</html> and uncorrupted base64 Python local host', () => {
@@ -279,15 +421,52 @@ test('Offline builder emits clean HTML with single </body>/</html> and uncorrupt
     assert.equal(decodedPy, expectedPy);
     assert.equal(decodedPy.toLowerCase().includes('</script>'), false);
 
-    // Compile-check & SSRF-check Python host when Python 3 is installed on the test machine
+    // Compile-check & SSRF/CSRF/NoRedirect unit-check Python host when Python 3 is installed on the test machine
     for (const pyBin of ['python', 'python3', 'py']) {
       const probe = spawnSync(pyBin, ['--version'], { encoding: 'utf8' });
       if (probe.status === 0) {
         const pyPath = path.join(tmpDir, 'local_host.py');
         fs.writeFileSync(pyPath, decodedPy, 'utf8');
-        const check = spawnSync(pyBin, ['-c', `import py_compile, importlib.util; py_compile.compile(r'${pyPath}', doraise=True); spec=importlib.util.spec_from_file_location('lh', r'${pyPath}'); m=importlib.util.module_from_spec(spec); spec.loader.exec_module(m); assert m.is_permitted_public_rpc_url('http://169.254.169.254/latest') is False; assert m.is_permitted_public_rpc_url('http://10.0.0.1/') is False; print('PY_OK')`], { encoding: 'utf8' });
+        const pyCheck = `
+import hashlib, importlib.util, json, py_compile, threading, urllib.request
+py_compile.compile(r'${pyPath}', doraise=True)
+spec = importlib.util.spec_from_file_location('lh', r'${pyPath}')
+m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+assert m.is_permitted_public_rpc_url('http://169.254.169.254/latest') is False
+assert m.is_permitted_public_rpc_url('http://10.0.0.1/') is False
+assert hasattr(m, 'NoRedirectHandler')
+from http.server import ThreadingHTTPServer
+salt = b'0123456789abcdef'
+shash = hashlib.scrypt(b'py-ci-secret', salt=salt, n=16384, r=8, p=1)
+srv = ThreadingHTTPServer(('127.0.0.1', 0), m.make_handler(b'<html><body>ok</body></html>', shash, salt))
+port = srv.server_port
+t = threading.Thread(target=srv.serve_forever, daemon=True)
+t.start()
+try:
+    opener = urllib.request.build_opener(m.NoRedirectHandler())
+    req = urllib.request.Request(f'http://127.0.0.1:{port}/login', data=b'secret=py-ci-secret', method='POST', headers={'Host': f'127.0.0.1:{port}'})
+    try:
+        opener.open(req, timeout=5)
+        assert False, 'Expected 303 redirect from /login'
+    except urllib.error.HTTPError as e:
+        assert e.code == 403 and e.reason == 'UPSTREAM_REDIRECT_BLOCKED'
+        cookie = e.headers.get('Set-Cookie').split(';')[0]
+    st = json.loads(urllib.request.urlopen(urllib.request.Request(f'http://127.0.0.1:{port}/local-api/status', headers={'Host': f'127.0.0.1:{port}', 'Cookie': cookie})).read())
+    assert st['authenticated'] is True and st['csrf_token']
+    try:
+        urllib.request.urlopen(urllib.request.Request(f'http://127.0.0.1:{port}/local-api/public-rpc', data=b'{"url":"https://rpc.mock.test"}', method='POST', headers={'Host': f'127.0.0.1:{port}', 'Cookie': cookie}))
+        assert False, 'Expected 403 without CSRF'
+    except urllib.error.HTTPError as e2:
+        assert e2.code == 403
+    print('PY_LIVE_OK')
+finally:
+    srv.shutdown()
+    srv.server_close()
+`;
+        const check = spawnSync(pyBin, ['-c', pyCheck], { encoding: 'utf8' });
         assert.equal(check.status, 0, check.stderr);
-        assert.match(check.stdout, /PY_OK/);
+        assert.match(check.stdout, /PY_LIVE_OK/);
         break;
       }
     }

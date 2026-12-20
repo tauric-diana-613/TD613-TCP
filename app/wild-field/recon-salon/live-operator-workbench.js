@@ -60,22 +60,21 @@ function pretty(obj) {
 }
 
 export const ALL_DERIVATION_PROFILES = Object.freeze([
-  // EVM family
+  // EVM family (3)
   { id: 'evm-bip44-standard', family: 'EVM', label: "EVM Standard BIP-44 — MetaMask / Rabby / Zerion / Exodus (m/44'/60'/0'/0/i)" },
   { id: 'evm-ledger-live', family: 'EVM', label: "EVM Ledger Live (m/44'/60'/i'/0/0)" },
   { id: 'evm-ledger-legacy', family: 'EVM', label: "EVM Ledger Legacy / MEW (m/44'/60'/0'/i)" },
-  // Bitcoin family
+  // Bitcoin family (4; direct WIF & Raw Hex also derive EVM + BTC)
   { id: 'btc-bip44-p2pkh', family: 'BTC', label: "BTC Legacy P2PKH 1... (m/44'/0'/0'/0/i)" },
   { id: 'btc-bip49-p2sh-p2wpkh', family: 'BTC', label: "BTC Nested SegWit 3... (m/49'/0'/0'/0/i)" },
   { id: 'btc-bip84-p2wpkh', family: 'BTC', label: "BTC Native SegWit bc1q... (m/84'/0'/0'/0/i)" },
   { id: 'btc-bip86-p2tr', family: 'BTC', label: "BTC Taproot bc1p... (m/86'/0'/0'/0/i)" },
-  { id: 'btc-electrum-legacy', family: 'BTC', label: 'BTC Electrum / WIF Direct (Uncompressed + Compressed)' },
-  // Solana family
+  // Solana family (6 SLIP-0010 variants)
   { id: 'sol-slip0010-standard', family: 'SOL', label: "Solana Phantom / Solflare (m/44'/501'/i'/0')" },
-  { id: 'sol-slip0010-trust', family: 'SOL', label: "Solana Trust / Root (m/44'/501'/0')" },
-  { id: 'sol-slip0010-ledger-flat', family: 'SOL', label: "Solana Ledger Flat (m/44'/501'/i')" },
-  { id: 'sol-slip0010-coinbase', family: 'SOL', label: "Solana Coinbase Wallet (m/44'/501'/i'/0'/0')" },
-  { id: 'sol-slip0010-change-index', family: 'SOL', label: "Solana Phantom/Solflare Change-Index (m/44'/501'/0'/0'/i')" },
+  { id: 'sol-slip0010-trust', family: 'SOL', label: "Solana Trust / Depth-3 (m/44'/501'/i')" },
+  { id: 'sol-slip0010-change-index', family: 'SOL', label: "Solana Account/Index Depth-4 (m/44'/501'/account'/i')" },
+  { id: 'sol-slip0010-coinbase', family: 'SOL', label: "Solana Coinbase Wallet Depth-5 (m/44'/501'/i'/0'/0')" },
+  { id: 'sol-slip0010-phantom-depth5', family: 'SOL', label: "Solana Phantom/Solflare Change-Sweep Depth-5 (m/44'/501'/0'/0'/i')" },
   { id: 'sol-slip0010-sollet-legacy', family: 'SOL', label: "Solana Sollet Deprecated Root (m/501'/i'/0'/0')" },
 ]);
 
@@ -103,6 +102,8 @@ function notifyCrossTabLogout() {
   }
 }
 
+let pythonHostCsrfToken = null;
+
 async function getStandaloneEngine(mode = 'STANDALONE_FILE', rawFetch = null) {
   if (standaloneEngineInstance && standaloneEngineMode === mode) return standaloneEngineInstance;
   if (!standalonePromise || standalonePromiseMode !== mode) {
@@ -114,10 +115,12 @@ async function getStandaloneEngine(mode = 'STANDALONE_FILE', rawFetch = null) {
             const target = String(url || '');
             if (target.startsWith('/')) return baseFetch(target, options);
             const method = String(options.method || 'GET').toUpperCase();
+            const headers = { 'Content-Type': 'application/json' };
+            if (pythonHostCsrfToken) headers['X-TD613-Local-CSRF'] = pythonHostCsrfToken;
             return baseFetch('/local-api/public-rpc', {
               method: 'POST',
               credentials: 'same-origin',
-              headers: { 'Content-Type': 'application/json' },
+              headers,
               body: JSON.stringify({ url: target, method, body: typeof options.body === 'string' ? options.body : undefined }),
               signal: options.signal,
             });
@@ -389,29 +392,38 @@ export function buildShareableEvidence(source, { includeProtectedResearch = fals
   const secretField = /(?:^|_)(?:mnemonic|seed|wif|private(?:_keys?)?|recovery_phrase|passphrases?|password|secret|client_secret|access_token|refresh_token|auth_token|api_key|csrf_token|bearer|authorization|proxy_authorization|cookies?|set_cookie|provider_credentials?|clues_note)(?:_|$)/i;
   const protectedResearchField = /(?:^|_)(?:protected_material|recovered_material|candidate_preimage|matches)(?:_|$)/i;
   const oracleHintField = /(?:^|_)oracle_hint_log(?:_|$)/i;
+  const hashAllowField = /(?:^|_)(?:transaction_hash|tx_hash|txid|target_digest|manifest_sha256|block_hash|parent_hash|commitment|target_commitment|ground_truth_commitment|digest_a|digest_b|first_tx|second_tx|receipt_sha256|digest)(?:_|$)/i;
   const normalizeKey = (key) => String(key).replace(/([a-z0-9])([A-Z])/g, '$1_$2').replace(/[^a-z0-9]+/gi, '_').toLowerCase();
-  const stripText = (value) => String(value)
-    .replace(/(?:https?|wss?|postgres(?:ql)?):\/\/[^\s"'<>]+/gi, (matched) => {
-      try {
-        const u = new URL(matched);
-        u.username = '';
-        u.password = '';
-        u.search = '';
-        u.hash = '';
-        return u.toString();
-      } catch {
-        return '[REDACTED_URL]';
-      }
-    })
-    .replace(/\bBearer\s+[^\s,;]+/gi, 'Bearer [REDACTED]')
-    .replace(/\b(api[_-]?key|access[_-]?token|refresh[_-]?token|auth[_-]?token|password|secret)\s*[:=]\s*[^\s,;]+/gi, '$1=[REDACTED]');
+  const stripText = (value, normKey = '') => {
+    let out = String(value)
+      .replace(/(?:https?|wss?|postgres(?:ql)?):\/\/[^\s"'<>]+/gi, (matched) => {
+        try {
+          const u = new URL(matched);
+          u.username = '';
+          u.password = '';
+          u.search = '';
+          u.hash = '';
+          return u.toString();
+        } catch {
+          return '[REDACTED_URL]';
+        }
+      })
+      .replace(/\bBearer\s+[^\s,;]+/gi, 'Bearer [REDACTED]')
+      .replace(/\b(api[_-]?key|access[_-]?token|refresh[_-]?token|auth[_-]?token|password|secret)\s*[:=]\s*[^\s,;]+/gi, '$1=[REDACTED]')
+      .replace(/\b[5KLc9][1-9A-HJ-NP-Za-km-z]{50,51}\b/g, '[REDACTED_WIF]')
+      .replace(/(?:\b[a-z]{3,8}\b[\s,]+){11,23}\b[a-z]{3,8}\b/g, '[REDACTED_PHRASE]');
+    if (!hashAllowField.test(normKey)) {
+      out = out.replace(/(?:0x)?\b[0-9a-fA-F]{64}\b/g, '[REDACTED_HEX64]');
+    }
+    return out;
+  };
   const walk = (value, key = '') => {
     const normKey = normalizeKey(key);
     if (secretField.test(normKey)) return '[REDACTED]';
     if (!includeOracleHints && oracleHintField.test(normKey)) return '[REDACTED]';
     if (!includeProtectedResearch && protectedResearchField.test(normKey)) return '[REDACTED]';
-    if (typeof value === 'string') return stripText(value);
-    if (Array.isArray(value)) return value.map((x) => walk(x));
+    if (typeof value === 'string') return stripText(value, normKey);
+    if (Array.isArray(value)) return value.map((x) => walk(x, key));
     if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, walk(v, k)]));
     return value;
   };
@@ -467,12 +479,32 @@ export function buildDisclosurePreview(liveOp) {
   });
 }
 
+function formatCascadeSignalSummary(s) {
+  if (!s || typeof s !== 'object') return '';
+  if (s.summary) return s.summary;
+  if (s.kind === 'CROSS_DERIVED_ACCOUNT_TRANSFER') {
+    return `${s.from || '?'} → ${s.to || '?'} (token ${s.token || '?'}${s.block_number ? `, block ${s.block_number}` : ''})`;
+  }
+  if (s.kind === 'ZERO_ADDRESS_MINT_OR_BURN') {
+    return `${s.direction || 'MINT/BURN'} ${s.from || '?'} → ${s.to || '?'} (token ${s.token || '?'}${s.block_number ? `, block ${s.block_number}` : ''})`;
+  }
+  if (s.kind === 'SAME_OR_ADJACENT_BLOCK_CASCADE_CANDIDATE') {
+    return `${s.first_kind || 'Event'} → ${s.second_kind || 'Event'} (Δblock=${s.block_delta ?? '?'}, txs ${(s.first_tx || '').slice(0, 10)}… / ${(s.second_tx || '').slice(0, 10)}…)`;
+  }
+  if (s.kind === 'SHARED_COUNTERPARTY_CLUSTER') {
+    return `counterparty ${s.counterparty || '?'} shared across ${(s.distinct_derived_owners || []).length} derived owner(s)`;
+  }
+  return pretty(s).slice(0, 140);
+}
+
 export function buildReadableSynthesis(liveOp) {
   const report = buildCaseEvidence(liveOp);
   const e = report.evidence;
   const toSigArr = (x) => (Array.isArray(x) ? x : (Array.isArray(x?.signals) ? x.signals : []));
-  const cascadeCount = toSigArr(e.evm_cascade_signals).length;
-  const locktimeCount = toSigArr(e.bitcoin_locktime_signals).length;
+  const cascadeList = toSigArr(e.evm_cascade_signals);
+  const locktimeList = toSigArr(e.bitcoin_locktime_signals);
+  const cascadeCount = cascadeList.length;
+  const locktimeCount = locktimeList.length;
   const lines = [
     '# TD613 · House of Many Addresses · Case Evidence & Forensic Synthesis',
     '',
@@ -482,7 +514,9 @@ export function buildReadableSynthesis(liveOp) {
     '## Derived Accounts & Signals',
     `- Accounts derived: ${(e.derived_identifiers || []).length}`,
     `- EVM cascade / Transfer signals: ${cascadeCount}`,
+    ...cascadeList.slice(0, 8).map((s) => `  - [${s.kind}] ${formatCascadeSignalSummary(s)}`),
     `- Bitcoin Locktime / nSequence signals: ${locktimeCount}`,
+    ...locktimeList.slice(0, 8).map((s) => `  - ${(s.txid || '').slice(0, 14)}…: ${(s.signals || s.reasons || []).join(', ')}`),
     `- Oracle hints logged: ${(e.oracle_hint_log || []).length}`,
     `- Executed witnesses recorded: ${(e.receipt_history || []).length}`,
     '',
@@ -701,9 +735,10 @@ export async function probeLocalOperatorBridge(liveOp) {
             liveOp.authenticated = false;
             return false;
           }
+          pythonHostCsrfToken = json.csrf_token || null;
           const eng = await getStandaloneEngine('LOCAL_PYTHON_HOST');
           const engStatus = await eng.handle('GET', '/local-api/status');
-          applyStatusPayload(liveOp, { ...engStatus.json, bridge_kind: 'LOCAL_PYTHON_HOST', rpc_proxy_available: true });
+          applyStatusPayload(liveOp, { ...engStatus.json, bridge_kind: 'LOCAL_PYTHON_HOST', rpc_proxy_available: true, csrf_token: json.csrf_token || engStatus.json.csrf_token });
           if (!logoutChannel && typeof BroadcastChannel === 'function') {
             try {
               logoutChannel = new BroadcastChannel('td613_recon_salon_live_op');
@@ -774,6 +809,10 @@ async function localApi(liveOp, method, path, body = null) {
       const stJson = st && st.ok ? await st.json().catch(() => null) : null;
       if (!stJson || !stJson.authenticated) {
         return { ok: false, status: 401, json: { ok: false, error_code: 'LOCAL_PYTHON_SESSION_EXPIRED' } };
+      }
+      if (stJson.csrf_token) {
+        pythonHostCsrfToken = stJson.csrf_token;
+        liveOp.csrfToken = stJson.csrf_token;
       }
     }
     const eng = await getStandaloneEngine(liveOp.bridgeKind);
@@ -1038,7 +1077,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
 
       <div class="subnav-row" role="tablist" aria-label="Operator Cryptographic Console Tabs">
         <button type="button" class="subtab-btn" aria-selected="${liveOp.activeTab === 'vault'}" data-livetab="vault">1. Vault &amp; Secret Entry</button>
-        <button type="button" class="subtab-btn" aria-selected="${liveOp.activeTab === 'matrix'}" data-livetab="matrix">2. Address Matrix (14 Paths + 37/613)</button>
+        <button type="button" class="subtab-btn" aria-selected="${liveOp.activeTab === 'matrix'}" data-livetab="matrix">2. Address Matrix (13 Paths + WIF/Raw + 37/613)</button>
         <button type="button" class="subtab-btn" aria-selected="${liveOp.activeTab === 'scanner'}" data-livetab="scanner">3. Discovery, Signals &amp; Lab</button>
         <button type="button" class="subtab-btn" aria-selected="${liveOp.activeTab === 'signer'}" data-livetab="signer">4. Approval &amp; Signer</button>
       </div>
@@ -1332,6 +1371,10 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
             <input type="text" id="live-mat-custom-sol" value="${esc(liveOp.customSolMint)}" placeholder="Base58 Solana mint">
           </div>
         </div>
+        <div style="margin-top:8px;">
+          <label class="field-label" for="live-mat-custom-paths">Custom BIP-32 / SLIP-0010 Derivation Paths (optional, one per line)</label>
+          <textarea id="live-mat-custom-paths" class="mono" rows="2" placeholder="m/44'/60'/0'/0/7&#10;m/84'/0'/0'/0/7">${esc(liveOp.customPathsText)}</textarea>
+        </div>
         <div class="btn-row">
           <button type="button" class="btn-primary" id="btn-live-derive-matrix" data-testid="btn-live-derive-matrix">Derive Full Multi-Chain Address Matrix</button>
         </div>
@@ -1373,6 +1416,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
       liveOp.count = Math.max(1, Number(bodyEl.querySelector('#live-mat-count').value) || 10);
       liveOp.extraIndicesText = bodyEl.querySelector('#live-mat-extra').value;
       liveOp.customSolMint = bodyEl.querySelector('#live-mat-custom-sol').value.trim();
+      liveOp.customPathsText = bodyEl.querySelector('#live-mat-custom-paths').value;
     };
     bodyEl.querySelector('#btn-live-select-all-profiles').onclick = () => {
       liveOp.selectedProfiles = ALL_DERIVATION_PROFILES.map((p) => p.id);
@@ -1382,6 +1426,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
       syncMatrixInputs();
       liveOp.errorMessage = '';
       const extraIndices = liveOp.extraIndicesText.split(',').map((s) => Number(s.trim())).filter((n) => Number.isInteger(n) && n >= 0);
+      const customPaths = liveOp.customPathsText.split('\n').map((s) => s.trim()).filter(Boolean);
       const solanaMints = [
         { symbol: 'WIF', mint: liveOp.canonicalSolanaMints.WIF },
         { symbol: 'USDC', mint: liveOp.canonicalSolanaMints.USDC },
@@ -1394,6 +1439,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
         start_index: liveOp.startIndex,
         count: liveOp.count,
         extra_indices: extraIndices,
+        custom_paths: customPaths,
         solana_mints: solanaMints,
       });
       if (!res.ok) {
@@ -1454,7 +1500,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
             <h4>EVM Cascade &amp; Transfer Signals (${cascadeSignals.length})</h4>
             ${cascadeSignals.length ? `
               <ul class="muted" style="margin:0;padding-left:18px;">
-                ${cascadeSignals.slice(0, 12).map((s) => `<li><code>${esc(s.kind)}</code> · ${esc(s.summary || '')} <span class="mono">(block ${esc(s.block_number ?? '')})</span></li>`).join('')}
+                ${cascadeSignals.slice(0, 12).map((s) => `<li><code>${esc(s.kind)}</code> · ${esc(formatCascadeSignalSummary(s))}</li>`).join('')}
               </ul>
             ` : '<p class="muted">No EVM Approve → TransferFrom cascades or Transfer hits observed yet.</p>'}
           </div>
@@ -1474,13 +1520,14 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
           <p class="muted">Log observed hints cleanly and pipe directly into Room 4 Clue Classifier or Room 5 Counterparty Oracle without leaking private secrets.</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;">
             <select id="live-hint-cat" style="width:auto;">
+              <option value="FEATURE">FEATURE (Room 4)</option>
               <option value="PATH">PATH</option>
               <option value="PASSPHRASE">PASSPHRASE</option>
               <option value="TIMING">TIMING</option>
               <option value="CONTRACT">CONTRACT</option>
               <option value="OTHER">OTHER</option>
             </select>
-            <input type="text" id="live-hint-note" style="flex:1;min-width:220px;" placeholder="e.g., record: transaction_relation=same OR index=37 change branch">
+            <input type="text" id="live-hint-note" style="flex:1;min-width:220px;" placeholder="FEATURE: hint: transaction_relation=same — or free-text context clue">
             <button type="button" class="btn-primary" id="btn-live-add-hint">Add Hint</button>
             <button type="button" class="btn-secondary" id="btn-live-pipe-room4" data-testid="btn-live-pipe-room4">Pipe Hints → Room 4 Clues</button>
             <button type="button" class="btn-secondary" id="btn-live-pipe-room5" data-testid="btn-live-pipe-room5">Pipe Hints → Room 5 Oracle</button>
@@ -1573,8 +1620,11 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
             <input type="text" id="live-contract-addr" class="mono" value="${esc(liveOp.contractAddressInput)}" placeholder="0x...">
             <label class="field-label" for="live-contract-rpc">Contract RPC URL</label>
             <input type="text" id="live-contract-rpc" class="mono" value="${esc(liveOp.contractRpcUrl)}">
+            <label class="field-label" for="live-bytecode-hex" style="margin-top:6px;">Offline Contract Bytecode Hex (optional static disassembly, zero RPC)</label>
+            <textarea id="live-bytecode-hex" class="mono" rows="2" placeholder="0x60806040...">${esc(liveOp.bytecodeHexInput)}</textarea>
             <div class="btn-row">
               <button type="button" class="btn-primary" id="btn-live-inspect-contract">Inspect Contract (Order A)</button>
+              <button type="button" class="btn-secondary" id="btn-live-inspect-bytecode">Disassemble Offline Bytecode</button>
             </div>
             <label class="field-label" for="live-ens-name" style="margin-top:8px;">ENS Name</label>
             <input type="text" id="live-ens-name" value="${esc(liveOp.ensNameInput)}" placeholder="example.eth">
@@ -1642,11 +1692,13 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
             const collected = [];
             for (const h of (d.histories || [])) {
               for (const ev of (h.events || [])) {
-                if (ev.kind === 'APPROVAL') collected.push(ev);
+                if (String(ev.kind || '').toLowerCase().startsWith('approval')) {
+                  collected.push({ chain_id: h.chain_id, ...ev });
+                }
               }
             }
             liveOp.foundApprovals = collected;
-            liveOp.statusMessage = `Discovery ${d.state}: ${collected.length} Approval event(s), ${(d.synthesis?.evm_cascade_signals || []).length} EVM cascade signal(s), ${(d.synthesis?.bitcoin_locktime_signals || []).length} BTC locktime signal(s).`;
+            liveOp.statusMessage = `Discovery ${d.state}: ${collected.length} Approval event(s), ${(d.synthesis?.evm_cascade_signals?.signals || []).length} EVM cascade signal(s), ${(d.synthesis?.bitcoin_locktime_signals?.signals || []).length} BTC locktime signal(s).`;
           }
         } finally {
           liveOp.busy = false;
@@ -1668,8 +1720,21 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
           liveOp.approvalOwnerAddress = ev.owner || '';
           liveOp.approvalTokenContract = ev.token || ev.address || '';
           liveOp.approvalSpender = ev.spender || '';
+          const matchedId = (liveOp.matrixResult?.identifiers || []).find(
+            (x) => x.family === 'EVM' && String(x.address || '').toLowerCase() === String(ev.owner || '').toLowerCase(),
+          );
+          const firstProv = matchedId?.provenance_paths?.[0];
+          if (firstProv) {
+            if (firstProv.source === 'WIF' || firstProv.source === 'RAW_HEX') {
+              liveOp.approvalKeySource = firstProv.source;
+            } else {
+              liveOp.approvalKeySource = 'MNEMONIC';
+              if (firstProv.path) liveOp.approvalKeyPath = firstProv.path;
+              if (firstProv.passphrase_label) liveOp.approvalPassphraseLabel = firstProv.passphrase_label;
+            }
+          }
           liveOp.activeTab = 'signer';
-          liveOp.statusMessage = 'Loaded found approval pair into Tab 4 Approval & Signer.';
+          liveOp.statusMessage = 'Loaded found approval pair & matched key provenance into Tab 4 Approval & Signer.';
           onUpdate();
         };
       });
@@ -1776,6 +1841,15 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
         else liveOp.contractAuditResult = res.json.data;
         onUpdate();
       };
+      bodyEl.querySelector('#btn-live-inspect-bytecode').onclick = async () => {
+        liveOp.bytecodeHexInput = bodyEl.querySelector('#live-bytecode-hex').value.trim();
+        const res = await localApi(liveOp, 'POST', '/local-api/contract/inspect', {
+          bytecode_hex: liveOp.bytecodeHexInput,
+        });
+        if (!res.ok) liveOp.errorMessage = res.json?.error_code || 'BYTECODE_INSPECT_FAILED';
+        else liveOp.contractAuditResult = res.json.data;
+        onUpdate();
+      };
       bodyEl.querySelector('#btn-live-inspect-ens').onclick = async () => {
         liveOp.ensNameInput = bodyEl.querySelector('#live-ens-name').value.trim();
         const res = await localApi(liveOp, 'POST', '/local-api/ens/inspect', {
@@ -1816,9 +1890,17 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
             <input type="text" id="live-app-spender" class="mono" value="${esc(liveOp.approvalSpender)}" placeholder="0x...">
             <label class="field-label" for="live-app-amount">Amount (base units integer)</label>
             <input type="text" id="live-app-amount" class="mono" value="${esc(liveOp.approvalAmountBaseUnits)}">
-            <div class="grid-2">
-              <div><label class="field-label" for="live-app-path">Key Derivation Path</label><input type="text" id="live-app-path" class="mono" value="${esc(liveOp.approvalKeyPath)}"></div>
-              <div><label class="field-label" for="live-app-pass">Passphrase Label</label><input type="text" id="live-app-pass" class="mono" value="${esc(liveOp.approvalPassphraseLabel)}"></div>
+            <div class="grid-3">
+              <div>
+                <label class="field-label" for="live-app-key-source">Key Source</label>
+                <select id="live-app-key-source">
+                  <option value="MNEMONIC" ${liveOp.approvalKeySource === 'MNEMONIC' ? 'selected' : ''}>MNEMONIC</option>
+                  <option value="WIF" ${liveOp.approvalKeySource === 'WIF' ? 'selected' : ''}>WIF Direct</option>
+                  <option value="RAW_HEX" ${liveOp.approvalKeySource === 'RAW_HEX' ? 'selected' : ''}>Raw 64-Hex Key</option>
+                </select>
+              </div>
+              <div><label class="field-label" for="live-app-path">Key Derivation Path</label><input type="text" id="live-app-path" class="mono" value="${esc(liveOp.approvalKeyPath)}" ${liveOp.approvalKeySource === 'MNEMONIC' ? '' : 'disabled'}></div>
+              <div><label class="field-label" for="live-app-pass">Passphrase Label</label><input type="text" id="live-app-pass" class="mono" value="${esc(liveOp.approvalPassphraseLabel)}" ${liveOp.approvalKeySource === 'MNEMONIC' ? '' : 'disabled'}></div>
             </div>
             <label style="display:block;margin-top:8px;">
               <input type="checkbox" id="live-app-confirm" ${liveOp.approvalConfirmedBroadcast ? 'checked' : ''}>
@@ -1840,20 +1922,55 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
       ` : `
         <div class="grid-2" style="margin-top:10px;">
           <div class="card">
-            <h4>Raw EVM Transaction Simulator &amp; Signer</h4>
+            <h4>Raw EVM Transaction Encoder, Simulator, Signer &amp; Broadcast</h4>
+            <div class="grid-3">
+              <div>
+                <label class="field-label" for="live-tx-key-source">Key Source</label>
+                <select id="live-tx-key-source">
+                  <option value="MNEMONIC" ${liveOp.keySource === 'MNEMONIC' ? 'selected' : ''}>MNEMONIC</option>
+                  <option value="WIF" ${liveOp.keySource === 'WIF' ? 'selected' : ''}>WIF Direct</option>
+                  <option value="RAW_HEX" ${liveOp.keySource === 'RAW_HEX' ? 'selected' : ''}>Raw 64-Hex Key</option>
+                </select>
+              </div>
+              <div><label class="field-label" for="live-tx-path">Key Path</label><input type="text" id="live-tx-path" class="mono" value="${esc(liveOp.keyPath)}" ${liveOp.keySource === 'MNEMONIC' ? '' : 'disabled'}></div>
+              <div><label class="field-label" for="live-tx-rpc">RPC URL</label><input type="text" id="live-tx-rpc" class="mono" value="${esc(liveOp.txRpcUrl)}"></div>
+            </div>
             <div class="grid-2">
               <div><label class="field-label" for="live-tx-to">To Contract / Address</label><input type="text" id="live-tx-to" class="mono" value="${esc(liveOp.txTo)}"></div>
               <div><label class="field-label" for="live-tx-nonce">Nonce</label><input type="number" id="live-tx-nonce" value="${liveOp.txNonce}"></div>
+            </div>
+            <div class="grid-3" style="margin-top:6px;">
+              <div>
+                <label class="field-label" for="live-erc20-fn">ERC-20 Encoder Fn</label>
+                <select id="live-erc20-fn">
+                  <option value="approve" ${liveOp.erc20Fn === 'approve' ? 'selected' : ''}>approve</option>
+                  <option value="transfer" ${liveOp.erc20Fn === 'transfer' ? 'selected' : ''}>transfer</option>
+                  <option value="allowance" ${liveOp.erc20Fn === 'allowance' ? 'selected' : ''}>allowance</option>
+                  <option value="balanceOf" ${liveOp.erc20Fn === 'balanceOf' ? 'selected' : ''}>balanceOf</option>
+                </select>
+              </div>
+              <div><label class="field-label" for="live-erc20-spender">Spender / To</label><input type="text" id="live-erc20-spender" class="mono" value="${esc(liveOp.erc20Spender)}" placeholder="0x..."></div>
+              <div><label class="field-label" for="live-erc20-amount">Amount / Owner</label><input type="text" id="live-erc20-amount" class="mono" value="${esc(liveOp.erc20Amount)}"></div>
             </div>
             <label class="field-label" for="live-tx-data">Calldata (hex)</label>
             <input type="text" id="live-tx-data" class="mono" value="${esc(liveOp.txDataHex)}">
             <label class="field-label" for="live-msg-text">EIP-191 Personal Sign Message</label>
             <input type="text" id="live-msg-text" value="${esc(liveOp.msgText)}">
             <div class="btn-row">
+              <button type="button" class="btn-chip" id="btn-live-encode-erc20">Encode Calldata</button>
+              <button type="button" class="btn-chip" id="btn-live-sim-tx">Simulate eth_call</button>
               <button type="button" class="btn-primary" id="btn-live-sign-msg">Sign EIP-191 Message</button>
               <button type="button" class="btn-secondary" id="btn-live-sign-tx">Sign EVM Transaction (Dry-Run)</button>
             </div>
-            ${liveOp.signedResult ? `<pre class="output-box" style="max-height:170px;">${esc(pretty(liveOp.signedResult))}</pre>` : ''}
+            ${liveOp.signedResult?.rawTransactionHex ? `
+              <div class="btn-row" style="align-items:center;">
+                <label><input type="checkbox" id="live-raw-broadcast-confirm"> Explicitly confirm broadcast</label>
+                <button type="button" class="btn-secondary" id="btn-live-broadcast-tx">Broadcast Signed Raw Tx</button>
+              </div>
+            ` : ''}
+            ${liveOp.simResult ? `<pre class="output-box" style="max-height:130px;">${esc(pretty(liveOp.simResult))}</pre>` : ''}
+            ${liveOp.signedResult ? `<pre class="output-box" style="max-height:150px;">${esc(pretty(liveOp.signedResult))}</pre>` : ''}
+            ${liveOp.broadcastResult ? `<pre class="output-box" style="max-height:130px;">${esc(pretty(liveOp.broadcastResult))}</pre>` : ''}
           </div>
 
           <div class="card">
@@ -1883,9 +2000,14 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
         liveOp.approvalTokenContract = bodyEl.querySelector('#live-app-token').value.trim();
         liveOp.approvalSpender = bodyEl.querySelector('#live-app-spender').value.trim();
         liveOp.approvalAmountBaseUnits = bodyEl.querySelector('#live-app-amount').value.trim();
+        liveOp.approvalKeySource = bodyEl.querySelector('#live-app-key-source').value;
         liveOp.approvalKeyPath = bodyEl.querySelector('#live-app-path').value.trim();
         liveOp.approvalPassphraseLabel = bodyEl.querySelector('#live-app-pass').value.trim();
         liveOp.approvalConfirmedBroadcast = bodyEl.querySelector('#live-app-confirm').checked;
+      };
+      bodyEl.querySelector('#live-app-key-source').onchange = (e) => {
+        liveOp.approvalKeySource = e.target.value;
+        onUpdate();
       };
       bodyEl.querySelector('#btn-live-exec-approval').onclick = async () => {
         readApprovalFields();
@@ -1938,8 +2060,59 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
         }
       };
     } else {
-      bodyEl.querySelector('#btn-live-sign-msg').onclick = async () => {
+      const readAdvancedTxFields = () => {
+        liveOp.keySource = bodyEl.querySelector('#live-tx-key-source').value;
+        liveOp.keyPath = bodyEl.querySelector('#live-tx-path').value.trim();
+        liveOp.txRpcUrl = bodyEl.querySelector('#live-tx-rpc').value.trim();
+        liveOp.txTo = bodyEl.querySelector('#live-tx-to').value.trim();
+        liveOp.txNonce = Number(bodyEl.querySelector('#live-tx-nonce').value) || 0;
+        liveOp.erc20Fn = bodyEl.querySelector('#live-erc20-fn').value;
+        liveOp.erc20Spender = bodyEl.querySelector('#live-erc20-spender').value.trim();
+        liveOp.erc20Amount = bodyEl.querySelector('#live-erc20-amount').value.trim();
+        liveOp.txDataHex = bodyEl.querySelector('#live-tx-data').value.trim() || '0x';
         liveOp.msgText = bodyEl.querySelector('#live-msg-text').value;
+      };
+      bodyEl.querySelector('#live-tx-key-source').onchange = (e) => {
+        liveOp.keySource = e.target.value;
+        onUpdate();
+      };
+      bodyEl.querySelector('#btn-live-encode-erc20').onclick = async () => {
+        readAdvancedTxFields();
+        const res = await localApi(liveOp, 'POST', '/local-api/evm/encode-erc20', {
+          fn: liveOp.erc20Fn,
+          args: { spender: liveOp.erc20Spender, to: liveOp.erc20Spender, owner: liveOp.erc20Spender || liveOp.approvalOwnerAddress, amount: liveOp.erc20Amount },
+        });
+        if (!res.ok) liveOp.errorMessage = res.json?.error_code || 'ENCODE_FAILED';
+        else liveOp.txDataHex = res.json.data.calldata;
+        onUpdate();
+      };
+      bodyEl.querySelector('#btn-live-sim-tx').onclick = async () => {
+        readAdvancedTxFields();
+        const res = await localApi(liveOp, 'POST', '/local-api/evm/simulate', {
+          rpc_url: liveOp.txRpcUrl,
+          from: liveOp.approvalOwnerAddress,
+          to: liveOp.txTo,
+          data: liveOp.txDataHex,
+          value_wei: liveOp.txValueWei,
+        });
+        if (!res.ok) liveOp.errorMessage = res.json?.error_code || 'SIMULATION_FAILED';
+        else liveOp.simResult = res.json.data;
+        onUpdate();
+      };
+      bodyEl.querySelector('#btn-live-broadcast-tx')?.addEventListener('click', async () => {
+        readAdvancedTxFields();
+        const confirmed = Boolean(bodyEl.querySelector('#live-raw-broadcast-confirm')?.checked);
+        const res = await localApi(liveOp, 'POST', '/local-api/evm/broadcast', {
+          rpc_url: liveOp.txRpcUrl,
+          raw_transaction_hex: liveOp.signedResult?.rawTransactionHex || '',
+          operator_confirmed_broadcast: confirmed,
+        });
+        if (!res.ok) liveOp.errorMessage = res.json?.error_code || 'BROADCAST_FAILED';
+        else liveOp.broadcastResult = res.json.data;
+        onUpdate();
+      });
+      bodyEl.querySelector('#btn-live-sign-msg').onclick = async () => {
+        readAdvancedTxFields();
         const res = await localApi(liveOp, 'POST', '/local-api/evm/sign', {
           kind: 'personal_message',
           message: liveOp.msgText,
@@ -1950,9 +2123,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
         onUpdate();
       };
       bodyEl.querySelector('#btn-live-sign-tx').onclick = async () => {
-        liveOp.txTo = bodyEl.querySelector('#live-tx-to').value.trim();
-        liveOp.txNonce = Number(bodyEl.querySelector('#live-tx-nonce').value) || 0;
-        liveOp.txDataHex = bodyEl.querySelector('#live-tx-data').value.trim() || '0x';
+        readAdvancedTxFields();
         const res = await localApi(liveOp, 'POST', '/local-api/evm/sign', {
           kind: 'tx',
           tx: {

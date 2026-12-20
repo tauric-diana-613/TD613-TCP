@@ -499,6 +499,9 @@ export async function createOperatorLocalhostBridge({
             return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: analysis });
           }
           const rpcUrl = String(body.rpc_url || DEFAULT_RPC_PRESETS.ethereum.rpcUrl).trim();
+          if (!isPermittedPublicRpcUrl(rpcUrl, { allowLoopbackRpc })) {
+            return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
+          }
           const audit = await inspectEvmContractLive({
             rpcUrl,
             contractAddress: body.contract_address,
@@ -510,6 +513,9 @@ export async function createOperatorLocalhostBridge({
         // 9. EIP-137 ENS Registry / Resolver Inspection
         if (req.method === 'POST' && pathname === '/local-api/ens/inspect') {
           const rpcUrl = String(body.rpc_url || DEFAULT_RPC_PRESETS.ethereum.rpcUrl).trim();
+          if (!isPermittedPublicRpcUrl(rpcUrl, { allowLoopbackRpc })) {
+            return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
+          }
           const audit = await inspectEnsNameLive({
             rpcUrl,
             ensName: body.ens_name,
@@ -525,6 +531,20 @@ export async function createOperatorLocalhostBridge({
           const tokenContracts = Array.isArray(body.token_contracts) ? body.token_contracts : [];
           const btcAddresses = Array.isArray(body.btc_addresses) ? body.btc_addresses : [];
           const solAddresses = Array.isArray(body.sol_addresses) ? body.sol_addresses : [];
+          const btcEsploraUrl = String(body.btc_esplora_url || DEFAULT_RPC_PRESETS.bitcoin.esploraUrl).trim();
+          const solRpcUrl = String(body.sol_rpc_url || DEFAULT_RPC_PRESETS.solana.rpcUrl).trim();
+
+          for (const target of evmTargets) {
+            if (target?.rpc_url && !isPermittedPublicRpcUrl(String(target.rpc_url), { allowLoopbackRpc })) {
+              return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
+            }
+          }
+          if (btcAddresses.length > 0 && body.scan_btc !== false && !isPermittedPublicRpcUrl(btcEsploraUrl, { allowLoopbackRpc })) {
+            return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
+          }
+          if (solAddresses.length > 0 && body.scan_sol !== false && !isPermittedPublicRpcUrl(solRpcUrl, { allowLoopbackRpc })) {
+            return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
+          }
 
           const evmHarvests = [];
           for (const target of evmTargets) {
@@ -542,7 +562,7 @@ export async function createOperatorLocalhostBridge({
           let btcHarvest = null;
           if (btcAddresses.length > 0 && body.scan_btc !== false) {
             btcHarvest = await harvestBitcoinAddressesLive({
-              esploraUrl: String(body.btc_esplora_url || DEFAULT_RPC_PRESETS.bitcoin.esploraUrl),
+              esploraUrl: btcEsploraUrl,
               addresses: btcAddresses,
               fetchImpl,
             });
@@ -551,7 +571,7 @@ export async function createOperatorLocalhostBridge({
           let solHarvest = null;
           if (solAddresses.length > 0 && body.scan_sol !== false) {
             solHarvest = await harvestSolanaAddressesLive({
-              rpcUrl: String(body.sol_rpc_url || DEFAULT_RPC_PRESETS.solana.rpcUrl),
+              rpcUrl: solRpcUrl,
               addresses: solAddresses,
               fetchImpl,
             });
@@ -619,8 +639,16 @@ export async function createOperatorLocalhostBridge({
 
           for (const target of evmTargets) {
             if (target?.rpc_url && !isPermittedPublicRpcUrl(String(target.rpc_url), { allowLoopbackRpc })) {
-              return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
+              return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
             }
+          }
+          const discBtcUrl = String(body.btc_esplora_url || DEFAULT_RPC_PRESETS.bitcoin.esploraUrl).trim();
+          const discSolUrl = String(body.sol_rpc_url || DEFAULT_RPC_PRESETS.solana.rpcUrl).trim();
+          if (btcAddresses.length > 0 && body.scan_btc !== false && !isPermittedPublicRpcUrl(discBtcUrl, { allowLoopbackRpc })) {
+            return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
+          }
+          if (solAddresses.length > 0 && body.scan_sol !== false && !isPermittedPublicRpcUrl(discSolUrl, { allowLoopbackRpc })) {
+            return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
           }
 
           const evmHarvests = [];
@@ -806,6 +834,8 @@ export async function createOperatorLocalhostBridge({
               data: { simulation: sim, signing: signedResp.data || null },
             });
           }
+          const signedTxHash = signedResp.data.txHash ?? signedResp.data.tx_hash ?? null;
+          const signedRawHex = signedResp.data.rawTransactionHex ?? signedResp.data.raw_transaction_hex ?? null;
           if (body.operator_confirmed_broadcast !== true) {
             return sendJson(res, 200, {
               schema: LOCAL_BRIDGE_SCHEMA,
@@ -819,7 +849,7 @@ export async function createOperatorLocalhostBridge({
                 chain_id: chain,
                 allowance_before_raw: BigInt(before).toString(),
                 allowance_after_raw: null,
-                transaction_hash: signedResp.data.tx_hash || null,
+                transaction_hash: signedTxHash,
                 calldata,
                 simulation: sim,
                 signed: signedResp.data,
@@ -836,7 +866,7 @@ export async function createOperatorLocalhostBridge({
           try {
             sent = await broadcastSignedEvmTransactionLive({
               rpcUrl,
-              rawTransactionHex: signedResp.data.raw_transaction_hex,
+              rawTransactionHex: signedRawHex,
               fetchImpl,
             });
           } catch {
@@ -845,7 +875,7 @@ export async function createOperatorLocalhostBridge({
               ok: true,
               data: {
                 state: 'SUBMISSION_OUTCOME_UNKNOWN',
-                transaction_hash: signedResp.data.tx_hash,
+                transaction_hash: signedTxHash,
                 owner,
                 token,
                 spender,
@@ -856,13 +886,13 @@ export async function createOperatorLocalhostBridge({
             });
           }
           lastBroadcasts = [sent, ...lastBroadcasts].slice(0, 20);
-          if (sent.tx_hash?.toLowerCase() !== String(signedResp.data.tx_hash || '').toLowerCase()) {
+          if (sent.tx_hash?.toLowerCase() !== String(signedTxHash || '').toLowerCase()) {
             return sendJson(res, 200, {
               schema: LOCAL_BRIDGE_SCHEMA,
               ok: true,
               data: {
                 state: 'SUBMISSION_OUTCOME_UNKNOWN',
-                transaction_hash: signedResp.data.tx_hash,
+                transaction_hash: signedTxHash,
                 provider_transaction_hash: sent.tx_hash,
                 owner,
                 token,
@@ -1076,6 +1106,9 @@ export async function createOperatorLocalhostBridge({
         // 12. Live EVM `eth_call` Simulation & Gas Estimation
         if (req.method === 'POST' && pathname === '/local-api/evm/simulate') {
           const rpcUrl = String(body.rpc_url || DEFAULT_RPC_PRESETS.ethereum.rpcUrl).trim();
+          if (!isPermittedPublicRpcUrl(rpcUrl, { allowLoopbackRpc })) {
+            return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
+          }
           const sim = await simulateEvmTransactionLive({
             rpcUrl,
             from: String(body.from || '').trim(),
@@ -1116,6 +1149,9 @@ export async function createOperatorLocalhostBridge({
           const rpcUrl = String(body.rpc_url || '').trim();
           if (!rpcUrl) {
             return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_REQUIRED' });
+          }
+          if (!isPermittedPublicRpcUrl(rpcUrl, { allowLoopbackRpc })) {
+            return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
           }
           const receipt = await broadcastSignedEvmTransactionLive({
             rpcUrl,
