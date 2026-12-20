@@ -409,8 +409,8 @@ export function deriveSolanaAtaAddress(
   const ownerBytes = base58Decode(ownerBase58);
   const tokenProgBytes = base58Decode(tokenProgramBase58);
   const mintBytes = base58Decode(mintBase58);
-  if (ownerBytes.length !== 32 || mintBytes.length !== 32) {
-    throw new Error('SOLANA_OWNER_AND_MINT_MUST_BE_32_BYTES');
+  if (ownerBytes.length !== 32 || tokenProgBytes.length !== 32 || mintBytes.length !== 32) {
+    throw new Error('SOLANA_OWNER_PROGRAM_AND_MINT_MUST_BE_32_BYTES');
   }
   return findSolanaProgramAddress(
     [ownerBytes, tokenProgBytes, mintBytes],
@@ -569,6 +569,7 @@ export function deriveFullPuzzleMatrix({
   }
 
   // 2. Mnemonic multi-convention + candidate passphrase + high-gap matrix
+  let truncatedByMaxTotal = false;
   if (mnemonic && String(mnemonic).trim()) {
     const validation = validateMnemonicFormat(mnemonic, { passphraseProvided: candidatePassphrases.some((p) => p !== '') });
     if (!validation.valid) {
@@ -578,7 +579,8 @@ export function deriveFullPuzzleMatrix({
     const indexSet = new Set();
     const safeCount = Number(count ?? 10);
     if (!Number.isSafeInteger(safeCount) || safeCount < 1) throw new Error('INVALID_COUNT');
-    const safeStart = Math.max(0, Number(startIndex || 0));
+    const safeStart = Number(startIndex ?? 0);
+    if (!Number.isSafeInteger(safeStart) || safeStart < 0) throw new Error('INVALID_START_INDEX');
     for (let i = 0; i < safeCount; i += 1) indexSet.add(safeStart + i);
     for (const ex of (extraIndices || [])) {
       if (Number.isSafeInteger(ex) && ex >= 0 && ex < 0x80000000) indexSet.add(ex);
@@ -603,7 +605,10 @@ export function deriveFullPuzzleMatrix({
           let derivedForProfile = 0;
           let maxDerivedIdx = null;
           for (const idx of indices) {
-            if (totalDerivations >= maxTotalDerivations) break;
+            if (totalDerivations >= maxTotalDerivations) {
+              truncatedByMaxTotal = true;
+              break;
+            }
             totalDerivations += 1;
             derivedForProfile += 1;
             maxDerivedIdx = idx;
@@ -714,6 +719,7 @@ export function deriveFullPuzzleMatrix({
     unique_identifier_count: identifiers.length,
     multi_profile_collisions: identifiers.filter((x) => x.multi_profile_collision).length,
     total_derivations_executed: totalDerivations,
+    truncated: truncatedByMaxTotal,
     identifiers: Object.freeze(identifiers),
     coverage: Object.freeze(coverage),
     private_keys_exported: false,
@@ -806,10 +812,13 @@ function normalizeEvmAccessList(accessList) {
   if (!Array.isArray(accessList) || accessList.length === 0) return [];
   return accessList.map((entry) => {
     const rawAddr = Array.isArray(entry) ? entry[0] : entry?.address;
-    const rawKeys = Array.isArray(entry) ? entry[1] : entry?.storageKeys;
+    const rawKeys = Array.isArray(entry) ? entry[1] : (entry?.storageKeys ?? entry?.storage_keys);
     const addrBuf = hexToBuf(rawAddr);
     if (addrBuf.length !== 20) throw new Error('EVM_ACCESS_LIST_ADDRESS_MUST_BE_20_BYTES');
-    const slotBufs = (Array.isArray(rawKeys) ? rawKeys : []).map((k) => {
+    if (rawKeys !== undefined && rawKeys !== null && !Array.isArray(rawKeys)) {
+      throw new Error('EVM_ACCESS_LIST_KEYS_MUST_BE_ARRAY');
+    }
+    const slotBufs = (rawKeys || []).map((k) => {
       const sb = hexToBuf(k);
       if (sb.length !== 32) throw new Error('EVM_ACCESS_LIST_SLOT_MUST_BE_32_BYTES');
       return sb;
@@ -877,10 +886,14 @@ export function signEvmTransaction({
     throw new Error('UNSUPPORTED_EVM_TX_TYPE');
   }
   const cleanToStr = String(to ?? '').trim();
-  const toBuf = cleanToStr ? hexToBuf(cleanToStr) : Buffer.alloc(0);
-  if (cleanToStr && toBuf.length !== 20) throw new Error('EVM_TO_ADDRESS_MUST_BE_20_BYTES');
+  const isDeployTarget = !cleanToStr || cleanToStr.toLowerCase() === '0x';
+  const toBuf = isDeployTarget ? Buffer.alloc(0) : hexToBuf(cleanToStr);
+  if (!isDeployTarget && toBuf.length !== 20) throw new Error('EVM_TO_ADDRESS_MUST_BE_20_BYTES');
   if (toBuf.length !== 0 && toBuf.length !== 20) throw new Error('EVM_TO_ADDRESS_MUST_BE_20_BYTES');
   const dataBuf = hexToBuf(data);
+  if (txType === 0 && Array.isArray(accessList) && accessList.length > 0) {
+    throw new Error('EVM_LEGACY_TX_DOES_NOT_SUPPORT_ACCESS_LIST');
+  }
   const encodedAccessList = normalizeEvmAccessList(accessList);
 
   if (txType === 2) {
@@ -916,6 +929,10 @@ export function signEvmTransaction({
       gasLimit: BigInt(gasLimit).toString(),
       maxPriorityFeePerGasWei: BigInt(maxPriorityFeePerGas).toString(),
       maxFeePerGasWei: BigInt(maxFeePerGas).toString(),
+      accessList: encodedAccessList.map(([addr, slots]) => ({
+        address: toEip55Address(addr),
+        storageKeys: slots.map((s) => `0x${s.toString('hex')}`),
+      })),
       yParity: sig.yParity,
       r: sig.rHex,
       s: sig.sHex,
@@ -1058,12 +1075,17 @@ export function decodeEvmRevertData(hexStr) {
   }
   if (clean.startsWith('08c379a0') && clean.length >= 136) {
     // Error(string)
-    const lenHex = clean.slice(72, 136);
-    const byteLenBig = BigInt(`0x${lenHex}`);
-    const maxLen = BigInt(Math.floor(Math.max(0, clean.length - 136) / 2));
-    const byteLen = Number(byteLenBig > maxLen ? maxLen : byteLenBig);
-    const strHex = clean.slice(136, 136 + byteLen * 2);
-    return { kind: 'ERROR_STRING', message: Buffer.from(strHex, 'hex').toString('utf8') };
+    const offsetBig = BigInt(`0x${clean.slice(8, 72)}`);
+    const lenCharIdx = Number(offsetBig <= 0x10000n ? offsetBig * 2n + 8n : 72n);
+    if (lenCharIdx + 64 <= clean.length) {
+      const lenHex = clean.slice(lenCharIdx, lenCharIdx + 64);
+      const byteLenBig = BigInt(`0x${lenHex}`);
+      const dataStart = lenCharIdx + 64;
+      const maxLen = BigInt(Math.floor(Math.max(0, clean.length - dataStart) / 2));
+      const byteLen = Number(byteLenBig > maxLen ? maxLen : byteLenBig);
+      const strHex = clean.slice(dataStart, dataStart + byteLen * 2);
+      return { kind: 'ERROR_STRING', message: Buffer.from(strHex, 'hex').toString('utf8') };
+    }
   }
   if (clean.startsWith('4e487b71') && clean.length >= 72) {
     const codeBig = BigInt(`0x${clean.slice(8, 72)}`);
@@ -1133,6 +1155,10 @@ export function decryptLocalVaultDocument(vaultEnvelope, password) {
   ) {
     throw new Error('VAULT_INVALID_KDF_PARAMS');
   }
+  const estimatedMemBytes = 128 * kdfR * (kdfN + kdfP + 4);
+  if (estimatedMemBytes > 128 * 1024 * 1024) {
+    throw new Error('VAULT_KDF_PARAMS_EXCEED_LIMIT');
+  }
   const salt = Buffer.from(vaultEnvelope.kdf?.salt_b64 || '', 'base64');
   const iv = Buffer.from(vaultEnvelope.cipher?.iv_b64 || '', 'base64');
   const tag = Buffer.from(vaultEnvelope.cipher?.tag_b64 || '', 'base64');
@@ -1143,19 +1169,24 @@ export function decryptLocalVaultDocument(vaultEnvelope, password) {
   let key;
   let pt;
   try {
-    const reqMaxmem = Math.max(64 * 1024 * 1024, 128 * kdfR * (kdfN + kdfP + 4) + 1024 * 1024);
-    key = crypto.scryptSync(
-      String(password ?? ''),
-      salt,
-      32,
-      { N: kdfN, r: kdfR, p: kdfP, maxmem: reqMaxmem },
-    );
+    const reqMaxmem = Math.max(64 * 1024 * 1024, estimatedMemBytes + 1024 * 1024);
+    try {
+      key = crypto.scryptSync(
+        String(password ?? ''),
+        salt,
+        32,
+        { N: kdfN, r: kdfR, p: kdfP, maxmem: reqMaxmem },
+      );
+    } catch {
+      throw new Error('VAULT_KDF_DERIVATION_FAILED');
+    }
     const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
     decipher.setAAD(Buffer.from(VAULT_SCHEMA, 'utf8'));
     decipher.setAuthTag(tag);
     pt = Buffer.concat([decipher.update(ct), decipher.final()]);
     return JSON.parse(pt.toString('utf8'));
-  } catch {
+  } catch (err) {
+    if (err?.message === 'VAULT_KDF_DERIVATION_FAILED') throw err;
     throw new Error('VAULT_DECRYPTION_FAILED_WRONG_PASSWORD_OR_CORRUPT');
   } finally {
     zeroizeBuffer(key);

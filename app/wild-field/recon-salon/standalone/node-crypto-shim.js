@@ -491,35 +491,48 @@ function createCipheriv(alg, key, iv) {
   if (String(alg || '').toLowerCase() !== 'aes-256-gcm') throw new Error(`ERR_CRYPTO_UNKNOWN_CIPHER:${alg}`);
   const k = toU8(key); const ivU8 = toU8(iv);
   const aadChunks = []; let tag = null; const chunks = [];
-  return {
-    setAAD(a, _opts) { aadChunks.push(toU8(a)); },
+  const api = {
+    setAAD(a, _opts) { aadChunks.push(toU8(a)); return api; },
     update(d, inputEncoding) { chunks.push(toU8(d, inputEncoding || 'utf8')); return out(new Uint8Array(0)); },
-    final() { const r = gcmCore(k, ivU8, cat(...aadChunks), cat(...chunks), true); tag = r.tag; return out(r.res); },
+    final(outputEncoding) {
+      const r = gcmCore(k, ivU8, cat(...aadChunks), cat(...chunks), true);
+      tag = r.tag;
+      const buf = out(r.res);
+      return outputEncoding ? buf.toString(outputEncoding) : buf;
+    },
     getAuthTag() { if (!tag) throw new Error('ERR_CRYPTO_INVALID_STATE'); return out(tag); },
   };
+  return api;
 }
 function createDecipheriv(alg, key, iv) {
   if (String(alg || '').toLowerCase() !== 'aes-256-gcm') throw new Error(`ERR_CRYPTO_UNKNOWN_CIPHER:${alg}`);
   const k = toU8(key); const ivU8 = toU8(iv);
   const aadChunks = []; let tag = null; const chunks = [];
-  return {
-    setAAD(a, _opts) { aadChunks.push(toU8(a)); },
-    setAuthTag(t) { tag = Uint8Array.from(toU8(t)); },
+  const api = {
+    setAAD(a, _opts) { aadChunks.push(toU8(a)); return api; },
+    setAuthTag(t, inputEncoding) { tag = Uint8Array.from(toU8(t, inputEncoding)); return api; },
     update(d, inputEncoding) { chunks.push(toU8(d, inputEncoding || 'utf8')); return out(new Uint8Array(0)); },
-    final() {
+    final(outputEncoding) {
       if (!tag) throw new Error('ERR_CRYPTO_INVALID_STATE');
       const ct = cat(...chunks);
       const r = gcmCore(k, ivU8, cat(...aadChunks), ct, false, ct);
       if (tag.length !== 16 || !timingSafeEqual(tag, r.tag)) throw new Error('Unsupported state or unable to authenticate data');
-      return out(r.res);
+      const buf = out(r.res);
+      return outputEncoding ? buf.toString(outputEncoding) : buf;
     },
   };
+  return api;
 }
 
 function timingSafeEqual(a, b) {
-  if (a.length !== b.length) throw new RangeError('Input buffers must have the same byte length');
+  if (!ArrayBuffer.isView(a) || !ArrayBuffer.isView(b)) {
+    throw new TypeError('The "buf1" and "buf2" arguments must be instances of Buffer, TypedArray, or DataView');
+  }
+  const ua = new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
+  const ub = new Uint8Array(b.buffer, b.byteOffset, b.byteLength);
+  if (ua.byteLength !== ub.byteLength) throw new RangeError('Input buffers must have the same byte length');
   let d = 0;
-  for (let i = 0; i < a.length; i += 1) d |= a[i] ^ b[i];
+  for (let i = 0; i < ua.byteLength; i += 1) d |= ua[i] ^ ub[i];
   return d === 0;
 }
 function randomBytes(n) { const u = new Uint8Array(n); globalThis.crypto.getRandomValues(u); return out(u); }
@@ -536,6 +549,7 @@ function createHash(name) {
 }
 function createHmac(name, key) {
   const n = String(name).toLowerCase();
+  if (!HASHES[n]) throw new Error(`HASH_UNSUPPORTED_IN_STANDALONE:${n}`);
   const k = toU8(key);
   const chunks = [];
   const api = {

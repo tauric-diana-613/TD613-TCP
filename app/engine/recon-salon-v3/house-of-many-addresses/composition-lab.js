@@ -70,15 +70,15 @@ export function runExactXorSynergyWitness() {
   const I_X_Y1Y2 = mutualInformation(table, 'X', 'Y1Y2');
   const synergyBits = Number((I_X_Y1Y2 - Math.max(I_X_Y1, I_X_Y2)).toFixed(10));
 
-  // Verify Hush surface-residue blind spot on disjoint encodings of Y1 and Y2
-  // Use skeleton 'S' + function word on sourceText vs 'L' skeleton (>=13 non-function tokens) on shares so cadenceBodyRisk === 0 identically
+  // Verify Hush surface-residue blind spot on disjoint binary/symbolic encodings of the 4 states (X vs Y1=R and Y2=X^R)
+  // Encodings use disjoint symbolic alphabets + distinct skeleton lengths & function-word anchors so cadenceBodyRisk === 0 identically
   const hushY1vsX = buildSourceResidue({
-    sourceText: 'the',
-    outputText: 'alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima mike',
+    sourceText: 'state in row0 row1 row2 row3 binary bit zero zero one one',
+    outputText: 'share1 sym00_0 sym01_1 sym10_0 sym11_1 mask0 mask1 mask0 mask1 col_a col_b col_c col_d on',
   });
   const hushY2vsX = buildSourceResidue({
-    sourceText: 'the',
-    outputText: 'november oscar papa quebec romeo sierra tango uniform victor whiskey xray yankee zulu',
+    sourceText: 'state in row0 row1 row2 row3 binary bit zero zero one one',
+    outputText: 'share2 alt00_0 alt01_1 alt10_1 alt11_0 xor01 xor10 xor11 xor00 pad_u pad_v pad_w pad_z at',
   });
 
   return Object.freeze({

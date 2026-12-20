@@ -1285,3 +1285,101 @@ finally:
   assert.equal(xorWitness.hush_surface_residue_contrast.y2_cadence_risk, 0);
   assert.equal(xorWitness.hush_surface_residue_contrast.proves_surface_detachment_insufficient_for_relational_composition, true);
 });
+
+test('THOMA-V34-R70..R87 (Pass-7): SSRF DNS/IPv6 hardening, TD613_SYNTHETIC_ONLY=1, version automation, bundler path-leak scrub, custody exit & frontier bounds', async () => {
+  const { isPermittedPublicRpcUrlResolved } = await import('../native/house-secret-boundary/operator-localhost-bridge.mjs');
+  const { launchIsolatedBoundary } = await import('../native/house-secret-boundary/launcher.mjs');
+  const { APPROVAL_MILESTONE_STAGES } = await import('../native/house-secret-boundary/live-chain-analyzer.mjs');
+  const { RECON_SALON_PRESENTATION_VERSION, THOMA_RELEASE_VERSION, THOMA_STANDALONE_DEFAULT_FILENAME } = await import('../app/engine/recon-salon-v3/recon-ir.js');
+  const { evaluateContinualLeakageBound } = await import('../app/engine/recon-salon-v3/house-of-many-addresses/cryptographic-frontier-kernel.js');
+  const { normalizeEvidenceRecord } = await import('../app/engine/recon-salon-v3/house-of-many-addresses/evidence-graph.js');
+  const { auditResidualCustody } = await import('../app/engine/recon-salon-v3/observatory/custody-exit.js');
+  const { buildCryptanalyticPortableEstate } = await import('../app/engine/recon-salon-v3/house-of-many-addresses/index.js');
+
+  // R70: IPv6 NAT64 / 6to4 / IPv4-compatible / loopback checks in strict mode vs allowPrivateRpc
+  assert.equal(await isPermittedPublicRpcUrlResolved('http://[64:ff9b::127.0.0.1]/rpc'), false);
+  assert.equal(await isPermittedPublicRpcUrlResolved('http://[2002:7f00:0001::]/rpc'), false);
+  assert.equal(await isPermittedPublicRpcUrlResolved('http://[::127.0.0.1]/rpc'), false);
+  assert.equal(await isPermittedPublicRpcUrlResolved('http://127.0.0.1:8545/rpc', { allowLoopbackRpc: true }), true);
+  assert.equal(await isPermittedPublicRpcUrlResolved('http://169.254.169.254/latest', { allowPrivateRpc: true }), true);
+
+  // R71: buildCryptanalyticPortableEstate respects encrypted destination + includeProtectedMaterial & live workbench wires ENCRYPTED_PRIVATE_ESTATE
+  const synthEstate = { entries: [{ id: 'e1', text: 'secret recovery hypothesis', protected: true }] };
+  const encProj = buildCryptanalyticPortableEstate({ estate: synthEstate, includeProtectedMaterial: true, destination: 'ENCRYPTED_PRIVATE_ESTATE' });
+  assert.equal(encProj.protected_material_included, true);
+  const pubProj = buildCryptanalyticPortableEstate({ estate: synthEstate, includeProtectedMaterial: false, destination: 'PUBLIC_EXPORT' });
+  assert.equal(pubProj.protected_material_included, false);
+  assert.throws(
+    () => buildCryptanalyticPortableEstate({ estate: synthEstate, includeProtectedMaterial: true, destination: 'PUBLIC_EXPORT' }),
+    RangeError,
+  );
+  const workbenchSrc = fs.readFileSync(path.join(root, 'app', 'wild-field', 'recon-salon', 'live-operator-workbench.js'), 'utf8');
+  assert.match(workbenchSrc, /destination:\s*'ENCRYPTED_PRIVATE_ESTATE'/);
+
+  // R74: syntheticOnlyV2 & TD613_SYNTHETIC_ONLY=1 disable operator live mode cleanly while terminating child cleanly
+  const synDaemon = await launchIsolatedBoundary({ syntheticOnlyV2: true });
+  try {
+    const denied = await synDaemon.call('session.open_operator', {
+      mnemonic: 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
+    });
+    assert.equal(denied.ok, false);
+    assert.equal(denied.error_code, 'OPERATOR_MODE_NOT_ENABLED');
+  } finally {
+    await synDaemon.terminate();
+  }
+  const { createOperatorLocalhostBridge } = await import('../native/house-secret-boundary/operator-localhost-bridge.mjs');
+  const prevSynth = process.env.TD613_SYNTHETIC_ONLY;
+  process.env.TD613_SYNTHETIC_ONLY = '1';
+  try {
+    const synBridge = await createOperatorLocalhostBridge({
+      port: 0,
+      operatorSecret: 'td613_synth_only_check_secret',
+      appDir: path.join(root, 'app'),
+    });
+    try {
+      const login = await fetch(`${synBridge.baseUrl}/local-api/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ operator_secret: 'td613_synth_only_check_secret' }),
+      });
+      const cookie = login.headers.get('set-cookie').split(';')[0];
+      const st = await fetch(`${synBridge.baseUrl}/local-api/status`, { headers: { Cookie: cookie } }).then((r) => r.json());
+      const openResp = await fetch(`${synBridge.baseUrl}/local-api/session/open`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: cookie, 'X-TD613-Local-CSRF': st.csrf_token },
+        body: JSON.stringify({ mnemonic: 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about' }),
+      }).then((r) => r.json());
+      assert.equal(openResp.ok, false);
+      assert.equal(openResp.error_code, 'OPERATOR_MODE_NOT_ENABLED');
+    } finally {
+      await synBridge.close();
+    }
+  } finally {
+    if (prevSynth === undefined) delete process.env.TD613_SYNTHETIC_ONLY;
+    else process.env.TD613_SYNTHETIC_ONLY = prevSynth;
+  }
+
+  // R77/R78: continual leakage extreme underflow -> exact 0; non-integer raw_amount_int throws clean RangeError
+  const underflow = evaluateContinualLeakageBound({ C: 1, T: 1, lambda: 1, n: 12000 });
+  assert.equal(underflow.bound, 0);
+  assert.equal(underflow.probability_upper_bound, 0);
+  assert.throws(() => normalizeEvidenceRecord({ raw_amount_int: '12.5' }, 0), RangeError);
+
+  // R79: single-source version constants + 9 approval milestone stages + Handguide V3.3 reconciliation markers
+  assert.equal(RECON_SALON_PRESENTATION_VERSION, 'recon-salon-observatory/v3.4');
+  assert.equal(THOMA_RELEASE_VERSION, 'V3.4');
+  assert.equal(THOMA_STANDALONE_DEFAULT_FILENAME, 'Recon_Salon_Standalone_V34_Reconciled.html');
+  assert.equal(APPROVAL_MILESTONE_STAGES.length, 9);
+  for (const st of ['PREPARED', 'SIMULATED', 'SIGNED_DRY_RUN', 'SUBMITTED', 'SUBMISSION_OUTCOME_UNKNOWN', 'SUBMITTED_PENDING', 'MINED_REVERTED', 'RECEIPT_VALIDATED', 'MINED_ALLOWANCE_OBSERVED']) {
+    assert.ok(APPROVAL_MILESTONE_STAGES.includes(st), `Missing approval milestone stage: ${st}`);
+  }
+  const hg = fs.readFileSync(path.join(root, 'docs', 'research', 'wild-field', 'house-of-many-addresses', 'CHALLENGE_4_HANDGUIDE_V3_4.md'), 'utf8');
+  assert.match(hg, /Metamax/);
+  assert.match(hg, /TD613_HMA_V33_Qualification_Dossier\.md/);
+  assert.match(hg, /NOT EVALUATED/);
+  assert.match(hg, /Human closure belongs to \*\*Tawanna\*\*/);
+
+  // R80: expanded residual custody catches dirty fields cleanly
+  assert.equal(auditResidualCustody({ observatoryState: { operatorActionResult: { leaked: true } } }).passed, false);
+  assert.equal(auditResidualCustody({ observatoryState: { hma: { oracleStatementText: 'leftover' } } }).passed, false);
+});

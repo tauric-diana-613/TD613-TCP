@@ -96,8 +96,9 @@ export function createStandaloneEngine({
       if (wifParsed?.privateKey32) zeroizeBuffer(wifParsed.privateKey32);
       return { ok: false, error_code: 'VALIDATION_FAILED' };
     }
+    const wasOpen = session !== null;
     wipe();
-    generation += 1;
+    if (!wasOpen) generation += 1;
     session = {
       mnemonicBuf: mnemonic ? Buffer.from(mnemonic, 'utf8') : null,
       wifKey32: wifParsed ? wifParsed.privateKey32 : null,
@@ -107,8 +108,8 @@ export function createStandaloneEngine({
       passphrases: passes.map((x, i) => ({ label: x === '' ? 'EMPTY_PASSPHRASE' : `CANDIDATE_PASS_${i}`, buf: Buffer.from(x, 'utf8') })),
       label: String(p.label || '').slice(0, 160),
       cluesNote: String(p.clues_note || '').slice(0, 4000),
-      targetContracts: Array.isArray(p.target_contracts) ? p.target_contracts.map(String).slice(0, 64) : [],
-      targetEns: Array.isArray(p.target_ens) ? p.target_ens.map(String).slice(0, 64) : [],
+      targetContracts: Array.isArray(p.target_contracts) ? p.target_contracts.map(String) : [],
+      targetEns: Array.isArray(p.target_ens) ? p.target_ens.map(String) : [],
     };
     return {
       ok: true,
@@ -301,39 +302,56 @@ export function createStandaloneEngine({
           const g = needSession();
           if (g) return g;
           let pass;
+          let hasNewPass = false;
           if (Array.isArray(body.candidate_passphrases) && body.candidate_passphrases.length) {
             pass = [...new Set(body.candidate_passphrases.map((x) => String(x ?? '')))];
-            if (!pass.includes('')) pass.unshift('');
-            for (const e of session.passphrases) zeroizeBuffer(e.buf);
-            session.passphrases = pass.map((x, i) => ({ label: x === '' ? 'EMPTY_PASSPHRASE' : `CANDIDATE_PASS_${i}`, buf: Buffer.from(x, 'utf8') }));
+            if (pass[0] !== '') {
+              const emptyIdx = pass.indexOf('');
+              if (emptyIdx !== -1) pass.splice(emptyIdx, 1);
+              pass.unshift('');
+            }
+            hasNewPass = true;
           } else {
             pass = session.passphrases.map((e) => e.buf.toString('utf8'));
-            if (!pass.includes('')) pass.unshift('');
+            if (pass[0] !== '') {
+              const emptyIdx = pass.indexOf('');
+              if (emptyIdx !== -1) pass.splice(emptyIdx, 1);
+              pass.unshift('');
+            }
           }
-          const matrix = deriveFullPuzzleMatrix({
-            mnemonic: session.mnemonicBuf ? session.mnemonicBuf.toString('utf8') : null,
-            wif: session.wifKey32 ? encodeWifPrivateKey(session.wifKey32, { compressed: session.wifCompressed, testnet: session.wifTestnet }) : null,
-            rawPrivateKeyHex: session.rawKey32 ? session.rawKey32.toString('hex') : null,
-            candidatePassphrases: pass,
-            profileIds: Array.isArray(body.profile_ids) && body.profile_ids.length ? body.profile_ids : EXTENDED_PROFILE_IDS,
-            account: body.account ?? 0,
-            branch: body.branch ?? 0,
-            startIndex: body.start_index ?? 0,
-            count: body.count ?? 10,
-            extraIndices: Array.isArray(body.extra_indices) ? body.extra_indices.map(Number) : [37, 613],
-            customPaths: Array.isArray(body.custom_paths) ? body.custom_paths : [],
-            solanaMints: Array.isArray(body.solana_mints) && body.solana_mints.length
-              ? body.solana_mints
-              : [{ symbol: 'WIF', mint: CANONICAL_SOLANA_MINTS.WIF }, { symbol: 'USDC', mint: CANONICAL_SOLANA_MINTS.USDC }],
-            maxTotalDerivations: (
-              body.max_total_derivations !== undefined
-              && body.max_total_derivations !== null
-              && body.max_total_derivations !== ''
-              && Number.isFinite(Number(body.max_total_derivations))
-            )
-              ? Number(body.max_total_derivations)
-              : Infinity,
-          });
+          let matrix;
+          try {
+            matrix = deriveFullPuzzleMatrix({
+              mnemonic: session.mnemonicBuf ? session.mnemonicBuf.toString('utf8') : null,
+              wif: session.wifKey32 ? encodeWifPrivateKey(session.wifKey32, { compressed: session.wifCompressed, testnet: session.wifTestnet }) : null,
+              rawPrivateKeyHex: session.rawKey32 ? session.rawKey32.toString('hex') : null,
+              candidatePassphrases: pass,
+              profileIds: Array.isArray(body.profile_ids) && body.profile_ids.length ? body.profile_ids : EXTENDED_PROFILE_IDS,
+              account: body.account ?? 0,
+              branch: body.branch ?? 0,
+              startIndex: body.start_index ?? 0,
+              count: body.count ?? 10,
+              extraIndices: Array.isArray(body.extra_indices) ? body.extra_indices.map(Number) : [37, 613],
+              customPaths: Array.isArray(body.custom_paths) ? body.custom_paths : [],
+              solanaMints: Array.isArray(body.solana_mints) && body.solana_mints.length
+                ? body.solana_mints
+                : [{ symbol: 'WIF', mint: CANONICAL_SOLANA_MINTS.WIF }, { symbol: 'USDC', mint: CANONICAL_SOLANA_MINTS.USDC }],
+              maxTotalDerivations: (
+                body.max_total_derivations !== undefined
+                && body.max_total_derivations !== null
+                && body.max_total_derivations !== ''
+                && Number.isFinite(Number(body.max_total_derivations))
+              )
+                ? Math.max(1, Math.floor(Number(body.max_total_derivations)))
+                : Infinity,
+            });
+          } catch {
+            return bad('INVALID_DERIVATION_SCOPE', 400);
+          }
+          if (hasNewPass) {
+            for (const e of session.passphrases) zeroizeBuffer(e.buf);
+            session.passphrases = pass.map((x, i) => ({ label: x === '' ? 'EMPTY_PASSPHRASE' : `CANDIDATE_PASS_${i}`, buf: Buffer.from(x, 'utf8') }));
+          }
           return ok(matrix);
         }
         case '/local-api/contract/inspect': {
@@ -351,11 +369,21 @@ export function createStandaloneEngine({
             fetchImpl,
           }));
         case '/local-api/chain/harvest': {
+          const combineSignals = (a, b) => {
+            if (!a) return b;
+            if (!b) return a;
+            if (typeof AbortSignal?.any === 'function') return AbortSignal.any([a, b]);
+            const ac = new AbortController();
+            if (a.aborted || b.aborted) ac.abort();
+            else {
+              a.addEventListener('abort', () => ac.abort(), { once: true });
+              b.addEventListener('abort', () => ac.abort(), { once: true });
+            }
+            return ac.signal;
+          };
           const acquisitionFetch = (url, options = {}) => fetchImpl(url, {
             ...options,
-            signal: body.signal
-              ? AbortSignal.any([body.signal, ...(options.signal ? [options.signal] : [])])
-              : options.signal,
+            signal: combineSignals(body.signal, options.signal),
           });
           const evmAddresses = body.evm_addresses || [];
           const evmHarvests = [];
@@ -397,10 +425,11 @@ export function createStandaloneEngine({
           return ok({ evm_harvests: evmHarvests, btc_harvest: btcHarvest, sol_harvest: solHarvest, synthesis });
         }
         case '/local-api/challenge/discover': {
+          const hadSessionAtEntry = session !== null;
           const signal = body.signal;
           const providedMatrix = body.matrix || body.resume?.matrix || null;
           let matrix = providedMatrix;
-          if (!matrix) {
+          if (!matrix && !Array.isArray(body.addresses)) {
             const derived = await handle('POST', '/local-api/derive-matrix', body);
             if (!derived.json.ok) return derived;
             matrix = derived.json.data;
@@ -435,8 +464,8 @@ export function createStandaloneEngine({
           const prior = body.resume?.harvest || body.resume?.partial_harvest || body.previous_discovery;
           const acquired = retainAcquisition(prior, fresh.json.data);
           const acquisitionIncomplete = (acquired.evm_harvests || []).some((x) => (x.rows || []).some((r) => r.error || r.latest_attempt_error || (r.token_balances || []).some((t) => t.error)))
-            || (acquired.btc_harvest?.rows || []).some((r) => r.error || (r.history_consistency && r.history_consistency !== 'COUNT_MATCHES'))
-            || (acquired.sol_harvest?.rows || []).some((r) => r.error || r.token_2022_query_error);
+            || (acquired.btc_harvest?.rows || []).some((r) => r.error || r.latest_attempt_error || r.transaction_history_provider_exhausted === false || (r.history_consistency && r.history_consistency !== 'COUNT_MATCHES'))
+            || (acquired.sol_harvest?.rows || []).some((r) => r.error || r.latest_attempt_error || r.signature_history_provider_exhausted === false || r.token_2022_query_error);
           const progress = {
             matrix,
             harvest: signal?.aborted || acquisitionIncomplete ? null : acquired,
@@ -444,7 +473,7 @@ export function createStandaloneEngine({
             histories: structuredClone(body.resume?.histories || []),
           };
           body.on_progress?.(progress);
-          const matchesHistory = (x, rpc, cid, fb, tb) => x.chain_id === cid && x.rpc_url === rpc && x.from_block === fb && (tb === 'latest' ? true : Number(x.to_block) === Number(tb));
+          const matchesHistory = (x, rpc, cid, fb, tb) => x.chain_id === cid && x.rpc_url === rpc && x.from_block === fb && (tb === 'latest' || x.to_block === null || (x.to_block !== null && Number(x.to_block) === Number(tb)));
           for (const target of evmTargets) {
             if (signal?.aborted) break;
             if (!target?.rpc_url || evmAddresses.length === 0) continue;
@@ -485,7 +514,7 @@ export function createStandaloneEngine({
           });
           if (progress.harvest) progress.harvest.synthesis = acquired.synthesis;
           if (progress.partial_harvest) progress.partial_harvest.synthesis = acquired.synthesis;
-          if (entryGeneration !== generation || !session) return bad('STALE_CUSTODY_GENERATION', 409);
+          if (entryGeneration !== generation || (hadSessionAtEntry && !session)) return bad('STALE_CUSTODY_GENERATION', 409);
           const unfinished = progress.histories.some((x) => !x.complete);
           return ok({
             ...acquired,
@@ -508,11 +537,12 @@ export function createStandaloneEngine({
               };
           if (!/^0x[0-9a-fA-F]{64}$/.test(tx.transaction_hash || '')) return bad('TRANSACTION_HASH_REQUIRED');
           const rpcCall = async (rpcMethod, params) => {
+            const timeoutSig = typeof AbortSignal?.timeout === 'function' ? AbortSignal.timeout(12_000) : undefined;
             const response = await fetchImpl(String(body.rpc_url || DEFAULT_RPC_PRESETS.ethereum.rpcUrl), {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: rpcMethod, params }),
-              signal: AbortSignal.timeout(12_000),
+              signal: timeoutSig,
             });
             if (!response.ok) throw new Error('RPC_FAILURE');
             const data = await response.json();
@@ -520,7 +550,12 @@ export function createStandaloneEngine({
             return data.result;
           };
           if (tx.chain_id !== undefined) {
-            const chain = Number(BigInt(await rpcCall('eth_chainId', [])));
+            let chain;
+            try {
+              chain = Number(BigInt(await rpcCall('eth_chainId', [])));
+            } catch {
+              return bad('RPC_CHAIN_ID_UNAVAILABLE', 400);
+            }
             if (chain !== Number(tx.chain_id)) return bad('CHAIN_ID_MISMATCH');
           }
           let receipt;
@@ -544,9 +579,12 @@ export function createStandaloneEngine({
               return ok({ ...tx, receipt, state: 'MINED_STATE_MALFORMED', state_reason: 'ALLOWANCE_RESPONSE_MALFORMED', allowance_after_raw: null });
             }
           }
-          const expectedRaw = (tx.amount_raw !== undefined && tx.amount_raw !== null && tx.amount_raw !== '')
-            ? BigInt(tx.amount_raw)
-            : null;
+          let expectedRaw = null;
+          if (tx.amount_raw !== undefined && tx.amount_raw !== null && tx.amount_raw !== '') {
+            const amtStr = String(tx.amount_raw).trim();
+            if (!/^\d+$/.test(amtStr)) return bad('INVALID_AMOUNT_RAW', 400);
+            expectedRaw = BigInt(amtStr);
+          }
           const finalState = after === null
             ? 'RECEIPT_VALIDATED'
             : expectedRaw === null
@@ -580,11 +618,12 @@ export function createStandaloneEngine({
             if (amount >= (1n << 256n)) return bad('AMOUNT_OUT_OF_RANGE');
             const rpc = String(body.rpc_url || DEFAULT_RPC_PRESETS.ethereum.rpcUrl).trim();
             const rpcCall = async (rpcMethod, params = []) => {
+              const timeoutSig = typeof AbortSignal?.timeout === 'function' ? AbortSignal.timeout(12_000) : undefined;
               const response = await fetchImpl(rpc, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: rpcMethod, params }),
-                signal: AbortSignal.timeout(12_000),
+                signal: timeoutSig,
               });
               if (!response.ok) throw new Error('RPC_FAILURE');
               const r = await response.json();
@@ -611,10 +650,10 @@ export function createStandaloneEngine({
                 ? Number(sim.nonce_pending)
                 : Number(BigInt(await rpcCall('eth_getTransactionCount', [owner, 'pending']))));
             const gasLimitStr = body.gas_limit !== undefined ? String(body.gas_limit) : String(Math.ceil(Number(sim.estimated_gas) * 1.2));
+            const useLegacy = body.gas_price_wei !== undefined || (sim.gas_price_wei && body.max_fee_per_gas_wei === undefined);
             const gasPriceVal = body.gas_price_wei !== undefined
               ? BigInt(body.gas_price_wei)
-              : (sim.gas_price_wei ? BigInt(sim.gas_price_wei) : BigInt(await rpcCall('eth_gasPrice').catch(() => '20000000000')));
-            const useLegacy = body.gas_price_wei !== undefined || (sim.gas_price_wei && body.max_fee_per_gas_wei === undefined);
+              : (sim.gas_price_wei ? BigInt(sim.gas_price_wei) : (useLegacy ? BigInt(await rpcCall('eth_gasPrice').catch(() => '20000000000')) : 20000000000n));
             const tx = useLegacy
               ? {
                   type: 0,
@@ -855,7 +894,12 @@ export function createStandaloneEngine({
               }
               msg = Buffer.from(cleanHex, 'hex');
             } else if (body.message_base64 !== undefined && body.message_base64 !== null && String(body.message_base64).trim() !== '') {
-              msg = Buffer.from(String(body.message_base64).trim(), 'base64');
+              const b64 = String(body.message_base64).trim().replace(/-/g, '+').replace(/_/g, '/');
+              if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(b64)) {
+                return bad('VALIDATION_FAILED');
+              }
+              msg = Buffer.from(b64, 'base64');
+              if (msg.length === 0) return bad('VALIDATION_FAILED');
             } else {
               return bad('VALIDATION_FAILED');
             }

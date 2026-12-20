@@ -64,12 +64,20 @@ class BufferShim extends Uint8Array {
     if (value instanceof ArrayBuffer) {
       const byteOffset = typeof encodingOrOffset === 'number' ? encodingOrOffset : 0;
       const viewLen = typeof length === 'number' ? length : Math.max(0, value.byteLength - byteOffset);
-      const view = new Uint8Array(value, byteOffset, viewLen);
-      const b = new BufferShim(view.length);
-      b.set(view);
+      return new BufferShim(value, byteOffset, viewLen);
+    }
+    if (ArrayBuffer.isView(value)) {
+      if (value instanceof Uint8Array || value instanceof Uint8ClampedArray || value instanceof Int8Array || value instanceof DataView) {
+        const arr = new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
+        const b = new BufferShim(arr.length);
+        b.set(arr);
+        return b;
+      }
+      const b = new BufferShim(value.length);
+      for (let i = 0; i < value.length; i += 1) b[i] = Number(value[i]) & 255;
       return b;
     }
-    const arr = ArrayBuffer.isView(value) ? new Uint8Array(value.buffer, value.byteOffset, value.byteLength) : Uint8Array.from(value);
+    const arr = Uint8Array.from(value);
     const b = new BufferShim(arr.length);
     b.set(arr);
     return b;
@@ -105,7 +113,12 @@ class BufferShim extends Uint8Array {
   }
 
   static byteLength(s, e) {
-    if (typeof s === 'string') return BufferShim.from(s, e).length;
+    if (typeof s === 'string') {
+      const enc = String(e || 'utf8').toLowerCase();
+      if (enc === 'hex') return s.length >>> 1;
+      if (enc === 'ascii' || enc === 'latin1' || enc === 'binary') return s.length;
+      return BufferShim.from(s, e).length;
+    }
     if (s instanceof ArrayBuffer || ArrayBuffer.isView(s)) return s.byteLength;
     return s.length;
   }
@@ -138,7 +151,7 @@ class BufferShim extends Uint8Array {
       for (let i = 0; i < view.length; i += 1) s += String.fromCharCode(e === 'ascii' ? view[i] & 127 : view[i]);
       return s;
     }
-    return new TextDecoder().decode(view);
+    return new TextDecoder('utf-8', { ignoreBOM: true }).decode(view);
   }
 
   equals(other) {

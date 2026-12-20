@@ -773,15 +773,21 @@ function renderPlayRoom(container) {
       renderMain();
     };
     $('#btn-arena-reveal', subStage).onclick = async () => {
-      if (!state.arenaHostResult || !state.arenaGuessResult) return;
+      if (!state.arenaHostResult || state.arenaHostResult.valid === false || !state.arenaHostResult.challengeCode) return;
+      if (!state.arenaGuessResult || state.arenaGuessResult.valid === false || !state.arenaGuessResult.guessCode) return;
       const gen = custodyLifecycle.getGeneration();
-      const res = await revealAndScoreRound({
-        challengeInput: state.arenaHostResult.challengeCode,
-        hostUnlockInput: state.arenaHostResult.hostUnlockCode,
-        guessInputs: [state.arenaGuessResult.guessCode],
-      });
-      if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
-      state.arenaRevealResult = res;
+      try {
+        const res = await revealAndScoreRound({
+          challengeInput: state.arenaHostResult.challengeCode,
+          hostUnlockInput: state.arenaHostResult.hostUnlockCode,
+          guessInputs: [state.arenaGuessResult.guessCode],
+        });
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        state.arenaRevealResult = res;
+      } catch (err) {
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        state.arenaRevealResult = { valid: false, error: err?.message || 'CHALLENGE_REVEAL_FAILED' };
+      }
       renderMain();
     };
     $('#btn-cp-audit', subStage).onclick = () => {
@@ -925,7 +931,7 @@ function buildSightSvg(vecA, vecB, labelA, labelB, selectedIdx) {
     const hA = Math.max(2, a * plotH);
     const hB = Math.max(2, b * plotH);
     const isSel = i === selectedIdx;
-    const stroke = isSel ? 'stroke="#ffffff" stroke-width="1.6"' : '';
+    const stroke = isSel ? 'stroke="var(--text, #eef1f6)" stroke-width="1.6"' : '';
     bars += `<g class="sight-bar" data-coord-idx="${i}" style="cursor:pointer;">
       <rect x="${(x + 2).toFixed(1)}" y="${(padT + plotH - hA).toFixed(1)}" width="${Math.max(4, bw * 0.42).toFixed(1)}" height="${hA.toFixed(1)}" fill="var(--accent)" ${stroke} rx="2"/>
       <rect x="${(x + bw * 0.48).toFixed(1)}" y="${(padT + plotH - hB).toFixed(1)}" width="${Math.max(4, bw * 0.36).toFixed(1)}" height="${hB.toFixed(1)}" fill="var(--signal)" opacity="0.82" rx="2"/>
@@ -2399,7 +2405,7 @@ function renderBridgeRoom(container) {
               const kind = m[1].toLowerCase();
               const k = m[2].toLowerCase();
               const v = m[3].toLowerCase();
-              incomingByKey.set(k, `${kind}: ${k}=${v}`);
+              incomingByKey.set(`${kind}:${k}`, `${kind}: ${k}=${v}`);
             } else {
               contextNotes.push(`[${h?.category || 'NOTE'}] ${rawNote}`);
             }
@@ -2411,8 +2417,8 @@ function renderBridgeRoom(container) {
               .map((l) => l.trim())
               .filter(Boolean)
               .filter((l) => {
-                const km = l.match(/^(?:record|hint):\s*([a-z_]+)=/i);
-                return !km || !incomingByKey.has(km[1].toLowerCase());
+                const km = l.match(/^(record|hint):\s*([a-z_]+)=/i);
+                return !km || !incomingByKey.has(`${km[1].toLowerCase()}:${km[2].toLowerCase()}`);
               });
             state.hma.localClueInput = [...existingLines, ...validLines].join('\n');
             state.hma.localClueError = null;
@@ -2431,9 +2437,14 @@ function renderBridgeRoom(container) {
         },
         onRehearseApprovalInRoom4: ({ amount, spender, token }) => {
           if (!state.hma) state.hma = createHmaRoomState();
+          const rawStr = String(amount ?? '0').trim();
+          if (!/^\d+$/.test(rawStr)) {
+            state.liveOp.errorMessage = 'INVALID_APPROVAL_AMOUNT';
+            renderMain();
+            return;
+          }
           let numericVal = 0;
           try {
-            const rawStr = String(amount ?? '0').replace(/\D/g, '') || '0';
             let big = BigInt(rawStr);
             let scalePow = 0;
             while (big > 1_000_000n) {
@@ -3001,7 +3012,9 @@ async function runHostedExitOrResetReconciliationImpl({ mode = 'VERIFIED_EXIT' }
 
   const lifecycleTransition = custodyLifecycle.advanceGeneration(mode);
   const exitGen = custodyLifecycle.getGeneration();
-  const localTermination = custodyLifecycle.terminateLocalBoundaries(mode);
+  const localTermination = isVerifiedExit
+    ? custodyLifecycle.terminateLocalBoundaries(mode)
+    : Promise.resolve({ attempted: false, terminatedCount: 0, unresolvedCount: 0, preservedForCaseReset: true, status: 'PRESERVED_FOR_CASE_RESET_ONLY' });
   const storageReport = isVerifiedExit ? clearScopedObservatoryStorage() : null;
   const v21Scrub = isVerifiedExit ? scrubV21ChamberDom() : null;
   const transientScrub = isVerifiedExit ? scrubTransientObservatoryInputs() : null;
@@ -3201,7 +3214,13 @@ function bindGlobalChrome() {
       if (state.restActive) { state.restActive = false; state.visualRestOnly = false; renderTools(); return; }
       if (state.exitModalOpen) { state.exitModalOpen = false; renderMain(); return; }
       if (state.operatorIngressModalOpen) { state.operatorIngressModalOpen = false; state.operatorIngressError = null; renderOperatorIngressModal(); renderTools(); return; }
-      if (state.opsecModalOpen) { state.opsecModalOpen = false; renderOpsecModal(); return; }
+      if (state.opsecModalOpen) {
+        state.opsecPayload = $('#opsec-payload')?.value ?? state.opsecPayload;
+        state.opsecHasKey = Boolean($('#opsec-has-key')?.checked);
+        state.opsecModalOpen = false;
+        renderOpsecModal();
+        return;
+      }
       if (state.bridgeOpen) { state.bridgeOpen = false; renderBridgeDrawer(); renderTools(); return; }
       if (state.liveOp?.pendingExportKind) { state.liveOp.pendingExportKind = null; renderMain(); return; }
     }

@@ -18,6 +18,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   RECON_SALON_V3_VERSION,
+  RECON_SALON_PRESENTATION_VERSION,
   RECON_IR_SCHEMA,
   analyzeContaminatioAndLineage,
   whitenPerCandidateSPD,
@@ -322,33 +323,18 @@ async function runQualification(seed) {
     'app/engine/recon-salon-v3/bell-archive/inverse.js',
     'app/engine/recon-salon-v3/bell-archive/tide.js',
   ];
-  const v3PresentationPaths = [
-    'app/wild-field/recon-salon/bell-archive/atlas.js',
-    'app/wild-field/recon-salon/bell-archive/expedition.js',
-    'app/wild-field/recon-salon/bell-archive/station.js',
-    'app/wild-field/recon-salon/observatory-field.js',
-    'app/wild-field/recon-salon/observatory-concepts.js',
-    'app/wild-field/recon-salon/house-of-many-addresses-rooms.js',
-    'app/wild-field/recon-salon/observatory.css',
-    'app/wild-field/recon-salon/observatory-app.js',
-    'app/wild-field/recon-salon/index.html',
-    'app/wild-field/recon-salon/styles.css',
-    'app/wild-field/recon-salon/recon-salon-presentation.js',
-    'app/wild-field/recon-salon/salon-play-arena.js',
-    'app/wild-field/recon-salon/midnight-line.js',
-    'app/wild-field/recon-salon/midnight-art.js',
-    'app/wild-field/recon-salon/midnight-line.css',
-    'app/wild-field/recon-salon/bell-archive/strings.js',
-    'app/wild-field/recon-salon/bell-archive/chart.js',
-    'app/wild-field/recon-salon/bell-archive/field.css',
-    'app/wild-field/recon-salon/bell-archive/index.html',
-    'app/wild-field/recon-salon/bell-archive/salon.js',
-    'app/wild-field/recon-salon/salon-v3-instruments.js',
-    'app/wild-field/recon-salon/live-operator-workbench.js',
-    'app/wild-field/recon-salon/standalone/buffer-shim.js',
-    'app/wild-field/recon-salon/standalone/node-crypto-shim.js',
-    'app/wild-field/recon-salon/standalone/standalone-engine.js',
-  ];
+  const collectPresentationFiles = (dirAbs, relPrefix = 'app/wild-field/recon-salon') => {
+    const out = [];
+    for (const entry of fs.readdirSync(dirAbs, { withFileTypes: true })) {
+      if (entry.name === 'materials' || entry.name === 'preview-provenance.json' || entry.name === '__pycache__') continue;
+      const abs = path.join(dirAbs, entry.name);
+      const rel = `${relPrefix}/${entry.name}`;
+      if (entry.isDirectory()) out.push(...collectPresentationFiles(abs, rel));
+      else if (entry.isFile()) out.push(rel);
+    }
+    return out.sort();
+  };
+  const v3PresentationPaths = collectPresentationFiles(path.join(root, 'app', 'wild-field', 'recon-salon'));
 
   const receipt = {
     schema: 'td613.wild-field.recon-salon-v3.qualification-receipt/v1',
@@ -454,6 +440,9 @@ async function runQualification(seed) {
       ...(fs.existsSync(path.join(root, 'scripts/run-house-of-many-addresses-qualification.mjs'))
         ? [fileRecord(root, 'scripts/run-house-of-many-addresses-qualification.mjs', 'HOUSE_OF_MANY_ADDRESSES_QUALIFICATION_SCRIPT')]
         : []),
+      ...(fs.existsSync(path.join(root, 'scripts/recon-harvest.mjs'))
+        ? [fileRecord(root, 'scripts/recon-harvest.mjs', 'RECON_SALON_HARVEST_TOOLING')]
+        : []),
     ],
   };
 
@@ -463,7 +452,7 @@ async function runQualification(seed) {
 function updatePreviewProvenance(existingProv, manifest) {
   const root = process.cwd();
   const updatedMap = new Map(
-    manifest.v3_presentation_files.map((r) => [r.repo_path, { ...r, presentation_version: 'recon-salon-observatory/v3.4' }]),
+    manifest.v3_presentation_files.map((r) => [r.repo_path, { ...r, presentation_version: RECON_SALON_PRESENTATION_VERSION }]),
   );
   const v3EngineMap = new Map(
     manifest.v3_engine_files.map((r) => [r.repo_path, { ...r, apparatus_version: RECON_SALON_V3_VERSION }]),
@@ -516,7 +505,7 @@ function updatePreviewProvenance(existingProv, manifest) {
   return {
     ...existingProv,
     apparatus_version: RECON_SALON_V3_VERSION,
-    presentation_layer_version: 'recon-salon-observatory/v3.4',
+    presentation_layer_version: RECON_SALON_PRESENTATION_VERSION,
     counts: {
       frozen_files: frozenCount,
       v3_engine_files: v3EngineCount,

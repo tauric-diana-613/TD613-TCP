@@ -141,7 +141,7 @@ export function verifyReleaseManifest({
 
   if (trustedPublicKeyPem) {
     const sigB64 = manifest?.attestation?.detached_ed25519_signature_b64;
-    if (!sigB64) {
+    if (typeof sigB64 !== 'string' || !sigB64) {
       return Object.freeze({
         verified: false,
         status: 'MANIFEST_SIGNATURE_MISSING',
@@ -160,6 +160,9 @@ export function verifyReleaseManifest({
   }
 
   const mismatches = [];
+  if (!Array.isArray(manifest.external_npm_dependencies) || manifest.external_npm_dependencies.length !== 0) {
+    mismatches.push('external_npm_dependencies_forbidden');
+  }
   if (manifest.wordlist_sha256 !== BIP39_ENGLISH_WORDLIST_SHA256) {
     mismatches.push('wordlist_sha256_mismatch');
   }
@@ -184,12 +187,19 @@ export function verifyReleaseManifest({
     }
     seenFiles.add(fileRel);
     const abs = path.join(boundaryDir, fileRel);
-    if (!fs.existsSync(abs)) {
+    let st;
+    try {
+      st = fs.lstatSync(abs);
+    } catch {
       mismatches.push(`missing:${fileRel}`);
       continue;
     }
+    if (!st.isFile() || st.isSymbolicLink()) {
+      mismatches.push(`unsafe_or_non_file:${fileRel}`);
+      continue;
+    }
     const actualSha = sha256File(abs);
-    const actualBytes = fs.statSync(abs).size;
+    const actualBytes = st.size;
     if (actualSha !== entry.sha256 || actualBytes !== entry.bytes) {
       mismatches.push(`digest_mismatch:${fileRel}`);
     }

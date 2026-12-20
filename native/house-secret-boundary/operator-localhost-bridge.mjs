@@ -13,8 +13,10 @@
 // Zero external npm dependencies. Never writes secrets to disk, logs, browser storage, or telemetry.
 
 import crypto from 'node:crypto';
+import dns from 'node:dns';
 import fs from 'node:fs';
 import http from 'node:http';
+import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launchIsolatedBoundary } from './launcher.mjs';
@@ -88,25 +90,40 @@ function readJsonBody(req, maxBytes = MAX_HTTP_BODY_BYTES) {
   return new Promise((resolve, reject) => {
     const chunks = [];
     let total = 0;
+    let settled = false;
     req.on('data', (chunk) => {
+      if (settled) return;
       total += chunk.length;
       if (total > maxBytes) {
-        req.destroy();
+        settled = true;
+        req.pause();
         reject(new Error('HTTP_BODY_TOO_LARGE'));
         return;
       }
       chunks.push(chunk);
     });
     req.on('end', () => {
+      if (settled) return;
+      settled = true;
       const raw = Buffer.concat(chunks).toString('utf8').trim();
       if (!raw) return resolve({});
       try {
-        resolve(JSON.parse(raw));
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          reject(new Error('HTTP_INVALID_JSON_OBJECT'));
+          return;
+        }
+        resolve(parsed);
       } catch {
         reject(new Error('HTTP_INVALID_JSON'));
       }
     });
-    req.on('error', reject);
+    req.on('error', (err) => {
+      if (!settled) {
+        settled = true;
+        reject(err);
+      }
+    });
   });
 }
 
@@ -138,6 +155,59 @@ function normalizeHostForPolicy(hostname) {
   return String(hostname || '').trim().toLowerCase().replace(/^\[|\]$/g, '').replace(/\.+$/, '');
 }
 
+function isBlockedIpv4Parts(parts, { allowLoopbackRpc = false, allowPrivateRpc = false } = {}) {
+  if (allowPrivateRpc) return false;
+  if (!Array.isArray(parts) || parts.length !== 4 || parts.some((n) => Number.isNaN(n) || n < 0 || n > 255)) {
+    return true;
+  }
+  const [a, b] = parts;
+  if (a === 127) return !allowLoopbackRpc;
+  if (a === 0 || a === 10 || a >= 224) return true;
+  if (a === 169 && b === 254) return true;
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  if (a === 192 && b === 168) return true;
+  if (a === 100 && b >= 64 && b <= 127) return true;
+  return false;
+}
+
+function parseIpv6ToBigInt(rawIp) {
+  let ip = String(rawIp || '').trim().toLowerCase().replace(/^\[|\]$/g, '');
+  const zoneIdx = ip.indexOf('%');
+  if (zoneIdx !== -1) ip = ip.slice(0, zoneIdx);
+  if (!ip || !ip.includes(':')) return null;
+
+  // Handle trailing dotted-quad IPv4 segment (e.g. ::ffff:127.0.0.1)
+  const lastColon = ip.lastIndexOf(':');
+  const tail = ip.slice(lastColon + 1);
+  if (tail.includes('.')) {
+    const v4Parts = tail.split('.').map(Number);
+    if (v4Parts.length !== 4 || v4Parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return null;
+    const hi = ((v4Parts[0] << 8) | v4Parts[1]).toString(16);
+    const lo = ((v4Parts[2] << 8) | v4Parts[3]).toString(16);
+    ip = `${ip.slice(0, lastColon + 1)}${hi}:${lo}`;
+  }
+
+  const dblParts = ip.split('::');
+  if (dblParts.length > 2) return null;
+  let groups;
+  if (dblParts.length === 2) {
+    const left = dblParts[0] ? dblParts[0].split(':') : [];
+    const right = dblParts[1] ? dblParts[1].split(':') : [];
+    const missing = 8 - (left.length + right.length);
+    if (missing < 1) return null;
+    groups = [...left, ...Array(missing).fill('0'), ...right];
+  } else {
+    groups = ip.split(':');
+    if (groups.length !== 8) return null;
+  }
+  let out = 0n;
+  for (const g of groups) {
+    if (!/^[0-9a-f]{1,4}$/i.test(g)) return null;
+    out = (out << 16n) | BigInt(parseInt(g, 16));
+  }
+  return out;
+}
+
 function isBlockedPrivateOrMetadataHost(hostname, { allowLoopbackRpc = false, allowPrivateRpc = false } = {}) {
   const host = normalizeHostForPolicy(hostname);
   if (!host) return true;
@@ -149,40 +219,43 @@ function isBlockedPrivateOrMetadataHost(hostname, { allowLoopbackRpc = false, al
     return true;
   }
   if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(host)) {
-    const parts = host.split('.').map(Number);
-    if (parts.some((n) => Number.isNaN(n) || n < 0 || n > 255)) return true;
-    const [a, b] = parts;
-    if (a === 127) return !allowLoopbackRpc;
-    if (a === 0 || a === 10 || a >= 224) return true;
-    if (a === 169 && b === 254) return true;
-    if (a === 172 && b >= 16 && b <= 31) return true;
-    if (a === 192 && b === 168) return true;
-    if (a === 100 && b >= 64 && b <= 127) return true;
-    return false;
+    return isBlockedIpv4Parts(host.split('.').map(Number), { allowLoopbackRpc, allowPrivateRpc });
   }
   if (host.includes(':')) {
-    const norm = host.toLowerCase();
-    if (norm === '::1' || norm === '0:0:0:0:0:0:0:1') return !allowLoopbackRpc;
-    if (
-      norm === '::'
-      || norm === '0:0:0:0:0:0:0:0'
-      || /^fe[89ab][0-9a-f]?:/i.test(norm)
-      || /^fec[0-9a-f]:|^fe[cd][0-9a-f]:|^fef[0-9a-f]:/i.test(norm)
-      || norm.startsWith('fc')
-      || norm.startsWith('fd')
-      || norm.startsWith('ff')
-      || norm.startsWith('::ffff:')
-      || /^64:ff9b(?::1)?:/i.test(norm)
-      || /^100::/i.test(norm)
-      || /^2001:(?:db8|0|2):/i.test(norm)
-    ) {
-      return true;
+    const v6 = parseIpv6ToBigInt(host);
+    if (v6 === null) return true;
+    if (v6 === 1n) return !allowLoopbackRpc; // ::1
+    if (v6 === 0n) return true; // ::
+    const top32Bytes = (word32) => [
+      Number((word32 >> 24n) & 0xffn),
+      Number((word32 >> 16n) & 0xffn),
+      Number((word32 >> 8n) & 0xffn),
+      Number(word32 & 0xffn),
+    ];
+    // ::/96 (IPv4-compatible IPv6)
+    if ((v6 >> 32n) === 0n) {
+      return isBlockedIpv4Parts(top32Bytes(v6 & 0xffffffffn), { allowLoopbackRpc, allowPrivateRpc });
     }
-    // IPv4-compatible IPv6 literals e.g. ::169.254.169.254 or ::127.0.0.1 or ::10.0.0.1
-    const compatMatch = norm.match(/^::(\d{1,3}(?:\.\d{1,3}){3})$/);
-    if (compatMatch) {
-      return isBlockedPrivateOrMetadataHost(compatMatch[1], { allowLoopbackRpc, allowPrivateRpc });
+    // ::ffff:0:0/96 (IPv4-mapped IPv6)
+    if ((v6 >> 32n) === 0xffffn) {
+      return isBlockedIpv4Parts(top32Bytes(v6 & 0xffffffffn), { allowLoopbackRpc, allowPrivateRpc });
     }
+    // 2002::/16 (6to4 embedding IPv4 in bits 111..80)
+    if ((v6 >> 112n) === 0x2002n) {
+      return isBlockedIpv4Parts(top32Bytes((v6 >> 80n) & 0xffffffffn), { allowLoopbackRpc, allowPrivateRpc });
+    }
+    // fc00::/7 (ULA), fe80::/10 (link-local), fec0::/10 (site-local), ff00::/8 (multicast)
+    if ((v6 >> 121n) === 0x7en) return true;
+    if ((v6 >> 118n) === 0x3fan || (v6 >> 118n) === 0x3fbn) return true;
+    if ((v6 >> 120n) === 0xffn) return true;
+    // 64:ff9b::/96 and 64:ff9b:1::/48 (NAT64)
+    if ((v6 >> 32n) === 0x0064ff9b0000000000000000n) return true;
+    if ((v6 >> 80n) === 0x0064ff9b0001n) return true;
+    // 100::/64 (discard), 2001::/32 (Teredo), 2001:2::/48 (benchmark), 2001:10::/28 (ORCHIDv1), 2001:20::/28 (ORCHIDv2), 2001:db8::/32 (doc)
+    if ((v6 >> 64n) === 0x0100000000000000n) return true;
+    if ((v6 >> 96n) === 0x20010000n || (v6 >> 96n) === 0x20010db8n) return true;
+    if ((v6 >> 80n) === 0x200100020000n) return true;
+    if ((v6 >> 100n) === 0x2001001n || (v6 >> 100n) === 0x2001002n) return true;
     return false;
   }
   return false;
@@ -196,16 +269,50 @@ export function isPermittedPublicRpcUrl(rawUrl, { allowLoopbackRpc = false, allo
       return u.protocol === 'https:' || u.protocol === 'http:';
     }
     const host = normalizeHostForPolicy(u.hostname);
+    const v6 = host.includes(':') ? parseIpv6ToBigInt(host) : null;
+    const isMappedLoopbackV6 = v6 !== null && (v6 >> 32n) === 0xffffn && Number((v6 >> 24n) & 0xffn) === 127;
     const isLoopback = host === 'localhost'
       || host.endsWith('.localhost')
       || isStrictIpv4Loopback(host)
-      || host === '::1'
-      || host === '0:0:0:0:0:0:0:1';
+      || v6 === 1n
+      || isMappedLoopbackV6;
     const permitHttp = allowLoopbackRpc && isLoopback;
     if (u.protocol !== 'https:' && !(permitHttp && u.protocol === 'http:')) {
       return false;
     }
     return !isBlockedPrivateOrMetadataHost(u.hostname, { allowLoopbackRpc, allowPrivateRpc });
+  } catch {
+    return false;
+  }
+}
+
+export async function isPermittedPublicRpcUrlResolved(
+  rawUrl,
+  { allowLoopbackRpc = false, allowPrivateRpc = false, lookupFn = null, allowUnresolvedForMock = false } = {},
+) {
+  if (!isPermittedPublicRpcUrl(rawUrl, { allowLoopbackRpc, allowPrivateRpc })) return false;
+  if (allowPrivateRpc) return true;
+  try {
+    const u = new URL(String(rawUrl || '').trim());
+    const host = normalizeHostForPolicy(u.hostname);
+    if (!host || net.isIP(host) !== 0) return true;
+    const doLookup = typeof lookupFn === 'function'
+      ? lookupFn
+      : (h) => dns.promises.lookup(h, { all: true, verbatim: true });
+    let addrs;
+    try {
+      addrs = await doLookup(host);
+    } catch {
+      return Boolean(allowUnresolvedForMock);
+    }
+    if (!Array.isArray(addrs) || addrs.length === 0) return Boolean(allowUnresolvedForMock);
+    for (const entry of addrs) {
+      const addr = typeof entry === 'string' ? entry : entry?.address;
+      if (!addr || isBlockedPrivateOrMetadataHost(addr, { allowLoopbackRpc, allowPrivateRpc })) {
+        return false;
+      }
+    }
+    return true;
   } catch {
     return false;
   }
@@ -219,6 +326,8 @@ export async function createOperatorLocalhostBridge({
   boundaryDir = __dirname,
   fetchImpl = globalThis.fetch,
   syntheticHarnessMode = false,
+  syntheticOnlyV2 = (process.env.TD613_SYNTHETIC_ONLY === '1'),
+  enableOperatorLiveMode = undefined,
   allowLoopbackRpc = false,
   allowPrivateRpc = false,
   idleTtlMs = 30 * 60 * 1000,
@@ -230,17 +339,19 @@ export async function createOperatorLocalhostBridge({
   const activeAccessSecret = configuredAccess || (ephemeralGenerated ? `td613_op_${crypto.randomBytes(24).toString('base64url')}` : '');
   const signingKey = crypto.randomBytes(32);
 
-  // Launch separate-process native boundary daemon in explicit operator live mode
+  const syntheticOnly = Boolean(syntheticOnlyV2) || enableOperatorLiveMode === false;
   const boundary = await launchIsolatedBoundary({
     boundaryDir,
     idleTtlMs,
     absTtlMs,
-    syntheticHarnessMode,
-    enableOperatorLiveMode: true,
+    syntheticHarnessMode: Boolean(syntheticHarnessMode || syntheticOnly),
+    syntheticOnlyV2: syntheticOnly,
+    enableOperatorLiveMode: !syntheticOnly,
   });
 
   // In-memory authenticated HTTP operator sessions (strictly local loopback)
   const sessions = new Map(); // sid -> { sid, role, csrfToken, createdAt, expiresAt }
+  const loginFailures = [];
   let lastBroadcasts = [];
   let approvalExecuting = false;
   let closed = false;
@@ -354,6 +465,18 @@ export async function createOperatorLocalhostBridge({
 
         // 2. Operator-Secret Login
         if (req.method === 'POST' && pathname === '/local-api/auth/login') {
+          const nowMono = Date.now();
+          while (loginFailures.length > 0 && (nowMono - loginFailures[0]) >= 60_000) {
+            loginFailures.shift();
+          }
+          if (loginFailures.length >= 5) {
+            return sendJson(res, 429, {
+              schema: LOCAL_BRIDGE_SCHEMA,
+              ok: false,
+              error_code: 'TOO_MANY_LOGIN_ATTEMPTS',
+              message: 'Too many failed attempts. Wait 60 seconds.',
+            });
+          }
           const body = await readJsonBody(req);
           const candidate = String(body.operator_secret || body.access_secret || '').trim();
           let role = null;
@@ -363,6 +486,7 @@ export async function createOperatorLocalhostBridge({
             role = 'OPERATOR';
           }
           if (!role) {
+            loginFailures.push(nowMono);
             return sendJson(res, 401, {
               schema: LOCAL_BRIDGE_SCHEMA,
               ok: false,
@@ -431,6 +555,12 @@ export async function createOperatorLocalhostBridge({
         }
 
         const body = req.method === 'POST' ? await readJsonBody(req) : {};
+
+        const checkRpcUrl = (u) => isPermittedPublicRpcUrlResolved(u, {
+          allowLoopbackRpc,
+          allowPrivateRpc,
+          allowUnresolvedForMock: fetchImpl !== globalThis.fetch,
+        });
 
         // 4. Open Live Operator Secret Session inside `daemon.mjs` RAM
         if (req.method === 'POST' && pathname === '/local-api/session/open') {
@@ -511,26 +641,40 @@ export async function createOperatorLocalhostBridge({
             vault_document: body.vault_document,
             password: body.password,
           }, { timeoutMs: 20_000 });
-          return sendJson(res, resp.ok ? 200 : 400, {
-            schema: LOCAL_BRIDGE_SCHEMA,
-            ok: resp.ok,
-            error_code: resp.error_code || null,
-            data: resp.ok ? {
+          let decryptData = null;
+          if (resp.ok && resp.data) {
+            const base = {
               custody_generation: resp.data.custody_generation,
               session_restored: Boolean(resp.data.session_restored),
-              has_mnemonic: resp.data.has_mnemonic,
-              has_wif: resp.data.has_wif,
-              wif_compressed: resp.data.wif_compressed,
-              wif_testnet: resp.data.wif_testnet,
-              has_raw_key: resp.data.has_raw_key,
-              candidate_passphrase_labels: resp.data.candidate_passphrase_labels,
               label: resp.data.label,
               clues_note: resp.data.clues_note,
               target_contracts: resp.data.target_contracts,
               target_ens: resp.data.target_ens,
               case_snapshot: resp.data.case_snapshot || null,
-              expires_at_ms: resp.data.expires_at_ms,
-            } : null,
+            };
+            decryptData = resp.data.session_restored === false
+              ? {
+                ...base,
+                prior_session_cleared: Boolean(resp.data.prior_session_cleared),
+                session_locked: Boolean(resp.data.session_locked),
+                candidate_passphrase_refs: resp.data.candidate_passphrase_refs || [],
+              }
+              : {
+                ...base,
+                has_mnemonic: resp.data.has_mnemonic,
+                has_wif: resp.data.has_wif,
+                wif_compressed: resp.data.wif_compressed,
+                wif_testnet: resp.data.wif_testnet,
+                has_raw_key: resp.data.has_raw_key,
+                candidate_passphrase_labels: resp.data.candidate_passphrase_labels,
+                expires_at_ms: resp.data.expires_at_ms,
+              };
+          }
+          return sendJson(res, resp.ok ? 200 : 400, {
+            schema: LOCAL_BRIDGE_SCHEMA,
+            ok: resp.ok,
+            error_code: resp.error_code || null,
+            data: decryptData,
           });
         }
 
@@ -709,19 +853,19 @@ export async function createOperatorLocalhostBridge({
 
           const evmTargets = Array.isArray(body.evm_targets) && body.evm_targets.length > 0
             ? body.evm_targets
-            : [{ chain_id: Number(body.chain_id || 1), rpc_url: String(body.rpc_url || DEFAULT_RPC_PRESETS.ethereum.rpcUrl).trim() }];
+            : [{ chain_id: Number(body.chain_id ?? 1), rpc_url: String(body.rpc_url || DEFAULT_RPC_PRESETS.ethereum.rpcUrl).trim() }];
 
           for (const target of evmTargets) {
-            if (target?.rpc_url && !isPermittedPublicRpcUrl(String(target.rpc_url), { allowLoopbackRpc, allowPrivateRpc })) {
+            if (target?.rpc_url && !(await checkRpcUrl(String(target.rpc_url)))) {
               return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
             }
           }
           const discBtcUrl = String(body.btc_esplora_url || DEFAULT_RPC_PRESETS.bitcoin.esploraUrl).trim();
           const discSolUrl = String(body.sol_rpc_url || DEFAULT_RPC_PRESETS.solana.rpcUrl).trim();
-          if (btcAddresses.length > 0 && body.scan_btc !== false && !isPermittedPublicRpcUrl(discBtcUrl, { allowLoopbackRpc, allowPrivateRpc })) {
+          if (btcAddresses.length > 0 && body.scan_btc !== false && !(await checkRpcUrl(discBtcUrl))) {
             return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
           }
-          if (solAddresses.length > 0 && body.scan_sol !== false && !isPermittedPublicRpcUrl(discSolUrl, { allowLoopbackRpc, allowPrivateRpc })) {
+          if (solAddresses.length > 0 && body.scan_sol !== false && !(await checkRpcUrl(discSolUrl))) {
             return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
           }
 
@@ -730,8 +874,8 @@ export async function createOperatorLocalhostBridge({
             if (discoverCtrl.signal.aborted) break;
             if (!target?.rpc_url || evmAddresses.length === 0) continue;
             evmHarvests.push(await harvestEvmAddressesLive({
-              rpcUrl: String(target.rpc_url),
-              chainId: Number(target.chain_id || 1),
+              rpcUrl: String(target.rpc_url).trim(),
+              chainId: Number(target.chain_id ?? 1),
               addresses: evmAddresses,
               tokenContracts: Array.isArray(body.token_contracts) ? body.token_contracts : [],
               fetchImpl: abortAwareFetch,
@@ -741,7 +885,7 @@ export async function createOperatorLocalhostBridge({
           let btcHarvest = null;
           if (!discoverCtrl.signal.aborted && btcAddresses.length > 0 && body.scan_btc !== false) {
             btcHarvest = await harvestBitcoinAddressesLive({
-              esploraUrl: String(body.btc_esplora_url || DEFAULT_RPC_PRESETS.bitcoin.esploraUrl),
+              esploraUrl: discBtcUrl,
               addresses: btcAddresses,
               fetchImpl: abortAwareFetch,
             });
@@ -750,7 +894,7 @@ export async function createOperatorLocalhostBridge({
           let solHarvest = null;
           if (!discoverCtrl.signal.aborted && solAddresses.length > 0 && body.scan_sol !== false) {
             solHarvest = await harvestSolanaAddressesLive({
-              rpcUrl: String(body.sol_rpc_url || DEFAULT_RPC_PRESETS.solana.rpcUrl),
+              rpcUrl: discSolUrl,
               addresses: solAddresses,
               fetchImpl: abortAwareFetch,
             });
@@ -763,13 +907,15 @@ export async function createOperatorLocalhostBridge({
           for (const target of evmTargets) {
             if (discoverCtrl.signal.aborted) break;
             if (!target?.rpc_url || evmAddresses.length === 0) continue;
+            const targetRpc = String(target.rpc_url).trim();
+            const targetCid = Number(target.chain_id ?? 1);
             const fromB = Number(body.history_from_block ?? body.from_block ?? 0);
             const toB = body.history_to_block ?? body.to_block ?? 'latest';
-            const prev = histories.find((x) => x.chain_id === Number(target.chain_id || 1) && x.rpc_url === String(target.rpc_url) && x.from_block === fromB && (toB === 'latest' || Number(x.to_block) === Number(toB)));
+            const prev = histories.find((x) => x.chain_id === targetCid && x.rpc_url === targetRpc && x.from_block === fromB && (toB === 'latest' || (x.to_block !== null && Number(x.to_block) === Number(toB))));
             if (prev?.complete) continue;
             const history = await discoverApprovalHistory({
-              rpcUrl: String(target.rpc_url),
-              chainId: Number(target.chain_id || 1),
+              rpcUrl: targetRpc,
+              chainId: targetCid,
               addresses: evmAddresses,
               fetchImpl: abortAwareFetch,
               fromBlock: fromB,
@@ -778,7 +924,7 @@ export async function createOperatorLocalhostBridge({
               signal: discoverCtrl.signal,
               resume: prev || null,
             });
-            const idx = histories.findIndex((x) => x.chain_id === history.chain_id && x.rpc_url === history.rpc_url && x.from_block === history.from_block && x.to_block === history.to_block);
+            const idx = histories.findIndex((x) => x.chain_id === history.chain_id && x.rpc_url === history.rpc_url && x.from_block === history.from_block && (x.to_block === history.to_block || (toB === 'latest' && x.to_block === null)));
             if (idx < 0) histories.push(history);
             else histories[idx] = history;
           }
@@ -795,8 +941,8 @@ export async function createOperatorLocalhostBridge({
           });
 
           const acquisitionIncomplete = (acquired.evm_harvests || []).some((x) => (x.rows || []).some((r) => r.error || r.latest_attempt_error || (r.token_balances || []).some((t) => t.error)))
-            || (acquired.btc_harvest?.rows || []).some((r) => r.error || (r.history_consistency && r.history_consistency !== 'COUNT_MATCHES'))
-            || (acquired.sol_harvest?.rows || []).some((r) => r.error || r.token_2022_query_error);
+            || (acquired.btc_harvest?.rows || []).some((r) => r.error || r.latest_attempt_error || r.transaction_history_provider_exhausted === false || (r.history_consistency && r.history_consistency !== 'COUNT_MATCHES'))
+            || (acquired.sol_harvest?.rows || []).some((r) => r.error || r.latest_attempt_error || r.signature_history_provider_exhausted === false || r.token_2022_query_error);
           const unfinished = histories.some((x) => !x.complete);
           const statusPayload = {
             ...acquired,
@@ -804,7 +950,7 @@ export async function createOperatorLocalhostBridge({
             harvest: acquisitionIncomplete ? null : acquired,
             partial_harvest: acquisitionIncomplete ? acquired : null,
             histories,
-            state: acquisitionIncomplete || unfinished ? 'PARTIAL' : 'PASS_COMPLETE',
+            state: discoverCtrl.signal.aborted ? 'PAUSED' : ((acquisitionIncomplete || unfinished) ? 'PARTIAL' : 'PASS_COMPLETE'),
             scope: 'Requested derivation batch and configured block range. Search can continue; provider errors retain queued ranges.',
             next_step: 'Inspect event candidates, expand or continue derivation batches, or execute a configured approval from a matching account.',
           };
@@ -959,7 +1105,11 @@ export async function createOperatorLocalhostBridge({
                   transaction_hash: signedTxHash,
                   calldata,
                   simulation: sim,
-                  signed: signedResp.data,
+                  signed: {
+                    ...signedResp.data,
+                    tx_hash: signedTxHash || null,
+                    raw_transaction_hex: signedRawHex || null,
+                  },
                   broadcast: null,
                   state: 'SIGNED_DRY_RUN',
                   receipt_reason: 'DRY_RUN_OPERATOR_CONFIRMATION_FALSE',
@@ -1064,7 +1214,11 @@ export async function createOperatorLocalhostBridge({
                 transaction_hash: sent.tx_hash,
                 receipt,
                 simulation: sim,
-                signed: signedResp.data,
+                signed: {
+                  ...signedResp.data,
+                  tx_hash: sent.tx_hash || signedResp.data?.txHash || null,
+                  raw_transaction_hex: signedResp.data?.rawTransactionHex || null,
+                },
                 broadcast: sent,
                 classification: receiptClassification,
                 state: execState,
@@ -1112,7 +1266,12 @@ export async function createOperatorLocalhostBridge({
             return json.result;
           }
           if (tx.chain_id !== undefined) {
-            const cid = await rpcCall('eth_chainId', []);
+            let cid;
+            try {
+              cid = await rpcCall('eth_chainId', []);
+            } catch {
+              return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_CHAIN_ID_UNAVAILABLE' });
+            }
             if (Number(BigInt(cid)) !== Number(tx.chain_id)) {
               return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'CHAIN_ID_MISMATCH' });
             }
@@ -1158,9 +1317,14 @@ export async function createOperatorLocalhostBridge({
               return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: { ...tx, tx_hash: txHash, tx: txObj, receipt: receiptObj, classification, state: 'MINED_STATE_MALFORMED', state_reason: 'ALLOWANCE_RESPONSE_MALFORMED', allowance_after_raw: null } });
             }
           }
-          const expectedRaw = (tx.amount_raw !== undefined && tx.amount_raw !== null && tx.amount_raw !== '')
-            ? BigInt(tx.amount_raw)
-            : null;
+          let expectedRaw = null;
+          if (tx.amount_raw !== undefined && tx.amount_raw !== null && tx.amount_raw !== '') {
+            const rawAmtStr = String(tx.amount_raw).trim();
+            if (!/^\d+$/.test(rawAmtStr)) {
+              return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'INVALID_AMOUNT_RAW' });
+            }
+            expectedRaw = BigInt(rawAmtStr);
+          }
           const observedState = after === null
             ? 'RECEIPT_VALIDATED'
             : expectedRaw === null
@@ -1188,14 +1352,19 @@ export async function createOperatorLocalhostBridge({
         // 10e. SSRF-Guarded Public RPC Proxy (mirrors Python local host `/local-api/public-rpc`)
         if (req.method === 'POST' && pathname === '/local-api/public-rpc') {
           const targetUrl = String(body.url || '').trim();
-          if (!isPermittedPublicRpcUrl(targetUrl, { allowLoopbackRpc, allowPrivateRpc })) {
+          if (!(await checkRpcUrl(targetUrl))) {
             return sendJson(res, 403, {
               schema: LOCAL_BRIDGE_SCHEMA,
               ok: false,
               error_code: 'PUBLIC_RPC_URL_REJECTED',
             });
           }
-          const wantsPythonRawContract = body.envelope !== true && (body.method !== undefined || body.body !== undefined) && body.rpc_method === undefined;
+          const wantsPythonRawContract = body.envelope !== true && body.rpc_method === undefined && (
+            body.method !== undefined
+            || body.body !== undefined
+            || body.payload !== undefined
+            || body.http_method === undefined
+          );
           const method = String(
             body.http_method
             || body.method
@@ -1219,6 +1388,8 @@ export async function createOperatorLocalhostBridge({
             }
           }
           let upstreamResp;
+          let rawText = '';
+          const MAX_PROXY_BYTES = 4_194_304;
           try {
             const timeoutSig = typeof AbortSignal?.timeout === 'function' ? AbortSignal.timeout(15_000) : undefined;
             upstreamResp = await fetchImpl(targetUrl, {
@@ -1228,16 +1399,34 @@ export async function createOperatorLocalhostBridge({
               redirect: 'error',
               signal: timeoutSig,
             });
+            if (upstreamResp.body && typeof upstreamResp.body.getReader === 'function') {
+              const reader = upstreamResp.body.getReader();
+              const chunks = [];
+              let totalBytes = 0;
+              while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                const chunk = value instanceof Uint8Array ? value : Buffer.from(value);
+                totalBytes += chunk.byteLength;
+                if (totalBytes > MAX_PROXY_BYTES) {
+                  try { await reader.cancel(); } catch {}
+                  return sendJson(res, 502, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'UPSTREAM_RESPONSE_TOO_LARGE' });
+                }
+                chunks.push(chunk);
+              }
+              rawText = Buffer.concat(chunks).toString('utf8');
+            } else {
+              rawText = await upstreamResp.text();
+              if (Buffer.byteLength(rawText, 'utf8') > MAX_PROXY_BYTES) {
+                return sendJson(res, 502, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'UPSTREAM_RESPONSE_TOO_LARGE' });
+              }
+            }
           } catch (err) {
             const msg = `${err?.message || ''} ${err?.cause?.message || ''}`.toLowerCase();
             if (msg.includes('redirect')) {
               return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'UPSTREAM_REDIRECT_BLOCKED' });
             }
             return sendJson(res, 502, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'UPSTREAM_CONNECTION_FAILED' });
-          }
-          const rawText = await upstreamResp.text();
-          if (Buffer.byteLength(rawText, 'utf8') > 8 * 1024 * 1024) {
-            return sendJson(res, 502, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'UPSTREAM_RESPONSE_TOO_LARGE' });
           }
           let parsed = null;
           try {
@@ -1418,11 +1607,20 @@ export async function createOperatorLocalhostBridge({
       });
       stream.pipe(res);
     } catch (err) {
-      const code = err?.message === 'HTTP_BODY_TOO_LARGE' ? 413 : 500;
+      const msg = String(err?.message || 'INTERNAL_LOCAL_BRIDGE_ERROR').slice(0, 120);
+      if (msg === 'HTTP_BODY_TOO_LARGE') {
+        res.once('finish', () => { try { req.destroy(); } catch {} });
+        return sendJson(res, 413, {
+          schema: LOCAL_BRIDGE_SCHEMA,
+          ok: false,
+          error_code: msg,
+        }, { Connection: 'close' });
+      }
+      const code = (msg === 'HTTP_INVALID_JSON' || msg === 'HTTP_INVALID_JSON_OBJECT') ? 400 : 500;
       return sendJson(res, code, {
         schema: LOCAL_BRIDGE_SCHEMA,
         ok: false,
-        error_code: String(err?.message || 'INTERNAL_LOCAL_BRIDGE_ERROR').slice(0, 120),
+        error_code: msg,
       });
     }
   });
@@ -1474,11 +1672,13 @@ if (isMain) {
   let cliSecret = null;
   let cliAllowLoopbackRpc = process.env.TD613_ALLOW_LOOPBACK_RPC === '1';
   let cliAllowPrivateRpc = process.env.TD613_ALLOW_PRIVATE_RPC === '1';
+  let cliSyntheticOnly = process.env.TD613_SYNTHETIC_ONLY === '1';
   for (let i = 0; i < args.length; i += 1) {
     if (args[i] === '--port' && args[i + 1]) cliPort = Number(args[++i]);
     if (args[i] === '--secret' && args[i + 1]) cliSecret = args[++i];
     if (args[i] === '--allow-loopback-rpc') cliAllowLoopbackRpc = true;
     if (args[i] === '--allow-private-rpc') cliAllowPrivateRpc = true;
+    if (args[i] === '--synthetic-only') cliSyntheticOnly = true;
   }
 
   createOperatorLocalhostBridge({
@@ -1486,6 +1686,7 @@ if (isMain) {
     operatorSecret: cliSecret,
     allowLoopbackRpc: cliAllowLoopbackRpc,
     allowPrivateRpc: cliAllowPrivateRpc,
+    syntheticOnlyV2: cliSyntheticOnly,
   })
     .then((bridge) => {
       console.log('');

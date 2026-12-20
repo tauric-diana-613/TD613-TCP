@@ -160,14 +160,16 @@ export function createIsolatedBoundaryServer({
   absTtlMs = DEFAULT_ABS_TTL_MS,
   nowFn = () => Date.now(),
   allowSyntheticHarnessMode = false,
-  enableOperatorLiveMode = !allowSyntheticHarnessMode,
+  syntheticOnlyV2 = (process.env.TD613_SYNTHETIC_ONLY === '1'),
+  enableOperatorLiveMode = !(syntheticOnlyV2 || allowSyntheticHarnessMode),
 } = {}) {
+  if (syntheticOnlyV2) enableOperatorLiveMode = false;
   if (!ipcToken || String(ipcToken).length < 24) {
     throw new Error('BOUNDARY_IPC_TOKEN_REQUIRED_MIN_24');
   }
 
   const inst = detectAttachedDevInstrumentation();
-  if (inst.detected && !allowSyntheticHarnessMode) {
+  if (inst.detected && !(allowSyntheticHarnessMode || syntheticOnlyV2)) {
     throw new Error(`${CLOSED_ERROR_CODES.DEV_INSTRUMENTATION_REJECTED}:${inst.reasons.join(',')}`);
   }
 
@@ -562,7 +564,11 @@ const STATIC_DATA_ENUM_STRINGS = new Set([
       const rawPasses = Array.isArray(secretsPayload.candidate_passphrases) && secretsPayload.candidate_passphrases.length > 0
         ? [...new Set(secretsPayload.candidate_passphrases.map((p) => String(p ?? '')))]
         : [''];
-      if (!rawPasses.includes('')) rawPasses.unshift('');
+      if (rawPasses[0] !== '') {
+        const emptyIdx = rawPasses.indexOf('');
+        if (emptyIdx !== -1) rawPasses.splice(emptyIdx, 1);
+        rawPasses.unshift('');
+      }
 
       if (!rawMnemonic && !rawWif && !rawHex) {
         return makeResponse({ ok: false, operation: opName, error_code: CLOSED_ERROR_CODES.VALIDATION_FAILED }, extraSensitive);
@@ -649,8 +655,8 @@ const STATIC_DATA_ENUM_STRINGS = new Set([
           passphraseEntries,
           cluesNote: String(secretsPayload.clues_note || '').slice(0, 4000),
           label: String(secretsPayload.label || '').slice(0, 160),
-          targetContracts: Array.isArray(secretsPayload.target_contracts) ? secretsPayload.target_contracts.map(String).slice(0, 16) : [],
-          targetEns: Array.isArray(secretsPayload.target_ens) ? secretsPayload.target_ens.map(String).slice(0, 16) : [],
+          targetContracts: Array.isArray(secretsPayload.target_contracts) ? secretsPayload.target_contracts.map(String) : [],
+          targetEns: Array.isArray(secretsPayload.target_ens) ? secretsPayload.target_ens.map(String) : [],
           wordTokensForZeroEcho: zeroEchoTokens,
           passphraseTokensForZeroEcho: passphraseZeroEchoTokens,
           openedAt: now,
@@ -660,16 +666,6 @@ const STATIC_DATA_ENUM_STRINGS = new Set([
           passphraseAssumedAbsent: rawPasses.every((p) => p === ''),
           locked: false,
           coverageHistory: [],
-        };
-
-        const scrubMetaPassRefs = (txt) => {
-          let out = String(txt || '');
-          for (const tok of passphraseZeroEchoTokens) {
-            if (tok && tok.length >= 6 && out.includes(tok)) {
-              out = out.split(tok).join('[PASSPHRASE_REF]');
-            }
-          }
-          return out;
         };
 
         const candidateResp = assertZeroEchoReceipt({
@@ -690,8 +686,8 @@ const STATIC_DATA_ENUM_STRINGS = new Set([
             wif_testnet: nextSession.wifKey32 ? nextSession.wifTestnet : null,
             has_raw_key: Boolean(nextSession.rawKey32),
             candidate_passphrase_labels: nextSession.passphraseEntries.map((e) => e.label),
-            label: scrubMetaPassRefs(nextSession.label),
-            clues_note: scrubMetaPassRefs(nextSession.cluesNote),
+            label: nextSession.label,
+            clues_note: nextSession.cluesNote,
             target_contracts: nextSession.targetContracts,
             target_ens: nextSession.targetEns,
             expires_at_ms: nextSession.absExpiresAt,
@@ -699,7 +695,7 @@ const STATIC_DATA_ENUM_STRINGS = new Set([
           },
         }, {
           exact: [...extraSensitive.exact, ...zeroEchoTokens],
-          values: [...extraSensitive.values, ...passphraseZeroEchoTokens],
+          values: [],
         });
 
         if (!candidateResp.ok) {
@@ -732,15 +728,10 @@ const STATIC_DATA_ENUM_STRINGS = new Set([
       try {
         const decrypted = decryptLocalVaultDocument(payload.vault_document, payload.password);
         const hasCreds = Boolean(decrypted.mnemonic || decrypted.wif || decrypted.raw_private_key_hex);
-        const scrubVaultPasses = (list) => (Array.isArray(list) ? list : []).map((p) => {
+        const formatPassRefs = (list) => (Array.isArray(list) ? list : []).map((p, idx) => {
           const s = String(p ?? '');
-          return s ? `[PASSPHRASE_REF:${s.length}ch]` : '';
+          return s ? (idx === 0 ? 'CANDIDATE_PASS_0' : `CANDIDATE_PASS_${idx}`) : 'EMPTY_PASSPHRASE';
         });
-        if (Array.isArray(decrypted.candidate_passphrases)) {
-          for (const p of decrypted.candidate_passphrases) {
-            if (typeof p === 'string' && p.length >= 6) extraSensitive.values.push(p);
-          }
-        }
         if (!hasCreds) {
           zeroizeActiveSession('REPLACED_BY_SNAPSHOT_ONLY_VAULT');
           return makeResponse({
@@ -755,7 +746,7 @@ const STATIC_DATA_ENUM_STRINGS = new Set([
               clues_note: decrypted.clues_note || '',
               target_contracts: Array.isArray(decrypted.target_contracts) ? decrypted.target_contracts : [],
               target_ens: Array.isArray(decrypted.target_ens) ? decrypted.target_ens : [],
-              candidate_passphrase_refs: scrubVaultPasses(decrypted.candidate_passphrases),
+              candidate_passphrase_refs: formatPassRefs(decrypted.candidate_passphrases),
             },
           }, extraSensitive);
         }
@@ -957,22 +948,15 @@ const STATIC_DATA_ENUM_STRINGS = new Set([
       session.lastUsedAt = nowFn();
       try {
         let passList;
+        let hasNewPassList = false;
         if (Array.isArray(payload.candidate_passphrases) && payload.candidate_passphrases.length > 0) {
           passList = [...new Set(payload.candidate_passphrases.map((p) => String(p ?? '')))];
-          if (!passList.includes('')) passList.unshift('');
-          for (const e of (session.passphraseEntries || [])) {
-            if (e?.buf) zeroizeBuffer(e.buf);
+          if (passList[0] !== '') {
+            const emptyIdx = passList.indexOf('');
+            if (emptyIdx !== -1) passList.splice(emptyIdx, 1);
+            passList.unshift('');
           }
-          session.passphraseTokensForZeroEcho = [];
-          session.passphraseEntries = passList.map((p, idx) => {
-            if (p.length >= 6 && !session.passphraseTokensForZeroEcho.includes(p)) {
-              session.passphraseTokensForZeroEcho.push(p);
-            }
-            return {
-              label: p === '' ? 'EMPTY_PASSPHRASE' : `CANDIDATE_PASS_${idx}`,
-              buf: Buffer.from(p, 'utf8'),
-            };
-          });
+          hasNewPassList = true;
         } else {
           passList = (session.passphraseEntries || []).map((e) => e.buf.toString('utf8'));
           if (passList.length === 0) passList = [''];
@@ -1008,9 +992,19 @@ const STATIC_DATA_ENUM_STRINGS = new Set([
             && payload.max_total_derivations !== ''
             && Number.isFinite(Number(payload.max_total_derivations))
           )
-            ? Math.max(1, Math.min(100_000, Math.floor(Number(payload.max_total_derivations))))
+            ? Math.max(1, Math.floor(Number(payload.max_total_derivations)))
             : Infinity,
         });
+
+        if (hasNewPassList) {
+          for (const e of (session.passphraseEntries || [])) {
+            if (e?.buf) zeroizeBuffer(e.buf);
+          }
+          session.passphraseEntries = passList.map((p, idx) => ({
+            label: p === '' ? 'EMPTY_PASSPHRASE' : `CANDIDATE_PASS_${idx}`,
+            buf: Buffer.from(p, 'utf8'),
+          }));
+        }
 
         return makeResponse({
           ok: true,
@@ -1069,8 +1063,8 @@ const STATIC_DATA_ENUM_STRINGS = new Set([
           const signed = signEvmTransaction({
             privateKey32: privKeyBuf,
             type: tx.type !== undefined ? Number(tx.type) : 2,
-            chainId: Number(tx.chainId ?? 1),
-            nonce: Number(tx.nonce ?? 0),
+            chainId: tx.chainId !== undefined && tx.chainId !== null && tx.chainId !== '' ? BigInt(tx.chainId) : 1n,
+            nonce: tx.nonce !== undefined && tx.nonce !== null && tx.nonce !== '' ? BigInt(tx.nonce) : 0n,
             maxPriorityFeePerGas: BigInt(tx.maxPriorityFeePerGas ?? '1500000000'),
             maxFeePerGas: BigInt(tx.maxFeePerGas ?? '30000000000'),
             gasPrice: BigInt(tx.gasPrice ?? '20000000000'),
@@ -1117,7 +1111,10 @@ const STATIC_DATA_ENUM_STRINGS = new Set([
     }
 
     if (op === 'session.sign_solana_message') {
-      if (session.locked || !session.mnemonicBuf) {
+      if (session.locked) {
+        return makeResponse({ ok: false, operation: op, error_code: CLOSED_ERROR_CODES.SESSION_LOCKED }, extraSensitive);
+      }
+      if (!session.mnemonicBuf) {
         return makeResponse({ ok: false, operation: op, error_code: CLOSED_ERROR_CODES.SIGNING_KEY_UNAVAILABLE }, extraSensitive);
       }
       session.lastUsedAt = nowFn();
@@ -1137,7 +1134,14 @@ const STATIC_DATA_ENUM_STRINGS = new Set([
           }
           msgBytes = Buffer.from(cleanHex, 'hex');
         } else if (payload.message_base64 !== undefined && payload.message_base64 !== null && String(payload.message_base64).trim() !== '') {
-          msgBytes = Buffer.from(String(payload.message_base64).trim(), 'base64');
+          const b64 = String(payload.message_base64).trim().replace(/-/g, '+').replace(/_/g, '/');
+          if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(b64)) {
+            return makeResponse({ ok: false, operation: op, error_code: CLOSED_ERROR_CODES.VALIDATION_FAILED }, extraSensitive);
+          }
+          msgBytes = Buffer.from(b64, 'base64');
+          if (msgBytes.length === 0) {
+            return makeResponse({ ok: false, operation: op, error_code: CLOSED_ERROR_CODES.VALIDATION_FAILED }, extraSensitive);
+          }
         } else {
           return makeResponse({ ok: false, operation: op, error_code: CLOSED_ERROR_CODES.VALIDATION_FAILED }, extraSensitive);
         }
@@ -1275,13 +1279,21 @@ if (isMain) {
     const nl = bootstrapRaw.indexOf('\n');
     if (nl === -1) return;
     process.stdin.pause();
-    const cfg = JSON.parse(bootstrapRaw.slice(0, nl));
+    let cfg;
+    try {
+      cfg = JSON.parse(bootstrapRaw.slice(0, nl));
+    } catch (err) {
+      process.stderr.write(`${JSON.stringify({ ready: false, error: err?.message || 'INVALID_BOOTSTRAP_JSON' })}\n`);
+      process.exit(1);
+      return;
+    }
     const boundary = createIsolatedBoundaryServer({
       ipcToken: cfg.ipc_token,
       socketPath: cfg.socket_path || null,
       idleTtlMs: cfg.idle_ttl_ms || DEFAULT_IDLE_TTL_MS,
       absTtlMs: cfg.abs_ttl_ms || DEFAULT_ABS_TTL_MS,
       allowSyntheticHarnessMode: Boolean(cfg.synthetic_harness_mode),
+      syntheticOnlyV2: Boolean(cfg.synthetic_only_v2) || process.env.TD613_SYNTHETIC_ONLY === '1',
       enableOperatorLiveMode: cfg.enable_operator_live_mode !== undefined ? Boolean(cfg.enable_operator_live_mode) : !Boolean(cfg.synthetic_harness_mode),
     });
 

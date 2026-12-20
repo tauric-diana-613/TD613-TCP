@@ -196,8 +196,9 @@ export function createObservatoryField(canvas, getState) {
       const h = canvas.height;
       ctx2d.fillStyle = reg.cssBg;
       ctx2d.fillRect(0, 0, w, h);
+      const rgb = (triplet, a) => `rgba(${Math.round(triplet[0] * 255)}, ${Math.round(triplet[1] * 255)}, ${Math.round(triplet[2] * 255)}, ${a})`;
       const isLight = state.registerTheme === 'parchment-ink';
-      ctx2d.strokeStyle = isLight ? 'rgba(139, 64, 46, 0.10)' : 'rgba(218, 172, 88, 0.09)';
+      ctx2d.strokeStyle = rgb(reg.accent, isLight ? 0.10 : 0.09);
       ctx2d.lineWidth = 1;
       const step = 48;
       for (let x = 0; x < w; x += step) {
@@ -207,7 +208,7 @@ export function createObservatoryField(canvas, getState) {
         ctx2d.lineTo(x - off, h);
         ctx2d.stroke();
       }
-      ctx2d.strokeStyle = isLight ? 'rgba(30, 100, 111, 0.09)' : 'rgba(90, 200, 183, 0.08)';
+      ctx2d.strokeStyle = rgb(reg.signal, isLight ? 0.09 : 0.08);
       for (let y = 0; y < h; y += step) {
         ctx2d.beginPath();
         ctx2d.moveTo(0, y);

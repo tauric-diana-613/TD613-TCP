@@ -18,41 +18,41 @@
     },
     {
       "file": "daemon.mjs",
-      "bytes": 54158,
-      "sha256": "66cd358ad9ee357845c325ce6a071444d1b2a346aaa8db609a6c6c23404df3ac"
+      "bytes": 54846,
+      "sha256": "8c2520c8d5478a1b42cec0b96e1e4e328f444f08c8fac0c1dabf9cf07dccb87a"
     },
     {
       "file": "launcher.mjs",
-      "bytes": 7969,
-      "sha256": "8eaf2bcec76e5a296ed844e6533a163c5f4a9fc7ce6dbbd581fea6ac398f55d3"
+      "bytes": 8727,
+      "sha256": "c51a3e635ce244dd92972fec99b6cc8054781ddb4b98d2530b96905f6ae2c9f6"
     },
     {
       "file": "live-chain-analyzer.mjs",
-      "bytes": 57628,
-      "sha256": "a9e9d2ee7d048e1c0626dc8aed307ea71559f4d38263c04f8d25d436aaaa9cb0"
+      "bytes": 60810,
+      "sha256": "893cfabe67ea44c5c193096f76be317f518c6ba9487d29ca1557d5ece32730e6"
     },
     {
       "file": "live-operator-crypto.mjs",
-      "bytes": 53978,
-      "sha256": "7193606eacd2d204da22abbca7a507e68ffab8072dce645b3ee5f76ea8f1c2f0"
+      "bytes": 55403,
+      "sha256": "59dd584feb59cab56b6f00bab2805a9090b97c1f245194839362be67f94c9195"
     },
     {
       "file": "local-host-template.py",
-      "bytes": 23232,
-      "sha256": "b4f4b7772e575304b6f750f3b4f84320ec652c3c658f6f014de2928394028dcb"
+      "bytes": 27982,
+      "sha256": "c7d0ac63c61ecc50a174125b32c72a45fcae1d5c41e580cce017272ca57e6f8a"
     },
     {
       "file": "manifest.mjs",
-      "bytes": 8189,
-      "sha256": "c53dd0b38d1ba21733d7d1cad2fac1d3b029fc7a4cae7e2c8869f3e5a7aed6c8"
+      "bytes": 8540,
+      "sha256": "08fec8e2c2372878493578a3d5dc345c7998acc2aaad83662a5e3b603a67500b"
     },
     {
       "file": "operator-localhost-bridge.mjs",
-      "bytes": 70175,
-      "sha256": "43f41ef09b6d6371dad0937fe20e6d235a26dfb0ca700ac9637df344ba3e144a"
+      "bytes": 78408,
+      "sha256": "787c36280f21fa670abd61d1a1efaf3552fc28ac8ff7ed77b8576d8f6a11b2dd"
     }
   ],
-  "manifest_sha256": "9b8d8dfa264267fd5f4d015016635907365231412aedd94ef5cd995e87b6e8ac",
+  "manifest_sha256": "00cad7dcd3b6652c86178be4b62b4d3abe58695b9bd8f4c88932085fdbe01e2e",
   "attestation": {
     "algorithm": "SHA256_COMMIT_BOUND_MANIFEST",
     "detached_ed25519_signature_b64": null,

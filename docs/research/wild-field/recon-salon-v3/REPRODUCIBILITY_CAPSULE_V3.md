@@ -1,8 +1,9 @@
 # Recon Salon V3 — Self-Contained Reproducibility & Scientific Qualification Capsule
 
 - **Commission:** `TD613.WILD.FIELD.RECON.SALON.V3.NEON.ENGINEERING/V1`
-- **Apparatus Version:** `3.0.0-wild-field` (`recon-salon-v3/v3.0.0` presentation + `ReconIR` V1 substrate)
-- **Branch / Base:** `wild-field/recon-salon-v3` stacked on PR `#1846` (`7c20e045c9506700abb7ff88cf5953855ef650dc`) targeting `main`
+- **Apparatus Version:** `3.0.0-wild-field` (`recon-salon-observatory/v3.4` THOMA V3.4 presentation + `ReconIR` V1 substrate)
+- **Runtime Baseline:** Node 20.3+ and Python 3.10+ (on PATH as `python3` or `py -3`)
+- **Branch / Base:** `wild-field/house-of-many-addresses-v34-unified` (stacked on PR `#1861` / `#1846` lineage targeting `main`)
 - **Frozen V2.1 Kernel Baseline:** `9d88e3c4d98d3f3df3d718bf9c3325c5ebc4e0b0` (all 20 files preserved byte-identical)
 - **Authorized Scope:** Synthetic, locally controlled research and bounded artifact reconstruction only. No inference about private persons or external production systems.
 

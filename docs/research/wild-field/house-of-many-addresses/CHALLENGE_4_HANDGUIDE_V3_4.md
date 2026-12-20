@@ -3,7 +3,7 @@
 **Supersedes:** December Challenge No. 4 Handguide (V3.3 divergence) & V3.0 standalone calculator notes  
 **Unified Branch:** `wild-field/house-of-many-addresses-v34-unified`  
 **Standalone Offline Deliverable:** `~/Downloads/Recon_Salon_Standalone_V34_Reconciled.html`  
-**Deliverable SHA-256:** `2d8c55e2adb475536e6c2eba0dd9ffc2f2c480642a236a5827a4af128050268e`  
+**Deliverable SHA-256:** `4680ef47a3a6638ab4694f3bf861e4474a29cd1bb2a1aabe25d51d1510480a52` (`6,819,621 bytes`)  
 **Frozen Source Basis:** `9d88e3c4d98d3f3df3d718bf9c3325c5ebc4e0b0` (zero mutations across all 20 frozen files)
 
 ---
@@ -42,10 +42,10 @@ Every button, derivation path, forensic analyzer, and signing boundary in V3.4 o
 ## 2. Step-by-Step Challenge No. 4 Workflow (Room 5 Console ↔ Rooms 1–4)
 
 ### Tab 1 · Vault & Secret Entry (Bidirectional Guided ↔ Advanced)
-- **Guided Seed Entry:** Paste your 12/24-word BIP-39 mnemonic, optional candidate BIP-39 passphrases (one per line; empty passphrase is always retained), optional case label, and entrant clues note, then click **Load Into Isolated RAM**. Input fields are wiped immediately upon submission.
+- **Enter 12/24-Word Mnemonic (`Load Into Isolated RAM` or 1-click `Load phrase & discover clues`):** Paste your 12/24-word BIP-39 mnemonic, optional candidate BIP-39 passphrases (one per line; empty passphrase is always retained), optional case label, and entrant clues note. Input fields are wiped immediately upon submission. Clicking **Load phrase & discover clues** loads the key material cleanly into volatile RAM and immediately launches Tab 3 multi-chain discovery on the derived matrix without manual copy/paste.
 - **Other Key Formats & Encrypted `.td613vault` (toggleable in place with `← Back to Guided Entry`):**
   - Import standalone Bitcoin WIF keys (`5...`, `K...`, `L...`, `c...`) or 64-hex raw secp256k1 private keys.
-  - Export password-protected AES-256-GCM + `scrypt` `.td613vault` archives with granular selection checkboxes (`Include mnemonic`, `Include WIF`, `Include raw key`, `Include passphrases`, `Include findings & hint snapshot`). Snapshot-only `.td613vault` files restore findings without loading secrets (`session_restored: false`).
+  - Export password-protected AES-256-GCM + `scrypt` `.td613vault` archives with granular selection checkboxes (`Include mnemonic`, `Include WIF`, `Include raw key`, `Include passphrases`, `Include findings & hint snapshot`). Snapshot-only `.td613vault` files restore findings without loading secrets (`session_restored: false`). Note: derived public discovery profiles are finite named computations; absent hits reflect the selected derivation paths, index bounds, and RPC endpoints rather than proving zero unexamined paths exist.
 
 ### Tab 2 · Address Matrix (All 13 Profiles + Uncapped Scroll + Default Indices `37, 613`)
 Derive all standard, legacy, change-branch, and frontier Challenge-4 wallet paths at once, with `Select All (13)`, custom BIP-32/SLIP-0010 path overrides (strictly distinguishing EVM vs. SLIP-0010 `/501'` Solana paths), smooth infinite-scroll row expansion (`200` initial rows auto-loading `+200` per scroll + one-click `Load all rows now`), **Use in Signer** / **Pipe All Addresses → Scanner**, and `Derive next 100 indices (+100)` (merging incrementally; discovery defaults to uncapped derivation budgets):
@@ -71,9 +71,31 @@ Switch cleanly back and forth between **Findings Summary** and **Networks, Contr
 2. **EVM Cascade & Transfer Signals:** Detects `Approve → TransferFrom` cascades, zero-address mint/burn transfers, and multi-hop transfers among derived addresses.
 3. **Bitcoin nLockTime, RBF & Script Signals:** Surfaces non-zero `nLockTime` values (distinguishing block-height `< 500,000,000` vs. Unix timestamp), active BIP-125 RBF sequences (`< 0xfffffffe`), and non-standard input scripts.
 4. **Structured Oracle & Entrant Hint Log (Cross-Room Interoperable):**
-   - Record categorized hints (`PATH`, `PASSPHRASE`, `TIMING`, `CONTRACT`, `FEATURE` for Room 4, `OTHER`).
+   - Record categorized hints (`PATH`, `PASSPHRASE`, `TIMING`, `CONTRACT`, `FEATURE` for Room 4, `OTHER`) with explicit `speaker` attribution and UTC `received_at` timestamps.
    - **Pipe Hints → Room 4 Clues:** Appends structured hints straight into Room 4 **One-Button Reconstruction (`local-clue-workbench.js`)** without exposing secrets.
    - **Pipe Hints → Room 5 Oracle:** Feeds structured summaries straight into Room 5 **Reciprocal Exam & Counterparty Oracle**.
+
+#### Preserved Challenge No. 4 Entrant Hints (`source-assertion` standing until chain-verified)
+
+These caller-supplied quotations retain exact original wording (including `"Metamax"` spelling) and remain separated as hypotheses / leads rather than established chain facts:
+
+> “Use a few different decode variants and you will see… The addresses on there were super strategically placed. Start there and let me know what you see.”
+
+> “The Phantom addresses derived from there will be different than the Coinbase ones from the others…try all different standard derivations”
+
+> “On that recovery phrase there are different private keys per derivation. Metamax or Zerion should be able to find some of the suitable derivations. I think exodus and phantom can be used for others. They may use the slip derivatives.”
+
+*(The entrant first referred to the 12 words as a “wif” before clarifying their recovery-phrase role, noting token-contract identity would be supplied later while keeping the phrase out of shared prompts, and describing the goal as “being able to modify a contract approval with just this wif” — implemented here via ERC-20 `approve` allowance simulation/signing rather than mutating deployed bytecode.)*
+
+> “Typically, an ABI will run when a minute transaction is made and that gives the contract execution language that you may need. Sometimes the transactions stick open for a timer in the ABI. Bitcoin puzzles do that…and it is something that can be reconstructed.”
+
+> “On btc lock time though, typically you don’t see the funds until the transaction hits. ETH the funds can be seen dependent from other transactions”
+
+> “You may notice both. On one side, this is a cascade setup because the funds flow. A specific amount of a transaction can trigger a second transaction from a different account. I am using ENS names for short right now.”
+
+> “You may find something crazy like funds out in the open, or a whirlpool slush funds around past the cutoff point then mint new coins using the same transaction numbers. Don't want to give too much away, but I know you have done financial forensics. You know the game there: crooks like that typically do that when they borrow on leverage. They did that when Aave was hot. Max lended out all over the place using whirlpool funds”
+
+Treat cascade triggers, ENS shortnames, mixer/whirlpool flows, Aave leverage/minting references, and named actors as competing leads requiring independent chain verification.
 5. **Campaign H (`R0–R33`) & Campaign I Frontier Kernel (`R34–R40`, Formulae 1–6 & 2026 Mini-Corpus):**
    - Click **Run Controlled Cryptanalytic Witness (R0–R40)** to execute all canonical WebCrypto SHA-256 + ECDSA P-256 controls (`CONTROLLED_EXPERIMENTAL_OBSERVATION` standing preserved) and inspect both the full serialized witness JSON (`[data-testid="cryptanalytic-research-out"]`) and the 6-paper **2026 Cryptographic Frontier Mini-Corpus (`CFK-01..CFK-06`)**.
    - Expand **Interactive Formulae 1–6 & R39 / CFK-03–06 Research Laboratory** to test honest negative-exhaustion preimage universes (`F1`), digest correspondence vs. independent identity (`F2`), configurable prior/posterior entropy & mutual information (`F3/F4`), live ECDSA P-256 verification vs. `INDEPENDENTLY_RECOVERED` / `CLAIMED_ONLY` / `UNKNOWN` (`F5`), forbidden reachability under `ENCOUNTERED_SYSTEM` vs. `TD613_DEFENDED_SYSTEM` (`F6`), configurable known/optimal two-step attack-cost erosion (`R39`), continual leakage bounds (`CFK-03`: `C`, `T`, `λ`, `n`), joint composition non-implication (`CFK-04`), conditional min-entropy (`CFK-05`), and constructive view simulation (`CFK-06`). In addition, Ed25519 signature verification stays strictly canonical RFC 8032 by default with explicit THOMA qualified research override (`verifyEd25519WithQualifiedOverride`) available when formal witness evidence proves recovery/defeat/override.
@@ -83,7 +105,17 @@ Switch cleanly back and forth between **Findings Summary** and **Networks, Contr
 
 ### Tab 4 · Active Signer Cart, Approval & Signer + Room 4 Ephemeral Chain Rehearsal
 - **Active Signer Cart (One-Passphrase Turn Container):** Clicking **Use in Signer** in Tab 2 arms the shared cart with the selected `EVM` or `SOL` address, derivation path, `expected_from` / `expected_signer`, and candidate passphrase label (`activePassphraseLabel`), and exposes a 1-click **Turn Passphrase Container** selector synchronized across Guided Approval, EVM Signer, and Solana Ed25519 Signer.
-- **Guided ERC-20 Approval (`Execute configured approval`):** Simulates via `eth_call` + `eth_estimateGas`, checks chain ID & target contract bytecode, signs with your chosen derivation path, and **strictly stays in `SIGNED_DRY_RUN` unless the explicit broadcast confirmation box is checked**. Once broadcast, `Refresh transaction receipt` polls and validates block-bound post-state allowance.
+- **Guided ERC-20 Approval (`Execute configured approval`):** Simulates via `eth_call` + `eth_estimateGas`, checks chain ID & target contract bytecode, signs with your chosen derivation path, and **strictly stays in `SIGNED_DRY_RUN` unless the explicit broadcast confirmation box is checked**. Once broadcast, `Refresh transaction receipt` queries the existing hash and validates block-bound post-state allowance. Inspect the exact returned milestone across all **9 approval lifecycle stages** rather than treating any output as automatic settlement:
+  1. `PREPARED` (configured parameters only, unsigned)
+  2. `SIMULATED` (`eth_call` + gas estimate dry-run)
+  3. `SIGNED` (local RFC-6979 signed raw transaction candidate)
+  4. `SUBMITTED` (`eth_sendRawTransaction` provider accepted hash)
+  5. `SUBMISSION_OUTCOME_UNKNOWN` (transport error or mismatched hash — query hash before any retry)
+  6. `PENDING` (submitted transaction awaiting mining/confirmation)
+  7. `REVERTED` (mined transaction reverted; proposed allowance not enacted)
+  8. `RECEIPT_VALIDATED` (mined receipt bound to expected chain/hash/owner/contract/status)
+  9. `STATE_OBSERVED` (post-receipt block-bound ERC-20 `allowance` read verified)
+  Finality and cross-chain causal attribution remain unestablished without independent corroboration.
 - **Tab 3 Advanced Tools:** Includes **Disassemble Offline Bytecode** (Order A bytecode inspector without making any RPC call) alongside live Contract & ENS inspection (also triggered directly from Tab 3 Approval cards via **Inspect Contract (Order A)**).
 - **Tab 4 Guided & Advanced Signer:** Select **Key Source** (`MNEMONIC`, `WIF Direct`, or `Raw 64-Hex Key`), encode ERC-20 calldata, simulate EVM via `eth_call` or Solana serialized transactions via `simulateTransaction`, sign EVM dry-run / EIP-191 / Solana Ed25519 bytes, or broadcast EVM tx with explicit confirmation.
 - **Rehearse on Room 4 Ephemeral Local Chain:** One click pre-fills your allowance amount into **Room 4 (Lab Bench) → Executable Local Approval Chain** for risk-free rehearsal before mainnet signing.
@@ -95,4 +127,22 @@ Switch cleanly back and forth between **Findings Summary** and **Networks, Contr
 - Click **Exit & Reset** (top right) → **Verified Exit** at any time to:
   1. Advance custody generation, dropping any late async exports/probes;
   2. Call `terminateLocalBoundaries('VERIFIED_EXIT')`, awaiting daemon/tab/Python key buffer zeroization + cross-tab `BroadcastChannel` logout;
-  3. Clear scoped Observatory DOM & input buffers while keeping unrelated TD613 apps isolated.
+  3. Clear scoped Observatory DOM & input buffers while keeping unrelated TD613 apps isolated (OS swap/clipboard/browser-extension copies remain beyond app-level erasure guarantees).
+
+---
+
+## 4. Qualification Boundaries & What Remains NOT EVALUATED
+
+Consult historical `TD613_HMA_V33_Qualification_Dossier.md` for the prior V3.3 R0–R33 register and failed controls alongside current V3.4 machine-verified test suites. Development suites qualify synthetic vectors, browser DOM custody, standalone/Python/Node bridge parity, and fixture-controlled RPC paths; the following external-world items remain explicitly **NOT EVALUATED**:
+
+| Subject | Standing | Required Witness |
+| --- | --- | --- |
+| Actual entrant 12-word phrase | **NOT EVALUATED** (never committed or entered in tests) | Human operator local execution |
+| Target external identity | **NOT EVALUATED** (`R0_UNEARNED`) | Independent off-app corroboration |
+| Live external mainnet RPC sweep on entrant phrase | **NOT EVALUATED** in mock/synthetic suites | Live operator run with reachable RPC |
+| Real on-chain ERC-20 `approve` allowance mutation | **NOT EVALUATED** in CI fixtures | Explicit operator mainnet confirmation & receipt |
+| Independent finality & cross-chain causation proof | **NOT EVALUATED** (single-block state read only) | Independent multi-source verification |
+
+Human closure belongs to **Tawanna**. Local tests, dry-run signatures, or fixture-controlled simulations cannot be reported as completion of the entrant's external challenge.
+
+𝌋 · TD613-Binding:#9B07D8B/SAC[X6ZNK5NO51] · ⟐SAC[X6ZNK5NO51]

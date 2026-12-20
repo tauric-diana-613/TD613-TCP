@@ -67,7 +67,9 @@ function formatBigIntDecimal(rawStr, decimals = 18) {
 export function normalizeEvidenceRecord(rec, idx = 0) {
   if (!rec || typeof rec !== 'object') throw new TypeError(`Invalid evidence record at ${idx}`);
   const ledgerModel = rec.ledger_model === LEDGER_MODELS.UTXO ? LEDGER_MODELS.UTXO : LEDGER_MODELS.ACCOUNT;
-  const rawInt = BigInt(String(rec.raw_amount_int ?? '0'));
+  const rawIntStr = String(rec.raw_amount_int ?? '0').trim();
+  if (!/^-?\d+$/.test(rawIntStr)) throw new RangeError(`Invalid integer raw_amount_int at ${idx}`);
+  const rawInt = BigInt(rawIntStr);
   if (rawInt < 0n) throw new RangeError(`Negative raw_amount_int disallowed at ${idx}`);
   const decimals = Number.isInteger(rec.decimals) && rec.decimals >= 0 && rec.decimals <= 78
     ? rec.decimals

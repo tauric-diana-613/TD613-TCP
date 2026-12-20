@@ -64,6 +64,8 @@ export const OUTWARD_RECEIPT_ENUMS = Object.freeze({
     'UNDECLARED_OPERATOR_GEOMETRY',
     'VALID_DECLARED',
     'NO_DECLARED_LOCAL_IDENTIFIABILITY_DEFICIT',
+    'NOISE_GEOMETRY_INCOMPLETE',
+    'INVALID_OPERATOR_MATRIX',
     'RANK_DEFICIENT',
     'RANK_DEFICIENCY',
     'ILL_CONDITIONED',
@@ -101,6 +103,10 @@ export const OUTWARD_RECEIPT_ENUMS = Object.freeze({
     'SURVIVING_CLASSES_IDENTIFIED',
     'NO_CONSISTENT_CLASS',
     'ABSTAINED_INSUFFICIENT_OBSERVATIONS',
+    'HELD_INSUFFICIENT_OBSERVATIONS',
+    'HELD_EXCEEDS_MAX_ROWS',
+    'HELD_TYPED_MISSINGNESS',
+    'HELD_CHRONOLOGY_REVERSED',
     'ABSTAINED_CHRONOLOGY_HOLD',
     'CHRONOLOGY_REVERSED_HOLD',
     'INSUFFICIENT_IMPORTED_OBSERVATIONS',
@@ -123,7 +129,9 @@ export const OUTWARD_RECEIPT_ENUMS = Object.freeze({
     'RAW_PRIVATE_SPAN', 'RAW_PRIVATE_SPAN_KEY',
     'PROHIBITED_DYNAMIC_KEY',
     'OPERATOR_SECRET_MATERIAL',
+    'OPERATOR_SECRET_MATERIAL_NON_SERIALIZABLE',
     'SECRET_DEPENDENT_COUNT_BLOCKED',
+    'SECRET_DERIVATION_RESIDUE',
     'SECRET_DERIVATION_RESIDUE_KEY',
     'PROHIBITED_WWW_RELABELING',
     'UNKNOWN_RECEIVER_PROVENANCE',
@@ -240,7 +248,7 @@ const ALLOWLISTED_SCHEMA_KEYS = new Set([
   'target_profile_ref', 'specimen_count', 'uncertainty_status', 'cadence_target',
   'mean_vector_24d', 'std_vector_24d', 'loomOutputGuidance',
   'lane1AttachedSummary', 'observedEchoCredit', 'topJRel', 'chiPhase14', 'causalEdges', 'formulaSkeletons',
-  'taskSummary', 'targetChannel', 'caseLabel', 'caseId', 'specimenMetadata', 'payloadText', 'returnText',
+  'taskSummary', 'targetChannel', 'caseLabel', 'caseId', 'specimenMetadata', 'payloadText', 'endpointUrl', 'returnText',
   'docs', 'privateDocs', 'protectedMarkers', 'notes', 'change', 'url', 'closure', 'opEnd',
   'variance', 'influence', 'window', 'op', 'faithful', 'pds', 'ire', 'pi',
   'label', 'specimenCount', 'profileStrength', 'dimension', 'meanVector', 'stdVector',
@@ -512,56 +520,6 @@ export function enforceOutwardReceiptBoundary(
         loomOutputGuidance: null,
         lane1AttachedSummary: null,
         held_derived_representations: [],
-      };
-    }
-    if (receiptKind === 'pre-egress-firewall') {
-      return {
-        ...baseBlocked,
-        schema: 'td613.recon-salon.pre-egress-firewall/v1',
-        allowed: false,
-        dispatchAuthorized: false,
-        offlineLocalInspectionPassed: false,
-        endpointUrl: null,
-        blockers: baseBlocked.refusal_reasons,
-        advisoryInspection: {
-          schema: 'td613.recon-salon.advisory-payload-inspection/v1',
-          passed: false,
-          blockers: baseBlocked.refusal_reasons,
-          violationCategories: baseBlocked.compositional_audit?.violationCategories || [],
-          authorityClass: 'ADVISORY_INSPECTION_ONLY_NEVER_CONFERS_EGRESS',
-        },
-        enforcedEgressRestriction: {
-          schema: 'td613.recon-salon.enforced-egress-restriction/v1',
-          destinationAllowed: Boolean(next.enforcedEgressRestriction?.destinationAllowed),
-          destinationEligible: Boolean(next.enforcedEgressRestriction?.destinationEligible),
-          eligibleDestinationNeverGrantsDispatch: true,
-          networkDispatchPermitted: false,
-          prohibitedDirectBrowserCorsHeadersBlocked: true,
-        },
-        operatorAuthorization: {
-          schema: 'td613.recon-salon.operator-authorization-boundary/v1',
-          gateHookMode: OPERATOR_SESSION_GATE_HOOK.mode,
-          gateActive: OPERATOR_SESSION_GATE_HOOK.gateActive,
-          dispatchReady: false,
-        },
-        executableDispatchAuthority: {
-          granted: false,
-          standing: 'BLOCKED_RECEIPT_ADMISSIBILITY_HOLD',
-          operatorGateActive: OPERATOR_SESSION_GATE_HOOK.gateActive,
-          destinationEligible: false,
-        },
-        compositional_audit: baseBlocked.compositional_audit,
-      };
-    }
-    if (receiptKind === 'symbiotic-return-audit') {
-      return {
-        schema: HUSH_UNIFIED_AUDIT_SCHEMA ? 'td613.recon-salon.symbiotic-return-audit/v1' : next.schema,
-        hasRawLeak: true,
-        leakedSpans: [],
-        returnScan: baseBlocked.compositional_audit,
-        shiLeakDetected: Boolean(next.shiLeakDetected),
-        def08Standing: 'HYPOTHESIS_CANDIDATE_ONLY_NOT_GROUND_TRUTH',
-        refusal_reasons: baseBlocked.refusal_reasons,
       };
     }
     return {
@@ -1389,12 +1347,12 @@ export async function inspectPreEgressFirewall({
   const text = String(payloadText || '');
   const cleanUrl = String(endpointUrl || '').trim();
   const forensics = inspectSpecimenForensics(text, 'Pre-Egress Payload');
-  const shiDetected = containsShi(text);
-  const windowsUserPath = WINDOWS_USER_PATH_RE.test(text);
+  const shiDetected = containsShi(text) || containsShi(cleanUrl);
+  const windowsUserPath = WINDOWS_USER_PATH_RE.test(text) || WINDOWS_USER_PATH_RE.test(cleanUrl);
 
   const signals = collectSensitiveSignals({ docs: [], privateDocs, protectedMarkers });
   const payloadScan = scanCompleteSerializedOutput(
-    { payloadText: text },
+    { payloadText: text, endpointUrl: cleanUrl },
     { markers: signals.markers, privateSpans: signals.privateSpans, allowRawText: false },
   );
 
@@ -2341,6 +2299,29 @@ export async function exportHousePublicEvidencePacket({
     }
   }
 
+  const serializedDocs = [];
+  for (let i = 0; i < (publicDocs || []).length; i += 1) {
+    const d = publicDocs[i] || {};
+    const declaredScope = String(d.scope || 'FRONTIER_2026');
+    const provScope = String(d.provenance_scope || declaredScope);
+    if (!isVault && declaredScope.toUpperCase() === 'PRIVATE') {
+      heldCount += 1;
+      continue;
+    }
+    serializedDocs.push({
+      id: String(d.id || `pub_${i + 1}`),
+      title: String(d.title || `Public Evidence ${i + 1}`),
+      scope: declaredScope,
+      provenance_scope: provScope,
+      metadata_redacted: false,
+      genre: String(d.genre || 'evidence_snapshot'),
+      control: Boolean(d.control),
+      when: Array.isArray(d.when) ? d.when : null,
+      charCount: String(d.text || '').length,
+      sha256_nfc_lf: String(d.sha256_nfc_lf || 'SYNTHETIC_UNHASHED'),
+    });
+  }
+
   return {
     schema: 'td613.recon-salon.observatory-case/v1',
     blocked: false,
@@ -2354,18 +2335,7 @@ export async function exportHousePublicEvidencePacket({
     empirical_replication_count: 0,
     release_authority: false,
     classification_replay_stability: 'WITNESSED_SYNTHETIC_ONLY',
-    specimens: (publicDocs || []).map((d, i) => ({
-      id: String(d.id || `pub_${i + 1}`),
-      title: String(d.title || `Public Evidence ${i + 1}`),
-      scope: 'WWW',
-      provenance_scope: 'WWW',
-      metadata_redacted: false,
-      genre: String(d.genre || 'evidence_snapshot'),
-      control: Boolean(d.control),
-      when: Array.isArray(d.when) ? d.when : null,
-      charCount: String(d.text || '').length,
-      sha256_nfc_lf: String(d.sha256_nfc_lf || 'SYNTHETIC_UNHASHED'),
-    })),
+    specimens: serializedDocs,
     admittedRelationships,
     evidenceSummary,
     compositionSummary,

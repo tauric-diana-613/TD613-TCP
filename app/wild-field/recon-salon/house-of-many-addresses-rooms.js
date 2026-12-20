@@ -572,12 +572,17 @@ export function renderHmaRoomAnnex(container, state, { custodyLifecycle, onUpdat
     };
     wrapper.querySelector('#btn-hma-seal-world').onclick = async () => {
       const gen = custodyLifecycle.getGeneration();
-      const handle = await sealSyntheticFoundryWorld({ familyId: hma.selectedFamilyId, seed: 6132026 + hma.foundryTrials.length });
-      if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
-      hma.foundryHandle = handle;
-      hma.foundryObs = [...handle.initial_observations];
-      hma.foundryClassifierResult = runBlindFoundryClassifier(handle, hma.foundryObs);
-      hma.foundryRevealResult = null;
+      try {
+        const handle = await sealSyntheticFoundryWorld({ familyId: hma.selectedFamilyId, seed: 6132026 + hma.foundryTrials.length });
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        hma.foundryHandle = handle;
+        hma.foundryObs = [...handle.initial_observations];
+        hma.foundryClassifierResult = runBlindFoundryClassifier(handle, hma.foundryObs);
+        hma.foundryRevealResult = null;
+      } catch (err) {
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        hma.foundryRevealResult = { valid: false, error: err?.message || 'FOUNDRY_SEAL_FAILED' };
+      }
       onUpdate();
     };
     wrapper.querySelectorAll('.hma-probe-btn').forEach((btn) => {
@@ -606,25 +611,30 @@ export function renderHmaRoomAnnex(container, state, { custodyLifecycle, onUpdat
       const prob = Number(wrapper.querySelector('#hma-op-prob').value) || 0.5;
       hma.foundryPredictionAnswer = ans;
       hma.foundryPredictionProb = prob;
-      const cls = hma.foundryClassifierResult || runBlindFoundryClassifier(hma.foundryHandle, hma.foundryObs);
-      const reveal = await revealAndScoreFoundryWorld(hma.foundryHandle, {
-        operatorPrediction: { answer: ans, probability: prob },
-        classifierOutput: cls,
-      });
-      if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
-      hma.foundryRevealResult = reveal;
-      hma.foundryTrials = [...hma.foundryTrials, {
-        trial_id: hma.foundryHandle.challenge_instance_id,
-        phase: hma.foundryTrials.length < 2 ? 'PRE' : 'POST',
-        underdetermined: Boolean(hma.foundryHandle.underdetermined_budget_declared),
-        ground_truth_answer: reveal.expected_answer,
-        operator_answer: reveal.operator_result.answer,
-        operator_prob: prob,
-        instrument_answer: reveal.instrument_result.answer,
-        instrument_prob: cls.predicted_probability,
-        questions_asked: hma.foundryObs.length,
-        elapsed_ms: 1500,
-      }];
+      try {
+        const cls = hma.foundryClassifierResult || runBlindFoundryClassifier(hma.foundryHandle, hma.foundryObs);
+        const reveal = await revealAndScoreFoundryWorld(hma.foundryHandle, {
+          operatorPrediction: { answer: ans, probability: prob },
+          classifierOutput: cls,
+        });
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        hma.foundryRevealResult = reveal;
+        hma.foundryTrials = [...hma.foundryTrials, {
+          trial_id: hma.foundryHandle.challenge_instance_id,
+          phase: hma.foundryTrials.length < 2 ? 'PRE' : 'POST',
+          underdetermined: Boolean(hma.foundryHandle.underdetermined_budget_declared),
+          ground_truth_answer: reveal.expected_answer,
+          operator_answer: reveal.operator_result.answer,
+          operator_prob: prob,
+          instrument_answer: reveal.instrument_result.answer,
+          instrument_prob: cls.predicted_probability,
+          questions_asked: hma.foundryObs.length,
+          elapsed_ms: 1500,
+        }];
+      } catch (err) {
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        hma.foundryRevealResult = { valid: false, error: err?.message || 'FOUNDRY_REVEAL_FAILED' };
+      }
       onUpdate();
     };
     wrapper.querySelector('#btn-hma-load-exercise').onclick = () => {
@@ -671,9 +681,14 @@ export function renderHmaRoomAnnex(container, state, { custodyLifecycle, onUpdat
   } else if (state.room === 'beacon') {
     wrapper.querySelector('#btn-hma-compile-traps').onclick = async () => {
       const gen = custodyLifecycle.getGeneration();
-      const g = await buildTenAdversarialFalsificationFixtures();
-      if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
-      hma.evidenceGraphResult = g;
+      try {
+        const g = await buildTenAdversarialFalsificationFixtures();
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        hma.evidenceGraphResult = g;
+      } catch (err) {
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        hma.evidenceGraphResult = { error: err?.message || 'EVIDENCE_GRAPH_FAILED' };
+      }
       onUpdate();
     };
     wrapper.querySelector('#btn-hma-run-intervention').onclick = () => {
@@ -738,7 +753,15 @@ export function renderHmaRoomAnnex(container, state, { custodyLifecycle, onUpdat
         }
       }
     };
-    wrapper.querySelector('#btn-hma-local-approve').onclick = () => executeLocal(wrapper.querySelector('#hma-local-approval-amount').value);
+    wrapper.querySelector('#btn-hma-local-approve').onclick = () => {
+      const rawAmt = String(wrapper.querySelector('#hma-local-approval-amount').value ?? '').trim();
+      if (!/^\d+$/.test(rawAmt)) {
+        hma.localApprovalError = 'INVALID_INTEGER_AMOUNT';
+        onUpdate();
+        return;
+      }
+      executeLocal(rawAmt);
+    };
     wrapper.querySelector('#btn-hma-local-revoke').onclick = () => executeLocal('0');
     wrapper.querySelector('#btn-hma-run-contracts').onclick = () => {
       const inv = wrapper.querySelector('#hma-mc-invariant').value;
@@ -761,13 +784,18 @@ export function renderHmaRoomAnnex(container, state, { custodyLifecycle, onUpdat
     };
     wrapper.querySelector('#btn-hma-run-experiments').onclick = async () => {
       const gen = custodyLifecycle.getGeneration();
-      const [cw, ex] = await Promise.all([
-        runExecutableCrosswalkVerification(),
-        runAllHouseComparativeExperiments(),
-      ]);
-      if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
-      hma.crosswalkResult = cw;
-      hma.experimentsResult = ex;
+      try {
+        const [cw, ex] = await Promise.all([
+          runExecutableCrosswalkVerification(),
+          runAllHouseComparativeExperiments(),
+        ]);
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        hma.crosswalkResult = cw;
+        hma.experimentsResult = ex;
+      } catch (err) {
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        hma.experimentsResult = { error: err?.message || 'EXPERIMENTS_FAILED' };
+      }
       onUpdate();
     };
   } else if (state.room === 'bridge') {
@@ -777,37 +805,42 @@ export function renderHmaRoomAnnex(container, state, { custodyLifecycle, onUpdat
       hma.oracleStatementAvailability = wrapper.querySelector('#hma-oracle-avail').value;
       hma.attemptVaultSecretSerialize = wrapper.querySelector('#hma-attempt-vault-secret').checked;
 
-      const oracleLedger = compileCounterpartyOracleLedger({
-        statements: [{
-          id: 'c_interactive',
-          timestamp_utc: new Date().toISOString(),
-          statement_text: hma.oracleStatementText,
-          availability: hma.oracleStatementAvailability,
-          ambiguity: 'HIGH',
-          attributed_confidence: hma.oracleStatementAvailability === 'UNAVAILABLE_MISSING' ? 0 : 0.65,
-        }],
-      });
-      const recPacket = buildReciprocalExaminationPacket({
-        caseId: 'hma-interactive-room5',
-        oracleLedger,
-      });
-      const canVault = state.executionBoundary === 'OPERATOR_AUTHENTICATED'
-        && state.sessionLifecycleState === SESSION_LIFECYCLE_STATES.AUTHENTICATED;
-      const effectiveReceiver = (state.exportReceiverClass === RECEIVER_CLASSES.OPERATOR_PRIVATE_VAULT && !canVault)
-        ? RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT
-        : state.exportReceiverClass;
+      try {
+        const oracleLedger = compileCounterpartyOracleLedger({
+          statements: [{
+            id: 'c_interactive',
+            timestamp_utc: new Date().toISOString(),
+            statement_text: hma.oracleStatementText,
+            availability: hma.oracleStatementAvailability,
+            ambiguity: 'HIGH',
+            attributed_confidence: hma.oracleStatementAvailability === 'UNAVAILABLE_MISSING' ? 0 : 0.65,
+          }],
+        });
+        const recPacket = buildReciprocalExaminationPacket({
+          caseId: 'hma-interactive-room5',
+          oracleLedger,
+        });
+        const canVault = state.executionBoundary === 'OPERATOR_AUTHENTICATED'
+          && state.sessionLifecycleState === SESSION_LIFECYCLE_STATES.AUTHENTICATED;
+        const effectiveReceiver = (state.exportReceiverClass === RECEIVER_CLASSES.OPERATOR_PRIVATE_VAULT && !canVault)
+          ? RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT
+          : state.exportReceiverClass;
 
-      const exported = await exportHousePublicEvidencePacket({
-        caseTitle: 'House of Many Addresses Synthetic Public Snapshot',
-        publicDocs: [{ id: 'synth-pub-1', title: 'Synthetic Public Snapshot', text: 'Synthetic public address log sample' }],
-        relationships: [{ relationshipId: 'rel_synth_1', dataClass: 'EXTENDED_PUBLIC_CLUSTER', sourceScope: 'WWW' }],
-        reciprocalSummary: { unavailable_oracle_count: oracleLedger.unavailable_missing_count },
-        receiverClass: effectiveReceiver,
-        includeSecretMaterialAttempt: hma.attemptVaultSecretSerialize,
-      });
-      if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
-      hma.reciprocalPacketResult = recPacket;
-      hma.hmaPublicExportResult = exported;
+        const exported = await exportHousePublicEvidencePacket({
+          caseTitle: 'House of Many Addresses Synthetic Public Snapshot',
+          publicDocs: [{ id: 'synth-pub-1', title: 'Synthetic Public Snapshot', text: 'Synthetic public address log sample' }],
+          relationships: [{ relationshipId: 'rel_synth_1', dataClass: 'EXTENDED_PUBLIC_CLUSTER', sourceScope: 'WWW' }],
+          reciprocalSummary: { unavailable_oracle_count: oracleLedger.unavailable_missing_count },
+          receiverClass: effectiveReceiver,
+          includeSecretMaterialAttempt: hma.attemptVaultSecretSerialize,
+        });
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        hma.reciprocalPacketResult = recPacket;
+        hma.hmaPublicExportResult = exported;
+      } catch (err) {
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        hma.hmaPublicExportResult = { blocked: true, export_allowed: false, error: err?.message || 'HMA_EXPORT_FAILED' };
+      }
       onUpdate();
     };
     wrapper.querySelector('#btn-hma-preview-exit').onclick = () => {

@@ -2,6 +2,7 @@
 ## Operator Local Cryptographic Calculator & Live Chain Workbench (V3 / V3.4 Reconciled Reference)
 
 **Unified Branch:** `wild-field/house-of-many-addresses-v34-unified` (supersedes `wild-field/house-of-many-addresses-v3-live-ops`; see [CHALLENGE_4_HANDGUIDE_V3_4.md](./CHALLENGE_4_HANDGUIDE_V3_4.md))  
+**Requirements:** Node 20.3+ and Python 3.10+ (when running the companion `LOCAL_PYTHON_HOST`)  
 **Execution Surfaces:** (1) Offline Standalone `file://` (`STANDALONE_FILE`), (2) Companion Python Loopback Host (`LOCAL_PYTHON_HOST`), or (3) Strict loopback (`127.0.0.1`) Operator-Secret-Gated Node Bridge + Separate-Process OS-Authenticated Daemon (`NODE_OS_DAEMON` / `daemon.mjs`), supporting `--allow-loopback-rpc` and `--allow-private-rpc` lab flags  
 **Zero external npm dependencies** · **Zero Web Storage secret persistence** · **Zero private-key export**
 

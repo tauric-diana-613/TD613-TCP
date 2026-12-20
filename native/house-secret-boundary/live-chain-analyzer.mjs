@@ -123,7 +123,7 @@ function decodeAbiString(hexStr) {
     if (clean.length >= 128) {
       const offset = Number(BigInt(`0x${clean.slice(0, 64)}`)) * 2;
       const len = Number(BigInt(`0x${clean.slice(offset, offset + 64)}`));
-      if (len > 0 && len <= 256) {
+      if (len > 0 && len <= 16384) {
         return Buffer.from(clean.slice(offset + 64, offset + 64 + len * 2), 'hex').toString('utf8').replace(/\0+$/g, '').trim();
       }
     }
@@ -153,9 +153,9 @@ export function analyzeEvmBytecodeStatic(bytecodeHex) {
   }
   const bytes = Buffer.from(clean, 'hex');
 
-  // Check EIP-1167 Minimal Proxy pattern: 363d3d373d3d3d363d73<20B>5af43d82803e903d91602b57fd5bf3
+  // Check EIP-1167 Minimal Proxy pattern anchored at offset 0: 363d3d373d3d3d363d73<20B>5af43d82803e903d91602b57fd5bf3
   let minimalProxyTarget = null;
-  const eip1167Match = clean.match(/363d3d373d3d3d363d73([0-9a-f]{40})5af43d82803e903d91602b57fd5bf3/);
+  const eip1167Match = clean.match(/^363d3d373d3d3d363d73([0-9a-f]{40})5af43d82803e903d91602b57fd5bf3/);
   if (eip1167Match) {
     minimalProxyTarget = toEip55Address(Buffer.from(eip1167Match[1], 'hex'));
   }
@@ -220,7 +220,8 @@ export function analyzeEvmBytecodeStatic(bytecodeHex) {
     unknown_selectors: Object.freeze(unknownSelectors.slice(0, 64)),
     unknown_selector_total: unknownSelectors.length,
     opcode_flags: Object.freeze(flags),
-    embedded_ascii_strings: Object.freeze([...asciiFragments].slice(0, 32)),
+    embedded_ascii_strings: Object.freeze([...asciiFragments]),
+    embedded_ascii_string_total: asciiFragments.size,
   });
 }
 
@@ -453,9 +454,11 @@ export async function harvestEvmAddressesLive({
 export async function harvestBitcoinAddressesLive({
   esploraUrl = DEFAULT_RPC_PRESETS.bitcoin.esploraUrl,
   addresses = [],
+  maxPages = Infinity,
   fetchImpl = globalThis.fetch,
   signal,
 } = {}) {
+  const safeMaxPages = Number.isFinite(Number(maxPages)) && Number(maxPages) >= 1 ? Math.floor(Number(maxPages)) : Infinity;
   const base = String(esploraUrl || '').replace(/\/+$/, '');
   const rows = [];
   for (const addr of addresses) {
@@ -470,9 +473,8 @@ export async function harvestBitcoinAddressesLive({
       const seenTx = new Set();
       let after = null;
       let pageCount = 0;
-      const MAX_BTC_PAGES = 40;
       let truncatedByCap = false;
-      while (pageCount < MAX_BTC_PAGES) {
+      while (pageCount < safeMaxPages) {
         pageCount += 1;
         const pageResponse = await fetchImpl(
           `${base}/address/${encodeURIComponent(clean)}/txs/chain${after ? `/${after}` : ''}`,
@@ -490,7 +492,7 @@ export async function harvestBitcoinAddressesLive({
         const nextAfter = page.at(-1)?.txid || fresh.at(-1)?.txid || null;
         if (!nextAfter) break;
         after = nextAfter;
-        if (pageCount === MAX_BTC_PAGES) {
+        if (pageCount >= safeMaxPages && page.length >= 25) {
           truncatedByCap = true;
         }
       }
@@ -610,7 +612,8 @@ export async function harvestSolanaAddressesLive({
       }
       while (last && lastPageLen >= 1000) {
         const page = await jsonRpcCall(rpcUrl, 'getSignaturesForAddress', [clean, { limit: 1000, before: last }], { fetchImpl, signal });
-        if (!page?.length) break;
+        if (!Array.isArray(page)) throw new Error('SOLANA_SIGNATURE_PAGE_MALFORMED');
+        if (!page.length) break;
         const fresh = page.filter((x) => x?.signature && !signatureSet.has(x.signature));
         if (!fresh.length) throw new Error('PROVIDER_SIGNATURE_CURSOR_STALLED');
         for (const item of fresh) {
@@ -746,11 +749,14 @@ export async function broadcastSignedEvmTransactionLive({
     throw new Error('INVALID_SIGNED_RAW_TX_HEX');
   }
   const txHash = await jsonRpcCall(rpcUrl, 'eth_sendRawTransaction', [rawTransactionHex], { fetchImpl });
+  if (typeof txHash !== 'string' || !/^0x[0-9a-fA-F]{64}$/.test(txHash.trim())) {
+    throw new Error('INVALID_BROADCAST_TX_HASH');
+  }
   return Object.freeze({
     schema: 'td613.hma.evm-broadcast-receipt/v3',
     rpc_url: rpcUrl,
     broadcast_accepted: true,
-    tx_hash: txHash,
+    tx_hash: txHash.trim(),
     broadcast_at_utc: new Date().toISOString(),
   });
 }
@@ -841,7 +847,7 @@ export function retainAcquisition(previous, current) {
       rows,
       scanned_count: rows.length,
       active_count: rows.filter((r) => r.active).length,
-      superseded_observations: [...(newFamily.superseded_observations || []), ...oldRows.values()],
+      superseded_observations: [...(oldFamily.superseded_observations || []), ...(newFamily.superseded_observations || []), ...oldRows.values()],
     };
   };
   const oldEvm = new Map((previous.evm_harvests || []).map((x) => [`${x.chain_id}:${x.rpc_url}`, x]));
@@ -880,24 +886,44 @@ export function analyzeBitcoinLocktimeSignals(btcHarvest) {
       if (nonFinalVins.length > 0) {
         reasons.push(`RBF_OR_RELATIVE_TIMELOCK(sequence=${nonFinalVins[0].sequence})`);
       }
-      const scriptText = JSON.stringify({ vin: vins, vout: tx?.vout || [] }).toLowerCase();
-      if (/(?:^|[^a-z0-9])(?:op_checklocktimeverify|op_checksequenceverify|op_cltv|op_csv|cltv|csv)(?:$|[^a-z0-9])/.test(scriptText)) {
+      const scriptAsmCorpus = vins
+        .flatMap((v) => [
+          v?.scriptsig_asm,
+          v?.inner_redeemscript_asm,
+          v?.inner_witnessscript_asm,
+          ...(Array.isArray(v?.witness) ? v.witness.filter((w) => typeof w === 'string' && /op_/i.test(w)) : []),
+        ])
+        .concat((tx?.vout || []).map((o) => o?.scriptpubkey_asm))
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      if (/(?:^|[^a-z0-9_])(?:op_checklocktimeverify|op_checksequenceverify|op_cltv|op_csv)(?:$|[^a-z0-9_])/.test(scriptAsmCorpus)) {
         reasons.push('TIMELOCK_OPCODE_MARKER');
       }
       const nonStandardScripts = [];
+      const isStandardPushToken = (tok) => /^op_(?:0|1negate|pushdata[124]|(?:1[0-6]|[1-9])|pushnum_(?:neg1|1[0-6]|[1-9])|pushbytes_(?:7[0-5]|[1-6]\d|[1-9]))$/.test(tok);
+      const isStandardMultisigAsm = (asm) => /(?:^|\s)op_(?:pushnum_(?:[1-3])|[1-3])\s+(?:op_pushbytes_(?:33|65)\s+[0-9a-f]+\s+){1,3}op_(?:pushnum_(?:[1-3])|[1-3])\s+op_checkmultisig$/.test(asm.trim());
       for (const v of vins) {
         if (v?.is_coinbase) continue;
         const sigAsm = String(v?.scriptsig_asm || '').trim();
         const sigLower = sigAsm.toLowerCase();
         const tokens = sigLower ? sigLower.split(/\s+/).filter(Boolean) : [];
         const prevType = String(v?.prevout?.scriptpubkey_type || '').toLowerCase();
-        const redeemAsm = String(v?.inner_redeemscript_asm || '').toLowerCase();
-        const witnessAsm = String(v?.inner_witnessscript_asm || '').toLowerCase();
-        const embeddedAsm = `${redeemAsm} ${witnessAsm}`.trim();
-        // Standard scriptSig consists solely of OP_PUSHBYTES_* / OP_PUSHDATA* data pushes (and OP_0)
-        const hasNonPushOpcode = tokens.some((tok) => tok.startsWith('op_') && !/^op_(?:0|pushbytes_\d+|pushdata[124]|1negate|\d+)$/.test(tok));
-        const hasCustomScriptMarkers = /(?:^|[^a-z0-9])(?:op_return|op_if|op_notif|op_else|op_endif|op_nop\d*|op_cat|op_split|op_codeseparator|op_checksigverify|op_checkmultisig(?:verify)?)(?:$|[^a-z0-9])/.test(`${sigLower} ${embeddedAsm}`);
-        const nonStdPrevout = prevType === 'nonstandard' || prevType === 'unknown' || prevType === 'multisig';
+        const redeemAsm = String(v?.inner_redeemscript_asm || '').toLowerCase().trim();
+        const witnessAsm = String(v?.inner_witnessscript_asm || '').toLowerCase().trim();
+        const witnessScriptItems = Array.isArray(v?.witness)
+          ? v.witness.filter((w) => typeof w === 'string' && /op_/i.test(w)).map((w) => w.toLowerCase())
+          : [];
+        const embeddedParts = [
+          redeemAsm && !isStandardMultisigAsm(redeemAsm) ? redeemAsm : '',
+          witnessAsm && !isStandardMultisigAsm(witnessAsm) ? witnessAsm : '',
+          ...witnessScriptItems,
+        ].filter(Boolean);
+        const embeddedAsm = embeddedParts.join(' ');
+        const hasNonPushOpcode = tokens.some((tok) => tok.startsWith('op_') && !isStandardPushToken(tok));
+        const hasCustomScriptMarkers = /(?:^|[^a-z0-9_])(?:op_return|op_if|op_notif|op_else|op_endif|op_nop\d*|op_cat|op_split|op_codeseparator|op_checksigverify|op_checksigadd|op_sha256|op_hash160|op_hash256|op_ripemd160|op_add|op_sub|op_equal|op_equalverify|op_verify|op_checklocktimeverify|op_checksequenceverify)(?:$|[^a-z0-9_])/.test(`${sigLower} ${embeddedAsm}`)
+          || (/op_checkmultisig(?:verify)?/.test(embeddedAsm));
+        const nonStdPrevout = prevType === 'nonstandard' || prevType === 'unknown';
         if (nonStdPrevout || hasNonPushOpcode || hasCustomScriptMarkers) {
           nonStandardScripts.push(prevType || (hasNonPushOpcode ? 'nonpush_scriptsig' : 'custom_script_opcode'));
         }
@@ -1028,9 +1054,10 @@ export function analyzeEvmCascadeAndTransferSignals(histories = [], matrix = nul
     }
   }
 
+  const clusterSignals = [];
   for (const entry of counterpartyOwners.values()) {
     if (entry.owners.size >= 2) {
-      signals.push(Object.freeze({
+      clusterSignals.push(Object.freeze({
         kind: 'SHARED_COUNTERPARTY_CLUSTER',
         chain_id: entry.chain_id,
         counterparty: entry.counterparty,
@@ -1038,13 +1065,14 @@ export function analyzeEvmCascadeAndTransferSignals(histories = [], matrix = nul
       }));
     }
   }
+  const orderedSignals = [...clusterSignals, ...signals];
 
   return Object.freeze({
     schema: 'td613.hma.evm-cascade-signals/v1',
-    signal_count: signals.length,
+    signal_count: orderedSignals.length,
     transfer_event_count: transferCount,
     approval_event_count: approvalCount,
-    signals: Object.freeze(signals.slice(0, 128)),
+    signals: Object.freeze(orderedSignals),
     claim_ceiling: 'Correlation across public logs only; block proximity or shared counterparties never establish shared control, causation, or illegal fund flow without independent evidence.',
   });
 }
@@ -1111,12 +1139,12 @@ export function synthesizePuzzleFindings({
     }
   }
   for (const r of (btcHarvest?.rows || [])) {
-    if (r.error || (r.history_consistency && r.history_consistency !== 'COUNT_MATCHES')) {
+    if (r.error || r.latest_attempt_error || r.transaction_history_provider_exhausted === false || (r.history_consistency && r.history_consistency !== 'COUNT_MATCHES')) {
       acquisitionGaps.push({
         chain_id: r.chain_id,
         address: r.address,
         source: btcHarvest?.esplora_url,
-        error: r.error || r.history_consistency,
+        error: r.error || r.latest_attempt_error || (r.transaction_history_provider_exhausted === false ? 'BTC_HISTORY_TRUNCATED' : r.history_consistency),
         record: r,
       });
     }
@@ -1135,12 +1163,12 @@ export function synthesizePuzzleFindings({
     }));
   }
   for (const r of (solHarvest?.rows || [])) {
-    if (r.error || r.token_2022_query_error) {
+    if (r.error || r.latest_attempt_error || r.signature_history_provider_exhausted === false || r.token_2022_query_error) {
       acquisitionGaps.push({
         chain_id: r.chain_id,
         address: r.address,
         source: solHarvest?.rpc_url,
-        error: r.error || r.token_2022_query_error,
+        error: r.error || r.latest_attempt_error || (r.signature_history_provider_exhausted === false ? 'SOL_HISTORY_TRUNCATED' : r.token_2022_query_error),
         record: r,
       });
     }
@@ -1220,8 +1248,14 @@ export async function discoverApprovalHistory({
     return result;
   }
 
-  const seen = new Map(result.events.map((x) => [`${x.transaction_hash}:${x.log_index}`, JSON.stringify(x.raw_log || x)]));
-  const owners = addresses.map((address) => `0x${address.slice(2).toLowerCase().padStart(64, '0')}`);
+  const seen = new Map(result.events.map((x) => [
+    `${String(x.transaction_hash || '').toLowerCase()}:0x${BigInt(x.log_index || 0).toString(16)}`,
+    JSON.stringify(x.raw_log || x),
+  ]));
+  const owners = addresses
+    .map((address) => String(address || '').trim())
+    .filter((address) => /^0x[0-9a-fA-F]{40}$/.test(address))
+    .map((address) => `0x${address.slice(2).toLowerCase().padStart(64, '0')}`);
   const eventTopic = (name) => `0x${Buffer.from(keccak256(Buffer.from(name))).toString('hex')}`;
   const approval = eventTopic('Approval(address,address,uint256)');
   const transfer = eventTopic('Transfer(address,address,uint256)');
@@ -1296,7 +1330,8 @@ export async function discoverApprovalHistory({
               result.errors.push({ error: 'LOG_OUTSIDE_REQUEST_OR_MALFORMED', from_block: low, to_block: end, raw_log: log });
               continue;
             }
-            const id = `${log.transactionHash}:${log.logIndex}`;
+            const normIdx = `0x${BigInt(log.logIndex).toString(16)}`;
+            const id = `${log.transactionHash.toLowerCase()}:${normIdx}`;
             const raw = JSON.stringify(log);
             if (seen.get(id) === raw) continue;
             const conflict = seen.has(id);
@@ -1337,18 +1372,43 @@ export async function discoverApprovalHistory({
       result.cursor = end;
       result.state = 'SEARCHING';
       emit();
-      if (!found) width = Math.min(Number.MAX_SAFE_INTEGER, width * 2);
+      if (!found) width = Math.min(1_000_000, width * 2);
       await new Promise((resolve) => setTimeout(resolve, 0));
     }
-    result.complete = true;
-    result.state = 'RANGE_COMPLETE';
+    const hadMalformed = result.errors.some((e) => e?.error === 'LOG_OUTSIDE_REQUEST_OR_MALFORMED');
+    result.complete = !hadMalformed;
+    result.state = hadMalformed ? 'PARTIAL_WITH_MALFORMED_LOGS' : 'RANGE_COMPLETE';
     result.cursor = result.from_block - 1;
     emit();
-  } catch {
-    result.state = 'PROVIDER_ERROR';
-    result.errors.push({ error: 'HISTORY_UNAVAILABLE_OR_CHAIN_MISMATCH' });
+  } catch (err) {
+    result.state = (signal?.aborted || err?.message === 'SEARCH_PAUSED') ? 'PAUSED' : 'PROVIDER_ERROR';
+    if (result.state !== 'PAUSED') {
+      result.errors.push({ error: 'HISTORY_UNAVAILABLE_OR_CHAIN_MISMATCH' });
+    }
     emit();
   }
   result.interpretation = 'Full configured block range is searchable in resumable requests. Transfer/Approval signatures nominate candidates; they do not alone establish contract type, causation or common control.';
   return result;
+}
+
+export const APPROVAL_MILESTONE_STAGES = Object.freeze([
+  'PREPARED',
+  'SIMULATED',
+  'SIGNED_DRY_RUN',
+  'SUBMITTED',
+  'SUBMISSION_OUTCOME_UNKNOWN',
+  'SUBMITTED_PENDING',
+  'MINED_REVERTED',
+  'RECEIPT_VALIDATED',
+  'MINED_ALLOWANCE_OBSERVED',
+]);
+
+export function buildApprovalMilestoneRecord({ stage, detail = null } = {}) {
+  const s = String(stage || '').trim();
+  return Object.freeze({
+    milestone: APPROVAL_MILESTONE_STAGES.includes(s) ? s : 'PREPARED',
+    detail,
+    causal_attribution: 'UNESTABLISHED',
+    finality: 'UNESTABLISHED',
+  });
 }

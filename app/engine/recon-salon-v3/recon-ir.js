@@ -23,6 +23,9 @@ import {
 } from '../reconstruction-lab/types-and-custody.js';
 
 export const RECON_SALON_V3_VERSION = '3.0.0-wild-field';
+export const RECON_SALON_PRESENTATION_VERSION = 'recon-salon-observatory/v3.4';
+export const THOMA_RELEASE_VERSION = 'V3.4';
+export const THOMA_STANDALONE_DEFAULT_FILENAME = 'Recon_Salon_Standalone_V34_Reconciled.html';
 export const RECON_IR_SCHEMA = 'td613.wild-field.recon-salon-v3.recon-ir/v1';
 export const RECON_IR_BUNDLE_SCHEMA = 'td613.wild-field.recon-salon-v3.recon-ir-bundle/v1';
 

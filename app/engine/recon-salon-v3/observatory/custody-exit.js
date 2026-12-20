@@ -988,6 +988,9 @@ export function auditResidualCustody({
     && !liveOp.hasWif
     && !liveOp.hasRawKey
     && !liveOp.encryptedVaultText
+    && !liveOp.decryptedVaultStatus
+    && !liveOp.sessionLabel
+    && !liveOp.lastVaultDownloadStatus
     && !liveOp.cluesNote
     && !liveOp.signerCart?.address
     && !liveOp.matrixResult
@@ -996,15 +999,37 @@ export function auditResidualCustody({
     && !liveOp.solSignedResult
     && !liveOp.broadcastResult
     && !liveOp.approvalExecutionResult
+    && !liveOp.interactiveLabResult
+    && !liveOp.searchResume
+    && !liveOp.searchProgress
+    && (!Array.isArray(liveOp.searchCompleted) || liveOp.searchCompleted.length === 0)
     && (!Array.isArray(liveOp.receiptHistory) || liveOp.receiptHistory.length === 0)
     && (!Array.isArray(liveOp.foundApprovals) || liveOp.foundApprovals.length === 0)
     && !liveOp.exportPreviewPayload
     && (!liveOp.csrfToken || liveOp.bridgeKind === 'STANDALONE_FILE')
     && !liveOp.simResult
     && !liveOp.solSimResult
+    && !liveOp.solSimTxBase64
     && !liveOp.contractAuditResult
     && !liveOp.ensAuditResult
     && !liveOp.cryptanalyticResearch
+    && !liveOp.approvalOwnerAddress
+    && !liveOp.expectedFromAddress
+    && !liveOp.solExpectedSigner
+    && !liveOp.contractAddressInput
+    && !liveOp.ensNameInput
+    && !liveOp.bytecodeHexInput
+    && !liveOp.customPathsText
+    && !liveOp.customChainRpcUrl
+  );
+  const hmaState = observatoryState?.hma || null;
+  const hmaClean = !hmaState || (
+    !hmaState.localApprovalChain
+    && !hmaState.localApprovalResult
+    && !hmaState.foundryHandle
+    && !hmaState.hmaPublicExportResult
+    && !hmaState.oracleStatementText
+    && (!Array.isArray(hmaState.pipedContextNotes) || hmaState.pipedContextNotes.length === 0)
   );
   const stateClean = observatoryState
     ? (!observatoryState.custodyLockResult &&
@@ -1012,11 +1037,22 @@ export function auditResidualCustody({
        !observatoryState.missionPacketResult &&
        !observatoryState.sealedExportJson &&
        !observatoryState.opsecResult &&
+       !observatoryState.opsecHasKey &&
        !observatoryState.opsecModalOpen &&
        !observatoryState.bridgeOpen &&
        !observatoryState.activeMaterialBlobUrl &&
        !observatoryState.operatorSession &&
+       !observatoryState.operatorSessionResult &&
+       !observatoryState.operatorActionResult &&
        !observatoryState.arenaHostResult &&
+       !observatoryState.lane1Result &&
+       !observatoryState.lane2Result &&
+       !observatoryState.cadenceProfile &&
+       !observatoryState.forensicsResult &&
+       !observatoryState.bariumMeals?.length &&
+       !observatoryState.bariumTraceResult &&
+       !observatoryState.returnAuditResult &&
+       hmaClean &&
        liveOpClean)
     : true;
 

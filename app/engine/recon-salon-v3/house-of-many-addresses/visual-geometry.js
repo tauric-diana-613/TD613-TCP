@@ -16,7 +16,8 @@ function escAttr(s) {
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
 }
 
 /**
@@ -110,7 +111,8 @@ export function renderSynchronizedCascadeClockSvg({
   const xFor = (iso) => 42 + ((Date.parse(iso) - minT) / span) * (w - 130);
   const censored = censoringStatus === 'RIGHT_CENSORED_RESPONSE_UNRESOLVED';
 
-  const dots = valid.slice(0, 12).map((r, idx) => {
+  const displayed = valid.slice(0, 48);
+  const dots = displayed.map((r, idx) => {
     const cx = xFor(r.event_time_utc);
     const laneY = r.ledger_model === 'UTXO' ? 68 : 118;
     const isInv = invSet.has(r.record_id);
@@ -129,7 +131,11 @@ export function renderSynchronizedCascadeClockSvg({
        <text x="${w - 74}" y="104" fill="var(--warn, #e5a952)" font-size="8" font-family="monospace">WINDOW</text>`
     : '';
 
-  return `<svg class="hma-geo-svg${quietMode ? ' is-quiet' : ''}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Synchronized multi-clock temporal stave with ${valid.length} events and censoring status ${escAttr(censoringStatus)}">
+  const eventSummary = displayed.length < valid.length
+    ? `showing ${displayed.length} of ${valid.length} events`
+    : `${valid.length} events`;
+
+  return `<svg class="hma-geo-svg${quietMode ? ' is-quiet' : ''}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Synchronized multi-clock temporal stave with ${eventSummary} and censoring status ${escAttr(censoringStatus)}">
     <text x="16" y="18" fill="var(--accent, #daac58)" font-size="11" font-family="monospace">SYNCHRONIZED MULTI-CLOCK STAVE · UTXO vs ACCOUNT + REORG + CENSORING</text>
     <text x="16" y="72" fill="var(--accent, #daac58)" font-size="9" font-family="monospace">UTXO</text>
     <line x1="42" y1="68" x2="${w - 16}" y2="68" stroke="rgba(218,172,88,0.35)"/>
@@ -211,7 +217,7 @@ export function renderCompositionMatrixSvg({ compositionSuite, quietMode = false
     const widthPx = Math.max(4, Math.min(340, Math.round((bitsNum / maxBits) * 340)));
     return `<g tabindex="0" aria-label="${escAttr(b.label)}: ${escAttr(bitsNum.toFixed(2))} bits mutual information">
       <text x="16" y="${y + 12}" fill="var(--text, #eef1f6)" font-size="9.5" font-family="monospace">${escAttr(b.label)}</text>
-      <rect x="175" y="${y + 2}" width="340" height="13" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.12)"/>
+      <rect x="175" y="${y + 2}" width="340" height="13" fill="var(--bg-subtle, rgba(128,128,128,0.08))" stroke="var(--border, rgba(128,128,128,0.28))"/>
       <rect x="175" y="${y + 2}" width="${widthPx}" height="13" fill="${b.color}" fill-opacity="0.78"/>
       <text x="525" y="${y + 12}" fill="var(--text, #eef1f6)" font-size="9.5" font-family="monospace">${escAttr(bitsNum.toFixed(2))} bits</text>
     </g>`;

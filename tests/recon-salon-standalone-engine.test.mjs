@@ -341,3 +341,67 @@ test('createStandaloneEngine exercises all /local-api/* routes end-to-end with m
   await eng.handle('POST', '/local-api/session/close', {});
   await eng.handle('POST', '/local-api/auth/logout', {});
 });
+
+test('THOMA-V34-R76/R82/R85: Standalone engine parity — hadSessionAtEntry, derive-matrix 400 validation, history dedup (to_block: null), BufferShim hex length & crypto shim chainability', async () => {
+  const { BufferShim } = await import('../app/wild-field/recon-salon/standalone/buffer-shim.js');
+  const { default: cryptoShim } = await import('../app/wild-field/recon-salon/standalone/node-crypto-shim.js');
+  const { createStandaloneEngine } = await import(
+    pathToFileURL(path.join(root, 'app', 'wild-field', 'recon-salon', 'standalone', 'standalone-engine.js')).href
+  );
+
+  assert.equal(BufferShim.byteLength('deadbeef', 'hex'), 4);
+  const raw = new ArrayBuffer(8);
+  const view = BufferShim.from(raw, 2, 4);
+  view[0] = 0x42;
+  assert.equal(new Uint8Array(raw)[2], 0x42);
+
+  const key = BufferShim.alloc(32, 7);
+  const iv = BufferShim.alloc(12, 3);
+  const cipher = cryptoShim.createCipheriv('aes-256-gcm', key, iv);
+  const chained = cipher.setAAD(BufferShim.from('aad'));
+  assert.equal(chained, cipher);
+  const encHex = `${cipher.update('hello', 'utf8', 'hex')}${cipher.final('hex')}`;
+  const tag = cipher.getAuthTag();
+  const decipher = cryptoShim.createDecipheriv('aes-256-gcm', key, iv).setAAD(BufferShim.from('aad')).setAuthTag(tag);
+  assert.equal(`${decipher.update(encHex, 'hex', 'utf8')}${decipher.final('utf8')}`, 'hello');
+  assert.equal(cryptoShim.timingSafeEqual(new DataView(raw, 2, 2), new Uint8Array([0x42, 0])), true);
+
+  let approvalGetLogsCalls = 0;
+  const mockFetch = async (_url, opts) => {
+    const req = JSON.parse(opts.body);
+    if (req.method === 'eth_chainId') return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: '0x1' }), { status: 200 });
+    if (req.method === 'eth_blockNumber') return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: '0x64' }), { status: 200 });
+    if (req.method === 'eth_getBalance') return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: '0x0' }), { status: 200 });
+    if (req.method === 'eth_getTransactionCount') return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: '0x0' }), { status: 200 });
+    if (req.method === 'eth_getLogs') {
+      approvalGetLogsCalls += 1;
+      return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: [] }), { status: 200 });
+    }
+    return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: null }), { status: 200 });
+  };
+
+  const eng = createStandaloneEngine({ mode: 'STANDALONE_FILE', fetchImpl: mockFetch });
+  await eng.handle('POST', '/local-api/session/open', {
+    mnemonic: 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
+    candidate_passphrases: ['TD613PASS'],
+    label: 'pass7-standalone',
+  });
+
+  const badMatrix = await eng.handle('POST', '/local-api/derive-matrix', { count: 0 });
+  assert.equal(badMatrix.status, 400);
+
+  const disc = await eng.handle('POST', '/local-api/challenge/discover', {
+    profile_ids: ['evm-bip44-standard'],
+    count: 1,
+    extra_indices: [],
+    evm_targets: [{ chain_id: 1, rpc_url: 'https://eth.mock.test' }],
+    scan_btc: false,
+    scan_sol: false,
+    history_from_block: 0,
+    history_to_block: null,
+  });
+  assert.equal(disc.json.ok, true);
+  assert.ok(Array.isArray(disc.json.data.histories));
+  assert.ok(approvalGetLogsCalls >= 1);
+  await eng.handle('POST', '/local-api/session/lock', {});
+});

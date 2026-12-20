@@ -6,6 +6,10 @@
 import crypto from 'node:crypto';
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname, posix } from 'node:path';
+import {
+  THOMA_RELEASE_VERSION,
+  THOMA_STANDALONE_DEFAULT_FILENAME,
+} from '../app/engine/recon-salon-v3/recon-ir.js';
 
 const SALON_DIR = 'app/wild-field/recon-salon';
 const FROZEN_DOCS_DIR = 'docs/research/wild-field/reconstruction-lab';
@@ -31,7 +35,7 @@ const localAcctSeg = (process.env.USERPROFILE || process.env.HOME || '')
   .filter(Boolean)
   .pop() || process.env.USERNAME || process.env.USER || '';
 const localAcctPathRe = (localAcctSeg && localAcctSeg.length >= 2 && localAcctSeg.toLowerCase() !== 'tawmi')
-  ? new RegExp(`(?:Users|home)[\\\\/]${localAcctSeg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i')
+  ? new RegExp(`((?:Users|home)[\\\\/])${localAcctSeg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'gi')
   : null;
 
 function scrubLocalIdentity(text) {
@@ -95,20 +99,20 @@ const embeddedArchive = {
   previewProvenanceBase64: provBuf.toString('base64'),
   previewProvenanceSha256: sha256Buf(provBuf),
 };
-const safeEmbeddedJson = JSON.stringify(embeddedArchive).replace(/</g, '\\u003c');
+const safeEmbeddedJson = scrubLocalIdentity(JSON.stringify(embeddedArchive)).replace(/</g, '\\u003c');
 
-const fontsCss = readText(`${SALON_DIR}/fonts.css`).replace(
+const fontsCss = scrubLocalIdentity(readText(`${SALON_DIR}/fonts.css`)).replace(
   /url\('([^']+)'\)/g,
   (_, rel) => `url(${dataUri('font/woff2', readFileSync(posix.join(SALON_DIR, norm(rel))))})`,
 ).replace(/<\/style/gi, '<\\/style');
-const observatoryCss = readText(`${SALON_DIR}/observatory.css`)
+const observatoryCss = scrubLocalIdentity(readText(`${SALON_DIR}/observatory.css`))
   .replace(/@import\s+['"]\.\/fonts\.css['"];?\r?\n?/g, '')
   .replace(/<\/style/gi, '<\\/style');
-const oflLicense = readText(`${SALON_DIR}/fonts/OFL-1.1.txt`).replaceAll('--', '—');
+const oflLicense = scrubLocalIdentity(readText(`${SALON_DIR}/fonts/OFL-1.1.txt`)).replaceAll('--', '—');
 const preflightJs = scrubLocalIdentity(readText('app/site-epoch-preflight.js')).replace(/<\/script/gi, '<\\/script');
-const safeImportMapJson = JSON.stringify({ imports }).replace(/</g, '\\u003c');
+const safeImportMapJson = scrubLocalIdentity(JSON.stringify({ imports })).replace(/</g, '\\u003c');
 
-let indexHtml = readText(`${SALON_DIR}/index.html`)
+let indexHtml = scrubLocalIdentity(readText(`${SALON_DIR}/index.html`))
   .replace(/<link rel="stylesheet" href="\.\/fonts\.css">\r?\n?/g, '')
   .replace(/<link rel="stylesheet" href="\.\/observatory\.css">\r?\n?/g, '')
   .replace(
@@ -159,10 +163,10 @@ if (localAcctPathRe) {
   }
 }
 
-const outPath = process.argv[2] || 'Recon_Salon_Standalone_V34_Reconciled.html';
+const outPath = process.argv[2] || THOMA_STANDALONE_DEFAULT_FILENAME;
 const outDir = dirname(outPath);
 if (outDir && outDir !== '.' && !existsSync(outDir)) {
   mkdirSync(outDir, { recursive: true });
 }
 writeFileSync(outPath, indexHtml, 'utf8');
-console.log(`Built standalone Recon Salon Observatory -> ${outPath} (${Object.keys(imports).length} ESM modules + ${MATERIAL_NAMES.length} verified materials + provenance + base64 Python host)`);
+console.log(`Built standalone Recon Salon Observatory (${THOMA_RELEASE_VERSION}) -> ${outPath} (${Object.keys(imports).length} ESM modules + ${MATERIAL_NAMES.length} verified materials + provenance + base64 Python host)`);

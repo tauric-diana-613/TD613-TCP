@@ -106,46 +106,82 @@ def _is_strict_ipv4_loopback(host: str) -> bool:
         return False
 
 
-def is_permitted_public_rpc_url(raw_url: str, allow_loopback: bool = False, allow_private: bool = False) -> bool:
+def _resolve_permitted_ips(
+    raw_url: str, allow_loopback: bool = False, allow_private: bool = False
+) -> tuple[bool, list[str], str]:
     try:
         parsed = urlsplit(str(raw_url or "").strip())
+        port = parsed.port
     except Exception:
-        return False
+        return False, [], ""
     if parsed.scheme not in ("http", "https"):
-        return False
+        return False, [], ""
     if parsed.username or parsed.password:
-        return False
+        return False, [], ""
     host = (parsed.hostname or "").strip().lower().strip("[]").rstrip(".")
     if not host:
-        return False
+        return False, [], ""
     if allow_private:
-        return True
+        return True, [], host
+
+    def _is_mapped_loopback_v6(h: str) -> bool:
+        try:
+            ip_o = ipaddress.ip_address(h)
+            return isinstance(ip_o, ipaddress.IPv6Address) and ip_o.ipv4_mapped is not None and ip_o.ipv4_mapped.is_loopback
+        except ValueError:
+            return False
+
     is_loopback_host = (
         host in ("localhost", "::1", "0:0:0:0:0:0:0:1")
         or host.endswith(".localhost")
         or _is_strict_ipv4_loopback(host)
+        or _is_mapped_loopback_v6(host)
     )
     if parsed.scheme == "http" and not (allow_loopback and is_loopback_host):
-        return False
+        return False, [], ""
     if host == "localhost" or host.endswith(".localhost"):
-        return bool(allow_loopback)
+        if not allow_loopback:
+            return False, [], ""
     if host.endswith(".local") or host.endswith(".internal"):
-        return False
+        return False, [], ""
 
     nat64_net = ipaddress.ip_network("64:ff9b::/96")
     nat64_local_net = ipaddress.ip_network("64:ff9b:1::/48")
+    six_to_four_net = ipaddress.ip_network("2002::/16")
+    discard_net = ipaddress.ip_network("100::/64")
+    orchid_v1_net = ipaddress.ip_network("2001:10::/28")
+    orchid_v2_net = ipaddress.ip_network("2001:20::/28")
+    doc_v6_net = ipaddress.ip_network("2001:db8::/32")
+    teredo_net = ipaddress.ip_network("2001::/32")
+    bench_v6_net = ipaddress.ip_network("2001:2::/48")
+    cgnat_net = ipaddress.ip_network("100.64.0.0/10")
 
     def _ip_blocked(ip_obj: ipaddress._BaseAddress) -> bool:
         if isinstance(ip_obj, ipaddress.IPv6Address):
             if ip_obj.ipv4_mapped is not None:
                 return _ip_blocked(ip_obj.ipv4_mapped)
-            # IPv4-compatible ::w.x.y.z addresses (upper 96 bits zero, non-loopback/non-unspecified)
             packed = ip_obj.packed
+            # ::w.x.y.z (IPv4-compatible) and ::ffff:0:w.x.y.z (RFC 2765 IPv4-translated)
             if packed[:12] == b"\x00" * 12 and int(ip_obj) > 1:
-                compat_v4 = ipaddress.IPv4Address(packed[12:16])
-                return _ip_blocked(compat_v4)
-            if ip_obj in nat64_net or ip_obj in nat64_local_net or ip_obj.is_site_local:
+                return _ip_blocked(ipaddress.IPv4Address(packed[12:16]))
+            if packed[:12] == (b"\x00" * 8 + b"\xff\xff\x00\x00"):
+                return _ip_blocked(ipaddress.IPv4Address(packed[12:16]))
+            if ip_obj in six_to_four_net:
+                return _ip_blocked(ipaddress.IPv4Address(packed[2:6]))
+            if (
+                ip_obj in nat64_net
+                or ip_obj in nat64_local_net
+                or ip_obj in discard_net
+                or ip_obj in orchid_v1_net
+                or ip_obj in orchid_v2_net
+                or ip_obj in doc_v6_net
+                or ip_obj in teredo_net
+                or ip_obj in bench_v6_net
+                or ip_obj.is_site_local
+            ):
                 return True
+        if isinstance(ip_obj, ipaddress.IPv4Address) and ip_obj in cgnat_net:
+            return True
         if ip_obj.is_loopback:
             return not bool(allow_loopback)
         if ip_obj.is_private or ip_obj.is_link_local or ip_obj.is_multicast or ip_obj.is_reserved or ip_obj.is_unspecified:
@@ -154,25 +190,36 @@ def is_permitted_public_rpc_url(raw_url: str, allow_loopback: bool = False, allo
 
     try:
         ip_literal = ipaddress.ip_address(host)
-        return not _ip_blocked(ip_literal)
+        if _ip_blocked(ip_literal):
+            return False, [], ""
+        return True, [str(ip_literal)], host
     except ValueError:
         pass
 
+    target_port = port if port is not None else (443 if parsed.scheme == "https" else 80)
     try:
-        infos = socket.getaddrinfo(host, parsed.port or (443 if parsed.scheme == "https" else 80), type=socket.SOCK_STREAM)
+        infos = socket.getaddrinfo(host, target_port, type=socket.SOCK_STREAM)
     except socket.gaierror:
-        return False
+        return False, [], ""
     if not infos:
-        return False
+        return False, [], ""
+    pinned: list[str] = []
     for info in infos:
         addr_str = info[4][0].split("%", 1)[0]
         try:
             ip_obj = ipaddress.ip_address(addr_str)
             if _ip_blocked(ip_obj):
-                return False
+                return False, [], ""
+            if addr_str not in pinned:
+                pinned.append(addr_str)
         except ValueError:
-            return False
-    return True
+            return False, [], ""
+    return True, pinned, host
+
+
+def is_permitted_public_rpc_url(raw_url: str, allow_loopback: bool = False, allow_private: bool = False) -> bool:
+    ok, _, _ = _resolve_permitted_ips(raw_url, allow_loopback=allow_loopback, allow_private=allow_private)
+    return ok
 
 
 def make_handler(html_bytes: bytes, secret_hash: bytes, salt: bytes, allow_loopback_rpc: bool = False, allow_private_rpc: bool = False):
@@ -213,6 +260,14 @@ def make_handler(html_bytes: bytes, secret_hash: bytes, salt: bytes, allow_loopb
 
     class ReconLocalHandler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
+        timeout = 30
+
+        def setup(self) -> None:
+            super().setup()
+            try:
+                self.connection.settimeout(30.0)
+            except Exception:
+                pass
 
         def log_message(self, format: str, *args) -> None:
             pass
@@ -300,8 +355,17 @@ def make_handler(html_bytes: bytes, secret_hash: bytes, salt: bytes, allow_loopb
             if not self.is_valid_loopback(allow_null_login_origin=(path == "/login")):
                 self.send_payload(403, {"ok": False, "error_code": "LOOPBACK_ORIGIN_OR_HOST_REJECTED"})
                 return
+            if self.headers.get("Transfer-Encoding"):
+                self.close_connection = True
+                self.send_payload(400, {"ok": False, "error_code": "CHUNKED_TRANSFER_UNSUPPORTED"}, extra_headers={"Connection": "close"})
+                return
+            cl_values = self.headers.get_all("Content-Length") or []
+            if len(set(v.strip() for v in cl_values)) > 1:
+                self.close_connection = True
+                self.send_payload(400, {"ok": False, "error_code": "CONFLICTING_CONTENT_LENGTH"}, extra_headers={"Connection": "close"})
+                return
             try:
-                length = int(self.headers.get("Content-Length") or 0)
+                length = int(cl_values[0] if cl_values else 0)
             except ValueError:
                 self.send_payload(400, {"ok": False, "error_code": "INVALID_CONTENT_LENGTH"})
                 return
@@ -376,15 +440,25 @@ def make_handler(html_bytes: bytes, secret_hash: bytes, salt: bytes, allow_loopb
 
             if path == "/local-api/public-rpc":
                 try:
-                    payload = json.loads(body.decode("utf-8") or "{}")
+                    payload = json.loads((body.decode("utf-8") if body else "") or "{}")
+                except Exception:
+                    self.send_payload(400, {"ok": False, "error_code": "INVALID_JSON_BODY"})
+                    return
+                if not isinstance(payload, dict):
+                    self.send_payload(400, {"ok": False, "error_code": "INVALID_JSON_BODY"})
+                    return
+                try:
                     target = str(payload.get("url") or "").strip()
-                    if not is_permitted_public_rpc_url(target, allow_loopback=allow_loopback_rpc, allow_private=allow_private_rpc):
+                    permitted, pinned_ips, resolved_host = _resolve_permitted_ips(
+                        target, allow_loopback=allow_loopback_rpc, allow_private=allow_private_rpc
+                    )
+                    if not permitted:
                         self.send_payload(403, {"ok": False, "error_code": "PUBLIC_RPC_URL_REJECTED"})
                         return
                     method = str(
                         payload.get("http_method")
                         or payload.get("method")
-                        or ("POST" if (payload.get("rpc_method") is not None or payload.get("payload") is not None or payload.get("body") is not None) else "GET")
+                        or ("POST" if (bool(payload.get("rpc_method")) or payload.get("payload") is not None or payload.get("body") is not None) else "GET")
                     ).upper()
                     if method not in ("GET", "POST"):
                         self.send_payload(400, {"ok": False, "error_code": "UNSUPPORTED_PROXY_METHOD"})
@@ -393,12 +467,12 @@ def make_handler(html_bytes: bytes, secret_hash: bytes, salt: bytes, allow_loopb
                     if method == "POST":
                         if isinstance(payload.get("body"), str):
                             data_bytes = payload["body"].encode("utf-8")
-                        elif isinstance(payload.get("body"), dict):
+                        elif isinstance(payload.get("body"), (dict, list)):
                             data_bytes = json.dumps(payload["body"]).encode("utf-8")
                         elif payload.get("payload") is not None:
                             raw_payload = payload["payload"]
                             data_bytes = raw_payload.encode("utf-8") if isinstance(raw_payload, str) else json.dumps(raw_payload).encode("utf-8")
-                        elif payload.get("rpc_method") is not None:
+                        elif payload.get("rpc_method"):
                             rpc_obj = {
                                 "jsonrpc": "2.0",
                                 "id": payload.get("id", 1),
@@ -417,7 +491,31 @@ def make_handler(html_bytes: bytes, secret_hash: bytes, salt: bytes, allow_loopb
                         method=method,
                         headers=req_headers,
                     )
-                    with opener.open(req, timeout=25) as resp:
+                    # Pin validated DNS address on strict-mode connections to mitigate TOCTOU DNS rebinding
+                    if not allow_private_rpc and pinned_ips and resolved_host and sys.version_info >= (3, 10):
+                        pinned_ip = pinned_ips[0]
+                        orig_getaddrinfo = socket.getaddrinfo
+                        req_parsed = urlsplit(target)
+                        req_port = req_parsed.port if req_parsed.port is not None else (443 if req_parsed.scheme == "https" else 80)
+                        af = socket.AF_INET6 if ":" in pinned_ip else socket.AF_INET
+
+                        def _pinned_open():
+                            with state_lock:
+                                pass
+                            socket.getaddrinfo = lambda h, p, *a, **kw: (
+                                [(af, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", (pinned_ip, int(p or req_port)) + ((0, 0) if af == socket.AF_INET6 else ()))]
+                                if str(h or "").strip().lower().strip("[]").rstrip(".") == resolved_host
+                                else orig_getaddrinfo(h, p, *a, **kw)
+                            )
+                            try:
+                                return opener.open(req, timeout=25)
+                            finally:
+                                socket.getaddrinfo = orig_getaddrinfo
+
+                        cm = _pinned_open()
+                    else:
+                        cm = opener.open(req, timeout=25)
+                    with cm as resp:
                         upstream = resp.read(MAX_RPC_RESPONSE_BYTES + 1)
                         if len(upstream) > MAX_RPC_RESPONSE_BYTES:
                             self.send_payload(502, {"ok": False, "error_code": "UPSTREAM_RESPONSE_TOO_LARGE"})

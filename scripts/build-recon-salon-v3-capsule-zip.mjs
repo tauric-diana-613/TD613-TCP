@@ -21,6 +21,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import { THOMA_RELEASE_VERSION, RECON_SALON_PRESENTATION_VERSION } from '../app/engine/recon-salon-v3/recon-ir.js';
 
 const CARBON_V3_SHA = 'bc565a6e97b001b59c31f9ba525c13bffe4a7bc537b9f00b076f7b576ea991dc';
 const CARBON_V4_SHA = 'ba40e3f107aa3eb861f0909bc99d19ef259364f4d43b084c49bc35906123a511';
@@ -218,13 +219,14 @@ function buildStandalonePackageJson(rootPkg) {
 
 function buildCommandsReadme(headSha) {
   return [
-    '# Recon Salon V3 — Self-Contained Portable Reproducibility Capsule',
+    `# Recon Salon V3 · THOMA ${THOMA_RELEASE_VERSION} — Self-Contained Portable Reproducibility Capsule`,
     '',
     `- **Commission:** \`TD613.WILD.FIELD.RECON.SALON.V3.NEON.ENGINEERING/V1\``,
+    `- **Presentation Layer:** \`${RECON_SALON_PRESENTATION_VERSION}\``,
     `- **Source Commit:** \`${headSha}\``,
     `- **Frozen V2.1 Baseline:** \`9d88e3c4d98d3f3df3d718bf9c3325c5ebc4e0b0\` (20/20 files intact)`,
     '',
-    '## Reproduction commands · Node 22+ and Python 3.9+ on PATH as python3',
+    '## Reproduction commands · Node 20.3+ and Python 3.10+ on PATH as python3 (or py -3 on Windows)',
     '',
     '```bash',
     'node --test tests/recon-salon-v3-plane1-acquisition.test.mjs tests/recon-salon-v3-plane2-algebra-mahler.test.mjs tests/recon-salon-v3-plane3-blind-tomography.test.mjs tests/recon-salon-v3-plane4-custody-cells-survival.test.mjs tests/recon-salon-v3-plane5-compositions-p044-ingress.test.mjs tests/recon-salon-v3-playable-round.test.mjs tests/recon-salon-bell-archive.test.mjs tests/recon-salon-second-order.test.mjs tests/recon-salon-operations.test.mjs tests/recon-salon-presentation-contract.test.mjs tests/recon-salon-operator-session.test.mjs tests/recon-salon-house-of-many-addresses.test.mjs tests/recon-salon-house-live-operator.test.mjs tests/recon-salon-standalone-engine.test.mjs tests/recon-salon-campaign-hi-reconciliation.test.mjs',
@@ -307,15 +309,6 @@ const addEntry = (zipPath, buf, category) => {
   }
 };
 
-for (const [diskRel, zipRel] of dirSpecs) {
-  for (const item of collectFilesRecursive(path.join(root, diskRel), zipRel)) {
-    addEntry(item.zipPath, fs.readFileSync(item.absPath), 'REPO_ARTIFACT');
-  }
-}
-for (const [diskRel, zipRel] of singleFiles) {
-  addEntry(zipRel, fs.readFileSync(path.join(root, diskRel)), 'REPO_ARTIFACT');
-}
-
 // Compute complete transitive local ESM import closure so unpacked ZIP is 100% runnable standalone
 const acctSeg = (process.env.USERPROFILE || process.env.HOME || '').split(/[\\/]/).filter(Boolean).pop()
   || process.env.USERNAME || process.env.USER || '';
@@ -324,11 +317,20 @@ const acctPathRe = isNonTawmiAcct
   ? new RegExp(`((?:Users|home)[\\\\/])${acctSeg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'gi')
   : null;
 const normalizeClosureBytes = (relPath, rawBuf) => {
-  if (!acctPathRe || !/\.(js|mjs|cjs|py|json|md|txt)$/i.test(relPath)) return rawBuf;
+  if (!acctPathRe || !/\.(js|mjs|cjs|py|json|md|txt|html|css)$/i.test(relPath)) return rawBuf;
   const txt = rawBuf.toString('utf8');
   if (!acctPathRe.test(txt)) return rawBuf;
   return Buffer.from(txt.replace(acctPathRe, '$1tawmi'), 'utf8');
 };
+
+for (const [diskRel, zipRel] of dirSpecs) {
+  for (const item of collectFilesRecursive(path.join(root, diskRel), zipRel)) {
+    addEntry(item.zipPath, normalizeClosureBytes(item.zipPath, fs.readFileSync(item.absPath)), 'REPO_ARTIFACT');
+  }
+}
+for (const [diskRel, zipRel] of singleFiles) {
+  addEntry(zipRel, normalizeClosureBytes(zipRel, fs.readFileSync(path.join(root, diskRel))), 'REPO_ARTIFACT');
+}
 
 const closureVisited = new Set();
 const closureQueue = [...entriesMap.keys()].filter((k) => /\.(js|mjs)$/i.test(k));
@@ -342,7 +344,7 @@ while (closureQueue.length > 0) {
   const txt = fs.readFileSync(abs, 'utf8');
   for (const m of txt.matchAll(importRe)) {
     const depAbs = path.resolve(path.dirname(abs), m[1]);
-    if (!depAbs.startsWith(root) || !fs.existsSync(depAbs) || !fs.statSync(depAbs).isFile()) continue;
+    if (!(depAbs === root || depAbs.startsWith(root + path.sep)) || !fs.existsSync(depAbs) || !fs.statSync(depAbs).isFile()) continue;
     const depRel = path.relative(root, depAbs).replace(/\\/g, '/');
     addEntry(depRel, normalizeClosureBytes(depRel, fs.readFileSync(depAbs)), 'REPO_CLOSURE_DEP');
     if (/\.(js|mjs)$/i.test(depRel) && !closureVisited.has(depRel)) {
@@ -415,7 +417,7 @@ if (args.verify) {
     }
     const verManifest = JSON.parse(fs.readFileSync(path.join(tmpDir, 'CAPSULE_MANIFEST.json'), 'utf8'));
     const categoryByPath = new Map(verManifest.files.map((f) => [f.path, f.category]));
-    const pathLeakRe = acct ? new RegExp(`(?:Users|home)[\\\\/]${acct.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i') : null;
+    const pathLeakRe = acct ? new RegExp(`((?:Users|home)[\\\\/])${acct.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'gi') : null;
     for (const item of parsed) {
       if (acct && /\.(js|mjs|cjs|py|json|md|html|css|txt)$/i.test(item.name)) {
         const text = item.data.toString('utf8');

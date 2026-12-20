@@ -15,6 +15,7 @@
   --accent: #daac58;
   --accent-ink: #120e06;
   --signal: #5ac8b7;
+  --signal-ink: #061515;
   --danger: #e26d6d;
   --warn: #e5a952;
   --ok: #5bc98c;
@@ -34,6 +35,7 @@
   --accent: #57d0e6;
   --accent-ink: #041319;
   --signal: #96e7ad;
+  --signal-ink: #061515;
   --danger: #ef7474;
   --warn: #f0b65e;
   --ok: #6fd89c;
@@ -53,6 +55,7 @@
   --accent: #8b402e;
   --accent-ink: #fffaf3;
   --signal: #1e646f;
+  --signal-ink: #ffffff;
   --danger: #a82828;
   --warn: #945d14;
   --ok: #1d6b43;
@@ -202,7 +205,7 @@ html, body {
 
 .tool-chip.is-active {
   background: var(--signal);
-  color: #061515;
+  color: var(--signal-ink, #061515);
   border-color: var(--signal);
   font-weight: 600;
 }
@@ -416,6 +419,11 @@ textarea {
   font-size: 0.88rem;
 }
 
+select option {
+  background: var(--bg-panel);
+  color: var(--text);
+}
+
 textarea.mono,
 input.mono {
   font-family: 'JetBrains Mono', monospace;
@@ -475,7 +483,7 @@ button.btn-chip {
 
 button.btn-chip.is-selected {
   background: var(--signal);
-  color: #061515;
+  color: var(--signal-ink, #061515);
   border-color: var(--signal);
   font-weight: 700;
 }
@@ -836,6 +844,7 @@ select {
   background: rgba(255, 250, 240, 0.7);
 }
 
+svg.hma-geo-svg,
 .hma-geo-svg svg {
   width: 100%;
   height: auto;

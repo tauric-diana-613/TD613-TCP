@@ -196,11 +196,11 @@ export function evaluateContinualLeakageBound({C,T,lambda,n}={}){
   const log2CT=log2(cNum)+log2(tNum);
   const exp=6*lNum-nNum/9;
   const log2Bound=log2CT+exp;
-  const bound=log2Bound>=1024?Number.POSITIVE_INFINITY:(log2Bound<=-1074?Math.pow(2,log2Bound):Math.pow(2,log2Bound));
+  const bound=log2Bound>=1024?Number.POSITIVE_INFINITY:(log2Bound<=-1074?0:Math.pow(2,log2Bound));
   return freeze({schema:CAMPAIGN_I_SCHEMA,source:'CFK-03',formula:'C*T*2^(6*lambda-n/9)',result_type:'CONTINUAL_LEAKAGE_BOUND_EVALUATED',
     bound:Number.isFinite(bound)?bound:Number.POSITIVE_INFINITY,
     log2_bound:Number.isFinite(log2Bound)?Number(log2Bound.toFixed(12)):log2Bound,
-    probability_upper_bound:log2Bound>=0?1:Number.isFinite(bound)&&bound>0?Math.min(1,bound):Number(Math.pow(2,log2Bound)),
+    probability_upper_bound:log2Bound>=0?1:(log2Bound<=-1074?0:Math.min(1,Number.isFinite(bound)&&bound>0?bound:Math.pow(2,log2Bound))),
     parameters:{C:cNum,T:tNum,lambda:lNum,n:nNum}});
 }
 
