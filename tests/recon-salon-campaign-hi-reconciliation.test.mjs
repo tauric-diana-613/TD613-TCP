@@ -9,10 +9,12 @@ import { pathToFileURL } from 'node:url';
 const root = process.cwd();
 const toUrl = (rel) => pathToFileURL(path.join(root, ...rel.split('/'))).href;
 
-const {
-  EXTENDED_PROFILE_IDS,
-  deriveFullPuzzleMatrix,
-} = await import(toUrl('native/house-secret-boundary/live-operator-crypto.mjs'));
+  const {
+    EXTENDED_PROFILE_IDS,
+    deriveAllPublicAddressesFromSecp256k1Key,
+    deriveFullPuzzleMatrix,
+    verifyLiveOperatorCryptoVectors,
+  } = await import(toUrl('native/house-secret-boundary/live-operator-crypto.mjs'));
 
 const {
   analyzeBitcoinLocktimeSignals,
@@ -265,7 +267,7 @@ test('Campaign H & Campaign I frontier kernel functions enforce positive and neg
     { category: 'PATH', note: 'leaked wif 5HpHagT65TZzG1PH3CSu63k8DbpvD8s5ip4nEB3kEsreAnchuDf in note' },
     { category: 'OTHER', note: `raw key ${'a'.repeat(64)} should scrub` },
   ];
-  const ev = buildCaseEvidence({ ...liveOp, mnemonic: TEST_MNEMONIC, cluesNote: 'secret internal clue' }, { includeOracleHints: true });
+  const ev = buildCaseEvidence({ ...liveOp, mnemonic: TEST_MNEMONIC, cluesNote: 'secret internal clue' }, { includeOracleHints: true, redactSensitive: true });
   assert.equal(ev.evidence.oracle_hint_log[0].note, 'hint: transaction_relation=same');
   assert.equal(ev.evidence.oracle_hint_log[1].note.includes('5HpHagT65TZzG1PH3CSu63k8DbpvD8s5ip4nEB3kEsreAnchuDf'), false);
   assert.match(ev.evidence.oracle_hint_log[1].note, /\[REDACTED_WIF\]/);
@@ -626,6 +628,149 @@ test('THOMA-V34-R11..R19: Campaign I lab honesty, Node bridge nonce/guards, Logo
     }).then((r) => r.json());
     assert.equal(dry.ok, true);
     assert.equal(dry.data.nonce, expectedNonZeroNonce);
+  } finally {
+    await bridge.close();
+  }
+});
+
+test('THOMA-V34-R21..R30: Testnet Bech32, raw-hex & custom-path parity, cluster key fix, WIF mint preservation, Solana simulateTransaction, private-RPC lab flag & disconnect abort', async () => {
+  // R22: Official vector check including testnet Bech32 tb1q... + raw-hex 6 encodings + custom secp256k1 path expansion
+  const vec = verifyLiveOperatorCryptoVectors();
+  assert.equal(vec.all_passed, true);
+  assert.ok(vec.checks.some((c) => c.id === 'BTC_KEY1_TESTNET_P2WPKH' && c.pass));
+
+  const key1Hex = '0000000000000000000000000000000000000000000000000000000000000001';
+  const rawMat = deriveFullPuzzleMatrix({ rawPrivateKeyHex: key1Hex });
+  const rawEncodings = new Set(rawMat.identifiers.map((x) => x.encoding));
+  for (const expected of [
+    'RAW_HEX_EVM_EIP55',
+    'RAW_HEX_P2PKH_COMPRESSED',
+    'RAW_HEX_P2PKH_UNCOMPRESSED',
+    'RAW_HEX_P2SH_P2WPKH',
+    'RAW_HEX_BECH32_P2WPKH',
+    'RAW_HEX_BECH32M_P2TR',
+  ]) {
+    assert.ok(rawEncodings.has(expected), `Raw-hex matrix missing ${expected}`);
+  }
+
+  const custMat = deriveFullPuzzleMatrix({
+    mnemonic: TEST_MNEMONIC,
+    profileIds: [],
+    count: 1,
+    extraIndices: [],
+    customPaths: ["m/86'/0'/0'/0/7"],
+  });
+  const custEncodings = new Set(custMat.identifiers.map((x) => x.encoding));
+  for (const expected of ['CUSTOM_EVM_EIP55', 'CUSTOM_BTC_P2PKH', 'CUSTOM_BTC_P2SH_P2WPKH', 'CUSTOM_BTC_P2WPKH', 'CUSTOM_BTC_P2TR']) {
+    assert.ok(custEncodings.has(expected), `Custom secp256k1 path missing ${expected}`);
+  }
+
+  // R23: SHARED_COUNTERPARTY_CLUSTER preserves exact chain_id 'evm:1' and counterparty address
+  const cpAddr = '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+  const casc = analyzeEvmCascadeAndTransferSignals([
+    {
+      chain_id: 1,
+      events: [
+        { kind: 'Approval', owner: '0x1111111111111111111111111111111111111111', spender: cpAddr, token: '0x2222222222222222222222222222222222222222', block_number: '0x10', transaction_hash: `0x${'a'.repeat(64)}` },
+        { kind: 'Approval', owner: '0x3333333333333333333333333333333333333333', spender: cpAddr, token: '0x2222222222222222222222222222222222222222', block_number: '0x20', transaction_hash: `0x${'b'.repeat(64)}` },
+      ],
+    },
+  ]);
+  const shared = casc.signals.find((s) => s.kind === 'SHARED_COUNTERPARTY_CLUSTER');
+  assert.ok(shared, 'Expected SHARED_COUNTERPARTY_CLUSTER signal');
+  assert.equal(shared.chain_id, 'evm:1');
+  assert.equal(shared.counterparty, cpAddr);
+
+  // R28: Default live state performs zero background redaction; explicit redactSensitive:true preserves $WIF mint & metadata booleans while scrubbing actual WIF keys
+  const stDefault = createLiveOperatorState();
+  assert.equal(stDefault.redactSensitiveExport, false);
+  assert.equal(stDefault.includeProtectedResearchExport, true);
+  assert.equal(stDefault.includeOracleHintsExport, true);
+  const redactedMetaCheck = buildShareableEvidence({
+    canonical_solana_mints: { WIF: 'EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm', USDC: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v' },
+    is_canonical_wif: true,
+    wif_was_compressed: true,
+    has_wif: false,
+    wif: '5HpHagT65TZzG1PH3CSu63k8DbpvD8s5ip4nEB3kEsreAnchuDf',
+  }, { redactSensitive: true });
+  assert.equal(redactedMetaCheck.evidence.canonical_solana_mints.WIF, 'EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm');
+  assert.equal(redactedMetaCheck.evidence.is_canonical_wif, true);
+  assert.equal(redactedMetaCheck.evidence.wif_was_compressed, true);
+  assert.equal(redactedMetaCheck.evidence.has_wif, false);
+  assert.equal(redactedMetaCheck.evidence.wif, '[REDACTED]');
+
+  // R27: allowLoopbackRpc keeps .internal/.local blocked; allowPrivateRpc explicitly opens private/metadata/mDNS lab hosts
+  assert.equal(isPermittedPublicRpcUrl('http://127.0.0.1:8545', { allowLoopbackRpc: true }), true);
+  assert.equal(isPermittedPublicRpcUrl('http://metadata.google.internal/', { allowLoopbackRpc: true }), false);
+  assert.equal(isPermittedPublicRpcUrl('http://nas.local/', { allowLoopbackRpc: true }), false);
+  assert.equal(isPermittedPublicRpcUrl('http://metadata.google.internal/', { allowPrivateRpc: true }), true);
+  assert.equal(isPermittedPublicRpcUrl('http://nas.local/', { allowPrivateRpc: true }), true);
+
+  // R30-1: Solana simulateTransaction on both standalone-engine.js & Node bridge + R25 res.on('close') abort
+  const solMockFetch = async (_url, init) => {
+    const body = JSON.parse(init?.body || '{}');
+    if (body.method === 'simulateTransaction') {
+      return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: { context: { slot: 31337 }, value: { err: null, unitsConsumed: 450, logs: ['Program log: ok'], returnData: null } } }), { status: 200 });
+    }
+    return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: '0x1' }), { status: 200 });
+  };
+  const engSol = createStandaloneEngine({ mode: 'STANDALONE_FILE', fetchImpl: solMockFetch });
+  const engSim = await engSol.handle('POST', '/local-api/solana/simulate', { rpc_url: 'https://solana.mock.test', transaction_base64: 'AQAAAAAAAAAAAAAA' });
+  assert.equal(engSim.status, 200);
+  assert.equal(engSim.json.data.simulation_succeeded, true);
+  assert.equal(engSim.json.data.units_consumed, 450);
+
+  let serverAborted = false;
+  let rpcEntered;
+  const rpcEnteredP = new Promise((r) => { rpcEntered = r; });
+  const bridge = await createOperatorLocalhostBridge({
+    port: 0,
+    operatorSecret: 'r25-r30-secret',
+    allowPrivateRpc: true,
+    fetchImpl: async (url, opts) => {
+      const payload = JSON.parse(opts?.body || '{}');
+      if (payload.method === 'simulateTransaction') {
+        return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: { context: { slot: 99 }, value: { err: null, unitsConsumed: 1200, logs: [] } } }), { status: 200 });
+      }
+      rpcEntered();
+      await new Promise((resolve) => {
+        if (opts?.signal?.aborted) { serverAborted = true; return resolve(); }
+        opts?.signal?.addEventListener('abort', () => { serverAborted = true; resolve(); });
+        setTimeout(resolve, 600);
+      });
+      return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: '0x1' }), { status: 200 });
+    },
+  });
+  try {
+    const loginRes = await fetch(`${bridge.baseUrl}/local-api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ operator_secret: 'r25-r30-secret' }),
+    });
+    const cookie = loginRes.headers.get('set-cookie').split(';')[0];
+    const { csrf_token } = await loginRes.json();
+    const hdrs = { 'Content-Type': 'application/json', Cookie: cookie, 'X-TD613-Local-CSRF': csrf_token };
+
+    const solSimRes = await fetch(`${bridge.baseUrl}/local-api/solana/simulate`, {
+      method: 'POST',
+      headers: hdrs,
+      body: JSON.stringify({ rpc_url: 'http://metadata.google.internal/', transaction_base64: 'AQAAAAAAAAAAAAAA' }),
+    }).then((r) => r.json());
+    assert.equal(solSimRes.ok, true);
+    assert.equal(solSimRes.data.units_consumed, 1200);
+
+    const ac = new AbortController();
+    const discP = fetch(`${bridge.baseUrl}/local-api/challenge/discover`, {
+      method: 'POST',
+      headers: hdrs,
+      body: JSON.stringify({ addresses: ['0x1111111111111111111111111111111111111111'], rpc_url: 'http://127.0.0.1:8545', chain_id: 1 }),
+      signal: ac.signal,
+    }).catch(() => {});
+    await rpcEnteredP;
+    ac.abort();
+    await new Promise((r) => setTimeout(r, 250));
+    await discP;
+    assert.equal(serverAborted, true, 'Node bridge must abort upstream discover RPCs when HTTP client aborts');
   } finally {
     await bridge.close();
   }

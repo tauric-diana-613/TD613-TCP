@@ -190,10 +190,10 @@ function httpRequest({ port, method = 'GET', path: reqPath, headers = {}, body =
   });
 }
 
-test('V3 Live Operator Cryptographic Engine passes all 21 published vectors (Taproot, WIF, Solana $WIF ATA, Coinbase vs Phantom vs Sollet, EVM RFC-6979, Vault)', () => {
+test('V3 Live Operator Cryptographic Engine passes all 22 published vectors (Taproot, WIF, Testnet Bech32, Solana $WIF ATA, Coinbase vs Phantom vs Sollet, EVM RFC-6979, Vault)', () => {
   const report = verifyLiveOperatorCryptoVectors();
   assert.equal(report.all_passed, true);
-  assert.equal(report.vector_count, 21);
+  assert.equal(report.vector_count, 22);
 
   // Verify revert decoder handles Panic(uint256) and custom error selectors cleanly
   const panicDivZero = decodeEvmRevertData(`0x4e487b71${(0x12).toString(16).padStart(64, '0')}`);

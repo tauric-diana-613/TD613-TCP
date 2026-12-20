@@ -28,8 +28,8 @@
     },
     {
       "file": "live-operator-crypto.mjs",
-      "bytes": 49150,
-      "sha256": "72d8b4af4d1e9d5fabb8facc808dfe41dccbc85af0a9bf5de32581c42511a8f2"
+      "bytes": 50731,
+      "sha256": "1b6835c7436be2bf4b6dd7d249f22ed2a0cfea47153de0b0dc5247469c5bce72"
     },
     {
       "file": "manifest.mjs",
@@ -37,7 +37,7 @@
       "sha256": "346b25980f3149adf9cde1c7ec7deac2ffc90f239cf1c33141724c16ee2e9137"
     }
   ],
-  "manifest_sha256": "19d2237718936bf3f462c57d196b19a9d2ab078266cb5c87bcc53353bf56938c",
+  "manifest_sha256": "217d5fe828fc089ac22b8320cd04c152e7c0086b03c264c829080194c29f7834",
   "attestation": {
     "algorithm": "SHA256_COMMIT_BOUND_MANIFEST",
     "detached_ed25519_signature_b64": null,

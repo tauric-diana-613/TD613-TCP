@@ -31,6 +31,7 @@ import {
   inspectEvmContractLive,
   retainAcquisition,
   simulateEvmTransactionLive,
+  simulateSolanaTransactionLive,
   synthesizePuzzleFindings,
 } from './live-chain-analyzer.mjs';
 import {
@@ -45,7 +46,7 @@ const DEFAULT_APP_DIR = path.join(REPO_ROOT, 'app');
 
 export const LOCAL_BRIDGE_SCHEMA = 'td613.hma.operator-localhost-bridge/v3';
 const COOKIE_NAME = 'td613_local_op_session';
-const MAX_HTTP_BODY_BYTES = 512_000;
+const MAX_HTTP_BODY_BYTES = 4_194_304;
 const SESSION_TTL_MS = 4 * 60 * 60 * 1000;
 
 const MIME_TYPES = Object.freeze({
@@ -126,11 +127,15 @@ function sendJson(res, statusCode, payload, extraHeaders = {}) {
   res.end(JSON.stringify(payload));
 }
 
-function isBlockedPrivateOrMetadataHost(hostname, { allowLoopbackRpc = false } = {}) {
+function isBlockedPrivateOrMetadataHost(hostname, { allowLoopbackRpc = false, allowPrivateRpc = false } = {}) {
   const host = String(hostname || '').trim().toLowerCase().replace(/^\[|\]$/g, '');
   if (!host) return true;
-  if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') || host.endsWith('.internal')) {
+  if (allowPrivateRpc) return false;
+  if (host === 'localhost' || host.endsWith('.localhost')) {
     return !allowLoopbackRpc;
+  }
+  if (host.endsWith('.local') || host.endsWith('.internal')) {
+    return true;
   }
   if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(host)) {
     const parts = host.split('.').map(Number);
@@ -155,14 +160,15 @@ function isBlockedPrivateOrMetadataHost(hostname, { allowLoopbackRpc = false } =
   return false;
 }
 
-export function isPermittedPublicRpcUrl(rawUrl, { allowLoopbackRpc = false } = {}) {
+export function isPermittedPublicRpcUrl(rawUrl, { allowLoopbackRpc = false, allowPrivateRpc = false } = {}) {
   try {
     const u = new URL(String(rawUrl || '').trim());
-    if (u.protocol !== 'https:' && !(allowLoopbackRpc && u.protocol === 'http:')) {
+    const permitHttp = allowLoopbackRpc || allowPrivateRpc;
+    if (u.protocol !== 'https:' && !(permitHttp && u.protocol === 'http:')) {
       return false;
     }
     if (u.username || u.password) return false;
-    return !isBlockedPrivateOrMetadataHost(u.hostname, { allowLoopbackRpc });
+    return !isBlockedPrivateOrMetadataHost(u.hostname, { allowLoopbackRpc, allowPrivateRpc });
   } catch {
     return false;
   }
@@ -177,6 +183,7 @@ export async function createOperatorLocalhostBridge({
   fetchImpl = globalThis.fetch,
   syntheticHarnessMode = false,
   allowLoopbackRpc = false,
+  allowPrivateRpc = false,
   idleTtlMs = 30 * 60 * 1000,
   absTtlMs = 4 * 60 * 60 * 1000,
 } = {}) {
@@ -519,7 +526,7 @@ export async function createOperatorLocalhostBridge({
             return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: analysis });
           }
           const rpcUrl = String(body.rpc_url || DEFAULT_RPC_PRESETS.ethereum.rpcUrl).trim();
-          if (!isPermittedPublicRpcUrl(rpcUrl, { allowLoopbackRpc })) {
+          if (!isPermittedPublicRpcUrl(rpcUrl, { allowLoopbackRpc, allowPrivateRpc })) {
             return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
           }
           const audit = await inspectEvmContractLive({
@@ -533,7 +540,7 @@ export async function createOperatorLocalhostBridge({
         // 9. EIP-137 ENS Registry / Resolver Inspection
         if (req.method === 'POST' && pathname === '/local-api/ens/inspect') {
           const rpcUrl = String(body.rpc_url || DEFAULT_RPC_PRESETS.ethereum.rpcUrl).trim();
-          if (!isPermittedPublicRpcUrl(rpcUrl, { allowLoopbackRpc })) {
+          if (!isPermittedPublicRpcUrl(rpcUrl, { allowLoopbackRpc, allowPrivateRpc })) {
             return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
           }
           const audit = await inspectEnsNameLive({
@@ -555,14 +562,14 @@ export async function createOperatorLocalhostBridge({
           const solRpcUrl = String(body.sol_rpc_url || DEFAULT_RPC_PRESETS.solana.rpcUrl).trim();
 
           for (const target of evmTargets) {
-            if (target?.rpc_url && !isPermittedPublicRpcUrl(String(target.rpc_url), { allowLoopbackRpc })) {
+            if (target?.rpc_url && !isPermittedPublicRpcUrl(String(target.rpc_url), { allowLoopbackRpc, allowPrivateRpc })) {
               return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
             }
           }
-          if (btcAddresses.length > 0 && body.scan_btc !== false && !isPermittedPublicRpcUrl(btcEsploraUrl, { allowLoopbackRpc })) {
+          if (btcAddresses.length > 0 && body.scan_btc !== false && !isPermittedPublicRpcUrl(btcEsploraUrl, { allowLoopbackRpc, allowPrivateRpc })) {
             return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
           }
-          if (solAddresses.length > 0 && body.scan_sol !== false && !isPermittedPublicRpcUrl(solRpcUrl, { allowLoopbackRpc })) {
+          if (solAddresses.length > 0 && body.scan_sol !== false && !isPermittedPublicRpcUrl(solRpcUrl, { allowLoopbackRpc, allowPrivateRpc })) {
             return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
           }
 
@@ -623,9 +630,11 @@ export async function createOperatorLocalhostBridge({
         // 10b. Adaptive Bounded Approval History Discovery (supports full Challenge pipeline + resume & merge)
         if (req.method === 'POST' && pathname === '/local-api/challenge/discover') {
           const discoverCtrl = new AbortController();
-          const onReqClose = () => discoverCtrl.abort();
-          req.on('close', onReqClose);
-          res.once('finish', () => req.off('close', onReqClose));
+          const onResClose = () => {
+            if (!res.writableEnded) discoverCtrl.abort();
+          };
+          res.on('close', onResClose);
+          res.once('finish', () => res.off('close', onResClose));
           const abortAwareFetch = (url, opts = {}) => fetchImpl(url, {
             ...opts,
             signal: opts.signal ? AbortSignal.any([discoverCtrl.signal, opts.signal]) : discoverCtrl.signal,
@@ -666,16 +675,16 @@ export async function createOperatorLocalhostBridge({
             : [{ chain_id: Number(body.chain_id || 1), rpc_url: String(body.rpc_url || DEFAULT_RPC_PRESETS.ethereum.rpcUrl).trim() }];
 
           for (const target of evmTargets) {
-            if (target?.rpc_url && !isPermittedPublicRpcUrl(String(target.rpc_url), { allowLoopbackRpc })) {
+            if (target?.rpc_url && !isPermittedPublicRpcUrl(String(target.rpc_url), { allowLoopbackRpc, allowPrivateRpc })) {
               return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
             }
           }
           const discBtcUrl = String(body.btc_esplora_url || DEFAULT_RPC_PRESETS.bitcoin.esploraUrl).trim();
           const discSolUrl = String(body.sol_rpc_url || DEFAULT_RPC_PRESETS.solana.rpcUrl).trim();
-          if (btcAddresses.length > 0 && body.scan_btc !== false && !isPermittedPublicRpcUrl(discBtcUrl, { allowLoopbackRpc })) {
+          if (btcAddresses.length > 0 && body.scan_btc !== false && !isPermittedPublicRpcUrl(discBtcUrl, { allowLoopbackRpc, allowPrivateRpc })) {
             return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
           }
-          if (solAddresses.length > 0 && body.scan_sol !== false && !isPermittedPublicRpcUrl(discSolUrl, { allowLoopbackRpc })) {
+          if (solAddresses.length > 0 && body.scan_sol !== false && !isPermittedPublicRpcUrl(discSolUrl, { allowLoopbackRpc, allowPrivateRpc })) {
             return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
           }
 
@@ -778,7 +787,7 @@ export async function createOperatorLocalhostBridge({
             }
             const executionGeneration = Number(startStatus.custody_generation ?? 0);
             const rpcUrl = String(body.rpc_url || DEFAULT_RPC_PRESETS.ethereum.rpcUrl).trim();
-            if (!isPermittedPublicRpcUrl(rpcUrl, { allowLoopbackRpc })) {
+            if (!isPermittedPublicRpcUrl(rpcUrl, { allowLoopbackRpc, allowPrivateRpc })) {
               return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
             }
             const owner = String(body.expected_from || body.owner || '').trim();
@@ -1047,7 +1056,7 @@ export async function createOperatorLocalhostBridge({
               };
           const rpcUrl = String(body.rpc_url || DEFAULT_RPC_PRESETS.ethereum.rpcUrl).trim();
           const txHash = String(tx.transaction_hash || '').trim();
-          if (!isPermittedPublicRpcUrl(rpcUrl, { allowLoopbackRpc })) {
+          if (!isPermittedPublicRpcUrl(rpcUrl, { allowLoopbackRpc, allowPrivateRpc })) {
             return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
           }
           if (!/^0x[0-9a-fA-F]{64}$/.test(txHash)) {
@@ -1137,7 +1146,7 @@ export async function createOperatorLocalhostBridge({
         // 10e. SSRF-Guarded Public RPC Proxy (mirrors Python local host `/local-api/public-rpc`)
         if (req.method === 'POST' && pathname === '/local-api/public-rpc') {
           const targetUrl = String(body.url || '').trim();
-          if (!isPermittedPublicRpcUrl(targetUrl, { allowLoopbackRpc })) {
+          if (!isPermittedPublicRpcUrl(targetUrl, { allowLoopbackRpc, allowPrivateRpc })) {
             return sendJson(res, 403, {
               schema: LOCAL_BRIDGE_SCHEMA,
               ok: false,
@@ -1187,7 +1196,7 @@ export async function createOperatorLocalhostBridge({
         // 12. Live EVM `eth_call` Simulation & Gas Estimation
         if (req.method === 'POST' && pathname === '/local-api/evm/simulate') {
           const rpcUrl = String(body.rpc_url || DEFAULT_RPC_PRESETS.ethereum.rpcUrl).trim();
-          if (!isPermittedPublicRpcUrl(rpcUrl, { allowLoopbackRpc })) {
+          if (!isPermittedPublicRpcUrl(rpcUrl, { allowLoopbackRpc, allowPrivateRpc })) {
             return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
           }
           const sim = await simulateEvmTransactionLive({
@@ -1231,7 +1240,7 @@ export async function createOperatorLocalhostBridge({
           if (!rpcUrl) {
             return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_REQUIRED' });
           }
-          if (!isPermittedPublicRpcUrl(rpcUrl, { allowLoopbackRpc })) {
+          if (!isPermittedPublicRpcUrl(rpcUrl, { allowLoopbackRpc, allowPrivateRpc })) {
             return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
           }
           const receipt = await broadcastSignedEvmTransactionLive({
@@ -1257,6 +1266,23 @@ export async function createOperatorLocalhostBridge({
             error_code: resp.error_code || null,
             data: resp.data || null,
           });
+        }
+
+        // 16. Simulate Solana Base64 Transaction via `simulateTransaction` RPC
+        if (req.method === 'POST' && pathname === '/local-api/solana/simulate') {
+          const rpcUrl = String(body.rpc_url || DEFAULT_RPC_PRESETS.solana.rpcUrl).trim();
+          if (!isPermittedPublicRpcUrl(rpcUrl, { allowLoopbackRpc, allowPrivateRpc })) {
+            return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
+          }
+          const sim = await simulateSolanaTransactionLive({
+            rpcUrl,
+            transactionBase64: body.transaction_base64 || body.transaction,
+            sigVerify: Boolean(body.sig_verify),
+            replaceRecentBlockhash: body.replace_recent_blockhash !== false,
+            commitment: String(body.commitment || 'processed'),
+            fetchImpl,
+          });
+          return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: sim });
         }
 
         return sendJson(res, 404, {
@@ -1357,12 +1383,21 @@ if (isMain) {
   const args = process.argv.slice(2);
   let cliPort = Number(process.env.TD613_RECON_LOCAL_PORT || 6133);
   let cliSecret = null;
+  let cliAllowLoopbackRpc = process.env.TD613_ALLOW_LOOPBACK_RPC === '1';
+  let cliAllowPrivateRpc = process.env.TD613_ALLOW_PRIVATE_RPC === '1';
   for (let i = 0; i < args.length; i += 1) {
     if (args[i] === '--port' && args[i + 1]) cliPort = Number(args[++i]);
     if (args[i] === '--secret' && args[i + 1]) cliSecret = args[++i];
+    if (args[i] === '--allow-loopback-rpc') cliAllowLoopbackRpc = true;
+    if (args[i] === '--allow-private-rpc') cliAllowPrivateRpc = true;
   }
 
-  createOperatorLocalhostBridge({ port: cliPort, operatorSecret: cliSecret })
+  createOperatorLocalhostBridge({
+    port: cliPort,
+    operatorSecret: cliSecret,
+    allowLoopbackRpc: cliAllowLoopbackRpc,
+    allowPrivateRpc: cliAllowPrivateRpc,
+  })
     .then((bridge) => {
       console.log('');
       console.log('======================================================================');

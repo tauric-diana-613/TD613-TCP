@@ -1,8 +1,8 @@
 # TD613 · Recon Salon — The House of Many Addresses
-## Operator Local Cryptographic Calculator & Live Chain Workbench (V3 Guide)
+## Operator Local Cryptographic Calculator & Live Chain Workbench (V3 / V3.4 Reconciled Reference)
 
-**Branch / Layer:** `wild-field/house-of-many-addresses-v3-live-ops`  
-**Execution Surface:** Strict loopback (`127.0.0.1`) Operator-Secret-Gated Bridge + Separate-Process OS-Authenticated Secret Daemon (`daemon.mjs`)  
+**Unified Branch:** `wild-field/house-of-many-addresses-v34-unified` (supersedes `wild-field/house-of-many-addresses-v3-live-ops`; see [CHALLENGE_4_HANDGUIDE_V3_4.md](./CHALLENGE_4_HANDGUIDE_V3_4.md))  
+**Execution Surfaces:** (1) Offline Standalone `file://` (`STANDALONE_FILE`), (2) Companion Python Loopback Host (`LOCAL_PYTHON_HOST`), or (3) Strict loopback (`127.0.0.1`) Operator-Secret-Gated Node Bridge + Separate-Process OS-Authenticated Daemon (`NODE_OS_DAEMON` / `daemon.mjs`), supporting `--allow-loopback-rpc` and `--allow-private-rpc` lab flags  
 **Zero external npm dependencies** · **Zero Web Storage persistence** · **Zero private-key export**
 
 ---
@@ -56,10 +56,10 @@ Click **Pipe All Addresses → Live Chain Scanner** to send public addresses str
 2. **EIP-137 ENS Inspector:** Computes exact EIP-137 `namehash` and queries live ENS Registry owner, resolver, and current resolved address.
 3. **Live Multi-Chain Harvester & Puzzle Synthesis:** Scans selected EVM networks (Ethereum, Base, Arbitrum, Optimism, Polygon, BSC, Sepolia, local Anvil `127.0.0.1:8545`, or custom RPC) including **zero-balance-with-prior-activity** detection and ERC-20 `balanceOf`, Bitcoin Mempool Esplora, and Solana Mainnet RPC (SPL + Token-2022 + canonical `$WIF`). Correlates every active hit back to its exact derivation path and contract signals.
 
-### Tab 4 · Simulate (`eth_call`), Sign Locally & Broadcast
+### Tab 4 · Simulate (`eth_call` & Solana `simulateTransaction`), Sign Locally & Broadcast
 Three explicit stages:
-1. **Step 1 · Simulate (`eth_call` + `eth_estimateGas`):** Tests ERC-20 `approve(spender, 0)`, `approve`, `transfer`, `transferFrom`, native ETH transfer, or custom calldata against the target RPC (or a local Anvil fork), decoding `Error(string)`, `Panic(uint256)`, or custom error selectors and auto-filling live `chainId`, pending `nonce`, gas price, and estimated gas.
-2. **Step 2 · Sign Locally in Daemon (RFC-6979):** Signs EIP-1559 (Type-2) or Legacy EIP-155 (Type-0) transactions, EIP-191 personal messages, or Solana Ed25519 bytes inside isolated daemon RAM, verifying `expected_from` before returning `rawTransactionHex` and zeroizing the ephemeral key buffer immediately.
+1. **Step 1 · Simulate:** EVM `eth_call` + `eth_estimateGas` (decoding `Error(string)`, `Panic(uint256)`, or custom error selectors and auto-filling `chainId`, pending `nonce`, gas price, and estimated gas) and Solana base64 `simulateTransaction` RPC simulation.
+2. **Step 2 · Sign Locally (RFC-6979 / Ed25519):** Signs EIP-1559 (Type-2) or Legacy EIP-155 (Type-0) transactions, EIP-191 personal messages, or Solana Ed25519 bytes inside isolated daemon RAM (`NODE_OS_DAEMON`) or volatile in-tab buffers (`STANDALONE_FILE` / `LOCAL_PYTHON_HOST`), verifying `expected_from` before returning `rawTransactionHex` and zeroizing ephemeral key buffers immediately.
 3. **Step 3 · Controlled Broadcast (`eth_sendRawTransaction`):** Requires explicit operator checkbox confirmation (`operator_confirmed_broadcast: true`) before sending the signed raw transaction to the selected RPC.
 
 ---
@@ -74,5 +74,5 @@ Three explicit stages:
 
 ## 4. Boundary Separation
 
-- **Hosted `td613.com` and static `file://` builds** never receive live mnemonics, WIF keys, or private keys and preserve all V2 synthetic-only qualification guarantees (`synthetic_only_v2_enforced: true` by default in `daemon.mjs`).
-- **Live signing & `.td613vault` operations** unlock ONLY when `daemon.mjs` is bootstrapped by the local Operator-Secret-gated `operator-localhost-bridge.mjs` over private stdin IPC after verifying the release manifest SHA-256 across all 6 boundary artifacts.
+- **Hosted `td613.com` builds** never receive live mnemonics, WIF keys, or private keys and preserve all V2 synthetic-only qualification guarantees (`synthetic_only_v2_enforced: true` by default in `daemon.mjs`).
+- **Offline `file://` (`Recon_Salon_Standalone_V34_Reconciled.html`) and Companion Python Host (`LOCAL_PYTHON_HOST`)** execute all V3.4 workbench operations in volatile in-tab memory (`STANDALONE_FILE` / `LOCAL_PYTHON_HOST`) with zero server-side key storage; **Strongest OS-process isolation** unlocks when `daemon.mjs` is bootstrapped by `operator-localhost-bridge.mjs` over private stdin IPC after verifying the release manifest SHA-256 across all 6 boundary artifacts.

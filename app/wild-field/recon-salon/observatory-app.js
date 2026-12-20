@@ -2692,6 +2692,7 @@ function renderOperatorIngressModal() {
   if (!state.operatorIngressModalOpen) return;
 
   const isLocalDaemon = state.liveOp?.bridgeKind === 'NODE_OS_DAEMON';
+  const isPythonHost = state.liveOp?.bridgeKind === 'LOCAL_PYTHON_HOST';
   const isOfflineStandalone = typeof window !== 'undefined' && window.location?.protocol === 'file:';
   modal.innerHTML = `
     <div class="opsec-sheet" role="dialog" aria-labelledby="op-ingress-title">
@@ -2699,8 +2700,11 @@ function renderOperatorIngressModal() {
         <h3 id="op-ingress-title" style="margin:0;">TD613 · Operator Secret Sign-In Membrane</h3>
         <button type="button" class="btn-secondary" id="btn-close-op-ingress">Close</button>
       </div>
-      <p class="muted">Enters an operator credential directly over the active runtime boundary (<code>${isLocalDaemon ? '127.0.0.1 NODE_OS_DAEMON (/local-api/auth/login)' : isOfflineStandalone ? 'OFFLINE_STANDALONE (file://)' : 'HOSTED (/api/khonapolit?operation=recon-salon-session)'}</code>). Secret buffers are cleared from input fields immediately on submit and never persisted to Web Storage.</p>
-      ${isOfflineStandalone ? `
+      <p class="muted">Enters an operator credential directly over the active runtime boundary (<code>${isLocalDaemon ? '127.0.0.1 NODE_OS_DAEMON (/local-api/auth/login)' : isPythonHost ? '127.0.0.1 LOCAL_PYTHON_HOST (cookie + CSRF authenticated)' : isOfflineStandalone ? 'OFFLINE_STANDALONE (file://)' : 'HOSTED (/api/khonapolit?operation=recon-salon-session)'}</code>). Secret buffers are cleared from input fields immediately on submit and never persisted to Web Storage.</p>
+      ${isPythonHost ? `
+        <p class="badge badge-ok">Companion Python Loopback Host session is active and CSRF-authenticated. Manage keys and lock the console in Room 5 (Bridge &amp; Archive).</p>
+        <div class="btn-row"><button type="button" class="btn-primary" id="btn-go-workbench-room5">Open Cryptographic Console in Room 5</button></div>
+      ` : isOfflineStandalone ? `
         <p class="badge badge-ok">Standalone file:// runtime already permits offline in-tab workbench execution in Room 5 (Bridge &amp; Archive).</p>
         <div class="btn-row"><button type="button" class="btn-primary" id="btn-go-workbench-room5">Open Cryptographic Console in Room 5</button></div>
       ` : `
@@ -3045,6 +3049,7 @@ function bindGlobalChrome() {
       renderTools();
     } else if (ev.key === 'Escape') {
       if (state.exitModalOpen) { state.exitModalOpen = false; renderMain(); }
+      else if (state.operatorIngressModalOpen) { state.operatorIngressModalOpen = false; renderOperatorIngressModal(); renderTools(); }
       else if (state.opsecModalOpen) { state.opsecModalOpen = false; renderOpsecModal(); }
       else if (state.bridgeOpen) { state.bridgeOpen = false; renderBridgeDrawer(); renderTools(); }
       else if (state.restActive) { state.restActive = false; state.visualRestOnly = false; renderTools(); }

@@ -97,7 +97,7 @@ class NoRedirectHandler(urllib.request.HTTPRedirectHandler):
         raise urllib.error.HTTPError(req.full_url, 403, "UPSTREAM_REDIRECT_BLOCKED", headers, fp)
 
 
-def is_permitted_public_rpc_url(raw_url: str, allow_loopback: bool = False) -> bool:
+def is_permitted_public_rpc_url(raw_url: str, allow_loopback: bool = False, allow_private: bool = False) -> bool:
     try:
         parsed = urlsplit(str(raw_url or "").strip())
     except Exception:
@@ -109,8 +109,12 @@ def is_permitted_public_rpc_url(raw_url: str, allow_loopback: bool = False) -> b
     host = (parsed.hostname or "").strip().lower().strip("[]")
     if not host:
         return False
-    if host in ("localhost",) or host.endswith(".localhost") or host.endswith(".local") or host.endswith(".internal"):
+    if allow_private:
+        return True
+    if host in ("localhost",) or host.endswith(".localhost"):
         return bool(allow_loopback)
+    if host.endswith(".local") or host.endswith(".internal"):
+        return False
 
     def _ip_blocked(ip_obj: ipaddress._BaseAddress) -> bool:
         if ip_obj.is_loopback:
@@ -144,7 +148,7 @@ def is_permitted_public_rpc_url(raw_url: str, allow_loopback: bool = False) -> b
     return True
 
 
-def make_handler(html_bytes: bytes, secret_hash: bytes, salt: bytes, allow_loopback_rpc: bool = False):
+def make_handler(html_bytes: bytes, secret_hash: bytes, salt: bytes, allow_loopback_rpc: bool = False, allow_private_rpc: bool = False):
     sessions: dict[str, dict[str, object]] = {}
     failures: list[float] = []
     opener = urllib.request.build_opener(NoRedirectHandler())
@@ -255,7 +259,11 @@ def make_handler(html_bytes: bytes, secret_hash: bytes, salt: bytes, allow_loopb
             if not self.is_valid_loopback():
                 self.send_payload(403, {"ok": False, "error_code": "LOOPBACK_ORIGIN_OR_HOST_REJECTED"})
                 return
-            length = int(self.headers.get("Content-Length") or 0)
+            try:
+                length = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                self.send_payload(400, {"ok": False, "error_code": "INVALID_CONTENT_LENGTH"})
+                return
             if length > MAX_BODY_BYTES or length < 0:
                 self.send_payload(413, {"ok": False, "error_code": "BODY_TOO_LARGE"})
                 return
@@ -313,7 +321,7 @@ def make_handler(html_bytes: bytes, secret_hash: bytes, salt: bytes, allow_loopb
                 try:
                     payload = json.loads(body.decode("utf-8") or "{}")
                     target = str(payload.get("url") or "").strip()
-                    if not is_permitted_public_rpc_url(target, allow_loopback=allow_loopback_rpc):
+                    if not is_permitted_public_rpc_url(target, allow_loopback=allow_loopback_rpc, allow_private=allow_private_rpc):
                         self.send_payload(403, {"ok": False, "error_code": "PUBLIC_RPC_URL_REJECTED"})
                         return
                     method = str(payload.get("http_method") or payload.get("method") or ("POST" if payload.get("payload") is not None or payload.get("body") is not None else "GET")).upper()
@@ -361,6 +369,7 @@ def main() -> int:
     parser.add_argument("--port", type=int, default=int(os.environ.get("TD613_RECON_LOCAL_PORT", DEFAULT_PORT)))
     parser.add_argument("--html", type=str, default="Recon_Salon_Standalone_V34_Reconciled.html")
     parser.add_argument("--allow-loopback-rpc", action="store_true", help="Permit local loopback RPC targets (e.g. Anvil/Hardhat 127.0.0.1:8545)")
+    parser.add_argument("--allow-private-rpc", action="store_true", help="Permit private LAN, .local, .internal, and metadata RPC targets for explicit lab research")
     args = parser.parse_args()
 
     html_path = Path(args.html)
@@ -379,7 +388,13 @@ def main() -> int:
     salt = secrets.token_bytes(16)
     secret_hash = hashlib.scrypt(secret_plain.encode("utf-8"), salt=salt, n=16384, r=8, p=1)
 
-    handler_cls = make_handler(html_bytes, secret_hash, salt, allow_loopback_rpc=bool(args.allow_loopback_rpc))
+    handler_cls = make_handler(
+        html_bytes,
+        secret_hash,
+        salt,
+        allow_loopback_rpc=bool(args.allow_loopback_rpc),
+        allow_private_rpc=bool(args.allow_private_rpc),
+    )
     server = ThreadingHTTPServer(("127.0.0.1", args.port), handler_cls)
 
     print("")

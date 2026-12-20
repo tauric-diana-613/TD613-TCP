@@ -10,6 +10,7 @@ import {
   WALLET_PROFILE_CATALOGUE,
   base58Encode,
   base58CheckEncode,
+  bech32EncodeWitnessV0,
   deriveBip32Path,
   deriveSlip0010Ed25519Path,
   ed25519PublicKeyFromSeed32,
@@ -329,7 +330,7 @@ export function deriveAllPublicAddressesFromSecp256k1Key(priv32, { compressedPre
       ? base58CheckEncode(p2shVer, hash160Local(Buffer.concat([Buffer.from([0x00, 0x14]), hash160Local(pubCompressed)])))
       : encodeBtcP2shP2wpkh(pubCompressed);
     const p2wpkh = testnet
-      ? `${bechHrp}1${encodeBtcBech32P2wpkh(pubCompressed).slice(3)}`
+      ? bech32EncodeWitnessV0(bechHrp, hash160Local(pubCompressed))
       : encodeBtcBech32P2wpkh(pubCompressed);
     const p2tr = encodeBtcBech32mTaprootFromPriv32(priv32, bechHrp);
     const evmEip55 = encodeEthereumEip55(pubUncompressed);
@@ -554,6 +555,9 @@ export function deriveFullPuzzleMatrix({
     try {
       const addrs = deriveAllPublicAddressesFromSecp256k1Key(keyBuf);
       addEntry({ family: 'EVM', network: 'ethereum-compatible', address: addrs.evm_eip55, encoding: 'RAW_HEX_EVM_EIP55', provenance: { source: 'RAW_HEX', format: 'evm_eip55' } });
+      addEntry({ family: 'BTC', network: 'bitcoin-mainnet', address: addrs.btc_p2pkh_compressed, encoding: 'RAW_HEX_P2PKH_COMPRESSED', provenance: { source: 'RAW_HEX', format: 'compressed_p2pkh' } });
+      addEntry({ family: 'BTC', network: 'bitcoin-mainnet', address: addrs.btc_p2pkh_uncompressed, encoding: 'RAW_HEX_P2PKH_UNCOMPRESSED', provenance: { source: 'RAW_HEX', format: 'uncompressed_p2pkh' } });
+      addEntry({ family: 'BTC', network: 'bitcoin-mainnet', address: addrs.btc_p2sh_p2wpkh, encoding: 'RAW_HEX_P2SH_P2WPKH', provenance: { source: 'RAW_HEX', format: 'p2sh_p2wpkh' } });
       addEntry({ family: 'BTC', network: 'bitcoin-mainnet', address: addrs.btc_p2wpkh, encoding: 'RAW_HEX_BECH32_P2WPKH', provenance: { source: 'RAW_HEX', format: 'p2wpkh' } });
       addEntry({ family: 'BTC', network: 'bitcoin-mainnet', address: addrs.btc_p2tr_taproot, encoding: 'RAW_HEX_BECH32M_P2TR', provenance: { source: 'RAW_HEX', format: 'p2tr_taproot' } });
       coverage.push(Object.freeze({ source: 'RAW_HEX', derived_families: ['EVM', 'BTC'] }));
@@ -674,7 +678,10 @@ export function deriveFullPuzzleMatrix({
             try {
               const addrs = deriveAllPublicAddressesFromSecp256k1Key(node.key);
               addEntry({ family: 'EVM', network: 'ethereum-compatible', address: addrs.evm_eip55, encoding: 'CUSTOM_EVM_EIP55', provenance: { source: 'MNEMONIC', passphrase_label: passLabel, profile_id: 'custom-path', path: cleanPath } });
+              addEntry({ family: 'BTC', network: 'bitcoin-mainnet', address: addrs.btc_p2pkh_compressed, encoding: 'CUSTOM_BTC_P2PKH', provenance: { source: 'MNEMONIC', passphrase_label: passLabel, profile_id: 'custom-path', path: cleanPath } });
+              addEntry({ family: 'BTC', network: 'bitcoin-mainnet', address: addrs.btc_p2sh_p2wpkh, encoding: 'CUSTOM_BTC_P2SH_P2WPKH', provenance: { source: 'MNEMONIC', passphrase_label: passLabel, profile_id: 'custom-path', path: cleanPath } });
               addEntry({ family: 'BTC', network: 'bitcoin-mainnet', address: addrs.btc_p2wpkh, encoding: 'CUSTOM_BTC_P2WPKH', provenance: { source: 'MNEMONIC', passphrase_label: passLabel, profile_id: 'custom-path', path: cleanPath } });
+              addEntry({ family: 'BTC', network: 'bitcoin-mainnet', address: addrs.btc_p2tr_taproot, encoding: 'CUSTOM_BTC_P2TR', provenance: { source: 'MNEMONIC', passphrase_label: passLabel, profile_id: 'custom-path', path: cleanPath } });
             } finally { zeroizeBuffer(node.key); zeroizeBuffer(node.chainCode); }
           }
         }
@@ -1116,6 +1123,8 @@ export function verifyLiveOperatorCryptoVectors() {
   assertEq('BTC_KEY1_P2PKH_COMPRESSED', key1Addrs.btc_p2pkh_compressed, '1BgGZ9tcN4rm9KBzDn7KprQz87SZ26SAMH');
   assertEq('BTC_KEY1_P2PKH_UNCOMPRESSED', key1Addrs.btc_p2pkh_uncompressed, '1EHNa6Q4Jz2uvNExL497mE43ikXhwF6kZm');
   assertEq('BTC_KEY1_P2WPKH', key1Addrs.btc_p2wpkh, 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4');
+  const key1TestnetAddrs = deriveAllPublicAddressesFromSecp256k1Key(parsedComp.privateKey32, { testnet: true });
+  assertEq('BTC_KEY1_TESTNET_P2WPKH', key1TestnetAddrs.btc_p2wpkh, 'tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kxpjzsx');
   assertEq('EVM_KEY1_EIP55', key1Addrs.evm_eip55, '0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf');
   zeroizeBuffer(parsedComp.privateKey32);
 

@@ -720,6 +720,39 @@ export async function broadcastSignedEvmTransactionLive({
   });
 }
 
+export async function simulateSolanaTransactionLive({
+  rpcUrl = DEFAULT_RPC_PRESETS.solana.rpcUrl,
+  transactionBase64,
+  sigVerify = false,
+  replaceRecentBlockhash = true,
+  commitment = 'processed',
+  fetchImpl = globalThis.fetch,
+  signal,
+} = {}) {
+  const cleanTx = String(transactionBase64 || '').trim();
+  if (!cleanTx || !/^[A-Za-z0-9+/=]+$/.test(cleanTx)) {
+    throw new Error('INVALID_SOLANA_TRANSACTION_BASE64');
+  }
+  const result = await jsonRpcCall(
+    rpcUrl,
+    'simulateTransaction',
+    [cleanTx, { encoding: 'base64', sigVerify: Boolean(sigVerify), replaceRecentBlockhash: Boolean(replaceRecentBlockhash), commitment }],
+    { fetchImpl, signal },
+  );
+  const val = result?.value || {};
+  return Object.freeze({
+    schema: 'td613.hma.solana-simulation/v3',
+    rpc_url: rpcUrl,
+    commitment,
+    simulation_succeeded: val.err === null,
+    err: val.err ?? null,
+    units_consumed: val.unitsConsumed ?? null,
+    logs: Object.freeze(Array.isArray(val.logs) ? val.logs : []),
+    return_data: val.returnData ?? null,
+    slot: result?.context?.slot ?? null,
+  });
+}
+
 /**
  * Shared receipt classification & retry-safe observation merger (single source of truth for
  * both Node OS Daemon Bridge and Standalone Browser Engine).
@@ -903,9 +936,11 @@ export function analyzeEvmCascadeAndTransferSignals(histories = [], matrix = nul
       }));
     }
     if (cp && cp !== ZERO_ADDR && owner) {
-      const key = `${ev.chain_id}:${cp}`;
-      if (!counterpartyOwners.has(key)) counterpartyOwners.set(key, new Set());
-      counterpartyOwners.get(key).add(owner);
+      const key = `${ev.chain_id}|${cp}`;
+      if (!counterpartyOwners.has(key)) {
+        counterpartyOwners.set(key, { chain_id: ev.chain_id, counterparty: cp, owners: new Set() });
+      }
+      counterpartyOwners.get(key).owners.add(owner);
     }
   }
 
@@ -936,14 +971,13 @@ export function analyzeEvmCascadeAndTransferSignals(histories = [], matrix = nul
     }
   }
 
-  for (const [key, owners] of counterpartyOwners.entries()) {
-    if (owners.size >= 2) {
-      const [chain_id, counterparty] = key.split(':');
+  for (const entry of counterpartyOwners.values()) {
+    if (entry.owners.size >= 2) {
       signals.push(Object.freeze({
         kind: 'SHARED_COUNTERPARTY_CLUSTER',
-        chain_id,
-        counterparty,
-        distinct_derived_owners: [...owners],
+        chain_id: entry.chain_id,
+        counterparty: entry.counterparty,
+        distinct_derived_owners: [...entry.owners],
       }));
     }
   }

@@ -39,6 +39,7 @@ import {
   inspectEvmContractLive,
   retainAcquisition,
   simulateEvmTransactionLive,
+  simulateSolanaTransactionLive,
   synthesizePuzzleFindings,
 } from '../../../../native/house-secret-boundary/live-chain-analyzer.mjs';
 
@@ -759,6 +760,15 @@ export function createStandaloneEngine({
             }
           }
         }
+        case '/local-api/solana/simulate':
+          return ok(await simulateSolanaTransactionLive({
+            rpcUrl: String(body.rpc_url || DEFAULT_RPC_PRESETS.solana.rpcUrl).trim(),
+            transactionBase64: body.transaction_base64 || body.transaction,
+            sigVerify: Boolean(body.sig_verify),
+            replaceRecentBlockhash: body.replace_recent_blockhash !== false,
+            commitment: String(body.commitment || 'processed'),
+            fetchImpl,
+          }));
         default:
           return bad('UNKNOWN_LOCAL_API_ROUTE', 404);
       }

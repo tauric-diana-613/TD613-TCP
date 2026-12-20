@@ -46,6 +46,25 @@ import { BIP39_ENGLISH_WORDS } from '../../engine/recon-salon-v3/house-of-many-a
 
 const BIP39_WORD_SET = new Set(BIP39_ENGLISH_WORDS);
 
+function downloadBlobFile(filename, content, mimeType = 'application/octet-stream') {
+  if (typeof document === 'undefined' || typeof Blob === 'undefined' || typeof URL?.createObjectURL !== 'function') {
+    return false;
+  }
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => {
+    try { URL.revokeObjectURL(url); } catch {}
+  }, 1000);
+  return true;
+}
+
 function esc(str) {
   return String(str ?? '')
     .replace(/&/g, '&amp;')
@@ -95,6 +114,7 @@ let standalonePromise = null;
 let standalonePromiseMode = null;
 let logoutChannel = null;
 let latestWorkbenchOnUpdate = null;
+let latestLiveOpRef = null;
 
 function notifyCrossTabLogout() {
   if (typeof BroadcastChannel === 'function') {
@@ -107,29 +127,32 @@ function notifyCrossTabLogout() {
 }
 
 function attachCrossTabLogoutListener(liveOp) {
+  if (liveOp) latestLiveOpRef = liveOp;
   if (logoutChannel || typeof BroadcastChannel !== 'function') return;
   try {
     logoutChannel = new BroadcastChannel('td613_recon_salon_live_op');
     logoutChannel.onmessage = (ev) => {
       if (ev?.data?.type !== 'LOGOUT') return;
-      liveOp.searchAbort?.abort();
+      const targetOp = latestLiveOpRef || liveOp;
+      if (!targetOp) return;
+      targetOp.searchAbort?.abort();
       standaloneEngineInstance?.wipe?.();
-      const prevBridgeKind = liveOp.bridgeKind;
+      const prevBridgeKind = targetOp.bridgeKind;
       const fresh = createLiveOperatorState();
-      fresh.probed = liveOp.probed;
+      fresh.probed = targetOp.probed;
       fresh.bridgeAvailable = prevBridgeKind === 'STANDALONE_FILE' || prevBridgeKind === 'NODE_OS_DAEMON';
       fresh.bridgeKind = prevBridgeKind === 'STANDALONE_FILE' ? 'STANDALONE_FILE' : prevBridgeKind === 'NODE_OS_DAEMON' ? 'NODE_OS_DAEMON' : 'NONE';
       fresh.standalone = fresh.bridgeKind === 'STANDALONE_FILE';
       fresh.authenticated = fresh.bridgeKind === 'STANDALONE_FILE';
       fresh.role = fresh.bridgeKind === 'STANDALONE_FILE' ? 'STANDALONE' : null;
-      fresh.daemonPid = liveOp.daemonPid;
-      fresh.daemonTransport = liveOp.daemonTransport;
-      fresh.manifestSha256 = liveOp.manifestSha256;
-      fresh.rpcPresets = liveOp.rpcPresets;
-      fresh.localWorkEpoch = (liveOp.localWorkEpoch || 0) + 1;
-      fresh.receiptEpoch = (liveOp.receiptEpoch || 0) + 1;
+      fresh.daemonPid = targetOp.daemonPid;
+      fresh.daemonTransport = targetOp.daemonTransport;
+      fresh.manifestSha256 = targetOp.manifestSha256;
+      fresh.rpcPresets = targetOp.rpcPresets;
+      fresh.localWorkEpoch = (targetOp.localWorkEpoch || 0) + 1;
+      fresh.receiptEpoch = (targetOp.receiptEpoch || 0) + 1;
       fresh.statusMessage = 'Logged out in another tab; local operator state cleared.';
-      Object.assign(liveOp, fresh);
+      Object.assign(targetOp, fresh);
       latestWorkbenchOnUpdate?.();
     };
   } catch {}
@@ -555,7 +578,7 @@ export function buildShareableEvidence(source, {
       evidence: cloneRaw(source),
     };
   }
-  const secretField = /(?:^|_)(?:mnemonic|seed|wif|private(?:_keys?)?|recovery_phrase|passphrases?|password|secret|client_secret|access_token|refresh_token|auth_token|api_key|csrf_token|bearer|authorization|proxy_authorization|cookies?|set_cookie|provider_credentials?|clues_note)(?:_|$)/i;
+  const secretField = /(?:^|_)(?:mnemonic|seed|wif_key|wif_private_key|wif_secret|private(?:_keys?)?|recovery_phrase|passphrases?|password|secret|client_secret|access_token|refresh_token|auth_token|api_key|csrf_token|bearer|authorization|proxy_authorization|cookies?|set_cookie|provider_credentials?|clues_note)(?:_|$)/i;
   const protectedResearchField = /(?:^|_)(?:protected_material|recovered_material|candidate_preimage|matches)(?:_|$)/i;
   const oracleHintField = /(?:^|_)oracle_hint_log(?:_|$)/i;
   const hashAllowField = /(?:^|_)(?:transaction_hash|tx_hash|txid|target_digest|manifest_sha256|sha256|hash|block_hash|parent_hash|commitment|target_commitment|ground_truth_commitment|digest_a|digest_b|first_tx|second_tx|receipt_sha256|digest|topics|r|s|signature|calldata|data|logs_bloom|bytecode|code|public_key|merkle_root)(?:_|$)/i;
@@ -583,14 +606,17 @@ export function buildShareableEvidence(source, {
     }
     return out;
   };
-  const walk = (value, key = '') => {
+  const walk = (value, key = '', parentNormKey = '') => {
     const normKey = normalizeKey(key);
+    if (normKey === 'wif' && parentNormKey !== 'canonical_solana_mints' && !(typeof value === 'string' && value === 'EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm')) {
+      return '[REDACTED]';
+    }
     if (secretField.test(normKey)) return '[REDACTED]';
     if (!includeOracleHints && oracleHintField.test(normKey)) return '[REDACTED]';
     if (!includeProtectedResearch && protectedResearchField.test(normKey)) return '[REDACTED]';
     if (typeof value === 'string') return stripText(value, normKey);
-    if (Array.isArray(value)) return value.map((x) => walk(x, key));
-    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, walk(v, k)]));
+    if (Array.isArray(value)) return value.map((x) => walk(x, key, normKey));
+    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, walk(v, k, normKey)]));
     return value;
   };
   return {
@@ -772,12 +798,13 @@ export function createLiveOperatorState() {
     vaultIncludeRawKey: true,
     vaultIncludePassphrases: true,
     vaultIncludeSnapshot: true,
-    // Evidence sharing checkboxes
-    redactSensitiveExport: true,
-    includeProtectedResearchExport: false,
+    // Evidence sharing flags — zero background redaction; redaction applies ONLY if user chooses Yes at export dialog (or checks #chk-exp-redact)
+    redactSensitiveExport: false,
+    includeProtectedResearchExport: true,
     includeOracleHintsExport: true,
     exportPreviewOpen: false,
     exportPreviewPayload: null,
+    pendingExportKind: null,
     disclosurePreviewOpen: false,
     interactiveLabOpen: false,
     showFullEvidence: false,
@@ -863,6 +890,9 @@ export function createLiveOperatorState() {
     signedResult: null,
     broadcastResult: null,
     solPath: "m/44'/501'/0'/0'",
+    solRpcUrl: 'https://api.mainnet-beta.solana.com',
+    solSimTxBase64: '',
+    solSimResult: null,
     solMsgText: 'TD613 Solana operator check',
     solSignedResult: null,
     // Campaign H/I Controlled Witness + Interactive Frontier Formulae Lab
@@ -1036,11 +1066,24 @@ async function localApi(liveOp, method, path, body = null) {
   }
   const headers = { 'Content-Type': 'application/json' };
   if (liveOp.csrfToken && method !== 'GET') headers['X-TD613-Local-CSRF'] = liveOp.csrfToken;
+  const fetchSignal = body && typeof body === 'object' ? body.signal : undefined;
+  let requestBody;
+  if (body !== null) {
+    if (typeof body === 'object') {
+      const cleanBody = Object.fromEntries(
+        Object.entries(body).filter(([k]) => k !== 'signal' && k !== 'on_progress'),
+      );
+      requestBody = JSON.stringify(cleanBody);
+    } else {
+      requestBody = JSON.stringify(body);
+    }
+  }
   const resp = await fetch(path, {
     method,
     credentials: 'same-origin',
     headers,
-    body: body !== null ? JSON.stringify(body) : undefined,
+    signal: fetchSignal,
+    body: requestBody,
   });
   const json = await resp.json().catch(() => null);
   return { ok: resp.ok && Boolean(json?.ok), status: resp.status, json };
@@ -1220,6 +1263,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
   onRehearseApprovalInRoom4 = null,
 } = {}) {
   latestWorkbenchOnUpdate = typeof onUpdate === 'function' ? onUpdate : null;
+  latestLiveOpRef = liveOp;
   if (typeof window !== 'undefined' && (liveOp.bridgeKind === 'NODE_OS_DAEMON' || liveOp.bridgeKind === 'LOCAL_PYTHON_HOST')) {
     attachCrossTabLogoutListener(liveOp);
   }
@@ -1611,6 +1655,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
         onUpdate();
       };
       bodyEl.querySelector('#btn-live-vault-encrypt').onclick = async () => {
+        const encEpoch = liveOp.localWorkEpoch || 0;
         const pwEl = bodyEl.querySelector('#live-vault-password');
         const password = pwEl ? pwEl.value : '';
         if (pwEl) pwEl.value = '';
@@ -1623,6 +1668,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
           include_passphrases: liveOp.vaultIncludePassphrases,
           case_snapshot: liveOp.vaultIncludeSnapshot ? collectCaseSnapshot(liveOp) : null,
         });
+        if (encEpoch !== (liveOp.localWorkEpoch || 0)) return;
         if (!res.ok) {
           liveOp.errorMessage = res.json?.error_code || 'VAULT_ENCRYPT_FAILED';
           onUpdate();
@@ -1845,8 +1891,8 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
       liveOp.selectedProfiles = ALL_DERIVATION_PROFILES.map((p) => p.id);
       onUpdate();
     };
-    const runDerive = async () => {
-      syncMatrixInputs();
+    const runDerive = async ({ syncFromDom = true } = {}) => {
+      if (syncFromDom) syncMatrixInputs();
       const deriveEpoch = liveOp.localWorkEpoch || 0;
       liveOp.errorMessage = '';
       const extraIndices = liveOp.extraIndicesText.split(',').map((s) => Number(s.trim())).filter((n) => Number.isInteger(n) && n >= 0);
@@ -1877,12 +1923,12 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
       liveOp.statusMessage = `Derived ${liveOp.matrixResult.identifiers.length} public identifiers across ${liveOp.selectedProfiles.length} path profiles.`;
       onUpdate();
     };
-    bodyEl.querySelector('#btn-live-derive-matrix').onclick = runDerive;
+    bodyEl.querySelector('#btn-live-derive-matrix').onclick = () => runDerive({ syncFromDom: true });
     bodyEl.querySelector('#btn-live-next-100').onclick = () => {
       syncMatrixInputs();
       liveOp.startIndex += liveOp.count;
       liveOp.count = 100;
-      runDerive();
+      runDerive({ syncFromDom: false });
     };
     bodyEl.querySelector('#btn-live-op-pipe-scanner')?.addEventListener('click', () => {
       liveOp.activeTab = 'scanner';
@@ -2071,18 +2117,29 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
         </div>
 
         <div class="card" style="margin-top:12px;">
-          <h4>Shareable Evidence Export &amp; Exact Disclosure Preview</h4>
+          <h4>Evidence Export &amp; Exact Disclosure Preview</h4>
           <p class="muted" style="margin:0 0 8px;">${esc(disclosurePreview.notice)}</p>
           <div class="live-op-checkgrid">
-            <label><input type="checkbox" id="chk-exp-redact" data-testid="chk-exp-redact" ${liveOp.redactSensitiveExport !== false ? 'checked' : ''}> Redact sensitive fields on export (Yes = scrubbed, No = raw unredacted)</label>
-            <label><input type="checkbox" id="chk-exp-prot" ${liveOp.includeProtectedResearchExport ? 'checked' : ''}> Include protected-research fields</label>
-            <label><input type="checkbox" id="chk-exp-hints" ${liveOp.includeOracleHintsExport ? 'checked' : ''}> Include structured Oracle Hint Log</label>
+            <label><input type="checkbox" id="chk-exp-redact" data-testid="chk-exp-redact" ${liveOp.redactSensitiveExport === true ? 'checked' : ''}> Preview redacted (optional; Yes/No prompt also appears on Export)</label>
+            <label><input type="checkbox" id="chk-exp-prot" ${liveOp.includeProtectedResearchExport !== false ? 'checked' : ''}> Include protected-research fields</label>
+            <label><input type="checkbox" id="chk-exp-hints" ${liveOp.includeOracleHintsExport !== false ? 'checked' : ''}> Include structured Oracle Hint Log</label>
           </div>
           <div class="btn-row">
             <button type="button" class="btn-primary" id="btn-live-export-evidence" data-testid="btn-live-export-evidence">Export evidence (exact previewed bytes)</button>
             <button type="button" class="btn-secondary" id="btn-live-export-synthesis" data-testid="btn-live-export-synthesis">Export readable synthesis (.md)</button>
             <button type="button" class="btn-chip" id="btn-disclosure-refresh" data-testid="btn-disclosure-refresh">Refresh preview</button>
           </div>
+          ${liveOp.pendingExportKind ? `
+            <div class="card" data-testid="export-redact-dialog" role="dialog" aria-label="Export Redaction Confirmation" style="margin-top:10px;border:1px solid #daac58;">
+              <h5 style="margin:0 0 6px;">Redact sensitive fields on export? (${liveOp.pendingExportKind === 'md' ? 'Readable Synthesis (.md)' : 'Case Evidence (.json)'})</h5>
+              <p class="muted" style="margin:0 0 8px;">Choose <strong>Yes</strong> to scrub secrets &amp; RPC credentials on export, or <strong>No</strong> to export complete raw fields verbatim.</p>
+              <div class="btn-row" style="margin-top:0;">
+                <button type="button" class="btn-primary" id="btn-export-confirm-yes" data-testid="btn-export-confirm-yes">Yes — Export Redacted</button>
+                <button type="button" class="btn-secondary" id="btn-export-confirm-no" data-testid="btn-export-confirm-no">No — Export Raw Unredacted</button>
+                <button type="button" class="btn-chip" id="btn-export-confirm-cancel" data-testid="btn-export-confirm-cancel">Cancel</button>
+              </div>
+            </div>
+          ` : ''}
           <details id="live-disclosure-details" style="margin-top:8px;" ${liveOp.disclosurePreviewOpen ? 'open' : ''}>
             <summary>Inspect exact serialized JSON (${(liveOp.disclosurePreviewOpen && liveOp.exportPreviewPayload ? new TextEncoder().encode(liveOp.exportPreviewPayload).length : disclosurePreview.byte_length)} bytes · ${esc(disclosurePreview.report.disclosure_profile)})</summary>
             <pre class="output-box" data-testid="live-disclosure-preview" style="max-height:220px;">${esc(liveOp.disclosurePreviewOpen && liveOp.exportPreviewPayload !== null ? liveOp.exportPreviewPayload : disclosurePreview.serialized)}</pre>
@@ -2162,11 +2219,67 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
           }
           liveOp.matrixResult = { ...d.matrix, identifiers: [...idMap.values()], unique_identifier_count: idMap.size };
         }
+        const completedBatches = liveOp.searchCompleted || [];
         const baseHarvest = d.harvest || d.partial_harvest || d;
+        const allBatches = [...completedBatches.map((b) => b.harvest || b.partial_harvest || b), baseHarvest].filter(Boolean);
+        const evmMap = new Map();
+        const btcRows = new Map();
+        const solRows = new Map();
+        const hitMap = new Map();
+        const gapList = [];
+        const cascadeSigMap = new Map();
+        const locktimeSigMap = new Map();
+        for (const b of allBatches) {
+          for (const evm of (b.evm_harvests || [])) {
+            const ek = `${evm.chain_id}:${evm.rpc_url}`;
+            if (!evmMap.has(ek)) evmMap.set(ek, { ...evm, rows: [] });
+            const targetEvm = evmMap.get(ek);
+            const seenAddr = new Set(targetEvm.rows.map((r) => String(r.address || '').toLowerCase()));
+            for (const r of (evm.rows || [])) {
+              const aKey = String(r.address || '').toLowerCase();
+              if (!seenAddr.has(aKey)) {
+                seenAddr.add(aKey);
+                targetEvm.rows.push(r);
+              }
+            }
+          }
+          for (const r of (b.btc_harvest?.rows || [])) btcRows.set(r.address, r);
+          for (const r of (b.sol_harvest?.rows || [])) solRows.set(r.address, r);
+          for (const h of (b.synthesis?.active_address_hits || [])) hitMap.set(`${h.chain_id}:${h.address}`, h);
+          for (const g of (b.synthesis?.acquisition_gaps || [])) gapList.push(g);
+          for (const cs of (b.synthesis?.evm_cascade_signals?.signals || [])) cascadeSigMap.set(JSON.stringify(cs), cs);
+          for (const ls of (b.synthesis?.bitcoin_locktime_signals?.signals || [])) locktimeSigMap.set(`${ls.chain_id}:${ls.txid}`, ls);
+        }
+        const mergedEvmHarvests = evmMap.size
+          ? [...evmMap.values()].map((e) => ({ ...e, scanned_count: e.rows.length, active_count: e.rows.filter((r) => r.active).length }))
+          : (baseHarvest.evm_harvests || []);
+        const mergedBtcHarvest = btcRows.size
+          ? { ...(baseHarvest.btc_harvest || {}), rows: [...btcRows.values()], scanned_count: btcRows.size, active_count: [...btcRows.values()].filter((r) => r.active).length }
+          : (baseHarvest.btc_harvest || null);
+        const mergedSolHarvest = solRows.size
+          ? { ...(baseHarvest.sol_harvest || {}), rows: [...solRows.values()], scanned_count: solRows.size, active_count: [...solRows.values()].filter((r) => r.active).length }
+          : (baseHarvest.sol_harvest || null);
+        const mergedCascade = baseHarvest.synthesis?.evm_cascade_signals
+          ? { ...baseHarvest.synthesis.evm_cascade_signals, signal_count: cascadeSigMap.size, signals: [...cascadeSigMap.values()].slice(0, 128) }
+          : baseHarvest.synthesis?.evm_cascade_signals;
+        const mergedLocktime = baseHarvest.synthesis?.bitcoin_locktime_signals
+          ? { ...baseHarvest.synthesis.bitcoin_locktime_signals, signal_count: locktimeSigMap.size, signals: [...locktimeSigMap.values()] }
+          : baseHarvest.synthesis?.bitcoin_locktime_signals;
         liveOp.harvestResult = {
           ...baseHarvest,
-          histories: [...(liveOp.searchCompleted || []).flatMap((b) => b.histories || []), ...(d.histories || [])],
-          completed_batches: liveOp.searchCompleted || [],
+          evm_harvests: mergedEvmHarvests,
+          btc_harvest: mergedBtcHarvest,
+          sol_harvest: mergedSolHarvest,
+          synthesis: baseHarvest.synthesis ? {
+            ...baseHarvest.synthesis,
+            active_address_hits_count: hitMap.size,
+            active_address_hits: [...hitMap.values()],
+            acquisition_gaps: gapList,
+            evm_cascade_signals: mergedCascade,
+            bitcoin_locktime_signals: mergedLocktime,
+          } : baseHarvest.synthesis,
+          histories: [...completedBatches.flatMap((b) => b.histories || []), ...(d.histories || [])],
+          completed_batches: completedBatches,
           state: d.state || baseHarvest?.state || (isProgress ? 'RUNNING' : 'PASS_COMPLETE'),
           all_derived_identifiers: liveOp.matrixResult?.identifiers || [],
         };
@@ -2214,6 +2327,11 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
           const tokenContracts = liveOp.tokenContractsText.split('\n').map((s) => s.trim()).filter(Boolean);
           const extraIndices = liveOp.extraIndicesText.split(',').map((s) => Number(s.trim())).filter((n) => Number.isInteger(n) && n >= 0);
           const customPaths = liveOp.customPathsText.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+          const solanaMints = [
+            { symbol: 'WIF', mint: liveOp.canonicalSolanaMints.WIF },
+            { symbol: 'USDC', mint: liveOp.canonicalSolanaMints.USDC },
+          ];
+          if (liveOp.customSolMint) solanaMints.push({ symbol: 'CUSTOM', mint: liveOp.customSolMint });
           let batchCount = 0;
           do {
             const res = await localApi(liveOp, 'POST', '/local-api/challenge/discover', {
@@ -2224,6 +2342,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
               count: liveOp.count,
               extra_indices: extraIndices,
               custom_paths: customPaths,
+              solana_mints: solanaMints,
               evm_targets: evmTargets,
               token_contracts: tokenContracts,
               btc_esplora_url: liveOp.btcEsploraUrl,
@@ -2313,12 +2432,27 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
       });
       bodyEl.querySelectorAll('.live-inspect-approval-contract').forEach((btn) => {
         btn.onclick = async () => {
+          const inspEpoch = liveOp.localWorkEpoch || 0;
           const token = btn.getAttribute('data-token') || '';
           const rpc = btn.getAttribute('data-rpc') || '';
           if (token) liveOp.contractAddressInput = token;
           if (rpc) liveOp.contractRpcUrl = rpc;
           liveOp.scannerToolsOpen = true;
+          liveOp.statusMessage = token ? `Inspecting contract ${token} (Order A)…` : '';
           onUpdate();
+          if (token) {
+            const res = await localApi(liveOp, 'POST', '/local-api/contract/inspect', {
+              rpc_url: liveOp.contractRpcUrl,
+              contract_address: token,
+            });
+            if (inspEpoch !== (liveOp.localWorkEpoch || 0)) return;
+            if (!res.ok) liveOp.errorMessage = res.json?.error_code || 'CONTRACT_INSPECT_FAILED';
+            else {
+              liveOp.contractAuditResult = res.json.data;
+              liveOp.statusMessage = `Order-A contract inspection complete for ${token}.`;
+            }
+            onUpdate();
+          }
         };
       });
 
@@ -2395,7 +2529,14 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
       bodyEl.querySelector('#live-disclosure-details')?.addEventListener('toggle', (e) => {
         liveOp.disclosurePreviewOpen = Boolean(e.currentTarget?.open);
         if (liveOp.disclosurePreviewOpen && liveOp.exportPreviewPayload === null) {
-          liveOp.exportPreviewPayload = buildDisclosurePreview(liveOp).serialized;
+          liveOp.exportPreviewPayload = disclosurePreview.serialized;
+          const preEl = e.currentTarget.querySelector('[data-testid="live-disclosure-preview"]');
+          const sumEl = e.currentTarget.querySelector('summary');
+          if (preEl) preEl.textContent = liveOp.exportPreviewPayload;
+          if (sumEl) {
+            const bl = new TextEncoder().encode(liveOp.exportPreviewPayload).length;
+            sumEl.textContent = `Inspect exact serialized JSON (${bl} bytes · ${disclosurePreview.report.disclosure_profile})`;
+          }
         }
       });
       bodyEl.querySelector('#chk-exp-redact').onchange = (e) => {
@@ -2419,15 +2560,40 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
         liveOp.statusMessage = 'Refreshed exact shareable export snapshot.';
         onUpdate();
       };
+      const executeConfirmedExport = (wantRedacted) => {
+        const kind = liveOp.pendingExportKind || 'json';
+        const modeMatchesPreview = liveOp.disclosurePreviewOpen
+          && liveOp.exportPreviewPayload !== null
+          && (liveOp.redactSensitiveExport === true) === wantRedacted;
+        liveOp.redactSensitiveExport = Boolean(wantRedacted);
+        liveOp.pendingExportKind = null;
+        if (kind === 'md') {
+          downloadBlobFile('recon_salon_synthesis.md', buildReadableSynthesis(liveOp), 'text/markdown;charset=utf-8');
+          liveOp.statusMessage = `Exported readable synthesis (${wantRedacted ? 'Redacted' : 'Raw Unredacted'}).`;
+        } else {
+          const bytes = modeMatchesPreview
+            ? liveOp.exportPreviewPayload
+            : buildDisclosurePreview(liveOp).serialized;
+          liveOp.exportPreviewPayload = bytes;
+          downloadBlobFile('recon_salon_evidence.json', bytes, 'application/json');
+          liveOp.statusMessage = `Exported case evidence JSON (${wantRedacted ? 'Redacted' : 'Raw Unredacted'}).`;
+        }
+        onUpdate();
+      };
       bodyEl.querySelector('#btn-live-export-evidence').onclick = () => {
-        const bytes = liveOp.disclosurePreviewOpen && liveOp.exportPreviewPayload !== null
-          ? liveOp.exportPreviewPayload
-          : buildDisclosurePreview(liveOp).serialized;
-        downloadBlobFile('recon_salon_evidence.json', bytes, 'application/json');
+        liveOp.pendingExportKind = 'json';
+        onUpdate();
       };
       bodyEl.querySelector('#btn-live-export-synthesis').onclick = () => {
-        downloadBlobFile('recon_salon_synthesis.md', buildReadableSynthesis(liveOp), 'text/markdown;charset=utf-8');
+        liveOp.pendingExportKind = 'md';
+        onUpdate();
       };
+      bodyEl.querySelector('#btn-export-confirm-yes')?.addEventListener('click', () => executeConfirmedExport(true));
+      bodyEl.querySelector('#btn-export-confirm-no')?.addEventListener('click', () => executeConfirmedExport(false));
+      bodyEl.querySelector('#btn-export-confirm-cancel')?.addEventListener('click', () => {
+        liveOp.pendingExportKind = null;
+        onUpdate();
+      });
     } else {
       bodyEl.querySelectorAll('.live-net-chk').forEach((chk) => {
         chk.onchange = () => {
@@ -2613,7 +2779,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
           </div>
 
           <div class="card">
-            <h4>Solana Ed25519 Message Signer</h4>
+            <h4>Solana Transaction Simulator &amp; Ed25519 Signer</h4>
             <label class="field-label" for="live-sol-path">Solana SLIP-0010 Path</label>
             <input type="text" id="live-sol-path" class="mono" value="${esc(liveOp.solPath)}">
             <label class="field-label" for="live-sol-msg">UTF-8 Message</label>
@@ -2621,7 +2787,16 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
             <div class="btn-row">
               <button type="button" class="btn-primary" id="btn-live-sign-sol">Sign Solana Message</button>
             </div>
-            ${liveOp.solSignedResult ? `<pre class="output-box" style="max-height:170px;">${esc(pretty(liveOp.solSignedResult))}</pre>` : ''}
+            ${liveOp.solSignedResult ? `<pre class="output-box" style="max-height:150px;">${esc(pretty(liveOp.solSignedResult))}</pre>` : ''}
+            <hr style="border-color:rgba(255,255,255,0.1);margin:12px 0;">
+            <label class="field-label" for="live-sol-sim-rpc">Solana RPC URL (for <code>simulateTransaction</code>)</label>
+            <input type="text" id="live-sol-sim-rpc" class="mono" value="${esc(liveOp.solRpcUrl)}">
+            <label class="field-label" for="live-sol-tx-b64">Serialized Base64 Solana Transaction (for RPC Simulation)</label>
+            <textarea id="live-sol-tx-b64" class="mono" rows="2" placeholder="AQAAAAAAAAAAAAAA...">${esc(liveOp.solSimTxBase64 || '')}</textarea>
+            <div class="btn-row">
+              <button type="button" class="btn-secondary" id="btn-live-sim-sol" data-testid="btn-live-sim-sol">Simulate Solana Transaction</button>
+            </div>
+            ${liveOp.solSimResult ? `<pre class="output-box" data-testid="live-sol-sim-out" style="max-height:150px;">${esc(pretty(liveOp.solSimResult))}</pre>` : ''}
           </div>
         </div>
       `}
@@ -2841,6 +3016,19 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
         if (opEpoch !== (liveOp.localWorkEpoch || 0)) return;
         if (!res.ok) liveOp.errorMessage = res.json?.error_code || 'SOL_SIGN_FAILED';
         else liveOp.solSignedResult = res.json.data;
+        onUpdate();
+      };
+      bodyEl.querySelector('#btn-live-sim-sol').onclick = async () => {
+        const opEpoch = liveOp.localWorkEpoch || 0;
+        liveOp.solRpcUrl = bodyEl.querySelector('#live-sol-sim-rpc').value.trim();
+        liveOp.solSimTxBase64 = bodyEl.querySelector('#live-sol-tx-b64').value.trim();
+        const res = await localApi(liveOp, 'POST', '/local-api/solana/simulate', {
+          rpc_url: liveOp.solRpcUrl,
+          transaction_base64: liveOp.solSimTxBase64,
+        });
+        if (opEpoch !== (liveOp.localWorkEpoch || 0)) return;
+        if (!res.ok) liveOp.errorMessage = res.json?.error_code || 'SOL_SIMULATE_FAILED';
+        else liveOp.solSimResult = res.json.data;
         onUpdate();
       };
     }

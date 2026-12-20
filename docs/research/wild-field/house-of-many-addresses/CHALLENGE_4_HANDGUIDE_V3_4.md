@@ -3,7 +3,7 @@
 **Supersedes:** December Challenge No. 4 Handguide (V3.3 divergence) & V3.0 standalone calculator notes  
 **Unified Branch:** `wild-field/house-of-many-addresses-v34-unified`  
 **Standalone Offline Deliverable:** `~/Downloads/Recon_Salon_Standalone_V34_Reconciled.html`  
-**Deliverable SHA-256:** `187d55ee41efe46047e11dbff9784bcf4a538c2efb906752fadd4f740ea49a80`  
+**Deliverable SHA-256:** `c0015387fe104f9b7d86ff166d7bd4822d05dbc326b00b73cb3d7bf771852b50`  
 **Frozen Source Basis:** `9d88e3c4d98d3f3df3d718bf9c3325c5ebc4e0b0` (zero mutations across all 20 frozen files)
 
 ---
@@ -14,7 +14,7 @@ Every button, derivation path, forensic analyzer, and signing boundary in V3.4 o
 
 1. **Direct Offline File (`file://` · `STANDALONE_FILE`) — Zero Server Required**
    - Double-click `~/Downloads/Recon_Salon_Standalone_V34_Reconciled.html` directly in Chromium, Chrome, Edge, or Brave.
-   - All 13 multi-chain derivation profiles, `.td613vault` AES-256-GCM encryption/decryption, Campaign H (`R0–R33`) & Campaign I (`R34–R40` / Formulae 1–6) labs, and EVM/Solana transaction simulation + signing work immediately offline inside in-tab byte buffers (`BufferShim` + `node-crypto-shim.js`).
+   - All 13 multi-chain derivation profiles, `.td613vault` AES-256-GCM encryption/decryption, Campaign H (`R0–R33`) & Campaign I (`R34–R40` / Formulae 1–6) labs, EVM `eth_call` simulation + tx/EIP-191 signing, and Solana `simulateTransaction` (when an RPC is reachable) + Ed25519 signing work cleanly inside in-tab byte buffers (`BufferShim` + `node-crypto-shim.js`).
    - *Trade-off:* Public RPC calls execute directly from the browser (`fetch()`), so third-party RPC hosts with strict CORS headers require switching RPC endpoints or launching one of the loopback hosts below.
 
 2. **Companion Localhost Python Host (`127.0.0.1` · `LOCAL_PYTHON_HOST`) — CORS-Free Loopback Proxy**
@@ -22,10 +22,11 @@ Every button, derivation path, forensic analyzer, and signing boundary in V3.4 o
    - Save `recon_salon_local_host.py` alongside `Recon_Salon_Standalone_V34_Reconciled.html` and run:
      ```bash
      python recon_salon_local_host.py --html Recon_Salon_Standalone_V34_Reconciled.html --port 8765
-     # Optional: pass --allow-loopback-rpc when testing against local Anvil/Hardhat 127.0.0.1:8545 or TD613 local lab endpoints
+     # Optional: pass --allow-loopback-rpc for 127.0.0.1/localhost RPCs (Anvil/Hardhat)
+     # Optional: pass --allow-private-rpc for private LAN, .local, .internal, or metadata lab targets
      ```
    - Open `http://127.0.0.1:8765/` and enter the one-time **Operator Secret** printed in your terminal (or configured via `TD613_RECON_SALON_ACCESS_SECRET`).
-   - All browser RPC traffic routes through the SSRF-guarded `/local-api/public-rpc` loopback proxy (strictly blocking private, loopback, link-local, and cloud metadata IPs unless `--allow-loopback-rpc` is explicitly enabled for local lab testing). TD613 loopback protections guard your wallet runtime while Tab 3 discovery and Contract Inspector remain available to examine target RPC/CORS/redirect/contract enforcement during research.
+   - All browser RPC traffic routes through the `/local-api/public-rpc` loopback proxy (strictly blocking private/loopback/metadata targets by default unless `--allow-loopback-rpc` or `--allow-private-rpc` is passed for local/lab research; `npm run recon:operator-local` supports the exact same `--allow-loopback-rpc` / `--allow-private-rpc` CLI flags and `TD613_ALLOW_LOOPBACK_RPC=1` / `TD613_ALLOW_PRIVATE_RPC=1`). TD613 loopback guards protect your operator runtime while Tab 3 discovery and Contract Inspector remain available to examine target RPC/CORS/redirect/contract enforcement.
 
 3. **Full OS-Process Isolated Node Bridge (`127.0.0.1` · `NODE_OS_DAEMON`) — Strongest Secret Isolation**
    - From the repository root (`c:\tawmi\vixen-redpen`), run:
@@ -76,14 +77,14 @@ Switch cleanly back and forth between **Findings Summary** and **Networks, Contr
 5. **Campaign H (`R0–R33`) & Campaign I Frontier Kernel (`R34–R40`, Formulae 1–6 & 2026 Mini-Corpus):**
    - Click **Run Controlled Cryptanalytic Witness (R0–R40)** to execute all canonical WebCrypto SHA-256 + ECDSA P-256 controls (`CONTROLLED_EXPERIMENTAL_OBSERVATION` standing preserved) and inspect both the full serialized witness JSON (`[data-testid="cryptanalytic-research-out"]`) and the 6-paper **2026 Cryptographic Frontier Mini-Corpus (`CFK-01..CFK-06`)**.
    - Expand **Interactive Formulae 1–6 & R39 / CFK-03–06 Research Laboratory** to test honest negative-exhaustion preimage universes (`F1`), digest correspondence vs. independent identity (`F2`), prior/posterior entropy & mutual information (`F3/F4`), live ECDSA P-256 verification vs. `INDEPENDENTLY_RECOVERED` / `CLAIMED_ONLY` / `UNKNOWN` (`F5`), forbidden reachability under `ENCOUNTERED_SYSTEM` vs. `TD613_DEFENDED_SYSTEM` (`F6`), two-step attack-cost erosion (`R39`), continual leakage bounds (`CFK-03`), joint composition non-implication (`CFK-04`), conditional min-entropy (`CFK-05`), and constructive view simulation (`CFK-06`).
-6. **Shareable Evidence & Synthesis Export (Operator Redact Toggle Yes/No):**
-   - Toggle **Redact sensitive fields on export (Yes = scrubbed, No = raw unredacted)** explicitly between scrubbed shareable JSON (redacting WIF, `0x`/bare 64-hex private keys while preserving tx hashes/topics, and case-insensitive ≥12-word BIP-39 phrases without corrupting ordinary English prose) or unredacted operator export (`OPERATOR_UNREDACTED_EXPORT`).
-   - Preview exact bytes (**Refresh preview** ensures exact byte identity between preview and downloaded JSON) or export the full 6-section readable `.md` synthesis.
+6. **Evidence & Synthesis Export (Zero Background Redaction · Explicit Yes/No Dialog on Export):**
+   - Nothing is redacted in background workbench previews or case views by default (`OPERATOR_UNREDACTED_EXPORT`). When clicking **Export evidence (exact previewed bytes)** or **Export readable synthesis (.md)**, an explicit **Yes / No** confirmation dialog asks whether to scrub sensitive credentials (`Yes — Export Redacted`) or save raw unredacted fields verbatim (`No — Export Raw Unredacted`). When **Yes** is chosen, WIF, `0x`/bare 64-hex private keys (preserving allowlisted tx hashes/topics), and ≥12-word case-insensitive BIP-39 phrases are scrubbed while preserving Solana `$WIF` mint metadata (`canonical_solana_mints.WIF`, `is_canonical_wif`, `wif_was_compressed`) and ordinary English prose.
+   - Preview exact bytes (**Refresh preview** or opening the JSON inspector locks exact preview-to-download bytes) or export the full 6-section readable `.md` synthesis.
 
 ### Tab 4 · Approval & Signer + Room 4 Ephemeral Chain Rehearsal
 - **Guided ERC-20 Approval (`Execute configured approval`):** Simulates via `eth_call` + `eth_estimateGas`, checks chain ID & target contract bytecode, signs with your chosen derivation path, and **strictly stays in `SIGNED_DRY_RUN` unless the explicit broadcast confirmation box is checked**. Once broadcast, `Refresh transaction receipt` polls and validates block-bound post-state allowance.
-- **Tab 3 Advanced Tools:** Includes **Disassemble Offline Bytecode** (Order A bytecode inspector without making any RPC call) alongside live Contract & ENS inspection.
-- **Tab 4 Guided & Advanced Signer:** Select **Key Source** (`MNEMONIC`, `WIF Direct`, or `Raw 64-Hex Key`), encode ERC-20 calldata, simulate via `eth_call`, sign dry-run, or broadcast with explicit confirmation.
+- **Tab 3 Advanced Tools:** Includes **Disassemble Offline Bytecode** (Order A bytecode inspector without making any RPC call) alongside live Contract & ENS inspection (also triggered directly from Tab 3 Approval cards via **Inspect Contract (Order A)**).
+- **Tab 4 Guided & Advanced Signer:** Select **Key Source** (`MNEMONIC`, `WIF Direct`, or `Raw 64-Hex Key`), encode ERC-20 calldata, simulate EVM via `eth_call` or Solana serialized transactions via `simulateTransaction`, sign EVM dry-run / EIP-191 / Solana Ed25519 bytes, or broadcast EVM tx with explicit confirmation.
 - **Rehearse on Room 4 Ephemeral Local Chain:** One click pre-fills your allowance amount into **Room 4 (Lab Bench) → Executable Local Approval Chain** for risk-free rehearsal before mainnet signing.
 
 ---
