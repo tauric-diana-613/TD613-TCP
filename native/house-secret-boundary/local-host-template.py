@@ -28,7 +28,7 @@ from urllib.parse import parse_qs, urlsplit
 
 COOKIE_NAME = "td613_py_op_session"
 SESSION_TTL_SEC = 4 * 60 * 60
-MAX_BODY_BYTES = 1_048_576
+MAX_BODY_BYTES = 4_194_304
 MAX_RPC_RESPONSE_BYTES = 4 * 1024 * 1024
 DEFAULT_PORT = 8765
 
@@ -188,22 +188,28 @@ def make_handler(html_bytes: bytes, secret_hash: bytes, salt: bytes, allow_loopb
             self.send_header("Cache-Control", "no-store, max-age=0")
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("X-Frame-Options", "DENY")
-            self.send_header("Referrer-Policy", "no-referrer")
+            self.send_header("Referrer-Policy", "same-origin")
             if extra_headers:
                 for k, v in extra_headers.items():
                     self.send_header(k, v)
             self.end_headers()
             self.wfile.write(raw)
 
-        def is_valid_loopback(self) -> bool:
+        def is_valid_loopback(self, allow_null_login_origin: bool = False) -> bool:
             host = (self.headers.get("Host") or "").strip().lower()
             origin = (self.headers.get("Origin") or "").strip().lower()
             port = self.server.server_port
             expected_origins = (f"http://127.0.0.1:{port}", f"http://localhost:{port}")
             if host not in (f"127.0.0.1:{port}", f"localhost:{port}"):
                 return False
-            if origin and origin not in expected_origins:
+            fetch_site = (self.headers.get("Sec-Fetch-Site") or "").strip().lower()
+            if fetch_site and fetch_site not in ("same-origin", "none"):
                 return False
+            if origin:
+                if origin == "null" and allow_null_login_origin and fetch_site in ("same-origin", "none", ""):
+                    pass
+                elif origin not in expected_origins:
+                    return False
             referer = (self.headers.get("Referer") or "").strip()
             if referer:
                 try:
@@ -214,9 +220,6 @@ def make_handler(html_bytes: bytes, secret_hash: bytes, salt: bytes, allow_loopb
                         return False
                 except Exception:
                     return False
-            fetch_site = (self.headers.get("Sec-Fetch-Site") or "").strip().lower()
-            if fetch_site and fetch_site not in ("same-origin", "none"):
-                return False
             return True
 
         def do_GET(self) -> None:
@@ -256,7 +259,8 @@ def make_handler(html_bytes: bytes, secret_hash: bytes, salt: bytes, allow_loopb
             self.send_payload(404, {"ok": False, "error_code": "NOT_FOUND"})
 
         def do_POST(self) -> None:
-            if not self.is_valid_loopback():
+            path = urlsplit(self.path).path
+            if not self.is_valid_loopback(allow_null_login_origin=(path == "/login")):
                 self.send_payload(403, {"ok": False, "error_code": "LOOPBACK_ORIGIN_OR_HOST_REJECTED"})
                 return
             try:
@@ -268,7 +272,6 @@ def make_handler(html_bytes: bytes, secret_hash: bytes, salt: bytes, allow_loopb
                 self.send_payload(413, {"ok": False, "error_code": "BODY_TOO_LARGE"})
                 return
             body = self.rfile.read(length) if length else b""
-            path = urlsplit(self.path).path
 
             if path == "/login":
                 now = time.monotonic()
@@ -292,6 +295,8 @@ def make_handler(html_bytes: bytes, secret_hash: bytes, salt: bytes, allow_loopb
                 self.send_response(303)
                 self.send_header("Location", "/")
                 self.send_header("Set-Cookie", cookie)
+                self.send_header("Content-Length", "0")
+                self.send_header("Referrer-Policy", "same-origin")
                 self.send_header("Cache-Control", "no-store, max-age=0")
                 self.end_headers()
                 return
@@ -353,6 +358,14 @@ def make_handler(html_bytes: bytes, secret_hash: bytes, salt: bytes, allow_loopb
                     if err.msg == "UPSTREAM_REDIRECT_BLOCKED":
                         self.send_payload(403, {"ok": False, "error_code": "UPSTREAM_REDIRECT_BLOCKED"})
                         return
+                    try:
+                        err_raw = err.read(65536)
+                        err_parsed = json.loads(err_raw.decode("utf-8")) if err_raw else None
+                        if isinstance(err_parsed, (dict, list)):
+                            self.send_payload(err.code, json.dumps(err_parsed).encode("utf-8"), "application/json; charset=utf-8")
+                            return
+                    except Exception:
+                        pass
                     self.send_payload(err.code, {"ok": False, "error_code": "UPSTREAM_HTTP_ERROR", "status": err.code})
                     return
                 except Exception:
@@ -368,8 +381,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="TD613 Recon Salon Local Python Operator Host")
     parser.add_argument("--port", type=int, default=int(os.environ.get("TD613_RECON_LOCAL_PORT", DEFAULT_PORT)))
     parser.add_argument("--html", type=str, default="Recon_Salon_Standalone_V34_Reconciled.html")
-    parser.add_argument("--allow-loopback-rpc", action="store_true", help="Permit local loopback RPC targets (e.g. Anvil/Hardhat 127.0.0.1:8545)")
-    parser.add_argument("--allow-private-rpc", action="store_true", help="Permit private LAN, .local, .internal, and metadata RPC targets for explicit lab research")
+    parser.add_argument("--allow-loopback-rpc", action="store_true", default=(os.environ.get("TD613_ALLOW_LOOPBACK_RPC") == "1"), help="Permit local loopback RPC targets (e.g. Anvil/Hardhat 127.0.0.1:8545)")
+    parser.add_argument("--allow-private-rpc", action="store_true", default=(os.environ.get("TD613_ALLOW_PRIVATE_RPC") == "1"), help="Permit private LAN, .local, .internal, and metadata RPC targets for explicit lab research")
     args = parser.parse_args()
 
     html_path = Path(args.html)

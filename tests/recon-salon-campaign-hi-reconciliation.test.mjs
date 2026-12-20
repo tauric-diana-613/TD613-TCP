@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -15,6 +16,10 @@ const toUrl = (rel) => pathToFileURL(path.join(root, ...rel.split('/'))).href;
     deriveFullPuzzleMatrix,
     verifyLiveOperatorCryptoVectors,
   } = await import(toUrl('native/house-secret-boundary/live-operator-crypto.mjs'));
+const { BIP39_ENGLISH_WORDS } = await import(toUrl('native/house-secret-boundary/bip39-english-wordlist.mjs'));
+const { validateMnemonicFormat } = await import(toUrl('native/house-secret-boundary/crypto-profiles.mjs'));
+const { createIsolatedBoundaryServer } = await import(toUrl('native/house-secret-boundary/daemon.mjs'));
+const { sendIpcRequest } = await import(toUrl('native/house-secret-boundary/launcher.mjs'));
 
 const {
   analyzeBitcoinLocktimeSignals,
@@ -771,7 +776,130 @@ test('THOMA-V34-R21..R30: Testnet Bech32, raw-hex & custom-path parity, cluster 
     await new Promise((r) => setTimeout(r, 250));
     await discP;
     assert.equal(serverAborted, true, 'Node bridge must abort upstream discover RPCs when HTTP client aborts');
+
+    // R37: Malformed URI percent-encoding returns HTTP 400 (not 500)
+    const badUri = await fetch(`${bridge.baseUrl}/%E0%A4%A`);
+    assert.equal(badUri.status, 400);
   } finally {
     await bridge.close();
+  }
+});
+
+test('THOMA-V34-R31..R38: Daemon BIP-39 schema collision fix, scalar bounds, Signer Cart state, synthesis Solana obs & Python host login headers', async () => {
+  // R31: Valid BIP-39 mnemonics containing schema words ('zero', 'open', 'cute', 'there') succeed while real phrase leaks still fail closed
+  const findValidWith = (w) => {
+    const base = ['abandon', 'abandon', 'abandon', 'abandon', 'abandon', 'abandon', 'abandon', 'abandon', 'abandon', 'abandon', w];
+    for (const last of BIP39_ENGLISH_WORDS) {
+      const cand = [...base, last].join(' ');
+      if (validateMnemonicFormat(cand).valid) return cand;
+    }
+    throw new Error(`No valid mnemonic for ${w}`);
+  };
+
+  const ipcToken = crypto.randomBytes(32).toString('base64url');
+  const boundary = createIsolatedBoundaryServer({ ipcToken, allowSyntheticHarnessMode: false, enableOperatorLiveMode: true });
+  const { socketPath } = await boundary.start();
+  try {
+    for (const word of ['zero', 'open', 'cute', 'there']) {
+      const mnem = findValidWith(word);
+      const openR = await sendIpcRequest({ socketPath, ipcToken, operation: 'session.open_operator', payload: { mnemonic: mnem } });
+      assert.equal(openR.ok, true, `open_operator must accept valid BIP-39 word "${word}"`);
+      const matR = await sendIpcRequest({
+        socketPath,
+        ipcToken,
+        operation: 'session.derive_puzzle_matrix',
+        sessionHandle: openR.data.session_handle,
+        custodyGeneration: openR.data.custody_generation,
+        payload: { count: 1, extra_indices: [] },
+      });
+      assert.equal(matR.ok, true, `derive_puzzle_matrix must accept valid BIP-39 word "${word}"`);
+      assert.ok(matR.data.identifiers.length > 0);
+    }
+
+    // R36: Zero / >= SECP_N raw private key scalar rejected cleanly on open_operator & deriveFullPuzzleMatrix & standalone engine
+    const badZeroOpen = await sendIpcRequest({
+      socketPath,
+      ipcToken,
+      operation: 'session.open_operator',
+      payload: { raw_private_key_hex: '0'.repeat(64) },
+    });
+    assert.equal(badZeroOpen.ok, false);
+    assert.equal(badZeroOpen.error_code, 'VALIDATION_FAILED');
+
+    const badOrderOpen = await sendIpcRequest({
+      socketPath,
+      ipcToken,
+      operation: 'session.open_operator',
+      payload: { raw_private_key_hex: 'f'.repeat(64) },
+    });
+    assert.equal(badOrderOpen.ok, false);
+    assert.equal(badOrderOpen.error_code, 'VALIDATION_FAILED');
+  } finally {
+    await boundary.shutdown('R31_R36_DONE');
+  }
+
+  assert.throws(() => deriveFullPuzzleMatrix({ rawPrivateKeyHex: '0'.repeat(64) }), /RAW_PRIVATE_KEY_OUT_OF_RANGE/);
+  assert.throws(() => deriveFullPuzzleMatrix({ rawPrivateKeyHex: 'f'.repeat(64) }), /RAW_PRIVATE_KEY_OUT_OF_RANGE/);
+
+  const engBad = createStandaloneEngine({ mode: 'STANDALONE_FILE' });
+  const engZero = await engBad.handle('POST', '/local-api/session/open', { raw_private_key_hex: '0'.repeat(64) });
+  assert.equal(engZero.status, 400);
+  assert.equal(engZero.json.error_code, 'VALIDATION_FAILED');
+
+  // R33 + R34 + R35: Unified Active Signer Cart container, Solana sim persistence & unredacted/redacted export isolation
+  const stCart = createLiveOperatorState();
+  assert.ok(stCart.signerCart && stCart.activePassphraseLabel === 'EMPTY_PASSPHRASE');
+  assert.equal(stCart.solPassphraseLabel, 'EMPTY_PASSPHRASE');
+  assert.equal(stCart.solExpectedSigner, '');
+  stCart.solSimResult = { schema: 'td613.hma.solana-simulation/v3', simulation_succeeded: true, slot: 313370613, units_consumed: 450 };
+  const ev = buildCaseEvidence(stCart, { redactSensitive: false });
+  assert.equal(ev.evidence.solana_simulation_observation.slot, 313370613);
+  const syn = buildReadableSynthesis(stCart, { redactSensitive: true });
+  assert.ok(syn.includes('313370613') && syn.includes('Redaction: YES'));
+  assert.equal(stCart.redactSensitiveExport, false, 'One-off redacted synthesis must not mutate session redactSensitiveExport default');
+
+  // R32: Verify local-host-template.py headers & env defaults when Python 3 is installed
+  const pyBins = [path.join(os.homedir(), '.local', 'bin', 'python3.12.exe'), 'python', 'python3', 'py'];
+  for (const pyBin of pyBins) {
+    const probe = spawnSync(pyBin, ['--version'], { encoding: 'utf8' });
+    if (probe.status === 0) {
+      const pyPath = path.join(root, 'native', 'house-secret-boundary', 'local-host-template.py');
+      const pyCheck = `
+import hashlib, importlib.util, os, threading, urllib.request
+os.environ['TD613_ALLOW_LOOPBACK_RPC'] = '1'
+os.environ['TD613_ALLOW_PRIVATE_RPC'] = '0'
+spec = importlib.util.spec_from_file_location('lh_r32', r'${pyPath}')
+m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+assert m.MAX_BODY_BYTES == 4_194_304
+from http.server import ThreadingHTTPServer
+salt = b'0123456789abcdef'
+shash = hashlib.scrypt(b'py-r32-sec', salt=salt, n=16384, r=8, p=1)
+srv = ThreadingHTTPServer(('127.0.0.1', 0), m.make_handler(b'<html><body>ok</body></html>', shash, salt))
+port = srv.server_port
+t = threading.Thread(target=srv.serve_forever, daemon=True)
+t.start()
+try:
+    get_res = urllib.request.urlopen(f'http://127.0.0.1:{port}/', timeout=5)
+    assert get_res.headers.get('Referrer-Policy') == 'same-origin'
+    opener = urllib.request.build_opener(m.NoRedirectHandler())
+    req = urllib.request.Request(f'http://127.0.0.1:{port}/login', data=b'secret=py-r32-sec', method='POST', headers={'Host': f'127.0.0.1:{port}', 'Origin': 'null', 'Sec-Fetch-Site': 'same-origin'})
+    try:
+        opener.open(req, timeout=5)
+        assert False
+    except urllib.error.HTTPError as e:
+        assert e.code == 403 and e.reason == 'UPSTREAM_REDIRECT_BLOCKED'
+        assert e.headers.get('Content-Length') == '0'
+        assert e.headers.get('Referrer-Policy') == 'same-origin'
+    print('PY_R32_OK')
+finally:
+    srv.shutdown()
+    srv.server_close()
+`;
+      const check = spawnSync(pyBin, ['-c', pyCheck], { encoding: 'utf8' });
+      assert.equal(check.status, 0, check.stderr);
+      assert.match(check.stdout, /PY_R32_OK/);
+      break;
+    }
   }
 });

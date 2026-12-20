@@ -234,22 +234,66 @@ export function createIsolatedBoundaryServer({
     return null;
   }
 
-  function collectSensitiveWords(rawText) {
-    const words = String(rawText ?? '').normalize('NFKD').trim().split(/\s+/).filter((w) => w.length >= 4);
-    return [...new Set(words)];
+const SECP256K1_ORDER_N = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141n;
+const STATIC_DATA_ENUM_STRINGS = new Set([
+  'OPERATOR_LIVE_V34',
+  'SYNTHETIC_V2',
+  'EMPTY_PASSPHRASE',
+  'OS_NAMED_PIPE',
+  'UNIX_DOMAIN_SOCKET_0600',
+  'VALID_CHECKSUM',
+  'EMPTY_INPUT',
+  'INVALID_WORD_COUNT',
+  'UNKNOWN_WORD',
+  'INVALID_CHECKSUM',
+  'UNSUPPORTED_STANDARD',
+]);
+
+  function collectMnemonicPhrasesAndWindows(rawText) {
+    const words = String(rawText ?? '').normalize('NFKD').trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (words.length < 3) return [];
+    const out = new Set([words.join(' ')]);
+    for (let i = 0; i <= words.length - 3; i += 1) {
+      out.add(`${words[i]} ${words[i + 1]} ${words[i + 2]}`);
+    }
+    return [...out];
   }
 
-  function assertZeroEchoReceipt(receiptObj, extraSensitive = []) {
+  function collectDataLeafStrings(val, out = [], key = '') {
+    if (typeof val === 'string') {
+      if (key !== 'session_handle' && !STATIC_DATA_ENUM_STRINGS.has(val) && !/^CANDIDATE_PASS_\d+$/.test(val)) {
+        out.push(val);
+      }
+      return out;
+    }
+    if (Array.isArray(val)) {
+      for (const item of val) collectDataLeafStrings(item, out, key);
+      return out;
+    }
+    if (val && typeof val === 'object') {
+      for (const [k, v] of Object.entries(val)) collectDataLeafStrings(v, out, k);
+    }
+    return out;
+  }
+
+  function assertZeroEchoReceipt(receiptObj, extraSensitive = {}) {
+    const exactTokens = Array.isArray(extraSensitive)
+      ? extraSensitive
+      : (extraSensitive?.exact || []);
+    const valueTokens = Array.isArray(extraSensitive)
+      ? []
+      : (extraSensitive?.values || []);
+
     const serialized = JSON.stringify(receiptObj);
-    const forbidden = [
-      ...extraSensitive,
+    const serializedLower = serialized.toLowerCase();
+    const forbiddenExact = [
+      ...exactTokens,
       ...(session?.wordTokensForZeroEcho || []),
       ipcToken,
-    ].filter((tok) => typeof tok === 'string' && tok.length >= 4);
+    ].filter((tok) => typeof tok === 'string' && tok.length >= 8);
 
-    for (const tok of forbidden) {
-      if (serialized.includes(tok)) {
-        // Hard fail-closed replacement if any sensitive token ever touched a receipt
+    for (const tok of forbiddenExact) {
+      if (serialized.includes(tok) || (tok.includes(' ') && serializedLower.includes(tok.toLowerCase()))) {
         return {
           schema: BOUNDARY_SCHEMA,
           version: BOUNDARY_VERSION,
@@ -262,10 +306,35 @@ export function createIsolatedBoundaryServer({
         };
       }
     }
+
+    const forbiddenValues = [
+      ...valueTokens,
+      ...(session?.passphraseTokensForZeroEcho || []),
+    ].filter((tok) => typeof tok === 'string' && tok.length >= 6);
+
+    if (forbiddenValues.length > 0 && receiptObj?.data) {
+      const leafStrings = collectDataLeafStrings(receiptObj.data);
+      for (const leaf of leafStrings) {
+        for (const tok of forbiddenValues) {
+          if (leaf.includes(tok)) {
+            return {
+              schema: BOUNDARY_SCHEMA,
+              version: BOUNDARY_VERSION,
+              ok: false,
+              operation: 'REDACTED_RECEIPT_FAIL_CLOSED',
+              error_code: CLOSED_ERROR_CODES.INTERNAL_BOUNDARY_ERROR,
+              zero_echo_verified: true,
+              secret_material_exported: false,
+              custody_generation: custodyGeneration,
+            };
+          }
+        }
+      }
+    }
     return receiptObj;
   }
 
-  function makeResponse(base, extraSensitive = []) {
+  function makeResponse(base, extraSensitive = { exact: [], values: [] }) {
     return assertZeroEchoReceipt({
       schema: BOUNDARY_SCHEMA,
       version: BOUNDARY_VERSION,
@@ -277,23 +346,23 @@ export function createIsolatedBoundaryServer({
   }
 
   function handleEnvelope(rawObj) {
-    const extraSensitive = [];
-    if (rawObj?.payload?.mnemonic) extraSensitive.push(...collectSensitiveWords(rawObj.payload.mnemonic));
-    if (rawObj?.payload?.passphrase && String(rawObj.payload.passphrase).length >= 4) {
-      extraSensitive.push(String(rawObj.payload.passphrase));
+    const extraSensitive = { exact: [], values: [] };
+    if (rawObj?.payload?.mnemonic) extraSensitive.exact.push(...collectMnemonicPhrasesAndWindows(rawObj.payload.mnemonic));
+    if (rawObj?.payload?.passphrase && String(rawObj.payload.passphrase).length >= 6) {
+      extraSensitive.values.push(String(rawObj.payload.passphrase));
     }
     if (rawObj?.payload?.wif && String(rawObj.payload.wif).trim().length >= 8) {
-      extraSensitive.push(String(rawObj.payload.wif).trim());
+      extraSensitive.exact.push(String(rawObj.payload.wif).trim());
     }
     if (rawObj?.payload?.raw_private_key_hex && String(rawObj.payload.raw_private_key_hex).trim().length >= 16) {
-      extraSensitive.push(String(rawObj.payload.raw_private_key_hex).trim().replace(/^0x/i, ''));
+      extraSensitive.exact.push(String(rawObj.payload.raw_private_key_hex).trim().replace(/^0x/i, ''));
     }
-    if (rawObj?.payload?.password && String(rawObj.payload.password).length >= 4) {
-      extraSensitive.push(String(rawObj.payload.password));
+    if (rawObj?.payload?.password && String(rawObj.payload.password).length >= 6) {
+      extraSensitive.values.push(String(rawObj.payload.password));
     }
     if (Array.isArray(rawObj?.payload?.candidate_passphrases)) {
       for (const p of rawObj.payload.candidate_passphrases) {
-        if (typeof p === 'string' && p.length >= 4) extraSensitive.push(p);
+        if (typeof p === 'string' && p.length >= 6) extraSensitive.values.push(p);
       }
     }
 
@@ -454,7 +523,8 @@ export function createIsolatedBoundaryServer({
         handle,
         generation: custodyGeneration,
         seedBuf,
-        wordTokensForZeroEcho: collectSensitiveWords(payload.mnemonic),
+        wordTokensForZeroEcho: collectMnemonicPhrasesAndWindows(payload.mnemonic),
+        passphraseTokensForZeroEcho: passphraseStr.length >= 6 ? [passphraseStr] : [],
         openedAt: now,
         lastUsedAt: now,
         idleTtlMs: reqIdle,
@@ -502,6 +572,8 @@ export function createIsolatedBoundaryServer({
       let rawKey32 = null;
       const zeroEchoTokens = [];
 
+      const passphraseZeroEchoTokens = [];
+
       try {
         if (rawMnemonic) {
           const val = validateMnemonicFormat(rawMnemonic, {
@@ -518,7 +590,7 @@ export function createIsolatedBoundaryServer({
           }
           mnemonicBuf = Buffer.from(rawMnemonic, 'utf8');
           seedBuf = mnemonicToSeedBuffer(rawMnemonic, rawPasses[0] || '');
-          zeroEchoTokens.push(...collectSensitiveWords(rawMnemonic));
+          zeroEchoTokens.push(...collectMnemonicPhrasesAndWindows(rawMnemonic));
         }
 
         if (rawWif) {
@@ -534,12 +606,16 @@ export function createIsolatedBoundaryServer({
           if (!/^[0-9a-f]{64}$/i.test(cleanHex)) {
             throw new Error('INVALID_RAW_PRIVATE_KEY_HEX');
           }
+          const scalar = BigInt(`0x${cleanHex}`);
+          if (scalar <= 0n || scalar >= SECP256K1_ORDER_N) {
+            throw new Error('RAW_PRIVATE_KEY_OUT_OF_RANGE');
+          }
           rawKey32 = Buffer.from(cleanHex, 'hex');
           zeroEchoTokens.push(cleanHex);
         }
 
         const passphraseEntries = rawPasses.map((p, idx) => {
-          if (p.length >= 4) zeroEchoTokens.push(p);
+          if (p.length >= 6) passphraseZeroEchoTokens.push(p);
           return {
             label: p === '' ? 'EMPTY_PASSPHRASE' : `CANDIDATE_PASS_${idx}`,
             buf: Buffer.from(p, 'utf8'),
@@ -574,6 +650,7 @@ export function createIsolatedBoundaryServer({
           targetContracts: Array.isArray(secretsPayload.target_contracts) ? secretsPayload.target_contracts.map(String).slice(0, 16) : [],
           targetEns: Array.isArray(secretsPayload.target_ens) ? secretsPayload.target_ens.map(String).slice(0, 16) : [],
           wordTokensForZeroEcho: zeroEchoTokens,
+          passphraseTokensForZeroEcho: passphraseZeroEchoTokens,
           openedAt: now,
           lastUsedAt: now,
           idleTtlMs: reqIdle,
@@ -649,9 +726,9 @@ export function createIsolatedBoundaryServer({
           idle_ttl_ms: payload.idle_ttl_ms,
           abs_ttl_ms: payload.abs_ttl_ms,
         };
-        if (merged.mnemonic) extraSensitive.push(...collectSensitiveWords(merged.mnemonic));
-        if (merged.wif) extraSensitive.push(merged.wif);
-        if (merged.raw_private_key_hex) extraSensitive.push(merged.raw_private_key_hex.replace(/^0x/i, ''));
+        if (merged.mnemonic) extraSensitive.exact.push(...collectMnemonicPhrasesAndWindows(merged.mnemonic));
+        if (merged.wif) extraSensitive.exact.push(merged.wif);
+        if (merged.raw_private_key_hex) extraSensitive.exact.push(merged.raw_private_key_hex.replace(/^0x/i, ''));
         const openedResp = openOperatorSessionFromSecrets(merged, op);
         if (openedResp.ok && openedResp.data) {
           openedResp.data.session_restored = true;
@@ -818,9 +895,10 @@ export function createIsolatedBoundaryServer({
           for (const e of (session.passphraseEntries || [])) {
             if (e?.buf) zeroizeBuffer(e.buf);
           }
+          session.passphraseTokensForZeroEcho = [];
           session.passphraseEntries = passList.map((p, idx) => {
-            if (p.length >= 4 && !session.wordTokensForZeroEcho.includes(p)) {
-              session.wordTokensForZeroEcho.push(p);
+            if (p.length >= 6 && !session.passphraseTokensForZeroEcho.includes(p)) {
+              session.passphraseTokensForZeroEcho.push(p);
             }
             return {
               label: p === '' ? 'EMPTY_PASSPHRASE' : `CANDIDATE_PASS_${idx}`,

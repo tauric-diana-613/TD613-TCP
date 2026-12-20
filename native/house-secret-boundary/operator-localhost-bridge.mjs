@@ -1301,7 +1301,14 @@ export async function createOperatorLocalhostBridge({
         return;
       }
 
-      let relPath = decodeURIComponent(pathname);
+      let relPath;
+      try {
+        relPath = decodeURIComponent(pathname);
+      } catch {
+        res.statusCode = 400;
+        res.end('Bad Request');
+        return;
+      }
       if (relPath === '/' || relPath === '') {
         res.statusCode = 302;
         res.setHeader('Location', '/wild-field/recon-salon/');
@@ -1310,8 +1317,9 @@ export async function createOperatorLocalhostBridge({
       }
       if (relPath.endsWith('/')) relPath += 'index.html';
       const normalized = path.normalize(relPath).replace(/^([/\\])+/, '');
-      const fullPath = path.resolve(appDir, normalized);
-      if (!fullPath.startsWith(path.resolve(appDir))) {
+      const resolvedAppDir = path.resolve(appDir);
+      const fullPath = path.resolve(resolvedAppDir, normalized);
+      if (fullPath !== resolvedAppDir && !fullPath.startsWith(resolvedAppDir + path.sep)) {
         res.statusCode = 403;
         res.end('Forbidden');
         return;

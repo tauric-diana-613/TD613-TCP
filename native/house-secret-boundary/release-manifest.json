@@ -18,8 +18,8 @@
     },
     {
       "file": "daemon.mjs",
-      "bytes": 45959,
-      "sha256": "d865b146e60837f236e84e2762db62eeefa3e5de13d1f35a479cd44814f9bf1e"
+      "bytes": 48817,
+      "sha256": "26e6a5b4a20e4d58309de66f6a29acb7e90d4e5752cd8109ec10b6cb4e3cd0f9"
     },
     {
       "file": "launcher.mjs",
@@ -28,8 +28,8 @@
     },
     {
       "file": "live-operator-crypto.mjs",
-      "bytes": 50731,
-      "sha256": "1b6835c7436be2bf4b6dd7d249f22ed2a0cfea47153de0b0dc5247469c5bce72"
+      "bytes": 50861,
+      "sha256": "ab1c68a402a03848e8dc51261c3cad4b2df2dee03fb00681556caa261bb8dd97"
     },
     {
       "file": "manifest.mjs",
@@ -37,7 +37,7 @@
       "sha256": "346b25980f3149adf9cde1c7ec7deac2ffc90f239cf1c33141724c16ee2e9137"
     }
   ],
-  "manifest_sha256": "217d5fe828fc089ac22b8320cd04c152e7c0086b03c264c829080194c29f7834",
+  "manifest_sha256": "36e02363893810d16fd4feeb9e6fa6122a727b7b36fda885f6cddf6174a98098",
   "attestation": {
     "algorithm": "SHA256_COMMIT_BOUND_MANIFEST",
     "detached_ed25519_signature_b64": null,

@@ -142,7 +142,11 @@ export function scrubTransientObservatoryInputs(doc = typeof document !== 'undef
     return { available: false, clearedIds: [] };
   }
   const clearedIds = [];
-  const roots = [doc.getElementById('opsec-modal'), doc.getElementById('obs-main-stage')].filter(Boolean);
+  const roots = [
+    doc.getElementById('opsec-modal'),
+    doc.getElementById('operator-ingress-modal'),
+    doc.getElementById('obs-main-stage'),
+  ].filter(Boolean);
   for (const root of roots) {
     const controls = root.querySelectorAll('textarea, input[type="file"], input[type="text"], input[type="url"], input[type="password"]');
     for (const el of controls) {

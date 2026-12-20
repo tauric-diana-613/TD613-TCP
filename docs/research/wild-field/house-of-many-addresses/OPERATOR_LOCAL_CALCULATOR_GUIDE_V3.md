@@ -3,7 +3,7 @@
 
 **Unified Branch:** `wild-field/house-of-many-addresses-v34-unified` (supersedes `wild-field/house-of-many-addresses-v3-live-ops`; see [CHALLENGE_4_HANDGUIDE_V3_4.md](./CHALLENGE_4_HANDGUIDE_V3_4.md))  
 **Execution Surfaces:** (1) Offline Standalone `file://` (`STANDALONE_FILE`), (2) Companion Python Loopback Host (`LOCAL_PYTHON_HOST`), or (3) Strict loopback (`127.0.0.1`) Operator-Secret-Gated Node Bridge + Separate-Process OS-Authenticated Daemon (`NODE_OS_DAEMON` / `daemon.mjs`), supporting `--allow-loopback-rpc` and `--allow-private-rpc` lab flags  
-**Zero external npm dependencies** · **Zero Web Storage persistence** · **Zero private-key export**
+**Zero external npm dependencies** · **Zero Web Storage secret persistence** · **Zero private-key export**
 
 ---
 
@@ -30,7 +30,7 @@ Open your browser directly to:
 http://127.0.0.1:6133/wild-field/recon-salon/
 ```
 
-Recon Salon automatically detects the strict `127.0.0.1` Operator Bridge and opens **The House of Many Addresses — Operator Cryptographic Calculator** at the top of the Observatory stage.
+Recon Salon automatically detects the strict `127.0.0.1` Operator Bridge and opens **The House of Many Addresses — Operator Cryptographic Console** inside **Room 5 (Bridge & Archive)** (also reachable directly via **Operator Login** in the top bar).
 
 ---
 
@@ -46,7 +46,7 @@ Recon Salon automatically detects the strict `127.0.0.1` Operator Bridge and ope
 Derive a deduplicated, provenance-tagged address matrix across:
 - **EVM:** BIP-44 (`m/44'/60'/0'/0/i`), Ledger Live (`m/44'/60'/i'/0/0`), Ledger Legacy (`m/44'/60'/0'/i`), plus any custom paths
 - **Bitcoin:** BIP-44 Legacy (`1...`), BIP-49 Nested SegWit (`3...`), BIP-84 Native SegWit (`bc1q...`), **BIP-86 Taproot (`bc1p...`)**, plus full WIF expansion (compressed & uncompressed P2PKH, P2SH-P2WPKH, P2WPKH, Taproot, and secp256k1-derived EVM EIP-55)
-- **Solana:** SLIP-0010 Phantom/Solflare, Trust/Standard, Ledger Flat, **plus exact off-curve Associated Token Account (ATA) PDAs** for canonical **`$WIF` (`EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm`)**, `USDC`, `Token-2022`, and any custom SPL mint
+- **Solana:** All 6 SLIP-0010 variants (`sol-slip0010-standard` Phantom/Solflare `m/44'/501'/i'/0'`, `sol-slip0010-trust` Depth-3 `m/44'/501'/i'`, `sol-slip0010-change-index` Account/Index Depth-4 `m/44'/501'/account'/i'`, `sol-slip0010-coinbase` Coinbase Depth-5 `m/44'/501'/i'/0'/0'`, `sol-slip0010-phantom-depth5` Phantom Change-Sweep Depth-5 `m/44'/501'/0'/0'/i'`, and `sol-slip0010-sollet-legacy` `m/501'/i'/0'/0'`), **plus exact off-curve Associated Token Account (ATA) PDAs** for canonical **`$WIF` (`EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm`)**, `USDC`, `Token-2022`, and any custom SPL mint
 - **High-Gap / Clue Indices:** Configurable sequential range plus sparse clue indices (default `37, 613`) and candidate passphrases
 
 Click **Pipe All Addresses → Live Chain Scanner** to send public addresses straight into Tab 3, or click **Use in Signer** on any EVM/Solana row to pre-fill Tab 4.

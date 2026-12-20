@@ -44,6 +44,7 @@ import {
 } from '../../../../native/house-secret-boundary/live-chain-analyzer.mjs';
 
 const SCHEMA = 'td613.hma.standalone-engine/v3.4';
+const SECP256K1_ORDER_N = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141n;
 
 export function createStandaloneEngine({
   fetchImpl = (...a) => globalThis.fetch(...a),
@@ -80,7 +81,11 @@ export function createStandaloneEngine({
         if (!v.valid) return { ok: false, error_code: 'VALIDATION_FAILED', data: { validation_status: v.status } };
       }
       if (wif) wifParsed = parseWifPrivateKey(wif);
-      if (rawHex && !/^[0-9a-f]{64}$/i.test(rawHex)) return { ok: false, error_code: 'VALIDATION_FAILED' };
+      if (rawHex) {
+        if (!/^[0-9a-f]{64}$/i.test(rawHex)) return { ok: false, error_code: 'VALIDATION_FAILED' };
+        const scalar = BigInt(`0x${rawHex}`);
+        if (scalar <= 0n || scalar >= SECP256K1_ORDER_N) return { ok: false, error_code: 'VALIDATION_FAILED' };
+      }
     } catch {
       return { ok: false, error_code: 'VALIDATION_FAILED' };
     }

@@ -551,6 +551,8 @@ export function deriveFullPuzzleMatrix({
   if (rawPrivateKeyHex && String(rawPrivateKeyHex).trim()) {
     const hex = String(rawPrivateKeyHex).trim().replace(/^0x/i, '');
     if (!/^[0-9a-f]{64}$/i.test(hex)) throw new Error('RAW_PRIVATE_KEY_MUST_BE_32_BYTES_HEX');
+    const scalar = BigInt(`0x${hex}`);
+    if (scalar <= 0n || scalar >= SECP_N) throw new Error('RAW_PRIVATE_KEY_OUT_OF_RANGE');
     const keyBuf = Buffer.from(hex, 'hex');
     try {
       const addrs = deriveAllPublicAddressesFromSecp256k1Key(keyBuf);

@@ -3,7 +3,7 @@
 **Supersedes:** December Challenge No. 4 Handguide (V3.3 divergence) & V3.0 standalone calculator notes  
 **Unified Branch:** `wild-field/house-of-many-addresses-v34-unified`  
 **Standalone Offline Deliverable:** `~/Downloads/Recon_Salon_Standalone_V34_Reconciled.html`  
-**Deliverable SHA-256:** `c0015387fe104f9b7d86ff166d7bd4822d05dbc326b00b73cb3d7bf771852b50`  
+**Deliverable SHA-256:** `fd32bb83b98ba288d806c84217b8dde3eed9c3a597f88e1e434708dc345000e6`  
 **Frozen Source Basis:** `9d88e3c4d98d3f3df3d718bf9c3325c5ebc4e0b0` (zero mutations across all 20 frozen files)
 
 ---
@@ -81,7 +81,8 @@ Switch cleanly back and forth between **Findings Summary** and **Networks, Contr
    - Nothing is redacted in background workbench previews or case views by default (`OPERATOR_UNREDACTED_EXPORT`). When clicking **Export evidence (exact previewed bytes)** or **Export readable synthesis (.md)**, an explicit **Yes / No** confirmation dialog asks whether to scrub sensitive credentials (`Yes — Export Redacted`) or save raw unredacted fields verbatim (`No — Export Raw Unredacted`). When **Yes** is chosen, WIF, `0x`/bare 64-hex private keys (preserving allowlisted tx hashes/topics), and ≥12-word case-insensitive BIP-39 phrases are scrubbed while preserving Solana `$WIF` mint metadata (`canonical_solana_mints.WIF`, `is_canonical_wif`, `wif_was_compressed`) and ordinary English prose.
    - Preview exact bytes (**Refresh preview** or opening the JSON inspector locks exact preview-to-download bytes) or export the full 6-section readable `.md` synthesis.
 
-### Tab 4 · Approval & Signer + Room 4 Ephemeral Chain Rehearsal
+### Tab 4 · Active Signer Cart, Approval & Signer + Room 4 Ephemeral Chain Rehearsal
+- **Active Signer Cart (One-Passphrase Turn Container):** Clicking **Use in Signer** in Tab 2 arms the shared cart with the selected `EVM` or `SOL` address, derivation path, `expected_from` / `expected_signer`, and candidate passphrase label (`activePassphraseLabel`), and exposes a 1-click **Turn Passphrase Container** selector synchronized across Guided Approval, EVM Signer, and Solana Ed25519 Signer.
 - **Guided ERC-20 Approval (`Execute configured approval`):** Simulates via `eth_call` + `eth_estimateGas`, checks chain ID & target contract bytecode, signs with your chosen derivation path, and **strictly stays in `SIGNED_DRY_RUN` unless the explicit broadcast confirmation box is checked**. Once broadcast, `Refresh transaction receipt` polls and validates block-bound post-state allowance.
 - **Tab 3 Advanced Tools:** Includes **Disassemble Offline Bytecode** (Order A bytecode inspector without making any RPC call) alongside live Contract & ENS inspection (also triggered directly from Tab 3 Approval cards via **Inspect Contract (Order A)**).
 - **Tab 4 Guided & Advanced Signer:** Select **Key Source** (`MNEMONIC`, `WIF Direct`, or `Raw 64-Hex Key`), encode ERC-20 calldata, simulate EVM via `eth_call` or Solana serialized transactions via `simulateTransaction`, sign EVM dry-run / EIP-191 / Solana Ed25519 bytes, or broadcast EVM tx with explicit confirmation.

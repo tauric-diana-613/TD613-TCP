@@ -153,6 +153,9 @@ function attachCrossTabLogoutListener(liveOp) {
       fresh.receiptEpoch = (targetOp.receiptEpoch || 0) + 1;
       fresh.statusMessage = 'Logged out in another tab; local operator state cleared.';
       Object.assign(targetOp, fresh);
+      if (prevBridgeKind === 'LOCAL_PYTHON_HOST' && typeof window !== 'undefined' && window.location?.protocol !== 'file:') {
+        try { window.location.replace('/'); return; } catch {}
+      }
       latestWorkbenchOnUpdate?.();
     };
   } catch {}
@@ -647,6 +650,8 @@ export function buildCaseEvidence(liveOp, {
     contract_interface_observation: liveOp.contractAuditResult,
     name_resolution_observation: liveOp.ensAuditResult,
     simulation_observation: liveOp.simResult,
+    solana_simulation_observation: liveOp.solSimResult || null,
+    active_signer_cart: liveOp.signerCart || null,
     completed_batches: liveOp.searchCompleted || [],
     continuation: liveOp.searchResume,
     operational_witness: liveOp.approvalExecutionResult || liveOp.broadcastResult || null,
@@ -663,8 +668,8 @@ export function buildCaseEvidence(liveOp, {
   }, { includeProtectedResearch, includeOracleHints, redactSensitive });
 }
 
-export function buildDisclosurePreview(liveOp) {
-  const report = buildCaseEvidence(liveOp);
+export function buildDisclosurePreview(liveOp, opts = {}) {
+  const report = buildCaseEvidence(liveOp, opts);
   const serialized = pretty(report);
   return Object.freeze({
     report,
@@ -694,8 +699,8 @@ function formatCascadeSignalSummary(s) {
   return pretty(s).slice(0, 140);
 }
 
-export function buildReadableSynthesis(liveOp) {
-  const report = buildCaseEvidence(liveOp);
+export function buildReadableSynthesis(liveOp, opts = {}) {
+  const report = buildCaseEvidence(liveOp, opts);
   const e = report.evidence;
   const toSigArr = (x) => (Array.isArray(x) ? x : (Array.isArray(x?.signals) ? x.signals : []));
   const cascadeList = toSigArr(e.evm_cascade_signals);
@@ -734,7 +739,7 @@ export function buildReadableSynthesis(liveOp) {
     '',
     '## 5. Contract, name and simulation observations',
     '```json',
-    pretty({ contract: e.contract_interface_observation, name: e.name_resolution_observation, simulation: e.simulation_observation }),
+    pretty({ contract: e.contract_interface_observation, name: e.name_resolution_observation, simulation: e.simulation_observation, solanaSimulation: e.solana_simulation_observation, activeSignerCart: e.active_signer_cart }),
     '```',
     '',
     '## 6. Operational witnesses',
@@ -751,68 +756,26 @@ export function getLocalBridgeKind(liveOp) {
   return liveOp?.bridgeKind || (liveOp?.standalone ? 'STANDALONE_FILE' : 'NODE_OS_DAEMON');
 }
 
-export function createLiveOperatorState() {
+export function createTransientCaseContainer() {
   return {
-    probed: false,
-    bridgeAvailable: false,
-    bridgeKind: 'NONE', // 'NONE' | 'STANDALONE_FILE' | 'LOCAL_PYTHON_HOST' | 'NODE_OS_DAEMON'
-    rpcProxyAvailable: false,
-    standalone: false,
-    authenticated: false,
-    role: null,
-    csrfToken: null,
-    secretSource: null,
-    daemonPid: null,
-    daemonTransport: null,
-    manifestSha256: null,
-    vaultSessionActive: false,
-    hasMnemonic: false,
-    hasWif: false,
-    hasRawKey: false,
-    custodyGeneration: 0,
-    rpcPresets: {},
-    canonicalSolanaMints: {
-      WIF: 'EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm',
-      USDC: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
-      USDT: 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB',
-    },
-    expanded: true,
-    activeTab: 'vault', // 'vault' | 'matrix' | 'scanner' | 'signer'
-    vaultAdvancedOpen: false,
-    scannerToolsOpen: false,
-    signerAdvancedOpen: false,
-    busy: false,
-    statusMessage: '',
-    errorMessage: '',
-    // Loaded session non-secret metadata
     sessionLabel: '',
     cluesNote: '',
     candidatePassphraseLabels: ['EMPTY_PASSPHRASE'],
-    // Structured Oracle & Entrant Hint Log (non-secret public/attributed clues)
-    oracleHints: [
-      { id: 'hint-default-1', category: 'PATH', note: 'Derivation gap observed near index 37 and 613 across Solana/EVM accounts.' },
-    ],
-    // Selective .td613vault export flags
-    vaultIncludeMnemonic: true,
-    vaultIncludeWif: true,
-    vaultIncludeRawKey: true,
-    vaultIncludePassphrases: true,
-    vaultIncludeSnapshot: true,
-    // Evidence sharing flags — zero background redaction; redaction applies ONLY if user chooses Yes at export dialog (or checks #chk-exp-redact)
-    redactSensitiveExport: false,
-    includeProtectedResearchExport: true,
-    includeOracleHintsExport: true,
+    activePassphraseLabel: 'EMPTY_PASSPHRASE',
+    signerCart: {
+      family: null,
+      address: '',
+      source: 'MNEMONIC',
+      path: "m/44'/60'/0'/0/0",
+      passphraseLabel: 'EMPTY_PASSPHRASE',
+      updatedAtUtc: null,
+    },
     exportPreviewOpen: false,
     exportPreviewPayload: null,
     pendingExportKind: null,
     disclosurePreviewOpen: false,
     interactiveLabOpen: false,
     showFullEvidence: false,
-    // Epoch / concurrency counters
-    localWorkEpoch: 0,
-    receiptEpoch: 0,
-    // Derivation Matrix options & output
-    selectedProfiles: ALL_DERIVATION_PROFILES.map((p) => p.id),
     accountIndex: 0,
     branchIndex: 0,
     startIndex: 0,
@@ -822,8 +785,6 @@ export function createLiveOperatorState() {
     customPathsText: '',
     customSolMint: '',
     matrixResult: null,
-    // Scanner & Challenge discovery state
-    scanEvmNetworks: DEFAULT_EVM_NETWORKS.map((n) => ({ ...n })),
     tokenContractsText: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\n0xdAC17F958D2ee523a2206206994597C13D831ec7',
     btcEsploraUrl: 'https://blockstream.info/api',
     solRpcUrl: 'https://api.mainnet-beta.solana.com',
@@ -849,10 +810,8 @@ export function createLiveOperatorState() {
     searchCompleted: [],
     foundApprovals: [],
     visibleApprovalCount: 40,
-    // Vault state
     encryptedVaultText: '',
     decryptedVaultStatus: null,
-    // Approval / Tx Builder & Signer state
     approvalRpcUrl: 'https://ethereum-rpc.publicnode.com',
     approvalChainId: 1,
     approvalOwnerAddress: '',
@@ -890,13 +849,71 @@ export function createLiveOperatorState() {
     signedResult: null,
     broadcastResult: null,
     solPath: "m/44'/501'/0'/0'",
-    solRpcUrl: 'https://api.mainnet-beta.solana.com',
+    solPassphraseLabel: 'EMPTY_PASSPHRASE',
+    solExpectedSigner: '',
     solSimTxBase64: '',
     solSimResult: null,
     solMsgText: 'TD613 Solana operator check',
     solSignedResult: null,
-    // Campaign H/I Controlled Witness + Interactive Frontier Formulae Lab
     cryptanalyticResearch: null,
+    interactiveLabResult: null,
+    lastVaultDownloadStatus: null,
+  };
+}
+
+export function createLiveOperatorState() {
+  return {
+    probed: false,
+    bridgeAvailable: false,
+    bridgeKind: 'NONE', // 'NONE' | 'STANDALONE_FILE' | 'LOCAL_PYTHON_HOST' | 'NODE_OS_DAEMON'
+    rpcProxyAvailable: false,
+    standalone: false,
+    authenticated: false,
+    role: null,
+    csrfToken: null,
+    secretSource: null,
+    daemonPid: null,
+    daemonTransport: null,
+    manifestSha256: null,
+    vaultSessionActive: false,
+    hasMnemonic: false,
+    hasWif: false,
+    hasRawKey: false,
+    custodyGeneration: 0,
+    rpcPresets: {},
+    canonicalSolanaMints: {
+      WIF: 'EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm',
+      USDC: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
+      USDT: 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB',
+    },
+    expanded: true,
+    activeTab: 'vault', // 'vault' | 'matrix' | 'scanner' | 'signer'
+    vaultAdvancedOpen: false,
+    scannerToolsOpen: false,
+    signerAdvancedOpen: false,
+    busy: false,
+    statusMessage: '',
+    errorMessage: '',
+    // Structured Oracle & Entrant Hint Log (non-secret public/attributed clues)
+    oracleHints: [
+      { id: 'hint-default-1', category: 'PATH', note: 'Derivation gap observed near index 37 and 613 across Solana/EVM accounts.' },
+    ],
+    // Selective .td613vault export flags
+    vaultIncludeMnemonic: true,
+    vaultIncludeWif: true,
+    vaultIncludeRawKey: true,
+    vaultIncludePassphrases: true,
+    vaultIncludeSnapshot: true,
+    // Evidence sharing flags — zero background redaction; redaction applies ONLY if user chooses Yes at export dialog (or checks #chk-exp-redact)
+    redactSensitiveExport: false,
+    includeProtectedResearchExport: true,
+    includeOracleHintsExport: true,
+    // Epoch / concurrency counters
+    localWorkEpoch: 0,
+    receiptEpoch: 0,
+    selectedProfiles: ALL_DERIVATION_PROFILES.map((p) => p.id),
+    scanEvmNetworks: DEFAULT_EVM_NETWORKS.map((n) => ({ ...n })),
+    ...createTransientCaseContainer(),
     interactiveLabParams: {
       secretWord: 'beta',
       candidatesText: 'alpha, beta, gamma',
@@ -917,8 +934,6 @@ export function createLiveOperatorState() {
       guessProbability: 0.25,
       simulateDivergence: false,
     },
-    interactiveLabResult: null,
-    lastVaultDownloadStatus: null,
     standing: 'RESEARCH_QUALIFIED_BOUNDED',
   };
 }
@@ -1120,6 +1135,13 @@ function collectCaseSnapshot(liveOp) {
     approvalSpender: liveOp.approvalSpender || '',
     approvalAmountBaseUnits: liveOp.approvalAmountBaseUnits || '0',
     approvalChainId: liveOp.approvalChainId || 1,
+    activePassphraseLabel: liveOp.activePassphraseLabel || 'EMPTY_PASSPHRASE',
+    signerCart: liveOp.signerCart || null,
+    solPath: liveOp.solPath || "m/44'/501'/0'/0'",
+    solPassphraseLabel: liveOp.solPassphraseLabel || 'EMPTY_PASSPHRASE',
+    solExpectedSigner: liveOp.solExpectedSigner || '',
+    solSimTxBase64: liveOp.solSimTxBase64 || '',
+    solSimResult: liveOp.solSimResult || null,
   };
 }
 
@@ -1152,6 +1174,13 @@ function restoreCaseSnapshot(liveOp, snap) {
   if (typeof snap.approvalSpender === 'string') liveOp.approvalSpender = snap.approvalSpender;
   if (snap.approvalAmountBaseUnits !== undefined) liveOp.approvalAmountBaseUnits = String(snap.approvalAmountBaseUnits);
   if (snap.approvalChainId !== undefined) liveOp.approvalChainId = Number(snap.approvalChainId) || 1;
+  if (typeof snap.activePassphraseLabel === 'string' && snap.activePassphraseLabel) liveOp.activePassphraseLabel = snap.activePassphraseLabel;
+  if (snap.signerCart && typeof snap.signerCart === 'object') liveOp.signerCart = snap.signerCart;
+  if (typeof snap.solPath === 'string' && snap.solPath) liveOp.solPath = snap.solPath;
+  if (typeof snap.solPassphraseLabel === 'string' && snap.solPassphraseLabel) liveOp.solPassphraseLabel = snap.solPassphraseLabel;
+  if (typeof snap.solExpectedSigner === 'string') liveOp.solExpectedSigner = snap.solExpectedSigner;
+  if (typeof snap.solSimTxBase64 === 'string') liveOp.solSimTxBase64 = snap.solSimTxBase64;
+  if (snap.solSimResult) liveOp.solSimResult = snap.solSimResult;
 }
 
 export function renderFoundApprovals(liveOp) {
@@ -1469,29 +1498,9 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
     liveOp.hasMnemonic = false;
     liveOp.hasWif = false;
     liveOp.hasRawKey = false;
-    liveOp.candidatePassphraseLabels = ['EMPTY_PASSPHRASE'];
-    liveOp.sessionLabel = '';
-    liveOp.cluesNote = '';
-    liveOp.matrixResult = null;
-    liveOp.harvestResult = null;
-    liveOp.searchResume = null;
-    liveOp.searchCompleted = [];
-    liveOp.searchProgress = null;
-    liveOp.foundApprovals = [];
-    liveOp.approvalExecutionResult = null;
-    liveOp.receiptHistory = [];
-    liveOp.signedResult = null;
-    liveOp.broadcastResult = null;
-    liveOp.simResult = null;
-    liveOp.solSignedResult = null;
-    liveOp.contractAuditResult = null;
-    liveOp.ensAuditResult = null;
-    liveOp.encryptedVaultText = '';
-    liveOp.decryptedVaultStatus = null;
-    liveOp.disclosurePreviewOpen = false;
-    liveOp.exportPreviewOpen = false;
-    liveOp.exportPreviewPayload = null;
+    liveOp.errorMessage = '';
     liveOp.busy = false;
+    Object.assign(liveOp, createTransientCaseContainer());
     await localApi(liveOp, 'POST', '/local-api/session/lock', {});
     if (lockEpoch !== liveOp.localWorkEpoch) return;
     await probeLocalOperatorBridge(liveOp);
@@ -1635,6 +1644,14 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
       liveOp.sessionLabel = label;
       liveOp.cluesNote = clues;
       liveOp.candidatePassphraseLabels = res.json.data.candidate_passphrase_labels || ['EMPTY_PASSPHRASE'];
+      const defaultTurnPass = liveOp.candidatePassphraseLabels.includes('CANDIDATE_PASS_1') && liveOp.candidatePassphraseLabels.length === 2
+        ? 'CANDIDATE_PASS_1'
+        : (liveOp.candidatePassphraseLabels[0] || 'EMPTY_PASSPHRASE');
+      liveOp.activePassphraseLabel = defaultTurnPass;
+      liveOp.approvalPassphraseLabel = defaultTurnPass;
+      liveOp.keyPassphraseLabel = defaultTurnPass;
+      liveOp.solPassphraseLabel = defaultTurnPass;
+      if (liveOp.signerCart) liveOp.signerCart.passphraseLabel = defaultTurnPass;
       await probeLocalOperatorBridge(liveOp);
       if (openEpoch !== (liveOp.localWorkEpoch || 0)) return;
       liveOp.statusMessage = `Secret material loaded into Generation ${liveOp.custodyGeneration} RAM.`;
@@ -1656,6 +1673,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
       };
       bodyEl.querySelector('#btn-live-vault-encrypt').onclick = async () => {
         const encEpoch = liveOp.localWorkEpoch || 0;
+        liveOp.errorMessage = '';
         const pwEl = bodyEl.querySelector('#live-vault-password');
         const password = pwEl ? pwEl.value : '';
         if (pwEl) pwEl.value = '';
@@ -1681,6 +1699,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
       };
       bodyEl.querySelector('#btn-live-vault-decrypt').onclick = async () => {
         const decEpoch = liveOp.localWorkEpoch || 0;
+        liveOp.errorMessage = '';
         const pwEl = bodyEl.querySelector('#live-vault-password');
         const password = pwEl ? pwEl.value : '';
         if (pwEl) pwEl.value = '';
@@ -1703,6 +1722,9 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
         liveOp.decryptedVaultStatus = { session_restored: d.session_restored, has_snapshot: Boolean(d.case_snapshot), label: d.label };
         if (d.label) liveOp.sessionLabel = d.label;
         if (d.clues_note) liveOp.cluesNote = d.clues_note;
+        if (Array.isArray(d.candidate_passphrase_labels) && d.candidate_passphrase_labels.length) {
+          liveOp.candidatePassphraseLabels = d.candidate_passphrase_labels;
+        }
         if (d.case_snapshot) restoreCaseSnapshot(liveOp, d.case_snapshot);
         await probeLocalOperatorBridge(liveOp);
         if (decEpoch !== (liveOp.localWorkEpoch || 0)) return;
@@ -1821,8 +1843,22 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
           const src = btn.getAttribute('data-source') || 'MNEMONIC';
           const pth = btn.getAttribute('data-path') || '';
           const plbl = btn.getAttribute('data-passlabel') || 'EMPTY_PASSPHRASE';
+          liveOp.errorMessage = '';
+          liveOp.activePassphraseLabel = plbl;
+          liveOp.approvalPassphraseLabel = plbl;
+          liveOp.keyPassphraseLabel = plbl;
+          liveOp.solPassphraseLabel = plbl;
+          liveOp.signerCart = {
+            family: fam,
+            address: addr,
+            source: src,
+            path: pth || (fam === 'SOL' ? liveOp.solPath : liveOp.keyPath),
+            passphraseLabel: plbl,
+            updatedAtUtc: new Date().toISOString(),
+          };
           if (fam === 'SOL') {
             if (pth) liveOp.solPath = pth;
+            liveOp.solExpectedSigner = addr;
             liveOp.signerAdvancedOpen = true;
           } else {
             liveOp.approvalOwnerAddress = addr;
@@ -1833,11 +1869,9 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
               liveOp.approvalKeyPath = pth;
               liveOp.keyPath = pth;
             }
-            liveOp.approvalPassphraseLabel = plbl;
-            liveOp.keyPassphraseLabel = plbl;
           }
           liveOp.activeTab = 'signer';
-          liveOp.statusMessage = `Loaded ${addr} (${src}${pth ? ` · ${pth}` : ''}) into Tab 4 Approval & Signer.`;
+          liveOp.statusMessage = `Cart armed: ${addr} (${fam} · ${src}${pth ? ` · ${pth}` : ''} · ${plbl}) in Tab 4 Approval & Signer.`;
           onUpdate();
         };
       });
@@ -2562,21 +2596,21 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
       };
       const executeConfirmedExport = (wantRedacted) => {
         const kind = liveOp.pendingExportKind || 'json';
+        const redactFlag = Boolean(wantRedacted);
         const modeMatchesPreview = liveOp.disclosurePreviewOpen
           && liveOp.exportPreviewPayload !== null
-          && (liveOp.redactSensitiveExport === true) === wantRedacted;
-        liveOp.redactSensitiveExport = Boolean(wantRedacted);
+          && (liveOp.redactSensitiveExport === true) === redactFlag;
         liveOp.pendingExportKind = null;
         if (kind === 'md') {
-          downloadBlobFile('recon_salon_synthesis.md', buildReadableSynthesis(liveOp), 'text/markdown;charset=utf-8');
-          liveOp.statusMessage = `Exported readable synthesis (${wantRedacted ? 'Redacted' : 'Raw Unredacted'}).`;
+          downloadBlobFile('recon_salon_synthesis.md', buildReadableSynthesis(liveOp, { redactSensitive: redactFlag }), 'text/markdown;charset=utf-8');
+          liveOp.statusMessage = `Exported readable synthesis (${redactFlag ? 'Redacted' : 'Raw Unredacted'}).`;
         } else {
           const bytes = modeMatchesPreview
             ? liveOp.exportPreviewPayload
-            : buildDisclosurePreview(liveOp).serialized;
-          liveOp.exportPreviewPayload = bytes;
+            : buildDisclosurePreview(liveOp, { redactSensitive: redactFlag }).serialized;
+          if (!liveOp.disclosurePreviewOpen) liveOp.exportPreviewPayload = bytes;
           downloadBlobFile('recon_salon_evidence.json', bytes, 'application/json');
-          liveOp.statusMessage = `Exported case evidence JSON (${wantRedacted ? 'Redacted' : 'Raw Unredacted'}).`;
+          liveOp.statusMessage = `Exported case evidence JSON (${redactFlag ? 'Redacted' : 'Raw Unredacted'}).`;
         }
         onUpdate();
       };
@@ -2610,6 +2644,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
       bodyEl.querySelector('#live-tok-list').onchange = (e) => { liveOp.tokenContractsText = e.target.value; };
       bodyEl.querySelector('#btn-live-inspect-contract').onclick = async () => {
         const opEpoch = liveOp.localWorkEpoch || 0;
+        liveOp.errorMessage = '';
         liveOp.contractAddressInput = bodyEl.querySelector('#live-contract-addr').value.trim();
         liveOp.contractRpcUrl = bodyEl.querySelector('#live-contract-rpc').value.trim();
         const res = await localApi(liveOp, 'POST', '/local-api/contract/inspect', {
@@ -2623,6 +2658,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
       };
       bodyEl.querySelector('#btn-live-inspect-bytecode').onclick = async () => {
         const opEpoch = liveOp.localWorkEpoch || 0;
+        liveOp.errorMessage = '';
         liveOp.bytecodeHexInput = bodyEl.querySelector('#live-bytecode-hex').value.trim();
         const res = await localApi(liveOp, 'POST', '/local-api/contract/inspect', {
           bytecode_hex: liveOp.bytecodeHexInput,
@@ -2634,6 +2670,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
       };
       bodyEl.querySelector('#btn-live-inspect-ens').onclick = async () => {
         const opEpoch = liveOp.localWorkEpoch || 0;
+        liveOp.errorMessage = '';
         liveOp.ensNameInput = bodyEl.querySelector('#live-ens-name').value.trim();
         const res = await localApi(liveOp, 'POST', '/local-api/ens/inspect', {
           rpc_url: liveOp.contractRpcUrl,
@@ -2650,12 +2687,29 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
   // TAB 4: APPROVAL & SIGNER (Guided Approval <-> Advanced Tx & Solana Signer)
   // -------------------------------------------------------------------------
   } else {
+    const passChoices = [...new Set([...(liveOp.candidatePassphraseLabels || ['EMPTY_PASSPHRASE']), liveOp.activePassphraseLabel || 'EMPTY_PASSPHRASE'])];
+    const cart = liveOp.signerCart || {};
     bodyEl.innerHTML = `
       <div class="live-op-toolbar">
         <strong>${liveOp.signerAdvancedOpen ? 'Advanced Tx Builder, EIP-191 & Solana Signer' : 'Guided ERC-20 Approval & Receipt Classifier'}</strong>
         <button type="button" class="btn-chip" id="btn-toggle-signer-adv">
           ${liveOp.signerAdvancedOpen ? '← Back to Guided Approval' : 'Advanced Tx Builder & EIP-191 / Solana →'}
         </button>
+      </div>
+
+      <div class="specimen-item" data-testid="live-signer-cart" style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div style="font-size:0.84rem;">
+          <strong>Active Signer Cart:</strong>
+          ${cart.address
+            ? `<code class="mono">${esc(cart.family || 'KEY')} · ${esc(cart.address)}</code> <span class="muted">(${esc(cart.source || 'MNEMONIC')}${cart.path ? ` · ${esc(cart.path)}` : ''})</span>`
+            : '<span class="muted">No row selected yet — click <em>Use in Signer</em> in Tab 2 or fill an address below.</span>'}
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <label class="field-label" for="live-cart-passphrase" style="margin:0;">Turn Passphrase Container:</label>
+          <select id="live-cart-passphrase" data-testid="live-cart-passphrase" style="width:auto;">
+            ${passChoices.map((lbl) => `<option value="${esc(lbl)}" ${(liveOp.activePassphraseLabel || 'EMPTY_PASSPHRASE') === lbl ? 'selected' : ''}>${esc(lbl)}</option>`).join('')}
+          </select>
+        </div>
       </div>
 
       ${!liveOp.signerAdvancedOpen ? `
@@ -2780,8 +2834,18 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
 
           <div class="card">
             <h4>Solana Transaction Simulator &amp; Ed25519 Signer</h4>
-            <label class="field-label" for="live-sol-path">Solana SLIP-0010 Path</label>
-            <input type="text" id="live-sol-path" class="mono" value="${esc(liveOp.solPath)}">
+            <div class="grid-2">
+              <div>
+                <label class="field-label" for="live-sol-path">Solana SLIP-0010 Path</label>
+                <input type="text" id="live-sol-path" class="mono" value="${esc(liveOp.solPath)}">
+              </div>
+              <div>
+                <label class="field-label" for="live-sol-passlabel">Passphrase Label</label>
+                <input type="text" id="live-sol-passlabel" class="mono" value="${esc(liveOp.solPassphraseLabel || liveOp.activePassphraseLabel || 'EMPTY_PASSPHRASE')}">
+              </div>
+            </div>
+            <label class="field-label" for="live-sol-expected-signer">Expected Solana Signer (optional verification check)</label>
+            <input type="text" id="live-sol-expected-signer" class="mono" value="${esc(liveOp.solExpectedSigner || '')}" placeholder="Base58 public key">
             <label class="field-label" for="live-sol-msg">UTF-8 Message</label>
             <input type="text" id="live-sol-msg" value="${esc(liveOp.solMsgText)}">
             <div class="btn-row">
@@ -2802,6 +2866,16 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
       `}
     `;
 
+    bodyEl.querySelector('#live-cart-passphrase')?.addEventListener('change', (e) => {
+      const nextPass = e.target.value || 'EMPTY_PASSPHRASE';
+      liveOp.activePassphraseLabel = nextPass;
+      liveOp.approvalPassphraseLabel = nextPass;
+      liveOp.keyPassphraseLabel = nextPass;
+      liveOp.solPassphraseLabel = nextPass;
+      if (liveOp.signerCart) liveOp.signerCart.passphraseLabel = nextPass;
+      liveOp.statusMessage = `Active Turn Passphrase set to ${nextPass} across Approval, EVM & Solana Signers.`;
+      onUpdate();
+    });
     bodyEl.querySelector('#btn-toggle-signer-adv').onclick = () => {
       liveOp.signerAdvancedOpen = !liveOp.signerAdvancedOpen;
       onUpdate();
@@ -2855,6 +2929,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
       };
       bodyEl.querySelector('#btn-live-refresh-receipt')?.addEventListener('click', async () => {
         readApprovalFields();
+        liveOp.errorMessage = '';
         const recEpoch = liveOp.localWorkEpoch || 0;
         const rEpoch = ++liveOp.receiptEpoch;
         const res = await localApi(liveOp, 'POST', '/local-api/evm/approval-receipt', {
@@ -2909,6 +2984,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
       };
       bodyEl.querySelector('#btn-live-encode-erc20').onclick = async () => {
         readAdvancedTxFields();
+        liveOp.errorMessage = '';
         const opEpoch = liveOp.localWorkEpoch || 0;
         const ownerArg = liveOp.erc20Owner || liveOp.expectedFromAddress || liveOp.approvalOwnerAddress;
         const res = await localApi(liveOp, 'POST', '/local-api/evm/encode-erc20', {
@@ -2928,6 +3004,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
       };
       bodyEl.querySelector('#btn-live-sim-tx').onclick = async () => {
         readAdvancedTxFields();
+        liveOp.errorMessage = '';
         const opEpoch = liveOp.localWorkEpoch || 0;
         const res = await localApi(liveOp, 'POST', '/local-api/evm/simulate', {
           rpc_url: liveOp.txRpcUrl,
@@ -2953,6 +3030,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
       };
       bodyEl.querySelector('#btn-live-broadcast-tx')?.addEventListener('click', async () => {
         readAdvancedTxFields();
+        liveOp.errorMessage = '';
         const opEpoch = liveOp.localWorkEpoch || 0;
         const confirmed = Boolean(bodyEl.querySelector('#live-raw-broadcast-confirm')?.checked);
         const res = await localApi(liveOp, 'POST', '/local-api/evm/broadcast', {
@@ -2967,6 +3045,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
       });
       bodyEl.querySelector('#btn-live-sign-msg').onclick = async () => {
         readAdvancedTxFields();
+        liveOp.errorMessage = '';
         const opEpoch = liveOp.localWorkEpoch || 0;
         const res = await localApi(liveOp, 'POST', '/local-api/evm/sign', {
           kind: 'personal_message',
@@ -2981,6 +3060,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
       };
       bodyEl.querySelector('#btn-live-sign-tx').onclick = async () => {
         readAdvancedTxFields();
+        liveOp.errorMessage = '';
         const opEpoch = liveOp.localWorkEpoch || 0;
         const res = await localApi(liveOp, 'POST', '/local-api/evm/sign', {
           kind: 'transaction',
@@ -3006,12 +3086,16 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
       };
       bodyEl.querySelector('#btn-live-sign-sol').onclick = async () => {
         const opEpoch = liveOp.localWorkEpoch || 0;
+        liveOp.errorMessage = '';
         liveOp.solPath = bodyEl.querySelector('#live-sol-path').value.trim();
+        liveOp.solPassphraseLabel = bodyEl.querySelector('#live-sol-passlabel').value.trim() || liveOp.activePassphraseLabel || 'EMPTY_PASSPHRASE';
+        liveOp.solExpectedSigner = bodyEl.querySelector('#live-sol-expected-signer').value.trim();
         liveOp.solMsgText = bodyEl.querySelector('#live-sol-msg').value;
         const msgB64 = btoa(unescape(encodeURIComponent(liveOp.solMsgText)));
         const res = await localApi(liveOp, 'POST', '/local-api/solana/sign', {
           message_base64: msgB64,
-          key_selector: { path: liveOp.solPath, passphrase_label: liveOp.keyPassphraseLabel },
+          expected_signer: liveOp.solExpectedSigner || null,
+          key_selector: { path: liveOp.solPath, passphrase_label: liveOp.solPassphraseLabel },
         });
         if (opEpoch !== (liveOp.localWorkEpoch || 0)) return;
         if (!res.ok) liveOp.errorMessage = res.json?.error_code || 'SOL_SIGN_FAILED';
@@ -3020,6 +3104,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
       };
       bodyEl.querySelector('#btn-live-sim-sol').onclick = async () => {
         const opEpoch = liveOp.localWorkEpoch || 0;
+        liveOp.errorMessage = '';
         liveOp.solRpcUrl = bodyEl.querySelector('#live-sol-sim-rpc').value.trim();
         liveOp.solSimTxBase64 = bodyEl.querySelector('#live-sol-tx-b64').value.trim();
         const res = await localApi(liveOp, 'POST', '/local-api/solana/simulate', {
