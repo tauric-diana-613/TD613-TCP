@@ -3,7 +3,7 @@
 **Supersedes:** December Challenge No. 4 Handguide (V3.3 divergence) & V3.0 standalone calculator notes  
 **Unified Branch:** `wild-field/house-of-many-addresses-v34-unified`  
 **Standalone Offline Deliverable:** `~/Downloads/Recon_Salon_Standalone_V34_Reconciled.html`  
-**Deliverable SHA-256:** `db0d5b0fba1fdb453a5c16347e77b591f237e5d85ff0c56976f6c28e2814ae52`  
+**Deliverable SHA-256:** `187d55ee41efe46047e11dbff9784bcf4a538c2efb906752fadd4f740ea49a80`  
 **Frozen Source Basis:** `9d88e3c4d98d3f3df3d718bf9c3325c5ebc4e0b0` (zero mutations across all 20 frozen files)
 
 ---
@@ -22,9 +22,10 @@ Every button, derivation path, forensic analyzer, and signing boundary in V3.4 o
    - Save `recon_salon_local_host.py` alongside `Recon_Salon_Standalone_V34_Reconciled.html` and run:
      ```bash
      python recon_salon_local_host.py --html Recon_Salon_Standalone_V34_Reconciled.html --port 8765
+     # Optional: pass --allow-loopback-rpc when testing against local Anvil/Hardhat 127.0.0.1:8545 or TD613 local lab endpoints
      ```
    - Open `http://127.0.0.1:8765/` and enter the one-time **Operator Secret** printed in your terminal (or configured via `TD613_RECON_SALON_ACCESS_SECRET`).
-   - All browser RPC traffic routes through the SSRF-guarded `/local-api/public-rpc` loopback proxy (strictly blocking private, loopback, link-local, and cloud metadata IPs).
+   - All browser RPC traffic routes through the SSRF-guarded `/local-api/public-rpc` loopback proxy (strictly blocking private, loopback, link-local, and cloud metadata IPs unless `--allow-loopback-rpc` is explicitly enabled for local lab testing). TD613 loopback protections guard your wallet runtime while Tab 3 discovery and Contract Inspector remain available to examine target RPC/CORS/redirect/contract enforcement during research.
 
 3. **Full OS-Process Isolated Node Bridge (`127.0.0.1` · `NODE_OS_DAEMON`) — Strongest Secret Isolation**
    - From the repository root (`c:\tawmi\vixen-redpen`), run:
@@ -45,8 +46,8 @@ Every button, derivation path, forensic analyzer, and signing boundary in V3.4 o
   - Import standalone Bitcoin WIF keys (`5...`, `K...`, `L...`, `c...`) or 64-hex raw secp256k1 private keys.
   - Export password-protected AES-256-GCM + `scrypt` `.td613vault` archives with granular selection checkboxes (`Include mnemonic`, `Include WIF`, `Include raw key`, `Include passphrases`, `Include findings & hint snapshot`). Snapshot-only `.td613vault` files restore findings without loading secrets (`session_restored: false`).
 
-### Tab 2 · Address Matrix (All 13 Profiles + Direct WIF/Raw + Default Indices `37, 613`)
-Derive all standard, legacy, change-branch, and frontier Challenge-4 wallet paths at once, with `Select All (13)`, custom BIP-32/SLIP-0010 path overrides, and `+100` sequential offset pagination (`Show next 100 indices`) and no arbitrary 512-address hard cap:
+### Tab 2 · Address Matrix (All 13 Profiles + Infinite Scroll + Default Indices `37, 613`)
+Derive all standard, legacy, change-branch, and frontier Challenge-4 wallet paths at once, with `Select All (13)`, custom BIP-32/SLIP-0010 path overrides, smooth infinite-scroll row expansion (`200` initial rows auto-loading `+200` per scroll + one-click `Load all rows now`), **Use in Signer** / **Pipe All Addresses → Scanner**, and `Derive next 100 indices (+100)`:
 - **Ethereum / EVM (3):**
   - `evm-bip44-standard` (`m/44'/60'/0'/0/i` — MetaMask, Rabby, Zerion, Exodus) & branch `1` support
   - `evm-ledger-live` (`m/44'/60'/i'/0/0`)
@@ -72,11 +73,12 @@ Switch cleanly back and forth between **Findings Summary** and **Networks, Contr
    - Record categorized hints (`PATH`, `PASSPHRASE`, `TIMING`, `CONTRACT`, `FEATURE` for Room 4, `OTHER`).
    - **Pipe Hints → Room 4 Clues:** Appends structured hints straight into Room 4 **One-Button Reconstruction (`local-clue-workbench.js`)** without exposing secrets.
    - **Pipe Hints → Room 5 Oracle:** Feeds structured summaries straight into Room 5 **Reciprocal Exam & Counterparty Oracle**.
-5. **Campaign H (`R0–R33`) & Campaign I Frontier Kernel (`R34–R40`, Formulae 1–6):**
-   - Click **Run Controlled Cryptanalytic Witness (R0–R40)** to execute all deterministic WebCrypto SHA-256 + ECDSA P-256 controls (`CONTROLLED_EXPERIMENTAL_OBSERVATION` standing preserved).
-   - Expand **Interactive Formulae 1–6 & R39 Discovery-Aware Ledger Lab** to test custom preimage universes (`F1`), collision bounds (`F2`), prior/posterior KL/JS divergence (`F3/F4`), fresh vs. claimed authority (`F5`), forbidden reachability (`F6`), and two-step attack-cost erosion (`R39`).
-6. **Shareable Evidence & Synthesis Export:**
-   - Preview exact redacted JSON (`td613.hma.shareable-evidence/v1`) or download `.json` / readable `.md`. Secrets (`mnemonic`, `wif`, `raw_private_key_hex`, `passphrases`, `clues_note`) and embedded RPC URL credentials are always `[REDACTED]`, while Oracle Hint Log entries are selectively includable.
+5. **Campaign H (`R0–R33`) & Campaign I Frontier Kernel (`R34–R40`, Formulae 1–6 & 2026 Mini-Corpus):**
+   - Click **Run Controlled Cryptanalytic Witness (R0–R40)** to execute all canonical WebCrypto SHA-256 + ECDSA P-256 controls (`CONTROLLED_EXPERIMENTAL_OBSERVATION` standing preserved) and inspect both the full serialized witness JSON (`[data-testid="cryptanalytic-research-out"]`) and the 6-paper **2026 Cryptographic Frontier Mini-Corpus (`CFK-01..CFK-06`)**.
+   - Expand **Interactive Formulae 1–6 & R39 / CFK-03–06 Research Laboratory** to test honest negative-exhaustion preimage universes (`F1`), digest correspondence vs. independent identity (`F2`), prior/posterior entropy & mutual information (`F3/F4`), live ECDSA P-256 verification vs. `INDEPENDENTLY_RECOVERED` / `CLAIMED_ONLY` / `UNKNOWN` (`F5`), forbidden reachability under `ENCOUNTERED_SYSTEM` vs. `TD613_DEFENDED_SYSTEM` (`F6`), two-step attack-cost erosion (`R39`), continual leakage bounds (`CFK-03`), joint composition non-implication (`CFK-04`), conditional min-entropy (`CFK-05`), and constructive view simulation (`CFK-06`).
+6. **Shareable Evidence & Synthesis Export (Operator Redact Toggle Yes/No):**
+   - Toggle **Redact sensitive fields on export (Yes = scrubbed, No = raw unredacted)** explicitly between scrubbed shareable JSON (redacting WIF, `0x`/bare 64-hex private keys while preserving tx hashes/topics, and case-insensitive ≥12-word BIP-39 phrases without corrupting ordinary English prose) or unredacted operator export (`OPERATOR_UNREDACTED_EXPORT`).
+   - Preview exact bytes (**Refresh preview** ensures exact byte identity between preview and downloaded JSON) or export the full 6-section readable `.md` synthesis.
 
 ### Tab 4 · Approval & Signer + Room 4 Ephemeral Chain Rehearsal
 - **Guided ERC-20 Approval (`Execute configured approval`):** Simulates via `eth_call` + `eth_estimateGas`, checks chain ID & target contract bytecode, signs with your chosen derivation path, and **strictly stays in `SIGNED_DRY_RUN` unless the explicit broadcast confirmation box is checked**. Once broadcast, `Refresh transaction receipt` polls and validates block-bound post-state allowance.

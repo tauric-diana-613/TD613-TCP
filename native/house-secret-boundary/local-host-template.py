@@ -195,9 +195,23 @@ def make_handler(html_bytes: bytes, secret_hash: bytes, salt: bytes, allow_loopb
             host = (self.headers.get("Host") or "").strip().lower()
             origin = (self.headers.get("Origin") or "").strip().lower()
             port = self.server.server_port
+            expected_origins = (f"http://127.0.0.1:{port}", f"http://localhost:{port}")
             if host not in (f"127.0.0.1:{port}", f"localhost:{port}"):
                 return False
-            if origin and origin not in (f"http://127.0.0.1:{port}", f"http://localhost:{port}"):
+            if origin and origin not in expected_origins:
+                return False
+            referer = (self.headers.get("Referer") or "").strip()
+            if referer:
+                try:
+                    ref = urlsplit(referer)
+                    ref_port = f":{ref.port}" if ref.port else ""
+                    ref_origin = f"{ref.scheme.lower()}://{(ref.hostname or '').lower()}{ref_port}"
+                    if ref.username or ref.password or ref_origin not in expected_origins:
+                        return False
+                except Exception:
+                    return False
+            fetch_site = (self.headers.get("Sec-Fetch-Site") or "").strip().lower()
+            if fetch_site and fetch_site not in ("same-origin", "none"):
                 return False
             return True
 
@@ -346,6 +360,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="TD613 Recon Salon Local Python Operator Host")
     parser.add_argument("--port", type=int, default=int(os.environ.get("TD613_RECON_LOCAL_PORT", DEFAULT_PORT)))
     parser.add_argument("--html", type=str, default="Recon_Salon_Standalone_V34_Reconciled.html")
+    parser.add_argument("--allow-loopback-rpc", action="store_true", help="Permit local loopback RPC targets (e.g. Anvil/Hardhat 127.0.0.1:8545)")
     args = parser.parse_args()
 
     html_path = Path(args.html)
@@ -364,7 +379,7 @@ def main() -> int:
     salt = secrets.token_bytes(16)
     secret_hash = hashlib.scrypt(secret_plain.encode("utf-8"), salt=salt, n=16384, r=8, p=1)
 
-    handler_cls = make_handler(html_bytes, secret_hash, salt)
+    handler_cls = make_handler(html_bytes, secret_hash, salt, allow_loopback_rpc=bool(args.allow_loopback_rpc))
     server = ThreadingHTTPServer(("127.0.0.1", args.port), handler_cls)
 
     print("")

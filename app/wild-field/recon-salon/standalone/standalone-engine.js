@@ -55,13 +55,13 @@ export function createStandaloneEngine({
   let approvalExecuting = false;
 
   function wipe() {
+    generation += 1;
     if (!session) return false;
     for (const k of ['mnemonicBuf', 'wifKey32', 'rawKey32']) {
       if (session[k]) zeroizeBuffer(session[k]);
     }
     for (const e of session.passphrases) zeroizeBuffer(e.buf);
     session = null;
-    generation += 1;
     return true;
   }
 
@@ -153,6 +153,7 @@ export function createStandaloneEngine({
   const needSession = () => (!session ? bad('INVALID_SESSION_HANDLE') : null);
 
   async function handle(method, route, body = {}) {
+    const entryGeneration = generation;
     try {
       if (method === 'GET' && route === '/local-api/status') {
         return {
@@ -190,6 +191,7 @@ export function createStandaloneEngine({
           return { status: 200, json: { schema: SCHEMA, ok: true, authenticated: false, daemon_zeroized: z } };
         }
         case '/local-api/session/open': {
+          if (entryGeneration !== generation) return bad('STALE_CUSTODY_GENERATION', 409);
           const r = openSession(body);
           return r.ok ? ok(r.data) : bad(r.error_code, 400, r.data || null);
         }
@@ -433,6 +435,7 @@ export function createStandaloneEngine({
           });
           if (progress.harvest) progress.harvest.synthesis = acquired.synthesis;
           if (progress.partial_harvest) progress.partial_harvest.synthesis = acquired.synthesis;
+          if (entryGeneration !== generation || !session) return bad('STALE_CUSTODY_GENERATION', 409);
           const unfinished = progress.histories.some((x) => !x.complete);
           return ok({
             ...acquired,
@@ -546,7 +549,11 @@ export function createStandaloneEngine({
             if (!sim.call_succeeded || !sim.estimated_gas) return bad('APPROVAL_SIMULATION_FAILED', 400, sim);
             if (sim.return_data && /^0x0{64}$/.test(sim.return_data)) return bad('APPROVAL_RETURNED_FALSE');
             const gasPrice = BigInt(await rpcCall('eth_gasPrice'));
-            const nonce = Number(BigInt(await rpcCall('eth_getTransactionCount', [owner, 'pending'])));
+            const nonce = body.nonce !== undefined
+              ? Number(body.nonce)
+              : (sim.nonce_pending !== null && sim.nonce_pending !== undefined
+                ? Number(sim.nonce_pending)
+                : Number(BigInt(await rpcCall('eth_getTransactionCount', [owner, 'pending']))));
             const tx = {
               type: 0,
               chainId: chain,
@@ -571,6 +578,7 @@ export function createStandaloneEngine({
                 spender,
                 amount_raw: String(amount),
                 chain_id: chain,
+                nonce,
                 allowance_before_raw: BigInt(before).toString(),
                 allowance_after_raw: null,
                 transaction_hash: signed.txHash,
@@ -629,8 +637,8 @@ export function createStandaloneEngine({
               } catch {
                 break;
               }
-              if (receipt) break;
-              await new Promise((resolve) => { setTimeout(resolve, 2000); });
+              if (receipt || attempt === 5) break;
+              await new Promise((resolve) => { setTimeout(resolve, Math.max(0, Math.min(2000, Number(body.receipt_poll_interval_ms ?? 250)))); });
             }
             const receiptClassification = classifyApprovalReceipt({ transaction_hash: sent.tx_hash, owner, token }, receipt);
             const receiptValid = ['RECEIPT_VALIDATED', 'MINED_REVERTED'].includes(receiptClassification.state);

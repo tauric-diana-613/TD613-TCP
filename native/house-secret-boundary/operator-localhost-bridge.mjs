@@ -198,6 +198,7 @@ export async function createOperatorLocalhostBridge({
   // In-memory authenticated HTTP operator sessions (strictly local loopback)
   const sessions = new Map(); // sid -> { sid, role, csrfToken, createdAt, expiresAt }
   let lastBroadcasts = [];
+  let approvalExecuting = false;
   let closed = false;
 
   function signSessionId(sid) {
@@ -229,8 +230,22 @@ export async function createOperatorLocalhostBridge({
 
   function isValidLoopbackOrigin(req, boundPort) {
     const origin = String(req.headers.origin || '').trim().toLowerCase();
-    if (!origin) return true;
-    return origin === `http://127.0.0.1:${boundPort}` || origin === `http://localhost:${boundPort}`;
+    const expected1 = `http://127.0.0.1:${boundPort}`;
+    const expected2 = `http://localhost:${boundPort}`;
+    if (origin && origin !== expected1 && origin !== expected2) return false;
+    const referer = String(req.headers.referer || '').trim();
+    if (referer) {
+      try {
+        const u = new URL(referer);
+        const refOrigin = `${u.protocol}//${u.hostname.toLowerCase()}:${u.port || ''}`;
+        if (u.username || u.password || (refOrigin !== expected1 && refOrigin !== expected2)) return false;
+      } catch {
+        return false;
+      }
+    }
+    const fetchSite = String(req.headers['sec-fetch-site'] || '').trim().toLowerCase();
+    if (fetchSite && fetchSite !== 'same-origin' && fetchSite !== 'none') return false;
+    return true;
   }
 
   let boundPort = port;
@@ -325,15 +340,20 @@ export async function createOperatorLocalhostBridge({
           }, { 'Set-Cookie': cookieVal });
         }
 
-        // 3. Operator Logout + Daemon Session Zeroization (always permitted even without valid CSRF if cookie matches, or requires CSRF)
+        // 3. Operator Logout + Daemon Session Zeroization (requires authenticated session + CSRF)
         if (req.method === 'POST' && pathname === '/local-api/auth/logout') {
-          if (authSess) {
-            const csrf = String(req.headers['x-td613-local-csrf'] || '');
-            if (!constantTimeEqual(csrf, authSess.csrfToken)) {
-              return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'CSRF_TOKEN_MISMATCH' });
-            }
-            sessions.delete(authSess.sid);
+          if (!authSess) {
+            return sendJson(res, 401, {
+              schema: LOCAL_BRIDGE_SCHEMA,
+              ok: false,
+              error_code: 'OPERATOR_AUTHENTICATION_REQUIRED',
+            });
           }
+          const csrf = String(req.headers['x-td613-local-csrf'] || '');
+          if (!constantTimeEqual(csrf, authSess.csrfToken)) {
+            return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'CSRF_TOKEN_MISMATCH' });
+          }
+          sessions.delete(authSess.sid);
           let daemonClose = null;
           if (boundary.getActiveHandle()) {
             daemonClose = await boundary.call('session.close', {});
@@ -602,6 +622,14 @@ export async function createOperatorLocalhostBridge({
 
         // 10b. Adaptive Bounded Approval History Discovery (supports full Challenge pipeline + resume & merge)
         if (req.method === 'POST' && pathname === '/local-api/challenge/discover') {
+          const discoverCtrl = new AbortController();
+          const onReqClose = () => discoverCtrl.abort();
+          req.on('close', onReqClose);
+          res.once('finish', () => req.off('close', onReqClose));
+          const abortAwareFetch = (url, opts = {}) => fetchImpl(url, {
+            ...opts,
+            signal: opts.signal ? AbortSignal.any([discoverCtrl.signal, opts.signal]) : discoverCtrl.signal,
+          });
           let matrix = body.resume?.matrix || body.matrix || null;
           if (!matrix && !Array.isArray(body.addresses)) {
             const matResp = await boundary.call('session.derive_puzzle_matrix', {
@@ -653,31 +681,32 @@ export async function createOperatorLocalhostBridge({
 
           const evmHarvests = [];
           for (const target of evmTargets) {
+            if (discoverCtrl.signal.aborted) break;
             if (!target?.rpc_url || evmAddresses.length === 0) continue;
             evmHarvests.push(await harvestEvmAddressesLive({
               rpcUrl: String(target.rpc_url),
               chainId: Number(target.chain_id || 1),
               addresses: evmAddresses,
               tokenContracts: Array.isArray(body.token_contracts) ? body.token_contracts : [],
-              fetchImpl,
+              fetchImpl: abortAwareFetch,
             }));
           }
 
           let btcHarvest = null;
-          if (btcAddresses.length > 0 && body.scan_btc !== false) {
+          if (!discoverCtrl.signal.aborted && btcAddresses.length > 0 && body.scan_btc !== false) {
             btcHarvest = await harvestBitcoinAddressesLive({
               esploraUrl: String(body.btc_esplora_url || DEFAULT_RPC_PRESETS.bitcoin.esploraUrl),
               addresses: btcAddresses,
-              fetchImpl,
+              fetchImpl: abortAwareFetch,
             });
           }
 
           let solHarvest = null;
-          if (solAddresses.length > 0 && body.scan_sol !== false) {
+          if (!discoverCtrl.signal.aborted && solAddresses.length > 0 && body.scan_sol !== false) {
             solHarvest = await harvestSolanaAddressesLive({
               rpcUrl: String(body.sol_rpc_url || DEFAULT_RPC_PRESETS.solana.rpcUrl),
               addresses: solAddresses,
-              fetchImpl,
+              fetchImpl: abortAwareFetch,
             });
           }
 
@@ -686,6 +715,7 @@ export async function createOperatorLocalhostBridge({
 
           const histories = Array.isArray(body.resume?.histories) ? structuredClone(body.resume.histories) : [];
           for (const target of evmTargets) {
+            if (discoverCtrl.signal.aborted) break;
             if (!target?.rpc_url || evmAddresses.length === 0) continue;
             const fromB = Number(body.history_from_block ?? body.from_block ?? 0);
             const toB = body.history_to_block ?? body.to_block ?? 'latest';
@@ -695,10 +725,11 @@ export async function createOperatorLocalhostBridge({
               rpcUrl: String(target.rpc_url),
               chainId: Number(target.chain_id || 1),
               addresses: evmAddresses,
-              fetchImpl,
+              fetchImpl: abortAwareFetch,
               fromBlock: fromB,
               toBlock: toB,
               chunkSize: Number(body.history_chunk_size ?? body.chunk_size ?? 1000),
+              signal: discoverCtrl.signal,
               resume: prev || null,
             });
             const idx = histories.findIndex((x) => x.chain_id === history.chain_id);
@@ -736,107 +767,241 @@ export async function createOperatorLocalhostBridge({
 
         // 10c. Execute Guided Approval (Encode -> Simulate -> Sign in Daemon RAM -> Optional Explicit Broadcast + Classification)
         if (req.method === 'POST' && pathname === '/local-api/evm/execute-approval') {
-          const rpcUrl = String(body.rpc_url || DEFAULT_RPC_PRESETS.ethereum.rpcUrl).trim();
-          if (!isPermittedPublicRpcUrl(rpcUrl, { allowLoopbackRpc })) {
-            return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
+          if (approvalExecuting) {
+            return sendJson(res, 409, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'APPROVAL_ALREADY_EXECUTING' });
           }
-          const owner = String(body.expected_from || body.owner || '').trim();
-          const token = String(body.token || body.token_contract || '').trim();
-          const spender = String(body.spender || '').trim();
-          const rawAmt = String(body.amount_raw ?? body.amount_wei ?? '0');
-          if (![owner, token, spender].every((x) => /^0x[0-9a-fA-F]{40}$/.test(x))) {
-            return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'APPROVAL_ADDRESSES_REQUIRED' });
-          }
-          if (!/^\d+$/.test(rawAmt)) {
-            return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'INTEGER_BASE_UNIT_AMOUNT_REQUIRED' });
-          }
-          const amount = BigInt(rawAmt);
-          if (amount >= (1n << 256n)) {
-            return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'AMOUNT_OUT_OF_RANGE' });
-          }
-          const rpcCall = async (method, params = []) => {
-            const response = await fetchImpl(rpcUrl, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+          approvalExecuting = true;
+          try {
+            const startStatus = await boundary.call('boundary.status', {});
+            if (!startStatus.ok || !startStatus.data?.session_active) {
+              return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'INVALID_SESSION_HANDLE' });
+            }
+            const executionGeneration = Number(startStatus.custody_generation ?? 0);
+            const rpcUrl = String(body.rpc_url || DEFAULT_RPC_PRESETS.ethereum.rpcUrl).trim();
+            if (!isPermittedPublicRpcUrl(rpcUrl, { allowLoopbackRpc })) {
+              return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
+            }
+            const owner = String(body.expected_from || body.owner || '').trim();
+            const token = String(body.token || body.token_contract || '').trim();
+            const spender = String(body.spender || '').trim();
+            const rawAmt = String(body.amount_raw ?? body.amount_wei ?? '0');
+            if (![owner, token, spender].every((x) => /^0x[0-9a-fA-F]{40}$/.test(x))) {
+              return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'APPROVAL_ADDRESSES_REQUIRED' });
+            }
+            if (!/^\d+$/.test(rawAmt)) {
+              return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'INTEGER_BASE_UNIT_AMOUNT_REQUIRED' });
+            }
+            const amount = BigInt(rawAmt);
+            if (amount >= (1n << 256n)) {
+              return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'AMOUNT_OUT_OF_RANGE' });
+            }
+            const rpcCall = async (method, params = []) => {
+              const response = await fetchImpl(rpcUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+              });
+              if (!response.ok) throw new Error(`RPC_HTTP_${response.status}`);
+              const r = await response.json();
+              if (r.error) throw new Error(r.error.message || 'RPC_FAILURE');
+              return r.result;
+            };
+            let chainHex;
+            try {
+              chainHex = await rpcCall('eth_chainId');
+            } catch {
+              return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_CHAIN_ID_UNAVAILABLE' });
+            }
+            const chain = Number(BigInt(chainHex));
+            if (body.chain_id !== undefined && Number(body.chain_id) !== chain) {
+              return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'CHAIN_ID_MISMATCH' });
+            }
+            const code = await rpcCall('eth_getCode', [token, 'latest']).catch(() => '0x');
+            if (!code || code === '0x') {
+              return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'TARGET_HAS_NO_CONTRACT_CODE' });
+            }
+            const calldata = body.calldata
+              ? String(body.calldata)
+              : encodeErc20Calldata('approve', { spender, amount: String(amount) });
+            const allowanceData = encodeErc20Calldata('allowance', { owner, spender });
+            let before;
+            try {
+              before = await rpcCall('eth_call', [{ to: token, data: allowanceData }, 'latest']);
+            } catch {
+              return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'PRESTATE_ALLOWANCE_UNAVAILABLE' });
+            }
+            if (!/^0x(?:0|[0-9a-fA-F]{1,64})$/.test(before || '')) {
+              return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'PRESTATE_ALLOWANCE_MALFORMED' });
+            }
+            const sim = await simulateEvmTransactionLive({
+              rpcUrl,
+              from: owner,
+              to: token,
+              data: calldata,
+              valueWei: '0',
+              fetchImpl,
             });
-            if (!response.ok) throw new Error(`RPC_HTTP_${response.status}`);
-            const r = await response.json();
-            if (r.error) throw new Error(r.error.message || 'RPC_FAILURE');
-            return r.result;
-          };
-          const chainHex = await rpcCall('eth_chainId').catch(() => null);
-          const chain = chainHex ? Number(BigInt(chainHex)) : Number(body.chain_id || 1);
-          if (body.chain_id !== undefined && Number(body.chain_id) !== chain) {
-            return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'CHAIN_ID_MISMATCH' });
-          }
-          const code = await rpcCall('eth_getCode', [token, 'latest']).catch(() => '0x');
-          if (!code || code === '0x') {
-            return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'TARGET_HAS_NO_CONTRACT_CODE' });
-          }
-          const calldata = body.calldata
-            ? String(body.calldata)
-            : encodeErc20Calldata('approve', { spender, amount: String(amount) });
-          const allowanceData = encodeErc20Calldata('allowance', { owner, spender });
-          const before = await rpcCall('eth_call', [{ to: token, data: allowanceData }, 'latest']).catch(() => '0x0');
-          if (!/^0x(?:0|[0-9a-fA-F]{1,64})$/.test(before || '')) {
-            return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'PRESTATE_ALLOWANCE_MALFORMED' });
-          }
-          const sim = await simulateEvmTransactionLive({
-            rpcUrl,
-            from: owner,
-            to: token,
-            data: calldata,
-            valueWei: '0',
-            fetchImpl,
-          });
-          if (!sim.call_succeeded || !sim.estimated_gas) {
-            return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'APPROVAL_SIMULATION_FAILED', data: sim });
-          }
-          if (sim.return_data && /^0x0{64}$/.test(sim.return_data)) {
-            return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'APPROVAL_RETURNED_FALSE' });
-          }
-          const nonce = body.nonce !== undefined ? Number(body.nonce) : Number(sim.nonce ?? 0);
-          const gasLimitStr = body.gas_limit !== undefined ? String(body.gas_limit) : String(Math.ceil(Number(sim.estimated_gas) * 1.2));
-          const useLegacy = body.gas_price_wei !== undefined || (sim.gas_price_wei && body.max_fee_per_gas_wei === undefined);
-          const txFields = useLegacy
-            ? {
-                type: 0,
-                chainId: chain,
-                nonce,
-                gasLimit: gasLimitStr,
-                gasPrice: String(body.gas_price_wei ?? sim.gas_price_wei ?? '20000000000'),
-                to: token,
-                value: '0',
-                data: calldata,
+            if (!sim.call_succeeded || !sim.estimated_gas) {
+              return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'APPROVAL_SIMULATION_FAILED', data: sim });
+            }
+            if (sim.return_data && /^0x0{64}$/.test(sim.return_data)) {
+              return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'APPROVAL_RETURNED_FALSE' });
+            }
+            const nonce = body.nonce !== undefined
+              ? Number(body.nonce)
+              : (sim.nonce_pending !== null && sim.nonce_pending !== undefined
+                ? Number(sim.nonce_pending)
+                : Number(BigInt(await rpcCall('eth_getTransactionCount', [owner, 'pending']))));
+            const gasLimitStr = body.gas_limit !== undefined ? String(body.gas_limit) : String(Math.ceil(Number(sim.estimated_gas) * 1.2));
+            const useLegacy = body.gas_price_wei !== undefined || (sim.gas_price_wei && body.max_fee_per_gas_wei === undefined);
+            const txFields = useLegacy
+              ? {
+                  type: 0,
+                  chainId: chain,
+                  nonce,
+                  gasLimit: gasLimitStr,
+                  gasPrice: String(body.gas_price_wei ?? sim.gas_price_wei ?? '20000000000'),
+                  to: token,
+                  value: '0',
+                  data: calldata,
+                }
+              : {
+                  type: 2,
+                  chainId: chain,
+                  nonce,
+                  gasLimit: gasLimitStr,
+                  maxFeePerGas: String(body.max_fee_per_gas_wei || '20000000000'),
+                  maxPriorityFeePerGas: String(body.max_priority_fee_per_gas_wei || '1500000000'),
+                  to: token,
+                  value: '0',
+                  data: calldata,
+                };
+            const preSignStatus = await boundary.call('boundary.status', {});
+            if (!preSignStatus.ok || !preSignStatus.data?.session_active || Number(preSignStatus.custody_generation ?? 0) !== executionGeneration) {
+              return sendJson(res, 409, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'SESSION_CHANGED' });
+            }
+            const signedResp = await boundary.call('session.sign_evm_tx', {
+              key_selector: body.key_selector || {},
+              expected_from: owner,
+              custody_generation: executionGeneration,
+              tx: txFields,
+            });
+            if (!signedResp.ok) {
+              return sendJson(res, 400, {
+                schema: LOCAL_BRIDGE_SCHEMA,
+                ok: false,
+                error_code: signedResp.error_code || 'SIGN_FAILED',
+                data: { simulation: sim, signing: signedResp.data || null },
+              });
+            }
+            const signedTxHash = signedResp.data.txHash ?? signedResp.data.tx_hash ?? null;
+            const signedRawHex = signedResp.data.rawTransactionHex ?? signedResp.data.raw_transaction_hex ?? null;
+            if (body.operator_confirmed_broadcast !== true) {
+              return sendJson(res, 200, {
+                schema: LOCAL_BRIDGE_SCHEMA,
+                ok: true,
+                data: {
+                  operation: 'ERC20_APPROVAL',
+                  owner,
+                  token,
+                  spender,
+                  amount_raw: String(amount),
+                  chain_id: chain,
+                  nonce,
+                  allowance_before_raw: BigInt(before).toString(),
+                  allowance_after_raw: null,
+                  transaction_hash: signedTxHash,
+                  calldata,
+                  simulation: sim,
+                  signed: signedResp.data,
+                  broadcast: null,
+                  state: 'SIGNED_DRY_RUN',
+                  receipt_reason: 'DRY_RUN_OPERATOR_CONFIRMATION_FALSE',
+                  causal_attribution: 'UNESTABLISHED',
+                  finality: 'UNESTABLISHED',
+                  interpretation: 'Dry-run simulation + daemon signing succeeded without network broadcast. Explicitly confirm broadcast to submit.',
+                },
+              });
+            }
+            const preBroadcastStatus = await boundary.call('boundary.status', {});
+            if (!preBroadcastStatus.ok || !preBroadcastStatus.data?.session_active || Number(preBroadcastStatus.custody_generation ?? 0) !== executionGeneration) {
+              return sendJson(res, 409, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'SESSION_CHANGED' });
+            }
+            let sent;
+            try {
+              sent = await broadcastSignedEvmTransactionLive({
+                rpcUrl,
+                rawTransactionHex: signedRawHex,
+                fetchImpl,
+              });
+            } catch {
+              return sendJson(res, 200, {
+                schema: LOCAL_BRIDGE_SCHEMA,
+                ok: true,
+                data: {
+                  state: 'SUBMISSION_OUTCOME_UNKNOWN',
+                  transaction_hash: signedTxHash,
+                  owner,
+                  token,
+                  spender,
+                  amount_raw: String(amount),
+                  chain_id: chain,
+                  nonce,
+                  interpretation: 'RPC response failed after submission attempt. Query this transaction hash before any retry.',
+                },
+              });
+            }
+            lastBroadcasts = [sent, ...lastBroadcasts].slice(0, 20);
+            if (sent.tx_hash?.toLowerCase() !== String(signedTxHash || '').toLowerCase()) {
+              return sendJson(res, 200, {
+                schema: LOCAL_BRIDGE_SCHEMA,
+                ok: true,
+                data: {
+                  state: 'SUBMISSION_OUTCOME_UNKNOWN',
+                  transaction_hash: signedTxHash,
+                  provider_transaction_hash: sent.tx_hash,
+                  owner,
+                  token,
+                  spender,
+                  amount_raw: String(amount),
+                  chain_id: chain,
+                  nonce,
+                  interpretation: 'Provider returned a different transaction hash. Query both hashes; do not automatically resubmit.',
+                },
+              });
+            }
+            let receipt = null;
+            const pollDelayMs = Number(body.receipt_poll_interval_ms ?? 250);
+            for (let attempt = 0; attempt < 6; attempt += 1) {
+              try {
+                receipt = await rpcCall('eth_getTransactionReceipt', [sent.tx_hash]);
+              } catch {
+                break;
               }
-            : {
-                type: 2,
-                chainId: chain,
-                nonce,
-                gasLimit: gasLimitStr,
-                maxFeePerGas: String(body.max_fee_per_gas_wei || '20000000000'),
-                maxPriorityFeePerGas: String(body.max_priority_fee_per_gas_wei || '1500000000'),
-                to: token,
-                value: '0',
-                data: calldata,
-              };
-          const signedResp = await boundary.call('session.sign_evm_tx', {
-            key_selector: body.key_selector || {},
-            expected_from: owner,
-            tx: txFields,
-          });
-          if (!signedResp.ok) {
-            return sendJson(res, 400, {
-              schema: LOCAL_BRIDGE_SCHEMA,
-              ok: false,
-              error_code: signedResp.error_code || 'SIGN_FAILED',
-              data: { simulation: sim, signing: signedResp.data || null },
-            });
-          }
-          const signedTxHash = signedResp.data.txHash ?? signedResp.data.tx_hash ?? null;
-          const signedRawHex = signedResp.data.rawTransactionHex ?? signedResp.data.raw_transaction_hex ?? null;
-          if (body.operator_confirmed_broadcast !== true) {
+              if (receipt || attempt === 5) break;
+              await new Promise((resolve) => setTimeout(resolve, Math.max(0, Math.min(2000, pollDelayMs))));
+            }
+            const receiptClassification = classifyApprovalReceipt({ transaction_hash: sent.tx_hash, owner, token }, receipt);
+            const receiptValid = ['RECEIPT_VALIDATED', 'MINED_REVERTED'].includes(receiptClassification.state);
+            let after = null;
+            if (receiptValid && receipt?.status === '0x1') {
+              after = await rpcCall('eth_call', [{ to: token, data: allowanceData }, receipt.blockNumber]).catch(() => null);
+            }
+            const malformedAfter = after !== null && !/^0x(?:0|[0-9a-fA-F]{1,64})$/.test(after);
+            if (malformedAfter) after = null;
+            const execState = !receipt
+              ? 'SUBMITTED_PENDING'
+              : !receiptValid
+                ? 'RECEIPT_MALFORMED_OR_MISBOUND'
+                : receipt.status === '0x0'
+                  ? 'MINED_REVERTED'
+                  : malformedAfter
+                    ? 'MINED_STATE_MALFORMED'
+                    : after === null
+                      ? 'MINED_STATE_UNAVAILABLE'
+                      : BigInt(after) === amount
+                        ? 'MINED_ALLOWANCE_OBSERVED'
+                        : 'MINED_ALLOWANCE_MISMATCH';
             return sendJson(res, 200, {
               schema: LOCAL_BRIDGE_SCHEMA,
               ok: true,
@@ -847,109 +1012,25 @@ export async function createOperatorLocalhostBridge({
                 spender,
                 amount_raw: String(amount),
                 chain_id: chain,
+                nonce,
                 allowance_before_raw: BigInt(before).toString(),
-                allowance_after_raw: null,
-                transaction_hash: signedTxHash,
-                calldata,
+                allowance_after_raw: after ? BigInt(after).toString() : null,
+                transaction_hash: sent.tx_hash,
+                receipt,
                 simulation: sim,
                 signed: signedResp.data,
-                broadcast: null,
-                state: 'SIGNED_DRY_RUN',
-                receipt_reason: 'DRY_RUN_OPERATOR_CONFIRMATION_FALSE',
+                broadcast: sent,
+                classification: receiptClassification,
+                state: execState,
+                receipt_reason: receiptClassification.reason,
                 causal_attribution: 'UNESTABLISHED',
                 finality: 'UNESTABLISHED',
-                interpretation: 'Dry-run simulation + daemon signing succeeded without network broadcast. Explicitly confirm broadcast to submit.',
+                interpretation: 'Allowance observation belongs to the receipt block end state. Pending status requires a later receipt query; never rerun automatically.',
               },
             });
+          } finally {
+            approvalExecuting = false;
           }
-          let sent;
-          try {
-            sent = await broadcastSignedEvmTransactionLive({
-              rpcUrl,
-              rawTransactionHex: signedRawHex,
-              fetchImpl,
-            });
-          } catch {
-            return sendJson(res, 200, {
-              schema: LOCAL_BRIDGE_SCHEMA,
-              ok: true,
-              data: {
-                state: 'SUBMISSION_OUTCOME_UNKNOWN',
-                transaction_hash: signedTxHash,
-                owner,
-                token,
-                spender,
-                amount_raw: String(amount),
-                chain_id: chain,
-                interpretation: 'RPC response failed after submission attempt. Query this transaction hash before any retry.',
-              },
-            });
-          }
-          lastBroadcasts = [sent, ...lastBroadcasts].slice(0, 20);
-          if (sent.tx_hash?.toLowerCase() !== String(signedTxHash || '').toLowerCase()) {
-            return sendJson(res, 200, {
-              schema: LOCAL_BRIDGE_SCHEMA,
-              ok: true,
-              data: {
-                state: 'SUBMISSION_OUTCOME_UNKNOWN',
-                transaction_hash: signedTxHash,
-                provider_transaction_hash: sent.tx_hash,
-                owner,
-                token,
-                spender,
-                amount_raw: String(amount),
-                chain_id: chain,
-                interpretation: 'Provider returned a different transaction hash. Query both hashes; do not automatically resubmit.',
-              },
-            });
-          }
-          const receipt = await rpcCall('eth_getTransactionReceipt', [sent.tx_hash]).catch(() => null);
-          const receiptClassification = classifyApprovalReceipt({ transaction_hash: sent.tx_hash, owner, token }, receipt);
-          const receiptValid = ['RECEIPT_VALIDATED', 'MINED_REVERTED'].includes(receiptClassification.state);
-          let after = null;
-          if (receiptValid && receipt?.status === '0x1') {
-            after = await rpcCall('eth_call', [{ to: token, data: allowanceData }, receipt.blockNumber]).catch(() => null);
-          }
-          const malformedAfter = after !== null && !/^0x(?:0|[0-9a-fA-F]{1,64})$/.test(after);
-          if (malformedAfter) after = null;
-          const execState = !receipt
-            ? 'SUBMITTED_PENDING'
-            : !receiptValid
-              ? 'RECEIPT_MALFORMED_OR_MISBOUND'
-              : receipt.status === '0x0'
-                ? 'MINED_REVERTED'
-                : malformedAfter
-                  ? 'MINED_STATE_MALFORMED'
-                  : after === null
-                    ? 'MINED_STATE_UNAVAILABLE'
-                    : BigInt(after) === amount
-                      ? 'MINED_ALLOWANCE_OBSERVED'
-                      : 'MINED_ALLOWANCE_MISMATCH';
-          return sendJson(res, 200, {
-            schema: LOCAL_BRIDGE_SCHEMA,
-            ok: true,
-            data: {
-              operation: 'ERC20_APPROVAL',
-              owner,
-              token,
-              spender,
-              amount_raw: String(amount),
-              chain_id: chain,
-              allowance_before_raw: BigInt(before).toString(),
-              allowance_after_raw: after ? BigInt(after).toString() : null,
-              transaction_hash: sent.tx_hash,
-              receipt,
-              simulation: sim,
-              signed: signedResp.data,
-              broadcast: sent,
-              classification: receiptClassification,
-              state: execState,
-              receipt_reason: receiptClassification.reason,
-              causal_attribution: 'UNESTABLISHED',
-              finality: 'UNESTABLISHED',
-              interpretation: 'Allowance observation belongs to the receipt block end state. Pending status requires a later receipt query; never rerun automatically.',
-            },
-          });
         }
 
         // 10d. Fetch & Classify Live EVM Approval Receipt

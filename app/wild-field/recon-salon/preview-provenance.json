@@ -846,8 +846,8 @@
       "repo_path": "app/wild-field/recon-salon/live-operator-workbench.js",
       "served_path": "/wild-field/recon-salon/live-operator-workbench.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 114887,
-      "sha256": "bd4be27e53726bf36d69b9a601e4260c220ddcf2ea6e7c4a257939f22bcf1cd6",
+      "bytes": 155507,
+      "sha256": "6106e429a08409bfbd0c8b8b3fb2fa64e3e172ff6a09a7b117ad8dc7dc38f161",
       "presentation_version": "recon-salon-observatory/v3.2"
     },
     {
@@ -870,8 +870,8 @@
       "repo_path": "app/wild-field/recon-salon/standalone/standalone-engine.js",
       "served_path": "/wild-field/recon-salon/standalone/standalone-engine.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 37275,
-      "sha256": "84c25cd197a60da90fd87f8b61486a990a657229be0d1232cd2630edccb04ba8",
+      "bytes": 37820,
+      "sha256": "54b4d3273ff9bb0aaab7c89d215aea3f5fc8fb34eb00fd5b217fb2f5b919afc3",
       "presentation_version": "recon-salon-observatory/v3.2"
     }
   ],

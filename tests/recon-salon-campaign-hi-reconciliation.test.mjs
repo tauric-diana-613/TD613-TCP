@@ -34,9 +34,12 @@ const {
   ALL_DERIVATION_PROFILES,
   buildShareableEvidence,
   buildCaseEvidence,
+  buildDisclosurePreview,
+  buildReadableSynthesis,
   createLiveOperatorState,
   evaluateInteractiveFrontierFormulaLab,
 } = await import(toUrl('app/wild-field/recon-salon/live-operator-workbench.js'));
+const { createStandaloneEngine } = await import(toUrl('app/wild-field/recon-salon/standalone/standalone-engine.js'));
 
 const TEST_MNEMONIC = 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';
 
@@ -472,5 +475,158 @@ finally:
     }
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('THOMA-V34-R11..R19: Campaign I lab honesty, Node bridge nonce/guards, Logout DoS fix, Redact toggle, ATA fields & standalone generation guard', async () => {
+  // R11: F1 absent preimage returns FINITE_DOMAIN_EXHAUSTED_WITHOUT_PREIMAGE; F3_F4 gives exact 1-bit MI; F5 separates authority provenance; F6 tests ENCOUNTERED_SYSTEM vs TD613_DEFENDED_SYSTEM
+  const absentLab = await evaluateInteractiveFrontierFormulaLab({
+    secretWord: 'absent',
+    candidates: ['alpha', 'beta', 'gamma'],
+    posteriorP0: 1.0,
+    authoritySource: 'CLAIMED_ONLY',
+    reachForbidden: true,
+    systemRole: 'ENCOUNTERED_SYSTEM',
+  });
+  assert.equal(absentLab.formulae.F1.result_type, 'FINITE_DOMAIN_EXHAUSTED_WITHOUT_PREIMAGE');
+  assert.deepEqual(absentLab.formulae.F1.matches, []);
+  assert.equal(absentLab.formulae.F3_F4.prior_entropy_bits, 1);
+  assert.equal(absentLab.formulae.F3_F4.conditional_entropy_bits, 0);
+  assert.equal(absentLab.formulae.F3_F4.mutual_information_bits, 1);
+  assert.equal(absentLab.formulae.F5.result_type, 'SIGNATURE_VERIFIED_AUTHORITY_ORIGIN_UNESTABLISHED');
+  assert.equal(absentLab.formulae.F6.result_type, 'ENCOUNTERED_RESTRICTION_VARIANT_WITNESSED');
+
+  const recoveredLab = await evaluateInteractiveFrontierFormulaLab({
+    secretWord: 'beta',
+    candidates: ['alpha', 'beta', 'gamma'],
+    authoritySource: 'INDEPENDENTLY_RECOVERED',
+    systemRole: 'TD613_DEFENDED_SYSTEM',
+    reachForbidden: true,
+  });
+  assert.equal(recoveredLab.formulae.F1.result_type, 'FINITE_PREIMAGE_WITNESS_FOUND');
+  assert.equal(recoveredLab.formulae.F5.result_type, 'RECOVERED_AUTHORITY_SIGNATURE_VERIFIED');
+  assert.equal(recoveredLab.formulae.F6.result_type, 'TD613_INVARIANT_VIOLATION_WITNESSED');
+
+  // R14 + R09: 0x raw key & uppercase mnemonic scrubbed; ordinary prose & allowlisted hashes preserved; redactSensitive:false bypasses scrubbing intentionally
+  const prose = 'checked the first ten addresses and saw one prior gas top up from bridge';
+  const upperMnem = 'ABANDON ABANDON ABANDON ABANDON ABANDON ABANDON ABANDON ABANDON ABANDON ABANDON ABANDON ABOUT';
+  const redacted = buildShareableEvidence({
+    prose_note: prose,
+    raw_0x_leak: `leaked key 0x${'ab'.repeat(32)}`,
+    upper_mnem_leak: upperMnem,
+    sha256: 'cd'.repeat(32),
+    topics: [`0x${'de'.repeat(32)}`],
+  }, { redactSensitive: true });
+  assert.equal(redacted.redaction_applied, true);
+  assert.equal(redacted.evidence.prose_note, prose, 'Ordinary 12+ word English prose must not be corrupted');
+  assert.equal(redacted.evidence.raw_0x_leak, 'leaked key [REDACTED_HEX64]', '0x-prefixed 64-hex private key must be scrubbed');
+  assert.match(redacted.evidence.upper_mnem_leak, /\[REDACTED_PHRASE\]/, 'Uppercase BIP-39 mnemonic must be scrubbed');
+  assert.equal(redacted.evidence.sha256, 'cd'.repeat(32), 'Allowlisted digest key preserves sha256');
+  assert.equal(redacted.evidence.topics[0], `0x${'de'.repeat(32)}`, 'Allowlisted topics preserves 32-byte event topics');
+
+  const unredacted = buildShareableEvidence({
+    mnemonic: TEST_MNEMONIC,
+    raw_0x_leak: `0x${'ab'.repeat(32)}`,
+  }, { redactSensitive: false });
+  assert.equal(unredacted.redaction_applied, false);
+  assert.equal(unredacted.disclosure_profile, 'OPERATOR_UNREDACTED_EXPORT');
+  assert.equal(unredacted.evidence.mnemonic, TEST_MNEMONIC);
+  assert.equal(unredacted.evidence.raw_0x_leak, `0x${'ab'.repeat(32)}`);
+
+  // R14 + R18: Exact preview bytes & 6-section synthesis
+  const st = createLiveOperatorState();
+  st.sessionLabel = 'R14-R18-Case';
+  st.approvalExecutionResult = { state: 'SIGNED_DRY_RUN', transaction_hash: `0x${'aa'.repeat(32)}` };
+  const preview = buildDisclosurePreview(st);
+  assert.equal(JSON.parse(preview.serialized).evidence.operational_witness.state, 'SIGNED_DRY_RUN');
+  const synth = buildReadableSynthesis(st);
+  for (const h of ['## 1. Observed and computed estate', '## 2. Coverage and continuation', '## 6. Operational witnesses']) {
+    assert.ok(synth.includes(h), `Synthesis missing section ${h}`);
+  }
+
+  // R15: Standalone engine increments generation even when wiping an empty session
+  const eng = createStandaloneEngine({ mode: 'STANDALONE_FILE' });
+  const st0 = (await eng.handle('GET', '/local-api/status')).json.custody_generation;
+  await eng.handle('POST', '/local-api/session/close', {});
+  const st1 = (await eng.handle('GET', '/local-api/status')).json.custody_generation;
+  assert.equal(st1, st0 + 1);
+
+  // R12 + R13: Node bridge resolves sim.nonce_pending, blocks unauthenticated logout DoS (401), and rejects foreign Referer/Sec-Fetch-Site
+  const expectedNonZeroNonce = 7;
+  const mockFetchR12 = async (_url, init) => {
+    const payload = JSON.parse(init?.body || '{}');
+    const m = payload.method;
+    if (m === 'eth_chainId') return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: '0x1' }), { status: 200 });
+    if (m === 'eth_getCode') return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: '0x6001' }), { status: 200 });
+    if (m === 'eth_gasPrice') return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: '0x3b9aca00' }), { status: 200 });
+    if (m === 'eth_getTransactionCount') return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: '0x7' }), { status: 200 });
+    if (m === 'eth_estimateGas') return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: '0x11170' }), { status: 200 });
+    if (m === 'eth_call') return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: `0x${'0'.repeat(63)}1` }), { status: 200 });
+    return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: '0x0' }), { status: 200 });
+  };
+  const bridge = await createOperatorLocalhostBridge({
+    port: 0,
+    operatorSecret: 'r12-r13-secret-token',
+    fetchImpl: mockFetchR12,
+  });
+  try {
+    const loginRes = await fetch(`${bridge.baseUrl}/local-api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ operator_secret: 'r12-r13-secret-token' }),
+    });
+    const cookie = loginRes.headers.get('set-cookie').split(';')[0];
+    const loginJson = await loginRes.json();
+    const headers = { 'Content-Type': 'application/json', Cookie: cookie, 'X-TD613-Local-CSRF': loginJson.csrf_token };
+    await fetch(`${bridge.baseUrl}/local-api/session/open`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ mnemonic: TEST_MNEMONIC }),
+    });
+
+    // R13: Unauthenticated POST /local-api/auth/logout must return 401 and NOT wipe active daemon session
+    const unauthLogout = await fetch(`${bridge.baseUrl}/local-api/auth/logout`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+    assert.equal(unauthLogout.status, 401);
+    const statusStillActive = await fetch(`${bridge.baseUrl}/local-api/status`).then((r) => r.json());
+    assert.equal(statusStillActive.vault_session_active, true, 'Unauthenticated logout must not zeroize active daemon RAM');
+
+    // R13: Foreign Referer & cross-site Sec-Fetch-Site must return 403
+    const badReferer = await fetch(`${bridge.baseUrl}/local-api/status`, {
+      headers: { Referer: 'https://evil.example/steal' },
+    });
+    assert.equal(badReferer.status, 403);
+    const badFetchSite = await fetch(`${bridge.baseUrl}/local-api/status`, {
+      headers: { 'Sec-Fetch-Site': 'cross-site' },
+    });
+    assert.equal(badFetchSite.status, 403);
+
+    // R12: Dry-run approval resolves sim.nonce_pending (= 7, not hardcoded 0)
+    const mat = await fetch(`${bridge.baseUrl}/local-api/derive-matrix`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ profile_ids: ['evm-bip44-standard'], count: 1, extra_indices: [] }),
+    }).then((r) => r.json());
+    const owner = mat.data.identifiers[0].address;
+    const dry = await fetch(`${bridge.baseUrl}/local-api/evm/execute-approval`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        rpc_url: 'https://rpc.mock.test',
+        chain_id: 1,
+        expected_from: owner,
+        token: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+        spender: '0x1111111111111111111111111111111111111111',
+        amount_raw: '1',
+        operator_confirmed_broadcast: false,
+      }),
+    }).then((r) => r.json());
+    assert.equal(dry.ok, true);
+    assert.equal(dry.data.nonce, expectedNonZeroNonce);
+  } finally {
+    await bridge.close();
   }
 });
