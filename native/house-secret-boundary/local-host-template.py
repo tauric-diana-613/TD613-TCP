@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-TD613 Recon Salon — Companion Localhost Cryptographic Host (V3.4)
-Serves Recon_Salon_Standalone_V34_Reconciled.html on 127.0.0.1 behind a styled
+TD613 Recon Salon — Companion Localhost Cryptographic Host (V4.0)
+Serves Recon_Salon_Standalone_V40_Reconciled.html on 127.0.0.1 behind a styled
 Operator Secret session cookie + per-session CSRF token and provides an
 SSRF-guarded (no-redirect, bounded-read) /local-api/public-rpc proxy.
 Zero external dependencies (Python 3.10+ stdlib only).
@@ -27,6 +27,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
+THOMA_RELEASE_VERSION = "V4.0"  # @thoma-sync:RELEASE_VERSION
+DEFAULT_STANDALONE_HTML = "Recon_Salon_Standalone_V40_Reconciled.html"  # @thoma-sync:STANDALONE_DEFAULT_FILENAME
 COOKIE_NAME = "td613_py_op_session"
 SESSION_TTL_SEC = 4 * 60 * 60
 MAX_BODY_BYTES = 4_194_304
@@ -548,14 +550,14 @@ def make_handler(html_bytes: bytes, secret_hash: bytes, salt: bytes, allow_loopb
 def main() -> int:
     parser = argparse.ArgumentParser(description="TD613 Recon Salon Local Python Operator Host")
     parser.add_argument("--port", type=int, default=int(os.environ.get("TD613_RECON_LOCAL_PORT", DEFAULT_PORT)))
-    parser.add_argument("--html", type=str, default="Recon_Salon_Standalone_V34_Reconciled.html")
+    parser.add_argument("--html", type=str, default=DEFAULT_STANDALONE_HTML)
     parser.add_argument("--allow-loopback-rpc", action="store_true", default=(os.environ.get("TD613_ALLOW_LOOPBACK_RPC") == "1"), help="Permit local loopback RPC targets (e.g. Anvil/Hardhat 127.0.0.1:8545)")
     parser.add_argument("--allow-private-rpc", action="store_true", default=(os.environ.get("TD613_ALLOW_PRIVATE_RPC") == "1"), help="Permit private LAN, .local, .internal, and metadata RPC targets for explicit lab research")
     args = parser.parse_args()
 
     html_path = Path(args.html)
     if not html_path.exists():
-        alt = Path(__file__).with_name("Recon_Salon_Standalone_V34_Reconciled.html")
+        alt = Path(__file__).with_name(DEFAULT_STANDALONE_HTML)
         if alt.exists():
             html_path = alt
         else:
@@ -580,7 +582,7 @@ def main() -> int:
 
     print("")
     print("=" * 70)
-    print(" TD613 Recon Salon — Companion Localhost Python Host (V3.4)")
+    print(f" TD613 Recon Salon — Companion Localhost Python Host ({THOMA_RELEASE_VERSION})")
     print("=" * 70)
     print(f" URL            : http://127.0.0.1:{server.server_port}/")
     print(f" Serving HTML   : {html_path.resolve()}")

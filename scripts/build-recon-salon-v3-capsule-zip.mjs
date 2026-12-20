@@ -21,7 +21,11 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import { THOMA_RELEASE_VERSION, RECON_SALON_PRESENTATION_VERSION } from '../app/engine/recon-salon-v3/recon-ir.js';
+import {
+  THOMA_RELEASE_VERSION,
+  RECON_SALON_PRESENTATION_VERSION,
+  THOMA_STANDALONE_DEFAULT_FILENAME,
+} from '../app/engine/recon-salon-v3/thoma-version.js';
 
 const CARBON_V3_SHA = 'bc565a6e97b001b59c31f9ba525c13bffe4a7bc537b9f00b076f7b576ea991dc';
 const CARBON_V4_SHA = 'ba40e3f107aa3eb861f0909bc99d19ef259364f4d43b084c49bc35906123a511';
@@ -223,6 +227,7 @@ function buildCommandsReadme(headSha) {
     '',
     `- **Commission:** \`TD613.WILD.FIELD.RECON.SALON.V3.NEON.ENGINEERING/V1\``,
     `- **Presentation Layer:** \`${RECON_SALON_PRESENTATION_VERSION}\``,
+    `- **THOMA Release Baseline:** \`${THOMA_RELEASE_VERSION}\` (standalone: \`${THOMA_STANDALONE_DEFAULT_FILENAME}\`)`,
     `- **Source Commit:** \`${headSha}\``,
     `- **Frozen V2.1 Baseline:** \`9d88e3c4d98d3f3df3d718bf9c3325c5ebc4e0b0\` (20/20 files intact)`,
     '',
@@ -276,6 +281,7 @@ const singleFiles = [
   ['scripts/run-house-of-many-addresses-qualification.mjs', 'scripts/run-house-of-many-addresses-qualification.mjs'],
   ['scripts/build-recon-salon-v3-capsule-zip.mjs', 'scripts/build-recon-salon-v3-capsule-zip.mjs'],
   ['scripts/build-recon-salon-offline.mjs', 'scripts/build-recon-salon-offline.mjs'],
+  ['scripts/sync-thoma-version.mjs', 'scripts/sync-thoma-version.mjs'],
   ['tests/recon-salon-presentation-contract.test.mjs', 'tests/recon-salon-presentation-contract.test.mjs'],
   ['tests/recon-salon-v3-plane1-acquisition.test.mjs', 'tests/recon-salon-v3-plane1-acquisition.test.mjs'],
   ['tests/recon-salon-v3-plane2-algebra-mahler.test.mjs', 'tests/recon-salon-v3-plane2-algebra-mahler.test.mjs'],
@@ -377,6 +383,9 @@ entries.sort((a, b) => a.name.localeCompare(b.name));
 const manifestObj = {
   schema: 'td613.wild-field.recon-salon-v3.portable-capsule-manifest/v1',
   commission: 'TD613.WILD.FIELD.RECON.SALON.V3.NEON.ENGINEERING/V1',
+  thoma_release_version: THOMA_RELEASE_VERSION,
+  presentation_layer_version: RECON_SALON_PRESENTATION_VERSION,
+  standalone_default_filename: THOMA_STANDALONE_DEFAULT_FILENAME,
   source_commit: headSha,
   frozen_v21_baseline_commit: '9d88e3c4d98d3f3df3d718bf9c3325c5ebc4e0b0',
   entry_count: entries.length + 1,
@@ -456,6 +465,7 @@ if (args.verify) {
       ],
       { cwd: tmpDir, stdio: 'inherit' },
     );
+    execFileSync('node', ['scripts/sync-thoma-version.mjs', '--check'], { cwd: tmpDir, stdio: 'inherit' });
     execFileSync('node', ['scripts/run-recon-salon-v3-qualification.mjs', '--seed', '6132026', '--format', 'human'], {
       cwd: tmpDir,
       stdio: 'inherit',

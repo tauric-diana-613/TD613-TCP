@@ -49,7 +49,8 @@ import {
 } from './live-operator-crypto.mjs';
 
 export const BOUNDARY_SCHEMA = 'td613.hma.native-secret-boundary/v1';
-export const BOUNDARY_VERSION = '1.1.0-v34-unified-operator-boundary';
+export const BOUNDARY_VERSION = '4.0.0-unified-operator-boundary'; // @thoma-sync:BOUNDARY_VERSION
+export const OPERATOR_LIVE_SESSION_MODE = 'OPERATOR_LIVE_V40'; // @thoma-sync:OPERATOR_LIVE_SESSION_MODE
 
 export const ALLOWED_IPC_OPERATIONS = Object.freeze([
   'boundary.status',
@@ -241,7 +242,7 @@ export function createIsolatedBoundaryServer({
 
 const SECP256K1_ORDER_N = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141n;
 const STATIC_DATA_ENUM_STRINGS = new Set([
-  'OPERATOR_LIVE_V34',
+  OPERATOR_LIVE_SESSION_MODE,
   'SYNTHETIC_V2',
   'EMPTY_PASSPHRASE',
   'OS_NAMED_PIPE',
@@ -644,7 +645,7 @@ const STATIC_DATA_ENUM_STRINGS = new Set([
         const handle = `hma_op_${crypto.randomBytes(24).toString('base64url')}`;
         const nextSession = {
           handle,
-          mode: 'OPERATOR_LIVE_V34',
+          mode: OPERATOR_LIVE_SESSION_MODE,
           generation: nextGen,
           seedBuf,
           mnemonicBuf,
@@ -679,7 +680,7 @@ const STATIC_DATA_ENUM_STRINGS = new Set([
           data: {
             session_handle: handle,
             custody_generation: nextSession.generation,
-            session_mode: 'OPERATOR_LIVE_V34',
+            session_mode: OPERATOR_LIVE_SESSION_MODE,
             has_mnemonic: Boolean(nextSession.mnemonicBuf),
             has_wif: Boolean(nextSession.wifKey32),
             wif_compressed: nextSession.wifKey32 ? nextSession.wifCompressed : null,
@@ -914,7 +915,7 @@ const STATIC_DATA_ENUM_STRINGS = new Set([
           operation: op,
           data: {
             ...result,
-            synthetic_fixture_mode: session.mode !== 'OPERATOR_LIVE_V34',
+            synthetic_fixture_mode: session.mode !== OPERATOR_LIVE_SESSION_MODE,
             disclosure_scope_note: 'Public identifier release confers zero authority to disclose derivation provenance to external receivers.',
           },
         }, extraSensitive);

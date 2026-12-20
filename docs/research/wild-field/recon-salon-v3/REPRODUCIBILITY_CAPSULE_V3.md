@@ -1,7 +1,7 @@
 # Recon Salon V3 — Self-Contained Reproducibility & Scientific Qualification Capsule
 
 - **Commission:** `TD613.WILD.FIELD.RECON.SALON.V3.NEON.ENGINEERING/V1`
-- **Apparatus Version:** `3.0.0-wild-field` (`recon-salon-observatory/v3.4` THOMA V3.4 presentation + `ReconIR` V1 substrate)
+- **Apparatus Version:** `3.0.0-wild-field` (`recon-salon-observatory/v4.0` THOMA V4.0 presentation + `ReconIR` V1 substrate)
 - **Runtime Baseline:** Node 20.3+ and Python 3.10+ (on PATH as `python3` or `py -3`)
 - **Branch / Base:** `wild-field/house-of-many-addresses-v34-unified` (stacked on PR `#1861` / `#1846` lineage targeting `main`)
 - **Frozen V2.1 Kernel Baseline:** `9d88e3c4d98d3f3df3d718bf9c3325c5ebc4e0b0` (all 20 files preserved byte-identical)
@@ -68,7 +68,7 @@ node scripts/build-recon-salon-v3-capsule-zip.mjs --out C:\tawmi\clean-room\TD61
 Committed deterministic qualification receipts and file manifests live alongside this document:
 - `docs/research/wild-field/recon-salon-v3/QUALIFICATION_RECEIPT_V3.json`
 - `docs/research/wild-field/recon-salon-v3/PROVENANCE_MANIFEST_V3.json`
-- `docs/research/wild-field/house-of-many-addresses/CAMPAIGN_I_FORMULA_AND_RESEARCH_KERNEL_QUALIFICATION_V3_4.md`
+- `docs/research/wild-field/house-of-many-addresses/THOMA_V4_0_UNIFIED_MATHEMATICAL_AND_RESEARCH_KERNEL_QUALIFICATION.md`
 - `app/wild-field/recon-salon/preview-provenance.json`
 
 ---

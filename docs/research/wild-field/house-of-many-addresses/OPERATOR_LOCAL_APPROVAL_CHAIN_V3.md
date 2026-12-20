@@ -1,6 +1,6 @@
 # Recon Salon: executable local approval chain (Room 4 Ephemeral Simulator)
 
-> **V3.4 Integration Note:** Room 4's ephemeral P-256 instructional approval simulator remains independent of external RPCs and pairs directly via 1-click **Rehearse on Room 4 Ephemeral Local Chain** with Room 5's operator-secret-gated **Live EVM / Solana Simulator & Signer** documented in [CHALLENGE_4_HANDGUIDE_V3_4.md](./CHALLENGE_4_HANDGUIDE_V3_4.md).
+> **V4.0 Integration Note:** Room 4's ephemeral P-256 instructional approval simulator remains independent of external RPCs and pairs directly via 1-click **Rehearse on Room 4 Ephemeral Local Chain** with Room 5's operator-secret-gated **Live EVM / Solana Simulator & Signer** documented in [CHALLENGE_4_HANDGUIDE_V4_0.md](./CHALLENGE_4_HANDGUIDE_V4_0.md).
 
 Open the standalone Observatory and navigate to Lab Bench (Room 4), then Executable Local Approval Chain. Enter a whole number between 0 and 1,000,000 and select Sign & commit approval. A fresh non-extractable P-256 signing identity is generated locally. Each transaction replaces the allowance for the fixed instructional token/spender pair; Revoke commits a replacement allowance of zero.
 

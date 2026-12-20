@@ -1,27 +1,28 @@
-# TD613 · Recon Salon — House of Many Addresses (THOMA V3.4 Reconciled Operator Guide)
+# TD613 · Recon Salon — House of Many Addresses (THOMA V4.0 Reconciled Operator Guide)
 
-**Supersedes:** December Challenge No. 4 Handguide (V3.3 divergence) & V3.0 standalone calculator notes  
+**Supersedes:** December Challenge No. 4 Handguide (V3.3 divergence), V3.4 reconciliation drafts & V3.0 standalone calculator notes  
+**Active THOMA Baseline:** `V4.0` (`recon-salon-observatory/v4.0`)  
 **Unified Branch:** `wild-field/house-of-many-addresses-v34-unified`  
-**Standalone Offline Deliverable:** `~/Downloads/Recon_Salon_Standalone_V34_Reconciled.html`  
-**Deliverable SHA-256:** `4680ef47a3a6638ab4694f3bf861e4474a29cd1bb2a1aabe25d51d1510480a52` (`6,819,621 bytes`)  
+**Standalone Offline Deliverable:** `~/Downloads/Recon_Salon_Standalone_V40_Reconciled.html`  
+**Deliverable SHA-256:** Recorded in `preview-provenance.json` / build verification output (re-verified on every `scripts/build-recon-salon-offline.mjs` run)  
 **Frozen Source Basis:** `9d88e3c4d98d3f3df3d718bf9c3325c5ebc4e0b0` (zero mutations across all 20 frozen files)
 
 ---
 
 ## 1. Choose Your Execution Runtime (3 Supported Launch Modes)
 
-Every button, derivation path, forensic analyzer, and signing boundary in V3.4 operates over one shared `/local-api/*` contract across three runtimes:
+Every button, derivation path, forensic analyzer, and signing boundary in THOMA V4.0 operates over one shared `/local-api/*` contract across three runtimes:
 
 1. **Direct Offline File (`file://` · `STANDALONE_FILE`) — Zero Server Required**
-   - Double-click `~/Downloads/Recon_Salon_Standalone_V34_Reconciled.html` directly in Chromium, Chrome, Edge, or Brave.
+   - Double-click `~/Downloads/Recon_Salon_Standalone_V40_Reconciled.html` directly in Chromium, Chrome, Edge, or Brave.
    - All 13 multi-chain derivation profiles, `.td613vault` AES-256-GCM encryption/decryption, Campaign H (`R0–R33`) & Campaign I (`R34–R40` / Formulae 1–6) labs, EVM `eth_call` simulation + tx/EIP-191 signing, and Solana `simulateTransaction` (when an RPC is reachable) + Ed25519 signing work cleanly inside in-tab byte buffers (`BufferShim` + `node-crypto-shim.js`).
    - *Trade-off:* Public RPC calls execute directly from the browser (`fetch()`), so third-party RPC hosts with strict CORS headers require switching RPC endpoints or launching one of the loopback hosts below.
 
 2. **Companion Localhost Python Host (`127.0.0.1` · `LOCAL_PYTHON_HOST`) — CORS-Free Loopback Proxy**
    - Inside **Room 5 (Bridge & Archive)** → **Operator Cryptographic Console**, click **Download Local Host (.py)** (decodes the base64-embedded `local-host-template.py` script directly from `<script id="td613-local-server">` into `recon_salon_local_host.py`).
-   - Save `recon_salon_local_host.py` alongside `Recon_Salon_Standalone_V34_Reconciled.html` and run:
+   - Save `recon_salon_local_host.py` alongside `Recon_Salon_Standalone_V40_Reconciled.html` and run:
      ```bash
-     python recon_salon_local_host.py --html Recon_Salon_Standalone_V34_Reconciled.html --port 8765
+     python recon_salon_local_host.py --html Recon_Salon_Standalone_V40_Reconciled.html --port 8765
      # Optional: pass --allow-loopback-rpc for 127.0.0.1/localhost RPCs (Anvil/Hardhat)
      # Optional: pass --allow-private-rpc for private LAN, .local, .internal, or metadata lab targets
      ```
@@ -133,7 +134,7 @@ Treat cascade triggers, ENS shortnames, mixer/whirlpool flows, Aave leverage/min
 
 ## 4. Qualification Boundaries & What Remains NOT EVALUATED
 
-Consult historical `TD613_HMA_V33_Qualification_Dossier.md` for the prior V3.3 R0–R33 register and failed controls, alongside [CAMPAIGN_I_FORMULA_AND_RESEARCH_KERNEL_QUALIFICATION_V3_4.md](./CAMPAIGN_I_FORMULA_AND_RESEARCH_KERNEL_QUALIFICATION_V3_4.md) for the reconciled V3.4 Campaign I (`R34–R40`, Formulae 1–6 & `CFK-01..CFK-06`) qualification record and current V3.4 machine-verified test suites. Development suites qualify synthetic vectors, browser DOM custody, standalone/Python/Node bridge parity, and fixture-controlled RPC paths; the following external-world items remain explicitly **NOT EVALUATED**:
+Consult historical `TD613_HMA_V33_Qualification_Dossier.md` for the prior V3.3 R0–R33 register and failed controls, alongside [THOMA_V4_0_UNIFIED_MATHEMATICAL_AND_RESEARCH_KERNEL_QUALIFICATION.md](./THOMA_V4_0_UNIFIED_MATHEMATICAL_AND_RESEARCH_KERNEL_QUALIFICATION.md) for the unified V4.0 mathematical, Campaign H/I (`R0–R40`, Formulae 1–6 & `CFK-01..CFK-06`), emergent synthesis (`E1–E7`), and machine-verified test suites. Development suites qualify synthetic vectors, browser DOM custody, standalone/Python/Node bridge parity, and fixture-controlled RPC paths; the following external-world items remain explicitly **NOT EVALUATED**:
 
 | Subject | Standing | Required Witness |
 | --- | --- | --- |

@@ -421,7 +421,7 @@ export function deriveSolanaAtaAddress(
 // ---------------------------------------------------------------------------
 // Extended Puzzle Derivation Matrix (Mnemonic + WIF + Clue Passphrases + Taproot + Solana ATA)
 // ---------------------------------------------------------------------------
-export const EXTENDED_V34_PROFILES = Object.freeze([
+export const EXTENDED_THOMA_PROFILES = Object.freeze([
   Object.freeze({
     id: 'btc-bip86-p2tr',
     family: 'BTC',
@@ -468,9 +468,11 @@ export const EXTENDED_V34_PROFILES = Object.freeze([
   }),
 ]);
 
+export const EXTENDED_V34_PROFILES = EXTENDED_THOMA_PROFILES;
+
 export const EXTENDED_PROFILE_IDS = Object.freeze([
   ...WALLET_PROFILE_CATALOGUE.map((p) => p.id),
-  ...EXTENDED_V34_PROFILES.map((p) => p.id),
+  ...EXTENDED_THOMA_PROFILES.map((p) => p.id),
 ]);
 
 export function deriveFullPuzzleMatrix({
@@ -598,7 +600,7 @@ export function deriveFullPuzzleMatrix({
       try {
         for (const pid of profileIds) {
           const profile = WALLET_PROFILE_CATALOGUE.find((p) => p.id === pid)
-            || EXTENDED_V34_PROFILES.find((p) => p.id === pid);
+            || EXTENDED_THOMA_PROFILES.find((p) => p.id === pid);
           if (!profile) continue;
           const effBranch = profile.allowed_branches.includes(branch) ? branch : profile.default_branch;
 

@@ -1,7 +1,7 @@
 # TD613 · Recon Salon — The House of Many Addresses
-## Operator Local Cryptographic Calculator & Live Chain Workbench (V3 / V3.4 Reconciled Reference)
+## Operator Local Cryptographic Calculator & Live Chain Workbench (THOMA V4.0 Reconciled Reference)
 
-**Unified Branch:** `wild-field/house-of-many-addresses-v34-unified` (supersedes `wild-field/house-of-many-addresses-v3-live-ops`; see [CHALLENGE_4_HANDGUIDE_V3_4.md](./CHALLENGE_4_HANDGUIDE_V3_4.md))  
+**Unified Branch:** `wild-field/house-of-many-addresses-v34-unified` (supersedes `wild-field/house-of-many-addresses-v3-live-ops`; see [CHALLENGE_4_HANDGUIDE_V4_0.md](./CHALLENGE_4_HANDGUIDE_V4_0.md) and [THOMA_V4_0_UNIFIED_MATHEMATICAL_AND_RESEARCH_KERNEL_QUALIFICATION.md](./THOMA_V4_0_UNIFIED_MATHEMATICAL_AND_RESEARCH_KERNEL_QUALIFICATION.md))  
 **Requirements:** Node 20.3+ and Python 3.10+ (when running the companion `LOCAL_PYTHON_HOST`)  
 **Execution Surfaces:** (1) Offline Standalone `file://` (`STANDALONE_FILE`), (2) Companion Python Loopback Host (`LOCAL_PYTHON_HOST`), or (3) Strict loopback (`127.0.0.1`) Operator-Secret-Gated Node Bridge + Separate-Process OS-Authenticated Daemon (`NODE_OS_DAEMON` / `daemon.mjs`), supporting `--allow-loopback-rpc` and `--allow-private-rpc` lab flags  
 **Zero external npm dependencies** · **Zero Web Storage secret persistence** · **Zero private-key export**
@@ -75,5 +75,5 @@ Three explicit stages:
 
 ## 4. Boundary Separation
 
-- **Hosted `td613.com` builds** never receive live mnemonics, WIF keys, or private keys (protected by the hosted Operator Secret gate) while preserving V2 synthetic-only qualification guarantees (`TD613_SYNTHETIC_ONLY=1` or explicit `synthetic_only_v2` test flag in `daemon.mjs`, with V3.4 defaulting to live-operator mode strictly behind local operator-secret custody).
-- **Offline `file://` (`Recon_Salon_Standalone_V34_Reconciled.html`) and Companion Python Host (`LOCAL_PYTHON_HOST`)** execute all V3.4 workbench operations in volatile in-tab memory (`STANDALONE_FILE` / `LOCAL_PYTHON_HOST`) with zero server-side key storage; **Strongest OS-process isolation** unlocks when `daemon.mjs` is bootstrapped by `operator-localhost-bridge.mjs` over private stdin IPC after verifying the release manifest SHA-256 across all 9 boundary artifacts (`manifest.mjs`).
+- **Hosted `td613.com` builds** never receive live mnemonics, WIF keys, or private keys (protected by the hosted Operator Secret gate) while preserving V2 synthetic-only qualification guarantees (`TD613_SYNTHETIC_ONLY=1` or explicit `synthetic_only_v2` test flag in `daemon.mjs`, with THOMA V4.0 defaulting to live-operator mode strictly behind local operator-secret custody).
+- **Offline `file://` (`Recon_Salon_Standalone_V40_Reconciled.html`) and Companion Python Host (`LOCAL_PYTHON_HOST`)** execute all THOMA V4.0 workbench operations in volatile in-tab memory (`STANDALONE_FILE` / `LOCAL_PYTHON_HOST`) with zero server-side key storage; **Strongest OS-process isolation** unlocks when `daemon.mjs` is bootstrapped by `operator-localhost-bridge.mjs` over private stdin IPC after verifying the release manifest SHA-256 across all 9 boundary artifacts (`manifest.mjs`).

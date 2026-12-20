@@ -1,6 +1,6 @@
 # TD613 · The House of Many Addresses — Operator Launch, Accessibility & Custody Guide (V2 Historical Record)
 
-> **V3.4 Reconciliation Notice:** This V2 record is preserved for historical continuity. In **THOMA V3.4** (`wild-field/house-of-many-addresses-v34-unified`), the Operator Cryptographic Console unlocks full local key derivation, `.td613vault` AES-256-GCM encryption, and live EVM/BTC/SOL forensics behind the operator-secret gate across `STANDALONE_FILE` (`file://`), `LOCAL_PYTHON_HOST`, and `NODE_OS_DAEMON` (see [CHALLENGE_4_HANDGUIDE_V3_4.md](./CHALLENGE_4_HANDGUIDE_V3_4.md)), while `synthetic_only_v2` test fixtures remain explicitly selectable (`TD613_SYNTHETIC_ONLY=1`).
+> **V4.0 Reconciliation Notice:** This V2 record is preserved for historical continuity. In **THOMA V4.0** (`wild-field/house-of-many-addresses-v34-unified`), the Operator Cryptographic Console unlocks full local key derivation, `.td613vault` AES-256-GCM encryption, and live EVM/BTC/SOL forensics behind the operator-secret gate across `STANDALONE_FILE` (`file://`), `LOCAL_PYTHON_HOST`, and `NODE_OS_DAEMON` (see [CHALLENGE_4_HANDGUIDE_V4_0.md](./CHALLENGE_4_HANDGUIDE_V4_0.md) and [THOMA_V4_0_UNIFIED_MATHEMATICAL_AND_RESEARCH_KERNEL_QUALIFICATION.md](./THOMA_V4_0_UNIFIED_MATHEMATICAL_AND_RESEARCH_KERNEL_QUALIFICATION.md)), while `synthetic_only_v2` test fixtures remain explicitly selectable (`TD613_SYNTHETIC_ONLY=1`).
 
 ## I. Two Execution Surfaces (Separated by Custody Boundary)
 

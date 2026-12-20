@@ -7,6 +7,7 @@ import {
   voyage,
   bench as voyageBench,
 } from '../../engine/recon-salon-v3/bell-archive/voyage.js';
+import { THOMA_RELEASE_VERSION } from '../../engine/recon-salon-v3/thoma-version.js';
 import {
   inspect as foundryInspect,
   sample as foundrySample,
@@ -2623,8 +2624,8 @@ function renderBridgeRoom(container) {
           <h3>Provenance, Qualification Boundaries & Reserved Successor</h3>
           <p class="muted">Preserved boundaries: <code>empirical_replication_count = 0</code>, <code>classification_replay_stability = HELD_NOT_YET_WITNESSED</code>, <code>release_authority = false</code>, Western Horizon at rest.</p>
           <div class="specimen-item" style="margin-bottom:10px;">
-            <strong>Preserved V2/PR #1861 Historical Reservation Record (Superseded by V3.4 THOMA Annex): ${esc(RESERVED_SUCCESSOR_MODALITY.title)}</strong>
-            <div class="muted">${esc(RESERVED_SUCCESSOR_MODALITY.scopeNote)} (historical status=<code>${esc(RESERVED_SUCCESSOR_MODALITY.status)}</code>; live operator cryptographic modules execute in the unified V3.4 THOMA annex above; external third-party credentials remain excluded on hosted/synthetic surfaces)</div>
+            <strong>Preserved V2/PR #1861 Historical Reservation Record (Superseded by ${esc(THOMA_RELEASE_VERSION)} THOMA Annex): ${esc(RESERVED_SUCCESSOR_MODALITY.title)}</strong>
+            <div class="muted">${esc(RESERVED_SUCCESSOR_MODALITY.scopeNote)} (historical status=<code>${esc(RESERVED_SUCCESSOR_MODALITY.status)}</code>; live operator cryptographic modules execute in the unified ${esc(THOMA_RELEASE_VERSION)} THOMA annex above; external third-party credentials remain excluded on hosted/synthetic surfaces)</div>
           </div>
           ${state.provenanceMeta ? `<div style="margin-bottom:6px;"><span class="badge ${state.provenanceMeta.verified ? 'badge-ok' : 'badge-warn'}" data-testid="provenance-verify-badge">${esc(state.provenanceMeta.source)} · ${esc(state.provenanceMeta.verificationStatus)} · Verified: ${String(state.provenanceMeta.verified)}</span></div>` : ''}
           <pre class="output-box" data-testid="provenance-out">${state.provenanceMeta && !state.provenanceMeta.verified ? esc(pretty({ provenanceSuppressed: true, meta: state.provenanceMeta })) : (state.provenanceJson ? esc(pretty({ provenanceSource: state.provenanceMeta?.source || 'LOADED', verificationStatus: state.provenanceMeta?.verificationStatus, counts: state.provenanceJson.counts, frozenCommit: state.provenanceJson.frozen_source_commit, preservedCeilings: state.provenanceJson.preserved_ceilings, filesSample: (state.provenanceJson.files || []).slice(0, 6) })) : 'Loading ./preview-provenance.json...')}</pre>

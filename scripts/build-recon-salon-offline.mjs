@@ -7,9 +7,10 @@ import crypto from 'node:crypto';
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname, posix } from 'node:path';
 import {
+  RECON_SALON_PRESENTATION_VERSION,
   THOMA_RELEASE_VERSION,
   THOMA_STANDALONE_DEFAULT_FILENAME,
-} from '../app/engine/recon-salon-v3/recon-ir.js';
+} from '../app/engine/recon-salon-v3/thoma-version.js';
 
 const SALON_DIR = 'app/wild-field/recon-salon';
 const FROZEN_DOCS_DIR = 'docs/research/wild-field/reconstruction-lab';
@@ -92,6 +93,8 @@ for (const name of MATERIAL_NAMES) {
 const provBuf = readFileSync(posix.join(SALON_DIR, 'preview-provenance.json'));
 const embeddedArchive = {
   schema: 'td613.recon-salon.embedded-archive/v1',
+  thoma_release_version: THOMA_RELEASE_VERSION,
+  presentation_layer_version: RECON_SALON_PRESENTATION_VERSION,
   frozen_source_commit: '9d88e3c4d98d3f3df3d718bf9c3325c5ebc4e0b0',
   self_contained: true,
   materials: embeddedMaterials,
@@ -150,6 +153,13 @@ if (bodyCloseCount !== 1 || htmlCloseCount !== 1) {
 const embeddedMatch = indexHtml.match(/<script id="td613-local-server" type="text\/plain" data-encoding="base64">([^<]+)<\/script>/);
 if (!embeddedMatch || !Buffer.from(embeddedMatch[1], 'base64').equals(pyHostBuf)) {
   throw new Error('Embedded Python local host base64 verification failed.');
+}
+if (!indexHtml.includes(`content="${RECON_SALON_PRESENTATION_VERSION}"`)) {
+  throw new Error(`index.html presentation meta version drift: expected ${RECON_SALON_PRESENTATION_VERSION}. Run npm run sync:thoma-version.`);
+}
+const pyHostText = pyHostBuf.toString('utf8');
+if (!pyHostText.includes(`THOMA_RELEASE_VERSION = "${THOMA_RELEASE_VERSION}"`) || !pyHostText.includes(`DEFAULT_STANDALONE_HTML = "${THOMA_STANDALONE_DEFAULT_FILENAME}"`)) {
+  throw new Error(`local-host-template.py version drift: expected ${THOMA_RELEASE_VERSION} / ${THOMA_STANDALONE_DEFAULT_FILENAME}. Run npm run sync:thoma-version.`);
 }
 if (localAcctPathRe) {
   for (const [modKey, uri] of Object.entries(imports)) {

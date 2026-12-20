@@ -1,4 +1,4 @@
-// TD613 · Recon Salon · House of Many Addresses (Unified V3.4 Operator Cryptographic Workbench)
+// TD613 · Recon Salon · House of Many Addresses (Unified Operator Cryptographic Workbench)
 // Unifies three execution runtimes over one shared `/local-api/*` contract:
 //   1. `STANDALONE_FILE`   — direct `file://` execution (in-tab memory buffers; zero server required)
 //   2. `LOCAL_PYTHON_HOST` — companion 127.0.0.1 Python host (cookie-gated + SSRF-safe `/local-api/public-rpc`)
@@ -43,6 +43,10 @@ import {
   createFrontierResearchKernel,
 } from '../../engine/recon-salon-v3/house-of-many-addresses/cryptographic-frontier-kernel.js';
 import { BIP39_ENGLISH_WORDS } from '../../engine/recon-salon-v3/house-of-many-addresses/bip39-english-wordlist.js';
+import {
+  THOMA_RELEASE_VERSION,
+  THOMA_STANDALONE_DEFAULT_FILENAME,
+} from '../../engine/recon-salon-v3/thoma-version.js';
 
 const BIP39_WORD_SET = new Set(BIP39_ENGLISH_WORDS);
 
@@ -1612,7 +1616,8 @@ function decodeEmbeddedPythonHost() {
     if (typeof window !== 'undefined' && window.location?.protocol === 'file:') {
       const fileName = decodeURIComponent(window.location.pathname.split('/').pop() || '');
       if (fileName && fileName.toLowerCase().endsWith('.html')) {
-        text = text.replaceAll('"Recon_Salon_Standalone_V34_Reconciled.html"', JSON.stringify(fileName));
+        text = text.replaceAll(JSON.stringify(THOMA_STANDALONE_DEFAULT_FILENAME), JSON.stringify(fileName));
+        text = text.replace(/"Recon_Salon_Standalone_V\d+_Reconciled\.html"/g, JSON.stringify(fileName));
       }
     }
     return text;
@@ -1666,7 +1671,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
         <div class="live-op-header">
           <div>
             <h3>Operator Cryptographic Console · Bridge Offline or Companion Localhost Needed</h3>
-            <p class="muted" style="margin:4px 0 0;">On public websites, raw wallet keys never enter this browser tab. Launch the OS-isolated loopback daemon via <code>npm run recon:operator-local</code>, or open <code>Recon_Salon_Standalone_V34_Reconciled.html</code> directly offline (<code>file://</code>) or via Python host.</p>
+            <p class="muted" style="margin:4px 0 0;">On public websites, raw wallet keys never enter this browser tab. Launch the OS-isolated loopback daemon via <code>npm run recon:operator-local</code>, or open <code>${esc(THOMA_STANDALONE_DEFAULT_FILENAME)}</code> (${esc(THOMA_RELEASE_VERSION)}) directly offline (<code>file://</code>) or via Python host.</p>
           </div>
           <span class="badge badge-warn">${esc(liveOp.bridgeKind)}</span>
         </div>
@@ -1689,7 +1694,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
       const pyText = decodeEmbeddedPythonHost();
       if (pyText) {
         downloadBlobFile('recon_salon_local_host.py', pyText, 'text/x-python;charset=utf-8');
-        liveOp.statusMessage = 'Downloaded companion recon_salon_local_host.py (run: python recon_salon_local_host.py --html Recon_Salon_Standalone_V34_Reconciled.html).';
+        liveOp.statusMessage = `Downloaded companion recon_salon_local_host.py (run: python recon_salon_local_host.py --html ${THOMA_STANDALONE_DEFAULT_FILENAME}).`;
       } else {
         liveOp.errorMessage = 'Embedded Python host payload unavailable in this view.';
       }

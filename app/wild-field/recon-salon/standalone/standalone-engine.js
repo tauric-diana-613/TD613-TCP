@@ -42,8 +42,9 @@ import {
   simulateSolanaTransactionLive,
   synthesizePuzzleFindings,
 } from '../../../../native/house-secret-boundary/live-chain-analyzer.mjs';
+import { THOMA_STANDALONE_ENGINE_SCHEMA } from '../../../engine/recon-salon-v3/thoma-version.js';
 
-const SCHEMA = 'td613.hma.standalone-engine/v3.4';
+const SCHEMA = THOMA_STANDALONE_ENGINE_SCHEMA;
 const SECP256K1_ORDER_N = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141n;
 
 export function createStandaloneEngine({

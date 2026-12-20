@@ -47,6 +47,8 @@ const REPO_ROOT = path.resolve(__dirname, '..', '..');
 const DEFAULT_APP_DIR = path.join(REPO_ROOT, 'app');
 
 export const LOCAL_BRIDGE_SCHEMA = 'td613.hma.operator-localhost-bridge/v3';
+export const LOCAL_BRIDGE_SCHEMA_REVISION = 'v4.0'; // @thoma-sync:VERSION_SLUG
+export const LOCAL_BRIDGE_THOMA_RELEASE = 'V4.0'; // @thoma-sync:RELEASE_VERSION
 const COOKIE_NAME = 'td613_local_op_session';
 const MAX_HTTP_BODY_BYTES = 4_194_304;
 const SESSION_TTL_MS = 4 * 60 * 60 * 1000;
@@ -439,7 +441,8 @@ export async function createOperatorLocalhostBridge({
           const bStatus = await boundary.call('boundary.status', {});
           return sendJson(res, 200, {
             schema: LOCAL_BRIDGE_SCHEMA,
-            schema_revision: 'v3.4',
+            schema_revision: LOCAL_BRIDGE_SCHEMA_REVISION,
+            thoma_release_version: LOCAL_BRIDGE_THOMA_RELEASE,
             bridge_kind: 'NODE_OS_DAEMON',
             rpc_proxy_available: true,
             ok: true,

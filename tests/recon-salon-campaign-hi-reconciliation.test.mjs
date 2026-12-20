@@ -1365,21 +1365,84 @@ test('THOMA-V34-R70..R87 (Pass-7): SSRF DNS/IPv6 hardening, TD613_SYNTHETIC_ONLY
   assert.equal(underflow.probability_upper_bound, 0);
   assert.throws(() => normalizeEvidenceRecord({ raw_amount_int: '12.5' }, 0), RangeError);
 
-  // R79: single-source version constants + 9 approval milestone stages + Handguide V3.3 reconciliation markers
-  assert.equal(RECON_SALON_PRESENTATION_VERSION, 'recon-salon-observatory/v3.4');
-  assert.equal(THOMA_RELEASE_VERSION, 'V3.4');
-  assert.equal(THOMA_STANDALONE_DEFAULT_FILENAME, 'Recon_Salon_Standalone_V34_Reconciled.html');
+  // R79 / THOMA V4.0: single-source version constants + 9 approval milestone stages + active Handguide & Unified Kernel reconciliation + zero-drift sync gate
+  const thomaVer = await import('../app/engine/recon-salon-v3/thoma-version.js');
+  assert.equal(RECON_SALON_PRESENTATION_VERSION, thomaVer.RECON_SALON_PRESENTATION_VERSION);
+  assert.equal(THOMA_RELEASE_VERSION, thomaVer.THOMA_RELEASE_VERSION);
+  assert.equal(THOMA_STANDALONE_DEFAULT_FILENAME, thomaVer.THOMA_STANDALONE_DEFAULT_FILENAME);
+  assert.equal(thomaVer.THOMA_RELEASE_VERSION, 'V4.0');
+  assert.equal(thomaVer.RECON_SALON_PRESENTATION_VERSION, 'recon-salon-observatory/v4.0');
+  assert.equal(thomaVer.THOMA_STANDALONE_DEFAULT_FILENAME, 'Recon_Salon_Standalone_V40_Reconciled.html');
   assert.equal(APPROVAL_MILESTONE_STAGES.length, 9);
   for (const st of ['PREPARED', 'SIMULATED', 'SIGNED_DRY_RUN', 'SUBMITTED', 'SUBMISSION_OUTCOME_UNKNOWN', 'SUBMITTED_PENDING', 'MINED_REVERTED', 'RECEIPT_VALIDATED', 'MINED_ALLOWANCE_OBSERVED']) {
     assert.ok(APPROVAL_MILESTONE_STAGES.includes(st), `Missing approval milestone stage: ${st}`);
   }
-  const hg = fs.readFileSync(path.join(root, 'docs', 'research', 'wild-field', 'house-of-many-addresses', 'CHALLENGE_4_HANDGUIDE_V3_4.md'), 'utf8');
+  const hg = fs.readFileSync(path.join(root, 'docs', 'research', 'wild-field', 'house-of-many-addresses', thomaVer.THOMA_HANDGUIDE_FILENAME), 'utf8');
   assert.match(hg, /Metamax/);
   assert.match(hg, /TD613_HMA_V33_Qualification_Dossier\.md/);
   assert.match(hg, /NOT EVALUATED/);
   assert.match(hg, /Human closure belongs to \*\*Tawanna\*\*/);
+  const kernelDoc = fs.readFileSync(path.join(root, 'docs', 'research', 'wild-field', 'house-of-many-addresses', thomaVer.THOMA_KERNEL_QUALIFICATION_FILENAME), 'utf8');
+  assert.match(kernelDoc, /E1 · Quantale Change-of-Base Unification/);
+  assert.match(kernelDoc, /E7 · On-Chain Cryptographic Authority/);
+  assert.match(kernelDoc, /VOLATILE-INVARIANT WATCHPOINT/);
+
+  // Automated stack-wide version drift gate must pass with exit 0
+  const syncOut = execFileSync(process.execPath, [path.join(root, 'scripts', 'sync-thoma-version.mjs'), '--check'], {
+    cwd: root,
+    encoding: 'utf8',
+  });
+  const syncJson = JSON.parse(syncOut);
+  assert.equal(syncJson.ok, true);
+  assert.equal(syncJson.mode, 'CHECK');
+  assert.equal(syncJson.thoma_release_version, thomaVer.THOMA_RELEASE_VERSION);
 
   // R80: expanded residual custody catches dirty fields cleanly
   assert.equal(auditResidualCustody({ observatoryState: { operatorActionResult: { leaked: true } } }).passed, false);
   assert.equal(auditResidualCustody({ observatoryState: { hma: { oracleStatementText: 'leftover' } } }).passed, false);
+});
+
+test('THOMA V4.0 Emergent Cross-Kernel Syntheses (E1 Maslov Homotopy & Skewed Counter-Witness, E5 Discovery-Survival Coupling, E6 Security Diamond)', async () => {
+  const { auditLongitudinalPinch, runStage5MultistateModel } = await import('../app/engine/recon-salon-v3/plane4-custody-cells.js');
+  const {
+    evaluateDualInformationBoundary,
+    evaluateDiscoveryAwareSecurity,
+    evaluateCompositionNonImplication,
+  } = await import('../app/engine/recon-salon-v3/house-of-many-addresses/cryptographic-frontier-kernel.js');
+
+  // E1A: Maslov beta-homotopy bridges Counting (ln 2) and Tropical (inf E) limits on marginal fiber {'01'(2.5), '11'(0.5)}
+  const lowBeta = await auditLongitudinalPinch({
+    states: ['00', '01', '10', '11'],
+    releases: [{ surfaceId: 'Y1_R', projectionMap: { '00': '0', '01': '1', '10': '0', '11': '1' }, observedToken: '1', unfoldingCosts: { '00': 1.0, '01': 2.5, '10': 4.0, '11': 0.5 } }],
+    kFloor: 2,
+    beta: 0.001,
+  });
+  const highBeta = await auditLongitudinalPinch({
+    states: ['00', '01', '10', '11'],
+    releases: [{ surfaceId: 'Y1_R', projectionMap: { '00': '0', '01': '1', '10': '0', '11': '1' }, observedToken: '1', unfoldingCosts: { '00': 1.0, '01': 2.5, '10': 4.0, '11': 0.5 } }],
+    kFloor: 2,
+    beta: 50.0,
+  });
+  assert.ok(Math.abs(lowBeta.payload.unfolding_cost_maslov.S_beta - Math.log(2)) < 1e-5);
+  assert.equal(highBeta.payload.unfolding_cost_maslov.F_beta, 0.5);
+  assert.equal(highBeta.payload.unfolding_cost_maslov.S_beta, 0);
+
+  // E1B: Non-uniform prior counter-witness proves cardinality shrinkage (3->2) does not imply pointwise entropy decrease
+  const skew = evaluateDualInformationBoundary({ prior: [0.9, 0.05, 0.05], posterior: [0, 0.5, 0.5] });
+  assert.equal(skew.result_type, 'POSTERIOR_ENTROPY_INCREASED');
+  assert.ok(skew.posterior_entropy_reduction_bits < 0);
+  assert.ok(skew.kl_divergence_bits > 3.3);
+
+  // E5: R39 discovery erosion + Plane 4 Stage-5 recognition gap
+  const snap1 = evaluateDiscoveryAwareSecurity({ knownAttackCost: 2 ** 80, optimalAttackCost: 2 ** 72, observedAt: '2026-06-01T00:00:00Z' });
+  const snap2 = evaluateDiscoveryAwareSecurity({ knownAttackCost: 2 ** 76, optimalAttackCost: 2 ** 72, observedAt: '2026-12-01T00:00:00Z', predecessor: snap1 });
+  assert.equal(snap1.discovery_gap_bits - snap2.discovery_gap_bits, 4);
+  const stage5 = await runStage5MultistateModel({ lamSkipS5: 0.15, horizonT: 10, seed: 6132026 });
+  assert.equal(stage5.payload.four_non_fungible_coordinates.cryptographic_contestability, 1);
+  assert.ok(stage5.payload.four_non_fungible_coordinates.recognition_gap_crypto_minus_social > 0.4);
+
+  // E6: CFK-04 composition non-implication holds fail-closed without joint witness
+  const cfk04 = evaluateCompositionNonImplication({ leakageSecure: true, incompressibleSecure: true, jointWitness: false });
+  assert.equal(cfk04.result_type, 'JOINT_COMPOSITION_UNESTABLISHED');
+  assert.equal(cfk04.joint_guarantee_established, false);
 });

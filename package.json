@@ -123,6 +123,8 @@
     "test:recon-salon-v3": "node --test tests/recon-salon-v3-plane1-acquisition.test.mjs tests/recon-salon-v3-plane2-algebra-mahler.test.mjs tests/recon-salon-v3-plane3-blind-tomography.test.mjs tests/recon-salon-v3-plane4-custody-cells-survival.test.mjs tests/recon-salon-v3-plane5-compositions-p044-ingress.test.mjs tests/recon-salon-v3-playable-round.test.mjs tests/recon-salon-bell-archive.test.mjs tests/recon-salon-second-order.test.mjs tests/recon-salon-operations.test.mjs tests/recon-salon-presentation-contract.test.mjs tests/recon-salon-operator-session.test.mjs tests/recon-salon-house-of-many-addresses.test.mjs tests/recon-salon-house-live-operator.test.mjs tests/recon-salon-standalone-engine.test.mjs tests/recon-salon-campaign-hi-reconciliation.test.mjs",
     "qualify:recon-salon-v3": "node scripts/run-recon-salon-v3-qualification.mjs",
     "qualify:house-of-many-addresses": "node scripts/run-house-of-many-addresses-qualification.mjs",
+    "sync:thoma-version": "node scripts/sync-thoma-version.mjs",
+    "check:thoma-version": "node scripts/sync-thoma-version.mjs --check",
     "recon:operator-local": "node native/house-secret-boundary/operator-localhost-bridge.mjs"
   },
   "devDependencies": {
