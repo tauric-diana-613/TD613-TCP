@@ -209,6 +209,7 @@ function buildStandalonePackageJson(rootPkg) {
       'test:recon-salon-v3': rootPkg.scripts['test:recon-salon-v3'],
       'qualify:recon-salon-v3': rootPkg.scripts['qualify:recon-salon-v3'],
       'qualify:house-of-many-addresses': rootPkg.scripts['qualify:house-of-many-addresses'],
+      ...(rootPkg.scripts['recon:operator-local'] ? { 'recon:operator-local': rootPkg.scripts['recon:operator-local'] } : {}),
       'verify:carbon-v3': 'node carbon-witnesses/verify_v3_wild_field_theorems.mjs',
       'verify:carbon-v4': 'node carbon-witnesses/run_v4_restitution_and_m1_m4_mixture_assay.mjs',
     },
@@ -316,10 +317,14 @@ for (const [diskRel, zipRel] of singleFiles) {
 }
 
 // Compute complete transitive local ESM import closure so unpacked ZIP is 100% runnable standalone
-const acctSeg = process.env.USERNAME || '';
-const acctPathRe = acctSeg ? new RegExp(`(Users[\\\\/])${acctSeg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'gi') : null;
+const acctSeg = (process.env.USERPROFILE || process.env.HOME || '').split(/[\\/]/).filter(Boolean).pop()
+  || process.env.USERNAME || process.env.USER || '';
+const isNonTawmiAcct = acctSeg && acctSeg.toLowerCase() !== 'tawmi';
+const acctPathRe = isNonTawmiAcct
+  ? new RegExp(`((?:Users|home)[\\\\/])${acctSeg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'gi')
+  : null;
 const normalizeClosureBytes = (relPath, rawBuf) => {
-  if (!acctPathRe || !/\.(js|mjs|json|md|txt)$/i.test(relPath)) return rawBuf;
+  if (!acctPathRe || !/\.(js|mjs|cjs|py|json|md|txt)$/i.test(relPath)) return rawBuf;
   const txt = rawBuf.toString('utf8');
   if (!acctPathRe.test(txt)) return rawBuf;
   return Buffer.from(txt.replace(acctPathRe, '$1tawmi'), 'utf8');
@@ -402,7 +407,7 @@ if (args.verify) {
   fs.mkdirSync(tmpDir, { recursive: true });
   try {
     const parsed = readZipBuffer(fs.readFileSync(args.outPath));
-    const acct = process.env.USERNAME || '';
+    const acct = isNonTawmiAcct ? acctSeg : '';
     for (const item of parsed) {
       const target = path.join(tmpDir, item.name);
       fs.mkdirSync(path.dirname(target), { recursive: true });
@@ -410,9 +415,9 @@ if (args.verify) {
     }
     const verManifest = JSON.parse(fs.readFileSync(path.join(tmpDir, 'CAPSULE_MANIFEST.json'), 'utf8'));
     const categoryByPath = new Map(verManifest.files.map((f) => [f.path, f.category]));
-    const pathLeakRe = acct ? new RegExp(`Users[\\\\/]${acct.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i') : null;
+    const pathLeakRe = acct ? new RegExp(`(?:Users|home)[\\\\/]${acct.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i') : null;
     for (const item of parsed) {
-      if (acct && /\.(js|mjs|json|md|html|css|txt)$/i.test(item.name)) {
+      if (acct && /\.(js|mjs|cjs|py|json|md|html|css|txt)$/i.test(item.name)) {
         const text = item.data.toString('utf8');
         if (pathLeakRe && pathLeakRe.test(text)) {
           throw new Error(`CAPSULE_PATH_HYGIENE_LEAK:${item.name}`);

@@ -268,16 +268,21 @@ export function computeApprenticeshipMetrics({
     const instCorrect = t.instrument_answer === t.ground_truth_answer ? 1 : 0;
     const opRaw = t.operator_prob ?? 0.5;
     const instRaw = t.instrument_prob ?? 0.5;
-    if (!Number.isFinite(Number(opRaw)) || !Number.isFinite(Number(instRaw))) {
+    if (opRaw === '' || instRaw === '' || !Number.isFinite(Number(opRaw)) || !Number.isFinite(Number(instRaw))) {
       throw new TypeError('CALIBRATION_PROBABILITY_MUST_BE_FINITE');
+    }
+    const qAskedRaw = t.questions_asked ?? 0;
+    const elapsedRaw = t.elapsed_ms ?? 0;
+    if (qAskedRaw === '' || elapsedRaw === '' || !Number.isFinite(Number(qAskedRaw)) || !Number.isFinite(Number(elapsedRaw))) {
+      throw new TypeError('TRIAL_METRICS_MUST_BE_FINITE');
     }
     const opP = Math.max(0, Math.min(1, Number(opRaw)));
     const instP = Math.max(0, Math.min(1, Number(instRaw)));
 
     opBrierSum += (opP - opCorrect) ** 2;
     instBrierSum += (instP - instCorrect) ** 2;
-    totalQuestions += Number(t.questions_asked ?? 0);
-    totalElapsed += Number(t.elapsed_ms ?? 0);
+    totalQuestions += Number(qAskedRaw);
+    totalElapsed += Number(elapsedRaw);
 
     if (t.underdetermined) {
       underdetCount += 1;
@@ -332,21 +337,27 @@ export function compileCounterpartyOracleLedger({
   candidateQuestions = [], // [{ id, feature, questionText, computeCost, disclosureCost }]
   targetKey = 'target',
 } = {}) {
-  const normalized = statements.map((s, idx) => Object.freeze({
-    id: String(s.id || `clue_${idx + 1}`),
-    timestamp_utc: s.timestamp_utc || null,
-    availability: ['ANSWERED', 'CONTRADICTORY', 'UNAVAILABLE_MISSING'].includes(s.availability)
-      ? s.availability
-      : 'ANSWERED',
-    statement_text: s.availability === 'UNAVAILABLE_MISSING'
-      ? null
-      : String(s.statement_text || ''),
-    ambiguity: ['LOW', 'MEDIUM', 'HIGH'].includes(s.ambiguity) ? s.ambiguity : 'MEDIUM',
-    attributed_confidence: Number(Math.max(0, Math.min(1, Number(s.attributed_confidence ?? 0.5))).toFixed(2)),
-    contradicts_statement_id: s.contradicts_statement_id || null,
-    verified_ground_truth: false,
-    treated_as_command: false,
-  }));
+  const normalized = statements.map((s, idx) => {
+    const rawConf = s.attributed_confidence ?? 0.5;
+    if (rawConf === '' || (s.attributed_confidence !== undefined && !Number.isFinite(Number(rawConf)))) {
+      throw new TypeError(`STATEMENT_CONFIDENCE_MUST_BE_FINITE:${idx}`);
+    }
+    return Object.freeze({
+      id: String(s.id || `clue_${idx + 1}`),
+      timestamp_utc: s.timestamp_utc || null,
+      availability: ['ANSWERED', 'CONTRADICTORY', 'UNAVAILABLE_MISSING'].includes(s.availability)
+        ? s.availability
+        : 'ANSWERED',
+      statement_text: s.availability === 'UNAVAILABLE_MISSING'
+        ? null
+        : String(s.statement_text || ''),
+      ambiguity: ['LOW', 'MEDIUM', 'HIGH'].includes(s.ambiguity) ? s.ambiguity : 'MEDIUM',
+      attributed_confidence: Number(Math.max(0, Math.min(1, Number(rawConf))).toFixed(2)),
+      contradicts_statement_id: s.contradicts_statement_id || null,
+      verified_ground_truth: false,
+      treated_as_command: false,
+    });
+  });
 
   const contradictions = normalized.filter((s) => s.availability === 'CONTRADICTORY' || Boolean(s.contradicts_statement_id));
   const unavailableCount = normalized.filter((s) => s.availability === 'UNAVAILABLE_MISSING').length;

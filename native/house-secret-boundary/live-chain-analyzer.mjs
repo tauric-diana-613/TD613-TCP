@@ -463,7 +463,7 @@ export async function harvestBitcoinAddressesLive({
     if (!clean) continue;
     const acquiredTransactions = [];
     try {
-      const resp = await fetchImpl(`${base}/address/${encodeURIComponent(clean)}`, { signal });
+      const resp = await fetchImpl(`${base}/address/${encodeURIComponent(clean)}`, { signal, redirect: 'error' });
       if (!resp.ok) throw new Error(`ESPLORA_HTTP_${resp.status}`);
       const info = await resp.json();
       const history = acquiredTransactions;
@@ -471,6 +471,7 @@ export async function harvestBitcoinAddressesLive({
       let after = null;
       let pageCount = 0;
       const MAX_BTC_PAGES = 40;
+      let truncatedByCap = false;
       while (pageCount < MAX_BTC_PAGES) {
         pageCount += 1;
         const pageResponse = await fetchImpl(
@@ -486,11 +487,16 @@ export async function harvestBitcoinAddressesLive({
           seenTx.add(tx.txid);
           history.push(tx);
         }
-        after = page.at(-1).txid;
+        const nextAfter = page.at(-1)?.txid || fresh.at(-1)?.txid || null;
+        if (!nextAfter) break;
+        after = nextAfter;
+        if (pageCount === MAX_BTC_PAGES) {
+          truncatedByCap = true;
+        }
       }
-      // Also retrieve unconfirmed mempool transactions when mempool_stats indicates activity
+      // Also retrieve unconfirmed mempool transactions only when mempool_stats indicates activity
       const msPre = info.mempool_stats || {};
-      if (Number(msPre.tx_count || 0) > 0 || pageCount > 0) {
+      if (Number(msPre.tx_count || 0) > 0) {
         try {
           const memResp = await fetchImpl(
             `${base}/address/${encodeURIComponent(clean)}/txs/mempool`,
@@ -526,7 +532,7 @@ export async function harvestBitcoinAddressesLive({
         chain_id: 'btc:mainnet',
         address: clean,
         transactions: history,
-        transaction_history_provider_exhausted: true,
+        transaction_history_provider_exhausted: !truncatedByCap,
         history_consistency: historyConsistency,
         balance_sats: balanceSats.toString(),
         funded_txo_sum_sats: funded.toString(),
@@ -605,14 +611,16 @@ export async function harvestSolanaAddressesLive({
       while (last && lastPageLen >= 1000) {
         const page = await jsonRpcCall(rpcUrl, 'getSignaturesForAddress', [clean, { limit: 1000, before: last }], { fetchImpl, signal });
         if (!page?.length) break;
-        const fresh = page.filter((x) => !signatureSet.has(x.signature));
+        const fresh = page.filter((x) => x?.signature && !signatureSet.has(x.signature));
         if (!fresh.length) throw new Error('PROVIDER_SIGNATURE_CURSOR_STALLED');
         for (const item of fresh) {
           signatureSet.add(item.signature);
           signatures.push(item);
         }
         lastPageLen = page.length;
-        last = page.at(-1).signature;
+        const nextLast = [...page].reverse().find((x) => x?.signature)?.signature || null;
+        if (!nextLast) break;
+        last = nextLast;
       }
       const lamports = BigInt(balRes.value);
       const txCount = signatures.length;
@@ -875,6 +883,27 @@ export function analyzeBitcoinLocktimeSignals(btcHarvest) {
       const scriptText = JSON.stringify({ vin: vins, vout: tx?.vout || [] }).toLowerCase();
       if (/(?:^|[^a-z0-9])(?:op_checklocktimeverify|op_checksequenceverify|op_cltv|op_csv|cltv|csv)(?:$|[^a-z0-9])/.test(scriptText)) {
         reasons.push('TIMELOCK_OPCODE_MARKER');
+      }
+      const nonStandardScripts = [];
+      for (const v of vins) {
+        if (v?.is_coinbase) continue;
+        const sigAsm = String(v?.scriptsig_asm || '').trim();
+        const sigLower = sigAsm.toLowerCase();
+        const tokens = sigLower ? sigLower.split(/\s+/).filter(Boolean) : [];
+        const prevType = String(v?.prevout?.scriptpubkey_type || '').toLowerCase();
+        const redeemAsm = String(v?.inner_redeemscript_asm || '').toLowerCase();
+        const witnessAsm = String(v?.inner_witnessscript_asm || '').toLowerCase();
+        const embeddedAsm = `${redeemAsm} ${witnessAsm}`.trim();
+        // Standard scriptSig consists solely of OP_PUSHBYTES_* / OP_PUSHDATA* data pushes (and OP_0)
+        const hasNonPushOpcode = tokens.some((tok) => tok.startsWith('op_') && !/^op_(?:0|pushbytes_\d+|pushdata[124]|1negate|\d+)$/.test(tok));
+        const hasCustomScriptMarkers = /(?:^|[^a-z0-9])(?:op_return|op_if|op_notif|op_else|op_endif|op_nop\d*|op_cat|op_split|op_codeseparator|op_checksigverify|op_checkmultisig(?:verify)?)(?:$|[^a-z0-9])/.test(`${sigLower} ${embeddedAsm}`);
+        const nonStdPrevout = prevType === 'nonstandard' || prevType === 'unknown' || prevType === 'multisig';
+        if (nonStdPrevout || hasNonPushOpcode || hasCustomScriptMarkers) {
+          nonStandardScripts.push(prevType || (hasNonPushOpcode ? 'nonpush_scriptsig' : 'custom_script_opcode'));
+        }
+      }
+      if (nonStandardScripts.length > 0) {
+        reasons.push(`NON_STANDARD_INPUT_SCRIPT(${[...new Set(nonStandardScripts)].join(',')})`);
       }
       if (tx?.status && tx.status.confirmed === false) {
         reasons.push('UNCONFIRMED_MEMPOOL_TX');

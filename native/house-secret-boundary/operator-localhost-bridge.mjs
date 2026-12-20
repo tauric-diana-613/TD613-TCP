@@ -127,8 +127,19 @@ function sendJson(res, statusCode, payload, extraHeaders = {}) {
   res.end(JSON.stringify(payload));
 }
 
+function isStrictIpv4Loopback(host) {
+  if (!/^\d{1,3}(?:\.\d{1,3}){3}$/.test(host)) return false;
+  const parts = host.split('.').map(Number);
+  if (parts.some((n) => Number.isNaN(n) || n < 0 || n > 255)) return false;
+  return parts[0] === 127;
+}
+
+function normalizeHostForPolicy(hostname) {
+  return String(hostname || '').trim().toLowerCase().replace(/^\[|\]$/g, '').replace(/\.+$/, '');
+}
+
 function isBlockedPrivateOrMetadataHost(hostname, { allowLoopbackRpc = false, allowPrivateRpc = false } = {}) {
-  const host = String(hostname || '').trim().toLowerCase().replace(/^\[|\]$/g, '');
+  const host = normalizeHostForPolicy(hostname);
   if (!host) return true;
   if (allowPrivateRpc) return false;
   if (host === 'localhost' || host.endsWith('.localhost')) {
@@ -152,8 +163,25 @@ function isBlockedPrivateOrMetadataHost(hostname, { allowLoopbackRpc = false, al
   if (host.includes(':')) {
     const norm = host.toLowerCase();
     if (norm === '::1' || norm === '0:0:0:0:0:0:0:1') return !allowLoopbackRpc;
-    if (norm === '::' || /^fe[89ab][0-9a-f]?:/i.test(norm) || norm.startsWith('fc') || norm.startsWith('fd') || norm.startsWith('ff') || norm.startsWith('::ffff:')) {
+    if (
+      norm === '::'
+      || norm === '0:0:0:0:0:0:0:0'
+      || /^fe[89ab][0-9a-f]?:/i.test(norm)
+      || /^fec[0-9a-f]:|^fe[cd][0-9a-f]:|^fef[0-9a-f]:/i.test(norm)
+      || norm.startsWith('fc')
+      || norm.startsWith('fd')
+      || norm.startsWith('ff')
+      || norm.startsWith('::ffff:')
+      || /^64:ff9b(?::1)?:/i.test(norm)
+      || /^100::/i.test(norm)
+      || /^2001:(?:db8|0|2):/i.test(norm)
+    ) {
       return true;
+    }
+    // IPv4-compatible IPv6 literals e.g. ::169.254.169.254 or ::127.0.0.1 or ::10.0.0.1
+    const compatMatch = norm.match(/^::(\d{1,3}(?:\.\d{1,3}){3})$/);
+    if (compatMatch) {
+      return isBlockedPrivateOrMetadataHost(compatMatch[1], { allowLoopbackRpc, allowPrivateRpc });
     }
     return false;
   }
@@ -164,9 +192,16 @@ export function isPermittedPublicRpcUrl(rawUrl, { allowLoopbackRpc = false, allo
   try {
     const u = new URL(String(rawUrl || '').trim());
     if (u.username || u.password) return false;
-    const host = String(u.hostname || '').trim().toLowerCase().replace(/^\[|\]$/g, '');
-    const isLoopback = host === 'localhost' || host.endsWith('.localhost') || host.startsWith('127.') || host === '::1' || host === '0:0:0:0:0:0:0:1';
-    const permitHttp = allowPrivateRpc || (allowLoopbackRpc && isLoopback);
+    if (allowPrivateRpc) {
+      return u.protocol === 'https:' || u.protocol === 'http:';
+    }
+    const host = normalizeHostForPolicy(u.hostname);
+    const isLoopback = host === 'localhost'
+      || host.endsWith('.localhost')
+      || isStrictIpv4Loopback(host)
+      || host === '::1'
+      || host === '0:0:0:0:0:0:0:1';
+    const permitHttp = allowLoopbackRpc && isLoopback;
     if (u.protocol !== 'https:' && !(permitHttp && u.protocol === 'http:')) {
       return false;
     }
@@ -743,7 +778,7 @@ export async function createOperatorLocalhostBridge({
               signal: discoverCtrl.signal,
               resume: prev || null,
             });
-            const idx = histories.findIndex((x) => x.chain_id === history.chain_id);
+            const idx = histories.findIndex((x) => x.chain_id === history.chain_id && x.rpc_url === history.rpc_url && x.from_block === history.from_block && x.to_block === history.to_block);
             if (idx < 0) histories.push(history);
             else histories[idx] = history;
           }
@@ -1194,7 +1229,7 @@ export async function createOperatorLocalhostBridge({
               signal: timeoutSig,
             });
           } catch (err) {
-            const msg = String(err?.message || '').toLowerCase();
+            const msg = `${err?.message || ''} ${err?.cause?.message || ''}`.toLowerCase();
             if (msg.includes('redirect')) {
               return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'UPSTREAM_REDIRECT_BLOCKED' });
             }

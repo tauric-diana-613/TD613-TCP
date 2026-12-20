@@ -65,10 +65,11 @@ export function renderEquivalencePartitionSvg({
       : isTwin
         ? 'var(--accent, #daac58)'
         : 'var(--signal, #5ac8b7)';
-    const shortId = hyp.id.replace(/^H_/, '').slice(0, 14);
-    const shortT = String(hyp.target || '').slice(0, 14);
+    const hypIdStr = String(hyp.id ?? `H_${i}`);
+    const shortId = hypIdStr.replace(/^H_/, '').slice(0, 14);
+    const shortT = String(hyp.target ?? '').slice(0, 14);
 
-    return `<g class="hma-eq-cell" tabindex="0" role="listitem" aria-label="Hypothesis ${escAttr(hyp.id)}, target ${escAttr(hyp.target)}, ${alive ? 'surviving' : 'eliminated'}${isTwin ? ', counterworld twin' : ''}">
+    return `<g class="hma-eq-cell" tabindex="0" role="listitem" aria-label="Hypothesis ${escAttr(hypIdStr)}, target ${escAttr(hyp.target)}, ${alive ? 'surviving' : 'eliminated'}${isTwin ? ', counterworld twin' : ''}">
       <polygon points="${pts}" fill="${fill}" stroke="${stroke}" stroke-width="${isTwin ? '2' : '1.2'}" stroke-dasharray="${alive ? '' : '4 3'}"/>
       <text x="${x + 8}" y="${y + 18}" fill="var(--text, #eef1f6)" font-size="10" font-family="monospace" opacity="${alive ? '1' : '0.45'}">${escAttr(shortId)}</text>
       <text x="${x + 8}" y="${y + 34}" fill="${isTwin ? 'var(--accent, #daac58)' : 'var(--text-muted, #9aa7b8)'}" font-size="9" font-family="monospace" opacity="${alive ? '0.95' : '0.35'}">${escAttr(shortT)}</text>
@@ -114,10 +115,11 @@ export function renderSynchronizedCascadeClockSvg({
     const laneY = r.ledger_model === 'UTXO' ? 68 : 118;
     const isInv = invSet.has(r.record_id);
     const fill = isInv ? 'var(--danger, #e26d6d)' : (r.ledger_model === 'UTXO' ? 'var(--accent, #daac58)' : 'var(--signal, #5ac8b7)');
-    return `<g tabindex="0" aria-label="Record ${escAttr(r.record_id)}, ${escAttr(r.ledger_model)}, ${escAttr(r.accounting_role)}, ${isInv ? 'reorg invalidated' : 'active'}">
+    const recIdStr = String(r.record_id ?? `rec_${idx}`);
+    return `<g tabindex="0" aria-label="Record ${escAttr(recIdStr)}, ${escAttr(r.ledger_model)}, ${escAttr(r.accounting_role)}, ${isInv ? 'reorg invalidated' : 'active'}">
       <line x1="${cx.toFixed(1)}" y1="44" x2="${cx.toFixed(1)}" y2="146" stroke="${fill}" stroke-opacity="0.22" stroke-dasharray="2 3"/>
       <circle cx="${cx.toFixed(1)}" cy="${laneY}" r="${isInv ? 6.5 : 5}" fill="${fill}" stroke="var(--bg, #0b0e13)" stroke-width="1.5"/>
-      <text x="${(cx + 6).toFixed(1)}" y="${(laneY - 8 + (idx % 2) * 20).toFixed(1)}" fill="var(--text, #eef1f6)" font-size="8.5" font-family="monospace">${escAttr(r.record_id.replace(/^r_/, ''))}${isInv ? ' [REORG]' : ''}</text>
+      <text x="${(cx + 6).toFixed(1)}" y="${(laneY - 8 + (idx % 2) * 20).toFixed(1)}" fill="var(--text, #eef1f6)" font-size="8.5" font-family="monospace">${escAttr(recIdStr.replace(/^r_/, ''))}${isInv ? ' [REORG]' : ''}</text>
     </g>`;
   }).join('');
 
@@ -147,22 +149,24 @@ export function renderSynchronizedCascadeClockSvg({
 export function renderHolonomyRouteGraphSvg({ loopExperiment, quietMode = false } = {}) {
   const w = 640;
   const h = 195;
-  const discA = loopExperiment?.route_a?.total_disclosure_bits ?? 0;
-  const discB = loopExperiment?.route_b?.total_disclosure_bits ?? 0;
+  const rawDiscA = Number(loopExperiment?.route_a?.total_disclosure_bits ?? 0);
+  const rawDiscB = Number(loopExperiment?.route_b?.total_disclosure_bits ?? 0);
+  const discA = Number.isFinite(rawDiscA) ? rawDiscA : 0;
+  const discB = Number.isFinite(rawDiscB) ? rawDiscB : 0;
   const gaugeClass = loopExperiment?.gauge_fiber_audit?.classification || 'UNVERIFIED';
   const epClass = loopExperiment?.epistemic_fiber_audit?.classification || 'PATH_DEPENDENCE';
 
   const gaugeOrder = loopExperiment?.gauge_fiber_audit?.loop_order;
   const holLabel = gaugeOrder ? `Hol_gamma: order ${gaugeOrder}` : 'Hol_gamma';
-  return `<svg class="hma-geo-svg${quietMode ? ' is-quiet' : ''}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Acquisition route comparison: Route A disclosure ${discA} bits versus Route B ${discB} bits, plus finite gauge transport plaquette">
+  return `<svg class="hma-geo-svg${quietMode ? ' is-quiet' : ''}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Acquisition route comparison: Route A disclosure ${escAttr(discA)} bits versus Route B ${escAttr(discB)} bits, plus finite gauge transport plaquette">
     <text x="16" y="18" fill="var(--accent, #daac58)" font-size="11" font-family="monospace">DROMOLOGY &amp; TRANSPORT · PATH DEPENDENCE vs. VERIFIED FINITE HOLONOMY</text>
     <!-- Left panel: Order A vs Order B reaching matched terminal H(O) -->
     <circle cx="52" cy="96" r="14" fill="rgba(90,200,183,0.15)" stroke="var(--signal, #5ac8b7)"/>
     <text x="41" y="100" fill="var(--text, #eef1f6)" font-size="9" font-family="monospace">S0</text>
     <path d="M 66 88 Q 160 36 276 88" fill="none" stroke="var(--signal, #5ac8b7)" stroke-width="2"/>
-    <text x="108" y="54" fill="var(--signal, #5ac8b7)" font-size="9.5" font-family="monospace">Order A (Local->RPC): ${discA} bits</text>
+    <text x="108" y="54" fill="var(--signal, #5ac8b7)" font-size="9.5" font-family="monospace">Order A (Local->RPC): ${escAttr(discA)} bits</text>
     <path d="M 66 104 Q 160 156 276 104" fill="none" stroke="var(--warn, #e5a952)" stroke-width="2" stroke-dasharray="5 3"/>
-    <text x="102" y="148" fill="var(--warn, #e5a952)" font-size="9.5" font-family="monospace">Order B (RPC->Local): ${discB} bits</text>
+    <text x="102" y="148" fill="var(--warn, #e5a952)" font-size="9.5" font-family="monospace">Order B (RPC->Local): ${escAttr(discB)} bits</text>
     <circle cx="290" cy="96" r="16" fill="rgba(218,172,88,0.18)" stroke="var(--accent, #daac58)"/>
     <text x="278" y="100" fill="var(--text, #eef1f6)" font-size="8.5" font-family="monospace">H(O)</text>
     <text x="16" y="172" fill="var(--text-muted, #9aa7b8)" font-size="9" font-family="monospace">Epistemic fiber: ${escAttr(epClass)}</text>
@@ -196,15 +200,20 @@ export function renderCompositionMatrixSvg({ compositionSuite, quietMode = false
     { label: 'Collab A Exp 1+2', bits: exp?.collaborator_a_after_export_2?.cumulative_leakage_bits ?? 1, color: 'var(--danger, #e26d6d)' },
   ];
 
-  const maxBits = Math.max(1, ...bars.map((b) => Number(b.bits) || 0));
+  const finiteNum = (v) => {
+    const n = Number(v);
+    return Number.isFinite(n) && n >= 0 ? n : 0;
+  };
+  const maxBits = Math.max(1, ...bars.map((b) => finiteNum(b.bits)));
   const barEls = bars.map((b, i) => {
+    const bitsNum = finiteNum(b.bits);
     const y = 34 + i * 24;
-    const widthPx = Math.max(4, Math.min(340, Math.round((Number(b.bits) / maxBits) * 340)));
-    return `<g tabindex="0" aria-label="${escAttr(b.label)}: ${b.bits} bits mutual information">
+    const widthPx = Math.max(4, Math.min(340, Math.round((bitsNum / maxBits) * 340)));
+    return `<g tabindex="0" aria-label="${escAttr(b.label)}: ${escAttr(bitsNum.toFixed(2))} bits mutual information">
       <text x="16" y="${y + 12}" fill="var(--text, #eef1f6)" font-size="9.5" font-family="monospace">${escAttr(b.label)}</text>
       <rect x="175" y="${y + 2}" width="340" height="13" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.12)"/>
       <rect x="175" y="${y + 2}" width="${widthPx}" height="13" fill="${b.color}" fill-opacity="0.78"/>
-      <text x="525" y="${y + 12}" fill="var(--text, #eef1f6)" font-size="9.5" font-family="monospace">${b.bits.toFixed(2)} bits</text>
+      <text x="525" y="${y + 12}" fill="var(--text, #eef1f6)" font-size="9.5" font-family="monospace">${escAttr(bitsNum.toFixed(2))} bits</text>
     </g>`;
   }).join('');
 

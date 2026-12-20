@@ -154,7 +154,13 @@ function attachCrossTabLogoutListener(liveOp) {
       const fresh = createLiveOperatorState();
       fresh.probed = targetOp.probed;
       fresh.bridgeAvailable = prevBridgeKind === 'STANDALONE_FILE' || prevBridgeKind === 'NODE_OS_DAEMON';
-      fresh.bridgeKind = prevBridgeKind === 'STANDALONE_FILE' ? 'STANDALONE_FILE' : prevBridgeKind === 'NODE_OS_DAEMON' ? 'NODE_OS_DAEMON' : 'NONE';
+      fresh.bridgeKind = prevBridgeKind === 'STANDALONE_FILE'
+        ? 'STANDALONE_FILE'
+        : prevBridgeKind === 'NODE_OS_DAEMON'
+          ? 'NODE_OS_DAEMON'
+          : prevBridgeKind === 'LOCAL_PYTHON_HOST'
+            ? 'LOCAL_PYTHON_HOST'
+            : 'NONE';
       fresh.standalone = fresh.bridgeKind === 'STANDALONE_FILE';
       fresh.authenticated = fresh.bridgeKind === 'STANDALONE_FILE';
       fresh.role = fresh.bridgeKind === 'STANDALONE_FILE' ? 'STANDALONE' : null;
@@ -348,7 +354,10 @@ async function runControlledResearchWitness() {
   ).join('');
   for (const value of ['alpha', 'beta', 'gamma']) {
     digestCache.set(value, await sha256Hex(value));
-    digestCache.set(JSON.stringify(value), await sha256Hex(JSON.stringify(value)));
+    const jsonVal = JSON.stringify(value);
+    digestCache.set(jsonVal, await sha256Hex(jsonVal));
+    const stableVal = `Str:${jsonVal}`;
+    digestCache.set(stableVal, await sha256Hex(stableVal));
   }
   const digest = (value) => {
     const result = digestCache.get(String(value));
@@ -356,7 +365,7 @@ async function runControlledResearchWitness() {
     return result;
   };
   const scope = 'CONTROLLED_SPECIMEN';
-  const targetCommitment = digest(JSON.stringify('beta'));
+  const targetCommitment = digest(`Str:${JSON.stringify('beta')}`);
   const researchCase = createProtectedMaterialResearchCase({
     caseId: 'ui-protected-material',
     scope,
@@ -581,12 +590,15 @@ export function buildShareableEvidence(source, {
   redactSensitive = false,
 } = {}) {
   if (!redactSensitive) {
+    const protectedResearchField = /(?:^|_)(?:protected_material|recovered_material|candidate_preimage|matches)(?:_|$)/i;
+    const oracleHintField = /(?:^|_)oracle_hint_log(?:_|$)/i;
     const cloneRaw = (val, key = '') => {
       if (Array.isArray(val)) return val.map((x) => cloneRaw(x, key));
       if (val && typeof val === 'object') {
         const entries = [];
         for (const [k, v] of Object.entries(val)) {
-          if (!includeOracleHints && /(?:^|_)oracle_hint_log(?:_|$)/i.test(String(k))) continue;
+          if (!includeOracleHints && oracleHintField.test(String(k))) continue;
+          if (!includeProtectedResearch && protectedResearchField.test(String(k))) continue;
           entries.push([k, cloneRaw(v, k)]);
         }
         return Object.fromEntries(entries);
@@ -697,27 +709,45 @@ export function buildCaseEvidence(liveOp, {
 }
 
 function getCaseExportRevision(liveOp) {
-  return [
-    liveOp.localWorkEpoch || 0,
-    liveOp.receiptEpoch || 0,
-    liveOp.custodyGeneration || 0,
-    liveOp.sessionLabel || '',
-    liveOp.redactSensitiveExport === true ? 'R1' : 'R0',
-    liveOp.includeProtectedResearchExport !== false ? 'P1' : 'P0',
-    liveOp.includeOracleHintsExport !== false ? 'H1' : 'H0',
-    (liveOp.oracleHints || []).length,
-    liveOp.matrixResult?.unique_identifier_count ?? (liveOp.matrixResult?.identifiers?.length || 0),
-    (liveOp.searchCompleted || []).length,
-    (liveOp.foundApprovals || []).length,
-    (liveOp.receiptHistory || []).length,
-    liveOp.signerCart?.updatedAtUtc || '',
-    liveOp.cryptanalyticResearch ? 1 : 0,
-    liveOp.interactiveLabResult ? 1 : 0,
-    liveOp.approvalExecutionResult?.transaction_hash || liveOp.approvalExecutionResult?.state || '',
-    liveOp.contractAuditResult ? 1 : 0,
-    liveOp.ensAuditResult ? 1 : 0,
-    liveOp.harvestResult?.state || '',
-  ].join('|');
+  const payload = JSON.stringify({
+    e: [liveOp.localWorkEpoch || 0, liveOp.receiptEpoch || 0, liveOp.custodyGeneration || 0],
+    f: [liveOp.redactSensitiveExport === true, liveOp.includeProtectedResearchExport !== false, liveOp.includeOracleHintsExport !== false],
+    l: liveOp.sessionLabel || '',
+    h: liveOp.oracleHints || [],
+    m: liveOp.matrixResult || null,
+    r: liveOp.harvestResult || null,
+    c: liveOp.searchCompleted || [],
+    sr: liveOp.searchResume || null,
+    fa: liveOp.foundApprovals || [],
+    rh: liveOp.receiptHistory || [],
+    sc: liveOp.signerCart || null,
+    cr: liveOp.cryptanalyticResearch || null,
+    il: liveOp.interactiveLabResult || null,
+    ae: liveOp.approvalExecutionResult || null,
+    ca: liveOp.contractAuditResult || null,
+    ea: liveOp.ensAuditResult || null,
+    sim: liveOp.simResult || null,
+    ssim: liveOp.solSimResult || null,
+    br: liveOp.broadcastResult || null,
+    cov: [
+      liveOp.selectedProfiles,
+      liveOp.scanEvmNetworks,
+      liveOp.scanBtcEnabled !== false,
+      liveOp.scanSolEnabled !== false,
+      liveOp.customChainId || null,
+      liveOp.customChainRpcUrl || '',
+      liveOp.historyFromBlock,
+      liveOp.historyToBlock,
+    ],
+  }, (_, v) => (typeof v === 'bigint' ? v.toString() : v === Infinity ? 'Infinity' : v));
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b9;
+  for (let i = 0; i < payload.length; i += 1) {
+    const c = payload.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ ((c + i) & 0xff), 0x85ebca6b) >>> 0;
+  }
+  return `${payload.length}:${h1.toString(16)}:${h2.toString(16)}`;
 }
 
 export function buildDisclosurePreview(liveOp, opts = {}) {
@@ -1112,7 +1142,13 @@ export async function terminateLocalOperatorBridgeSession(liveOp, onBoundarySync
   const fresh = createLiveOperatorState();
   fresh.probed = liveOp.probed;
   fresh.bridgeAvailable = liveOp.standalone || prevKind === 'NODE_OS_DAEMON';
-  fresh.bridgeKind = liveOp.standalone ? 'STANDALONE_FILE' : (prevKind === 'NODE_OS_DAEMON' ? 'NODE_OS_DAEMON' : 'NONE');
+  fresh.bridgeKind = liveOp.standalone
+    ? 'STANDALONE_FILE'
+    : prevKind === 'NODE_OS_DAEMON'
+      ? 'NODE_OS_DAEMON'
+      : prevKind === 'LOCAL_PYTHON_HOST'
+        ? 'LOCAL_PYTHON_HOST'
+        : 'NONE';
   fresh.standalone = liveOp.standalone;
   fresh.authenticated = liveOp.standalone;
   fresh.role = liveOp.standalone ? 'STANDALONE' : null;
@@ -1135,6 +1171,7 @@ export async function terminateLocalOperatorBridgeSession(liveOp, onBoundarySync
   }
   return {
     status: remoteOk ? 'TERMINATED_AND_ZEROIZED' : 'CLEARED_LOCAL_REMOTE_UNVERIFIED',
+    terminated: Boolean(remoteOk),
     remote_acknowledged: remoteOk,
   };
 }
@@ -1225,9 +1262,13 @@ function collectCaseSnapshot(liveOp) {
     cryptanalyticResearch: liveOp.cryptanalyticResearch || null,
     interactiveLabResult: liveOp.interactiveLabResult || null,
     foundApprovals: liveOp.foundApprovals || [],
+    approvalOwnerAddress: liveOp.approvalOwnerAddress || '',
     approvalExecutionResult: liveOp.approvalExecutionResult || null,
+    simResult: liveOp.simResult || null,
+    signedResult: liveOp.signedResult || null,
     broadcastResult: liveOp.broadcastResult || null,
     receiptHistory: liveOp.receiptHistory || [],
+    interactiveLabParams: liveOp.interactiveLabParams || null,
     approvalRpcUrl: liveOp.approvalRpcUrl || '',
     approvalTokenContract: liveOp.approvalTokenContract || '',
     approvalSpender: liveOp.approvalSpender || '',
@@ -1263,6 +1304,7 @@ function collectCaseSnapshot(liveOp) {
     solPassphraseLabel: liveOp.solPassphraseLabel || 'EMPTY_PASSPHRASE',
     solExpectedSigner: liveOp.solExpectedSigner || '',
     solMsgText: liveOp.solMsgText || '',
+    solSignedResult: liveOp.solSignedResult || null,
     solSimTxBase64: liveOp.solSimTxBase64 || '',
     solSimResult: liveOp.solSimResult || null,
   };
@@ -1368,12 +1410,20 @@ function restoreCaseSnapshot(liveOp, snap) {
   if (ilVal) liveOp.interactiveLabResult = ilVal;
   const faVal = pick('foundApprovals', 'found_approvals');
   if (Array.isArray(faVal)) liveOp.foundApprovals = faVal;
+  const aoaVal = pick('approvalOwnerAddress', 'approval_owner_address');
+  if (typeof aoaVal === 'string') liveOp.approvalOwnerAddress = aoaVal;
   const aeVal = pick('approvalExecutionResult', 'approval_execution_result');
   if (aeVal) liveOp.approvalExecutionResult = aeVal;
+  const simResVal = pick('simResult', 'sim_result', 'simulation_observation');
+  if (simResVal) liveOp.simResult = simResVal;
+  const sigResVal = pick('signedResult', 'signed_result');
+  if (sigResVal) liveOp.signedResult = sigResVal;
   const brResVal = pick('broadcastResult', 'broadcast_result');
   if (brResVal) liveOp.broadcastResult = brResVal;
   const rhVal = pick('receiptHistory', 'receipt_history');
   if (Array.isArray(rhVal)) liveOp.receiptHistory = rhVal;
+  const ilpVal = pick('interactiveLabParams', 'interactive_lab_params');
+  if (ilpVal && typeof ilpVal === 'object') liveOp.interactiveLabParams = { ...liveOp.interactiveLabParams, ...ilpVal };
   const aRpcVal = pick('approvalRpcUrl', 'approval_rpc_url');
   if (typeof aRpcVal === 'string' && aRpcVal) liveOp.approvalRpcUrl = aRpcVal;
   const aTokVal = pick('approvalTokenContract', 'approval_token_contract');
@@ -1444,6 +1494,8 @@ function restoreCaseSnapshot(liveOp, snap) {
   if (typeof solEsVal === 'string') liveOp.solExpectedSigner = solEsVal;
   const solMsgVal = pick('solMsgText', 'sol_msg_text');
   if (typeof solMsgVal === 'string') liveOp.solMsgText = solMsgVal;
+  const solSignedVal = pick('solSignedResult', 'sol_signed_result');
+  if (solSignedVal) liveOp.solSignedResult = solSignedVal;
   const solTxVal = pick('solSimTxBase64', 'sol_sim_tx_base64');
   if (typeof solTxVal === 'string') liveOp.solSimTxBase64 = solTxVal;
   const solResVal = pick('solSimResult', 'sol_sim_result', 'solana_simulation_observation');
@@ -1649,20 +1701,24 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
       const sec = inp ? inp.value : '';
       if (inp) inp.value = '';
       liveOp.errorMessage = '';
-      const resp = await fetch('/local-api/auth/login', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ operator_secret: sec }),
-      });
-      const json = await resp.json().catch(() => null);
-      if (!resp.ok || !json?.ok) {
-        liveOp.errorMessage = json?.error_code || 'INVALID_OPERATOR_SECRET';
-        onUpdate();
-        return;
+      try {
+        const resp = await fetch('/local-api/auth/login', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ operator_secret: sec }),
+        });
+        const json = await resp.json().catch(() => null);
+        if (!resp.ok || !json?.ok) {
+          liveOp.errorMessage = json?.error_code || 'INVALID_OPERATOR_SECRET';
+          onUpdate();
+          return;
+        }
+        await probeLocalOperatorBridge(liveOp);
+        liveOp.statusMessage = `Unlocked (${liveOp.role}) with CSRF-protected loopback cookie.`;
+      } catch (err) {
+        liveOp.errorMessage = err?.message || 'LOCAL_LOGIN_FAILED';
       }
-      await probeLocalOperatorBridge(liveOp);
-      liveOp.statusMessage = `Unlocked (${liveOp.role}) with CSRF-protected loopback cookie.`;
       onUpdate();
     };
     return;
@@ -1717,9 +1773,12 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
     </section>
   `;
 
+  let syncActiveTabInputs = () => {};
+
   const tabOrder = ['vault', 'matrix', 'scanner', 'signer'];
   container.querySelectorAll('[data-livetab]').forEach((btn) => {
     btn.onclick = () => {
+      try { syncActiveTabInputs(); } catch {}
       liveOp.activeTab = btn.getAttribute('data-livetab');
       liveOp.errorMessage = '';
       onUpdate();
@@ -1733,6 +1792,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
       else if (ev.key === 'End') targetTab = tabOrder[tabOrder.length - 1];
       if (!targetTab) return;
       ev.preventDefault();
+      try { syncActiveTabInputs(); } catch {}
       liveOp.activeTab = targetTab;
       liveOp.errorMessage = '';
       onUpdate();
@@ -1757,20 +1817,33 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
     liveOp.receiptEpoch = (liveOp.receiptEpoch || 0) + 1;
     liveOp.custodyGeneration += 1;
     const lockEpoch = liveOp.localWorkEpoch;
+    liveOp.signerAdvancedOpen = false;
     liveOp.vaultSessionActive = false;
     liveOp.hasMnemonic = false;
     liveOp.hasWif = false;
     liveOp.hasRawKey = false;
     liveOp.errorMessage = '';
     liveOp.busy = false;
+    liveOp.approvalBusy = false;
     liveOp.oracleHints = defaultOracleHints();
     liveOp.scanEvmNetworks = DEFAULT_EVM_NETWORKS.map((n) => ({ ...n }));
     Object.assign(liveOp, createTransientCaseContainer());
-    await localApi(liveOp, 'POST', '/local-api/session/lock', {});
-    if (lockEpoch !== liveOp.localWorkEpoch) return;
-    await probeLocalOperatorBridge(liveOp);
-    if (lockEpoch !== liveOp.localWorkEpoch) return;
-    liveOp.statusMessage = 'Key buffers & transient case results zeroized.';
+    try {
+      const lockRes = await localApi(liveOp, 'POST', '/local-api/session/lock', {});
+      if (lockEpoch !== liveOp.localWorkEpoch) return;
+      await probeLocalOperatorBridge(liveOp);
+      if (lockEpoch !== liveOp.localWorkEpoch) return;
+      if (!lockRes.ok) {
+        liveOp.errorMessage = lockRes.json?.error_code || 'REMOTE_SESSION_LOCK_FAILED';
+        liveOp.statusMessage = 'Local tab state cleared; remote lock returned an error.';
+      } else {
+        liveOp.statusMessage = 'Key buffers & transient case results zeroized.';
+      }
+    } catch (err) {
+      if (lockEpoch !== liveOp.localWorkEpoch) return;
+      liveOp.errorMessage = err?.message || 'REMOTE_SESSION_LOCK_ERROR';
+      liveOp.statusMessage = 'Local tab state cleared; remote lock request failed.';
+    }
     onUpdate();
   });
 
@@ -1883,6 +1956,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
       if (clu) liveOp.cluesNote = clu.value;
       if (vj) liveOp.encryptedVaultText = vj.value;
     };
+    syncActiveTabInputs = syncVaultNotesFromDom;
 
     bodyEl.querySelector('#btn-toggle-vault-adv').onclick = () => {
       syncVaultNotesFromDom();
@@ -1973,6 +2047,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
       };
       bodyEl.querySelector('#btn-live-vault-encrypt').onclick = async () => {
         const encEpoch = liveOp.localWorkEpoch || 0;
+        syncVaultNotesFromDom();
         liveOp.errorMessage = '';
         const pwEl = bodyEl.querySelector('#live-vault-password');
         const password = pwEl ? pwEl.value : '';
@@ -1980,6 +2055,8 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
         const res = await localApi(liveOp, 'POST', '/local-api/vault/encrypt', {
           password,
           use_active_session: true,
+          label: liveOp.sessionLabel,
+          clues_note: liveOp.cluesNote,
           include_mnemonic: liveOp.vaultIncludeMnemonic,
           include_wif: liveOp.vaultIncludeWif,
           include_raw_key: liveOp.vaultIncludeRawKey,
@@ -1998,14 +2075,18 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
         onUpdate();
       };
       bodyEl.querySelector('#btn-live-vault-decrypt').onclick = async () => {
-        const decEpoch = liveOp.localWorkEpoch || 0;
+        liveOp.searchAbort?.abort();
+        liveOp.localWorkEpoch = (liveOp.localWorkEpoch || 0) + 1;
+        const decEpoch = liveOp.localWorkEpoch;
+        syncVaultNotesFromDom();
         liveOp.errorMessage = '';
         const pwEl = bodyEl.querySelector('#live-vault-password');
         const password = pwEl ? pwEl.value : '';
         if (pwEl) pwEl.value = '';
+        const vaultRawText = bodyEl.querySelector('#live-vault-json')?.value ?? '';
         let vaultDoc;
         try {
-          vaultDoc = JSON.parse(bodyEl.querySelector('#live-vault-json').value);
+          vaultDoc = JSON.parse(vaultRawText);
         } catch {
           liveOp.errorMessage = 'INVALID_VAULT_JSON';
           onUpdate();
@@ -2020,12 +2101,22 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
         }
         const d = res.json.data;
         if (!d.session_restored) {
+          // Ensure prior active RAM keys in daemon / standalone engine cannot survive a snapshot-only restore
+          await localApi(liveOp, 'POST', '/local-api/session/lock', {}).catch(() => null);
+          if (decEpoch !== (liveOp.localWorkEpoch || 0)) return;
+        }
+        Object.assign(liveOp, createTransientCaseContainer());
+        liveOp.encryptedVaultText = vaultRawText;
+        liveOp.oracleHints = defaultOracleHints();
+        liveOp.scanEvmNetworks = DEFAULT_EVM_NETWORKS.map((n) => ({ ...n }));
+        if (!d.session_restored) {
           liveOp.vaultSessionActive = false;
           liveOp.hasMnemonic = false;
           liveOp.hasWif = false;
           liveOp.hasRawKey = false;
+          liveOp.candidatePassphraseLabels = ['EMPTY_PASSPHRASE'];
         }
-        liveOp.decryptedVaultStatus = { session_restored: d.session_restored, has_snapshot: Boolean(d.case_snapshot), label: d.label };
+        liveOp.decryptedVaultStatus = { session_restored: Boolean(d.session_restored), has_snapshot: Boolean(d.case_snapshot), label: d.label || '' };
         if (d.label) liveOp.sessionLabel = d.label;
         if (d.clues_note) liveOp.cluesNote = d.clues_note;
         if (Array.isArray(d.candidate_passphrase_labels) && d.candidate_passphrase_labels.length) {
@@ -2034,7 +2125,26 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
         if (d.case_snapshot) restoreCaseSnapshot(liveOp, d.case_snapshot);
         await probeLocalOperatorBridge(liveOp);
         if (decEpoch !== (liveOp.localWorkEpoch || 0)) return;
-        liveOp.statusMessage = d.session_restored ? 'Vault decrypted into RAM & case snapshot restored.' : 'Snapshot-only vault restored cleanly.';
+        if (d.session_restored && !d.case_snapshot) {
+          const defaultSource = !liveOp.hasMnemonic && liveOp.hasWif
+            ? 'WIF'
+            : (!liveOp.hasMnemonic && !liveOp.hasWif && liveOp.hasRawKey ? 'RAW_HEX' : 'MNEMONIC');
+          liveOp.approvalKeySource = defaultSource;
+          liveOp.keySource = defaultSource;
+          if (defaultSource !== 'MNEMONIC') {
+            liveOp.approvalKeyPath = '';
+            liveOp.keyPath = '';
+          }
+          liveOp.signerCart = {
+            family: null,
+            address: '',
+            source: defaultSource,
+            path: defaultSource === 'MNEMONIC' ? "m/44'/60'/0'/0/0" : '',
+            passphraseLabel: liveOp.activePassphraseLabel || 'EMPTY_PASSPHRASE',
+            updatedAtUtc: null,
+          };
+        }
+        liveOp.statusMessage = d.session_restored ? 'Vault decrypted into RAM & case snapshot restored.' : 'Snapshot-only vault restored cleanly (RAM keys locked).';
         onUpdate();
       };
     }
@@ -2232,6 +2342,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
       liveOp.customSolMint = bodyEl.querySelector('#live-mat-custom-sol').value.trim();
       liveOp.customPathsText = bodyEl.querySelector('#live-mat-custom-paths').value;
     };
+    syncActiveTabInputs = syncMatrixInputs;
     bodyEl.querySelector('#btn-live-select-all-profiles').onclick = () => {
       syncMatrixInputs();
       liveOp.selectedProfiles = ALL_DERIVATION_PROFILES.map((p) => p.id);
@@ -2305,6 +2416,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
       });
     };
     bodyEl.querySelector('#btn-live-op-pipe-scanner')?.addEventListener('click', () => {
+      syncMatrixInputs();
       liveOp.activeTab = 'scanner';
       liveOp.statusMessage = `Ready to scan ${(liveOp.matrixResult?.identifiers || []).length} derived identifier(s) in Tab 3 Discovery.`;
       onUpdate();
@@ -2355,7 +2467,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
             <div class="btn-row" style="margin-top:0;">
               <button type="button" class="btn-primary" id="btn-december-discover" data-testid="btn-december-discover">Start Multi-Chain Discovery</button>
               <button type="button" class="btn-secondary" id="btn-live-pause-discover" ${liveOp.busy ? '' : 'disabled'}>Pause</button>
-              <button type="button" class="btn-secondary" id="btn-live-resume-discover" ${liveOp.searchResume ? '' : 'disabled'}>Resume</button>
+              <button type="button" class="btn-secondary" id="btn-live-resume-discover" ${(!liveOp.searchResume || liveOp.busy) ? 'disabled' : ''}>Resume</button>
               <button type="button" class="btn-chip" id="btn-live-toggle-settings">Search Settings</button>
             </div>
           </div>
@@ -2645,12 +2757,27 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
         const ccrpc = bodyEl.querySelector('#live-op-scan-custom-rpc');
         const bchk = bodyEl.querySelector('#live-op-scan-btc-chk');
         const schk = bodyEl.querySelector('#live-op-scan-sol-chk');
+        const btcu = bodyEl.querySelector('#live-btc-url');
+        const solu = bodyEl.querySelector('#live-sol-url');
+        const tokl = bodyEl.querySelector('#live-tok-list');
+        const ca = bodyEl.querySelector('#live-contract-addr');
+        const crpc = bodyEl.querySelector('#live-contract-rpc');
+        const bhex = bodyEl.querySelector('#live-bytecode-hex');
+        const ensn = bodyEl.querySelector('#live-ens-name');
         if (ccid) liveOp.customChainId = ccid.value.trim();
         if (ccrpc) liveOp.customChainRpcUrl = ccrpc.value.trim();
         if (bchk) liveOp.scanBtcEnabled = Boolean(bchk.checked);
         if (schk) liveOp.scanSolEnabled = Boolean(schk.checked);
+        if (btcu) liveOp.btcEsploraUrl = btcu.value.trim();
+        if (solu) liveOp.solRpcUrl = solu.value.trim();
+        if (tokl) liveOp.tokenContractsText = tokl.value;
+        if (ca) liveOp.contractAddressInput = ca.value.trim();
+        if (crpc) liveOp.contractRpcUrl = crpc.value.trim();
+        if (bhex) liveOp.bytecodeHexInput = bhex.value.trim();
+        if (ensn) liveOp.ensNameInput = ensn.value.trim();
       }
     };
+    syncActiveTabInputs = syncScannerInputsFromDom;
 
     bodyEl.querySelector('#btn-toggle-scanner-tools').onclick = () => {
       syncScannerInputsFromDom();
@@ -2764,6 +2891,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
         return collected;
       };
       const runDiscovery = async (isResume = false) => {
+        liveOp.searchAbort?.abort();
         const searchEpoch = liveOp.localWorkEpoch || 0;
         const searchGen = liveOp.custodyGeneration;
         liveOp.errorMessage = '';
@@ -2777,8 +2905,13 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
           liveOp.searchCompleted = [];
           liveOp.searchBaseAccount = liveOp.accountIndex;
           liveOp.searchBaseIndex = liveOp.startIndex;
+          liveOp.searchCurrentAccount = liveOp.accountIndex;
+          liveOp.searchCurrentStartIndex = liveOp.startIndex;
           liveOp.searchShell = 0;
           liveOp.searchOffset = 0;
+        } else if (liveOp.searchCurrentAccount === undefined) {
+          liveOp.searchCurrentAccount = liveOp.searchBaseAccount ?? liveOp.accountIndex;
+          liveOp.searchCurrentStartIndex = liveOp.searchBaseIndex ?? liveOp.startIndex;
         }
         const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
         liveOp.searchAbort = ctrl;
@@ -2810,9 +2943,9 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
           do {
             const res = await localApi(liveOp, 'POST', '/local-api/challenge/discover', {
               profile_ids: liveOp.selectedProfiles,
-              account: liveOp.accountIndex,
+              account: liveOp.searchCurrentAccount ?? liveOp.accountIndex,
               branch: liveOp.branchIndex,
-              start_index: liveOp.startIndex,
+              start_index: liveOp.searchCurrentStartIndex ?? liveOp.startIndex,
               count: liveOp.count,
               extra_indices: extraIndices,
               custom_paths: customPaths,
@@ -2844,23 +2977,43 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
             const d = res.json.data;
             const collected = applyDiscoveryResult(d, { isProgress: false });
             batchCount += 1;
+            if (d.state === 'PASS_COMPLETE') {
+              liveOp.searchCompleted.push(d);
+            }
             if (ctrl?.signal?.aborted || d.state !== 'PASS_COMPLETE' || !liveOp.searchUntilPaused || batchCount >= 16) {
-              liveOp.statusMessage = `Discovery ${d.state}: ${collected.length} Approval event(s), ${(d.synthesis?.evm_cascade_signals?.signals || []).length} EVM cascade signal(s), ${(d.synthesis?.bitcoin_locktime_signals?.signals || []).length} BTC locktime signal(s).`;
+              if (ctrl?.signal?.aborted && !liveOp.searchResume) {
+                liveOp.searchResume = {
+                  ...(liveOp.searchProgress || {}),
+                  state: 'PAUSED',
+                  matrix: liveOp.searchProgress?.matrix || liveOp.matrixResult || null,
+                  harvest: liveOp.searchProgress?.harvest || liveOp.harvestResult || null,
+                  histories: liveOp.searchProgress?.histories || liveOp.harvestResult?.histories || [],
+                };
+              }
+              liveOp.statusMessage = `Discovery ${ctrl?.signal?.aborted ? 'PAUSED' : d.state}: ${collected.length} Approval event(s), ${(d.synthesis?.evm_cascade_signals?.signals || []).length} EVM cascade signal(s), ${(d.synthesis?.bitcoin_locktime_signals?.signals || []).length} BTC locktime signal(s).`;
               break;
             }
-            liveOp.searchCompleted.push(d);
             liveOp.searchOffset += 1;
             if (liveOp.searchOffset > liveOp.searchShell) {
               liveOp.searchShell += 1;
               liveOp.searchOffset = 0;
             }
-            liveOp.accountIndex = liveOp.searchBaseAccount + liveOp.searchOffset;
-            liveOp.startIndex = liveOp.searchBaseIndex + (liveOp.searchShell - liveOp.searchOffset) * liveOp.count;
+            liveOp.searchCurrentAccount = liveOp.searchBaseAccount + liveOp.searchOffset;
+            liveOp.searchCurrentStartIndex = liveOp.searchBaseIndex + (liveOp.searchShell - liveOp.searchOffset) * liveOp.count;
             liveOp.searchResume = null;
           } while (!ctrl?.signal?.aborted);
         } catch (err) {
           if (isCurrentSearch()) {
             if (err?.name === 'AbortError') {
+              if (!liveOp.searchResume) {
+                liveOp.searchResume = {
+                  ...(liveOp.searchProgress || {}),
+                  state: 'PAUSED',
+                  matrix: liveOp.searchProgress?.matrix || liveOp.matrixResult || null,
+                  harvest: liveOp.searchProgress?.harvest || liveOp.harvestResult || null,
+                  histories: liveOp.searchProgress?.histories || liveOp.harvestResult?.histories || [],
+                };
+              }
               liveOp.statusMessage = 'Discovery paused by operator; resume anytime from last cursor.';
             } else {
               liveOp.errorMessage = err?.message || 'DISCOVERY_REQUEST_ERROR';
@@ -2894,6 +3047,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
           liveOp.approvalChainId = chain;
           if (rpc) liveOp.approvalRpcUrl = rpc;
           liveOp.approvalOwnerAddress = owner;
+          liveOp.expectedFromAddress = owner;
           liveOp.approvalTokenContract = token;
           liveOp.approvalSpender = spender;
           const matchedId = (liveOp.matrixResult?.identifiers || []).find(
@@ -3169,8 +3323,10 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
       };
       bodyEl.querySelector('#btn-live-inspect-ens').onclick = async () => {
         const opEpoch = liveOp.localWorkEpoch || 0;
+        syncScannerInputsFromDom();
         liveOp.errorMessage = '';
         liveOp.ensNameInput = bodyEl.querySelector('#live-ens-name').value.trim();
+        liveOp.contractRpcUrl = bodyEl.querySelector('#live-contract-rpc')?.value.trim() || liveOp.contractRpcUrl;
         const res = await localApi(liveOp, 'POST', '/local-api/ens/inspect', {
           rpc_url: liveOp.contractRpcUrl,
           ens_name: liveOp.ensNameInput,
@@ -3189,7 +3345,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
     const passChoices = [...new Set([...(liveOp.candidatePassphraseLabels || ['EMPTY_PASSPHRASE']), liveOp.activePassphraseLabel || 'EMPTY_PASSPHRASE'])];
     const cart = liveOp.signerCart || {};
     const activeCartSource = cart.source || (liveOp.signerAdvancedOpen ? liveOp.keySource : liveOp.approvalKeySource) || 'MNEMONIC';
-    const passContainerDisabled = activeCartSource === 'WIF' || activeCartSource === 'RAW_HEX';
+    const passContainerDisabled = !liveOp.signerAdvancedOpen && (activeCartSource === 'WIF' || activeCartSource === 'RAW_HEX');
     bodyEl.innerHTML = `
       <div class="live-op-toolbar">
         <strong>${liveOp.signerAdvancedOpen ? 'Advanced Tx Builder, EIP-191 & Solana Signer' : 'Guided ERC-20 Approval & Receipt Classifier'}</strong>
@@ -3246,7 +3402,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
               Explicitly confirm live broadcast (unchecked = signed dry-run only)
             </label>
             <div class="btn-row">
-              <button type="button" class="btn-primary" id="btn-live-exec-approval" data-testid="btn-live-exec-approval">Execute configured approval</button>
+              <button type="button" class="btn-primary" id="btn-live-exec-approval" data-testid="btn-live-exec-approval" ${liveOp.approvalBusy ? 'disabled' : ''}>${liveOp.approvalBusy ? 'Executing approval…' : 'Execute configured approval'}</button>
               <button type="button" class="btn-secondary" id="btn-live-refresh-receipt" ${liveOp.approvalExecutionResult?.transaction_hash ? '' : 'disabled'}>Refresh transaction receipt</button>
               <button type="button" class="btn-chip" id="btn-live-rehearse-room4" data-testid="btn-live-rehearse-room4">Rehearse on Room 4 Ephemeral Local Chain</button>
             </div>
@@ -3416,6 +3572,10 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
       if (ssr) liveOp.solRpcUrl = ssr.value.trim();
       if (stb) liveOp.solSimTxBase64 = stb.value.trim();
     };
+    syncActiveTabInputs = () => {
+      readApprovalFields();
+      readAdvancedTxFields();
+    };
 
     bodyEl.querySelector('#live-cart-passphrase')?.addEventListener('change', (e) => {
       readApprovalFields();
@@ -3428,11 +3588,15 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
       if (liveOp.signerCart) {
         const prevAddr = liveOp.signerCart.address;
         liveOp.signerCart.passphraseLabel = nextPass;
-        if (liveOp.signerCart.source === 'MNEMONIC' && liveOp.signerCart.path) {
-          const fam = liveOp.signerCart.family || 'EVM';
+        const fam = liveOp.signerCart.family || 'EVM';
+        const effectivePath = fam === 'SOL'
+          ? (liveOp.solPath || liveOp.signerCart.path)
+          : (liveOp.signerAdvancedOpen ? (liveOp.keyPath || liveOp.signerCart.path) : (liveOp.approvalKeyPath || liveOp.signerCart.path));
+        if (effectivePath && liveOp.signerCart.source === 'MNEMONIC') liveOp.signerCart.path = effectivePath;
+        if (liveOp.signerCart.source === 'MNEMONIC' && effectivePath) {
           const matched = (liveOp.matrixResult?.identifiers || []).find(
             (row) => row.family === fam && (row.provenance_paths || []).some(
-              (p) => p.path === liveOp.signerCart.path && (p.passphrase_label || 'EMPTY_PASSPHRASE') === nextPass,
+              (p) => p.path === effectivePath && (p.passphrase_label || 'EMPTY_PASSPHRASE') === nextPass,
             ),
           );
           if (matched) {
@@ -3470,44 +3634,68 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
     if (!liveOp.signerAdvancedOpen) {
       bodyEl.querySelector('#live-app-key-source').onchange = (e) => {
         readApprovalFields();
+        const prevSource = liveOp.approvalKeySource;
         liveOp.approvalKeySource = e.target.value;
-        if (liveOp.approvalKeySource !== 'MNEMONIC') liveOp.approvalKeyPath = '';
-        else if (!liveOp.approvalKeyPath) liveOp.approvalKeyPath = "m/44'/60'/0'/0/0";
+        liveOp.keySource = e.target.value;
+        if (liveOp.approvalKeySource !== 'MNEMONIC') {
+          liveOp.approvalKeyPath = '';
+          liveOp.keyPath = '';
+        } else {
+          if (!liveOp.approvalKeyPath) liveOp.approvalKeyPath = "m/44'/60'/0'/0/0";
+          if (!liveOp.keyPath) liveOp.keyPath = liveOp.approvalKeyPath;
+        }
         if (liveOp.signerCart) {
+          if (prevSource !== liveOp.approvalKeySource && liveOp.signerCart.family !== 'SOL') {
+            if (liveOp.signerCart.address && liveOp.approvalOwnerAddress === liveOp.signerCart.address) liveOp.approvalOwnerAddress = '';
+            if (liveOp.signerCart.address && liveOp.expectedFromAddress === liveOp.signerCart.address) liveOp.expectedFromAddress = '';
+            liveOp.signerCart.address = '';
+          }
           liveOp.signerCart.source = liveOp.approvalKeySource;
-          if (liveOp.approvalKeySource !== 'MNEMONIC') liveOp.signerCart.path = '';
+          liveOp.signerCart.path = liveOp.approvalKeySource === 'MNEMONIC' ? liveOp.approvalKeyPath : '';
         }
         onUpdate();
       };
       bodyEl.querySelector('#btn-live-exec-approval').onclick = async () => {
+        if (liveOp.approvalBusy) return;
         readApprovalFields();
         const execEpoch = liveOp.localWorkEpoch || 0;
         const execGen = liveOp.custodyGeneration;
         const rEpoch = ++liveOp.receiptEpoch;
+        liveOp.approvalBusy = true;
         liveOp.errorMessage = '';
-        const res = await localApi(liveOp, 'POST', '/local-api/evm/execute-approval', {
-          rpc_url: liveOp.approvalRpcUrl,
-          chain_id: liveOp.approvalChainId,
-          expected_from: liveOp.approvalOwnerAddress,
-          token: liveOp.approvalTokenContract,
-          spender: liveOp.approvalSpender,
-          amount_raw: liveOp.approvalAmountBaseUnits,
-          operator_confirmed_broadcast: liveOp.approvalConfirmedBroadcast,
-          key_selector: {
-            source: liveOp.approvalKeySource,
-            path: liveOp.approvalKeyPath,
-            passphrase_label: liveOp.approvalPassphraseLabel,
-          },
-        });
-        if (execEpoch !== (liveOp.localWorkEpoch || 0) || execGen !== liveOp.custodyGeneration) return;
-        if (!res.ok) {
-          liveOp.errorMessage = res.json?.error_code || 'APPROVAL_EXECUTION_FAILED';
-        } else if (rEpoch === liveOp.receiptEpoch) {
-          liveOp.approvalExecutionResult = res.json.data;
-          liveOp.receiptHistory = [res.json.data, ...liveOp.receiptHistory].slice(0, 25);
-          liveOp.statusMessage = `Approval outcome: ${res.json.data.state}`;
-        }
         onUpdate();
+        try {
+          const res = await localApi(liveOp, 'POST', '/local-api/evm/execute-approval', {
+            rpc_url: liveOp.approvalRpcUrl,
+            chain_id: liveOp.approvalChainId,
+            expected_from: liveOp.approvalOwnerAddress,
+            token: liveOp.approvalTokenContract,
+            spender: liveOp.approvalSpender,
+            amount_raw: liveOp.approvalAmountBaseUnits,
+            operator_confirmed_broadcast: liveOp.approvalConfirmedBroadcast,
+            key_selector: {
+              source: liveOp.approvalKeySource,
+              path: liveOp.approvalKeyPath,
+              passphrase_label: liveOp.approvalPassphraseLabel,
+            },
+          });
+          if (execEpoch !== (liveOp.localWorkEpoch || 0) || execGen !== liveOp.custodyGeneration) return;
+          if (!res.ok) {
+            liveOp.errorMessage = res.json?.error_code || 'APPROVAL_EXECUTION_FAILED';
+          } else if (rEpoch === liveOp.receiptEpoch) {
+            liveOp.approvalExecutionResult = res.json.data;
+            liveOp.receiptHistory = [res.json.data, ...liveOp.receiptHistory].slice(0, 25);
+            liveOp.statusMessage = `Approval outcome: ${res.json.data.state}`;
+          }
+        } catch (err) {
+          if (execEpoch !== (liveOp.localWorkEpoch || 0) || execGen !== liveOp.custodyGeneration) return;
+          liveOp.errorMessage = err?.message || 'APPROVAL_EXECUTION_ERROR';
+        } finally {
+          if (execEpoch === (liveOp.localWorkEpoch || 0) && execGen === liveOp.custodyGeneration) {
+            liveOp.approvalBusy = false;
+            onUpdate();
+          }
+        }
       };
       bodyEl.querySelector('#btn-live-refresh-receipt')?.addEventListener('click', async () => {
         readApprovalFields();
@@ -3540,12 +3728,24 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
     } else {
       bodyEl.querySelector('#live-tx-key-source').onchange = (e) => {
         readAdvancedTxFields();
+        const prevSource = liveOp.keySource;
         liveOp.keySource = e.target.value;
-        if (liveOp.keySource !== 'MNEMONIC') liveOp.keyPath = '';
-        else if (!liveOp.keyPath) liveOp.keyPath = "m/44'/60'/0'/0/0";
+        liveOp.approvalKeySource = e.target.value;
+        if (liveOp.keySource !== 'MNEMONIC') {
+          liveOp.keyPath = '';
+          liveOp.approvalKeyPath = '';
+        } else {
+          if (!liveOp.keyPath) liveOp.keyPath = "m/44'/60'/0'/0/0";
+          if (!liveOp.approvalKeyPath) liveOp.approvalKeyPath = liveOp.keyPath;
+        }
         if (liveOp.signerCart) {
+          if (prevSource !== liveOp.keySource && liveOp.signerCart.family !== 'SOL') {
+            if (liveOp.signerCart.address && liveOp.expectedFromAddress === liveOp.signerCart.address) liveOp.expectedFromAddress = '';
+            if (liveOp.signerCart.address && liveOp.approvalOwnerAddress === liveOp.signerCart.address) liveOp.approvalOwnerAddress = '';
+            liveOp.signerCart.address = '';
+          }
           liveOp.signerCart.source = liveOp.keySource;
-          if (liveOp.keySource !== 'MNEMONIC') liveOp.signerCart.path = '';
+          liveOp.signerCart.path = liveOp.keySource === 'MNEMONIC' ? liveOp.keyPath : '';
         }
         onUpdate();
       };
@@ -3652,6 +3852,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
         onUpdate();
       };
       bodyEl.querySelector('#btn-live-sign-sol').onclick = async () => {
+        readAdvancedTxFields();
         const opEpoch = liveOp.localWorkEpoch || 0;
         liveOp.errorMessage = '';
         liveOp.solPath = bodyEl.querySelector('#live-sol-path').value.trim();
@@ -3670,6 +3871,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
         onUpdate();
       };
       bodyEl.querySelector('#btn-live-sim-sol').onclick = async () => {
+        readAdvancedTxFields();
         const opEpoch = liveOp.localWorkEpoch || 0;
         liveOp.errorMessage = '';
         liveOp.solRpcUrl = bodyEl.querySelector('#live-sol-sim-rpc').value.trim();

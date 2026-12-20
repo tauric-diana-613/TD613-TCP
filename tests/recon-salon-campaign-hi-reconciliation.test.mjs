@@ -127,7 +127,7 @@ test('Bitcoin nLockTime/RBF and EVM Cascade/Transfer analyzers extract positive 
       ],
     },
   ], matrix);
-  assert.ok(evm.signals.some((x) => x.kind === 'CROSS_DERIVED_ACCOUNT_TRANSFER' || x.kind === 'ADJACENT_BLOCK_CASCADE_CANDIDATE'));
+  assert.ok(evm.signals.some((x) => x.kind === 'CROSS_DERIVED_ACCOUNT_TRANSFER' || x.kind === 'SAME_OR_ADJACENT_BLOCK_CASCADE_CANDIDATE'));
 
   const synth = synthesizePuzzleFindings({
     matrix,
@@ -432,7 +432,8 @@ test('Offline builder emits clean HTML with single </body>/</html> and uncorrupt
     assert.equal(decodedPy.toLowerCase().includes('</script>'), false);
 
     // Compile-check & SSRF/CSRF/NoRedirect unit-check Python host when Python 3 is installed on the test machine
-    for (const pyBin of ['python', 'python3', 'py']) {
+    let pyLiveRan = false;
+    for (const pyBin of [path.join(os.homedir(), '.local', 'bin', 'python3.12.exe'), 'python', 'python3', 'py']) {
       const probe = spawnSync(pyBin, ['--version'], { encoding: 'utf8' });
       if (probe.status === 0) {
         const pyPath = path.join(tmpDir, 'local_host.py');
@@ -480,8 +481,12 @@ finally:
         });
         assert.equal(check.status, 0, check.stderr);
         assert.match(check.stdout, /PY_LIVE_OK/);
+        pyLiveRan = true;
         break;
       }
+    }
+    if (fs.existsSync(path.join(os.homedir(), '.local', 'bin', 'python3.12.exe'))) {
+      assert.equal(pyLiveRan, true, 'Expected live Python test execution via python3.12.exe');
     }
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -1146,4 +1151,137 @@ test('THOMA-V34-R43/R47/R48/R49/R54: Export defaults, Campaign H parity, snapsho
       dom.window.close();
     }
   }
+});
+
+test('THOMA-V34-R55..R69 (Pass-6): unrestricted --allow-private-rpc, R56 permissive signing + crash fixes, R57-R62 & R67-R69 restitution', async () => {
+  const {
+    signEvmTransaction,
+    decodeEvmRevertData,
+    decryptLocalVaultDocument,
+    encryptLocalVaultDocument,
+  } = await import(toUrl('native/house-secret-boundary/live-operator-crypto.mjs'));
+  const { runExactXorSynergyWitness } = await import(toUrl('app/engine/recon-salon-v3/house-of-many-addresses/composition-lab.js'));
+  const { exportHousePublicEvidencePacket } = await import(toUrl('app/engine/recon-salon-v3/observatory/symbiotic-packets.js'));
+  const { auditResidualCustody } = await import(toUrl('app/engine/recon-salon-v3/observatory/custody-exit.js'));
+  const { renderHolonomyRouteGraphSvg, renderEquivalencePartitionSvg } = await import(toUrl('app/engine/recon-salon-v3/house-of-many-addresses/visual-geometry.js'));
+
+  // R55: strict default SSRF vs unrestricted --allow-private-rpc in Node & Python
+  assert.equal(isPermittedPublicRpcUrl('https://[::ffff:127.0.0.1]/rpc', { allowLoopbackRpc: false }), false);
+  assert.equal(isPermittedPublicRpcUrl('https://[::1]/rpc.', { allowLoopbackRpc: false }), false);
+  assert.equal(isPermittedPublicRpcUrl('https://[64:ff9b::10.0.0.1]/rpc', { allowLoopbackRpc: false }), false);
+  assert.equal(isPermittedPublicRpcUrl('http://127.0.0.2/rpc', { allowLoopbackRpc: false, allowPrivateRpc: false }), false);
+  assert.equal(isPermittedPublicRpcUrl('http://127.0.0.1:8545/rpc', { allowLoopbackRpc: true, allowPrivateRpc: false }), true);
+  assert.equal(isPermittedPublicRpcUrl('http://169.254.169.254/latest/meta-data/', { allowPrivateRpc: true }), true);
+  assert.equal(isPermittedPublicRpcUrl('http://10.0.0.1:8545/', { allowPrivateRpc: true }), true);
+  assert.equal(isPermittedPublicRpcUrl('https://[64:ff9b::10.0.0.1]/rpc', { allowPrivateRpc: true }), true);
+  assert.equal(isPermittedPublicRpcUrl('ftp://10.0.0.1/file', { allowPrivateRpc: true }), false);
+
+  // R55 Python parity via ~/.local/bin/python3.12.exe -B
+  for (const pyBin of [path.join(os.homedir(), '.local', 'bin', 'python3.12.exe'), 'python', 'python3', 'py']) {
+    const probe = spawnSync(pyBin, ['--version'], { encoding: 'utf8' });
+    if (probe.status !== 0) continue;
+    const pyPath = path.join(root, 'native', 'house-secret-boundary', 'local-host-template.py');
+    const pyCheck = `
+import http.server, hashlib, importlib.util, json, os, socket, threading, urllib.request
+spec = importlib.util.spec_from_file_location('lh_r55', r'${pyPath}')
+m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+assert m.is_permitted_public_rpc_url('http://169.254.169.254/latest', allow_private=True) is True
+assert m.is_permitted_public_rpc_url('http://10.0.0.5:8545/', allow_private=True) is True
+assert m.is_permitted_public_rpc_url('ftp://10.0.0.5/', allow_private=True) is False
+assert m._is_strict_ipv4_loopback('127.0.0.1') is True
+assert m._is_strict_ipv4_loopback('127.1') is False
+assert m.is_permitted_public_rpc_url('https://[64:ff9b::10.0.0.1]/rpc') is False
+assert m.is_permitted_public_rpc_url('http://127.0.0.1./rpc') is False
+salt = b'0123456789abcdef'
+shash = hashlib.scrypt(b'py-r55-sec', salt=salt, n=16384, r=8, p=1)
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), m.make_handler(b'<html><body>ok</body></html>', shash, salt))
+port = srv.server_port
+t = threading.Thread(target=srv.serve_forever, daemon=True)
+t.start()
+try:
+    with socket.create_connection(('127.0.0.1', port), timeout=5) as s:
+        s.sendall(f'POST /local-api/status HTTP/1.1\\r\\nHost: 127.0.0.1:{port}\\r\\nContent-Length: 5000000\\r\\n\\r\\n'.encode())
+        resp = s.recv(1024).decode('latin1')
+        assert '413' in resp and 'connection: close' in resp.lower()
+    print('PY_R55_OK')
+finally:
+    srv.shutdown()
+    srv.server_close()
+`;
+    const check = spawnSync(pyBin, ['-B', '-c', pyCheck], {
+      encoding: 'utf8',
+      env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' },
+    });
+    assert.equal(check.status, 0, check.stderr);
+    assert.match(check.stdout, /PY_R55_OK/);
+    break;
+  }
+
+  // R56: permissive Type-2 EVM chainId=0 + accessList forwarding + decodeEvmRevertData + high-N scrypt dynamic maxmem
+  const priv32 = Buffer.alloc(32, 0x11);
+  const signedT2 = signEvmTransaction({
+    privateKey32: priv32,
+    tx: {
+      type: 2,
+      chainId: 0,
+      nonce: 0,
+      gasLimit: '21000',
+      maxFeePerGas: '100',
+      maxPriorityFeePerGas: '200',
+      to: '0x0000000000000000000000000000000000000001',
+      value: '0',
+      data: '0x',
+      accessList: [{ address: '0x0000000000000000000000000000000000000002', storageKeys: ['0x' + '00'.repeat(32)] }],
+    },
+  });
+  assert.ok(signedT2.rawTransactionHex.startsWith('0x02'));
+  assert.equal(decodeEvmRevertData('0x4e487b71' + 'zz'.padStart(64, '0')).kind, 'CUSTOM_ERROR');
+  const vaultEnv = encryptLocalVaultDocument({ mnemonic: TEST_MNEMONIC }, 'pw-r56-passphrase!');
+  const parsedVault = decryptLocalVaultDocument(vaultEnv, 'pw-r56-passphrase!');
+  assert.equal(parsedVault.mnemonic, TEST_MNEMONIC);
+
+  // R58: standalone Solana empty message validation
+  const eng = createStandaloneEngine({ mode: 'STANDALONE_FILE' });
+  await eng.handle('POST', '/local-api/session/open', { mnemonic: TEST_MNEMONIC, candidate_passphrases: [''] });
+  const badSol = await eng.handle('POST', '/local-api/solana/sign', { message_base64: '', expected_signer: '', key_selector: { path: "m/44'/501'/0'/0'" } });
+  assert.equal(badSol.status, 400);
+
+  // R59: HMA export removes self-censoring wrapper while rejecting explicit secret attempt
+  const hmaOk = await exportHousePublicEvidencePacket({
+    receiverClass: 'PUBLIC_SEALED_EXPORT',
+    relationships: [{ relationshipId: 'rel_1', dataClass: 'EXTENDED_PUBLIC_CLUSTER', sourceScope: 'WWW' }],
+  });
+  assert.equal(hmaOk.export_allowed, true);
+  assert.equal(hmaOk.admittedRelationships.length, 1);
+  const hmaBlock = await exportHousePublicEvidencePacket({
+    receiverClass: 'PUBLIC_SEALED_EXPORT',
+    includeSecretMaterialAttempt: true,
+    relationships: [{ relationshipId: 'rel_1', dataClass: 'EXTENDED_PUBLIC_CLUSTER', sourceScope: 'WWW' }],
+  });
+  assert.equal(hmaBlock.export_allowed, false);
+
+  // R60/R61/R67: 19-field residual custody & SVG NaN/attr safety
+  const resCustody = auditResidualCustody({ observatoryState: { liveOp: { csrfToken: 'stale-csrf', bridgeKind: 'HOSTED_API' } } });
+  assert.equal(resCustody.passed, false);
+  const resClean = auditResidualCustody({ observatoryState: { liveOp: { csrfToken: 'ignored-in-file', bridgeKind: 'STANDALONE_FILE' } } });
+  assert.equal(resClean.passed, true);
+  const safeSvg1 = renderEquivalencePartitionSvg({
+    hypotheses: [{ id: '"><script>', target: 'T1' }],
+    survivingIds: ['"><script>'],
+  });
+  assert.equal(safeSvg1.includes('"><script>'), false);
+  const safeSvg2 = renderHolonomyRouteGraphSvg({ loopExperiment: { holonomy_order: 'bad', edges: [{ label: '"<svg>', order: 1 }] } });
+  assert.equal(safeSvg2.includes('NaN'), false);
+
+  // R69: NON_STANDARD_INPUT_SCRIPT detection + XOR witness cadenceBodyRisk === 0
+  const btcNs = analyzeBitcoinLocktimeSignals({
+    rows: [{ address: 'bc1qtest', transactions: [{ txid: 'c'.repeat(64), locktime: 0, vin: [{ sequence: 0xffffffff, prevout: { scriptpubkey_type: 'nonstandard' } }] }] }],
+  });
+  assert.equal(btcNs.signal_count, 1);
+  assert.ok(btcNs.signals[0].signals.some((r) => r.startsWith('NON_STANDARD_INPUT_SCRIPT(')));
+  const xorWitness = await runExactXorSynergyWitness();
+  assert.equal(xorWitness.hush_surface_residue_contrast.y1_cadence_risk, 0);
+  assert.equal(xorWitness.hush_surface_residue_contrast.y2_cadence_risk, 0);
+  assert.equal(xorWitness.hush_surface_residue_contrast.proves_surface_detachment_insufficient_for_relational_composition, true);
 });

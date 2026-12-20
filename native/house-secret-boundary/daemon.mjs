@@ -732,15 +732,30 @@ const STATIC_DATA_ENUM_STRINGS = new Set([
       try {
         const decrypted = decryptLocalVaultDocument(payload.vault_document, payload.password);
         const hasCreds = Boolean(decrypted.mnemonic || decrypted.wif || decrypted.raw_private_key_hex);
+        const scrubVaultPasses = (list) => (Array.isArray(list) ? list : []).map((p) => {
+          const s = String(p ?? '');
+          return s ? `[PASSPHRASE_REF:${s.length}ch]` : '';
+        });
+        if (Array.isArray(decrypted.candidate_passphrases)) {
+          for (const p of decrypted.candidate_passphrases) {
+            if (typeof p === 'string' && p.length >= 6) extraSensitive.values.push(p);
+          }
+        }
         if (!hasCreds) {
+          zeroizeActiveSession('REPLACED_BY_SNAPSHOT_ONLY_VAULT');
           return makeResponse({
             ok: true,
             operation: op,
             data: {
               session_restored: false,
+              session_locked: false,
+              prior_session_cleared: true,
               case_snapshot: decrypted.case_snapshot || null,
               label: decrypted.label || '',
               clues_note: decrypted.clues_note || '',
+              target_contracts: Array.isArray(decrypted.target_contracts) ? decrypted.target_contracts : [],
+              target_ens: Array.isArray(decrypted.target_ens) ? decrypted.target_ens : [],
+              candidate_passphrase_refs: scrubVaultPasses(decrypted.candidate_passphrases),
             },
           }, extraSensitive);
         }
@@ -759,9 +774,6 @@ const STATIC_DATA_ENUM_STRINGS = new Set([
         if (merged.mnemonic) extraSensitive.exact.push(...collectMnemonicPhrasesAndWindows(merged.mnemonic));
         if (merged.wif) extraSensitive.exact.push(merged.wif);
         if (merged.raw_private_key_hex) extraSensitive.exact.push(merged.raw_private_key_hex.replace(/^0x/i, ''));
-        for (const p of merged.candidate_passphrases) {
-          if (typeof p === 'string' && p.length >= 6) extraSensitive.values.push(p);
-        }
         const openedResp = openOperatorSessionFromSecrets(merged, op);
         if (openedResp.ok && openedResp.data) {
           openedResp.data.session_restored = true;
@@ -785,7 +797,18 @@ const STATIC_DATA_ENUM_STRINGS = new Set([
     if (op === 'vault.encrypt') {
       try {
         const reqVaultHandle = String(rawObj.session_handle || '');
-        const hasValidSession = Boolean(session && !session.locked && reqVaultHandle && constantTimeEqual(reqVaultHandle, session.handle));
+        if (payload.use_active_session !== false && reqVaultHandle) {
+          if (expiryCode) {
+            return makeResponse({ ok: false, operation: op, error_code: expiryCode }, extraSensitive);
+          }
+          if (!session || !constantTimeEqual(reqVaultHandle, session.handle)) {
+            return makeResponse({ ok: false, operation: op, error_code: CLOSED_ERROR_CODES.INVALID_SESSION_HANDLE }, extraSensitive);
+          }
+          if (rawObj.custody_generation !== undefined && Number(rawObj.custody_generation) !== session.generation) {
+            return makeResponse({ ok: false, operation: op, error_code: CLOSED_ERROR_CODES.STALE_CUSTODY_GENERATION }, extraSensitive);
+          }
+        }
+        const hasValidSession = Boolean(!expiryCode && session && !session.locked && reqVaultHandle && constantTimeEqual(reqVaultHandle, session.handle));
         const useActive = payload.use_active_session !== false && hasValidSession;
         const incMnemonic = payload.include_mnemonic !== undefined ? Boolean(payload.include_mnemonic) : true;
         const incWif = payload.include_wif !== undefined ? Boolean(payload.include_wif) : true;
@@ -900,7 +923,7 @@ const STATIC_DATA_ENUM_STRINGS = new Set([
           operation: op,
           data: {
             ...result,
-            synthetic_fixture_mode: true,
+            synthetic_fixture_mode: session.mode !== 'OPERATOR_LIVE_V34',
             disclosure_scope_note: 'Public identifier release confers zero authority to disclose derivation provenance to external receivers.',
           },
         }, extraSensitive);
@@ -1055,6 +1078,7 @@ const STATIC_DATA_ENUM_STRINGS = new Set([
             to: String(tx.to || ''),
             value: BigInt(tx.value ?? '0'),
             data: String(tx.data || '0x'),
+            accessList: Array.isArray(tx.accessList) ? tx.accessList : [],
           });
           if (payload.expected_from && signed.from.toLowerCase() !== String(payload.expected_from).trim().toLowerCase()) {
             return makeResponse({
@@ -1105,9 +1129,18 @@ const STATIC_DATA_ENUM_STRINGS = new Set([
         const passStr = resolvePassphraseFromSession(selector);
         sBuf = mnemonicToSeedBuffer(session.mnemonicBuf.toString('utf8'), passStr);
         node = deriveSlip0010Ed25519Path(sBuf, pathStr);
-        const msgBytes = payload.message_hex
-          ? Buffer.from(String(payload.message_hex).replace(/^0x/i, ''), 'hex')
-          : Buffer.from(String(payload.message_base64 || ''), 'base64');
+        let msgBytes;
+        if (payload.message_hex !== undefined && payload.message_hex !== null && String(payload.message_hex).trim() !== '') {
+          const cleanHex = String(payload.message_hex).trim().replace(/^0x/i, '');
+          if (!cleanHex || cleanHex.length % 2 !== 0 || !/^[0-9a-fA-F]+$/.test(cleanHex)) {
+            return makeResponse({ ok: false, operation: op, error_code: CLOSED_ERROR_CODES.VALIDATION_FAILED }, extraSensitive);
+          }
+          msgBytes = Buffer.from(cleanHex, 'hex');
+        } else if (payload.message_base64 !== undefined && payload.message_base64 !== null && String(payload.message_base64).trim() !== '') {
+          msgBytes = Buffer.from(String(payload.message_base64).trim(), 'base64');
+        } else {
+          return makeResponse({ ok: false, operation: op, error_code: CLOSED_ERROR_CODES.VALIDATION_FAILED }, extraSensitive);
+        }
         const signed = signSolanaMessageBytes({ seed32: node.key, messageBytes: msgBytes });
         if (payload.expected_signer && signed.signer !== String(payload.expected_signer).trim()) {
           return makeResponse({

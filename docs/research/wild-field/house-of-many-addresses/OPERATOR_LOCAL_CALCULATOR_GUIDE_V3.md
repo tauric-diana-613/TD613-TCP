@@ -40,7 +40,7 @@ Recon Salon automatically detects the strict `127.0.0.1` Operator Bridge and ope
 1. Authenticate with your **Operator Secret** (`HttpOnly; SameSite=Strict` cookie + per-session CSRF token; foreign `Host`/`Origin` requests are rejected with HTTP 403 to defeat DNS rebinding and cross-tab CSRF).
 2. Either:
    - **Load directly into RAM:** Enter a 12- or 24-word recovery phrase, optional clue-derived candidate passphrases (one per line; the empty passphrase is always tested too), optional Bitcoin WIF key (`5...` / `K...` / `L...`), optional raw 32-byte hex key, and puzzle clues. Browser input boxes scrub immediately on submit; secrets live strictly in the separate OS daemon process (`\\.\pipe\td613-hma-...` on Windows, `0o600` Unix Domain Socket on macOS/Linux).
-   - **Or create/reopen a password-protected `.td613vault` file (`scrypt` + `AES-256-GCM`):** Click **Encrypt Active Session & Download** to save an encrypted local document only you can unlock. Next time, drop that `.td613vault` file + password and click **Decrypt & Unlock in Daemon RAM** — the daemon decrypts directly in RAM without ever returning plaintext words to the browser DOM.
+   - **Or create/reopen a password-protected `.td613vault` file (`scrypt` + `AES-256-GCM`):** Click **Encrypt & Download .td613vault** to save an encrypted local document only you can unlock. Next time, drop that `.td613vault` file + password and click **Decrypt Vault & Restore** — in `NODE_OS_DAEMON` mode the daemon decrypts directly in RAM without returning plaintext words to the browser DOM (`SNAPSHOT_ONLY_VAULT` keeps an active daemon session zeroized when no phrase was stored in the vault).
 
 ### Tab 2 · Multi-Chain Derivation Matrix
 Derive a deduplicated, provenance-tagged address matrix across:
@@ -49,7 +49,7 @@ Derive a deduplicated, provenance-tagged address matrix across:
 - **Solana:** All 6 SLIP-0010 variants (`sol-slip0010-standard` Phantom/Solflare `m/44'/501'/i'/0'`, `sol-slip0010-trust` Depth-3 `m/44'/501'/i'`, `sol-slip0010-change-index` Account/Index Depth-4 `m/44'/501'/account'/i'`, `sol-slip0010-coinbase` Coinbase Depth-5 `m/44'/501'/i'/0'/0'`, `sol-slip0010-phantom-depth5` Phantom Change-Sweep Depth-5 `m/44'/501'/0'/0'/i'`, and `sol-slip0010-sollet-legacy` `m/501'/i'/0'/0'`), **plus exact off-curve Associated Token Account (ATA) PDAs** for canonical **`$WIF` (`EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm`)**, `USDC`, `Token-2022`, and any custom SPL mint
 - **High-Gap / Clue Indices:** Configurable sequential range plus sparse clue indices (default `37, 613`) and candidate passphrases
 
-Click **Pipe All Addresses → Live Chain Scanner** to send public addresses straight into Tab 3, or click **Use in Signer** on any EVM/Solana row to pre-fill Tab 4.
+Click **Pipe All Addresses → Scanner** to send public addresses straight into Tab 3, or click **Use in Signer** on any EVM/Solana row to pre-fill Tab 4.
 
 ### Tab 3 · Blinded-Contract, ENS & Live Chain Scanner (Order A)
 1. **Contract Bytecode, Proxy & Selector Inspector (Order A):** Inspect any contract BEFORE signing or interacting. Reads `eth_getCode`, resolves EIP-1967 (`impl`/`admin`/`beacon`), EIP-1822 UUPS, and EIP-1167 minimal clones, disassembles `PUSH4` selector dispatch tables, flags `TIMESTAMP` (`0x42`), `NUMBER` (`0x43`), `ORIGIN` (`0x32`), `DELEGATECALL` (`0xf4`), and `SELFDESTRUCT` (`0xff`), extracts embedded ASCII revert strings, and probes ERC-20 metadata.
@@ -66,7 +66,7 @@ Three explicit stages:
 
 ## 3. Instant Zeroization & Teardown
 
-- **Lock & Zeroize RAM** (`POST /local-api/session/close`): Immediately zeroizes mnemonic, seed, passphrase, WIF, and raw-key buffers inside `daemon.mjs` and increments `custody_generation`.
+- **Lock & Zeroize RAM** (`POST /local-api/session/lock`): Immediately zeroizes mnemonic, seed, passphrase, WIF, and raw-key buffers inside `daemon.mjs` and increments `custody_generation`.
 - **Logout & Wipe** or **Recon Salon Verified Exit**: Invalidates the loopback operator cookie, clears browser DOM state, and zeroizes daemon RAM.
 - **`Ctrl+C` in terminal**: Cleanly shuts down the loopback server and terminates the separate-process daemon.
 

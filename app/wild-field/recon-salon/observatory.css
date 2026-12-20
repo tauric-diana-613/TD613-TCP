@@ -6,6 +6,7 @@
   --bg: #0b0e13;
   --bg-elev: rgba(18, 24, 34, 0.88);
   --bg-card: rgba(22, 29, 41, 0.92);
+  --bg-panel: rgba(16, 22, 32, 0.92);
   --bg-subtle: rgba(255, 255, 255, 0.04);
   --border: rgba(218, 172, 88, 0.22);
   --border-strong: rgba(218, 172, 88, 0.45);
@@ -24,6 +25,7 @@
   --bg: #080c11;
   --bg-elev: rgba(13, 21, 31, 0.90);
   --bg-card: rgba(16, 26, 39, 0.93);
+  --bg-panel: rgba(13, 21, 31, 0.93);
   --bg-subtle: rgba(87, 208, 230, 0.05);
   --border: rgba(87, 208, 230, 0.24);
   --border-strong: rgba(87, 208, 230, 0.5);
@@ -42,6 +44,7 @@
   --bg: #f4efe5;
   --bg-elev: rgba(249, 246, 239, 0.94);
   --bg-card: rgba(255, 253, 248, 0.97);
+  --bg-panel: rgba(252, 248, 239, 0.97);
   --bg-subtle: rgba(28, 25, 20, 0.045);
   --border: rgba(139, 64, 46, 0.22);
   --border-strong: rgba(139, 64, 46, 0.48);
@@ -378,6 +381,14 @@ html, body {
 .mono {
   font-family: 'JetBrains Mono', monospace;
   font-size: 0.8rem;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.card code,
+.specimen-item code {
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 /* Form Controls & Buttons */
@@ -786,7 +797,7 @@ select {
 .hma-panel {
   margin-top: 18px;
   padding: 16px 18px;
-  background: var(--bg-panel, rgba(16, 22, 32, 0.92));
+  background: var(--bg-panel, var(--bg-card));
   border: 1px solid var(--border-strong, rgba(218, 172, 88, 0.35));
   border-radius: 6px;
   clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);

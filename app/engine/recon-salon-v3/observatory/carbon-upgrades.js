@@ -112,6 +112,14 @@ export async function reconstructDigestCell32({
     (scheme === 'U36_F257' && unitCount === 32) || (scheme !== 'U36_F257' && unitCount === 96),
     `Expected ${scheme === 'U36_F257' ? 32 : 96} encoded units per share for ${scheme}`,
   );
+  for (let nIdx = 0; nIdx < nodeShares.length; nIdx += 1) {
+    const vals = nodeShares[nIdx]?.values;
+    check(Array.isArray(vals) && vals.length === unitCount, `Node share vector ${nIdx} length mismatch`);
+    for (let uIdx = 0; uIdx < vals.length; uIdx += 1) {
+      const sv = vals[uIdx];
+      check(typeof sv === 'number' && Number.isSafeInteger(sv) && sv >= 0 && sv < cfg.q, `Invalid share value at node ${nIdx}, unit ${uIdx}`);
+    }
+  }
 
   const corruptSet = new Set((corruptNodes || []).map((n) => Number(n)).filter((n) => Number.isInteger(n) && n >= 0 && n < cfg.m));
   const receivedShares = nodeShares.map((ns, nodeIdx) => ({
@@ -146,7 +154,13 @@ export async function reconstructDigestCell32({
   if (!holdDetected && recoveredUnits.length === unitCount) {
     const outBytes = [];
     if (scheme === 'U36_F257') {
-      for (const u of recoveredUnits) outBytes.push(u);
+      for (const u of recoveredUnits) {
+        if (!Number.isSafeInteger(u) || u < 0 || u > 255) {
+          holdDetected = true;
+          break;
+        }
+        outBytes.push(u);
+      }
     } else {
       for (let i = 0; i < 96; i += 3) {
         const b = recoveredUnits[i] + recoveredUnits[i + 1] * 7 + recoveredUnits[i + 2] * 49;
@@ -257,11 +271,49 @@ export async function scanCorpusE6Triplets(docs = [], { explicitTargetEdge = nul
   const derivedComposites = [...closedAll].filter((e) => !directSingletonEdges.has(e));
   const targetEdge = explicitTargetEdge || derivedComposites[0] || [...directSingletonEdges][0] || 'a->c';
 
-  const mobiusIR = await computeRelationalPathJoinMobius({
-    channelEdges,
+  let selectedChannelEdges = channelEdges;
+  let mobiusIR = await computeRelationalPathJoinMobius({
+    channelEdges: selectedChannelEdges,
     targetEdge,
     g0Scale: 4n,
   });
+
+  // If full join includes extra non-participating channels whose inclusion-exclusion term cancels to 0,
+  // also evaluate minimal pairs and triplets covering the transitive emergence so unrelated specimens cannot mask emergence.
+  if (mobiusIR.payload.relational_mobius_exact === '0' && channelEdges.length > 2) {
+    const kLen = channelEdges.length;
+    outerSubsetSearch:
+    for (const subsetSize of [2, 3]) {
+      if (subsetSize >= kLen) continue;
+      if (subsetSize === 2) {
+        for (let a = 0; a < kLen; a += 1) {
+          for (let b = a + 1; b < kLen; b += 1) {
+            const candChannels = [channelEdges[a], channelEdges[b]];
+            const candIR = await computeRelationalPathJoinMobius({ channelEdges: candChannels, targetEdge, g0Scale: 4n });
+            if (candIR.payload.relational_mobius_exact !== '0' && candIR.payload.linear_span_mobius_exact === '0') {
+              selectedChannelEdges = candChannels;
+              mobiusIR = candIR;
+              break outerSubsetSearch;
+            }
+          }
+        }
+      } else {
+        for (let a = 0; a < kLen; a += 1) {
+          for (let b = a + 1; b < kLen; b += 1) {
+            for (let c = b + 1; c < kLen; c += 1) {
+              const candChannels = [channelEdges[a], channelEdges[b], channelEdges[c]];
+              const candIR = await computeRelationalPathJoinMobius({ channelEdges: candChannels, targetEdge, g0Scale: 4n });
+              if (candIR.payload.relational_mobius_exact !== '0' && candIR.payload.linear_span_mobius_exact === '0') {
+                selectedChannelEdges = candChannels;
+                mobiusIR = candIR;
+                break outerSubsetSearch;
+              }
+            }
+          }
+        }
+      }
+    }
+  }
 
   const exactMobius = mobiusIR.payload.relational_mobius_exact;
   const linearMobius = mobiusIR.payload.linear_span_mobius_exact;
@@ -337,8 +389,14 @@ export async function evaluateMultiEpochMoireAndLoschmidt({
   };
   const readFiniteInt = (val) => {
     const n = readFinite(val);
-    return n !== null && Number.isInteger(n) ? n : null;
+    return n !== null && Number.isSafeInteger(n) ? n : null;
   };
+  const parsedJumpThreshold = Number.isFinite(Number(jumpThreshold)) && Number(jumpThreshold) >= 0
+    ? Math.min(Number.MAX_SAFE_INTEGER, Math.trunc(Number(jumpThreshold)))
+    : 100;
+  const parsedCommThreshold = Number.isFinite(Number(commensurationThreshold)) && Number(commensurationThreshold) >= 0
+    ? Math.min(Number.MAX_SAFE_INTEGER, Math.trunc(Number(commensurationThreshold)))
+    : 100;
 
   // Validate temporal chronology cleanly without mutating or reordering imported records
   const epochs = rows.map((r) => readFinite(r?.epoch ?? r?.t_inst ?? r?.timestamp));
@@ -397,9 +455,9 @@ export async function evaluateMultiEpochMoireAndLoschmidt({
       globalConfiguration: isImported ? 'IMPORTED_MULTI_EPOCH_TRACE' : 'SYNTHETIC_PRACTICE_MOIRE_TRACE',
       orientations,
       localRegistries,
-      jumpThreshold: Math.max(0, Math.trunc(Number(jumpThreshold) || 100)),
-      commensurationMismatch: lastMismatch !== null ? Math.max(0, Math.trunc(lastMismatch)) : null,
-      commensurationThreshold: Math.max(1, Math.trunc(Number(commensurationThreshold) || 100)),
+      jumpThreshold: parsedJumpThreshold,
+      commensurationMismatch: lastMismatch !== null ? Math.max(0, Math.min(Number.MAX_SAFE_INTEGER, Math.trunc(lastMismatch))) : null,
+      commensurationThreshold: parsedCommThreshold,
     });
   }
 
@@ -409,15 +467,23 @@ export async function evaluateMultiEpochMoireAndLoschmidt({
     const D = readFinite(r.distinguishabilityD);
     const V = readFinite(r.visibilityV);
     const dvRangeValid = D !== null && V !== null && D >= 0 && D <= 1 && V >= 0 && V <= 1;
-    const dvSum = (D !== null && V !== null) ? Number((D * D + V * V).toFixed(6)) : null;
-    const englertValid = dvSum !== null ? (dvRangeValid && dvSum <= 1 + 1e-9) : null;
+    const rawDvSum = (D !== null && V !== null) ? (D * D + V * V) : null;
+    const dvSum = rawDvSum !== null ? Number(rawDvSum.toFixed(6)) : null;
+    const englertValid = rawDvSum !== null ? (dvRangeValid && rawDvSum <= 1 + 1e-12) : null;
 
     const wVal = readFinite(r.w);
     const gVal = readFinite(r.g);
     const tVal = readFinite(r.t);
     let loschmidtIR = null;
+    let loschmidtStatus = 'UNDECLARED_LOSCHMIDT_PARAMETERS';
     if (wVal !== null && gVal !== null && tVal !== null) {
-      loschmidtIR = await analyzeLoschmidtUnlearningWake({ w: wVal, g: gVal, t: tVal });
+      const wtProd = wVal * tVal;
+      if (!Number.isFinite(wtProd) || Math.abs(wtProd) > 1e6 || !Number.isFinite(gVal) || Math.abs(gVal) > 1e6) {
+        loschmidtStatus = 'LOSCHMIDT_PARAMETER_OUT_OF_NUMERIC_RANGE';
+      } else {
+        loschmidtIR = await analyzeLoschmidtUnlearningWake({ w: wVal, g: gVal, t: tVal });
+        loschmidtStatus = 'COMPUTED';
+      }
     }
 
     const canDiff = chronologyValid && localRegistries[i] !== null && (i === 0 || localRegistries[i - 1] !== null);
@@ -430,14 +496,14 @@ export async function evaluateMultiEpochMoireAndLoschmidt({
       orientation: orientations[i],
       localRegistry: localRegistries[i],
       deltaRegistry: deltaReg,
-      jumpDetected: chronologyValid && deltaReg !== null && i > 0 ? Math.abs(deltaReg) > jumpThreshold : null,
+      jumpDetected: chronologyValid && deltaReg !== null && i > 0 ? Math.abs(deltaReg) > parsedJumpThreshold : null,
       visibilityV: V,
       distinguishabilityD: D,
       englertSum: dvSum,
       englertValid,
-      englertStatus: dvSum === null ? 'UNDECLARED_DV_COORDINATE' : (englertValid ? 'BOUND_SATISFIED' : 'BOUND_VIOLATION'),
+      englertStatus: rawDvSum === null ? 'UNDECLARED_DV_COORDINATE' : (englertValid ? 'BOUND_SATISFIED' : 'BOUND_VIOLATION'),
       loschmidtScar: loschmidtIR ? (loschmidtIR.payload.sequential_unlearning_scar_norm ?? loschmidtIR.payload.echo_fidelity ?? loschmidtIR.payload.unlearning_wake_score ?? null) : null,
-      loschmidtStatus: loschmidtIR ? 'COMPUTED' : 'UNDECLARED_LOSCHMIDT_PARAMETERS',
+      loschmidtStatus,
       loschmidtPayload: loschmidtIR ? loschmidtIR.payload : null,
     });
   }
@@ -584,7 +650,7 @@ export async function evaluateBeaconPhaseSwitchAndSurvival({
   }
 
   const harmKeys = Array.isArray(declaredHarms) && declaredHarms.length
-    ? declaredHarms.filter((h) => Boolean(EPISTEMIC_HARMS_TO_KNOWLEDGE_SURVIVAL[h]))
+    ? declaredHarms.filter((h) => Object.hasOwn(EPISTEMIC_HARMS_TO_KNOWLEDGE_SURVIVAL, h))
     : [];
   const survivalProfile = mapEpistemicHarmsToPositiveSurvival(harmKeys);
   const discrimination8Class = runRuptureDiscriminationSuite();

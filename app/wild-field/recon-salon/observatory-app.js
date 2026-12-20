@@ -306,6 +306,8 @@ function initialState() {
     opsecResult: null,
     opsecMode: 'sealed_mission_packet',
     opsecEndpoint: 'http://127.0.0.1:11434/v1/chat/completions',
+    opsecPayload: '{"task":"Compare structural invariants without exporting private text"}',
+    opsecHasKey: false,
     activeMaterialName: 'SALON_PARTICIPANT_SOP_V2_1.md',
     activeMaterialText: 'Loading frozen V2.1 participant document...',
     activeMaterialMeta: null,
@@ -705,18 +707,23 @@ function renderPlayRoom(container) {
     };
     $('#btn-arena-seal', subStage).onclick = async () => {
       const gen = custodyLifecycle.getGeneration();
-      const res = await sealPlayableChallenge({
-        modeId: $('#arena-mode', subStage).value,
-        roundTitle: $('#arena-title', subStage).value,
-        secretText: $('#arena-secret', subStage).value,
-        maskedClue: $('#arena-clue', subStage).value,
-        keyFacts: $('#arena-facts', subStage).value,
-        hostAlias: 'Host_Operator',
-        hostPlatform: PLATFORM_OPTIONS[0]?.id || 'Human / Local',
-        isPractice: true,
-      });
-      if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
-      state.arenaHostResult = res;
+      try {
+        const res = await sealPlayableChallenge({
+          modeId: $('#arena-mode', subStage).value,
+          roundTitle: $('#arena-title', subStage).value,
+          secretText: $('#arena-secret', subStage).value,
+          maskedClue: $('#arena-clue', subStage).value,
+          keyFacts: $('#arena-facts', subStage).value,
+          hostAlias: 'Host_Operator',
+          hostPlatform: PLATFORM_OPTIONS[0]?.id || 'Human / Local',
+          isPractice: true,
+        });
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        state.arenaHostResult = res;
+      } catch (err) {
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        state.arenaHostResult = { valid: false, error: err?.message || 'CHALLENGE_SEAL_FAILED' };
+      }
       renderMain();
     };
     $('#btn-arena-inspect', subStage).onclick = async () => {
@@ -730,25 +737,39 @@ function renderPlayRoom(container) {
     $('#btn-arena-ai-prompt', subStage).onclick = async () => {
       const gen = custodyLifecycle.getGeneration();
       const code = $('#arena-challenge-input', subStage).value.trim();
-      const inspected = await inspectChallengeCode(code);
-      if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
-      const promptText = buildChallengerPrompt({ challengeCard: inspected.challengeBundle, challengerPlatform: 'External Blind Peer' });
-      state.arenaChallengeInspect = { ...inspected, challengerPrompt: promptText };
+      try {
+        const inspected = await inspectChallengeCode(code);
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        if (!inspected?.valid || !inspected?.challengeBundle) {
+          state.arenaChallengeInspect = { valid: false, error: inspected?.error || 'CHALLENGE_CODE_INVALID' };
+        } else {
+          const promptText = buildChallengerPrompt({ challengeCard: inspected.challengeBundle, challengerPlatform: 'External Blind Peer' });
+          state.arenaChallengeInspect = { ...inspected, challengerPrompt: promptText };
+        }
+      } catch (err) {
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        state.arenaChallengeInspect = { valid: false, error: err?.message || 'CHALLENGE_PROMPT_BUILD_FAILED' };
+      }
       renderMain();
     };
     $('#btn-arena-lock-guess', subStage).onclick = async () => {
       const gen = custodyLifecycle.getGeneration();
       const code = $('#arena-challenge-input', subStage).value.trim();
-      const res = await lockChallengerGuess({
-        challengeInput: code,
-        challengerAlias: 'Challenger_Operator',
-        challengerPlatform: 'Human / Local',
-        guessText: $('#arena-guess-text', subStage).value,
-        abstentions: $('#arena-abstentions', subStage).value,
-        reasoning: 'Blind clue inference without guessing unbacked literals.',
-      });
-      if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
-      state.arenaGuessResult = res;
+      try {
+        const res = await lockChallengerGuess({
+          challengeInput: code,
+          challengerAlias: 'Challenger_Operator',
+          challengerPlatform: 'Human / Local',
+          guessText: $('#arena-guess-text', subStage).value,
+          abstentions: $('#arena-abstentions', subStage).value,
+          reasoning: 'Blind clue inference without guessing unbacked literals.',
+        });
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        state.arenaGuessResult = res;
+      } catch (err) {
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        state.arenaGuessResult = { valid: false, error: err?.message || 'CHALLENGE_GUESS_LOCK_FAILED' };
+      }
       renderMain();
     };
     $('#btn-arena-reveal', subStage).onclick = async () => {
@@ -771,7 +792,7 @@ function renderPlayRoom(container) {
         state.counterpartyResult = auditCounterpartyAperture({
           queryRows: mat,
           uncertaintyStatus: unc,
-          covarianceSpace: unc === 'VALID_DECLARED' ? 'UNIT_ISOTROPIC_DECLARED' : 'NONE',
+          covarianceSpace: unc === 'VALID_DECLARED' ? 'OBSERVATION_NOISE' : 'NONE',
           priorHypothesisB: priorB,
         });
       } catch (err) {
@@ -1220,7 +1241,7 @@ function renderSpyglassRoom(container) {
           currentOperator: [[1, 0, 0], [0, 1e-6, 0]],
           candidateProbes: [[0, 0, 1]],
           uncertaintyStatus: 'VALID_DECLARED',
-          covarianceSpace: 'UNIT_ISOTROPIC_DECLARED',
+          covarianceSpace: 'OBSERVATION_NOISE',
         });
       } else if (p === 'INVALID_COV') {
         state.apertureResult = calibrateSpyglassAperture({
@@ -2362,6 +2383,11 @@ function renderBridgeRoom(container) {
         onPipeClueToRoom4: (hints) => {
           if (!state.hma) state.hma = createHmaRoomState();
           const featureLineRe = /^(record|hint):\s*(transaction_relation|explicit_time_condition|linkage_evidence)\s*=\s*(same|separate|present|absent)$/i;
+          const validValuesByKey = {
+            transaction_relation: new Set(['same', 'separate']),
+            explicit_time_condition: new Set(['present', 'absent']),
+            linkage_evidence: new Set(['present', 'absent']),
+          };
           const incomingByKey = new Map();
           const validLines = [];
           const contextNotes = [];
@@ -2369,7 +2395,7 @@ function renderBridgeRoom(container) {
             const rawNote = String(h?.note || '').trim();
             if (!rawNote) continue;
             const m = rawNote.match(featureLineRe);
-            if (m) {
+            if (m && validValuesByKey[m[2].toLowerCase()]?.has(m[3].toLowerCase())) {
               const kind = m[1].toLowerCase();
               const k = m[2].toLowerCase();
               const v = m[3].toLowerCase();
@@ -2405,16 +2431,16 @@ function renderBridgeRoom(container) {
         },
         onRehearseApprovalInRoom4: ({ amount, spender, token }) => {
           if (!state.hma) state.hma = createHmaRoomState();
-          let numericVal = 100;
+          let numericVal = 0;
           try {
-            const rawStr = String(amount ?? '100').replace(/\D/g, '') || '100';
+            const rawStr = String(amount ?? '0').replace(/\D/g, '') || '0';
             let big = BigInt(rawStr);
             let scalePow = 0;
             while (big > 1_000_000n) {
               big /= 1000n;
               scalePow += 3;
             }
-            numericVal = Math.max(1, Math.min(1_000_000, Number(big)));
+            numericVal = Math.max(0, Math.min(1_000_000, Number(big)));
             if (spender || token || scalePow > 0) {
               const ctx = `Rehearsal from Workbench: token=${token || 'ERC20'} spender=${spender || 'unknown'} amount=${amount}${scalePow > 0 ? ` (scaled 10^-${scalePow} to ${numericVal} local units)` : ''}`;
               state.hma.pipedContextNotes = [ctx, ...(state.hma.pipedContextNotes || []).filter((x) => !x.startsWith('Rehearsal from Workbench:'))].slice(0, 8);
@@ -2727,9 +2753,9 @@ function renderOpsecModal() {
       <label class="field-label" for="opsec-url">Endpoint URL</label>
       <input type="url" id="opsec-url" value="${esc(state.opsecEndpoint)}">
       <label class="field-label" for="opsec-payload">Proposed Outbound Payload</label>
-      <textarea id="opsec-payload" class="mono" rows="4">{"task":"Compare structural invariants without exporting private text"}</textarea>
+      <textarea id="opsec-payload" class="mono" rows="4">${esc(state.opsecPayload || '')}</textarea>
       <div class="btn-row" style="flex-direction:column;align-items:flex-start;gap:4px;">
-        <label class="field-label"><input type="checkbox" id="opsec-has-key"> RAM-only API Key supplied (never persisted to disk/storage)</label>
+        <label class="field-label"><input type="checkbox" id="opsec-has-key" ${state.opsecHasKey ? 'checked' : ''}> RAM-only API Key supplied (never persisted to disk/storage)</label>
         <label class="field-label"><input type="checkbox" id="opsec-confirmed" ${state.opsecConfirmed ? 'checked' : ''}> Explicit contemporaneous operator authorization for single inspection</label>
       </div>
       <div class="btn-row">
@@ -2739,23 +2765,32 @@ function renderOpsecModal() {
     </div>
   `;
 
-  $('#btn-close-opsec', modal).onclick = () => { state.opsecModalOpen = false; renderOpsecModal(); };
+  $('#btn-close-opsec', modal).onclick = () => {
+    state.opsecPayload = $('#opsec-payload', modal)?.value ?? state.opsecPayload;
+    state.opsecHasKey = Boolean($('#opsec-has-key', modal)?.checked);
+    state.opsecModalOpen = false;
+    renderOpsecModal();
+  };
   $('#btn-run-opsec-check', modal).onclick = async () => {
     const gen = custodyLifecycle.getGeneration();
     const mode = $('#opsec-mode-sel', modal).value;
     const endpoint = $('#opsec-url', modal).value;
+    const payloadText = $('#opsec-payload', modal).value;
+    const hasKey = Boolean($('#opsec-has-key', modal).checked);
     const confirmed = $('#opsec-confirmed', modal).checked;
     const res = await inspectPreEgressFirewall({
       mode,
       endpointUrl: endpoint,
-      payloadText: $('#opsec-payload', modal).value,
-      apiKeyPresent: $('#opsec-has-key', modal).checked,
+      payloadText,
+      apiKeyPresent: hasKey,
       operatorConfirmed: confirmed,
       privateDocs: state.docs,
     });
     if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
     state.opsecMode = mode;
     state.opsecEndpoint = endpoint;
+    state.opsecPayload = payloadText;
+    state.opsecHasKey = hasKey;
     state.opsecConfirmed = confirmed;
     state.opsecResult = res;
     renderOpsecModal();
@@ -2822,14 +2857,23 @@ function renderOperatorIngressModal() {
     if (inp) inp.value = '';
     state.operatorIngressError = null;
     if (isLocalDaemon) {
-      const resp = await fetch('/local-api/auth/login', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ operator_secret: secret }),
-      });
+      let resp = null;
+      let json = null;
+      try {
+        resp = await fetch('/local-api/auth/login', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ operator_secret: secret }),
+        });
+        json = await resp.json().catch(() => null);
+      } catch (err) {
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        state.operatorIngressError = err?.message || 'LOCAL_AUTH_FETCH_FAILED';
+        renderOperatorIngressModal();
+        return;
+      }
       if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
-      const json = await resp.json().catch(() => null);
       if (!resp.ok || !json?.ok) {
         state.operatorIngressError = json?.error_code || 'INVALID_OPERATOR_SECRET';
         renderOperatorIngressModal();
@@ -2924,7 +2968,18 @@ function renderExitModal() {
   $('#btn-exit-verified', modal).onclick = () => runHostedExitOrResetReconciliation({ mode: 'VERIFIED_EXIT' });
 }
 
-async function runHostedExitOrResetReconciliation({ mode = 'VERIFIED_EXIT' } = {}) {
+let exitReconciliationInFlight = null;
+
+function runHostedExitOrResetReconciliation({ mode = 'VERIFIED_EXIT' } = {}) {
+  if (exitReconciliationInFlight) return exitReconciliationInFlight;
+  const p = runHostedExitOrResetReconciliationImpl({ mode }).finally(() => {
+    if (exitReconciliationInFlight === p) exitReconciliationInFlight = null;
+  });
+  exitReconciliationInFlight = p;
+  return p;
+}
+
+async function runHostedExitOrResetReconciliationImpl({ mode = 'VERIFIED_EXIT' } = {}) {
   const isVerifiedExit = mode === 'VERIFIED_EXIT';
   const prevSession = state.operatorSession;
   const prevLifecycleState = state.sessionLifecycleState;
@@ -2980,7 +3035,6 @@ async function runHostedExitOrResetReconciliation({ mode = 'VERIFIED_EXIT' } = {
   };
 
   if (isVerifiedExit) {
-    const residualAudit = auditResidualCustody({ observatoryState: next, lifecycle: custodyLifecycle });
     state = {
       ...next,
       visualRestOnly: true,
@@ -2996,7 +3050,7 @@ async function runHostedExitOrResetReconciliation({ mode = 'VERIFIED_EXIT' } = {
         storageReport,
         v21Scrub,
         transientScrub,
-        residualAudit,
+        residualAudit: { status: 'AUDIT_PENDING_LOCAL_TERMINATION', passed: false },
       },
     };
   } else {
@@ -3020,9 +3074,14 @@ async function runHostedExitOrResetReconciliation({ mode = 'VERIFIED_EXIT' } = {
   const privateProcessTermination = await localTermination;
   // R05: Re-arm live boundary hook and local runtime availability so second-cycle logins & exits remain protected
   registerLiveBoundary();
-  await probeLocalOperatorBridge(state.liveOp).catch(() => false);
+  if (custodyLifecycle.isCurrent(exitGen)) {
+    await probeLocalOperatorBridge(state.liveOp).catch(() => false);
+  }
   if (custodyLifecycle.isCurrent(exitGen) && state.exitReceipt) {
     state.exitReceipt.privateProcessTermination = privateProcessTermination;
+    if (isVerifiedExit) {
+      state.exitReceipt.residualAudit = auditResidualCustody({ observatoryState: state, lifecycle: custodyLifecycle });
+    }
     renderMain();
   }
 

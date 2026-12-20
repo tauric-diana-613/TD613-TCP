@@ -106,8 +106,8 @@ export function executeSyntheticContractCall(state, call) {
     const amount = Number(args.amount ?? 0);
     const from = args.from || next.owner;
     const to = args.to || next.spender;
-    const curAllow = next.allowances[`${from}:${caller}`] || 0;
-    const curBal = next.balances[from] || 0;
+    const curAllow = Object.hasOwn(next.allowances, `${from}:${caller}`) ? next.allowances[`${from}:${caller}`] : 0;
+    const curBal = Object.hasOwn(next.balances, from) ? next.balances[from] : 0;
     if (!Number.isFinite(amount) || amount <= 0) {
       return Object.freeze({ reverted: true, revert_reason: Number.isFinite(amount) ? 'ZERO_AMOUNT' : 'INVALID_AMOUNT', state: Object.freeze(next), emitted_logs: Object.freeze([]), simulation_only: true });
     }
@@ -120,7 +120,7 @@ export function executeSyntheticContractCall(state, call) {
 
     next.allowances[`${from}:${caller}`] = curAllow - amount;
     next.balances[from] = curBal - amount;
-    next.balances[to] = (next.balances[to] || 0) + amount;
+    next.balances[to] = (Object.hasOwn(next.balances, to) ? next.balances[to] : 0) + amount;
     const emitted = [Object.freeze({ event: 'Transfer', from, to, value: amount, timestamp: atTimestamp })];
 
     // Amount-dependent + time-gated cascade in BLINDED_CASCADE_V1
@@ -365,14 +365,16 @@ export function buildInspectableApprovalExplanation({
   });
 
   const twoStepNeeded = directAttempt.reverted && directAttempt.revert_reason === 'NONZERO_ALLOWANCE_REQUIRES_RESET_TO_ZERO_FIRST';
-  const unsignedSteps = twoStepNeeded
-    ? [
-        { step: 1, function: 'approve(address,uint256)', spender, amount: '0', note: 'Required zero-reset before updating non-zero allowance under BLINDED_CASCADE_V1.' },
-        { step: 2, function: 'approve(address,uint256)', spender, amount: String(intendedAllowance), note: 'Set bounded target allowance.' },
-      ]
-    : [
-        { step: 1, function: 'approve(address,uint256)', spender, amount: String(intendedAllowance), note: 'Single-step bounded allowance update.' },
-      ];
+  const unsignedSteps = directAttempt.reverted && !twoStepNeeded
+    ? []
+    : twoStepNeeded
+      ? [
+          { step: 1, function: 'approve(address,uint256)', spender, amount: '0', note: 'Required zero-reset before updating non-zero allowance under BLINDED_CASCADE_V1.' },
+          { step: 2, function: 'approve(address,uint256)', spender, amount: String(intendedAllowance), note: 'Set bounded target allowance.' },
+        ]
+      : [
+          { step: 1, function: 'approve(address,uint256)', spender, amount: String(intendedAllowance), note: 'Single-step bounded allowance update.' },
+        ];
 
   return Object.freeze({
     schema: CONTRACT_LAB_SCHEMA,

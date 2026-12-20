@@ -63,11 +63,38 @@ export function calibrateSpyglassAperture({
   conditionNumberCeiling = 1e3,
   normalizeProbes = false,
 } = {}) {
-  const hasMatrix = Array.isArray(currentOperator) && currentOperator.length > 0 && Array.isArray(currentOperator[0]);
+  const isRectFiniteMatrix = (mat) => Array.isArray(mat)
+    && mat.length > 0
+    && Array.isArray(mat[0])
+    && mat[0].length > 0
+    && mat.every((r) => Array.isArray(r) && r.length === mat[0].length && r.every((v) => typeof v === 'number' && Number.isFinite(v)));
+
+  const hasShape = Array.isArray(currentOperator) && currentOperator.length > 0;
+  if (hasShape && !isRectFiniteMatrix(currentOperator)) {
+    return Object.freeze({
+      schema: 'td613.recon-salon.spyglass-aperture-audit/v1',
+      apertureVersion: APERTURE_V33_CANDIDATE_VERSION,
+      classification_replay_stability: APERTURE_V32_REPLAY_STABILITY,
+      empirical_replication_count: 0,
+      release_authority: false,
+      hasDeclaredOperator: false,
+      svd: null,
+      covarianceValidation: null,
+      deficitAudit: {
+        schema: 'td613.aperture.typed-epistemic-deficit/v1',
+        disposition: 'ABSTAIN',
+        deficit_class: 'INVALID_OPERATOR_MATRIX',
+        reason: 'Declared operator matrix must be rectangular with finite numerical entries.',
+      },
+      statusBadge: 'INVALID_OPERATOR_MATRIX',
+    });
+  }
+  const hasMatrix = isRectFiniteMatrix(currentOperator);
+  const candidateCount = Array.isArray(candidateProbes) ? candidateProbes.length : 0;
   const payload = hasMatrix
     ? {
         current_operator: currentOperator,
-        candidate_probes: Array.isArray(candidateProbes) && candidateProbes.length ? candidateProbes : undefined,
+        candidate_probes: candidateCount > 0 ? candidateProbes : undefined,
         uncertainty_status: uncertaintyStatus,
         covariance_space: covarianceSpace,
         observation_noise_covariance: observationNoiseCovariance || undefined,
@@ -85,7 +112,8 @@ export function calibrateSpyglassAperture({
   const svd = hasMatrix ? computeMatrixSvd(currentOperator) : null;
   let covCheck = null;
   if (covarianceSpace === 'OBSERVATION_NOISE' && observationNoiseCovariance) {
-    covCheck = validateCovarianceMatrix(observationNoiseCovariance, hasMatrix ? currentOperator.length : observationNoiseCovariance.length);
+    const expectedObsDim = hasMatrix ? (currentOperator.length + (candidateCount > 0 ? 1 : 0)) : observationNoiseCovariance.length;
+    covCheck = validateCovarianceMatrix(observationNoiseCovariance, expectedObsDim);
   } else if (covarianceSpace === 'LATENT_METRIC' && noiseCovariance) {
     covCheck = validateCovarianceMatrix(noiseCovariance, (hasMatrix && currentOperator[0]) ? currentOperator[0].length : noiseCovariance.length);
   }
@@ -291,23 +319,30 @@ export async function runLane2OutputReconstruction({
   let rows = null;
   let probes = null;
 
+  const isFiniteNumericValue = (v) => (
+    (typeof v === 'number' && Number.isFinite(v))
+    || (typeof v === 'string' && v.trim().length > 0 && Number.isFinite(Number(v)))
+  );
+
   if (isImportedMode) {
     const supplied = Array.isArray(observationRows) ? observationRows : [];
-    if (supplied.length < 3) {
+    if (supplied.length < 3 || supplied.length > 128) {
+      const tooMany = supplied.length > 128;
       return {
         schema: 'td613.recon-salon.lane2-output-reconstruction/v1',
         lane: 'LANE_2_WITHHELD_OUTPUT_Z',
-        status: 'INSUFFICIENT_IMPORTED_OBSERVATIONS',
+        status: tooMany ? 'EXCEEDS_OBSERVER_ROW_LIMIT_HOLD' : 'INSUFFICIENT_IMPORTED_OBSERVATIONS',
         abstained: true,
         dataOrigin,
         usingSyntheticDemoRows: false,
         epistemicStanding: 'IMPORTED_OBSERVATION_HOLD_NO_SYNTHETIC_FALLBACK',
         suppliedRowCount: supplied.length,
         requiredRowCount: 3,
+        maxRowCount: 128,
         chronologyValid: null,
-        missingness: [{ field: 'observationRows', missingnessType: 'INSUFFICIENT_COUNT', required: 3, supplied: supplied.length }],
+        missingness: [{ field: 'observationRows', missingnessType: tooMany ? 'ROW_COUNT_EXCEEDS_128_LIMIT' : 'INSUFFICIENT_COUNT', required: 3, max: 128, supplied: supplied.length }],
         survivingClassCount: null,
-        observerStatus: 'HELD_INSUFFICIENT_OBSERVATIONS',
+        observerStatus: tooMany ? 'HELD_EXCEEDS_MAX_ROWS' : 'HELD_INSUFFICIENT_OBSERVATIONS',
         survivingClasses: [],
         bestModelFormula: null,
         bestModelError: null,
@@ -324,9 +359,7 @@ export async function runLane2OutputReconstruction({
       const r = supplied[i] || {};
       const missingFields = [];
       for (const k of ['x', 'prev', 'clock', 'sensor', 'y']) {
-        const v = r[k];
-        const isNum = (typeof v === 'number' && Number.isFinite(v)) || (typeof v === 'string' && v.trim().length > 0 && Number.isFinite(Number(v)));
-        if (!isNum) {
+        if (!isFiniteNumericValue(r[k])) {
           missingFields.push(k);
         }
       }
@@ -405,9 +438,7 @@ export async function runLane2OutputReconstruction({
       const probeMissing = [];
       for (let i = 0; i < probeQueries.length; i += 1) {
         const p = probeQueries[i] || {};
-        const mf = ['x', 'prev', 'clock', 'sensor'].filter(
-          (k) => p[k] === null || p[k] === undefined || p[k] === '' || !Number.isFinite(Number(p[k])),
-        );
+        const mf = ['x', 'prev', 'clock', 'sensor'].filter((k) => !isFiniteNumericValue(p[k]));
         if (mf.length > 0) probeMissing.push({ probeIndex: i, missingFields: mf, missingnessType: 'UNDECLARED_PROBE_COORDINATE' });
       }
       if (probeMissing.length > 0) {
@@ -445,10 +476,50 @@ export async function runLane2OutputReconstruction({
     }
   } else {
     rows = defaultRows;
-    probes = Array.isArray(probeQueries) && probeQueries.length >= 1 ? probeQueries : defaultProbes;
+    if (Array.isArray(probeQueries) && probeQueries.length >= 1) {
+      const probeMissing = [];
+      for (let i = 0; i < probeQueries.length; i += 1) {
+        const p = probeQueries[i] || {};
+        const mf = ['x', 'prev', 'clock', 'sensor'].filter((k) => !isFiniteNumericValue(p[k]));
+        if (mf.length > 0) probeMissing.push({ probeIndex: i, missingFields: mf, missingnessType: 'UNDECLARED_PROBE_COORDINATE' });
+      }
+      if (probeMissing.length > 0) {
+        return {
+          schema: 'td613.recon-salon.lane2-output-reconstruction/v1',
+          lane: 'LANE_2_WITHHELD_OUTPUT_Z',
+          status: 'SYNTHETIC_PROBE_MISSINGNESS_HOLD',
+          abstained: true,
+          dataOrigin,
+          usingSyntheticDemoRows: true,
+          epistemicStanding: 'DECLARED_PROBE_COORDINATE_MISSING_HOLD',
+          suppliedRowCount: rows.length,
+          chronologyValid: true,
+          missingness: probeMissing,
+          survivingClassCount: null,
+          observerStatus: 'HELD_TYPED_MISSINGNESS',
+          survivingClasses: [],
+          bestModelFormula: null,
+          bestModelError: null,
+          nextSeparatingProbe: null,
+          openInterpolationFamily: null,
+          memoryFit: null,
+          blindTomography: null,
+          tideCalibration: null,
+        };
+      }
+      probes = probeQueries.map((p) => ({
+        x: Number(p.x),
+        prev: Number(p.prev),
+        clock: Number(p.clock),
+        sensor: Number(p.sensor),
+      }));
+    } else {
+      probes = defaultProbes;
+    }
   }
 
   const observerReport = observer(rows, probes, tolerance, resolution);
+  const noSurvivingClass = observerReport.classes.length === 0;
 
   const COUNTERWORLD_PRESETS = {
     QUIET_CONTROL: { regimeId: 'QUIET_CONTROL', shamQuietWorld: true },
@@ -475,8 +546,8 @@ export async function runLane2OutputReconstruction({
   return {
     schema: 'td613.recon-salon.lane2-output-reconstruction/v1',
     lane: 'LANE_2_WITHHELD_OUTPUT_Z',
-    status: 'RECONSTRUCTED',
-    abstained: false,
+    status: noSurvivingClass ? 'MODEL_MISSPECIFIED_HOLD' : 'RECONSTRUCTED',
+    abstained: noSurvivingClass,
     dataOrigin,
     usingSyntheticDemoRows: !isImportedMode,
     chronologyValid: true,
@@ -534,7 +605,7 @@ export function runPostSelectionEraserLens({
   const dim = PHILOLOGICAL_COORDINATES.length;
   const vecs = active.map((d) => ({
     doc: d,
-    key: String(d[partitionField] ?? '').trim() || 'UNDECLARED',
+    key: (Object.hasOwn(d, partitionField) ? String(d[partitionField] ?? '').trim() : '') || 'UNDECLARED',
     vec: extractPhilologicalFeatureVector(d.text).vector,
   }));
 
@@ -631,7 +702,18 @@ export function auditCounterpartyAperture({
   priorHypothesisB = '',
 } = {}) {
   check(Array.isArray(queryRows), 'queryRows must be an array');
-  const validRows = queryRows.filter((r) => Array.isArray(r) && r.length > 0 && r.every(Number.isFinite));
+  if (queryRows.some((r) => !Array.isArray(r) || r.length === 0 || !r.every((v) => typeof v === 'number' && Number.isFinite(v)))) {
+    return {
+      schema: 'td613.recon-salon.counterparty-aperture/v1',
+      status: 'INVALID_QUERY_OPERATOR_COORDINATES',
+      disposition: 'ABSTAIN',
+      priorHypothesisB: String(priorHypothesisB || '').trim() || null,
+      aperture: calibrateSpyglassAperture({ uncertaintyStatus: 'UNDECLARED' }),
+      resolvedFraction: 0,
+      nullityFraction: 1,
+    };
+  }
+  const validRows = queryRows;
   if (!validRows.length) {
     return {
       schema: 'td613.recon-salon.counterparty-aperture/v1',
@@ -656,9 +738,11 @@ export function auditCounterpartyAperture({
   const nullity = aperture.svd?.remaining_nullity ?? nCols;
   const activeAxisIndices = [];
   const blindAxisIndices = [];
+  const colEnergies = Array.from({ length: nCols }, (_, c) => validRows.reduce((acc, r) => acc + Math.abs(r[c]), 0));
+  const maxColEnergy = Math.max(0, ...colEnergies);
+  const relThreshold = maxColEnergy > 0 ? maxColEnergy * 1e-12 : 0;
   for (let c = 0; c < nCols; c += 1) {
-    const colEnergy = validRows.reduce((acc, r) => acc + Math.abs(r[c]), 0);
-    if (colEnergy > 1e-9) activeAxisIndices.push(c);
+    if (colEnergies[c] > relThreshold) activeAxisIndices.push(c);
     else blindAxisIndices.push(c);
   }
 

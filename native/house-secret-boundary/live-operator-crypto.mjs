@@ -670,11 +670,11 @@ export function deriveFullPuzzleMatrix({
           }
         }
 
-        // Custom operator-specified derivation paths (e.g. m/44'/60'/0'/0/613)
+        // Custom operator-specified derivation paths (e.g. m or m/44'/60'/0'/0/613)
         for (const cp of (customPaths || [])) {
-          if (!cp || typeof cp !== 'string' || !cp.trim().startsWith('m/')) continue;
+          const cleanPath = typeof cp === 'string' ? cp.trim() : '';
+          if (!cleanPath || (cleanPath !== 'm' && !cleanPath.startsWith('m/'))) continue;
           if (totalDerivations >= maxTotalDerivations) break;
-          const cleanPath = cp.trim();
           totalDerivations += 1;
           const isSol = /^m\/(?:44'\/)?501'(?:\/|$)/.test(cleanPath);
           if (isSol) {
@@ -1053,22 +1053,32 @@ export function encodeErc20Calldata(fnName, args = {}) {
 export function decodeEvmRevertData(hexStr) {
   const clean = String(hexStr || '').replace(/^0x/i, '').toLowerCase();
   if (!clean) return { kind: 'EMPTY_REVERT', message: 'Reverted with empty data' };
+  if (!/^[0-9a-f]+$/.test(clean)) {
+    return { kind: 'CUSTOM_ERROR', selector: `0x${clean.slice(0, 8)}`, rawHex: `0x${clean}`, malformedHex: true };
+  }
   if (clean.startsWith('08c379a0') && clean.length >= 136) {
     // Error(string)
     const lenHex = clean.slice(72, 136);
-    const byteLen = Number(BigInt(`0x${lenHex}`));
+    const byteLenBig = BigInt(`0x${lenHex}`);
+    const maxLen = BigInt(Math.floor(Math.max(0, clean.length - 136) / 2));
+    const byteLen = Number(byteLenBig > maxLen ? maxLen : byteLenBig);
     const strHex = clean.slice(136, 136 + byteLen * 2);
     return { kind: 'ERROR_STRING', message: Buffer.from(strHex, 'hex').toString('utf8') };
   }
   if (clean.startsWith('4e487b71') && clean.length >= 72) {
-    const code = Number(BigInt(`0x${clean.slice(8, 72)}`));
+    const codeBig = BigInt(`0x${clean.slice(8, 72)}`);
+    const code = codeBig <= 0xffffffffn ? Number(codeBig) : null;
     const panicMap = {
       0x01: 'ASSERTION_FAILED',
       0x11: 'ARITHMETIC_OVERFLOW_OR_UNDERFLOW',
       0x12: 'DIVISION_BY_ZERO',
       0x32: 'ARRAY_OUT_OF_BOUNDS',
     };
-    return { kind: 'PANIC_UINT256', code, message: panicMap[code] || `PANIC_0x${code.toString(16)}` };
+    return {
+      kind: 'PANIC_UINT256',
+      code: code !== null ? code : codeBig.toString(),
+      message: code !== null ? (panicMap[code] || `PANIC_0x${code.toString(16)}`) : `PANIC_0x${codeBig.toString(16)}`,
+    };
   }
   return { kind: 'CUSTOM_ERROR', selector: `0x${clean.slice(0, 8)}`, rawHex: `0x${clean}` };
 }
@@ -1130,14 +1140,16 @@ export function decryptLocalVaultDocument(vaultEnvelope, password) {
     throw new Error('VAULT_INVALID_CIPHER_PARAMETERS');
   }
   const ct = Buffer.from(vaultEnvelope.ciphertext_b64 || '', 'base64');
-  const key = crypto.scryptSync(
-    String(password ?? ''),
-    salt,
-    32,
-    { N: kdfN, r: kdfR, p: kdfP, maxmem: 64 * 1024 * 1024 },
-  );
+  let key;
   let pt;
   try {
+    const reqMaxmem = Math.max(64 * 1024 * 1024, 128 * kdfR * (kdfN + kdfP + 4) + 1024 * 1024);
+    key = crypto.scryptSync(
+      String(password ?? ''),
+      salt,
+      32,
+      { N: kdfN, r: kdfR, p: kdfP, maxmem: reqMaxmem },
+    );
     const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
     decipher.setAAD(Buffer.from(VAULT_SCHEMA, 'utf8'));
     decipher.setAuthTag(tag);

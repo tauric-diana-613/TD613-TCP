@@ -40,10 +40,15 @@ function entropyBits(counts) {
 }
 
 function weightedEntropyBits(weights) {
-  const total = weights.reduce((a, b) => a + b, 0);
-  if (total <= 0) return 0;
+  const finiteWeights = weights.filter((w) => Number.isFinite(w) && w > 0);
+  if (finiteWeights.length === 0) return 0;
+  const maxW = Math.max(...finiteWeights);
+  if (!Number.isFinite(maxW) || maxW <= 0) return 0;
+  const scaled = finiteWeights.map((w) => w / maxW);
+  const total = scaled.reduce((a, b) => a + b, 0);
+  if (!Number.isFinite(total) || total <= 0) return 0;
   let h = 0;
-  for (const w of weights) {
+  for (const w of scaled) {
     if (w > 0) {
       const p = w / total;
       h -= p * Math.log2(p);
@@ -64,7 +69,7 @@ export function evaluateFiniteDescent({
   const obsList = Array.isArray(admittedObservations) ? admittedObservations : [];
   let enumerationSteps = 0;
 
-  const targetToken = (val) => (val !== null && typeof val === 'object' ? stable(val) : String(val));
+  const targetToken = (val) => (typeof val === 'string' ? `Str:${val}` : stable(val));
   const surviving = [];
   for (const h of hypotheses) {
     let ok = true;
@@ -86,6 +91,7 @@ export function evaluateFiniteDescent({
       schema: FINITE_DESCENT_SCHEMA,
       status: 'MODEL_CONFLICT_UNSAT',
       exact_identified: false,
+      identified_target: null,
       surviving_count: 0,
       surviving_ids: Object.freeze([]),
       surviving_targets: Object.freeze([]),
@@ -99,27 +105,36 @@ export function evaluateFiniteDescent({
     });
   }
 
-  // Couple directly to TD613 FADT occupied-fiber bounds
+  // Couple directly to TD613 FADT occupied-fiber bounds (serialize typed values so bigint/NaN/-0/object targets remain distinct & crash-safe)
   const fadtRows = surviving.map((h) => ({
     id: h.id,
     support: [targetToken(h[targetKey])],
-    coordinates: h.features || {},
+    coordinates: Object.fromEntries(
+      Object.entries(h.features || {}).map(([k, v]) => [k, stable(v)]),
+    ),
   }));
   const fadtFiber = computeFadtFiberBounds(fadtRows);
-  const survivingTargets = [...new Set(surviving.map((h) => targetToken(h[targetKey])))].sort();
-  const exactIdentified = fadtFiber.exact_descent_exists && survivingTargets.length === 1;
+  const uniqueTargetMap = new Map();
+  for (const h of surviving) {
+    const tok = targetToken(h[targetKey]);
+    if (!uniqueTargetMap.has(tok)) uniqueTargetMap.set(tok, h[targetKey]);
+  }
+  const survivingTargets = [...uniqueTargetMap.entries()]
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([, raw]) => (typeof raw === 'string' ? raw : stable(raw)));
+  const exactIdentified = fadtFiber.exact_descent_exists && uniqueTargetMap.size === 1;
 
   // Case 2: Underdetermined -> extract explicit counterworld pair + smallest separating observation set
   let counterworldPair = null;
   let smallestSeparating = null;
 
-  if (!exactIdentified && survivingTargets.length >= 2) {
+  if (!exactIdentified && uniqueTargetMap.size >= 2) {
     const first = surviving[0];
     const rival = surviving.find((h) => targetToken(h[targetKey]) !== targetToken(first[targetKey]));
     if (rival) {
       const differingFeatures = [...new Set([...Object.keys(first.features || {}), ...Object.keys(rival.features || {})])].filter(
         (k) => Object.hasOwn(first.features || {}, k) !== Object.hasOwn(rival.features || {}, k)
-          || first.features?.[k] !== rival.features?.[k],
+          || !Object.is(first.features?.[k], rival.features?.[k]),
       );
       counterworldPair = Object.freeze({
         world_a: Object.freeze({ id: first.id, target: first[targetKey], features: first.features }),
@@ -131,10 +146,12 @@ export function evaluateFiniteDescent({
     }
 
     const obsFeatures = new Set(obsList.map((o) => o.feature));
-    const availableFeatures = (candidateFeatures.length > 0
-      ? candidateFeatures
-      : [...new Set(surviving.flatMap(h => Object.keys(h.features || {})))]
-    ).filter((f) => !obsFeatures.has(f));
+    const availableFeatures = [...new Set(
+      (candidateFeatures.length > 0
+        ? candidateFeatures
+        : surviving.flatMap((h) => Object.keys(h.features || {}))
+      ).filter((f) => typeof f === 'string' && f.length > 0 && !obsFeatures.has(f)),
+    )];
 
     if (availableFeatures.length > 0 && availableFeatures.length <= 13) {
       const recovery = evaluateFadtCoordinateRecovery(fadtRows, availableFeatures);
@@ -198,15 +215,16 @@ export function computeMinimalContradictorySubset(hypotheses, observations) {
  */
 export function createIncrementalConstraintSolver(hypotheses, targetKey = 'target') {
   const n = hypotheses.length;
-  // Build inverted index: feature -> value -> Set of hypothesis indices
+  // Build inverted index keyed by type-tagged stable(v) so -0 vs +0, NaN, and 1 vs '1' match Object.is semantics
   const invertedIndex = new Map();
   for (let i = 0; i < n; i += 1) {
     const feats = hypotheses[i].features || {};
     for (const [k, v] of Object.entries(feats)) {
       if (!invertedIndex.has(k)) invertedIndex.set(k, new Map());
       const vMap = invertedIndex.get(k);
-      if (!vMap.has(v)) vMap.set(v, []);
-      vMap.get(v).push(i);
+      const vk = stable(v);
+      if (!vMap.has(vk)) vMap.set(vk, []);
+      vMap.get(vk).push(i);
     }
   }
 
@@ -216,7 +234,7 @@ export function createIncrementalConstraintSolver(hypotheses, targetKey = 'targe
 
   function addConstraint(feature, value) {
     applied.push({ feature, value });
-    const matching = invertedIndex.get(feature)?.get(value);
+    const matching = invertedIndex.get(feature)?.get(stable(value));
     if (!matching || matching.length === 0) {
       activeIndices = [];
       propagationOps += 1;
@@ -243,12 +261,20 @@ export function createIncrementalConstraintSolver(hypotheses, targetKey = 'targe
 
   function status() {
     const surviving = activeIndices.map((i) => hypotheses[i]);
-    const targets = [...new Set(surviving.map((h) => String(h[targetKey])))].sort();
+    const targetToken = (val) => (typeof val === 'string' ? `Str:${val}` : stable(val));
+    const tMap = new Map();
+    for (const h of surviving) {
+      const tok = targetToken(h[targetKey]);
+      if (!tMap.has(tok)) tMap.set(tok, h[targetKey]);
+    }
+    const targets = [...tMap.entries()]
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([, raw]) => (typeof raw === 'string' ? raw : stable(raw)));
     return Object.freeze({
       surviving_count: surviving.length,
       surviving_ids: Object.freeze(surviving.map((h) => h.id)),
       surviving_targets: Object.freeze(targets),
-      exact_identified: surviving.length > 0 && targets.length === 1,
+      exact_identified: surviving.length > 0 && tMap.size === 1,
       unsat: surviving.length === 0,
       propagation_ops: propagationOps,
       constraints_applied: applied.length,
@@ -317,13 +343,19 @@ export function evaluateParetoAdaptiveAcquisition({
     });
   }
 
-  // Construct explicit declared prior over surviving hypotheses
+  // Construct explicit declared prior over surviving hypotheses (max-weight rescaling prevents sum overflow)
+  const targetClusters = new Map();
+  if (priorMode === 'ADVERSARIAL') {
+    for (const h of survivingHypotheses) {
+      const tok = typeof h[targetKey] === 'string' ? `Str:${h[targetKey]}` : stable(h[targetKey]);
+      targetClusters.set(tok, (targetClusters.get(tok) || 0) + 1);
+    }
+  }
   const weights = survivingHypotheses.map((h, idx) => {
     if (customPriorWeights) return customPriorWeights[h.id];
     if (priorMode === 'ADVERSARIAL') {
-      // Concentrate prior mass on hardest-to-separate majority target cluster
-      const targetCount = survivingHypotheses.filter((x) => x[targetKey] === h[targetKey]).length;
-      return targetCount;
+      const tok = typeof h[targetKey] === 'string' ? `Str:${h[targetKey]}` : stable(h[targetKey]);
+      return targetClusters.get(tok) || 1;
     }
     if (priorMode === 'MISSPECIFIED') {
       // Deliberately skewed 95/5 prior putting tiny weight on the rare true branch
@@ -331,13 +363,15 @@ export function evaluateParetoAdaptiveAcquisition({
     }
     return 1 / survivingHypotheses.length;
   });
-  const wSum = weights.reduce((a, b) => a + b, 0);
-  const normWeights = weights.map((w) => w / wSum);
+  const maxWeight = Math.max(...weights);
+  const scaledWeights = maxWeight > 0 ? weights.map((w) => w / maxWeight) : weights.map(() => 1);
+  const wSum = scaledWeights.reduce((a, b) => a + b, 0);
+  const normWeights = scaledWeights.map((w) => w / wSum);
 
   // Prior target entropy H(g)
   const targetWeightMap = new Map();
   survivingHypotheses.forEach((h, i) => {
-    const t = String(h[targetKey]);
+    const t = typeof h[targetKey] === 'string' ? `Str:${h[targetKey]}` : stable(h[targetKey]);
     targetWeightMap.set(t, (targetWeightMap.get(t) || 0) + normWeights[i]);
   });
   const priorTargetEntropy = weightedEntropyBits([...targetWeightMap.values()]);
@@ -362,13 +396,13 @@ export function evaluateParetoAdaptiveAcquisition({
 
     for (const entries of buckets.values()) {
       const pBucket = entries.reduce((a, e) => a + e.w, 0);
-      const distinctTargets = new Set(entries.map((e) => String(e.h[targetKey]))).size;
+      const distinctTargets = new Set(entries.map((e) => (typeof e.h[targetKey] === 'string' ? `Str:${e.h[targetKey]}` : stable(e.h[targetKey])))).size;
       if (distinctTargets > worstCaseTargetAmbiguity) worstCaseTargetAmbiguity = distinctTargets;
       if (entries.length > worstCasePartitionSize) worstCasePartitionSize = entries.length;
 
       const tWeights = new Map();
       for (const e of entries) {
-        const t = String(e.h[targetKey]);
+        const t = typeof e.h[targetKey] === 'string' ? `Str:${e.h[targetKey]}` : stable(e.h[targetKey]);
         tWeights.set(t, (tWeights.get(t) || 0) + e.w);
       }
       conditionalTargetEntropy += pBucket * weightedEntropyBits([...tWeights.values()]);
@@ -498,19 +532,24 @@ export const CRYPTANALYTIC_RESULT_TYPES = Object.freeze([
 ]);
 
 function stable(value) {
-  if (value === null || value === undefined) return JSON.stringify(value ?? null);
-  if (typeof value === 'bigint') return `"__bigint__:${value.toString()}"`;
+  if (value === undefined) return 'U';
+  if (value === null) return 'N';
+  if (typeof value === 'boolean') return value ? 'B:1' : 'B:0';
+  if (typeof value === 'bigint') return `Big:${value.toString()}`;
   if (typeof value === 'number') {
-    if (Number.isNaN(value)) return '"__nan__"';
-    if (!Number.isFinite(value)) return value > 0 ? '"__pos_inf__"' : '"__neg_inf__"';
-    return JSON.stringify(value);
+    if (Number.isNaN(value)) return 'Num:NaN';
+    if (Object.is(value, -0)) return 'Num:-0';
+    if (!Number.isFinite(value)) return value > 0 ? 'Num:+Inf' : 'Num:-Inf';
+    return `Num:${value}`;
   }
-  if (typeof value !== 'object') return JSON.stringify(value);
-  if (Array.isArray(value)) return `[${value.map((item) => stable(item)).join(',')}]`;
-  if (value instanceof Set) return `{"__set__":[${[...value].map((x) => stable(x)).sort().join(',')}]}`;
-  if (value instanceof Map) return `{"__map__":[${[...value.entries()].map(([k, v]) => `[${stable(k)},${stable(v)}]`).sort().join(',')}]}`;
+  if (typeof value === 'string') return `Str:${JSON.stringify(value)}`;
+  if (value instanceof Date) return `Date:${Number.isFinite(value.getTime()) ? value.toISOString() : 'Invalid'}`;
+  if (value instanceof RegExp) return `Re:${value.source}/${value.flags}`;
+  if (Array.isArray(value)) return `Arr:[${value.map((item) => stable(item)).join(',')}]`;
+  if (value instanceof Set) return `Set:[${[...value].map((x) => stable(x)).sort().join(',')}]`;
+  if (value instanceof Map) return `Map:[${[...value.entries()].map(([k, v]) => `[${stable(k)},${stable(v)}]`).sort().join(',')}]`;
   const keys = Object.keys(value).sort();
-  return `{${keys.map((k) => `${JSON.stringify(k)}:${stable(value[k])}`).join(',')}}`;
+  return `Obj:{${keys.map((k) => `${JSON.stringify(k)}:${stable(value[k])}`).join(',')}}`;
 }
 function requireResearchScope(scope) {
   if (!['CONTROLLED_SPECIMEN', 'OPERATOR_OWNED'].includes(scope)) {
@@ -518,12 +557,20 @@ function requireResearchScope(scope) {
   }
 }
 function normalizeWeights(hypotheses) {
-  const raw = hypotheses.map(h => Number(h.weight ?? 1));
-  if (!hypotheses.length || raw.some(w => !Number.isFinite(w) || w < 0) || raw.reduce((a,b)=>a+b,0) <= 0) {
+  const raw = hypotheses.map((h) => Number(h.weight ?? 1));
+  if (!hypotheses.length || raw.some((w) => !Number.isFinite(w) || w < 0)) {
     throw new RangeError('A nonempty finite hypothesis set with nonnegative positive-total weights is required');
   }
-  const total = raw.reduce((a,b)=>a+b,0);
-  return raw.map(w => w / total);
+  const maxW = Math.max(...raw);
+  if (!Number.isFinite(maxW) || maxW <= 0) {
+    throw new RangeError('A nonempty finite hypothesis set with nonnegative positive-total weights is required');
+  }
+  const scaled = raw.map((w) => w / maxW);
+  const total = scaled.reduce((a, b) => a + b, 0);
+  if (!Number.isFinite(total) || total <= 0) {
+    throw new RangeError('A nonempty finite hypothesis set with nonnegative positive-total weights is required');
+  }
+  return scaled.map((w) => w / total);
 }
 function partitionEntropy(hypotheses, weights, selector) {
   const buckets = new Map();
@@ -571,21 +618,27 @@ export function evaluateAdaptiveLeakageLedger({
   const remainingSecrets = [...new Set(survivors.map(x => stable(x.h[secretKey])))];
   const posterior = survivors.length ? partitionEntropy(survivors.map(x=>x.h),survivors.map(x=>x.w),h=>h[secretKey]) : 0;
   const recovered = remainingSecrets.length === 1 && survivors.length > 0;
-  const miBits = survivors.length ? Math.max(0, Number((prior - posterior).toFixed(6))) : 0;
+  const rawDelta = survivors.length ? (prior - posterior) : 0;
+  const entropyDeltaBits = Number(rawDelta.toFixed(6));
+  const entropyReduced = rawDelta > 1e-12;
+  const miBits = survivors.length ? Math.max(0, entropyDeltaBits) : 0;
   const resultType = survivors.length === 0
     ? 'MODEL_CONFLICT'
     : recovered
       ? 'MODEL_RELATIVE_RECOVERY'
-      : miBits > 0
+      : entropyReduced
         ? 'INFORMATION_GAIN_OBSERVED'
-        : 'UNDERDETERMINED';
+        : rawDelta < -1e-12
+          ? 'POINTWISE_ENTROPY_INCREASED'
+          : 'UNDERDETERMINED';
   return Object.freeze({
     schema: CRYPTANALYTIC_OBSERVATORY_SCHEMA, scope, experiment: 'ADAPTIVE_LEAKAGE_LEDGER',
     result_type: resultType,
     prior_secret_entropy_bits: Number(prior.toFixed(6)), conditional_secret_entropy_bits: Number(posterior.toFixed(6)),
+    pointwise_entropy_reduction_bits: entropyDeltaBits,
     mutual_information_bits: miBits, transcript: Object.freeze(transcript),
     surviving_secret_count: remainingSecrets.length, recovered_in_declared_model: recovered,
-    claim_boundary: 'Finite declared hypotheses and admitted observations only; not a claim about an independently protected secret.',
+    claim_boundary: 'Finite declared hypotheses and admitted observations only; pointwise conditional-entropy changes can be negative on specific realizations even though Shannon mutual information I(S;O) >= 0 in expectation.',
   });
 }
 
@@ -620,14 +673,23 @@ export function evaluateSignatureWitness({scope='CONTROLLED_SPECIMEN', publicKey
     message_commitment:stable(String(message ?? '')), claim_boundary:'Verification establishes only the verifier result for this supplied tuple; it does not create signing authority.'});
 }
 
-export function evaluateControlledReachability({scope='CONTROLLED_SPECIMEN', initialState, transitions=[], isForbidden=()=>false}={}) {
+export function evaluateControlledReachability({scope='CONTROLLED_SPECIMEN', initialState, transitions=[], isForbidden=()=>false, maxSteps=4096}={}) {
   requireResearchScope(scope);
+  const stepCap = Number.isInteger(maxSteps) && maxSteps >= 1 ? maxSteps : 0;
   const queue=[{state:initialState,path:[]}], seen=new Set([stable(initialState)]);
-  while(queue.length){ const current=queue.shift();
-    if(isForbidden(current.state)) return Object.freeze({schema:CRYPTANALYTIC_OBSERVATORY_SCHEMA,scope,experiment:'REACHABILITY_INVARIANT',result_type:'FORBIDDEN_STATE_REACHED_CONTROLLED',reachable:true,path:Object.freeze(current.path)});
+  let steps = 0;
+  while(queue.length && steps < stepCap){
+    steps += 1;
+    const current=queue.shift();
+    if(isForbidden(current.state)) return Object.freeze({schema:CRYPTANALYTIC_OBSERVATORY_SCHEMA,scope,experiment:'REACHABILITY_INVARIANT',result_type:'FORBIDDEN_STATE_REACHED_CONTROLLED',reachable:true,bound_exhausted:false,steps_explored:steps,path:Object.freeze(current.path)});
     for(const t of transitions){ const next=t(current.state); if(next===undefined||next===null) continue; const key=stable(next); if(!seen.has(key)){seen.add(key);queue.push({state:next,path:[...current.path,stable(next)]});} }
   }
-  return Object.freeze({schema:CRYPTANALYTIC_OBSERVATORY_SCHEMA,scope,experiment:'REACHABILITY_INVARIANT',result_type:'PROTECTION_HELD',reachable:false,path:Object.freeze([])});
+  const boundExhausted = queue.length > 0 || stepCap === 0;
+  return Object.freeze({
+    schema:CRYPTANALYTIC_OBSERVATORY_SCHEMA,scope,experiment:'REACHABILITY_INVARIANT',
+    result_type:boundExhausted ? 'BOUND_EXHAUSTED_INCONCLUSIVE' : 'PROTECTION_HELD',
+    reachable:false,bound_exhausted:boundExhausted,steps_explored:steps,path:Object.freeze([]),
+  });
 }
 
 export function createCryptanalyticResearchRun({scope='CONTROLLED_SPECIMEN', experimentId='research-run', observations=[]}={}) {
@@ -651,6 +713,9 @@ export const CRYPTANALYTIC_RP_IDS = Object.freeze([
 
 function freezeRecord(value) {
   if (Array.isArray(value)) return Object.freeze(value.map(freezeRecord));
+  if (value instanceof Date || value instanceof RegExp || value instanceof Set || value instanceof Map) {
+    return Object.freeze(value);
+  }
   if (value && typeof value === 'object') {
     return Object.freeze(Object.fromEntries(Object.entries(value).map(([k,v]) => [k, freezeRecord(v)])));
   }
@@ -718,11 +783,17 @@ export function adjudicateProtectedMaterialRecovery({researchCase,candidate,prot
   const supplied=Boolean(researchCase&&candidate!==undefined&&protectionEvidence&&independentWitness);
   const commitment=supplied?commitmentOf(candidate,digestFn):null;
   const protectionEstablished=Boolean(protectionEvidence?.withheld_before_experiment&&protectionEvidence?.mechanism);
-  const witnessEstablished=Boolean(independentWitness?.verified&&independentWitness?.ground_truth_commitment===researchCase?.target_commitment);
-  const recovered=supplied&&protectionEstablished&&witnessEstablished&&commitment===researchCase.target_commitment;
+  const targetComm = typeof researchCase?.target_commitment === 'string' && researchCase.target_commitment.trim().length > 0
+    ? researchCase.target_commitment
+    : null;
+  const witnessComm = typeof independentWitness?.ground_truth_commitment === 'string' && independentWitness.ground_truth_commitment.trim().length > 0
+    ? independentWitness.ground_truth_commitment
+    : null;
+  const witnessEstablished=Boolean(independentWitness?.verified===true&&targetComm&&witnessComm&&witnessComm===targetComm);
+  const recovered=Boolean(supplied&&protectionEstablished&&witnessEstablished&&targetComm&&commitment===targetComm);
   return freezeRecord({schema:CRYPTANALYTIC_RP_SCHEMA,redpen:'R11',result_type:recovered?'INDEPENDENTLY_PROTECTED_MATERIAL_RECOVERED':'RECOVERY_NOT_ESTABLISHED',
     recovered,protection_established:protectionEstablished,independent_witness_established:witnessEstablished,
-    candidate_commitment:commitment,target_commitment:researchCase?.target_commitment||null});
+    candidate_commitment:commitment,target_commitment:targetComm});
 }
 
 /** R13: append-only scientific output estate with retained provenance and protected payload coordinates. */
@@ -746,6 +817,10 @@ export function evaluateIntegratedCryptanalyticAcceptance({stages={},recovery}={
 /** R21: public and encrypted-private projections are explicit, never inferred from field names. */
 function scrubProtectedMaterialRecursive(val) {
   if (Array.isArray(val)) return val.map(scrubProtectedMaterialRecursive);
+  if (val instanceof Date) return new Date(val.getTime());
+  if (val instanceof RegExp) return new RegExp(val.source, val.flags);
+  if (val instanceof Set) return new Set([...val].map(scrubProtectedMaterialRecursive));
+  if (val instanceof Map) return new Map([...val.entries()].map(([k, v]) => [scrubProtectedMaterialRecursive(k), scrubProtectedMaterialRecursive(v)]));
   if (val && typeof val === 'object') {
     return Object.fromEntries(Object.entries(val).map(([k, v]) => (
       (k === 'protected_material' || k === 'recovered_material')
@@ -768,8 +843,9 @@ export function buildCryptanalyticPortableEstate({estate,includeProtectedMateria
 export async function* runProgressiveCryptanalyticProgramme({researchCase,digestFn,signal}={}) {
   requireResearchScope(researchCase?.scope);
   const candidates=researchCase.candidates||[];
-  const startCursor = Number(researchCase.cursor || 0);
-  if (!Number.isInteger(startCursor) || startCursor < 0) {
+  const rawCursor = researchCase.cursor ?? 0;
+  const startCursor = typeof rawCursor === 'number' ? rawCursor : (typeof rawCursor === 'string' && rawCursor.trim() !== '' ? Number(rawCursor) : NaN);
+  if (!Number.isSafeInteger(startCursor) || startCursor < 0) {
     throw new RangeError('INVALID_PROGRESSIVE_CURSOR');
   }
   for(let index=startCursor;index<candidates.length;index+=1){
@@ -787,8 +863,12 @@ export async function* runProgressiveCryptanalyticProgramme({researchCase,digest
 /** R29: checkpoint includes the actual research cursor, history and objective—not merely a version counter. */
 export function checkpointCryptanalyticProgramme({programme,researchCase,history=[]}={}) {
   if (!programme?.programme_id || !researchCase?.case_id) throw new TypeError('Programme and case are required');
+  const nextCursor = researchCase.cursor ?? 0;
+  if (!Number.isSafeInteger(Number(nextCursor)) || Number(nextCursor) < 0) {
+    throw new RangeError('INVALID_CHECKPOINT_CURSOR');
+  }
   return freezeRecord({schema:'td613.hma.cryptanalytic-checkpoint/v1',programme_id:programme.programme_id,
-    programme_revision:programme.revision,case_id:researchCase.case_id,next_cursor:Number(researchCase.cursor||0),
+    programme_revision:programme.revision ?? 1,case_id:researchCase.case_id,next_cursor:Number(nextCursor),
     target_commitment:researchCase.target_commitment,objective:researchCase.objective,history,status:'PAUSED'});
 }
 
@@ -796,10 +876,17 @@ export function restoreCryptanalyticProgrammeCheckpoint({programme,researchCase,
   if (!programme?.programme_id || !researchCase?.case_id || !checkpoint?.programme_id || !checkpoint?.case_id || !checkpoint?.target_commitment) {
     throw new TypeError('CRYPTANALYTIC_CHECKPOINT_INCOMPLETE_CONTEXT');
   }
+  if (checkpoint.programme_revision === undefined || programme.revision === undefined) {
+    throw new TypeError('CRYPTANALYTIC_CHECKPOINT_REVISION_REQUIRED');
+  }
   if(checkpoint.programme_id!==programme.programme_id||checkpoint.case_id!==researchCase.case_id||checkpoint.target_commitment!==researchCase.target_commitment)
     throw new Error('CRYPTANALYTIC_CHECKPOINT_CONTEXT_MISMATCH');
-  if (checkpoint.programme_revision !== undefined && programme.revision !== undefined && checkpoint.programme_revision !== programme.revision) {
+  if (checkpoint.programme_revision !== programme.revision) {
     throw new Error('CRYPTANALYTIC_CHECKPOINT_REVISION_MISMATCH');
+  }
+  const nextCursorNum = Number(checkpoint.next_cursor ?? NaN);
+  if (!Number.isSafeInteger(nextCursorNum) || nextCursorNum < 0) {
+    throw new RangeError('CRYPTANALYTIC_CHECKPOINT_INVALID_CURSOR');
   }
   const existingHistory = programme.history || [];
   const existingKeys = new Set(existingHistory.map((h) => stable(h)));
@@ -812,7 +899,7 @@ export function restoreCryptanalyticProgrammeCheckpoint({programme,researchCase,
     }
   }
   return freezeRecord({programme:{...programme,status:'ACTIVE',history:mergedHistory},
-    research_case:{...researchCase,cursor:Number(checkpoint.next_cursor||0)},restored:true});
+    research_case:{...researchCase,cursor:nextCursorNum},restored:true});
 }
 
 /** R31: a fresh-message authority witness must be distinct from the originally supplied authority. */
@@ -837,7 +924,24 @@ export function adjudicateControlledRestrictionIntervention({scope='CONTROLLED_S
 /** R33: rank probes by expected secret-entropy reduction, worst-case ambiguity and explicit costs. */
 export function rankCryptanalyticContinuation({scope='CONTROLLED_SPECIMEN',hypotheses=[],candidateProbes=[],operatorWeights=null}={}) {
   requireResearchScope(scope);
-  const result=evaluateParetoAdaptiveAcquisition({survivingHypotheses:hypotheses,candidateProbes,targetKey:'secret',priorMode:'UNIFORM',operatorWeights});
+  const hasExplicitWeights = Array.isArray(hypotheses) && hypotheses.some((h) => h && h.weight !== undefined && h.weight !== null);
+  let customPriorWeights = null;
+  if (hasExplicitWeights && hypotheses.length > 0) {
+    const normalized = normalizeWeights(hypotheses);
+    customPriorWeights = {};
+    hypotheses.forEach((h, i) => {
+      if (!h?.id || typeof h.id !== 'string') throw new TypeError('Hypotheses with weights require unique string IDs');
+      customPriorWeights[h.id] = (customPriorWeights[h.id] || 0) + normalized[i];
+    });
+  }
+  const result=evaluateParetoAdaptiveAcquisition({
+    survivingHypotheses:hypotheses,
+    candidateProbes,
+    targetKey:'secret',
+    priorMode:'UNIFORM',
+    customPriorWeights,
+    operatorWeights,
+  });
   const byId=new Map(result.evaluations.map(row=>[row.probe_id,row]));
   const weightOrder=new Map((result.operator_weighted_scores||[]).map((s,idx)=>[s.probe_id,idx]));
   const ranked=[...result.evaluations].sort((a,b)=>{

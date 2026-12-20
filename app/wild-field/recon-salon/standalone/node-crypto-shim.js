@@ -8,7 +8,13 @@
 import { BufferShim } from './buffer-shim.js';
 
 const Buf = globalThis.Buffer || BufferShim;
-const toU8 = (x) => (typeof x === 'string' ? Buf.from(x, 'utf8') : x instanceof Uint8Array ? x : Buf.from(x));
+const toU8 = (x, enc = 'utf8') => {
+  if (typeof x === 'string') return Uint8Array.from(Buf.from(x, enc));
+  if (x instanceof Uint8Array) return Uint8Array.from(x);
+  if (ArrayBuffer.isView(x)) return Uint8Array.from(new Uint8Array(x.buffer, x.byteOffset, x.byteLength));
+  if (x instanceof ArrayBuffer) return Uint8Array.from(new Uint8Array(x));
+  return Uint8Array.from(Buf.from(x));
+};
 const out = (u8) => Buf.from(u8);
 
 // ---- constants derived exactly from primes (FIPS 180-4 definition) ----
@@ -484,26 +490,26 @@ function gcmCore(key, iv, aad, data, encrypt, givenCt) {
 function createCipheriv(alg, key, iv) {
   if (String(alg || '').toLowerCase() !== 'aes-256-gcm') throw new Error(`ERR_CRYPTO_UNKNOWN_CIPHER:${alg}`);
   const k = toU8(key); const ivU8 = toU8(iv);
-  let aad = new Uint8Array(0); let tag = null; const chunks = [];
+  const aadChunks = []; let tag = null; const chunks = [];
   return {
-    setAAD(a) { aad = toU8(a); },
-    update(d) { chunks.push(toU8(d)); return out(new Uint8Array(0)); },
-    final() { const r = gcmCore(k, ivU8, aad, cat(...chunks), true); tag = r.tag; return out(r.res); },
+    setAAD(a, _opts) { aadChunks.push(toU8(a)); },
+    update(d, inputEncoding) { chunks.push(toU8(d, inputEncoding || 'utf8')); return out(new Uint8Array(0)); },
+    final() { const r = gcmCore(k, ivU8, cat(...aadChunks), cat(...chunks), true); tag = r.tag; return out(r.res); },
     getAuthTag() { if (!tag) throw new Error('ERR_CRYPTO_INVALID_STATE'); return out(tag); },
   };
 }
 function createDecipheriv(alg, key, iv) {
   if (String(alg || '').toLowerCase() !== 'aes-256-gcm') throw new Error(`ERR_CRYPTO_UNKNOWN_CIPHER:${alg}`);
   const k = toU8(key); const ivU8 = toU8(iv);
-  let aad = new Uint8Array(0); let tag = null; const chunks = [];
+  const aadChunks = []; let tag = null; const chunks = [];
   return {
-    setAAD(a) { aad = toU8(a); },
+    setAAD(a, _opts) { aadChunks.push(toU8(a)); },
     setAuthTag(t) { tag = Uint8Array.from(toU8(t)); },
-    update(d) { chunks.push(toU8(d)); return out(new Uint8Array(0)); },
+    update(d, inputEncoding) { chunks.push(toU8(d, inputEncoding || 'utf8')); return out(new Uint8Array(0)); },
     final() {
       if (!tag) throw new Error('ERR_CRYPTO_INVALID_STATE');
       const ct = cat(...chunks);
-      const r = gcmCore(k, ivU8, aad, ct, false, ct);
+      const r = gcmCore(k, ivU8, cat(...aadChunks), ct, false, ct);
       if (tag.length !== 16 || !timingSafeEqual(tag, r.tag)) throw new Error('Unsupported state or unable to authenticate data');
       return out(r.res);
     },
@@ -523,7 +529,7 @@ function createHash(name) {
   if (!HASHES[n]) throw new Error(`HASH_UNSUPPORTED_IN_STANDALONE:${n}`);
   const chunks = [];
   const api = {
-    update(d) { chunks.push(toU8(d)); return api; },
+    update(d, inputEncoding) { chunks.push(toU8(d, inputEncoding || 'utf8')); return api; },
     digest(enc) { const r = out(HASHES[n].fn(cat(...chunks))); return enc ? r.toString(enc) : r; },
   };
   return api;
@@ -533,7 +539,7 @@ function createHmac(name, key) {
   const k = toU8(key);
   const chunks = [];
   const api = {
-    update(d) { chunks.push(toU8(d)); return api; },
+    update(d, inputEncoding) { chunks.push(toU8(d, inputEncoding || 'utf8')); return api; },
     digest(enc) { const r = out(hmacBytes(n, k, cat(...chunks))); return enc ? r.toString(enc) : r; },
   };
   return api;

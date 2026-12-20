@@ -18,7 +18,10 @@ function bytesToB64(u8, url) {
 }
 
 function b64ToBytes(str) {
-  const clean = String(str).replace(/-/g, '+').replace(/_/g, '/').replace(/[^A-Za-z0-9+/]/g, '');
+  const raw = String(str).replace(/-/g, '+').replace(/_/g, '/');
+  const eqIdx = raw.indexOf('=');
+  const upToPad = eqIdx >= 0 ? raw.slice(0, eqIdx) : raw;
+  const clean = upToPad.replace(/[^A-Za-z0-9+/]/g, '');
   const out = [];
   let bits = 0;
   let acc = 0;
@@ -34,9 +37,9 @@ function b64ToBytes(str) {
 }
 
 class BufferShim extends Uint8Array {
-  static from(value, encoding = 'utf8') {
+  static from(value, encodingOrOffset = 'utf8', length) {
     if (typeof value === 'string') {
-      const e = String(encoding || 'utf8').toLowerCase();
+      const e = String(encodingOrOffset || 'utf8').toLowerCase();
       let bytes;
       if (e === 'hex') {
         const n = Math.floor(value.length / 2);
@@ -58,16 +61,38 @@ class BufferShim extends Uint8Array {
       b.set(bytes);
       return b;
     }
-    if (value instanceof ArrayBuffer) return new BufferShim(value);
+    if (value instanceof ArrayBuffer) {
+      const byteOffset = typeof encodingOrOffset === 'number' ? encodingOrOffset : 0;
+      const viewLen = typeof length === 'number' ? length : Math.max(0, value.byteLength - byteOffset);
+      const view = new Uint8Array(value, byteOffset, viewLen);
+      const b = new BufferShim(view.length);
+      b.set(view);
+      return b;
+    }
     const arr = ArrayBuffer.isView(value) ? new Uint8Array(value.buffer, value.byteOffset, value.byteLength) : Uint8Array.from(value);
     const b = new BufferShim(arr.length);
     b.set(arr);
     return b;
   }
 
-  static alloc(n, fill = 0) {
+  static alloc(n, fill = 0, encoding = 'utf8') {
     const b = new BufferShim(n);
-    if (typeof fill === 'number' && fill !== 0) b.fill(fill);
+    if (n <= 0) return b;
+    if (typeof fill === 'number') {
+      if (fill !== 0) b.fill(fill & 255);
+      return b;
+    }
+    if (typeof fill === 'string' && fill.length > 0) {
+      const pattern = BufferShim.from(fill, encoding);
+      if (pattern.length > 0) {
+        for (let i = 0; i < n; i += 1) b[i] = pattern[i % pattern.length];
+      }
+      return b;
+    }
+    if (ArrayBuffer.isView(fill) && fill.byteLength > 0) {
+      const pattern = new Uint8Array(fill.buffer, fill.byteOffset, fill.byteLength);
+      for (let i = 0; i < n; i += 1) b[i] = pattern[i % pattern.length];
+    }
     return b;
   }
 
@@ -80,7 +105,9 @@ class BufferShim extends Uint8Array {
   }
 
   static byteLength(s, e) {
-    return typeof s === 'string' ? BufferShim.from(s, e).length : s.length;
+    if (typeof s === 'string') return BufferShim.from(s, e).length;
+    if (s instanceof ArrayBuffer || ArrayBuffer.isView(s)) return s.byteLength;
+    return s.length;
   }
 
   static concat(list, total) {

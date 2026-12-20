@@ -146,15 +146,15 @@ export function auditFiniteTransportStructure({
   const axiomViolations = [];
 
   for (const b of baseStates) {
-    if (!Array.isArray(fibers[b]) || fibers[b].length === 0) {
+    if (!Object.hasOwn(fibers, b) || !Array.isArray(fibers[b]) || fibers[b].length === 0) {
       axiomViolations.push(`EMPTY_OR_MISSING_FIBER:${b}`);
     }
   }
 
   for (const e of edges) {
-    const dom = fibers[e.from];
-    const cod = fibers[e.to];
-    if (!dom || !cod) {
+    const dom = Object.hasOwn(fibers, e.from) ? fibers[e.from] : null;
+    const cod = Object.hasOwn(fibers, e.to) ? fibers[e.to] : null;
+    if (!Array.isArray(dom) || !Array.isArray(cod) || dom.length === 0 || cod.length === 0) {
       axiomViolations.push(`EDGE_UNKNOWN_BASE:${e.id}`);
       continue;
     }

@@ -271,8 +271,10 @@ export function createStandaloneEngine({
             return bad('VAULT_OPERATION_FAILED');
           }
           if (!dec.mnemonic && !dec.wif && !dec.raw_private_key_hex) {
+            wipe();
             return ok({
               session_restored: false,
+              prior_session_cleared: true,
               custody_generation: generation,
               case_snapshot: dec.case_snapshot || null,
               label: dec.label || '',
@@ -323,7 +325,12 @@ export function createStandaloneEngine({
             solanaMints: Array.isArray(body.solana_mints) && body.solana_mints.length
               ? body.solana_mints
               : [{ symbol: 'WIF', mint: CANONICAL_SOLANA_MINTS.WIF }, { symbol: 'USDC', mint: CANONICAL_SOLANA_MINTS.USDC }],
-            maxTotalDerivations: body.max_total_derivations !== undefined && body.max_total_derivations !== null
+            maxTotalDerivations: (
+              body.max_total_derivations !== undefined
+              && body.max_total_derivations !== null
+              && body.max_total_derivations !== ''
+              && Number.isFinite(Number(body.max_total_derivations))
+            )
               ? Number(body.max_total_derivations)
               : Infinity,
           });
@@ -391,24 +398,44 @@ export function createStandaloneEngine({
         }
         case '/local-api/challenge/discover': {
           const signal = body.signal;
-          const derived = body.resume?.matrix
-            ? { status: 200, json: { ok: true, data: body.resume.matrix } }
-            : await handle('POST', '/local-api/derive-matrix', body);
-          if (!derived.json.ok) return derived;
-          const matrix = derived.json.data;
-          const ids = matrix.identifiers || [];
+          const providedMatrix = body.matrix || body.resume?.matrix || null;
+          let matrix = providedMatrix;
+          if (!matrix) {
+            const derived = await handle('POST', '/local-api/derive-matrix', body);
+            if (!derived.json.ok) return derived;
+            matrix = derived.json.data;
+          }
+          const ids = matrix?.identifiers || [];
+          const evmAddresses = Array.isArray(body.evm_addresses)
+            ? body.evm_addresses
+            : (ids.length ? ids.filter((x) => x.family === 'EVM').map((x) => x.address) : (Array.isArray(body.addresses) ? body.addresses : []));
+          const btcAddresses = Array.isArray(body.btc_addresses)
+            ? body.btc_addresses
+            : ids.filter((x) => x.family === 'BTC').map((x) => x.address);
+          const solAddresses = Array.isArray(body.sol_addresses)
+            ? body.sol_addresses
+            : ids.filter((x) => x.family === 'SOL').map((x) => x.address);
+          const evmTargets = Array.isArray(body.evm_targets) && body.evm_targets.length > 0
+            ? body.evm_targets
+            : (body.rpc_url || body.chain_id !== undefined)
+              ? [{ chain_id: Number(body.chain_id || 1), rpc_url: String(body.rpc_url || DEFAULT_RPC_PRESETS.ethereum.rpcUrl).trim() }]
+              : [];
+          const fromBlock = Number(body.history_from_block ?? body.from_block ?? 0);
+          const toBlock = body.history_to_block ?? body.to_block ?? 'latest';
+          const chunkSize = Number(body.history_chunk_size ?? body.chunk_size ?? 1000);
           const fresh = await handle('POST', '/local-api/chain/harvest', {
             ...body,
             matrix,
-            evm_addresses: ids.filter((x) => x.family === 'EVM').map((x) => x.address),
-            btc_addresses: ids.filter((x) => x.family === 'BTC').map((x) => x.address),
-            sol_addresses: ids.filter((x) => x.family === 'SOL').map((x) => x.address),
+            evm_targets: evmTargets,
+            evm_addresses: evmAddresses,
+            btc_addresses: btcAddresses,
+            sol_addresses: solAddresses,
           });
           if (!fresh.json.ok) return fresh;
-          const prior = body.resume?.harvest || body.resume?.partial_harvest;
+          const prior = body.resume?.harvest || body.resume?.partial_harvest || body.previous_discovery;
           const acquired = retainAcquisition(prior, fresh.json.data);
           const acquisitionIncomplete = (acquired.evm_harvests || []).some((x) => (x.rows || []).some((r) => r.error || r.latest_attempt_error || (r.token_balances || []).some((t) => t.error)))
-            || (acquired.btc_harvest?.rows || []).some((r) => r.error || r.history_consistency !== 'COUNT_MATCHES')
+            || (acquired.btc_harvest?.rows || []).some((r) => r.error || (r.history_consistency && r.history_consistency !== 'COUNT_MATCHES'))
             || (acquired.sol_harvest?.rows || []).some((r) => r.error || r.token_2022_query_error);
           const progress = {
             matrix,
@@ -417,35 +444,32 @@ export function createStandaloneEngine({
             histories: structuredClone(body.resume?.histories || []),
           };
           body.on_progress?.(progress);
-          for (const target of (body.evm_targets || [])) {
+          const matchesHistory = (x, rpc, cid, fb, tb) => x.chain_id === cid && x.rpc_url === rpc && x.from_block === fb && (tb === 'latest' ? true : Number(x.to_block) === Number(tb));
+          for (const target of evmTargets) {
             if (signal?.aborted) break;
-            if (!target?.rpc_url) continue;
-            const expectedHistoryTo = body.history_to_block ?? 'latest';
-            const previous = progress.histories.find(
-              (x) => x.chain_id === target.chain_id
-                && x.rpc_url === target.rpc_url
-                && x.from_block === Number(body.history_from_block ?? 0)
-                && (expectedHistoryTo === 'latest' || Number(x.to_block) === Number(expectedHistoryTo)),
-            );
+            if (!target?.rpc_url || evmAddresses.length === 0) continue;
+            const cid = Number(target.chain_id || 1);
+            const rpc = String(target.rpc_url);
+            const previous = progress.histories.find((x) => matchesHistory(x, rpc, cid, fromBlock, toBlock));
             if (previous?.complete) continue;
             const history = await discoverApprovalHistory({
-              rpcUrl: target.rpc_url,
-              chainId: target.chain_id,
-              addresses: ids.filter((x) => x.family === 'EVM').map((x) => x.address),
+              rpcUrl: rpc,
+              chainId: cid,
+              addresses: evmAddresses,
               fetchImpl,
-              fromBlock: body.history_from_block ?? 0,
-              toBlock: body.history_to_block ?? 'latest',
-              chunkSize: body.history_chunk_size ?? 1000,
+              fromBlock,
+              toBlock,
+              chunkSize,
               signal,
               resume: previous,
               onProgress: (part) => {
-                const index = progress.histories.findIndex((x) => x.chain_id === target.chain_id);
+                const index = progress.histories.findIndex((x) => matchesHistory(x, part.rpc_url, part.chain_id, part.from_block, part.to_block ?? 'latest'));
                 if (index < 0) progress.histories.push(part);
                 else progress.histories[index] = part;
                 body.on_progress?.(progress);
               },
             });
-            const index = progress.histories.findIndex((x) => x.chain_id === history.chain_id);
+            const index = progress.histories.findIndex((x) => matchesHistory(x, history.rpc_url, history.chain_id, history.from_block, history.to_block ?? 'latest'));
             if (index < 0) progress.histories.push(history);
             else progress.histories[index] = history;
           }
@@ -794,6 +818,7 @@ export function createStandaloneEngine({
               to: String(tx.to || ''),
               value: BigInt(tx.value ?? '0'),
               data: String(tx.data || '0x'),
+              accessList: Array.isArray(tx.accessList) ? tx.accessList : [],
             }));
             if (body.expected_from && r.from.toLowerCase() !== String(body.expected_from).trim().toLowerCase()) return bad('EXPECTED_SIGNER_MISMATCH');
             return ok(r);
@@ -822,9 +847,18 @@ export function createStandaloneEngine({
           try {
             seed = mnemonicToSeedBuffer(session.mnemonicBuf.toString('utf8'), passFor(sel));
             node = deriveSlip0010Ed25519Path(seed, String(sel.path || "m/44'/501'/0'/0'").trim());
-            const msg = body.message_hex
-              ? Buffer.from(String(body.message_hex).replace(/^0x/i, ''), 'hex')
-              : Buffer.from(String(body.message_base64 || ''), 'base64');
+            let msg;
+            if (body.message_hex !== undefined && body.message_hex !== null && String(body.message_hex).trim() !== '') {
+              const cleanHex = String(body.message_hex).trim().replace(/^0x/i, '');
+              if (!cleanHex || cleanHex.length % 2 !== 0 || !/^[0-9a-fA-F]+$/.test(cleanHex)) {
+                return bad('VALIDATION_FAILED');
+              }
+              msg = Buffer.from(cleanHex, 'hex');
+            } else if (body.message_base64 !== undefined && body.message_base64 !== null && String(body.message_base64).trim() !== '') {
+              msg = Buffer.from(String(body.message_base64).trim(), 'base64');
+            } else {
+              return bad('VALIDATION_FAILED');
+            }
             const r = signSolanaMessageBytes({ seed32: node.key, messageBytes: msg });
             if (body.expected_signer && r.signer !== String(body.expected_signer).trim()) return bad('EXPECTED_SIGNER_MISMATCH');
             return ok(r);

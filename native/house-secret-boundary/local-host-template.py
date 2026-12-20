@@ -98,6 +98,14 @@ class NoRedirectHandler(urllib.request.HTTPRedirectHandler):
         raise urllib.error.HTTPError(req.full_url, 403, "UPSTREAM_REDIRECT_BLOCKED", headers, fp)
 
 
+def _is_strict_ipv4_loopback(host: str) -> bool:
+    try:
+        ip_obj = ipaddress.ip_address(host)
+        return isinstance(ip_obj, ipaddress.IPv4Address) and ip_obj.is_loopback
+    except ValueError:
+        return False
+
+
 def is_permitted_public_rpc_url(raw_url: str, allow_loopback: bool = False, allow_private: bool = False) -> bool:
     try:
         parsed = urlsplit(str(raw_url or "").strip())
@@ -107,26 +115,41 @@ def is_permitted_public_rpc_url(raw_url: str, allow_loopback: bool = False, allo
         return False
     if parsed.username or parsed.password:
         return False
-    host = (parsed.hostname or "").strip().lower().strip("[]")
+    host = (parsed.hostname or "").strip().lower().strip("[]").rstrip(".")
     if not host:
-        return False
-    is_loopback_host = host in ("localhost", "::1", "0:0:0:0:0:0:0:1") or host.endswith(".localhost") or host.startswith("127.")
-    if parsed.scheme == "http" and not (allow_private or (allow_loopback and is_loopback_host)):
         return False
     if allow_private:
         return True
-    if host in ("localhost",) or host.endswith(".localhost"):
+    is_loopback_host = (
+        host in ("localhost", "::1", "0:0:0:0:0:0:0:1")
+        or host.endswith(".localhost")
+        or _is_strict_ipv4_loopback(host)
+    )
+    if parsed.scheme == "http" and not (allow_loopback and is_loopback_host):
+        return False
+    if host == "localhost" or host.endswith(".localhost"):
         return bool(allow_loopback)
     if host.endswith(".local") or host.endswith(".internal"):
         return False
 
+    nat64_net = ipaddress.ip_network("64:ff9b::/96")
+    nat64_local_net = ipaddress.ip_network("64:ff9b:1::/48")
+
     def _ip_blocked(ip_obj: ipaddress._BaseAddress) -> bool:
+        if isinstance(ip_obj, ipaddress.IPv6Address):
+            if ip_obj.ipv4_mapped is not None:
+                return _ip_blocked(ip_obj.ipv4_mapped)
+            # IPv4-compatible ::w.x.y.z addresses (upper 96 bits zero, non-loopback/non-unspecified)
+            packed = ip_obj.packed
+            if packed[:12] == b"\x00" * 12 and int(ip_obj) > 1:
+                compat_v4 = ipaddress.IPv4Address(packed[12:16])
+                return _ip_blocked(compat_v4)
+            if ip_obj in nat64_net or ip_obj in nat64_local_net or ip_obj.is_site_local:
+                return True
         if ip_obj.is_loopback:
             return not bool(allow_loopback)
         if ip_obj.is_private or ip_obj.is_link_local or ip_obj.is_multicast or ip_obj.is_reserved or ip_obj.is_unspecified:
             return True
-        if isinstance(ip_obj, ipaddress.IPv6Address) and ip_obj.ipv4_mapped is not None:
-            return _ip_blocked(ip_obj.ipv4_mapped)
         return False
 
     try:
@@ -283,7 +306,8 @@ def make_handler(html_bytes: bytes, secret_hash: bytes, salt: bytes, allow_loopb
                 self.send_payload(400, {"ok": False, "error_code": "INVALID_CONTENT_LENGTH"})
                 return
             if length > MAX_BODY_BYTES or length < 0:
-                self.send_payload(413, {"ok": False, "error_code": "BODY_TOO_LARGE"})
+                self.close_connection = True
+                self.send_payload(413, {"ok": False, "error_code": "BODY_TOO_LARGE"}, extra_headers={"Connection": "close"})
                 return
             body = self.rfile.read(length) if length else b""
 
@@ -357,7 +381,11 @@ def make_handler(html_bytes: bytes, secret_hash: bytes, salt: bytes, allow_loopb
                     if not is_permitted_public_rpc_url(target, allow_loopback=allow_loopback_rpc, allow_private=allow_private_rpc):
                         self.send_payload(403, {"ok": False, "error_code": "PUBLIC_RPC_URL_REJECTED"})
                         return
-                    method = str(payload.get("http_method") or payload.get("method") or ("POST" if payload.get("payload") is not None or payload.get("body") is not None else "GET")).upper()
+                    method = str(
+                        payload.get("http_method")
+                        or payload.get("method")
+                        or ("POST" if (payload.get("rpc_method") is not None or payload.get("payload") is not None or payload.get("body") is not None) else "GET")
+                    ).upper()
                     if method not in ("GET", "POST"):
                         self.send_payload(400, {"ok": False, "error_code": "UNSUPPORTED_PROXY_METHOD"})
                         return
@@ -365,8 +393,19 @@ def make_handler(html_bytes: bytes, secret_hash: bytes, salt: bytes, allow_loopb
                     if method == "POST":
                         if isinstance(payload.get("body"), str):
                             data_bytes = payload["body"].encode("utf-8")
+                        elif isinstance(payload.get("body"), dict):
+                            data_bytes = json.dumps(payload["body"]).encode("utf-8")
                         elif payload.get("payload") is not None:
-                            data_bytes = json.dumps(payload["payload"]).encode("utf-8")
+                            raw_payload = payload["payload"]
+                            data_bytes = raw_payload.encode("utf-8") if isinstance(raw_payload, str) else json.dumps(raw_payload).encode("utf-8")
+                        elif payload.get("rpc_method") is not None:
+                            rpc_obj = {
+                                "jsonrpc": "2.0",
+                                "id": payload.get("id", 1),
+                                "method": str(payload.get("rpc_method") or ""),
+                                "params": payload.get("params") if isinstance(payload.get("params"), list) else [],
+                            }
+                            data_bytes = json.dumps(rpc_obj).encode("utf-8")
                         else:
                             data_bytes = b"{}"
                     req_headers = {"Accept": "application/json", "User-Agent": "TD613-Recon-Salon-LocalHost/3.4"}

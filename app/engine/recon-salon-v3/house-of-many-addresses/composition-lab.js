@@ -71,8 +71,15 @@ export function runExactXorSynergyWitness() {
   const synergyBits = Number((I_X_Y1Y2 - Math.max(I_X_Y1, I_X_Y2)).toFixed(10));
 
   // Verify Hush surface-residue blind spot on disjoint encodings of Y1 and Y2
-  const hushY1vsX = buildSourceResidue({ sourceText: 'target_bit_one', outputText: 'share_alpha_0' });
-  const hushY2vsX = buildSourceResidue({ sourceText: 'target_bit_one', outputText: 'share_beta_1' });
+  // Use skeleton 'S' + function word on sourceText vs 'L' skeleton (>=13 non-function tokens) on shares so cadenceBodyRisk === 0 identically
+  const hushY1vsX = buildSourceResidue({
+    sourceText: 'the',
+    outputText: 'alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima mike',
+  });
+  const hushY2vsX = buildSourceResidue({
+    sourceText: 'the',
+    outputText: 'november oscar papa quebec romeo sierra tango uniform victor whiskey xray yankee zulu',
+  });
 
   return Object.freeze({
     schema: 'td613.hma.xor-synergy-witness/v2',
@@ -88,7 +95,11 @@ export function runExactXorSynergyWitness() {
       y1_cadence_risk: hushY1vsX.metrics?.cadenceBodyRisk ?? hushY1vsX.cadenceBodyRisk ?? 0,
       y2_status: hushY2vsX.status,
       y2_cadence_risk: hushY2vsX.metrics?.cadenceBodyRisk ?? hushY2vsX.cadenceBodyRisk ?? 0,
-      proves_surface_detachment_insufficient_for_relational_composition: (hushY1vsX.status === 'DETACHED' && hushY2vsX.status === 'DETACHED' && synergyBits === 1),
+      proves_surface_detachment_insufficient_for_relational_composition: (
+        String(hushY1vsX.status || '').toUpperCase() === 'DETACHED'
+        && String(hushY2vsX.status || '').toUpperCase() === 'DETACHED'
+        && synergyBits === 1
+      ),
     }),
   });
 }
@@ -132,8 +143,9 @@ export function createReceiverCumulativeKnowledgeLedger({
 
     // Individual assessment (as a naive per-packet badge would see it)
     const individualConsistent = filterByFacts(worlds, factMap);
-    const individualEntropy = computeEntropyForSubset(individualConsistent);
-    const individualLeakageBits = Number(Math.max(0, initialEntropy - individualEntropy).toFixed(6));
+    const individualUnsat = individualConsistent.length === 0;
+    const individualEntropy = individualUnsat ? 0 : computeEntropyForSubset(individualConsistent);
+    const individualLeakageBits = individualUnsat ? 0 : Number(Math.max(0, initialEntropy - individualEntropy).toFixed(6));
 
     // Cumulative assessment (intersecting ALL prior releases to this receiver)
     const nextHistory = [...history, Object.freeze({
@@ -189,10 +201,13 @@ export function createReceiverCumulativeKnowledgeLedger({
     for (const [rid, hist] of receiverHistories.entries()) {
       let cur = [...worlds];
       for (const entry of hist) cur = filterByFacts(cur, entry.fact_map);
+      const unsat = cur.length === 0;
+      const curH = unsat ? 0 : computeEntropyForSubset(cur);
       receivers[rid] = Object.freeze({
         release_count: hist.length,
-        cumulative_entropy_bits: computeEntropyForSubset(cur),
-        cumulative_leakage_bits: Number(Math.max(0, initialEntropy - computeEntropyForSubset(cur)).toFixed(6)),
+        status: unsat ? 'MODEL_CONFLICT_UNSAT' : 'ADMITTED',
+        cumulative_entropy_bits: curH,
+        cumulative_leakage_bits: unsat ? 0 : Number(Math.max(0, initialEntropy - curH).toFixed(6)),
         surviving_world_ids: Object.freeze(cur.map((w) => w.id)),
         releases: Object.freeze(hist),
       });

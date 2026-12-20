@@ -3,7 +3,7 @@
 **Supersedes:** December Challenge No. 4 Handguide (V3.3 divergence) & V3.0 standalone calculator notes  
 **Unified Branch:** `wild-field/house-of-many-addresses-v34-unified`  
 **Standalone Offline Deliverable:** `~/Downloads/Recon_Salon_Standalone_V34_Reconciled.html`  
-**Deliverable SHA-256:** `ed69f1037bbf88f7765d479b51082cac1a77b15e96b2f93a61d02da985a3e4a1`  
+**Deliverable SHA-256:** `2d8c55e2adb475536e6c2eba0dd9ffc2f2c480642a236a5827a4af128050268e`  
 **Frozen Source Basis:** `9d88e3c4d98d3f3df3d718bf9c3325c5ebc4e0b0` (zero mutations across all 20 frozen files)
 
 ---

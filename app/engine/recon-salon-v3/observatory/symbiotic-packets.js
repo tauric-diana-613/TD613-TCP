@@ -63,9 +63,13 @@ export const OUTWARD_RECEIPT_ENUMS = Object.freeze({
   apertureStatusBadges: Object.freeze([
     'UNDECLARED_OPERATOR_GEOMETRY',
     'VALID_DECLARED',
+    'NO_DECLARED_LOCAL_IDENTIFIABILITY_DEFICIT',
     'RANK_DEFICIENT',
+    'RANK_DEFICIENCY',
     'ILL_CONDITIONED',
+    'ILL_CONDITIONING',
     'INVALID_COVARIANCE',
+    'INVALID_NOISE_GEOMETRY',
     'ABSTAIN',
   ]),
   caseExportStatuses: Object.freeze([
@@ -105,6 +109,7 @@ export const OUTWARD_RECEIPT_ENUMS = Object.freeze({
   clockStatuses: Object.freeze([
     'CLOSURE_UNDECLARED',
     'CLOSURE_DECLARED_SYNTHETIC',
+    'DECLARED_CLOCKS_ACTIVE',
     'CHRONOLOGY_HOLD',
     'UNDECLARED',
   ]),
@@ -117,6 +122,11 @@ export const OUTWARD_RECEIPT_ENUMS = Object.freeze({
     'PROTECTED_MARKER_MATCH', 'PROTECTED_MARKER_MATCH_KEY',
     'RAW_PRIVATE_SPAN', 'RAW_PRIVATE_SPAN_KEY',
     'PROHIBITED_DYNAMIC_KEY',
+    'OPERATOR_SECRET_MATERIAL',
+    'SECRET_DEPENDENT_COUNT_BLOCKED',
+    'SECRET_DERIVATION_RESIDUE_KEY',
+    'PROHIBITED_WWW_RELABELING',
+    'UNKNOWN_RECEIVER_PROVENANCE',
   ]),
 });
 
@@ -424,8 +434,8 @@ export function enforceOutwardReceiptBoundary(
     }
   }
 
-  // Mask internal audit category enum strings (e.g. 'PROTECTED_MARKER_MATCH') before running
-  // SYNTHETIC_MARKER_RE over the finished outward receipt so own-enum tokens don't false-trigger.
+  // Mask internal audit category enum strings (e.g. 'PROTECTED_MARKER_MATCH', 'OPERATOR_SECRET_MATERIAL')
+  // before running SYNTHETIC_MARKER_RE over the finished outward receipt so own-enum tokens don't false-trigger.
   const scanTarget = { ...next };
   if (scanTarget.compositional_audit && typeof scanTarget.compositional_audit === 'object') {
     scanTarget.compositional_audit = {
@@ -438,6 +448,13 @@ export function enforceOutwardReceiptBoundary(
         category: ALLOWED_AUDIT_CATEGORY_SET.has(String(v?.category)) ? 'ENUM_AUDIT_CATEGORY' : v?.category,
       })),
     };
+  }
+  if (Array.isArray(scanTarget.held_derived_representations)) {
+    scanTarget.held_derived_representations = scanTarget.held_derived_representations.map((h) => (
+      h && typeof h === 'object' && ALLOWED_AUDIT_CATEGORY_SET.has(String(h.status))
+        ? { ...h, status: 'ENUM_AUDIT_CATEGORY' }
+        : h
+    ));
   }
   if (Array.isArray(scanTarget.refusal_reasons)) {
     scanTarget.refusal_reasons = scanTarget.refusal_reasons.map((r) => {
@@ -1340,7 +1357,7 @@ export async function auditSymbioticReturnPacket({
   const hasRawLeak = providerLog?.raw_response_included === true || leakedSpans.length > 0 || !returnScan.passed;
   const shiLeak = containsShi(returnText || '');
 
-  return enforceOutwardReceiptBoundary({
+  return {
     schema: 'td613.recon-salon.symbiotic-return-audit/v1',
     unifiedAuditSchema: HUSH_UNIFIED_AUDIT_SCHEMA,
     relationalComparison: relational,
@@ -1350,13 +1367,7 @@ export async function auditSymbioticReturnPacket({
     returnScan,
     shiLeakDetected: shiLeak,
     def08Standing: 'HYPOTHESIS_CANDIDATE_ONLY_NOT_GROUND_TRUTH',
-  }, {
-    receiptKind: 'symbiotic-return-audit',
-    receiverClass: RECEIVER_CLASSES.EXTERNAL_COLLABORATOR_BLIND,
-    markers: signals.markers,
-    privateSpans: signals.privateSpans,
-    allowRawText: false,
-  });
+  };
 }
 
 /**
@@ -1501,7 +1512,7 @@ export async function inspectPreEgressFirewall({
     gateHookActive: OPERATOR_SESSION_GATE_HOOK.gateActive,
   };
 
-  return enforceOutwardReceiptBoundary({
+  return {
     schema: 'td613.recon-salon.pre-egress-firewall/v1',
     allowed: dispatchGranted,
     dispatchAuthorized: dispatchGranted,
@@ -1518,13 +1529,7 @@ export async function inspectPreEgressFirewall({
     executableDispatchAuthority,
     prohibitedDirectBrowserCorsHeadersBlocked: true,
     operatorApprovalRequired: isNetworkMode,
-  }, {
-    receiptKind: 'pre-egress-firewall',
-    receiverClass: RECEIVER_CLASSES.EXTERNAL_COLLABORATOR_BLIND,
-    markers: signals.markers,
-    privateSpans: signals.privateSpans,
-    allowRawText: false,
-  });
+  };
 }
 
 /**
@@ -2281,7 +2286,7 @@ export async function exportHousePublicEvidencePacket({
   });
 
   if (includeSecretMaterialAttempt || !preAudit.passed) {
-    return enforceOutwardReceiptBoundary({
+    return {
       schema: 'td613.recon-salon.observatory-case/v1',
       blocked: true,
       export_allowed: false,
@@ -2304,6 +2309,7 @@ export async function exportHousePublicEvidencePacket({
         collision_resolved: true,
       },
       specimens: [],
+      admittedRelationships: [],
       held_derived_representations: preAudit.violation_categories.map((cat) => ({
         field: 'hma_packet',
         status: cat,
@@ -2311,12 +2317,7 @@ export async function exportHousePublicEvidencePacket({
         admitted: false,
       })),
       reserved_successor_modality: RESERVED_SUCCESSOR_MODALITY,
-    }, {
-      receiptKind: 'observatory-case',
-      receiverClass: safeReceiver,
-      markers: [...protectedMarkers, ...secretFixtureTokens],
-      allowRawText: false,
-    });
+    };
   }
 
   const admittedRelationships = [];
@@ -2340,7 +2341,7 @@ export async function exportHousePublicEvidencePacket({
     }
   }
 
-  return enforceOutwardReceiptBoundary({
+  return {
     schema: 'td613.recon-salon.observatory-case/v1',
     blocked: false,
     export_allowed: true,
@@ -2365,6 +2366,7 @@ export async function exportHousePublicEvidencePacket({
       charCount: String(d.text || '').length,
       sha256_nfc_lf: String(d.sha256_nfc_lf || 'SYNTHETIC_UNHASHED'),
     })),
+    admittedRelationships,
     evidenceSummary,
     compositionSummary,
     reciprocalSummary,
@@ -2380,10 +2382,5 @@ export async function exportHousePublicEvidencePacket({
       ? [{ field: 'relationships', status: 'HELD_PRIVATE_DERIVATION_PROVENANCE', sourceScope: 'DERIVATION_PROVENANCE_PRIVATE', admitted: false }]
       : [],
     reserved_successor_modality: RESERVED_SUCCESSOR_MODALITY,
-  }, {
-    receiptKind: 'observatory-case',
-    receiverClass: safeReceiver,
-    markers: [...protectedMarkers, ...secretFixtureTokens],
-    allowRawText: false,
-  });
+  };
 }

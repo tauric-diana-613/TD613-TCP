@@ -448,6 +448,12 @@ async function runQualification(seed) {
       ...(fs.existsSync(path.join(root, 'scripts/build-recon-salon-v3-capsule-zip.mjs'))
         ? [fileRecord(root, 'scripts/build-recon-salon-v3-capsule-zip.mjs', 'RECON_SALON_V3_CAPSULE_BUILDER')]
         : []),
+      ...(fs.existsSync(path.join(root, 'scripts/build-recon-salon-offline.mjs'))
+        ? [fileRecord(root, 'scripts/build-recon-salon-offline.mjs', 'RECON_SALON_OFFLINE_BUILDER')]
+        : []),
+      ...(fs.existsSync(path.join(root, 'scripts/run-house-of-many-addresses-qualification.mjs'))
+        ? [fileRecord(root, 'scripts/run-house-of-many-addresses-qualification.mjs', 'HOUSE_OF_MANY_ADDRESSES_QUALIFICATION_SCRIPT')]
+        : []),
     ],
   };
 
@@ -457,7 +463,7 @@ async function runQualification(seed) {
 function updatePreviewProvenance(existingProv, manifest) {
   const root = process.cwd();
   const updatedMap = new Map(
-    manifest.v3_presentation_files.map((r) => [r.repo_path, { ...r, presentation_version: 'recon-salon-observatory/v3.2' }]),
+    manifest.v3_presentation_files.map((r) => [r.repo_path, { ...r, presentation_version: 'recon-salon-observatory/v3.4' }]),
   );
   const v3EngineMap = new Map(
     manifest.v3_engine_files.map((r) => [r.repo_path, { ...r, apparatus_version: RECON_SALON_V3_VERSION }]),

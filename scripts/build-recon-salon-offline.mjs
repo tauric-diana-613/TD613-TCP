@@ -29,9 +29,9 @@ let nodeCryptoShimKey = null;
 const localAcctSeg = (process.env.USERPROFILE || process.env.HOME || '')
   .split(/[\\/]/)
   .filter(Boolean)
-  .pop() || process.env.USERNAME || '';
+  .pop() || process.env.USERNAME || process.env.USER || '';
 const localAcctPathRe = (localAcctSeg && localAcctSeg.length >= 2 && localAcctSeg.toLowerCase() !== 'tawmi')
-  ? new RegExp(`(Users[\\\\/])${localAcctSeg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'gi')
+  ? new RegExp(`(?:Users|home)[\\\\/]${localAcctSeg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i')
   : null;
 
 function scrubLocalIdentity(text) {
@@ -154,9 +154,12 @@ if (localAcctPathRe) {
       throw new Error(`Local OS account path leak detected in bundled module: ${modKey}`);
     }
   }
+  if (localAcctPathRe.test(indexHtml)) {
+    throw new Error('Local OS account path leak detected in bundled standalone HTML');
+  }
 }
 
-const outPath = process.argv[2] || 'Recon_Salon_Observatory.html';
+const outPath = process.argv[2] || 'Recon_Salon_Standalone_V34_Reconciled.html';
 const outDir = dirname(outPath);
 if (outDir && outDir !== '.' && !existsSync(outDir)) {
   mkdirSync(outDir, { recursive: true });

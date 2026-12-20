@@ -793,11 +793,15 @@ export function createCustodyLifecycle({
       for (const h of handles) {
         activeLocalBoundaries.delete(h);
         try {
-          if (typeof h.stop === 'function') await h.stop(reason);
-          else if (typeof h.close === 'function') await h.close(reason);
-          else if (typeof h.terminate === 'function') {
+          if (typeof h.stop === 'function') {
+            const result = await h.stop(reason);
+            if (result?.terminated === false || result?.remote_acknowledged === false) throw new Error('TERMINATION_UNCONFIRMED');
+          } else if (typeof h.close === 'function') {
+            const result = await h.close(reason);
+            if (result?.terminated === false || result?.remote_acknowledged === false) throw new Error('TERMINATION_UNCONFIRMED');
+          } else if (typeof h.terminate === 'function') {
             const result = await h.terminate(reason);
-            if (result?.terminated === false) throw new Error('TERMINATION_UNCONFIRMED');
+            if (result?.terminated === false || result?.remote_acknowledged === false) throw new Error('TERMINATION_UNCONFIRMED');
           } else throw new Error('TERMINATION_UNSUPPORTED');
           terminatedCount += 1;
         } catch {
@@ -980,10 +984,27 @@ export function auditResidualCustody({
   const liveOp = observatoryState?.liveOp || null;
   const liveOpClean = !liveOp || (
     !liveOp.vaultSessionActive
+    && !liveOp.hasMnemonic
+    && !liveOp.hasWif
+    && !liveOp.hasRawKey
     && !liveOp.encryptedVaultText
+    && !liveOp.cluesNote
     && !liveOp.signerCart?.address
     && !liveOp.matrixResult
     && !liveOp.harvestResult
+    && !liveOp.signedResult
+    && !liveOp.solSignedResult
+    && !liveOp.broadcastResult
+    && !liveOp.approvalExecutionResult
+    && (!Array.isArray(liveOp.receiptHistory) || liveOp.receiptHistory.length === 0)
+    && (!Array.isArray(liveOp.foundApprovals) || liveOp.foundApprovals.length === 0)
+    && !liveOp.exportPreviewPayload
+    && (!liveOp.csrfToken || liveOp.bridgeKind === 'STANDALONE_FILE')
+    && !liveOp.simResult
+    && !liveOp.solSimResult
+    && !liveOp.contractAuditResult
+    && !liveOp.ensAuditResult
+    && !liveOp.cryptanalyticResearch
   );
   const stateClean = observatoryState
     ? (!observatoryState.custodyLockResult &&
