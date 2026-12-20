@@ -82,11 +82,18 @@ export function createStandaloneEngine({
       }
       if (wif) wifParsed = parseWifPrivateKey(wif);
       if (rawHex) {
-        if (!/^[0-9a-f]{64}$/i.test(rawHex)) return { ok: false, error_code: 'VALIDATION_FAILED' };
+        if (!/^[0-9a-f]{64}$/i.test(rawHex)) {
+          if (wifParsed?.privateKey32) zeroizeBuffer(wifParsed.privateKey32);
+          return { ok: false, error_code: 'VALIDATION_FAILED' };
+        }
         const scalar = BigInt(`0x${rawHex}`);
-        if (scalar <= 0n || scalar >= SECP256K1_ORDER_N) return { ok: false, error_code: 'VALIDATION_FAILED' };
+        if (scalar <= 0n || scalar >= SECP256K1_ORDER_N) {
+          if (wifParsed?.privateKey32) zeroizeBuffer(wifParsed.privateKey32);
+          return { ok: false, error_code: 'VALIDATION_FAILED' };
+        }
       }
     } catch {
+      if (wifParsed?.privateKey32) zeroizeBuffer(wifParsed.privateKey32);
       return { ok: false, error_code: 'VALIDATION_FAILED' };
     }
     wipe();
@@ -124,21 +131,27 @@ export function createStandaloneEngine({
 
   function passFor(sel = {}) {
     if (typeof sel.passphrase === 'string') return sel.passphrase;
-    const e = session.passphrases.find((x) => x.label === (sel.passphrase_label || 'EMPTY_PASSPHRASE'));
-    return e ? e.buf.toString('utf8') : '';
+    const targetLabel = sel.passphrase_label || 'EMPTY_PASSPHRASE';
+    if (targetLabel === 'EMPTY_PASSPHRASE') {
+      const e = session.passphrases.find((x) => x.label === 'EMPTY_PASSPHRASE');
+      return e ? e.buf.toString('utf8') : '';
+    }
+    const e = session.passphrases.find((x) => x.label === targetLabel);
+    if (!e) throw new Error('UNKNOWN_PASSPHRASE_LABEL');
+    return e.buf.toString('utf8');
   }
 
   function withSecp256k1Key(sel, fn) {
     let key = null;
     try {
       if (sel.source === 'WIF') {
-        if (!session.wifKey32) throw new Error('NO_KEY');
+        if (!session.wifKey32) throw new Error('SIGNING_KEY_UNAVAILABLE');
         key = Buffer.from(session.wifKey32);
       } else if (sel.source === 'RAW_HEX') {
-        if (!session.rawKey32) throw new Error('NO_KEY');
+        if (!session.rawKey32) throw new Error('SIGNING_KEY_UNAVAILABLE');
         key = Buffer.from(session.rawKey32);
       } else {
-        if (!session.mnemonicBuf) throw new Error('NO_KEY');
+        if (!session.mnemonicBuf) throw new Error('SIGNING_KEY_UNAVAILABLE');
         const seed = mnemonicToSeedBuffer(session.mnemonicBuf.toString('utf8'), passFor(sel));
         try {
           const n = deriveBip32Path(seed, String(sel.path || "m/44'/60'/0'/0/0").trim());
@@ -214,10 +227,10 @@ export function createStandaloneEngine({
           const includePassphrases = body.include_passphrases !== false;
           const obj = {
             case_schema: 'td613.hma.private-case/v1',
-            label: String(body.label ?? session?.label ?? 'TD613 Recon Vault').slice(0, 160),
-            clues_note: String(body.clues_note ?? session?.cluesNote ?? '').slice(0, 4000),
-            target_contracts: Array.isArray(body.target_contracts) ? body.target_contracts : (session?.targetContracts || []),
-            target_ens: Array.isArray(body.target_ens) ? body.target_ens : (session?.targetEns || []),
+            label: String(body.label ?? (useActive ? session?.label : null) ?? 'TD613 Recon Vault').slice(0, 160),
+            clues_note: String(body.clues_note ?? (useActive ? session?.cluesNote : null) ?? '').slice(0, 4000),
+            target_contracts: Array.isArray(body.target_contracts) ? body.target_contracts : (useActive ? (session?.targetContracts || []) : []),
+            target_ens: Array.isArray(body.target_ens) ? body.target_ens : (useActive ? (session?.targetEns || []) : []),
             mnemonic: includeMnemonic
               ? (body.mnemonic !== undefined ? String(body.mnemonic || '') : (useActive && session.mnemonicBuf ? session.mnemonicBuf.toString('utf8') : ''))
               : '',
@@ -285,10 +298,16 @@ export function createStandaloneEngine({
         case '/local-api/derive-matrix': {
           const g = needSession();
           if (g) return g;
-          const pass = Array.isArray(body.candidate_passphrases) && body.candidate_passphrases.length
-            ? [...new Set(body.candidate_passphrases.map((x) => String(x ?? '')))]
-            : session.passphrases.map((e) => e.buf.toString('utf8'));
-          if (!pass.includes('')) pass.unshift('');
+          let pass;
+          if (Array.isArray(body.candidate_passphrases) && body.candidate_passphrases.length) {
+            pass = [...new Set(body.candidate_passphrases.map((x) => String(x ?? '')))];
+            if (!pass.includes('')) pass.unshift('');
+            for (const e of session.passphrases) zeroizeBuffer(e.buf);
+            session.passphrases = pass.map((x, i) => ({ label: x === '' ? 'EMPTY_PASSPHRASE' : `CANDIDATE_PASS_${i}`, buf: Buffer.from(x, 'utf8') }));
+          } else {
+            pass = session.passphrases.map((e) => e.buf.toString('utf8'));
+            if (!pass.includes('')) pass.unshift('');
+          }
           const matrix = deriveFullPuzzleMatrix({
             mnemonic: session.mnemonicBuf ? session.mnemonicBuf.toString('utf8') : null,
             wif: session.wifKey32 ? encodeWifPrivateKey(session.wifKey32, { compressed: session.wifCompressed, testnet: session.wifTestnet }) : null,
@@ -401,11 +420,12 @@ export function createStandaloneEngine({
           for (const target of (body.evm_targets || [])) {
             if (signal?.aborted) break;
             if (!target?.rpc_url) continue;
+            const expectedHistoryTo = body.history_to_block ?? 'latest';
             const previous = progress.histories.find(
               (x) => x.chain_id === target.chain_id
                 && x.rpc_url === target.rpc_url
                 && x.from_block === Number(body.history_from_block ?? 0)
-                && (body.history_to_block === 'latest' || Number(x.to_block) === Number(body.history_to_block)),
+                && (expectedHistoryTo === 'latest' || Number(x.to_block) === Number(expectedHistoryTo)),
             );
             if (previous?.complete) continue;
             const history = await discoverApprovalHistory({
@@ -500,11 +520,16 @@ export function createStandaloneEngine({
               return ok({ ...tx, receipt, state: 'MINED_STATE_MALFORMED', state_reason: 'ALLOWANCE_RESPONSE_MALFORMED', allowance_after_raw: null });
             }
           }
+          const expectedRaw = (tx.amount_raw !== undefined && tx.amount_raw !== null && tx.amount_raw !== '')
+            ? BigInt(tx.amount_raw)
+            : null;
           const finalState = after === null
             ? 'RECEIPT_VALIDATED'
-            : BigInt(after) === BigInt(tx.amount_raw ?? 0)
+            : expectedRaw === null
               ? 'MINED_ALLOWANCE_OBSERVED'
-              : 'MINED_ALLOWANCE_MISMATCH';
+              : BigInt(after) === expectedRaw
+                ? 'MINED_ALLOWANCE_OBSERVED'
+                : 'MINED_ALLOWANCE_MISMATCH';
           return ok({
             ...tx,
             receipt,
@@ -547,34 +572,71 @@ export function createStandaloneEngine({
             if (body.chain_id !== undefined && chain !== Number(body.chain_id)) return bad('CHAIN_ID_MISMATCH');
             const code = await rpcCall('eth_getCode', [token, 'latest']);
             if (!code || code === '0x') return bad('TARGET_HAS_NO_CONTRACT_CODE');
-            const calldata = encodeErc20Calldata('approve', { spender, amount: String(amount) });
+            const calldata = body.calldata
+              ? String(body.calldata)
+              : encodeErc20Calldata('approve', { spender, amount: String(amount) });
             const allowanceData = encodeErc20Calldata('allowance', { owner, spender });
             const before = await rpcCall('eth_call', [{ to: token, data: allowanceData }, 'latest']);
             if (!/^0x(?:0|[0-9a-fA-F]{1,64})$/.test(before || '')) return bad('PRESTATE_ALLOWANCE_MALFORMED');
             const sim = await simulateEvmTransactionLive({ rpcUrl: rpc, from: owner, to: token, data: calldata, valueWei: '0', fetchImpl });
             if (!sim.call_succeeded || !sim.estimated_gas) return bad('APPROVAL_SIMULATION_FAILED', 400, sim);
             if (sim.return_data && /^0x0{64}$/.test(sim.return_data)) return bad('APPROVAL_RETURNED_FALSE');
-            const gasPrice = BigInt(await rpcCall('eth_gasPrice'));
             const nonce = body.nonce !== undefined
               ? Number(body.nonce)
               : (sim.nonce_pending !== null && sim.nonce_pending !== undefined
                 ? Number(sim.nonce_pending)
                 : Number(BigInt(await rpcCall('eth_getTransactionCount', [owner, 'pending']))));
-            const tx = {
-              type: 0,
-              chainId: chain,
-              nonce,
-              gasLimit: String(Math.ceil(Number(sim.estimated_gas) * 1.2)),
-              gasPrice: String(gasPrice),
-              to: token,
-              value: '0',
-              data: calldata,
-            };
-            if (generation !== executionGeneration || !session) return bad('SESSION_CHANGED');
-            const signed = withSecp256k1Key(
-              body.key_selector || {},
-              (key) => signEvmTransaction({ privateKey32: key, ...tx, gasLimit: BigInt(tx.gasLimit), gasPrice }),
-            );
+            const gasLimitStr = body.gas_limit !== undefined ? String(body.gas_limit) : String(Math.ceil(Number(sim.estimated_gas) * 1.2));
+            const gasPriceVal = body.gas_price_wei !== undefined
+              ? BigInt(body.gas_price_wei)
+              : (sim.gas_price_wei ? BigInt(sim.gas_price_wei) : BigInt(await rpcCall('eth_gasPrice').catch(() => '20000000000')));
+            const useLegacy = body.gas_price_wei !== undefined || (sim.gas_price_wei && body.max_fee_per_gas_wei === undefined);
+            const tx = useLegacy
+              ? {
+                  type: 0,
+                  chainId: chain,
+                  nonce,
+                  gasLimit: gasLimitStr,
+                  gasPrice: String(gasPriceVal),
+                  to: token,
+                  value: '0',
+                  data: calldata,
+                }
+              : {
+                  type: 2,
+                  chainId: chain,
+                  nonce,
+                  gasLimit: gasLimitStr,
+                  maxFeePerGas: String(body.max_fee_per_gas_wei || '20000000000'),
+                  maxPriorityFeePerGas: String(body.max_priority_fee_per_gas_wei || '1500000000'),
+                  to: token,
+                  value: '0',
+                  data: calldata,
+                };
+            if (generation !== executionGeneration || !session) return bad('SESSION_CHANGED', 409);
+            let signed;
+            try {
+              signed = withSecp256k1Key(
+                body.key_selector || {},
+                (key) => signEvmTransaction({
+                  privateKey32: key,
+                  type: tx.type,
+                  chainId: tx.chainId,
+                  nonce: tx.nonce,
+                  gasLimit: BigInt(tx.gasLimit),
+                  gasPrice: BigInt(tx.gasPrice ?? '20000000000'),
+                  maxFeePerGas: BigInt(tx.maxFeePerGas ?? '20000000000'),
+                  maxPriorityFeePerGas: BigInt(tx.maxPriorityFeePerGas ?? '1500000000'),
+                  to: tx.to,
+                  value: 0n,
+                  data: tx.data,
+                }),
+              );
+            } catch (signErr) {
+              const codeErr = signErr?.message;
+              if (codeErr === 'SIGNING_KEY_UNAVAILABLE' || codeErr === 'UNKNOWN_PASSPHRASE_LABEL') return bad(codeErr, 400);
+              return bad('SIGNING_FAILED', 400);
+            }
             if (signed.from.toLowerCase() !== owner.toLowerCase()) return bad('EXPECTED_SIGNER_MISMATCH');
             if (body.operator_confirmed_broadcast !== true) {
               return ok({
@@ -588,10 +650,11 @@ export function createStandaloneEngine({
                 allowance_before_raw: BigInt(before).toString(),
                 allowance_after_raw: null,
                 transaction_hash: signed.txHash,
+                calldata,
                 simulation: sim,
                 signed: {
+                  ...signed,
                   tx_hash: signed.txHash,
-                  from: signed.from,
                   raw_transaction_hex: signed.rawTransactionHex,
                 },
                 broadcast: null,
@@ -668,6 +731,13 @@ export function createStandaloneEngine({
               transaction_hash: sent.tx_hash,
               receipt,
               simulation: sim,
+              signed: {
+                ...signed,
+                tx_hash: signed.txHash,
+                raw_transaction_hex: signed.rawTransactionHex,
+              },
+              broadcast: sent,
+              classification: receiptClassification,
               state: !receipt
                 ? 'SUBMITTED_PENDING'
                 : !receiptValid
@@ -727,7 +797,9 @@ export function createStandaloneEngine({
             }));
             if (body.expected_from && r.from.toLowerCase() !== String(body.expected_from).trim().toLowerCase()) return bad('EXPECTED_SIGNER_MISMATCH');
             return ok(r);
-          } catch {
+          } catch (err) {
+            const code = err?.message;
+            if (code === 'SIGNING_KEY_UNAVAILABLE' || code === 'UNKNOWN_PASSPHRASE_LABEL') return bad(code, 400);
             return bad('SIGNING_FAILED');
           }
         }
@@ -745,9 +817,10 @@ export function createStandaloneEngine({
           if (g) return g;
           if (!session.mnemonicBuf) return bad('SIGNING_KEY_UNAVAILABLE');
           const sel = body.key_selector || {};
-          const seed = mnemonicToSeedBuffer(session.mnemonicBuf.toString('utf8'), passFor(sel));
+          let seed = null;
           let node = null;
           try {
+            seed = mnemonicToSeedBuffer(session.mnemonicBuf.toString('utf8'), passFor(sel));
             node = deriveSlip0010Ed25519Path(seed, String(sel.path || "m/44'/501'/0'/0'").trim());
             const msg = body.message_hex
               ? Buffer.from(String(body.message_hex).replace(/^0x/i, ''), 'hex')
@@ -755,10 +828,10 @@ export function createStandaloneEngine({
             const r = signSolanaMessageBytes({ seed32: node.key, messageBytes: msg });
             if (body.expected_signer && r.signer !== String(body.expected_signer).trim()) return bad('EXPECTED_SIGNER_MISMATCH');
             return ok(r);
-          } catch {
-            return bad('SIGNING_FAILED');
+          } catch (err) {
+            return bad(err?.message === 'UNKNOWN_PASSPHRASE_LABEL' ? 'UNKNOWN_PASSPHRASE_LABEL' : 'SIGNING_FAILED');
           } finally {
-            zeroizeBuffer(seed);
+            if (seed) zeroizeBuffer(seed);
             if (node) {
               zeroizeBuffer(node.key);
               zeroizeBuffer(node.chainCode);

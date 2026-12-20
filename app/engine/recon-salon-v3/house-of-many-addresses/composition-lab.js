@@ -85,10 +85,10 @@ export function runExactXorSynergyWitness() {
     individually_zero_jointly_complete: I_X_Y1 === 0 && I_X_Y2 === 0 && I_X_Y1Y2 === 1,
     hush_surface_residue_contrast: Object.freeze({
       y1_status: hushY1vsX.status,
-      y1_cadence_risk: hushY1vsX.cadenceBodyRisk,
+      y1_cadence_risk: hushY1vsX.metrics?.cadenceBodyRisk ?? hushY1vsX.cadenceBodyRisk ?? 0,
       y2_status: hushY2vsX.status,
-      y2_cadence_risk: hushY2vsX.cadenceBodyRisk,
-      proves_surface_detachment_insufficient_for_relational_composition: hushY1vsX.cadenceBodyRisk === 0 && hushY2vsX.cadenceBodyRisk === 0 && synergyBits === 1,
+      y2_cadence_risk: hushY2vsX.metrics?.cadenceBodyRisk ?? hushY2vsX.cadenceBodyRisk ?? 0,
+      proves_surface_detachment_insufficient_for_relational_composition: (hushY1vsX.status === 'DETACHED' && hushY2vsX.status === 'DETACHED' && synergyBits === 1),
     }),
   });
 }
@@ -148,19 +148,21 @@ export function createReceiverCumulativeKnowledgeLedger({
     for (const entry of nextHistory) {
       cumulativeConsistent = filterByFacts(cumulativeConsistent, entry.fact_map);
     }
-    const cumulativeEntropy = computeEntropyForSubset(cumulativeConsistent);
-    const cumulativeLeakageBits = Number(Math.max(0, initialEntropy - cumulativeEntropy).toFixed(6));
+    const modelConflictUnsat = cumulativeConsistent.length === 0;
+    const cumulativeEntropy = modelConflictUnsat ? null : computeEntropyForSubset(cumulativeConsistent);
+    const cumulativeLeakageBits = modelConflictUnsat ? 0 : Number(Math.max(0, initialEntropy - cumulativeEntropy).toFixed(6));
 
-    // Compute max individual leakage across the receiver's history to measure true compositional synergy
-    let maxIndividualLeak = 0;
+    // Compare joint cumulative leakage against the sum of individual leakages (true synergy beyond independent additive signals)
+    let sumIndividualLeaks = 0;
     for (const entry of nextHistory) {
       const sub = filterByFacts(worlds, entry.fact_map);
-      const leak = Math.max(0, initialEntropy - computeEntropyForSubset(sub));
-      if (leak > maxIndividualLeak) maxIndividualLeak = leak;
+      const leak = sub.length > 0 ? Math.max(0, initialEntropy - computeEntropyForSubset(sub)) : 0;
+      sumIndividualLeaks += leak;
     }
-    const relationalSynergyBits = Number(Math.max(0, cumulativeLeakageBits - maxIndividualLeak).toFixed(6));
+    const relationalSynergyBits = modelConflictUnsat ? 0 : Number(Math.max(0, cumulativeLeakageBits - sumIndividualLeaks).toFixed(6));
+    const allReleasesIndividuallyPublic = nextHistory.every((e) => Boolean(e.individually_public));
 
-    const fadt = cumulativeConsistent.length > 0
+    const fadt = !modelConflictUnsat
       ? computeFadtFiberBounds(cumulativeConsistent.map((w) => ({ id: w.id, support: [String(w[targetKey])] })))
       : null;
 
@@ -168,16 +170,17 @@ export function createReceiverCumulativeKnowledgeLedger({
       receiver_id: receiverId,
       release_id: String(releaseId || `rel_${nextHistory.length}`),
       release_count_for_receiver: nextHistory.length,
+      status: modelConflictUnsat ? 'MODEL_CONFLICT_UNSAT' : 'ADMITTED',
       individually_public_fact: Boolean(individuallyPublic),
       prior_entropy_bits: initialEntropy,
       individual_packet_entropy_bits: individualEntropy,
       individual_packet_leakage_bits: individualLeakageBits,
-      cumulative_entropy_bits: cumulativeEntropy,
+      cumulative_entropy_bits: cumulativeEntropy ?? 0,
       cumulative_leakage_bits: cumulativeLeakageBits,
       relational_synergy_bits: relationalSynergyBits,
-      target_collapsed_to_singleton: Boolean(fadt && fadt.exact_descent_exists && cumulativeConsistent.length > 0),
+      target_collapsed_to_singleton: Boolean(fadt && fadt.exact_descent_exists && !modelConflictUnsat),
       surviving_target_count: new Set(cumulativeConsistent.map((w) => String(w[targetKey]))).size,
-      public_facts_composed_private_association: Boolean(individuallyPublic) && relationalSynergyBits > 0,
+      public_facts_composed_private_association: !modelConflictUnsat && allReleasesIndividuallyPublic && relationalSynergyBits > 0,
     });
   }
 

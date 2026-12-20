@@ -64,12 +64,14 @@ export function evaluateFiniteDescent({
   const obsList = Array.isArray(admittedObservations) ? admittedObservations : [];
   let enumerationSteps = 0;
 
+  const targetToken = (val) => (val !== null && typeof val === 'object' ? stable(val) : String(val));
   const surviving = [];
   for (const h of hypotheses) {
     let ok = true;
     for (const obs of obsList) {
       enumerationSteps += 1;
-      if (h.features?.[obs.feature] !== obs.value) {
+      const feats = h.features || {};
+      if (!Object.hasOwn(feats, obs.feature) || !Object.is(feats[obs.feature], obs.value)) {
         ok = false;
         break;
       }
@@ -100,11 +102,11 @@ export function evaluateFiniteDescent({
   // Couple directly to TD613 FADT occupied-fiber bounds
   const fadtRows = surviving.map((h) => ({
     id: h.id,
-    support: [String(h[targetKey])],
+    support: [targetToken(h[targetKey])],
     coordinates: h.features || {},
   }));
   const fadtFiber = computeFadtFiberBounds(fadtRows);
-  const survivingTargets = [...new Set(surviving.map((h) => String(h[targetKey])))].sort();
+  const survivingTargets = [...new Set(surviving.map((h) => targetToken(h[targetKey])))].sort();
   const exactIdentified = fadtFiber.exact_descent_exists && survivingTargets.length === 1;
 
   // Case 2: Underdetermined -> extract explicit counterworld pair + smallest separating observation set
@@ -113,7 +115,7 @@ export function evaluateFiniteDescent({
 
   if (!exactIdentified && survivingTargets.length >= 2) {
     const first = surviving[0];
-    const rival = surviving.find((h) => String(h[targetKey]) !== String(first[targetKey]));
+    const rival = surviving.find((h) => targetToken(h[targetKey]) !== targetToken(first[targetKey]));
     if (rival) {
       const differingFeatures = [...new Set([...Object.keys(first.features || {}), ...Object.keys(rival.features || {})])].filter(
         (k) => Object.hasOwn(first.features || {}, k) !== Object.hasOwn(rival.features || {}, k)
@@ -177,7 +179,7 @@ export function evaluateFiniteDescent({
  */
 export function computeMinimalContradictorySubset(hypotheses, observations) {
   const isConsistent = (subset) => hypotheses.some(
-    (h) => subset.every((obs) => h.features?.[obs.feature] === obs.value),
+    (h) => subset.every((obs) => Object.hasOwn(h.features || {}, obs.feature) && Object.is(h.features[obs.feature], obs.value)),
   );
   if (isConsistent(observations)) return Object.freeze([]);
   let current = [...observations];
@@ -344,9 +346,12 @@ export function evaluateParetoAdaptiveAcquisition({
     const buckets = new Map();
     survivingHypotheses.forEach((h, i) => {
       // Missing, null, a literal 'MISSING', and values of different types
-      // occupy distinct observation fibers.
-      const present = Object.hasOwn(h.features || {}, probe.feature);
-      const obsVal = present ? `VALUE:${JSON.stringify(h.features[probe.feature])}` : 'ABSENT';
+      // occupy distinct observation fibers; support both .features and .observations.
+      const featMap = Object.hasOwn(h.features || {}, probe.feature)
+        ? h.features
+        : (Object.hasOwn(h.observations || {}, probe.feature) ? h.observations : null);
+      const present = Boolean(featMap && Object.hasOwn(featMap, probe.feature));
+      const obsVal = present ? `VALUE:${stable(featMap[probe.feature])}` : 'ABSENT';
       if (!buckets.has(obsVal)) buckets.set(obsVal, []);
       buckets.get(obsVal).push({ h, w: normWeights[i] });
     });
@@ -432,7 +437,9 @@ export function evaluateParetoAdaptiveAcquisition({
 
   // Linearized numeric feature matrix audited by Aperture v3.3-alpha (strict SPD identity covariance declared)
   const numericMatrix = candidateProbes.map((probe) => survivingHypotheses.map((h) => {
-    const v = h.features?.[probe.feature];
+    const v = Object.hasOwn(h.features || {}, probe.feature)
+      ? h.features[probe.feature]
+      : h.observations?.[probe.feature];
     if (typeof v === 'boolean') return v ? 1 : 0;
     if (typeof v === 'number' && Number.isFinite(v)) return v;
     let hash = 0;
@@ -490,7 +497,21 @@ export const CRYPTANALYTIC_RESULT_TYPES = Object.freeze([
   'UNDERDETERMINED', 'MODEL_CONFLICT', 'UNAVAILABLE',
 ]);
 
-function stable(value) { return JSON.stringify(value, Object.keys(value || {}).sort()); }
+function stable(value) {
+  if (value === null || value === undefined) return JSON.stringify(value ?? null);
+  if (typeof value === 'bigint') return `"__bigint__:${value.toString()}"`;
+  if (typeof value === 'number') {
+    if (Number.isNaN(value)) return '"__nan__"';
+    if (!Number.isFinite(value)) return value > 0 ? '"__pos_inf__"' : '"__neg_inf__"';
+    return JSON.stringify(value);
+  }
+  if (typeof value !== 'object') return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map((item) => stable(item)).join(',')}]`;
+  if (value instanceof Set) return `{"__set__":[${[...value].map((x) => stable(x)).sort().join(',')}]}`;
+  if (value instanceof Map) return `{"__map__":[${[...value.entries()].map(([k, v]) => `[${stable(k)},${stable(v)}]`).sort().join(',')}]}`;
+  const keys = Object.keys(value).sort();
+  return `{${keys.map((k) => `${JSON.stringify(k)}:${stable(value[k])}`).join(',')}}`;
+}
 function requireResearchScope(scope) {
   if (!['CONTROLLED_SPECIMEN', 'OPERATOR_OWNED'].includes(scope)) {
     throw new RangeError('Cryptanalytic research requires CONTROLLED_SPECIMEN or OPERATOR_OWNED scope');
@@ -528,28 +549,41 @@ export function evaluateAdaptiveLeakageLedger({
   const transcript = [];
   for (const observation of observations) {
     if (!observation || typeof observation.feature !== 'string') throw new TypeError('Observation requires feature');
-    const before = weightedEntropyBits(survivors.map(x => x.w));
+    const before = partitionEntropy(survivors.map(x => x.h), survivors.map(x => x.w), h => h[secretKey]);
     const matching = survivors.filter(({h}) => Object.hasOwn(h.observations || {}, observation.feature)
       && stable(h.observations[observation.feature]) === stable(observation.value));
     const mass = matching.reduce((s,x) => s + x.w, 0);
-    if (mass > 0) survivors = matching.map(x => ({ h:x.h, w:x.w / mass }));
+    if (mass > 0) {
+      survivors = matching.map(x => ({ h:x.h, w:x.w / mass }));
+    } else {
+      survivors = [];
+    }
     const after = mass > 0 ? partitionEntropy(survivors.map(x=>x.h), survivors.map(x=>x.w), h=>h[secretKey]) : before;
+    const stepGain = mass > 0 ? Math.max(0, Number((before - after).toFixed(6))) : 0;
     transcript.push(Object.freeze({
       feature: observation.feature, value: observation.value, status: mass > 0 ? 'ADMITTED' : 'MODEL_CONFLICT',
-      surviving_hypotheses: mass > 0 ? survivors.length : 0,
-      information_gain_bits: mass > 0 ? Number((before - after).toFixed(6)) : 0,
+      surviving_hypotheses: survivors.length,
+      information_gain_bits: stepGain,
       declared_public_context: observation[publicKey] ?? null,
     }));
     if (mass === 0) break;
   }
   const remainingSecrets = [...new Set(survivors.map(x => stable(x.h[secretKey])))];
-  const posterior = survivors.length ? partitionEntropy(survivors.map(x=>x.h),survivors.map(x=>x.w),h=>h[secretKey]) : prior;
+  const posterior = survivors.length ? partitionEntropy(survivors.map(x=>x.h),survivors.map(x=>x.w),h=>h[secretKey]) : 0;
   const recovered = remainingSecrets.length === 1 && survivors.length > 0;
+  const miBits = survivors.length ? Math.max(0, Number((prior - posterior).toFixed(6))) : 0;
+  const resultType = survivors.length === 0
+    ? 'MODEL_CONFLICT'
+    : recovered
+      ? 'MODEL_RELATIVE_RECOVERY'
+      : miBits > 0
+        ? 'INFORMATION_GAIN_OBSERVED'
+        : 'UNDERDETERMINED';
   return Object.freeze({
     schema: CRYPTANALYTIC_OBSERVATORY_SCHEMA, scope, experiment: 'ADAPTIVE_LEAKAGE_LEDGER',
-    result_type: survivors.length === 0 ? 'MODEL_CONFLICT' : recovered ? 'MODEL_RELATIVE_RECOVERY' : 'INFORMATION_GAIN_OBSERVED',
+    result_type: resultType,
     prior_secret_entropy_bits: Number(prior.toFixed(6)), conditional_secret_entropy_bits: Number(posterior.toFixed(6)),
-    mutual_information_bits: Number((prior - posterior).toFixed(6)), transcript: Object.freeze(transcript),
+    mutual_information_bits: miBits, transcript: Object.freeze(transcript),
     surviving_secret_count: remainingSecrets.length, recovered_in_declared_model: recovered,
     claim_boundary: 'Finite declared hypotheses and admitted observations only; not a claim about an independently protected secret.',
   });
@@ -710,14 +744,22 @@ export function evaluateIntegratedCryptanalyticAcceptance({stages={},recovery}={
 }
 
 /** R21: public and encrypted-private projections are explicit, never inferred from field names. */
+function scrubProtectedMaterialRecursive(val) {
+  if (Array.isArray(val)) return val.map(scrubProtectedMaterialRecursive);
+  if (val && typeof val === 'object') {
+    return Object.fromEntries(Object.entries(val).map(([k, v]) => (
+      (k === 'protected_material' || k === 'recovered_material')
+        ? [k, '[REDACTED_PROTECTED_MATERIAL]']
+        : [k, scrubProtectedMaterialRecursive(v)]
+    )));
+  }
+  return val;
+}
+
 export function buildCryptanalyticPortableEstate({estate,includeProtectedMaterial=false,destination='SHAREABLE'}={}) {
   if (!estate?.entries) throw new TypeError('Scientific estate is required');
   if (includeProtectedMaterial&&destination!=='ENCRYPTED_PRIVATE_ESTATE') throw new RangeError('Protected material may only enter the encrypted private estate projection');
-  const entries=estate.entries.map(entry=>{
-    const copy={...entry};
-    if(!includeProtectedMaterial&&Object.hasOwn(copy,'protected_material'))copy.protected_material='[REDACTED_PROTECTED_MATERIAL]';
-    return copy;
-  });
+  const entries=estate.entries.map(entry=>includeProtectedMaterial ? {...entry} : scrubProtectedMaterialRecursive(entry));
   return freezeRecord({schema:'td613.hma.cryptanalytic-portable-estate/v1',destination,
     protected_material_included:Boolean(includeProtectedMaterial),entries});
 }
@@ -726,12 +768,17 @@ export function buildCryptanalyticPortableEstate({estate,includeProtectedMateria
 export async function* runProgressiveCryptanalyticProgramme({researchCase,digestFn,signal}={}) {
   requireResearchScope(researchCase?.scope);
   const candidates=researchCase.candidates||[];
-  for(let index=Number(researchCase.cursor||0);index<candidates.length;index+=1){
+  const startCursor = Number(researchCase.cursor || 0);
+  if (!Number.isInteger(startCursor) || startCursor < 0) {
+    throw new RangeError('INVALID_PROGRESSIVE_CURSOR');
+  }
+  for(let index=startCursor;index<candidates.length;index+=1){
     if(signal?.aborted){yield freezeRecord({index,state:'CANCELLED',next_cursor:index});return;}
     const candidate=candidates[index];
-    const matched=commitmentOf(candidate.value,digestFn)===researchCase.target_commitment;
+    const computedCommitment=commitmentOf(candidate.value,digestFn);
+    const matched=computedCommitment===researchCase.target_commitment;
     yield freezeRecord({schema:CRYPTANALYTIC_RP_SCHEMA,redpens:['R22','R24'],index,candidate_id:candidate.candidate_id,
-      candidate_commitment:candidate.commitment,state:matched?'CANDIDATE_RECOVERY_MATCH':'CANDIDATE_REJECTED',next_cursor:index+1});
+      candidate_commitment:computedCommitment,state:matched?'CANDIDATE_RECOVERY_MATCH':'CANDIDATE_REJECTED',next_cursor:index+1});
     await Promise.resolve();
     if(matched)return;
   }
@@ -746,20 +793,37 @@ export function checkpointCryptanalyticProgramme({programme,researchCase,history
 }
 
 export function restoreCryptanalyticProgrammeCheckpoint({programme,researchCase,checkpoint}={}) {
-  if(checkpoint?.programme_id!==programme?.programme_id||checkpoint?.case_id!==researchCase?.case_id||checkpoint?.target_commitment!==researchCase?.target_commitment)
+  if (!programme?.programme_id || !researchCase?.case_id || !checkpoint?.programme_id || !checkpoint?.case_id || !checkpoint?.target_commitment) {
+    throw new TypeError('CRYPTANALYTIC_CHECKPOINT_INCOMPLETE_CONTEXT');
+  }
+  if(checkpoint.programme_id!==programme.programme_id||checkpoint.case_id!==researchCase.case_id||checkpoint.target_commitment!==researchCase.target_commitment)
     throw new Error('CRYPTANALYTIC_CHECKPOINT_CONTEXT_MISMATCH');
-  return freezeRecord({programme:{...programme,status:'ACTIVE',history:[...(programme.history||[]),...(checkpoint.history||[])]},
+  if (checkpoint.programme_revision !== undefined && programme.revision !== undefined && checkpoint.programme_revision !== programme.revision) {
+    throw new Error('CRYPTANALYTIC_CHECKPOINT_REVISION_MISMATCH');
+  }
+  const existingHistory = programme.history || [];
+  const existingKeys = new Set(existingHistory.map((h) => stable(h)));
+  const mergedHistory = [...existingHistory];
+  for (const h of (checkpoint.history || [])) {
+    const k = stable(h);
+    if (!existingKeys.has(k)) {
+      existingKeys.add(k);
+      mergedHistory.push(h);
+    }
+  }
+  return freezeRecord({programme:{...programme,status:'ACTIVE',history:mergedHistory},
     research_case:{...researchCase,cursor:Number(checkpoint.next_cursor||0)},restored:true});
 }
 
 /** R31: a fresh-message authority witness must be distinct from the originally supplied authority. */
 export function adjudicateFreshAuthorityWitness({suppliedAuthorityId,recoveredAuthorityId,message,publicKey,signature,verified,provenance}={}) {
   const distinct=Boolean(suppliedAuthorityId&&recoveredAuthorityId&&suppliedAuthorityId!==recoveredAuthorityId);
-  const established=distinct&&Boolean(message&&publicKey&&signature&&verified&&provenance?.recovery_result==='INDEPENDENTLY_PROTECTED_MATERIAL_RECOVERED');
+  const verifiedExact = verified === true;
+  const established=distinct&&Boolean(message&&publicKey&&signature&&verifiedExact&&provenance?.recovery_result==='INDEPENDENTLY_PROTECTED_MATERIAL_RECOVERED');
   return freezeRecord({schema:CRYPTANALYTIC_RP_SCHEMA,redpen:'R31',result_type:established?'FRESH_UNSUPPLIED_AUTHORITY_WITNESSED':'AUTHORITY_NOT_ESTABLISHED',
     established,distinct_from_supplied_authority:distinct,supplied_authority_id:suppliedAuthorityId||null,
     recovered_authority_id:recoveredAuthorityId||null,message_commitment:message?String(message):null,public_key:publicKey||null,
-    signature:signature||null,signature_verified:Boolean(verified),provenance:provenance||null});
+    signature:signature||null,signature_verified:verifiedExact,provenance:provenance||null});
 }
 
 /** R32: evaluate whether a declared controlled intervention crosses its enforced restriction. */
@@ -775,7 +839,13 @@ export function rankCryptanalyticContinuation({scope='CONTROLLED_SPECIMEN',hypot
   requireResearchScope(scope);
   const result=evaluateParetoAdaptiveAcquisition({survivingHypotheses:hypotheses,candidateProbes,targetKey:'secret',priorMode:'UNIFORM',operatorWeights});
   const byId=new Map(result.evaluations.map(row=>[row.probe_id,row]));
-  const ranked=[...result.evaluations].sort((a,b)=>b.expected_info_gain_bits-a.expected_info_gain_bits||a.worst_case_target_ambiguity-b.worst_case_target_ambiguity||a.compute_time_cost-b.compute_time_cost||a.disclosure_external_cost-b.disclosure_external_cost||a.probe_id.localeCompare(b.probe_id));
+  const weightOrder=new Map((result.operator_weighted_scores||[]).map((s,idx)=>[s.probe_id,idx]));
+  const ranked=[...result.evaluations].sort((a,b)=>{
+    if (operatorWeights && weightOrder.has(a.probe_id) && weightOrder.has(b.probe_id)) {
+      return weightOrder.get(a.probe_id) - weightOrder.get(b.probe_id);
+    }
+    return b.expected_info_gain_bits-a.expected_info_gain_bits||a.worst_case_target_ambiguity-b.worst_case_target_ambiguity||a.compute_time_cost-b.compute_time_cost||a.disclosure_external_cost-b.disclosure_external_cost||a.probe_id.localeCompare(b.probe_id);
+  });
   return freezeRecord({schema:CRYPTANALYTIC_RP_SCHEMA,redpen:'R33',result_type:ranked.length?'CRYPTANALYTIC_CONTINUATION_RANKED':'NO_CONTINUATION_AVAILABLE',
     ranked_probe_ids:ranked.map(x=>x.probe_id),ranked,pareto_frontier_ids:result.pareto_frontier_ids,
     operator_weighted_best_id:result.operator_weighted_best_id,

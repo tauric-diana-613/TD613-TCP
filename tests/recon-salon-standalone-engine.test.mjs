@@ -26,8 +26,9 @@ test('standalone crypto shim matches real node:crypto byte-for-byte', () => {
     nodeCrypto.pbkdf2Sync('mnemonic words', 'mnemonicTD613', 2048, 64, 'sha512').toString('hex'),
   );
   const salt = nodeCrypto.randomBytes(16);
+  assert.throws(() => shim.scryptSync('pw-test', salt, 32, { N: 32768, r: 8, p: 1 }), /ERR_CRYPTO_SCRYPT_MAXMEM_EXCEEDED/);
   assert.equal(
-    shim.scryptSync('pw-test', salt, 32, { N: 32768, r: 8, p: 1 }).toString('hex'),
+    shim.scryptSync('pw-test', salt, 32, { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }).toString('hex'),
     nodeCrypto.scryptSync('pw-test', salt, 32, { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }).toString('hex'),
   );
   for (let i = 0; i < 4; i += 1) {
@@ -132,4 +133,211 @@ test('createStandaloneEngine supports STANDALONE_FILE and LOCAL_PYTHON_HOST mode
   assert.equal(dec.json.data.case_snapshot.oracleHints[0].note, 'index 37 hint');
 
   await fileEng.handle('POST', '/local-api/auth/logout', {});
+});
+
+test('createStandaloneEngine exercises all /local-api/* routes end-to-end with mocked RPCs and scan_btc/scan_sol toggles', async () => {
+  const { createStandaloneEngine } = await import(
+    pathToFileURL(path.join(root, 'app', 'wild-field', 'recon-salon', 'standalone', 'standalone-engine.js')).href
+  );
+  const rpcCalls = [];
+  const fakeReceipt = {
+    transactionHash: `0x${'ab'.repeat(32)}`,
+    blockNumber: '0x10',
+    status: '0x1',
+    gasUsed: '0x5208',
+    logs: [],
+  };
+  const mockFetch = async (url, init = {}) => {
+    const u = String(url);
+    let bodyObj = null;
+    try { bodyObj = init.body ? JSON.parse(init.body) : null; } catch {}
+    rpcCalls.push({ url: u, method: bodyObj?.method || 'GET' });
+    if (u.includes('blockstream') || u.includes('btc.mock')) {
+      return new Response(
+        u.includes('/txs')
+          ? JSON.stringify([])
+          : JSON.stringify({ chain_stats: { funded_txo_sum: 0, spent_txo_sum: 0, tx_count: 0 }, mempool_stats: { funded_txo_sum: 0, spent_txo_sum: 0, tx_count: 0 } }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      );
+    }
+    const m = bodyObj?.method;
+    let result = null;
+    if (m === 'eth_chainId') result = '0x1';
+    else if (m === 'eth_blockNumber') result = '0x10';
+    else if (m === 'eth_getBalance') result = '0x0';
+    else if (m === 'eth_getTransactionCount') result = '0x1';
+    else if (m === 'eth_gasPrice') result = '0x3b9aca00';
+    else if (m === 'eth_estimateGas') result = '0x5208';
+    else if (m === 'eth_getCode') result = '0x6080604052';
+    else if (m === 'eth_call') result = `0x${'0'.repeat(63)}1`;
+    else if (m === 'eth_getLogs') result = [];
+    else if (m === 'eth_sendRawTransaction') result = fakeReceipt.transactionHash;
+    else if (m === 'eth_getTransactionReceipt') result = fakeReceipt;
+    else if (m === 'getBalance') result = { value: 0 };
+    else if (m === 'getSignaturesForAddress') result = [];
+    else if (m === 'getTokenAccountsByOwner') result = { value: [] };
+    else if (m === 'simulateTransaction') result = { value: { err: null, logs: ['Program log: ok'], unitsConsumed: 420 } };
+    return new Response(JSON.stringify({ jsonrpc: '2.0', id: bodyObj?.id ?? 1, result }), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    });
+  };
+
+  const eng = createStandaloneEngine({ mode: 'STANDALONE_FILE', fetchImpl: mockFetch });
+  const mnemonic = 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';
+  const opened = await eng.handle('POST', '/local-api/session/open', {
+    mnemonic,
+    candidate_passphrases: ['', 'TD613PASS'],
+    label: 'route-parity',
+  });
+  assert.equal(opened.json.ok, true);
+
+  const matrix = await eng.handle('POST', '/local-api/derive-matrix', {
+    profile_ids: ['evm-bip44-standard', 'btc-bip84-p2wpkh', 'sol-slip0010-standard'],
+    start_index: 0,
+    count: 1,
+    extra_indices: [],
+  });
+  assert.equal(matrix.json.ok, true);
+  const evmOwner = matrix.json.data.identifiers.find((x) => x.family === 'EVM')?.address;
+  const solOwner = matrix.json.data.identifiers.find((x) => x.family === 'SOL')?.address;
+  assert.ok(evmOwner && solOwner);
+
+  const offInspect = await eng.handle('POST', '/local-api/contract/inspect', { bytecode_hex: '0x608060405263095ea7b3' });
+  assert.equal(offInspect.json.ok, true);
+  assert.equal(offInspect.json.data.is_contract, true);
+
+  const liveInspect = await eng.handle('POST', '/local-api/contract/inspect', {
+    rpc_url: 'https://eth.mock.test',
+    contract_address: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+  });
+  assert.equal(liveInspect.json.ok, true);
+
+  const ensRes = await eng.handle('POST', '/local-api/ens/inspect', {
+    rpc_url: 'https://eth.mock.test',
+    ens_name: 'vitalik.eth',
+  });
+  assert.equal(ensRes.json.ok, true);
+
+  const harvestNoBtcSol = await eng.handle('POST', '/local-api/chain/harvest', {
+    evm_targets: [{ chain_id: 1, rpc_url: 'https://eth.mock.test' }],
+    evm_addresses: [evmOwner],
+    btc_addresses: ['bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu'],
+    sol_addresses: [solOwner],
+    scan_btc: false,
+    scan_sol: false,
+  });
+  assert.equal(harvestNoBtcSol.json.ok, true);
+  assert.equal(harvestNoBtcSol.json.data.btc_harvest, null);
+  assert.equal(harvestNoBtcSol.json.data.sol_harvest, null);
+  assert.equal(rpcCalls.some((c) => c.url.includes('blockstream') || c.method === 'getBalance'), false);
+
+  const discRes = await eng.handle('POST', '/local-api/challenge/discover', {
+    profile_ids: ['evm-bip44-standard'],
+    start_index: 0,
+    count: 1,
+    extra_indices: [],
+    evm_targets: [{ chain_id: 1, rpc_url: 'https://eth.mock.test' }],
+    scan_btc: false,
+    scan_sol: false,
+    history_from_block: 0,
+  });
+  assert.equal(discRes.json.ok, true);
+
+  const encRes = await eng.handle('POST', '/local-api/evm/encode-erc20', {
+    fn: 'approve',
+    args: { spender: '0x0000000000000000000000000000000000000001', amount: '100' },
+  });
+  assert.equal(encRes.json.ok, true);
+  assert.ok(encRes.json.data.calldata.startsWith('0x095ea7b3'));
+
+  const simRes = await eng.handle('POST', '/local-api/evm/simulate', {
+    rpc_url: 'https://eth.mock.test',
+    from: evmOwner,
+    to: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+    data: encRes.json.data.calldata,
+  });
+  assert.equal(simRes.json.ok, true);
+
+  const signMsg = await eng.handle('POST', '/local-api/evm/sign', {
+    kind: 'personal_message',
+    message: 'standalone sign check',
+    expected_from: evmOwner,
+    key_selector: { source: 'MNEMONIC', path: "m/44'/60'/0'/0/0", passphrase_label: 'EMPTY_PASSPHRASE' },
+  });
+  assert.equal(signMsg.json.ok, true);
+
+  const signTx = await eng.handle('POST', '/local-api/evm/sign', {
+    kind: 'transaction',
+    expected_from: evmOwner,
+    tx: {
+      type: 2,
+      chainId: 1,
+      nonce: 1,
+      gasLimit: '21000',
+      maxFeePerGas: '2000000000',
+      maxPriorityFeePerGas: '1000000000',
+      to: '0x0000000000000000000000000000000000000001',
+      value: '0',
+      data: '0x',
+    },
+    key_selector: { source: 'MNEMONIC', path: "m/44'/60'/0'/0/0", passphrase_label: 'EMPTY_PASSPHRASE' },
+  });
+  assert.equal(signTx.json.ok, true);
+  assert.ok(signTx.json.data.rawTransactionHex.startsWith('0x02'));
+
+  const bcRefused = await eng.handle('POST', '/local-api/evm/broadcast', {
+    rpc_url: 'https://eth.mock.test',
+    raw_transaction_hex: signTx.json.data.rawTransactionHex,
+    operator_confirmed_broadcast: false,
+  });
+  assert.equal(bcRefused.json.ok, false);
+  const bcOk = await eng.handle('POST', '/local-api/evm/broadcast', {
+    rpc_url: 'https://eth.mock.test',
+    raw_transaction_hex: signTx.json.data.rawTransactionHex,
+    operator_confirmed_broadcast: true,
+  });
+  assert.equal(bcOk.json.ok, true);
+
+  const appExec = await eng.handle('POST', '/local-api/evm/execute-approval', {
+    rpc_url: 'https://eth.mock.test',
+    chain_id: 1,
+    expected_from: evmOwner,
+    token: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+    spender: '0x0000000000000000000000000000000000000001',
+    amount_raw: '100',
+    operator_confirmed_broadcast: true,
+    key_selector: { source: 'MNEMONIC', path: "m/44'/60'/0'/0/0", passphrase_label: 'EMPTY_PASSPHRASE' },
+  });
+  assert.equal(appExec.json.ok, true);
+  const appRec = await eng.handle('POST', '/local-api/evm/approval-receipt', {
+    rpc_url: 'https://eth.mock.test',
+    transaction: {
+      transaction_hash: fakeReceipt.transactionHash,
+      owner: evmOwner,
+      token: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+      spender: '0x0000000000000000000000000000000000000001',
+    },
+  });
+  assert.equal(appRec.json.ok, true);
+
+  const solSign = await eng.handle('POST', '/local-api/solana/sign', {
+    message_base64: Buffer.from('sol check').toString('base64'),
+    expected_signer: solOwner,
+    key_selector: { path: "m/44'/501'/0'/0'", passphrase_label: 'EMPTY_PASSPHRASE' },
+  });
+  assert.equal(solSign.json.ok, true);
+
+  const solSim = await eng.handle('POST', '/local-api/solana/simulate', {
+    rpc_url: 'https://solana.mock.test',
+    transaction_base64: 'AQAAAAAAAAAAAAAA',
+  });
+  assert.equal(solSim.json.ok, true);
+
+  const lockRes = await eng.handle('POST', '/local-api/session/lock', {});
+  assert.equal(lockRes.json.ok, true);
+  assert.equal((await eng.handle('GET', '/local-api/status')).json.vault_session_active, false);
+
+  await eng.handle('POST', '/local-api/session/close', {});
+  await eng.handle('POST', '/local-api/auth/logout', {});
 });

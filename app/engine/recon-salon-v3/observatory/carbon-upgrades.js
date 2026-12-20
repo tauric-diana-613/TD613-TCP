@@ -328,9 +328,12 @@ export async function evaluateMultiEpochMoireAndLoschmidt({
   }
 
   const readFinite = (val) => {
-    if (val === null || val === undefined || val === '') return null;
-    const n = Number(val);
-    return Number.isFinite(n) ? n : null;
+    if (typeof val === 'number') return Number.isFinite(val) ? val : null;
+    if (typeof val === 'string' && val.trim().length > 0) {
+      const n = Number(val);
+      return Number.isFinite(n) ? n : null;
+    }
+    return null;
   };
   const readFiniteInt = (val) => {
     const n = readFinite(val);
@@ -403,12 +406,11 @@ export async function evaluateMultiEpochMoireAndLoschmidt({
   const epochAudits = [];
   for (let i = 0; i < rows.length; i += 1) {
     const r = rows[i] || {};
-    const dRaw = readFinite(r.distinguishabilityD);
-    const vRaw = readFinite(r.visibilityV);
-    const D = dRaw !== null ? Math.max(0, Math.min(1, dRaw)) : null;
-    const V = vRaw !== null ? Math.max(0, Math.min(1, vRaw)) : null;
+    const D = readFinite(r.distinguishabilityD);
+    const V = readFinite(r.visibilityV);
+    const dvRangeValid = D !== null && V !== null && D >= 0 && D <= 1 && V >= 0 && V <= 1;
     const dvSum = (D !== null && V !== null) ? Number((D * D + V * V).toFixed(6)) : null;
-    const englertValid = dvSum !== null ? dvSum <= 1 + 1e-9 : null;
+    const englertValid = dvSum !== null ? (dvRangeValid && dvSum <= 1 + 1e-9) : null;
 
     const wVal = readFinite(r.w);
     const gVal = readFinite(r.g);
@@ -434,7 +436,7 @@ export async function evaluateMultiEpochMoireAndLoschmidt({
       englertSum: dvSum,
       englertValid,
       englertStatus: dvSum === null ? 'UNDECLARED_DV_COORDINATE' : (englertValid ? 'BOUND_SATISFIED' : 'BOUND_VIOLATION'),
-      loschmidtScar: loschmidtIR ? (loschmidtIR.payload.echo_fidelity ?? loschmidtIR.payload.unlearning_wake_score ?? null) : null,
+      loschmidtScar: loschmidtIR ? (loschmidtIR.payload.sequential_unlearning_scar_norm ?? loschmidtIR.payload.echo_fidelity ?? loschmidtIR.payload.unlearning_wake_score ?? null) : null,
       loschmidtStatus: loschmidtIR ? 'COMPUTED' : 'UNDECLARED_LOSCHMIDT_PARAMETERS',
       loschmidtPayload: loschmidtIR ? loschmidtIR.payload : null,
     });

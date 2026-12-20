@@ -142,7 +142,7 @@ function isBlockedPrivateOrMetadataHost(hostname, { allowLoopbackRpc = false, al
     if (parts.some((n) => Number.isNaN(n) || n < 0 || n > 255)) return true;
     const [a, b] = parts;
     if (a === 127) return !allowLoopbackRpc;
-    if (a === 0 || a === 10) return true;
+    if (a === 0 || a === 10 || a >= 224) return true;
     if (a === 169 && b === 254) return true;
     if (a === 172 && b >= 16 && b <= 31) return true;
     if (a === 192 && b === 168) return true;
@@ -152,7 +152,7 @@ function isBlockedPrivateOrMetadataHost(hostname, { allowLoopbackRpc = false, al
   if (host.includes(':')) {
     const norm = host.toLowerCase();
     if (norm === '::1' || norm === '0:0:0:0:0:0:0:1') return !allowLoopbackRpc;
-    if (norm === '::' || norm.startsWith('fe80:') || norm.startsWith('fc') || norm.startsWith('fd') || norm.startsWith('::ffff:')) {
+    if (norm === '::' || /^fe[89ab][0-9a-f]?:/i.test(norm) || norm.startsWith('fc') || norm.startsWith('fd') || norm.startsWith('ff') || norm.startsWith('::ffff:')) {
       return true;
     }
     return false;
@@ -163,11 +163,13 @@ function isBlockedPrivateOrMetadataHost(hostname, { allowLoopbackRpc = false, al
 export function isPermittedPublicRpcUrl(rawUrl, { allowLoopbackRpc = false, allowPrivateRpc = false } = {}) {
   try {
     const u = new URL(String(rawUrl || '').trim());
-    const permitHttp = allowLoopbackRpc || allowPrivateRpc;
+    if (u.username || u.password) return false;
+    const host = String(u.hostname || '').trim().toLowerCase().replace(/^\[|\]$/g, '');
+    const isLoopback = host === 'localhost' || host.endsWith('.localhost') || host.startsWith('127.') || host === '::1' || host === '0:0:0:0:0:0:0:1';
+    const permitHttp = allowPrivateRpc || (allowLoopbackRpc && isLoopback);
     if (u.protocol !== 'https:' && !(permitHttp && u.protocol === 'http:')) {
       return false;
     }
-    if (u.username || u.password) return false;
     return !isBlockedPrivateOrMetadataHost(u.hostname, { allowLoopbackRpc, allowPrivateRpc });
   } catch {
     return false;
@@ -651,7 +653,7 @@ export async function createOperatorLocalhostBridge({
               extra_indices: Array.isArray(body.extra_indices) ? body.extra_indices : [37, 613],
               custom_paths: body.custom_paths,
               solana_mints: body.solana_mints,
-              max_total_derivations: body.max_total_derivations ?? null,
+              max_total_derivations: body.max_total_derivations,
             }, { timeoutMs: 30_000 });
             if (!matResp.ok) {
               return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: matResp.error_code || 'MATRIX_DERIVATION_FAILED', data: matResp.data || null });
@@ -788,7 +790,7 @@ export async function createOperatorLocalhostBridge({
             const executionGeneration = Number(startStatus.custody_generation ?? 0);
             const rpcUrl = String(body.rpc_url || DEFAULT_RPC_PRESETS.ethereum.rpcUrl).trim();
             if (!isPermittedPublicRpcUrl(rpcUrl, { allowLoopbackRpc, allowPrivateRpc })) {
-              return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
+              return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
             }
             const owner = String(body.expected_from || body.owner || '').trim();
             const token = String(body.token || body.token_contract || '').trim();
@@ -808,6 +810,7 @@ export async function createOperatorLocalhostBridge({
               const response = await fetchImpl(rpcUrl, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
+                redirect: 'error',
                 body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
               });
               if (!response.ok) throw new Error(`RPC_HTTP_${response.status}`);
@@ -892,9 +895,8 @@ export async function createOperatorLocalhostBridge({
             const signedResp = await boundary.call('session.sign_evm_tx', {
               key_selector: body.key_selector || {},
               expected_from: owner,
-              custody_generation: executionGeneration,
               tx: txFields,
-            });
+            }, { custodyGenerationOverride: executionGeneration });
             if (!signedResp.ok) {
               return sendJson(res, 400, {
                 schema: LOCAL_BRIDGE_SCHEMA,
@@ -1057,7 +1059,7 @@ export async function createOperatorLocalhostBridge({
           const rpcUrl = String(body.rpc_url || DEFAULT_RPC_PRESETS.ethereum.rpcUrl).trim();
           const txHash = String(tx.transaction_hash || '').trim();
           if (!isPermittedPublicRpcUrl(rpcUrl, { allowLoopbackRpc, allowPrivateRpc })) {
-            return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
+            return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
           }
           if (!/^0x[0-9a-fA-F]{64}$/.test(txHash)) {
             return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'TRANSACTION_HASH_REQUIRED' });
@@ -1066,6 +1068,7 @@ export async function createOperatorLocalhostBridge({
             const resp = await fetchImpl(rpcUrl, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
+              redirect: 'error',
               body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
             });
             if (!resp.ok) throw new Error(`RPC_HTTP_${resp.status}`);
@@ -1120,12 +1123,16 @@ export async function createOperatorLocalhostBridge({
               return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: { ...tx, tx_hash: txHash, tx: txObj, receipt: receiptObj, classification, state: 'MINED_STATE_MALFORMED', state_reason: 'ALLOWANCE_RESPONSE_MALFORMED', allowance_after_raw: null } });
             }
           }
-          const expectedRaw = tx.amount_raw !== undefined ? BigInt(tx.amount_raw) : null;
+          const expectedRaw = (tx.amount_raw !== undefined && tx.amount_raw !== null && tx.amount_raw !== '')
+            ? BigInt(tx.amount_raw)
+            : null;
           const observedState = after === null
             ? 'RECEIPT_VALIDATED'
-            : expectedRaw !== null && BigInt(after) === expectedRaw
+            : expectedRaw === null
               ? 'MINED_ALLOWANCE_OBSERVED'
-              : 'MINED_ALLOWANCE_MISMATCH';
+              : BigInt(after) === expectedRaw
+                ? 'MINED_ALLOWANCE_OBSERVED'
+                : 'MINED_ALLOWANCE_MISMATCH';
           return sendJson(res, 200, {
             schema: LOCAL_BRIDGE_SCHEMA,
             ok: true,
@@ -1153,7 +1160,12 @@ export async function createOperatorLocalhostBridge({
               error_code: 'PUBLIC_RPC_URL_REJECTED',
             });
           }
-          const method = String(body.http_method || (body.rpc_method || body.payload !== undefined ? 'POST' : 'GET')).toUpperCase();
+          const wantsPythonRawContract = body.envelope !== true && (body.method !== undefined || body.body !== undefined) && body.rpc_method === undefined;
+          const method = String(
+            body.http_method
+            || body.method
+            || ((body.rpc_method || body.payload !== undefined || body.body !== undefined) ? 'POST' : 'GET')
+          ).toUpperCase();
           if (method !== 'GET' && method !== 'POST') {
             return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'UNSUPPORTED_PROXY_METHOD' });
           }
@@ -1161,23 +1173,48 @@ export async function createOperatorLocalhostBridge({
           let upstreamBody = undefined;
           if (method === 'POST') {
             upstreamHeaders['Content-Type'] = 'application/json';
-            const rpcPayload = body.payload !== undefined
-              ? body.payload
-              : { jsonrpc: '2.0', id: body.id ?? 1, method: String(body.rpc_method || ''), params: Array.isArray(body.params) ? body.params : [] };
-            upstreamBody = JSON.stringify(rpcPayload);
+            if (typeof body.body === 'string') {
+              upstreamBody = body.body;
+            } else if (body.body && typeof body.body === 'object') {
+              upstreamBody = JSON.stringify(body.body);
+            } else if (body.payload !== undefined) {
+              upstreamBody = typeof body.payload === 'string' ? body.payload : JSON.stringify(body.payload);
+            } else {
+              upstreamBody = JSON.stringify({ jsonrpc: '2.0', id: body.id ?? 1, method: String(body.rpc_method || ''), params: Array.isArray(body.params) ? body.params : [] });
+            }
           }
-          const upstreamResp = await fetchImpl(targetUrl, {
-            method,
-            headers: upstreamHeaders,
-            body: upstreamBody,
-            redirect: 'error',
-          });
+          let upstreamResp;
+          try {
+            const timeoutSig = typeof AbortSignal?.timeout === 'function' ? AbortSignal.timeout(15_000) : undefined;
+            upstreamResp = await fetchImpl(targetUrl, {
+              method,
+              headers: upstreamHeaders,
+              body: upstreamBody,
+              redirect: 'error',
+              signal: timeoutSig,
+            });
+          } catch (err) {
+            const msg = String(err?.message || '').toLowerCase();
+            if (msg.includes('redirect')) {
+              return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'UPSTREAM_REDIRECT_BLOCKED' });
+            }
+            return sendJson(res, 502, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'UPSTREAM_CONNECTION_FAILED' });
+          }
           const rawText = await upstreamResp.text();
+          if (Buffer.byteLength(rawText, 'utf8') > 8 * 1024 * 1024) {
+            return sendJson(res, 502, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'UPSTREAM_RESPONSE_TOO_LARGE' });
+          }
           let parsed = null;
           try {
             parsed = JSON.parse(rawText);
           } catch {
             parsed = rawText;
+          }
+          if (wantsPythonRawContract) {
+            setSecurityHeaders(res, 'application/json; charset=utf-8');
+            res.statusCode = upstreamResp.status || (upstreamResp.ok ? 200 : 502);
+            res.end(typeof parsed === 'string' ? rawText : JSON.stringify(parsed));
+            return;
           }
           return sendJson(res, upstreamResp.ok ? 200 : 502, {
             schema: LOCAL_BRIDGE_SCHEMA,
@@ -1336,9 +1373,18 @@ export async function createOperatorLocalhostBridge({
         res.end();
         return;
       }
-      fs.createReadStream(fullPath).pipe(res);
+      const stream = fs.createReadStream(fullPath);
+      stream.on('error', () => {
+        if (!res.headersSent) {
+          sendJson(res, 500, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'STATIC_FILE_READ_ERROR' });
+        } else {
+          res.destroy();
+        }
+      });
+      stream.pipe(res);
     } catch (err) {
-      return sendJson(res, 500, {
+      const code = err?.message === 'HTTP_BODY_TOO_LARGE' ? 413 : 500;
+      return sendJson(res, code, {
         schema: LOCAL_BRIDGE_SCHEMA,
         ok: false,
         error_code: String(err?.message || 'INTERNAL_LOCAL_BRIDGE_ERROR').slice(0, 120),

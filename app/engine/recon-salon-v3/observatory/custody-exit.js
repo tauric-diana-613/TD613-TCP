@@ -148,7 +148,7 @@ export function scrubTransientObservatoryInputs(doc = typeof document !== 'undef
     doc.getElementById('obs-main-stage'),
   ].filter(Boolean);
   for (const root of roots) {
-    const controls = root.querySelectorAll('textarea, input[type="file"], input[type="text"], input[type="url"], input[type="password"]');
+    const controls = root.querySelectorAll('textarea, input[type="file"], input[type="text"], input[type="url"], input[type="password"], input[type="number"], input:not([type])');
     for (const el of controls) {
       if ('value' in el && el.value !== '') {
         el.value = '';
@@ -425,7 +425,9 @@ export async function invalidateOperatorSessionOnExit({
     }
 
     const directErr = directRes.body?.error?.code || null;
-    if (directRes.httpStatus !== 403 || !['invalid-intent-nonce', 'replayed-intent-nonce'].includes(directErr)) {
+    const shouldReconcileStatus = directRes.httpStatus === 401
+      || (directRes.httpStatus === 403 && ['invalid-intent-nonce', 'replayed-intent-nonce'].includes(directErr));
+    if (!shouldReconcileStatus) {
       return {
         schema: 'td613.recon-salon.operator-session-invalidation/v1',
         hadActiveSession: true,
@@ -975,6 +977,14 @@ export function auditResidualCustody({
   const lifecycleStats = lifecycle ? lifecycle.getStats() : null;
   const residualBlobCount = (lifecycleStats?.activeBlobCount ?? 0) + (observatoryState?.activeMaterialBlobUrl ? 1 : 0);
 
+  const liveOp = observatoryState?.liveOp || null;
+  const liveOpClean = !liveOp || (
+    !liveOp.vaultSessionActive
+    && !liveOp.encryptedVaultText
+    && !liveOp.signerCart?.address
+    && !liveOp.matrixResult
+    && !liveOp.harvestResult
+  );
   const stateClean = observatoryState
     ? (!observatoryState.custodyLockResult &&
        !observatoryState.custodyRevealResult &&
@@ -984,7 +994,9 @@ export function auditResidualCustody({
        !observatoryState.opsecModalOpen &&
        !observatoryState.bridgeOpen &&
        !observatoryState.activeMaterialBlobUrl &&
-       !observatoryState.operatorSession)
+       !observatoryState.operatorSession &&
+       !observatoryState.arenaHostResult &&
+       liveOpClean)
     : true;
 
   const passed = remainingOwnedSessionKeys.length === 0 &&

@@ -162,6 +162,7 @@ function readZipBuffer(buf) {
 function collectFilesRecursive(baseDir, prefix = '') {
   const list = [];
   for (const name of fs.readdirSync(baseDir).sort()) {
+    if (name === '__pycache__' || name.endsWith('.pyc')) continue;
     const abs = path.join(baseDir, name);
     const rel = prefix ? `${prefix}/${name}` : name;
     const st = fs.statSync(abs);
@@ -207,6 +208,7 @@ function buildStandalonePackageJson(rootPkg) {
     scripts: {
       'test:recon-salon-v3': rootPkg.scripts['test:recon-salon-v3'],
       'qualify:recon-salon-v3': rootPkg.scripts['qualify:recon-salon-v3'],
+      'qualify:house-of-many-addresses': rootPkg.scripts['qualify:house-of-many-addresses'],
       'verify:carbon-v3': 'node carbon-witnesses/verify_v3_wild_field_theorems.mjs',
       'verify:carbon-v4': 'node carbon-witnesses/run_v4_restitution_and_m1_m4_mixture_assay.mjs',
     },
@@ -224,8 +226,9 @@ function buildCommandsReadme(headSha) {
     '## Reproduction commands · Node 22+ and Python 3.9+ on PATH as python3',
     '',
     '```bash',
-    'node --test tests/recon-salon-v3-plane1-acquisition.test.mjs tests/recon-salon-v3-plane2-algebra-mahler.test.mjs tests/recon-salon-v3-plane3-blind-tomography.test.mjs tests/recon-salon-v3-plane4-custody-cells-survival.test.mjs tests/recon-salon-v3-plane5-compositions-p044-ingress.test.mjs tests/recon-salon-v3-playable-round.test.mjs tests/recon-salon-bell-archive.test.mjs tests/recon-salon-second-order.test.mjs tests/recon-salon-operations.test.mjs tests/recon-salon-presentation-contract.test.mjs',
+    'node --test tests/recon-salon-v3-plane1-acquisition.test.mjs tests/recon-salon-v3-plane2-algebra-mahler.test.mjs tests/recon-salon-v3-plane3-blind-tomography.test.mjs tests/recon-salon-v3-plane4-custody-cells-survival.test.mjs tests/recon-salon-v3-plane5-compositions-p044-ingress.test.mjs tests/recon-salon-v3-playable-round.test.mjs tests/recon-salon-bell-archive.test.mjs tests/recon-salon-second-order.test.mjs tests/recon-salon-operations.test.mjs tests/recon-salon-presentation-contract.test.mjs tests/recon-salon-operator-session.test.mjs tests/recon-salon-house-of-many-addresses.test.mjs tests/recon-salon-house-live-operator.test.mjs tests/recon-salon-standalone-engine.test.mjs tests/recon-salon-campaign-hi-reconciliation.test.mjs',
     'node scripts/run-recon-salon-v3-qualification.mjs --seed 6132026 --format human',
+    'node scripts/run-house-of-many-addresses-qualification.mjs',
     'node carbon-witnesses/verify_v3_wild_field_theorems.mjs',
     'node carbon-witnesses/run_v4_restitution_and_m1_m4_mixture_assay.mjs',
     '```',
@@ -251,7 +254,9 @@ const dirSpecs = [
   ['app/wild-field/recon-salon', 'app/wild-field/recon-salon'],
   ['app/wild-field/reconstruction-lab', 'app/wild-field/reconstruction-lab'],
   ['docs/research/wild-field/recon-salon-v3', 'docs/research/wild-field/recon-salon-v3'],
+  ['docs/research/wild-field/house-of-many-addresses', 'docs/research/wild-field/house-of-many-addresses'],
   ['docs/research/wild-field/reconstruction-lab', 'docs/research/wild-field/reconstruction-lab'],
+  ['native/house-secret-boundary', 'native/house-secret-boundary'],
 ];
 const singleFiles = [
   ['scripts/recon-forward.mjs','scripts/recon-forward.mjs'],
@@ -265,7 +270,9 @@ const singleFiles = [
   ['app/site-epoch-preflight.js', 'app/site-epoch-preflight.js'],
   ['vercel.json', 'vercel.json'],
   ['scripts/run-recon-salon-v3-qualification.mjs', 'scripts/run-recon-salon-v3-qualification.mjs'],
+  ['scripts/run-house-of-many-addresses-qualification.mjs', 'scripts/run-house-of-many-addresses-qualification.mjs'],
   ['scripts/build-recon-salon-v3-capsule-zip.mjs', 'scripts/build-recon-salon-v3-capsule-zip.mjs'],
+  ['scripts/build-recon-salon-offline.mjs', 'scripts/build-recon-salon-offline.mjs'],
   ['tests/recon-salon-presentation-contract.test.mjs', 'tests/recon-salon-presentation-contract.test.mjs'],
   ['tests/recon-salon-v3-plane1-acquisition.test.mjs', 'tests/recon-salon-v3-plane1-acquisition.test.mjs'],
   ['tests/recon-salon-v3-plane2-algebra-mahler.test.mjs', 'tests/recon-salon-v3-plane2-algebra-mahler.test.mjs'],
@@ -284,6 +291,11 @@ const singleFiles = [
   ['scripts/bell-archive-witness.mjs', 'scripts/bell-archive-witness.mjs'],
   ['scripts/build-bell-archive-offline.mjs', 'scripts/build-bell-archive-offline.mjs'],
   ['tests/recon-salon-v3-playable-round.test.mjs', 'tests/recon-salon-v3-playable-round.test.mjs'],
+  ['tests/recon-salon-operator-session.test.mjs', 'tests/recon-salon-operator-session.test.mjs'],
+  ['tests/recon-salon-house-of-many-addresses.test.mjs', 'tests/recon-salon-house-of-many-addresses.test.mjs'],
+  ['tests/recon-salon-house-live-operator.test.mjs', 'tests/recon-salon-house-live-operator.test.mjs'],
+  ['tests/recon-salon-standalone-engine.test.mjs', 'tests/recon-salon-standalone-engine.test.mjs'],
+  ['tests/recon-salon-campaign-hi-reconciliation.test.mjs', 'tests/recon-salon-campaign-hi-reconciliation.test.mjs'],
 ];
 
 const entriesMap = new Map();
@@ -429,10 +441,19 @@ if (args.verify) {
         'tests/recon-salon-operations.test.mjs',
         'tests/recon-salon-v3-playable-round.test.mjs',
         'tests/recon-salon-presentation-contract.test.mjs',
+        'tests/recon-salon-operator-session.test.mjs',
+        'tests/recon-salon-house-of-many-addresses.test.mjs',
+        'tests/recon-salon-house-live-operator.test.mjs',
+        'tests/recon-salon-standalone-engine.test.mjs',
+        'tests/recon-salon-campaign-hi-reconciliation.test.mjs',
       ],
       { cwd: tmpDir, stdio: 'inherit' },
     );
     execFileSync('node', ['scripts/run-recon-salon-v3-qualification.mjs', '--seed', '6132026', '--format', 'human'], {
+      cwd: tmpDir,
+      stdio: 'inherit',
+    });
+    execFileSync('node', ['scripts/run-house-of-many-addresses-qualification.mjs'], {
       cwd: tmpDir,
       stdio: 'inherit',
     });

@@ -1,199 +1,187 @@
 {
   "schema": "td613.wild-field.house-of-many-addresses.qualification-receipt/v2",
-  "qualified": false,
-  "status": "REQUALIFICATION_PENDING_NATIVE_IPC",
-  "previous_qualified_revision": "60d408514e34a2b9bf30d75f74a9683c241878fd",
-  "previous_receipt": {
-    "schema": "td613.wild-field.house-of-many-addresses.qualification-receipt/v2",
-    "commission_id": "TD613.WILD.FIELD.RECON.SALON.HOUSE.OF.MANY.ADDRESSES/V2",
-    "generated_at_utc": "2026-12-18T09:54:26.208Z",
-    "baseline_main_commit": "fbb28e3f2f287b51087d213bd094dfada08b7970",
-    "baseline_deployment_receipt": "https://github.com/tauric-diana-613/TD613-TCP/issues/405#issuecomment-7835005974",
-    "operator_baseline_personal_observation": "PENDING_EXPLICIT_OPERATOR_ATTESTATION",
-    "constitutional_constraints": {
-      "external_third_party_mnemonics_prohibited": true,
-      "live_signing_and_broadcast_prohibited": true,
-      "western_horizon_empirical_credit": 0,
-      "golden_egg_status": "HELD",
-      "issue_405_triggered": false,
-      "giving_credentials_isolated": true
-    },
-    "qualified": true,
-    "native_secret_boundary": {
-      "schema": "td613.hma.native-boundary-qualification/v1",
-      "passed": true,
-      "transport": "OS_NAMED_PIPE",
-      "vector_count": 16,
-      "manifest_sha256": "95bfb8079972b84ec80a220832fa23c48f43db1f015e3366a72e48a7f56f8210",
-      "tamper_rejected": true,
-      "debugger_rejected": true,
-      "dev_server_rejected": true,
-      "error_indistinguishability_passed": true,
-      "passphrase_divergence_passed": true,
-      "multi_profile_collision_dedup_passed": true,
-      "real_credentials_used": false,
-      "universal_noninterference_claimed": false
-    },
-    "published_crypto_vectors": {
-      "vector_count": 16,
-      "all_passed": true,
-      "manifest_sha256": "95bfb8079972b84ec80a220832fa23c48f43db1f015e3366a72e48a7f56f8210"
-    },
-    "estate_crosswalk": {
-      "subsystem_count": 15,
-      "all_executable_probes_passed": true,
-      "probes": [
-        {
-          "id": "fadt-reparative-assistance",
-          "passed": true,
-          "witness": {
-            "gap": 1,
-            "best_extension": [
-              "amount_above_thresh"
-            ],
-            "identity_verified": true
-          }
-        },
-        {
-          "id": "aperture-v32-v33",
-          "passed": true,
-          "witness": {
-            "undeclared_disposition": "ABSTAIN",
-            "svd_rank": 2,
-            "temporal_state": "TRANSITION_ESTIMATED"
-          }
-        },
-        {
-          "id": "atlas-relational-custody",
-          "passed": true,
-          "witness": {
-            "parity_disposition": "HOLD_DISTINCT_HISTORY_NOT_ERASED",
-            "relation": "MIRROR_MATES"
-          }
-        },
-        {
-          "id": "temporal-custodian",
-          "passed": true,
-          "witness": {
-            "is_valid": false,
-            "violation_types": [
-              "RETROACTIVE_HISTORICAL_MUTATION"
-            ]
-          }
-        },
-        {
-          "id": "flowcore-pedagogue-and-cistern",
-          "passed": true,
-          "witness": {
-            "residue_mp": 667,
-            "cistern_outcome": "RELEASED"
-          }
-        },
-        {
-          "id": "hush-residue-gap-witness",
-          "passed": true,
-          "witness": {
-            "status": "detached",
-            "metrics": {
-              "nonLiteralTokenRetention": 0,
-              "sourceCoverage": 0,
-              "longestCopiedRun": 0,
-              "sourceOrderRetention": 0,
-              "sentenceSkeletonSimilarity": 0,
-              "functionWordFrameOverlap": 1,
-              "openingPhraseRetention": 0,
-              "closingPhraseRetention": 0,
-              "bigramOverlap": 0,
-              "contiguousRisk": 0,
-              "boundaryRisk": 0,
-              "cadenceBodyRisk": 0.07
-            }
-          }
-        },
-        {
-          "id": "recon-salon-v3-and-v21",
-          "passed": true,
-          "witness": {
-            "n_eff": 2,
-            "I_T_Z": 0,
-            "I_T_B_given_Z": 1
-          }
-        },
-        {
-          "id": "safe-harbor-and-western-horizon",
-          "passed": true,
-          "witness": {
-            "harbor_route": "mirror.off",
-            "held_ceilings": [
-              "hidden-retention-training-memory",
-              "golden-egg-realization"
-            ]
-          }
-        }
-      ]
-    },
-    "experiments_summary": {
-      "all_passed": true,
-      "exp1_rows": [
-        {
-          "hypothesis_space_size": 8,
-          "exact_accuracy_parity": true,
-          "direct_enumeration_ops": 65,
-          "incremental_solver_ops": 12,
-          "op_reduction_ratio": 5.42,
-          "enumeration_ms": 9.232,
-          "solver_ms_including_index": 1.148,
-          "negative_result_small_n_overhead": false
-        },
-        {
-          "hypothesis_space_size": 32,
-          "exact_accuracy_parity": true,
-          "direct_enumeration_ops": 258,
-          "incremental_solver_ops": 46,
-          "op_reduction_ratio": 5.61,
-          "enumeration_ms": 24.979,
-          "solver_ms_including_index": 0.533,
-          "negative_result_small_n_overhead": false
-        },
-        {
-          "hypothesis_space_size": 128,
-          "exact_accuracy_parity": true,
-          "direct_enumeration_ops": 1032,
-          "incremental_solver_ops": 184,
-          "op_reduction_ratio": 5.61,
-          "enumeration_ms": 42.831,
-          "solver_ms_including_index": 1.237,
-          "negative_result_small_n_overhead": false
-        },
-        {
-          "hypothesis_space_size": 512,
-          "exact_accuracy_parity": true,
-          "direct_enumeration_ops": 4128,
-          "incremental_solver_ops": 736,
-          "op_reduction_ratio": 5.61,
-          "enumeration_ms": 242.718,
-          "solver_ms_including_index": 2.447,
-          "negative_result_small_n_overhead": false
-        }
-      ],
-      "exp2_relational_traps_caught": "10/10",
-      "exp3_brier_improvement_synthetic": 0.195,
-      "exp4_minimax_invariant": true,
-      "holonomy_bifurcation": true,
-      "xor_composition_verified": true,
-      "mandatory_e2e_exam_passed": true
-    },
-    "custody_and_disclosure": {
-      "operator_secret_material_blocked_even_in_vault": true,
-      "prohibited_www_relabeling_blocked": true,
-      "four_way_exit_verified": true
-    }
+  "commission_id": "TD613.WILD.FIELD.RECON.SALON.HOUSE.OF.MANY.ADDRESSES/V2",
+  "generated_at_utc": "2026-12-20T10:27:08.434Z",
+  "baseline_main_commit": "fbb28e3f2f287b51087d213bd094dfada08b7970",
+  "baseline_deployment_receipt": "https://github.com/tauric-diana-613/TD613-TCP/issues/405#issuecomment-7835005974",
+  "operator_baseline_personal_observation": "PENDING_EXPLICIT_OPERATOR_ATTESTATION",
+  "constitutional_constraints": {
+    "external_third_party_mnemonics_prohibited": true,
+    "live_signing_and_broadcast_prohibited": true,
+    "western_horizon_empirical_credit": 0,
+    "golden_egg_status": "HELD",
+    "issue_405_triggered": false,
+    "giving_credentials_isolated": true
   },
-  "candidate_local_observations": {
-    "v3_scientific_qualification": "PASS",
-    "frozen_v2_1_byte_identical": "20/20",
-    "recon_salon_test_suite": "107/108",
-    "remaining_native_test": "BLOCKED_BY_LOCAL_LISTEN_EPERM",
-    "native_manifest_verified": true
+  "qualified": true,
+  "native_secret_boundary": {
+    "schema": "td613.hma.native-boundary-qualification/v1",
+    "passed": true,
+    "transport": "OS_NAMED_PIPE",
+    "vector_count": 16,
+    "manifest_sha256": "bff6e9a436d944f9b083a73037817587b4c9748c8231957b0836bc2a9e070784",
+    "tamper_rejected": true,
+    "debugger_rejected": true,
+    "dev_server_rejected": true,
+    "error_indistinguishability_passed": true,
+    "passphrase_divergence_passed": true,
+    "fixture_allowlist_enforced": true,
+    "multi_profile_collision_dedup_passed": true,
+    "real_credentials_used": false,
+    "universal_noninterference_claimed": false
+  },
+  "published_crypto_vectors": {
+    "vector_count": 16,
+    "all_passed": true,
+    "manifest_sha256": "bff6e9a436d944f9b083a73037817587b4c9748c8231957b0836bc2a9e070784"
+  },
+  "estate_crosswalk": {
+    "subsystem_count": 15,
+    "all_executable_probes_passed": true,
+    "probes": [
+      {
+        "id": "fadt-reparative-assistance",
+        "passed": true,
+        "witness": {
+          "gap": 1,
+          "best_extension": [
+            "amount_above_thresh"
+          ],
+          "identity_verified": true
+        }
+      },
+      {
+        "id": "aperture-v32-v33",
+        "passed": true,
+        "witness": {
+          "undeclared_disposition": "ABSTAIN",
+          "svd_rank": 2,
+          "temporal_state": "TRANSITION_ESTIMATED"
+        }
+      },
+      {
+        "id": "atlas-relational-custody",
+        "passed": true,
+        "witness": {
+          "parity_disposition": "HOLD_DISTINCT_HISTORY_NOT_ERASED",
+          "relation": "MIRROR_MATES"
+        }
+      },
+      {
+        "id": "temporal-custodian",
+        "passed": true,
+        "witness": {
+          "is_valid": false,
+          "violation_types": [
+            "RETROACTIVE_HISTORICAL_MUTATION"
+          ]
+        }
+      },
+      {
+        "id": "flowcore-pedagogue-and-cistern",
+        "passed": true,
+        "witness": {
+          "residue_mp": 667,
+          "cistern_outcome": "RELEASED"
+        }
+      },
+      {
+        "id": "hush-residue-gap-witness",
+        "passed": true,
+        "witness": {
+          "status": "detached",
+          "metrics": {
+            "nonLiteralTokenRetention": 0,
+            "sourceCoverage": 0,
+            "longestCopiedRun": 0,
+            "sourceOrderRetention": 0,
+            "sentenceSkeletonSimilarity": 0,
+            "functionWordFrameOverlap": 1,
+            "openingPhraseRetention": 0,
+            "closingPhraseRetention": 0,
+            "bigramOverlap": 0,
+            "contiguousRisk": 0,
+            "boundaryRisk": 0,
+            "cadenceBodyRisk": 0.07
+          }
+        }
+      },
+      {
+        "id": "recon-salon-v3-and-v21",
+        "passed": true,
+        "witness": {
+          "n_eff": 2,
+          "I_T_Z": 0,
+          "I_T_B_given_Z": 1
+        }
+      },
+      {
+        "id": "safe-harbor-and-western-horizon",
+        "passed": true,
+        "witness": {
+          "harbor_route": "mirror.off",
+          "held_ceilings": [
+            "hidden-retention-training-memory",
+            "golden-egg-realization"
+          ]
+        }
+      }
+    ]
+  },
+  "experiments_summary": {
+    "all_passed": true,
+    "exp1_rows": [
+      {
+        "hypothesis_space_size": 8,
+        "exact_accuracy_parity": true,
+        "direct_enumeration_ops": 65,
+        "incremental_solver_ops": 12,
+        "op_reduction_ratio": 5.42,
+        "enumeration_ms": 4.128,
+        "solver_ms_including_index": 0.614,
+        "negative_result_small_n_overhead": false
+      },
+      {
+        "hypothesis_space_size": 32,
+        "exact_accuracy_parity": true,
+        "direct_enumeration_ops": 258,
+        "incremental_solver_ops": 46,
+        "op_reduction_ratio": 5.61,
+        "enumeration_ms": 7.085,
+        "solver_ms_including_index": 0.339,
+        "negative_result_small_n_overhead": false
+      },
+      {
+        "hypothesis_space_size": 128,
+        "exact_accuracy_parity": true,
+        "direct_enumeration_ops": 1032,
+        "incremental_solver_ops": 184,
+        "op_reduction_ratio": 5.61,
+        "enumeration_ms": 22.744,
+        "solver_ms_including_index": 0.95,
+        "negative_result_small_n_overhead": false
+      },
+      {
+        "hypothesis_space_size": 512,
+        "exact_accuracy_parity": true,
+        "direct_enumeration_ops": 4128,
+        "incremental_solver_ops": 736,
+        "op_reduction_ratio": 5.61,
+        "enumeration_ms": 49.687,
+        "solver_ms_including_index": 3.336,
+        "negative_result_small_n_overhead": false
+      }
+    ],
+    "exp2_relational_traps_caught": "10/10",
+    "exp3_brier_improvement_synthetic": 0.195,
+    "exp4_minimax_invariant": true,
+    "holonomy_bifurcation": true,
+    "xor_composition_verified": true,
+    "mandatory_e2e_exam_passed": true
+  },
+  "custody_and_disclosure": {
+    "operator_secret_material_blocked_even_in_vault": true,
+    "prohibited_www_relabeling_blocked": true,
+    "four_way_exit_verified": true
   }
 }

@@ -60,12 +60,18 @@ const FORBIDDEN_PEDAGOGY_KEYS = new Set([
   'mastery', 'cognition', 'emotional_state', 'stable_learner_identity',
 ]);
 
-export function assertNoForbiddenPedagogyFields(obj) {
-  if (!obj || typeof obj !== 'object') return true;
-  for (const k of Object.keys(obj)) {
+export function assertNoForbiddenPedagogyFields(obj, seen = new Set()) {
+  if (!obj || typeof obj !== 'object' || seen.has(obj)) return true;
+  seen.add(obj);
+  if (Array.isArray(obj)) {
+    for (const item of obj) assertNoForbiddenPedagogyFields(item, seen);
+    return true;
+  }
+  for (const [k, v] of Object.entries(obj)) {
     if (FORBIDDEN_PEDAGOGY_KEYS.has(k)) {
       throw new TypeError(`PEDAGOGUE_FORBIDDEN_KEY_REJECTED:${k}`);
     }
+    if (v && typeof v === 'object') assertNoForbiddenPedagogyFields(v, seen);
   }
   return true;
 }
@@ -260,8 +266,13 @@ export function computeApprenticeshipMetrics({
   for (const t of trials) {
     const opCorrect = t.operator_answer === t.ground_truth_answer ? 1 : 0;
     const instCorrect = t.instrument_answer === t.ground_truth_answer ? 1 : 0;
-    const opP = Math.max(0, Math.min(1, Number(t.operator_prob ?? 0.5)));
-    const instP = Math.max(0, Math.min(1, Number(t.instrument_prob ?? 0.5)));
+    const opRaw = t.operator_prob ?? 0.5;
+    const instRaw = t.instrument_prob ?? 0.5;
+    if (!Number.isFinite(Number(opRaw)) || !Number.isFinite(Number(instRaw))) {
+      throw new TypeError('CALIBRATION_PROBABILITY_MUST_BE_FINITE');
+    }
+    const opP = Math.max(0, Math.min(1, Number(opRaw)));
+    const instP = Math.max(0, Math.min(1, Number(instRaw)));
 
     opBrierSum += (opP - opCorrect) ** 2;
     instBrierSum += (instP - instCorrect) ** 2;
@@ -292,7 +303,7 @@ export function computeApprenticeshipMetrics({
     brier_meaningful_across_declared_trials_only: n >= 2,
     brier_score_operator: Number((opBrierSum / n).toFixed(4)),
     brier_score_instrument: Number((instBrierSum / n).toFixed(4)),
-    premature_closure_rate_operator: underdetCount > 0 ? Number((opPrematureClosures / underdetCount).toFixed(4)) : 0,
+    premature_closure_rate_operator: underdetCount > 0 ? Number((opPrematureClosures / underdetCount).toFixed(4)) : null,
     abstention_accuracy_instrument: underdetCount > 0 ? Number((instCorrectAbstentions / underdetCount).toFixed(4)) : null,
     mean_questions_per_trial: Number((totalQuestions / n).toFixed(2)),
     mean_elapsed_ms: Number((totalElapsed / n).toFixed(1)),

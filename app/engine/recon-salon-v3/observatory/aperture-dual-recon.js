@@ -85,9 +85,9 @@ export function calibrateSpyglassAperture({
   const svd = hasMatrix ? computeMatrixSvd(currentOperator) : null;
   let covCheck = null;
   if (covarianceSpace === 'OBSERVATION_NOISE' && observationNoiseCovariance) {
-    covCheck = validateCovarianceMatrix(observationNoiseCovariance, observationNoiseCovariance.length);
+    covCheck = validateCovarianceMatrix(observationNoiseCovariance, hasMatrix ? currentOperator.length : observationNoiseCovariance.length);
   } else if (covarianceSpace === 'LATENT_METRIC' && noiseCovariance) {
-    covCheck = validateCovarianceMatrix(noiseCovariance, noiseCovariance.length);
+    covCheck = validateCovarianceMatrix(noiseCovariance, (hasMatrix && currentOperator[0]) ? currentOperator[0].length : noiseCovariance.length);
   }
 
   return Object.freeze({
@@ -324,7 +324,9 @@ export async function runLane2OutputReconstruction({
       const r = supplied[i] || {};
       const missingFields = [];
       for (const k of ['x', 'prev', 'clock', 'sensor', 'y']) {
-        if (r[k] === null || r[k] === undefined || r[k] === '' || !Number.isFinite(Number(r[k]))) {
+        const v = r[k];
+        const isNum = (typeof v === 'number' && Number.isFinite(v)) || (typeof v === 'string' && v.trim().length > 0 && Number.isFinite(Number(v)));
+        if (!isNum) {
           missingFields.push(k);
         }
       }

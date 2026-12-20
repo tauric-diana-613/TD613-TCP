@@ -105,13 +105,24 @@ function invertBijection(mapObj, domain) {
 }
 
 function permutationOrder(perm, domain) {
-  let cur = {};
-  for (const x of domain) cur[x] = x;
-  for (let k = 1; k <= 24; k += 1) {
-    cur = composeMaps(cur, perm, domain);
-    if (domain.every((x) => cur[x] === x)) return k;
+  if (!domain.length) return 1;
+  const gcd = (a, b) => (b === 0 ? a : gcd(b, a % b));
+  const lcm = (a, b) => (a / gcd(a, b)) * b;
+  const visited = new Set();
+  let order = 1;
+  for (const start of domain) {
+    if (visited.has(start)) continue;
+    let cur = start;
+    let cycleLen = 0;
+    while (!visited.has(cur)) {
+      visited.add(cur);
+      cur = perm[cur];
+      cycleLen += 1;
+      if (cycleLen > domain.length) return null;
+    }
+    order = lcm(order, cycleLen);
   }
-  return null;
+  return order;
 }
 
 /**
@@ -164,10 +175,14 @@ export function auditFiniteTransportStructure({
     axiomViolations.push('EMPTY_LOOP');
   } else {
     for (let i = 0; i < loopEdgeIds.length; i += 1) {
-      const cur = edgeById.get(loopEdgeIds[i]);
-      const nxt = edgeById.get(loopEdgeIds[(i + 1) % loopEdgeIds.length]);
-      if (!cur || !nxt) {
-        axiomViolations.push(`MISSING_LOOP_EDGE:${loopEdgeIds[i]}`);
+      const curId = loopEdgeIds[i];
+      const nxtId = loopEdgeIds[(i + 1) % loopEdgeIds.length];
+      const cur = edgeById.get(curId);
+      const nxt = edgeById.get(nxtId);
+      if (!cur) {
+        axiomViolations.push(`MISSING_LOOP_EDGE:${curId}`);
+      } else if (!nxt) {
+        axiomViolations.push(`MISSING_LOOP_EDGE:${nxtId}`);
       } else if (cur.to !== nxt.from) {
         axiomViolations.push(`LOOP_NOT_COMPOSABLE:${cur.id}->${nxt.id}`);
       }

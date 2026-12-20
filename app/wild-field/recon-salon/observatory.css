@@ -329,6 +329,18 @@ html, body {
   gap: 14px;
 }
 
+.grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 1100px) {
+  .grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .stack-col {
   display: flex;
   flex-direction: column;
@@ -691,14 +703,17 @@ table.obs-table th {
 }
 
 .v21-archive-frame .chamber-tab.is-active,
-.v21-archive-frame .chamber-tab[aria-selected="true"] {
+.v21-archive-frame .chamber-tab[aria-selected="true"],
+.v21-archive-frame .tab.active,
+.v21-archive-frame .tab[aria-selected="true"] {
   background: var(--accent);
   color: var(--accent-ink);
   border-color: var(--accent);
   font-weight: 700;
 }
 
-.v21-archive-frame .chamber-panel:not(.is-active) {
+.v21-archive-frame .chamber-panel:not(.is-active),
+.v21-archive-frame .panel[hidden] {
   display: none;
 }
 
@@ -727,14 +742,26 @@ table.obs-table th {
 }
 
 @media (max-width: 960px) {
-  .grid-2, .grid-3 {
+  .grid-2, .grid-3, .grid-4 {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
+.kpi-pill {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+select {
+  max-width: 100%;
+}
+
 @media (max-width: 720px) {
   .obs-header {
-    padding: 8px 12px;
+    padding: 6px 10px;
+  }
+  .obs-header-inner {
+    gap: 6px;
   }
   .obs-main {
     padding: 12px 12px 36px;
@@ -746,12 +773,12 @@ table.obs-table th {
     display: none;
   }
   .room-tab {
-    padding: 5px 10px;
-    font-size: 0.78rem;
+    padding: 4px 9px;
+    font-size: 0.76rem;
   }
   .tool-chip {
-    padding: 4px 8px;
-    font-size: 0.72rem;
+    padding: 3px 7px;
+    font-size: 0.7rem;
   }
 }
 
@@ -917,4 +944,16 @@ table.obs-table th {
   border: 1px solid rgba(52, 211, 153, 0.45);
   background: rgba(6, 78, 59, 0.25);
   color: #a7f3d0;
+}
+
+[data-register="parchment-ink"] .live-op-alert.is-error {
+  background: rgba(185, 28, 28, 0.12);
+  border-color: rgba(153, 27, 27, 0.55);
+  color: #7f1d1d;
+}
+
+[data-register="parchment-ink"] .live-op-alert.is-ok {
+  background: rgba(6, 95, 70, 0.11);
+  border-color: rgba(4, 120, 87, 0.5);
+  color: #064e3b;
 }

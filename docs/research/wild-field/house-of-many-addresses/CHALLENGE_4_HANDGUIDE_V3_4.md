@@ -3,7 +3,7 @@
 **Supersedes:** December Challenge No. 4 Handguide (V3.3 divergence) & V3.0 standalone calculator notes  
 **Unified Branch:** `wild-field/house-of-many-addresses-v34-unified`  
 **Standalone Offline Deliverable:** `~/Downloads/Recon_Salon_Standalone_V34_Reconciled.html`  
-**Deliverable SHA-256:** `fd32bb83b98ba288d806c84217b8dde3eed9c3a597f88e1e434708dc345000e6`  
+**Deliverable SHA-256:** `ed69f1037bbf88f7765d479b51082cac1a77b15e96b2f93a61d02da985a3e4a1`  
 **Frozen Source Basis:** `9d88e3c4d98d3f3df3d718bf9c3325c5ebc4e0b0` (zero mutations across all 20 frozen files)
 
 ---
@@ -47,8 +47,8 @@ Every button, derivation path, forensic analyzer, and signing boundary in V3.4 o
   - Import standalone Bitcoin WIF keys (`5...`, `K...`, `L...`, `c...`) or 64-hex raw secp256k1 private keys.
   - Export password-protected AES-256-GCM + `scrypt` `.td613vault` archives with granular selection checkboxes (`Include mnemonic`, `Include WIF`, `Include raw key`, `Include passphrases`, `Include findings & hint snapshot`). Snapshot-only `.td613vault` files restore findings without loading secrets (`session_restored: false`).
 
-### Tab 2 · Address Matrix (All 13 Profiles + Infinite Scroll + Default Indices `37, 613`)
-Derive all standard, legacy, change-branch, and frontier Challenge-4 wallet paths at once, with `Select All (13)`, custom BIP-32/SLIP-0010 path overrides, smooth infinite-scroll row expansion (`200` initial rows auto-loading `+200` per scroll + one-click `Load all rows now`), **Use in Signer** / **Pipe All Addresses → Scanner**, and `Derive next 100 indices (+100)`:
+### Tab 2 · Address Matrix (All 13 Profiles + Uncapped Scroll + Default Indices `37, 613`)
+Derive all standard, legacy, change-branch, and frontier Challenge-4 wallet paths at once, with `Select All (13)`, custom BIP-32/SLIP-0010 path overrides (strictly distinguishing EVM vs. SLIP-0010 `/501'` Solana paths), smooth infinite-scroll row expansion (`200` initial rows auto-loading `+200` per scroll + one-click `Load all rows now`), **Use in Signer** / **Pipe All Addresses → Scanner**, and `Derive next 100 indices (+100)` (merging incrementally; discovery defaults to uncapped derivation budgets):
 - **Ethereum / EVM (3):**
   - `evm-bip44-standard` (`m/44'/60'/0'/0/i` — MetaMask, Rabby, Zerion, Exodus) & branch `1` support
   - `evm-ledger-live` (`m/44'/60'/i'/0/0`)
@@ -64,9 +64,9 @@ Derive all standard, legacy, change-branch, and frontier Challenge-4 wallet path
   - `sol-slip0010-sollet-legacy` (`m/501'/i'/0'/0'` — deprecated Sollet root)
 
 ### Tab 3 · Discovery, Forensic Signals, Oracle Hint Log & Campaign H/I Lab
-Switch cleanly back and forth between **Findings Summary** and **Networks, Contracts & ENS Tools**:
+Switch cleanly back and forth between **Findings Summary** and **Networks, Contracts & ENS Tools** (including Custom EVM Chain ID + RPC and independent Bitcoin/Solana scan toggles):
 1. **Multi-Chain Challenge Discovery (`Start Multi-Chain Discovery` + `Pause` / `Resume`):**
-   - Derives the matrix, harvests EVM native/ERC-20 balances across selected EVM RPCs, scans Bitcoin Esplora history (`COUNT_MATCHES` consistency check), scans Solana + SPL/Token-2022 accounts, and sweeps bounded block ranges via adaptive log splitting (`discoverApprovalHistory`).
+   - Derives the matrix (uncapped by default; optional configurable budget), harvests EVM native/ERC-20 balances across selected EVM + Custom Chain ID RPCs, scans toggleable Bitcoin Esplora history (`COUNT_MATCHES` consistency check), scans toggleable Solana + SPL/Token-2022 accounts, and sweeps bounded block ranges via adaptive log splitting (`discoverApprovalHistory`).
    - Found ERC-20 `Approval` rows expose one-click actions: **Use this approval pair** (populates Tab 4) and **Inspect Contract (Order A)** (runs bytecode/proxy slot forensics).
 2. **EVM Cascade & Transfer Signals:** Detects `Approve → TransferFrom` cascades, zero-address mint/burn transfers, and multi-hop transfers among derived addresses.
 3. **Bitcoin nLockTime, RBF & Script Signals:** Surfaces non-zero `nLockTime` values (distinguishing block-height `< 500,000,000` vs. Unix timestamp), active BIP-125 RBF sequences (`< 0xfffffffe`), and non-standard input scripts.
@@ -76,9 +76,9 @@ Switch cleanly back and forth between **Findings Summary** and **Networks, Contr
    - **Pipe Hints → Room 5 Oracle:** Feeds structured summaries straight into Room 5 **Reciprocal Exam & Counterparty Oracle**.
 5. **Campaign H (`R0–R33`) & Campaign I Frontier Kernel (`R34–R40`, Formulae 1–6 & 2026 Mini-Corpus):**
    - Click **Run Controlled Cryptanalytic Witness (R0–R40)** to execute all canonical WebCrypto SHA-256 + ECDSA P-256 controls (`CONTROLLED_EXPERIMENTAL_OBSERVATION` standing preserved) and inspect both the full serialized witness JSON (`[data-testid="cryptanalytic-research-out"]`) and the 6-paper **2026 Cryptographic Frontier Mini-Corpus (`CFK-01..CFK-06`)**.
-   - Expand **Interactive Formulae 1–6 & R39 / CFK-03–06 Research Laboratory** to test honest negative-exhaustion preimage universes (`F1`), digest correspondence vs. independent identity (`F2`), prior/posterior entropy & mutual information (`F3/F4`), live ECDSA P-256 verification vs. `INDEPENDENTLY_RECOVERED` / `CLAIMED_ONLY` / `UNKNOWN` (`F5`), forbidden reachability under `ENCOUNTERED_SYSTEM` vs. `TD613_DEFENDED_SYSTEM` (`F6`), two-step attack-cost erosion (`R39`), continual leakage bounds (`CFK-03`), joint composition non-implication (`CFK-04`), conditional min-entropy (`CFK-05`), and constructive view simulation (`CFK-06`).
+   - Expand **Interactive Formulae 1–6 & R39 / CFK-03–06 Research Laboratory** to test honest negative-exhaustion preimage universes (`F1`), digest correspondence vs. independent identity (`F2`), configurable prior/posterior entropy & mutual information (`F3/F4`), live ECDSA P-256 verification vs. `INDEPENDENTLY_RECOVERED` / `CLAIMED_ONLY` / `UNKNOWN` (`F5`), forbidden reachability under `ENCOUNTERED_SYSTEM` vs. `TD613_DEFENDED_SYSTEM` (`F6`), configurable known/optimal two-step attack-cost erosion (`R39`), continual leakage bounds (`CFK-03`: `C`, `T`, `λ`, `n`), joint composition non-implication (`CFK-04`), conditional min-entropy (`CFK-05`), and constructive view simulation (`CFK-06`). In addition, Ed25519 signature verification stays strictly canonical RFC 8032 by default with explicit THOMA qualified research override (`verifyEd25519WithQualifiedOverride`) available when formal witness evidence proves recovery/defeat/override.
 6. **Evidence & Synthesis Export (Zero Background Redaction · Explicit Yes/No Dialog on Export):**
-   - Nothing is redacted in background workbench previews or case views by default (`OPERATOR_UNREDACTED_EXPORT`). When clicking **Export evidence (exact previewed bytes)** or **Export readable synthesis (.md)**, an explicit **Yes / No** confirmation dialog asks whether to scrub sensitive credentials (`Yes — Export Redacted`) or save raw unredacted fields verbatim (`No — Export Raw Unredacted`). When **Yes** is chosen, WIF, `0x`/bare 64-hex private keys (preserving allowlisted tx hashes/topics), and ≥12-word case-insensitive BIP-39 phrases are scrubbed while preserving Solana `$WIF` mint metadata (`canonical_solana_mints.WIF`, `is_canonical_wif`, `wif_was_compressed`) and ordinary English prose.
+   - Nothing is redacted in background workbench previews or case views by default (`OPERATOR_UNREDACTED_EXPORT`, retaining `passphrase_label`, `oracle_hint_log`, and raw fields without `'[REDACTED]'` placeholders). When clicking **Export evidence (exact previewed bytes)** or **Export readable synthesis (.md)**, an explicit **Yes / No** confirmation dialog asks whether to scrub sensitive credentials (`Yes — Export Redacted`) or save raw unredacted fields verbatim (`No — Export Raw Unredacted`), with export cache revision verification ensuring exact preview-to-download fidelity. When **Yes** is chosen, WIF, `0x`/bare 64-hex private keys (preserving allowlisted tx hashes/topics), and ≥12-word case-insensitive BIP-39 phrases are scrubbed while preserving `passphrase_label`, Solana `$WIF` mint metadata (`canonical_solana_mints.WIF`, `is_canonical_wif`, `wif_was_compressed`), and ordinary English prose.
    - Preview exact bytes (**Refresh preview** or opening the JSON inspector locks exact preview-to-download bytes) or export the full 6-section readable `.md` synthesis.
 
 ### Tab 4 · Active Signer Cart, Approval & Signer + Room 4 Ephemeral Chain Rehearsal

@@ -11,9 +11,28 @@ const freeze=value=>{
   return value;
 };
 
-const finite=value=>Number.isFinite(Number(value));
+const finite=value=>{
+  if (typeof value==='number') return Number.isFinite(value);
+  if (typeof value==='string' && value.trim().length>0) return Number.isFinite(Number(value));
+  return false;
+};
 const log2=value=>Math.log(Number(value))/Math.LN2;
 const entropy=weights=>weights.reduce((sum,p)=>p>0?sum-p*log2(p):sum,0);
+const canonicalSerialize=(value)=>{
+  if (value===null || value===undefined) return JSON.stringify(value ?? null);
+  if (typeof value==='bigint') return `"__bigint__:${value.toString()}"`;
+  if (typeof value==='number') {
+    if (Number.isNaN(value)) return '"__nan__"';
+    if (!Number.isFinite(value)) return value>0?'"__pos_inf__"':'"__neg_inf__"';
+    return JSON.stringify(value);
+  }
+  if (typeof value!=='object') return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map((x)=>canonicalSerialize(x)).join(',')}]`;
+  if (value instanceof Set) return `{"__set__":[${[...value].map((x)=>canonicalSerialize(x)).sort().join(',')}]}`;
+  if (value instanceof Map) return `{"__map__":[${[...value.entries()].map(([k,v])=>`[${canonicalSerialize(k)},${canonicalSerialize(v)}]`).sort().join(',')}]}`;
+  const keys=Object.keys(value).sort();
+  return `{${keys.map((k)=>`${JSON.stringify(k)}:${canonicalSerialize(value[k])}`).join(',')}}`;
+};
 
 export const CAMPAIGN_I_REDPENS=freeze({
   R34:'Implement the six supplied cryptographic formulae as executable, typed security-game witnesses with explicit search domains, counterexamples, and refusal states.',
@@ -63,7 +82,7 @@ export function evaluatePreimageSecurityGame({targetDigest,candidates=[],digestF
 export function evaluateCollisionIdentityGame({left,right,digestFn,independentIdentityEvidence=false}={}){
   if(typeof digestFn!=='function')throw new TypeError('digestFn is required');
   const leftDigest=String(digestFn(left)),rightDigest=String(digestFn(right));
-  const distinct=JSON.stringify(left)!==JSON.stringify(right),collision=distinct&&leftDigest===rightDigest;
+  const distinct=canonicalSerialize(left)!==canonicalSerialize(right),collision=distinct&&leftDigest===rightDigest;
   return freeze({schema:CAMPAIGN_I_SCHEMA,formula:"H(x)=H(x'), x!=x'",redpens:['R34','R35'],
     result_type:collision?'COLLISION_WITNESSED':leftDigest===rightDigest?'SAME_INPUT_CORRESPONDENCE':'DIGESTS_DIFFER',
     distinct_inputs:distinct,digest_correspondence:leftDigest===rightDigest,collision,
@@ -75,11 +94,23 @@ export function evaluateCollisionIdentityGame({left,right,digestFn,independentId
 export function evaluateDualInformationBoundary({prior=[],posterior=[]}={}){
   if(!prior.length||prior.length!==posterior.length||prior.some(x=>!finite(x)||Number(x)<0)||posterior.some(x=>!finite(x)||Number(x)<0))
     throw new TypeError('Prior and posterior must be equal-length non-negative finite distributions');
-  const normalize=values=>{const total=values.reduce((a,b)=>a+Number(b),0);if(total<=0)throw new RangeError('Distribution mass must be positive');return values.map(x=>Number(x)/total);};
-  const p=normalize(prior),q=normalize(posterior),hPrior=entropy(p),hConditional=entropy(q),mutual=hPrior-hConditional;
+  const normalize=values=>{
+    const nums=values.map(Number);
+    const maxV=Math.max(...nums);
+    if(!Number.isFinite(maxV)||maxV<=0)throw new RangeError('Distribution mass must be positive');
+    const scaled=nums.map(x=>x/maxV);
+    const total=scaled.reduce((a,b)=>a+b,0);
+    if(!Number.isFinite(total)||total<=0)throw new RangeError('Distribution mass must be positive');
+    return scaled.map(x=>x/total);
+  };
+  const p=normalize(prior),q=normalize(posterior),hPrior=entropy(p),hConditional=entropy(q);
+  const rawMutual=hPrior-hConditional;
+  const mutual=Math.abs(rawMutual)<1e-12?0:rawMutual;
   return freeze({schema:CAMPAIGN_I_SCHEMA,formulae:['H(S|O)<H(S)','I(S;O)=H(S)-H(S|O)'],redpens:['R34','R36'],
     result_type:mutual>0?'OBSERVATION_REDUCED_FINITE_MODEL_UNCERTAINTY':mutual===0?'NO_FINITE_MODEL_INFORMATION_GAIN':'POSTERIOR_ENTROPY_INCREASED',
-    prior_entropy_bits:Number(hPrior.toFixed(12)),conditional_entropy_bits:Number(hConditional.toFixed(12)),mutual_information_bits:Number(mutual.toFixed(12)),
+    prior_entropy_bits:Number(hPrior.toFixed(12)),conditional_entropy_bits:Number(hConditional.toFixed(12)),
+    posterior_entropy_reduction_bits:Number(mutual.toFixed(12)),
+    mutual_information_bits:Number(mutual.toFixed(12)),
     alpha:{objective:'MINIMIZE_UNINTENDED_DISCLOSURE',direction:'min I(S;O)'},
     beta:{objective:'MAXIMIZE_INVESTIGATIVE_INFORMATION',direction:'max I(S;O)'},
     claim_boundary:'Exact only for the admitted finite distributions; not an external secret-recovery claim.'});
@@ -92,27 +123,48 @@ export function evaluateAuthorityVerificationGame({publicKey,message,signature,v
   return freeze({schema:CAMPAIGN_I_SCHEMA,formula:'Verify(pk,m,sigma)=1',redpens:['R34','R37'],
     result_type:independentlyRecovered?'RECOVERED_AUTHORITY_SIGNATURE_VERIFIED':verification?'SIGNATURE_VERIFIED_AUTHORITY_ORIGIN_UNESTABLISHED':'SIGNATURE_NOT_VERIFIED',
     verified:verification,authority_source:authoritySource,independent_authority_established:independentlyRecovered,
+    public_key:publicKey??null,
+    message_commitment:message!==undefined?String(message):null,
+    signature_bound:Boolean(signature),
     rule:'Signature verification establishes the supplied tuple; authority recovery requires separate provenance evidence.'});
 }
 
 /** Formula 6: finite reachability under one policy; preserve defensive and investigative interpretations. */
-export function evaluatePolicyReachabilityGame({initialState,transitions=[],isForbidden=()=>false,systemRole='ENCOUNTERED_SYSTEM'}={}){
-  const queue=[{state:initialState,path:[initialState]}],seen=new Set([JSON.stringify(initialState)]);
-  let witness=null;
-  while(queue.length&&!witness){const current=queue.shift();if(isForbidden(current.state)){witness=current;break;}
-    for(const transition of transitions){const next=transition(current.state);if(next===undefined||next===null)continue;const key=JSON.stringify(next);if(!seen.has(key)){seen.add(key);queue.push({state:next,path:[...current.path,next]});}}}
+export function evaluatePolicyReachabilityGame({initialState,transitions=[],isForbidden=()=>false,systemRole='ENCOUNTERED_SYSTEM',maxSteps=4096}={}){
+  if (systemRole!=='TD613_DEFENDED_SYSTEM' && systemRole!=='ENCOUNTERED_SYSTEM') {
+    throw new RangeError('systemRole must be TD613_DEFENDED_SYSTEM or ENCOUNTERED_SYSTEM');
+  }
+  const queue=[{state:initialState,path:[initialState]}],seen=new Set([canonicalSerialize(initialState)]);
+  let witness=null,steps=0;
+  while(queue.length&&!witness&&steps<maxSteps){
+    steps+=1;
+    const current=queue.shift();
+    if(isForbidden(current.state)){witness=current;break;}
+    for(const transition of transitions){
+      const next=transition(current.state);
+      if(next===undefined||next===null)continue;
+      const key=canonicalSerialize(next);
+      if(!seen.has(key)){seen.add(key);queue.push({state:next,path:[...current.path,next]});}
+    }
+  }
   const reached=Boolean(witness),defended=systemRole==='TD613_DEFENDED_SYSTEM';
   return freeze({schema:CAMPAIGN_I_SCHEMA,formula:'Reach(s0,pi) intersect S_forbidden != empty',redpens:['R34','R38'],
     result_type:reached?(defended?'TD613_INVARIANT_VIOLATION_WITNESSED':'ENCOUNTERED_RESTRICTION_VARIANT_WITNESSED'):'FORBIDDEN_STATE_UNREACHABLE_IN_DECLARED_MODEL',
-    system_role:systemRole,forbidden_reachable:reached,path:witness?.path||[],
+    system_role:systemRole,forbidden_reachable:reached,steps_explored:steps,bound_exhausted:!reached&&queue.length>0,
+    path:witness?.path||[],
     interpretation:defended?'A reachable forbidden state falsifies the declared TD613 invariant.':'A reachable restricted state supplies an encountered-system intervention witness.'});
 }
 
 export function evaluateDiscoveryAwareSecurity({knownAttackCost,optimalAttackCost,observedAt,predecessor=null}={}){
   if(!finite(knownAttackCost)||!finite(optimalAttackCost)||Number(knownAttackCost)<=0||Number(optimalAttackCost)<=0||!observedAt)
     throw new TypeError('Positive attack costs and observedAt are required');
-  if(predecessor&&new Date(observedAt).getTime()<=new Date(predecessor.observed_at).getTime())throw new RangeError('DISCOVERY_LEDGER_TIME_MUST_ADVANCE');
-  const knownBits=log2(knownAttackCost),optimalBits=log2(optimalAttackCost),gap=knownBits-optimalBits;
+  const observedMs=Date.parse(String(observedAt));
+  if(!Number.isFinite(observedMs))throw new TypeError('VALID_ISO_OBSERVED_AT_REQUIRED');
+  if(predecessor){
+    const predMs=Date.parse(String(predecessor.observed_at||''));
+    if(!Number.isFinite(predMs)||observedMs<=predMs)throw new RangeError('DISCOVERY_LEDGER_TIME_MUST_ADVANCE');
+  }
+  const knownBits=log2(knownAttackCost),optimalBits=log2(optimalAttackCost),gap=Math.max(0,knownBits-optimalBits);
   return freeze({schema:CAMPAIGN_I_SCHEMA,redpen:'R39',result_type:'DISCOVERY_AWARE_SECURITY_SNAPSHOT',observed_at:observedAt,
     known_attack_cost:Number(knownAttackCost),optimal_attack_cost:Number(optimalAttackCost),known_security_bits:Number(knownBits.toFixed(12)),
     optimal_security_bits:Number(optimalBits.toFixed(12)),discovery_gap_bits:Number(gap.toFixed(12)),predecessor_observed_at:predecessor?.observed_at||null,
@@ -120,14 +172,20 @@ export function evaluateDiscoveryAwareSecurity({knownAttackCost,optimalAttackCos
 }
 
 export function evaluateContinualLeakageBound({C,T,lambda,n}={}){
-  if([C,T,lambda,n].some(x=>!finite(x))||Number(C)<0||Number(T)<0||Number(n)<=0)throw new TypeError('C,T,lambda,n require finite admissible values');
-  const bound=Number(C)*Number(T)*2**(6*Number(lambda)-Number(n)/9);
+  if([C,T,lambda,n].some(x=>!finite(x))||Number(C)<0||Number(T)<0||Number(lambda)<0||Number(n)<=0)throw new TypeError('C,T,lambda,n require finite admissible values');
+  const cNum=Number(C),tNum=Number(T),lNum=Number(lambda),nNum=Number(n);
+  if(cNum===0||tNum===0){
+    return freeze({schema:CAMPAIGN_I_SCHEMA,source:'CFK-03',formula:'C*T*2^(6*lambda-n/9)',result_type:'CONTINUAL_LEAKAGE_BOUND_EVALUATED',bound:0,
+      probability_upper_bound:0,parameters:{C:cNum,T:tNum,lambda:lNum,n:nNum}});
+  }
+  const exp=6*lNum-nNum/9;
+  const bound=exp>=1024?Number.POSITIVE_INFINITY:cNum*tNum*(2**exp);
   return freeze({schema:CAMPAIGN_I_SCHEMA,source:'CFK-03',formula:'C*T*2^(6*lambda-n/9)',result_type:'CONTINUAL_LEAKAGE_BOUND_EVALUATED',bound,
-    probability_upper_bound:Math.min(1,bound),parameters:{C:Number(C),T:Number(T),lambda:Number(lambda),n:Number(n)}});
+    probability_upper_bound:Number.isFinite(bound)?Math.min(1,bound):1,parameters:{C:cNum,T:tNum,lambda:lNum,n:nNum}});
 }
 
 export function evaluateCompositionNonImplication({leakageSecure,incompressibleSecure,jointWitness}={}){
-  const separate=leakageSecure===true&&incompressibleSecure===true,joint=jointWitness===true;
+  const separate=leakageSecure===true&&incompressibleSecure===true,joint=separate&&jointWitness===true;
   return freeze({schema:CAMPAIGN_I_SCHEMA,source:'CFK-04',formula:'Security_L and Security_C does not imply Security_L,C',
     result_type:separate&&!joint?'JOINT_COMPOSITION_UNESTABLISHED':separate&&joint?'JOINT_COMPOSITION_SEPARATELY_WITNESSED':'COMPONENT_PREMISE_MISSING',
     component_guarantees_established:separate,joint_guarantee_established:joint});
@@ -141,7 +199,7 @@ export function evaluateConditionalMinEntropy({guessProbability}={}){
 }
 
 export function evaluateConstructiveSimulationWitness({realView=[],simulatedView=[],admittedInformation=[]}={}){
-  const equal=JSON.stringify(realView)===JSON.stringify(simulatedView);
+  const equal=canonicalSerialize(realView)===canonicalSerialize(simulatedView);
   return freeze({schema:CAMPAIGN_I_SCHEMA,source:'CFK-06',formula:'View_real approximately View_simulated',result_type:equal?'CONSTRUCTIVE_VIEW_WITNESS_MATCHED':'CONSTRUCTIVE_VIEW_WITNESS_DIVERGED',
     matched:equal,real_view:realView,simulated_view:simulatedView,admitted_information:admittedInformation,
     claim_boundary:'Exact equality for supplied finite traces; no whole-hardware leakage proof is inferred.'});

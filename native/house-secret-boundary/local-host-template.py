@@ -18,6 +18,7 @@ import os
 import secrets
 import socket
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -109,6 +110,9 @@ def is_permitted_public_rpc_url(raw_url: str, allow_loopback: bool = False, allo
     host = (parsed.hostname or "").strip().lower().strip("[]")
     if not host:
         return False
+    is_loopback_host = host in ("localhost", "::1", "0:0:0:0:0:0:0:1") or host.endswith(".localhost") or host.startswith("127.")
+    if parsed.scheme == "http" and not (allow_private or (allow_loopback and is_loopback_host)):
+        return False
     if allow_private:
         return True
     if host in ("localhost",) or host.endswith(".localhost"):
@@ -151,28 +155,38 @@ def is_permitted_public_rpc_url(raw_url: str, allow_loopback: bool = False, allo
 def make_handler(html_bytes: bytes, secret_hash: bytes, salt: bytes, allow_loopback_rpc: bool = False, allow_private_rpc: bool = False):
     sessions: dict[str, dict[str, object]] = {}
     failures: list[float] = []
+    state_lock = threading.Lock()
     opener = urllib.request.build_opener(NoRedirectHandler())
 
-    def current_session(req_headers) -> tuple[str, dict[str, object]] | tuple[None, None]:
-        raw_cookie = req_headers.get("Cookie", "")
+    def _extract_session_cookie(raw_cookie: str) -> str | None:
         if not raw_cookie:
-            return None, None
+            return None
         jar = cookies.SimpleCookie()
         try:
             jar.load(raw_cookie)
+            morsel = jar.get(COOKIE_NAME)
+            if morsel:
+                return morsel.value
         except Exception:
+            pass
+        for part in raw_cookie.split(";"):
+            k, sep, v = part.strip().partition("=")
+            if sep and k.strip() == COOKIE_NAME:
+                return v.strip()
+        return None
+
+    def current_session(req_headers) -> tuple[str, dict[str, object]] | tuple[None, None]:
+        sid = _extract_session_cookie(req_headers.get("Cookie", ""))
+        if not sid:
             return None, None
-        morsel = jar.get(COOKIE_NAME)
-        if not morsel:
-            return None, None
-        sid = morsel.value
-        rec = sessions.get(sid)
-        if rec is None:
-            return None, None
-        if time.time() >= float(rec["expires_at"]):
-            sessions.pop(sid, None)
-            return None, None
-        return sid, rec
+        with state_lock:
+            rec = sessions.get(sid)
+            if rec is None:
+                return None, None
+            if time.time() >= float(rec["expires_at"]):
+                sessions.pop(sid, None)
+                return None, None
+            return sid, dict(rec)
 
     class ReconLocalHandler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
@@ -273,24 +287,37 @@ def make_handler(html_bytes: bytes, secret_hash: bytes, salt: bytes, allow_loopb
                 return
             body = self.rfile.read(length) if length else b""
 
+            if path == "/api/khonapolit":
+                self.send_payload(200, {
+                    "ok": True,
+                    "execution_boundary": "PUBLIC_UNAUTHENTICATED",
+                    "session": {"authenticated": False},
+                    "receipt": {"receipt_digest": "local-python-host-loopback"},
+                })
+                return
+
             if path == "/login":
                 now = time.monotonic()
-                failures[:] = [t for t in failures if now - t < 60.0]
-                if len(failures) >= 5:
+                with state_lock:
+                    failures[:] = [t for t in failures if now - t < 60.0]
+                    too_many = len(failures) >= 5
+                if too_many:
                     page = LOGIN_HTML.replace("__ERROR_BLOCK__", '<p class="err">Too many failed attempts. Wait 60 seconds.</p>').encode("utf-8")
                     self.send_payload(429, page, "text/html; charset=utf-8")
                     return
-                secret_val = parse_qs(body.decode("utf-8", errors="ignore")).get("secret", [""])[0]
+                secret_val = parse_qs(body.decode("utf-8", errors="ignore")).get("secret", [""])[0].strip()
                 actual = hashlib.scrypt(secret_val.encode("utf-8"), salt=salt, n=16384, r=8, p=1)
                 if not hmac.compare_digest(actual, secret_hash):
-                    failures.append(now)
+                    with state_lock:
+                        failures.append(now)
                     page = LOGIN_HTML.replace("__ERROR_BLOCK__", '<p class="err">Invalid Operator Secret.</p>').encode("utf-8")
                     self.send_payload(401, page, "text/html; charset=utf-8")
                     return
-                sessions.clear()
                 sid = secrets.token_urlsafe(32)
                 csrf_token = f"pycsrf_{secrets.token_urlsafe(24)}"
-                sessions[sid] = {"expires_at": time.time() + SESSION_TTL_SEC, "csrf_token": csrf_token}
+                with state_lock:
+                    sessions.clear()
+                    sessions[sid] = {"expires_at": time.time() + SESSION_TTL_SEC, "csrf_token": csrf_token}
                 cookie = f"{COOKIE_NAME}={sid}; HttpOnly; SameSite=Strict; Path=/"
                 self.send_response(303)
                 self.send_header("Location", "/")
@@ -308,7 +335,8 @@ def make_handler(html_bytes: bytes, secret_hash: bytes, salt: bytes, allow_loopb
                     if not hmac.compare_digest(csrf, str(rec["csrf_token"])):
                         self.send_payload(403, {"ok": False, "error_code": "CSRF_TOKEN_MISMATCH"})
                         return
-                    sessions.pop(sid, None)
+                    with state_lock:
+                        sessions.pop(sid, None)
                 clear = f"{COOKIE_NAME}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0"
                 self.send_payload(200, {"ok": True, "authenticated": False}, extra_headers={"Set-Cookie": clear})
                 return
@@ -341,11 +369,14 @@ def make_handler(html_bytes: bytes, secret_hash: bytes, salt: bytes, allow_loopb
                             data_bytes = json.dumps(payload["payload"]).encode("utf-8")
                         else:
                             data_bytes = b"{}"
+                    req_headers = {"Accept": "application/json", "User-Agent": "TD613-Recon-Salon-LocalHost/3.4"}
+                    if method == "POST":
+                        req_headers["Content-Type"] = "application/json"
                     req = urllib.request.Request(
                         target,
                         data=data_bytes,
                         method=method,
-                        headers={"Content-Type": "application/json", "Accept": "application/json"},
+                        headers=req_headers,
                     )
                     with opener.open(req, timeout=25) as resp:
                         upstream = resp.read(MAX_RPC_RESPONSE_BYTES + 1)

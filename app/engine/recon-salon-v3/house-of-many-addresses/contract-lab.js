@@ -68,7 +68,7 @@ export function executeSyntheticContractCall(state, call) {
   const next = cloneState(state);
   const { fn, caller = state.owner, args = {}, atTimestamp = state.timestamp } = call;
   next.timestamp = atTimestamp;
-  const allowKey = `${next.owner}:${next.spender}`;
+  const allowKey = `${caller}:${args.spender || next.spender}`;
 
   if (next.paused) {
     return Object.freeze({
@@ -83,7 +83,7 @@ export function executeSyntheticContractCall(state, call) {
   if (fn === 'approve') {
     const amount = Number(args.amount ?? 0);
     if (!Number.isFinite(amount) || amount < 0) {
-      return Object.freeze({ reverted: true, revert_reason: 'NEGATIVE_AMOUNT', state: Object.freeze(next), emitted_logs: Object.freeze([]), simulation_only: true });
+      return Object.freeze({ reverted: true, revert_reason: 'INVALID_AMOUNT', state: Object.freeze(next), emitted_logs: Object.freeze([]), simulation_only: true });
     }
     const current = next.allowances[allowKey] || 0;
     // Blinded implementation enforces USDT-style zero-first approval guard
@@ -108,8 +108,8 @@ export function executeSyntheticContractCall(state, call) {
     const to = args.to || next.spender;
     const curAllow = next.allowances[`${from}:${caller}`] || 0;
     const curBal = next.balances[from] || 0;
-    if (amount <= 0) {
-      return Object.freeze({ reverted: true, revert_reason: 'ZERO_AMOUNT', state: Object.freeze(next), emitted_logs: Object.freeze([]), simulation_only: true });
+    if (!Number.isFinite(amount) || amount <= 0) {
+      return Object.freeze({ reverted: true, revert_reason: Number.isFinite(amount) ? 'ZERO_AMOUNT' : 'INVALID_AMOUNT', state: Object.freeze(next), emitted_logs: Object.freeze([]), simulation_only: true });
     }
     if (curAllow < amount) {
       return Object.freeze({ reverted: true, revert_reason: 'INSUFFICIENT_ALLOWANCE', state: Object.freeze(next), emitted_logs: Object.freeze([]), simulation_only: true });
@@ -262,6 +262,14 @@ export function runBoundedContractModelCheck({
     { fn: 'transferFrom', caller: start.spender, args: { from: start.owner, to: start.spender, amount: 1200 }, atTimestamp: start.windowEnd + 50 },
   ];
 
+  const SUPPORTED_INVARIANTS = new Set([
+    'CASCADE_NEVER_TRIGGERS_OUTSIDE_TIME_WINDOW',
+    'NO_CASCADE_EVER_REACHABLE',
+    'TOTAL_SUPPLY_CONSERVED',
+  ]);
+  if (!SUPPORTED_INVARIANTS.has(invariant)) {
+    throw new RangeError(`UNKNOWN_CONTRACT_INVARIANT:${invariant}`);
+  }
   const checkInvariant = (res, lastAction) => {
     const st = res.state;
     const cascadeFiredNow = (res.emitted_logs || []).some((e) => e.internal_cascade_leg === true);

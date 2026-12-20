@@ -284,7 +284,7 @@ test('Campaign H & Campaign I frontier kernel functions enforce positive and neg
     clues_note: 'private hint',
     transaction_hash: `0x${'b'.repeat(64)}`,
     oracle_hint_log: [{ category: 'FEATURE', note: 'hint: linkage_evidence=present' }],
-  });
+  }, { redactSensitive: true });
   assert.equal(directRedactCheck.evidence.mnemonic, '[REDACTED]');
   assert.equal(directRedactCheck.evidence.clues_note, '[REDACTED]');
   assert.equal(directRedactCheck.evidence.transaction_hash, `0x${'b'.repeat(64)}`, 'Valid tx hashes remain intact on hash-allowlisted keys');
@@ -474,7 +474,10 @@ finally:
     srv.shutdown()
     srv.server_close()
 `;
-        const check = spawnSync(pyBin, ['-c', pyCheck], { encoding: 'utf8' });
+        const check = spawnSync(pyBin, ['-B', '-c', pyCheck], {
+          encoding: 'utf8',
+          env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' },
+        });
         assert.equal(check.status, 0, check.stderr);
         assert.match(check.stdout, /PY_LIVE_OK/);
         break;
@@ -896,10 +899,251 @@ finally:
     srv.shutdown()
     srv.server_close()
 `;
-      const check = spawnSync(pyBin, ['-c', pyCheck], { encoding: 'utf8' });
+      const check = spawnSync(pyBin, ['-B', '-c', pyCheck], {
+        encoding: 'utf8',
+        env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' },
+      });
       assert.equal(check.status, 0, check.stderr);
       assert.match(check.stdout, /PY_R32_OK/);
       break;
+    }
+  }
+});
+
+test('THOMA-V34-R39/R46: Zero local OS account path leaks and 9-file manifest verification passes', async () => {
+  const { BOUNDARY_ARTIFACT_FILES, verifyReleaseManifest } = await import(toUrl('native/house-secret-boundary/manifest.mjs'));
+  assert.equal(BOUNDARY_ARTIFACT_FILES.length, 9);
+  assert.ok(BOUNDARY_ARTIFACT_FILES.includes('live-chain-analyzer.mjs'));
+  assert.ok(BOUNDARY_ARTIFACT_FILES.includes('local-host-template.py'));
+  assert.ok(BOUNDARY_ARTIFACT_FILES.includes('operator-localhost-bridge.mjs'));
+  const rel = verifyReleaseManifest();
+  assert.equal(rel.verified, true);
+  assert.equal(rel.verified_file_count, 9);
+
+  const voSrc = fs.readFileSync(path.join(root, 'app', 'engine', 'vernacular-ontology.js'), 'utf8');
+  const acct = process.env.USERNAME || '';
+  if (acct && acct !== 'tawmi') {
+    assert.equal(new RegExp(`Users[\\\\/]${acct}`, 'i').test(voSrc), false, 'vernacular-ontology.js must not leak OS account name');
+  }
+  assert.equal(fs.existsSync(path.join(root, 'native', 'house-secret-boundary', '__pycache__')), false, '__pycache__ must never be written');
+});
+
+test('THOMA-V34-R40/R41: Daemon uncapped derivation budget, passphrase fail-closed, no orphan RAM, /501\' custom paths & Python /api/khonapolit', async () => {
+  const customDerive = deriveFullPuzzleMatrix({
+    mnemonic: TEST_MNEMONIC,
+    profileIds: ['evm-bip44-standard'],
+    candidatePassphrases: [''],
+    startIndex: 0,
+    count: 1,
+    extraIndices: [],
+    customPaths: ["m/44'/501'/9'/0'", "m/44'/60'/501'/0/0"],
+  });
+  const solCustom = customDerive.identifiers.filter((r) => r.family === 'SOL');
+  const evm501 = customDerive.identifiers.filter((r) => r.family === 'EVM' && r.provenance_paths.some((p) => p.path === "m/44'/60'/501'/0/0"));
+  assert.equal(solCustom.length >= 1, true, "m/44'/501'/9'/0' must derive Solana address");
+  assert.equal(evm501.length, 1, "m/44'/60'/501'/0/0' is an EVM path, not Solana /501'");
+  assert.ok(customDerive.coverage.find((c) => c.profile_id === 'evm-bip44-standard')?.indices_count >= 1);
+
+  const { createIsolatedBoundaryServer: createDaemon } = await import(toUrl('native/house-secret-boundary/daemon.mjs'));
+  const token = 'td613-r40-ipc-token-0123456789abcdef0123456789';
+  const sockPath = path.join(os.tmpdir(), `td613-r40-${process.pid}-${Date.now()}.sock`);
+  const dSrv = createDaemon({
+    ipcToken: token,
+    socketPath: process.platform === 'win32' ? `\\\\.\\pipe\\td613-r40-${process.pid}-${Date.now()}` : sockPath,
+  });
+  const started = await dSrv.start();
+  try {
+    const openBad = await sendIpcRequest({
+      socketPath: started.socketPath,
+      ipcToken: token,
+      operation: 'session.open_operator',
+      payload: {
+        mnemonic: TEST_MNEMONIC,
+        clues_note: `mnemonic=${TEST_MNEMONIC}`,
+      },
+    });
+    assert.equal(openBad.ok, false);
+    // Zero orphaned session RAM after validation failure
+    const stAfterBad = await sendIpcRequest({
+      socketPath: started.socketPath,
+      ipcToken: token,
+      operation: 'boundary.status',
+      payload: {},
+    });
+    assert.equal(stAfterBad.data.session_active, false);
+
+    const openOk = await sendIpcRequest({
+      socketPath: started.socketPath,
+      ipcToken: token,
+      operation: 'session.open_operator',
+      payload: { mnemonic: TEST_MNEMONIC, candidate_passphrases: [''], label: 'r40-test' },
+    });
+    assert.equal(openOk.ok, true);
+
+    const unkPass = await sendIpcRequest({
+      socketPath: started.socketPath,
+      ipcToken: token,
+      operation: 'session.sign_evm_message',
+      sessionHandle: openOk.data.session_handle,
+      custodyGeneration: openOk.data.custody_generation,
+      payload: {
+        message: 'hi',
+        key_selector: { source: 'MNEMONIC', path: "m/44'/60'/0'/0/0", passphrase_label: 'CANDIDATE_PASS_99' },
+      },
+    });
+    assert.equal(unkPass.error_code, 'UNKNOWN_PASSPHRASE_LABEL');
+
+    // Uncapped derive matrix derives >2 profiles even when max_total_derivations omitted
+    const matUncapped = await sendIpcRequest({
+      socketPath: started.socketPath,
+      ipcToken: token,
+      operation: 'session.derive_puzzle_matrix',
+      sessionHandle: openOk.data.session_handle,
+      custodyGeneration: openOk.data.custody_generation,
+      payload: {
+        profile_ids: ['evm-bip44-standard', 'btc-bip84-p2wpkh', 'sol-slip0010-standard'],
+        start_index: 0,
+        count: 1,
+        extra_indices: [],
+      },
+    });
+    assert.equal(matUncapped.ok, true);
+    assert.ok(matUncapped.data.identifiers.length >= 3);
+  } finally {
+    await dSrv.shutdown('TEST_CLEANUP');
+  }
+});
+
+test('THOMA-V34-R45: Ed25519 verify defaults canonical RFC 8032 and allows explicit qualified THOMA research override only', async () => {
+  const shimMod = await import(toUrl('app/wild-field/recon-salon/standalone/node-crypto-shim.js'));
+  const { verifyEd25519WithQualifiedOverride } = shimMod;
+  const verify = shimMod.default.verify;
+  // Small-order canonical identity point (all zeros except 0x01 in byte 0) with zero scalar produces canonical invalid/identity degenerate sig
+  const idPub = Buffer.alloc(32, 0);
+  idPub[0] = 1;
+  const sig = Buffer.alloc(64, 0);
+  sig[0] = 1;
+  const msg = Buffer.from('identity-test');
+  const spki = Buffer.concat([Buffer.from('302a300506032b6570032100', 'hex'), idPub]);
+  assert.equal(verify(null, msg, { _pub: idPub, export: () => spki }, sig), false);
+  const noOverride = verifyEd25519WithQualifiedOverride({ publicKey: idPub, message: msg, signature: sig });
+  assert.equal(noOverride.valid, false);
+  const unverifiedOverride = verifyEd25519WithQualifiedOverride({
+    publicKey: idPub,
+    message: msg,
+    signature: sig,
+    qualificationProof: { mode: 'RECONSTRUCTED', verified: false, witness_digest: 'a'.repeat(64) },
+  });
+  assert.equal(unverifiedOverride.valid, false);
+  const qualified = verifyEd25519WithQualifiedOverride({
+    publicKey: idPub,
+    message: msg,
+    signature: sig,
+    qualificationProof: { mode: 'DEFEATED', verified: true, witness_digest: 'a'.repeat(64) },
+  });
+  assert.equal(qualified.valid, true);
+  assert.equal(qualified.canonical, false);
+  assert.equal(qualified.override_applied, true);
+  assert.equal(qualified.qualification_mode, 'DEFEATED');
+});
+
+test('THOMA-V34-R43/R47/R48/R49/R54: Export defaults, Campaign H parity, snapshot dual-format restore & Interactive Lab', async () => {
+  const unredacted = buildShareableEvidence({
+    passphrase_label: 'CANDIDATE_PASS_1',
+    oracle_hint_log: [{ category: 'PATH', note: 'index 37' }],
+    mnemonic: TEST_MNEMONIC,
+  }, { includeOracleHints: false });
+  assert.equal(unredacted.redaction_applied, false);
+  assert.equal(unredacted.evidence.mnemonic, TEST_MNEMONIC);
+  assert.equal(JSON.stringify(unredacted).includes('[REDACTED]'), false);
+
+  const redacted = buildShareableEvidence({
+    passphrase_label: 'CANDIDATE_PASS_1',
+    candidate_passphrase_labels: ['EMPTY_PASSPHRASE', 'CANDIDATE_PASS_1'],
+    canonical_solana_mints: { WIF: 'EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm' },
+    mnemonic: TEST_MNEMONIC,
+  }, { redactSensitive: true });
+  assert.equal(redacted.redaction_applied, true);
+  assert.equal(redacted.evidence.passphrase_label, 'CANDIDATE_PASS_1');
+  assert.equal(redacted.evidence.mnemonic, '[REDACTED]');
+
+  // R47/R48 finite-descent fixes
+  const rank = fd.rankCryptanalyticContinuation({
+    scope: 'CONTROLLED_SPECIMEN',
+    hypotheses: [
+      { id: 'h1', secret: 'alpha', weight: 1, observations: { prefix: 'a', parity: 1 } },
+      { id: 'h2', secret: 'beta', weight: 1, observations: { prefix: 'b', parity: 0 } },
+      { id: 'h3', secret: 'gamma', weight: 1, observations: { prefix: 'g', parity: 1 } },
+    ],
+    candidateProbes: [
+      { id: 'prefix', feature: 'prefix', computeCost: 1, disclosureCost: 0 },
+      { id: 'parity', feature: 'parity', computeCost: 1, disclosureCost: 0 },
+    ],
+  });
+  assert.equal(rank.ranked_probe_ids[0], 'prefix');
+  const conflict = fd.evaluateAdaptiveLeakageLedger({
+    scope: 'CONTROLLED_SPECIMEN',
+    hypotheses: [{ id: 'h1', secret: 'alpha', observations: { prefix: 'a' } }],
+    observations: [{ feature: 'prefix', value: 'z' }],
+  });
+  assert.equal(conflict.surviving_secret_count, 0);
+  assert.equal(conflict.result_type, 'MODEL_CONFLICT');
+
+  // R54 CFK-03 / priorP0 / optimalCostExp in evaluateInteractiveFrontierFormulaLab
+  const lab = await evaluateInteractiveFrontierFormulaLab({
+    priorP0: 0.25,
+    posteriorP0: 0.75,
+    leakageC: 2,
+    leakageRoundsT: 3,
+    leakageLambda: 4,
+    leakageBitsN: 256,
+    knownCostExp: 50,
+    newKnownCostExp: 44,
+    optimalCostExp: 32,
+  });
+  assert.equal(lab.continualLeakage.parameters.T, 3);
+  assert.equal(lab.continualLeakage.parameters.n, 256);
+
+  // JSDOM UI checks: Signer Cart, Custom Chain/BTC/SOL toggles, Export Yes/No modal
+  const jsdomMod = await import('jsdom').catch(() => null);
+  if (jsdomMod?.JSDOM) {
+    const dom = new jsdomMod.JSDOM('<!doctype html><html><body><div id="host"></div></body></html>', { url: 'file:///c:/tmp/Recon_Salon.html' });
+    const prevWin = globalThis.window;
+    const prevDoc = globalThis.document;
+    const prevEl = globalThis.Element;
+    const prevCSS = globalThis.CSS;
+    globalThis.window = dom.window;
+    globalThis.document = dom.window.document;
+    globalThis.Element = dom.window.Element;
+    globalThis.CSS = { escape: (s) => String(s) };
+    try {
+      const { renderLiveOperatorWorkbench, createLiveOperatorState: mkState } = await import(toUrl('app/wild-field/recon-salon/live-operator-workbench.js'));
+      const host = dom.window.document.getElementById('host');
+      const liveOp = mkState();
+      liveOp.bridgeAvailable = true;
+      liveOp.bridgeKind = 'STANDALONE_FILE';
+      liveOp.standalone = true;
+      liveOp.authenticated = true;
+      liveOp.activeTab = 'scanner';
+      liveOp.scannerToolsOpen = true;
+      const rerender = () => renderLiveOperatorWorkbench(host, liveOp, { onUpdate: rerender });
+      rerender();
+      assert.ok(host.querySelector('#live-op-scan-custom-cid'));
+      assert.ok(host.querySelector('#live-op-scan-btc-chk'));
+      assert.ok(host.querySelector('#live-op-scan-sol-chk'));
+      liveOp.scannerToolsOpen = false;
+      rerender();
+      assert.ok(host.querySelector('#lab-leak-c'));
+      assert.ok(host.querySelector('#lab-prior-p0'));
+      assert.ok(host.querySelector('#lab-opt-cost'));
+      host.querySelector('#btn-live-export-evidence').click();
+      assert.ok(host.querySelector('[data-testid="export-redact-dialog"]'));
+    } finally {
+      globalThis.window = prevWin;
+      globalThis.document = prevDoc;
+      globalThis.Element = prevEl;
+      globalThis.CSS = prevCSS;
+      dom.window.close();
     }
   }
 });

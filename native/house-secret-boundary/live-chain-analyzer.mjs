@@ -87,6 +87,7 @@ async function jsonRpcCall(rpcUrl, method, params = [], { fetchImpl = globalThis
     const resp = await fetchImpl(rpcUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      redirect: 'error',
       signal: mergedSignal,
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
     });
@@ -305,7 +306,7 @@ export async function inspectEvmContractLive({
 // ---------------------------------------------------------------------------
 export function ensNamehash(name) {
   let node = Buffer.alloc(32, 0);
-  const clean = String(name || '').trim().toLowerCase();
+  const clean = String(name || '').trim().toLowerCase().replace(/\.+$/, '');
   if (!clean) return `0x${node.toString('hex')}`;
   const labels = clean.split('.').reverse();
   for (const label of labels) {
@@ -468,10 +469,13 @@ export async function harvestBitcoinAddressesLive({
       const history = acquiredTransactions;
       const seenTx = new Set();
       let after = null;
-      while (true) {
+      let pageCount = 0;
+      const MAX_BTC_PAGES = 40;
+      while (pageCount < MAX_BTC_PAGES) {
+        pageCount += 1;
         const pageResponse = await fetchImpl(
           `${base}/address/${encodeURIComponent(clean)}/txs/chain${after ? `/${after}` : ''}`,
-          { signal },
+          { signal, redirect: 'error' },
         );
         if (!pageResponse.ok) throw new Error('BITCOIN_HISTORY_PROVIDER_FAILURE');
         const page = await pageResponse.json();
@@ -483,6 +487,29 @@ export async function harvestBitcoinAddressesLive({
           history.push(tx);
         }
         after = page.at(-1).txid;
+      }
+      // Also retrieve unconfirmed mempool transactions when mempool_stats indicates activity
+      const msPre = info.mempool_stats || {};
+      if (Number(msPre.tx_count || 0) > 0 || pageCount > 0) {
+        try {
+          const memResp = await fetchImpl(
+            `${base}/address/${encodeURIComponent(clean)}/txs/mempool`,
+            { signal, redirect: 'error' },
+          );
+          if (memResp.ok) {
+            const memTxs = await memResp.json();
+            if (Array.isArray(memTxs)) {
+              for (const tx of memTxs) {
+                if (tx?.txid && !seenTx.has(tx.txid)) {
+                  seenTx.add(tx.txid);
+                  history.push(tx);
+                }
+              }
+            }
+          }
+        } catch {
+          // mempool endpoint optional on older Esplora mirrors; count consistency check captures missing txs
+        }
       }
       const cs = info.chain_stats || {};
       const ms = info.mempool_stats || {};
@@ -836,16 +863,17 @@ export function analyzeBitcoinLocktimeSignals(btcHarvest) {
     for (const tx of (row.transactions || [])) {
       const reasons = [];
       const locktime = Number(tx?.locktime ?? 0);
-      if (Number.isFinite(locktime) && locktime > 0) {
+      const vins = Array.isArray(tx?.vin) ? tx.vin : [];
+      const hasLocktimeEnabledInput = vins.length === 0 || vins.some((v) => v?.sequence === undefined || Number(v.sequence) < 0xffffffff);
+      if (Number.isFinite(locktime) && locktime > 0 && hasLocktimeEnabledInput) {
         reasons.push(locktime < 500_000_000 ? `BLOCK_HEIGHT_LOCKTIME(${locktime})` : `UNIX_TIMESTAMP_LOCKTIME(${locktime})`);
       }
-      const vins = Array.isArray(tx?.vin) ? tx.vin : [];
       const nonFinalVins = vins.filter((v) => v?.sequence !== undefined && Number(v.sequence) < 0xfffffffe);
       if (nonFinalVins.length > 0) {
         reasons.push(`RBF_OR_RELATIVE_TIMELOCK(sequence=${nonFinalVins[0].sequence})`);
       }
       const scriptText = JSON.stringify({ vin: vins, vout: tx?.vout || [] }).toLowerCase();
-      if (/\b(?:op_checklocktimeverify|op_checksequenceverify|cltv|csv)\b/.test(scriptText)) {
+      if (/(?:^|[^a-z0-9])(?:op_checklocktimeverify|op_checksequenceverify|op_cltv|op_csv|cltv|csv)(?:$|[^a-z0-9])/.test(scriptText)) {
         reasons.push('TIMELOCK_OPCODE_MARKER');
       }
       if (tx?.status && tx.status.confirmed === false) {
@@ -1256,8 +1284,8 @@ export async function discoverApprovalHistory({
               token: log.address,
               counterparty: `0x${log.topics[2].slice(-40)}`,
               spender: kind === 'Approval' ? `0x${log.topics[2].slice(-40)}` : null,
-              amount_raw: log.data && log.data !== '0x' ? BigInt(log.data).toString() : null,
-              indexed_token_id: log.topics[3] ? BigInt(log.topics[3]).toString() : null,
+              amount_raw: /^0x[0-9a-f]+$/i.test(String(log.data || '')) ? BigInt(log.data).toString() : null,
+              indexed_token_id: /^0x[0-9a-f]+$/i.test(String(log.topics?.[3] || '')) ? BigInt(log.topics[3]).toString() : null,
               transaction_hash: log.transactionHash,
               block_number: log.blockNumber,
               block_hash: log.blockHash || null,

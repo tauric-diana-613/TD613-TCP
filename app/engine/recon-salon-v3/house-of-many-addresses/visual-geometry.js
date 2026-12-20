@@ -34,14 +34,14 @@ export function renderEquivalencePartitionSvg({
 } = {}) {
   const survSet = new Set(survivingIds);
   const w = 640;
-  const h = 210;
   const n = Math.max(1, hypotheses.length);
   const cols = Math.min(n, 6);
   const rows = Math.ceil(n / cols);
   const padX = 16;
   const padY = 34;
+  const h = Math.max(210, padY + 36 + rows * 52);
   const cellW = Math.floor((w - padX * 2 - (cols - 1) * 8) / cols);
-  const cellH = Math.floor((h - padY - 36 - (rows - 1) * 8) / rows);
+  const cellH = Math.max(44, Math.floor((h - padY - 36 - (rows - 1) * 8) / rows));
 
   const twinA = counterworldPair?.world_a?.id || null;
   const twinB = counterworldPair?.world_b?.id || null;
@@ -100,7 +100,7 @@ export function renderSynchronizedCascadeClockSvg({
   const w = 640;
   const h = 190;
   const invSet = new Set(invalidatedIds);
-  const valid = records.filter((r) => r.event_time_utc);
+  const valid = records.filter((r) => r.event_time_utc && Number.isFinite(Date.parse(r.event_time_utc)));
   const times = valid.map((r) => Date.parse(r.event_time_utc));
   const minT = times.length ? Math.min(...times) : 0;
   const maxT = times.length ? Math.max(...times) : 1;
@@ -152,6 +152,8 @@ export function renderHolonomyRouteGraphSvg({ loopExperiment, quietMode = false 
   const gaugeClass = loopExperiment?.gauge_fiber_audit?.classification || 'UNVERIFIED';
   const epClass = loopExperiment?.epistemic_fiber_audit?.classification || 'PATH_DEPENDENCE';
 
+  const gaugeOrder = loopExperiment?.gauge_fiber_audit?.loop_order;
+  const holLabel = gaugeOrder ? `Hol_gamma: order ${gaugeOrder}` : 'Hol_gamma';
   return `<svg class="hma-geo-svg${quietMode ? ' is-quiet' : ''}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Acquisition route comparison: Route A disclosure ${discA} bits versus Route B ${discB} bits, plus finite gauge transport plaquette">
     <text x="16" y="18" fill="var(--accent, #daac58)" font-size="11" font-family="monospace">DROMOLOGY &amp; TRANSPORT · PATH DEPENDENCE vs. VERIFIED FINITE HOLONOMY</text>
     <!-- Left panel: Order A vs Order B reaching matched terminal H(O) -->
@@ -173,7 +175,7 @@ export function renderHolonomyRouteGraphSvg({ loopExperiment, quietMode = false 
     <text x="556" y="146" fill="var(--text, #eef1f6)" font-size="8.5" font-family="monospace">PROXY</text>
     <circle cx="390" cy="126" r="10" fill="var(--bg-card, #161d29)" stroke="var(--signal, #5ac8b7)"/>
     <text x="364" y="146" fill="var(--text, #eef1f6)" font-size="8.5" font-family="monospace">HIST_ENS</text>
-    <text x="436" y="102" fill="var(--accent, #daac58)" font-size="9.5" font-family="monospace">Hol_gamma: order 3</text>
+    <text x="436" y="102" fill="var(--accent, #daac58)" font-size="9.5" font-family="monospace">${escAttr(holLabel)}</text>
     <text x="356" y="172" fill="var(--signal, #5ac8b7)" font-size="9" font-family="monospace">Gauge fiber: ${escAttr(gaugeClass)}</text>
   </svg>`;
 }
@@ -194,9 +196,10 @@ export function renderCompositionMatrixSvg({ compositionSuite, quietMode = false
     { label: 'Collab A Exp 1+2', bits: exp?.collaborator_a_after_export_2?.cumulative_leakage_bits ?? 1, color: 'var(--danger, #e26d6d)' },
   ];
 
+  const maxBits = Math.max(1, ...bars.map((b) => Number(b.bits) || 0));
   const barEls = bars.map((b, i) => {
     const y = 34 + i * 24;
-    const widthPx = Math.max(4, Math.round(b.bits * 340));
+    const widthPx = Math.max(4, Math.min(340, Math.round((Number(b.bits) / maxBits) * 340)));
     return `<g tabindex="0" aria-label="${escAttr(b.label)}: ${b.bits} bits mutual information">
       <text x="16" y="${y + 12}" fill="var(--text, #eef1f6)" font-size="9.5" font-family="monospace">${escAttr(b.label)}</text>
       <rect x="175" y="${y + 2}" width="340" height="13" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.12)"/>

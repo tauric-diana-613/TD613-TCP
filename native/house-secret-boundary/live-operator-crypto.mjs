@@ -600,8 +600,13 @@ export function deriveFullPuzzleMatrix({
           if (!profile) continue;
           const effBranch = profile.allowed_branches.includes(branch) ? branch : profile.default_branch;
 
+          let derivedForProfile = 0;
+          let maxDerivedIdx = null;
           for (const idx of indices) {
-            if (++totalDerivations > maxTotalDerivations) break;
+            if (totalDerivations >= maxTotalDerivations) break;
+            totalDerivations += 1;
+            derivedForProfile += 1;
+            maxDerivedIdx = idx;
             const pStr = profile.path_template
               .replaceAll('{account}', String(account))
               .replaceAll('{branch}', String(effBranch))
@@ -660,14 +665,18 @@ export function deriveFullPuzzleMatrix({
               }
             }
           }
-          coverage.push(Object.freeze({ profile_id: pid, passphrase_label: passLabel, indices_count: indices.length, max_index: indices[indices.length - 1] }));
+          if (derivedForProfile > 0) {
+            coverage.push(Object.freeze({ profile_id: pid, passphrase_label: passLabel, indices_count: derivedForProfile, max_index: maxDerivedIdx }));
+          }
         }
 
         // Custom operator-specified derivation paths (e.g. m/44'/60'/0'/0/613)
         for (const cp of (customPaths || [])) {
           if (!cp || typeof cp !== 'string' || !cp.trim().startsWith('m/')) continue;
+          if (totalDerivations >= maxTotalDerivations) break;
           const cleanPath = cp.trim();
-          const isSol = cleanPath.includes("/501'");
+          totalDerivations += 1;
+          const isSol = /^m\/(?:44'\/)?501'(?:\/|$)/.test(cleanPath);
           if (isSol) {
             const node = deriveSlip0010Ed25519Path(seedBuf, cleanPath);
             try {
@@ -718,10 +727,12 @@ function rfc6979GenerateK(priv32, hash32) {
   let V = Buffer.alloc(32, 0x01);
   let K = Buffer.alloc(32, 0x00);
   const hmac = (key, data) => crypto.createHmac('sha256', key).update(data).digest();
+  // RFC 6979 section 2.3.4 bits2octets: reduce hash integer modulo curve order n
+  const hReduced = bigIntToBytes(mod(bytesToBigInt(hash32), SECP_N), 32);
 
-  K = hmac(K, Buffer.concat([V, Buffer.from([0x00]), priv32, hash32]));
+  K = hmac(K, Buffer.concat([V, Buffer.from([0x00]), priv32, hReduced]));
   V = hmac(K, V);
-  K = hmac(K, Buffer.concat([V, Buffer.from([0x01]), priv32, hash32]));
+  K = hmac(K, Buffer.concat([V, Buffer.from([0x01]), priv32, hReduced]));
   V = hmac(K, V);
 
   for (let attempt = 0; attempt < 64; attempt += 1) {
@@ -781,9 +792,30 @@ function intToMinimalBuffer(val) {
 }
 
 function hexToBuf(hexStr) {
-  if (!hexStr || hexStr === '0x' || hexStr === '') return Buffer.alloc(0);
-  const clean = String(hexStr).replace(/^0x/i, '');
+  if (hexStr === undefined || hexStr === null) return Buffer.alloc(0);
+  const trimmed = String(hexStr).trim();
+  if (!trimmed || trimmed.toLowerCase() === '0x') return Buffer.alloc(0);
+  const clean = trimmed.replace(/^0x/i, '');
+  if (!/^[0-9a-fA-F]+$/.test(clean)) {
+    throw new Error('INVALID_HEX_STRING');
+  }
   return Buffer.from(clean.length % 2 === 1 ? `0${clean}` : clean, 'hex');
+}
+
+function normalizeEvmAccessList(accessList) {
+  if (!Array.isArray(accessList) || accessList.length === 0) return [];
+  return accessList.map((entry) => {
+    const rawAddr = Array.isArray(entry) ? entry[0] : entry?.address;
+    const rawKeys = Array.isArray(entry) ? entry[1] : entry?.storageKeys;
+    const addrBuf = hexToBuf(rawAddr);
+    if (addrBuf.length !== 20) throw new Error('EVM_ACCESS_LIST_ADDRESS_MUST_BE_20_BYTES');
+    const slotBufs = (Array.isArray(rawKeys) ? rawKeys : []).map((k) => {
+      const sb = hexToBuf(k);
+      if (sb.length !== 32) throw new Error('EVM_ACCESS_LIST_SLOT_MUST_BE_32_BYTES');
+      return sb;
+    });
+    return [addrBuf, slotBufs];
+  });
 }
 
 function encodeLength(len, offset) {
@@ -840,11 +872,18 @@ export function signEvmTransaction({
   const fromAddress = encodeEthereumEip55(pubUncomp);
   zeroizeBuffer(pubUncomp);
 
-  const toBuf = to ? hexToBuf(to) : Buffer.alloc(0);
+  const txType = Number(type);
+  if (txType !== 0 && txType !== 2) {
+    throw new Error('UNSUPPORTED_EVM_TX_TYPE');
+  }
+  const cleanToStr = String(to ?? '').trim();
+  const toBuf = cleanToStr ? hexToBuf(cleanToStr) : Buffer.alloc(0);
+  if (cleanToStr && toBuf.length !== 20) throw new Error('EVM_TO_ADDRESS_MUST_BE_20_BYTES');
   if (toBuf.length !== 0 && toBuf.length !== 20) throw new Error('EVM_TO_ADDRESS_MUST_BE_20_BYTES');
   const dataBuf = hexToBuf(data);
+  const encodedAccessList = normalizeEvmAccessList(accessList);
 
-  if (Number(type) === 2) {
+  if (txType === 2) {
     const unsignedFields = [
       intToMinimalBuffer(chainId),
       intToMinimalBuffer(nonce),
@@ -854,7 +893,7 @@ export function signEvmTransaction({
       toBuf,
       intToMinimalBuffer(value),
       dataBuf,
-      accessList || [],
+      encodedAccessList,
     ];
     const signingPayload = Buffer.concat([Buffer.from([0x02]), rlpEncode(unsignedFields)]);
     const digest = keccak256(signingPayload);
@@ -886,6 +925,9 @@ export function signEvmTransaction({
   }
 
   // Legacy EIP-155 (type 0)
+  if (!Number.isInteger(Number(chainId)) || Number(chainId) <= 0) {
+    throw new Error('EVM_LEGACY_CHAIN_ID_REQUIRED');
+  }
   const unsignedLegacy = [
     intToMinimalBuffer(nonce),
     intToMinimalBuffer(gasPrice),
@@ -1065,15 +1107,34 @@ export function decryptLocalVaultDocument(vaultEnvelope, password) {
   if (!vaultEnvelope || vaultEnvelope.schema !== VAULT_SCHEMA) {
     throw new Error('VAULT_INVALID_SCHEMA');
   }
+  if (vaultEnvelope.kdf?.alg !== 'scrypt') {
+    throw new Error('VAULT_INVALID_KDF_ALGORITHM');
+  }
+  if (vaultEnvelope.cipher?.alg !== 'aes-256-gcm') {
+    throw new Error('VAULT_INVALID_CIPHER_ALGORITHM');
+  }
+  const kdfN = Number(vaultEnvelope.kdf?.N ?? 32768);
+  const kdfR = Number(vaultEnvelope.kdf?.r ?? 8);
+  const kdfP = Number(vaultEnvelope.kdf?.p ?? 1);
+  if (
+    !Number.isInteger(kdfN) || kdfN < 1024 || kdfN > 131072 || (kdfN & (kdfN - 1)) !== 0
+    || !Number.isInteger(kdfR) || kdfR < 1 || kdfR > 16
+    || !Number.isInteger(kdfP) || kdfP < 1 || kdfP > 8
+  ) {
+    throw new Error('VAULT_INVALID_KDF_PARAMS');
+  }
   const salt = Buffer.from(vaultEnvelope.kdf?.salt_b64 || '', 'base64');
   const iv = Buffer.from(vaultEnvelope.cipher?.iv_b64 || '', 'base64');
   const tag = Buffer.from(vaultEnvelope.cipher?.tag_b64 || '', 'base64');
+  if (salt.length < 8 || iv.length !== 12 || tag.length !== 16) {
+    throw new Error('VAULT_INVALID_CIPHER_PARAMETERS');
+  }
   const ct = Buffer.from(vaultEnvelope.ciphertext_b64 || '', 'base64');
   const key = crypto.scryptSync(
     String(password ?? ''),
     salt,
     32,
-    { N: Number(vaultEnvelope.kdf?.N || 32768), r: Number(vaultEnvelope.kdf?.r || 8), p: Number(vaultEnvelope.kdf?.p || 1), maxmem: 64 * 1024 * 1024 },
+    { N: kdfN, r: kdfR, p: kdfP, maxmem: 64 * 1024 * 1024 },
   );
   let pt;
   try {

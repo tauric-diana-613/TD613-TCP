@@ -76,6 +76,13 @@ export function sendIpcRequest({ socketPath, ipcToken, operation, sessionHandle 
         reject(err);
       }
     });
+    client.on('close', () => {
+      if (!settled) {
+        settled = true;
+        clearTimeout(timer);
+        reject(new Error('IPC_SOCKET_CLOSED_WITHOUT_RESPONSE'));
+      }
+    });
   });
 }
 

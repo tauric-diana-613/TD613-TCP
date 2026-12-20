@@ -239,7 +239,7 @@ export async function compileTypedEvidenceGraph({
         b.receipt_claims += signed;
         break;
       case ACCOUNTING_ROLES.DEBT_LIABILITY:
-        b.debt_liabilities += amt;
+        b.debt_liabilities += signed;
         break;
       case ACCOUNTING_ROLES.COLLATERAL:
         b.collateral_locked += signed;
@@ -274,7 +274,7 @@ export async function compileTypedEvidenceGraph({
       net_economic_position_raw: netEconomicPosition.toString(),
       net_economic_position_display: formatBigIntDecimal(netEconomicPosition.toString(), b.decimals),
       naive_sum_overcount_raw: (naiveDoubleCounted - netEconomicPosition).toString(),
-      zero_balance_with_prior_activity: b.principal_net === 0n && b.historical_tx_count > 0,
+      zero_balance_with_prior_activity: b.principal_net === 0n && b.collateral_locked === 0n && b.historical_tx_count > 0,
       mint_is_accounting_not_new_wealth: b.mint_accounting_only > 0n,
     });
   });
@@ -326,7 +326,7 @@ export async function compileTypedEvidenceGraph({
 
   const temporalLatticeEntries = timeOrdered.map((r, i) => ({
     time_index: i,
-    observed_value: Number(BigInt(r.raw_amount_int) % 1_000_000n),
+    observed_value: Math.round(Math.log10(1 + Math.abs(Number(BigInt(r.raw_amount_int)))) * 1000),
     held_out: false,
   }));
   const temporalRoute = temporalLatticeEntries.length >= 2
@@ -364,7 +364,15 @@ export async function compileTypedEvidenceGraph({
 
   const snapshotPayload = {
     snapshotId,
-    active_record_ids: activeRecords.map((r) => r.record_id),
+    active_records_digest_basis: activeRecords.map((r) => ({
+      record_id: r.record_id,
+      chain_id: r.chain_id,
+      address: r.address || null,
+      asset_id: r.asset_id,
+      raw_amount_int: String(r.raw_amount_int),
+      tx_id: r.tx_id || null,
+      direction: r.direction,
+    })),
     invalidated_record_ids: invalidatedRecordIds,
     finalityPolicy,
   };

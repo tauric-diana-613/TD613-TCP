@@ -8,7 +8,7 @@
   "frozen_source_commit": "9d88e3c4d98d3f3df3d718bf9c3325c5ebc4e0b0",
   "research_pr": 1842,
   "apparatus_version": "3.0.0-wild-field",
-  "presentation_layer_version": "recon-salon-observatory/v3.2",
+  "presentation_layer_version": "recon-salon-observatory/v3.4",
   "route": "/wild-field/recon-salon/",
   "participant_materials_note": "Committed V2.1 Participant SOP (SALON_PARTICIPANT_SOP_V2_1.md, salon-packet/v1) and V2.1 reference records surfaced from frozen commit 9d88e3c4; no separate v1.1-labeled document exists in 9d88e3c4.",
   "preserved_ceilings": {
@@ -21,9 +21,9 @@
   },
   "counts": {
     "frozen_files": 20,
-    "v3_engine_files": 47,
+    "v3_engine_files": 48,
     "presentation_files": 39,
-    "total_tracked_files": 106
+    "total_tracked_files": 107
   },
   "files": [
     {
@@ -191,7 +191,7 @@
       "served_path": "/wild-field/recon-salon/index.html",
       "classification": "PRESENTATION_OVERLAY_ONLY",
       "bytes": 11154,
-      "sha256": "d15029435b40146cfb78fb786342ccf7eb2944fd7c67dbd1395f11c6471fa314",
+      "sha256": "6080055be55e47709491a95fedbbdfd4cc1a66f5886a223dace05fe0804a852e",
       "presentation_version": "recon-salon-observatory/v3.2"
     },
     {
@@ -646,32 +646,32 @@
       "repo_path": "app/engine/recon-salon-v3/observatory/aperture-dual-recon.js",
       "served_path": "/engine/recon-salon-v3/observatory/aperture-dual-recon.js",
       "classification": "RECON_SALON_V3_ENGINE",
-      "bytes": 27752,
-      "sha256": "8259665493b64288508297f60dd47eca4c2fe8f92a8c8c765b110ec825ef0c7b",
+      "bytes": 27948,
+      "sha256": "5ad3f464ba665a5cd89b319abb7bb568220994fc4b23e8c6b1c793572cf16fff",
       "apparatus_version": "3.0.0-wild-field"
     },
     {
       "repo_path": "app/engine/recon-salon-v3/observatory/carbon-upgrades.js",
       "served_path": "/engine/recon-salon-v3/observatory/carbon-upgrades.js",
       "classification": "RECON_SALON_V3_ENGINE",
-      "bytes": 25550,
-      "sha256": "56e96f6275804e258c289f7c079a5af26f9edf1592fd189a1a32a66e2fd48374",
+      "bytes": 25662,
+      "sha256": "b727869a5230caca6f1af390f5ac3c38f5d700a90f4dc5046e656045be5cd0e2",
       "apparatus_version": "3.0.0-wild-field"
     },
     {
       "repo_path": "app/engine/recon-salon-v3/observatory/symbiotic-packets.js",
       "served_path": "/engine/recon-salon-v3/observatory/symbiotic-packets.js",
       "classification": "RECON_SALON_V3_ENGINE",
-      "bytes": 97050,
-      "sha256": "99a1c15e33757d992eaed1e9a1428c5a91f78160b7095737ba688b6b1af3d9f7",
+      "bytes": 98188,
+      "sha256": "9a5bc671fcd1cdaac33c9339e027bfe7c1f01ca732863ed5d4ca591a637650b1",
       "apparatus_version": "3.0.0-wild-field"
     },
     {
       "repo_path": "app/wild-field/recon-salon/observatory-field.js",
       "served_path": "/wild-field/recon-salon/observatory-field.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 8989,
-      "sha256": "2b635771033c51dde881e3f33623ff02d49e574cd46a9a674f532b15b4af08f3",
+      "bytes": 9121,
+      "sha256": "bd33d9945de0d358d3a7ed313fe3cf5b20494b860e633e2950264da64114eb88",
       "presentation_version": "recon-salon-observatory/v3.2"
     },
     {
@@ -686,24 +686,24 @@
       "repo_path": "app/wild-field/recon-salon/observatory.css",
       "served_path": "/wild-field/recon-salon/observatory.css",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 17698,
-      "sha256": "297cdc61ebe8a9c227d1e6e3dbc27e0289553be78843e6cd8b56e5e4256ff1c8",
+      "bytes": 18459,
+      "sha256": "84c7f6a99fe95454148676a6d74614031a5bf2ee4e0dda20cfbbc7f8e4c090ac",
       "presentation_version": "recon-salon-observatory/v3.2"
     },
     {
       "repo_path": "app/wild-field/recon-salon/observatory-app.js",
       "served_path": "/wild-field/recon-salon/observatory-app.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 167018,
-      "sha256": "8e5ff0ca360f869eed4688c18febc93259cdf070989eaf07265a42c6d73ce98a",
+      "bytes": 172715,
+      "sha256": "3d9159e6eb23b66bc5cdc7eddd591c86ea75c949198eb1f9a35a7b41aa02039e",
       "presentation_version": "recon-salon-observatory/v3.2"
     },
     {
       "repo_path": "app/engine/recon-salon-v3/observatory/custody-exit.js",
       "served_path": "/engine/recon-salon-v3/observatory/custody-exit.js",
       "classification": "RECON_SALON_V3_ENGINE",
-      "bytes": 38251,
-      "sha256": "8cfc93a52ce1db91da3c3f9a992382f3026df57fcc888887ea9549fb231c8126",
+      "bytes": 38703,
+      "sha256": "e49146fa13db5d98142583be6b21cb9665144c45f5d3fb7c26a207442328e6f1",
       "apparatus_version": "3.0.0-wild-field"
     },
     {
@@ -718,48 +718,48 @@
       "repo_path": "app/engine/recon-salon-v3/house-of-many-addresses/composition-lab.js",
       "served_path": "/engine/recon-salon-v3/house-of-many-addresses/composition-lab.js",
       "classification": "RECON_SALON_V3_ENGINE",
-      "bytes": 12131,
-      "sha256": "d61fd2842141ec720ea89aceb40c0a841c4953fa93847acdf8958caa8e98904c",
+      "bytes": 12560,
+      "sha256": "36e28c236499c200b92179816d4afeedfb26be0d09a16bb095c36605df64642c",
       "apparatus_version": "3.0.0-wild-field"
     },
     {
       "repo_path": "app/engine/recon-salon-v3/house-of-many-addresses/contract-lab.js",
       "served_path": "/engine/recon-salon-v3/house-of-many-addresses/contract-lab.js",
       "classification": "RECON_SALON_V3_ENGINE",
-      "bytes": 16252,
-      "sha256": "77cba24ce7e779d74488e503bf8c673a248cde0f3dc005cd5006edf21cd1151d",
+      "bytes": 16615,
+      "sha256": "3b452956ff6e671e1fd98e5e05dd69d0aac148cbec63601de9e28acc8ed4fd9b",
       "apparatus_version": "3.0.0-wild-field"
     },
     {
       "repo_path": "app/engine/recon-salon-v3/house-of-many-addresses/counterworld-foundry.js",
       "served_path": "/engine/recon-salon-v3/house-of-many-addresses/counterworld-foundry.js",
       "classification": "RECON_SALON_V3_ENGINE",
-      "bytes": 21809,
-      "sha256": "ff59f96e0ec4f164e37b420b1a38e1982c7412bf0ba546485efc5a27215e13ef",
+      "bytes": 22013,
+      "sha256": "c552e14db214e5a85cf1e22245429652e10b44dc4a848e6eb36070e7e8e9d4ab",
       "apparatus_version": "3.0.0-wild-field"
     },
     {
       "repo_path": "app/engine/recon-salon-v3/house-of-many-addresses/epistemic-apprenticeship.js",
       "served_path": "/engine/recon-salon-v3/house-of-many-addresses/epistemic-apprenticeship.js",
       "classification": "RECON_SALON_V3_ENGINE",
-      "bytes": 19331,
-      "sha256": "9eb2d3543faccb17ded883014f44a085548159a681a87950a9809244a48ab2d9",
+      "bytes": 19803,
+      "sha256": "010e656ba0a6df4aafe715e76212a0006e2aeef24349191b2e921e361dd1dec8",
       "apparatus_version": "3.0.0-wild-field"
     },
     {
       "repo_path": "app/engine/recon-salon-v3/house-of-many-addresses/estate-crosswalk.js",
       "served_path": "/engine/recon-salon-v3/house-of-many-addresses/estate-crosswalk.js",
       "classification": "RECON_SALON_V3_ENGINE",
-      "bytes": 32351,
-      "sha256": "c52fad2c48ab5b5954dece887224820934795b42d9e67af38b7b1b6d9d7bba8c",
+      "bytes": 32487,
+      "sha256": "e6f97a504a82fe1527d8d43567713534400434bf061d144ff87d2bb82f0cada2",
       "apparatus_version": "3.0.0-wild-field"
     },
     {
       "repo_path": "app/engine/recon-salon-v3/house-of-many-addresses/evidence-graph.js",
       "served_path": "/engine/recon-salon-v3/house-of-many-addresses/evidence-graph.js",
       "classification": "RECON_SALON_V3_ENGINE",
-      "bytes": 19819,
-      "sha256": "f91c34fcdc6ea7891c502f2604afa4689f77b4fcecf72517539a47835f557358",
+      "bytes": 20120,
+      "sha256": "db3a55cbe2c3925b92cd60c3758ec6713a90c6c2c9be1be5a1677e96320d9ded",
       "apparatus_version": "3.0.0-wild-field"
     },
     {
@@ -774,16 +774,16 @@
       "repo_path": "app/engine/recon-salon-v3/house-of-many-addresses/finite-descent.js",
       "served_path": "/engine/recon-salon-v3/house-of-many-addresses/finite-descent.js",
       "classification": "RECON_SALON_V3_ENGINE",
-      "bytes": 42007,
-      "sha256": "602479fb79b6220216287f3ce717b6d81e7ad70149f316253b9c77dbe14cc106",
+      "bytes": 45261,
+      "sha256": "e4fa2a143b5e3e02beab77fd59c96d0b0a9b22c9f61e69144478c594d64f2a2a",
       "apparatus_version": "3.0.0-wild-field"
     },
     {
       "repo_path": "app/engine/recon-salon-v3/house-of-many-addresses/holonomic-return.js",
       "served_path": "/engine/recon-salon-v3/house-of-many-addresses/holonomic-return.js",
       "classification": "RECON_SALON_V3_ENGINE",
-      "bytes": 16770,
-      "sha256": "2270d40e7f977887f115b4627c6f3d641e664857946bbf6fd1465446d1fa09bf",
+      "bytes": 17187,
+      "sha256": "85897aace4bdeb8073765d063bca9a5aa0b00447a85161b2254020debaef579c",
       "apparatus_version": "3.0.0-wild-field"
     },
     {
@@ -798,24 +798,24 @@
       "repo_path": "app/engine/recon-salon-v3/house-of-many-addresses/visual-geometry.js",
       "served_path": "/engine/recon-salon-v3/house-of-many-addresses/visual-geometry.js",
       "classification": "RECON_SALON_V3_ENGINE",
-      "bytes": 13533,
-      "sha256": "3b582ae46c8d9dc2068fb64e0dae2f49c0f1a3780a4c415b4f8e11be30620da1",
+      "bytes": 13886,
+      "sha256": "2f5450592220c493e0bfd03a19b3a03d033ef3fa6006cf98ead0136a4f00ac7f",
       "apparatus_version": "3.0.0-wild-field"
     },
     {
       "repo_path": "app/engine/recon-salon-v3/house-of-many-addresses/wallet-catalogue.js",
       "served_path": "/engine/recon-salon-v3/house-of-many-addresses/wallet-catalogue.js",
       "classification": "RECON_SALON_V3_ENGINE",
-      "bytes": 15949,
-      "sha256": "fb64385f9528a3278c9017752d2191526664421d265465a7d67b7fa9cc878b07",
+      "bytes": 16044,
+      "sha256": "2aa00a3aa902b10e2555e10a7db455dc8d52fd2c85f9ef3e7c4926cb77541934",
       "apparatus_version": "3.0.0-wild-field"
     },
     {
       "repo_path": "app/wild-field/recon-salon/house-of-many-addresses-rooms.js",
       "served_path": "/wild-field/recon-salon/house-of-many-addresses-rooms.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 47401,
-      "sha256": "ee2b20bf8b19e3eff001c04926eb2bb13e06f9ef21b362102b04cdc88ed7c5cc",
+      "bytes": 47871,
+      "sha256": "45386b0c28fddcb2fcdde9a1521b9468f91971e258d64019d0db6b7d36446766",
       "presentation_version": "recon-salon-observatory/v3.2"
     },
     {
@@ -838,41 +838,49 @@
       "repo_path": "app/engine/recon-salon-v3/house-of-many-addresses/cryptographic-frontier-kernel.js",
       "served_path": "/engine/recon-salon-v3/house-of-many-addresses/cryptographic-frontier-kernel.js",
       "classification": "RECON_SALON_V3_ENGINE",
-      "bytes": 14552,
-      "sha256": "0dd7a95a6a3d044dbca38b9f4eb44afaa4adbc6bdcc8e871c30a150cabeef34d",
+      "bytes": 17117,
+      "sha256": "17ec3de05fe94195d72025db4417c08943e1e3107742ee63cbda569afae34310",
       "apparatus_version": "3.0.0-wild-field"
     },
     {
       "repo_path": "app/wild-field/recon-salon/live-operator-workbench.js",
       "served_path": "/wild-field/recon-salon/live-operator-workbench.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 172110,
-      "sha256": "23b3f02faf27c2216ee949e5bbff678984e60914afe28bfd746e521cbf831e59",
+      "bytes": 202295,
+      "sha256": "d0426c774a087cba37bdd7ecaaab43865349f51843ef12c6a0f636009cadc9f8",
       "presentation_version": "recon-salon-observatory/v3.2"
     },
     {
       "repo_path": "app/wild-field/recon-salon/standalone/buffer-shim.js",
       "served_path": "/wild-field/recon-salon/standalone/buffer-shim.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 4992,
-      "sha256": "d5685576e3c9b71dae138b48994a0ed9b636e9d505b388b485c257078a745242",
+      "bytes": 5379,
+      "sha256": "bf405278c08263f7da680854731966fc76e6547fda67916166db1c26a3395251",
       "presentation_version": "recon-salon-observatory/v3.2"
     },
     {
       "repo_path": "app/wild-field/recon-salon/standalone/node-crypto-shim.js",
       "served_path": "/wild-field/recon-salon/standalone/node-crypto-shim.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 20094,
-      "sha256": "238613ce5aad9bc743184b7f6bc52c1e0b3e74cca9f07a664752eb49db7a9465",
+      "bytes": 24224,
+      "sha256": "112a49cf601d985d98bb5dc7eaa1f9d2d4eaa26b571bb69e28dc063ab5b42f89",
       "presentation_version": "recon-salon-observatory/v3.2"
     },
     {
       "repo_path": "app/wild-field/recon-salon/standalone/standalone-engine.js",
       "served_path": "/wild-field/recon-salon/standalone/standalone-engine.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 38617,
-      "sha256": "e5843824ae57e0f1176fbc4de2778ec4ef4089b2306ba648c7f9fedd72d03f6c",
+      "bytes": 42217,
+      "sha256": "2162c8acde092d1d8669b77b0df15b44ba6e8c22a2d31d0c92bb1e6a2ef82278",
       "presentation_version": "recon-salon-observatory/v3.2"
+    },
+    {
+      "repo_path": "app/engine/recon-salon-v3/house-of-many-addresses/bip39-english-wordlist.js",
+      "served_path": "/engine/recon-salon-v3/house-of-many-addresses/bip39-english-wordlist.js",
+      "classification": "RECON_SALON_V3_ENGINE",
+      "bytes": 17551,
+      "sha256": "49308aaa0bf8cececaa4de62ce3285af7c3d795769af91dc69a7c8b65e936a0b",
+      "apparatus_version": "3.0.0-wild-field"
     }
   ],
   "presentation_transformation_note": "Passed through The Same Floor Twice computational rendering vocabulary (WebGL2 optical field, articulated Latifa 3D choreography driven live by runLatifaInquiryReserveSuite and Ψ(X), offline OFL-1.1 fonts, 3 bespoke Recon Salon registers, and Rest freeze semantics) with zero mutation to frozen scientific apparatus 9d88e3c4."

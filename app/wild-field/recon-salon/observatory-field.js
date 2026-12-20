@@ -157,6 +157,10 @@ export function createObservatoryField(canvas, getState) {
   let lastDraw = 0;
 
   function drawFrame(now, force = false) {
+    if (rafId != null && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
     if (!force && !paused && lastDraw > 0 && now - lastDraw < 80) {
       rafId = typeof requestAnimationFrame === 'function' ? requestAnimationFrame((ts) => drawFrame(ts, false)) : null;
       return;

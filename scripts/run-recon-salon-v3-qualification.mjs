@@ -285,6 +285,7 @@ async function runQualification(seed) {
     'app/engine/recon-salon-v3/observatory/symbiotic-packets.js',
     'app/engine/recon-salon-v3/observatory/custody-exit.js',
     'app/engine/recon-salon-v3/observatory/archive-identity.js',
+    'app/engine/recon-salon-v3/house-of-many-addresses/bip39-english-wordlist.js',
     'app/engine/recon-salon-v3/house-of-many-addresses/composition-lab.js',
     'app/engine/recon-salon-v3/house-of-many-addresses/contract-lab.js',
     'app/engine/recon-salon-v3/house-of-many-addresses/counterworld-foundry.js',
@@ -509,7 +510,7 @@ function updatePreviewProvenance(existingProv, manifest) {
   return {
     ...existingProv,
     apparatus_version: RECON_SALON_V3_VERSION,
-    presentation_layer_version: 'recon-salon-observatory/v3.2',
+    presentation_layer_version: 'recon-salon-observatory/v3.4',
     counts: {
       frozen_files: frozenCount,
       v3_engine_files: v3EngineCount,

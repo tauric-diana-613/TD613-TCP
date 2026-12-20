@@ -255,8 +255,14 @@ function createECDH(curve) {
   if (curve !== 'secp256k1') throw new Error('ECDH_CURVE_UNSUPPORTED');
   let priv = null;
   return {
-    setPrivateKey(k) { priv = Uint8Array.from(k); },
+    setPrivateKey(k) {
+      const u = toU8(k);
+      const s = bytesToBig(u);
+      if (u.length !== 32 || s <= 0n || s >= SN) throw new Error('ERR_CRYPTO_INVALID_KEYTYPE');
+      priv = Uint8Array.from(u);
+    },
     getPublicKey(_enc, format = 'uncompressed') {
+      if (!priv) throw new Error('ERR_CRYPTO_INVALID_STATE');
       const [x, y] = secpMulBase(bytesToBig(priv));
       if (format === 'compressed') return out(cat(Uint8Array.of(y & 1n ? 3 : 2), bigToBytes(x, 32)));
       return out(cat(Uint8Array.of(4), bigToBytes(x, 32), bigToBytes(y, 32)));
@@ -298,10 +304,15 @@ function eenc(p) {
   if (x & 1n) o[31] |= 0x80;
   return o;
 }
-function edec(b) {
+function edec(b, { allowNonCanonicalIdentity = false } = {}) {
+  if (!b || b.length !== 32) return null;
   const y = bytesToBig(Uint8Array.from(b).reverse()) & ((1n << 255n) - 1n);
-  const x = recoverX(y, b[31] >> 7);
-  return x === null ? null : [x, y, 1n, emod(x * y)];
+  if (!allowNonCanonicalIdentity && y >= EP) return null;
+  const sign = b[31] >> 7;
+  const x = recoverX(y, sign);
+  if (x === null) return null;
+  if (!allowNonCanonicalIdentity && x === 0n && sign === 1) return null;
+  return [x, y, 1n, emod(x * y)];
 }
 const leBig = (u8) => bytesToBig(Uint8Array.from(u8).reverse());
 function edSecret(seed) {
@@ -316,14 +327,59 @@ function edSign(seed, msg) {
   const k = leBig(sha512Bytes(cat(R, pub, msg))) % EL;
   return cat(R, bigToBytes((r + k * a) % EL, 32).reverse());
 }
-function edVerify(pub, msg, sig) {
-  const A = edec(pub); const R = edec(sig.subarray(0, 32));
+const QUALIFIED_ED25519_OVERRIDE_MODES = new Set([
+  'SYNTHESIZED',
+  'RECONSTRUCTED',
+  'RECOVERED',
+  'DEFEATED',
+  'OVERRIDDEN',
+]);
+function isQualifiedIdentityOverride(qualificationProof) {
+  return Boolean(
+    qualificationProof
+    && typeof qualificationProof === 'object'
+    && qualificationProof.verified === true
+    && QUALIFIED_ED25519_OVERRIDE_MODES.has(String(qualificationProof.mode || '').toUpperCase())
+    && typeof qualificationProof.witness_digest === 'string'
+    && qualificationProof.witness_digest.trim().length >= 16,
+  );
+}
+function edVerify(pub, msg, sig, opts = {}) {
+  if (!pub || pub.length !== 32 || !sig || sig.length !== 64) return false;
+  const overrideAllowed = opts?.allowNonCanonicalIdentity === true && isQualifiedIdentityOverride(opts?.qualificationProof);
+  const A = edec(pub, { allowNonCanonicalIdentity: overrideAllowed });
+  const R = edec(sig.subarray(0, 32), { allowNonCanonicalIdentity: overrideAllowed });
   if (!A || !R) return false;
+  // Canonical RFC 8032 / ZIP-215 torsion defense: reject small-order / identity A unless explicit qualified THOMA override
+  if (!overrideAllowed && emod(emul(8n, A)[0]) === 0n) return false;
   const S = leBig(sig.subarray(32));
   if (S >= EL) return false;
   const k = leBig(sha512Bytes(cat(sig.subarray(0, 32), pub, msg))) % EL;
   const l = emul(S, EB); const r = eadd(R, emul(k, A));
   return emod(l[0] * r[2] - r[0] * l[2]) === 0n && emod(l[1] * r[2] - r[1] * l[2]) === 0n;
+}
+function verifyEd25519WithQualifiedOverride({ publicKey, message, signature, qualificationProof = null } = {}) {
+  const pubBytes = publicKey?._pub ? toU8(publicKey._pub) : toU8(publicKey || new Uint8Array(0));
+  const msgBytes = toU8(message || new Uint8Array(0));
+  const sigBytes = toU8(signature || new Uint8Array(0));
+  const canonicalValid = edVerify(pubBytes, msgBytes, sigBytes);
+  if (canonicalValid) {
+    return { valid: true, canonical: true, override_applied: false, qualification_mode: null };
+  }
+  const qualified = isQualifiedIdentityOverride(qualificationProof);
+  if (!qualified) {
+    return { valid: false, canonical: false, override_applied: false, qualification_mode: null };
+  }
+  const overrideValid = edVerify(pubBytes, msgBytes, sigBytes, {
+    allowNonCanonicalIdentity: true,
+    qualificationProof,
+  });
+  return {
+    valid: overrideValid,
+    canonical: false,
+    override_applied: overrideValid,
+    qualification_mode: overrideValid ? String(qualificationProof.mode).toUpperCase() : null,
+  };
 }
 const SPKI_PREFIX = Uint8Array.from([0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x03, 0x21, 0x00]);
 function createPrivateKey({ key }) { return { _seed: Uint8Array.from(key.subarray(key.length - 32)) }; }
@@ -388,10 +444,23 @@ function gmul(x, y) {
   for (let i = 127n; i >= 0n; i -= 1n) { if ((x >> i) & 1n) z ^= v; v = v & 1n ? (v >> 1n) ^ GR : v >> 1n; }
   return z;
 }
+function gcmComputeJ0(iv, H) {
+  if (iv.length === 12) return cat(iv, Uint8Array.of(0, 0, 0, 1));
+  let X = 0n;
+  for (let off = 0; off < iv.length; off += 16) {
+    const blk = new Uint8Array(16);
+    blk.set(iv.subarray(off, off + 16));
+    X = gmul(X ^ bytesToBig(blk), H);
+  }
+  X = gmul(X ^ (BigInt(iv.length) * 8n), H);
+  return bigToBytes(X, 16);
+}
 function gcmCore(key, iv, aad, data, encrypt, givenCt) {
+  if (!key || key.length !== 32) throw new Error('ERR_CRYPTO_INVALID_KEYLEN');
+  if (!iv || iv.length === 0) throw new Error('ERR_CRYPTO_INVALID_IVLEN');
   const w = aesKeySchedule(key);
   const H = bytesToBig(aesEncryptBlock(w, new Uint8Array(16)));
-  const j0 = cat(iv, Uint8Array.of(0, 0, 0, 1));
+  const j0 = gcmComputeJ0(iv, H);
   const res = new Uint8Array(data.length);
   const ctr = Uint8Array.from(j0);
   for (let off = 0; off < data.length; off += 16) {
@@ -412,24 +481,31 @@ function gcmCore(key, iv, aad, data, encrypt, givenCt) {
   const ek = bytesToBig(aesEncryptBlock(w, j0));
   return { res, tag: bigToBytes(X ^ ek, 16) };
 }
-function createCipheriv(_alg, key, iv) {
-  let aad = new Uint8Array(0); let tag = null;
+function createCipheriv(alg, key, iv) {
+  if (String(alg || '').toLowerCase() !== 'aes-256-gcm') throw new Error(`ERR_CRYPTO_UNKNOWN_CIPHER:${alg}`);
+  const k = toU8(key); const ivU8 = toU8(iv);
+  let aad = new Uint8Array(0); let tag = null; const chunks = [];
   return {
     setAAD(a) { aad = toU8(a); },
-    update(d) { const r = gcmCore(key, iv, aad, toU8(d), true); tag = r.tag; return out(r.res); },
-    final() { return out(new Uint8Array(0)); },
-    getAuthTag() { return out(tag); },
+    update(d) { chunks.push(toU8(d)); return out(new Uint8Array(0)); },
+    final() { const r = gcmCore(k, ivU8, aad, cat(...chunks), true); tag = r.tag; return out(r.res); },
+    getAuthTag() { if (!tag) throw new Error('ERR_CRYPTO_INVALID_STATE'); return out(tag); },
   };
 }
-function createDecipheriv(_alg, key, iv) {
-  let aad = new Uint8Array(0); let tag = null; let calc = null;
+function createDecipheriv(alg, key, iv) {
+  if (String(alg || '').toLowerCase() !== 'aes-256-gcm') throw new Error(`ERR_CRYPTO_UNKNOWN_CIPHER:${alg}`);
+  const k = toU8(key); const ivU8 = toU8(iv);
+  let aad = new Uint8Array(0); let tag = null; const chunks = [];
   return {
     setAAD(a) { aad = toU8(a); },
-    setAuthTag(t) { tag = Uint8Array.from(t); },
-    update(d) { const ct = toU8(d); const r = gcmCore(key, iv, aad, ct, false, ct); calc = r.tag; return out(r.res); },
+    setAuthTag(t) { tag = Uint8Array.from(toU8(t)); },
+    update(d) { chunks.push(toU8(d)); return out(new Uint8Array(0)); },
     final() {
-      if (!tag || !calc || !timingSafeEqual(tag, calc)) throw new Error('Unsupported state or unable to authenticate data');
-      return out(new Uint8Array(0));
+      if (!tag) throw new Error('ERR_CRYPTO_INVALID_STATE');
+      const ct = cat(...chunks);
+      const r = gcmCore(k, ivU8, aad, ct, false, ct);
+      if (tag.length !== 16 || !timingSafeEqual(tag, r.tag)) throw new Error('Unsupported state or unable to authenticate data');
+      return out(r.res);
     },
   };
 }
@@ -463,11 +539,25 @@ function createHmac(name, key) {
   return api;
 }
 const pbkdf2Sync = (pw, salt, iter, len, digest) => out(pbkdf2Bytes(digest, toU8(pw), toU8(salt), iter, len));
-const scryptSync = (pw, salt, len, o = {}) => out(scryptBytes(toU8(pw), toU8(salt), len, o.N || 16384, o.r || 8, o.p || 1));
+const scryptSync = (pw, salt, len, o = {}) => {
+  const N = Number(o.N ?? 16384);
+  const r = Number(o.r ?? 8);
+  const p = Number(o.p ?? 1);
+  const maxmem = Number(o.maxmem ?? 32 * 1024 * 1024);
+  if (!Number.isInteger(N) || N < 2 || (N & (N - 1)) !== 0 || !Number.isInteger(r) || r < 1 || !Number.isInteger(p) || p < 1) {
+    throw new Error('ERR_CRYPTO_INVALID_SCRYPT_PARAMS');
+  }
+  const estBytes = 128 * r * (N + p + 2);
+  if (!Number.isFinite(maxmem) || estBytes > maxmem) {
+    throw new Error('ERR_CRYPTO_SCRYPT_MAXMEM_EXCEEDED');
+  }
+  return out(scryptBytes(toU8(pw), toU8(salt), len, N, r, p));
+};
 
 const shimCrypto = {
   createHash, createHmac, pbkdf2Sync, scryptSync, createECDH, createPrivateKey, createPublicKey,
-  sign: edSignApi, verify: edVerifyApi, createCipheriv, createDecipheriv, randomBytes, timingSafeEqual,
+  sign: edSignApi, verify: edVerifyApi, verifyEd25519WithQualifiedOverride,
+  createCipheriv, createDecipheriv, randomBytes, timingSafeEqual,
 };
 export default shimCrypto;
-export { createHash, createHmac, pbkdf2Sync, scryptSync, createECDH, createCipheriv, createDecipheriv, randomBytes, timingSafeEqual };
+export { createHash, createHmac, pbkdf2Sync, scryptSync, createECDH, createCipheriv, createDecipheriv, randomBytes, timingSafeEqual, verifyEd25519WithQualifiedOverride };

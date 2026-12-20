@@ -224,7 +224,6 @@ export async function sealSyntheticFoundryWorld({
     instanceNonce,
     permittedProbesSet: new Set(permittedProbes),
     queriedProbes: new Set(),
-    revealed: false,
   }));
 
   return opaqueHandle;
@@ -290,6 +289,8 @@ export function runBlindFoundryClassifier(opaqueHandle, admittedObservations) {
   });
 }
 
+const FOUNDRY_REVEALED_HANDLES = new WeakSet();
+
 /**
  * Independent Reveal & Scorer: verifies salted commitment opening and scores
  * operator vs blind classifier predictions without conflating commitment with asset ownership.
@@ -297,6 +298,10 @@ export function runBlindFoundryClassifier(opaqueHandle, admittedObservations) {
 export async function revealAndScoreFoundryWorld(opaqueHandle, { operatorPrediction, classifierOutput }) {
   const secret = FOUNDRY_ORACLE_VAULT.get(opaqueHandle);
   if (!secret) throw new Error('UNKNOWN_OR_FORGED_FOUNDRY_HANDLE');
+  if (FOUNDRY_REVEALED_HANDLES.has(opaqueHandle)) {
+    throw new Error('FOUNDRY_HANDLE_ALREADY_REVEALED_SINGLE_TRIAL_ONLY');
+  }
+  FOUNDRY_REVEALED_HANDLES.add(opaqueHandle);
 
   const openingPayload = {
     family_id: opaqueHandle.family_id,

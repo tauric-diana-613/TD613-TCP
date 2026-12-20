@@ -191,6 +191,7 @@ export function buildSyntheticCartographyMap({
       family: profile.family,
       account: Number(range.account || 0),
       branch: Number(range.branch || 0),
+      searched_start: start,
       searched_interval: `[${start}, ${end}]`,
       searched_count: end - start + 1,
       unsearched_starts_at: end + 1,
@@ -252,6 +253,7 @@ export function buildSyntheticCartographyMap({
 
   const highGapSearched = coverageRecords.some(
     (c) => c.profile_id === plantedPlacement.plantedHighGapProfileId
+      && c.searched_start <= plantedPlacement.plantedHighGapIndex
       && c.unsearched_starts_at > plantedPlacement.plantedHighGapIndex,
   );
 

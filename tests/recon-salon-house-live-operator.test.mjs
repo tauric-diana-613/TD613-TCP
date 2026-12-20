@@ -322,8 +322,8 @@ test('V3 Live Multi-Chain Analyzer: bytecode proxy/opcode forensics, EIP-137 ENS
   assert.equal(analyzeEvmBytecodeStatic('0x').is_contract, false);
 });
 
-test('Isolated Daemon preserves V2 synthetic prohibition by default while enabling Operator Live Mode when explicitly bootstrapped', async () => {
-  // Default V2 synthetic harness enforces synthetic_only_v2_enforced; passing enableOperatorLiveMode: true unlocks live RAM ops.
+test('Isolated Daemon supports V2 synthetic prohibition when syntheticHarnessMode is requested while enabling Operator Live Mode by default', async () => {
+  // Explicit syntheticHarnessMode: true enforces synthetic_only_v2_enforced; passing enableOperatorLiveMode: true unlocks live RAM ops alongside.
   const liveDaemon = await launchIsolatedBoundary({ syntheticHarnessMode: true, enableOperatorLiveMode: true });
   try {
     const openResp = await liveDaemon.call('session.open_operator', {

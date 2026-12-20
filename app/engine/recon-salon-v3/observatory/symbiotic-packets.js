@@ -499,17 +499,39 @@ export function enforceOutwardReceiptBoundary(
     }
     if (receiptKind === 'pre-egress-firewall') {
       return {
-        ...next,
+        ...baseBlocked,
         schema: 'td613.recon-salon.pre-egress-firewall/v1',
         allowed: false,
         dispatchAuthorized: false,
         offlineLocalInspectionPassed: false,
         endpointUrl: null,
         blockers: baseBlocked.refusal_reasons,
+        advisoryInspection: {
+          schema: 'td613.recon-salon.advisory-payload-inspection/v1',
+          passed: false,
+          blockers: baseBlocked.refusal_reasons,
+          violationCategories: baseBlocked.compositional_audit?.violationCategories || [],
+          authorityClass: 'ADVISORY_INSPECTION_ONLY_NEVER_CONFERS_EGRESS',
+        },
+        enforcedEgressRestriction: {
+          schema: 'td613.recon-salon.enforced-egress-restriction/v1',
+          destinationAllowed: Boolean(next.enforcedEgressRestriction?.destinationAllowed),
+          destinationEligible: Boolean(next.enforcedEgressRestriction?.destinationEligible),
+          eligibleDestinationNeverGrantsDispatch: true,
+          networkDispatchPermitted: false,
+          prohibitedDirectBrowserCorsHeadersBlocked: true,
+        },
+        operatorAuthorization: {
+          schema: 'td613.recon-salon.operator-authorization-boundary/v1',
+          gateHookMode: OPERATOR_SESSION_GATE_HOOK.mode,
+          gateActive: OPERATOR_SESSION_GATE_HOOK.gateActive,
+          dispatchReady: false,
+        },
         executableDispatchAuthority: {
-          ...(next.executableDispatchAuthority || {}),
           granted: false,
           standing: 'BLOCKED_RECEIPT_ADMISSIBILITY_HOLD',
+          operatorGateActive: OPERATOR_SESSION_GATE_HOOK.gateActive,
+          destinationEligible: false,
         },
         compositional_audit: baseBlocked.compositional_audit,
       };

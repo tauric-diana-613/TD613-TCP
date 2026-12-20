@@ -29,6 +29,7 @@ import { analyzeContaminatioAndLineage } from '../plane1-acquisition.js';
 import { analyzeFiniteWorld } from '../../reconstruction-lab/finite-worlds.js';
 
 export const ESTATE_CROSSWALK_SCHEMA = 'td613.hma.estate-capability-crosswalk/v2';
+// Historical PR #1861 predecessor main baseline commit (preserved across V2 -> V3.4 reconciliation)
 export const BASELINE_MAIN_COMMIT = 'fbb28e3f2f287b51087d213bd094dfada08b7970';
 export const FROZEN_V21_COMMIT = '9d88e3c4d98d3f3df3d718bf9c3325c5ebc4e0b0';
 
@@ -204,7 +205,7 @@ export const TD613_ESTATE_CROSSWALK = Object.freeze([
     counterexamples_and_limits: 'EXCAVATED LIMITATION: harbor.js buildLedgerRow emits literal placeholder receipt_hash ("sha256:" + eventId), not SHA-256; v2 badge uses FNV-1a64 while v3 uses SHA-256.',
     transfer_class: TRANSFER_CLASSES.ADAPTER,
     proposed_hma_use: 'Advisory routing posture in Room 5 Return Chamber without relying on harbor.js placeholder hashes (HMA uses real SHA-256 digests).',
-    transfer_experiment: 'Confirm chooseHarbor routes high-pressure synthetic states to provenance.seal while HMA attaches real SHA-256 digests.',
+    transfer_experiment: 'Confirm chooseHarbor routes high-pressure synthetic states into protective Safe Harbor routing (e.g. mirror.off) while HMA attaches real SHA-256 digests.',
   }),
   Object.freeze({
     id: 'information-dome-exact',

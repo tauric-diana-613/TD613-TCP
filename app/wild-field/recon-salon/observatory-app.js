@@ -262,6 +262,7 @@ function initialState() {
     forensicsResult: null,
     stemmaSccResult: null,
     bariumMeals: [],
+    bariumLeakText: '',
     bariumTraceResult: null,
     e6TripletResult: null,
     custodyLockResult: null,
@@ -269,6 +270,7 @@ function initialState() {
     shieldResult: null,
     codeSwitchResult: null,
     cell32Scheme: 'U36_F257',
+    cell32SplitScheme: 'U36_F257',
     cell32State: null,
     cell32ExpectedDigest: null,
     cell32CorruptNodes: [],
@@ -660,7 +662,7 @@ function renderPlayRoom(container) {
           <input type="text" id="arena-abstentions" value="Exact date and station code cannot be resolved from clue alone.">
           <div class="btn-row">
             <button type="button" class="btn-primary" id="btn-arena-lock-guess">Lock Challenger Guess</button>
-            <button type="button" class="btn-secondary" id="btn-arena-reveal" ${state.arenaHostResult && state.arenaGuessResult ? '' : ''}>Reveal & Score Round</button>
+            <button type="button" class="btn-secondary" id="btn-arena-reveal" ${(state.arenaHostResult && state.arenaGuessResult) ? '' : 'disabled'}>Reveal & Score Round</button>
           </div>
           ${state.arenaChallengeInspect ? `<pre class="output-box">${esc(pretty(state.arenaChallengeInspect))}</pre>` : ''}
           ${state.arenaGuessResult ? `<pre class="output-box">${esc(pretty(state.arenaGuessResult))}</pre>` : ''}
@@ -762,26 +764,34 @@ function renderPlayRoom(container) {
       renderMain();
     };
     $('#btn-cp-audit', subStage).onclick = () => {
-      const mat = JSON.parse($('#cp-matrix-input', subStage).value);
-      const unc = $('#cp-uncertainty', subStage).value;
-      const priorB = $('#cp-prior-b', subStage).value;
-      state.counterpartyResult = auditCounterpartyAperture({
-        queryRows: mat,
-        uncertaintyStatus: unc,
-        covarianceSpace: unc === 'VALID_DECLARED' ? 'UNIT_ISOTROPIC_DECLARED' : 'NONE',
-        priorHypothesisB: priorB,
-      });
+      try {
+        const mat = JSON.parse($('#cp-matrix-input', subStage).value);
+        const unc = $('#cp-uncertainty', subStage).value;
+        const priorB = $('#cp-prior-b', subStage).value;
+        state.counterpartyResult = auditCounterpartyAperture({
+          queryRows: mat,
+          uncertaintyStatus: unc,
+          covarianceSpace: unc === 'VALID_DECLARED' ? 'UNIT_ISOTROPIC_DECLARED' : 'NONE',
+          priorHypothesisB: priorB,
+        });
+      } catch (err) {
+        state.counterpartyResult = { error: err?.message || 'INVALID_MATRIX_JSON', failClosed: true };
+      }
       renderMain();
     };
     $('#btn-cp-load-undeclared', subStage).onclick = () => {
       $('#cp-uncertainty', subStage).value = 'UNDECLARED';
-      const mat = JSON.parse($('#cp-matrix-input', subStage).value);
-      state.counterpartyResult = auditCounterpartyAperture({
-        queryRows: mat,
-        uncertaintyStatus: 'UNDECLARED',
-        covarianceSpace: 'NONE',
-        priorHypothesisB: $('#cp-prior-b', subStage).value,
-      });
+      try {
+        const mat = JSON.parse($('#cp-matrix-input', subStage).value);
+        state.counterpartyResult = auditCounterpartyAperture({
+          queryRows: mat,
+          uncertaintyStatus: 'UNDECLARED',
+          covarianceSpace: 'NONE',
+          priorHypothesisB: $('#cp-prior-b', subStage).value,
+        });
+      } catch (err) {
+        state.counterpartyResult = { error: err?.message || 'INVALID_MATRIX_JSON', failClosed: true };
+      }
       renderMain();
     };
   } else {
@@ -985,9 +995,8 @@ function renderSpyglassRoom(container) {
                 <button type="button" class="btn-secondary" id="btn-reset-practice">Reset Practice Case</button>
                 <button type="button" class="btn-secondary" id="btn-inspect-hygiene">Inspect Hygiene & PUA</button>
               </div>
-              <div class="dropzone" id="spec-dropzone">Drop or click to import .txt / .md / .csv / .jsonl / Safe Harbor / Loom JSON
-                <input type="file" id="spec-file-input" style="display:none;" accept=".txt,.md,.csv,.json,.jsonl">
-              </div>
+              <div class="dropzone" id="spec-dropzone" tabindex="0" role="button" aria-label="Drop or click to import specimen file">Drop or click to import .txt / .md / .csv / .jsonl / Safe Harbor / Loom JSON</div>
+              <input type="file" id="spec-file-input" style="display:none;" accept=".txt,.md,.csv,.json,.jsonl">
             </details>
             ${state.forensicsResult ? `<pre class="output-box" data-testid="forensics-out">${esc(pretty(state.forensicsResult))}</pre>` : ''}
           </div>
@@ -1145,9 +1154,7 @@ function renderSpyglassRoom(container) {
     const dropzone = $('#spec-dropzone', stage);
     const fileInput = $('#spec-file-input', stage);
     if (dropzone && fileInput) {
-      dropzone.onclick = () => fileInput.click();
-      fileInput.onchange = async () => {
-        const file = fileInput.files?.[0];
+      const handleFile = async (file) => {
         if (!file) return;
         const gen = custodyLifecycle.getGeneration();
         try {
@@ -1175,9 +1182,27 @@ function renderSpyglassRoom(container) {
             state.forensicsResult = { importedFormat: imported.format, schema: imported.schema, routedTo: imported.routeTo };
           }
         } catch (err) {
+          if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
           state.forensicsResult = { error: err.message || String(err), failClosed: true };
         }
         renderMain();
+      };
+      dropzone.onclick = () => fileInput.click();
+      dropzone.onkeydown = (ev) => {
+        if (ev.key === 'Enter' || ev.key === ' ') {
+          ev.preventDefault();
+          fileInput.click();
+        }
+      };
+      dropzone.ondragover = (ev) => { ev.preventDefault(); };
+      dropzone.ondrop = (ev) => {
+        ev.preventDefault();
+        const file = ev.dataTransfer?.files?.[0];
+        if (file) handleFile(file);
+      };
+      fileInput.onchange = () => {
+        const file = fileInput.files?.[0];
+        if (file) handleFile(file);
       };
     }
     $('#btn-run-aperture', stage).onclick = () => {
@@ -1303,7 +1328,7 @@ function renderSpyglassRoom(container) {
             <button type="button" class="btn-primary" id="btn-mint-barium">Mint 4 Paraphrase-Proof Briefings</button>
           </div>
           <label class="field-label" for="barium-leak-text">Trace Pasted / Paraphrased Excerpt</label>
-          <textarea id="barium-leak-text" rows="3" placeholder="Paste any suspected leak excerpt here..."></textarea>
+          <textarea id="barium-leak-text" rows="3" placeholder="Paste any suspected leak excerpt here...">${esc(state.bariumLeakText || '')}</textarea>
           <div class="btn-row">
             <button type="button" class="btn-secondary" id="btn-trace-barium">Trace Back to Recipient</button>
           </div>
@@ -1347,13 +1372,13 @@ function renderSpyglassRoom(container) {
       state.bariumMeals = mintS3BariumMeals(active.text, 4);
       const firstMeal = state.bariumMeals[0];
       if (firstMeal) {
-        const area = $('#barium-leak-text', stage);
-        if (area) area.value = firstMeal.text;
+        state.bariumLeakText = firstMeal.text;
       }
       renderMain();
     };
     $('#btn-trace-barium', stage).onclick = () => {
       const leakTxt = $('#barium-leak-text', stage).value;
+      state.bariumLeakText = leakTxt;
       state.bariumTraceResult = traceBariumMealLeak(state.bariumMeals, leakTxt);
       renderMain();
     };
@@ -1467,6 +1492,7 @@ function renderSpyglassRoom(container) {
       });
       if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
       state.cell32ExpectedDigest = hex;
+      state.cell32SplitScheme = state.cell32Scheme;
       state.cell32State = cellState;
       state.cell32CorruptNodes = [];
       state.cell32DecodeResult = dec;
@@ -1480,7 +1506,7 @@ function renderSpyglassRoom(container) {
           ? state.cell32CorruptNodes.filter((n) => n !== idx)
           : [...state.cell32CorruptNodes, idx];
         const dec = await reconstructDigestCell32({
-          scheme: state.cell32Scheme,
+          scheme: state.cell32SplitScheme || state.cell32Scheme,
           nodeShares: state.cell32State.nodeShares,
           corruptNodes: nextCorrupt,
           expectedDigestHex: state.cell32ExpectedDigest,
@@ -1496,7 +1522,7 @@ function renderSpyglassRoom(container) {
       decBtn.onclick = async () => {
         const gen = custodyLifecycle.getGeneration();
         const dec = await reconstructDigestCell32({
-          scheme: state.cell32Scheme,
+          scheme: state.cell32SplitScheme || state.cell32Scheme,
           nodeShares: state.cell32State.nodeShares,
           corruptNodes: state.cell32CorruptNodes,
           expectedDigestHex: state.cell32ExpectedDigest,
@@ -1895,14 +1921,24 @@ function renderBenchRoom(container) {
         const file = tf.files?.[0];
         if (!file) return;
         const gen = custodyLifecycle.getGeneration();
-        const buf = new Uint8Array(await file.arrayBuffer());
-        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
-        const dv = new DataView(buf.buffer);
-        const pcm = [];
-        for (let i = 44; i + 1 < buf.length && pcm.length < 4000; i += 2) {
-          pcm.push(dv.getInt16(i, true) / 32768);
+        try {
+          const buf = new Uint8Array(await file.arrayBuffer());
+          if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+          if (buf.length < 46) {
+            state.tideMediaResult = { error: 'WAV_HEADER_TOO_SHORT', failClosed: true };
+            renderMain();
+            return;
+          }
+          const dv = new DataView(buf.buffer);
+          const pcm = [];
+          for (let i = 44; i + 1 < buf.length && pcm.length < 4000; i += 2) {
+            pcm.push(dv.getInt16(i, true) / 32768);
+          }
+          state.tideMediaResult = inspectChime(pcm, 8000);
+        } catch (err) {
+          if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+          state.tideMediaResult = { error: err?.message || 'WAV_PARSE_FAILED', failClosed: true };
         }
-        state.tideMediaResult = inspectChime(pcm, 8000);
         renderMain();
       };
     }
@@ -2040,12 +2076,12 @@ async function loadVerbatimMaterial(name, { capturedGeneration = custodyLifecycl
     };
   };
 
-  if (archive?.materials?.[name] && isFileOrigin) {
+  if (archive?.materials?.[name]) {
     const entry = archive.materials[name];
     const bytes = base64ToBytes(entry.base64);
     return finalizeVerifiedResult({
       bytes,
-      source: 'EMBEDDED_SELF_CONTAINED',
+      source: isFileOrigin ? 'EMBEDDED_SELF_CONTAINED' : 'EMBEDDED_SELF_CONTAINED',
       embeddedDeclaredSha256: entry.sha256 || null,
     });
   }
@@ -2136,7 +2172,7 @@ async function loadProvenanceArchive({ capturedGeneration = custodyLifecycle.get
     };
   };
 
-  if (archive?.previewProvenance && isFileOrigin) {
+  if (archive?.previewProvenance) {
     const bytes = archive.previewProvenanceBase64
       ? base64ToBytes(archive.previewProvenanceBase64)
       : new TextEncoder().encode(JSON.stringify(archive.previewProvenance));
@@ -2292,8 +2328,8 @@ function renderBridgeRoom(container) {
           <div><strong>Integrated Hosted Session Gate:</strong> <code>${esc(boundaryPosture.integratedHostedSessionGate.status)}</code> · lifecycle=<code>${esc(state.sessionLifecycleState)}</code> · pendingTransitions=${pendingSessionTransitions.size} · route=<code>${esc(boundaryPosture.integratedHostedSessionGate.endpoint)}</code></div>
           <div class="muted"><strong>Staged Pre-Egress Relay Hook:</strong> <code>${esc(boundaryPosture.stagedPreEgressRelayHook.mode)}</code> (<code>gateActive=${String(boundaryPosture.stagedPreEgressRelayHook.gateActive)}</code> — ${esc(boundaryPosture.stagedPreEgressRelayHook.governs)})</div>
         </div>
-        ${state.executionBoundary === 'OFFLINE_STANDALONE' ? `
-          <p class="muted" data-testid="op-offline-notice"><strong>OFFLINE_STANDALONE boundary active (<code>file://</code>):</strong> Remote login and hosted session endpoints are disabled. Local analysis and non-disclosing exports run entirely in memory without server custody claims.</p>
+        ${(state.executionBoundary === 'OFFLINE_STANDALONE' || state.liveOp?.bridgeKind === 'LOCAL_PYTHON_HOST' || state.liveOp?.bridgeKind === 'NODE_OS_DAEMON') ? `
+          <p class="muted" data-testid="op-offline-notice"><strong>Local Execution Boundary Active (${esc(state.liveOp?.bridgeKind === 'LOCAL_PYTHON_HOST' ? 'LOCAL_PYTHON_HOST' : state.liveOp?.bridgeKind === 'NODE_OS_DAEMON' ? 'NODE_OS_DAEMON' : 'OFFLINE_STANDALONE')}):</strong> Hosted remote <code>/api/khonapolit</code> endpoints are bypassed on local runtimes. Local operator authentication, discovery, and non-disclosing exports run strictly over your active local boundary.</p>
         ` : `
           <p class="muted">Hosted execution separates <code>PUBLIC_UNAUTHENTICATED</code> (read-only calibration, open reconstruction, local hygiene) from <code>OPERATOR_AUTHENTICATED</code> (same-origin <code>HttpOnly</code> cookie + single-use intent nonce rotation + durable revocation). Unresolved or pending transitions fail closed and reconcile authoritatively on Verified Exit / Case Reset.</p>
           <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:10px;">
@@ -2325,20 +2361,35 @@ function renderBridgeRoom(container) {
         },
         onPipeClueToRoom4: (hints) => {
           if (!state.hma) state.hma = createHmaRoomState();
-          const featureLineRe = /^(?:record|hint):\s*(?:transaction_relation=(?:same|separate)|explicit_time_condition=(?:present|absent)|linkage_evidence=(?:present|absent))$/i;
+          const featureLineRe = /^(record|hint):\s*(transaction_relation|explicit_time_condition|linkage_evidence)\s*=\s*(same|separate|present|absent)$/i;
+          const incomingByKey = new Map();
           const validLines = [];
           const contextNotes = [];
           for (const h of (hints || [])) {
             const rawNote = String(h?.note || '').trim();
             if (!rawNote) continue;
-            if (featureLineRe.test(rawNote)) {
-              validLines.push(rawNote);
+            const m = rawNote.match(featureLineRe);
+            if (m) {
+              const kind = m[1].toLowerCase();
+              const k = m[2].toLowerCase();
+              const v = m[3].toLowerCase();
+              incomingByKey.set(k, `${kind}: ${k}=${v}`);
             } else {
               contextNotes.push(`[${h?.category || 'NOTE'}] ${rawNote}`);
             }
           }
+          for (const line of incomingByKey.values()) validLines.push(line);
           if (validLines.length > 0) {
-            state.hma.localClueInput = [state.hma.localClueInput, ...validLines].filter(Boolean).join('\n');
+            const existingLines = String(state.hma.localClueInput || '')
+              .split(/\r?\n/)
+              .map((l) => l.trim())
+              .filter(Boolean)
+              .filter((l) => {
+                const km = l.match(/^(?:record|hint):\s*([a-z_]+)=/i);
+                return !km || !incomingByKey.has(km[1].toLowerCase());
+              });
+            state.hma.localClueInput = [...existingLines, ...validLines].join('\n');
+            state.hma.localClueError = null;
           }
           if (contextNotes.length > 0) {
             state.hma.pipedContextNotes = [...new Set([...(state.hma.pipedContextNotes || []), ...contextNotes])];
@@ -2352,9 +2403,26 @@ function renderBridgeRoom(container) {
           if (summary) state.hma.oracleStatementText = summary.slice(0, 480);
           renderMain();
         },
-        onRehearseApprovalInRoom4: ({ amount }) => {
+        onRehearseApprovalInRoom4: ({ amount, spender, token }) => {
           if (!state.hma) state.hma = createHmaRoomState();
-          state.hma.localApprovalAmount = String(amount ?? '100');
+          let numericVal = 100;
+          try {
+            const rawStr = String(amount ?? '100').replace(/\D/g, '') || '100';
+            let big = BigInt(rawStr);
+            let scalePow = 0;
+            while (big > 1_000_000n) {
+              big /= 1000n;
+              scalePow += 3;
+            }
+            numericVal = Math.max(1, Math.min(1_000_000, Number(big)));
+            if (spender || token || scalePow > 0) {
+              const ctx = `Rehearsal from Workbench: token=${token || 'ERC20'} spender=${spender || 'unknown'} amount=${amount}${scalePow > 0 ? ` (scaled 10^-${scalePow} to ${numericVal} local units)` : ''}`;
+              state.hma.pipedContextNotes = [ctx, ...(state.hma.pipedContextNotes || []).filter((x) => !x.startsWith('Rehearsal from Workbench:'))].slice(0, 8);
+            }
+          } catch {
+            numericVal = 100;
+          }
+          state.hma.localApprovalAmount = String(numericVal);
           state.room = 'bench';
           renderMain();
         },
@@ -2535,7 +2603,12 @@ function renderBridgeRoom(container) {
           state.activeMaterialBlobUrl = null;
         }
         const loaded = await loadVerbatimMaterial(name, { capturedGeneration: gen });
-        if (loaded.stale || !custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        if (loaded.stale || !custodyLifecycle.isCurrent(gen)) {
+          if (loaded.blobUrl) custodyLifecycle.revokeBlobUrl(loaded.blobUrl);
+          custodyLifecycle.recordStaleDrop();
+          return;
+        }
+        if (state.activeMaterialBlobUrl) custodyLifecycle.revokeBlobUrl(state.activeMaterialBlobUrl);
         state.activeMaterialName = name;
         state.activeMaterialText = loaded.text;
         state.activeMaterialMeta = loaded.meta;
@@ -2552,8 +2625,12 @@ function renderBridgeRoom(container) {
           : loadProvenanceArchive({ capturedGeneration: gen }),
       ]).then(([mat, prov]) => {
         if (mat.stale || prov.stale || !custodyLifecycle.isCurrent(gen)) {
+          if (mat.blobUrl) custodyLifecycle.revokeBlobUrl(mat.blobUrl);
           custodyLifecycle.recordStaleDrop();
           return;
+        }
+        if (state.activeMaterialBlobUrl && state.activeMaterialBlobUrl !== mat.blobUrl) {
+          custodyLifecycle.revokeBlobUrl(state.activeMaterialBlobUrl);
         }
         state.activeMaterialText = mat.text;
         state.activeMaterialMeta = mat.meta;
@@ -2693,17 +2770,24 @@ function renderOperatorIngressModal() {
 
   const isLocalDaemon = state.liveOp?.bridgeKind === 'NODE_OS_DAEMON';
   const isPythonHost = state.liveOp?.bridgeKind === 'LOCAL_PYTHON_HOST';
+  const isPythonAuthed = isPythonHost && Boolean(state.liveOp?.authenticated);
   const isOfflineStandalone = typeof window !== 'undefined' && window.location?.protocol === 'file:';
   modal.innerHTML = `
-    <div class="opsec-sheet" role="dialog" aria-labelledby="op-ingress-title">
+    <div class="opsec-sheet" role="dialog" aria-modal="true" aria-labelledby="op-ingress-title">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
         <h3 id="op-ingress-title" style="margin:0;">TD613 · Operator Secret Sign-In Membrane</h3>
         <button type="button" class="btn-secondary" id="btn-close-op-ingress">Close</button>
       </div>
       <p class="muted">Enters an operator credential directly over the active runtime boundary (<code>${isLocalDaemon ? '127.0.0.1 NODE_OS_DAEMON (/local-api/auth/login)' : isPythonHost ? '127.0.0.1 LOCAL_PYTHON_HOST (cookie + CSRF authenticated)' : isOfflineStandalone ? 'OFFLINE_STANDALONE (file://)' : 'HOSTED (/api/khonapolit?operation=recon-salon-session)'}</code>). Secret buffers are cleared from input fields immediately on submit and never persisted to Web Storage.</p>
-      ${isPythonHost ? `
+      ${isPythonAuthed ? `
         <p class="badge badge-ok">Companion Python Loopback Host session is active and CSRF-authenticated. Manage keys and lock the console in Room 5 (Bridge &amp; Archive).</p>
         <div class="btn-row"><button type="button" class="btn-primary" id="btn-go-workbench-room5">Open Cryptographic Console in Room 5</button></div>
+      ` : isPythonHost ? `
+        <p class="badge badge-warn">Companion Python Loopback Host session expired or locked. Re-authenticate via the local loopback login page before continuing.</p>
+        <div class="btn-row">
+          <a class="btn-primary" href="/" style="display:inline-flex;align-items:center;padding:8px 14px;text-decoration:none;border-radius:8px;">Open Local Python Login Gate (/)</a>
+          <button type="button" class="btn-secondary" id="btn-go-workbench-room5">Open Room 5 Console</button>
+        </div>
       ` : isOfflineStandalone ? `
         <p class="badge badge-ok">Standalone file:// runtime already permits offline in-tab workbench execution in Room 5 (Bridge &amp; Archive).</p>
         <div class="btn-row"><button type="button" class="btn-primary" id="btn-go-workbench-room5">Open Cryptographic Console in Room 5</button></div>
@@ -2731,7 +2815,8 @@ function renderOperatorIngressModal() {
     state.bridgeSub = 'symbiotic';
     renderMain();
   });
-  $('#btn-submit-op-ingress', modal)?.addEventListener('click', async () => {
+  const submitIngress = async () => {
+    const gen = custodyLifecycle.getGeneration();
     const inp = $('#modal-op-secret', modal);
     const secret = inp ? inp.value : '';
     if (inp) inp.value = '';
@@ -2743,6 +2828,7 @@ function renderOperatorIngressModal() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ operator_secret: secret }),
       });
+      if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
       const json = await resp.json().catch(() => null);
       if (!resp.ok || !json?.ok) {
         state.operatorIngressError = json?.error_code || 'INVALID_OPERATOR_SECRET';
@@ -2750,10 +2836,12 @@ function renderOperatorIngressModal() {
         return;
       }
       await probeLocalOperatorBridge(state.liveOp);
+      if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
       registerLiveBoundary();
     } else {
       const res = await callOperatorSessionEndpoint('session.create', { access_secret: secret }, { executionBoundary: 'PUBLIC_UNAUTHENTICATED' });
-      if (!res.stale) state.operatorSessionResult = res;
+      if (res.stale || !custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+      state.operatorSessionResult = res;
       if (!res.ok) {
         state.operatorIngressError = res.body?.error?.code || 'AUTHENTICATION_FAILED';
         renderOperatorIngressModal();
@@ -2764,7 +2852,17 @@ function renderOperatorIngressModal() {
     state.room = 'bridge';
     state.bridgeSub = 'symbiotic';
     renderMain();
-  });
+  };
+  $('#btn-submit-op-ingress', modal)?.addEventListener('click', submitIngress);
+  const modalSecretInp = $('#modal-op-secret', modal);
+  if (modalSecretInp) {
+    modalSecretInp.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') { ev.preventDefault(); submitIngress(); }
+    });
+    modalSecretInp.focus();
+  } else {
+    $('#btn-close-op-ingress', modal)?.focus();
+  }
 }
 
 function renderExitModal() {
@@ -3041,15 +3139,20 @@ function bindGlobalChrome() {
 
   document.addEventListener('keydown', (ev) => {
     if (ev.key === 'Escape') {
+      if (state.restActive) { state.restActive = false; state.visualRestOnly = false; renderTools(); return; }
       if (state.exitModalOpen) { state.exitModalOpen = false; renderMain(); return; }
       if (state.operatorIngressModalOpen) { state.operatorIngressModalOpen = false; state.operatorIngressError = null; renderOperatorIngressModal(); renderTools(); return; }
       if (state.opsecModalOpen) { state.opsecModalOpen = false; renderOpsecModal(); return; }
       if (state.bridgeOpen) { state.bridgeOpen = false; renderBridgeDrawer(); renderTools(); return; }
       if (state.liveOp?.pendingExportKind) { state.liveOp.pendingExportKind = null; renderMain(); return; }
-      if (state.restActive) { state.restActive = false; state.visualRestOnly = false; renderTools(); return; }
     }
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
     if (ev.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(ev.target.tagName)) return;
-    if (ev.key === 'q' || ev.key === 'Q') {
+    if (ev.key === '?') {
+      state.bridgeOpen = !state.bridgeOpen;
+      renderBridgeDrawer();
+      renderTools();
+    } else if (ev.key === 'q' || ev.key === 'Q') {
       state.quietMode = !state.quietMode;
       renderMain();
     } else if (ev.key === 'r' || ev.key === 'R') {
@@ -3209,7 +3312,14 @@ function bootObservatory() {
   initDrillCase();
   renderMain();
 
-  probeLocalOperatorBridge(state.liveOp).then((bridgeActive) => {
+  const bootGen = custodyLifecycle.getGeneration();
+  probeLocalOperatorBridge(state.liveOp, {
+    onCrossTabLogout: () => {
+      state.localSecretBoundaryState = 'STANDBY_SYNTHETIC_ONLY';
+      renderMain();
+    },
+  }).then((bridgeActive) => {
+    if (!custodyLifecycle.isCurrent(bootGen)) { custodyLifecycle.recordStaleDrop(); return; }
     if (bridgeActive) {
       registerLiveBoundary();
       state.localSecretBoundaryState = state.liveOp.vaultSessionActive
@@ -3222,7 +3332,8 @@ function bootObservatory() {
     }
     if (typeof window !== 'undefined' && window.location?.protocol !== 'file:' && typeof fetch === 'function') {
       callOperatorSessionEndpoint('session.status', {}, { executionBoundary: 'PUBLIC_UNAUTHENTICATED' }).then((res) => {
-        if (!res?.stale && (res?.body || res?.transportError || res?.httpStatus)) {
+        if (!custodyLifecycle.isCurrent(bootGen) || res?.stale) return;
+        if (res?.body || res?.transportError || res?.httpStatus) {
           state.operatorSessionResult = res;
           renderMain();
         }

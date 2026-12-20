@@ -1,8 +1,8 @@
 # RECON SALON · WILD FIELD RECONSTRUCTION OBSERVATORY — OPERATOR GUIDE
 
-**Interface:** Recon Salon — Wild Field Reconstruction Observatory (`TD613`)  
-**Route:** `/wild-field/recon-salon/` (and standalone single-file offline bundle `Recon_Salon_Observatory.html`)  
-**Engine Discipline:** Canonical Aperture `v3.3-alpha` (`HELD_NOT_YET_WITNESSED`), V3 5-Plane Composition Suite (`C1–C5`), and untouched frozen V2.1 `9d88e3c4` 7-chamber archive.
+**Interface:** Recon Salon — Wild Field Reconstruction Observatory (`TD613` · V3 / THOMA V3.4 Unified)  
+**Route:** `/wild-field/recon-salon/` (and standalone single-file offline bundle `Recon_Salon_Standalone_V34_Reconciled.html` via `scripts/build-recon-salon-offline.mjs`)  
+**Engine Discipline:** Canonical Aperture `v3.3-alpha` (`HELD_NOT_YET_WITNESSED`), V3 5-Plane Composition Suite (`C1–C5`), untouched frozen V2.1 `9d88e3c4` 7-chamber archive, and the operator-secret-gated **House of Many Addresses (THOMA V3.4)** console (see [CHALLENGE_4_HANDGUIDE_V3_4.md](../house-of-many-addresses/CHALLENGE_4_HANDGUIDE_V3_4.md)).
 
 ---
 

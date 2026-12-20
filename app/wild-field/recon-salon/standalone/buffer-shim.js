@@ -42,9 +42,9 @@ class BufferShim extends Uint8Array {
         const n = Math.floor(value.length / 2);
         const tmp = [];
         for (let i = 0; i < n; i += 1) {
-          const v = Number.parseInt(value.substr(i * 2, 2), 16);
-          if (Number.isNaN(v)) break;
-          tmp.push(v);
+          const pair = value.slice(i * 2, i * 2 + 2);
+          if (!/^[0-9a-fA-F]{2}$/.test(pair)) break;
+          tmp.push(Number.parseInt(pair, 16));
         }
         bytes = Uint8Array.from(tmp);
       } else if (e === 'base64' || e === 'base64url') {
@@ -121,8 +121,13 @@ class BufferShim extends Uint8Array {
   }
 
   copy(target, targetStart = 0, sourceStart = 0, sourceEnd = this.length) {
-    const part = Uint8Array.prototype.subarray.call(this, sourceStart, sourceEnd);
-    target.set(part, targetStart);
+    const tStart = Math.max(0, Math.min(target.length, Number(targetStart) || 0));
+    const sStart = Math.max(0, Math.min(this.length, Number(sourceStart) || 0));
+    const sEnd = Math.max(sStart, Math.min(this.length, Number(sourceEnd ?? this.length)));
+    const maxCopy = Math.max(0, target.length - tStart);
+    const actualEnd = Math.min(sEnd, sStart + maxCopy);
+    const part = Uint8Array.prototype.subarray.call(this, sStart, actualEnd);
+    target.set(part, tStart);
     return part.length;
   }
 
