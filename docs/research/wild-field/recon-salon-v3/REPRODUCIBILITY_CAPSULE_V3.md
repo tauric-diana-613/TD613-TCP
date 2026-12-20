@@ -68,7 +68,7 @@ node scripts/build-recon-salon-v3-capsule-zip.mjs --out C:\tawmi\clean-room\TD61
 Committed deterministic qualification receipts and file manifests live alongside this document:
 - `docs/research/wild-field/recon-salon-v3/QUALIFICATION_RECEIPT_V3.json`
 - `docs/research/wild-field/recon-salon-v3/PROVENANCE_MANIFEST_V3.json`
-- `docs/research/wild-field/house-of-many-addresses/THOMA_V4_0_UNIFIED_MATHEMATICAL_AND_RESEARCH_KERNEL_QUALIFICATION.md`
+- `docs/research/wild-field/house-of-many-addresses/TD613_THOMA_V4.0_Unified_Mathematical_and_Research_Kernel_Qualification.md`
 - `app/wild-field/recon-salon/preview-provenance.json`
 
 ---

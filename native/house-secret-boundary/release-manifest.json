@@ -18,8 +18,8 @@
     },
     {
       "file": "daemon.mjs",
-      "bytes": 55007,
-      "sha256": "b1726a4bb5860f4f23d44489cccac0711c7851d51a3df7b15cd73fb8e47025e6"
+      "bytes": 55008,
+      "sha256": "e8936d16390da0d6953fc65398384ce839cdf03c927783856244c0d5df0640bb"
     },
     {
       "file": "launcher.mjs",
@@ -38,8 +38,8 @@
     },
     {
       "file": "local-host-template.py",
-      "bytes": 28136,
-      "sha256": "822403790cfbc403fa87650374068c6bbc9db9465fa3b56ced5b830d9e268756"
+      "bytes": 28104,
+      "sha256": "75df80e8b51feed88c0a5317e6b63647e7d6ff77e4e6a8f11833ccb9588ca810"
     },
     {
       "file": "manifest.mjs",
@@ -52,7 +52,7 @@
       "sha256": "27d9881d981b9092ce9784fae25ae8adc8dec93b2cedfaa5e0723fe5bc90100e"
     }
   ],
-  "manifest_sha256": "74775943f3332e24ddb436f190f60b2edf4797d92fa3aec067298e2d03217b1b",
+  "manifest_sha256": "0751f0fdc1bf520fa40571a1993d7473b5b48e2b33ef324bb9a9513abd7511a4",
   "attestation": {
     "algorithm": "SHA256_COMMIT_BOUND_MANIFEST",
     "detached_ed25519_signature_b64": null,

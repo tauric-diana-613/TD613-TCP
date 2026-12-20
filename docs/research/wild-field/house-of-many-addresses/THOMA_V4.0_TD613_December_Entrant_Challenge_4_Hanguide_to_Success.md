@@ -3,7 +3,7 @@
 **Supersedes:** December Challenge No. 4 Handguide (V3.3 divergence), V3.4 reconciliation drafts & V3.0 standalone calculator notes  
 **Active THOMA Baseline:** `V4.0` (`recon-salon-observatory/v4.0`)  
 **Unified Branch:** `wild-field/house-of-many-addresses-v34-unified`  
-**Standalone Offline Deliverable:** `~/Downloads/Recon_Salon_Standalone_V40_Reconciled.html`  
+**Standalone Offline Deliverable:** `~/Downloads/THOMA_V4.0_Standalone.html`  
 **Deliverable SHA-256:** Recorded in `preview-provenance.json` / build verification output (re-verified on every `scripts/build-recon-salon-offline.mjs` run)  
 **Frozen Source Basis:** `9d88e3c4d98d3f3df3d718bf9c3325c5ebc4e0b0` (zero mutations across all 20 frozen files)
 
@@ -14,15 +14,15 @@
 Every button, derivation path, forensic analyzer, and signing boundary in THOMA V4.0 operates over one shared `/local-api/*` contract across three runtimes:
 
 1. **Direct Offline File (`file://` · `STANDALONE_FILE`) — Zero Server Required**
-   - Double-click `~/Downloads/Recon_Salon_Standalone_V40_Reconciled.html` directly in Chromium, Chrome, Edge, or Brave.
+   - Double-click `~/Downloads/THOMA_V4.0_Standalone.html` directly in Chromium, Chrome, Edge, or Brave.
    - All 13 multi-chain derivation profiles, `.td613vault` AES-256-GCM encryption/decryption, Campaign H (`R0–R33`) & Campaign I (`R34–R40` / Formulae 1–6) labs, EVM `eth_call` simulation + tx/EIP-191 signing, and Solana `simulateTransaction` (when an RPC is reachable) + Ed25519 signing work cleanly inside in-tab byte buffers (`BufferShim` + `node-crypto-shim.js`).
    - *Trade-off:* Public RPC calls execute directly from the browser (`fetch()`), so third-party RPC hosts with strict CORS headers require switching RPC endpoints or launching one of the loopback hosts below.
 
 2. **Companion Localhost Python Host (`127.0.0.1` · `LOCAL_PYTHON_HOST`) — CORS-Free Loopback Proxy**
    - Inside **Room 5 (Bridge & Archive)** → **Operator Cryptographic Console**, click **Download Local Host (.py)** (decodes the base64-embedded `local-host-template.py` script directly from `<script id="td613-local-server">` into `recon_salon_local_host.py`).
-   - Save `recon_salon_local_host.py` alongside `Recon_Salon_Standalone_V40_Reconciled.html` and run:
+   - Save `recon_salon_local_host.py` alongside `THOMA_V4.0_Standalone.html` and run:
      ```bash
-     python recon_salon_local_host.py --html Recon_Salon_Standalone_V40_Reconciled.html --port 8765
+     python recon_salon_local_host.py --html THOMA_V4.0_Standalone.html --port 8765
      # Optional: pass --allow-loopback-rpc for 127.0.0.1/localhost RPCs (Anvil/Hardhat)
      # Optional: pass --allow-private-rpc for private LAN, .local, .internal, or metadata lab targets
      ```
@@ -134,7 +134,7 @@ Treat cascade triggers, ENS shortnames, mixer/whirlpool flows, Aave leverage/min
 
 ## 4. Qualification Boundaries & What Remains NOT EVALUATED
 
-Consult historical `TD613_HMA_V33_Qualification_Dossier.md` for the prior V3.3 R0–R33 register and failed controls, alongside [THOMA_V4_0_UNIFIED_MATHEMATICAL_AND_RESEARCH_KERNEL_QUALIFICATION.md](./THOMA_V4_0_UNIFIED_MATHEMATICAL_AND_RESEARCH_KERNEL_QUALIFICATION.md) for the unified V4.0 mathematical, Campaign H/I (`R0–R40`, Formulae 1–6 & `CFK-01..CFK-06`), emergent synthesis (`E1–E7`), and machine-verified test suites. Development suites qualify synthetic vectors, browser DOM custody, standalone/Python/Node bridge parity, and fixture-controlled RPC paths; the following external-world items remain explicitly **NOT EVALUATED**:
+Consult historical `TD613_HMA_V33_Qualification_Dossier.md` for the prior V3.3 R0–R33 register and failed controls, alongside [TD613_THOMA_V4.0_Unified_Mathematical_and_Research_Kernel_Qualification.md](./TD613_THOMA_V4.0_Unified_Mathematical_and_Research_Kernel_Qualification.md) for the unified V4.0 mathematical, Campaign H/I (`R0–R40`, Formulae 1–6 & `CFK-01..CFK-06`), emergent synthesis (`E1–E7`), and machine-verified test suites. Development suites qualify synthetic vectors, browser DOM custody, standalone/Python/Node bridge parity, and fixture-controlled RPC paths; the following external-world items remain explicitly **NOT EVALUATED**:
 
 | Subject | Standing | Required Witness |
 | --- | --- | --- |

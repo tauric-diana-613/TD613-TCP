@@ -186,7 +186,7 @@ syncTextFile(
       `TD613 Recon Salon — Companion Localhost Cryptographic Host (${THOMA_RELEASE_VERSION})`,
     )
     .replace(
-      /Serves Recon_Salon_Standalone_V\d+_Reconciled\.html on 127\.0\.0\.1/,
+      /Serves (?:TD613_)?(?:THOMA_V[\d.]+_Standalone|Recon_Salon_Standalone_V[\d.]+_Reconciled)\.html on 127\.0\.0\.1/,
       `Serves ${THOMA_STANDALONE_DEFAULT_FILENAME} on 127.0.0.1`,
     )
     .replace(
@@ -217,7 +217,7 @@ syncTextFile(
   (txt) => txt,
   [
     ['IMPORTS_THOMA_RELEASE_AND_FILENAME', (t) => t.includes('THOMA_RELEASE_VERSION') && t.includes('THOMA_STANDALONE_DEFAULT_FILENAME')],
-    ['NO_HARDCODED_STALE_HTML_FILENAME', (t) => !/Recon_Salon_Standalone_V\d+_Reconciled\.html/.test(t)],
+    ['NO_HARDCODED_STALE_HTML_FILENAME', (t) => !/(?:TD613_)?(?:THOMA_V\d+\.\d+_Standalone|Recon_Salon_Standalone_V\d+_Reconciled)\.html/.test(t)],
   ],
 );
 syncTextFile(
@@ -265,14 +265,23 @@ if (!manifestVer.verified || manifestVer.boundary_version !== THOMA_BOUNDARY_VER
 
 // 6. Active documentation filename & cross-link synchronization
 const hmaDocsRel = 'docs/research/wild-field/house-of-many-addresses';
-syncVersionedDocFilename(hmaDocsRel, /^CHALLENGE_4_HANDGUIDE_V\d+_\d+\.md$/, THOMA_HANDGUIDE_FILENAME);
-syncVersionedDocFilename(hmaDocsRel, /^THOMA_V\d+_\d+_UNIFIED_MATHEMATICAL_AND_RESEARCH_KERNEL_QUALIFICATION\.md$/, THOMA_KERNEL_QUALIFICATION_FILENAME);
+syncVersionedDocFilename(
+  hmaDocsRel,
+  /^(?:CHALLENGE_4_HANDGUIDE_V\d+_\d+|(?:TD613_)?THOMA_V[\d.]+_TD613_December_Entrant_Challenge_4_Hanguide_to_Success)\.md$/,
+  THOMA_HANDGUIDE_FILENAME,
+);
+syncVersionedDocFilename(
+  hmaDocsRel,
+  /^(?:THOMA_V\d+_\d+_UNIFIED_MATHEMATICAL_AND_RESEARCH_KERNEL_QUALIFICATION|(?:TD613_)?THOMA_V[\d.]+_Unified_Mathematical_and_Research_Kernel_Qualification)\.md$/,
+  THOMA_KERNEL_QUALIFICATION_FILENAME,
+);
 
 const syncDocLinksAndTokens = (txt) => txt
-  .replace(/CHALLENGE_4_HANDGUIDE_V\d+_\d+\.md/g, THOMA_HANDGUIDE_FILENAME)
-  .replace(/THOMA_V\d+_\d+_UNIFIED_MATHEMATICAL_AND_RESEARCH_KERNEL_QUALIFICATION\.md/g, THOMA_KERNEL_QUALIFICATION_FILENAME)
-  .replace(/Recon_Salon_Standalone_V\d+_Reconciled\.html/g, THOMA_STANDALONE_DEFAULT_FILENAME)
+  .replace(/(?:CHALLENGE_4_HANDGUIDE_V[4-9]\d*_\d+|Challenge_4_Handguide_V[4-9]\d*_Reconciled|(?:TD613_)?THOMA_V[\d.]+_TD613_December_Entrant_Challenge_4_Hanguide_to_Success)\.md/g, THOMA_HANDGUIDE_FILENAME)
+  .replace(/(?:THOMA_V[4-9]\d*_\d+_UNIFIED_MATHEMATICAL_AND_RESEARCH_KERNEL_QUALIFICATION|(?:TD613_)?THOMA_V[\d.]+_Unified_Mathematical_and_Research_Kernel_Qualification)\.md/g, THOMA_KERNEL_QUALIFICATION_FILENAME)
+  .replace(/(?:TD613_)?(?:THOMA_V[\d.]+_Standalone|Recon_Salon_Standalone_V[4-9]\d*_Reconciled)\.html/g, THOMA_STANDALONE_DEFAULT_FILENAME)
   .replace(/recon-salon-observatory\/v\d+\.\d+/g, RECON_SALON_PRESENTATION_VERSION)
+  .replace(/OPERATOR_LIVE_V[4-9](?:\.\d+|\d*)/g, THOMA_OPERATOR_SESSION_MODE)
   .replace(/(\*\*Active THOMA Baseline:\*\*\s*`)V\d+\.\d+(`)/g, `$1${THOMA_RELEASE_VERSION}$2`)
   .replace(/(\bTHOMA )V\d+\.\d+( Reconciled Operator Guide| — Unified Mathematical| Unified| Reconciled Reference| presentation)/g, `$1${THOMA_RELEASE_VERSION}$2`)
   .replace(/(\(THOMA )V\d+\.\d+(\))/g, `$1${THOMA_RELEASE_VERSION}$2`)
@@ -289,7 +298,7 @@ for (const docRel of [
   'docs/research/wild-field/recon-salon-v3/REPRODUCIBILITY_CAPSULE_V3.md',
 ]) {
   syncTextFile(docRel, syncDocLinksAndTokens, [
-    ['NO_STALE_STANDALONE_FILENAME', (t) => !t.includes('Recon_Salon_Standalone_V') || t.includes(THOMA_STANDALONE_DEFAULT_FILENAME)],
+    ['NO_STALE_STANDALONE_FILENAME', (t) => !/(?:TD613_)?THOMA_V[\d.]+_Standalone\.html|Recon_Salon_Standalone_V4\d_Reconciled\.html/.test(t) || t.includes(THOMA_STANDALONE_DEFAULT_FILENAME)],
     ['NO_STALE_PRESENTATION_TAG', (t) => !t.includes('recon-salon-observatory/v') || t.includes(RECON_SALON_PRESENTATION_VERSION)],
   ]);
 }

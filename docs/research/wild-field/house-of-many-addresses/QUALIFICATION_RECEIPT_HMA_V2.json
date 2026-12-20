@@ -3,7 +3,7 @@
   "thoma_release_version": "V4.0",
   "presentation_layer_version": "recon-salon-observatory/v4.0",
   "commission_id": "TD613.WILD.FIELD.RECON.SALON.HOUSE.OF.MANY.ADDRESSES/V2",
-  "generated_at_utc": "2026-12-20T22:59:27.909Z",
+  "generated_at_utc": "2026-12-20T23:48:49.239Z",
   "baseline_main_commit": "fbb28e3f2f287b51087d213bd094dfada08b7970",
   "baseline_deployment_receipt": "https://github.com/tauric-diana-613/TD613-TCP/issues/405#issuecomment-7835005974",
   "operator_baseline_personal_observation": "PENDING_EXPLICIT_OPERATOR_ATTESTATION",
@@ -21,7 +21,7 @@
     "passed": true,
     "transport": "OS_NAMED_PIPE",
     "vector_count": 16,
-    "manifest_sha256": "74775943f3332e24ddb436f190f60b2edf4797d92fa3aec067298e2d03217b1b",
+    "manifest_sha256": "0751f0fdc1bf520fa40571a1993d7473b5b48e2b33ef324bb9a9513abd7511a4",
     "tamper_rejected": true,
     "debugger_rejected": true,
     "dev_server_rejected": true,
@@ -35,7 +35,7 @@
   "published_crypto_vectors": {
     "vector_count": 16,
     "all_passed": true,
-    "manifest_sha256": "74775943f3332e24ddb436f190f60b2edf4797d92fa3aec067298e2d03217b1b"
+    "manifest_sha256": "0751f0fdc1bf520fa40571a1993d7473b5b48e2b33ef324bb9a9513abd7511a4"
   },
   "estate_crosswalk": {
     "subsystem_count": 15,
@@ -139,8 +139,8 @@
         "direct_enumeration_ops": 65,
         "incremental_solver_ops": 12,
         "op_reduction_ratio": 5.42,
-        "enumeration_ms": 119.03,
-        "solver_ms_including_index": 2.083,
+        "enumeration_ms": 36.063,
+        "solver_ms_including_index": 1.058,
         "negative_result_small_n_overhead": false
       },
       {
@@ -149,8 +149,8 @@
         "direct_enumeration_ops": 258,
         "incremental_solver_ops": 46,
         "op_reduction_ratio": 5.61,
-        "enumeration_ms": 39.412,
-        "solver_ms_including_index": 1.321,
+        "enumeration_ms": 13.206,
+        "solver_ms_including_index": 0.451,
         "negative_result_small_n_overhead": false
       },
       {
@@ -159,8 +159,8 @@
         "direct_enumeration_ops": 1032,
         "incremental_solver_ops": 184,
         "op_reduction_ratio": 5.61,
-        "enumeration_ms": 88.644,
-        "solver_ms_including_index": 3.847,
+        "enumeration_ms": 37.621,
+        "solver_ms_including_index": 1.162,
         "negative_result_small_n_overhead": false
       },
       {
@@ -169,8 +169,8 @@
         "direct_enumeration_ops": 4128,
         "incremental_solver_ops": 736,
         "op_reduction_ratio": 5.61,
-        "enumeration_ms": 321.413,
-        "solver_ms_including_index": 7.724,
+        "enumeration_ms": 99.898,
+        "solver_ms_including_index": 1.658,
         "negative_result_small_n_overhead": false
       }
     ],

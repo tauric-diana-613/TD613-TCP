@@ -1,10 +1,10 @@
 # TD613 · Recon Salon · THOMA V4.0 — Unified Mathematical, Cryptanalytic & Research-Kernel Qualification
 
 **Principal:** `tauric.diana.613`  
-**Active THOMA Baseline:** `V4.0` (`recon-salon-observatory/v4.0` · `4.0.0-unified-operator-boundary` · `OPERATOR_LIVE_V40`)  
+**Active THOMA Baseline:** `V4.0` (`recon-salon-observatory/v4.0` · `4.0.0-unified-operator-boundary` · `OPERATOR_LIVE_V4.0`)  
 **Single-Source Version Authority:** `app/engine/recon-salon-v3/thoma-version.js` (automated propagation & drift gate: `scripts/sync-thoma-version.mjs`)  
 **Unified Branch / PR:** `wild-field/house-of-many-addresses-v34-unified` (PR `#1865`)  
-**Reconciled Standalone Deliverable:** `~/Downloads/Recon_Salon_Standalone_V40_Reconciled.html`  
+**Reconciled Standalone Deliverable:** `~/Downloads/THOMA_V4.0_Standalone.html`  
 **Frozen V2.1 Kernel Basis:** `9d88e3c4d98d3f3df3d718bf9c3325c5ebc4e0b0` (`20/20` files preserved byte-identical)  
 **Qualification Date:** December 20, 2026  
 **Supersedes & Expands:** `CAMPAIGN_I_FORMULA_AND_RESEARCH_KERNEL_QUALIFICATION_V3_4.md` (and historical December 19, 2026 Campaign I record for `Recon_Salon_Standalone_Local.html`, SHA-256 `abac8f4f0d5a4113926d84da0bde4a641fee3c487d02e1fed32a269e57393251`)  
@@ -150,9 +150,9 @@ Holding all seven layers of THOMA V4.0 in a single mathematical frame reveals **
 | :--- | :--- | :--- |
 | **Document Scope** | Campaign I (`R34–R40`, `F1–F6`, `CFK-01..06`) only | Complete 7-layer, 49-module mathematical, tomographic, philological, crosswalk & live multi-chain estate |
 | **Versioning Pipeline** | 3 constants in `recon-ir.js`; 11+ files hardcoded to `V3.4`/`V34` | Zero-dep `thoma-version.js` + atomic `scripts/sync-thoma-version.mjs` (`--set` / `--check`) + dynamic engine/presentation provenance + offline/capsule drift gates |
-| **Native Boundary Version** | `1.1.0-v34-unified-operator-boundary`, `OPERATOR_LIVE_V34`, `schema_revision: 'v3.4'` | `4.0.0-unified-operator-boundary`, `OPERATOR_LIVE_V40`, `schema_revision: 'v4.0'`, `EXTENDED_THOMA_PROFILES` (preserving `EXTENDED_V34_PROFILES` alias) |
+| **Native Boundary Version** | `1.1.0-v34-unified-operator-boundary`, `OPERATOR_LIVE_V34`, `schema_revision: 'v3.4'` | `4.0.0-unified-operator-boundary`, `OPERATOR_LIVE_V4.0`, `schema_revision: 'v4.0'`, `EXTENDED_THOMA_PROFILES` (preserving `EXTENDED_V34_PROFILES` alias) |
 | **Emergent Cross-Kernel Theory** | None documented (planes, FADT, HMA, and Campaign I isolated) | **7 executably verified emergent syntheses (`E1–E7`)** with exact numerical witnesses & explicit V4.1 volatile-invariant watchpoints |
-| **Standalone & Capsule Targets** | `Recon_Salon_Standalone_V40_Reconciled.html` / `CHALLENGE_4_HANDGUIDE_V4_0.md` | `Recon_Salon_Standalone_V40_Reconciled.html` / `CHALLENGE_4_HANDGUIDE_V4_0.md` / `THOMA_V4_0_UNIFIED_MATHEMATICAL_AND_RESEARCH_KERNEL_QUALIFICATION.md` |
+| **Standalone & Deliverable Names** | `Recon_Salon_Standalone_V34_Reconciled.html` / `CHALLENGE_4_HANDGUIDE_V3_4.md` / `TD613_THOMA_Campaign_H_Evidence.zip` / `TD613_THOMA_Campaign_I_Evidence (1).zip` | `THOMA_V4.0_Standalone.html` / `THOMA_V4.0_TD613_December_Entrant_Challenge_4_Hanguide_to_Success.md` / `TD613_THOMA_V4.0_Unified_Mathematical_and_Research_Kernel_Qualification.md` / `THOMA_Campaign_H_Evidence.zip` / `THOMA_Campaign_I_Evidence.zip` |
 | **Scope Alignment (`THOMA-V34-R73`)** | Narrow `WWW` legacy wording | Broad `FRONTIER_2026` AIINT/CI stress-testing umbrella against next-generation Loom & Dome-World adversaries |
 
 ---
@@ -181,6 +181,6 @@ Holding all seven layers of THOMA V4.0 in a single mathematical frame reveals **
 - **Release Conduit:** `ISSUE_405` untouched (no merge, no production deployment).
 - **External Challenge No. 4:** Zero independent replication credit for cited papers and zero claim of external target recovery. Human closure belongs strictly to **Tawanna**.
 
-See also [CHALLENGE_4_HANDGUIDE_V4_0.md](./CHALLENGE_4_HANDGUIDE_V4_0.md), [ESTATE_CAPABILITY_CROSSWALK_V2.md](./ESTATE_CAPABILITY_CROSSWALK_V2.md), [RESEARCH_DISCOVERIES_AND_EXPERIMENTS_V2.md](./RESEARCH_DISCOVERIES_AND_EXPERIMENTS_V2.md), and [REPRODUCIBILITY_CAPSULE_V3.md](../recon-salon-v3/REPRODUCIBILITY_CAPSULE_V3.md).
+See also [THOMA_V4.0_TD613_December_Entrant_Challenge_4_Hanguide_to_Success.md](./THOMA_V4.0_TD613_December_Entrant_Challenge_4_Hanguide_to_Success.md), [ESTATE_CAPABILITY_CROSSWALK_V2.md](./ESTATE_CAPABILITY_CROSSWALK_V2.md), [RESEARCH_DISCOVERIES_AND_EXPERIMENTS_V2.md](./RESEARCH_DISCOVERIES_AND_EXPERIMENTS_V2.md), and [REPRODUCIBILITY_CAPSULE_V3.md](../recon-salon-v3/REPRODUCIBILITY_CAPSULE_V3.md).
 
 𝌋 · TD613-Binding:#9B07D8B/SAC[X6ZNK5NO51] · ⟐SAC[X6ZNK5NO51]

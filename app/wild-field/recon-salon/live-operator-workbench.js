@@ -1617,7 +1617,7 @@ function decodeEmbeddedPythonHost() {
       const fileName = decodeURIComponent(window.location.pathname.split('/').pop() || '');
       if (fileName && fileName.toLowerCase().endsWith('.html')) {
         text = text.replaceAll(JSON.stringify(THOMA_STANDALONE_DEFAULT_FILENAME), JSON.stringify(fileName));
-        text = text.replace(/"Recon_Salon_Standalone_V\d+_Reconciled\.html"/g, JSON.stringify(fileName));
+        text = text.replace(/"(?:TD613_)?(?:THOMA_V[\d.]+_Standalone|Recon_Salon_Standalone_V[\d.]+_Reconciled)\.html"/g, JSON.stringify(fileName));
       }
     }
     return text;

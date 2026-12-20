@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 TD613 Recon Salon — Companion Localhost Cryptographic Host (V4.0)
-Serves Recon_Salon_Standalone_V40_Reconciled.html on 127.0.0.1 behind a styled
+Serves THOMA_V4.0_Standalone.html on 127.0.0.1 behind a styled
 Operator Secret session cookie + per-session CSRF token and provides an
 SSRF-guarded (no-redirect, bounded-read) /local-api/public-rpc proxy.
 Zero external dependencies (Python 3.10+ stdlib only).
@@ -28,7 +28,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 THOMA_RELEASE_VERSION = "V4.0"  # @thoma-sync:RELEASE_VERSION
-DEFAULT_STANDALONE_HTML = "Recon_Salon_Standalone_V40_Reconciled.html"  # @thoma-sync:STANDALONE_DEFAULT_FILENAME
+DEFAULT_STANDALONE_HTML = "THOMA_V4.0_Standalone.html"  # @thoma-sync:STANDALONE_DEFAULT_FILENAME
 COOKIE_NAME = "td613_py_op_session"
 SESSION_TTL_SEC = 4 * 60 * 60
 MAX_BODY_BYTES = 4_194_304

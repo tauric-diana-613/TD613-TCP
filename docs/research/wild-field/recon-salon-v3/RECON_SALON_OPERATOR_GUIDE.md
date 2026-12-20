@@ -1,8 +1,8 @@
 # RECON SALON · WILD FIELD RECONSTRUCTION OBSERVATORY — OPERATOR GUIDE
 
 **Interface:** Recon Salon — Wild Field Reconstruction Observatory (`TD613` · V3 / THOMA V4.0 Unified)  
-**Route:** `/wild-field/recon-salon/` (and standalone single-file offline bundle `Recon_Salon_Standalone_V40_Reconciled.html` via `scripts/build-recon-salon-offline.mjs`)  
-**Engine Discipline:** Canonical Aperture `v3.3-alpha` (`HELD_NOT_YET_WITNESSED`), V3 5-Plane Composition Suite (`C1–C5`), untouched frozen V2.1 `9d88e3c4` 7-chamber archive, and the operator-secret-gated **House of Many Addresses (THOMA V4.0)** console (see [CHALLENGE_4_HANDGUIDE_V4_0.md](../house-of-many-addresses/CHALLENGE_4_HANDGUIDE_V4_0.md) and [THOMA_V4_0_UNIFIED_MATHEMATICAL_AND_RESEARCH_KERNEL_QUALIFICATION.md](../house-of-many-addresses/THOMA_V4_0_UNIFIED_MATHEMATICAL_AND_RESEARCH_KERNEL_QUALIFICATION.md)).
+**Route:** `/wild-field/recon-salon/` (and standalone single-file offline bundle `THOMA_V4.0_Standalone.html` via `scripts/build-recon-salon-offline.mjs`)  
+**Engine Discipline:** Canonical Aperture `v3.3-alpha` (`HELD_NOT_YET_WITNESSED`), V3 5-Plane Composition Suite (`C1–C5`), untouched frozen V2.1 `9d88e3c4` 7-chamber archive, and the operator-secret-gated **House of Many Addresses (THOMA V4.0)** console (see [THOMA_V4.0_TD613_December_Entrant_Challenge_4_Hanguide_to_Success.md](../house-of-many-addresses/THOMA_V4.0_TD613_December_Entrant_Challenge_4_Hanguide_to_Success.md) and [TD613_THOMA_V4.0_Unified_Mathematical_and_Research_Kernel_Qualification.md](../house-of-many-addresses/TD613_THOMA_V4.0_Unified_Mathematical_and_Research_Kernel_Qualification.md)).
 
 ---
 

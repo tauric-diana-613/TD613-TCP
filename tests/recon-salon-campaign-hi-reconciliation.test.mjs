@@ -1372,7 +1372,10 @@ test('THOMA-V34-R70..R87 (Pass-7): SSRF DNS/IPv6 hardening, TD613_SYNTHETIC_ONLY
   assert.equal(THOMA_STANDALONE_DEFAULT_FILENAME, thomaVer.THOMA_STANDALONE_DEFAULT_FILENAME);
   assert.equal(thomaVer.THOMA_RELEASE_VERSION, 'V4.0');
   assert.equal(thomaVer.RECON_SALON_PRESENTATION_VERSION, 'recon-salon-observatory/v4.0');
-  assert.equal(thomaVer.THOMA_STANDALONE_DEFAULT_FILENAME, 'Recon_Salon_Standalone_V40_Reconciled.html');
+  assert.equal(thomaVer.THOMA_STANDALONE_DEFAULT_FILENAME, 'THOMA_V4.0_Standalone.html');
+  assert.equal(thomaVer.THOMA_HANDGUIDE_FILENAME, 'THOMA_V4.0_TD613_December_Entrant_Challenge_4_Hanguide_to_Success.md');
+  assert.equal(thomaVer.THOMA_KERNEL_QUALIFICATION_FILENAME, 'TD613_THOMA_V4.0_Unified_Mathematical_and_Research_Kernel_Qualification.md');
+  assert.equal(thomaVer.THOMA_OPERATOR_SESSION_MODE, 'OPERATOR_LIVE_V4.0');
   assert.equal(APPROVAL_MILESTONE_STAGES.length, 9);
   for (const st of ['PREPARED', 'SIMULATED', 'SIGNED_DRY_RUN', 'SUBMITTED', 'SUBMISSION_OUTCOME_UNKNOWN', 'SUBMITTED_PENDING', 'MINED_REVERTED', 'RECEIPT_VALIDATED', 'MINED_ALLOWANCE_OBSERVED']) {
     assert.ok(APPROVAL_MILESTONE_STAGES.includes(st), `Missing approval milestone stage: ${st}`);
