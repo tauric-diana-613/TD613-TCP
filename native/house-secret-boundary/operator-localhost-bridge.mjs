@@ -1,0 +1,1283 @@
+#!/usr/bin/env node
+// TD613 · Recon Salon · House of Many Addresses (V3 Operator-Secret Localhost Bridge)
+//
+// Strictly binds to 127.0.0.1 (never 0.0.0.0) and pairs:
+//   1. Static Recon Salon Observatory serving from `app/`
+//   2. Operator-Secret authenticated `/local-api/*` control plane (Host + Origin + SameSite=Strict
+//      HMAC cookie + per-session CSRF header to defeat DNS rebinding & cross-tab CSRF)
+//   3. Separate-process OS-authenticated IPC (`daemon.mjs` via Named Pipe / mode-0600 UDS)
+//      holding mnemonics, WIF keys, raw keys, and AES-256-GCM vaults strictly in volatile RAM
+//   4. Live multi-chain RPC & blinded-contract forensic analyzer (`live-chain-analyzer.mjs`)
+//      which receives ONLY public addresses, contract addresses, ENS names, and signed raw tx hex.
+//
+// Zero external npm dependencies. Never writes secrets to disk, logs, browser storage, or telemetry.
+
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { launchIsolatedBoundary } from './launcher.mjs';
+import {
+  DEFAULT_RPC_PRESETS,
+  analyzeEvmBytecodeStatic,
+  broadcastSignedEvmTransactionLive,
+  classifyApprovalReceipt,
+  discoverApprovalHistory,
+  harvestBitcoinAddressesLive,
+  harvestEvmAddressesLive,
+  harvestSolanaAddressesLive,
+  inspectEnsNameLive,
+  inspectEvmContractLive,
+  retainAcquisition,
+  simulateEvmTransactionLive,
+  synthesizePuzzleFindings,
+} from './live-chain-analyzer.mjs';
+import {
+  CANONICAL_SOLANA_MINTS,
+  EXTENDED_PROFILE_IDS,
+  encodeErc20Calldata,
+} from './live-operator-crypto.mjs';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = path.resolve(__dirname, '..', '..');
+const DEFAULT_APP_DIR = path.join(REPO_ROOT, 'app');
+
+export const LOCAL_BRIDGE_SCHEMA = 'td613.hma.operator-localhost-bridge/v3';
+const COOKIE_NAME = 'td613_local_op_session';
+const MAX_HTTP_BODY_BYTES = 512_000;
+const SESSION_TTL_MS = 4 * 60 * 60 * 1000;
+
+const MIME_TYPES = Object.freeze({
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.woff2': 'font/woff2',
+  '.md': 'text/markdown; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8',
+});
+
+function constantTimeEqual(a, b) {
+  const ba = Buffer.from(String(a ?? ''), 'utf8');
+  const bb = Buffer.from(String(b ?? ''), 'utf8');
+  if (ba.length === 0 || ba.length !== bb.length) return false;
+  return crypto.timingSafeEqual(ba, bb);
+}
+
+function parseCookies(cookieHeader) {
+  const out = {};
+  for (const part of String(cookieHeader || '').split(';')) {
+    const eq = part.indexOf('=');
+    if (eq === -1) continue;
+    const k = part.slice(0, eq).trim();
+    const v = part.slice(eq + 1).trim();
+    if (k) out[k] = v;
+  }
+  return out;
+}
+
+function readJsonBody(req, maxBytes = MAX_HTTP_BODY_BYTES) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let total = 0;
+    req.on('data', (chunk) => {
+      total += chunk.length;
+      if (total > maxBytes) {
+        req.destroy();
+        reject(new Error('HTTP_BODY_TOO_LARGE'));
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => {
+      const raw = Buffer.concat(chunks).toString('utf8').trim();
+      if (!raw) return resolve({});
+      try {
+        resolve(JSON.parse(raw));
+      } catch {
+        reject(new Error('HTTP_INVALID_JSON'));
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+function setSecurityHeaders(res, contentType = 'application/json; charset=utf-8') {
+  res.setHeader('Content-Type', contentType);
+  res.setHeader('Cache-Control', 'no-store, max-age=0');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+}
+
+function sendJson(res, statusCode, payload, extraHeaders = {}) {
+  setSecurityHeaders(res, 'application/json; charset=utf-8');
+  for (const [k, v] of Object.entries(extraHeaders)) {
+    res.setHeader(k, v);
+  }
+  res.statusCode = statusCode;
+  res.end(JSON.stringify(payload));
+}
+
+function isBlockedPrivateOrMetadataHost(hostname, { allowLoopbackRpc = false } = {}) {
+  const host = String(hostname || '').trim().toLowerCase().replace(/^\[|\]$/g, '');
+  if (!host) return true;
+  if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') || host.endsWith('.internal')) {
+    return !allowLoopbackRpc;
+  }
+  if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(host)) {
+    const parts = host.split('.').map(Number);
+    if (parts.some((n) => Number.isNaN(n) || n < 0 || n > 255)) return true;
+    const [a, b] = parts;
+    if (a === 127) return !allowLoopbackRpc;
+    if (a === 0 || a === 10) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true;
+    return false;
+  }
+  if (host.includes(':')) {
+    const norm = host.toLowerCase();
+    if (norm === '::1' || norm === '0:0:0:0:0:0:0:1') return !allowLoopbackRpc;
+    if (norm === '::' || norm.startsWith('fe80:') || norm.startsWith('fc') || norm.startsWith('fd') || norm.startsWith('::ffff:')) {
+      return true;
+    }
+    return false;
+  }
+  return false;
+}
+
+export function isPermittedPublicRpcUrl(rawUrl, { allowLoopbackRpc = false } = {}) {
+  try {
+    const u = new URL(String(rawUrl || '').trim());
+    if (u.protocol !== 'https:' && !(allowLoopbackRpc && u.protocol === 'http:')) {
+      return false;
+    }
+    if (u.username || u.password) return false;
+    return !isBlockedPrivateOrMetadataHost(u.hostname, { allowLoopbackRpc });
+  } catch {
+    return false;
+  }
+}
+
+export async function createOperatorLocalhostBridge({
+  port = 6133,
+  appDir = DEFAULT_APP_DIR,
+  operatorSecret = null,
+  ownerSecret = null,
+  boundaryDir = __dirname,
+  fetchImpl = globalThis.fetch,
+  syntheticHarnessMode = false,
+  allowLoopbackRpc = false,
+  idleTtlMs = 30 * 60 * 1000,
+  absTtlMs = 4 * 60 * 60 * 1000,
+} = {}) {
+  const configuredAccess = String(operatorSecret || process.env.TD613_RECON_SALON_ACCESS_SECRET || '').trim();
+  const configuredOwner = String(ownerSecret || process.env.TD613_RECON_SALON_OWNER_SECRET || '').trim();
+  const ephemeralGenerated = !configuredAccess && !configuredOwner;
+  const activeAccessSecret = configuredAccess || (ephemeralGenerated ? `td613_op_${crypto.randomBytes(24).toString('base64url')}` : '');
+  const signingKey = crypto.randomBytes(32);
+
+  // Launch separate-process native boundary daemon in explicit operator live mode
+  const boundary = await launchIsolatedBoundary({
+    boundaryDir,
+    idleTtlMs,
+    absTtlMs,
+    syntheticHarnessMode,
+    enableOperatorLiveMode: true,
+  });
+
+  // In-memory authenticated HTTP operator sessions (strictly local loopback)
+  const sessions = new Map(); // sid -> { sid, role, csrfToken, createdAt, expiresAt }
+  let lastBroadcasts = [];
+  let closed = false;
+
+  function signSessionId(sid) {
+    const mac = crypto.createHmac('sha256', signingKey).update(sid).digest('base64url');
+    return `${sid}.${mac}`;
+  }
+
+  function verifySessionCookie(req) {
+    const cookies = parseCookies(req.headers.cookie);
+    const raw = cookies[COOKIE_NAME];
+    if (!raw || !raw.includes('.')) return null;
+    const [sid, mac] = raw.split('.');
+    if (!sid || !mac) return null;
+    const expectedMac = crypto.createHmac('sha256', signingKey).update(sid).digest('base64url');
+    if (!constantTimeEqual(mac, expectedMac)) return null;
+    const rec = sessions.get(sid);
+    if (!rec) return null;
+    if (Date.now() >= rec.expiresAt) {
+      sessions.delete(sid);
+      return null;
+    }
+    return rec;
+  }
+
+  function isValidLoopbackHost(req, boundPort) {
+    const host = String(req.headers.host || '').trim().toLowerCase();
+    return host === `127.0.0.1:${boundPort}` || host === `localhost:${boundPort}`;
+  }
+
+  function isValidLoopbackOrigin(req, boundPort) {
+    const origin = String(req.headers.origin || '').trim().toLowerCase();
+    if (!origin) return true;
+    return origin === `http://127.0.0.1:${boundPort}` || origin === `http://localhost:${boundPort}`;
+  }
+
+  let boundPort = port;
+
+  const server = http.createServer(async (req, res) => {
+    try {
+      if (!isValidLoopbackHost(req, boundPort) || !isValidLoopbackOrigin(req, boundPort)) {
+        return sendJson(res, 403, {
+          schema: LOCAL_BRIDGE_SCHEMA,
+          ok: false,
+          error_code: 'LOOPBACK_ORIGIN_OR_HOST_REJECTED',
+        });
+      }
+
+      const urlObj = new URL(req.url || '/', `http://127.0.0.1:${boundPort}`);
+      const pathname = urlObj.pathname;
+
+      // Hosted Vercel operator-session probe gracefully resolves as local-bridge anonymous on loopback
+      if (pathname === '/api/khonapolit') {
+        return sendJson(res, 200, {
+          ok: true,
+          execution_boundary: 'PUBLIC_UNAUTHENTICATED',
+          session: { authenticated: false },
+          receipt: { receipt_digest: 'local-operator-bridge-standalone-loopback' },
+        });
+      }
+
+      // ---------------------------------------------------------------------
+      // Local Operator Control Plane (`/local-api/*`)
+      // ---------------------------------------------------------------------
+      if (pathname.startsWith('/local-api/')) {
+        const authSess = verifySessionCookie(req);
+
+        // 1. Public loopback status (zero secrets; detects bridge presence)
+        if (req.method === 'GET' && pathname === '/local-api/status') {
+          const bStatus = await boundary.call('boundary.status', {});
+          return sendJson(res, 200, {
+            schema: LOCAL_BRIDGE_SCHEMA,
+            schema_revision: 'v3.4',
+            bridge_kind: 'NODE_OS_DAEMON',
+            rpc_proxy_available: true,
+            ok: true,
+            local_operator_bridge: true,
+            loopback_only: true,
+            authenticated: Boolean(authSess),
+            role: authSess?.role || null,
+            csrf_token: authSess ? authSess.csrfToken : null,
+            secret_source: ephemeralGenerated ? 'EPHEMERAL_TERMINAL_TOKEN' : 'OPERATOR_ENV_SECRET',
+            daemon_transport: boundary.transport,
+            daemon_pid: boundary.pid,
+            manifest_sha256: boundary.manifestVerification.manifest_sha256,
+            vault_session_active: Boolean(bStatus.ok && bStatus.data?.session_active),
+            vault_session_has_mnemonic: Boolean(bStatus.ok && bStatus.data?.session_has_mnemonic),
+            vault_session_has_wif: Boolean(bStatus.ok && bStatus.data?.session_has_wif),
+            vault_session_has_raw_key: Boolean(bStatus.ok && bStatus.data?.session_has_raw_key),
+            custody_generation: bStatus.custody_generation ?? 0,
+            rpc_presets: DEFAULT_RPC_PRESETS,
+            profile_ids: EXTENDED_PROFILE_IDS,
+            canonical_solana_mints: CANONICAL_SOLANA_MINTS,
+          });
+        }
+
+        // 2. Operator-Secret Login
+        if (req.method === 'POST' && pathname === '/local-api/auth/login') {
+          const body = await readJsonBody(req);
+          const candidate = String(body.operator_secret || body.access_secret || '').trim();
+          let role = null;
+          if (configuredOwner && constantTimeEqual(candidate, configuredOwner)) {
+            role = 'OWNER';
+          } else if (activeAccessSecret && constantTimeEqual(candidate, activeAccessSecret)) {
+            role = 'OPERATOR';
+          }
+          if (!role) {
+            return sendJson(res, 401, {
+              schema: LOCAL_BRIDGE_SCHEMA,
+              ok: false,
+              error_code: 'INVALID_OPERATOR_SECRET',
+            });
+          }
+          const sid = `loc_${crypto.randomBytes(24).toString('base64url')}`;
+          const csrfToken = `csrf_${crypto.randomBytes(20).toString('base64url')}`;
+          const now = Date.now();
+          sessions.set(sid, { sid, role, csrfToken, createdAt: now, expiresAt: now + SESSION_TTL_MS });
+          const cookieVal = `${COOKIE_NAME}=${signSessionId(sid)}; HttpOnly; SameSite=Strict; Path=/`;
+          return sendJson(res, 200, {
+            schema: LOCAL_BRIDGE_SCHEMA,
+            ok: true,
+            authenticated: true,
+            role,
+            csrf_token: csrfToken,
+            expires_at_ms: now + SESSION_TTL_MS,
+          }, { 'Set-Cookie': cookieVal });
+        }
+
+        // 3. Operator Logout + Daemon Session Zeroization (always permitted even without valid CSRF if cookie matches, or requires CSRF)
+        if (req.method === 'POST' && pathname === '/local-api/auth/logout') {
+          if (authSess) {
+            const csrf = String(req.headers['x-td613-local-csrf'] || '');
+            if (!constantTimeEqual(csrf, authSess.csrfToken)) {
+              return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'CSRF_TOKEN_MISMATCH' });
+            }
+            sessions.delete(authSess.sid);
+          }
+          let daemonClose = null;
+          if (boundary.getActiveHandle()) {
+            daemonClose = await boundary.call('session.close', {});
+          }
+          const clearCookie = `${COOKIE_NAME}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0`;
+          return sendJson(res, 200, {
+            schema: LOCAL_BRIDGE_SCHEMA,
+            ok: true,
+            authenticated: false,
+            daemon_zeroized: Boolean(daemonClose?.ok && daemonClose?.data?.zeroized),
+          }, { 'Set-Cookie': clearCookie });
+        }
+
+        // All remaining `/local-api/*` operations require authenticated Operator Secret session + CSRF token
+        if (!authSess) {
+          return sendJson(res, 401, {
+            schema: LOCAL_BRIDGE_SCHEMA,
+            ok: false,
+            error_code: 'OPERATOR_AUTHENTICATION_REQUIRED',
+          });
+        }
+        if (req.method !== 'GET') {
+          const csrf = String(req.headers['x-td613-local-csrf'] || '');
+          if (!constantTimeEqual(csrf, authSess.csrfToken)) {
+            return sendJson(res, 403, {
+              schema: LOCAL_BRIDGE_SCHEMA,
+              ok: false,
+              error_code: 'CSRF_TOKEN_MISMATCH',
+            });
+          }
+        }
+
+        const body = req.method === 'POST' ? await readJsonBody(req) : {};
+
+        // 4. Open Live Operator Secret Session inside `daemon.mjs` RAM
+        if (req.method === 'POST' && pathname === '/local-api/session/open') {
+          const resp = await boundary.call('session.open_operator', {
+            mnemonic: body.mnemonic || '',
+            wif: body.wif || '',
+            raw_private_key_hex: body.raw_private_key_hex || '',
+            candidate_passphrases: Array.isArray(body.candidate_passphrases) ? body.candidate_passphrases : [''],
+            clues_note: body.clues_note || '',
+            label: body.label || '',
+            target_contracts: Array.isArray(body.target_contracts) ? body.target_contracts : [],
+            target_ens: Array.isArray(body.target_ens) ? body.target_ens : [],
+          });
+          return sendJson(res, resp.ok ? 200 : 400, {
+            schema: LOCAL_BRIDGE_SCHEMA,
+            ok: resp.ok,
+            error_code: resp.error_code || null,
+            data: resp.ok ? {
+              custody_generation: resp.data.custody_generation,
+              has_mnemonic: resp.data.has_mnemonic,
+              has_wif: resp.data.has_wif,
+              wif_compressed: resp.data.wif_compressed,
+              wif_testnet: resp.data.wif_testnet,
+              has_raw_key: resp.data.has_raw_key,
+              candidate_passphrase_labels: resp.data.candidate_passphrase_labels,
+              label: resp.data.label,
+              clues_note: resp.data.clues_note,
+              target_contracts: resp.data.target_contracts,
+              target_ens: resp.data.target_ens,
+              expires_at_ms: resp.data.expires_at_ms,
+            } : (resp.data || null),
+          });
+        }
+
+        // 5. Lock / Close Daemon Session (zeroizes all key buffers immediately)
+        if (req.method === 'POST' && pathname === '/local-api/session/lock') {
+          const resp = boundary.getActiveHandle()
+            ? await boundary.call('session.lock', {})
+            : { ok: true, data: { locked: true, seed_buffer_zeroized: false } };
+          return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: resp.ok, data: resp.data || null });
+        }
+        if (req.method === 'POST' && pathname === '/local-api/session/close') {
+          const resp = boundary.getActiveHandle()
+            ? await boundary.call('session.close', {})
+            : { ok: true, data: { had_session: false, zeroized: false } };
+          return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: resp.ok, data: resp.data || null });
+        }
+
+        // 6. Password-Protected `.td613vault` Document Encrypt & Direct-to-RAM Decrypt
+        if (req.method === 'POST' && pathname === '/local-api/vault/encrypt') {
+          const resp = await boundary.call('vault.encrypt', {
+            password: body.password,
+            use_active_session: body.use_active_session !== false,
+            mnemonic: body.mnemonic,
+            wif: body.wif,
+            raw_private_key_hex: body.raw_private_key_hex,
+            candidate_passphrases: body.candidate_passphrases,
+            clues_note: body.clues_note,
+            label: body.label,
+            target_contracts: body.target_contracts,
+            target_ens: body.target_ens,
+            include_mnemonic: body.include_mnemonic !== false,
+            include_wif: body.include_wif !== false,
+            include_raw_key: body.include_raw_key !== false,
+            include_passphrases: body.include_passphrases !== false,
+            case_snapshot: body.case_snapshot && typeof body.case_snapshot === 'object' ? body.case_snapshot : null,
+          }, { timeoutMs: 20_000 });
+          return sendJson(res, resp.ok ? 200 : 400, {
+            schema: LOCAL_BRIDGE_SCHEMA,
+            ok: resp.ok,
+            error_code: resp.error_code || null,
+            data: resp.data || null,
+          });
+        }
+
+        if (req.method === 'POST' && pathname === '/local-api/vault/decrypt') {
+          const resp = await boundary.call('vault.decrypt_and_open', {
+            vault_document: body.vault_document,
+            password: body.password,
+          }, { timeoutMs: 20_000 });
+          return sendJson(res, resp.ok ? 200 : 400, {
+            schema: LOCAL_BRIDGE_SCHEMA,
+            ok: resp.ok,
+            error_code: resp.error_code || null,
+            data: resp.ok ? {
+              custody_generation: resp.data.custody_generation,
+              session_restored: Boolean(resp.data.session_restored),
+              has_mnemonic: resp.data.has_mnemonic,
+              has_wif: resp.data.has_wif,
+              wif_compressed: resp.data.wif_compressed,
+              wif_testnet: resp.data.wif_testnet,
+              has_raw_key: resp.data.has_raw_key,
+              candidate_passphrase_labels: resp.data.candidate_passphrase_labels,
+              label: resp.data.label,
+              clues_note: resp.data.clues_note,
+              target_contracts: resp.data.target_contracts,
+              target_ens: resp.data.target_ens,
+              case_snapshot: resp.data.case_snapshot || null,
+              expires_at_ms: resp.data.expires_at_ms,
+            } : null,
+          });
+        }
+
+        // 7. Full Multi-Chain Puzzle Matrix Derivation (EVM + BTC + Taproot + WIF + Solana + $WIF ATAs)
+        if (req.method === 'POST' && pathname === '/local-api/derive-matrix') {
+          const resp = await boundary.call('session.derive_puzzle_matrix', {
+            candidate_passphrases: body.candidate_passphrases,
+            profile_ids: body.profile_ids,
+            account: body.account,
+            branch: body.branch,
+            start_index: body.start_index,
+            count: body.count,
+            extra_indices: body.extra_indices,
+            custom_paths: body.custom_paths,
+            solana_mints: body.solana_mints,
+            max_total_derivations: body.max_total_derivations,
+          }, { timeoutMs: 30_000 });
+          return sendJson(res, resp.ok ? 200 : 400, {
+            schema: LOCAL_BRIDGE_SCHEMA,
+            ok: resp.ok,
+            error_code: resp.error_code || null,
+            data: resp.data || null,
+          });
+        }
+
+        // 8. Blinded-Contract Forensic Inspection (Order A: bytecode, proxy slots, selectors, opcodes)
+        if (req.method === 'POST' && pathname === '/local-api/contract/inspect') {
+          if (body.bytecode_hex && !body.contract_address) {
+            const analysis = analyzeEvmBytecodeStatic(body.bytecode_hex);
+            return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: analysis });
+          }
+          const rpcUrl = String(body.rpc_url || DEFAULT_RPC_PRESETS.ethereum.rpcUrl).trim();
+          const audit = await inspectEvmContractLive({
+            rpcUrl,
+            contractAddress: body.contract_address,
+            fetchImpl,
+          });
+          return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: audit });
+        }
+
+        // 9. EIP-137 ENS Registry / Resolver Inspection
+        if (req.method === 'POST' && pathname === '/local-api/ens/inspect') {
+          const rpcUrl = String(body.rpc_url || DEFAULT_RPC_PRESETS.ethereum.rpcUrl).trim();
+          const audit = await inspectEnsNameLive({
+            rpcUrl,
+            ensName: body.ens_name,
+            fetchImpl,
+          });
+          return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: audit });
+        }
+
+        // 10. Multi-Chain Live Address Harvesting + Clue-Driven Puzzle Synthesis
+        if (req.method === 'POST' && pathname === '/local-api/chain/harvest') {
+          const evmTargets = Array.isArray(body.evm_targets) ? body.evm_targets : [];
+          const evmAddresses = Array.isArray(body.evm_addresses) ? body.evm_addresses : [];
+          const tokenContracts = Array.isArray(body.token_contracts) ? body.token_contracts : [];
+          const btcAddresses = Array.isArray(body.btc_addresses) ? body.btc_addresses : [];
+          const solAddresses = Array.isArray(body.sol_addresses) ? body.sol_addresses : [];
+
+          const evmHarvests = [];
+          for (const target of evmTargets) {
+            if (!target?.rpc_url || evmAddresses.length === 0) continue;
+            const resEvm = await harvestEvmAddressesLive({
+              rpcUrl: String(target.rpc_url),
+              chainId: Number(target.chain_id || 1),
+              addresses: evmAddresses,
+              tokenContracts,
+              fetchImpl,
+            });
+            evmHarvests.push(resEvm);
+          }
+
+          let btcHarvest = null;
+          if (btcAddresses.length > 0 && body.scan_btc !== false) {
+            btcHarvest = await harvestBitcoinAddressesLive({
+              esploraUrl: String(body.btc_esplora_url || DEFAULT_RPC_PRESETS.bitcoin.esploraUrl),
+              addresses: btcAddresses,
+              fetchImpl,
+            });
+          }
+
+          let solHarvest = null;
+          if (solAddresses.length > 0 && body.scan_sol !== false) {
+            solHarvest = await harvestSolanaAddressesLive({
+              rpcUrl: String(body.sol_rpc_url || DEFAULT_RPC_PRESETS.solana.rpcUrl),
+              addresses: solAddresses,
+              fetchImpl,
+            });
+          }
+
+          const synthesis = synthesizePuzzleFindings({
+            matrix: body.matrix || null,
+            evmHarvests,
+            btcHarvest,
+            solHarvest,
+            histories: Array.isArray(body.histories) ? body.histories : [],
+            contractAudits: Array.isArray(body.contract_audits) ? body.contract_audits : [],
+            ensAudits: Array.isArray(body.ens_audits) ? body.ens_audits : [],
+            cluesNote: body.clues_note || '',
+          });
+
+          return sendJson(res, 200, {
+            schema: LOCAL_BRIDGE_SCHEMA,
+            ok: true,
+            data: {
+              evm_harvests: evmHarvests,
+              btc_harvest: btcHarvest,
+              sol_harvest: solHarvest,
+              synthesis,
+            },
+          });
+        }
+
+        // 10b. Adaptive Bounded Approval History Discovery (supports full Challenge pipeline + resume & merge)
+        if (req.method === 'POST' && pathname === '/local-api/challenge/discover') {
+          let matrix = body.resume?.matrix || body.matrix || null;
+          if (!matrix && !Array.isArray(body.addresses)) {
+            const matResp = await boundary.call('session.derive_puzzle_matrix', {
+              candidate_passphrases: body.candidate_passphrases,
+              profile_ids: body.profile_ids,
+              account: body.account,
+              branch: body.branch,
+              start_index: body.start_index,
+              count: body.count,
+              extra_indices: Array.isArray(body.extra_indices) ? body.extra_indices : [37, 613],
+              custom_paths: body.custom_paths,
+              solana_mints: body.solana_mints,
+              max_total_derivations: body.max_total_derivations ?? null,
+            }, { timeoutMs: 30_000 });
+            if (!matResp.ok) {
+              return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: matResp.error_code || 'MATRIX_DERIVATION_FAILED', data: matResp.data || null });
+            }
+            matrix = matResp.data;
+          }
+
+          const ids = matrix?.identifiers || [];
+          const evmAddresses = Array.isArray(body.evm_addresses)
+            ? body.evm_addresses
+            : (ids.length ? ids.filter((x) => x.family === 'EVM').map((x) => x.address) : (Array.isArray(body.addresses) ? body.addresses : []));
+          const btcAddresses = Array.isArray(body.btc_addresses)
+            ? body.btc_addresses
+            : ids.filter((x) => x.family === 'BTC').map((x) => x.address);
+          const solAddresses = Array.isArray(body.sol_addresses)
+            ? body.sol_addresses
+            : ids.filter((x) => x.family === 'SOL').map((x) => x.address);
+
+          const evmTargets = Array.isArray(body.evm_targets) && body.evm_targets.length > 0
+            ? body.evm_targets
+            : [{ chain_id: Number(body.chain_id || 1), rpc_url: String(body.rpc_url || DEFAULT_RPC_PRESETS.ethereum.rpcUrl).trim() }];
+
+          for (const target of evmTargets) {
+            if (target?.rpc_url && !isPermittedPublicRpcUrl(String(target.rpc_url), { allowLoopbackRpc })) {
+              return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
+            }
+          }
+
+          const evmHarvests = [];
+          for (const target of evmTargets) {
+            if (!target?.rpc_url || evmAddresses.length === 0) continue;
+            evmHarvests.push(await harvestEvmAddressesLive({
+              rpcUrl: String(target.rpc_url),
+              chainId: Number(target.chain_id || 1),
+              addresses: evmAddresses,
+              tokenContracts: Array.isArray(body.token_contracts) ? body.token_contracts : [],
+              fetchImpl,
+            }));
+          }
+
+          let btcHarvest = null;
+          if (btcAddresses.length > 0 && body.scan_btc !== false) {
+            btcHarvest = await harvestBitcoinAddressesLive({
+              esploraUrl: String(body.btc_esplora_url || DEFAULT_RPC_PRESETS.bitcoin.esploraUrl),
+              addresses: btcAddresses,
+              fetchImpl,
+            });
+          }
+
+          let solHarvest = null;
+          if (solAddresses.length > 0 && body.scan_sol !== false) {
+            solHarvest = await harvestSolanaAddressesLive({
+              rpcUrl: String(body.sol_rpc_url || DEFAULT_RPC_PRESETS.solana.rpcUrl),
+              addresses: solAddresses,
+              fetchImpl,
+            });
+          }
+
+          const priorHarvest = body.resume?.harvest || body.resume?.partial_harvest || body.previous_discovery || null;
+          const acquired = retainAcquisition(priorHarvest, { evm_harvests: evmHarvests, btc_harvest: btcHarvest, sol_harvest: solHarvest });
+
+          const histories = Array.isArray(body.resume?.histories) ? structuredClone(body.resume.histories) : [];
+          for (const target of evmTargets) {
+            if (!target?.rpc_url || evmAddresses.length === 0) continue;
+            const fromB = Number(body.history_from_block ?? body.from_block ?? 0);
+            const toB = body.history_to_block ?? body.to_block ?? 'latest';
+            const prev = histories.find((x) => x.chain_id === Number(target.chain_id || 1) && x.rpc_url === String(target.rpc_url) && x.from_block === fromB && (toB === 'latest' || Number(x.to_block) === Number(toB)));
+            if (prev?.complete) continue;
+            const history = await discoverApprovalHistory({
+              rpcUrl: String(target.rpc_url),
+              chainId: Number(target.chain_id || 1),
+              addresses: evmAddresses,
+              fetchImpl,
+              fromBlock: fromB,
+              toBlock: toB,
+              chunkSize: Number(body.history_chunk_size ?? body.chunk_size ?? 1000),
+              resume: prev || null,
+            });
+            const idx = histories.findIndex((x) => x.chain_id === history.chain_id);
+            if (idx < 0) histories.push(history);
+            else histories[idx] = history;
+          }
+
+          acquired.synthesis = synthesizePuzzleFindings({
+            matrix,
+            evmHarvests: acquired.evm_harvests || [],
+            btcHarvest: acquired.btc_harvest || null,
+            solHarvest: acquired.sol_harvest || null,
+            histories,
+            contractAudits: Array.isArray(body.contract_audits) ? body.contract_audits : [],
+            ensAudits: Array.isArray(body.ens_audits) ? body.ens_audits : [],
+            cluesNote: body.clues_note || '',
+          });
+
+          const acquisitionIncomplete = (acquired.evm_harvests || []).some((x) => (x.rows || []).some((r) => r.error || r.latest_attempt_error || (r.token_balances || []).some((t) => t.error)))
+            || (acquired.btc_harvest?.rows || []).some((r) => r.error || (r.history_consistency && r.history_consistency !== 'COUNT_MATCHES'))
+            || (acquired.sol_harvest?.rows || []).some((r) => r.error || r.token_2022_query_error);
+          const unfinished = histories.some((x) => !x.complete);
+          const statusPayload = {
+            ...acquired,
+            matrix,
+            harvest: acquisitionIncomplete ? null : acquired,
+            partial_harvest: acquisitionIncomplete ? acquired : null,
+            histories,
+            state: acquisitionIncomplete || unfinished ? 'PARTIAL' : 'PASS_COMPLETE',
+            scope: 'Requested derivation batch and configured block range. Search can continue; provider errors retain queued ranges.',
+            next_step: 'Inspect event candidates, expand or continue derivation batches, or execute a configured approval from a matching account.',
+          };
+          return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: statusPayload });
+        }
+
+        // 10c. Execute Guided Approval (Encode -> Simulate -> Sign in Daemon RAM -> Optional Explicit Broadcast + Classification)
+        if (req.method === 'POST' && pathname === '/local-api/evm/execute-approval') {
+          const rpcUrl = String(body.rpc_url || DEFAULT_RPC_PRESETS.ethereum.rpcUrl).trim();
+          if (!isPermittedPublicRpcUrl(rpcUrl, { allowLoopbackRpc })) {
+            return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
+          }
+          const owner = String(body.expected_from || body.owner || '').trim();
+          const token = String(body.token || body.token_contract || '').trim();
+          const spender = String(body.spender || '').trim();
+          const rawAmt = String(body.amount_raw ?? body.amount_wei ?? '0');
+          if (![owner, token, spender].every((x) => /^0x[0-9a-fA-F]{40}$/.test(x))) {
+            return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'APPROVAL_ADDRESSES_REQUIRED' });
+          }
+          if (!/^\d+$/.test(rawAmt)) {
+            return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'INTEGER_BASE_UNIT_AMOUNT_REQUIRED' });
+          }
+          const amount = BigInt(rawAmt);
+          if (amount >= (1n << 256n)) {
+            return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'AMOUNT_OUT_OF_RANGE' });
+          }
+          const rpcCall = async (method, params = []) => {
+            const response = await fetchImpl(rpcUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+            });
+            if (!response.ok) throw new Error(`RPC_HTTP_${response.status}`);
+            const r = await response.json();
+            if (r.error) throw new Error(r.error.message || 'RPC_FAILURE');
+            return r.result;
+          };
+          const chainHex = await rpcCall('eth_chainId').catch(() => null);
+          const chain = chainHex ? Number(BigInt(chainHex)) : Number(body.chain_id || 1);
+          if (body.chain_id !== undefined && Number(body.chain_id) !== chain) {
+            return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'CHAIN_ID_MISMATCH' });
+          }
+          const code = await rpcCall('eth_getCode', [token, 'latest']).catch(() => '0x');
+          if (!code || code === '0x') {
+            return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'TARGET_HAS_NO_CONTRACT_CODE' });
+          }
+          const calldata = body.calldata
+            ? String(body.calldata)
+            : encodeErc20Calldata('approve', { spender, amount: String(amount) });
+          const allowanceData = encodeErc20Calldata('allowance', { owner, spender });
+          const before = await rpcCall('eth_call', [{ to: token, data: allowanceData }, 'latest']).catch(() => '0x0');
+          if (!/^0x(?:0|[0-9a-fA-F]{1,64})$/.test(before || '')) {
+            return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'PRESTATE_ALLOWANCE_MALFORMED' });
+          }
+          const sim = await simulateEvmTransactionLive({
+            rpcUrl,
+            from: owner,
+            to: token,
+            data: calldata,
+            valueWei: '0',
+            fetchImpl,
+          });
+          if (!sim.call_succeeded || !sim.estimated_gas) {
+            return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'APPROVAL_SIMULATION_FAILED', data: sim });
+          }
+          if (sim.return_data && /^0x0{64}$/.test(sim.return_data)) {
+            return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'APPROVAL_RETURNED_FALSE' });
+          }
+          const nonce = body.nonce !== undefined ? Number(body.nonce) : Number(sim.nonce ?? 0);
+          const gasLimitStr = body.gas_limit !== undefined ? String(body.gas_limit) : String(Math.ceil(Number(sim.estimated_gas) * 1.2));
+          const useLegacy = body.gas_price_wei !== undefined || (sim.gas_price_wei && body.max_fee_per_gas_wei === undefined);
+          const txFields = useLegacy
+            ? {
+                type: 0,
+                chainId: chain,
+                nonce,
+                gasLimit: gasLimitStr,
+                gasPrice: String(body.gas_price_wei ?? sim.gas_price_wei ?? '20000000000'),
+                to: token,
+                value: '0',
+                data: calldata,
+              }
+            : {
+                type: 2,
+                chainId: chain,
+                nonce,
+                gasLimit: gasLimitStr,
+                maxFeePerGas: String(body.max_fee_per_gas_wei || '20000000000'),
+                maxPriorityFeePerGas: String(body.max_priority_fee_per_gas_wei || '1500000000'),
+                to: token,
+                value: '0',
+                data: calldata,
+              };
+          const signedResp = await boundary.call('session.sign_evm_tx', {
+            key_selector: body.key_selector || {},
+            expected_from: owner,
+            tx: txFields,
+          });
+          if (!signedResp.ok) {
+            return sendJson(res, 400, {
+              schema: LOCAL_BRIDGE_SCHEMA,
+              ok: false,
+              error_code: signedResp.error_code || 'SIGN_FAILED',
+              data: { simulation: sim, signing: signedResp.data || null },
+            });
+          }
+          if (body.operator_confirmed_broadcast !== true) {
+            return sendJson(res, 200, {
+              schema: LOCAL_BRIDGE_SCHEMA,
+              ok: true,
+              data: {
+                operation: 'ERC20_APPROVAL',
+                owner,
+                token,
+                spender,
+                amount_raw: String(amount),
+                chain_id: chain,
+                allowance_before_raw: BigInt(before).toString(),
+                allowance_after_raw: null,
+                transaction_hash: signedResp.data.tx_hash || null,
+                calldata,
+                simulation: sim,
+                signed: signedResp.data,
+                broadcast: null,
+                state: 'SIGNED_DRY_RUN',
+                receipt_reason: 'DRY_RUN_OPERATOR_CONFIRMATION_FALSE',
+                causal_attribution: 'UNESTABLISHED',
+                finality: 'UNESTABLISHED',
+                interpretation: 'Dry-run simulation + daemon signing succeeded without network broadcast. Explicitly confirm broadcast to submit.',
+              },
+            });
+          }
+          let sent;
+          try {
+            sent = await broadcastSignedEvmTransactionLive({
+              rpcUrl,
+              rawTransactionHex: signedResp.data.raw_transaction_hex,
+              fetchImpl,
+            });
+          } catch {
+            return sendJson(res, 200, {
+              schema: LOCAL_BRIDGE_SCHEMA,
+              ok: true,
+              data: {
+                state: 'SUBMISSION_OUTCOME_UNKNOWN',
+                transaction_hash: signedResp.data.tx_hash,
+                owner,
+                token,
+                spender,
+                amount_raw: String(amount),
+                chain_id: chain,
+                interpretation: 'RPC response failed after submission attempt. Query this transaction hash before any retry.',
+              },
+            });
+          }
+          lastBroadcasts = [sent, ...lastBroadcasts].slice(0, 20);
+          if (sent.tx_hash?.toLowerCase() !== String(signedResp.data.tx_hash || '').toLowerCase()) {
+            return sendJson(res, 200, {
+              schema: LOCAL_BRIDGE_SCHEMA,
+              ok: true,
+              data: {
+                state: 'SUBMISSION_OUTCOME_UNKNOWN',
+                transaction_hash: signedResp.data.tx_hash,
+                provider_transaction_hash: sent.tx_hash,
+                owner,
+                token,
+                spender,
+                amount_raw: String(amount),
+                chain_id: chain,
+                interpretation: 'Provider returned a different transaction hash. Query both hashes; do not automatically resubmit.',
+              },
+            });
+          }
+          const receipt = await rpcCall('eth_getTransactionReceipt', [sent.tx_hash]).catch(() => null);
+          const receiptClassification = classifyApprovalReceipt({ transaction_hash: sent.tx_hash, owner, token }, receipt);
+          const receiptValid = ['RECEIPT_VALIDATED', 'MINED_REVERTED'].includes(receiptClassification.state);
+          let after = null;
+          if (receiptValid && receipt?.status === '0x1') {
+            after = await rpcCall('eth_call', [{ to: token, data: allowanceData }, receipt.blockNumber]).catch(() => null);
+          }
+          const malformedAfter = after !== null && !/^0x(?:0|[0-9a-fA-F]{1,64})$/.test(after);
+          if (malformedAfter) after = null;
+          const execState = !receipt
+            ? 'SUBMITTED_PENDING'
+            : !receiptValid
+              ? 'RECEIPT_MALFORMED_OR_MISBOUND'
+              : receipt.status === '0x0'
+                ? 'MINED_REVERTED'
+                : malformedAfter
+                  ? 'MINED_STATE_MALFORMED'
+                  : after === null
+                    ? 'MINED_STATE_UNAVAILABLE'
+                    : BigInt(after) === amount
+                      ? 'MINED_ALLOWANCE_OBSERVED'
+                      : 'MINED_ALLOWANCE_MISMATCH';
+          return sendJson(res, 200, {
+            schema: LOCAL_BRIDGE_SCHEMA,
+            ok: true,
+            data: {
+              operation: 'ERC20_APPROVAL',
+              owner,
+              token,
+              spender,
+              amount_raw: String(amount),
+              chain_id: chain,
+              allowance_before_raw: BigInt(before).toString(),
+              allowance_after_raw: after ? BigInt(after).toString() : null,
+              transaction_hash: sent.tx_hash,
+              receipt,
+              simulation: sim,
+              signed: signedResp.data,
+              broadcast: sent,
+              classification: receiptClassification,
+              state: execState,
+              receipt_reason: receiptClassification.reason,
+              causal_attribution: 'UNESTABLISHED',
+              finality: 'UNESTABLISHED',
+              interpretation: 'Allowance observation belongs to the receipt block end state. Pending status requires a later receipt query; never rerun automatically.',
+            },
+          });
+        }
+
+        // 10d. Fetch & Classify Live EVM Approval Receipt
+        if (req.method === 'POST' && pathname === '/local-api/evm/approval-receipt') {
+          const tx = body.transaction && typeof body.transaction === 'object'
+            ? body.transaction
+            : {
+                transaction_hash: body.tx_hash,
+                chain_id: body.chain_id,
+                token: body.token || body.token_contract,
+                owner: body.owner,
+                spender: body.spender,
+                amount_raw: body.amount_raw ?? body.amount_wei,
+              };
+          const rpcUrl = String(body.rpc_url || DEFAULT_RPC_PRESETS.ethereum.rpcUrl).trim();
+          const txHash = String(tx.transaction_hash || '').trim();
+          if (!isPermittedPublicRpcUrl(rpcUrl, { allowLoopbackRpc })) {
+            return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
+          }
+          if (!/^0x[0-9a-fA-F]{64}$/.test(txHash)) {
+            return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'TRANSACTION_HASH_REQUIRED' });
+          }
+          async function rpcCall(method, params) {
+            const resp = await fetchImpl(rpcUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+            });
+            if (!resp.ok) throw new Error(`RPC_HTTP_${resp.status}`);
+            const json = await resp.json();
+            if (json.error) throw new Error(json.error.message || 'RPC_ERROR');
+            return json.result;
+          }
+          if (tx.chain_id !== undefined) {
+            const cid = await rpcCall('eth_chainId', []);
+            if (Number(BigInt(cid)) !== Number(tx.chain_id)) {
+              return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'CHAIN_ID_MISMATCH' });
+            }
+          }
+          let receiptObj = null;
+          let txObj = null;
+          try {
+            [txObj, receiptObj] = await Promise.all([
+              rpcCall('eth_getTransactionByHash', [txHash]).catch(() => null),
+              rpcCall('eth_getTransactionReceipt', [txHash]),
+            ]);
+          } catch {
+            return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: { ...tx, tx_hash: txHash, state: 'RECEIPT_UNAVAILABLE', receipt: null } });
+          }
+          const classification = classifyApprovalReceipt(
+            { transaction_hash: txHash, owner: tx.owner || txObj?.from, token: tx.token || txObj?.to },
+            receiptObj,
+          );
+          if (classification.state !== 'RECEIPT_VALIDATED') {
+            return sendJson(res, 200, {
+              schema: LOCAL_BRIDGE_SCHEMA,
+              ok: true,
+              data: {
+                ...tx,
+                tx_hash: txHash,
+                tx: txObj,
+                receipt: receiptObj,
+                classification,
+                state: classification.state,
+                receipt_reason: classification.reason,
+                allowance_after_raw: null,
+              },
+            });
+          }
+          let after = null;
+          if (tx.token && tx.owner && tx.spender && receiptObj?.blockNumber) {
+            try {
+              after = await rpcCall('eth_call', [{ to: tx.token, data: encodeErc20Calldata('allowance', { owner: tx.owner, spender: tx.spender }) }, receiptObj.blockNumber]);
+            } catch {
+              return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: { ...tx, tx_hash: txHash, tx: txObj, receipt: receiptObj, classification, state: 'MINED_STATE_UNAVAILABLE', allowance_after_raw: null } });
+            }
+            if (!/^0x(?:0|[0-9a-fA-F]{1,64})$/.test(after || '')) {
+              return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: { ...tx, tx_hash: txHash, tx: txObj, receipt: receiptObj, classification, state: 'MINED_STATE_MALFORMED', state_reason: 'ALLOWANCE_RESPONSE_MALFORMED', allowance_after_raw: null } });
+            }
+          }
+          const expectedRaw = tx.amount_raw !== undefined ? BigInt(tx.amount_raw) : null;
+          const observedState = after === null
+            ? 'RECEIPT_VALIDATED'
+            : expectedRaw !== null && BigInt(after) === expectedRaw
+              ? 'MINED_ALLOWANCE_OBSERVED'
+              : 'MINED_ALLOWANCE_MISMATCH';
+          return sendJson(res, 200, {
+            schema: LOCAL_BRIDGE_SCHEMA,
+            ok: true,
+            data: {
+              ...tx,
+              tx_hash: txHash,
+              tx: txObj,
+              receipt: receiptObj,
+              classification,
+              allowance_after_raw: after ? BigInt(after).toString() : null,
+              state: observedState,
+              causal_attribution: 'UNESTABLISHED',
+              finality: 'UNESTABLISHED',
+            },
+          });
+        }
+
+        // 10e. SSRF-Guarded Public RPC Proxy (mirrors Python local host `/local-api/public-rpc`)
+        if (req.method === 'POST' && pathname === '/local-api/public-rpc') {
+          const targetUrl = String(body.url || '').trim();
+          if (!isPermittedPublicRpcUrl(targetUrl, { allowLoopbackRpc })) {
+            return sendJson(res, 403, {
+              schema: LOCAL_BRIDGE_SCHEMA,
+              ok: false,
+              error_code: 'PUBLIC_RPC_URL_REJECTED',
+            });
+          }
+          const method = String(body.http_method || (body.rpc_method || body.payload !== undefined ? 'POST' : 'GET')).toUpperCase();
+          if (method !== 'GET' && method !== 'POST') {
+            return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'UNSUPPORTED_PROXY_METHOD' });
+          }
+          const upstreamHeaders = { Accept: 'application/json' };
+          let upstreamBody = undefined;
+          if (method === 'POST') {
+            upstreamHeaders['Content-Type'] = 'application/json';
+            const rpcPayload = body.payload !== undefined
+              ? body.payload
+              : { jsonrpc: '2.0', id: body.id ?? 1, method: String(body.rpc_method || ''), params: Array.isArray(body.params) ? body.params : [] };
+            upstreamBody = JSON.stringify(rpcPayload);
+          }
+          const upstreamResp = await fetchImpl(targetUrl, {
+            method,
+            headers: upstreamHeaders,
+            body: upstreamBody,
+            redirect: 'error',
+          });
+          const rawText = await upstreamResp.text();
+          let parsed = null;
+          try {
+            parsed = JSON.parse(rawText);
+          } catch {
+            parsed = rawText;
+          }
+          return sendJson(res, upstreamResp.ok ? 200 : 502, {
+            schema: LOCAL_BRIDGE_SCHEMA,
+            ok: upstreamResp.ok,
+            status: upstreamResp.status,
+            data: parsed,
+          });
+        }
+
+        // 11. Encode ERC-20 ABI Calldata Helper
+        if (req.method === 'POST' && pathname === '/local-api/evm/encode-erc20') {
+          const calldata = encodeErc20Calldata(String(body.fn || ''), body.args || {});
+          return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: { calldata } });
+        }
+
+        // 12. Live EVM `eth_call` Simulation & Gas Estimation
+        if (req.method === 'POST' && pathname === '/local-api/evm/simulate') {
+          const rpcUrl = String(body.rpc_url || DEFAULT_RPC_PRESETS.ethereum.rpcUrl).trim();
+          const sim = await simulateEvmTransactionLive({
+            rpcUrl,
+            from: String(body.from || '').trim(),
+            to: String(body.to || '').trim(),
+            data: String(body.data || '0x').trim(),
+            valueWei: String(body.value_wei ?? '0'),
+            fetchImpl,
+          });
+          return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: sim });
+        }
+
+        // 13. Sign EVM Transaction or EIP-191 Personal Message inside `daemon.mjs` RAM
+        if (req.method === 'POST' && pathname === '/local-api/evm/sign') {
+          const opName = body.kind === 'personal_message' ? 'session.sign_evm_message' : 'session.sign_evm_tx';
+          const resp = await boundary.call(opName, {
+            key_selector: body.key_selector || {},
+            expected_from: body.expected_from || null,
+            tx: body.tx || {},
+            message: body.message || '',
+          });
+          return sendJson(res, resp.ok ? 200 : 400, {
+            schema: LOCAL_BRIDGE_SCHEMA,
+            ok: resp.ok,
+            error_code: resp.error_code || null,
+            data: resp.data || null,
+          });
+        }
+
+        // 14. Broadcast Signed EVM Raw Transaction via `eth_sendRawTransaction`
+        if (req.method === 'POST' && pathname === '/local-api/evm/broadcast') {
+          if (body.operator_confirmed_broadcast !== true) {
+            return sendJson(res, 400, {
+              schema: LOCAL_BRIDGE_SCHEMA,
+              ok: false,
+              error_code: 'EXPLICIT_OPERATOR_BROADCAST_CONFIRMATION_REQUIRED',
+            });
+          }
+          const rpcUrl = String(body.rpc_url || '').trim();
+          if (!rpcUrl) {
+            return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_REQUIRED' });
+          }
+          const receipt = await broadcastSignedEvmTransactionLive({
+            rpcUrl,
+            rawTransactionHex: String(body.raw_transaction_hex || '').trim(),
+            fetchImpl,
+          });
+          lastBroadcasts = [receipt, ...lastBroadcasts].slice(0, 20);
+          return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: receipt });
+        }
+
+        // 15. Sign Solana Ed25519 Message inside `daemon.mjs` RAM
+        if (req.method === 'POST' && pathname === '/local-api/solana/sign') {
+          const resp = await boundary.call('session.sign_solana_message', {
+            key_selector: body.key_selector || {},
+            expected_signer: body.expected_signer || null,
+            message_hex: body.message_hex || null,
+            message_base64: body.message_base64 || null,
+          });
+          return sendJson(res, resp.ok ? 200 : 400, {
+            schema: LOCAL_BRIDGE_SCHEMA,
+            ok: resp.ok,
+            error_code: resp.error_code || null,
+            data: resp.data || null,
+          });
+        }
+
+        return sendJson(res, 404, {
+          schema: LOCAL_BRIDGE_SCHEMA,
+          ok: false,
+          error_code: 'UNKNOWN_LOCAL_API_ROUTE',
+        });
+      }
+
+      // ---------------------------------------------------------------------
+      // Static Recon Salon Observatory File Serving (`app/`)
+      // ---------------------------------------------------------------------
+      if (req.method !== 'GET' && req.method !== 'HEAD') {
+        res.statusCode = 405;
+        res.end('Method Not Allowed');
+        return;
+      }
+
+      let relPath = decodeURIComponent(pathname);
+      if (relPath === '/' || relPath === '') {
+        res.statusCode = 302;
+        res.setHeader('Location', '/wild-field/recon-salon/');
+        res.end();
+        return;
+      }
+      if (relPath.endsWith('/')) relPath += 'index.html';
+      const normalized = path.normalize(relPath).replace(/^([/\\])+/, '');
+      const fullPath = path.resolve(appDir, normalized);
+      if (!fullPath.startsWith(path.resolve(appDir))) {
+        res.statusCode = 403;
+        res.end('Forbidden');
+        return;
+      }
+      if (!fs.existsSync(fullPath) || !fs.statSync(fullPath).isFile()) {
+        res.statusCode = 404;
+        res.end('Not Found');
+        return;
+      }
+      const ext = path.extname(fullPath).toLowerCase();
+      setSecurityHeaders(res, MIME_TYPES[ext] || 'application/octet-stream');
+      res.statusCode = 200;
+      if (req.method === 'HEAD') {
+        res.end();
+        return;
+      }
+      fs.createReadStream(fullPath).pipe(res);
+    } catch (err) {
+      return sendJson(res, 500, {
+        schema: LOCAL_BRIDGE_SCHEMA,
+        ok: false,
+        error_code: String(err?.message || 'INTERNAL_LOCAL_BRIDGE_ERROR').slice(0, 120),
+      });
+    }
+  });
+
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(port, '127.0.0.1', () => {
+      server.removeListener('error', reject);
+      const addr = server.address();
+      boundPort = typeof addr === 'object' && addr ? addr.port : port;
+      resolve();
+    });
+  });
+
+  async function close() {
+    if (closed) return;
+    closed = true;
+    sessions.clear();
+    await new Promise((resolve) => server.close(() => resolve()));
+    await boundary.terminate();
+  }
+
+  return Object.freeze({
+    port: boundPort,
+    baseUrl: `http://127.0.0.1:${boundPort}`,
+    salonUrl: `http://127.0.0.1:${boundPort}/wild-field/recon-salon/`,
+    ephemeralGenerated,
+    operatorSecretForTerminalDisplay: ephemeralGenerated ? activeAccessSecret : null,
+    daemonPid: boundary.pid,
+    daemonTransport: boundary.transport,
+    manifestSha256: boundary.manifestVerification.manifest_sha256,
+    close,
+  });
+}
+
+// Standalone CLI execution (`npm run recon:operator-local`)
+const isMain = (() => {
+  if (!process.argv[1]) return false;
+  try {
+    return fs.realpathSync(process.argv[1]).toLowerCase() === fs.realpathSync(fileURLToPath(import.meta.url)).toLowerCase();
+  } catch {
+    return path.resolve(process.argv[1]).toLowerCase() === path.resolve(fileURLToPath(import.meta.url)).toLowerCase();
+  }
+})();
+
+if (isMain) {
+  const args = process.argv.slice(2);
+  let cliPort = Number(process.env.TD613_RECON_LOCAL_PORT || 6133);
+  let cliSecret = null;
+  for (let i = 0; i < args.length; i += 1) {
+    if (args[i] === '--port' && args[i + 1]) cliPort = Number(args[++i]);
+    if (args[i] === '--secret' && args[i + 1]) cliSecret = args[++i];
+  }
+
+  createOperatorLocalhostBridge({ port: cliPort, operatorSecret: cliSecret })
+    .then((bridge) => {
+      console.log('');
+      console.log('======================================================================');
+      console.log(' TD613 · RECON SALON — OPERATOR LOCAL CRYPTOGRAPHIC BRIDGE (V3)');
+      console.log('======================================================================');
+      console.log(` Salon URL        : ${bridge.salonUrl}`);
+      console.log(` Loopback Bind    : 127.0.0.1:${bridge.port} (strict local only)`);
+      console.log(` Secret Daemon    : PID ${bridge.daemonPid} via ${bridge.daemonTransport}`);
+      console.log(` Manifest SHA-256 : ${bridge.manifestSha256}`);
+      if (bridge.ephemeralGenerated) {
+        console.log('----------------------------------------------------------------------');
+        console.log(' No TD613_RECON_SALON_ACCESS_SECRET env var found; generated ephemeral');
+        console.log(' one-time Operator Secret for this local session:');
+        console.log(`   OPERATOR SECRET: ${bridge.operatorSecretForTerminalDisplay}`);
+      } else {
+        console.log('----------------------------------------------------------------------');
+        console.log(' Operator Secret  : Loaded from TD613_RECON_SALON_ACCESS_SECRET / CLI');
+      }
+      console.log('======================================================================');
+      console.log(' Press Ctrl+C to zeroize daemon RAM and shut down cleanly.');
+      console.log('');
+
+      const onShutdown = async () => {
+        console.log('\n[TD613] Zeroizing isolated daemon RAM and shutting down...');
+        await bridge.close();
+        process.exit(0);
+      };
+      process.once('SIGINT', onShutdown);
+      process.once('SIGTERM', onShutdown);
+    })
+    .catch((err) => {
+      console.error('[TD613] Failed to start Operator Localhost Bridge:', err?.message || err);
+      process.exit(1);
+    });
+}

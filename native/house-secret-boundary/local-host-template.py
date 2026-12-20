@@ -1,0 +1,365 @@
+#!/usr/bin/env python3
+"""
+TD613 Recon Salon — Companion Localhost Cryptographic Host (V3.4)
+Serves Recon_Salon_Standalone_V34_Reconciled.html on 127.0.0.1 behind a styled
+Operator Secret session cookie and provides an SSRF-guarded /local-api/public-rpc proxy.
+Zero external dependencies (Python 3.10+ stdlib only).
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import hmac
+import ipaddress
+import json
+import os
+import secrets
+import socket
+import sys
+import time
+import urllib.error
+import urllib.request
+from http import cookies
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+
+COOKIE_NAME = "td613_py_op_session"
+SESSION_TTL_SEC = 4 * 60 * 60
+MAX_BODY_BYTES = 1_048_576
+DEFAULT_PORT = 8765
+
+LOGIN_HTML = """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TD613 Recon Salon — Local Operator Host</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: grid; place-items: center;
+    background: radial-gradient(circle at top, #171d29 0%, #0b0e13 62%);
+    color: #e6ecf5; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+    padding: 24px;
+  }
+  .membrane {
+    width: 100%; max-width: 460px; background: #121722;
+    border: 1px solid #2b354a; border-radius: 14px; padding: 28px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  }
+  .eyebrow {
+    font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: #7cc4ff; font-weight: 700; margin: 0 0 8px;
+  }
+  h1 { margin: 0 0 10px; font-size: 21px; line-height: 1.25; }
+  p { margin: 0 0 18px; color: #a7b4c9; font-size: 14px; line-height: 1.5; }
+  label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 6px; color: #cdd7e6; }
+  input[type="password"] {
+    width: 100%; padding: 11px 12px; border-radius: 8px; border: 1px solid #33415c;
+    background: #0b0e13; color: #fff; font-size: 14px; margin-bottom: 14px;
+  }
+  button {
+    width: 100%; padding: 11px 14px; border-radius: 8px; border: 0; cursor: pointer;
+    background: #3b82f6; color: #fff; font-weight: 600; font-size: 14px;
+  }
+  button:hover { background: #2563eb; }
+  .err { color: #fca5a5; font-size: 13px; margin: 0 0 12px; }
+  .note { margin-top: 16px; font-size: 12px; color: #7e8ca3; border-top: 1px solid #232c3d; padding-top: 12px; }
+</style>
+</head>
+<body>
+  <main class="membrane">
+    <p class="eyebrow">TD613 · Local Python Operator Membrane</p>
+    <h1>Unlock Recon Salon Localhost</h1>
+    <p>Strictly bound to <strong>127.0.0.1</strong> with an SSRF-guarded RPC proxy. Enter the Operator Secret printed in your launch terminal or configured via <code>TD613_RECON_SALON_ACCESS_SECRET</code>.</p>
+    __ERROR_BLOCK__
+    <form method="POST" action="/login">
+      <label for="secret">Operator Secret</label>
+      <input id="secret" name="secret" type="password" autocomplete="current-password" required autofocus>
+      <button type="submit">Unlock Local Console</button>
+    </form>
+    <p class="note">For OS-process key isolation in a separate daemon without keys entering browser tab memory, use <code>npm run recon:operator-local</code>.</p>
+  </main>
+</body>
+</html>
+"""
+
+
+def is_permitted_public_rpc_url(raw_url: str, allow_loopback: bool = False) -> bool:
+    try:
+        parsed = urlsplit(str(raw_url or "").strip())
+    except Exception:
+        return False
+    if parsed.scheme not in ("http", "https"):
+        return False
+    if parsed.username or parsed.password:
+        return False
+    host = (parsed.hostname or "").strip().lower().strip("[]")
+    if not host:
+        return False
+    if host in ("localhost",) or host.endswith(".localhost") or host.endswith(".local") or host.endswith(".internal"):
+        return bool(allow_loopback)
+
+    def _ip_blocked(ip_obj: ipaddress._BaseAddress) -> bool:
+        if ip_obj.is_loopback:
+            return not bool(allow_loopback)
+        if ip_obj.is_private or ip_obj.is_link_local or ip_obj.is_multicast or ip_obj.is_reserved or ip_obj.is_unspecified:
+            return True
+        if isinstance(ip_obj, ipaddress.IPv6Address) and ip_obj.ipv4_mapped is not None:
+            return _ip_blocked(ip_obj.ipv4_mapped)
+        return False
+
+    try:
+        ip_literal = ipaddress.ip_address(host)
+        return not _ip_blocked(ip_literal)
+    except ValueError:
+        pass
+
+    try:
+        infos = socket.getaddrinfo(host, parsed.port or (443 if parsed.scheme == "https" else 80), type=socket.SOCK_STREAM)
+    except socket.gaierror:
+        return False
+    if not infos:
+        return False
+    for info in infos:
+        addr_str = info[4][0].split("%", 1)[0]
+        try:
+            ip_obj = ipaddress.ip_address(addr_str)
+            if _ip_blocked(ip_obj):
+                return False
+        except ValueError:
+            return False
+    return True
+
+
+def make_handler(html_bytes: bytes, secret_hash: bytes, salt: bytes, allow_loopback_rpc: bool = False):
+    sessions: dict[str, float] = {}
+    failures: list[float] = []
+
+    def current_session(req_headers) -> str | None:
+        raw_cookie = req_headers.get("Cookie", "")
+        if not raw_cookie:
+            return None
+        jar = cookies.SimpleCookie()
+        try:
+            jar.load(raw_cookie)
+        except Exception:
+            return None
+        morsel = jar.get(COOKIE_NAME)
+        if not morsel:
+            return None
+        sid = morsel.value
+        exp = sessions.get(sid)
+        if exp is None:
+            return None
+        if time.time() >= exp:
+            sessions.pop(sid, None)
+            return None
+        return sid
+
+    class ReconLocalHandler(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+
+        def log_message(self, format: str, *args) -> None:
+            pass
+
+        def send_payload(self, status: int, body: bytes | dict, content_type: str = "application/json; charset=utf-8", extra_headers: dict[str, str] | None = None) -> None:
+            raw = json.dumps(body).encode("utf-8") if isinstance(body, dict) else body
+            self.send_response(status)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(raw)))
+            self.send_header("Cache-Control", "no-store, max-age=0")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("X-Frame-Options", "DENY")
+            self.send_header("Referrer-Policy", "no-referrer")
+            if extra_headers:
+                for k, v in extra_headers.items():
+                    self.send_header(k, v)
+            self.end_headers()
+            self.wfile.write(raw)
+
+        def is_valid_loopback(self) -> bool:
+            host = (self.headers.get("Host") or "").strip().lower()
+            origin = (self.headers.get("Origin") or "").strip().lower()
+            port = self.server.server_port
+            if host not in (f"127.0.0.1:{port}", f"localhost:{port}"):
+                return False
+            if origin and origin not in (f"http://127.0.0.1:{port}", f"http://localhost:{port}"):
+                return False
+            return True
+
+        def do_GET(self) -> None:
+            if not self.is_valid_loopback():
+                self.send_payload(403, {"ok": False, "error_code": "LOOPBACK_ORIGIN_OR_HOST_REJECTED"})
+                return
+            path = urlsplit(self.path).path
+            sid = current_session(self.headers)
+            if path == "/local-api/status":
+                self.send_payload(200, {
+                    "ok": True,
+                    "local_operator_bridge": True,
+                    "bridge_kind": "LOCAL_PYTHON_HOST",
+                    "rpc_proxy_available": True,
+                    "loopback_only": True,
+                    "authenticated": bool(sid),
+                    "role": "LOCAL_PYTHON_OPERATOR" if sid else None,
+                    "daemon_transport": "IN_PAGE_MEMORY",
+                })
+                return
+            if path == "/api/khonapolit":
+                self.send_payload(200, {
+                    "ok": True,
+                    "execution_boundary": "PUBLIC_UNAUTHENTICATED",
+                    "session": {"authenticated": False},
+                    "receipt": {"receipt_digest": "local-python-host-loopback"},
+                })
+                return
+            if path in ("/", "/index.html"):
+                if not sid:
+                    page = LOGIN_HTML.replace("__ERROR_BLOCK__", "").encode("utf-8")
+                    self.send_payload(200, page, "text/html; charset=utf-8")
+                    return
+                self.send_payload(200, html_bytes, "text/html; charset=utf-8")
+                return
+            self.send_payload(404, {"ok": False, "error_code": "NOT_FOUND"})
+
+        def do_POST(self) -> None:
+            if not self.is_valid_loopback():
+                self.send_payload(403, {"ok": False, "error_code": "LOOPBACK_ORIGIN_OR_HOST_REJECTED"})
+                return
+            length = int(self.headers.get("Content-Length") or 0)
+            if length > MAX_BODY_BYTES or length < 0:
+                self.send_payload(413, {"ok": False, "error_code": "BODY_TOO_LARGE"})
+                return
+            body = self.rfile.read(length) if length else b""
+            path = urlsplit(self.path).path
+
+            if path == "/login":
+                now = time.monotonic()
+                failures[:] = [t for t in failures if now - t < 60.0]
+                if len(failures) >= 5:
+                    page = LOGIN_HTML.replace("__ERROR_BLOCK__", '<p class="err">Too many failed attempts. Wait 60 seconds.</p>').encode("utf-8")
+                    self.send_payload(429, page, "text/html; charset=utf-8")
+                    return
+                secret_val = parse_qs(body.decode("utf-8", errors="ignore")).get("secret", [""])[0]
+                actual = hashlib.scrypt(secret_val.encode("utf-8"), salt=salt, n=16384, r=8, p=1)
+                if not hmac.compare_digest(actual, secret_hash):
+                    failures.append(now)
+                    page = LOGIN_HTML.replace("__ERROR_BLOCK__", '<p class="err">Invalid Operator Secret.</p>').encode("utf-8")
+                    self.send_payload(401, page, "text/html; charset=utf-8")
+                    return
+                sessions.clear()
+                sid = secrets.token_urlsafe(32)
+                sessions[sid] = time.time() + SESSION_TTL_SEC
+                cookie = f"{COOKIE_NAME}={sid}; HttpOnly; SameSite=Strict; Path=/"
+                self.send_response(303)
+                self.send_header("Location", "/")
+                self.send_header("Set-Cookie", cookie)
+                self.send_header("Cache-Control", "no-store, max-age=0")
+                self.end_headers()
+                return
+
+            sid = current_session(self.headers)
+            if path == "/local-api/auth/logout":
+                if sid:
+                    sessions.pop(sid, None)
+                clear = f"{COOKIE_NAME}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0"
+                self.send_payload(200, {"ok": True, "authenticated": False}, extra_headers={"Set-Cookie": clear})
+                return
+
+            if not sid:
+                self.send_payload(401, {"ok": False, "error_code": "OPERATOR_AUTHENTICATION_REQUIRED"})
+                return
+
+            if path == "/local-api/public-rpc":
+                try:
+                    payload = json.loads(body.decode("utf-8") or "{}")
+                    target = str(payload.get("url") or "").strip()
+                    if not is_permitted_public_rpc_url(target, allow_loopback=allow_loopback_rpc):
+                        self.send_payload(403, {"ok": False, "error_code": "PUBLIC_RPC_URL_REJECTED"})
+                        return
+                    method = str(payload.get("http_method") or payload.get("method") or ("POST" if payload.get("payload") is not None or payload.get("body") is not None else "GET")).upper()
+                    if method not in ("GET", "POST"):
+                        self.send_payload(400, {"ok": False, "error_code": "UNSUPPORTED_PROXY_METHOD"})
+                        return
+                    data_bytes = None
+                    if method == "POST":
+                        if isinstance(payload.get("body"), str):
+                            data_bytes = payload["body"].encode("utf-8")
+                        elif payload.get("payload") is not None:
+                            data_bytes = json.dumps(payload["payload"]).encode("utf-8")
+                        else:
+                            data_bytes = b"{}"
+                    req = urllib.request.Request(
+                        target,
+                        data=data_bytes,
+                        method=method,
+                        headers={"Content-Type": "application/json", "Accept": "application/json"},
+                    )
+                    with urllib.request.urlopen(req, timeout=25) as resp:
+                        upstream = resp.read()
+                        self.send_payload(resp.status, upstream, "application/json; charset=utf-8")
+                        return
+                except urllib.error.HTTPError as err:
+                    self.send_payload(err.code, {"ok": False, "error_code": "UPSTREAM_HTTP_ERROR", "status": err.code})
+                    return
+                except Exception:
+                    self.send_payload(502, {"ok": False, "error_code": "UPSTREAM_CONNECTION_FAILED"})
+                    return
+
+            self.send_payload(404, {"ok": False, "error_code": "UNKNOWN_LOCAL_API_ROUTE"})
+
+    return ReconLocalHandler
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="TD613 Recon Salon Local Python Operator Host")
+    parser.add_argument("--port", type=int, default=int(os.environ.get("TD613_RECON_LOCAL_PORT", DEFAULT_PORT)))
+    parser.add_argument("--html", type=str, default="Recon_Salon_Standalone_V34_Reconciled.html")
+    args = parser.parse_args()
+
+    html_path = Path(args.html)
+    if not html_path.exists():
+        alt = Path(__file__).with_name("Recon_Salon_Standalone_V34_Reconciled.html")
+        if alt.exists():
+            html_path = alt
+        else:
+            print(f"[TD613] Companion HTML not found: {html_path}", file=sys.stderr)
+            return 1
+
+    html_bytes = html_path.read_bytes()
+    configured_secret = os.environ.get("TD613_RECON_SALON_ACCESS_SECRET", "").strip()
+    ephemeral = not configured_secret
+    secret_plain = configured_secret or f"td613_py_{secrets.token_urlsafe(24)}"
+    salt = secrets.token_bytes(16)
+    secret_hash = hashlib.scrypt(secret_plain.encode("utf-8"), salt=salt, n=16384, r=8, p=1)
+
+    handler_cls = make_handler(html_bytes, secret_hash, salt)
+    server = ThreadingHTTPServer(("127.0.0.1", args.port), handler_cls)
+
+    print("")
+    print("=" * 70)
+    print(" TD613 Recon Salon — Companion Localhost Python Host (V3.4)")
+    print("=" * 70)
+    print(f" URL            : http://127.0.0.1:{server.server_port}/")
+    print(f" Serving HTML   : {html_path.resolve()}")
+    if ephemeral:
+        print(f" Operator Secret: {secret_plain}")
+    else:
+        print(" Operator Secret: Loaded from TD613_RECON_SALON_ACCESS_SECRET")
+    print("=" * 70)
+    print(" Press Ctrl+C to shut down cleanly.")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\n[TD613] Shutting down Python Local Host.")
+    finally:
+        server.server_close()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

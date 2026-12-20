@@ -1,0 +1,1263 @@
+// TD613 · Recon Salon · House of Many Addresses (V3 Live Multi-Chain & Bytecode Analyzer)
+// Zero external npm dependencies — uses built-in `fetch` + exact EVM bytecode selector/opcode
+// disassembly, EIP-1967/1822/1167 proxy resolution, EIP-137 ENS registry/history inspection,
+// EVM/Bitcoin/Solana (SPL + Token-2022 + $WIF) address harvesting, live `eth_call` simulation,
+// `eth_sendRawTransaction` broadcast, and clue-driven puzzle synthesis.
+//
+// Never handles or receives mnemonics, WIFs, or private keys — operates strictly on public
+// addresses, contract addresses, ENS names, and signed raw transaction hex!
+
+import {
+  CANONICAL_SOLANA_MINTS,
+  CANONICAL_SOLANA_PROGRAMS,
+  decodeEvmRevertData,
+  encodeErc20Calldata,
+} from './live-operator-crypto.mjs';
+import { keccak256, toEip55Address } from './crypto-profiles.mjs';
+
+export const LIVE_CHAIN_ANALYZER_VERSION = 'td613.hma.live-chain-analyzer/v3';
+
+export const DEFAULT_RPC_PRESETS = Object.freeze({
+  ethereum: Object.freeze({ chainId: 1, name: 'Ethereum Mainnet', rpcUrl: 'https://ethereum-rpc.publicnode.com' }),
+  base: Object.freeze({ chainId: 8453, name: 'Base Mainnet', rpcUrl: 'https://base-rpc.publicnode.com' }),
+  arbitrum: Object.freeze({ chainId: 42161, name: 'Arbitrum One', rpcUrl: 'https://arbitrum-one-rpc.publicnode.com' }),
+  optimism: Object.freeze({ chainId: 10, name: 'OP Mainnet', rpcUrl: 'https://optimism-rpc.publicnode.com' }),
+  polygon: Object.freeze({ chainId: 137, name: 'Polygon PoS', rpcUrl: 'https://polygon-bor-rpc.publicnode.com' }),
+  bsc: Object.freeze({ chainId: 56, name: 'BNB Smart Chain', rpcUrl: 'https://bsc-rpc.publicnode.com' }),
+  sepolia: Object.freeze({ chainId: 11155111, name: 'Ethereum Sepolia', rpcUrl: 'https://ethereum-sepolia-rpc.publicnode.com' }),
+  anvil: Object.freeze({ chainId: 31337, name: 'Local Anvil / Hardhat Fork', rpcUrl: 'http://127.0.0.1:8545' }),
+  solana: Object.freeze({ name: 'Solana Mainnet-Beta', rpcUrl: 'https://api.mainnet-beta.solana.com' }),
+  bitcoin: Object.freeze({ name: 'Bitcoin Mempool Esplora', esploraUrl: 'https://mempool.space/api' }),
+});
+
+// EIP-1967 & EIP-1822 standard proxy storage slots
+const PROXY_SLOTS = Object.freeze({
+  EIP1967_IMPL: '0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc',
+  EIP1967_ADMIN: '0xb53127684a568b3173ae13b9f8a6016e243e63b6e8ee1178d6a717850b5d6103',
+  EIP1967_BEACON: '0xa3f0ad74e5423aebfd80d3ef4346578335a9a72aeaee59ff6cb3582b35133d50',
+  EIP1822_UUPS: '0xc5f16f0fcc639fa48a6947836d9850f504798523bf8c9a3a87d5876cf622bcf7',
+});
+
+const KNOWN_EVM_SELECTORS = Object.freeze({
+  '06fdde03': 'name()',
+  '95d89b41': 'symbol()',
+  '313ce567': 'decimals()',
+  '18160ddd': 'totalSupply()',
+  '70a08231': 'balanceOf(address)',
+  'a9059cbb': 'transfer(address,uint256)',
+  'dd62ed3e': 'allowance(address,address)',
+  '095ea7b3': 'approve(address,uint256)',
+  '23b872dd': 'transferFrom(address,address,uint256)',
+  '39509351': 'increaseAllowance(address,uint256)',
+  'a457c2d7': 'decreaseAllowance(address,uint256)',
+  'd505accf': 'permit(address,address,uint256,uint256,uint8,bytes32,bytes32)',
+  '7ecebe00': 'nonces(address)',
+  '3644e515': 'DOMAIN_SEPARATOR()',
+  '8da5cb5b': 'owner()',
+  'f2fde38b': 'transferOwnership(address)',
+  '715018a6': 'renounceOwnership()',
+  '5c975abb': 'paused()',
+  '8456cb59': 'pause()',
+  '3f4ba83a': 'unpause()',
+  '3659cfe6': 'upgradeTo(address)',
+  '4f1ef286': 'upgradeToAndCall(address,bytes)',
+  '5c60da1b': 'implementation()',
+  'f851a440': 'admin()',
+  'ac9650d8': 'multicall(bytes[])',
+  '4e71d92d': 'claim()',
+  '2e1a7d4d': 'withdraw(uint256)',
+  '3ccfd60b': 'withdraw()',
+  'd0e30db0': 'deposit()',
+  '40c10f19': 'mint(address,uint256)',
+  '42966c68': 'burn(uint256)',
+  'fe575a87': 'isBlacklisted(address)',
+  'e47d6060': 'isBlackListed(address)',
+  '0e136b19': 'addBlackList(address)',
+  '01ffc9a7': 'supportsInterface(bytes4)',
+});
+
+async function jsonRpcCall(rpcUrl, method, params = [], { fetchImpl = globalThis.fetch, timeoutMs = 12_000, signal } = {}) {
+  if (typeof fetchImpl !== 'function') throw new Error('FETCH_UNAVAILABLE');
+  const controller = typeof AbortController === 'function' ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+  try {
+    const mergedSignal = signal && controller && typeof AbortSignal?.any === 'function'
+      ? AbortSignal.any([signal, controller.signal])
+      : (signal || controller?.signal);
+    const resp = await fetchImpl(rpcUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: mergedSignal,
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+    });
+    if (!resp.ok) throw new Error(`RPC_HTTP_${resp.status}`);
+    const data = await resp.json();
+    if (data.error) {
+      const err = new Error(data.error.message || 'RPC_ERROR');
+      err.rpcCode = data.error.code;
+      err.rpcData = data.error.data || null;
+      throw err;
+    }
+    return data.result;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+function slotToAddress(slotHex) {
+  const clean = String(slotHex || '').replace(/^0x/i, '').padStart(64, '0');
+  const last40 = clean.slice(-40);
+  if (/^0{40}$/.test(last40)) return null;
+  return toEip55Address(Buffer.from(last40, 'hex'));
+}
+
+function decodeAbiString(hexStr) {
+  const clean = String(hexStr || '').replace(/^0x/i, '');
+  if (!clean) return null;
+  try {
+    if (clean.length === 64) {
+      // bytes32 short string (e.g. MKR / older ERC-20)
+      return Buffer.from(clean, 'hex').toString('utf8').replace(/\0+$/g, '').trim() || null;
+    }
+    if (clean.length >= 128) {
+      const offset = Number(BigInt(`0x${clean.slice(0, 64)}`)) * 2;
+      const len = Number(BigInt(`0x${clean.slice(offset, offset + 64)}`));
+      if (len > 0 && len <= 256) {
+        return Buffer.from(clean.slice(offset + 64, offset + 64 + len * 2), 'hex').toString('utf8').replace(/\0+$/g, '').trim();
+      }
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+/**
+ * Pure local EVM bytecode scanner:
+ * Disassembles PUSH4 selector dispatch tables, flags time/origin/proxy/destruct opcodes,
+ * detects EIP-1167 minimal clones, and extracts embedded printable ASCII strings/reverts.
+ */
+export function analyzeEvmBytecodeStatic(bytecodeHex) {
+  const clean = String(bytecodeHex || '').replace(/^0x/i, '').toLowerCase();
+  if (!clean || clean === '0') {
+    return Object.freeze({
+      is_contract: false,
+      byte_length: 0,
+      minimal_proxy_target: null,
+      known_selectors: Object.freeze([]),
+      unknown_selectors: Object.freeze([]),
+      opcode_flags: Object.freeze({}),
+      embedded_ascii_strings: Object.freeze([]),
+    });
+  }
+  const bytes = Buffer.from(clean, 'hex');
+
+  // Check EIP-1167 Minimal Proxy pattern: 363d3d373d3d3d363d73<20B>5af43d82803e903d91602b57fd5bf3
+  let minimalProxyTarget = null;
+  const eip1167Match = clean.match(/363d3d373d3d3d363d73([0-9a-f]{40})5af43d82803e903d91602b57fd5bf3/);
+  if (eip1167Match) {
+    minimalProxyTarget = toEip55Address(Buffer.from(eip1167Match[1], 'hex'));
+  }
+
+  const push4Set = new Set();
+  const flags = {
+    uses_timestamp_0x42: false,
+    uses_block_number_0x43: false,
+    uses_tx_origin_0x32: false,
+    uses_delegatecall_0xf4: false,
+    uses_selfdestruct_0xff: false,
+    uses_create2_0xf5: false,
+    uses_sstore_0x55: false,
+    uses_revert_0xfd: false,
+  };
+  const asciiFragments = new Set();
+
+  let i = 0;
+  while (i < bytes.length) {
+    const op = bytes[i];
+    if (op === 0x42) flags.uses_timestamp_0x42 = true;
+    else if (op === 0x43) flags.uses_block_number_0x43 = true;
+    else if (op === 0x32) flags.uses_tx_origin_0x32 = true;
+    else if (op === 0xf4) flags.uses_delegatecall_0xf4 = true;
+    else if (op === 0xff) flags.uses_selfdestruct_0xff = true;
+    else if (op === 0xf5) flags.uses_create2_0xf5 = true;
+    else if (op === 0x55) flags.uses_sstore_0x55 = true;
+    else if (op === 0xfd) flags.uses_revert_0xfd = true;
+
+    if (op >= 0x60 && op <= 0x7f) {
+      const pushLen = op - 0x5f;
+      const data = bytes.subarray(i + 1, Math.min(bytes.length, i + 1 + pushLen));
+      if (pushLen === 4 && data.length === 4) {
+        const sel = data.toString('hex');
+        if (sel !== 'ffffffff' && sel !== '00000000') push4Set.add(sel);
+      }
+      if (pushLen >= 6 && data.length === pushLen) {
+        const str = data.toString('ascii').replace(/\0+$/g, '');
+        if (/^[\x20-\x7e]{6,}$/.test(str)) asciiFragments.add(str);
+      }
+      i += 1 + pushLen;
+    } else {
+      i += 1;
+    }
+  }
+
+  const knownSelectors = [];
+  const unknownSelectors = [];
+  for (const sel of [...push4Set].sort()) {
+    if (KNOWN_EVM_SELECTORS[sel]) {
+      knownSelectors.push(Object.freeze({ selector: `0x${sel}`, signature: KNOWN_EVM_SELECTORS[sel] }));
+    } else {
+      unknownSelectors.push(`0x${sel}`);
+    }
+  }
+
+  return Object.freeze({
+    is_contract: true,
+    byte_length: bytes.length,
+    minimal_proxy_target: minimalProxyTarget,
+    known_selectors: Object.freeze(knownSelectors),
+    unknown_selectors: Object.freeze(unknownSelectors.slice(0, 64)),
+    unknown_selector_total: unknownSelectors.length,
+    opcode_flags: Object.freeze(flags),
+    embedded_ascii_strings: Object.freeze([...asciiFragments].slice(0, 32)),
+  });
+}
+
+/**
+ * Live Blinded-Contract Forensic Inspector (Order-A safe: inspects contract & proxy slots first!).
+ */
+export async function inspectEvmContractLive({
+  rpcUrl,
+  contractAddress,
+  fetchImpl = globalThis.fetch,
+} = {}) {
+  const cleanAddr = String(contractAddress || '').trim();
+  if (!/^0x[0-9a-fA-F]{40}$/.test(cleanAddr)) throw new Error('INVALID_CONTRACT_ADDRESS');
+  const code = await jsonRpcCall(rpcUrl, 'eth_getCode', [cleanAddr, 'latest'], { fetchImpl });
+  const analysis = analyzeEvmBytecodeStatic(code);
+
+  const proxySlots = {};
+  if (analysis.is_contract) {
+    for (const [label, slot] of Object.entries(PROXY_SLOTS)) {
+      try {
+        const rawSlot = await jsonRpcCall(rpcUrl, 'eth_getStorageAt', [cleanAddr, slot, 'latest'], { fetchImpl });
+        const parsed = slotToAddress(rawSlot);
+        if (parsed) proxySlots[label] = parsed;
+      } catch {
+        // slot unavailable
+      }
+    }
+  }
+
+  const implAddress = analysis.minimal_proxy_target || proxySlots.EIP1967_IMPL || proxySlots.EIP1822_UUPS || null;
+  let implementationAnalysis = null;
+  if (implAddress && implAddress.toLowerCase() !== cleanAddr.toLowerCase()) {
+    try {
+      const implCode = await jsonRpcCall(rpcUrl, 'eth_getCode', [implAddress, 'latest'], { fetchImpl });
+      implementationAnalysis = analyzeEvmBytecodeStatic(implCode);
+    } catch {
+      implementationAnalysis = null;
+    }
+  }
+
+  // Probe standard ERC-20 metadata via eth_call
+  const erc20Meta = {};
+  if (analysis.is_contract) {
+    for (const fn of ['name', 'symbol', 'decimals', 'totalSupply']) {
+      try {
+        const out = await jsonRpcCall(rpcUrl, 'eth_call', [{ to: cleanAddr, data: encodeErc20Calldata(fn) }, 'latest'], { fetchImpl });
+        if (out && out !== '0x') {
+          if (fn === 'name' || fn === 'symbol') erc20Meta[fn] = decodeAbiString(out);
+          else if (fn === 'decimals') erc20Meta[fn] = Number(BigInt(out));
+          else if (fn === 'totalSupply') erc20Meta[fn] = BigInt(out).toString();
+        }
+      } catch {
+        // non-ERC20 or reverted
+      }
+    }
+  }
+
+  const active = implementationAnalysis || analysis;
+  const riskNotes = [];
+  if (implAddress) riskNotes.push(`PROXY_DETECTED: delegates execution to implementation ${implAddress}`);
+  if (active.opcode_flags?.uses_tx_origin_0x32) riskNotes.push('TX_ORIGIN_CHECK_DETECTED: bytecode uses ORIGIN (0x32), common in honeypots or relayer restrictions.');
+  if (active.opcode_flags?.uses_timestamp_0x42 || active.opcode_flags?.uses_block_number_0x43) {
+    riskNotes.push('TIME_OR_BLOCK_GATED_LOGIC: bytecode reads block.timestamp or block.number (matches time-window clue).');
+  }
+  if (active.opcode_flags?.uses_selfdestruct_0xff) riskNotes.push('SELFDESTRUCT_OPCODE_PRESENT');
+
+  return Object.freeze({
+    schema: 'td613.hma.live-contract-audit/v3',
+    contract_address: toEip55Address(Buffer.from(cleanAddr.slice(2), 'hex')),
+    rpc_url: rpcUrl,
+    is_contract: analysis.is_contract,
+    proxy_slots: Object.freeze(proxySlots),
+    resolved_implementation_address: implAddress,
+    outer_bytecode_analysis: analysis,
+    implementation_bytecode_analysis: implementationAnalysis,
+    erc20_metadata: Object.freeze(erc20Meta),
+    forensic_flags: Object.freeze(riskNotes),
+  });
+}
+
+// ---------------------------------------------------------------------------
+// EIP-137 ENS Namehash & Registry / Historical Resolver Inspection
+// ---------------------------------------------------------------------------
+export function ensNamehash(name) {
+  let node = Buffer.alloc(32, 0);
+  const clean = String(name || '').trim().toLowerCase();
+  if (!clean) return `0x${node.toString('hex')}`;
+  const labels = clean.split('.').reverse();
+  for (const label of labels) {
+    const labelHash = keccak256(Buffer.from(label, 'utf8'));
+    node = keccak256(Buffer.concat([node, labelHash]));
+  }
+  return `0x${node.toString('hex')}`;
+}
+
+const ENS_REGISTRY = '0x00000000000C2E074eC69A0dFb2997BA6C7d2e1e';
+
+export async function inspectEnsNameLive({
+  rpcUrl = DEFAULT_RPC_PRESETS.ethereum.rpcUrl,
+  ensName,
+  fetchImpl = globalThis.fetch,
+} = {}) {
+  const nodeHex = ensNamehash(ensName);
+  const nodeClean = nodeHex.slice(2);
+  let owner = null;
+  let resolver = null;
+  let resolvedAddr = null;
+  let error = null;
+
+  try {
+    const ownerRes = await jsonRpcCall(rpcUrl, 'eth_call', [{ to: ENS_REGISTRY, data: `0x02571be3${nodeClean}` }, 'latest'], { fetchImpl });
+    owner = slotToAddress(ownerRes);
+    const resRes = await jsonRpcCall(rpcUrl, 'eth_call', [{ to: ENS_REGISTRY, data: `0x0178b8bf${nodeClean}` }, 'latest'], { fetchImpl });
+    resolver = slotToAddress(resRes);
+    if (resolver) {
+      const addrRes = await jsonRpcCall(rpcUrl, 'eth_call', [{ to: resolver, data: `0x3b3b57de${nodeClean}` }, 'latest'], { fetchImpl });
+      resolvedAddr = slotToAddress(addrRes);
+    }
+  } catch (err) {
+    error = err.message || String(err);
+  }
+
+  return Object.freeze({
+    schema: 'td613.hma.live-ens-audit/v3',
+    ens_name: String(ensName || '').trim().toLowerCase(),
+    namehash: nodeHex,
+    registry_owner_current: owner,
+    resolver_current: resolver,
+    resolved_address_current: resolvedAddr,
+    error,
+    historical_note: 'Current ENS owner/addr resolution does not establish historical block control without historical resolver/registry logs.',
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Multi-Chain Live Address Harvesting (EVM, Bitcoin Esplora, Solana RPC)
+// ---------------------------------------------------------------------------
+export async function harvestEvmAddressesLive({
+  rpcUrl,
+  chainId = 1,
+  addresses = [],
+  tokenContracts = [],
+  fetchImpl = globalThis.fetch,
+  signal,
+} = {}) {
+  const rows = [];
+  let verifiedChain = null;
+  let chainError = null;
+  try {
+    const actual = await jsonRpcCall(rpcUrl, 'eth_chainId', [], { fetchImpl, signal });
+    verifiedChain = Number(BigInt(actual));
+    if (verifiedChain !== Number(chainId)) chainError = 'CHAIN_ID_MISMATCH';
+  } catch {
+    chainError = 'CHAIN_ID_UNAVAILABLE';
+  }
+
+  for (const addr of addresses) {
+    const clean = String(addr || '').trim();
+    if (!/^0x[0-9a-fA-F]{40}$/.test(clean)) continue;
+    try {
+      if (chainError) throw new Error(chainError);
+      const [balHex, nonceHex, codeHex] = await Promise.all([
+        jsonRpcCall(rpcUrl, 'eth_getBalance', [clean, 'latest'], { fetchImpl, signal }),
+        jsonRpcCall(rpcUrl, 'eth_getTransactionCount', [clean, 'latest'], { fetchImpl, signal }),
+        jsonRpcCall(rpcUrl, 'eth_getCode', [clean, 'latest'], { fetchImpl, signal }),
+      ]);
+      if (
+        ![balHex, nonceHex, codeHex].every((x) => typeof x === 'string' && /^0x[0-9a-fA-F]*$/.test(x))
+        || !balHex.slice(2)
+        || !nonceHex.slice(2)
+      ) {
+        throw new Error('EVM_PROVIDER_RESULT_MISSING_OR_MALFORMED');
+      }
+      const balanceWei = BigInt(balHex);
+      const txCount = Number(BigInt(nonceHex));
+      const isContract = Boolean(codeHex && codeHex !== '0x' && codeHex.length > 2);
+
+      const tokenBalances = [];
+      for (const tok of tokenContracts) {
+        if (!/^0x[0-9a-fA-F]{40}$/.test(String(tok || ''))) continue;
+        try {
+          const out = await jsonRpcCall(
+            rpcUrl,
+            'eth_call',
+            [{ to: tok, data: encodeErc20Calldata('balanceOf', { owner: clean }) }, 'latest'],
+            { fetchImpl, signal },
+          );
+          if (typeof out !== 'string' || !/^0x[0-9a-fA-F]+$/.test(out)) throw new Error('TOKEN_BALANCE_UNAVAILABLE');
+          const rawBal = BigInt(out);
+          tokenBalances.push(Object.freeze({ token: tok, raw_balance: rawBal.toString(), nonzero: rawBal > 0n }));
+        } catch (err) {
+          tokenBalances.push(Object.freeze({ token: tok, raw_balance: null, error: err.message || 'TOKEN_BALANCE_UNAVAILABLE' }));
+        }
+      }
+
+      const active = balanceWei > 0n || txCount > 0 || isContract || tokenBalances.some((t) => t.nonzero);
+      rows.push(Object.freeze({
+        chain_id: `evm:${chainId}`,
+        address: clean,
+        balance_wei: balanceWei.toString(),
+        tx_count: txCount,
+        is_contract: isContract,
+        zero_balance_with_prior_activity: balanceWei === 0n && txCount > 0,
+        token_balances: Object.freeze(tokenBalances),
+        active,
+        error: null,
+      }));
+    } catch (err) {
+      rows.push(Object.freeze({
+        chain_id: `evm:${chainId}`,
+        address: clean,
+        balance_wei: null,
+        tx_count: null,
+        active: false,
+        error: err.message || String(err),
+      }));
+    }
+  }
+  return Object.freeze({
+    schema: 'td613.hma.evm-harvest/v3',
+    chain_id: `evm:${chainId}`,
+    rpc_url: rpcUrl,
+    verified_chain_id: verifiedChain,
+    scanned_count: rows.length,
+    active_count: rows.filter((r) => r.active).length,
+    rows: Object.freeze(rows),
+  });
+}
+
+export async function harvestBitcoinAddressesLive({
+  esploraUrl = DEFAULT_RPC_PRESETS.bitcoin.esploraUrl,
+  addresses = [],
+  fetchImpl = globalThis.fetch,
+  signal,
+} = {}) {
+  const base = String(esploraUrl || '').replace(/\/+$/, '');
+  const rows = [];
+  for (const addr of addresses) {
+    const clean = String(addr || '').trim();
+    if (!clean) continue;
+    const acquiredTransactions = [];
+    try {
+      const resp = await fetchImpl(`${base}/address/${encodeURIComponent(clean)}`, { signal });
+      if (!resp.ok) throw new Error(`ESPLORA_HTTP_${resp.status}`);
+      const info = await resp.json();
+      const history = acquiredTransactions;
+      const seenTx = new Set();
+      let after = null;
+      while (true) {
+        const pageResponse = await fetchImpl(
+          `${base}/address/${encodeURIComponent(clean)}/txs/chain${after ? `/${after}` : ''}`,
+          { signal },
+        );
+        if (!pageResponse.ok) throw new Error('BITCOIN_HISTORY_PROVIDER_FAILURE');
+        const page = await pageResponse.json();
+        if (!Array.isArray(page) || !page.length) break;
+        const fresh = page.filter((tx) => tx?.txid && !seenTx.has(tx.txid));
+        if (!fresh.length) throw new Error('PROVIDER_TX_CURSOR_STALLED');
+        for (const tx of fresh) {
+          seenTx.add(tx.txid);
+          history.push(tx);
+        }
+        after = page.at(-1).txid;
+      }
+      const cs = info.chain_stats || {};
+      const ms = info.mempool_stats || {};
+      const funded = BigInt(cs.funded_txo_sum || 0) + BigInt(ms.funded_txo_sum || 0);
+      const spent = BigInt(cs.spent_txo_sum || 0) + BigInt(ms.spent_txo_sum || 0);
+      const balanceSats = funded - spent;
+      const txCount = Number(cs.tx_count || 0) + Number(ms.tx_count || 0);
+      const historyConsistency = txCount > history.length
+        ? 'PROVIDER_SUMMARY_EXCEEDS_RETRIEVED_CONFIRMED_HISTORY'
+        : txCount < history.length
+          ? 'PROVIDER_SUMMARY_BELOW_RETRIEVED_HISTORY'
+          : 'COUNT_MATCHES';
+      rows.push(Object.freeze({
+        chain_id: 'btc:mainnet',
+        address: clean,
+        transactions: history,
+        transaction_history_provider_exhausted: true,
+        history_consistency: historyConsistency,
+        balance_sats: balanceSats.toString(),
+        funded_txo_sum_sats: funded.toString(),
+        spent_txo_sum_sats: spent.toString(),
+        tx_count: txCount,
+        zero_balance_with_prior_activity: balanceSats === 0n && txCount > 0,
+        active: balanceSats > 0n || txCount > 0,
+        error: null,
+      }));
+    } catch (err) {
+      rows.push(Object.freeze({
+        chain_id: 'btc:mainnet',
+        address: clean,
+        balance_sats: null,
+        transactions: acquiredTransactions,
+        transaction_history_provider_exhausted: false,
+        tx_count: null,
+        active: false,
+        error: err.message || String(err),
+      }));
+    }
+  }
+  return Object.freeze({
+    schema: 'td613.hma.btc-harvest/v3',
+    esplora_url: base,
+    scanned_count: rows.length,
+    active_count: rows.filter((r) => r.active).length,
+    rows: Object.freeze(rows),
+  });
+}
+
+export async function harvestSolanaAddressesLive({
+  rpcUrl = DEFAULT_RPC_PRESETS.solana.rpcUrl,
+  addresses = [],
+  fetchImpl = globalThis.fetch,
+  signal,
+} = {}) {
+  const rows = [];
+  for (const addr of addresses) {
+    const clean = String(addr || '').trim();
+    if (!clean) continue;
+    const acquiredSignatures = [];
+    let balanceAttempt = { status: 'rejected' };
+    let signatureAttempt = { status: 'rejected' };
+    let splAttempt = { status: 'rejected' };
+    let token2022Attempt = { status: 'rejected' };
+    try {
+      [balanceAttempt, signatureAttempt, splAttempt, token2022Attempt] = await Promise.allSettled([
+        jsonRpcCall(rpcUrl, 'getBalance', [clean], { fetchImpl, signal }),
+        jsonRpcCall(rpcUrl, 'getSignaturesForAddress', [clean, { limit: 1000 }], { fetchImpl, signal }),
+        jsonRpcCall(rpcUrl, 'getTokenAccountsByOwner', [clean, { programId: CANONICAL_SOLANA_PROGRAMS.TOKEN_PROGRAM }, { encoding: 'jsonParsed' }], { fetchImpl, signal }),
+        jsonRpcCall(rpcUrl, 'getTokenAccountsByOwner', [clean, { programId: CANONICAL_SOLANA_PROGRAMS.TOKEN_2022_PROGRAM }, { encoding: 'jsonParsed' }], { fetchImpl, signal }),
+      ]);
+      const balRes = balanceAttempt.status === 'fulfilled' ? balanceAttempt.value : null;
+      const sigs = signatureAttempt.status === 'fulfilled' ? signatureAttempt.value : null;
+      const splToks = splAttempt.status === 'fulfilled' ? splAttempt.value : null;
+      const tok2022 = token2022Attempt.status === 'fulfilled' ? token2022Attempt.value : null;
+      if (Array.isArray(sigs)) acquiredSignatures.push(...sigs.filter((x) => x?.signature));
+      const signatures = acquiredSignatures;
+      let last = signatures.at(-1)?.signature;
+      let lastPageLen = Array.isArray(sigs) ? sigs.length : 0;
+      if (
+        balanceAttempt.status === 'rejected'
+        || signatureAttempt.status === 'rejected'
+        || splAttempt.status === 'rejected'
+        || balRes?.value === undefined
+        || !Array.isArray(sigs)
+        || !Array.isArray(splToks?.value)
+      ) {
+        throw new Error('SOLANA_PARALLEL_OBSERVATION_PARTIAL');
+      }
+      const signatureSet = new Set(signatures.map((x) => x.signature));
+      if (signatures.length - signatureSet.size > 0) {
+        signatures.splice(0, signatures.length, ...[...new Map(signatures.map((x) => [x.signature, x])).values()]);
+      }
+      while (last && lastPageLen >= 1000) {
+        const page = await jsonRpcCall(rpcUrl, 'getSignaturesForAddress', [clean, { limit: 1000, before: last }], { fetchImpl, signal });
+        if (!page?.length) break;
+        const fresh = page.filter((x) => !signatureSet.has(x.signature));
+        if (!fresh.length) throw new Error('PROVIDER_SIGNATURE_CURSOR_STALLED');
+        for (const item of fresh) {
+          signatureSet.add(item.signature);
+          signatures.push(item);
+        }
+        lastPageLen = page.length;
+        last = page.at(-1).signature;
+      }
+      const lamports = BigInt(balRes.value);
+      const txCount = signatures.length;
+      const tokens = [...(splToks?.value || []), ...(tok2022?.value || [])].map((acc) => {
+        const parsed = acc?.account?.data?.parsed?.info || {};
+        return Object.freeze({
+          token_account: acc.pubkey,
+          mint: parsed.mint || null,
+          is_canonical_wif: parsed.mint === CANONICAL_SOLANA_MINTS.WIF,
+          amount_raw: parsed.tokenAmount?.amount || '0',
+          ui_amount_string: parsed.tokenAmount?.uiAmountString || '0',
+          decimals: parsed.tokenAmount?.decimals ?? 0,
+        });
+      });
+      const active = lamports > 0n || txCount > 0 || tokens.length > 0;
+      rows.push(Object.freeze({
+        chain_id: 'sol:mainnet',
+        address: clean,
+        balance_lamports: lamports.toString(),
+        recent_signature_count: txCount,
+        signatures,
+        signature_history_provider_exhausted: true,
+        zero_balance_with_prior_activity: lamports === 0n && txCount > 0,
+        token_accounts: Object.freeze(tokens),
+        token_2022_query_error: token2022Attempt.status === 'rejected' || !Array.isArray(tok2022?.value) ? 'TOKEN_2022_QUERY_FAILED' : null,
+        active,
+        error: null,
+      }));
+    } catch (err) {
+      rows.push(Object.freeze({
+        chain_id: 'sol:mainnet',
+        address: clean,
+        balance_lamports: null,
+        signatures: acquiredSignatures,
+        signature_history_provider_exhausted: false,
+        partial_observations: {
+          balance: balanceAttempt.status === 'fulfilled' ? balanceAttempt.value : null,
+          spl_tokens: splAttempt.status === 'fulfilled' ? splAttempt.value : null,
+          token_2022: token2022Attempt.status === 'fulfilled' ? token2022Attempt.value : null,
+        },
+        active: false,
+        error: err.message || String(err),
+      }));
+    }
+  }
+  return Object.freeze({
+    schema: 'td613.hma.sol-harvest/v3',
+    rpc_url: rpcUrl,
+    scanned_count: rows.length,
+    active_count: rows.filter((r) => r.active).length,
+    rows: Object.freeze(rows),
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Live EVM `eth_call` Simulation & `eth_sendRawTransaction` Broadcast
+// ---------------------------------------------------------------------------
+export async function simulateEvmTransactionLive({
+  rpcUrl,
+  from,
+  to,
+  data = '0x',
+  valueWei = '0',
+  fetchImpl = globalThis.fetch,
+} = {}) {
+  const valHex = `0x${BigInt(valueWei || 0).toString(16)}`;
+  const callObj = { from, to, data: data || '0x', value: valHex };
+  let callSucceeded = false;
+  let returnData = null;
+  let decodedRevert = null;
+  let estimatedGas = null;
+  let nonce = null;
+  let gasPriceWei = null;
+  let chainId = null;
+
+  try {
+    const [cidHex, nonceHex, gpHex] = await Promise.all([
+      jsonRpcCall(rpcUrl, 'eth_chainId', [], { fetchImpl }).catch(() => null),
+      jsonRpcCall(rpcUrl, 'eth_getTransactionCount', [from, 'pending'], { fetchImpl }).catch(() => null),
+      jsonRpcCall(rpcUrl, 'eth_gasPrice', [], { fetchImpl }).catch(() => null),
+    ]);
+    if (cidHex) chainId = Number(BigInt(cidHex));
+    if (nonceHex) nonce = Number(BigInt(nonceHex));
+    if (gpHex) gasPriceWei = BigInt(gpHex).toString();
+  } catch {
+    // partial RPC metadata ok
+  }
+
+  try {
+    returnData = await jsonRpcCall(rpcUrl, 'eth_call', [callObj, 'latest'], { fetchImpl });
+    callSucceeded = true;
+    const estHex = await jsonRpcCall(rpcUrl, 'eth_estimateGas', [callObj], { fetchImpl }).catch(() => null);
+    if (estHex) estimatedGas = BigInt(estHex).toString();
+  } catch (err) {
+    callSucceeded = false;
+    decodedRevert = err.rpcData
+      ? decodeEvmRevertData(err.rpcData)
+      : { kind: 'RPC_REVERT_MESSAGE', message: err.message || String(err) };
+  }
+
+  return Object.freeze({
+    schema: 'td613.hma.evm-simulation/v3',
+    rpc_url: rpcUrl,
+    chain_id: chainId,
+    from,
+    to,
+    value_wei: BigInt(valueWei || 0).toString(),
+    nonce_pending: nonce,
+    gas_price_wei: gasPriceWei,
+    call_succeeded: callSucceeded,
+    return_data: returnData,
+    decoded_revert: decodedRevert,
+    estimated_gas: estimatedGas,
+  });
+}
+
+export async function broadcastSignedEvmTransactionLive({
+  rpcUrl,
+  rawTransactionHex,
+  fetchImpl = globalThis.fetch,
+} = {}) {
+  if (!/^0x[0-9a-fA-F]+$/.test(String(rawTransactionHex || ''))) {
+    throw new Error('INVALID_SIGNED_RAW_TX_HEX');
+  }
+  const txHash = await jsonRpcCall(rpcUrl, 'eth_sendRawTransaction', [rawTransactionHex], { fetchImpl });
+  return Object.freeze({
+    schema: 'td613.hma.evm-broadcast-receipt/v3',
+    rpc_url: rpcUrl,
+    broadcast_accepted: true,
+    tx_hash: txHash,
+    broadcast_at_utc: new Date().toISOString(),
+  });
+}
+
+/**
+ * Shared receipt classification & retry-safe observation merger (single source of truth for
+ * both Node OS Daemon Bridge and Standalone Browser Engine).
+ */
+export function classifyApprovalReceipt(tx, receipt) {
+  if (receipt === null) return { state: 'SUBMITTED_PENDING', reason: 'RECEIPT_NOT_RETURNED' };
+  if (!receipt || typeof receipt !== 'object') return { state: 'RECEIPT_MALFORMED_OR_MISBOUND', reason: 'RECEIPT_NOT_OBJECT' };
+  const hex64 = /^0x[0-9a-fA-F]{64}$/;
+  const hexBlock = /^0x(?:0|[1-9a-fA-F][0-9a-fA-F]*)$/;
+  if (!hex64.test(receipt.transactionHash || '') || receipt.transactionHash.toLowerCase() !== String(tx.transaction_hash || '').toLowerCase()) {
+    return { state: 'RECEIPT_MALFORMED_OR_MISBOUND', reason: 'TRANSACTION_HASH_MISMATCH' };
+  }
+  if (!hex64.test(receipt.blockHash || '') || !hexBlock.test(receipt.blockNumber || '')) {
+    return { state: 'RECEIPT_MALFORMED_OR_MISBOUND', reason: 'BLOCK_IDENTITY_MALFORMED' };
+  }
+  if (!['0x0', '0x1'].includes(receipt.status)) {
+    return { state: 'RECEIPT_MALFORMED_OR_MISBOUND', reason: 'STATUS_MALFORMED' };
+  }
+  if (tx.owner && (!receipt.from || receipt.from.toLowerCase() !== String(tx.owner).toLowerCase())) {
+    return { state: 'RECEIPT_MALFORMED_OR_MISBOUND', reason: 'OWNER_MISMATCH_OR_MISSING' };
+  }
+  if (tx.token && (!receipt.to || receipt.to.toLowerCase() !== String(tx.token).toLowerCase())) {
+    return { state: 'RECEIPT_MALFORMED_OR_MISBOUND', reason: 'TARGET_MISMATCH_OR_MISSING' };
+  }
+  return receipt.status === '0x0'
+    ? { state: 'MINED_REVERTED', reason: 'RECEIPT_STATUS_ZERO' }
+    : { state: 'RECEIPT_VALIDATED', reason: 'RECEIPT_STATUS_ONE' };
+}
+
+export function retainAcquisition(previous, current) {
+  if (!previous) return current;
+  const mergeFamily = (oldFamily, newFamily) => {
+    if (!oldFamily) return newFamily;
+    if (!newFamily) return oldFamily;
+    if ((oldFamily.rpc_url || oldFamily.esplora_url) !== (newFamily.rpc_url || newFamily.esplora_url) || oldFamily.chain_id !== newFamily.chain_id) {
+      return { ...newFamily, superseded_observations: [oldFamily] };
+    }
+    const oldRows = new Map((oldFamily.rows || []).map((r) => [r.address, r]));
+    const rows = (newFamily.rows || []).map((row) => {
+      const prior = oldRows.get(row.address);
+      oldRows.delete(row.address);
+      if (!prior) return row;
+      const oldHistory = prior.observation_history || [{ at: prior.observed_at || null, source: oldFamily.rpc_url || oldFamily.esplora_url || null, record: { ...prior, observation_history: undefined } }];
+      const observation_history = [...oldHistory, { at: new Date().toISOString(), source: newFamily.rpc_url || newFamily.esplora_url || null, record: row }];
+      return row.error && !prior.error
+        ? { ...prior, latest_attempt_error: row.error, observation_history, retained_prior_success: true }
+        : { ...row, observation_history, retained_prior_success: false };
+    });
+    return {
+      ...newFamily,
+      rows,
+      scanned_count: rows.length,
+      active_count: rows.filter((r) => r.active).length,
+      superseded_observations: [...(newFamily.superseded_observations || []), ...oldRows.values()],
+    };
+  };
+  const oldEvm = new Map((previous.evm_harvests || []).map((x) => [`${x.chain_id}:${x.rpc_url}`, x]));
+  const evm_harvests = (current.evm_harvests || []).map((x) => {
+    const key = `${x.chain_id}:${x.rpc_url}`;
+    const old = oldEvm.get(key);
+    oldEvm.delete(key);
+    return mergeFamily(old, x);
+  });
+  return {
+    ...current,
+    evm_harvests,
+    superseded_evm_observations: [...(previous.superseded_evm_observations || []), ...oldEvm.values()],
+    btc_harvest: mergeFamily(previous.btc_harvest, current.btc_harvest),
+    sol_harvest: mergeFamily(previous.sol_harvest, current.sol_harvest),
+  };
+}
+
+/**
+ * Bitcoin Locktime / Sequence / Script Forensic Analyzer
+ * Inspects already-retrieved Esplora transaction records for nLockTime, RBF/relative CSV
+ * sequences, mempool unconfirmed states, and CLTV/CSV script opcode markers.
+ */
+export function analyzeBitcoinLocktimeSignals(btcHarvest) {
+  const signals = [];
+  for (const row of (btcHarvest?.rows || [])) {
+    for (const tx of (row.transactions || [])) {
+      const reasons = [];
+      const locktime = Number(tx?.locktime ?? 0);
+      if (Number.isFinite(locktime) && locktime > 0) {
+        reasons.push(locktime < 500_000_000 ? `BLOCK_HEIGHT_LOCKTIME(${locktime})` : `UNIX_TIMESTAMP_LOCKTIME(${locktime})`);
+      }
+      const vins = Array.isArray(tx?.vin) ? tx.vin : [];
+      const nonFinalVins = vins.filter((v) => v?.sequence !== undefined && Number(v.sequence) < 0xfffffffe);
+      if (nonFinalVins.length > 0) {
+        reasons.push(`RBF_OR_RELATIVE_TIMELOCK(sequence=${nonFinalVins[0].sequence})`);
+      }
+      const scriptText = JSON.stringify({ vin: vins, vout: tx?.vout || [] }).toLowerCase();
+      if (/\b(?:op_checklocktimeverify|op_checksequenceverify|cltv|csv)\b/.test(scriptText)) {
+        reasons.push('TIMELOCK_OPCODE_MARKER');
+      }
+      if (tx?.status && tx.status.confirmed === false) {
+        reasons.push('UNCONFIRMED_MEMPOOL_TX');
+      }
+      if (reasons.length > 0) {
+        signals.push(Object.freeze({
+          chain_id: row.chain_id || 'btc:mainnet',
+          address: row.address,
+          txid: tx.txid || null,
+          locktime,
+          confirmed: Boolean(tx?.status?.confirmed),
+          block_height: tx?.status?.block_height ?? null,
+          block_time: tx?.status?.block_time ?? null,
+          signals: Object.freeze(reasons),
+        }));
+      }
+    }
+  }
+  return Object.freeze({
+    schema: 'td613.hma.btc-locktime-signals/v1',
+    signal_count: signals.length,
+    signals: Object.freeze(signals),
+    claim_ceiling: 'Observed transaction locktime and sequence metadata only; non-final sequences commonly reflect ordinary RBF and do not by themselves establish a puzzle lock.',
+  });
+}
+
+/**
+ * EVM Cascade & Transfer Correlation Analyzer
+ * Correlates Approval and Transfer events across derived addresses without claiming
+ * common ownership or intent from address proximity alone.
+ */
+export function analyzeEvmCascadeAndTransferSignals(histories = [], matrix = null) {
+  const ZERO_ADDR = '0x0000000000000000000000000000000000000000';
+  const derivedSet = new Set(
+    (matrix?.identifiers || [])
+      .filter((x) => x.family === 'EVM')
+      .map((x) => String(x.address || '').toLowerCase()),
+  );
+  const allEvents = [];
+  let transferCount = 0;
+  let approvalCount = 0;
+  for (const h of (histories || [])) {
+    for (const ev of (h?.events || [])) {
+      const isApproval = String(ev.kind || '').toLowerCase().startsWith('approval');
+      if (isApproval) approvalCount += 1;
+      else transferCount += 1;
+      allEvents.push({
+        chain_id: `evm:${h.chain_id}`,
+        ...ev,
+        owner: ev.owner || ev.from || '',
+        counterparty: ev.counterparty || ev.spender || ev.to || '',
+        token: ev.token || ev.address || '',
+        is_approval: isApproval,
+      });
+    }
+  }
+
+  const signals = [];
+  const counterpartyOwners = new Map();
+
+  for (const ev of allEvents) {
+    const owner = String(ev.owner || '').toLowerCase();
+    const cp = String(ev.counterparty || ev.spender || '').toLowerCase();
+    if (!ev.is_approval && owner && cp && derivedSet.has(owner) && derivedSet.has(cp) && owner !== cp) {
+      signals.push(Object.freeze({
+        kind: 'CROSS_DERIVED_ACCOUNT_TRANSFER',
+        chain_id: ev.chain_id,
+        token: ev.token,
+        from: ev.owner,
+        to: ev.counterparty,
+        amount_raw: ev.amount_raw,
+        block_number: ev.block_number,
+        transaction_hash: ev.transaction_hash,
+      }));
+    }
+    if (!ev.is_approval && (owner === ZERO_ADDR || cp === ZERO_ADDR)) {
+      signals.push(Object.freeze({
+        kind: 'ZERO_ADDRESS_MINT_OR_BURN',
+        chain_id: ev.chain_id,
+        token: ev.token,
+        direction: owner === ZERO_ADDR ? 'MINT' : 'BURN',
+        from: ev.owner,
+        to: ev.counterparty,
+        amount_raw: ev.amount_raw,
+        block_number: ev.block_number,
+        transaction_hash: ev.transaction_hash,
+      }));
+    }
+    if (cp && cp !== ZERO_ADDR && owner) {
+      const key = `${ev.chain_id}:${cp}`;
+      if (!counterpartyOwners.has(key)) counterpartyOwners.set(key, new Set());
+      counterpartyOwners.get(key).add(owner);
+    }
+  }
+
+  // Same or adjacent-block cascade candidates (<= 2 blocks apart across distinct accounts/tokens)
+  const withBlock = allEvents
+    .filter((ev) => ev.block_number)
+    .map((ev) => ({ ...ev, block_num: Number(BigInt(ev.block_number)) }))
+    .sort((a, b) => a.block_num - b.block_num);
+  for (let i = 0; i < withBlock.length; i += 1) {
+    for (let j = i + 1; j < withBlock.length; j += 1) {
+      const a = withBlock[i];
+      const b = withBlock[j];
+      if (b.block_num - a.block_num > 2) break;
+      if (a.chain_id !== b.chain_id) continue;
+      if (a.owner.toLowerCase() !== b.owner.toLowerCase() || a.transaction_hash !== b.transaction_hash) {
+        signals.push(Object.freeze({
+          kind: 'SAME_OR_ADJACENT_BLOCK_CASCADE_CANDIDATE',
+          chain_id: a.chain_id,
+          block_delta: b.block_num - a.block_num,
+          first_tx: a.transaction_hash,
+          second_tx: b.transaction_hash,
+          first_kind: a.is_approval ? 'Approval' : 'Transfer',
+          second_kind: b.is_approval ? 'Approval' : 'Transfer',
+          first_token: a.token,
+          second_token: b.token,
+        }));
+      }
+    }
+  }
+
+  for (const [key, owners] of counterpartyOwners.entries()) {
+    if (owners.size >= 2) {
+      const [chain_id, counterparty] = key.split(':');
+      signals.push(Object.freeze({
+        kind: 'SHARED_COUNTERPARTY_CLUSTER',
+        chain_id,
+        counterparty,
+        distinct_derived_owners: [...owners],
+      }));
+    }
+  }
+
+  return Object.freeze({
+    schema: 'td613.hma.evm-cascade-signals/v1',
+    signal_count: signals.length,
+    transfer_event_count: transferCount,
+    approval_event_count: approvalCount,
+    signals: Object.freeze(signals.slice(0, 128)),
+    claim_ceiling: 'Correlation across public logs only; block proximity or shared counterparties never establish shared control, causation, or illegal fund flow without independent evidence.',
+  });
+}
+
+/**
+ * Clue-Driven Puzzle Synthesis:
+ * Correlates derived paths, active chain hits, acquisition gaps, bytecode flags, ENS,
+ * Bitcoin locktime/sequence metadata, and EVM Transfer/Approval cascade correlations.
+ */
+export function synthesizePuzzleFindings({
+  matrix = null,
+  evmHarvests = [],
+  btcHarvest = null,
+  solHarvest = null,
+  histories = [],
+  contractAudits = [],
+  ensAudits = [],
+  cluesNote = '',
+} = {}) {
+  const pathIndex = new Map();
+  const addPathLookup = (addr, rec) => {
+    if (!addr) return;
+    pathIndex.set(addr, rec);
+    pathIndex.set(String(addr).toLowerCase(), rec);
+  };
+  for (const idRec of (matrix?.identifiers || [])) {
+    addPathLookup(idRec.address, idRec);
+    for (const ata of (idRec.solana_atas || [])) {
+      addPathLookup(ata.ata_spl, { ...idRec, matched_via_ata: `SPL:${ata.symbol}` });
+      addPathLookup(ata.ata_token2022, { ...idRec, matched_via_ata: `TOKEN2022:${ata.symbol}` });
+    }
+  }
+  const lookupProv = (addr) => pathIndex.get(addr) || pathIndex.get(String(addr || '').toLowerCase());
+
+  const activeHits = [];
+  const acquisitionGaps = [];
+  const inactiveObservations = [];
+
+  for (const evm of (evmHarvests || [])) {
+    for (const r of (evm?.rows || [])) {
+      if (r.error || r.latest_attempt_error || r.token_balances?.some((x) => x.error)) {
+        acquisitionGaps.push({
+          chain_id: r.chain_id,
+          address: r.address,
+          source: evm.rpc_url,
+          error: r.error || r.latest_attempt_error || 'TOKEN_BALANCE_PARTIAL',
+          record: r,
+        });
+      }
+      if (!r.error && !r.active) {
+        inactiveObservations.push({ chain_id: r.chain_id, address: r.address, source: evm.rpc_url });
+      }
+      if (!r.active) continue;
+      const prov = lookupProv(r.address);
+      activeHits.push(Object.freeze({
+        chain_id: r.chain_id,
+        address: r.address,
+        balance_display: `${r.balance_wei} wei`,
+        tx_count: r.tx_count,
+        zero_balance_prior_activity: r.zero_balance_with_prior_activity,
+        token_balances: r.token_balances,
+        derivation_paths: prov?.provenance_paths || [],
+      }));
+    }
+  }
+  for (const r of (btcHarvest?.rows || [])) {
+    if (r.error || (r.history_consistency && r.history_consistency !== 'COUNT_MATCHES')) {
+      acquisitionGaps.push({
+        chain_id: r.chain_id,
+        address: r.address,
+        source: btcHarvest?.esplora_url,
+        error: r.error || r.history_consistency,
+        record: r,
+      });
+    }
+    if (!r.error && !r.active) {
+      inactiveObservations.push({ chain_id: r.chain_id, address: r.address, source: btcHarvest?.esplora_url });
+    }
+    if (!r.active) continue;
+    const prov = lookupProv(r.address);
+    activeHits.push(Object.freeze({
+      chain_id: r.chain_id,
+      address: r.address,
+      balance_display: `${r.balance_sats} sats`,
+      tx_count: r.tx_count,
+      zero_balance_prior_activity: r.zero_balance_with_prior_activity,
+      derivation_paths: prov?.provenance_paths || [],
+    }));
+  }
+  for (const r of (solHarvest?.rows || [])) {
+    if (r.error || r.token_2022_query_error) {
+      acquisitionGaps.push({
+        chain_id: r.chain_id,
+        address: r.address,
+        source: solHarvest?.rpc_url,
+        error: r.error || r.token_2022_query_error,
+        record: r,
+      });
+    }
+    if (!r.error && !r.active) {
+      inactiveObservations.push({ chain_id: r.chain_id, address: r.address, source: solHarvest?.rpc_url });
+    }
+    if (!r.active) continue;
+    const prov = lookupProv(r.address);
+    activeHits.push(Object.freeze({
+      chain_id: r.chain_id,
+      address: r.address,
+      balance_display: `${r.balance_lamports} lamports`,
+      tx_count: r.recent_signature_count,
+      token_accounts: r.token_accounts,
+      derivation_paths: prov?.provenance_paths || [],
+    }));
+  }
+
+  const btcLocktime = analyzeBitcoinLocktimeSignals(btcHarvest);
+  const evmCascade = analyzeEvmCascadeAndTransferSignals(histories, matrix);
+  const contractSignals = (contractAudits || []).flatMap((ca) => (ca.forensic_flags || []).map((f) => `${ca.contract_address}: ${f}`));
+
+  return Object.freeze({
+    schema: 'td613.hma.puzzle-synthesis/v3',
+    clues_excerpt: String(cluesNote || '').slice(0, 320),
+    active_address_hits_count: activeHits.length,
+    active_address_hits: Object.freeze(activeHits),
+    acquisition_gaps: Object.freeze(acquisitionGaps),
+    observed_inactive: Object.freeze(inactiveObservations),
+    bitcoin_locktime_signals: btcLocktime,
+    evm_cascade_signals: evmCascade,
+    model_scope: 'Activity in the requested profiles, addresses, networks, providers and observation times only; other mechanisms and targets remain open.',
+    next_actions: Object.freeze([
+      ...(acquisitionGaps.length ? [{ priority: 1, action: 'Retry unavailable public observations', reason: `${acquisitionGaps.length} provider or partial-result gaps`, standing: 'PROPOSED' }] : []),
+      ...(evmCascade.signal_count ? [{ priority: 2, action: 'Audit correlated Transfer/Approval cascade events and verify contract bytecode', reason: `${evmCascade.signal_count} public log correlation signal(s)`, standing: 'PROPOSED' }] : []),
+      ...(btcLocktime.signal_count ? [{ priority: 2, action: 'Inspect Bitcoin nLockTime / sequence scripts on observed UTXO history', reason: `${btcLocktime.signal_count} Bitcoin locktime/sequence signal(s)`, standing: 'PROPOSED' }] : []),
+      ...(activeHits.length ? [{ priority: 3, action: 'Inspect active records and distinguish competing contract relationships', reason: `${activeHits.length} activity observations`, standing: 'PROPOSED' }] : []),
+      { priority: 4, action: 'Extend a declared profile or network search window', reason: 'Current coverage cannot establish universal absence', standing: 'PROPOSED' },
+    ]),
+    contract_signals: Object.freeze(contractSignals),
+    ens_snapshots: Object.freeze(ensAudits || []),
+    recommended_next_step: activeHits.length === 0
+      ? acquisitionGaps.length
+        ? 'Some acquisition unavailable; retry those records before treating the scanned window as inactive.'
+        : 'No active hits in the observed window; expand supported profiles or networks and retain alternative explanations.'
+      : 'Active on-chain footprint located: inspect blinded contract selectors, Transfer/Approval correlations & simulate via eth_call before signing or broadcasting.',
+  });
+}
+
+export async function discoverApprovalHistory({
+  rpcUrl,
+  chainId,
+  addresses,
+  fetchImpl = globalThis.fetch,
+  fromBlock = 0,
+  toBlock = 'latest',
+  chunkSize = 1000,
+  signal,
+  onProgress = () => {},
+  resume = null,
+} = {}) {
+  const result = resume
+    ? structuredClone(resume)
+    : { chain_id: chainId, rpc_url: rpcUrl, from_block: Number(fromBlock), to_block: null, events: [], errors: [], complete: false, cursor: null };
+  const emit = () => onProgress(structuredClone(result));
+  if (
+    resume
+    && (resume.rpc_url !== rpcUrl
+      || Number(resume.chain_id) !== Number(chainId)
+      || Number(resume.from_block) !== Number(fromBlock)
+      || (toBlock !== 'latest' && resume.to_block !== null && Number(resume.to_block) !== Number(toBlock)))
+  ) {
+    result.state = 'SUPERSEDED_CONTEXT';
+    result.complete = false;
+    result.errors.push({ error: 'RESUME_CONTEXT_CHANGED', requested: { rpc_url: rpcUrl, chain_id: chainId, from_block: fromBlock, to_block: toBlock } });
+    emit();
+    return result;
+  }
+
+  const seen = new Map(result.events.map((x) => [`${x.transaction_hash}:${x.log_index}`, JSON.stringify(x.raw_log || x)]));
+  const owners = addresses.map((address) => `0x${address.slice(2).toLowerCase().padStart(64, '0')}`);
+  const eventTopic = (name) => `0x${Buffer.from(keccak256(Buffer.from(name))).toString('hex')}`;
+  const approval = eventTopic('Approval(address,address,uint256)');
+  const transfer = eventTopic('Transfer(address,address,uint256)');
+
+  try {
+    const actual = Number(BigInt(await jsonRpcCall(rpcUrl, 'eth_chainId', [], { fetchImpl, signal })));
+    if (actual !== Number(chainId)) throw new Error('CHAIN_ID_MISMATCH');
+    const tip = toBlock === 'latest'
+      ? Number(BigInt(await jsonRpcCall(rpcUrl, 'eth_blockNumber', [], { fetchImpl, signal })))
+      : Number(toBlock);
+    if (!Number.isSafeInteger(result.from_block) || result.from_block < 0 || !Number.isSafeInteger(tip) || tip < result.from_block) {
+      throw new Error('INVALID_BLOCK_RANGE');
+    }
+    result.to_block = resume?.to_block ?? tip;
+    let end = resume?.cursor ?? result.to_block;
+    let width = Number(chunkSize);
+    if (!Number.isSafeInteger(width) || width < 1) throw new Error('INVALID_CHUNK_SIZE');
+    const requests = owners.length ? [[approval, owners], [transfer, owners], [transfer, null, owners]] : [];
+
+    async function query(topics, low, high) {
+      if (signal?.aborted) throw new Error('SEARCH_PAUSED');
+      try {
+        return await jsonRpcCall(rpcUrl, 'eth_getLogs', [{ fromBlock: `0x${low.toString(16)}`, toBlock: `0x${high.toString(16)}`, topics }], { fetchImpl, signal });
+      } catch (error) {
+        if (signal?.aborted) throw new Error('SEARCH_PAUSED');
+        if (/RPC_HTTP|fetch|network/i.test(error.message || '') || error.rpcCode === -32601) throw error;
+        if (low < high) {
+          const mid = Math.floor((low + high) / 2);
+          return [...await query(topics, mid + 1, high), ...await query(topics, low, mid)];
+        }
+        const at = topics.findIndex(Array.isArray);
+        if (at >= 0 && topics[at].length > 1) {
+          const mid = Math.ceil(topics[at].length / 2);
+          const l = [...topics];
+          const r = [...topics];
+          l[at] = topics[at].slice(0, mid);
+          r[at] = topics[at].slice(mid);
+          return [...await query(l, low, high), ...await query(r, low, high)];
+        }
+        throw error;
+      }
+    }
+
+    while (end >= result.from_block) {
+      if (signal?.aborted) {
+        result.state = 'PAUSED';
+        result.cursor = end;
+        emit();
+        return result;
+      }
+      const low = Math.max(result.from_block, end - width + 1);
+      let found = 0;
+      try {
+        for (const topics of requests) {
+          const logs = await query(topics, low, end);
+          found += logs.length;
+          for (const log of logs) {
+            if (
+              !log
+              || !/^0x[0-9a-fA-F]{64}$/.test(log.transactionHash || '')
+              || !/^0x[0-9a-fA-F]{40}$/.test(log.address || '')
+              || !Array.isArray(log.topics)
+              || log.topics.length < 3
+              || ![approval, transfer].includes(String(log.topics[0]).toLowerCase())
+              || !log.topics.slice(1, 3).every((x) => /^0x[0-9a-fA-F]{64}$/.test(x || ''))
+              || !/^0x[0-9a-fA-F]+$/.test(log.blockNumber || '')
+              || !/^0x[0-9a-fA-F]+$/.test(log.logIndex || '')
+              || Number(BigInt(log.blockNumber)) < low
+              || Number(BigInt(log.blockNumber)) > end
+              || (!owners.includes(log.topics[1].toLowerCase()) && !(log.topics[0].toLowerCase() === transfer && owners.includes(log.topics[2].toLowerCase())))
+            ) {
+              result.errors.push({ error: 'LOG_OUTSIDE_REQUEST_OR_MALFORMED', from_block: low, to_block: end, raw_log: log });
+              continue;
+            }
+            const id = `${log.transactionHash}:${log.logIndex}`;
+            const raw = JSON.stringify(log);
+            if (seen.get(id) === raw) continue;
+            const conflict = seen.has(id);
+            if (conflict) {
+              (result.conflicting_observations ??= []).push({ transaction_hash: log.transactionHash, log_index: log.logIndex, raw_log: log, observed_at: new Date().toISOString() });
+              result.errors.push({ error: 'CONFLICTING_LOG_OBSERVATIONS', transaction_hash: log.transactionHash, log_index: log.logIndex });
+              continue;
+            }
+            seen.set(id, raw);
+            const kind = log.topics[0].toLowerCase() === approval ? 'Approval' : 'Transfer';
+            result.events.push({
+              kind: `${kind} candidate; verify contract interface`,
+              owner: `0x${log.topics[1].slice(-40)}`,
+              token: log.address,
+              counterparty: `0x${log.topics[2].slice(-40)}`,
+              spender: kind === 'Approval' ? `0x${log.topics[2].slice(-40)}` : null,
+              amount_raw: log.data && log.data !== '0x' ? BigInt(log.data).toString() : null,
+              indexed_token_id: log.topics[3] ? BigInt(log.topics[3]).toString() : null,
+              transaction_hash: log.transactionHash,
+              block_number: log.blockNumber,
+              block_hash: log.blockHash || null,
+              log_index: log.logIndex,
+              removed: Boolean(log.removed),
+              observation_conflict: conflict,
+              raw_log: log,
+              observed_at: new Date().toISOString(),
+            });
+          }
+        }
+      } catch {
+        result.state = signal?.aborted ? 'PAUSED' : 'PROVIDER_ERROR';
+        result.cursor = end;
+        if (!signal?.aborted) result.errors.push({ from_block: low, to_block: end, error: 'LOG_QUERY_FAILED; range remains queued' });
+        emit();
+        return result;
+      }
+      end = low - 1;
+      result.cursor = end;
+      result.state = 'SEARCHING';
+      emit();
+      if (!found) width = Math.min(Number.MAX_SAFE_INTEGER, width * 2);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    result.complete = true;
+    result.state = 'RANGE_COMPLETE';
+    result.cursor = result.from_block - 1;
+    emit();
+  } catch {
+    result.state = 'PROVIDER_ERROR';
+    result.errors.push({ error: 'HISTORY_UNAVAILABLE_OR_CHAIN_MISMATCH' });
+    emit();
+  }
+  result.interpretation = 'Full configured block range is searchable in resumable requests. Transfer/Approval signatures nominate candidates; they do not alone establish contract type, causation or common control.';
+  return result;
+}

@@ -19,6 +19,7 @@ export const BOUNDARY_ARTIFACT_FILES = Object.freeze([
   'crypto-profiles.mjs',
   'daemon.mjs',
   'launcher.mjs',
+  'live-operator-crypto.mjs',
   'manifest.mjs',
 ]);
 

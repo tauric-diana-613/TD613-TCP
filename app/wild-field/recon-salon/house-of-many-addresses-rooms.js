@@ -93,6 +93,7 @@ export function createHmaRoomState() {
     localClueResult: null,
     localClueError: null,
     localApprovalChain: null,
+    localApprovalAmount: '100',
     localApprovalResult: null,
     localApprovalError: null,
     localApprovalBusy: false,
@@ -410,7 +411,7 @@ function renderRoom4Annex(state, hma) {
         <h4>Executable Local Approval Chain</h4>
         <p class="muted">Generate an ephemeral signing identity, execute an approval or revocation, and inspect the signed, hash-linked state transition. This TD613 instructional chain runs entirely in this page and holds no transferable assets.</p>
         <label class="field-label" for="hma-local-approval-amount">Allowance (0–1,000,000 local units)</label>
-        <input id="hma-local-approval-amount" type="number" min="0" max="1000000" step="1" value="100" ${hma.localApprovalBusy ? 'disabled' : ''}>
+        <input id="hma-local-approval-amount" type="number" min="0" max="1000000" step="1" value="${esc(hma.localApprovalAmount ?? '100')}" ${hma.localApprovalBusy ? 'disabled' : ''}>
         <div class="btn-row">
           <button type="button" class="btn-primary" id="btn-hma-local-approve" ${hma.localApprovalBusy ? 'disabled' : ''}>Sign &amp; commit approval</button>
           <button type="button" class="btn-secondary" id="btn-hma-local-revoke" ${hma.localApprovalBusy ? 'disabled' : ''}>Revoke allowance</button>
@@ -697,6 +698,7 @@ export function renderHmaRoomAnnex(container, state, { custodyLifecycle, onUpdat
       try {
         const chain = hma.localApprovalChain || await createLocalApprovalChain();
         if (!custodyLifecycle.isCurrent(gen)) return;
+        hma.localApprovalAmount = String(amount ?? '100');
         hma.localApprovalChain = chain;
         const result = await chain.approve(amount);
         const historyVerified = await chain.verifyHistory();

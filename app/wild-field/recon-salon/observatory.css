@@ -859,3 +859,62 @@ table.obs-table th {
     gap: 8px;
   }
 }
+
+/* Unified Live Operator Cryptographic Workbench (V3.4) */
+.live-op-card {
+  border-color: rgba(218, 172, 88, 0.45);
+}
+
+.live-op-header,
+.live-op-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.live-op-login-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.live-op-checkgrid {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 8px 0;
+  font-size: 0.86rem;
+}
+
+.live-op-profile-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 0.84rem;
+}
+
+.live-op-alert {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 0.88rem;
+}
+
+.live-op-alert.is-error {
+  border: 1px solid rgba(248, 113, 113, 0.6);
+  background: rgba(127, 29, 29, 0.25);
+  color: #fecaca;
+}
+
+.live-op-alert.is-ok {
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  background: rgba(6, 78, 59, 0.25);
+  color: #a7f3d0;
+}

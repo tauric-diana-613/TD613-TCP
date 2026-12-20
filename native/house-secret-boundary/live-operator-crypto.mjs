@@ -1,0 +1,1207 @@
+// TD613 · Recon Salon · House of Many Addresses (V3 Operator Live Cryptographic Engine)
+// Zero external npm dependencies — Node.js `node:crypto` + exact BigInt secp256k1 / Ed25519 PDA /
+// Bech32m Taproot (BIP-86 / BIP-340 / BIP-341) / Bitcoin WIF / Solana ATA / EVM RLP + RFC-6979
+// EIP-155 & EIP-1559 Transaction Signer / AES-256-GCM + scrypt Password-Protected Vault.
+//
+// Operates strictly inside local / operator-authenticated execution boundaries.
+
+import crypto from 'node:crypto';
+import {
+  WALLET_PROFILE_CATALOGUE,
+  base58Encode,
+  base58CheckEncode,
+  deriveBip32Path,
+  deriveSlip0010Ed25519Path,
+  ed25519PublicKeyFromSeed32,
+  encodeBtcBech32P2wpkh,
+  encodeBtcP2pkh,
+  encodeBtcP2shP2wpkh,
+  encodeEthereumEip55,
+  encodeSolanaBase58,
+  keccak256,
+  mnemonicToSeedBuffer,
+  toEip55Address,
+  validateMnemonicFormat,
+  zeroizeBuffer,
+} from './crypto-profiles.mjs';
+
+export const LIVE_OPERATOR_CRYPTO_VERSION = 'td613.hma.live-operator-crypto/v3';
+
+export const CANONICAL_SOLANA_PROGRAMS = Object.freeze({
+  TOKEN_PROGRAM: 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA',
+  TOKEN_2022_PROGRAM: 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb',
+  ASSOCIATED_TOKEN_PROGRAM: 'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL',
+});
+
+export const CANONICAL_SOLANA_MINTS = Object.freeze({
+  WIF: 'EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm',
+  USDC: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
+  USDT: 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB',
+});
+
+// ---------------------------------------------------------------------------
+// Base58 / Base58Check Decoding & Helpers
+// ---------------------------------------------------------------------------
+const BASE58_ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+const BASE58_MAP = new Map([...BASE58_ALPHABET].map((c, i) => [c, BigInt(i)]));
+
+function sha256(buf) {
+  return crypto.createHash('sha256').update(buf).digest();
+}
+
+function bytesToBigInt(buf) {
+  let acc = 0n;
+  for (const b of buf) acc = (acc << 8n) | BigInt(b);
+  return acc;
+}
+
+function bigIntToBytes(n, len) {
+  const out = Buffer.alloc(len);
+  let cur = n;
+  for (let i = len - 1; i >= 0; i -= 1) {
+    out[i] = Number(cur & 0xffn);
+    cur >>= 8n;
+  }
+  return out;
+}
+
+export function base58Decode(str) {
+  const s = String(str || '').trim();
+  if (!s) throw new Error('BASE58_EMPTY');
+  let zeros = 0;
+  while (zeros < s.length && s[zeros] === '1') zeros += 1;
+  let acc = 0n;
+  for (const ch of s) {
+    const v = BASE58_MAP.get(ch);
+    if (v === undefined) throw new Error('BASE58_INVALID_CHARACTER');
+    acc = acc * 58n + v;
+  }
+  const body = [];
+  while (acc > 0n) {
+    body.push(Number(acc & 0xffn));
+    acc >>= 8n;
+  }
+  body.reverse();
+  return Buffer.concat([Buffer.alloc(zeros, 0), Buffer.from(body)]);
+}
+
+export function base58CheckDecode(str) {
+  const raw = base58Decode(str);
+  if (raw.length < 5) {
+    zeroizeBuffer(raw);
+    throw new Error('BASE58CHECK_TOO_SHORT');
+  }
+  const payload = raw.subarray(0, raw.length - 4);
+  const expected = raw.subarray(raw.length - 4);
+  const actual = sha256(sha256(payload)).subarray(0, 4);
+  const ok = crypto.timingSafeEqual(expected, actual);
+  const result = Buffer.from(payload);
+  zeroizeBuffer(raw);
+  if (!ok) {
+    zeroizeBuffer(result);
+    throw new Error('BASE58CHECK_INVALID_CHECKSUM');
+  }
+  return result;
+}
+
+// ---------------------------------------------------------------------------
+// Exact secp256k1 Field & Curve Arithmetic (for BIP-86 Taproot + RFC-6979 ECDSA)
+// ---------------------------------------------------------------------------
+const SECP_P = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFC2Fn;
+const SECP_N = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141n;
+const SECP_HALF_N = SECP_N >> 1n;
+const SECP_GX = 0x79BE667EF9DCBBAC55A06295CE870B07029BFCDB2DCE28D959F2815B16F81798n;
+const SECP_GY = 0x483ADA7726A3C4655DA4FBFC0E1108A8FD17B448A68554199C47D08FFB10D4B8n;
+
+function mod(a, m) {
+  const r = a % m;
+  return r >= 0n ? r : r + m;
+}
+
+function modPow(base, exp, m) {
+  let res = 1n;
+  let b = mod(base, m);
+  let e = exp;
+  while (e > 0n) {
+    if (e & 1n) res = (res * b) % m;
+    b = (b * b) % m;
+    e >>= 1n;
+  }
+  return res;
+}
+
+function modInv(a, m) {
+  // Extended Euclidean Algorithm (fast & exact)
+  let t = 0n;
+  let newT = 1n;
+  let r = m;
+  let newR = mod(a, m);
+  while (newR !== 0n) {
+    const q = r / newR;
+    [t, newT] = [newT, t - q * newT];
+    [r, newR] = [newR, r - q * newR];
+  }
+  if (r > 1n) throw new Error('MOD_INV_NOT_INVERTIBLE');
+  return t < 0n ? t + m : t;
+}
+
+function secpPointAdd(p1, p2) {
+  if (!p1) return p2;
+  if (!p2) return p1;
+  const [x1, y1] = p1;
+  const [x2, y2] = p2;
+  if (x1 === x2) {
+    if (mod(y1 + y2, SECP_P) === 0n) return null;
+    const lam = mod(3n * x1 * x1 * modInv(2n * y1, SECP_P), SECP_P);
+    const x3 = mod(lam * lam - 2n * x1, SECP_P);
+    const y3 = mod(lam * (x1 - x3) - y1, SECP_P);
+    return [x3, y3];
+  }
+  const lam = mod((y2 - y1) * modInv(x2 - x1, SECP_P), SECP_P);
+  const x3 = mod(lam * lam - x1 - x2, SECP_P);
+  const y3 = mod(lam * (x1 - x3) - y1, SECP_P);
+  return [x3, y3];
+}
+
+function secpPointMul(scalar, point = [SECP_GX, SECP_GY]) {
+  let k = mod(scalar, SECP_N);
+  let res = null;
+  let addend = point;
+  while (k > 0n) {
+    if (k & 1n) res = secpPointAdd(res, addend);
+    addend = secpPointAdd(addend, addend);
+    k >>= 1n;
+  }
+  return res;
+}
+
+function secpPubKeyFromPriv32(priv32, format = 'compressed') {
+  const ecdh = crypto.createECDH('secp256k1');
+  ecdh.setPrivateKey(priv32);
+  return ecdh.getPublicKey(null, format);
+}
+
+// ---------------------------------------------------------------------------
+// Bech32m (BIP-350) & BIP-86 / BIP-341 Taproot (bc1p...)
+// ---------------------------------------------------------------------------
+const BECH32_CHARSET = 'qpzry9x8gf2tvdw0s3jn54khce6mua7l';
+const BECH32_GEN = [0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3];
+const BECH32M_CONST = 0x2bc830a3;
+
+function bech32Polymod(values) {
+  let chk = 1;
+  for (const v of values) {
+    const top = chk >>> 25;
+    chk = ((chk & 0x1ffffff) << 5) ^ v;
+    for (let i = 0; i < 5; i += 1) {
+      if ((top >>> i) & 1) chk ^= BECH32_GEN[i];
+    }
+  }
+  return chk >>> 0;
+}
+
+function bech32HrpExpand(hrp) {
+  const out = [];
+  for (let i = 0; i < hrp.length; i += 1) out.push(hrp.charCodeAt(i) >>> 5);
+  out.push(0);
+  for (let i = 0; i < hrp.length; i += 1) out.push(hrp.charCodeAt(i) & 31);
+  return out;
+}
+
+function convertBits(data, fromBits, toBits, pad = true) {
+  let acc = 0;
+  let bits = 0;
+  const maxv = (1 << toBits) - 1;
+  const ret = [];
+  for (const value of data) {
+    acc = (acc << fromBits) | value;
+    bits += fromBits;
+    while (bits >= toBits) {
+      bits -= toBits;
+      ret.push((acc >>> bits) & maxv);
+    }
+  }
+  if (pad && bits > 0) ret.push((acc << (toBits - bits)) & maxv);
+  return ret;
+}
+
+export function bech32mEncodeWitnessV1(hrp, witnessProgram32) {
+  const words = [1, ...convertBits(witnessProgram32, 8, 5, true)];
+  const polymod = bech32Polymod([...bech32HrpExpand(hrp), ...words, 0, 0, 0, 0, 0, 0]) ^ BECH32M_CONST;
+  const checksum = [];
+  for (let i = 0; i < 6; i += 1) checksum.push((polymod >>> (5 * (5 - i))) & 31);
+  return `${hrp}1${[...words, ...checksum].map((w) => BECH32_CHARSET[w]).join('')}`;
+}
+
+function bip340TaggedHash(tag, msgBuf) {
+  const tagHash = sha256(Buffer.from(tag, 'utf8'));
+  return sha256(Buffer.concat([tagHash, tagHash, msgBuf]));
+}
+
+export function encodeBtcBech32mTaprootFromPriv32(priv32, hrp = 'bc') {
+  const d0 = bytesToBigInt(priv32);
+  if (d0 <= 0n || d0 >= SECP_N) throw new Error('INVALID_SECP256K1_PRIVATE_KEY');
+  const P = secpPointMul(d0);
+  // BIP-340: lift_x enforces even Y
+  const P_even = (P[1] & 1n) === 0n ? P : [P[0], SECP_P - P[1]];
+  const pxBuf = bigIntToBytes(P_even[0], 32);
+  const tweakHash = bip340TaggedHash('TapTweak', pxBuf);
+  const t = bytesToBigInt(tweakHash);
+  if (t >= SECP_N) throw new Error('TAPROOT_INVALID_TWEAK');
+  const Q = secpPointAdd(P_even, secpPointMul(t));
+  if (!Q) throw new Error('TAPROOT_INFINITY_POINT');
+  const qxBuf = bigIntToBytes(Q[0], 32);
+  return bech32mEncodeWitnessV1(hrp, qxBuf);
+}
+
+// ---------------------------------------------------------------------------
+// Bitcoin WIF (Wallet Import Format) Parser & Multi-Format Key Expansion
+// ---------------------------------------------------------------------------
+export function parseWifPrivateKey(wifStr) {
+  const decoded = base58CheckDecode(wifStr);
+  try {
+    const version = decoded[0];
+    if (version !== 0x80 && version !== 0xef) {
+      throw new Error('WIF_UNSUPPORTED_VERSION_BYTE');
+    }
+    const testnet = version === 0xef;
+    if (decoded.length === 33) {
+      const key = Buffer.from(decoded.subarray(1, 33));
+      const kInt = bytesToBigInt(key);
+      if (kInt <= 0n || kInt >= SECP_N) {
+        zeroizeBuffer(key);
+        throw new Error('WIF_PRIVATE_KEY_OUT_OF_RANGE');
+      }
+      return { privateKey32: key, compressed: false, testnet };
+    }
+    if (decoded.length === 34 && decoded[33] === 0x01) {
+      const key = Buffer.from(decoded.subarray(1, 33));
+      const kInt = bytesToBigInt(key);
+      if (kInt <= 0n || kInt >= SECP_N) {
+        zeroizeBuffer(key);
+        throw new Error('WIF_PRIVATE_KEY_OUT_OF_RANGE');
+      }
+      return { privateKey32: key, compressed: true, testnet };
+    }
+    throw new Error('WIF_INVALID_LENGTH_OR_COMPRESSION_FLAG');
+  } finally {
+    zeroizeBuffer(decoded);
+  }
+}
+
+export function encodeWifPrivateKey(priv32, { compressed = true, testnet = false } = {}) {
+  const ver = Buffer.from([testnet ? 0xef : 0x80]);
+  const payload = compressed ? Buffer.concat([priv32, Buffer.from([0x01])]) : Buffer.from(priv32);
+  try {
+    return base58CheckEncode(ver, payload);
+  } finally {
+    zeroizeBuffer(payload);
+  }
+}
+
+export function deriveAllPublicAddressesFromSecp256k1Key(priv32, { compressedPreferred = true, testnet = false } = {}) {
+  const pubCompressed = secpPubKeyFromPriv32(priv32, 'compressed');
+  const pubUncompressed = secpPubKeyFromPriv32(priv32, 'uncompressed');
+  try {
+    const p2pkhVer = testnet ? [0x6f] : [0x00];
+    const p2shVer = testnet ? [0xc4] : [0x05];
+    const bechHrp = testnet ? 'tb' : 'bc';
+
+    const hash160Local = (b) => {
+      const s = sha256(b);
+      try {
+        return crypto.createHash('ripemd160').update(s).digest();
+      } catch {
+        // Fallback via encodeBtcP2pkh on mainnet when ripemd160 OpenSSL legacy absent
+        return base58CheckDecode(encodeBtcP2pkh(b)).subarray(1);
+      } finally {
+        zeroizeBuffer(s);
+      }
+    };
+
+    const p2pkhCompressed = testnet
+      ? base58CheckEncode(p2pkhVer, hash160Local(pubCompressed))
+      : encodeBtcP2pkh(pubCompressed);
+    const p2pkhUncompressed = testnet
+      ? base58CheckEncode(p2pkhVer, hash160Local(pubUncompressed))
+      : encodeBtcP2pkh(pubUncompressed);
+    const p2shP2wpkh = testnet
+      ? base58CheckEncode(p2shVer, hash160Local(Buffer.concat([Buffer.from([0x00, 0x14]), hash160Local(pubCompressed)])))
+      : encodeBtcP2shP2wpkh(pubCompressed);
+    const p2wpkh = testnet
+      ? `${bechHrp}1${encodeBtcBech32P2wpkh(pubCompressed).slice(3)}`
+      : encodeBtcBech32P2wpkh(pubCompressed);
+    const p2tr = encodeBtcBech32mTaprootFromPriv32(priv32, bechHrp);
+    const evmEip55 = encodeEthereumEip55(pubUncompressed);
+
+    return Object.freeze({
+      compressed_preferred: Boolean(compressedPreferred),
+      testnet: Boolean(testnet),
+      btc_p2pkh_compressed: p2pkhCompressed,
+      btc_p2pkh_uncompressed: p2pkhUncompressed,
+      btc_p2sh_p2wpkh: p2shP2wpkh,
+      btc_p2wpkh: p2wpkh,
+      btc_p2tr_taproot: p2tr,
+      evm_eip55: evmEip55,
+    });
+  } finally {
+    zeroizeBuffer(pubCompressed);
+    zeroizeBuffer(pubUncompressed);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Solana Associated Token Account (ATA) PDA Derivation (Exact Ed25519 Off-Curve Check)
+// ---------------------------------------------------------------------------
+const ED_P = (1n << 255n) - 19n;
+const ED_D = mod(-121665n * modInv(121666n, ED_P), ED_P);
+const ED_SQRT_M1 = modPow(2n, (ED_P - 1n) / 4n, ED_P);
+
+export function isOnEd25519Curve(bytes32) {
+  if (!bytes32 || bytes32.length !== 32) return false;
+  // Little-endian y coordinate (clear sign bit 255)
+  let y = 0n;
+  for (let i = 31; i >= 0; i -= 1) {
+    const b = i === 31 ? (bytes32[i] & 0x7f) : bytes32[i];
+    y = (y << 8n) | BigInt(b);
+  }
+  if (y >= ED_P) return false;
+  const y2 = mod(y * y, ED_P);
+  const u = mod(y2 - 1n, ED_P);
+  const v = mod(ED_D * y2 + 1n, ED_P);
+  if (v === 0n) return false;
+  // Compute x = u * v^3 * (u * v^7)^((p-5)/8) mod p (RFC 8032 §5.1.3)
+  const v3 = mod(v * v * v, ED_P);
+  const v7 = mod(v3 * v3 * v, ED_P);
+  let x = mod(u * v3 * modPow(mod(u * v7, ED_P), (ED_P - 5n) / 8n, ED_P), ED_P);
+  const vx2 = mod(v * x * x, ED_P);
+  if (vx2 === u) return true;
+  if (vx2 === mod(-u, ED_P)) {
+    x = mod(x * ED_SQRT_M1, ED_P);
+    return mod(v * x * x, ED_P) === u;
+  }
+  return false;
+}
+
+export function findSolanaProgramAddress(seeds, programIdBase58) {
+  const progBytes = base58Decode(programIdBase58);
+  if (progBytes.length !== 32) throw new Error('SOLANA_PROGRAM_ID_MUST_BE_32_BYTES');
+  const marker = Buffer.from('ProgramDerivedAddress', 'utf8');
+  for (let bump = 255; bump >= 0; bump -= 1) {
+    const buf = Buffer.concat([...seeds, Buffer.from([bump]), progBytes, marker]);
+    const hash = sha256(buf);
+    if (!isOnEd25519Curve(hash)) {
+      return Object.freeze({
+        address: base58Encode(hash),
+        bump,
+      });
+    }
+  }
+  throw new Error('SOLANA_PDA_NOT_FOUND');
+}
+
+export function deriveSolanaAtaAddress(
+  ownerBase58,
+  mintBase58 = CANONICAL_SOLANA_MINTS.WIF,
+  tokenProgramBase58 = CANONICAL_SOLANA_PROGRAMS.TOKEN_PROGRAM,
+) {
+  const ownerBytes = base58Decode(ownerBase58);
+  const tokenProgBytes = base58Decode(tokenProgramBase58);
+  const mintBytes = base58Decode(mintBase58);
+  if (ownerBytes.length !== 32 || mintBytes.length !== 32) {
+    throw new Error('SOLANA_OWNER_AND_MINT_MUST_BE_32_BYTES');
+  }
+  return findSolanaProgramAddress(
+    [ownerBytes, tokenProgBytes, mintBytes],
+    CANONICAL_SOLANA_PROGRAMS.ASSOCIATED_TOKEN_PROGRAM,
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Extended Puzzle Derivation Matrix (Mnemonic + WIF + Clue Passphrases + Taproot + Solana ATA)
+// ---------------------------------------------------------------------------
+export const EXTENDED_V34_PROFILES = Object.freeze([
+  Object.freeze({
+    id: 'btc-bip86-p2tr',
+    family: 'BTC',
+    network: 'bitcoin-mainnet',
+    curve: 'secp256k1',
+    path_template: "m/86'/0'/{account}'/{branch}/{index}",
+    default_branch: 0,
+    allowed_branches: Object.freeze([0, 1]),
+    address_encoding: 'BECH32M_P2TR_BC1P',
+    wallet_hints: Object.freeze(['BIP-86 Taproot (bc1p...)', 'Sparrow Taproot', 'Leather / Xverse Taproot']),
+  }),
+  Object.freeze({
+    id: 'sol-slip0010-coinbase',
+    family: 'SOL',
+    network: 'solana-mainnet',
+    curve: 'ed25519',
+    path_template: "m/44'/501'/{index}'/0'/0'",
+    default_branch: 0,
+    allowed_branches: Object.freeze([0]),
+    address_encoding: 'BASE58_ED25519_PUBKEY',
+    wallet_hints: Object.freeze(['Coinbase Wallet (Solana BIP-44 depth-5)', 'Exodus / SLIP-0010 variant']),
+  }),
+  Object.freeze({
+    id: 'sol-slip0010-change-index',
+    family: 'SOL',
+    network: 'solana-mainnet',
+    curve: 'ed25519',
+    path_template: "m/44'/501'/0'/0'/{index}'",
+    default_branch: 0,
+    allowed_branches: Object.freeze([0]),
+    address_encoding: 'BASE58_ED25519_PUBKEY',
+    wallet_hints: Object.freeze(['Phantom / Solflare (index-level sweep)', 'Solana CLI depth-5']),
+  }),
+  Object.freeze({
+    id: 'sol-slip0010-sollet-legacy',
+    family: 'SOL',
+    network: 'solana-mainnet',
+    curve: 'ed25519',
+    path_template: "m/501'/{index}'/0'/0'",
+    default_branch: 0,
+    allowed_branches: Object.freeze([0]),
+    address_encoding: 'BASE58_ED25519_PUBKEY',
+    wallet_hints: Object.freeze(['Sollet Legacy', 'Deprecated Phantom SLIP-0010']),
+  }),
+]);
+
+export const EXTENDED_PROFILE_IDS = Object.freeze([
+  ...WALLET_PROFILE_CATALOGUE.map((p) => p.id),
+  ...EXTENDED_V34_PROFILES.map((p) => p.id),
+]);
+
+export function deriveFullPuzzleMatrix({
+  mnemonic = null,
+  wif = null,
+  rawPrivateKeyHex = null,
+  candidatePassphrases = [''],
+  profileIds = EXTENDED_PROFILE_IDS,
+  account = 0,
+  branch = 0,
+  startIndex = 0,
+  count = 10,
+  extraIndices = [37, 613],
+  customPaths = [],
+  solanaMints = [
+    { symbol: 'WIF', mint: CANONICAL_SOLANA_MINTS.WIF },
+    { symbol: 'USDC', mint: CANONICAL_SOLANA_MINTS.USDC },
+  ],
+  maxTotalDerivations = Infinity,
+} = {}) {
+  const dedup = new Map();
+  const coverage = [];
+  let totalDerivations = 0;
+
+  const addEntry = ({ family, network, address, encoding, provenance }) => {
+    const key = `${family}:${address}`;
+    if (!dedup.has(key)) {
+      dedup.set(key, {
+        family,
+        network,
+        address,
+        encoding,
+        provenance_paths: [],
+        solana_atas: [],
+      });
+    }
+    const rec = dedup.get(key);
+    rec.provenance_paths.push(Object.freeze(provenance));
+    if (family === 'SOL' && rec.solana_atas.length === 0 && Array.isArray(solanaMints)) {
+      for (const m of solanaMints) {
+        try {
+          const ataStd = deriveSolanaAtaAddress(address, m.mint, CANONICAL_SOLANA_PROGRAMS.TOKEN_PROGRAM);
+          const ata2022 = deriveSolanaAtaAddress(address, m.mint, CANONICAL_SOLANA_PROGRAMS.TOKEN_2022_PROGRAM);
+          rec.solana_atas.push(Object.freeze({
+            symbol: m.symbol || 'CUSTOM',
+            mint: m.mint,
+            ata_spl: ataStd.address,
+            ata_token2022: ata2022.address,
+          }));
+        } catch {
+          // ignore malformed custom mint
+        }
+      }
+    }
+  };
+
+  // 1. Standalone WIF or Raw Hex Private Key expansion
+  if (wif && String(wif).trim()) {
+    const parsed = parseWifPrivateKey(String(wif).trim());
+    try {
+      const addrs = deriveAllPublicAddressesFromSecp256k1Key(parsed.privateKey32, {
+        compressedPreferred: parsed.compressed,
+        testnet: parsed.testnet,
+      });
+      const net = parsed.testnet ? 'bitcoin-testnet' : 'bitcoin-mainnet';
+      addEntry({ family: 'BTC', network: net, address: addrs.btc_p2pkh_compressed, encoding: 'WIF_P2PKH_COMPRESSED', provenance: { source: 'WIF', format: 'compressed_p2pkh', wif_was_compressed: parsed.compressed } });
+      addEntry({ family: 'BTC', network: net, address: addrs.btc_p2pkh_uncompressed, encoding: 'WIF_P2PKH_UNCOMPRESSED', provenance: { source: 'WIF', format: 'uncompressed_p2pkh', wif_was_compressed: parsed.compressed } });
+      addEntry({ family: 'BTC', network: net, address: addrs.btc_p2sh_p2wpkh, encoding: 'WIF_P2SH_P2WPKH', provenance: { source: 'WIF', format: 'p2sh_p2wpkh', wif_was_compressed: parsed.compressed } });
+      addEntry({ family: 'BTC', network: net, address: addrs.btc_p2wpkh, encoding: 'WIF_BECH32_P2WPKH', provenance: { source: 'WIF', format: 'p2wpkh', wif_was_compressed: parsed.compressed } });
+      addEntry({ family: 'BTC', network: net, address: addrs.btc_p2tr_taproot, encoding: 'WIF_BECH32M_P2TR', provenance: { source: 'WIF', format: 'p2tr_taproot', wif_was_compressed: parsed.compressed } });
+      addEntry({ family: 'EVM', network: 'ethereum-compatible', address: addrs.evm_eip55, encoding: 'WIF_TO_EVM_EIP55', provenance: { source: 'WIF', format: 'secp256k1_evm', wif_was_compressed: parsed.compressed } });
+      coverage.push(Object.freeze({ source: 'WIF', testnet: parsed.testnet, compressed_flag: parsed.compressed }));
+    } finally {
+      zeroizeBuffer(parsed.privateKey32);
+    }
+  }
+
+  if (rawPrivateKeyHex && String(rawPrivateKeyHex).trim()) {
+    const hex = String(rawPrivateKeyHex).trim().replace(/^0x/i, '');
+    if (!/^[0-9a-f]{64}$/i.test(hex)) throw new Error('RAW_PRIVATE_KEY_MUST_BE_32_BYTES_HEX');
+    const keyBuf = Buffer.from(hex, 'hex');
+    try {
+      const addrs = deriveAllPublicAddressesFromSecp256k1Key(keyBuf);
+      addEntry({ family: 'EVM', network: 'ethereum-compatible', address: addrs.evm_eip55, encoding: 'RAW_HEX_EVM_EIP55', provenance: { source: 'RAW_HEX', format: 'evm_eip55' } });
+      addEntry({ family: 'BTC', network: 'bitcoin-mainnet', address: addrs.btc_p2wpkh, encoding: 'RAW_HEX_BECH32_P2WPKH', provenance: { source: 'RAW_HEX', format: 'p2wpkh' } });
+      addEntry({ family: 'BTC', network: 'bitcoin-mainnet', address: addrs.btc_p2tr_taproot, encoding: 'RAW_HEX_BECH32M_P2TR', provenance: { source: 'RAW_HEX', format: 'p2tr_taproot' } });
+      coverage.push(Object.freeze({ source: 'RAW_HEX', derived_families: ['EVM', 'BTC'] }));
+    } finally {
+      zeroizeBuffer(keyBuf);
+    }
+  }
+
+  // 2. Mnemonic multi-convention + candidate passphrase + high-gap matrix
+  if (mnemonic && String(mnemonic).trim()) {
+    const validation = validateMnemonicFormat(mnemonic, { passphraseProvided: candidatePassphrases.some((p) => p !== '') });
+    if (!validation.valid) {
+      throw new Error(`MNEMONIC_VALIDATION_FAILED:${validation.status}`);
+    }
+
+    const indexSet = new Set();
+    const safeCount = Number(count ?? 10);
+    if (!Number.isSafeInteger(safeCount) || safeCount < 1) throw new Error('INVALID_COUNT');
+    const safeStart = Math.max(0, Number(startIndex || 0));
+    for (let i = 0; i < safeCount; i += 1) indexSet.add(safeStart + i);
+    for (const ex of (extraIndices || [])) {
+      if (Number.isSafeInteger(ex) && ex >= 0 && ex < 0x80000000) indexSet.add(ex);
+    }
+    const indices = [...indexSet].sort((a, b) => a - b);
+
+    const passList = (Array.isArray(candidatePassphrases) && candidatePassphrases.length > 0)
+      ? [...new Set(candidatePassphrases.map((p) => String(p ?? '')))]
+      : [''];
+
+    for (let pIdx = 0; pIdx < passList.length; pIdx += 1) {
+      const pass = passList[pIdx];
+      const passLabel = pass === '' ? 'EMPTY_PASSPHRASE' : `CANDIDATE_PASS_${pIdx}`;
+      const seedBuf = mnemonicToSeedBuffer(mnemonic, pass);
+      try {
+        for (const pid of profileIds) {
+          const profile = WALLET_PROFILE_CATALOGUE.find((p) => p.id === pid)
+            || EXTENDED_V34_PROFILES.find((p) => p.id === pid);
+          if (!profile) continue;
+          const effBranch = profile.allowed_branches.includes(branch) ? branch : profile.default_branch;
+
+          for (const idx of indices) {
+            if (++totalDerivations > maxTotalDerivations) break;
+            const pStr = profile.path_template
+              .replaceAll('{account}', String(account))
+              .replaceAll('{branch}', String(effBranch))
+              .replaceAll('{index}', String(idx));
+
+            if (profile.curve === 'secp256k1') {
+              const node = deriveBip32Path(seedBuf, pStr);
+              try {
+                let address;
+                if (profile.address_encoding === 'BECH32M_P2TR_BC1P') {
+                  address = encodeBtcBech32mTaprootFromPriv32(node.key, 'bc');
+                } else if (profile.address_encoding === 'EIP55_KECCAK256') {
+                  const pub = secpPubKeyFromPriv32(node.key, 'uncompressed');
+                  address = encodeEthereumEip55(pub);
+                  zeroizeBuffer(pub);
+                } else if (profile.address_encoding === 'BASE58CHECK_P2PKH_1') {
+                  const pub = secpPubKeyFromPriv32(node.key, 'compressed');
+                  address = encodeBtcP2pkh(pub);
+                  zeroizeBuffer(pub);
+                } else if (profile.address_encoding === 'BASE58CHECK_P2SH_P2WPKH_3') {
+                  const pub = secpPubKeyFromPriv32(node.key, 'compressed');
+                  address = encodeBtcP2shP2wpkh(pub);
+                  zeroizeBuffer(pub);
+                } else {
+                  const pub = secpPubKeyFromPriv32(node.key, 'compressed');
+                  address = encodeBtcBech32P2wpkh(pub);
+                  zeroizeBuffer(pub);
+                }
+                addEntry({
+                  family: profile.family,
+                  network: profile.network,
+                  address,
+                  encoding: profile.address_encoding,
+                  provenance: { source: 'MNEMONIC', passphrase_label: passLabel, profile_id: pid, path: pStr, account, branch: effBranch, index: idx },
+                });
+              } finally {
+                zeroizeBuffer(node.key);
+                zeroizeBuffer(node.chainCode);
+              }
+            } else if (profile.curve === 'ed25519') {
+              const node = deriveSlip0010Ed25519Path(seedBuf, pStr);
+              try {
+                const pub32 = ed25519PublicKeyFromSeed32(node.key);
+                const address = encodeSolanaBase58(pub32);
+                zeroizeBuffer(pub32);
+                addEntry({
+                  family: 'SOL',
+                  network: 'solana-mainnet',
+                  address,
+                  encoding: 'BASE58_ED25519_PUBKEY',
+                  provenance: { source: 'MNEMONIC', passphrase_label: passLabel, profile_id: pid, path: pStr, account, branch: 0, index: idx },
+                });
+              } finally {
+                zeroizeBuffer(node.key);
+                zeroizeBuffer(node.chainCode);
+              }
+            }
+          }
+          coverage.push(Object.freeze({ profile_id: pid, passphrase_label: passLabel, indices_count: indices.length, max_index: indices[indices.length - 1] }));
+        }
+
+        // Custom operator-specified derivation paths (e.g. m/44'/60'/0'/0/613)
+        for (const cp of (customPaths || [])) {
+          if (!cp || typeof cp !== 'string' || !cp.trim().startsWith('m/')) continue;
+          const cleanPath = cp.trim();
+          const isSol = cleanPath.includes("/501'");
+          if (isSol) {
+            const node = deriveSlip0010Ed25519Path(seedBuf, cleanPath);
+            try {
+              const pub32 = ed25519PublicKeyFromSeed32(node.key);
+              addEntry({ family: 'SOL', network: 'solana-mainnet', address: encodeSolanaBase58(pub32), encoding: 'CUSTOM_ED25519', provenance: { source: 'MNEMONIC', passphrase_label: passLabel, profile_id: 'custom-path', path: cleanPath } });
+              zeroizeBuffer(pub32);
+            } finally { zeroizeBuffer(node.key); zeroizeBuffer(node.chainCode); }
+          } else {
+            const node = deriveBip32Path(seedBuf, cleanPath);
+            try {
+              const addrs = deriveAllPublicAddressesFromSecp256k1Key(node.key);
+              addEntry({ family: 'EVM', network: 'ethereum-compatible', address: addrs.evm_eip55, encoding: 'CUSTOM_EVM_EIP55', provenance: { source: 'MNEMONIC', passphrase_label: passLabel, profile_id: 'custom-path', path: cleanPath } });
+              addEntry({ family: 'BTC', network: 'bitcoin-mainnet', address: addrs.btc_p2wpkh, encoding: 'CUSTOM_BTC_P2WPKH', provenance: { source: 'MNEMONIC', passphrase_label: passLabel, profile_id: 'custom-path', path: cleanPath } });
+            } finally { zeroizeBuffer(node.key); zeroizeBuffer(node.chainCode); }
+          }
+        }
+      } finally {
+        zeroizeBuffer(seedBuf);
+      }
+    }
+  }
+
+  const identifiers = [...dedup.values()].map((item) => Object.freeze({
+    ...item,
+    provenance_paths: Object.freeze(item.provenance_paths),
+    solana_atas: Object.freeze(item.solana_atas),
+    multi_profile_collision: item.provenance_paths.length > 1,
+  }));
+
+  return Object.freeze({
+    schema: 'td613.hma.puzzle-derivation-matrix/v3',
+    unique_identifier_count: identifiers.length,
+    multi_profile_collisions: identifiers.filter((x) => x.multi_profile_collision).length,
+    total_derivations_executed: totalDerivations,
+    identifiers: Object.freeze(identifiers),
+    coverage: Object.freeze(coverage),
+    private_keys_exported: false,
+  });
+}
+
+// ---------------------------------------------------------------------------
+// RFC-6979 Deterministic secp256k1 ECDSA Signer (Low-S EIP-2 + Exact yParity)
+// ---------------------------------------------------------------------------
+function rfc6979GenerateK(priv32, hash32) {
+  let V = Buffer.alloc(32, 0x01);
+  let K = Buffer.alloc(32, 0x00);
+  const hmac = (key, data) => crypto.createHmac('sha256', key).update(data).digest();
+
+  K = hmac(K, Buffer.concat([V, Buffer.from([0x00]), priv32, hash32]));
+  V = hmac(K, V);
+  K = hmac(K, Buffer.concat([V, Buffer.from([0x01]), priv32, hash32]));
+  V = hmac(K, V);
+
+  for (let attempt = 0; attempt < 64; attempt += 1) {
+    V = hmac(K, V);
+    const k = bytesToBigInt(V);
+    if (k >= 1n && k < SECP_N) {
+      return { k, cleanup: () => { zeroizeBuffer(V); zeroizeBuffer(K); } };
+    }
+    K = hmac(K, Buffer.concat([V, Buffer.from([0x00])]));
+    V = hmac(K, V);
+  }
+  zeroizeBuffer(V);
+  zeroizeBuffer(K);
+  throw new Error('RFC6979_NONCE_EXHAUSTED');
+}
+
+export function signSecp256k1DigestDeterministic(priv32, hash32) {
+  const d = bytesToBigInt(priv32);
+  if (d <= 0n || d >= SECP_N) throw new Error('INVALID_PRIVATE_KEY');
+  const z = bytesToBigInt(hash32);
+  const { k, cleanup } = rfc6979GenerateK(priv32, hash32);
+  try {
+    const R = secpPointMul(k);
+    const r = mod(R[0], SECP_N);
+    if (r === 0n) throw new Error('ECDSA_ZERO_R');
+    let s = mod(modInv(k, SECP_N) * mod(z + r * d, SECP_N), SECP_N);
+    if (s === 0n) throw new Error('ECDSA_ZERO_S');
+    let yParity = Number(R[1] & 1n);
+    if (R[0] >= SECP_N) yParity ^= 2; // practically unreachable (2^-128)
+    // EIP-2 canonical low-S normalization
+    if (s > SECP_HALF_N) {
+      s = SECP_N - s;
+      yParity ^= 1;
+    }
+    return Object.freeze({
+      r: bigIntToBytes(r, 32),
+      s: bigIntToBytes(s, 32),
+      yParity,
+      rHex: `0x${r.toString(16).padStart(64, '0')}`,
+      sHex: `0x${s.toString(16).padStart(64, '0')}`,
+    });
+  } finally {
+    cleanup();
+  }
+}
+
+// ---------------------------------------------------------------------------
+// EVM RLP Encoder + EIP-1559 (Type-2) & Legacy EIP-155 Transaction Signer
+// ---------------------------------------------------------------------------
+function intToMinimalBuffer(val) {
+  const n = BigInt(val ?? 0n);
+  if (n < 0n) throw new Error('RLP_NEGATIVE_INT_FORBIDDEN');
+  if (n === 0n) return Buffer.alloc(0);
+  let hex = n.toString(16);
+  if (hex.length % 2 === 1) hex = `0${hex}`;
+  return Buffer.from(hex, 'hex');
+}
+
+function hexToBuf(hexStr) {
+  if (!hexStr || hexStr === '0x' || hexStr === '') return Buffer.alloc(0);
+  const clean = String(hexStr).replace(/^0x/i, '');
+  return Buffer.from(clean.length % 2 === 1 ? `0${clean}` : clean, 'hex');
+}
+
+function encodeLength(len, offset) {
+  if (len < 56) return Buffer.from([len + offset]);
+  const lenBuf = intToMinimalBuffer(len);
+  return Buffer.concat([Buffer.from([lenBuf.length + offset + 55]), lenBuf]);
+}
+
+export function rlpEncode(input) {
+  if (Array.isArray(input)) {
+    const encodedItems = Buffer.concat(input.map((item) => rlpEncode(item)));
+    return Buffer.concat([encodeLength(encodedItems.length, 0xc0), encodedItems]);
+  }
+  const buf = Buffer.isBuffer(input) ? input : Buffer.from(input);
+  if (buf.length === 1 && buf[0] < 0x80) return buf;
+  return Buffer.concat([encodeLength(buf.length, 0x80), buf]);
+}
+
+export function ecRecoverEvmAddress(digest32, rHex, sHex, yParity) {
+  const r = BigInt(rHex);
+  const s = BigInt(sHex);
+  const z = bytesToBigInt(digest32);
+  if (r <= 0n || r >= SECP_N || s <= 0n || s >= SECP_N) throw new Error('ECRECOVER_INVALID_RS');
+  const x = r;
+  const y2 = mod(modPow(x, 3n, SECP_P) + 7n, SECP_P);
+  let y = modPow(y2, (SECP_P + 1n) / 4n, SECP_P);
+  if (mod(y * y, SECP_P) !== y2) throw new Error('ECRECOVER_X_NOT_ON_CURVE');
+  if (Number(y & 1n) !== (Number(yParity) & 1)) y = SECP_P - y;
+  const R = [x, y];
+  const rInv = modInv(r, SECP_N);
+  const u1 = mod(-z * rInv, SECP_N);
+  const u2 = mod(s * rInv, SECP_N);
+  const Q = secpPointAdd(secpPointMul(u1), secpPointMul(u2, R));
+  if (!Q) throw new Error('ECRECOVER_INFINITY');
+  const uncomp = Buffer.concat([Buffer.from([0x04]), bigIntToBytes(Q[0], 32), bigIntToBytes(Q[1], 32)]);
+  return encodeEthereumEip55(uncomp);
+}
+
+export function signEvmTransaction({
+  privateKey32,
+  type = 2, // 2 = EIP-1559 (recommended), 0 = Legacy EIP-155
+  chainId = 1,
+  nonce = 0,
+  maxPriorityFeePerGas = 1_500_000_000n,
+  maxFeePerGas = 30_000_000_000n,
+  gasPrice = 20_000_000_000n,
+  gasLimit = 100_000n,
+  to = '',
+  value = 0n,
+  data = '0x',
+  accessList = [],
+}) {
+  const pubUncomp = secpPubKeyFromPriv32(privateKey32, 'uncompressed');
+  const fromAddress = encodeEthereumEip55(pubUncomp);
+  zeroizeBuffer(pubUncomp);
+
+  const toBuf = to ? hexToBuf(to) : Buffer.alloc(0);
+  if (toBuf.length !== 0 && toBuf.length !== 20) throw new Error('EVM_TO_ADDRESS_MUST_BE_20_BYTES');
+  const dataBuf = hexToBuf(data);
+
+  if (Number(type) === 2) {
+    const unsignedFields = [
+      intToMinimalBuffer(chainId),
+      intToMinimalBuffer(nonce),
+      intToMinimalBuffer(maxPriorityFeePerGas),
+      intToMinimalBuffer(maxFeePerGas),
+      intToMinimalBuffer(gasLimit),
+      toBuf,
+      intToMinimalBuffer(value),
+      dataBuf,
+      accessList || [],
+    ];
+    const signingPayload = Buffer.concat([Buffer.from([0x02]), rlpEncode(unsignedFields)]);
+    const digest = keccak256(signingPayload);
+    const sig = signSecp256k1DigestDeterministic(privateKey32, digest);
+    const signedFields = [
+      ...unsignedFields,
+      intToMinimalBuffer(sig.yParity),
+      intToMinimalBuffer(bytesToBigInt(sig.r)),
+      intToMinimalBuffer(bytesToBigInt(sig.s)),
+    ];
+    const rawTx = Buffer.concat([Buffer.from([0x02]), rlpEncode(signedFields)]);
+    const txHash = `0x${keccak256(rawTx).toString('hex')}`;
+    return Object.freeze({
+      type: 2,
+      from: fromAddress,
+      to: toBuf.length === 20 ? toEip55Address(toBuf) : null,
+      chainId: Number(chainId),
+      nonce: Number(nonce),
+      valueWei: BigInt(value).toString(),
+      gasLimit: BigInt(gasLimit).toString(),
+      maxPriorityFeePerGasWei: BigInt(maxPriorityFeePerGas).toString(),
+      maxFeePerGasWei: BigInt(maxFeePerGas).toString(),
+      yParity: sig.yParity,
+      r: sig.rHex,
+      s: sig.sHex,
+      txHash,
+      rawTransactionHex: `0x${rawTx.toString('hex')}`,
+    });
+  }
+
+  // Legacy EIP-155 (type 0)
+  const unsignedLegacy = [
+    intToMinimalBuffer(nonce),
+    intToMinimalBuffer(gasPrice),
+    intToMinimalBuffer(gasLimit),
+    toBuf,
+    intToMinimalBuffer(value),
+    dataBuf,
+    intToMinimalBuffer(chainId),
+    Buffer.alloc(0),
+    Buffer.alloc(0),
+  ];
+  const digest = keccak256(rlpEncode(unsignedLegacy));
+  const sig = signSecp256k1DigestDeterministic(privateKey32, digest);
+  const v = BigInt(chainId) * 2n + 35n + BigInt(sig.yParity);
+  const signedLegacy = [
+    intToMinimalBuffer(nonce),
+    intToMinimalBuffer(gasPrice),
+    intToMinimalBuffer(gasLimit),
+    toBuf,
+    intToMinimalBuffer(value),
+    dataBuf,
+    intToMinimalBuffer(v),
+    intToMinimalBuffer(bytesToBigInt(sig.r)),
+    intToMinimalBuffer(bytesToBigInt(sig.s)),
+  ];
+  const rawTx = rlpEncode(signedLegacy);
+  const txHash = `0x${keccak256(rawTx).toString('hex')}`;
+  return Object.freeze({
+    type: 0,
+    from: fromAddress,
+    to: toBuf.length === 20 ? toEip55Address(toBuf) : null,
+    chainId: Number(chainId),
+    nonce: Number(nonce),
+    valueWei: BigInt(value).toString(),
+    gasLimit: BigInt(gasLimit).toString(),
+    gasPriceWei: BigInt(gasPrice).toString(),
+    v: v.toString(),
+    yParity: sig.yParity,
+    r: sig.rHex,
+    s: sig.sHex,
+    txHash,
+    rawTransactionHex: `0x${rawTx.toString('hex')}`,
+  });
+}
+
+export function signEvmPersonalMessage({ privateKey32, message }) {
+  const msgBuf = Buffer.isBuffer(message) ? message : Buffer.from(String(message), 'utf8');
+  const prefix = Buffer.from(`\x19Ethereum Signed Message:\n${msgBuf.length}`, 'utf8');
+  const digest = keccak256(Buffer.concat([prefix, msgBuf]));
+  const sig = signSecp256k1DigestDeterministic(privateKey32, digest);
+  const v = 27 + sig.yParity;
+  const sigHex = `0x${sig.r.toString('hex')}${sig.s.toString('hex')}${v.toString(16).padStart(2, '0')}`;
+  const pubUncomp = secpPubKeyFromPriv32(privateKey32, 'uncompressed');
+  const signer = encodeEthereumEip55(pubUncomp);
+  zeroizeBuffer(pubUncomp);
+  return Object.freeze({ signer, signatureHex: sigHex, v, r: sig.rHex, s: sig.sHex });
+}
+
+const ED25519_PKCS8_PREFIX = Buffer.from('302e020100300506032b657004220420', 'hex');
+
+export function signSolanaMessageBytes({ seed32, messageBytes }) {
+  const pkcs8 = Buffer.concat([ED25519_PKCS8_PREFIX, seed32]);
+  const msg = Buffer.isBuffer(messageBytes) ? messageBytes : Buffer.from(messageBytes);
+  try {
+    const privObj = crypto.createPrivateKey({ key: pkcs8, format: 'der', type: 'pkcs8' });
+    const pubObj = crypto.createPublicKey(privObj);
+    const sig = crypto.sign(null, msg, privObj);
+    const verified = crypto.verify(null, msg, pubObj, sig);
+    const pubRaw = ed25519PublicKeyFromSeed32(seed32);
+    const signerBase58 = encodeSolanaBase58(pubRaw);
+    zeroizeBuffer(pubRaw);
+    return Object.freeze({
+      signer: signerBase58,
+      signatureBase58: base58Encode(sig),
+      signatureHex: `0x${sig.toString('hex')}`,
+      verified,
+    });
+  } finally {
+    zeroizeBuffer(pkcs8);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// ERC-20 ABI Calldata Encoder & Revert Decoder
+// ---------------------------------------------------------------------------
+function padAddress32(addrHex) {
+  const clean = String(addrHex || '').trim().replace(/^0x/i, '').toLowerCase();
+  if (!/^[0-9a-f]{40}$/.test(clean)) throw new Error('INVALID_EVM_ADDRESS');
+  return clean.padStart(64, '0');
+}
+
+function padUint256(val) {
+  const n = BigInt(val ?? 0n);
+  if (n < 0n || n >= (1n << 256n)) throw new Error('UINT256_OUT_OF_RANGE');
+  return n.toString(16).padStart(64, '0');
+}
+
+export function encodeErc20Calldata(fnName, args = {}) {
+  switch (fnName) {
+    case 'approve':
+      return `0x095ea7b3${padAddress32(args.spender)}${padUint256(args.amount)}`;
+    case 'transfer':
+      return `0xa9059cbb${padAddress32(args.to)}${padUint256(args.amount)}`;
+    case 'transferFrom':
+      return `0x23b872dd${padAddress32(args.from)}${padAddress32(args.to)}${padUint256(args.amount)}`;
+    case 'balanceOf':
+      return `0x70a08231${padAddress32(args.owner)}`;
+    case 'allowance':
+      return `0xdd62ed3e${padAddress32(args.owner)}${padAddress32(args.spender)}`;
+    case 'name':
+      return '0x06fdde03';
+    case 'symbol':
+      return '0x95d89b41';
+    case 'decimals':
+      return '0x313ce567';
+    case 'totalSupply':
+      return '0x18160ddd';
+    default:
+      throw new Error(`UNSUPPORTED_ERC20_FN:${fnName}`);
+  }
+}
+
+export function decodeEvmRevertData(hexStr) {
+  const clean = String(hexStr || '').replace(/^0x/i, '').toLowerCase();
+  if (!clean) return { kind: 'EMPTY_REVERT', message: 'Reverted with empty data' };
+  if (clean.startsWith('08c379a0') && clean.length >= 136) {
+    // Error(string)
+    const lenHex = clean.slice(72, 136);
+    const byteLen = Number(BigInt(`0x${lenHex}`));
+    const strHex = clean.slice(136, 136 + byteLen * 2);
+    return { kind: 'ERROR_STRING', message: Buffer.from(strHex, 'hex').toString('utf8') };
+  }
+  if (clean.startsWith('4e487b71') && clean.length >= 72) {
+    const code = Number(BigInt(`0x${clean.slice(8, 72)}`));
+    const panicMap = {
+      0x01: 'ASSERTION_FAILED',
+      0x11: 'ARITHMETIC_OVERFLOW_OR_UNDERFLOW',
+      0x12: 'DIVISION_BY_ZERO',
+      0x32: 'ARRAY_OUT_OF_BOUNDS',
+    };
+    return { kind: 'PANIC_UINT256', code, message: panicMap[code] || `PANIC_0x${code.toString(16)}` };
+  }
+  return { kind: 'CUSTOM_ERROR', selector: `0x${clean.slice(0, 8)}`, rawHex: `0x${clean}` };
+}
+
+// ---------------------------------------------------------------------------
+// Password-Protected Local Vault Document (.td613vault — scrypt + AES-256-GCM)
+// ---------------------------------------------------------------------------
+export const VAULT_SCHEMA = 'td613.hma.encrypted-vault/v1';
+
+export function encryptLocalVaultDocument(secretObject, password) {
+  const pw = String(password ?? '');
+  if (pw.length < 8) throw new Error('VAULT_PASSWORD_MIN_8_CHARS');
+  const salt = crypto.randomBytes(16);
+  const iv = crypto.randomBytes(12);
+  const key = crypto.scryptSync(pw, salt, 32, { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
+  const plaintext = Buffer.from(JSON.stringify(secretObject), 'utf8');
+  try {
+    const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+    cipher.setAAD(Buffer.from(VAULT_SCHEMA, 'utf8'));
+    const ct = Buffer.concat([cipher.update(plaintext), cipher.final()]);
+    const tag = cipher.getAuthTag();
+    return Object.freeze({
+      schema: VAULT_SCHEMA,
+      kdf: Object.freeze({ alg: 'scrypt', N: 32768, r: 8, p: 1, salt_b64: salt.toString('base64') }),
+      cipher: Object.freeze({ alg: 'aes-256-gcm', iv_b64: iv.toString('base64'), tag_b64: tag.toString('base64') }),
+      ciphertext_b64: ct.toString('base64'),
+      created_at_utc: new Date().toISOString(),
+    });
+  } finally {
+    zeroizeBuffer(key);
+    zeroizeBuffer(plaintext);
+  }
+}
+
+export function decryptLocalVaultDocument(vaultEnvelope, password) {
+  if (!vaultEnvelope || vaultEnvelope.schema !== VAULT_SCHEMA) {
+    throw new Error('VAULT_INVALID_SCHEMA');
+  }
+  const salt = Buffer.from(vaultEnvelope.kdf?.salt_b64 || '', 'base64');
+  const iv = Buffer.from(vaultEnvelope.cipher?.iv_b64 || '', 'base64');
+  const tag = Buffer.from(vaultEnvelope.cipher?.tag_b64 || '', 'base64');
+  const ct = Buffer.from(vaultEnvelope.ciphertext_b64 || '', 'base64');
+  const key = crypto.scryptSync(
+    String(password ?? ''),
+    salt,
+    32,
+    { N: Number(vaultEnvelope.kdf?.N || 32768), r: Number(vaultEnvelope.kdf?.r || 8), p: Number(vaultEnvelope.kdf?.p || 1), maxmem: 64 * 1024 * 1024 },
+  );
+  let pt;
+  try {
+    const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
+    decipher.setAAD(Buffer.from(VAULT_SCHEMA, 'utf8'));
+    decipher.setAuthTag(tag);
+    pt = Buffer.concat([decipher.update(ct), decipher.final()]);
+    return JSON.parse(pt.toString('utf8'));
+  } catch {
+    throw new Error('VAULT_DECRYPTION_FAILED_WRONG_PASSWORD_OR_CORRUPT');
+  } finally {
+    zeroizeBuffer(key);
+    zeroizeBuffer(pt);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Published Cryptographic Vector Self-Test (BIP-86 Taproot, WIF, Solana ATA, EVM Tx, Vault)
+// ---------------------------------------------------------------------------
+export function verifyLiveOperatorCryptoVectors() {
+  const checks = [];
+  const assertEq = (id, actual, expected) => {
+    const pass = actual === expected;
+    checks.push(Object.freeze({ id, pass, actual, expected }));
+    if (!pass) throw new Error(`LIVE_CRYPTO_VECTOR_FAILED:${id}:${actual}!=${expected}`);
+  };
+
+  // 1. Official BIP-86 Taproot Test Vector ("abandon ... about", empty pass, m/86'/0'/0'/0/0)
+  const testSeed = mnemonicToSeedBuffer('abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about', '');
+  const tapNode = deriveBip32Path(testSeed, "m/86'/0'/0'/0/0");
+  assertEq(
+    'BIP86_TAPROOT_ABANDON_0',
+    encodeBtcBech32mTaprootFromPriv32(tapNode.key, 'bc'),
+    'bc1p5cyxnuxmeuwuvkwfem96lqzszd02n6xdcjrs20cac6yqjjwudpxqkedrcr',
+  );
+  zeroizeBuffer(tapNode.key);
+  zeroizeBuffer(tapNode.chainCode);
+
+  // 2. Official Bitcoin WIF Vector (private key = 0x0000...0001)
+  const keyOne = Buffer.alloc(32, 0);
+  keyOne[31] = 1;
+  const wifCompressed = encodeWifPrivateKey(keyOne, { compressed: true, testnet: false });
+  const wifUncompressed = encodeWifPrivateKey(keyOne, { compressed: false, testnet: false });
+  assertEq('BTC_WIF_KEY1_COMPRESSED', wifCompressed, 'KwDiBf89QgGbjEhKnhXJuH7LrciVrZi3qYjgd9M7rFU73sVHnoWn');
+  assertEq('BTC_WIF_KEY1_UNCOMPRESSED', wifUncompressed, '5HpHagT65TZzG1PH3CSu63k8DbpvD8s5ip4nEB3kEsreAnchuDf');
+  const parsedComp = parseWifPrivateKey(wifCompressed);
+  assertEq('BTC_WIF_PARSE_ROUNDTRIP', parsedComp.privateKey32.equals(keyOne) && parsedComp.compressed === true, true);
+  const key1Addrs = deriveAllPublicAddressesFromSecp256k1Key(parsedComp.privateKey32);
+  assertEq('BTC_KEY1_P2PKH_COMPRESSED', key1Addrs.btc_p2pkh_compressed, '1BgGZ9tcN4rm9KBzDn7KprQz87SZ26SAMH');
+  assertEq('BTC_KEY1_P2PKH_UNCOMPRESSED', key1Addrs.btc_p2pkh_uncompressed, '1EHNa6Q4Jz2uvNExL497mE43ikXhwF6kZm');
+  assertEq('BTC_KEY1_P2WPKH', key1Addrs.btc_p2wpkh, 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4');
+  assertEq('EVM_KEY1_EIP55', key1Addrs.evm_eip55, '0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf');
+  zeroizeBuffer(parsedComp.privateKey32);
+
+  // 3. Solana ATA PDA Vector (known owner + USDC mint + $WIF mint + Ed25519 on-curve positive control)
+  const solNode = deriveSlip0010Ed25519Path(testSeed, "m/44'/501'/0'/0'");
+  const solPub32 = ed25519PublicKeyFromSeed32(solNode.key);
+  assertEq('SOL_ED25519_REAL_PUBKEY_IS_ON_CURVE', isOnEd25519Curve(solPub32), true);
+  const solOwner = encodeSolanaBase58(solPub32);
+  const wifAta = deriveSolanaAtaAddress(solOwner, CANONICAL_SOLANA_MINTS.WIF);
+  assertEq('SOL_ATA_WIF_VALID_OFFCURVE', isOnEd25519Curve(base58Decode(wifAta.address)), false);
+  assertEq('SOL_ATA_WIF_NONEMPTY', wifAta.address.length >= 32 && wifAta.bump <= 255, true);
+  const knownAta = deriveSolanaAtaAddress('vines1vzrYbzLMRdu58ou5XTby4qAqVRLmqo36NKPTg', CANONICAL_SOLANA_MINTS.USDC);
+  assertEq('SOL_ATA_KNOWN_USDC_PDA', knownAta.address, '9jrTvdU2Am3UmgSAX8EKS9wwrSufkWRbZzEukDogqpQg');
+  assertEq('SOL_ATA_KNOWN_OFFCURVE', isOnEd25519Curve(base58Decode(knownAta.address)), false);
+
+  // Extended V3.4 Solana variants: Coinbase (depth-5) vs Phantom/Solflare standard vs Sollet legacy
+  const solCbNode = deriveSlip0010Ed25519Path(testSeed, "m/44'/501'/0'/0'/0'");
+  const solCbPub = ed25519PublicKeyFromSeed32(solCbNode.key);
+  const solCbAddr = encodeSolanaBase58(solCbPub);
+  const solLegNode = deriveSlip0010Ed25519Path(testSeed, "m/501'/0'/0'/0'");
+  const solLegPub = ed25519PublicKeyFromSeed32(solLegNode.key);
+  const solLegAddr = encodeSolanaBase58(solLegPub);
+  assertEq('SOL_COINBASE_VS_PHANTOM_DISTINCT', solCbAddr !== solOwner && solLegAddr !== solOwner && solCbAddr !== solLegAddr, true);
+  zeroizeBuffer(solCbNode.key);
+  zeroizeBuffer(solCbNode.chainCode);
+  zeroizeBuffer(solCbPub);
+  zeroizeBuffer(solLegNode.key);
+  zeroizeBuffer(solLegNode.chainCode);
+  zeroizeBuffer(solLegPub);
+
+  // 4. EVM EIP-1559 & Legacy EIP-155 Signing + ECDSA Recovery Self-Proof + ERC-20 ABI Calldata
+  const approveData = encodeErc20Calldata('approve', {
+    spender: '0x000000000000000000000000000000000000dead',
+    amount: 0n,
+  });
+  assertEq('ERC20_APPROVE_ZERO_SELECTOR', approveData.startsWith('0x095ea7b3') && approveData.length === 138, true);
+  const signedEip1559 = signEvmTransaction({
+    privateKey32: keyOne,
+    type: 2,
+    chainId: 1,
+    nonce: 0,
+    maxPriorityFeePerGas: 1_000_000_000n,
+    maxFeePerGas: 20_000_000_000n,
+    gasLimit: 65_000n,
+    to: '0x000000000000000000000000000000000000dead',
+    value: 0n,
+    data: approveData,
+  });
+  assertEq('EVM_EIP1559_PREFIX_02', signedEip1559.rawTransactionHex.startsWith('0x02') && signedEip1559.from === '0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf', true);
+  const msgSig = signEvmPersonalMessage({ privateKey32: keyOne, message: 'TD613-EVM-RECOVERY-CHECK' });
+  const msgDigest = keccak256(Buffer.from(`\x19Ethereum Signed Message:\n${'TD613-EVM-RECOVERY-CHECK'.length}TD613-EVM-RECOVERY-CHECK`, 'utf8'));
+  assertEq('EVM_ECRECOVER_EXACT_SIGNER', ecRecoverEvmAddress(msgDigest, msgSig.r, msgSig.s, msgSig.v - 27), '0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf');
+  const signedLegacy = signEvmTransaction({
+    privateKey32: keyOne,
+    type: 0,
+    chainId: 1,
+    nonce: 0,
+    gasPrice: 20_000_000_000n,
+    gasLimit: 21_000n,
+    to: '0x000000000000000000000000000000000000dead',
+    value: 1_000_000_000_000_000n,
+  });
+  assertEq('EVM_LEGACY_V_EIP155', signedLegacy.v === '37' || signedLegacy.v === '38', true);
+
+  // 5. Solana Ed25519 signing self-verification
+  const solSig = signSolanaMessageBytes({ seed32: solNode.key, messageBytes: Buffer.from('td613-synth-tx', 'utf8') });
+  assertEq('SOL_ED25519_SIGN_VERIFY', solSig.verified, true);
+
+  // 6. AES-256-GCM + scrypt Encrypted Local Vault roundtrip & wrong-password refusal
+  const vault = encryptLocalVaultDocument({ note: 'synthetic-vault-test', words: 'abandon about' }, 'OperatorPass!613');
+  const dec = decryptLocalVaultDocument(vault, 'OperatorPass!613');
+  assertEq('VAULT_ROUNDTRIP', dec.note === 'synthetic-vault-test', true);
+  let wrongPassThrew = false;
+  try { decryptLocalVaultDocument(vault, 'WrongPassword99'); } catch { wrongPassThrew = true; }
+  assertEq('VAULT_WRONG_PASSWORD_REJECTED', wrongPassThrew, true);
+
+  zeroizeBuffer(testSeed);
+  zeroizeBuffer(solNode.key);
+  zeroizeBuffer(solNode.chainCode);
+  zeroizeBuffer(solPub32);
+  zeroizeBuffer(keyOne);
+
+  return Object.freeze({
+    schema: 'td613.hma.live-operator-crypto-vectors/v3',
+    all_passed: checks.every((c) => c.pass),
+    vector_count: checks.length,
+    checks: Object.freeze(checks),
+  });
+}

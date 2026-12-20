@@ -27,3 +27,6 @@ export * from './epistemic-apprenticeship.js';
 export * from './counterworld-foundry.js';
 export * from './experiments.js';
 export * from './visual-geometry.js';
+export * from './local-approval-chain.js';
+export * from './local-clue-workbench.js';
+export * from './cryptographic-frontier-kernel.js';

@@ -1,6 +1,6 @@
 {
   "schema": "td613.hma.native-boundary-manifest/v1",
-  "boundary_version": "1.0.0-v2-synthetic-only",
+  "boundary_version": "1.1.0-v34-unified-operator-boundary",
   "wordlist_sha256": "2f5eed53a4727b4bf8880d8f3f199efc90e58503646d9ff8eff3a2ed3b24dbda",
   "trust_source": "TD613-TCP repository committed manifest (verify git commit SHA before private operator execution)",
   "node_engine_requirement": ">=20.0.0 (OpenSSL secp256k1 + ed25519 + sha256/512/ripemd160)",
@@ -13,26 +13,31 @@
     },
     {
       "file": "crypto-profiles.mjs",
-      "bytes": 42072,
-      "sha256": "fc604fd7b062db7c1457bed72e620e50c7bed6c588d36b812c87804b551b3697"
+      "bytes": 41949,
+      "sha256": "8a5007786649e23b64e2fd473b148d8cbbd48431dd4ecc1c41f6bf68ca7f2323"
     },
     {
       "file": "daemon.mjs",
-      "bytes": 22279,
-      "sha256": "9ef537696546c875e92adb9e70373ea4d9f085706f6776fcddcaafdc19657df8"
+      "bytes": 45959,
+      "sha256": "d865b146e60837f236e84e2762db62eeefa3e5de13d1f35a479cd44814f9bf1e"
     },
     {
       "file": "launcher.mjs",
-      "bytes": 7495,
-      "sha256": "e5e33e0c8d23744918379557ee55015282f30e0170a58645a14bd3290c52a76d"
+      "bytes": 7782,
+      "sha256": "5c536137f7a1f81f026626479b5ce7d1ddafaf956d0bd7e46328db53aadca952"
+    },
+    {
+      "file": "live-operator-crypto.mjs",
+      "bytes": 49145,
+      "sha256": "e7c09b0be124aa161a398b1c9af56927b16683477cd22e36718cbde6b3fd8302"
     },
     {
       "file": "manifest.mjs",
-      "bytes": 7334,
-      "sha256": "a042d1307ea6ae2c3b1c9b1eadec75b0d42e79cf4acf2797735d276532997992"
+      "bytes": 7364,
+      "sha256": "346b25980f3149adf9cde1c7ec7deac2ffc90f239cf1c33141724c16ee2e9137"
     }
   ],
-  "manifest_sha256": "5838eaee476f18d8e8779b3173fb631c978eb48f8ccd581971e1c27385ce0e19",
+  "manifest_sha256": "33f59c6ceeb5ed0a305985b2f4bd8baff6350bf6e11e4e6f5e576a15a5ecd922",
   "attestation": {
     "algorithm": "SHA256_COMMIT_BOUND_MANIFEST",
     "detached_ed25519_signature_b64": null,

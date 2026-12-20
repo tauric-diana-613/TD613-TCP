@@ -32,6 +32,7 @@
         <nav class="obs-nav" id="obs-nav" role="tablist" aria-label="Recon Salon Observatory Rooms"></nav>
 
         <div class="obs-tools">
+          <button type="button" id="btn-open-operator-ingress" class="tool-chip" title="Open Operator Secret Sign-In Membrane">Operator Login</button>
           <button type="button" id="btn-toggle-register" class="tool-chip" title="Toggle Plain English vs Formal Mathematics terminology">Register: Plain</button>
           <button type="button" id="btn-toggle-quiet" class="tool-chip" title="Toggle Quiet Mode (Q) — freeze motion and show calm exact tables">Quiet: Off</button>
           <button type="button" id="btn-toggle-bridge" class="tool-chip" title="Open Four-Language Concept Bridge (?)">? Bridge</button>
@@ -60,6 +61,9 @@
 
   <!-- Scoped Exit, Reset & Custody Modal -->
   <div class="opsec-modal" id="exit-modal" hidden></div>
+
+  <!-- Operator Secret Sign-In Ingress Modal -->
+  <div class="opsec-modal" id="operator-ingress-modal" hidden></div>
 
   <!-- Instant Privacy Shutter / Rest Veil -->
   <div class="rest-shutter" id="rest-shutter" hidden>

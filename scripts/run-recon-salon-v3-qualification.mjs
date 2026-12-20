@@ -292,6 +292,7 @@ async function runQualification(seed) {
     'app/engine/recon-salon-v3/house-of-many-addresses/estate-crosswalk.js',
     'app/engine/recon-salon-v3/house-of-many-addresses/evidence-graph.js',
     'app/engine/recon-salon-v3/house-of-many-addresses/experiments.js',
+    'app/engine/recon-salon-v3/house-of-many-addresses/cryptographic-frontier-kernel.js',
     'app/engine/recon-salon-v3/house-of-many-addresses/finite-descent.js',
     'app/engine/recon-salon-v3/house-of-many-addresses/holonomic-return.js',
     'app/engine/recon-salon-v3/house-of-many-addresses/index.js',
@@ -342,6 +343,10 @@ async function runQualification(seed) {
     'app/wild-field/recon-salon/bell-archive/index.html',
     'app/wild-field/recon-salon/bell-archive/salon.js',
     'app/wild-field/recon-salon/salon-v3-instruments.js',
+    'app/wild-field/recon-salon/live-operator-workbench.js',
+    'app/wild-field/recon-salon/standalone/buffer-shim.js',
+    'app/wild-field/recon-salon/standalone/node-crypto-shim.js',
+    'app/wild-field/recon-salon/standalone/standalone-engine.js',
   ];
 
   const receipt = {

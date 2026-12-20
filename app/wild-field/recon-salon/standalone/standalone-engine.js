@@ -1,0 +1,763 @@
+// TD613 · Recon Salon · Standalone & Local Python Host In-Tab Engine
+// Exposes the shared `/local-api/*` route contract so Recon Salon runs identically across:
+//   - Direct `file://` (`mode = 'STANDALONE_FILE'`, zero server required)
+//   - Companion Python 127.0.0.1 host (`mode = 'LOCAL_PYTHON_HOST'`, cookie-authenticated + `/local-api/public-rpc`)
+// Key buffers live only in volatile tab memory as zeroizable Uint8Arrays; Lock / Logout / Verified Exit clears them.
+// For separate OS-process RAM isolation across browser tabs/extensions, use `npm run recon:operator-local` (`NODE_OS_DAEMON`).
+
+import './buffer-shim.js';
+import {
+  deriveBip32Path,
+  deriveSlip0010Ed25519Path,
+  mnemonicToSeedBuffer,
+  validateMnemonicFormat,
+  zeroizeBuffer,
+} from '../../../../native/house-secret-boundary/crypto-profiles.mjs';
+import {
+  CANONICAL_SOLANA_MINTS,
+  EXTENDED_PROFILE_IDS,
+  decryptLocalVaultDocument,
+  deriveFullPuzzleMatrix,
+  encodeErc20Calldata,
+  encodeWifPrivateKey,
+  encryptLocalVaultDocument,
+  parseWifPrivateKey,
+  signEvmPersonalMessage,
+  signEvmTransaction,
+  signSolanaMessageBytes,
+} from '../../../../native/house-secret-boundary/live-operator-crypto.mjs';
+import {
+  DEFAULT_RPC_PRESETS,
+  analyzeEvmBytecodeStatic,
+  broadcastSignedEvmTransactionLive,
+  classifyApprovalReceipt,
+  discoverApprovalHistory,
+  harvestBitcoinAddressesLive,
+  harvestEvmAddressesLive,
+  harvestSolanaAddressesLive,
+  inspectEnsNameLive,
+  inspectEvmContractLive,
+  retainAcquisition,
+  simulateEvmTransactionLive,
+  synthesizePuzzleFindings,
+} from '../../../../native/house-secret-boundary/live-chain-analyzer.mjs';
+
+const SCHEMA = 'td613.hma.standalone-engine/v3.4';
+
+export function createStandaloneEngine({
+  fetchImpl = (...a) => globalThis.fetch(...a),
+  mode = 'STANDALONE_FILE',
+} = {}) {
+  const normalizedMode = mode === 'LOCAL_PYTHON_HOST' ? 'LOCAL_PYTHON_HOST' : 'STANDALONE_FILE';
+  const isPythonHost = normalizedMode === 'LOCAL_PYTHON_HOST';
+  let session = null;
+  let generation = 0;
+  let approvalExecuting = false;
+
+  function wipe() {
+    if (!session) return false;
+    for (const k of ['mnemonicBuf', 'wifKey32', 'rawKey32']) {
+      if (session[k]) zeroizeBuffer(session[k]);
+    }
+    for (const e of session.passphrases) zeroizeBuffer(e.buf);
+    session = null;
+    generation += 1;
+    return true;
+  }
+
+  function openSession(p) {
+    const mnemonic = String(p.mnemonic || '').trim();
+    const wif = String(p.wif || '').trim();
+    const rawHex = String(p.raw_private_key_hex || '').trim().replace(/^0x/i, '');
+    const passes = [...new Set((Array.isArray(p.candidate_passphrases) && p.candidate_passphrases.length ? p.candidate_passphrases : ['']).map((x) => String(x ?? '')))];
+    if (!passes.includes('')) passes.unshift('');
+    if (!mnemonic && !wif && !rawHex) return { ok: false, error_code: 'VALIDATION_FAILED' };
+    let wifParsed = null;
+    try {
+      if (mnemonic) {
+        const v = validateMnemonicFormat(mnemonic, { standard: 'BIP39_EN', passphraseProvided: passes.some((x) => x !== '') });
+        if (!v.valid) return { ok: false, error_code: 'VALIDATION_FAILED', data: { validation_status: v.status } };
+      }
+      if (wif) wifParsed = parseWifPrivateKey(wif);
+      if (rawHex && !/^[0-9a-f]{64}$/i.test(rawHex)) return { ok: false, error_code: 'VALIDATION_FAILED' };
+    } catch {
+      return { ok: false, error_code: 'VALIDATION_FAILED' };
+    }
+    wipe();
+    generation += 1;
+    session = {
+      mnemonicBuf: mnemonic ? Buffer.from(mnemonic, 'utf8') : null,
+      wifKey32: wifParsed ? wifParsed.privateKey32 : null,
+      wifCompressed: wifParsed ? wifParsed.compressed : true,
+      wifTestnet: wifParsed ? wifParsed.testnet : false,
+      rawKey32: rawHex ? Buffer.from(rawHex, 'hex') : null,
+      passphrases: passes.map((x, i) => ({ label: x === '' ? 'EMPTY_PASSPHRASE' : `CANDIDATE_PASS_${i}`, buf: Buffer.from(x, 'utf8') })),
+      label: String(p.label || '').slice(0, 160),
+      cluesNote: String(p.clues_note || '').slice(0, 4000),
+      targetContracts: Array.isArray(p.target_contracts) ? p.target_contracts.map(String).slice(0, 64) : [],
+      targetEns: Array.isArray(p.target_ens) ? p.target_ens.map(String).slice(0, 64) : [],
+    };
+    return {
+      ok: true,
+      data: {
+        custody_generation: generation,
+        has_mnemonic: Boolean(session.mnemonicBuf),
+        has_wif: Boolean(session.wifKey32),
+        wif_compressed: session.wifKey32 ? session.wifCompressed : null,
+        wif_testnet: session.wifKey32 ? session.wifTestnet : null,
+        has_raw_key: Boolean(session.rawKey32),
+        candidate_passphrase_labels: session.passphrases.map((e) => e.label),
+        label: session.label,
+        clues_note: session.cluesNote,
+        target_contracts: session.targetContracts,
+        target_ens: session.targetEns,
+        expires_at_ms: null,
+      },
+    };
+  }
+
+  function passFor(sel = {}) {
+    if (typeof sel.passphrase === 'string') return sel.passphrase;
+    const e = session.passphrases.find((x) => x.label === (sel.passphrase_label || 'EMPTY_PASSPHRASE'));
+    return e ? e.buf.toString('utf8') : '';
+  }
+
+  function withSecp256k1Key(sel, fn) {
+    let key = null;
+    try {
+      if (sel.source === 'WIF') {
+        if (!session.wifKey32) throw new Error('NO_KEY');
+        key = Buffer.from(session.wifKey32);
+      } else if (sel.source === 'RAW_HEX') {
+        if (!session.rawKey32) throw new Error('NO_KEY');
+        key = Buffer.from(session.rawKey32);
+      } else {
+        if (!session.mnemonicBuf) throw new Error('NO_KEY');
+        const seed = mnemonicToSeedBuffer(session.mnemonicBuf.toString('utf8'), passFor(sel));
+        try {
+          const n = deriveBip32Path(seed, String(sel.path || "m/44'/60'/0'/0/0").trim());
+          key = n.key;
+          zeroizeBuffer(n.chainCode);
+        } finally {
+          zeroizeBuffer(seed);
+        }
+      }
+      return fn(key);
+    } finally {
+      if (key) zeroizeBuffer(key);
+    }
+  }
+
+  const ok = (data) => ({ status: 200, json: { schema: SCHEMA, ok: true, data } });
+  const bad = (code, status = 400, data = null) => ({ status, json: { schema: SCHEMA, ok: false, error_code: code, data } });
+  const needSession = () => (!session ? bad('INVALID_SESSION_HANDLE') : null);
+
+  async function handle(method, route, body = {}) {
+    try {
+      if (method === 'GET' && route === '/local-api/status') {
+        return {
+          status: 200,
+          json: {
+            schema: SCHEMA,
+            ok: true,
+            local_operator_bridge: true,
+            bridge_kind: normalizedMode,
+            rpc_proxy_available: isPythonHost,
+            standalone: !isPythonHost,
+            loopback_only: isPythonHost,
+            authenticated: true,
+            role: isPythonHost ? 'LOCAL_PYTHON_OPERATOR' : 'STANDALONE',
+            csrf_token: isPythonHost ? 'local-python-host' : 'standalone',
+            secret_source: isPythonHost ? 'PYTHON_HOST_COOKIE' : 'NONE_STANDALONE',
+            daemon_transport: 'IN_PAGE_MEMORY',
+            daemon_pid: null,
+            manifest_sha256: null,
+            vault_session_active: Boolean(session),
+            vault_session_has_mnemonic: Boolean(session?.mnemonicBuf),
+            vault_session_has_wif: Boolean(session?.wifKey32),
+            vault_session_has_raw_key: Boolean(session?.rawKey32),
+            custody_generation: generation,
+            rpc_presets: DEFAULT_RPC_PRESETS,
+            profile_ids: EXTENDED_PROFILE_IDS,
+            canonical_solana_mints: CANONICAL_SOLANA_MINTS,
+          },
+        };
+      }
+
+      switch (route) {
+        case '/local-api/auth/logout': {
+          const z = wipe();
+          return { status: 200, json: { schema: SCHEMA, ok: true, authenticated: false, daemon_zeroized: z } };
+        }
+        case '/local-api/session/open': {
+          const r = openSession(body);
+          return r.ok ? ok(r.data) : bad(r.error_code, 400, r.data || null);
+        }
+        case '/local-api/session/lock':
+        case '/local-api/session/close': {
+          const had = wipe();
+          return ok({ had_session: had, zeroized: had, best_effort_memory_zeroized: true, universal_physical_erasure_claimed: false });
+        }
+        case '/local-api/vault/encrypt': {
+          const useActive = body.use_active_session !== false && Boolean(session);
+          const includeMnemonic = body.include_mnemonic !== false;
+          const includeWif = body.include_wif !== false;
+          const includeRawKey = body.include_raw_key !== false;
+          const includePassphrases = body.include_passphrases !== false;
+          const obj = {
+            case_schema: 'td613.hma.private-case/v1',
+            label: String(body.label ?? session?.label ?? 'TD613 Recon Vault').slice(0, 160),
+            clues_note: String(body.clues_note ?? session?.cluesNote ?? '').slice(0, 4000),
+            target_contracts: Array.isArray(body.target_contracts) ? body.target_contracts : (session?.targetContracts || []),
+            target_ens: Array.isArray(body.target_ens) ? body.target_ens : (session?.targetEns || []),
+            mnemonic: includeMnemonic
+              ? (body.mnemonic !== undefined ? String(body.mnemonic || '') : (useActive && session.mnemonicBuf ? session.mnemonicBuf.toString('utf8') : ''))
+              : '',
+            wif: includeWif
+              ? (body.wif !== undefined ? String(body.wif || '') : (useActive && session.wifKey32 ? encodeWifPrivateKey(session.wifKey32, { compressed: session.wifCompressed, testnet: session.wifTestnet }) : ''))
+              : '',
+            raw_private_key_hex: includeRawKey
+              ? (body.raw_private_key_hex !== undefined ? String(body.raw_private_key_hex || '') : (useActive && session.rawKey32 ? session.rawKey32.toString('hex') : ''))
+              : '',
+            candidate_passphrases: includePassphrases
+              ? (Array.isArray(body.candidate_passphrases) ? body.candidate_passphrases.map(String) : (useActive ? session.passphrases.map((e) => e.buf.toString('utf8')) : ['']))
+              : [''],
+            case_snapshot: body.case_snapshot && typeof body.case_snapshot === 'object' ? body.case_snapshot : null,
+          };
+          if (!obj.mnemonic && !obj.wif && !obj.raw_private_key_hex && !obj.case_snapshot) {
+            return bad('EMPTY_PRIVATE_ARCHIVE');
+          }
+          let doc;
+          try {
+            doc = encryptLocalVaultDocument(obj, body.password);
+          } catch {
+            return bad('VAULT_OPERATION_FAILED');
+          }
+          return ok({
+            vault_document: doc,
+            contains_mnemonic: Boolean(obj.mnemonic),
+            contains_wif: Boolean(obj.wif),
+            contains_raw_key: Boolean(obj.raw_private_key_hex),
+            contains_case_snapshot: Boolean(obj.case_snapshot),
+            candidate_passphrase_count: obj.candidate_passphrases.length,
+          });
+        }
+        case '/local-api/vault/decrypt': {
+          let dec;
+          try {
+            dec = decryptLocalVaultDocument(body.vault_document, body.password);
+          } catch {
+            return bad('VAULT_OPERATION_FAILED');
+          }
+          if (!dec.mnemonic && !dec.wif && !dec.raw_private_key_hex) {
+            return ok({
+              session_restored: false,
+              custody_generation: generation,
+              case_snapshot: dec.case_snapshot || null,
+              label: dec.label || '',
+              clues_note: dec.clues_note || '',
+              target_contracts: dec.target_contracts || [],
+              target_ens: dec.target_ens || [],
+            });
+          }
+          const r = openSession({
+            mnemonic: dec.mnemonic,
+            wif: dec.wif,
+            raw_private_key_hex: dec.raw_private_key_hex,
+            candidate_passphrases: dec.candidate_passphrases,
+            clues_note: dec.clues_note,
+            label: dec.label,
+            target_contracts: dec.target_contracts,
+            target_ens: dec.target_ens,
+          });
+          return r.ok
+            ? ok({ ...r.data, session_restored: true, case_snapshot: dec.case_snapshot || null })
+            : bad(r.error_code);
+        }
+        case '/local-api/derive-matrix': {
+          const g = needSession();
+          if (g) return g;
+          const pass = Array.isArray(body.candidate_passphrases) && body.candidate_passphrases.length
+            ? [...new Set(body.candidate_passphrases.map((x) => String(x ?? '')))]
+            : session.passphrases.map((e) => e.buf.toString('utf8'));
+          if (!pass.includes('')) pass.unshift('');
+          const matrix = deriveFullPuzzleMatrix({
+            mnemonic: session.mnemonicBuf ? session.mnemonicBuf.toString('utf8') : null,
+            wif: session.wifKey32 ? encodeWifPrivateKey(session.wifKey32, { compressed: session.wifCompressed, testnet: session.wifTestnet }) : null,
+            rawPrivateKeyHex: session.rawKey32 ? session.rawKey32.toString('hex') : null,
+            candidatePassphrases: pass,
+            profileIds: Array.isArray(body.profile_ids) && body.profile_ids.length ? body.profile_ids : EXTENDED_PROFILE_IDS,
+            account: body.account ?? 0,
+            branch: body.branch ?? 0,
+            startIndex: body.start_index ?? 0,
+            count: body.count ?? 10,
+            extraIndices: Array.isArray(body.extra_indices) ? body.extra_indices.map(Number) : [37, 613],
+            customPaths: Array.isArray(body.custom_paths) ? body.custom_paths : [],
+            solanaMints: Array.isArray(body.solana_mints) && body.solana_mints.length
+              ? body.solana_mints
+              : [{ symbol: 'WIF', mint: CANONICAL_SOLANA_MINTS.WIF }, { symbol: 'USDC', mint: CANONICAL_SOLANA_MINTS.USDC }],
+            maxTotalDerivations: body.max_total_derivations !== undefined && body.max_total_derivations !== null
+              ? Number(body.max_total_derivations)
+              : Infinity,
+          });
+          return ok(matrix);
+        }
+        case '/local-api/contract/inspect': {
+          if (body.bytecode_hex && !body.contract_address) return ok(analyzeEvmBytecodeStatic(body.bytecode_hex));
+          return ok(await inspectEvmContractLive({
+            rpcUrl: String(body.rpc_url || DEFAULT_RPC_PRESETS.ethereum.rpcUrl).trim(),
+            contractAddress: body.contract_address,
+            fetchImpl,
+          }));
+        }
+        case '/local-api/ens/inspect':
+          return ok(await inspectEnsNameLive({
+            rpcUrl: String(body.rpc_url || DEFAULT_RPC_PRESETS.ethereum.rpcUrl).trim(),
+            ensName: body.ens_name,
+            fetchImpl,
+          }));
+        case '/local-api/chain/harvest': {
+          const acquisitionFetch = (url, options = {}) => fetchImpl(url, {
+            ...options,
+            signal: body.signal
+              ? AbortSignal.any([body.signal, ...(options.signal ? [options.signal] : [])])
+              : options.signal,
+          });
+          const evmAddresses = body.evm_addresses || [];
+          const evmHarvests = [];
+          for (const t of (body.evm_targets || [])) {
+            if (body.signal?.aborted) break;
+            if (!t?.rpc_url || !evmAddresses.length) continue;
+            evmHarvests.push(await harvestEvmAddressesLive({
+              rpcUrl: String(t.rpc_url),
+              chainId: Number(t.chain_id || 1),
+              addresses: evmAddresses,
+              tokenContracts: body.token_contracts || [],
+              fetchImpl: acquisitionFetch,
+            }));
+          }
+          const btcHarvest = !body.signal?.aborted && (body.btc_addresses || []).length && body.scan_btc !== false
+            ? await harvestBitcoinAddressesLive({
+              esploraUrl: String(body.btc_esplora_url || DEFAULT_RPC_PRESETS.bitcoin.esploraUrl),
+              addresses: body.btc_addresses,
+              fetchImpl: acquisitionFetch,
+            })
+            : null;
+          const solHarvest = !body.signal?.aborted && (body.sol_addresses || []).length && body.scan_sol !== false
+            ? await harvestSolanaAddressesLive({
+              rpcUrl: String(body.sol_rpc_url || DEFAULT_RPC_PRESETS.solana.rpcUrl),
+              addresses: body.sol_addresses,
+              fetchImpl: acquisitionFetch,
+            })
+            : null;
+          const synthesis = synthesizePuzzleFindings({
+            matrix: body.matrix || null,
+            evmHarvests,
+            btcHarvest,
+            solHarvest,
+            histories: Array.isArray(body.histories) ? body.histories : [],
+            contractAudits: body.contract_audits || [],
+            ensAudits: body.ens_audits || [],
+            cluesNote: body.clues_note || '',
+          });
+          return ok({ evm_harvests: evmHarvests, btc_harvest: btcHarvest, sol_harvest: solHarvest, synthesis });
+        }
+        case '/local-api/challenge/discover': {
+          const signal = body.signal;
+          const derived = body.resume?.matrix
+            ? { status: 200, json: { ok: true, data: body.resume.matrix } }
+            : await handle('POST', '/local-api/derive-matrix', body);
+          if (!derived.json.ok) return derived;
+          const matrix = derived.json.data;
+          const ids = matrix.identifiers || [];
+          const fresh = await handle('POST', '/local-api/chain/harvest', {
+            ...body,
+            matrix,
+            evm_addresses: ids.filter((x) => x.family === 'EVM').map((x) => x.address),
+            btc_addresses: ids.filter((x) => x.family === 'BTC').map((x) => x.address),
+            sol_addresses: ids.filter((x) => x.family === 'SOL').map((x) => x.address),
+          });
+          if (!fresh.json.ok) return fresh;
+          const prior = body.resume?.harvest || body.resume?.partial_harvest;
+          const acquired = retainAcquisition(prior, fresh.json.data);
+          const acquisitionIncomplete = (acquired.evm_harvests || []).some((x) => (x.rows || []).some((r) => r.error || r.latest_attempt_error || (r.token_balances || []).some((t) => t.error)))
+            || (acquired.btc_harvest?.rows || []).some((r) => r.error || r.history_consistency !== 'COUNT_MATCHES')
+            || (acquired.sol_harvest?.rows || []).some((r) => r.error || r.token_2022_query_error);
+          const progress = {
+            matrix,
+            harvest: signal?.aborted || acquisitionIncomplete ? null : acquired,
+            partial_harvest: signal?.aborted || acquisitionIncomplete ? acquired : null,
+            histories: structuredClone(body.resume?.histories || []),
+          };
+          body.on_progress?.(progress);
+          for (const target of (body.evm_targets || [])) {
+            if (signal?.aborted) break;
+            if (!target?.rpc_url) continue;
+            const previous = progress.histories.find(
+              (x) => x.chain_id === target.chain_id
+                && x.rpc_url === target.rpc_url
+                && x.from_block === Number(body.history_from_block ?? 0)
+                && (body.history_to_block === 'latest' || Number(x.to_block) === Number(body.history_to_block)),
+            );
+            if (previous?.complete) continue;
+            const history = await discoverApprovalHistory({
+              rpcUrl: target.rpc_url,
+              chainId: target.chain_id,
+              addresses: ids.filter((x) => x.family === 'EVM').map((x) => x.address),
+              fetchImpl,
+              fromBlock: body.history_from_block ?? 0,
+              toBlock: body.history_to_block ?? 'latest',
+              chunkSize: body.history_chunk_size ?? 1000,
+              signal,
+              resume: previous,
+              onProgress: (part) => {
+                const index = progress.histories.findIndex((x) => x.chain_id === target.chain_id);
+                if (index < 0) progress.histories.push(part);
+                else progress.histories[index] = part;
+                body.on_progress?.(progress);
+              },
+            });
+            const index = progress.histories.findIndex((x) => x.chain_id === history.chain_id);
+            if (index < 0) progress.histories.push(history);
+            else progress.histories[index] = history;
+          }
+          acquired.synthesis = synthesizePuzzleFindings({
+            matrix,
+            evmHarvests: acquired.evm_harvests || [],
+            btcHarvest: acquired.btc_harvest || null,
+            solHarvest: acquired.sol_harvest || null,
+            histories: progress.histories,
+            contractAudits: body.contract_audits || [],
+            ensAudits: body.ens_audits || [],
+            cluesNote: body.clues_note || '',
+          });
+          if (progress.harvest) progress.harvest.synthesis = acquired.synthesis;
+          if (progress.partial_harvest) progress.partial_harvest.synthesis = acquired.synthesis;
+          const unfinished = progress.histories.some((x) => !x.complete);
+          return ok({
+            ...acquired,
+            ...progress,
+            state: signal?.aborted ? 'PAUSED' : acquisitionIncomplete || unfinished ? 'PARTIAL' : 'PASS_COMPLETE',
+            scope: 'Requested derivation batch and configured block range. Search can continue; provider errors retain queued ranges.',
+            next_step: 'Inspect event candidates, expand or continue derivation batches, or execute a configured approval from a matching account.',
+          });
+        }
+        case '/local-api/evm/approval-receipt': {
+          const tx = body.transaction && typeof body.transaction === 'object'
+            ? body.transaction
+            : {
+                transaction_hash: body.tx_hash,
+                chain_id: body.chain_id,
+                token: body.token || body.token_contract,
+                owner: body.owner,
+                spender: body.spender,
+                amount_raw: body.amount_raw ?? body.amount_wei,
+              };
+          if (!/^0x[0-9a-fA-F]{64}$/.test(tx.transaction_hash || '')) return bad('TRANSACTION_HASH_REQUIRED');
+          const rpcCall = async (rpcMethod, params) => {
+            const response = await fetchImpl(String(body.rpc_url || DEFAULT_RPC_PRESETS.ethereum.rpcUrl), {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: rpcMethod, params }),
+              signal: AbortSignal.timeout(12_000),
+            });
+            if (!response.ok) throw new Error('RPC_FAILURE');
+            const data = await response.json();
+            if (data.error) throw new Error('RPC_FAILURE');
+            return data.result;
+          };
+          if (tx.chain_id !== undefined) {
+            const chain = Number(BigInt(await rpcCall('eth_chainId', [])));
+            if (chain !== Number(tx.chain_id)) return bad('CHAIN_ID_MISMATCH');
+          }
+          let receipt;
+          try {
+            receipt = await rpcCall('eth_getTransactionReceipt', [tx.transaction_hash]);
+          } catch {
+            return ok({ ...tx, state: 'RECEIPT_UNAVAILABLE', receipt: null });
+          }
+          const classification = classifyApprovalReceipt(tx, receipt);
+          if (classification.state !== 'RECEIPT_VALIDATED') {
+            return ok({ ...tx, receipt, state: classification.state, receipt_reason: classification.reason, allowance_after_raw: null });
+          }
+          let after = null;
+          if (tx.token && tx.owner && tx.spender && receipt?.blockNumber) {
+            try {
+              after = await rpcCall('eth_call', [{ to: tx.token, data: encodeErc20Calldata('allowance', { owner: tx.owner, spender: tx.spender }) }, receipt.blockNumber]);
+            } catch {
+              return ok({ ...tx, receipt, state: 'MINED_STATE_UNAVAILABLE', allowance_after_raw: null });
+            }
+            if (!/^0x(?:0|[0-9a-fA-F]{1,64})$/.test(after || '')) {
+              return ok({ ...tx, receipt, state: 'MINED_STATE_MALFORMED', state_reason: 'ALLOWANCE_RESPONSE_MALFORMED', allowance_after_raw: null });
+            }
+          }
+          const finalState = after === null
+            ? 'RECEIPT_VALIDATED'
+            : BigInt(after) === BigInt(tx.amount_raw ?? 0)
+              ? 'MINED_ALLOWANCE_OBSERVED'
+              : 'MINED_ALLOWANCE_MISMATCH';
+          return ok({
+            ...tx,
+            receipt,
+            allowance_after_raw: after ? BigInt(after).toString() : null,
+            state: finalState,
+            causal_attribution: 'UNESTABLISHED',
+            finality: 'UNESTABLISHED',
+          });
+        }
+        case '/local-api/evm/execute-approval': {
+          if (approvalExecuting) return bad('APPROVAL_ALREADY_EXECUTING', 409);
+          approvalExecuting = true;
+          try {
+            const g = needSession();
+            if (g) return g;
+            const executionGeneration = generation;
+            const owner = String(body.expected_from || body.owner || '').trim();
+            const token = String(body.token || body.token_contract || '').trim();
+            const spender = String(body.spender || '').trim();
+            const rawAmount = String(body.amount_raw ?? body.amount_wei ?? '0');
+            if (![owner, token, spender].every((x) => /^0x[0-9a-fA-F]{40}$/.test(x))) return bad('APPROVAL_ADDRESSES_REQUIRED');
+            if (!/^\d+$/.test(rawAmount)) return bad('INTEGER_BASE_UNIT_AMOUNT_REQUIRED');
+            const amount = BigInt(rawAmount);
+            if (amount >= (1n << 256n)) return bad('AMOUNT_OUT_OF_RANGE');
+            const rpc = String(body.rpc_url || DEFAULT_RPC_PRESETS.ethereum.rpcUrl).trim();
+            const rpcCall = async (rpcMethod, params = []) => {
+              const response = await fetchImpl(rpc, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: rpcMethod, params }),
+                signal: AbortSignal.timeout(12_000),
+              });
+              if (!response.ok) throw new Error('RPC_FAILURE');
+              const r = await response.json();
+              if (r.error) throw new Error('RPC_FAILURE');
+              return r.result;
+            };
+            const chainHex = await rpcCall('eth_chainId');
+            const chain = Number(BigInt(chainHex));
+            if (body.chain_id !== undefined && chain !== Number(body.chain_id)) return bad('CHAIN_ID_MISMATCH');
+            const code = await rpcCall('eth_getCode', [token, 'latest']);
+            if (!code || code === '0x') return bad('TARGET_HAS_NO_CONTRACT_CODE');
+            const calldata = encodeErc20Calldata('approve', { spender, amount: String(amount) });
+            const allowanceData = encodeErc20Calldata('allowance', { owner, spender });
+            const before = await rpcCall('eth_call', [{ to: token, data: allowanceData }, 'latest']);
+            if (!/^0x(?:0|[0-9a-fA-F]{1,64})$/.test(before || '')) return bad('PRESTATE_ALLOWANCE_MALFORMED');
+            const sim = await simulateEvmTransactionLive({ rpcUrl: rpc, from: owner, to: token, data: calldata, valueWei: '0', fetchImpl });
+            if (!sim.call_succeeded || !sim.estimated_gas) return bad('APPROVAL_SIMULATION_FAILED', 400, sim);
+            if (sim.return_data && /^0x0{64}$/.test(sim.return_data)) return bad('APPROVAL_RETURNED_FALSE');
+            const gasPrice = BigInt(await rpcCall('eth_gasPrice'));
+            const nonce = Number(BigInt(await rpcCall('eth_getTransactionCount', [owner, 'pending'])));
+            const tx = {
+              type: 0,
+              chainId: chain,
+              nonce,
+              gasLimit: String(Math.ceil(Number(sim.estimated_gas) * 1.2)),
+              gasPrice: String(gasPrice),
+              to: token,
+              value: '0',
+              data: calldata,
+            };
+            if (generation !== executionGeneration || !session) return bad('SESSION_CHANGED');
+            const signed = withSecp256k1Key(
+              body.key_selector || {},
+              (key) => signEvmTransaction({ privateKey32: key, ...tx, gasLimit: BigInt(tx.gasLimit), gasPrice }),
+            );
+            if (signed.from.toLowerCase() !== owner.toLowerCase()) return bad('EXPECTED_SIGNER_MISMATCH');
+            if (body.operator_confirmed_broadcast !== true) {
+              return ok({
+                operation: 'ERC20_APPROVAL',
+                owner,
+                token,
+                spender,
+                amount_raw: String(amount),
+                chain_id: chain,
+                allowance_before_raw: BigInt(before).toString(),
+                allowance_after_raw: null,
+                transaction_hash: signed.txHash,
+                simulation: sim,
+                signed: {
+                  tx_hash: signed.txHash,
+                  from: signed.from,
+                  raw_transaction_hex: signed.rawTransactionHex,
+                },
+                broadcast: null,
+                state: 'SIGNED_DRY_RUN',
+                receipt_reason: 'DRY_RUN_OPERATOR_CONFIRMATION_FALSE',
+                causal_attribution: 'UNESTABLISHED',
+                finality: 'UNESTABLISHED',
+                interpretation: 'Dry-run simulation + in-tab signing succeeded without network broadcast. Check explicit broadcast confirmation to submit.',
+              });
+            }
+            if (isPythonHost) {
+              const authNow = await fetchImpl('/local-api/status', { credentials: 'same-origin', cache: 'no-store' });
+              if (!authNow.ok || !(await authNow.json()).authenticated || !session || generation !== executionGeneration) {
+                return bad('LOCAL_LOGIN_REQUIRED', 401);
+              }
+            }
+            let sent;
+            try {
+              sent = await broadcastSignedEvmTransactionLive({ rpcUrl: rpc, rawTransactionHex: signed.rawTransactionHex, fetchImpl });
+            } catch {
+              return ok({
+                state: 'SUBMISSION_OUTCOME_UNKNOWN',
+                transaction_hash: signed.txHash,
+                owner,
+                token,
+                spender,
+                amount_raw: String(amount),
+                chain_id: chain,
+                interpretation: 'RPC response failed after submission attempt. Query this transaction hash before any retry.',
+              });
+            }
+            if (sent.tx_hash?.toLowerCase() !== signed.txHash.toLowerCase()) {
+              return ok({
+                state: 'SUBMISSION_OUTCOME_UNKNOWN',
+                transaction_hash: signed.txHash,
+                provider_transaction_hash: sent.tx_hash,
+                owner,
+                token,
+                spender,
+                amount_raw: String(amount),
+                chain_id: chain,
+                interpretation: 'Provider returned a different transaction hash. Query both hashes; do not automatically resubmit.',
+              });
+            }
+            let receipt = null;
+            for (let attempt = 0; attempt < 6; attempt += 1) {
+              try {
+                receipt = await rpcCall('eth_getTransactionReceipt', [sent.tx_hash]);
+              } catch {
+                break;
+              }
+              if (receipt) break;
+              await new Promise((resolve) => { setTimeout(resolve, 2000); });
+            }
+            const receiptClassification = classifyApprovalReceipt({ transaction_hash: sent.tx_hash, owner, token }, receipt);
+            const receiptValid = ['RECEIPT_VALIDATED', 'MINED_REVERTED'].includes(receiptClassification.state);
+            let after = null;
+            if (receiptValid && receipt?.status === '0x1') {
+              try {
+                after = await rpcCall('eth_call', [{ to: token, data: allowanceData }, receipt.blockNumber]);
+              } catch {}
+            }
+            const malformedAfter = after !== null && !/^0x(?:0|[0-9a-fA-F]{1,64})$/.test(after);
+            if (malformedAfter) after = null;
+            return ok({
+              operation: 'ERC20_APPROVAL',
+              owner,
+              token,
+              spender,
+              amount_raw: String(amount),
+              chain_id: chain,
+              allowance_before_raw: BigInt(before).toString(),
+              allowance_after_raw: after ? BigInt(after).toString() : null,
+              transaction_hash: sent.tx_hash,
+              receipt,
+              simulation: sim,
+              state: !receipt
+                ? 'SUBMITTED_PENDING'
+                : !receiptValid
+                  ? 'RECEIPT_MALFORMED_OR_MISBOUND'
+                  : receipt.status === '0x0'
+                    ? 'MINED_REVERTED'
+                    : malformedAfter
+                      ? 'MINED_STATE_MALFORMED'
+                      : after === null
+                        ? 'MINED_STATE_UNAVAILABLE'
+                        : BigInt(after) === amount
+                          ? 'MINED_ALLOWANCE_OBSERVED'
+                          : 'MINED_ALLOWANCE_MISMATCH',
+              receipt_reason: receiptClassification.reason,
+              causal_attribution: 'UNESTABLISHED',
+              finality: 'UNESTABLISHED',
+              interpretation: 'Allowance observation belongs to the receipt block end state. Later transactions in that block may have changed it. Pending status requires a later receipt query; never rerun automatically.',
+            });
+          } finally {
+            approvalExecuting = false;
+          }
+        }
+        case '/local-api/evm/encode-erc20':
+          return ok({ calldata: encodeErc20Calldata(String(body.fn || ''), body.args || {}) });
+        case '/local-api/evm/simulate':
+          return ok(await simulateEvmTransactionLive({
+            rpcUrl: String(body.rpc_url || DEFAULT_RPC_PRESETS.ethereum.rpcUrl).trim(),
+            from: String(body.from || '').trim(),
+            to: String(body.to || '').trim(),
+            data: String(body.data || '0x').trim(),
+            valueWei: String(body.value_wei ?? '0'),
+            fetchImpl,
+          }));
+        case '/local-api/evm/sign': {
+          const g = needSession();
+          if (g) return g;
+          const sel = body.key_selector || {};
+          try {
+            if (body.kind === 'personal_message') {
+              const r = withSecp256k1Key(sel, (k) => signEvmPersonalMessage({ privateKey32: k, message: String(body.message ?? '') }));
+              if (body.expected_from && r.signer.toLowerCase() !== String(body.expected_from).trim().toLowerCase()) return bad('EXPECTED_SIGNER_MISMATCH');
+              return ok(r);
+            }
+            const tx = body.tx || {};
+            const r = withSecp256k1Key(sel, (k) => signEvmTransaction({
+              privateKey32: k,
+              type: tx.type !== undefined ? Number(tx.type) : 2,
+              chainId: Number(tx.chainId ?? 1),
+              nonce: Number(tx.nonce ?? 0),
+              maxPriorityFeePerGas: BigInt(tx.maxPriorityFeePerGas ?? '1500000000'),
+              maxFeePerGas: BigInt(tx.maxFeePerGas ?? '30000000000'),
+              gasPrice: BigInt(tx.gasPrice ?? '20000000000'),
+              gasLimit: BigInt(tx.gasLimit ?? '100000'),
+              to: String(tx.to || ''),
+              value: BigInt(tx.value ?? '0'),
+              data: String(tx.data || '0x'),
+            }));
+            if (body.expected_from && r.from.toLowerCase() !== String(body.expected_from).trim().toLowerCase()) return bad('EXPECTED_SIGNER_MISMATCH');
+            return ok(r);
+          } catch {
+            return bad('SIGNING_FAILED');
+          }
+        }
+        case '/local-api/evm/broadcast': {
+          if (body.operator_confirmed_broadcast !== true) return bad('EXPLICIT_OPERATOR_BROADCAST_CONFIRMATION_REQUIRED');
+          if (!String(body.rpc_url || '').trim()) return bad('RPC_URL_REQUIRED');
+          return ok(await broadcastSignedEvmTransactionLive({
+            rpcUrl: String(body.rpc_url).trim(),
+            rawTransactionHex: String(body.raw_transaction_hex || '').trim(),
+            fetchImpl,
+          }));
+        }
+        case '/local-api/solana/sign': {
+          const g = needSession();
+          if (g) return g;
+          if (!session.mnemonicBuf) return bad('SIGNING_KEY_UNAVAILABLE');
+          const sel = body.key_selector || {};
+          const seed = mnemonicToSeedBuffer(session.mnemonicBuf.toString('utf8'), passFor(sel));
+          let node = null;
+          try {
+            node = deriveSlip0010Ed25519Path(seed, String(sel.path || "m/44'/501'/0'/0'").trim());
+            const msg = body.message_hex
+              ? Buffer.from(String(body.message_hex).replace(/^0x/i, ''), 'hex')
+              : Buffer.from(String(body.message_base64 || ''), 'base64');
+            const r = signSolanaMessageBytes({ seed32: node.key, messageBytes: msg });
+            if (body.expected_signer && r.signer !== String(body.expected_signer).trim()) return bad('EXPECTED_SIGNER_MISMATCH');
+            return ok(r);
+          } catch {
+            return bad('SIGNING_FAILED');
+          } finally {
+            zeroizeBuffer(seed);
+            if (node) {
+              zeroizeBuffer(node.key);
+              zeroizeBuffer(node.chainCode);
+            }
+          }
+        }
+        default:
+          return bad('UNKNOWN_LOCAL_API_ROUTE', 404);
+      }
+    } catch (err) {
+      return bad(String(err?.message || 'ENGINE_OPERATION_FAILED').slice(0, 120), 500);
+    }
+  }
+
+  return Object.freeze({ handle, wipe });
+}

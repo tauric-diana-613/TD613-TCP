@@ -19,6 +19,12 @@ import {
 import { auditTypedEpistemicDeficit } from '../../aperture-v32-typed-epistemic-deficit.js';
 
 export const FINITE_DESCENT_SCHEMA = 'td613.hma.finite-descent/v2';
+export const RECONSTRUCTION_COORDINATES = Object.freeze({
+  deterministic: 'Outputs implied by supplied inputs and declared algorithms',
+  continuity: 'Work restored from recorded observations and explicit checkpoints',
+  relational: 'Competing explanations within a declared finite evidence model',
+  unresolved: 'Unknown inputs or mechanisms requiring additional distinguishing evidence',
+});
 
 function entropyBits(counts) {
   const total = counts.reduce((a, b) => a + b, 0);
@@ -109,8 +115,9 @@ export function evaluateFiniteDescent({
     const first = surviving[0];
     const rival = surviving.find((h) => String(h[targetKey]) !== String(first[targetKey]));
     if (rival) {
-      const differingFeatures = Object.keys(first.features || {}).filter(
-        (k) => first.features[k] !== rival.features?.[k],
+      const differingFeatures = [...new Set([...Object.keys(first.features || {}), ...Object.keys(rival.features || {})])].filter(
+        (k) => Object.hasOwn(first.features || {}, k) !== Object.hasOwn(rival.features || {}, k)
+          || first.features?.[k] !== rival.features?.[k],
       );
       counterworldPair = Object.freeze({
         world_a: Object.freeze({ id: first.id, target: first[targetKey], features: first.features }),
@@ -124,7 +131,7 @@ export function evaluateFiniteDescent({
     const obsFeatures = new Set(obsList.map((o) => o.feature));
     const availableFeatures = (candidateFeatures.length > 0
       ? candidateFeatures
-      : Object.keys(surviving[0].features || {})
+      : [...new Set(surviving.flatMap(h => Object.keys(h.features || {})))]
     ).filter((f) => !obsFeatures.has(f));
 
     if (availableFeatures.length > 0 && availableFeatures.length <= 13) {
@@ -266,6 +273,35 @@ export function evaluateParetoAdaptiveAcquisition({
   customPriorWeights = null,
   operatorWeights = null, // optional explicit { partition, eig, compute, disclosure }
 } = {}) {
+  // Ranking is a finite-model calculation. Invalid or ambiguous inputs must not
+  // silently acquire the status of an empirical recommendation.
+  if (!['UNIFORM', 'ADVERSARIAL', 'MISSPECIFIED'].includes(priorMode)) {
+    throw new RangeError('Unknown declared prior mode');
+  }
+  const probeIds = new Set();
+  for (const probe of candidateProbes) {
+    if (!probe || typeof probe.id !== 'string' || !probe.id ||
+        typeof probe.feature !== 'string' || !probe.feature || probeIds.has(probe.id)) {
+      throw new TypeError('Candidate probes require unique nonempty IDs and features');
+    }
+    probeIds.add(probe.id);
+    for (const field of ['computeCost', 'disclosureCost']) {
+      if (probe[field] !== undefined && (!Number.isFinite(probe[field]) || probe[field] < 0)) {
+        throw new RangeError(`${field} must be finite and nonnegative`);
+      }
+    }
+  }
+  if (customPriorWeights) {
+    if (survivingHypotheses.some(h => !Object.hasOwn(customPriorWeights, h.id) ||
+        !Number.isFinite(customPriorWeights[h.id]) || customPriorWeights[h.id] < 0) ||
+        survivingHypotheses.reduce((sum,h)=>sum+customPriorWeights[h.id],0) <= 0) {
+      throw new RangeError('Custom prior requires a finite nonnegative weight for each hypothesis and positive total mass');
+    }
+  }
+  if (operatorWeights && ['partition','eig','compute','disclosure'].some(
+    k => operatorWeights[k] !== undefined && (!Number.isFinite(operatorWeights[k]) || operatorWeights[k] < 0))) {
+    throw new RangeError('Operator weights must be finite and nonnegative');
+  }
   if (survivingHypotheses.length === 0 || candidateProbes.length === 0) {
     return Object.freeze({
       schema: 'td613.hma.pareto-acquisition/v2',
@@ -281,7 +317,7 @@ export function evaluateParetoAdaptiveAcquisition({
 
   // Construct explicit declared prior over surviving hypotheses
   const weights = survivingHypotheses.map((h, idx) => {
-    if (customPriorWeights && Number.isFinite(customPriorWeights[h.id])) return Math.max(0, customPriorWeights[h.id]);
+    if (customPriorWeights) return customPriorWeights[h.id];
     if (priorMode === 'ADVERSARIAL') {
       // Concentrate prior mass on hardest-to-separate majority target cluster
       const targetCount = survivingHypotheses.filter((x) => x[targetKey] === h[targetKey]).length;
@@ -293,7 +329,7 @@ export function evaluateParetoAdaptiveAcquisition({
     }
     return 1 / survivingHypotheses.length;
   });
-  const wSum = weights.reduce((a, b) => a + b, 0) || 1;
+  const wSum = weights.reduce((a, b) => a + b, 0);
   const normWeights = weights.map((w) => w / wSum);
 
   // Prior target entropy H(g)
@@ -307,7 +343,10 @@ export function evaluateParetoAdaptiveAcquisition({
   const evaluations = candidateProbes.map((probe) => {
     const buckets = new Map();
     survivingHypotheses.forEach((h, i) => {
-      const obsVal = String(h.features?.[probe.feature] ?? 'MISSING');
+      // Missing, null, a literal 'MISSING', and values of different types
+      // occupy distinct observation fibers.
+      const present = Object.hasOwn(h.features || {}, probe.feature);
+      const obsVal = present ? `VALUE:${JSON.stringify(h.features[probe.feature])}` : 'ABSENT';
       if (!buckets.has(obsVal)) buckets.set(obsVal, []);
       buckets.get(obsVal).push({ h, w: normWeights[i] });
     });
@@ -375,6 +414,8 @@ export function evaluateParetoAdaptiveAcquisition({
 
   // Optional operator-declared explicit weighting
   let operatorWeightedBest = null;
+  let operatorWeightedTies = [];
+  let operatorScores = [];
   if (operatorWeights) {
     const wP = Number(operatorWeights.partition ?? 1);
     const wE = Number(operatorWeights.eig ?? 1);
@@ -383,8 +424,10 @@ export function evaluateParetoAdaptiveAcquisition({
     const scored = evaluations.map((e) => ({
       probe_id: e.probe_id,
       score: wE * e.expected_info_gain_bits - wP * e.worst_case_target_ambiguity - wC * e.compute_time_cost - wD * e.disclosure_external_cost,
-    })).sort((a, b) => b.score - a.score);
+    })).sort((a, b) => b.score - a.score || a.probe_id.localeCompare(b.probe_id));
     operatorWeightedBest = scored[0]?.probe_id || null;
+    operatorWeightedTies = scored.filter(s => Math.abs(s.score - scored[0].score) < 1e-9).map(s => s.probe_id);
+    operatorScores = scored;
   }
 
   // Linearized numeric feature matrix audited by Aperture v3.3-alpha (strict SPD identity covariance declared)
@@ -418,6 +461,10 @@ export function evaluateParetoAdaptiveAcquisition({
     minimax_tie_detected: minimaxBest.length > 1,
     eig_best_ids: Object.freeze(eigBest.map((e) => e.probe_id)),
     operator_weighted_best_id: operatorWeightedBest,
+    operator_weighted_tie_ids: Object.freeze(operatorWeightedTies),
+    operator_weighted_scores: Object.freeze(operatorScores.map(s=>Object.freeze(s))),
+    custom_prior_declared: Boolean(customPriorWeights),
+    ranking_scope: 'DECLARED_FINITE_MODEL_ONLY',
     aperture_conditioning_audit: Object.freeze({
       disposition: apertureAudit.disposition,
       deficit_class: apertureAudit.deficit_class,
@@ -426,4 +473,311 @@ export function evaluateParetoAdaptiveAcquisition({
       classification_replay_stability: apertureAudit.classification_replay_stability,
     }),
   });
+}
+
+// TD613 · THOMA Cryptanalytic Research Observatory (Campaign G)
+//
+// This is an executable *research* instrument.  It accepts only an explicitly
+// declared controlled or operator-owned specimen.  Its findings are therefore
+// evidence about a finite model, a controlled construction, or a supplied
+// authority—not a claim that a third party's protected material was recovered.
+// The distinction is retained in the result type rather than hidden by UI.
+export const CRYPTANALYTIC_OBSERVATORY_SCHEMA = 'td613.hma.cryptanalytic-observatory/v1';
+export const CRYPTANALYTIC_RESULT_TYPES = Object.freeze([
+  'PROTECTION_HELD', 'INFORMATION_GAIN_OBSERVED', 'MODEL_RELATIVE_RECOVERY',
+  'CONTROLLED_INVERSION_SUCCEEDED', 'CONTROLLED_COLLISION_FOUND',
+  'SIGNATURE_VERIFIED', 'FORBIDDEN_STATE_REACHED_CONTROLLED',
+  'UNDERDETERMINED', 'MODEL_CONFLICT', 'UNAVAILABLE',
+]);
+
+function stable(value) { return JSON.stringify(value, Object.keys(value || {}).sort()); }
+function requireResearchScope(scope) {
+  if (!['CONTROLLED_SPECIMEN', 'OPERATOR_OWNED'].includes(scope)) {
+    throw new RangeError('Cryptanalytic research requires CONTROLLED_SPECIMEN or OPERATOR_OWNED scope');
+  }
+}
+function normalizeWeights(hypotheses) {
+  const raw = hypotheses.map(h => Number(h.weight ?? 1));
+  if (!hypotheses.length || raw.some(w => !Number.isFinite(w) || w < 0) || raw.reduce((a,b)=>a+b,0) <= 0) {
+    throw new RangeError('A nonempty finite hypothesis set with nonnegative positive-total weights is required');
+  }
+  const total = raw.reduce((a,b)=>a+b,0);
+  return raw.map(w => w / total);
+}
+function partitionEntropy(hypotheses, weights, selector) {
+  const buckets = new Map();
+  hypotheses.forEach((h, i) => {
+    const key = stable(selector(h));
+    buckets.set(key, (buckets.get(key) || 0) + weights[i]);
+  });
+  return weightedEntropyBits([...buckets.values()]);
+}
+
+/**
+ * Aperture-style finite observation ledger.  It records disclosed information
+ * in bits for an explicit finite prior; it neither estimates real-world secret
+ * entropy nor sends probes to external systems.
+ */
+export function evaluateAdaptiveLeakageLedger({
+  scope = 'CONTROLLED_SPECIMEN', hypotheses = [], observations = [], secretKey = 'secret', publicKey = 'public',
+} = {}) {
+  requireResearchScope(scope);
+  const weights = normalizeWeights(hypotheses);
+  const prior = partitionEntropy(hypotheses, weights, h => h[secretKey]);
+  let survivors = hypotheses.map((h, i) => ({ h, w: weights[i] }));
+  const transcript = [];
+  for (const observation of observations) {
+    if (!observation || typeof observation.feature !== 'string') throw new TypeError('Observation requires feature');
+    const before = weightedEntropyBits(survivors.map(x => x.w));
+    const matching = survivors.filter(({h}) => Object.hasOwn(h.observations || {}, observation.feature)
+      && stable(h.observations[observation.feature]) === stable(observation.value));
+    const mass = matching.reduce((s,x) => s + x.w, 0);
+    if (mass > 0) survivors = matching.map(x => ({ h:x.h, w:x.w / mass }));
+    const after = mass > 0 ? partitionEntropy(survivors.map(x=>x.h), survivors.map(x=>x.w), h=>h[secretKey]) : before;
+    transcript.push(Object.freeze({
+      feature: observation.feature, value: observation.value, status: mass > 0 ? 'ADMITTED' : 'MODEL_CONFLICT',
+      surviving_hypotheses: mass > 0 ? survivors.length : 0,
+      information_gain_bits: mass > 0 ? Number((before - after).toFixed(6)) : 0,
+      declared_public_context: observation[publicKey] ?? null,
+    }));
+    if (mass === 0) break;
+  }
+  const remainingSecrets = [...new Set(survivors.map(x => stable(x.h[secretKey])))];
+  const posterior = survivors.length ? partitionEntropy(survivors.map(x=>x.h),survivors.map(x=>x.w),h=>h[secretKey]) : prior;
+  const recovered = remainingSecrets.length === 1 && survivors.length > 0;
+  return Object.freeze({
+    schema: CRYPTANALYTIC_OBSERVATORY_SCHEMA, scope, experiment: 'ADAPTIVE_LEAKAGE_LEDGER',
+    result_type: survivors.length === 0 ? 'MODEL_CONFLICT' : recovered ? 'MODEL_RELATIVE_RECOVERY' : 'INFORMATION_GAIN_OBSERVED',
+    prior_secret_entropy_bits: Number(prior.toFixed(6)), conditional_secret_entropy_bits: Number(posterior.toFixed(6)),
+    mutual_information_bits: Number((prior - posterior).toFixed(6)), transcript: Object.freeze(transcript),
+    surviving_secret_count: remainingSecrets.length, recovered_in_declared_model: recovered,
+    claim_boundary: 'Finite declared hypotheses and admitted observations only; not a claim about an independently protected secret.',
+  });
+}
+
+/** Hash inversion is evaluated only when a supplied finite candidate universe contains a preimage. */
+export function evaluateControlledHashInversion({scope='CONTROLLED_SPECIMEN', targetDigest, candidates=[], digest}={}) {
+  requireResearchScope(scope);
+  if (typeof digest !== 'function') throw new TypeError('A controlled digest function is required');
+  const matches = candidates.filter(candidate => String(digest(candidate)) === String(targetDigest));
+  return Object.freeze({schema:CRYPTANALYTIC_OBSERVATORY_SCHEMA,scope,experiment:'ONE_WAY_INVERSION',
+    result_type:matches.length?'CONTROLLED_INVERSION_SUCCEEDED':'PROTECTION_HELD', target_digest:String(targetDigest),
+    matched_candidate_count:matches.length, matches:Object.freeze(matches.map(x=>String(x))),
+    claim_boundary:'Search coverage equals the supplied finite candidate universe only.'});
+}
+
+/** A collision is evidence that digest correspondence alone cannot establish identity. */
+export function evaluateDigestCorrespondence({scope='CONTROLLED_SPECIMEN', digestA, digestB, artifactA, artifactB}={}) {
+  requireResearchScope(scope);
+  const digest_match = String(digestA) === String(digestB);
+  const artifact_equal = stable(artifactA) === stable(artifactB);
+  return Object.freeze({schema:CRYPTANALYTIC_OBSERVATORY_SCHEMA,scope,experiment:'DIGEST_CORRESPONDENCE',
+    result_type:digest_match && !artifact_equal ? 'CONTROLLED_COLLISION_FOUND' : 'PROTECTION_HELD',
+    digest_match, artifact_equal, identity_established:digest_match && artifact_equal,
+    identity_rule:'Digest equality is a correspondence observation; independent artifact identity requires separate evidence.'});
+}
+
+export function evaluateSignatureWitness({scope='CONTROLLED_SPECIMEN', publicKey, message, signature, verifier}={}) {
+  requireResearchScope(scope);
+  if (typeof verifier !== 'function') throw new TypeError('A controlled verifier is required');
+  const verified = Boolean(verifier(publicKey,message,signature));
+  return Object.freeze({schema:CRYPTANALYTIC_OBSERVATORY_SCHEMA,scope,experiment:'SIGNATURE_WITNESS',
+    result_type:verified?'SIGNATURE_VERIFIED':'PROTECTION_HELD', verified, public_key:String(publicKey ?? ''),
+    message_commitment:stable(String(message ?? '')), claim_boundary:'Verification establishes only the verifier result for this supplied tuple; it does not create signing authority.'});
+}
+
+export function evaluateControlledReachability({scope='CONTROLLED_SPECIMEN', initialState, transitions=[], isForbidden=()=>false}={}) {
+  requireResearchScope(scope);
+  const queue=[{state:initialState,path:[]}], seen=new Set([stable(initialState)]);
+  while(queue.length){ const current=queue.shift();
+    if(isForbidden(current.state)) return Object.freeze({schema:CRYPTANALYTIC_OBSERVATORY_SCHEMA,scope,experiment:'REACHABILITY_INVARIANT',result_type:'FORBIDDEN_STATE_REACHED_CONTROLLED',reachable:true,path:Object.freeze(current.path)});
+    for(const t of transitions){ const next=t(current.state); if(next===undefined||next===null) continue; const key=stable(next); if(!seen.has(key)){seen.add(key);queue.push({state:next,path:[...current.path,stable(next)]});} }
+  }
+  return Object.freeze({schema:CRYPTANALYTIC_OBSERVATORY_SCHEMA,scope,experiment:'REACHABILITY_INVARIANT',result_type:'PROTECTION_HELD',reachable:false,path:Object.freeze([])});
+}
+
+export function createCryptanalyticResearchRun({scope='CONTROLLED_SPECIMEN', experimentId='research-run', observations=[]}={}) {
+  requireResearchScope(scope);
+  return Object.freeze({schema:CRYPTANALYTIC_OBSERVATORY_SCHEMA,scope,experiment_id:String(experimentId),status:'PAUSED',observations:Object.freeze([...observations]),checkpoint_version:1,resumable:true,secret_material_in_checkpoint:false});
+}
+
+export function resumeCryptanalyticResearchRun(run, nextObservation) {
+  requireResearchScope(run?.scope);
+  return Object.freeze({...run,status:'ACTIVE',observations:Object.freeze([...(run.observations||[]),Object.freeze({...nextObservation})]),checkpoint_version:Number(run.checkpoint_version||0)+1});
+}
+
+// ---------------------------------------------------------------------------
+// Campaign H · Redpen-complete cryptanalytic research programme
+// ---------------------------------------------------------------------------
+
+export const CRYPTANALYTIC_RP_SCHEMA = 'td613.hma.cryptanalytic-redpens/v2';
+export const CRYPTANALYTIC_RP_IDS = Object.freeze([
+  'R0','R03','R07','R10','R11','R13','R16','R19','R21','R22','R24','R29','R31','R32','R33',
+]);
+
+function freezeRecord(value) {
+  if (Array.isArray(value)) return Object.freeze(value.map(freezeRecord));
+  if (value && typeof value === 'object') {
+    return Object.freeze(Object.fromEntries(Object.entries(value).map(([k,v]) => [k, freezeRecord(v)])));
+  }
+  return value;
+}
+
+function commitmentOf(value, digestFn) {
+  if (typeof digestFn !== 'function') throw new TypeError('A commitment digest function is required');
+  return String(digestFn(stable(value)));
+}
+
+/** R0: declare a protected-material recovery objective without flattening it into relationship discovery. */
+export function createProtectedMaterialResearchCase({
+  caseId, scope='CONTROLLED_SPECIMEN', materialClass, protectionClass,
+  targetCommitment, candidateUniverse=[], observations=[], digestFn,
+}={}) {
+  requireResearchScope(scope);
+  if (!caseId || !materialClass || !protectionClass || !targetCommitment) throw new TypeError('Protected-material case metadata is incomplete');
+  if (!Array.isArray(candidateUniverse)) throw new TypeError('candidateUniverse must be an array');
+  return freezeRecord({schema:CRYPTANALYTIC_RP_SCHEMA,case_id:String(caseId),scope,
+    objective:'RECOVER_INDEPENDENTLY_PROTECTED_CRYPTOGRAPHIC_MATERIAL',material_class:String(materialClass),
+    protection_class:String(protectionClass),target_commitment:String(targetCommitment),
+    candidates:candidateUniverse.map((value,index)=>({candidate_id:`candidate-${index}`,value,
+      commitment:commitmentOf(value,digestFn)})),observations,status:'READY',cursor:0});
+}
+
+/** R03: reconstruct an inaccessible transaction coordinate inside a declared finite transaction world. */
+export function reconstructProtectedTransactionInformation({scope='CONTROLLED_SPECIMEN',transactions=[],observations=[],targetField}={}) {
+  requireResearchScope(scope);
+  if (!targetField) throw new TypeError('targetField is required');
+  const hypotheses=transactions.map((tx,index)=>({id:String(tx.id??`tx-${index}`),target:tx[targetField],features:tx.observable||{}}));
+  const result=evaluateFiniteDescent({hypotheses,admittedObservations:observations,targetKey:'target'});
+  return freezeRecord({schema:CRYPTANALYTIC_RP_SCHEMA,redpen:'R03',scope,target_field:String(targetField),
+    transaction_hypothesis_count:hypotheses.length,reconstruction:result,
+    result_type:result.exact_identified?'PROTECTED_TRANSACTION_COORDINATE_RECOVERED':result.status});
+}
+
+/** R07: correlate declared TD613 estates by commitments while preserving each estate's provenance. */
+export function reconstructCrossEstateProtectedMaterial({scope='CONTROLLED_SPECIMEN',estates=[],digestFn}={}) {
+  requireResearchScope(scope);
+  const rows=[];
+  for (const estate of estates) {
+    if (!estate?.estate_id || !Array.isArray(estate.materials)) throw new TypeError('Each estate requires estate_id and materials');
+    estate.materials.forEach((material,index)=>rows.push({estate_id:String(estate.estate_id),material_id:String(material.id??index),
+      material_class:String(material.material_class||'UNSPECIFIED'),commitment:commitmentOf(material.value,digestFn),value:material.value}));
+  }
+  const groups=new Map();
+  rows.forEach(row=>{if(!groups.has(row.commitment))groups.set(row.commitment,[]);groups.get(row.commitment).push(row);});
+  return freezeRecord({schema:CRYPTANALYTIC_RP_SCHEMA,redpen:'R07',scope,estate_count:estates.length,
+    commitment_groups:[...groups.entries()].map(([commitment,members])=>({commitment,members,
+      cross_estate:new Set(members.map(x=>x.estate_id)).size>1})),
+    result_type:[...groups.values()].some(m=>new Set(m.map(x=>x.estate_id)).size>1)?'CROSS_ESTATE_PROTECTED_MATERIAL_LINKED':'NO_CROSS_ESTATE_LINK'});
+}
+
+/** R10: an inspectable programme containing targets, experiments, history and continuation. */
+export function createCryptanalyticProgramme({programmeId,scope='CONTROLLED_SPECIMEN',objectives=[],cases=[]}={}) {
+  requireResearchScope(scope);
+  if (!programmeId || !objectives.length) throw new TypeError('Programme requires an ID and objectives');
+  return freezeRecord({schema:CRYPTANALYTIC_RP_SCHEMA,redpen:'R10',programme_id:String(programmeId),scope,
+    objectives,cases,history:[],queued_experiments:[],status:'READY',revision:1});
+}
+
+/** R11: success requires prior protection, withheld standing, commitment match and independent witness. */
+export function adjudicateProtectedMaterialRecovery({researchCase,candidate,protectionEvidence,independentWitness,digestFn}={}) {
+  const supplied=Boolean(researchCase&&candidate!==undefined&&protectionEvidence&&independentWitness);
+  const commitment=supplied?commitmentOf(candidate,digestFn):null;
+  const protectionEstablished=Boolean(protectionEvidence?.withheld_before_experiment&&protectionEvidence?.mechanism);
+  const witnessEstablished=Boolean(independentWitness?.verified&&independentWitness?.ground_truth_commitment===researchCase?.target_commitment);
+  const recovered=supplied&&protectionEstablished&&witnessEstablished&&commitment===researchCase.target_commitment;
+  return freezeRecord({schema:CRYPTANALYTIC_RP_SCHEMA,redpen:'R11',result_type:recovered?'INDEPENDENTLY_PROTECTED_MATERIAL_RECOVERED':'RECOVERY_NOT_ESTABLISHED',
+    recovered,protection_established:protectionEstablished,independent_witness_established:witnessEstablished,
+    candidate_commitment:commitment,target_commitment:researchCase?.target_commitment||null});
+}
+
+/** R13: append-only scientific output estate with retained provenance and protected payload coordinates. */
+export function appendCryptanalyticScientificOutput(estate,entry) {
+  if (!entry?.experiment_id || !entry?.result_type) throw new TypeError('Scientific output requires experiment_id and result_type');
+  const prior=estate?.entries||[];
+  const sequence=prior.length;
+  return freezeRecord({schema:'td613.hma.cryptanalytic-scientific-estate/v1',entries:[...prior,{...entry,sequence,
+    recorded_at:entry.recorded_at||new Date().toISOString()}]});
+}
+
+/** R19: connected acceptance requires every substantive product stage and an independent recovery witness. */
+export function evaluateIntegratedCryptanalyticAcceptance({stages={},recovery}={}) {
+  const required=['input','computation','acquisition','reconstruction','synthesis','action_preparation','execution','verification','export'];
+  const missing=required.filter(stage=>stages[stage]?.passed!==true);
+  const accepted=missing.length===0&&recovery?.recovered===true;
+  return freezeRecord({schema:CRYPTANALYTIC_RP_SCHEMA,redpen:'R19',accepted,result_type:accepted?'INTEGRATED_PROTECTED_INFORMATION_RECOVERY_ACCEPTED':'INTEGRATED_ACCEPTANCE_HELD',
+    required_stages:required,missing_stages:missing,recovery_result:recovery?.result_type||null});
+}
+
+/** R21: public and encrypted-private projections are explicit, never inferred from field names. */
+export function buildCryptanalyticPortableEstate({estate,includeProtectedMaterial=false,destination='SHAREABLE'}={}) {
+  if (!estate?.entries) throw new TypeError('Scientific estate is required');
+  if (includeProtectedMaterial&&destination!=='ENCRYPTED_PRIVATE_ESTATE') throw new RangeError('Protected material may only enter the encrypted private estate projection');
+  const entries=estate.entries.map(entry=>{
+    const copy={...entry};
+    if(!includeProtectedMaterial&&Object.hasOwn(copy,'protected_material'))copy.protected_material='[REDACTED_PROTECTED_MATERIAL]';
+    return copy;
+  });
+  return freezeRecord({schema:'td613.hma.cryptanalytic-portable-estate/v1',destination,
+    protected_material_included:Boolean(includeProtectedMaterial),entries});
+}
+
+/** R22/R24: automation yields each intermediate result instead of waiting for the whole run. */
+export async function* runProgressiveCryptanalyticProgramme({researchCase,digestFn,signal}={}) {
+  requireResearchScope(researchCase?.scope);
+  const candidates=researchCase.candidates||[];
+  for(let index=Number(researchCase.cursor||0);index<candidates.length;index+=1){
+    if(signal?.aborted){yield freezeRecord({index,state:'CANCELLED',next_cursor:index});return;}
+    const candidate=candidates[index];
+    const matched=commitmentOf(candidate.value,digestFn)===researchCase.target_commitment;
+    yield freezeRecord({schema:CRYPTANALYTIC_RP_SCHEMA,redpens:['R22','R24'],index,candidate_id:candidate.candidate_id,
+      candidate_commitment:candidate.commitment,state:matched?'CANDIDATE_RECOVERY_MATCH':'CANDIDATE_REJECTED',next_cursor:index+1});
+    await Promise.resolve();
+    if(matched)return;
+  }
+}
+
+/** R29: checkpoint includes the actual research cursor, history and objective—not merely a version counter. */
+export function checkpointCryptanalyticProgramme({programme,researchCase,history=[]}={}) {
+  if (!programme?.programme_id || !researchCase?.case_id) throw new TypeError('Programme and case are required');
+  return freezeRecord({schema:'td613.hma.cryptanalytic-checkpoint/v1',programme_id:programme.programme_id,
+    programme_revision:programme.revision,case_id:researchCase.case_id,next_cursor:Number(researchCase.cursor||0),
+    target_commitment:researchCase.target_commitment,objective:researchCase.objective,history,status:'PAUSED'});
+}
+
+export function restoreCryptanalyticProgrammeCheckpoint({programme,researchCase,checkpoint}={}) {
+  if(checkpoint?.programme_id!==programme?.programme_id||checkpoint?.case_id!==researchCase?.case_id||checkpoint?.target_commitment!==researchCase?.target_commitment)
+    throw new Error('CRYPTANALYTIC_CHECKPOINT_CONTEXT_MISMATCH');
+  return freezeRecord({programme:{...programme,status:'ACTIVE',history:[...(programme.history||[]),...(checkpoint.history||[])]},
+    research_case:{...researchCase,cursor:Number(checkpoint.next_cursor||0)},restored:true});
+}
+
+/** R31: a fresh-message authority witness must be distinct from the originally supplied authority. */
+export function adjudicateFreshAuthorityWitness({suppliedAuthorityId,recoveredAuthorityId,message,publicKey,signature,verified,provenance}={}) {
+  const distinct=Boolean(suppliedAuthorityId&&recoveredAuthorityId&&suppliedAuthorityId!==recoveredAuthorityId);
+  const established=distinct&&Boolean(message&&publicKey&&signature&&verified&&provenance?.recovery_result==='INDEPENDENTLY_PROTECTED_MATERIAL_RECOVERED');
+  return freezeRecord({schema:CRYPTANALYTIC_RP_SCHEMA,redpen:'R31',result_type:established?'FRESH_UNSUPPLIED_AUTHORITY_WITNESSED':'AUTHORITY_NOT_ESTABLISHED',
+    established,distinct_from_supplied_authority:distinct,supplied_authority_id:suppliedAuthorityId||null,
+    recovered_authority_id:recoveredAuthorityId||null,message_commitment:message?String(message):null,public_key:publicKey||null,
+    signature:signature||null,signature_verified:Boolean(verified),provenance:provenance||null});
+}
+
+/** R32: evaluate whether a declared controlled intervention crosses its enforced restriction. */
+export function adjudicateControlledRestrictionIntervention({scope='CONTROLLED_SPECIMEN',initialState,transitions,isRestricted,operationWitness}={}) {
+  const reach=evaluateControlledReachability({scope,initialState,transitions,isForbidden:isRestricted});
+  const established=reach.reachable&&operationWitness?.executed===true&&operationWitness?.resulting_state_observed===true;
+  return freezeRecord({schema:CRYPTANALYTIC_RP_SCHEMA,redpen:'R32',result_type:established?'CONTROLLED_RESTRICTION_OVERCOME':'RESTRICTION_INTERVENTION_NOT_ESTABLISHED',
+    established,reachability:reach,operation_witness:operationWitness||null});
+}
+
+/** R33: rank probes by expected secret-entropy reduction, worst-case ambiguity and explicit costs. */
+export function rankCryptanalyticContinuation({scope='CONTROLLED_SPECIMEN',hypotheses=[],candidateProbes=[],operatorWeights=null}={}) {
+  requireResearchScope(scope);
+  const result=evaluateParetoAdaptiveAcquisition({survivingHypotheses:hypotheses,candidateProbes,targetKey:'secret',priorMode:'UNIFORM',operatorWeights});
+  const byId=new Map(result.evaluations.map(row=>[row.probe_id,row]));
+  const ranked=[...result.evaluations].sort((a,b)=>b.expected_info_gain_bits-a.expected_info_gain_bits||a.worst_case_target_ambiguity-b.worst_case_target_ambiguity||a.compute_time_cost-b.compute_time_cost||a.disclosure_external_cost-b.disclosure_external_cost||a.probe_id.localeCompare(b.probe_id));
+  return freezeRecord({schema:CRYPTANALYTIC_RP_SCHEMA,redpen:'R33',result_type:ranked.length?'CRYPTANALYTIC_CONTINUATION_RANKED':'NO_CONTINUATION_AVAILABLE',
+    ranked_probe_ids:ranked.map(x=>x.probe_id),ranked,pareto_frontier_ids:result.pareto_frontier_ids,
+    operator_weighted_best_id:result.operator_weighted_best_id,
+    next_probe:ranked[0]?byId.get(ranked[0].probe_id):null});
 }

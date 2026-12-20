@@ -157,6 +157,12 @@ import {
 } from './observatory-concepts.js';
 import { createObservatoryField, REGISTER_PALETTES } from './observatory-field.js';
 import { createHmaRoomState, renderHmaRoomAnnex } from './house-of-many-addresses-rooms.js';
+import {
+  createLiveOperatorState,
+  probeLocalOperatorBridge,
+  terminateLocalOperatorBridgeSession,
+  renderLiveOperatorWorkbench,
+} from './live-operator-workbench.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -203,6 +209,9 @@ function initialState() {
     registerTheme: 'slate-brass',
     quietMode: false,
     localSecretBoundaryState: 'STANDBY_SYNTHETIC_ONLY',
+    liveOp: createLiveOperatorState(),
+    operatorIngressModalOpen: false,
+    operatorIngressError: null,
     restActive: false,
     visualRestOnly: false,
     bridgeOpen: false,
@@ -380,6 +389,12 @@ function renderTools() {
   const brBtn = $('#btn-toggle-bridge');
   if (brBtn) {
     brBtn.classList.toggle('is-active', state.bridgeOpen);
+  }
+  const ingressBtn = $('#btn-open-operator-ingress');
+  if (ingressBtn) {
+    const authed = state.executionBoundary === 'OPERATOR_AUTHENTICATED' || (state.liveOp?.bridgeAvailable && state.liveOp?.authenticated);
+    ingressBtn.textContent = authed ? 'Operator Active ✓' : 'Operator Login';
+    ingressBtn.classList.toggle('is-active', Boolean(state.operatorIngressModalOpen || authed));
   }
   document.documentElement.setAttribute('data-register', state.registerTheme);
   $('#obs-shell')?.classList.toggle('hma-quiet-mode', Boolean(state.quietMode));
@@ -2269,6 +2284,8 @@ function renderBridgeRoom(container) {
         </div>
       </div>
 
+      <div id="live-operator-workbench-host" data-testid="live-operator-workbench-host"></div>
+
       <div class="card" style="margin-top:16px;">
         <h3>Hosted Operator Session Gate (/api/khonapolit?operation=recon-salon-session), Dual-Gate Posture &amp; Sealed Export</h3>
         <div class="specimen-item" style="margin-bottom:10px;" data-testid="dual-gate-posture">
@@ -2297,6 +2314,36 @@ function renderBridgeRoom(container) {
         <pre class="output-box" id="sealed-export-preview" data-testid="sealed-export-out">${state.sealedExportJson ? esc(state.sealedExportJson) : 'Click "Export Sealed Observatory Case" above to run complete-serialization disclosure scanning and generate a case bundle.'}</pre>
       </div>
     `;
+
+    const liveHost = $('#live-operator-workbench-host', stage);
+    if (liveHost) {
+      renderLiveOperatorWorkbench(liveHost, state.liveOp, {
+        onUpdate: renderMain,
+        onBoundaryChange: (lbl) => {
+          state.localSecretBoundaryState = lbl;
+          refreshSignalBar();
+        },
+        onPipeClueToRoom4: (hints) => {
+          if (!state.hma) state.hma = createHmaRoomState();
+          const lines = (hints || []).map((h) => `hint: [${h.category}] ${h.note}`).join('\n');
+          state.hma.localClueInput = [state.hma.localClueInput, lines].filter(Boolean).join('\n');
+          state.room = 'bench';
+          renderMain();
+        },
+        onPipeOracleToRoom5: (hints) => {
+          if (!state.hma) state.hma = createHmaRoomState();
+          const summary = (hints || []).map((h) => `[${h.category}] ${h.note}`).join(' | ');
+          if (summary) state.hma.oracleStatementText = summary.slice(0, 480);
+          renderMain();
+        },
+        onRehearseApprovalInRoom4: ({ amount }) => {
+          if (!state.hma) state.hma = createHmaRoomState();
+          state.hma.localApprovalAmount = String(amount ?? '100');
+          state.room = 'bench';
+          renderMain();
+        },
+      });
+    }
 
     $('#btn-sh-verify', stage).onclick = async () => {
       const gen = custodyLifecycle.getGeneration();
@@ -2622,6 +2669,83 @@ function renderOpsecModal() {
   };
 }
 
+function renderOperatorIngressModal() {
+  const modal = $('#operator-ingress-modal');
+  if (!modal) return;
+  modal.hidden = !state.operatorIngressModalOpen;
+  if (!state.operatorIngressModalOpen) return;
+
+  const isLocalDaemon = state.liveOp?.bridgeKind === 'NODE_OS_DAEMON';
+  const isOfflineStandalone = typeof window !== 'undefined' && window.location?.protocol === 'file:';
+  modal.innerHTML = `
+    <div class="opsec-sheet" role="dialog" aria-labelledby="op-ingress-title">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <h3 id="op-ingress-title" style="margin:0;">TD613 · Operator Secret Sign-In Membrane</h3>
+        <button type="button" class="btn-secondary" id="btn-close-op-ingress">Close</button>
+      </div>
+      <p class="muted">Enters an operator credential directly over the active runtime boundary (<code>${isLocalDaemon ? '127.0.0.1 NODE_OS_DAEMON (/local-api/auth/login)' : isOfflineStandalone ? 'OFFLINE_STANDALONE (file://)' : 'HOSTED (/api/khonapolit?operation=recon-salon-session)'}</code>). Secret buffers are cleared from input fields immediately on submit and never persisted to Web Storage.</p>
+      ${isOfflineStandalone ? `
+        <p class="badge badge-ok">Standalone file:// runtime already permits offline in-tab workbench execution in Room 5 (Bridge &amp; Archive).</p>
+        <div class="btn-row"><button type="button" class="btn-primary" id="btn-go-workbench-room5">Open Cryptographic Console in Room 5</button></div>
+      ` : `
+        <label class="field-label" for="modal-op-secret">Operator Access Secret</label>
+        <input type="password" id="modal-op-secret" data-testid="modal-op-secret" autocomplete="off" placeholder="Enter operator secret">
+        ${state.operatorIngressError ? `<p class="badge badge-danger" role="alert" style="margin-top:6px;">${esc(state.operatorIngressError)}</p>` : ''}
+        <div class="btn-row">
+          <button type="button" class="btn-primary" id="btn-submit-op-ingress">Sign In &amp; Open Workbench</button>
+          <button type="button" class="btn-secondary" id="btn-go-workbench-room5">Jump to Room 5 Console</button>
+        </div>
+      `}
+    </div>
+  `;
+
+  $('#btn-close-op-ingress', modal).onclick = () => {
+    state.operatorIngressModalOpen = false;
+    state.operatorIngressError = null;
+    renderOperatorIngressModal();
+    renderTools();
+  };
+  $('#btn-go-workbench-room5', modal)?.addEventListener('click', () => {
+    state.operatorIngressModalOpen = false;
+    state.room = 'bridge';
+    state.bridgeSub = 'symbiotic';
+    renderMain();
+  });
+  $('#btn-submit-op-ingress', modal)?.addEventListener('click', async () => {
+    const inp = $('#modal-op-secret', modal);
+    const secret = inp ? inp.value : '';
+    if (inp) inp.value = '';
+    state.operatorIngressError = null;
+    if (isLocalDaemon) {
+      const resp = await fetch('/local-api/auth/login', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ operator_secret: secret }),
+      });
+      const json = await resp.json().catch(() => null);
+      if (!resp.ok || !json?.ok) {
+        state.operatorIngressError = json?.error_code || 'INVALID_OPERATOR_SECRET';
+        renderOperatorIngressModal();
+        return;
+      }
+      await probeLocalOperatorBridge(state.liveOp);
+    } else {
+      const res = await callOperatorSessionEndpoint('session.create', { access_secret: secret }, { executionBoundary: 'PUBLIC_UNAUTHENTICATED' });
+      if (!res.stale) state.operatorSessionResult = res;
+      if (!res.ok) {
+        state.operatorIngressError = res.body?.error?.code || 'AUTHENTICATION_FAILED';
+        renderOperatorIngressModal();
+        return;
+      }
+    }
+    state.operatorIngressModalOpen = false;
+    state.room = 'bridge';
+    state.bridgeSub = 'symbiotic';
+    renderMain();
+  });
+}
+
 function renderExitModal() {
   const modal = $('#exit-modal');
   if (!modal) return;
@@ -2809,6 +2933,7 @@ function renderMain() {
   refreshSignalBar();
   renderBridgeDrawer();
   renderOpsecModal();
+  renderOperatorIngressModal();
   renderExitModal();
 
   const stage = $('#obs-main-stage');
@@ -2832,6 +2957,11 @@ function bindGlobalChrome() {
       renderMain();
     });
   }
+  $('#btn-open-operator-ingress')?.addEventListener('click', () => {
+    state.operatorIngressModalOpen = true;
+    renderOperatorIngressModal();
+    renderTools();
+  });
   $('#btn-toggle-register')?.addEventListener('click', () => {
     state.registerMode = state.registerMode === 'plain' ? 'formal' : 'plain';
     renderMain();
@@ -3033,18 +3163,34 @@ function bootObservatory() {
     pinchCollapse: Boolean(state.shieldResult?.pinch?.pinchCollapse),
     ruptureActive: Boolean(state.beaconResult?.closureDeclared && state.beaconResult?.dualReceiver?.flags?.hasRupture),
   }));
+  custodyLifecycle.registerLocalBoundary({
+    terminate: () => terminateLocalOperatorBridgeSession(state.liveOp, (lbl) => {
+      state.localSecretBoundaryState = lbl;
+    }),
+  });
   bindGlobalChrome();
   initDrillCase();
   renderMain();
 
-  if (typeof window !== 'undefined' && window.location?.protocol !== 'file:' && typeof fetch === 'function') {
-    callOperatorSessionEndpoint('session.status', {}, { executionBoundary: 'PUBLIC_UNAUTHENTICATED' }).then((res) => {
-      if (!res?.stale && (res?.body || res?.transportError || res?.httpStatus)) {
-        state.operatorSessionResult = res;
-        renderMain();
-      }
-    });
-  }
+  probeLocalOperatorBridge(state.liveOp).then((bridgeActive) => {
+    if (bridgeActive) {
+      state.localSecretBoundaryState = state.liveOp.vaultSessionActive
+        ? (state.liveOp.bridgeKind === 'NODE_OS_DAEMON' ? 'DAEMON_KEY_LOADED' : 'TAB_KEY_LOADED')
+        : state.liveOp.bridgeKind === 'NODE_OS_DAEMON'
+          ? (state.liveOp.authenticated ? 'DAEMON_AUTHENTICATED' : 'DAEMON_LOCKED')
+          : `${state.liveOp.bridgeKind}_READY`;
+      renderMain();
+      return;
+    }
+    if (typeof window !== 'undefined' && window.location?.protocol !== 'file:' && typeof fetch === 'function') {
+      callOperatorSessionEndpoint('session.status', {}, { executionBoundary: 'PUBLIC_UNAUTHENTICATED' }).then((res) => {
+        if (!res?.stale && (res?.body || res?.transportError || res?.httpStatus)) {
+          state.operatorSessionResult = res;
+          renderMain();
+        }
+      });
+    }
+  });
 
   if (typeof window !== 'undefined') {
     window.__td613ObservatoryLifecycle = {
