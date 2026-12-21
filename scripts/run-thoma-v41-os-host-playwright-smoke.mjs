@@ -212,14 +212,14 @@ async function main() {
     const zeroEchoOk = textareaVal === '' && !bodyText.includes('abandon abandon abandon');
     checks.push({ id: 'ZERO_ECHO_TXT_FILE_DROP', passed: zeroEchoOk });
 
-    // Switch to Tab 3 & run Universal ZETA-BO + NC-1..NC-3 theorem verifier
+    // Switch to Tab 3 & run Universal ZETA-BO + NC-1..NC-6 theorem verifier
     await page.locator('#live-op-tab-scanner').click();
     await page.waitForSelector('#btn-run-zeta-nc-theorems', { timeout: 10_000 });
     await page.locator('#btn-run-zeta-nc-theorems').click();
     await page.waitForSelector('[data-testid="zeta-universal-badge"]', { timeout: 10_000 });
     const zBadge = await page.locator('[data-testid="zeta-universal-badge"]').innerText();
     const ncBadge = await page.locator('[data-testid="nc-propositions-badge"]').innerText();
-    checks.push({ id: 'ZETA_BO_AND_NC_PROPOSITIONS_VERIFIED', passed: /VERIFIED/.test(zBadge) && /3\/3 VERIFIED/.test(ncBadge) });
+    checks.push({ id: 'ZETA_BO_AND_NC_PROPOSITIONS_VERIFIED', passed: /VERIFIED/.test(zBadge) && /6\/6 VERIFIED/.test(ncBadge) });
 
     // Offline zero external network assertion
     await context.setOffline(true);

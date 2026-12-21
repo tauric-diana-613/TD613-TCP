@@ -1,6 +1,6 @@
-# TD613 · Wild Field · THOMA V4.1 (`RPB-B-0`) — Version 2.1 Formal Trial-Flight Specification, Live `NC-1..NC-3` Integration, 3-File Bitcoin/Lightning Custody, Flow-Core UX & Sedgwickian Readiness Audit (`RPB-B-0.I`–`RPB-B-0.XXVII`)
+# TD613 · Wild Field · THOMA V4.1 (`RPB-B-0`) — Version 2.2 Formal Trial-Flight Specification, Live `NC-1..NC-6` Integration, 3-File Bitcoin/Lightning Custody, Flow-Core UX & Sedgwickian Readiness Audit (`RPB-B-0.I`–`RPB-B-0.XXVII`)
 
-**Document Identifier:** `TD613.WILD.FIELD.THOMA.V4.1.RPB-B-0.HANDOFF/V2.1` (Version 2.1 — Supersedes V2.0 & V1)  
+**Document Identifier:** `TD613.WILD.FIELD.THOMA.V4.1.RPB-B-0.HANDOFF/V2.2` (Version 2.2 — Supersedes V2.1, V2.0 & V1)  
 **Principal & Commissioner:** Tawanna C. Miller (`tauric.diana.613`) — *Human Authorship, Custody & Final Adjudication Strictly Reserved*  
 **Emergence HQ Blind Mediating Custodians:** **O'Malley** & **Evelyn** (cryptanalytic pre-challenge & Challenge No. 4 staging leads), **Amari** & **Latifa** (TD613 Teams shared-workspace retrieval, domain-separated pre-commitment custody & blind mediation)  
 **Interactive AI Copilot:** **Kenough (Antigravity)** — strictly operating inside **main chat** + **in-app Antigravity browser** under zero-echo HITL/AIITL custody separation  
@@ -24,7 +24,7 @@ We formulate the `RPB-B-0` blind non-synthetic trial flight at the same formal s
 5. **Claim-Ceiling Invariants (No Mirrors at the Kiki):**
    - Passing all 27 engineering readiness redpens (`RPB-B-0.I`–`RPB-B-0.XXVII`) certifies **pre-flight apparatus readiness** ONLY.
    - `RPB-B-0` remains **`HELD`** until Tawanna & Emergence HQ execute the blind disposable flight.
-   - `R0_UNEARNED`, `Reconstruction Tiara = CANDIDATE`, `Blockchain Supremacy Tiara = CANDIDATE`, `Cryptanalyst Tiara = HUMAN_CLOSURE_RESERVED`, `NC-4..NC-6 = PROPOSED_EMERGENT_AWAITING_HUMAN_ADJUDICATION`, `western_horizon_empirical_credit = 0`, and `APERTURE_V32_REPLAY_STABILITY = 'HELD_NOT_YET_WITNESSED'` remain strictly preserved.
+   - `R0_UNEARNED`, `Reconstruction Tiara = CANDIDATE`, `Blockchain Supremacy Tiara = CANDIDATE`, `Cryptanalyst Tiara = HUMAN_CLOSURE_RESERVED`, `NC-1..NC-6 = ACCEPTED_SYSTEM_INTEGRATED`, `NC-7..NC-9 = PROPOSED_EMERGENT_AWAITING_HUMAN_ADJUDICATION`, `western_horizon_empirical_credit = 0`, and `APERTURE_V32_REPLAY_STABILITY = 'HELD_NOT_YET_WITNESSED'` remain strictly preserved.
 
 ---
 

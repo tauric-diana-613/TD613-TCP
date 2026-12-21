@@ -67,6 +67,14 @@ import {
   runNonSubmodular7PatternsSuite,
   runProviderAdversarial18Controls,
 } from '../app/engine/recon-salon-v3/house-of-many-addresses/index.js';
+import {
+  ZETA_BO_UNIVERSAL_STATUS,
+  runUniversalZetaBoVerificationSuite,
+} from '../app/engine/recon-salon-v3/house-of-many-addresses/zeta-fadt-quotient.js';
+import {
+  runNovelCryptanalyticPropositionsSuite,
+  runEmergentPropositionsNC7ToNC9Suite,
+} from '../app/engine/recon-salon-v3/house-of-many-addresses/novel-cryptanalytic-propositions.js';
 import { runAperturePedagogueReplayStabilityGauntlet } from '../app/dome-world/previews/a15-r0/aperture-pedagogue-replay-stability.js';
 
 const ROOT = process.cwd();
@@ -880,31 +888,37 @@ async function main() {
   };
 
   // 4b. RPB-21 / RPB-22 / RPB-23 Formal Cryptanalytic Novelty & Literature Boundary Register
+  const universalZetaSuite = runUniversalZetaBoVerificationSuite();
+  const nc1To6Suite = runNovelCryptanalyticPropositionsSuite();
+  const nc7To9Emergent = runEmergentPropositionsNC7ToNC9Suite();
   const noveltyRegister = {
     schema: 'td613.thoma.v41.empirical-distinction-novelty-register/v1',
     preregistration_sha256: charterReceipt.sha256,
-    cryptanalyst_tiara_disposition: 'UNEARNED',
+    cryptanalyst_tiara_disposition: 'HUMAN_CLOSURE_RESERVED',
+    universal_zeta_bo_status: ZETA_BO_UNIVERSAL_STATUS,
     rpb21_six_tier_novelty_classification: [
-      { tier: 1, class: 'KNOWN_CRYPTOGRAPHIC_COMPUTATIONS', artifacts: ['BIP-32/39/44/49/84/86', 'SLIP-0010 Ed25519', 'EIP-1014 CREATE2', 'RFC-6979 secp256k1', 'AES-256-GCM + scrypt'], literature: 'BIP-0032/39/44/49/84/86, SLIP-0010, EIP-1014, RFC-6979, NIST SP 800-38D', novelty_claimed: false },
+      { tier: 1, class: 'KNOWN_CRYPTOGRAPHIC_COMPUTATIONS', artifacts: ['BIP-32/39/44/49/84/86', 'SLIP-0010 Ed25519', 'EIP-1014 CREATE2', 'RFC-6979 secp256k1', 'AES-256-GCM + scrypt', 'BOLT-11 Bech32 + secp256k1 recovery'], literature: 'BIP-0032/39/44/49/84/86, SLIP-0010, EIP-1014, RFC-6979, NIST SP 800-38D, BOLT-11', novelty_claimed: false },
       { tier: 2, class: 'REPRODUCTIONS_OF_ESTABLISHED_RESULTS', artifacts: ['24 published crypto vectors', 'Shannon H(S)/H(S|O)/I(S;O)', 'QIF Data Processing Inequality', 'Clopper-Pearson CI', 'Holm-Bonferroni / BH FDR'], literature: 'Cover & Thomas, Smith (2009) QIF, Clopper-Pearson (1934), Holm (1979), Benjamini-Hochberg (1995)', novelty_claimed: false },
       { tier: 3, class: 'EDUCATIONAL_SECURITY_GAME_WITNESSES', artifacts: ['Campaign H R0-R33 controlled witnesses', 'Campaign I Formulae 1-6 (Preimage, Collision, Info Boundary, Verify, Reachability)', 'CFK-01..06 local parameter evaluators'], literature: 'Bellare & Rogaway game-based security; CFK-01..06 2026 frontier mini-corpus (zero independent replication claimed)', novelty_claimed: false },
       { tier: 4, class: 'NOVEL_MATHEMATICAL_OBSERVATIONS', artifacts: ['FADT discrepancy identity |S1\\I_F| = |U_F\\I_F| applied to multi-chain custody fibers', 'ATLAS-ZMIR exact BigInt incidence reconstruction with 13 non-equivalence laws (NE-01..13)', 'E1-E7 cross-kernel synthesis mappings'], literature: 'Finite poset Mobius inversion (Rota 1964) & FADT (TD613 estate) composed onto cryptographic attribution', novelty_claimed: 'ARCHITECTURAL_SYNTHESIS_ONLY_NOT_PRIMITIVE_BREAK' },
-      { tier: 5, class: 'NOVEL_CRYPTANALYTIC_PROPOSITIONS', artifacts: ['Finite ZETA-FADT adaptive quotient factorization for bounded observer probe synthesis (RPB-35)'], literature: 'Exact finite equivalence-class refinement; universal non-submodular ZETA-BO transfer explicitly HELD per LAB-28', novelty_claimed: 'FINITE_DOMAIN_PROPOSITION_UNIVERSAL_HELD' },
-      { tier: 6, class: 'INDEPENDENTLY_ESTABLISHED_CRYPTANALYTIC_DISCOVERIES', artifacts: [], literature: 'None claimed against modern deployed primitives (secp256k1, SHA-256, Keccak-256, AES-256-GCM, Ed25519)', novelty_claimed: false },
+      { tier: 5, class: 'NOVEL_CRYPTANALYTIC_PROPOSITIONS', artifacts: ['Finite ZETA-FADT adaptive quotient factorization (RPB-35)', 'Universal ZETA-BO H1-H4 boundedness theorem + NS-01..NS-07 counterexamples (RPB-B-4)', 'Accepted & live-integrated propositions NC-1..NC-6 (cross-curve lift, finite-poset Mobius vs reorg collision, sharp Byzantine provenance threshold, two-layer Lightning/UTXO fiber, EIP-7702 0xef0100 code lift, Tarjan SCC condensation Mobius)', 'Proposed emergent propositions NC-7..NC-9 (awaiting human adjudication)'], literature: 'Exact finite equivalence-class refinement & algebraic/combinatorial cryptanalytic obstructions; zero break of deployed modern primitives claimed', novelty_claimed: 'MACHINE_VERIFIED_PROPOSITIONS_HUMAN_CLOSURE_RESERVED' },
+      { tier: 6, class: 'INDEPENDENTLY_ESTABLISHED_CRYPTANALYTIC_DISCOVERIES', artifacts: [], literature: 'Pending independent external review & human closure by Tawanna C. Miller; zero break claimed against modern deployed primitives (secp256k1, SHA-256, Keccak-256, AES-256-GCM, Ed25519)', novelty_claimed: 'HUMAN_CLOSURE_RESERVED' },
     ],
     rpb22_validity_and_counterexample_boundaries: [
       { proposition: 'FADT Finite Fiber Discrepancy Identity', standing: 'FINITE_THEOREM_MACHINE_CHECKED', assumptions: 'Finite world set and declared support map', counterexample_boundary: 'Outside finite declared support library (open-world misspecification -> MODEL_CONFLICT_UNSAT)' },
-      { proposition: 'ZETA-FADT Bounded Observer Quotient Factorization', standing: 'FINITE_THEOREM_UNIVERSAL_HELD', assumptions: 'Declared finite worlds + deterministic probe map', counterexample_boundary: 'Non-submodular adaptive coupling (LAB-28): 7 non-submodular counterexample patterns preserved; universal transfer HELD' },
+      { proposition: 'Universal ZETA-BO Boundedness (H1-H4) & 7 Counterexamples (NS-01..NS-07)', standing: ZETA_BO_UNIVERSAL_STATUS, assumptions: 'Declared finite worlds + monotone separation + adaptive submodularity + independent provenance roots (H1-H4)', counterexample_boundary: 'All 7 non-submodular / aliasing counterexamples (NS-01..NS-07) preserved verbatim and repaired strictly by coupled-probe lifting or provenance stratification' },
+      { proposition: 'Accepted & Live-Integrated Cryptanalytic Propositions NC-1..NC-6', standing: 'ACCEPTED_SYSTEM_INTEGRATED_MACHINE_VERIFIED', assumptions: 'Finite coupled-curve fibers, acyclic/condensed allowance posets, Byzantine RPC quorums, BOLT-11 L1/L2 projection, EIP-7702 0xef0100 bytecode', counterexample_boundary: 'Zero break of deployed cryptographic primitives; Cryptanalyst Tiara strictly HUMAN_CLOSURE_RESERVED' },
+      { proposition: 'Proposed Emergent Cryptanalytic Propositions NC-7..NC-9', standing: 'PROPOSED_EMERGENT_AWAITING_HUMAN_ADJUDICATION', assumptions: 'Finite mempool/EIP-7702 holonomy, BIP-32 additive derivation vs SLIP-0010 hardened PRF, collision-resistant commitment DAGs', counterexample_boundary: 'Awaiting explicit human adjudication before promotion; zero primitive break claimed' },
       { proposition: 'QIF Data Processing Inequality & Zero-New-Info Transform', standing: 'ESTABLISHED_THEOREM_MACHINE_CHECKED', assumptions: 'Normalized finite joint distribution + deterministic f(A)', counterexample_boundary: 'Stochastic side-channel leakage outside declared A (out-of-model channels declared)' },
       { proposition: 'Plane 2 Exact Z[sqrt(5)] BigInt Arithmetic', standing: 'EXACT_ALGEBRAIC_WITNESS', assumptions: 'Exact BigInt integer ring arithmetic', counterexample_boundary: 'IEEE-754 floating-point approximations rejected' },
     ],
     rpb23_six_criteria_independent_review_protocol: [
-      { criterion: '1. Mathematical validity', status: 'FINITE_WITNESSES_VERIFIED_INDEPENDENT_PROOF_PENDING' },
-      { criterion: '2. Originality', status: 'SYNTHESIS_ORIGINAL_NO_MODERN_PRIMITIVE_BREAK' },
+      { criterion: '1. Mathematical validity', status: 'FINITE_AND_ALGEBRAIC_WITNESSES_MACHINE_VERIFIED_NC1_NC6_AND_ZETA_BO' },
+      { criterion: '2. Originality', status: 'ORIGINAL_FORENSIC_CRYPTANALYTIC_PROPOSITIONS_NO_MODERN_PRIMITIVE_BREAK' },
       { criterion: '3. Significance relative to existing knowledge', status: 'BOUNDED_TO_FORENSIC_ATTRIBUTION_AND_EPISTEMIC_GUARDS' },
       { criterion: '4. Reproducibility', status: 'EXACT_2RUN_DETERMINISTIC_VERIFIED' },
-      { criterion: '5. Dependence on artificial experimental assumptions', status: 'DISCLOSED_FINITE_SYNTHETIC_DOMAINS_ONLY' },
-      { criterion: '6. Implications for established security claims', status: 'NO_DEGRADATION_OF_DEPLOYED_MODERN_CRYPTOGRAPHIC_PRIMITIVES' },
+      { criterion: '5. Dependence on artificial experimental assumptions', status: 'DISCLOSED_FINITE_AND_DECLARED_MODEL_DOMAINS_ONLY' },
+      { criterion: '6. Implications for established security claims', status: 'NO_DEGRADATION_OF_DEPLOYED_MODERN_CRYPTOGRAPHIC_PRIMITIVES_TIARA_HUMAN_CLOSURE_RESERVED' },
     ],
   };
 
@@ -1046,11 +1060,15 @@ async function main() {
       rpb35_non_submodular_7_patterns: `${zetaNonSub7.passed_count}/${zetaNonSub7.total_patterns}`,
       rpb35_provider_adversarial_18_controls: `${zetaProv18.passed_count}/${zetaProv18.total_controls}`,
       rpb35_result_types_count: ALL_CRYPTANALYTIC_RESULT_TYPES.length,
+      universal_zeta_bo_all_passed: universalZetaSuite.all_passed,
+      universal_zeta_bo_status: ZETA_BO_UNIVERSAL_STATUS,
+      nc1_nc6_accepted_verified: `${nc1To6Suite.propositions.filter((p) => p.verified).length}/${nc1To6Suite.propositions.length}`,
+      nc7_nc9_proposed_machine_verified: `${nc7To9Emergent.propositions.filter((p) => p.verified).length}/${nc7To9Emergent.propositions.length}`,
       native_windows_host_status: windowsHostWitness.status,
     },
     tiara_dispositions: {
       reconstruction_tiara: 'CANDIDATE',
-      cryptanalyst_tiara: 'UNEARNED',
+      cryptanalyst_tiara: 'HUMAN_CLOSURE_RESERVED',
       blockchain_supremacy_tiara: 'CANDIDATE',
       actual_entrant_challenge_4: 'NOT_EVALUATED_HUMAN_RESERVED',
     },
@@ -1076,7 +1094,7 @@ async function main() {
   const manifestReceipt = writeJsonStable(path.join(args.outDir, 'THOMA_V4.1_QUALIFICATION_MANIFEST.json'), manifest);
   console.log(JSON.stringify({ ok: true, manifest: manifestReceipt, key_metrics: manifest.key_metrics, tiara_dispositions: manifest.tiara_dispositions }, null, 2));
 
-  if (!cryptoVectors.all_passed || !proofCerts.all_valid_accepted || !proofCerts.all_invalid_rejected || !adversarialIntegrity.all_passed || !propertyMetamorphic.all_passed || !countermodels.all_passed || !protectiveDuality.countermodels_passed || !mutationAssay.all_unmutated_passed_oracle || mutationAssay.mutation_score_MS !== 1 || !formalMethods.all_passed || !sequentialControls.all_passed || !dollhouseRecovery.all_passed || !zetaFadt25.all_passed || !zetaNonSub7.all_passed || !zetaProv18.all_passed || !zetaVerdictDecomp.recombined_target_unique || !exactReproducible) {
+  if (!cryptoVectors.all_passed || !proofCerts.all_valid_accepted || !proofCerts.all_invalid_rejected || !adversarialIntegrity.all_passed || !propertyMetamorphic.all_passed || !countermodels.all_passed || !protectiveDuality.countermodels_passed || !mutationAssay.all_unmutated_passed_oracle || mutationAssay.mutation_score_MS !== 1 || !formalMethods.all_passed || !sequentialControls.all_passed || !dollhouseRecovery.all_passed || !zetaFadt25.all_passed || !zetaNonSub7.all_passed || !zetaProv18.all_passed || !zetaVerdictDecomp.recombined_target_unique || !universalZetaSuite.all_passed || !nc1To6Suite.all_verified || !nc7To9Emergent.all_machine_verified || !exactReproducible) {
     process.exitCode = 1;
   }
   if (!args.skipWindowsHost && windowsHostWitness.status !== 'PASS') {

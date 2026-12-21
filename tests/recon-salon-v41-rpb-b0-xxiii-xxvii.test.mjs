@@ -115,9 +115,9 @@ test('RPB-B-0.XXIII: live NC-1..NC-3 estate integration + cyclic SCC condensatio
   assert.equal(zf.nc_live_integration.nc2_allowance_mobius.causal_collision_detected, true);
   assert.equal(zf.nc_live_integration.nc3_provenance_quotient.hidden_aliasing_trap_exposed, true);
 
-  // Proposed Emergent NC-4..NC-6 (strictly awaiting human adjudication)
+  // Accepted & System-Integrated NC-4..NC-6 (promoted by payload 10 · 2026-12-21; Tiara strictly HUMAN_CLOSURE_RESERVED)
   const emergent = runEmergentPropositionsNC4ToNC6Suite();
-  assert.equal(emergent.status, 'PROPOSED_EMERGENT_AWAITING_HUMAN_ADJUDICATION');
+  assert.equal(emergent.status, 'ACCEPTED_SYSTEM_INTEGRATED');
   assert.equal(emergent.all_machine_verified, true);
   assert.equal(emergent.cryptanalyst_tiara_status, 'HUMAN_CLOSURE_RESERVED');
   assert.equal(emergent.human_closure_required, true);
@@ -419,7 +419,8 @@ test('RPB-B-0.XXIII..XXVII: 3-runtime route parity (standalone-engine + Node OS 
     })).json();
     assert.equal(ncBr.ok, true);
     assert.equal(ncBr.data.nc3_provenance_quotient.provenance_quotient_safe, false);
-    assert.equal(ncBr.data.emergent_proposals_nc4_nc6.status, 'PROPOSED_EMERGENT_AWAITING_HUMAN_ADJUDICATION');
+    assert.equal(ncBr.data.accepted_nc4_nc6_suite.status, 'ACCEPTED_SYSTEM_INTEGRATED');
+    assert.equal(ncBr.data.emergent_proposals_nc7_nc9.status, 'PROPOSED_EMERGENT_AWAITING_HUMAN_ADJUDICATION');
   } finally {
     await bridge.close();
   }

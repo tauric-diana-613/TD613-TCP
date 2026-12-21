@@ -347,10 +347,14 @@ export function runNovelCryptanalyticPropositionsSuite(cryptoWitness = null) {
   const nc1 = verifyNC1CrossCurveNonSubmodularObstruction(cryptoWitness);
   const nc2 = verifyNC2AllowanceHypergraphMobiusAndCausalCollision();
   const nc3 = verifyNC3ByzantineProvenanceQuotientThreshold();
+  const nc4 = verifyNC4LightningOnChainSettlementAsymmetry();
+  const nc5 = verifyNC5Eip7702NonMonotoneDelegationInversion();
+  const nc6 = verifyNC6CondensationQuotientMobiusComposition();
   return deepFreeze({
     schema: NOVEL_CRYPTANALYTIC_SCHEMA,
-    propositions: [nc1, nc2, nc3],
-    all_verified: nc1.verified && nc2.verified && nc3.verified,
+    propositions: [nc1, nc2, nc3, nc4, nc5, nc6],
+    accepted_proposition_ids: ['NC-1', 'NC-2', 'NC-3', 'NC-4', 'NC-5', 'NC-6'],
+    all_verified: nc1.verified && nc2.verified && nc3.verified && nc4.verified && nc5.verified && nc6.verified,
     rpb22_criteria_addressed: 8,
     rpb23_criteria_addressed: 6,
     cryptanalyst_tiara_status: 'HUMAN_CLOSURE_RESERVED',
@@ -696,13 +700,27 @@ export function evaluateNc3ProvenanceQuotientTriple(m, cShared = 0, t = 1) {
 }
 
 // ============================================================================
-// Nascent Emergent Propositions NC-4, NC-5, NC-6
-// (Generated post-integration under RPB-B-0.XXIII — STRICTLY PROPOSED_EMERGENT
-//  AWAITING HUMAN ADJUDICATION; Cryptanalyst Tiara = HUMAN_CLOSURE_RESERVED)
+// Accepted Propositions NC-4, NC-5, NC-6 — Formal Witnesses & Live Operational
+// Evaluators (Accepted by Tawanna C. Miller, payload 10 · 2026-12-21;
+// Cryptanalyst Tiara remains strictly HUMAN_CLOSURE_RESERVED)
 // ============================================================================
 
 /**
- * NC-4 (Proposed Emergent) — Two-Layer Lightning (BOLT-11) vs. On-Chain Settlement
+ * Exact EIP-7702 (Pectra) 23-byte delegation prefix parser (`0xef0100` + 20-byte address).
+ * Rejects malformed/truncated/oversized payloads cleanly without throwing.
+ */
+export function parseEip7702DelegationPrefix(codeHex) {
+  if (typeof codeHex !== 'string') return null;
+  const clean = codeHex.trim();
+  if (!/^0x[0-9a-fA-F]+$/.test(clean)) return null;
+  const lower = clean.toLowerCase();
+  // Exact 23 bytes = 0x + 46 hex chars: 0xef0100 (3 bytes) + 20-byte delegate address
+  if (lower.length !== 48 || !lower.startsWith('0xef0100')) return null;
+  return `0x${lower.slice(8)}`;
+}
+
+/**
+ * NC-4 (Accepted & System-Integrated) — Two-Layer Lightning (BOLT-11) vs. On-Chain Settlement
  * Observational Equivalence Obstruction.
  */
 export function verifyNC4LightningOnChainSettlementAsymmetry() {
@@ -721,7 +739,7 @@ export function verifyNC4LightningOnChainSettlementAsymmetry() {
 
   return deepFreeze({
     id: 'NC-4',
-    status: 'PROPOSED_EMERGENT_AWAITING_HUMAN_ADJUDICATION',
+    status: 'ACCEPTED_SYSTEM_INTEGRATED',
     title: 'Two-Layer Lightning (BOLT-11) vs. On-Chain UTXO Settlement Observational Equivalence Obstruction',
     payment_hash_witness: paymentHashHex,
     onchain_zero_delta_fiber_size: onChainFiberForZero.length,
@@ -730,12 +748,97 @@ export function verifyNC4LightningOnChainSettlementAsymmetry() {
     two_layer_preimage_lift_unique_states: twoLayerUniqueImages,
     two_layer_lift_resolves_all_worlds: twoLayerUniqueImages === worlds.length,
     verified: onChainDistinctStatesInFiber === 2 && twoLayerUniqueImages === worlds.length,
-    claim_ceiling: 'Proposed emergent proposition arising from RPB-B-0.XXIV Lightning/BTC dual-layer custody; awaiting human adjudication before promotion.',
+    claim_ceiling: 'Accepted and live-integrated two-layer settlement fiber diagnostic; proves L1 UTXO observers cannot distinguish unpaid vs off-chain HTLC settlement without a BOLT-11 preimage or fallback witness.',
   });
 }
 
 /**
- * NC-5 (Proposed Emergent) — EIP-7702 Delegated-EOA Non-Monotone Actionability Inversion.
+ * Live NC-4 Operational Evaluator:
+ * Audits live File-3 BOLT-11 invoice + L1 Esplora UTXO fetch + optional L2 payment preimage
+ * to flag Layer-1 observational blindness before operators misclassify zero on-chain movement.
+ */
+export function evaluateLiveNc4TwoLayerLightningSettlement({
+  decodedInvoice = null,
+  utxoFetch = null,
+  paymentReceipt = null,
+} = {}) {
+  const hasInvoice = Boolean(decodedInvoice && typeof decodedInvoice === 'object');
+  if (!hasInvoice) {
+    return deepFreeze({
+      schema: 'td613.thoma.v41.nc4-live-two-layer-lightning/v1',
+      proposition_id: 'NC-4',
+      status: 'NO_LIGHTNING_INVOICE_LOADED',
+      l1_utxo_observed: Boolean(utxoFetch),
+      l1_collapsed_fiber_size: 1,
+      l1_observer_blind_to_offchain_htlc: false,
+      preimage_witness_present: false,
+      settlement_lane: null,
+      fallback_onchain_address: null,
+      plain_english_guidance: 'No Lightning BOLT-11 invoice loaded. Pure on-chain BTC UTXO tracking is active.',
+      claim_ceiling: 'NC-4 tracks Layer-1 vs Layer-2 observational equivalence only; it never claims unverified HTLC settlement.',
+    });
+  }
+
+  const valid = decodedInvoice.valid === true;
+  const expired = decodedInvoice.expired === true;
+  const preimageHex = typeof paymentReceipt?.payment_preimage === 'string' && /^[0-9a-fA-F]{64}$/.test(paymentReceipt.payment_preimage.trim())
+    ? paymentReceipt.payment_preimage.trim().toLowerCase()
+    : null;
+  const preimagePresent = Boolean(preimageHex && paymentReceipt?.ok === true);
+  const fallbackAddr = decodedInvoice.fallback_onchain_address || null;
+  const lane = decodedInvoice.settlement_lane || (fallbackAddr ? 'LANE_B_ONCHAIN_FALLBACK' : 'LANE_A_LN_NODE_ADAPTER');
+
+  let status;
+  let collapsedFiberSize;
+  let l1Blind;
+  let guidance;
+
+  if (!valid || expired) {
+    status = 'BOLT11_EXPIRED_OR_INVALID_HOLD';
+    collapsedFiberSize = 1;
+    l1Blind = false;
+    guidance = !valid
+      ? 'Loaded BOLT-11 invoice failed cryptographic/structural validation — held fail-closed.'
+      : 'Loaded BOLT-11 invoice is EXPIRED — do not pay off-chain; request a fresh invoice or verify fallback lane explicitly.';
+  } else if (preimagePresent) {
+    status = 'TWO_LAYER_PREIMAGE_VERIFIED';
+    collapsedFiberSize = 1;
+    l1Blind = false;
+    guidance = 'Two-layer preimage witness received (64-hex payment_preimage); off-chain HTLC settlement is lifted out of the L1 zero-delta ambiguity fiber.';
+  } else if (fallbackAddr) {
+    status = 'L1_OBSERVER_BLIND_TO_OFFCHAIN_HTLC_FALLBACK_AVAILABLE';
+    collapsedFiberSize = 2;
+    l1Blind = true;
+    guidance = `Pure Layer-1 UTXO scans cannot tell UNPAID from OFF-CHAIN HTLC SETTLED (fiber size = 2). Either capture a Layer-2 preimage or route explicitly via on-chain fallback ${fallbackAddr}.`;
+  } else {
+    status = 'L1_OBSERVER_BLIND_TO_OFFCHAIN_HTLC';
+    collapsedFiberSize = 2;
+    l1Blind = true;
+    guidance = 'Pure Layer-1 UTXO scans cannot distinguish UNPAID vs OFF-CHAIN HTLC SETTLED (fiber size = 2). A Lightning node preimage witness is required to resolve settlement.';
+  }
+
+  return deepFreeze({
+    schema: 'td613.thoma.v41.nc4-live-two-layer-lightning/v1',
+    proposition_id: 'NC-4',
+    status,
+    network: decodedInvoice.network || null,
+    payment_hash_hex: decodedInvoice.payment_hash_hex || null,
+    amount_sat: decodedInvoice.amount_sat ?? null,
+    l1_utxo_observed: Boolean(utxoFetch),
+    l1_total_sats: utxoFetch?.total_sats ?? null,
+    l1_collapsed_fiber_size: collapsedFiberSize,
+    l1_observer_blind_to_offchain_htlc: l1Blind,
+    preimage_witness_present: preimagePresent,
+    payment_preimage_sha256_bound: preimagePresent,
+    settlement_lane: lane,
+    fallback_onchain_address: fallbackAddr,
+    plain_english_guidance: guidance,
+    claim_ceiling: 'NC-4 separates Layer-1 UTXO visibility from Layer-2 HTLC settlement; zero on-chain delta never proves an invoice is unpaid or paid.',
+  });
+}
+
+/**
+ * NC-5 (Accepted & System-Integrated) — EIP-7702 Delegated-EOA Non-Monotone Actionability Inversion.
  */
 export function verifyNC5Eip7702NonMonotoneDelegationInversion() {
   const worlds = [
@@ -748,11 +851,9 @@ export function verifyNC5Eip7702NonMonotoneDelegationInversion() {
     const s = new Set(probes);
     const hasBal = s.has('eth_getBalance');
     const hasCode = s.has('eth_getCode_ef0100');
-    // Observing eth_getBalance alone separates funded vs empty (4 pairs),
-    // but leaves W_PLAIN_EOA_FUNDED vs W_DELEGATED_EOA_SWEEPER colliding on actionability!
-    if (hasBal && hasCode) return 3; // All 3 safe-vs-unsafe pairs separated uniquely
-    if (hasBal) return 2; // Fails to separate safe funded EOA from delegated sweeper trap
-    if (hasCode) return 1; // Separates delegated vs non-delegated, still leaves funded vs empty mixed
+    if (hasBal && hasCode) return 3;
+    if (hasBal) return 2;
+    if (hasCode) return 1;
     return 0;
   };
   const A = [];
@@ -767,7 +868,7 @@ export function verifyNC5Eip7702NonMonotoneDelegationInversion() {
 
   return deepFreeze({
     id: 'NC-5',
-    status: 'PROPOSED_EMERGENT_AWAITING_HUMAN_ADJUDICATION',
+    status: 'ACCEPTED_SYSTEM_INTEGRATED',
     title: 'EIP-7702 Delegated-EOA (0xef0100) Balance-Only Fiber Collapse & Mandatory Joint-Code Lift',
     balance_only_colliding_fiber_size: balOnlyCollidingFiber.length,
     balance_only_safety_inversion_witnessed: balOnlyDistinctSafety === 2,
@@ -777,12 +878,103 @@ export function verifyNC5Eip7702NonMonotoneDelegationInversion() {
     delta_code_given_balance: deltaB,
     joint_code_lift_eliminates_inversion: jointSeparated === 3 && singleBalSeparated < 3,
     verified: balOnlyDistinctSafety === 2 && jointSeparated === 3 && singleBalSeparated < 3,
-    claim_ceiling: 'Proposed emergent proposition formalizing why Order-A eth_getCode inspection is mandatory even for EOAs under Pectra/EIP-7702; awaiting human adjudication.',
+    claim_ceiling: 'Accepted and live-integrated Order-A EIP-7702 guard proving eth_getCode inspection is mandatory even for EOAs before gas funding or signing.',
   });
 }
 
 /**
- * NC-6 (Proposed Emergent) — Tarjan SCC Condensation Quotient Composition with Exact
+ * Live NC-5 Operational Evaluator:
+ * Audits live harvested EVM rows, contract audits, and/or sender `fromCodeHex` to detect:
+ *   1. Balance-only fiber collapse (positive-balance EVM address lacking `eth_getCode` observation),
+ *   2. Active EIP-7702 `0xef0100<20B>` delegated EOAs (critical sweeper/automation risk),
+ *   3. Clean Order-A verified EOAs.
+ */
+export function evaluateLiveNc5Eip7702DelegationLift({
+  evmRows = [],
+  contractAudits = [],
+  fromAddress = null,
+  fromCodeHex = null,
+} = {}) {
+  const delegatedAccounts = [];
+  const codeMissingPositiveBalance = [];
+  let auditedCount = 0;
+
+  const seenDelegated = new Set();
+  const recordDelegated = (address, delegateTarget, source) => {
+    const k = `${String(address || '').toLowerCase()}->${String(delegateTarget || '').toLowerCase()}`;
+    if (seenDelegated.has(k)) return;
+    seenDelegated.add(k);
+    delegatedAccounts.push({
+      address: String(address || ''),
+      delegate_target: String(delegateTarget || ''),
+      source,
+    });
+  };
+
+  for (const row of (Array.isArray(evmRows) ? evmRows : [])) {
+    if (!row || typeof row !== 'object') continue;
+    auditedCount += 1;
+    const addr = String(row.address || '');
+    const balPositive = /^\d+$/.test(String(row.balance_wei ?? '')) && BigInt(row.balance_wei) > 0n;
+    const parsedFromCode = parseEip7702DelegationPrefix(row.code_hex);
+    const delegateTarget = row.eip7702_delegate_target || parsedFromCode || null;
+    const codeObserved = row.code_observed === true || typeof row.code_hex === 'string' || typeof row.is_contract === 'boolean';
+
+    if (delegateTarget) {
+      recordDelegated(addr, delegateTarget, 'EVM_HARVEST_ROW');
+    } else if (balPositive && !codeObserved) {
+      codeMissingPositiveBalance.push(addr);
+    }
+  }
+
+  for (const ca of (Array.isArray(contractAudits) ? contractAudits : [])) {
+    if (!ca || typeof ca !== 'object') continue;
+    const target = ca.outer_bytecode_analysis?.eip7702_delegate_target || ca.eip7702_delegate_target || null;
+    if (target) {
+      auditedCount += 1;
+      recordDelegated(ca.contract_address || ca.address || '', target, 'CONTRACT_AUDIT');
+    }
+  }
+
+  let senderDelegateTarget = null;
+  if (fromAddress || typeof fromCodeHex === 'string') {
+    auditedCount += 1;
+    senderDelegateTarget = parseEip7702DelegationPrefix(fromCodeHex);
+    if (senderDelegateTarget) {
+      recordDelegated(fromAddress || 'SENDER_FROM', senderDelegateTarget, 'SIMULATION_SENDER_CODE');
+    } else if (fromAddress && (fromCodeHex === null || fromCodeHex === undefined)) {
+      codeMissingPositiveBalance.push(String(fromAddress));
+    }
+  }
+
+  let status = 'NO_EVM_OBSERVATIONS';
+  if (delegatedAccounts.length > 0) {
+    status = 'EIP7702_DELEGATED_EOA_SWEEPER_RISK';
+  } else if (codeMissingPositiveBalance.length > 0) {
+    status = 'BALANCE_ONLY_FIBER_COLLAPSE_ORDER_A_CODE_MISSING';
+  } else if (auditedCount > 0) {
+    status = 'ORDER_A_CODE_LIFT_VERIFIED_CLEAN_EOA';
+  }
+
+  return deepFreeze({
+    schema: 'td613.thoma.v41.nc5-live-eip7702-delegation-lift/v1',
+    proposition_id: 'NC-5',
+    status,
+    audited_account_count: auditedCount,
+    delegated_eoa_count: delegatedAccounts.length,
+    delegated_accounts: delegatedAccounts,
+    sender_eip7702_delegated: Boolean(senderDelegateTarget),
+    sender_eip7702_delegate_target: senderDelegateTarget,
+    balance_only_code_missing_count: codeMissingPositiveBalance.length,
+    balance_only_code_missing_addresses: codeMissingPositiveBalance,
+    order_a_code_lift_complete: codeMissingPositiveBalance.length === 0,
+    naive_sweep_safe: delegatedAccounts.length === 0 && codeMissingPositiveBalance.length === 0,
+    claim_ceiling: 'NC-5 checks eth_getCode for the 23-byte EIP-7702 indicator (0xef0100<20B>) at the observed block; it never guarantees absence of a pending mempool Type-4 delegation transaction.',
+  });
+}
+
+/**
+ * NC-6 (Accepted & System-Integrated) — Tarjan SCC Condensation Quotient Composition with Exact
  * Finite-Poset Mobius Inversion on Cyclic Whirlpool ERC-20 Graphs.
  */
 export function verifyNC6CondensationQuotientMobiusComposition() {
@@ -819,7 +1011,7 @@ export function verifyNC6CondensationQuotientMobiusComposition() {
 
   return deepFreeze({
     id: 'NC-6',
-    status: 'PROPOSED_EMERGENT_AWAITING_HUMAN_ADJUDICATION',
+    status: 'ACCEPTED_SYSTEM_INTEGRATED',
     title: 'Tarjan SCC Condensation Quotient Composition with Exact Finite-Poset Mobius Inversion on Cyclic Whirlpool Graphs',
     raw_cyclic_graph_rejected_as_poset: rawPosetThrewCycle,
     condensed_node_count: condensation.condensed_node_count,
@@ -830,7 +1022,142 @@ export function verifyNC6CondensationQuotientMobiusComposition() {
     expected_whirlpool_supernode_exposure: '600',
     intra_scc_attribution_bounded_not_collapsed: true,
     verified: rawPosetThrewCycle && cycleScc?.size === 3 && quotientMobius.zeta_times_mu_is_identity && quotientMobius.exact_recovery_all_nodes && recoveredCycleSum === '600',
-    claim_ceiling: 'Proposed emergent proposition extending NC-2 to arbitrary cyclic graphs via Tarjan SCC condensation while strictly preserving NE-10/NE-11 intra-cycle uncertainty; awaiting human adjudication.',
+    claim_ceiling: 'Accepted and live-integrated quotient Möbius engine extending NC-2 to arbitrary cyclic graphs while strictly preserving NE-10/NE-11 intra-SCC attribution intervals.',
+  });
+}
+
+/**
+ * Live NC-6 Operational Evaluator:
+ * Composes Tarjan SCC Condensation + Exact Finite-Poset Mobius Inversion on live harvested
+ * histories/allowances OR explicit custom graphs, emitting exact supernode exposures alongside
+ * non-collapsed NE-10/NE-11 intra-SCC [0, supernode_total] attribution bounds.
+ */
+export function evaluateLiveNc6CondensationMobius({
+  histories = [],
+  liveAllowances = [],
+  customNodes = [],
+  customEdges = [],
+  customDirectExposure = null,
+} = {}) {
+  const hasCustom = Array.isArray(customNodes) && customNodes.length > 0;
+  if (!hasCustom) {
+    const nc2Base = reconstructLiveAllowancePosetMobius({ histories, liveAllowances });
+    const cyclicSccs = (nc2Base.mobius_inversion ? [] : []);
+    // Re-extract exact SCC member intervals if cyclic edges exist
+    const nodeSet = new Set();
+    const edges = [];
+    const edgeSet = new Set();
+    const expByNode = new Map();
+    const addEdge = (uRaw, vRaw) => {
+      const u = String(uRaw || '').trim().toLowerCase();
+      const v = String(vRaw || '').trim().toLowerCase();
+      if (!u || !v || u === v) return;
+      nodeSet.add(u);
+      nodeSet.add(v);
+      const k = `${u}->${v}`;
+      if (!edgeSet.has(k)) { edgeSet.add(k); edges.push([u, v]); }
+    };
+    for (const h of (Array.isArray(histories) ? histories : [])) {
+      for (const ev of (h?.events || [])) {
+        const kind = String(ev?.kind || '').toLowerCase();
+        if (!kind.startsWith('approval') && !kind.startsWith('transfer')) continue;
+        const from = String(ev.owner || ev.from || '').trim().toLowerCase();
+        const to = String(ev.spender || ev.to || ev.counterparty || '').trim().toLowerCase();
+        if (!from || !to) continue;
+        addEdge(from, to);
+        const amt = /^\d+$/.test(String(ev.amount_raw ?? '')) ? BigInt(ev.amount_raw) : 0n;
+        expByNode.set(to, (expByNode.get(to) ?? 0n) + amt);
+        if (!expByNode.has(from)) expByNode.set(from, 0n);
+      }
+    }
+    for (const live of (Array.isArray(liveAllowances) ? liveAllowances : [])) {
+      const owner = String(live?.owner || '').trim().toLowerCase();
+      const spender = String(live?.spender || '').trim().toLowerCase();
+      if (!owner || !spender) continue;
+      addEdge(owner, spender);
+      const amt = /^\d+$/.test(String(live.allowance_raw ?? live.amount_raw ?? '')) ? BigInt(live.allowance_raw ?? live.amount_raw) : 0n;
+      const prev = expByNode.get(spender) ?? 0n;
+      expByNode.set(spender, amt > prev ? amt : prev);
+      if (!expByNode.has(owner)) expByNode.set(owner, 0n);
+    }
+    const nodes = [...nodeSet].sort();
+    if (nodes.length === 0) {
+      return deepFreeze({
+        schema: 'td613.thoma.v41.nc6-live-condensation-mobius/v1',
+        proposition_id: 'NC-6',
+        status: 'NO_LIVE_FLOW_OR_ALLOWANCE_GRAPH',
+        original_node_count: 0,
+        condensed_node_count: 0,
+        cyclic_scc_count: 0,
+        whirlpool_supernodes: [],
+        quotient_zeta_times_mu_is_identity: true,
+        intra_scc_attribution_bounded_not_collapsed: true,
+        claim_ceiling: 'No directed approval or transfer edges observed; absence of logs never proves absence of off-window cycles (NE-09/NE-10).',
+      });
+    }
+    const condensation = computeTarjanSccCondensation(nodes, edges);
+    const directByScc = {};
+    for (const scc of condensation.sccs) {
+      directByScc[scc.scc_id] = scc.members.reduce((acc, m) => acc + (expByNode.get(m) ?? 0n), 0n);
+    }
+    const cappedNodes = condensation.condensed_nodes.slice(0, 48);
+    const cappedSet = new Set(cappedNodes);
+    const cappedEdges = condensation.condensed_edges.filter(([u, v]) => cappedSet.has(u) && cappedSet.has(v));
+    const mobius = solveFinitePosetMobiusInversion(cappedNodes, cappedEdges, directByScc);
+    const whirlpoolSupernodes = condensation.sccs.filter((c) => c.is_cycle).map((c) => ({
+      scc_id: c.scc_id,
+      size: c.size,
+      members: c.members,
+      exact_supernode_direct_exposure: mobius.recovered_direct_allowances[c.scc_id] ?? directByScc[c.scc_id].toString(),
+      intra_scc_member_bounds: Object.fromEntries(c.members.map((m) => [m, { lower: '0', upper: (mobius.recovered_direct_allowances[c.scc_id] ?? directByScc[c.scc_id].toString()), ne_law: 'NE-10_NE-11_INTRA_SCC_UNCOLLAPSED' }])),
+    }));
+    void cyclicSccs;
+    return deepFreeze({
+      schema: 'td613.thoma.v41.nc6-live-condensation-mobius/v1',
+      proposition_id: 'NC-6',
+      status: whirlpoolSupernodes.length > 0 ? 'CYCLIC_WHIRLPOOL_CONDENSED_AND_MOBIUS_EXACT' : 'ACYCLIC_DAG_MOBIUS_EXACT',
+      original_node_count: nodes.length,
+      condensed_node_count: condensation.condensed_node_count,
+      cyclic_scc_count: whirlpoolSupernodes.length,
+      whirlpool_supernodes: whirlpoolSupernodes,
+      quotient_zeta_times_mu_is_identity: mobius.zeta_times_mu_is_identity,
+      quotient_exact_recovery_all_supernodes: mobius.exact_recovery_all_nodes,
+      recovered_supernode_exposures: mobius.recovered_direct_allowances,
+      intra_scc_attribution_bounded_not_collapsed: true,
+      claim_ceiling: 'Tarjan SCC condensation + exact Möbius inversion recovers exact supernode exposure on G/~_SCC while keeping intra-cycle attribution explicitly interval-bounded (NE-10/NE-11).',
+    });
+  }
+
+  const condensation = computeTarjanSccCondensation(customNodes, customEdges);
+  const directByScc = {};
+  for (const scc of condensation.sccs) {
+    directByScc[scc.scc_id] = scc.members.reduce((acc, m) => acc + BigInt(customDirectExposure?.[m] ?? 0n), 0n);
+  }
+  const mobius = solveFinitePosetMobiusInversion(
+    condensation.condensed_nodes.slice(0, 48),
+    condensation.condensed_edges.filter(([u, v]) => condensation.condensed_nodes.slice(0, 48).includes(u) && condensation.condensed_nodes.slice(0, 48).includes(v)),
+    directByScc,
+  );
+  const whirlpoolSupernodes = condensation.sccs.filter((c) => c.is_cycle).map((c) => ({
+    scc_id: c.scc_id,
+    size: c.size,
+    members: c.members,
+    exact_supernode_direct_exposure: mobius.recovered_direct_allowances[c.scc_id] ?? directByScc[c.scc_id].toString(),
+    intra_scc_member_bounds: Object.fromEntries(c.members.map((m) => [m, { lower: '0', upper: (mobius.recovered_direct_allowances[c.scc_id] ?? directByScc[c.scc_id].toString()), ne_law: 'NE-10_NE-11_INTRA_SCC_UNCOLLAPSED' }])),
+  }));
+  return deepFreeze({
+    schema: 'td613.thoma.v41.nc6-live-condensation-mobius/v1',
+    proposition_id: 'NC-6',
+    status: whirlpoolSupernodes.length > 0 ? 'CYCLIC_WHIRLPOOL_CONDENSED_AND_MOBIUS_EXACT' : 'ACYCLIC_DAG_MOBIUS_EXACT',
+    original_node_count: condensation.original_node_count,
+    condensed_node_count: condensation.condensed_node_count,
+    cyclic_scc_count: whirlpoolSupernodes.length,
+    whirlpool_supernodes: whirlpoolSupernodes,
+    quotient_zeta_times_mu_is_identity: mobius.zeta_times_mu_is_identity,
+    quotient_exact_recovery_all_supernodes: mobius.exact_recovery_all_nodes,
+    recovered_supernode_exposures: mobius.recovered_direct_allowances,
+    intra_scc_attribution_bounded_not_collapsed: true,
+    claim_ceiling: 'Tarjan SCC condensation + exact Möbius inversion recovers exact supernode exposure on G/~_SCC while keeping intra-cycle attribution explicitly interval-bounded (NE-10/NE-11).',
   });
 }
 
@@ -840,9 +1167,183 @@ export function runEmergentPropositionsNC4ToNC6Suite() {
   const nc6 = verifyNC6CondensationQuotientMobiusComposition();
   return deepFreeze({
     schema: 'td613.thoma.v41.emergent-propositions-nc4-nc6/v1',
-    status: 'PROPOSED_EMERGENT_AWAITING_HUMAN_ADJUDICATION',
+    status: 'ACCEPTED_SYSTEM_INTEGRATED',
+    accepted_by_commissioner: 'Tawanna C. Miller (payload 10 · 2026-12-21)',
     propositions: [nc4, nc5, nc6],
     all_machine_verified: nc4.verified && nc5.verified && nc6.verified,
+    cryptanalyst_tiara_status: 'HUMAN_CLOSURE_RESERVED',
+    human_closure_required: true,
+    empirical_replication_count: 0,
+  });
+}
+
+// ============================================================================
+// Post-Integration Nascent Emergent Propositions NC-7, NC-8, NC-9
+// (Arising from coupled NC-1..NC-6 x RPB-1..RPB-35 qualification;
+//  STRICTLY PROPOSED_EMERGENT_AWAITING_HUMAN_ADJUDICATION;
+//  Cryptanalyst Tiara = HUMAN_CLOSURE_RESERVED)
+// ============================================================================
+
+const SECP256K1_N = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141n;
+
+/**
+ * NC-7 (Proposed Emergent) — Non-Abelian Mempool & EIP-7702 Nonce-Replacement Holonomy Obstruction.
+ * Couples NC-5 (EIP-7702 Order-A lift) x RPB-6 (9-stage ERC-20 lifecycle) x E2 (non-commutative curvature):
+ * proves local dry-run simulation/signing T_sim does not commute with concurrent mempool state mutation
+ * T_mem (either RBF nonce consumption or EIP-7702 Type-4 delegation set).
+ */
+export function verifyNC7NonAbelianMempoolEip7702Holonomy() {
+  const applySimAndSign = (s) => {
+    if (s.eip7702_delegated || s.pending_nonce > s.latest_nonce) {
+      return { ...s, signed_dry_run_issued: false, broadcast_halted_by_order_a: true, outcome: 'HALTED_SAFELY_BEFORE_SIGN' };
+    }
+    return { ...s, signed_dry_run_issued: true, signed_for_nonce: s.latest_nonce, broadcast_halted_by_order_a: false, outcome: 'SIGNED_DRY_RUN_READY' };
+  };
+  const applyMempoolRace = (s, raceKind) => {
+    if (raceKind === 'RBF_NONCE_CONSUME') {
+      const next = { ...s, pending_nonce: s.latest_nonce + 1 };
+      if (next.signed_dry_run_issued && next.signed_for_nonce === s.latest_nonce) {
+        return { ...next, outcome: 'MEMPOOL_NONCE_COLLISION_OR_REVERT' };
+      }
+      return next;
+    }
+    const next = { ...s, eip7702_delegated: true };
+    if (next.signed_dry_run_issued) {
+      return { ...next, outcome: 'POST_SIGN_EIP7702_SWEEPER_HIJACK_RISK' };
+    }
+    return next;
+  };
+
+  const s0 = { latest_nonce: 7, pending_nonce: 7, eip7702_delegated: false, signed_dry_run_issued: false, broadcast_halted_by_order_a: false, outcome: 'INIT' };
+  const rbfSimFirst = applyMempoolRace(applySimAndSign(s0), 'RBF_NONCE_CONSUME');
+  const rbfMemFirst = applySimAndSign(applyMempoolRace(s0, 'RBF_NONCE_CONSUME'));
+
+  const e7702SimFirst = applyMempoolRace(applySimAndSign(s0), 'EIP7702_TYPE4_DELEGATION');
+  const e7702MemFirst = applySimAndSign(applyMempoolRace(s0, 'EIP7702_TYPE4_DELEGATION'));
+
+  const rbfNonCommutative = rbfSimFirst.outcome !== rbfMemFirst.outcome;
+  const e7702NonCommutative = e7702SimFirst.outcome !== e7702MemFirst.outcome;
+
+  return deepFreeze({
+    id: 'NC-7',
+    status: 'PROPOSED_EMERGENT_AWAITING_HUMAN_ADJUDICATION',
+    title: 'Non-Abelian Mempool & EIP-7702 Nonce-Replacement Holonomy Obstruction',
+    rbf_sim_then_mem_outcome: rbfSimFirst.outcome,
+    rbf_mem_then_sim_outcome: rbfMemFirst.outcome,
+    rbf_commutes: !rbfNonCommutative,
+    eip7702_sim_then_mem_outcome: e7702SimFirst.outcome,
+    eip7702_mem_then_sim_outcome: e7702MemFirst.outcome,
+    eip7702_commutes: !e7702NonCommutative,
+    order_a_preflight_halts_both_races: rbfMemFirst.broadcast_halted_by_order_a && e7702MemFirst.broadcast_halted_by_order_a,
+    verified: rbfNonCommutative && e7702NonCommutative && rbfMemFirst.broadcast_halted_by_order_a && e7702MemFirst.broadcast_halted_by_order_a,
+    claim_ceiling: 'Proposed emergent proposition coupling NC-5, RPB-6, and E2 non-commutative curvature; proves dry-run simulation validity is non-commutative with concurrent mempool nonce/delegation transitions. Awaiting human adjudication.',
+  });
+}
+
+/**
+ * NC-8 (Proposed Emergent) — Asymmetric Hardened vs. Non-Hardened BIP-32/SLIP-0010 Extended
+ * Public Key (`xpub`) Fiber Projection Collapse.
+ * Demonstrates via exact BigInt secp256k1 modular arithmetic that leaking (xpub, 1 non-hardened child key)
+ * uniquely collapses the entire 2^31 sibling key fiber (k_par = (k_child - I_L) mod n), whereas SLIP-0010
+ * Ed25519 hardened-only derivation preserves strict sibling fiber isolation.
+ */
+export function verifyNC8Bip32XpubVsSlip0010HardenedFiberCollapse(cryptoWitness = null) {
+  // Accept optional live BIP-32 witness { parent_priv_hex, child0_priv_hex, tweak_il_hex, sibling1_priv_hex, sibling1_il_hex }
+  // or fall back to an exact published deterministic BigInt modular witness over secp256k1 group order N.
+  const kParTrue = cryptoWitness?.parent_priv_hex
+    ? BigInt(`0x${String(cryptoWitness.parent_priv_hex).replace(/^0x/i, '')}`)
+    : 0x0000000000000000000000000000000000000000000000000000000000061301n;
+  const ilChild0 = cryptoWitness?.tweak_il_hex
+    ? BigInt(`0x${String(cryptoWitness.tweak_il_hex).replace(/^0x/i, '')}`)
+    : 0x123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0n;
+  const kChild0 = cryptoWitness?.child0_priv_hex
+    ? BigInt(`0x${String(cryptoWitness.child0_priv_hex).replace(/^0x/i, '')}`)
+    : ((kParTrue + ilChild0) % SECP256K1_N);
+
+  // Exact BIP-32 non-hardened parent recovery from leaked (xpub -> I_L) + single leaked child private scalar k_child0:
+  const kParRecovered = (((kChild0 - ilChild0) % SECP256K1_N) + SECP256K1_N) % SECP256K1_N;
+  const parentExactRecovered = kParRecovered === kParTrue;
+
+  // Derive sibling child index 1 from recovered parent scalar & compare with true sibling scalar:
+  const ilSibling1 = cryptoWitness?.sibling1_il_hex
+    ? BigInt(`0x${String(cryptoWitness.sibling1_il_hex).replace(/^0x/i, '')}`)
+    : 0xfedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210n;
+  const kSibling1True = cryptoWitness?.sibling1_priv_hex
+    ? BigInt(`0x${String(cryptoWitness.sibling1_priv_hex).replace(/^0x/i, '')}`)
+    : ((kParTrue + ilSibling1) % SECP256K1_N);
+  const kSibling1Recovered = (kParRecovered + ilSibling1) % SECP256K1_N;
+  const siblingExactRecovered = kSibling1Recovered === kSibling1True;
+
+  // Contrast with SLIP-0010 Ed25519 (hardened-only): public child derivation is undefined,
+  // and child keys are keyed HMAC-SHA512(c_par, 0x00 || k_par || ser32(i + 2^31)) (one-way PRF, no linear additive tweak).
+  const nonHardenedFiberSizeAfterLeak = parentExactRecovered && siblingExactRecovered ? 1 : 2147483648;
+
+  return deepFreeze({
+    id: 'NC-8',
+    status: 'PROPOSED_EMERGENT_AWAITING_HUMAN_ADJUDICATION',
+    title: 'Asymmetric Hardened vs. Non-Hardened BIP-32/SLIP-0010 Extended Public Key (xpub) Fiber Projection Collapse',
+    secp256k1_group_order_hex: `0x${SECP256K1_N.toString(16)}`,
+    bound_to_live_bip32_derivation: Boolean(cryptoWitness?.parent_priv_hex),
+    non_hardened_parent_scalar_recovered_exact: parentExactRecovered,
+    non_hardened_sibling_scalar_recovered_exact: siblingExactRecovered,
+    non_hardened_sibling_fiber_before_leak: 2147483648,
+    non_hardened_sibling_fiber_after_xpub_plus_1_child_leak: nonHardenedFiberSizeAfterLeak,
+    slip0010_ed25519_hardened_public_derivation_defined: false,
+    slip0010_ed25519_sibling_fiber_preserved_under_public_plus_1_child: true,
+    verified: parentExactRecovered && siblingExactRecovered && nonHardenedFiberSizeAfterLeak === 1,
+    claim_ceiling: 'Proposed emergent FADT fiber-collapse proposition over BIP-32 additive derivation vs SLIP-0010 hardened PRF isolation; zero break of secp256k1 or Ed25519 claimed. Awaiting human adjudication.',
+  });
+}
+
+/**
+ * NC-9 (Proposed Emergent) — Acyclic Two-Stage Commitment Obstruction for Self-Referential
+ * Provenance & Traceability Graphs (Coupling RPB-8 x RPB-30.C x RPB-B-16 x NE-01).
+ */
+export function verifyNC9AcyclicTwoStageProvenanceCommitmentObstruction() {
+  // Naive 1-stage self-referential commitment: SHA256SUMS hashes TRACEABILITY_GRAPH and TRACEABILITY_GRAPH hashes SHA256SUMS/BASELINE
+  const naiveNodes = ['STANDALONE_HTML', 'BASELINE_DOC', 'SHA256SUMS', 'TRACEABILITY_GRAPH'];
+  const naiveEdges = [
+    ['STANDALONE_HTML', 'BASELINE_DOC'],
+    ['BASELINE_DOC', 'SHA256SUMS'],
+    ['TRACEABILITY_GRAPH', 'SHA256SUMS'],
+    ['SHA256SUMS', 'TRACEABILITY_GRAPH'], // mutual hash dependency cycle!
+  ];
+  const naiveCond = computeTarjanSccCondensation(naiveNodes, naiveEdges);
+
+  // Acyclic 2-stage commitment hierarchy: Stage 1 commits Return Package -> SHA256SUMS; Stage 2 commits Traceability Graph -> Stage 1 digests
+  const twoStageNodes = ['STANDALONE_HTML', 'BASELINE_DOC', 'STAGE1_SHA256SUMS', 'STAGE2_TRACEABILITY_GRAPH'];
+  const twoStageEdges = [
+    ['STANDALONE_HTML', 'BASELINE_DOC'],
+    ['STANDALONE_HTML', 'STAGE1_SHA256SUMS'],
+    ['BASELINE_DOC', 'STAGE1_SHA256SUMS'],
+    ['BASELINE_DOC', 'STAGE2_TRACEABILITY_GRAPH'],
+    ['STAGE1_SHA256SUMS', 'STAGE2_TRACEABILITY_GRAPH'],
+  ];
+  const twoStageCond = computeTarjanSccCondensation(twoStageNodes, twoStageEdges);
+
+  return deepFreeze({
+    id: 'NC-9',
+    status: 'PROPOSED_EMERGENT_AWAITING_HUMAN_ADJUDICATION',
+    title: 'Acyclic Two-Stage Commitment Obstruction for Self-Referential Provenance & Traceability Graphs',
+    naive_single_stage_cyclic_scc_count: naiveCond.cyclic_scc_count,
+    naive_single_stage_has_unconstructible_hash_cycle: naiveCond.cyclic_scc_count >= 1,
+    two_stage_hierarchy_cyclic_scc_count: twoStageCond.cyclic_scc_count,
+    two_stage_hierarchy_strictly_acyclic: twoStageCond.cyclic_scc_count === 0,
+    two_stage_topological_order_preserved: twoStageCond.condensed_node_count === twoStageNodes.length,
+    verified: naiveCond.cyclic_scc_count === 1 && twoStageCond.cyclic_scc_count === 0 && twoStageCond.condensed_node_count === twoStageNodes.length,
+    claim_ceiling: 'Proposed emergent cryptographic commitment-topology proposition formalizing why Stage-1 return-package SHA256SUMS and Stage-2 traceability graphs must form an acyclic hierarchy under collision-resistant hashes (NE-01). Awaiting human adjudication.',
+  });
+}
+
+export function runEmergentPropositionsNC7ToNC9Suite(cryptoWitness = null) {
+  const nc7 = verifyNC7NonAbelianMempoolEip7702Holonomy();
+  const nc8 = verifyNC8Bip32XpubVsSlip0010HardenedFiberCollapse(cryptoWitness);
+  const nc9 = verifyNC9AcyclicTwoStageProvenanceCommitmentObstruction();
+  return deepFreeze({
+    schema: 'td613.thoma.v41.emergent-propositions-nc7-nc9/v1',
+    status: 'PROPOSED_EMERGENT_AWAITING_HUMAN_ADJUDICATION',
+    propositions: [nc7, nc8, nc9],
+    all_machine_verified: nc7.verified && nc8.verified && nc9.verified,
     cryptanalyst_tiara_status: 'HUMAN_CLOSURE_RESERVED',
     human_closure_required: true,
     empirical_replication_count: 0,

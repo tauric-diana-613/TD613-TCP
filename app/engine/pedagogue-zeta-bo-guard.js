@@ -17,6 +17,9 @@ import {
 } from './pedagogue-research-assay-witness.js';
 import {
   evaluateNc3ProvenanceQuotientTriple,
+  evaluateLiveNc4TwoLayerLightningSettlement,
+  evaluateLiveNc5Eip7702DelegationLift,
+  evaluateLiveNc6CondensationMobius,
 } from './recon-salon-v3/house-of-many-addresses/novel-cryptanalytic-propositions.js';
 
 export const PEDAGOGUE_ZETA_BO_GUARD_SCHEMA = 'td613.pedagogue.zeta-bo-assay-guard/v0.1';
@@ -174,11 +177,28 @@ export function auditPedagogueAssayAgainstZetaBo(spec = {}) {
   const h2Pass = Boolean(boundaryCheck.h2_monotone);
   const h3Pass = Boolean(boundaryCheck.h3_submodular);
 
+  const nc4TwoLayerAudit = spec.nc4_context ? evaluateLiveNc4TwoLayerLightningSettlement(spec.nc4_context) : null;
+  const nc5OrderAGuard = spec.nc5_evm_rows || spec.nc5_from_address
+    ? evaluateLiveNc5Eip7702DelegationLift({
+        evmRows: spec.nc5_evm_rows || [],
+        contractAudits: spec.nc5_contract_audits || [],
+        fromAddress: spec.nc5_from_address || null,
+        fromCodeHex: spec.nc5_from_code_hex !== undefined ? spec.nc5_from_code_hex : null,
+      })
+    : null;
+  const nc6CondensationAudit = spec.nc6_graph ? evaluateLiveNc6CondensationMobius(spec.nc6_graph) : null;
+
   const violations = [];
   if (!h1Pass) violations.push('H1_FIBER_COLLAPSE_IRREDUCIBLE_GAP');
   if (!h2Pass) violations.push('H2_NON_MONOTONE_SEPARATION_DEGRADATION');
   if (!h3Pass) violations.push('H3_NON_SUBMODULAR_COUPLING_NS_CLASS');
   if (!h4Pass) violations.push('H4_SHARED_UPSTREAM_ALIASING_M_EFF_LT_M');
+  if (nc5OrderAGuard && nc5OrderAGuard.status === 'BALANCE_ONLY_FIBER_COLLAPSE_ORDER_A_CODE_MISSING') {
+    violations.push('NC5_EIP7702_ORDER_A_CODE_PROBE_OMITTED');
+  }
+  if (nc4TwoLayerAudit && nc4TwoLayerAudit.l1_observer_blind_to_offchain_htlc && spec.require_two_layer_settlement_lift === true) {
+    violations.push('NC4_L1_UTXO_BLIND_TO_OFFCHAIN_HTLC_SETTLEMENT');
+  }
 
   const admissible = violations.length === 0;
   const disposition = admissible
@@ -238,6 +258,9 @@ export function auditPedagogueAssayAgainstZetaBo(spec = {}) {
     declared_probe_count: probes.length,
     aliased_upstream_groups: aliasedGroups,
     nc3_h4_provenance_audit: nc3H4Audit,
+    nc4_two_layer_audit: nc4TwoLayerAudit,
+    nc5_eip7702_order_a_guard: nc5OrderAGuard,
+    nc6_whirlpool_condensation_audit: nc6CondensationAudit,
     violations,
     boundary_audit: boundaryCheck,
     fiber_audit: fiberAudit,

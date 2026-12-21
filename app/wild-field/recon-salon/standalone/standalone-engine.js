@@ -76,7 +76,11 @@ import {
   evaluateLiveNc1CrossCurveLift,
   reconstructLiveAllowancePosetMobius,
   evaluateNc3ProvenanceQuotientTriple,
+  evaluateLiveNc4TwoLayerLightningSettlement,
+  evaluateLiveNc5Eip7702DelegationLift,
+  evaluateLiveNc6CondensationMobius,
   runEmergentPropositionsNC4ToNC6Suite,
+  runEmergentPropositionsNC7ToNC9Suite,
 } from '../../../engine/recon-salon-v3/house-of-many-addresses/novel-cryptanalytic-propositions.js';
 import { THOMA_STANDALONE_ENGINE_SCHEMA } from '../../../engine/recon-salon-v3/thoma-version.js';
 
@@ -1189,13 +1193,37 @@ export function createStandaloneEngine({
             body.c_shared ?? 0,
             body.t ?? 1,
           );
-          const emergent = runEmergentPropositionsNC4ToNC6Suite();
+          const nc4 = evaluateLiveNc4TwoLayerLightningSettlement({
+            decodedInvoice: body.decoded_invoice || null,
+            utxoFetch: body.utxo_fetch || null,
+            paymentReceipt: body.payment_receipt || null,
+          });
+          const nc5 = evaluateLiveNc5Eip7702DelegationLift({
+            evmRows: Array.isArray(body.evm_rows) ? body.evm_rows : [],
+            contractAudits: Array.isArray(body.contract_audits) ? body.contract_audits : [],
+            fromAddress: body.from_address || null,
+            fromCodeHex: body.from_code_hex !== undefined ? body.from_code_hex : null,
+          });
+          const nc6 = evaluateLiveNc6CondensationMobius({
+            histories: Array.isArray(body.histories) ? body.histories : [],
+            liveAllowances: Array.isArray(body.live_allowances) ? body.live_allowances : [],
+            customNodes: Array.isArray(body.custom_nodes) ? body.custom_nodes : [],
+            customEdges: Array.isArray(body.custom_edges) ? body.custom_edges : [],
+            customDirectExposure: body.custom_direct_exposure || null,
+          });
+          const acceptedNc4Nc6 = runEmergentPropositionsNC4ToNC6Suite();
+          const emergentNc7Nc9 = runEmergentPropositionsNC7ToNC9Suite(body.bip32_crypto_witness || null);
           return ok({
-            schema: 'td613.thoma.v41.nc-live-audit/v1',
+            schema: 'td613.thoma.v41.nc-live-audit/v2',
             nc1_cross_curve_lift: nc1,
             nc2_allowance_mobius: nc2,
             nc3_provenance_quotient: nc3,
-            emergent_proposals_nc4_nc6: emergent,
+            nc4_two_layer_lightning: nc4,
+            nc5_eip7702_delegation_lift: nc5,
+            nc6_whirlpool_condensation_mobius: nc6,
+            accepted_nc4_nc6_suite: acceptedNc4Nc6,
+            emergent_proposals_nc4_nc6: acceptedNc4Nc6,
+            emergent_proposals_nc7_nc9: emergentNc7Nc9,
           });
         }
         case '/local-api/solana/build-sign-transfer': {

@@ -2701,6 +2701,12 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
         : `${row.profile_id || 'direct'}: ${row.path || ''} (#${row.index ?? 0})`;
       const passSummary = firstProv?.passphrase_label || row.passphrase_label || 'EMPTY';
       const atas = Array.isArray(row.solana_atas) ? row.solana_atas : (Array.isArray(row.associated_token_accounts) ? row.associated_token_accounts : []);
+      const harvestedEvmRow = row.family === 'EVM'
+        ? (liveOp.harvestResult?.evm_harvests || []).flatMap((h) => h.rows || []).find((r) => String(r.address || '').toLowerCase() === String(row.address || '').toLowerCase())
+        : null;
+      const eip7702Badge = harvestedEvmRow?.eip7702_delegated
+        ? ` <span class="badge badge-danger" data-testid="nc5-eip7702-row-badge">NC-5 EIP-7702 Delegated → ${esc(harvestedEvmRow.eip7702_delegate_target)}</span>`
+        : '';
       const canSign = row.family === 'EVM' || row.family === 'SOL' || row.family === 'BTC';
       const provSelectHtml = canSign && paths.length > 1
         ? `<select class="live-prov-sel" style="margin-bottom:4px;font-size:0.74rem;padding:2px 4px;">${paths.map((p, idx) => `<option value="${idx}" data-source="${esc(p.source || 'MNEMONIC')}" data-path="${esc(p.path || '')}" data-passlabel="${esc(p.passphrase_label || 'EMPTY_PASSPHRASE')}">${esc(p.profile_id || p.source || 'path')}: ${esc(p.path || '(direct)')} (${esc(p.passphrase_label || 'EMPTY_PASSPHRASE')})</option>`).join('')}</select>`
@@ -2710,7 +2716,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
           <td><span class="badge">${esc(row.family)}</span></td>
           <td class="mono">${esc(pathSummary)}</td>
           <td class="mono">${esc(passSummary)}</td>
-          <td class="mono">${esc(row.address)}${atas.length ? `<div class="muted" style="font-size:0.75rem;">${atas.map((a) => `${esc(a.symbol)}: ${esc(a.ata_spl || a.token_program_ata || a.ata || '')}${a.ata_token2022 ? ` (T2022: ${esc(a.ata_token2022)})` : ''}`).join(' · ')}</div>` : ''}</td>
+          <td class="mono">${esc(row.address)}${eip7702Badge}${atas.length ? `<div class="muted" style="font-size:0.75rem;">${atas.map((a) => `${esc(a.symbol)}: ${esc(a.ata_spl || a.token_program_ata || a.ata || '')}${a.ata_token2022 ? ` (T2022: ${esc(a.ata_token2022)})` : ''}`).join(' · ')}</div>` : ''}</td>
           <td>${canSign ? `${provSelectHtml}<button type="button" class="btn-chip btn-live-send-signer" data-family="${esc(row.family)}" data-addr="${esc(row.address)}" data-source="${esc(firstProv.source || 'MNEMONIC')}" data-path="${esc(firstProv.path || '')}" data-passlabel="${esc(firstProv.passphrase_label || 'EMPTY_PASSPHRASE')}">${row.family === 'BTC' ? 'Use in BTC Send' : 'Use in Signer'}</button>` : '<span class="muted">—</span>'}</td>
         </tr>`;
     };
@@ -3258,8 +3264,8 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
           <div class="btn-row">
             <button type="button" class="btn-primary" id="btn-run-zeta-fadt" data-testid="btn-run-zeta-fadt">Synthesize Active Case ZETA–FADT Quotient &amp; Probes</button>
             <button type="button" class="btn-secondary" id="btn-run-zeta-25" data-testid="btn-run-zeta-25">Run ZETA–FADT 25-Control Witness</button>
-            <button type="button" class="btn-secondary" id="btn-run-zeta-nc-theorems" data-testid="btn-run-zeta-nc-theorems">Verify Universal ZETA-BO (H1–H4) &amp; NC-1..NC-3</button>
-            <button type="button" class="btn-secondary" id="btn-run-nc-live-audit" data-testid="btn-run-nc-live-audit">Run Live NC-1..3 &amp; Proposed NC-4..6 Audit</button>
+            <button type="button" class="btn-secondary" id="btn-run-zeta-nc-theorems" data-testid="btn-run-zeta-nc-theorems">Verify Universal ZETA-BO (H1–H4) &amp; NC-1..NC-6</button>
+            <button type="button" class="btn-secondary" id="btn-run-nc-live-audit" data-testid="btn-run-nc-live-audit">Run Live NC-1..6 Audit &amp; Proposed NC-7..9</button>
             ${liveOp.zetaFadtResult ? '<button type="button" class="btn-chip" id="btn-export-zeta-fadt" data-testid="btn-export-zeta-fadt">Export ZETA–FADT Packet (.json)</button><button type="button" class="btn-chip" id="btn-export-zeta-fadt-md" data-testid="btn-export-zeta-fadt-md">Export Readable Synthesis (.md)</button>' : ''}
           </div>
           ${(() => {
@@ -3271,15 +3277,21 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
             const nc1 = liveNc.nc1_cross_curve_lift;
             const nc2 = liveNc.nc2_allowance_mobius;
             const nc3 = liveNc.nc3_provenance_quotient;
-            const em = liveNc.emergent_proposals_nc4_nc6 || null;
+            const nc4 = liveNc.nc4_two_layer_lightning;
+            const nc5 = liveNc.nc5_eip7702_delegation_lift;
+            const nc6 = liveNc.nc6_whirlpool_condensation_mobius;
+            const em79 = liveNc.emergent_proposals_nc7_nc9 || null;
             return `
               <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;" data-testid="live-nc-operational-badges">
                 ${nc1 ? `<span class="badge ${nc1.coupled_lift_required ? 'badge-warn' : 'badge-ok'}">Live NC-1: ${esc(nc1.status)}</span>` : ''}
-                ${nc2 ? `<span class="badge ${nc2.causal_collision_detected ? 'badge-danger' : 'badge-ok'}">Live NC-2: ${esc(nc2.status)} (SCC cycles=${esc(nc2.cyclic_scc_count ?? 0)})</span>` : ''}
+                ${nc2 ? `<span class="badge ${nc2.causal_collision_detected ? 'badge-danger' : 'badge-ok'}">Live NC-2: ${esc(nc2.status)}</span>` : ''}
                 ${nc3 ? `<span class="badge ${nc3.provenance_quotient_safe ? 'badge-ok' : 'badge-warn'}">Live NC-3: m_eff=${esc(nc3.m_eff)}/${esc(nc3.m)} · t_max=${esc(nc3.sharp_max_tolerated_byzantine_t)}</span>` : ''}
-                ${em ? `<span class="badge badge-warn">Proposed Emergent NC-4..NC-6: ${em.all_machine_verified ? '3/3 MACHINE VERIFIED' : 'HELD'} (${esc(em.status)})</span>` : ''}
+                ${nc4 ? `<span class="badge ${nc4.l1_observer_blind_to_offchain_htlc ? 'badge-warn' : 'badge-ok'}" data-testid="live-nc4-badge">Live NC-4: ${esc(nc4.status)}</span>` : ''}
+                ${nc5 ? `<span class="badge ${nc5.delegated_eoa_count > 0 ? 'badge-danger' : (nc5.order_a_code_lift_complete ? 'badge-ok' : 'badge-warn')}" data-testid="live-nc5-badge">Live NC-5: ${esc(nc5.status)} (delegated=${esc(nc5.delegated_eoa_count ?? 0)})</span>` : ''}
+                ${nc6 ? `<span class="badge ${nc6.cyclic_scc_count > 0 ? 'badge-warn' : 'badge-ok'}" data-testid="live-nc6-badge">Live NC-6: ${esc(nc6.status)} (cycles=${esc(nc6.cyclic_scc_count ?? 0)})</span>` : ''}
+                ${em79 ? `<span class="badge badge-warn" data-testid="proposed-nc7-nc9-badge">Proposed Emergent NC-7..NC-9: ${em79.all_machine_verified ? '3/3 MACHINE VERIFIED' : 'HELD'} (${esc(em79.status)})</span>` : ''}
               </div>
-              ${em ? `<details style="margin-top:6px;"><summary>Inspect Live NC-1..NC-3 &amp; Proposed Emergent NC-4..NC-6 Receipts (Human Closure Reserved)</summary><pre class="output-box" data-testid="live-nc-audit-out" style="max-height:200px;margin-top:6px;">${esc(pretty(liveNc))}</pre></details>` : ''}
+              <details style="margin-top:6px;"><summary>Inspect Live NC-1..NC-6 &amp; Proposed Emergent NC-7..NC-9 Receipts (Human Closure Reserved)</summary><pre class="output-box" data-testid="live-nc-audit-out" style="max-height:200px;margin-top:6px;">${esc(pretty(liveNc))}</pre></details>
             `;
           })()}
           ${liveOp.zetaFadtResult ? (() => {
@@ -3328,10 +3340,10 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
           ${liveOp.zetaNcTheoremSuite ? `
             <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;">
               <span class="badge ${liveOp.zetaNcTheoremSuite.zeta_bo.all_passed ? 'badge-ok' : 'badge-danger'}" data-testid="zeta-universal-badge">ZETA-BO (H1–H4 + 7 NS): ${liveOp.zetaNcTheoremSuite.zeta_bo.all_passed ? 'VERIFIED' : 'HELD'}</span>
-              <span class="badge ${liveOp.zetaNcTheoremSuite.novel_propositions.all_verified ? 'badge-ok' : 'badge-danger'}" data-testid="nc-propositions-badge">NC-1..NC-3 Propositions: ${liveOp.zetaNcTheoremSuite.novel_propositions.all_verified ? '3/3 VERIFIED' : 'HELD'}</span>
+              <span class="badge ${liveOp.zetaNcTheoremSuite.novel_propositions.all_verified ? 'badge-ok' : 'badge-danger'}" data-testid="nc-propositions-badge">NC-1..NC-6 Propositions: ${liveOp.zetaNcTheoremSuite.novel_propositions.all_verified ? '6/6 VERIFIED' : 'HELD'}</span>
               <span class="badge badge-warn">Cryptanalyst Tiara: ${esc(liveOp.zetaNcTheoremSuite.novel_propositions.cryptanalyst_tiara_status)}</span>
             </div>
-            <details style="margin-top:6px;"><summary>Inspect Universal ZETA-BO &amp; NC-1..NC-3 machine-verified theorem receipts</summary>
+            <details style="margin-top:6px;"><summary>Inspect Universal ZETA-BO &amp; NC-1..NC-6 machine-verified theorem receipts</summary>
               <pre class="output-box" data-testid="zeta-nc-theorems-out" style="max-height:200px;margin-top:6px;">${esc(pretty(liveOp.zetaNcTheoremSuite))}</pre>
             </details>
           ` : ''}
@@ -3959,6 +3971,9 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
             matrix: liveOp.matrixResult || liveOp.matrix || null,
             harvestResult: liveOp.harvestResult,
             foundApprovals: liveOp.foundApprovals,
+            decodedInvoice: liveOp.lnInvoiceDecodeResult || null,
+            btcUtxoFetch: liveOp.btcUtxoFetchResult || null,
+            lightningPaymentReceipt: liveOp.lnPaymentResult || null,
             simplifiedParallelMode: Boolean(liveOp.zetaFadtParallelMode),
           });
           liveOp.statusMessage = `ZETA–FADT synthesis complete (${liveOp.zetaFadtResult.state.classification}, ${liveOp.zetaFadtResult.result_type_count} typed result classes).`;
@@ -3986,20 +4001,25 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
             zeta_bo: zetaBo,
             novel_propositions: novelProps,
           };
-          liveOp.statusMessage = `Universal ZETA-BO (H1–H4 + 7 NS): ${zetaBo.all_passed ? 'VERIFIED' : 'HELD'} · NC-1..NC-3: ${novelProps.all_verified ? '3/3 VERIFIED' : 'HELD'} (Tiara: ${novelProps.cryptanalyst_tiara_status}).`;
+          liveOp.statusMessage = `Universal ZETA-BO (H1–H4 + 7 NS): ${zetaBo.all_passed ? 'VERIFIED' : 'HELD'} · NC-1..NC-6: ${novelProps.all_verified ? '6/6 VERIFIED' : 'HELD'} (Tiara: ${novelProps.cryptanalyst_tiara_status}).`;
         } catch (err) {
           liveOp.errorMessage = err?.message || 'ZETA_NC_THEOREM_SUITE_FAILED';
         }
-        onUpdate();
+        rerenderSelf();
       });
       bodyEl.querySelector('#btn-run-nc-live-audit')?.addEventListener('click', async () => {
         liveOp.errorMessage = '';
         try {
           const evmH = liveOp.harvestResult?.evm_harvests || [];
+          const evmRows = evmH.flatMap((h) => (Array.isArray(h?.rows) ? h.rows : []));
           const res = await localApi(liveOp, 'POST', '/local-api/nc/live-audit', {
             matrix: liveOp.matrixResult || null,
             active_hits: liveOp.harvestResult?.synthesis?.active_address_hits || [],
             histories: liveOp.harvestResult?.histories || [],
+            evm_rows: evmRows,
+            decoded_invoice: liveOp.lnInvoiceDecodeResult || null,
+            utxo_fetch: liveOp.btcUtxoFetchResult || null,
+            payment_receipt: liveOp.lnPaymentResult || null,
             m: Math.max(evmH.length, 3),
             c_shared: 0,
             t: 1,
@@ -4008,7 +4028,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
             liveOp.errorMessage = res.json?.error_code || 'NC_LIVE_AUDIT_FAILED';
           } else {
             liveOp.ncLiveAuditResult = res.json.data;
-            liveOp.statusMessage = `Live NC-1..3 audit complete + Proposed Emergent NC-4..6 (${res.json.data.emergent_proposals_nc4_nc6?.status || 'PROPOSED'}).`;
+            liveOp.statusMessage = `Live NC-1..6 audit complete + Proposed Emergent NC-7..9 (${res.json.data.emergent_proposals_nc7_nc9?.status || 'PROPOSED'}).`;
           }
         } catch (err) {
           liveOp.errorMessage = err?.message || 'NC_LIVE_AUDIT_ERROR';
@@ -4383,6 +4403,11 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
                 <div class="consequence-band ${liveOp.lnInvoiceDecodeResult.valid && !liveOp.lnInvoiceDecodeResult.expired ? 'consequence-safe' : 'consequence-live-broadcast'}">
                   <strong>Loaded Invoice (${esc(liveOp.lnInvoiceDecodeResult.settlement_lane)}):</strong> ${esc(liveOp.lnInvoiceDecodeResult.plain_english_summary)}
                 </div>
+                ${liveOp.lnInvoiceDecodeResult.valid && !liveOp.lnInvoiceDecodeResult.expired && !(liveOp.lnPaymentResult?.ok && liveOp.lnPaymentResult?.payment_preimage) ? `
+                  <div class="consequence-band consequence-offline-sign" data-testid="nc4-two-layer-notice" style="margin-top:6px;">
+                    <strong>NC-4 Two-Layer Fiber Notice:</strong> Pure on-chain BTC UTXO checks show 0 delta for off-chain Lightning payments (collapsing Unpaid vs Paid Off-Chain). Confirm settlement via a Layer-2 preimage or route explicitly via on-chain fallback.
+                  </div>
+                ` : ''}
               ` : '<p class="muted">Load File 3 (Lightning BOLT-11 invoice) in Step 1 first, or paste it there to decode its exact amount, expiry, and fallback address.</p>'}
               <div class="grid-3">
                 <div>
@@ -4498,6 +4523,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
                 <button type="button" class="btn-chip" id="btn-live-refresh-broadcast-receipt" data-testid="btn-live-refresh-broadcast-receipt">Refresh Broadcast Receipt (Zero Rebroadcast)</button>
               </div>
             ` : ''}
+            ${liveOp.simResult?.from_eip7702_delegated ? `<div class="consequence-band consequence-live-broadcast" data-testid="nc5-sim-sender-alert" style="margin-top:6px;"><strong>NC-5 CRITICAL EIP-7702 ALERT:</strong> Sender EOA carries <code>0xef0100</code> delegation bytecode pointing to <span class="mono">${esc(liveOp.simResult.from_eip7702_delegate_target)}</span>. Do NOT fund gas or broadcast until delegation is audited or revoked.</div>` : ''}
             ${liveOp.simResult ? `<pre class="output-box" style="max-height:130px;">${esc(pretty(liveOp.simResult))}</pre>` : ''}
             ${liveOp.signedResult ? `<pre class="output-box" style="max-height:150px;">${esc(pretty(liveOp.signedResult))}</pre>` : ''}
             ${liveOp.broadcastResult ? `<pre class="output-box" style="max-height:130px;">${esc(pretty(liveOp.broadcastResult))}</pre>` : ''}

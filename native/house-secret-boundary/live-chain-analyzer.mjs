@@ -20,6 +20,10 @@ import {
   evaluateLiveNc1CrossCurveLift,
   reconstructLiveAllowancePosetMobius,
   evaluateNc3ProvenanceQuotientTriple,
+  evaluateLiveNc4TwoLayerLightningSettlement,
+  evaluateLiveNc5Eip7702DelegationLift,
+  evaluateLiveNc6CondensationMobius,
+  parseEip7702DelegationPrefix,
 } from '../../app/engine/recon-salon-v3/house-of-many-addresses/novel-cryptanalytic-propositions.js';
 
 export const LIVE_CHAIN_ANALYZER_VERSION = 'td613.hma.live-chain-analyzer/v3';
@@ -874,6 +878,9 @@ export async function harvestEvmAddressesLive({
       const balanceWei = BigInt(balHex);
       const txCount = Number(BigInt(nonceHex));
       const isContract = Boolean(codeHex && codeHex !== '0x' && codeHex.length > 2);
+      const eip7702DelegateTarget = parseEip7702DelegationPrefix(codeHex);
+      const eip7702Delegated = Boolean(eip7702DelegateTarget);
+      const codeByteLength = codeHex && codeHex.length > 2 ? Math.floor((codeHex.length - 2) / 2) : 0;
 
       const tokenBalances = [];
       for (let ti = 0; ti < cleanTokens.length; ti += 1) {
@@ -902,6 +909,11 @@ export async function harvestEvmAddressesLive({
         balance_wei: balanceWei.toString(),
         tx_count: txCount,
         is_contract: isContract,
+        code_observed: true,
+        code_byte_length: codeByteLength,
+        eip7702_delegated: eip7702Delegated,
+        eip7702_delegate_target: eip7702DelegateTarget,
+        nc5_order_a_code_lift: eip7702Delegated ? 'EIP7702_DELEGATED_EOA_SWEEPER_RISK' : 'ORDER_A_CODE_LIFT_VERIFIED',
         zero_balance_with_prior_activity: balanceWei === 0n && txCount > 0,
         token_balances: Object.freeze(tokenBalances),
         active,
@@ -1195,15 +1207,17 @@ export async function simulateEvmTransactionLive({
   let baseFeePerGasWei = null;
   let maxPriorityFeeWei = '1500000000';
   let chainId = null;
+  let fromCodeHex = null;
 
   try {
-    const [cidHex, noncePendingHex, nonceLatestHex, gpHex, latestBlock, prioHex] = await Promise.all([
+    const [cidHex, noncePendingHex, nonceLatestHex, gpHex, latestBlock, prioHex, senderCodeRes] = await Promise.all([
       jsonRpcCall(rpcUrl, 'eth_chainId', [], { fetchImpl }).catch(() => null),
       jsonRpcCall(rpcUrl, 'eth_getTransactionCount', [from, 'pending'], { fetchImpl }).catch(() => null),
       jsonRpcCall(rpcUrl, 'eth_getTransactionCount', [from, 'latest'], { fetchImpl }).catch(() => null),
       jsonRpcCall(rpcUrl, 'eth_gasPrice', [], { fetchImpl }).catch(() => null),
       jsonRpcCall(rpcUrl, 'eth_getBlockByNumber', ['latest', false], { fetchImpl }).catch(() => null),
       jsonRpcCall(rpcUrl, 'eth_maxPriorityFeePerGas', [], { fetchImpl }).catch(() => null),
+      from ? jsonRpcCall(rpcUrl, 'eth_getCode', [from, 'latest'], { fetchImpl }).catch(() => null) : Promise.resolve(null),
     ]);
     if (cidHex) chainId = Number(BigInt(cidHex));
     if (noncePendingHex) noncePending = Number(BigInt(noncePendingHex));
@@ -1211,9 +1225,12 @@ export async function simulateEvmTransactionLive({
     if (gpHex) gasPriceWei = BigInt(gpHex).toString();
     if (latestBlock?.baseFeePerGas) baseFeePerGasWei = BigInt(latestBlock.baseFeePerGas).toString();
     if (prioHex) maxPriorityFeeWei = BigInt(prioHex).toString();
+    if (typeof senderCodeRes === 'string') fromCodeHex = senderCodeRes;
   } catch {
     // partial RPC metadata ok
   }
+
+  const nc5SenderAudit = evaluateLiveNc5Eip7702DelegationLift({ fromAddress: from, fromCodeHex });
 
   const chainIdMismatch = expectedChainId !== null && expectedChainId !== undefined && chainId !== null
     && Number(chainId) !== Number(expectedChainId);
@@ -1246,6 +1263,9 @@ export async function simulateEvmTransactionLive({
     expected_chain_id: expectedChainId ?? null,
     chain_id_mismatch: chainIdMismatch,
     from,
+    from_eip7702_delegated: nc5SenderAudit.sender_eip7702_delegated,
+    from_eip7702_delegate_target: nc5SenderAudit.sender_eip7702_delegate_target,
+    nc5_sender_delegation_audit: nc5SenderAudit,
     to,
     value_wei: BigInt(valueWei || 0).toString(),
     nonce_pending: noncePending,
@@ -1480,7 +1500,7 @@ export async function pollSolanaSignatureStatusLive({
 }
 
 export async function broadcastSignedBtcTransactionLive({
-  esploraUrl = DEFAULT_RPC_PRESETS.bitcoin.rpcUrl,
+  esploraUrl = DEFAULT_RPC_PRESETS.bitcoin.esploraUrl,
   rawTxHex,
   fetchImpl = globalThis.fetch,
 } = {}) {
@@ -1510,7 +1530,7 @@ export async function broadcastSignedBtcTransactionLive({
 }
 
 export async function pollBtcTransactionStatusLive({
-  esploraUrl = DEFAULT_RPC_PRESETS.bitcoin.rpcUrl,
+  esploraUrl = DEFAULT_RPC_PRESETS.bitcoin.esploraUrl,
   txid,
   fetchImpl = globalThis.fetch,
 } = {}) {
@@ -2329,6 +2349,9 @@ export function synthesizePuzzleFindings({
   ensAudits = [],
   rpcQuorumAudit = null,
   create2Candidates = [],
+  decodedInvoice = null,
+  btcUtxoFetch = null,
+  lightningPaymentReceipt = null,
   cluesNote = '',
 } = {}) {
   const pathIndex = new Map();
@@ -2431,7 +2454,7 @@ export function synthesizePuzzleFindings({
   const fundsFlowTopology = analyzeFundsFlowTopologyAndChokepoints({ histories, matrix });
   const contractSignals = (contractAudits || []).flatMap((ca) => (ca.forensic_flags || []).map((f) => `${ca.contract_address}: ${f}`));
 
-  // Live NC-1, NC-2, NC-3 operational cryptanalytic synthesis (RPB-B-0.XXIII)
+  // Live NC-1 through NC-6 operational cryptanalytic synthesis (RPB-B-0.XXIII + payload 10)
   const nc1LiveAudit = evaluateLiveNc1CrossCurveLift({ matrix, activeHits, create2Candidates });
   const nc2LiveAudit = reconstructLiveAllowancePosetMobius({ histories, liveAllowances });
   const inferredSources = [
@@ -2449,6 +2472,20 @@ export function synthesizePuzzleFindings({
       rpcQuorumAudit?.shared_upstream_alias_count_c_shared ?? Math.max(0, inferredSources.length - uniqueRoots.size),
       rpcQuorumAudit?.max_byzantine_faults_t ?? 1,
     );
+  const nc4LiveAudit = evaluateLiveNc4TwoLayerLightningSettlement({
+    decodedInvoice,
+    utxoFetch: btcUtxoFetch,
+    paymentReceipt: lightningPaymentReceipt,
+  });
+  const allEvmRows = (evmHarvests || []).flatMap((h) => (Array.isArray(h?.rows) ? h.rows : []));
+  const nc5LiveAudit = evaluateLiveNc5Eip7702DelegationLift({
+    evmRows: allEvmRows,
+    contractAudits,
+  });
+  const nc6LiveAudit = evaluateLiveNc6CondensationMobius({
+    histories,
+    liveAllowances,
+  });
 
   return Object.freeze({
     schema: 'td613.hma.puzzle-synthesis/v3',
@@ -2466,11 +2503,16 @@ export function synthesizePuzzleFindings({
       nc1_cross_curve_lift: nc1LiveAudit,
       nc2_allowance_mobius: nc2LiveAudit,
       nc3_provenance_quotient: nc3LiveAudit,
+      nc4_two_layer_lightning: nc4LiveAudit,
+      nc5_eip7702_delegation_lift: nc5LiveAudit,
+      nc6_whirlpool_condensation_mobius: nc6LiveAudit,
     }),
     inferred_relationships_class: EVIDENCE_CLASSES.INFERRED_RELATIONSHIP,
     summary_never_promotes_inference_to_observation: true,
     model_scope: 'Activity in the requested profiles, addresses, networks, providers and observation times only; other mechanisms and targets remain open.',
     next_actions: Object.freeze([
+      ...(nc5LiveAudit.delegated_eoa_count > 0 ? [{ priority: 1, action: 'CRITICAL NC-5 GUARD: Inspect EIP-7702 delegated EOA target before funding gas or signing', reason: `${nc5LiveAudit.delegated_eoa_count} EOA(s) carry 0xef0100 delegation bytecode`, standing: 'PROPOSED' }] : []),
+      ...(nc4LiveAudit.l1_observer_blind_to_offchain_htlc ? [{ priority: 1, action: 'NC-4 TWO-LAYER LIFT: Verify Lightning HTLC preimage or route explicitly via f-tag on-chain fallback', reason: nc4LiveAudit.plain_english_guidance, standing: 'PROPOSED' }] : []),
       ...(acquisitionGaps.length ? [{ priority: 1, action: 'Retry unavailable public observations', reason: `${acquisitionGaps.length} provider or partial-result gaps`, standing: 'PROPOSED' }] : []),
       ...(evmCascade.signal_count ? [{ priority: 2, action: 'Audit correlated Transfer/Approval cascade events and verify contract bytecode', reason: `${evmCascade.signal_count} public log correlation signal(s)`, standing: 'PROPOSED' }] : []),
       ...(btcLocktime.signal_count ? [{ priority: 2, action: 'Inspect Bitcoin nLockTime / sequence scripts on observed UTXO history', reason: `${btcLocktime.signal_count} Bitcoin locktime/sequence signal(s)`, standing: 'PROPOSED' }] : []),
@@ -3074,7 +3116,7 @@ export async function executeLightningInvoicePaymentLive({
     let parsed = null;
     try { parsed = JSON.parse(text); } catch { parsed = { raw_status: resp.status }; }
     const preimage = parsed?.payment_preimage || parsed?.preimage || null;
-    return Object.freeze({
+    const receiptBase = {
       schema: 'td613.hma.lightning-payment-receipt/v1',
       ok: resp.ok && !parsed?.payment_error,
       http_status: resp.status,
@@ -3085,6 +3127,13 @@ export async function executeLightningInvoicePaymentLive({
       amount_sat: decoded.amount_sat,
       network: decoded.network,
       zero_auth_echo_guaranteed: true,
+    };
+    return Object.freeze({
+      ...receiptBase,
+      nc4_two_layer_settlement_audit: evaluateLiveNc4TwoLayerLightningSettlement({
+        decodedInvoice: decoded,
+        paymentReceipt: receiptBase,
+      }),
     });
   } finally {
     if (timer) clearTimeout(timer);

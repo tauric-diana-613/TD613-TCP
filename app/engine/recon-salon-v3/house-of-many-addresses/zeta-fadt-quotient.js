@@ -30,6 +30,9 @@ import {
   evaluateLiveNc1CrossCurveLift,
   reconstructLiveAllowancePosetMobius,
   evaluateNc3ProvenanceQuotientTriple,
+  evaluateLiveNc4TwoLayerLightningSettlement,
+  evaluateLiveNc5Eip7702DelegationLift,
+  evaluateLiveNc6CondensationMobius,
 } from './novel-cryptanalytic-propositions.js';
 
 export const ZETA_FADT_SCHEMA = 'td613.hma.zeta-fadt-quotient/v1';
@@ -1965,12 +1968,16 @@ export function buildLiveCaseZetaFadtSynthesis({
   histories = [],
   liveAllowances = [],
   rpcQuorumAudit = null,
+  decodedInvoice = null,
+  btcUtxoFetch = null,
+  lightningPaymentReceipt = null,
   simplifiedParallelMode = false,
 } = {}) {
   const evmIds = (matrix?.identifiers || []).filter((x) => x.family === 'EVM').slice(0, 6);
+  const allEvmRows = (harvestResult?.evm_harvests || []).flatMap((h) => (Array.isArray(h?.rows) ? h.rows : []));
+  const evmRowByAddr = new Map(allEvmRows.map((r) => [String(r.address || '').toLowerCase(), r]));
   const activeSet = new Set(
-    (harvestResult?.evm_harvests || [])
-      .flatMap((h) => (h.rows || []).filter((r) => r.active).map((r) => String(r.address || '').toLowerCase())),
+    allEvmRows.filter((r) => r.active).map((r) => String(r.address || '').toLowerCase()),
   );
   const approvalByOwner = new Map();
   for (const ap of (foundApprovals || [])) {
@@ -1988,17 +1995,21 @@ export function buildLiveCaseZetaFadtSynthesis({
     const lower = String(rec.address || '').toLowerCase();
     const ap = approvalByOwner.get(lower);
     const hasAct = activeSet.has(lower);
+    const evmRow = evmRowByAddr.get(lower) || null;
     return {
       id: `CAND_EVM_${idx}`,
       target: rec.address,
       support: [
         `INSPECT_BYTECODE:${rec.address}`,
         ...(hasAct ? [`ACTIVE_ONCHAIN:${rec.address}`] : []),
+        ...(evmRow?.eip7702_delegated ? [`EIP7702_DELEGATED_EOA:${evmRow.eip7702_delegate_target}`] : []),
         ...(ap ? [`APPROVAL_CANDIDATE:${ap.token || ap.address}`] : []),
       ],
       features: {
         has_onchain_activity: hasAct,
         has_approval_event: Boolean(ap),
+        order_a_code_observed: Boolean(evmRow?.code_observed),
+        eip7702_delegated: Boolean(evmRow?.eip7702_delegated),
         primary_profile: rec.provenance_paths?.[0]?.profile_id || 'evm-bip44-standard',
         path_multiplicity: (rec.provenance_paths || []).length,
       },
@@ -2061,6 +2072,18 @@ export function buildLiveCaseZetaFadtSynthesis({
         rpcQuorumAudit.max_byzantine_faults_t ?? 1,
       )
     : evaluateNc3ProvenanceQuotientTriple((harvestResult?.evm_harvests || []).length, 0, 1);
+  const nc4Live = evaluateLiveNc4TwoLayerLightningSettlement({
+    decodedInvoice,
+    utxoFetch: btcUtxoFetch,
+    paymentReceipt: lightningPaymentReceipt,
+  });
+  const nc5Live = evaluateLiveNc5Eip7702DelegationLift({
+    evmRows: allEvmRows,
+  });
+  const nc6Live = evaluateLiveNc6CondensationMobius({
+    histories: histories.length ? histories : (foundApprovals.length ? [{ chain_id: 1, events: foundApprovals.map((a) => ({ kind: 'Approval', ...a })) }] : []),
+    liveAllowances,
+  });
 
   return deepFreeze({
     schema: 'td613.hma.live-case-zeta-fadt-synthesis/v1',
@@ -2071,6 +2094,9 @@ export function buildLiveCaseZetaFadtSynthesis({
       nc1_cross_curve_lift: nc1Live,
       nc2_allowance_mobius: nc2Live,
       nc3_provenance_quotient: nc3Live,
+      nc4_two_layer_lightning: nc4Live,
+      nc5_eip7702_delegation_lift: nc5Live,
+      nc6_whirlpool_condensation_mobius: nc6Live,
     },
     result_type_family_count: Object.keys(CRYPTANALYTIC_RESULT_TYPE_FAMILIES).length,
     result_type_count: ALL_CRYPTANALYTIC_RESULT_TYPES.length,
@@ -2378,6 +2404,16 @@ export function formatZetaFadtReadableSynthesis(synth) {
     '## Joint Non-Submodular Probe Evaluations',
     ...(ps.joint_probe_evaluations || []).slice(0, 8).map((j) =>
       `- **${j.probe_ids.join(' + ')}**: joint MI = \`${j.joint_mi_bits}\` bits, synergy = \`${j.superadditive_synergy_bits}\` bits, resolves all outcomes = \`${j.resolves_target_in_all_outcomes}\`, costs (compute=\`${j.total_compute_cost}\`, disclosure=\`${j.total_disclosure_cost}\`)`),
+    ...(synth.nc_live_integration ? [
+      '',
+      '## Live NC-1..NC-6 Operational Cryptanalytic Diagnostics',
+      `- **NC-1 (Cross-Curve Lift):** \`${synth.nc_live_integration.nc1_cross_curve_lift?.status || 'N/A'}\``,
+      `- **NC-2 (Allowance Möbius):** \`${synth.nc_live_integration.nc2_allowance_mobius?.status || 'N/A'}\``,
+      `- **NC-3 (Provenance Quotient):** \`m_eff=${synth.nc_live_integration.nc3_provenance_quotient?.m_eff ?? 0}/${synth.nc_live_integration.nc3_provenance_quotient?.m ?? 0}\``,
+      `- **NC-4 (Two-Layer Lightning/BTC):** \`${synth.nc_live_integration.nc4_two_layer_lightning?.status || 'N/A'}\` (L1 blind=\`${Boolean(synth.nc_live_integration.nc4_two_layer_lightning?.l1_observer_blind_to_offchain_htlc)}\`)`,
+      `- **NC-5 (EIP-7702 Order-A Code Lift):** \`${synth.nc_live_integration.nc5_eip7702_delegation_lift?.status || 'N/A'}\` (delegated=\`${synth.nc_live_integration.nc5_eip7702_delegation_lift?.delegated_eoa_count ?? 0}\`)`,
+      `- **NC-6 (Whirlpool SCC Condensation Möbius):** \`${synth.nc_live_integration.nc6_whirlpool_condensation_mobius?.status || 'N/A'}\` (cyclic SCCs=\`${synth.nc_live_integration.nc6_whirlpool_condensation_mobius?.cyclic_scc_count ?? 0}\`)`,
+    ] : []),
     '',
     '## Claim & Non-Equivalence Boundary',
     '- Model-relative uniqueness inside declared W never establishes external origin, ownership, or universal ZETA collapse (`NE-07`, `LAB-28`).',

@@ -416,6 +416,7 @@ jobs:
           node --test tests/recon-salon-v41-live-flight-readiness.test.mjs
           node --test tests/recon-salon-v41-rpb-b0-readiness-v2.test.mjs
           node --test tests/recon-salon-v41-rpb-b0-xxiii-xxvii.test.mjs
+          node --test tests/recon-salon-v41-nc4-nc6-and-rpb1-35.test.mjs
           node --test tests/recon-salon-v41-traceability-graph.test.mjs
           node --test tests/recon-salon-v41-external-comparators.test.mjs
           node --test tests/recon-salon-v41-novel-cryptanalytic.test.mjs
