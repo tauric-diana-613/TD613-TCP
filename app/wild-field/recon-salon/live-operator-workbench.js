@@ -46,8 +46,12 @@ import {
   ZETA_BO_ARCHIVAL_PROVENANCE,
   buildLiveCaseZetaFadtSynthesis,
   formatZetaFadtReadableSynthesis,
+  runUniversalZetaBoVerificationSuite,
   runZetaFadt25ControlsSuite,
 } from '../../engine/recon-salon-v3/house-of-many-addresses/zeta-fadt-quotient.js';
+import {
+  runNovelCryptanalyticPropositionsSuite,
+} from '../../engine/recon-salon-v3/house-of-many-addresses/novel-cryptanalytic-propositions.js';
 import { BIP39_ENGLISH_WORDS } from '../../engine/recon-salon-v3/house-of-many-addresses/bip39-english-wordlist.js';
 import {
   THOMA_RELEASE_VERSION,
@@ -2731,6 +2735,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
           <div class="btn-row">
             <button type="button" class="btn-primary" id="btn-run-zeta-fadt" data-testid="btn-run-zeta-fadt">Synthesize Active Case ZETA–FADT Quotient &amp; Probes</button>
             <button type="button" class="btn-secondary" id="btn-run-zeta-25" data-testid="btn-run-zeta-25">Run ZETA–FADT 25-Control Witness</button>
+            <button type="button" class="btn-secondary" id="btn-run-zeta-nc-theorems" data-testid="btn-run-zeta-nc-theorems">Verify Universal ZETA-BO (H1–H4) &amp; NC-1..NC-3</button>
             ${liveOp.zetaFadtResult ? '<button type="button" class="btn-chip" id="btn-export-zeta-fadt" data-testid="btn-export-zeta-fadt">Export ZETA–FADT Packet (.json)</button><button type="button" class="btn-chip" id="btn-export-zeta-fadt-md" data-testid="btn-export-zeta-fadt-md">Export Readable Synthesis (.md)</button>' : ''}
           </div>
           ${liveOp.zetaFadtResult ? (() => {
@@ -2775,6 +2780,16 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
               <span class="badge ${liveOp.zetaFadt25Controls.all_passed ? 'badge-ok' : 'badge-danger'}" data-testid="zeta-fadt-25-badge">RPB-35 Controls: ${esc(liveOp.zetaFadt25Controls.passed_count)}/${esc(liveOp.zetaFadt25Controls.total_controls)} PASS</span>
             </div>
             <pre class="output-box" data-testid="zeta-fadt-25-out" style="max-height:180px;margin-top:6px;">${esc(pretty(liveOp.zetaFadt25Controls))}</pre>
+          ` : ''}
+          ${liveOp.zetaNcTheoremSuite ? `
+            <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;">
+              <span class="badge ${liveOp.zetaNcTheoremSuite.zeta_bo.all_passed ? 'badge-ok' : 'badge-danger'}" data-testid="zeta-universal-badge">ZETA-BO (H1–H4 + 7 NS): ${liveOp.zetaNcTheoremSuite.zeta_bo.all_passed ? 'VERIFIED' : 'HELD'}</span>
+              <span class="badge ${liveOp.zetaNcTheoremSuite.novel_propositions.all_verified ? 'badge-ok' : 'badge-danger'}" data-testid="nc-propositions-badge">NC-1..NC-3 Propositions: ${liveOp.zetaNcTheoremSuite.novel_propositions.all_verified ? '3/3 VERIFIED' : 'HELD'}</span>
+              <span class="badge badge-warn">Cryptanalyst Tiara: ${esc(liveOp.zetaNcTheoremSuite.novel_propositions.cryptanalyst_tiara_status)}</span>
+            </div>
+            <details style="margin-top:6px;"><summary>Inspect Universal ZETA-BO &amp; NC-1..NC-3 machine-verified theorem receipts</summary>
+              <pre class="output-box" data-testid="zeta-nc-theorems-out" style="max-height:200px;margin-top:6px;">${esc(pretty(liveOp.zetaNcTheoremSuite))}</pre>
+            </details>
           ` : ''}
         </div>
 
@@ -3415,6 +3430,21 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
           liveOp.statusMessage = `ZETA–FADT 25-control witness: ${liveOp.zetaFadt25Controls.passed_count}/${liveOp.zetaFadt25Controls.total_controls} PASS.`;
         } catch (err) {
           liveOp.errorMessage = err?.message || 'ZETA_FADT_25_CONTROLS_FAILED';
+        }
+        onUpdate();
+      });
+      bodyEl.querySelector('#btn-run-zeta-nc-theorems')?.addEventListener('click', () => {
+        liveOp.errorMessage = '';
+        try {
+          const zetaBo = runUniversalZetaBoVerificationSuite();
+          const novelProps = runNovelCryptanalyticPropositionsSuite();
+          liveOp.zetaNcTheoremSuite = {
+            zeta_bo: zetaBo,
+            novel_propositions: novelProps,
+          };
+          liveOp.statusMessage = `Universal ZETA-BO (H1–H4 + 7 NS): ${zetaBo.all_passed ? 'VERIFIED' : 'HELD'} · NC-1..NC-3: ${novelProps.all_verified ? '3/3 VERIFIED' : 'HELD'} (Tiara: ${novelProps.cryptanalyst_tiara_status}).`;
+        } catch (err) {
+          liveOp.errorMessage = err?.message || 'ZETA_NC_THEOREM_SUITE_FAILED';
         }
         onUpdate();
       });

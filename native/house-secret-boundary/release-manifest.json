@@ -38,8 +38,8 @@
     },
     {
       "file": "local-host-template.py",
-      "bytes": 30696,
-      "sha256": "45e7c108aa021788af7757cc46cd27700281180ba6f1666f2222122729999977"
+      "bytes": 31014,
+      "sha256": "6a0bee4def8caf5646ac813019d7e3891b046d65d15e5e6ef3ebe44580b092e0"
     },
     {
       "file": "manifest.mjs",
@@ -52,7 +52,7 @@
       "sha256": "dd6ceeabdd9bc88ebbac408cb99ae6e2bc998edefd85241a738456b2006f855d"
     }
   ],
-  "manifest_sha256": "ac6ae8f08d6a5e05382d3e8dce3f7a7b63cb08a70fa7c9fd9d6893adb32cc2fc",
+  "manifest_sha256": "7dfd7cb1b645a3ce90b9f85e06ed04165a3b1c13ed358d01a2cb65784831d7e0",
   "attestation": {
     "algorithm": "SHA256_COMMIT_BOUND_MANIFEST",
     "detached_ed25519_signature_b64": null,

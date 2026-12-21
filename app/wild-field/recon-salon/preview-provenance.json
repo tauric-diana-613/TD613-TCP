@@ -846,8 +846,8 @@
       "repo_path": "app/wild-field/recon-salon/live-operator-workbench.js",
       "served_path": "/wild-field/recon-salon/live-operator-workbench.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 232528,
-      "sha256": "55e81481bf93eccb10dd9133ae44447141bd02c38fba0644ff9cca7b3c178d58",
+      "bytes": 234843,
+      "sha256": "1b4b339d50853f0d2ccf099eafd416c5556366a1064695e74aabaf24f682192e",
       "presentation_version": "recon-salon-observatory/v4.1"
     },
     {
@@ -910,8 +910,9 @@
       "repo_path": "app/engine/recon-salon-v3/house-of-many-addresses/novel-cryptanalytic-propositions.js",
       "served_path": "/engine/recon-salon-v3/house-of-many-addresses/novel-cryptanalytic-propositions.js",
       "classification": "RECON_SALON_V3_ENGINE",
-      "bytes": 9359,
-      "sha256": "905f366389bb3ec506b9d8d3a7bb1180071ef4f380ad95a55c3673b749650075"
+      "bytes": 16649,
+      "sha256": "6e1686757a5c537e24b3dcf0e25184fce8a23908d2125a824e441216c95881fb",
+      "apparatus_version": "3.0.0-wild-field"
     }
   ],
   "presentation_transformation_note": "Passed through The Same Floor Twice computational rendering vocabulary (WebGL2 optical field, articulated Latifa 3D choreography driven live by runLatifaInquiryReserveSuite and Ψ(X), offline OFL-1.1 fonts, 3 bespoke Recon Salon registers, and Rest freeze semantics) with zero mutation to frozen scientific apparatus 9d88e3c4.",

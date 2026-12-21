@@ -39,6 +39,9 @@ function resolvePythonBin() {
   if (process.platform === 'win32') {
     const localPy = path.join(os.homedir(), '.local', 'bin', 'python3.12.exe');
     if (fs.existsSync(localPy)) return localPy;
+  } else if (process.env.pythonLocation) {
+    const ciPy = path.join(process.env.pythonLocation, 'bin', 'python3');
+    if (fs.existsSync(ciPy)) return ciPy;
   }
   for (const cand of ['python3.12', 'python3', 'python']) {
     const res = spawnSync(cand, ['--version'], { encoding: 'utf8' });
@@ -73,9 +76,13 @@ function getFreePort() {
   });
 }
 
-async function waitForServer(url, timeoutMs = 10000) {
+async function waitForServer(url, child = null, getLogs = null, timeoutMs = 15000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
+    if (child && child.exitCode !== null) {
+      const logs = typeof getLogs === 'function' ? getLogs() : '';
+      throw new Error(`SERVER_EXITED_EARLY:code=${child.exitCode}:${url}\n${logs}`);
+    }
     try {
       const res = await fetch(url);
       if (res.status > 0) return res;
@@ -84,7 +91,8 @@ async function waitForServer(url, timeoutMs = 10000) {
     }
     await new Promise((r) => setTimeout(r, 150));
   }
-  throw new Error(`SERVER_START_TIMEOUT:${url}`);
+  const logs = typeof getLogs === 'function' ? getLogs() : '';
+  throw new Error(`SERVER_START_TIMEOUT:${url}\n${logs}`);
 }
 
 async function main() {
@@ -176,7 +184,7 @@ async function main() {
     // 5. Live loopback startup #1: headers, unauth status, unauth RPC 401, bad Origin 403, 5-failure 429 throttle
     const livePort = await getFreePort();
     const synthSecret = `SYNTH-OS-HOST-SECRET-${crypto.randomBytes(8).toString('hex')}`;
-    const child = spawn(pyBin, ['-B', hostPy, '--port', String(livePort)], {
+    const child = spawn(pyBin, ['-B', hostPy, '--html', launchHtml, '--port', String(livePort)], {
       cwd: workDir,
       env: { ...env, TD613_RECON_SALON_ACCESS_SECRET: synthSecret },
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -194,7 +202,7 @@ async function main() {
     let throttle429Triggered = false;
 
     try {
-      const rootRes = await waitForServer(`${baseUrl}/`);
+      const rootRes = await waitForServer(`${baseUrl}/`, child, () => `STDOUT:\n${stdoutLog}\nSTDERR:\n${stderrLog}`);
       const xfo = rootRes.headers.get('x-frame-options') || '';
       const xcto = rootRes.headers.get('x-content-type-options') || '';
       const rp = rootRes.headers.get('referrer-policy') || '';
@@ -246,7 +254,7 @@ async function main() {
 
     // 6. Clean instance #2: valid scrypt login (303 + cookie), CSRF rejection/acceptance, SSRF block, 413 body limit, logout invalidation
     const livePort2 = await getFreePort();
-    const child2 = spawn(pyBin, ['-B', hostPy, '--port', String(livePort2)], {
+    const child2 = spawn(pyBin, ['-B', hostPy, '--html', launchHtml, '--port', String(livePort2)], {
       cwd: workDir,
       env: { ...env, TD613_RECON_SALON_ACCESS_SECRET: synthSecret },
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -265,7 +273,7 @@ async function main() {
     let logoutInvalidatedSession = false;
 
     try {
-      await waitForServer(`${baseUrl2}/`);
+      await waitForServer(`${baseUrl2}/`, child2, () => `STDOUT:\n${stdoutLog}\nSTDERR:\n${stderrLog}`);
       const okLogin = await fetch(`${baseUrl2}/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded', Origin: baseUrl2 },

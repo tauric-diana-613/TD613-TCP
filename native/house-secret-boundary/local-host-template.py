@@ -26,6 +26,7 @@ import urllib.request
 from http import cookies
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+import socketserver
 from urllib.parse import parse_qs, urlsplit
 
 THOMA_RELEASE_VERSION = "V4.1"  # @thoma-sync:RELEASE_VERSION
@@ -616,7 +617,11 @@ def main() -> int:
         def server_bind(self):
             if sys.platform == "win32" and hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
                 self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
-            super().server_bind()
+            # Bypass HTTPServer.server_bind()'s blocking socket.getfqdn() reverse-DNS lookup (causes 10-30s startup stalls on macOS)
+            socketserver.TCPServer.server_bind(self)
+            host, port = self.server_address[:2]
+            self.server_name = str(host or "127.0.0.1")
+            self.server_port = int(port)
 
     try:
         server = ExclusiveThreadingHTTPServer(("127.0.0.1", args.port), handler_cls)

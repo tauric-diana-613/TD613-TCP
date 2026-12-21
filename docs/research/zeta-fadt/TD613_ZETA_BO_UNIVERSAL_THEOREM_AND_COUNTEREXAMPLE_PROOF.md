@@ -21,7 +21,7 @@ This document resolves **both** requirements (`3.3.1` and `3.3.2`) without infla
 - Every theorem and every counterexample is machine-verified across three independent layers:
   1. Pure ESM runtime verifier: `app/engine/td613-zeta-bo-universal-theorem.js`
   2. Exact rational Python verifier: `scripts/verify-zeta-bo-theorem-sympy.py`
-  3. Formal Lean 4 theorem specification: `docs/research/zeta-fadt/ZetaBoUniversalTheorem.lean`
+  3. Formal Lean 4 theorem specification: `docs/research/zeta-fadt/ZetaBoUniversalTheorem.lean` (formalizing `H1`–`H4`, Theorem 1, Theorem 2 monotone progress & refutation forms, ALL SEVEN counterexamples `ns01`–`ns07`, and Theorem 3 Eclipse–Omega triangle bound)
 - **Explicit Claim Ceiling:** This work establishes a **formally bounded universal theorem under explicit hypotheses `H1`–`H4`**. It does **not** erase the 7 non-submodular counterexamples, does **not** retroactively alter the 843 immutable historical Encyclopedia records (`LAB-28` remains intact), and grants **zero** independent empirical replication credit (`empirical_replication_count = 0`).
 
 ---
