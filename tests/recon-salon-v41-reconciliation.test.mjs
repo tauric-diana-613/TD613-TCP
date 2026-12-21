@@ -255,8 +255,8 @@ test('RPB-1, RPB-2 & RPB-12: Native local Python host clean-dir startup, auth, 4
       proc.kill();
       await new Promise((r) => setTimeout(r, 250));
     }
-    // Interrupted startup: spawn and immediately terminate before serving requests, then cleanly restart on same port
-    const abortedProc = spawn(pyBin, ['-B', pyHostPath, '--html', htmlPath, '--port', String(port)], { env: reopenEnv, stdio: ['ignore', 'pipe', 'pipe'] });
+    // Interrupted startup: spawn and immediately terminate before serving requests, then cleanly restart on ephemeral port (avoids Linux TIME_WAIT under allow_reuse_address=False)
+    const abortedProc = spawn(pyBin, ['-B', pyHostPath, '--html', htmlPath, '--port', '0'], { env: reopenEnv, stdio: ['ignore', 'pipe', 'pipe'] });
     await new Promise((r) => setTimeout(r, 120));
     if (abortedProc.exitCode === null) {
       abortedProc.kill();
@@ -281,7 +281,7 @@ test('RPB-1, RPB-2 & RPB-12: Native local Python host clean-dir startup, auth, 4
       return { proc: p, port: boundPort, getLogs: () => `${out}${err}` };
     };
 
-    const runA = await startHostOnPort(port);
+    const runA = await startHostOnPort(0);
     proc = runA.proc;
     const baseA = `http://127.0.0.1:${runA.port}`;
     const loginA = await fetch(`${baseA}/login`, {
@@ -298,8 +298,8 @@ test('RPB-1, RPB-2 & RPB-12: Native local Python host clean-dir startup, auth, 4
     runA.proc.kill();
     await new Promise((r) => setTimeout(r, 300));
 
-    // Reopen fresh host on the same port -> old cookieA MUST NOT authenticate
-    const runB = await startHostOnPort(port);
+    // Reopen fresh host -> old cookieA from pre-crash process MUST NOT authenticate
+    const runB = await startHostOnPort(0);
     proc = runB.proc;
     const baseB = `http://127.0.0.1:${runB.port}`;
     const staleStatus = await (await fetch(`${baseB}/local-api/status`, { headers: { Cookie: cookieA } })).json();
