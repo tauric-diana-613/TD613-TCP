@@ -37,8 +37,8 @@ const DEFAULT_OUT_DIR = path.join(
 function parseArgs(argv) {
   const out = { standalonePath: null, outDir: DEFAULT_OUT_DIR };
   for (let i = 2; i < argv.length; i += 1) {
-    if (argv[i] === '--standalone' && argv[i + 1]) { out.standalonePath = path.resolve(argv[i + 1]); i += 1; }
-    else if (argv[i] === '--out' && argv[i + 1]) { out.outDir = path.resolve(argv[i + 1]); i += 1; }
+    if ((argv[i] === '--standalone' || argv[i] === '--html') && argv[i + 1]) { out.standalonePath = path.resolve(argv[i + 1]); i += 1; }
+    else if ((argv[i] === '--out' || argv[i] === '--out-dir') && argv[i + 1]) { out.outDir = path.resolve(argv[i + 1]); i += 1; }
   }
   if (!out.standalonePath) {
     out.standalonePath = path.join('C:\\tawmi\\clean-room\\thoma-v4.1-return', THOMA_STANDALONE_DEFAULT_FILENAME);

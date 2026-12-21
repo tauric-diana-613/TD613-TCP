@@ -1018,6 +1018,15 @@ async function main() {
     non_equivalence_laws_count: NON_EQUIVALENCE_LAWS.length,
   });
   const winReceipt = writeJsonStable(path.join(args.outDir, 'NATIVE_WINDOWS_HOST_WITNESS_V4_1.json'), windowsHostWitness);
+  const ncReceipt = writeJsonStable(path.join(args.outDir, 'NOVEL_CRYPTANALYTIC_PROPOSITIONS_V4_1.json'), {
+    ...nc1To6Suite,
+    proposed_emergent_nc7_nc9: nc7To9Emergent,
+    evaluated_artifact: standaloneMeta,
+  });
+  const zetaBoReceipt = writeJsonStable(path.join(args.outDir, 'ZETA_BO_UNIVERSAL_THEOREM_V4_1.json'), {
+    ...universalZetaSuite,
+    evaluated_artifact: standaloneMeta,
+  });
 
   const manifest = {
     schema: 'td613.thoma.v41.qualification-manifest/v1',
@@ -1088,6 +1097,8 @@ async function main() {
       formalMethodsReceipt,
       zetaReceipt,
       winReceipt,
+      ncReceipt,
+      zetaBoReceipt,
     ],
   };
 
