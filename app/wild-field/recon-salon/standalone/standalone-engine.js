@@ -23,6 +23,8 @@ import {
   classifySecretIngressPayload,
   computeBip143SegwitSighash,
   computeBip341TaprootSighash,
+  decodeAndValidateBtcAddress,
+  decodeAndVerifyBolt11Invoice,
   decryptLocalVaultDocument,
   deriveFullPuzzleMatrix,
   encodeErc20Calldata,
@@ -37,6 +39,7 @@ import {
   signEvmTransaction,
   signEvmTypedDataV4,
   signSolanaMessageBytes,
+  stripCommentLinesForIngress,
 } from '../../../../native/house-secret-boundary/live-operator-crypto.mjs';
 import {
   DEFAULT_RPC_PRESETS,
@@ -51,6 +54,8 @@ import {
   discoverApprovalHistory,
   evaluateFlightFundingAndSinkReadiness,
   evaluateZeroFirstAllowanceRequirement,
+  executeLightningInvoicePaymentLive,
+  fetchBtcUtxosAndFeesLive,
   harvestBitcoinAddressesLive,
   harvestEvmAddressesLive,
   harvestSolanaAddressesLive,
@@ -61,11 +66,18 @@ import {
   pollEvmBroadcastReceiptLive,
   pollSolanaSignatureStatusLive,
   retainAcquisition,
+  selectBtcUtxosAndBuildPlan,
   simulateEvmTransactionLive,
   simulateSolanaTransactionLive,
   synthesizePuzzleFindings,
   verifyRpcChainIdMatch,
 } from '../../../../native/house-secret-boundary/live-chain-analyzer.mjs';
+import {
+  evaluateLiveNc1CrossCurveLift,
+  reconstructLiveAllowancePosetMobius,
+  evaluateNc3ProvenanceQuotientTriple,
+  runEmergentPropositionsNC4ToNC6Suite,
+} from '../../../engine/recon-salon-v3/house-of-many-addresses/novel-cryptanalytic-propositions.js';
 import { THOMA_STANDALONE_ENGINE_SCHEMA } from '../../../engine/recon-salon-v3/thoma-version.js';
 
 const SCHEMA = THOMA_STANDALONE_ENGINE_SCHEMA;
@@ -93,9 +105,9 @@ export function createStandaloneEngine({
   }
 
   function openSession(p) {
-    const mnemonic = String(p.mnemonic || '').trim();
-    const wif = String(p.wif || '').trim();
-    const rawHex = String(p.raw_private_key_hex || '').trim().replace(/^0x/i, '');
+    const mnemonic = stripCommentLinesForIngress(p.mnemonic || '').joined_active_text;
+    const wif = stripCommentLinesForIngress(p.wif || '').first_active_line;
+    const rawHex = stripCommentLinesForIngress(p.raw_private_key_hex || '').first_active_line.replace(/^0x/i, '');
     const passes = [...new Set((Array.isArray(p.candidate_passphrases) && p.candidate_passphrases.length ? p.candidate_passphrases : ['']).map((x) => String(x ?? '')))];
     if (!passes.includes('')) passes.unshift('');
     if (!mnemonic && !wif && !rawHex) return { ok: false, error_code: 'VALIDATION_FAILED' };
@@ -1095,17 +1107,96 @@ export function createStandaloneEngine({
         case '/local-api/btc/broadcast': {
           if (body.operator_confirmed_broadcast !== true) return bad('EXPLICIT_OPERATOR_BROADCAST_CONFIRMATION_REQUIRED');
           return ok(await broadcastSignedBtcTransactionLive({
-            esploraUrl: String(body.esplora_url || DEFAULT_RPC_PRESETS.bitcoin.rpcUrl).trim(),
+            esploraUrl: String(body.esplora_url || DEFAULT_RPC_PRESETS.bitcoin.esploraUrl).trim(),
             rawTxHex: String(body.raw_tx_hex || '').trim(),
             fetchImpl,
           }));
         }
         case '/local-api/btc/tx-status': {
           return ok(await pollBtcTransactionStatusLive({
-            esploraUrl: String(body.esplora_url || DEFAULT_RPC_PRESETS.bitcoin.rpcUrl).trim(),
+            esploraUrl: String(body.esplora_url || DEFAULT_RPC_PRESETS.bitcoin.esploraUrl).trim(),
             txid: String(body.txid || '').trim(),
             fetchImpl,
           }));
+        }
+        case '/local-api/btc/decode-address': {
+          return ok(decodeAndValidateBtcAddress(body.address || body.raw_text || ''));
+        }
+        case '/local-api/btc/decode-lightning': {
+          return ok(decodeAndVerifyBolt11Invoice(body.invoice || body.bolt11 || body.raw_text || '', {
+            nowUnixSec: body.now_unix_sec !== undefined ? Number(body.now_unix_sec) : Math.floor(Date.now() / 1000),
+          }));
+        }
+        case '/local-api/btc/utxos-and-fees': {
+          return ok(await fetchBtcUtxosAndFeesLive({
+            esploraUrl: String(body.esplora_url || DEFAULT_RPC_PRESETS.bitcoin.esploraUrl).trim(),
+            address: String(body.address || '').trim(),
+            fetchImpl,
+          }));
+        }
+        case '/local-api/btc/prepare-p2wpkh-send': {
+          const plan = selectBtcUtxosAndBuildPlan({
+            utxos: Array.isArray(body.utxos) ? body.utxos : [],
+            recipients: Array.isArray(body.recipients) ? body.recipients : [],
+            feeRateSatPerVb: body.fee_rate_sat_per_vb ?? 6,
+            changeAddress: body.change_address || null,
+            sweepMax: Boolean(body.sweep_max),
+            allowUnconfirmed: body.allow_unconfirmed !== false,
+            locktime: body.locktime ?? 0,
+            rbf: body.rbf !== false,
+          });
+          if (!plan.ok) return bad(plan.error_code || 'BTC_PLAN_FAILED', 400, plan);
+          if (body.sign_offline === true) {
+            const g = needSession();
+            if (g) return g;
+            const sel = { path: "m/84'/0'/0'/0/0", ...(body.key_selector || {}) };
+            const signed = withSecp256k1Key(sel, (k) => buildAndSignBtcP2wpkhTransaction({
+              version: body.version !== undefined ? Number(body.version) : 2,
+              inputs: plan.inputs,
+              outputs: plan.outputs,
+              locktime: plan.locktime,
+              sighashType: body.sighash_type !== undefined ? Number(body.sighash_type) : 1,
+              privateKeyByInputIndex: plan.inputs.map(() => Buffer.from(k)),
+            }));
+            return ok({ plan, signed });
+          }
+          return ok({ plan, signed: null });
+        }
+        case '/local-api/btc/lightning-pay': {
+          const res = await executeLightningInvoicePaymentLive({
+            adapterUrl: body.adapter_url || '',
+            adapterAuthHeader: body.adapter_auth_header || '',
+            adapterKind: body.adapter_kind || 'LND_REST',
+            bolt11Invoice: body.invoice || body.bolt11 || '',
+            maxAmountSat: body.max_amount_sat ?? null,
+            operatorConfirmedBroadcast: body.operator_confirmed_broadcast === true,
+            fetchImpl,
+          });
+          return res.ok ? ok(res) : bad(res.error_code || 'LIGHTNING_PAYMENT_FAILED', 400, res);
+        }
+        case '/local-api/nc/live-audit': {
+          const nc1 = evaluateLiveNc1CrossCurveLift({
+            matrix: body.matrix || null,
+            activeHits: Array.isArray(body.active_hits) ? body.active_hits : [],
+            create2Candidates: Array.isArray(body.create2_candidates) ? body.create2_candidates : [],
+          });
+          const nc2 = reconstructLiveAllowancePosetMobius({
+            histories: Array.isArray(body.histories) ? body.histories : [],
+            liveAllowances: Array.isArray(body.live_allowances) ? body.live_allowances : [],
+          });
+          const nc3 = evaluateNc3ProvenanceQuotientTriple(
+            body.m ?? 0,
+            body.c_shared ?? 0,
+            body.t ?? 1,
+          );
+          const emergent = runEmergentPropositionsNC4ToNC6Suite();
+          return ok({
+            schema: 'td613.thoma.v41.nc-live-audit/v1',
+            nc1_cross_curve_lift: nc1,
+            nc2_allowance_mobius: nc2,
+            nc3_provenance_quotient: nc3,
+            emergent_proposals_nc4_nc6: emergent,
+          });
         }
         case '/local-api/solana/build-sign-transfer': {
           const g = needSession();

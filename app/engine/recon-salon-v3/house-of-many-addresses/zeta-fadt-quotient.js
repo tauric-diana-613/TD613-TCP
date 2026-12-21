@@ -26,6 +26,11 @@ import {
   ZETA_BO_UNIVERSAL_STATUS,
   runUniversalZetaBoVerificationSuite,
 } from '../../td613-zeta-bo-universal-theorem.js';
+import {
+  evaluateLiveNc1CrossCurveLift,
+  reconstructLiveAllowancePosetMobius,
+  evaluateNc3ProvenanceQuotientTriple,
+} from './novel-cryptanalytic-propositions.js';
 
 export const ZETA_FADT_SCHEMA = 'td613.hma.zeta-fadt-quotient/v1';
 export const ZETA_BO_NAMESPACE = 'ZETA-BO';
@@ -1957,6 +1962,9 @@ export function buildLiveCaseZetaFadtSynthesis({
   matrix = null,
   harvestResult = null,
   foundApprovals = [],
+  histories = [],
+  liveAllowances = [],
+  rpcQuorumAudit = null,
   simplifiedParallelMode = false,
 } = {}) {
   const evmIds = (matrix?.identifiers || []).filter((x) => x.family === 'EVM').slice(0, 6);
@@ -2036,11 +2044,34 @@ export function buildLiveCaseZetaFadtSynthesis({
     simplifiedParallelMode,
   });
 
+  const activeHitsForNc1 = [
+    ...(harvestResult?.evm_harvests || []).flatMap((h) => (h.rows || []).filter((r) => r.active)),
+    ...((harvestResult?.btc_harvest?.rows || []).filter((r) => r.active)),
+    ...((harvestResult?.sol_harvest?.rows || []).filter((r) => r.active)),
+  ];
+  const nc1Live = evaluateLiveNc1CrossCurveLift({ matrix, activeHits: activeHitsForNc1 });
+  const nc2Live = reconstructLiveAllowancePosetMobius({
+    histories: histories.length ? histories : (foundApprovals.length ? [{ chain_id: 1, events: foundApprovals.map((a) => ({ kind: 'Approval', ...a })) }] : []),
+    liveAllowances,
+  });
+  const nc3Live = rpcQuorumAudit
+    ? evaluateNc3ProvenanceQuotientTriple(
+        rpcQuorumAudit.healthy_m ?? rpcQuorumAudit.total_probed ?? 0,
+        rpcQuorumAudit.shared_upstream_alias_count_c_shared ?? 0,
+        rpcQuorumAudit.max_byzantine_faults_t ?? 1,
+      )
+    : evaluateNc3ProvenanceQuotientTriple((harvestResult?.evm_harvests || []).length, 0, 1);
+
   return deepFreeze({
     schema: 'td613.hma.live-case-zeta-fadt-synthesis/v1',
     archival_provenance: ZETA_BO_ARCHIVAL_PROVENANCE,
     state: session.getState(),
     probe_synthesis: probeSynth,
+    nc_live_integration: {
+      nc1_cross_curve_lift: nc1Live,
+      nc2_allowance_mobius: nc2Live,
+      nc3_provenance_quotient: nc3Live,
+    },
     result_type_family_count: Object.keys(CRYPTANALYTIC_RESULT_TYPE_FAMILIES).length,
     result_type_count: ALL_CRYPTANALYTIC_RESULT_TYPES.length,
     non_equivalence_laws_count: NON_EQUIVALENCE_LAWS.length,

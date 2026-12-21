@@ -55,6 +55,7 @@ import {
   signEvmTransaction,
   signEvmTypedDataV4,
   signSolanaMessageBytes,
+  stripCommentLinesForIngress,
 } from './live-operator-crypto.mjs';
 
 export const BOUNDARY_SCHEMA = 'td613.hma.native-secret-boundary/v1';
@@ -573,9 +574,15 @@ const STATIC_DATA_ENUM_STRINGS = new Set([
     }
 
     function openOperatorSessionFromSecrets(secretsPayload, opName) {
-      const rawMnemonic = typeof secretsPayload.mnemonic === 'string' ? secretsPayload.mnemonic.trim() : '';
-      const rawWif = typeof secretsPayload.wif === 'string' ? secretsPayload.wif.trim() : '';
-      const rawHex = typeof secretsPayload.raw_private_key_hex === 'string' ? secretsPayload.raw_private_key_hex.trim() : '';
+      const rawMnemonic = typeof secretsPayload.mnemonic === 'string'
+        ? stripCommentLinesForIngress(secretsPayload.mnemonic).joined_active_text
+        : '';
+      const rawWif = typeof secretsPayload.wif === 'string'
+        ? stripCommentLinesForIngress(secretsPayload.wif).first_active_line
+        : '';
+      const rawHex = typeof secretsPayload.raw_private_key_hex === 'string'
+        ? stripCommentLinesForIngress(secretsPayload.raw_private_key_hex).first_active_line
+        : '';
       const rawPasses = Array.isArray(secretsPayload.candidate_passphrases) && secretsPayload.candidate_passphrases.length > 0
         ? [...new Set(secretsPayload.candidate_passphrases.map((p) => String(p ?? '')))]
         : [''];

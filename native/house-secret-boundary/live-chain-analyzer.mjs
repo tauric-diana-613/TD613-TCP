@@ -10,10 +10,17 @@
 import {
   CANONICAL_SOLANA_MINTS,
   CANONICAL_SOLANA_PROGRAMS,
+  decodeAndValidateBtcAddress,
+  decodeAndVerifyBolt11Invoice,
   decodeEvmRevertData,
   encodeErc20Calldata,
 } from './live-operator-crypto.mjs';
 import { keccak256, toEip55Address } from './crypto-profiles.mjs';
+import {
+  evaluateLiveNc1CrossCurveLift,
+  reconstructLiveAllowancePosetMobius,
+  evaluateNc3ProvenanceQuotientTriple,
+} from '../../app/engine/recon-salon-v3/house-of-many-addresses/novel-cryptanalytic-propositions.js';
 
 export const LIVE_CHAIN_ANALYZER_VERSION = 'td613.hma.live-chain-analyzer/v3';
 
@@ -1611,7 +1618,8 @@ export async function auditRpcQuorumProvenance({
   const mEff = m - cShared;
   const blocks = healthy.map((e) => e.block_number).filter((n) => typeof n === 'number');
   const blockSkew = blocks.length >= 2 ? Math.max(...blocks) - Math.min(...blocks) : 0;
-  const nc3Safe = (2 * Number(maxByzantineFaultsT)) < mEff;
+  const nc3Audit = evaluateNc3ProvenanceQuotientTriple(m, cShared, Number(maxByzantineFaultsT));
+  const nc3Safe = nc3Audit.provenance_quotient_safe;
   return Object.freeze({
     schema: 'td613.hma.rpc-quorum-provenance-audit/v1',
     total_probed: urls.length,
@@ -1620,6 +1628,7 @@ export async function auditRpcQuorumProvenance({
     shared_upstream_alias_count_c_shared: cShared,
     max_byzantine_faults_t: Number(maxByzantineFaultsT),
     nc3_byzantine_threshold_satisfied: nc3Safe,
+    nc3_live_audit: nc3Audit,
     dual_independent_flight_ready: mEff >= 2 && blockSkew <= 5,
     block_skew: blockSkew,
     endpoints: Object.freeze(endpoints),
@@ -2315,8 +2324,11 @@ export function synthesizePuzzleFindings({
   btcHarvest = null,
   solHarvest = null,
   histories = [],
+  liveAllowances = [],
   contractAudits = [],
   ensAudits = [],
+  rpcQuorumAudit = null,
+  create2Candidates = [],
   cluesNote = '',
 } = {}) {
   const pathIndex = new Map();
@@ -2419,6 +2431,25 @@ export function synthesizePuzzleFindings({
   const fundsFlowTopology = analyzeFundsFlowTopologyAndChokepoints({ histories, matrix });
   const contractSignals = (contractAudits || []).flatMap((ca) => (ca.forensic_flags || []).map((f) => `${ca.contract_address}: ${f}`));
 
+  // Live NC-1, NC-2, NC-3 operational cryptanalytic synthesis (RPB-B-0.XXIII)
+  const nc1LiveAudit = evaluateLiveNc1CrossCurveLift({ matrix, activeHits, create2Candidates });
+  const nc2LiveAudit = reconstructLiveAllowancePosetMobius({ histories, liveAllowances });
+  const inferredSources = [
+    ...(evmHarvests || []).map((h) => h?.rpc_url).filter(Boolean),
+    ...(btcHarvest?.esplora_url ? [btcHarvest.esplora_url] : []),
+    ...(solHarvest?.rpc_url ? [solHarvest.rpc_url] : []),
+  ];
+  const uniqueRoots = new Set(inferredSources.map((u) => {
+    const h = inferUpstreamSourceId(u).split(':')[0].split('.');
+    return h.length >= 2 ? h.slice(-2).join('.') : h[0];
+  }));
+  const nc3LiveAudit = rpcQuorumAudit?.nc3_live_audit
+    || evaluateNc3ProvenanceQuotientTriple(
+      rpcQuorumAudit?.healthy_m ?? inferredSources.length,
+      rpcQuorumAudit?.shared_upstream_alias_count_c_shared ?? Math.max(0, inferredSources.length - uniqueRoots.size),
+      rpcQuorumAudit?.max_byzantine_faults_t ?? 1,
+    );
+
   return Object.freeze({
     schema: 'td613.hma.puzzle-synthesis/v3',
     clues_excerpt: String(cluesNote || '').slice(0, 320),
@@ -2431,6 +2462,11 @@ export function synthesizePuzzleFindings({
     bitcoin_locktime_signals: btcLocktime,
     evm_cascade_signals: evmCascade,
     funds_flow_topology: fundsFlowTopology,
+    novel_cryptanalytic_live_audit: Object.freeze({
+      nc1_cross_curve_lift: nc1LiveAudit,
+      nc2_allowance_mobius: nc2LiveAudit,
+      nc3_provenance_quotient: nc3LiveAudit,
+    }),
     inferred_relationships_class: EVIDENCE_CLASSES.INFERRED_RELATIONSHIP,
     summary_never_promotes_inference_to_observation: true,
     model_scope: 'Activity in the requested profiles, addresses, networks, providers and observation times only; other mechanisms and targets remain open.',
@@ -2645,4 +2681,412 @@ export function buildApprovalMilestoneRecord({ stage, detail = null } = {}) {
     causal_attribution: 'UNESTABLISHED',
     finality: 'UNESTABLISHED',
   });
+}
+
+// ============================================================================
+// RPB-B-0.XXVII — Live Bitcoin UTXO & Fee-Estimate Fetcher, Greedy / Max / Mix
+// Coin Selector, and Fail-Closed Lightning Node Adapter Executor
+// ============================================================================
+
+export async function fetchBtcUtxosAndFeesLive({
+  esploraUrl = DEFAULT_RPC_PRESETS.bitcoin.esploraUrl,
+  address,
+  fetchImpl = globalThis.fetch,
+  timeoutMs = 12_000,
+  signal,
+} = {}) {
+  const addrDec = decodeAndValidateBtcAddress(address);
+  if (!addrDec.valid) {
+    throw new Error(`INVALID_BTC_SOURCE_ADDRESS:${addrDec.error_code || 'UNKNOWN'}`);
+  }
+  const base = String(esploraUrl || DEFAULT_RPC_PRESETS.bitcoin.esploraUrl).replace(/\/+$/, '');
+  const fetchJson = async (url) => {
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+    try {
+      const mergedSignal = signal && controller && typeof AbortSignal?.any === 'function'
+        ? AbortSignal.any([signal, controller.signal])
+        : (signal || controller?.signal);
+      const resp = await fetchImpl(url, { method: 'GET', redirect: 'error', signal: mergedSignal });
+      if (!resp.ok) throw new Error(`ESPLORA_HTTP_${resp.status}`);
+      return await resp.json();
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  };
+
+  const [utxosRaw, feeEstRaw] = await Promise.all([
+    fetchJson(`${base}/address/${encodeURIComponent(addrDec.address)}/utxo`),
+    fetchJson(`${base}/fee-estimates`).catch(() => ({})),
+  ]);
+
+  const utxos = (Array.isArray(utxosRaw) ? utxosRaw : [])
+    .filter((u) => u && /^[0-9a-fA-F]{64}$/.test(String(u.txid || '')) && Number.isInteger(Number(u.vout)))
+    .map((u) => Object.freeze({
+      txid: String(u.txid).toLowerCase(),
+      vout: Number(u.vout),
+      value_sats: Number(u.value ?? 0),
+      confirmed: Boolean(u.status?.confirmed),
+      block_height: u.status?.block_height ?? null,
+    }));
+
+  let confirmedSats = 0n;
+  let unconfirmedSats = 0n;
+  for (const u of utxos) {
+    const v = BigInt(u.value_sats);
+    if (u.confirmed) confirmedSats += v;
+    else unconfirmedSats += v;
+  }
+
+  const pickFee = (keys, fallback) => {
+    for (const k of keys) {
+      const v = Number(feeEstRaw?.[k]);
+      if (Number.isFinite(v) && v > 0) return Math.max(1, Math.ceil(v));
+    }
+    return fallback;
+  };
+  const feeTiers = Object.freeze({
+    economy_sat_per_vb: pickFee(['144', '25', '12'], 2),
+    standard_sat_per_vb: pickFee(['6', '3', '4'], 6),
+    priority_sat_per_vb: pickFee(['1', '2'], 12),
+  });
+
+  return Object.freeze({
+    schema: 'td613.hma.btc-utxos-and-fees/v1',
+    esplora_url: base,
+    address: addrDec.address,
+    network: addrDec.network,
+    script_type: addrDec.script_type,
+    utxo_count: utxos.length,
+    confirmed_sats: confirmedSats.toString(),
+    unconfirmed_sats: unconfirmedSats.toString(),
+    total_sats: (confirmedSats + unconfirmedSats).toString(),
+    fee_tiers: feeTiers,
+    utxos: Object.freeze(utxos),
+  });
+}
+
+function estimateOutputVbytes(scriptPubKeyHex) {
+  const spkBytes = Math.ceil(String(scriptPubKeyHex || '').length / 2);
+  return 9 + spkBytes; // 8-byte value + 1-byte varint + scriptPubKey bytes
+}
+
+/**
+ * Deterministic Bitcoin P2WPKH Coin Selector & Transaction Plan Builder (RPB-B-0.XXVII):
+ * Supports Specify (exact satoshis), Max (sweep all), and Mix (multi-recipient split),
+ * with dust-limit guards, automatic change routing, RBF signaling, and >20% fee warning.
+ */
+export function selectBtcUtxosAndBuildPlan({
+  utxos = [],
+  recipients = [],
+  feeRateSatPerVb = 6,
+  changeAddress = null,
+  sweepMax = false,
+  allowUnconfirmed = true,
+  locktime = 0,
+  rbf = true,
+} = {}) {
+  const rate = Number(feeRateSatPerVb);
+  if (!Number.isFinite(rate) || rate < 1 || rate > 10_000) {
+    return Object.freeze({ ok: false, error_code: 'INVALID_FEE_RATE_SAT_PER_VB' });
+  }
+  const spendable = (Array.isArray(utxos) ? utxos : [])
+    .filter((u) => u && (allowUnconfirmed || u.confirmed) && BigInt(u.value_sats ?? u.value ?? 0) > 0n)
+    .map((u) => ({
+      txidHex: String(u.txid || u.txidHex || '').toLowerCase(),
+      vout: Number(u.vout ?? 0),
+      valueSats: BigInt(u.value_sats ?? u.value ?? 0),
+      confirmed: Boolean(u.confirmed),
+      sequence: rbf ? 0xfffffffd : 0xffffffff,
+    }))
+    .sort((a, b) => (b.valueSats > a.valueSats ? 1 : (b.valueSats < a.valueSats ? -1 : 0)));
+
+  if (spendable.length === 0) {
+    return Object.freeze({ ok: false, error_code: 'NO_SPENDABLE_UTXOS' });
+  }
+  if (!Array.isArray(recipients) || recipients.length === 0) {
+    return Object.freeze({ ok: false, error_code: 'AT_LEAST_ONE_RECIPIENT_REQUIRED' });
+  }
+
+  const decodedRecipients = [];
+  let expectedNet = null;
+  for (const r of recipients) {
+    const dec = decodeAndValidateBtcAddress(r?.address || '');
+    if (!dec.valid) {
+      return Object.freeze({ ok: false, error_code: `INVALID_RECIPIENT_ADDRESS:${dec.error_code || 'UNKNOWN'}` });
+    }
+    if (expectedNet && dec.network !== expectedNet) {
+      return Object.freeze({ ok: false, error_code: 'MIXED_BTC_NETWORKS_FORBIDDEN' });
+    }
+    expectedNet = dec.network;
+    decodedRecipients.push({
+      address: dec.address,
+      network: dec.network,
+      script_type: dec.script_type,
+      scriptPubKeyHex: dec.script_pubkey_hex,
+      dustLimit: BigInt(dec.dust_limit_sats),
+      requestedSats: r?.value_sats !== undefined && r?.value_sats !== null && r?.value_sats !== '' ? BigInt(r.value_sats) : 0n,
+      weightShare: Number(r?.weight_share ?? 1),
+    });
+  }
+
+  let decodedChange = null;
+  if (changeAddress) {
+    const cDec = decodeAndValidateBtcAddress(changeAddress);
+    if (!cDec.valid) return Object.freeze({ ok: false, error_code: `INVALID_CHANGE_ADDRESS:${cDec.error_code}` });
+    if (expectedNet && cDec.network !== expectedNet) {
+      return Object.freeze({ ok: false, error_code: 'CHANGE_ADDRESS_NETWORK_MISMATCH' });
+    }
+    decodedChange = cDec;
+  }
+
+  const estimateVbytes = (inCount, outSpkList) => {
+    const outVb = outSpkList.reduce((acc, spk) => acc + estimateOutputVbytes(spk), 0);
+    return Math.ceil(10.5 + (inCount * 68) + outVb);
+  };
+
+  let chosen = [];
+  let outputs = [];
+  let feeSats = 0n;
+  let changeSats = 0n;
+  let dustAbsorbedIntoFeeSats = 0n;
+
+  if (sweepMax) {
+    chosen = [...spendable];
+    const totalIn = chosen.reduce((acc, u) => acc + u.valueSats, 0n);
+    const outSpks = decodedRecipients.map((r) => r.scriptPubKeyHex);
+    const estVb = estimateVbytes(chosen.length, outSpks);
+    feeSats = BigInt(Math.ceil(estVb * rate));
+    if (totalIn <= feeSats) {
+      return Object.freeze({ ok: false, error_code: 'INSUFFICIENT_FUNDS_TO_COVER_SWEEP_FEE', total_input_sats: totalIn.toString(), required_fee_sats: feeSats.toString() });
+    }
+    const netSweep = totalIn - feeSats;
+    const totalWeight = decodedRecipients.reduce((acc, r) => acc + Math.max(1, Math.round(r.weightShare * 100)), 0);
+    let allocated = 0n;
+    outputs = decodedRecipients.map((r, idx) => {
+      const share = idx === decodedRecipients.length - 1
+        ? (netSweep - allocated)
+        : (netSweep * BigInt(Math.max(1, Math.round(r.weightShare * 100)))) / BigInt(totalWeight);
+      allocated += share;
+      return { address: r.address, valueSats: share, scriptPubKeyHex: r.scriptPubKeyHex, is_change: false, dustLimit: r.dustLimit };
+    });
+    if (outputs.some((o) => o.valueSats < o.dustLimit)) {
+      return Object.freeze({ ok: false, error_code: 'SWEEP_OUTPUT_BELOW_DUST_LIMIT' });
+    }
+  } else {
+    for (const r of decodedRecipients) {
+      if (r.requestedSats < r.dustLimit) {
+        return Object.freeze({
+          ok: false,
+          error_code: 'RECIPIENT_AMOUNT_BELOW_DUST_LIMIT',
+          recipient: r.address,
+          dust_limit_sats: r.dustLimit.toString(),
+        });
+      }
+    }
+    const targetSend = decodedRecipients.reduce((acc, r) => acc + r.requestedSats, 0n);
+    let accIn = 0n;
+    const outSpksNoChange = decodedRecipients.map((r) => r.scriptPubKeyHex);
+    const outSpksWithChange = decodedChange ? [...outSpksNoChange, decodedChange.script_pubkey_hex] : outSpksNoChange;
+
+    for (const u of spendable) {
+      chosen.push(u);
+      accIn += u.valueSats;
+      const vbNoChange = estimateVbytes(chosen.length, outSpksNoChange);
+      const feeNoChange = BigInt(Math.ceil(vbNoChange * rate));
+      if (accIn >= targetSend + feeNoChange) break;
+    }
+
+    const vbNoChange = estimateVbytes(chosen.length, outSpksNoChange);
+    const feeNoChange = BigInt(Math.ceil(vbNoChange * rate));
+    if (accIn < targetSend + feeNoChange) {
+      return Object.freeze({
+        ok: false,
+        error_code: 'INSUFFICIENT_BTC_FUNDS',
+        available_sats: accIn.toString(),
+        required_sats: (targetSend + feeNoChange).toString(),
+      });
+    }
+
+    outputs = decodedRecipients.map((r) => ({
+      address: r.address,
+      valueSats: r.requestedSats,
+      scriptPubKeyHex: r.scriptPubKeyHex,
+      is_change: false,
+    }));
+
+    if (decodedChange) {
+      const vbWithChange = estimateVbytes(chosen.length, outSpksWithChange);
+      const feeWithChange = BigInt(Math.ceil(vbWithChange * rate));
+      const candidateChange = accIn - targetSend - feeWithChange;
+      if (candidateChange >= BigInt(decodedChange.dust_limit_sats)) {
+        changeSats = candidateChange;
+        feeSats = feeWithChange;
+        outputs.push({
+          address: decodedChange.address,
+          valueSats: changeSats,
+          scriptPubKeyHex: decodedChange.script_pubkey_hex,
+          is_change: true,
+        });
+      } else {
+        feeSats = accIn - targetSend;
+        dustAbsorbedIntoFeeSats = accIn - targetSend - feeNoChange;
+      }
+    } else {
+      feeSats = accIn - targetSend;
+      dustAbsorbedIntoFeeSats = accIn - targetSend - feeNoChange;
+    }
+  }
+
+  const totalInputSats = chosen.reduce((acc, u) => acc + u.valueSats, 0n);
+  const totalRecipientSats = outputs.filter((o) => !o.is_change).reduce((acc, o) => acc + o.valueSats, 0n);
+  const estVbytes = estimateVbytes(chosen.length, outputs.map((o) => o.scriptPubKeyHex));
+  const warnings = [];
+  if (totalRecipientSats > 0n && (feeSats * 5n) > totalRecipientSats) {
+    warnings.push('FEE_EXCEEDS_20_PERCENT_OF_SEND');
+  }
+  if (dustAbsorbedIntoFeeSats > 0n) {
+    warnings.push(`SUB_DUST_CHANGE_ABSORBED_INTO_FEE(${dustAbsorbedIntoFeeSats.toString()}_sats)`);
+  }
+
+  return Object.freeze({
+    schema: 'td613.hma.btc-p2wpkh-send-plan/v1',
+    ok: true,
+    network: expectedNet,
+    mode: sweepMax ? (decodedRecipients.length > 1 ? 'MAX_SWEEP_MIX' : 'MAX_SWEEP') : (decodedRecipients.length > 1 ? 'MULTI_RECIPIENT_MIX' : 'SPECIFIED_SEND'),
+    selected_input_count: chosen.length,
+    output_count: outputs.length,
+    estimated_vbytes: estVbytes,
+    fee_rate_sat_per_vb: rate,
+    total_input_sats: totalInputSats.toString(),
+    total_recipient_sats: totalRecipientSats.toString(),
+    change_sats: changeSats.toString(),
+    fee_sats: feeSats.toString(),
+    dust_absorbed_into_fee_sats: dustAbsorbedIntoFeeSats.toString(),
+    locktime: Number(locktime || 0),
+    rbf_signaled: Boolean(rbf),
+    warnings: Object.freeze(warnings),
+    inputs: Object.freeze(chosen.map((u) => Object.freeze({
+      txidHex: u.txidHex,
+      vout: u.vout,
+      valueSats: u.valueSats.toString(),
+      sequence: u.sequence,
+    }))),
+    outputs: Object.freeze(outputs.map((o) => Object.freeze({
+      address: o.address,
+      valueSats: o.valueSats.toString(),
+      scriptPubKeyHex: o.scriptPubKeyHex,
+      is_change: o.is_change,
+    }))),
+    consequence_summary: `Sends ${totalRecipientSats.toString()} sats across ${outputs.filter((o) => !o.is_change).length} recipient(s) on ${expectedNet}, returns ${changeSats.toString()} sats change, pays ${feeSats.toString()} sats miner fee (~${estVbytes} vB @ ${rate} sat/vB).`,
+  });
+}
+
+/**
+ * Fail-Closed Lightning BOLT-11 Payment Adapter Executor (RPB-B-0.XXVII):
+ * Validates signature + expiry + optional max_amount_sat locally BEFORE any network egress.
+ * Never logs or echoes authentication credentials (`adapterAuthHeader`).
+ */
+export async function executeLightningInvoicePaymentLive({
+  adapterUrl = '',
+  adapterAuthHeader = '',
+  adapterKind = 'LND_REST',
+  bolt11Invoice = '',
+  maxAmountSat = null,
+  operatorConfirmedBroadcast = false,
+  fetchImpl = globalThis.fetch,
+  timeoutMs = 15_000,
+} = {}) {
+  if (operatorConfirmedBroadcast !== true) {
+    return Object.freeze({
+      schema: 'td613.hma.lightning-payment-receipt/v1',
+      ok: false,
+      error_code: 'EXPLICIT_OPERATOR_BROADCAST_CONFIRMATION_REQUIRED',
+    });
+  }
+  const decoded = decodeAndVerifyBolt11Invoice(bolt11Invoice);
+  if (!decoded.valid) {
+    return Object.freeze({
+      schema: 'td613.hma.lightning-payment-receipt/v1',
+      ok: false,
+      error_code: decoded.error_code || 'BOLT11_INVALID',
+      decoded_invoice: decoded,
+    });
+  }
+  if (decoded.expired) {
+    return Object.freeze({
+      schema: 'td613.hma.lightning-payment-receipt/v1',
+      ok: false,
+      error_code: 'BOLT11_EXPIRED_REFUSED',
+      decoded_invoice: decoded,
+    });
+  }
+  if (maxAmountSat !== null && maxAmountSat !== undefined && decoded.amount_sat !== null) {
+    if (BigInt(decoded.amount_sat) > BigInt(maxAmountSat)) {
+      return Object.freeze({
+        schema: 'td613.hma.lightning-payment-receipt/v1',
+        ok: false,
+        error_code: 'BOLT11_AMOUNT_EXCEEDS_OPERATOR_CAP',
+        decoded_invoice: decoded,
+      });
+    }
+  }
+  const cleanUrl = String(adapterUrl || '').trim().replace(/\/+$/, '');
+  if (!cleanUrl) {
+    return Object.freeze({
+      schema: 'td613.hma.lightning-payment-receipt/v1',
+      ok: false,
+      error_code: 'LIGHTNING_ADAPTER_URL_NOT_CONFIGURED',
+      fallback_onchain_address: decoded.fallback_onchain_address,
+      settlement_lane: decoded.settlement_lane,
+      decoded_invoice: decoded,
+    });
+  }
+
+  const kind = String(adapterKind || 'LND_REST').toUpperCase();
+  const headers = { 'Content-Type': 'application/json' };
+  let targetUrl = cleanUrl;
+  let bodyObj;
+  if (kind === 'LNBITS_REST') {
+    if (adapterAuthHeader) headers['X-Api-Key'] = String(adapterAuthHeader);
+    targetUrl = cleanUrl.endsWith('/api/v1/payments') ? cleanUrl : `${cleanUrl}/api/v1/payments`;
+    bodyObj = { out: true, bolt11: decoded.invoice_normalized };
+  } else if (kind === 'LND_REST') {
+    if (adapterAuthHeader) headers['Grpc-Metadata-macaroon'] = String(adapterAuthHeader);
+    targetUrl = cleanUrl.endsWith('/v1/channels/transactions') ? cleanUrl : `${cleanUrl}/v1/channels/transactions`;
+    bodyObj = { payment_request: decoded.invoice_normalized };
+  } else {
+    if (adapterAuthHeader) headers.Authorization = String(adapterAuthHeader);
+    bodyObj = { bolt11: decoded.invoice_normalized };
+  }
+
+  const controller = typeof AbortController === 'function' ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+  try {
+    const resp = await fetchImpl(targetUrl, {
+      method: 'POST',
+      headers,
+      redirect: 'error',
+      signal: controller?.signal,
+      body: JSON.stringify(bodyObj),
+    });
+    const text = await resp.text();
+    let parsed = null;
+    try { parsed = JSON.parse(text); } catch { parsed = { raw_status: resp.status }; }
+    const preimage = parsed?.payment_preimage || parsed?.preimage || null;
+    return Object.freeze({
+      schema: 'td613.hma.lightning-payment-receipt/v1',
+      ok: resp.ok && !parsed?.payment_error,
+      http_status: resp.status,
+      adapter_kind: kind,
+      payment_hash_hex: decoded.payment_hash_hex,
+      payment_preimage: preimage,
+      payment_error: parsed?.payment_error || (resp.ok ? null : `ADAPTER_HTTP_${resp.status}`),
+      amount_sat: decoded.amount_sat,
+      network: decoded.network,
+      zero_auth_echo_guaranteed: true,
+    });
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }

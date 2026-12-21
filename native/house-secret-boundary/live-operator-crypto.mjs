@@ -228,6 +228,72 @@ function convertBits(data, fromBits, toBits, pad = true) {
   return ret;
 }
 
+function convertBitsStrict(data, fromBits, toBits, pad = false) {
+  let acc = 0;
+  let bits = 0;
+  const maxv = (1 << toBits) - 1;
+  const ret = [];
+  for (const value of data) {
+    if (value < 0 || (value >>> fromBits) !== 0) throw new Error('BECH32_INVALID_BIT_VALUE');
+    acc = (acc << fromBits) | value;
+    bits += fromBits;
+    while (bits >= toBits) {
+      bits -= toBits;
+      ret.push((acc >>> bits) & maxv);
+    }
+  }
+  if (pad) {
+    if (bits > 0) ret.push((acc << (toBits - bits)) & maxv);
+  } else if (bits >= fromBits || ((acc << (toBits - bits)) & maxv) !== 0) {
+    throw new Error('BECH32_NONZERO_PADDING');
+  }
+  return ret;
+}
+
+/**
+ * Pure-JS arbitrary-length Bech32 & Bech32m decoder (BIP-173 / BIP-350 / BOLT-11 up to 2048 chars).
+ */
+export function bech32DecodeAny(rawStr, { maxLength = 2048 } = {}) {
+  const s = String(rawStr || '').trim();
+  if (!s || s.length < 8 || s.length > maxLength) throw new Error('BECH32_INVALID_LENGTH');
+  const hasLower = /[a-z]/.test(s);
+  const hasUpper = /[A-Z]/.test(s);
+  if (hasLower && hasUpper) throw new Error('BECH32_MIXED_CASE');
+  const lower = s.toLowerCase();
+  const sep = lower.lastIndexOf('1');
+  if (sep < 1 || sep + 7 > lower.length) throw new Error('BECH32_INVALID_SEPARATOR');
+  const hrp = lower.slice(0, sep);
+  for (let i = 0; i < hrp.length; i += 1) {
+    const code = hrp.charCodeAt(i);
+    if (code < 33 || code > 126) throw new Error('BECH32_INVALID_HRP_CHAR');
+  }
+  const dataPart = lower.slice(sep + 1);
+  const data = [];
+  for (let i = 0; i < dataPart.length; i += 1) {
+    const idx = BECH32_CHARSET.indexOf(dataPart[i]);
+    if (idx === -1) throw new Error('BECH32_INVALID_DATA_CHAR');
+    data.push(idx);
+  }
+  const polymod = bech32Polymod([...bech32HrpExpand(hrp), ...data]);
+  let encoding = null;
+  if (polymod === 1) encoding = 'bech32';
+  else if (polymod === BECH32M_CONST) encoding = 'bech32m';
+  else throw new Error('BECH32_INVALID_CHECKSUM');
+  return Object.freeze({
+    hrp,
+    words: Object.freeze(data.slice(0, -6)),
+    encoding,
+  });
+}
+
+function bech32EncodeRaw(hrp, words, encoding = 'bech32') {
+  const constant = encoding === 'bech32m' ? BECH32M_CONST : 1;
+  const polymod = bech32Polymod([...bech32HrpExpand(hrp), ...words, 0, 0, 0, 0, 0, 0]) ^ constant;
+  const checksum = [];
+  for (let i = 0; i < 6; i += 1) checksum.push((polymod >>> (5 * (5 - i))) & 31);
+  return `${hrp}1${[...words, ...checksum].map((w) => BECH32_CHARSET[w]).join('')}`;
+}
+
 export function bech32mEncodeWitnessV1(hrp, witnessProgram32) {
   const words = [1, ...convertBits(witnessProgram32, 8, 5, true)];
   const polymod = bech32Polymod([...bech32HrpExpand(hrp), ...words, 0, 0, 0, 0, 0, 0]) ^ BECH32M_CONST;
@@ -1856,19 +1922,558 @@ export function expandBip39FourCharPrefixes(rawInput) {
 }
 
 /**
- * Zero-Echo Secret Ingress Classifier (RPB-B-0.I & RPB-B-0.XVI):
- * Strips UTF-8 BOM, applies Unicode NFKD normalization, classifies payload format
- * (BIP-39, BIP-39 4-char prefix, Bitcoin WIF compressed/uncompressed/testnet, 64-hex raw scalar,
- * or SLIP-0039 Shamir Backup share) WITHOUT EVER returning raw secret text in the receipt.
+ * Strips UTF-8 BOM, blank lines, and `#`-prefixed instruction comment lines so operators
+ * can paste clean values directly into staged `.txt` files with or without comments.
  */
-export function classifySecretIngressPayload(rawInput) {
+export function stripCommentLinesForIngress(rawInput) {
   const raw = String(rawInput || '');
   const hadUtf8Bom = raw.startsWith('\uFEFF');
-  const stripped = raw.replace(/^\uFEFF/, '');
-  const nfkd = stripped.normalize('NFKD');
+  const strippedBom = raw.replace(/^\uFEFF/, '');
+  const lines = strippedBom.split(/\r?\n/);
+  const activeLines = [];
+  let commentLineCount = 0;
+  for (const line of lines) {
+    const t = line.trim();
+    if (!t) continue;
+    if (t.startsWith('#')) {
+      commentLineCount += 1;
+      continue;
+    }
+    activeLines.push(t);
+  }
+  return Object.freeze({
+    had_utf8_bom: hadUtf8Bom,
+    comment_lines_stripped: commentLineCount,
+    active_line_count: activeLines.length,
+    first_active_line: activeLines[0] || '',
+    joined_active_text: activeLines.join(' ').trim(),
+  });
+}
+
+function secpRecoverCompressedPubKey(digest32, rBig, sBig, recId) {
+  if (rBig <= 0n || rBig >= SECP_N || sBig <= 0n || sBig >= SECP_N) return null;
+  if (!Number.isInteger(recId) || recId < 0 || recId > 3) return null;
+  const x = rBig + (recId >= 2 ? SECP_N : 0n);
+  if (x >= SECP_P) return null;
+  const ySq = mod(modPow(x, 3n, SECP_P) + 7n, SECP_P);
+  const yCand = modPow(ySq, (SECP_P + 1n) >> 2n, SECP_P);
+  if (mod(yCand * yCand, SECP_P) !== ySq) return null;
+  const yParity = BigInt(recId & 1);
+  const y = (yCand & 1n) === yParity ? yCand : SECP_P - yCand;
+  const R = [x, y];
+  const z = bytesToBigInt(digest32);
+  const rInv = modInv(rBig, SECP_N);
+  const sR = secpPointMul(sBig, R);
+  const negZ = mod(SECP_N - mod(z, SECP_N), SECP_N);
+  const negZG = secpPointMul(negZ);
+  const Q = secpPointMul(rInv, secpPointAdd(sR, negZG));
+  if (!Q) return null;
+  const prefix = (Q[1] & 1n) === 0n ? 0x02 : 0x03;
+  return Buffer.concat([Buffer.from([prefix]), bigIntToBytes(Q[0], 32)]);
+}
+
+/**
+ * Pure-JS Bitcoin Destination Address Decoder & Validator (RPB-B-0.XXIV & XXVII):
+ * Supports mainnet & testnet/regtest P2PKH, P2SH, P2WPKH, P2WSH, P2TR, plus optional BIP-21 URI.
+ */
+export function decodeAndValidateBtcAddress(rawInput) {
+  const cleaned = stripCommentLinesForIngress(rawInput);
+  const line = cleaned.first_active_line;
+  if (!line) {
+    return Object.freeze({
+      schema: 'td613.hma.btc-address-decode/v1',
+      valid: false,
+      address: null,
+      network: null,
+      script_type: null,
+      witness_version: null,
+      script_pubkey_hex: null,
+      dust_limit_sats: null,
+      bip21_query: null,
+      plain_english_summary: 'No Bitcoin address found in input.',
+      error_code: 'EMPTY_BTC_ADDRESS',
+    });
+  }
+
+  let addr = line;
+  let bip21Query = null;
+  if (/^bitcoin:/i.test(addr)) {
+    const rest = addr.slice(8);
+    const qIdx = rest.indexOf('?');
+    if (qIdx !== -1) {
+      addr = rest.slice(0, qIdx).trim();
+      const params = {};
+      for (const pair of rest.slice(qIdx + 1).split('&')) {
+        const [k, v] = pair.split('=');
+        if (k) params[decodeURIComponent(k)] = v !== undefined ? decodeURIComponent(v) : '';
+      }
+      bip21Query = Object.freeze(params);
+    } else {
+      addr = rest.trim();
+    }
+  }
+
+  // 1. SegWit Bech32 / Bech32m (bc1 / tb1 / bcrt1)
+  if (/^(?:bc|tb|bcrt)1/i.test(addr)) {
+    try {
+      const dec = bech32DecodeAny(addr, { maxLength: 90 });
+      const network = dec.hrp === 'bc' ? 'bitcoin_mainnet' : (dec.hrp === 'tb' ? 'bitcoin_testnet' : 'bitcoin_regtest');
+      if (dec.words.length < 1) throw new Error('BECH32_MISSING_WITNESS_VERSION');
+      const ver = dec.words[0];
+      if (ver > 16) throw new Error('BECH32_INVALID_WITNESS_VERSION');
+      if (ver === 0 && dec.encoding !== 'bech32') throw new Error('WITNESS_V0_REQUIRES_BECH32');
+      if (ver >= 1 && dec.encoding !== 'bech32m') throw new Error('WITNESS_V1_PLUS_REQUIRES_BECH32M');
+      const prog = Buffer.from(convertBitsStrict(dec.words.slice(1), 5, 8, false));
+      if (prog.length < 2 || prog.length > 40) throw new Error('INVALID_WITNESS_PROGRAM_LENGTH');
+      if (ver === 0 && prog.length !== 20 && prog.length !== 32) throw new Error('WITNESS_V0_MUST_BE_20_OR_32_BYTES');
+      if (ver === 1 && prog.length !== 32) throw new Error('TAPROOT_V1_MUST_BE_32_BYTES');
+
+      const opVer = ver === 0 ? 0x00 : (0x50 + ver);
+      const spkHex = `${opVer.toString(16).padStart(2, '0')}${prog.length.toString(16).padStart(2, '0')}${prog.toString('hex')}`;
+      const scriptType = ver === 0
+        ? (prog.length === 20 ? 'P2WPKH' : 'P2WSH')
+        : (ver === 1 ? 'P2TR' : `WITNESS_V${ver}`);
+      const dust = scriptType === 'P2WPKH' ? 294 : 330;
+      const netLabel = network === 'bitcoin_mainnet' ? 'Bitcoin Mainnet' : (network === 'bitcoin_testnet' ? 'Bitcoin Testnet' : 'Bitcoin Regtest');
+      return Object.freeze({
+        schema: 'td613.hma.btc-address-decode/v1',
+        valid: true,
+        address: addr.toLowerCase(),
+        network,
+        script_type: scriptType,
+        witness_version: ver,
+        encoding: dec.encoding,
+        script_pubkey_hex: spkHex,
+        dust_limit_sats: dust,
+        bip21_query: bip21Query,
+        plain_english_summary: `Valid ${netLabel} ${scriptType} destination address (checksum verified; dust floor ${dust} sats).`,
+        error_code: null,
+      });
+    } catch (err) {
+      return Object.freeze({
+        schema: 'td613.hma.btc-address-decode/v1',
+        valid: false,
+        address: addr,
+        network: null,
+        script_type: null,
+        witness_version: null,
+        script_pubkey_hex: null,
+        dust_limit_sats: null,
+        bip21_query: bip21Query,
+        plain_english_summary: `Invalid SegWit Bitcoin address (${err?.message || 'CHECKSUM_OR_FORMAT_ERROR'}).`,
+        error_code: String(err?.message || 'INVALID_SEGWIT_BTC_ADDRESS'),
+      });
+    }
+  }
+
+  // 2. Legacy Base58Check (P2PKH / P2SH)
+  if (/^[13mn2][1-9A-HJ-NP-Za-km-z]{25,34}$/.test(addr)) {
+    try {
+      const payload = base58CheckDecode(addr);
+      if (payload.length !== 21) throw new Error('BASE58_BTC_ADDRESS_MUST_BE_21_BYTES');
+      const ver = payload[0];
+      const h20 = payload.subarray(1).toString('hex');
+      let network = null;
+      let scriptType = null;
+      let spkHex = null;
+      let dust = 546;
+      if (ver === 0x00) {
+        network = 'bitcoin_mainnet';
+        scriptType = 'P2PKH';
+        spkHex = `76a914${h20}88ac`;
+        dust = 546;
+      } else if (ver === 0x05) {
+        network = 'bitcoin_mainnet';
+        scriptType = 'P2SH';
+        spkHex = `a914${h20}87`;
+        dust = 540;
+      } else if (ver === 0x6f) {
+        network = 'bitcoin_testnet';
+        scriptType = 'P2PKH';
+        spkHex = `76a914${h20}88ac`;
+        dust = 546;
+      } else if (ver === 0xc4) {
+        network = 'bitcoin_testnet';
+        scriptType = 'P2SH';
+        spkHex = `a914${h20}87`;
+        dust = 540;
+      } else {
+        throw new Error(`UNSUPPORTED_BTC_ADDRESS_VERSION_0x${ver.toString(16)}`);
+      }
+      const netLabel = network === 'bitcoin_mainnet' ? 'Bitcoin Mainnet' : 'Bitcoin Testnet';
+      return Object.freeze({
+        schema: 'td613.hma.btc-address-decode/v1',
+        valid: true,
+        address: addr,
+        network,
+        script_type: scriptType,
+        witness_version: null,
+        encoding: 'base58check',
+        script_pubkey_hex: spkHex,
+        dust_limit_sats: dust,
+        bip21_query: bip21Query,
+        plain_english_summary: `Valid ${netLabel} ${scriptType} destination address (Base58Check verified; dust floor ${dust} sats).`,
+        error_code: null,
+      });
+    } catch (err) {
+      return Object.freeze({
+        schema: 'td613.hma.btc-address-decode/v1',
+        valid: false,
+        address: addr,
+        network: null,
+        script_type: null,
+        witness_version: null,
+        script_pubkey_hex: null,
+        dust_limit_sats: null,
+        bip21_query: bip21Query,
+        plain_english_summary: `Invalid Base58Check Bitcoin address (${err?.message || 'INVALID_CHECKSUM'}).`,
+        error_code: String(err?.message || 'INVALID_BASE58_BTC_ADDRESS'),
+      });
+    }
+  }
+
+  return Object.freeze({
+    schema: 'td613.hma.btc-address-decode/v1',
+    valid: false,
+    address: addr,
+    network: null,
+    script_type: null,
+    witness_version: null,
+    script_pubkey_hex: null,
+    dust_limit_sats: null,
+    bip21_query: bip21Query,
+    plain_english_summary: 'Input is not a recognized Bitcoin address (expected bc1q/bc1p/1/3 mainnet or tb1q/tb1p/m/n/2 testnet).',
+    error_code: 'UNRECOGNIZED_BTC_ADDRESS_FORMAT',
+  });
+}
+
+function words5ToBigInt(words) {
+  let acc = 0n;
+  for (const w of words) acc = (acc << 5n) | BigInt(w & 31);
+  return acc;
+}
+
+function bigIntToWords5(val, minWords = 1) {
+  let v = BigInt(val);
+  const out = [];
+  while (v > 0n) {
+    out.push(Number(v & 31n));
+    v >>= 5n;
+  }
+  while (out.length < minWords) out.push(0);
+  out.reverse();
+  return out;
+}
+
+/**
+ * Pure-JS Lightning BOLT-11 Invoice Decoder, Expiry Auditor & Exact secp256k1 Signature Verifier
+ * (RPB-B-0.XXIV & XXVII):
+ * Decodes amount (msat/sat), payment_hash, description, expiry, min_final_cltv_expiry_delta,
+ * payee pubkey, embedded on-chain fallback address (`f` tag), and cryptographically recovers &
+ * verifies the 65-byte secp256k1 signature over SHA256(hrp_ascii || data_bytes).
+ */
+export function decodeAndVerifyBolt11Invoice(rawInput, { nowUnixSec = Math.floor(Date.now() / 1000) } = {}) {
+  const cleaned = stripCommentLinesForIngress(rawInput);
+  let inv = cleaned.first_active_line;
+  if (/^lightning:/i.test(inv)) inv = inv.slice(10).trim();
+
+  if (!inv || !/^ln(?:bcrt|bc|tbs|tb)/i.test(inv)) {
+    return Object.freeze({
+      schema: 'td613.hma.bolt11-decode/v1',
+      valid: false,
+      error_code: 'NOT_A_BOLT11_INVOICE',
+      plain_english_summary: 'Input does not start with a Lightning BOLT-11 prefix (lnbc, lntb, lntbs, or lnbcrt).',
+      settlement_lane: 'LANE_C_EXPIRED_OR_INVALID',
+    });
+  }
+
+  let dec;
+  try {
+    dec = bech32DecodeAny(inv, { maxLength: 2048 });
+  } catch (err) {
+    return Object.freeze({
+      schema: 'td613.hma.bolt11-decode/v1',
+      valid: false,
+      error_code: String(err?.message || 'BOLT11_BECH32_DECODE_FAILED'),
+      plain_english_summary: `Lightning invoice checksum/encoding invalid (${err?.message || 'BECH32_ERROR'}).`,
+      settlement_lane: 'LANE_C_EXPIRED_OR_INVALID',
+    });
+  }
+
+  if (dec.encoding !== 'bech32') {
+    return Object.freeze({
+      schema: 'td613.hma.bolt11-decode/v1',
+      valid: false,
+      error_code: 'BOLT11_REQUIRES_BECH32_NOT_BECH32M',
+      plain_english_summary: 'Lightning BOLT-11 invoices must use Bech32 (not Bech32m).',
+      settlement_lane: 'LANE_C_EXPIRED_OR_INVALID',
+    });
+  }
+
+  const hrpMatch = dec.hrp.match(/^ln(bcrt|tbs|bc|tb)(?:(\d+)([munp])?)?$/);
+  if (!hrpMatch) {
+    return Object.freeze({
+      schema: 'td613.hma.bolt11-decode/v1',
+      valid: false,
+      error_code: 'BOLT11_INVALID_HRP_FORMAT',
+      plain_english_summary: 'Lightning invoice prefix/amount format is invalid.',
+      settlement_lane: 'LANE_C_EXPIRED_OR_INVALID',
+    });
+  }
+
+  const netCode = hrpMatch[1];
+  const network = netCode === 'bc'
+    ? 'bitcoin_mainnet'
+    : (netCode === 'tb' ? 'bitcoin_testnet' : (netCode === 'tbs' ? 'bitcoin_signet' : 'bitcoin_regtest'));
+  const amtDigits = hrpMatch[2] || null;
+  const amtMult = hrpMatch[3] || null;
+  let amountMsat = null;
+  let amountSat = null;
+  let hasSubSatMsat = false;
+
+  if (amtDigits !== null) {
+    const base = BigInt(amtDigits);
+    if (amtMult === null) amountMsat = base * 100_000_000_000n;
+    else if (amtMult === 'm') amountMsat = base * 100_000_000n;
+    else if (amtMult === 'u') amountMsat = base * 100_000n;
+    else if (amtMult === 'n') amountMsat = base * 100n;
+    else if (amtMult === 'p') {
+      if (base % 10n !== 0n) {
+        return Object.freeze({
+          schema: 'td613.hma.bolt11-decode/v1',
+          valid: false,
+          error_code: 'BOLT11_SUB_MILLISAT_AMOUNT_FORBIDDEN',
+          plain_english_summary: 'BOLT-11 forbids sub-millisatoshi amounts (last digit of pico-BTC must be 0).',
+          settlement_lane: 'LANE_C_EXPIRED_OR_INVALID',
+        });
+      }
+      amountMsat = base / 10n;
+    }
+    amountSat = amountMsat / 1000n;
+    hasSubSatMsat = (amountMsat % 1000n) !== 0n;
+  }
+
+  if (dec.words.length < 7 + 104) {
+    return Object.freeze({
+      schema: 'td613.hma.bolt11-decode/v1',
+      valid: false,
+      error_code: 'BOLT11_DATA_TOO_SHORT',
+      plain_english_summary: 'Lightning invoice is truncated (missing timestamp or 65-byte signature).',
+      settlement_lane: 'LANE_C_EXPIRED_OR_INVALID',
+    });
+  }
+
+  const dataWords = dec.words.slice(0, dec.words.length - 104);
+  const sigWords = dec.words.slice(dec.words.length - 104);
+  const timestamp = Number(words5ToBigInt(dataWords.slice(0, 7)));
+
+  let paymentHashHex = null;
+  let paymentSecretHex = null;
+  let description = null;
+  let descriptionHashHex = null;
+  let expirySeconds = 3600;
+  let minFinalCltvExpiryDelta = 18;
+  let explicitPayeePubKeyHex = null;
+  let fallbackOnChainAddress = null;
+  const unknownTags = [];
+
+  let pos = 7;
+  while (pos + 3 <= dataWords.length) {
+    const tagCode = dataWords[pos];
+    const tagChar = BECH32_CHARSET[tagCode];
+    const fieldLen = (dataWords[pos + 1] << 5) | dataWords[pos + 2];
+    pos += 3;
+    if (pos + fieldLen > dataWords.length) {
+      return Object.freeze({
+        schema: 'td613.hma.bolt11-decode/v1',
+        valid: false,
+        error_code: 'BOLT11_TRUNCATED_TAGGED_FIELD',
+        plain_english_summary: 'Lightning invoice contains a truncated tagged field.',
+        settlement_lane: 'LANE_C_EXPIRED_OR_INVALID',
+      });
+    }
+    const fWords = dataWords.slice(pos, pos + fieldLen);
+    pos += fieldLen;
+
+    if (tagChar === 'p' && fieldLen === 52) {
+      paymentHashHex = Buffer.from(convertBits(fWords, 5, 8, false)).subarray(0, 32).toString('hex');
+    } else if (tagChar === 's' && fieldLen === 52) {
+      paymentSecretHex = Buffer.from(convertBits(fWords, 5, 8, false)).subarray(0, 32).toString('hex');
+    } else if (tagChar === 'd') {
+      description = Buffer.from(convertBits(fWords, 5, 8, false)).toString('utf8');
+    } else if (tagChar === 'h' && fieldLen === 52) {
+      descriptionHashHex = Buffer.from(convertBits(fWords, 5, 8, false)).subarray(0, 32).toString('hex');
+    } else if (tagChar === 'x') {
+      expirySeconds = Number(words5ToBigInt(fWords));
+    } else if (tagChar === 'c') {
+      minFinalCltvExpiryDelta = Number(words5ToBigInt(fWords));
+    } else if (tagChar === 'n' && fieldLen === 53) {
+      explicitPayeePubKeyHex = Buffer.from(convertBits(fWords, 5, 8, false)).subarray(0, 33).toString('hex');
+    } else if (tagChar === 'f' && fieldLen >= 2) {
+      const fVer = fWords[0];
+      const fBytes = Buffer.from(convertBits(fWords.slice(1), 5, 8, false));
+      const isMain = network === 'bitcoin_mainnet';
+      const addrHrp = isMain ? 'bc' : (network === 'bitcoin_regtest' ? 'bcrt' : 'tb');
+      try {
+        if (fVer === 17 && fBytes.length === 20) {
+          fallbackOnChainAddress = base58CheckEncode(Buffer.from([isMain ? 0x00 : 0x6f]), fBytes);
+        } else if (fVer === 18 && fBytes.length === 20) {
+          fallbackOnChainAddress = base58CheckEncode(Buffer.from([isMain ? 0x05 : 0xc4]), fBytes);
+        } else if (fVer === 0 && (fBytes.length === 20 || fBytes.length === 32)) {
+          fallbackOnChainAddress = bech32EncodeRaw(addrHrp, [0, ...convertBits(fBytes, 8, 5, true)], 'bech32');
+        } else if (fVer === 1 && fBytes.length === 32) {
+          fallbackOnChainAddress = bech32EncodeRaw(addrHrp, [1, ...convertBits(fBytes, 8, 5, true)], 'bech32m');
+        }
+      } catch {
+        // leave fallback null if malformed
+      }
+    } else {
+      unknownTags.push(tagChar);
+    }
+  }
+
+  // Exact secp256k1 recoverable signature check over SHA256(hrp_bytes || data_bytes_padded_to_8)
+  const sigBytes = Buffer.from(convertBits(sigWords, 5, 8, false));
+  const dataBytes = Buffer.from(convertBits(dataWords, 5, 8, true));
+  const signingPreimage = Buffer.concat([Buffer.from(dec.hrp, 'ascii'), dataBytes]);
+  const digest = sha256(signingPreimage);
+  let recoveredPubKeyHex = null;
+  let signatureValid = false;
+  if (sigBytes.length === 65) {
+    const rBig = bytesToBigInt(sigBytes.subarray(0, 32));
+    const sBig = bytesToBigInt(sigBytes.subarray(32, 64));
+    const recId = sigBytes[64];
+    const recBuf = secpRecoverCompressedPubKey(digest, rBig, sBig, recId);
+    if (recBuf) {
+      recoveredPubKeyHex = recBuf.toString('hex');
+      signatureValid = explicitPayeePubKeyHex
+        ? recoveredPubKeyHex.toLowerCase() === explicitPayeePubKeyHex.toLowerCase()
+        : true;
+    }
+  }
+
+  const expiresAtUnix = timestamp + expirySeconds;
+  const secondsRemaining = expiresAtUnix - Number(nowUnixSec);
+  const expired = secondsRemaining <= 0;
+  const fallbackDecoded = fallbackOnChainAddress ? decodeAndValidateBtcAddress(fallbackOnChainAddress) : null;
+  const valid = Boolean(signatureValid && paymentHashHex);
+
+  const settlementLane = !valid || expired
+    ? 'LANE_C_EXPIRED_OR_INVALID'
+    : (fallbackDecoded?.valid ? 'LANE_B_ONCHAIN_FALLBACK' : 'LANE_A_LIGHTNING_NODE_ADAPTER');
+
+  const amtText = amountSat !== null
+    ? `${amountSat.toString()} sats${hasSubSatMsat ? ` (${amountMsat.toString()} msat)` : ''}`
+    : 'operator-specified amount (zero-amount invoice)';
+  const plainSummary = !valid
+    ? 'Lightning BOLT-11 invoice failed cryptographic signature or payment-hash validation — DO NOT PAY.'
+    : expired
+      ? `Valid signature, but this Lightning invoice EXPIRED ${Math.abs(secondsRemaining)}s ago — request a fresh invoice from Emergence HQ before paying.`
+      : fallbackDecoded?.valid
+        ? `Valid unexpired ${network} Lightning invoice for ${amtText}. Includes an embedded on-chain Bitcoin fallback address (${fallbackDecoded.address}) that THOMA can settle directly on-chain, OR pay off-chain via a Lightning wallet/node.`
+        : `Valid unexpired ${network} Lightning invoice for ${amtText}. Off-chain Layer-2 invoice (no on-chain fallback address embedded): pay via a configured Lightning node adapter or Lightning wallet — cannot be paid by a plain Layer-1 Bitcoin UTXO broadcast.`;
+
+  return Object.freeze({
+    schema: 'td613.hma.bolt11-decode/v1',
+    valid,
+    invoice_normalized: inv.toLowerCase(),
+    network,
+    amount_specified: amountMsat !== null,
+    amount_msat: amountMsat !== null ? amountMsat.toString() : null,
+    amount_sat: amountSat !== null ? amountSat.toString() : null,
+    has_sub_sat_msat: hasSubSatMsat,
+    timestamp_unix: timestamp,
+    expiry_seconds: expirySeconds,
+    expires_at_unix: expiresAtUnix,
+    seconds_remaining: secondsRemaining,
+    expired,
+    payment_hash_hex: paymentHashHex,
+    payment_secret_hex: paymentSecretHex,
+    description,
+    description_hash_hex: descriptionHashHex,
+    min_final_cltv_expiry_delta: minFinalCltvExpiryDelta,
+    payee_pubkey_hex: explicitPayeePubKeyHex || recoveredPubKeyHex,
+    recovered_pubkey_hex: recoveredPubKeyHex,
+    signature_valid: signatureValid,
+    fallback_onchain_address: fallbackDecoded?.valid ? fallbackDecoded.address : null,
+    fallback_onchain_decode: fallbackDecoded,
+    settlement_lane: settlementLane,
+    unknown_tags: Object.freeze(unknownTags),
+    plain_english_summary: plainSummary,
+    error_code: valid ? (expired ? 'BOLT11_EXPIRED' : null) : 'BOLT11_INVALID_SIGNATURE_OR_HASH',
+  });
+}
+
+/**
+ * Deterministic BOLT-11 Invoice Encoder & Signer (for offline self-tests & synthetic fixtures):
+ * Produces a 100% spec-compliant, secp256k1-signed BOLT-11 invoice string.
+ */
+export function encodeAndSignSyntheticBolt11Invoice({
+  hrp = 'lntb250u',
+  timestamp = Math.floor(Date.now() / 1000),
+  paymentHashHex = '11'.repeat(32),
+  description = 'TD613 Synthetic BOLT-11 Assay',
+  expirySeconds = 3600,
+  fallbackAddress = null,
+  privateKey32,
+} = {}) {
+  const privBuf = Buffer.isBuffer(privateKey32) ? Buffer.from(privateKey32) : hexToBuf(privateKey32);
+  if (privBuf.length !== 32) throw new Error('BOLT11_SIGN_KEY_MUST_BE_32_BYTES');
+  const tagIdx = (ch) => BECH32_CHARSET.indexOf(ch);
+  const pushTag = (arr, ch, fieldWords) => {
+    arr.push(tagIdx(ch), (fieldWords.length >> 5) & 31, fieldWords.length & 31, ...fieldWords);
+  };
+
+  try {
+    const dataWords = [...bigIntToWords5(BigInt(timestamp), 7)];
+    pushTag(dataWords, 'p', convertBits(hexToBuf(paymentHashHex), 8, 5, true));
+    if (description) {
+      pushTag(dataWords, 'd', convertBits(Buffer.from(String(description), 'utf8'), 8, 5, true));
+    }
+    if (expirySeconds !== undefined && expirySeconds !== null) {
+      pushTag(dataWords, 'x', bigIntToWords5(BigInt(expirySeconds), 1));
+    }
+    if (fallbackAddress) {
+      const decFb = decodeAndValidateBtcAddress(fallbackAddress);
+      if (!decFb.valid) throw new Error('INVALID_FALLBACK_BTC_ADDRESS');
+      if (decFb.script_type === 'P2WPKH' || decFb.script_type === 'P2WSH' || decFb.script_type === 'P2TR') {
+        const decB = bech32DecodeAny(decFb.address);
+        pushTag(dataWords, 'f', [...decB.words]);
+      } else {
+        const rawB58 = base58CheckDecode(decFb.address);
+        const fVer = (decFb.script_type === 'P2PKH') ? 17 : 18;
+        pushTag(dataWords, 'f', [fVer, ...convertBits(rawB58.subarray(1), 8, 5, true)]);
+      }
+    }
+    const pubComp = secpPubKeyFromPriv32(privBuf, 'compressed');
+    pushTag(dataWords, 'n', convertBits(pubComp, 8, 5, true));
+    zeroizeBuffer(pubComp);
+
+    const dataBytes = Buffer.from(convertBits(dataWords, 5, 8, true));
+    const digest = sha256(Buffer.concat([Buffer.from(hrp.toLowerCase(), 'ascii'), dataBytes]));
+    const sig = signSecp256k1DigestDeterministic(privBuf, digest);
+    const sig65 = Buffer.concat([sig.r, sig.s, Buffer.from([sig.yParity])]);
+    const sigWords = convertBits(sig65, 8, 5, true);
+    return bech32EncodeRaw(hrp.toLowerCase(), [...dataWords, ...sigWords], 'bech32');
+  } finally {
+    zeroizeBuffer(privBuf);
+  }
+}
+
+/**
+ * Zero-Echo Secret & Trial-Hint Ingress Classifier (RPB-B-0.I, XVI & XXIV):
+ * Strips UTF-8 BOM & optional `#` comment lines, applies Unicode NFKD normalization,
+ * classifies payload format (Bitcoin destination address, Lightning BOLT-11 invoice,
+ * BIP-39, BIP-39 4-char prefix, Bitcoin WIF, 64-hex raw scalar, or SLIP-0039)
+ * WITHOUT EVER returning raw secret text in the receipt.
+ */
+export function classifySecretIngressPayload(rawInput) {
+  const pre = stripCommentLinesForIngress(rawInput);
+  const hadUtf8Bom = pre.had_utf8_bom;
+  const nfkd = pre.joined_active_text.normalize('NFKD');
   const trimmed = nfkd.trim();
-  const hadExtraLines = /\r?\n/.test(trimmed);
-  const singleLine = trimmed.split(/\r?\n/)[0].trim();
+  const hadExtraLines = pre.active_line_count > 1;
+  const singleLine = pre.first_active_line.normalize('NFKD').trim();
 
   if (!singleLine) {
     return Object.freeze({
@@ -1876,9 +2481,50 @@ export function classifySecretIngressPayload(rawInput) {
       kind: 'EMPTY_INPUT',
       admissible: false,
       had_utf8_bom: hadUtf8Bom,
+      comment_lines_stripped: pre.comment_lines_stripped,
       had_extra_lines: hadExtraLines,
       zero_echo_guaranteed: true,
     });
+  }
+
+  // Lightning BOLT-11 invoice (non-secret payment request)
+  if (/^(?:lightning:)?ln(?:bcrt|tbs|bc|tb)/i.test(singleLine)) {
+    const ln = decodeAndVerifyBolt11Invoice(singleLine);
+    return Object.freeze({
+      schema: 'td613.hma.secret-ingress-classification/v1',
+      kind: 'LIGHTNING_BOLT11_INVOICE',
+      admissible: Boolean(ln.valid),
+      is_secret: false,
+      network: ln.network || null,
+      amount_sat: ln.amount_sat ?? null,
+      expired: Boolean(ln.expired),
+      has_onchain_fallback: Boolean(ln.fallback_onchain_address),
+      settlement_lane: ln.settlement_lane,
+      had_utf8_bom: hadUtf8Bom,
+      comment_lines_stripped: pre.comment_lines_stripped,
+      had_extra_lines: hadExtraLines,
+      zero_echo_guaranteed: true,
+    });
+  }
+
+  // Bitcoin destination address (non-secret public receive address)
+  if (/^(?:bitcoin:)?(?:(?:bc|tb|bcrt)1[0-9a-zA-Z]{11,87}|[13mn2][1-9A-HJ-NP-Za-km-z]{25,34})(?:\?.*)?$/i.test(singleLine)) {
+    const btc = decodeAndValidateBtcAddress(singleLine);
+    if (btc.valid) {
+      return Object.freeze({
+        schema: 'td613.hma.secret-ingress-classification/v1',
+        kind: 'BTC_DESTINATION_ADDRESS',
+        admissible: true,
+        is_secret: false,
+        network: btc.network,
+        script_type: btc.script_type,
+        dust_limit_sats: btc.dust_limit_sats,
+        had_utf8_bom: hadUtf8Bom,
+        comment_lines_stripped: pre.comment_lines_stripped,
+        had_extra_lines: hadExtraLines,
+        zero_echo_guaranteed: true,
+      });
+    }
   }
 
   // Raw 64-hex 32-byte private key
@@ -1892,6 +2538,7 @@ export function classifySecretIngressPayload(rawInput) {
       admissible: validSecpScalar,
       valid_secp256k1_scalar: validSecpScalar,
       had_utf8_bom: hadUtf8Bom,
+      comment_lines_stripped: pre.comment_lines_stripped,
       had_extra_lines: hadExtraLines,
       zero_echo_guaranteed: true,
     });
@@ -1912,6 +2559,7 @@ export function classifySecretIngressPayload(rawInput) {
         compressed: parsed.compressed,
         testnet: parsed.testnet,
         had_utf8_bom: hadUtf8Bom,
+        comment_lines_stripped: pre.comment_lines_stripped,
         had_extra_lines: hadExtraLines,
         note: 'Decoded as Bitcoin WIF scalar (NOT a 12-word BIP-39 mnemonic).',
         zero_echo_guaranteed: true,
@@ -1922,6 +2570,7 @@ export function classifySecretIngressPayload(rawInput) {
         kind: 'MALFORMED_WIF_CHECKSUM',
         admissible: false,
         had_utf8_bom: hadUtf8Bom,
+        comment_lines_stripped: pre.comment_lines_stripped,
         had_extra_lines: hadExtraLines,
         zero_echo_guaranteed: true,
       });
@@ -1929,7 +2578,8 @@ export function classifySecretIngressPayload(rawInput) {
   }
 
   // Word-list phrase checks (BIP-39 exact, BIP-39 4-char prefix, SLIP-0039 Shamir)
-  const words = singleLine.toLowerCase().split(/\s+/).filter(Boolean);
+  const phraseCandidate = trimmed.toLowerCase();
+  const words = phraseCandidate.split(/\s+/).filter(Boolean);
   if (words.length === 20 || words.length === 33) {
     const slipHits = words.filter((w) => SLIP0039_DISTINCTIVE_WORDS.has(w)).length;
     if (slipHits >= 2 || words.some((w) => !BIP39_ENGLISH_WORDS.includes(w))) {
@@ -1939,6 +2589,7 @@ export function classifySecretIngressPayload(rawInput) {
         admissible: false,
         word_count: words.length,
         had_utf8_bom: hadUtf8Bom,
+        comment_lines_stripped: pre.comment_lines_stripped,
         had_extra_lines: hadExtraLines,
         note: '20- or 33-word phrase matches SLIP-0039 Shamir Backup length; requires SLIP-0039 threshold share recombination rather than BIP-39 PBKDF2.',
         zero_echo_guaranteed: true,
@@ -1946,7 +2597,7 @@ export function classifySecretIngressPayload(rawInput) {
     }
   }
 
-  const exactFmt = validateMnemonicFormat(singleLine.toLowerCase());
+  const exactFmt = validateMnemonicFormat(phraseCandidate);
   if (exactFmt.valid) {
     return Object.freeze({
       schema: 'td613.hma.secret-ingress-classification/v1',
@@ -1955,12 +2606,13 @@ export function classifySecretIngressPayload(rawInput) {
       word_count: words.length,
       checksum_status: exactFmt.status,
       had_utf8_bom: hadUtf8Bom,
+      comment_lines_stripped: pre.comment_lines_stripped,
       had_extra_lines: hadExtraLines,
       zero_echo_guaranteed: true,
     });
   }
 
-  const prefixRes = expandBip39FourCharPrefixes(singleLine);
+  const prefixRes = expandBip39FourCharPrefixes(phraseCandidate);
   if (prefixRes.ok && prefixRes.used_prefix_expansion) {
     return Object.freeze({
       schema: 'td613.hma.secret-ingress-classification/v1',
@@ -1970,6 +2622,7 @@ export function classifySecretIngressPayload(rawInput) {
       expanded_word_count: prefixRes.expanded_word_count,
       checksum_status: prefixRes.checksum_status,
       had_utf8_bom: hadUtf8Bom,
+      comment_lines_stripped: pre.comment_lines_stripped,
       had_extra_lines: hadExtraLines,
       note: '4WM compact BIP-39 4-character unique prefix sequence verified and deterministically expandable.',
       zero_echo_guaranteed: true,
@@ -1984,6 +2637,7 @@ export function classifySecretIngressPayload(rawInput) {
     checksum_status: exactFmt.status,
     prefix_error_code: prefixRes.error_code,
     had_utf8_bom: hadUtf8Bom,
+    comment_lines_stripped: pre.comment_lines_stripped,
     had_extra_lines: hadExtraLines,
     zero_echo_guaranteed: true,
   });

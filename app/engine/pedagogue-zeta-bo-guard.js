@@ -15,6 +15,9 @@ import {
 import {
   compilePedagogueResearchAssayWitness,
 } from './pedagogue-research-assay-witness.js';
+import {
+  evaluateNc3ProvenanceQuotientTriple,
+} from './recon-salon-v3/house-of-many-addresses/novel-cryptanalytic-propositions.js';
 
 export const PEDAGOGUE_ZETA_BO_GUARD_SCHEMA = 'td613.pedagogue.zeta-bo-assay-guard/v0.1';
 
@@ -213,6 +216,12 @@ export function auditPedagogueAssayAgainstZetaBo(spec = {}) {
     claim_ceiling: 'Bounded Pedagogue/Ash assay guard under explicit H1-H4 hypotheses; human closure reserved.',
   });
 
+  const nc3H4Audit = evaluateNc3ProvenanceQuotientTriple(
+    probes.length,
+    Math.max(0, probes.length - effectiveIndependentProbes),
+    Number(spec.max_byzantine_faults_t ?? 1),
+  );
+
   return deepFreeze({
     schema: PEDAGOGUE_ZETA_BO_GUARD_SCHEMA,
     assay_id: assayId,
@@ -228,6 +237,7 @@ export function auditPedagogueAssayAgainstZetaBo(spec = {}) {
     effective_independent_probes: effectiveIndependentProbes,
     declared_probe_count: probes.length,
     aliased_upstream_groups: aliasedGroups,
+    nc3_h4_provenance_audit: nc3H4Audit,
     violations,
     boundary_audit: boundaryCheck,
     fiber_audit: fiberAudit,

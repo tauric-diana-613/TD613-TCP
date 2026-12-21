@@ -33,6 +33,8 @@ import {
   discoverApprovalHistory,
   evaluateFlightFundingAndSinkReadiness,
   evaluateZeroFirstAllowanceRequirement,
+  executeLightningInvoicePaymentLive,
+  fetchBtcUtxosAndFeesLive,
   harvestBitcoinAddressesLive,
   harvestEvmAddressesLive,
   harvestSolanaAddressesLive,
@@ -43,6 +45,7 @@ import {
   pollEvmBroadcastReceiptLive,
   pollSolanaSignatureStatusLive,
   retainAcquisition,
+  selectBtcUtxosAndBuildPlan,
   simulateEvmTransactionLive,
   simulateSolanaTransactionLive,
   synthesizePuzzleFindings,
@@ -52,10 +55,18 @@ import {
   CANONICAL_SOLANA_MINTS,
   EXTENDED_PROFILE_IDS,
   classifySecretIngressPayload,
+  decodeAndValidateBtcAddress,
+  decodeAndVerifyBolt11Invoice,
   encodeErc20Calldata,
   expandBip39FourCharPrefixes,
   parsePsbtBase64,
 } from './live-operator-crypto.mjs';
+import {
+  evaluateLiveNc1CrossCurveLift,
+  reconstructLiveAllowancePosetMobius,
+  evaluateNc3ProvenanceQuotientTriple,
+  runEmergentPropositionsNC4ToNC6Suite,
+} from '../../app/engine/recon-salon-v3/house-of-many-addresses/novel-cryptanalytic-propositions.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
@@ -1682,7 +1693,7 @@ export async function createOperatorLocalhostBridge({
           if (body.operator_confirmed_broadcast !== true) {
             return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'EXPLICIT_OPERATOR_BROADCAST_CONFIRMATION_REQUIRED' });
           }
-          const esploraUrl = String(body.esplora_url || DEFAULT_RPC_PRESETS.bitcoin.rpcUrl).trim();
+          const esploraUrl = String(body.esplora_url || DEFAULT_RPC_PRESETS.bitcoin.esploraUrl).trim();
           if (!isPermittedPublicRpcUrl(esploraUrl, { allowLoopbackRpc, allowPrivateRpc })) {
             return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
           }
@@ -1690,12 +1701,106 @@ export async function createOperatorLocalhostBridge({
           return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: receipt });
         }
         if (req.method === 'POST' && pathname === '/local-api/btc/tx-status') {
-          const esploraUrl = String(body.esplora_url || DEFAULT_RPC_PRESETS.bitcoin.rpcUrl).trim();
+          const esploraUrl = String(body.esplora_url || DEFAULT_RPC_PRESETS.bitcoin.esploraUrl).trim();
           if (!isPermittedPublicRpcUrl(esploraUrl, { allowLoopbackRpc, allowPrivateRpc })) {
             return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
           }
           const status = await pollBtcTransactionStatusLive({ esploraUrl, txid: String(body.txid || '').trim(), fetchImpl });
           return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: status });
+        }
+        if (req.method === 'POST' && pathname === '/local-api/btc/decode-address') {
+          return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: decodeAndValidateBtcAddress(body.address || body.raw_text || '') });
+        }
+        if (req.method === 'POST' && pathname === '/local-api/btc/decode-lightning') {
+          return sendJson(res, 200, {
+            schema: LOCAL_BRIDGE_SCHEMA,
+            ok: true,
+            data: decodeAndVerifyBolt11Invoice(body.invoice || body.bolt11 || body.raw_text || '', {
+              nowUnixSec: body.now_unix_sec !== undefined ? Number(body.now_unix_sec) : Math.floor(Date.now() / 1000),
+            }),
+          });
+        }
+        if (req.method === 'POST' && pathname === '/local-api/btc/utxos-and-fees') {
+          const esploraUrl = String(body.esplora_url || DEFAULT_RPC_PRESETS.bitcoin.esploraUrl).trim();
+          if (!isPermittedPublicRpcUrl(esploraUrl, { allowLoopbackRpc, allowPrivateRpc })) {
+            return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
+          }
+          const utxoRes = await fetchBtcUtxosAndFeesLive({ esploraUrl, address: String(body.address || '').trim(), fetchImpl });
+          return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: utxoRes });
+        }
+        if (req.method === 'POST' && pathname === '/local-api/btc/prepare-p2wpkh-send') {
+          const plan = selectBtcUtxosAndBuildPlan({
+            utxos: Array.isArray(body.utxos) ? body.utxos : [],
+            recipients: Array.isArray(body.recipients) ? body.recipients : [],
+            feeRateSatPerVb: body.fee_rate_sat_per_vb ?? 6,
+            changeAddress: body.change_address || null,
+            sweepMax: Boolean(body.sweep_max),
+            allowUnconfirmed: body.allow_unconfirmed !== false,
+            locktime: body.locktime ?? 0,
+            rbf: body.rbf !== false,
+          });
+          if (!plan.ok) {
+            return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: plan.error_code || 'BTC_PLAN_FAILED', data: plan });
+          }
+          if (body.sign_offline === true) {
+            const resp = await boundary.call('session.build_sign_btc_p2wpkh', {
+              key_selector: body.key_selector || {},
+              version: body.version !== undefined ? Number(body.version) : 2,
+              inputs: plan.inputs,
+              outputs: plan.outputs,
+              locktime: plan.locktime,
+              sighash_type: body.sighash_type !== undefined ? Number(body.sighash_type) : 1,
+            });
+            if (!resp.ok) {
+              return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: resp.error_code || 'SIGNING_FAILED', data: { plan, signed: null } });
+            }
+            return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: { plan, signed: resp.data } });
+          }
+          return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: { plan, signed: null } });
+        }
+        if (req.method === 'POST' && pathname === '/local-api/btc/lightning-pay') {
+          const adapterUrl = String(body.adapter_url || '').trim();
+          if (adapterUrl && !isPermittedPublicRpcUrl(adapterUrl, { allowLoopbackRpc: true, allowPrivateRpc })) {
+            return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'LIGHTNING_ADAPTER_URL_NOT_PERMITTED' });
+          }
+          const resPay = await executeLightningInvoicePaymentLive({
+            adapterUrl,
+            adapterAuthHeader: body.adapter_auth_header || '',
+            adapterKind: body.adapter_kind || 'LND_REST',
+            bolt11Invoice: body.invoice || body.bolt11 || '',
+            maxAmountSat: body.max_amount_sat ?? null,
+            operatorConfirmedBroadcast: body.operator_confirmed_broadcast === true,
+            fetchImpl,
+          });
+          return sendJson(res, resPay.ok ? 200 : 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: resPay.ok, error_code: resPay.error_code || null, data: resPay });
+        }
+        if (req.method === 'POST' && pathname === '/local-api/nc/live-audit') {
+          const nc1 = evaluateLiveNc1CrossCurveLift({
+            matrix: body.matrix || null,
+            activeHits: Array.isArray(body.active_hits) ? body.active_hits : [],
+            create2Candidates: Array.isArray(body.create2_candidates) ? body.create2_candidates : [],
+          });
+          const nc2 = reconstructLiveAllowancePosetMobius({
+            histories: Array.isArray(body.histories) ? body.histories : [],
+            liveAllowances: Array.isArray(body.live_allowances) ? body.live_allowances : [],
+          });
+          const nc3 = evaluateNc3ProvenanceQuotientTriple(
+            body.m ?? 0,
+            body.c_shared ?? 0,
+            body.t ?? 1,
+          );
+          const emergent = runEmergentPropositionsNC4ToNC6Suite();
+          return sendJson(res, 200, {
+            schema: LOCAL_BRIDGE_SCHEMA,
+            ok: true,
+            data: {
+              schema: 'td613.thoma.v41.nc-live-audit/v1',
+              nc1_cross_curve_lift: nc1,
+              nc2_allowance_mobius: nc2,
+              nc3_provenance_quotient: nc3,
+              emergent_proposals_nc4_nc6: emergent,
+            },
+          });
         }
 
         // 22. Solana SystemProgram Transfer Build+Sign & Status Poll (RPB-B-0.II / IV)

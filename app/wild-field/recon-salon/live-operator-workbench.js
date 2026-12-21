@@ -51,6 +51,7 @@ import {
 } from '../../engine/recon-salon-v3/house-of-many-addresses/zeta-fadt-quotient.js';
 import {
   runNovelCryptanalyticPropositionsSuite,
+  runEmergentPropositionsNC4ToNC6Suite,
 } from '../../engine/recon-salon-v3/house-of-many-addresses/novel-cryptanalytic-propositions.js';
 import { BIP39_ENGLISH_WORDS } from '../../engine/recon-salon-v3/house-of-many-addresses/bip39-english-wordlist.js';
 import {
@@ -1029,6 +1030,26 @@ export function createTransientCaseContainer() {
     btcKeyPath: "m/84'/0'/0'/0/0",
     btcSighashHex: '',
     btcSignedResult: null,
+    btcDestAddressInput: '',
+    btcDestDecodeResult: null,
+    lnInvoiceInput: '',
+    lnInvoiceDecodeResult: null,
+    btcSourceAddressInput: '',
+    btcUtxoFetchResult: null,
+    btcSendAmountSats: '10000',
+    btcFeeRateSatPerVb: 6,
+    btcSweepMax: false,
+    btcMixEnabled: false,
+    btcMixRecipientsText: '',
+    btcChangeAddressInput: '',
+    btcSendPlanResult: null,
+    btcBuiltSignedResult: null,
+    btcBroadcastResult: null,
+    btcTxStatusResult: null,
+    lnAdapterUrl: '',
+    lnAdapterKind: 'LND_REST',
+    lnPaymentResult: null,
+    ncLiveAuditResult: null,
     cryptanalyticResearch: null,
     interactiveLabResult: null,
     lastVaultDownloadStatus: null,
@@ -1077,6 +1098,7 @@ export function createLiveOperatorState() {
     vaultAdvancedOpen: false,
     scannerToolsOpen: false,
     signerAdvancedOpen: false,
+    pedagogueComfortMode: true,
     maskSecretsInput: true,
     rpcNotesOpen: false,
     rpcFieldNotes: [],
@@ -1417,6 +1439,15 @@ function collectCaseSnapshot(liveOp) {
     solSignedResult: liveOp.solSignedResult || null,
     solSimTxBase64: liveOp.solSimTxBase64 || '',
     solSimResult: liveOp.solSimResult || null,
+    btcDestAddressInput: liveOp.btcDestAddressInput || '',
+    lnInvoiceInput: liveOp.lnInvoiceInput || '',
+    btcSourceAddressInput: liveOp.btcSourceAddressInput || '',
+    btcChangeAddressInput: liveOp.btcChangeAddressInput || '',
+    btcSendAmountSats: liveOp.btcSendAmountSats || '10000',
+    btcFeeRateSatPerVb: liveOp.btcFeeRateSatPerVb ?? 6,
+    btcMixRecipientsText: liveOp.btcMixRecipientsText || '',
+    lnAdapterUrl: liveOp.lnAdapterUrl || '',
+    lnAdapterKind: liveOp.lnAdapterKind || 'LND_REST',
   };
 }
 
@@ -1610,6 +1641,24 @@ function restoreCaseSnapshot(liveOp, snap) {
   if (typeof solTxVal === 'string') liveOp.solSimTxBase64 = solTxVal;
   const solResVal = pick('solSimResult', 'sol_sim_result', 'solana_simulation_observation');
   if (solResVal) liveOp.solSimResult = solResVal;
+  const btcDestVal = pick('btcDestAddressInput', 'btc_dest_address_input');
+  if (typeof btcDestVal === 'string') liveOp.btcDestAddressInput = btcDestVal;
+  const lnInvVal = pick('lnInvoiceInput', 'ln_invoice_input');
+  if (typeof lnInvVal === 'string') liveOp.lnInvoiceInput = lnInvVal;
+  const btcSrcVal = pick('btcSourceAddressInput', 'btc_source_address_input');
+  if (typeof btcSrcVal === 'string') liveOp.btcSourceAddressInput = btcSrcVal;
+  const btcChgVal = pick('btcChangeAddressInput', 'btc_change_address_input');
+  if (typeof btcChgVal === 'string') liveOp.btcChangeAddressInput = btcChgVal;
+  const btcAmtVal = pick('btcSendAmountSats', 'btc_send_amount_sats');
+  if (typeof btcAmtVal === 'string' && btcAmtVal) liveOp.btcSendAmountSats = btcAmtVal;
+  const btcFeeVal = pick('btcFeeRateSatPerVb', 'btc_fee_rate_sat_per_vb');
+  if (btcFeeVal !== undefined && Number(btcFeeVal) > 0) liveOp.btcFeeRateSatPerVb = Number(btcFeeVal);
+  const btcMixVal = pick('btcMixRecipientsText', 'btc_mix_recipients_text');
+  if (typeof btcMixVal === 'string') liveOp.btcMixRecipientsText = btcMixVal;
+  const lnUrlVal = pick('lnAdapterUrl', 'ln_adapter_url');
+  if (typeof lnUrlVal === 'string') liveOp.lnAdapterUrl = lnUrlVal;
+  const lnKindVal = pick('lnAdapterKind', 'ln_adapter_kind');
+  if (typeof lnKindVal === 'string' && lnKindVal) liveOp.lnAdapterKind = lnKindVal;
 }
 
 export function renderFoundApprovals(liveOp) {
@@ -1780,7 +1829,12 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
       }
       onUpdate();
     };
-    container.querySelector('#btn-download-local-host')?.addEventListener('click', () => {
+    container.querySelector('#chk-pedagogue-comfort')?.addEventListener('change', (e) => {
+    liveOp.pedagogueComfortMode = Boolean(e.target.checked);
+    rerenderSelf();
+  });
+
+  container.querySelector('#btn-download-local-host')?.addEventListener('click', () => {
       const pyText = decodeEmbeddedPythonHost();
       if (pyText) {
         downloadBlobFile('recon_salon_local_host.py', pyText, 'text/x-python;charset=utf-8');
@@ -1863,19 +1917,29 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
   const locktimeSignals = toSigArr(liveOp.harvestResult?.synthesis?.bitcoin_locktime_signals);
 
   container.innerHTML = `
-    <section class="card live-op-card" data-testid="live-operator-workbench" style="margin-top:14px;">
+    <section class="card live-op-card ${liveOp.pedagogueComfortMode !== false ? 'pedagogue-comfort' : ''}" data-testid="live-operator-workbench" style="margin-top:14px;">
       <div class="live-op-header">
         <div>
           <h3>Operator Cryptographic Console · House of Many Addresses</h3>
           <p class="muted" style="margin:4px 0 0;">${runtimeBannerText}</p>
         </div>
         <div class="btn-row" style="margin-top:0;align-items:center;">
+          <label class="btn-chip" style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;" title="Generous spacing & calm consequence cues for dyslexia/OCD reading comfort">
+            <input type="checkbox" id="chk-pedagogue-comfort" data-testid="chk-pedagogue-comfort" ${liveOp.pedagogueComfortMode !== false ? 'checked' : ''}> Reading Comfort
+          </label>
           <span class="badge ${badgeTone}" data-testid="live-op-status-badge">${esc(sessionBadge)}</span>
           ${embeddedPyAvailable ? `<button type="button" class="btn-chip" id="btn-download-local-host" title="Save companion 127.0.0.1 Python server script">Download Local Host (.py)</button>` : ''}
           ${liveOp.vaultSessionActive ? `<button type="button" class="btn-secondary" id="btn-live-lock" data-testid="btn-live-lock">Zeroize Keys</button>` : ''}
           ${bridgeKind !== 'STANDALONE_FILE' ? `<button type="button" class="btn-secondary" id="btn-live-logout" data-testid="btn-live-logout">Lock Console</button>` : ''}
         </div>
       </div>
+
+      <nav class="flow-breadcrumb" aria-label="Flow-Core Guided Journey" data-testid="flow-core-breadcrumb">
+        <button type="button" class="flow-step-pill ${liveOp.activeTab === 'vault' ? 'is-active' : ''}" data-livetab="vault">Step 1 · Load 3 Files (Phrase, BTC Addr, Lightning)</button>
+        <button type="button" class="flow-step-pill ${liveOp.activeTab === 'matrix' ? 'is-active' : ''}" data-livetab="matrix">Step 2 · Derive &amp; Select Addresses</button>
+        <button type="button" class="flow-step-pill ${liveOp.activeTab === 'scanner' ? 'is-active' : ''}" data-livetab="scanner">Step 3 · Discover, Verify &amp; NC-1..3 Audit</button>
+        <button type="button" class="flow-step-pill ${liveOp.activeTab === 'signer' ? 'is-active' : ''}" data-livetab="signer">Step 4 · Send, Adjust, Mix &amp; Confirm</button>
+      </nav>
 
       ${liveOp.errorMessage ? `<div class="live-op-alert is-error" role="alert">${esc(liveOp.errorMessage)}</div>` : ''}
       ${liveOp.statusMessage ? `<div class="live-op-alert is-ok" role="status">${esc(liveOp.statusMessage)}</div>` : ''}
@@ -1948,6 +2012,11 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
       rerenderSelf();
       (document.getElementById(`live-op-tab-${targetTab}`) || container.querySelector(`#live-op-tab-${targetTab}`))?.focus({ preventScroll: true });
     });
+  });
+
+  container.querySelector('#chk-pedagogue-comfort')?.addEventListener('change', (e) => {
+    liveOp.pedagogueComfortMode = Boolean(e.target.checked);
+    rerenderSelf();
   });
 
   container.querySelector('#btn-download-local-host')?.addEventListener('click', () => {
@@ -2098,6 +2167,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
 
           <div class="card">
             <h4>Current RAM Session Summary</h4>
+            <div class="consequence-band consequence-safe"><strong>Safe Local Step:</strong> Loading your 12 words or decoding your 2 public hint files stays strictly on this machine. Nothing is broadcast or sent to any blockchain here.</div>
             <pre class="output-box" data-testid="live-session-summary">${esc(pretty({
               runtime: bridgeKind,
               authenticated: liveOp.authenticated,
@@ -2109,8 +2179,56 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
               passphraseCandidates: liveOp.candidatePassphraseLabels,
               label: liveOp.sessionLabel || '(none)',
               profilesSelected: liveOp.selectedProfiles.length,
+              btcDestinationLoaded: Boolean(liveOp.btcDestDecodeResult?.valid),
+              lightningInvoiceLoaded: Boolean(liveOp.lnInvoiceDecodeResult?.valid),
             }))}</pre>
             <p class="muted" style="margin-top:8px;">Switch to <em>Other key formats &amp; encrypted vault</em> above for WIF / 64-hex raw private key import or password-protected <code>.td613vault</code> archive creation &amp; restoration.</p>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:12px;" data-testid="live-3file-dock-card">
+          <div class="live-op-toolbar">
+            <div>
+              <h4 style="margin:0;">Guided 3-File Trial Dock · Files 2 &amp; 3 (Public Bitcoin Address &amp; Lightning BOLT-11 Invoice)</h4>
+              <p class="muted" style="margin:4px 0 0;">Load or paste the two public target files from Emergence HQ's hints folder. Lines starting with <code>#</code> are ignored automatically.</p>
+            </div>
+            <button type="button" class="btn-chip" id="btn-live-clear-3file-inputs" data-testid="btn-live-clear-3file-inputs">Cancel / Clear Files 2 &amp; 3</button>
+          </div>
+          <div class="trial-3file-grid">
+            <div class="trial-file-slot">
+              <strong>File 2 · Bitcoin Destination Address (<code>.txt</code>)</strong>
+              <p class="muted" style="margin:4px 0 6px;font-size:0.82rem;">Regular Layer-1 Bitcoin receive address (<code>bc1q...</code>, <code>bc1p...</code>, <code>1...</code>, <code>3...</code>, or testnet <code>tb1q...</code>).</p>
+              <input type="file" id="live-in-btc-dest-file" data-testid="live-in-btc-dest-file" accept=".txt,text/plain" style="margin-bottom:6px;">
+              <input type="text" id="live-in-btc-dest-addr" data-testid="live-in-btc-dest-addr" class="mono" value="${esc(liveOp.btcDestAddressInput || '')}" placeholder="bc1q... or tb1q...">
+              <div class="btn-row" style="margin-top:6px;">
+                <button type="button" class="btn-secondary" id="btn-live-decode-btc-dest" data-testid="btn-live-decode-btc-dest">Verify BTC Address</button>
+                ${liveOp.btcDestDecodeResult?.valid ? `<button type="button" class="btn-primary" id="btn-live-send-btc-dest-to-tab4" data-testid="btn-live-send-btc-dest-to-tab4">Use in Step 4 BTC Send →</button>` : ''}
+              </div>
+              ${liveOp.btcDestDecodeResult ? `
+                <div class="consequence-band ${liveOp.btcDestDecodeResult.valid ? 'consequence-safe' : 'consequence-live-broadcast'}" data-testid="live-btc-dest-decode-card" style="margin-top:8px;">
+                  <strong>${liveOp.btcDestDecodeResult.valid ? `${esc(liveOp.btcDestDecodeResult.network)} · ${esc(liveOp.btcDestDecodeResult.script_type)}` : esc(liveOp.btcDestDecodeResult.error_code || 'INVALID')}</strong><br>
+                  ${esc(liveOp.btcDestDecodeResult.plain_english_summary || '')}
+                </div>
+              ` : ''}
+            </div>
+
+            <div class="trial-file-slot">
+              <strong>File 3 · Lightning BOLT-11 Invoice (<code>.txt</code>)</strong>
+              <p class="muted" style="margin:4px 0 6px;font-size:0.82rem;">Time-limited Layer-2 Lightning payment request (<code>lnbc...</code> or <code>lntb...</code>). Decodes amount, expiry, signature &amp; on-chain fallback locally.</p>
+              <input type="file" id="live-in-ln-invoice-file" data-testid="live-in-ln-invoice-file" accept=".txt,text/plain" style="margin-bottom:6px;">
+              <textarea id="live-in-ln-invoice" data-testid="live-in-ln-invoice" class="mono" rows="2" placeholder="lnbc... or lntb...">${esc(liveOp.lnInvoiceInput || '')}</textarea>
+              <div class="btn-row" style="margin-top:6px;">
+                <button type="button" class="btn-secondary" id="btn-live-decode-ln-invoice" data-testid="btn-live-decode-ln-invoice">Verify Lightning Invoice</button>
+                ${liveOp.lnInvoiceDecodeResult?.fallback_onchain_address ? `<button type="button" class="btn-primary" id="btn-live-ln-fallback-to-tab4" data-testid="btn-live-ln-fallback-to-tab4">Use Fallback in Step 4 BTC Send →</button>` : ''}
+              </div>
+              ${liveOp.lnInvoiceDecodeResult ? `
+                <div class="consequence-band ${liveOp.lnInvoiceDecodeResult.valid && !liveOp.lnInvoiceDecodeResult.expired ? 'consequence-safe' : 'consequence-live-broadcast'}" data-testid="live-ln-decode-card" style="margin-top:8px;">
+                  <strong>${liveOp.lnInvoiceDecodeResult.valid ? `${esc(liveOp.lnInvoiceDecodeResult.network)} · ${liveOp.lnInvoiceDecodeResult.amount_sat !== null ? `${esc(liveOp.lnInvoiceDecodeResult.amount_sat)} sats` : 'Any amount'} · ${liveOp.lnInvoiceDecodeResult.expired ? 'EXPIRED' : 'UNEXPIRED'}` : esc(liveOp.lnInvoiceDecodeResult.error_code || 'INVALID')}</strong><br>
+                  ${esc(liveOp.lnInvoiceDecodeResult.plain_english_summary || '')}
+                  ${liveOp.lnInvoiceDecodeResult.payment_hash_hex ? `<div class="muted mono" style="font-size:0.74rem;margin-top:4px;">Lane: ${esc(liveOp.lnInvoiceDecodeResult.settlement_lane)} · sigValid=${esc(String(liveOp.lnInvoiceDecodeResult.signature_valid))} · hash=${esc(liveOp.lnInvoiceDecodeResult.payment_hash_hex.slice(0, 16))}…</div>` : ''}
+                </div>
+              ` : ''}
+            </div>
           </div>
         </div>
       ` : `
@@ -2167,9 +2285,13 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
       const lbl = bodyEl.querySelector('#live-in-label');
       const clu = bodyEl.querySelector('#live-in-clues');
       const vj = bodyEl.querySelector('#live-vault-json');
+      const btcDest = bodyEl.querySelector('#live-in-btc-dest-addr');
+      const lnInv = bodyEl.querySelector('#live-in-ln-invoice');
       if (lbl) liveOp.sessionLabel = lbl.value;
       if (clu) liveOp.cluesNote = clu.value;
       if (vj) liveOp.encryptedVaultText = vj.value;
+      if (btcDest) liveOp.btcDestAddressInput = btcDest.value.trim();
+      if (lnInv) liveOp.lnInvoiceInput = lnInv.value.trim();
     };
     syncActiveTabInputs = syncVaultNotesFromDom;
 
@@ -2216,7 +2338,17 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
           onUpdate();
           return;
         }
+        const preservedTargets = {
+          btcDestAddressInput: liveOp.btcDestAddressInput || bodyEl.querySelector('#live-in-btc-dest-addr')?.value.trim() || '',
+          btcDestDecodeResult: liveOp.btcDestDecodeResult || null,
+          lnInvoiceInput: liveOp.lnInvoiceInput || bodyEl.querySelector('#live-in-ln-invoice')?.value.trim() || '',
+          lnInvoiceDecodeResult: liveOp.lnInvoiceDecodeResult || null,
+        };
         Object.assign(liveOp, createTransientCaseContainer());
+        liveOp.btcDestAddressInput = preservedTargets.btcDestAddressInput;
+        liveOp.btcDestDecodeResult = preservedTargets.btcDestDecodeResult;
+        liveOp.lnInvoiceInput = preservedTargets.lnInvoiceInput;
+        liveOp.lnInvoiceDecodeResult = preservedTargets.lnInvoiceDecodeResult;
         liveOp.sessionLabel = label;
         liveOp.cluesNote = clues;
         liveOp.candidatePassphraseLabels = res.json.data.candidate_passphrase_labels || ['EMPTY_PASSPHRASE'];
@@ -2280,7 +2412,8 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
       try {
         const rawText = await f.text();
         if (inp) inp.value = '';
-        const firstLine = String(rawText || '').replace(/^\uFEFF/, '').normalize('NFKD').split(/\r?\n/).map((s) => s.trim()).find(Boolean) || '';
+        const activeLines = String(rawText || '').replace(/^\uFEFF/, '').normalize('NFKD').split(/\r?\n/).map((s) => s.trim()).filter((s) => s && !s.startsWith('#'));
+        const firstLine = activeLines.join(' ').trim();
         if (!firstLine) {
           liveOp.errorMessage = 'EMPTY_MNEMONIC_FILE';
           onUpdate();
@@ -2307,7 +2440,17 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
           onUpdate();
           return;
         }
+        const preservedTargets = {
+          btcDestAddressInput: liveOp.btcDestAddressInput || bodyEl.querySelector('#live-in-btc-dest-addr')?.value.trim() || '',
+          btcDestDecodeResult: liveOp.btcDestDecodeResult || null,
+          lnInvoiceInput: liveOp.lnInvoiceInput || bodyEl.querySelector('#live-in-ln-invoice')?.value.trim() || '',
+          lnInvoiceDecodeResult: liveOp.lnInvoiceDecodeResult || null,
+        };
         Object.assign(liveOp, createTransientCaseContainer());
+        liveOp.btcDestAddressInput = preservedTargets.btcDestAddressInput;
+        liveOp.btcDestDecodeResult = preservedTargets.btcDestDecodeResult;
+        liveOp.lnInvoiceInput = preservedTargets.lnInvoiceInput;
+        liveOp.lnInvoiceDecodeResult = preservedTargets.lnInvoiceDecodeResult;
         liveOp.sessionLabel = label;
         liveOp.cluesNote = clues;
         liveOp.candidatePassphraseLabels = res.json.data.candidate_passphrase_labels || ['EMPTY_PASSPHRASE'];
@@ -2320,6 +2463,92 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
         liveOp.errorMessage = err?.message || 'MNEMONIC_FILE_READ_FAILED';
       }
       onUpdate();
+    });
+
+    const runDecodeBtcDest = async (rawVal) => {
+      const cleaned = String(rawVal ?? bodyEl.querySelector('#live-in-btc-dest-addr')?.value ?? '').trim();
+      liveOp.btcDestAddressInput = cleaned;
+      liveOp.errorMessage = '';
+      const res = await localApi(liveOp, 'POST', '/local-api/btc/decode-address', { raw_text: cleaned });
+      if (res.ok) {
+        liveOp.btcDestDecodeResult = res.json.data;
+        if (res.json.data?.valid) {
+          liveOp.btcDestAddressInput = res.json.data.address;
+          if (res.json.data.network === 'bitcoin_testnet') {
+            liveOp.btcEsploraUrl = liveOp.rpcPresets?.bitcoinTestnet?.esploraUrl || 'https://mempool.space/testnet4/api';
+          }
+          liveOp.statusMessage = `File 2 verified: ${res.json.data.network} ${res.json.data.script_type} destination ready for Step 4.`;
+        } else {
+          liveOp.errorMessage = res.json.data?.error_code || 'INVALID_BTC_ADDRESS';
+        }
+      } else {
+        liveOp.errorMessage = res.json?.error_code || 'BTC_ADDRESS_DECODE_FAILED';
+      }
+      rerenderSelf();
+    };
+
+    const runDecodeLnInvoice = async (rawVal) => {
+      const cleaned = String(rawVal ?? bodyEl.querySelector('#live-in-ln-invoice')?.value ?? '').trim();
+      liveOp.lnInvoiceInput = cleaned;
+      liveOp.errorMessage = '';
+      const res = await localApi(liveOp, 'POST', '/local-api/btc/decode-lightning', { raw_text: cleaned });
+      if (res.ok) {
+        liveOp.lnInvoiceDecodeResult = res.json.data;
+        if (res.json.data?.valid) {
+          liveOp.lnInvoiceInput = res.json.data.invoice_normalized;
+          liveOp.statusMessage = `File 3 decoded: ${res.json.data.settlement_lane} (${res.json.data.amount_sat ?? 'any'} sats).`;
+        } else {
+          liveOp.errorMessage = res.json.data?.error_code || 'INVALID_BOLT11_INVOICE';
+        }
+      } else {
+        liveOp.errorMessage = res.json?.error_code || 'BOLT11_DECODE_FAILED';
+      }
+      rerenderSelf();
+    };
+
+    bodyEl.querySelector('#live-in-btc-dest-file')?.addEventListener('change', async (e) => {
+      const f = e.currentTarget?.files?.[0];
+      if (!f) return;
+      const txt = await f.text();
+      e.currentTarget.value = '';
+      await runDecodeBtcDest(txt);
+    });
+    bodyEl.querySelector('#btn-live-decode-btc-dest')?.addEventListener('click', () => runDecodeBtcDest());
+    bodyEl.querySelector('#btn-live-send-btc-dest-to-tab4')?.addEventListener('click', () => {
+      liveOp.signerAdvancedOpen = false;
+      liveOp.activeTab = 'signer';
+      liveOp.statusMessage = `Destination ${liveOp.btcDestAddressInput} loaded into Step 4 Guided Bitcoin Send.`;
+      rerenderSelf();
+    });
+    bodyEl.querySelector('#live-in-ln-invoice-file')?.addEventListener('change', async (e) => {
+      const f = e.currentTarget?.files?.[0];
+      if (!f) return;
+      const txt = await f.text();
+      e.currentTarget.value = '';
+      await runDecodeLnInvoice(txt);
+    });
+    bodyEl.querySelector('#btn-live-decode-ln-invoice')?.addEventListener('click', () => runDecodeLnInvoice());
+    bodyEl.querySelector('#btn-live-ln-fallback-to-tab4')?.addEventListener('click', () => {
+      const fb = liveOp.lnInvoiceDecodeResult?.fallback_onchain_address;
+      if (fb) {
+        liveOp.btcDestAddressInput = fb;
+        liveOp.btcDestDecodeResult = liveOp.lnInvoiceDecodeResult.fallback_onchain_decode || null;
+        if (liveOp.lnInvoiceDecodeResult?.amount_sat) {
+          liveOp.btcSendAmountSats = String(liveOp.lnInvoiceDecodeResult.amount_sat);
+        }
+        liveOp.signerAdvancedOpen = false;
+        liveOp.activeTab = 'signer';
+        liveOp.statusMessage = `Loaded Lightning on-chain fallback address ${fb} into Step 4 Guided Bitcoin Send.`;
+        rerenderSelf();
+      }
+    });
+    bodyEl.querySelector('#btn-live-clear-3file-inputs')?.addEventListener('click', () => {
+      liveOp.btcDestAddressInput = '';
+      liveOp.btcDestDecodeResult = null;
+      liveOp.lnInvoiceInput = '';
+      liveOp.lnInvoiceDecodeResult = null;
+      liveOp.statusMessage = 'Cleared Files 2 & 3 target inputs cleanly.';
+      rerenderSelf();
     });
 
     if (liveOp.vaultAdvancedOpen) {
@@ -2472,7 +2701,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
         : `${row.profile_id || 'direct'}: ${row.path || ''} (#${row.index ?? 0})`;
       const passSummary = firstProv?.passphrase_label || row.passphrase_label || 'EMPTY';
       const atas = Array.isArray(row.solana_atas) ? row.solana_atas : (Array.isArray(row.associated_token_accounts) ? row.associated_token_accounts : []);
-      const canSign = row.family === 'EVM' || row.family === 'SOL';
+      const canSign = row.family === 'EVM' || row.family === 'SOL' || row.family === 'BTC';
       const provSelectHtml = canSign && paths.length > 1
         ? `<select class="live-prov-sel" style="margin-bottom:4px;font-size:0.74rem;padding:2px 4px;">${paths.map((p, idx) => `<option value="${idx}" data-source="${esc(p.source || 'MNEMONIC')}" data-path="${esc(p.path || '')}" data-passlabel="${esc(p.passphrase_label || 'EMPTY_PASSPHRASE')}">${esc(p.profile_id || p.source || 'path')}: ${esc(p.path || '(direct)')} (${esc(p.passphrase_label || 'EMPTY_PASSPHRASE')})</option>`).join('')}</select>`
         : '';
@@ -2482,7 +2711,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
           <td class="mono">${esc(pathSummary)}</td>
           <td class="mono">${esc(passSummary)}</td>
           <td class="mono">${esc(row.address)}${atas.length ? `<div class="muted" style="font-size:0.75rem;">${atas.map((a) => `${esc(a.symbol)}: ${esc(a.ata_spl || a.token_program_ata || a.ata || '')}${a.ata_token2022 ? ` (T2022: ${esc(a.ata_token2022)})` : ''}`).join(' · ')}</div>` : ''}</td>
-          <td>${canSign ? `${provSelectHtml}<button type="button" class="btn-chip btn-live-send-signer" data-family="${esc(row.family)}" data-addr="${esc(row.address)}" data-source="${esc(firstProv.source || 'MNEMONIC')}" data-path="${esc(firstProv.path || '')}" data-passlabel="${esc(firstProv.passphrase_label || 'EMPTY_PASSPHRASE')}">Use in Signer</button>` : '<span class="muted">BTC</span>'}</td>
+          <td>${canSign ? `${provSelectHtml}<button type="button" class="btn-chip btn-live-send-signer" data-family="${esc(row.family)}" data-addr="${esc(row.address)}" data-source="${esc(firstProv.source || 'MNEMONIC')}" data-path="${esc(firstProv.path || '')}" data-passlabel="${esc(firstProv.passphrase_label || 'EMPTY_PASSPHRASE')}">${row.family === 'BTC' ? 'Use in BTC Send' : 'Use in Signer'}</button>` : '<span class="muted">—</span>'}</td>
         </tr>`;
     };
     const profileCheckboxGroup = (title, items) => `
@@ -2499,9 +2728,14 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
           <strong>Multi-Chain Path Matrix (${ALL_DERIVATION_PROFILES.length} Profiles · Default Extra Indices: 37, 613)</strong>
           <div class="btn-row" style="margin-top:0;">
             <button type="button" class="btn-chip" id="btn-live-select-all-profiles">Select All (${ALL_DERIVATION_PROFILES.length})</button>
+            <button type="button" class="btn-chip" id="btn-live-unselect-all-profiles" data-testid="btn-live-unselect-all-profiles">Unselect All</button>
             <button type="button" class="btn-chip" id="btn-live-select-4wm-profiles" data-testid="btn-live-select-4wm-profiles">4WM 4-Wallet Preset</button>
+            <button type="button" class="btn-chip" id="btn-live-mix-evm" data-testid="btn-live-mix-evm">Mix: EVM Only</button>
+            <button type="button" class="btn-chip" id="btn-live-mix-btc" data-testid="btn-live-mix-btc">Mix: BTC Only</button>
+            <button type="button" class="btn-chip" id="btn-live-mix-sol" data-testid="btn-live-mix-sol">Mix: SOL Only</button>
             <button type="button" class="btn-chip" id="btn-live-run-distinguishability" data-testid="btn-live-run-distinguishability">Audit Key/Addr Distinguishability</button>
             <button type="button" class="btn-chip" id="btn-live-next-100">Derive next 100 indices (+100)</button>
+            <button type="button" class="btn-chip" id="btn-live-reset-matrix-filters" data-testid="btn-live-reset-matrix-filters">Cancel / Reset</button>
           </div>
         </div>
         ${liveOp.distinguishabilityResult ? `<details style="margin-top:8px;"><summary><strong>Multi-Address &amp; Multi-Private-Key Distinguishability (${liveOp.distinguishabilityResult.distinct_addresses} addrs / ${liveOp.distinguishabilityResult.distinct_private_keys} distinct keys · 0 raw keys exposed)</strong></summary><pre class="output-box" data-testid="live-distinguishability-out" style="max-height:180px;">${esc(pretty(liveOp.distinguishabilityResult))}</pre></details>` : ''}
@@ -2605,6 +2839,12 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
           if (pth && !isDirectKey) liveOp.solPath = pth;
           liveOp.solExpectedSigner = addr;
           liveOp.signerAdvancedOpen = true;
+        } else if (fam === 'BTC') {
+          liveOp.btcSourceAddressInput = addr;
+          liveOp.btcChangeAddressInput = addr;
+          liveOp.btcKeyPath = isDirectKey ? '' : (pth || "m/84'/0'/0'/0/0");
+          liveOp.keySource = src;
+          liveOp.signerAdvancedOpen = false;
         } else {
           liveOp.approvalOwnerAddress = addr;
           liveOp.expectedFromAddress = addr;
@@ -2672,6 +2912,32 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
       liveOp.selectedProfiles = ALL_DERIVATION_PROFILES.map((p) => p.id);
       rerenderSelf();
     };
+    bodyEl.querySelector('#btn-live-unselect-all-profiles')?.addEventListener('click', () => {
+      syncMatrixInputs();
+      liveOp.selectedProfiles = [];
+      liveOp.statusMessage = 'Unselected all derivation profiles. Pick any mix or click Select All.';
+      rerenderSelf();
+    });
+    const setFamilyMix = (fam) => {
+      syncMatrixInputs();
+      liveOp.selectedProfiles = ALL_DERIVATION_PROFILES.filter((p) => p.family === fam).map((p) => p.id);
+      liveOp.statusMessage = `Selected ${fam} derivation profile mix (${liveOp.selectedProfiles.length} profiles).`;
+      rerenderSelf();
+    };
+    bodyEl.querySelector('#btn-live-mix-evm')?.addEventListener('click', () => setFamilyMix('EVM'));
+    bodyEl.querySelector('#btn-live-mix-btc')?.addEventListener('click', () => setFamilyMix('BTC'));
+    bodyEl.querySelector('#btn-live-mix-sol')?.addEventListener('click', () => setFamilyMix('SOL'));
+    bodyEl.querySelector('#btn-live-reset-matrix-filters')?.addEventListener('click', () => {
+      liveOp.selectedProfiles = ALL_DERIVATION_PROFILES.map((p) => p.id);
+      liveOp.accountIndex = 0;
+      liveOp.branchIndex = 0;
+      liveOp.startIndex = 0;
+      liveOp.count = 10;
+      liveOp.extraIndicesText = '37, 613';
+      liveOp.customPathsText = '';
+      liveOp.statusMessage = 'Reset derivation matrix filters to defaults.';
+      rerenderSelf();
+    });
     bodyEl.querySelector('#btn-live-select-4wm-profiles')?.addEventListener('click', () => {
       syncMatrixInputs();
       liveOp.selectedProfiles = [
@@ -2993,8 +3259,29 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
             <button type="button" class="btn-primary" id="btn-run-zeta-fadt" data-testid="btn-run-zeta-fadt">Synthesize Active Case ZETA–FADT Quotient &amp; Probes</button>
             <button type="button" class="btn-secondary" id="btn-run-zeta-25" data-testid="btn-run-zeta-25">Run ZETA–FADT 25-Control Witness</button>
             <button type="button" class="btn-secondary" id="btn-run-zeta-nc-theorems" data-testid="btn-run-zeta-nc-theorems">Verify Universal ZETA-BO (H1–H4) &amp; NC-1..NC-3</button>
+            <button type="button" class="btn-secondary" id="btn-run-nc-live-audit" data-testid="btn-run-nc-live-audit">Run Live NC-1..3 &amp; Proposed NC-4..6 Audit</button>
             ${liveOp.zetaFadtResult ? '<button type="button" class="btn-chip" id="btn-export-zeta-fadt" data-testid="btn-export-zeta-fadt">Export ZETA–FADT Packet (.json)</button><button type="button" class="btn-chip" id="btn-export-zeta-fadt-md" data-testid="btn-export-zeta-fadt-md">Export Readable Synthesis (.md)</button>' : ''}
           </div>
+          ${(() => {
+            const liveNc = liveOp.ncLiveAuditResult
+              || liveOp.zetaFadtResult?.nc_live_integration
+              || liveOp.harvestResult?.synthesis?.novel_cryptanalytic_live_audit
+              || null;
+            if (!liveNc) return '';
+            const nc1 = liveNc.nc1_cross_curve_lift;
+            const nc2 = liveNc.nc2_allowance_mobius;
+            const nc3 = liveNc.nc3_provenance_quotient;
+            const em = liveNc.emergent_proposals_nc4_nc6 || null;
+            return `
+              <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;" data-testid="live-nc-operational-badges">
+                ${nc1 ? `<span class="badge ${nc1.coupled_lift_required ? 'badge-warn' : 'badge-ok'}">Live NC-1: ${esc(nc1.status)}</span>` : ''}
+                ${nc2 ? `<span class="badge ${nc2.causal_collision_detected ? 'badge-danger' : 'badge-ok'}">Live NC-2: ${esc(nc2.status)} (SCC cycles=${esc(nc2.cyclic_scc_count ?? 0)})</span>` : ''}
+                ${nc3 ? `<span class="badge ${nc3.provenance_quotient_safe ? 'badge-ok' : 'badge-warn'}">Live NC-3: m_eff=${esc(nc3.m_eff)}/${esc(nc3.m)} · t_max=${esc(nc3.sharp_max_tolerated_byzantine_t)}</span>` : ''}
+                ${em ? `<span class="badge badge-warn">Proposed Emergent NC-4..NC-6: ${em.all_machine_verified ? '3/3 MACHINE VERIFIED' : 'HELD'} (${esc(em.status)})</span>` : ''}
+              </div>
+              ${em ? `<details style="margin-top:6px;"><summary>Inspect Live NC-1..NC-3 &amp; Proposed Emergent NC-4..NC-6 Receipts (Human Closure Reserved)</summary><pre class="output-box" data-testid="live-nc-audit-out" style="max-height:200px;margin-top:6px;">${esc(pretty(liveNc))}</pre></details>` : ''}
+            `;
+          })()}
           ${liveOp.zetaFadtResult ? (() => {
             const zSt = liveOp.zetaFadtResult.state;
             const zPs = liveOp.zetaFadtResult.probe_synthesis || {};
@@ -3705,6 +3992,29 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
         }
         onUpdate();
       });
+      bodyEl.querySelector('#btn-run-nc-live-audit')?.addEventListener('click', async () => {
+        liveOp.errorMessage = '';
+        try {
+          const evmH = liveOp.harvestResult?.evm_harvests || [];
+          const res = await localApi(liveOp, 'POST', '/local-api/nc/live-audit', {
+            matrix: liveOp.matrixResult || null,
+            active_hits: liveOp.harvestResult?.synthesis?.active_address_hits || [],
+            histories: liveOp.harvestResult?.histories || [],
+            m: Math.max(evmH.length, 3),
+            c_shared: 0,
+            t: 1,
+          });
+          if (!res.ok) {
+            liveOp.errorMessage = res.json?.error_code || 'NC_LIVE_AUDIT_FAILED';
+          } else {
+            liveOp.ncLiveAuditResult = res.json.data;
+            liveOp.statusMessage = `Live NC-1..3 audit complete + Proposed Emergent NC-4..6 (${res.json.data.emergent_proposals_nc4_nc6?.status || 'PROPOSED'}).`;
+          }
+        } catch (err) {
+          liveOp.errorMessage = err?.message || 'NC_LIVE_AUDIT_ERROR';
+        }
+        rerenderSelf();
+      });
       bodyEl.querySelector('#btn-export-zeta-fadt')?.addEventListener('click', () => {
         if (!liveOp.zetaFadtResult) return;
         downloadBlobFile('thoma_v41_zeta_fadt_packet.json', pretty(liveOp.zetaFadtResult), 'application/json;charset=utf-8');
@@ -3968,6 +4278,139 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
             ${liveOp.receiptHistory.length ? `<pre class="output-box" style="max-height:150px;margin-top:8px;">${esc(pretty(liveOp.receiptHistory.slice(0, 10)))}</pre>` : ''}
           </div>
         </div>
+
+        <div class="card" style="margin-top:12px;" data-testid="live-btc-ln-guided-card">
+          <div class="live-op-toolbar">
+            <div>
+              <h4 style="margin:0;">Guided Bitcoin &amp; Lightning Send, Adjust, Max &amp; Mix Panel</h4>
+              <p class="muted" style="margin:4px 0 0;">Flow-Core Pedagogue step-by-step builder: fetch live UTXOs, specify or adjust satoshis/fees, verify offline, then confirm broadcast.</p>
+            </div>
+            <button type="button" class="btn-chip" id="btn-live-btc-cancel-draft" data-testid="btn-live-btc-cancel-draft">Cancel / Reset Draft</button>
+          </div>
+          <div class="consequence-band consequence-safe"><strong>Step A (Read-Only):</strong> Fetch UTXOs &amp; fee estimates from Esplora — zero funds move.</div>
+          <div class="grid-3">
+            <div>
+              <label class="field-label" for="live-btc-src-addr">Source Bitcoin Address (from Step 2)</label>
+              <input type="text" id="live-btc-src-addr" data-testid="live-btc-src-addr" class="mono" value="${esc(liveOp.btcSourceAddressInput || '')}" placeholder="bc1q... or tb1q...">
+            </div>
+            <div>
+              <label class="field-label" for="live-btc-esplora-guided">Bitcoin Esplora API URL</label>
+              <input type="text" id="live-btc-esplora-guided" class="mono" value="${esc(liveOp.btcEsploraUrl || 'https://mempool.space/api')}">
+            </div>
+            <div style="display:flex;align-items:flex-end;">
+              <button type="button" class="btn-secondary" id="btn-live-btc-fetch-utxos" data-testid="btn-live-btc-fetch-utxos">Fetch UTXOs &amp; Live Fees</button>
+            </div>
+          </div>
+          ${liveOp.btcUtxoFetchResult ? `
+            <p class="muted" data-testid="live-btc-utxo-summary" style="margin:6px 0 0;">
+              <strong>UTXOs Found:</strong> ${esc(liveOp.btcUtxoFetchResult.utxo_count)} · <strong>Total:</strong> ${esc(liveOp.btcUtxoFetchResult.total_sats)} sats (confirmed: ${esc(liveOp.btcUtxoFetchResult.confirmed_sats)} sats) ·
+              Fees: Economy ${esc(liveOp.btcUtxoFetchResult.fee_tiers?.economy_sat_per_vb)} / Standard ${esc(liveOp.btcUtxoFetchResult.fee_tiers?.standard_sat_per_vb)} / Priority ${esc(liveOp.btcUtxoFetchResult.fee_tiers?.priority_sat_per_vb)} sat/vB
+            </p>
+          ` : ''}
+
+          <div class="consequence-band consequence-offline-sign" style="margin-top:10px;"><strong>Step B (Offline Plan &amp; Dry-Run Sign):</strong> Specify, raise/lower, max-sweep, or mix outputs. Signing locally does NOT send funds until Step C.</div>
+          <div class="grid-2">
+            <div>
+              <label class="field-label" for="live-btc-dest-addr">Destination Bitcoin Address (File 2 or paste)</label>
+              <input type="text" id="live-btc-dest-addr" data-testid="live-btc-dest-addr" class="mono" value="${esc(liveOp.btcDestAddressInput || '')}" placeholder="bc1q... or tb1q...">
+            </div>
+            <div>
+              <label class="field-label" for="live-btc-change-addr">Change Return Address (optional; defaults to Source)</label>
+              <input type="text" id="live-btc-change-addr" class="mono" value="${esc(liveOp.btcChangeAddressInput || liveOp.btcSourceAddressInput || '')}" placeholder="defaults to source address">
+            </div>
+          </div>
+          <div class="grid-2" style="margin-top:6px;">
+            <div>
+              <label class="field-label" for="live-btc-send-sats">Amount to Send (satoshis)${liveOp.btcSweepMax ? ' — MAX SWEEP ACTIVE' : ''}</label>
+              <input type="text" id="live-btc-send-sats" data-testid="live-btc-send-sats" class="mono" value="${esc(liveOp.btcSendAmountSats || '10000')}" ${liveOp.btcSweepMax ? 'disabled' : ''}>
+              <div class="btn-row" style="margin-top:6px;">
+                <button type="button" class="btn-chip" id="btn-btc-amt-lower" data-testid="btn-btc-amt-lower">Lower (-10%)</button>
+                <button type="button" class="btn-chip" id="btn-btc-amt-raise" data-testid="btn-btc-amt-raise">Raise (+10%)</button>
+                <button type="button" class="btn-chip" id="btn-btc-amt-25" data-testid="btn-btc-amt-25">25%</button>
+                <button type="button" class="btn-chip" id="btn-btc-amt-50" data-testid="btn-btc-amt-50">50%</button>
+                <button type="button" class="btn-chip" id="btn-btc-amt-max" data-testid="btn-btc-amt-max">${liveOp.btcSweepMax ? 'Max Active (Click to Specify)' : 'Max (Sweep All)'}</button>
+              </div>
+            </div>
+            <div>
+              <label class="field-label" for="live-btc-fee-rate">Miner Fee Rate (sat/vB)</label>
+              <input type="number" id="live-btc-fee-rate" data-testid="live-btc-fee-rate" min="1" max="5000" value="${esc(liveOp.btcFeeRateSatPerVb ?? 6)}">
+              <div class="btn-row" style="margin-top:6px;">
+                <button type="button" class="btn-chip" id="btn-btc-fee-econ">Economy</button>
+                <button type="button" class="btn-chip" id="btn-btc-fee-std">Standard</button>
+                <button type="button" class="btn-chip" id="btn-btc-fee-prio">Priority</button>
+                <button type="button" class="btn-chip" id="btn-btc-fee-lower" data-testid="btn-btc-fee-lower">Lower (-1)</button>
+                <button type="button" class="btn-chip" id="btn-btc-fee-raise" data-testid="btn-btc-fee-raise">Raise (+1)</button>
+              </div>
+            </div>
+          </div>
+          <label style="display:inline-flex;align-items:center;gap:6px;margin-top:8px;">
+            <input type="checkbox" id="chk-btc-mix-mode" data-testid="chk-btc-mix-mode" ${liveOp.btcMixEnabled ? 'checked' : ''}>
+            <strong>Mix Mode:</strong> Split across multiple Bitcoin recipients in one transaction
+          </label>
+          ${liveOp.btcMixEnabled ? `
+            <div style="margin-top:6px;">
+              <label class="field-label" for="live-btc-mix-recipients">Multi-Recipient Mix List (one per line: <code>address, satoshis</code>)</label>
+              <textarea id="live-btc-mix-recipients" class="mono" rows="2" placeholder="tb1q..., 5000&#10;tb1q..., 5000">${esc(liveOp.btcMixRecipientsText || '')}</textarea>
+            </div>
+          ` : ''}
+          <div class="btn-row" style="margin-top:8px;">
+            <button type="button" class="btn-primary" id="btn-live-btc-verify-plan" data-testid="btn-live-btc-verify-plan">Verify Offline &amp; Sign P2WPKH Dry-Run</button>
+          </div>
+          ${liveOp.btcSendPlanResult ? `
+            <div class="consequence-band consequence-offline-sign" data-testid="live-btc-plan-summary" style="margin-top:8px;">
+              <strong>Plan Ready (${esc(liveOp.btcSendPlanResult.mode)}):</strong> ${esc(liveOp.btcSendPlanResult.consequence_summary || '')}
+              ${(liveOp.btcSendPlanResult.warnings || []).length ? `<br><span class="badge badge-warn">${esc(liveOp.btcSendPlanResult.warnings.join(' · '))}</span>` : ''}
+              ${liveOp.btcBuiltSignedResult?.txid ? `<div class="mono" style="font-size:0.78rem;margin-top:4px;">Signed Dry-Run TXID: ${esc(liveOp.btcBuiltSignedResult.txid)} (${esc(liveOp.btcBuiltSignedResult.vbytes)} vB)</div>` : ''}
+            </div>
+            <details style="margin-top:4px;"><summary>Inspect Offline BTC Plan &amp; Signed Raw Tx JSON</summary><pre class="output-box" style="max-height:180px;">${esc(pretty({ plan: liveOp.btcSendPlanResult, signed: liveOp.btcBuiltSignedResult }))}</pre></details>
+          ` : ''}
+
+          <div class="consequence-band consequence-live-broadcast" style="margin-top:10px;"><strong>Step C (Irreversible Live Broadcast):</strong> Only check Confirm after reviewing the exact satoshis, address, and miner fee above.</div>
+          <div class="btn-row" style="align-items:center;">
+            <label style="display:inline-flex;align-items:center;gap:6px;">
+              <input type="checkbox" id="chk-live-btc-broadcast-confirm" data-testid="chk-live-btc-broadcast-confirm">
+              Explicitly confirm irreversible Bitcoin broadcast
+            </label>
+            <button type="button" class="btn-secondary" id="btn-live-btc-broadcast" data-testid="btn-live-btc-broadcast" ${liveOp.btcBuiltSignedResult?.raw_tx_hex ? '' : 'disabled'}>Confirm &amp; Broadcast BTC Tx</button>
+            <button type="button" class="btn-chip" id="btn-live-btc-check-status" data-testid="btn-live-btc-check-status" ${liveOp.btcBroadcastResult?.txid ? '' : 'disabled'}>Check Confirmation Status</button>
+          </div>
+          ${liveOp.btcBroadcastResult || liveOp.btcTxStatusResult ? `<details style="margin-top:6px;"><summary>Inspect Live BTC Broadcast &amp; Confirmation Receipt</summary><pre class="output-box" style="max-height:160px;">${esc(pretty({ broadcast: liveOp.btcBroadcastResult, status: liveOp.btcTxStatusResult }))}</pre></details>` : ''}
+
+          <details style="margin-top:12px;" ${liveOp.lnInvoiceDecodeResult ? 'open' : ''}>
+            <summary><strong>Lightning BOLT-11 Settlement Adapter (File 3 · Optional Layer-2 Node Payment)</strong></summary>
+            <div style="margin-top:8px;">
+              ${liveOp.lnInvoiceDecodeResult ? `
+                <div class="consequence-band ${liveOp.lnInvoiceDecodeResult.valid && !liveOp.lnInvoiceDecodeResult.expired ? 'consequence-safe' : 'consequence-live-broadcast'}">
+                  <strong>Loaded Invoice (${esc(liveOp.lnInvoiceDecodeResult.settlement_lane)}):</strong> ${esc(liveOp.lnInvoiceDecodeResult.plain_english_summary)}
+                </div>
+              ` : '<p class="muted">Load File 3 (Lightning BOLT-11 invoice) in Step 1 first, or paste it there to decode its exact amount, expiry, and fallback address.</p>'}
+              <div class="grid-3">
+                <div>
+                  <label class="field-label" for="live-ln-adapter-url">Lightning Node Adapter URL (LND / LNbits)</label>
+                  <input type="text" id="live-ln-adapter-url" class="mono" value="${esc(liveOp.lnAdapterUrl || '')}" placeholder="http://127.0.0.1:8080 or https://...">
+                </div>
+                <div>
+                  <label class="field-label" for="live-ln-adapter-kind">Adapter Kind</label>
+                  <select id="live-ln-adapter-kind">
+                    <option value="LND_REST" ${liveOp.lnAdapterKind === 'LND_REST' ? 'selected' : ''}>LND REST</option>
+                    <option value="LNBITS_REST" ${liveOp.lnAdapterKind === 'LNBITS_REST' ? 'selected' : ''}>LNbits REST</option>
+                    <option value="GENERIC_JSON_POST" ${liveOp.lnAdapterKind === 'GENERIC_JSON_POST' ? 'selected' : ''}>Generic JSON POST</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field-label" for="live-ln-adapter-auth">Adapter Macaroon / API Key (zero-echo)</label>
+                  <input type="password" id="live-ln-adapter-auth" autocomplete="off" placeholder="cleared immediately on send">
+                </div>
+              </div>
+              <div class="btn-row" style="align-items:center;margin-top:6px;">
+                <label style="display:inline-flex;align-items:center;gap:6px;"><input type="checkbox" id="chk-live-ln-pay-confirm"> Explicitly confirm Lightning payment</label>
+                <button type="button" class="btn-secondary" id="btn-live-ln-pay" data-testid="btn-live-ln-pay">Pay Lightning Invoice via Adapter</button>
+                ${liveOp.lnInvoiceDecodeResult?.fallback_onchain_address ? `<button type="button" class="btn-chip" id="btn-live-ln-use-fallback">Copy On-Chain Fallback → BTC Send Above</button>` : ''}
+              </div>
+              ${liveOp.lnPaymentResult ? `<details style="margin-top:6px;"><summary>Inspect Lightning Payment Receipt</summary><pre class="output-box" style="max-height:150px;">${esc(pretty(liveOp.lnPaymentResult))}</pre></details>` : ''}
+            </div>
+          </details>
+        </div>
       ` : `
         <div class="grid-2" style="margin-top:10px;">
           <div class="card">
@@ -4127,6 +4570,24 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
       liveOp.approvalPassphraseLabel = bodyEl.querySelector('#live-app-pass')?.value.trim() ?? liveOp.approvalPassphraseLabel;
       const chk = bodyEl.querySelector('#live-app-confirm');
       if (chk) liveOp.approvalConfirmedBroadcast = Boolean(chk.checked);
+      const btcSrc = bodyEl.querySelector('#live-btc-src-addr');
+      const btcEsp = bodyEl.querySelector('#live-btc-esplora-guided');
+      const btcDst = bodyEl.querySelector('#live-btc-dest-addr');
+      const btcChg = bodyEl.querySelector('#live-btc-change-addr');
+      const btcAmt = bodyEl.querySelector('#live-btc-send-sats');
+      const btcFee = bodyEl.querySelector('#live-btc-fee-rate');
+      const btcMix = bodyEl.querySelector('#live-btc-mix-recipients');
+      const lnUrl = bodyEl.querySelector('#live-ln-adapter-url');
+      const lnKind = bodyEl.querySelector('#live-ln-adapter-kind');
+      if (btcSrc) liveOp.btcSourceAddressInput = btcSrc.value.trim();
+      if (btcEsp && btcEsp.value.trim()) liveOp.btcEsploraUrl = btcEsp.value.trim();
+      if (btcDst) liveOp.btcDestAddressInput = btcDst.value.trim();
+      if (btcChg) liveOp.btcChangeAddressInput = btcChg.value.trim();
+      if (btcAmt && !liveOp.btcSweepMax) liveOp.btcSendAmountSats = btcAmt.value.trim();
+      if (btcFee && Number(btcFee.value) > 0) liveOp.btcFeeRateSatPerVb = Number(btcFee.value);
+      if (btcMix) liveOp.btcMixRecipientsText = btcMix.value;
+      if (lnUrl) liveOp.lnAdapterUrl = lnUrl.value.trim();
+      if (lnKind) liveOp.lnAdapterKind = lnKind.value;
     };
     const readAdvancedTxFields = () => {
       if (!liveOp.signerAdvancedOpen) return;
@@ -4352,6 +4813,208 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
           });
         }
       };
+
+      // Guided Bitcoin & Lightning Send, Adjust, Max & Mix Handlers (RPB-B-0.XXV / XXVII)
+      const syncGuidedBtcFields = () => {
+        const srcEl = bodyEl.querySelector('#live-btc-src-addr');
+        const espEl = bodyEl.querySelector('#live-btc-esplora-guided');
+        const dstEl = bodyEl.querySelector('#live-btc-dest-addr');
+        const chgEl = bodyEl.querySelector('#live-btc-change-addr');
+        const amtEl = bodyEl.querySelector('#live-btc-send-sats');
+        const feeEl = bodyEl.querySelector('#live-btc-fee-rate');
+        const mixEl = bodyEl.querySelector('#live-btc-mix-recipients');
+        const lnUrlEl = bodyEl.querySelector('#live-ln-adapter-url');
+        const lnKindEl = bodyEl.querySelector('#live-ln-adapter-kind');
+        if (srcEl) liveOp.btcSourceAddressInput = srcEl.value.trim();
+        if (espEl) liveOp.btcEsploraUrl = espEl.value.trim();
+        if (dstEl) liveOp.btcDestAddressInput = dstEl.value.trim();
+        if (chgEl) liveOp.btcChangeAddressInput = chgEl.value.trim();
+        if (amtEl && !liveOp.btcSweepMax) liveOp.btcSendAmountSats = amtEl.value.trim();
+        if (feeEl) liveOp.btcFeeRateSatPerVb = Math.max(1, Number(feeEl.value) || 6);
+        if (mixEl) liveOp.btcMixRecipientsText = mixEl.value;
+        if (lnUrlEl) liveOp.lnAdapterUrl = lnUrlEl.value.trim();
+        if (lnKindEl) liveOp.lnAdapterKind = lnKindEl.value;
+      };
+      bodyEl.querySelector('#btn-live-btc-cancel-draft')?.addEventListener('click', () => {
+        liveOp.btcSendAmountSats = '10000';
+        liveOp.btcFeeRateSatPerVb = 6;
+        liveOp.btcSweepMax = false;
+        liveOp.btcMixEnabled = false;
+        liveOp.btcMixRecipientsText = '';
+        liveOp.btcSendPlanResult = null;
+        liveOp.btcBuiltSignedResult = null;
+        liveOp.statusMessage = 'Reset Bitcoin send draft cleanly.';
+        rerenderSelf();
+      });
+      bodyEl.querySelector('#btn-live-btc-fetch-utxos')?.addEventListener('click', async () => {
+        syncGuidedBtcFields();
+        liveOp.errorMessage = '';
+        const res = await localApi(liveOp, 'POST', '/local-api/btc/utxos-and-fees', {
+          esplora_url: liveOp.btcEsploraUrl,
+          address: liveOp.btcSourceAddressInput,
+        });
+        if (!res.ok) liveOp.errorMessage = res.json?.error_code || 'BTC_UTXO_FETCH_FAILED';
+        else {
+          liveOp.btcUtxoFetchResult = res.json.data;
+          if (res.json.data?.fee_tiers?.standard_sat_per_vb) {
+            liveOp.btcFeeRateSatPerVb = res.json.data.fee_tiers.standard_sat_per_vb;
+          }
+          liveOp.statusMessage = `Loaded ${res.json.data.utxo_count} UTXO(s) totaling ${res.json.data.total_sats} sats.`;
+        }
+        rerenderSelf();
+      });
+      const adjustBtcAmountPct = (multNum, multDen) => {
+        syncGuidedBtcFields();
+        liveOp.btcSweepMax = false;
+        const cur = /^\d+$/.test(String(liveOp.btcSendAmountSats || '')) ? BigInt(liveOp.btcSendAmountSats) : 10000n;
+        const next = (cur * BigInt(multNum)) / BigInt(multDen);
+        liveOp.btcSendAmountSats = (next < 546n ? 546n : next).toString();
+        rerenderSelf();
+      };
+      const setBtcFractionOfBalance = (num, den) => {
+        syncGuidedBtcFields();
+        liveOp.btcSweepMax = false;
+        const total = BigInt(liveOp.btcUtxoFetchResult?.total_sats || '100000');
+        const next = (total * BigInt(num)) / BigInt(den);
+        liveOp.btcSendAmountSats = (next < 546n ? 546n : next).toString();
+        rerenderSelf();
+      };
+      bodyEl.querySelector('#btn-btc-amt-lower')?.addEventListener('click', () => adjustBtcAmountPct(9, 10));
+      bodyEl.querySelector('#btn-btc-amt-raise')?.addEventListener('click', () => adjustBtcAmountPct(11, 10));
+      bodyEl.querySelector('#btn-btc-amt-25')?.addEventListener('click', () => setBtcFractionOfBalance(1, 4));
+      bodyEl.querySelector('#btn-btc-amt-50')?.addEventListener('click', () => setBtcFractionOfBalance(1, 2));
+      bodyEl.querySelector('#btn-btc-amt-max')?.addEventListener('click', () => {
+        syncGuidedBtcFields();
+        liveOp.btcSweepMax = !liveOp.btcSweepMax;
+        liveOp.statusMessage = liveOp.btcSweepMax ? 'Max (Sweep All) mode armed.' : 'Switched back to exact satoshi amount.';
+        rerenderSelf();
+      });
+      bodyEl.querySelector('#btn-btc-fee-econ')?.addEventListener('click', () => {
+        syncGuidedBtcFields();
+        liveOp.btcFeeRateSatPerVb = liveOp.btcUtxoFetchResult?.fee_tiers?.economy_sat_per_vb || 2;
+        rerenderSelf();
+      });
+      bodyEl.querySelector('#btn-btc-fee-std')?.addEventListener('click', () => {
+        syncGuidedBtcFields();
+        liveOp.btcFeeRateSatPerVb = liveOp.btcUtxoFetchResult?.fee_tiers?.standard_sat_per_vb || 6;
+        rerenderSelf();
+      });
+      bodyEl.querySelector('#btn-btc-fee-prio')?.addEventListener('click', () => {
+        syncGuidedBtcFields();
+        liveOp.btcFeeRateSatPerVb = liveOp.btcUtxoFetchResult?.fee_tiers?.priority_sat_per_vb || 12;
+        rerenderSelf();
+      });
+      bodyEl.querySelector('#btn-btc-fee-lower')?.addEventListener('click', () => {
+        syncGuidedBtcFields();
+        liveOp.btcFeeRateSatPerVb = Math.max(1, (Number(liveOp.btcFeeRateSatPerVb) || 6) - 1);
+        rerenderSelf();
+      });
+      bodyEl.querySelector('#btn-btc-fee-raise')?.addEventListener('click', () => {
+        syncGuidedBtcFields();
+        liveOp.btcFeeRateSatPerVb = Math.min(5000, (Number(liveOp.btcFeeRateSatPerVb) || 6) + 1);
+        rerenderSelf();
+      });
+      bodyEl.querySelector('#chk-btc-mix-mode')?.addEventListener('change', (e) => {
+        syncGuidedBtcFields();
+        liveOp.btcMixEnabled = Boolean(e.target.checked);
+        rerenderSelf();
+      });
+      bodyEl.querySelector('#btn-live-btc-verify-plan')?.addEventListener('click', async () => {
+        syncGuidedBtcFields();
+        liveOp.errorMessage = '';
+        let recipients = [];
+        if (liveOp.btcMixEnabled && liveOp.btcMixRecipientsText.trim()) {
+          recipients = liveOp.btcMixRecipientsText.split(/\r?\n/).map((line) => {
+            const [a, v] = line.split(',').map((s) => s.trim());
+            return a ? { address: a, value_sats: v || '0' } : null;
+          }).filter(Boolean);
+        } else {
+          recipients = [{ address: liveOp.btcDestAddressInput, value_sats: liveOp.btcSendAmountSats }];
+        }
+        const res = await localApi(liveOp, 'POST', '/local-api/btc/prepare-p2wpkh-send', {
+          utxos: liveOp.btcUtxoFetchResult?.utxos || [],
+          recipients,
+          fee_rate_sat_per_vb: liveOp.btcFeeRateSatPerVb,
+          change_address: liveOp.btcChangeAddressInput || liveOp.btcSourceAddressInput || null,
+          sweep_max: liveOp.btcSweepMax,
+          sign_offline: Boolean(liveOp.vaultSessionActive),
+          key_selector: { source: liveOp.keySource || 'MNEMONIC', path: liveOp.btcKeyPath || "m/84'/0'/0'/0/0", passphrase_label: liveOp.activePassphraseLabel || 'EMPTY_PASSPHRASE' },
+        });
+        if (!res.ok) {
+          liveOp.errorMessage = res.json?.error_code || 'BTC_PLAN_FAILED';
+        } else {
+          liveOp.btcSendPlanResult = res.json.data.plan;
+          liveOp.btcBuiltSignedResult = res.json.data.signed;
+          liveOp.statusMessage = res.json.data.signed
+            ? `Offline P2WPKH tx verified & signed (TXID ${res.json.data.signed.txid.slice(0, 14)}…). Not broadcast yet.`
+            : 'Offline BTC plan verified (load key in Step 1 to sign dry-run).';
+        }
+        rerenderSelf();
+      });
+      bodyEl.querySelector('#btn-live-btc-broadcast')?.addEventListener('click', async () => {
+        syncGuidedBtcFields();
+        liveOp.errorMessage = '';
+        const confirmed = Boolean(bodyEl.querySelector('#chk-live-btc-broadcast-confirm')?.checked);
+        const res = await localApi(liveOp, 'POST', '/local-api/btc/broadcast', {
+          esplora_url: liveOp.btcEsploraUrl,
+          raw_tx_hex: liveOp.btcBuiltSignedResult?.raw_tx_hex || '',
+          operator_confirmed_broadcast: confirmed,
+        });
+        if (!res.ok) liveOp.errorMessage = res.json?.error_code || 'BTC_BROADCAST_FAILED';
+        else {
+          liveOp.btcBroadcastResult = res.json.data;
+          liveOp.receiptHistory = [res.json.data, ...liveOp.receiptHistory];
+          liveOp.statusMessage = `Bitcoin transaction broadcast: ${res.json.data.txid}`;
+        }
+        rerenderSelf();
+      });
+      bodyEl.querySelector('#btn-live-btc-check-status')?.addEventListener('click', async () => {
+        syncGuidedBtcFields();
+        liveOp.errorMessage = '';
+        const res = await localApi(liveOp, 'POST', '/local-api/btc/tx-status', {
+          esplora_url: liveOp.btcEsploraUrl,
+          txid: liveOp.btcBroadcastResult?.txid || '',
+        });
+        if (!res.ok) liveOp.errorMessage = res.json?.error_code || 'BTC_TX_STATUS_FAILED';
+        else {
+          liveOp.btcTxStatusResult = res.json.data;
+          liveOp.statusMessage = `BTC tx status: confirmed=${res.json.data.confirmed} (block ${res.json.data.block_height ?? 'mempool'}).`;
+        }
+        rerenderSelf();
+      });
+      bodyEl.querySelector('#btn-live-ln-use-fallback')?.addEventListener('click', () => {
+        const fb = liveOp.lnInvoiceDecodeResult?.fallback_onchain_address;
+        if (fb) {
+          liveOp.btcDestAddressInput = fb;
+          if (liveOp.lnInvoiceDecodeResult?.amount_sat) liveOp.btcSendAmountSats = String(liveOp.lnInvoiceDecodeResult.amount_sat);
+          liveOp.statusMessage = `Copied Lightning on-chain fallback address ${fb} into Bitcoin Send above.`;
+          rerenderSelf();
+        }
+      });
+      bodyEl.querySelector('#btn-live-ln-pay')?.addEventListener('click', async () => {
+        syncGuidedBtcFields();
+        liveOp.errorMessage = '';
+        const authEl = bodyEl.querySelector('#live-ln-adapter-auth');
+        const authVal = authEl ? authEl.value : '';
+        if (authEl) authEl.value = '';
+        const confirmed = Boolean(bodyEl.querySelector('#chk-live-ln-pay-confirm')?.checked);
+        const res = await localApi(liveOp, 'POST', '/local-api/btc/lightning-pay', {
+          adapter_url: liveOp.lnAdapterUrl,
+          adapter_kind: liveOp.lnAdapterKind,
+          adapter_auth_header: authVal,
+          bolt11: liveOp.lnInvoiceInput,
+          operator_confirmed_broadcast: confirmed,
+        });
+        if (!res.ok) {
+          liveOp.errorMessage = res.json?.error_code || 'LIGHTNING_PAYMENT_FAILED';
+          if (res.json?.data) liveOp.lnPaymentResult = res.json.data;
+        } else {
+          liveOp.lnPaymentResult = res.json.data;
+          liveOp.receiptHistory = [res.json.data, ...liveOp.receiptHistory];
+          liveOp.statusMessage = `Lightning payment settled (hash ${String(res.json.data.payment_hash_hex || '').slice(0, 14)}…).`;
+        }
+        rerenderSelf();
+      });
     } else {
       bodyEl.querySelector('#live-tx-key-source').onchange = (e) => {
         readAdvancedTxFields();

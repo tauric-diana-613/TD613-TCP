@@ -268,7 +268,6 @@ function main() {
     loadEntry('receipts/QUALIFICATION_RECEIPT_HMA_V2.json', path.join(DOCS_DIR, 'QUALIFICATION_RECEIPT_HMA_V2.json'), leakRe),
     loadEntry('receipts/QUALIFICATION_RECEIPT_V3.json', path.join(ROOT, 'docs', 'research', 'wild-field', 'recon-salon-v3', 'QUALIFICATION_RECEIPT_V3.json'), leakRe),
     loadOptionalEntry('archive/TD613_HMA_V33_Qualification_Dossier.md', path.join(DOCS_DIR, 'archive', 'TD613_HMA_V33_Qualification_Dossier.md'), leakRe),
-    loadOptionalEntry('TD613_THOMA_V4.1_RPB_B0_EMERGENCE_HQ_TRIAL_FLIGHT_HANDOFF.md', path.join(DOCS_DIR, 'TD613_THOMA_V4.1_RPB_B0_EMERGENCE_HQ_TRIAL_FLIGHT_HANDOFF.md'), leakRe),
     loadEntry('TD613_THOMA_V4.1_Unified_Mathematical_and_Research_Kernel_Qualification.md', path.join(DOCS_DIR, 'TD613_THOMA_V4.1_Unified_Mathematical_and_Research_Kernel_Qualification.md'), leakRe),
   ].filter(Boolean);
 

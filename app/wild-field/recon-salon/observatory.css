@@ -977,3 +977,106 @@ svg.hma-geo-svg,
   border-color: rgba(4, 120, 87, 0.5);
   color: #064e3b;
 }
+
+/* RPB-B-0.XXV — Flow-Core Pedagogue, OCD & Dyslexia-Friendly Reading Comfort */
+.live-op-card.pedagogue-comfort {
+  line-height: 1.65;
+  letter-spacing: 0.02em;
+  word-spacing: 0.06em;
+}
+
+.live-op-card.pedagogue-comfort p,
+.live-op-card.pedagogue-comfort li,
+.live-op-card.pedagogue-comfort label {
+  max-width: 72ch;
+}
+
+.live-op-card.pedagogue-comfort button,
+.live-op-card.pedagogue-comfort select,
+.live-op-card.pedagogue-comfort input[type="text"],
+.live-op-card.pedagogue-comfort input[type="number"],
+.live-op-card.pedagogue-comfort input[type="password"] {
+  min-height: 36px;
+}
+
+.flow-breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.02);
+  font-size: 0.82rem;
+}
+
+.flow-step-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 0.8rem;
+}
+
+.flow-step-pill.is-active {
+  border-color: rgba(218, 172, 88, 0.85);
+  background: rgba(218, 172, 88, 0.16);
+  font-weight: 600;
+}
+
+.consequence-band {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border-radius: 6px;
+  border-left: 4px solid var(--border);
+  font-size: 0.85rem;
+}
+
+.consequence-safe {
+  border-left-color: #10b981;
+  background: rgba(16, 185, 129, 0.09);
+}
+
+.consequence-offline-sign {
+  border-left-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.1);
+}
+
+.consequence-live-broadcast {
+  border-left-color: #ef4444;
+  background: rgba(239, 68, 68, 0.11);
+}
+
+[data-register="parchment-ink"] .consequence-safe {
+  background: rgba(5, 150, 105, 0.09);
+  color: #064e3b;
+}
+
+[data-register="parchment-ink"] .consequence-offline-sign {
+  background: rgba(217, 119, 6, 0.1);
+  color: #78350f;
+}
+
+[data-register="parchment-ink"] .consequence-live-broadcast {
+  background: rgba(220, 38, 38, 0.1);
+  color: #7f1d1d;
+}
+
+.trial-3file-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.trial-file-slot {
+  padding: 10px 12px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+}
