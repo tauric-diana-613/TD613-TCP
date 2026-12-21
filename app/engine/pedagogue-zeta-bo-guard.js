@@ -1,0 +1,239 @@
+// TD613 · Dome-World Ash & Pedagogue ZETA-BO Automatic Assay Violation Guard (RPB-B-20)
+// Composes `app/engine/td613-zeta-bo-universal-theorem.js` with
+// `app/engine/pedagogue-research-assay-witness.js` so multi-probe Dome-World / Ash / Pedagogue
+// assay designs automatically flag H1 fiber collapse, H2 monotonicity violation,
+// H3 non-submodular coupling (NS-01..NS-07), and H4 shared-upstream aliasing (m_eff < m).
+//
+// Pure browser/Node ESM (zero node:* imports; offline-standalone compatible).
+
+import {
+  ZETA_BO_UNIVERSAL_HYPOTHESES,
+  ZETA_BO_UNIVERSAL_STATUS,
+  verifyNecessaryAndSufficientUniversalZetaFadtTheorem,
+  verifyUniversalBoundedObserverCollisionTheorem,
+} from './td613-zeta-bo-universal-theorem.js';
+import {
+  compilePedagogueResearchAssayWitness,
+} from './pedagogue-research-assay-witness.js';
+
+export const PEDAGOGUE_ZETA_BO_GUARD_SCHEMA = 'td613.pedagogue.zeta-bo-assay-guard/v0.1';
+
+function deepFreeze(obj) {
+  if (obj && typeof obj === 'object' && !Object.isFrozen(obj)) {
+    Object.values(obj).forEach(deepFreeze);
+    Object.freeze(obj);
+  }
+  return obj;
+}
+
+function allSubsets(items) {
+  const out = [[]];
+  for (const item of items) {
+    const len = out.length;
+    for (let i = 0; i < len; i += 1) out.push([...out[i], item]);
+  }
+  return out;
+}
+
+function evaluateSeparationUtility(probesSubset, hypotheses, observations, utilityFn) {
+  const sorted = [...new Set(probesSubset)].sort();
+  if (typeof utilityFn === 'function') return Number(utilityFn(sorted));
+  let sep = 0;
+  for (let i = 0; i < hypotheses.length; i += 1) {
+    for (let j = i + 1; j < hypotheses.length; j += 1) {
+      const h1 = hypotheses[i];
+      const h2 = hypotheses[j];
+      if (sorted.some((p) => observations?.[p]?.[h1] !== observations?.[p]?.[h2])) sep += 1;
+    }
+  }
+  return sep;
+}
+
+function checkH2H3OverPowerSet({ probes, hypotheses, observations, utilityFn }) {
+  const capped = probes.slice(0, 10);
+  const subsets = allSubsets(capped);
+  const valCache = new Map();
+  const valOf = (arr) => {
+    const k = [...new Set(arr)].sort().join('\u0001');
+    if (!valCache.has(k)) {
+      valCache.set(k, evaluateSeparationUtility(arr, hypotheses, observations, utilityFn));
+    }
+    return valCache.get(k);
+  };
+
+  let h2Monotone = true;
+  let h2Witness = null;
+  let h3Submodular = true;
+  let h3Witness = null;
+
+  for (const A of subsets) {
+    const setA = new Set(A);
+    const fA = valOf(A);
+    for (const e of capped) {
+      if (setA.has(e)) continue;
+      const gainA = valOf([...A, e]) - fA;
+      if (gainA < -1e-12 && h2Monotone) {
+        h2Monotone = false;
+        h2Witness = { A, probe: e, marginal_gain: gainA };
+      }
+      for (const B of subsets) {
+        if (B.length <= A.length) continue;
+        const setB = new Set(B);
+        if (setB.has(e)) continue;
+        if (!A.every((x) => setB.has(x))) continue;
+        const gainB = valOf([...B, e]) - valOf(B);
+        if (gainB > gainA + 1e-12 && h3Submodular) {
+          h3Submodular = false;
+          h3Witness = { A, B, probe: e, gain_A: gainA, gain_B: gainB };
+        }
+      }
+    }
+  }
+
+  return {
+    probes_checked: capped.length,
+    h2_monotone: h2Monotone,
+    h2_violation_witness: h2Witness,
+    h3_submodular: h3Submodular,
+    h3_violation_witness: h3Witness,
+  };
+}
+
+/**
+ * Evaluates a Pedagogue / Dome-World Ash multi-probe assay specification against
+ * Universal ZETA-BO hypotheses H1-H4 and the 7 canonical non-submodular failure classes.
+ */
+export function auditPedagogueAssayAgainstZetaBo(spec = {}) {
+  const assayId = String(spec.assay_id || 'ASSAY_UNSPECIFIED').trim();
+  const mechanismId = String(spec.mechanism_id || 'MULTI_PROBE_DISCRIMINATION').trim().toUpperCase();
+  const contextFamily = String(spec.context_family || 'DOME_WORLD_ASH').trim().toUpperCase();
+  const hypotheses = Array.isArray(spec.hypotheses) ? spec.hypotheses.map(String) : [];
+  const probes = Array.isArray(spec.probes) ? spec.probes.map(String) : [];
+  const observations = spec.observations && typeof spec.observations === 'object' ? spec.observations : {};
+  const utilityFn = typeof spec.utilityFn === 'function' ? spec.utilityFn : null;
+  const upstreamRoots = spec.upstream_roots && typeof spec.upstream_roots === 'object' ? spec.upstream_roots : null;
+
+  if (probes.length === 0 || (!utilityFn && hypotheses.length < 2)) {
+    return deepFreeze({
+      schema: PEDAGOGUE_ZETA_BO_GUARD_SCHEMA,
+      assay_id: assayId,
+      disposition: 'HELD_MALFORMED_ASSAY_SPECIFICATION',
+      admissible: false,
+      violations: ['MISSING_PROBES_OR_HYPOTHESIS_UNIVERSE'],
+      human_closure_required: true,
+    });
+  }
+
+  const boundaryCheck = checkH2H3OverPowerSet({
+    probes,
+    hypotheses,
+    observations,
+    utilityFn,
+  });
+
+  // H1: Finite-quotient admissibility preservation (full bank separates all hypotheses)
+  let h1Pass = true;
+  let fiberAudit = null;
+  if (!utilityFn && hypotheses.length >= 2) {
+    const signatureMap = hypotheses.map((h) => probes.map((p) => String(observations?.[p]?.[h] ?? '')).join('|'));
+    const uniqueImages = new Set(signatureMap).size;
+    fiberAudit = verifyUniversalBoundedObserverCollisionTheorem({
+      hypothesis_count: hypotheses.length,
+      image_cardinality: Math.max(1, uniqueImages),
+      fiber_map: signatureMap,
+    });
+    h1Pass = uniqueImages === hypotheses.length;
+  } else if (spec.target_max !== undefined && utilityFn) {
+    const fullVal = Number(utilityFn([...probes].sort()));
+    h1Pass = fullVal >= Number(spec.target_max);
+  }
+
+  // H4: Provenance-stratified upstream independence (m_eff === m)
+  let h4Pass = true;
+  let effectiveIndependentProbes = probes.length;
+  const aliasedGroups = [];
+  if (upstreamRoots) {
+    const byRoot = new Map();
+    for (const p of probes) {
+      const root = String(upstreamRoots[p] ?? `isolated:${p}`);
+      if (!byRoot.has(root)) byRoot.set(root, []);
+      byRoot.get(root).push(p);
+    }
+    effectiveIndependentProbes = byRoot.size;
+    for (const [root, members] of byRoot.entries()) {
+      if (members.length > 1) {
+        aliasedGroups.push({ upstream_root: root, aliased_probes: members });
+      }
+    }
+    h4Pass = aliasedGroups.length === 0;
+  }
+
+  const h2Pass = Boolean(boundaryCheck.h2_monotone);
+  const h3Pass = Boolean(boundaryCheck.h3_submodular);
+
+  const violations = [];
+  if (!h1Pass) violations.push('H1_FIBER_COLLAPSE_IRREDUCIBLE_GAP');
+  if (!h2Pass) violations.push('H2_NON_MONOTONE_SEPARATION_DEGRADATION');
+  if (!h3Pass) violations.push('H3_NON_SUBMODULAR_COUPLING_NS_CLASS');
+  if (!h4Pass) violations.push('H4_SHARED_UPSTREAM_ALIASING_M_EFF_LT_M');
+
+  const admissible = violations.length === 0;
+  const disposition = admissible
+    ? 'ADMISSIBLE_BOUNDED_H1_H4'
+    : 'HELD_ZETA_BO_HYPOTHESIS_VIOLATION';
+
+  const canonicalTheoremRef = verifyNecessaryAndSufficientUniversalZetaFadtTheorem();
+
+  const witness = compilePedagogueResearchAssayWitness({
+    witness_id: `ZETA-BO-GUARD-${assayId}`,
+    mechanism_id: mechanismId,
+    context_family: contextFamily,
+    assay_reference: `zeta-bo-guard:${assayId}`,
+    assay_schema: PEDAGOGUE_ZETA_BO_GUARD_SCHEMA,
+    assay_source_status: 'BOUNDED_INTERNAL_FORMAL_GUARD',
+    outcome: admissible ? 'SUPPORTED_BOUNDED' : 'COUNTEREXAMPLED_BOUNDED',
+    declared_controls: [
+      `H1=${h1Pass ? 'PASS' : 'VIOLATED'}`,
+      `H2=${h2Pass ? 'PASS' : 'VIOLATED'}`,
+      `H3=${h3Pass ? 'PASS' : 'VIOLATED'}`,
+      `H4=${h4Pass ? 'PASS' : 'VIOLATED'} (m_eff=${effectiveIndependentProbes}/${probes.length})`,
+    ],
+    observations: [
+      `disposition=${disposition}`,
+      `violations=${violations.join(',') || 'NONE'}`,
+      `universal_zeta_status=${ZETA_BO_UNIVERSAL_STATUS}`,
+      `canonical_ns_counterexamples_verified=${canonicalTheoremRef.all_seven_counterexamples_verified}`,
+    ],
+    falsifier_outcome: admissible
+      ? 'No H1-H4 falsifier witness detected across the declared finite probe bank.'
+      : `Falsifier witness triggered: ${violations.join('; ')}`,
+    alternative_explanations_remaining: [
+      'Finite-probe-bank H1-H4 check does not assert universal unmodeled-regime submodularity.',
+    ],
+    claim_ceiling: 'Bounded Pedagogue/Ash assay guard under explicit H1-H4 hypotheses; human closure reserved.',
+  });
+
+  return deepFreeze({
+    schema: PEDAGOGUE_ZETA_BO_GUARD_SCHEMA,
+    assay_id: assayId,
+    disposition,
+    admissible,
+    hypotheses_checked: Object.keys(ZETA_BO_UNIVERSAL_HYPOTHESES),
+    hypothesis_status: {
+      H1: h1Pass,
+      H2: h2Pass,
+      H3: h3Pass,
+      H4: h4Pass,
+    },
+    effective_independent_probes: effectiveIndependentProbes,
+    declared_probe_count: probes.length,
+    aliased_upstream_groups: aliasedGroups,
+    violations,
+    boundary_audit: boundaryCheck,
+    fiber_audit: fiberAudit,
+    pedagogue_assay_witness: witness,
+    promotion_authority: false,
+    automatic_experiment_execution: false,
+    human_closure_required: true,
+  });
+}
