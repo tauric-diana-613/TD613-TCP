@@ -5,7 +5,7 @@
 **Commission:** `RPB-B-8` (Prospective Readiness PR for Emergence HQ visibility & 1–2 week seamless resumption)  
 **Predecessor Baselines Locked on `main`:**
 - Aperture `v3.3-alpha` multi-axis replay-envelope stability witnessed (`PR #1866`, deployed via Issue `#405` on `ea07ebdbc01bac8dcfb3184b2930c4aa64782b48`)
-- Estate-wide `ZETA-BO` universal hypotheses `H1`–`H4` & 7 non-submodular counterexamples (`RPB-B-4`)
+- Estate-wide `ZETA-BO` universal hypotheses `H1`–`H4` & 7 non-submodular counterexamples (`RPB-B-4`, `PR #1868`, Encyclopedia accession `R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221`)
 - Recon Salon / THOMA V4.1 (`PR #1865`)
 
 ---

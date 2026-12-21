@@ -409,6 +409,7 @@ jobs:
           npm run qualify:reconstruction-lab:v21 -- --seed 6132026
           npm run test:recon-salon-v3
           npm run qualify:recon-salon-v3 -- --seed 6132026
+          node --test tests/western-horizon-golden-egg-readiness.test.mjs
       - name: Execute clean exact-head Dollhouse browser witness
         run: |
           mkdir -p artifacts/dollhouse-browser-witness
