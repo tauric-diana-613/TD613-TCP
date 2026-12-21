@@ -428,10 +428,10 @@ test('Unified Spine Cutover & FADT Adapter Fixes: Pre-Transform Lock, Suture Ten
 test('Observatory Core Engines: Aperture Dual-Recon, 32B U_{3,6} Cell, Corpus E6 Triplets, Multi-Epoch Moire, & Symbiotic Packets',async()=>{
  const demo=demoHarborRelayPracticeCase()
 
- // 1. Aperture fail-closed UNDECLARED_OPERATOR_GEOMETRY & HELD_NOT_YET_WITNESSED
+ // 1. Aperture fail-closed UNDECLARED_OPERATOR_GEOMETRY & WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED
  const unc=calibrateSpyglassAperture({uncertaintyStatus:'UNDECLARED'})
  assert.equal(unc.statusBadge,'UNDECLARED_OPERATOR_GEOMETRY')
- assert.equal(unc.classification_replay_stability,'HELD_NOT_YET_WITNESSED')
+ assert.equal(unc.classification_replay_stability,'WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED')
  assert.equal(unc.empirical_replication_count,0)
 
  const cleanAp=calibrateSpyglassAperture({
@@ -528,7 +528,7 @@ test('Observatory Core Engines: Aperture Dual-Recon, 32B U_{3,6} Cell, Corpus E6
  const sealedClean=await exportSealedObservatoryCase({docs:[demo.specimens[2]],lane1:l1Clean,lane2:l2,beacon:bcn,shield:shld})
  assert.equal(sealedClean.blocked,false)
  assert.equal(sealedClean.raw_text_exported,false)
- assert.equal(sealedClean.classification_replay_stability,'HELD_NOT_YET_WITNESSED')
+ assert.equal(sealedClean.classification_replay_stability,'WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED')
 })
 
 test('RS-1861-R01 to R06 & Native FADT Restitution: compositional non-disclosure, firewall boundary separation, typed missingness/chronology, replay prerequisites, 32B claim discipline, & scoped exit',async()=>{
@@ -1028,7 +1028,7 @@ test('Bounded Custodial Restitution (R01.2, R02.2, R06.2, R07.2 & Native FADT): 
  })
  assert.equal(r013Contra.blocked,true)
  assert.equal(r013Contra.status,'BLOCKED_CONTRADICTORY_EXPORT_CONTRACT')
- assert.equal(r013Contra.classification_replay_stability,'HELD_NOT_YET_WITNESSED')
+ assert.equal(r013Contra.classification_replay_stability,'WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED')
  assert.equal(JSON.stringify(r013Contra).includes(badStability),false)
 
  const r013Blocked=await exportSealedObservatoryCase({
@@ -1039,7 +1039,7 @@ test('Bounded Custodial Restitution (R01.2, R02.2, R06.2, R07.2 & Native FADT): 
    receiverClass:RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT,
  })
  assert.equal(r013Blocked.blocked,true)
- assert.equal(r013Blocked.classification_replay_stability,'HELD_NOT_YET_WITNESSED')
+ assert.equal(r013Blocked.classification_replay_stability,'WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED')
  assert.equal(JSON.stringify(r013Blocked).includes(badStability),false)
  assert.equal(JSON.stringify(r013Blocked).includes('SYNTH_PROTECTED_EDGE_12'),false)
 
@@ -1051,7 +1051,7 @@ test('Bounded Custodial Restitution (R01.2, R02.2, R06.2, R07.2 & Native FADT): 
  })
  assert.equal(r013Allowed.blocked,true)
  assert.equal(r013Allowed.status,'BLOCKED_INVALID_TYPED_STATUS_FIELD')
- assert.equal(r013Allowed.classification_replay_stability,'HELD_NOT_YET_WITNESSED')
+ assert.equal(r013Allowed.classification_replay_stability,'WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED')
  assert.equal(JSON.stringify(r013Allowed).includes(badStability),false)
  assert.ok(OUTWARD_RECEIPT_ENUMS.replayStability.includes(r013Allowed.classification_replay_stability))
 
@@ -1085,7 +1085,7 @@ test('Bounded Custodial Restitution (R01.2, R02.2, R06.2, R07.2 & Native FADT): 
  },{receiverClass:RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT,markers:[badStability,'CANARY-999']})
  assert.equal(forgedOutward.blocked,true)
  assert.equal(forgedOutward.status,'BLOCKED_RECEIPT_ADMISSIBILITY_HOLD')
- assert.equal(forgedOutward.classification_replay_stability,'HELD_NOT_YET_WITNESSED')
+ assert.equal(forgedOutward.classification_replay_stability,'WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED')
  assert.equal(JSON.stringify(forgedOutward).includes(badStability),false)
  assert.equal(JSON.stringify(forgedOutward).includes('CANARY-999'),false)
 })

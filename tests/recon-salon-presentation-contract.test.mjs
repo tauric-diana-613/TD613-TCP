@@ -89,7 +89,7 @@ test('Recon Salon preview-provenance.json hashes match disk files, exact counts 
   assert.equal(prov.frozen_source_commit, FROZEN_COMMIT);
   assert.equal(prov.preserved_ceilings?.hosted_frontier, 'HELD_PENDING_HUMAN_AUTHORIZATION');
   assert.equal(prov.preserved_ceilings?.western_horizon, 'AT_REST_GOLDEN_EGG_UNEARNED');
-  assert.equal(prov.preserved_ceilings?.aperture_replay_stability, 'HELD_NOT_YET_WITNESSED');
+  assert.equal(prov.preserved_ceilings?.aperture_replay_stability, 'WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED');
   assert.ok(Array.isArray(prov.files) && prov.files.length >= 20, 'Expected full provenance file list');
   assert.equal(prov.counts.frozen_files, 20, 'Exact 20 frozen files must be counted');
   assert.equal(

@@ -1535,12 +1535,20 @@ export async function runDollhouseSkillAudit(input = {}, callerOptions = {}) {
   let orchestrator = null;
   const nested_extension_holds = [];
   for (const finding of specialist_findings) {
-    if (finding.extensions?.epistemic_deficit?.classification_replay_stability === 'HELD_NOT_YET_WITNESSED') {
+    const replayStab = finding.extensions?.epistemic_deficit?.classification_replay_stability;
+    if (replayStab === 'HELD_NOT_YET_WITNESSED') {
       nested_extension_holds.push({
         role: finding.role,
         property: 'classification_replay_stability',
         status: 'HELD_NOT_YET_WITNESSED',
         description: 'Multi-epoch empirical classification replay stability not yet witnessed in single-run execution'
+      });
+    } else if (replayStab === 'WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED') {
+      nested_extension_holds.push({
+        role: finding.role,
+        property: 'classification_replay_stability',
+        status: 'WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED',
+        description: 'Multi-axis replay-envelope stability witnessed within bounded decision-consequence regime; diagnostic stability remains distinct from question-selection stability (human closure required)'
       });
     }
     if (finding.extensions?.epistemic_deficit?.candidate_probe_evaluation?.best_candidate?.remaining_nullity > 0) {

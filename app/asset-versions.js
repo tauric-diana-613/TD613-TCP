@@ -33,7 +33,7 @@
     fixtures:    '202604230045',
     receipt:     '202605010945',
     main:        '20261209-motion-v1',
-    aperture:    '202612061659',
+    aperture:    '202612210139',
     chrome:      '202606151735',
     stationPolish: '202606162255',
     trainerStandalone: '202607081245',

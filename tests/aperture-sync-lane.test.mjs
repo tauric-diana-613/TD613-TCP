@@ -167,7 +167,7 @@ assert.equal(v33Release.version, 'v3.3-alpha');
 assert.equal(v33Release.releaseDescriptor, 'Aperture v3.3-alpha — Sequential Observation & Stability-Aware Reconstruction');
 assert.equal(v33Release.domeDiagnosticReceiptSchema, 'td613.aperture.diagnostic-receipt/v3.0-alpha');
 assert.equal(v33Release.roundTripReceiptSchema, 'td613.aperture.round-trip-receipt/v3.0-alpha');
-assert.equal(v33Release.experimentDesign.classificationReplayStability, 'HELD_NOT_YET_WITNESSED');
+assert.equal(v33Release.experimentDesign.classificationReplayStability, 'WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED');
 assert.equal(v33Release.experimentDesign.exploratoryResearchIncluded, false);
 assert.ok(v33Release.experimentDesign.deficitClasses.includes('UNDECLARED_OPERATOR_GEOMETRY'));
 

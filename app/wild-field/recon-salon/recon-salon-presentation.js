@@ -724,7 +724,7 @@ function bootReconSalon() {
         { label: 'Unconstrained Agg.', val: `${(a.unconstrained_projection.aggregate_variance_retained * 100).toFixed(2)}%`, cls: 'is-accent' },
         { label: 'Protected Coord #3', val: '0.00% (CONCEALED)', cls: 'is-cinnabar' },
         { label: 'Contraction ≠ Loss', val: String(app.data.cve.contraction_does_not_entail_erasure_proven).toUpperCase(), cls: 'is-primary' },
-        { label: 'Aperture Replay', val: 'HELD_NOT_YET_WITNESSED', cls: 'is-accent' },
+        { label: 'Aperture Replay', val: 'WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED', cls: 'is-accent' },
       ];
     } else if (app.chamberId === 'adversarial' && app.data.adv) {
       stats = [

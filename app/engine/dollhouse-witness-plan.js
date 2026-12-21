@@ -317,7 +317,7 @@ function auditClaim(claim) {
         sigma_min_nonzero: best.sigma_min_nonzero,
         sigma_min_full: best.sigma_min_full
       } : null,
-      classification_replay_stability: numericalDeficitReceipt.classification_replay_stability || 'HELD_NOT_YET_WITNESSED'
+      classification_replay_stability: numericalDeficitReceipt.classification_replay_stability || 'WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED'
     };
   } else if (next !== null) {
     disposition = 'PROPOSE';

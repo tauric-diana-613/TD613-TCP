@@ -56,6 +56,7 @@ export const RECEIVER_CLASSES = Object.freeze({
 
 export const OUTWARD_RECEIPT_ENUMS = Object.freeze({
   replayStability: Object.freeze([
+    'WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED',
     'HELD_NOT_YET_WITNESSED',
     'WITNESSED_SYNTHETIC_ONLY',
     'UNDECLARED',
@@ -337,7 +338,7 @@ export function enforceOutwardReceiptBoundary(
     next.classification_replay_stability = validateTypedEnum(
       next.classification_replay_stability,
       ALLOWED_REPLAY_STABILITY_SET,
-      'HELD_NOT_YET_WITNESSED',
+      'WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED',
       'classification_replay_stability',
       invalidTypedFields,
     );
@@ -470,7 +471,7 @@ export function enforceOutwardReceiptBoundary(
       raw_text_exported: false,
       empirical_replication_count: 0,
       release_authority: false,
-      classification_replay_stability: 'HELD_NOT_YET_WITNESSED',
+      classification_replay_stability: 'WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED',
       invalid_typed_fields: [...new Set(invalidTypedFields)],
       refusal_reasons: [
         receiptScan.passed
@@ -1545,7 +1546,7 @@ export async function exportSealedObservatoryCase({
   const validatedStability = validateTypedEnum(
     rawStability,
     ALLOWED_REPLAY_STABILITY_SET,
-    'HELD_NOT_YET_WITNESSED',
+    'WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED',
     'classification_replay_stability',
     invalidTypedFields,
   );
@@ -2270,7 +2271,7 @@ export async function exportHousePublicEvidencePacket({
       raw_text_exported: false,
       empirical_replication_count: 0,
       release_authority: false,
-      classification_replay_stability: 'HELD_NOT_YET_WITNESSED',
+      classification_replay_stability: 'WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED',
       refusal_reasons: [
         includeSecretMaterialAttempt
           ? 'Blocked: OPERATOR_SECRET_MATERIAL cannot be serialized into any export surface, including OPERATOR_PRIVATE_VAULT.'

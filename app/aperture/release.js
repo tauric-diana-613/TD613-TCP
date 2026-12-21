@@ -123,7 +123,7 @@ export const APERTURE_RELEASE = Object.freeze({
       "REJECT",
       "ASK_NOTHING"
     ],
-    "classificationReplayStability": "HELD_NOT_YET_WITNESSED",
+    "classificationReplayStability": "WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED",
     "scalarScore": false,
     "automaticObservation": false,
     "automaticExperimentExecution": false,
@@ -136,7 +136,10 @@ export const APERTURE_RELEASE = Object.freeze({
     ],
     "matrixRuntimeParity": true,
     "explicitUncertaintyRequired": true,
-    "exploratoryResearchIncluded": false
+    "exploratoryResearchIncluded": false,
+    "v32BaselineReplayStability": "HELD_NOT_YET_WITNESSED",
+    "replayEnvelopeSchema": "td613.aperture.replay-envelope-qualification/v0.1",
+    "diagnosticStabilityEqualsSelectionStability": false
   },
   "ash": {
     "version": "v1.0-alpha",

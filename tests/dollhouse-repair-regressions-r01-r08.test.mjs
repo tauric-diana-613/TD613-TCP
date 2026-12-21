@@ -82,7 +82,7 @@ test('Audit and default Design summaries preserve scoped extension holds', async
   for (const summary of [audit.human_receipt, human]) {
     assert.match(summary, /Primary adjudication: SUPPORTED/);
     assert.match(summary, /Overall audit disposition: SUPPORTED/);
-    assert.match(summary, /Extension hold: APERTURE \/ classification_replay_stability = HELD_NOT_YET_WITNESSED/);
+    assert.match(summary, /Extension hold: APERTURE \/ classification_replay_stability = WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED/);
     assert.doesNotMatch(summary, /No open holds|All active specialist domain invariants verified/);
   }
   assert.equal(audit.exit_code, 0);
