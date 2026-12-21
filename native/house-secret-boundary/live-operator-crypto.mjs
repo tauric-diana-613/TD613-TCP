@@ -6,6 +6,7 @@
 // Operates strictly inside local / operator-authenticated execution boundaries.
 
 import crypto from 'node:crypto';
+import { BIP39_ENGLISH_WORDS } from './bip39-english-wordlist.mjs';
 import {
   WALLET_PROFILE_CATALOGUE,
   base58Encode,
@@ -21,6 +22,7 @@ import {
   encodeSolanaBase58,
   keccak256,
   mnemonicToSeedBuffer,
+  ripemd160Pure,
   toEip55Address,
   validateMnemonicFormat,
   zeroizeBuffer,
@@ -1645,6 +1647,811 @@ export function decryptLocalVaultDocument(vaultEnvelope, password) {
   } finally {
     zeroizeBuffer(key);
     zeroizeBuffer(pt);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// RPB-B-0.I / XV / XVI / II / III — 4WM BIP-39 4-Char Prefix Recovery,
+// Zero-Echo Ingress Classification, SLIP-0044 / Wallet Interop Matrix,
+// Multi-Address & Multi-Private-Key Differential Distinguishability,
+// EIP-712 Risk Inspector, BTC P2WPKH & Solana SystemProgram Wire Builders
+// ---------------------------------------------------------------------------
+
+export const SLIP0044_COIN_REGISTRY = Object.freeze([
+  Object.freeze({ coin_type: 0, hardened: "0'", symbol: 'BTC', name: 'Bitcoin', curve: 'secp256k1', standard: 'BIP-32/44/49/84/86' }),
+  Object.freeze({ coin_type: 2, hardened: "2'", symbol: 'LTC', name: 'Litecoin', curve: 'secp256k1', standard: 'BIP-32/44/84' }),
+  Object.freeze({ coin_type: 3, hardened: "3'", symbol: 'DOGE', name: 'Dogecoin', curve: 'secp256k1', standard: 'BIP-32/44' }),
+  Object.freeze({ coin_type: 60, hardened: "60'", symbol: 'ETH', name: 'Ethereum / EVM L1+L2', curve: 'secp256k1', standard: 'BIP-32/44' }),
+  Object.freeze({ coin_type: 118, hardened: "118'", symbol: 'ATOM', name: 'Cosmos Hub', curve: 'secp256k1', standard: 'BIP-32/44' }),
+  Object.freeze({ coin_type: 144, hardened: "144'", symbol: 'XRP', name: 'XRP Ledger', curve: 'secp256k1/ed25519', standard: 'BIP-32/44' }),
+  Object.freeze({ coin_type: 195, hardened: "195'", symbol: 'TRX', name: 'TRON', curve: 'secp256k1', standard: 'BIP-32/44' }),
+  Object.freeze({ coin_type: 354, hardened: "354'", symbol: 'DOT', name: 'Polkadot', curve: 'sr25519/ed25519', standard: 'SLIP-0010/Substrate' }),
+  Object.freeze({ coin_type: 397, hardened: "397'", symbol: 'NEAR', name: 'NEAR Protocol', curve: 'ed25519', standard: 'SLIP-0010' }),
+  Object.freeze({ coin_type: 501, hardened: "501'", symbol: 'SOL', name: 'Solana', curve: 'ed25519', standard: 'SLIP-0010' }),
+  Object.freeze({ coin_type: 637, hardened: "637'", symbol: 'APT', name: 'Aptos', curve: 'ed25519', standard: 'SLIP-0010' }),
+  Object.freeze({ coin_type: 784, hardened: "784'", symbol: 'SUI', name: 'Sui', curve: 'ed25519', standard: 'SLIP-0010' }),
+]);
+
+export const WALLET_PLATFORM_INTEROP_MATRIX = Object.freeze([
+  Object.freeze({
+    platform: 'MetaMask',
+    entrant_alias: 'Metamax',
+    evm_profiles: Object.freeze(['evm-bip44-standard']),
+    btc_profiles: Object.freeze([]),
+    sol_profiles: Object.freeze([]),
+    key_divergence_note: 'Standard BIP-44 m/44\'/60\'/0\'/0/i; coincides with Zerion/Coinbase/Phantom(EVM) and Ledger Live at i=0, diverges from Ledger Live at i>=1.',
+  }),
+  Object.freeze({
+    platform: 'Zerion',
+    entrant_alias: 'Zerion',
+    evm_profiles: Object.freeze(['evm-bip44-standard']),
+    btc_profiles: Object.freeze([]),
+    sol_profiles: Object.freeze(['sol-slip0010-standard']),
+    key_divergence_note: 'Matches MetaMask on EVM m/44\'/60\'/0\'/0/i and Phantom on Solana m/44\'/501\'/i\'/0\'.',
+  }),
+  Object.freeze({
+    platform: 'Coinbase Wallet',
+    entrant_alias: 'Coinbase',
+    evm_profiles: Object.freeze(['evm-bip44-standard']),
+    btc_profiles: Object.freeze(['btc-bip84-p2wpkh', 'btc-bip49-p2sh-p2wpkh', 'btc-bip44-p2pkh']),
+    sol_profiles: Object.freeze(['sol-slip0010-coinbase']),
+    key_divergence_note: 'Solana uses depth-5 SLIP-0010 m/44\'/501\'/i\'/0\'/0\', which produces DIFFERENT addresses & private keys from Phantom (depth-4 m/44\'/501\'/i\'/0\') even at index 0.',
+  }),
+  Object.freeze({
+    platform: 'Phantom',
+    entrant_alias: 'Phantom',
+    evm_profiles: Object.freeze(['evm-bip44-standard']),
+    btc_profiles: Object.freeze(['btc-bip84-p2wpkh', 'btc-bip86-p2tr']),
+    sol_profiles: Object.freeze(['sol-slip0010-standard', 'sol-slip0010-phantom-depth5']),
+    key_divergence_note: 'Solana primary m/44\'/501\'/i\'/0\' + depth-5 change m/44\'/501\'/0\'/0\'/i\'; distinct from Coinbase depth-5 and Trust depth-3.',
+  }),
+  Object.freeze({
+    platform: 'Exodus',
+    entrant_alias: 'Exodus',
+    evm_profiles: Object.freeze(['evm-bip44-standard', 'evm-exodus-hardened-branch']),
+    btc_profiles: Object.freeze(['btc-bip84-p2wpkh', 'btc-bip44-p2pkh', 'btc-bip86-p2tr']),
+    sol_profiles: Object.freeze(['sol-slip0010-coinbase', 'sol-slip0010-standard']),
+    key_divergence_note: 'Multi-chain desktop/mobile wallet supporting BIP-44/84/86, SLIP-0010 Solana variants, and hardened-branch EVM sweep checks.',
+  }),
+  Object.freeze({
+    platform: 'Ledger Live / Legacy',
+    entrant_alias: 'Ledger',
+    evm_profiles: Object.freeze(['evm-ledger-live', 'evm-ledger-legacy']),
+    btc_profiles: Object.freeze(['btc-bip84-p2wpkh', 'btc-bip49-p2sh-p2wpkh', 'btc-bip44-p2pkh', 'btc-bip86-p2tr']),
+    sol_profiles: Object.freeze(['sol-slip0010-change-index', 'sol-slip0010-standard']),
+    key_divergence_note: 'Ledger Live increments hardened account m/44\'/60\'/i\'/0/0 (colliding with MetaMask at i=0 only); Ledger Legacy omits branch depth.',
+  }),
+  Object.freeze({
+    platform: 'Trust Wallet / Solflare / Sollet / Trezor / Sparrow / Rabby',
+    entrant_alias: 'Other Standard Wallets',
+    evm_profiles: Object.freeze(['evm-bip44-standard', 'evm-bip44-change']),
+    btc_profiles: Object.freeze(['btc-bip84-p2wpkh', 'btc-bip84-change', 'btc-bip86-p2tr', 'btc-bip86-change', 'btc-bip49-p2sh-p2wpkh']),
+    sol_profiles: Object.freeze(['sol-slip0010-trust', 'sol-slip0010-standard', 'sol-slip0010-sollet-legacy']),
+    key_divergence_note: 'Covers Trust depth-3 m/44\'/501\'/i\', Sollet legacy m/501\'/i\'/0\'/0\', and BIP-84/86 change branches (branch=1).',
+  }),
+]);
+
+// 4WM (Four-Wallet-Matrix) canonical cross-platform differential profile bundle:
+// MetaMask/Zerion x Coinbase Wallet x Phantom x Exodus across EVM + BTC + SOL
+export const FOUR_WALLET_MATRIX_PROFILE_BUNDLE = Object.freeze([
+  'evm-bip44-standard',
+  'evm-bip44-change',
+  'evm-ledger-live',
+  'evm-exodus-hardened-branch',
+  'btc-bip84-p2wpkh',
+  'btc-bip86-p2tr',
+  'btc-bip49-p2sh-p2wpkh',
+  'btc-bip44-p2pkh',
+  'sol-slip0010-standard',
+  'sol-slip0010-coinbase',
+  'sol-slip0010-phantom-depth5',
+  'sol-slip0010-trust',
+  'sol-slip0010-sollet-legacy',
+]);
+
+const BIP39_PREFIX4_MAP = new Map();
+for (const word of BIP39_ENGLISH_WORDS) {
+  const key = word.slice(0, 4);
+  if (!BIP39_PREFIX4_MAP.has(key)) BIP39_PREFIX4_MAP.set(key, []);
+  BIP39_PREFIX4_MAP.get(key).push(word);
+}
+
+const SLIP0039_DISTINCTIVE_WORDS = new Set([
+  'academic', 'acne', 'acrobat', 'activity', 'adad', 'adjustable', 'admiral', 'admit',
+  'airline', 'album', 'alcohol', 'aldo', 'alex', 'algebra', 'alibi', 'alimony',
+  'almanac', 'almighty', 'aloha', 'alphabet', 'already', 'alright', 'alto', 'alumni',
+  'amnesty', 'amount', 'amuse', 'anaconda', 'anatomy', 'anchor', 'android', 'anecdote',
+  'arcade', 'archery', 'archive', 'arena', 'argue', 'armada', 'armor', 'armpit',
+  'beaver', 'beehive', 'befriend', 'began', 'begin', 'behalf', 'behave', 'behold',
+  'biscuit', 'bishop', 'bison', 'blackout', 'blanket', 'blazer', 'bleach', 'blimp',
+]);
+
+/**
+ * 4WM Technique (BIP-39 4-Character Unique Prefix Decoder):
+ * Every one of the 2,048 English BIP-39 words is uniquely determined by its first 4 characters.
+ * Expands compact 4-char steel-plate / truncated mnemonics fail-closed (rejecting ambiguous <4-char
+ * or unknown tokens without echoing raw secret words in error diagnostics).
+ */
+export function expandBip39FourCharPrefixes(rawInput) {
+  const cleaned = String(rawInput || '')
+    .replace(/^\uFEFF/, '')
+    .normalize('NFKD')
+    .trim()
+    .toLowerCase();
+  const tokens = cleaned ? cleaned.split(/\s+/).filter(Boolean) : [];
+  const validCounts = new Set([12, 15, 18, 21, 24]);
+  if (!validCounts.has(tokens.length)) {
+    return Object.freeze({
+      ok: false,
+      error_code: 'INVALID_WORD_COUNT',
+      token_count: tokens.length,
+      expanded_mnemonic: null,
+      checksum_status: 'INVALID_WORD_COUNT',
+      used_prefix_expansion: false,
+    });
+  }
+  const expanded = [];
+  let expandedCount = 0;
+  for (let i = 0; i < tokens.length; i += 1) {
+    const tok = tokens[i];
+    if (BIP39_ENGLISH_WORDS.includes(tok)) {
+      expanded.push(tok);
+      continue;
+    }
+    if (tok.length === 4 && BIP39_PREFIX4_MAP.has(tok)) {
+      const matches = BIP39_PREFIX4_MAP.get(tok);
+      if (matches.length === 1) {
+        expanded.push(matches[0]);
+        expandedCount += 1;
+        continue;
+      }
+      return Object.freeze({
+        ok: false,
+        error_code: 'AMBIGUOUS_PREFIX_TOKEN',
+        failed_position_1based: i + 1,
+        token_count: tokens.length,
+        expanded_mnemonic: null,
+        checksum_status: 'UNKNOWN_WORD',
+        used_prefix_expansion: false,
+      });
+    }
+    if (tok.length < 4) {
+      const prefixMatches = BIP39_ENGLISH_WORDS.filter((w) => w.startsWith(tok));
+      if (prefixMatches.length === 1) {
+        expanded.push(prefixMatches[0]);
+        expandedCount += 1;
+        continue;
+      }
+      return Object.freeze({
+        ok: false,
+        error_code: prefixMatches.length > 1 ? 'AMBIGUOUS_SHORT_PREFIX' : 'UNKNOWN_BIP39_PREFIX',
+        failed_position_1based: i + 1,
+        token_count: tokens.length,
+        expanded_mnemonic: null,
+        checksum_status: 'UNKNOWN_WORD',
+        used_prefix_expansion: false,
+      });
+    }
+    return Object.freeze({
+      ok: false,
+      error_code: 'UNKNOWN_BIP39_WORD_OR_PREFIX',
+      failed_position_1based: i + 1,
+      token_count: tokens.length,
+      expanded_mnemonic: null,
+      checksum_status: 'UNKNOWN_WORD',
+      used_prefix_expansion: false,
+    });
+  }
+  const phrase = expanded.join(' ');
+  const fmt = validateMnemonicFormat(phrase);
+  return Object.freeze({
+    ok: fmt.valid,
+    error_code: fmt.valid ? null : fmt.status,
+    token_count: tokens.length,
+    expanded_word_count: expandedCount,
+    used_prefix_expansion: expandedCount > 0,
+    checksum_status: fmt.status,
+    expanded_mnemonic: fmt.valid ? phrase : null,
+  });
+}
+
+/**
+ * Zero-Echo Secret Ingress Classifier (RPB-B-0.I & RPB-B-0.XVI):
+ * Strips UTF-8 BOM, applies Unicode NFKD normalization, classifies payload format
+ * (BIP-39, BIP-39 4-char prefix, Bitcoin WIF compressed/uncompressed/testnet, 64-hex raw scalar,
+ * or SLIP-0039 Shamir Backup share) WITHOUT EVER returning raw secret text in the receipt.
+ */
+export function classifySecretIngressPayload(rawInput) {
+  const raw = String(rawInput || '');
+  const hadUtf8Bom = raw.startsWith('\uFEFF');
+  const stripped = raw.replace(/^\uFEFF/, '');
+  const nfkd = stripped.normalize('NFKD');
+  const trimmed = nfkd.trim();
+  const hadExtraLines = /\r?\n/.test(trimmed);
+  const singleLine = trimmed.split(/\r?\n/)[0].trim();
+
+  if (!singleLine) {
+    return Object.freeze({
+      schema: 'td613.hma.secret-ingress-classification/v1',
+      kind: 'EMPTY_INPUT',
+      admissible: false,
+      had_utf8_bom: hadUtf8Bom,
+      had_extra_lines: hadExtraLines,
+      zero_echo_guaranteed: true,
+    });
+  }
+
+  // Raw 64-hex 32-byte private key
+  const cleanHex = singleLine.replace(/^0x/i, '');
+  if (/^[0-9a-fA-F]{64}$/.test(cleanHex)) {
+    const val = BigInt(`0x${cleanHex}`);
+    const validSecpScalar = val > 0n && val < 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141n;
+    return Object.freeze({
+      schema: 'td613.hma.secret-ingress-classification/v1',
+      kind: 'RAW_HEX_32B',
+      admissible: validSecpScalar,
+      valid_secp256k1_scalar: validSecpScalar,
+      had_utf8_bom: hadUtf8Bom,
+      had_extra_lines: hadExtraLines,
+      zero_echo_guaranteed: true,
+    });
+  }
+
+  // Bitcoin WIF (Base58Check 5/K/L/9/c)
+  if (/^[5KL9c][1-9A-HJ-NP-Za-km-z]{50,51}$/.test(singleLine)) {
+    try {
+      const parsed = parseWifPrivateKey(singleLine);
+      zeroizeBuffer(parsed.privateKey32);
+      const kind = parsed.testnet
+        ? 'BITCOIN_WIF_TESTNET'
+        : (parsed.compressed ? 'BITCOIN_WIF_COMPRESSED' : 'BITCOIN_WIF_UNCOMPRESSED');
+      return Object.freeze({
+        schema: 'td613.hma.secret-ingress-classification/v1',
+        kind,
+        admissible: true,
+        compressed: parsed.compressed,
+        testnet: parsed.testnet,
+        had_utf8_bom: hadUtf8Bom,
+        had_extra_lines: hadExtraLines,
+        note: 'Decoded as Bitcoin WIF scalar (NOT a 12-word BIP-39 mnemonic).',
+        zero_echo_guaranteed: true,
+      });
+    } catch {
+      return Object.freeze({
+        schema: 'td613.hma.secret-ingress-classification/v1',
+        kind: 'MALFORMED_WIF_CHECKSUM',
+        admissible: false,
+        had_utf8_bom: hadUtf8Bom,
+        had_extra_lines: hadExtraLines,
+        zero_echo_guaranteed: true,
+      });
+    }
+  }
+
+  // Word-list phrase checks (BIP-39 exact, BIP-39 4-char prefix, SLIP-0039 Shamir)
+  const words = singleLine.toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 20 || words.length === 33) {
+    const slipHits = words.filter((w) => SLIP0039_DISTINCTIVE_WORDS.has(w)).length;
+    if (slipHits >= 2 || words.some((w) => !BIP39_ENGLISH_WORDS.includes(w))) {
+      return Object.freeze({
+        schema: 'td613.hma.secret-ingress-classification/v1',
+        kind: 'SLIP0039_SHAMIR_UNSUPPORTED',
+        admissible: false,
+        word_count: words.length,
+        had_utf8_bom: hadUtf8Bom,
+        had_extra_lines: hadExtraLines,
+        note: '20- or 33-word phrase matches SLIP-0039 Shamir Backup length; requires SLIP-0039 threshold share recombination rather than BIP-39 PBKDF2.',
+        zero_echo_guaranteed: true,
+      });
+    }
+  }
+
+  const exactFmt = validateMnemonicFormat(singleLine.toLowerCase());
+  if (exactFmt.valid) {
+    return Object.freeze({
+      schema: 'td613.hma.secret-ingress-classification/v1',
+      kind: 'MNEMONIC_BIP39',
+      admissible: true,
+      word_count: words.length,
+      checksum_status: exactFmt.status,
+      had_utf8_bom: hadUtf8Bom,
+      had_extra_lines: hadExtraLines,
+      zero_echo_guaranteed: true,
+    });
+  }
+
+  const prefixRes = expandBip39FourCharPrefixes(singleLine);
+  if (prefixRes.ok && prefixRes.used_prefix_expansion) {
+    return Object.freeze({
+      schema: 'td613.hma.secret-ingress-classification/v1',
+      kind: 'MNEMONIC_BIP39_4CHAR_PREFIX',
+      admissible: true,
+      word_count: words.length,
+      expanded_word_count: prefixRes.expanded_word_count,
+      checksum_status: prefixRes.checksum_status,
+      had_utf8_bom: hadUtf8Bom,
+      had_extra_lines: hadExtraLines,
+      note: '4WM compact BIP-39 4-character unique prefix sequence verified and deterministically expandable.',
+      zero_echo_guaranteed: true,
+    });
+  }
+
+  return Object.freeze({
+    schema: 'td613.hma.secret-ingress-classification/v1',
+    kind: 'UNRECOGNIZED_OR_INVALID_SECRET',
+    admissible: false,
+    word_count: words.length,
+    checksum_status: exactFmt.status,
+    prefix_error_code: prefixRes.error_code,
+    had_utf8_bom: hadUtf8Bom,
+    had_extra_lines: hadExtraLines,
+    zero_echo_guaranteed: true,
+  });
+}
+
+function hash160Exact(buf) {
+  const s = sha256(buf);
+  try {
+    return crypto.createHash('ripemd160').update(s).digest();
+  } catch {
+    return ripemd160Pure(s);
+  } finally {
+    zeroizeBuffer(s);
+  }
+}
+
+/**
+ * Multi-Address & Multi-Private-Key Differential Distinguishability Analyzer (RPB-B-0.XV):
+ * Computes exact pairwise address collisions/divergences AND domain-separated non-invertible
+ * private-key equivalence fingerprints (SHA256("TD613::KEY_EQ::" || curve || priv32))
+ * proving distinct private keys per non-colliding derivation path from one mnemonic
+ * with ZERO raw private key material exposed.
+ */
+export function analyzeDerivationDifferentialDistinguishability({
+  mnemonic,
+  passphrase = '',
+  account = 0,
+  indices = [0, 1],
+  profileIds = FOUR_WALLET_MATRIX_PROFILE_BUNDLE,
+} = {}) {
+  const cleanIndices = [...new Set((Array.isArray(indices) ? indices : [0, 1]).map((n) => Number(n)).filter((n) => Number.isInteger(n) && n >= 0))].sort((a, b) => a - b);
+  const allCatalog = [...WALLET_PROFILE_CATALOGUE, ...EXTENDED_THOMA_PROFILES];
+  const byId = new Map(allCatalog.map((p) => [p.id, p]));
+  const selected = (Array.isArray(profileIds) ? profileIds : FOUR_WALLET_MATRIX_PROFILE_BUNDLE)
+    .map((id) => byId.get(id))
+    .filter(Boolean);
+
+  const seedBuf = mnemonicToSeedBuffer(mnemonic, passphrase);
+  const derivedRecords = [];
+  const addrBuckets = new Map();
+  const keyBuckets = new Map();
+
+  try {
+    for (const prof of selected) {
+      const br = prof.default_branch ?? 0;
+      for (const idx of cleanIndices) {
+        const pathStr = prof.path_template
+          .replaceAll('{account}', String(account))
+          .replaceAll('{branch}', String(br))
+          .replaceAll('{index}', String(idx));
+        let address = null;
+        let keyEqFp = null;
+        if (prof.curve === 'secp256k1') {
+          const node = deriveBip32Path(seedBuf, pathStr);
+          try {
+            keyEqFp = sha256(Buffer.concat([Buffer.from('TD613::KEY_EQ::secp256k1::', 'utf8'), node.key])).toString('hex').slice(0, 32);
+            if (prof.address_encoding === 'EIP55_KECCAK256') {
+              const pubU = secpPubKeyFromPriv32(node.key, 'uncompressed');
+              address = encodeEthereumEip55(pubU);
+              zeroizeBuffer(pubU);
+            } else if (prof.address_encoding === 'BASE58CHECK_P2PKH_1') {
+              const pubC = secpPubKeyFromPriv32(node.key, 'compressed');
+              address = encodeBtcP2pkh(pubC);
+              zeroizeBuffer(pubC);
+            } else if (prof.address_encoding === 'BASE58CHECK_P2SH_P2WPKH_3') {
+              const pubC = secpPubKeyFromPriv32(node.key, 'compressed');
+              address = encodeBtcP2shP2wpkh(pubC);
+              zeroizeBuffer(pubC);
+            } else if (prof.address_encoding === 'BECH32_P2WPKH_BC1Q') {
+              const pubC = secpPubKeyFromPriv32(node.key, 'compressed');
+              address = encodeBtcBech32P2wpkh(pubC);
+              zeroizeBuffer(pubC);
+            } else if (prof.address_encoding === 'BECH32M_P2TR_BC1P') {
+              address = encodeBtcBech32mTaprootFromPriv32(node.key, 'bc');
+            }
+          } finally {
+            zeroizeBuffer(node.key);
+            zeroizeBuffer(node.chainCode);
+          }
+        } else if (prof.curve === 'ed25519') {
+          const node = deriveSlip0010Ed25519Path(seedBuf, pathStr);
+          let pub32;
+          try {
+            keyEqFp = sha256(Buffer.concat([Buffer.from('TD613::KEY_EQ::ed25519::', 'utf8'), node.key])).toString('hex').slice(0, 32);
+            pub32 = ed25519PublicKeyFromSeed32(node.key);
+            address = encodeSolanaBase58(pub32);
+          } finally {
+            zeroizeBuffer(node.key);
+            zeroizeBuffer(node.chainCode);
+            zeroizeBuffer(pub32);
+          }
+        }
+        if (!address || !keyEqFp) continue;
+        const rec = Object.freeze({
+          profile_id: prof.id,
+          family: prof.family,
+          curve: prof.curve,
+          path: pathStr,
+          index: idx,
+          address,
+          private_key_equivalence_fingerprint: keyEqFp,
+          wallet_hints: prof.wallet_hints,
+        });
+        derivedRecords.push(rec);
+        const aKey = `${prof.family}:${address}`;
+        if (!addrBuckets.has(aKey)) addrBuckets.set(aKey, []);
+        addrBuckets.get(aKey).push(rec);
+        if (!keyBuckets.has(keyEqFp)) keyBuckets.set(keyEqFp, []);
+        keyBuckets.get(keyEqFp).push(rec);
+      }
+    }
+  } finally {
+    zeroizeBuffer(seedBuf);
+  }
+
+  const addressCollisionClasses = [...addrBuckets.entries()]
+    .filter(([, list]) => list.length > 1)
+    .map(([, list]) => Object.freeze({
+      family: list[0].family,
+      address: list[0].address,
+      colliding_profiles: Object.freeze(list.map((r) => ({ profile_id: r.profile_id, path: r.path, index: r.index }))),
+      same_private_key: new Set(list.map((r) => r.private_key_equivalence_fingerprint)).size === 1,
+    }));
+
+  const privateKeyCollisionClasses = [...keyBuckets.entries()]
+    .filter(([, list]) => list.length > 1)
+    .map(([fp, list]) => Object.freeze({
+      private_key_equivalence_fingerprint: fp,
+      curve: list[0].curve,
+      paths: Object.freeze(list.map((r) => ({ profile_id: r.profile_id, path: r.path, address: r.address }))),
+      distinct_address_encodings: new Set(list.map((r) => r.address)).size,
+    }));
+
+  const byFamily = {};
+  for (const fam of ['EVM', 'BTC', 'SOL']) {
+    const famRecs = derivedRecords.filter((r) => r.family === fam);
+    byFamily[fam] = Object.freeze({
+      total_derivations: famRecs.length,
+      distinct_addresses: new Set(famRecs.map((r) => r.address)).size,
+      distinct_private_keys: new Set(famRecs.map((r) => r.private_key_equivalence_fingerprint)).size,
+    });
+  }
+
+  return Object.freeze({
+    schema: 'td613.hma.derivation-differential-distinguishability/v1',
+    profile_count: selected.length,
+    indices_evaluated: Object.freeze(cleanIndices),
+    total_derivations: derivedRecords.length,
+    distinct_addresses: addrBuckets.size,
+    distinct_private_keys: keyBuckets.size,
+    by_family: Object.freeze(byFamily),
+    address_collision_classes: Object.freeze(addressCollisionClasses),
+    private_key_collision_classes: Object.freeze(privateKeyCollisionClasses),
+    records: Object.freeze(derivedRecords),
+    wallet_platform_interop: WALLET_PLATFORM_INTEROP_MATRIX,
+    zero_private_key_material_returned: true,
+    claim_ceiling: 'Key-equivalence fingerprints are non-invertible domain-separated SHA-256 digests proving distinctness or identity across derivations without exposing private scalars.',
+  });
+}
+
+/**
+ * EIP-712 / EIP-2612 Permit / Permit2 Structural Risk Inspector (RPB-B-0.III):
+ */
+export function inspectEip712TypedDataRisk(typedData, { nowUnixSec = Math.floor(Date.now() / 1000) } = {}) {
+  const domain = typedData?.domain || {};
+  const primaryType = String(typedData?.primaryType || '');
+  const message = typedData?.message || {};
+  const flags = [];
+  let pattern = 'GENERIC_EIP712';
+
+  if (primaryType === 'Permit' && (message.spender !== undefined || message.allowed !== undefined)) {
+    pattern = 'EIP2612_PERMIT';
+  } else if (/^Permit(Single|Batch|TransferFrom|WitnessTransferFrom)$/.test(primaryType)) {
+    pattern = `PERMIT2_${primaryType.toUpperCase()}`;
+  } else if (primaryType === 'OrderComponents') {
+    pattern = 'SEAPORT_ORDER';
+  }
+
+  if (domain.chainId === undefined || domain.chainId === null || domain.chainId === '') {
+    flags.push('MISSING_DOMAIN_CHAIN_ID_CROSS_CHAIN_REPLAY_RISK');
+  }
+  if (!domain.verifyingContract || !/^0x[0-9a-fA-F]{40}$/.test(String(domain.verifyingContract))) {
+    flags.push('MISSING_OR_INVALID_VERIFYING_CONTRACT');
+  }
+
+  const MAX_UINT256 = (1n << 256n) - 1n;
+  const MAX_UINT160 = (1n << 160n) - 1n;
+  const candidateAmounts = [message.value, message.amount, message.details?.amount, message.permitted?.amount].filter((v) => v !== undefined && v !== null);
+  for (const rawAmt of candidateAmounts) {
+    try {
+      const n = BigInt(rawAmt);
+      if (n === MAX_UINT256 || n === MAX_UINT160) {
+        flags.push('UNLIMITED_MAX_ALLOWANCE_PERMIT');
+      }
+    } catch {}
+  }
+
+  const candidateDeadlines = [message.deadline, message.sigDeadline, message.expiry, message.details?.expiration].filter((v) => v !== undefined && v !== null);
+  for (const rawDl of candidateDeadlines) {
+    try {
+      const dl = BigInt(rawDl);
+      if (dl < BigInt(nowUnixSec)) {
+        flags.push('DEADLINE_ALREADY_EXPIRED');
+      } else if (dl > BigInt(nowUnixSec) + BigInt(365 * 24 * 3600 * 5)) {
+        flags.push('LONG_OR_UNBOUNDED_DEADLINE_OVER_5Y');
+      }
+    } catch {}
+  }
+
+  return Object.freeze({
+    schema: 'td613.hma.eip712-risk-audit/v1',
+    primary_type: primaryType || null,
+    classified_pattern: pattern,
+    domain_chain_id: domain.chainId ?? null,
+    domain_verifying_contract: domain.verifyingContract ?? null,
+    risk_flags: Object.freeze([...new Set(flags)]),
+    high_risk: flags.some((f) => f === 'MISSING_DOMAIN_CHAIN_ID_CROSS_CHAIN_REPLAY_RISK' || f === 'UNLIMITED_MAX_ALLOWANCE_PERMIT'),
+  });
+}
+
+function encodeVarInt(n) {
+  const num = Number(n);
+  if (!Number.isInteger(num) || num < 0) throw new RangeError('INVALID_VARINT');
+  if (num < 0xfd) return Buffer.from([num]);
+  if (num <= 0xffff) {
+    const b = Buffer.alloc(3);
+    b[0] = 0xfd;
+    b.writeUInt16LE(num, 1);
+    return b;
+  }
+  const b = Buffer.alloc(5);
+  b[0] = 0xfe;
+  b.writeUInt32LE(num, 1);
+  return b;
+}
+
+/**
+ * Pure-JS Exact Bitcoin BIP-141 / BIP-143 SegWit v0 P2WPKH Transaction Builder & Signer (RPB-B-0.II):
+ * Constructs canonical SegWit raw transaction hex with RFC-6979 low-S DER witnesses,
+ * witness-stripped txid, full wtxid, and virtual-byte (vbytes) weight accounting.
+ */
+export function buildAndSignBtcP2wpkhTransaction({
+  version = 2,
+  inputs = [],
+  outputs = [],
+  locktime = 0,
+  sighashType = 1,
+  privateKeyByInputIndex = [],
+} = {}) {
+  if (!Array.isArray(inputs) || inputs.length === 0) throw new Error('BTC_TX_REQUIRES_AT_LEAST_ONE_INPUT');
+  if (!Array.isArray(outputs) || outputs.length === 0) throw new Error('BTC_TX_REQUIRES_AT_LEAST_ONE_OUTPUT');
+  if (!Array.isArray(privateKeyByInputIndex) || privateKeyByInputIndex.length !== inputs.length) {
+    throw new Error('BTC_TX_PRIVATE_KEY_COUNT_MISMATCH');
+  }
+
+  const prevouts = inputs.map((inp) => ({ txidHex: inp.txidHex, vout: Number(inp.vout ?? 0) }));
+  const sequences = inputs.map((inp) => Number(inp.sequence ?? 0xfffffffd));
+  const normOutputs = outputs.map((o) => ({
+    valueSats: BigInt(o.valueSats),
+    scriptPubKeyHex: String(o.scriptPubKeyHex || '').replace(/^0x/i, '').toLowerCase(),
+  }));
+
+  let totalIn = 0n;
+  for (const inp of inputs) totalIn += BigInt(inp.valueSats);
+  let totalOut = 0n;
+  for (const o of normOutputs) {
+    if (o.valueSats < 0n) throw new RangeError('BTC_NEGATIVE_OUTPUT_VALUE');
+    totalOut += o.valueSats;
+  }
+  if (totalOut > totalIn) throw new RangeError('BTC_OUTPUTS_EXCEED_INPUTS');
+  const feeSats = totalIn - totalOut;
+
+  const inputParts = [];
+  const witnessParts = [];
+  const witnessSummaries = [];
+
+  for (let i = 0; i < inputs.length; i += 1) {
+    const inp = inputs[i];
+    const privRaw = privateKeyByInputIndex[i];
+    const privBuf = Buffer.isBuffer(privRaw) ? Buffer.from(privRaw) : hexToBuf(privRaw);
+    if (privBuf.length !== 32) throw new Error(`BTC_INPUT_${i}_INVALID_PRIVKEY_LEN`);
+    let pubComp;
+    let pkh20;
+    try {
+      pubComp = secpPubKeyFromPriv32(privBuf, 'compressed');
+      pkh20 = hash160Exact(pubComp);
+      // BIP-143 P2WPKH scriptCode: OP_DUP OP_HASH160 PUSH20 <pubkeyhash> OP_EQUALVERIFY OP_CHECKSIG
+      const scriptCodeHex = `76a914${pkh20.toString('hex')}88ac`;
+      const sighash = computeBip143SegwitSighash({
+        version,
+        prevouts,
+        sequences,
+        outpointTxidHex: inp.txidHex,
+        outpointVout: Number(inp.vout ?? 0),
+        scriptCodeHex,
+        valueSats: BigInt(inp.valueSats),
+        sequence: Number(inp.sequence ?? 0xfffffffd),
+        outputs: normOutputs,
+        locktime,
+        sighashType,
+      });
+      const signed = signBtcSegwitDigest({ privateKey32: privBuf, sighash32: sighash.sighashBytes, sighashType });
+      if (!signed.ecdsaSelfVerified) throw new Error(`BTC_INPUT_${i}_SELF_VERIFY_FAILED`);
+
+      const sigBuf = hexToBuf(signed.derSignatureWithHashTypeHex);
+      inputParts.push(Buffer.concat([
+        Buffer.from(hexToBuf(inp.txidHex)).reverse(),
+        uint32LEBuf(Number(inp.vout ?? 0)),
+        Buffer.from([0x00]), // empty scriptSig for native P2WPKH
+        uint32LEBuf(Number(inp.sequence ?? 0xfffffffd)),
+      ]));
+      witnessParts.push(Buffer.concat([
+        Buffer.from([0x02]), // 2 witness stack items
+        encodeVarInt(sigBuf.length),
+        sigBuf,
+        encodeVarInt(pubComp.length),
+        pubComp,
+      ]));
+      witnessSummaries.push(Object.freeze({
+        input_index: i,
+        sighash_hex: sighash.sighashHex,
+        compressed_pubkey_hex: signed.compressedPubKeyHex,
+        low_s_canonical: signed.lowSCanonical,
+        self_verified: signed.ecdsaSelfVerified,
+      }));
+    } finally {
+      zeroizeBuffer(privBuf);
+      zeroizeBuffer(pubComp);
+      zeroizeBuffer(pkh20);
+    }
+  }
+
+  const outputParts = normOutputs.map((o) => {
+    const spk = hexToBuf(o.scriptPubKeyHex);
+    return Buffer.concat([uint64LEBuf(o.valueSats), encodeVarInt(spk.length), spk]);
+  });
+
+  const baseTx = Buffer.concat([
+    uint32LEBuf(version),
+    encodeVarInt(inputs.length),
+    ...inputParts,
+    encodeVarInt(normOutputs.length),
+    ...outputParts,
+    uint32LEBuf(locktime),
+  ]);
+  const fullSegwitTx = Buffer.concat([
+    uint32LEBuf(version),
+    Buffer.from([0x00, 0x01]), // BIP-141 segwit marker & flag
+    encodeVarInt(inputs.length),
+    ...inputParts,
+    encodeVarInt(normOutputs.length),
+    ...outputParts,
+    ...witnessParts,
+    uint32LEBuf(locktime),
+  ]);
+
+  const txid = Buffer.from(sha256d(baseTx)).reverse().toString('hex');
+  const wtxid = Buffer.from(sha256d(fullSegwitTx)).reverse().toString('hex');
+  const weight = (baseTx.length * 3) + fullSegwitTx.length;
+  const vbytes = Math.ceil(weight / 4);
+
+  return Object.freeze({
+    schema: 'td613.hma.btc-signed-p2wpkh-tx/v1',
+    version,
+    locktime,
+    rbf_signaled: sequences.some((s) => s < 0xfffffffe),
+    txid,
+    wtxid,
+    raw_tx_hex: fullSegwitTx.toString('hex'),
+    base_bytes: baseTx.length,
+    total_bytes: fullSegwitTx.length,
+    weight,
+    vbytes,
+    total_input_sats: totalIn.toString(),
+    total_output_sats: totalOut.toString(),
+    fee_sats: feeSats.toString(),
+    fee_rate_sat_per_vb: Number((Number(feeSats) / Math.max(1, vbytes)).toFixed(2)),
+    witnesses: Object.freeze(witnessSummaries),
+  });
+}
+
+function encodeSolanaCompactU16(n) {
+  let rem = Number(n);
+  if (!Number.isInteger(rem) || rem < 0 || rem > 65535) throw new RangeError('SOL_COMPACT_U16_OUT_OF_RANGE');
+  const bytes = [];
+  while (true) {
+    let elem = rem & 0x7f;
+    rem >>= 7;
+    if (rem === 0) {
+      bytes.push(elem);
+      break;
+    }
+    bytes.push(elem | 0x80);
+  }
+  return Buffer.from(bytes);
+}
+
+/**
+ * Pure-JS Exact Solana SystemProgram Transfer Legacy Wire Builder & Ed25519 Signer (RPB-B-0.II):
+ * Produces a broadcast-ready `signed_transaction_base64` compatible with Solana JSON-RPC
+ * `simulateTransaction` and `sendTransaction` (`encoding: "base64"`).
+ */
+export function buildAndSignSolanaSystemTransfer({
+  fromSeed32,
+  toAddressBase58,
+  lamports,
+  recentBlockhashBase58,
+} = {}) {
+  const seedBuf = Buffer.isBuffer(fromSeed32) ? Buffer.from(fromSeed32) : hexToBuf(fromSeed32);
+  if (seedBuf.length !== 32) throw new Error('SOL_SEED_MUST_BE_32_BYTES');
+  const amount = BigInt(lamports ?? 0n);
+  if (amount <= 0n) throw new RangeError('SOL_TRANSFER_LAMPORTS_MUST_BE_POSITIVE');
+
+  const toPub = base58Decode(String(toAddressBase58 || '').trim());
+  if (toPub.length !== 32) throw new Error('INVALID_SOLANA_DESTINATION_PUBKEY');
+  const bhBytes = base58Decode(String(recentBlockhashBase58 || '').trim());
+  if (bhBytes.length !== 32) throw new Error('INVALID_SOLANA_RECENT_BLOCKHASH');
+  const sysProgPub = Buffer.alloc(32, 0); // System Program = 11111111111111111111111111111111
+
+  let fromPub;
+  try {
+    fromPub = ed25519PublicKeyFromSeed32(seedBuf);
+    const sameSelfTransfer = fromPub.equals(toPub);
+    // Account keys: [from (writable signer), to (writable), systemProgram (readonly)] or [from, systemProgram] if self
+    const accountKeys = sameSelfTransfer ? [fromPub, sysProgPub] : [fromPub, toPub, sysProgPub];
+    const header = Buffer.from([1, 0, 1]); // numRequiredSignatures=1, numReadonlySigned=0, numReadonlyUnsigned=1
+    // SystemInstruction::Transfer = u32 LE(2) + u64 LE(lamports) = 12 bytes
+    const ixData = Buffer.concat([uint32LEBuf(2), uint64LEBuf(amount)]);
+    const ixAccounts = sameSelfTransfer ? Buffer.from([0, 0]) : Buffer.from([0, 1]);
+    const progIdIdx = sameSelfTransfer ? 1 : 2;
+    const compiledIx = Buffer.concat([
+      Buffer.from([progIdIdx]),
+      encodeSolanaCompactU16(ixAccounts.length),
+      ixAccounts,
+      encodeSolanaCompactU16(ixData.length),
+      ixData,
+    ]);
+    const messageBytes = Buffer.concat([
+      header,
+      encodeSolanaCompactU16(accountKeys.length),
+      ...accountKeys,
+      bhBytes,
+      encodeSolanaCompactU16(1), // 1 instruction
+      compiledIx,
+    ]);
+    const sigRes = signSolanaMessageBytes({ seed32: seedBuf, messageBytes });
+    if (!sigRes.verified) throw new Error('SOL_TRANSFER_ED25519_VERIFY_FAILED');
+    const sigBytes = hexToBuf(sigRes.signatureHex);
+    const fullTxBytes = Buffer.concat([
+      encodeSolanaCompactU16(1), // 1 signature
+      sigBytes,
+      messageBytes,
+    ]);
+    return Object.freeze({
+      schema: 'td613.hma.solana-signed-system-transfer/v1',
+      from: sigRes.signer,
+      to: String(toAddressBase58).trim(),
+      lamports: amount.toString(),
+      recent_blockhash: String(recentBlockhashBase58).trim(),
+      signature_base58: sigRes.signatureBase58,
+      message_hex: `0x${messageBytes.toString('hex')}`,
+      signed_transaction_base64: fullTxBytes.toString('base64'),
+      byte_length: fullTxBytes.length,
+      ed25519_self_verified: sigRes.verified,
+    });
+  } finally {
+    zeroizeBuffer(seedBuf);
+    zeroizeBuffer(fromPub);
   }
 }
 

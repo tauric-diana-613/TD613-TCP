@@ -2105,3 +2105,149 @@ export function evaluateApertureDroCrossEnvelope({
     human_closure_reserved: true,
   });
 }
+
+// Pure-JS FIPS 180-4 SHA-256 (zero node:* imports; browser + Node identical)
+const SHA256_K = [
+  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+  0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+  0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+  0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+  0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+  0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+  0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+  0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+];
+
+function sha256HexPureUtf8(str) {
+  const bytes = new TextEncoder().encode(String(str));
+  const bitLen = bytes.length * 8;
+  const paddedLen = Math.ceil((bytes.length + 9) / 64) * 64;
+  const buf = new Uint8Array(paddedLen);
+  buf.set(bytes, 0);
+  buf[bytes.length] = 0x80;
+  const view = new DataView(buf.buffer);
+  view.setUint32(paddedLen - 8, Math.floor(bitLen / 0x100000000), false);
+  view.setUint32(paddedLen - 4, bitLen >>> 0, false);
+
+  let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a;
+  let h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
+  const w = new Uint32Array(64);
+  const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+
+  for (let off = 0; off < paddedLen; off += 64) {
+    for (let i = 0; i < 16; i += 1) w[i] = view.getUint32(off + i * 4, false);
+    for (let i = 16; i < 64; i += 1) {
+      const s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+      const s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+    }
+    let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
+    for (let i = 0; i < 64; i += 1) {
+      const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+      const ch = (e & f) ^ ((~e) & g);
+      const temp1 = (h + S1 + ch + SHA256_K[i] + w[i]) >>> 0;
+      const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const temp2 = (S0 + maj) >>> 0;
+      h = g; g = f; f = e; e = (d + temp1) >>> 0;
+      d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
+    }
+    h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0;
+    h4 = (h4 + e) >>> 0; h5 = (h5 + f) >>> 0; h6 = (h6 + g) >>> 0; h7 = (h7 + h) >>> 0;
+  }
+  return [h0, h1, h2, h3, h4, h5, h6, h7].map((x) => x.toString(16).padStart(8, '0')).join('');
+}
+
+function canonicalJsonString(val) {
+  if (val === null || typeof val !== 'object') return JSON.stringify(val);
+  if (Array.isArray(val)) return `[${val.map(canonicalJsonString).join(',')}]`;
+  const keys = Object.keys(val).sort();
+  return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJsonString(val[k])}`).join(',')}}`;
+}
+
+/**
+ * RPB-B-0.XII: Two-Run Deterministic Blind-Recovery Snapshot Parity & Chronological Guard
+ * Enforces strict Run 1 -> Run 2 -> Mutation chronology and exact canonical SHA-256 parity
+ * across pinned blind-recovery snapshots (coupled to Aperture v3.3-alpha replay stability).
+ */
+export function verifyTwoRunBlindRecoveryParity(run1, run2, { firstMutationUtc = null } = {}) {
+  const norm = (r) => ({
+    pinned_block_or_slot: r?.pinned_block_or_slot ?? null,
+    active_addresses: Array.isArray(r?.active_addresses) ? [...r.active_addresses].sort() : [],
+    balances: r?.balances && typeof r.balances === 'object' ? r.balances : {},
+    allowances: r?.allowances && typeof r.allowances === 'object' ? r.allowances : {},
+  });
+  const sha1 = sha256HexPureUtf8(canonicalJsonString(norm(run1)));
+  const sha2 = sha256HexPureUtf8(canonicalJsonString(norm(run2)));
+  const parityMatched = sha1 === sha2;
+
+  const t1 = run1?.captured_at_utc ? Date.parse(run1.captured_at_utc) : null;
+  const t2 = run2?.captured_at_utc ? Date.parse(run2.captured_at_utc) : null;
+  const tMut = firstMutationUtc ? Date.parse(firstMutationUtc) : null;
+  const chronologyValid = (t1 === null || t2 === null || t1 <= t2)
+    && (tMut === null || ((t1 === null || t1 < tMut) && (t2 === null || t2 < tMut)));
+
+  const violations = [];
+  if (!parityMatched) violations.push('TWO_RUN_SNAPSHOT_SHA256_DIVERGENCE');
+  if (!chronologyValid) violations.push('RECOVERY_RUN_CAPTURED_AFTER_STATE_MUTATION_OR_REVERSED');
+
+  return deepFreeze({
+    schema: 'td613.hma.rpb-b0-two-run-replay-parity/v1',
+    run1_canonical_sha256: sha1,
+    run2_canonical_sha256: sha2,
+    parity_matched: parityMatched,
+    chronology_valid: chronologyValid,
+    violations,
+    passed: parityMatched && chronologyValid,
+    aperture_v33_replay_stability: APERTURE_V33_REPLAY_STABILITY,
+    aperture_v32_baseline_preserved: APERTURE_V32_REPLAY_STABILITY,
+    human_closure_reserved: true,
+  });
+}
+
+/**
+ * RPB-B-0.XIV: Emergence HQ Pre-Commitment, Chronology & Challenge-4 Isolation Verifier
+ * Verifies domain-separated SHA-256 commit-reveal digest, monotonic sealing chronology
+ * (sealed_at_utc < started_at_utc), non-circular custodian separation, and Challenge-4 isolation.
+ */
+export function verifyRpbB0Precommitment(bundle = {}) {
+  const domainTag = String(bundle.domain_separation_tag || 'TD613::THOMA::V4.1::RPB-B-0::BLIND_PRECOMMITMENT');
+  const violations = [];
+
+  if (bundle.challenge_4_isolated !== true) violations.push('CHALLENGE_4_ISOLATION_NOT_CONFIRMED');
+  if (bundle.specimen_class !== 'NON_SYNTHETIC_DISPOSABLE_TEST_WALLET') violations.push('SPECIMEN_CLASS_MUST_BE_NON_SYNTHETIC_DISPOSABLE');
+
+  const custodians = Array.isArray(bundle.custodians) ? bundle.custodians.map((c) => String(c).trim().toLowerCase()).filter(Boolean) : [];
+  const operator = String(bundle.operator || '').trim().toLowerCase();
+  if (custodians.length === 0) violations.push('MISSING_EXTERNAL_CUSTODIANS');
+  if (operator && custodians.includes(operator)) violations.push('CIRCULAR_CUSTODIAN_OPERATOR_OVERLAP');
+
+  const sealedMs = Date.parse(bundle.sealed_at_utc || '');
+  const startedMs = Date.parse(bundle.flight_started_at_utc || '');
+  if (!Number.isFinite(sealedMs) || !Number.isFinite(startedMs) || sealedMs >= startedMs) {
+    violations.push('RETROACTIVE_OR_INVALID_SEAL_CHRONOLOGY');
+  }
+
+  let recomputedDigest = null;
+  if (bundle.revealed_ground_truth !== undefined && bundle.revealed_ground_truth !== null) {
+    recomputedDigest = sha256HexPureUtf8(`${domainTag}::${canonicalJsonString(bundle.revealed_ground_truth)}`);
+    const expected = String(bundle.ground_truth_envelope_sha256 || '').trim().toLowerCase();
+    if (!/^[0-9a-f]{64}$/.test(expected) || recomputedDigest !== expected) {
+      violations.push('PRECOMMITMENT_SHA256_MISMATCH');
+    }
+  } else if (!/^[0-9a-f]{64}$/i.test(String(bundle.ground_truth_envelope_sha256 || '').trim())) {
+    violations.push('INVALID_PRECOMMITMENT_DIGEST_FORMAT');
+  }
+
+  return deepFreeze({
+    schema: 'td613.hma.rpb-b0-precommitment-verification/v1',
+    domain_separation_tag: domainTag,
+    recomputed_sha256: recomputedDigest,
+    declared_sha256: bundle.ground_truth_envelope_sha256 ?? null,
+    reveal_verified: recomputedDigest !== null && !violations.includes('PRECOMMITMENT_SHA256_MISMATCH'),
+    violations,
+    passed: violations.length === 0,
+    rpb_b0_human_adjudication_required: true,
+    western_horizon_empirical_credit: 0,
+  });
+}

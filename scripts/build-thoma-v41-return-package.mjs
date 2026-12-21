@@ -257,6 +257,7 @@ function main() {
     loadOptionalEntry('PLAYWRIGHT_OS_HOST_SMOKE_MACOS.json', path.join(EVIDENCE_DIR, 'PLAYWRIGHT_OS_HOST_SMOKE_MACOS.json'), leakRe),
     loadOptionalEntry('TD613_HMA_V33_TO_V41_TRACEABILITY_GRAPH.json', path.join(DOCS_DIR, 'TD613_HMA_V33_TO_V41_TRACEABILITY_GRAPH.json'), leakRe),
     loadOptionalEntry('TD613_THOMA_V4.1_RPB_B9_THROUGH_B26_SEDGWICKIAN_CHARTER.md', path.join(DOCS_DIR, 'TD613_THOMA_V4.1_RPB_B9_THROUGH_B26_SEDGWICKIAN_CHARTER.md'), leakRe),
+    loadOptionalEntry('TD613_THOMA_V4.1_RPB_B0_EMERGENCE_HQ_TRIAL_FLIGHT_HANDOFF.md', path.join(DOCS_DIR, 'TD613_THOMA_V4.1_RPB_B0_EMERGENCE_HQ_TRIAL_FLIGHT_HANDOFF.md'), leakRe),
     loadEntry('BROWSER_QA_V4_1_RECEIPT.json', path.join(EVIDENCE_DIR, 'BROWSER_QA_V4_1_RECEIPT.json'), leakRe),
     loadEntry('REPLAY_STABILITY_RPB16_V4_1.json', path.join(EVIDENCE_DIR, 'REPLAY_STABILITY_RPB16_V4_1.json'), leakRe),
     loadEntry('screenshots/desktop_room1.png', path.join(EVIDENCE_DIR, 'screenshots', 'desktop_room1.png'), leakRe),

@@ -38,12 +38,17 @@ import {
 import {
   CANONICAL_SOLANA_MINTS,
   EXTENDED_PROFILE_IDS,
+  FOUR_WALLET_MATRIX_PROFILE_BUNDLE,
+  analyzeDerivationDifferentialDistinguishability,
+  buildAndSignBtcP2wpkhTransaction,
+  buildAndSignSolanaSystemTransfer,
   computeBip143SegwitSighash,
   computeBip341TaprootSighash,
   decryptLocalVaultDocument,
   deriveFullPuzzleMatrix,
   encodeWifPrivateKey,
   encryptLocalVaultDocument,
+  inspectEip712TypedDataRisk,
   parseWifPrivateKey,
   signBtcSegwitDigest,
   signEvmPersonalMessage,
@@ -68,11 +73,14 @@ export const ALLOWED_IPC_OPERATIONS = Object.freeze([
 export const OPERATOR_LIVE_IPC_OPERATIONS = Object.freeze([
   'session.open_operator',
   'session.derive_puzzle_matrix',
+  'session.analyze_distinguishability',
   'session.sign_evm_tx',
   'session.sign_evm_message',
   'session.sign_evm_typed_data',
   'session.sign_btc_segwit',
+  'session.build_sign_btc_p2wpkh',
   'session.sign_solana_message',
+  'session.build_sign_solana_transfer',
   'vault.encrypt',
   'vault.decrypt_and_open',
 ]);
@@ -1067,6 +1075,7 @@ const STATIC_DATA_ENUM_STRINGS = new Set([
         }
 
         if (op === 'session.sign_evm_typed_data') {
+          const risk = inspectEip712TypedDataRisk(payload.typed_data);
           const signedTd = signEvmTypedDataV4({
             privateKey32: privKeyBuf,
             typedData: payload.typed_data,
@@ -1078,7 +1087,7 @@ const STATIC_DATA_ENUM_STRINGS = new Set([
               error_code: CLOSED_ERROR_CODES.EXPECTED_SIGNER_MISMATCH,
             }, extraSensitive);
           }
-          return makeResponse({ ok: true, operation: op, data: signedTd }, extraSensitive);
+          return makeResponse({ ok: true, operation: op, data: { ...signedTd, eip712_risk: risk } }, extraSensitive);
         }
 
         if (op === 'session.sign_btc_segwit') {
@@ -1213,6 +1222,104 @@ const STATIC_DATA_ENUM_STRINGS = new Set([
           operation: op,
           error_code: errCode,
         }, extraSensitive);
+      } finally {
+        if (sBuf) zeroizeBuffer(sBuf);
+        if (node) {
+          zeroizeBuffer(node.key);
+          zeroizeBuffer(node.chainCode);
+        }
+      }
+    }
+
+    if (op === 'session.analyze_distinguishability') {
+      if (session.locked) {
+        return makeResponse({ ok: false, operation: op, error_code: CLOSED_ERROR_CODES.SESSION_LOCKED }, extraSensitive);
+      }
+      if (!session.mnemonicBuf) {
+        return makeResponse({ ok: false, operation: op, error_code: CLOSED_ERROR_CODES.SIGNING_KEY_UNAVAILABLE }, extraSensitive);
+      }
+      session.lastUsedAt = nowFn();
+      try {
+        const passStr = resolvePassphraseFromSession(payload.key_selector || {});
+        const result = analyzeDerivationDifferentialDistinguishability({
+          mnemonic: session.mnemonicBuf.toString('utf8'),
+          passphrase: passStr,
+          account: Number(payload.account ?? 0),
+          indices: Array.isArray(payload.indices) ? payload.indices : [0, 1],
+          profileIds: Array.isArray(payload.profile_ids) && payload.profile_ids.length ? payload.profile_ids : FOUR_WALLET_MATRIX_PROFILE_BUNDLE,
+        });
+        return makeResponse({ ok: true, operation: op, data: result }, extraSensitive);
+      } catch {
+        return makeResponse({ ok: false, operation: op, error_code: CLOSED_ERROR_CODES.INVALID_DERIVATION_SCOPE }, extraSensitive);
+      }
+    }
+
+    if (op === 'session.build_sign_btc_p2wpkh') {
+      if (session.locked) {
+        return makeResponse({ ok: false, operation: op, error_code: CLOSED_ERROR_CODES.SESSION_LOCKED }, extraSensitive);
+      }
+      session.lastUsedAt = nowFn();
+      const selector = payload.key_selector || {};
+      const inputs = Array.isArray(payload.inputs) ? payload.inputs : [];
+      const outputs = Array.isArray(payload.outputs) ? payload.outputs : [];
+      if (!inputs.length || !outputs.length) {
+        return makeResponse({ ok: false, operation: op, error_code: CLOSED_ERROR_CODES.VALIDATION_FAILED }, extraSensitive);
+      }
+      let privBuf = null;
+      try {
+        if (selector.source === 'WIF' && session.wifKey32) privBuf = Buffer.from(session.wifKey32);
+        else if (selector.source === 'RAW_HEX' && session.rawKey32) privBuf = Buffer.from(session.rawKey32);
+        else if (session.mnemonicBuf) {
+          const sBuf = mnemonicToSeedBuffer(session.mnemonicBuf.toString('utf8'), resolvePassphraseFromSession(selector));
+          try {
+            const node = deriveBip32Path(sBuf, String(selector.path || "m/84'/0'/0'/0/0").trim());
+            privBuf = node.key;
+            zeroizeBuffer(node.chainCode);
+          } finally {
+            zeroizeBuffer(sBuf);
+          }
+        } else {
+          return makeResponse({ ok: false, operation: op, error_code: CLOSED_ERROR_CODES.SIGNING_KEY_UNAVAILABLE }, extraSensitive);
+        }
+        const built = buildAndSignBtcP2wpkhTransaction({
+          version: payload.version !== undefined ? Number(payload.version) : 2,
+          inputs,
+          outputs,
+          locktime: payload.locktime !== undefined ? Number(payload.locktime) : 0,
+          sighashType: payload.sighash_type !== undefined ? Number(payload.sighash_type) : 1,
+          privateKeyByInputIndex: inputs.map(() => Buffer.from(privBuf)),
+        });
+        return makeResponse({ ok: true, operation: op, data: built }, extraSensitive);
+      } catch {
+        return makeResponse({ ok: false, operation: op, error_code: CLOSED_ERROR_CODES.SIGNING_FAILED }, extraSensitive);
+      } finally {
+        if (privBuf) zeroizeBuffer(privBuf);
+      }
+    }
+
+    if (op === 'session.build_sign_solana_transfer') {
+      if (session.locked) {
+        return makeResponse({ ok: false, operation: op, error_code: CLOSED_ERROR_CODES.SESSION_LOCKED }, extraSensitive);
+      }
+      if (!session.mnemonicBuf) {
+        return makeResponse({ ok: false, operation: op, error_code: CLOSED_ERROR_CODES.SIGNING_KEY_UNAVAILABLE }, extraSensitive);
+      }
+      session.lastUsedAt = nowFn();
+      const selector = payload.key_selector || {};
+      let sBuf = null;
+      let node = null;
+      try {
+        sBuf = mnemonicToSeedBuffer(session.mnemonicBuf.toString('utf8'), resolvePassphraseFromSession(selector));
+        node = deriveSlip0010Ed25519Path(sBuf, String(selector.path || "m/44'/501'/0'/0'").trim());
+        const built = buildAndSignSolanaSystemTransfer({
+          fromSeed32: node.key,
+          toAddressBase58: payload.to_address,
+          lamports: payload.lamports,
+          recentBlockhashBase58: payload.recent_blockhash,
+        });
+        return makeResponse({ ok: true, operation: op, data: built }, extraSensitive);
+      } catch {
+        return makeResponse({ ok: false, operation: op, error_code: CLOSED_ERROR_CODES.SIGNING_FAILED }, extraSensitive);
       } finally {
         if (sBuf) zeroizeBuffer(sBuf);
         if (node) {

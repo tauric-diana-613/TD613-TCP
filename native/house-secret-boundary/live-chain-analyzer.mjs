@@ -180,7 +180,8 @@ const PROXY_SLOTS = Object.freeze({
   EIP1822_UUPS: '0xc5f16f0fcc639fa48a6947836d9850f504798523bf8c9a3a87d5876cf622bcf7',
 });
 
-const KNOWN_EVM_SELECTORS = Object.freeze({
+export const KNOWN_EVM_SELECTORS = Object.freeze({
+  // ERC-20 / ERC-2612 / Metadata
   '06fdde03': 'name()',
   '95d89b41': 'symbol()',
   '313ce567': 'decimals()',
@@ -195,6 +196,7 @@ const KNOWN_EVM_SELECTORS = Object.freeze({
   'd505accf': 'permit(address,address,uint256,uint256,uint8,bytes32,bytes32)',
   '7ecebe00': 'nonces(address)',
   '3644e515': 'DOMAIN_SEPARATOR()',
+  // Ownership / Pause / Proxy / Upgrade / Blacklist
   '8da5cb5b': 'owner()',
   'f2fde38b': 'transferOwnership(address)',
   '715018a6': 'renounceOwnership()',
@@ -205,17 +207,65 @@ const KNOWN_EVM_SELECTORS = Object.freeze({
   '4f1ef286': 'upgradeToAndCall(address,bytes)',
   '5c60da1b': 'implementation()',
   'f851a440': 'admin()',
+  '8129fc1c': 'initialize()',
+  'fe575a87': 'isBlacklisted(address)',
+  'e47d6060': 'isBlackListed(address)',
+  '0e136b19': 'addBlackList(address)',
+  '01ffc9a7': 'supportsInterface(bytes4)',
+  // Multicall / Safe / Vault / Mint / Burn
   'ac9650d8': 'multicall(bytes[])',
+  '82ad56cb': 'aggregate3((address,bool,bytes)[])',
+  '1749e1e3': 'aggregate3Value((address,bool,uint256,bytes)[])',
+  '6a761202': 'execTransaction(address,uint256,bytes,uint8,uint256,uint256,uint256,address,address,bytes)',
   '4e71d92d': 'claim()',
   '2e1a7d4d': 'withdraw(uint256)',
   '3ccfd60b': 'withdraw()',
   'd0e30db0': 'deposit()',
   '40c10f19': 'mint(address,uint256)',
   '42966c68': 'burn(uint256)',
-  'fe575a87': 'isBlacklisted(address)',
-  'e47d6060': 'isBlackListed(address)',
-  '0e136b19': 'addBlackList(address)',
-  '01ffc9a7': 'supportsInterface(bytes4)',
+  '79cc6790': 'burnFrom(address,uint256)',
+  // TimelockController / Compound Timelock / Time-Dependent Lock & Vesting (EVM analog of BTC locktime)
+  '01d5062a': 'schedule(address,uint256,bytes,bytes32,bytes32,uint256)',
+  '8f2a0bb0': 'scheduleBatch(address[],uint256[],bytes[],bytes32,bytes32,uint256)',
+  '134008d3': 'execute(address,uint256,bytes,bytes32,bytes32)',
+  'e38335e5': 'executeBatch(address[],uint256[],bytes[],bytes32,bytes32)',
+  'c4d252f5': 'cancel(bytes32)',
+  'd45c4435': 'getTimestamp(bytes32)',
+  'f27a0c92': 'getMinDelay()',
+  '13bc9f20': 'isOperationReady(bytes32)',
+  '584b153e': 'isOperationPending(bytes32)',
+  '3a66f901': 'queueTransaction(address,uint256,string,bytes,uint256)',
+  '0825f38f': 'executeTransaction(address,uint256,string,bytes,uint256)',
+  'f2b06537': 'queuedTransactions(bytes32)',
+  '86d1a69f': 'release()',
+  '19165587': 'release(address)',
+  'b91d4001': 'releaseTime()',
+  '251c1aa3': 'unlockTime()',
+  'd5b86388': 'cliff()',
+  '384711cc': 'vestedAmount(uint64)',
+  '2c4e722e': 'lockUntil()',
+  '29dcb0cf': 'deadline()',
+  '4665096d': 'expiration()',
+  // Permit2 / Uniswap AllowanceTransfer & SignatureTransfer
+  '87517c45': 'approve(address,address,uint160,uint48)',
+  '2b67b570': 'permit(address,((address,uint160,uint48,uint48),address,uint256),bytes)',
+  '30f28b7a': 'permitTransferFrom(((address,uint256),uint256,uint256),(address,uint256),address,bytes)',
+  '36c78516': 'transferFrom(address,address,uint160,address)',
+  // Aave v2 / v3 Leveraged Lending / Borrowing / FlashLoan / Minting Forensics
+  '617ba037': 'supply(address,uint256,address,uint16)',
+  'e8eda9df': 'deposit(address,uint256,address,uint16)',
+  'a415bcad': 'borrow(address,uint256,uint256,uint16,address)',
+  '573ade81': 'repay(address,uint256,uint256,address)',
+  'ab9c4b5d': 'flashLoan(address,address[],uint256[],uint256[],address,bytes,uint16)',
+  '42b0b77c': 'flashLoanSimple(address,address,uint256,bytes,uint16)',
+  '00a718a9': 'liquidationCall(address,address,address,uint256,bool)',
+  'bf92857c': 'getUserAccountData(address)',
+  '69328dec': 'withdraw(address,uint256,address)',
+  '94ba89a2': 'mintToTreasury(address[])',
+  // ERC-4337 Account Abstraction / Session Keys
+  '1fad948c': 'handleOps((address,uint256,bytes,bytes,uint256,uint256,uint256,uint256,uint256,bytes,bytes)[],address)',
+  '3a871cdd': 'validateUserOp((address,uint256,bytes,bytes,uint256,uint256,uint256,uint256,uint256,bytes,bytes),bytes32,uint256)',
+  'b61d27f6': 'execute(address,uint256,bytes)',
 });
 
 export async function runWithConcurrencyPool(items, concurrency = 6, signal = null, workerFn = async (x) => x) {
@@ -388,6 +438,7 @@ export function analyzeEvmBytecodeStatic(bytecodeHex) {
       is_contract: false,
       byte_length: 0,
       minimal_proxy_target: null,
+      eip7702_delegate_target: null,
       known_selectors: Object.freeze([]),
       unknown_selectors: Object.freeze([]),
       opcode_flags: Object.freeze({}),
@@ -395,6 +446,13 @@ export function analyzeEvmBytecodeStatic(bytecodeHex) {
     });
   }
   const bytes = Buffer.from(clean, 'hex');
+
+  // Check EIP-7702 EOA Delegation Designator: 0xef0100<20-byte-delegate> (exact 23 bytes)
+  let eip7702DelegateTarget = null;
+  const eip7702Match = clean.match(/^ef0100([0-9a-f]{40})$/);
+  if (eip7702Match) {
+    eip7702DelegateTarget = toEip55Address(Buffer.from(eip7702Match[1], 'hex'));
+  }
 
   // Check EIP-1167 Minimal Proxy pattern anchored at offset 0: 363d3d373d3d3d363d73<20B>5af43d82803e903d91602b57fd5bf3
   let minimalProxyTarget = null;
@@ -459,6 +517,7 @@ export function analyzeEvmBytecodeStatic(bytecodeHex) {
     is_contract: true,
     byte_length: bytes.length,
     minimal_proxy_target: minimalProxyTarget,
+    eip7702_delegate_target: eip7702DelegateTarget,
     known_selectors: Object.freeze(knownSelectors),
     unknown_selectors: Object.freeze(unknownSelectors.slice(0, 64)),
     unknown_selector_total: unknownSelectors.length,
@@ -494,7 +553,7 @@ export async function inspectEvmContractLive({
     }
   }
 
-  const implAddress = analysis.minimal_proxy_target || proxySlots.EIP1967_IMPL || proxySlots.EIP1822_UUPS || null;
+  const implAddress = analysis.eip7702_delegate_target || analysis.minimal_proxy_target || proxySlots.EIP1967_IMPL || proxySlots.EIP1822_UUPS || null;
   let implementationAnalysis = null;
   if (implAddress && implAddress.toLowerCase() !== cleanAddr.toLowerCase()) {
     try {
@@ -507,7 +566,7 @@ export async function inspectEvmContractLive({
 
   // Probe standard ERC-20 metadata via eth_call
   const erc20Meta = {};
-  if (analysis.is_contract) {
+  if (analysis.is_contract && !analysis.eip7702_delegate_target) {
     for (const fn of ['name', 'symbol', 'decimals', 'totalSupply']) {
       try {
         const out = await jsonRpcCall(rpcUrl, 'eth_call', [{ to: cleanAddr, data: encodeErc20Calldata(fn) }, 'latest'], { fetchImpl });
@@ -524,12 +583,22 @@ export async function inspectEvmContractLive({
 
   const active = implementationAnalysis || analysis;
   const riskNotes = [];
-  if (implAddress) riskNotes.push(`PROXY_DETECTED: delegates execution to implementation ${implAddress}`);
+  if (analysis.eip7702_delegate_target) {
+    riskNotes.push(`EIP7702_EOA_DELEGATION_DETECTED: EOA code delegates execution to ${analysis.eip7702_delegate_target} (high transfer-automation / sweeper risk).`);
+  }
+  if (implAddress && !analysis.eip7702_delegate_target) riskNotes.push(`PROXY_DETECTED: delegates execution to implementation ${implAddress}`);
   if (active.opcode_flags?.uses_tx_origin_0x32) riskNotes.push('TX_ORIGIN_CHECK_DETECTED: bytecode uses ORIGIN (0x32), common in honeypots or relayer restrictions.');
   if (active.opcode_flags?.uses_timestamp_0x42 || active.opcode_flags?.uses_block_number_0x43) {
-    riskNotes.push('TIME_OR_BLOCK_GATED_LOGIC: bytecode reads block.timestamp or block.number (matches time-window clue).');
+    riskNotes.push('TIME_OR_BLOCK_GATED_LOGIC: bytecode reads block.timestamp or block.number (matches time-window / timelock clue).');
   }
   if (active.opcode_flags?.uses_selfdestruct_0xff) riskNotes.push('SELFDESTRUCT_OPCODE_PRESENT');
+  const activeSels = new Set((active.known_selectors || []).map((s) => s.selector.replace(/^0x/, '')));
+  if (['01d5062a', '134008d3', 'd45c4435', 'f27a0c92', '3a66f901', 'b91d4001', '251c1aa3', 'd5b86388', '2c4e722e'].some((s) => activeSels.has(s))) {
+    riskNotes.push('TIMELOCK_OR_VESTING_SELECTOR_PRESENT: contract exposes timelock/vesting/lock-until ABI surface.');
+  }
+  if (['617ba037', 'a415bcad', 'ab9c4b5d', '42b0b77c', '00a718a9'].some((s) => activeSels.has(s))) {
+    riskNotes.push('LEVERAGED_LENDING_OR_FLASHLOAN_SELECTOR_PRESENT: Aave-class lending/borrow/flashLoan ABI surface detected.');
+  }
 
   return Object.freeze({
     schema: 'td613.hma.live-contract-audit/v3',
@@ -561,17 +630,95 @@ export function ensNamehash(name) {
 }
 
 const ENS_REGISTRY = '0x00000000000C2E074eC69A0dFb2997BA6C7d2e1e';
+const ENS_ADDR_CHANGED_TOPIC = '0x52d7d861f09ab3d26239d492e8968629f95e9e318cf0b73bfddc441522a15fd2';
+
+/**
+ * ENS Homoglyph, Zero-Width & Mixed-Script Confusable Detector (RPB-B-0.XIX):
+ */
+export function detectEnsHomoglyphSpoof(ensName) {
+  const raw = String(ensName || '');
+  const flags = [];
+  if (/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/.test(raw)) {
+    flags.push('ZERO_WIDTH_OR_BIDI_CONTROL_CHAR');
+  }
+  const hasLatin = /[A-Za-z]/.test(raw);
+  const hasCyrillic = /[\u0400-\u04FF]/.test(raw);
+  const hasGreek = /[\u0370-\u03FF]/.test(raw);
+  if ((hasLatin && hasCyrillic) || (hasLatin && hasGreek) || (hasCyrillic && hasGreek)) {
+    flags.push('MIXED_SCRIPT_HOMOGLYPH_CONFUSABLE');
+  }
+  if (/(^|\.)xn--/i.test(raw)) {
+    flags.push('PUNYCODE_IDNA_LABEL_PRESENT');
+  }
+  if (/[^\x20-\x7E]/.test(raw) && !flags.includes('MIXED_SCRIPT_HOMOGLYPH_CONFUSABLE')) {
+    flags.push('NON_ASCII_UNICODE_CHARACTER_IN_ENS');
+  }
+  return Object.freeze({
+    schema: 'td613.hma.ens-homoglyph-audit/v1',
+    ens_name: raw,
+    spoof_suspected: flags.length > 0,
+    flags: Object.freeze(flags),
+  });
+}
+
+export async function inspectEnsReverseLive({
+  rpcUrl = DEFAULT_RPC_PRESETS.ethereum.rpcUrl,
+  address,
+  fetchImpl = globalThis.fetch,
+} = {}) {
+  const clean = String(address || '').trim().replace(/^0x/i, '').toLowerCase();
+  if (!/^[0-9a-f]{40}$/.test(clean)) throw new Error('INVALID_EVM_ADDRESS_FOR_ENS_REVERSE');
+  const reverseName = `${clean}.addr.reverse`;
+  const nodeHex = ensNamehash(reverseName);
+  const nodeClean = nodeHex.slice(2);
+  let resolver = null;
+  let primaryName = null;
+  let forwardConfirmed = false;
+  let error = null;
+  try {
+    const resRes = await jsonRpcCall(rpcUrl, 'eth_call', [{ to: ENS_REGISTRY, data: `0x0178b8bf${nodeClean}` }, 'latest'], { fetchImpl });
+    resolver = slotToAddress(resRes);
+    if (resolver) {
+      // name(bytes32) selector = 0x691f3431
+      const nameRes = await jsonRpcCall(rpcUrl, 'eth_call', [{ to: resolver, data: `0x691f3431${nodeClean}` }, 'latest'], { fetchImpl });
+      primaryName = decodeAbiString(nameRes);
+      if (primaryName) {
+        const fwd = await inspectEnsNameLive({ rpcUrl, ensName: primaryName, includeHistoricalLogs: false, fetchImpl });
+        forwardConfirmed = Boolean(fwd.resolved_address_current && fwd.resolved_address_current.toLowerCase() === `0x${clean}`);
+      }
+    }
+  } catch (err) {
+    error = err?.message || String(err);
+  }
+  const homoglyph = primaryName ? detectEnsHomoglyphSpoof(primaryName) : null;
+  return Object.freeze({
+    schema: 'td613.hma.live-ens-reverse-audit/v1',
+    address: toEip55Address(Buffer.from(clean, 'hex')),
+    reverse_node: nodeHex,
+    resolver_current: resolver,
+    primary_ens_name: primaryName,
+    forward_resolution_confirmed: forwardConfirmed,
+    homoglyph_audit: homoglyph,
+    error,
+  });
+}
 
 export async function inspectEnsNameLive({
   rpcUrl = DEFAULT_RPC_PRESETS.ethereum.rpcUrl,
   ensName,
+  includeMulticoin = false,
+  includeHistoricalLogs = false,
+  fromBlock = '0x0',
   fetchImpl = globalThis.fetch,
 } = {}) {
+  const homoglyphAudit = detectEnsHomoglyphSpoof(ensName);
   const nodeHex = ensNamehash(ensName);
   const nodeClean = nodeHex.slice(2);
   let owner = null;
   let resolver = null;
   let resolvedAddr = null;
+  const multicoinHex = {};
+  let historicalAddrChanges = [];
   let error = null;
 
   try {
@@ -582,6 +729,33 @@ export async function inspectEnsNameLive({
     if (resolver) {
       const addrRes = await jsonRpcCall(rpcUrl, 'eth_call', [{ to: resolver, data: `0x3b3b57de${nodeClean}` }, 'latest'], { fetchImpl });
       resolvedAddr = slotToAddress(addrRes);
+      if (includeMulticoin) {
+        // ENSIP-9 addr(bytes32,uint256) selector = 0xf1cb7e06 for BTC (0) and SOL (501)
+        for (const [sym, coinType] of [['BTC', 0], ['SOL', 501]]) {
+          try {
+            const coinWord = BigInt(coinType).toString(16).padStart(64, '0');
+            const mcRes = await jsonRpcCall(rpcUrl, 'eth_call', [{ to: resolver, data: `0xf1cb7e06${nodeClean}${coinWord}` }, 'latest'], { fetchImpl });
+            if (mcRes && mcRes !== '0x' && !/^0x0+$/.test(mcRes)) multicoinHex[sym] = mcRes;
+          } catch {}
+        }
+      }
+      if (includeHistoricalLogs) {
+        try {
+          const logs = await jsonRpcCall(rpcUrl, 'eth_getLogs', [{
+            address: resolver,
+            topics: [ENS_ADDR_CHANGED_TOPIC, nodeHex],
+            fromBlock,
+            toBlock: 'latest',
+          }], { fetchImpl });
+          if (Array.isArray(logs)) {
+            historicalAddrChanges = logs.map((l) => Object.freeze({
+              block_number: l.blockNumber || null,
+              transaction_hash: l.transactionHash || null,
+              resolved_address: slotToAddress(l.data),
+            }));
+          }
+        } catch {}
+      }
     }
   } catch (err) {
     error = err.message || String(err);
@@ -594,8 +768,13 @@ export async function inspectEnsNameLive({
     registry_owner_current: owner,
     resolver_current: resolver,
     resolved_address_current: resolvedAddr,
+    homoglyph_audit: homoglyphAudit,
+    ensip9_multicoin_raw: Object.freeze(multicoinHex),
+    historical_addr_changed_events: Object.freeze(historicalAddrChanges),
     error,
-    historical_note: 'Current ENS owner/addr resolution does not establish historical block control without historical resolver/registry logs.',
+    historical_note: historicalAddrChanges.length
+      ? 'Historical AddrChanged logs retrieved for the queried resolver and block window; earlier resolver migrations remain outside this log set.'
+      : 'Current ENS owner/addr resolution does not establish historical block control without historical resolver/registry logs.',
   });
 }
 
@@ -992,33 +1171,55 @@ export async function simulateEvmTransactionLive({
   to,
   data = '0x',
   valueWei = '0',
+  stateOverrides = null,
+  expectedChainId = null,
   fetchImpl = globalThis.fetch,
 } = {}) {
   const valHex = `0x${BigInt(valueWei || 0).toString(16)}`;
   const callObj = { from, to, data: data || '0x', value: valHex };
+  const hasStateOverrides = Boolean(stateOverrides && typeof stateOverrides === 'object' && Object.keys(stateOverrides).length > 0);
   let callSucceeded = false;
   let returnData = null;
   let decodedRevert = null;
   let estimatedGas = null;
-  let nonce = null;
+  let noncePending = null;
+  let nonceLatest = null;
   let gasPriceWei = null;
+  let baseFeePerGasWei = null;
+  let maxPriorityFeeWei = '1500000000';
   let chainId = null;
 
   try {
-    const [cidHex, nonceHex, gpHex] = await Promise.all([
+    const [cidHex, noncePendingHex, nonceLatestHex, gpHex, latestBlock, prioHex] = await Promise.all([
       jsonRpcCall(rpcUrl, 'eth_chainId', [], { fetchImpl }).catch(() => null),
       jsonRpcCall(rpcUrl, 'eth_getTransactionCount', [from, 'pending'], { fetchImpl }).catch(() => null),
+      jsonRpcCall(rpcUrl, 'eth_getTransactionCount', [from, 'latest'], { fetchImpl }).catch(() => null),
       jsonRpcCall(rpcUrl, 'eth_gasPrice', [], { fetchImpl }).catch(() => null),
+      jsonRpcCall(rpcUrl, 'eth_getBlockByNumber', ['latest', false], { fetchImpl }).catch(() => null),
+      jsonRpcCall(rpcUrl, 'eth_maxPriorityFeePerGas', [], { fetchImpl }).catch(() => null),
     ]);
     if (cidHex) chainId = Number(BigInt(cidHex));
-    if (nonceHex) nonce = Number(BigInt(nonceHex));
+    if (noncePendingHex) noncePending = Number(BigInt(noncePendingHex));
+    if (nonceLatestHex) nonceLatest = Number(BigInt(nonceLatestHex));
     if (gpHex) gasPriceWei = BigInt(gpHex).toString();
+    if (latestBlock?.baseFeePerGas) baseFeePerGasWei = BigInt(latestBlock.baseFeePerGas).toString();
+    if (prioHex) maxPriorityFeeWei = BigInt(prioHex).toString();
   } catch {
     // partial RPC metadata ok
   }
 
+  const chainIdMismatch = expectedChainId !== null && expectedChainId !== undefined && chainId !== null
+    && Number(chainId) !== Number(expectedChainId);
+
+  const eip1559SafeSchedule = baseFeePerGasWei !== null
+    ? computeEip1559SafeFeeSchedule({ baseFeeWei: baseFeePerGasWei, maxPriorityFeeWei })
+    : (gasPriceWei !== null ? computeEip1559SafeFeeSchedule({ baseFeeWei: gasPriceWei, maxPriorityFeeWei }) : null);
+
+  const pendingNonceGap = (noncePending !== null && nonceLatest !== null) ? Math.max(0, noncePending - nonceLatest) : null;
+
   try {
-    returnData = await jsonRpcCall(rpcUrl, 'eth_call', [callObj, 'latest'], { fetchImpl });
+    const callParams = hasStateOverrides ? [callObj, 'latest', stateOverrides] : [callObj, 'latest'];
+    returnData = await jsonRpcCall(rpcUrl, 'eth_call', callParams, { fetchImpl });
     callSucceeded = true;
     const estHex = await jsonRpcCall(rpcUrl, 'eth_estimateGas', [callObj], { fetchImpl }).catch(() => null);
     if (estHex) estimatedGas = BigInt(estHex).toString();
@@ -1031,13 +1232,21 @@ export async function simulateEvmTransactionLive({
 
   return Object.freeze({
     schema: 'td613.hma.evm-simulation/v3',
+    connection_plane: hasStateOverrides ? 'VIRTUAL_STATE_OVERRIDE_CALL' : 'REMOTE_JSON_RPC_READ',
+    state_overrides_applied: hasStateOverrides,
     rpc_url: rpcUrl,
     chain_id: chainId,
+    expected_chain_id: expectedChainId ?? null,
+    chain_id_mismatch: chainIdMismatch,
     from,
     to,
     value_wei: BigInt(valueWei || 0).toString(),
-    nonce_pending: nonce,
+    nonce_pending: noncePending,
+    nonce_latest: nonceLatest,
+    pending_nonce_gap: pendingNonceGap,
     gas_price_wei: gasPriceWei,
+    base_fee_per_gas_wei: baseFeePerGasWei,
+    eip1559_safe_schedule: eip1559SafeSchedule,
     call_succeeded: callSucceeded,
     return_data: returnData,
     decoded_revert: decodedRevert,
@@ -1145,6 +1354,7 @@ export async function pollEvmBroadcastReceiptLive({
   const cleanHash = String(txHash || '').trim();
   if (!/^0x[0-9a-fA-F]{64}$/.test(cleanHash)) throw new Error('INVALID_EVM_TX_HASH');
   let receipt = null;
+  let mempoolTx = null;
   let queryFailed = false;
   let queryError = null;
   try {
@@ -1153,26 +1363,47 @@ export async function pollEvmBroadcastReceiptLive({
     queryFailed = true;
     queryError = err?.message || String(err);
   }
+  if (!queryFailed && !receipt) {
+    try {
+      mempoolTx = await jsonRpcCall(rpcUrl, 'eth_getTransactionByHash', [cleanHash], { fetchImpl });
+    } catch {
+      mempoolTx = null;
+    }
+  }
   const txDescriptor = {
     transaction_hash: cleanHash,
     owner: expectedFrom,
     token: expectedTo,
   };
   let state = 'SUBMITTED_PENDING';
+  let mempoolDisposition = 'NOT_QUERIED';
   let classification = null;
   if (queryFailed) {
     state = 'RECEIPT_UNAVAILABLE';
+    mempoolDisposition = 'RPC_QUERY_UNAVAILABLE';
   } else if (!receipt) {
-    state = priorMinedReceipt ? 'RECEIPT_DISAPPEARED_REORG_OR_PROVIDER_DIVERGENCE' : 'SUBMITTED_PENDING';
+    if (priorMinedReceipt) {
+      state = 'RECEIPT_DISAPPEARED_REORG_OR_PROVIDER_DIVERGENCE';
+      mempoolDisposition = mempoolTx ? 'MEMPOOL_REAPPEARED_AFTER_REORG' : 'MISSING_AFTER_PRIOR_MINE';
+    } else if (mempoolTx && !mempoolTx.blockNumber) {
+      state = 'SUBMITTED_PENDING';
+      mempoolDisposition = 'MEMPOOL_SEEN_PENDING';
+    } else {
+      state = 'SUBMITTED_PENDING';
+      mempoolDisposition = 'DROPPED_OR_UNKNOWN_PENDING';
+    }
   } else {
     classification = classifyApprovalReceipt(txDescriptor, receipt);
     const receiptValid = ['RECEIPT_VALIDATED', 'MINED_REVERTED'].includes(classification.state);
     if (!receiptValid) {
       state = 'RECEIPT_MALFORMED_OR_MISBOUND';
+      mempoolDisposition = 'MINED_MALFORMED';
     } else if (receipt.status === '0x0') {
       state = 'MINED_REVERTED';
+      mempoolDisposition = 'MINED_REVERTED';
     } else {
       state = 'MINED_CONFIRMED';
+      mempoolDisposition = 'MINED_CONFIRMED';
     }
   }
   return Object.freeze({
@@ -1180,12 +1411,557 @@ export async function pollEvmBroadcastReceiptLive({
     rpc_url: rpcUrl,
     tx_hash: cleanHash,
     state,
+    mempool_disposition: mempoolDisposition,
+    mempool_tx: mempoolTx ? Object.freeze({
+      nonce: mempoolTx.nonce ?? null,
+      maxFeePerGas: mempoolTx.maxFeePerGas ?? mempoolTx.gasPrice ?? null,
+      blockNumber: mempoolTx.blockNumber ?? null,
+    }) : null,
     classification,
     receipt,
     historical_mined_receipt: priorMinedReceipt || null,
     receipt_refresh_re_broadcast_permitted: false,
     query_error: queryError,
     checked_at_utc: new Date().toISOString(),
+  });
+}
+
+// ---------------------------------------------------------------------------
+// RPB-B-0.II / IV / V / VI / XI / XVII / XVIII / XX / XXI:
+// Multi-Chain BTC/SOL Broadcast & Status, Chain-ID Guard, NC-3 Quorum Audit,
+// Funding/Sink Readiness, ABI Decoder, Time-Dependent Locktime/Timelock
+// Analog Analyzer, EIP-7702 Transfer Automation & Funds-Flow Chokepoints
+// ---------------------------------------------------------------------------
+
+export async function pollSolanaSignatureStatusLive({
+  rpcUrl = DEFAULT_RPC_PRESETS.solana.rpcUrl,
+  signature,
+  searchTransactionHistory = true,
+  fetchImpl = globalThis.fetch,
+  signal,
+} = {}) {
+  const sig = String(signature || '').trim();
+  if (!sig || sig.length < 32) throw new Error('INVALID_SOLANA_SIGNATURE');
+  let val = null;
+  let queryError = null;
+  try {
+    const res = await jsonRpcCall(rpcUrl, 'getSignatureStatuses', [[sig], { searchTransactionHistory: Boolean(searchTransactionHistory) }], { fetchImpl, signal });
+    val = Array.isArray(res?.value) ? res.value[0] : null;
+  } catch (err) {
+    queryError = err?.message || String(err);
+  }
+  let state = 'SUBMITTED_PENDING';
+  if (queryError) state = 'RECEIPT_UNAVAILABLE';
+  else if (!val) state = 'DROPPED_OR_UNKNOWN_PENDING';
+  else if (val.err) state = 'MINED_REVERTED';
+  else if (val.confirmationStatus === 'finalized') state = 'FINALIZED';
+  else if (val.confirmationStatus === 'confirmed') state = 'MINED_CONFIRMED';
+  else state = 'PROCESSED_UNCONFIRMED';
+  return Object.freeze({
+    schema: 'td613.hma.solana-signature-status/v1',
+    rpc_url: rpcUrl,
+    signature: sig,
+    state,
+    slot: val?.slot ?? null,
+    confirmations: val?.confirmations ?? null,
+    confirmation_status: val?.confirmationStatus ?? null,
+    err: val?.err ?? null,
+    query_error: queryError,
+    receipt_refresh_re_broadcast_permitted: false,
+    checked_at_utc: new Date().toISOString(),
+  });
+}
+
+export async function broadcastSignedBtcTransactionLive({
+  esploraUrl = DEFAULT_RPC_PRESETS.bitcoin.rpcUrl,
+  rawTxHex,
+  fetchImpl = globalThis.fetch,
+} = {}) {
+  const cleanHex = String(rawTxHex || '').trim().replace(/^0x/i, '').toLowerCase();
+  if (!/^[0-9a-f]{20,}$/.test(cleanHex) || cleanHex.length % 2 !== 0) {
+    throw new Error('INVALID_BTC_RAW_TX_HEX');
+  }
+  const base = String(esploraUrl || '').replace(/\/+$/, '');
+  const resp = await fetchImpl(`${base}/tx`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain' },
+    redirect: 'error',
+    body: cleanHex,
+  });
+  const txt = (await resp.text()).trim();
+  if (!resp.ok || !/^[0-9a-f]{64}$/i.test(txt)) {
+    throw new Error(`BTC_BROADCAST_FAILED_${resp.status}:${txt.slice(0, 160)}`);
+  }
+  return Object.freeze({
+    schema: 'td613.hma.btc-broadcast-receipt/v1',
+    esplora_url: base,
+    broadcast_accepted: true,
+    txid: txt.toLowerCase(),
+    broadcast_at_utc: new Date().toISOString(),
+    finality: 'UNESTABLISHED',
+  });
+}
+
+export async function pollBtcTransactionStatusLive({
+  esploraUrl = DEFAULT_RPC_PRESETS.bitcoin.rpcUrl,
+  txid,
+  fetchImpl = globalThis.fetch,
+} = {}) {
+  const cleanTxid = String(txid || '').trim().toLowerCase();
+  if (!/^[0-9a-f]{64}$/.test(cleanTxid)) throw new Error('INVALID_BTC_TXID');
+  const base = String(esploraUrl || '').replace(/\/+$/, '');
+  let statusObj = null;
+  let queryError = null;
+  try {
+    const resp = await fetchImpl(`${base}/tx/${cleanTxid}/status`, { method: 'GET', redirect: 'error' });
+    if (resp.status === 404) {
+      statusObj = null;
+    } else if (!resp.ok) {
+      throw new Error(`ESPLORA_HTTP_${resp.status}`);
+    } else {
+      statusObj = await resp.json();
+    }
+  } catch (err) {
+    queryError = err?.message || String(err);
+  }
+  let state = 'DROPPED_OR_UNKNOWN_PENDING';
+  if (queryError) state = 'RECEIPT_UNAVAILABLE';
+  else if (statusObj && statusObj.confirmed === true) state = 'MINED_CONFIRMED';
+  else if (statusObj && statusObj.confirmed === false) state = 'MEMPOOL_SEEN_PENDING';
+  return Object.freeze({
+    schema: 'td613.hma.btc-tx-status/v1',
+    esplora_url: base,
+    txid: cleanTxid,
+    state,
+    confirmed: Boolean(statusObj?.confirmed),
+    block_height: statusObj?.block_height ?? null,
+    block_hash: statusObj?.block_hash ?? null,
+    block_time: statusObj?.block_time ?? null,
+    query_error: queryError,
+    receipt_refresh_re_broadcast_permitted: false,
+    checked_at_utc: new Date().toISOString(),
+  });
+}
+
+export async function verifyRpcChainIdMatch({ rpcUrl, expectedChainId, fetchImpl = globalThis.fetch } = {}) {
+  const cidHex = await jsonRpcCall(rpcUrl, 'eth_chainId', [], { fetchImpl });
+  const observed = Number(BigInt(cidHex));
+  const expected = Number(expectedChainId);
+  return Object.freeze({
+    schema: 'td613.hma.rpc-chain-id-guard/v1',
+    rpc_url: rpcUrl,
+    expected_chain_id: expected,
+    observed_chain_id: observed,
+    matched: observed === expected,
+    error_code: observed === expected ? null : 'CHAIN_ID_MISMATCH_BEFORE_SIGN',
+  });
+}
+
+/**
+ * Multi-RPC Provenance-Stratified Quorum Pre-Flight Auditor (RPB-B-0.VI & NC-3):
+ * Enforces non-redirecting health, chainId parity, block skew, and NC-3 effective
+ * independent channel count m_eff = m - c_shared (Byzantine tolerance 2t < m_eff).
+ */
+export async function auditRpcQuorumProvenance({
+  rpcUrls = [],
+  expectedChainId = null,
+  maxByzantineFaultsT = 1,
+  fetchImpl = globalThis.fetch,
+} = {}) {
+  const urls = [...new Set((Array.isArray(rpcUrls) ? rpcUrls : []).map((u) => String(u || '').trim()).filter(Boolean))];
+  const endpoints = [];
+  const rootCounts = new Map();
+  for (const u of urls) {
+    const hostId = inferUpstreamSourceId(u);
+    // Group common hosted provider aliases by root domain (last 2 labels)
+    const parts = hostId.split(':')[0].split('.');
+    const upstreamRoot = parts.length >= 2 ? parts.slice(-2).join('.') : hostId;
+    const t0 = Date.now();
+    let ok = false;
+    let chainId = null;
+    let blockNumber = null;
+    let error = null;
+    try {
+      const [cidHex, bnHex] = await Promise.all([
+        jsonRpcCall(u, 'eth_chainId', [], { fetchImpl }),
+        jsonRpcCall(u, 'eth_blockNumber', [], { fetchImpl }),
+      ]);
+      chainId = Number(BigInt(cidHex));
+      blockNumber = Number(BigInt(bnHex));
+      ok = expectedChainId === null || expectedChainId === undefined || chainId === Number(expectedChainId);
+      if (!ok) error = `CHAIN_ID_MISMATCH(${chainId}!=${expectedChainId})`;
+    } catch (err) {
+      error = err?.message || String(err);
+    }
+    if (ok) rootCounts.set(upstreamRoot, (rootCounts.get(upstreamRoot) || 0) + 1);
+    endpoints.push(Object.freeze({
+      rpc_url: u,
+      upstream_root: upstreamRoot,
+      ok,
+      chain_id: chainId,
+      block_number: blockNumber,
+      latency_ms: Date.now() - t0,
+      error,
+    }));
+  }
+  const healthy = endpoints.filter((e) => e.ok);
+  const m = healthy.length;
+  const distinctRoots = rootCounts.size;
+  const cShared = Math.max(0, m - distinctRoots);
+  const mEff = m - cShared;
+  const blocks = healthy.map((e) => e.block_number).filter((n) => typeof n === 'number');
+  const blockSkew = blocks.length >= 2 ? Math.max(...blocks) - Math.min(...blocks) : 0;
+  const nc3Safe = (2 * Number(maxByzantineFaultsT)) < mEff;
+  return Object.freeze({
+    schema: 'td613.hma.rpc-quorum-provenance-audit/v1',
+    total_probed: urls.length,
+    healthy_m: m,
+    distinct_upstream_roots_m_eff: mEff,
+    shared_upstream_alias_count_c_shared: cShared,
+    max_byzantine_faults_t: Number(maxByzantineFaultsT),
+    nc3_byzantine_threshold_satisfied: nc3Safe,
+    dual_independent_flight_ready: mEff >= 2 && blockSkew <= 5,
+    block_skew: blockSkew,
+    endpoints: Object.freeze(endpoints),
+  });
+}
+
+export function evaluateFlightFundingAndSinkReadiness({
+  balanceWei = '0',
+  estimatedGas = '65000',
+  maxFeePerGasWei = '20000000000',
+  sinkAddress = '',
+  sinkCodeHex = '0x',
+  minTxCount = 4,
+} = {}) {
+  const bal = BigInt(balanceWei ?? 0n);
+  const gas = BigInt(estimatedGas ?? 65000n);
+  const fee = BigInt(maxFeePerGasWei ?? 0n);
+  const requiredWei = gas * fee * BigInt(Math.max(1, Number(minTxCount)));
+  const cleanSink = String(sinkAddress || '').trim();
+  const sinkSyntaxValid = /^0x[0-9a-fA-F]{40}$/.test(cleanSink);
+  const isZeroSink = /^0x0{40}$/i.test(cleanSink);
+  let sinkChecksumValid = false;
+  if (sinkSyntaxValid && !isZeroSink) {
+    const eip55 = toEip55Address(Buffer.from(cleanSink.slice(2), 'hex'));
+    sinkChecksumValid = cleanSink === eip55 || cleanSink === cleanSink.toLowerCase();
+  }
+  const cleanCode = String(sinkCodeHex || '0x').replace(/^0x/i, '').toLowerCase();
+  const sinkIsContract = Boolean(cleanCode && cleanCode !== '0');
+  const flags = [];
+  if (bal < requiredWei) flags.push('INSUFFICIENT_NATIVE_GAS_FOR_FLIGHT_BUDGET');
+  if (!sinkSyntaxValid || isZeroSink) flags.push('INVALID_OR_ZERO_SINK_ADDRESS');
+  else if (!sinkChecksumValid) flags.push('SINK_EIP55_CHECKSUM_MISMATCH');
+  if (sinkIsContract) flags.push('SINK_IS_SMART_CONTRACT_VERIFY_RECEIVE_OR_FALLBACK');
+  return Object.freeze({
+    schema: 'td613.hma.flight-funding-sink-readiness/v1',
+    balance_wei: bal.toString(),
+    required_min_wei: requiredWei.toString(),
+    min_tx_count: Number(minTxCount),
+    gas_sufficient: bal >= requiredWei,
+    sink_valid: sinkSyntaxValid && !isZeroSink && sinkChecksumValid,
+    sink_is_contract: sinkIsContract,
+    flags: Object.freeze(flags),
+    ready: bal >= requiredWei && sinkSyntaxValid && !isZeroSink && sinkChecksumValid,
+  });
+}
+
+export function decodeEvmCalldataAbi(calldataHex) {
+  const clean = String(calldataHex || '').trim().replace(/^0x/i, '').toLowerCase();
+  if (clean.length < 8 || !/^[0-9a-f]+$/.test(clean)) {
+    return Object.freeze({ schema: 'td613.hma.abi-calldata-decode/v1', valid: false, selector: null, signature: null, words: Object.freeze([]) });
+  }
+  const sel = clean.slice(0, 8);
+  const signature = KNOWN_EVM_SELECTORS[sel] || null;
+  const body = clean.slice(8);
+  const words = [];
+  for (let i = 0; i + 64 <= body.length && words.length < 16; i += 64) {
+    const w = body.slice(i, i + 64);
+    words.push(Object.freeze({
+      word_index: words.length,
+      raw_hex: `0x${w}`,
+      as_uint256: BigInt(`0x${w}`).toString(),
+      as_address_candidate: /^0{24}[0-9a-f]{40}$/.test(w) ? toEip55Address(Buffer.from(w.slice(24), 'hex')) : null,
+    }));
+  }
+  const category = !signature ? 'UNKNOWN_SELECTOR'
+    : /schedule|executeTransaction|queueTransaction|Timestamp|MinDelay|OperationReady|OperationPending|release|unlock|cliff|vested|lockUntil|deadline|expiration/i.test(signature) ? 'TIMELOCK_OR_TIME_DEPENDENT'
+    : /borrow|flashLoan|supply|repay|liquidation|mintToTreasury/i.test(signature) ? 'DEFI_LEVERAGED_LENDING_OR_MINT'
+    : /permit|approve|Allowance/i.test(signature) ? 'ALLOWANCE_OR_PERMIT'
+    : /transfer|withdraw|deposit|claim|mint|burn/i.test(signature) ? 'ASSET_TRANSFER_OR_MINT_BURN'
+    : /multicall|aggregate|execTransaction|handleOps|validateUserOp/i.test(signature) ? 'TRANSFER_AUTOMATION_OR_BATCH'
+    : 'GOVERNANCE_OR_METADATA';
+  return Object.freeze({
+    schema: 'td613.hma.abi-calldata-decode/v1',
+    valid: true,
+    selector: `0x${sel}`,
+    signature,
+    category,
+    word_count: words.length,
+    words: Object.freeze(words),
+  });
+}
+
+/**
+ * Time-Dependent Contract & Pending Transaction Cross-Chain Analog Analyzer (RPB-B-0.XVII):
+ * Formally contrasts Bitcoin UTXO nLockTime/CLTV/CSV opacity-until-maturity against
+ * EVM state-dependent timelocks, vesting cliffs, deadlines, and mempool pending transactions.
+ */
+export function analyzeTimeDependentContractAndPendingTx({
+  bytecodeAnalysis = null,
+  pendingTx = null,
+  btcLocktimeSignals = null,
+  currentTimestamp = Math.floor(Date.now() / 1000),
+  currentBlock = null,
+} = {}) {
+  const evmFindings = [];
+  const flags = bytecodeAnalysis?.opcode_flags || {};
+  if (flags.uses_timestamp_0x42) evmFindings.push('OPCODE_TIMESTAMP_0x42_PRESENT');
+  if (flags.uses_block_number_0x43) evmFindings.push('OPCODE_NUMBER_0x43_PRESENT');
+  const timelockSelectors = (bytecodeAnalysis?.known_selectors || [])
+    .filter((s) => /schedule|queueTransaction|Timestamp|MinDelay|OperationReady|OperationPending|release|unlock|cliff|vested|lockUntil|deadline|expiration/i.test(s.signature));
+  if (timelockSelectors.length) {
+    evmFindings.push(`TIMELOCK_ABI_SELECTORS(${timelockSelectors.map((s) => s.signature).join(',')})`);
+  }
+  let pendingDecode = null;
+  if (pendingTx && pendingTx.input && pendingTx.input !== '0x') {
+    pendingDecode = decodeEvmCalldataAbi(pendingTx.input);
+    evmFindings.push(`PENDING_MEMPOOL_CALL(${pendingDecode.signature || pendingDecode.selector})`);
+  }
+  const btcSignals = Array.isArray(btcLocktimeSignals?.signals) ? btcLocktimeSignals.signals : [];
+  return Object.freeze({
+    schema: 'td613.hma.time-dependent-contract-analog/v1',
+    current_timestamp: currentTimestamp,
+    current_block: currentBlock,
+    evm_time_dependent_detected: evmFindings.length > 0,
+    evm_findings: Object.freeze(evmFindings),
+    evm_timelock_selectors: Object.freeze(timelockSelectors),
+    pending_tx_abi_decode: pendingDecode,
+    btc_locktime_signal_count: btcSignals.length,
+    funds_dependency_asymmetry: Object.freeze({
+      btc_class: 'BTC_UTXO_LOCKTIME_OPAQUE_UNTIL_MATURITY',
+      evm_class: 'EVM_STATE_DEPENDENT_PRE_EXECUTION_VISIBLE',
+      formal_distinction: 'Bitcoin nLockTime/CLTV/CSV holds unbroadcast or non-final UTXO spends invisible/unspendable until locktime block or timestamp matures, whereas EVM contract balances, allowances, queued timelocks, and cross-account cascades remain inspectable via storage/ABI/pending-tx state prior to execution.',
+    }),
+  });
+}
+
+export function classifyTransferAutomationSurface({
+  bytecodeAnalysis = null,
+  cascadeSignals = null,
+  pendingNonceGap = 0,
+} = {}) {
+  const vectors = [];
+  if (bytecodeAnalysis?.eip7702_delegate_target) {
+    vectors.push(`EIP7702_EOA_DELEGATION(${bytecodeAnalysis.eip7702_delegate_target})`);
+  }
+  const sels = (bytecodeAnalysis?.known_selectors || []).map((s) => s.signature);
+  if (sels.some((s) => /multicall|aggregate3/i.test(s))) vectors.push('MULTICALL_ATOMIC_SWEEP_SURFACE');
+  if (sels.some((s) => /handleOps|validateUserOp/i.test(s))) vectors.push('ERC4337_ACCOUNT_ABSTRACTION_RELAY');
+  if (sels.some((s) => /permitTransferFrom|permit\(address,\(\(/i.test(s))) vectors.push('PERMIT2_DELEGATED_TRANSFER_SURFACE');
+  if ((cascadeSignals?.signal_count || 0) > 0) vectors.push('MULTI_ACCOUNT_CASCADE_LOG_CORRELATION');
+  if (Number(pendingNonceGap || 0) > 0) vectors.push(`PENDING_NONCE_RACE_GAP(${pendingNonceGap})`);
+  return Object.freeze({
+    schema: 'td613.hma.transfer-automation-surface/v1',
+    automation_detected: vectors.length > 0,
+    vectors: Object.freeze(vectors),
+    risk_tier: bytecodeAnalysis?.eip7702_delegate_target ? 'CRITICAL_DELEGATED_EOA' : (vectors.length >= 2 ? 'ELEVATED_AUTOMATION' : (vectors.length === 1 ? 'MODERATE' : 'BASELINE')),
+  });
+}
+
+/**
+ * Funds-Flow Topology, Tarjan SCC Whirlpool/Slush Cycles, Cutoff-Straddling Flows,
+ * Same-Tx / Post-Cutoff Minting, Aave-Class Signals & Graph Chokepoint Analyzer (RPB-B-0.XVIII):
+ */
+export function analyzeFundsFlowTopologyAndChokepoints({
+  histories = [],
+  matrix = null,
+  cutoffBlock = null,
+  cutoffTimestamp = null,
+} = {}) {
+  const ZERO_ADDR = '0x0000000000000000000000000000000000000000';
+  const AAVE_OR_LENDING_EVENT_KEYWORDS = /borrow|flashloan|supply|repay|liquidation|minttotreasury|reserve/i;
+  const directedAdj = new Map();
+  const undirectedAdj = new Map();
+  const addNode = (n) => {
+    if (!directedAdj.has(n)) directedAdj.set(n, new Set());
+    if (!undirectedAdj.has(n)) undirectedAdj.set(n, new Set());
+  };
+  const transferEvents = [];
+  const mintEvents = [];
+  const aaveSignals = [];
+
+  for (const h of (histories || [])) {
+    for (const ev of (h?.events || [])) {
+      const kind = String(ev.kind || '');
+      if (AAVE_OR_LENDING_EVENT_KEYWORDS.test(kind) || AAVE_OR_LENDING_EVENT_KEYWORDS.test(String(ev.signature || ''))) {
+        aaveSignals.push(Object.freeze({
+          chain_id: `evm:${h.chain_id}`,
+          kind,
+          token: ev.token || ev.address || '',
+          block_number: ev.block_number ?? null,
+          transaction_hash: ev.transaction_hash || null,
+        }));
+      }
+      if (kind.toLowerCase().startsWith('approval')) continue;
+      const from = String(ev.from || ev.owner || '').toLowerCase();
+      const to = String(ev.to || ev.counterparty || '').toLowerCase();
+      const bNum = ev.block_number !== undefined && ev.block_number !== null ? Number(BigInt(ev.block_number)) : null;
+      const tsNum = ev.block_timestamp !== undefined && ev.block_timestamp !== null ? Number(ev.block_timestamp) : null;
+      const norm = {
+        chain_id: `evm:${h.chain_id}`,
+        from,
+        to,
+        token: String(ev.token || ev.address || '').toLowerCase(),
+        amount_raw: ev.amount_raw ?? null,
+        block_number: bNum,
+        block_timestamp: tsNum,
+        transaction_hash: ev.transaction_hash || null,
+        transaction_index: ev.transaction_index ?? null,
+      };
+      transferEvents.push(norm);
+      if (from === ZERO_ADDR && to && to !== ZERO_ADDR) {
+        mintEvents.push(norm);
+      } else if (from && to && from !== ZERO_ADDR && to !== ZERO_ADDR && from !== to) {
+        addNode(from);
+        addNode(to);
+        directedAdj.get(from).add(to);
+        undirectedAdj.get(from).add(to);
+        undirectedAdj.get(to).add(from);
+      }
+    }
+  }
+
+  // 1. Tarjan Strongly Connected Components (Whirlpool / Slush Cycles with |SCC| >= 2)
+  let indexCounter = 0;
+  const stack = [];
+  const onStack = new Set();
+  const indices = new Map();
+  const lowlink = new Map();
+  const whirlpoolCycles = [];
+  const strongConnect = (v) => {
+    indices.set(v, indexCounter);
+    lowlink.set(v, indexCounter);
+    indexCounter += 1;
+    stack.push(v);
+    onStack.add(v);
+    for (const w of (directedAdj.get(v) || [])) {
+      if (!indices.has(w)) {
+        strongConnect(w);
+        lowlink.set(v, Math.min(lowlink.get(v), lowlink.get(w)));
+      } else if (onStack.has(w)) {
+        lowlink.set(v, Math.min(lowlink.get(v), indices.get(w)));
+      }
+    }
+    if (lowlink.get(v) === indices.get(v)) {
+      const comp = [];
+      while (true) {
+        const w = stack.pop();
+        onStack.delete(w);
+        comp.push(w);
+        if (w === v) break;
+      }
+      if (comp.length >= 2) {
+        whirlpoolCycles.push(Object.freeze({
+          kind: 'WHIRLPOOL_SLUSH_CYCLE_SCC',
+          cycle_size: comp.length,
+          nodes: Object.freeze(comp.sort()),
+        }));
+      }
+    }
+  };
+  for (const v of directedAdj.keys()) {
+    if (!indices.has(v)) strongConnect(v);
+  }
+  const cycleNodeSet = new Set(whirlpoolCycles.flatMap((c) => c.nodes));
+
+  // 2. Cutoff-Crossing Flows & Post-Cutoff / Same-Tx Mint Correlations
+  const postCutoffFlows = [];
+  const mintCorrelations = [];
+  const isPostCutoff = (ev) => {
+    if (cutoffBlock !== null && cutoffBlock !== undefined && ev.block_number !== null) {
+      return ev.block_number > Number(cutoffBlock);
+    }
+    if (cutoffTimestamp !== null && cutoffTimestamp !== undefined && ev.block_timestamp !== null) {
+      return ev.block_timestamp > Number(cutoffTimestamp);
+    }
+    return false;
+  };
+  for (const ev of transferEvents) {
+    if (isPostCutoff(ev)) {
+      postCutoffFlows.push(Object.freeze({
+        kind: 'POST_CUTOFF_FLOW',
+        ...ev,
+        involves_whirlpool_cycle_node: cycleNodeSet.has(ev.from) || cycleNodeSet.has(ev.to),
+      }));
+    }
+  }
+  for (const m of mintEvents) {
+    const matchedTransfers = transferEvents.filter((t) => t !== m && (
+      (t.transaction_hash && m.transaction_hash && t.transaction_hash === m.transaction_hash)
+      || (t.block_number !== null && m.block_number !== null && Math.abs(m.block_number - t.block_number) <= 2 && (cycleNodeSet.has(t.from) || cycleNodeSet.has(t.to) || t.to === m.to))
+    ));
+    if (matchedTransfers.length > 0 || isPostCutoff(m)) {
+      mintCorrelations.push(Object.freeze({
+        kind: 'POST_CUTOFF_OR_SAME_TX_MINT_CORRELATION',
+        mint_tx: m.transaction_hash,
+        mint_block: m.block_number,
+        mint_recipient: m.to,
+        token: m.token,
+        amount_raw: m.amount_raw,
+        same_tx_transfer_count: matchedTransfers.filter((t) => t.transaction_hash && t.transaction_hash === m.transaction_hash).length,
+        adjacent_block_transfer_count: matchedTransfers.length,
+        post_cutoff: isPostCutoff(m),
+      }));
+    }
+  }
+
+  // 3. Undirected Graph Articulation Points (Chokepoints whose revocation/isolation severs flow components)
+  let artTimer = 0;
+  const disc = new Map();
+  const low = new Map();
+  const parent = new Map();
+  const articulationNodes = new Set();
+  const dfsArt = (u) => {
+    let children = 0;
+    disc.set(u, artTimer);
+    low.set(u, artTimer);
+    artTimer += 1;
+    for (const v of (undirectedAdj.get(u) || [])) {
+      if (!disc.has(v)) {
+        children += 1;
+        parent.set(v, u);
+        dfsArt(v);
+        low.set(u, Math.min(low.get(u), low.get(v)));
+        if (!parent.has(u) && children > 1) articulationNodes.add(u);
+        if (parent.has(u) && low.get(v) >= disc.get(u)) articulationNodes.add(u);
+      } else if (v !== parent.get(u)) {
+        low.set(u, Math.min(low.get(u), disc.get(v)));
+      }
+    }
+  };
+  for (const u of undirectedAdj.keys()) {
+    if (!disc.has(u)) dfsArt(u);
+  }
+  const derivedSet = new Set((matrix?.identifiers || []).filter((x) => x.family === 'EVM').map((x) => String(x.address || '').toLowerCase()));
+  const chokepoints = [...articulationNodes].sort().map((node) => Object.freeze({
+    kind: 'FLOW_CHOKEPOINT_ARTICULATION_NODE',
+    address: node,
+    degree: (undirectedAdj.get(node)?.size || 0),
+    is_derived_wallet_address: derivedSet.has(node),
+  }));
+
+  return Object.freeze({
+    schema: 'td613.hma.funds-flow-topology-chokepoints/v1',
+    node_count: directedAdj.size,
+    transfer_event_count: transferEvents.length,
+    whirlpool_slush_cycles: Object.freeze(whirlpoolCycles),
+    post_cutoff_flows: Object.freeze(postCutoffFlows),
+    post_cutoff_or_same_tx_mints: Object.freeze(mintCorrelations),
+    aave_or_leveraged_lending_signals: Object.freeze(aaveSignals),
+    chokepoint_articulation_nodes: Object.freeze(chokepoints),
+    evidence_class: EVIDENCE_CLASSES.INFERRED_RELATIONSHIP,
+    claim_ceiling: 'Graph SCC cycles, cutoff crossings, mint correlations, and articulation chokepoints are structural observations over retrieved public logs only and never establish intent, causation, or legal attribution.',
   });
 }
 
@@ -1640,6 +2416,7 @@ export function synthesizePuzzleFindings({
 
   const btcLocktime = analyzeBitcoinLocktimeSignals(btcHarvest);
   const evmCascade = analyzeEvmCascadeAndTransferSignals(histories, matrix);
+  const fundsFlowTopology = analyzeFundsFlowTopologyAndChokepoints({ histories, matrix });
   const contractSignals = (contractAudits || []).flatMap((ca) => (ca.forensic_flags || []).map((f) => `${ca.contract_address}: ${f}`));
 
   return Object.freeze({
@@ -1653,6 +2430,7 @@ export function synthesizePuzzleFindings({
     observed_inactive: Object.freeze(inactiveObservations),
     bitcoin_locktime_signals: btcLocktime,
     evm_cascade_signals: evmCascade,
+    funds_flow_topology: fundsFlowTopology,
     inferred_relationships_class: EVIDENCE_CLASSES.INFERRED_RELATIONSHIP,
     summary_never_promotes_inference_to_observation: true,
     model_scope: 'Activity in the requested profiles, addresses, networks, providers and observation times only; other mechanisms and targets remain open.',

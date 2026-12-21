@@ -23,27 +23,37 @@ import { launchIsolatedBoundary } from './launcher.mjs';
 import {
   DEFAULT_RPC_PRESETS,
   analyzeEvmBytecodeStatic,
+  auditRpcQuorumProvenance,
+  broadcastSignedBtcTransactionLive,
   broadcastSignedEvmTransactionLive,
   broadcastSignedSolanaTransactionLive,
   classifyApprovalReceipt,
   computeEip1559SafeFeeSchedule,
+  decodeEvmCalldataAbi,
   discoverApprovalHistory,
+  evaluateFlightFundingAndSinkReadiness,
   evaluateZeroFirstAllowanceRequirement,
   harvestBitcoinAddressesLive,
   harvestEvmAddressesLive,
   harvestSolanaAddressesLive,
   inspectEnsNameLive,
+  inspectEnsReverseLive,
   inspectEvmContractLive,
+  pollBtcTransactionStatusLive,
   pollEvmBroadcastReceiptLive,
+  pollSolanaSignatureStatusLive,
   retainAcquisition,
   simulateEvmTransactionLive,
   simulateSolanaTransactionLive,
   synthesizePuzzleFindings,
+  verifyRpcChainIdMatch,
 } from './live-chain-analyzer.mjs';
 import {
   CANONICAL_SOLANA_MINTS,
   EXTENDED_PROFILE_IDS,
+  classifySecretIngressPayload,
   encodeErc20Calldata,
+  expandBip39FourCharPrefixes,
   parsePsbtBase64,
 } from './live-operator-crypto.mjs';
 
@@ -1474,6 +1484,8 @@ export async function createOperatorLocalhostBridge({
             to: String(body.to || '').trim(),
             data: String(body.data || '0x').trim(),
             valueWei: String(body.value_wei ?? '0'),
+            stateOverrides: body.state_overrides || null,
+            expectedChainId: body.expected_chain_id ?? null,
             fetchImpl,
           });
           return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: sim });
@@ -1640,6 +1652,140 @@ export async function createOperatorLocalhostBridge({
             ok: resp.ok,
             error_code: resp.error_code || null,
             data: resp.data || null,
+          });
+        }
+
+        // 20. Multi-Address & Multi-Private-Key Differential Distinguishability (RPB-B-0.XV)
+        if (req.method === 'POST' && pathname === '/local-api/matrix/distinguishability') {
+          const resp = await boundary.call('session.analyze_distinguishability', {
+            key_selector: body.key_selector || {},
+            account: Number(body.account ?? 0),
+            indices: Array.isArray(body.indices) ? body.indices : [0, 1],
+            profile_ids: Array.isArray(body.profile_ids) ? body.profile_ids : null,
+          });
+          return sendJson(res, resp.ok ? 200 : 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: resp.ok, error_code: resp.error_code || null, data: resp.data || null });
+        }
+
+        // 21. Bitcoin P2WPKH Build+Sign, Broadcast & Esplora Status (RPB-B-0.II / IV)
+        if (req.method === 'POST' && pathname === '/local-api/btc/build-sign-p2wpkh') {
+          const resp = await boundary.call('session.build_sign_btc_p2wpkh', {
+            key_selector: body.key_selector || {},
+            version: body.version !== undefined ? Number(body.version) : 2,
+            inputs: Array.isArray(body.inputs) ? body.inputs : [],
+            outputs: Array.isArray(body.outputs) ? body.outputs : [],
+            locktime: body.locktime !== undefined ? Number(body.locktime) : 0,
+            sighash_type: body.sighash_type !== undefined ? Number(body.sighash_type) : 1,
+          });
+          return sendJson(res, resp.ok ? 200 : 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: resp.ok, error_code: resp.error_code || null, data: resp.data || null });
+        }
+        if (req.method === 'POST' && pathname === '/local-api/btc/broadcast') {
+          if (body.operator_confirmed_broadcast !== true) {
+            return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'EXPLICIT_OPERATOR_BROADCAST_CONFIRMATION_REQUIRED' });
+          }
+          const esploraUrl = String(body.esplora_url || DEFAULT_RPC_PRESETS.bitcoin.rpcUrl).trim();
+          if (!isPermittedPublicRpcUrl(esploraUrl, { allowLoopbackRpc, allowPrivateRpc })) {
+            return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
+          }
+          const receipt = await broadcastSignedBtcTransactionLive({ esploraUrl, rawTxHex: String(body.raw_tx_hex || '').trim(), fetchImpl });
+          return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: receipt });
+        }
+        if (req.method === 'POST' && pathname === '/local-api/btc/tx-status') {
+          const esploraUrl = String(body.esplora_url || DEFAULT_RPC_PRESETS.bitcoin.rpcUrl).trim();
+          if (!isPermittedPublicRpcUrl(esploraUrl, { allowLoopbackRpc, allowPrivateRpc })) {
+            return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
+          }
+          const status = await pollBtcTransactionStatusLive({ esploraUrl, txid: String(body.txid || '').trim(), fetchImpl });
+          return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: status });
+        }
+
+        // 22. Solana SystemProgram Transfer Build+Sign & Status Poll (RPB-B-0.II / IV)
+        if (req.method === 'POST' && pathname === '/local-api/solana/build-sign-transfer') {
+          const resp = await boundary.call('session.build_sign_solana_transfer', {
+            key_selector: body.key_selector || {},
+            to_address: body.to_address,
+            lamports: body.lamports,
+            recent_blockhash: body.recent_blockhash,
+          });
+          return sendJson(res, resp.ok ? 200 : 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: resp.ok, error_code: resp.error_code || null, data: resp.data || null });
+        }
+        if (req.method === 'POST' && pathname === '/local-api/solana/tx-status') {
+          const rpcUrl = String(body.rpc_url || DEFAULT_RPC_PRESETS.solana.rpcUrl).trim();
+          if (!isPermittedPublicRpcUrl(rpcUrl, { allowLoopbackRpc, allowPrivateRpc })) {
+            return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
+          }
+          const status = await pollSolanaSignatureStatusLive({ rpcUrl, signature: String(body.signature || '').trim(), fetchImpl });
+          return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: status });
+        }
+
+        // 23. NC-3 RPC Quorum Preflight, Chain-ID Guard, ENS Reverse, ABI Decode, Funding/Sink & Connection Diagnostics
+        if (req.method === 'POST' && pathname === '/local-api/rpc/preflight-audit') {
+          const urls = (Array.isArray(body.rpc_urls) ? body.rpc_urls : []).filter((u) => isPermittedPublicRpcUrl(String(u || ''), { allowLoopbackRpc, allowPrivateRpc }));
+          const audited = await auditRpcQuorumProvenance({ rpcUrls: urls, expectedChainId: body.expected_chain_id ?? null, maxByzantineFaultsT: body.max_byzantine_faults_t ?? 1, fetchImpl });
+          return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: audited });
+        }
+        if (req.method === 'POST' && pathname === '/local-api/rpc/verify-chain-id') {
+          const rpcUrl = String(body.rpc_url || '').trim();
+          if (!isPermittedPublicRpcUrl(rpcUrl, { allowLoopbackRpc, allowPrivateRpc })) {
+            return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
+          }
+          const verified = await verifyRpcChainIdMatch({ rpcUrl, expectedChainId: body.expected_chain_id, fetchImpl });
+          return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: verified });
+        }
+        if (req.method === 'POST' && pathname === '/local-api/ens/reverse') {
+          const rpcUrl = String(body.rpc_url || DEFAULT_RPC_PRESETS.ethereum.rpcUrl).trim();
+          if (!isPermittedPublicRpcUrl(rpcUrl, { allowLoopbackRpc, allowPrivateRpc })) {
+            return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
+          }
+          const rev = await inspectEnsReverseLive({ rpcUrl, address: String(body.address || '').trim(), fetchImpl });
+          return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: rev });
+        }
+        if (req.method === 'POST' && pathname === '/local-api/evm/decode-calldata') {
+          return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: decodeEvmCalldataAbi(body.calldata || '') });
+        }
+        if (req.method === 'POST' && pathname === '/local-api/flight/funding-sink-check') {
+          const chk = evaluateFlightFundingAndSinkReadiness({
+            balanceWei: body.balance_wei ?? '0',
+            estimatedGas: body.estimated_gas ?? '65000',
+            maxFeePerGasWei: body.max_fee_per_gas_wei ?? '20000000000',
+            sinkAddress: body.sink_address || '',
+            sinkCodeHex: body.sink_code_hex || '0x',
+            minTxCount: body.min_tx_count ?? 4,
+          });
+          return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: chk });
+        }
+        if ((req.method === 'GET' || req.method === 'POST') && pathname === '/local-api/diagnostics/connection-mode') {
+          return sendJson(res, 200, {
+            schema: LOCAL_BRIDGE_SCHEMA,
+            ok: true,
+            data: {
+              schema: 'td613.hma.connection-mode-diagnostics/v1',
+              runtime_mode: 'NODE_OS_DAEMON',
+              connection_plane: 'LOOPBACK_PROXY_BRIDGE',
+              allow_loopback_rpc: allowLoopbackRpc,
+              allow_private_rpc: allowPrivateRpc,
+              virtual_state_override_supported: true,
+              zero_echo_ingress_classifier_active: true,
+              checked_at_utc: new Date().toISOString(),
+            },
+          });
+        }
+        if (req.method === 'POST' && pathname === '/local-api/secret/classify-ingress') {
+          return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: classifySecretIngressPayload(body.raw_text || '') });
+        }
+        if (req.method === 'POST' && pathname === '/local-api/secret/expand-4wm-prefixes') {
+          const res4 = expandBip39FourCharPrefixes(body.raw_text || '');
+          return sendJson(res, 200, {
+            schema: LOCAL_BRIDGE_SCHEMA,
+            ok: true,
+            data: {
+              ok: res4.ok,
+              error_code: res4.error_code,
+              token_count: res4.token_count,
+              expanded_word_count: res4.expanded_word_count ?? 0,
+              used_prefix_expansion: res4.used_prefix_expansion,
+              checksum_status: res4.checksum_status,
+              zero_echo_guaranteed: true,
+            },
           });
         }
 

@@ -790,8 +790,8 @@
       "repo_path": "app/engine/recon-salon-v3/house-of-many-addresses/index.js",
       "served_path": "/engine/recon-salon-v3/house-of-many-addresses/index.js",
       "classification": "RECON_SALON_V3_ENGINE",
-      "bytes": 1676,
-      "sha256": "797ef39e4adaeecaf7acee7114974dd2eebb532f027e9adcddd5302c1b9f034d",
+      "bytes": 1851,
+      "sha256": "d07a9425d58d26e8a00f40186aa2191d7a4ec87a6df4990b16eb1a76a60d22e5",
       "apparatus_version": "3.0.0-wild-field"
     },
     {
@@ -846,8 +846,8 @@
       "repo_path": "app/wild-field/recon-salon/live-operator-workbench.js",
       "served_path": "/wild-field/recon-salon/live-operator-workbench.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 261549,
-      "sha256": "00f374c9f54a72dd1e93ae0ac4be039851255992d299e1e11dc23d470ccdcb51",
+      "bytes": 265517,
+      "sha256": "412a26dc04eb50d105bbd52d2672ee38103dca7883174a912beefa753b0d5895",
       "presentation_version": "recon-salon-observatory/v4.1"
     },
     {
@@ -870,8 +870,8 @@
       "repo_path": "app/wild-field/recon-salon/standalone/standalone-engine.js",
       "served_path": "/wild-field/recon-salon/standalone/standalone-engine.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 52122,
-      "sha256": "ba7bb50de38f2f0a28991a85a134e994db57c0f8b77c2660464503bb71583a0b",
+      "bytes": 59875,
+      "sha256": "e3826dac8548c395e2aadf4fb5e95362320d5d924c89bbd4ac7f0bb23eb59fd1",
       "presentation_version": "recon-salon-observatory/v4.1"
     },
     {
@@ -902,8 +902,8 @@
       "repo_path": "app/engine/recon-salon-v3/house-of-many-addresses/v41-assurance-kernel.js",
       "served_path": "/engine/recon-salon-v3/house-of-many-addresses/v41-assurance-kernel.js",
       "classification": "RECON_SALON_V3_ENGINE",
-      "bytes": 99467,
-      "sha256": "cbd64409d2a8adbeb338f79107b0c9bbd3711d12ada5024a6e09301fa554c963",
+      "bytes": 107010,
+      "sha256": "c679a453f2dccbec1bcdb7880cf15e80af3d71ca619b563890f11efdf019dc7f",
       "apparatus_version": "3.0.0-wild-field"
     },
     {

@@ -414,6 +414,7 @@ jobs:
           node --test tests/pedagogue-zeta-bo-guard.test.mjs
           node --test tests/aperture-v33-nongaussian-dro-envelope.test.mjs
           node --test tests/recon-salon-v41-live-flight-readiness.test.mjs
+          node --test tests/recon-salon-v41-rpb-b0-readiness-v2.test.mjs
           node --test tests/recon-salon-v41-traceability-graph.test.mjs
           node --test tests/recon-salon-v41-external-comparators.test.mjs
           node --test tests/recon-salon-v41-novel-cryptanalytic.test.mjs

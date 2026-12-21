@@ -16,6 +16,11 @@ import {
 import {
   CANONICAL_SOLANA_MINTS,
   EXTENDED_PROFILE_IDS,
+  FOUR_WALLET_MATRIX_PROFILE_BUNDLE,
+  analyzeDerivationDifferentialDistinguishability,
+  buildAndSignBtcP2wpkhTransaction,
+  buildAndSignSolanaSystemTransfer,
+  classifySecretIngressPayload,
   computeBip143SegwitSighash,
   computeBip341TaprootSighash,
   decryptLocalVaultDocument,
@@ -23,6 +28,8 @@ import {
   encodeErc20Calldata,
   encodeWifPrivateKey,
   encryptLocalVaultDocument,
+  expandBip39FourCharPrefixes,
+  inspectEip712TypedDataRisk,
   parsePsbtBase64,
   parseWifPrivateKey,
   signBtcSegwitDigest,
@@ -34,22 +41,30 @@ import {
 import {
   DEFAULT_RPC_PRESETS,
   analyzeEvmBytecodeStatic,
+  auditRpcQuorumProvenance,
+  broadcastSignedBtcTransactionLive,
   broadcastSignedEvmTransactionLive,
   broadcastSignedSolanaTransactionLive,
   classifyApprovalReceipt,
   computeEip1559SafeFeeSchedule,
+  decodeEvmCalldataAbi,
   discoverApprovalHistory,
+  evaluateFlightFundingAndSinkReadiness,
   evaluateZeroFirstAllowanceRequirement,
   harvestBitcoinAddressesLive,
   harvestEvmAddressesLive,
   harvestSolanaAddressesLive,
   inspectEnsNameLive,
+  inspectEnsReverseLive,
   inspectEvmContractLive,
+  pollBtcTransactionStatusLive,
   pollEvmBroadcastReceiptLive,
+  pollSolanaSignatureStatusLive,
   retainAcquisition,
   simulateEvmTransactionLive,
   simulateSolanaTransactionLive,
   synthesizePuzzleFindings,
+  verifyRpcChainIdMatch,
 } from '../../../../native/house-secret-boundary/live-chain-analyzer.mjs';
 import { THOMA_STANDALONE_ENGINE_SCHEMA } from '../../../engine/recon-salon-v3/thoma-version.js';
 
@@ -738,6 +753,12 @@ export function createStandaloneEngine({
               return bad('SIGNING_FAILED', 400);
             }
             if (signed.from.toLowerCase() !== owner.toLowerCase()) return bad('EXPECTED_SIGNER_MISMATCH');
+            const zeroFirstAdvisory = evaluateZeroFirstAllowanceRequirement({
+              currentAllowance: BigInt(before).toString(),
+              targetAllowance: String(amount),
+              tokenSymbol: String(body.token_symbol || ''),
+              requireZeroFirst: Boolean(body.require_zero_first),
+            });
             if (body.operator_confirmed_broadcast !== true) {
               return ok({
                 operation: 'ERC20_APPROVAL',
@@ -749,6 +770,7 @@ export function createStandaloneEngine({
                 nonce,
                 allowance_before_raw: BigInt(before).toString(),
                 allowance_after_raw: null,
+                zero_first_advisory: zeroFirstAdvisory,
                 transaction_hash: signed.txHash,
                 calldata,
                 simulation: sim,
@@ -873,6 +895,8 @@ export function createStandaloneEngine({
             to: String(body.to || '').trim(),
             data: String(body.data || '0x').trim(),
             valueWei: String(body.value_wei ?? '0'),
+            stateOverrides: body.state_overrides || null,
+            expectedChainId: body.expected_chain_id ?? null,
             fetchImpl,
           }));
         case '/local-api/evm/sign': {
@@ -886,9 +910,10 @@ export function createStandaloneEngine({
               return ok(r);
             }
             if (body.kind === 'typed_data_v4') {
+              const risk = inspectEip712TypedDataRisk(body.typed_data);
               const r = withSecp256k1Key(sel, (k) => signEvmTypedDataV4({ privateKey32: k, typedData: body.typed_data }));
               if (body.expected_from && r.signer.toLowerCase() !== String(body.expected_from).trim().toLowerCase()) return bad('EXPECTED_SIGNER_MISMATCH');
-              return ok(r);
+              return ok({ ...r, eip712_risk: risk });
             }
             const tx = body.tx || {};
             const r = withSecp256k1Key(sel, (k) => signEvmTransaction({
@@ -1045,6 +1070,154 @@ export function createStandaloneEngine({
             if (code === 'SIGNING_KEY_UNAVAILABLE' || code === 'UNKNOWN_PASSPHRASE_LABEL') return bad(code, 400);
             return bad('SIGNING_FAILED', 400);
           }
+        }
+        case '/local-api/btc/build-sign-p2wpkh': {
+          const g = needSession();
+          if (g) return g;
+          const inputs = Array.isArray(body.inputs) ? body.inputs : [];
+          const outputs = Array.isArray(body.outputs) ? body.outputs : [];
+          if (!inputs.length || !outputs.length) return bad('VALIDATION_FAILED', 400);
+          const sel = { path: "m/84'/0'/0'/0/0", ...(body.key_selector || {}) };
+          try {
+            const r = withSecp256k1Key(sel, (k) => buildAndSignBtcP2wpkhTransaction({
+              version: body.version !== undefined ? Number(body.version) : 2,
+              inputs,
+              outputs,
+              locktime: body.locktime !== undefined ? Number(body.locktime) : 0,
+              sighashType: body.sighash_type !== undefined ? Number(body.sighash_type) : 1,
+              privateKeyByInputIndex: inputs.map(() => Buffer.from(k)),
+            }));
+            return ok(r);
+          } catch (err) {
+            return bad(err?.message || 'BTC_TX_BUILD_FAILED', 400);
+          }
+        }
+        case '/local-api/btc/broadcast': {
+          if (body.operator_confirmed_broadcast !== true) return bad('EXPLICIT_OPERATOR_BROADCAST_CONFIRMATION_REQUIRED');
+          return ok(await broadcastSignedBtcTransactionLive({
+            esploraUrl: String(body.esplora_url || DEFAULT_RPC_PRESETS.bitcoin.rpcUrl).trim(),
+            rawTxHex: String(body.raw_tx_hex || '').trim(),
+            fetchImpl,
+          }));
+        }
+        case '/local-api/btc/tx-status': {
+          return ok(await pollBtcTransactionStatusLive({
+            esploraUrl: String(body.esplora_url || DEFAULT_RPC_PRESETS.bitcoin.rpcUrl).trim(),
+            txid: String(body.txid || '').trim(),
+            fetchImpl,
+          }));
+        }
+        case '/local-api/solana/build-sign-transfer': {
+          const g = needSession();
+          if (g) return g;
+          if (!session.mnemonicBuf) return bad('SIGNING_KEY_UNAVAILABLE');
+          const sel = body.key_selector || {};
+          let seed = null;
+          let node = null;
+          try {
+            seed = mnemonicToSeedBuffer(session.mnemonicBuf.toString('utf8'), passFor(sel));
+            node = deriveSlip0010Ed25519Path(seed, String(sel.path || "m/44'/501'/0'/0'").trim());
+            const r = buildAndSignSolanaSystemTransfer({
+              fromSeed32: node.key,
+              toAddressBase58: body.to_address,
+              lamports: body.lamports,
+              recentBlockhashBase58: body.recent_blockhash,
+            });
+            return ok(r);
+          } catch (err) {
+            return bad(err?.message || 'SOL_TRANSFER_BUILD_FAILED', 400);
+          } finally {
+            if (seed) zeroizeBuffer(seed);
+            if (node) {
+              zeroizeBuffer(node.key);
+              zeroizeBuffer(node.chainCode);
+            }
+          }
+        }
+        case '/local-api/solana/tx-status': {
+          return ok(await pollSolanaSignatureStatusLive({
+            rpcUrl: String(body.rpc_url || DEFAULT_RPC_PRESETS.solana.rpcUrl).trim(),
+            signature: String(body.signature || '').trim(),
+            fetchImpl,
+          }));
+        }
+        case '/local-api/matrix/distinguishability': {
+          const g = needSession();
+          if (g) return g;
+          if (!session.mnemonicBuf) return bad('SIGNING_KEY_UNAVAILABLE');
+          try {
+            const r = analyzeDerivationDifferentialDistinguishability({
+              mnemonic: session.mnemonicBuf.toString('utf8'),
+              passphrase: passFor(body.key_selector || {}),
+              account: Number(body.account ?? 0),
+              indices: Array.isArray(body.indices) ? body.indices : [0, 1],
+              profileIds: Array.isArray(body.profile_ids) && body.profile_ids.length ? body.profile_ids : FOUR_WALLET_MATRIX_PROFILE_BUNDLE,
+            });
+            return ok(r);
+          } catch (err) {
+            return bad(err?.message || 'DISTINGUISHABILITY_ANALYSIS_FAILED', 400);
+          }
+        }
+        case '/local-api/rpc/preflight-audit': {
+          return ok(await auditRpcQuorumProvenance({
+            rpcUrls: Array.isArray(body.rpc_urls) ? body.rpc_urls : [],
+            expectedChainId: body.expected_chain_id ?? null,
+            maxByzantineFaultsT: body.max_byzantine_faults_t ?? 1,
+            fetchImpl,
+          }));
+        }
+        case '/local-api/rpc/verify-chain-id': {
+          return ok(await verifyRpcChainIdMatch({
+            rpcUrl: String(body.rpc_url || '').trim(),
+            expectedChainId: body.expected_chain_id,
+            fetchImpl,
+          }));
+        }
+        case '/local-api/ens/reverse': {
+          return ok(await inspectEnsReverseLive({
+            rpcUrl: String(body.rpc_url || DEFAULT_RPC_PRESETS.ethereum.rpcUrl).trim(),
+            address: String(body.address || '').trim(),
+            fetchImpl,
+          }));
+        }
+        case '/local-api/evm/decode-calldata': {
+          return ok(decodeEvmCalldataAbi(body.calldata || ''));
+        }
+        case '/local-api/flight/funding-sink-check': {
+          return ok(evaluateFlightFundingAndSinkReadiness({
+            balanceWei: body.balance_wei ?? '0',
+            estimatedGas: body.estimated_gas ?? '65000',
+            maxFeePerGasWei: body.max_fee_per_gas_wei ?? '20000000000',
+            sinkAddress: body.sink_address || '',
+            sinkCodeHex: body.sink_code_hex || '0x',
+            minTxCount: body.min_tx_count ?? 4,
+          }));
+        }
+        case '/local-api/diagnostics/connection-mode': {
+          return ok({
+            schema: 'td613.hma.connection-mode-diagnostics/v1',
+            runtime_mode: normalizedMode,
+            connection_plane: isPythonHost ? 'LOOPBACK_PROXY_BRIDGE' : 'OFFLINE_LOCAL',
+            virtual_state_override_supported: true,
+            zero_echo_ingress_classifier_active: true,
+            checked_at_utc: new Date().toISOString(),
+          });
+        }
+        case '/local-api/secret/classify-ingress': {
+          return ok(classifySecretIngressPayload(body.raw_text || ''));
+        }
+        case '/local-api/secret/expand-4wm-prefixes': {
+          const res = expandBip39FourCharPrefixes(body.raw_text || '');
+          // Zero-echo metadata return unless explicit RAM load requested
+          return ok({
+            ok: res.ok,
+            error_code: res.error_code,
+            token_count: res.token_count,
+            expanded_word_count: res.expanded_word_count ?? 0,
+            used_prefix_expansion: res.used_prefix_expansion,
+            checksum_status: res.checksum_status,
+            zero_echo_guaranteed: true,
+          });
         }
         default:
           return bad('UNKNOWN_LOCAL_API_ROUTE', 404);

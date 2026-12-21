@@ -442,6 +442,21 @@ def make_handler(html_bytes: bytes, secret_hash: bytes, salt: bytes, allow_loopb
                 self.send_payload(403, {"ok": False, "error_code": "CSRF_TOKEN_MISMATCH"})
                 return
 
+            if path == "/local-api/diagnostics/connection-mode":
+                self.send_payload(200, {
+                    "ok": True,
+                    "data": {
+                        "schema": "td613.hma.connection-mode-diagnostics/v1",
+                        "runtime_mode": "LOCAL_PYTHON_HOST",
+                        "connection_plane": "LOOPBACK_PROXY_BRIDGE",
+                        "allow_loopback_rpc": bool(allow_loopback_rpc),
+                        "allow_private_rpc": bool(allow_private_rpc),
+                        "virtual_state_override_supported": True,
+                        "zero_echo_ingress_classifier_active": True,
+                    },
+                })
+                return
+
             if path == "/local-api/public-rpc":
                 try:
                     payload = json.loads((body.decode("utf-8") if body else "") or "{}")

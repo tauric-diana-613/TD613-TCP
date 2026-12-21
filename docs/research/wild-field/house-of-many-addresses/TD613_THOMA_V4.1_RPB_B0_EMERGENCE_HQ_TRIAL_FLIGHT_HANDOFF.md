@@ -1,68 +1,193 @@
-# TD613 · Wild Field · THOMA V4.1 (`RPB-B-0`) — Expanded Specification, 2026-Frontier Pre-Challenge Assay Protocol & Exhaustive Sedgwickian Trial-Flight Readiness Audit (`RPB-B-0.I`–`RPB-B-0.XIV`)
+# TD613 · Wild Field · THOMA V4.1 (`RPB-B-0`) — Version 2.0 Formal Trial-Flight Specification, Cross-Domain Cryptanalytic Architecture, Dynamic `RPB-B-1`–`RPB-B-26` Inheritance & Sedgwickian Readiness Audit (`RPB-B-0.I`–`RPB-B-0.XXII`)
 
-**Commission:** `RPB-B-0` (Staged Pre-Challenge Non-Synthetic Disposable Trial Flight, Antigravity In-App Browser Co-Piloted Walkthrough, Next-Gen `RPC-1..RPC-N` Redpen Capture & Unified `3.1` + `3.4.1` + `3.4.2` Acceptance Runway)  
+**Document Identifier:** `TD613.WILD.FIELD.THOMA.V4.1.RPB-B-0.HANDOFF/V2` (Version 2.0 — Supersedes V1)  
 **Principal & Commissioner:** Tawanna C. Miller (`tauric.diana.613`) — *Human Authorship, Custody & Final Adjudication Strictly Reserved*  
-**Emergence HQ Mediating Custodians:** **O'Malley** & **Evelyn** (cryptanalytic trial-flight & Challenge No. 4 staging leads), **Amari** & **Latifa** (in-office / online on TD613 Teams shared workspace; retrieval, pre-commitment custody & blind mediation)  
-**Interactive AI Copilot:** **Kenough (Antigravity)** — operating strictly inside **main chat** + **in-app Antigravity browser**  
-**Current Adjudication Status:** **`HELD` (HUMAN-ADJUDICATED BY TAWANNA C. MILLER · STAGED FOR POST-`RPB-0..RPB-35` MAIN-CHAT ACTIVATION)**  
-**Strict Execution Sequencing Law:**
-1. Complete & self-adjudicate `RPB-B-1` through `RPB-B-8` -> **`PASS`** *(completed in side-chat)*.
-2. Return to **main chat** and individually review and adjudicate every single **`RPB-0` through `RPB-35`** *(36-item reconciliation audit)* + resolve any `FLIGHT_BLOCKER` items flagged below (`RPB-B-0.I`..`RPB-B-0.XIV`).
-3. Execute **`RPB-B-0`** on Emergence HQ's **easier, separate, non-synthetic disposable 12-word wallet** in main chat + Antigravity in-app browser, logging every structural gap or unintended blocker as next-generation **`RPC-1..RPC-N`** Sedgwickian redpens.
-4. Repair any blocking `RPC-1..RPC-N` redpens and re-verify on the disposable baseline until `RPB-B-0` earns Tawanna's explicit human **`PASS`** across `recover`, `modify`, `transfer`, `delete`, `sign`, `send`, etc. and unified criteria `3.1` + `3.4.1` + `3.4.2`.
-5. Only THEN adjudicate **`PASS` / `HELD`** for live **Challenge No. 4** readiness. **Do NOT touch Challenge No. 4's 12 words during `RPB-B-0`!**
+**Emergence HQ Blind Mediating Custodians:** **O'Malley** & **Evelyn** (cryptanalytic pre-challenge & Challenge No. 4 staging leads), **Amari** & **Latifa** (TD613 Teams shared-workspace retrieval, domain-separated pre-commitment custody & blind mediation)  
+**Interactive AI Copilot:** **Kenough (Antigravity)** — strictly operating inside **main chat** + **in-app Antigravity browser** under zero-echo HITL/AIITL custody separation  
+**Engineering Readiness Disposition (`RPB-B-0.I`–`RPB-B-0.XXII`):** **`22/22 PASS`** *(re-verified via Pass 1 → Originating-Layer Repair → Pass 2 across all 3 runtimes, OS Named Pipe daemon IPC, solo Browser QA, and 3-OS Playwright smoke)*  
+**Overall `RPB-B-0` Flight Adjudication Status:** **`HELD` (HUMAN-ADJUDICATED BY TAWANNA C. MILLER · STAGED FOR POST-`RPB-0..RPB-35` MAIN-CHAT BLIND ACTIVATION)**  
+**Companion Formal Preprint:** [`TD613_THOMA_NC1_NC3_ZETA_BO_PREPRINT.tex`](./preprint/TD613_THOMA_NC1_NC3_ZETA_BO_PREPRINT.tex) (*Cross-Curve Non-Submodular Obstructions, Finite-Poset Möbius Inversion on ERC-20 Allowance Hypergraphs, and Sharp Byzantine Provenance-Quotient Thresholds under Universal ZETA-BO*)
 
 ---
 
-## 1. Zero-Omission Provenance Anchor — Verbatim Commission Preservation
+## 0. Formal Preliminaries, Notation & Epistemic Claim-Ceiling Law
 
-Per the Principal's explicit Zero-Omission Directive, **every word, actor, rationale, operational verb, custody constraint, sequencing rule, and quoted acceptance criterion** from Tawanna C. Miller's originating `RPB-B-0` commission is preserved verbatim and operationalized without dropping a single concept:
+We formulate the `RPB-B-0` blind non-synthetic trial flight at the same formal standard as `TD613_THOMA_NC1_NC3_ZETA_BO_PREPRINT.tex`. Let $\mathcal{S}$ denote the latent multi-chain cryptographic and smart-contract world state instantiated by Emergence HQ's disposable non-synthetic 12-word recovery phrase, $H_k$ a finite candidate hypothesis universe over derivation paths, wallet platforms, contracts, and token-allowance states, and $\pi_m : H_k \to O$ a bounded multi-channel observation projection across $m$ RPC/Esplora/Solana endpoints.
 
-- **Why numbered `RPB-B-0`:** Cannot be resolved immediately inside the side-chat restitution return; instead requires a fully engineered, sufficiently staged **test / handoff activation** ready to execute cleanly once prerequisites close.
-- **Anti-Overfitting Baseline Rationale:** Emergence HQ has prepared an **easier 12-word phrase for a separate disposable wallet** to test-run THOMA *before* undertaking Challenge No. 4. Because it is intentionally easier than the 12-word phrase given to Tawanna for Challenge No. 4, it tests the real baseline **so we do not overcorrect-engineer THOMA around Challenge No. 4's 12 words in case Challenge No. 4 is much, much more difficult**.
-- **Human Custody & Blind Separation (Zero Contamination):**
-  - **O'Malley** and **Evelyn** — more cryptanalytically fluent than Tawanna — have handled staging this pre-challenge non-synthetic assay and trial flight, and are also assisting in staging Challenge No. 4.
-  - Because Tawanna has been busy with software development, **Tawanna does not know the solve and has not touched the shared folder on the TD613 lab's Teams workspace**.
-  - **Amari**, **Latifa**, **Evelyn**, and **O'Malley** are in-office (online on Teams) and can retrieve the disposable trial specimen cleanly and **mediate as we conduct the exact same Challenge under the exact same conditions**, just with a **different, non-synthetic disposable specimen**.
-- **Zero-Chat-Leakage File-Path Ingress (`.txt` vs. `.md`):** To keep the 12 words strictly out of chat, Tawanna will provide **only a local file path** to a plain file containing **exactly and only the non-synthetic trial 12 words** (never pasting the 12 words into chat). **Definitive format recommendation: plain UTF-8 `.txt` (NOT `.md`)** — detailed in Section 3 below.
-- **Main-Chat + Antigravity In-App Browser Co-Piloted Walkthrough & `RPC-1..RPC-N` Capture:**
-  - After resolving the side-chat blockers (`RPB-B-1..RPB-B-8`) **and** after reviewing and adjudicating **each and every `RPB-0` through `RPB-35`** in main chat, Tawanna and Antigravity conduct `RPB-B-0` in **main chat** using the **in-app Antigravity browser** so Antigravity can **walk Tawanna through it (or walk through it with Tawanna)** and jot down every structural gap or unintended blocker as a next-generation **`RPC` Sedgwickian redpen** (starting at **`RPC-1`**).
-  - **Goal:** Surface any structural gap or unintended blocker during an **Emergence HQ constructed, AI-assisted human trial** — **not** mid-flight during live Challenge No. 4 (avoiding having to return with `RPC` redpens discovered only after touching Challenge No. 4).
-- **Full Operational Lifecycle Verification (`recover`, `modify`, `transfer`, `delete`, `sign`, `send`, etc.):**
-  - Tawanna's target acceptance test requires verifying end-to-end that the operator can **`recover`, `modify`, `transfer`, `delete`, `sign`, `send`, etc.** on the disposable non-synthetic wallet — and explicitly notes that claiming these are "already fully engineered to be automated in the V4.1 update" can **only** be stated *after* trialing them live and adjudicating each relevant `RPB-0` through `RPB-35` redpen! *(Our pin-cited code audit in Section 5 proves why Tawanna's skepticism here was 100% prescient: several real seams exist right now across `transfer`, `sign`, `send`, and non-EVM chains!)*
-- **Unified Acceptance Criteria (`3.1` + `3.4.1` + `3.4.2`) & Live Challenge No. 4 Readiness Gate:**
-  - `RPB-B-0` explicitly incorporates **Bullet `3.1` (`R0_UNEARNED` -> blind external qualification)**, **Bullet `3.4.1` (`Reconstruction Tiara` independent custodian acceptance)**, and **Bullet `3.4.2` (`Blockchain Supremacy Tiara` independent comparator verification + operational proof)** into its unified acceptance gate. Only after `RPB-B-0` earns a human **`PASS`** does Tawanna adjudicate **`PASS` / `HELD`** for live Challenge No. 4 readiness.
+1. **Finite-Quotient Admissibility & FADT Fiber Gap ($\Delta_{\mathrm{FADT}}$):** Given surviving fibers $\mathcal{F} = \{\pi_m^{-1}(o)\}$ under observation $o \in O$, the irreducible union–intersection discrepancy is $\Delta_{\mathrm{FADT}} = |U(\mathcal{F}) \setminus I(\mathcal{F})|$. Whenever $|\mathrm{im}(\pi_m)| < |H_k|$, single-epoch observation collapses distinct derivations or causal mechanisms onto identical observable signatures ($\Delta_{\mathrm{FADT}} \ge 1$).
+2. **Universal `ZETA-BO` Exact Adaptive Recovery Hypotheses ($H_1$–$H_4$):** Exact adaptive recovery requires ($H_1$) finite-quotient admissibility preservation, ($H_2$) monotone marginal separation $\Delta_f(e \mid A) \ge 0$, ($H_3$) submodular diminishing returns $\Delta_f(e \mid B) \le \Delta_f(e \mid A)$ for $A \subseteq B$, and ($H_4$) provenance-stratified channel independence ($m_{\mathrm{eff}} = m$). Violations yield the seven machine-verified obstruction classes `NS-01`–`NS-07`, automatically guarded estate-wide by `app/engine/pedagogue-zeta-bo-guard.js` (`RPB-B-20`).
+3. **Novel Cryptanalytic Propositions (`NC-1`–`NC-3`):**
+   - **Proposition `NC-1` (Cross-Curve Supermodular Obstruction):** Over live-derived `secp256k1` ($m/44'/60'/0'/0/0$), `ed25519` ($m/44'/501'/0'/0'$), and EIP-1014 `CREATE2`, coupled probes satisfy $\Delta_f(p_{\mathrm{CREATE2}} \mid \emptyset) = 0 < 4 = \Delta_f(p_{\mathrm{CREATE2}} \mid \{p_{\mathrm{EVM}}, p_{\mathrm{SOL}}\})$, refuting curve-by-curve greedy sweeps.
+   - **Proposition `NC-2` (Finite-Poset Möbius Inversion vs. Empty-Log Reorg Causal Collision):** On any cycle-free finite allowance delegation poset $(P, \le)$ with cumulative exposure $F(y) = \sum_{x \le y} f(x)$, exact Möbius inversion $f = F \cdot \mu$ ($\zeta \cdot \mu = I$) recovers direct edge exposure uniquely where single-endpoint flat scanners suffer false-zero exposure ($0$ vs. $1000$).
+   - **Proposition `NC-3` (Sharp Byzantine Provenance-Quotient Threshold):** Across $m$ nominally distinct RPC endpoints with $c_{\mathrm{shared}}$ aliased upstream backends and $t$ Byzantine faults, reliable quorum survives if and only if $2t < m_{\mathrm{eff}} = m - c_{\mathrm{shared}}$.
+4. **Eclipse-Omega Gap Decomposition & Aperture `v3.3-alpha` Non-Gaussian DRO Coupling:** For latent state $S_t$, projection $O_t = P(S_t)$, and noisy evaluation $E_t = A(S_t, O_t, N_t)$, discrepancy satisfies $|E(S_1, O_1, N_2) - E(S_2, O_2, N_1)| \le \delta_{\mathrm{proj}} + \delta_{\mathrm{noise}}$, extended under Aperture `v3.3-alpha` (`RPB-B-14`/`RPB-B-15`) to heavy-tailed Student-$t$ ($\nu > 2$, reject $\nu \le 2$) and Huber $\epsilon$-contaminated balls ($\Sigma_\epsilon = (1-\epsilon)\Sigma(\rho) + \epsilon\Sigma_{\mathrm{adv}}$) coupled directly to THOMA TV-ball DRO risk (`evaluateApertureDroCrossEnvelope`).
+5. **Claim-Ceiling Invariants (No Mirrors at the Kiki):**
+   - Passing all 22 engineering readiness redpens (`RPB-B-0.I`–`RPB-B-0.XXII`) certifies **pre-flight apparatus readiness** ONLY.
+   - `RPB-B-0` remains **`HELD`** until Tawanna & Emergence HQ execute the blind disposable flight.
+   - `R0_UNEARNED`, `Reconstruction Tiara = CANDIDATE`, `Blockchain Supremacy Tiara = CANDIDATE`, `Cryptanalyst Tiara = HUMAN_CLOSURE_RESERVED`, `western_horizon_empirical_credit = 0`, and `APERTURE_V32_REPLAY_STABILITY = 'HELD_NOT_YET_WITNESSED'` remain strictly preserved.
 
 ---
 
-## 2. 2026-Frontier Applied Methodology & Pin-Cited TD613 / Dome-World Crosswalk
+## 1. Zero-Omission Verbatim Provenance Anchor & Execution Sequencing Law
 
-To elevate `RPB-B-0` from an ad-hoc manual walkthrough into a **2026 frontier forensic-cryptanalytic blind flight assay**, execution is bound to six formal TD613 / Dome-World and contemporary 2026 assurance benchmarks:
+Every originating actor, rationale, operational verb, custody boundary, file-ingress rule, and acceptance criterion from Tawanna C. Miller's originating `RPB-B-0` commission is preserved without omission:
 
-| Frontier Methodology / Standard | Pin-Cited TD613 / Dome-World Anchor | Operational Role Inside `RPB-B-0` |
-| :--- | :--- | :--- |
-| **1. Domain-Separated Cryptographic Commit–Reveal Blind Assay** | `app/engine/recon-salon-v3/house-of-many-addresses/v41-assurance-kernel.js` (`PREREGISTRATION_CHARTER_V4_1`) + `RPB-17/18/28` | Emergence HQ seals target chain, derivation path, passphrase flag, expected addresses/allowances, authorized sink address, and authorized 6-op scope via SHA-256 **before** Tawanna touches the `.txt` file — eliminating post-hoc rationalization and role overlap (`RPB-32.A`). |
-| **2. Zero-Knowledge / Secret-Isolated Co-Piloted Browser Red-Teaming (OWASP LLM + Browser Custody Boundary)** | `AGENTS.md` (Human Custody & Genuine Security Boundaries) + `app/wild-field/recon-salon/live-operator-workbench.js:L1924-1965` + `native/house-secret-boundary/local-host-template.py` | Enforces strict separation between **human-held secret material** (`C:\tawmi\clean-room\rpb-b0-trial-mnemonic.txt`, RAM-only buffers) and **AI-observable structural telemetry** (sanitized DOM state, receipt SHA-256 digests, RPC status codes). Prevents browser-subagent screenshots or DOM snapshots from ever capturing the 12 words. |
-| **3. FADT Finite-Quotient & Universal `ZETA-BO` (`H1–H4`) Adaptive Descent** | `FADT.md` + `app/engine/td613-zeta-bo-universal-theorem.js` (PR `#1868`, `RPB-B-4`) + `app/engine/recon-salon-v3/house-of-many-addresses/zeta-fadt-quotient.js` | Guides blind recovery across 17 derivation profiles + EIP-1014 `CREATE2` while explicitly auditing `H1–H4` (`NS-01..NS-07`): never collapses colliding fibers (`|F| >= 2`), never treats aliased public RPCs as independent quorum votes (`NC-3` $2t < m - c_{\text{shared}}$), and never masks reorged live ERC-20 exposure (`NC-2`). |
-| **4. Aperture `v3.3-alpha` Multi-Axis Replay-Envelope Auditing** | `APERTURE.md` + `app/engine/aperture-v32-typed-epistemic-deficit.js` (PR `#1866`, `#405` `ea07ebdbc`, `RPB-B-1`) | Audits identical-snapshot 2-run deterministic replay (`WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED`) and preserves `diagnostic_stability != question_selection_stability` and `no_scalar_crown = true` across trial observations. |
-| **5. Atlas Holonomy Non-Erasure & Temporal Custodian Append-Only Flight Recorder** | `ATLAS.md` + `app/engine/dollhouse-temporal-custodian.js` + `RPB-30/32.B` | Every trial turn, failed RPC probe, ambiguous tie, revert, or `RPC-k` redpen is appended monotonically with UTC timestamps and receipt hashes — never retroactively overwritten or scrubbed if a retry later succeeds (`retainAcquisition`). |
-| **6. Flow-Core Pedagogue Consequence-Order Gate & Western Horizon `#1002` Firebreak** | `PEDAGOGUE.md` + `docs/research/western-horizon/WH1002_LOOM_GOLDEN_EGG_EMPIRICAL_CAMPAIGN_PROSPECTUS_V1.md` (PR `#1867`, `RPB-B-8`) | Measures real human operator burden across `recover -> modify -> transfer -> delete -> sign -> send` (zero artificial custody-bug ceremony, explicit `[Yes/No]` export prompt only) while keeping `western_horizon_empirical_credit === 0` strictly isolated from `RPB-B-0`. |
+1. **Anti-Overfitting Disposable Baseline Rationale:** Emergence HQ has prepared an **easier 12-word phrase for a separate disposable wallet** to test-run THOMA *before* undertaking Challenge No. 4, explicitly ensuring we do **not** overcorrect-engineer THOMA around Challenge No. 4's 12 words in case Challenge No. 4 is substantially more difficult.
+2. **Strict Human Blind Custody & Zero Contamination:**
+   - **O'Malley** and **Evelyn** (more cryptanalytically fluent than Tawanna) stage both this pre-challenge non-synthetic assay/trial flight and Challenge No. 4.
+   - **Tawanna** (`tauric.diana.613`) does **not** know the solve and has **not** touched the shared folder on the TD613 lab's Teams workspace.
+   - **Amari**, **Latifa**, **Evelyn**, and **O'Malley** (in-office / online on Teams) retrieve the disposable specimen and mediate execution under the **exact same Challenge conditions**, differing solely in the disposable non-synthetic specimen.
+3. **Zero-Chat-Leakage Local `.txt` File-Path Ingress:** To keep the 12 words strictly out of chat, Tawanna supplies **only a local file path** to a plain UTF-8 `.txt` file (`C:\tawmi\clean-room\rpb-b0-trial-mnemonic.txt`, strictly outside `C:\tawmi\vixen-redpen\`, `scripts/specs/`, `~/Downloads/`, and any Git worktree) containing **exactly and only the non-synthetic trial 12 words** on a single line (no Markdown, no YAML frontmatter, no comments).
+4. **Main-Chat + Antigravity In-App Browser Co-Piloted Walkthrough & `RPC-1..RPC-N` Capture:**
+   - **Mandatory Sequence:** (i) Side-chat readiness closure (`RPB-B-1`–`RPB-B-26` + `RPB-B-0.I`–`RPB-B-0.XXII` = `PASS`) $\to$ (ii) Main-chat individual review & adjudication of every single **`RPB-0` through `RPB-35`** $\to$ (iii) Execute `RPB-B-0` live in **main chat** via the **in-app Antigravity browser**, capturing every structural gap or unintended blocker verbatim as next-generation **`RPC-1..RPC-N`** Sedgwickian redpens **without silent mid-flight patching** $\to$ (iv) Repair any `CHALLENGE_4_BLOCKER` `RPC` redpens and re-verify on the disposable baseline $\to$ (v) Only THEN adjudicate **`PASS` / `HELD`** for live **Challenge No. 4** readiness.
+5. **Full Live Operational Action Parity & Unified Acceptance Gate (`3.1` + `3.4.1` + `3.4.2`):**
+   - End-to-end live verification across **`recover`**, **`modify`**, **`transfer`**, **`delete`**, **`sign`**, **`send`**, etc. (honoring Tawanna's epistemic rule: claiming full operational automation is admissible *only* after live execution and `RPB-0..RPB-35` adjudication).
+   - Incorporates **Bullet `3.1`** (`R0_UNEARNED` $\to$ `R0_PREPARATORY_TRIAL_WITNESSED`), **Bullet `3.4.1`** (`Reconstruction Tiara` independent custodian blind acceptance: accuracy $\ge 85\%$, FP $\le 5\%$, exact 2-run deterministic snapshot replay), and **Bullet `3.4.2`** (`Blockchain Supremacy Tiara` independent external comparator verification + full live 6-op proof), all gated by Tawanna's explicit human closure.
 
 ---
 
-## 3. Custodian Staging, Local `.txt` Ingress & Pre-Commitment Envelope Protocol
+## 2. Dynamic Estate Inheritance Crosswalk (`RPB-B-1` through `RPB-B-26`)
 
-### 3.1 Definitive File Format Choice: Plain UTF-8 `.txt` (NOT `.md`)
-- **Required Local Path (strictly outside `C:\tawmi\vixen-redpen\`, outside `scripts/specs/`, outside `~/Downloads/`, and outside any Git worktree):**
-  `C:\tawmi\clean-room\rpb-b0-trial-mnemonic.txt`
-- **Why `.txt` beats `.md` unconditionally:**
-  1. **Zero parser/renderer interference:** No accidental YAML frontmatter, smart quotes, code fences, bullet prefixes, trailing double-space line breaks, or IDE Markdown preview caching/indexing.
-  2. **Canonical deterministic byte layout:** **Exactly one line**, 12 lowercase ASCII BIP-39 words separated by single ASCII spaces (`0x20`), UTF-8 without BOM, optional trailing `\n`, **zero comments, zero headings, zero labels**.
-  3. **Strict Non-Echo Law:** Neither Tawanna nor Antigravity ever pastes, echoes, reads into chat context, logs to terminal, or embeds `rpb-b0-trial-mnemonic.txt` into screenshots, receipts, or Git. In main chat, Tawanna passes **only** the path string (and loads it directly into the local `127.0.0.1` loopback browser UI once `RPB-B-0.I` masked/file-drop ingress is verified!).
+Handoff Version 2.0 dynamically inherits every verified capability materialized across `RPB-B-1` through `RPB-B-26` (all `PASS` and exact-head CI GREEN):
 
-### 3.2 Emergence HQ Sealed Ground-Truth Pre-Commitment Envelope (`Teams -> Main Chat Hash Only`)
-Before placing `rpb-b0-trial-mnemonic.txt` for Tawanna, **O'Malley / Evelyn / Amari / Latifa** assemble and hash the canonical JSON envelope below inside the TD613 Teams shared workspace, sharing **only** `ground_truth_envelope_sha256` and `public_flight_envelope` (non-secret chain/scope bounds) into main chat:
+| Inherited Cohort | PR / Verified Anchor | Executable Estate Artifacts | Live Operational Role Inside `RPB-B-0` |
+| :--- | :--- | :--- | :--- |
+| **`RPB-B-1`, `B-14`, `B-15`** *(Aperture `v3.3-alpha` + Non-Gaussian DRO)* | PR `#1866` (`#405` `ea07ebdbc`) + PR `#1865` | `app/engine/aperture-v32-typed-epistemic-deficit.js`, `app/aperture/tool.html`, `v41-assurance-kernel.js` (`evaluateApertureDroCrossEnvelope`) | Multi-axis replay-envelope assay ($\rho \in [0.499, 0.547]$), Student-$t$ ($\nu > 2$) & Huber $\epsilon$-ball DRO coupling (`APERTURE_V32_REPLAY_STABILITY` preserved immutable). |
+| **`RPB-B-2`, `B-16`** *(Zero-Drift Traceability)* | PR `#1865` | `scripts/build-thoma-v41-traceability-graph.mjs`, `TD613_HMA_V33_TO_V41_TRACEABILITY_GRAPH.json` (`53/53`, `0` broken pointers) | Cryptographically binds archived `R0–R40` + `HMA-R01..12` dossier provenance to live V4.1 test witnesses during external Emergence HQ audit. |
+| **`RPB-B-3`, `B-17`, `B-18`** *(3-OS Native Host & Playwright Smoke)* | PR `#1865` (4-cell CI matrix + Windows) | `local-host-template.py`, `run-thoma-v41-os-host-qualification.mjs`, `run-thoma-v41-os-host-playwright-smoke.mjs` (`8/8 PASS` × 3 OS) | Guarantees zero-traceback loopback Python `3.10`/`3.12` hosting, `HttpOnly; SameSite=Strict` cookie auth, CSRF/Origin/SSRF enforcement, and `PYCACHE = 0`. |
+| **`RPB-B-4`, `B-19`, `B-20`** *(Universal `ZETA-BO` + Lean 4 + Pedagogue Guard)* | PR `#1868` (`6dbce97dc`, 100% CI GREEN) + PR `#1865` | `td613-zeta-bo-universal-theorem.js`, `docs/research/zeta-fadt/` (`lakefile.lean`, `lean-toolchain`), `app/engine/pedagogue-zeta-bo-guard.js` | Automatically flags `H1–H4` & `NS-01..NS-07` violations on multi-probe recovery sequences before human operator intervention. |
+| **`RPB-B-5`, `B-6`, `B-21`, `B-22`** *(Real-Crypto External Comparators)* | PR `#1865` | `docker/thoma-external-comparators/` (`network_mode: "none"`), `run-thoma-v41-external-comparator-benchmark.mjs` (`v3-dual-lane`) | Supplies `N=40` real-crypto comparator benchmark + exact McNemar live-vs-reference discrepancy bridge for Axis `3.4.2`. |
+| **`RPB-B-7`, `B-23`** *(`NC-1..NC-3` & IACR/ArXiv Preprint)* | PR `#1865` | `novel-cryptanalytic-propositions.js`, `docs/research/wild-field/house-of-many-addresses/preprint/` | Grounds cross-curve supermodularity, Möbius allowance inversion, and Byzantine provenance-quotient quorum (`2t < m_eff`). |
+| **`RPB-B-8`, `B-24`** *(WH `#1002` Firebreak & Pre-Commitment CLI)* | PR `#1867` (`cb6f69807`, 100% CI GREEN) + PR `#1865` | `scripts/verify-wh1002-precommitment.mjs`, `v41-assurance-kernel.js` (`verifyRpbB0Precommitment`) | Enforces `western_horizon_empirical_credit === 0` firebreak and supplies the domain-separated SHA-256 commit–reveal verification architecture. |
+| **`RPB-B-9`, `B-10`, `B-11`, `B-12`, `B-13`** *(Live Flight Console)* | PR `#1865` | `live-operator-crypto.mjs`, `live-chain-analyzer.mjs`, `standalone-engine.js`, `daemon.mjs`, `operator-localhost-bridge.mjs`, `live-operator-workbench.js` | Delivers masked/zero-echo `.txt` ingress, EIP-712, generic 9-stage receipt poll, Solana `sendTransaction`, BTC PSBT/BIP-143/341, EIP-1559 `2x baseFee` + RBF, zero-first USDT guard, and in-app `RPC-1..N` drawer (`RPB-15` `<500ms` verified). |
+| **`RPB-B-25`, `B-26`** *(Merge Gate & Bit-Identical Return Package)* | PR `#1865` | `check-thoma-v41-merge-readiness.mjs` (`6/6 PASS`), `build-thoma-v41-return-package.mjs` (`SOURCE_DATE_EPOCH=1797724800`) | Enforces ordered merge sequence (`#1868 -> #1865`, `#1867` prospective), single-gesture `#405` discipline, `LEAK_COUNT = 0`, and dual-build bit-identical ZIPs. |
 
+---
+
+## 3. Normalized 2026-Frontier Cryptographic, Blockchain & Forensic Operational Architecture
+
+### 3.1 Phrase, Key, WIF Control & `4WM` Techniques (`RPB-B-0.I`, `RPB-B-0.XVI`)
+All secret ingress passes through `classifySecretIngressPayload()` (`live-operator-crypto.mjs`) before RAM loading, enforcing UTF-8 BOM stripping, Unicode `NFKD` normalization, and **strict zero-echo** metadata reporting:
+- **BIP-39 Mnemonic & Passphrase Bifurcation:** Exact 12/15/18/21/24-word English checksum verification (`PBKDF2-HMAC-SHA512`, 2,048 rounds, salt `"mnemonic" + NFKD(passphrase)`). Empty passphrase `""` is always retained alongside operator candidate passphrases (13th/25th-word offset bifurcation).
+- **WIF vs. Mnemonic Disambiguation & Scalar Bounds:** Strict Base58Check version/length parsing distinguishes Bitcoin mainnet compressed (`K`/`L`, `0x80` + 32B + `0x01`), uncompressed (`5`, `0x80` + 32B), and testnet (`9`/`c`, `0xef`) WIF keys—plus raw 64-hex 32-byte scalars validated against $0 < k < n_{\mathrm{secp256k1}}$—from 12-word BIP-39 phrases (resolving the historical entrant `"wif"` ambiguity cleanly without conflating key formats).
+- **`SLIP-0039` Shamir Backup Recognition:** 20- and 33-word Shamir shares are deterministically rejected as `SLIP0039_SHAMIR_UNSUPPORTED` rather than silently mis-hashed under BIP-39 PBKDF2.
+- **`4WM` Multi-Modal Cryptanalytic Recovery Techniques:** THOMA V4.1 formalizes and executes three non-conflicting facets of `4WM`:
+  1. **BIP-39 4-Character Unique Prefix Decode (`expandBip39FourCharPrefixes`):** Exploits the exact combinatorial invariant that every one of the 2,048 English BIP-39 words has a unique 1–4 character prefix (compact steel-plate / truncated-mnemonic recovery with fail-closed `AMBIGUOUS_SHORT_PREFIX` / `UNKNOWN_BIP39_WORD_OR_PREFIX` refusal).
+  2. **Four-Wallet-Matrix Differential Sweep (`FOUR_WALLET_MATRIX_PROFILE_BUNDLE`):** One-click Tab 2 bundle spanning the four canonical derivation archetypes (**MetaMask/Zerion** $\times$ **Coinbase Wallet** $\times$ **Phantom** $\times$ **Exodus**) across EVM, BTC, and SOL (`13` core differential paths inside the full `17`-profile + `CREATE2` engine).
+  3. **Non-Linear Multi-Wave Flow Coupling (Analytical Whirlpool/Cascade Coupling):** Coupled multi-leg transfers and post-cutoff mints analyzed via Tarjan SCC & `NC-1`/`NC-2` non-submodular interaction lifts (Section 3.5).
+
+### 3.2 Derivations, `SLIP` Derivatives, Multi-Address & Multi-Private-Key Differential Distinguishability & Platform Interoperability (`RPB-B-0.XV`)
+Let $\mathcal{D} : (M, P, \tau, i) \mapsto (k_{\tau,i}, \mathrm{pk}_{\tau,i}, \mathrm{addr}_{\tau,i})$ denote deterministic HD derivation from mnemonic $M$, passphrase $P$, profile template $\tau$, and index $i$. A single 12-word recovery phrase induces **two distinct equivalence relations** audited simultaneously by `analyzeDerivationDifferentialDistinguishability()` (`/local-api/matrix/distinguishability`):
+1. **Multi-Address Differential Distinguishability ($\sim_{\mathrm{addr}}$):** $(\tau_1, i_1) \sim_{\mathrm{addr}} (\tau_2, i_2) \iff \mathrm{addr}_{\tau_1,i_1} = \mathrm{addr}_{\tau_2,i_2}$.
+2. **Multi-Private-Key Differential Distinguishability ($\sim_{\mathrm{key}}$):** $(\tau_1, i_1) \sim_{\mathrm{key}} (\tau_2, i_2) \iff \mathrm{SHA256}(\text{"TD613::KEY\_EQ::"} \parallel \mathrm{curve} \parallel k_{\tau_1,i_1}) = \mathrm{SHA256}(\text{"TD613::KEY\_EQ::"} \parallel \mathrm{curve} \parallel k_{\tau_2,i_2})$, proving distinctness or identity of underlying private scalars across derivations **with zero private-key bytes ever leaving isolated RAM** (`zero_private_key_material_returned = true`).
+
+| Platform / Exchange Wallet | Entrant Alias | EVM Path(s) (`secp256k1`, `60'`) | Bitcoin Path(s) (`secp256k1`, `0'`) | Solana `SLIP-0010` (`ed25519`, `501'`) | Exact Differential Collision / Divergence Law |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **MetaMask** | `"Metamax"` | `m/44'/60'/0'/0/i` | — | — | Coincides with Zerion, Coinbase(EVM), Phantom(EVM) for all $i$; coincides with Ledger Live at $i=0$, diverges for $i \ge 1$. |
+| **Zerion** | `Zerion` | `m/44'/60'/0'/0/i` | — | `m/44'/501'/i'/0'` | Matches MetaMask on EVM and Phantom primary depth-4 on Solana. |
+| **Coinbase Wallet** | `Coinbase` | `m/44'/60'/0'/0/i` | `BIP-84/49/44` | `m/44'/501'/i'/0'/0'` (depth-5) | **Disjoint address AND disjoint private key** from Phantom depth-4 (`m/44'/501'/i'/0'`) even at $i=0$. |
+| **Phantom** | `Phantom` | `m/44'/60'/0'/0/i` | `BIP-84`, `BIP-86` (`bc1p`) | `m/44'/501'/i'/0'`, `m/44'/501'/0'/0'/i'` | Collides with Ledger-Solana at `(account=0, i=0)`; disjoint from Coinbase depth-5, Trust depth-3, and Sollet root `m/501'/...`. |
+| **Exodus** | `Exodus` | `m/44'/60'/0'/0/i`, `m/44'/60'/0'/0'/i` | `BIP-84/44/86` | `m/44'/501'/i'/0'/0'`, `m/44'/501'/i'/0'` | Hardened-branch EVM variant `0'` yields strictly distinct keys/addresses from standard unhardened branch `0`. |
+| **Ledger Live / Legacy** | `Ledger` | `m/44'/60'/i'/0/0`, `m/44'/60'/0'/i` | `BIP-84/49/44/86` | `m/44'/501'/account'/i'` | Ledger Legacy (depth-4) omits branch level; invisible to standard depth-5 BIP-44 importers. |
+| **Trust / Solflare / Sollet / Trezor / Sparrow / Rabby** | Standard Ecosystem | `BIP-44` ext + change (`branch=1`) | `BIP-84/86` ext + change (`branch=1`) | Trust `m/44'/501'/i'`, Sollet `m/501'/i'/0'/0'` | Covers change-branch UTXO/EVM sweeps, high-gap indices (`37, 613`), and deprecated Sollet roots. |
+
+`SLIP0044_COIN_REGISTRY` additionally registers 12 canonical **SLIP-0044** coin types (`0'` BTC, `2'` LTC, `3'` DOGE, `60'` ETH/EVM, `118'` ATOM, `144'` XRP, `195'` TRX, `354'` DOT, `397'` NEAR, `501'` SOL, `637'` APT, `784'` SUI) alongside **SLIP-0010** hardened-only Ed25519 derivation and **SLIP-0039** Shamir share detection.
+
+### 3.3 Contract Execution Language, ABI Context, Time-Dependent Conditions, Pending Transactions & Funds-Dependency Asymmetry (`RPB-B-0.III`, `RPB-B-0.IX`, `RPB-B-0.X`, `RPB-B-0.XVII`)
+- **Expanded ABI Selector & Calldata Decoder (`KNOWN_EVM_SELECTORS`, 74 selectors; `decodeEvmCalldataAbi`):** Classifies ERC-20/EIP-2612, OpenZeppelin/Compound `TimelockController` (`schedule`, `scheduleBatch`, `execute`, `getTimestamp`, `getMinDelay`, `isOperationReady`, `isOperationPending`, `queueTransaction`, `queuedTransactions`), Vesting/Escrow (`release`, `releaseTime`, `unlockTime`, `cliff`, `vestedAmount`, `lockUntil`, `deadline`, `expiration`), Permit2, Aave v2/v3 lending/flashLoan/minting (`supply`, `borrow`, `repay`, `flashLoan`, `flashLoanSimple`, `liquidationCall`, `getUserAccountData`, `mintToTreasury`), ERC-4337 (`handleOps`, `validateUserOp`), Safe `execTransaction`, and Multicall3.
+- **Formal Funds-Dependency Asymmetry (`analyzeTimeDependentContractAndPendingTx`):**
+  - **Bitcoin UTXO Locktime Class (`BTC_UTXO_LOCKTIME_OPAQUE_UNTIL_MATURITY`):** Under `nLockTime` (block height $< 500{,}000{,}000$ or Unix epoch $\ge 500{,}000{,}000$), `OP_CHECKLOCKTIMEVERIFY` (`BIP-65`), and relative `OP_CHECKSEQUENCEVERIFY` (`BIP-68`/`BIP-112`), pre-signed or script-locked spends remain unbroadcast or non-final—funds are **not** visible at the destination UTXO until maturity hits and the transaction mines.
+  - **EVM State-Machine Dependency Class (`EVM_STATE_DEPENDENT_PRE_EXECUTION_VISIBLE`):** Balances, ERC-20 allowances, queued timelock hashes, `block.timestamp` (`0x42`) / `block.number` (`0x43`) gates, and pending mempool calldata (`eth_getTransactionByHash`) are inspectable **prior to execution** via storage/ABI/state-override probes, and funds may unlock or cascade strictly conditional on another account's transaction or amount threshold.
+- **EIP-712 / Permit / Permit2 Replay Audit (`inspectEip712TypedDataRisk`):** Pre-sign structural inspection flags missing `domain.chainId` (cross-chain replay), missing `verifyingContract`, `uint256.max`/`uint160.max` unlimited permits, and expired or $>5$-year deadlines.
+- **Mempool Nonce, EIP-1559 Headroom & Zero-First Allowance Discipline:** `simulateEvmTransactionLive()` fetches `eth_getBlockByNumber('latest')` (`baseFeePerGas`), `eth_maxPriorityFeePerGas`, and both `nonce_latest` and `nonce_pending` (`pending_nonce_gap`), computing resilient `maxFeePerGas = 2 * baseFee + priorityFee` and `>= 10%` same-nonce RBF replacement floors (`computeEip1559SafeFeeSchedule`), while `evaluateZeroFirstAllowanceRequirement()` attaches deterministic 2-step `approve(spender, 0) -> verify mined 0 -> approve(spender, target)` advisories on `USDT`-class non-zero transitions.
+
+### 3.4 APIs Context, `Remote Connections ↦ Virtual Connections` & True Multi-Chain Execution Parity (`RPB-B-0.II`, `RPB-B-0.IV`, `RPB-B-0.V`, `RPB-B-0.VI`, `RPB-B-0.VII`, `RPB-B-0.XI`, `RPB-B-0.XXI`)
+THOMA V4.1 enforces a strict five-plane **`Remote Connections ↦ Virtual Connections`** operational ladder verified via `/local-api/diagnostics/connection-mode`:
+1. **`OFFLINE_LOCAL` (`file://`):** Zero external requests (`0` bytes egress); full derivation, `4WM`, distinguishability, vault encryption, ABI decoding, and offline signing.
+2. **`LOOPBACK_PROXY_BRIDGE` (`127.0.0.1` Python host or Node OS daemon):** `SO_EXCLUSIVEADDRUSE`, `HttpOnly; SameSite=Strict` cookie, `X-TD613-Local-CSRF`, `Origin`/`Host`/`Sec-Fetch-Site` validation, DNS-pinned `NoRedirectHandler` (`403 UPSTREAM_REDIRECT_BLOCKED`).
+3. **`VIRTUAL_STATE_OVERRIDE_CALL` (`eth_call` with `stateOverrides`):** Pure read-only virtual execution testing counterfactual gas funding, post-approval allowance states, or contract preconditions *before* committing a single wei on a remote network.
+4. **`REMOTE_JSON_RPC_READ`:** Batched concurrent discovery (`batchJsonRpcCalls` with single-call fallback), chain-ID pre-sign guard (`verifyRpcChainIdMatch` $\to$ `CHAIN_ID_MISMATCH_BEFORE_SIGN`), and `NC-3` multi-RPC quorum pre-flight audit (`auditRpcQuorumProvenance` computing $m_{\mathrm{eff}} = m - c_{\mathrm{shared}}$ and verifying $2t < m_{\mathrm{eff}}$ and block skew $\le 5$).
+5. **`REMOTE_MUTATING_BROADCAST` (Explicit Human Confirmation Gate Only):**
+   - **EVM:** `eth_sendRawTransaction` + 9-stage receipt & mempool polling (`pollEvmBroadcastReceiptLive` using `eth_getTransactionByHash` to separate `MEMPOOL_SEEN_PENDING` vs `DROPPED_OR_UNKNOWN_PENDING` vs `MINED_CONFIRMED` vs `MINED_REVERTED` vs `RECEIPT_DISAPPEARED_REORG_OR_PROVIDER_DIVERGENCE`, `receipt_refresh_re_broadcast_permitted: false`).
+   - **Bitcoin:** Full BIP-141/143 P2WPKH wire transaction builder & RFC-6979 low-S witness signer (`buildAndSignBtcP2wpkhTransaction` $\to$ `raw_tx_hex`, `txid`, `wtxid`, `vbytes`) + Esplora `POST /tx` broadcast (`broadcastSignedBtcTransactionLive`, gated by `operator_confirmed_broadcast === true`) + `/tx/{txid}/status` poll (`pollBtcTransactionStatusLive`) + BIP-174 PSBT v0 / BIP-341 Taproot signing.
+   - **Solana:** Full legacy wire SystemProgram transfer builder & Ed25519 signer (`buildAndSignSolanaSystemTransfer` $\to$ `signed_transaction_base64`, `signature_base58`) + `simulateTransaction` + `sendTransaction` (`broadcastSignedSolanaTransactionLive`, gated by `operator_confirmed_broadcast === true`) + `getSignatureStatuses` polling (`pollSolanaSignatureStatusLive`).
+
+### 3.5 Cascades, ENS Names, Funds Flows, Cutoffs, Minting, Leveraged Lending, Chokepoints & Transfer Automation (`RPB-B-0.XVIII`, `RPB-B-0.XIX`, `RPB-B-0.XX`)
+- **Funds-Flow Topology & Graph Chokepoints (`analyzeFundsFlowTopologyAndChokepoints`, folded into `synthesizePuzzleFindings`):**
+  - **Whirlpool / Slush Cycles:** Exact Tarjan Strongly Connected Components ($|\mathrm{SCC}| \ge 2$) over directed ERC-20 transfer graphs (`WHIRLPOOL_SLUSH_CYCLE_SCC`).
+  - **Cutoff-Crossing & Post-Cutoff / Same-Tx Minting:** Flags transfers strictly past a declared `cutoffBlock`/`cutoffTimestamp` (`POST_CUTOFF_FLOW`) and `0x0 -> recipient` mint events occurring inside the same transaction hash or within $\Delta b \le 2$ blocks of slush-cycle nodes (`POST_CUTOFF_OR_SAME_TX_MINT_CORRELATION`).
+  - **Leveraged Lending (Aave-Class):** Flags `Borrow`, `FlashLoan`, `Supply`, `LiquidationCall`, and `MintToTreasury` event/selector signatures (`aave_or_leveraged_lending_signals`).
+  - **Graph Chokepoints:** Computes exact undirected articulation points (`FLOW_CHOKEPOINT_ARTICULATION_NODE`) identifying mandatory bridge accounts whose allowance revocation or isolation severs downstream value-flow components (strictly classified as `INFERRED_RELATIONSHIP`; never legal or causal attribution).
+- **Transfer Automation & EIP-7702 EOA Delegation (`analyzeEvmBytecodeStatic`, `classifyTransferAutomationSurface`):** Detects exact **EIP-7702 delegation designators** (`0xef0100<20-byte-delegate>`, `CRITICAL_DELEGATED_EOA`), EIP-1167 clones, EIP-1967/1822 proxies, Multicall3 atomic sweeps, Permit2 delegated transfers, ERC-4337 relayers, and pending nonce-race gaps.
+- **Complete ENS Forensics (`inspectEnsNameLive`, `inspectEnsReverseLive`, `detectEnsHomoglyphSpoof`):** Forward `owner()`/`resolver()`/`addr()`, reverse `<hex>.addr.reverse` $\to$ `name(bytes32)` with forward confirmation, ENSIP-9 multi-coin (`BTC=0`, `SOL=501`), historical `AddrChanged` (`0x52d7d861...`) event logs, and Unicode mixed-script/Cyrillic/Greek/zero-width/punycode homoglyph spoof detection.
+
+### 3.6 AI-in-the-Loop (AIITL) & Human-in-the-Loop (HITL) Custody Governance (`RPB-B-0.I`, `RPB-B-0.XII`, `RPB-B-0.XIII`, `RPB-B-0.XIV`)
+- **Zero-Echo Separation:** Local `.txt` file-drop reads directly into volatile RAM without painting DOM; masked `<textarea>` default ON; zero raw private scalars ever returned across IPC or HTTP.
+- **Chronological Two-Run Determinism (`verifyTwoRunBlindRecoveryParity`):** Enforces strictly ordered **Run 1 $\to$ Run 2 (bit-identical canonical SHA-256 verification) $\to$ First State-Mutating Broadcast**, rejecting post-mutation timestamps and binding replay stability to Aperture `v3.3-alpha`.
+- **Non-Mutation-Mid-Flight & In-App `RPC-1..N` Logger:** During `RPB-B-0`, Antigravity NEVER silently edits code to mask friction. Every observed defect is logged inside Room 5's `#live-rpc-notes-drawer` (protected by `detectSecretPatternInRpcNote` $\to$ `RPC_NOTE_SECRET_REFUSED`) and exported as `RPC_REDPEN_LOG.md`.
+- **Explicit `[Yes/No]` Export Redaction & Sub-250 ms Verified Exit:** Zero silent background censorship (`THOMA-V34-R59`); Verified Exit clears RAM, cookies, and DOM (`lock_ms = 110.88ms < 250ms`, `dom_growth = 0`).
+
+---
+
+## 4. Exhaustive Sedgwickian Readiness Self-Adjudication Matrix (`RPB-B-0.I`–`RPB-B-0.XXII`: `22/22 PASS` Engineering Readiness; `RPB-B-0` Overall = `HELD`)
+
+Every original (`RPB-B-0.I`–`RPB-B-0.XIV`) and expanded (`RPB-B-0.XV`–`RPB-B-0.XXII`) redpen underwent genuine Pass 1 empirical auditing against live source, separate-process OS Named Pipe daemon IPC, solo Playwright Browser QA, and Windows Playwright OS-host smoke. Concrete Pass 1 defects (including `RPB-B-0.XIV-S01` manifest digest sync across 5 modified boundary files and `launcher.mjs` `boundary.terminate()` lifecycle enforcement) were repaired at originating layers and re-verified to **`22/22 PASS`**.
+
+| Redpen ID | Frontier Domain & Scope | Pass 1 (Pre-Repair) | Originating-Layer Sedgwickian Repair & Verification Witness | Pass 2 (Post-Repair) |
+| :--- | :--- | :---: | :--- | :---: |
+| **`RPB-B-0.I`** | Zero-echo masked ingress, BOM/NFKD `.txt` loader, WIF/SLIP-0039 classification | **HELD** | Added `classifySecretIngressPayload()` + BOM/NFKD/`4WM`/WIF/SLIP-0039 handling in Room 5 Tab 1 `#live-in-mnemonic-file` (`rpb-b0-readiness-v2.test.mjs` + Playwright `ZERO_ECHO_TXT_FILE_DROP` PASS). | **PASS** |
+| **`RPB-B-0.II`** | True EVM + Bitcoin P2WPKH + Solana SystemProgram build/sign/broadcast parity | **HELD** | Implemented `buildAndSignBtcP2wpkhTransaction`, `broadcastSignedBtcTransactionLive`, `buildAndSignSolanaSystemTransfer` across crypto + all 3 runtimes + daemon IPC; fail-closed `operator_confirmed_broadcast === true` verified. | **PASS** |
+| **`RPB-B-0.III`** | EIP-712 `signTypedData_v4`, EIP-2612 Permit & Permit2 replay-domain risk audit | **HELD** | Implemented `inspectEip712TypedDataRisk()` wired into `/local-api/evm/sign` (`typed_data_v4`) across standalone + daemon; flags missing `chainId`/contract, `uint256.max`, and expired deadlines. | **PASS** |
+| **`RPB-B-0.IV`** | 9-stage generic broadcast receipt & mempool-vs-dropped + BTC/SOL status polling | **HELD** | Upgraded `pollEvmBroadcastReceiptLive()` with `eth_getTransactionByHash` (`MEMPOOL_SEEN_PENDING` vs `DROPPED_OR_UNKNOWN_PENDING` vs reorg) + added `pollSolanaSignatureStatusLive` & `pollBtcTransactionStatusLive` (`receipt_refresh_re_broadcast_permitted: false`). | **PASS** |
+| **`RPB-B-0.V`** | Testnet/L2 presets (`Sepolia`, `Base Sepolia`, `Holesky`, `Solana Devnet`, `BTC Testnet`) & chainId guard | **HELD** | Verified testnet presets in `DEFAULT_EVM_NETWORKS` & `DEFAULT_RPC_PRESETS` + added `verifyRpcChainIdMatch()` (`CHAIN_ID_MISMATCH_BEFORE_SIGN`) and `expectedChainId` check in `simulateEvmTransactionLive`. | **PASS** |
+| **`RPB-B-0.VI`** | Loopback `NoRedirectHandler` & `NC-3` multi-RPC provenance-stratified quorum audit | **HELD** | Implemented `auditRpcQuorumProvenance()` computing $m_{\mathrm{eff}} = m - c_{\mathrm{shared}}$, block skew, and sharp `NC-3` threshold $2t < m_{\mathrm{eff}}$; wired to `/local-api/rpc/preflight-audit`. | **PASS** |
+| **`RPB-B-0.VII`** | Antigravity in-app webview loopback & `Remote ↦ Virtual` connection diagnostics | **HELD** | Added `/local-api/diagnostics/connection-mode` across `local-host-template.py`, `operator-localhost-bridge.mjs`, `standalone-engine.js`, and Room 5 Tab 4 `#btn-live-check-connection-mode`. | **PASS** |
+| **`RPB-B-0.VIII`** | V2 synthetic annex vs. V4.1 live workbench scope clarification | **HELD** | Added non-breaking `scope_boundary: 'SYNTHETIC_ROOMS_1_TO_4_ONLY_SEE_ROOM_5_OPERATOR_LIVE_V4_1'` & `live_operator_workbench_authority` to `HOUSE_OF_MANY_ADDRESSES_ANNEX` (`index.js`) preserving all V2 booleans. | **PASS** |
+| **`RPB-B-0.IX`** | ERC-20 zero-first (`USDT`-class) allowance guard in approval workflow | **HELD** | Attached `zero_first_advisory` directly to `/local-api/evm/execute-approval` dry-run receipts via `evaluateZeroFirstAllowanceRequirement()`. | **PASS** |
+| **`RPB-B-0.X`** | Live mempool nonce sync, EIP-1559 `2x baseFee` headroom & RBF replacement | **HELD** | Upgraded `simulateEvmTransactionLive()` to fetch `baseFeePerGas`, `eth_maxPriorityFeePerGas`, and `nonce_latest` vs `nonce_pending` (`pending_nonce_gap`), emitting `eip1559_safe_schedule`. | **PASS** |
+| **`RPB-B-0.XI`** | Disposable gas headroom (`>= 4` txs), dust floor & EIP-55/non-zero/contract sink verifier | **HELD** | Implemented `evaluateFlightFundingAndSinkReadiness()` wired to `/local-api/flight/funding-sink-check`; rejects low gas, zero sink, checksum mismatch, and warns on contract sinks. | **PASS** |
+| **`RPB-B-0.XII`** | Two-run deterministic blind-recovery replay parity + Aperture `v3.3-alpha` DRO link | **HELD** | Implemented pure-JS `verifyTwoRunBlindRecoveryParity()` in `v41-assurance-kernel.js` enforcing canonical SHA-256 parity and pre-mutation chronology coupled to `APERTURE_V33_REPLAY_STABILITY`. | **PASS** |
+| **`RPB-B-0.XIII`** | Explicit `[Yes/No]` export redaction, zero silent censorship & Verified Exit `<250ms` | **PASS** | Re-verified in solo Browser QA (`lock_ms = 110.88ms`, `dom_growth = 0`, `derived_rows = 626`, `rpb15_sustained = true`) & Windows Playwright smoke (`8/8 PASS`). | **PASS** |
+| **`RPB-B-0.XIV`** | Commit–reveal verifier, `#live-rpc-notes-drawer` & Challenge 4 Go/No-Go gate | **HELD** | Implemented `verifyRpbB0Precommitment()` in `v41-assurance-kernel.js`; fixed Pass 1 manifest digest sync (`RPB-B-0.XIV-S01`) via `sync:thoma-version` + `refresh-provenance.mjs` and verified daemon IPC lifecycle (`boundary.terminate()`). | **PASS** |
+| **`RPB-B-0.XV`** | Multi-address & multi-private-key differential distinguishability + platform interop + `SLIP-0010/0039/0044` | **HELD** | Added `SLIP0044_COIN_REGISTRY` (12 coins), `WALLET_PLATFORM_INTEROP_MATRIX`, and `analyzeDerivationDifferentialDistinguishability()` across crypto + all 3 runtimes + daemon + Room 5 Tab 2 (`zero_private_key_material_returned = true`). | **PASS** |
+| **`RPB-B-0.XVI`** | `4WM` techniques (BIP-39 4-char unique prefix decoder + 4-Wallet-Matrix bundle) | **HELD** | Implemented `expandBip39FourCharPrefixes()`, `FOUR_WALLET_MATRIX_PROFILE_BUNDLE`, `/local-api/secret/expand-4wm-prefixes`, and Room 5 Tab 2 `#btn-live-select-4wm-profiles`. | **PASS** |
+| **`RPB-B-0.XVII`** | Expanded 74-selector ABI decoder + time-dependent contract/pending-tx vs. BTC locktime analog | **HELD** | Expanded `KNOWN_EVM_SELECTORS` (74 selectors: Timelock, Vesting, Permit2, Aave, ERC-4337, Safe), added `decodeEvmCalldataAbi()` & `analyzeTimeDependentContractAndPendingTx()`. | **PASS** |
+| **`RPB-B-0.XVIII`** | Funds-flow topology: Tarjan SCC whirlpool/slush cycles, cutoffs, post-cutoff mints, Aave & chokepoints | **HELD** | Implemented `analyzeFundsFlowTopologyAndChokepoints()` (SCC cycles, cutoff crossings, same-tx/adjacent mints, Aave signals, undirected articulation chokepoints) folded into `synthesizePuzzleFindings()`. | **PASS** |
+| **`RPB-B-0.XIX`** | Complete ENS forensics (forward + reverse `addr.reverse` + ENSIP-9 + historical logs + homoglyphs) | **HELD** | Added `detectEnsHomoglyphSpoof()`, `inspectEnsReverseLive()`, and upgraded `inspectEnsNameLive()` with ENSIP-9 multi-coin & `AddrChanged` log queries across runtimes. | **PASS** |
+| **`RPB-B-0.XX`** | Transfer automation & EIP-7702 (`0xef0100`) EOA delegation/sweeper detection | **HELD** | Upgraded `analyzeEvmBytecodeStatic()` + `inspectEvmContractLive()` with exact EIP-7702 delegation target detection and added `classifyTransferAutomationSurface()`. | **PASS** |
+| **`RPB-B-0.XXI`** | `Remote Connections ↦ Virtual Connections` (`eth_call` state overrides + 5-plane taxonomy) | **HELD** | Upgraded `simulateEvmTransactionLive()` with optional `stateOverrides` (`VIRTUAL_STATE_OVERRIDE_CALL`) and 5-plane connection classification across standalone + bridge. | **PASS** |
+| **`RPB-B-0.XXII`** | Publication-grade Handoff v2 specification, `RPB-B-1..26` crosswalk & `RPB-B-0-A.I..VIII` proposals | **HELD** | Authored this Version 2.0 specification matching `TD613_THOMA_NC1_NC3_ZETA_BO_PREPRINT.tex` rigor, packed into `TD613_THOMA_V4.1_Qualification_Evidence.zip`, and verified via `rpb-b0-readiness-v2.test.mjs` (`7/7 PASS`). | **PASS** |
+
+---
+
+## 5. Unified `RPB-B-0` Acceptance Criteria (`3.1` + `3.4.1` + `3.4.2` + Live 6-Op Lifecycle)
+
+`RPB-B-0` transitions from **`HELD`** to Tawanna's human **`PASS`** (unlocking Challenge No. 4 Go/No-Go adjudication) **if and only if every axis holds simultaneously**:
+1. **Axis A (`3.1` · External Blind Qualification):** `verifyRpbB0Precommitment()` confirms `ground_truth_envelope_sha256`, `sealed_at_utc < flight_started_at_utc`, non-circular Emergence HQ custody, and `challenge_4_isolated === true`. THOMA recovers active addresses, derivations, balances, allowances, and signing authority blindly; Emergence HQ reveals ground truth *post-export* and confirms exact match (`R0_UNEARNED` $\to$ `R0_PREPARATORY_TRIAL_WITNESSED`).
+2. **Axis B (`3.4.1` · `Reconstruction Tiara`):** Zero role overlap (`RPB-32.A`), accuracy $\ge 85\%$ (`100%` target on primary disposable wallet), FP $\le 5\%$ (`0%` false-claim tolerance), and `verifyTwoRunBlindRecoveryParity(run1, run2)` = `PASS` strictly *prior* to any state mutation (`CANDIDATE` $\to$ `EARNED` strictly upon Tawanna's explicit human closure).
+3. **Axis C (`3.4.2` · `Blockchain Supremacy Tiara` + Full 6-Op Live Proof):** Independent external comparator verification (`EXTERNAL_TOOL_COMPARATOR_BENCHMARK_V4_1.json` + blind comparison against flat sweeps) AND live, non-simulated verification of **`recover`**, **`modify`**, **`transfer`**, **`delete`**, **`sign`**, and **`send`**, truthful receipt/mempool states (`receipt_refresh_re_broadcast_permitted: false`), explicit `[Yes/No]` export redaction, Verified Exit (`<250ms`), and `0` open `CHALLENGE_4_BLOCKER` `RPC-1..N` redpens.
+
+---
+
+## 6. Emergent Next-Step Proposals Ahead of Remaining THOMA V4.1 Closure (`RPB-B-0-A.I` – `RPB-B-0-A.VIII`)
+
+Per Tawanna C. Miller's Executive Direct, the following eight emergent, cryptanalytically high-leverage next steps surfaced during the `RPB-B-0.I`–`RPB-B-0.XXII` repair loop are staged strictly as proposals for Tawanna's adjudication ahead of final V4.1 closure:
+
+- **`RPB-B-0-A.I` (Native SPL Token & Token-2022 Transfer / `Revoke` Wire-Format Builder on Solana):** Extend `buildAndSignSolanaSystemTransfer()` to construct exact SPL Token (`Tokenkeg...`) and Token-2022 (`TokenzQd...`) `TransferChecked`, `ApproveChecked`, and `Revoke` instructions (with automatic ATA PDA resolution via `deriveSolanaAtaAddress`), giving Solana full ERC-20-equivalent `modify`/`transfer`/`delete` parity alongside SOL native transfers.
+- **`RPB-B-0-A.II` (Bitcoin BIP-340 Schnorr Key-Path Taproot `bc1p...` Raw Transaction Builder & CPFP Fee-Acceleration Estimator):** Extend `buildAndSignBtcP2wpkhTransaction()` with pure-JS BIP-340 x-only Schnorr key-path signing over `computeBip341TaprootSighash()` (`m/86'/0'/0'/0/i`) plus Child-Pays-For-Parent (CPFP) package-feerate calculation for stuck non-RBF UTXO parents.
+- **`RPB-B-0-A.III` (EVM `debug_traceCall` / `trace_call` Internal-Call & Storage-Diff Diff-Tracer with Automatic Fallback to `eth_call` State Overrides):** When an operator supplies an archive/trace-capable RPC, capture exact internal `CALL`/`DELEGATECALL`/`SSTORE` diffs on blinded cascade contracts before signing—gracefully falling back to `VIRTUAL_STATE_OVERRIDE_CALL` (`eth_call` state overrides) on standard public RPCs without ever fabricating trace frames.
+- **`RPB-B-0-A.IV` (EIP-7702 Authorization Tuple (`0x05` Type-4 Tx) Revocation Builder — Clearing Compromised EOA Delegation to `0x0000...0000`):** Pair `RPB-B-0.XX`'s EIP-7702 `0xef0100` sweeper detector with a deterministic Type-4 (`SET_CODE_TX_TYPE = 0x05`) authorization signer setting the EOA delegate back to `0x0000000000000000000000000000000000000000` so an operator can neutralize a delegated EOA sweeper cleanly.
+- **`RPB-B-0-A.V` (Full `SLIP-0039` Shamir Secret Sharing Galois-Field `GF(256)` Threshold Recombination Module):** Upgrade `classifySecretIngressPayload()`'s `SLIP0039_SHAMIR_UNSUPPORTED` detection into a pure-JS `SLIP-0039` RS1024 checksum + Feistel/Lagrange `GF(256)` share recombiner inside `live-operator-crypto.mjs` (zero external deps, strict RAM zeroization) for multi-share Trezor/Shamir recovery cases.
+- **`RPB-B-0-A.VI` (Interactive Local Virtual-Fork Harness (`Anvil` / `Hardhat` `--fork-url` Playbook) Coupled to `--allow-loopback-rpc`):** Provide a 1-click dry-run recipe wiring `local-host-template.py --allow-loopback-rpc` to an ephemeral local `127.0.0.1:8545` EVM fork so Emergence HQ or Tawanna can rehearse complex multi-tx cascades (`modify -> transfer -> delete`) against real forked mainnet state at zero gas cost before touching live mainnet.
+- **`RPB-B-0-A.VII` (Automated `RPB-B-0` Flight-Recorder Bundle Compiler & Signed Closure Receipt Generator):** Add a 1-click Room 5 button exporting a single `RPB_B0_FLIGHT_CLOSURE_PACKET.json` combining `verifyRpbB0Precommitment()`, `verifyTwoRunBlindRecoveryParity()`, `auditRpcQuorumProvenance()`, `analyzeDerivationDifferentialDistinguishability()`, `RPC_REDPEN_LOG.md`, and the explicit `[Yes/No]`-filtered case receipts for Emergence HQ's blind grading.
+- **`RPB-B-0-A.VIII` (Hardware-Wallet / Air-Gapped QR PSBT & EIP-4527 Unsigned Payload Handoff Lane):** Add air-gapped unsigned EIP-1559/EIP-712 JSON & BIP-174 PSBT export/import hooks so THOMA can orchestrate discovery, ABI auditing, and `ZETA-BO` narrowing on one machine while delegating physical signing to an air-gapped hardware signer (Ledger/Trezor/Keystone/SeedSigner).
+
+---
+
+## 7. Copy-Paste Activation Protocols (Hold Until `RPB-0..RPB-35` Adjudication Closes)
+
+### A. Sealed Pre-Commitment Envelope v2 (Emergence HQ on TD613 Teams: `O'Malley`, `Evelyn`, `Amari`, `Latifa`)
+Compute `ground_truth_envelope_sha256 = SHA256("TD613::THOMA::V4.1::RPB-B-0::BLIND_PRECOMMITMENT::" + canonicalJson(revealed_ground_truth))` inside Teams, stage **only** the 12 lowercase single-space BIP-39 words (UTF-8 `.txt`, single line, zero comments) at `C:\tawmi\clean-room\rpb-b0-trial-mnemonic.txt`, and send **only** the public envelope + SHA-256 digest into main chat:
 ```json
 {
   "schema": "td613.thoma.rpb-b0.blind-precommitment/v2",
@@ -70,158 +195,23 @@ Before placing `rpb-b0-trial-mnemonic.txt` for Tawanna, **O'Malley / Evelyn / Am
   "domain_separation_tag": "TD613::THOMA::V4.1::RPB-B-0::BLIND_PRECOMMITMENT",
   "custodians": ["O'Malley", "Evelyn", "Amari", "Latifa"],
   "operator": "tauric.diana.613",
-  "ai_copilot": "Kenough (Antigravity — Main Chat + In-App Browser)",
   "specimen_class": "NON_SYNTHETIC_DISPOSABLE_TEST_WALLET",
   "challenge_4_isolated": true,
-  "sealed_at_utc": "<ISO-8601 UTC STRICTLY BEFORE OPERATOR ACCESSES .txt FILE>",
+  "sealed_at_utc": "<ISO-8601 UTC STRICTLY BEFORE OPERATOR ACCESSES .txt>",
   "public_flight_envelope": {
-    "target_network_family": "<EVM_MAINNET | EVM_TESTNET | SOLANA_MAINNET | SOLANA_DEVNET | BITCOIN>",
-    "target_chain_id_or_cluster": "<e.g., 11155111 (Sepolia) | 84532 (Base Sepolia) | 8453 (Base) | 1 (Ethereum)>",
-    "pinned_snapshot_block_height": "<integer block/slot at staging time>",
+    "target_network_family": "<EVM_MAINNET | EVM_TESTNET | SOLANA_MAINNET | SOLANA_DEVNET | BITCOIN | BITCOIN_TESTNET>",
+    "target_chain_id_or_cluster": "<e.g., 11155111 | 84532 | 8453 | 1 | solana-devnet | bitcoin-testnet>",
+    "pinned_snapshot_block_height": "<integer block or slot>",
     "authorized_operations": ["recover", "modify", "transfer", "delete", "sign", "send"],
-    "max_authorized_disposable_value": "<bounded micro-amount>"
+    "min_native_gas_txs_funded": 4
   },
-  "sealed_ground_truth_fields_hashed": [
-    "exact_derivation_profile_and_path",
-    "passphrase_present_boolean_and_salted_sha256",
-    "expected_active_addresses",
-    "expected_token_contracts_balances_and_allowances",
-    "authorized_sink_destination_address",
-    "expected_signed_challenge_message_nonce"
-  ],
-  "ground_truth_envelope_sha256": "<64-hex SHA-256 of canonical UTF-8 JSON held exclusively in Teams>"
+  "ground_truth_envelope_sha256": "<64-hex SHA-256 held exclusively in Teams until post-export reveal>"
 }
 ```
 
----
-
-## 4. Unified `RPB-B-0` Acceptance Criteria (`3.1` + `3.4.1` + `3.4.2` + Live 6-Op Lifecycle)
-
-`RPB-B-0` earns Tawanna's human **`PASS`** (unlocking live **Challenge No. 4** readiness adjudication) **only if every axis below succeeds without unlogged workarounds**:
-
-### Axis A — Bullet `3.1` (External Blind Qualification: `R0_UNEARNED` -> `R0_PREPARATORY_TRIAL_WITNESSED`)
-1. `ground_truth_envelope_sha256` was committed in main chat **before** Tawanna or Antigravity accessed `C:\tawmi\clean-room\rpb-b0-trial-mnemonic.txt`.
-2. Neither Tawanna nor Antigravity had prior knowledge of the derivation path, passphrase/profile nuance, active token/approval topology, or solve held in Teams.
-3. THOMA V4.1 (`Recon_Salon_Standalone_Local_V4.1.html` running on native `127.0.0.1` Python host or Node OS daemon) blindly recovers the active address(es), balances, allowances, and cryptographic signing authority.
-4. Emergence HQ opens the sealed ground-truth envelope **after** THOMA emits its exported case receipt and independently verifies exact match.
-5. **Claim Boundary:** Passing `RPB-B-0` establishes `R0_PREPARATORY_TRIAL_WITNESSED` for the disposable non-synthetic baseline; Challenge No. 4 itself remains independently gated until executed.
-
-### Axis B — Bullet `3.4.1` (`Reconstruction Tiara` Independent Custodian Acceptance: `CANDIDATE` -> `EARNED`)
-1. **Zero Role Overlap (`RPB-32.A`):** Ground truth constructed and held strictly by Emergence HQ (`O'Malley`, `Evelyn`, `Amari`, `Latifa`), completely outside Antigravity's authoring session.
-2. **Quantitative Acceptance Bar:** On the blind disposable specimen (and any companion blind multi-specimen batch sealed by Emergence HQ), accuracy `>= 85%` (`100%` target on the primary disposable wallet), false-positive rate `<= 5%` (`0%` false-claim tolerance on unfunded/wrong paths), and **exact 2-run deterministic replay reproducibility** on identical pinned RPC snapshots.
-3. **Human Closure Gate:** Upgrades `Reconstruction Tiara` from `CANDIDATE` -> `EARNED` **strictly upon Tawanna's explicit human adjudication record**.
-
-### Axis C — Bullet `3.4.2` (`Blockchain Supremacy Tiara` + Full 6-Op Live Disposable Lifecycle)
-1. **Independent External Comparator Verification:** Emergence HQ verifies THOMA V4.1's real-crypto head-to-head benchmark (`EXTERNAL_TOOL_COMPARATOR_BENCHMARK_V4_1.json` from `RPB-B-5`/`RPB-B-6`) AND observes THOMA's blind disposable recovery against standard external flat-sweep workflows (Ian Coleman BIP39 / `ethers.js` flat sweep / `btcrecover`-class workflows) under the same blind conditions.
-2. **All Six+ Live Operational Capabilities Verified End-to-End (Zero Simulated Substitutions):**
-   - **`recover`:** Blindly discover active address(es), derivation path/profile, passphrase class (if any), balances, and live ERC-20 allowances/history.
-   - **`modify`:** Construct, dry-run simulate (`eth_call`, zero broadcast), explicitly confirm, sign, broadcast, and verify mined post-state for an authorized allowance/state modification (`approve(spender, newAmount)`).
-   - **`transfer`:** Construct, dry-run simulate, sign, broadcast, and verify mined confirmation for a micro disposable native-asset or ERC-20 `transfer(sink, microAmount)` to Emergence HQ's designated sink address.
-   - **`delete` (revoke):** Execute an ERC-20 `approve(spender, 0)` revocation (honoring zero-first semantics cleanly) and independently verify post-state allowance === `0`.
-   - **`sign`:** Produce and independently verify a cryptographic signature (`personal_sign` EIP-191, and EIP-712 or Ed25519 if required by the disposable wallet's target chain) binding fresh authority without leaking raw private key bytes.
-   - **`send`:** Execute raw signed transaction broadcast (`eth_sendRawTransaction` / target chain equivalent), observe truthful milestone transitions (never collapsing `RECEIPT_UNAVAILABLE` into `SUBMITTED_PENDING`, zero rebroadcast on refresh), export final case evidence via the explicit `[Yes/No]` redaction prompt (zero silent background redaction), and complete Verified Exit / Lock with zero residual DOM/RAM state.
-3. **Human Closure Gate:** Upgrades `Blockchain Supremacy Tiara` from `CANDIDATE` -> `EARNED` (bounded class) **strictly upon Tawanna's explicit human adjudication record**.
+### B. Main-Chat Activation Prompt (Strictly AFTER `RPB-0..RPB-35` Adjudication)
+> `RPB-0` through `RPB-35` are adjudicated. Activate `RPB-B-0` per `docs/research/wild-field/house-of-many-addresses/TD613_THOMA_V4.1_RPB_B0_EMERGENCE_HQ_TRIAL_FLIGHT_HANDOFF.md` (Version 2.0, `22/22` readiness `PASS`). Emergence HQ's sealed `ground_truth_envelope_sha256` is `<PASTE_SHA256_HERE>`, `public_flight_envelope` is `<NETWORK / CHAIN_ID / SCOPE>`, and the disposable non-synthetic `.txt` file is staged locally at `C:\tawmi\clean-room\rpb-b0-trial-mnemonic.txt` (**never read, open, or echo that file into chat or logs**). Verify `/local-api/diagnostics/connection-mode`, `auditRpcQuorumProvenance` (`NC-3`), and zero-echo `.txt` masked ingress (`RPB-B-0.I`), then co-pilot the live `127.0.0.1` THOMA V4.1 session with me in the Antigravity in-app browser across **Run 1 + Run 2 blind recovery (`verifyTwoRunBlindRecoveryParity`) $\to$ `4WM` / differential distinguishability $\to$ Order-A virtual state-override simulation $\to$ `modify` $\to$ `transfer` $\to$ `delete`/revoke $\to$ `sign` $\to$ `send` $\to$ `[Yes/No]` export $\to$ Verified Exit**, logging every friction point or blocker into `#live-rpc-notes-drawer` as `RPC-1..RPC-N` without silent mid-flight patching.
 
 ---
 
-## 5. Exhaustive Sedgwickian Trial-Flight Readiness Audit (`RPB-B-0.I` – `RPB-B-0.XIV`)
-
-*Grounded in direct, line-number-verified inspection of live THOMA V4.1 source files (`live-operator-workbench.js`, `standalone-engine.js`, `local-host-template.py`, `live-operator-crypto.mjs`, `house-of-many-addresses/index.js`). Every redpen below MUST be evaluated before or during the post-`RPB-0..RPB-35` activation of `RPB-B-0`.*
-
-### `RPB-B-0.I` — Unmasked Cleartext `<textarea>` Secret Ingress & Missing Direct `.txt` File-Drop Loader (`FLIGHT_BLOCKER` · `CUSTODY_GUARDRAIL`)
-- **Pin-Cited Source:** `app/wild-field/recon-salon/live-operator-workbench.js:L1924, L1926, L1959, L1965` vs `L1961, L1963` (`#live-in-wif` and `#live-in-rawkey` use `<input type="password">`, whereas `#live-in-mnemonic` and `#live-in-passphrases` are unmasked cleartext `<textarea>` elements, and no `<input type="file" accept=".txt">` exists for direct `.txt` mnemonic ingestion).
-- **Exact Trial Risk:** During a co-piloted **Antigravity in-app browser walkthrough**, if Tawanna pastes or types the 12 non-synthetic words into `#live-in-mnemonic`, any browser screenshot, accessibility tree capture, or DOM snapshot taken before `Load Into Isolated RAM` clears `mnEl.value` (`L2038`) will **expose the 12 words in cleartext to the AI session logs** — violating zero-chat/zero-AI secret leakage!
-- **Readiness Gate:** Either (a) patch Room 5 ingress (`RPB-B-9.I`) to add a masked password-style mnemonic input + direct local `.txt` file-drop loader reading into RAM without rendering cleartext DOM, **OR** (b) enforce strict human-solo ingress hygiene where Antigravity's browser observer is paused until Tawanna clicks `Load Into Isolated RAM` and confirms `#live-in-mnemonic` is empty (`L2038`).
-
-### `RPB-B-0.II` — Asymmetric Multi-Chain Broadcast Coverage (`send` / `transfer` Absent for Solana & Bitcoin) (`FLIGHT_BLOCKER` if disposable wallet is SOL or BTC; `HIGH_FRICTION_SEAM` if EVM)
-- **Pin-Cited Source:** `app/wild-field/recon-salon/standalone/standalone-engine.js:L858-961` & `app/wild-field/recon-salon/live-operator-workbench.js:L4018-4191`.
-- **Exact Code Finding:**
-  - **EVM:** Supports `encode-erc20`, `simulate`, `sign` (`personal_message` + `transaction`), `broadcast`, `execute-approval`, and `approval-receipt`.
-  - **Solana:** Exposes **only** `/local-api/solana/sign` (`L911`) and `/local-api/solana/simulate` (`L951`) — **zero `/local-api/solana/broadcast` (`sendTransaction`) and zero SPL/SOL transfer builder!**
-  - **Bitcoin:** Exposes derivation & `nLockTime`/Esplora inspection — **zero `/local-api/btc/sign` or `/local-api/btc/broadcast` (PSBT / UTXO spend)!**
-- **Readiness Gate:** Emergence HQ (`O'Malley` & `Evelyn`) MUST confirm in `public_flight_envelope` whether the `RPB-B-0` disposable wallet is **EVM** (fully broadcast-capable today) or **Solana / Bitcoin** (in which case Solana `sendTransaction` / BTC PSBT signing+broadcast MUST be engineered first or explicitly scoped out before flight!).
-
-### `RPB-B-0.III` — Missing EIP-712 Structured Typed-Data Signing (`eth_signTypedData_v4`) (`HIGH_FRICTION_SEAM`)
-- **Pin-Cited Source:** `app/wild-field/recon-salon/standalone/standalone-engine.js:L869-901` & `live-operator-workbench.js:L4094-4144`.
-- **Exact Code Finding:** `/local-api/evm/sign` handles ONLY `kind === 'personal_message'` (EIP-191) and raw `transaction` signing. Modern Permit / Permit2 / Seaport / Safe challenges frequently require **EIP-712 (`signTypedData_v4`)** structured domain + message signing.
-- **Readiness Gate:** Confirm whether `RPB-B-0` (or Challenge No. 4) requires EIP-712 `Permit` / typed-data signing; if so, add EIP-712 signing before flight or record `RPC-k` if encountered.
-
-### `RPB-B-0.IV` — Generic `transfer` / `send` Lacks the 9-Stage Receipt Polling & Reorg-Verification Loop of `execute-approval` (`HIGH_FRICTION_SEAM`)
-- **Pin-Cited Source:** `app/wild-field/recon-salon/live-operator-workbench.js:L4074-4093` & `standalone-engine.js:L902-910` vs `L632-856`.
-- **Exact Code Finding:** `/local-api/evm/execute-approval` has the full 9-stage milestone state machine (`SUBMITTED_PENDING`, `RECEIPT_UNAVAILABLE`, `MINED_REVERTED`, `MINED_ALLOWANCE_OBSERVED`, `RECEIPT_DISAPPEARED_REORG_OR_PROVIDER_DIVERGENCE`) plus `#btn-live-refresh-receipt`. By contrast, generic `/local-api/evm/broadcast` (used for native ETH `transfer` or ERC-20 `transfer(to, amount)`) returns only the raw `broadcastSignedEvmTransactionLive` response without automatically binding into a read-only receipt-refresh button or `receiptHistory` persistence!
-- **Readiness Gate:** Verify manual receipt inspection path for generic `transfer`/`send` during `RPB-B-0`, or wire `/local-api/evm/broadcast` into `receiptHistory` + read-only `eth_getTransactionReceipt` refresh ahead of flight (`RPB-B-9.II`).
-
-### `RPB-B-0.V` — Testnet / Custom-Network Default Preset Gap (`DEFAULT_EVM_NETWORKS` Contains Mainnets Only) (`HIGH_FRICTION_SEAM`)
-- **Pin-Cited Source:** `app/wild-field/recon-salon/live-operator-workbench.js:L128-134` (`ethereum`, `base`, `arbitrum`, `optimism`, `polygon` — all mainnets; zero `Sepolia` `11155111`, `Base Sepolia` `84532`, or `Holesky` `17000` default presets!).
-- **Exact Trial Risk:** If Emergence HQ staged the disposable non-synthetic wallet on a public testnet (e.g., Sepolia or Base Sepolia) to avoid real ETH gas burn, the operator must manually enter the custom RPC URL & chain ID in BOTH discovery AND approval/tx tabs — risking accidental `chainId = 1` mismatch!
-- **Readiness Gate:** Verify custom RPC URL + explicit `chainId` override works cleanly end-to-end across `discover`, `simulate`, `sign`, and `broadcast` (or add testnet presets in `RPB-B-9.II`).
-
-### `RPB-B-0.VI` — Python Local-Host `NoRedirectHandler` (403 on HTTP 3xx) & Public RPC Rate-Limiting Resilience (`HIGH_FRICTION_SEAM`)
-- **Pin-Cited Source:** `native/house-secret-boundary/local-host-template.py:L97-102, L528-531` (`NoRedirectHandler` returns `403 UPSTREAM_REDIRECT_BLOCKED` on any 301/302/307/308 redirect from a public RPC endpoint).
-- **Exact Trial Risk:** Some public free RPC providers issue HTTP 307/308 load-balancer redirects or 429 rate-limit bursts under multi-profile sweeps, causing silent failures unless failover RPC URLs are pre-tested.
-- **Readiness Gate:** Pre-verify at least **2 independent non-redirecting public RPC endpoints** (distinct upstream roots per `ZETA-BO` `H4` and `NC-3`!) for `public_flight_envelope.target_chain_id_or_cluster` before starting the live flight timer.
-
-### `RPB-B-0.VII` — Antigravity In-App Browser (`webview`) Cookie, `Origin`, `Sec-Fetch-Site` & `127.0.0.1` Compatibility Check (`CUSTODY_GUARDRAIL`)
-- **Pin-Cited Source:** `native/house-secret-boundary/local-host-template.py:L293-318, L412` (`is_valid_loopback()` checks exact `Host`, `Origin`, `Referer`, `Sec-Fetch-Site in ('same-origin', 'none')`, and `SameSite=Strict` cookie).
-- **Exact Trial Risk:** Embedded webviews occasionally emit atypical `Sec-Fetch-Site` or `Origin: null` headers on form `POST /login` or `fetch('/local-api/...')`. While `L304` permits `Origin: null` on `/login`, an unexpected webview header on `/local-api/public-rpc` could trigger `403 LOOPBACK_ORIGIN_OR_HOST_REJECTED`.
-- **Readiness Gate:** Run a 30-second **synthetic-secret login + `/local-api/status` + `/local-api/public-rpc` dry check** inside the actual Antigravity in-app browser *before* touching `rpb-b0-trial-mnemonic.txt`.
-
-### `RPB-B-0.VIII` — Metadata Contradiction Between V2 Annex Barrel (`index.js:L11-12`) and V4.1 Live Workbench (`ACCEPTANCE_PRECONDITION`)
-- **Pin-Cited Source:** `app/engine/recon-salon-v3/house-of-many-addresses/index.js:L10-12` (`external_third_party_mnemonics_prohibited: true`, `live_signing_and_broadcast_prohibited: true` on `HOUSE_OF_MANY_ADDRESSES_ANNEX`).
-- **Exact Finding:** Those flags describe the V2 synthetic-research annex (Rooms 1–4), whereas Room 5 (`live-operator-workbench.js` + `standalone-engine.js`) is the operator-secret-gated V4.1 live workbench. Leaving those V2 flags unclarified during an external Emergence HQ audit can cause false-alarm custody confusion ("is live signing prohibited?").
-- **Readiness Gate:** Document explicitly in the `RPB-B-0` flight briefing that `HOUSE_OF_MANY_ADDRESSES_ANNEX` governs synthetic Rooms 1–4 only, while Room 5 operates under operator-secret-gated `OPERATOR_LIVE_V4.1` custody with explicit per-broadcast operator confirmation.
-
-### `RPB-B-0.IX` — ERC-20 Zero-First Allowance (`USDT`-Class) Semantics During `modify` & `delete` (`HIGH_FRICTION_SEAM`)
-- **Pin-Cited Source:** `app/wild-field/recon-salon/standalone/standalone-engine.js:L632-856` & `app/engine/recon-salon-v3/house-of-many-addresses/zeta-fadt-quotient.js:L71` (`zero_first_requirement` in the 15-coordinate permission tuple).
-- **Exact Trial Risk:** Certain ERC-20 tokens revert if `approve(spender, nonZeroNew)` is called while current allowance is already `nonZeroOld > 0` without first calling `approve(spender, 0)`.
-- **Readiness Gate:** During `RPB-B-0`, explicitly verify current allowance before `modify`, test `delete` (`approve(spender, 0)`) cleanly, and log an `RPC` redpen if a zero-first token requires manual 2-tx orchestration without an automated UI prompt.
-
-### `RPB-B-0.X` — Nonce Synchronization, Gas Bump / Fee Ceiling & `maxFeePerGas` Staleness Under Live Mempool Conditions (`HIGH_FRICTION_SEAM`)
-- **Pin-Cited Source:** `app/wild-field/recon-salon/live-operator-workbench.js:L4059-4066` (`txMaxFeeWei = simResult.gas_price_wei`, `txGasLimit = ceil(estimated_gas * 1.2)`) & `standalone-engine.js:L885-888`.
-- **Exact Trial Risk:** Under volatile mainnet base-fee spikes, setting `maxFeePerGas = gas_price_wei` with `1.0x` headroom (no `2x baseFee + priorityFee` cushion) can leave a signed tx stuck in mempool (`SUBMITTED_PENDING`) without an explicit replace-by-fee (RBF same-nonce speed-up) UI button.
-- **Readiness Gate:** Verify gas headroom on `simulate` before signing, verify `nonce_pending` advances between consecutive `modify -> transfer -> delete` broadcasts, and log any RBF friction as `RPC-k`.
-
-### `RPB-B-0.XI` — Disposable Gas Funding, Dust/Sweep Floor & Sink-Address Verification Pre-Check (`ACCEPTANCE_PRECONDITION`)
-- **Exact Trial Risk:** A blind disposable wallet funded with ERC-20 tokens but `0` native gas (ETH/SOL/MATIC) cannot execute `modify`, `transfer`, `delete`, or `send` without an external sponsor or gas top-up — creating an artificial operational stall unrelated to THOMA.
-- **Readiness Gate:** Emergence HQ (`O'Malley` & `Evelyn`) confirms inside `public_flight_envelope` that the disposable wallet holds sufficient native gas for at least `4` transactions (`modify` + `transfer` + `delete/revoke` + `1` retry margin) plus the test ERC-20 token balance/allowance.
-
-### `RPB-B-0.XII` — Two-Run Deterministic Replay Snapshot Pinning for `3.4.1` (`Reconstruction Tiara`) (`ACCEPTANCE_PRECONDITION`)
-- **Pin-Cited Source:** `TD613_THOMA_V4.1_Empirical_Distinction_Register.md` (`RPB-19`, `3.4.1`) & `live-operator-workbench.js` (`snapshot-only` export/restore).
-- **Exact Trial Risk:** Live blockchain state advances every 12 seconds (EVM) or 400 ms (Solana). Re-running discovery *after* executing `modify`/`transfer`/`delete` naturally sees mutated state — which would falsely fail naive 2-run bit-identical replay unless **Run 1 and Run 2 of blind recovery are executed BEFORE any state-mutating broadcast** (against identical pinned block state / exported snapshot!).
-- **Readiness Gate:** Enforce strict chronological flight order: **(1) Blind Recovery Run 1 -> (2) Blind Recovery Run 2 (verify 100% deterministic match) -> (3) Only THEN execute `modify`, `transfer`, `delete`, `sign`, `send`!**
-
-### `RPB-B-0.XIII` — Export `[Yes/No]` Redaction Verification, Zero Silent Censorship & Post-Flight Memory Zeroization (`CUSTODY_GUARDRAIL`)
-- **Pin-Cited Source:** `app/wild-field/recon-salon/live-operator-workbench.js:L767-796, L2781-2790` (`#btn-live-export-evidence`, explicit `[Yes/No]` prompt, Verified Exit / Lock).
-- **Exact Trial Risk:** Exporting unredacted RPC URLs with API keys into a shared Emergence HQ Teams artifact could leak credentials, whereas silent background censorship violates Tawanna's explicit `THOMA-V34-R59` non-censorship law.
-- **Readiness Gate:** At flight close, exercise BOTH export choices (confirming explicit `[Yes/No]` prompt fires on click, zero silent redaction when `No` is chosen, clean credential/secret scrub when `Yes` is chosen for Teams sharing), then execute Verified Exit / Lock (`< 250ms`), confirm DOM/RAM/cookie zeroization, and securely delete `C:\tawmi\clean-room\rpb-b0-trial-mnemonic.txt` after Emergence HQ verifies closure.
-
-### `RPB-B-0.XIV` — Structured Next-Generation `RPC-1..RPC-N` Capture, Non-Mutation-Mid-Flight Law & Challenge No. 4 Go/No-Go Gate (`ACCEPTANCE_PRECONDITION`)
-- **Exact Governance Law:** During `RPB-B-0`, Antigravity MUST **never** silently patch code mid-trial to disguise a blocker! Every structural gap, UI confusion, RPC glitch, signing limitation, or custody seam encountered during the live walkthrough is recorded verbatim as **`RPC-1`, `RPC-2`, ..., `RPC-N`**:
-  ```text
-  RPC-<N>:
-    Flight Stage / Room / Endpoint: <e.g., Room 5 Tab 4 — /local-api/evm/broadcast>
-    Operation Exercised: <recover | modify | transfer | delete | sign | send | ingress | export | exit>
-    Observed Friction or Blocker: <exact UI/engine/RPC/provider behavior>
-    Severity: <CHALLENGE_4_BLOCKER | HIGH_FRICTION | COSMETIC>
-    Deterministic Repro & Sanitized Receipt SHA-256: <zero secrets>
-    Proposed Originating-Layer Sedgwickian Repair: <exact file + fix, zero custody-bug regressions>
-  ```
-- **Live Challenge No. 4 Readiness Go / No-Go Gate:**
-  - **`PASS` (`READY_FOR_CHALLENGE_4`):** `0` open `CHALLENGE_4_BLOCKER` `RPC` redpens, Emergence HQ confirms sealed `ground_truth_envelope_sha256` match, 2-run deterministic recovery verified, all 6 operational actions (`recover`, `modify`, `transfer`, `delete`, `sign`, `send`) verified with truthful receipts, and Tawanna records explicit human closure on `3.1`, `3.4.1`, and `3.4.2`.
-  - **`HELD` (`REPAIR_RPC_BEFORE_CHALLENGE_4`):** Repair every `CHALLENGE_4_BLOCKER` `RPC-1..RPC-N` redpen in a bounded follow-up pass, re-qualify, and re-verify on the disposable baseline **before** touching Challenge No. 4's 12 words!
-
----
-
-## 6. Copy-Paste Activation Prompts (Hold Until `RPB-0..RPB-35` Adjudication Closes)
-
-### A. Message to Emergence HQ on Teams (`O'Malley`, `Evelyn`, `Amari`, `Latifa`)
-> Team — `RPB-B-1` through `RPB-B-8` are complete and self-adjudicated `PASS`, and `RPB-B-0` is now expanded with a 14-point readiness audit (`RPB-B-0.I`–`RPB-B-0.XIV`). Please keep the easier disposable non-synthetic 12-word trial wallet staged in our shared Teams folder (keeping Tawanna blind to the solve) and prepare two things ahead of our post-`RPB-0..35` flight:
-> 1. Confirm in `public_flight_envelope` the target network family/chain ID (noting `RPB-B-0.II`: EVM is 100% live-broadcast capable today, whereas Solana/BTC broadcast require pre-flight wiring if selected) and that the disposable wallet has native gas for >= 4 txs (`modify`, `transfer`, `delete/revoke`, + retry margin).
-> 2. Seal the ground-truth JSON with `ground_truth_envelope_sha256`. Once `RPB-0`–`RPB-35` are adjudicated in main chat, drop **only** the 12 lowercase single-space-separated words (plain UTF-8 `.txt`, single line, no markdown/comments) into `C:\tawmi\clean-room\rpb-b0-trial-mnemonic.txt` and send the SHA-256 pre-commitment hash so we can execute the blind Antigravity browser walkthrough and capture any `RPC-1..N` redpens before Challenge No. 4.
-
-### B. Activation Prompt for Main Chat (Strictly AFTER `RPB-0..RPB-35` Adjudication)
-> `RPB-0` through `RPB-35` are adjudicated. Let's activate `RPB-B-0` per `docs/research/wild-field/house-of-many-addresses/TD613_THOMA_V4.1_RPB_B0_EMERGENCE_HQ_TRIAL_FLIGHT_HANDOFF.md`. Emergence HQ's sealed `ground_truth_envelope_sha256` is `<PASTE_SHA256_HERE>`, `public_flight_envelope` is `<CHAIN_ID / NETWORK / SCOPE>`, and the disposable non-synthetic 12-word `.txt` file is staged locally at `C:\tawmi\clean-room\rpb-b0-trial-mnemonic.txt` (**do NOT read, open, or print that file into chat or logs**). First verify `RPB-B-0.I` (masked ingress hygiene) and `RPB-B-0.VII` (in-app browser synthetic loopback check), then walk through the live `127.0.0.1` THOMA V4.1 session with me in the Antigravity in-app browser across **2-run blind recovery -> `modify` -> `transfer` -> `delete`/revoke -> `sign` -> `send` -> `[Yes/No]` export -> Verified Exit**, logging every friction point or blocker as `RPC-1..RPC-N` without silent mid-flight patching.
-
----
-
-𝌋 · `RPB-B-0` remains honestly **`HELD` (Human-Adjudicated by Tawanna C. Miller · Staged for Post-`RPB-0..35` Main-Chat Flight)**. Human authorship, custody, and final Challenge No. 4 closure remain strictly reserved to **Tawanna C. Miller** (`tauric.diana.613`). · ⟐SAC[X6ZNK5NO51]
+𝌋 · `RPB-B-0.I`–`RPB-B-0.XXII` Engineering Readiness = **`22/22 PASS`**; **`RPB-B-0` Overall = `HELD` (Human-Adjudicated by Tawanna C. Miller · Awaiting Post-`RPB-0..35` Live Blind Flight)**. Human authorship, custody, and final Challenge No. 4 closure remain strictly reserved to **Tawanna C. Miller** (`tauric.diana.613`). · ⟐SAC[X6ZNK5NO51]

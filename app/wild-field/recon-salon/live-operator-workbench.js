@@ -2280,20 +2280,27 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
       try {
         const rawText = await f.text();
         if (inp) inp.value = '';
-        const firstLine = String(rawText || '').split(/\r?\n/).map((s) => s.trim()).find(Boolean) || '';
+        const firstLine = String(rawText || '').replace(/^\uFEFF/, '').normalize('NFKD').split(/\r?\n/).map((s) => s.trim()).find(Boolean) || '';
         if (!firstLine) {
           liveOp.errorMessage = 'EMPTY_MNEMONIC_FILE';
           onUpdate();
           return;
         }
+        const clsRes = await localApi(liveOp, 'POST', '/local-api/secret/classify-ingress', { raw_text: firstLine });
+        const clsKind = clsRes.ok ? clsRes.json?.data?.kind : null;
+        if (clsKind === 'SLIP0039_SHAMIR_UNSUPPORTED') {
+          liveOp.errorMessage = 'SLIP0039_SHAMIR_UNSUPPORTED: File contains 20/33-word SLIP-0039 Shamir share (not BIP-39).';
+          onUpdate();
+          return;
+        }
         const label = bodyEl.querySelector('#live-in-label')?.value || liveOp.sessionLabel || f.name.replace(/\.txt$/i, '');
         const clues = bodyEl.querySelector('#live-in-clues')?.value || liveOp.cluesNote || '';
-        const res = await localApi(liveOp, 'POST', '/local-api/session/open', {
-          mnemonic: firstLine,
-          candidate_passphrases: [''],
-          label,
-          clues_note: clues,
-        });
+        const openBody = clsKind && clsKind.startsWith('BITCOIN_WIF')
+          ? { wif: firstLine, label, clues_note: clues }
+          : clsKind === 'RAW_HEX_32B'
+            ? { raw_private_key_hex: firstLine, label, clues_note: clues }
+            : { mnemonic: firstLine, candidate_passphrases: [''], label, clues_note: clues };
+        const res = await localApi(liveOp, 'POST', '/local-api/session/open', openBody);
         if (openEpoch !== liveOp.localWorkEpoch) return;
         if (!res.ok) {
           liveOp.errorMessage = res.json?.error_code || 'VALIDATION_FAILED';
@@ -2492,9 +2499,12 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
           <strong>Multi-Chain Path Matrix (${ALL_DERIVATION_PROFILES.length} Profiles · Default Extra Indices: 37, 613)</strong>
           <div class="btn-row" style="margin-top:0;">
             <button type="button" class="btn-chip" id="btn-live-select-all-profiles">Select All (${ALL_DERIVATION_PROFILES.length})</button>
+            <button type="button" class="btn-chip" id="btn-live-select-4wm-profiles" data-testid="btn-live-select-4wm-profiles">4WM 4-Wallet Preset</button>
+            <button type="button" class="btn-chip" id="btn-live-run-distinguishability" data-testid="btn-live-run-distinguishability">Audit Key/Addr Distinguishability</button>
             <button type="button" class="btn-chip" id="btn-live-next-100">Derive next 100 indices (+100)</button>
           </div>
         </div>
+        ${liveOp.distinguishabilityResult ? `<details style="margin-top:8px;"><summary><strong>Multi-Address &amp; Multi-Private-Key Distinguishability (${liveOp.distinguishabilityResult.distinct_addresses} addrs / ${liveOp.distinguishabilityResult.distinct_private_keys} distinct keys · 0 raw keys exposed)</strong></summary><pre class="output-box" data-testid="live-distinguishability-out" style="max-height:180px;">${esc(pretty(liveOp.distinguishabilityResult))}</pre></details>` : ''}
         <div class="grid-3" style="margin-top:10px;">
           ${profileCheckboxGroup('Ethereum / EVM', evmProfiles)}
           ${profileCheckboxGroup('Bitcoin & WIF', btcProfiles)}
@@ -2660,8 +2670,35 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
     bodyEl.querySelector('#btn-live-select-all-profiles').onclick = () => {
       syncMatrixInputs();
       liveOp.selectedProfiles = ALL_DERIVATION_PROFILES.map((p) => p.id);
-      onUpdate();
+      rerenderSelf();
     };
+    bodyEl.querySelector('#btn-live-select-4wm-profiles')?.addEventListener('click', () => {
+      syncMatrixInputs();
+      liveOp.selectedProfiles = [
+        'evm-bip44-standard', 'evm-bip44-change', 'evm-ledger-live', 'evm-exodus-hardened-branch',
+        'btc-bip84-p2wpkh', 'btc-bip86-p2tr', 'btc-bip49-p2sh-p2wpkh', 'btc-bip44-p2pkh',
+        'sol-slip0010-standard', 'sol-slip0010-coinbase', 'sol-slip0010-phantom-depth5',
+        'sol-slip0010-trust', 'sol-slip0010-sollet-legacy',
+      ];
+      liveOp.statusMessage = '4WM 4-Wallet-Matrix differential profile bundle selected (MetaMask/Zerion × Coinbase × Phantom × Exodus).';
+      rerenderSelf();
+    });
+    bodyEl.querySelector('#btn-live-run-distinguishability')?.addEventListener('click', async () => {
+      syncMatrixInputs();
+      liveOp.errorMessage = '';
+      const res = await localApi(liveOp, 'POST', '/local-api/matrix/distinguishability', {
+        account: liveOp.accountIndex,
+        indices: [0, 1],
+        profile_ids: liveOp.selectedProfiles,
+      });
+      if (!res.ok) {
+        liveOp.errorMessage = res.json?.error_code || 'DISTINGUISHABILITY_ANALYSIS_FAILED';
+      } else {
+        liveOp.distinguishabilityResult = res.json.data;
+        liveOp.statusMessage = `Differential audit complete: ${res.json.data.distinct_addresses} addresses / ${res.json.data.distinct_private_keys} distinct private keys (zero private scalars exposed).`;
+      }
+      rerenderSelf();
+    });
     const runDerive = async ({ syncFromDom = true, nextStartIndex = null, nextCount = null, appendMerge = false } = {}) => {
       if (syncFromDom) syncMatrixInputs();
       const targetStart = nextStartIndex !== null ? nextStartIndex : liveOp.startIndex;
@@ -4001,10 +4038,12 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
             <div class="btn-row">
               <button type="button" class="btn-chip" id="btn-live-encode-erc20">Encode Calldata</button>
               <button type="button" class="btn-chip" id="btn-live-sim-tx">Simulate eth_call</button>
+              <button type="button" class="btn-chip" id="btn-live-check-connection-mode" data-testid="btn-live-check-connection-mode">Check Remote↦Virtual Mode</button>
               <button type="button" class="btn-primary" id="btn-live-sign-msg">Sign EIP-191 Message</button>
               <button type="button" class="btn-primary" id="btn-live-sign-eip712" data-testid="btn-live-sign-eip712">Sign EIP-712 Typed Data v4</button>
               <button type="button" class="btn-secondary" id="btn-live-sign-tx">Sign EVM Transaction (Dry-Run)</button>
             </div>
+            ${liveOp.connectionModeResult ? `<pre class="output-box" data-testid="live-connection-mode-out" style="max-height:120px;">${esc(pretty(liveOp.connectionModeResult))}</pre>` : ''}
             ${liveOp.signedResult?.rawTransactionHex ? `
               <div class="btn-row" style="align-items:center;">
                 <label><input type="checkbox" id="live-raw-broadcast-confirm"> Explicitly confirm broadcast</label>
@@ -4435,13 +4474,23 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
           else {
             liveOp.broadcastReceiptPollResult = res.json.data;
             liveOp.receiptHistory = [res.json.data, ...liveOp.receiptHistory];
-            liveOp.statusMessage = `Broadcast receipt poll: ${res.json.data.state} (zero rebroadcast).`;
+            liveOp.statusMessage = `Broadcast receipt poll: ${res.json.data.state} (${res.json.data.mempool_disposition || 'CHECKED'} · zero rebroadcast).`;
           }
         } catch (err) {
           if (opEpoch !== (liveOp.localWorkEpoch || 0)) return;
           liveOp.errorMessage = err?.message || 'BROADCAST_RECEIPT_POLL_ERROR';
         }
         onUpdate();
+      });
+      bodyEl.querySelector('#btn-live-check-connection-mode')?.addEventListener('click', async () => {
+        liveOp.errorMessage = '';
+        const res = await localApi(liveOp, 'POST', '/local-api/diagnostics/connection-mode', {});
+        if (!res.ok) liveOp.errorMessage = res.json?.error_code || 'CONNECTION_MODE_DIAGNOSTIC_FAILED';
+        else {
+          liveOp.connectionModeResult = res.json.data;
+          liveOp.statusMessage = `Connection mode verified: ${res.json.data.runtime_mode} (${res.json.data.connection_plane}).`;
+        }
+        rerenderSelf();
       });
       bodyEl.querySelector('#btn-live-broadcast-sol')?.addEventListener('click', async () => {
         readAdvancedTxFields();
