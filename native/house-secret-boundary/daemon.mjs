@@ -38,13 +38,17 @@ import {
 import {
   CANONICAL_SOLANA_MINTS,
   EXTENDED_PROFILE_IDS,
+  computeBip143SegwitSighash,
+  computeBip341TaprootSighash,
   decryptLocalVaultDocument,
   deriveFullPuzzleMatrix,
   encodeWifPrivateKey,
   encryptLocalVaultDocument,
   parseWifPrivateKey,
+  signBtcSegwitDigest,
   signEvmPersonalMessage,
   signEvmTransaction,
+  signEvmTypedDataV4,
   signSolanaMessageBytes,
 } from './live-operator-crypto.mjs';
 
@@ -66,6 +70,8 @@ export const OPERATOR_LIVE_IPC_OPERATIONS = Object.freeze([
   'session.derive_puzzle_matrix',
   'session.sign_evm_tx',
   'session.sign_evm_message',
+  'session.sign_evm_typed_data',
+  'session.sign_btc_segwit',
   'session.sign_solana_message',
   'vault.encrypt',
   'vault.decrypt_and_open',
@@ -1021,7 +1027,7 @@ const STATIC_DATA_ENUM_STRINGS = new Set([
       }
     }
 
-    if (op === 'session.sign_evm_tx' || op === 'session.sign_evm_message') {
+    if (op === 'session.sign_evm_tx' || op === 'session.sign_evm_message' || op === 'session.sign_evm_typed_data' || op === 'session.sign_btc_segwit') {
       if (session.locked) {
         return makeResponse({ ok: false, operation: op, error_code: CLOSED_ERROR_CODES.SESSION_LOCKED }, extraSensitive);
       }
@@ -1046,7 +1052,8 @@ const STATIC_DATA_ENUM_STRINGS = new Set([
           if (!session.mnemonicBuf) {
             return makeResponse({ ok: false, operation: op, error_code: CLOSED_ERROR_CODES.SIGNING_KEY_UNAVAILABLE }, extraSensitive);
           }
-          const pathStr = String(selector.path || "m/44'/60'/0'/0/0").trim();
+          const defaultPath = op === 'session.sign_btc_segwit' ? "m/84'/0'/0'/0/0" : "m/44'/60'/0'/0/0";
+          const pathStr = String(selector.path || defaultPath).trim();
           const passStr = resolvePassphraseFromSession(selector);
           const sBuf = mnemonicToSeedBuffer(session.mnemonicBuf.toString('utf8'), passStr);
           try {
@@ -1057,6 +1064,48 @@ const STATIC_DATA_ENUM_STRINGS = new Set([
           } finally {
             zeroizeBuffer(sBuf);
           }
+        }
+
+        if (op === 'session.sign_evm_typed_data') {
+          const signedTd = signEvmTypedDataV4({
+            privateKey32: privKeyBuf,
+            typedData: payload.typed_data,
+          });
+          if (payload.expected_from && signedTd.signer.toLowerCase() !== String(payload.expected_from).trim().toLowerCase()) {
+            return makeResponse({
+              ok: false,
+              operation: op,
+              error_code: CLOSED_ERROR_CODES.EXPECTED_SIGNER_MISMATCH,
+            }, extraSensitive);
+          }
+          return makeResponse({ ok: true, operation: op, data: signedTd }, extraSensitive);
+        }
+
+        if (op === 'session.sign_btc_segwit') {
+          let sighash32 = payload.sighash_hex || null;
+          let preimageMeta = null;
+          if (!sighash32 && payload.bip143 && typeof payload.bip143 === 'object') {
+            const sh = computeBip143SegwitSighash(payload.bip143);
+            sighash32 = sh.sighashBytes;
+            preimageMeta = { standard: 'BIP-143', hashPrevoutsHex: sh.hashPrevoutsHex, hashOutputsHex: sh.hashOutputsHex };
+          } else if (!sighash32 && payload.bip341 && typeof payload.bip341 === 'object') {
+            const sh = computeBip341TaprootSighash(payload.bip341);
+            sighash32 = sh.sighashBytes;
+            preimageMeta = { standard: 'BIP-341', hashType: sh.hashType, inputIndex: sh.inputIndex };
+          }
+          if (!sighash32) {
+            return makeResponse({ ok: false, operation: op, error_code: CLOSED_ERROR_CODES.VALIDATION_FAILED }, extraSensitive);
+          }
+          const signedBtc = signBtcSegwitDigest({
+            privateKey32: privKeyBuf,
+            sighash32,
+            sighashType: payload.sighash_type !== undefined ? Number(payload.sighash_type) : 1,
+          });
+          return makeResponse({
+            ok: true,
+            operation: op,
+            data: preimageMeta ? { ...signedBtc, preimage: preimageMeta } : signedBtc,
+          }, extraSensitive);
         }
 
         if (op === 'session.sign_evm_tx') {

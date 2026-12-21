@@ -1,0 +1,75 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+\usepackage{booktabs}
+\usepackage{geometry}
+\geometry{margin=1in}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{definition}{Definition}
+\newtheorem{corollary}{Corollary}
+
+\title{Cross-Curve Non-Submodular Obstructions, Finite-Poset M\"obius Inversion on ERC-20 Allowance Hypergraphs, and Sharp Byzantine Provenance-Quotient Thresholds under Universal \textsc{ZETA-BO}}
+\author{Tawanna C. Miller (\texttt{tauric.diana.613}) \and TD613 Wild Field Research Collective}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We establish three machine-verified cryptanalytic propositions (\textsc{NC-1}, \textsc{NC-2}, \textsc{NC-3}) together with a Universal Bounded-Observer admissibility theorem (\textsc{ZETA-BO}) governing finite-quotient wallet reconstruction, delegated token allowance auditing, and multi-provider blockchain telemetry. First (\textsc{NC-1}), we construct a live BIP-39/BIP-32/SLIP-0010/EIP-1014 \texttt{CREATE2} countermodel proving that cross-curve \texttt{secp256k1} + \texttt{ed25519} + \texttt{CREATE2} hypothesis separation is strictly supermodular ($\Delta_f(p_{\text{CREATE2}} \mid \emptyset) = 0 < 4 = \Delta_f(p_{\text{CREATE2}} \mid \{p_{\text{EVM}}, p_{\text{SOL}}\})$), defeating independent curve-by-curve greedy sweeps. Second (\textsc{NC-2}), we formulate a general finite-poset M\"obius inversion solver ($\zeta \cdot \mu = I$) on delegated ERC-20 allowance hypergraphs and prove an empty-log reorg causal collision countermodel demonstrating false-zero exposure in flat single-endpoint scanners. Third (\textsc{NC-3}), we prove the sharp Byzantine provenance-quotient threshold $2t < m - c_{\text{shared}}$ across exhaustive triples $m \in [3,9]$ with constructive equivocation witnesses whenever $2t \ge m - c_{\text{shared}}$. Finally, we formalize Universal \textsc{ZETA-BO} Theorems 1--3 under explicit hypotheses $H_1$--$H_4$ and machine-verified Lean~4 / SymPy / JavaScript separations of all seven canonical non-submodular failure classes \textsc{NS-01}--\textsc{NS-07}. All empirical and publication-tier adjudication claims remain strictly bounded under \texttt{HUMAN\_CLOSURE\_RESERVED} with zero automated empirical replication credit.
+\end{abstract}
+
+\section{Introduction and Claim-Ceiling Discipline}
+Multi-chain wallet reconstruction and delegated smart-contract forensics operate under bounded observation: an investigator queries finite subsets of derivation profiles, RPC endpoints, and historical block intervals. Prior practice frequently treats single-curve flat sweeps or majority votes across nominally distinct RPC URLs as sufficient evidence. In the TD613 Wild Field \emph{House of Many Addresses} (THOMA V4.1) laboratory, we formalize exact mathematical boundaries separating what finite observation can establish from what remains unidentifiable.
+
+\paragraph{Claim Ceiling.} Every theorem below is verified over explicit finite witnesses and formal proof objects in JavaScript, SymPy, and Lean~4. \emph{Cryptanalyst Tiara} standing remains \texttt{HUMAN\_CLOSURE\_RESERVED}; \texttt{empirical\_replication\_count = 0} until external independent peer replication and human adjudication are completed.
+
+\section{Universal \textsc{ZETA-BO} Theorems 1--3 and Hypotheses $H_1$--$H_4$}
+\begin{definition}[Bounded Observer and FADT Fiber Gap]
+Let $H_k$ be a finite hypothesis universe and $\pi_m : H_k \to O$ a bounded observation projection. The irreducible FADT union-intersection gap is $\Delta_{\mathrm{FADT}} = |U(\mathcal{F}) \setminus I(\mathcal{F})|$ over surviving fibers $\mathcal{F}$.
+\end{definition}
+
+\begin{theorem}[Universal Bounded-Observer Collision]
+Whenever $|\mathrm{im}(\pi_m)| < |H_k|$, exact single-epoch trajectory recovery fails unconditionally by pigeonhole fiber collapse, and there exist $h_1 \neq h_2 \in H_k$ with $\pi_m(h_1) = \pi_m(h_2)$ inducing $\Delta_{\mathrm{FADT}} \ge 1$.
+\end{theorem}
+
+\begin{theorem}[Necessary and Sufficient Adaptive Exact Recovery under $H_1$--$H_4$]
+Adaptive finite-quotient probe selection achieves exact hypothesis separation with zero irreducible gap if and only if four explicit conditions hold: ($H_1$) finite-quotient admissibility preservation, ($H_2$) monotone marginal separation $\Delta_f(e \mid A) \ge 0$, ($H_3$) marginal-separation submodularity $\Delta_f(e \mid B) \le \Delta_f(e \mid A)$ for $A \subseteq B$, and ($H_4$) provenance-stratified channel independence ($m_{\mathrm{eff}} = m$). Violation of any single hypothesis admits canonical machine-verified counterexamples \textsc{NS-01}--\textsc{NS-07}.
+\end{theorem}
+
+\begin{theorem}[Eclipse-Omega $S \neq O \neq E$ Gap Decomposition]
+For latent state $S_t$, bounded projection $O_t = P(S_t)$, and noisy evaluation $E_t = A(S_t, O_t, N_t)$, total evaluation discrepancy satisfies the triangle bound $|E(S_1, O_1, N_2) - E(S_2, O_2, N_1)| \le \delta_{\mathrm{proj}} + \delta_{\mathrm{noise}}$, with nonzero geometric closure residual $R_{\mathrm{geom}} > 0$ under zero-bounce projections.
+\end{theorem}
+
+\section{Novel Cryptanalytic Propositions \textsc{NC-1}--\textsc{NC-3}}
+
+\begin{proposition}[\textsc{NC-1}: Cross-Curve Non-Submodular Obstruction]
+Over live-derived \texttt{secp256k1} ($m/44'/60'/0'/0/0$), \texttt{ed25519} ($m/44'/501'/0'/0'$), and EIP-1014 \texttt{CREATE2} deployments from identical BIP-39 seeds, the marginal pair-separation gain of the coupled \texttt{CREATE2} probe satisfies
+\[
+\Delta_f(p_{\mathrm{CREATE2}} \mid \emptyset) = 0 \;<\; 4 = \Delta_f(p_{\mathrm{CREATE2}} \mid \{p_{\mathrm{EVM}}, p_{\mathrm{SOL}}\}),
+\]
+violating $H_3$ strictly and proving that independent single-curve sweeps retain a colliding joint fiber of cardinality $2$ while coupled-probe lifting resolves uniqueness.
+\end{proposition}
+
+\begin{proposition}[\textsc{NC-2}: Finite-Poset M\"obius Inversion and Empty-Log Reorg Causal Collision]
+Let $(P, \le)$ be any cycle-free finite allowance delegation poset with cumulative exposure function $F(y) = \sum_{x \le y} f(x)$. Exact M\"obius inversion $f = F \cdot \mu$ where $\zeta \cdot \mu = I$ recovers direct edge exposures uniquely across arbitrary diamond and multi-tier hypergraphs, while flat single-endpoint allowance scanners suffer false-zero exposure ($0$ vs.\ $1000$) under empty-log reorg causal collisions.
+\end{proposition}
+
+\begin{proposition}[\textsc{NC-3}: Sharp Byzantine Provenance-Quotient Threshold]
+Given $m$ nominally distinct RPC endpoints of which $c_{\mathrm{shared}}$ share an aliased upstream backend and $t$ are Byzantine, reliable consensus survives if and only if
+\[
+2t < m_{\mathrm{eff}} = m - c_{\mathrm{shared}}.
+\]
+Whenever $2t \ge m - c_{\mathrm{shared}}$, a constructive equivocation split produces an indistinguishable tie breakdown even when naive unquotiented quorum checks ($2t < m$) falsely declare safety (e.g., $m=5, c_{\mathrm{shared}}=3, t=1$).
+\end{proposition}
+
+\section{Reproducibility and Formal Verification}
+All numerical tables, constructive witnesses, and formal proofs are deterministically reproducible offline via the commands indexed in \texttt{REPRODUCIBILITY\_CHECKLIST.md}~\cite{td613thoma2026}.
+
+\bibliographystyle{plain}
+\bibliography{references}
+\end{document}

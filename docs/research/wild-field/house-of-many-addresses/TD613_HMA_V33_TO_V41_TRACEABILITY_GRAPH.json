@@ -1,0 +1,555 @@
+{
+  "schema": "td613.thoma.v41.dossier-traceability-graph/v1",
+  "generated_from": {
+    "archive_dossier": {
+      "repo_path": "docs/research/wild-field/house-of-many-addresses/archive/TD613_HMA_V33_Qualification_Dossier.md",
+      "sha256": "da968a6c222fed7bb0434033b45b8868868ac120f751b9931be519022bfcc6c0",
+      "line_count": 120
+    },
+    "baseline_qualification": {
+      "repo_path": "docs/research/wild-field/house-of-many-addresses/TD613_THOMA_V4.1_Baseline_Qualification.md",
+      "sha256": "2fcd3a5e023950c504ff104010e6c5ef95f39edfb1f4c6abf8cf6b68f46b48d3",
+      "line_count": 249
+    }
+  },
+  "counts": {
+    "campaign_r0_r40_rows": 41,
+    "hma_r01_r12_rows": 12,
+    "total_mapped_rows": 53,
+    "broken_test_pointers": 0
+  },
+  "campaign_rows": [
+    {
+      "id": "R0",
+      "canonical_padded_id": "R00",
+      "family": "CAMPAIGN_H_AND_V33_DOSSIER",
+      "archive_dossier_line": 15,
+      "baseline_doc_line": 53,
+      "v41_test_file": "tests/recon-salon-campaign-hi-reconciliation.test.mjs",
+      "v41_test_case": "THOMA-V34-R03 & V4.1 RPB-18: Exact 1-to-1 bijection between 17 unique EXTENDED_PROFILE_IDS and UI ALL_DERIVATION_PROFILES with default [37, 613]",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "R1",
+      "canonical_padded_id": "R01",
+      "family": "CAMPAIGN_H_AND_V33_DOSSIER",
+      "archive_dossier_line": 45,
+      "baseline_doc_line": 57,
+      "v41_test_file": "tests/recon-salon-campaign-hi-reconciliation.test.mjs",
+      "v41_test_case": "THOMA-V34-R03 & V4.1 RPB-18: Exact 1-to-1 bijection between 17 unique EXTENDED_PROFILE_IDS and UI ALL_DERIVATION_PROFILES with default [37, 613]",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "R2",
+      "canonical_padded_id": "R02",
+      "family": "CAMPAIGN_H_AND_V33_DOSSIER",
+      "archive_dossier_line": 46,
+      "baseline_doc_line": 57,
+      "v41_test_file": "tests/recon-salon-house-live-operator.test.mjs",
+      "v41_test_case": "Isolated Daemon supports V2 synthetic prohibition when syntheticHarnessMode is requested while enabling Operator Live Mode by default",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "R3",
+      "canonical_padded_id": "R03",
+      "family": "CAMPAIGN_H_AND_V33_DOSSIER",
+      "archive_dossier_line": 47,
+      "baseline_doc_line": 56,
+      "v41_test_file": "tests/recon-salon-standalone-engine.test.mjs",
+      "v41_test_case": "createStandaloneEngine supports STANDALONE_FILE and LOCAL_PYTHON_HOST modes, selective vaults, and dry-run approval signing",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "R4",
+      "canonical_padded_id": "R04",
+      "family": "CAMPAIGN_H_AND_V33_DOSSIER",
+      "archive_dossier_line": 48,
+      "baseline_doc_line": 57,
+      "v41_test_file": "tests/recon-salon-standalone-engine.test.mjs",
+      "v41_test_case": "createStandaloneEngine exercises all /local-api/* routes end-to-end with mocked RPCs and scan_btc/scan_sol toggles",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "R5",
+      "canonical_padded_id": "R05",
+      "family": "CAMPAIGN_H_AND_V33_DOSSIER",
+      "archive_dossier_line": 49,
+      "baseline_doc_line": 57,
+      "v41_test_file": "tests/recon-salon-operator-session.test.mjs",
+      "v41_test_case": "OG-02: Durable atomic revocation enforces fail-closed missing ledger, cross-instance Neon atomicity, and real OS process-restart persistence",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "R6",
+      "canonical_padded_id": "R06",
+      "family": "CAMPAIGN_H_AND_V33_DOSSIER",
+      "archive_dossier_line": 50,
+      "baseline_doc_line": 57,
+      "v41_test_file": "tests/recon-salon-v41-reconciliation.test.mjs",
+      "v41_test_case": "RPB-1, RPB-2 & RPB-12: Native local Python host clean-dir startup, auth, 401/429, CSRF, Origin, occupied/invalid/missing errors, zero secret leak, zero pycache",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "R7",
+      "canonical_padded_id": "R07",
+      "family": "CAMPAIGN_H_AND_V33_DOSSIER",
+      "archive_dossier_line": 51,
+      "baseline_doc_line": 56,
+      "v41_test_file": "tests/recon-salon-campaign-hi-reconciliation.test.mjs",
+      "v41_test_case": "Campaign H & Campaign I frontier kernel functions enforce positive and negative controls and Oracle Hint Log stays unredacted when permitted",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "R8",
+      "canonical_padded_id": "R08",
+      "family": "CAMPAIGN_H_AND_V33_DOSSIER",
+      "archive_dossier_line": 52,
+      "baseline_doc_line": 57,
+      "v41_test_file": "tests/recon-salon-standalone-engine.test.mjs",
+      "v41_test_case": "createStandaloneEngine supports STANDALONE_FILE and LOCAL_PYTHON_HOST modes, selective vaults, and dry-run approval signing",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "R9",
+      "canonical_padded_id": "R09",
+      "family": "CAMPAIGN_H_AND_V33_DOSSIER",
+      "archive_dossier_line": 53,
+      "baseline_doc_line": 57,
+      "v41_test_file": "tests/recon-salon-v41-live-flight-readiness.test.mjs",
+      "v41_test_case": "RPB-B-9: Room 5 masked mnemonic ingress & zero-echo .txt file-drop hooks are wired in workbench source",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "R10",
+      "canonical_padded_id": "R10",
+      "family": "CAMPAIGN_H_AND_V33_DOSSIER",
+      "archive_dossier_line": 54,
+      "baseline_doc_line": 56,
+      "v41_test_file": "tests/recon-salon-campaign-hi-reconciliation.test.mjs",
+      "v41_test_case": "Campaign H & Campaign I frontier kernel functions enforce positive and negative controls and Oracle Hint Log stays unredacted when permitted",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "R11",
+      "canonical_padded_id": "R11",
+      "family": "CAMPAIGN_H_AND_V33_DOSSIER",
+      "archive_dossier_line": 55,
+      "baseline_doc_line": 56,
+      "v41_test_file": "tests/recon-salon-campaign-hi-reconciliation.test.mjs",
+      "v41_test_case": "Campaign H & Campaign I frontier kernel functions enforce positive and negative controls and Oracle Hint Log stays unredacted when permitted",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "R12",
+      "canonical_padded_id": "R12",
+      "family": "CAMPAIGN_H_AND_V33_DOSSIER",
+      "archive_dossier_line": 56,
+      "baseline_doc_line": 57,
+      "v41_test_file": "tests/recon-salon-v41-reconciliation.test.mjs",
+      "v41_test_case": "${res.stdout}${res.stderr}",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "R13",
+      "canonical_padded_id": "R13",
+      "family": "CAMPAIGN_H_AND_V33_DOSSIER",
+      "archive_dossier_line": 57,
+      "baseline_doc_line": 56,
+      "v41_test_file": "tests/recon-salon-campaign-hi-reconciliation.test.mjs",
+      "v41_test_case": "Campaign H & Campaign I frontier kernel functions enforce positive and negative controls and Oracle Hint Log stays unredacted when permitted",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "R14",
+      "canonical_padded_id": "R14",
+      "family": "CAMPAIGN_H_AND_V33_DOSSIER",
+      "archive_dossier_line": 58,
+      "baseline_doc_line": 57,
+      "v41_test_file": "tests/recon-salon-operator-session.test.mjs",
+      "v41_test_case": "Recon Salon Operator-Session Extension & OG-01..OG-04 core contracts",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "R15",
+      "canonical_padded_id": "R15",
+      "family": "CAMPAIGN_H_AND_V33_DOSSIER",
+      "archive_dossier_line": 59,
+      "baseline_doc_line": 57,
+      "v41_test_file": "tests/recon-salon-standalone-engine.test.mjs",
+      "v41_test_case": "THOMA-V34-R76/R82/R85: Standalone engine parity — hadSessionAtEntry, derive-matrix 400 validation, history dedup (to_block: null), BufferShim hex length & crypto shim chainability",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "R16",
+      "canonical_padded_id": "R16",
+      "family": "CAMPAIGN_H_AND_V33_DOSSIER",
+      "archive_dossier_line": 60,
+      "baseline_doc_line": 56,
+      "v41_test_file": "tests/recon-salon-v41-live-flight-readiness.test.mjs",
+      "v41_test_case": "RPB-B-10: EIP-712 signTypedData_v4 produces deterministic RFC-6979 ecRecover-verified signature across crypto + standalone + daemon",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "R17",
+      "canonical_padded_id": "R17",
+      "family": "CAMPAIGN_H_AND_V33_DOSSIER",
+      "archive_dossier_line": 61,
+      "baseline_doc_line": 57,
+      "v41_test_file": "tests/recon-salon-presentation-contract.test.mjs",
+      "v41_test_case": "Recon Salon Observatory HTML preserves branding, preflight, frozen lab-ui.js, and 7 V2.1 chambers in Room 5",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "R18",
+      "canonical_padded_id": "R18",
+      "family": "CAMPAIGN_H_AND_V33_DOSSIER",
+      "archive_dossier_line": 62,
+      "baseline_doc_line": 57,
+      "v41_test_file": "tests/recon-salon-v41-reconciliation.test.mjs",
+      "v41_test_case": "RPB-6, RPB-13 & RPB-14: 9 approval milestones, exact uint256 preservation, malformed rejection without access suppression, epistemic separation & non-breaking multiplicity tie",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "R19",
+      "canonical_padded_id": "R19",
+      "family": "CAMPAIGN_H_AND_V33_DOSSIER",
+      "archive_dossier_line": 63,
+      "baseline_doc_line": 56,
+      "v41_test_file": "tests/recon-salon-campaign-hi-reconciliation.test.mjs",
+      "v41_test_case": "Campaign H & Campaign I frontier kernel functions enforce positive and negative controls and Oracle Hint Log stays unredacted when permitted",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "R20",
+      "canonical_padded_id": "R20",
+      "family": "CAMPAIGN_H_AND_V33_DOSSIER",
+      "archive_dossier_line": 64,
+      "baseline_doc_line": 57,
+      "v41_test_file": "tests/recon-salon-v41-reconciliation.test.mjs",
+      "v41_test_case": "${res.stdout}${res.stderr}",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "R21",
+      "canonical_padded_id": "R21",
+      "family": "CAMPAIGN_H_AND_V33_DOSSIER",
+      "archive_dossier_line": 65,
+      "baseline_doc_line": 56,
+      "v41_test_file": "tests/recon-salon-campaign-hi-reconciliation.test.mjs",
+      "v41_test_case": "Campaign H & Campaign I frontier kernel functions enforce positive and negative controls and Oracle Hint Log stays unredacted when permitted",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "R22",
+      "canonical_padded_id": "R22",
+      "family": "CAMPAIGN_H_AND_V33_DOSSIER",
+      "archive_dossier_line": 66,
+      "baseline_doc_line": 56,
+      "v41_test_file": "tests/recon-salon-campaign-hi-reconciliation.test.mjs",
+      "v41_test_case": "Campaign H & Campaign I frontier kernel functions enforce positive and negative controls and Oracle Hint Log stays unredacted when permitted",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "R23",
+      "canonical_padded_id": "R23",
+      "family": "CAMPAIGN_H_AND_V33_DOSSIER",
+      "archive_dossier_line": 67,
+      "baseline_doc_line": 57,
+      "v41_test_file": "tests/recon-salon-presentation-contract.test.mjs",
+      "v41_test_case": "Recon Salon Observatory HTML preserves branding, preflight, frozen lab-ui.js, and 7 V2.1 chambers in Room 5",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "R24",
+      "canonical_padded_id": "R24",
+      "family": "CAMPAIGN_H_AND_V33_DOSSIER",
+      "archive_dossier_line": 68,
+      "baseline_doc_line": 56,
+      "v41_test_file": "tests/recon-salon-campaign-hi-reconciliation.test.mjs",
+      "v41_test_case": "Campaign H & Campaign I frontier kernel functions enforce positive and negative controls and Oracle Hint Log stays unredacted when permitted",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "R25",
+      "canonical_padded_id": "R25",
+      "family": "CAMPAIGN_H_AND_V33_DOSSIER",
+      "archive_dossier_line": 69,
+      "baseline_doc_line": 57,
+      "v41_test_file": "tests/recon-salon-operator-session.test.mjs",
+      "v41_test_case": "Recon Salon Operator-Session Extension & OG-01..OG-04 core contracts",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "R26",
+      "canonical_padded_id": "R26",
+      "family": "CAMPAIGN_H_AND_V33_DOSSIER",
+      "archive_dossier_line": 70,
+      "baseline_doc_line": 57,
+      "v41_test_file": "tests/recon-salon-standalone-engine.test.mjs",
+      "v41_test_case": "THOMA-V34-R76/R82/R85: Standalone engine parity — hadSessionAtEntry, derive-matrix 400 validation, history dedup (to_block: null), BufferShim hex length & crypto shim chainability",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "R27",
+      "canonical_padded_id": "R27",
+      "family": "CAMPAIGN_H_AND_V33_DOSSIER",
+      "archive_dossier_line": 71,
+      "baseline_doc_line": 57,
+      "v41_test_file": "tests/recon-salon-house-live-operator.test.mjs",
+      "v41_test_case": "V3 Live Multi-Chain Analyzer: bytecode proxy/opcode forensics, EIP-137 ENS, EVM/BTC/SOL harvest, eth_call & synthesis",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "R28",
+      "canonical_padded_id": "R28",
+      "family": "CAMPAIGN_H_AND_V33_DOSSIER",
+      "archive_dossier_line": 72,
+      "baseline_doc_line": 57,
+      "v41_test_file": "tests/recon-salon-v41-reconciliation.test.mjs",
+      "v41_test_case": "${res.stdout}${res.stderr}",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "R29",
+      "canonical_padded_id": "R29",
+      "family": "CAMPAIGN_H_AND_V33_DOSSIER",
+      "archive_dossier_line": 73,
+      "baseline_doc_line": 56,
+      "v41_test_file": "tests/recon-salon-campaign-hi-reconciliation.test.mjs",
+      "v41_test_case": "Campaign H & Campaign I frontier kernel functions enforce positive and negative controls and Oracle Hint Log stays unredacted when permitted",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "R30",
+      "canonical_padded_id": "R30",
+      "family": "CAMPAIGN_H_AND_V33_DOSSIER",
+      "archive_dossier_line": 74,
+      "baseline_doc_line": 57,
+      "v41_test_file": "tests/recon-salon-v41-reconciliation.test.mjs",
+      "v41_test_case": "${res.stdout}${res.stderr}",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "R31",
+      "canonical_padded_id": "R31",
+      "family": "CAMPAIGN_H_AND_V33_DOSSIER",
+      "archive_dossier_line": 75,
+      "baseline_doc_line": 56,
+      "v41_test_file": "tests/recon-salon-campaign-hi-reconciliation.test.mjs",
+      "v41_test_case": "Campaign H & Campaign I frontier kernel functions enforce positive and negative controls and Oracle Hint Log stays unredacted when permitted",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "R32",
+      "canonical_padded_id": "R32",
+      "family": "CAMPAIGN_H_AND_V33_DOSSIER",
+      "archive_dossier_line": 76,
+      "baseline_doc_line": 56,
+      "v41_test_file": "tests/recon-salon-campaign-hi-reconciliation.test.mjs",
+      "v41_test_case": "Campaign H & Campaign I frontier kernel functions enforce positive and negative controls and Oracle Hint Log stays unredacted when permitted",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "R33",
+      "canonical_padded_id": "R33",
+      "family": "CAMPAIGN_H_AND_V33_DOSSIER",
+      "archive_dossier_line": 17,
+      "baseline_doc_line": 56,
+      "v41_test_file": "tests/recon-salon-campaign-hi-reconciliation.test.mjs",
+      "v41_test_case": "Campaign H & Campaign I frontier kernel functions enforce positive and negative controls and Oracle Hint Log stays unredacted when permitted",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "R34",
+      "canonical_padded_id": "R34",
+      "family": "CAMPAIGN_I_FRONTIER_KERNEL",
+      "archive_dossier_line": null,
+      "baseline_doc_line": 56,
+      "v41_test_file": "tests/recon-salon-campaign-hi-reconciliation.test.mjs",
+      "v41_test_case": "Campaign H & Campaign I frontier kernel functions enforce positive and negative controls and Oracle Hint Log stays unredacted when permitted",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "R35",
+      "canonical_padded_id": "R35",
+      "family": "CAMPAIGN_I_FRONTIER_KERNEL",
+      "archive_dossier_line": null,
+      "baseline_doc_line": 98,
+      "v41_test_file": "tests/recon-salon-campaign-hi-reconciliation.test.mjs",
+      "v41_test_case": "Campaign H & Campaign I frontier kernel functions enforce positive and negative controls and Oracle Hint Log stays unredacted when permitted",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "R36",
+      "canonical_padded_id": "R36",
+      "family": "CAMPAIGN_I_FRONTIER_KERNEL",
+      "archive_dossier_line": null,
+      "baseline_doc_line": 99,
+      "v41_test_file": "tests/recon-salon-campaign-hi-reconciliation.test.mjs",
+      "v41_test_case": "Campaign H & Campaign I frontier kernel functions enforce positive and negative controls and Oracle Hint Log stays unredacted when permitted",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "R37",
+      "canonical_padded_id": "R37",
+      "family": "CAMPAIGN_I_FRONTIER_KERNEL",
+      "archive_dossier_line": null,
+      "baseline_doc_line": 100,
+      "v41_test_file": "tests/recon-salon-campaign-hi-reconciliation.test.mjs",
+      "v41_test_case": "Campaign H & Campaign I frontier kernel functions enforce positive and negative controls and Oracle Hint Log stays unredacted when permitted",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "R38",
+      "canonical_padded_id": "R38",
+      "family": "CAMPAIGN_I_FRONTIER_KERNEL",
+      "archive_dossier_line": null,
+      "baseline_doc_line": 101,
+      "v41_test_file": "tests/recon-salon-campaign-hi-reconciliation.test.mjs",
+      "v41_test_case": "Campaign H & Campaign I frontier kernel functions enforce positive and negative controls and Oracle Hint Log stays unredacted when permitted",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "R39",
+      "canonical_padded_id": "R39",
+      "family": "CAMPAIGN_I_FRONTIER_KERNEL",
+      "archive_dossier_line": null,
+      "baseline_doc_line": 102,
+      "v41_test_file": "tests/recon-salon-campaign-hi-reconciliation.test.mjs",
+      "v41_test_case": "Campaign H & Campaign I frontier kernel functions enforce positive and negative controls and Oracle Hint Log stays unredacted when permitted",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "R40",
+      "canonical_padded_id": "R40",
+      "family": "CAMPAIGN_I_FRONTIER_KERNEL",
+      "archive_dossier_line": null,
+      "baseline_doc_line": 53,
+      "v41_test_file": "tests/recon-salon-campaign-hi-reconciliation.test.mjs",
+      "v41_test_case": "Campaign H & Campaign I frontier kernel functions enforce positive and negative controls and Oracle Hint Log stays unredacted when permitted",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    }
+  ],
+  "hma_rows": [
+    {
+      "id": "HMA-R01",
+      "family": "HMA_ARCHITECTURAL_REGISTER",
+      "area": "Isolated native secret boundary & zero-echo IPC",
+      "archive_dossier_line": 3,
+      "baseline_doc_line": 64,
+      "v41_test_file": "tests/recon-salon-house-of-many-addresses.test.mjs",
+      "v41_test_case": "Constitutional reconciliation, reserved successor posture & zero browser Node builtins",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "HMA-R02",
+      "family": "HMA_ARCHITECTURAL_REGISTER",
+      "area": "Published multi-chain cryptographic derivation vectors",
+      "archive_dossier_line": 3,
+      "baseline_doc_line": 65,
+      "v41_test_file": "tests/recon-salon-house-live-operator.test.mjs",
+      "v41_test_case": "V3/V4.1 Live Operator Cryptographic Engine passes all 24 published vectors (Taproot, WIF, Testnet Bech32, Solana $WIF ATA, Coinbase vs Phantom vs Sollet, EVM RFC-6979, CREATE2, 17 Profiles, Vault)",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "HMA-R03",
+      "family": "HMA_ARCHITECTURAL_REGISTER",
+      "area": "Offline standalone & Python local host parity",
+      "archive_dossier_line": 3,
+      "baseline_doc_line": 66,
+      "v41_test_file": "tests/recon-salon-standalone-engine.test.mjs",
+      "v41_test_case": "standalone crypto shim matches real node:crypto byte-for-byte",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "HMA-R04",
+      "family": "HMA_ARCHITECTURAL_REGISTER",
+      "area": "Receiver-relative disclosure & operator-secret isolation",
+      "archive_dossier_line": 3,
+      "baseline_doc_line": 67,
+      "v41_test_file": "tests/recon-salon-house-of-many-addresses.test.mjs",
+      "v41_test_case": "Constitutional reconciliation, reserved successor posture & zero browser Node builtins",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "HMA-R05",
+      "family": "HMA_ARCHITECTURAL_REGISTER",
+      "area": "ZETA-FADT adaptive transcript quotient & Pareto probes",
+      "archive_dossier_line": 3,
+      "baseline_doc_line": 68,
+      "v41_test_file": "tests/recon-salon-v41-zeta-fadt.test.mjs",
+      "v41_test_case": "RPB-35.P: All 25 mandatory ZETA-FADT adversarial controls PASS including live mnemonic product integration",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "HMA-R06",
+      "family": "HMA_ARCHITECTURAL_REGISTER",
+      "area": "Formal assurance kernel, proof certificates & DRO",
+      "archive_dossier_line": 3,
+      "baseline_doc_line": 69,
+      "v41_test_file": "tests/recon-salon-v41-reconciliation.test.mjs",
+      "v41_test_case": "${res.stdout}${res.stderr}",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "HMA-R07",
+      "family": "HMA_ARCHITECTURAL_REGISTER",
+      "area": "Head-to-head external tool comparator benchmark",
+      "archive_dossier_line": 3,
+      "baseline_doc_line": 70,
+      "v41_test_file": "tests/recon-salon-v41-external-comparators.test.mjs",
+      "v41_test_case": "RPB-B-5 & RPB-B-6 (RPB-B-5/6-S01): Real cryptographic head-to-head external tool comparator benchmark runs reproducibly on N=40 BIP-39 specimens with zero toy work loops",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "HMA-R08",
+      "family": "HMA_ARCHITECTURAL_REGISTER",
+      "area": "Novel cryptanalytic propositions NC-1..NC-3",
+      "archive_dossier_line": 3,
+      "baseline_doc_line": 71,
+      "v41_test_file": "tests/recon-salon-v41-novel-cryptanalytic.test.mjs",
+      "v41_test_case": "RPB-B-7 NC-1 (RPB-B-7-S01): Cross-curve secp256k1 + ed25519 + CREATE2 non-submodular obstruction verified against live cryptographic derivation",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "HMA-R09",
+      "family": "HMA_ARCHITECTURAL_REGISTER",
+      "area": "Estate-wide Universal ZETA-BO H1-H4 & NS-01..NS-07",
+      "archive_dossier_line": 3,
+      "baseline_doc_line": 72,
+      "v41_test_file": "tests/td613-zeta-bo-universal-theorem.test.mjs",
+      "v41_test_case": "3.3.1 Archival provenance: P1, ASH_TOMO, source manifest, and non-retroactive Encyclopedia accession match exact SHA-256",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "HMA-R10",
+      "family": "HMA_ARCHITECTURAL_REGISTER",
+      "area": "Aperture v3.3-alpha multi-axis & non-Gaussian DRO replay envelope",
+      "archive_dossier_line": 3,
+      "baseline_doc_line": 73,
+      "v41_test_file": "tests/aperture-v33-nongaussian-dro-envelope.test.mjs",
+      "v41_test_case": "RPB-B-15: Student-t (nu > 2) & Huber epsilon-contaminated noise balls reject invalid regimes and witness finite envelopes",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "HMA-R11",
+      "family": "HMA_ARCHITECTURAL_REGISTER",
+      "area": "Live-flight RPB-B-9..13 masked ingress, EIP-712, RBF & BTC PSBT",
+      "archive_dossier_line": 3,
+      "baseline_doc_line": 74,
+      "v41_test_file": "tests/recon-salon-v41-live-flight-readiness.test.mjs",
+      "v41_test_case": "RPB-B-9: Room 5 masked mnemonic ingress & zero-echo .txt file-drop hooks are wired in workbench source",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    },
+    {
+      "id": "HMA-R12",
+      "family": "HMA_ARCHITECTURAL_REGISTER",
+      "area": "Bit-identical reproducible Section VIII return packaging",
+      "archive_dossier_line": 3,
+      "baseline_doc_line": 75,
+      "v41_test_file": "tests/recon-salon-v41-reproducible-zip.test.mjs",
+      "v41_test_case": "RPB-B-26: buildDeterministicZip produces bit-identical SHA-256 across shuffled entry order & UTC SOURCE_DATE_EPOCH",
+      "status": "BOUND_TO_EXECUTING_V41_TEST"
+    }
+  ]
+}

@@ -51,4 +51,34 @@ test('RPB-B-5 & RPB-B-6 (RPB-B-5/6-S01): Real cryptographic head-to-head externa
   assert.equal(r1.tiara_adjudication_ceiling.human_closure_required, true);
   assert.match(r1.tiara_adjudication_ceiling.blockchain_supremacy_tiara, /CANDIDATE/);
   assert.match(r1.honest_disclosure, /specification-faithful reference models/i);
+  assert.equal(r1.dual_lane_audit.dual_lane_status, 'REFERENCE_LANE_ONLY_NO_LIVE_RESULTS_SUPPLIED');
+});
+
+test('RPB-B-21 & RPB-B-22: Dockerized non-networked comparator recipe exists and v3-dual-lane computes exact agreement & McNemar discrepancy', () => {
+  const dockerDir = path.join(process.cwd(), 'docker', 'thoma-external-comparators');
+  for (const name of ['Dockerfile', 'docker-compose.yml', 'run-live-comparators.sh', 'README.md']) {
+    assert.ok(fs.existsSync(path.join(dockerDir, name)), `Missing Docker comparator recipe file: ${name}`);
+  }
+  const compose = fs.readFileSync(path.join(dockerDir, 'docker-compose.yml'), 'utf8');
+  assert.match(compose, /network_mode:\s*"none"/);
+
+  // Supply synthetic live-binary comparator output with 1 discordant specimen (n10=1, n01=0) vs Ian Coleman reference (first 8=1, rest 32=0)
+  const liveTrials = Array.from({ length: 40 }, (_, i) => ({ recovered: i < 7 ? 1 : 0 }));
+  const dual = runExternalComparatorBenchmark({
+    liveResults: {
+      schema: 'td613.thoma.v41.live-external-comparator-output/v1',
+      comparators: { EXT_IAN_COLEMAN_BIP39_MODEL: liveTrials },
+    },
+  });
+  assert.equal(dual.schema, 'td613.thoma.v41.external-tool-comparator-benchmark/v3-dual-lane');
+  assert.equal(dual.dual_lane_audit.dual_lane_status, 'DUAL_LANE_LIVE_VS_REFERENCE_AUDITED');
+  assert.equal(dual.dual_lane_audit.live_comparators_supplied, 1);
+  const row = dual.dual_lane_audit.agreements[0];
+  assert.equal(row.compared_specimens, 40);
+  assert.equal(row.concordant_pairs, 39);
+  assert.equal(row.discordant_ref_only_n10, 1);
+  assert.equal(row.discordant_live_only_n01, 0);
+  assert.equal(row.agreement_rate, 0.975);
+  assert.equal(row.mcnemar_exact_two_sided_p, 1);
+  assert.equal(dual.tiara_adjudication_ceiling.human_closure_required, true);
 });

@@ -125,6 +125,20 @@ export const DEFAULT_RPC_PRESETS = Object.freeze({
     fallbackRpcUrls: Object.freeze(['https://rpc.sepolia.org']),
     upstreamSourceId: 'publicnode-eth-sepolia',
   }),
+  baseSepolia: Object.freeze({
+    chainId: 84532,
+    name: 'Base Sepolia Testnet',
+    rpcUrl: 'https://base-sepolia-rpc.publicnode.com',
+    fallbackRpcUrls: Object.freeze(['https://sepolia.base.org']),
+    upstreamSourceId: 'publicnode-base-sepolia',
+  }),
+  holesky: Object.freeze({
+    chainId: 17000,
+    name: 'Ethereum Holesky Testnet',
+    rpcUrl: 'https://ethereum-holesky-rpc.publicnode.com',
+    fallbackRpcUrls: Object.freeze([]),
+    upstreamSourceId: 'publicnode-eth-holesky',
+  }),
   anvil: Object.freeze({
     chainId: 31337,
     name: 'Local Anvil / Hardhat Fork',
@@ -138,11 +152,23 @@ export const DEFAULT_RPC_PRESETS = Object.freeze({
     fallbackRpcUrls: Object.freeze(['https://solana-rpc.publicnode.com']),
     upstreamSourceId: 'solana-foundation-mainnet',
   }),
+  solanaDevnet: Object.freeze({
+    name: 'Solana Devnet Testnet',
+    rpcUrl: 'https://api.devnet.solana.com',
+    fallbackRpcUrls: Object.freeze([]),
+    upstreamSourceId: 'solana-foundation-devnet',
+  }),
   bitcoin: Object.freeze({
     name: 'Bitcoin Mempool Esplora',
     esploraUrl: 'https://mempool.space/api',
     fallbackEsploraUrls: Object.freeze(['https://blockstream.info/api']),
     upstreamSourceId: 'mempool-space-esplora',
+  }),
+  bitcoinTestnet: Object.freeze({
+    name: 'Bitcoin Testnet4 Esplora',
+    esploraUrl: 'https://mempool.space/testnet4/api',
+    fallbackEsploraUrls: Object.freeze(['https://mempool.space/testnet/api']),
+    upstreamSourceId: 'mempool-space-testnet-esplora',
   }),
 });
 
@@ -1070,6 +1096,152 @@ export async function simulateSolanaTransactionLive({
     logs: Object.freeze(Array.isArray(val.logs) ? val.logs : []),
     return_data: val.returnData ?? null,
     slot: result?.context?.slot ?? null,
+  });
+}
+
+// ---------------------------------------------------------------------------
+// RPB-B-10 & RPB-B-12: Solana Broadcast, Generic EVM 9-Stage Receipt Poll,
+// EIP-1559 2x-BaseFee + RBF Fee Schedule & ERC-20 Zero-First Guard
+// ---------------------------------------------------------------------------
+export async function broadcastSignedSolanaTransactionLive({
+  rpcUrl = DEFAULT_RPC_PRESETS.solana.rpcUrl,
+  signedTransactionBase64,
+  skipPreflight = false,
+  preflightCommitment = 'confirmed',
+  fetchImpl = globalThis.fetch,
+  signal,
+} = {}) {
+  const cleanTx = String(signedTransactionBase64 || '').trim();
+  if (!cleanTx || !/^[A-Za-z0-9+/=]+$/.test(cleanTx)) {
+    throw new Error('INVALID_SOLANA_SIGNED_TRANSACTION_BASE64');
+  }
+  const signature = await jsonRpcCall(
+    rpcUrl,
+    'sendTransaction',
+    [cleanTx, { encoding: 'base64', skipPreflight: Boolean(skipPreflight), preflightCommitment }],
+    { fetchImpl, signal },
+  );
+  if (typeof signature !== 'string' || signature.trim().length < 32) {
+    throw new Error('INVALID_SOLANA_TX_SIGNATURE');
+  }
+  return Object.freeze({
+    schema: 'td613.hma.solana-broadcast-receipt/v1',
+    rpc_url: rpcUrl,
+    broadcast_accepted: true,
+    signature: signature.trim(),
+    broadcast_at_utc: new Date().toISOString(),
+    finality: 'UNESTABLISHED',
+  });
+}
+
+export async function pollEvmBroadcastReceiptLive({
+  rpcUrl,
+  txHash,
+  expectedFrom = null,
+  expectedTo = null,
+  priorMinedReceipt = null,
+  fetchImpl = globalThis.fetch,
+} = {}) {
+  const cleanHash = String(txHash || '').trim();
+  if (!/^0x[0-9a-fA-F]{64}$/.test(cleanHash)) throw new Error('INVALID_EVM_TX_HASH');
+  let receipt = null;
+  let queryFailed = false;
+  let queryError = null;
+  try {
+    receipt = await jsonRpcCall(rpcUrl, 'eth_getTransactionReceipt', [cleanHash], { fetchImpl });
+  } catch (err) {
+    queryFailed = true;
+    queryError = err?.message || String(err);
+  }
+  const txDescriptor = {
+    transaction_hash: cleanHash,
+    owner: expectedFrom,
+    token: expectedTo,
+  };
+  let state = 'SUBMITTED_PENDING';
+  let classification = null;
+  if (queryFailed) {
+    state = 'RECEIPT_UNAVAILABLE';
+  } else if (!receipt) {
+    state = priorMinedReceipt ? 'RECEIPT_DISAPPEARED_REORG_OR_PROVIDER_DIVERGENCE' : 'SUBMITTED_PENDING';
+  } else {
+    classification = classifyApprovalReceipt(txDescriptor, receipt);
+    const receiptValid = ['RECEIPT_VALIDATED', 'MINED_REVERTED'].includes(classification.state);
+    if (!receiptValid) {
+      state = 'RECEIPT_MALFORMED_OR_MISBOUND';
+    } else if (receipt.status === '0x0') {
+      state = 'MINED_REVERTED';
+    } else {
+      state = 'MINED_CONFIRMED';
+    }
+  }
+  return Object.freeze({
+    schema: 'td613.hma.evm-broadcast-receipt-poll/v1',
+    rpc_url: rpcUrl,
+    tx_hash: cleanHash,
+    state,
+    classification,
+    receipt,
+    historical_mined_receipt: priorMinedReceipt || null,
+    receipt_refresh_re_broadcast_permitted: false,
+    query_error: queryError,
+    checked_at_utc: new Date().toISOString(),
+  });
+}
+
+export function computeEip1559SafeFeeSchedule({
+  baseFeeWei,
+  maxPriorityFeeWei = '1500000000',
+  rbfBumpPct = 0,
+} = {}) {
+  const base = BigInt(baseFeeWei ?? 0n);
+  const prio = BigInt(maxPriorityFeeWei ?? 0n);
+  if (base < 0n || prio < 0n) throw new RangeError('NEGATIVE_FEE_WEI_FORBIDDEN');
+  // Standard resilient EIP-1559 headroom: 2 * baseFee + maxPriorityFee
+  let safeMaxFee = (base * 2n) + prio;
+  let safePrio = prio;
+  const bump = Number(rbfBumpPct || 0);
+  if (bump > 0) {
+    if (bump < 10) throw new RangeError('RBF_BUMP_BELOW_10_PCT_NODE_FLOOR');
+    const num = BigInt(100 + Math.ceil(bump));
+    safeMaxFee = ((safeMaxFee * num) + 99n) / 100n;
+    safePrio = ((safePrio * num) + 99n) / 100n;
+  }
+  return Object.freeze({
+    schema: 'td613.hma.eip1559-fee-schedule/v1',
+    base_fee_wei: base.toString(),
+    max_priority_fee_per_gas_wei: safePrio.toString(),
+    max_fee_per_gas_wei: safeMaxFee.toString(),
+    rbf_bump_pct_applied: bump,
+    headroom_formula: bump > 0 ? `ceil((2*baseFee + prio) * (1 + ${Math.ceil(bump)}/100))` : '2*baseFee + prio',
+  });
+}
+
+const KNOWN_ZERO_FIRST_ERC20_SYMBOLS = new Set(['USDT', 'USD₮', 'KNC', 'BNB']);
+
+export function evaluateZeroFirstAllowanceRequirement({
+  currentAllowance = '0',
+  targetAllowance = '0',
+  tokenSymbol = '',
+  requireZeroFirst = false,
+} = {}) {
+  const cur = BigInt(currentAllowance ?? 0n);
+  const tgt = BigInt(targetAllowance ?? 0n);
+  const sym = String(tokenSymbol || '').trim().toUpperCase();
+  const tokenRequiresZeroFirst = Boolean(requireZeroFirst) || KNOWN_ZERO_FIRST_ERC20_SYMBOLS.has(sym);
+  const zeroFirstTriggered = tokenRequiresZeroFirst && cur > 0n && tgt > 0n;
+  return Object.freeze({
+    schema: 'td613.hma.erc20-zero-first-guard/v1',
+    token_symbol: sym || null,
+    current_allowance: cur.toString(),
+    target_allowance: tgt.toString(),
+    zero_first_required: zeroFirstTriggered,
+    classification: zeroFirstTriggered ? 'ZERO_FIRST_REQUIRED_BEFORE_INCREASE' : 'DIRECT_APPROVAL_PERMITTED',
+    recommended_steps: Object.freeze(
+      zeroFirstTriggered
+        ? ['1. Execute approve(spender, 0) and verify mined post-state allowance === 0', `2. Execute approve(spender, ${tgt.toString()}) and verify mined post-state`]
+        : [`1. Execute approve(spender, ${tgt.toString()}) directly`],
+    ),
   });
 }
 

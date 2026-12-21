@@ -24,13 +24,17 @@ import {
   DEFAULT_RPC_PRESETS,
   analyzeEvmBytecodeStatic,
   broadcastSignedEvmTransactionLive,
+  broadcastSignedSolanaTransactionLive,
   classifyApprovalReceipt,
+  computeEip1559SafeFeeSchedule,
   discoverApprovalHistory,
+  evaluateZeroFirstAllowanceRequirement,
   harvestBitcoinAddressesLive,
   harvestEvmAddressesLive,
   harvestSolanaAddressesLive,
   inspectEnsNameLive,
   inspectEvmContractLive,
+  pollEvmBroadcastReceiptLive,
   retainAcquisition,
   simulateEvmTransactionLive,
   simulateSolanaTransactionLive,
@@ -40,6 +44,7 @@ import {
   CANONICAL_SOLANA_MINTS,
   EXTENDED_PROFILE_IDS,
   encodeErc20Calldata,
+  parsePsbtBase64,
 } from './live-operator-crypto.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -1474,14 +1479,19 @@ export async function createOperatorLocalhostBridge({
           return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: sim });
         }
 
-        // 13. Sign EVM Transaction or EIP-191 Personal Message inside `daemon.mjs` RAM
+        // 13. Sign EVM Transaction, EIP-191 Personal Message, or EIP-712 Typed Data v4 inside `daemon.mjs` RAM
         if (req.method === 'POST' && pathname === '/local-api/evm/sign') {
-          const opName = body.kind === 'personal_message' ? 'session.sign_evm_message' : 'session.sign_evm_tx';
+          const opName = body.kind === 'personal_message'
+            ? 'session.sign_evm_message'
+            : body.kind === 'typed_data_v4'
+              ? 'session.sign_evm_typed_data'
+              : 'session.sign_evm_tx';
           const resp = await boundary.call(opName, {
             key_selector: body.key_selector || {},
             expected_from: body.expected_from || null,
             tx: body.tx || {},
             message: body.message || '',
+            typed_data: body.typed_data || null,
           });
           return sendJson(res, resp.ok ? 200 : 400, {
             schema: LOCAL_BRIDGE_SCHEMA,
@@ -1489,6 +1499,44 @@ export async function createOperatorLocalhostBridge({
             error_code: resp.error_code || null,
             data: resp.data || null,
           });
+        }
+
+        // 13b. Unified 9-Stage Generic EVM Broadcast Receipt Refresh (read-only; zero rebroadcast)
+        if (req.method === 'POST' && pathname === '/local-api/evm/broadcast-receipt') {
+          const rpcUrl = String(body.rpc_url || DEFAULT_RPC_PRESETS.ethereum.rpcUrl).trim();
+          if (!isPermittedPublicRpcUrl(rpcUrl, { allowLoopbackRpc, allowPrivateRpc })) {
+            return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
+          }
+          const polled = await pollEvmBroadcastReceiptLive({
+            rpcUrl,
+            txHash: String(body.tx_hash || body.transaction_hash || '').trim(),
+            expectedFrom: body.expected_from || null,
+            expectedTo: body.expected_to || null,
+            priorMinedReceipt: body.prior_mined_receipt || null,
+            fetchImpl,
+          });
+          return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: polled });
+        }
+
+        // 13c. EIP-1559 Safe Fee Headroom (2x baseFee + priorityFee) & RBF Bump Schedule (RPB-B-12)
+        if (req.method === 'POST' && pathname === '/local-api/evm/fee-schedule') {
+          const sched = computeEip1559SafeFeeSchedule({
+            baseFeeWei: body.base_fee_wei ?? '0',
+            maxPriorityFeeWei: body.max_priority_fee_wei ?? '1500000000',
+            rbfBumpPct: body.rbf_bump_pct ?? 0,
+          });
+          return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: sched });
+        }
+
+        // 13d. ERC-20 Zero-First Allowance Requirement Guard (USDT-class; RPB-B-12)
+        if (req.method === 'POST' && pathname === '/local-api/evm/zero-first-check') {
+          const guard = evaluateZeroFirstAllowanceRequirement({
+            currentAllowance: body.current_allowance ?? '0',
+            targetAllowance: body.target_allowance ?? '0',
+            tokenSymbol: body.token_symbol || '',
+            requireZeroFirst: Boolean(body.require_zero_first),
+          });
+          return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: guard });
         }
 
         // 14. Broadcast Signed EVM Raw Transaction via `eth_sendRawTransaction`
@@ -1547,6 +1595,52 @@ export async function createOperatorLocalhostBridge({
             fetchImpl,
           });
           return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: sim });
+        }
+
+        // 17. Broadcast Signed Solana Base64 Transaction via `sendTransaction` RPC (RPB-B-10)
+        if (req.method === 'POST' && pathname === '/local-api/solana/broadcast') {
+          if (body.operator_confirmed_broadcast !== true) {
+            return sendJson(res, 400, {
+              schema: LOCAL_BRIDGE_SCHEMA,
+              ok: false,
+              error_code: 'EXPLICIT_OPERATOR_BROADCAST_CONFIRMATION_REQUIRED',
+            });
+          }
+          const rpcUrl = String(body.rpc_url || DEFAULT_RPC_PRESETS.solana.rpcUrl).trim();
+          if (!isPermittedPublicRpcUrl(rpcUrl, { allowLoopbackRpc, allowPrivateRpc })) {
+            return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
+          }
+          const receipt = await broadcastSignedSolanaTransactionLive({
+            rpcUrl,
+            signedTransactionBase64: body.signed_transaction_base64 || body.transaction_base64,
+            skipPreflight: Boolean(body.skip_preflight),
+            preflightCommitment: String(body.preflight_commitment || 'confirmed'),
+            fetchImpl,
+          });
+          return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: receipt });
+        }
+
+        // 18. Bitcoin BIP-174 PSBT v0 Binary Inspector (RPB-B-13)
+        if (req.method === 'POST' && pathname === '/local-api/btc/inspect-psbt') {
+          const parsed = parsePsbtBase64(body.psbt_base64);
+          return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: parsed });
+        }
+
+        // 19. Bitcoin BIP-143 SegWit / BIP-341 Taproot Deterministic Witness Signer inside `daemon.mjs` RAM (RPB-B-13)
+        if (req.method === 'POST' && pathname === '/local-api/btc/sign-segwit') {
+          const resp = await boundary.call('session.sign_btc_segwit', {
+            key_selector: body.key_selector || {},
+            sighash_hex: body.sighash_hex || null,
+            bip143: body.bip143 || null,
+            bip341: body.bip341 || null,
+            sighash_type: body.sighash_type !== undefined ? Number(body.sighash_type) : 1,
+          });
+          return sendJson(res, resp.ok ? 200 : 400, {
+            schema: LOCAL_BRIDGE_SCHEMA,
+            ok: resp.ok,
+            error_code: resp.error_code || null,
+            data: resp.data || null,
+          });
         }
 
         return sendJson(res, 404, {

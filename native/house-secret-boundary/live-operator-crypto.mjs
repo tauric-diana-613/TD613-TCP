@@ -1069,6 +1069,394 @@ export function signEvmPersonalMessage({ privateKey32, message }) {
   return Object.freeze({ signer, signatureHex: sigHex, v, r: sig.rHex, s: sig.sHex });
 }
 
+// ---------------------------------------------------------------------------
+// EIP-712 Structured Typed-Data Signing (eth_signTypedData_v4 · RPB-B-10)
+// ---------------------------------------------------------------------------
+function eip712FindDeps(primaryType, types, found = new Set()) {
+  if (found.has(primaryType) || !types[primaryType]) return found;
+  found.add(primaryType);
+  for (const field of types[primaryType]) {
+    const baseType = String(field.type || '').replace(/\[[^\]]*\]$/, '');
+    if (types[baseType]) eip712FindDeps(baseType, types, found);
+  }
+  return found;
+}
+
+export function eip712EncodeType(primaryType, types) {
+  const deps = [...eip712FindDeps(primaryType, types)];
+  const rest = deps.filter((t) => t !== primaryType).sort();
+  return [primaryType, ...rest]
+    .map((t) => `${t}(${(types[t] || []).map((f) => `${f.type} ${f.name}`).join(',')})`)
+    .join('');
+}
+
+function eip712EncodeValue(type, value, types) {
+  const arrMatch = String(type).match(/^(.+)\[(\d*)\]$/);
+  if (arrMatch) {
+    const innerType = arrMatch[1];
+    const arr = Array.isArray(value) ? value : [];
+    const encodedItems = arr.map((item) => eip712EncodeValue(innerType, item, types));
+    return keccak256(Buffer.concat(encodedItems));
+  }
+  if (types[type]) {
+    return eip712HashStruct(type, value || {}, types);
+  }
+  if (type === 'string') {
+    return keccak256(Buffer.from(String(value ?? ''), 'utf8'));
+  }
+  if (type === 'bytes') {
+    return keccak256(hexToBuf(value));
+  }
+  if (type === 'address') {
+    return Buffer.from(padAddress32(value), 'hex');
+  }
+  if (type === 'bool') {
+    return Buffer.from(padUint256(value ? 1n : 0n), 'hex');
+  }
+  const bytesN = String(type).match(/^bytes(\d+)$/);
+  if (bytesN) {
+    const n = Number(bytesN[1]);
+    if (n < 1 || n > 32) throw new Error(`INVALID_EIP712_BYTES_SIZE:${type}`);
+    const raw = hexToBuf(value);
+    if (raw.length > n) throw new Error(`EIP712_BYTES_OVERFLOW:${type}`);
+    const out = Buffer.alloc(32, 0);
+    raw.copy(out, 0);
+    return out;
+  }
+  const uintN = String(type).match(/^uint(\d*)$/);
+  if (uintN) {
+    const bits = uintN[1] ? Number(uintN[1]) : 256;
+    const v = BigInt(value ?? 0);
+    if (v < 0n || v >= (1n << BigInt(bits))) throw new Error(`EIP712_UINT_OUT_OF_RANGE:${type}`);
+    return Buffer.from(padUint256(v), 'hex');
+  }
+  const intN = String(type).match(/^int(\d*)$/);
+  if (intN) {
+    const bits = intN[1] ? Number(intN[1]) : 256;
+    let v = BigInt(value ?? 0);
+    const min = -(1n << BigInt(bits - 1));
+    const max = (1n << BigInt(bits - 1)) - 1n;
+    if (v < min || v > max) throw new Error(`EIP712_INT_OUT_OF_RANGE:${type}`);
+    if (v < 0n) v = (1n << 256n) + v;
+    return Buffer.from(padUint256(v), 'hex');
+  }
+  throw new Error(`UNSUPPORTED_EIP712_TYPE:${type}`);
+}
+
+export function eip712HashStruct(primaryType, data, types) {
+  const typeHash = keccak256(Buffer.from(eip712EncodeType(primaryType, types), 'utf8'));
+  const fields = types[primaryType];
+  if (!Array.isArray(fields)) throw new Error(`UNKNOWN_EIP712_TYPE:${primaryType}`);
+  const parts = [typeHash];
+  for (const f of fields) {
+    parts.push(eip712EncodeValue(f.type, data?.[f.name], types));
+  }
+  return keccak256(Buffer.concat(parts));
+}
+
+export function signEvmTypedDataV4({ privateKey32, typedData }) {
+  const td = typeof typedData === 'string' ? JSON.parse(typedData) : typedData;
+  if (!td || typeof td !== 'object' || !td.types || !td.primaryType || !td.domain || !td.message) {
+    throw new Error('INVALID_EIP712_TYPED_DATA');
+  }
+  const typesWithDomain = {
+    EIP712Domain: td.types.EIP712Domain || [
+      ...(td.domain.name !== undefined ? [{ name: 'name', type: 'string' }] : []),
+      ...(td.domain.version !== undefined ? [{ name: 'version', type: 'string' }] : []),
+      ...(td.domain.chainId !== undefined ? [{ name: 'chainId', type: 'uint256' }] : []),
+      ...(td.domain.verifyingContract !== undefined ? [{ name: 'verifyingContract', type: 'address' }] : []),
+      ...(td.domain.salt !== undefined ? [{ name: 'salt', type: 'bytes32' }] : []),
+    ],
+    ...td.types,
+  };
+  const domainSeparator = eip712HashStruct('EIP712Domain', td.domain, typesWithDomain);
+  const structHash = eip712HashStruct(td.primaryType, td.message, typesWithDomain);
+  const digest = keccak256(Buffer.concat([Buffer.from([0x19, 0x01]), domainSeparator, structHash]));
+  const sig = signSecp256k1DigestDeterministic(privateKey32, digest);
+  const v = 27 + sig.yParity;
+  const sigHex = `0x${sig.r.toString('hex')}${sig.s.toString('hex')}${v.toString(16).padStart(2, '0')}`;
+  const pubUncomp = secpPubKeyFromPriv32(privateKey32, 'uncompressed');
+  const signer = encodeEthereumEip55(pubUncomp);
+  zeroizeBuffer(pubUncomp);
+  const recovered = ecRecoverEvmAddress(digest, sig.rHex, sig.sHex, sig.yParity);
+  return Object.freeze({
+    schema: 'td613.hma.eip712-signature/v1',
+    primaryType: td.primaryType,
+    domainSeparatorHex: `0x${domainSeparator.toString('hex')}`,
+    structHashHex: `0x${structHash.toString('hex')}`,
+    digestHex: `0x${digest.toString('hex')}`,
+    signer,
+    ecRecoverVerified: recovered.toLowerCase() === signer.toLowerCase(),
+    signatureHex: sigHex,
+    v,
+    r: sig.rHex,
+    s: sig.sHex,
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Bitcoin BIP-174 PSBT v0 Inspector & BIP-143 SegWit / BIP-341 Taproot Signer (RPB-B-13)
+// ---------------------------------------------------------------------------
+function readCompactSize(buf, offset) {
+  if (offset >= buf.length) throw new Error('PSBT_TRUNCATED_VARINT');
+  const first = buf[offset];
+  if (first < 0xfd) return { value: first, next: offset + 1 };
+  if (first === 0xfd) {
+    if (offset + 3 > buf.length) throw new Error('PSBT_TRUNCATED_VARINT');
+    return { value: buf.readUInt16LE(offset + 1), next: offset + 3 };
+  }
+  if (first === 0xfe) {
+    if (offset + 5 > buf.length) throw new Error('PSBT_TRUNCATED_VARINT');
+    return { value: buf.readUInt32LE(offset + 1), next: offset + 5 };
+  }
+  if (offset + 9 > buf.length) throw new Error('PSBT_TRUNCATED_VARINT');
+  const lo = BigInt(buf.readUInt32LE(offset + 1));
+  const hi = BigInt(buf.readUInt32LE(offset + 5));
+  return { value: Number((hi << 32n) | lo), next: offset + 9 };
+}
+
+function readPsbtKeyValueMap(buf, startOffset) {
+  let off = startOffset;
+  const entries = [];
+  while (off < buf.length) {
+    const kLen = readCompactSize(buf, off);
+    off = kLen.next;
+    if (kLen.value === 0) break;
+    if (off + kLen.value > buf.length) throw new Error('PSBT_TRUNCATED_KEY');
+    const key = buf.subarray(off, off + kLen.value);
+    off += kLen.value;
+    const vLen = readCompactSize(buf, off);
+    off = vLen.next;
+    if (off + vLen.value > buf.length) throw new Error('PSBT_TRUNCATED_VALUE');
+    const val = buf.subarray(off, off + vLen.value);
+    off += vLen.value;
+    entries.push({ keyType: key[0], keyHex: key.toString('hex'), valLen: val.length, val });
+  }
+  return { entries, nextOffset: off };
+}
+
+function parseUnsignedBtcTxCounts(txBuf) {
+  if (!txBuf || txBuf.length < 10) return { version: null, inputCount: 0, outputCount: 0, locktime: null };
+  const version = txBuf.readInt32LE(0);
+  let off = 4;
+  const inCnt = readCompactSize(txBuf, off);
+  off = inCnt.next;
+  for (let i = 0; i < inCnt.value; i += 1) {
+    off += 36; // txid(32) + vout(4)
+    const sLen = readCompactSize(txBuf, off);
+    off = sLen.next + sLen.value + 4; // scriptSig + sequence(4)
+  }
+  const outCnt = readCompactSize(txBuf, off);
+  off = outCnt.next;
+  let totalOutSats = 0n;
+  for (let i = 0; i < outCnt.value; i += 1) {
+    const lo = BigInt(txBuf.readUInt32LE(off));
+    const hi = BigInt(txBuf.readUInt32LE(off + 4));
+    totalOutSats += (hi << 32n) | lo;
+    off += 8;
+    const spkLen = readCompactSize(txBuf, off);
+    off = spkLen.next + spkLen.value;
+  }
+  const locktime = off + 4 <= txBuf.length ? txBuf.readUInt32LE(off) : null;
+  return { version, inputCount: inCnt.value, outputCount: outCnt.value, totalOutSats: totalOutSats.toString(), locktime };
+}
+
+export function parsePsbtBase64(psbtBase64) {
+  const clean = String(psbtBase64 || '').trim();
+  if (!clean || !/^[A-Za-z0-9+/=]+$/.test(clean)) throw new Error('INVALID_PSBT_BASE64');
+  const buf = Buffer.from(clean, 'base64');
+  if (buf.length < 6 || buf.subarray(0, 5).toString('hex') !== '70736274ff') {
+    throw new Error('INVALID_PSBT_MAGIC_BYTES');
+  }
+  const globalMap = readPsbtKeyValueMap(buf, 5);
+  const unsignedTxEntry = globalMap.entries.find((e) => e.keyType === 0x00 && e.keyHex === '00');
+  const txMeta = unsignedTxEntry ? parseUnsignedBtcTxCounts(unsignedTxEntry.val) : { version: null, inputCount: 0, outputCount: 0, totalOutSats: '0', locktime: null };
+  let off = globalMap.nextOffset;
+  const inputs = [];
+  for (let i = 0; i < txMeta.inputCount && off < buf.length; i += 1) {
+    const m = readPsbtKeyValueMap(buf, off);
+    off = m.nextOffset;
+    inputs.push({
+      index: i,
+      key_count: m.entries.length,
+      has_witness_utxo: m.entries.some((e) => e.keyType === 0x01),
+      has_non_witness_utxo: m.entries.some((e) => e.keyType === 0x00),
+      partial_sig_count: m.entries.filter((e) => e.keyType === 0x02).length,
+      has_bip32_derivation: m.entries.some((e) => e.keyType === 0x06),
+    });
+  }
+  const outputs = [];
+  for (let i = 0; i < txMeta.outputCount && off < buf.length; i += 1) {
+    const m = readPsbtKeyValueMap(buf, off);
+    off = m.nextOffset;
+    outputs.push({
+      index: i,
+      key_count: m.entries.length,
+      has_bip32_derivation: m.entries.some((e) => e.keyType === 0x02),
+    });
+  }
+  return Object.freeze({
+    schema: 'td613.hma.btc-psbt-inspection/v1',
+    magic_verified: true,
+    psbt_bytes: buf.length,
+    psbt_sha256: crypto.createHash('sha256').update(buf).digest('hex'),
+    global_key_count: globalMap.entries.length,
+    has_unsigned_tx: Boolean(unsignedTxEntry),
+    tx_version: txMeta.version,
+    input_count: txMeta.inputCount,
+    output_count: txMeta.outputCount,
+    total_output_sats: txMeta.totalOutSats,
+    locktime: txMeta.locktime,
+    inputs: Object.freeze(inputs),
+    outputs: Object.freeze(outputs),
+  });
+}
+
+function sha256d(buf) {
+  return crypto.createHash('sha256').update(crypto.createHash('sha256').update(buf).digest()).digest();
+}
+
+function uint32LEBuf(n) {
+  const b = Buffer.alloc(4);
+  b.writeUInt32LE(Number(n) >>> 0, 0);
+  return b;
+}
+
+function uint64LEBuf(val) {
+  const bn = BigInt(val ?? 0n);
+  if (bn < 0n || bn >= (1n << 64n)) throw new Error('UINT64_OUT_OF_RANGE');
+  const b = Buffer.alloc(8);
+  b.writeUInt32LE(Number(bn & 0xffffffffn), 0);
+  b.writeUInt32LE(Number((bn >> 32n) & 0xffffffffn), 4);
+  return b;
+}
+
+function derEncodeInt(buf32) {
+  let i = 0;
+  while (i < buf32.length - 1 && buf32[i] === 0) i += 1;
+  let slice = buf32.subarray(i);
+  if (slice[0] & 0x80) slice = Buffer.concat([Buffer.from([0x00]), slice]);
+  return Buffer.concat([Buffer.from([0x02, slice.length]), slice]);
+}
+
+export function computeBip143SegwitSighash({
+  version = 2,
+  prevouts = [],
+  sequences = [],
+  outpointTxidHex,
+  outpointVout = 0,
+  scriptCodeHex,
+  valueSats = 0n,
+  sequence = 0xfffffffd,
+  outputs = [],
+  locktime = 0,
+  sighashType = 1,
+}) {
+  const prevBuf = Buffer.concat(
+    prevouts.map((p) => Buffer.concat([Buffer.from(hexToBuf(p.txidHex)).reverse(), uint32LEBuf(p.vout ?? 0)])),
+  );
+  const seqBuf = Buffer.concat(sequences.map((s) => uint32LEBuf(s)));
+  const outBuf = Buffer.concat(
+    outputs.map((o) => {
+      const spk = hexToBuf(o.scriptPubKeyHex);
+      return Buffer.concat([uint64LEBuf(o.valueSats), Buffer.from([spk.length]), spk]);
+    }),
+  );
+  const hashPrevouts = sha256d(prevBuf);
+  const hashSequence = sha256d(seqBuf);
+  const hashOutputs = sha256d(outBuf);
+  const outpoint = Buffer.concat([Buffer.from(hexToBuf(outpointTxidHex)).reverse(), uint32LEBuf(outpointVout)]);
+  const sc = hexToBuf(scriptCodeHex);
+  const preimage = Buffer.concat([
+    uint32LEBuf(version),
+    hashPrevouts,
+    hashSequence,
+    outpoint,
+    Buffer.from([sc.length]),
+    sc,
+    uint64LEBuf(valueSats),
+    uint32LEBuf(sequence),
+    hashOutputs,
+    uint32LEBuf(locktime),
+    uint32LEBuf(sighashType),
+  ]);
+  const sighash = sha256d(preimage);
+  return Object.freeze({
+    schema: 'td613.hma.btc-bip143-sighash/v1',
+    sighashHex: sighash.toString('hex'),
+    sighashBytes: sighash,
+    hashPrevoutsHex: hashPrevouts.toString('hex'),
+    hashOutputsHex: hashOutputs.toString('hex'),
+  });
+}
+
+export function computeBip341TaprootSighash({
+  version = 2,
+  locktime = 0,
+  hashType = 0x00,
+  prevouts = [],
+  amounts = [],
+  scriptPubKeys = [],
+  sequences = [],
+  outputs = [],
+  inputIndex = 0,
+}) {
+  const tagHash = crypto.createHash('sha256').update(Buffer.from('TapSighash', 'utf8')).digest();
+  const sha = (b) => crypto.createHash('sha256').update(b).digest();
+  const hashPrevouts = sha(Buffer.concat(prevouts.map((p) => Buffer.concat([Buffer.from(hexToBuf(p.txidHex)).reverse(), uint32LEBuf(p.vout ?? 0)]))));
+  const hashAmounts = sha(Buffer.concat(amounts.map((a) => uint64LEBuf(a))));
+  const hashScriptPubKeys = sha(Buffer.concat(scriptPubKeys.map((s) => { const b = hexToBuf(s); return Buffer.concat([Buffer.from([b.length]), b]); })));
+  const hashSequences = sha(Buffer.concat(sequences.map((s) => uint32LEBuf(s))));
+  const hashOutputs = sha(Buffer.concat(outputs.map((o) => { const b = hexToBuf(o.scriptPubKeyHex); return Buffer.concat([uint64LEBuf(o.valueSats), Buffer.from([b.length]), b]); })));
+  const sigMsg = Buffer.concat([
+    Buffer.from([0x00, hashType & 0xff]),
+    uint32LEBuf(version),
+    uint32LEBuf(locktime),
+    hashPrevouts,
+    hashAmounts,
+    hashScriptPubKeys,
+    hashSequences,
+    hashOutputs,
+    Buffer.from([0x00]), // spend_type = key-path spend, no annex
+    uint32LEBuf(inputIndex),
+  ]);
+  const sighash = crypto.createHash('sha256').update(Buffer.concat([tagHash, tagHash, sigMsg])).digest();
+  return Object.freeze({
+    schema: 'td613.hma.btc-bip341-taproot-sighash/v1',
+    sighashHex: sighash.toString('hex'),
+    sighashBytes: sighash,
+    hashType,
+    inputIndex,
+  });
+}
+
+export function signBtcSegwitDigest({ privateKey32, sighash32, sighashType = 1 }) {
+  const hashBuf = Buffer.isBuffer(sighash32) ? sighash32 : hexToBuf(sighash32);
+  if (hashBuf.length !== 32) throw new Error('BTC_SIGHASH_MUST_BE_32_BYTES');
+  const sig = signSecp256k1DigestDeterministic(privateKey32, hashBuf);
+  const derR = derEncodeInt(sig.r);
+  const derS = derEncodeInt(sig.s);
+  const derSeq = Buffer.concat([Buffer.from([0x30, derR.length + derS.length]), derR, derS]);
+  const sigWithHashType = Buffer.concat([derSeq, Buffer.from([sighashType & 0xff])]);
+  const pubComp = secpPubKeyFromPriv32(privateKey32, 'compressed');
+  const pubHex = pubComp.toString('hex');
+  zeroizeBuffer(pubComp);
+  const recovered = ecRecoverEvmAddress(hashBuf, sig.rHex, sig.sHex, sig.yParity);
+  const pubUncomp = secpPubKeyFromPriv32(privateKey32, 'uncompressed');
+  const expectedEvm = encodeEthereumEip55(pubUncomp);
+  zeroizeBuffer(pubUncomp);
+  return Object.freeze({
+    schema: 'td613.hma.btc-segwit-witness-signature/v1',
+    sighashHex: hashBuf.toString('hex'),
+    sighashType,
+    derSignatureWithHashTypeHex: sigWithHashType.toString('hex'),
+    compressedPubKeyHex: pubHex,
+    witnessStackHex: Object.freeze([sigWithHashType.toString('hex'), pubHex]),
+    lowSCanonical: true,
+    ecdsaSelfVerified: recovered.toLowerCase() === expectedEvm.toLowerCase(),
+  });
+}
+
 const ED25519_PKCS8_PREFIX = Buffer.from('302e020100300506032b657004220420', 'hex');
 
 export function signSolanaMessageBytes({ seed32, messageBytes }) {

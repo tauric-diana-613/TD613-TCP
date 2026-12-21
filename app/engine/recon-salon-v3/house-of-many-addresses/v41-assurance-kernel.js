@@ -11,6 +11,7 @@ import {
 import {
   APERTURE_V32_REPLAY_STABILITY,
   APERTURE_V33_REPLAY_STABILITY,
+  evaluateNonGaussianNoiseEnvelope,
   runApertureV33ReplayEnvelopeQualification,
 } from '../../aperture-v32-typed-epistemic-deficit.js';
 import { bigGcd, Q, QS5, signQsqrt5 } from '../plane2-exact-algebra.js';
@@ -2042,6 +2043,65 @@ export function runDollhouseRecoveryExperiment() {
     fadt: fadtAudit,
     all_passed: apertureAudit.identifiability_improved_by_orthogonal_probe && atlasAudit.receiver_relative_identities_preserved && fadtAudit.narrowed_cleanly,
     western_horizon_empirical_credit: 0,
+    human_closure_reserved: true,
+  });
+}
+
+/**
+ * RPB-B-15: Couples Aperture's Student-t (nu > 2) & Huber epsilon-contaminated noise balls
+ * directly to THOMA V4.1's TV-ball Distributionally Robust Risk sweep (same radii).
+ */
+export function evaluateApertureDroCrossEnvelope({
+  rho = 0.546,
+  epsilons = [0.05, 0.10, 0.15, 0.25],
+  studentTDfs = [3, 5, 10],
+  strata = [
+    { id: 'S_OK', weight: 0.8, risk: 0.0 },
+    { id: 'S_EDGE', weight: 0.2, risk: 0.1 },
+  ],
+} = {}) {
+  const apertureEnv = evaluateNonGaussianNoiseEnvelope({
+    rho,
+    huber_epsilons: epsilons,
+    student_t_dfs: studentTDfs,
+  });
+  if (!apertureEnv.valid) {
+    return deepFreeze({
+      schema: 'td613.hma.aperture-dro-cross-envelope/v1',
+      valid: false,
+      disposition: 'REJECT',
+      error_code: apertureEnv.error_code,
+      aperture_envelope: apertureEnv,
+      v32_baseline_replay_stability: APERTURE_V32_REPLAY_STABILITY,
+      v33_replay_stability: APERTURE_V33_REPLAY_STABILITY,
+    });
+  }
+  const coupledCurve = apertureEnv.huber_epsilon_envelope.map((hRow) => {
+    const dro = evaluateDistributionallyRobustRisk({ strata, tvRadius: hRow.epsilon });
+    return {
+      radius_epsilon: hRow.epsilon,
+      effective_rho: hRow.effective_rho,
+      selected_probe: hRow.selected_probe,
+      diag_sigma_min: hRow.diag_sigma_min,
+      orth_sigma_min: hRow.orth_sigma_min,
+      nominal_dro_risk: dro.nominal_risk,
+      worst_case_tv_dro_risk: dro.worst_case_tv_risk,
+    };
+  });
+  const monotonicDroRisk = coupledCurve.every(
+    (row, idx) => idx === 0 || row.worst_case_tv_dro_risk >= coupledCurve[idx - 1].worst_case_tv_dro_risk - 1e-9,
+  );
+  return deepFreeze({
+    schema: 'td613.hma.aperture-dro-cross-envelope/v1',
+    valid: true,
+    disposition: 'COUPLED_APERTURE_DRO_ENVELOPE_WITNESSED',
+    base_rho: rho,
+    student_t_envelope: apertureEnv.student_t_envelope,
+    coupled_huber_dro_curve: coupledCurve,
+    monotonic_dro_risk_under_contamination: monotonicDroRisk,
+    v32_baseline_replay_stability: APERTURE_V32_REPLAY_STABILITY,
+    v33_replay_stability: APERTURE_V33_REPLAY_STABILITY,
+    no_scalar_crown: true,
     human_closure_reserved: true,
   });
 }

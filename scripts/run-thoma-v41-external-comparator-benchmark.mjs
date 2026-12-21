@@ -42,7 +42,78 @@ import {
   holmBonferroniAdjust,
 } from '../app/engine/recon-salon-v3/house-of-many-addresses/v41-assurance-kernel.js';
 
-export const EXTERNAL_COMPARATOR_SCHEMA = 'td613.thoma.v41.external-tool-comparator-benchmark/v2-real-crypto';
+export const EXTERNAL_COMPARATOR_SCHEMA = 'td613.thoma.v41.external-tool-comparator-benchmark/v3-dual-lane';
+
+function exactTwoSidedMcNemarP(n10, n01) {
+  const b = Math.max(0, Math.floor(Number(n10) || 0));
+  const c = Math.max(0, Math.floor(Number(n01) || 0));
+  const n = b + c;
+  if (n === 0) return 1.0;
+  const kMin = Math.min(b, c);
+  const logFact = (m) => {
+    let s = 0;
+    for (let i = 2; i <= m; i += 1) s += Math.log(i);
+    return s;
+  };
+  let tail = 0;
+  for (let k = 0; k <= kMin; k += 1) {
+    const logBinom = logFact(n) - logFact(k) - logFact(n - k) - n * Math.log(2);
+    tail += Math.exp(logBinom);
+  }
+  return Number(Math.min(1, 2 * tail).toFixed(6));
+}
+
+export function evaluateDualLaneLiveVsReference({ perTool, liveResults = null }) {
+  if (!liveResults || typeof liveResults !== 'object') {
+    return {
+      dual_lane_status: 'REFERENCE_LANE_ONLY_NO_LIVE_RESULTS_SUPPLIED',
+      live_lane_label: 'LIVE_THIRD_PARTY_BINARY',
+      reference_lane_label: 'SPECIFICATION_FAITHFUL_REFERENCE_MODEL',
+      live_comparators_supplied: 0,
+      agreements: [],
+    };
+  }
+  const comps = liveResults.comparators && typeof liveResults.comparators === 'object' ? liveResults.comparators : {};
+  const agreements = [];
+  for (const [compId, liveTrials] of Object.entries(comps)) {
+    const refTool = perTool[compId];
+    if (!refTool || !Array.isArray(liveTrials)) continue;
+    const len = Math.min(refTool.trials.length, liveTrials.length);
+    let concordant = 0;
+    let n10 = 0; // reference=1, live=0
+    let n01 = 0; // reference=0, live=1
+    for (let i = 0; i < len; i += 1) {
+      const rVal = refTool.trials[i].recovered ? 1 : 0;
+      const lVal = liveTrials[i]?.recovered ? 1 : 0;
+      if (rVal === lVal) concordant += 1;
+      else if (rVal === 1 && lVal === 0) n10 += 1;
+      else n01 += 1;
+    }
+    const agreementRate = len > 0 ? Number((concordant / len).toFixed(6)) : 0;
+    const mcnemarP = exactTwoSidedMcNemarP(n10, n01);
+    agreements.push({
+      comparator_id: compId,
+      live_lane: 'LIVE_THIRD_PARTY_BINARY',
+      reference_lane: 'SPECIFICATION_FAITHFUL_REFERENCE_MODEL',
+      compared_specimens: len,
+      concordant_pairs: concordant,
+      discordant_ref_only_n10: n10,
+      discordant_live_only_n01: n01,
+      agreement_rate: agreementRate,
+      mcnemar_exact_two_sided_p: mcnemarP,
+      statistically_discordant_at_005: mcnemarP < 0.05,
+    });
+  }
+  return {
+    dual_lane_status: agreements.length > 0
+      ? 'DUAL_LANE_LIVE_VS_REFERENCE_AUDITED'
+      : 'LIVE_RESULTS_SUPPLIED_WITHOUT_MATCHING_COMPARATOR_TRIALS',
+    live_lane_label: 'LIVE_THIRD_PARTY_BINARY',
+    reference_lane_label: 'SPECIFICATION_FAITHFUL_REFERENCE_MODEL',
+    live_comparators_supplied: agreements.length,
+    agreements,
+  };
+}
 
 const CANDIDATE_PASSPHRASES = Object.freeze(['', 'vault-alpha', 'ash-moon-613', 'kiki-salt-4']);
 const STRATA = Object.freeze([
@@ -410,7 +481,7 @@ function executeRealComparator(comparatorId, sp) {
   };
 }
 
-export function runExternalComparatorBenchmark() {
+export function runExternalComparatorBenchmark({ liveResults = null } = {}) {
   const specimens = buildRealCryptoSpecimens();
   const liveDetection = detectLiveBinaries();
   const comparatorIds = [
@@ -491,9 +562,13 @@ export function runExternalComparatorBenchmark() {
     per_comparator: Object.fromEntries(
       comparatorIds.map((id) => {
         const { trials, ...meta } = perTool[id];
-        return [id, meta];
+        return [id, {
+          ...meta,
+          execution_lane: id === 'THOMA_V41' ? 'THOMA_V41_NATIVE_ENGINE' : 'SPECIFICATION_FAITHFUL_REFERENCE_MODEL',
+        }];
       }),
     ),
+    dual_lane_audit: evaluateDualLaneLiveVsReference({ perTool, liveResults }),
     head_to_head_vs_thoma: comparisons,
   };
 
@@ -511,13 +586,20 @@ export function runExternalComparatorBenchmark() {
 function main() {
   const args = process.argv.slice(2);
   let outDir = null;
+  let liveResultsPath = null;
   for (let i = 0; i < args.length; i += 1) {
     if (args[i] === '--out' && args[i + 1]) {
       outDir = path.resolve(args[i + 1]);
       i += 1;
+    } else if (args[i] === '--live-results' && args[i + 1]) {
+      liveResultsPath = path.resolve(args[i + 1]);
+      i += 1;
     }
   }
-  const result = runExternalComparatorBenchmark();
+  const liveResults = liveResultsPath && fs.existsSync(liveResultsPath)
+    ? JSON.parse(fs.readFileSync(liveResultsPath, 'utf8'))
+    : null;
+  const result = runExternalComparatorBenchmark({ liveResults });
   if (outDir) {
     fs.mkdirSync(outDir, { recursive: true });
     const outPath = path.join(outDir, 'EXTERNAL_TOOL_COMPARATOR_BENCHMARK_V4_1.json');

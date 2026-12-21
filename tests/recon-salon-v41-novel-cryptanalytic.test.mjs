@@ -107,4 +107,16 @@ test('RPB-B-7 Suite & formal proofs document preserve HUMAN_CLOSURE_RESERVED on 
   assert.match(doc, /Proposition `NC-1`/);
   assert.match(doc, /Proposition `NC-2`/);
   assert.match(doc, /Proposition `NC-3`/);
+
+  // RPB-B-23: Verify publication-grade ArXiv / IACR ePrint LaTeX preprint packet
+  const preprintDir = path.join(process.cwd(), 'docs/research/wild-field/house-of-many-addresses/preprint');
+  for (const fname of ['TD613_THOMA_NC1_NC3_ZETA_BO_PREPRINT.tex', 'references.bib', 'Makefile', 'REPRODUCIBILITY_CHECKLIST.md']) {
+    assert.ok(fs.existsSync(path.join(preprintDir, fname)), `Missing RPB-B-23 preprint file: ${fname}`);
+  }
+  const tex = fs.readFileSync(path.join(preprintDir, 'TD613_THOMA_NC1_NC3_ZETA_BO_PREPRINT.tex'), 'utf8');
+  assert.match(tex, /\\begin\{document\}/);
+  assert.match(tex, /NC-1/);
+  assert.match(tex, /NC-2/);
+  assert.match(tex, /NC-3/);
+  assert.match(tex, /HUMAN\\_CLOSURE\\_RESERVED/);
 });

@@ -59,15 +59,34 @@ function sha256Buf(buf) {
   return crypto.createHash('sha256').update(buf).digest('hex');
 }
 
-function buildDeterministicZip(entries) {
-  const dosTime = 0x0000;
-  const dosDate = ((2026 - 1980) << 9) | (12 << 5) | 20;
+export const DEFAULT_SOURCE_DATE_EPOCH = 1797724800; // 2026-12-20T00:00:00Z
+
+export function dosDateTimeFromEpoch(epochSeconds = DEFAULT_SOURCE_DATE_EPOCH) {
+  const sec = Number.isFinite(Number(epochSeconds)) ? Math.floor(Number(epochSeconds)) : DEFAULT_SOURCE_DATE_EPOCH;
+  const clamped = Math.max(315532800, sec); // DOS epoch floor: 1980-01-01T00:00:00Z
+  const d = new Date(clamped * 1000);
+  const year = Math.max(1980, Math.min(2107, d.getUTCFullYear()));
+  const month = d.getUTCMonth() + 1;
+  const day = d.getUTCDate();
+  const hours = d.getUTCHours();
+  const minutes = d.getUTCMinutes();
+  const twoSec = Math.floor(d.getUTCSeconds() / 2);
+  const dosDate = ((year - 1980) << 9) | (month << 5) | day;
+  const dosTime = (hours << 11) | (minutes << 5) | twoSec;
+  return { dosDate, dosTime, epochSeconds: clamped, isoUtc: d.toISOString() };
+}
+
+export function buildDeterministicZip(entries, { sourceDateEpoch = process.env.SOURCE_DATE_EPOCH ?? DEFAULT_SOURCE_DATE_EPOCH } = {}) {
+  const { dosTime, dosDate } = dosDateTimeFromEpoch(sourceDateEpoch);
+  const sortedEntries = [...entries]
+    .map((e) => ({ name: String(e.name).replace(/\\/g, '/'), data: Buffer.isBuffer(e.data) ? e.data : Buffer.from(e.data) }))
+    .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   const localParts = [];
   const centralParts = [];
   let offset = 0;
 
-  for (const { name, data } of entries) {
-    const nameBuf = Buffer.from(name.replace(/\\/g, '/'), 'utf8');
+  for (const { name, data } of sortedEntries) {
+    const nameBuf = Buffer.from(name, 'utf8');
     const crc = crc32(data);
     const comp = zlib.deflateRawSync(data, { level: 6 });
 
@@ -228,7 +247,16 @@ function main() {
     loadEntry('THOMA_V4.1_QUALIFICATION_MANIFEST.json', path.join(EVIDENCE_DIR, 'THOMA_V4.1_QUALIFICATION_MANIFEST.json'), leakRe),
     loadEntry('NATIVE_WINDOWS_HOST_WITNESS_V4_1.json', path.join(EVIDENCE_DIR, 'NATIVE_WINDOWS_HOST_WITNESS_V4_1.json'), leakRe),
     loadOptionalEntry('NATIVE_LINUX_HOST_WITNESS_V4_1.json', path.join(EVIDENCE_DIR, 'NATIVE_LINUX_HOST_WITNESS_V4_1.json'), leakRe),
+    loadOptionalEntry('NATIVE_LINUX_HOST_WITNESS_PY310_V4_1.json', path.join(EVIDENCE_DIR, 'NATIVE_LINUX_HOST_WITNESS_PY310_V4_1.json'), leakRe),
+    loadOptionalEntry('NATIVE_LINUX_HOST_WITNESS_PY312_V4_1.json', path.join(EVIDENCE_DIR, 'NATIVE_LINUX_HOST_WITNESS_PY312_V4_1.json'), leakRe),
     loadOptionalEntry('NATIVE_MACOS_HOST_WITNESS_V4_1.json', path.join(EVIDENCE_DIR, 'NATIVE_MACOS_HOST_WITNESS_V4_1.json'), leakRe),
+    loadOptionalEntry('NATIVE_MACOS_HOST_WITNESS_PY310_V4_1.json', path.join(EVIDENCE_DIR, 'NATIVE_MACOS_HOST_WITNESS_PY310_V4_1.json'), leakRe),
+    loadOptionalEntry('NATIVE_MACOS_HOST_WITNESS_PY312_V4_1.json', path.join(EVIDENCE_DIR, 'NATIVE_MACOS_HOST_WITNESS_PY312_V4_1.json'), leakRe),
+    loadOptionalEntry('PLAYWRIGHT_OS_HOST_SMOKE_WINDOWS.json', path.join(EVIDENCE_DIR, 'PLAYWRIGHT_OS_HOST_SMOKE_WINDOWS.json'), leakRe),
+    loadOptionalEntry('PLAYWRIGHT_OS_HOST_SMOKE_LINUX.json', path.join(EVIDENCE_DIR, 'PLAYWRIGHT_OS_HOST_SMOKE_LINUX.json'), leakRe),
+    loadOptionalEntry('PLAYWRIGHT_OS_HOST_SMOKE_MACOS.json', path.join(EVIDENCE_DIR, 'PLAYWRIGHT_OS_HOST_SMOKE_MACOS.json'), leakRe),
+    loadOptionalEntry('TD613_HMA_V33_TO_V41_TRACEABILITY_GRAPH.json', path.join(DOCS_DIR, 'TD613_HMA_V33_TO_V41_TRACEABILITY_GRAPH.json'), leakRe),
+    loadOptionalEntry('TD613_THOMA_V4.1_RPB_B9_THROUGH_B26_SEDGWICKIAN_CHARTER.md', path.join(DOCS_DIR, 'TD613_THOMA_V4.1_RPB_B9_THROUGH_B26_SEDGWICKIAN_CHARTER.md'), leakRe),
     loadEntry('BROWSER_QA_V4_1_RECEIPT.json', path.join(EVIDENCE_DIR, 'BROWSER_QA_V4_1_RECEIPT.json'), leakRe),
     loadEntry('REPLAY_STABILITY_RPB16_V4_1.json', path.join(EVIDENCE_DIR, 'REPLAY_STABILITY_RPB16_V4_1.json'), leakRe),
     loadEntry('screenshots/desktop_room1.png', path.join(EVIDENCE_DIR, 'screenshots', 'desktop_room1.png'), leakRe),
@@ -275,15 +303,29 @@ function main() {
     ['TD613_THOMA_V4.1_Adversarial_Qualification_Evidence.zip', advEntries],
   ];
 
+  const sourceDateEpoch = Number.isFinite(Number(process.env.SOURCE_DATE_EPOCH))
+    ? Math.floor(Number(process.env.SOURCE_DATE_EPOCH))
+    : DEFAULT_SOURCE_DATE_EPOCH;
   const zipMeta = {};
   let totalZipLeaks = 0;
   for (const [zName, entries] of zipSpecs) {
-    const zBuf = buildDeterministicZip(entries);
+    const zBuf = buildDeterministicZip(entries, { sourceDateEpoch });
+    const zBufSecond = buildDeterministicZip([...entries].reverse(), { sourceDateEpoch });
+    if (!zBuf.equals(zBufSecond) || sha256Buf(zBuf) !== sha256Buf(zBufSecond)) {
+      throw new Error(`ZIP_NON_DETERMINISTIC_DUAL_BUILD_MISMATCH:${zName}`);
+    }
     const v = verifyZipAndScan(zBuf, leakRe);
     totalZipLeaks += v.leaks;
     const zPath = path.join(RETURN_DIR, zName);
     fs.writeFileSync(zPath, zBuf);
-    zipMeta[zName] = { bytes: zBuf.length, sha256: sha256Buf(zBuf), member_count: v.count, leaks: v.leaks };
+    zipMeta[zName] = {
+      bytes: zBuf.length,
+      sha256: sha256Buf(zBuf),
+      member_count: v.count,
+      leaks: v.leaks,
+      dual_build_bit_identical: true,
+      source_date_epoch: sourceDateEpoch,
+    };
   }
   if (totalZipLeaks > 0) throw new Error(`ZIP_IDENTITY_LEAK_DETECTED:${totalZipLeaks}`);
 
@@ -393,4 +435,7 @@ function main() {
   }, null, 2));
 }
 
-main();
+const isMain = process.argv[1] && path.resolve(process.argv[1]).toLowerCase().endsWith('build-thoma-v41-return-package.mjs');
+if (isMain) {
+  main();
+}

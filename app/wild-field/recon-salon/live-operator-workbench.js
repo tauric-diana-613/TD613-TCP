@@ -135,7 +135,55 @@ const DEFAULT_EVM_NETWORKS = [
   { id: 'arbitrum', chain_id: 42161, name: 'Arbitrum One', rpc_url: 'https://arb1.arbitrum.io/rpc', checked: true },
   { id: 'optimism', chain_id: 10, name: 'Optimism', rpc_url: 'https://mainnet.optimism.io', checked: false },
   { id: 'polygon', chain_id: 137, name: 'Polygon PoS', rpc_url: 'https://polygon-bor-rpc.publicnode.com', checked: false },
+  { id: 'sepolia', chain_id: 11155111, name: 'Ethereum Sepolia (Testnet)', rpc_url: 'https://ethereum-sepolia-rpc.publicnode.com', checked: false },
+  { id: 'baseSepolia', chain_id: 84532, name: 'Base Sepolia (Testnet)', rpc_url: 'https://base-sepolia-rpc.publicnode.com', checked: false },
+  { id: 'holesky', chain_id: 17000, name: 'Ethereum Holesky (Testnet)', rpc_url: 'https://ethereum-holesky-rpc.publicnode.com', checked: false },
 ];
+
+export function detectSecretPatternInRpcNote(noteText) {
+  const text = String(noteText || '');
+  if (/\b[5KLc9][1-9A-HJ-NP-Za-km-z]{50,51}\b/.test(text)) {
+    return Object.freeze({ blocked: true, reason: 'RPC_NOTE_SECRET_REFUSED', match_kind: 'BITCOIN_WIF' });
+  }
+  if (/(?<![0-9a-fA-F])(?:0x)?[0-9a-fA-F]{64}(?![0-9a-fA-F])/.test(text)) {
+    return Object.freeze({ blocked: true, reason: 'RPC_NOTE_SECRET_REFUSED', match_kind: 'RAW_HEX64_KEY_OR_DIGEST' });
+  }
+  const tokens = text.split(/[^a-zA-Z]+/).filter(Boolean);
+  let run = 0;
+  for (const tok of tokens) {
+    if (tok.length >= 3 && tok.length <= 8 && BIP39_WORD_SET.has(tok.toLowerCase())) {
+      run += 1;
+      if (run >= 12) {
+        return Object.freeze({ blocked: true, reason: 'RPC_NOTE_SECRET_REFUSED', match_kind: 'BIP39_PHRASE_SEQUENCE' });
+      }
+    } else {
+      run = 0;
+    }
+  }
+  return Object.freeze({ blocked: false, reason: null, match_kind: null });
+}
+
+export function formatRpcRedpenLogMarkdown(notes = []) {
+  const lines = [
+    '# TD613 · Recon Salon · Trial-Flight RPC Redpen Log',
+    '',
+    `Generated: ${new Date().toISOString()} · Entries: ${notes.length} · Secret-Echo Guard: ACTIVE`,
+    '',
+  ];
+  if (!notes.length) {
+    lines.push('_No RPC field notes recorded yet._');
+    return lines.join('\n');
+  }
+  for (const n of notes) {
+    lines.push(`## ${n.id} · [${n.severity}] · Verb: \`${n.verb}\``);
+    lines.push(`- **Timestamp (UTC):** ${n.recorded_at_utc}`);
+    lines.push(`- **Active Room 5 Tab:** \`${n.tab}\``);
+    lines.push(`- **Sanitized Receipt Ref:** \`${n.receipt_ref || 'NONE'}\``);
+    lines.push(`- **Observation:** ${n.note}`);
+    lines.push('');
+  }
+  return lines.join('\n');
+}
 
 let standaloneEngineInstance = null;
 let standaloneEngineMode = null;
@@ -926,6 +974,9 @@ export function createTransientCaseContainer() {
     approvalTokenContract: '',
     approvalSpender: '',
     approvalAmountBaseUnits: '0',
+    approvalTokenSymbol: '',
+    approvalCurrentAllowance: '0',
+    zeroFirstGuardResult: null,
     approvalKeySource: 'MNEMONIC',
     approvalKeyPath: "m/44'/60'/0'/0/0",
     approvalPassphraseLabel: 'EMPTY_PASSPHRASE',
@@ -943,6 +994,14 @@ export function createTransientCaseContainer() {
     txGasPriceWei: '20000000000',
     txMaxPriorityFeeWei: '1500000000',
     txMaxFeeWei: '30000000000',
+    txBaseFeeWei: '15000000000',
+    feeScheduleResult: null,
+    eip712TypedDataText: JSON.stringify({
+      domain: { name: 'TD613 Trial', version: '1', chainId: 11155111, verifyingContract: '0x0000000000000000000000000000000000000613' },
+      primaryType: 'PermitCheck',
+      types: { PermitCheck: [{ name: 'owner', type: 'address' }, { name: 'nonce', type: 'uint256' }] },
+      message: { owner: '0x0000000000000000000000000000000000000001', nonce: '0' },
+    }, null, 2),
     erc20Fn: 'approve',
     erc20Owner: '',
     erc20Spender: '',
@@ -956,13 +1015,20 @@ export function createTransientCaseContainer() {
     simResult: null,
     signedResult: null,
     broadcastResult: null,
+    broadcastReceiptPollResult: null,
     solPath: "m/44'/501'/0'/0'",
     solPassphraseLabel: 'EMPTY_PASSPHRASE',
     solExpectedSigner: '',
     solSimTxBase64: '',
     solSimResult: null,
+    solBroadcastResult: null,
     solMsgText: 'TD613 Solana operator check',
     solSignedResult: null,
+    btcPsbtBase64: '',
+    btcPsbtResult: null,
+    btcKeyPath: "m/84'/0'/0'/0/0",
+    btcSighashHex: '',
+    btcSignedResult: null,
     cryptanalyticResearch: null,
     interactiveLabResult: null,
     lastVaultDownloadStatus: null,
@@ -1011,6 +1077,11 @@ export function createLiveOperatorState() {
     vaultAdvancedOpen: false,
     scannerToolsOpen: false,
     signerAdvancedOpen: false,
+    maskSecretsInput: true,
+    rpcNotesOpen: false,
+    rpcFieldNotes: [],
+    rpcDraftVerb: 'recover',
+    rpcDraftSeverity: 'HIGH_FRICTION',
     busy: false,
     approvalBusy: false,
     statusMessage: '',
@@ -1643,13 +1714,15 @@ function decodeEmbeddedPythonHost() {
   }
 }
 
-export function renderLiveOperatorWorkbench(container, liveOp, {
-  onUpdate,
-  onBoundaryChange = null,
-  onPipeClueToRoom4 = null,
-  onPipeOracleToRoom5 = null,
-  onRehearseApprovalInRoom4 = null,
-} = {}) {
+export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
+  const {
+    onUpdate,
+    onBoundaryChange = null,
+    onPipeClueToRoom4 = null,
+    onPipeOracleToRoom5 = null,
+    onRehearseApprovalInRoom4 = null,
+  } = opts;
+  const rerenderSelf = () => renderLiveOperatorWorkbench(container, liveOp, opts);
   latestWorkbenchOnUpdate = typeof onUpdate === 'function' ? onUpdate : null;
   latestLiveOpRef = liveOp;
   if (typeof window !== 'undefined' && (liveOp.bridgeKind === 'NODE_OS_DAEMON' || liveOp.bridgeKind === 'LOCAL_PYTHON_HOST')) {
@@ -1815,6 +1888,38 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
       </div>
 
       <div id="live-op-tab-body" role="tabpanel" aria-labelledby="live-op-tab-${esc(liveOp.activeTab)}" style="margin-top:12px;"></div>
+
+      <details id="live-rpc-notes-drawer" data-testid="live-rpc-notes-drawer" style="margin-top:14px;border-top:1px solid var(--border);padding-top:10px;" ${liveOp.rpcNotesOpen ? 'open' : ''}>
+        <summary style="cursor:pointer;font-weight:600;">Trial-Flight RPC-1..N Field Notes Drawer (${(liveOp.rpcFieldNotes || []).length} logged · Secret-Echo Guard Active)</summary>
+        <div class="card" style="margin-top:8px;">
+          <p class="muted" style="margin:0 0 8px;">Capture non-secret trial-flight friction or blockers across <code>recover / modify / transfer / delete / sign / send</code>. Notes containing 12/24-word BIP-39 phrases, Bitcoin WIFs, or 64-hex keys are deterministically refused (<code>RPC_NOTE_SECRET_REFUSED</code>).</p>
+          <div class="grid-3">
+            <div>
+              <label class="field-label" for="live-rpc-verb">Operation Verb</label>
+              <select id="live-rpc-verb">
+                ${['recover', 'modify', 'transfer', 'delete', 'sign', 'send', 'ingress', 'export', 'exit'].map((v) => `<option value="${v}" ${liveOp.rpcDraftVerb === v ? 'selected' : ''}>${v}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="live-rpc-severity">Severity</label>
+              <select id="live-rpc-severity">
+                ${['CHALLENGE_4_BLOCKER', 'HIGH_FRICTION', 'COSMETIC'].map((s) => `<option value="${s}" ${liveOp.rpcDraftSeverity === s ? 'selected' : ''}>${s}</option>`).join('')}
+              </select>
+            </div>
+            <div style="display:flex;align-items:flex-end;gap:6px;">
+              <button type="button" class="btn-primary" id="btn-live-add-rpc-note" data-testid="btn-live-add-rpc-note">Log RPC-${(liveOp.rpcFieldNotes || []).length + 1}</button>
+              <button type="button" class="btn-secondary" id="btn-export-rpc-redpens-md" data-testid="btn-export-rpc-redpens-md">Export RPC_REDPEN_LOG.md</button>
+            </div>
+          </div>
+          <label class="field-label" for="live-rpc-note-text" style="margin-top:6px;">Non-Secret Observation / Blocker Description</label>
+          <textarea id="live-rpc-note-text" rows="2" placeholder="Describe observed step friction, RPC discrepancy, or UI blocker (zero secrets)..."></textarea>
+          ${(liveOp.rpcFieldNotes || []).length ? `
+            <ul style="margin:8px 0 0;padding-left:18px;font-size:0.84rem;" data-testid="live-rpc-notes-list">
+              ${liveOp.rpcFieldNotes.map((n) => `<li><strong>${esc(n.id)}</strong> <code>[${esc(n.severity)} · ${esc(n.verb)} · tab=${esc(n.tab)}]</code> ${esc(n.note)} <span class="muted mono">(${esc(n.recorded_at_utc)})</span></li>`).join('')}
+            </ul>
+          ` : ''}
+        </div>
+      </details>
     </section>
   `;
 
@@ -1826,7 +1931,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
       try { syncActiveTabInputs(); } catch {}
       liveOp.activeTab = btn.getAttribute('data-livetab');
       liveOp.errorMessage = '';
-      onUpdate();
+      rerenderSelf();
     };
     btn.addEventListener('keydown', (ev) => {
       const idx = tabOrder.indexOf(btn.getAttribute('data-livetab'));
@@ -1840,7 +1945,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
       try { syncActiveTabInputs(); } catch {}
       liveOp.activeTab = targetTab;
       liveOp.errorMessage = '';
-      onUpdate();
+      rerenderSelf();
       (document.getElementById(`live-op-tab-${targetTab}`) || container.querySelector(`#live-op-tab-${targetTab}`))?.focus({ preventScroll: true });
     });
   });
@@ -1900,6 +2005,58 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
     onUpdate();
   });
 
+  container.querySelector('#live-rpc-notes-drawer')?.addEventListener('toggle', (e) => {
+    liveOp.rpcNotesOpen = Boolean(e.currentTarget?.open);
+  });
+  container.querySelector('#btn-live-add-rpc-note')?.addEventListener('click', () => {
+    const verb = container.querySelector('#live-rpc-verb')?.value || 'recover';
+    const severity = container.querySelector('#live-rpc-severity')?.value || 'HIGH_FRICTION';
+    const noteEl = container.querySelector('#live-rpc-note-text');
+    const noteText = String(noteEl?.value || '').trim();
+    liveOp.rpcDraftVerb = verb;
+    liveOp.rpcDraftSeverity = severity;
+    liveOp.errorMessage = '';
+    if (!noteText) {
+      liveOp.errorMessage = 'RPC_NOTE_EMPTY';
+      onUpdate();
+      return;
+    }
+    const guard = detectSecretPatternInRpcNote(noteText);
+    if (guard.blocked) {
+      if (noteEl) noteEl.value = '';
+      liveOp.errorMessage = `${guard.reason} (${guard.match_kind})`;
+      onUpdate();
+      return;
+    }
+    const nextIdx = (liveOp.rpcFieldNotes || []).length + 1;
+    const latestReceipt = (liveOp.receiptHistory || [])[0] || liveOp.approvalExecutionResult || liveOp.broadcastResult || null;
+    const receiptRef = latestReceipt?.state
+      ? `${latestReceipt.state}:${String(latestReceipt.transaction_hash || latestReceipt.tx_hash || '').slice(0, 12)}`
+      : 'NONE';
+    liveOp.rpcFieldNotes = [
+      ...(liveOp.rpcFieldNotes || []),
+      {
+        id: `RPC-${nextIdx}`,
+        recorded_at_utc: new Date().toISOString(),
+        tab: liveOp.activeTab,
+        verb,
+        severity,
+        receipt_ref: receiptRef,
+        note: noteText,
+      },
+    ];
+    if (noteEl) noteEl.value = '';
+    liveOp.rpcNotesOpen = true;
+    liveOp.statusMessage = `Logged RPC-${nextIdx} cleanly (secret-echo guard passed).`;
+    onUpdate();
+  });
+  container.querySelector('#btn-export-rpc-redpens-md')?.addEventListener('click', () => {
+    const md = formatRpcRedpenLogMarkdown(liveOp.rpcFieldNotes || []);
+    downloadBlobFile('RPC_REDPEN_LOG.md', md, 'text/markdown;charset=utf-8');
+    liveOp.statusMessage = `Exported RPC_REDPEN_LOG.md (${(liveOp.rpcFieldNotes || []).length} entries).`;
+    onUpdate();
+  });
+
   const bodyEl = container.querySelector('#live-op-tab-body');
 
   // -------------------------------------------------------------------------
@@ -1917,13 +2074,20 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
       ${!liveOp.vaultAdvancedOpen ? `
         <div class="grid-2" style="margin-top:10px;">
           <div class="card">
-            <h4>Enter 12/24-Word Mnemonic</h4>
+            <h4>Enter 12/24-Word Mnemonic (Masked Ingress &amp; Direct .txt File-Drop)</h4>
             <label class="field-label" for="live-in-label">Case Label (optional)</label>
             <input type="text" id="live-in-label" value="${esc(liveOp.sessionLabel)}" placeholder="Challenge Case 4">
-            <label class="field-label" for="live-in-mnemonic">BIP-39 Mnemonic (RAM-only; cleared from input after submission)</label>
-            <textarea id="live-in-mnemonic" class="mono" rows="3" spellcheck="false" placeholder="word1 word2 ... word12"></textarea>
-            <label class="field-label" for="live-in-passphrases">Candidate BIP-39 Passphrases (one per line; empty passphrase always included)</label>
-            <textarea id="live-in-passphrases" class="mono" rows="2" placeholder="optional passphrase guesses"></textarea>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;">
+              <label class="field-label" for="live-in-mnemonic" style="margin:0;">BIP-39 Mnemonic (RAM-only; masked by default)</label>
+              <label style="font-size:0.8rem;"><input type="checkbox" id="chk-mask-mnemonic" data-testid="chk-mask-mnemonic" ${liveOp.maskSecretsInput !== false ? 'checked' : ''}> Mask secret text visually</label>
+            </div>
+            <textarea id="live-in-mnemonic" class="mono" rows="3" spellcheck="false" autocomplete="off" style="${liveOp.maskSecretsInput !== false ? '-webkit-text-security:disc;text-security:disc;' : ''}" placeholder="word1 word2 ... word12"></textarea>
+            <div style="margin-top:6px;padding:8px;border:1px dashed var(--border);border-radius:8px;">
+              <label class="field-label" for="live-in-mnemonic-file" style="margin:0 0 4px;">Zero-Echo Direct <code>.txt</code> File-Drop Loader (loads straight to RAM without painting DOM)</label>
+              <input type="file" id="live-in-mnemonic-file" data-testid="live-in-mnemonic-file" accept=".txt,text/plain">
+            </div>
+            <label class="field-label" for="live-in-passphrases" style="margin-top:6px;">Candidate BIP-39 Passphrases (one per line; empty passphrase always included)</label>
+            <textarea id="live-in-passphrases" class="mono" rows="2" autocomplete="off" style="${liveOp.maskSecretsInput !== false ? '-webkit-text-security:disc;text-security:disc;' : ''}" placeholder="optional passphrase guesses"></textarea>
             <label class="field-label" for="live-in-clues">Entrant Notes / Contextual Hints</label>
             <textarea id="live-in-clues" rows="2" placeholder="Path clues, locktime hints, chain observations...">${esc(liveOp.cluesNote)}</textarea>
             <div class="btn-row">
@@ -1955,14 +2119,19 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
             <h4>All Key Formats (Mnemonic / WIF / Raw 64-Hex Key)</h4>
             <label class="field-label" for="live-in-label">Case Label</label>
             <input type="text" id="live-in-label" value="${esc(liveOp.sessionLabel)}">
-            <label class="field-label" for="live-in-mnemonic">BIP-39 Mnemonic</label>
-            <textarea id="live-in-mnemonic" class="mono" rows="2" spellcheck="false" placeholder="optional if loading WIF or raw key"></textarea>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;">
+              <label class="field-label" for="live-in-mnemonic" style="margin:0;">BIP-39 Mnemonic</label>
+              <label style="font-size:0.8rem;"><input type="checkbox" id="chk-mask-mnemonic" data-testid="chk-mask-mnemonic" ${liveOp.maskSecretsInput !== false ? 'checked' : ''}> Mask secret text</label>
+            </div>
+            <textarea id="live-in-mnemonic" class="mono" rows="2" spellcheck="false" autocomplete="off" style="${liveOp.maskSecretsInput !== false ? '-webkit-text-security:disc;text-security:disc;' : ''}" placeholder="optional if loading WIF or raw key"></textarea>
+            <label class="field-label" for="live-in-mnemonic-file">Direct <code>.txt</code> Zero-Echo Mnemonic File Loader</label>
+            <input type="file" id="live-in-mnemonic-file" data-testid="live-in-mnemonic-file" accept=".txt,text/plain" style="margin-bottom:6px;">
             <label class="field-label" for="live-in-wif">Bitcoin WIF Private Key</label>
             <input type="password" id="live-in-wif" class="mono" autocomplete="off" placeholder="5... / K... / L... / c...">
             <label class="field-label" for="live-in-rawkey">Raw Private Key (64 hex chars)</label>
             <input type="password" id="live-in-rawkey" class="mono" autocomplete="off" placeholder="64 hex chars (32 bytes) without needing mnemonic">
             <label class="field-label" for="live-in-passphrases">Candidate BIP-39 Passphrases (one per line)</label>
-            <textarea id="live-in-passphrases" class="mono" rows="2"></textarea>
+            <textarea id="live-in-passphrases" class="mono" rows="2" autocomplete="off" style="${liveOp.maskSecretsInput !== false ? '-webkit-text-security:disc;text-security:disc;' : ''}"></textarea>
             <label class="field-label" for="live-in-clues">Contextual Hints</label>
             <textarea id="live-in-clues" rows="2">${esc(liveOp.cluesNote)}</textarea>
             <div class="btn-row">
@@ -2094,6 +2263,57 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
     };
     bodyEl.querySelector('#btn-live-open-session').onclick = () => executeOpenSession({ autoDiscover: false });
     bodyEl.querySelector('#btn-live-open-and-discover')?.addEventListener('click', () => executeOpenSession({ autoDiscover: true }));
+    bodyEl.querySelector('#chk-mask-mnemonic')?.addEventListener('change', (e) => {
+      liveOp.maskSecretsInput = Boolean(e.target.checked);
+      const styleVal = liveOp.maskSecretsInput ? 'disc' : 'none';
+      const mnEl = bodyEl.querySelector('#live-in-mnemonic');
+      const psEl = bodyEl.querySelector('#live-in-passphrases');
+      if (mnEl) { mnEl.style.webkitTextSecurity = styleVal; mnEl.style.textSecurity = styleVal; }
+      if (psEl) { psEl.style.webkitTextSecurity = styleVal; psEl.style.textSecurity = styleVal; }
+    });
+    bodyEl.querySelector('#live-in-mnemonic-file')?.addEventListener('change', async (e) => {
+      const inp = e.currentTarget;
+      const f = inp?.files?.[0];
+      if (!f) return;
+      const openEpoch = (liveOp.localWorkEpoch = (liveOp.localWorkEpoch || 0) + 1);
+      liveOp.errorMessage = '';
+      try {
+        const rawText = await f.text();
+        if (inp) inp.value = '';
+        const firstLine = String(rawText || '').split(/\r?\n/).map((s) => s.trim()).find(Boolean) || '';
+        if (!firstLine) {
+          liveOp.errorMessage = 'EMPTY_MNEMONIC_FILE';
+          onUpdate();
+          return;
+        }
+        const label = bodyEl.querySelector('#live-in-label')?.value || liveOp.sessionLabel || f.name.replace(/\.txt$/i, '');
+        const clues = bodyEl.querySelector('#live-in-clues')?.value || liveOp.cluesNote || '';
+        const res = await localApi(liveOp, 'POST', '/local-api/session/open', {
+          mnemonic: firstLine,
+          candidate_passphrases: [''],
+          label,
+          clues_note: clues,
+        });
+        if (openEpoch !== liveOp.localWorkEpoch) return;
+        if (!res.ok) {
+          liveOp.errorMessage = res.json?.error_code || 'VALIDATION_FAILED';
+          onUpdate();
+          return;
+        }
+        Object.assign(liveOp, createTransientCaseContainer());
+        liveOp.sessionLabel = label;
+        liveOp.cluesNote = clues;
+        liveOp.candidatePassphraseLabels = res.json.data.candidate_passphrase_labels || ['EMPTY_PASSPHRASE'];
+        await probeLocalOperatorBridge(liveOp);
+        if (openEpoch !== liveOp.localWorkEpoch) return;
+        liveOp.statusMessage = `Loaded mnemonic directly from local .txt into Generation ${liveOp.custodyGeneration} RAM (zero DOM echo).`;
+      } catch (err) {
+        if (inp) inp.value = '';
+        if (openEpoch !== liveOp.localWorkEpoch) return;
+        liveOp.errorMessage = err?.message || 'MNEMONIC_FILE_READ_FAILED';
+      }
+      onUpdate();
+    });
 
     if (liveOp.vaultAdvancedOpen) {
       bodyEl.querySelector('#chk-v-mnem').onchange = (e) => { liveOp.vaultIncludeMnemonic = e.target.checked; };
@@ -2235,7 +2455,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
   // -------------------------------------------------------------------------
   } else if (liveOp.activeTab === 'matrix') {
     const ids = liveOp.matrixResult?.identifiers || [];
-    const initialCount = Math.min(ids.length, 200);
+    const initialCount = Math.min(ids.length, 100);
     liveOp.visibleMatrixCount = initialCount;
     const formatMatrixRowHtml = (row) => {
       const paths = Array.isArray(row.provenance_paths) ? row.provenance_paths : [];
@@ -3676,6 +3896,11 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
             <input type="text" id="live-app-spender" class="mono" value="${esc(liveOp.approvalSpender)}" placeholder="0x...">
             <label class="field-label" for="live-app-amount">Amount (base units integer)</label>
             <input type="text" id="live-app-amount" class="mono" value="${esc(liveOp.approvalAmountBaseUnits)}">
+            <div class="grid-2" style="margin-top:6px;">
+              <div><label class="field-label" for="live-app-token-symbol">Token Symbol (USDT-class zero-first guard)</label><input type="text" id="live-app-token-symbol" value="${esc(liveOp.approvalTokenSymbol || '')}" placeholder="e.g. USDT / USDC"></div>
+              <div><label class="field-label" for="live-app-current-allowance">Observed Current Allowance (raw)</label><input type="text" id="live-app-current-allowance" class="mono" value="${esc(liveOp.approvalCurrentAllowance || '0')}"></div>
+            </div>
+            ${liveOp.zeroFirstGuardResult?.zero_first_required ? `<div class="live-op-alert is-error" data-testid="zero-first-warning" style="margin-top:6px;"><strong>${esc(liveOp.zeroFirstGuardResult.classification)}:</strong> ${esc((liveOp.zeroFirstGuardResult.recommended_steps || []).join(' → '))}</div>` : ''}
             <div class="grid-3">
               <div>
                 <label class="field-label" for="live-app-key-source">Key Source</label>
@@ -3694,6 +3919,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
             </label>
             <div class="btn-row">
               <button type="button" class="btn-primary" id="btn-live-exec-approval" data-testid="btn-live-exec-approval" ${liveOp.approvalBusy ? 'disabled' : ''}>${liveOp.approvalBusy ? 'Executing approval…' : 'Execute configured approval'}</button>
+              <button type="button" class="btn-chip" id="btn-live-check-zero-first" data-testid="btn-live-check-zero-first">Check Zero-First Guard</button>
               <button type="button" class="btn-secondary" id="btn-live-refresh-receipt" ${liveOp.approvalExecutionResult?.transaction_hash ? '' : 'disabled'}>Refresh transaction receipt</button>
               <button type="button" class="btn-chip" id="btn-live-rehearse-room4" data-testid="btn-live-rehearse-room4">Rehearse on Room 4 Ephemeral Local Chain</button>
             </div>
@@ -3742,8 +3968,15 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
               <div><label class="field-label" for="live-tx-gas">Gas Limit</label><input type="text" id="live-tx-gas" class="mono" value="${esc(liveOp.txGasLimit)}"></div>
               <div><label class="field-label" for="live-tx-maxfee">Max Fee / GasPrice</label><input type="text" id="live-tx-maxfee" class="mono" value="${esc(liveOp.txMaxFeeWei)}"></div>
             </div>
-            <label class="field-label" for="live-tx-prio" style="margin-top:6px;">Max Priority Fee (wei, Type 2)</label>
-            <input type="text" id="live-tx-prio" class="mono" value="${esc(liveOp.txMaxPriorityFeeWei)}">
+            <label class="field-label" for="live-tx-prio" style="margin-top:6px;">Max Priority Fee (wei, Type 2) &amp; Base Fee for 2x/RBF Calculation</label>
+            <div class="grid-2">
+              <input type="text" id="live-tx-prio" class="mono" value="${esc(liveOp.txMaxPriorityFeeWei)}">
+              <input type="text" id="live-tx-basefee" class="mono" value="${esc(liveOp.txBaseFeeWei || '15000000000')}" placeholder="baseFee wei">
+            </div>
+            <div class="btn-row" style="margin-top:6px;">
+              <button type="button" class="btn-chip" id="btn-live-rbf-bump" data-testid="btn-live-rbf-bump">Compute 2x BaseFee + 20% RBF Speed-Up</button>
+            </div>
+            ${liveOp.feeScheduleResult ? `<p class="muted mono" style="font-size:0.78rem;margin:4px 0;">${esc(liveOp.feeScheduleResult.headroom_formula)} → maxFee=${esc(liveOp.feeScheduleResult.max_fee_per_gas_wei)} · prio=${esc(liveOp.feeScheduleResult.max_priority_fee_per_gas_wei)}</p>` : ''}
             <div class="grid-4" style="margin-top:6px;">
               <div>
                 <label class="field-label" for="live-erc20-fn">ERC-20 Encoder Fn</label>
@@ -3763,10 +3996,13 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
             <input type="text" id="live-tx-data" class="mono" value="${esc(liveOp.txDataHex)}">
             <label class="field-label" for="live-msg-text">EIP-191 Personal Sign Message</label>
             <input type="text" id="live-msg-text" value="${esc(liveOp.msgText)}">
+            <label class="field-label" for="live-eip712-json" style="margin-top:6px;">EIP-712 Typed Data v4 JSON (Permit / Permit2 / Seaport)</label>
+            <textarea id="live-eip712-json" class="mono" rows="4">${esc(liveOp.eip712TypedDataText || '')}</textarea>
             <div class="btn-row">
               <button type="button" class="btn-chip" id="btn-live-encode-erc20">Encode Calldata</button>
               <button type="button" class="btn-chip" id="btn-live-sim-tx">Simulate eth_call</button>
               <button type="button" class="btn-primary" id="btn-live-sign-msg">Sign EIP-191 Message</button>
+              <button type="button" class="btn-primary" id="btn-live-sign-eip712" data-testid="btn-live-sign-eip712">Sign EIP-712 Typed Data v4</button>
               <button type="button" class="btn-secondary" id="btn-live-sign-tx">Sign EVM Transaction (Dry-Run)</button>
             </div>
             ${liveOp.signedResult?.rawTransactionHex ? `
@@ -3775,9 +4011,15 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
                 <button type="button" class="btn-secondary" id="btn-live-broadcast-tx">Broadcast Signed Raw Tx</button>
               </div>
             ` : ''}
+            ${liveOp.broadcastResult?.tx_hash ? `
+              <div class="btn-row" style="align-items:center;">
+                <button type="button" class="btn-chip" id="btn-live-refresh-broadcast-receipt" data-testid="btn-live-refresh-broadcast-receipt">Refresh Broadcast Receipt (Zero Rebroadcast)</button>
+              </div>
+            ` : ''}
             ${liveOp.simResult ? `<pre class="output-box" style="max-height:130px;">${esc(pretty(liveOp.simResult))}</pre>` : ''}
             ${liveOp.signedResult ? `<pre class="output-box" style="max-height:150px;">${esc(pretty(liveOp.signedResult))}</pre>` : ''}
             ${liveOp.broadcastResult ? `<pre class="output-box" style="max-height:130px;">${esc(pretty(liveOp.broadcastResult))}</pre>` : ''}
+            ${liveOp.broadcastReceiptPollResult ? `<pre class="output-box" data-testid="live-broadcast-receipt-out" style="max-height:140px;">${esc(pretty(liveOp.broadcastReceiptPollResult))}</pre>` : ''}
           </div>
 
           <div class="card">
@@ -3807,8 +4049,25 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
             <textarea id="live-sol-tx-b64" class="mono" rows="2" placeholder="AQAAAAAAAAAAAAAA...">${esc(liveOp.solSimTxBase64 || '')}</textarea>
             <div class="btn-row">
               <button type="button" class="btn-secondary" id="btn-live-sim-sol" data-testid="btn-live-sim-sol">Simulate Solana Transaction</button>
+              <label style="display:inline-flex;align-items:center;gap:4px;"><input type="checkbox" id="live-sol-broadcast-confirm"> Confirm live Solana broadcast</label>
+              <button type="button" class="btn-secondary" id="btn-live-broadcast-sol" data-testid="btn-live-broadcast-sol">Broadcast Signed Solana Tx</button>
             </div>
             ${liveOp.solSimResult ? `<pre class="output-box" data-testid="live-sol-sim-out" style="max-height:150px;">${esc(pretty(liveOp.solSimResult))}</pre>` : ''}
+            ${liveOp.solBroadcastResult ? `<pre class="output-box" data-testid="live-sol-broadcast-out" style="max-height:130px;">${esc(pretty(liveOp.solBroadcastResult))}</pre>` : ''}
+            <hr style="border-color:var(--border);margin:12px 0;">
+            <h4>Bitcoin BIP-174 PSBT v0 Inspector &amp; BIP-143/341 SegWit Witness Signer</h4>
+            <label class="field-label" for="live-btc-psbt-b64">PSBT Base64 (magic <code>cHNidP8...</code>)</label>
+            <textarea id="live-btc-psbt-b64" class="mono" rows="2" placeholder="cHNidP8BA...">${esc(liveOp.btcPsbtBase64 || '')}</textarea>
+            <div class="grid-2" style="margin-top:6px;">
+              <div><label class="field-label" for="live-btc-path">BTC Derivation Path</label><input type="text" id="live-btc-path" class="mono" value="${esc(liveOp.btcKeyPath || "m/84'/0'/0'/0/0")}"></div>
+              <div><label class="field-label" for="live-btc-sighash-hex">32-Byte BIP-143/341 Sighash Hex</label><input type="text" id="live-btc-sighash-hex" class="mono" value="${esc(liveOp.btcSighashHex || '')}" placeholder="64 hex chars"></div>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn-chip" id="btn-live-inspect-btc-psbt" data-testid="btn-live-inspect-btc-psbt">Inspect PSBT v0</button>
+              <button type="button" class="btn-primary" id="btn-live-sign-btc-segwit" data-testid="btn-live-sign-btc-segwit">Sign BTC SegWit Digest</button>
+            </div>
+            ${liveOp.btcPsbtResult ? `<pre class="output-box" data-testid="live-btc-psbt-out" style="max-height:140px;">${esc(pretty(liveOp.btcPsbtResult))}</pre>` : ''}
+            ${liveOp.btcSignedResult ? `<pre class="output-box" data-testid="live-btc-sign-out" style="max-height:140px;">${esc(pretty(liveOp.btcSignedResult))}</pre>` : ''}
           </div>
         </div>
       `}
@@ -3822,6 +4081,8 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
       liveOp.approvalTokenContract = bodyEl.querySelector('#live-app-token')?.value.trim() ?? liveOp.approvalTokenContract;
       liveOp.approvalSpender = bodyEl.querySelector('#live-app-spender')?.value.trim() ?? liveOp.approvalSpender;
       liveOp.approvalAmountBaseUnits = bodyEl.querySelector('#live-app-amount')?.value.trim() ?? liveOp.approvalAmountBaseUnits;
+      liveOp.approvalTokenSymbol = bodyEl.querySelector('#live-app-token-symbol')?.value.trim() ?? liveOp.approvalTokenSymbol;
+      liveOp.approvalCurrentAllowance = bodyEl.querySelector('#live-app-current-allowance')?.value.trim() ?? liveOp.approvalCurrentAllowance;
       liveOp.approvalKeySource = bodyEl.querySelector('#live-app-key-source')?.value || liveOp.approvalKeySource;
       liveOp.approvalKeyPath = bodyEl.querySelector('#live-app-path')?.value.trim() ?? liveOp.approvalKeyPath;
       liveOp.approvalPassphraseLabel = bodyEl.querySelector('#live-app-pass')?.value.trim() ?? liveOp.approvalPassphraseLabel;
@@ -3843,7 +4104,16 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
       liveOp.txGasLimit = bodyEl.querySelector('#live-tx-gas')?.value.trim() || '100000';
       liveOp.txMaxFeeWei = bodyEl.querySelector('#live-tx-maxfee')?.value.trim() || '30000000000';
       liveOp.txMaxPriorityFeeWei = bodyEl.querySelector('#live-tx-prio')?.value.trim() || '1500000000';
+      liveOp.txBaseFeeWei = bodyEl.querySelector('#live-tx-basefee')?.value.trim() || liveOp.txBaseFeeWei || '15000000000';
       liveOp.txGasPriceWei = liveOp.txMaxFeeWei;
+      const tdEl = bodyEl.querySelector('#live-eip712-json');
+      if (tdEl) liveOp.eip712TypedDataText = tdEl.value;
+      const bpEl = bodyEl.querySelector('#live-btc-psbt-b64');
+      const bkEl = bodyEl.querySelector('#live-btc-path');
+      const bsEl = bodyEl.querySelector('#live-btc-sighash-hex');
+      if (bpEl) liveOp.btcPsbtBase64 = bpEl.value.trim();
+      if (bkEl) liveOp.btcKeyPath = bkEl.value.trim();
+      if (bsEl) liveOp.btcSighashHex = bsEl.value.trim();
       liveOp.erc20Fn = bodyEl.querySelector('#live-erc20-fn')?.value || liveOp.erc20Fn;
       liveOp.erc20Owner = bodyEl.querySelector('#live-erc20-owner')?.value.trim() ?? liveOp.erc20Owner;
       liveOp.erc20Spender = bodyEl.querySelector('#live-erc20-spender')?.value.trim() ?? liveOp.erc20Spender;
@@ -3988,6 +4258,28 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
           }
         }
       };
+      bodyEl.querySelector('#btn-live-check-zero-first')?.addEventListener('click', async () => {
+        readApprovalFields();
+        liveOp.errorMessage = '';
+        const opEpoch = liveOp.localWorkEpoch || 0;
+        try {
+          const res = await localApi(liveOp, 'POST', '/local-api/evm/zero-first-check', {
+            current_allowance: liveOp.approvalCurrentAllowance || '0',
+            target_allowance: liveOp.approvalAmountBaseUnits || '0',
+            token_symbol: liveOp.approvalTokenSymbol || '',
+          });
+          if (opEpoch !== (liveOp.localWorkEpoch || 0)) return;
+          if (!res.ok) liveOp.errorMessage = res.json?.error_code || 'ZERO_FIRST_CHECK_FAILED';
+          else {
+            liveOp.zeroFirstGuardResult = res.json.data;
+            liveOp.statusMessage = `Zero-first check: ${res.json.data.classification}`;
+          }
+        } catch (err) {
+          if (opEpoch !== (liveOp.localWorkEpoch || 0)) return;
+          liveOp.errorMessage = err?.message || 'ZERO_FIRST_CHECK_ERROR';
+        }
+        onUpdate();
+      });
       bodyEl.querySelector('#btn-live-refresh-receipt')?.addEventListener('click', async () => {
         readApprovalFields();
         liveOp.errorMessage = '';
@@ -4070,6 +4362,152 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
         }
         onUpdate();
       };
+      bodyEl.querySelector('#btn-live-rbf-bump')?.addEventListener('click', async () => {
+        readAdvancedTxFields();
+        liveOp.errorMessage = '';
+        const opEpoch = liveOp.localWorkEpoch || 0;
+        try {
+          const res = await localApi(liveOp, 'POST', '/local-api/evm/fee-schedule', {
+            base_fee_wei: liveOp.txBaseFeeWei || '15000000000',
+            max_priority_fee_wei: liveOp.txMaxPriorityFeeWei || '1500000000',
+            rbf_bump_pct: 20,
+          });
+          if (opEpoch !== (liveOp.localWorkEpoch || 0)) return;
+          if (!res.ok) liveOp.errorMessage = res.json?.error_code || 'FEE_SCHEDULE_FAILED';
+          else {
+            liveOp.feeScheduleResult = res.json.data;
+            liveOp.txMaxFeeWei = res.json.data.max_fee_per_gas_wei;
+            liveOp.txMaxPriorityFeeWei = res.json.data.max_priority_fee_per_gas_wei;
+            liveOp.txGasPriceWei = liveOp.txMaxFeeWei;
+            liveOp.statusMessage = `Updated EIP-1559 fees with 2x baseFee + 20% RBF bump (same nonce ${liveOp.txNonce}).`;
+          }
+        } catch (err) {
+          if (opEpoch !== (liveOp.localWorkEpoch || 0)) return;
+          liveOp.errorMessage = err?.message || 'FEE_SCHEDULE_ERROR';
+        }
+        onUpdate();
+      });
+      bodyEl.querySelector('#btn-live-sign-eip712')?.addEventListener('click', async () => {
+        readAdvancedTxFields();
+        liveOp.errorMessage = '';
+        const opEpoch = liveOp.localWorkEpoch || 0;
+        let parsedTd;
+        try {
+          parsedTd = JSON.parse(liveOp.eip712TypedDataText || '{}');
+        } catch {
+          liveOp.errorMessage = 'INVALID_EIP712_JSON';
+          onUpdate();
+          return;
+        }
+        try {
+          const res = await localApi(liveOp, 'POST', '/local-api/evm/sign', {
+            kind: 'typed_data_v4',
+            typed_data: parsedTd,
+            expected_from: liveOp.expectedFromAddress || null,
+            key_selector: { source: liveOp.keySource, path: liveOp.keyPath, passphrase_label: liveOp.keyPassphraseLabel },
+          });
+          if (opEpoch !== (liveOp.localWorkEpoch || 0)) return;
+          if (!res.ok) liveOp.errorMessage = res.json?.error_code || 'EIP712_SIGN_FAILED';
+          else {
+            liveOp.signedResult = res.json.data;
+            liveOp.statusMessage = `EIP-712 Typed Data v4 signed cleanly (ecRecover=${res.json.data.ecRecoverVerified}).`;
+          }
+        } catch (err) {
+          if (opEpoch !== (liveOp.localWorkEpoch || 0)) return;
+          liveOp.errorMessage = err?.message || 'EIP712_SIGN_ERROR';
+        }
+        onUpdate();
+      });
+      bodyEl.querySelector('#btn-live-refresh-broadcast-receipt')?.addEventListener('click', async () => {
+        readAdvancedTxFields();
+        liveOp.errorMessage = '';
+        const opEpoch = liveOp.localWorkEpoch || 0;
+        try {
+          const res = await localApi(liveOp, 'POST', '/local-api/evm/broadcast-receipt', {
+            rpc_url: liveOp.txRpcUrl,
+            tx_hash: liveOp.broadcastResult?.tx_hash || '',
+            expected_from: liveOp.expectedFromAddress || null,
+            expected_to: liveOp.txTo || null,
+            prior_mined_receipt: liveOp.broadcastReceiptPollResult?.receipt || null,
+          });
+          if (opEpoch !== (liveOp.localWorkEpoch || 0)) return;
+          if (!res.ok) liveOp.errorMessage = res.json?.error_code || 'BROADCAST_RECEIPT_POLL_FAILED';
+          else {
+            liveOp.broadcastReceiptPollResult = res.json.data;
+            liveOp.receiptHistory = [res.json.data, ...liveOp.receiptHistory];
+            liveOp.statusMessage = `Broadcast receipt poll: ${res.json.data.state} (zero rebroadcast).`;
+          }
+        } catch (err) {
+          if (opEpoch !== (liveOp.localWorkEpoch || 0)) return;
+          liveOp.errorMessage = err?.message || 'BROADCAST_RECEIPT_POLL_ERROR';
+        }
+        onUpdate();
+      });
+      bodyEl.querySelector('#btn-live-broadcast-sol')?.addEventListener('click', async () => {
+        readAdvancedTxFields();
+        liveOp.errorMessage = '';
+        const opEpoch = liveOp.localWorkEpoch || 0;
+        const confirmed = Boolean(bodyEl.querySelector('#live-sol-broadcast-confirm')?.checked);
+        try {
+          const res = await localApi(liveOp, 'POST', '/local-api/solana/broadcast', {
+            rpc_url: liveOp.solRpcUrl,
+            signed_transaction_base64: liveOp.solSimTxBase64,
+            operator_confirmed_broadcast: confirmed,
+          });
+          if (opEpoch !== (liveOp.localWorkEpoch || 0)) return;
+          if (!res.ok) liveOp.errorMessage = res.json?.error_code || 'SOL_BROADCAST_FAILED';
+          else {
+            liveOp.solBroadcastResult = res.json.data;
+            liveOp.receiptHistory = [res.json.data, ...liveOp.receiptHistory];
+            liveOp.statusMessage = `Solana transaction submitted: ${res.json.data.signature}`;
+          }
+        } catch (err) {
+          if (opEpoch !== (liveOp.localWorkEpoch || 0)) return;
+          liveOp.errorMessage = err?.message || 'SOL_BROADCAST_ERROR';
+        }
+        onUpdate();
+      });
+      bodyEl.querySelector('#btn-live-inspect-btc-psbt')?.addEventListener('click', async () => {
+        readAdvancedTxFields();
+        liveOp.errorMessage = '';
+        const opEpoch = liveOp.localWorkEpoch || 0;
+        try {
+          const res = await localApi(liveOp, 'POST', '/local-api/btc/inspect-psbt', {
+            psbt_base64: liveOp.btcPsbtBase64,
+          });
+          if (opEpoch !== (liveOp.localWorkEpoch || 0)) return;
+          if (!res.ok) liveOp.errorMessage = res.json?.error_code || 'BTC_PSBT_INSPECT_FAILED';
+          else {
+            liveOp.btcPsbtResult = res.json.data;
+            liveOp.statusMessage = `PSBT v0 verified (${res.json.data.input_count} in / ${res.json.data.output_count} out).`;
+          }
+        } catch (err) {
+          if (opEpoch !== (liveOp.localWorkEpoch || 0)) return;
+          liveOp.errorMessage = err?.message || 'BTC_PSBT_INSPECT_ERROR';
+        }
+        onUpdate();
+      });
+      bodyEl.querySelector('#btn-live-sign-btc-segwit')?.addEventListener('click', async () => {
+        readAdvancedTxFields();
+        liveOp.errorMessage = '';
+        const opEpoch = liveOp.localWorkEpoch || 0;
+        try {
+          const res = await localApi(liveOp, 'POST', '/local-api/btc/sign-segwit', {
+            sighash_hex: liveOp.btcSighashHex,
+            key_selector: { source: liveOp.keySource, path: liveOp.btcKeyPath || "m/84'/0'/0'/0/0", passphrase_label: liveOp.keyPassphraseLabel },
+          });
+          if (opEpoch !== (liveOp.localWorkEpoch || 0)) return;
+          if (!res.ok) liveOp.errorMessage = res.json?.error_code || 'BTC_SEGWIT_SIGN_FAILED';
+          else {
+            liveOp.btcSignedResult = res.json.data;
+            liveOp.statusMessage = `BTC SegWit witness signed cleanly (low-S canonical, selfVerified=${res.json.data.ecdsaSelfVerified}).`;
+          }
+        } catch (err) {
+          if (opEpoch !== (liveOp.localWorkEpoch || 0)) return;
+          liveOp.errorMessage = err?.message || 'BTC_SEGWIT_SIGN_ERROR';
+        }
+        onUpdate();
+      });
       bodyEl.querySelector('#btn-live-sim-tx').onclick = async () => {
         readAdvancedTxFields();
         liveOp.errorMessage = '';

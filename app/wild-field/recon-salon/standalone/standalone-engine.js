@@ -16,27 +16,36 @@ import {
 import {
   CANONICAL_SOLANA_MINTS,
   EXTENDED_PROFILE_IDS,
+  computeBip143SegwitSighash,
+  computeBip341TaprootSighash,
   decryptLocalVaultDocument,
   deriveFullPuzzleMatrix,
   encodeErc20Calldata,
   encodeWifPrivateKey,
   encryptLocalVaultDocument,
+  parsePsbtBase64,
   parseWifPrivateKey,
+  signBtcSegwitDigest,
   signEvmPersonalMessage,
   signEvmTransaction,
+  signEvmTypedDataV4,
   signSolanaMessageBytes,
 } from '../../../../native/house-secret-boundary/live-operator-crypto.mjs';
 import {
   DEFAULT_RPC_PRESETS,
   analyzeEvmBytecodeStatic,
   broadcastSignedEvmTransactionLive,
+  broadcastSignedSolanaTransactionLive,
   classifyApprovalReceipt,
+  computeEip1559SafeFeeSchedule,
   discoverApprovalHistory,
+  evaluateZeroFirstAllowanceRequirement,
   harvestBitcoinAddressesLive,
   harvestEvmAddressesLive,
   harvestSolanaAddressesLive,
   inspectEnsNameLive,
   inspectEvmContractLive,
+  pollEvmBroadcastReceiptLive,
   retainAcquisition,
   simulateEvmTransactionLive,
   simulateSolanaTransactionLive,
@@ -876,6 +885,11 @@ export function createStandaloneEngine({
               if (body.expected_from && r.signer.toLowerCase() !== String(body.expected_from).trim().toLowerCase()) return bad('EXPECTED_SIGNER_MISMATCH');
               return ok(r);
             }
+            if (body.kind === 'typed_data_v4') {
+              const r = withSecp256k1Key(sel, (k) => signEvmTypedDataV4({ privateKey32: k, typedData: body.typed_data }));
+              if (body.expected_from && r.signer.toLowerCase() !== String(body.expected_from).trim().toLowerCase()) return bad('EXPECTED_SIGNER_MISMATCH');
+              return ok(r);
+            }
             const tx = body.tx || {};
             const r = withSecp256k1Key(sel, (k) => signEvmTransaction({
               privateKey32: k,
@@ -906,6 +920,35 @@ export function createStandaloneEngine({
             rpcUrl: String(body.rpc_url).trim(),
             rawTransactionHex: String(body.raw_transaction_hex || '').trim(),
             fetchImpl,
+          }));
+        }
+        case '/local-api/evm/broadcast-receipt': {
+          return ok(await pollEvmBroadcastReceiptLive({
+            rpcUrl: String(body.rpc_url || DEFAULT_RPC_PRESETS.ethereum.rpcUrl).trim(),
+            txHash: String(body.tx_hash || body.transaction_hash || '').trim(),
+            expectedFrom: body.expected_from || null,
+            expectedTo: body.expected_to || null,
+            priorMinedReceipt: body.prior_mined_receipt || null,
+            fetchImpl,
+          }));
+        }
+        case '/local-api/evm/fee-schedule': {
+          try {
+            return ok(computeEip1559SafeFeeSchedule({
+              baseFeeWei: body.base_fee_wei ?? '0',
+              maxPriorityFeeWei: body.max_priority_fee_wei ?? '1500000000',
+              rbfBumpPct: body.rbf_bump_pct ?? 0,
+            }));
+          } catch (err) {
+            return bad(err?.message || 'INVALID_FEE_SCHEDULE', 400);
+          }
+        }
+        case '/local-api/evm/zero-first-check': {
+          return ok(evaluateZeroFirstAllowanceRequirement({
+            currentAllowance: body.current_allowance ?? '0',
+            targetAllowance: body.target_allowance ?? '0',
+            tokenSymbol: body.token_symbol || '',
+            requireZeroFirst: Boolean(body.require_zero_first),
           }));
         }
         case '/local-api/solana/sign': {
@@ -957,6 +1000,52 @@ export function createStandaloneEngine({
             commitment: String(body.commitment || 'processed'),
             fetchImpl,
           }));
+        case '/local-api/solana/broadcast': {
+          if (body.operator_confirmed_broadcast !== true) return bad('EXPLICIT_OPERATOR_BROADCAST_CONFIRMATION_REQUIRED');
+          return ok(await broadcastSignedSolanaTransactionLive({
+            rpcUrl: String(body.rpc_url || DEFAULT_RPC_PRESETS.solana.rpcUrl).trim(),
+            signedTransactionBase64: body.signed_transaction_base64 || body.transaction_base64,
+            skipPreflight: Boolean(body.skip_preflight),
+            preflightCommitment: String(body.preflight_commitment || 'confirmed'),
+            fetchImpl,
+          }));
+        }
+        case '/local-api/btc/inspect-psbt': {
+          try {
+            return ok(parsePsbtBase64(body.psbt_base64));
+          } catch (err) {
+            return bad(err?.message || 'INVALID_PSBT', 400);
+          }
+        }
+        case '/local-api/btc/sign-segwit': {
+          const g = needSession();
+          if (g) return g;
+          const sel = { path: "m/84'/0'/0'/0/0", ...(body.key_selector || {}) };
+          try {
+            let sighash32 = body.sighash_hex || null;
+            let preimageMeta = null;
+            if (!sighash32 && body.bip143 && typeof body.bip143 === 'object') {
+              const sh = computeBip143SegwitSighash(body.bip143);
+              sighash32 = sh.sighashBytes;
+              preimageMeta = { standard: 'BIP-143', hashPrevoutsHex: sh.hashPrevoutsHex, hashOutputsHex: sh.hashOutputsHex };
+            } else if (!sighash32 && body.bip341 && typeof body.bip341 === 'object') {
+              const sh = computeBip341TaprootSighash(body.bip341);
+              sighash32 = sh.sighashBytes;
+              preimageMeta = { standard: 'BIP-341', hashType: sh.hashType, inputIndex: sh.inputIndex };
+            }
+            if (!sighash32) return bad('VALIDATION_FAILED', 400);
+            const r = withSecp256k1Key(sel, (k) => signBtcSegwitDigest({
+              privateKey32: k,
+              sighash32,
+              sighashType: body.sighash_type !== undefined ? Number(body.sighash_type) : 1,
+            }));
+            return ok(preimageMeta ? { ...r, preimage: preimageMeta } : r);
+          } catch (err) {
+            const code = err?.message;
+            if (code === 'SIGNING_KEY_UNAVAILABLE' || code === 'UNKNOWN_PASSPHRASE_LABEL') return bad(code, 400);
+            return bad('SIGNING_FAILED', 400);
+          }
+        }
         default:
           return bad('UNKNOWN_LOCAL_API_ROUTE', 404);
       }
