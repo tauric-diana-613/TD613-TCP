@@ -19,7 +19,7 @@ export const HOST_RECEIPT_SCHEMA = 'td613.dollhouse.installed-host-qualification
 
 const EXPECTED_APERTURE_VERSION = 'v3.3-alpha';
 const EXPECTED_APERTURE_SCHEMA = 'td613-aperture/v3.3-alpha';
-const EXPECTED_REPLAY_STABILITY = 'HELD_NOT_YET_WITNESSED';
+const EXPECTED_REPLAY_STABILITY = 'WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
 export const REQUIRED_EXECUTABLE_MODULES = Object.freeze([
@@ -241,7 +241,8 @@ try {
     engine_meta: {
       candidate_version: engine.APERTURE_V33_CANDIDATE_VERSION ?? null,
       candidate_schema: engine.APERTURE_V33_CANDIDATE_SCHEMA ?? null,
-      replay_stability: engine.APERTURE_V32_REPLAY_STABILITY ?? null
+      replay_stability: engine.APERTURE_V33_REPLAY_STABILITY ?? engine.APERTURE_V32_REPLAY_STABILITY ?? null,
+      v32_baseline_replay_stability: engine.APERTURE_V32_REPLAY_STABILITY ?? null
     },
     self_test: selfTest,
     design_conductor: {
@@ -794,7 +795,7 @@ export async function runApertureDollhouseInheritanceCheck(options = {}) {
       pushFinding('stratum_02_engine_identity_and_digest', 'UNQUALIFIED_CAPABILITY', `Engine self-test failed: ${selfTest?.scalar_inherited_passed} / ${selfTest?.matrix_rehab_passed}`);
     }
     if (engineMeta?.replay_stability !== EXPECTED_REPLAY_STABILITY) {
-      pushFinding('stratum_02_engine_identity_and_digest', 'INCOMPATIBLE', 'classification_replay_stability must remain HELD_NOT_YET_WITNESSED');
+      pushFinding('stratum_02_engine_identity_and_digest', 'INCOMPATIBLE', `classification_replay_stability must equal ${EXPECTED_REPLAY_STABILITY}`);
     }
   }
   const stratum02 = {

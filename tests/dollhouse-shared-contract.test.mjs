@@ -202,7 +202,7 @@ test('DH-A04 corrects both directions and leaves unrelated and undecidable findi
   assert.equal(lostClearanceJson.commission_record.blockers[0].claim_id, audition.claim.id);
   const ready = safeParse(prepare(corrected));
   assert.equal(ready.scientific_companion_audit.operation.decisions[0].disposition, 'CLEARED');
-  assert.equal(ready.scientific_companion_audit.nested_extension_holds[0].status, 'HELD_NOT_YET_WITNESSED');
+  assert.equal(ready.scientific_companion_audit.nested_extension_holds[0].status, 'WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED');
   const done = safeParse(materialize(corrected.id, ready.commission_record.execution_attempt_id));
   assert.equal(done.commission_record.status, 'COMMITTED');
   assert.equal(done.commission_record.edition.byte_id, createHash('sha256').update(opera).digest('hex'));
@@ -232,7 +232,7 @@ test('DH-A04 corrects both directions and leaves unrelated and undecidable findi
   }
   const permitted = cli('design', make('writer', 'PREPARE_DESIGN', { version_id: corrected.id }), 'human');
   assert.equal(permitted.status, 0, permitted.stderr);
-  assert.match(permitted.stdout, /classification_replay_stability = HELD_NOT_YET_WITNESSED/);
+  assert.match(permitted.stdout, /classification_replay_stability = WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED/);
   assert.match(permitted.stdout, /Operation: repair-use/);
   assert.match(permitted.stdout, /Current operational authority at evaluation: PERMITTED/);
   const inspected = run('observer', 'INSPECT_CLAIM', { claim_id: repaired.claim.id });

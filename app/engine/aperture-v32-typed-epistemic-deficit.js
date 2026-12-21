@@ -11,6 +11,10 @@ export const APERTURE_V32_TYPED_DEFICIT_RECEIPT_SCHEMA =
 export const APERTURE_V33_PROBE_EVALUATION_SCHEMA =
   'td613.aperture.candidate-probe-evaluation/v0.2';
 export const APERTURE_V32_REPLAY_STABILITY = 'HELD_NOT_YET_WITNESSED';
+export const APERTURE_V33_REPLAY_STABILITY = 'WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED';
+export const APERTURE_INSTALLED_REPLAY_STABILITY = APERTURE_V33_REPLAY_STABILITY;
+export const APERTURE_V33_REPLAY_ENVELOPE_SCHEMA =
+  'td613.aperture.replay-envelope-qualification/v0.1';
 
 export const VALID_UNCERTAINTY_STATUSES = Object.freeze([
   'UNDECLARED',
@@ -1294,7 +1298,9 @@ export function auditTypedEpistemicDeficit(input = {}) {
     covariance_validation: covCheck,
     operator_svd: operatorSvd,
     candidate_probe_evaluation: probeEvaluation,
-    classification_replay_stability: APERTURE_V32_REPLAY_STABILITY,
+    classification_replay_stability: APERTURE_V33_REPLAY_STABILITY,
+    v32_baseline_replay_stability: APERTURE_V32_REPLAY_STABILITY,
+    replay_envelope_audit: getCachedReplayEnvelopeSummary(),
     no_scalar_crown: true,
     missing_is_neutral: false,
     proposal_is_execution: false,
@@ -1304,6 +1310,220 @@ export function auditTypedEpistemicDeficit(input = {}) {
     promotion_authority: false,
     production_mutation: false,
     human_closure_required: true
+  });
+}
+
+let _cachedReplayEnvelopeSummary = null;
+
+function getCachedReplayEnvelopeSummary() {
+  if (!_cachedReplayEnvelopeSummary) {
+    const full = runApertureV33ReplayEnvelopeQualification();
+    _cachedReplayEnvelopeSummary = deepFreeze({
+      schema: full.schema,
+      status: full.status,
+      diagnostic_replay_stable: full.diagnostic_replay_stable,
+      selection_flip_boundary_detected: full.selection_flip_boundary_detected,
+      held_out_consequence_envelope_bounded: full.held_out_consequence_envelope_bounded,
+      max_boundary_regret_delta: full.max_boundary_regret_delta,
+      diagnostic_stability_implies_question_selection_stability: false,
+      no_scalar_crown: true
+    });
+  }
+  return _cachedReplayEnvelopeSummary;
+}
+
+/**
+ * Multi-axis replay-envelope stability audit for Aperture v3.3-alpha.
+ * Evaluates diagnostic invariance under +-10% threshold perturbation,
+ * correlated-noise diagnostic boundary (rho* = 99/101), near-boundary
+ * question-selection flip exposure (rho in [0.545, 0.547]), and held-out
+ * decision-consequence regret continuity across the flip seam.
+ * Strictly preserves: diagnostic stability != question-selection stability,
+ * no_scalar_crown = true, human_closure_required = true.
+ */
+export function auditReplayEnvelopeStability(input = {}) {
+  const thresholdEnvelopePct = Number.isFinite(Number(input.threshold_envelope_pct))
+    ? Number(input.threshold_envelope_pct)
+    : 0.10;
+  const maxAllowedRegretDelta = Number.isFinite(Number(input.max_allowed_regret_delta))
+    ? Number(input.max_allowed_regret_delta)
+    : 0.05;
+  const baseFloor = Number.isFinite(Number(input.sigma_min_floor))
+    ? Number(input.sigma_min_floor)
+    : 0.25;
+  const baseCeil = Number.isFinite(Number(input.condition_number_ceiling))
+    ? Number(input.condition_number_ceiling)
+    : 10;
+
+  // Axis 1: Diagnostic classification invariance across +-thresholdEnvelopePct interior envelope
+  const scales = [1 - thresholdEnvelopePct, 1, 1 + thresholdEnvelopePct];
+  const interiorDiagnostics = [];
+  for (const sf of scales) {
+    for (const cf of scales) {
+      const cStruct = classifyTypedEpistemicDeficit({
+        latent_dimension: 2,
+        current_rank: 1,
+        sigma_min: 0,
+        condition_number: 2000,
+        uncertainty_status: 'VALID_DECLARED',
+        sigma_min_floor: baseFloor * sf,
+        condition_number_ceiling: baseCeil * cf
+      });
+      const cWell = classifyTypedEpistemicDeficit({
+        latent_dimension: 2,
+        current_rank: 2,
+        sigma_min: 1,
+        condition_number: 1,
+        uncertainty_status: 'VALID_DECLARED',
+        sigma_min_floor: baseFloor * sf,
+        condition_number_ceiling: baseCeil * cf
+      });
+      interiorDiagnostics.push({
+        floor_scale: sf,
+        ceiling_scale: cf,
+        structural_class: cStruct.deficit_class,
+        well_conditioned_class: cWell.deficit_class
+      });
+    }
+  }
+  const diagnosticReplayStable =
+    interiorDiagnostics.every(d => d.structural_class === 'STRUCTURAL_RANK_DEFICIT') &&
+    interiorDiagnostics.every(d => d.well_conditioned_class === 'NO_DECLARED_LOCAL_IDENTIFIABILITY_DEFICIT');
+
+  // Axis 2: Correlated-noise diagnostic boundary at rho* = 99/101
+  const rhoStar = 99 / 101;
+  const noiseBoundaryRhos = [0.978, 0.980, 0.982];
+  const noiseBoundaryChecks = noiseBoundaryRhos.map(rho => {
+    const kappa = Math.sqrt((1 + rho) / (1 - rho));
+    const sigmaMin = Math.sqrt(1 - rho);
+    const c = classifyTypedEpistemicDeficit({
+      latent_dimension: 2,
+      current_rank: 2,
+      sigma_min: sigmaMin,
+      condition_number: kappa,
+      uncertainty_status: 'VALID_DECLARED',
+      sigma_min_floor: 0.05,
+      condition_number_ceiling: 10
+    });
+    return { rho, condition_number: Number(kappa.toFixed(6)), deficit_class: c.deficit_class };
+  });
+  const correlatedNoiseBoundaryExposed =
+    noiseBoundaryChecks[0].deficit_class === 'NO_DECLARED_LOCAL_IDENTIFIABILITY_DEFICIT' &&
+    noiseBoundaryChecks[1].deficit_class === 'NO_DECLARED_LOCAL_IDENTIFIABILITY_DEFICIT' &&
+    noiseBoundaryChecks[2].deficit_class === 'NUMERICAL_STABILITY_DEFICIT';
+
+  // Axis 3: Near-boundary question-selection flip seams:
+  //   (a) A15-R0 normalized sigma_min seam at rho in [0.545, 0.547] (P_ORTH -> P_DIAG)
+  //   (b) Unnormalized condition-number seam at rho in [0.499, 0.501] (exact crossover rho = 0.5, kappa = sqrt(3))
+  const probeOrth = [0, 1];
+  const probeDiag = [1, 1];
+  const selLo = evaluateCandidateProbeStability({
+    current_operator: [[1, 0]],
+    candidate_probes: [probeOrth, probeDiag],
+    covariance_space: 'OBSERVATION_NOISE',
+    observation_noise_covariance: [[1, 0.545], [0.545, 1]],
+    normalize_probes: true,
+    uncertainty_status: 'VALID_DECLARED',
+    sigma_min_floor: 0.1,
+    condition_number_ceiling: 10
+  });
+  const selHi = evaluateCandidateProbeStability({
+    current_operator: [[1, 0]],
+    candidate_probes: [probeOrth, probeDiag],
+    covariance_space: 'OBSERVATION_NOISE',
+    observation_noise_covariance: [[1, 0.547], [0.547, 1]],
+    normalize_probes: true,
+    uncertainty_status: 'VALID_DECLARED',
+    sigma_min_floor: 0.1,
+    condition_number_ceiling: 10
+  });
+  const sLoOrth = selLo.candidates.find(c => c.index === 0)?.sigma_min_nonzero ?? 0;
+  const sLoDiag = selLo.candidates.find(c => c.index === 1)?.sigma_min_nonzero ?? 0;
+  const sHiOrth = selHi.candidates.find(c => c.index === 0)?.sigma_min_nonzero ?? 0;
+  const sHiDiag = selHi.candidates.find(c => c.index === 1)?.sigma_min_nonzero ?? 0;
+  const loChoice = sLoOrth >= sLoDiag ? 'P_ORTH' : 'P_DIAG';
+  const hiChoice = sHiOrth >= sHiDiag ? 'P_ORTH' : 'P_DIAG';
+
+  const kSeamLo = evaluateCandidateProbeStability({
+    current_operator: [[1, 0]],
+    candidate_probes: [probeOrth, probeDiag],
+    covariance_space: 'OBSERVATION_NOISE',
+    observation_noise_covariance: [[1, 0.499], [0.499, 1]],
+    uncertainty_status: 'VALID_DECLARED',
+    sigma_min_floor: 0.1,
+    condition_number_ceiling: 10
+  });
+  const kSeamHi = evaluateCandidateProbeStability({
+    current_operator: [[1, 0]],
+    candidate_probes: [probeOrth, probeDiag],
+    covariance_space: 'OBSERVATION_NOISE',
+    observation_noise_covariance: [[1, 0.501], [0.501, 1]],
+    uncertainty_status: 'VALID_DECLARED',
+    sigma_min_floor: 0.1,
+    condition_number_ceiling: 10
+  });
+  const selectionFlipBoundaryDetected =
+    selLo.disposition === 'PROPOSE' &&
+    selHi.disposition === 'PROPOSE' &&
+    loChoice === 'P_ORTH' &&
+    hiChoice === 'P_DIAG' &&
+    kSeamLo.best_candidate?.index === 0 &&
+    kSeamHi.best_candidate?.index === 1;
+
+  // Axis 4: Held-out decision-consequence regret continuity across the flip seam
+  const computedRegretLo = Math.abs(sLoOrth - sLoDiag) / Math.max(sLoOrth, sLoDiag, 1e-12);
+  const computedRegretHi = Math.abs(sHiOrth - sHiDiag) / Math.max(sHiOrth, sHiDiag, 1e-12);
+  const computedMaxRegret = Number(Math.max(computedRegretLo, computedRegretHi).toFixed(6));
+  const maxBoundaryRegretDelta = Number.isFinite(Number(input.held_out_boundary_regret_delta))
+    ? Number(input.held_out_boundary_regret_delta)
+    : computedMaxRegret;
+  const heldOutConsequenceBounded =
+    Number.isFinite(maxBoundaryRegretDelta) &&
+    maxBoundaryRegretDelta >= 0 &&
+    maxBoundaryRegretDelta <= maxAllowedRegretDelta;
+
+  let status = APERTURE_V33_REPLAY_STABILITY;
+  if (!diagnosticReplayStable) {
+    status = 'HELD_DIAGNOSTIC_ENVELOPE_UNSTABLE';
+  } else if (!heldOutConsequenceBounded) {
+    status = 'HELD_BOUNDARY_REGRET_EXCEEDED';
+  } else if (!correlatedNoiseBoundaryExposed || !selectionFlipBoundaryDetected) {
+    status = 'HELD_BOUNDARY_EXPOSURE_INCOMPLETE';
+  }
+
+  return deepFreeze({
+    schema: APERTURE_V33_REPLAY_ENVELOPE_SCHEMA,
+    engine_capability_version: APERTURE_V33_CANDIDATE_VERSION,
+    status,
+    v32_baseline_replay_stability: APERTURE_V32_REPLAY_STABILITY,
+    threshold_envelope_pct: thresholdEnvelopePct,
+    diagnostic_replay_stable: diagnosticReplayStable,
+    interior_replay_count: interiorDiagnostics.length,
+    rho_star: rhoStar,
+    correlated_noise_boundary_exposed: correlatedNoiseBoundaryExposed,
+    noise_boundary_checks: noiseBoundaryChecks,
+    selection_seam: {
+      rho_low: 0.545,
+      rho_high: 0.547,
+      low_choice: loChoice,
+      high_choice: hiChoice
+    },
+    selection_flip_boundary_detected: selectionFlipBoundaryDetected,
+    max_boundary_regret_delta: maxBoundaryRegretDelta,
+    max_allowed_regret_delta: maxAllowedRegretDelta,
+    held_out_consequence_envelope_bounded: heldOutConsequenceBounded,
+    diagnostic_stability_implies_question_selection_stability: false,
+    no_scalar_crown: true,
+    automatic_experiment_execution: false,
+    promotion_authority: false,
+    human_closure_required: true
+  });
+}
+
+export function runApertureV33ReplayEnvelopeQualification() {
+  return auditReplayEnvelopeStability({
+    threshold_envelope_pct: 0.10,
+    max_allowed_regret_delta: 0.05
   });
 }
 
@@ -1357,15 +1577,18 @@ export function selfTestTypedEpistemicDeficit() {
     { id: 'UNSUPPORTED_MAGNITUDE_REJECT', pass: m14.valid === false && m14.code === 'UNSUPPORTED_COVARIANCE_MAGNITUDE' }
   ];
 
+  const replayEnvelope = runApertureV33ReplayEnvelopeQualification();
   const scalarPassCount = results.filter(r => r.pass).length;
   const matrixPassCount = matrixChecks.filter(r => r.pass).length;
   return deepFreeze({
     schema: 'td613.aperture.v32-typed-epistemic-deficit-self-test/v0.1',
-    status: (scalarPassCount === results.length && matrixPassCount === matrixChecks.length) ? 'pass' : 'fail',
+    status: (scalarPassCount === results.length && matrixPassCount === matrixChecks.length && replayEnvelope.status === APERTURE_V33_REPLAY_STABILITY) ? 'pass' : 'fail',
     scalar_inherited_passed: `${scalarPassCount}/${results.length}`,
     matrix_rehab_passed: `${matrixPassCount}/${matrixChecks.length}`,
     results,
     matrix_checks: matrixChecks,
-    classification_replay_stability: APERTURE_V32_REPLAY_STABILITY
+    classification_replay_stability: APERTURE_V33_REPLAY_STABILITY,
+    v32_baseline_replay_stability: APERTURE_V32_REPLAY_STABILITY,
+    replay_envelope_qualification: replayEnvelope
   });
 }

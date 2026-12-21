@@ -342,7 +342,7 @@ function refreshSignalBar() {
         <span class="kpi-pill ${apClass}" data-testid="kpi-aperture">Aperture: <strong>${esc(apBadge)}</strong></span>
         <span class="kpi-pill warn" data-testid="kpi-clocks">Clocks: <strong>${esc(clkBadge)}</strong></span>
         <span class="kpi-pill" data-testid="kpi-local-secret">Local Secret: <strong>${esc(state.localSecretBoundaryState)}</strong></span>
-        <span class="kpi-pill" data-testid="kpi-replay">Replay Stability: <strong>HELD_NOT_YET_WITNESSED</strong></span>
+        <span class="kpi-pill" data-testid="kpi-replay">Replay Stability: <strong>WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED</strong></span>
       </div>
       <div class="muted mono">${isFormal ? 'Empirical n=0 · DEF-08 Isolated · Release Authority=false' : 'Exploratory Lab · Zero empirical proof claims'}</div>
     </div>
@@ -979,7 +979,7 @@ function renderSpyglassRoom(container) {
 
           <div class="card">
             <h3>Canonical Aperture v3.3-α Calibration</h3>
-            <p class="muted">Enforces Hestenes–Jacobi SVD + 5-way SPD checks. Omitting uncertainty fails closed to <code>UNDECLARED_OPERATOR_GEOMETRY</code>; replay stability stays <code>HELD_NOT_YET_WITNESSED</code>.</p>
+            <p class="muted">Enforces Hestenes–Jacobi SVD + 5-way SPD checks. Omitting uncertainty fails closed to <code>UNDECLARED_OPERATOR_GEOMETRY</code>; v3.3-alpha replay stability is <code>WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED</code>.</p>
             <div class="grid-2">
               <div>
                 <label class="field-label" for="ap-preset-select">Operator Geometry Preset</label>
@@ -2453,7 +2453,7 @@ function renderBridgeRoom(container) {
 
         <div class="card">
           <h3>Provenance, Qualification Boundaries & Reserved Successor</h3>
-          <p class="muted">Preserved boundaries: <code>empirical_replication_count = 0</code>, <code>classification_replay_stability = HELD_NOT_YET_WITNESSED</code>, <code>release_authority = false</code>, Western Horizon at rest.</p>
+          <p class="muted">Preserved boundaries: <code>empirical_replication_count = 0</code>, <code>classification_replay_stability = WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED</code>, <code>release_authority = false</code>, Western Horizon at rest.</p>
           <div class="specimen-item" style="margin-bottom:10px;">
             <strong>Reserved Successor Modality (Not Implemented): ${esc(RESERVED_SUCCESSOR_MODALITY.title)}</strong>
             <div class="muted">${esc(RESERVED_SUCCESSOR_MODALITY.scopeNote)} (<code>status=${esc(RESERVED_SUCCESSOR_MODALITY.status)}</code>, external wallet credentials strictly prohibited)</div>

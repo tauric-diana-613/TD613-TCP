@@ -78,7 +78,7 @@ export const FOUR_LANGUAGE_BRIDGE = Object.freeze([
     plain: 'Checks whether a matrix of probes actually separates hidden variables cleanly or collapses from bad scaling or missing uncertainty declarations.',
     semiotics: 'Distinguishes real absence of resolution from uncalibrated noise so neither analyst mistakes ignorance for neutrality.',
     infosec: 'Fail-closed guard: omitting covariance or uncertainty_status emits UNDECLARED_OPERATOR_GEOMETRY / ABSTAIN instead of faking an identity matrix.',
-    math: 'Scale-safe Hestenes–Jacobi SVD + 5-way SPD Cholesky/Jacobi validator; replay stability remains HELD_NOT_YET_WITNESSED.',
+    math: 'Scale-safe Hestenes–Jacobi SVD + 5-way SPD Cholesky/Jacobi validator; v3.3-alpha replay stability is WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED.',
   },
   {
     id: 'pinch-b-amp',

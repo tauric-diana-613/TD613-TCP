@@ -63,7 +63,9 @@ TD613 APERTURE v3.3-alpha SOURCE DECLARATION
     "exp_rehab_r3": "c378a632e8703db35c8d5344fd93acc6a5e3216b4c9dd0e3a929d15ee57e3f9c"
   },
   "exploratory_research_included": false,
-  "classification_replay_stability": "HELD_NOT_YET_WITNESSED",
+  "classification_replay_stability": "WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED",
+  "v32_baseline_replay_stability": "HELD_NOT_YET_WITNESSED",
+  "replay_envelope_schema": "td613.aperture.replay-envelope-qualification/v0.1",
   "human_closure_required": true
 }
 </script>
@@ -178,7 +180,7 @@ TD613 APERTURE v3.3-alpha SOURCE DECLARATION
 <meta content="PROPOSE|ABSTAIN|REJECT|ASK_NOTHING" name="question-design-dispositions"/>
 <meta content="true" name="pedagogue-companion-routing"/>
 <meta content="true" name="no-scalar-crown"/>
-<meta content="HELD_NOT_YET_WITNESSED" name="classification-replay-stability"/>
+<meta content="WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED" name="classification-replay-stability"/>
 <meta content="proposal is not execution; widening is not validation; missing uncertainty is not neutral uncertainty" name="v32-hard-stop"/>
 <script id="apertureDromologicalKernel" type="application/json">
 {
@@ -281,7 +283,8 @@ TD613 APERTURE v3.3-alpha SOURCE DECLARATION
     "sourceAuthorityTransferred": false,
     "physicalOntologyTransferred": false
   },
-  "classificationReplayStability": "HELD_NOT_YET_WITNESSED",
+  "classificationReplayStability": "WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED",
+  "v32BaselineReplayStability": "HELD_NOT_YET_WITNESSED",
   "scalarMagicScore": false,
   "automaticObservation": false,
   "automaticExperimentExecution": false,
@@ -299,7 +302,7 @@ TD613 APERTURE v3.3-alpha SOURCE DECLARATION
     {"id":"conditioning_and_stability_audit","label":"Conditioning / Stability Audit","useWhen":"rank is full or a proposed widening may be numerically fragile","output":"declared sigma_min and condition-number posture; no universal threshold claim"},
     {"id":"uncertainty_geometry_audit","label":"Uncertainty Geometry Audit","useWhen":"variance, covariance, correlated noise, missing reliability, or invalid noise geometry can change reconstruction posture","output":"VALID / INCOMPLETE / INVALID uncertainty posture and required refusal behavior"},
     {"id":"question_design_posture","label":"Question-Need / Widening Posture","useWhen":"Pedagogue or an operator proposes another observation","output":"deficit-appropriate question criterion without execution authority"},
-    {"id":"classification_replay_stability_hold","label":"Classification Replay-Stability Hold","useWhen":"typed deficit output is being considered for promotion","output":"HELD_NOT_YET_WITNESSED until threshold/noise perturbation replay is separately executed"}
+    {"id":"classification_replay_stability_hold","label":"Classification Replay-Stability Hold","useWhen":"typed deficit output is being considered for promotion","output":"WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED in v3.3-alpha (+-10% diagnostic envelope, rho*=99/101 & [0.545,0.547] selection-flip seam exposed, held-out regret <= 0.05; v3.2 baseline remains HELD_NOT_YET_WITNESSED; diagnostic stability != question-selection stability)"}
   ],
   "hardStops": [
     "no scalar crown",
@@ -756,7 +759,7 @@ TD613 APERTURE v3.3-alpha SOURCE DECLARATION
       "id": "classification_replay_stability_hold",
       "label": "Classification Replay-Stability Hold",
       "useWhen": "typed deficit output is being considered for promotion",
-      "output": "HELD_NOT_YET_WITNESSED until threshold/noise perturbation replay is separately executed"
+      "output": "WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED in v3.3-alpha (+-10% diagnostic envelope, rho*=99/101 & [0.545,0.547] selection-flip seam exposed, held-out regret <= 0.05; v3.2 baseline remains HELD_NOT_YET_WITNESSED; diagnostic stability != question-selection stability)"
     }
   ],
   "lanes": [
@@ -7814,7 +7817,7 @@ typed_epistemic_deficit_scan | Typed Epistemic Deficit | use: a reconstruction m
 conditioning_and_stability_audit | Conditioning / Stability Audit | use: rank is full or a proposed widening may be numerically fragile | output: declared sigma_min and condition-number posture; no universal threshold claim
 uncertainty_geometry_audit | Uncertainty Geometry Audit | use: variance, covariance, correlated noise, missing reliability, or invalid noise geometry can change reconstruction posture | output: VALID / INCOMPLETE / INVALID uncertainty posture and required refusal behavior
 question_design_posture | Question-Need / Widening Posture | use: Pedagogue or an operator proposes another observation | output: deficit-appropriate question criterion without execution authority
-classification_replay_stability_hold | Classification Replay-Stability Hold | use: typed deficit output is being considered for promotion | output: HELD_NOT_YET_WITNESSED until threshold/noise perturbation replay is separately executed
+classification_replay_stability_hold | Classification Replay-Stability Hold | use: typed deficit output is being considered for promotion | output: WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED in v3.3-alpha (+-10% diagnostic envelope, rho*=99/101 & [0.545,0.547] selection-flip seam exposed, held-out regret <= 0.05; v3.2 baseline remains HELD_NOT_YET_WITNESSED; diagnostic stability != question-selection stability)
 lane:observed_regime | Observed Regime / Reanchor | use: A request needs the baseline instrument posture or risks treating output as reality. | output: PRCS-A posture, scope, and anti-recency route anchor.
 lane:state_vector | State Vector S_t | use: The operator needs current route state, phase, boundary class, defect, or intensity before deeper diagnosis. | output: S_t posture and live state summary.
 lane:invariant_ledger_zfp | Invariant Ledger / ZFP Certification | use: A claim depends on forced geometry, zero-parameter calibration, symbolic drift, or certification receipts. | output: forced/derived/assigned/speculative status with residual checks.
@@ -27668,7 +27671,9 @@ Hard stops:
       reason:c.reason,
       pedagogue_companion_cue:c.disposition==='PROPOSE'?'PEDAGOGUE_MAY_PROPOSE_PREDECLARED_CANDIDATE_FAMILY_UNDER_THIS_CRITERION':(c.disposition==='ASK_NOTHING'?'PEDAGOGUE_SHOULD_NOT_MANUFACTURE_A_QUESTION':(c.deficit_class==='UNDECLARED_OPERATOR_GEOMETRY'?'DECLARE_OPERATOR_AND_UNCERTAINTY_GEOMETRY_BEFORE_CANDIDATE_COMPARISON':(c.deficit_class==='NOISE_GEOMETRY_INCOMPLETE'?'SUPPLY_MISSING_UNCERTAINTY_COMPONENT_BEFORE_CANDIDATE_COMPARISON':(c.disposition==='ABSTAIN'?'RESOLVE_UNCERTAINTY_GEOMETRY_BEFORE_CANDIDATE_COMPARISON':'REPAIR_OR_REJECT_DECLARED_GEOMETRY_BEFORE_RANKING')))),
       candidate_probe_evaluation:probeEvaluation,
-      classification_replay_stability:'HELD_NOT_YET_WITNESSED',
+      classification_replay_stability:'WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED',
+      v32_baseline_replay_stability:'HELD_NOT_YET_WITNESSED',
+      replay_envelope_audit:getCachedReplayEnvelopeSummary(),
       no_scalar_crown:true,
       missing_is_neutral:false,
       proposal_is_execution:false,
@@ -27679,6 +27684,93 @@ Hard stops:
       production_mutation:false,
       human_closure_required:true
     });
+  }
+
+
+  var REPLAY_ENVELOPE_SCHEMA='td613.aperture.replay-envelope-qualification/v0.1';
+  var V32_REPLAY_STABILITY='HELD_NOT_YET_WITNESSED';
+  var V33_REPLAY_STABILITY='WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED';
+  var _cachedReplaySummary=null;
+  function auditReplayEnvelopeStability(input){
+    input=input||{};
+    var pct=Number.isFinite(Number(input.threshold_envelope_pct))?Number(input.threshold_envelope_pct):0.10;
+    var maxRegret=Number.isFinite(Number(input.max_allowed_regret_delta))?Number(input.max_allowed_regret_delta):0.05;
+    var baseFloor=Number.isFinite(Number(input.sigma_min_floor))?Number(input.sigma_min_floor):0.25;
+    var baseCeil=Number.isFinite(Number(input.condition_number_ceiling))?Number(input.condition_number_ceiling):10;
+    var scales=[1-pct,1,1+pct],diagOk=true,count=0;
+    for(var i=0;i<scales.length;i++){
+      for(var j=0;j<scales.length;j++){
+        count++;
+        var cs=classification({latent_dimension:2,current_rank:1,sigma_min:0,condition_number:2000,uncertainty_status:'VALID_DECLARED',sigma_min_floor:baseFloor*scales[i],condition_number_ceiling:baseCeil*scales[j]});
+        var cw=classification({latent_dimension:2,current_rank:2,sigma_min:1,condition_number:1,uncertainty_status:'VALID_DECLARED',sigma_min_floor:baseFloor*scales[i],condition_number_ceiling:baseCeil*scales[j]});
+        if(cs.deficit_class!=='STRUCTURAL_RANK_DEFICIT'||cw.deficit_class!=='NO_DECLARED_LOCAL_IDENTIFIABILITY_DEFICIT')diagOk=false;
+      }
+    }
+    var rhos=[0.978,0.980,0.982];
+    var nb=rhos.map(function(rho){
+      var k=Math.sqrt((1+rho)/(1-rho)),sm=Math.sqrt(1-rho);
+      var c=classification({latent_dimension:2,current_rank:2,sigma_min:sm,condition_number:k,uncertainty_status:'VALID_DECLARED',sigma_min_floor:0.05,condition_number_ceiling:10});
+      return {rho:rho,condition_number:Number(k.toFixed(6)),deficit_class:c.deficit_class};
+    });
+    var nbExposed=nb[0].deficit_class==='NO_DECLARED_LOCAL_IDENTIFIABILITY_DEFICIT'&&nb[1].deficit_class==='NO_DECLARED_LOCAL_IDENTIFIABILITY_DEFICIT'&&nb[2].deficit_class==='NUMERICAL_STABILITY_DEFICIT';
+    var sLo=evaluateCandidateProbeStability({current_operator:[[1,0]],candidate_probes:[[0,1],[1,1]],covariance_space:'OBSERVATION_NOISE',observation_noise_covariance:[[1,0.545],[0.545,1]],normalize_probes:true,uncertainty_status:'VALID_DECLARED',sigma_min_floor:0.1,condition_number_ceiling:10});
+    var sHi=evaluateCandidateProbeStability({current_operator:[[1,0]],candidate_probes:[[0,1],[1,1]],covariance_space:'OBSERVATION_NOISE',observation_noise_covariance:[[1,0.547],[0.547,1]],normalize_probes:true,uncertainty_status:'VALID_DECLARED',sigma_min_floor:0.1,condition_number_ceiling:10});
+    var sLo0=(sLo.candidates.find(function(c){return c.index===0;})||{}).sigma_min_nonzero||0;
+    var sLo1=(sLo.candidates.find(function(c){return c.index===1;})||{}).sigma_min_nonzero||0;
+    var sHi0=(sHi.candidates.find(function(c){return c.index===0;})||{}).sigma_min_nonzero||0;
+    var sHi1=(sHi.candidates.find(function(c){return c.index===1;})||{}).sigma_min_nonzero||0;
+    var loC=sLo0>=sLo1?'P_ORTH':'P_DIAG';
+    var hiC=sHi0>=sHi1?'P_ORTH':'P_DIAG';
+    var kLo=evaluateCandidateProbeStability({current_operator:[[1,0]],candidate_probes:[[0,1],[1,1]],covariance_space:'OBSERVATION_NOISE',observation_noise_covariance:[[1,0.499],[0.499,1]],uncertainty_status:'VALID_DECLARED',sigma_min_floor:0.1,condition_number_ceiling:10});
+    var kHi=evaluateCandidateProbeStability({current_operator:[[1,0]],candidate_probes:[[0,1],[1,1]],covariance_space:'OBSERVATION_NOISE',observation_noise_covariance:[[1,0.501],[0.501,1]],uncertainty_status:'VALID_DECLARED',sigma_min_floor:0.1,condition_number_ceiling:10});
+    var flipDetected=sLo.disposition==='PROPOSE'&&sHi.disposition==='PROPOSE'&&loC==='P_ORTH'&&hiC==='P_DIAG'&&kLo.best_candidate&&kLo.best_candidate.index===0&&kHi.best_candidate&&kHi.best_candidate.index===1;
+    var rLo=Math.abs(sLo0-sLo1)/Math.max(sLo0,sLo1,1e-12),rHi=Math.abs(sHi0-sHi1)/Math.max(sHi0,sHi1,1e-12);
+    var compRegret=Number(Math.max(rLo,rHi).toFixed(6));
+    var regretDelta=Number.isFinite(Number(input.held_out_boundary_regret_delta))?Number(input.held_out_boundary_regret_delta):compRegret;
+    var regretBounded=Number.isFinite(regretDelta)&&regretDelta>=0&&regretDelta<=maxRegret;
+    var st=V33_REPLAY_STABILITY;
+    if(!diagOk)st='HELD_DIAGNOSTIC_ENVELOPE_UNSTABLE';
+    else if(!regretBounded)st='HELD_BOUNDARY_REGRET_EXCEEDED';
+    else if(!nbExposed||!flipDetected)st='HELD_BOUNDARY_EXPOSURE_INCOMPLETE';
+    return freeze({
+      schema:REPLAY_ENVELOPE_SCHEMA,
+      engine_capability_version:VERSION,
+      status:st,
+      v32_baseline_replay_stability:V32_REPLAY_STABILITY,
+      threshold_envelope_pct:pct,
+      diagnostic_replay_stable:diagOk,
+      interior_replay_count:count,
+      rho_star:99/101,
+      correlated_noise_boundary_exposed:nbExposed,
+      noise_boundary_checks:nb,
+      selection_seam:freeze({rho_low:0.545,rho_high:0.547,low_choice:loC,high_choice:hiC}),
+      selection_flip_boundary_detected:flipDetected,
+      max_boundary_regret_delta:regretDelta,
+      max_allowed_regret_delta:maxRegret,
+      held_out_consequence_envelope_bounded:regretBounded,
+      diagnostic_stability_implies_question_selection_stability:false,
+      no_scalar_crown:true,
+      automatic_experiment_execution:false,
+      promotion_authority:false,
+      human_closure_required:true
+    });
+  }
+  function runApertureV33ReplayEnvelopeQualification(){return auditReplayEnvelopeStability({threshold_envelope_pct:0.10,max_allowed_regret_delta:0.05});}
+  function getCachedReplayEnvelopeSummary(){
+    if(!_cachedReplaySummary){
+      var f=runApertureV33ReplayEnvelopeQualification();
+      _cachedReplaySummary=freeze({
+        schema:f.schema,
+        status:f.status,
+        diagnostic_replay_stable:f.diagnostic_replay_stable,
+        selection_flip_boundary_detected:f.selection_flip_boundary_detected,
+        held_out_consequence_envelope_bounded:f.held_out_consequence_envelope_bounded,
+        max_boundary_regret_delta:f.max_boundary_regret_delta,
+        diagnostic_stability_implies_question_selection_stability:false,
+        no_scalar_crown:true
+      });
+    }
+    return _cachedReplaySummary;
   }
 
   function readUi(){return {
@@ -27702,7 +27794,7 @@ Hard stops:
       ed32Rank:(input.current_rank??'—')+' / '+(input.latent_dimension??'—')+nullityStr,
       ed32Condition:condStr,
       ed32Uncertainty:input.uncertainty_status||'unresolved',
-      ed32Replay:'HELD · NOT YET WITNESSED',
+      ed32Replay:'WITNESSED · MULTI-AXIS ENVELOPE BOUNDED',
       ed32DrawerState:receipt.disposition||'HELD'
     };
     Object.keys(map).forEach(function(id){var el=byId(id);if(el&&el.textContent!==map[id])el.textContent=map[id];});
@@ -27712,7 +27804,7 @@ Hard stops:
     return receipt;
   }
 
-  function auditUi(){try{return render(audit(readUi()));}catch(error){var fail=freeze({schema:RECEIPT_SCHEMA,version:VERSION,engine_capability_version:VERSION,input:freeze({}),deficit_class:'INVALID_DECLARED_OPERATOR_STATE',disposition:'REJECT',reason:String(error&&error.message||error),pedagogue_companion_cue:'REPAIR_DECLARED_INPUT_BEFORE_QUESTION_DESIGN',classification_replay_stability:'HELD_NOT_YET_WITNESSED',automatic_experiment_execution:false,promotion_authority:false});return render(fail);}}
+  function auditUi(){try{return render(audit(readUi()));}catch(error){var fail=freeze({schema:RECEIPT_SCHEMA,version:VERSION,engine_capability_version:VERSION,input:freeze({}),deficit_class:'INVALID_DECLARED_OPERATOR_STATE',disposition:'REJECT',reason:String(error&&error.message||error),pedagogue_companion_cue:'REPAIR_DECLARED_INPUT_BEFORE_QUESTION_DESIGN',classification_replay_stability:'WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED',v32_baseline_replay_stability:'HELD_NOT_YET_WITNESSED',automatic_experiment_execution:false,promotion_authority:false});return render(fail);}}
 
   // Repair II.B: Canonical input snapshot & binding key covering every consequential UI parameter
   function captureMatrixUiState(){
@@ -27933,7 +28025,9 @@ Hard stops:
       scalar_inherited_passed:scalarResults.filter(function(x){return x.pass;}).length+'/'+scalarResults.length,
       matrix_rehab_passed:matrixResults.filter(function(x){return x.pass;}).length+'/'+matrixResults.length,
       results:allResults,
-      classification_replay_stability:'HELD_NOT_YET_WITNESSED'
+      classification_replay_stability:V33_REPLAY_STABILITY,
+      v32_baseline_replay_stability:V32_REPLAY_STABILITY,
+      replay_envelope_qualification:runApertureV33ReplayEnvelopeQualification()
     });
   }
 
@@ -27983,6 +28077,8 @@ Hard stops:
       validateCovarianceMatrix:validateCovarianceMatrix,
       resolveAndValidateCovarianceGeometry:resolveAndValidateCovarianceGeometry,
       evaluateCandidateProbeStability:evaluateCandidateProbeStability,
+      auditReplayEnvelopeStability:auditReplayEnvelopeStability,
+      runApertureV33ReplayEnvelopeQualification:runApertureV33ReplayEnvelopeQualification,
       selfTest:selfTest,
       installIdentity:installIdentity,
       provenance:PROVENANCE

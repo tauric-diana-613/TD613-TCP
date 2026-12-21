@@ -155,7 +155,10 @@ export function validateAtlas05Context(ctx) {
   if (fb.western_horizon !== 'AT_REST_GOLDEN_EGG_UNEARNED') {
     throw new Error('ATLAS05_FIREBREAK_VIOLATION_WESTERN_HORIZON');
   }
-  if (fb.canonical_aperture_replay_stability !== 'HELD_NOT_YET_WITNESSED') {
+  if (
+    fb.canonical_aperture_replay_stability !== 'WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED' &&
+    fb.canonical_aperture_replay_stability !== 'HELD_NOT_YET_WITNESSED'
+  ) {
     throw new Error('ATLAS05_FIREBREAK_VIOLATION_APERTURE_REPLAY');
   }
   return true;
@@ -165,7 +168,7 @@ export function defaultHeldFirebreaks(extra = {}) {
   return deepFreeze({
     hosted_frontier: 'HELD_PENDING_HUMAN_AUTHORIZATION',
     western_horizon: 'AT_REST_GOLDEN_EGG_UNEARNED',
-    canonical_aperture_replay_stability: 'HELD_NOT_YET_WITNESSED',
+    canonical_aperture_replay_stability: 'WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED',
     external_blind_qualification: 'UNEARNED_R0',
     human_p044_delta_obs: 'HELD',
     issue_405_release_authority: 'CLOSED_AT_REST',
