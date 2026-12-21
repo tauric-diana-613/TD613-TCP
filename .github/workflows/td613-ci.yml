@@ -409,6 +409,10 @@ jobs:
           npm run qualify:reconstruction-lab:v21 -- --seed 6132026
           npm run test:recon-salon-v3
           npm run qualify:recon-salon-v3 -- --seed 6132026
+          node --test tests/td613-zeta-bo-universal-theorem.test.mjs
+          node --test tests/recon-salon-v41-external-comparators.test.mjs
+          node --test tests/recon-salon-v41-novel-cryptanalytic.test.mjs
+          python3 -B scripts/verify-zeta-bo-theorem-sympy.py
       - name: Execute clean exact-head Dollhouse browser witness
         run: |
           mkdir -p artifacts/dollhouse-browser-witness
@@ -627,6 +631,46 @@ jobs:
           path: artifacts/pedagogue-observation-custody/
           if-no-files-found: error
           retention-days: 3
+
+  thoma_cross_os_host_qualification:
+    name: THOMA V4.1 Native Cross-OS Local Host · ${{ matrix.os }}
+    needs: scope
+    if: >-
+      needs.scope.outputs.head_is_current == 'true' &&
+      (github.event_name == 'pull_request' || github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install dependencies
+        run: npm ci
+      - name: Build Recon_Salon_Standalone_Local_V4.1.html and run native Python host qualification
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          node scripts/build-recon-salon-offline.mjs Recon_Salon_Standalone_Local_V4.1.html
+          node scripts/run-thoma-v41-os-host-qualification.mjs --standalone Recon_Salon_Standalone_Local_V4.1.html --out native-host-witness.json
+          node -e "const r = JSON.parse(require('fs').readFileSync('native-host-witness.json','utf8')); if (r.status !== 'PASS' || r.pycache_count !== 0) { console.error(r); process.exit(1); }"
+      - name: Upload native OS host witness receipt
+        uses: actions/upload-artifact@v4
+        with:
+          name: thoma-native-host-${{ matrix.os }}
+          path: native-host-witness.json
+          if-no-files-found: error
+          retention-days: 14
 
   ash_browser_shard:
     name: Front-line exact-head browser shard · ${{ matrix.browser }}

@@ -350,6 +350,7 @@
     "SRC-PR984",
     "SRC-PHY",
     "EDITION",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
     "R-ENCYCLOPEDIA-LAB-279-20261023",
     "ASSESS-F-31",
     "ASSESS-F-32",
@@ -1489,6 +1490,7 @@
     "G-099",
     "G-100",
     "M-21",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
     "ASSESS-M-21"
   ],
   "m-07": [
@@ -1778,7 +1780,8 @@
   ],
   "marginal": [
     "G-209",
-    "G-410"
+    "G-410",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
   ],
   "met": [
     "G-220"
@@ -2361,6 +2364,7 @@
     "SRC-SR_SRC_ENTRY",
     "SRC-SR_SRC_README",
     "SRC-AIA_SPEC",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
     "R-DOME-AMBIANCE-20261023"
   ],
   "mjs": [
@@ -2433,16 +2437,32 @@
   "misnaming": [
     "LINEAGE-05"
   ],
+  "machine-verifies": [
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
+  ],
+  "monotone": [
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
+  ],
+  "marginal-separation": [
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
+  ],
+  "monotonicity-violating": [
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
+  ],
+  "machine-verified": [
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
+  ],
+  "missing_evidence": [
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
+    "R-DOME-AMBIANCE-20261023",
+    "R-DOLLHOUSE-REST-EXIT-20261023",
+    "R-ENCYCLOPEDIA-LAB-279-20261023"
+  ],
   "model-local": [
     "R-DOME-AMBIANCE-20261023"
   ],
   "meteorology": [
     "R-DOME-AMBIANCE-20261023"
-  ],
-  "missing_evidence": [
-    "R-DOME-AMBIANCE-20261023",
-    "R-DOLLHOUSE-REST-EXIT-20261023",
-    "R-ENCYCLOPEDIA-LAB-279-20261023"
   ],
   "mock-signed": [
     "R-DOLLHOUSE-REST-EXIT-20261023"

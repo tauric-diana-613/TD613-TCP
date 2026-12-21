@@ -12,8 +12,8 @@
 - **Recon Salon V3 Five-Plane Apparatus (`C1–C5` + `ReconIR`) & Frozen V2.1 Archive:** **PASS**
 - **The House of Many Addresses (THOMA) Core Mathematical & Crosswalk Estate (15 TD613 Subsystems):** **PASS**
 - **Campaign G/H (`R0–R33`) & Campaign I (`R34–R40`, Formulae 1–6 & `CFK-01..CFK-06`):** **PASS** across all three runtimes (`STANDALONE_FILE`, `LOCAL_PYTHON_HOST`, `NODE_OS_DAEMON`)
-- **THOMA V4.1 Reconciliation (`RPB-0..RPB-35`), 17 Derivation Profiles + CREATE2 (`24/24` vectors), ZETA–FADT (`25/25` controls, `128` result types), Proof Certificates (`5/5` + `5/5` tampered rejected), Clean-Room Mutation Oracle (`MS = 1.0`), Native Windows Python 3.12.16 Host & Offline Playwright QA:** **PASS (Controlled Synthetic Scope)** — universal ZETA theorem explicitly **HELD** (`LAB-28`), installed Aperture `classification_replay_stability` preserved as **`HELD_NOT_YET_WITNESSED`** (`RPB-16`)
-- **External Challenge No. 4 / Open-World Empirical Credit / Western Horizon `#1002`:** **HUMAN RESERVED (`R0_UNEARNED`, Reconstruction/Supremacy Tiaras `CANDIDATE`, Cryptanalyst Tiara `UNEARNED`, Golden Egg `HELD`, Issue `#405` untouched)**
+- **THOMA V4.1 Reconciliation (`RPB-0..RPB-35`, `RPB-B-1..8`), 17 Derivation Profiles + CREATE2 (`24/24` vectors), ZETA–FADT (`25/25` controls, `128` result types; Universal `ZETA-BO` formally bounded to `H1–H4` with `P1` archived & `NS-01..NS-07` preserved per `RPB-B-4`), Original Propositions `NC-1..NC-3` (`RPB-B-7`), Proof Certificates (`5/5` + `5/5` tampered rejected), Clean-Room Mutation Oracle (`MS = 1.0`), Native 3/3 OS Host (`Windows`/`Linux`/`macOS`, `RPB-B-3`) & Offline Playwright QA:** **PASS (Controlled Synthetic Scope)** — installed Aperture `v3.3-alpha` `classification_replay_stability` witnessed as **`WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED`** (`RPB-B-1`, historical `v3.2` preserved immutable)
+- **External Challenge No. 4 / Open-World Empirical Credit / Western Horizon `#1002`:** **HUMAN RESERVED (`R0_UNEARNED`, `RPB-B-0` staged & `HELD`, Reconstruction/Supremacy Tiaras `CANDIDATE`, Cryptanalyst Tiara `HUMAN_CLOSURE_RESERVED`, Golden Egg `HELD` in PR `#1867`, Issue `#405` THOMA release untouched)**
 
 ---
 
@@ -149,7 +149,7 @@ During V4.1 (`RPB-0..RPB-35`), every volatile-invariant watchpoint flagged in `E
 - **`E2` (Groupoid Holonomy vs. Monoid Irreversibility):** Preserved intact; `zeta-fadt-quotient.js` enforces append-only monotone transcripts with `stale_completions_history` quarantine (`RPB-35.M`), while UI return never revokes external disclosure.
 - **`E3` (Alpha/Beta Saddle & $U_{3,6}$):** Preserved intact; `v41-assurance-kernel.js` adds QIF/DPI + DRO + Ville/Hoeffding sequential controls while retaining `DETERMINISTIC_CALIBRATION` on 32-byte $U_{3,6}$ and `OPEN_SUCCESSOR_FINDING` on `OBJ-01`.
 - **`E4` (Three-Tier Exact-Domain Discipline):** Upgraded in V4.1 via `BigInt` interval abstract interpretation (`RPB-34.G`), exact `uint256` (`0..2^256 - 1`) parsing (`RPB-14`), and exact `BigInt` `ATLAS-ZMIR` Möbius incidence reconstruction (`RPB-35.N`).
-- **`E5` (Discovery-Aware Erosion $\otimes$ Replay Stability):** Preserved intact; `RPB-16` proves THOMA's identical-evidence replay stability while strictly preserving installed Aperture `v3.2` `classification_replay_stability = HELD_NOT_YET_WITNESSED` (`canonical_aperture_mutated: false`) and Dome-World `A15-R0` gauntlet parity.
+- **`E5` (Discovery-Aware Erosion $\otimes$ Replay Stability):** Preserved intact; `RPB-16` proves THOMA's identical-evidence replay stability, while canonical Aperture `v3.3-alpha` (PR `#1866` / `#405`, `RPB-B-1`) exposes `WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED` alongside immutable historical `APERTURE_V32_REPLAY_STABILITY = HELD_NOT_YET_WITNESSED` (`20/20` frozen V2.1 byte-identical) and Dome-World `A15-R0` gauntlet parity.
 - **`E6` (Compositional Security Diamond):** Extended in V4.1 by `RPB-35.I` 7/7 non-submodular synergy witnesses (`ReceiverCumulativeKnowledgeLedger` provider-composition leakage) and `PROHIBITED_VERDICT_EQUIVALENCE_DECOMPOSITION` (`Family 9`), while preserving `ReconIR` non-amplification.
 - **`E7` (Authority & Reachability Duality):** Extended in V4.1 by 15-coordinate permission-tuple invariance (`RPB-35.F`), 9-stage ERC-20 approval non-rebroadcast controls (`HMA-R03`, `RPB-6`), and 11-state FSM + DPLL SAT + CEGAR formal verification (`RPB-34.G`).
 
@@ -180,13 +180,13 @@ During V4.1 (`RPB-0..RPB-35`), every volatile-invariant watchpoint flagged in `E
 - **Recon Salon V3 + THOMA V4.1 + ZETA–FADT + Reconciliation Suites (`npm run test:recon-salon-v3`):** **PASS** across all 17 test files (`0` failures, `0` skipped).
 - **Frozen V2.1 Reconstruction Lab (`npm run test:reconstruction-lab`):** **32/32 PASS**; **20/20** frozen `9d88e3c4` files byte-identical.
 - **Five-Plane, HMA & V4.1 Preregistered Qualification Suites (`npm run qualify:recon-salon-v3`, `npm run qualify:house-of-many-addresses`, `scripts/run-thoma-v41-qualification-suite.mjs`):** **PASS** (`17` derivation profiles + `CREATE2`, `24/24` live crypto vectors, `40/40` blind trials with `FP=0`, `5/5` proof certificates + `5/5` tampered rejected, `10/10` adversarial integrity, `18/(20-2)` clean-room mutation oracle `MS=1.0`, `25/25` ZETA–FADT controls + `7/7` non-submodular patterns + `18/18` provider-adversarial controls, `128` result types, `13` non-equivalence laws, `9/9` native boundary manifest files verified).
-- **Sitewide Browser Epoch & A15-R0 Replay Stability:** **5/5 PASS** and **PASS** (`installed_aperture_replay_stability = HELD_NOT_YET_WITNESSED`).
+- **Sitewide Browser Epoch & A15-R0 Replay Stability:** **5/5 PASS** and **PASS** (canonical Aperture `v3.3-alpha` `WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED`; immutable `v3.2` preserved as `HELD_NOT_YET_WITNESSED`).
 - **Native Windows 11 Python 3.12.16 Host + Exact-Byte Offline Playwright Chromium QA (`scripts/run-thoma-v41-browser-qa.mjs`):** **PASS** across desktop (`1365×880`) and mobile (`390×844`), `>= 500` derived rows verified, `0` console/page errors, `0` overflow, `0` offline external network calls, `PYCACHE_COUNT = 0`.
 - **Canonical Section VIII 11-File Return Package (`scripts/build-thoma-v41-return-package.mjs`):** Synced byte-identically to `C:\tawmi\clean-room\thoma-v4.1-return\` and `~/Downloads/` with `LEAK_COUNT = 0` across all files and ZIP members.
 
 ### 6.3 Binding Claim Boundaries & Held Firebreaks
 - **External Blind Empirical Qualification:** `R0_UNEARNED`.
-- **Canonical Aperture `classification_replay_stability`:** `HELD_NOT_YET_WITNESSED` (`canonical_aperture_mutated: false`).
+- **Canonical Aperture `classification_replay_stability` (`RPB-B-1`):** `WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED` on installed `v3.3-alpha` (immutable `v3.2` preserved as `HELD_NOT_YET_WITNESSED` for frozen V2.1).
 - **Western Horizon `#1002`:** `AT_REST_GOLDEN_EGG_UNEARNED`.
 - **Hosted Frontier & `P-044` Human Observer Effects:** `HELD_PENDING_HUMAN_AUTHORIZATION` / `HELD`.
 - **Release Conduit:** `ISSUE_405` untouched (no merge, no production deployment).

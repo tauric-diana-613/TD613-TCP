@@ -118,8 +118,8 @@ Executed via `runEpistemicCountermodelSuite()` (`EPISTEMIC_COUNTERMODELS_V4_1.js
 8. **Controlled state-transition integrity:** 9 approval milestones + `HMA-R03` + `405`/`409` guards (**PASS**).
 9. **Failure containment:** Isolated error receipts; zero uncaught exceptions across `N=40` and Playwright QA (**PASS**).
 10. **Resource exhaustion handling:** Bounded pagination (`200` initial -> `550+`), `< 250ms` Lock/Pause/Logout, 10× lifecycle stability (**PASS**).
-11. **Reproducibility:** `2/2` bit-identical blind trials, `RPB-16` replay stability (`PASS` THOMA / `HELD_NOT_YET_WITNESSED` Aperture) (**PASS**).
-12. **Resistance to unsupported empirical claims:** `6/6` countermodels, `R0_UNEARNED`, `LAB-28` universal ZETA `HELD`, `western_horizon_empirical_credit = 0` (**PASS**).
+11. **Reproducibility:** `2/2` bit-identical blind trials, `RPB-16` replay stability (`PASS` THOMA / `WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED` Aperture `v3.3-alpha` with historical `v3.2` preserved immutable) (**PASS**).
+12. **Resistance to unsupported empirical claims:** `6/6` countermodels, `R0_UNEARNED`, `ZETA-BO` universal theorem bounded strictly to `H1–H4` (`NS-01..NS-07` preserved, `RPB-B-4`), `western_horizon_empirical_credit = 0` (**PASS**).
 
 **Documented Environment Assumptions:** Assumes uncompromised Chromium WebCrypto/ES-module runtime, uncompromised workstation OS kernel/swap (physical RAM erasure cannot be guaranteed by JS/Python), trusted Python 3.10+ stdlib binary, no hostile browser extensions intercepting DOM/clipboard, and human operator custody of live secrets outside development/CI.
 

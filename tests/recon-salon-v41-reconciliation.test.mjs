@@ -48,7 +48,10 @@ import {
   runProtectiveDualityCountermodels,
   verifyProofCertificateIndependently,
 } from '../app/engine/recon-salon-v3/house-of-many-addresses/index.js';
-import { APERTURE_V32_REPLAY_STABILITY } from '../app/engine/aperture-v32-typed-epistemic-deficit.js';
+import {
+  APERTURE_V32_REPLAY_STABILITY,
+  APERTURE_V33_REPLAY_STABILITY,
+} from '../app/engine/aperture-v32-typed-epistemic-deficit.js';
 
 const ROOT = process.cwd();
 const TEST_MNEMONIC = 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';
@@ -805,7 +808,9 @@ test('RPB-16, RPB-31, RPB-33 & RPB-34: Proof certificates + tampered rejection, 
   const replay = runClassificationReplayStabilityAudit();
   assert.equal(replay.thoma_identical_evidence_replay_stable, true);
   assert.equal(replay.thoma_legitimate_new_evidence_transition_verified, true);
-  assert.equal(replay.installed_aperture_replay_stability, 'HELD_NOT_YET_WITNESSED');
+  assert.equal(replay.installed_aperture_replay_stability, 'WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED');
+  assert.equal(replay.v32_baseline_replay_stability, 'HELD_NOT_YET_WITNESSED');
+  assert.equal(APERTURE_V33_REPLAY_STABILITY, 'WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED');
   assert.equal(APERTURE_V32_REPLAY_STABILITY, 'HELD_NOT_YET_WITNESSED');
   assert.equal(replay.canonical_aperture_mutated, false);
   assert.equal(replay.provenance_anchor.campaign_i_audit_receipt_id, 'dollhouse-audit-1797703390268-9a533045');

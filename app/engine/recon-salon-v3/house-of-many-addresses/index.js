@@ -32,3 +32,4 @@ export * from './local-clue-workbench.js';
 export * from './cryptographic-frontier-kernel.js';
 export * from './zeta-fadt-quotient.js';
 export * from './v41-assurance-kernel.js';
+export * from './novel-cryptanalytic-propositions.js';

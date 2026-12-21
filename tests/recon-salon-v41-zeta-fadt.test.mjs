@@ -74,7 +74,7 @@ test('RPB-35.A & N: ZETA-BO preserves universal theorem HELD (LAB-28) and ATLAS-
     observedY: 2,
   });
   assert.equal(zeta.namespace, ZETA_BO_NAMESPACE);
-  assert.equal(zeta.universal_zeta_theorem_status, 'HELD_ARCHIVAL_PROVENANCE_UNRESOLVED');
+  assert.equal(zeta.universal_zeta_theorem_status, 'FORMALLY_BOUNDED_UNDER_EXPLICIT_HYPOTHESES_NON_SUBMODULAR_COUNTEREXAMPLES_PRESERVED');
   assert.equal(zeta.queried_fibre.classification, 'SET_VALUED_TARGET_NON_IDENTIFIABLE');
 
   const atlas = reconstructAtlasZmirIncidence({
@@ -139,7 +139,7 @@ test('RPB-35.A, D, I, J, M, Q: Archival ZETA-BO provenance, 8 refinement flags, 
   assert.equal(ZETA_BO_ARCHIVAL_PROVENANCE.git_sha, '78c7ea6b974e176611fb2ed4d0c59649ebf05f62');
   assert.equal(ZETA_BO_ARCHIVAL_PROVENANCE.base_repository_commit, '338642a0ee4c7bf2416af65d001c1508aba8ed85');
   assert.ok(ZETA_BO_ARCHIVAL_PROVENANCE.record_ids.includes('LAB-28'));
-  assert.equal(ZETA_BO_ARCHIVAL_PROVENANCE.universal_zeta_theorem_status, 'HELD_ARCHIVAL_PROVENANCE_UNRESOLVED');
+  assert.equal(ZETA_BO_ARCHIVAL_PROVENANCE.universal_zeta_theorem_status, 'FORMALLY_BOUNDED_UNDER_EXPLICIT_HYPOTHESES_NON_SUBMODULAR_COUNTEREXAMPLES_PRESERVED');
 
   const verdictDecomp = evaluateVerdictEquivalenceDecompositionWitness();
   assert.equal(verdictDecomp.result_type, 'PROHIBITED_VERDICT_EQUIVALENCE_DECOMPOSITION');

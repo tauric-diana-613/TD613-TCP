@@ -20,6 +20,12 @@ import {
 import { evaluatePlantedDistinctionObservatory } from './wallet-catalogue.js';
 import { createReceiverCumulativeKnowledgeLedger } from './composition-lab.js';
 import { normalizeEvidenceRecord } from './evidence-graph.js';
+import {
+  ZETA_BO_ACCESSION_RECORD_ID,
+  ZETA_BO_UNIVERSAL_HYPOTHESES,
+  ZETA_BO_UNIVERSAL_STATUS,
+  runUniversalZetaBoVerificationSuite,
+} from '../../td613-zeta-bo-universal-theorem.js';
 
 export const ZETA_FADT_SCHEMA = 'td613.hma.zeta-fadt-quotient/v1';
 export const ZETA_BO_NAMESPACE = 'ZETA-BO';
@@ -32,11 +38,22 @@ export const ZETA_BO_ARCHIVAL_PROVENANCE = Object.freeze({
   git_sha: '78c7ea6b974e176611fb2ed4d0c59649ebf05f62',
   base_repository_commit: '338642a0ee4c7bf2416af65d001c1508aba8ed85',
   record_ids: Object.freeze(['G-099', 'M-21', 'LAB-28', 'H-05', 'G-100', 'ASSESS-G-099', 'ASSESS-H-05', 'ASSESS-M-21']),
+  accession_record_id: ZETA_BO_ACCESSION_RECORD_ID,
   source_keys: Object.freeze(['P1', 'ASH_TOMO']),
+  p1_locator: 'docs/research/zeta-fadt/sources/eclipse-omega-admissibility-regime.md',
+  p1_sha256: '8f76e72c164f36bcc3d82fcd13ab1a371235979824d51b45343ba3d60288ba99',
   ash_tomo_locator: 'app/dome-world/docs/ash/experiments/a15-r0/ASH_KEEP_A15_R0_IDENTIFIABILITY_TOMOGRAPHY_FRONTIER_DOCKET_V0_1.md',
-  universal_zeta_theorem_status: 'HELD_ARCHIVAL_PROVENANCE_UNRESOLVED',
-  claim_ceiling: 'Finite ZETA-FADT factorization law is verified over declared finite worlds; universal non-submodular ZETA-BO theorem remains HELD pending exact archival proof.',
+  universal_hypotheses: Object.freeze(Object.keys(ZETA_BO_UNIVERSAL_HYPOTHESES)),
+  universal_zeta_theorem_status: ZETA_BO_UNIVERSAL_STATUS,
+  claim_ceiling: 'Universal ZETA-BO exact recovery holds IF AND ONLY IF explicit hypotheses H1-H4 hold; all 7 non-submodular / provenance-aliasing counterexamples are preserved verbatim and repaired strictly by explicit coupled-probe lifting or provenance stratification. Zero empirical replication credit granted.',
 });
+
+export {
+  ZETA_BO_ACCESSION_RECORD_ID,
+  ZETA_BO_UNIVERSAL_HYPOTHESES,
+  ZETA_BO_UNIVERSAL_STATUS,
+  runUniversalZetaBoVerificationSuite,
+};
 
 export const PERMISSION_TUPLE_COORDINATES = Object.freeze([
   'chain_id',
@@ -503,8 +520,8 @@ export function evaluateZetaBoundedObserver({
     schema: ZETA_FADT_SCHEMA,
     namespace: ZETA_BO_NAMESPACE,
     theorem_predicate_id: 'ZETA_BO_FINITE_FACTORIZATION_LAW',
-    universal_zeta_theorem_status: 'HELD_ARCHIVAL_PROVENANCE_UNRESOLVED',
-    universal_zeta_archival_ref: 'LAB-28 / ASH_TOMO',
+    universal_zeta_theorem_status: ZETA_BO_UNIVERSAL_STATUS,
+    universal_zeta_archival_ref: 'LAB-28 / ASH_TOMO / P1 / R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221',
     archival_provenance: ZETA_BO_ARCHIVAL_PROVENANCE,
     depth_n: depthN,
     world_count: worlds.length,

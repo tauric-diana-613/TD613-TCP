@@ -20,8 +20,24 @@ const ROOT = process.cwd();
 const DOCS_DIR = path.join(ROOT, 'docs', 'research', 'wild-field', 'house-of-many-addresses');
 const RETURN_DIR = 'C:\\tawmi\\clean-room\\thoma-v4.1-return';
 const DOWNLOADS_DIR = path.join(os.homedir(), 'Downloads');
-const SCRATCH_DIR = path.join(os.homedir(), '.gemini', 'antigravity', 'brain', '4d5f56d1-95b2-4010-9fbd-535ae97cd135', 'scratch');
-const EVIDENCE_DIR = path.join(SCRATCH_DIR, 'v41-evidence');
+const DEFAULT_PARENT_SCRATCH_DIR = path.join(os.homedir(), '.gemini', 'antigravity', 'brain', '4d5f56d1-95b2-4010-9fbd-535ae97cd135', 'scratch');
+
+function parseCliArgs(argv) {
+  const out = {
+    evidenceDir: path.join(DEFAULT_PARENT_SCRATCH_DIR, 'v41-evidence'),
+    rpb0Dir: DEFAULT_PARENT_SCRATCH_DIR,
+  };
+  for (let i = 2; i < argv.length; i += 1) {
+    if (argv[i] === '--evidence-dir' && argv[i + 1]) {
+      out.evidenceDir = path.resolve(argv[i + 1]);
+      i += 1;
+    } else if (argv[i] === '--rpb0-dir' && argv[i + 1]) {
+      out.rpb0Dir = path.resolve(argv[i + 1]);
+      i += 1;
+    }
+  }
+  return out;
+}
 
 const CRC_TABLE = (() => {
   const tbl = new Uint32Array(256);
@@ -163,7 +179,15 @@ function loadEntry(zipName, diskPath, leakRe) {
   return { name: zipName, data: scrubBytesIfText(zipName, fs.readFileSync(diskPath), leakRe) };
 }
 
+function loadOptionalEntry(zipName, diskPath, leakRe) {
+  if (!fs.existsSync(diskPath)) return null;
+  return { name: zipName, data: scrubBytesIfText(zipName, fs.readFileSync(diskPath), leakRe) };
+}
+
 function main() {
+  const cli = parseCliArgs(process.argv);
+  const EVIDENCE_DIR = cli.evidenceDir;
+  const RPB0_DIR = cli.rpb0Dir;
   fs.mkdirSync(RETURN_DIR, { recursive: true });
   fs.mkdirSync(DOWNLOADS_DIR, { recursive: true });
   const leakRe = getLeakPattern();
@@ -203,26 +227,33 @@ function main() {
   const qualEntries = [
     loadEntry('THOMA_V4.1_QUALIFICATION_MANIFEST.json', path.join(EVIDENCE_DIR, 'THOMA_V4.1_QUALIFICATION_MANIFEST.json'), leakRe),
     loadEntry('NATIVE_WINDOWS_HOST_WITNESS_V4_1.json', path.join(EVIDENCE_DIR, 'NATIVE_WINDOWS_HOST_WITNESS_V4_1.json'), leakRe),
+    loadOptionalEntry('NATIVE_LINUX_HOST_WITNESS_V4_1.json', path.join(EVIDENCE_DIR, 'NATIVE_LINUX_HOST_WITNESS_V4_1.json'), leakRe),
+    loadOptionalEntry('NATIVE_MACOS_HOST_WITNESS_V4_1.json', path.join(EVIDENCE_DIR, 'NATIVE_MACOS_HOST_WITNESS_V4_1.json'), leakRe),
     loadEntry('BROWSER_QA_V4_1_RECEIPT.json', path.join(EVIDENCE_DIR, 'BROWSER_QA_V4_1_RECEIPT.json'), leakRe),
     loadEntry('REPLAY_STABILITY_RPB16_V4_1.json', path.join(EVIDENCE_DIR, 'REPLAY_STABILITY_RPB16_V4_1.json'), leakRe),
     loadEntry('screenshots/desktop_room1.png', path.join(EVIDENCE_DIR, 'screenshots', 'desktop_room1.png'), leakRe),
     loadEntry('screenshots/desktop_room5_zeta.png', path.join(EVIDENCE_DIR, 'screenshots', 'desktop_room5_zeta.png'), leakRe),
     loadEntry('screenshots/mobile_room5.png', path.join(EVIDENCE_DIR, 'screenshots', 'mobile_room5.png'), leakRe),
-    loadEntry('rpb0/post_rpb0_specs_sha256.json', path.join(SCRATCH_DIR, 'post_rpb0_specs_sha256.json'), leakRe),
-    loadEntry('rpb0/pre_v41_rollback_baseline.json', path.join(SCRATCH_DIR, 'pre_v41_rollback_baseline.json'), leakRe),
+    loadEntry('rpb0/post_rpb0_specs_sha256.json', path.join(RPB0_DIR, 'post_rpb0_specs_sha256.json'), leakRe),
+    loadEntry('rpb0/pre_v41_rollback_baseline.json', path.join(RPB0_DIR, 'pre_v41_rollback_baseline.json'), leakRe),
     loadEntry('receipts/QUALIFICATION_RECEIPT_HMA_V2.json', path.join(DOCS_DIR, 'QUALIFICATION_RECEIPT_HMA_V2.json'), leakRe),
     loadEntry('receipts/QUALIFICATION_RECEIPT_V3.json', path.join(ROOT, 'docs', 'research', 'wild-field', 'recon-salon-v3', 'QUALIFICATION_RECEIPT_V3.json'), leakRe),
+    loadOptionalEntry('archive/TD613_HMA_V33_Qualification_Dossier.md', path.join(DOCS_DIR, 'archive', 'TD613_HMA_V33_Qualification_Dossier.md'), leakRe),
+    loadOptionalEntry('TD613_THOMA_V4.1_RPB_B0_EMERGENCE_HQ_TRIAL_FLIGHT_HANDOFF.md', path.join(DOCS_DIR, 'TD613_THOMA_V4.1_RPB_B0_EMERGENCE_HQ_TRIAL_FLIGHT_HANDOFF.md'), leakRe),
     loadEntry('TD613_THOMA_V4.1_Unified_Mathematical_and_Research_Kernel_Qualification.md', path.join(DOCS_DIR, 'TD613_THOMA_V4.1_Unified_Mathematical_and_Research_Kernel_Qualification.md'), leakRe),
-  ];
+  ].filter(Boolean);
 
   const empEntries = [
     loadEntry('PREREGISTRATION_CHARTER_V4_1.json', path.join(EVIDENCE_DIR, 'PREREGISTRATION_CHARTER_V4_1.json'), leakRe),
     loadEntry('BLIND_RECONSTRUCTION_TRIALS_N40.json', path.join(EVIDENCE_DIR, 'BLIND_RECONSTRUCTION_TRIALS_N40.json'), leakRe),
     loadEntry('GENERATIONAL_ATTRIBUTION_V4_1.json', path.join(EVIDENCE_DIR, 'GENERATIONAL_ATTRIBUTION_V4_1.json'), leakRe),
     loadEntry('COMPARATIVE_BENCHMARK_V4_1.json', path.join(EVIDENCE_DIR, 'COMPARATIVE_BENCHMARK_V4_1.json'), leakRe),
+    loadOptionalEntry('EXTERNAL_TOOL_COMPARATOR_BENCHMARK_V4_1.json', path.join(EVIDENCE_DIR, 'EXTERNAL_TOOL_COMPARATOR_BENCHMARK_V4_1.json'), leakRe),
+    loadOptionalEntry('NOVEL_CRYPTANALYTIC_PROPOSITIONS_V4_1.json', path.join(EVIDENCE_DIR, 'NOVEL_CRYPTANALYTIC_PROPOSITIONS_V4_1.json'), leakRe),
+    loadOptionalEntry('TD613_THOMA_V4.1_NOVEL_CRYPTANALYTIC_PROPOSITIONS_AND_PROOFS.md', path.join(DOCS_DIR, 'TD613_THOMA_V4.1_NOVEL_CRYPTANALYTIC_PROPOSITIONS_AND_PROOFS.md'), leakRe),
     loadEntry('EMPIRICAL_DISTINCTION_NOVELTY_REGISTER_V4_1.json', path.join(EVIDENCE_DIR, 'EMPIRICAL_DISTINCTION_NOVELTY_REGISTER_V4_1.json'), leakRe),
     loadEntry('THOMA_V4.1_QUALIFICATION_MANIFEST.json', path.join(EVIDENCE_DIR, 'THOMA_V4.1_QUALIFICATION_MANIFEST.json'), leakRe),
-  ];
+  ].filter(Boolean);
 
   const advEntries = [
     loadEntry('PROOF_CERTIFICATES_V4_1.json', path.join(EVIDENCE_DIR, 'PROOF_CERTIFICATES_V4_1.json'), leakRe),
@@ -232,9 +263,11 @@ function main() {
     loadEntry('MUTATION_TESTING_ORACLE_V4_1.json', path.join(EVIDENCE_DIR, 'MUTATION_TESTING_ORACLE_V4_1.json'), leakRe),
     loadEntry('FORMAL_METHODS_RPB34_V4_1.json', path.join(EVIDENCE_DIR, 'FORMAL_METHODS_RPB34_V4_1.json'), leakRe),
     loadEntry('ZETA_FADT_25_CONTROLS_V4_1.json', path.join(EVIDENCE_DIR, 'ZETA_FADT_25_CONTROLS_V4_1.json'), leakRe),
+    loadOptionalEntry('ZETA_BO_UNIVERSAL_THEOREM_V4_1.json', path.join(EVIDENCE_DIR, 'ZETA_BO_UNIVERSAL_THEOREM_V4_1.json'), leakRe),
+    loadOptionalEntry('TD613_ZETA_BO_UNIVERSAL_THEOREM_AND_COUNTEREXAMPLE_PROOF.md', path.join(ROOT, 'docs', 'research', 'zeta-fadt', 'TD613_ZETA_BO_UNIVERSAL_THEOREM_AND_COUNTEREXAMPLE_PROOF.md'), leakRe),
     loadEntry('REPLAY_STABILITY_RPB16_V4_1.json', path.join(EVIDENCE_DIR, 'REPLAY_STABILITY_RPB16_V4_1.json'), leakRe),
     loadEntry('THOMA_V4.1_QUALIFICATION_MANIFEST.json', path.join(EVIDENCE_DIR, 'THOMA_V4.1_QUALIFICATION_MANIFEST.json'), leakRe),
-  ];
+  ].filter(Boolean);
 
   const zipSpecs = [
     ['TD613_THOMA_V4.1_Qualification_Evidence.zip', qualEntries],

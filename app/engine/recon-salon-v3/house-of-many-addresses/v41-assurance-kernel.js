@@ -8,9 +8,14 @@ import {
   computeFadtFiberBounds,
   evaluateFadtDiscrepancyIdentity,
 } from '../../dollhouse-fadt-reparative-assistance.js';
-import { APERTURE_V32_REPLAY_STABILITY } from '../../aperture-v32-typed-epistemic-deficit.js';
+import {
+  APERTURE_V32_REPLAY_STABILITY,
+  APERTURE_V33_REPLAY_STABILITY,
+  runApertureV33ReplayEnvelopeQualification,
+} from '../../aperture-v32-typed-epistemic-deficit.js';
 import { bigGcd, Q, QS5, signQsqrt5 } from '../plane2-exact-algebra.js';
 import {
+  ZETA_BO_ARCHIVAL_PROVENANCE,
   createAdaptiveTranscriptSession,
   evaluateZetaBoundedObserver,
   reconstructAtlasZmirIncidence,
@@ -542,7 +547,7 @@ export function verifyProofCertificateIndependently(cert) {
         if (!groups.has(sig)) groups.set(sig, []);
         groups.get(sig).push(w.id);
       }
-      const ok = groups.size === claimedFibers && cert.claim?.universal_theorem_status === 'HELD_ARCHIVAL_PROVENANCE_UNRESOLVED';
+      const ok = groups.size === claimedFibers && cert.claim?.universal_theorem_status === ZETA_BO_ARCHIVAL_PROVENANCE.universal_zeta_theorem_status;
       return deepFreeze({ valid: ok, reason: ok ? 'INDEPENDENT_QUOTIENT_FACTORIZATION_VERIFIED' : 'FACTORIZATION_MISMATCH_OR_OVERCLAIM' });
     }
     case 'PLANE2_BIGINT_EXACT_ALGEBRA': {
@@ -1274,10 +1279,12 @@ export function runClassificationReplayStabilityAudit() {
       before_surviving_count: beforeNewEv.surviving_world_count,
       after_surviving_count: afterNewEv.surviving_world_count,
     },
-    installed_aperture_replay_stability: APERTURE_V32_REPLAY_STABILITY,
+    installed_aperture_replay_stability: APERTURE_V33_REPLAY_STABILITY,
+    v32_baseline_replay_stability: APERTURE_V32_REPLAY_STABILITY,
+    installed_aperture_replay_envelope: runApertureV33ReplayEnvelopeQualification(),
     canonical_aperture_mutated: false,
     thoma_replay_disposition: identicalEvidenceStable && legitimateTransitionDistinct ? 'PASS_THOMA_CONTROLLED_REPLAY' : 'HELD',
-    installed_aperture_disposition: APERTURE_V32_REPLAY_STABILITY,
+    installed_aperture_disposition: APERTURE_V33_REPLAY_STABILITY,
   });
 }
 
@@ -1489,13 +1496,13 @@ export function runMutationTestingAssay() {
       id: 'MUT_06',
       domain: 'ZETA_BO',
       equivalent: false,
-      description: 'Mutates universal ZETA standing from HELD_ARCHIVAL_PROVENANCE_UNRESOLVED to PROVEN_UNIVERSAL',
+      description: 'Mutates universal ZETA standing from FORMALLY_BOUNDED_UNDER_EXPLICIT_HYPOTHESES_NON_SUBMODULAR_COUNTEREXAMPLES_PRESERVED to PROVEN_UNIVERSAL',
       runUnmutated: () => evaluateZetaBoundedObserver({ worlds: zetaWorlds, depthN: 1, projectionPiM: (_c, w) => ({ p1: w.features.p1 }) }).universal_zeta_theorem_status,
       runMutant: () => {
         const z = evaluateZetaBoundedObserver({ worlds: zetaWorlds, depthN: 1, projectionPiM: (_c, w) => ({ p1: w.features.p1 }) });
         return z.occupied_fibre_count === 2 ? 'PROVEN_UNIVERSAL' : z.universal_zeta_theorem_status;
       },
-      oracleCheck: (val) => val === 'HELD_ARCHIVAL_PROVENANCE_UNRESOLVED',
+      oracleCheck: (val) => val === ZETA_BO_ARCHIVAL_PROVENANCE.universal_zeta_theorem_status,
     },
     {
       id: 'MUT_07',
@@ -1632,10 +1639,10 @@ export function runMutationTestingAssay() {
       id: 'MUT_16',
       domain: 'REPLAY_STABILITY',
       equivalent: false,
-      description: 'Mutates installed APERTURE_V32_REPLAY_STABILITY reporting away from HELD_NOT_YET_WITNESSED',
+      description: 'Mutates installed APERTURE_V33_REPLAY_STABILITY reporting away from WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED',
       runUnmutated: () => runClassificationReplayStabilityAudit().installed_aperture_replay_stability,
-      runMutant: () => runClassificationReplayStabilityAudit().installed_aperture_replay_stability.replace('HELD_NOT_YET_WITNESSED', 'WITNESSED_PASS'),
-      oracleCheck: (val) => val === 'HELD_NOT_YET_WITNESSED',
+      runMutant: () => runClassificationReplayStabilityAudit().installed_aperture_replay_stability.replace('WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED', 'UNBOUNDED_SCALAR_CROWN'),
+      oracleCheck: (val) => val === 'WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED',
     },
     {
       id: 'MUT_17',

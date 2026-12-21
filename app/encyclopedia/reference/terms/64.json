@@ -1168,6 +1168,7 @@
     "G-503",
     "G-517",
     "G-522",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
     "R-DOME-AMBIANCE-20261023",
     "R-DOLLHOUSE-REST-EXIT-20261023",
     "R-ENCYCLOPEDIA-LAB-279-20261023",
@@ -1980,6 +1981,7 @@
     "LAB-32",
     "X-07",
     "SRC-AP32_DEFICIT",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
     "ASSESS-G-015"
   ],
   "discrete": [
@@ -2729,7 +2731,8 @@
   "decomposition": [
     "G-076",
     "G-111",
-    "G-340"
+    "G-340",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
   ],
   "dim": [
     "G-076"
@@ -2789,6 +2792,7 @@
     "G-433",
     "LAB-05",
     "SRC-ASH_TOMO",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
     "ASSESS-G-433"
   ],
   "discussed": [
@@ -2947,7 +2951,8 @@
   ],
   "diana": [
     "G-160",
-    "G-334"
+    "G-334",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
   ],
   "dissertations": [
     "G-160"
@@ -3017,6 +3022,7 @@
     "SRC-DOME",
     "SRC-CUSTODY",
     "SRC-AIA_SPEC",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
     "R-DOME-AMBIANCE-20261023"
   ],
   "documents": [
@@ -3843,6 +3849,7 @@
     "SRC-CUSTODY",
     "SRC-WRC",
     "SRC-AIA_SPEC",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
     "R-DOME-AMBIANCE-20261023"
   ],
   "dome_world_exact": [
@@ -3991,6 +3998,9 @@
   ],
   "direct-collaboration": [
     "LINEAGE-11"
+  ],
+  "delta_fadt": [
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
   ],
   "delta_rs": [
     "R-DOME-AMBIANCE-20261023"
