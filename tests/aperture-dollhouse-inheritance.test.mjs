@@ -257,7 +257,7 @@ test('I.C witness plan preserves v3.3-alpha rank-restricted metrics, covariance 
   assert.equal(m.candidate_best_metrics.remaining_nullity, 1);
   assert.equal(m.threshold_declarations.sigma_min_floor, 0.1);
   assert.equal(m.threshold_declarations.condition_number_ceiling, 10);
-  assert.equal(m.classification_replay_stability, 'HELD_NOT_YET_WITNESSED');
+  assert.equal(m.classification_replay_stability, 'WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED');
 });
 
 test('I.D Design Conductor preserves historical PHASONIC_COUNTERPOINT v3.2-alpha lineage and records v3.3-alpha audit callability separately', async () => {
@@ -299,7 +299,7 @@ test('IV read-only Aperture–Dollhouse inheritance checker verifies all ten str
   assert.equal(report.overall_repo_inheritance_status, 'PASS');
   assert.equal(report.authority.merge_authority, false);
   assert.equal(report.authority.release_authority, false);
-  assert.equal(report.authority.classification_replay_stability, 'HELD_NOT_YET_WITNESSED');
+  assert.equal(report.authority.classification_replay_stability, 'WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED');
   assert.equal(Object.keys(report.strata).length, 10);
   for (const key of [
     'stratum_01_canonical_aperture_identity',
@@ -441,7 +441,7 @@ function buildValidHostReceipt(repoRoot, overrides = {}) {
       invalid_covariance_rejection: true,
       scalar_only_examination: true,
       covariance_only_incomplete_model_hold: true,
-      classification_replay_stability: 'HELD_NOT_YET_WITNESSED'
+      classification_replay_stability: 'WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED'
     }
   };
   return {

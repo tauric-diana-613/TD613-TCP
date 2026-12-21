@@ -309,7 +309,7 @@ async function runQualification(seed) {
     preserved_firebreaks: {
       hosted_frontier: 'HELD_PENDING_HUMAN_AUTHORIZATION',
       western_horizon_1002: 'AT_REST_GOLDEN_EGG_UNEARNED',
-      canonical_aperture_replay_stability: 'HELD_NOT_YET_WITNESSED',
+      canonical_aperture_replay_stability: 'WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED',
       external_blind_qualification: 'R0_UNEARNED',
       human_p044_observer_effects: 'HELD',
       issue_405_deployment: 'CLOSED_AT_REST',

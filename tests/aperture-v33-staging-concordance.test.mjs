@@ -10,6 +10,7 @@ import { JSDOM } from 'jsdom';
 
 import {
   APERTURE_V32_REPLAY_STABILITY,
+  APERTURE_V33_REPLAY_STABILITY,
   APERTURE_V32_TYPED_DEFICIT_RECEIPT_SCHEMA,
   APERTURE_V33_CANDIDATE_VERSION,
   APERTURE_V33_PROBE_EVALUATION_SCHEMA,
@@ -93,7 +94,8 @@ test('1. Canonical repo engine satisfies all adjudicated v3.3-alpha mathematical
   assert.equal(st.status, 'pass');
   assert.equal(st.scalar_inherited_passed, '6/6');
   assert.equal(st.matrix_rehab_passed, '14/14');
-  assert.equal(st.classification_replay_stability, APERTURE_V32_REPLAY_STABILITY);
+  assert.equal(st.classification_replay_stability, APERTURE_V33_REPLAY_STABILITY);
+  assert.equal(st.v32_baseline_replay_stability, APERTURE_V32_REPLAY_STABILITY);
   assert.equal(APERTURE_V33_CANDIDATE_VERSION, 'v3.3-alpha');
   assert.equal(APERTURE_V33_RELEASE_DESCRIPTOR, 'Aperture v3.3-alpha — Sequential Observation & Stability-Aware Reconstruction');
 
@@ -173,7 +175,7 @@ test('2. Repo engine and promoted canonical app/aperture/tool.html achieve exact
   assert.equal(st.status, 'pass');
   assert.equal(st.scalar_inherited_passed, '6/6');
   assert.equal(st.matrix_rehab_passed, '14/14');
-  assert.equal(st.classification_replay_stability, 'HELD_NOT_YET_WITNESSED');
+  assert.equal(st.classification_replay_stability, 'WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED');
 
   const scenarios = [
     { current_operator: [[1, 0]], candidate_probes: [[0, 1]] },
@@ -195,7 +197,7 @@ test('2. Repo engine and promoted canonical app/aperture/tool.html achieve exact
     assert.equal(htmlRes.disposition, repoRes.disposition, `disposition mismatch on ${JSON.stringify(sc)}`);
     assert.equal(htmlRes.pedagogue_companion_cue, repoRes.pedagogue_companion_cue, `pedagogue cue mismatch on ${JSON.stringify(sc)}`);
     assert.equal(htmlRes.schema, APERTURE_V32_TYPED_DEFICIT_RECEIPT_SCHEMA);
-    assert.equal(htmlRes.classification_replay_stability, 'HELD_NOT_YET_WITNESSED');
+    assert.equal(htmlRes.classification_replay_stability, 'WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED');
     if (repoRes.candidate_probe_evaluation?.best_candidate) {
       assert.equal(htmlRes.candidate_probe_evaluation.best_candidate.index, repoRes.candidate_probe_evaluation.best_candidate.index);
       assert.equal(htmlRes.candidate_probe_evaluation.best_candidate.recommendation, repoRes.candidate_probe_evaluation.best_candidate.recommendation);

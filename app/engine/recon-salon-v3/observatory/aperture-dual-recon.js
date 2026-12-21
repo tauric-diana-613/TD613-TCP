@@ -7,6 +7,7 @@
 import {
   APERTURE_V33_CANDIDATE_VERSION,
   APERTURE_V32_REPLAY_STABILITY,
+  APERTURE_V33_REPLAY_STABILITY,
   computeMatrixSvd,
   validateCovarianceMatrix,
   auditTypedEpistemicDeficit,
@@ -42,7 +43,8 @@ import {
 
 export const APERTURE_OBSERVATORY_CONSTANTS = Object.freeze({
   apertureVersion: APERTURE_V33_CANDIDATE_VERSION,
-  classification_replay_stability: APERTURE_V32_REPLAY_STABILITY, // 'HELD_NOT_YET_WITNESSED'
+  classification_replay_stability: APERTURE_V33_REPLAY_STABILITY,
+  v32_baseline_replay_stability: APERTURE_V32_REPLAY_STABILITY,
   empirical_replication_count: 0,
   perturbationOperators: DEV_PERTURBATION_OPERATORS,
 });
@@ -121,7 +123,8 @@ export function calibrateSpyglassAperture({
   return Object.freeze({
     schema: 'td613.recon-salon.spyglass-aperture-audit/v1',
     apertureVersion: APERTURE_V33_CANDIDATE_VERSION,
-    classification_replay_stability: APERTURE_V32_REPLAY_STABILITY,
+    classification_replay_stability: APERTURE_V33_REPLAY_STABILITY,
+    v32_baseline_replay_stability: APERTURE_V32_REPLAY_STABILITY,
     empirical_replication_count: 0,
     release_authority: false,
     hasDeclaredOperator: hasMatrix,

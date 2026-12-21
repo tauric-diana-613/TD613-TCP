@@ -2,9 +2,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
   APERTURE_V32_REPLAY_STABILITY,
+  APERTURE_V33_REPLAY_STABILITY,
+  APERTURE_V33_REPLAY_ENVELOPE_SCHEMA,
   APERTURE_V32_TYPED_DEFICIT_RECEIPT_SCHEMA,
+  auditReplayEnvelopeStability,
   auditTypedEpistemicDeficit,
   classifyTypedEpistemicDeficit,
+  runApertureV33ReplayEnvelopeQualification,
   selfTestTypedEpistemicDeficit
 } from '../app/engine/aperture-v32-typed-epistemic-deficit.js';
 import { releaseManifestFromMetadata } from '../scripts/lib/aperture-sync-lane.mjs';
@@ -75,7 +79,12 @@ assert.throws(() => classifyTypedEpistemicDeficit({ ...base, sigma_min: 'missing
 
 const receipt = auditTypedEpistemicDeficit({ ...base, sigma_min: 0.1 });
 assert.equal(receipt.schema, APERTURE_V32_TYPED_DEFICIT_RECEIPT_SCHEMA);
-assert.equal(receipt.classification_replay_stability, APERTURE_V32_REPLAY_STABILITY);
+assert.equal(APERTURE_V32_REPLAY_STABILITY, 'HELD_NOT_YET_WITNESSED');
+assert.equal(APERTURE_V33_REPLAY_STABILITY, 'WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED');
+assert.equal(receipt.classification_replay_stability, APERTURE_V33_REPLAY_STABILITY);
+assert.equal(receipt.v32_baseline_replay_stability, APERTURE_V32_REPLAY_STABILITY);
+assert.equal(receipt.replay_envelope_audit.status, APERTURE_V33_REPLAY_STABILITY);
+assert.equal(receipt.replay_envelope_audit.diagnostic_stability_implies_question_selection_stability, false);
 assert.equal(receipt.no_scalar_crown, true);
 assert.equal(receipt.automatic_observation, false);
 assert.equal(receipt.automatic_experiment_execution, false);
@@ -86,11 +95,35 @@ assert.equal(Object.hasOwn(receipt, 'score'), false);
 assert.equal(Object.isFrozen(receipt), true);
 assert.equal(selfTestTypedEpistemicDeficit().status, 'pass');
 
+// Positive & negative replay-envelope stability qualification controls (RPB-B-1)
+const replayQual = runApertureV33ReplayEnvelopeQualification();
+assert.equal(replayQual.schema, APERTURE_V33_REPLAY_ENVELOPE_SCHEMA);
+assert.equal(replayQual.status, APERTURE_V33_REPLAY_STABILITY);
+assert.equal(replayQual.diagnostic_replay_stable, true);
+assert.equal(replayQual.correlated_noise_boundary_exposed, true);
+assert.equal(replayQual.selection_flip_boundary_detected, true);
+assert.equal(replayQual.selection_seam.low_choice, 'P_ORTH');
+assert.equal(replayQual.selection_seam.high_choice, 'P_DIAG');
+assert.equal(replayQual.held_out_consequence_envelope_bounded, true);
+assert.ok(replayQual.max_boundary_regret_delta <= 0.05);
+assert.equal(replayQual.diagnostic_stability_implies_question_selection_stability, false);
+assert.equal(replayQual.no_scalar_crown, true);
+assert.equal(replayQual.human_closure_required, true);
+
+const regretFail = auditReplayEnvelopeStability({
+  threshold_envelope_pct: 0.10,
+  max_allowed_regret_delta: 0.05,
+  held_out_boundary_regret_delta: 0.12
+});
+assert.equal(regretFail.status, 'HELD_BOUNDARY_REGRET_EXCEEDED');
+assert.equal(regretFail.held_out_consequence_envelope_bounded, false);
+assert.equal(regretFail.no_scalar_crown, true);
+
 const tool = fs.readFileSync('app/aperture/tool.html', 'utf8');
 assert.match(tool, /id="apertureV32TypedEpistemicDeficitContract"/);
 assert.match(tool, /id="apertureV32ScanGrammarAddendum"/);
 assert.match(tool, /window\.TD613_APERTURE_V32_EXPERIMENT_DESIGN=Object\.freeze/);
-assert.match(tool, /classification_replay_stability:'HELD_NOT_YET_WITNESSED'/);
+assert.match(tool, /classification_replay_stability:'WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED'/);
 assert.match(tool, /td613\.aperture\.diagnostic-receipt\/v3\.0-alpha/);
 assert.match(tool, /td613\.aperture\.round-trip-receipt\/v3\.0-alpha/);
 const runtime = tool.match(/<script id="apertureV32TypedEpistemicDeficitRuntime">([\s\S]*?)<\/script>/)?.[1] || '';
@@ -101,7 +134,7 @@ assert.equal(release.version, 'v3.3-alpha');
 assert.equal(release.releaseDescriptor, 'Aperture v3.3-alpha — Sequential Observation & Stability-Aware Reconstruction');
 assert.equal(release.compatibility.phase4ReceiptSchemaVersion, 'v3.0-alpha');
 assert.equal(release.compatibility.v3ProducerMayEmitV30BridgeReceipts, true);
-assert.equal(release.experimentDesign.classificationReplayStability, APERTURE_V32_REPLAY_STABILITY);
+assert.equal(release.experimentDesign.classificationReplayStability, APERTURE_V33_REPLAY_STABILITY);
 assert.equal(release.experimentDesign.scalarScore, false);
 assert.equal(release.experimentDesign.exploratoryResearchIncluded, false);
 

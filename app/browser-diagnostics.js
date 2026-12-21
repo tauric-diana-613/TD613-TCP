@@ -5855,7 +5855,7 @@
         "question-design-dispositions": "PROPOSE|ABSTAIN|REJECT|ASK_NOTHING",
         "pedagogue-companion-routing": "true",
         "no-scalar-crown": "true",
-        "classification-replay-stability": "HELD_NOT_YET_WITNESSED",
+        "classification-replay-stability": "WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED",
         "v32-hard-stop": "proposal is not execution; widening is not validation; missing uncertainty is not neutral uncertainty",
         "triple-overlay-status": "D3-sqrt3-periodic|phi-quasiperiodic|heterostratigraphic-incommensurability",
         "dome-flowcore-bridge": "reciprocal-receipt-bridge-no-reciprocal-authority",
@@ -5872,12 +5872,12 @@
         "tool-role": "counter-tool"
       },
       "fingerprint": {
-        "bytes": 1369053,
-        "lineCount": 28002,
+        "bytes": 1376596,
+        "lineCount": 28098,
         "inlineScriptCount": 90,
         "panelCount": 8,
         "buttonCount": 70,
-        "contentHashSha256": "1d24d3f99a03dcb77ef3e9a10cccb1fdeb2ebb6bb72395d36b56af696b3ab201"
+        "contentHashSha256": "7d26730c93ee86944328070566ad6d2d5a881c08cdf554019d327f128dbaac90"
       },
       "checks": [
         {
