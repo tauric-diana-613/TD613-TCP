@@ -1,6 +1,6 @@
 {
   "schema": "td613.hma.native-boundary-manifest/v1",
-  "boundary_version": "4.0.0-unified-operator-boundary",
+  "boundary_version": "4.1.0-unified-operator-boundary",
   "wordlist_sha256": "2f5eed53a4727b4bf8880d8f3f199efc90e58503646d9ff8eff3a2ed3b24dbda",
   "trust_source": "TD613-TCP repository committed manifest (verify git commit SHA before private operator execution)",
   "node_engine_requirement": ">=20.0.0 (OpenSSL secp256k1 + ed25519 + sha256/512/ripemd160)",
@@ -19,7 +19,7 @@
     {
       "file": "daemon.mjs",
       "bytes": 55008,
-      "sha256": "e8936d16390da0d6953fc65398384ce839cdf03c927783856244c0d5df0640bb"
+      "sha256": "d02403b874403137a7e1bf74057c6d3b4ea089da7c85844d94d523fe7797fcbe"
     },
     {
       "file": "launcher.mjs",
@@ -28,18 +28,18 @@
     },
     {
       "file": "live-chain-analyzer.mjs",
-      "bytes": 60810,
-      "sha256": "893cfabe67ea44c5c193096f76be317f518c6ba9487d29ca1557d5ece32730e6"
+      "bytes": 71094,
+      "sha256": "06a7942919f0cb858aa3c449b11deaae4d8c88f40ba2b270cb3be1fe4088d165"
     },
     {
       "file": "live-operator-crypto.mjs",
-      "bytes": 55472,
-      "sha256": "dccc2f29ea0fd4a994a365d339c698a5eab179b0b59001d91fd55b399a5e310e"
+      "bytes": 59631,
+      "sha256": "73b786b0d76c2ae09dc345516b84ad79e6110666eceedb0de8db88d8b29649a2"
     },
     {
       "file": "local-host-template.py",
-      "bytes": 28104,
-      "sha256": "75df80e8b51feed88c0a5317e6b63647e7d6ff77e4e6a8f11833ccb9588ca810"
+      "bytes": 30696,
+      "sha256": "45e7c108aa021788af7757cc46cd27700281180ba6f1666f2222122729999977"
     },
     {
       "file": "manifest.mjs",
@@ -49,10 +49,10 @@
     {
       "file": "operator-localhost-bridge.mjs",
       "bytes": 78654,
-      "sha256": "27d9881d981b9092ce9784fae25ae8adc8dec93b2cedfaa5e0723fe5bc90100e"
+      "sha256": "dd6ceeabdd9bc88ebbac408cb99ae6e2bc998edefd85241a738456b2006f855d"
     }
   ],
-  "manifest_sha256": "0751f0fdc1bf520fa40571a1993d7473b5b48e2b33ef324bb9a9513abd7511a4",
+  "manifest_sha256": "ac6ae8f08d6a5e05382d3e8dce3f7a7b63cb08a70fa7c9fd9d6893adb32cc2fc",
   "attestation": {
     "algorithm": "SHA256_COMMIT_BOUND_MANIFEST",
     "detached_ed25519_signature_b64": null,

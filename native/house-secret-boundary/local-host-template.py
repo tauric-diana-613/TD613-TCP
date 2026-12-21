@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-TD613 Recon Salon — Companion Localhost Cryptographic Host (V4.0)
-Serves THOMA_V4.0_Standalone.html on 127.0.0.1 behind a styled
+TD613 Recon Salon — Companion Localhost Cryptographic Host (V4.1)
+Serves Recon_Salon_Standalone_Local_V4.1.html on 127.0.0.1 behind a styled
 Operator Secret session cookie + per-session CSRF token and provides an
 SSRF-guarded (no-redirect, bounded-read) /local-api/public-rpc proxy.
 Zero external dependencies (Python 3.10+ stdlib only).
@@ -16,6 +16,7 @@ import ipaddress
 import json
 import os
 import secrets
+import signal
 import socket
 import sys
 import threading
@@ -27,8 +28,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-THOMA_RELEASE_VERSION = "V4.0"  # @thoma-sync:RELEASE_VERSION
-DEFAULT_STANDALONE_HTML = "THOMA_V4.0_Standalone.html"  # @thoma-sync:STANDALONE_DEFAULT_FILENAME
+THOMA_RELEASE_VERSION = "V4.1"  # @thoma-sync:RELEASE_VERSION
+DEFAULT_STANDALONE_HTML = "Recon_Salon_Standalone_Local_V4.1.html"  # @thoma-sync:STANDALONE_DEFAULT_FILENAME
 COOKIE_NAME = "td613_py_op_session"
 SESSION_TTL_SEC = 4 * 60 * 60
 MAX_BODY_BYTES = 4_194_304
@@ -484,7 +485,7 @@ def make_handler(html_bytes: bytes, secret_hash: bytes, salt: bytes, allow_loopb
                             data_bytes = json.dumps(rpc_obj).encode("utf-8")
                         else:
                             data_bytes = b"{}"
-                    req_headers = {"Accept": "application/json", "User-Agent": "TD613-Recon-Salon-LocalHost/3.4"}
+                    req_headers = {"Accept": "application/json", "User-Agent": f"TD613-Recon-Salon-LocalHost/{THOMA_RELEASE_VERSION}"}
                     if method == "POST":
                         req_headers["Content-Type"] = "application/json"
                     req = urllib.request.Request(
@@ -548,23 +549,51 @@ def make_handler(html_bytes: bytes, secret_hash: bytes, salt: bytes, allow_loopb
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="TD613 Recon Salon Local Python Operator Host")
-    parser.add_argument("--port", type=int, default=int(os.environ.get("TD613_RECON_LOCAL_PORT", DEFAULT_PORT)))
-    parser.add_argument("--html", type=str, default=DEFAULT_STANDALONE_HTML)
+    raw_env_port = os.environ.get("TD613_RECON_LOCAL_PORT", "").strip()
+    default_port = DEFAULT_PORT
+    if raw_env_port:
+        try:
+            default_port = int(raw_env_port)
+        except ValueError:
+            print(
+                f"[TD613] Invalid TD613_RECON_LOCAL_PORT value ({raw_env_port!r}). Expected integer 0..65535 (or omit to use {DEFAULT_PORT}).",
+                file=sys.stderr,
+            )
+            return 2
+
+    parser = argparse.ArgumentParser(description=f"TD613 Recon Salon Local Python Operator Host ({THOMA_RELEASE_VERSION})")
+    parser.add_argument("--port", type=int, default=default_port, help=f"Loopback TCP port (0..65535, default {DEFAULT_PORT})")
+    parser.add_argument("--html", type=str, default=DEFAULT_STANDALONE_HTML, help=f"Path to {DEFAULT_STANDALONE_HTML}")
     parser.add_argument("--allow-loopback-rpc", action="store_true", default=(os.environ.get("TD613_ALLOW_LOOPBACK_RPC") == "1"), help="Permit local loopback RPC targets (e.g. Anvil/Hardhat 127.0.0.1:8545)")
     parser.add_argument("--allow-private-rpc", action="store_true", default=(os.environ.get("TD613_ALLOW_PRIVATE_RPC") == "1"), help="Permit private LAN, .local, .internal, and metadata RPC targets for explicit lab research")
     args = parser.parse_args()
 
+    if args.port < 0 or args.port > 65535:
+        print(
+            f"[TD613] Invalid --port {args.port}. Port must be between 0 and 65535 (example: --port 8765).",
+            file=sys.stderr,
+        )
+        return 2
+
     html_path = Path(args.html)
-    if not html_path.exists():
+    if not html_path.is_file():
         alt = Path(__file__).with_name(DEFAULT_STANDALONE_HTML)
-        if alt.exists():
+        if args.html == DEFAULT_STANDALONE_HTML and alt.is_file():
             html_path = alt
         else:
-            print(f"[TD613] Companion HTML not found: {html_path}", file=sys.stderr)
+            print(
+                f"[TD613] Companion HTML not found: {html_path}\n"
+                f"        Place {DEFAULT_STANDALONE_HTML} next to this script or pass --html <path-to-{DEFAULT_STANDALONE_HTML}>.",
+                file=sys.stderr,
+            )
             return 1
 
-    html_bytes = html_path.read_bytes()
+    try:
+        html_bytes = html_path.read_bytes()
+    except OSError as exc:
+        print(f"[TD613] Failed to read companion HTML ({html_path}): {exc}", file=sys.stderr)
+        return 1
+
     configured_secret = os.environ.get("TD613_RECON_SALON_ACCESS_SECRET", "").strip()
     ephemeral = not configured_secret
     secret_plain = configured_secret or f"td613_py_{secrets.token_urlsafe(24)}"
@@ -578,24 +607,52 @@ def main() -> int:
         allow_loopback_rpc=bool(args.allow_loopback_rpc),
         allow_private_rpc=bool(args.allow_private_rpc),
     )
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), handler_cls)
+    class ExclusiveThreadingHTTPServer(ThreadingHTTPServer):
+        # On Windows, SO_REUSEADDR (allow_reuse_address=True) permits a second process to silently
+        # bind an already-occupied port instead of raising WinError 10048 (EADDRINUSE).
+        # Setting allow_reuse_address=False + SO_EXCLUSIVEADDRUSE on win32 enforces strict occupied-port detection (RPB-2).
+        allow_reuse_address = (sys.platform != "win32")
 
-    print("")
-    print("=" * 70)
-    print(f" TD613 Recon Salon — Companion Localhost Python Host ({THOMA_RELEASE_VERSION})")
-    print("=" * 70)
-    print(f" URL            : http://127.0.0.1:{server.server_port}/")
-    print(f" Serving HTML   : {html_path.resolve()}")
+        def server_bind(self):
+            if sys.platform == "win32" and hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+                self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+            super().server_bind()
+
+    try:
+        server = ExclusiveThreadingHTTPServer(("127.0.0.1", args.port), handler_cls)
+    except OSError as exc:
+        print(
+            f"[TD613] Unable to bind 127.0.0.1:{args.port} ({exc.strerror or exc}).\n"
+            f"        The port may already be occupied or restricted. Retry with another port, e.g. --port {DEFAULT_PORT + 1}.",
+            file=sys.stderr,
+        )
+        return 3
+
+    def _handle_stop_signal(_signum, _frame):
+        threading.Thread(target=server.shutdown, daemon=True).start()
+
+    if hasattr(signal, "SIGTERM"):
+        try:
+            signal.signal(signal.SIGTERM, _handle_stop_signal)
+        except Exception:
+            pass
+
+    print("", flush=True)
+    print("=" * 70, flush=True)
+    print(f" TD613 Recon Salon — Companion Localhost Python Host ({THOMA_RELEASE_VERSION})", flush=True)
+    print("=" * 70, flush=True)
+    print(f" URL            : http://127.0.0.1:{server.server_port}/", flush=True)
+    print(f" Serving HTML   : {html_path.resolve()}", flush=True)
     if ephemeral:
-        print(f" Operator Secret: {secret_plain}")
+        print(f" Operator Secret: {secret_plain}", flush=True)
     else:
-        print(" Operator Secret: Loaded from TD613_RECON_SALON_ACCESS_SECRET")
-    print("=" * 70)
-    print(" Press Ctrl+C to shut down cleanly.")
+        print(" Operator Secret: Loaded from TD613_RECON_SALON_ACCESS_SECRET", flush=True)
+    print("=" * 70, flush=True)
+    print(" Press Ctrl+C to shut down cleanly.", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        print("\n[TD613] Shutting down Python Local Host.")
+        print("\n[TD613] Shutting down Python Local Host.", flush=True)
     finally:
         server.server_close()
     return 0

@@ -419,9 +419,62 @@ export function deriveSolanaAtaAddress(
 }
 
 // ---------------------------------------------------------------------------
+// EIP-1014 Counterfactual CREATE2 Address Computation (RPB-18/RPB-35)
+// ---------------------------------------------------------------------------
+export function computeCreate2Address(deployerAddress, saltHex32, initCodeHashHex32) {
+  const cleanDeployer = String(deployerAddress || '').trim().replace(/^0x/i, '');
+  const cleanSalt = String(saltHex32 || '').trim().replace(/^0x/i, '');
+  const cleanInitHash = String(initCodeHashHex32 || '').trim().replace(/^0x/i, '');
+  if (!/^[0-9a-fA-F]{40}$/.test(cleanDeployer)) throw new TypeError('CREATE2_INVALID_DEPLOYER_ADDRESS');
+  if (!/^[0-9a-fA-F]{64}$/.test(cleanSalt)) throw new TypeError('CREATE2_INVALID_SALT_32BYTES');
+  if (!/^[0-9a-fA-F]{64}$/.test(cleanInitHash)) throw new TypeError('CREATE2_INVALID_INIT_CODE_HASH_32BYTES');
+  const preimage = Buffer.concat([
+    Buffer.from([0xff]),
+    Buffer.from(cleanDeployer, 'hex'),
+    Buffer.from(cleanSalt, 'hex'),
+    Buffer.from(cleanInitHash, 'hex'),
+  ]);
+  const digest = keccak256(preimage);
+  return toEip55Address(digest.subarray(12, 32));
+}
+
+// ---------------------------------------------------------------------------
 // Extended Puzzle Derivation Matrix (Mnemonic + WIF + Clue Passphrases + Taproot + Solana ATA)
 // ---------------------------------------------------------------------------
 export const EXTENDED_THOMA_PROFILES = Object.freeze([
+  Object.freeze({
+    id: 'evm-bip44-change',
+    family: 'EVM',
+    network: 'ethereum-compatible',
+    curve: 'secp256k1',
+    path_template: "m/44'/60'/{account}'/1/{index}",
+    default_branch: 1,
+    allowed_branches: Object.freeze([1]),
+    address_encoding: 'EIP55_KECCAK256',
+    wallet_hints: Object.freeze(['EVM BIP-44 Internal/Change Branch (branch=1)', 'Hidden/change EVM derivation sweep']),
+  }),
+  Object.freeze({
+    id: 'evm-exodus-hardened-branch',
+    family: 'EVM',
+    network: 'ethereum-compatible',
+    curve: 'secp256k1',
+    path_template: "m/44'/60'/{account}'/0'/{index}",
+    default_branch: 0,
+    allowed_branches: Object.freeze([0]),
+    address_encoding: 'EIP55_KECCAK256',
+    wallet_hints: Object.freeze(['EVM Hardened-Branch Alternate (m/44\'/60\'/0\'/0\'/i)', 'Non-standard hardened branch sweep']),
+  }),
+  Object.freeze({
+    id: 'btc-bip84-change',
+    family: 'BTC',
+    network: 'bitcoin-mainnet',
+    curve: 'secp256k1',
+    path_template: "m/84'/0'/{account}'/1/{index}",
+    default_branch: 1,
+    allowed_branches: Object.freeze([1]),
+    address_encoding: 'BECH32_P2WPKH_BC1Q',
+    wallet_hints: Object.freeze(['BIP-84 Native SegWit Change Branch (bc1q..., branch=1)', 'UTXO change-heuristic audit']),
+  }),
   Object.freeze({
     id: 'btc-bip86-p2tr',
     family: 'BTC',
@@ -432,6 +485,17 @@ export const EXTENDED_THOMA_PROFILES = Object.freeze([
     allowed_branches: Object.freeze([0, 1]),
     address_encoding: 'BECH32M_P2TR_BC1P',
     wallet_hints: Object.freeze(['BIP-86 Taproot (bc1p...)', 'Sparrow Taproot', 'Leather / Xverse Taproot']),
+  }),
+  Object.freeze({
+    id: 'btc-bip86-change',
+    family: 'BTC',
+    network: 'bitcoin-mainnet',
+    curve: 'secp256k1',
+    path_template: "m/86'/0'/{account}'/1/{index}",
+    default_branch: 1,
+    allowed_branches: Object.freeze([1]),
+    address_encoding: 'BECH32M_P2TR_BC1P',
+    wallet_hints: Object.freeze(['BIP-86 Taproot Change Branch (bc1p..., branch=1)', 'Taproot change-output sweep']),
   }),
   Object.freeze({
     id: 'sol-slip0010-coinbase',
@@ -1308,6 +1372,33 @@ export function verifyLiveOperatorCryptoVectors() {
   let wrongPassThrew = false;
   try { decryptLocalVaultDocument(vault, 'WrongPassword99'); } catch { wrongPassThrew = true; }
   assertEq('VAULT_WRONG_PASSWORD_REJECTED', wrongPassThrew, true);
+
+  // 7. V4.1 Extended Profile Coverage (17 profiles) & Official EIP-1014 CREATE2 Vector
+  const c2InitHash = `0x${keccak256(Buffer.from([0x00])).toString('hex')}`;
+  const c2Addr = computeCreate2Address(
+    '0x0000000000000000000000000000000000000000',
+    '0x0000000000000000000000000000000000000000000000000000000000000000',
+    c2InitHash,
+  );
+  assertEq('EIP1014_CREATE2_OFFICIAL_VECTOR', c2Addr, '0x4D1A2e2bB4F88F0250f26Ffff098B0b30B26BF38');
+  const v41Matrix = deriveFullPuzzleMatrix({
+    mnemonic: 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
+    profileIds: ['evm-bip44-standard', 'evm-bip44-change', 'evm-exodus-hardened-branch', 'btc-bip84-p2wpkh', 'btc-bip84-change', 'btc-bip86-p2tr', 'btc-bip86-change'],
+    count: 1,
+    extraIndices: [],
+  });
+  const byProf = new Map();
+  for (const rec of v41Matrix.identifiers) {
+    for (const p of rec.provenance_paths) byProf.set(p.profile_id, rec.address);
+  }
+  assertEq(
+    'V41_NEW_CHANGE_AND_HARDENED_PROFILES_DISTINCT',
+    byProf.get('evm-bip44-change') !== byProf.get('evm-bip44-standard')
+      && byProf.get('evm-exodus-hardened-branch') !== byProf.get('evm-bip44-standard')
+      && byProf.get('btc-bip84-change') !== byProf.get('btc-bip84-p2wpkh')
+      && byProf.get('btc-bip86-change') !== byProf.get('btc-bip86-p2tr'),
+    true,
+  );
 
   zeroizeBuffer(testSeed);
   zeroizeBuffer(solNode.key);

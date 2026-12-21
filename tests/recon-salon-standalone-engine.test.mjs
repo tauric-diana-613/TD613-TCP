@@ -86,7 +86,7 @@ test('House of Many Addresses engine passes all published vectors with NO Buffer
     const res = spawnSync(process.execPath, [runner], { encoding: 'utf8', timeout: 240000 });
     assert.equal(res.status, 0, res.stderr);
     const out = JSON.parse(res.stdout.trim().split('\n').pop());
-    assert.deepEqual(out, { r1: true, n1: 16, r2: true, n2: 22 });
+    assert.deepEqual(out, { r1: true, n1: 16, r2: true, n2: 24 });
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

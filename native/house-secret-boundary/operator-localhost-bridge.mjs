@@ -47,8 +47,8 @@ const REPO_ROOT = path.resolve(__dirname, '..', '..');
 const DEFAULT_APP_DIR = path.join(REPO_ROOT, 'app');
 
 export const LOCAL_BRIDGE_SCHEMA = 'td613.hma.operator-localhost-bridge/v3';
-export const LOCAL_BRIDGE_SCHEMA_REVISION = 'v4.0'; // @thoma-sync:VERSION_SLUG
-export const LOCAL_BRIDGE_THOMA_RELEASE = 'V4.0'; // @thoma-sync:RELEASE_VERSION
+export const LOCAL_BRIDGE_SCHEMA_REVISION = 'v4.1'; // @thoma-sync:VERSION_SLUG
+export const LOCAL_BRIDGE_THOMA_RELEASE = 'V4.1'; // @thoma-sync:RELEASE_VERSION
 const COOKIE_NAME = 'td613_local_op_session';
 const MAX_HTTP_BODY_BYTES = 4_194_304;
 const SESSION_TTL_MS = 4 * 60 * 60 * 1000;

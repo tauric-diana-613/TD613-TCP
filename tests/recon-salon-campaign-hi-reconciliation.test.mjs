@@ -50,12 +50,12 @@ const { createStandaloneEngine } = await import(toUrl('app/wild-field/recon-salo
 
 const TEST_MNEMONIC = 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';
 
-test('THOMA-V34-R03: Exact 1-to-1 bijection between 13 unique EXTENDED_PROFILE_IDS and UI ALL_DERIVATION_PROFILES with default [37, 613]', () => {
-  assert.equal(EXTENDED_PROFILE_IDS.length, 13);
-  assert.equal(new Set(EXTENDED_PROFILE_IDS).size, 13, 'EXTENDED_PROFILE_IDS must contain zero duplicate IDs');
+test('THOMA-V34-R03 & V4.1 RPB-18: Exact 1-to-1 bijection between 17 unique EXTENDED_PROFILE_IDS and UI ALL_DERIVATION_PROFILES with default [37, 613]', () => {
+  assert.equal(EXTENDED_PROFILE_IDS.length, 17);
+  assert.equal(new Set(EXTENDED_PROFILE_IDS).size, 17, 'EXTENDED_PROFILE_IDS must contain zero duplicate IDs');
   const uiIds = ALL_DERIVATION_PROFILES.map((p) => p.id);
-  assert.equal(uiIds.length, 13);
-  assert.equal(new Set(uiIds).size, 13);
+  assert.equal(uiIds.length, 17);
+  assert.equal(new Set(uiIds).size, 17);
   assert.deepEqual([...EXTENDED_PROFILE_IDS].sort(), [...uiIds].sort());
 
   const matrix = deriveFullPuzzleMatrix({
@@ -1370,19 +1370,20 @@ test('THOMA-V34-R70..R87 (Pass-7): SSRF DNS/IPv6 hardening, TD613_SYNTHETIC_ONLY
   assert.equal(RECON_SALON_PRESENTATION_VERSION, thomaVer.RECON_SALON_PRESENTATION_VERSION);
   assert.equal(THOMA_RELEASE_VERSION, thomaVer.THOMA_RELEASE_VERSION);
   assert.equal(THOMA_STANDALONE_DEFAULT_FILENAME, thomaVer.THOMA_STANDALONE_DEFAULT_FILENAME);
-  assert.equal(thomaVer.THOMA_RELEASE_VERSION, 'V4.0');
-  assert.equal(thomaVer.RECON_SALON_PRESENTATION_VERSION, 'recon-salon-observatory/v4.0');
-  assert.equal(thomaVer.THOMA_STANDALONE_DEFAULT_FILENAME, 'THOMA_V4.0_Standalone.html');
-  assert.equal(thomaVer.THOMA_HANDGUIDE_FILENAME, 'THOMA_V4.0_TD613_December_Entrant_Challenge_4_Handguide_to_Success.md');
-  assert.equal(thomaVer.THOMA_KERNEL_QUALIFICATION_FILENAME, 'TD613_THOMA_V4.0_Unified_Mathematical_and_Research_Kernel_Qualification.md');
-  assert.equal(thomaVer.THOMA_OPERATOR_SESSION_MODE, 'OPERATOR_LIVE_V4.0');
+  assert.equal(thomaVer.THOMA_RELEASE_VERSION, 'V4.1');
+  assert.equal(thomaVer.RECON_SALON_PRESENTATION_VERSION, 'recon-salon-observatory/v4.1');
+  assert.equal(thomaVer.THOMA_STANDALONE_DEFAULT_FILENAME, 'Recon_Salon_Standalone_Local_V4.1.html');
+  assert.equal(thomaVer.THOMA_HANDGUIDE_FILENAME, "TD613 December Entrant Challenge No. 4's Handguide to Success.md");
+  assert.equal(thomaVer.THOMA_KERNEL_QUALIFICATION_FILENAME, 'TD613_THOMA_V4.1_Unified_Mathematical_and_Research_Kernel_Qualification.md');
+  assert.equal(thomaVer.THOMA_OPERATOR_SESSION_MODE, 'OPERATOR_LIVE_V4.1');
   assert.equal(APPROVAL_MILESTONE_STAGES.length, 9);
   for (const st of ['PREPARED', 'SIMULATED', 'SIGNED_DRY_RUN', 'SUBMITTED', 'SUBMISSION_OUTCOME_UNKNOWN', 'SUBMITTED_PENDING', 'MINED_REVERTED', 'RECEIPT_VALIDATED', 'MINED_ALLOWANCE_OBSERVED']) {
     assert.ok(APPROVAL_MILESTONE_STAGES.includes(st), `Missing approval milestone stage: ${st}`);
   }
   const hg = fs.readFileSync(path.join(root, 'docs', 'research', 'wild-field', 'house-of-many-addresses', thomaVer.THOMA_HANDGUIDE_FILENAME), 'utf8');
   assert.match(hg, /Metamax/);
-  assert.match(hg, /TD613_HMA_V33_Qualification_Dossier\.md/);
+  assert.match(hg, /TD613_THOMA_V4\.1_Baseline_Qualification\.md/);
+  assert.doesNotMatch(hg, /TD613_HMA_V33_Qualification_Dossier\.md/);
   assert.match(hg, /NOT EVALUATED/);
   assert.match(hg, /Human closure belongs to \*\*Tawanna\*\*/);
   const kernelDoc = fs.readFileSync(path.join(root, 'docs', 'research', 'wild-field', 'house-of-many-addresses', thomaVer.THOMA_KERNEL_QUALIFICATION_FILENAME), 'utf8');

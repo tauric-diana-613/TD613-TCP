@@ -955,3 +955,107 @@ export function rankCryptanalyticContinuation({scope='CONTROLLED_SPECIMEN',hypot
     operator_weighted_best_id:result.operator_weighted_best_id,
     next_probe:ranked[0]?byId.get(ranked[0].probe_id):null});
 }
+
+/**
+ * V4.1 Multi-Axis Discovery Candidate Ranker (RPB-18/19/20 & RPB-27/28/29):
+ * Separates chain-verified activity, approval/cascade linkage, cross-profile derivation
+ * collision multiplicity, and source-assertion lead correspondence into distinct axes
+ * without promoting source assertions or inferences into established chain facts.
+ */
+export function rankDiscoveryCandidates({
+  candidates = [],
+  observations = [],
+  sourceAssertions = [],
+  priors = null,
+} = {}) {
+  const obsByAddr = new Map();
+  for (const obs of (Array.isArray(observations) ? observations : [])) {
+    const k = String(obs?.address || '').toLowerCase();
+    if (!k) continue;
+    if (!obsByAddr.has(k)) obsByAddr.set(k, []);
+    obsByAddr.get(k).push(obs);
+  }
+  const assertionTokens = (Array.isArray(sourceAssertions) ? sourceAssertions : [])
+    .map((a) => String(a?.text || a?.note || a || '').toLowerCase())
+    .filter(Boolean);
+
+  const scored = (Array.isArray(candidates) ? candidates : []).map((cand, idx) => {
+    const addr = String(cand?.address || cand?.id || `cand-${idx}`);
+    const addrKey = addr.toLowerCase();
+    const obsList = obsByAddr.get(addrKey) || [];
+    const activeChainObs = obsList.filter((o) => o.active === true || (Number(o.tx_count || 0) > 0) || Boolean(o.approval_observed));
+    const approvalOrCascadeCount = obsList.filter((o) => Boolean(o.approval_observed || o.cascade_signal || o.locktime_signal)).length;
+    const conflictCount = obsList.filter((o) => Boolean(o.contradicts || o.error)).length;
+    const pathMultiplicity = Array.isArray(cand?.provenance_paths) ? cand.provenance_paths.length : Number(cand?.path_multiplicity || 1);
+    const profileIds = Array.isArray(cand?.provenance_paths)
+      ? [...new Set(cand.provenance_paths.map((p) => String(p.profile_id || '')).filter(Boolean))]
+      : [];
+    const assertionLeadHits = assertionTokens.filter((t) =>
+      t.includes(addrKey.slice(0, 10))
+      || profileIds.some((pid) => t.includes(pid.toLowerCase()))
+      || (cand?.family && t.includes(String(cand.family).toLowerCase()))
+    ).length;
+    const declaredPrior = priors && Object.hasOwn(priors, addr) && Number.isFinite(Number(priors[addr]))
+      ? Number(priors[addr])
+      : null;
+    const verifiedChainScore = activeChainObs.length * 4 + approvalOrCascadeCount * 6;
+    const derivationMultiplicityMetadata = Math.min(3, Math.max(0, pathMultiplicity - 1));
+    return freezeRecord({
+      candidate_id: addr,
+      family: cand?.family || 'UNKNOWN',
+      axes: {
+        verified_chain_activity_count: activeChainObs.length,
+        approval_or_cascade_signal_count: approvalOrCascadeCount,
+        derivation_collision_multiplicity: pathMultiplicity,
+        contradiction_or_gap_count: conflictCount,
+        source_assertion_lead_hits: assertionLeadHits,
+        declared_prior_weight: declaredPrior,
+      },
+      verified_chain_priority_score: verifiedChainScore,
+      derivation_multiplicity_metadata: derivationMultiplicityMetadata,
+      source_assertion_class: 'SOURCE_ASSERTION_SEPARATE_FROM_CHAIN_FACT',
+      evidence_class: activeChainObs.length > 0 ? 'DIRECT_OBSERVATION' : 'HYPOTHESIS',
+    });
+  });
+
+  const dominates = (a, b) => {
+    const ge = a.axes.verified_chain_activity_count >= b.axes.verified_chain_activity_count
+      && a.axes.approval_or_cascade_signal_count >= b.axes.approval_or_cascade_signal_count
+      && a.axes.derivation_collision_multiplicity >= b.axes.derivation_collision_multiplicity
+      && a.axes.contradiction_or_gap_count <= b.axes.contradiction_or_gap_count;
+    const gt = a.axes.verified_chain_activity_count > b.axes.verified_chain_activity_count
+      || a.axes.approval_or_cascade_signal_count > b.axes.approval_or_cascade_signal_count
+      || a.axes.derivation_collision_multiplicity > b.axes.derivation_collision_multiplicity
+      || a.axes.contradiction_or_gap_count < b.axes.contradiction_or_gap_count;
+    return ge && gt;
+  };
+  const paretoIds = scored
+    .filter((c) => !scored.some((o) => o.candidate_id !== c.candidate_id && dominates(o, c)))
+    .map((c) => c.candidate_id);
+
+  const ordered = [...scored].sort((a, b) =>
+    b.verified_chain_priority_score - a.verified_chain_priority_score
+    || b.axes.approval_or_cascade_signal_count - a.axes.approval_or_cascade_signal_count
+    || a.axes.contradiction_or_gap_count - b.axes.contradiction_or_gap_count
+    || b.axes.derivation_collision_multiplicity - a.axes.derivation_collision_multiplicity
+    || b.axes.source_assertion_lead_hits - a.axes.source_assertion_lead_hits
+    || a.candidate_id.localeCompare(b.candidate_id)
+  );
+
+  const activeOrdered = ordered.filter((c) => (c.axes?.verified_chain_activity_count || 0) > 0);
+  const topDirectScore = activeOrdered.length > 0 ? activeOrdered[0].verified_chain_priority_score : null;
+  const topApprovalCount = activeOrdered.length > 0 ? activeOrdered[0].axes.approval_or_cascade_signal_count : null;
+  const tiedTopDirect = activeOrdered
+    .filter((c) => c.verified_chain_priority_score === topDirectScore && c.axes.approval_or_cascade_signal_count === topApprovalCount)
+    .map((c) => c.candidate_id);
+
+  return freezeRecord({
+    schema: 'td613.hma.discovery-candidate-ranking/v4.1',
+    candidate_count: ordered.length,
+    pareto_frontier_ids: paretoIds,
+    direct_evidence_tie_ambiguous: tiedTopDirect.length > 1,
+    tied_top_direct_candidate_ids: tiedTopDirect,
+    ranked_candidates: ordered,
+    assertion_promoted_to_observation: false,
+  });
+}

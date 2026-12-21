@@ -42,6 +42,10 @@ import {
   evaluateConstructiveSimulationWitness,
   createFrontierResearchKernel,
 } from '../../engine/recon-salon-v3/house-of-many-addresses/cryptographic-frontier-kernel.js';
+import {
+  buildLiveCaseZetaFadtSynthesis,
+  runZetaFadt25ControlsSuite,
+} from '../../engine/recon-salon-v3/house-of-many-addresses/zeta-fadt-quotient.js';
 import { BIP39_ENGLISH_WORDS } from '../../engine/recon-salon-v3/house-of-many-addresses/bip39-english-wordlist.js';
 import {
   THOMA_RELEASE_VERSION,
@@ -97,15 +101,19 @@ function safeHttpHref(raw) {
 }
 
 export const ALL_DERIVATION_PROFILES = Object.freeze([
-  // EVM family (3)
+  // EVM family (5)
   { id: 'evm-bip44-standard', family: 'EVM', label: "EVM Standard BIP-44 — MetaMask / Rabby / Zerion / Exodus (m/44'/60'/0'/0/i)" },
+  { id: 'evm-bip44-change', family: 'EVM', label: "EVM BIP-44 Internal/Change Branch (m/44'/60'/0'/1/i)" },
   { id: 'evm-ledger-live', family: 'EVM', label: "EVM Ledger Live (m/44'/60'/i'/0/0)" },
   { id: 'evm-ledger-legacy', family: 'EVM', label: "EVM Ledger Legacy / MEW (m/44'/60'/0'/i)" },
-  // Bitcoin family (4; direct WIF & Raw Hex also derive EVM + BTC)
+  { id: 'evm-exodus-hardened-branch', family: 'EVM', label: "EVM Hardened-Branch Alternate (m/44'/60'/0'/0'/i)" },
+  // Bitcoin family (6; direct WIF & Raw Hex also derive EVM + BTC)
   { id: 'btc-bip44-p2pkh', family: 'BTC', label: "BTC Legacy P2PKH 1... (m/44'/0'/0'/0/i)" },
   { id: 'btc-bip49-p2sh-p2wpkh', family: 'BTC', label: "BTC Nested SegWit 3... (m/49'/0'/0'/0/i)" },
   { id: 'btc-bip84-p2wpkh', family: 'BTC', label: "BTC Native SegWit bc1q... (m/84'/0'/0'/0/i)" },
+  { id: 'btc-bip84-change', family: 'BTC', label: "BTC Native SegWit Change Branch bc1q... (m/84'/0'/0'/1/i)" },
   { id: 'btc-bip86-p2tr', family: 'BTC', label: "BTC Taproot bc1p... (m/86'/0'/0'/0/i)" },
+  { id: 'btc-bip86-change', family: 'BTC', label: "BTC Taproot Change Branch bc1p... (m/86'/0'/0'/1/i)" },
   // Solana family (6 SLIP-0010 variants)
   { id: 'sol-slip0010-standard', family: 'SOL', label: "Solana Phantom / Solflare (m/44'/501'/i'/0')" },
   { id: 'sol-slip0010-trust', family: 'SOL', label: "Solana Trust / Depth-3 (m/44'/501'/i')" },
@@ -1039,6 +1047,9 @@ export function createLiveOperatorState() {
       guessProbability: 0.25,
       simulateDivergence: false,
     },
+    zetaFadtParallelMode: false,
+    zetaFadtResult: null,
+    zetaFadt25Controls: null,
     standing: 'RESEARCH_QUALIFIED_BOUNDED',
   };
 }
@@ -1617,7 +1628,7 @@ function decodeEmbeddedPythonHost() {
       const fileName = decodeURIComponent(window.location.pathname.split('/').pop() || '');
       if (fileName && fileName.toLowerCase().endsWith('.html')) {
         text = text.replaceAll(JSON.stringify(THOMA_STANDALONE_DEFAULT_FILENAME), JSON.stringify(fileName));
-        text = text.replace(/"(?:TD613_)?(?:THOMA_V[\d.]+_Standalone|Recon_Salon_Standalone_V[\d.]+_Reconciled)\.html"/g, JSON.stringify(fileName));
+        text = text.replace(/"(?:TD613_)?(?:THOMA_V[\d.]+_Standalone|Recon_Salon_Standalone_(?:Local_)?V[\d.]+(?:_Reconciled)?)\.html"/g, JSON.stringify(fileName));
       }
     }
     return text;
@@ -1792,7 +1803,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
 
       <div class="subnav-row" role="tablist" aria-label="Operator Cryptographic Console Tabs">
         <button type="button" id="live-op-tab-vault" role="tab" class="subtab-btn" aria-selected="${liveOp.activeTab === 'vault'}" data-livetab="vault">1. Vault &amp; Secret Entry</button>
-        <button type="button" id="live-op-tab-matrix" role="tab" class="subtab-btn" aria-selected="${liveOp.activeTab === 'matrix'}" data-livetab="matrix">2. Address Matrix (13 Paths + WIF/Raw + 37/613)</button>
+        <button type="button" id="live-op-tab-matrix" role="tab" class="subtab-btn" aria-selected="${liveOp.activeTab === 'matrix'}" data-livetab="matrix">2. Address Matrix (17 Paths + WIF/Raw + 37/613)</button>
         <button type="button" id="live-op-tab-scanner" role="tab" class="subtab-btn" aria-selected="${liveOp.activeTab === 'scanner'}" data-livetab="scanner">3. Discovery, Signals &amp; Lab</button>
         <button type="button" id="live-op-tab-signer" role="tab" class="subtab-btn" aria-selected="${liveOp.activeTab === 'signer'}" data-livetab="signer">4. Approval &amp; Signer</button>
       </div>
@@ -2706,6 +2717,36 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
           </details>
         </div>
 
+        <div class="card" style="margin-top:12px;" data-testid="zeta-fadt-workbench">
+          <h4>ZETA–FADT Adaptive Transcript Quotient &amp; Pareto Probe Synthesizer (RPB-35)</h4>
+          <p class="muted" style="margin:0 0 8px;">Automatically ingests derived public identifiers, harvest observations, and approval candidates from your active case without manual cross-chamber copying. Preserves ZETA-BO vs. ATLAS-ZMIR separation, exact FADT $I_t / U_t / \Gamma_t$, 15-field permission-tuple invariance, and an optional simplified parallel multi-objective probe evaluator.</p>
+          <div class="live-op-checkgrid">
+            <label><input type="checkbox" id="chk-zeta-parallel" data-testid="chk-zeta-parallel" ${liveOp.zetaFadtParallelMode ? 'checked' : ''}> Enable Simplified Parallel Multi-Objective Evaluator (optional)</label>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn-primary" id="btn-run-zeta-fadt" data-testid="btn-run-zeta-fadt">Synthesize Active Case ZETA–FADT Quotient &amp; Probes</button>
+            <button type="button" class="btn-secondary" id="btn-run-zeta-25" data-testid="btn-run-zeta-25">Run ZETA–FADT 25-Control Witness</button>
+            ${liveOp.zetaFadtResult ? '<button type="button" class="btn-chip" id="btn-export-zeta-fadt" data-testid="btn-export-zeta-fadt">Export ZETA–FADT Packet (.json)</button>' : ''}
+          </div>
+          ${liveOp.zetaFadtResult ? `
+            <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;">
+              <span class="badge">Rev ${esc(liveOp.zetaFadtResult.state.transcript_revision)}</span>
+              <span class="badge badge-ok">${esc(liveOp.zetaFadtResult.state.classification)}</span>
+              <span class="badge">Targets: ${esc(liveOp.zetaFadtResult.state.target_image_cardinality)}</span>
+              <span class="badge">Tuple: ${esc(liveOp.zetaFadtResult.state.action_invariance?.classification || 'UNDECLARED')}</span>
+              <span class="badge">FADT |I|=${esc(liveOp.zetaFadtResult.state.fadt_support_descent?.intersection_cardinality ?? 0)} |U|=${esc(liveOp.zetaFadtResult.state.fadt_support_descent?.union_cardinality ?? 0)} |Γ|=${esc(liveOp.zetaFadtResult.state.fadt_support_descent?.irreducible_gap_cardinality ?? 0)}</span>
+              <span class="badge">Pareto Probes: ${esc((liveOp.zetaFadtResult.probe_synthesis.pareto_frontier_ids || []).join(', ') || 'none')}</span>
+            </div>
+            <pre class="output-box" data-testid="zeta-fadt-out" style="max-height:220px;margin-top:8px;">${esc(pretty(liveOp.zetaFadtResult))}</pre>
+          ` : ''}
+          ${liveOp.zetaFadt25Controls ? `
+            <div style="margin-top:8px;">
+              <span class="badge ${liveOp.zetaFadt25Controls.all_passed ? 'badge-ok' : 'badge-danger'}" data-testid="zeta-fadt-25-badge">RPB-35 Controls: ${esc(liveOp.zetaFadt25Controls.passed_count)}/${esc(liveOp.zetaFadt25Controls.total_controls)} PASS</span>
+            </div>
+            <pre class="output-box" data-testid="zeta-fadt-25-out" style="max-height:180px;margin-top:6px;">${esc(pretty(liveOp.zetaFadt25Controls))}</pre>
+          ` : ''}
+        </div>
+
         <div class="card" style="margin-top:12px;">
           <h4>Evidence Export &amp; Exact Disclosure Preview</h4>
           <p class="muted" style="margin:0 0 8px;">${esc(disclosurePreview.notice)}</p>
@@ -3317,6 +3358,40 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
 
       bodyEl.querySelector('#live-interactive-lab-details')?.addEventListener('toggle', (e) => {
         liveOp.interactiveLabOpen = Boolean(e.currentTarget?.open);
+      });
+      bodyEl.querySelector('#chk-zeta-parallel')?.addEventListener('change', (e) => {
+        liveOp.zetaFadtParallelMode = Boolean(e.currentTarget?.checked);
+      });
+      bodyEl.querySelector('#btn-run-zeta-fadt')?.addEventListener('click', () => {
+        liveOp.errorMessage = '';
+        try {
+          liveOp.zetaFadtResult = buildLiveCaseZetaFadtSynthesis({
+            matrix: liveOp.matrix,
+            harvestResult: liveOp.harvestResult,
+            foundApprovals: liveOp.foundApprovals,
+            simplifiedParallelMode: Boolean(liveOp.zetaFadtParallelMode),
+          });
+          liveOp.statusMessage = `ZETA–FADT synthesis complete (${liveOp.zetaFadtResult.state.classification}, ${liveOp.zetaFadtResult.result_type_count} typed result classes).`;
+        } catch (err) {
+          liveOp.errorMessage = err?.message || 'ZETA_FADT_SYNTHESIS_FAILED';
+        }
+        onUpdate();
+      });
+      bodyEl.querySelector('#btn-run-zeta-25')?.addEventListener('click', () => {
+        liveOp.errorMessage = '';
+        try {
+          liveOp.zetaFadt25Controls = runZetaFadt25ControlsSuite();
+          liveOp.statusMessage = `ZETA–FADT 25-control witness: ${liveOp.zetaFadt25Controls.passed_count}/${liveOp.zetaFadt25Controls.total_controls} PASS.`;
+        } catch (err) {
+          liveOp.errorMessage = err?.message || 'ZETA_FADT_25_CONTROLS_FAILED';
+        }
+        onUpdate();
+      });
+      bodyEl.querySelector('#btn-export-zeta-fadt')?.addEventListener('click', () => {
+        if (!liveOp.zetaFadtResult) return;
+        downloadBlobFile('thoma_v41_zeta_fadt_packet.json', pretty(liveOp.zetaFadtResult), 'application/json;charset=utf-8');
+        liveOp.statusMessage = 'Exported ZETA–FADT machine-readable packet (thoma_v41_zeta_fadt_packet.json).';
+        onUpdate();
       });
       const refreshDisclosureCache = () => {
         const snap = buildDisclosurePreview(liveOp);

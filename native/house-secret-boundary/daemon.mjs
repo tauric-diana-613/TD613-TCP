@@ -49,8 +49,8 @@ import {
 } from './live-operator-crypto.mjs';
 
 export const BOUNDARY_SCHEMA = 'td613.hma.native-secret-boundary/v1';
-export const BOUNDARY_VERSION = '4.0.0-unified-operator-boundary'; // @thoma-sync:BOUNDARY_VERSION
-export const OPERATOR_LIVE_SESSION_MODE = 'OPERATOR_LIVE_V4.0'; // @thoma-sync:OPERATOR_LIVE_SESSION_MODE
+export const BOUNDARY_VERSION = '4.1.0-unified-operator-boundary'; // @thoma-sync:BOUNDARY_VERSION
+export const OPERATOR_LIVE_SESSION_MODE = 'OPERATOR_LIVE_V4.1'; // @thoma-sync:OPERATOR_LIVE_SESSION_MODE
 
 export const ALLOWED_IPC_OPERATIONS = Object.freeze([
   'boundary.status',

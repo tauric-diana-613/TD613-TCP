@@ -234,7 +234,7 @@ function buildCommandsReadme(headSha) {
     '## Reproduction commands · Node 20.3+ and Python 3.10+ on PATH as python3 (or py -3 on Windows)',
     '',
     '```bash',
-    'node --test tests/recon-salon-v3-plane1-acquisition.test.mjs tests/recon-salon-v3-plane2-algebra-mahler.test.mjs tests/recon-salon-v3-plane3-blind-tomography.test.mjs tests/recon-salon-v3-plane4-custody-cells-survival.test.mjs tests/recon-salon-v3-plane5-compositions-p044-ingress.test.mjs tests/recon-salon-v3-playable-round.test.mjs tests/recon-salon-bell-archive.test.mjs tests/recon-salon-second-order.test.mjs tests/recon-salon-operations.test.mjs tests/recon-salon-presentation-contract.test.mjs tests/recon-salon-operator-session.test.mjs tests/recon-salon-house-of-many-addresses.test.mjs tests/recon-salon-house-live-operator.test.mjs tests/recon-salon-standalone-engine.test.mjs tests/recon-salon-campaign-hi-reconciliation.test.mjs',
+    'node --test tests/recon-salon-v3-plane1-acquisition.test.mjs tests/recon-salon-v3-plane2-algebra-mahler.test.mjs tests/recon-salon-v3-plane3-blind-tomography.test.mjs tests/recon-salon-v3-plane4-custody-cells-survival.test.mjs tests/recon-salon-v3-plane5-compositions-p044-ingress.test.mjs tests/recon-salon-v3-playable-round.test.mjs tests/recon-salon-bell-archive.test.mjs tests/recon-salon-second-order.test.mjs tests/recon-salon-operations.test.mjs tests/recon-salon-presentation-contract.test.mjs tests/recon-salon-operator-session.test.mjs tests/recon-salon-house-of-many-addresses.test.mjs tests/recon-salon-house-live-operator.test.mjs tests/recon-salon-standalone-engine.test.mjs tests/recon-salon-campaign-hi-reconciliation.test.mjs tests/recon-salon-v41-zeta-fadt.test.mjs tests/recon-salon-v41-reconciliation.test.mjs',
     'node scripts/run-recon-salon-v3-qualification.mjs --seed 6132026 --format human',
     'node scripts/run-house-of-many-addresses-qualification.mjs',
     'node carbon-witnesses/verify_v3_wild_field_theorems.mjs',
@@ -305,6 +305,8 @@ const singleFiles = [
   ['tests/recon-salon-house-live-operator.test.mjs', 'tests/recon-salon-house-live-operator.test.mjs'],
   ['tests/recon-salon-standalone-engine.test.mjs', 'tests/recon-salon-standalone-engine.test.mjs'],
   ['tests/recon-salon-campaign-hi-reconciliation.test.mjs', 'tests/recon-salon-campaign-hi-reconciliation.test.mjs'],
+  ['tests/recon-salon-v41-zeta-fadt.test.mjs', 'tests/recon-salon-v41-zeta-fadt.test.mjs'],
+  ['tests/recon-salon-v41-reconciliation.test.mjs', 'tests/recon-salon-v41-reconciliation.test.mjs'],
 ];
 
 const entriesMap = new Map();

@@ -11,7 +11,7 @@
  */
 
 export const THOMA_VERSION_MAJOR = 4;
-export const THOMA_VERSION_MINOR = 0;
+export const THOMA_VERSION_MINOR = 1;
 
 export const THOMA_VERSION_NUMBER = `${THOMA_VERSION_MAJOR}.${THOMA_VERSION_MINOR}`;
 export const THOMA_VERSION_COMPACT = `${THOMA_VERSION_MAJOR}${THOMA_VERSION_MINOR}`;
@@ -21,12 +21,13 @@ export const THOMA_VERSION_SLUG = `v${THOMA_VERSION_NUMBER}`;
 
 export const RECON_SALON_PRESENTATION_VERSION = `recon-salon-observatory/${THOMA_VERSION_SLUG}`;
 export const THOMA_STANDALONE_ENGINE_SCHEMA = `td613.hma.standalone-engine/${THOMA_VERSION_SLUG}`;
-export const THOMA_STANDALONE_DEFAULT_FILENAME = `THOMA_${THOMA_RELEASE_VERSION}_Standalone.html`;
+export const THOMA_STANDALONE_DEFAULT_FILENAME = `Recon_Salon_Standalone_Local_${THOMA_RELEASE_VERSION}.html`;
 export const THOMA_BOUNDARY_VERSION = `${THOMA_VERSION_NUMBER}.0-unified-operator-boundary`;
 export const THOMA_OPERATOR_SESSION_MODE = `OPERATOR_LIVE_${THOMA_RELEASE_VERSION}`;
 
-export const THOMA_HANDGUIDE_FILENAME = `THOMA_${THOMA_RELEASE_VERSION}_TD613_December_Entrant_Challenge_4_Handguide_to_Success.md`;
+export const THOMA_HANDGUIDE_FILENAME = "TD613 December Entrant Challenge No. 4's Handguide to Success.md";
 export const THOMA_HANDGUIDE_DOWNLOAD_FILENAME = THOMA_HANDGUIDE_FILENAME;
+export const THOMA_BASELINE_QUALIFICATION_FILENAME = `TD613_THOMA_${THOMA_RELEASE_VERSION}_Baseline_Qualification.md`;
 export const THOMA_KERNEL_QUALIFICATION_FILENAME = `TD613_THOMA_${THOMA_RELEASE_VERSION}_Unified_Mathematical_and_Research_Kernel_Qualification.md`;
 export const THOMA_KERNEL_DOWNLOAD_FILENAME = THOMA_KERNEL_QUALIFICATION_FILENAME;
 
@@ -45,6 +46,7 @@ export const THOMA_VERSION_META = Object.freeze({
   operator_session_mode: THOMA_OPERATOR_SESSION_MODE,
   handguide_filename: THOMA_HANDGUIDE_FILENAME,
   handguide_download_filename: THOMA_HANDGUIDE_DOWNLOAD_FILENAME,
+  baseline_qualification_filename: THOMA_BASELINE_QUALIFICATION_FILENAME,
   kernel_qualification_filename: THOMA_KERNEL_QUALIFICATION_FILENAME,
   kernel_download_filename: THOMA_KERNEL_DOWNLOAD_FILENAME,
 });

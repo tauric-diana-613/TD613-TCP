@@ -30,3 +30,5 @@ export * from './visual-geometry.js';
 export * from './local-approval-chain.js';
 export * from './local-clue-workbench.js';
 export * from './cryptographic-frontier-kernel.js';
+export * from './zeta-fadt-quotient.js';
+export * from './v41-assurance-kernel.js';
