@@ -105,3 +105,26 @@ test('Full deterministic ZETA-BO universal theorem verification suite produces r
   assert.equal(r1.all_passed, true);
   assert.equal(r1.certificate_digest_fnv64, r2.certificate_digest_fnv64);
 });
+
+test('RPB-B-4-S01: Lean 4 specification formalizes H1-H4 and all seven counterexamples NS-01..NS-07', () => {
+  const lean = fs.readFileSync(path.join(process.cwd(), 'docs', 'research', 'zeta-fadt', 'ZetaBoUniversalTheorem.lean'), 'utf8');
+  for (const sym of [
+    'HypothesisH1Admissible',
+    'HypothesisH2Monotone',
+    'HypothesisH3Submodular',
+    'HypothesisH4ProvenanceIndependent',
+    'theorem_1_collision_refutes_exact_recovery',
+    'theorem_2_monotone_non_degradation',
+    'ns01_xor_synergy_refutes_H3',
+    'ns02_threshold_quorum_refutes_H3',
+    'ns03_destructive_cancellation_refutes_H2',
+    'ns04_passphrase_path_refutes_H3',
+    'ns05_shared_upstream_aliasing_refutes_H4',
+    'ns06_retroactive_relabeling_refutes_H2',
+    'ns06_retroactive_relabeling_refutes_H1',
+    'ns07_cross_curve_create2_refutes_H3',
+    'theorem_3_eclipse_omega_triangle_bound',
+  ]) {
+    assert.ok(lean.includes(sym), `Missing Lean 4 theorem/definition: ${sym}`);
+  }
+});
