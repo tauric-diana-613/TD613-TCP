@@ -4,7 +4,7 @@
 **Active THOMA Baseline:** `V4.1` (`recon-salon-observatory/v4.1` · `4.1.0-unified-operator-boundary` · `OPERATOR_LIVE_V4.1`)  
 **Single-Source Version Authority:** `app/engine/recon-salon-v3/thoma-version.js` (automated propagation & drift gate: `scripts/sync-thoma-version.mjs`)  
 **Unified Branch / PR:** `wild-field/house-of-many-addresses-v34-unified` (PR `#1865`)  
-**Reconciled Standalone Deliverable:** `~/Downloads/Recon_Salon_Standalone_Local_V4.1.html` (`7,226,642` bytes, SHA-256 `12f54346ff02684bb1022fa3f729961f728bfedbcf957323f6e0aedb169fcbbf`)  
+**Reconciled Standalone Deliverable:** `~/Downloads/Recon_Salon_Standalone_Local_V4.1.html` (`7,306,570` bytes, SHA-256 `1123be3b48b3d2ad20e5ab0bf584c40f7321ab6dc16608a7b4b39a921a8856a1`)  
 **Frozen V2.1 Kernel Basis:** `9d88e3c4d98d3f3df3d718bf9c3325c5ebc4e0b0` (`20/20` files preserved byte-identical)  
 **Qualification Date:** December 21, 2026  
 **Supersedes & Expands:** `TD613_THOMA_V4.0_Unified_Mathematical_and_Research_Kernel_Qualification.md` & `CAMPAIGN_I_FORMULA_AND_RESEARCH_KERNEL_QUALIFICATION_V3_4.md`  
