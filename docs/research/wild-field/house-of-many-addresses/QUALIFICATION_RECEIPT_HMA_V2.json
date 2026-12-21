@@ -3,7 +3,7 @@
   "thoma_release_version": "V4.0",
   "presentation_layer_version": "recon-salon-observatory/v4.0",
   "commission_id": "TD613.WILD.FIELD.RECON.SALON.HOUSE.OF.MANY.ADDRESSES/V2",
-  "generated_at_utc": "2026-12-20T23:48:49.239Z",
+  "generated_at_utc": "2026-12-21T00:16:03.818Z",
   "baseline_main_commit": "fbb28e3f2f287b51087d213bd094dfada08b7970",
   "baseline_deployment_receipt": "https://github.com/tauric-diana-613/TD613-TCP/issues/405#issuecomment-7835005974",
   "operator_baseline_personal_observation": "PENDING_EXPLICIT_OPERATOR_ATTESTATION",
@@ -139,8 +139,8 @@
         "direct_enumeration_ops": 65,
         "incremental_solver_ops": 12,
         "op_reduction_ratio": 5.42,
-        "enumeration_ms": 36.063,
-        "solver_ms_including_index": 1.058,
+        "enumeration_ms": 21.424,
+        "solver_ms_including_index": 0.602,
         "negative_result_small_n_overhead": false
       },
       {
@@ -149,8 +149,8 @@
         "direct_enumeration_ops": 258,
         "incremental_solver_ops": 46,
         "op_reduction_ratio": 5.61,
-        "enumeration_ms": 13.206,
-        "solver_ms_including_index": 0.451,
+        "enumeration_ms": 9.762,
+        "solver_ms_including_index": 0.379,
         "negative_result_small_n_overhead": false
       },
       {
@@ -159,8 +159,8 @@
         "direct_enumeration_ops": 1032,
         "incremental_solver_ops": 184,
         "op_reduction_ratio": 5.61,
-        "enumeration_ms": 37.621,
-        "solver_ms_including_index": 1.162,
+        "enumeration_ms": 31.903,
+        "solver_ms_including_index": 1.087,
         "negative_result_small_n_overhead": false
       },
       {
@@ -169,8 +169,8 @@
         "direct_enumeration_ops": 4128,
         "incremental_solver_ops": 736,
         "op_reduction_ratio": 5.61,
-        "enumeration_ms": 99.898,
-        "solver_ms_including_index": 1.658,
+        "enumeration_ms": 92.813,
+        "solver_ms_including_index": 1.689,
         "negative_result_small_n_overhead": false
       }
     ],

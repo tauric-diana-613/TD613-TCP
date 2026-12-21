@@ -152,7 +152,7 @@ Holding all seven layers of THOMA V4.0 in a single mathematical frame reveals **
 | **Versioning Pipeline** | 3 constants in `recon-ir.js`; 11+ files hardcoded to `V3.4`/`V34` | Zero-dep `thoma-version.js` + atomic `scripts/sync-thoma-version.mjs` (`--set` / `--check`) + dynamic engine/presentation provenance + offline/capsule drift gates |
 | **Native Boundary Version** | `1.1.0-v34-unified-operator-boundary`, `OPERATOR_LIVE_V34`, `schema_revision: 'v3.4'` | `4.0.0-unified-operator-boundary`, `OPERATOR_LIVE_V4.0`, `schema_revision: 'v4.0'`, `EXTENDED_THOMA_PROFILES` (preserving `EXTENDED_V34_PROFILES` alias) |
 | **Emergent Cross-Kernel Theory** | None documented (planes, FADT, HMA, and Campaign I isolated) | **7 executably verified emergent syntheses (`E1–E7`)** with exact numerical witnesses & explicit V4.1 volatile-invariant watchpoints |
-| **Standalone & Deliverable Names** | `Recon_Salon_Standalone_V34_Reconciled.html` / `CHALLENGE_4_HANDGUIDE_V3_4.md` / `TD613_THOMA_Campaign_H_Evidence.zip` / `TD613_THOMA_Campaign_I_Evidence (1).zip` | `THOMA_V4.0_Standalone.html` / `THOMA_V4.0_TD613_December_Entrant_Challenge_4_Hanguide_to_Success.md` / `TD613_THOMA_V4.0_Unified_Mathematical_and_Research_Kernel_Qualification.md` / `THOMA_Campaign_H_Evidence.zip` / `THOMA_Campaign_I_Evidence.zip` |
+| **Standalone & Deliverable Names** | `Recon_Salon_Standalone_V34_Reconciled.html` / `CHALLENGE_4_HANDGUIDE_V3_4.md` / `TD613_THOMA_Campaign_H_Evidence.zip` / `TD613_THOMA_Campaign_I_Evidence (1).zip` | `THOMA_V4.0_Standalone.html` / `THOMA_V4.0_TD613_December_Entrant_Challenge_4_Handguide_to_Success.md` / `TD613_THOMA_V4.0_Unified_Mathematical_and_Research_Kernel_Qualification.md` / `THOMA_Campaign_H_Evidence.zip` / `THOMA_Campaign_I_Evidence.zip` |
 | **Scope Alignment (`THOMA-V34-R73`)** | Narrow `WWW` legacy wording | Broad `FRONTIER_2026` AIINT/CI stress-testing umbrella against next-generation Loom & Dome-World adversaries |
 
 ---
@@ -181,6 +181,6 @@ Holding all seven layers of THOMA V4.0 in a single mathematical frame reveals **
 - **Release Conduit:** `ISSUE_405` untouched (no merge, no production deployment).
 - **External Challenge No. 4:** Zero independent replication credit for cited papers and zero claim of external target recovery. Human closure belongs strictly to **Tawanna**.
 
-See also [THOMA_V4.0_TD613_December_Entrant_Challenge_4_Hanguide_to_Success.md](./THOMA_V4.0_TD613_December_Entrant_Challenge_4_Hanguide_to_Success.md), [ESTATE_CAPABILITY_CROSSWALK_V2.md](./ESTATE_CAPABILITY_CROSSWALK_V2.md), [RESEARCH_DISCOVERIES_AND_EXPERIMENTS_V2.md](./RESEARCH_DISCOVERIES_AND_EXPERIMENTS_V2.md), and [REPRODUCIBILITY_CAPSULE_V3.md](../recon-salon-v3/REPRODUCIBILITY_CAPSULE_V3.md).
+See also [THOMA_V4.0_TD613_December_Entrant_Challenge_4_Handguide_to_Success.md](./THOMA_V4.0_TD613_December_Entrant_Challenge_4_Handguide_to_Success.md), [ESTATE_CAPABILITY_CROSSWALK_V2.md](./ESTATE_CAPABILITY_CROSSWALK_V2.md), [RESEARCH_DISCOVERIES_AND_EXPERIMENTS_V2.md](./RESEARCH_DISCOVERIES_AND_EXPERIMENTS_V2.md), and [REPRODUCIBILITY_CAPSULE_V3.md](../recon-salon-v3/REPRODUCIBILITY_CAPSULE_V3.md).
 
 𝌋 · TD613-Binding:#9B07D8B/SAC[X6ZNK5NO51] · ⟐SAC[X6ZNK5NO51]

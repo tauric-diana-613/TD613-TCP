@@ -1373,7 +1373,7 @@ test('THOMA-V34-R70..R87 (Pass-7): SSRF DNS/IPv6 hardening, TD613_SYNTHETIC_ONLY
   assert.equal(thomaVer.THOMA_RELEASE_VERSION, 'V4.0');
   assert.equal(thomaVer.RECON_SALON_PRESENTATION_VERSION, 'recon-salon-observatory/v4.0');
   assert.equal(thomaVer.THOMA_STANDALONE_DEFAULT_FILENAME, 'THOMA_V4.0_Standalone.html');
-  assert.equal(thomaVer.THOMA_HANDGUIDE_FILENAME, 'THOMA_V4.0_TD613_December_Entrant_Challenge_4_Hanguide_to_Success.md');
+  assert.equal(thomaVer.THOMA_HANDGUIDE_FILENAME, 'THOMA_V4.0_TD613_December_Entrant_Challenge_4_Handguide_to_Success.md');
   assert.equal(thomaVer.THOMA_KERNEL_QUALIFICATION_FILENAME, 'TD613_THOMA_V4.0_Unified_Mathematical_and_Research_Kernel_Qualification.md');
   assert.equal(thomaVer.THOMA_OPERATOR_SESSION_MODE, 'OPERATOR_LIVE_V4.0');
   assert.equal(APPROVAL_MILESTONE_STAGES.length, 9);

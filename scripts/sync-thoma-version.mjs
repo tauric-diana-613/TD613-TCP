@@ -267,7 +267,7 @@ if (!manifestVer.verified || manifestVer.boundary_version !== THOMA_BOUNDARY_VER
 const hmaDocsRel = 'docs/research/wild-field/house-of-many-addresses';
 syncVersionedDocFilename(
   hmaDocsRel,
-  /^(?:CHALLENGE_4_HANDGUIDE_V\d+_\d+|(?:TD613_)?THOMA_V[\d.]+_TD613_December_Entrant_Challenge_4_Hanguide_to_Success)\.md$/,
+  /^(?:CHALLENGE_4_HANDGUIDE_V\d+_\d+|(?:TD613_)?THOMA_V[\d.]+_TD613_December_Entrant_Challenge_4_Hand?guide_to_Success)\.md$/,
   THOMA_HANDGUIDE_FILENAME,
 );
 syncVersionedDocFilename(
@@ -277,7 +277,7 @@ syncVersionedDocFilename(
 );
 
 const syncDocLinksAndTokens = (txt) => txt
-  .replace(/(?:CHALLENGE_4_HANDGUIDE_V[4-9]\d*_\d+|Challenge_4_Handguide_V[4-9]\d*_Reconciled|(?:TD613_)?THOMA_V[\d.]+_TD613_December_Entrant_Challenge_4_Hanguide_to_Success)\.md/g, THOMA_HANDGUIDE_FILENAME)
+  .replace(/(?:CHALLENGE_4_HANDGUIDE_V[4-9]\d*_\d+|Challenge_4_Handguide_V[4-9]\d*_Reconciled|(?:TD613_)?THOMA_V[\d.]+_TD613_December_Entrant_Challenge_4_Hand?guide_to_Success)\.md/g, THOMA_HANDGUIDE_FILENAME)
   .replace(/(?:THOMA_V[4-9]\d*_\d+_UNIFIED_MATHEMATICAL_AND_RESEARCH_KERNEL_QUALIFICATION|(?:TD613_)?THOMA_V[\d.]+_Unified_Mathematical_and_Research_Kernel_Qualification)\.md/g, THOMA_KERNEL_QUALIFICATION_FILENAME)
   .replace(/(?:TD613_)?(?:THOMA_V[\d.]+_Standalone|Recon_Salon_Standalone_V[4-9]\d*_Reconciled)\.html/g, THOMA_STANDALONE_DEFAULT_FILENAME)
   .replace(/recon-salon-observatory\/v\d+\.\d+/g, RECON_SALON_PRESENTATION_VERSION)

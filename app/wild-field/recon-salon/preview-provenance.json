@@ -886,8 +886,8 @@
       "repo_path": "app/engine/recon-salon-v3/thoma-version.js",
       "served_path": "/engine/recon-salon-v3/thoma-version.js",
       "classification": "RECON_SALON_V3_ENGINE",
-      "bytes": 2645,
-      "sha256": "a86f53950d94deb1d7a1123f3b962d09cc9e007407b652cf1a1d4fcddba9103f",
+      "bytes": 2646,
+      "sha256": "4e4475f710c0883d5cde7449e4b6cea832c5acc2d01286ef6d3c93f71f13a8f1",
       "apparatus_version": "3.0.0-wild-field"
     }
   ],

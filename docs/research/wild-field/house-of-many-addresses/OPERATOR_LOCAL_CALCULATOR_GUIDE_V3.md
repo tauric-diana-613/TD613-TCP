@@ -1,7 +1,7 @@
 # TD613 · Recon Salon — The House of Many Addresses
 ## Operator Local Cryptographic Calculator & Live Chain Workbench (THOMA V4.0 Reconciled Reference)
 
-**Unified Branch:** `wild-field/house-of-many-addresses-v34-unified` (supersedes `wild-field/house-of-many-addresses-v3-live-ops`; see [THOMA_V4.0_TD613_December_Entrant_Challenge_4_Hanguide_to_Success.md](./THOMA_V4.0_TD613_December_Entrant_Challenge_4_Hanguide_to_Success.md) and [TD613_THOMA_V4.0_Unified_Mathematical_and_Research_Kernel_Qualification.md](./TD613_THOMA_V4.0_Unified_Mathematical_and_Research_Kernel_Qualification.md))  
+**Unified Branch:** `wild-field/house-of-many-addresses-v34-unified` (supersedes `wild-field/house-of-many-addresses-v3-live-ops`; see [THOMA_V4.0_TD613_December_Entrant_Challenge_4_Handguide_to_Success.md](./THOMA_V4.0_TD613_December_Entrant_Challenge_4_Handguide_to_Success.md) and [TD613_THOMA_V4.0_Unified_Mathematical_and_Research_Kernel_Qualification.md](./TD613_THOMA_V4.0_Unified_Mathematical_and_Research_Kernel_Qualification.md))  
 **Requirements:** Node 20.3+ and Python 3.10+ (when running the companion `LOCAL_PYTHON_HOST`)  
 **Execution Surfaces:** (1) Offline Standalone `file://` (`STANDALONE_FILE`), (2) Companion Python Loopback Host (`LOCAL_PYTHON_HOST`), or (3) Strict loopback (`127.0.0.1`) Operator-Secret-Gated Node Bridge + Separate-Process OS-Authenticated Daemon (`NODE_OS_DAEMON` / `daemon.mjs`), supporting `--allow-loopback-rpc` and `--allow-private-rpc` lab flags  
 **Zero external npm dependencies** · **Zero Web Storage secret persistence** · **Zero private-key export**
