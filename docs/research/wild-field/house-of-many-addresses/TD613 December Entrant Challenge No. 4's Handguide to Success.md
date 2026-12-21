@@ -4,8 +4,8 @@
 **Active THOMA Baseline:** `V4.1` (`recon-salon-observatory/v4.1` · `4.1.0-unified-operator-boundary` · `OPERATOR_LIVE_V4.1`)  
 **Unified Branch / PR:** `wild-field/house-of-many-addresses-v34-unified` (PR `#1865`)  
 **Canonical Delivered Standalone Application:** `Recon_Salon_Standalone_Local_V4.1.html` (`~/Downloads/Recon_Salon_Standalone_Local_V4.1.html` & `C:\tawmi\clean-room\thoma-v4.1-return\Recon_Salon_Standalone_Local_V4.1.html`)  
-**Exact Delivered Artifact Size:** `7,151,163` bytes (`168` bundled ESM modules + `4` byte-verified frozen V2.1 materials + `preview-provenance.json` + base64 embedded Python 3.10+ local host)  
-**Exact Delivered Artifact SHA-256:** `74be1a0fa991db25684fb4b85fc579f250b18c8cdc5396abed97d97a0b966d61`  
+**Exact Delivered Artifact Size:** `7,226,642` bytes (`168` bundled ESM modules + `4` byte-verified frozen V2.1 materials + `preview-provenance.json` + base64 embedded Python 3.10+ local host)  
+**Exact Delivered Artifact SHA-256:** `12f54346ff02684bb1022fa3f729961f728bfedbcf957323f6e0aedb169fcbbf`  
 **Frozen V2.1 Source Basis:** `9d88e3c4d98d3f3df3d718bf9c3325c5ebc4e0b0` (`20/20` files preserved byte-identical)  
 **Mandatory Adjudication Companion:** [`TD613_THOMA_V4.1_Baseline_Qualification.md`](./TD613_THOMA_V4.1_Baseline_Qualification.md) *(mandatory companion artifact superseding all V3/V4 dossiers for V4.1 independent adjudication)*
 
@@ -33,7 +33,7 @@ All 11 file deliverables are checksum-bound in `TD613_THOMA_V4.1_SHA256SUMS.txt`
 
 | # | Companion Artifact | Mandatory Purpose |
 | :--- | :--- | :--- |
-| 1 | `Recon_Salon_Standalone_Local_V4.1.html` | Self-contained offline/localhost THOMA V4.1 application (`7,151,163` bytes; exact SHA-256 above). |
+| 1 | `Recon_Salon_Standalone_Local_V4.1.html` | Self-contained offline/localhost THOMA V4.1 application (`7,226,642` bytes; exact SHA-256 above). |
 | 2 | `TD613 December Entrant Challenge No. 4's Handguide to Success.md` | This operational guide, runtime instructions, verbatim entrant hints, and 10-family `128`-type cryptanalytic taxonomy appendix. |
 | 3 | [`TD613_THOMA_V4.1_Baseline_Qualification.md`](./TD613_THOMA_V4.1_Baseline_Qualification.md) | **Mandatory** self-contained adjudication dossier covering `R0–R40`, `RPB-0..RPB-35`, `RPB-16`, Pre-V4.0 Overlap & Delta Ledger, and ZIP integrity digests. |
 | 4 | `TD613_THOMA_V4.1_Qualification_Evidence.zip` | Machine-readable qualification manifest, native Windows & Playwright browser receipts, desktop/mobile screenshots, `RPB-16` A15-R0 witness, `RPB-0` lock hashes, and kernel qualification record. |
