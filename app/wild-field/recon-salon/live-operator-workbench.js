@@ -43,7 +43,9 @@ import {
   createFrontierResearchKernel,
 } from '../../engine/recon-salon-v3/house-of-many-addresses/cryptographic-frontier-kernel.js';
 import {
+  ZETA_BO_ARCHIVAL_PROVENANCE,
   buildLiveCaseZetaFadtSynthesis,
+  formatZetaFadtReadableSynthesis,
   runZetaFadt25ControlsSuite,
 } from '../../engine/recon-salon-v3/house-of-many-addresses/zeta-fadt-quotient.js';
 import { BIP39_ENGLISH_WORDS } from '../../engine/recon-salon-v3/house-of-many-addresses/bip39-english-wordlist.js';
@@ -2229,7 +2231,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
   // -------------------------------------------------------------------------
   } else if (liveOp.activeTab === 'matrix') {
     const ids = liveOp.matrixResult?.identifiers || [];
-    const initialCount = Math.min(ids.length, Math.max(200, liveOp.visibleMatrixCount || 200));
+    const initialCount = Math.min(ids.length, 200);
     liveOp.visibleMatrixCount = initialCount;
     const formatMatrixRowHtml = (row) => {
       const paths = Array.isArray(row.provenance_paths) ? row.provenance_paths : [];
@@ -2329,61 +2331,62 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
       ` : ''}
     `;
 
-    const bindSendToSignerButtons = (scopeEl) => {
-      scopeEl.querySelectorAll('.live-prov-sel').forEach((sel) => {
-        sel.onchange = () => {
-          const opt = sel.selectedOptions?.[0];
-          const btn = sel.parentElement?.querySelector('.btn-live-send-signer');
-          if (opt && btn) {
-            btn.setAttribute('data-source', opt.getAttribute('data-source') || 'MNEMONIC');
-            btn.setAttribute('data-path', opt.getAttribute('data-path') || '');
-            btn.setAttribute('data-passlabel', opt.getAttribute('data-passlabel') || 'EMPTY_PASSPHRASE');
-          }
-        };
+    const bindSendToSignerDelegation = (tbodyEl) => {
+      if (!tbodyEl) return;
+      tbodyEl.addEventListener('change', (e) => {
+        const sel = e.target?.closest?.('.live-prov-sel');
+        if (!sel) return;
+        const opt = sel.selectedOptions?.[0];
+        const btn = sel.parentElement?.querySelector('.btn-live-send-signer');
+        if (opt && btn) {
+          btn.setAttribute('data-source', opt.getAttribute('data-source') || 'MNEMONIC');
+          btn.setAttribute('data-path', opt.getAttribute('data-path') || '');
+          btn.setAttribute('data-passlabel', opt.getAttribute('data-passlabel') || 'EMPTY_PASSPHRASE');
+        }
       });
-      scopeEl.querySelectorAll('.btn-live-send-signer').forEach((btn) => {
-        btn.onclick = () => {
-          const fam = btn.getAttribute('data-family');
-          const addr = btn.getAttribute('data-addr') || '';
-          const src = btn.getAttribute('data-source') || 'MNEMONIC';
-          const pth = btn.getAttribute('data-path') || '';
-          const plbl = btn.getAttribute('data-passlabel') || 'EMPTY_PASSPHRASE';
-          const isDirectKey = src === 'WIF' || src === 'RAW_HEX';
-          liveOp.errorMessage = '';
-          liveOp.activePassphraseLabel = plbl;
-          liveOp.approvalPassphraseLabel = plbl;
-          liveOp.keyPassphraseLabel = plbl;
-          liveOp.solPassphraseLabel = plbl;
-          const resolvedPath = isDirectKey ? '' : (pth || (fam === 'SOL' ? liveOp.solPath : liveOp.keyPath));
-          liveOp.signerCart = {
-            family: fam,
-            address: addr,
-            source: src,
-            path: resolvedPath,
-            passphraseLabel: plbl,
-            updatedAtUtc: new Date().toISOString(),
-          };
-          if (fam === 'SOL') {
-            if (pth && !isDirectKey) liveOp.solPath = pth;
-            liveOp.solExpectedSigner = addr;
-            liveOp.signerAdvancedOpen = true;
-          } else {
-            liveOp.approvalOwnerAddress = addr;
-            liveOp.expectedFromAddress = addr;
-            liveOp.approvalKeySource = src;
-            liveOp.keySource = src;
-            if (isDirectKey) {
-              liveOp.approvalKeyPath = '';
-              liveOp.keyPath = '';
-            } else if (pth) {
-              liveOp.approvalKeyPath = pth;
-              liveOp.keyPath = pth;
-            }
-          }
-          liveOp.activeTab = 'signer';
-          liveOp.statusMessage = `Cart armed: ${addr} (${fam} · ${src}${resolvedPath ? ` · ${resolvedPath}` : ''} · ${plbl}) in Tab 4 Approval & Signer.`;
-          onUpdate();
+      tbodyEl.addEventListener('click', (e) => {
+        const btn = e.target?.closest?.('.btn-live-send-signer');
+        if (!btn) return;
+        const fam = btn.getAttribute('data-family');
+        const addr = btn.getAttribute('data-addr') || '';
+        const src = btn.getAttribute('data-source') || 'MNEMONIC';
+        const pth = btn.getAttribute('data-path') || '';
+        const plbl = btn.getAttribute('data-passlabel') || 'EMPTY_PASSPHRASE';
+        const isDirectKey = src === 'WIF' || src === 'RAW_HEX';
+        liveOp.errorMessage = '';
+        liveOp.activePassphraseLabel = plbl;
+        liveOp.approvalPassphraseLabel = plbl;
+        liveOp.keyPassphraseLabel = plbl;
+        liveOp.solPassphraseLabel = plbl;
+        const resolvedPath = isDirectKey ? '' : (pth || (fam === 'SOL' ? liveOp.solPath : liveOp.keyPath));
+        liveOp.signerCart = {
+          family: fam,
+          address: addr,
+          source: src,
+          path: resolvedPath,
+          passphraseLabel: plbl,
+          updatedAtUtc: new Date().toISOString(),
         };
+        if (fam === 'SOL') {
+          if (pth && !isDirectKey) liveOp.solPath = pth;
+          liveOp.solExpectedSigner = addr;
+          liveOp.signerAdvancedOpen = true;
+        } else {
+          liveOp.approvalOwnerAddress = addr;
+          liveOp.expectedFromAddress = addr;
+          liveOp.approvalKeySource = src;
+          liveOp.keySource = src;
+          if (isDirectKey) {
+            liveOp.approvalKeyPath = '';
+            liveOp.keyPath = '';
+          } else if (pth) {
+            liveOp.approvalKeyPath = pth;
+            liveOp.keyPath = pth;
+          }
+        }
+        liveOp.activeTab = 'signer';
+        liveOp.statusMessage = `Cart armed: ${addr} (${fam} · ${src}${resolvedPath ? ` · ${resolvedPath}` : ''} · ${plbl}) in Tab 4 Approval & Signer.`;
+        onUpdate();
       });
     };
 
@@ -2391,7 +2394,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
       const tbodyEl = bodyEl.querySelector('#live-matrix-tbody');
       const wrapEl = bodyEl.querySelector('#live-matrix-scroll-wrap');
       const countEl = bodyEl.querySelector('#live-matrix-rendered-count');
-      bindSendToSignerButtons(tbodyEl);
+      bindSendToSignerDelegation(tbodyEl);
       let renderedCount = initialCount;
       const appendBatch = (batchSize = 200) => {
         if (renderedCount >= ids.length) return;
@@ -2399,11 +2402,9 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
         const chunkHtml = ids.slice(renderedCount, nextCount).map(formatMatrixRowHtml).join('');
         const tpl = document.createElement('template');
         tpl.innerHTML = `<table><tbody>${chunkHtml}</tbody></table>`;
-        const rows = [...tpl.content.querySelectorAll('tr')];
-        for (const r of rows) {
-          tbodyEl.appendChild(r);
-          bindSendToSignerButtons(r);
-        }
+        const frag = document.createDocumentFragment();
+        frag.append(...tpl.content.querySelectorAll('tr'));
+        tbodyEl.appendChild(frag);
         renderedCount = nextCount;
         liveOp.visibleMatrixCount = nextCount;
         if (countEl) countEl.textContent = String(nextCount);
@@ -2525,7 +2526,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
     ];
     const nextActions = rawHarvest?.synthesis?.next_actions || [];
     const corpusItems = liveOp.cryptanalyticResearch?.research_kernel?.corpus || liveOp.interactiveLabResult?.kernel?.corpus || [];
-    const disclosurePreview = !liveOp.scannerToolsOpen ? buildDisclosurePreview(liveOp) : null;
+    const disclosurePreview = (!liveOp.scannerToolsOpen && liveOp.disclosurePreviewOpen) ? buildDisclosurePreview(liveOp) : null;
     const currentExportRev = !liveOp.scannerToolsOpen ? getCaseExportRevision(liveOp) : null;
     if (disclosurePreview && liveOp.disclosurePreviewOpen && liveOp.exportPreviewMeta?.revision !== currentExportRev) {
       liveOp.exportPreviewPayload = disclosurePreview.serialized;
@@ -2719,26 +2720,56 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
 
         <div class="card" style="margin-top:12px;" data-testid="zeta-fadt-workbench">
           <h4>ZETA–FADT Adaptive Transcript Quotient &amp; Pareto Probe Synthesizer (RPB-35)</h4>
-          <p class="muted" style="margin:0 0 8px;">Automatically ingests derived public identifiers, harvest observations, and approval candidates from your active case without manual cross-chamber copying. Preserves ZETA-BO vs. ATLAS-ZMIR separation, exact FADT $I_t / U_t / \Gamma_t$, 15-field permission-tuple invariance, and an optional simplified parallel multi-objective probe evaluator.</p>
+          <p class="muted" style="margin:0 0 8px;">Automatically ingests derived public identifiers, harvest observations, and approval candidates from your active case without manual cross-chamber copying. Preserves ZETA-BO vs. ATLAS-ZMIR separation, exact FADT Iₜ / Uₜ / Γₜ, 15-field permission-tuple invariance, and an optional simplified parallel multi-objective probe evaluator.</p>
+          <div style="margin:0 0 8px;display:flex;flex-wrap:wrap;gap:6px;">
+            <span class="badge">Archival ZETA-BO: ${esc(ZETA_BO_ARCHIVAL_PROVENANCE.record_ids.slice(0, 5).join(', '))}</span>
+            <span class="badge badge-warn">Universal ZETA: ${esc(ZETA_BO_ARCHIVAL_PROVENANCE.universal_zeta_theorem_status)}</span>
+          </div>
           <div class="live-op-checkgrid">
             <label><input type="checkbox" id="chk-zeta-parallel" data-testid="chk-zeta-parallel" ${liveOp.zetaFadtParallelMode ? 'checked' : ''}> Enable Simplified Parallel Multi-Objective Evaluator (optional)</label>
           </div>
           <div class="btn-row">
             <button type="button" class="btn-primary" id="btn-run-zeta-fadt" data-testid="btn-run-zeta-fadt">Synthesize Active Case ZETA–FADT Quotient &amp; Probes</button>
             <button type="button" class="btn-secondary" id="btn-run-zeta-25" data-testid="btn-run-zeta-25">Run ZETA–FADT 25-Control Witness</button>
-            ${liveOp.zetaFadtResult ? '<button type="button" class="btn-chip" id="btn-export-zeta-fadt" data-testid="btn-export-zeta-fadt">Export ZETA–FADT Packet (.json)</button>' : ''}
+            ${liveOp.zetaFadtResult ? '<button type="button" class="btn-chip" id="btn-export-zeta-fadt" data-testid="btn-export-zeta-fadt">Export ZETA–FADT Packet (.json)</button><button type="button" class="btn-chip" id="btn-export-zeta-fadt-md" data-testid="btn-export-zeta-fadt-md">Export Readable Synthesis (.md)</button>' : ''}
           </div>
-          ${liveOp.zetaFadtResult ? `
-            <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;">
-              <span class="badge">Rev ${esc(liveOp.zetaFadtResult.state.transcript_revision)}</span>
-              <span class="badge badge-ok">${esc(liveOp.zetaFadtResult.state.classification)}</span>
-              <span class="badge">Targets: ${esc(liveOp.zetaFadtResult.state.target_image_cardinality)}</span>
-              <span class="badge">Tuple: ${esc(liveOp.zetaFadtResult.state.action_invariance?.classification || 'UNDECLARED')}</span>
-              <span class="badge">FADT |I|=${esc(liveOp.zetaFadtResult.state.fadt_support_descent?.intersection_cardinality ?? 0)} |U|=${esc(liveOp.zetaFadtResult.state.fadt_support_descent?.union_cardinality ?? 0)} |Γ|=${esc(liveOp.zetaFadtResult.state.fadt_support_descent?.irreducible_gap_cardinality ?? 0)}</span>
-              <span class="badge">Pareto Probes: ${esc((liveOp.zetaFadtResult.probe_synthesis.pareto_frontier_ids || []).join(', ') || 'none')}</span>
+          ${liveOp.zetaFadtResult ? (() => {
+            const zSt = liveOp.zetaFadtResult.state;
+            const zPs = liveOp.zetaFadtResult.probe_synthesis || {};
+            const zFadt = zSt.fadt_support_descent || {};
+            const zAct = zSt.action_invariance || {};
+            const missingRoutes = (zPs.single_probe_vectors || [])
+              .filter((v) => v.acquisition_binding_status === 'PROPOSED_OBSERVATION_WITHOUT_EXECUTABLE_ACQUISITION')
+              .map((v) => v.probe_id);
+            return `
+            <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;" data-testid="zeta-fadt-summary-strip">
+              <span class="badge">Rev ${esc(zSt.transcript_revision)}</span>
+              <span class="badge">${esc(zSt.continuation_state)}</span>
+              <span class="badge badge-ok">${esc(zSt.classification)}</span>
+              <span class="badge">Targets: ${esc(zSt.target_image_cardinality)}</span>
+              <span class="badge">Tuple: ${esc(zAct.classification || 'UNDECLARED')}</span>
+              <span class="badge">FADT |I|=${esc(zFadt.intersection_cardinality ?? 0)} |U|=${esc(zFadt.union_cardinality ?? 0)} |Γ|=${esc(zFadt.irreducible_gap_cardinality ?? 0)}</span>
+              <span class="badge">Pareto Probes: ${esc((zPs.pareto_frontier_ids || []).join(', ') || 'none')}</span>
             </div>
-            <pre class="output-box" data-testid="zeta-fadt-out" style="max-height:220px;margin-top:8px;">${esc(pretty(liveOp.zetaFadtResult))}</pre>
-          ` : ''}
+            <div class="grid-2" style="margin-top:8px;font-size:12px;" data-testid="zeta-fadt-operator-summary">
+              <div>
+                <p style="margin:0 0 4px;"><strong>Target Image:</strong> <span class="mono">${esc((zSt.target_image || []).slice(0, 4).join(', ') || 'empty')}${(zSt.target_image || []).length > 4 ? ` (+${(zSt.target_image || []).length - 4} more)` : ''}</span></p>
+                <p style="margin:0 0 4px;"><strong>Operation-Tuple Variant Fields:</strong> <span class="mono">${esc((zAct.variant_coordinates || []).map((v) => (typeof v === 'string' ? v : v.coordinate)).join(', ') || 'none (invariant across surviving worlds)')}</span></p>
+                <p style="margin:0 0 4px;"><strong>FADT Sound Interior (I) / Hull (U) / Gap (Γ):</strong> I=${esc(zFadt.intersection_cardinality ?? 0)}, U=${esc(zFadt.union_cardinality ?? 0)}, Γ=${esc(zFadt.irreducible_gap_cardinality ?? 0)}</p>
+                <p style="margin:0 0 4px;"><strong>Counterworld Pair:</strong> ${zSt.counterworld_pair ? `<span class="mono">${esc(zSt.counterworld_pair.world_a?.id || zSt.counterworld_pair.world_a)} vs ${esc(zSt.counterworld_pair.world_b?.id || zSt.counterworld_pair.world_b)}</span>` : 'None (singleton or empty fibre)'}</p>
+              </div>
+              <div>
+                <p style="margin:0 0 4px;"><strong>Recommended Individual &amp; Joint Probes:</strong> <span class="mono">${esc((zPs.pareto_frontier_ids || []).join(', ') || 'none')}</span>${(zPs.joint_probe_synergies || []).length ? ` · Joint: <span class="mono">${esc(zPs.joint_probe_synergies.map((j) => j.probe_ids.join('+')).join(', '))}</span>` : ''}</p>
+                <p style="margin:0 0 4px;"><strong>Probe Separation &amp; Cost:</strong> ${(zPs.single_probe_vectors || []).slice(0, 3).map((v) => `${esc(v.probe_id)} (mult≤${esc(v.worst_case_target_multiplicity)}, EIG=${esc(v.expected_info_gain_by_prior?.UNIFORM ?? 0)}b, cost=${esc(v.compute_cost)}/${esc(v.disclosure_cost)})`).join(' · ') || 'none'}</p>
+                <p style="margin:0 0 4px;"><strong>Missing Executable Routes:</strong> <span class="mono">${esc(missingRoutes.join(', ') || 'none — all probes executable')}</span></p>
+                <p style="margin:0;"><strong>Non-Equivalence Guards:</strong> ${esc(liveOp.zetaFadtResult.result_type_count)} result types · ${esc(liveOp.zetaFadtResult.non_equivalence_laws_count || 13)} laws enforced</p>
+              </div>
+            </div>
+            <details style="margin-top:6px;"><summary>Inspect raw ZETA–FADT JSON packet</summary>
+              <pre class="output-box" data-testid="zeta-fadt-out" style="max-height:220px;margin-top:6px;">${esc(pretty(liveOp.zetaFadtResult))}</pre>
+            </details>
+            `;
+          })() : ''}
           ${liveOp.zetaFadt25Controls ? `
             <div style="margin-top:8px;">
               <span class="badge ${liveOp.zetaFadt25Controls.all_passed ? 'badge-ok' : 'badge-danger'}" data-testid="zeta-fadt-25-badge">RPB-35 Controls: ${esc(liveOp.zetaFadt25Controls.passed_count)}/${esc(liveOp.zetaFadt25Controls.total_controls)} PASS</span>
@@ -2749,7 +2780,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
 
         <div class="card" style="margin-top:12px;">
           <h4>Evidence Export &amp; Exact Disclosure Preview</h4>
-          <p class="muted" style="margin:0 0 8px;">${esc(disclosurePreview.notice)}</p>
+          <p class="muted" style="margin:0 0 8px;">${esc(disclosurePreview ? disclosurePreview.notice : (liveOp.redactSensitiveExport ? 'Redacted export preview mode selected (open preview below or click Export to choose Yes/No).' : 'Raw unredacted export mode selected (open preview below or click Export to choose Yes/No).'))}</p>
           <div class="live-op-checkgrid">
             <label><input type="checkbox" id="chk-exp-redact" data-testid="chk-exp-redact" ${liveOp.redactSensitiveExport === true ? 'checked' : ''}> Preview redacted (optional; Yes/No prompt also appears on Export)</label>
             <label><input type="checkbox" id="chk-exp-prot" ${liveOp.includeProtectedResearchExport !== false ? 'checked' : ''}> Include protected-research fields</label>
@@ -2772,8 +2803,8 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
             </div>
           ` : ''}
           <details id="live-disclosure-details" style="margin-top:8px;" ${liveOp.disclosurePreviewOpen ? 'open' : ''}>
-            <summary>Inspect exact serialized JSON (${(liveOp.disclosurePreviewOpen && liveOp.exportPreviewPayload ? new TextEncoder().encode(liveOp.exportPreviewPayload).length : disclosurePreview.byte_length)} bytes · ${esc(disclosurePreview.report.disclosure_profile)})</summary>
-            <pre class="output-box" data-testid="live-disclosure-preview" style="max-height:220px;">${esc(liveOp.disclosurePreviewOpen && liveOp.exportPreviewPayload !== null ? liveOp.exportPreviewPayload : disclosurePreview.serialized)}</pre>
+            <summary>${disclosurePreview ? `Inspect exact serialized JSON (${(liveOp.exportPreviewPayload ? new TextEncoder().encode(liveOp.exportPreviewPayload).length : disclosurePreview.byte_length)} bytes · ${esc(disclosurePreview.report.disclosure_profile)})` : 'Inspect exact serialized JSON (expand to compute exact preview bytes)'}</summary>
+            <pre class="output-box" data-testid="live-disclosure-preview" style="max-height:220px;">${esc(liveOp.disclosurePreviewOpen && liveOp.exportPreviewPayload !== null ? liveOp.exportPreviewPayload : (disclosurePreview ? disclosurePreview.serialized : ''))}</pre>
           </details>
         </div>
       ` : `
@@ -3366,7 +3397,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
         liveOp.errorMessage = '';
         try {
           liveOp.zetaFadtResult = buildLiveCaseZetaFadtSynthesis({
-            matrix: liveOp.matrix,
+            matrix: liveOp.matrixResult || liveOp.matrix || null,
             harvestResult: liveOp.harvestResult,
             foundApprovals: liveOp.foundApprovals,
             simplifiedParallelMode: Boolean(liveOp.zetaFadtParallelMode),
@@ -3391,6 +3422,12 @@ export function renderLiveOperatorWorkbench(container, liveOp, {
         if (!liveOp.zetaFadtResult) return;
         downloadBlobFile('thoma_v41_zeta_fadt_packet.json', pretty(liveOp.zetaFadtResult), 'application/json;charset=utf-8');
         liveOp.statusMessage = 'Exported ZETA–FADT machine-readable packet (thoma_v41_zeta_fadt_packet.json).';
+        onUpdate();
+      });
+      bodyEl.querySelector('#btn-export-zeta-fadt-md')?.addEventListener('click', () => {
+        if (!liveOp.zetaFadtResult) return;
+        downloadBlobFile('thoma_v41_zeta_fadt_synthesis.md', formatZetaFadtReadableSynthesis(liveOp.zetaFadtResult), 'text/markdown;charset=utf-8');
+        liveOp.statusMessage = 'Exported ZETA–FADT readable forensic synthesis (thoma_v41_zeta_fadt_synthesis.md).';
         onUpdate();
       });
       const refreshDisclosureCache = () => {

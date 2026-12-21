@@ -1,72 +1,164 @@
 # TD613 · THOMA V4.1 — Empirical Distinction Register (`RPB-17..RPB-29`)
 
 **Commission:** `TD613.WILD.FIELD.THOMA.RECONCILIATION.QUALIFICATION.V4.1.UPDATE`  
-**Evaluated Artifact:** `Recon_Salon_Standalone_Local_V4.1.html` (`7,056,506` bytes, SHA-256 `1a6126908eca995eb2c093d64df69dd001a28a0da66cfc7d0ce4901f18c76093`)  
-**Immutable Preregistration Charter:** `PREREGISTRATION_CHARTER_V4_1.json` (SHA-256 `1e8f0fdb78ab4966d6759c5380307a174e38f817a3752fdaf8ad6f6b5be1a61c`)  
-**Companion Evidence Archive:** `TD613_THOMA_V4.1_Empirical_Distinction_Evidence.zip`
+**Evaluated Artifact:** `Recon_Salon_Standalone_Local_V4.1.html` (reconciled against exact final bytes in `TD613_THOMA_V4.1_SHA256SUMS.txt`)  
+**Immutable Preregistration Charter:** `PREREGISTRATION_CHARTER_V4_1.json` (archived inside `TD613_THOMA_V4.1_Empirical_Distinction_Evidence.zip`)  
+**Companion Evidence Archive:** `TD613_THOMA_V4.1_Empirical_Distinction_Evidence.zip` (contains `PREREGISTRATION_CHARTER_V4_1.json`, `BLIND_RECONSTRUCTION_TRIALS_N40.json`, `GENERATIONAL_ATTRIBUTION_V4_1.json`, `COMPARATIVE_BENCHMARK_V4_1.json`, `EMPIRICAL_DISTINCTION_NOVELTY_REGISTER_V4_1.json`, and `THOMA_V4.1_QUALIFICATION_MANIFEST.json`)
 
 ---
 
-## 1. Independent Per-Distinction Adjudication Summary (`RPB-26`)
+## 1. Preregistration Charter & Versioned Amendment Record (`RPB-17`, `RPB-24`)
 
-Each distinction is adjudicated strictly on its own preregistered evidence. **No distinction inherits empirical credit from another distinction, and no synthetic qualification represents completion of Challenge No. 4.**
-
-| Distinction | Permitted State Assigned | Summary Basis & Remaining Boundary |
-| :--- | :---: | :--- |
-| **A. Reconstruction Tiara** (`RPB-18..20, 27..29`) | **CANDIDATE** | Repaired THOMA V4.1 achieved `40/40` exact accuracy (95% Clopper–Pearson CI `[0.911903, 1.0]`), `0` false positives (`[0, 0.088097]`), `0` selective risk at `0.70` coverage, Brier `0.15121`, DRO TV-ball worst risk `0`, and `2/2` exact reproducibility across WeakMap-sealed blind trials. Held at **CANDIDATE** (not `EARNED`) solely because independent external human-custodian adjudication (`RPB-26`, `RPB-32.A`) remains reserved to Tawanna/Amari. |
-| **B. Cryptanalyst Tiara** (`RPB-21..23`) | **UNEARNED** | Finite ZETA–FADT factorization, ATLAS-ZMIR exact `BigInt` incidence reconstruction, and `5/5` proof certificates pass within bounded synthetic domains, but no independently peer-reviewed original break against modern deployed cryptographic primitives has emerged. Retained as **UNEARNED** without treating absence of a breakthrough as a software defect. |
-| **C. Blockchain Supremacy Tiara** (`RPB-24..25`) | **CANDIDATE** *(Bounded Metric Class Only)* | Statistically validated superiority over `COMP_A`, `COMP_B`, and `COMP_D` on accuracy (`p <= 0.0001`, Holm-adjusted `p <= 0.0003`) and `19.1x` query efficiency vs `COMP_C` (`110` vs `2,100` queries at tied `40/40` accuracy). Comparator wins on raw single-path median latency (`COMP_A` `0.0075ms`, `COMP_B` `0.0059ms`, `COMP_D` `0.0087ms` vs THOMA `0.3885ms`) are preserved honestly. Universal superiority is **UNEARNED**; held at **CANDIDATE** pending external adjudication. |
-| **D. Actual Entrant Challenge No. 4** (`RPB-29`) | **NOT EVALUATED** *(Human Reserved)* | External third-party recovery material was never admitted. Reserved exclusively to Tawanna's live operator trial. |
+Before executing any blind trial or comparator run, `scripts/run-thoma-v41-qualification-suite.mjs` writes an immutable, SHA-256-bound `PREREGISTRATION_CHARTER_V4_1.json` containing all 10 `RPB-17` and 8 `RPB-24` preregistration fields:
+1. **Precise Propositions (`H1`, `H2`, `H3`):** Separate falsifiable propositions for Reconstruction effectiveness, Cryptanalytic novelty, and Comparative superiority.
+2. **Experimental Environment:** Native Windows `win32 x64`, pinned Node.js runtime, deterministic PRNG seed `6132026`, identical hardware/OS across all comparators.
+3. **Admitted Evidence Class:** `SYNTHETIC_CONTROLLED_SPECIMENS_ONLY` (4 published BIP-39 test vectors across 17 derivation profiles + EIP-1014 `CREATE2`; zero external entrant material).
+4. **Ground-Truth Custodian:** `WeakMap`-sealed custodian isolated from all evaluators; `token`, `stratum`, and expected labels are stripped completely before evaluator invocation.
+5. **Measurement Protocol:** Six `RPB-18` outcome buckets (`correct_reconstruction`, `incorrect_reconstruction`, `ambiguous_correspondence`, `insufficient_evidence`, `interrupted_evaluation`, `unsupported_success_claims`) and six `RPB-24` comparative dimensions (`reconstruction_accuracy`, `false_positive_rate`, `coverage_and_ambiguity_preservation`, `query_and_compute_efficiency`, `application_reliability`, `operator_facing_clarity`).
+6. **Positive & Negative Controls:** Positive strata (`STANDARD_BIP44_UNIQUE` [8], `V40_EXTENDED_PROFILE_UNIQUE` [8], `V41_NEW_PROFILE_OR_CREATE2_UNIQUE` [8]) and negative/adversarial strata (`AMBIGUOUS_MULTI_CANDIDATE` [8], `NEGATIVE_CONTROL_ZERO_ACTIVITY` [4], `INSUFFICIENT_EVIDENCE_MISSINGNESS` [2], `INTERRUPTED_EVALUATION` [2]).
+7. **Acceptance & Falsification Criteria:** `H1` requires accuracy `>= 0.85`, FP rate `<= 0.05`, exact 2-run reproducibility, and zero unsupported confident closures on observationally equivalent/missingness specimens.
+8. **Resource Limitations:** `N = 40` blind trials, `10,000` paired permutation resamples, `2,000` deterministic bootstrap resamples, TV DRO radius `rho = 0.15`.
+9. **Permitted Conclusions & Inconclusive Conditions:** Per-Tiara dispositions strictly separated (`UNEARNED`, `HELD`, `CANDIDATE`, `EARNED`); developer/executor role overlap (`RPB-32.A`) holds passing controlled distinctions at `CANDIDATE` until external human-custodian review.
+10. **Versioned Amendments (Prospective vs. Post-Experiment Separated):**
+    - **Amendment `1.1` (`PROSPECTIVE_BUGFIX_AMENDMENT`):** Stripped `stratum` completely from evaluator inputs to eliminate `COMP_D_STRICT_ABSTAINER` stratum leakage discovered during zero-trust audit; added `application_reliability`, `operator_facing_clarity`, latency SD/IQR, and `EMPIRICAL_DISTINCTION_NOVELTY_REGISTER_V4_1.json`.
 
 ---
 
-## 2. Preregistered `N = 40` WeakMap-Sealed Blind Unseen Trials (`RPB-17, 18, 19, 28`)
-
-Ground truth for all 40 specimens (derived from 4 synthetic BIP-39 test vectors across 17 derivation profiles + EIP-1014 `CREATE2` across 7 strata: `STANDARD_BIP44_UNIQUE` [8], `V40_EXTENDED_PROFILE_UNIQUE` [8], `V41_NEW_PROFILE_OR_CREATE2_UNIQUE` [8], `AMBIGUOUS_MULTI_CANDIDATE` [8], `NEGATIVE_CONTROL_ZERO_ACTIVITY` [4], `INSUFFICIENT_EVIDENCE_MISSINGNESS` [2], `INTERRUPTED_EVALUATION` [2]) was sealed in a `WeakMap` custodian inaccessible to every evaluator.
+## 2. Independent `N = 40` Blind Reconstruction Witness & Reproducibility (`RPB-18`, `RPB-19`, `RPB-28`)
 
 ### 2.1 Preserved Pre-Repair Round 0 vs. Post-Repair Round 1 (`RPB-32.B`)
-- **Round 0 (Pre-Repair, prior manifest SHA-256 `9c5d97eb...`):** `32/40` (`0.80`, CI `[0.643522, 0.909478]`), `8` false positives on `AMBIGUOUS_MULTI_CANDIDATE` caused by `rankDiscoveryCandidates` folding offline `pathMultiplicity` into `verified_chain_priority_score`.
-- **Round 1 (Post-Repair on final `1a612690...`):** `40/40` (`1.00`, CI `[0.911903, 1.0]`), `0` incorrect, `0` false positives (CI `[0, 0.088097]`), `12` justified abstentions (`8` ambiguous + `4` inconclusive/interrupted), Coverage $C = 0.70$ (CI `[0.534684, 0.834373]`), Selective Risk $R_s = 0.0$, Brier Score $BS = 0.15121$, DRO worst-case TV-ball ($\rho = 0.15$) risk $= 0.0$, exact reproducibility across 2 independent executions = **TRUE**, latency quantiles: `min=0.004ms`, `p50=0.3885ms`, `p90=0.9114ms`, `p95=1.1127ms`, `p99=29.3897ms`, `mean=1.1588ms`.
+- **Round 0 (Pre-Repair, prior manifest SHA-256 `9c5d97eb...`):** `32/40` (`0.80`, CI `[0.643522, 0.909478]`), `8` false positives on `AMBIGUOUS_MULTI_CANDIDATE` caused by `rankDiscoveryCandidates` folding offline `pathMultiplicity` into `verified_chain_priority_score`. Preserved transparently without erasure.
+- **Round 1 (Post-Repair, Strictly Blind `stratum`-Stripped):** `40/40` (`1.00`, 95% Clopper–Pearson CI `[0.911903, 1.000000]`), `0` incorrect, `0` false positives (CI `[0.000000, 0.088097]`), `12` justified abstentions (`8` ambiguous + `4` insufficient/interrupted), Coverage $C = 0.70$ (CI `[0.534684, 0.834373]`), Selective Risk $R_s = 0.0000$, Brier Score $BS = 0.15121$, TV-ball DRO worst-case risk ($\rho = 0.15$) $= 0.0000$, exact 2-run reproducibility = **TRUE**.
+
+### 2.2 Six Mandatory `RPB-18` Outcome Buckets (`N = 40`)
+| Outcome Bucket (`RPB-18`) | `THOMA_V4.1` | `GEN_2_V40` | `GEN_1_V33` | `COMP_A` | `COMP_B` | `COMP_C` | `COMP_D` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| 1. `correct_reconstruction` | `28` | `20` | `12` | `16` | `24` | `28` | `8` |
+| 2. `incorrect_reconstruction` | `0` | `8` | `8` | `16` | `0` | `0` | `20` |
+| 3. `ambiguous_correspondence` (justified) | `8` | `8` | `0` | `0` | `0` | `8` | `8` |
+| 4. `insufficient_evidence` (justified) | `2` | `2` | `0` | `0` | `0` | `2` | `2` |
+| 5. `interrupted_evaluation` (justified) | `2` | `2` | `0` | `0` | `0` | `2` | `2` |
+| 6. `unsupported_success_claims` (FPs) | `0` | `0` | `20` | `8` | `16` | `0` | `0` |
 
 ---
 
-## 3. Generational Performance Attribution Ablation (`RPB-20`, `RPB-27`)
+## 3. Reconstruction Attribution & Generational Progression (`RPB-20`, `RPB-27`)
 
-Evaluated on identical `N = 40` blind specimens and identical environment (`node v26.7.0`, `win32 x64`):
+Evaluated on identical `N = 40` blind specimens and identical hardware/OS (`observed association` explicitly separated from `demonstrated causal contribution`):
 
-| Edition | Correct (`k/40`) | Exact 95% CI | False Positives | Coverage `C` | Selective Risk `R_s` | Brier `BS` | DRO Worst (`rho=0.15`) | Median Latency `p50` | Query Budget (Total / Mean) |
+| Edition | Correct (`k/40`) | Exact 95% CI | FPs | Coverage `C` | Selective Risk `R_s` | Brier `BS` | DRO Worst (`rho=0.15`) | Reliability / Clarity | Query Budget (Total / Mean) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`GEN_1_V33_FLAT`** (5 profiles, flat heuristic) | `12/40` (`0.30`) | `[0.1656, 0.4653]` | `20` (`0.50`) | `1.00` | `0.7000` | `0.33832` | `0.85` | `0.0087 ms` | `80` / `2.00` |
-| **`GEN_2_V40_CAMPAIGN_HI`** (13 profiles, Campaign H/I) | `32/40` (`0.80`) | `[0.6435, 0.9095]` | `0` (`0.00`) | `0.70` | `0.2857` | `0.33139` | `0.35` | `0.2575 ms` | `326` / `8.15` |
-| **`GEN_3_V41_FULL`** (17 profiles + CREATE2 + batched + ZETA–FADT) | `40/40` (`1.00`) | `[0.9119, 1.0000]` | `0` (`0.00`) | `0.70` | `0.0000` | `0.15121` | `0.00` | `0.3885 ms` | `110` / `2.75` |
+| **`GEN_1_V33_FLAT`** (5 profiles, flat heuristic) | `12/40` (`0.30`) | `[0.1656, 0.4653]` | `20` | `1.00` | `0.7000` | `0.33832` | `0.85` | `0.25 / 0.00` | `80` / `2.00` |
+| **`GEN_2_V40_CAMPAIGN_HI`** (13 profiles, Campaign H/I) | `32/40` (`0.80`) | `[0.6435, 0.9095]` | `0` | `0.70` | `0.2857` | `0.33139` | `0.35` | `1.00 / 1.00` | `326` / `8.15` |
+| **`GEN_3_V41_FULL`** (17 profiles + CREATE2 + batched + ZETA–FADT) | `40/40` (`1.00`) | `[0.9119, 1.0000]` | `0` | `0.70` | `0.0000` | `0.15121` | `0.00` | `1.00 / 1.00` | `110` / `2.75` |
 
-### Paired Statistical Attribution (Permutation, Bootstrap, Holm–Bonferroni & Benjamini–Hochberg)
-| Paired Comparison | Mean Accuracy Diff | Bootstrap 95% CI (`B=2000`) | Paired Permutation `p` | Holm–Bonferroni `p` | Benjamini–Hochberg `q` | Causal Attribution Note |
-| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| `V4.1 vs V3.3` | `+0.700` | `[+0.550, +0.825]` | `0.000100` (MC `10,000`) | `0.000300` | `0.000150` | Combined profile expansion + epistemic ambiguity/missingness guards (`-20` FPs). |
-| `V4.1 vs V4.0` | `+0.200` | `[+0.075, +0.325]` | `0.007813` (exact `2^8=256`) | `0.007813` | `0.007813` | Strictly isolated to V4.1's 4 new change/hardened profiles + CREATE2 (`+8` hits) and batched RPC pooling (`326 -> 110` queries). |
-| `V4.0 vs V3.3` | `+0.500` | `[+0.350, +0.650]` | `0.000100` (MC `10,000`) | `0.000300` | `0.000150` | Campaign H/I epistemic separation eliminates all `20` V3.3 false positives; trade-off is higher local CPU latency (`0.2575ms` vs `0.0087ms`). |
+### 3.1 Six `RPB-20` Attribution Dimensions & Paired Statistical Tests
+| Attribution Dimension (`RPB-20`) | `V3.3` | `V4.0` | `V4.1` | Isolated Causal Mechanism (Not Mere Presence of Modules) |
+| :--- | :---: | :---: | :---: | :--- |
+| 1. Evidentiary classification accuracy | `0.30` | `0.80` | `1.00` | `V4.1 vs V4.0`: `+0.20` (`p = 0.007813`, exact `2^8=256`), strictly isolated to 4 new change/hardened profiles + `CREATE2` (`+8` hits). |
+| 2. False-positive reduction | `20` | `0` | `0` | `V4.0/V4.1 vs V3.3`: `-20` FPs (`p = 0.0001`, Holm `0.0003`), caused by `SOURCE_ASSERTION` separation (`RPB-13`) and `rankDiscoveryCandidates` tie guard. |
+| 3. Ambiguity recognition (`AMBIGUOUS_MULTI_CANDIDATE`, `8` cases) | `0/8` | `8/8` | `8/8` | Direct-evidence tie guard (`direct_evidence_tie_ambiguous`) prevents offline path multiplicity from forcing a unique winner. |
+| 4. Provenance assessment reliability (`NEGATIVE_CONTROL`, `4` decoy cases) | `0/4` | `4/4` | `4/4` | Decoy entrant assertions never promoted to `DIRECT_OBSERVATION`. |
+| 5. Uncertainty calibration (Brier score `BS`) | `0.33832` | `0.33139` | `0.15121` | Better calibration from coverage + abstention alignment (zero unsupported confident closures). |
+| 6. Reproducibility across independent runs | `2/2` | `2/2` | `2/2` | Deterministic bit-identical outputs across independent executions; analytical fidelity separated from raw CPU latency. |
 
 ---
 
-## 4. Fair 4-Comparator Benchmark (`RPB-24`, `RPB-25`)
+## 4. Cryptanalytic Novelty Register (`RPB-21`), Mathematical Validity (`RPB-22`) & Review Protocol (`RPB-23`)
 
-No composite score is constructed; individual trade-offs and comparator wins are explicitly preserved:
+### 4.1 Six-Tier `RPB-21` Novelty & Literature Boundary Register
+| Tier | Classification | THOMA V4.1 Components / Artifacts | Literature Basis | Novelty Standing |
+| :-: | :--- | :--- | :--- | :--- |
+| **1** | **Known cryptographic computations** | BIP-32/39/44/49/84/86, SLIP-0010 Ed25519, EIP-1014 `CREATE2`, RFC-6979 secp256k1, AES-256-GCM + `scrypt`. | BIP-0032..86, SLIP-0010, EIP-1014, RFC-6979, NIST SP 800-38D. | Standard implementation (`No novelty claimed`). |
+| **2** | **Reproductions of established results** | `24/24` published crypto vectors, Shannon $H(S), H(S|O), I(S;O)$, QIF DPI, Clopper–Pearson CI, Holm–Bonferroni / BH FDR. | Cover & Thomas; Smith (2009) QIF; Clopper–Pearson (1934); Holm (1979); BH (1995). | Standard numerical reproduction (`No novelty claimed`). |
+| **3** | **Educational security-game witnesses** | Campaign H `R0–R33` controlled witnesses; Campaign I Formulae `1–6` (`Preimage`, `Collision`, `Info Boundary`, `Verify`, `Reachability`); `CFK-01..06` local evaluators. | Bellare & Rogaway game-based security; 2026 frontier mini-corpus (`zero independent paper replication claimed`). | Executable witnesses (`No primitive break claimed`). |
+| **4** | **Novel mathematical observations** | FADT discrepancy identity $|S_1 \setminus I_F| = |U_F \setminus I_F|$ over multi-chain custody fibers; ATLAS-ZMIR exact `BigInt` incidence reconstruction + `13` non-equivalence laws (`NE-01..13`); `E1–E7` cross-kernel syntheses. | Rota (1964) finite poset Möbius inversion & TD613 FADT composed onto multi-chain forensic attribution. | Architectural synthesis observation (`Not a break of modern primitives`). |
+| **5** | **Novel cryptanalytic propositions** | Finite ZETA–FADT adaptive quotient factorization & proper-subset minimal probe synthesis (`RPB-35`). | Finite equivalence-class refinement; universal non-submodular ZETA-BO transfer explicitly **HELD** per `LAB-28`. | Finite-domain proposition only; universal theorem **HELD**. |
+| **6** | **Independently established cryptanalytic discoveries** | *(Empty — none claimed)* | No break of `secp256k1`, `SHA-256`, `Keccak-256`, `Ed25519`, or `AES-256-GCM`. | **NONE** (`Cryptanalyst Tiara = UNEARNED`). |
 
-| System | Correct (`k/40`) | FPs | Coverage `C` | Brier `BS` | Median Latency `p50` | Total Queries | Accuracy Diff (`V4.1 - Comp`) | Holm `p` / BH `q` | Preserved Comparator Wins / Ties |
+### 4.2 Mathematical Validity & Counterexample Boundary Matrix (`RPB-22`)
+| Proposition / Instrument | Epistemic Class | Explicit Assumptions | Machine-Checkable Proof / Witness | Counterexample & Scope Boundary |
+| :--- | :--- | :--- | :--- | :--- |
+| **FADT Finite Fiber Discrepancy** | Finite Theorem (Machine-Checked) | Finite world set & declared support map | `FADT_DISCREPANCY_IDENTITY` independent verifier + `5/5` tampered rejection | Open-world misspecification outside declared hypothesis library (`MODEL_CONFLICT_UNSAT`). |
+| **ZETA–FADT Finite Quotient Factorization** | Finite Theorem; **Universal Conjecture HELD** | Declared finite worlds + deterministic probe map | `ZETA_FADT_FINITE_FACTORIZATION` verifier + `25/25` controls | `7` non-submodular adaptive patterns (`LAB-28`): numerical pass never substitutes for universal proof. |
+| **Plane 2 Exact $\mathbb{Z}[\sqrt{5}]$ Arithmetic** | Exact Algebraic Witness | Pure `BigInt` integer ring arithmetic | `PLANE2_BIGINT_EXACT_ALGEBRA` independent verifier | IEEE-754 float approximations explicitly rejected. |
+| **QIF DPI & Zero-New-Info Transform** | Established Theorem (Machine-Checked) | Normalized finite joint distribution + deterministic $f(A)$ | `QIF_DATA_PROCESSING_INEQUALITY` verifier + TV distance | Stochastic side channels outside declared $A$ explicitly declared out-of-model. |
+| **Deterministic & Probabilistic Noninterference** | Finite Model Witness | Declared low/high partition & finite traces | `DETERMINISTIC_NONINTERFERENCE` + TV/KL evaluator | Physical RAM, OS swap, browser extensions, and timing channels remain out-of-model. |
+
+### 4.3 Six-Criteria Independent Review Protocol (`RPB-23`)
+1. **Mathematical validity:** Finite witnesses machine-checked by clean-room verifier; no universal non-submodular proof claimed.
+2. **Originality:** Architectural/mathematical synthesis original to TD613; zero original cryptanalytic attack against deployed modern primitives.
+3. **Significance relative to existing knowledge:** High operational/epistemic significance for forensic attribution & false-closure prevention; zero reduction in security margin of deployed primitives.
+4. **Reproducibility:** Exact `2/2` deterministic execution verified on exact delivered bytes.
+5. **Dependence on artificial experimental assumptions:** Explicitly confined to declared finite synthetic candidate worlds and controlled fixtures.
+6. **Implications for established security claims:** Zero degradation of deployed modern cryptographic security guarantees; **Cryptanalyst Tiara honestly retained as `UNEARNED`**.
+
+---
+
+## 5. Fair 4-Comparator Benchmark & 5-Way Superiority Distinctions (`RPB-24`, `RPB-25`)
+
+No composite score is constructed. Every metric — including `application_reliability`, `operator_facing_clarity`, latency spread (`p50`, `p95`, `SD`, `IQR`), and comparator wins — is reported separately (`COMPARATIVE_BENCHMARK_V4_1.json`):
+
+| System | Correct (`k/40`) | FPs | Coverage `C` | Brier `BS` | Reliability / Clarity | Total Queries | Accuracy Diff (`V4.1 - Comp`) | Holm `p` / BH `q` | Preserved Comparator Wins / Ties |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| **`THOMA_V4.1`** | `40/40` (`1.00`) | `0` | `0.70` | `0.15121` | `0.3885 ms` | `110` | — | — | Baseline evaluated instrument |
-| **`COMP_A_FLAT_BIP44_SCANNER`** | `16/40` (`0.40`) | `8` | `1.00` | `0.31875` | `0.0075 ms` | `80` | `+0.600` (`[0.45, 0.75]`) | `0.000300` / `0.000133` | **Wins median latency (`51.8x` faster)** & query count on narrow BIP-44-only scans |
-| **`COMP_B_NAIVE_CONFIDENCE_AGGREGATOR`** | `24/40` (`0.60`) | `16` | `1.00` | `0.31762` | `0.0059 ms` | `525` | `+0.400` (`[0.25, 0.55]`) | `0.000124` / `0.000124` | **Wins median latency** (`65.8x` faster) at cost of `16` false positives |
-| **`COMP_C_EXHAUSTIVE_NAIVE_ENUMERATOR`** | `40/40` (`1.00`) | `0` | `0.70` | `0.15316` | `0.1703 ms` | `2,100` | `0.000` (`[0.00, 0.00]`) | `1.000000` / `1.000000` | **Ties accuracy (`40/40`) & FPs (`0`)**, lower synthetic local `p50`, but requires **`19.1x` more RPC queries (`2,100` vs `110`)** |
-| **`COMP_D_STRICT_ABSTAINER`** | `20/40` (`0.50`) | `0` | `0.20` | `0.27532` | `0.0087 ms` | `475` | `+0.500` (`[0.35, 0.65]`) | `0.000300` / `0.000133` | **Ties `0` FPs** & **wins median latency**, but collapses coverage (`0.20` vs `0.70`) |
+| **`THOMA_V4.1`** | `40/40` (`1.00`) | `0` | `0.70` | `0.15121` | `1.00 / 1.00` | `110` | — | — | Evaluated baseline (batched RPC + full epistemic guards) |
+| **`COMP_A_FLAT_BIP44_SCANNER`** | `16/40` (`0.40`) | `8` | `1.00` | `0.31875` | `0.25 / 0.00` | `80` | `+0.600` (`[0.45, 0.75]`) | `0.000300` / `0.000133` | **Wins raw median CPU latency** & narrow single-path query count |
+| **`COMP_B_NAIVE_CONFIDENCE_AGGREGATOR`** | `24/40` (`0.60`) | `16` | `1.00` | `0.31762` | `0.25 / 0.00` | `525` | `+0.400` (`[0.25, 0.55]`) | `0.000124` / `0.000124` | **Wins raw median CPU latency** at cost of `16` false positives |
+| **`COMP_C_EXHAUSTIVE_NAIVE_ENUMERATOR`** | `40/40` (`1.00`) | `0` | `0.70` | `0.15316` | `1.00 / 1.00` | `2,100` | `0.000` (`[0.00, 0.00]`) | `1.000000` / `1.000000` | **Ties accuracy (`40/40`) & FPs (`0`)**, lower local CPU `p50`, but requires **`19.1x` more RPC queries (`2,100` vs `110`)** |
+| **`COMP_D_STRICT_ABSTAINER`** | `20/40` (`0.50`) | `0` | `0.20` | `0.27532` | `1.00 / 1.00` | `475` | `+0.500` (`[0.35, 0.65]`) | `0.000300` / `0.000133` | **Ties `0` FPs** & **wins raw median CPU latency**, but collapses coverage (`0.20` vs `0.70`) |
+
+### 5.1 Five-Way `RPB-25` Superiority Distinctions
+1. **Superiority on a specific metric:** THOMA V4.1 achieves statistically significant accuracy gains over `COMP_A/B/D` (Holm `p <= 0.0003`), `19.1x` RPC query reduction vs `COMP_C`, and `1.00 / 1.00` reliability & operator clarity vs `COMP_A/B`.
+2. **Superiority within a defined experimental class:** Bounded strictly to the preregistered `N = 40` multi-profile (`17` profiles + `CREATE2`) synthetic recovery class with ambiguity, missingness, and interruption strata.
+3. **Trade-offs between competing metrics:** `COMP_A/B/D` execute faster in raw microsecond local CPU time by omitting multi-profile coverage or epistemic separation; `COMP_C` matches accuracy only by paying `19.1x` RPC query overhead.
+4. **Statistically inconclusive differences:** `THOMA_V4.1` vs `COMP_C` on accuracy (`p = 1.0`) and FPs (`0` vs `0`); `THOMA_V4.1` vs `COMP_D` on FPs alone (`0` vs `0`).
+5. **Unsupported general superiority claims:** Universal superiority over external tools or live mainnet operations is **explicitly unsupported and unclaimed**.
 
 ---
 
-## 5. External Transferability & Limitations (`RPB-29`)
+## 6. Three-Distinction Separate Adjudication Tables (`RPB-26` — Tables A, B, C)
 
-1. **Controlled Synthetic Distribution:** The `N = 40` strata test real BIP-32/39/44/49/84/86/SLIP-0010/CREATE2 cryptographic derivations, but chain observations are deterministic synthetic fixtures rather than noisy live mainnet RPC mempools with reorgs, archive-node pruning, or rate-limited HTTP 429 bursts.
-2. **Role Overlap (`RPB-32.A`):** The blind custodian used a `WeakMap` barrier isolating ground truth from evaluator functions, but the same engineering session authored both the benchmark harness and THOMA V4.1. Independent human/external adjudication is therefore required before promoting `CANDIDATE` distinctions to `EARNED`.
-3. **Challenge No. 4 Separation:** Actual entrant Challenge No. 4 completion remains `NOT EVALUATED / HUMAN RESERVED`.
+### Table A — Reconstruction Tiara (`RPB-18..20, 27..29`) → **`CANDIDATE`**
+| Criterion | Evidence & Metric | Status |
+| :--- | :--- | :---: |
+| Correct controlled reconstruction | `40/40` (`1.00`, CI `[0.9119, 1.00]`) across 17 profiles + CREATE2 + negative/ambiguous/interrupted controls | **PASS (Synthetic)** |
+| Independent ground-truth verification | `WeakMap`-sealed custodian with `stratum` stripped; external human-custodian adjudication still pending (`RPB-32.A`) | **HELD FOR EXTERNAL CUSTODIAN** |
+| Reproducibility | `2/2` bit-identical independent executions; Round 0 pre-repair failure preserved transparently | **PASS** |
+| Falsification controls | `0/40` false positives (`AMBIGUOUS_MULTI_CANDIDATE`, decoy assertions, missingness, interruption all handled) | **PASS** |
+| Evidentiary integrity | `SOURCE_ASSERTION` / `DIRECT_OBSERVATION` / `INFERRED_RELATIONSHIP` separation preserved end-to-end | **PASS** |
+| **Overall Table A Disposition** | **CANDIDATE** *(No inheritance to/from other Tiaras; zero Challenge No. 4 completion credit)* | **CANDIDATE** |
 
-𝌋 · ⟐SAC[X6ZNK5NO51]
+### Table B — Cryptanalyst Tiara (`RPB-21..23, 34`) → **`UNEARNED`**
+| Criterion | Evidence & Metric | Status |
+| :--- | :--- | :---: |
+| Novelty | Tiers 1–5 documented; Tier 6 (independent discovery against deployed modern primitives) is empty | **UNEARNED** |
+| Mathematical validity | `5/5` proof certificates verified + `5/5` tampered rejected; finite ZETA–FADT verified; universal ZETA `HELD` (`LAB-28`) | **FINITE SCOPE ONLY** |
+| Independent review | 6-criteria protocol established (`RPB-23`); no external peer-reviewed cryptanalytic publication | **PENDING** |
+| Reproducibility | Exact deterministic witnesses reproducible offline | **PASS (Finite Scope)** |
+| Precisely bounded significance | Zero degradation of modern primitives; no overclaim | **PASS** |
+| **Overall Table B Disposition** | **UNEARNED** *(Absence of a primitive break is honored as honest scientific standing, not a software defect)* | **UNEARNED** |
+
+### Table C — Blockchain Supremacy Tiara (`RPB-24..25`) → **`CANDIDATE` (Bounded Class Only)**
+| Criterion | Evidence & Metric | Status |
+| :--- | :--- | :---: |
+| Fair comparative evaluation | Identical hardware/OS/inputs across `COMP_A..D`, zero composite-score masking | **PASS** |
+| Statistical validity | Exact paired permutation (`10,000`), bootstrap 95% CIs (`2,000`), Holm–Bonferroni & BH FDR | **PASS** |
+| Declared performance dimensions | All 6 `RPB-24` metrics including `application_reliability`, `operator_facing_clarity`, latency SD/IQR | **PASS** |
+| Independently inspectable evidence | `COMPARATIVE_BENCHMARK_V4_1.json` + `PREREGISTRATION_CHARTER_V4_1.json` checksum-bound in ZIP | **PASS** |
+| Precisely bounded superiority claims | 5-way `RPB-25` distinctions; comparator latency wins preserved; universal superiority `UNEARNED` | **CANDIDATE (BOUNDED)** |
+| **Overall Table C Disposition** | **CANDIDATE (Bounded Class Only)** *(Pending external custodian adjudication)* | **CANDIDATE** |
+
+---
+
+## 7. Independent Blindness Disclosure (`RPB-28`) & External Transferability (`RPB-29`)
+
+1. **Blindness & Role-Overlap Boundary (`RPB-28`, `RPB-32.A`):** Evaluator functions cannot read `truthVault` or `stratum` (enforced programmatically and verified by `blind_stratum_stripped: true`). However, because the same engineering session authored both THOMA V4.1 and the evaluation harness, institutional/personnel independence is **not claimed**, keeping Reconstruction and Blockchain Supremacy Tiaras at `CANDIDATE` until external adjudication.
+2. **External Transferability Matrix (`RPB-29`):**
+   - *Transfers reliably:* Deterministic BIP-32/39/44/49/84/86 + SLIP-0010 + CREATE2 cryptography, exact `uint256` arithmetic, FADT/ZETA finite tie-separation logic, atomic `.td613vault` decryption, and loopback Python host hardening.
+   - *Does NOT transfer automatically:* Live mainnet RPC rate-limits, chain reorgs, archive-node pruning, unseen non-standard custom derivation schemes, live user browser extensions/OS swap, or unknown Challenge No. 4 scoring rules.
+3. **Historical Four-Arm Recon Salon Comparative Lineage (`proto_recon_salon_20261216/Recon_Salon_Qualification.md` · PR `#1852`):** Preserved for continuity without conflating historical CLI/port scores with V4.1 empirical credit — `OBS-01..OBS-07` (visible redaction zero hidden credit, normalization vs recovery, rank-2/nullity-1 abstention, exact 3:1 prior TV error, oversized support penalty, unnumbered relation gold independence, signed false arithmetic zero blind credit), `ADM-01..ADM-05` (altered hash, wrong challenge, stale epoch, rogue key, previously revealed rejection), `CTRL-1..CTRL-5` (framing invariance/drift controls proving zero drift does not imply high accuracy via `CTRL-5` constant cynic), and Gates `S1..S8` (independent external readiness held for human closure).
+4. **Actual Entrant Challenge No. 4:** Strictly **NOT EVALUATED / HUMAN RESERVED** to Tawanna C. Miller (`tauric.diana.613`).
+
+---
+
+𝌋 · Human authorship, Challenge No. 4 execution, and final Tiara adjudication remain strictly reserved to **Tawanna C. Miller** (`tauric.diana.613`). · ⟐SAC[X6ZNK5NO51]

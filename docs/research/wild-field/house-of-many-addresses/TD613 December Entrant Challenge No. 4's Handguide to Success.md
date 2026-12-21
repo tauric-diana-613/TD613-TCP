@@ -4,8 +4,8 @@
 **Active THOMA Baseline:** `V4.1` (`recon-salon-observatory/v4.1` · `4.1.0-unified-operator-boundary` · `OPERATOR_LIVE_V4.1`)  
 **Unified Branch / PR:** `wild-field/house-of-many-addresses-v34-unified` (PR `#1865`)  
 **Canonical Delivered Standalone Application:** `Recon_Salon_Standalone_Local_V4.1.html` (`~/Downloads/Recon_Salon_Standalone_Local_V4.1.html` & `C:\tawmi\clean-room\thoma-v4.1-return\Recon_Salon_Standalone_Local_V4.1.html`)  
-**Exact Delivered Artifact Size:** `7,056,506` bytes (`168` bundled ESM modules + `4` byte-verified frozen V2.1 materials + `preview-provenance.json` + base64 embedded Python 3.10+ local host)  
-**Exact Delivered Artifact SHA-256:** `1a6126908eca995eb2c093d64df69dd001a28a0da66cfc7d0ce4901f18c76093`  
+**Exact Delivered Artifact Size:** `7,151,163` bytes (`168` bundled ESM modules + `4` byte-verified frozen V2.1 materials + `preview-provenance.json` + base64 embedded Python 3.10+ local host)  
+**Exact Delivered Artifact SHA-256:** `74be1a0fa991db25684fb4b85fc579f250b18c8cdc5396abed97d97a0b966d61`  
 **Frozen V2.1 Source Basis:** `9d88e3c4d98d3f3df3d718bf9c3325c5ebc4e0b0` (`20/20` files preserved byte-identical)  
 **Mandatory Adjudication Companion:** [`TD613_THOMA_V4.1_Baseline_Qualification.md`](./TD613_THOMA_V4.1_Baseline_Qualification.md) *(mandatory companion artifact superseding all V3/V4 dossiers for V4.1 independent adjudication)*
 
@@ -18,7 +18,7 @@ Every PASS below is strictly scoped to its declared verification boundary. **No 
 | Qualification Surface | V4.1 Standing | Scope & Qualification Witness |
 | :--- | :--- | :--- |
 | **1. Mathematical & Research Instruments** | **PASS (Controlled Synthetic Scope)** | Recon Salon V3 Five-Plane (`C1–C5`), Frozen V2.1 (`32/32`, `20/20` byte-identical), Campaign H/I (`R0–R40`, Formulae 1–6, `CFK-01..06`), `24/24` published crypto vectors (17 profiles + EIP-1014 `CREATE2`), ZETA–FADT (`25/25` controls, `128` result types; universal ZETA theorem explicitly **HELD** per `LAB-28`), `5/5` proof certificates + `5/5` tampered rejected, clean-room mutation oracle `MS = 1.0` (`18/(20-2)`). |
-| **2. Standalone Application Integration** | **PASS (Exact-Byte Verified)** | `Recon_Salon_Standalone_Local_V4.1.html` (`1a612690...`) exercised in isolated temp directory via Playwright Chromium desktop (`1365×880`) & mobile (`390×844`) with `0` console/page errors, `0` overflow, `0` external network requests offline, and `0` DOM / JS-heap drift across 10× lifecycle transitions (`RPB-15`). |
+| **2. Standalone Application Integration** | **PASS (Exact-Byte Verified)** | `Recon_Salon_Standalone_Local_V4.1.html` (`74be1a0f...`) exercised in isolated temp directory via Playwright Chromium desktop (`1365×880`) & mobile (`390×844`) with `0` console/page errors, `0` overflow, `0` external network requests offline, and `0` DOM / JS-heap drift across 10× lifecycle transitions (`RPB-15`). |
 | **3. Native Windows Operational Compatibility** | **PASS (Native Windows 11 / Python 3.12.16)** | Extracted companion host directly from `Recon_Salon_Standalone_Local_V4.1.html` in a clean temp directory and verified loopback startup, login gate, 401/429 rate-limit, CSRF 403, Origin 403, Win32 `SO_EXCLUSIVEADDRUSE` occupied-port exit `3`, missing HTML exit `1`, invalid port exit `2`, zero tracebacks, zero secret echo, and `PYCACHE_COUNT = 0`. |
 | **4. Operator Lifecycle & Custody** | **PASS (Controlled Synthetic Lifecycle)** | Verified RAM-only session entry, unauthenticated 401 fail-closed enforcement, atomic non-overwriting `.td613vault` decryption (`RPB-5`), snapshot-only zero-RPC restore (`RPB-4`), explicit `[Yes/No]` export redaction (zero background censorship), and Verified Exit zeroization (`127.44 ms < 250 ms`). |
 | **5. Controlled External-Interface Behavior** | **PASS (Fixture & Local-Host Scope)** | Verified batched/concurrent EVM RPC discovery with failover + single-call fallback, Avalanche/multi-chain presets (`11` presets), typed missingness (`UNAVAILABLE !== 0`), exact `uint256` (`2^256 - 1`), and all 9 ERC-20 approval milestones with non-rebroadcast receipt refresh (`RPB-6`). |
@@ -33,7 +33,7 @@ All 11 file deliverables are checksum-bound in `TD613_THOMA_V4.1_SHA256SUMS.txt`
 
 | # | Companion Artifact | Mandatory Purpose |
 | :--- | :--- | :--- |
-| 1 | `Recon_Salon_Standalone_Local_V4.1.html` | Self-contained offline/localhost THOMA V4.1 application (`7,056,506` bytes; exact SHA-256 above). |
+| 1 | `Recon_Salon_Standalone_Local_V4.1.html` | Self-contained offline/localhost THOMA V4.1 application (`7,151,163` bytes; exact SHA-256 above). |
 | 2 | `TD613 December Entrant Challenge No. 4's Handguide to Success.md` | This operational guide, runtime instructions, verbatim entrant hints, and 10-family `128`-type cryptanalytic taxonomy appendix. |
 | 3 | [`TD613_THOMA_V4.1_Baseline_Qualification.md`](./TD613_THOMA_V4.1_Baseline_Qualification.md) | **Mandatory** self-contained adjudication dossier covering `R0–R40`, `RPB-0..RPB-35`, `RPB-16`, Pre-V4.0 Overlap & Delta Ledger, and ZIP integrity digests. |
 | 4 | `TD613_THOMA_V4.1_Qualification_Evidence.zip` | Machine-readable qualification manifest, native Windows & Playwright browser receipts, desktop/mobile screenshots, `RPB-16` A15-R0 witness, `RPB-0` lock hashes, and kernel qualification record. |
@@ -47,7 +47,17 @@ All 11 file deliverables are checksum-bound in `TD613_THOMA_V4.1_SHA256SUMS.txt`
 
 ---
 
-## 3. Runtime Launch Modes, Offline Boundary (`RPB-11`) & Security Threat Model (`RPB-12`)
+## 3. Runtime Launch Modes, Dependency Inventory (`RPB-11`) & Security Threat Model (`RPB-12`)
+
+### 3.0 Runtime Dependency Inventory & Browser/OS Prerequisites (`RPB-11`)
+
+| Runtime Layer | Dependency | Source / Location | Required For | Offline Status |
+| :--- | :--- | :--- | :--- | :--- |
+| **Core Browser UI & Math** | Modern Chromium-family browser (Chrome 114+, Edge 114+, Brave 1.52+, or Playwright Chromium 158+) with ES Modules, `<script type="importmap">`, `BigInt`, and Web Crypto API (`crypto.subtle` / `crypto.getRandomValues`) | User workstation OS | All 3 launch modes (`STANDALONE_FILE`, `LOCAL_PYTHON_HOST`, `NODE_OS_DAEMON`) | **100% Offline** (`0` CDN/font/script fetches) |
+| **Embedded Application Modules & Fonts** | `168` inlined ESM modules, `4` byte-verified frozen V2.1 materials, `preview-provenance.json`, and `7` embedded WOFF2 OFL fonts | Inlined inside `Recon_Salon_Standalone_Local_V4.1.html` | Direct `file://` and localhost rendering | **100% Offline** |
+| **Companion Localhost Host** | Python `3.10+` standard library only (`http.server`, `hashlib.scrypt`, `urllib.request`, `ipaddress`, `socket`, `threading`) — zero `pip` packages | Decoded directly from `<script id="td613-local-server">` via `#btn-download-local-host` | Mode 2 (`LOCAL_PYTHON_HOST`) CORS-free loopback proxy & cookie login gate | **100% Offline** for localhost hosting; network needed only when calling external RPCs |
+| **Optional OS-Process Daemon** | Node.js `20.x+` (verified on Node `24.x`) | Repository root (`npm run recon:operator-local`) | Mode 3 (`NODE_OS_DAEMON`) separate-process key isolation | **100% Offline** for derivation/vault |
+| **External Chain Providers** | Public or operator-configured EVM JSON-RPC, Bitcoin Esplora REST, or Solana JSON-RPC endpoints (`11` presets) | External internet or local node (`127.0.0.1:8545` with `--allow-loopback-rpc`) | Live balance/history/log/ENS harvest, `eth_call` simulation, live broadcast, receipt refresh | **Requires External Network / Local Node**; degrades gracefully to typed `ACQUISITION_GAP` / `UNAVAILABLE` (`balance: null`, never coerced to `0`) |
 
 ### 3.1 Three Supported Launch Modes
 1. **Direct Offline File (`file://` · `STANDALONE_FILE`) — Zero Server Required**
@@ -134,39 +144,169 @@ These caller-supplied quotations retain exact original wording (including `"Meta
 
 ---
 
+## 5. Evidenced Operational Conclusions for Entrant Challenge No. 4 (`RPB-35.Q`)
+
+Every operational conclusion below is bound strictly to what V4.1 has actually witnessed and verified; nothing below claims completion of the external Challenge No. 4 puzzle.
+
+1. **Multi-Variant Derivation Readiness (`17` Profiles + `CREATE2`, `24/24` Published Vectors):** Because the entrant hints explicitly point to MetaMask/Zerion, Exodus hardened branches, Phantom/Coinbase/Sollet SLIP-0010 divergences, Bitcoin SegWit/Taproot/legacy paths, and counterfactual contract addresses, V4.1 derives all 17 profiles plus EIP-1014 `CREATE2` deterministically in RAM across default indices `0..count-1` plus `37, 613` with zero silent pagination truncation.
+2. **Read-Only Order-A Forensics Before Any Mutation:** Before signing any `approve(address,uint256)` calldata, V4.1 inspects deployed bytecode (`PUSH4` selectors, EIP-1967/1822/1167 proxies, `DELEGATECALL`/`SELFDESTRUCT`/`ORIGIN`/`TIMESTAMP` opcodes), ERC-20 `Approval`/`Transfer` cascades, ENS reverse/forward records, and Bitcoin `nLockTime`/RBF fields, strictly separating `DIRECT_OBSERVATION` from `SOURCE_ASSERTION` entrant hints and offline `derivation_multiplicity_metadata`.
+3. **Adaptive ZETA–FADT Quotient Narrowing Without False Closure:** When multiple candidate addresses or spender/contract targets survive initial observations, Room 5 Tab 3's ZETA–FADT workbench exposes the exact surviving target image, 15-coordinate permission-tuple invariance (`PERMISSION_TUPLE_INVARIANT` vs `PERMISSION_TUPLE_VARIANT`), exact FADT support bounds ($I_t, U_t, \Gamma_t$), explicit counterworld pairs, Pareto-optimal and non-submodular joint probes, and missing executable routes—preventing premature single-target collapse (`NE-01..NE-13`, `LAB-28`).
+4. **Honest 9-Stage Approval & Exit Boundary:** Exact `BigInt` `uint256` encoding (`0..2^256 - 1`), non-rebroadcast receipt refresh (`RECEIPT_UNAVAILABLE` and `RECEIPT_DISAPPEARED_REORG_OR_PROVIDER_DIVERGENCE`), atomic `.td613vault` restore (`RPB-5`), explicit `[Yes/No]` export redaction, and sub-250 ms Verified Exit zeroization preserve operator custody throughout live localhost execution.
+5. **What Remains Strictly Human-Reserved:** Entering the entrant's actual 12-word phrase, executing live mainnet sweeps on entrant material, interpreting external social/economic causation or finality, and adjudicating Challenge No. 4 completion remain `NOT EVALUATED (HUMAN RESERVED)` exclusively for **Tawanna** (`tauric.diana.613`).
+
+---
+
 ## Appendix A — Complete 10-Family, 128-Type Cryptanalytic Result-Type Taxonomy & 13 Non-Equivalence Laws (`RPB-35.D`)
 
-Machine-enforced in `app/engine/recon-salon-v3/house-of-many-addresses/zeta-fadt-quotient.js` (`CRYPTANALYTIC_RESULT_TYPE_FAMILIES` & `NON_EQUIVALENCE_LAWS`):
+Machine-enforced in `app/engine/recon-salon-v3/house-of-many-addresses/zeta-fadt-quotient.js` (`CRYPTANALYTIC_RESULT_TYPE_FAMILIES` & `NON_EQUIVALENCE_LAWS`). Every one of the **128 result types** is individually explained below, explicitly covering all four Primary Gaps (Split Authority, Contract-Level Delegation, Same-Address/Different-Rule Collisions, and Custodial/State Limits):
 
 ### Family 1 · Hash, Preimage & Commitment Witnesses (4)
-`PREIMAGE_WITNESS`, `SECOND_PREIMAGE_WITNESS`, `COLLISION_WITNESS`, `VANITY_OR_CREATE2_SALT_COLLISION_FOUND`.
+- `PREIMAGE_WITNESS`: A concrete input $x$ has been exhibited satisfying $H(x) = h$ for a target digest $h$ within a declared model.
+- `SECOND_PREIMAGE_WITNESS`: Given a known input $x$, a distinct input $x' \neq x$ has been exhibited satisfying $H(x') = H(x)$.
+- `COLLISION_WITNESS`: Two distinct inputs $x \neq x'$ have been exhibited with $H(x) = H(x')$; does not prove preimage inversion or artifact identity (`NE-01`, `NE-02`).
+- `VANITY_OR_CREATE2_SALT_COLLISION_FOUND`: Distinct deployer/salt/init-code tuples collide on a vanity prefix or deterministic `CREATE2` address commitment.
 
 ### Family 2 · Signature Verification, Key Possession & Recovery Material (20)
-`SIGNATURE_VALID`, `SIGNATURE_INVALID`, `PUBLIC_KEY_ASSOCIATION`, `KEY_POSSESSION_DEMONSTRATED`, `WATCH_ONLY_XPUB_EXPOSURE`, `WEAK_OR_LOW_ENTROPY_KEY_DETECTED`, `NONCE_REUSE_KEY_RECOVERY_EXPOSED`, `NONCE_REUSE_PRIVATE_KEY_EXTRACTED`, `PRIVATE_KEY_MATERIAL_RECOVERED`, `MNEMONIC_SEED_PHRASE_RECONSTRUCTED`, `MPC_OR_SHARD_SECRET_RECOMBINED`, `KEYSTORE_PASSPHRASE_CRACKED`, `KEYSTORE_OR_MNEMONIC_ARTIFACT_ACCESSIBLE`, `LOW_ENTROPY_BRAINWALLET_MATCH`, `PREDICTABLE_RNG_SEED_CANDIDATE`, `DETERMINISTIC_ENTROPY_COLLISION_ACROSS_DEVICES`, `SUBLIMINAL_SIGNATURE_NONCE_EXFILTRATION`, `REPLAY_PROTECTION_ABSENT_OR_AMBIGUOUS`, `UNBOUND_CROSS_CHAIN_REPLAY_TARGET`, `SIGNER_KEY_REVOKED_OR_COMPROMISED`.
+- `SIGNATURE_VALID`: The cryptographic tuple `(pk, m, σ)` passes algorithmic verification; does not by itself establish signer custody or operation authorization (`NE-03`, `NE-05`).
+- `SIGNATURE_INVALID`: The cryptographic tuple `(pk, m, σ)` fails verification under the declared curve and domain-separation rules.
+- `PUBLIC_KEY_ASSOCIATION`: A public key is algorithmically linked to an address or signature recovery result without establishing key ownership.
+- `KEY_POSSESSION_DEMONSTRATED`: Operational control of private signing material is witnessed for a declared challenge without implying application-level authentication (`NE-04`).
+- `WATCH_ONLY_XPUB_EXPOSURE`: An extended public key (`xpub`/`ypub`/`zpub`) is exposed, permitting full public address enumeration without signing authority.
+- `WEAK_OR_LOW_ENTROPY_KEY_DETECTED`: A candidate private key falls inside a demonstrably small or biased keyspace.
+- `NONCE_REUSE_KEY_RECOVERY_EXPOSED`: Two signatures share a signing nonce $k$ (same $r$ on ECDSA/secp256k1), exposing the algebraic relation needed for private-key recovery.
+- `NONCE_REUSE_PRIVATE_KEY_EXTRACTED`: Private signing material has been explicitly computed from observed nonce reuse within a declared synthetic/forensic test.
+- `PRIVATE_KEY_MATERIAL_RECOVERED`: Raw private key scalar material has been reconstructed in a declared test/operator context.
+- `MNEMONIC_SEED_PHRASE_RECONSTRUCTED`: A BIP-39 mnemonic phrase has been recovered or reconstructed within a declared model.
+- `MPC_OR_SHARD_SECRET_RECOMBINED`: Enough threshold secret shares have been combined to reconstruct the underlying secret scalar.
+- `KEYSTORE_PASSPHRASE_CRACKED`: A password protecting an encrypted keystore/vault artifact has been recovered against the declared KDF parameters.
+- `KEYSTORE_OR_MNEMONIC_ARTIFACT_ACCESSIBLE`: An unencrypted or readable keystore/mnemonic artifact is reachable on a declared inspection surface.
+- `LOW_ENTROPY_BRAINWALLET_MATCH`: A derived address matches a low-entropy dictionary/passphrase brainwallet candidate.
+- `PREDICTABLE_RNG_SEED_CANDIDATE`: Key generation appears explainable by a weak or predictable PRNG seed state.
+- `DETERMINISTIC_ENTROPY_COLLISION_ACROSS_DEVICES`: Identical key/nonce material recurs across independent devices due to shared or fixed entropy.
+- `SUBLIMINAL_SIGNATURE_NONCE_EXFILTRATION`: Signature nonce bits exhibit structured covert-channel exfiltration patterns.
+- `REPLAY_PROTECTION_ABSENT_OR_AMBIGUOUS`: Signed payload lacks unambiguous chain-ID, nonce, or domain-separator replay protection.
+- `UNBOUND_CROSS_CHAIN_REPLAY_TARGET`: A valid signature from one chain/domain can be replayed against a distinct target chain or contract domain.
+- `SIGNER_KEY_REVOKED_OR_COMPROMISED`: Evidence indicates the signing key has been revoked, rotated out, or externally compromised.
 
 ### Family 3 · Split Authority, Multi-Sig Quorums & Custody Boundaries — Primary Gap 1 (13)
-`ACCOUNT_AUTHORITY_AVAILABLE`, `ACCOUNT_AUTHORITY_UNAVAILABLE`, `THRESHOLD_SIGNATURE_INCOMPLETE`, `QUORUM_AUTHORITY_SATISFIED`, `SIGNER_SET_MUTATED`, `SIGNER_SET_ROTATED`, `SOCIAL_RECOVERY_OR_GUARDIAN_OVERRIDE`, `HARDWARE_OR_MPC_CUSTODY_BOUNDARY`, `THRESHOLD_KEY_SHARE_CORRELATION_LEAK`, `ROGUE_KEY_AGGREGATION_EXPOSURE`, `BRIDGE_QUORUM_SIGNER_CONCENTRATION`, `ORPHANED_ADMIN_OR_PRIVILEGED_ROLE_EXPOSED`, `WITHDRAWAL_CREDENTIALS_UNSET_OR_MUTABLE`.
+- `ACCOUNT_AUTHORITY_AVAILABLE`: Required signing/execution authority for the target account is present within the declared model and custody context.
+- `ACCOUNT_AUTHORITY_UNAVAILABLE`: Target account authority cannot be exercised from currently held keys or permissions.
+- `THRESHOLD_SIGNATURE_INCOMPLETE`: Fewer than $M$ of $N$ required quorum signatures are present; execution remains blocked.
+- `QUORUM_AUTHORITY_SATISFIED`: At least $M$ of $N$ valid distinct quorum signers satisfy the account's threshold policy.
+- `SIGNER_SET_MUTATED`: On-chain or contract state indicates the authorized signer set changed relative to prior snapshots.
+- `SIGNER_SET_ROTATED`: Scheduled or governance-driven rotation replaced prior signers with a successor key set.
+- `SOCIAL_RECOVERY_OR_GUARDIAN_OVERRIDE`: Guardian/social-recovery module can supersede the primary signer's control over the account.
+- `HARDWARE_OR_MPC_CUSTODY_BOUNDARY`: Signing requires an external hardware module or multi-party custody enclave outside local RAM.
+- `THRESHOLD_KEY_SHARE_CORRELATION_LEAK`: Correlated partial signatures or transcripts leak information across threshold key shares.
+- `ROGUE_KEY_AGGREGATION_EXPOSURE`: Aggregated multi-signature scheme lacks proof-of-possession, exposing rogue-key cancellation attacks.
+- `BRIDGE_QUORUM_SIGNER_CONCENTRATION`: Cross-chain bridge quorum concentrates signing authority in a small or correlated validator subset.
+- `ORPHANED_ADMIN_OR_PRIVILEGED_ROLE_EXPOSED`: A privileged contract admin/owner role remains bound to an unmanaged, renounced-incomplete, or exposed key.
+- `WITHDRAWAL_CREDENTIALS_UNSET_OR_MUTABLE`: Validator or vault withdrawal credentials remain unset or modifiable by an alternate authority.
 
 ### Family 4 · Contract-Level Delegation, Allowances, Session Keys & Proxies — Primary Gap 2 (23)
-`CONTRACT_CANDIDATE_IDENTIFIED`, `DELEGATED_EXECUTION_AUTHORITY`, `DELEGATED_SESSION_KEY_SCOPED`, `SESSION_KEY_SCOPED`, `SESSION_KEY_SCOPE_ESCAPE_SEQUENCE`, `TOKEN_ALLOWANCE_ACTIVE`, `TOKEN_ALLOWANCE_REVOKED_OR_EXPIRED`, `UNLIMITED_APPROVAL_ON_VULNERABLE_SPENDER`, `DRAINER_PERMIT_SIGNATURE_REQUEST`, `PROXY_IMPLEMENTATION_UNRESOLVED`, `PROXY_UPGRADE_MUTATION_DETECTED`, `UNINITIALIZED_PROXY_OR_IMPLEMENTATION_EXPOSED`, `UNINITIALIZED_PROXY_TAKEOVER_READY`, `STORAGE_SLOT_COLLISION_OR_UNSTRUCTURED_PROXY`, `ARBITRARY_EXTERNAL_CALL_OR_DELEGATECALL_SINK`, `UNPROTECTED_CALLBACK_OR_REENTRANCY_SURFACE`, `EXPLOITABLE_REENTRANCY_OR_SINK_PATH`, `SELF_DESTRUCT_OR_METAMORPHIC_CODE_RISK`, `UNVERIFIED_BYTECODE_OR_HIDDEN_FALLBACK`, `HONEYPOT_OR_ASYMMETRIC_TRANSFER_LOGIC`, `ACCOUNT_ABSTRACTION_PAYMASTER_DRAIN_PATH`, `GAS_SPONSOR_OR_RELAYER_SEPARATION`, `TIME_LOCKED_OR_VESTING_ENCUMBERED`.
+- `CONTRACT_CANDIDATE_IDENTIFIED`: A smart contract address is identified as a candidate target for bytecode, ABI, or allowance inspection.
+- `DELEGATED_EXECUTION_AUTHORITY`: Execution rights are delegated to a module, relayer, or operator contract rather than an EOA directly.
+- `DELEGATED_SESSION_KEY_SCOPED`: A delegated session key holds bounded time/target/value execution permissions.
+- `SESSION_KEY_SCOPED`: An account-abstraction session key is constrained to an explicit selector, target, and expiry scope.
+- `SESSION_KEY_SCOPE_ESCAPE_SEQUENCE`: A multi-call or delegatecall sequence escapes the nominal bounds of a scoped session key.
+- `TOKEN_ALLOWANCE_ACTIVE`: A non-zero ERC-20/ERC-721/ERC-1155 spender allowance is directly observed on-chain.
+- `TOKEN_ALLOWANCE_REVOKED_OR_EXPIRED`: A previously observed allowance or permit is now zeroed, revoked, or past its deadline.
+- `UNLIMITED_APPROVAL_ON_VULNERABLE_SPENDER`: Maximum `uint256` (`2^256 - 1`) approval is granted to an unverified, upgradeable, or vulnerable spender contract.
+- `DRAINER_PERMIT_SIGNATURE_REQUEST`: Off-chain EIP-2612/Permit2 signature payload grants sweeping token transfer rights to an untrusted spender.
+- `PROXY_IMPLEMENTATION_UNRESOLVED`: Proxy storage slot (`EIP-1967`/`EIP-1822`/custom) could not be resolved to verified implementation bytecode.
+- `PROXY_UPGRADE_MUTATION_DETECTED`: Proxy implementation pointer changed between observation blocks, altering effective execution semantics.
+- `UNINITIALIZED_PROXY_OR_IMPLEMENTATION_EXPOSED`: Deployed proxy or logic contract exposes an unguarded `initialize()` entrypoint.
+- `UNINITIALIZED_PROXY_TAKEOVER_READY`: Uninitialized implementation/proxy permits an arbitrary caller to claim privileged ownership in a declared model.
+- `STORAGE_SLOT_COLLISION_OR_UNSTRUCTURED_PROXY`: Proxy and implementation storage layouts collide on critical admin or balance slots.
+- `ARBITRARY_EXTERNAL_CALL_OR_DELEGATECALL_SINK`: Bytecode contains an attacker-influenced external `CALL` or `DELEGATECALL` sink.
+- `UNPROTECTED_CALLBACK_OR_REENTRANCY_SURFACE`: External call precedes state update or exposes an unauthenticated callback hook.
+- `EXPLOITABLE_REENTRANCY_OR_SINK_PATH`: Bounded analysis witnesses a reachable reentrancy or sink violation path within a declared model.
+- `SELF_DESTRUCT_OR_METAMORPHIC_CODE_RISK`: Contract contains `SELFDESTRUCT` or `CREATE2` metamorphic redeployment capability.
+- `UNVERIFIED_BYTECODE_OR_HIDDEN_FALLBACK`: Deployed bytecode lacks verified source and exhibits non-standard selector dispatch or hidden fallback logic.
+- `HONEYPOT_OR_ASYMMETRIC_TRANSFER_LOGIC`: Transfer/approval bytecode imposes asymmetric fee, blocklist, or revert traps on non-privileged callers.
+- `ACCOUNT_ABSTRACTION_PAYMASTER_DRAIN_PATH`: ERC-4337 paymaster validation permits gas-sponsor balance drainage via crafted user operations.
+- `GAS_SPONSOR_OR_RELAYER_SEPARATION`: Transaction gas payer differs from the authorizing account signer via meta-transaction or relayer abstraction.
+- `TIME_LOCKED_OR_VESTING_ENCUMBERED`: Funds or permissions are subject to on-chain timelock, vesting cliff, or cooldown constraints.
 
 ### Family 5 · Same-Address / Different-Rule Collisions & Derivation Relations — Primary Gap 3 (10)
-`DERIVATION_PROFILE_IDENTIFIED`, `ADDRESS_RELATION_IDENTIFIED`, `CROSS_CHAIN_ADDRESS_DIVERGENCE`, `CROSS_CHAIN_ADDRESS_COLLISION_RISK`, `COUNTERFACTUAL_UNDEPLOYED_ADDRESS`, `DETERMINISTIC_UNCLAIMED_ADDRESS_FUNDED`, `HOMOGLYPH_OR_ENS_SPOOF_DETECTED`, `ADDRESS_POISONING_SPOOF_CANDIDATE`, `CROSS_DOMAIN_FINALITY_ASYMMETRY`, `UNVERIFIED_CROSS_CHAIN_MESSAGE_RELAY`.
+- `DERIVATION_PROFILE_IDENTIFIED`: A candidate address matches a specific BIP-32/44/49/84/86 or SLIP-0010 derivation path under the loaded seed.
+- `ADDRESS_RELATION_IDENTIFIED`: Public linkability or structural correspondence is witnessed between two addresses without implying common ownership (`NE-06`).
+- `CROSS_CHAIN_ADDRESS_DIVERGENCE`: The same seed/mnemonic yields different addresses across wallet conventions (e.g., Phantom vs. Coinbase vs. Sollet) or chains.
+- `CROSS_CHAIN_ADDRESS_COLLISION_RISK`: Identical hexadecimal address exists across multiple EVM chains under different contract bytecode, nonces, or rules.
+- `COUNTERFACTUAL_UNDEPLOYED_ADDRESS`: Deterministic `CREATE2` or smart-account address has no deployed code yet (`eth_getCode === 0x`) despite holding balances or approvals.
+- `DETERMINISTIC_UNCLAIMED_ADDRESS_FUNDED`: A deterministic undeployed or uninitialized address holds observable on-chain assets prior to deployment.
+- `HOMOGLYPH_OR_ENS_SPOOF_DETECTED`: Confusable Unicode homoglyphs or lookalike ENS labels mimic a legitimate target name.
+- `ADDRESS_POISONING_SPOOF_CANDIDATE`: Zero-value transfer history injects a lookalike prefix/suffix vanity address to poison copy-paste workflows.
+- `CROSS_DOMAIN_FINALITY_ASYMMETRY`: Two interacting chains or L2/L1 domains have incompatible finality windows, creating cross-domain race conditions.
+- `UNVERIFIED_CROSS_CHAIN_MESSAGE_RELAY`: Cross-chain state transition relies on an unverified or unauthenticated message relay proof.
 
 ### Family 6 · Custodial Fibres, UTXO Heuristics, Archive Pruning & Consensus State — Primary Gap 4 (23)
-`CUSTODIAL_OR_POOLED_UTXO_AMBIGUITY`, `POOLED_CUSTODIAL_FIBRE`, `UTXO_CHANGE_HEURISTIC_AMBIGUOUS`, `HISTORICAL_STATE_PRUNED_OR_UNARCHIVED`, `SANCTIONED_OR_MIXER_TAINT_EXPOSURE`, `DUSTING_OR_FORCED_TAINT_INJECTION`, `FORCED_DUST_DEANONYMIZATION_TRACE`, `OFF_CHAIN_REAL_WORLD_IDENTITY_LINKED`, `DIFFERENTIAL_STATE_PROJECTION_DEANONYMIZATION`, `NONCE_COLLISION_OR_REPLACEMENT_RACE`, `PUBLIC_MEMPOOL_SECRET_OR_CALLBACK_EXPOSED`, `PRE_FINALITY_REORG_EXPOSURE`, `EQUIVOCATING_FORK_CHOICE_SPLIT_TARGET`, `VALIDATOR_SLASHING_EQUIVOCATION_EXPOSED`, `BUILDER_RELAY_PAYLOAD_WITHHOLDING_EXPOSURE`, `SEQUENCER_OR_PROVER_LIVENESS_BOTTLENECK`, `MEV_FRONTRUN_OR_SANDWICH_PAYLOAD_CONSTRUCTED`, `INTENT_SOLVER_AUCTION_EXTRACTION_VECTOR`, `STALE_ORACLE_OR_SLIPPAGE_UNBOUNDED_EXPOSURE`, `SINGLE_SOURCE_OR_MANIPULABLE_ORACLE_FEED`, `LIQUIDATION_THRESHOLD_IMMINENT_TARGET`, `ECONOMIC_ORACLE_GAME_THEORY_EQUILIBRIUM_TRAP`, `SIMULATED_EXECUTION_DIVERGENCE`.
+- `CUSTODIAL_OR_POOLED_UTXO_AMBIGUITY`: Observed UTXO consolidation or omnibus wallet activity cannot distinguish individual customer ownership.
+- `POOLED_CUSTODIAL_FIBRE`: Multiple distinct users map onto a single shared exchange/custodian deposit or hot-wallet address fibre.
+- `UTXO_CHANGE_HEURISTIC_AMBIGUOUS`: Common-input-ownership or change-output heuristics produce conflicting or non-unique cluster attributions.
+- `HISTORICAL_STATE_PRUNED_OR_UNARCHIVED`: Queried RPC node has pruned historical state at the requested block height (`UNAVAILABLE`, never coerced to zero).
+- `SANCTIONED_OR_MIXER_TAINT_EXPOSURE`: Transaction graph shows proximity to mixer/whirlpool pools or flagged addresses (recorded as graph evidence, not legal adjudication).
+- `DUSTING_OR_FORCED_TAINT_INJECTION`: Unsolicited microscopic transfers attempt to link otherwise separate addresses upon future UTXO spending.
+- `FORCED_DUST_DEANONYMIZATION_TRACE`: Subsequent spending merged unsolicited dust outputs, creating a linking trace across inputs.
+- `OFF_CHAIN_REAL_WORLD_IDENTITY_LINKED`: External public metadata associates an on-chain address with an off-chain label (requires independent corroboration).
+- `DIFFERENTIAL_STATE_PROJECTION_DEANONYMIZATION`: Comparing two state projections across time or RPC vantage points narrows an anonymous candidate set.
+- `NONCE_COLLISION_OR_REPLACEMENT_RACE`: Competing transactions share the same account nonce (RBF / speed-up / cancel race).
+- `PUBLIC_MEMPOOL_SECRET_OR_CALLBACK_EXPOSED`: Pending unmined transaction exposes plaintext calldata, commit-reveal secret, or exploitable callback in public mempool.
+- `PRE_FINALITY_REORG_EXPOSURE`: Observed receipt sits below chain finality depth and remains vulnerable to block reorganization.
+- `EQUIVOCATING_FORK_CHOICE_SPLIT_TARGET`: Conflicting block headers or provider fork views disagree on canonical chain state.
+- `VALIDATOR_SLASHING_EQUIVOCATION_EXPOSED`: Consensus evidence shows double-signing or surround-voting slashable validator behavior.
+- `BUILDER_RELAY_PAYLOAD_WITHHOLDING_EXPOSURE`: Block-builder/MEV-relay withholding creates execution timing or inclusion uncertainty.
+- `SEQUENCER_OR_PROVER_LIVENESS_BOTTLENECK`: Rollup sequencer or validity-prover delay stalls state confirmation or forced inclusion.
+- `MEV_FRONTRUN_OR_SANDWICH_PAYLOAD_CONSTRUCTED`: Mempool ordering exposes a profitable front-run or sandwich extraction sequence around target calldata.
+- `INTENT_SOLVER_AUCTION_EXTRACTION_VECTOR`: Off-chain intent solver auction permits surplus extraction or orderflow leakage.
+- `STALE_ORACLE_OR_SLIPPAGE_UNBOUNDED_EXPOSURE`: Contract consumes an outdated price oracle or executes swaps with zero/unbounded slippage protection.
+- `SINGLE_SOURCE_OR_MANIPULABLE_ORACLE_FEED`: Valuation depends on a single spot AMM pool or thin oracle vulnerable to flash-loan manipulation.
+- `LIQUIDATION_THRESHOLD_IMMINENT_TARGET`: Leveraged lending position approaches collateralization threshold where liquidation triggers cascade.
+- `ECONOMIC_ORACLE_GAME_THEORY_EQUILIBRIUM_TRAP`: Protocol incentive mechanism admits a profitable griefing or manipulation equilibrium.
+- `SIMULATED_EXECUTION_DIVERGENCE`: Local `eth_call` simulation diverges from mined execution due to block-state, timestamp, or mempool ordering differences.
 
 ### Family 7 · ZK Circuits, FHE/MPC, Post-Quantum Lattice, TEE & Passkey Surfaces (13)
-`UNDERCONSTRAINED_ZK_CIRCUIT_WITNESS`, `ZK_WITNESS_MALLEABILITY_COLLISION_FOUND`, `TRUSTED_SETUP_TOXIC_WASTE_EXPOSURE`, `FIAT_SHAMIR_TRANSCRIPT_OMISSION`, `NULLIFIER_DERIVATION_LINKABILITY_LEAK`, `FHE_OR_MPC_CIPHERTEXT_EQUIVALENCE_ORACLE`, `WEBAUTHN_PASSKEY_ATTESTATION_CLONE_VECTOR`, `POST_QUANTUM_LATTICE_HINT_ACCUMULATION`, `NON_CONSTANT_TIME_SIDE_CHANNEL_LEAKAGE`, `GAS_OR_PROVER_COMPLEXITY_BOMB_PAYLOAD`, `TEE_ATTESTATION_QUOTE_REPLAY_OR_ROLLBACK_VECTOR`, `COPROCESSOR_HISTORICAL_PROOF_FORGERY_PATH`, `SYMBOLIC_INVARIANT_VIOLATION_WITNESS_SYNTHESIZED`.
+- `UNDERCONSTRAINED_ZK_CIRCUIT_WITNESS`: Missing arithmetic constraints allow a prover to satisfy a ZK circuit with an unintended witness.
+- `ZK_WITNESS_MALLEABILITY_COLLISION_FOUND`: Two distinct valid proofs or witnesses verify for the same public statement due to malleability.
+- `TRUSTED_SETUP_TOXIC_WASTE_EXPOSURE`: Structured reference string ceremony parameters show incomplete disposal or toxic-waste risk.
+- `FIAT_SHAMIR_TRANSCRIPT_OMISSION`: Non-interactive proof omits public inputs or commitments from the Fiat–Shamir challenge hash.
+- `NULLIFIER_DERIVATION_LINKABILITY_LEAK`: Deterministic nullifier construction leaks linkability across shielded spends or identities.
+- `FHE_OR_MPC_CIPHERTEXT_EQUIVALENCE_ORACLE`: Decryption or error oracle reveals whether two ciphertexts encrypt equal or related plaintexts.
+- `WEBAUTHN_PASSKEY_ATTESTATION_CLONE_VECTOR`: Weak attestation or counter handling exposes passkey cloning or replay risk.
+- `POST_QUANTUM_LATTICE_HINT_ACCUMULATION`: Accumulated side-channel or structural hints reduce effective lattice dimension in a declared model.
+- `NON_CONSTANT_TIME_SIDE_CHANNEL_LEAKAGE`: Timing, cache, or branch variations depend on secret scalar or limb values.
+- `GAS_OR_PROVER_COMPLEXITY_BOMB_PAYLOAD`: Crafted input induces worst-case gas exhaustion or exponential ZK prover blowup.
+- `TEE_ATTESTATION_QUOTE_REPLAY_OR_ROLLBACK_VECTOR`: Enclave quote lacks fresh nonce binding or monotonic rollback protection.
+- `COPROCESSOR_HISTORICAL_PROOF_FORGERY_PATH`: Storage/coprocessor proof verification fails to bind state roots to canonical consensus headers.
+- `SYMBOLIC_INVARIANT_VIOLATION_WITNESS_SYNTHESIZED`: Formal/SMT/CEGAR checker constructs a concrete counterexample violating a declared security invariant.
 
 ### Family 8 · RPC Endpoints, Signing UX & Supply-Chain Exposure (5)
-`UNAUTHENTICATED_RPC_SIGNING_ENDPOINT`, `UNAUTHENTICATED_SIGNER_ENDPOINT_LIVE`, `DEBUG_OR_ADMIN_NAMESPACE_EXPOSED`, `BLIND_SIGNING_CALLDATA_MISMATCH`, `FRONTEND_OR_DEPENDENCY_SUPPLY_CHAIN_POISONING`.
+- `UNAUTHENTICATED_RPC_SIGNING_ENDPOINT`: Exposed JSON-RPC endpoint permits `eth_sign`/`personal_sign`/`eth_sendTransaction` without authentication.
+- `UNAUTHENTICATED_SIGNER_ENDPOINT_LIVE`: Live probe or fixture confirms an unlocked remote signing interface responding without credentials.
+- `DEBUG_OR_ADMIN_NAMESPACE_EXPOSED`: Node exposes sensitive `debug_*`, `admin_*`, or `personal_*` RPC methods.
+- `BLIND_SIGNING_CALLDATA_MISMATCH`: Human-displayed transaction summary diverges from the actual encoded ABI calldata bytes being signed.
+- `FRONTEND_OR_DEPENDENCY_SUPPLY_CHAIN_POISONING`: Tampered script, package, or CDN dependency alters client-side signing or address rendering.
 
 ### Family 9 · Autonomous Agent Context, RAG Drift & Policy-Ceiling Evasion (5)
-`AGENT_CONTEXT_COMPRESSION_CONFUSED_DEPUTY`, `MEMORY_OR_RAG_POISONING_AUTHORITY_DRIFT`, `CROSS_AGENT_DELEGATION_CYCLE_DEADLOCK_OR_DRAIN`, `PROHIBITED_VERDICT_EQUIVALENCE_DECOMPOSITION`, `AUTHORITY_CEILING_POLICY_EVASION_WITNESS`.
+- `AGENT_CONTEXT_COMPRESSION_CONFUSED_DEPUTY`: Context truncation or summarization drops a security boundary, inducing a confused-deputy tool call.
+- `MEMORY_OR_RAG_POISONING_AUTHORITY_DRIFT`: Untrusted retrieved document content injects instructions that shift an agent's perceived authorization scope.
+- `CROSS_AGENT_DELEGATION_CYCLE_DEADLOCK_OR_DRAIN`: Cyclic multi-agent delegation causes infinite loops, budget drain, or unguarded authority escalation.
+- `PROHIBITED_VERDICT_EQUIVALENCE_DECOMPOSITION`: Individually ambiguous (`SET_VALUED_RECOVERY`) sub-queries recombine outside a per-query filter to uniquely identify a restricted target.
+- `AUTHORITY_CEILING_POLICY_EVASION_WITNESS`: A sequence of individually permitted operations circumvents an overarching authority ceiling.
 
 ### Family 10 · ZETA–FADT Descent, Permission-Tuple & Epistemic Boundary Dispositions (12)
-`PERMISSION_TUPLE_INVARIANT`, `PERMISSION_TUPLE_VARIANT`, `EXACT_TARGET_DESCENT_WITHIN_DECLARED_MODEL`, `MODEL_RELATIVE_SINGLETON_ONLY`, `SET_VALUED_RECOVERY`, `PROBABILISTIC_INFERENCE`, `COMPUTATIONAL_HARDNESS_BOUND_ONLY`, `INFORMATION_THEORETIC_NON_IDENTIFIABILITY`, `MODEL_CONFLICT_UNSAT`, `BUDGET_EXHAUSTED_WITHOUT_NONEXISTENCE_PROOF`, `EXTERNAL_ORIGIN_UNESTABLISHED`, `PROPOSED_OBSERVATION_WITHOUT_EXECUTABLE_ACQUISITION`.
+- `PERMISSION_TUPLE_INVARIANT`: All surviving worlds in $W(\tau_t)$ agree on all 15 coordinates of the target permission tuple (preparation permitted within model scope; execution still requires explicit operator action).
+- `PERMISSION_TUPLE_VARIANT`: Surviving worlds disagree on at least one of the 15 permission-tuple coordinates; execution remains blocked until narrowed.
+- `EXACT_TARGET_DESCENT_WITHIN_DECLARED_MODEL`: Target image collapsed to a singleton inside declared $W$ with an explicit exteriority witness recorded.
+- `MODEL_RELATIVE_SINGLETON_ONLY`: Only one target survives inside declared $W$, but external-world membership is unverified (`NE-07`).
+- `SET_VALUED_RECOVERY`: Multiple distinct candidate targets remain consistent with the admitted transcript; THOMA returns the full surviving set and counterworld pair rather than guessing.
+- `PROBABILISTIC_INFERENCE`: Posterior ranking relies on a declared prior distribution (explicitly separated from measured real-world probability).
+- `COMPUTATIONAL_HARDNESS_BOUND_ONLY`: Search or inversion failed due to computational complexity rather than information-theoretic impossibility (`NE-08`).
+- `INFORMATION_THEORETIC_NON_IDENTIFIABILITY`: Distinct targets produce identical distributions under all admitted probes; no amount of extra compute can separate them without new observables.
+- `MODEL_CONFLICT_UNSAT`: No world in declared $W$ satisfies all admitted observations; THOMA emits Minimal Unsatisfiable Subsets (MUSes) and candidate misspecification causes without fabricating empty-fibre support.
+- `BUDGET_EXHAUSTED_WITHOUT_NONEXISTENCE_PROOF`: Bounded probe or subset search hit its budget limit with unsearched space remaining (`NE-09`).
+- `EXTERNAL_ORIGIN_UNESTABLISHED`: Local structural or cryptographic matches do not establish real-world authorship, ownership, or external origin.
+- `PROPOSED_OBSERVATION_WITHOUT_EXECUTABLE_ACQUISITION`: A candidate probe is mathematically informative in the model but lacks a bound executable local/RPC acquisition route.
 
 ### 13 Enforced Non-Equivalence Laws (`NE-01..NE-13`)
 - `NE-01`: `HASH_EQUALITY != ARTIFACT_IDENTITY`

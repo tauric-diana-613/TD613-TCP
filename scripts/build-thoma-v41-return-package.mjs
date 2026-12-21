@@ -172,6 +172,33 @@ function main() {
   const htmlPath = path.join(RETURN_DIR, htmlFile);
   if (!fs.existsSync(htmlPath)) throw new Error(`MISSING_STANDALONE_HTML:${htmlPath}`);
 
+  // 0. Pre-ZIP idempotent sync of exact standalone HTML byte count & SHA-256 into Handguide & Unified Kernel docs
+  const htmlBufForDoc = fs.readFileSync(htmlPath);
+  const htmlShaForDoc = sha256Buf(htmlBufForDoc);
+  const htmlBytesFormatted = Number(htmlBufForDoc.length).toLocaleString('en-US');
+  const htmlShortSha = htmlShaForDoc.slice(0, 8);
+
+  const handguidePath = path.join(DOCS_DIR, "TD613 December Entrant Challenge No. 4's Handguide to Success.md");
+  if (fs.existsSync(handguidePath)) {
+    let hg = fs.readFileSync(handguidePath, 'utf8');
+    hg = hg
+      .replace(/(\*\*Exact Delivered Artifact Size:\*\*\s*`)[^`]+(`\s*bytes)/g, `$1${htmlBytesFormatted}$2`)
+      .replace(/(\*\*Exact Delivered Artifact SHA-256:\*\*\s*`)[0-9a-f]{64}(`)/g, `$1${htmlShaForDoc}$2`)
+      .replace(/(Self-contained offline\/localhost THOMA V4\.1 application \(`)[^`]+(`\s*bytes)/g, `$1${htmlBytesFormatted}$2`)
+      .replace(/(`Recon_Salon_Standalone_Local_V4\.1\.html`\s*\(`)[0-9a-f]{8}(\.\.\.`\))/g, `$1${htmlShortSha}$2`);
+    fs.writeFileSync(handguidePath, hg, 'utf8');
+  }
+
+  const kernelDocPath = path.join(DOCS_DIR, 'TD613_THOMA_V4.1_Unified_Mathematical_and_Research_Kernel_Qualification.md');
+  if (fs.existsSync(kernelDocPath)) {
+    let kd = fs.readFileSync(kernelDocPath, 'utf8');
+    kd = kd.replace(
+      /(Recon_Salon_Standalone_Local_V4\.1\.html`\s*\(`)[^`]+(`\s*bytes,\s*SHA-256\s*`)[0-9a-f]{64}(`\))/g,
+      `$1${htmlBytesFormatted}$2${htmlShaForDoc}$3`,
+    );
+    fs.writeFileSync(kernelDocPath, kd, 'utf8');
+  }
+
   // 1. Build the 3 canonical evidence ZIPs
   const qualEntries = [
     loadEntry('THOMA_V4.1_QUALIFICATION_MANIFEST.json', path.join(EVIDENCE_DIR, 'THOMA_V4.1_QUALIFICATION_MANIFEST.json'), leakRe),
@@ -193,14 +220,17 @@ function main() {
     loadEntry('BLIND_RECONSTRUCTION_TRIALS_N40.json', path.join(EVIDENCE_DIR, 'BLIND_RECONSTRUCTION_TRIALS_N40.json'), leakRe),
     loadEntry('GENERATIONAL_ATTRIBUTION_V4_1.json', path.join(EVIDENCE_DIR, 'GENERATIONAL_ATTRIBUTION_V4_1.json'), leakRe),
     loadEntry('COMPARATIVE_BENCHMARK_V4_1.json', path.join(EVIDENCE_DIR, 'COMPARATIVE_BENCHMARK_V4_1.json'), leakRe),
+    loadEntry('EMPIRICAL_DISTINCTION_NOVELTY_REGISTER_V4_1.json', path.join(EVIDENCE_DIR, 'EMPIRICAL_DISTINCTION_NOVELTY_REGISTER_V4_1.json'), leakRe),
     loadEntry('THOMA_V4.1_QUALIFICATION_MANIFEST.json', path.join(EVIDENCE_DIR, 'THOMA_V4.1_QUALIFICATION_MANIFEST.json'), leakRe),
   ];
 
   const advEntries = [
     loadEntry('PROOF_CERTIFICATES_V4_1.json', path.join(EVIDENCE_DIR, 'PROOF_CERTIFICATES_V4_1.json'), leakRe),
+    loadEntry('ADVERSARIAL_INTEGRITY_RPB30_V4_1.json', path.join(EVIDENCE_DIR, 'ADVERSARIAL_INTEGRITY_RPB30_V4_1.json'), leakRe),
     loadEntry('EPISTEMIC_COUNTERMODELS_V4_1.json', path.join(EVIDENCE_DIR, 'EPISTEMIC_COUNTERMODELS_V4_1.json'), leakRe),
     loadEntry('PROTECTIVE_DUALITY_RPB33_V4_1.json', path.join(EVIDENCE_DIR, 'PROTECTIVE_DUALITY_RPB33_V4_1.json'), leakRe),
     loadEntry('MUTATION_TESTING_ORACLE_V4_1.json', path.join(EVIDENCE_DIR, 'MUTATION_TESTING_ORACLE_V4_1.json'), leakRe),
+    loadEntry('FORMAL_METHODS_RPB34_V4_1.json', path.join(EVIDENCE_DIR, 'FORMAL_METHODS_RPB34_V4_1.json'), leakRe),
     loadEntry('ZETA_FADT_25_CONTROLS_V4_1.json', path.join(EVIDENCE_DIR, 'ZETA_FADT_25_CONTROLS_V4_1.json'), leakRe),
     loadEntry('REPLAY_STABILITY_RPB16_V4_1.json', path.join(EVIDENCE_DIR, 'REPLAY_STABILITY_RPB16_V4_1.json'), leakRe),
     loadEntry('THOMA_V4.1_QUALIFICATION_MANIFEST.json', path.join(EVIDENCE_DIR, 'THOMA_V4.1_QUALIFICATION_MANIFEST.json'), leakRe),
@@ -224,9 +254,14 @@ function main() {
   }
   if (totalZipLeaks > 0) throw new Error(`ZIP_IDENTITY_LEAK_DETECTED:${totalZipLeaks}`);
 
-  // 2. Patch exact ZIP SHA-256 & byte counts into TD613_THOMA_V4.1_Baseline_Qualification.md
+  // 2. Idempotently patch exact HTML + ZIP + Manifest + Charter SHA-256 & byte counts into TD613_THOMA_V4.1_Baseline_Qualification.md
   const baselineDocPath = path.join(DOCS_DIR, 'TD613_THOMA_V4.1_Baseline_Qualification.md');
   let baselineText = fs.readFileSync(baselineDocPath, 'utf8');
+  const manifestPath = path.join(EVIDENCE_DIR, 'THOMA_V4.1_QUALIFICATION_MANIFEST.json');
+  const charterPath = path.join(EVIDENCE_DIR, 'PREREGISTRATION_CHARTER_V4_1.json');
+  const manifestBuf = fs.existsSync(manifestPath) ? scrubBytesIfText('manifest.json', fs.readFileSync(manifestPath), leakRe) : null;
+  const charterBuf = fs.existsSync(charterPath) ? scrubBytesIfText('charter.json', fs.readFileSync(charterPath), leakRe) : null;
+
   baselineText = baselineText
     .replaceAll('__QUAL_ZIP_SHA256__', zipMeta['TD613_THOMA_V4.1_Qualification_Evidence.zip'].sha256)
     .replaceAll('__QUAL_ZIP_BYTES__', String(zipMeta['TD613_THOMA_V4.1_Qualification_Evidence.zip'].bytes))
@@ -234,6 +269,21 @@ function main() {
     .replaceAll('__EMP_ZIP_BYTES__', String(zipMeta['TD613_THOMA_V4.1_Empirical_Distinction_Evidence.zip'].bytes))
     .replaceAll('__ADV_ZIP_SHA256__', zipMeta['TD613_THOMA_V4.1_Adversarial_Qualification_Evidence.zip'].sha256)
     .replaceAll('__ADV_ZIP_BYTES__', String(zipMeta['TD613_THOMA_V4.1_Adversarial_Qualification_Evidence.zip'].bytes));
+
+  const patchRow = (text, labelRe, bytesVal, shaVal) => text.replace(
+    new RegExp(`(\\|\\s*${labelRe}\\s*\\|\\s*\`)([^\\\`]+)(\`\\s*\\|\\s*\`)([0-9a-f]{64}|__[A-Z0-9_]+__)(\`\\s*\\|)`, 'g'),
+    `$1${Number(bytesVal).toLocaleString('en-US')}$3${shaVal}$5`,
+  );
+  baselineText = patchRow(baselineText, '`Recon_Salon_Standalone_Local_V4\\.1\\.html`', htmlBufForDoc.length, htmlShaForDoc);
+  baselineText = patchRow(baselineText, '`TD613_THOMA_V4\\.1_Qualification_Evidence\\.zip`', zipMeta['TD613_THOMA_V4.1_Qualification_Evidence.zip'].bytes, zipMeta['TD613_THOMA_V4.1_Qualification_Evidence.zip'].sha256);
+  baselineText = patchRow(baselineText, '`TD613_THOMA_V4\\.1_Empirical_Distinction_Evidence\\.zip`', zipMeta['TD613_THOMA_V4.1_Empirical_Distinction_Evidence.zip'].bytes, zipMeta['TD613_THOMA_V4.1_Empirical_Distinction_Evidence.zip'].sha256);
+  baselineText = patchRow(baselineText, '`TD613_THOMA_V4\\.1_Adversarial_Qualification_Evidence\\.zip`', zipMeta['TD613_THOMA_V4.1_Adversarial_Qualification_Evidence.zip'].bytes, zipMeta['TD613_THOMA_V4.1_Adversarial_Qualification_Evidence.zip'].sha256);
+  if (manifestBuf) {
+    baselineText = patchRow(baselineText, '`THOMA_V4\\.1_QUALIFICATION_MANIFEST\\.json`(?: \\(in archives\\))?', manifestBuf.length, sha256Buf(manifestBuf));
+  }
+  if (charterBuf) {
+    baselineText = patchRow(baselineText, '`PREREGISTRATION_CHARTER_V4_1\\.json`(?: \\(in archives\\))?', charterBuf.length, sha256Buf(charterBuf));
+  }
   if (/__(?:QUAL|EMP|ADV)_ZIP_/.test(baselineText)) {
     throw new Error('UNREPLACED_ZIP_PLACEHOLDER_IN_BASELINE_QUALIFICATION');
   }

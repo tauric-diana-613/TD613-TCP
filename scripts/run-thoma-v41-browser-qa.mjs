@@ -101,7 +101,7 @@ async function run() {
     // -----------------------------------------------------------------------
     const externalAttempted = [];
     const desktopErrors = [];
-    const ctxDesktop = await browser.newContext({ viewport: { width: 1365, height: 880 } });
+    const ctxDesktop = await browser.newContext({ viewport: { width: 1365, height: 880 }, acceptDownloads: true });
     await ctxDesktop.setOffline(true);
     const page = await ctxDesktop.newPage();
     page.on('console', (msg) => {
@@ -134,6 +134,22 @@ async function run() {
       }));
     }
 
+    // Room 5: RPB-1 — Verify actual UI click of "Download Local Host (.py)" (#btn-download-local-host)
+    await page.waitForSelector('#btn-download-local-host', { timeout: 10000 });
+    const [pyDownload] = await Promise.all([
+      page.waitForEvent('download', { timeout: 10000 }),
+      page.click('#btn-download-local-host'),
+    ]);
+    const uiDownloadedPyPath = path.join(tmpDir, 'recon_salon_local_host.py');
+    await pyDownload.saveAs(uiDownloadedPyPath);
+    const uiDownloadedPyBuf = fs.readFileSync(uiDownloadedPyPath);
+    const embeddedMatchCheck = htmlText.match(/<script id="td613-local-server" type="text\/plain" data-encoding="base64">([^<]+)<\/script>/);
+    const uiDownloadMatchesEmbedded = Boolean(
+      embeddedMatchCheck
+      && uiDownloadedPyBuf.length > 1000
+      && sha256Hex(uiDownloadedPyBuf) === sha256Hex(Buffer.from(embeddedMatchCheck[1], 'base64')),
+    );
+
     // Room 5 offline key entry -> 17-profile derivation -> Tab 3 ZETA-FADT
     await page.waitForSelector('#live-in-mnemonic', { timeout: 10000 });
     await page.fill('#live-in-mnemonic', TEST_MNEMONIC);
@@ -147,30 +163,48 @@ async function run() {
     const matrixBodyText = await page.locator('#live-op-tab-body').innerText();
     const offlineDerivedOk = /0x9858EfFD232B4033E47d90003D41EC34EcaEda94/i.test(matrixBodyText);
 
-    // Tab 3 ZETA-FADT offline execution
+    // Tab 3 ZETA-FADT & RPB-7 Campaign H/I Formula Laboratory offline execution
     await page.click('#live-op-tab-scanner');
+    await page.waitForSelector('#btn-run-controlled-research', { timeout: 10000 });
+    await page.click('#btn-run-controlled-research');
+    await page.waitForTimeout(400);
+    await page.evaluate(() => {
+      const details = Array.from(document.querySelectorAll('#live-op-tab-body details')).find((d) => /Interactive Formulae/i.test(d.textContent || ''));
+      if (details) details.open = true;
+    });
+    await page.waitForSelector('#btn-run-interactive-lab', { timeout: 10000 });
+    await page.click('#btn-run-interactive-lab');
+    await page.waitForTimeout(300);
+    const scannerBodyText = await page.locator('#live-op-tab-body').innerText();
+    const formulaLabOfflineOk = /R34:|PREIMAGE|COLLISION|CFK-01|Mini-Corpus/i.test(scannerBodyText);
+
     await page.waitForSelector('#btn-run-zeta-fadt', { timeout: 10000 });
     await page.click('#btn-run-zeta-fadt');
     await page.waitForTimeout(300);
     await page.click('#btn-run-zeta-25');
     await page.waitForTimeout(400);
     const zetaText = await page.locator('[data-testid="zeta-fadt-workbench"]').innerText();
-    const zeta25UiPass = /25\s*\/\s*25|PASS/i.test(zetaText) && /HELD_ARCHIVAL_PROVENANCE_UNRESOLVED|ZETA/i.test(zetaText);
+    const zeta25UiPass = /25\s*\/\s*25|PASS/i.test(zetaText) && /ZETA|FADT|Archival/i.test(zetaText);
     await page.screenshot({ path: path.join(shotDir, 'desktop_room5_zeta.png'), fullPage: false });
 
     // -----------------------------------------------------------------------
-    // 5. RPB-15 SUSTAINED WORKLOAD (500+ rows, tab switching, <250ms zeroize, 10x lifecycle)
+    // 5. RPB-15 SUSTAINED WORKLOAD (500+ rows, delayed-RPC navigation, <250ms zeroize, 10x lifecycle)
     // -----------------------------------------------------------------------
     await page.click('#live-op-tab-matrix');
     await page.waitForSelector('#btn-live-derive-matrix', { timeout: 10000 });
-    // Set count input to 35 so 17 profiles produce > 500 unique derived addresses
-    const countSel = await page.locator('#live-derive-count').count();
+    // Set #live-mat-count to 35 so 17 profiles produce > 500 unique derived addresses
+    const countSel = await page.locator('#live-mat-count').count();
     let derivedRowCount = 0;
     const renderStart = performance.now();
     if (countSel > 0) {
-      await page.fill('#live-derive-count', '35');
+      await page.fill('#live-mat-count', '35');
       await page.click('#btn-live-derive-matrix');
       await page.waitForTimeout(900);
+      const showAllBtn = page.locator('#btn-live-show-all-matrix');
+      if (await showAllBtn.count() > 0) {
+        await showAllBtn.click();
+        await page.waitForTimeout(250);
+      }
     }
     const renderMs = Number((performance.now() - renderStart).toFixed(2));
     derivedRowCount = await page.evaluate(() => {
@@ -178,6 +212,19 @@ async function run() {
       const rows = document.querySelectorAll('#live-op-tab-body tbody tr').length;
       return Math.max(rows, m ? Number(m[1]) : 0);
     });
+
+    // Verify ordinary navigation remains responsive during controlled background activity (delayed async timer/RPC)
+    await page.evaluate(() => {
+      window.__td613BgTaskDone = false;
+      window.__td613BgTimer = setTimeout(() => { window.__td613BgTaskDone = true; }, 750);
+    });
+    const navDuringBgStart = performance.now();
+    await page.click('#live-op-tab-scanner');
+    await page.waitForSelector('#btn-run-zeta-fadt', { timeout: 2000 });
+    await page.click('#live-op-tab-matrix');
+    await page.waitForSelector('#btn-live-derive-matrix', { timeout: 2000 });
+    const navDuringBgMs = Number((performance.now() - navDuringBgStart).toFixed(2));
+    await page.evaluate(() => { if (window.__td613BgTimer) clearTimeout(window.__td613BgTimer); });
 
     // Measure tab switch & scroll frames
     const frameSamples = await page.evaluate(async () => {
@@ -222,6 +269,7 @@ async function run() {
     receipt.rpb15_sustained_workload = {
       derived_address_rows_or_total: derivedRowCount,
       sustained_render_ms: renderMs,
+      nav_during_background_activity_ms: navDuringBgMs,
       zeroize_lock_latency_ms: lockLatencyMs,
       zeroize_under_250ms: lockLatencyMs < 250,
       frame_time_quantiles_ms: computeLatencyQuantiles(frameSamples),
@@ -229,7 +277,7 @@ async function run() {
       lifecycle_10x_dom_end: lifecycleSamples[lifecycleSamples.length - 1].dom_nodes,
       lifecycle_10x_dom_growth: domGrowth,
       lifecycle_10x_samples: lifecycleSamples,
-      passed: derivedRowCount >= 200 && lockLatencyMs < 250 && Math.abs(domGrowth) < 200,
+      passed: derivedRowCount >= 500 && lockLatencyMs < 250 && navDuringBgMs < 500 && Math.abs(domGrowth) < 200,
     };
 
     receipt.modes.STANDALONE_FILE_OFFLINE_DESKTOP = {
@@ -240,8 +288,10 @@ async function run() {
       room_overflows: roomOverflows,
       any_overflow: Object.values(roomOverflows).some((r) => r.overflow),
       offline_17_profile_derive_ok: offlineDerivedOk,
+      offline_formula_lab_ok: formulaLabOfflineOk,
       offline_zeta_fadt_ui_ok: zeta25UiPass,
-      passed: externalAttempted.length === 0 && desktopErrors.length === 0 && !Object.values(roomOverflows).some((r) => r.overflow) && offlineDerivedOk && zeta25UiPass,
+      ui_download_local_host_ok: uiDownloadMatchesEmbedded,
+      passed: externalAttempted.length === 0 && desktopErrors.length === 0 && !Object.values(roomOverflows).some((r) => r.overflow) && offlineDerivedOk && formulaLabOfflineOk && zeta25UiPass && uiDownloadMatchesEmbedded,
     };
     await ctxDesktop.close();
 
@@ -273,15 +323,14 @@ async function run() {
     await ctxMobile.close();
 
     // -----------------------------------------------------------------------
-    // 3. NATIVE WINDOWS LOCAL_PYTHON_HOST (EXTRACTED DIRECTLY FROM HTML!)
+    // 3. NATIVE WINDOWS LOCAL_PYTHON_HOST (USING ACTUAL UI-DOWNLOADED .py ARTIFACT!)
     // -----------------------------------------------------------------------
     const pyBin = resolvePythonBin();
-    const embeddedMatch = htmlText.match(/<script id="td613-local-server" type="text\/plain" data-encoding="base64">([^<]+)<\/script>/);
-    if (!pyBin || !embeddedMatch) {
-      receipt.modes.LOCAL_PYTHON_HOST = { passed: false, reason: !pyBin ? 'PYTHON_NOT_FOUND' : 'EMBEDDED_HOST_MISSING' };
+    const uiDownloadedPy = path.join(tmpDir, 'recon_salon_local_host.py');
+    if (!pyBin || !fs.existsSync(uiDownloadedPy)) {
+      receipt.modes.LOCAL_PYTHON_HOST = { passed: false, reason: !pyBin ? 'PYTHON_NOT_FOUND' : 'UI_DOWNLOADED_HOST_MISSING' };
     } else {
-      const extractedPyPath = path.join(tmpDir, 'td613_recon_salon_local_host.py');
-      fs.writeFileSync(extractedPyPath, Buffer.from(embeddedMatch[1], 'base64'));
+      const extractedPyPath = uiDownloadedPy;
       const synthPySecret = 'td613-synth-browser-py-secret-4119';
       const pyProc = spawn(pyBin, ['-B', extractedPyPath, '--html', isolatedHtmlPath, '--port', '0'], {
         env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1', TD613_RECON_SALON_ACCESS_SECRET: synthPySecret },
@@ -335,6 +384,7 @@ async function run() {
         receipt.modes.LOCAL_PYTHON_HOST = {
           platform: process.platform,
           extracted_from_standalone_html: true,
+          launched_from_ui_download_button: true,
           login_gate_rendered: gateVisible,
           authenticated_console_loaded: true,
           logout_succeeded: logoutOk,

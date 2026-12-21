@@ -846,8 +846,8 @@
       "repo_path": "app/wild-field/recon-salon/live-operator-workbench.js",
       "served_path": "/wild-field/recon-salon/live-operator-workbench.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 228291,
-      "sha256": "3e4b30aee2a8926d6ecc99af99c56744b121c83e1ef979fb5fc3a501dc119b4a",
+      "bytes": 232528,
+      "sha256": "55e81481bf93eccb10dd9133ae44447141bd02c38fba0644ff9cca7b3c178d58",
       "presentation_version": "recon-salon-observatory/v4.1"
     },
     {
@@ -870,8 +870,8 @@
       "repo_path": "app/wild-field/recon-salon/standalone/standalone-engine.js",
       "served_path": "/wild-field/recon-salon/standalone/standalone-engine.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 46439,
-      "sha256": "a01d1a5ae4a155fbf49a1fadd71039d8d4fff4a45826c776d7c7161f5c98e4ee",
+      "bytes": 47807,
+      "sha256": "86adf4e3d30ff2ac5d0527921da53c13aaadae60e1fc352ce9152a32f8c5bb0c",
       "presentation_version": "recon-salon-observatory/v4.1"
     },
     {
@@ -894,16 +894,16 @@
       "repo_path": "app/engine/recon-salon-v3/house-of-many-addresses/zeta-fadt-quotient.js",
       "served_path": "/engine/recon-salon-v3/house-of-many-addresses/zeta-fadt-quotient.js",
       "classification": "RECON_SALON_V3_ENGINE",
-      "bytes": 88900,
-      "sha256": "1b695d3bd439af0119a8ff19b5e68c2c91d0b19d8afa95f54ed30193aec8d558",
+      "bytes": 110972,
+      "sha256": "784f8437d50206d281f118c235d85cb46a2c41f1d738e5877b468866beabcddd",
       "apparatus_version": "3.0.0-wild-field"
     },
     {
       "repo_path": "app/engine/recon-salon-v3/house-of-many-addresses/v41-assurance-kernel.js",
       "served_path": "/engine/recon-salon-v3/house-of-many-addresses/v41-assurance-kernel.js",
       "classification": "RECON_SALON_V3_ENGINE",
-      "bytes": 53649,
-      "sha256": "5feea56d07adf93275a1f641dc64c4104f74a320e9c25f02105ae8095bfa23ac",
+      "bytes": 96895,
+      "sha256": "2f2b79de4f1eb8e29a61b8b546c02849da2ca9f1ac818c6f130068a62cddeef6",
       "apparatus_version": "3.0.0-wild-field"
     }
   ],

@@ -7,12 +7,17 @@ import {
   CRYPTANALYTIC_RESULT_TYPE_REGISTRY,
   NON_EQUIVALENCE_LAWS,
   PERMISSION_TUPLE_COORDINATES,
+  ZETA_BO_ARCHIVAL_PROVENANCE,
   ZETA_BO_NAMESPACE,
   assertCryptanalyticTypeNonEquivalence,
   buildLiveCaseZetaFadtSynthesis,
   createAdaptiveTranscriptSession,
+  evaluateVerdictEquivalenceDecompositionWitness,
   evaluateZetaBoundedObserver,
+  formatZetaFadtReadableSynthesis,
   reconstructAtlasZmirIncidence,
+  runNonSubmodular7PatternsSuite,
+  runProviderAdversarial18Controls,
   runZetaFadt25ControlsSuite,
   synthesizeAdversarialProbes,
   verifyNamespaceNonSubstitution,
@@ -122,4 +127,46 @@ test('RPB-35.F, H, I, K, O: 15-field permission tuple, garbling dominance withou
   const liveSynth = buildLiveCaseZetaFadtSynthesis({ matrix, simplifiedParallelMode: true });
   assert.equal(liveSynth.state.surviving_world_count, 2);
   assert.equal(liveSynth.probe_synthesis.simplified_parallel_mode, true);
+  assert.equal(liveSynth.archival_provenance.git_sha, '78c7ea6b974e176611fb2ed4d0c59649ebf05f62');
+
+  const md = formatZetaFadtReadableSynthesis(liveSynth);
+  assert.ok(md.includes('THOMA V4.1 — ZETA–FADT Readable Forensic Synthesis'));
+  assert.ok(md.includes('78c7ea6b974e176611fb2ed4d0c59649ebf05f62'));
+  assert.ok(!md.includes('[object Object]'));
+});
+
+test('RPB-35.A, D, I, J, M, Q: Archival ZETA-BO provenance, 8 refinement flags, verdict decomposition, 7 non-submodular patterns & 18 provider-adversarial controls', () => {
+  assert.equal(ZETA_BO_ARCHIVAL_PROVENANCE.git_sha, '78c7ea6b974e176611fb2ed4d0c59649ebf05f62');
+  assert.equal(ZETA_BO_ARCHIVAL_PROVENANCE.base_repository_commit, '338642a0ee4c7bf2416af65d001c1508aba8ed85');
+  assert.ok(ZETA_BO_ARCHIVAL_PROVENANCE.record_ids.includes('LAB-28'));
+  assert.equal(ZETA_BO_ARCHIVAL_PROVENANCE.universal_zeta_theorem_status, 'HELD_ARCHIVAL_PROVENANCE_UNRESOLVED');
+
+  const verdictDecomp = evaluateVerdictEquivalenceDecompositionWitness();
+  assert.equal(verdictDecomp.result_type, 'PROHIBITED_VERDICT_EQUIVALENCE_DECOMPOSITION');
+  assert.equal(verdictDecomp.all_individual_queries_set_valued, true);
+  assert.equal(verdictDecomp.recombined_target_unique, true);
+
+  const nonSub7 = runNonSubmodular7PatternsSuite();
+  assert.equal(nonSub7.total_patterns, 7);
+  assert.equal(nonSub7.passed_count, 7, JSON.stringify(nonSub7.patterns, null, 2));
+  assert.equal(nonSub7.all_passed, true);
+
+  const prov18 = runProviderAdversarial18Controls();
+  assert.equal(prov18.total_controls, 18);
+  assert.equal(prov18.passed_count, 18, JSON.stringify(prov18.controls, null, 2));
+  assert.equal(prov18.all_passed, true);
+
+  // RPB-35.J: verify all 8 refinement flags are emitted on transcript updates
+  const sess = createAdaptiveTranscriptSession({
+    worlds: [
+      { id: 'W1', target: 'A', features: { p: 'x' } },
+      { id: 'W2', target: 'B', features: { p: 'y' } },
+    ],
+  });
+  const st = sess.admitObservation({ probe_id: 'p', value: 'x', provider: 'rpc-1', upstream_source_id: 'u-1' });
+  const flags = st.refinement_log[0].rpb35_j_flags;
+  assert.equal(Object.keys(flags).length, 8);
+  assert.equal(flags.strictly_refines_partition, true);
+  assert.equal(flags.changes_target_image, true);
+  assert.equal(flags.creates_model_conflict, false);
 });

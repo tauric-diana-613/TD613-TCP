@@ -176,7 +176,7 @@ export function createStandaloneEngine({
   async function handle(method, route, body = {}) {
     const entryGeneration = generation;
     try {
-      if (method === 'GET' && route === '/local-api/status') {
+      if (String(method || '').toUpperCase() === 'GET' && route === '/local-api/status') {
         return {
           status: 200,
           json: {
@@ -204,6 +204,12 @@ export function createStandaloneEngine({
             canonical_solana_mints: CANONICAL_SOLANA_MINTS,
           },
         };
+      }
+      if (route === '/local-api/status') {
+        return bad('METHOD_NOT_ALLOWED', 405);
+      }
+      if (String(method || '').toUpperCase() !== 'POST') {
+        return bad('METHOD_NOT_ALLOWED', 405);
       }
 
       switch (route) {
@@ -559,11 +565,32 @@ export function createStandaloneEngine({
             }
             if (chain !== Number(tx.chain_id)) return bad('CHAIN_ID_MISMATCH');
           }
+          const priorMinedReceipt = (body.previous_receipt && body.previous_receipt.blockHash)
+            ? body.previous_receipt
+            : (tx.receipt && tx.receipt.blockHash ? tx.receipt : null);
           let receipt;
           try {
             receipt = await rpcCall('eth_getTransactionReceipt', [tx.transaction_hash]);
           } catch {
-            return ok({ ...tx, state: 'RECEIPT_UNAVAILABLE', receipt: null });
+            return ok({
+              ...tx,
+              state: 'RECEIPT_UNAVAILABLE',
+              receipt: null,
+              historical_mined_receipt: priorMinedReceipt,
+            });
+          }
+          if (receipt === null && priorMinedReceipt) {
+            return ok({
+              ...tx,
+              receipt: null,
+              historical_mined_receipt: priorMinedReceipt,
+              receipt_disappearance_observed: true,
+              state: 'RECEIPT_DISAPPEARED_REORG_OR_PROVIDER_DIVERGENCE',
+              receipt_reason: 'PRIOR_MINED_RECEIPT_NO_LONGER_RETURNED',
+              allowance_after_raw: null,
+              causal_attribution: 'UNESTABLISHED',
+              finality: 'UNESTABLISHED',
+            });
           }
           const classification = classifyApprovalReceipt(tx, receipt);
           if (classification.state !== 'RECEIPT_VALIDATED') {
@@ -764,16 +791,20 @@ export function createStandaloneEngine({
               });
             }
             let receipt = null;
+            let receiptQueryFailed = false;
             for (let attempt = 0; attempt < 6; attempt += 1) {
               try {
                 receipt = await rpcCall('eth_getTransactionReceipt', [sent.tx_hash]);
               } catch {
+                receiptQueryFailed = true;
                 break;
               }
               if (receipt || attempt === 5) break;
               await new Promise((resolve) => { setTimeout(resolve, Math.max(0, Math.min(2000, Number(body.receipt_poll_interval_ms ?? 250)))); });
             }
-            const receiptClassification = classifyApprovalReceipt({ transaction_hash: sent.tx_hash, owner, token }, receipt);
+            const receiptClassification = receiptQueryFailed && !receipt
+              ? { state: 'RECEIPT_UNAVAILABLE', reason: 'RECEIPT_QUERY_RPC_ERROR' }
+              : classifyApprovalReceipt({ transaction_hash: sent.tx_hash, owner, token }, receipt);
             const receiptValid = ['RECEIPT_VALIDATED', 'MINED_REVERTED'].includes(receiptClassification.state);
             let after = null;
             if (receiptValid && receipt?.status === '0x1') {
@@ -803,7 +834,7 @@ export function createStandaloneEngine({
               broadcast: sent,
               classification: receiptClassification,
               state: !receipt
-                ? 'SUBMITTED_PENDING'
+                ? (receiptQueryFailed ? 'RECEIPT_UNAVAILABLE' : 'SUBMITTED_PENDING')
                 : !receiptValid
                   ? 'RECEIPT_MALFORMED_OR_MISBOUND'
                   : receipt.status === '0x0'
