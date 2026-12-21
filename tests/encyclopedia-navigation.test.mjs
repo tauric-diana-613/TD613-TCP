@@ -121,7 +121,7 @@ test('retained instruments, evidence inventories and collection still execute',a
   const before=f.d.getElementById('engineResults').textContent;await f.click('[data-fadt-row="0"][data-fadt-bit="2"]');
   assert.notEqual(f.d.getElementById('engineResults').textContent,before);
   await f.click('[data-formula-filter="bridged"]');assert.match(f.d.getElementById('formulaSummary').textContent,/21 entries/);
-  await f.click('[data-view="evidence"]');await f.click('[data-evidence-kind="labs"]');assert.match(f.d.getElementById('evidenceSummary').textContent,/343 of 343/);
+  await f.click('[data-view="evidence"]');await f.click('[data-evidence-kind="labs"]');assert.match(f.d.getElementById('evidenceSummary').textContent,/344 of 344/);
   await f.click('[data-evidence-kind="burdens"]');assert.match(f.d.getElementById('evidenceSummary').textContent,/37 of 37/);
   await f.click('[data-view="sources"]');await f.click('[data-source-kind="pdf"]');assert.match(f.d.getElementById('sourceSummary').textContent,/7 of 7/);
   await f.click('[data-source-kind="contract"]');assert.match(f.d.getElementById('sourceSummary').textContent,/40 of 40/);
