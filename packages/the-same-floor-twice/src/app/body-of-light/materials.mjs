@@ -325,6 +325,10 @@ export function prepareModeBuffersAndPaintOverlay(ctx, {
     samplePoints: samplePts
   });
 
+  const positive = ['#00f5d4','#9cd9ff','#085961'][regIdx];
+  const negative = ['#ff3d9a','#d2a6ff','#a01d3c'][regIdx];
+  const backing = regIdx === 2 ? '#fff6df' : '#070a18';
+  const accent = ['#ffe066','#efcd8b','#824614'][regIdx];
   let participation = null;
   let meshRibbonData = null, meshRibbonVerts = 0;
   let swarmPointsData = null, swarmPointCount = 0;
@@ -343,7 +347,7 @@ export function prepareModeBuffersAndPaintOverlay(ctx, {
         const rad = (5.5 + pl.env * 8.5) * sp.persp;
         const g = ctx.createRadialGradient(sp.x, sp.y, 0.5, sp.x, sp.y, rad);
         g.addColorStop(0, '#ffffff');
-        g.addColorStop(0.5, state.silverHold ? 'rgba(215,232,255,0.88)' : (pl.alt ? 'rgba(255,68,168,0.88)' : 'rgba(0,245,212,0.88)'));
+        g.addColorStop(0.5, state.silverHold ? 'rgba(215,232,255,0.88)' : (pl.alt ? negative : positive));
         g.addColorStop(1, 'rgba(0,0,0,0)');
         ctx.fillStyle = g;
         ctx.beginPath();
@@ -430,7 +434,7 @@ export function prepareModeBuffersAndPaintOverlay(ctx, {
   for (let i = 0; i < freeEmittersScreen.length; i++) {
     const em = freeEmittersScreen[i];
     const isPos = em.polarity >= 0;
-    const col = isPos ? '#00f5d4' : '#ff3d9a';
+    const col = isPos ? positive : negative;
     const isFocus = i === hoverEmitterIdx || i === draggingEmitterIdx;
     const rad = isFocus ? 9.5 : 7.8;
 
@@ -442,8 +446,8 @@ export function prepareModeBuffersAndPaintOverlay(ctx, {
     ctx.stroke();
 
     ctx.globalAlpha = 1;
-    ctx.fillStyle = '#070a18';
-    ctx.strokeStyle = isFocus ? '#ffe066' : col;
+    ctx.fillStyle = backing;
+    ctx.strokeStyle = isFocus ? accent : col;
     ctx.lineWidth = isFocus ? 2.1 : 1.7;
     ctx.beginPath();
     ctx.arc(em.x, em.y, rad, 0, Math.PI * 2);
@@ -502,14 +506,14 @@ export function prepareModeBuffersAndPaintOverlay(ctx, {
     const isFocus = id === activeJointId || id === hoverJointId || id === draggingJointId;
     if (!isRes && !isFocus) continue;
 
-    const col = isActive ? (isPos ? '#00f5d4' : '#ff3d9a') : 'rgba(220, 232, 250, 0.72)';
+    const col = isActive ? (isPos ? positive : negative) : (regIdx === 2 ? '#534b42' : 'rgba(220, 232, 250, 0.72)');
     const r = isRes ? (isFocus ? 7.0 : 5.2) : 4.8;
 
     if (leadDiamonds.has(id)) {
       const dmR = (isFocus ? 10.2 : 8.2) * (j.persp || 1);
       const ang = Math.PI * 0.25 + time * 0.45;
       const g = ctx.createRadialGradient(j.x, j.y, 0.5, j.x, j.y, dmR * 2.2);
-      g.addColorStop(0, isFocus ? '#ffe066' : col);
+      g.addColorStop(0, isFocus ? accent : col);
       g.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = g;
       ctx.beginPath();
@@ -519,7 +523,7 @@ export function prepareModeBuffersAndPaintOverlay(ctx, {
       ctx.save();
       ctx.translate(j.x, j.y);
       ctx.rotate(ang);
-      ctx.strokeStyle = isFocus ? (state.silverHold ? '#e8f1ff' : '#ffe066') : col;
+      ctx.strokeStyle = isFocus ? (state.silverHold ? '#e8f1ff' : accent) : col;
       ctx.lineWidth = isFocus ? 1.65 : 1.25;
       ctx.beginPath();
       ctx.moveTo(-dmR, 0);
@@ -530,14 +534,14 @@ export function prepareModeBuffersAndPaintOverlay(ctx, {
       ctx.stroke();
       ctx.restore();
     } else if (isFocus) {
-      ctx.strokeStyle = state.silverHold ? '#e8f1ff' : '#ffe066';
+      ctx.strokeStyle = state.silverHold ? '#e8f1ff' : accent;
       ctx.lineWidth = 1.65;
       ctx.beginPath();
       ctx.arc(j.x, j.y, r + 5.0, 0, Math.PI * 2);
       ctx.stroke();
     }
 
-    ctx.fillStyle = 'rgba(8, 12, 24, 0.84)';
+    ctx.fillStyle = backing;
     ctx.strokeStyle = col;
     ctx.lineWidth = isActive ? 1.7 : 1.2;
     ctx.beginPath();

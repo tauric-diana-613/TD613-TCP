@@ -199,10 +199,13 @@ export function createFoundryRoom(controller) {
   function syncShuffleGlyph(snap) {
     const t=snap.domains.ambient;
     const still=snap.ambient_frozen || controller.state.clock.reducedMotion;
+    const finish = registerIndex();
+    const foils = finish === 1 ? ['#d9bc7a','#b2caff','#bd97e9','#def4ff']
+      : finish === 2 ? ['#9c451f','#9b761c','#17465c','#9c3044'] : null;
     const radiance=computePhasonicInterference(t*.12,.86);
     for (const [btn, lastTime] of [[els.shuffleBtn, lastShuffleTime], [els.materialShuffleBtn, lastMaterialShuffleTime], [els.mobileResetBtn, lastMobileResetTime]]) {
       if (!btn) continue;
-      btn.style.setProperty('--jewel-hue',String(still?174:(t*54+radiance.periodic_d3*33)%360));
+      btn.style.setProperty('--jewel-hue',String(finish===1?228:finish===2?42:still?174:(t*54+radiance.periodic_d3*33)%360));
       btn.style.setProperty('--jewel-glow',String(still?.62:.57+.19*radiance.quasiperiodic_phi));
       const pull=still?0:Math.max(0,1-(t-lastTime)*3.1);
       for (const [i,layer] of [...btn.querySelectorAll('.foundry-shuffle-stratum')].entries()) {
@@ -210,7 +213,7 @@ export function createFoundryRoom(controller) {
         const dy=still?0:w.interference*1.45+(i-1.5)*pull*2.2;
         const sx=still?1:1+w.quasiperiodic_phi*.10-pull*.17;
         layer.style.transform=`translateY(${dy.toFixed(2)}px) scaleX(${sx.toFixed(3)})`;
-        layer.style.color=`hsl(${still?174:(t*76+i*78+w.periodic_d3*24)%360} 96% 80%)`;
+        layer.style.color=foils ? foils[i % 4] : `hsl(${still?174:(t*76+i*78+w.periodic_d3*24)%360} 96% 80%)`;
         layer.style.fontVariationSettings=`"wght" ${Math.round(650+w.quasiperiodic_phi*120)}`;
       }
     }
@@ -473,10 +476,10 @@ export function createFoundryRoom(controller) {
     ctx.clearRect(0, 0, m.width, m.height);
     if (!glPipe || glContextLost) {
       // Safe 2D fallback backdrop + anatomical wireframe when WebGL2 is unavailable (`TSFT-46`)
-      ctx.fillStyle = registerIndex() === 2 ? '#f4efe4' : '#060814';
+      ctx.fillStyle = ['#060814','#080919','#f4efe4'][registerIndex()];
       ctx.fillRect(0, 0, m.width, m.height);
       ctx.save();
-      ctx.strokeStyle = activeState.silverHold ? '#e8f1ff' : (registerIndex() === 2 ? '#1a2538' : '#00f5d4');
+      ctx.strokeStyle = activeState.silverHold ? (registerIndex() === 2 ? '#586473' : '#e8f1ff') : ['#00f5d4','#b6c9ff','#1a2538'][registerIndex()];
       ctx.lineWidth = 2.2;
       for (const [aId, bId] of (activeState.showManikin?RIGID_BONE_EDGES:[])) {
         const a2 = segBundle.joints2D[aId], b2 = segBundle.joints2D[bId];
@@ -1380,6 +1383,7 @@ export function createFoundryRoom(controller) {
       lastCoutureTime = null;
       resetPhysicsClock();
     }
+    if (reason === 'REGISTER_CHANGED') syncShuffleGlyph(controller.state.clock.snapshot());
     paintFrame(controller.state.clock.snapshot());
     syncUI();
   }

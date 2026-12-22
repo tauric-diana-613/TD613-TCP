@@ -168,6 +168,7 @@ export function bootExhibition(mountEl = document.body, initialSpec = null) {
               <div class="action-row" style="margin-top:10px">
                 <button type="button" class="pill pill-gold" data-act="runSelfInProv">Run Self-Application Witness</button>
               </div>
+              <div class="micro-label">The Same Floor Twice · v6.2.0</div>
               <pre class="spec-status mono" data-el="provStatus" style="margin-top:10px"></pre>
               <details style="margin-top:10px">
                 <summary class="pill mono" style="display:inline-flex;cursor:pointer">Embedded Font &amp; Third-Party Licenses (SIL OFL-1.1)</summary>
@@ -350,7 +351,10 @@ export function bootExhibition(mountEl = document.body, initialSpec = null) {
     if (activeInstance) { activeInstance.unmount(); activeInstance = null; }
     clearEl(stageEl);
     const factory = roomFactories[roomId] || createFeaturedRoom;
-    activeInstance = factory(controller);
+    activeInstance = roomId === 'featured' ? factory(controller, () => {
+      openInstrument('provenance');
+      instrumentModal.querySelector('[data-tab="provenance"]').focus();
+    }) : factory(controller);
     activeRoomId = roomId;
     activeInstance.mount(stageEl);
     bindMobileSeal();
@@ -433,11 +437,13 @@ export function bootExhibition(mountEl = document.body, initialSpec = null) {
   };
   for (const tb of tabBtns) tb.addEventListener('click', () => selectTab(tb.dataset.tab));
 
+  let instrumentOrigin = null;
   const openInstrument = (tabId = 'acquire') => {
     if (!specEditor.value.trim()) specEditor.value = AIX_DRAFT_EXAMPLES.writtenSpec;
     specStatus.textContent = state.lastSelfWitness
       ? JSON.stringify(state.lastSelfWitness, null, 2)
       : 'Ready. Paste any written spec, rendered HTML copy draft, or JSON spec and ignite live.';
+    instrumentOrigin = document.activeElement;
     selectTab(tabId);
     instrumentModal.hidden = false;
     instrumentBtn.setAttribute('aria-expanded', 'true');
@@ -445,6 +451,7 @@ export function bootExhibition(mountEl = document.body, initialSpec = null) {
   const closeInstrument = () => {
     instrumentModal.hidden = true;
     instrumentBtn.setAttribute('aria-expanded', 'false');
+    instrumentOrigin?.focus({ preventScroll: true });
   };
   instrumentBtn.addEventListener('click', () => (instrumentModal.hidden ? openInstrument('acquire') : closeInstrument()));
   mountEl.querySelector('[data-act="closeInstrument"]').addEventListener('click', closeInstrument);
@@ -536,9 +543,11 @@ export function bootExhibition(mountEl = document.body, initialSpec = null) {
   if (typeof window !== 'undefined') {
     window.addEventListener('keydown', (ev) => {
       const tag = ev.target?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (ev.key === 'Escape' && exhibitionGuide.isOpen()) { exhibitionGuide.close(); return; }
       if (ev.key === 'Escape' && !instrumentModal.hidden) { closeInstrument(); return; }
+      if (ev.key === 'Escape' && activeInstance?.closeDrawer?.()) return;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || ev.target?.isContentEditable) return;
+      if (ev.key === ' ' && ev.target?.closest?.('button, a, [role="button"]')) return;
       if (ev.key === '?' && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
         ev.preventDefault();
         if (!instrumentModal.hidden) closeInstrument();

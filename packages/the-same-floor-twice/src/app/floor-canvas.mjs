@@ -839,6 +839,16 @@ export function createFloorCanvas(canvas, {
     scheduleCameraPaint();
   }
 
+  // Use the same projections and ambient clock as the floor. A replay never
+  // visits the solver or edits the mathematical route.
+  let entrance = null;
+  const silver = createGlowSpriteBank([[184,201,255]],64)[0];
+  function illuminate(state) {
+    const snap = state.clock.snapshot();
+    entrance = snap.ambient_frozen ? null : { floor: state.floor, start: snap.domains.ambient,
+      duration: state.burstPlayback.active ? 0.88 : 2.35 };
+  }
+
   function paint(state, clockSnap, { cameraOnly = false } = {}) {
     if (disposed || !ctx) return false;
     // The host-clock paint incorporates pending pointer/resize camera state.
@@ -976,7 +986,7 @@ export function createFloorCanvas(canvas, {
     } else if (compositeSeparatedGl) {
       const nextOp = !state.layers.underlight
         ? '0'
-        : (inFocus ? '0.18' : (vellum ? '0.18' : (isImpossibleExclude ? '0.78' : (rave ? '0.52' : '0.36'))));
+        : (inFocus ? '0.18' : (vellum ? '0.18' : (rave ? (isImpossibleExclude ? '0.78' : '0.52') : (isImpossibleExclude ? '0.19' : '0.065'))));
       if (nextOp !== lastGlOpacity) {
         lastGlOpacity = nextOp;
         if (underCanvas?.style) underCanvas.style.opacity = nextOp;
@@ -1015,7 +1025,7 @@ export function createFloorCanvas(canvas, {
         ctx.closePath();
         ctx.clip();
         const diskR = floor.radius * scale;
-        ctx.globalAlpha = vellum ? 0.22 : (inFocus ? 0.20 : (isImpossibleExclude ? 0.80 : (rave ? 0.62 : 0.48)));
+        ctx.globalAlpha = vellum ? 0.22 : (inFocus ? 0.20 : (rave ? (isImpossibleExclude ? .8 : .62) : (isImpossibleExclude ? .19 : .065)));
         if (rave) ctx.globalCompositeOperation = 'screen';
         ctx.drawImage(underCache2D, cx - diskR * 1.12, stageCy - diskR * 1.04, diskR * 2.24, diskR * 2.08);
         ctx.restore();
@@ -1072,7 +1082,7 @@ export function createFloorCanvas(canvas, {
 
     // 5. Quantized-Bucket Batched 3D Exact Penrose P3 Rhombi (GPU WebGL2 geometry or Canvas2D fallback)
     const bucketCount = tier === 'CALM' ? 5 : (tier === 'FLUID' ? 6 : 12);
-    const sheenPhase = t * (rave ? 0.85 : 0.12);
+    const sheenPhase = rave ? t*.85 : vellum ? t*.12 : t*.36 + (is3d ? Math.atan2(M[3], M[0]) : 0);
     const rhombi = floor.rhombi;
 
     if (useGlScene) {
@@ -1090,18 +1100,9 @@ export function createFloorCanvas(canvas, {
               hslToRgba(hue, isThick ? 68 : 60, 13 + sheen * 15, (isImpossibleExclude ? 0.7 : 0.55) * floorFade, bucketRgbaScratch, off);
             }
           } else if (!vellum) {
-            if (isImpossibleInclude) {
-              bucketRgbaScratch[off] = (isThick ? 176 : 224) / 255;
-              bucketRgbaScratch[off + 1] = (isThick ? 62 : 154) / 255;
-              bucketRgbaScratch[off + 2] = (isThick ? 46 : 68) / 255;
-              bucketRgbaScratch[off + 3] = ((isThick ? 0.22 : 0.18) + sheen * 0.12) * floorFade;
-            } else {
-              const luma = isThick ? Math.round(24 + sheen * 20) : Math.round(14 + sheen * 15);
-              bucketRgbaScratch[off] = (luma + 8) / 255;
-              bucketRgbaScratch[off + 1] = (luma + 12) / 255;
-              bucketRgbaScratch[off + 2] = (luma + 20) / 255;
-              bucketRgbaScratch[off + 3] = 0.66 * floorFade;
-            }
+            const band = sheen ** 4;
+            hslToRgba(213 + 52 * band + (isThick ? 0 : 12), 48, 4 + 28 * band,
+              (isImpossibleInclude ? .67 : .9) * floorFade, bucketRgbaScratch, off);
           } else {
             bucketRgbaScratch[off] = (isThick ? 248 : 226) / 255;
             bucketRgbaScratch[off + 1] = (isThick ? 243 : 216) / 255;
@@ -1127,11 +1128,7 @@ export function createFloorCanvas(canvas, {
         if (isImpossibleInclude) hslToRgba(27, 100, 68, 0.78 * floorFade, edgeRgbaScratch, 0);
         else hslToRgba(235, 95, 66, 0.52 * floorFade, edgeRgbaScratch, 0);
       } else if (!vellum) {
-        if (isImpossibleInclude) {
-          edgeRgbaScratch[0] = 242 / 255; edgeRgbaScratch[1] = 118 / 255; edgeRgbaScratch[2] = 92 / 255; edgeRgbaScratch[3] = 0.54 * floorFade;
-        } else {
-          edgeRgbaScratch[0] = 224 / 255; edgeRgbaScratch[1] = 189 / 255; edgeRgbaScratch[2] = 112 / 255; edgeRgbaScratch[3] = 0.34 * floorFade;
-        }
+        hslToRgba(isImpossibleInclude ? 261 : 219, 54, 78, .53 * floorFade, edgeRgbaScratch, 0);
       } else {
         if (isImpossibleInclude) {
           edgeRgbaScratch[0] = 148 / 255; edgeRgbaScratch[1] = 48 / 255; edgeRgbaScratch[2] = 34 / 255; edgeRgbaScratch[3] = 0.56 * floorFade;
@@ -1186,14 +1183,9 @@ export function createFloorCanvas(canvas, {
               ctx.strokeStyle = `hsla(${(hue + 35) % 360}, 95%, ${56 + sheen * 20}%, ${(0.36 + sheen * 0.42).toFixed(2)})`;
             }
           } else if (!vellum) {
-            if (isImpossibleInclude) {
-              ctx.fillStyle = isThick ? `rgba(176, 62, 46, ${(0.22 + sheen * 0.12).toFixed(2)})` : `rgba(224, 154, 68, ${(0.18 + sheen * 0.12).toFixed(2)})`;
-              ctx.strokeStyle = 'rgba(242, 118, 92, 0.54)';
-            } else {
-              const luma = isThick ? Math.round(24 + sheen * 20) : Math.round(14 + sheen * 15);
-              ctx.fillStyle = `rgba(${luma + 8}, ${luma + 12}, ${luma + 20}, 0.66)`;
-              ctx.strokeStyle = `rgba(224, 189, 112, ${(0.22 + sheen * 0.22).toFixed(2)})`;
-            }
+            const band = sheen ** 4;
+            ctx.fillStyle = `hsla(${213 + 52*band + (isThick ? 0 : 12)},48%,${4+28*band}%,.9)`;
+            ctx.strokeStyle = '#c5cfdf';
           } else {
             ctx.fillStyle = isThick ? `rgba(248, 243, 232, ${(0.78 + sheen * 0.1).toFixed(2)})` : `rgba(226, 216, 197, ${(0.74 + sheen * 0.1).toFixed(2)})`;
             ctx.strokeStyle = isImpossibleInclude ? 'rgba(148, 48, 34, 0.56)' : 'rgba(26, 37, 56, 0.55)';
@@ -1212,7 +1204,7 @@ export function createFloorCanvas(canvas, {
       ctx.strokeStyle = rave
         ? (isImpossibleInclude ? 'hsla(27, 100%, 68%, 0.78)' : 'hsla(235, 95%, 66%, 0.52)')
         : (!vellum
-          ? (isImpossibleInclude ? 'rgba(242, 118, 92, 0.54)' : 'rgba(224, 189, 112, 0.34)')
+          ? (isImpossibleInclude ? 'rgba(184, 159, 242, 0.67)' : 'rgba(180, 200, 244, 0.54)')
           : (isImpossibleInclude ? 'rgba(148, 48, 34, 0.56)' : 'rgba(26, 37, 56, 0.55)'));
       ctx.stroke();
       ctx.restore();
@@ -1234,8 +1226,8 @@ export function createFloorCanvas(canvas, {
         if (rave && hits >= 3) hotSegs.push([a, b]);
         else { ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); }
       }
-      ctx.strokeStyle = rave ? 'rgba(0, 245, 212, 0.62)' : (vellum ? 'rgba(35, 114, 126, 0.72)' : 'rgba(79, 209, 197, 0.72)');
-      ctx.lineWidth = rave ? 2.1 : 1.7;
+      ctx.strokeStyle = rave ? 'rgba(0, 245, 212, 0.62)' : (vellum ? 'rgba(35, 114, 126, 0.72)' : 'rgba(224, 190, 126, 0.64)');
+      ctx.lineWidth = rave ? 2.1 : vellum ? 1.7 : 1.05;
       ctx.stroke();
       if (hotSegs.length) {
         ctx.beginPath();
@@ -1247,10 +1239,68 @@ export function createFloorCanvas(canvas, {
       ctx.restore();
     }
 
-    // 7. Expanding Flip Shockwave Rings
-    if (rave && state.shockwaves.length > 0) {
+    // A moving front traces real edges. Supernova catches only SAT-confirmed
+    // overlaps. Abyss lifts pigment from the rejected boundary candidates.
+    if (clockSnap.ambient_frozen || entrance?.floor !== floor) entrance = null;
+    const phase = entrance ? (t - entrance.start) / entrance.duration : 1;
+    if (phase >= 1) entrance = null;
+    if (entrance || (state.loopPlayback?.active && !clockSnap.ambient_frozen)) {
+      const loop = !entrance;
+      const u = loop ? state.loopPlayback.progress : phase;
+      const fade = loop ? 1 : Math.min(1, (1-u)*5);
+      const inward = isImpossibleExclude && !loop;
+      const front = (inward ? 1-u : u) * 1.25 - 0.09;
+      const ink = vellum ? (inward ? '#562c49' : '#174762') : rave ? '#27ffef' : '#729aff';
+      const flash = vellum ? '#b45b1b' : rave ? '#ff835c' : '#d5c0ff';
       ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
+      if (!vellum) ctx.globalCompositeOperation = 'lighter';
+      ctx.lineCap = 'round';
+      for (let pass=0; pass<2; pass++) {
+        ctx.beginPath();
+        for (const e of floor.edges) {
+          if (loop && (!state.layers.scars || !state.edgeScars.has(e.ek))) continue;
+          const c = verts.get(e.a);
+          const d = loop ? (Math.atan2(c.y,c.x)+Math.PI)/(2*Math.PI) : Math.hypot(c.x,c.y)/floor.radius;
+          if (Math.abs(d - front) > (pass ? .055 : .15)) continue;
+          const a = lastProjMap.get(e.a), b = lastProjMap.get(e.b);
+          ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y);
+        }
+        ctx.lineWidth = pass ? 1.65 : 5;
+        ctx.strokeStyle = pass ? (vellum ? '#d59a27' : '#ffe8af') : (isImpossibleInclude ? flash : ink);
+        ctx.globalAlpha = fade * (pass ? .94 : .42);
+        ctx.stroke();
+      }
+      if (isImpossibleInclude && !loop) {
+        ctx.fillStyle = flash;
+        ctx.beginPath();
+        for (const i of state.integrity.overlapTiles || []) {
+          const r = rhombi[i], c = verts.get(r.key);
+          if (Math.abs(Math.hypot(c.x,c.y)/floor.radius - front) > .21) continue;
+          const a = lastProjMap.get(r.key), b = lastProjMap.get(r.k3);
+          const x = (a.x+b.x)/2, y = (a.y+b.y)/2;
+          ctx.moveTo(x+3,y); ctx.arc(x,y,3,0,Math.PI*2);
+        }
+        ctx.globalAlpha = .85*fade;
+        ctx.fill();
+      }
+      if (!loop) for (const c of floor.ties) {
+        const d = Math.hypot(c.x,c.y)/floor.radius;
+        const strength = 1 - Math.abs(d-front)*3.5;
+        if (strength <= 0 || (!inward && !verts.has(c.key))) continue;
+        const p = inward ? project3D(c.x*(1-u*.55), c.y*(1-u*.55), 4*u) : lastProjMap.get(c.key);
+        drawGlowSprite(ctx, rave ? glowSprites[isImpossibleInclude ? 1 : 0] : vellum ? goldSprite : silver,
+          p.x,p.y,8+strength*14,strength*fade);
+        ctx.globalAlpha = strength*fade;
+        ctx.fillStyle = vellum ? ink : '#fff9de';
+        ctx.fillRect(p.x-1,p.y-1,2.4,3.4);
+      }
+      ctx.restore();
+    }
+
+    // 7. Expanding Flip Shockwave Rings
+    if (!clockSnap.ambient_frozen && state.shockwaves.length > 0) {
+      ctx.save();
+      if (!vellum) ctx.globalCompositeOperation = 'lighter';
       for (let i = state.shockwaves.length - 1; i >= 0; i--) {
         const sw = state.shockwaves[i];
         const age = t - sw.bornAt;
@@ -1258,7 +1308,7 @@ export function createFloorCanvas(canvas, {
         const frac = age / 1.6;
         const p = project3D(sw.x, sw.y, 0.35 + frac * 1.4);
         const rad = (8 + frac * 54) * p.s;
-        ctx.strokeStyle = sw.color;
+        ctx.strokeStyle = rave ? sw.color : vellum ? '#a1671b' : '#b1c9ff';
         ctx.globalAlpha = (1 - frac) * 0.82 * floorFade;
         ctx.lineWidth = 2.0 * (1 - frac * 0.6);
         ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, Math.PI * 2); ctx.stroke();
@@ -1294,9 +1344,9 @@ export function createFloorCanvas(canvas, {
     }
 
     // 9. Sprite-Accelerated Swarm + 3D Fairy Orbs + Pointer Comet
-    if (state.layers.fairyLights && !vellum) {
+    if (state.layers.fairyLights) {
       ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
+      if (!vellum) ctx.globalCompositeOperation = 'lighter';
       const orbFade = inFocus ? 0.25 : 1.0;
 
       if (!inFocus && (tier === 'FULL' || !isSoftwareRenderer) && !cameraOnly && (lastSwarmTime < 0 || Math.abs(t - lastSwarmTime) >= 0.09)) {
@@ -1312,7 +1362,7 @@ export function createFloorCanvas(canvas, {
         for (let i = 0; i < cachedSwarm.length; i += swarmStride) {
           const ag = cachedSwarm[i];
           const sx = ag.x ?? (W * 0.5), sy = ag.y ?? (H * 0.5);
-          const spr = glowSprites[i % glowSprites.length];
+          const spr = rave ? glowSprites[i % glowSprites.length] : vellum ? goldSprite : silver;
           drawGlowSprite(ctx, spr, sx, sy, rave ? 10 : 6.5, (rave ? 0.52 : 0.26) * orbFade);
         }
       }
@@ -1327,7 +1377,13 @@ export function createFloorCanvas(canvas, {
         const p = project3D(wx, wy, wz);
         const twinkle = 0.45 + 0.55 * Math.sin(t * 4.2 + f.phase);
         const rad = f.size * (rave ? 4.4 : 2.8) * p.s * (0.7 + twinkle * 0.55);
-        const spr = rave ? glowSprites[f.spriteIdx] : goldSprite;
+        const spr = rave ? glowSprites[f.spriteIdx] : (vellum || i%3===0 ? goldSprite : silver);
+        if (vellum) {
+          ctx.fillStyle = i%2 ? '#9b5518' : '#275660';
+          ctx.globalAlpha = orbFade * (.48 + .4*twinkle);
+          ctx.fillRect(p.x-1,p.y-1,1.8,3);
+          ctx.globalAlpha = 1;
+        }
         drawGlowSprite(ctx, spr, p.x, p.y, rad, (rave ? 0.88 : 0.48) * twinkle * orbFade);
       }
 
@@ -1338,7 +1394,7 @@ export function createFloorCanvas(canvas, {
             sp.x += sp.vx; sp.y += sp.vy; sp.life -= 0.048;
           }
           if (sp.life <= 0) { comet.splice(i, 1); continue; }
-          drawGlowSprite(ctx, glowSprites[sp.spriteIdx], sp.x, sp.y, 5 + sp.life * 9, sp.life * 0.72);
+          drawGlowSprite(ctx, rave ? glowSprites[sp.spriteIdx] : vellum ? goldSprite : silver, sp.x, sp.y, 5 + sp.life * 9, sp.life * 0.72);
         }
       }
       ctx.restore();
@@ -1436,9 +1492,9 @@ export function createFloorCanvas(canvas, {
         }
 
         const frontBaseAlpha = inFocus ? 0.88 : (rave ? 0.56 : 0.44);
-        const frontR = vellum ? 26 / 255 : 224 / 255;
-        const frontG = vellum ? 37 / 255 : 179 / 255;
-        const frontB = vellum ? 56 / 255 : 84 / 255;
+        const frontR = vellum ? 26 / 255 : .74;
+        const frontG = vellum ? 37 / 255 : .81;
+        const frontB = vellum ? 56 / 255 : .98;
         for (let axis = 0; axis < 6; axis++) {
           const axisShimmer = clockSnap.reduced_motion
             ? 1.0
@@ -1530,7 +1586,7 @@ export function createFloorCanvas(canvas, {
           for (let i = 0; i < pts.length; i += 2) {
             ctx.moveTo(pts[i].x, pts[i].y); ctx.lineTo(pts[i + 1].x, pts[i + 1].y);
           }
-          ctx.strokeStyle = rave ? AXIS6_COLORS[axis] : (vellum ? '#4b5563' : '#9c7d3c');
+          ctx.strokeStyle = rave ? AXIS6_COLORS[axis] : (vellum ? '#4b5563' : '#756da6');
           ctx.stroke();
         }
         // Front struts with subtle irrational quasiperiodic shimmer per icosahedral axis family
@@ -1546,14 +1602,14 @@ export function createFloorCanvas(canvas, {
           for (let i = 0; i < pts.length; i += 2) {
             ctx.moveTo(pts[i].x, pts[i].y); ctx.lineTo(pts[i + 1].x, pts[i + 1].y);
           }
-          ctx.strokeStyle = rave ? AXIS6_COLORS[axis] : (vellum ? '#1a2538' : '#e0b354');
+          ctx.strokeStyle = rave ? AXIS6_COLORS[axis] : (vellum ? '#1a2538' : '#c5cfdf');
           ctx.stroke();
         }
       }
 
       // Cupola vertices (size & glow scaled cleanly by depth in front vs back)
       ctx.globalAlpha = inFocus ? 0.92 : (rave ? 0.8 : 0.55);
-      ctx.fillStyle = rave ? '#ffe066' : (vellum ? '#1a2538' : '#e0b354');
+      ctx.fillStyle = rave ? '#ffe066' : (vellum ? '#1a2538' : '#c5cfdf');
       ctx.beginPath();
       const vStride = inFocus ? 1 : 2;
       for (let idx = 0; idx < cup.keys.length; idx += vStride) {
@@ -1607,7 +1663,7 @@ export function createFloorCanvas(canvas, {
         : (rave ? [7 / 255, 8 / 255, 22 / 255] : [10 / 255, 14 / 255, 22 / 255]);
       const texAlpha = (!state.layers.underlight || !underCacheValid)
         ? 0
-        : (vellum ? 0.14 : (inFocus ? 0.18 : (isImpossibleExclude ? 0.78 : (rave ? 0.52 : 0.36))));
+        : (vellum ? 0.14 : (inFocus ? 0.18 : (isImpossibleExclude ? (rave ? .78 : .19) : (rave ? 0.52 : 0.065))));
       foundry.drawScene({
         bg: bgRgb,
         texAlpha,
@@ -1666,7 +1722,7 @@ export function createFloorCanvas(canvas, {
       ctx.restore();
     }
     if (isImpossibleInclude) {
-      ctx.strokeStyle = rave ? '#ff3d9a' : '#ff7c66';
+      ctx.strokeStyle = rave ? '#ff3d9a' : vellum ? '#883a27' : '#dac3ff';
       ctx.lineWidth = 1.7;
       ctx.beginPath();
       for (const k of floor.keys) {
@@ -1731,6 +1787,7 @@ export function createFloorCanvas(canvas, {
 
   return {
     paint,
+    illuminate,
     paintCameraOnly: scheduleCameraPaint,
     camera,
     resize,

@@ -82,6 +82,7 @@ export function createPhasonDial(canvas, controller) {
     const { size: S, dpr, cx, cy, scale } = resize();
     const toPx = (ax, ay) => [cx + ax * scale, cy - ay * scale];
     const outerR = maxR() * scale;
+    const raven = state.register === 'OBSIDIAN_CAUSTIC';
     const dark = state.register !== 'VELLUM_FOLIO';
 
     ctx.save();
@@ -91,7 +92,7 @@ export function createPhasonDial(canvas, controller) {
     // Astrolabe face
     if (dark) {
       const g = ctx.createRadialGradient(cx, cy, 4, cx, cy, outerR + 6);
-      g.addColorStop(0, '#161d2b');
+      g.addColorStop(0, raven ? '#423565' : '#161d2b');
       g.addColorStop(1, '#0b0f17');
       ctx.fillStyle = g;
     } else {
@@ -142,7 +143,7 @@ export function createPhasonDial(canvas, controller) {
       ctx.strokeStyle = dark ? 'rgba(79, 209, 197, 0.28)' : 'rgba(248, 244, 235, 0.85)';
       ctx.lineWidth = 4.6;
       ctx.stroke();
-      ctx.strokeStyle = dark ? '#5eead4' : 'rgba(35, 99, 110, 0.92)';
+      ctx.strokeStyle = raven ? '#c5cfdf' : dark ? '#5eead4' : 'rgba(35, 99, 110, 0.92)';
       ctx.lineWidth = 2.0;
       ctx.stroke();
     }

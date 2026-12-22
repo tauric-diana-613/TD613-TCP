@@ -666,6 +666,7 @@ export function runSelfApplicationWitness(controller) {
 
   return Object.freeze({
     schema: 'wildfield.same-floor.self-application-witness/v3',
+    edition: 'v6.2.0',
     pass: (
       returnedExactMatch &&
       st.cumulativeFlips > 0 &&
@@ -674,6 +675,14 @@ export function runSelfApplicationWitness(controller) {
       !intExc.valid_penrose_patch &&
       openForm.eligible_proposal_count === 1
     ),
+    unmet_checks: [
+      !returnedExactMatch && 'Floor mismatch',
+      !st.cumulativeFlips && 'No flips',
+      !windingConsistent && 'Check winding',
+      intInc.valid_penrose_patch && 'Check Supernova integrity',
+      intExc.valid_penrose_patch && 'Check Abyss integrity',
+      openForm.eligible_proposal_count !== 1 && 'Check Open-Form F6'
+    ].filter(Boolean),
     floor_return: {
       origin_digest: preFloorDigest,
       returned_digest: st.floor.digest,
