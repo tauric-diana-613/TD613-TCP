@@ -624,8 +624,7 @@ export function createExhibitionState({ reducedMotion = false, spec: rawSpec = D
     setRegister(reg) {
       state.register = REGISTERS.includes(reg) ? reg : 'WILD_RAVE';
       state.spec = { ...state.spec, register: state.register };
-      // A change of finish must preserve explicit layer and camera choices.
-      if (state.register !== 'WILD_RAVE') state.layers.autoOrbit = false;
+      // A change of finish preserves explicit layer and camera choices.
       clock._eventCount += 1;
       clock._lastEventTag = `REGISTER:${state.register}`;
       emit('REGISTER_CHANGED');
@@ -635,15 +634,21 @@ export function createExhibitionState({ reducedMotion = false, spec: rawSpec = D
       api.setRegister(REGISTERS[(idx + 1) % REGISTERS.length]);
     },
     /** Independent 6D internal projection controls (strictly distinct from 3D camera!). */
-    setCupolaProjection(partial = {}) {
+    setCupolaProjection(partial = {}, reason = 'CUPOLA_PROJECTION_CHANGED') {
       const next = { ...state.cupolaControl, ...partial };
       if (partial.shift !== undefined && partial.coupledToFloor === undefined) {
         next.coupledToFloor = false;
       }
+      // A live link samples immediately. Explicit shifts (including imported
+      // snapshots) are authoritative until the next floor sample.
+      if (partial.coupledToFloor && !partial.shift) {
+        const [x,y] = TG.sigmaActual(state.sigma);
+        next.shift = [0.16 * x, 0.16 * y, next.shift[2]];
+      }
       rebuildCupola(next);
       clock._resynthesisEpoch += 1;
       clock._lastResynthesisTag = 'CUPOLA_6D_PROJECTION';
-      emit('CUPOLA_PROJECTION_CHANGED');
+      emit(reason);
     },
     setCupolaFocus(enabled) {
       const next = Boolean(enabled);
@@ -851,6 +856,49 @@ export function createExhibitionState({ reducedMotion = false, spec: rawSpec = D
       state.layers.autoOrbit = false;
       applyFloor(state.startSigma, { tag: 'RETURN_TO_START_SIGMA' });
     },
+    resetDial() {
+      // The drawn thread is independent of routeHistory, winding and the signed receipt.
+      state.trail = [TG.sigmaActual(state.sigma)];
+      emit('DIAL_CLEARED');
+    },
+    resetDome() {
+      const def = DEFAULT_EXHIBITION_SPEC.floor;
+      state.loopPlayback.active = state.burstPlayback.active = false;
+      state.cupolaFocus = false;
+      state.inspectedKey = null;
+      state.performanceTier = 'AUTO';
+      state.layers = { ...def.layers, underlightOptic: def.underlightOptic };
+      chosenSector = null;
+      state._orbitTick = 0;
+      lastAutoOrbitTickSec = -1;
+      // Record real displacement, retaining the origin and history for the proof rooms.
+      if (!TG.sigmaEquals(state.sigma, INITIAL_SIGMA) || state.tieMode !== def.tieMode) {
+        applyFloor(INITIAL_SIGMA, { approach: initialApproach, tieMode: def.tieMode, silentCupola: true, silentEmit: true });
+      }
+      rebuildCupola(def.cupola6d);
+      state.shockwaves.length = 0;
+      state.trail = [TG.sigmaActual(state.sigma)];
+      emit('DOME_RESET');
+    },
+    shuffleDome(optics, random = Math.random) {
+      const pick = list => list[Math.floor(random() * list.length)];
+      const tick = (min, steps) => (min + 2 * Math.floor(random() * steps)) / 100;
+      const keys = Object.keys(DEFAULT_EXHIBITION_SPEC.floor.layers);
+      const mask = 1 + Math.floor(random() * (2 ** keys.length - 1));
+      keys.forEach((key, i) => { state.layers[key] = Boolean(mask & (1 << i)); });
+      state.layers.underlightOptic = pick(optics);
+      state.performanceTier = pick(PERFORMANCE_TIERS);
+      // Focus requires a visible dome and a stationary floor. Leave it if incompatible.
+      if (!state.layers.cupola6d || state.layers.autoOrbit) state.cupolaFocus = false;
+      const coupledToFloor = random() < 0.5;
+      const xy = coupledToFloor ? TG.sigmaActual(state.sigma).map(x => x * .16) : [tick(-140, 141), tick(-140, 141)];
+      api.setCupolaProjection({
+        coupledToFloor,
+        shift: [...xy, tick(-140, 141)],
+        windowRadius: tick(60, 61),
+        windowKind: pick(['BOX', 'SPHERE'])
+      }, 'DOME_SHUFFLED');
+    },
     resetJourney() {
       state.loopPlayback.active = false;
       state.burstPlayback.active = false;
@@ -894,10 +942,10 @@ export function createExhibitionState({ reducedMotion = false, spec: rawSpec = D
       clock._lastEventTag = `LAYER:${key}`;
       emit('LAYER_CHANGED');
     },
-    inspectCandidate(key, jumpToChamber = false) {
+    inspectCandidate(key, jumpToChamber = false, { silent = false } = {}) {
       state.inspectedKey = key;
       if (jumpToChamber) api.setRoom('chamber');
-      else emit('INSPECT_CANDIDATE');
+      else if (!silent) emit('INSPECT_CANDIDATE');
     },
     toggleRest() {
       const next = !clock.rest;

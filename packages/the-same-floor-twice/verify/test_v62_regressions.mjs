@@ -88,8 +88,9 @@ assert.ok(room3Src.includes('Armoire'), 'Room III must use Armoire');
 assert.ok(room3Src.includes('data-act="shuffleMaterial"'), 'Room III must include Material shuffle button');
 assert.ok(room3Src.includes('data-act="resetMaterial"'), 'Room III must include Reset Material button');
 assert.ok(room3Src.includes('class="foundry-mobile-reset-float"'), 'Room III must include floating mobile reset button');
-assert.ok(room3Src.includes('editDisclosure.open = true'), 'Room III mobile must preset Studio · Composition · Acquire open');
-assert.ok(room3Src.includes('syncViewportChrome'), 'Room III must guard wide/landscape transitions on editDisclosure');
+assert.ok(room3Src.includes("els.studio.open = panel === 'studio'"), 'Choosing Studio opens its settings directly');
+assert.ok(room3Src.includes('watchInput(root,') && room3Src.includes('if (layer && !touch()) els.studio.open = false'),
+  'Parent disclosure closes on desktop and survives on touch');
 const cssSrc = fs.readFileSync(path.join(rootDir, 'src', 'styles', 'exhibition.css'), 'utf8');
 assert.ok(cssSrc.includes('@media(min-width:821px) and (max-height:520px)'), 'Room III must keep short-landscape sidebar clearance rules');
 

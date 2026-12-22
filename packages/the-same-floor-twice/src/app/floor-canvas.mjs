@@ -389,6 +389,7 @@ export function createFloorCanvas(canvas, {
   tilted = true,
   onPickCandidate,
   onPickCupolaVertex,
+  inspecting = () => false,
   onCameraInteraction
 } = {}) {
   const camera = externalCamera || createArcballCamera({ autoRotate, ambientDrift, tilted });
@@ -485,7 +486,7 @@ export function createFloorCanvas(canvas, {
           minDpr: 0.25,
           maxPixels: 2000000,
           minWidth: 260,
-          minHeight: 280,
+          minHeight: 90,
           onResize: () => { underCacheValid = false; }
         });
         const m = glMetrics.syncNow();
@@ -591,6 +592,7 @@ export function createFloorCanvas(canvas, {
   let lastCupola = null;
   let cachedCupolaDigest = '';
   let cachedCupolaOrder = { beamKeys: [], faces: [], edges: [] };
+  let shadowFloor = null, lostKeys;
   let lastProjMap = new Map();
   let lastCupolaProj = new Map();
   let hoveredKey = null;
@@ -648,7 +650,7 @@ export function createFloorCanvas(canvas, {
     maxDpr: 2,
     maxPixels: 1250000,
     minWidth: 260,
-    minHeight: 280,
+    minHeight: 90,
     onResize: () => {
       try {
         const rect = canvas.getBoundingClientRect();
@@ -711,8 +713,19 @@ export function createFloorCanvas(canvas, {
     return layout;
   }
 
+  const budgets = {
+    stage: { FULL: [260, 540], FLUID: [140, 300], CALM: [110, 200] },
+    focus: { FULL: [Infinity, Infinity], FLUID: [240, 520], CALM: [125, 240] }
+  };
+  function pace(state) {
+    const tier = resolveEffectiveTier(state, state.clock.snapshot());
+    const [faces, edges] = budgets[state.cupolaFocus ? 'focus' : 'stage'][tier];
+    const dome = state.layers.cupola6d && state.cupola;
+    return { tier, faces: dome ? Math.min(dome.faces.length, faces) : 0, edges: dome ? Math.min(dome.edges.length, edges) : 0 };
+  }
+
   function resolveEffectiveTier(state, clockSnap) {
-    if (clockSnap?.reduced_motion) return 'CALM';
+    if (state?.clock?.reducedMotion || clockSnap?.reduced_motion) return 'CALM';
     const pref = state?.performanceTier || 'AUTO';
     if (pref === 'FULL' || pref === 'FLUID' || pref === 'CALM') return pref;
     return isSoftwareRenderer ? 'FLUID' : 'FULL';
@@ -756,6 +769,10 @@ export function createFloorCanvas(canvas, {
     if (inFocus) {
       const cv = nearestCupolaCandidate(sx, sy, 26);
       return cv ? { kind: 'cupola', item: cv } : { kind: null, item: null };
+    }
+    if (inspecting()) {
+      const point = nearestCupolaCandidate(sx, sy, 15);
+      if (point) return { kind: 'cupola', item: point };
     }
     const fv = nearestFloorCandidate(sx, sy);
     if (fv) return { kind: 'floor', item: fv };
@@ -1432,9 +1449,8 @@ export function createFloorCanvas(canvas, {
       ctx.save();
       if (!vellum) ctx.globalCompositeOperation = 'lighter';
 
-      const faceCap = inFocus ? (tier === 'FLUID' ? 240 : ordered.faces.length) : (tier === 'CALM' ? 110 : (tier === 'FLUID' ? 140 : 260));
+      const [faceCap, edgeCap] = budgets[inFocus ? 'focus' : 'stage'][tier];
       const fLim = Math.min(ordered.faces.length, faceCap);
-      const edgeCap = inFocus ? (tier === 'FLUID' ? 520 : ordered.edges.length) : (tier === 'CALM' ? 200 : (tier === 'FLUID' ? 300 : 540));
       const eLim = Math.min(ordered.edges.length, edgeCap);
 
       if (useGlScene) {
@@ -1623,7 +1639,7 @@ export function createFloorCanvas(canvas, {
       ctx.fill();
 
       // Active / hovered Cupola 6D vertex reticle + adjacent 6D bonds
-      const activeCupKey = hoveredCupolaKey ?? selectedCupolaKey;
+      const activeCupKey = selectedCupolaKey ?? hoveredCupolaKey;
       if (activeCupKey !== null && lastCupolaProj.has(activeCupKey)) {
         const cv = cup.vertices.get(activeCupKey);
         const cp = lastCupolaProj.get(activeCupKey);
@@ -1647,7 +1663,7 @@ export function createFloorCanvas(canvas, {
 
           ctx.fillStyle = vellum ? '#1a2538' : '#efe9dc';
           ctx.font = '600 11px "JetBrains Mono", monospace';
-          ctx.fillText(
+          if (!inspecting()) ctx.fillText(
             `m=[${cv.m.join(',')}] · E∥(${cv.x.toFixed(2)},${cv.y.toFixed(2)},${cv.z.toFixed(2)})`,
             Math.max(16, Math.min(W - 290, cp.x + 14)),
             Math.max(22, cp.y - 10)
@@ -1738,7 +1754,24 @@ export function createFloorCanvas(canvas, {
       }
       ctx.stroke();
     }
-    if (state.layers.floatShadow) {
+    if (state.layers.floatShadow && !inFocus) {
+      // Trace the naive accepted set, including agreement. Only the actual
+      // disagreement sets below get warning shapes. No second floor solve.
+      ctx.save();
+      ctx.strokeStyle = vellum ? '#952d21' : '#ff847a';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      if (shadowFloor !== floor) {
+        shadowFloor = floor;
+        lostKeys = new Set(floor.contested.map(c => c.key));
+      }
+      for (const [key, p] of lastProjMap) {
+        if (!verts.has(key) || lostKeys.has(key)) continue;
+        ctx.moveTo(p.x + 2.6, p.y);
+        ctx.arc(p.x, p.y, 2.6, 0, Math.PI * 2);
+      }
+      ctx.stroke();
+      ctx.restore();
       ctx.strokeStyle = '#ff5c47';
       ctx.lineWidth = 1.9;
       ctx.beginPath();
@@ -1763,7 +1796,7 @@ export function createFloorCanvas(canvas, {
       ctx.fill();
     }
 
-    const focusKey = hoveredKey ?? state.inspectedKey;
+    const focusKey = inspecting() ? state.inspectedKey ?? hoveredKey : hoveredKey ?? state.inspectedKey;
     if (focusKey !== null && lastProjMap.has(focusKey) && !inFocus) {
       const p = lastProjMap.get(focusKey);
       const c = state.field.byKey.get(focusKey);
@@ -1773,7 +1806,7 @@ export function createFloorCanvas(canvas, {
       if (c) {
         ctx.fillStyle = vellum ? '#1a2538' : '#efe9dc';
         ctx.font = '500 10.5px "JetBrains Mono", monospace';
-        ctx.fillText(`n=[${c.n.join(',')}] k=${c.k}`, Math.min(W - 150, p.x + 14), Math.max(18, p.y - 8));
+        if (!inspecting()) ctx.fillText(`n=[${c.n.join(',')}] k=${c.k}`, Math.min(W - 150, p.x + 14), Math.max(18, p.y - 8));
       }
     }
 
@@ -1791,6 +1824,12 @@ export function createFloorCanvas(canvas, {
     paintCameraOnly: scheduleCameraPaint,
     camera,
     resize,
+    pace,
+    resetInstrument() {
+      entrance = null;
+      hoveredKey = selectedCupolaKey = hoveredCupolaKey = null;
+      camera.resetInstrument();
+    },
     setFocusMode,
     getBreathingTelemetry: () => ({ ...lastBreathTelemetry }),
     getSelectedCupolaVertex: () => (selectedCupolaKey !== null && lastCupola ? (lastCupola.vertices.get(selectedCupolaKey) || null) : null),

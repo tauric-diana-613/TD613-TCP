@@ -58,7 +58,7 @@ export function bootExhibition(mountEl = document.body, initialSpec = null) {
         <div class="hud-brand">
           <div class="brand-eyebrow mono">
             <span data-el="brandGlyph"></span>
-            <span data-el="roomEyebrow">I · The Same Floor Twice</span>
+            <span data-el="roomEyebrow">I · Information Dome</span>
           </div>
           <h1 class="brand-title" data-el="brandTitle"></h1>
           <p class="brand-whisper" data-el="brandSub"></p>
@@ -527,8 +527,9 @@ export function bootExhibition(mountEl = document.body, initialSpec = null) {
     provStatus.textContent = JSON.stringify(receipt, null, 2);
   });
   mountEl.querySelector('[data-act="resetSpec"]').addEventListener('click', () => {
-    controller.applySpec(DEFAULT_EXHIBITION_SPEC);
-    specEditor.value = JSON.stringify(DEFAULT_EXHIBITION_SPEC, null, 2);
+    const defaults = { ...DEFAULT_EXHIBITION_SPEC, register: state.register };
+    controller.applySpec(defaults);
+    specEditor.value = JSON.stringify(defaults, null, 2);
     compareEditor.value = '';
     specStatus.textContent = 'Restored DEFAULT_EXHIBITION_SPEC.';
   });

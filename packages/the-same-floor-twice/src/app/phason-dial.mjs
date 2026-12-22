@@ -29,8 +29,9 @@ export function createPhasonDial(canvas, controller) {
 
   function clientToSigma(clientX, clientY) {
     const rect = canvas.getBoundingClientRect();
-    const sx = clientX - rect.left;
-    const sy = clientY - rect.top;
+    // Rotation can change the dial's CSS size between paints.
+    const sx = (clientX - rect.left) * metrics.size / Math.max(1, rect.width);
+    const sy = (clientY - rect.top) * metrics.size / Math.max(1, rect.height);
     let x = (sx - metrics.cx) / metrics.scale;
     let y = (metrics.cy - sy) / metrics.scale;
     const r = Math.hypot(x, y), lim = maxR();
