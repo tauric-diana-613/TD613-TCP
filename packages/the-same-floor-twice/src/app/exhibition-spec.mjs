@@ -79,7 +79,7 @@ export const DEFAULT_EXHIBITION_SPEC = Object.freeze({
     foundry: DEFAULT_FOUNDRY_STATE
   },
   rooms: [
-    { id: 'featured',  numeral: 'I',   star: 'alpha',   title: 'The Same Floor Twice',  subtitle: '5D Cut-and-Project · 6D Icosahedral Projection' },
+    { id: 'featured',  numeral: 'I',   star: 'alpha',   title: 'Information Dome',  subtitle: '5D Cut-and-Project · 6D Icosahedral Projection' },
     { id: 'chamber',   numeral: 'II',  star: 'beta',    title: 'The τ-Gate Chamber',    subtitle: 'Exact Z[τ] Acceptance-Window Predicates' },
     { id: 'foundry',   numeral: 'III', star: 'gamma',   title: 'The Body of Light',     subtitle: 'Articulated Dynamics · Optical Field Coupling' },
     { id: 'phasonic',  numeral: 'IV',  star: 'delta',   title: 'Phasonic Orrery',       subtitle: 'Tenfold Symmetry · Phasonic Interference' },
