@@ -152,8 +152,9 @@ for(let i=0;i<60;i++) c.step(1/60);
 assert.equal(c.getState().animating,false);
 """
             subprocess.run(["node","--input-type=module","-e",camera_probe],cwd=workspace,check=True,capture_output=True,text=True,timeout=30)
-            vellum_probe="import assert from 'node:assert/strict';\nimport {createExhibitionState} from './src/app/state.mjs';\nconst c=createExhibitionState({reducedMotion:false});\nc.state.clock.stop();\nconst id=[c.state.floor.digest,c.state.cupola.digest];\nc.setRegister('OBSIDIAN_CAUSTIC');\nc.setRegister('VELLUM_FOLIO');\nassert.equal(c.state.layers.tilt3d,true);\nassert.equal(c.state.layers.cupola6d,true);\nassert.equal(c.state.layers.autoOrbit,false);\nassert.equal(c.state.layers.fairyLights,false);\nassert.deepEqual([c.state.floor.digest,c.state.cupola.digest],id);\nc.toggleLayer('tilt3d',false);\nc.setRegister('OBSIDIAN_CAUSTIC');\nc.setRegister('VELLUM_FOLIO');\nassert.equal(c.state.layers.tilt3d,false);\nc.toggleLayer('tilt3d',true);\nassert.deepEqual([c.state.floor.digest,c.state.cupola.digest],id);\n"
-            subprocess.run(["node","--input-type=module","-e",vellum_probe],cwd=workspace,check=True,capture_output=True,text=True,timeout=60)
+            vellum_probe="import assert from 'node:assert/strict';\nimport {createExhibitionState} from './src/app/state.mjs';\nconst c=createExhibitionState({reducedMotion:false});\nc.state.clock.stop();\nconst id=[c.state.floor.digest,c.state.cupola.digest];\nc.setRegister('OBSIDIAN_CAUSTIC');\nc.setRegister('VELLUM_FOLIO');\nassert.equal(c.state.layers.tilt3d,true);\nassert.equal(c.state.layers.cupola6d,true);\nassert.equal(c.state.layers.autoOrbit,false);\nassert.equal(c.state.layers.fairyLights,true);\nassert.deepEqual([c.state.floor.digest,c.state.cupola.digest],id);\nc.toggleLayer('tilt3d',false);\nc.toggleLayer('fairyLights',false);\nc.setRegister('OBSIDIAN_CAUSTIC');\nc.setRegister('VELLUM_FOLIO');\nassert.equal(c.state.layers.tilt3d,false);\nassert.equal(c.state.layers.fairyLights,false);\nc.toggleLayer('tilt3d',true);\nassert.deepEqual([c.state.floor.digest,c.state.cupola.digest],id);\n"
+            probe=subprocess.run(["node","--input-type=module","-e",vellum_probe],cwd=workspace,capture_output=True,text=True,timeout=60)
+            self.assertEqual(probe.returncode,0,probe.stdout+"\n"+probe.stderr)
             self.assertTrue((workspace/"verify/witness_tsft50_browser.py").is_file())
             self.assertTrue((workspace/"verify/witness_tsft51_browser.py").is_file())
             self.assertNotIn('data-act="silverHold"',foundry)
@@ -197,6 +198,8 @@ assert.equal(c.getState().animating,false);
             rebuilt=workspace/"public-publication-candidate"/M.STORAGE_PATH
             self.assertEqual((rebuilt/"index.html").read_bytes(),host)
             self.assertEqual((rebuilt/report["companion_file"]).read_bytes(),companion)
+            register_probe=subprocess.run(["node","verify/test_register_returns.mjs"],cwd=workspace,capture_output=True,text=True,timeout=180)
+            self.assertEqual(register_probe.returncode,0,register_probe.stdout+"\n"+register_probe.stderr)
             for script in ("verify/verify_operahouse.mjs","verify/verify_edition.mjs","verify/test_tsft48_dynamics.mjs","verify/test_tsft49_performance.mjs","verify/test_tsft51_aether.mjs","verify/verify_publication_candidate.mjs","verify/verify_zip_portability.mjs"):
                 with self.subTest(script=script):
                     self.assertEqual(run_node(script)["overall"],"PASS")
