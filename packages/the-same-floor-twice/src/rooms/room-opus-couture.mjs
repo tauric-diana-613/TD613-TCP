@@ -133,8 +133,8 @@ export function createOpusCoutureRoom(controller) {
         if (side === 'left') { bg.addColorStop(0, '#141538'); bg.addColorStop(1, '#04050d'); }
         else { bg.addColorStop(0, '#2a0d2a'); bg.addColorStop(1, '#06040d'); }
       } else if (dark) {
-        if (side === 'left') { bg.addColorStop(0, '#121824'); bg.addColorStop(1, '#06080f'); }
-        else { bg.addColorStop(0, '#1d1016'); bg.addColorStop(1, '#07060b'); }
+        if (side === 'left') { bg.addColorStop(0, '#171a38'); bg.addColorStop(1, '#06080f'); }
+        else { bg.addColorStop(0, '#261b39'); bg.addColorStop(1, '#07060b'); }
       } else {
         if (side === 'left') { bg.addColorStop(0, '#faf6ee'); bg.addColorStop(1, '#ece4d2'); }
         else { bg.addColorStop(0, '#f4ecea'); bg.addColorStop(1, '#e5d9d4'); }
@@ -163,7 +163,7 @@ export function createOpusCoutureRoom(controller) {
             octx.strokeStyle = rave ? 'rgba(255, 224, 102, 0.34)' : 'rgba(224, 179, 84, 0.28)';
           } else {
             octx.fillStyle = isThick ? (rave ? 'rgba(255, 61, 154, 0.16)' : 'rgba(229, 93, 71, 0.14)') : (rave ? 'rgba(157, 108, 255, 0.10)' : 'rgba(79, 209, 197, 0.08)');
-            octx.strokeStyle = rave ? 'rgba(255, 77, 109, 0.38)' : 'rgba(242, 134, 114, 0.30)';
+            octx.strokeStyle = rave ? 'rgba(255, 77, 109, 0.38)' : 'rgba(166, 146, 233, 0.30)';
           }
         } else {
           if (side === 'left') {
@@ -261,12 +261,12 @@ export function createOpusCoutureRoom(controller) {
         ctx.bezierCurveTo(sx - 64, yL, sx + 64, yR, W - 28, yR);
         ctx.strokeStyle = joined
           ? (dark ? 'rgba(255, 224, 102, 0.78)' : 'rgba(158, 109, 20, 0.78)')
-          : (dark ? 'rgba(0, 245, 212, 0.52)' : 'rgba(29, 94, 105, 0.55)');
+          : (dark && !rave ? '#b6c9ff99' : dark ? 'rgba(0, 245, 212, 0.52)' : 'rgba(29, 94, 105, 0.55)');
         ctx.lineWidth = joined ? 1.65 : 1.05;
         ctx.stroke();
 
         // Seam jewel node
-        ctx.fillStyle = joined ? (dark ? '#ffe066' : '#9e6d14') : (dark ? '#00f5d4' : '#1d5e69');
+        ctx.fillStyle = joined ? (dark ? '#ffe066' : '#9e6d14') : (dark && !rave ? '#c5cfdf' : dark ? '#00f5d4' : '#1d5e69');
         ctx.beginPath(); ctx.arc(sx, midY, joined ? 3.8 : 2.5, 0, Math.PI * 2); ctx.fill();
 
         // Traveling fairy spark along JOINED chords via pre-baked sprite

@@ -602,7 +602,7 @@ export function diffFloors(a, b) {
  *   4. Interior vertex angle-sum === 2π and legal P3 vertex configuration (`outlier_vertices`)
  *   5. Area coverage inside inner disk
  */
-export function verifyTilingIntegrity(floor) {
+export function verifyTilingIntegrity(floor, onOverlap = null) {
   const verts = floor.vertices;
   const innerR = Math.max(2, floor.radius - 2.2);
   const innerR2 = innerR * innerR;
@@ -661,7 +661,10 @@ export function verifyTilingIntegrity(floor) {
       const B = polys[j];
       if ((A.cx - B.cx) ** 2 + (A.cy - B.cy) ** 2 > 4.5) continue;
       if (!centroidHit && pointInConvexQuad(A.cx, A.cy, B.pts)) centroidHit = true;
-      if ((B.inside ? i < j : true) && quadsOverlapInterior(A.pts, B.pts)) overlappingPairs++;
+      if ((B.inside ? i < j : true) && quadsOverlapInterior(A.pts, B.pts)) {
+        overlappingPairs++;
+        onOverlap?.(A.idx, B.idx);
+      }
     }
     if (centroidHit) overlappingCentroids++;
   }

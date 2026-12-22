@@ -98,7 +98,9 @@ export function createExhibitionState({ reducedMotion = false, spec: rawSpec = D
       integrityCache.set(key, val);
       return val;
     }
-    const val = TG.verifyTilingIntegrity(fl);
+    const overlaps = new Set();
+    const result = TG.verifyTilingIntegrity(fl, (a,b) => { overlaps.add(a); overlaps.add(b); });
+    const val = { ...result, overlapTiles: [...overlaps] };
     integrityCache.set(key, val);
     if (integrityCache.size > 64) integrityCache.delete(integrityCache.keys().next().value);
     return val;
@@ -361,7 +363,7 @@ export function createExhibitionState({ reducedMotion = false, spec: rawSpec = D
       const sampleFlips = diff.appeared.slice(0, 4);
       for (const k of sampleFlips) {
         const v = nextFloor.vertices.get(k);
-        if (v) {
+        if (v && !state.clock.snapshot().ambient_frozen && !silentEmit) {
           state.shockwaves.push({
             x: v.x, y: v.y, bornAt: nowT,
             color: tieMode === 'INCLUDE_ALL' ? '#ff4d6d' : (tieMode === 'EXCLUDE_ALL' ? '#ffe066' : '#00f5d4')
@@ -585,6 +587,13 @@ export function createExhibitionState({ reducedMotion = false, spec: rawSpec = D
     }
   });
 
+  let chosenSector = null;
+  function sectorVector(i) {
+    const a = i * Math.PI / 5;
+    return { x: [BigInt(Math.round(Math.cos(a) * 10000)), 0n],
+      y: [BigInt(Math.round(Math.sin(a) / TG.SIN72 * 10000)), 0n] };
+  }
+
   const api = {
     state,
     subscribe(fn) {
@@ -615,19 +624,8 @@ export function createExhibitionState({ reducedMotion = false, spec: rawSpec = D
     setRegister(reg) {
       state.register = REGISTERS.includes(reg) ? reg : 'WILD_RAVE';
       state.spec = { ...state.spec, register: state.register };
-      if (state.register === 'WILD_RAVE') {
-        state.layers.tilt3d = true;
-        state.layers.cupola6d = true;
-        state.layers.fairyLights = true;
-        state.layers.underlight = true;
-      } else if (state.register === 'VELLUM_FOLIO') {
-        // TSFT-57: the ink register must not flatten the spatial camera or Cupola.
-        // Preserve the explicit 3D Tilt choice; only the mathematical auto-orbit stops.
-        state.layers.autoOrbit = false;
-        state.layers.fairyLights = false;
-      } else {
-        state.layers.autoOrbit = false;
-      }
+      // A change of finish must preserve explicit layer and camera choices.
+      if (state.register !== 'WILD_RAVE') state.layers.autoOrbit = false;
       clock._eventCount += 1;
       clock._lastEventTag = `REGISTER:${state.register}`;
       emit('REGISTER_CHANGED');
@@ -731,6 +729,7 @@ export function createExhibitionState({ reducedMotion = false, spec: rawSpec = D
     exportHistoryReceipt() {
       return {
         schema: HISTORY_RECEIPT_SCHEMA,
+        edition: 'v6.2.0',
         realization_snapshot: api.exportRealizationSnapshot(),
         history: {
           start_floor_sha256: state.startFloor.digest,
@@ -749,6 +748,7 @@ export function createExhibitionState({ reducedMotion = false, spec: rawSpec = D
         const fullSpec = hydrateFromSpec(nextRaw);
         clock._resynthesisEpoch += 1;
         clock._lastResynthesisTag = 'SPEC_APPLIED';
+        chosenSector = null;
         emit('SPEC_APPLIED');
         return fullSpec;
       } finally {
@@ -790,15 +790,30 @@ export function createExhibitionState({ reducedMotion = false, spec: rawSpec = D
       state.loopPlayback.active = false;
       state.burstPlayback.active = false;
       state.layers.autoOrbit = false;
-      let approach = null;
-      if (sectorIndex !== null) {
-        const ang = (sectorIndex * Math.PI) / 5;
-        approach = {
-          x: [BigInt(Math.round(Math.cos(ang) * 10000)), 0n],
-          y: [BigInt(Math.round((Math.sin(ang) / TG.SIN72) * 10000)), 0n]
-        };
-      }
+      const approach = sectorIndex === null ? null : sectorVector(sectorIndex);
       applyFloor(TG.SIGMA_CENTER, { approach, tag: 'SNAP_SINGULAR_CENTER' });
+    },
+    // Room I visits the singularity. Room II still probes the current point.
+    visitCenter(mode, sector = null) {
+      if (!TG.TIE_MODES.includes(mode)) return;
+      if (sector !== null && (!Number.isInteger(sector) || sector < 0 || sector > 9)) return;
+      state.layers.autoOrbit = state.loopPlayback.active = state.burstPlayback.active = false;
+      const here = TG.sigmaIsCenter(state.sigma);
+      const approach = sector !== null ? sectorVector(sector)
+        : (here && state.approach) || chosenSector || sectorVector(0);
+      chosenSector = approach;
+      const unchanged = here && state.tieMode === mode &&
+        ['x', 'y'].every(k => approach[k].every((v,i) => v === state.approach?.[k][i]));
+      if (unchanged) { emit('CENTER_ENTRANCE'); return; }
+      applyFloor(TG.SIGMA_CENTER, { approach, tieMode: mode, recordTrail: !here, tag: 'CENTER_ENTRANCE' });
+    },
+    centerSector() {
+      if (!TG.sigmaIsCenter(state.sigma)) return -1;
+      for (let i = 0; i < 10; i++) {
+        const v = sectorVector(i);
+        if (['x','y'].every(k => v[k].every((n,j) => n === state.approach?.[k][j]))) return i;
+      }
+      return -1;
     },
     setTieMode(mode) {
       if (!TG.TIE_MODES.includes(mode)) return;
@@ -869,6 +884,7 @@ export function createExhibitionState({ reducedMotion = false, spec: rawSpec = D
       recomputeRouteAndHolonomy();
       clock._resynthesisEpoch += 1;
       clock._lastResynthesisTag = 'SET_NEW_HOME_FLOOR';
+      chosenSector = null;
       emit('JOURNEY_RESET');
     },
     toggleLayer(key, value = null) {
@@ -885,6 +901,7 @@ export function createExhibitionState({ reducedMotion = false, spec: rawSpec = D
     },
     toggleRest() {
       const next = !clock.rest;
+      if (next) state.shockwaves.length = 0;
       clock.setRest(next);
       if (!next && !clock.reducedMotion) clock.start();
       emit('REST_TOGGLED');

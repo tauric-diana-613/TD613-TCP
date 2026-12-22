@@ -35,6 +35,9 @@ const PLANE_COLORS_DARK = {
   'flight-mid': '#ff3d9a',
   'flight-far': '#ffe066'
 };
+const PLANE_COLORS_GLASS = {
+  'flight-near': '#c5cfdf', 'flight-mid': '#ad94e0', 'flight-far': '#d9bc7a'
+};
 const PLANE_COLORS_LIGHT = {
   'flight-near': '#175c67',
   'flight-mid': '#a63420',
@@ -167,8 +170,12 @@ export function createAnnexRestRoom(controller) {
           bctx.moveTo(sx + s.r, sy);
           bctx.arc(sx, sy, s.r, 0, Math.PI * 2);
         }
-        bctx.fillStyle = 'rgba(255, 240, 215, 0.34)';
+        bctx.fillStyle = rave ? 'rgba(255, 240, 215, 0.34)' : '#c5cfdf90';
         bctx.fill();
+      }
+      if (dark && !rave) {
+        bctx.fillStyle = '#d9bc7a88';
+        bctx.fillRect(0,H*.72,W,1);
       }
       bgCache = { key: bgKey, canvas: bc };
     }
@@ -203,7 +210,7 @@ export function createAnnexRestRoom(controller) {
     const yaw = t * 0.30;
     const cY = Math.cos(yaw), sY = Math.sin(yaw);
     const carriers = frame.carriers || [];
-    const palette = dark ? PLANE_COLORS_DARK : PLANE_COLORS_LIGHT;
+    const palette = dark && !rave ? PLANE_COLORS_GLASS : dark ? PLANE_COLORS_DARK : PLANE_COLORS_LIGHT;
     const radX = Math.min(W * 0.42, 560);
     const radY = Math.min(H * 0.36, 310);
 
@@ -343,7 +350,7 @@ export function createAnnexRestRoom(controller) {
     const dark = controller.state.register !== 'VELLUM_FOLIO';
     ctx.clearRect(0, 0, sc.width, sc.height);
     const cx = sc.width / 2, cy = sc.height / 2, scale = 12.5;
-    ctx.strokeStyle = dark ? 'rgba(255, 224, 102, 0.52)' : 'rgba(154, 105, 17, 0.58)';
+    ctx.strokeStyle = controller.state.register === 'OBSIDIAN_CAUSTIC' ? '#bbc9e4b0' : dark ? 'rgba(255, 224, 102, 0.52)' : 'rgba(154, 105, 17, 0.58)';
     ctx.lineWidth = 0.85;
     ctx.beginPath();
     for (const e of fl.edges) {

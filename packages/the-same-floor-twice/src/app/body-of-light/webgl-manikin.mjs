@@ -98,6 +98,7 @@ void main() {
   vec3 lineCol = mix(tealCol, goldCol, clamp(ring2 * 0.8 + lemLine * 0.7 + beadGlow, 0.0, 1.0));
   vec3 col = mix(poolBase, lineCol, clamp(lineEnergy + causticPool * 0.45, 0.0, 1.0));
   float alpha = clamp((causticPool * 0.56 + lineEnergy * 0.76) * fadeEdge, 0.0, 0.88);
+  if (u_regIdx == 1. && u_silverHold < .5) col = mix(vec3(.16,.21,.42),vec3(.86,.78,.63),col.r);
   fragColor = vec4(col, alpha);
 }`;
 
@@ -146,6 +147,7 @@ uniform float u_gain;
 uniform float u_dispersion;
 uniform float u_silverHold;
 
+uniform float u_regIdx;
 out vec4 fragColor;
 
 void main() {
@@ -192,6 +194,14 @@ void main() {
   vec3 col = interior + fresnel * mix(vec3(0.28, 0.96, 0.94), vec3(1.0, 0.64, 0.94), irid.r) * (0.85 + u_gain * 0.35);
   col += vec3(1.0, 0.98, 0.96) * spec;
 
+  if (u_regIdx == 1.0) {
+    vec3 pearl = mix(vec3(.07,.29,.38), vec3(.44,.23,.65),irid.g);
+    col = refrBg*.34 + pearl*(.14+.67*diff+fresnel) + vec3(.85,.91,1.)*spec;
+  } else if (u_regIdx == 2.0) {
+    vec3 shell = mix(vec3(.46,.70,.65), vec3(.90,.63,.60), irid.r);
+    col = mix(refrBg, shell, .53) * (.76+diff*.44) + spec*.56;
+    col = mix(col, vec3(.09,.19,.25), smoothstep(.33,.93,fresnel));
+  }
   if (u_silverHold > 0.5) {
     float scan = 0.7 + 0.3 * sin(v_viewPosUp.y * 14.0 - u_time * 3.0);
     col = mix(col, vec3(0.90, 0.95, 1.0), fresnel * 0.92 * scan);
@@ -213,6 +223,7 @@ uniform float u_gain;
 uniform float u_twist;
 uniform float u_silverHold;
 
+uniform float u_regIdx;
 out vec4 fragColor;
 
 void main() {
@@ -271,6 +282,27 @@ void main() {
   vec3 col = armorCol + vec3(1.0, 0.94, 0.78) * spec1 * (0.95 + u_gain * 0.45) + vec3(0.42, 0.82, 0.96) * spec2 * 0.36;
   col += vec3(0.98, 0.78, 0.38) * fresnel * 0.38;
 
+  // View-dependent film on the plates, with metallic gimbals and trim.
+  if (u_regIdx > .5) {
+    float turn = .5+.5*cos(6.*N.x+3.*N.y+u_time*.46);
+    vec2 edge = abs(fract(v_meta.xy*vec2(8.,10.))-.5);
+    float bevel = smoothstep(.425,.495,max(edge.x,edge.y));
+    float trim = isSphere > .5 ? 1.-smoothstep(.025,.09,abs(v_meta.x-.5))
+      : (v_meta.z >= 2.8 ? 1. : 0.);
+    if (u_regIdx == 1.) {
+      vec3 film = mix(vec3(.055,.23,.49),vec3(.39,.18,.58),turn);
+      col = vec3(.018,.026,.052)+film*(.12+.58*diff1+.34*diff2+.36*fresnel);
+      col *= 1.-.44*isCobaltPanel;
+      col += vec3(.73,.80,.94)*(bevel*(.17+.38*diff1)+.46*fresnel);
+      col = mix(col,champagneGold,trim*.94);
+    } else {
+      col = mix(vec3(.44,.53,.55),vec3(1.,.958,.83),.23+.75*diff1);
+      col = mix(col, roseCopper, bevel*.85);
+      col = mix(col, champagneGold, trim);
+      col *= 1.-.66*fresnel;
+    }
+    col += vec3(.90,.94,1.)*(spec1*(.88+u_gain*.42)+spec2*.56);
+  }
   if (u_silverHold > 0.5) {
     float scan = 0.72 + 0.28 * sin(v_viewPosUp.y * 14.0 - u_time * 3.0);
     col = mix(col, vec3(0.92, 0.96, 1.0), pow(fresnel, 0.75) * 0.90 * scan);
@@ -382,6 +414,13 @@ void main() {
     alpha = clamp((modeAlpha + fresnel * 0.36 + hemGlow * 0.16) * sheerV, 0.10, 0.88);
   }
 
+  if (u_regIdx == 1.) {
+    float sheen = dot(col,vec3(.34,.46,.2));
+    col = mix(vec3(.025,.037,.078),vec3(.33,.27,.60),sheen)
+        + vec3(.45,.60,.72)*fresnel + vec3(1.,.8,.5)*spec*.58;
+  } else if (u_regIdx == 2.) {
+    col = mix(vec3(.11,.26,.30),vec3(.98,.88,.72),dot(col,vec3(.3,.5,.2))) + spec*.28;
+  }
   if (u_silverHold > 0.5) {
     float scan = 0.72 + 0.28 * sin(v_viewPosUp.y * 14.0 - u_time * 3.0);
     col = mix(col, vec3(0.90, 0.95, 1.0), (0.35 + fresnel * 0.58) * scan);
@@ -397,6 +436,7 @@ in vec3 v_viewPosUp;
 in vec3 v_normV;
 uniform float u_silverHold;
 uniform float u_time;
+uniform float u_regIdx;
 out vec4 fragColor;
 void main() {
   vec3 N = normalize(v_normV);
@@ -405,6 +445,8 @@ void main() {
   vec3 rimCol = u_silverHold > 0.5 ? vec3(0.86, 0.93, 1.0) : vec3(0.04, 0.32, 0.42);
   float mult = u_silverHold > 0.5 ? (0.75 + 0.25 * sin(v_viewPosUp.y * 14.0 - u_time * 3.0)) : 1.0;
   vec3 col = vec3(0.025, 0.045, 0.095) + rimCol * rim * mult;
+  if (u_regIdx == 2.) col = vec3(.91,.88,.79)-rim*vec3(.62,.51,.39);
+  if (u_regIdx == 1.) col = vec3(.025,.03,.07)+rim*vec3(.38,.32,.66);
   fragColor = vec4(col, u_silverHold > 0.5 ? 0.74 : 0.62);
 }`;
 
@@ -430,10 +472,14 @@ const RIBBONS_FS = `#version 300 es
 precision highp float;
 in vec4 v_col;
 in vec3 v_normV;
+uniform float u_regIdx;
 out vec4 fragColor;
 void main() {
   float shade = 0.68 + 0.42 * abs(v_normV.z);
-  fragColor = vec4(v_col.rgb * shade, v_col.a);
+  vec3 thread = v_col.rgb;
+  if (u_regIdx == 1.) thread = mix(vec3(.10,.15,.33),vec3(.85,.90,1.),abs(v_normV.z));
+  if (u_regIdx == 2.) thread = mix(vec3(.045,.14,.20),vec3(.13,.36,.41),abs(v_normV.x));
+  fragColor = vec4(thread * shade, v_col.a);
 }`;
 
 const POINTS_VS = `#version 300 es
@@ -457,6 +503,7 @@ const POINTS_FS = `#version 300 es
 precision highp float;
 in vec4 v_col;
 uniform float u_silverHold;
+uniform float u_regIdx;
 out vec4 fragColor;
 void main() {
   vec2 d = gl_PointCoord - vec2(0.5);
@@ -467,6 +514,9 @@ void main() {
   float halo = (1.0 - smoothstep(0.05, 1.0, sqrt(r2))) * 0.55;
   vec3 base = u_silverHold > 0.5 ? mix(v_col.rgb, vec3(0.92, 0.96, 1.0), 0.75) : v_col.rgb;
   vec3 col = mix(base, vec3(1.0), clamp(star * 0.72, 0.0, 1.0));
+  if (u_regIdx == 1.) col = mix(vec3(.19,.28,.49),vec3(.91,.89,.82),star);
+  if (u_regIdx == 2.) col = mix(vec3(.05,.16,.24),vec3(.76,.49,.16),step(.91,v_col.r));
+  if (u_regIdx > .5 && u_silverHold > .5) col = mix(col,vec3(.58,.69,.81),.74);
   fragColor = vec4(col, clamp((star + halo * 0.52) * v_col.a, 0.0, 1.0));
 }`;
 
@@ -509,12 +559,12 @@ export function createWebGLManikinRenderer(canvas) {
     SIGNED_PSI: link(VS_QUAD, SIGNED_PSI_FRAGMENT_SHADER, ['u_res', 'u_model', 'u_time', 'u_optic', 'u_fold', 'u_register', 'u_emitterCount', 'u_emitters', 'u_emitterAmp']),
     BLIT: link(VS_QUAD, BLIT_FS, ['u_bgTex', 'u_res']),
     SHADOW: link(SHADOW_VS, SHADOW_FS, ['u_camMat', 'u_groundOrigin', 'u_pelvisXZ', 'u_res', 'u_time', 'u_regIdx', 'u_silverHold', 'u_floorAstrolabe']),
-    OPALINE: link(MANIKIN_VS, MANIKIN_OPALINE_FS, ['u_camMat', 'u_res', 'u_bgTex', 'u_time', 'u_gain', 'u_dispersion', 'u_silverHold']),
+    OPALINE: link(MANIKIN_VS, MANIKIN_OPALINE_FS, ['u_regIdx', 'u_camMat', 'u_res', 'u_bgTex', 'u_time', 'u_gain', 'u_dispersion', 'u_silverHold']),
     COUTURE_SILK: link(MANIKIN_VS, COUTURE_SILK_FS, ['u_camMat', 'u_res', 'u_bgTex', 'u_time', 'u_gain', 'u_twist', 'u_dispersion', 'u_silverHold', 'u_modeTag', 'u_regIdx']),
-    CUIRASS: link(MANIKIN_VS, MANIKIN_CUIRASS_FS, ['u_camMat', 'u_res', 'u_time', 'u_gain', 'u_twist', 'u_silverHold']),
-    DARK_CORE: link(MANIKIN_VS, MANIKIN_DARK_CORE_FS, ['u_camMat', 'u_res', 'u_silverHold', 'u_time']),
-    RIBBONS: link(RIBBONS_VS, RIBBONS_FS, ['u_camMat', 'u_res']),
-    POINTS: link(POINTS_VS, POINTS_FS, ['u_camMat', 'u_res', 'u_silverHold'])
+    CUIRASS: link(MANIKIN_VS, MANIKIN_CUIRASS_FS, ['u_regIdx', 'u_camMat', 'u_res', 'u_time', 'u_gain', 'u_twist', 'u_silverHold']),
+    DARK_CORE: link(MANIKIN_VS, MANIKIN_DARK_CORE_FS, ['u_regIdx', 'u_camMat', 'u_res', 'u_silverHold', 'u_time']),
+    RIBBONS: link(RIBBONS_VS, RIBBONS_FS, ['u_regIdx', 'u_camMat', 'u_res']),
+    POINTS: link(POINTS_VS, POINTS_FS, ['u_regIdx', 'u_camMat', 'u_res', 'u_silverHold'])
   };
 
   for (const [k, p] of Object.entries(progs)) {
@@ -788,6 +838,7 @@ export function createWebGLManikinRenderer(canvas) {
         gl.disable(gl.BLEND);
         const mp = progs.OPALINE;
         gl.useProgram(mp.prog);
+        gl.uniform1f(mp.loc.u_regIdx, regIdx);
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, bgTex);
         gl.uniform1i(mp.loc.u_bgTex, 0);
@@ -805,6 +856,7 @@ export function createWebGLManikinRenderer(canvas) {
         gl.disable(gl.BLEND);
         const cp = progs.CUIRASS;
         gl.useProgram(cp.prog);
+        gl.uniform1f(cp.loc.u_regIdx, regIdx);
         gl.uniformMatrix3fv(cp.loc.u_camMat, false, camF32);
         gl.uniform2f(cp.loc.u_res, width, height);
         gl.uniform1f(cp.loc.u_time, time);
@@ -848,6 +900,7 @@ export function createWebGLManikinRenderer(canvas) {
           gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
           const dp = progs.DARK_CORE;
           gl.useProgram(dp.prog);
+        gl.uniform1f(dp.loc.u_regIdx, regIdx);
           gl.uniformMatrix3fv(dp.loc.u_camMat, false, camF32);
           gl.uniform2f(dp.loc.u_res, width, height);
           gl.uniform1f(dp.loc.u_silverHold, sFlag);
@@ -862,6 +915,7 @@ export function createWebGLManikinRenderer(canvas) {
           gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
           const rp = progs.RIBBONS;
           gl.useProgram(rp.prog);
+        gl.uniform1f(rp.loc.u_regIdx, regIdx);
           gl.uniformMatrix3fv(rp.loc.u_camMat, false, camF32);
           gl.uniform2f(rp.loc.u_res, width, height);
           gl.bindBuffer(gl.ARRAY_BUFFER, ribbonBuf);
@@ -879,9 +933,10 @@ export function createWebGLManikinRenderer(canvas) {
         // Pure iconic additive starlight glitter constellation (no DARK_CORE or solid shell!)
         gl.depthMask(false);
         gl.enable(gl.BLEND);
-        gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+        gl.blendFunc(gl.SRC_ALPHA, regIdx === 0 ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA);
         const pp = progs.POINTS;
         gl.useProgram(pp.prog);
+        gl.uniform1f(pp.loc.u_regIdx, regIdx);
         gl.uniformMatrix3fv(pp.loc.u_camMat, false, camF32);
         gl.uniform2f(pp.loc.u_res, width, height);
         gl.uniform1f(pp.loc.u_silverHold, sFlag);

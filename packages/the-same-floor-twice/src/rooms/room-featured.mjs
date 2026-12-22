@@ -18,7 +18,7 @@ import { createPhasonDial } from '../app/phason-dial.mjs';
 import { createIcosahedralAstrarium } from '../app/astrarium.mjs';
 import { clearEl, domEl, sanitizeSvgMarkup } from '../app/safe-dom.mjs';
 
-export function createFeaturedRoom(controller) {
+export function createFeaturedRoom(controller, showReceipt) {
   let root = null;
   let floorView = null;
   let dialView = null;
@@ -118,30 +118,12 @@ export function createFeaturedRoom(controller) {
       els.selfEcho.hidden = true;
     }
 
-    if (state.lastSelfWitness) {
-      const w = state.lastSelfWitness;
-      els.witnessToast.hidden = false;
-      clearEl(els.witnessToast);
-      const dismissBtn = domEl('button', { type: 'button', className: 'pill', style: 'padding:2px 6px', textContent: '✕' });
-      dismissBtn.addEventListener('click', () => {
-        state.lastSelfWitness = null;
-        els.witnessToast.hidden = true;
-      });
-      els.witnessToast.appendChild(domEl('div', { style: 'display:flex;justify-content:space-between;gap:8px;align-items:center' },
-        domEl('strong', { className: w.pass ? 'text-teal' : 'text-rust', textContent: `Self-Witness: ${w.pass ? 'PASS' : 'HOLD'}` }),
-        dismissBtn
-      ));
-      const origShort = String(w.floor_return?.origin_digest || '').slice(0, 16);
-      const retShort = String(w.floor_return?.returned_digest || '').slice(0, 16);
-      const dwText = w.floor_return.loop_delta_winding === null ? 'UNDEFINED' : String(w.floor_return.loop_delta_winding);
-      const twText = w.floor_return.total_winding_number === null ? 'null' : String(w.floor_return.total_winding_number);
-      els.witnessToast.appendChild(domEl('div', {
-        className: 'mono',
-        style: 'margin-top:4px;color:var(--ink-soft)',
-        textContent: `origin=${origShort}… == ${retShort}… · ${w.floor_return.cumulative_flips} flips · Δw=${dwText} (total=${twText}) · Open-Form F6: ${w.open_form_f6.status} (fit ${w.open_form_f6.fitness})`
-      }));
-    } else {
-      els.witnessToast.hidden = true;
+    els.lastVerification.hidden = !state.lastSelfWitness;
+    if (atCenter) {
+      const mode = {APPROACH: 'Approach · directional limit', INCLUDE_ALL: 'Supernova · all ties admitted', EXCLUDE_ALL: 'Abyss · all ties refused'}[fl.tieMode];
+      els.sealTitle.textContent = mode + (sameAsStart && state.cumulativeFlips ? ' · History retained' : '');
+      const active = controller.centerSector();
+      [...els.sectorGrid.children].forEach((b,i) => b.setAttribute('aria-pressed', String(i === active)));
     }
 
     els.digest.textContent = fl.digest.slice(0, 16) + '…';
@@ -191,7 +173,7 @@ export function createFeaturedRoom(controller) {
     const slippage = Math.min(1.0, state.cumulativeFlips / 900);
     const parataxis = fl.tieMode === 'APPROACH' ? 0.48 : 0.92;
     const staveSig = `${ang.toFixed(2)}|${gamma.toFixed(2)}|${slippage.toFixed(2)}|${parataxis}`;
-    const staveDue = !lastStaveAt || (performance.now() - lastStaveAt) >= 500;
+    const staveDue = atCenter || !lastStaveAt || (performance.now() - lastStaveAt) >= 500;
     if (staveSig !== lastStaveSig && staveDue) {
       lastStaveSig = staveSig;
       lastStaveAt = performance.now();
@@ -211,6 +193,40 @@ export function createFeaturedRoom(controller) {
     syncCameraControls();
   }
 
+  let hideTimer, fadeTimer;
+  function clearResult() {
+    clearTimeout(hideTimer);
+    clearTimeout(fadeTimer);
+    els.witnessToast.hidden = true;
+    els.witnessToast.classList.remove('leaving');
+  }
+  function showResult(state) {
+    clearResult();
+    const w = state.lastSelfWitness;
+    const detail = w.pass ? 'Exact floor recovered. Transformation history retained.'
+      : w.unmet_checks.join(' · ');
+    const toast = els.witnessToast;
+    toast.hidden = false;
+    toast.replaceChildren(domEl('strong', {className: w.pass ? 'text-teal' : 'text-rust',
+      textContent: w.pass ? 'Self-Witness · PASS' : 'Self-Witness · HOLD'}), document.createTextNode(detail));
+    hideTimer = setTimeout(() => {
+      if (state.clock.snapshot().ambient_frozen) return clearResult();
+      toast.classList.add('leaving');
+      fadeTimer = setTimeout(clearResult, 500);
+    }, 6000);
+  }
+  function setDrawer(open) {
+    els.drawer.hidden = !open;
+    els.drawerBtn.setAttribute('aria-expanded', String(open));
+    els.drawerBtn.textContent = open ? 'Instrument ⌄' : 'Instrument ⌃';
+    (open ? els.close : els.drawerBtn).focus({preventScroll:true});
+  }
+  function closeDrawer() {
+    if (!root || els.drawer.hidden) return false;
+    setDrawer(false);
+    return true;
+  }
+
   function mount(container) {
     root = document.createElement('section');
     root.className = 'fullbleed-room';
@@ -224,7 +240,7 @@ export function createFeaturedRoom(controller) {
         <div class="seal-echo mono" data-el="selfEcho" hidden></div>
       </div>
 
-      <div class="witness-toast" data-el="witnessToast" hidden></div>
+      <div class="witness-toast" role="status" aria-atomic="true" data-el="witnessToast" hidden></div>
 
       <div class="cupola-focus-bar" data-el="focusBar" hidden>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
@@ -241,24 +257,26 @@ export function createFeaturedRoom(controller) {
         <div class="floating-dock">
           <button type="button" class="pill pill-rave" data-act="burst">💥 Burst</button>
           <button type="button" class="pill pill-gold" data-act="loop">Loop</button>
-          <button type="button" class="pill" data-act="selfTest">Apply to Itself</button>
+          <button type="button" class="pill" data-act="selfTest" aria-description="Travel away and back to this floor, retaining journey history.">Verify Return</button>
           <span class="dock-divider"></span>
+          <div class="center-actions" role="group" aria-label="Visit (0,0). Winding becomes undefined. Tap again to replay.">
           <button type="button" class="pill" data-mode="APPROACH" aria-pressed="true">Approach</button>
           <button type="button" class="pill" data-mode="INCLUDE_ALL" aria-pressed="false">Supernova</button>
           <button type="button" class="pill" data-mode="EXCLUDE_ALL" aria-pressed="false">Abyss</button>
+          </div>
           <span class="dock-divider"></span>
           <button type="button" class="pill" data-act="toggleFocus" aria-pressed="false">Cupola 6D Focus</button>
-          <button type="button" class="pill" data-act="toggleDrawer" aria-expanded="false">Instrument ⌃</button>
+          <button type="button" class="pill" data-act="toggleDrawer" aria-controls="collision-drawer" aria-expanded="false">Instrument ⌃</button>
         </div>
       </div>
 
-      <div class="glass-drawer" data-el="drawer" hidden>
-        <div style="display:flex;justify-content:space-between;align-items:center">
-          <span class="micro-label" style="margin:0">5D/6D Collision Instrument</span>
+      <div class="glass-drawer" id="collision-drawer" data-el="drawer" hidden>
+        <div class="drawer-head">
+          <span class="micro-label">5D/6D Collision Instrument</span>
+          <button type="button" data-act="collapse" aria-label="Close instrument drawer">×</button>
           <span class="mono micro-sub" data-el="staveMeta"></span>
         </div>
-
-        <div class="action-row">
+        <div class="layer-grid">
           <button type="button" class="pill" data-layer="autoOrbit" aria-pressed="true">Phason Orbit</button>
           <button type="button" class="pill" data-layer="cupola6d" aria-pressed="true">6D Cupola</button>
           <button type="button" class="pill" data-layer="tilt3d" aria-pressed="true">3D Tilt</button>
@@ -308,6 +326,7 @@ export function createFeaturedRoom(controller) {
           <div><dt>Exact Z[τ]</dt><dd class="mono" data-el="ties"></dd></div>
           <div><dt>Naive Float64</dt><dd class="mono" data-el="floatDis"></dd></div>
         </dl>
+        <button type="button" class="pill" data-act="lastVerification" hidden>Last verification ↗</button>
 
         <div class="action-row" style="justify-content:space-between;padding-top:6px;border-top:1px solid var(--hairline)">
           <span class="micro-label" style="margin:0">3D Camera (E∥)</span>
@@ -404,7 +423,7 @@ export function createFeaturedRoom(controller) {
       b.type = 'button';
       b.className = 'sector-btn mono';
       b.textContent = `${s * 36}°`;
-      b.addEventListener('click', () => controller.snapToCenter(s));
+      b.addEventListener('click', () => controller.visitCenter('APPROACH', s));
       els.sectorGrid.appendChild(b);
     }
 
@@ -431,17 +450,15 @@ export function createFeaturedRoom(controller) {
       }
     });
 
-    const drawerBtn = q('[data-act="toggleDrawer"]');
-    drawerBtn.addEventListener('click', () => {
-      const open = els.drawer.hidden;
-      els.drawer.hidden = !open;
-      drawerBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-      drawerBtn.textContent = open ? 'Instrument ⌄' : 'Instrument ⌃';
-    });
-
+    els.drawerBtn = q('[data-act="toggleDrawer"]');
+    els.close = q('[data-act="collapse"]');
+    els.lastVerification = q('[data-act="lastVerification"]');
+    els.drawerBtn.addEventListener('click', () => setDrawer(els.drawer.hidden));
+    els.close.addEventListener('click', closeDrawer);
+    els.lastVerification.addEventListener('click', showReceipt);
     q('[data-act="burst"]').addEventListener('click', () => controller.triggerSingularityBurst());
     q('[data-act="loop"]').addEventListener('click', () => controller.startClosedLoop());
-    q('[data-act="selfTest"]').addEventListener('click', () => controller.runSelfWitness());
+    q('[data-act="selfTest"]').addEventListener('click', () => { closeDrawer(); controller.runSelfWitness(); });
     q('[data-act="center"]').addEventListener('click', () => controller.snapToCenter(0));
     q('[data-act="return"]').addEventListener('click', () => controller.returnToStartDirect());
     q('[data-act="reset"]').addEventListener('click', () => controller.resetJourney());
@@ -521,7 +538,7 @@ export function createFeaturedRoom(controller) {
       });
     }
 
-    for (const btn of els.tieBtns) btn.addEventListener('click', () => controller.setTieMode(btn.dataset.mode));
+    for (const btn of els.tieBtns) btn.addEventListener('click', () => controller.visitCenter(btn.dataset.mode));
     for (const chip of els.layerChips) chip.addEventListener('click', () => controller.toggleLayer(chip.dataset.layer));
     els.opticSelect.addEventListener('change', () => controller.toggleLayer('underlightOptic', els.opticSelect.value));
 
@@ -533,6 +550,10 @@ export function createFeaturedRoom(controller) {
 
   function onState(state, reason = '') {
     if (!root) return;
+    if (reason === 'REGISTER_CHANGED') lastStaveAt = 0;
+    if (reason === 'SELF_WITNESS_COMPLETED') showResult(state);
+    if (reason === 'SPEC_APPLIED' || reason === 'JOURNEY_RESET') clearResult();
+    if (reason === 'CENTER_ENTRANCE' || (reason.startsWith('BURST_') && reason !== 'BURST_STARTED') || reason === 'CLOSED_LOOP_RETURN') floorView.illuminate(state);
     renderMetrics(state);
     dialView.paint(state);
     astrarium?.sync?.(state);
@@ -549,6 +570,7 @@ export function createFeaturedRoom(controller) {
   }
 
   function unmount() {
+    clearResult();
     if (astrarium) { astrarium.dispose(); astrarium = null; }
     if (floorView) { floorView.dispose(); floorView = null; }
     dialView = null;
@@ -556,5 +578,5 @@ export function createFeaturedRoom(controller) {
     root = null;
   }
 
-  return { mount, onState, onClock, unmount, getFloorView: () => floorView, getAstrarium: () => astrarium };
+  return { mount, closeDrawer, onState, onClock, unmount, getFloorView: () => floorView, getAstrarium: () => astrarium };
 }

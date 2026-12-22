@@ -249,8 +249,12 @@ function makeTitleRaster(title, run, glyphs, words) {
   }
   function target(v,to,now,d,x1,y1,x2,y2,still){if(v.to===to&&!still)return v;return {from:still?to:val(v,now,d,x1,y1,x2,y2),to,start:now};}
   function refresh(){const c=getComputedStyle(title), shell=title.closest('.exhibition-shell');const p=getComputedStyle(shell),r=title.getBoundingClientRect();const spacing=getComputedStyle(metricCanvas).letterSpacing;style={spacing,family:c.fontFamily,size:parseFloat(c.fontSize),line:parseFloat(c.lineHeight),color:c.color,teal:p.getPropertyValue('--teal').trim(),gold:p.getPropertyValue('--gold').trim(),wrap:c.flexWrap!=='nowrap',shadow:c.textShadow!=='none'};const dpr=Math.min(2,devicePixelRatio||1),w=Math.ceil(r.width),h=Math.ceil(r.height);const nextMetricStyle=[dpr,style.family,style.size,style.line,style.spacing].join('|');if(nextMetricStyle!==metricStyleKey){metricStyleKey=nextMetricStyle;resetCaches();fastMetrics=null;invalidateMetricWorker();if(fastMetricCtx&&'letterSpacing' in fastMetricCtx)fastMetricCtx.letterSpacing=style.spacing==='normal'?'0px':style.spacing;}const key=[w,h,nextMetricStyle,style.color,style.teal,style.gold].join('|');if(dims?.key!==key){lastRasterSignature=null;dims={key,w,h,dpr};for(const c of [canvas]){c.width=Math.ceil((w+pad*2)*dpr);c.height=Math.ceil((h+pad*2)*dpr);}dirty=true;}scheduleMetricWorker(); }
-  const ro=new ResizeObserver(refresh);ro.observe(title);document.fonts.ready.then(()=>{if(destroyed)return;refresh();resetCaches();fastMetrics=null;invalidateMetricWorker();fontsReady=true;scheduleMetricWorker();dirty=true;});
-  function set(next,now,regime,regChanged=false){if(regChanged||!style)refresh();const still=regime==='STILL',first=!values;const realTracking=next.rave?next.tracking:.04;tracking=first?{from:realTracking,to:realTracking,start:now}:target(tracking,realTracking,now,260,.25,.1,.25,1,still);lifts=next.items.map((g,i)=>first?{from:g.lift,to:g.lift,start:now}:target(lifts[i],g.lift,now,220,.22,1,.36,1,still));scarLifts=next.items.map((g,i)=>first?{from:g.scarLift,to:g.scarLift,start:now}:target(scarLifts[i],g.scarLift,now,220,.22,1,.36,1,still));values=next;lastRegime=regime;scheduleWarmSprites(next.items,regime);const scarRegime=next.scarRegime||regime;if(scars.dataset.scarRegime!==scarRegime)scars.dataset.scarRegime=scarRegime;dirty=true;}
+  const refreshStatic = () => {
+    refresh();
+    if (lastRegime === 'STILL' && dirty) { lastDraw = -1; draw(performance.now()); }
+  };
+  const ro=new ResizeObserver(refreshStatic);ro.observe(title);document.fonts.ready.then(()=>{if(destroyed)return;refresh();resetCaches();fastMetrics=null;invalidateMetricWorker();fontsReady=true;scheduleMetricWorker();dirty=true;});
+  function set(next,now,regime,regChanged=false){if(regChanged||!style){refresh();lastDraw=-1;}const still=regime==='STILL',first=!values;const realTracking=next.rave?next.tracking:.04;tracking=first?{from:realTracking,to:realTracking,start:now}:target(tracking,realTracking,now,260,.25,.1,.25,1,still);lifts=next.items.map((g,i)=>first?{from:g.lift,to:g.lift,start:now}:target(lifts[i],g.lift,now,220,.22,1,.36,1,still));scarLifts=next.items.map((g,i)=>first?{from:g.scarLift,to:g.scarLift,start:now}:target(scarLifts[i],g.scarLift,now,220,.22,1,.36,1,still));values=next;lastRegime=regime;scheduleWarmSprites(next.items,regime);const scarRegime=next.scarRegime||regime;if(scars.dataset.scarRegime!==scarRegime)scars.dataset.scarRegime=scarRegime;dirty=true;}
   function metrics(g){const k=g.ch+'|'+g.weight;let m=cache.get(k);if(m)return m;const wi=tableOffset(g.ch,g.weight);if(metricTable&&wi>=0){m={advance:metricTable[wi],baseline:style.line/2+(metricTable[wi+1]-metricTable[wi+2])/2};cache.set(k,m);workerHits++;return m;}nativeMisses++;const font=`${g.weight} ${style.size}px ${style.family}`;let x;if(fastMetrics===null){metricCtx.font=font;x=metricCtx.measureText(g.ch);if(fastMetricCtx&&'letterSpacing' in fastMetricCtx){fastMetricCtx.font=font;const y=fastMetricCtx.measureText(g.ch);fastMetrics=x.width===y.width&&x.fontBoundingBoxAscent===y.fontBoundingBoxAscent&&x.fontBoundingBoxDescent===y.fontBoundingBoxDescent;}else fastMetrics=false;}else{const mc=fastMetrics?fastMetricCtx:metricCtx;mc.font=font;x=mc.measureText(g.ch);}m={advance:x.width,baseline:style.line/2+(x.fontBoundingBoxAscent-x.fontBoundingBoxDescent)/2};cache.set(k,m);return m;}
   function makeNativeSprite(g,m,color){const d=dims.dpr, margin=2, w=Math.ceil(m.advance+margin*2+2),h=Math.ceil(style.line+margin*2+2);const c=lightStrategy?(scratch||document.createElement('canvas')):(bitmapCapable?new OffscreenCanvas(1,1):document.createElement('canvas'));const cw=Math.ceil(w*d),ch=Math.ceil(h*d);if(c.width!==cw)c.width=cw;if(c.height!==ch)c.height=ch;const p=c.getContext('2d');p.setTransform(d,0,0,d,0,0);p.font=`${g.weight} ${style.size}px ${style.family}`;p.textBaseline='alphabetic';p.textAlign='left';p.fillStyle=color;p.fillText(g.ch,margin,margin+m.baseline);return {canvas:lightStrategy&&bitmapCapable?c.transferToImageBitmap():c,w:c.width/d,h:c.height/d,margin,bytes:c.width*c.height*4};}
   function cacheSprite(k,q){sprites.set(k,q);spriteBytes+=q.bytes;while(spriteBytes>MAX_SPRITE_BYTES&&sprites.size>1){const first=sprites.keys().next().value;spriteBytes-=sprites.get(first).bytes;sprites.get(first).canvas.close?.();sprites.delete(first);}return q;}
@@ -307,6 +311,7 @@ export function createTauTypography(shellEl, titleEl) {
   let currentTitle = '';
   let glyphEls = [];
   const scarredBuckets = new Set();
+  let lastRegister = null;
   let raster=null,run=null,wordsLayout=[],lastBucket=-1,lastState="";
   // Title-local exact crossing history, solely for the optical scar layer.
   // The accepted letter trajectories, weights and exhibition floor stay untouched.
@@ -395,6 +400,8 @@ export function createTauTypography(shellEl, titleEl) {
     if (!shellEl || !titleEl) return;
     raster?.setLightStrategy(state.activeRoom==='chamber'||state.activeRoom==='fitting');
     const regime = resolveRegime(state, snap);
+    const registerChanged = state.register !== lastRegister;
+    lastRegister = state.register;
     const rc=shellEl.getAttribute('data-typo-regime')!==regime;if(rc)shellEl.setAttribute('data-typo-regime', regime);const now=performance.now(),bucket=Math.floor((snap?.domains?.ambient??0)*30),key=state.floor.digest+':'+state.cumulativeFlips+':'+state.register+':'+regime;if(lastState===key&&lastBucket===bucket){raster?.draw(now);return;}lastBucket=bucket;lastState=key;
 
     const [sx, sy] = TG.sigmaActual(state.sigma);
@@ -454,7 +461,7 @@ export function createTauTypography(shellEl, titleEl) {
 
       items.push({ch:g.textContent,lift:Number(lift.toFixed(2)),weight:wght,scar:scarred||opticalScars.has(i),scarLift:opticalLift(u,Number(lift.toFixed(2)))});
     }
-    raster?.set({items,tracking:Number(trackingEm.toFixed(4)),rave:isRave,scarRegime:localScarRegime},now,regime,rc);raster?.draw(now);
+    raster?.set({items,tracking:Number(trackingEm.toFixed(4)),rave:isRave,scarRegime:localScarRegime},now,regime,rc || registerChanged);raster?.draw(now);
   }
 
   return {
