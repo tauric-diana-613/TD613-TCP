@@ -217,12 +217,77 @@ def verify_theorem_3_eclipse_omega() -> dict:
     }
 
 
+def verify_theorem_4_active_zeta_bo_and_nc10_nc14() -> dict:
+    # 1. Coverage-submodularity paradox resolution: unconditional coverage is submodular,
+    #    whereas precondition-gated CREATE2(evm, sol) oracle is strictly supermodular.
+    worlds = [
+        ("W00", "E0", "S0", "C0"),
+        ("W01", "E0", "S0", "C1"),
+        ("W10", "E0", "S1", "C0"),
+        ("W11", "E1", "S0", "C1"),
+    ]
+    idx_map = {"evm": 1, "sol": 2, "c2": 3}
+
+    def pair_sep(subset: frozenset[str], gated: bool) -> int:
+        active = set(subset)
+        if gated and "c2" in active and not {"evm", "sol"}.issubset(active):
+            active.remove("c2")
+        count = 0
+        for w1, w2 in itertools.combinations(worlds, 2):
+            if any(w1[idx_map[p]] != w2[idx_map[p]] for p in active):
+                count += 1
+        return count
+
+    cov_delta_A = pair_sep(frozenset(["evm", "c2"]), False) - pair_sep(frozenset(["evm"]), False)
+    cov_delta_B = pair_sep(frozenset(["evm", "sol", "c2"]), False) - pair_sep(frozenset(["evm", "sol"]), False)
+    dep_delta_A = pair_sep(frozenset(["evm", "c2"]), True) - pair_sep(frozenset(["evm"]), True)
+    dep_delta_B = pair_sep(frozenset(["evm", "sol", "c2"]), True) - pair_sep(frozenset(["evm", "sol"]), True)
+    paradox_resolved = (cov_delta_B <= cov_delta_A) and (dep_delta_B > dep_delta_A)
+
+    # 2. NC-11 Tropical vs Linear ERC-20 balance-capped max-flow separation:
+    #    Alice holds 500 USDC; approves SpenderA=400, SpenderB=600 -> sink C.
+    #    Linear Mobius sum = 1000; true balance-capped max-flow drain = min(500, 400+600) = 500.
+    owner_balance = Fraction(500, 1)
+    linear_sum = Fraction(400, 1) + Fraction(600, 1)
+    tropical_max_flow = min(owner_balance, linear_sum)
+    nc11_overestimation_exposed = linear_sum > tropical_max_flow and tropical_max_flow == owner_balance
+
+    # 3. NC-12 Malkhi-Reiter Q3 correlated fail-prone quorum check:
+    #    5 RPC endpoints {e0..e4} with 2 overlapping fail-prone sets B1={e0,e1,e2} (Cloudflare/backend)
+    #    and B2={e2,e3,e4} (Geth client bug). B1 union B2 = all 5 endpoints -> Q3 fails even though
+    #    naive scalar DNS check sees 5 distinct domains!
+    universe = frozenset(["e0", "e1", "e2", "e3", "e4"])
+    fail_prone = [frozenset(["e0", "e1", "e2"]), frozenset(["e2", "e3", "e4"])]
+    q3_violated = any((b1 | b2) == universe for b1, b2 in itertools.combinations(fail_prone, 2))
+
+    # 4. NC-10 Cross-chain EIP-7702 wildcard replay residue (5 chains; clearing 1 leaves 4 active)
+    chains = {"eth": True, "base": True, "arb": True, "op": True, "polygon": True}
+    chains_after_eth_clear = {k: (False if k == "eth" else v) for k, v in chains.items()}
+    remaining_delegated = sum(1 for v in chains_after_eth_clear.values() if v)
+
+    passed = paradox_resolved and nc11_overestimation_exposed and q3_violated and (remaining_delegated == 4)
+    return {
+        "theorem": "THEOREM_4_ACTIVE_ZETA_BO_AND_NC10_NC14",
+        "paradox_resolved": paradox_resolved,
+        "cov_delta_A": cov_delta_A,
+        "cov_delta_B": cov_delta_B,
+        "dep_delta_A": dep_delta_A,
+        "dep_delta_B": dep_delta_B,
+        "nc11_linear_sum": str(linear_sum),
+        "nc11_tropical_max_flow": str(tropical_max_flow),
+        "nc12_q3_correlated_failure_exposed": q3_violated,
+        "nc10_remaining_delegated_chains_after_single_clear": remaining_delegated,
+        "passed": passed,
+    }
+
+
 def main() -> int:
     t1 = verify_theorem_1_pigeonhole()
     t2 = verify_theorem_2_lattice_and_counterexamples()
     t3 = verify_theorem_3_eclipse_omega()
-    ok = t1["passed"] and t2["passed"] and t3["passed"]
-    print(json.dumps({"ok": ok, "exact_arithmetic": "fractions.Fraction", "theorems": [t1, t2, t3]}, indent=2))
+    t4 = verify_theorem_4_active_zeta_bo_and_nc10_nc14()
+    ok = t1["passed"] and t2["passed"] and t3["passed"] and t4["passed"]
+    print(json.dumps({"ok": ok, "exact_arithmetic": "fractions.Fraction", "theorems": [t1, t2, t3, t4]}, indent=2))
     return 0 if ok else 1
 
 

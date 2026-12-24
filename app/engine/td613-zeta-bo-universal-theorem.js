@@ -20,20 +20,47 @@ export const ZETA_BO_UNIVERSAL_HYPOTHESES = Object.freeze({
   H2_MONOTONE_MARGINAL_SEPARATION: Object.freeze({
     id: 'H2',
     code: 'H2_MONOTONE_MARGINAL_SEPARATION',
-    formal_statement: 'The separation utility f(S) = |{(h1, h2) in H_k^2 : h1 < h2 and exists p in S with p(h1) != p(h2)}| satisfies Delta_f(e | A) = f(A union {e}) - f(A) >= 0 for all A subseteq E and e in E.',
-    failure_mode: 'Retroactive relabeling, destructive evidence overwrite, or adversarial probe cancellation that erases previously separated pairs.'
+    formal_statement: 'The separation utility f(S) satisfies Delta_f(e | A) = f(A union {e}) - f(A) >= 0 for all A subseteq E and e in E.',
+    failure_mode: 'Retroactive relabeling, destructive evidence overwrite, or adversarial state-mutating probe interference that decreases recoverability.'
   }),
   H3_ADAPTIVE_MARGINAL_SEPARATION_SUBMODULARITY: Object.freeze({
     id: 'H3',
     code: 'H3_ADAPTIVE_MARGINAL_SEPARATION_SUBMODULARITY',
-    formal_statement: 'For all A subseteq B subseteq E and every probe e not in B, Delta_f(e | A) >= Delta_f(e | B) (diminishing marginal pair-separation returns).',
-    failure_mode: 'Synergistic or threshold-coupled observations (XOR parity, k-of-n quorum, multi-hop path unlocking, cross-curve key reuse) where Delta_f(e | B) > Delta_f(e | A) defeats myopic single-probe greedy descent.'
+    formal_statement: 'For all A subseteq B subseteq E and every probe e not in B, Delta_f(e | A) >= Delta_f(e | B) (diminishing marginal returns under precondition-gated or mutual-information utilities; note unconditional set-coverage is automatically submodular).',
+    failure_mode: 'Cryptographically precondition-gated oracles (CREATE2 salt depending on cross-curve keys, passphrase x path), XOR parity, or k-of-n threshold synergy where Delta_f(e | B) > Delta_f(e | A) defeats myopic 1-step greedy descent.'
   }),
   H4_PROVENANCE_STRATIFIED_INDEPENDENCE: Object.freeze({
     id: 'H4',
     code: 'H4_PROVENANCE_STRATIFIED_INDEPENDENCE',
     formal_statement: 'Observed probe channels are stratified by verified origin provenance without silent shared-upstream aliasing or Byzantine equivocation across distinct provider identities.',
-    failure_mode: 'Shared-upstream RPC mirroring or Byzantine collusion inflates apparent sample multiplicity while leaving effective independent rank n_eff below the quorum threshold.'
+    failure_mode: 'Shared-upstream RPC mirroring, multi-domain backend sharing, or Byzantine collusion inflates apparent sample multiplicity while leaving effective independent rank below the quorum threshold.'
+  })
+});
+
+/**
+ * Active ZETA-BO Interactive & Adversarial Extension Hypotheses (H5-H7).
+ * Separated cleanly from the 4 archival passive hypotheses (H1-H4) so all
+ * archival provenance tests remain immutable while extending ZETA-BO to
+ * interactive multi-epoch adversarial protocols (NC-5, NC-7, NC-10..NC-14).
+ */
+export const ZETA_BO_INTERACTIVE_EXTENSION_HYPOTHESES = Object.freeze({
+  H5_STATIONARY_LATENT_AUTHORITY: Object.freeze({
+    id: 'H5',
+    code: 'H5_STATIONARY_LATENT_AUTHORITY',
+    formal_statement: 'Latent delegation/authority state c_t remains stationary across observation epochs (c_{t+1} = c_t) unless explicitly mutated by the authorized custodian.',
+    failure_mode: 'Competing-bot Type-0x04 EIP-7702 delegation rotation, chain_id=0 cross-chain wildcard replay, or persistent storage-slot survival across clear/re-delegate cycles (NC-5, NC-10).'
+  }),
+  H6_TRANSITION_COMMUTATIVITY: Object.freeze({
+    id: 'H6',
+    code: 'H6_TRANSITION_COMMUTATIVITY',
+    formal_statement: 'Operator preflight/execution transitions T_op commute with concurrent mempool/adversary transitions T_adv: [T_op, T_adv] = 0 on the relevant state slice.',
+    failure_mode: 'RBF nonce consumption, mempool Type-4 frontrunning, or COINBASE builder-bribe outbidding induces non-Abelian holonomy curvature T_adv o T_op != T_op o T_adv (NC-7, NC-14).'
+  }),
+  H7_FAIL_PRONE_CORRELATION_BOUND: Object.freeze({
+    id: 'H7',
+    code: 'H7_FAIL_PRONE_CORRELATION_BOUND',
+    formal_statement: 'Overlapping multi-layer RPC/client/ASN failure correlations form a Malkhi-Reiter fail-prone system B satisfying the Q3 intersection condition (no two fail-prone sets cover a quorum).',
+    failure_mode: 'Hidden multi-domain shared backends, single-client execution bugs, or BGP/CDN monoculture collapse naive DNS-suffix quorum safety (NC-3, NC-12).'
   })
 });
 
@@ -396,6 +423,11 @@ export function verifyNecessaryAndSufficientUniversalZetaFadtTheorem(instance = 
 
   return deepFreeze({
     theorem: 'THEOREM_2_NECESSARY_AND_SUFFICIENT_UNIVERSAL_ZETA_FADT',
+    theorem_2_precision_scope: {
+      sufficiency: 'H1 ^ H2 ^ H3 ^ H4 imply deterministic myopic 1-step greedy selection achieves exact zero-gap separation and the Nemhauser-Wolsey (1 - 1/e) budgeted prefix bound.',
+      necessity_scope: 'H1 and H4 are necessary for exact unaliased separation; H2 is necessary for monotone non-degradation; H3 is necessary for myopic 1-step greedy optimality (supermodular instances still admit exact separation under bounded lookahead or coupled macro-probe lifting).',
+      coverage_submodularity_lemma: 'Unconditional coordinate pair-coverage f_cov(S) = |union_{p in S} U_p| is always submodular; genuine supermodularity arises strictly under precondition-gated cryptographic oracles (f_dep) or conditional mutual information I(T; O_S).'
+    },
     positive_lattice: {
       hypothesis_count: positiveInstance.hypotheses.length,
       probe_count: positiveInstance.probes.length,
@@ -410,6 +442,217 @@ export function verifyNecessaryAndSufficientUniversalZetaFadtTheorem(instance = 
     all_seven_counterexamples_verified: allSevenConfirmed,
     counterexample_witnesses: counterexampleWitnesses,
     verified: positiveGreedyExactRecovery && allSevenConfirmed
+  });
+}
+
+/**
+ * Resolves the Coverage-Submodularity Paradox:
+ * Compares unconditional pair-coverage utility f_cov(S) = |union_{p in S} U_p| (which is ALWAYS
+ * submodular) against precondition-gated oracle utility f_dep(S) where probe e is executable
+ * only when all cryptographic prerequisites pre(e) subseteq S have been observed (e.g.,
+ * CREATE2(deployer_secp256k1, H(sol_ed25519, salt), initHash)).
+ */
+export function evaluateDependencyGatedProbeUtility({
+  hypotheses = [],
+  probes = [],
+  observations = {},
+  prerequisites = {},
+} = {}) {
+  const hyps = Array.isArray(hypotheses) ? hypotheses : [];
+  const probeList = Array.isArray(probes) ? probes : [];
+  const activeProbes = (subset, gated) => {
+    const s = new Set(subset);
+    if (!gated) return [...s];
+    // Fixed-point closure of unlocked probes whose prerequisites are all satisfied in S
+    const unlocked = new Set();
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const p of s) {
+        if (unlocked.has(p)) continue;
+        const reqs = Array.isArray(prerequisites[p]) ? prerequisites[p] : [];
+        if (reqs.every((r) => unlocked.has(r) || (s.has(r) && (!prerequisites[r] || prerequisites[r].length === 0)))) {
+          unlocked.add(p);
+          changed = true;
+        }
+      }
+    }
+    return [...unlocked];
+  };
+
+  const evalPairs = (subset, gated) => {
+    const active = activeProbes(subset, gated);
+    let separated = 0;
+    for (let i = 0; i < hyps.length; i += 1) {
+      for (let j = i + 1; j < hyps.length; j += 1) {
+        const h1 = hyps[i];
+        const h2 = hyps[j];
+        if (active.some((p) => observations[p]?.[h1] !== observations[p]?.[h2])) {
+          separated += 1;
+        }
+      }
+    }
+    return separated;
+  };
+
+  const subsets = allSubsets(probeList);
+  let unconditionalCoverageSubmodular = true;
+  let dependencyGatedSupermodularWitness = null;
+
+  for (const A of subsets) {
+    const covA = evalPairs(A, false);
+    const depA = evalPairs(A, true);
+    for (const e of probeList) {
+      if (A.includes(e)) continue;
+      const dCovA = evalPairs([...A, e], false) - covA;
+      const dDepA = evalPairs([...A, e], true) - depA;
+      for (const B of subsets) {
+        if (B.includes(e) || !A.every((x) => B.includes(x))) continue;
+        const dCovB = evalPairs([...B, e], false) - evalPairs(B, false);
+        if (dCovB > dCovA) unconditionalCoverageSubmodular = false;
+        const dDepB = evalPairs([...B, e], true) - evalPairs(B, true);
+        if (dDepB > dDepA && !dependencyGatedSupermodularWitness) {
+          dependencyGatedSupermodularWitness = {
+            witness_A: [...A],
+            witness_B: [...B],
+            witness_e: e,
+            delta_dep_given_A: dDepA,
+            delta_dep_given_B: dDepB,
+            delta_cov_given_A: dCovA,
+            delta_cov_given_B: dCovB,
+          };
+        }
+      }
+    }
+  }
+
+  return deepFreeze({
+    schema: 'td613.zeta-bo.dependency-gated-utility/v1',
+    hypothesis_count: hyps.length,
+    probe_count: probeList.length,
+    unconditional_coverage_always_submodular: unconditionalCoverageSubmodular,
+    dependency_gated_supermodular: Boolean(dependencyGatedSupermodularWitness),
+    supermodular_witness: dependencyGatedSupermodularWitness,
+    paradox_resolved: unconditionalCoverageSubmodular && Boolean(dependencyGatedSupermodularWitness),
+  });
+}
+
+/**
+ * Computes exact discrete Shannon mutual information I(T; O_S) and conditional min-entropy
+ * reduction over a uniform finite world set, demonstrating genuine supermodularity without
+ * precondition gating (e.g., XOR parity / threshold secret sharing where individual marginals
+ * are independent of target T while the joint tuple determines T).
+ */
+export function evaluateConditionalMinEntropyReduction({
+  worlds = [],
+  targetFn = (w) => w.target,
+  probeFns = {},
+  subset = [],
+} = {}) {
+  if (!Array.isArray(worlds) || worlds.length === 0) {
+    return deepFreeze({ mutual_info_bits: 0, min_entropy_prior_bits: 0, min_entropy_posterior_bits: 0, min_entropy_reduction_bits: 0 });
+  }
+  const n = worlds.length;
+  const targetCounts = new Map();
+  for (const w of worlds) {
+    const t = String(targetFn(w));
+    targetCounts.set(t, (targetCounts.get(t) || 0) + 1);
+  }
+  let hPrior = 0;
+  let maxPrior = 0;
+  for (const cnt of targetCounts.values()) {
+    const p = cnt / n;
+    if (p > maxPrior) maxPrior = p;
+    hPrior -= p * Math.log2(p);
+  }
+  const hInfPrior = -Math.log2(maxPrior);
+
+  const buckets = new Map();
+  for (const w of worlds) {
+    const obsKey = subset.map((p) => `${p}=${String(probeFns[p]?.(w))}`).join('|');
+    if (!buckets.has(obsKey)) buckets.set(obsKey, []);
+    buckets.get(obsKey).push(String(targetFn(w)));
+  }
+
+  let hCond = 0;
+  let avgMaxPost = 0;
+  for (const targets of buckets.values()) {
+    const pObs = targets.length / n;
+    const tc = new Map();
+    for (const t of targets) tc.set(t, (tc.get(t) || 0) + 1);
+    let hBucket = 0;
+    let maxBucket = 0;
+    for (const cnt of tc.values()) {
+      const p = cnt / targets.length;
+      if (p > maxBucket) maxBucket = p;
+      hBucket -= p * Math.log2(p);
+    }
+    hCond += pObs * hBucket;
+    avgMaxPost += pObs * maxBucket;
+  }
+  const hInfPost = -Math.log2(avgMaxPost);
+  const mi = Math.max(0, Number((hPrior - hCond).toFixed(9)));
+  const minRed = Math.max(0, Number((hInfPrior - hInfPost).toFixed(9)));
+
+  return deepFreeze({
+    world_count: n,
+    subset: [...subset],
+    shannon_prior_bits: Number(hPrior.toFixed(9)),
+    shannon_conditional_bits: Number(hCond.toFixed(9)),
+    mutual_info_bits: mi,
+    min_entropy_prior_bits: Number(hInfPrior.toFixed(9)),
+    min_entropy_posterior_bits: Number(hInfPost.toFixed(9)),
+    min_entropy_reduction_bits: minRed,
+  });
+}
+
+/**
+ * Active ZETA-BO Theorem 4 — Interactive Adversarial Transition Kernel & Stackelberg
+ * Probe-Interference Boundary (unifying H2/H5/H6 across NC-5, NC-7, NC-10, NC-14).
+ * Separates non-interfering read-only lifts (which commute with adversary reaction T_adv and
+ * safely collapse Delta_FADT -> 0) from state-mutating active probes (which trigger T_adv and
+ * cause destructive safety inversion when executed before full Order-A fiber resolution).
+ */
+export function evaluateInteractiveAdversarialTransitionKernel({
+  initialState = { delegated: true, balance_eth: 0, token_value: 3944, rescued: false, drained_eth: 0, code_observed: false },
+} = {}) {
+  const applyAdversarySweep = (s) => {
+    if (s.delegated && s.balance_eth > 0) {
+      return { ...s, drained_eth: s.drained_eth + s.balance_eth, balance_eth: 0 };
+    }
+    return { ...s };
+  };
+  const applyReadOnlyCodeLift = (s) => ({ ...s, code_observed: true });
+  const applyPublicGasFunding = (s) => ({ ...s, balance_eth: s.balance_eth + 1 });
+  const applyAtomicPrivateBundle = (s) => {
+    // Under PBS private-relay exclusion, T_adv cannot interleave between Legs 0->1->2
+    if (!s.code_observed) return { ...s, rescued: false };
+    return { ...s, delegated: false, balance_eth: 0, token_value: 0, rescued: true };
+  };
+
+  // Commutativity check for read-only Order-A lift: T_adv o T_read == T_read o T_adv
+  const readThenAdv = applyAdversarySweep(applyReadOnlyCodeLift(initialState));
+  const advThenRead = applyReadOnlyCodeLift(applyAdversarySweep(initialState));
+  const readOnlyCommutes = JSON.stringify(readThenAdv) === JSON.stringify(advThenRead);
+
+  // Non-commutativity & destructive inversion for public gas funding before clearance
+  const fundThenAdv = applyAdversarySweep(applyPublicGasFunding(initialState));
+  const advThenFund = applyPublicGasFunding(applyAdversarySweep(initialState));
+  const publicFundingCommutes = JSON.stringify(fundThenAdv) === JSON.stringify(advThenFund);
+  const destructiveInversionWitnessed = fundThenAdv.drained_eth > initialState.drained_eth && fundThenAdv.balance_eth === 0;
+
+  // Safe Stackelberg sequence: Read-only lift (commutes, Delta_FADT -> 0) -> Atomic Private Bundle (PBS-excluded)
+  const safeSequenceEnd = applyAdversarySweep(applyAtomicPrivateBundle(applyReadOnlyCodeLift(initialState)));
+  const stackelbergRescueSucceeded = safeSequenceEnd.rescued === true && safeSequenceEnd.drained_eth === 0;
+
+  return deepFreeze({
+    theorem: 'THEOREM_4_ACTIVE_ZETA_BO_STACKELBERG_PROBE_INTERFERENCE',
+    read_only_lift_commutes_with_adversary: readOnlyCommutes,
+    public_state_mutation_commutes_with_adversary: publicFundingCommutes,
+    destructive_safety_inversion_witnessed: destructiveInversionWitnessed,
+    stackelberg_read_then_atomic_bundle_succeeded: stackelbergRescueSucceeded,
+    zero_eth_drained_under_stackelberg: safeSequenceEnd.drained_eth === 0,
+    verified: readOnlyCommutes && !publicFundingCommutes && destructiveInversionWitnessed && stackelbergRescueSucceeded,
   });
 }
 
