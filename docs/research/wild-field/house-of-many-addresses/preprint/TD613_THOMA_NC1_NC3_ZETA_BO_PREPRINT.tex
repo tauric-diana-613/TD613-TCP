@@ -197,11 +197,23 @@ To preserve strict peer-review honesty, Table~\ref{tab:taxonomy} classifies ever
 \textbf{\textsc{NC-13}} & \textbf{Frontier Static} & $H_1$ & \textbf{JS} & \textbf{Stealth \texttt{SLOAD}$\to$\texttt{CALL} forwarder taint} \\
 \textbf{\textsc{NC-14}} & \textbf{Master Synthesis} & $H_2, H_5, H_6$ & \textbf{Lean~4 + JS} & \textbf{Active \textsc{ZETA-BO} Stackelberg phase boundary} \\
 \textbf{\textsc{NC-15}} & \textbf{Frontier L2 Closure} & $H_5, H_6$ & \textbf{Lean~4 + JS} & \textbf{Single-tx zero-ETH sponsor L2 rescue atomicity} \\
+\textbf{\textsc{NC-16}} & \textbf{Predator Framework} & $H_5, H_6, H_7$ & \textbf{Lean~4 + JS + Py} & \textbf{\textsc{RBO-POSG} + QIF $g$-vuln.\ channel leakage \& latency race} \\
+\textbf{\textsc{NC-17}} & \textbf{Agentic Custody} & $H_1, H_4$ & \textbf{Lean~4 + JS + Py} & \textbf{Holonomy Loom IPI/memory taint remainder \& monoid} \\
+\textbf{\textsc{NC-18}} & \textbf{EIP-7702 Execution} & $H_5, H_6$ & \textbf{Lean~4 + JS + Py} & \textbf{ERC-7201 / \texttt{TSTORE} slot collision \& sponsor gas cap} \\
+\textbf{\textsc{NC-19}} & \textbf{Control \& Ceiling} & $H_1$ & \textbf{Lean~4 + JS + Py} & \textbf{$|\mathcal{H}_y|\neq\Delta_{\mathrm{FADT}}$ dominant stop \& bounded CEGIS ceiling} \\
 \bottomrule
 \end{tabular}
-\caption{Reconciled taxonomy of \textsc{NC-1}--\textsc{NC-15}. All publication-tier standing remains \texttt{HUMAN\_CLOSURE\_RESERVED}.}
+\caption{Reconciled taxonomy of \textsc{NC-1}--\textsc{NC-19}. All publication-tier standing remains \texttt{HUMAN\_CLOSURE\_RESERVED}.}
 \label{tab:taxonomy}
 \end{table}
+
+\section{Predator Extension: \textsc{RBO-POSG}, QIF Channel Leakage, and \textsc{NC-16}--\textsc{NC-19}}
+\label{sec:predator}
+To address late-2026 autonomous AI-mediated adversaries (\texttt{EVMbench}, \texttt{SCONE-bench}, \texttt{CyberChainBench}, \texttt{Gray Swan IPI}) without overstating guarantees, we unify Active \textsc{ZETA-BO} inside a single \textbf{Reciprocal Bounded-Observer Partially Observable Stochastic Stackelberg Game (\textsc{RBO-POSG})},
+\[
+\mathcal{G}_{\textsc{ZETA-BO}} = (\mathcal{S}, \mathcal{U}_D, \mathcal{U}_A, T, \mathcal{O}_D, \mathcal{O}_A, \mathcal{B}, R),
+\]
+where the adversary's channel $\mathcal{O}_A(\cdot\mid s,u_D,u_A)$ observes defender emissions. Under Alvim--Smith Quantitative Information Flow ($g$-vulnerability), \textsc{NC-16} replaces informal ``zero-bit'' shorthand with explicit channel scoping ($V_g(\pi,C_{\mathrm{OrderA}})=1/2$ on $\mathcal{Y}_{\mathrm{pub}}$ vs.\ $V_g(\pi,C_{\mathrm{leaky}})=9/10$, while preserving non-zero off-chain RPC and private-builder trust-set residuals) together with the adaptive synthesis latency-race bound $\Delta t_{\mathrm{sub}} < \Delta t_{\mathrm{adv\_synth}}$. \textsc{NC-17} proves constructively in Lean~4.14 that syntactic SHA-256 hash-chaining and self-reported policy flags in Holonomy Loom v0.2 cannot strip transitive Indirect Prompt Injection or memory-poisoning taint, whereas a monotonic \textbf{Taint-Carrying Custody Monoid} preserves contamination across arbitrary chain lengths. \textsc{NC-18} resolves late-2026 multi-epoch EIP-7702 storage-slot collisions and malicious-token sponsor gas-griefing via stateless / ERC-7201 + EIP-1153 \texttt{TSTORE} isolation and per-leg gas stipend caps. Finally, \textsc{NC-19} constructively separates collision cardinality ($|\mathcal{H}_y|=3$) from FADT action-support gap ($\Delta_{\mathrm{FADT}}=1$)---enabling early dominant-action execution without leaky disambiguation probes---and formalizes the strict claim ceiling separating bounded-class $\Pi_{\mathrm{sim}}$ CEGIS soundness from universal adversary resistance.
 
 \section{Live Mainnet Empirical Case Study (2026-12-24 Read-Only Witness)}
 \label{sec:live}
@@ -241,9 +253,9 @@ Our algebraic foundations draw on Rota's incidence algebra~\cite{rota1964foundat
 \section{Reproducibility and Mechanized Artifact Manifest}
 All theorems, countermodels, and unit witnesses reproduce deterministically offline without network access via the commands in \texttt{REPRODUCIBILITY\_CHECKLIST.md}~\cite{td613thoma2026}:
 \begin{itemize}
-  \item \textbf{Lean~4.14 Kernel:} \texttt{docs/research/zeta-fadt/ZetaBoUniversalTheorem.lean} (constructive pigeonhole, coverage submodularity, general $\forall m$ \textsc{NC-3}, interactive \textsc{NC-5}/\textsc{NC-14}/\textsc{NC-15}, non-Abelian \textsc{NC-7}, wildcard \textsc{NC-10}; complete constructive proofs).
-  \item \textbf{JavaScript / Node Engines:} \texttt{app/engine/td613-zeta-bo-universal-theorem.js}, \texttt{novel-cryptanalytic-propositions.js}, and \texttt{native/house-secret-boundary/live-chain-analyzer.mjs} (33/33 automated verification tests passing).
-  \item \textbf{Exact-Rational Verifier:} \texttt{scripts/verify-zeta-bo-theorem-sympy.py} (\texttt{fractions.Fraction} exact arithmetic covering Theorems~1--4 and \textsc{NC-10}--\textsc{NC-12}).
+  \item \textbf{Lean~4.14 Kernel:} \texttt{docs/research/zeta-fadt/ZetaBoUniversalTheorem.lean} (constructive pigeonhole, coverage submodularity, general $\forall m$ \textsc{NC-3}, interactive \textsc{NC-5}/\textsc{NC-14}/\textsc{NC-15}, non-Abelian \textsc{NC-7}, wildcard \textsc{NC-10}, and Predator \textsc{NC-16}--\textsc{NC-19}; pure Lean~4 core, zero external imports, zero axioms beyond standard core).
+  \item \textbf{JavaScript / Node Engines:} \texttt{app/engine/td613-zeta-bo-universal-theorem.js}, \texttt{app/engine/dollhouse-zeta-bo-predator.js}, \texttt{novel-cryptanalytic-propositions.js}, and \texttt{native/house-secret-boundary/live-chain-analyzer.mjs}.
+  \item \textbf{Exact-Rational Verifier:} \texttt{scripts/verify-zeta-bo-theorem-sympy.py} (\texttt{fractions.Fraction} exact arithmetic covering Theorems~1--5 and \textsc{NC-10}--\textsc{NC-19}).
 \end{itemize}
 
 \bibliographystyle{plain}

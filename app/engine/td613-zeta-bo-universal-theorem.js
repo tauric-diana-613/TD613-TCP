@@ -531,8 +531,10 @@ export function evaluateDependencyGatedProbeUtility({
     hypothesis_count: hyps.length,
     probe_count: probeList.length,
     unconditional_coverage_always_submodular: unconditionalCoverageSubmodular,
+    dependency_gated_non_submodular_witness_found: Boolean(dependencyGatedSupermodularWitness),
     dependency_gated_supermodular: Boolean(dependencyGatedSupermodularWitness),
     supermodular_witness: dependencyGatedSupermodularWitness,
+    scope_note: 'Exhibiting Delta(e|B) > Delta(e|A) for A subset B proves strict submodularity violation (non-submodularity); global supermodularity requires the inequality across every pair (A subset B, e not in B).',
     paradox_resolved: unconditionalCoverageSubmodular && Boolean(dependencyGatedSupermodularWitness),
   });
 }
@@ -647,12 +649,205 @@ export function evaluateInteractiveAdversarialTransitionKernel({
 
   return deepFreeze({
     theorem: 'THEOREM_4_ACTIVE_ZETA_BO_STACKELBERG_PROBE_INTERFERENCE',
+    theorem_scope: 'MODEL_SPECIFIC_STATE_MACHINE_INVARIANT',
     read_only_lift_commutes_with_adversary: readOnlyCommutes,
     public_state_mutation_commutes_with_adversary: publicFundingCommutes,
     destructive_safety_inversion_witnessed: destructiveInversionWitnessed,
     stackelberg_read_then_atomic_bundle_succeeded: stackelbergRescueSucceeded,
     zero_eth_drained_under_stackelberg: safeSequenceEnd.drained_eth === 0,
     verified: readOnlyCommutes && !publicFundingCommutes && destructiveInversionWitnessed && stackelbergRescueSucceeded,
+  });
+}
+
+/**
+ * Unified Canonical Mathematical Object for Provisional ZETA-BO Specialist:
+ * Reciprocal Bounded-Observer Partially Observable Stochastic Stackelberg Game (RBO-POSG):
+ *   G_ZETA_BO = (S, U_D, U_A, T, O_D, O_A, B, R)
+ * Establishes mathematically how each of the 5 existing TD613 statutory Dolls arises as a
+ * strict projection/restriction of G_ZETA_BO while the bilateral adversarial channel O_A
+ * coupled with reactive counter-policy pi_A and fail-prone hypergraph B remains irreducible.
+ */
+export const RBO_POSG_FORMAL_SPEC = deepFreeze({
+  schema: 'td613.zeta-bo.rbo-posg/v1',
+  status: 'PROVISIONAL_CANDIDATE',
+  tuple: Object.freeze(['S', 'U_D', 'U_A', 'T', 'O_D', 'O_A', 'B', 'R']),
+  clocks: Object.freeze(['tau_env', 'tau_obs', 'tau_sim', 'tau_audit', 'tau_exec']),
+  feedback_loops: Object.freeze([
+    'LOOP_1_INNER_CEGIS_COUNTERWORLD_FALSIFICATION',
+    'LOOP_2_STATUTORY_BENCH_HARD_CONSTRAINT_INJECTION',
+    'LOOP_3_HUMAN_OPERATOR_STEERING_OR_ATOMIC_EXECUTION',
+    'LOOP_4_CLOSED_ENVIRONMENT_ADVERSARY_REACTION_INGRESS',
+  ]),
+  five_doll_projections: Object.freeze({
+    APERTURE: 'Restrict U_A = empty, T = Id, O_A = const, B = independent Gaussian covariance Sigma > 0.',
+    ATLAS: 'Restrict U_A = empty, evaluate multi-receiver projection invariance across R.',
+    FADT: 'Fix single observation fiber F = O_D^{-1}(y_D) and evaluate action-support gap U \\ cap S_i.',
+    TEMPORAL_CUSTODIAN: 'Restrict to monotonic trajectory index enforcement (c_{k+1} > c_k) and non-retroactivity.',
+    PEDAGOGUE: 'Evaluate human cognitive/consequence burden functional over Defender policy pi_D.',
+  }),
+  irreducible_zeta_bo_residual:
+    'Bilateral adversarial observation channel O_A(. | s, u_D, u_A) + reactive counter-policy pi_A(h_A) + Malkhi-Reiter fail-prone hypergraph B + non-submodular k-tuple coupled synthesis under non-commutative T.',
+  western_horizon_boundary:
+    'Digital-twin CEGIS and synthetic RBO-POSG simulations yield strictly ZERO Western Horizon empirical realization credit and NEVER alter canonical Golden Egg coordinates (J, G, C).',
+});
+
+/**
+ * Theorem 1 Refinement / NC-19A — Collision Cardinality vs. FADT Action-Support Gap Separation:
+ * Proves constructively that hypothesis collision cardinality |H_y| does NOT determine
+ * FADT action-support gap Delta_FADT(y) = |Union(S_i) \ Intersect(S_i)|.
+ * Predator operational consequence: whenever the intersection of winning counter-actions
+ * across all colliding hypotheses in fiber H_y is non-empty (Action-Sufficient Fiber),
+ * ZETA-BO executes the universally dominant counter-action WITHOUT emitting additional
+ * leaky probes to resolve irrelevant adversary distinctions.
+ */
+export function evaluateCollisionVsFadtActionGapSeparation({
+  fiberWorlds = [
+    { id: 'W_A', supported_actions: ['READ'], winning_actions: ['ATOMIC_SPONSOR_RESCUE'] },
+    { id: 'W_B', supported_actions: ['READ'], winning_actions: ['ATOMIC_SPONSOR_RESCUE'] },
+    { id: 'W_C', supported_actions: ['READ', 'VERIFY'], winning_actions: ['ATOMIC_SPONSOR_RESCUE', 'EXTRA_PROBE'] },
+  ],
+} = {}) {
+  if (!Array.isArray(fiberWorlds) || fiberWorlds.length === 0) {
+    return deepFreeze({
+      schema: 'td613.zeta-bo.collision-fadt-gap-separation/v1',
+      collision_cardinality: 0,
+      fadt_action_gap: 0,
+      dominant_winning_actions: [],
+      verified: false,
+    });
+  }
+  const unionSupport = new Set();
+  let interSupport = null;
+  let interWin = null;
+  for (const w of fiberWorlds) {
+    const sup = new Set(w.supported_actions || []);
+    const win = new Set(w.winning_actions || []);
+    for (const a of sup) unionSupport.add(a);
+    interSupport = interSupport === null ? new Set(sup) : new Set([...interSupport].filter((a) => sup.has(a)));
+    interWin = interWin === null ? new Set(win) : new Set([...interWin].filter((a) => win.has(a)));
+  }
+  const gapActions = [...unionSupport].filter((a) => !interSupport.has(a));
+  const collisionCardinality = fiberWorlds.length;
+  const fadtActionGap = gapActions.length;
+  const dominantWinning = [...(interWin || [])];
+
+  return deepFreeze({
+    schema: 'td613.zeta-bo.collision-fadt-gap-separation/v1',
+    theorem: 'NC19A_COLLISION_CARDINALITY_NEQ_FADT_GAP',
+    collision_cardinality: collisionCardinality,
+    union_support: [...unionSupport],
+    intersection_support: [...(interSupport || [])],
+    fadt_gap_actions: gapActions,
+    fadt_action_gap: fadtActionGap,
+    cardinality_strictly_exceeds_gap: collisionCardinality > fadtActionGap,
+    action_sufficient_fiber: dominantWinning.length > 0,
+    dominant_winning_actions: dominantWinning,
+    extra_probe_unnecessary: collisionCardinality > 1 && dominantWinning.length > 0,
+    verified: collisionCardinality > 1 && collisionCardinality !== fadtActionGap && dominantWinning.length > 0,
+  });
+}
+
+/**
+ * Theorem 5 / NC-16 — Quantitative Information Flow (Alvim-Smith g-Vulnerability) &
+ * Explicit Channel Leakage Decomposition for Reciprocal Bounded-Observer Games.
+ * Replaces colloquial "zero bits" shorthand with exact channel-indexed leakage bounds:
+ *   - Public on-chain channel C_pub (pre-submission Order-A + local fork)
+ *   - Endpoint / RPC metadata channel C_rpc (bounded to RPC trust set B_rpc)
+ *   - Private builder submission channel C_sub (bounded to submission window [t_sub, t_inc])
+ *   - Adaptive inference-latency race inequality: delta_t_exec < delta_t_adv_synth.
+ */
+export function evaluateQifBilateralChannelLeakage({
+  prior = [0.5, 0.5],
+  gainMatrix = [
+    [1, 0], // adversary guess action 0 matches secret 0
+    [0, 1], // adversary guess action 1 matches secret 1
+  ],
+  channelMatrix = [
+    [0.5, 0.5], // secret 0 -> output distribution
+    [0.5, 0.5], // secret 1 -> output distribution
+  ],
+  channelClass = 'ORDER_A_PUBLIC_ONCHAIN',
+  submissionWindowMs = 250,
+  adversarySynthesisLatencyMs = 3500,
+  builderTrustSetSize = 1,
+} = {}) {
+  const numSecrets = prior.length;
+  const numActions = gainMatrix.length;
+  const numOutputs = channelMatrix[0]?.length || 0;
+
+  // Prior g-vulnerability V_g(pi) = max_a sum_x pi(x) g(a, x)
+  let priorVuln = -Infinity;
+  for (let a = 0; a < numActions; a++) {
+    let val = 0;
+    for (let x = 0; x < numSecrets; x++) val += prior[x] * gainMatrix[a][x];
+    if (val > priorVuln) priorVuln = val;
+  }
+
+  // Posterior g-vulnerability V_g(pi, C) = sum_y max_a sum_x pi(x) C(x, y) g(a, x)
+  let postVuln = 0;
+  for (let y = 0; y < numOutputs; y++) {
+    let bestForY = -Infinity;
+    for (let a = 0; a < numActions; a++) {
+      let val = 0;
+      for (let x = 0; x < numSecrets; x++) val += prior[x] * channelMatrix[x][y] * gainMatrix[a][x];
+      if (val > bestForY) bestForY = val;
+    }
+    postVuln += bestForY;
+  }
+
+  const multLeakage = priorVuln > 0 ? Number((postVuln / priorVuln).toFixed(9)) : 1;
+  const additiveLeakage = Number((postVuln - priorVuln).toFixed(9));
+  const leakageBits = multLeakage > 0 ? Number(Math.max(0, Math.log2(multLeakage)).toFixed(9)) : 0;
+  const bayesRiskPrior = Number((1 - priorVuln).toFixed(9));
+  const bayesRiskPost = Number((1 - postVuln).toFixed(9));
+  const latencyRaceWon = Number(submissionWindowMs) < Number(adversarySynthesisLatencyMs);
+
+  return deepFreeze({
+    schema: 'td613.zeta-bo.qif-bilateral-channel-leakage/v1',
+    theorem: 'NC16_QIF_G_VULNERABILITY_CHANNEL_DECOMPOSITION',
+    channel_class: channelClass,
+    prior_g_vulnerability: Number(priorVuln.toFixed(9)),
+    posterior_g_vulnerability: Number(postVuln.toFixed(9)),
+    multiplicative_leakage_L_g: multLeakage,
+    additive_leakage: additiveLeakage,
+    min_entropy_leakage_bits: leakageBits,
+    bayes_risk_prior: bayesRiskPrior,
+    bayes_risk_posterior: bayesRiskPost,
+    zero_leakage_on_declared_channel: Math.abs(postVuln - priorVuln) <= 1e-12,
+    submission_window_ms: Number(submissionWindowMs),
+    adversary_synthesis_latency_ms: Number(adversarySynthesisLatencyMs),
+    adaptive_synthesis_window_closed: latencyRaceWon,
+    builder_trust_set_size: Number(builderTrustSetSize),
+    epistemic_scope_note:
+      'Leakage is strictly scoped to the declared observation channel C; zero leakage on Y_pub does NOT erase off-chain RPC or private-builder trust-set residual.',
+  });
+}
+
+/**
+ * Theorem 5B / NC-19B — Bounded-Class CEGIS Soundness vs. Out-of-Class Residual Boundary.
+ * Explicitly separates: (1) certified bounded-class survival against every adversary in Pi_sim
+ * on simulator fidelity M_sim, from (2) an out-of-class adversary pi* not in Pi_sim.
+ */
+export function evaluateBoundedClassCegisSoundness({
+  simulatedAdversaries = [],
+  outOfClassProbe = null,
+} = {}) {
+  const totalSim = simulatedAdversaries.length;
+  const simFailures = simulatedAdversaries.filter((a) => a.plan_failed === true).map((a) => a.id);
+  const boundedClassSound = totalSim > 0 && simFailures.length === 0;
+  const outOfClassFailed = Boolean(outOfClassProbe && outOfClassProbe.plan_failed === true);
+
+  return deepFreeze({
+    schema: 'td613.zeta-bo.bounded-cegis-soundness/v1',
+    theorem: 'NC19B_BOUNDED_CEGIS_NEQ_UNIVERSAL_PROOF',
+    simulated_adversary_count: totalSim,
+    simulated_failures: simFailures,
+    bounded_class_sound: boundedClassSound,
+    out_of_class_counterexample_present: outOfClassFailed,
+    universal_proof_claimed: false,
+    claim_ceiling:
+      'Passing all Pi_sim adversaries proves bounded-class resistance on simulator model M_sim ONLY; out-of-class threats (e.g., colluding builder or hardware side-channel) remain an explicit residual.',
+    verified: boundedClassSound,
   });
 }
 

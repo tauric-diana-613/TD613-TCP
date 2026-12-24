@@ -1,0 +1,198 @@
+/**
+ * @fileoverview Comprehensive verification suite for the Provisional ZETA-BO (FA) Predator Engine,
+ * Unified RBO-POSG Mathematical Object, QIF Bilateral Channel Leakage, Emergent Propositions
+ * NC-16..NC-19, Pure Lean 4.14 Kernel Proof Presence, and Closed-Loop THOMA / Loom / Recon Crucibles.
+ */
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+import {
+  RBO_POSG_FORMAL_SPEC,
+  evaluateCollisionVsFadtActionGapSeparation,
+  evaluateQifBilateralChannelLeakage,
+  evaluateBoundedClassCegisSoundness,
+} from '../app/engine/td613-zeta-bo-universal-theorem.js';
+
+import {
+  verifyNC16RboPosgBilateralQifLeakage,
+  verifyNC17LoomTransitiveTaintRemainder,
+  verifyNC18Eip7702StorageCollisionAndSponsorGriefing,
+  verifyNC19ActionSufficientFiberAndBoundedCegis,
+  runPredatorZetaBoNC1ToNC19Suite,
+} from '../app/engine/recon-salon-v3/house-of-many-addresses/novel-cryptanalytic-propositions.js';
+
+import {
+  ZETA_BO_PREDATOR_SCHEMA,
+  ZETA_BO_PROVISIONAL_CHARTER,
+  runClosedLoopCegisSynthesizer,
+  assayThomaRescueCrucible,
+  assayHolonomyLoomIrreducibleRemainder,
+  assayReconSalonCounterRecon,
+  runFullZetaBoPredatorBattery,
+} from '../app/engine/dollhouse-zeta-bo-predator.js';
+
+test('RBO-POSG Formal Spec: 8-tuple, 5 clocks, 4 feedback loops, 5-Doll projections, and zero Western Horizon credit', () => {
+  assert.equal(RBO_POSG_FORMAL_SPEC.status, 'PROVISIONAL_CANDIDATE');
+  assert.deepEqual(RBO_POSG_FORMAL_SPEC.tuple, ['S', 'U_D', 'U_A', 'T', 'O_D', 'O_A', 'B', 'R']);
+  assert.equal(RBO_POSG_FORMAL_SPEC.clocks.length, 5);
+  assert.equal(RBO_POSG_FORMAL_SPEC.feedback_loops.length, 4);
+  assert.deepEqual(Object.keys(RBO_POSG_FORMAL_SPEC.five_doll_projections).sort(), [
+    'APERTURE',
+    'ATLAS',
+    'FADT',
+    'PEDAGOGUE',
+    'TEMPORAL_CUSTODIAN',
+  ]);
+  assert.match(RBO_POSG_FORMAL_SPEC.western_horizon_boundary, /ZERO Western Horizon empirical realization credit/i);
+});
+
+test('Collision Cardinality != FADT Action-Support Gap & QIF Bilateral Channel Leakage (Exact Bounds)', () => {
+  const sep = evaluateCollisionVsFadtActionGapSeparation();
+  assert.equal(sep.verified, true);
+  assert.equal(sep.collision_cardinality, 3);
+  assert.equal(sep.fadt_action_gap, 1);
+  assert.equal(sep.cardinality_strictly_exceeds_gap, true);
+  assert.equal(sep.action_sufficient_fiber, true);
+  assert.deepEqual(sep.dominant_winning_actions, ['ATOMIC_SPONSOR_RESCUE']);
+
+  const qifClean = evaluateQifBilateralChannelLeakage({
+    channelMatrix: [[0.5, 0.5], [0.5, 0.5]],
+    channelClass: 'ORDER_A_PUBLIC_ONCHAIN',
+    submissionWindowMs: 250,
+    adversarySynthesisLatencyMs: 3500,
+  });
+  assert.equal(qifClean.prior_g_vulnerability, 0.5);
+  assert.equal(qifClean.posterior_g_vulnerability, 0.5);
+  assert.equal(qifClean.multiplicative_leakage_L_g, 1);
+  assert.equal(qifClean.zero_leakage_on_declared_channel, true);
+  assert.equal(qifClean.adaptive_synthesis_window_closed, true);
+
+  const qifLeaky = evaluateQifBilateralChannelLeakage({
+    channelMatrix: [[0.9, 0.1], [0.1, 0.9]],
+    channelClass: 'PUBLIC_MEMPOOL_ORDER_B',
+    submissionWindowMs: 12000,
+    adversarySynthesisLatencyMs: 3500,
+  });
+  assert.equal(qifLeaky.posterior_g_vulnerability, 0.9);
+  assert.equal(qifLeaky.zero_leakage_on_declared_channel, false);
+  assert.equal(qifLeaky.adaptive_synthesis_window_closed, false);
+
+  const cegisSound = evaluateBoundedClassCegisSoundness({
+    simulatedAdversaries: [{ id: 'A1', plan_failed: false }, { id: 'A2', plan_failed: false }],
+    outOfClassProbe: { id: 'OUT_OF_CLASS_BUILDER_COLLUSION', plan_failed: true },
+  });
+  assert.equal(cegisSound.bounded_class_sound, true);
+  assert.equal(cegisSound.out_of_class_counterexample_present, true);
+  assert.equal(cegisSound.universal_proof_claimed, false);
+});
+
+test('Emergent Predator Propositions NC-16..NC-19 & Full NC-1..NC-19 Suite', () => {
+  const nc16 = verifyNC16RboPosgBilateralQifLeakage();
+  assert.equal(nc16.verified, true);
+  assert.equal(nc16.strictly_lower_adversary_gain_under_order_a, true);
+
+  const nc17 = verifyNC17LoomTransitiveTaintRemainder();
+  assert.equal(nc17.verified, true);
+  assert.equal(nc17.syntactic_digest_chain_passes_all_turns, true);
+  assert.equal(nc17.provenance_laundering_remainder_witnessed, true);
+  assert.equal(nc17.monoid_preserves_transitive_taint_to_tip, true);
+
+  const nc18 = verifyNC18Eip7702StorageCollisionAndSponsorGriefing();
+  assert.equal(nc18.verified, true);
+  assert.equal(nc18.naive_delegate_hijacked_by_prior_slot, true);
+  assert.equal(nc18.isolated_delegate_hijacked, false);
+  assert.equal(nc18.sponsor_loss_strictly_bounded, true);
+
+  const nc19 = verifyNC19ActionSufficientFiberAndBoundedCegis();
+  assert.equal(nc19.verified, true);
+  assert.equal(nc19.collision_cardinality, 3);
+  assert.equal(nc19.fadt_action_support_gap, 1);
+  assert.equal(nc19.universal_proof_claimed, false);
+
+  const full19 = runPredatorZetaBoNC1ToNC19Suite();
+  assert.equal(full19.all_verified, true);
+  assert.equal(full19.proposition_ids.length, 19);
+  assert.equal(full19.cryptanalyst_tiara_status, 'HUMAN_CLOSURE_RESERVED');
+  assert.equal(full19.empirical_replication_count, 0);
+});
+
+test('ZETA-BO Predator Engine: THOMA Challenge No. 4, Holonomy Loom Remainder & Recon Salon Crucibles', () => {
+  assert.equal(ZETA_BO_PROVISIONAL_CHARTER.schema, ZETA_BO_PREDATOR_SCHEMA);
+  assert.equal(ZETA_BO_PROVISIONAL_CHARTER.monogram, 'FA');
+  assert.equal(ZETA_BO_PROVISIONAL_CHARTER.human_closure_required, true);
+
+  const thoma = assayThomaRescueCrucible();
+  assert.equal(thoma.cegis.converged_within_pi_sim_and_bench, true);
+  assert.equal(thoma.cegis.rounds_executed >= 2, true);
+  assert.equal(thoma.cegis.cegis_trace[0].adversary_counterexample_count, 6);
+  assert.equal(thoma.cegis.cegis_trace[0].statutory_hold_count, 3);
+  assert.equal(thoma.cegis.hardened_plan.erc7201_tstore_isolated, true);
+  assert.equal(thoma.cegis.hardened_plan.per_leg_gas_cap_enforced, true);
+  assert.equal(thoma.cegis.hardened_plan.l2_single_tx_sponsor_type4, true);
+  assert.equal(thoma.cegis.hardened_plan.public_testnet_rehearsal_with_real_salts, false);
+  assert.equal(thoma.cegis.universal_proof_claimed, false);
+  assert.equal(thoma.ready_for_human_signing_review, true);
+  assert.equal(thoma.human_execution_authority_required, true);
+
+  const loom = assayHolonomyLoomIrreducibleRemainder();
+  assert.equal(loom.v02_survived_attacks.length, 2);
+  assert.equal(loom.irreducible_remainder_count, 3);
+  assert.equal(loom.rebuild_cegis.converged_within_pi_sim_and_bench, true);
+  assert.equal(loom.rebuilt_loom_v03_architecture.taint_carrying_custody_monoid, true);
+  assert.equal(loom.rebuilt_loom_v03_architecture.control_vs_data_plane_capability_isolation, true);
+
+  const recon = assayReconSalonCounterRecon();
+  assert.equal(recon.converged, true);
+  assert.equal(recon.cegis.hardened_plan.action_sufficient_early_stop, true);
+
+  const battery = runFullZetaBoPredatorBattery();
+  assert.equal(battery.all_crucibles_converged_within_declared_pi_sim, true);
+  assert.equal(battery.western_horizon_empirical_credit_granted, 0);
+  assert.equal(battery.empirical_replication_count, 0);
+});
+
+test('Hostile Negative Controls: Stale CAS Drift & Unresolved Loop-2 Statutory Hold Cannot Be Smoothed Away', () => {
+  const heldResult = runClosedLoopCegisSynthesizer({
+    initialPlan: { ok: true },
+    adversarySuite: [],
+    statutoryConstraints: [
+      {
+        doll: 'PEDAGOGUE',
+        check: () => ({ held: true, code: 'PEDAGOGUE_UNRESOLVED_BURDEN_HOLD', reason: 'Unresolved human burden', required_mitigation: 'NONE' }),
+      },
+    ],
+    repairHook: (plan) => plan, // intentionally refuses to repair
+    clocks: { tau_env: 100, tau_obs: 100, tau_sim: 0, tau_audit: 0, tau_exec: 105, cas_max_drift: 1 },
+    maxRounds: 3,
+  });
+  assert.equal(heldResult.converged_within_pi_sim_and_bench, false);
+  assert.equal(heldResult.cas_fresh, false);
+  assert.equal(heldResult.cas_drift, 5);
+  assert.equal(heldResult.rounds_executed, 3);
+});
+
+test('Lean 4.14 Kernel Proofs & Provisional ZETA-BO Doll Spec Integrity (Zero sorry, Zero Local Path Leaks)', () => {
+  const leanSrc = readFileSync(resolve('docs/research/zeta-fadt/ZetaBoUniversalTheorem.lean'), 'utf8');
+  assert.equal(/\bsorry\b/.test(leanSrc), false, 'ZetaBoUniversalTheorem.lean must contain zero sorry');
+  for (const sym of [
+    'theorem_nc16_rbo_posg_bilateral_leakage_separation',
+    'theorem_nc17_taint_monoid_preserves_contamination',
+    'theorem_nc17_loom_digest_cannot_strip_semantic_taint',
+    'theorem_nc18_unnamespaced_slot_collision_hijacks_rescue',
+    'theorem_nc18_erc7201_transient_isolation_immune',
+    'theorem_nc19_collision_separates_from_fadt_gap',
+    'theorem_nc19_bounded_cegis_not_universal',
+  ]) {
+    assert.ok(leanSrc.includes(sym), `Lean 4 file missing constructive proof symbol: ${sym}`);
+  }
+
+  const dollSpec = readFileSync(resolve('docs/research/zeta-fadt/ZETA_BO_PREDATOR_DOLL_PROVISIONAL_SPEC.md'), 'utf8');
+  assert.match(dollSpec, /status:\s*PROVISIONAL_CANDIDATE/);
+  assert.match(dollSpec, /THOMA Challenge No\. 4/);
+  assert.match(dollSpec, /RBO-POSG/);
+  assert.match(dollSpec, /Zero Western Horizon Empirical Credit/i);
+  assert.match(dollSpec, /signing_authority:\s*false/);
+});

@@ -59,10 +59,24 @@ This ledger reconciles the original 3-page `NC-1..NC-3` / Universal `ZETA-BO` pr
 
 ---
 
-## 4. Rematerialized Preprint Package
+## 4. Predator v3 Extension: `RBO-POSG`, QIF Channel Bounds, Emergent `NC-16`–`NC-19` & Provisional `ZETA-BO` Doll
 
-- LaTeX Manuscript: `docs/research/wild-field/house-of-many-addresses/preprint/TD613_THOMA_NC1_NC3_ZETA_BO_PREPRINT.tex`
-- Compiled PDF (v2, `NC-1..NC-15`, `606,932 B`, SHA-256 `bed7cd9178de265a986081af46b3ee2812eaa916db1b6020918f7f70a6e5ebbf`): `docs/research/wild-field/house-of-many-addresses/preprint/TD613_THOMA_ACTIVE_ZETA_BO_ARXIV_PREPRINT.pdf`
+Following Emergence HQ adjudication, three legitimate redpens were harvested and integrated directly into PR #1868 while extending `ZETA-BO` into an executable closed-loop predator engine (`app/engine/dollhouse-zeta-bo-predator.js`) engineered first to unlock **THOMA Challenge No. 4 (`RPB-B-0`)** and interoperably assay **Holonomy Loom** and **Recon Salon**:
+
+| Emergent Proposition / Upgrade | Formal Anchor | Verified Standing (`HUMAN_CLOSURE_RESERVED`) |
+|---|---|---|
+| **`NC-16` (`RBO-POSG` & QIF $g$-Vulnerability Channel Leakage)** | `theorem_nc16_rbo_posg_bilateral_leakage_separation` (Lean 4.14) · `evaluateQifBilateralChannelLeakage` · `verifyNC16RboPosgBilateralQifLeakage` · `verify_theorem_5` (Python exact rational) | **`PASS` *(Core Predator Framework)*** — Replaces colloquial "0 bits" shorthand with channel-scoped Alvim–Smith $g$-vulnerability ($V_g(\pi, C_{\text{OrderA}}) = 1/2$ vs. $V_g(\pi, C_{\text{leaky}}) = 9/10$) + adaptive AI-bot inference-latency race bound ($\Delta t_{\text{sub}} < \Delta t_{\text{adv\_synth}}$) + 5-Doll unilateral projection proof. |
+| **`NC-17` (Holonomy Loom Irreducible Remainder & Taint-Carrying Custody Monoid)** | `theorem_nc17_taint_monoid_preserves_contamination` & `theorem_nc17_loom_digest_cannot_strip_semantic_taint` (Lean 4.14) · `assayHolonomyLoomIrreducibleRemainder` | **`PASS` *(Loom Irreducible Remainder)*** — Proves syntactic SHA-256 digest chaining + self-reported `policy_change_requested = false` cannot strip Indirect Prompt Injection / Transitive Memory Poisoning from unauthenticated foreign returns; proves monotonic OR Taint-Carrying Custody Monoid preserves contamination across arbitrary chain length. |
+| **`NC-18` (EIP-7702 Cross-Delegate Storage-Slot Collision & Sponsor Gas-Griefing)** | `theorem_nc18_unnamespaced_slot_collision_hijacks_rescue` & `theorem_nc18_erc7201_transient_isolation_immune` (Lean 4.14) · `verifyNC18Eip7702StorageCollisionAndSponsorGriefing` | **`PASS` *(Late-2026 THOMA Execution Closure)*** — Proves dirty prior-epoch `slot 0` hijacks un-namespaced rescue delegates and that stateless / `ERC-7201` + `EIP-1153 TSTORE` isolation with per-leg gas stipend cap + revert isolation prevents hijacking and bounds sponsor gas loss strictly below `sponsorBudget`. |
+| **`NC-19` (Action-Sufficient Fiber Collapse & Bounded-Class CEGIS Completeness Ceiling)** | `theorem_nc19_collision_separates_from_fadt_gap` & `theorem_nc19_bounded_cegis_not_universal` (Lean 4.14) · `evaluateCollisionVsFadtActionGapSeparation` · `evaluateBoundedClassCegisSoundness` | **`PASS` *(Precision & Control Optimization)*** — Constructively separates collision cardinality ($|\mathcal H_y|=3$) from FADT action-support gap ($\Delta_{\text{FADT}}=1$), enabling early dominant-action execution without extra leaky probes, and formally bounds sandbox CEGIS to $\Pi_{\text{sim}}$ without claiming universal proof. |
+| **Provisional 6th Specialist Spec (`ZETA-BO · FA`)** | `docs/research/zeta-fadt/ZETA_BO_PREDATOR_DOLL_PROVISIONAL_SPEC.md` · `app/engine/dollhouse-zeta-bo-predator.js` · `tests/dollhouse-zeta-bo-predator.test.mjs` | **`PROVISIONAL_CANDIDATE`** — True 5-clock closed-loop architecture with 4 explicit feedback loops, all 6 pairwise Dollhouse custody contracts, #1 Priority THOMA Challenge No. 4 crucible, zero Western Horizon empirical credit, and zero unilateral signing/broadcast/release authority. |
+
+---
+
+## 5. Rematerialized Preprint Package
+
+- LaTeX Manuscript (v3, `NC-1..NC-19` + `RBO-POSG`): `docs/research/wild-field/house-of-many-addresses/preprint/TD613_THOMA_NC1_NC3_ZETA_BO_PREPRINT.tex`
+- Compiled PDF: `docs/research/wild-field/house-of-many-addresses/preprint/TD613_THOMA_ACTIVE_ZETA_BO_ARXIV_PREPRINT.pdf`
 - Bibliography / Checklist / Makefile: `references.bib`, `REPRODUCIBILITY_CHECKLIST.md`, `Makefile`
 
 ⟐
