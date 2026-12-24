@@ -312,7 +312,7 @@ theorem theorem_1_finite_pigeonhole_collision :
           let j : Fin m := ⟨j'.val, by have hj := j'.isLt; omega⟩
           refine ⟨i, j, ?_, ?_⟩
           · intro heq
-            have hval : i'.val = j'.val := congrArg Fin.val heq
+            have hval : i.val = j.val := congrArg Fin.val heq
             exact hne' (Fin.ext hval)
           · exact punchOut_inj lastVal (f i) (f j) (hne i'.val i'.isLt) (hne j'.val j'.isLt) hgeq
 
