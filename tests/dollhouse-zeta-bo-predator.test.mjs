@@ -6,8 +6,8 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 
 import {
   RBO_POSG_FORMAL_SPEC,
@@ -128,7 +128,11 @@ test('ZETA-BO Predator Engine: THOMA Challenge No. 4, Holonomy Loom Remainder & 
   assert.equal(thoma.cegis.converged_within_pi_sim_and_bench, true);
   assert.equal(thoma.cegis.rounds_executed >= 2, true);
   assert.equal(thoma.cegis.cegis_trace[0].adversary_counterexample_count, 6);
-  assert.equal(thoma.cegis.cegis_trace[0].statutory_hold_count, 3);
+  assert.equal(thoma.cegis.cegis_trace[0].statutory_hold_count, 5);
+  assert.deepEqual(
+    thoma.cegis.cegis_trace[0].statutory_holds.map((h) => h.doll).sort(),
+    ['APERTURE', 'ATLAS', 'FADT', 'PEDAGOGUE', 'TEMPORAL_CUSTODIAN'],
+  );
   assert.equal(thoma.cegis.hardened_plan.erc7201_tstore_isolated, true);
   assert.equal(thoma.cegis.hardened_plan.per_leg_gas_cap_enforced, true);
   assert.equal(thoma.cegis.hardened_plan.l2_single_tx_sponsor_type4, true);
@@ -189,10 +193,20 @@ test('Lean 4.14 Kernel Proofs & Provisional ZETA-BO Doll Spec Integrity (Zero so
     assert.ok(leanSrc.includes(sym), `Lean 4 file missing constructive proof symbol: ${sym}`);
   }
 
-  const dollSpec = readFileSync(resolve('docs/research/zeta-fadt/ZETA_BO_PREDATOR_DOLL_PROVISIONAL_SPEC.md'), 'utf8');
+  const dollSpecPath = resolve('docs/research/zeta-fadt/ZETA_BO_PREDATOR_DOLL_PROVISIONAL_SPEC.md');
+  const dollSpec = readFileSync(dollSpecPath, 'utf8');
   assert.match(dollSpec, /status:\s*PROVISIONAL_CANDIDATE/);
   assert.match(dollSpec, /THOMA Challenge No\. 4/);
   assert.match(dollSpec, /RBO-POSG/);
   assert.match(dollSpec, /Zero Western Horizon Empirical Credit/i);
   assert.match(dollSpec, /signing_authority:\s*false/);
+  // Verify every relative markdown file link inside ZETA_BO_PREDATOR_DOLL_PROVISIONAL_SPEC.md resolves to a real file
+  const linkMatches = [...dollSpec.matchAll(/\[[^\]]+\]\(([^)]+)\)/g)];
+  assert.ok(linkMatches.length >= 5, 'Provisional Doll spec must cite canonical engines & sources');
+  for (const m of linkMatches) {
+    const target = m[1];
+    if (/^https?:\/\//i.test(target) || target.startsWith('#')) continue;
+    const resolvedTarget = resolve(dirname(dollSpecPath), target);
+    assert.equal(existsSync(resolvedTarget), true, `Broken relative link in ZETA-BO Doll spec: ${target}`);
+  }
 });

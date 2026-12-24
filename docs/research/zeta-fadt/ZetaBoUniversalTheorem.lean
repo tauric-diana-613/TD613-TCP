@@ -481,21 +481,41 @@ theorem theorem_nc15_single_tx_zero_eth_l2_rescue_invariant (s : InteractiveEoaS
 /-! ### Predator ZETA-BO Formal Theorems NC-16..NC-19 (RBO-POSG, Loom Taint Monoid, ERC-7201, Action-Sufficient Fibers & Bounded CEGIS) -/
 
 /-- NC-16 (RBO-POSG & QIF Bilateral Channel Leakage Separation):
-    Under integer-scaled (×20) Alvim-Smith g-vulnerability with uniform binary prior (prior = 10),
-    an Order-A non-leaking public channel yields posterior 10 (0 additive leakage), whereas a leaky
-    Order-B public mempool channel (9/10 accuracy) yields posterior 18 > 10. Furthermore, clamping
+    Kernel-computed Alvim-Smith g-vulnerability (×20 integer-scaled) directly from explicit
+    2×2 prior, gain, and channel matrices. Proves that an Order-A non-leaking public channel
+    preserves prior vulnerability (10/20 = 1/2), whereas a leaky public mempool channel
+    (9/10 accuracy) strictly inflates posterior vulnerability to 18/20 = 9/10, and clamping
     `advActive = false` (the 5-Doll unilateral projection) erases bilateral leakage strictly. -/
+def qifPriorUniform : Fin 2 → Nat := fun _ => 1
+def qifIdentityGain (a x : Fin 2) : Nat := if a = x then 1 else 0
+def qifOrderAChannel (_x _y : Fin 2) : Nat := 5
+def qifLeakyChannel (x y : Fin 2) : Nat := if x = y then 9 else 1
+
+def qifExpectedActionForY (prior : Fin 2 → Nat) (gain chan : Fin 2 → Fin 2 → Nat) (a y : Fin 2) : Nat :=
+  prior 0 * chan 0 y * gain a 0 + prior 1 * chan 1 y * gain a 1
+
+def qifPostGVulnScaled (prior : Fin 2 → Nat) (gain chan : Fin 2 → Fin 2 → Nat) : Nat :=
+  Nat.max (qifExpectedActionForY prior gain chan 0 0) (qifExpectedActionForY prior gain chan 1 0) +
+  Nat.max (qifExpectedActionForY prior gain chan 0 1) (qifExpectedActionForY prior gain chan 1 1)
+
+def qifPriorGVulnScaled (prior : Fin 2 → Nat) (gain : Fin 2 → Fin 2 → Nat) : Nat :=
+  Nat.max (prior 0 * gain 0 0 + prior 1 * gain 0 1) (prior 0 * gain 1 0 + prior 1 * gain 1 1) * 10
+
 def qifBilateralExcessGain (advActive : Bool) (priorScaled postScaled : Nat) : Nat :=
   if advActive then postScaled - priorScaled else 0
 
 theorem theorem_nc16_rbo_posg_bilateral_leakage_separation
     (subMs synthMs : Nat) (hRace : subMs < synthMs) :
-    qifBilateralExcessGain false 10 18 = 0 ∧
-    qifBilateralExcessGain true 10 10 = 0 ∧
-    qifBilateralExcessGain true 10 18 = 8 ∧
-    qifBilateralExcessGain true 10 10 < qifBilateralExcessGain true 10 18 ∧
+    let priorV := qifPriorGVulnScaled qifPriorUniform qifIdentityGain
+    let orderAV := qifPostGVulnScaled qifPriorUniform qifIdentityGain qifOrderAChannel
+    let leakyV := qifPostGVulnScaled qifPriorUniform qifIdentityGain qifLeakyChannel
+    priorV = 10 ∧
+    orderAV = priorV ∧
+    leakyV = 18 ∧
+    qifBilateralExcessGain false priorV leakyV = 0 ∧
+    qifBilateralExcessGain true priorV orderAV < qifBilateralExcessGain true priorV leakyV ∧
     ¬ (synthMs ≤ subMs) := by
-  refine ⟨rfl, rfl, rfl, by decide, by omega⟩
+  refine ⟨by decide, by decide, by decide, by decide, by decide, by omega⟩
 
 /-- NC-17 (Holonomy Loom Irreducible Remainder & Monotonic Taint-Carrying Custody Monoid):
     Syntactic digest continuity and self-reported `policySelfReportClean = true` cannot strip

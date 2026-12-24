@@ -185,6 +185,8 @@ export function assayThomaRescueCrucible({
     public_testnet_rehearsal_with_real_salts: true,
     submission_window_ms: 24000,
     operator_panic_abort_surface: false,
+    gas_fee_conditioning_verified: false,
+    cross_chain_sink_projection_verified: false,
     sha256_preimage_bound: false,
     cas_nonce_block_locked: false,
   },
@@ -286,6 +288,30 @@ export function assayThomaRescueCrucible({
           : { held: false },
     },
     {
+      doll: 'APERTURE',
+      check: (plan) =>
+        !plan.gas_fee_conditioning_verified
+          ? {
+              held: true,
+              code: 'APERTURE_GAS_SLIPPAGE_CONDITIONING_UNVERIFIED',
+              reason: 'Fee, priority-tip, and RPC-quorum conditioning must be verified before atomic execution.',
+              required_mitigation: 'VERIFY_GAS_FEE_CONDITIONING',
+            }
+          : { held: false },
+    },
+    {
+      doll: 'ATLAS',
+      check: (plan) =>
+        !plan.cross_chain_sink_projection_verified
+          ? {
+              held: true,
+              code: 'ATLAS_CROSS_CHAIN_SINK_PROJECTION_UNVERIFIED',
+              reason: 'Safe destination sink addresses must preserve exact receiver-relation identity across all target chains.',
+              required_mitigation: 'VERIFY_CROSS_CHAIN_SINK_PROJECTION',
+            }
+          : { held: false },
+    },
+    {
       doll: 'FADT',
       check: (plan) =>
         !plan.sha256_preimage_bound
@@ -333,6 +359,8 @@ export function assayThomaRescueCrucible({
       next.submission_window_ms = 250;
     }
     if (mitigations.has('ADD_OPERATOR_PANIC_ABORT_SURFACE')) next.operator_panic_abort_surface = true;
+    if (mitigations.has('VERIFY_GAS_FEE_CONDITIONING')) next.gas_fee_conditioning_verified = true;
+    if (mitigations.has('VERIFY_CROSS_CHAIN_SINK_PROJECTION')) next.cross_chain_sink_projection_verified = true;
     if (mitigations.has('BIND_SHA256_PREIMAGE_CHECK')) next.sha256_preimage_bound = true;
     if (mitigations.has('LOCK_CAS_NONCE_AND_BLOCK_EXPIRY')) next.cas_nonce_block_locked = true;
     return next;
