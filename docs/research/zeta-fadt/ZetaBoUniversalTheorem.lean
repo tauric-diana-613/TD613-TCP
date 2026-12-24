@@ -22,14 +22,14 @@ def Collides {H O : Type} (obs : BoundedObserver H O) (h₁ h₂ : H) : Prop :=
 
 /-- Exact single-epoch trajectory recovery requires injectivity of the bounded projection. -/
 def ExactTrajectoryRecoverable {H O : Type} (obs : BoundedObserver H O) : Prop :=
-  Function.Injective obs.project
+  ∀ h₁ h₂ : H, obs.project h₁ = obs.project h₂ → h₁ = h₂
 
 /-- Theorem 1 (Structural Form): Any colliding pair refutes exact single-epoch trajectory recovery. -/
 theorem theorem_1_collision_refutes_exact_recovery
     {H O : Type} (obs : BoundedObserver H O) (h₁ h₂ : H)
     (hcol : Collides obs h₁ h₂) : ¬ ExactTrajectoryRecoverable obs := by
   intro hinj
-  exact hcol.1 (hinj hcol.2)
+  exact hcol.1 (hinj h₁ h₂ hcol.2)
 
 /-- Discrete integer-scaled set-function utility over a finite probe universe `E`. -/
 abbrev SetUtility (E : Type) := (E → Bool) → Int
@@ -64,7 +64,7 @@ def HypothesisH3Submodular {E : Type} [DecidableEq E] (f : SetUtility E) : Prop 
 
 /-- Hypothesis H4: Provenance-stratified independence (distinct probe identities map to distinct roots). -/
 def HypothesisH4ProvenanceIndependent {E R : Type} (upstreamRoot : E → R) : Prop :=
-  Function.Injective upstreamRoot
+  ∀ p₁ p₂ : E, upstreamRoot p₁ = upstreamRoot p₂ → p₁ = p₂
 
 /-- Positive Monotone Progress Lemma under H2: inserting any probe never decreases separation utility. -/
 theorem theorem_2_monotone_non_degradation
@@ -106,7 +106,7 @@ theorem theorem_2_counterexample_refutes_H4
     (hne : p₁ ≠ p₂) (halias : upstreamRoot p₁ = upstreamRoot p₂) :
     ¬ HypothesisH4ProvenanceIndependent upstreamRoot := by
   intro hinj
-  exact hne (hinj halias)
+  exact hne (hinj p₁ p₂ halias)
 
 /-! ### Complete Lean 4 Refutations of All Seven Canonical Counterexamples (NS-01..NS-07) -/
 
@@ -201,7 +201,8 @@ theorem ns07_cross_curve_create2_refutes_H3 : ¬ HypothesisH3Submodular ns07Cros
   let B : Fin 3 → Bool := fun i => decide (i = 0 ∨ i = 1)
   have hsub : SubsetOf A B := by
     intro x hx
-    fin_cases x <;> simp [A, B] at hx ⊢
+    simp only [A, B, decide_eq_true_eq] at hx ⊢
+    exact Or.inl hx
   have hnot : B 2 = false := rfl
   have hwit : MarginalGain ns07CrossCurveCreate2 A 2 < MarginalGain ns07CrossCurveCreate2 B 2 := by decide
   exact theorem_2_counterexample_refutes_H3 ns07CrossCurveCreate2 A B 2 hsub hnot hwit
@@ -234,11 +235,12 @@ theorem findMatchBelow_some {m n : Nat} (f : Fin m → Fin n) (target : Fin n) :
   | k + 1, hk, idx, h => by
       simp only [findMatchBelow] at h
       split at h
-      · injection h with heq
+      · rename_i hmatch
+        injection h with heq
         subst heq
-        exact ⟨by omega, ‹_›⟩
+        exact ⟨Nat.lt_succ_self k, hmatch⟩
       · have ih := findMatchBelow_some f target k (by omega) idx h
-        exact ⟨by omega, ih.2⟩
+        exact ⟨Nat.lt_succ_of_lt ih.1, ih.2⟩
 
 theorem findMatchBelow_none {m n : Nat} (f : Fin m → Fin n) (target : Fin n) :
     ∀ (k : Nat) (hk : k ≤ m),
@@ -249,9 +251,37 @@ theorem findMatchBelow_none {m n : Nat} (f : Fin m → Fin n) (target : Fin n) :
       simp only [findMatchBelow] at h
       split at h
       · cases h
-      · by_cases hjk : j = k
-        · subst hjk; exact ‹_›
+      · rename_i hne
+        by_cases hjk : j = k
+        · subst hjk
+          exact hne
         · exact findMatchBelow_none f target k (by omega) h j (by omega)
+
+/-- Order-preserving injection removing a single avoided value `pivot` from `Fin (n + 1)` into `Fin n`. -/
+def punchOut {n : Nat} (pivot : Fin (n + 1)) (v : Fin (n + 1)) (hne : v ≠ pivot) : Fin n :=
+  if hv : v.val < pivot.val then
+    ⟨v.val, by have hp := pivot.isLt; omega⟩
+  else
+    ⟨v.val - 1, by
+      have hvlt := v.isLt
+      have hvn : v.val ≠ pivot.val := fun h => hne (Fin.ext h)
+      omega⟩
+
+theorem punchOut_inj {n : Nat} (pivot v₁ v₂ : Fin (n + 1))
+    (h1 : v₁ ≠ pivot) (h2 : v₂ ≠ pivot)
+    (heq : punchOut pivot v₁ h1 = punchOut pivot v₂ h2) : v₁ = v₂ := by
+  have hval : (punchOut pivot v₁ h1).val = (punchOut pivot v₂ h2).val := congrArg Fin.val heq
+  have h1v : v₁.val ≠ pivot.val := fun h => h1 (Fin.ext h)
+  have h2v : v₂.val ≠ pivot.val := fun h => h2 (Fin.ext h)
+  by_cases c1 : v₁.val < pivot.val <;> by_cases c2 : v₂.val < pivot.val
+  · simp only [punchOut, dif_pos c1, dif_pos c2] at hval
+    exact Fin.ext hval
+  · simp only [punchOut, dif_pos c1, dif_neg c2] at hval
+    omega
+  · simp only [punchOut, dif_neg c1, dif_pos c2] at hval
+    omega
+  · simp only [punchOut, dif_neg c1, dif_neg c2] at hval
+    exact Fin.ext (by omega)
 
 /-- Genuine Finite Pigeonhole Principle (Theorem 1 Quantitative Form):
     Any map `f : Fin m → Fin n` with `n < m` unconditionally admits two distinct inputs
@@ -270,31 +300,21 @@ theorem theorem_1_finite_pigeonhole_collision :
           have hhit := findMatchBelow_some f lastVal m' (by omega) hit hsearch
           refine ⟨hit, lastIdx, ?_, hhit.2⟩
           intro heq
-          have hval : hit.val = lastIdx.val := congrArg Fin.val heq
+          have hval : hit.val = m' := congrArg Fin.val heq
+          have hlt_hit : hit.val < m' := hhit.1
           omega
       | none =>
           have hne := findMatchBelow_none f lastVal m' (by omega) hsearch
           let g : Fin m' → Fin n := fun x =>
-            let v := f ⟨x.val, by omega⟩
-            if hv : v.val < lastVal.val then
-              ⟨v.val, by omega⟩
-            else
-              have hneqv : v ≠ lastVal := hne x.val x.isLt
-              have hvalne : v.val ≠ lastVal.val := fun heq => hneqv (Fin.ext heq)
-              ⟨v.val - 1, by omega⟩
+            punchOut lastVal (f ⟨x.val, by have hx := x.isLt; omega⟩) (hne x.val x.isLt)
           have ⟨i', j', hne', hgeq⟩ := theorem_1_finite_pigeonhole_collision n m' g hlt'
-          let i : Fin m := ⟨i'.val, by omega⟩
-          let j : Fin m := ⟨j'.val, by omega⟩
+          let i : Fin m := ⟨i'.val, by have hi := i'.isLt; omega⟩
+          let j : Fin m := ⟨j'.val, by have hj := j'.isLt; omega⟩
           refine ⟨i, j, ?_, ?_⟩
           · intro heq
-            exact hne' (Fin.ext (congrArg Fin.val heq))
-          · have hni : f i ≠ lastVal := hne i'.val i'.isLt
-            have hnj : f j ≠ lastVal := hne j'.val j'.isLt
-            have hniVal : (f i).val ≠ lastVal.val := fun heq => hni (Fin.ext heq)
-            have hnjVal : (f j).val ≠ lastVal.val := fun heq => hnj (Fin.ext heq)
-            have hgv : (g i').val = (g j').val := congrArg Fin.val hgeq
-            simp only [g] at hgv
-            split at hgv <;> split at hgv <;> exact Fin.ext (by omega)
+            have hval : i'.val = j'.val := congrArg Fin.val heq
+            exact hne' (Fin.ext hval)
+          · exact punchOut_inj lastVal (f i) (f j) (hne i'.val i'.isLt) (hne j'.val j'.isLt) hgeq
 
 /-- Coverage-Submodularity Lemma (Resolving NC-1 Paradox):
     For any single pair indicator `cov : (E → Bool) → Int` taking value `1` iff at least one
@@ -309,7 +329,7 @@ theorem theorem_2_single_pair_coverage_submodular
 /-- NC-3 General Sharp Byzantine Provenance-Quotient Theorem (Arbitrary `m, c, t : Nat`):
     Honest distinct upstream roots strictly outnumber `t` Byzantine roots iff `2 * t < m - c`. -/
 theorem theorem_nc3_byzantine_provenance_quotient_iff
-    (m c t : Nat) (hc : c ≤ m) (ht : t ≤ m - c) :
+    (m c t : Nat) (_hc : c ≤ m) (_ht : t ≤ m - c) :
     2 * t < m - c ↔ t < (m - c) - t := by
   omega
 
@@ -317,7 +337,7 @@ theorem theorem_nc3_byzantine_provenance_quotient_iff
     Whenever `2 * t < m` (naive quorum appears safe) yet `m - c ≤ 2 * t`,
     aliasing `c > 0` exists and honest roots fail to strictly dominate Byzantine roots. -/
 theorem theorem_nc3_hidden_aliasing_trap_general
-    (m c t : Nat) (hc : c ≤ m) (ht : t ≤ m - c)
+    (m c t : Nat) (_hc : c ≤ m) (_ht : t ≤ m - c)
     (hnaive : 2 * t < m) (hquot : m - c ≤ 2 * t) :
     0 < c ∧ (m - c) - t ≤ t := by
   omega
