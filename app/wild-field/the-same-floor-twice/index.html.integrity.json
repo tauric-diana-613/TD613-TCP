@@ -1,0 +1,10 @@
+{
+  "schema": "wildfield.same-floor.bundle-integrity/v1",
+  "edition": "v6.2.0",
+  "distribution_mode": "hosted",
+  "output": "index.html",
+  "source_edition_sha256": "24a9d94f50ea8e6dd9fc5dbb10d4d773f8b124feb677ec80a5092b2f7fcece16",
+  "html_sha256": "dec7542eae4aac25511741f01f42dd22a238676865f02f7ef1b702bd2536d65a",
+  "html_bytes": 2041258,
+  "empirical_credit": 0
+}

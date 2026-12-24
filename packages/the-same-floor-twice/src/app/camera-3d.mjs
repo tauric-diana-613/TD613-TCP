@@ -633,6 +633,16 @@ export function createArcballCamera({
     captureViewpoint,
     restoreViewpoint,
     returnToPreviousViewpoint,
+    resetInstrument() {
+      previousViewpoint = null;
+      setAmbientDrift(true);
+      releaseCooldown = 0;
+      driftBlend = 0;
+      lastDragDist = 0;
+      setJoystickVelocity(0, 0);
+      setOrbitMode('TRACKBALL');
+      reset();
+    },
     hasPreviousViewpoint: () => Boolean(previousViewpoint),
     setAuto,
     setAutoSpin: setAuto,

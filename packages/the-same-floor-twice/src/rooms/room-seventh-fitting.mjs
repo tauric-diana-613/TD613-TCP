@@ -70,8 +70,8 @@ export function createSeventhFittingRoom(controller) {
       ctx.fillStyle = bg;
     } else if (dark) {
       const bg = ctx.createLinearGradient(0, 0, W, H);
-      bg.addColorStop(0, '#080c14');
-      bg.addColorStop(1, '#140c10');
+      bg.addColorStop(0, '#070812');
+      bg.addColorStop(1, '#15142c');
       ctx.fillStyle = bg;
     } else {
       ctx.fillStyle = '#faf6ee';
@@ -100,7 +100,7 @@ export function createSeventhFittingRoom(controller) {
       const xTop = vanX + (xBot - vanX) * 0.34;
       const major = e % 2 === 0;
       ctx.strokeStyle = dark
-        ? (e <= -9 ? `rgba(255, 77, 109, ${major ? 0.24 : 0.09})` : `rgba(0, 245, 212, ${major ? 0.16 : 0.06})`)
+        ? (e <= -9 ? `rgba(255, 77, 109, ${major ? 0.24 : 0.09})` : `rgba(${rave ? '0,245,212' : '197,207,223'}, ${major ? 0.16 : 0.06})`)
         : `rgba(22, 32, 51, ${major ? 0.14 : 0.06})`;
       ctx.lineWidth = major ? 0.9 : 0.55;
       ctx.beginPath(); ctx.moveTo(xTop, vanY); ctx.lineTo(xBot, H - padB); ctx.stroke();
@@ -123,7 +123,7 @@ export function createSeventhFittingRoom(controller) {
 
     const goldCol = dark ? '#ffe066' : '#9a6911';
     const rustCol = dark ? '#ff4d6d' : '#a63420';
-    const magCol = rave ? '#ff3d9a' : (dark ? '#9d6cff' : '#175c67');
+    const magCol = rave ? '#ff3d9a' : (dark ? '#b8a3f2' : '#175c67');
 
     const qGrad = ctx.createLinearGradient(0, yRank(2), 0, yRank(2) + 46);
     qGrad.addColorStop(0, dark ? 'rgba(255, 224, 102, 0.22)' : 'rgba(154, 105, 17, 0.14)');
@@ -236,7 +236,7 @@ export function createSeventhFittingRoom(controller) {
     const pw = W - padL - padR, ph = H - padT - padB;
     const xOfE = (e) => padL + ((-2 - e) / 14) * pw;
     const yRank = (r) => padT + ph * (r === 2 ? 0.22 : 0.78);
-    const tealCol = dark ? '#00f5d4' : '#175c67';
+    const tealCol = reg === 'OBSIDIAN_CAUSTIC' ? '#c5cfdf' : dark ? '#00f5d4' : '#175c67';
     const curX = xOfE(epsExp);
 
     ctx.strokeStyle = tealCol;

@@ -22,7 +22,7 @@ const GUIDE_CHAPTERS = Object.freeze([
     id: 'begin',
     lead: '2. How to begin exploring right now',
     plain: 'Drag open space in Room I to tilt and orbit the golden Penrose floor and hovering 6D Cupola. Drag the circular crystal in the bottom-right corner to slide across tilings without lifting a brush.',
-    deep: 'Notice the glowing seam lines left behind when tiles flip: even if you return to your exact starting coordinate and identical SHA-256 floor, your path scars stay visible ("The Same Floor Twice · History Retained"). Try Supernova or Abyss in the bottom dock to see what happens when impossible boundary ties are forced in or refused out.'
+    deep: 'Notice the glowing seam lines left behind when tiles flip: even if you return to your exact starting coordinate and identical SHA-256 floor, your path scars stay visible ("The Same Floor Twice · History Retained"). Approach resolves ties by direction. Supernova accepts them all. Abyss refuses them all. Each visits (0,0), making winding undefined. Tap again to replay the light. Use Room II to compare rules in place. Verify Return takes five steps and returns to the current floor, retaining journey history.'
   },
   {
     id: 'rooms',
