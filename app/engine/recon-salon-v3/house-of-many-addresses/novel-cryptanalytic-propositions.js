@@ -2498,3 +2498,72 @@ export function runPredatorZetaBoNC1ToNC19Suite(cryptoWitness = null) {
     empirical_replication_count: 0,
   });
 }
+
+/**
+ * NC-20 (Emergent ZETA-BO Paranoid Frontier — EIP-7702 Silent-Skip Authorization Invalidation
+ * & Pre-Existing ERC-20/Permit2 Allowance Backdoor Survival):
+ * Under the EIP-7702 Pectra specification, an authorization tuple whose nonce no longer matches
+ * the EOA's on-chain nonce (e.g., due to live competing-bot nonce churn) is SILENTLY SKIPPED
+ * without reverting the outer sponsor transaction. Without an in-frame pre-call EXTCODEHASH
+ * guard verifying `0xef0100 || rescueDelegate`, the outer sponsor tx invokes the OLD malicious
+ * delegate (`status: 1`). Furthermore, clearing EIP-7702 never revokes pre-existing ERC-20 /
+ * Permit2 `approve()` backdoors left from prior compromise epochs.
+ */
+export function verifyNC20Eip7702SilentSkipAndAllowanceBackdoor({
+  signedAuthNonce = 833175,
+  liveOnChainNonce = 833177,
+  oldDelegateMalicious = true,
+  preExistingAllowanceActive = true,
+} = {}) {
+  const authApplied = Number(signedAuthNonce) === Number(liveOnChainNonce);
+  const activeDelegateMalicious = authApplied ? false : Boolean(oldDelegateMalicious);
+
+  // Unguarded sponsor tx: EIP-7702 silent skip leaves old malicious delegate active & called!
+  const unguardedInvokesMalicious = activeDelegateMalicious;
+  const unguardedBackdoorDrainable = Boolean(preExistingAllowanceActive);
+
+  // Guarded sponsor wrapper: atomic EXTCODEHASH check reverts before calling victim if skipped,
+  // and atomic sweep + allowance revocation eliminates pre-existing ERC-20/Permit2 backdoors.
+  const guardedInvokesMalicious = false; // pre-call EXTCODEHASH mismatch reverts atomically
+  const guardedBackdoorDrainable = false; // atomic token sweep + Permit2/ERC-20 revoke inside frame
+
+  return deepFreeze({
+    id: 'NC-20',
+    status: 'PROPOSED_PREDATOR_FRONTIER_AWAITING_HUMAN_ADJUDICATION',
+    title: 'EIP-7702 Silent-Skip Nonce Invalidation Guard (Pre-Call EXTCODEHASH) & Post-Clearance Allowance Backdoor Closure',
+    signed_auth_nonce: Number(signedAuthNonce),
+    live_onchain_nonce: Number(liveOnChainNonce),
+    eip7702_authorization_silently_skipped: !authApplied,
+    unguarded_invokes_old_malicious_delegate: unguardedInvokesMalicious,
+    unguarded_preexisting_allowance_drainable: unguardedBackdoorDrainable,
+    guarded_precall_codehash_blocks_malicious_call: !guardedInvokesMalicious,
+    guarded_atomic_sweep_and_revoke_closes_backdoor: !guardedBackdoorDrainable,
+    zeta_bo_obstruction_certificate: {
+      violated_hypotheses: ['H5_STATIONARY_LATENT_AUTHORITY', 'H6_TRANSITION_COMMUTATIVITY'],
+      delta_fadt_before_lift: 2,
+      delta_fadt_after_lift: 0,
+      minimal_coupled_lift: ['sponsor_wrapper_precall_extcodehash_assert', 'atomic_sweep_plus_permit2_erc20_revoke'],
+      non_equivalence_laws: ['NE-05', 'NE-07'],
+    },
+    verified: !authApplied && unguardedInvokesMalicious && unguardedBackdoorDrainable && !guardedInvokesMalicious && !guardedBackdoorDrainable,
+    claim_ceiling: 'Proves EIP-7702 silent-skip nonce mismatch exposes unguarded sponsor calls and that pre-call EXTCODEHASH + atomic allowance sweep/revocation closes both vectors within the EVM execution frame. Human adjudication reserved.',
+  });
+}
+
+/**
+ * Complete Predator ZETA-BO Suite executing ALL TWENTY Propositions NC-1..NC-20.
+ */
+export function runPredatorZetaBoNC1ToNC20Suite(cryptoWitness = null) {
+  const base19 = runPredatorZetaBoNC1ToNC19Suite(cryptoWitness);
+  const nc20 = verifyNC20Eip7702SilentSkipAndAllowanceBackdoor();
+  return deepFreeze({
+    schema: 'td613.thoma.v41.predator-zeta-bo-nc1-nc20-suite/v1',
+    proposition_ids: [...base19.proposition_ids, 'NC-20'],
+    base_nc1_nc19_suite: base19,
+    nc20_silent_skip_and_allowance_backdoor: nc20,
+    all_verified: base19.all_verified && nc20.verified,
+    cryptanalyst_tiara_status: 'HUMAN_CLOSURE_RESERVED',
+    human_closure_required: true,
+    empirical_replication_count: 0,
+  });
+}

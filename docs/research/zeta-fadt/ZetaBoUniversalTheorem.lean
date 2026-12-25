@@ -627,4 +627,43 @@ theorem theorem_nc19_bounded_cegis_not_universal
   intro hUniv
   exact hUniv aStar hFailStar
 
+/-- NC-20 (EIP-7702 Pectra Silent-Skip Nonce Invalidation & Pre-Existing Allowance Backdoor):
+    Under EIP-7702's permissive skip-and-continue rule, a competing keyholder bumping
+    `currentNonce = authNonce + 1` causes the EVM to silently skip the rescue authorization tuple
+    without reverting the outer sponsor transaction, invoking the old malicious delegate unless
+    an atomic pre-call `EXTCODEHASH` guard (`codehashGuardEnabled = true`) reverts. Separately,
+    pre-existing ERC-20/Permit2 allowances survive EIP-7702 clearing unless swept & revoked
+    atomically (`atomicSweepAndRevoke = true`). -/
+structure Eip7702SilentSkipState where
+  authNonce : Nat
+  currentNonce : Nat
+  oldDelegateMalicious : Bool
+  codehashGuardEnabled : Bool
+  allowanceBackdoorActive : Bool
+  atomicSweepAndRevoke : Bool
+deriving DecidableEq
+
+def activeDelegateMaliciousAfterAuth (s : Eip7702SilentSkipState) : Bool :=
+  if s.authNonce = s.currentNonce then false else s.oldDelegateMalicious
+
+def invokesMaliciousDelegate (s : Eip7702SilentSkipState) : Bool :=
+  activeDelegateMaliciousAfterAuth s && !s.codehashGuardEnabled
+
+def allowanceBackdoorDrainable (s : Eip7702SilentSkipState) : Bool :=
+  s.allowanceBackdoorActive && !s.atomicSweepAndRevoke
+
+theorem theorem_nc20_eip7702_silent_skip_invokes_old_delegate
+    (n : Nat) (allow rev : Bool) :
+    invokesMaliciousDelegate ⟨n, n + 1, true, false, allow, rev⟩ = true := by
+  unfold invokesMaliciousDelegate activeDelegateMaliciousAfterAuth
+  have hne : ¬ (n = n + 1) := by omega
+  simp [hne]
+
+theorem theorem_nc20_precall_codehash_guard_and_allowance_sweep_safe
+    (s : Eip7702SilentSkipState)
+    (hguard : s.codehashGuardEnabled = true)
+    (hrev : s.atomicSweepAndRevoke = true) :
+    invokesMaliciousDelegate s = false ∧ allowanceBackdoorDrainable s = false := by
+  simp [invokesMaliciousDelegate, allowanceBackdoorDrainable, hguard, hrev]
+
 end TD613.ZetaBO

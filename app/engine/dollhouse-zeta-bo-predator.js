@@ -251,6 +251,63 @@ export function runClosedLoopCegisSynthesizer({
 }
 
 /**
+ * Paranoid Self-Falsification Organ (`RP-24`):
+ * After CEGIS converges on `hardenedPlan`, systematically mutates EVERY single hardened
+ * defense property back to its unsafe baseline value ONE AT A TIME and runs the full
+ * adversary suite + all 5 real Dollhouse statutory constraints against each mutant.
+ * Proves mathematically that ZERO defenses are decorative rubber-stamps and ZERO detectors
+ * are asleep (`mutation_kill_rate === 1.0`, `survived_mutants.length === 0`).
+ */
+export function evaluateCegisMutationSensitivity({
+  hardenedPlan = {},
+  unsafeBaselineValues = {},
+  adversarySuite = [],
+  statutoryConstraints = [],
+} = {}) {
+  const keys = Object.keys(unsafeBaselineValues);
+  const mutantReports = [];
+  const survivedMutants = [];
+
+  for (const key of keys) {
+    const mutant = { ...hardenedPlan, [key]: unsafeBaselineValues[key] };
+    const advKills = adversarySuite
+      .filter((adv) => {
+        const res = adv.attack(mutant);
+        return Boolean(res && res.broken);
+      })
+      .map((adv) => adv.id);
+    const benchKills = statutoryConstraints
+      .filter((c) => {
+        const res = c.check(mutant);
+        return Boolean(res && res.held);
+      })
+      .map((c) => c.doll);
+    const killed = advKills.length > 0 || benchKills.length > 0;
+    if (!killed) survivedMutants.push(key);
+    mutantReports.push({
+      mutated_defense: key,
+      killed,
+      killed_by_adversaries: advKills,
+      killed_by_statutory_dolls: benchKills,
+    });
+  }
+
+  const totalMutants = keys.length;
+  const killedCount = totalMutants - survivedMutants.length;
+  const killRate = totalMutants > 0 ? Number((killedCount / totalMutants).toFixed(6)) : 0;
+
+  return deepFreeze({
+    schema: 'td613.dollhouse.zeta-bo.cegis-mutation-sensitivity/v1',
+    total_mutants_tested: totalMutants,
+    mutants_killed: killedCount,
+    survived_mutants: survivedMutants,
+    mutation_kill_rate: killRate,
+    zero_decorative_defenses: totalMutants > 0 && survivedMutants.length === 0,
+    mutant_reports: mutantReports,
+  });
+}
+
+/**
  * CRUCIBLE 1 — THOMA / RPB-B-0 Pre-Pre-Live Adversarial Rescue Assay:
  * Stresses an initial naive rescue plan against 6 late-2026 on-chain & AI-mediated adversaries
  * PLUS 5 statutory Doll hard constraints (Loop 2) and verifies closed-loop CEGIS convergence
@@ -276,9 +333,16 @@ export function assayThomaRescueCrucible({
     adversary_public_channel_matrix: [[0.9, 0.1], [0.1, 0.9]], // starts leaky (rank 2) so real Aperture SVD catches invertibility!
     safe_sink_endpoint: 'SAFE_SINK_0x5AFE0613',
     projected_l2_sink_endpoint: 'HIJACKED_SLOT0_0xDEADBEEF', // starts divergent so real Atlas engine catches mismatch!
+    pre_call_codehash_assert: false, // Stage-2 adaptive NC-20 silent-skip defense
+    atomic_sweep_and_revoke_allowances: false, // Stage-2 adaptive NC-20 allowance-backdoor defense
   },
   aiBotSynthesisLatencyMs = 3500,
+  sourceRevision = '0000000000000000000000000000000000000000',
 } = {}) {
+  if (typeof sourceRevision !== 'string' || !/^[a-f0-9]{40}$/.test(sourceRevision)) {
+    throw new Error(`Invalid sourceRevision: expected 40-char lowercase hex SHA, received ${String(sourceRevision)}`);
+  }
+  const safeSourceRevision = sourceRevision;
   const thomaAdversaryFiberRows = [
     { support: ['READ', 'ATOMIC_ERC7201_SPONSOR_RESCUE'], condition: 'ADV_SWEEPER_EPOCH_2' },
     { support: ['READ', 'ATOMIC_ERC7201_SPONSOR_RESCUE'], condition: 'ADV_SWEEPER_EPOCH_3' },
@@ -363,6 +427,35 @@ export function assayThomaRescueCrucible({
             }
           : { broken: false },
     },
+    // Stage-2 Co-Evolutionary Adaptive Adversaries (NC-20): activate ONLY AFTER Defender patches
+    // Stage-1 vectors (erc7201_tstore_isolated && l2_single_tx_sponsor_type4), forcing genuine
+    // multi-round co-evolutionary CEGIS (Round 1 -> Round 2 adaptive escalation -> Round 3 closure)!
+    {
+      id: 'ADV_EIP7702_SILENT_SKIP_NONCE_INVALIDATION',
+      threat_class: 'NC20_ADAPTIVE_STAGE2_NONCE_BUMP_SKIP',
+      attack: (plan) =>
+        plan.erc7201_tstore_isolated && plan.l2_single_tx_sponsor_type4 && !plan.pre_call_codehash_assert
+          ? {
+              broken: true,
+              code: 'NC20_EIP7702_SILENT_SKIP_INVOKES_OLD_MALICIOUS_DELEGATE',
+              witness: 'Competing keyholder bumps EOA nonce n->n+1; EIP-7702 silently skips authorization tuple and outer sponsor tx calls old malicious delegate.',
+              required_mitigation: 'ENFORCE_PRECALL_EXTCODEHASH_ASSERT',
+            }
+          : { broken: false },
+    },
+    {
+      id: 'ADV_PREEXISTING_ALLOWANCE_BACKDOOR_DRAIN',
+      threat_class: 'NC20_ADAPTIVE_STAGE2_ALLOWANCE_PERSISTENCE',
+      attack: (plan) =>
+        plan.erc7201_tstore_isolated && !plan.single_chain_clear_only && !plan.atomic_sweep_and_revoke_allowances
+          ? {
+              broken: true,
+              code: 'NC20_PREEXISTING_ERC20_PERMIT2_ALLOWANCE_DRAINS_POST_CLEAR',
+              witness: 'Clearing EIP-7702 does not revoke pre-existing ERC-20/Permit2 approvals left by prior delegate epochs.',
+              required_mitigation: 'ATOMIC_SWEEP_AND_REVOKE_ALLOWANCES_IN_FRAME',
+            }
+          : { broken: false },
+    },
   ];
 
   // Loop 2: Hard constraints executed LIVE by ALL FIVE real installed TD613 statutory Doll engines
@@ -405,7 +498,7 @@ export function assayThomaRescueCrucible({
     return {
       schema: TEMPORAL_CUSTODIAN_SCHEMA,
       case_id: 'thoma-challenge-4-rpb-b-0',
-      source_revision: '53eee82aa784771e261253d45f75ab3ebdec20c4',
+      source_revision: safeSourceRevision,
       coordinate: 'THOMA_CHALLENGE_4_CAS_JOURNEY',
       episode_id: 'ep-thoma-c4-01',
       baseline_entries: thomaBaselineEntries,
@@ -575,6 +668,8 @@ export function assayThomaRescueCrucible({
       next.sha256_preimage_bound = true;
     }
     if (mitigations.has('LOCK_CAS_NONCE_AND_BLOCK_EXPIRY')) next.cas_nonce_block_locked = true;
+    if (mitigations.has('ENFORCE_PRECALL_EXTCODEHASH_ASSERT')) next.pre_call_codehash_assert = true;
+    if (mitigations.has('ATOMIC_SWEEP_AND_REVOKE_ALLOWANCES_IN_FRAME')) next.atomic_sweep_and_revoke_allowances = true;
     return next;
   };
 
@@ -677,10 +772,39 @@ export function assayThomaRescueCrucible({
     { orchestrator_governance: true },
   );
 
+  // Paranoid Self-Falsification (RP-24): mutate every single hardened defense bit back to unsafe
+  // one-by-one and prove 100% mutant kill rate across adversaries + all 5 real Dollhouse engines!
+  const mutationSensitivity = evaluateCegisMutationSensitivity({
+    hardenedPlan: finalPlan,
+    unsafeBaselineValues: {
+      order_a_read_only_recon: false,
+      public_mempool_gas_funding: true,
+      single_chain_clear_only: true,
+      rescue_delegate_reads_slot0: true,
+      erc7201_tstore_isolated: false,
+      per_leg_gas_cap_enforced: false,
+      l2_single_tx_sponsor_type4: false,
+      public_testnet_rehearsal_with_real_salts: true,
+      submission_window_ms: 24000,
+      operator_panic_abort_surface: false,
+      gas_fee_conditioning_verified: false,
+      adversary_public_channel_matrix: [[0.9, 0.1], [0.1, 0.9]],
+      projected_l2_sink_endpoint: 'HIJACKED_SLOT0_0xDEADBEEF',
+      selected_rescue_action: 'VERIFY',
+      sha256_preimage_bound: false,
+      cas_nonce_block_locked: false,
+      pre_call_codehash_assert: false,
+      atomic_sweep_and_revoke_allowances: false,
+    },
+    adversarySuite,
+    statutoryConstraints,
+  });
+
   return deepFreeze({
     schema: 'td613.dollhouse.zeta-bo.thoma-crucible/v1',
     crucible: 'THOMA_RPB_B_0_PRE_PRE_LIVE',
     cegis,
+    paranoid_mutation_sensitivity: mutationSensitivity,
     qif_channel_audit: qifChannel,
     action_sufficient_fiber_audit: actionFiber,
     real_five_doll_engine_receipts: realFiveDollReceipts,
@@ -692,8 +816,10 @@ export function assayThomaRescueCrucible({
     },
     ready_for_human_signing_review:
       cegis.converged_within_pi_sim_and_bench &&
+      cegis.rounds_executed >= 3 &&
       cegis.predecessor_chain_valid &&
       cegis.cas_fresh &&
+      mutationSensitivity.zero_decorative_defenses &&
       qifChannel.adaptive_synthesis_window_closed &&
       realFiveDollReceipts.aperture_dual_stealth.dual_aperture_stealth_satisfied &&
       realFiveDollReceipts.fadt.intersection_support.includes(finalPlan.selected_rescue_action) &&

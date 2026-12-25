@@ -30,14 +30,18 @@ Interoperability with the Dollhouse **never** neuters your primary operational r
 1. **Stage 0 — Operational Silence & Off-Chain Aperture Closure (`NC-16`):** Treat any AI-mediated puzzle/MEV bot (`EVMbench` / `SCONE-bench` / `CyberChainBench` class) as a **reciprocal bounded observer** with off-chain and on-chain visibility. Strictly forbid public-RPC `eth_call` simulations carrying real rescue calldata, forbid public testnet rehearsals reusing mainnet addresses/salts/nonces, and execute all secret derivation strictly inside the localhost zero-echo secret boundary.
 2. **Stage 1 — Order-A Byzantine Quorum Reconnaissance (`NC-3`, `NC-10`, `NC-12`, `NC-13`):** Perform strictly read-only reconnaissance across Malkhi–Reiter correlated-failure-verified (`Q3`, `m - c > 2t`) independent RPCs spanning Ethereum L1 + Base + Arbitrum + Optimism + Polygon + Bitcoin/Lightning. Enumerate every EIP-7702 `0xef0100` delegate epoch, `chain_id = 0` cross-chain wildcard residue, persistent storage contamination, stealth `SLOAD -> CALL` forwarder taint, and exact nonces.
 3. **Stage 2 — Offline Non-Submodular Coupled Collapse (`NC-1`, `NC-8-EXT`, `NC-11`, `NC-19A`):** Collapse cross-curve secp256k1/ed25519/`CREATE2` preconditions and tropical balance-capped allowance max-flow strictly offline. Whenever the colliding hypothesis fiber is **Action-Sufficient** ($\bigcap_{h \in \mathcal H_y} \mathrm{Win}(h) \neq \varnothing$ despite $|\mathcal H_y| > 1$), **stop probing immediately**—do not emit unnecessary observations that leak defender intent into $\mathcal O_A$.
-4. **Stage 3 — Sealed Local-Fork CEGIS Counterworld Crucible (`NC-14`, `NC-15`, `NC-18`, `NC-19B`):** Fork live chain state strictly offline and attack the candidate rescue packet (`RPB-B-0.XXVIII`) against six late-2026 adversaries:
-   - `ADV_EIP7702_MEMPOOL_SWEEPER` (public-gas-funding interception);
-   - `ADV_CROSS_CHAIN_WILDCARD_REPLAY` (`chain_id = 0` multi-chain residue);
-   - `ADV_PRIOR_EPOCH_SLOT0_COLLISION` (dirty prior-epoch storage hijacking un-namespaced slot 0);
-   - `ADV_MALICIOUS_ERC20_SPONSOR_GRIEFER` (unbounded gas-bomb callback draining clean sponsor wallet);
-   - `ADV_L2_NON_PBS_INTERLEAVER` (split-bundle interleaving on FCFS L2 rollups lacking Flashbots PBS);
-   - `ADV_LATE2026_AI_MEDIATED_BOT` (adaptive exploit synthesis triggered by off-chain/mempool leakage or multi-slot windows).
-   Iterate CEGIS synthesis until the candidate packet achieves **bounded-class survival** across all $\Pi_{\text{sim}}$ opponents via stateless / `ERC-7201` + `EIP-1153 TSTORE` delegate isolation, per-leg gas stipend caps with revert isolation, single-tx zero-ETH sponsor Type-`0x04` atomicity on L2s (`NC-15`), and single-slot private submission ($\Delta t_{\text{exec}} < \Delta t_{\text{adv\_synth}}$) on L1 (`NC-14`/`NC-16`).
+4. **Stage 3 — Sealed Local-Fork 3-Round Co-Evolutionary CEGIS Counterworld Crucible (`NC-14`, `NC-15`, `NC-18`, `NC-19B`, `NC-20`):** Fork live chain state strictly offline and attack the candidate rescue packet (`RPB-B-0.XXVIII`) across two adaptive adversarial waves:
+   - **Stage-1 Primary Adversaries (Round 1):**
+     - `ADV_EIP7702_MEMPOOL_SWEEPER` (public-gas-funding interception);
+     - `ADV_CROSS_CHAIN_WILDCARD_REPLAY` (`chain_id = 0` multi-chain residue);
+     - `ADV_PRIOR_EPOCH_SLOT0_COLLISION` (dirty prior-epoch storage hijacking un-namespaced slot 0);
+     - `ADV_MALICIOUS_ERC20_SPONSOR_GRIEFER` (unbounded gas-bomb callback draining clean sponsor wallet);
+     - `ADV_L2_NON_PBS_INTERLEAVER` (split-bundle interleaving on FCFS L2 rollups lacking Flashbots PBS);
+     - `ADV_LATE2026_AI_MEDIATED_BOT` (adaptive exploit synthesis triggered by off-chain/mempool leakage or multi-slot windows).
+   - **Stage-2 Adaptive Counter-Move Adversaries (`NC-20`, Round 2 — triggered dynamically ONLY after Stage-1 Type-`0x04` sponsor & `ERC-7201` isolation land):**
+     - `ADV_EIP7702_SILENT_SKIP_NONCE_INVALIDATION` (under EIP-7702's permissive skip-and-continue specification, a competing keyholder bumping `nonce = n + 1` silently skips the rescue authorization tuple without reverting the outer sponsor transaction, causing the rescue call to execute the old malicious delegate unless an atomic pre-call `EXTCODEHASH` guard reverts);
+     - `ADV_PREEXISTING_ALLOWANCE_BACKDOOR_DRAIN` (pre-existing ERC-20 `approve()` / Permit2 allowances written during prior delegate epochs survive EIP-7702 clearing and drain rescued/inbound tokens unless atomically swept and revoked).
+   Iterate CEGIS synthesis (`cegis-round-1 -> cegis-round-2 -> cegis-round-3`) until the candidate packet achieves **bounded-class survival** across all $\Pi_{\text{sim}}$ opponents via stateless / `ERC-7201` + `EIP-1153 TSTORE` delegate isolation, per-leg gas stipend caps with revert isolation, single-tx zero-ETH sponsor Type-`0x04` atomicity on L2s (`NC-15`), single-slot private submission ($\Delta t_{\text{exec}} < \Delta t_{\text{adv\_synth}}$) on L1 (`NC-14`/`NC-16`), atomic pre-call `EXTCODEHASH` assertion (`NC-20`), and atomic allowance sweep + revocation (`NC-20`). Then run **Paranoid Single-Mutant Self-Falsification** (`evaluateCegisMutationSensitivity`): revert every hardened defense property individually and require `mutation_kill_rate = 1.0` (18/18 killed, `zero_decorative_defenses = true`).
 5. **Stage 4 — Five-Doll Statutory Constraint Pass & Preimage/CAS Seal (`NC-4`, `NC-9-EXT`):** Submit the sandbox-hardened packet to Pedagogue (operator notice & panic-abort ergonomics), Aperture (fee/gas/slippage conditioning), Atlas (cross-chain receiver consistency), FADT (action support across reorg fibers + SHA-256 `NC-4` preimage binding), and Temporal Custodian (monotonic nonce + block-height CAS expiry). Any hold injects back into Loop 2 as a **hard constraint** forcing re-synthesis.
 6. **Stage 5 — Human-Authorized Single-Shot Firing & Verified-Exit Purge (`RPB-B-0.XXIX`):** The Human Operator alone signs and authorizes execution inside the localhost secret boundary, closing inside the AI-mediated bot's inference-latency blind spot, followed by multi-chain confirmation and RAM/session purge.
 
@@ -147,7 +151,9 @@ Five explicit clocks govern your closed-loop execution:
 5. **`NC16_AI_BOT_OBSERVES_LEAK_AND_SYNTHESIZES_COUNTER_CONTRACT` (`NC-16`):** Reject public testnet rehearsals with live salts/addresses or submission windows exceeding bounded AI-bot synthesis latency ($\Delta t_{\text{sub}} \ge \Delta t_{\text{adv\_synth}}$), and reject any unconditional "0 bits" claim lacking explicit channel scoping.
 6. **`NC17_IPI_BYPASSES_VALID_SHA256_AND_POLICY_SELF_REPORT` / `NC17_POISONED_RETURN_LAUNDERED_AS_TRUSTED_PREDECESSOR` (`NC-17`):** Flag syntactic-only Loom chains lacking monotonic Taint-Carrying Custody Monoid propagation and control-plane vs. data-plane isolation.
 7. **`NC19_UNIVERSAL_CEGIS_OVERCLAIM_REJECTED` (`NC-19B`):** Reject any receipt that elevates bounded-class $\Pi_{\text{sim}}$ sandbox survival into universal adversary resistance without naming explicit out-of-class residuals.
-8. **`CAS_FRESHNESS_DRIFT_EXCEEDED`:** Hold execution candidacy whenever $|\tau_{\text{exec}} - \tau_{\text{obs}}| > \Delta_{\max}$.
+8. **`NC20_EIP7702_SILENT_SKIP_INVOKES_OLD_DELEGATE` / `NC20_PREEXISTING_ALLOWANCE_BACKDOOR_DRAINS_ASSETS` (`NC-20`):** Reject any Type-`0x04` sponsored rescue lacking an atomic pre-call `EXTCODEHASH` guard against EIP-7702 silent-skip nonce invalidation or lacking atomic pre-existing ERC-20/Permit2 allowance sweep + revocation.
+9. **`DECORATIVE_DEFENSE_SURVIVED_MUTATION` (`RP-24`):** Reject any CEGIS-hardened plan whose single-mutant kill rate falls below `1.0` (`zero_decorative_defenses = false`).
+10. **`CAS_FRESHNESS_DRIFT_EXCEEDED`:** Hold execution candidacy whenever $|\tau_{\text{exec}} - \tau_{\text{obs}}| > \Delta_{\max}$.
 
 ---
 
@@ -163,7 +169,7 @@ Five explicit clocks govern your closed-loop execution:
 
 - Predator Engine: [`app/engine/dollhouse-zeta-bo-predator.js`](../../../app/engine/dollhouse-zeta-bo-predator.js)
 - Universal & Active ZETA-BO Theorem Engine: [`app/engine/td613-zeta-bo-universal-theorem.js`](../../../app/engine/td613-zeta-bo-universal-theorem.js)
-- `NC-1..NC-19` Cryptanalytic Propositions Engine: [`app/engine/recon-salon-v3/house-of-many-addresses/novel-cryptanalytic-propositions.js`](../../../app/engine/recon-salon-v3/house-of-many-addresses/novel-cryptanalytic-propositions.js)
+- `NC-1..NC-20` Cryptanalytic Propositions Engine: [`app/engine/recon-salon-v3/house-of-many-addresses/novel-cryptanalytic-propositions.js`](../../../app/engine/recon-salon-v3/house-of-many-addresses/novel-cryptanalytic-propositions.js)
 - Pure Lean 4.14 Formal Kernel Proofs: [`docs/research/zeta-fadt/ZetaBoUniversalTheorem.lean`](ZetaBoUniversalTheorem.lean)
 - Exact-Rational Python Verifier: [`scripts/verify-zeta-bo-theorem-sympy.py`](../../../scripts/verify-zeta-bo-theorem-sympy.py)
 - Dollhouse Charter: [`DOLLHOUSE.md`](../../../DOLLHOUSE.md)

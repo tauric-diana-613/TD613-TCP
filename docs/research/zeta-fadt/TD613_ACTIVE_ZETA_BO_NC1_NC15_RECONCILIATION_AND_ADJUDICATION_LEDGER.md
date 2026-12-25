@@ -1,4 +1,4 @@
-# TD613 · Active ZETA-BO (`RBO-POSG`) & `NC-1`–`NC-19` Reconciliation and Adjudication Ledger (PR #1868)
+# TD613 · Active ZETA-BO (`RBO-POSG`) & `NC-1`–`NC-20` Reconciliation and Adjudication Ledger (PR #1868)
 
 - **Date:** 2026-12-24
 - **PR Target:** `#1868` (`feat/zeta-bo-universal-theorem-and-provenance` → `main`)
@@ -59,7 +59,7 @@ This ledger reconciles the original 3-page `NC-1..NC-3` / Universal `ZETA-BO` pr
 
 ---
 
-## 4. Predator v3 Extension: `RBO-POSG`, QIF Channel Bounds, Emergent `NC-16`–`NC-19` & Provisional `ZETA-BO` Doll
+## 4. Predator v4 Extension: `RBO-POSG`, QIF Channel Bounds, Emergent `NC-16`–`NC-20`, 3-Round Adaptive CEGIS & 18/18 Paranoid Mutation Sensitivity
 
 Following Emergence HQ adjudication, three legitimate redpens were harvested and integrated directly into PR #1868 while extending `ZETA-BO` into an executable closed-loop predator engine (`app/engine/dollhouse-zeta-bo-predator.js`) engineered first to unlock **THOMA Challenge No. 4 (`RPB-B-0`)** and interoperably assay **Holonomy Loom** and **Recon Salon**:
 
@@ -69,14 +69,15 @@ Following Emergence HQ adjudication, three legitimate redpens were harvested and
 | **`NC-17` (Holonomy Loom Irreducible Remainder & Taint-Carrying Custody Monoid)** | `theorem_nc17_taint_monoid_preserves_contamination` & `theorem_nc17_loom_digest_cannot_strip_semantic_taint` (Lean 4.14) · `assayHolonomyLoomIrreducibleRemainder` | **`PASS` *(Loom Irreducible Remainder)*** — Proves syntactic SHA-256 digest chaining + self-reported `policy_change_requested = false` cannot strip Indirect Prompt Injection / Transitive Memory Poisoning from unauthenticated foreign returns; proves monotonic OR Taint-Carrying Custody Monoid preserves contamination across arbitrary chain length. |
 | **`NC-18` (EIP-7702 Cross-Delegate Storage-Slot Collision & Sponsor Gas-Griefing)** | `theorem_nc18_unnamespaced_slot_collision_hijacks_rescue` & `theorem_nc18_erc7201_transient_isolation_immune` (Lean 4.14) · `verifyNC18Eip7702StorageCollisionAndSponsorGriefing` | **`PASS` *(Late-2026 THOMA Execution Closure)*** — Proves dirty prior-epoch `slot 0` hijacks un-namespaced rescue delegates and that stateless / `ERC-7201` + `EIP-1153 TSTORE` isolation with per-leg gas stipend cap + revert isolation prevents hijacking and bounds sponsor gas loss strictly below `sponsorBudget`. |
 | **`NC-19` (Action-Sufficient Fiber Collapse & Bounded-Class CEGIS Completeness Ceiling)** | `theorem_nc19_collision_separates_from_fadt_gap` & `theorem_nc19_bounded_cegis_not_universal` (Lean 4.14) · `evaluateCollisionVsFadtActionGapSeparation` · `evaluateBoundedClassCegisSoundness` | **`PASS` *(Precision & Control Optimization)*** — Constructively separates collision cardinality ($|\mathcal H_y|=3$) from FADT action-support gap ($\Delta_{\text{FADT}}=1$), enabling early dominant-action execution without extra leaky probes, and formally bounds sandbox CEGIS to $\Pi_{\text{sim}}$ without claiming universal proof. |
-| **Provisional 6th Specialist Spec (`ZETA-BO · FA`)** | `docs/research/zeta-fadt/ZETA_BO_PREDATOR_DOLL_PROVISIONAL_SPEC.md` · `app/engine/dollhouse-zeta-bo-predator.js` · `tests/dollhouse-zeta-bo-predator.test.mjs` | **`PROVISIONAL_CANDIDATE`** — True 5-clock closed-loop architecture with 4 explicit feedback loops, all 6 pairwise Dollhouse custody contracts, #1 Priority THOMA Challenge No. 4 crucible, zero Western Horizon empirical credit, and zero unilateral signing/broadcast/release authority. |
+| **`NC-20` (EIP-7702 Silent-Skip Nonce Invalidation & Pre-Existing Allowance Backdoor Survival)** | `theorem_nc20_eip7702_silent_skip_invokes_old_delegate` & `theorem_nc20_precall_codehash_guard_and_allowance_sweep_safe` (Lean 4.14) · `verifyNC20Eip7702SilentSkipAndAllowanceBackdoor` · `runPredatorZetaBoNC1ToNC20Suite` · `verify_theorem_5_predator_rbo_posg_qif_and_nc16_nc20` (Python exact rational) | **`PASS` *(Adaptive Post-Pectra Closure)*** — Proves EIP-7702's permissive skip-and-continue rule causes nonce-mismatched sponsor rescues under live nonce churn (`833,175 -> 833,177`) to silently execute the old malicious delegate without reverting unless an atomic pre-call `EXTCODEHASH` guard reverts, and closes surviving pre-existing ERC-20/Permit2 allowance backdoors via atomic sweep + revoke. Dynamically triggered as Stage-2 adaptive counter-moves in 3-round co-evolutionary CEGIS (`cegis-round-1 -> cegis-round-2 -> cegis-round-3`) and verified at **18/18 (`100%`) single-mutant kill rate** (`evaluateCegisMutationSensitivity`, `zero_decorative_defenses = true`). |
+| **Provisional 6th Specialist Spec (`ZETA-BO · FA`)** | `docs/research/zeta-fadt/ZETA_BO_PREDATOR_DOLL_PROVISIONAL_SPEC.md` · `app/engine/dollhouse-zeta-bo-predator.js` · `tests/dollhouse-zeta-bo-predator.test.mjs` | **`PROVISIONAL_CANDIDATE`** — True 5-clock closed-loop architecture with 4 explicit feedback loops, live execution of all 6 real installed TD613 Dollhouse roles (`Pedagogue`, `Aperture`, `Atlas`, `FADT`, `Temporal Custodian`, `Orchestrator`), 3-round co-evolutionary CEGIS + 18/18 paranoid self-falsification, parameterized fail-closed `sourceRevision` (`RP-21`), #1 Priority THOMA Challenge No. 4 crucible, zero Western Horizon empirical credit, and zero unilateral signing/broadcast/release authority. |
 
 ---
 
-## 5. Rematerialized Preprint Package
+## 5. Rematerialized Preprint Package (v4, `NC-1..NC-20`)
 
-- LaTeX Manuscript (v3, `NC-1..NC-19` + `RBO-POSG`): `docs/research/wild-field/house-of-many-addresses/preprint/TD613_THOMA_NC1_NC3_ZETA_BO_PREPRINT.tex`
-- Compiled PDF (v3, `NC-1..NC-19` + `RBO-POSG`, `670,225 B`, SHA-256 `c0ec6f788226cb156bee27a85bde3e659cd787a269b0cb9ab98b2cc3e15bc0ae`): `docs/research/wild-field/house-of-many-addresses/preprint/TD613_THOMA_ACTIVE_ZETA_BO_ARXIV_PREPRINT.pdf`
+- LaTeX Manuscript (v4, `NC-1..NC-20` + `RBO-POSG` + 3-Round Adaptive CEGIS): `docs/research/wild-field/house-of-many-addresses/preprint/TD613_THOMA_NC1_NC3_ZETA_BO_PREPRINT.tex`
+- Compiled PDF (v4, `NC-1..NC-20` + `RBO-POSG`, `683,056 B`, 10 pages, SHA-256 `a6543f0fb77883a58c1b904f2d8d71041def4cb47b95191a81f930c4e4ed1e40`): `docs/research/wild-field/house-of-many-addresses/preprint/TD613_THOMA_ACTIVE_ZETA_BO_ARXIV_PREPRINT.pdf`
 - Bibliography / Checklist / Makefile: `references.bib`, `REPRODUCIBILITY_CHECKLIST.md`, `Makefile`
 
 ⟐

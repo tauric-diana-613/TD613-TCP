@@ -1,7 +1,8 @@
 /**
  * @fileoverview Comprehensive verification suite for the Provisional ZETA-BO (FA) Predator Engine,
  * Unified RBO-POSG Mathematical Object, QIF Bilateral Channel Leakage, Emergent Propositions
- * NC-16..NC-19, Pure Lean 4.14 Kernel Proof Presence, and Closed-Loop THOMA / Loom / Recon Crucibles.
+ * NC-16..NC-20, 3-Round Co-Evolutionary Adaptive CEGIS, Paranoid 18/18 Mutation Sensitivity,
+ * Pure Lean 4.14 Kernel Proof Presence, and Closed-Loop THOMA / Loom / Recon Crucibles.
  */
 
 import test from 'node:test';
@@ -21,13 +22,16 @@ import {
   verifyNC17LoomTransitiveTaintRemainder,
   verifyNC18Eip7702StorageCollisionAndSponsorGriefing,
   verifyNC19ActionSufficientFiberAndBoundedCegis,
+  verifyNC20Eip7702SilentSkipAndAllowanceBackdoor,
   runPredatorZetaBoNC1ToNC19Suite,
+  runPredatorZetaBoNC1ToNC20Suite,
 } from '../app/engine/recon-salon-v3/house-of-many-addresses/novel-cryptanalytic-propositions.js';
 
 import {
   ZETA_BO_PREDATOR_SCHEMA,
   ZETA_BO_PROVISIONAL_CHARTER,
   evaluateDualApertureStealthDuality,
+  evaluateCegisMutationSensitivity,
   runClosedLoopCegisSynthesizer,
   assayThomaRescueCrucible,
   assayHolonomyLoomIrreducibleRemainder,
@@ -90,7 +94,7 @@ test('Collision Cardinality != FADT Action-Support Gap & QIF Bilateral Channel L
   assert.equal(cegisSound.universal_proof_claimed, false);
 });
 
-test('Emergent Predator Propositions NC-16..NC-19 & Full NC-1..NC-19 Suite', () => {
+test('Emergent Predator Propositions NC-16..NC-20 & Full NC-1..NC-20 Suite', () => {
   const nc16 = verifyNC16RboPosgBilateralQifLeakage();
   assert.equal(nc16.verified, true);
   assert.equal(nc16.strictly_lower_adversary_gain_under_order_a, true);
@@ -113,11 +117,25 @@ test('Emergent Predator Propositions NC-16..NC-19 & Full NC-1..NC-19 Suite', () 
   assert.equal(nc19.fadt_action_support_gap, 1);
   assert.equal(nc19.universal_proof_claimed, false);
 
+  const nc20 = verifyNC20Eip7702SilentSkipAndAllowanceBackdoor();
+  assert.equal(nc20.verified, true);
+  assert.equal(nc20.eip7702_authorization_silently_skipped, true);
+  assert.equal(nc20.unguarded_invokes_old_malicious_delegate, true);
+  assert.equal(nc20.unguarded_preexisting_allowance_drainable, true);
+  assert.equal(nc20.guarded_precall_codehash_blocks_malicious_call, true);
+  assert.equal(nc20.guarded_atomic_sweep_and_revoke_closes_backdoor, true);
+
+  // Backwards-compatible 19-prop suite plus full 20-prop suite
   const full19 = runPredatorZetaBoNC1ToNC19Suite();
   assert.equal(full19.all_verified, true);
   assert.equal(full19.proposition_ids.length, 19);
-  assert.equal(full19.cryptanalyst_tiara_status, 'HUMAN_CLOSURE_RESERVED');
-  assert.equal(full19.empirical_replication_count, 0);
+
+  const full20 = runPredatorZetaBoNC1ToNC20Suite();
+  assert.equal(full20.all_verified, true);
+  assert.equal(full20.proposition_ids.length, 20);
+  assert.equal(full20.proposition_ids[19], 'NC-20');
+  assert.equal(full20.cryptanalyst_tiara_status, 'HUMAN_CLOSURE_RESERVED');
+  assert.equal(full20.empirical_replication_count, 0);
 });
 
 test('ZETA-BO Predator Engine: THOMA Challenge No. 4, Holonomy Loom Remainder & Recon Salon Crucibles', () => {
@@ -125,26 +143,53 @@ test('ZETA-BO Predator Engine: THOMA Challenge No. 4, Holonomy Loom Remainder & 
   assert.equal(ZETA_BO_PROVISIONAL_CHARTER.monogram, 'FA');
   assert.equal(ZETA_BO_PROVISIONAL_CHARTER.human_closure_required, true);
 
-  const thoma = assayThomaRescueCrucible();
+  const customRev = 'a'.repeat(40);
+  const thoma = assayThomaRescueCrucible({ sourceRevision: customRev });
   assert.equal(thoma.cegis.converged_within_pi_sim_and_bench, true);
   assert.equal(thoma.cegis.predecessor_chain_valid, true);
+  assert.equal(thoma.cegis.rounds_executed, 3);
   assert.equal(thoma.cegis.cegis_trace[0].round_id, 'cegis-round-1');
   assert.equal(thoma.cegis.cegis_trace[0].predecessor_round_id, null);
+  assert.equal(thoma.cegis.cegis_trace[1].round_id, 'cegis-round-2');
   assert.equal(thoma.cegis.cegis_trace[1].predecessor_round_id, 'cegis-round-1');
-  assert.equal(thoma.cegis.rounds_executed >= 2, true);
+  assert.equal(thoma.cegis.cegis_trace[2].round_id, 'cegis-round-3');
+  assert.equal(thoma.cegis.cegis_trace[2].predecessor_round_id, 'cegis-round-2');
+  // Stage-1 Round 1 fires 6 primary adversaries + all 5 real statutory Dolls
   assert.equal(thoma.cegis.cegis_trace[0].adversary_counterexample_count, 6);
   assert.equal(thoma.cegis.cegis_trace[0].statutory_hold_count, 5);
   assert.deepEqual(
     thoma.cegis.cegis_trace[0].statutory_holds.map((h) => h.doll).sort(),
     ['APERTURE', 'ATLAS', 'FADT', 'PEDAGOGUE', 'TEMPORAL_CUSTODIAN'],
   );
+  // Stage-2 Round 2 co-evolutionarily adapts ONLY after Stage-1 lands, firing both NC-20 adversaries
+  assert.equal(thoma.cegis.cegis_trace[1].adversary_counterexample_count, 2);
+  assert.deepEqual(
+    thoma.cegis.cegis_trace[1].adversary_counterexamples.map((c) => c.adversary_id).sort(),
+    ['ADV_EIP7702_SILENT_SKIP_NONCE_INVALIDATION', 'ADV_PREEXISTING_ALLOWANCE_BACKDOOR_DRAIN'],
+  );
+  assert.equal(thoma.cegis.cegis_trace[2].adversary_counterexample_count, 0);
+  assert.equal(thoma.cegis.cegis_trace[2].statutory_hold_count, 0);
   assert.equal(thoma.cegis.hardened_plan.erc7201_tstore_isolated, true);
   assert.equal(thoma.cegis.hardened_plan.per_leg_gas_cap_enforced, true);
   assert.equal(thoma.cegis.hardened_plan.l2_single_tx_sponsor_type4, true);
+  assert.equal(thoma.cegis.hardened_plan.pre_call_codehash_assert, true);
+  assert.equal(thoma.cegis.hardened_plan.atomic_sweep_and_revoke_allowances, true);
   assert.equal(thoma.cegis.hardened_plan.public_testnet_rehearsal_with_real_salts, false);
   assert.equal(thoma.cegis.universal_proof_claimed, false);
   assert.equal(thoma.ready_for_human_signing_review, true);
   assert.equal(thoma.human_execution_authority_required, true);
+
+  // RP-24: Paranoid self-falsification single-mutant kill rate (18/18, zero decorative defenses)
+  assert.equal(thoma.paranoid_mutation_sensitivity.total_mutants_tested, 18);
+  assert.equal(thoma.paranoid_mutation_sensitivity.mutants_killed, 18);
+  assert.deepEqual(thoma.paranoid_mutation_sensitivity.survived_mutants, []);
+  assert.equal(thoma.paranoid_mutation_sensitivity.mutation_kill_rate, 1);
+  assert.equal(thoma.paranoid_mutation_sensitivity.zero_decorative_defenses, true);
+
+  // RP-21: Custom sourceRevision propagates cleanly and malformed revisions fail closed
+  assert.throws(() => assayThomaRescueCrucible({ sourceRevision: 'not-a-sha' }), /Invalid sourceRevision/);
+  const predatorSrc = readFileSync(resolve('app/engine/dollhouse-zeta-bo-predator.js'), 'utf8');
+  assert.equal(/53eee82aa/.test(predatorSrc), false, 'Predator engine must not hardcode stale historical commit SHAs');
 
   // Verify genuine live engine receipts from ALL FIVE real installed TD613 statutory Dolls
   const r5 = thoma.real_five_doll_engine_receipts;
@@ -241,6 +286,20 @@ test('Hostile Negative Controls: Stale CAS Drift & Unresolved Loop-2 Statutory H
   assert.equal(heldResult.cas_fresh, false);
   assert.equal(heldResult.cas_drift, 5);
   assert.equal(heldResult.rounds_executed, 3);
+
+  // Hostile mutation-sensitivity control: a decorative unchecked defense MUST survive and lower kill rate < 1
+  const decoReport = evaluateCegisMutationSensitivity({
+    hardenedPlan: { real_guard: true, decorative_flag: true },
+    unsafeBaselineValues: { real_guard: false, decorative_flag: false },
+    adversarySuite: [{
+      id: 'ADV_REAL',
+      attack: (p) => (!p.real_guard ? { broken: true, code: 'FAIL' } : { broken: false }),
+    }],
+    statutoryConstraints: [],
+  });
+  assert.equal(decoReport.zero_decorative_defenses, false);
+  assert.equal(decoReport.mutation_kill_rate, 0.5);
+  assert.deepEqual(decoReport.survived_mutants, ['decorative_flag']);
 });
 
 test('Lean 4.14 Kernel Proofs & Provisional ZETA-BO Doll Spec Integrity (Zero sorry, Zero Local Path Leaks)', () => {
@@ -254,6 +313,8 @@ test('Lean 4.14 Kernel Proofs & Provisional ZETA-BO Doll Spec Integrity (Zero so
     'theorem_nc18_erc7201_transient_isolation_immune',
     'theorem_nc19_collision_separates_from_fadt_gap',
     'theorem_nc19_bounded_cegis_not_universal',
+    'theorem_nc20_eip7702_silent_skip_invokes_old_delegate',
+    'theorem_nc20_precall_codehash_guard_and_allowance_sweep_safe',
   ]) {
     assert.ok(leanSrc.includes(sym), `Lean 4 file missing constructive proof symbol: ${sym}`);
   }

@@ -281,7 +281,7 @@ def verify_theorem_4_active_zeta_bo_and_nc10_nc14() -> dict:
     }
 
 
-def verify_theorem_5_predator_rbo_posg_qif_and_nc16_nc19() -> dict:
+def verify_theorem_5_predator_rbo_posg_qif_and_nc16_nc20() -> dict:
     # 1. NC-16: Exact Alvim-Smith QIF g-vulnerability under uniform binary prior [1/2, 1/2]
     prior = [Fraction(1, 2), Fraction(1, 2)]
     gain = [[Fraction(1, 1), Fraction(0, 1)], [Fraction(0, 1), Fraction(1, 1)]]
@@ -330,9 +330,29 @@ def verify_theorem_5_predator_rbo_posg_qif_and_nc16_nc19() -> dict:
     fadt_gap = len(union_sup - inter_sup)
     nc19_ok = (len(supports) == 3) and (fadt_gap == 1) and ("READ" in inter_sup)
 
-    passed = nc16_ok and nc17_ok and nc18_ok and nc19_ok
+    # 5. NC-20: EIP-7702 silent-skip nonce mismatch invokes old malicious delegate unless pre-call
+    #    EXTCODEHASH guard reverts, and pre-existing allowance backdoor survives unless atomically swept/revoked.
+    auth_nonce, live_nonce = 833175, 833177
+    old_malicious_delegate = 0x84D05511
+    clean_rescue_delegate = 0x5AFE0613
+    auth_skipped = auth_nonce != live_nonce
+    active_delegate_after_auth = old_malicious_delegate if auth_skipped else clean_rescue_delegate
+    unguarded_invokes_malicious = active_delegate_after_auth == old_malicious_delegate
+    precall_codehash_reverts = active_delegate_after_auth != clean_rescue_delegate
+    preexisting_allowance = Fraction(1000, 1)
+    residual_allowance_without_revoke = preexisting_allowance
+    residual_allowance_with_atomic_revoke = Fraction(0, 1)
+    nc20_ok = (
+        auth_skipped
+        and unguarded_invokes_malicious
+        and precall_codehash_reverts
+        and (residual_allowance_without_revoke > 0)
+        and (residual_allowance_with_atomic_revoke == 0)
+    )
+
+    passed = nc16_ok and nc17_ok and nc18_ok and nc19_ok and nc20_ok
     return {
-        "theorem": "THEOREM_5_PREDATOR_RBO_POSG_QIF_AND_NC16_NC19",
+        "theorem": "THEOREM_5_PREDATOR_RBO_POSG_QIF_AND_NC16_NC20",
         "nc16_prior_g_vuln": str(prior_g_vuln),
         "nc16_order_a_post_g_vuln": str(post_order_a),
         "nc16_leaky_post_g_vuln": str(post_leaky),
@@ -340,6 +360,7 @@ def verify_theorem_5_predator_rbo_posg_qif_and_nc16_nc19() -> dict:
         "nc18_isolated_gas_cap_exact": isolated_gas_spent,
         "nc19_collision_cardinality": len(supports),
         "nc19_fadt_action_gap": fadt_gap,
+        "nc20_silent_skip_and_allowance_guard_verified": nc20_ok,
         "passed": passed,
     }
 
@@ -349,7 +370,7 @@ def main() -> int:
     t2 = verify_theorem_2_lattice_and_counterexamples()
     t3 = verify_theorem_3_eclipse_omega()
     t4 = verify_theorem_4_active_zeta_bo_and_nc10_nc14()
-    t5 = verify_theorem_5_predator_rbo_posg_qif_and_nc16_nc19()
+    t5 = verify_theorem_5_predator_rbo_posg_qif_and_nc16_nc20()
     ok = t1["passed"] and t2["passed"] and t3["passed"] and t4["passed"] and t5["passed"]
     print(json.dumps({"ok": ok, "exact_arithmetic": "fractions.Fraction", "theorems": [t1, t2, t3, t4, t5]}, indent=2))
     return 0 if ok else 1

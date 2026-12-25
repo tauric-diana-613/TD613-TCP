@@ -3,13 +3,13 @@
 | Theorem / Proposition | Implementation Surface | Deterministic Offline Verification Command |
 | :--- | :--- | :--- |
 | **Universal & Active `ZETA-BO` Theorems 1–5 (`H1–H7`, `RBO-POSG`, `NS-01..NS-07`)** | `app/engine/td613-zeta-bo-universal-theorem.js` | `node --test tests/td613-zeta-bo-universal-theorem.test.mjs tests/recon-salon-v41-active-zeta-bo-nc10-nc14.test.mjs tests/dollhouse-zeta-bo-predator.test.mjs` |
-| **Exact Rational / Symbolic Verifier (Theorems 1–5 + `NC-10..NC-19`)** | `scripts/verify-zeta-bo-theorem-sympy.py` | `python3 -B scripts/verify-zeta-bo-theorem-sympy.py` |
-| **Lean 4.14 Constructive Kernel Proofs (`NC-1..NC-19`, Zero `sorry`)** | `docs/research/zeta-fadt/ZetaBoUniversalTheorem.lean` | `cd docs/research/zeta-fadt && lake build` |
-| **Provisional 6th Specialist `ZETA-BO` (`FA`) Predator Engine & Crucibles** | `app/engine/dollhouse-zeta-bo-predator.js` · `docs/research/zeta-fadt/ZETA_BO_PREDATOR_DOLL_PROVISIONAL_SPEC.md` | `node --test tests/dollhouse-zeta-bo-predator.test.mjs` |
+| **Exact Rational / Symbolic Verifier (Theorems 1–5 + `NC-10..NC-20`)** | `scripts/verify-zeta-bo-theorem-sympy.py` | `python3 -B scripts/verify-zeta-bo-theorem-sympy.py` |
+| **Lean 4.14 Constructive Kernel Proofs (`NC-1..NC-20`, Zero `sorry`)** | `docs/research/zeta-fadt/ZetaBoUniversalTheorem.lean` | `cd docs/research/zeta-fadt && lake build` |
+| **Provisional 6th Specialist `ZETA-BO` (`FA`) Predator Engine, 3-Round Adaptive CEGIS & 18/18 Paranoid Mutation Sensitivity** | `app/engine/dollhouse-zeta-bo-predator.js` · `docs/research/zeta-fadt/ZETA_BO_PREDATOR_DOLL_PROVISIONAL_SPEC.md` | `node --test tests/dollhouse-zeta-bo-predator.test.mjs` |
 | **Dome-World Ash & Pedagogue `ZETA-BO` Auto-Guard** | `app/engine/pedagogue-zeta-bo-guard.js` | `node --test tests/pedagogue-zeta-bo-guard.test.mjs` |
 | **Reconciled `NC-1`–`NC-3` (Dependency-Gated `CREATE2`, Möbius, Quorum)** | `app/engine/recon-salon-v3/house-of-many-addresses/novel-cryptanalytic-propositions.js` | `node --test tests/recon-salon-v41-novel-cryptanalytic.test.mjs` |
 | **Hardened `NC-4`–`NC-9` (SHA-256 Preimage, EIP-7702, SCC, Holonomy, Closure)** | `app/engine/recon-salon-v3/house-of-many-addresses/novel-cryptanalytic-propositions.js` | `node --test tests/recon-salon-v41-nc4-nc6-and-rpb1-35.test.mjs` |
-| **Emergent Late-2026 Frontier `NC-10`–`NC-19` (`chain_id=0`, Tropical Max-Flow, Q3 RPC, Taint, Stackelberg, L2 Sponsor, QIF `RBO-POSG`, Loom Monoid, ERC-7201, Bounded CEGIS)** | `app/engine/recon-salon-v3/house-of-many-addresses/novel-cryptanalytic-propositions.js` | `node --test tests/recon-salon-v41-active-zeta-bo-nc10-nc14.test.mjs tests/dollhouse-zeta-bo-predator.test.mjs` |
+| **Emergent Late-2026 Frontier `NC-10`–`NC-20` (`chain_id=0`, Tropical Max-Flow, Q3 RPC, Taint, Stackelberg, L2 Sponsor, QIF `RBO-POSG`, Loom Monoid, ERC-7201, Bounded CEGIS, Silent-Skip `EXTCODEHASH` & Allowance Backdoor)** | `app/engine/recon-salon-v3/house-of-many-addresses/novel-cryptanalytic-propositions.js` | `node --test tests/recon-salon-v41-active-zeta-bo-nc10-nc14.test.mjs tests/dollhouse-zeta-bo-predator.test.mjs` |
 | **First-Alert (`RPB-B-0.XXIX`) & Atomic Rescue Packet CAS (`RPB-B-0.XXVIII`)** | `native/house-secret-boundary/live-chain-analyzer.mjs` | `node --test tests/recon-salon-v41-bot-first-alert-and-eip7702-bundle.test.mjs` |
 | **External Tool Dual-Lane Comparator (`N = 40`)** | `scripts/run-thoma-v41-external-comparator-benchmark.mjs` | `node --test tests/recon-salon-v41-external-comparators.test.mjs` |
 
