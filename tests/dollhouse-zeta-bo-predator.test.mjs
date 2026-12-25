@@ -145,12 +145,20 @@ test('ZETA-BO Predator Engine: THOMA Challenge No. 4, Holonomy Loom Remainder & 
   // Verify genuine live engine receipts from ALL FIVE real installed TD613 statutory Dolls
   const r5 = thoma.real_five_doll_engine_receipts;
   assert.equal(r5.pedagogue.verdict, 'SUPPORTED');
+  assert.equal(r5.pedagogue_institutional_time.verdict, 'SUPPORTED');
+  assert.equal(r5.pedagogue_institutional_time.acts_before_counts, false);
+  assert.equal(r5.pedagogue_institutional_time.preemption_gap <= 0, true);
+  assert.equal(r5.pedagogue_institutional_time.rupture, false);
   assert.equal(r5.aperture_dual_stealth.dual_aperture_stealth_satisfied, true);
   assert.equal(r5.aperture_dual_stealth.defender_svd.rank, 2);
   assert.equal(r5.aperture_dual_stealth.defender_covariance_valid, true);
   assert.equal(r5.aperture_dual_stealth.adversary_public_svd.rank, 1);
   assert.equal(r5.aperture_dual_stealth.adversary_public_deficit_class, 'STRUCTURAL_RANK_DEFICIT');
   assert.equal(r5.atlas.disposition, 'PASS');
+  assert.equal(r5.atlas_phason_v1.content_invariant, true);
+  assert.equal(r5.atlas_a01_temporal_fiber.capability_id, 'A-01');
+  assert.equal(r5.atlas_a01_temporal_fiber.positive_control.passed, true);
+  assert.equal(r5.atlas_a01_temporal_fiber.negative_control.passed, true);
   assert.equal(r5.fadt.disposition, 'HOLD_IRREDUCIBLE_GAP');
   assert.equal(r5.fadt.irreducible_gap_cardinality, 1);
   assert.deepEqual(r5.fadt.irreducible_gap, ['VERIFY']);
@@ -178,6 +186,9 @@ test('ZETA-BO Predator Engine: THOMA Challenge No. 4, Holonomy Loom Remainder & 
   const recon = assayReconSalonCounterRecon();
   assert.equal(recon.converged, true);
   assert.equal(recon.cegis.hardened_plan.action_sufficient_early_stop, true);
+  assert.equal(recon.atlas_a01_continuation_witness.capability_id, 'A-01');
+  assert.equal(recon.atlas_a01_continuation_witness.positive_control_passed, true);
+  assert.equal(recon.atlas_a01_continuation_witness.negative_control_passed, true);
 
   const battery = runFullZetaBoPredatorBattery();
   assert.equal(battery.all_crucibles_converged_within_declared_pi_sim, true);

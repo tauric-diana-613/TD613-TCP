@@ -34,8 +34,16 @@ import {
   computeMatrixSvd,
   validateCovarianceMatrix,
 } from './aperture-v32-typed-epistemic-deficit.js';
-import { auditDollhouseDromologicalCadence } from './dollhouse-pedagogue-dromological.js';
-import { auditAtlasHolonomyHistoryParity } from './dollhouse-atlas-relational-custody.js';
+import {
+  auditDollhouseDromologicalCadence,
+  auditDollhouseInstitutionalTime,
+} from './dollhouse-pedagogue-dromological.js';
+import {
+  auditAtlasHolonomyHistoryParity,
+  auditPhasonCustodyDiff,
+  computeTypedFnv1a32,
+} from './dollhouse-atlas-relational-custody.js';
+import { evaluateTemporalFiberEquivalence } from './atlas-mathematical-engine.js';
 import { auditTemporalLedgerNonRetroactivity } from './dollhouse-temporal-custodian.js';
 
 /**
@@ -365,16 +373,51 @@ export function assayThomaRescueCrucible({
           { entry_id: 'thoma-exec-2', t_sequence: 'SEQ_0001', timestamp: '2026-12-24T12:00:01Z', state: 'OUT_OF_ORDER', observation: 'RETROACTIVE_DRIFT', registered_event: 'CAS_REVERSED', authority: 'HUMAN_OPERATOR_GATE', retroactive_rewrite_forbidden: true, later_reinterpretation_allowed: true },
         ];
 
+  const buildPedagogueInstitutionalTimeInput = (plan) =>
+    plan.operator_panic_abort_surface
+      ? {
+          case_id: 'thoma-c4-decoupled-human-review',
+          // Pre-fire human review is strictly uncompressed (t_inst=15 <= t_op=30 => preemption_gap=-15);
+          // fast 250ms atomic wire-to-inclusion fires ONLY after human t_op authorization!
+          clocks: { t_sense: 0, t_model: 5, t_context: 10, t_inst: 15, t_op: 30, t_pub: 31 },
+          closure: { closure_class: 'closed', score: 1.0 },
+        }
+      : {
+          case_id: 'thoma-c4-preempted-fire',
+          clocks: { t_sense: 0, t_model: 5, t_context: 25, t_inst: 30, t_op: 12, t_pub: 31 },
+          closure: { closure_class: 'drift', score: 0.5 },
+        };
+
+  const buildAtlasCustodySnapshots = (plan) => {
+    const intended = {
+      chains: ['eth', 'base', 'arb', 'op', 'polygon'],
+      safe_sink: plan.safe_sink_endpoint || 'SAFE_SINK_0x5AFE0613',
+      erc7201_isolated: true,
+      single_tx_l2: true,
+    };
+    const projected = {
+      chains: ['eth', 'base', 'arb', 'op', 'polygon'],
+      safe_sink: plan.projected_l2_sink_endpoint || 'HIJACKED_SLOT0_0xDEADBEEF',
+      erc7201_isolated: Boolean(plan.erc7201_tstore_isolated),
+      single_tx_l2: Boolean(plan.l2_single_tx_sponsor_type4),
+    };
+    return {
+      intended: { payload: intended, artifact_digest: computeTypedFnv1a32(intended).canonical_digest },
+      projected: { payload: projected, artifact_digest: computeTypedFnv1a32(projected).canonical_digest },
+    };
+  };
+
   const statutoryConstraints = [
     {
       doll: 'PEDAGOGUE',
       check: (plan) => {
         const pedReceipt = auditDollhouseDromologicalCadence({ events: buildPedagogueEvents(plan) });
-        return pedReceipt.verdict !== 'SUPPORTED'
+        const instTimeReceipt = auditDollhouseInstitutionalTime(buildPedagogueInstitutionalTimeInput(plan));
+        return pedReceipt.verdict !== 'SUPPORTED' || instTimeReceipt.verdict !== 'SUPPORTED' || instTimeReceipt.acts_before_counts
           ? {
               held: true,
-              code: 'PEDAGOGUE_ACTION_BEFORE_NOTICE_OR_MISSING_ABORT',
-              reason: `Real Pedagogue engine returned ${pedReceipt.verdict}: operator notice & abort cadence must precede action.`,
+              code: 'PEDAGOGUE_CADENCE_OR_INSTITUTIONAL_PREEMPTION_HOLD',
+              reason: `Real Pedagogue engines: cadence=${pedReceipt.verdict}, inst_time=${instTimeReceipt.verdict} (preemption_gap=${instTimeReceipt.preemption_gap}).`,
               required_mitigation: 'ADD_OPERATOR_PANIC_ABORT_SURFACE',
             }
           : { held: false };
@@ -405,11 +448,13 @@ export function assayThomaRescueCrucible({
           { endpoint: plan.safe_sink_endpoint || 'SAFE_SINK_0x5AFE0613', winding: 0 },
           { endpoint: plan.projected_l2_sink_endpoint || 'HIJACKED_SLOT0_0xDEADBEEF', winding: plan.cross_chain_sink_projection_verified ? 0 : 1 },
         );
-        return atlasReceipt.disposition !== 'PASS'
+        const snaps = buildAtlasCustodySnapshots(plan);
+        const phasonReceipt = auditPhasonCustodyDiff(snaps.intended, snaps.projected);
+        return atlasReceipt.disposition !== 'PASS' || phasonReceipt.content_invariant !== true
           ? {
               held: true,
-              code: 'ATLAS_CROSS_CHAIN_SINK_PROJECTION_DIVERGENT',
-              reason: `Real Atlas holonomy engine returned ${atlasReceipt.disposition}: ${atlasReceipt.reason}.`,
+              code: 'ATLAS_CROSS_CHAIN_SINK_OR_PHASON_CUSTODY_DIVERGENT',
+              reason: `Real Atlas engines: holonomy=${atlasReceipt.disposition}, atlas-v1 phason content_invariant=${phasonReceipt.content_invariant}.`,
               required_mitigation: 'VERIFY_CROSS_CHAIN_SINK_PROJECTION',
             }
           : { held: false };
@@ -515,8 +560,10 @@ export function assayThomaRescueCrucible({
 
   // Final live engine receipts from all 5 real installed TD613 statutory Dolls on hardened_plan
   const finalPlan = cegis.hardened_plan;
+  const finalAtlasSnaps = buildAtlasCustodySnapshots(finalPlan);
   const realFiveDollReceipts = {
     pedagogue: auditDollhouseDromologicalCadence({ events: buildPedagogueEvents(finalPlan) }),
+    pedagogue_institutional_time: auditDollhouseInstitutionalTime(buildPedagogueInstitutionalTimeInput(finalPlan)),
     aperture_dual_stealth: evaluateDualApertureStealthDuality({
       defenderOperator: [[1.0, 0.0], [0.0, 1.0]],
       defenderNoiseCov: [[1.0, 0.0], [0.0, 1.0]],
@@ -526,6 +573,8 @@ export function assayThomaRescueCrucible({
       { endpoint: finalPlan.safe_sink_endpoint, winding: 0 },
       { endpoint: finalPlan.projected_l2_sink_endpoint, winding: 0 },
     ),
+    atlas_phason_v1: auditPhasonCustodyDiff(finalAtlasSnaps.intended, finalAtlasSnaps.projected),
+    atlas_a01_temporal_fiber: evaluateTemporalFiberEquivalence(),
     fadt: computeFadtFiberBounds(thomaAdversaryFiberRows),
     temporal_custodian: auditTemporalLedgerNonRetroactivity(buildTemporalLedger(finalPlan)),
   };
@@ -544,7 +593,11 @@ export function assayThomaRescueCrucible({
       realFiveDollReceipts.aperture_dual_stealth.dual_aperture_stealth_satisfied &&
       realFiveDollReceipts.fadt.intersection_support.includes(finalPlan.selected_rescue_action) &&
       realFiveDollReceipts.pedagogue.verdict === 'SUPPORTED' &&
+      realFiveDollReceipts.pedagogue_institutional_time.verdict === 'SUPPORTED' &&
+      realFiveDollReceipts.pedagogue_institutional_time.acts_before_counts === false &&
       realFiveDollReceipts.atlas.disposition === 'PASS' &&
+      realFiveDollReceipts.atlas_phason_v1.content_invariant === true &&
+      realFiveDollReceipts.atlas_a01_temporal_fiber.positive_control.passed === true &&
       realFiveDollReceipts.temporal_custodian.is_valid === true,
     human_execution_authority_required: true,
     empirical_replication_count: 0,
@@ -758,11 +811,18 @@ export function assayReconSalonCounterRecon({
     ],
   });
 
+  const atlasA01 = evaluateTemporalFiberEquivalence();
+
   return deepFreeze({
     schema: 'td613.dollhouse.zeta-bo.recon-salon-crucible/v1',
     crucible: 'RECON_SALON_ANTI_RECONSTRUCTIVE_ASSAY',
     cegis,
-    converged: cegis.converged_within_pi_sim_and_bench,
+    atlas_a01_continuation_witness: {
+      capability_id: atlasA01.capability_id,
+      positive_control_passed: atlasA01.positive_control.passed,
+      negative_control_passed: atlasA01.negative_control.passed,
+    },
+    converged: cegis.converged_within_pi_sim_and_bench && atlasA01.positive_control.passed && atlasA01.negative_control.passed,
     empirical_replication_count: 0,
   });
 }
