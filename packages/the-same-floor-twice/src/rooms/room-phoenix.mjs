@@ -75,6 +75,9 @@ export function createPhoenixRoom(controller) {
 
   function styleStaveSvg(svg, reg) {
     if (reg === 'VELLUM_FOLIO') return svg;
+    if (reg === 'OBSIDIAN_CAUSTIC') return svg
+      .replace(/#182234|#111827/gi,'#c5cfdf').replace(/#b88628|#9e6d14/gi,'#d9bc7a')
+      .replace(/#b5452e|#a63722/gi,'#bba4e8').replace(/#faf6ee|#ffffff/gi,'transparent');
     return svg
       .replace(/stroke="#182234"/gi, 'stroke="#00f5d4"')
       .replace(/stroke="#111827"/gi, 'stroke="#00f5d4"')
@@ -179,7 +182,7 @@ export function createPhoenixRoom(controller) {
       }
       ctx.fillStyle = parity === 0
         ? (rave ? 'rgba(255, 61, 154, 0.10)' : 'rgba(228, 182, 83, 0.08)')
-        : (rave ? 'rgba(0, 245, 212, 0.10)' : 'rgba(79, 209, 197, 0.08)');
+        : (rave ? 'rgba(0, 245, 212, 0.10)' : 'rgba(141, 155, 237, 0.08)');
       ctx.fill();
     }
 
@@ -211,11 +214,11 @@ export function createPhoenixRoom(controller) {
         }
         cctx.fillStyle = isThick
           ? (rave ? 'rgba(157, 108, 255, 0.14)' : (dark ? 'rgba(228, 182, 83, 0.10)' : 'rgba(154, 105, 17, 0.08)'))
-          : (rave ? 'rgba(0, 245, 212, 0.10)' : (dark ? 'rgba(79, 209, 197, 0.08)' : 'rgba(23, 92, 103, 0.06)'));
+          : (rave ? 'rgba(0, 245, 212, 0.10)' : (dark ? 'rgba(141, 155, 237, 0.08)' : 'rgba(23, 92, 103, 0.06)'));
         cctx.fill(path);
         cctx.strokeStyle = isThick
           ? (rave ? 'rgba(0, 245, 212, 0.34)' : (dark ? 'rgba(228, 182, 83, 0.28)' : 'rgba(23, 92, 103, 0.26)'))
-          : (rave ? 'rgba(255, 61, 154, 0.28)' : (dark ? 'rgba(79, 209, 197, 0.24)' : 'rgba(154, 105, 17, 0.22)'));
+          : (rave ? 'rgba(255, 61, 154, 0.28)' : (dark ? 'rgba(141, 155, 237, 0.24)' : 'rgba(154, 105, 17, 0.22)'));
         cctx.lineWidth = 0.75;
         cctx.stroke(path);
       }
@@ -291,8 +294,8 @@ export function createPhoenixRoom(controller) {
     // Harmonic echo shells radiating outward & inward
     for (const echo of [
       { mul: 1.28, dPh: 0.08, alpha: 0.24, col: rave ? '#9d6cff' : '#e4b653' },
-      { mul: 1.14, dPh: 0.04, alpha: 0.34, col: rave ? '#00f5d4' : '#4fd1c5' },
-      { mul: 0.84, dPh: -0.05, alpha: 0.26, col: rave ? '#ff3d9a' : '#e55d47' },
+      { mul: 1.14, dPh: 0.04, alpha: 0.34, col: rave ? '#00f5d4' : '#98aff2' },
+      { mul: 0.84, dPh: -0.05, alpha: 0.26, col: rave ? '#ff3d9a' : '#b4a0fa' },
       { mul: 0.70, dPh: -0.10, alpha: 0.18, col: rave ? '#ffe066' : '#e4b653' }
     ]) {
       ctx.globalAlpha = dark ? echo.alpha : echo.alpha * 0.75;
@@ -314,9 +317,9 @@ export function createPhoenixRoom(controller) {
       : (dark ? 'rgba(228, 182, 83, 0.12)' : 'rgba(154, 105, 17, 0.12)');
     ctx.fill();
 
-    strokeCurve(ptsD3, dark ? 'rgba(0, 245, 212, 0.72)' : 'rgba(23, 92, 103, 0.72)', 1.4, rave ? 0.16 : 0, true);
+    strokeCurve(ptsD3, !rave && dark ? '#cad7ed' : dark ? 'rgba(0, 245, 212, 0.72)' : 'rgba(23, 92, 103, 0.72)', 1.4, rave ? 0.16 : 0, true);
     strokeCurve(ptsPhi, dark ? '#ffe066' : '#9a6911', 2.0, rave ? 0.18 : 0.08, false);
-    strokeCurve(ptsInt, rave ? '#ff3d9a' : (dark ? '#e55d47' : '#a63420'), 2.8, rave ? 0.22 : 0.11, false);
+    strokeCurve(ptsInt, rave ? '#ff3d9a' : (dark ? '#b4a0fa' : '#a63420'), 2.8, rave ? 0.22 : 0.11, false);
 
     // Irrational φ incommensurability gap seam at 12 o'clock
     const p0 = ptsInt[0], p1 = ptsInt[ptsInt.length - 1];

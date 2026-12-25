@@ -172,7 +172,7 @@ export function createTauChamberRoom(controller) {
 
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = vellum ? '#f4efe5' : (rave ? '#080b18' : '#0a0e16');
+    ctx.fillStyle = vellum ? '#f4efe5' : (rave ? '#080b18' : '#050611');
     ctx.fillRect(0, 0, W, H);
 
     // Subtle phason domain ring (1.53 Parseval boundary)
@@ -185,7 +185,7 @@ export function createTauChamberRoom(controller) {
     ctx.setLineDash([]);
 
     // Axes in E_perp
-    ctx.strokeStyle = vellum ? 'rgba(26,37,56,0.15)' : 'rgba(255,255,255,0.08)';
+    ctx.strokeStyle = vellum ? 'rgba(26,37,56,0.15)' : rave ? 'rgba(255,255,255,0.08)' : '#c5cfdf80';
     ctx.beginPath();
     ctx.moveTo(16, cy); ctx.lineTo(W - 16, cy);
     ctx.moveTo(cx, 16); ctx.lineTo(cx, H - 16);
@@ -205,7 +205,7 @@ export function createTauChamberRoom(controller) {
         if (idx === 0) ctx.moveTo(vx, vy); else ctx.lineTo(vx, vy);
       });
       ctx.closePath();
-      ctx.fillStyle = rave ? 'rgba(0, 245, 212, 0.14)' : 'rgba(224, 179, 84, 0.13)';
+      ctx.fillStyle = rave ? 'rgba(0, 245, 212, 0.14)' : vellum ? 'rgba(224, 179, 84, 0.13)' : '#44367880';
       ctx.fill();
       ctx.strokeStyle = rave ? '#00f5d4' : '#e0b354';
       ctx.lineWidth = 1.8;
@@ -239,7 +239,7 @@ export function createTauChamberRoom(controller) {
     }
     ctx.fill();
 
-    ctx.fillStyle = rave ? 'rgba(0, 245, 212, 0.72)' : 'rgba(79, 209, 197, 0.72)';
+    ctx.fillStyle = rave ? 'rgba(0, 245, 212, 0.72)' : vellum ? 'rgba(79, 209, 197, 0.72)' : '#9ebafb';
     ctx.beginPath();
     for (let i = 0; i < insidePts.length; i += 2) {
       ctx.moveTo(insidePts[i] + 2.2, insidePts[i + 1]);
@@ -262,10 +262,10 @@ export function createTauChamberRoom(controller) {
     // Active selected candidate projection π⊥(n)
     const cSx = cx + (cand.p2xf * 0.5) * scale;
     const cSy = cy - (cand.p2yf * 0.5 * TG.SIN72) * scale;
-    ctx.strokeStyle = '#ff3d9a';
+    ctx.strokeStyle = !rave && !vellum ? '#e2bcff' : '#ff3d9a';
     ctx.lineWidth = 1.8;
     ctx.beginPath(); ctx.arc(cSx, cSy, 7.5, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = '#ff3d9a';
+    ctx.fillStyle = !rave && !vellum ? '#e2bcff' : '#ff3d9a';
     ctx.beginPath(); ctx.arc(cSx, cSy, 3.2, 0, Math.PI * 2); ctx.fill();
 
     // Draggable σ center handle
@@ -294,7 +294,7 @@ export function createTauChamberRoom(controller) {
 
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = vellum ? '#efe8da' : (rave ? '#070a15' : '#090d14');
+    ctx.fillStyle = vellum ? '#efe8da' : (rave ? '#070a15' : '#0e0e21');
     ctx.fillRect(0, 0, W, H);
 
     // Physical Penrose rhombi
@@ -339,7 +339,7 @@ export function createTauChamberRoom(controller) {
       ctx.fill();
     }
     if (fl.phantoms.length) {
-      ctx.strokeStyle = '#ff3d9a';
+      ctx.strokeStyle = !rave && !vellum ? '#e2bcff' : '#ff3d9a';
       ctx.lineWidth = 1.6;
       ctx.beginPath();
       for (const p of fl.phantoms) {

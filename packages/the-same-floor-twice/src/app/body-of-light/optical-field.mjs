@@ -139,7 +139,13 @@ void main() {
   } else {
     vec3 raw = (col * 0.72 + emGlow * 0.85 + vec3(1.0, 0.88, 0.42) * probeGlow * 0.22) * falloff * (0.58 + 0.55 * u_model.z);
     col = raw / (vec3(1.0) + raw * 0.58);
-    if (u_register == 1) col = mix(col, col * vec3(1.04, 0.92, 0.74), 0.35);
+
+  }
+  if (u_register == 1) {
+    float energy = dot(col, vec3(.34,.41,.25));
+    vec3 wing = mix(vec3(.075,.24,.52),vec3(.38,.17,.55),smoothstep(-.32,.34,col.r-col.g));
+    float glint = pow(max(0.,1.-abs(energy-.61)*8.),3.);
+    col = vec3(.012,.016,.034) + wing*smoothstep(.08,.9,energy)*.75 + vec3(.39,.46,.62)*glint;
   }
   fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }`;
@@ -195,9 +201,15 @@ void main() {
   col += vec3(1.0, 0.88, 0.42) * probeGlow * 0.22;
   float falloff = 1.0 - smoothstep(0.10, 1.25, r);
   if (u_register == 2) {
-    col = mix(vec3(0.955, 0.935, 0.892), vec3(0.16, 0.36, 0.48) * causticB, 0.48 * falloff);
+    col = mix(vec3(0.955, 0.935, 0.892), mix(vec3(.12,.36,.42),vec3(.65,.17,.18),causticR), (.15+.42*causticB)*falloff);
   } else {
     col = col * falloff * (0.58 + 0.55 * u_model.z);
+  }
+  if (u_register == 1) {
+    float energy = dot(col, vec3(.34,.41,.25));
+    vec3 wing = mix(vec3(.075,.24,.52),vec3(.38,.17,.55),smoothstep(-.32,.34,col.r-col.g));
+    float glint = pow(max(0.,1.-abs(energy-.61)*8.),3.);
+    col = vec3(.012,.016,.034) + wing*smoothstep(.08,.9,energy)*.75 + vec3(.39,.46,.62)*glint;
   }
   fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }`;
@@ -277,10 +289,17 @@ void main() {
   vec3 col;
   if (u_register == 2) {
     vec3 ground = vec3(0.957, 0.937, 0.894);
+    tint = mix(vec3(.63,.14,.22),vec3(.055,.33,.38),.5+.5*clamp(polSumSigned,-1.,1.));
     col = mix(ground, tint * 0.85 + fringe * 0.22, lum * 0.55 * vignette) - vec3(0.08, 0.10, 0.12) * nodal * vignette;
   } else {
     vec3 ground = u_register == 1 ? vec3(0.028, 0.035, 0.058) : vec3(0.020, 0.024, 0.055);
     col = ground + (fringe * 0.65 + tint * lum * 0.72) * gain * vignette + vec3(0.16, 0.22, 0.30) * nodal * vignette * 0.35;
+  }
+  if (u_register == 1) {
+    float energy = dot(col, vec3(.34,.41,.25));
+    vec3 wing = mix(vec3(.075,.24,.52),vec3(.38,.17,.55),smoothstep(-.32,.34,col.r-col.g));
+    float glint = pow(max(0.,1.-abs(energy-.61)*8.),3.);
+    col = vec3(.012,.016,.034) + wing*smoothstep(.08,.9,energy)*.75 + vec3(.39,.46,.62)*glint;
   }
   fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }`;

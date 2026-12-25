@@ -12,13 +12,14 @@
  */
 import { renderPhasonicStaveSVG, classifyClauseSyntax } from '../../antecedent/td613-rendering-apparatus-vi-v1/apparatus/phasonic/phasonic-stave.mjs';
 import { computePhasonicInterference } from '../../antecedent/td613-rendering-apparatus-vi-v1/apparatus/phasonic/design-grammar.mjs';
+import { watchInput, shuffleJewel, lightJewel } from '../app/instrument-tools.mjs';
 import * as TG from '../tau-gate/index.mjs';
 import { createFloorCanvas } from '../app/floor-canvas.mjs';
 import { createPhasonDial } from '../app/phason-dial.mjs';
 import { createIcosahedralAstrarium } from '../app/astrarium.mjs';
 import { clearEl, domEl, sanitizeSvgMarkup } from '../app/safe-dom.mjs';
 
-export function createFeaturedRoom(controller) {
+export function createFeaturedRoom(controller, showReceipt) {
   let root = null;
   let floorView = null;
   let dialView = null;
@@ -28,6 +29,36 @@ export function createFeaturedRoom(controller) {
   let lastStaveAt = 0;
   let lastFocusFlag = false;
   let selectedCupVertex = null;
+  let pending = null;
+  let stopWatching;
+
+  function clearPick() {
+    if (pending?.kind === '5D') controller.inspectCandidate(null, false, { silent: true });
+    selectedCupVertex = pending = null;
+    floorView?.clearSelectedCupolaVertex?.();
+  }
+
+  function selectSite(vertex, kind) {
+    // Home lives in a two-dimensional phason disk. Use the fixed E∥ plan
+    // (never camera pixels) and a radial chart with a rounding guard.
+    const { x, y } = vertex;
+    const scale = Math.max(0, controller.state.field.phasonDomainRadius - 0.00001) / Math.hypot(1, x, y);
+    pending = { kind, vertex, sigma: TG.sigmaFromActual(x * scale, y * scale) };
+    renderCupolaVertexReadout(controller.state);
+  }
+
+  function showTarget(state) {
+    const sigma = pending?.sigma || state.sigma;
+    const xy = TG.sigmaActual(sigma).map(n => n.toFixed(4)).join(', ');
+    els.sigmaText.textContent = (pending ? pending.kind + ' · projected' : 'Penrose') + ' σ (' + xy + ')';
+    els.sigmaText.title = TG.sigmaLabel(sigma);
+    els.targetInfo.title = 'R is the wheel radius less a rounding guard. Height is dropped. Different heights can share a Home.';
+    els.target.hidden = !pending;
+    els.targetInfo.textContent = !pending ? '' :
+      (pending.kind === '6D' ? els.cupVertexInfo.textContent :
+        'n=[' + pending.vertex.n.join(',') + '] · ' + (state.floor.vertices.has(pending.vertex.key) ? 'inside' : 'outside')) +
+      ' · Plan (x,y) × R/√(1+x²+y²) → ' + els.sigmaText.textContent;
+  }
 
   function syncCameraControls() {
     if (!root || !floorView?.camera) return;
@@ -42,6 +73,10 @@ export function createFeaturedRoom(controller) {
     if (els.camReadout) {
       const sym = camState.symmetry;
       const symTxt = sym ? ` · ${sym.dominant} (${sym.hemisphere.toLowerCase()})` : '';
+      els.dragHint.textContent = (!controller.state.layers.tilt3d ? 'Flat · turn on 3D Tilt to orbit.' :
+        camState.orbitMode === 'TURNTABLE' ? 'Drag across to spin about the floor normal. Drag up to pitch.' :
+          'Drag diagonally to roll freely around a screen axis.') +
+        ' Pan (' + camState.panX.toFixed(2) + ', ' + camState.panY.toFixed(2) + ').';
       els.camReadout.textContent = `${camState.orbitMode === 'TURNTABLE' ? 'TT' : 'TB'} · ${camState.zoom.toFixed(2)}×${symTxt}`;
     }
     astrarium?.sync?.(controller.state);
@@ -52,7 +87,8 @@ export function createFeaturedRoom(controller) {
     const v = selectedCupVertex || floorView?.getSelectedCupolaVertex?.() || null;
     const cc = state.cupolaControl || { shift: [0, 0, 0], windowRadius: 1.24, windowKind: 'SPHERE' };
     if (!v) {
-      els.cupVertexInfo.textContent = `6D Cupola Focus · click any vertex for m ∈ Z⁶ · W=${cc.windowRadius.toFixed(2)} (${cc.windowKind})`;
+      els.cupVertexInfo.textContent = `6D Cupola Focus · click any vertex for m ∈ Z⁶ · W=${cc.windowRadius.toFixed(2)} (${cc.windowKind === 'SPHERE' ? 'DOME' : 'BOX'})`;
+      showTarget(state);
       return;
     }
     const qx = v.qx + cc.shift[0], qy = v.qy + cc.shift[1], qz = v.qz + cc.shift[2];
@@ -61,6 +97,7 @@ export function createFeaturedRoom(controller) {
       : Math.hypot(qx, qy, qz);
     const margin = cc.windowRadius - perpNorm;
     els.cupVertexInfo.textContent = `m=[${v.m.join(',')}] · E∥=(${v.x.toFixed(2)},${v.y.toFixed(2)},${v.z.toFixed(2)}) · ‖E⊥+w‖=${perpNorm.toFixed(3)} · ΔW=${margin >= 0 ? '+' : ''}${margin.toFixed(3)}`;
+    showTarget(state);
   }
 
   function renderMetrics(state) {
@@ -118,30 +155,12 @@ export function createFeaturedRoom(controller) {
       els.selfEcho.hidden = true;
     }
 
-    if (state.lastSelfWitness) {
-      const w = state.lastSelfWitness;
-      els.witnessToast.hidden = false;
-      clearEl(els.witnessToast);
-      const dismissBtn = domEl('button', { type: 'button', className: 'pill', style: 'padding:2px 6px', textContent: '✕' });
-      dismissBtn.addEventListener('click', () => {
-        state.lastSelfWitness = null;
-        els.witnessToast.hidden = true;
-      });
-      els.witnessToast.appendChild(domEl('div', { style: 'display:flex;justify-content:space-between;gap:8px;align-items:center' },
-        domEl('strong', { className: w.pass ? 'text-teal' : 'text-rust', textContent: `Self-Witness: ${w.pass ? 'PASS' : 'HOLD'}` }),
-        dismissBtn
-      ));
-      const origShort = String(w.floor_return?.origin_digest || '').slice(0, 16);
-      const retShort = String(w.floor_return?.returned_digest || '').slice(0, 16);
-      const dwText = w.floor_return.loop_delta_winding === null ? 'UNDEFINED' : String(w.floor_return.loop_delta_winding);
-      const twText = w.floor_return.total_winding_number === null ? 'null' : String(w.floor_return.total_winding_number);
-      els.witnessToast.appendChild(domEl('div', {
-        className: 'mono',
-        style: 'margin-top:4px;color:var(--ink-soft)',
-        textContent: `origin=${origShort}… == ${retShort}… · ${w.floor_return.cumulative_flips} flips · Δw=${dwText} (total=${twText}) · Open-Form F6: ${w.open_form_f6.status} (fit ${w.open_form_f6.fitness})`
-      }));
-    } else {
-      els.witnessToast.hidden = true;
+    els.lastVerification.hidden = !state.lastSelfWitness;
+    if (atCenter) {
+      const mode = {APPROACH: 'Approach · directional limit', INCLUDE_ALL: 'Supernova · all ties admitted', EXCLUDE_ALL: 'Abyss · all ties refused'}[fl.tieMode];
+      els.sealTitle.textContent = mode + (sameAsStart && state.cumulativeFlips ? ' · History retained' : '');
+      const active = controller.centerSector();
+      [...els.sectorGrid.children].forEach((b,i) => b.setAttribute('aria-pressed', String(i === active)));
     }
 
     els.digest.textContent = fl.digest.slice(0, 16) + '…';
@@ -150,7 +169,22 @@ export function createFeaturedRoom(controller) {
     els.ties.textContent = `${st.ties} ties · ${st.escalations} Z[τ]`;
     els.floatDis.textContent = `${st.phantoms} phantom · ${st.contested} lost`;
     els.coverage.textContent = `${st.coverage.toFixed(3)}`;
-    els.sigmaText.textContent = TG.sigmaLabel(state.sigma);
+    els.shadow.hidden = !state.layers.floatShadow;
+    if (!els.shadow.hidden) {
+      els.shadow.textContent = (st.phantoms + st.contested ? st.phantoms + ' extra · ' + st.contested + ' lost' : 'Agreement on this disk') +
+        (state.cupolaFocus ? ' · Return to Stage 5D+6D to see the floor comparison.' :
+          ' · Fine rings agree. Red halos mark extras, gold diamonds mark losses. Try Supernova at the origin.');
+    }
+    const budget = floorView?.pace?.(state);
+    if (budget) {
+      els.pace.textContent = (state.clock.reducedMotion ? 'Reduced motion → ' : state.performanceTier === 'AUTO' ? 'Auto → ' : '') +
+        budget.tier + ' · ' + budget.faces + ' faces · ' + budget.edges + ' edges · ' +
+        (state.layers.fairyLights ? {FULL:48, FLUID:26, CALM:14}[budget.tier] : 0) + ' lights. Detail changes, geometry holds.';
+    }
+    els.link.textContent = (state.cupolaControl.coupledToFloor
+      ? 'Linked · w₁,₂ sample 0.16σ. Move the wheel. The tie rule sets W on each floor sample.'
+      : 'Free · w₁,₂ slide the window independently. Link it to follow the wheel.') +
+      ' ' + state.cupola.vertices.size + ' sites' + (state.layers.cupola6d ? '.' : ' · turn on 6D Cupola to see them.');
     els.sectorBox.hidden = !(atCenter && fl.tieMode === 'APPROACH');
 
     for (const btn of els.tieBtns) btn.setAttribute('aria-pressed', btn.dataset.mode === fl.tieMode ? 'true' : 'false');
@@ -165,7 +199,7 @@ export function createFeaturedRoom(controller) {
       els.w2Slider.value = String(cc.shift[1]);
       els.w3Slider.value = String(cc.shift[2]);
       els.wRadiusSlider.value = String(cc.windowRadius);
-      els.cupolaVal.textContent = `w=(${cc.shift[0].toFixed(2)}, ${cc.shift[1].toFixed(2)}, ${cc.shift[2].toFixed(2)}) · W=${cc.windowRadius.toFixed(2)} · ${cc.windowKind}`;
+      els.cupolaVal.textContent = `w=(${cc.shift[0].toFixed(2)}, ${cc.shift[1].toFixed(2)}, ${cc.shift[2].toFixed(2)}) · W=${cc.windowRadius.toFixed(2)} · ${cc.windowKind === 'SPHERE' ? 'DOME' : 'BOX'}`;
     }
     for (const kb of els.windowKindBtns || []) {
       kb.setAttribute('aria-pressed', kb.dataset.windowKind === cc.windowKind ? 'true' : 'false');
@@ -180,7 +214,7 @@ export function createFeaturedRoom(controller) {
     if (els.focusBar) els.focusBar.hidden = !inFocus;
     if (inFocus !== lastFocusFlag) {
       lastFocusFlag = inFocus;
-      floorView?.setFocusMode?.(inFocus);
+      floorView?.setFocusMode?.(inFocus, { durationSec: state.clock.snapshot().ambient_frozen || !state.layers.tilt3d ? 0 : 0.44 });
     }
     renderCupolaVertexReadout(state);
 
@@ -191,7 +225,7 @@ export function createFeaturedRoom(controller) {
     const slippage = Math.min(1.0, state.cumulativeFlips / 900);
     const parataxis = fl.tieMode === 'APPROACH' ? 0.48 : 0.92;
     const staveSig = `${ang.toFixed(2)}|${gamma.toFixed(2)}|${slippage.toFixed(2)}|${parataxis}`;
-    const staveDue = !lastStaveAt || (performance.now() - lastStaveAt) >= 500;
+    const staveDue = atCenter || !lastStaveAt || (performance.now() - lastStaveAt) >= 500;
     if (staveSig !== lastStaveSig && staveDue) {
       lastStaveSig = staveSig;
       lastStaveAt = performance.now();
@@ -211,9 +245,53 @@ export function createFeaturedRoom(controller) {
     syncCameraControls();
   }
 
+  let hideTimer, fadeTimer;
+  function clearResult() {
+    clearTimeout(hideTimer);
+    clearTimeout(fadeTimer);
+    els.witnessToast.hidden = true;
+    els.witnessToast.classList.remove('leaving');
+  }
+  function showResult(state) {
+    clearResult();
+    const w = state.lastSelfWitness;
+    const detail = w.pass ? 'Exact floor recovered. Transformation history retained.'
+      : w.unmet_checks.join(' · ');
+    const toast = els.witnessToast;
+    toast.hidden = false;
+    toast.replaceChildren(domEl('strong', {className: w.pass ? 'text-teal' : 'text-rust',
+      textContent: w.pass ? 'Self-Witness · PASS' : 'Self-Witness · HOLD'}), document.createTextNode(detail));
+    hideTimer = setTimeout(() => {
+      if (state.clock.snapshot().ambient_frozen) return clearResult();
+      toast.classList.add('leaving');
+      fadeTimer = setTimeout(clearResult, 500);
+    }, 6000);
+  }
+  function setDrawer(open) {
+    els.drawer.hidden = !open;
+    if (open && selectedCupVertex && controller.state.cupola.vertices.has(selectedCupVertex.key)) {
+      selectSite(selectedCupVertex, '6D');
+    }
+    if (!open && pending) { clearPick(); controller.inspectCandidate(null); }
+    if (open) lightJewel(els.mix, controller.state.clock.snapshot());
+    els.drawerBtn.setAttribute('aria-expanded', String(open));
+    els.drawerBtn.textContent = open ? 'Open Instrument ⌄' : 'Open Instrument ⌃';
+    (open ? els.close : els.drawerBtn).focus({preventScroll:true});
+  }
+  function closeDrawer() {
+    if (!root || els.drawer.hidden) return false;
+    setDrawer(false);
+    return true;
+  }
+
   function mount(container) {
     root = document.createElement('section');
     root.className = 'fullbleed-room';
+    const arrangements = `<div class="center-actions" role="group" aria-label="Visit (0,0). Winding becomes undefined. Tap again to replay.">
+          <button type="button" class="pill" data-mode="APPROACH" aria-pressed="true">Approach</button>
+          <button type="button" class="pill" data-mode="INCLUDE_ALL" aria-pressed="false">Supernova</button>
+          <button type="button" class="pill" data-mode="EXCLUDE_ALL" aria-pressed="false">Abyss</button>
+          </div>`;
     root.innerHTML = `
       <canvas class="fullbleed-gl-under" data-el="glCanvas" aria-hidden="true"></canvas>
       <canvas class="fullbleed-canvas" data-el="floorCanvas" aria-label="Full-bleed 3D and 6D exact Z[tau] Penrose floor and icosahedral cupola"></canvas>
@@ -224,7 +302,7 @@ export function createFeaturedRoom(controller) {
         <div class="seal-echo mono" data-el="selfEcho" hidden></div>
       </div>
 
-      <div class="witness-toast" data-el="witnessToast" hidden></div>
+      <div class="witness-toast" role="status" aria-atomic="true" data-el="witnessToast" hidden></div>
 
       <div class="cupola-focus-bar" data-el="focusBar" hidden>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
@@ -241,24 +319,29 @@ export function createFeaturedRoom(controller) {
         <div class="floating-dock">
           <button type="button" class="pill pill-rave" data-act="burst">💥 Burst</button>
           <button type="button" class="pill pill-gold" data-act="loop">Loop</button>
-          <button type="button" class="pill" data-act="selfTest">Apply to Itself</button>
+          <button type="button" class="pill" data-act="selfTest" aria-description="Travel away and back to this floor, retaining journey history.">Verify Return</button>
           <span class="dock-divider"></span>
-          <button type="button" class="pill" data-mode="APPROACH" aria-pressed="true">Approach</button>
-          <button type="button" class="pill" data-mode="INCLUDE_ALL" aria-pressed="false">Supernova</button>
-          <button type="button" class="pill" data-mode="EXCLUDE_ALL" aria-pressed="false">Abyss</button>
+          ${arrangements}
           <span class="dock-divider"></span>
           <button type="button" class="pill" data-act="toggleFocus" aria-pressed="false">Cupola 6D Focus</button>
-          <button type="button" class="pill" data-act="toggleDrawer" aria-expanded="false">Instrument ⌃</button>
+          <button type="button" class="pill" data-act="toggleDrawer" aria-controls="collision-drawer" aria-expanded="false">Open Instrument ⌃</button>
         </div>
       </div>
 
-      <div class="glass-drawer" data-el="drawer" hidden>
-        <div style="display:flex;justify-content:space-between;align-items:center">
-          <span class="micro-label" style="margin:0">5D/6D Collision Instrument</span>
+      <div class="glass-drawer" id="collision-drawer" data-el="drawer" hidden>
+        <div class="drawer-head">
+          <span class="micro-label">5D/6D Collision Instrument</span>
+          <button type="button" class="drawer-jewel" data-act="mix" aria-label="Shuffle instrument settings">${shuffleJewel}</button>
+          <button type="button" data-act="resetDome" aria-label="Reset Room I settings and Penrose thread" title="Reset Room I · keep Home">⟲</button>
+          <button type="button" data-act="collapse" aria-label="Close instrument drawer">×</button>
           <span class="mono micro-sub" data-el="staveMeta"></span>
+          <div class="target-preview" hidden>
+            <span data-note="pick" role="status"></span>
+            <button type="button" data-act="savePick" class="pill pill-gold">Set New Home</button>
+            <button type="button" data-act="releasePick" class="pill">Use wheel</button>
+          </div>
         </div>
-
-        <div class="action-row">
+        <div class="layer-grid">
           <button type="button" class="pill" data-layer="autoOrbit" aria-pressed="true">Phason Orbit</button>
           <button type="button" class="pill" data-layer="cupola6d" aria-pressed="true">6D Cupola</button>
           <button type="button" class="pill" data-layer="tilt3d" aria-pressed="true">3D Tilt</button>
@@ -269,6 +352,7 @@ export function createFeaturedRoom(controller) {
           <button type="button" class="pill pill-rust" data-layer="floatShadow" aria-pressed="false">Float64 Shadow</button>
         </div>
 
+        <div class="instrument-note" data-note="shadow" hidden></div>
         <div class="action-row">
           <label class="mono micro-sub" style="display:flex;align-items:center;gap:8px;width:100%">
             <span>OPTIC</span>
@@ -295,6 +379,7 @@ export function createFeaturedRoom(controller) {
           </div>
         </div>
 
+        <div class="instrument-note" data-note="pace"></div>
         <div data-el="sectorBox" hidden>
           <div class="micro-label">Ten Valid Limit Floors Touching (0, 0)</div>
           <div class="sector-grid" data-el="sectorGrid"></div>
@@ -308,6 +393,7 @@ export function createFeaturedRoom(controller) {
           <div><dt>Exact Z[τ]</dt><dd class="mono" data-el="ties"></dd></div>
           <div><dt>Naive Float64</dt><dd class="mono" data-el="floatDis"></dd></div>
         </dl>
+        <button type="button" class="pill" data-act="lastVerification" hidden>Last verification ↗</button>
 
         <div class="action-row" style="justify-content:space-between;padding-top:6px;border-top:1px solid var(--hairline)">
           <span class="micro-label" style="margin:0">3D Camera (E∥)</span>
@@ -322,14 +408,16 @@ export function createFeaturedRoom(controller) {
           <button type="button" class="pill" data-cam="zoomOut" title="Zoom out (−)">Zoom −</button>
         </div>
 
+        <div class="instrument-note" data-note="drag"></div>
         <div class="drawer-cupola-box">
+          <div class="instrument-note" data-note="link"></div>
           <div class="action-row" style="justify-content:space-between;margin-bottom:4px">
             <span class="micro-label" style="margin:0">6D Internal Phason (E⊥)</span>
             <span class="mono micro-sub" data-el="cupolaVal"></span>
           </div>
           <div class="action-row" style="margin-bottom:6px">
             <button type="button" class="pill" data-el="cupolaCoupled" aria-pressed="true" title="Couple internal E⊥ shift to 5D Penrose floor">Coupled to Floor</button>
-            <button type="button" class="pill" data-window-kind="SPHERE" aria-pressed="true">Sphere Window</button>
+            <button type="button" class="pill" data-window-kind="SPHERE" aria-pressed="true">Dome Window</button>
             <button type="button" class="pill" data-window-kind="BOX" aria-pressed="false">Custody Box</button>
           </div>
           <div class="cupola-sliders">
@@ -340,7 +428,11 @@ export function createFeaturedRoom(controller) {
           </div>
         </div>
 
-        <div class="action-row" style="justify-content:space-between;padding-top:6px;border-top:1px solid var(--hairline)">
+        <section class="arrangements">
+          <div class="micro-label">Affective Arrangements</div>
+          ${arrangements}
+        </section>
+        <div class="action-row home-target" style="justify-content:space-between;padding-top:6px;border-top:1px solid var(--hairline)">
           <span class="mono micro-sub" data-el="sigmaText"></span>
           <button type="button" class="pill" data-act="reset">Set New Home</button>
         </div>
@@ -351,9 +443,9 @@ export function createFeaturedRoom(controller) {
           <canvas class="dial-canvas" data-el="dialCanvas" width="186" height="186"></canvas>
         </div>
         <div class="astrolabe-actions">
+          <button type="button" class="pill" data-cam="reset" data-act="resetDial" aria-label="Reset view and clear Penrose thread">⟲</button>
           <button type="button" class="pill" data-act="center" title="Snap to singular center (0,0)">(0,0)</button>
           <button type="button" class="pill" data-act="return" title="Return to home coordinate">Home</button>
-          <button type="button" class="pill" data-cam="reset" title="Reset 3D camera orientation">View ⟲</button>
           <button type="button" class="pill pill-gold" data-jump="chamber" title="Inspect Z[tau] proof">Proof →</button>
         </div>
       </div>
@@ -362,6 +454,10 @@ export function createFeaturedRoom(controller) {
 
     const q = (sel) => root.querySelector(sel);
     els = {
+      target: q('.target-preview'), targetInfo: q('[data-note="pick"]'),
+      shadow: q('[data-note="shadow"]'), pace: q('[data-note="pace"]'),
+      dragHint: q('[data-note="drag"]'), link: q('[data-note="link"]'),
+      mix: q('[data-act="mix"]'),
       seal: q('[data-el="seal"]'),
       sealTitle: q('[data-el="sealTitle"]'),
       sealSub: q('[data-el="sealSub"]'),
@@ -404,7 +500,7 @@ export function createFeaturedRoom(controller) {
       b.type = 'button';
       b.className = 'sector-btn mono';
       b.textContent = `${s * 36}°`;
-      b.addEventListener('click', () => controller.snapToCenter(s));
+      b.addEventListener('click', () => controller.visitCenter('APPROACH', s));
       els.sectorGrid.appendChild(b);
     }
 
@@ -412,45 +508,80 @@ export function createFeaturedRoom(controller) {
     lastFocusFlag = Boolean(controller.state.cupolaFocus);
     floorView = createFloorCanvas(els.floorCanvas, {
       glCanvas: els.glCanvas,
-      onPickCandidate: (c) => controller.inspectCandidate(c.key, true),
+      inspecting: () => !els.drawer.hidden,
+      onPickCandidate: (c) => {
+        if (els.drawer.hidden) return controller.inspectCandidate(c.key, true);
+        clearPick();
+        selectSite(c, '5D');
+        controller.inspectCandidate(c.key);
+      },
       onPickCupolaVertex: (v) => {
         selectedCupVertex = v;
-        renderCupolaVertexReadout(controller.state);
+        if (els.drawer.hidden) renderCupolaVertexReadout(controller.state);
+        else {
+          selectSite(v, '6D');
+          controller.inspectCandidate(null);
+        }
       },
       onCameraInteraction: () => syncCameraControls()
     });
-    if (lastFocusFlag) floorView.setFocusMode(true, { durationSec: 0.01 });
+    if (lastFocusFlag) floorView.setFocusMode(true, { durationSec: 0 });
     dialView = createPhasonDial(els.dialCanvas, controller);
-    astrarium = createIcosahedralAstrarium({
-      mountEl: root,
-      camera: floorView.camera,
-      controller,
-      onCameraAction: () => {
-        floorView.paintCameraOnly();
-        syncCameraControls();
-      }
+    function mountCompass() {
+      astrarium?.dispose();
+      astrarium = createIcosahedralAstrarium({
+        mountEl: root,
+        camera: floorView.camera,
+        controller,
+        onCameraAction: () => {
+          floorView.paintCameraOnly();
+          syncCameraControls();
+        }
+      });
+    }
+    stopWatching = watchInput(root, touch => {
+      if (!touch) mountCompass();
+      else { astrarium?.dispose(); astrarium = null; }
     });
-
-    const drawerBtn = q('[data-act="toggleDrawer"]');
-    drawerBtn.addEventListener('click', () => {
-      const open = els.drawer.hidden;
-      els.drawer.hidden = !open;
-      drawerBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-      drawerBtn.textContent = open ? 'Instrument ⌄' : 'Instrument ⌃';
-    });
-
+    els.drawerBtn = q('[data-act="toggleDrawer"]');
+    els.close = q('[data-act="collapse"]');
+    els.lastVerification = q('[data-act="lastVerification"]');
+    els.drawerBtn.addEventListener('click', () => setDrawer(els.drawer.hidden));
+    els.close.addEventListener('click', closeDrawer);
+    els.lastVerification.addEventListener('click', showReceipt);
     q('[data-act="burst"]').addEventListener('click', () => controller.triggerSingularityBurst());
     q('[data-act="loop"]').addEventListener('click', () => controller.startClosedLoop());
-    q('[data-act="selfTest"]').addEventListener('click', () => controller.runSelfWitness());
+    q('[data-act="selfTest"]').addEventListener('click', () => { closeDrawer(); controller.runSelfWitness(); });
     q('[data-act="center"]').addEventListener('click', () => controller.snapToCenter(0));
     q('[data-act="return"]').addEventListener('click', () => controller.returnToStartDirect());
-    q('[data-act="reset"]').addEventListener('click', () => controller.resetJourney());
+    function commitHome() {
+      const target = pending?.sigma;
+      clearPick();
+      if (target) controller.moveSigma(target, { silentEmit: true });
+      controller.resetJourney();
+    }
+    q('[data-act="reset"]').addEventListener('click', commitHome);
+    q('[data-act="savePick"]').addEventListener('click', commitHome);
+    q('[data-act="releasePick"]').addEventListener('click', () => {
+      clearPick();
+      controller.inspectCandidate(null);
+    });
+    q('[data-act="resetDome"]').addEventListener('click', () => {
+      clearPick();
+      clearResult();
+      lastFocusFlag = false;
+      floorView.resetInstrument();
+      if (astrarium) mountCompass();
+      controller.resetDome();
+    });
+    els.mix.addEventListener('click', () => {
+      controller.shuffleDome(Array.from(els.opticSelect.options, opt => opt.value));
+    });
     q('[data-jump="chamber"]').addEventListener('click', () => controller.setRoom('chamber'));
     q('[data-act="toggleFocus"]').addEventListener('click', () => controller.setCupolaFocus(!controller.state.cupolaFocus));
     q('[data-act="exitFocus"]').addEventListener('click', () => controller.setCupolaFocus(false));
     q('[data-act="clearCupVertex"]').addEventListener('click', () => {
-      selectedCupVertex = null;
-      floorView?.clearSelectedCupolaVertex?.();
+      clearPick();
       renderCupolaVertexReadout(controller.state);
     });
 
@@ -473,16 +604,21 @@ export function createFeaturedRoom(controller) {
       camBtn.addEventListener('click', () => {
         const act = camBtn.dataset.cam;
         if (act === 'reset') {
+          if (camBtn.dataset.act === 'resetDial') {
+            clearPick();
+            controller.resetDial();
+          }
           floorView.camera.reset({
             pivotZ: controller.state.cupolaFocus ? 5.2 : 0,
             resumeAuto: !controller.state.cupolaFocus,
-            durationSec: 0.36
+            durationSec: controller.state.clock.snapshot().ambient_frozen || !controller.state.layers.tilt3d ? 0 : 0.36
           });
         } else if (act === 'recenter') {
-          floorView.camera.recenter({ zoom: controller.state.cupolaFocus ? 1.55 : 1.0, durationSec: 0.28 });
+          floorView.camera.recenter({ zoom: controller.state.cupolaFocus ? 1.55 : 1.0, durationSec: 0 });
         } else if (act === 'autoSpin') {
           floorView.camera.setAuto(!floorView.camera.getState().autoRotate);
         } else if (act === 'orbitMode') {
+          if (!controller.state.layers.tilt3d) controller.toggleLayer('tilt3d', true);
           const cur = floorView.camera.getState().orbitMode;
           floorView.camera.setOrbitMode(cur === 'TURNTABLE' ? 'TRACKBALL' : 'TURNTABLE');
         } else if (act === 'zoomIn') {
@@ -495,22 +631,15 @@ export function createFeaturedRoom(controller) {
       });
     }
 
-    const pushCupola = (patch = {}) => {
-      controller.setCupolaProjection({
-        coupledToFloor: false,
-        shift: [
-          Number(els.w1Slider.value),
-          Number(els.w2Slider.value),
-          Number(els.w3Slider.value)
-        ],
-        windowRadius: Number(els.wRadiusSlider.value),
-        ...patch
+    [els.w1Slider, els.w2Slider, els.w3Slider].forEach((slider, index) => {
+      slider.addEventListener('input', () => {
+        const cc = controller.state.cupolaControl;
+        const shift = cc.shift.slice();
+        shift[index] = Number(slider.value);
+        controller.setCupolaProjection({ shift, coupledToFloor: index === 2 && cc.coupledToFloor });
       });
-    };
-    els.w1Slider.addEventListener('input', () => pushCupola());
-    els.w2Slider.addEventListener('input', () => pushCupola());
-    els.w3Slider.addEventListener('input', () => pushCupola());
-    els.wRadiusSlider.addEventListener('input', () => pushCupola());
+    });
+    els.wRadiusSlider.addEventListener('input', () => controller.setCupolaProjection({ windowRadius: Number(els.wRadiusSlider.value) }));
     els.cupolaCoupled.addEventListener('click', () => {
       const nextCoupled = !(controller.state.cupolaControl?.coupledToFloor);
       controller.setCupolaProjection({ coupledToFloor: nextCoupled });
@@ -521,7 +650,7 @@ export function createFeaturedRoom(controller) {
       });
     }
 
-    for (const btn of els.tieBtns) btn.addEventListener('click', () => controller.setTieMode(btn.dataset.mode));
+    for (const btn of els.tieBtns) btn.addEventListener('click', () => controller.visitCenter(btn.dataset.mode));
     for (const chip of els.layerChips) chip.addEventListener('click', () => controller.toggleLayer(chip.dataset.layer));
     els.opticSelect.addEventListener('change', () => controller.toggleLayer('underlightOptic', els.opticSelect.value));
 
@@ -533,6 +662,23 @@ export function createFeaturedRoom(controller) {
 
   function onState(state, reason = '') {
     if (!root) return;
+    if (['PHASON_DRAG','PHASON_KEY_STEP','SNAP_SINGULAR_CENTER','RETURN_TO_START_SIGMA','SPEC_APPLIED','CENTER_ENTRANCE'].includes(reason)) clearPick();
+    if (selectedCupVertex && (!state.cupola.vertices.has(selectedCupVertex.key) || !state.layers.cupola6d)) clearPick();
+    if (pending?.kind === '5D' && (state.cupolaFocus ||
+      !state.floor.vertices.has(pending.vertex.key) && !state.floor.ties.includes(pending.vertex) && !state.floor.phantoms.includes(pending.vertex))) clearPick();
+    if (reason === 'REGISTER_CHANGED' || reason === 'DOME_RESET') lastStaveAt = 0;
+    if (reason === 'DOME_SHUFFLED') {
+      // Incompatible layer masks leave focus without running the normal zoom-out flight.
+      lastFocusFlag = state.cupolaFocus;
+      const camera = floorView.camera;
+      camera.setPivotZ(state.cupolaFocus ? 5.2 : 0, { immediate: true });
+      camera.setOrbitMode(Math.random() < 0.5 ? 'TRACKBALL' : 'TURNTABLE');
+      camera.shuffleOrientation({ durationSec: 0 });
+      camera.setAuto(Math.random() < 0.5);
+    }
+    if (reason === 'SELF_WITNESS_COMPLETED') showResult(state);
+    if (reason === 'SPEC_APPLIED' || reason === 'JOURNEY_RESET') clearResult();
+    if (reason === 'CENTER_ENTRANCE' || (reason.startsWith('BURST_') && reason !== 'BURST_STARTED') || reason === 'CLOSED_LOOP_RETURN') floorView.illuminate(state);
     renderMetrics(state);
     dialView.paint(state);
     astrarium?.sync?.(state);
@@ -544,11 +690,15 @@ export function createFeaturedRoom(controller) {
   function onClock(clockSnap, state, reason = '') {
     if (!root || !floorView) return;
     if (reason === 'MATHEMATICAL_UPDATE' || reason === 'EVENT_RECORDED' || reason === 'RESYNTHESIS') return;
+    if (!els.drawer.hidden) lightJewel(els.mix, clockSnap);
     floorView.paint(state, clockSnap);
     astrarium?.sync?.(state);
   }
 
   function unmount() {
+    clearResult();
+    stopWatching?.();
+    pending = selectedCupVertex = null;
     if (astrarium) { astrarium.dispose(); astrarium = null; }
     if (floorView) { floorView.dispose(); floorView = null; }
     dialView = null;
@@ -556,5 +706,5 @@ export function createFeaturedRoom(controller) {
     root = null;
   }
 
-  return { mount, onState, onClock, unmount, getFloorView: () => floorView, getAstrarium: () => astrarium };
+  return { mount, closeDrawer, onState, onClock, unmount, getFloorView: () => floorView, getAstrarium: () => astrarium };
 }

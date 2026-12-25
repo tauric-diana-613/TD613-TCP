@@ -84,11 +84,11 @@ class Publication(unittest.TestCase):
         manifest=json.loads((pub/"manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["edition"],"v6.2.0")
         self.assertEqual(manifest["status"],"CANDIDATE_UNPUBLISHED")
-        self.assertEqual(report["source_edition_sha256"],"9d049fc69914cbeca13da7b47489c32264c7c4c410100582e628425ae781b632")
-        self.assertEqual(report["hosted_sha256"],"700a3a57f34507459ec93069389479bd018e2f4f60610376ec7e1817d590885a")
-        self.assertEqual(report["companion_sha256"],"ff63ce97d199c3cb71496c8e61df10558c3844fdc4e74454717ccfde4e4c7095")
+        self.assertEqual(report["source_edition_sha256"],"24a9d94f50ea8e6dd9fc5dbb10d4d773f8b124feb677ec80a5092b2f7fcece16")
+        self.assertEqual(report["hosted_sha256"],"dec7542eae4aac25511741f01f42dd22a238676865f02f7ef1b702bd2536d65a")
+        self.assertEqual(report["companion_sha256"],"5a6734dd8ec68bbb9887c87a3af2e074c4074fac0f5bf2feef99e6d6d88c97b0")
         self.assertEqual(report["companion_file"],"The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip")
-        self.assertEqual(report["entries"],156)
+        self.assertEqual(report["entries"],160)
         self.assertEqual((pub/(report["companion_file"]+".sha256")).read_text(encoding="utf-8"),report["companion_sha256"]+"  "+report["companion_file"]+"\n")
         discovery=(pub/"llms.txt").read_text(encoding="utf-8")
         for value in (report["edition"],report["source_edition_sha256"],report["hosted_sha256"],report["companion_sha256"],M.RESOURCE_PATH+report["companion_file"]):
@@ -103,8 +103,8 @@ class Publication(unittest.TestCase):
         report,host,companion=M.validate(pub)
         # Structural validator remains non-executing. This separate, explicit test
         # runs only the reviewed, digest-bound patch edition in a disposable tree.
-        self.assertEqual(report["companion_sha256"],"ff63ce97d199c3cb71496c8e61df10558c3844fdc4e74454717ccfde4e4c7095")
-        self.assertEqual(report["hosted_sha256"],"700a3a57f34507459ec93069389479bd018e2f4f60610376ec7e1817d590885a")
+        self.assertEqual(report["companion_sha256"],"5a6734dd8ec68bbb9887c87a3af2e074c4074fac0f5bf2feef99e6d6d88c97b0")
+        self.assertEqual(report["hosted_sha256"],"dec7542eae4aac25511741f01f42dd22a238676865f02f7ef1b702bd2536d65a")
         with tempfile.TemporaryDirectory(prefix="tsft-exact-rebuild-") as temp:
             workspace=Path(temp)
             with zipfile.ZipFile(io.BytesIO(companion)) as z:
@@ -152,8 +152,9 @@ for(let i=0;i<60;i++) c.step(1/60);
 assert.equal(c.getState().animating,false);
 """
             subprocess.run(["node","--input-type=module","-e",camera_probe],cwd=workspace,check=True,capture_output=True,text=True,timeout=30)
-            vellum_probe="import assert from 'node:assert/strict';\nimport {createExhibitionState} from './src/app/state.mjs';\nconst c=createExhibitionState({reducedMotion:false});\nc.state.clock.stop();\nconst id=[c.state.floor.digest,c.state.cupola.digest];\nc.setRegister('OBSIDIAN_CAUSTIC');\nc.setRegister('VELLUM_FOLIO');\nassert.equal(c.state.layers.tilt3d,true);\nassert.equal(c.state.layers.cupola6d,true);\nassert.equal(c.state.layers.autoOrbit,false);\nassert.equal(c.state.layers.fairyLights,false);\nassert.deepEqual([c.state.floor.digest,c.state.cupola.digest],id);\nc.toggleLayer('tilt3d',false);\nc.setRegister('OBSIDIAN_CAUSTIC');\nc.setRegister('VELLUM_FOLIO');\nassert.equal(c.state.layers.tilt3d,false);\nc.toggleLayer('tilt3d',true);\nassert.deepEqual([c.state.floor.digest,c.state.cupola.digest],id);\n"
-            subprocess.run(["node","--input-type=module","-e",vellum_probe],cwd=workspace,check=True,capture_output=True,text=True,timeout=60)
+            vellum_probe="import assert from 'node:assert/strict';\nimport {createExhibitionState} from './src/app/state.mjs';\nconst c=createExhibitionState({reducedMotion:false});\nc.state.clock.stop();\nconst id=[c.state.floor.digest,c.state.cupola.digest];\nc.setRegister('OBSIDIAN_CAUSTIC');\nc.setRegister('VELLUM_FOLIO');\nassert.equal(c.state.layers.tilt3d,true);\nassert.equal(c.state.layers.cupola6d,true);\nassert.equal(c.state.layers.autoOrbit,false);\nassert.equal(c.state.layers.fairyLights,true);\nassert.deepEqual([c.state.floor.digest,c.state.cupola.digest],id);\nc.toggleLayer('tilt3d',false);\nc.toggleLayer('fairyLights',false);\nc.setRegister('OBSIDIAN_CAUSTIC');\nc.setRegister('VELLUM_FOLIO');\nassert.equal(c.state.layers.tilt3d,false);\nassert.equal(c.state.layers.fairyLights,false);\nc.toggleLayer('tilt3d',true);\nassert.deepEqual([c.state.floor.digest,c.state.cupola.digest],id);\n"
+            probe=subprocess.run(["node","--input-type=module","-e",vellum_probe],cwd=workspace,capture_output=True,text=True,timeout=60)
+            self.assertEqual(probe.returncode,0,probe.stdout+"\n"+probe.stderr)
             self.assertTrue((workspace/"verify/witness_tsft50_browser.py").is_file())
             self.assertTrue((workspace/"verify/witness_tsft51_browser.py").is_file())
             self.assertNotIn('data-act="silverHold"',foundry)
@@ -180,7 +181,13 @@ assert.equal(c.getState().animating,false);
                 result=subprocess.run(["node",script],cwd=workspace,check=True,capture_output=True,text=True,encoding="utf-8",timeout=180)
                 return json.loads(result.stdout)
             result=run_node("build/stage-publication.mjs")
-            self.assertEqual(result["offline_html_sha256"],"1eb29c023dc92335b5f572033327a7d7574bbfa3a9c42ff4255da7e99b2a9743")
+            offline_path=workspace/"dist/The_Same_Floor_Twice_v6.2.0.html"
+            offline_bytes=offline_path.read_bytes()
+            self.assertEqual(hashlib.sha256(offline_bytes).hexdigest(),result["offline_html_sha256"])
+            offline_rebuild=run_node("build/bundle-offline.mjs")
+            self.assertEqual(offline_rebuild["source_edition_sha256"],report["source_edition_sha256"])
+            self.assertEqual(offline_rebuild["sha256"],result["offline_html_sha256"])
+            self.assertEqual(offline_path.read_bytes(),offline_bytes)
             offline_text=(workspace/"dist/The_Same_Floor_Twice_v6.2.0.html").read_text(encoding="utf-8")
             self.assertIn("<title>the same floor twice</title>",offline_text)
             icon=re.search(r'<link rel="icon" type="image/svg\+xml" href="data:image/svg\+xml;base64,([^"]+)">',offline_text)
@@ -191,7 +198,9 @@ assert.equal(c.getState().animating,false);
             rebuilt=workspace/"public-publication-candidate"/M.STORAGE_PATH
             self.assertEqual((rebuilt/"index.html").read_bytes(),host)
             self.assertEqual((rebuilt/report["companion_file"]).read_bytes(),companion)
-            for script in ("verify/verify_operahouse.mjs","verify/verify_edition.mjs","verify/test_tsft48_dynamics.mjs","verify/test_tsft49_performance.mjs","verify/test_tsft51_aether.mjs","verify/verify_publication_candidate.mjs","verify/verify_zip_portability.mjs"):
+            register_probe=subprocess.run(["node","verify/test_register_returns.mjs"],cwd=workspace,capture_output=True,text=True,timeout=180)
+            self.assertEqual(register_probe.returncode,0,register_probe.stdout+"\n"+register_probe.stderr)
+            for script in ("verify/test_dome_instrument.mjs","verify/verify_operahouse.mjs","verify/verify_edition.mjs","verify/test_tsft48_dynamics.mjs","verify/test_tsft49_performance.mjs","verify/test_tsft51_aether.mjs","verify/verify_publication_candidate.mjs","verify/verify_zip_portability.mjs"):
                 with self.subTest(script=script):
                     self.assertEqual(run_node(script)["overall"],"PASS")
     def test_routes_locked_and_scoped(self):
@@ -242,7 +251,7 @@ assert.equal(c.getState().animating,false);
                     data=response.read()
                     self.assertEqual(data,(root/dest.lstrip("/")).read_bytes())
                     if path.endswith(".zip"):
-                        self.assertEqual(hashlib.sha256(data).hexdigest(),"ff63ce97d199c3cb71496c8e61df10558c3844fdc4e74454717ccfde4e4c7095")
+                        self.assertEqual(hashlib.sha256(data).hexdigest(),"5a6734dd8ec68bbb9887c87a3af2e074c4074fac0f5bf2feef99e6d6d88c97b0")
                         self.assertEqual(response.headers.get("Content-Type"),"application/zip")
                         self.assertEqual(response.headers.get("Content-Disposition"),'attachment; filename="'+name+'"')
                     if path=="/favicon.svg":

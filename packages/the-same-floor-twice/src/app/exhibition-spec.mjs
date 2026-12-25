@@ -79,7 +79,7 @@ export const DEFAULT_EXHIBITION_SPEC = Object.freeze({
     foundry: DEFAULT_FOUNDRY_STATE
   },
   rooms: [
-    { id: 'featured',  numeral: 'I',   star: 'alpha',   title: 'The Same Floor Twice',  subtitle: '5D Cut-and-Project · 6D Icosahedral Projection' },
+    { id: 'featured',  numeral: 'I',   star: 'alpha',   title: 'Information Dome',  subtitle: '5D Cut-and-Project · 6D Icosahedral Projection' },
     { id: 'chamber',   numeral: 'II',  star: 'beta',    title: 'The τ-Gate Chamber',    subtitle: 'Exact Z[τ] Acceptance-Window Predicates' },
     { id: 'foundry',   numeral: 'III', star: 'gamma',   title: 'The Body of Light',     subtitle: 'Articulated Dynamics · Optical Field Coupling' },
     { id: 'phasonic',  numeral: 'IV',  star: 'delta',   title: 'Phasonic Orrery',       subtitle: 'Tenfold Symmetry · Phasonic Interference' },
@@ -666,6 +666,7 @@ export function runSelfApplicationWitness(controller) {
 
   return Object.freeze({
     schema: 'wildfield.same-floor.self-application-witness/v3',
+    edition: 'v6.2.0',
     pass: (
       returnedExactMatch &&
       st.cumulativeFlips > 0 &&
@@ -674,6 +675,14 @@ export function runSelfApplicationWitness(controller) {
       !intExc.valid_penrose_patch &&
       openForm.eligible_proposal_count === 1
     ),
+    unmet_checks: [
+      !returnedExactMatch && 'Floor mismatch',
+      !st.cumulativeFlips && 'No flips',
+      !windingConsistent && 'Check winding',
+      intInc.valid_penrose_patch && 'Check Supernova integrity',
+      intExc.valid_penrose_patch && 'Check Abyss integrity',
+      openForm.eligible_proposal_count !== 1 && 'Check Open-Form F6'
+    ].filter(Boolean),
     floor_return: {
       origin_digest: preFloorDigest,
       returned_digest: st.floor.digest,
