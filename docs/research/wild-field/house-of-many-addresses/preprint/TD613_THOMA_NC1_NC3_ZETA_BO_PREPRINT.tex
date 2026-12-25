@@ -207,7 +207,7 @@ To preserve strict peer-review honesty, Table~\ref{tab:taxonomy} classifies ever
 \label{tab:taxonomy}
 \end{table}
 
-\section{Predator Extension: \textsc{RBO-POSG}, QIF Channel Leakage, and \textsc{NC-16}--\textsc{NC-19}}
+\section{Predator Extension (Theorem~5): \textsc{RBO-POSG}, QIF Channel Leakage, and \textsc{NC-16}--\textsc{NC-19}}
 \label{sec:predator}
 To address late-2026 autonomous AI-mediated adversaries (\texttt{EVMbench}, \texttt{SCONE-bench}, \texttt{CyberChainBench}, \texttt{Gray Swan IPI}) without overstating guarantees, we unify Active \textsc{ZETA-BO} inside a single \textbf{Reciprocal Bounded-Observer Partially Observable Stochastic Stackelberg Game (\textsc{RBO-POSG})},
 \[
@@ -248,7 +248,7 @@ Polygon & 137 & 99,620,124 & 15,442 & 0 & \texttt{0x8a67b502...408a} (717B, \tex
 \section{Related Work, Limitations, and Threat-Model Boundaries}
 Our algebraic foundations draw on Rota's incidence algebra~\cite{rota1964foundations}, Tarjan's SCC decomposition~\cite{tarjan1972depth}, Nemhauser--Wolsey submodular optimization~\cite{nemhauser1978analysis}, Golovin--Krause adaptive submodularity~\cite{golovin2011adaptive}, Byzantine consensus~\cite{lamport1982byzantine}, and Malkhi--Reiter Byzantine quorum systems~\cite{malkhi1998byzantine}. On the blockchain side, we extend MEV/frontrunning models~\cite{daian2020flashboys}, EIP-7702 delegation semantics~\cite{buterin2024eip7702}, BIP-32 HD security~\cite{wuille2012bip32}, and Lightning HTLC observability~\cite{poon2016lightning}.
 
-\paragraph{Explicit Limitations.} (1) Theorem~4 (\textsc{NC-14}) assumes honest PBS private-relay exclusion on L1; \textsc{NC-15} eliminates multi-tx interleaving on non-PBS L2s within one EVM frame, though pre-inclusion Type-\texttt{0x04} nonce priority races with competing keyholders remain bounded by CAS nonce locks. (2) \textsc{NC-13} performs bounded static taint analysis rather than full SMT/symbolic equivalence, and may miss obfuscated indirect jump-table forwarders. (3) \textsc{NC-12} requires live longitudinal multi-provider RPC correlation sweeps to quantify hidden sharing empirically. (4) External independent peer replication remains \texttt{0} (\texttt{HUMAN\_CLOSURE\_RESERVED}).
+\paragraph{Explicit Limitations.} (1) Theorem~4 (\textsc{NC-14}) assumes honest PBS private-relay exclusion on L1; \textsc{NC-15} eliminates multi-tx interleaving on non-PBS L2s within one EVM frame, though pre-inclusion Type-\texttt{0x04} nonce priority races with competing keyholders remain bounded by CAS nonce locks. (2) \textsc{NC-13} performs bounded static taint analysis rather than full SMT/symbolic equivalence, and may miss obfuscated indirect jump-table forwarders. (3) \textsc{NC-12} requires live longitudinal multi-provider RPC correlation sweeps to quantify hidden sharing empirically. (4) Under Theorem~5 (\textsc{NC-16}--\textsc{NC-19}), zero public on-chain leakage on $\mathcal{Y}_{\mathrm{pub}}$ does not erase off-chain RPC or private-builder trust-set residuals, local taint monoids never authenticate foreign semantic truth, and bounded-class $\Pi_{\mathrm{sim}}$ CEGIS survival is strictly non-universal. (5) External independent peer replication remains \texttt{0} (\texttt{HUMAN\_CLOSURE\_RESERVED}; digital twins earn zero Western Horizon empirical credit).
 
 \section{Reproducibility and Mechanized Artifact Manifest}
 All theorems, countermodels, and unit witnesses reproduce deterministically offline without network access via the commands in \texttt{REPRODUCIBILITY\_CHECKLIST.md}~\cite{td613thoma2026}:

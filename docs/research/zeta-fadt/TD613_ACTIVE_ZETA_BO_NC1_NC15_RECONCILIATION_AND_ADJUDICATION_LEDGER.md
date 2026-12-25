@@ -76,7 +76,7 @@ Following Emergence HQ adjudication, three legitimate redpens were harvested and
 ## 5. Rematerialized Preprint Package
 
 - LaTeX Manuscript (v3, `NC-1..NC-19` + `RBO-POSG`): `docs/research/wild-field/house-of-many-addresses/preprint/TD613_THOMA_NC1_NC3_ZETA_BO_PREPRINT.tex`
-- Compiled PDF (v3, `NC-1..NC-19` + `RBO-POSG`, `668,365 B`, SHA-256 `5be66b6ea034d62fbef343c0787c3d16b8fc8adeddc6f99526c94eb359f2ad2c`): `docs/research/wild-field/house-of-many-addresses/preprint/TD613_THOMA_ACTIVE_ZETA_BO_ARXIV_PREPRINT.pdf`
+- Compiled PDF (v3, `NC-1..NC-19` + `RBO-POSG`, `670,225 B`, SHA-256 `c0ec6f788226cb156bee27a85bde3e659cd787a269b0cb9ab98b2cc3e15bc0ae`): `docs/research/wild-field/house-of-many-addresses/preprint/TD613_THOMA_ACTIVE_ZETA_BO_ARXIV_PREPRINT.pdf`
 - Bibliography / Checklist / Makefile: `references.bib`, `REPRODUCIBILITY_CHECKLIST.md`, `Makefile`
 
 ⟐
