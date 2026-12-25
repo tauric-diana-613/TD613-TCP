@@ -27698,11 +27698,13 @@ Hard stops:
   var _cachedReplaySummary=null;
   function auditReplayEnvelopeStability(input){
     input=input||{};
-    var pct=Number.isFinite(Number(input.threshold_envelope_pct))?Number(input.threshold_envelope_pct):0.10;
+    var rawPct=input.threshold_envelope_pct===undefined?0.10:Number(input.threshold_envelope_pct);
+    var pctValid=Number.isFinite(rawPct)&&rawPct>0&&rawPct<1;
+    var pct=pctValid?rawPct:0.10;
     var maxRegret=Number.isFinite(Number(input.max_allowed_regret_delta))?Number(input.max_allowed_regret_delta):0.05;
     var baseFloor=Number.isFinite(Number(input.sigma_min_floor))?Number(input.sigma_min_floor):0.25;
     var baseCeil=Number.isFinite(Number(input.condition_number_ceiling))?Number(input.condition_number_ceiling):10;
-    var scales=[1-pct,1,1+pct],diagOk=true,count=0;
+    var scales=[1-pct,1,1+pct],diagOk=pctValid,count=0;
     for(var i=0;i<scales.length;i++){
       for(var j=0;j<scales.length;j++){
         count++;
@@ -27731,10 +27733,13 @@ Hard stops:
     var flipDetected=sLo.disposition==='PROPOSE'&&sHi.disposition==='PROPOSE'&&loC==='P_ORTH'&&hiC==='P_DIAG'&&kLo.best_candidate&&kLo.best_candidate.index===0&&kHi.best_candidate&&kHi.best_candidate.index===1;
     var rLo=Math.abs(sLo0-sLo1)/Math.max(sLo0,sLo1,1e-12),rHi=Math.abs(sHi0-sHi1)/Math.max(sHi0,sHi1,1e-12);
     var compRegret=Number(Math.max(rLo,rHi).toFixed(6));
-    var regretDelta=Number.isFinite(Number(input.held_out_boundary_regret_delta))?Number(input.held_out_boundary_regret_delta):compRegret;
+    var hasInj=input.held_out_boundary_regret_delta!==undefined&&input.held_out_boundary_regret_delta!==null;
+    var injRegret=hasInj?Number(input.held_out_boundary_regret_delta):compRegret;
+    var regretDelta=Number.isFinite(injRegret)&&injRegret>=0?Math.max(compRegret,injRegret):NaN;
     var regretBounded=Number.isFinite(regretDelta)&&regretDelta>=0&&regretDelta<=maxRegret;
     var st=V33_REPLAY_STABILITY;
-    if(!diagOk)st='HELD_DIAGNOSTIC_ENVELOPE_UNSTABLE';
+    if(!pctValid)st='HELD_INVALID_THRESHOLD_ENVELOPE_PCT';
+    else if(!diagOk)st='HELD_DIAGNOSTIC_ENVELOPE_UNSTABLE';
     else if(!regretBounded)st='HELD_BOUNDARY_REGRET_EXCEEDED';
     else if(!nbExposed||!flipDetected)st='HELD_BOUNDARY_EXPOSURE_INCOMPLETE';
     return freeze({

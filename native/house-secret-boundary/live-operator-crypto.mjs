@@ -1767,6 +1767,133 @@ export function computeBip341TaprootSighash({
   });
 }
 
+function bigIntSqrtModP(a) {
+  // SECP_P % 4 === 3, so sqrt(a) = a^((p+1)/4) mod p
+  const exp = (SECP_P + 1n) >> 2n;
+  let base = ((a % SECP_P) + SECP_P) % SECP_P;
+  let res = 1n;
+  let e = exp;
+  while (e > 0n) {
+    if (e & 1n) res = (res * base) % SECP_P;
+    base = (base * base) % SECP_P;
+    e >>= 1n;
+  }
+  return (res * res) % SECP_P === ((a % SECP_P) + SECP_P) % SECP_P ? res : null;
+}
+
+function bip340LiftX(x) {
+  if (x < 0n || x >= SECP_P) return null;
+  const c = (x * x % SECP_P * x % SECP_P + 7n) % SECP_P;
+  const y = bigIntSqrtModP(c);
+  if (y === null) return null;
+  return (y & 1n) === 0n ? [x, y] : [x, SECP_P - y];
+}
+
+/**
+ * Exact BIP-340 Schnorr verification over secp256k1 (64-byte signature, 32-byte x-only pubkey, 32-byte msg).
+ */
+export function verifyBip340SchnorrSignature({ xOnlyPubKey32, message32, signature64 }) {
+  try {
+    const pkBuf = Buffer.isBuffer(xOnlyPubKey32) ? xOnlyPubKey32 : strictHexToBuf(xOnlyPubKey32, 32);
+    const msgBuf = Buffer.isBuffer(message32) ? message32 : strictHexToBuf(message32, 32);
+    const sigBuf = Buffer.isBuffer(signature64) ? signature64 : strictHexToBuf(signature64, 64);
+    if (pkBuf.length !== 32 || msgBuf.length !== 32 || sigBuf.length !== 64) return false;
+    const P = bip340LiftX(bytesToBigInt(pkBuf));
+    if (!P) return false;
+    const r = bytesToBigInt(sigBuf.subarray(0, 32));
+    const s = bytesToBigInt(sigBuf.subarray(32, 64));
+    if (r >= SECP_P || s >= SECP_N) return false;
+    const e = bytesToBigInt(bip340TaggedHash('BIP0340/challenge', Buffer.concat([sigBuf.subarray(0, 32), pkBuf, msgBuf]))) % SECP_N;
+    const sG = secpPointMul(s);
+    const eP = secpPointMul(e, P);
+    const negEP = eP ? [eP[0], SECP_P - eP[1]] : null;
+    const R = negEP ? secpPointAdd(sG, negEP) : sG;
+    if (!R) return false;
+    if ((R[1] & 1n) !== 0n) return false;
+    return R[0] === r;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Exact BIP-340 Schnorr signing over secp256k1 for Bitcoin Taproot (BIP-341) key-path spends.
+ * Produces 64-byte signature (SIGHASH_DEFAULT = 0x00) or 65-byte witness [sig64 || hashType].
+ */
+export function signBip340SchnorrDigest({
+  privateKey32,
+  message32,
+  auxRand32 = Buffer.alloc(32, 0),
+  applyTaprootKeyPathTweak = true,
+  sighashType = 0x00,
+}) {
+  const msgBuf = Buffer.isBuffer(message32) ? message32 : strictHexToBuf(message32, 32);
+  if (msgBuf.length !== 32) throw new Error('BIP340_MESSAGE_MUST_BE_32_BYTES');
+  const auxBuf = Buffer.isBuffer(auxRand32) ? auxRand32 : strictHexToBuf(auxRand32, 32);
+  if (auxBuf.length !== 32) throw new Error('BIP340_AUX_RAND_MUST_BE_32_BYTES');
+  const d0 = bytesToBigInt(privateKey32);
+  if (d0 <= 0n || d0 >= SECP_N) throw new Error('INVALID_SECP256K1_PRIVATE_KEY');
+
+  let P0 = secpPointMul(d0);
+  if (!P0) throw new Error('INVALID_SECP256K1_PUBLIC_KEY');
+  let d = (P0[1] & 1n) === 0n ? d0 : (SECP_N - d0);
+  let P = (P0[1] & 1n) === 0n ? P0 : [P0[0], SECP_P - P0[1]];
+
+  if (applyTaprootKeyPathTweak) {
+    const pxBuf = bigIntToBytes(P[0], 32);
+    const tweak = bytesToBigInt(bip340TaggedHash('TapTweak', pxBuf));
+    if (tweak >= SECP_N) throw new Error('TAPROOT_INVALID_TWEAK');
+    const dTweaked = (d + tweak) % SECP_N;
+    if (dTweaked === 0n) throw new Error('TAPROOT_ZERO_TWEAKED_KEY');
+    const Q = secpPointMul(dTweaked);
+    if (!Q) throw new Error('TAPROOT_INFINITY_POINT');
+    d = (Q[1] & 1n) === 0n ? dTweaked : (SECP_N - dTweaked);
+    P = (Q[1] & 1n) === 0n ? Q : [Q[0], SECP_P - Q[1]];
+  }
+
+  const dBytes = bigIntToBytes(d, 32);
+  const pubXBytes = bigIntToBytes(P[0], 32);
+  const auxHash = bip340TaggedHash('BIP0340/aux', auxBuf);
+  const tXor = Buffer.alloc(32);
+  for (let i = 0; i < 32; i += 1) tXor[i] = dBytes[i] ^ auxHash[i];
+  const rand = bip340TaggedHash('BIP0340/nonce', Buffer.concat([tXor, pubXBytes, msgBuf]));
+  const k0 = bytesToBigInt(rand) % SECP_N;
+  if (k0 === 0n) throw new Error('BIP340_NONCE_ZERO');
+  const R = secpPointMul(k0);
+  if (!R) throw new Error('BIP340_NONCE_INFINITY');
+  const k = (R[1] & 1n) === 0n ? k0 : (SECP_N - k0);
+  const rXBytes = bigIntToBytes(R[0], 32);
+  const e = bytesToBigInt(bip340TaggedHash('BIP0340/challenge', Buffer.concat([rXBytes, pubXBytes, msgBuf]))) % SECP_N;
+  const s = (k + e * d) % SECP_N;
+  const sig64 = Buffer.concat([rXBytes, bigIntToBytes(s, 32)]);
+  zeroizeBuffer(dBytes);
+  zeroizeBuffer(tXor);
+
+  const hashTypeByte = Number(sighashType) & 0xff;
+  const witnessSig = hashTypeByte === 0x00
+    ? sig64
+    : Buffer.concat([sig64, Buffer.from([hashTypeByte])]);
+  const selfVerified = verifyBip340SchnorrSignature({
+    xOnlyPubKey32: pubXBytes,
+    message32: msgBuf,
+    signature64: sig64,
+  });
+  if (!selfVerified) throw new Error('BIP340_SELF_VERIFY_FAILED');
+
+  return Object.freeze({
+    schema: 'td613.hma.btc-taproot-schnorr-signature/v1',
+    signatureScheme: 'BIP340_SCHNORR',
+    sighashHex: msgBuf.toString('hex'),
+    sighashType: hashTypeByte,
+    taprootKeyPathTweaked: Boolean(applyTaprootKeyPathTweak),
+    xOnlyPubKeyHex: pubXBytes.toString('hex'),
+    schnorrSignature64Hex: sig64.toString('hex'),
+    taprootWitnessSignatureHex: witnessSig.toString('hex'),
+    witnessStackHex: Object.freeze([witnessSig.toString('hex')]),
+    schnorrSelfVerified: selfVerified,
+  });
+}
+
 export function signBtcSegwitDigest({ privateKey32, sighash32, sighashType = 1 }) {
   const hashBuf = Buffer.isBuffer(sighash32) ? sighash32 : hexToBuf(sighash32);
   if (hashBuf.length !== 32) throw new Error('BTC_SIGHASH_MUST_BE_32_BYTES');

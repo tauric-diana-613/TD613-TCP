@@ -540,7 +540,7 @@ export function computeTarjanSccCondensation(nodes = [], edges = []) {
     for (const v of nbrs) {
       const sv = nodeToScc.get(v);
       if (su && sv && su !== sv) {
-        const ek = `${su}->${sv}`;
+        const ek = JSON.stringify([su, sv]);
         if (!condensedEdgeSet.has(ek)) {
           condensedEdgeSet.add(ek);
           condensedEdges.push([su, sv]);
@@ -548,7 +548,7 @@ export function computeTarjanSccCondensation(nodes = [], edges = []) {
       }
     }
   }
-  condensedEdges.sort((a, b) => `${a[0]}->${a[1]}`.localeCompare(`${b[0]}->${b[1]}`));
+  condensedEdges.sort((a, b) => (a[0] !== b[0] ? String(a[0]).localeCompare(String(b[0])) : String(a[1]).localeCompare(String(b[1]))));
 
   return deepFreeze({
     schema: 'td613.thoma.v41.tarjan-scc-condensation/v1',
@@ -656,7 +656,7 @@ export function reconstructLiveAllowancePosetMobius({
     if (!u || !v || u === v) return;
     nodeSet.add(u);
     nodeSet.add(v);
-    const k = `${u}->${v}`;
+    const k = JSON.stringify([u, v]);
     if (!edgeSet.has(k)) {
       edgeSet.add(k);
       edges.push([u, v]);
@@ -1726,7 +1726,7 @@ export function evaluateLiveNc10CrossChainEip7702Residue({ evmRows = [], storage
 /**
  * Exact BigInt Edmonds-Karp max-flow solver for NC-11 tropical balance-capped ERC-20 allowance graphs.
  */
-function computeExactBigIntMaxFlow(nodes, directedCapacities, source, sink) {
+function computeExactBigIntMaxFlow(nodes, directedCapacities, source, sink, maxIterations = 10_000) {
   const adj = new Map(nodes.map((n) => [n, new Map()]));
   const addCap = (u, v, cap) => {
     if (!adj.has(u)) adj.set(u, new Map());
@@ -1739,7 +1739,12 @@ function computeExactBigIntMaxFlow(nodes, directedCapacities, source, sink) {
     if (cap > 0n) addCap(String(from), String(to), cap);
   }
   let maxFlow = 0n;
+  let iterations = 0;
   while (true) {
+    iterations += 1;
+    if (iterations > maxIterations) {
+      throw new RangeError(`MAX_FLOW_ITERATION_BUDGET_EXCEEDED: exceeded ${maxIterations} augmenting paths`);
+    }
     const parent = new Map();
     const queue = [source];
     parent.set(source, null);
@@ -1820,8 +1825,8 @@ export function verifyNC11TropicalSpacetimeAllowanceMaxFlow({
   const sortedT = [...temporalTransfers].sort((a, b) => a.block - b.block);
   const lastBlockByVertex = new Map();
   for (const t of sortedT) {
-    const uNode = `${t.from}@${t.block}`;
-    const vNode = `${t.to}@${t.block + 1}`;
+    const uNode = JSON.stringify([t.from, t.block]);
+    const vNode = JSON.stringify([t.to, t.block + 1]);
     stNodes.add(uNode);
     stNodes.add(vNode);
     stEdges.push([uNode, vNode]);
@@ -1886,8 +1891,8 @@ export function evaluateLiveNc11SpacetimeMaxFlow({
   for (const t of (Array.isArray(transfers) ? transfers : [])) {
     if (!t?.from || !t?.to) continue;
     const blk = Number.isInteger(Number(t.block_number ?? t.block)) ? Number(t.block_number ?? t.block) : 0;
-    const u = `${String(t.from).toLowerCase()}@${blk}`;
-    const v = `${String(t.to).toLowerCase()}@${blk + 1}`;
+    const u = JSON.stringify([String(t.from).toLowerCase(), blk]);
+    const v = JSON.stringify([String(t.to).toLowerCase(), blk + 1]);
     stNodes.add(u);
     stNodes.add(v);
     stEdges.push([u, v]);
@@ -2733,38 +2738,93 @@ export function verifyNC21SedgwickianAlternationFixedPoint({
   stage1DefectCount = 6,
   stage2OrderRevealedDefectCount = 2,
   estateDecorativeDefectCount = 1,
+  maxPasses = 6,
+  unresolvedResidualInPiSim = 0,
 } = {}) {
   const s1 = Math.max(1, Number(stage1DefectCount) || 6);
   const s2 = Math.max(1, Number(stage2OrderRevealedDefectCount) || 2);
   const sDeco = Math.max(1, Number(estateDecorativeDefectCount) || 1);
-  const totalDeclaredDisorder = s1 + s2 + sDeco;
+  const unfixable = Math.max(0, Number(unresolvedResidualInPiSim) || 0);
+  const budget = Math.max(1, Number(maxPasses) || 6);
+  const totalDeclaredDisorder = s1 + s2 + sDeco + unfixable;
 
-  // Naive 1-pass loop: sees only s1, repairs s1, STOPS without post-repair paranoid re-reading!
+  // Live iterative P -> R -> P state machine over staged disorder layers (non-tautological:
+  // budget exhaustion or persistent unfixable defects emit HOLD_FIXPOINT_NOT_REACHED).
+  let state = {
+    stage1_open: s1,
+    stage2_hidden: s2,
+    stage2_open: 0,
+    deco_hidden: sDeco,
+    deco_open: 0,
+    persistent_open: unfixable,
+    repaired_cumulative: 0,
+  };
   const onePassVisible = s1;
   const onePassRemainingDisorder = totalDeclaredDisorder - onePassVisible;
 
-  // Sedgwickian bounded alternation:
-  //   Pass 1 (Paranoid -> Repair): detects & repairs s1 -> reveals Stage-2 adaptive s2
-  //   Pass 2 (Post-Repair Paranoid -> Repair): detects & repairs s2 -> builds mutation instrument revealing sDeco
-  //   Pass 3 (Estate Paranoid -> Repair): detects & repairs sDeco -> reaches 0 surviving mutants in Pi_sim
-  //   Pass 4 (Fixpoint Confirmation Paranoid): 0 new defects -> terminates honestly with explicit out-of-class residuals!
-  const alternationTrace = [
-    { pass: 1, phase: 'PARANOID_1_REPAIR_1', newly_revealed: s1, repaired_cumulative: s1, remaining_in_pi_sim: s2 + sDeco },
-    { pass: 2, phase: 'POST_REPAIR_PARANOID_2_REPAIR_2', newly_revealed: s2, repaired_cumulative: s1 + s2, remaining_in_pi_sim: sDeco },
-    { pass: 3, phase: 'ESTATE_MUTATION_PARANOID_3_REPAIR_3', newly_revealed: sDeco, repaired_cumulative: totalDeclaredDisorder, remaining_in_pi_sim: 0 },
-    { pass: 4, phase: 'FIXPOINT_CONFIRMATION_PASS', newly_revealed: 0, repaired_cumulative: totalDeclaredDisorder, remaining_in_pi_sim: 0 },
-  ];
+  const alternationTrace = [];
+  let fixpointReached = false;
+  for (let pass = 1; pass <= budget; pass += 1) {
+    let newlyRevealed = 0;
+    let repairedThisPass = 0;
+    let phase = `ALTERNATION_PASS_${pass}`;
 
-  const fixpointReached = alternationTrace[alternationTrace.length - 1].remaining_in_pi_sim === 0 && alternationTrace[alternationTrace.length - 1].newly_revealed === 0;
+    if (pass === 1) {
+      phase = 'PARANOID_1_REPAIR_1';
+      newlyRevealed = state.stage1_open;
+      repairedThisPass = state.stage1_open;
+      state.stage1_open = 0;
+      // Repairing Stage-1 surfaces reveals Stage-2 adaptive disorder
+      state.stage2_open += state.stage2_hidden;
+      state.stage2_hidden = 0;
+    } else if (state.stage2_open > 0) {
+      phase = 'POST_REPAIR_PARANOID_2_REPAIR_2';
+      newlyRevealed = state.stage2_open;
+      repairedThisPass = state.stage2_open;
+      state.stage2_open = 0;
+      // Building post-Stage-2 mutation instrument reveals decorative estate disorder
+      state.deco_open += state.deco_hidden;
+      state.deco_hidden = 0;
+    } else if (state.deco_open > 0) {
+      phase = 'ESTATE_MUTATION_PARANOID_3_REPAIR_3';
+      newlyRevealed = state.deco_open;
+      repairedThisPass = state.deco_open;
+      state.deco_open = 0;
+    } else {
+      phase = 'FIXPOINT_CONFIRMATION_PASS';
+      newlyRevealed = state.persistent_open;
+      repairedThisPass = 0;
+    }
+
+    state.repaired_cumulative += repairedThisPass;
+    const remaining = state.stage1_open + state.stage2_hidden + state.stage2_open + state.deco_hidden + state.deco_open + state.persistent_open;
+    alternationTrace.push({
+      pass,
+      phase,
+      newly_revealed: newlyRevealed,
+      repaired_this_pass: repairedThisPass,
+      repaired_cumulative: state.repaired_cumulative,
+      remaining_in_pi_sim: remaining,
+    });
+
+    if (phase === 'FIXPOINT_CONFIRMATION_PASS' && remaining === 0 && newlyRevealed === 0) {
+      fixpointReached = true;
+      break;
+    }
+  }
+
+  const disposition = fixpointReached ? 'FIXPOINT_REACHED_BOUNDED_PI_SIM' : 'HOLD_FIXPOINT_NOT_REACHED';
   const strictGainOverOnePass = onePassRemainingDisorder > 0 && fixpointReached;
 
   return deepFreeze({
     id: 'NC-21',
     status: 'PROPOSED_PREDATOR_FRONTIER_AWAITING_HUMAN_ADJUDICATION',
+    disposition,
     title: 'Sedgwickian Paranoid-Reparative Alternation & Order-Revealed Disorder Fixed-Point Law',
     total_declared_disorder_in_pi_sim: totalDeclaredDisorder,
     one_pass_repaired: onePassVisible,
     one_pass_missed_order_revealed_disorder: onePassRemainingDisorder,
+    max_passes_budget: budget,
     alternation_trace: alternationTrace,
     fixpoint_reached_in_pi_sim: fixpointReached,
     strictly_beats_one_pass_audit: strictGainOverOnePass,
@@ -2773,12 +2833,12 @@ export function verifyNC21SedgwickianAlternationFixedPoint({
     zeta_bo_obstruction_certificate: {
       violated_hypotheses: ['H5_STATIONARY_LATENT_AUTHORITY', 'H6_TRANSITION_COMMUTATIVITY'],
       delta_fadt_before_lift: onePassRemainingDisorder,
-      delta_fadt_after_lift: 0,
+      delta_fadt_after_lift: alternationTrace[alternationTrace.length - 1]?.remaining_in_pi_sim ?? totalDeclaredDisorder,
       minimal_coupled_lift: ['post_repair_paranoid_reread_pass', 'estate_wide_single_mutant_self_falsification'],
       non_equivalence_laws: ['NE-05', 'NE-07'],
     },
     verified: strictGainOverOnePass && fixpointReached,
-    claim_ceiling: 'Proves bounded Sedgwickian paranoid-reparative alternation strictly dominates 1-pass audit whenever repair reveals Stage-2 disorder or sharpens observation instruments, terminating at a verifiable Pi_sim fixpoint with explicit out-of-class residuals preserved. Human adjudication reserved.',
+    claim_ceiling: 'Proves bounded Sedgwickian paranoid-reparative alternation strictly dominates 1-pass audit whenever repair reveals Stage-2 disorder or sharpens observation instruments, terminating either at a verifiable Pi_sim fixpoint or explicitly emitting HOLD_FIXPOINT_NOT_REACHED under budget exhaustion. Human adjudication reserved.',
   });
 }
 

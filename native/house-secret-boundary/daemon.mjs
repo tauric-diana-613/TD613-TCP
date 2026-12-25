@@ -50,6 +50,7 @@ import {
   encryptLocalVaultDocument,
   inspectEip712TypedDataRisk,
   parseWifPrivateKey,
+  signBip340SchnorrDigest,
   signBtcSegwitDigest,
   signEip7702Authorization,
   signEvmPersonalMessage,
@@ -1122,6 +1123,8 @@ const STATIC_DATA_ENUM_STRINGS = new Set([
         if (op === 'session.sign_btc_segwit') {
           let sighash32 = payload.sighash_hex || null;
           let preimageMeta = null;
+          let isTaprootBip341 = payload.signature_scheme === 'BIP340_SCHNORR';
+          let taprootHashType = payload.sighash_type !== undefined ? Number(payload.sighash_type) : 0x00;
           if (!sighash32 && payload.bip143 && typeof payload.bip143 === 'object') {
             const sh = computeBip143SegwitSighash(payload.bip143);
             sighash32 = sh.sighashBytes;
@@ -1129,16 +1132,25 @@ const STATIC_DATA_ENUM_STRINGS = new Set([
           } else if (!sighash32 && payload.bip341 && typeof payload.bip341 === 'object') {
             const sh = computeBip341TaprootSighash(payload.bip341);
             sighash32 = sh.sighashBytes;
+            isTaprootBip341 = true;
+            taprootHashType = sh.hashType;
             preimageMeta = { standard: 'BIP-341', hashType: sh.hashType, inputIndex: sh.inputIndex };
           }
           if (!sighash32) {
             return makeResponse({ ok: false, operation: op, error_code: CLOSED_ERROR_CODES.VALIDATION_FAILED }, extraSensitive);
           }
-          const signedBtc = signBtcSegwitDigest({
-            privateKey32: privKeyBuf,
-            sighash32,
-            sighashType: payload.sighash_type !== undefined ? Number(payload.sighash_type) : 1,
-          });
+          const signedBtc = isTaprootBip341
+            ? signBip340SchnorrDigest({
+                privateKey32: privKeyBuf,
+                message32: sighash32,
+                applyTaprootKeyPathTweak: payload.apply_taproot_tweak !== false,
+                sighashType: taprootHashType,
+              })
+            : signBtcSegwitDigest({
+                privateKey32: privKeyBuf,
+                sighash32,
+                sighashType: payload.sighash_type !== undefined ? Number(payload.sighash_type) : 1,
+              });
           return makeResponse({
             ok: true,
             operation: op,

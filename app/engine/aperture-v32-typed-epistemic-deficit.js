@@ -172,9 +172,6 @@ export function validateCovarianceMatrix(cov, expectedDim, opts = {}) {
   const requireSPD = opts.requireStrictlyPositiveDefinite !== undefined
     ? Boolean(opts.requireStrictlyPositiveDefinite)
     : true;
-  const maxCovCond = opts.max_covariance_condition_number != null
-    ? Number(opts.max_covariance_condition_number)
-    : DEFAULT_MAX_COV_CONDITION;
   const reject = (code, reason, extra = {}) => deepFreeze({
     valid: false,
     code,
@@ -183,6 +180,17 @@ export function validateCovarianceMatrix(cov, expectedDim, opts = {}) {
     positive_semidefinite: false,
     ...extra
   });
+  let maxCovCond = DEFAULT_MAX_COV_CONDITION;
+  if (opts.max_covariance_condition_number !== undefined && opts.max_covariance_condition_number !== null) {
+    const rawCond = opts.max_covariance_condition_number;
+    if (typeof rawCond !== 'number' || !Number.isFinite(rawCond) || rawCond < 1) {
+      return reject(
+        'INVALID_MAX_COVARIANCE_CONDITION_NUMBER',
+        'max_covariance_condition_number must be a finite number >= 1'
+      );
+    }
+    maxCovCond = rawCond;
+  }
 
   if (!Number.isInteger(expectedDim) || expectedDim < 1 || !Array.isArray(cov) || cov.length !== expectedDim) {
     return reject(
@@ -891,6 +899,30 @@ export function evaluateCandidateProbeStability(options = {}) {
     } else if (covSpace === 'LATENT_METRIC' && latCov !== null) {
       augEffective = whitenLatentMetric(augRaw, latCov);
     }
+    if (!augEffective) {
+      return deepFreeze({
+        index,
+        probe: probeVec.slice(),
+        base_rank: baseSvd.rank,
+        base_remaining_nullity: baseSvd.remaining_nullity,
+        augmented_rank: baseSvd.rank,
+        delta_rank: 0,
+        remaining_nullity: baseSvd.remaining_nullity,
+        completes_full_rank: false,
+        remaining_structural_deficit: true,
+        reconstruction_completeness: 'COVARIANCE_FACTORIZATION_FAILED',
+        singular_values: [],
+        sigma_max: 0,
+        sigma_min_full: 0,
+        sigma_min_nonzero: 0,
+        condition_number_full: Infinity,
+        rank_restricted_condition_number: Infinity,
+        deficit_class: 'INVALID_NOISE_GEOMETRY',
+        disposition: 'REJECT',
+        recommendation: 'REJECT_CANDIDATE_COVARIANCE_FACTORIZATION_FAILED',
+        is_acceptable: false,
+      });
+    }
     const augSvd = computeMatrixSvd(augEffective, { rank_tolerance: rankTol });
     const deltaRank = augSvd.rank - baseSvd.rank;
     const remNullity = augSvd.remaining_nullity;
@@ -919,7 +951,7 @@ export function evaluateCandidateProbeStability(options = {}) {
     } else if (deltaRank > 0 && (!effCondOk || !effSigmaOk)) {
       deficit_class = 'NUMERICAL_STABILITY_DEFICIT';
       completeness = completesFullRank ? 'FULL_RANK_FRAGILE' : 'PARTIAL_NULLITY_AND_FRAGILE';
-      disposition = 'PROPOSE';
+      disposition = 'REJECT';
       recommendation = 'REJECT_CANDIDATE_DUE_TO_NOISE_AMPLIFICATION';
     } else if (
       deltaRank === 0 && (
@@ -1187,10 +1219,30 @@ export function auditTypedEpistemicDeficit(input = {}) {
       if (covSpace === 'OBSERVATION_NOISE' && covRes.obsCov) {
         const baseSub = covRes.obsCov.slice(0, rawSvd.m).map(r => r.slice(0, rawSvd.m));
         const wb = whitenObservationSpace(op, baseSub);
-        if (wb) effOp = wb;
+        if (!wb) {
+          covRes = {
+            ...covRes,
+            ok: false,
+            error_code: 'COVARIANCE_FACTORIZATION_FAILED',
+            reason: 'Observation-space Cholesky whitening failed numerically',
+            obsCov: null,
+          };
+        } else {
+          effOp = wb;
+        }
       } else if (covSpace === 'LATENT_METRIC' && covRes.latCov) {
         const wl = whitenLatentMetric(op, covRes.latCov);
-        if (wl) effOp = wl;
+        if (!wl) {
+          covRes = {
+            ...covRes,
+            ok: false,
+            error_code: 'COVARIANCE_FACTORIZATION_FAILED',
+            reason: 'Latent-metric inverse-square-root whitening failed numerically',
+            latCov: null,
+          };
+        } else {
+          effOp = wl;
+        }
       }
     }
 
@@ -1206,6 +1258,8 @@ export function auditTypedEpistemicDeficit(input = {}) {
       current_rank: operatorSvd.rank,
       sigma_min: operatorSvd.sigma_min_full,
       condition_number: condForScalar,
+      condition_number_full: operatorSvd.condition_number_full,
+      rank_restricted_condition_number: operatorSvd.rank_restricted_condition_number,
       uncertainty_status: unc,
       sigma_min_floor: floorVal,
       condition_number_ceiling: ceilVal,
@@ -1348,11 +1402,17 @@ function getCachedReplayEnvelopeSummary() {
  * aligned with THOMA V4.1 TV-ball DRO radii (RPB-B-15).
  * Fail-closed rejection whenever nu <= 2 (infinite variance) or epsilon not in [0, 1).
  */
+function parseStrictFiniteNumber(v, fallback) {
+  if (v === undefined) return fallback;
+  if (typeof v !== 'number' || !Number.isFinite(v)) return NaN;
+  return v;
+}
+
 export function evaluateNonGaussianNoiseEnvelope(input = {}) {
-  const rho = Number.isFinite(Number(input.rho)) ? Number(input.rho) : 0.546;
-  const advRho = Number.isFinite(Number(input.adversarial_rho)) ? Number(input.adversarial_rho) : 0.92;
-  const dfs = Array.isArray(input.student_t_dfs) ? input.student_t_dfs.map(Number) : [3, 5, 10];
-  const epsilons = Array.isArray(input.huber_epsilons) ? input.huber_epsilons.map(Number) : [0.05, 0.10, 0.15, 0.25];
+  const rho = parseStrictFiniteNumber(input.rho, 0.546);
+  const advRho = parseStrictFiniteNumber(input.adversarial_rho, 0.92);
+  const rawDfs = input.student_t_dfs === undefined ? [3, 5, 10] : input.student_t_dfs;
+  const rawEps = input.huber_epsilons === undefined ? [0.05, 0.10, 0.15, 0.25] : input.huber_epsilons;
 
   if (!Number.isFinite(rho) || Math.abs(rho) >= 1) {
     return deepFreeze({
@@ -1360,32 +1420,65 @@ export function evaluateNonGaussianNoiseEnvelope(input = {}) {
       valid: false,
       disposition: 'REJECT',
       error_code: 'INVALID_BASE_CORRELATION_RHO',
-      reason: 'Base correlation rho must satisfy |rho| < 1.',
+      reason: 'Base correlation rho must be a strict finite number satisfying |rho| < 1.',
     });
   }
-  for (const nu of dfs) {
-    if (!Number.isFinite(nu) || nu <= 2) {
+  if (!Number.isFinite(advRho) || Math.abs(advRho) >= 1) {
+    return deepFreeze({
+      schema: APERTURE_V33_NONGAUSSIAN_ENVELOPE_SCHEMA,
+      valid: false,
+      disposition: 'REJECT',
+      error_code: 'INVALID_ADVERSARIAL_CORRELATION_RHO',
+      rejected_adversarial_rho: advRho,
+      reason: 'Adversarial correlation adversarial_rho must be a strict finite number satisfying |adversarial_rho| < 1.',
+    });
+  }
+  if (!Array.isArray(rawDfs) || rawDfs.length === 0) {
+    return deepFreeze({
+      schema: APERTURE_V33_NONGAUSSIAN_ENVELOPE_SCHEMA,
+      valid: false,
+      disposition: 'REJECT',
+      error_code: 'EMPTY_OR_INVALID_STUDENT_T_DFS',
+      reason: 'student_t_dfs must be a non-empty array of finite numbers strictly exceeding 2.',
+    });
+  }
+  if (!Array.isArray(rawEps) || rawEps.length === 0) {
+    return deepFreeze({
+      schema: APERTURE_V33_NONGAUSSIAN_ENVELOPE_SCHEMA,
+      valid: false,
+      disposition: 'REJECT',
+      error_code: 'EMPTY_OR_INVALID_HUBER_EPSILONS',
+      reason: 'huber_epsilons must be a non-empty array of finite numbers in [0, 1).',
+    });
+  }
+
+  const dfs = [];
+  for (const rawNu of rawDfs) {
+    if (typeof rawNu !== 'number' || !Number.isFinite(rawNu) || rawNu <= 2) {
       return deepFreeze({
         schema: APERTURE_V33_NONGAUSSIAN_ENVELOPE_SCHEMA,
         valid: false,
         disposition: 'REJECT',
         error_code: 'INFINITE_VARIANCE_DEGREES_OF_FREEDOM',
-        rejected_nu: nu,
-        reason: 'Student-t degrees of freedom nu must strictly exceed 2 so second-moment covariance Sigma_t(nu) = (nu / (nu - 2)) * Sigma is finite.',
+        rejected_nu: rawNu,
+        reason: 'Student-t degrees of freedom nu must be a finite number strictly exceeding 2 so second-moment covariance Sigma_t(nu) = (nu / (nu - 2)) * Sigma is finite.',
       });
     }
+    dfs.push(rawNu);
   }
-  for (const eps of epsilons) {
-    if (!Number.isFinite(eps) || eps < 0 || eps >= 1) {
+  const epsilons = [];
+  for (const rawE of rawEps) {
+    if (typeof rawE !== 'number' || !Number.isFinite(rawE) || rawE < 0 || rawE >= 1) {
       return deepFreeze({
         schema: APERTURE_V33_NONGAUSSIAN_ENVELOPE_SCHEMA,
         valid: false,
         disposition: 'REJECT',
         error_code: 'INVALID_HUBER_CONTAMINATION_EPSILON',
-        rejected_epsilon: eps,
-        reason: 'Huber contamination radius epsilon must satisfy 0 <= epsilon < 1.',
+        rejected_epsilon: rawE,
+        reason: 'Huber contamination radius epsilon must be a finite number satisfying 0 <= epsilon < 1.',
       });
     }
+    epsilons.push(rawE);
   }
 
   const baseCov = [[1, rho], [rho, 1]];
@@ -1404,15 +1497,25 @@ export function evaluateNonGaussianNoiseEnvelope(input = {}) {
       sigma_min_floor: 0.1,
       condition_number_ceiling: 20,
     });
-    const orth = res.candidates.find((c) => c.index === 0);
-    const diag = res.candidates.find((c) => c.index === 1);
+    const orth = Array.isArray(res.candidates) ? res.candidates.find((c) => c.index === 0) : null;
+    const diag = Array.isArray(res.candidates) ? res.candidates.find((c) => c.index === 1) : null;
+    const orthSigma = orth?.sigma_min_nonzero ?? 0;
+    const diagSigma = diag?.sigma_min_nonzero ?? 0;
+    const selectedByNormalizedSigmaMin = res.disposition === 'PROPOSE'
+      ? (orthSigma >= diagSigma ? 'P_ORTH' : 'P_DIAG')
+      : null;
+    const selectedByKappaEff = res.disposition === 'PROPOSE' && res.best_candidate
+      ? (res.best_candidate.index === 0 ? 'P_ORTH' : 'P_DIAG')
+      : null;
     return {
       disposition: res.disposition,
-      selected_probe: (orth?.sigma_min_nonzero ?? 0) >= (diag?.sigma_min_nonzero ?? 0) ? 'P_ORTH' : 'P_DIAG',
-      orth_sigma_min: Number((orth?.sigma_min_nonzero ?? 0).toFixed(6)),
-      diag_sigma_min: Number((diag?.sigma_min_nonzero ?? 0).toFixed(6)),
-      orth_kappa: Number((orth?.rank_restricted_condition_number ?? Infinity).toFixed(6)),
-      diag_kappa: Number((diag?.rank_restricted_condition_number ?? Infinity).toFixed(6)),
+      selected_probe: selectedByNormalizedSigmaMin,
+      selected_by_normalized_sigma_min: selectedByNormalizedSigmaMin,
+      selected_by_kappa_eff: selectedByKappaEff,
+      orth_sigma_min: Number(orthSigma.toFixed(6)),
+      diag_sigma_min: Number(diagSigma.toFixed(6)),
+      orth_kappa: Number.isFinite(orth?.rank_restricted_condition_number) ? Number(orth.rank_restricted_condition_number.toFixed(6)) : null,
+      diag_kappa: Number.isFinite(diag?.rank_restricted_condition_number) ? Number(diag.rank_restricted_condition_number.toFixed(6)) : null,
     };
   };
 
@@ -1427,7 +1530,8 @@ export function evaluateNonGaussianNoiseEnvelope(input = {}) {
     };
   });
 
-  const huberResults = epsilons.map((epsilon) => {
+  const sortedEps = [...epsilons].sort((a, b) => a - b);
+  const huberResults = sortedEps.map((epsilon) => {
     const mixedCov = baseCov.map((row, r) => row.map((v, c) => (1 - epsilon) * v + epsilon * advCov[r][c]));
     const effRho = (1 - epsilon) * rho + epsilon * advRho;
     const ev = evalForCov(mixedCov);
@@ -1438,20 +1542,35 @@ export function evaluateNonGaussianNoiseEnvelope(input = {}) {
     };
   });
 
+  const allInnerProposed = studentTResults.every((r) => r.disposition === 'PROPOSE')
+    && huberResults.every((r) => r.disposition === 'PROPOSE');
+  const studentTKappaScaleInvariant = allInnerProposed && studentTResults.every(
+    (r) => r.orth_kappa !== null && r.diag_kappa !== null
+      && Math.abs(r.orth_kappa - studentTResults[0].orth_kappa) < 1e-6
+      && Math.abs(r.diag_kappa - studentTResults[0].diag_kappa) < 1e-6,
+  );
+  const dirSign = Math.sign(advRho - rho);
+  const huberMonotonicEffectiveRho = huberResults.every((r, idx) => {
+    if (idx === 0) return true;
+    const delta = r.effective_rho - huberResults[idx - 1].effective_rho;
+    if (dirSign > 0) return delta >= -1e-9;
+    if (dirSign < 0) return delta <= 1e-9;
+    return Math.abs(delta) <= 1e-9;
+  });
+
   return deepFreeze({
     schema: APERTURE_V33_NONGAUSSIAN_ENVELOPE_SCHEMA,
-    valid: true,
-    disposition: 'BOUNDED_NON_GAUSSIAN_WITNESSED',
+    valid: allInnerProposed,
+    disposition: allInnerProposed ? 'BOUNDED_NON_GAUSSIAN_WITNESSED' : 'HELD_NON_GAUSSIAN_PROPOSAL_ABSTAINED_OR_REJECTED',
+    error_code: allInnerProposed ? null : 'INNER_NON_GAUSSIAN_PROBE_ABSTAINED_OR_REJECTED',
+    student_t_model_scope: 'second_moment_variance_inflation',
+    huber_model_scope: 'single_direction_huber_ray',
     base_rho: rho,
     adversarial_rho: advRho,
     student_t_envelope: studentTResults,
     huber_epsilon_envelope: huberResults,
-    student_t_kappa_scale_invariant: studentTResults.every(
-      (r) => Math.abs(r.orth_kappa - studentTResults[0].orth_kappa) < 1e-6,
-    ),
-    huber_monotonic_effective_rho: huberResults.every(
-      (r, idx) => idx === 0 || r.effective_rho >= huberResults[idx - 1].effective_rho - 1e-9,
-    ),
+    student_t_kappa_scale_invariant: studentTKappaScaleInvariant,
+    huber_monotonic_effective_rho: huberMonotonicEffectiveRho,
     v32_baseline_replay_stability: APERTURE_V32_REPLAY_STABILITY,
     no_scalar_crown: true,
     human_closure_required: true,
@@ -1459,18 +1578,22 @@ export function evaluateNonGaussianNoiseEnvelope(input = {}) {
 }
 
 export function auditReplayEnvelopeStability(input = {}) {
-  const thresholdEnvelopePct = Number.isFinite(Number(input.threshold_envelope_pct))
-    ? Number(input.threshold_envelope_pct)
-    : 0.10;
-  const maxAllowedRegretDelta = Number.isFinite(Number(input.max_allowed_regret_delta))
-    ? Number(input.max_allowed_regret_delta)
-    : 0.05;
-  const baseFloor = Number.isFinite(Number(input.sigma_min_floor))
-    ? Number(input.sigma_min_floor)
-    : 0.25;
-  const baseCeil = Number.isFinite(Number(input.condition_number_ceiling))
-    ? Number(input.condition_number_ceiling)
-    : 10;
+  const thresholdEnvelopePct = parseStrictFiniteNumber(input.threshold_envelope_pct, 0.10);
+  if (!Number.isFinite(thresholdEnvelopePct) || thresholdEnvelopePct <= 0 || thresholdEnvelopePct >= 1) {
+    return deepFreeze({
+      schema: APERTURE_V33_REPLAY_ENVELOPE_SCHEMA,
+      status: 'HELD_INVALID_THRESHOLD_ENVELOPE_PCT',
+      valid: false,
+      error_code: 'INVALID_THRESHOLD_ENVELOPE_PCT',
+      v32_baseline_replay_stability: APERTURE_V32_REPLAY_STABILITY,
+      diagnostic_stability_equals_selection_stability: false,
+      no_scalar_crown: true,
+      human_closure_required: true,
+    });
+  }
+  const maxAllowedRegretDelta = parseStrictFiniteNumber(input.max_allowed_regret_delta, 0.05);
+  const baseFloor = parseStrictFiniteNumber(input.sigma_min_floor, 0.25);
+  const baseCeil = parseStrictFiniteNumber(input.condition_number_ceiling, 10);
 
   // Axis 1: Diagnostic classification invariance across +-thresholdEnvelopePct interior envelope
   const scales = [1 - thresholdEnvelopePct, 1, 1 + thresholdEnvelopePct];
@@ -1588,19 +1711,24 @@ export function auditReplayEnvelopeStability(input = {}) {
     kSeamHi.best_candidate?.index === 1;
 
   // Axis 4: Held-out decision-consequence regret continuity across the flip seam
+  // Monotonic safety floor: caller-injected regret can tighten/worsen (fault injection) but NEVER reduce computed regret!
   const computedRegretLo = Math.abs(sLoOrth - sLoDiag) / Math.max(sLoOrth, sLoDiag, 1e-12);
   const computedRegretHi = Math.abs(sHiOrth - sHiDiag) / Math.max(sHiOrth, sHiDiag, 1e-12);
   const computedMaxRegret = Number(Math.max(computedRegretLo, computedRegretHi).toFixed(6));
-  const maxBoundaryRegretDelta = Number.isFinite(Number(input.held_out_boundary_regret_delta))
-    ? Number(input.held_out_boundary_regret_delta)
-    : computedMaxRegret;
+  const injectedRegret = input.held_out_boundary_regret_delta !== undefined
+    ? parseStrictFiniteNumber(input.held_out_boundary_regret_delta, NaN)
+    : null;
+  const maxBoundaryRegretDelta = injectedRegret === null
+    ? computedMaxRegret
+    : (Number.isFinite(injectedRegret) && injectedRegret >= 0 ? Math.max(computedMaxRegret, injectedRegret) : NaN);
   const heldOutConsequenceBounded =
     Number.isFinite(maxBoundaryRegretDelta) &&
     maxBoundaryRegretDelta >= 0 &&
     maxBoundaryRegretDelta <= maxAllowedRegretDelta;
 
   const nonGaussianEnvelope = evaluateNonGaussianNoiseEnvelope({
-    rho: Number.isFinite(Number(input.non_gaussian_rho)) ? Number(input.non_gaussian_rho) : 0.546,
+    rho: input.non_gaussian_rho,
+    adversarial_rho: input.non_gaussian_adversarial_rho,
     student_t_dfs: input.student_t_dfs,
     huber_epsilons: input.huber_epsilons,
   });

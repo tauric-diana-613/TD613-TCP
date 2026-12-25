@@ -581,6 +581,9 @@ export function reconstructAtlasZmirIncidence({
   if (E.length < 2 || E.length > 10) {
     throw new RangeError('ATLAS_ZMIR_GROUND_ELEMENTS_MUST_BE_2_TO_10');
   }
+  if (E.some((el) => el.includes('|'))) {
+    throw new RangeError('ATLAS_ZMIR_GROUND_ELEMENT_CONTAINS_DELIMITER');
+  }
   const m = new Map();
 
   // 1. Load declared higher-order supports |S| >= 3
@@ -698,11 +701,17 @@ function computeAllMinimalContradictorySubsets(worlds, validObsList, maxMuses = 
   const found = [];
   const seenKeys = new Set();
 
+  const musCanonicalKey = (list) => JSON.stringify(
+    list
+      .map((o) => [String(o.feature ?? o.probe_id ?? ''), stableSerialize(o.value)])
+      .sort((a, b) => (a[0] !== b[0] ? a[0].localeCompare(b[0]) : a[1].localeCompare(b[1]))),
+  );
+
   // Base MUS via existing computeMinimalContradictorySubset (reuse!)
   const adapted = validObsList.map((o) => ({ feature: o.probe_id, value: o.value, entry_id: o.entry_id }));
   const baseMus = computeMinimalContradictorySubset(worlds, adapted);
   if (baseMus.length > 0) {
-    const key = baseMus.map((o) => `${o.feature}=${stableSerialize(o.value)}`).sort().join('&&');
+    const key = musCanonicalKey(baseMus);
     seenKeys.add(key);
     found.push(baseMus.map((o) => ({ probe_id: o.feature, value: o.value })));
   }
@@ -721,7 +730,7 @@ function computeAllMinimalContradictorySubsets(worlds, validObsList, maxMuses = 
     for (const item of unsatSubsets) {
       if (minMasks.some((m) => (m & item.mask) === m)) continue;
       minMasks.push(item.mask);
-      const key = item.sub.map((o) => `${o.probe_id}=${stableSerialize(o.value)}`).sort().join('&&');
+      const key = musCanonicalKey(item.sub);
       if (!seenKeys.has(key) && found.length < maxMuses) {
         seenKeys.add(key);
         found.push(item.sub.map((o) => ({ probe_id: o.probe_id, value: o.value })));

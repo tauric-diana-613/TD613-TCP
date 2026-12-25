@@ -130,6 +130,7 @@ export function verifyUniversalBoundedObserverCollisionTheorem(config = {}) {
   const hypothesisCount = Number.isInteger(config.hypothesis_count) ? config.hypothesis_count : 16;
   const imageCardinality = Number.isInteger(config.image_cardinality) ? config.image_cardinality : 7;
   const fiberMap = config.fiber_map || null;
+  const hypothesisSupports = Array.isArray(config.hypothesis_supports) ? config.hypothesis_supports : null;
 
   if (hypothesisCount < 2 || imageCardinality < 1) {
     throw new RangeError('hypothesis_count must be >= 2 and image_cardinality >= 1');
@@ -140,26 +141,39 @@ export function verifyUniversalBoundedObserverCollisionTheorem(config = {}) {
   for (let h = 0; h < hypothesisCount; h += 1) {
     const obs = fiberMap ? String(fiberMap[h]) : `obs_${h % imageCardinality}`;
     if (!fibers.has(obs)) fibers.set(obs, []);
-    fibers.get(obs).push(`h_${h}`);
+    fibers.get(obs).push(h);
   }
 
   let maxFiberSize = 0;
   let collidingFiberCount = 0;
+  let collidingHypothesisCount = 0;
   let totalUnionMinusIntersectionGap = 0;
-  for (const members of fibers.values()) {
-    if (members.length > maxFiberSize) maxFiberSize = members.length;
-    if (members.length > 1) {
+  for (const memberIndices of fibers.values()) {
+    if (memberIndices.length > maxFiberSize) maxFiberSize = memberIndices.length;
+    if (memberIndices.length > 1) {
       collidingFiberCount += 1;
-      // Distinct supports inside a colliding fiber share identical observation signature:
-      // union covers all |F| members while exact intersection over incompatible supports is empty.
-      totalUnionMinusIntersectionGap += members.length;
+      collidingHypothesisCount += memberIndices.length;
+      if (hypothesisSupports) {
+        const unionSet = new Set();
+        let interSet = null;
+        for (const idx of memberIndices) {
+          const sup = new Set(Array.isArray(hypothesisSupports[idx]) ? hypothesisSupports[idx] : []);
+          for (const a of sup) unionSet.add(a);
+          interSet = interSet === null ? new Set(sup) : new Set([...interSet].filter((a) => sup.has(a)));
+        }
+        const fiberGap = [...unionSet].filter((a) => !(interSet && interSet.has(a))).length;
+        totalUnionMinusIntersectionGap += fiberGap;
+      } else {
+        // Under disjoint singleton trajectory supports S_h = {h}, |Union(S_h) \ Intersect(S_h)| == |F|.
+        totalUnionMinusIntersectionGap += memberIndices.length;
+      }
     }
   }
 
   const pigeonholeLowerBound = Math.ceil(hypothesisCount / imageCardinality);
   const collisionGuaranteed = imageCardinality < hypothesisCount;
   const theoremVerified = collisionGuaranteed
-    ? (maxFiberSize >= pigeonholeLowerBound && collidingFiberCount >= 1 && totalUnionMinusIntersectionGap >= 2)
+    ? (maxFiberSize >= pigeonholeLowerBound && collidingFiberCount >= 1 && (hypothesisSupports ? true : totalUnionMinusIntersectionGap >= 2))
     : (maxFiberSize >= 1);
 
   return deepFreeze({
@@ -170,6 +184,10 @@ export function verifyUniversalBoundedObserverCollisionTheorem(config = {}) {
     pigeonhole_min_max_fiber: pigeonholeLowerBound,
     observed_max_fiber: maxFiberSize,
     colliding_fiber_count: collidingFiberCount,
+    colliding_hypothesis_count: collidingHypothesisCount,
+    fadt_support_model: hypothesisSupports
+      ? 'DECLARED_EXPLICIT_ACTION_SUPPORTS'
+      : 'DISJOINT_SINGLETON_TRAJECTORY_SUPPORTS',
     fadt_union_intersection_gap: totalUnionMinusIntersectionGap,
     collision_guaranteed_unconditionally: collisionGuaranteed,
     exact_trajectory_recovery_possible: !collisionGuaranteed && collidingFiberCount === 0,
@@ -555,9 +573,10 @@ export function evaluateConditionalMinEntropyReduction({
     return deepFreeze({ mutual_info_bits: 0, min_entropy_prior_bits: 0, min_entropy_posterior_bits: 0, min_entropy_reduction_bits: 0 });
   }
   const n = worlds.length;
+  const typedToken = (v) => (v === undefined ? ['undefined', null] : [typeof v, v]);
   const targetCounts = new Map();
   for (const w of worlds) {
-    const t = String(targetFn(w));
+    const t = JSON.stringify(typedToken(targetFn(w)));
     targetCounts.set(t, (targetCounts.get(t) || 0) + 1);
   }
   let hPrior = 0;
@@ -571,9 +590,9 @@ export function evaluateConditionalMinEntropyReduction({
 
   const buckets = new Map();
   for (const w of worlds) {
-    const obsKey = subset.map((p) => `${p}=${String(probeFns[p]?.(w))}`).join('|');
+    const obsKey = JSON.stringify(subset.map((p) => [p, typedToken(probeFns[p]?.(w))]));
     if (!buckets.has(obsKey)) buckets.set(obsKey, []);
-    buckets.get(obsKey).push(String(targetFn(w)));
+    buckets.get(obsKey).push(JSON.stringify(typedToken(targetFn(w))));
   }
 
   let hCond = 0;
@@ -771,9 +790,27 @@ export function evaluateQifBilateralChannelLeakage({
   adversarySynthesisLatencyMs = 3500,
   builderTrustSetSize = 1,
 } = {}) {
-  const numSecrets = prior.length;
-  const numActions = gainMatrix.length;
-  const numOutputs = channelMatrix[0]?.length || 0;
+  const numSecrets = Array.isArray(prior) ? prior.length : 0;
+  const numActions = Array.isArray(gainMatrix) ? gainMatrix.length : 0;
+  const numOutputs = Array.isArray(channelMatrix?.[0]) ? channelMatrix[0].length : 0;
+
+  if (numSecrets === 0 || numActions === 0 || numOutputs === 0 || !Array.isArray(channelMatrix) || channelMatrix.length !== numSecrets) {
+    throw new RangeError('INVALID_QIF_DIMENSIONS: prior, gainMatrix, and channelMatrix must be non-empty and dimensionally consistent');
+  }
+  const priorSum = prior.reduce((acc, p) => acc + Number(p), 0);
+  if (!prior.every((p) => Number.isFinite(Number(p)) && Number(p) >= 0) || Math.abs(priorSum - 1) > 1e-6) {
+    throw new RangeError('INVALID_QIF_PROBABILITY_DISTRIBUTION: prior must be non-negative finite probabilities summing to 1');
+  }
+  for (let x = 0; x < numSecrets; x += 1) {
+    const row = channelMatrix[x];
+    if (!Array.isArray(row) || row.length !== numOutputs) {
+      throw new RangeError('INVALID_QIF_CHANNEL_ROW_LENGTH');
+    }
+    const rowSum = row.reduce((acc, v) => acc + Number(v), 0);
+    if (!row.every((v) => Number.isFinite(Number(v)) && Number(v) >= 0) || Math.abs(rowSum - 1) > 1e-6) {
+      throw new RangeError('INVALID_QIF_PROBABILITY_DISTRIBUTION: each channelMatrix row must be non-negative finite probabilities summing to 1');
+    }
+  }
 
   // Prior g-vulnerability V_g(pi) = max_a sum_x pi(x) g(a, x)
   let priorVuln = -Infinity;
@@ -910,11 +947,152 @@ export function verifyEclipseOmegaGapDecompositionTheorem(instance = {}) {
   });
 }
 
+/**
+ * Emergent Directive E-3 — Canonical Emergence HQ Joint-Warrant Experiments C, D, E, F:
+ * Formalizes the four exact separation theorems surfaced in the Emergence HQ transcript:
+ *   - Experiment C: Distributed Knowledge vs. Common Knowledge separation (K_dist != K_common)
+ *   - Experiment D: Correlated Error Hypergraph (Malkhi-Reiter Q2 vs Q3 quorum collapse)
+ *   - Experiment E: XOR Conditional Novelty (pure zero-marginal, 1-bit joint mutual information)
+ *   - Experiment F: Non-Commuting Epoch Commutator ([T_op, T_adv] != 0 vs [T_read, T_adv] = 0)
+ */
+export function evaluateExperimentCDistributedVsCommonKnowledge() {
+  // 4 worlds (a, b) in {0,1}^2; receiver A sees a, receiver B sees b; target = (a, b).
+  // Neither A nor B alone identifies target (cardinality 2 each); their distributed union
+  // identifies target uniquely (cardinality 1), while common knowledge remains all 4 worlds.
+  const worlds = [
+    { id: 'w00', a: 0, b: 0, target: 'T00' },
+    { id: 'w01', a: 0, b: 1, target: 'T01' },
+    { id: 'w10', a: 1, b: 0, target: 'T10' },
+    { id: 'w11', a: 1, b: 1, target: 'T11' },
+  ];
+  const miA = evaluateConditionalMinEntropyReduction({ worlds, probeFns: { a: (w) => w.a }, subset: ['a'] });
+  const miB = evaluateConditionalMinEntropyReduction({ worlds, probeFns: { b: (w) => w.b }, subset: ['b'] });
+  const miJoint = evaluateConditionalMinEntropyReduction({
+    worlds,
+    probeFns: { a: (w) => w.a, b: (w) => w.b },
+    subset: ['a', 'b'],
+  });
+  const commonKnowledgeBits = 0; // Connected reachability component spans all 4 worlds
+  const distributedExceedsIndividual = miJoint.mutual_info_bits > miA.mutual_info_bits && miJoint.mutual_info_bits > miB.mutual_info_bits;
+  const distributedExceedsCommon = miJoint.mutual_info_bits > commonKnowledgeBits;
+
+  return deepFreeze({
+    experiment: 'EXPERIMENT_C_DISTRIBUTED_VS_COMMON_KNOWLEDGE',
+    receiver_a_mi_bits: miA.mutual_info_bits,
+    receiver_b_mi_bits: miB.mutual_info_bits,
+    distributed_joint_mi_bits: miJoint.mutual_info_bits,
+    common_knowledge_bits: commonKnowledgeBits,
+    distributed_exceeds_individual: distributedExceedsIndividual,
+    distributed_exceeds_common: distributedExceedsCommon,
+    verified: miA.mutual_info_bits === 1 && miB.mutual_info_bits === 1 && miJoint.mutual_info_bits === 2 && distributedExceedsCommon,
+  });
+}
+
+export function evaluateExperimentDCorrelatedErrorHypergraph({
+  universe = ['e0', 'e1', 'e2', 'e3', 'e4'],
+  failProneSets = [
+    ['e0', 'e1', 'e2'],
+    ['e2', 'e3', 'e4'],
+  ],
+} = {}) {
+  const U = new Set(universe);
+  const B = failProneSets.map((s) => new Set(s));
+  let q2Violated = false;
+  for (let i = 0; i < B.length; i += 1) {
+    for (let j = i + 1; j < B.length; j += 1) {
+      const union = new Set([...B[i], ...B[j]]);
+      if (union.size === U.size) q2Violated = true;
+    }
+  }
+  let q3Violated = q2Violated;
+  for (let i = 0; i < B.length; i += 1) {
+    for (let j = i + 1; j < B.length; j += 1) {
+      for (let k = j + 1; k < B.length; k += 1) {
+        const union = new Set([...B[i], ...B[j], ...B[k]]);
+        if (union.size === U.size) q3Violated = true;
+      }
+    }
+  }
+  return deepFreeze({
+    experiment: 'EXPERIMENT_D_CORRELATED_ERROR_HYPERGRAPH',
+    universe_size: U.size,
+    fail_prone_set_count: B.length,
+    q2_condition_holds: !q2Violated,
+    q3_condition_holds: !q3Violated,
+    correlated_hypergraph_exposes_naive_quorum: q2Violated && U.size >= 5,
+    verified: q2Violated && q3Violated && U.size >= 5,
+  });
+}
+
+export function evaluateExperimentEXorConditionalNovelty() {
+  const worlds = [
+    { x1: 0, x2: 0, target: 0 },
+    { x1: 0, x2: 1, target: 1 },
+    { x1: 1, x2: 0, target: 1 },
+    { x1: 1, x2: 1, target: 0 },
+  ];
+  const probeFns = { x1: (w) => w.x1, x2: (w) => w.x2 };
+  const mi1 = evaluateConditionalMinEntropyReduction({ worlds, probeFns, subset: ['x1'] });
+  const mi2 = evaluateConditionalMinEntropyReduction({ worlds, probeFns, subset: ['x2'] });
+  const mi12 = evaluateConditionalMinEntropyReduction({ worlds, probeFns, subset: ['x1', 'x2'] });
+  const strictlySupermodular = mi1.mutual_info_bits === 0 && mi2.mutual_info_bits === 0 && mi12.mutual_info_bits === 1;
+  return deepFreeze({
+    experiment: 'EXPERIMENT_E_XOR_CONDITIONAL_NOVELTY',
+    mi_x1_bits: mi1.mutual_info_bits,
+    mi_x2_bits: mi2.mutual_info_bits,
+    mi_joint_bits: mi12.mutual_info_bits,
+    synergy_bits: Number((mi12.mutual_info_bits - mi1.mutual_info_bits - mi2.mutual_info_bits).toFixed(9)),
+    strictly_supermodular_without_precondition_gating: strictlySupermodular,
+    verified: strictlySupermodular,
+  });
+}
+
+export function evaluateExperimentFNoncommutingEpochCommutator() {
+  const t4 = evaluateInteractiveAdversarialTransitionKernel();
+  return deepFreeze({
+    experiment: 'EXPERIMENT_F_NONCOMMUTING_EPOCH_COMMUTATOR',
+    read_only_commutator_zero: t4.read_only_lift_commutes_with_adversary,
+    active_state_mutation_commutator_nonzero: !t4.public_state_mutation_commutes_with_adversary,
+    destructive_inversion_witnessed: t4.destructive_safety_inversion_witnessed,
+    stackelberg_order_a_then_atomic_safe: t4.stackelberg_read_then_atomic_bundle_succeeded,
+    verified: t4.verified,
+  });
+}
+
+export function runEmergenceHqJointWarrantExperimentsCtoF() {
+  const expC = evaluateExperimentCDistributedVsCommonKnowledge();
+  const expD = evaluateExperimentDCorrelatedErrorHypergraph();
+  const expE = evaluateExperimentEXorConditionalNovelty();
+  const expF = evaluateExperimentFNoncommutingEpochCommutator();
+  const allVerified = expC.verified && expD.verified && expE.verified && expF.verified;
+  return deepFreeze({
+    schema: 'td613.zeta-bo.emergence-hq-experiments-c-f/v1',
+    experiment_c_distributed_vs_common: expC,
+    experiment_d_correlated_error_hypergraph: expD,
+    experiment_e_xor_conditional_novelty: expE,
+    experiment_f_noncommuting_epoch_commutator: expF,
+    all_verified: allVerified,
+    empirical_replication_count: 0,
+  });
+}
+
 export function runUniversalZetaBoVerificationSuite() {
   const t1Collision = verifyUniversalBoundedObserverCollisionTheorem({ hypothesis_count: 16, image_cardinality: 7 });
   const t1ExactControl = verifyUniversalBoundedObserverCollisionTheorem({ hypothesis_count: 8, image_cardinality: 8 });
   const t2Universal = verifyNecessaryAndSufficientUniversalZetaFadtTheorem();
   const t3EclipseOmega = verifyEclipseOmegaGapDecompositionTheorem();
+  const t4Stackelberg = evaluateInteractiveAdversarialTransitionKernel();
+  const t5QifClean = evaluateQifBilateralChannelLeakage({
+    channelMatrix: [[0.5, 0.5], [0.5, 0.5]],
+    channelClass: 'ORDER_A_PUBLIC_ONCHAIN',
+    submissionWindowMs: 250,
+    adversarySynthesisLatencyMs: 3500,
+  });
+  const t5bCegis = evaluateBoundedClassCegisSoundness({
+    simulatedAdversaries: [{ id: 'SIM_1', plan_failed: false }],
+    outOfClassProbe: { id: 'OUT_OF_CLASS_COLLUDING_BUILDER', plan_failed: true },
+  });
+  const expCtoF = runEmergenceHqJointWarrantExperimentsCtoF();
 
   const allPassed =
     t1Collision.verified &&
@@ -924,7 +1102,12 @@ export function runUniversalZetaBoVerificationSuite() {
     t1ExactControl.exact_trajectory_recovery_possible &&
     t2Universal.verified &&
     t2Universal.all_seven_counterexamples_verified &&
-    t3EclipseOmega.verified;
+    t3EclipseOmega.verified &&
+    t4Stackelberg.verified &&
+    t5QifClean.zero_leakage_on_declared_channel &&
+    t5QifClean.adaptive_synthesis_window_closed &&
+    t5bCegis.verified &&
+    expCtoF.all_verified;
 
   const core = {
     schema: ZETA_BO_UNIVERSAL_THEOREM_SCHEMA,
@@ -935,12 +1118,17 @@ export function runUniversalZetaBoVerificationSuite() {
     theorem_1_exact_bijection_control: t1ExactControl,
     theorem_2_necessary_sufficient: t2Universal,
     theorem_3_eclipse_omega_decomposition: t3EclipseOmega,
+    theorem_4_interactive_stackelberg: t4Stackelberg,
+    theorem_5_qif_bilateral_channel: t5QifClean,
+    theorem_5b_bounded_cegis: t5bCegis,
+    emergence_hq_experiments_c_to_f: expCtoF,
     all_passed: allPassed,
     claim_ceiling: 'Universal ZETA-BO exact recovery holds IF AND ONLY IF explicit hypotheses H1-H4 hold; all 7 non-submodular / provenance-collapsing counterexamples are preserved verbatim and repaired strictly by explicit coupled-probe lifting or provenance stratification. Zero empirical replication credit granted.'
   };
 
   return deepFreeze({
     ...core,
+    certificate_digest_algorithm: 'NON_CRYPTOGRAPHIC_FNV1A_64_DETERMINISTIC_CHECKSUM',
     certificate_digest_fnv64: deterministicHex32(JSON.stringify(core))
   });
 }

@@ -279,9 +279,11 @@ export const KNOWN_EVM_SELECTORS = Object.freeze({
   '2c4e722e': 'lockUntil()',
   '29dcb0cf': 'deadline()',
   '4665096d': 'expiration()',
-  // Permit2 / Uniswap AllowanceTransfer & SignatureTransfer
+  // Permit2 / Uniswap AllowanceTransfer & SignatureTransfer + ERC-2612
   '87517c45': 'approve(address,address,uint160,uint48)',
   '927da105': 'allowance(address,address,address)',
+  '4fe02b44': 'nonceBitmap(address,uint256)',
+  '7ecebe00': 'nonces(address)',
   'cc53287f': 'lockdown((address,address)[])',
   '3ff9dcb1': 'invalidateUnorderedNonces(uint256,uint256)',
   '65d9723c': 'invalidateNonces(address,address,uint48)',
@@ -1144,6 +1146,76 @@ export async function harvestEvmAddressesLive({
         }
       }
 
+      const permit2NonceBitmapWord0 = {
+        permit2_contract: CANONICAL_PERMIT2_ADDRESS,
+        word_pos: 0,
+        probed: false,
+        bitmap_hex: null,
+        nonzero_bits: null,
+        error: null,
+      };
+      const erc2612Nonces = [];
+      if (Boolean(probeStorageAndPermit2) && (eip7702Delegated || isContract || tokensForAllowanceProbe.length > 0)) {
+        const ownerWord = clean.slice(2).toLowerCase().padStart(64, '0');
+        try {
+          // Permit2 SignatureTransfer nonceBitmap(address,uint256) selector 0x4fe02b44, wordPos=0
+          const bmOut = await jsonRpcCall(
+            rowProviderUsed,
+            'eth_call',
+            [{ to: CANONICAL_PERMIT2_ADDRESS, data: `0x4fe02b44${ownerWord}${'0'.repeat(64)}` }, 'latest'],
+            { fetchImpl, signal },
+          );
+          if (typeof bmOut === 'string' && /^0x[0-9a-fA-F]{64,}$/.test(bmOut)) {
+            const bmHex = `0x${bmOut.slice(2, 66).toLowerCase()}`;
+            const bmVal = BigInt(bmHex);
+            permit2NonceBitmapWord0.probed = true;
+            permit2NonceBitmapWord0.bitmap_hex = bmHex;
+            permit2NonceBitmapWord0.nonzero_bits = bmVal > 0n;
+          } else {
+            permit2NonceBitmapWord0.error = 'PERMIT2_NONCE_BITMAP_MALFORMED';
+          }
+        } catch (err) {
+          permit2NonceBitmapWord0.error = err?.message || 'PERMIT2_NONCE_BITMAP_UNAVAILABLE';
+        }
+        for (const tok of tokensForAllowanceProbe) {
+          try {
+            // ERC-2612 nonces(address) selector 0x7ecebe00
+            const nOut = await jsonRpcCall(
+              rowProviderUsed,
+              'eth_call',
+              [{ to: tok, data: `0x7ecebe00${ownerWord}` }, 'latest'],
+              { fetchImpl, signal },
+            );
+            if (typeof nOut === 'string' && /^0x[0-9a-fA-F]{64,}$/.test(nOut)) {
+              const nVal = BigInt(`0x${nOut.slice(2, 66)}`);
+              erc2612Nonces.push(Object.freeze({
+                token: tok,
+                nonce_raw: nVal.toString(),
+                nonzero: nVal > 0n,
+                probed: true,
+                error: null,
+              }));
+            } else {
+              erc2612Nonces.push(Object.freeze({
+                token: tok,
+                nonce_raw: null,
+                nonzero: null,
+                probed: false,
+                error: 'ERC2612_NONCES_MALFORMED_OR_UNSUPPORTED',
+              }));
+            }
+          } catch (err) {
+            erc2612Nonces.push(Object.freeze({
+              token: tok,
+              nonce_raw: null,
+              nonzero: null,
+              probed: false,
+              error: err?.message || 'ERC2612_NONCES_UNSUPPORTED',
+            }));
+          }
+        }
+      }
+
       const isLoopback = isLoopbackRpcUrl(rowProviderUsed);
       const active = balanceWei > 0n || txCount > 0 || isContract || tokenBalances.some((t) => t.nonzero);
       return Object.freeze({
@@ -1168,6 +1240,8 @@ export async function harvestEvmAddressesLive({
         storage_slots: Object.freeze(storageSlots),
         erc20_delegate_allowances: Object.freeze(erc20DelegateAllowances),
         permit2_allowances: Object.freeze(permit2Allowances),
+        permit2_nonce_bitmap_word0: Object.freeze(permit2NonceBitmapWord0),
+        erc2612_nonces: Object.freeze(erc2612Nonces),
         acquisition_gaps: Object.freeze(acquisitionGaps),
         qif_channel_disclosure: Object.freeze({
           channel_y_pub_leakage_bits: 0,
@@ -1952,8 +2026,16 @@ export async function probeFundedStateSweeperBehaviorLive({
   const anyTraceAvailable = traceA.trace_available || traceB.trace_available;
   const anyValueOutflow = Boolean(traceA.value_outflow_detected || traceB.value_outflow_detected);
   const anyDelegateOrSelfDestruct = Boolean(traceA.delegatecall_or_selfdestruct_detected || traceB.delegatecall_or_selfdestruct_detected);
+  const sigOutflows = (tr) => JSON.stringify(
+    (tr.outflows || []).map((o) => [o.call_type || '', String(o.to || '').toLowerCase(), String(o.value_wei || '0')]).sort(),
+  );
   const originDependentBehavior = traceA.trace_available && traceB.trace_available
-    && (traceA.value_outflow_detected !== traceB.value_outflow_detected);
+    && (
+      traceA.value_outflow_detected !== traceB.value_outflow_detected
+      || traceA.delegatecall_or_selfdestruct_detected !== traceB.delegatecall_or_selfdestruct_detected
+      || sigOutflows(traceA) !== sigOutflows(traceB)
+      || Boolean(traceA.top_error) !== Boolean(traceB.top_error)
+    );
 
   return Object.freeze({
     schema: 'td613.hma.funded-state-sweeper-probe/v1',
@@ -2011,7 +2093,8 @@ export async function probeL2RapidNonceVelocityLive({
     const blockTimestamp = blk?.timestamp ? Number(BigInt(blk.timestamp)) : null;
     const nonceLatest = typeof latestHex === 'string' && /^0x[0-9a-fA-F]+$/.test(latestHex) ? Number(BigInt(latestHex)) : null;
     const noncePending = typeof pendHex === 'string' && /^0x[0-9a-fA-F]+$/.test(pendHex) ? Number(BigInt(pendHex)) : null;
-    const delegateTarget = parseEip7702DelegationPrefix(codeHex);
+    const corruptZeroPrefix = isCorruptZeroEip7702DelegationPrefix(codeHex);
+    const delegateTarget = corruptZeroPrefix ? null : parseEip7702DelegationPrefix(codeHex);
     collected.push(Object.freeze({
       sample_index: i,
       mono_ms: monoMs,
@@ -2020,7 +2103,8 @@ export async function probeL2RapidNonceVelocityLive({
       block_timestamp: blockTimestamp,
       nonce_latest: nonceLatest,
       nonce_pending: noncePending,
-      delegate_target: delegateTarget && delegateTarget.toLowerCase() !== ZERO_ADDRESS_EIP7702_CLEAR ? delegateTarget : null,
+      delegate_target: delegateTarget,
+      corrupt_zero_eip7702_prefix: corruptZeroPrefix,
       code_hex: typeof codeHex === 'string' ? codeHex : '0x',
     }));
   }
@@ -4326,8 +4410,23 @@ export function detectBotMonitoringFirstAlerts({
     const balZero = balStr === '0' || balStr === '0x0';
     const txCount = Number(row.tx_count ?? 0);
     if (Number.isFinite(txCount) && txCount > maxEvmTxCount) maxEvmTxCount = txCount;
-    const parsedDel = row.eip7702_delegate_target || parseEip7702DelegationPrefix(row.code_hex);
-    const isDelegated = Boolean(row.eip7702_delegated || parsedDel);
+    const corruptZeroPrefix = Boolean(row.corrupt_zero_eip7702_prefix || isCorruptZeroEip7702DelegationPrefix(row.code_hex));
+    const parsedDel = corruptZeroPrefix ? null : (row.eip7702_delegate_target || parseEip7702DelegationPrefix(row.code_hex));
+    const isDelegated = !corruptZeroPrefix && Boolean(row.eip7702_delegated || parsedDel);
+    if (corruptZeroPrefix) {
+      pushSignal({
+        signal_id: `EVM_7702_CORRUPT_ZERO:${chainId}:${addr.toLowerCase()}`,
+        chain_id: chainId,
+        address: addr,
+        severity: 'CRITICAL',
+        category: 'EVM_EIP7702_CORRUPT_ZERO_PREFIX',
+        zeta_bo_grounding: 'FADT C-1: Corrupt 0xef0100 + 20-zero-byte code must not masquerade as clean empty 0x EOA',
+        nc_proposition: 'NC-5',
+        evidence_class: EVIDENCE_CLASSES.DIRECT_OBSERVATION,
+        observed_metrics: Object.freeze({ code_hex: row.code_hex || null }),
+        consequence_briefing: 'Pedagogue consequence notice: account reports non-canonical 0xef0100 + 20-zero-byte prefix; treat as corrupted RPC/head state and refuse clean-EOA CAS assumption.',
+      });
+    }
     const nonzeroTokens = (Array.isArray(row.token_balances) ? row.token_balances : [])
       .filter((t) => t && (t.nonzero === true || (/^\d+$/.test(String(t.raw_balance || '')) && BigInt(t.raw_balance) > 0n)));
 
@@ -4467,8 +4566,23 @@ export function detectBotMonitoringFirstAlerts({
     if (!sim || typeof sim !== 'object') continue;
     const addr = String(sim.from || sim.sender || sim.address || 'SIM_SENDER').trim();
     const chainId = String(sim.chain_id || (sim.verified_chain_id ? `evm:${sim.verified_chain_id}` : 'evm:sim'));
-    const delTarget = sim.from_eip7702_delegate_target || parseEip7702DelegationPrefix(sim.from_code_hex);
-    if (sim.from_eip7702_delegated || delTarget) {
+    const simCorruptZero = isCorruptZeroEip7702DelegationPrefix(sim.from_code_hex);
+    const delTarget = simCorruptZero ? null : (sim.from_eip7702_delegate_target || parseEip7702DelegationPrefix(sim.from_code_hex));
+    if (simCorruptZero) {
+      pushSignal({
+        signal_id: `EVM_SIM_7702_CORRUPT_ZERO:${chainId}:${addr.toLowerCase()}`,
+        chain_id: chainId,
+        address: addr,
+        severity: 'CRITICAL',
+        category: 'EVM_EIP7702_CORRUPT_ZERO_PREFIX',
+        zeta_bo_grounding: 'FADT C-1: Corrupt 0xef0100 + 20-zero-byte simulation sender code held fail-closed',
+        nc_proposition: 'NC-5',
+        evidence_class: EVIDENCE_CLASSES.DIRECT_OBSERVATION,
+        observed_metrics: Object.freeze({ from_code_hex: sim.from_code_hex || null }),
+        consequence_briefing: 'Pedagogue consequence notice: simulation sender code contains non-canonical 0xef0100 zero-delegate prefix.',
+      });
+    }
+    if (!simCorruptZero && (sim.from_eip7702_delegated || delTarget)) {
       observedDelegates.push(Object.freeze({ chain_id: chainId, address: addr, delegate_target: delTarget || 'UNKNOWN' }));
       pushSignal({
         signal_id: `EVM_SIM_7702:${chainId}:${addr.toLowerCase()}`,
@@ -4699,13 +4813,25 @@ export function detectBotMonitoringFirstAlerts({
       if (tokAcc?.unparsed_token_account_data === true) trapReasons.push('ATA_UNPARSED_TOKEN_ACCOUNT_DATA');
       const ataExts = Array.isArray(tokAcc?.ata_extensions) ? tokAcc.ata_extensions : [];
       const ataExtNames = [];
+      const RISKY_SOLANA_T2022_EXTENSIONS = [
+        'memoTransfer',
+        'cpiGuard',
+        'nonTransferableAccount',
+        'transferFeeAmount',
+        'confidentialTransferAccount',
+        'transferHookAccount',
+        'defaultAccountState',
+        'transferFeeConfig',
+        'mintCloseAuthority',
+        'interestBearingConfig',
+      ];
       for (const extEntry of ataExts) {
         const name = typeof extEntry === 'string'
           ? extEntry
           : String(extEntry?.extension || extEntry?.name || '');
         if (!name) continue;
         ataExtNames.push(name);
-        if (['memoTransfer', 'cpiGuard', 'nonTransferableAccount', 'transferFeeAmount'].includes(name)) {
+        if (RISKY_SOLANA_T2022_EXTENSIONS.includes(name)) {
           trapReasons.push(`ATA_EXTENSION:${name}`);
         }
       }
@@ -4729,6 +4855,7 @@ export function detectBotMonitoringFirstAlerts({
             mint: tokAcc.mint || null,
             program: tokAcc.program || null,
             ata_extensions: Object.freeze(ataExts),
+            ata_extension_names: Object.freeze(ataExtNames),
             trap_reasons: Object.freeze(trapReasons),
           }),
           consequence_briefing: 'Pedagogue consequence notice (Solana SPL/Token-2022): even if the SOL wallet is SystemProgram-owned, this token account or its mint carries a delegate, external closeAuthority, freezeAuthority, permanentDelegate, transferHook, unparsed binary account, or restrictive ATA extension.',
@@ -5700,17 +5827,41 @@ export async function compileTd613AtomicRescuePacket(planArgs = {}, {
  * Fails closed (`STALE_CHAIN_HEAD_CAS_MISMATCH`) if competing bots mutated the EIP-7702 delegate,
  * advanced the target nonce, or if the target block window expired.
  */
+function parseStrictNonNegInt(v) {
+  if (typeof v === 'number') {
+    return Number.isSafeInteger(v) && v >= 0 ? v : null;
+  }
+  if (typeof v === 'string') {
+    const s = v.trim();
+    if (/^\d+$/.test(s)) {
+      const n = Number(s);
+      return Number.isSafeInteger(n) && n >= 0 ? n : null;
+    }
+    if (/^0x[0-9a-fA-F]+$/.test(s)) {
+      const b = BigInt(s);
+      return b <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(b) : null;
+    }
+  }
+  return null;
+}
+
 export function verifyPacketCasAgainstLiveHead(packet, liveHead = {}) {
   const lock = packet?.cas_head_lock || {};
   const mismatches = [];
-  if (liveHead.chain_id !== undefined && lock.chain_id !== null && Number(liveHead.chain_id) !== Number(lock.chain_id)) {
-    mismatches.push('CHAIN_ID_CAS_MISMATCH');
+  if (liveHead.chain_id !== undefined && lock.chain_id !== null) {
+    const liveCid = parseStrictNonNegInt(liveHead.chain_id);
+    const lockCid = parseStrictNonNegInt(lock.chain_id);
+    if (liveCid === null || lockCid === null || liveCid !== lockCid) {
+      mismatches.push('CHAIN_ID_CAS_MISMATCH');
+    }
   }
   if (liveHead.target_eoa && lock.target_eoa && String(liveHead.target_eoa).toLowerCase() !== String(lock.target_eoa).toLowerCase()) {
     mismatches.push('TARGET_EOA_CAS_MISMATCH');
   }
   if (typeof liveHead.observed_code_hex !== 'string') {
     mismatches.push('LIVE_HEAD_CODE_MISSING_CAS_HOLD');
+  } else if (isCorruptZeroEip7702DelegationPrefix(liveHead.observed_code_hex)) {
+    mismatches.push('CORRUPT_ZERO_EIP7702_PREFIX_CAS_MISMATCH');
   } else {
     const obsDelegate = parseEip7702DelegationPrefix(liveHead.observed_code_hex);
     const obsNorm = obsDelegate ? `0xef0100${obsDelegate.slice(2).toLowerCase()}` : null;
@@ -5718,20 +5869,33 @@ export function verifyPacketCasAgainstLiveHead(packet, liveHead = {}) {
       mismatches.push('DELEGATE_MUTATED_CAS_MISMATCH');
     }
   }
+  const obsNonceLatest = parseStrictNonNegInt(liveHead.observed_nonce_latest);
   if (liveHead.observed_nonce_latest === undefined || liveHead.observed_nonce_latest === null) {
     mismatches.push('LIVE_HEAD_NONCE_MISSING_CAS_HOLD');
-  } else if (lock.expected_nonce_latest !== null && Number(liveHead.observed_nonce_latest) !== Number(lock.expected_nonce_latest)) {
-    mismatches.push('NONCE_ADVANCED_CAS_MISMATCH');
+  } else if (obsNonceLatest === null) {
+    mismatches.push('LIVE_HEAD_NONCE_MALFORMED_CAS_HOLD');
+  } else if (lock.expected_nonce_latest !== null) {
+    const expNonce = parseStrictNonNegInt(lock.expected_nonce_latest);
+    if (expNonce === null || obsNonceLatest !== expNonce) {
+      mismatches.push('NONCE_ADVANCED_CAS_MISMATCH');
+    }
   }
-  if (liveHead.observed_nonce_pending !== undefined && liveHead.observed_nonce_pending !== null && liveHead.observed_nonce_latest !== undefined && liveHead.observed_nonce_latest !== null) {
-    if (Number(liveHead.observed_nonce_pending) > Number(liveHead.observed_nonce_latest)) {
+  if (liveHead.observed_nonce_pending !== undefined && liveHead.observed_nonce_pending !== null) {
+    const obsNoncePending = parseStrictNonNegInt(liveHead.observed_nonce_pending);
+    if (obsNoncePending === null) {
+      mismatches.push('LIVE_HEAD_PENDING_NONCE_MALFORMED_CAS_HOLD');
+    } else if (obsNonceLatest !== null && obsNoncePending > obsNonceLatest) {
       mismatches.push('PENDING_NONCE_GAP_CAS_MISMATCH');
     }
   }
-  if (lock.max_block_number !== null) {
+  if (lock.max_block_number !== null && lock.max_block_number !== undefined) {
+    const maxBlk = parseStrictNonNegInt(lock.max_block_number);
+    const curBlk = parseStrictNonNegInt(liveHead.current_block_number);
     if (liveHead.current_block_number === undefined || liveHead.current_block_number === null) {
       mismatches.push('LIVE_HEAD_BLOCK_NUMBER_MISSING_CAS_HOLD');
-    } else if (Number(liveHead.current_block_number) > Number(lock.max_block_number)) {
+    } else if (curBlk === null || maxBlk === null) {
+      mismatches.push('LIVE_HEAD_BLOCK_NUMBER_MALFORMED_CAS_HOLD');
+    } else if (curBlk > maxBlk) {
       mismatches.push('BLOCK_SPAN_EXPIRED_CAS_MISMATCH');
     }
   }

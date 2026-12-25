@@ -23,12 +23,17 @@ pragma solidity ^0.8.28;
  *      solc >=0.8.28 compilation and Pectra Type-0x04 Foundry/Anvil fork execution remain required
  *      before any live deployment. Deployment, signing, and broadcast remain strictly reserved to
  *      explicit Human Operator authorization (HUMAN_CLOSURE_RESERVED).
+ *      Residual boundaries explicitly preserved:
+ *        - ERC-20-only rescue delegate (does not sweep ERC-721/1155, LP/staking positions, or ERC-4337 deposits).
+ *        - Off-chain Permit2 SignatureTransfer nonces outside caller-supplied wordPos masks and EIP-2612
+ *          permit() signatures remain future-inbound drain vectors until victim address is retired.
  */
 
 struct RescueExecutionSummary {
     uint256 sweptCount;
     uint256 sweepFailedCount;
     uint256 erc20RevokedCount;
+    uint256 erc20RevokeFailedCount;
     uint256 permit2LockdownsSucceededCount;
     bool permit2LockdownSucceeded;
     uint256 permit2NoncesBurnedCount;
@@ -55,6 +60,7 @@ contract Td613SponsorWrapperV1 {
         uint256 sweptCount,
         uint256 sweepFailedCount,
         uint256 erc20RevokedCount,
+        uint256 erc20RevokeFailedCount,
         uint256 permit2LockdownsSucceededCount,
         bool permit2LockdownSucceeded,
         uint256 permit2NoncesBurnedCount
@@ -78,8 +84,8 @@ contract Td613SponsorWrapperV1 {
 
     /// @notice Verifies sponsor authority, chain ID, mandatory block/timestamp CAS freshness, and
     ///         victim's exact 23-byte EIP-7702 delegation codehash BEFORE calling victim.
-    ///         Copies at most 192 bytes (6 ABI words = RescueExecutionSummary) to defeat return bombs,
-    ///         emits RescueExecuted, and reverts if strictRevoke is true and Permit2 lockdown failed.
+    ///         Copies at most 224 bytes (7 ABI words = RescueExecutionSummary) to defeat return bombs,
+    ///         emits RescueExecuted, and reverts if strictRevoke is true and sweep/ERC-20/Permit2 failed.
     function executeGuardedRescue(
         address victim,
         uint256 maxBlockNumber,
@@ -115,15 +121,16 @@ contract Td613SponsorWrapperV1 {
             revert SilentSkipDelegationCodehashMismatch(EXPECTED_DELEGATION_CODEHASH, observedCodehash);
         }
 
-        // Bounded 192-byte (6 x 32-byte word) return copy defeats 10 MB return-bomb OOG while preserving RescueExecutionSummary
+        // Bounded 224-byte (7 x 32-byte word) return copy defeats 10 MB return-bomb OOG while preserving RescueExecutionSummary
         bool ok;
         uint256 rdSize;
-        bytes memory boundedRet = new bytes(192);
+        bytes memory boundedRet = new bytes(224);
         assembly {
             let inPtr := mload(0x40)
             let inLen := rescueCalldata.length
             calldatacopy(inPtr, rescueCalldata.offset, inLen)
-            ok := call(gas(), victim, 0, inPtr, inLen, add(boundedRet, 0x20), 0xc0)
+            mstore(0x40, add(inPtr, and(add(inLen, 0x1f), not(0x1f))))
+            ok := call(gas(), victim, 0, inPtr, inLen, add(boundedRet, 0x20), 0xe0)
             rdSize := returndatasize()
         }
         if (!ok) {
@@ -133,10 +140,17 @@ contract Td613SponsorWrapperV1 {
             }
             revert RescueCallFailed(firstWord);
         }
-        if (rdSize != 0xc0) revert MalformedRescueSummaryReturn(rdSize);
+        if (rdSize != 0xe0) revert MalformedRescueSummaryReturn(rdSize);
 
         summary = abi.decode(boundedRet, (RescueExecutionSummary));
-        if (strictRevoke && !summary.permit2LockdownSucceeded) {
+        if (
+            strictRevoke
+            && (
+                !summary.permit2LockdownSucceeded
+                || summary.erc20RevokeFailedCount > 0
+                || summary.sweepFailedCount > 0
+            )
+        ) {
             revert StrictRevokeFailed();
         }
 
@@ -145,6 +159,7 @@ contract Td613SponsorWrapperV1 {
             summary.sweptCount,
             summary.sweepFailedCount,
             summary.erc20RevokedCount,
+            summary.erc20RevokeFailedCount,
             summary.permit2LockdownsSucceededCount,
             summary.permit2LockdownSucceeded,
             summary.permit2NoncesBurnedCount
@@ -269,6 +284,8 @@ contract Td613RescueDelegateV1 {
             if (gasleft() < perLegGasCap + POST_LEG_RESERVE_GAS) revert InsufficientReserveGas();
             if (_safeApproveZeroBounded(token, spender, perLegGasCap)) {
                 summary.erc20RevokedCount += 1;
+            } else {
+                summary.erc20RevokeFailedCount += 1;
             }
         }
 
@@ -435,13 +452,15 @@ contract Td613RescueDeployerV1 {
     );
 
     function deployPairViaCreate2(
-        bytes32 salt,
+        bytes32 userSalt,
         address sponsor_,
         address safeSink_,
         uint256 expectedChainId_
     ) external returns (address sponsorWrapper, address rescueDelegate) {
-        Td613PairLauncherV1 launcher = new Td613PairLauncherV1{salt: salt}();
+        // Bind CREATE2 salt strictly to caller + immutable deployment parameters to prevent public-mempool salt front-running / DoS
+        bytes32 boundSalt = keccak256(abi.encode(msg.sender, sponsor_, safeSink_, expectedChainId_, userSalt));
+        Td613PairLauncherV1 launcher = new Td613PairLauncherV1{salt: boundSalt}();
         (sponsorWrapper, rescueDelegate) = launcher.launch(sponsor_, safeSink_, expectedChainId_);
-        emit RescuePairDeployed(salt, sponsor_, safeSink_, expectedChainId_, sponsorWrapper, rescueDelegate);
+        emit RescuePairDeployed(boundSalt, sponsor_, safeSink_, expectedChainId_, sponsorWrapper, rescueDelegate);
     }
 }

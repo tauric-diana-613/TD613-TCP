@@ -620,6 +620,9 @@ test('Seam 5 (RPB-B-0.XXXIV): EIP-7702 Type-0x04 signing, Flashbots 66-byte X-Fl
   assert.match(solSrc, /error InvalidRescueSelector\(\);/);
   assert.match(solSrc, /event RescueExecuted\(/);
   assert.match(solSrc, /bool strictRevoke/);
+  assert.match(solSrc, /erc20RevokeFailedCount/);
+  assert.match(solSrc, /boundSalt/);
+  assert.match(solSrc, /0xe0/);
   assert.match(solSrc, /new Permit2LockdownPair\[\]\(1\)/);
   assert.match(solSrc, /eq\(rd,\s*0x20\)/);
   assert.match(solSrc, /UNCOMPILED_UNFORK_TESTED_REFERENCE_SPEC/);
@@ -631,11 +634,13 @@ test('Seam 5 (RPB-B-0.XXXIV): EIP-7702 Type-0x04 signing, Flashbots 66-byte X-Fl
   assert.doesNotMatch(solSrc, /\bsload\b|\bsstore\b/); // Zero persistent SLOAD/SSTORE!
 
   const dollSpec = fs.readFileSync(new URL('../docs/research/zeta-fadt/ZETA_BO_PREDATOR_DOLL_PROVISIONAL_SPEC.md', import.meta.url), 'utf8');
-  assert.match(dollSpec, /## Sedgwickian Paranoid Red-Team Methodology/);
+  assert.match(dollSpec, /## Bounded Adversarial Epistemology \(Sedgwickian–FA Law\)/);
   assert.match(dollSpec, /Eve Kosofsky Sedgwick/);
   assert.match(dollSpec, /Melanie Klein/);
   assert.match(dollSpec, /Silvan Tomkins/);
   assert.match(dollSpec, /Exposure != Efficacy/);
+  assert.match(dollSpec, /HOLD_FIXPOINT_NOT_REACHED/);
+  assert.match(dollSpec, /flag_level_single_mutant_kill_rate/);
   assert.match(dollSpec, /Td613RescueDelegateV1\.sol/);
   assert.match(dollSpec, /UNCOMPILED_UNFORK_TESTED_REFERENCE_SPEC/);
 
@@ -1009,4 +1014,105 @@ test('ZETA-BO Pass #2 Hardening: zero-prefix parser, zero-balance Permit2 probe,
   });
   assert.ok(l2Multi.bundle_spec.ordered_legs[0].gas_limit >= 340000);
   assert.ok(l2Multi.pedagogue_consequence_advisories.includes('L2_SINGLE_TX_PUBLIC_SEQUENCER_B_RPC_WARNING'));
+});
+
+test('Coalition Pass #4 Hardening: BIP-340 Schnorr Taproot signing, C-1 CAS strictness, Permit2 nonceBitmap/ERC-2612 & Solana Token-2022 extensions', async () => {
+  const { signBip340SchnorrDigest, verifyBip340SchnorrSignature } = await import('../native/house-secret-boundary/live-operator-crypto.mjs');
+  const priv32 = Buffer.from('0000000000000000000000000000000000000000000000000000000000000003', 'hex');
+  const msg32 = Buffer.from('00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff', 'hex');
+
+  const tapSig = signBip340SchnorrDigest({ privateKey32: priv32, message32: msg32, applyTaprootKeyPathTweak: true, sighashType: 0x00 });
+  assert.equal(tapSig.signatureScheme, 'BIP340_SCHNORR');
+  assert.equal(tapSig.schnorrSelfVerified, true);
+  assert.equal(tapSig.schnorrSignature64Hex.length, 128);
+  assert.equal(tapSig.taprootWitnessSignatureHex.length, 128);
+  assert.equal(verifyBip340SchnorrSignature({ xOnlyPubKey32: tapSig.xOnlyPubKeyHex, message32: msg32, signature64: tapSig.schnorrSignature64Hex }), true);
+  assert.equal(verifyBip340SchnorrSignature({ xOnlyPubKey32: tapSig.xOnlyPubKeyHex, message32: Buffer.alloc(32, 0xff), signature64: tapSig.schnorrSignature64Hex }), false);
+
+  const tapSigNonDefault = signBip340SchnorrDigest({ privateKey32: priv32, message32: msg32, applyTaprootKeyPathTweak: true, sighashType: 0x01 });
+  assert.equal(tapSigNonDefault.taprootWitnessSignatureHex.length, 130);
+  assert.ok(tapSigNonDefault.taprootWitnessSignatureHex.endsWith('01'));
+
+  // C-1 hostile CAS controls: empty-string nonce, NaN block, and corrupt 0xef0100..0000 prefix fail closed
+  const badCas = verifyPacketCasAgainstLiveHead(
+    {
+      cas_head_lock: {
+        chain_id: 1,
+        target_eoa: VICTIM_ADDR,
+        expected_delegate_hex: `0xef0100${MALICIOUS_DELEGATE.slice(2).toLowerCase()}`,
+        expected_nonce_latest: 0,
+        max_block_number: 22000005,
+      },
+    },
+    {
+      chain_id: 1,
+      target_eoa: VICTIM_ADDR,
+      observed_code_hex: '0xef01000000000000000000000000000000000000000000',
+      observed_nonce_latest: '',
+      current_block_number: Number.NaN,
+    },
+  );
+  assert.equal(badCas.cas_matched, false);
+  assert.ok(badCas.mismatches.includes('CORRUPT_ZERO_EIP7702_PREFIX_CAS_MISMATCH'));
+  assert.ok(badCas.mismatches.includes('LIVE_HEAD_NONCE_MALFORMED_CAS_HOLD'));
+  assert.ok(badCas.mismatches.includes('LIVE_HEAD_BLOCK_NUMBER_MALFORMED_CAS_HOLD'));
+
+  // Permit2 nonceBitmap (0x4fe02b44) & ERC-2612 nonces (0x7ecebe00) live harvest probes
+  const evmRes = await harvestEvmAddressesLive({
+    chainId: 1,
+    rpcUrl: 'http://127.0.0.1:8545',
+    addresses: [VICTIM_ADDR],
+    tokenContracts: [MAINNET_USDT],
+    knownSpenders: [MALICIOUS_DELEGATE],
+    fetchImpl: async (_u, init) => {
+      const body = JSON.parse(init.body);
+      const handle = (req) => {
+        if (req.method === 'eth_chainId') return '0x1';
+        if (req.method === 'eth_getBalance') return '0x0';
+        if (req.method === 'eth_getTransactionCount') return '0x2';
+        if (req.method === 'eth_getCode') return `0xef0100${MALICIOUS_DELEGATE.slice(2)}`;
+        if (req.method === 'eth_getBlockByNumber') return { number: '0x1500000', timestamp: '0x67600000' };
+        if (req.method === 'eth_getStorageAt') return `0x${'0'.repeat(64)}`;
+        if (req.method === 'eth_call') {
+          const data = String(req.params?.[0]?.data || '').toLowerCase();
+          if (data.startsWith('0x4fe02b44')) return `0x${'0'.repeat(62)}03`;
+          if (data.startsWith('0x7ecebe00')) return `0x${'0'.repeat(62)}05`;
+          if (data.startsWith('0x927da105')) return `0x${'0'.repeat(192)}`;
+          return `0x${'0'.repeat(64)}`;
+        }
+        return '0x0';
+      };
+      if (Array.isArray(body)) {
+        return new Response(JSON.stringify(body.map((r) => ({ jsonrpc: '2.0', id: r.id, result: handle(r) }))), { status: 200 });
+      }
+      return new Response(JSON.stringify({ jsonrpc: '2.0', id: body.id, result: handle(body) }), { status: 200 });
+    },
+  });
+  const row = evmRes.rows[0];
+  assert.equal(row.permit2_nonce_bitmap_word0.probed, true);
+  assert.equal(row.permit2_nonce_bitmap_word0.nonzero_bits, true);
+  assert.equal(row.erc2612_nonces.length, 1);
+  assert.equal(row.erc2612_nonces[0].probed, true);
+  assert.equal(row.erc2612_nonces[0].nonce_raw, '5');
+
+  // Expanded Solana Token-2022 allowlist surfaces confidentialTransferAccount & transferHookAccount
+  const solT22 = detectBotMonitoringFirstAlerts({
+    solRows: [{
+      chain_id: 'sol:mainnet',
+      address: 'So11111111111111111111111111111111111111112',
+      owner_program: SOLANA_SYSTEM_PROGRAM_ID,
+      token_accounts: [{
+        token_account: 'ATA9999999999999999999999999999999999999999',
+        mint: 'Mint999999999999999999999999999999999999999',
+        ata_extensions: [
+          { extension: 'confidentialTransferAccount', state: {} },
+          { extension: 'transferHookAccount', state: {} },
+        ],
+      }],
+    }],
+  });
+  const t22Sig = solT22.signals.find((s) => s.category === 'SOLANA_SPL_OR_TOKEN2022_DELEGATE_OR_HOOK_TRAP');
+  assert.ok(t22Sig);
+  assert.ok(t22Sig.observed_metrics.ata_extension_names.includes('confidentialTransferAccount'));
+  assert.ok(t22Sig.observed_metrics.trap_reasons.includes('ATA_EXTENSION:transferHookAccount'));
 });

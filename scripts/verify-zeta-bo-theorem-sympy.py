@@ -385,14 +385,79 @@ def verify_theorem_5_predator_rbo_posg_qif_and_nc16_nc21() -> dict:
     }
 
 
+def verify_emergence_hq_experiments_c_to_f() -> dict:
+    # Experiment C: Distributed knowledge (2 bits across A & B) strictly exceeds individual (1 bit) & common (0 bits)
+    worlds_c = [(0, 0, "T00"), (0, 1, "T01"), (1, 0, "T10"), (1, 1, "T11")]
+    a_buckets = len({w[0] for w in worlds_c})
+    b_buckets = len({w[1] for w in worlds_c})
+    ab_buckets = len({(w[0], w[1]) for w in worlds_c})
+    exp_c_ok = (a_buckets == 2) and (b_buckets == 2) and (ab_buckets == 4)
+
+    # Experiment D: Correlated error hypergraph exposes Q2/Q3 collapse on 5-endpoint universe
+    universe = frozenset(["e0", "e1", "e2", "e3", "e4"])
+    b1, b2 = frozenset(["e0", "e1", "e2"]), frozenset(["e2", "e3", "e4"])
+    exp_d_ok = (b1 | b2) == universe and len(universe) == 5
+
+    # Experiment E: Pure XOR conditional novelty (zero marginal MI, 1-bit joint MI)
+    worlds_e = [(0, 0, 0), (0, 1, 1), (1, 0, 1), (1, 1, 0)]
+    x1_balanced = all(
+        sum(1 for w in worlds_e if w[0] == val and w[2] == 1) * 2 == sum(1 for w in worlds_e if w[0] == val)
+        for val in (0, 1)
+    )
+    x2_balanced = all(
+        sum(1 for w in worlds_e if w[1] == val and w[2] == 1) * 2 == sum(1 for w in worlds_e if w[1] == val)
+        for val in (0, 1)
+    )
+    joint_deterministic = len({(w[0], w[1]): w[2] for w in worlds_e}) == 4
+    exp_e_ok = x1_balanced and x2_balanced and joint_deterministic
+
+    # Experiment F: Non-commuting epoch transitions ([T_read, T_adv] == 0 vs [T_fund, T_adv] != 0)
+    def t_adv(st: tuple[bool, int, int, bool]) -> tuple[bool, int, int, bool]:
+        delegated, eth, drained, obs = st
+        return (delegated, 0, drained + eth, obs) if (delegated and eth > 0) else st
+
+    def t_read(st: tuple[bool, int, int, bool]) -> tuple[bool, int, int, bool]:
+        return (st[0], st[1], st[2], True)
+
+    def t_fund(st: tuple[bool, int, int, bool]) -> tuple[bool, int, int, bool]:
+        return (st[0], st[1] + 1, st[2], st[3])
+
+    s0 = (True, 0, 0, False)
+    exp_f_ok = (t_adv(t_read(s0)) == t_read(t_adv(s0))) and (t_adv(t_fund(s0)) != t_fund(t_adv(s0)))
+
+    return {
+        "theorem": "EMERGENCE_HQ_EXPERIMENTS_C_TO_F_JOINT_WARRANT",
+        "experiment_c_distributed_vs_common_ok": exp_c_ok,
+        "experiment_d_correlated_hypergraph_ok": exp_d_ok,
+        "experiment_e_xor_conditional_novelty_ok": exp_e_ok,
+        "experiment_f_noncommuting_epoch_commutator_ok": exp_f_ok,
+        "passed": exp_c_ok and exp_d_ok and exp_e_ok and exp_f_ok,
+    }
+
+
 def main() -> int:
+    allow_skip_sympy = "--allow-skip-sympy" in sys.argv[1:]
     t1 = verify_theorem_1_pigeonhole()
     t2 = verify_theorem_2_lattice_and_counterexamples()
     t3 = verify_theorem_3_eclipse_omega()
     t4 = verify_theorem_4_active_zeta_bo_and_nc10_nc14()
     t5 = verify_theorem_5_predator_rbo_posg_qif_and_nc16_nc21()
-    ok = t1["passed"] and t2["passed"] and t3["passed"] and t4["passed"] and t5["passed"]
-    print(json.dumps({"ok": ok, "exact_arithmetic": "fractions.Fraction", "theorems": [t1, t2, t3, t4, t5]}, indent=2))
+    exp_cf = verify_emergence_hq_experiments_c_to_f()
+    sympy_checked = bool(t3.get("sympy_cross_checked", False))
+    sympy_status = "VERIFIED" if sympy_checked else ("SKIPPED_ALLOWED" if allow_skip_sympy else "MISSING_UNVERIFIED")
+    sympy_gate_ok = sympy_checked or allow_skip_sympy
+    ok = t1["passed"] and t2["passed"] and t3["passed"] and t4["passed"] and t5["passed"] and exp_cf["passed"] and sympy_gate_ok
+    print(
+        json.dumps(
+            {
+                "ok": ok,
+                "exact_arithmetic": "fractions.Fraction",
+                "sympy_status": sympy_status,
+                "theorems": [t1, t2, t3, t4, t5, exp_cf],
+            },
+            indent=2,
+        )
+    )
     return 0 if ok else 1
 
 

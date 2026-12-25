@@ -39,6 +39,14 @@ test('RPB-B-15: Student-t (nu > 2) & Huber epsilon-contaminated noise balls reje
   assert.equal(badEpsNeg.valid, false);
   assert.equal(badEpsNeg.error_code, 'INVALID_HUBER_CONTAMINATION_EPSILON');
 
+  // AP-03 hostile controls: empty arrays & invalid adversarial_rho fail closed
+  const emptyDfs = evaluateNonGaussianNoiseEnvelope({ rho: 0.546, student_t_dfs: [] });
+  assert.equal(emptyDfs.valid, false);
+  assert.equal(emptyDfs.disposition, 'REJECT');
+  const badAdvRho = evaluateNonGaussianNoiseEnvelope({ rho: 0.546, adversarial_rho: 1.0 });
+  assert.equal(badAdvRho.valid, false);
+  assert.equal(badAdvRho.disposition, 'REJECT');
+
   // Replay envelope embeds non-Gaussian witness while preserving V3.2 immutable ceiling
   const qual = runApertureV33ReplayEnvelopeQualification();
   assert.equal(qual.status, APERTURE_V33_REPLAY_STABILITY);

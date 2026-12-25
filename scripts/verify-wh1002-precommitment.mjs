@@ -58,6 +58,15 @@ const FORBIDDEN_PROXY_CLAIMS = new Set([
 ]);
 
 function canonicalize(value) {
+  if (value === undefined) {
+    throw new TypeError('UNSERIALIZABLE_COMMITMENT_VALUE: undefined is forbidden in canonical pre-commitment payloads');
+  }
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) {
+      throw new RangeError('UNSERIALIZABLE_COMMITMENT_VALUE: non-finite number (NaN/Infinity) is forbidden');
+    }
+    return Object.is(value, -0) ? '0' : JSON.stringify(value);
+  }
   if (Array.isArray(value)) return `[${value.map(canonicalize).join(',')}]`;
   if (value && typeof value === 'object') {
     const keys = Object.keys(value).sort();
@@ -86,7 +95,10 @@ function fallbackAuditSurfaceDefinitions(defs) {
   const violations = [];
   for (const sym of ['L', 'R', 'J', 'G', 'C']) {
     const entry = defs[sym];
-    if (entry === undefined) continue;
+    if (entry === undefined) {
+      violations.push(`SURFACE_${sym}_MISSING_DEFINITION`);
+      continue;
+    }
     const text =
       typeof entry === 'string'
         ? entry
@@ -153,8 +165,9 @@ function fallbackEvaluateGoldenEgg(episode = {}) {
   const jValid = isFNN(episode.J) && episode.J <= 0.1;
   const G = episode.G === true;
   const C = episode.C === true;
-  const gValid = G && (!sameEpisodeAudit.provided || sameEpisodeAudit.valid);
-  const cValid = C && (!sameEpisodeAudit.provided || sameEpisodeAudit.valid);
+  const missingBindingForGC = (G || C) && !sameEpisodeAudit.provided;
+  const gValid = G && sameEpisodeAudit.provided && sameEpisodeAudit.valid;
+  const cValid = C && sameEpisodeAudit.provided && sameEpisodeAudit.valid;
   const specimenOrigin = String(episode.specimen_origin || 'SYNTHETIC').trim().toUpperCase();
   const custodianId = String(episode.custodian_id || '').trim();
   const generatorId = String(episode.generator_id || '').trim();
@@ -175,6 +188,7 @@ function fallbackEvaluateGoldenEgg(episode = {}) {
   if (!jValid) blockers.push('HELD_SURFACE_J_EXCEEDED');
   if (!G) blockers.push('HELD_SURFACE_G_UNSATISFIED');
   if (!C) blockers.push('HELD_SURFACE_C_UNSATISFIED');
+  if (missingBindingForGC) blockers.push('HELD_MISSING_SAME_EPISODE_BINDING');
   for (const b of sameEpisodeAudit.blockers) blockers.push(b);
   if (isSynthetic) blockers.push('HELD_SYNTHETIC_SPECIMEN_ZERO_EMPIRICAL_CREDIT');
   if (isDigitalTwin) blockers.push('HELD_DIGITAL_TWIN_ZERO_EXTERIORITY_CREDIT');
@@ -207,7 +221,7 @@ function fallbackEvaluateGoldenEgg(episode = {}) {
   };
 }
 
-async function loadGoldenEggEvaluator() {
+async function loadGoldenEggEvaluator({ allowBuiltInFallback = false } = {}) {
   const candidate = path.resolve(
     process.cwd(),
     'app',
@@ -216,25 +230,35 @@ async function loadGoldenEggEvaluator() {
     'golden-egg-readiness-evaluator.js'
   );
   if (fs.existsSync(candidate)) {
-    const mod = await import(pathToFileURL(candidate).href);
-    if (typeof mod.evaluateGoldenEggEpisodeReadiness === 'function') {
-      return { fn: mod.evaluateGoldenEggEpisodeReadiness, source: 'PR1867_CANONICAL_EVALUATOR' };
+    try {
+      const mod = await import(pathToFileURL(candidate).href);
+      if (typeof mod.evaluateGoldenEggEpisodeReadiness === 'function') {
+        return { fn: mod.evaluateGoldenEggEpisodeReadiness, source: 'PR1867_CANONICAL_EVALUATOR', available: true };
+      }
+      return { fn: null, source: 'CANONICAL_EVALUATOR_INVALID_EXPORT', available: false };
+    } catch {
+      return { fn: null, source: 'CANONICAL_EVALUATOR_IMPORT_FAILED', available: false };
     }
   }
-  return { fn: fallbackEvaluateGoldenEgg, source: 'BUILT_IN_E_STAR_FALLBACK' };
+  if (allowBuiltInFallback) {
+    return { fn: fallbackEvaluateGoldenEgg, source: 'BUILT_IN_E_STAR_FALLBACK_NO_CANONICAL_MODULE', available: true };
+  }
+  return { fn: null, source: 'CANONICAL_EVALUATOR_MISSING', available: false };
 }
 
-export async function verifyWh1002PrecommitmentBundle(bundle = {}) {
+export async function verifyWh1002PrecommitmentBundle(bundle = {}, options = {}) {
   const commitment =
-    bundle.commitment_payload && typeof bundle.commitment_payload === 'object'
+    bundle.commitment_payload && typeof bundle.commitment_payload === 'object' && !Array.isArray(bundle.commitment_payload)
       ? bundle.commitment_payload
       : null;
   const declaredSha = String(bundle.precommitment_sha256 || '').trim().toLowerCase();
-  const sealedAtMs = Date.parse(String(bundle.sealed_at_utc || ''));
-  const executedAtMs = Date.parse(String(bundle.executed_at_utc || ''));
-  const custodianId = String(bundle.custodian_id || '').trim();
-  const generatorId = String(bundle.generator_id || '').trim();
-  const specimenOrigin = String(bundle.specimen_origin || 'SYNTHETIC').trim().toUpperCase();
+  const sealedAtRaw = String(bundle.sealed_at_utc ?? commitment?.sealed_at_utc ?? '').trim();
+  const executedAtRaw = String(bundle.executed_at_utc || '').trim();
+  const sealedAtMs = Date.parse(sealedAtRaw);
+  const executedAtMs = Date.parse(executedAtRaw);
+  const custodianId = String(bundle.custodian_id ?? commitment?.custodian_id ?? '').trim();
+  const generatorId = String(bundle.generator_id ?? commitment?.generator_id ?? '').trim();
+  const specimenOrigin = String(bundle.specimen_origin ?? commitment?.specimen_origin ?? 'SYNTHETIC').trim().toUpperCase();
   const externalCustodianVerified = bundle.external_custodian_verified === true;
   const candidateSurfaceDefs = [
     bundle.surface_definitions,
@@ -246,40 +270,128 @@ export async function verifyWh1002PrecommitmentBundle(bundle = {}) {
     bundle.episode?.same_episode_binding,
     commitment?.same_episode_binding
   ].filter((v) => v !== undefined && v !== null);
-  const surfaceDefinitions = candidateSurfaceDefs[0] ?? null;
-  const sameEpisodeBinding = candidateSameEpisodes[0] ?? null;
+  const surfaceDefinitions = commitment?.surface_definitions ?? candidateSurfaceDefs[0] ?? null;
+  const sameEpisodeBinding = commitment?.same_episode_binding ?? candidateSameEpisodes[0] ?? null;
 
   const blockers = [];
+  const pushBlocker = (b) => {
+    if (!blockers.includes(b)) blockers.push(b);
+  };
   let computedSha = null;
   if (!commitment) {
-    blockers.push('MISSING_COMMITMENT_PAYLOAD');
+    pushBlocker('MISSING_COMMITMENT_PAYLOAD');
   } else {
-    computedSha = computeWh1002PrecommitmentDigest(commitment);
-    if (!/^[0-9a-f]{64}$/.test(declaredSha) || declaredSha !== computedSha) {
-      blockers.push('HASH_MISMATCH');
+    try {
+      computedSha = computeWh1002PrecommitmentDigest(commitment);
+      if (!/^[0-9a-f]{64}$/.test(declaredSha) || declaredSha !== computedSha) {
+        pushBlocker('HASH_MISMATCH');
+      }
+    } catch {
+      pushBlocker('UNSERIALIZABLE_COMMITMENT_PAYLOAD');
+    }
+
+    // C-2: Require security-critical metadata to be bound INSIDE the SHA-256 commitment_payload
+    const requiredBoundFields = [
+      'sealed_at_utc',
+      'custodian_id',
+      'generator_id',
+      'specimen_origin',
+      'surface_definitions',
+      'same_episode_binding'
+    ];
+    for (const field of requiredBoundFields) {
+      if (commitment[field] === undefined || commitment[field] === null || commitment[field] === '') {
+        pushBlocker('HELD_UNBOUND_PRECOMMITMENT_METADATA');
+        break;
+      }
+    }
+
+    // Reject any outer-field tampering disagreeing with the signed commitment_payload
+    const normStr = (v) => String(v ?? '').trim();
+    const outerMatches = [
+      bundle.sealed_at_utc !== undefined && normStr(bundle.sealed_at_utc) !== normStr(commitment.sealed_at_utc),
+      bundle.custodian_id !== undefined && normStr(bundle.custodian_id) !== normStr(commitment.custodian_id),
+      bundle.generator_id !== undefined && normStr(bundle.generator_id) !== normStr(commitment.generator_id),
+      bundle.specimen_origin !== undefined && normStr(bundle.specimen_origin).toUpperCase() !== normStr(commitment.specimen_origin).toUpperCase()
+    ];
+    if (outerMatches.some(Boolean)) {
+      pushBlocker('HELD_PRECOMMITMENT_FIELD_MISMATCH');
+    }
+
+    // Enforce cross-location canonical equality for surface_definitions & same_episode_binding
+    try {
+      if (candidateSurfaceDefs.length > 1) {
+        const ref = canonicalize(candidateSurfaceDefs[0]);
+        if (candidateSurfaceDefs.some((d) => canonicalize(d) !== ref)) {
+          pushBlocker('HELD_PRECOMMITMENT_FIELD_MISMATCH');
+        }
+      }
+      if (candidateSameEpisodes.length > 1) {
+        const ref = canonicalize(candidateSameEpisodes[0]);
+        if (candidateSameEpisodes.some((b) => canonicalize(b) !== ref)) {
+          pushBlocker('HELD_PRECOMMITMENT_FIELD_MISMATCH');
+        }
+      }
+    } catch {
+      pushBlocker('UNSERIALIZABLE_COMMITMENT_PAYLOAD');
     }
   }
 
   if (!Number.isFinite(sealedAtMs) || !Number.isFinite(executedAtMs)) {
-    blockers.push('INVALID_CHRONOLOGY_TIMESTAMPS');
+    pushBlocker('INVALID_CHRONOLOGY_TIMESTAMPS');
   } else if (!(sealedAtMs < executedAtMs)) {
-    blockers.push('RETROACTIVE_SEAL_TIMESTAMP');
+    pushBlocker('RETROACTIVE_SEAL_TIMESTAMP');
   }
 
   if (!custodianId || !generatorId || custodianId.toLowerCase() === generatorId.toLowerCase()) {
-    blockers.push('CIRCULAR_CUSTODIAN_OVERLAP');
+    pushBlocker('CIRCULAR_CUSTODIAN_OVERLAP');
   }
   if (!externalCustodianVerified) {
-    blockers.push('EXTERNAL_CUSTODIAN_UNVERIFIED');
+    pushBlocker('EXTERNAL_CUSTODIAN_UNVERIFIED');
   }
   if (specimenOrigin !== 'EXTERNAL_EMPIRICAL') {
-    blockers.push('SYNTHETIC_ORIGIN_HELD');
+    pushBlocker('SYNTHETIC_ORIGIN_HELD');
   }
   if (DIGITAL_TWIN_ORIGINS.has(specimenOrigin)) {
-    blockers.push('DIGITAL_TWIN_ZERO_EXTERIORITY_CREDIT');
+    pushBlocker('DIGITAL_TWIN_ZERO_EXTERIORITY_CREDIT');
   }
 
-  const { fn: evalReadiness, source: evaluatorSource } = await loadGoldenEggEvaluator();
+  const canonicalModulePath = path.resolve(
+    process.cwd(),
+    'app',
+    'dome-world',
+    'western-horizon',
+    'golden-egg-readiness-evaluator.js'
+  );
+  const allowFallback =
+    options.allowBuiltInFallback !== undefined
+      ? Boolean(options.allowBuiltInFallback)
+      : !fs.existsSync(canonicalModulePath);
+  const { fn: evalReadiness, source: evaluatorSource, available: evaluatorAvailable } =
+    await loadGoldenEggEvaluator({ allowBuiltInFallback: allowFallback });
+
+  if (!evaluatorAvailable || typeof evalReadiness !== 'function') {
+    pushBlocker('HELD_CANONICAL_EVALUATOR_UNAVAILABLE');
+    return Object.freeze({
+      schema: WH1002_PRECOMMIT_SCHEMA,
+      precommitment_verified: false,
+      computed_precommitment_sha256: computedSha,
+      declared_precommitment_sha256: declaredSha || null,
+      chronology_monotonic:
+        Number.isFinite(sealedAtMs) && Number.isFinite(executedAtMs) && sealedAtMs < executedAtMs,
+      blockers: Object.freeze(blockers),
+      evaluator_source: evaluatorSource,
+      readiness: null,
+      golden_egg_earned: false,
+      western_horizon_empirical_credit: 0,
+      zeta_bo_empirical_credit: 0,
+      digital_twin_exteriority_credit: 0,
+      auto_reopen_issue_1002: false,
+      human_closure_required: true,
+      disposition: 'HELD_CANONICAL_EVALUATOR_UNAVAILABLE'
+    });
+  }
+
   const readiness = evalReadiness({
     ...(bundle.episode || {}),
     surface_definitions: surfaceDefinitions,
@@ -294,26 +406,23 @@ export async function verifyWh1002PrecommitmentBundle(bundle = {}) {
 
   for (const extraDefs of candidateSurfaceDefs) {
     const extraAudit = fallbackAuditSurfaceDefinitions(extraDefs);
-    if (extraAudit.drift_detected && !blockers.includes('HELD_CANONICAL_SURFACE_DRIFT')) {
-      blockers.push('HELD_CANONICAL_SURFACE_DRIFT');
-    }
+    if (extraAudit.drift_detected) pushBlocker('HELD_CANONICAL_SURFACE_DRIFT');
   }
   for (const extraBinding of candidateSameEpisodes) {
     const extraEp = fallbackAuditSameEpisode(extraBinding);
     if (extraEp.provided && !extraEp.valid) {
-      for (const b of extraEp.blockers) {
-        if (!blockers.includes(b)) blockers.push(b);
-      }
+      for (const b of extraEp.blockers) pushBlocker(b);
     }
   }
 
-  if (readiness?.surface_definition_audit?.drift_detected && !blockers.includes('HELD_CANONICAL_SURFACE_DRIFT')) {
-    blockers.push('HELD_CANONICAL_SURFACE_DRIFT');
+  if (readiness?.surface_definition_audit?.drift_detected) {
+    pushBlocker('HELD_CANONICAL_SURFACE_DRIFT');
   }
   if (readiness?.same_episode_binding_audit?.provided && !readiness?.same_episode_binding_audit?.valid) {
-    for (const b of readiness.same_episode_binding_audit.blockers || []) {
-      if (!blockers.includes(b)) blockers.push(b);
-    }
+    for (const b of readiness.same_episode_binding_audit.blockers || []) pushBlocker(b);
+  }
+  if (readiness?.blockers?.includes('HELD_MISSING_SAME_EPISODE_BINDING')) {
+    pushBlocker('HELD_MISSING_SAME_EPISODE_BINDING');
   }
 
   const precommitmentValid = blockers.length === 0;

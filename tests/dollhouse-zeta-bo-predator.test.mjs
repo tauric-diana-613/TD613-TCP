@@ -519,3 +519,67 @@ test('Live /dollhouse-audit Six-Role Dispatcher Integration: Positive UNANIMOUS_
   assert.equal(hostile.machine_receipt.primary_decision, 'HELD');
   assert.ok(hostile.machine_receipt.detected_infractions.includes('CONDITION_REQUIRED'));
 });
+
+test('Coalition Pass #4 Hardening: AP-04 Target-Subspace Blindness, E-1 Non-Gaussian, E-2 FADT Early-Stop, E-4 Coupled 2-Mutants, Monotonic CAS & NC-21 Budget Exhaustion', () => {
+  // AP-04: Rectangular m x n + target-subspace blindness v_secret in ker(O_A) vs leaking v_secret not in ker(O_A)
+  const blindOk = evaluateDualApertureStealthDuality({
+    defenderOperator: [[1, 0], [0, 1], [1, 1]],
+    adversaryPublicChannel: [[1, 0]],
+    secretDirection: [0, 1],
+    nonGaussianNoiseConfig: { rho: 0.546 },
+  });
+  assert.equal(blindOk.defender_identifiable, true);
+  assert.equal(blindOk.target_subspace_blind, true);
+  assert.equal(blindOk.dual_aperture_stealth_satisfied, true);
+
+  // Rank-deficient O_A that STILL observes v_secret = [1, 0] must fail stealth!
+  const blindLeaked = evaluateDualApertureStealthDuality({
+    defenderOperator: [[1, 0], [0, 1]],
+    adversaryPublicChannel: [[1, 0], [0, 0]],
+    secretDirection: [1, 0],
+  });
+  assert.equal(blindLeaked.adversary_public_svd.rank, 1);
+  assert.equal(blindLeaked.target_subspace_blind, false);
+  assert.equal(blindLeaked.dual_aperture_stealth_satisfied, false);
+
+  // E-1: Invalid non-Gaussian noise envelope (nu <= 2) must fail defender_identifiable
+  const badNg = evaluateDualApertureStealthDuality({
+    defenderOperator: [[1, 0], [0, 1]],
+    adversaryPublicChannel: [[0.5, 0.5], [0.5, 0.5]],
+    nonGaussianNoiseConfig: { rho: 0.546, student_t_dfs: [2] },
+  });
+  assert.equal(badNg.defender_identifiable, false);
+  assert.equal(badNg.dual_aperture_stealth_satisfied, false);
+
+  // ZBO-CAS: Retroactive clock tau_exec < tau_obs & empty adversarySuite must fail closed
+  const retroCas = runClosedLoopCegisSynthesizer({
+    initialPlan: { ok: true },
+    adversarySuite: [{ id: 'A1', attack: () => ({ broken: false }) }],
+    clocks: { tau_env: 100, tau_obs: 100, tau_exec: 99, cas_max_drift: 1 },
+  });
+  assert.equal(retroCas.cas_monotonic, false);
+  assert.equal(retroCas.cas_fresh, false);
+  assert.equal(retroCas.converged_within_pi_sim_and_bench, false);
+
+  const emptySuite = runClosedLoopCegisSynthesizer({
+    initialPlan: { ok: true },
+    adversarySuite: [],
+    clocks: { tau_env: 100, tau_obs: 100, tau_exec: 100, cas_max_drift: 1 },
+  });
+  assert.equal(emptySuite.adversary_suite_non_empty, false);
+  assert.equal(emptySuite.converged_within_pi_sim_and_bench, false);
+
+  // E-2 & E-4: THOMA crucible emits FADT Action-Sufficient early-stop + coupled 2-mutant kill rate = 1
+  const thomaFastBot = assayThomaRescueCrucible({ aiBotSynthesisLatencyMs: 200 });
+  assert.equal(thomaFastBot.ready_for_human_signing_review, true);
+  assert.equal(thomaFastBot.fadt_action_sufficient_early_stop.early_stop_directive, 'STOP_PROBING_ACTION_SUFFICIENT_FIBER');
+  assert.equal(thomaFastBot.paranoid_mutation_sensitivity.flag_level_single_mutant_kill_rate, 1);
+  assert.equal(thomaFastBot.paranoid_mutation_sensitivity.coupled_2_mutants_tested, 3);
+  assert.equal(thomaFastBot.paranoid_mutation_sensitivity.coupled_2_mutant_kill_rate, 1);
+
+  // AP-16: NC-21 budget exhaustion emits HOLD_FIXPOINT_NOT_REACHED (non-tautological)
+  const nc21Hold = verifyNC21SedgwickianAlternationFixedPoint({ maxPasses: 2 });
+  assert.equal(nc21Hold.disposition, 'HOLD_FIXPOINT_NOT_REACHED');
+  assert.equal(nc21Hold.fixpoint_reached_in_pi_sim, false);
+  assert.equal(nc21Hold.verified, false);
+});
