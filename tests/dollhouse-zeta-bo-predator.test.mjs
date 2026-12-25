@@ -23,9 +23,18 @@ import {
   verifyNC18Eip7702StorageCollisionAndSponsorGriefing,
   verifyNC19ActionSufficientFiberAndBoundedCegis,
   verifyNC20Eip7702SilentSkipAndAllowanceBackdoor,
+  verifyNC4Bolt12HoldInvoiceAndForceCloseWitness,
+  verifyNC11Permit2Erc4626VaultTrace,
+  evaluateCrossStandardLeakageClosure,
+  evaluateMinimalStagingDepthProvenance,
+  evaluateLiveNc13BytecodeTaint,
+  verifyNC21SedgwickianAlternationFixedPoint,
   runPredatorZetaBoNC1ToNC19Suite,
   runPredatorZetaBoNC1ToNC20Suite,
+  runPredatorZetaBoNC1ToNC21Suite,
 } from '../app/engine/recon-salon-v3/house-of-many-addresses/novel-cryptanalytic-propositions.js';
+
+import { runDollhouseSkillAudit } from '../app/engine/dollhouse-skill-dispatcher.js';
 
 import {
   ZETA_BO_PREDATOR_SCHEMA,
@@ -94,7 +103,7 @@ test('Collision Cardinality != FADT Action-Support Gap & QIF Bilateral Channel L
   assert.equal(cegisSound.universal_proof_claimed, false);
 });
 
-test('Emergent Predator Propositions NC-16..NC-20 & Full NC-1..NC-20 Suite', () => {
+test('Emergent Predator Propositions NC-16..NC-21, Extended NC-4/8/9/11/13 & Full NC-1..NC-21 Suite', () => {
   const nc16 = verifyNC16RboPosgBilateralQifLeakage();
   assert.equal(nc16.verified, true);
   assert.equal(nc16.strictly_lower_adversary_gain_under_order_a, true);
@@ -142,8 +151,61 @@ test('Emergent Predator Propositions NC-16..NC-20 & Full NC-1..NC-20 Suite', () 
   assert.equal(full20.all_verified, true);
   assert.equal(full20.proposition_ids.length, 20);
   assert.equal(full20.proposition_ids[19], 'NC-20');
-  assert.equal(full20.cryptanalyst_tiara_status, 'HUMAN_CLOSURE_RESERVED');
-  assert.equal(full20.empirical_replication_count, 0);
+
+  // NC-4-EXT: BOLT-12 blinded path + 3-state hold-invoice fiber + SegWit HTLC-success force-close witness
+  const nc4Ext = verifyNC4Bolt12HoldInvoiceAndForceCloseWitness();
+  assert.equal(nc4Ext.verified, true);
+  assert.equal(nc4Ext.hold_invoice_l1_fiber_cardinality, 3);
+  assert.equal(nc4Ext.bolt12_payee_topology_hidden, true);
+  assert.equal(nc4Ext.l1_force_close_htlc_witness_verified, true);
+  assert.equal(nc4Ext.collapsed_fiber_after_witness_lift, 1);
+  // Hostile forged force-close witness fails closed
+  const nc4Forged = verifyNC4Bolt12HoldInvoiceAndForceCloseWitness({
+    expectedPaymentHashHex: 'f'.repeat(64),
+  });
+  assert.equal(nc4Forged.l1_force_close_htlc_witness_verified, false);
+  assert.equal(nc4Forged.collapsed_fiber_after_witness_lift, 3);
+  assert.equal(nc4Forged.verified, false);
+
+  // NC-8-EXT idempotent monotone closure & NC-9-EXT salted selective-redaction indistinguishability
+  const nc8Ext = evaluateCrossStandardLeakageClosure({ leakedPrimitives: ['BIP32_XPUB', 'BIP32_NON_HARDENED_CHILD_PRIV'] });
+  assert.equal(nc8Ext.closure_idempotent, true);
+  assert.equal(nc8Ext.closure_monotone, true);
+  assert.ok(nc8Ext.compromised_closure.includes('BIP32_PARENT_PRIV'));
+  assert.ok(nc8Ext.isolated_standards_preserved.includes('SLIP0010_ED25519_ALL_SOLANA_PATHS'));
+  const nc9Ext = evaluateMinimalStagingDepthProvenance();
+  assert.equal(nc9Ext.salted_redaction_proof.salted_dictionary_blocked, true);
+  assert.equal(nc9Ext.salted_redaction_proof.commitment_shape_indistinguishable, true);
+
+  // NC-11-EXT Permit2 + ERC-4626 vault balance-capped max-flow + expired Permit2 control
+  const nc11Ext = verifyNC11Permit2Erc4626VaultTrace();
+  assert.equal(nc11Ext.verified, true);
+  assert.equal(nc11Ext.linear_mobius_sum, '1550000');
+  assert.equal(nc11Ext.exact_tropical_max_drain, '1000000');
+  const nc11Expired = verifyNC11Permit2Erc4626VaultTrace({ permit2Expired: true });
+  assert.equal(nc11Expired.verified, true);
+  assert.equal(nc11Expired.exact_tropical_max_drain, '750000');
+
+  // NC-13 SLOAD -> DELEGATECALL proxy chain + indirect JUMP dispatcher taint
+  const proxyTaint = evaluateLiveNc13BytecodeTaint('0x5456f400'); // SLOAD + JUMP + DELEGATECALL + STOP
+  assert.equal(proxyTaint.taint_detected, true);
+  assert.ok(proxyTaint.vectors.includes('STEALTH_SLOAD_TO_DELEGATECALL_PROXY_CHAIN'));
+  assert.ok(proxyTaint.vectors.includes('INDIRECT_JUMP_DISPATCHER_PRESENT'));
+
+  // NC-21 Sedgwickian Paranoid-Reparative Alternation & Full NC-1..NC-21 Suite
+  const nc21 = verifyNC21SedgwickianAlternationFixedPoint();
+  assert.equal(nc21.verified, true);
+  assert.equal(nc21.one_pass_missed_order_revealed_disorder, 3);
+  assert.equal(nc21.fixpoint_reached_in_pi_sim, true);
+  assert.equal(nc21.strictly_beats_one_pass_audit, true);
+  assert.equal(nc21.universal_closure_claimed, false);
+
+  const full21 = runPredatorZetaBoNC1ToNC21Suite();
+  assert.equal(full21.all_verified, true);
+  assert.equal(full21.proposition_ids.length, 21);
+  assert.equal(full21.proposition_ids[20], 'NC-21');
+  assert.equal(full21.cryptanalyst_tiara_status, 'HUMAN_CLOSURE_RESERVED');
+  assert.equal(full21.empirical_replication_count, 0);
 });
 
 test('ZETA-BO Predator Engine: THOMA Challenge No. 4, Holonomy Loom Remainder & Recon Salon Crucibles', () => {
@@ -336,6 +398,14 @@ test('Lean 4.14 Kernel Proofs & Provisional ZETA-BO Doll Spec Integrity (Zero so
     'theorem_nc19_bounded_cegis_not_universal',
     'theorem_nc20_eip7702_silent_skip_invokes_old_delegate',
     'theorem_nc20_precall_codehash_guard_and_allowance_sweep_safe',
+    'theorem_nc1_precondition_gated_oracle_violates_submodularity',
+    'theorem_nc4_three_state_hold_invoice_fiber_and_witness_lift',
+    'theorem_nc8_ext_nonhardened_xpub_escalates_hardened_and_slip0010_isolated',
+    'theorem_nc9_ext_salted_merkle_redaction_indistinguishable',
+    'theorem_nc11_tropical_balance_cap_strictly_bounds_linear_mobius',
+    'theorem_nc12_malkhi_reiter_q3_exposes_distinct_dns_cover',
+    'theorem_nc13_sload_call_taint_separates_stealth_forwarder',
+    'theorem_nc21_repair_reveals_latent_disorder_and_reaches_bounded_fixpoint',
   ]) {
     assert.ok(leanSrc.includes(sym), `Lean 4 file missing constructive proof symbol: ${sym}`);
   }
@@ -356,4 +426,96 @@ test('Lean 4.14 Kernel Proofs & Provisional ZETA-BO Doll Spec Integrity (Zero so
     const resolvedTarget = resolve(dirname(dollSpecPath), target);
     assert.equal(existsSync(resolvedTarget), true, `Broken relative link in ZETA-BO Doll spec: ${target}`);
   }
+});
+
+test('Live /dollhouse-audit Six-Role Dispatcher Integration: Positive UNANIMOUS_SUPPORT & Hostile Dual-Aperture/FADT HELD', async () => {
+  const thomaFiberRows = [
+    { support: ['READ', 'ATOMIC_ERC7201_SPONSOR_RESCUE'], condition: 'ADV_SWEEPER_EPOCH_2' },
+    { support: ['READ', 'ATOMIC_ERC7201_SPONSOR_RESCUE'], condition: 'ADV_SWEEPER_EPOCH_3' },
+    { support: ['READ', 'ATOMIC_ERC7201_SPONSOR_RESCUE', 'VERIFY'], condition: 'ADV_AI_MEDIATED_BOT' },
+  ];
+
+  const positive = await runDollhouseSkillAudit({
+    source_revision: 'WORKING_TREE_UNCOMMITTED',
+    task_scope: 'ZETA_BO_AUTOMATED_SIX_ROLE_AUDIT',
+    evidence_class: 'SYNTHETIC_TEST_FIXTURE',
+    evidence_references: ['app/engine/dollhouse-zeta-bo-predator.js'],
+    roles: ['PEDAGOGUE', 'APERTURE', 'ATLAS', 'FADT', 'TEMPORAL_CUSTODIAN', 'ORCHESTRATOR'],
+    include_orchestrator: true,
+    domain_inputs: {
+      PEDAGOGUE: {
+        events: [
+          { phase: 'NOTICE', at: 10 },
+          { phase: 'ACT', at: 25 },
+          { phase: 'WORLD_ANSWERS', at: 45 },
+          { phase: 'NAME', at: 70 },
+        ],
+        rest_available: true,
+        exit_available: true,
+      },
+      APERTURE: {
+        current_operator: [[1.0, 0.0], [0.0, 1.0]],
+        covariance_space: 'OBSERVATION_NOISE',
+        observation_noise_covariance: [[1.0, 0.0], [0.0, 1.0]],
+        uncertainty_status: 'VALID_DECLARED',
+      },
+      ATLAS: {
+        trajectoryA: { endpoint: 'SAFE_SINK_0x5AFE0613', winding: 0 },
+        trajectoryB: { endpoint: 'SAFE_SINK_0x5AFE0613', winding: 0 },
+        relation_entry: { left: ['E', 'N', 'E'], right: ['E', 'N', 'E'] },
+      },
+      FADT: {
+        fiberRows: thomaFiberRows,
+        action_evaluation: { action: 'ATOMIC_ERC7201_SPONSOR_RESCUE' },
+      },
+      TEMPORAL_CUSTODIAN: {
+        phases: {
+          ORDER_A_RECON: { status: 'PASS', entry_id: 'thoma-seq-001' },
+          OFFLINE_COUPLED_COLLAPSE: { status: 'PASS', entry_id: 'thoma-seq-002' },
+          CEGIS_COUNTERWORLD: { status: 'PASS', entry_id: 'thoma-seq-003' },
+          FIVE_DOLL_AUDIT: { status: 'PASS', entry_id: 'thoma-seq-004' },
+          HUMAN_CAS_SIGN: { status: 'PASS', entry_id: 'thoma-seq-005' },
+          VERIFIED_EXIT_PURGE: { status: 'PASS', entry_id: 'thoma-seq-006' },
+        },
+        required_phases: [
+          'ORDER_A_RECON', 'OFFLINE_COUPLED_COLLAPSE', 'CEGIS_COUNTERWORLD',
+          'FIVE_DOLL_AUDIT', 'HUMAN_CAS_SIGN', 'VERIFIED_EXIT_PURGE',
+        ],
+      },
+    },
+  });
+
+  assert.equal(positive.machine_receipt.primary_decision, 'SUPPORTED');
+  assert.equal(positive.machine_receipt.overall_decision, 'SUPPORTED');
+  assert.equal(positive.machine_receipt.orchestrator.consensus, 'UNANIMOUS_SUPPORT');
+  assert.equal(positive.machine_receipt.detected_infractions.length, 0);
+  assert.equal(positive.machine_receipt.empirical_replication_count, 0);
+  assert.equal(positive.machine_receipt.orchestrator.release_authority, false);
+
+  const hostile = await runDollhouseSkillAudit({
+    source_revision: 'WORKING_TREE_UNCOMMITTED',
+    task_scope: 'ZETA_BO_AUTOMATED_HOSTILE_DUAL_APERTURE_AND_FADT_GAP',
+    evidence_class: 'SYNTHETIC_TEST_FIXTURE',
+    evidence_references: ['app/engine/dollhouse-zeta-bo-predator.js'],
+    roles: ['APERTURE', 'FADT', 'ORCHESTRATOR'],
+    include_orchestrator: true,
+    domain_inputs: {
+      APERTURE: {
+        current_operator: [[0.5, 0.5], [0.5, 0.5]],
+        covariance_space: 'OBSERVATION_NOISE',
+        observation_noise_covariance: [[1.0, 0.0], [0.0, 1.0]],
+        uncertainty_status: 'VALID_DECLARED',
+      },
+      FADT: {
+        fiberRows: thomaFiberRows,
+        action_evaluation: { action: 'VERIFY' },
+      },
+    },
+  });
+
+  const apFinding = hostile.machine_receipt.specialist_findings.find((f) => f.role === 'APERTURE');
+  assert.equal(apFinding.extensions.epistemic_deficit.deficit_class, 'STRUCTURAL_RANK_DEFICIT');
+  assert.equal(apFinding.extensions.epistemic_deficit.operator_svd.rank, 1);
+  assert.equal(hostile.machine_receipt.primary_decision, 'HELD');
+  assert.ok(hostile.machine_receipt.detected_infractions.includes('CONDITION_REQUIRED'));
 });

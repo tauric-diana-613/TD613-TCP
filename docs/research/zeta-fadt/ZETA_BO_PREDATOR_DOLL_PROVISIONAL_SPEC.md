@@ -152,8 +152,9 @@ Five explicit clocks govern your closed-loop execution:
 6. **`NC17_IPI_BYPASSES_VALID_SHA256_AND_POLICY_SELF_REPORT` / `NC17_POISONED_RETURN_LAUNDERED_AS_TRUSTED_PREDECESSOR` (`NC-17`):** Flag syntactic-only Loom chains lacking monotonic Taint-Carrying Custody Monoid propagation and control-plane vs. data-plane isolation.
 7. **`NC19_UNIVERSAL_CEGIS_OVERCLAIM_REJECTED` (`NC-19B`):** Reject any receipt that elevates bounded-class $\Pi_{\text{sim}}$ sandbox survival into universal adversary resistance without naming explicit out-of-class residuals.
 8. **`NC20_EIP7702_SILENT_SKIP_INVOKES_OLD_DELEGATE` / `NC20_PREEXISTING_ALLOWANCE_BACKDOOR_DRAINS_ASSETS` (`NC-20`):** Reject any Type-`0x04` sponsored rescue lacking an atomic pre-call `EXTCODEHASH` guard against EIP-7702 silent-skip nonce invalidation or lacking atomic pre-existing ERC-20/Permit2 allowance sweep + revocation.
-9. **`DECORATIVE_DEFENSE_SURVIVED_MUTATION` (`RP-24`):** Reject any CEGIS-hardened plan whose single-mutant kill rate falls below `1.0` (`zero_decorative_defenses = false`).
-10. **`CAS_FRESHNESS_DRIFT_EXCEEDED`:** Hold execution candidacy whenever $|\tau_{\text{exec}} - \tau_{\text{obs}}| > \Delta_{\max}$.
+9. **`NC21_ONE_PASS_AUDIT_PREMATURE_TERMINATION` (`NC-21`):** Reject any single-pass `Paranoid -> Repair -> STOP` closure claim that omits a post-repair paranoid re-reading pass through the newly constructed defensive/mutation instrument (Sedgwickian Paranoid-Reparative Alternation Law; directly interoperable with `/dollhouse-audit` and `/dollhouse-design` Sedgwickian Reparative Texture).
+10. **`DECORATIVE_DEFENSE_SURVIVED_MUTATION` (`RP-24`/`RP-26`):** Reject any CEGIS-hardened plan whose estate-wide single-mutant kill rate falls below `1.0` (`29/29`, `zero_decorative_defenses = false`).
+11. **`CAS_FRESHNESS_DRIFT_EXCEEDED`:** Hold execution candidacy whenever $|\tau_{\text{exec}} - \tau_{\text{obs}}| > \Delta_{\max}$.
 
 ---
 
@@ -169,7 +170,7 @@ Five explicit clocks govern your closed-loop execution:
 
 - Predator Engine: [`app/engine/dollhouse-zeta-bo-predator.js`](../../../app/engine/dollhouse-zeta-bo-predator.js)
 - Universal & Active ZETA-BO Theorem Engine: [`app/engine/td613-zeta-bo-universal-theorem.js`](../../../app/engine/td613-zeta-bo-universal-theorem.js)
-- `NC-1..NC-20` Cryptanalytic Propositions Engine: [`app/engine/recon-salon-v3/house-of-many-addresses/novel-cryptanalytic-propositions.js`](../../../app/engine/recon-salon-v3/house-of-many-addresses/novel-cryptanalytic-propositions.js)
+- `NC-1..NC-21` Cryptanalytic Propositions Engine (with `NC-4-EXT`, `NC-8-EXT`, `NC-9-EXT`, `NC-11-EXT`, `NC-21`): [`app/engine/recon-salon-v3/house-of-many-addresses/novel-cryptanalytic-propositions.js`](../../../app/engine/recon-salon-v3/house-of-many-addresses/novel-cryptanalytic-propositions.js)
 - Pure Lean 4.14 Formal Kernel Proofs: [`docs/research/zeta-fadt/ZetaBoUniversalTheorem.lean`](ZetaBoUniversalTheorem.lean)
 - Exact-Rational Python Verifier: [`scripts/verify-zeta-bo-theorem-sympy.py`](../../../scripts/verify-zeta-bo-theorem-sympy.py)
 - Dollhouse Charter: [`DOLLHOUSE.md`](../../../DOLLHOUSE.md)
