@@ -28,6 +28,63 @@ import {
   evaluateQifBilateralChannelLeakage,
   evaluateBoundedClassCegisSoundness,
 } from './td613-zeta-bo-universal-theorem.js';
+import { computeFadtFiberBounds } from './dollhouse-fadt-reparative-assistance.js';
+import {
+  auditTypedEpistemicDeficit,
+  computeMatrixSvd,
+  validateCovarianceMatrix,
+} from './aperture-v32-typed-epistemic-deficit.js';
+import { auditDollhouseDromologicalCadence } from './dollhouse-pedagogue-dromological.js';
+import { auditAtlasHolonomyHistoryParity } from './dollhouse-atlas-relational-custody.js';
+import { auditTemporalLedgerNonRetroactivity } from './dollhouse-temporal-custodian.js';
+
+/**
+ * Dual-Aperture Stealth Duality (Emergent Pass-3 Synthesis with Real Aperture Jacobi SVD):
+ * Invokes TD613's real Aperture v3.2/v3.3 SVD & covariance engines simultaneously on:
+ *   (1) Defender observation operator O_D (must be full-rank, well-conditioned, SPD Sigma > 0), and
+ *   (2) Reciprocal Adversary public on-chain channel O_A | Y_pub (must exhibit STRUCTURAL_RANK_DEFICIT,
+ *       rank < dim, sigma_min = 0 so the opponent cannot invert Defender's pre-submission intent).
+ */
+export function evaluateDualApertureStealthDuality({
+  defenderOperator = [[1.0, 0.0], [0.0, 1.0]],
+  defenderNoiseCov = [[1.0, 0.0], [0.0, 1.0]],
+  adversaryPublicChannel = [[0.5, 0.5], [0.5, 0.5]],
+} = {}) {
+  const defSvd = computeMatrixSvd(defenderOperator);
+  const defCov = validateCovarianceMatrix(defenderNoiseCov, defenderOperator.length);
+  const defAudit = auditTypedEpistemicDeficit({
+    current_operator: defenderOperator,
+    uncertainty_status: defCov.valid ? 'VALID_DECLARED' : 'INVALID',
+    noise_covariance: defenderNoiseCov,
+  });
+
+  const advSvd = computeMatrixSvd(adversaryPublicChannel);
+  const advAudit = auditTypedEpistemicDeficit({
+    current_operator: adversaryPublicChannel,
+    uncertainty_status: 'VALID_DECLARED',
+    noise_covariance: [[1.0, 0.0], [0.0, 1.0]],
+  });
+
+  const defenderIdentifiable =
+    defCov.valid &&
+    defSvd.rank === defenderOperator.length &&
+    defAudit.deficit_class === 'NO_DECLARED_LOCAL_IDENTIFIABILITY_DEFICIT';
+  const adversaryBlindOnPublicChannel =
+    advSvd.rank < adversaryPublicChannel.length &&
+    advAudit.deficit_class === 'STRUCTURAL_RANK_DEFICIT';
+
+  return deepFreeze({
+    schema: 'td613.dollhouse.zeta-bo.dual-aperture-stealth/v1',
+    defender_svd: { rank: defSvd.rank, singular_values: defSvd.singular_values, condition_number: defSvd.condition_number },
+    defender_covariance_valid: defCov.valid,
+    defender_deficit_class: defAudit.deficit_class,
+    defender_identifiable: defenderIdentifiable,
+    adversary_public_svd: { rank: advSvd.rank, singular_values: advSvd.singular_values, condition_number: advSvd.condition_number },
+    adversary_public_deficit_class: advAudit.deficit_class,
+    adversary_blind_on_public_channel: adversaryBlindOnPublicChannel,
+    dual_aperture_stealth_satisfied: defenderIdentifiable && adversaryBlindOnPublicChannel,
+  });
+}
 
 export const ZETA_BO_PREDATOR_SCHEMA = 'td613.dollhouse.zeta-bo-predator/v0.1';
 
@@ -189,9 +246,18 @@ export function assayThomaRescueCrucible({
     cross_chain_sink_projection_verified: false,
     sha256_preimage_bound: false,
     cas_nonce_block_locked: false,
+    selected_rescue_action: 'VERIFY', // starts inside FADT irreducible gap so real FADT engine catches unlawful widening!
+    adversary_public_channel_matrix: [[0.9, 0.1], [0.1, 0.9]], // starts leaky (rank 2) so real Aperture SVD catches invertibility!
+    safe_sink_endpoint: 'SAFE_SINK_0x5AFE0613',
+    projected_l2_sink_endpoint: 'HIJACKED_SLOT0_0xDEADBEEF', // starts divergent so real Atlas engine catches mismatch!
   },
   aiBotSynthesisLatencyMs = 3500,
 } = {}) {
+  const thomaAdversaryFiberRows = [
+    { support: ['READ', 'ATOMIC_ERC7201_SPONSOR_RESCUE'], condition: 'ADV_SWEEPER_EPOCH_2' },
+    { support: ['READ', 'ATOMIC_ERC7201_SPONSOR_RESCUE'], condition: 'ADV_SWEEPER_EPOCH_3' },
+    { support: ['READ', 'ATOMIC_ERC7201_SPONSOR_RESCUE', 'VERIFY'], condition: 'ADV_AI_MEDIATED_BOT' },
+  ];
   const adversarySuite = [
     {
       id: 'ADV_EIP7702_MEMPOOL_SWEEPER',
@@ -273,67 +339,110 @@ export function assayThomaRescueCrucible({
     },
   ];
 
-  // Loop 2: Hard constraints injected by the five statutory Dolls
+  // Loop 2: Hard constraints executed LIVE by ALL FIVE real installed TD613 statutory Doll engines
+  const buildPedagogueEvents = (plan) =>
+    plan.operator_panic_abort_surface
+      ? [
+          { phase: 'NOTICE', at: 10 },
+          { phase: 'ACT', at: 20 },
+          { phase: 'WORLD_ANSWERS', at: 30 },
+          { phase: 'NAME', at: 40 },
+        ]
+      : [
+          { phase: 'ACT', at: 10 },
+          { phase: 'NOTICE', at: 20 },
+        ];
+
+  const buildTemporalLedger = (plan) =>
+    plan.cas_nonce_block_locked
+      ? [
+          { entry_id: 'thoma-obs-1', t_sequence: 'SEQ_0001', timestamp: '2026-12-24T12:00:00Z', state: 'ORDER_A_VERIFIED', observation: 'NONCE_AND_CODE_LOCKED', registered_event: 'CAS_OBSERVE', authority: 'LOCAL_READ_ONLY', retroactive_rewrite_forbidden: true, later_reinterpretation_allowed: true },
+          { entry_id: 'thoma-sim-2', t_sequence: 'SEQ_0002', timestamp: '2026-12-24T12:00:01Z', state: 'CEGIS_HARDENED', observation: 'PI_SIM_SURVIVED', registered_event: 'CAS_SIMULATE', authority: 'LOCAL_SANDBOX', retroactive_rewrite_forbidden: true, later_reinterpretation_allowed: true },
+          { entry_id: 'thoma-exec-3', t_sequence: 'SEQ_0003', timestamp: '2026-12-24T12:00:02Z', state: 'CANDIDATE_SEALED', observation: 'HUMAN_REVIEW_READY', registered_event: 'CAS_STAGE', authority: 'HUMAN_OPERATOR_GATE', retroactive_rewrite_forbidden: true, later_reinterpretation_allowed: true },
+        ]
+      : [
+          { entry_id: 'thoma-obs-1', t_sequence: 'SEQ_0002', timestamp: '2026-12-24T12:00:05Z', state: 'UNBOUND_STALE', observation: 'UNBOUND_NONCE', registered_event: 'CAS_MISSING', authority: 'LOCAL_READ_ONLY', retroactive_rewrite_forbidden: true, later_reinterpretation_allowed: true },
+          { entry_id: 'thoma-exec-2', t_sequence: 'SEQ_0001', timestamp: '2026-12-24T12:00:01Z', state: 'OUT_OF_ORDER', observation: 'RETROACTIVE_DRIFT', registered_event: 'CAS_REVERSED', authority: 'HUMAN_OPERATOR_GATE', retroactive_rewrite_forbidden: true, later_reinterpretation_allowed: true },
+        ];
+
   const statutoryConstraints = [
     {
       doll: 'PEDAGOGUE',
-      check: (plan) =>
-        !plan.operator_panic_abort_surface
+      check: (plan) => {
+        const pedReceipt = auditDollhouseDromologicalCadence({ events: buildPedagogueEvents(plan) });
+        return pedReceipt.verdict !== 'SUPPORTED'
           ? {
               held: true,
-              code: 'PEDAGOGUE_MISSING_OPERATOR_ABORT_SURFACE',
-              reason: 'Operator must retain explicit notice, deterministic summary, and panic-abort before firing.',
+              code: 'PEDAGOGUE_ACTION_BEFORE_NOTICE_OR_MISSING_ABORT',
+              reason: `Real Pedagogue engine returned ${pedReceipt.verdict}: operator notice & abort cadence must precede action.`,
               required_mitigation: 'ADD_OPERATOR_PANIC_ABORT_SURFACE',
             }
-          : { held: false },
+          : { held: false };
+      },
     },
     {
       doll: 'APERTURE',
-      check: (plan) =>
-        !plan.gas_fee_conditioning_verified
+      check: (plan) => {
+        const dualAp = evaluateDualApertureStealthDuality({
+          defenderOperator: plan.gas_fee_conditioning_verified ? [[1.0, 0.0], [0.0, 1.0]] : [[1.0, 1.0], [1.0, 1.0]],
+          defenderNoiseCov: [[1.0, 0.0], [0.0, 1.0]],
+          adversaryPublicChannel: plan.adversary_public_channel_matrix || [[0.9, 0.1], [0.1, 0.9]],
+        });
+        return !dualAp.dual_aperture_stealth_satisfied
           ? {
               held: true,
-              code: 'APERTURE_GAS_SLIPPAGE_CONDITIONING_UNVERIFIED',
-              reason: 'Fee, priority-tip, and RPC-quorum conditioning must be verified before atomic execution.',
-              required_mitigation: 'VERIFY_GAS_FEE_CONDITIONING',
+              code: 'APERTURE_DUAL_CONDITIONING_OR_ADVERSARY_CHANNEL_INVERTIBLE',
+              reason: `Real Aperture SVD: defender_identifiable=${dualAp.defender_identifiable}, adversary_pub_deficit=${dualAp.adversary_public_deficit_class} (rank=${dualAp.adversary_public_svd.rank}).`,
+              required_mitigation: 'VERIFY_DUAL_APERTURE_CONDITIONING_AND_STEALTH',
             }
-          : { held: false },
+          : { held: false };
+      },
     },
     {
       doll: 'ATLAS',
-      check: (plan) =>
-        !plan.cross_chain_sink_projection_verified
+      check: (plan) => {
+        const atlasReceipt = auditAtlasHolonomyHistoryParity(
+          { endpoint: plan.safe_sink_endpoint || 'SAFE_SINK_0x5AFE0613', winding: 0 },
+          { endpoint: plan.projected_l2_sink_endpoint || 'HIJACKED_SLOT0_0xDEADBEEF', winding: plan.cross_chain_sink_projection_verified ? 0 : 1 },
+        );
+        return atlasReceipt.disposition !== 'PASS'
           ? {
               held: true,
-              code: 'ATLAS_CROSS_CHAIN_SINK_PROJECTION_UNVERIFIED',
-              reason: 'Safe destination sink addresses must preserve exact receiver-relation identity across all target chains.',
+              code: 'ATLAS_CROSS_CHAIN_SINK_PROJECTION_DIVERGENT',
+              reason: `Real Atlas holonomy engine returned ${atlasReceipt.disposition}: ${atlasReceipt.reason}.`,
               required_mitigation: 'VERIFY_CROSS_CHAIN_SINK_PROJECTION',
             }
-          : { held: false },
+          : { held: false };
+      },
     },
     {
       doll: 'FADT',
-      check: (plan) =>
-        !plan.sha256_preimage_bound
+      check: (plan) => {
+        const fadtBounds = computeFadtFiberBounds(thomaAdversaryFiberRows);
+        const actionInIntersection = fadtBounds.intersection_support.includes(plan.selected_rescue_action);
+        return !actionInIntersection || !plan.sha256_preimage_bound
           ? {
               held: true,
-              code: 'FADT_NC4_PREIMAGE_BINDING_MISSING',
-              reason: 'Two-layer settlement admissibility requires SHA-256 preimage verification.',
-              required_mitigation: 'BIND_SHA256_PREIMAGE_CHECK',
+              code: 'FADT_UNLAWFUL_WIDENING_INTO_IRREDUCIBLE_GAP_OR_UNBOUND_PREIMAGE',
+              reason: `Real FADT engine (disposition=${fadtBounds.disposition}, gap=[${fadtBounds.irreducible_gap.join(',')}]) requires selected action strictly inside intersection_support and SHA-256 preimage binding.`,
+              required_mitigation: 'RESTRICT_TO_FADT_INTERSECTION_AND_BIND_PREIMAGE',
             }
-          : { held: false },
+          : { held: false };
+      },
     },
     {
       doll: 'TEMPORAL_CUSTODIAN',
-      check: (plan) =>
-        !plan.cas_nonce_block_locked
+      check: (plan) => {
+        const tcReceipt = auditTemporalLedgerNonRetroactivity(buildTemporalLedger(plan));
+        return !tcReceipt.is_valid
           ? {
               held: true,
-              code: 'TEMPORAL_CUSTODIAN_UNBOUND_CAS_EXPIRY',
-              reason: 'Candidate rescue packet lacks strict block-height and nonce CAS freshness lock.',
+              code: 'TEMPORAL_CUSTODIAN_LEDGER_OR_CAS_VIOLATION',
+              reason: `Real Temporal Custodian engine rejected ledger (violations=${tcReceipt.violations.length}).`,
               required_mitigation: 'LOCK_CAS_NONCE_AND_BLOCK_EXPIRY',
             }
-          : { held: false },
+          : { held: false };
+      },
     },
   ];
 
@@ -359,9 +468,18 @@ export function assayThomaRescueCrucible({
       next.submission_window_ms = 250;
     }
     if (mitigations.has('ADD_OPERATOR_PANIC_ABORT_SURFACE')) next.operator_panic_abort_surface = true;
-    if (mitigations.has('VERIFY_GAS_FEE_CONDITIONING')) next.gas_fee_conditioning_verified = true;
-    if (mitigations.has('VERIFY_CROSS_CHAIN_SINK_PROJECTION')) next.cross_chain_sink_projection_verified = true;
-    if (mitigations.has('BIND_SHA256_PREIMAGE_CHECK')) next.sha256_preimage_bound = true;
+    if (mitigations.has('VERIFY_DUAL_APERTURE_CONDITIONING_AND_STEALTH')) {
+      next.gas_fee_conditioning_verified = true;
+      next.adversary_public_channel_matrix = [[0.5, 0.5], [0.5, 0.5]];
+    }
+    if (mitigations.has('VERIFY_CROSS_CHAIN_SINK_PROJECTION')) {
+      next.cross_chain_sink_projection_verified = true;
+      next.projected_l2_sink_endpoint = next.safe_sink_endpoint || 'SAFE_SINK_0x5AFE0613';
+    }
+    if (mitigations.has('RESTRICT_TO_FADT_INTERSECTION_AND_BIND_PREIMAGE')) {
+      next.selected_rescue_action = 'ATOMIC_ERC7201_SPONSOR_RESCUE';
+      next.sha256_preimage_bound = true;
+    }
     if (mitigations.has('LOCK_CAS_NONCE_AND_BLOCK_EXPIRY')) next.cas_nonce_block_locked = true;
     return next;
   };
@@ -395,13 +513,39 @@ export function assayThomaRescueCrucible({
 
   const actionFiber = evaluateCollisionVsFadtActionGapSeparation();
 
+  // Final live engine receipts from all 5 real installed TD613 statutory Dolls on hardened_plan
+  const finalPlan = cegis.hardened_plan;
+  const realFiveDollReceipts = {
+    pedagogue: auditDollhouseDromologicalCadence({ events: buildPedagogueEvents(finalPlan) }),
+    aperture_dual_stealth: evaluateDualApertureStealthDuality({
+      defenderOperator: [[1.0, 0.0], [0.0, 1.0]],
+      defenderNoiseCov: [[1.0, 0.0], [0.0, 1.0]],
+      adversaryPublicChannel: finalPlan.adversary_public_channel_matrix,
+    }),
+    atlas: auditAtlasHolonomyHistoryParity(
+      { endpoint: finalPlan.safe_sink_endpoint, winding: 0 },
+      { endpoint: finalPlan.projected_l2_sink_endpoint, winding: 0 },
+    ),
+    fadt: computeFadtFiberBounds(thomaAdversaryFiberRows),
+    temporal_custodian: auditTemporalLedgerNonRetroactivity(buildTemporalLedger(finalPlan)),
+  };
+
   return deepFreeze({
     schema: 'td613.dollhouse.zeta-bo.thoma-crucible/v1',
     crucible: 'THOMA_RPB_B_0_PRE_PRE_LIVE',
     cegis,
     qif_channel_audit: qifChannel,
     action_sufficient_fiber_audit: actionFiber,
-    ready_for_human_signing_review: cegis.converged_within_pi_sim_and_bench && cegis.cas_fresh && qifChannel.adaptive_synthesis_window_closed,
+    real_five_doll_engine_receipts: realFiveDollReceipts,
+    ready_for_human_signing_review:
+      cegis.converged_within_pi_sim_and_bench &&
+      cegis.cas_fresh &&
+      qifChannel.adaptive_synthesis_window_closed &&
+      realFiveDollReceipts.aperture_dual_stealth.dual_aperture_stealth_satisfied &&
+      realFiveDollReceipts.fadt.intersection_support.includes(finalPlan.selected_rescue_action) &&
+      realFiveDollReceipts.pedagogue.verdict === 'SUPPORTED' &&
+      realFiveDollReceipts.atlas.disposition === 'PASS' &&
+      realFiveDollReceipts.temporal_custodian.is_valid === true,
     human_execution_authority_required: true,
     empirical_replication_count: 0,
   });

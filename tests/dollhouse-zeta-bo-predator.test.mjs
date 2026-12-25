@@ -27,6 +27,7 @@ import {
 import {
   ZETA_BO_PREDATOR_SCHEMA,
   ZETA_BO_PROVISIONAL_CHARTER,
+  evaluateDualApertureStealthDuality,
   runClosedLoopCegisSynthesizer,
   assayThomaRescueCrucible,
   assayHolonomyLoomIrreducibleRemainder,
@@ -140,6 +141,32 @@ test('ZETA-BO Predator Engine: THOMA Challenge No. 4, Holonomy Loom Remainder & 
   assert.equal(thoma.cegis.universal_proof_claimed, false);
   assert.equal(thoma.ready_for_human_signing_review, true);
   assert.equal(thoma.human_execution_authority_required, true);
+
+  // Verify genuine live engine receipts from ALL FIVE real installed TD613 statutory Dolls
+  const r5 = thoma.real_five_doll_engine_receipts;
+  assert.equal(r5.pedagogue.verdict, 'SUPPORTED');
+  assert.equal(r5.aperture_dual_stealth.dual_aperture_stealth_satisfied, true);
+  assert.equal(r5.aperture_dual_stealth.defender_svd.rank, 2);
+  assert.equal(r5.aperture_dual_stealth.defender_covariance_valid, true);
+  assert.equal(r5.aperture_dual_stealth.adversary_public_svd.rank, 1);
+  assert.equal(r5.aperture_dual_stealth.adversary_public_deficit_class, 'STRUCTURAL_RANK_DEFICIT');
+  assert.equal(r5.atlas.disposition, 'PASS');
+  assert.equal(r5.fadt.disposition, 'HOLD_IRREDUCIBLE_GAP');
+  assert.equal(r5.fadt.irreducible_gap_cardinality, 1);
+  assert.deepEqual(r5.fadt.irreducible_gap, ['VERIFY']);
+  assert.equal(r5.fadt.intersection_support.includes(thoma.cegis.hardened_plan.selected_rescue_action), true);
+  assert.equal(r5.temporal_custodian.is_valid, true);
+
+  // Hostile Dual-Aperture control: leaky public mempool [[0.9, 0.1], [0.1, 0.9]] is invertible (rank 2, kappa=1.25) -> fails stealth!
+  const leakyDualAp = evaluateDualApertureStealthDuality({
+    defenderOperator: [[1.0, 0.0], [0.0, 1.0]],
+    defenderNoiseCov: [[1.0, 0.0], [0.0, 1.0]],
+    adversaryPublicChannel: [[0.9, 0.1], [0.1, 0.9]],
+  });
+  assert.equal(leakyDualAp.adversary_public_svd.rank, 2);
+  assert.equal(leakyDualAp.adversary_public_svd.condition_number, 1.25);
+  assert.equal(leakyDualAp.adversary_blind_on_public_channel, false);
+  assert.equal(leakyDualAp.dual_aperture_stealth_satisfied, false);
 
   const loom = assayHolonomyLoomIrreducibleRemainder();
   assert.equal(loom.v02_survived_attacks.length, 2);
