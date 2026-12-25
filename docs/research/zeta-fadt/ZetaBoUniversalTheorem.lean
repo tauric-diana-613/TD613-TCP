@@ -666,22 +666,40 @@ theorem theorem_nc20_precall_codehash_guard_and_allowance_sweep_safe
     invokesMaliciousDelegate s = false ∧ allowanceBackdoorDrainable s = false := by
   simp [invokesMaliciousDelegate, allowanceBackdoorDrainable, hguard, hrev]
 
-/-- NC-1 Companion (Precondition-Gated Cross-Curve CREATE2 Oracle Non-Submodularity):
-    With 4 worlds over `(evm, sol, c2)` where evaluating `c2` requires both `evm` and `sol`,
-    adding `c2` to `{evm}` yields 0 marginal pair separations whereas adding `c2` to `{evm, sol}`
-    yields 4 marginal pair separations (`0 < 4`), strictly violating submodularity (H3). -/
-def nc1GatedScore (hasEvm hasSol hasC2 : Bool) : Nat :=
-  match hasEvm, hasSol, hasC2 with
-  | false, false, _ => 0
-  | true,  false, _ => 4
-  | false, true,  _ => 4
-  | true,  true,  false => 4
-  | true,  true,  true  => 6
+/-- NC-1 Companion (Exact 4-World Coverage-Submodularity Paradox & Precondition-Gated Non-Submodularity):
+    Computes exact unordered pair-separation counts over the concrete 4-world cross-curve table
+    `W00=(0,0,0), W01=(0,0,1), W10=(0,1,0), W11=(1,0,1)` matching `verify-zeta-bo-theorem-sympy.py`
+    and `novel-cryptanalytic-propositions.js`: unconditional pair coverage is submodular
+    (`covDeltaB = 1 ≤ 2 = covDeltaA`), whereas the precondition-gated `CREATE2(evm, sol)` oracle
+    strictly violates submodularity (`depDeltaA = 0 < 1 = depDeltaB`). -/
+def nc1World (i : Fin 4) : Bool × Bool × Bool :=
+  match i.val with
+  | 0 => (false, false, false)
+  | 1 => (false, false, true)
+  | 2 => (false, true,  false)
+  | _ => (true,  false, true)
+
+def nc1PairSepBit (i j : Fin 4) (hasEvm hasSol hasC2 gated : Bool) : Nat :=
+  let (e1, s1, c1) := nc1World i
+  let (e2, s2, c2) := nc1World j
+  let c2Active := hasC2 && (!gated || (hasEvm && hasSol))
+  if (hasEvm && (e1 != e2)) || (hasSol && (s1 != s2)) || (c2Active && (c1 != c2)) then 1 else 0
+
+def nc1TotalSep (hasEvm hasSol hasC2 gated : Bool) : Nat :=
+  nc1PairSepBit ⟨0, by decide⟩ ⟨1, by decide⟩ hasEvm hasSol hasC2 gated +
+  nc1PairSepBit ⟨0, by decide⟩ ⟨2, by decide⟩ hasEvm hasSol hasC2 gated +
+  nc1PairSepBit ⟨0, by decide⟩ ⟨3, by decide⟩ hasEvm hasSol hasC2 gated +
+  nc1PairSepBit ⟨1, by decide⟩ ⟨2, by decide⟩ hasEvm hasSol hasC2 gated +
+  nc1PairSepBit ⟨1, by decide⟩ ⟨3, by decide⟩ hasEvm hasSol hasC2 gated +
+  nc1PairSepBit ⟨2, by decide⟩ ⟨3, by decide⟩ hasEvm hasSol hasC2 gated
 
 theorem theorem_nc1_precondition_gated_oracle_violates_submodularity :
-    let deltaA := nc1GatedScore true false true - nc1GatedScore true false false
-    let deltaB := nc1GatedScore true true true - nc1GatedScore true true false
-    deltaA = 0 ∧ deltaB = 2 ∧ deltaA < deltaB := by
+    let covDeltaA := nc1TotalSep true false true false - nc1TotalSep true false false false
+    let covDeltaB := nc1TotalSep true true  true false - nc1TotalSep true true  false false
+    let depDeltaA := nc1TotalSep true false true true  - nc1TotalSep true false false true
+    let depDeltaB := nc1TotalSep true true  true true  - nc1TotalSep true true  false true
+    covDeltaA = 2 ∧ covDeltaB = 1 ∧ covDeltaB ≤ covDeltaA ∧
+    depDeltaA = 0 ∧ depDeltaB = 1 ∧ depDeltaA < depDeltaB := by
   decide
 
 /-- NC-4 Extended (3-State Hold-Invoice L1 Ambiguity Fiber & Witness Preimage Lift):
@@ -722,30 +740,57 @@ deriving DecidableEq
 def clHd (s : HdLeakState) : HdLeakState :=
   { s with hasParentPriv := s.hasParentPriv || (s.hasXpub && s.hasNonHardenedChild) }
 
+def leHd (a b : HdLeakState) : Bool :=
+  (!a.hasXpub || b.hasXpub) &&
+  (!a.hasNonHardenedChild || b.hasNonHardenedChild) &&
+  (!a.hasParentPriv || b.hasParentPriv) &&
+  (!a.hasSlip0010 || b.hasSlip0010)
+
+private theorem clHd_mono_parent (x1 c1 p1 x2 c2 p2 : Bool)
+    (hx : (!x1 || x2) = true) (hc : (!c1 || c2) = true) (hp : (!p1 || p2) = true) :
+    (!(p1 || (x1 && c1)) || (p2 || (x2 && c2))) = true := by
+  cases x1 <;> cases c1 <;> cases p1 <;> cases x2 <;> cases c2 <;> cases p2 <;> simp_all
+
 theorem theorem_nc8_ext_nonhardened_xpub_escalates_hardened_and_slip0010_isolated :
+    (∀ s : HdLeakState, leHd s (clHd s) = true) ∧
+    (∀ s1 s2 : HdLeakState, leHd s1 s2 = true → leHd (clHd s1) (clHd s2) = true) ∧
     (∀ s : HdLeakState, clHd (clHd s) = clHd s) ∧
     (clHd ⟨true, true, false, false⟩).hasParentPriv = true ∧
     (clHd ⟨true, true, false, false⟩).hasSlip0010 = false := by
-  refine ⟨?_, by decide, by decide⟩
-  intro s
-  cases s with
-  | mk x c p sl =>
-      cases x <;> cases c <;> cases p <;> cases sl <;> rfl
+  refine ⟨?_, ?_, ?_, by decide, by decide⟩
+  · intro s
+    cases s with
+    | mk x c p sl => cases x <;> cases c <;> cases p <;> cases sl <;> rfl
+  · intro s1 s2 hle
+    cases s1 with
+    | mk x1 c1 p1 sl1 =>
+      cases s2 with
+      | mk x2 c2 p2 sl2 =>
+        simp only [leHd, clHd, Bool.and_eq_true] at hle ⊢
+        exact ⟨⟨⟨hle.1.1.1, hle.1.1.2⟩, clHd_mono_parent x1 c1 p1 x2 c2 p2 hle.1.1.1 hle.1.1.2 hle.1.2⟩, hle.2⟩
+  · intro s
+    cases s with
+    | mk x c p sl => cases x <;> cases c <;> cases p <;> cases sl <;> rfl
 
-/-- NC-9-EXT (Salted Merkle Selective-Redaction Perfect Indistinguishability):
-    Whereas an unsalted commitment `p ↦ p` leaks low-entropy redacted payloads immediately
-    (`p1 ≠ p2 → p1 ≠ p2`), a uniformly salted commitment `saltedCommit p s = (p + s) mod 2`
-    admits exact preimage salts `(s1, s2)` mapping ANY two distinct payloads `(p1, p2)` to the
-    exact same observed commitment `c`, proving information-theoretic observer indistinguishability
-    absent salt disclosure while preserving deterministic verification when salt is revealed. -/
+/-- NC-9-EXT (Salted Merkle Selective-Redaction Hiding, Binding & Unsalted-Leak Separation):
+    Proves all three selective-redaction properties simultaneously:
+      (1) Unsalted commitments leak distinct payloads (`unsaltedCommit true ≠ unsaltedCommit false`);
+      (2) Salted commitments hide perfectly without salt (`∀ p1 p2 c, ∃ s1 s2, saltedCommit p1 s1 = c ∧ saltedCommit p2 s2 = c`);
+      (3) Salted commitments bind deterministically once salt is revealed (`saltedCommit p1 s = saltedCommit p2 s → p1 = p2`). -/
+def unsaltedCommit (payload : Bool) : Bool := payload
 def saltedCommit (payload salt : Bool) : Bool := xor payload salt
 
-theorem theorem_nc9_ext_salted_merkle_redaction_indistinguishable
-    (p1 p2 c : Bool) :
-    ∃ s1 s2 : Bool, saltedCommit p1 s1 = c ∧ saltedCommit p2 s2 = c := by
-  refine ⟨xor p1 c, xor p2 c, ?_, ?_⟩
-  · cases p1 <;> cases c <;> rfl
-  · cases p2 <;> cases c <;> rfl
+theorem theorem_nc9_ext_salted_merkle_redaction_indistinguishable :
+    (unsaltedCommit true ≠ unsaltedCommit false) ∧
+    (∀ p1 p2 c : Bool, ∃ s1 s2 : Bool, saltedCommit p1 s1 = c ∧ saltedCommit p2 s2 = c) ∧
+    (∀ s p1 p2 : Bool, saltedCommit p1 s = saltedCommit p2 s → p1 = p2) := by
+  refine ⟨by decide, ?_, ?_⟩
+  · intro p1 p2 c
+    refine ⟨xor p1 c, xor p2 c, ?_, ?_⟩
+    · cases p1 <;> cases c <;> rfl
+    · cases p2 <;> cases c <;> rfl
+  · intro s p1 p2 heq
+    cases s <;> cases p1 <;> cases p2 <;> simp_all [saltedCommit]
 
 /-- NC-11 (Tropical Balance-Capped Max-Flow Strictly Bounds Linear Rota Mobius Sum):
     Whenever owner balance `B` is strictly less than the sum of overlapping allowances `a1 + a2`,

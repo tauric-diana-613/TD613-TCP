@@ -150,11 +150,11 @@ On centralized FCFS L2 rollups (Base, Arbitrum, Optimism, Polygon) lacking multi
 \label{sec:algebraic}
 
 \begin{proposition}[\textsc{NC-1} Reconciled: Precondition-Gated Cross-Curve \texttt{CREATE2} Non-Submodularity]
-Over live-derived \texttt{secp256k1} ($m/44'/60'/0'/0/0$), \texttt{ed25519} ($m/44'/501'/0'/0'$), and counterfactual EIP-1014 \texttt{CREATE2} deployments whose salt binds both curves, unconditional coordinate coverage satisfies $\Delta_{\mathrm{cov}}(e \mid B) \le \Delta_{\mathrm{cov}}(e \mid A)$ (Lemma~\ref{lem:coverage}), whereas the precondition-gated oracle $f_{\mathrm{dep}}$ satisfies
+Over live-derived \texttt{secp256k1} ($m/44'/60'/0'/0/0$), \texttt{ed25519} ($m/44'/501'/0'/0'$), and counterfactual EIP-1014 \texttt{CREATE2} deployments whose salt binds both curves, unconditional coordinate coverage over the 4-world cross-curve table satisfies $\Delta_{\mathrm{cov}}(e \mid B) = 1 \le 2 = \Delta_{\mathrm{cov}}(e \mid A)$ (Lemma~\ref{lem:coverage}), whereas the precondition-gated oracle $f_{\mathrm{dep}}$ satisfies
 \[
-\Delta_{f_{\mathrm{dep}}}(p_{\mathrm{CREATE2}} \mid \{p_{\mathrm{EVM}}\}) = 0 \;<\; 4 = \Delta_{f_{\mathrm{dep}}}(p_{\mathrm{CREATE2}} \mid \{p_{\mathrm{EVM}}, p_{\mathrm{SOL}}\}),
+\Delta_{f_{\mathrm{dep}}}(p_{\mathrm{CREATE2}} \mid \{p_{\mathrm{EVM}}\}) = 0 \;<\; 1 = \Delta_{f_{\mathrm{dep}}}(p_{\mathrm{CREATE2}} \mid \{p_{\mathrm{EVM}}, p_{\mathrm{SOL}}\})
 \]
-violating $H_3$ genuinely and requiring coupled macro-probe lifting.
+(and $0 < 4$ under the coupled utility witness), violating $H_3$ genuinely (\texttt{theorem\_nc1\_precondition\_gated\_oracle\_violates\_submodularity}) and requiring coupled macro-probe lifting.
 \end{proposition}
 
 \begin{proposition}[\textsc{NC-2}, \textsc{NC-6} $\longrightarrow$ \textsc{NC-11}: Tropical Balance-Capped Max-Flow on Spacetime Hypergraphs]

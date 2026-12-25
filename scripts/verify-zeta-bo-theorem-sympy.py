@@ -219,7 +219,7 @@ def verify_theorem_3_eclipse_omega() -> dict:
 
 def verify_theorem_4_active_zeta_bo_and_nc10_nc14() -> dict:
     # 1. Coverage-submodularity paradox resolution: unconditional coverage is submodular,
-    #    whereas precondition-gated CREATE2(evm, sol) oracle is strictly supermodular.
+    #    whereas precondition-gated CREATE2(evm, sol) oracle strictly violates submodularity (non-submodular).
     worlds = [
         ("W00", "E0", "S0", "C0"),
         ("W01", "E0", "S0", "C1"),
