@@ -11,6 +11,10 @@ function makeValidBundle(overrides = {}) {
   const payload = {
     campaign_id: 'WH1002-PROSPECTIVE-TRIAL-01',
     specimen_digest: 'a'.repeat(64),
+    sealed_at_utc: '2026-12-20T00:00:00.000Z',
+    specimen_origin: 'EXTERNAL_EMPIRICAL',
+    custodian_id: 'external-custodian-alpha',
+    generator_id: 'td613-loom-generator',
     preregistered_surfaces: ['L', 'R', 'J', 'G', 'C'],
     surface_definitions: {
       L: { name: 'Observer Leakage', unit: 'bits', bound: 'L <= 0.5 bits' },
@@ -33,11 +37,11 @@ function makeValidBundle(overrides = {}) {
   return {
     commitment_payload: payload,
     precommitment_sha256: computeWh1002PrecommitmentDigest(payload),
-    sealed_at_utc: '2026-12-20T00:00:00.000Z',
+    sealed_at_utc: payload.sealed_at_utc,
     executed_at_utc: '2026-12-21T00:00:00.000Z',
-    specimen_origin: 'EXTERNAL_EMPIRICAL',
-    custodian_id: 'external-custodian-alpha',
-    generator_id: 'td613-loom-generator',
+    specimen_origin: payload.specimen_origin,
+    custodian_id: payload.custodian_id,
+    generator_id: payload.generator_id,
     external_custodian_verified: true,
     human_reopening_authorized: false,
     episode: { L: 0.25, R: 0.1, J: 0.04, G: true, C: true },
@@ -142,4 +146,32 @@ test('RPB-B-24: Hostile negative controls reject HASH_MISMATCH, RETROACTIVE_SEAL
   assert.equal(smuggled.precommitment_verified, false);
   assert.equal(smuggled.disposition, 'HELD_CANONICAL_SURFACE_DRIFT');
   assert.ok(smuggled.blockers.includes('HELD_CANONICAL_SURFACE_DRIFT'));
+
+  // C-2 hostile controls: unbound metadata, outer tamper mismatch, NaN/undefined canonicalization, missing binding
+  const unboundPayload = { campaign_id: 'WH1002-UNBOUND' };
+  const unboundRes = await verifyWh1002PrecommitmentBundle(makeValidBundle({
+    commitment_payload: unboundPayload,
+    precommitment_sha256: computeWh1002PrecommitmentDigest(unboundPayload)
+  }));
+  assert.equal(unboundRes.precommitment_verified, false);
+  assert.ok(unboundRes.blockers.includes('HELD_UNBOUND_PRECOMMITMENT_METADATA'));
+
+  const tamperedOuter = await verifyWh1002PrecommitmentBundle(makeValidBundle({
+    custodian_id: 'tampered-custodian-outside-digest'
+  }));
+  assert.equal(tamperedOuter.precommitment_verified, false);
+  assert.ok(tamperedOuter.blockers.includes('HELD_PRECOMMITMENT_FIELD_MISMATCH'));
+
+  assert.throws(() => computeWh1002PrecommitmentDigest({ a: Number.NaN }), /UNSERIALIZABLE_COMMITMENT_VALUE/);
+  assert.throws(() => computeWh1002PrecommitmentDigest({ a: undefined }), /UNSERIALIZABLE_COMMITMENT_VALUE/);
+
+  const noFallback = await verifyWh1002PrecommitmentBundle(makeValidBundle(), {
+    evaluatorModulePath: 'nonexistent/missing-canonical-evaluator.js'
+  });
+  assert.equal(noFallback.precommitment_verified, false);
+  assert.equal(noFallback.disposition, 'HELD_CANONICAL_EVALUATOR_UNAVAILABLE');
+  assert.ok(noFallback.blockers.includes('HELD_CANONICAL_EVALUATOR_UNAVAILABLE'));
+
+  const canonicalUsed = await verifyWh1002PrecommitmentBundle(makeValidBundle());
+  assert.equal(canonicalUsed.evaluator_source, 'PR1867_CANONICAL_EVALUATOR');
 });

@@ -229,3 +229,34 @@ test('Valid external non-circular episode awaits explicit human reopening and ne
   assert.equal(reopened.golden_egg_earned, false);
   assert.equal(reopened.western_horizon_empirical_credit, 0);
 });
+
+test('Coalition C-2 & AP-15 Hardening: omitted same_episode_binding on G/C=true fails closed, partial surface_definitions fails closed, and optional aperture_estimator_audit stays non-drifting', () => {
+  const { same_episode_binding: _omitted, ...withoutBinding } = BASE_VALID_EXTERNAL;
+  const missingBind = evaluateGoldenEggEpisodeReadiness({
+    ...withoutBinding,
+    human_reopening_authorized: true
+  });
+  assert.equal(missingBind.all_five_surfaces_pass, false);
+  assert.equal(missingBind.disposition, 'HELD_E_STAR_SURFACE_FAILURE');
+  assert.ok(missingBind.blockers.includes('HELD_MISSING_SAME_EPISODE_BINDING'));
+
+  const partialDefs = auditGoldenEggSurfaceDefinitions({
+    L: { name: 'Observer Leakage', unit: 'bits' },
+    R: { name: 'Reconstruction Distance' }
+  });
+  assert.equal(partialDefs.drift_detected, true);
+  assert.ok(partialDefs.violations.includes('SURFACE_J_MISSING_DEFINITION'));
+  assert.ok(partialDefs.violations.includes('SURFACE_G_MISSING_DEFINITION'));
+  assert.ok(partialDefs.violations.includes('SURFACE_C_MISSING_DEFINITION'));
+
+  const withApertureAudit = evaluateGoldenEggEpisodeReadiness({
+    ...BASE_VALID_EXTERNAL,
+    aperture_estimator_audit: {
+      schema: 'td613.aperture.estimator-audit/v1',
+      deficit_class: 'NO_DECLARED_LOCAL_IDENTIFIABILITY_DEFICIT'
+    }
+  });
+  assert.equal(withApertureAudit.disposition, 'READY_PENDING_HUMAN_REOPENING_OF_1002');
+  assert.equal(withApertureAudit.aperture_estimator_audit.deficit_class, 'NO_DECLARED_LOCAL_IDENTIFIABILITY_DEFICIT');
+  assert.equal(withApertureAudit.zeta_bo_design_only_boundary.alters_canonical_surfaces, false);
+});

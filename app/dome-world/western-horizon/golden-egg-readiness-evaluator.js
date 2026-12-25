@@ -194,7 +194,10 @@ export function auditGoldenEggSurfaceDefinitions(declaredDefinitions = null) {
   const violations = [];
   for (const sym of ['L', 'R', 'J', 'G', 'C']) {
     const entry = declaredDefinitions[sym];
-    if (entry === undefined) continue;
+    if (entry === undefined) {
+      violations.push(`SURFACE_${sym}_MISSING_DEFINITION`);
+      continue;
+    }
     const labelText =
       typeof entry === 'string'
         ? entry
@@ -295,8 +298,9 @@ export function evaluateGoldenEggEpisodeReadiness(episode = {}) {
   const lValid = isFiniteNonNegative(L) && L <= GOLDEN_EGG_THRESHOLDS.maxL;
   const rValid = isFiniteNonNegative(R) && R <= GOLDEN_EGG_THRESHOLDS.maxR;
   const jValid = isFiniteNonNegative(J) && J <= GOLDEN_EGG_THRESHOLDS.maxJ;
-  const gValid = G && (!sameEpisodeAudit.provided || sameEpisodeAudit.valid);
-  const cValid = C && (!sameEpisodeAudit.provided || sameEpisodeAudit.valid);
+  const missingBindingForGC = (G || C) && !sameEpisodeAudit.provided;
+  const gValid = G && sameEpisodeAudit.provided && sameEpisodeAudit.valid;
+  const cValid = C && sameEpisodeAudit.provided && sameEpisodeAudit.valid;
 
   const isDigitalTwinOrigin = DIGITAL_TWIN_ORIGINS.has(specimenOrigin);
   const isSynthetic = specimenOrigin !== 'EXTERNAL_EMPIRICAL';
@@ -316,6 +320,7 @@ export function evaluateGoldenEggEpisodeReadiness(episode = {}) {
   if (!jValid) blockers.push('HELD_SURFACE_J_EXCEEDED');
   if (!G) blockers.push('HELD_SURFACE_G_UNSATISFIED');
   if (!C) blockers.push('HELD_SURFACE_C_UNSATISFIED');
+  if (missingBindingForGC) blockers.push('HELD_MISSING_SAME_EPISODE_BINDING');
   for (const b of sameEpisodeAudit.blockers) {
     blockers.push(b);
   }
@@ -351,6 +356,10 @@ export function evaluateGoldenEggEpisodeReadiness(episode = {}) {
     zeta_bo_design_only_boundary: ZETA_BO_DESIGN_ONLY_BOUNDARY,
     surface_definition_audit: surfaceAudit,
     same_episode_binding_audit: sameEpisodeAudit,
+    aperture_estimator_audit:
+      episode.aperture_estimator_audit && typeof episode.aperture_estimator_audit === 'object'
+        ? episode.aperture_estimator_audit
+        : null,
     issue_1002_status: humanReopeningAuthorized
       ? 'HUMAN_REOPENING_DECLARED_PENDING_CLOSURE'
       : 'AT_REST_HUMAN_REOPENING_RESERVED',
