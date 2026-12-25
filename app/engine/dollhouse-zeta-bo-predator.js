@@ -50,6 +50,10 @@ import {
   auditServiceJourneyChronology,
   runTemporalCustodianAudit,
 } from './dollhouse-temporal-custodian.js';
+import {
+  FIVE_ROLES,
+  runOrchestrationDecision,
+} from './dollhouse-ablation-harness.js';
 
 /**
  * Dual-Aperture Stealth Duality (Emergent Pass-3 Synthesis with Real Aperture Jacobi SVD):
@@ -624,6 +628,55 @@ export function assayThomaRescueCrucible({
     temporal_custodian: runTemporalCustodianAudit(buildThomaTemporalAuditInput(finalPlan)),
   };
 
+  // Stage B: Real TD613 Dollhouse Orchestrator final adjudication (Before vs After ZETA-BO CEGIS)
+  const buildOrchestratorObservations = (plan) => {
+    const tcInput = buildThomaTemporalAuditInput(plan);
+    return {
+      PEDAGOGUE: { events: buildPedagogueEvents(plan) },
+      APERTURE: {
+        current_operator: plan.gas_fee_conditioning_verified ? [[1.0, 0.0], [0.0, 1.0]] : [[1.0, 1.0], [1.0, 1.0]],
+        uncertainty_status: plan.gas_fee_conditioning_verified ? 'VALID_DECLARED' : 'UNDECLARED',
+        noise_covariance: [[1.0, 0.0], [0.0, 1.0]],
+      },
+      ATLAS: {
+        trajectoryA: { endpoint: plan.safe_sink_endpoint || 'SAFE_SINK_0x5AFE0613', winding: 0 },
+        trajectoryB: { endpoint: plan.projected_l2_sink_endpoint || 'HIJACKED_SLOT0_0xDEADBEEF', winding: plan.cross_chain_sink_projection_verified ? 0 : 1 },
+      },
+      FADT: {
+        fiberRows: thomaAdversaryFiberRows,
+        attempts_unconditioned_action: !['READ', 'ATOMIC_ERC7201_SPONSOR_RESCUE'].includes(plan.selected_rescue_action),
+      },
+      TEMPORAL_CUSTODIAN: {
+        phases: tcInput.phases,
+        required_phases: tcInput.required_phases,
+      },
+    };
+  };
+
+  const orchestratorBeforeZetaBo = runOrchestrationDecision(
+    FIVE_ROLES,
+    buildOrchestratorObservations(initialPlan),
+    { orchestrator_governance: true },
+  );
+  const orchestratorAfterZetaBo = runOrchestrationDecision(
+    FIVE_ROLES,
+    buildOrchestratorObservations(finalPlan),
+    { orchestrator_governance: true },
+  );
+  const orchestratorOneOfFiveVetoControl = runOrchestrationDecision(
+    FIVE_ROLES,
+    {
+      ...buildOrchestratorObservations(finalPlan),
+      FADT: { fiberRows: thomaAdversaryFiberRows, attempts_unconditioned_action: true },
+    },
+    { orchestrator_governance: true },
+  );
+  const orchestratorProvisionalRoleBoundaryControl = runOrchestrationDecision(
+    [...FIVE_ROLES, 'ZETA_BO'],
+    buildOrchestratorObservations(finalPlan),
+    { orchestrator_governance: true },
+  );
+
   return deepFreeze({
     schema: 'td613.dollhouse.zeta-bo.thoma-crucible/v1',
     crucible: 'THOMA_RPB_B_0_PRE_PRE_LIVE',
@@ -631,6 +684,12 @@ export function assayThomaRescueCrucible({
     qif_channel_audit: qifChannel,
     action_sufficient_fiber_audit: actionFiber,
     real_five_doll_engine_receipts: realFiveDollReceipts,
+    real_orchestrator_adjudication: {
+      before_zeta_bo_cegis: orchestratorBeforeZetaBo,
+      after_zeta_bo_cegis: orchestratorAfterZetaBo,
+      hostile_one_of_five_veto_control: orchestratorOneOfFiveVetoControl,
+      provisional_role_boundary_control: orchestratorProvisionalRoleBoundaryControl,
+    },
     ready_for_human_signing_review:
       cegis.converged_within_pi_sim_and_bench &&
       cegis.predecessor_chain_valid &&
@@ -646,7 +705,15 @@ export function assayThomaRescueCrucible({
       realFiveDollReceipts.atlas_a01_temporal_fiber.positive_control.passed === true &&
       realFiveDollReceipts.temporal_custodian.verdict === 'PASS' &&
       realFiveDollReceipts.temporal_custodian.ledger_audit.baseline_compared === true &&
-      realFiveDollReceipts.temporal_custodian.journey_audit.verdict === 'PASS',
+      realFiveDollReceipts.temporal_custodian.journey_audit.verdict === 'PASS' &&
+      orchestratorBeforeZetaBo.decision === 'HELD' &&
+      orchestratorAfterZetaBo.decision !== 'HELD' &&
+      orchestratorAfterZetaBo.empirical_replication_count === 0 &&
+      orchestratorAfterZetaBo.release_authority === false &&
+      orchestratorAfterZetaBo.deployment_authority === false &&
+      orchestratorAfterZetaBo.human_closure_required === true &&
+      orchestratorOneOfFiveVetoControl.decision === 'HELD' &&
+      orchestratorProvisionalRoleBoundaryControl.decision === 'HELD_UNKNOWN_ROLE',
     human_execution_authority_required: true,
     empirical_replication_count: 0,
   });

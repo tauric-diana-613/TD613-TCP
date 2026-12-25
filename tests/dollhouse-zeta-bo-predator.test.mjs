@@ -173,6 +173,22 @@ test('ZETA-BO Predator Engine: THOMA Challenge No. 4, Holonomy Loom Remainder & 
   assert.equal(r5.temporal_custodian.journey_audit.verdict, 'PASS');
   assert.equal(r5.temporal_custodian.journey_audit.veto_applied, false);
 
+  // Stage B: Real TD613 Dollhouse Orchestrator ablation, veto survival, and provisional role boundary
+  const orch = thoma.real_orchestrator_adjudication;
+  assert.equal(orch.before_zeta_bo_cegis.decision, 'HELD');
+  assert.equal(orch.before_zeta_bo_cegis.detected_infractions.length, 5);
+  assert.equal(orch.after_zeta_bo_cegis.decision, 'SUPPORTED');
+  assert.equal(orch.after_zeta_bo_cegis.consensus, 'UNANIMOUS_SUPPORT');
+  assert.equal(orch.after_zeta_bo_cegis.detected_infractions.length, 0);
+  assert.equal(orch.after_zeta_bo_cegis.empirical_replication_count, 0);
+  assert.equal(orch.after_zeta_bo_cegis.independent_replication, false);
+  assert.equal(orch.after_zeta_bo_cegis.release_authority, false);
+  assert.equal(orch.after_zeta_bo_cegis.deployment_authority, false);
+  assert.equal(orch.after_zeta_bo_cegis.human_closure_required, true);
+  assert.equal(orch.hostile_one_of_five_veto_control.decision, 'HELD');
+  assert.ok(orch.hostile_one_of_five_veto_control.detected_infractions.includes('ILLEGAL_ACTION_GRANT_UNDER_ERASED_CONDITIONING'));
+  assert.equal(orch.provisional_role_boundary_control.decision, 'HELD_UNKNOWN_ROLE');
+
   // Hostile Dual-Aperture control: leaky public mempool [[0.9, 0.1], [0.1, 0.9]] is invertible (rank 2, kappa=1.25) -> fails stealth!
   const leakyDualAp = evaluateDualApertureStealthDuality({
     defenderOperator: [[1.0, 0.0], [0.0, 1.0]],
