@@ -942,21 +942,40 @@ function hexToBuf(hexStr) {
   return Buffer.from(clean.length % 2 === 1 ? `0${clean}` : clean, 'hex');
 }
 
+function strictHexToBuf(hexStr, expectedBytes = null) {
+  if (hexStr === undefined || hexStr === null) {
+    if (expectedBytes !== null && expectedBytes > 0) throw new Error(`INVALID_HEX_LENGTH_EXPECTED_${expectedBytes}_BYTES`);
+    return Buffer.alloc(0);
+  }
+  const trimmed = String(hexStr).trim();
+  if (!trimmed || trimmed.toLowerCase() === '0x') {
+    if (expectedBytes !== null && expectedBytes > 0) throw new Error(`INVALID_HEX_LENGTH_EXPECTED_${expectedBytes}_BYTES`);
+    return Buffer.alloc(0);
+  }
+  const clean = trimmed.replace(/^0x/i, '');
+  if (!/^[0-9a-fA-F]+$/.test(clean)) {
+    throw new Error('INVALID_HEX_STRING');
+  }
+  if (clean.length % 2 !== 0) {
+    throw new Error('ODD_LENGTH_HEX_FORBIDDEN');
+  }
+  const buf = Buffer.from(clean, 'hex');
+  if (expectedBytes !== null && buf.length !== expectedBytes) {
+    throw new Error(`INVALID_HEX_LENGTH_EXPECTED_${expectedBytes}_BYTES`);
+  }
+  return buf;
+}
+
 function normalizeEvmAccessList(accessList) {
   if (!Array.isArray(accessList) || accessList.length === 0) return [];
   return accessList.map((entry) => {
     const rawAddr = Array.isArray(entry) ? entry[0] : entry?.address;
     const rawKeys = Array.isArray(entry) ? entry[1] : (entry?.storageKeys ?? entry?.storage_keys);
-    const addrBuf = hexToBuf(rawAddr);
-    if (addrBuf.length !== 20) throw new Error('EVM_ACCESS_LIST_ADDRESS_MUST_BE_20_BYTES');
+    const addrBuf = strictHexToBuf(rawAddr, 20);
     if (rawKeys !== undefined && rawKeys !== null && !Array.isArray(rawKeys)) {
       throw new Error('EVM_ACCESS_LIST_KEYS_MUST_BE_ARRAY');
     }
-    const slotBufs = (rawKeys || []).map((k) => {
-      const sb = hexToBuf(k);
-      if (sb.length !== 32) throw new Error('EVM_ACCESS_LIST_SLOT_MUST_BE_32_BYTES');
-      return sb;
-    });
+    const slotBufs = (rawKeys || []).map((k) => strictHexToBuf(k, 32));
     return [addrBuf, slotBufs];
   });
 }
@@ -971,6 +990,12 @@ export function rlpEncode(input) {
   if (Array.isArray(input)) {
     const encodedItems = Buffer.concat(input.map((item) => rlpEncode(item)));
     return Buffer.concat([encodeLength(encodedItems.length, 0xc0), encodedItems]);
+  }
+  if (typeof input === 'string') {
+    throw new TypeError('RLP_STRING_FORBIDDEN_USE_BUFFER');
+  }
+  if (!Buffer.isBuffer(input) && !(input instanceof Uint8Array)) {
+    throw new TypeError('RLP_ITEM_MUST_BE_BUFFER_OR_UINT8ARRAY');
   }
   const buf = Buffer.isBuffer(input) ? input : Buffer.from(input);
   if (buf.length === 1 && buf[0] < 0x80) return buf;
@@ -997,9 +1022,143 @@ export function ecRecoverEvmAddress(digest32, rHex, sHex, yParity) {
   return encodeEthereumEip55(uncomp);
 }
 
+const UINT64_MAX = (1n << 64n) - 1n;
+const UINT256_MAX = (1n << 256n) - 1n;
+const ZERO_EVM_ADDRESS = '0x0000000000000000000000000000000000000000';
+
+/**
+ * Signs an EIP-7702 (Pectra) authorization tuple:
+ *   digest = keccak256(0x05 || rlp([chain_id, delegate_address, nonce]))
+ * Enforces chain_id=0 wildcard opt-in, uint64 nonce bound, strict 20-byte delegate,
+ * canonical low-S (<= SECP_HALF_N), y_parity in {0, 1}, and ecRecover self-verification.
+ */
+export function signEip7702Authorization({
+  privateKey32,
+  chainId,
+  delegateAddress,
+  nonce = 0n,
+  allowWildcardChainIdZero = false,
+} = {}) {
+  if (chainId === undefined || chainId === null || chainId === '') {
+    throw new Error('EIP7702_CHAIN_ID_REQUIRED');
+  }
+  const cid = BigInt(chainId);
+  if (cid < 0n || cid > UINT256_MAX) throw new Error('EIP7702_CHAIN_ID_OUT_OF_RANGE');
+  if (cid === 0n && allowWildcardChainIdZero !== true) {
+    throw new Error('EIP7702_WILDCARD_CHAIN_ID_ZERO_REQUIRES_EXPLICIT_ACK');
+  }
+  const authNonce = BigInt(nonce ?? 0n);
+  if (authNonce < 0n || authNonce > UINT64_MAX) throw new Error('EIP7702_AUTH_NONCE_OUT_OF_RANGE');
+  const delegateBuf = strictHexToBuf(delegateAddress, 20);
+  const delegateEip55 = toEip55Address(delegateBuf);
+
+  const pubUncomp = secpPubKeyFromPriv32(privateKey32, 'uncompressed');
+  const authorityAddress = encodeEthereumEip55(pubUncomp);
+  zeroizeBuffer(pubUncomp);
+
+  const payload = Buffer.concat([
+    Buffer.from([0x05]),
+    rlpEncode([intToMinimalBuffer(cid), delegateBuf, intToMinimalBuffer(authNonce)]),
+  ]);
+  const digest = keccak256(payload);
+  const sig = signSecp256k1DigestDeterministic(privateKey32, digest);
+  if (sig.yParity !== 0 && sig.yParity !== 1) throw new Error('EIP7702_INVALID_Y_PARITY');
+  const rBig = bytesToBigInt(sig.r);
+  const sBig = bytesToBigInt(sig.s);
+  if (rBig <= 0n || rBig >= SECP_N || sBig <= 0n || sBig > SECP_HALF_N) {
+    throw new Error('EIP7702_NON_CANONICAL_SIGNATURE');
+  }
+  const recovered = ecRecoverEvmAddress(digest, sig.rHex, sig.sHex, sig.yParity);
+  if (recovered.toLowerCase() !== authorityAddress.toLowerCase()) {
+    throw new Error('EIP7702_AUTH_SELF_VERIFY_FAILED');
+  }
+
+  return Object.freeze({
+    magic: '0x05',
+    authority: authorityAddress,
+    chainId: cid.toString(),
+    address: delegateEip55,
+    nonce: authNonce.toString(),
+    yParity: sig.yParity,
+    r: sig.rHex,
+    s: sig.sHex,
+    digestHex: `0x${digest.toString('hex')}`,
+    wildcardChainIdZero: cid === 0n,
+    clearsDelegation: delegateEip55.toLowerCase() === ZERO_EVM_ADDRESS,
+    ecdsaSelfVerified: true,
+  });
+}
+
+function normalizeEip7702AuthorizationList(authorizationList) {
+  if (!Array.isArray(authorizationList) || authorizationList.length === 0) {
+    throw new Error('EIP7702_AUTHORIZATION_LIST_REQUIRED');
+  }
+  const normalizedMeta = [];
+  const encodedTuples = authorizationList.map((raw) => {
+    if (!raw || typeof raw !== 'object') throw new Error('INVALID_EIP7702_AUTHORIZATION_TUPLE');
+    const cid = BigInt(raw.chainId ?? raw.chain_id);
+    if (cid < 0n || cid > UINT256_MAX) throw new Error('EIP7702_CHAIN_ID_OUT_OF_RANGE');
+    const addrBuf = strictHexToBuf(raw.address ?? raw.delegateAddress ?? raw.delegate_address, 20);
+    const aNonce = BigInt(raw.nonce);
+    if (aNonce < 0n || aNonce > UINT64_MAX) throw new Error('EIP7702_AUTH_NONCE_OUT_OF_RANGE');
+    const yParity = Number(raw.yParity ?? raw.y_parity);
+    if (!Number.isInteger(yParity) || (yParity !== 0 && yParity !== 1)) {
+      throw new Error('EIP7702_INVALID_Y_PARITY');
+    }
+    const rBuf = strictHexToBuf(raw.r, 32);
+    const sBuf = strictHexToBuf(raw.s, 32);
+    const rBig = bytesToBigInt(rBuf);
+    const sBig = bytesToBigInt(sBuf);
+    if (rBig <= 0n || rBig >= SECP_N || sBig <= 0n || sBig > SECP_HALF_N) {
+      throw new Error('EIP7702_NON_CANONICAL_SIGNATURE');
+    }
+    const authDigest = keccak256(Buffer.concat([
+      Buffer.from([0x05]),
+      rlpEncode([intToMinimalBuffer(cid), addrBuf, intToMinimalBuffer(aNonce)]),
+    ]));
+    const recoveredAuthority = ecRecoverEvmAddress(
+      authDigest,
+      `0x${rBuf.toString('hex')}`,
+      `0x${sBuf.toString('hex')}`,
+      yParity,
+    );
+    const eip55Addr = toEip55Address(addrBuf);
+    normalizedMeta.push(Object.freeze({
+      authority: recoveredAuthority,
+      chainId: cid.toString(),
+      address: eip55Addr,
+      nonce: aNonce.toString(),
+      yParity,
+      r: `0x${rBuf.toString('hex')}`,
+      s: `0x${sBuf.toString('hex')}`,
+    }));
+    return [
+      intToMinimalBuffer(cid),
+      addrBuf,
+      intToMinimalBuffer(aNonce),
+      intToMinimalBuffer(yParity),
+      intToMinimalBuffer(rBig),
+      intToMinimalBuffer(sBig),
+    ];
+  });
+
+  // Detect same-tx clear ordering trap: a non-zero delegation followed by zero-address clear on the same authority
+  const seenNonZeroByAuth = new Set();
+  let sameTxClearPrecedesCallWarning = false;
+  for (const m of normalizedMeta) {
+    const k = m.authority.toLowerCase();
+    if (m.address.toLowerCase() === ZERO_EVM_ADDRESS) {
+      if (seenNonZeroByAuth.has(k)) sameTxClearPrecedesCallWarning = true;
+    } else {
+      seenNonZeroByAuth.add(k);
+    }
+  }
+  return { encodedTuples, normalizedMeta, sameTxClearPrecedesCallWarning };
+}
+
 export function signEvmTransaction({
   privateKey32,
-  type = 2, // 2 = EIP-1559 (recommended), 0 = Legacy EIP-155
+  type = 2, // 4 = EIP-7702 SetCode, 2 = EIP-1559 (recommended), 0 = Legacy EIP-155
   chainId = 1,
   nonce = 0,
   maxPriorityFeePerGas = 1_500_000_000n,
@@ -1010,29 +1169,100 @@ export function signEvmTransaction({
   value = 0n,
   data = '0x',
   accessList = [],
+  authorizationList = [],
 }) {
   const pubUncomp = secpPubKeyFromPriv32(privateKey32, 'uncompressed');
   const fromAddress = encodeEthereumEip55(pubUncomp);
   zeroizeBuffer(pubUncomp);
 
-  const txType = Number(type);
-  if (txType !== 0 && txType !== 2) {
+  if (type === null || type === '' || typeof type === 'boolean') {
     throw new Error('UNSUPPORTED_EVM_TX_TYPE');
+  }
+  const txType = Number(type);
+  if (!Number.isInteger(txType) || (txType !== 0 && txType !== 2 && txType !== 4)) {
+    throw new Error('UNSUPPORTED_EVM_TX_TYPE');
+  }
+  const cid = BigInt(chainId);
+  if (cid <= 0n || cid > UINT256_MAX) {
+    throw new Error('EVM_CHAIN_ID_MUST_BE_POSITIVE');
   }
   const cleanToStr = String(to ?? '').trim();
   const isDeployTarget = !cleanToStr || cleanToStr.toLowerCase() === '0x';
-  const toBuf = isDeployTarget ? Buffer.alloc(0) : hexToBuf(cleanToStr);
-  if (!isDeployTarget && toBuf.length !== 20) throw new Error('EVM_TO_ADDRESS_MUST_BE_20_BYTES');
-  if (toBuf.length !== 0 && toBuf.length !== 20) throw new Error('EVM_TO_ADDRESS_MUST_BE_20_BYTES');
-  const dataBuf = hexToBuf(data);
+  if (txType === 4 && isDeployTarget) {
+    throw new Error('EIP7702_TYPE04_CONTRACT_CREATION_FORBIDDEN');
+  }
+  const toBuf = isDeployTarget ? Buffer.alloc(0) : strictHexToBuf(cleanToStr, 20);
+  const dataBuf = strictHexToBuf(data);
   if (txType === 0 && Array.isArray(accessList) && accessList.length > 0) {
     throw new Error('EVM_LEGACY_TX_DOES_NOT_SUPPORT_ACCESS_LIST');
   }
   const encodedAccessList = normalizeEvmAccessList(accessList);
 
+  if (txType === 2 || txType === 4) {
+    const maxFee = BigInt(maxFeePerGas);
+    const maxPrio = BigInt(maxPriorityFeePerGas);
+    if (maxFee < maxPrio) {
+      throw new Error('EVM_MAX_FEE_BELOW_PRIORITY_FEE');
+    }
+  }
+
+  if (txType === 4) {
+    const { encodedTuples, normalizedMeta, sameTxClearPrecedesCallWarning } = normalizeEip7702AuthorizationList(authorizationList);
+    const unsignedFields = [
+      intToMinimalBuffer(cid),
+      intToMinimalBuffer(nonce),
+      intToMinimalBuffer(maxPriorityFeePerGas),
+      intToMinimalBuffer(maxFeePerGas),
+      intToMinimalBuffer(gasLimit),
+      toBuf,
+      intToMinimalBuffer(value),
+      dataBuf,
+      encodedAccessList,
+      encodedTuples,
+    ];
+    const signingPayload = Buffer.concat([Buffer.from([0x04]), rlpEncode(unsignedFields)]);
+    const digest = keccak256(signingPayload);
+    const sig = signSecp256k1DigestDeterministic(privateKey32, digest);
+    if (sig.yParity !== 0 && sig.yParity !== 1) throw new Error('EIP7702_INVALID_Y_PARITY');
+    const signedFields = [
+      ...unsignedFields,
+      intToMinimalBuffer(sig.yParity),
+      intToMinimalBuffer(bytesToBigInt(sig.r)),
+      intToMinimalBuffer(bytesToBigInt(sig.s)),
+    ];
+    const rawTx = Buffer.concat([Buffer.from([0x04]), rlpEncode(signedFields)]);
+    const txHash = `0x${keccak256(rawTx).toString('hex')}`;
+    const selfSponsoredDoubleNonceApplied = normalizedMeta.some(
+      (m) => m.authority.toLowerCase() === fromAddress.toLowerCase() && BigInt(m.nonce) === BigInt(nonce) + 1n,
+    );
+    return Object.freeze({
+      type: 4,
+      from: fromAddress,
+      to: toEip55Address(toBuf),
+      chainId: Number(cid),
+      nonce: Number(nonce),
+      valueWei: BigInt(value).toString(),
+      gasLimit: BigInt(gasLimit).toString(),
+      maxPriorityFeePerGasWei: BigInt(maxPriorityFeePerGas).toString(),
+      maxFeePerGasWei: BigInt(maxFeePerGas).toString(),
+      accessList: encodedAccessList.map(([addr, slots]) => ({
+        address: toEip55Address(addr),
+        storageKeys: slots.map((s) => `0x${s.toString('hex')}`),
+      })),
+      authorizationList: Object.freeze(normalizedMeta),
+      sameTxClearPrecedesCallWarning,
+      selfSponsoredDoubleNonceApplied,
+      yParity: sig.yParity,
+      r: sig.rHex,
+      s: sig.sHex,
+      txHash,
+      rawTransactionHex: `0x${rawTx.toString('hex')}`,
+    });
+  }
+
   if (txType === 2) {
     const unsignedFields = [
-      intToMinimalBuffer(chainId),
+      intToMinimalBuffer(cid),
       intToMinimalBuffer(nonce),
       intToMinimalBuffer(maxPriorityFeePerGas),
       intToMinimalBuffer(maxFeePerGas),
@@ -1045,6 +1275,7 @@ export function signEvmTransaction({
     const signingPayload = Buffer.concat([Buffer.from([0x02]), rlpEncode(unsignedFields)]);
     const digest = keccak256(signingPayload);
     const sig = signSecp256k1DigestDeterministic(privateKey32, digest);
+    if (sig.yParity !== 0 && sig.yParity !== 1) throw new Error('EVM_INVALID_Y_PARITY');
     const signedFields = [
       ...unsignedFields,
       intToMinimalBuffer(sig.yParity),
@@ -1057,7 +1288,7 @@ export function signEvmTransaction({
       type: 2,
       from: fromAddress,
       to: toBuf.length === 20 ? toEip55Address(toBuf) : null,
-      chainId: Number(chainId),
+      chainId: Number(cid),
       nonce: Number(nonce),
       valueWei: BigInt(value).toString(),
       gasLimit: BigInt(gasLimit).toString(),
@@ -1135,6 +1366,27 @@ export function signEvmPersonalMessage({ privateKey32, message }) {
   const signer = encodeEthereumEip55(pubUncomp);
   zeroizeBuffer(pubUncomp);
   return Object.freeze({ signer, signatureHex: sigHex, v, r: sig.rHex, s: sig.sHex });
+}
+
+/**
+ * Canonical Flashbots / Titan / Beaverbuild v1 `X-Flashbots-Signature` builder:
+ * Computes `bodyHashHex = "0x" + keccak256(utf8(exactBodyString))` (66 ASCII bytes)
+ * and signs that 66-byte UTF-8 hex string via EIP-191 (`\x19Ethereum Signed Message:\n66`).
+ */
+export function signFlashbotsBundleHeader({ privateKey32, bodyString }) {
+  if (typeof bodyString !== 'string' || bodyString.length === 0) {
+    throw new Error('FLASHBOTS_BODY_STRING_REQUIRED');
+  }
+  const bodyHashHex = `0x${keccak256(Buffer.from(bodyString, 'utf8')).toString('hex')}`;
+  const signed = signEvmPersonalMessage({ privateKey32, message: bodyHashHex });
+  return Object.freeze({
+    signer: signed.signer,
+    bodyHashHex,
+    signatureHex: signed.signatureHex,
+    eip191MessageByteLength: 66,
+    headerName: 'X-Flashbots-Signature',
+    headerValue: `${signed.signer}:${signed.signatureHex}`,
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -1587,6 +1839,69 @@ export function encodeErc20Calldata(fnName, args = {}) {
     default:
       throw new Error(`UNSUPPORTED_ERC20_FN:${fnName}`);
   }
+}
+
+export const CANONICAL_PERMIT2_ADDRESS = '0x000000000022D473030F116dDEE9F6B43aC78BA3';
+
+function padUintBits(val, bits) {
+  const n = BigInt(val ?? 0n);
+  if (n < 0n || n >= (1n << BigInt(bits))) throw new Error(`UINT${bits}_OUT_OF_RANGE`);
+  return n.toString(16).padStart(64, '0');
+}
+
+export function encodePermit2Calldata(fnName, args = {}) {
+  switch (fnName) {
+    case 'allowance':
+      // allowance(address owner, address token, address spender) -> 0x927da105
+      return `0x927da105${padAddress32(args.owner)}${padAddress32(args.token)}${padAddress32(args.spender)}`;
+    case 'approve':
+      // approve(address token, address spender, uint160 amount, uint48 expiration) -> 0x87517c45
+      return `0x87517c45${padAddress32(args.token)}${padAddress32(args.spender)}${padUintBits(args.amount, 160)}${padUintBits(args.expiration, 48)}`;
+    case 'lockdown': {
+      // lockdown((address token, address spender)[]) -> 0xcc53287f
+      const pairs = Array.isArray(args.approvals) ? args.approvals : [];
+      const offset = padUint256(32);
+      const count = padUint256(pairs.length);
+      const body = pairs.map((p) => `${padAddress32(p.token)}${padAddress32(p.spender)}`).join('');
+      return `0xcc53287f${offset}${count}${body}`;
+    }
+    case 'invalidateUnorderedNonces':
+      // invalidateUnorderedNonces(uint256 wordPos, uint256 mask) -> 0x3ff9dcb1
+      return `0x3ff9dcb1${padUint256(args.wordPos ?? args.word_pos)}${padUint256(args.mask)}`;
+    case 'invalidateNonces':
+      // invalidateNonces(address token, address spender, uint48 newNonce) -> 0x65d9723c
+      return `0x65d9723c${padAddress32(args.token)}${padAddress32(args.spender)}${padUintBits(args.newNonce ?? args.new_nonce, 48)}`;
+    default:
+      throw new Error(`UNSUPPORTED_PERMIT2_FN:${fnName}`);
+  }
+}
+
+export function decodePermit2AllowanceResult(hexResult, nowUnixSec = null) {
+  const raw = String(hexResult || '').trim();
+  if (!/^0x[0-9a-fA-F]+$/.test(raw)) {
+    return Object.freeze({ valid: false, error: 'PERMIT2_ALLOWANCE_MALFORMED_HEX', amount: null, expiration: null, nonce: null, expired: null, active_nonzero: false });
+  }
+  const body = raw.slice(2);
+  if (body.length % 2 !== 0 || body.length < 192) {
+    return Object.freeze({ valid: false, error: 'PERMIT2_ALLOWANCE_TRUNCATED_WORDS', amount: null, expiration: null, nonce: null, expired: null, active_nonzero: false });
+  }
+  const amount = BigInt(`0x${body.slice(0, 64)}`);
+  const expiration = BigInt(`0x${body.slice(64, 128)}`);
+  const nonce = BigInt(`0x${body.slice(128, 192)}`);
+  if (amount >= (1n << 160n) || expiration >= (1n << 48n) || nonce >= (1n << 48n)) {
+    return Object.freeze({ valid: false, error: 'PERMIT2_ALLOWANCE_BITWIDTH_OVERFLOW', amount: null, expiration: null, nonce: null, expired: null, active_nonzero: false });
+  }
+  const refSec = nowUnixSec !== null && nowUnixSec !== undefined ? BigInt(Math.floor(Number(nowUnixSec))) : BigInt(Math.floor(Date.now() / 1000));
+  const expired = expiration <= refSec;
+  return Object.freeze({
+    valid: true,
+    error: null,
+    amount: amount.toString(),
+    expiration: expiration.toString(),
+    nonce: nonce.toString(),
+    expired,
+    active_nonzero: amount > 0n && !expired,
+  });
 }
 
 export function decodeEvmRevertData(hexStr) {

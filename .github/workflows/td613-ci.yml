@@ -423,6 +423,7 @@ jobs:
           node --test tests/recon-salon-v41-active-zeta-bo-nc10-nc14.test.mjs
           node --test tests/dollhouse-zeta-bo-predator.test.mjs
           node --test tests/recon-salon-v41-bot-first-alert-and-eip7702-bundle.test.mjs
+          node --test tests/recon-salon-v41-late2026-perceptual-and-eip7702-execution.test.mjs
           node --test tests/western-horizon-precommitment-cli.test.mjs
           node --test tests/recon-salon-v41-reproducible-zip.test.mjs
           python3 -B scripts/verify-zeta-bo-theorem-sympy.py

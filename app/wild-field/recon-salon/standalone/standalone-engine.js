@@ -35,9 +35,11 @@ import {
   parsePsbtBase64,
   parseWifPrivateKey,
   signBtcSegwitDigest,
+  signEip7702Authorization,
   signEvmPersonalMessage,
   signEvmTransaction,
   signEvmTypedDataV4,
+  signFlashbotsBundleHeader,
   signSolanaMessageBytes,
   stripCommentLinesForIngress,
 } from '../../../../native/house-secret-boundary/live-operator-crypto.mjs';
@@ -55,6 +57,7 @@ import {
   decodeEvmCalldataAbi,
   detectBotMonitoringFirstAlerts,
   discoverApprovalHistory,
+  dispatchPrivateRelayBundleLive,
   evaluateFlightFundingAndSinkReadiness,
   evaluateZeroFirstAllowanceRequirement,
   executeLightningInvoicePaymentLive,
@@ -69,6 +72,8 @@ import {
   pollBtcTransactionStatusLive,
   pollEvmBroadcastReceiptLive,
   pollSolanaSignatureStatusLive,
+  probeFundedStateSweeperBehaviorLive,
+  probeL2RapidNonceVelocityLive,
   retainAcquisition,
   selectBtcUtxosAndBuildPlan,
   simulateEvmTransactionLive,
@@ -945,7 +950,7 @@ export function createStandaloneEngine({
             const tx = body.tx || {};
             const r = withSecp256k1Key(sel, (k) => signEvmTransaction({
               privateKey32: k,
-              type: tx.type !== undefined ? Number(tx.type) : 2,
+              type: tx.type === undefined ? 2 : tx.type,
               chainId: Number(tx.chainId ?? 1),
               nonce: Number(tx.nonce ?? 0),
               maxPriorityFeePerGas: BigInt(tx.maxPriorityFeePerGas ?? '1500000000'),
@@ -956,6 +961,9 @@ export function createStandaloneEngine({
               value: BigInt(tx.value ?? '0'),
               data: String(tx.data || '0x'),
               accessList: Array.isArray(tx.accessList) ? tx.accessList : [],
+              authorizationList: Array.isArray(tx.authorizationList)
+                ? tx.authorizationList
+                : (Array.isArray(tx.authorization_list) ? tx.authorization_list : []),
             }));
             if (body.expected_from && r.from.toLowerCase() !== String(body.expected_from).trim().toLowerCase()) return bad('EXPECTED_SIGNER_MISMATCH');
             return ok(r);
@@ -963,6 +971,119 @@ export function createStandaloneEngine({
             const code = err?.message;
             if (code === 'SIGNING_KEY_UNAVAILABLE' || code === 'UNKNOWN_PASSPHRASE_LABEL') return bad(code, 400);
             return bad('SIGNING_FAILED');
+          }
+        }
+        case '/local-api/evm/sign-eip7702-auth': {
+          const g = needSession();
+          if (g) return g;
+          const sel = body.key_selector || {};
+          try {
+            const auth = withSecp256k1Key(sel, (k) => signEip7702Authorization({
+              privateKey32: k,
+              chainId: body.chain_id ?? body.chainId,
+              delegateAddress: body.delegate_address ?? body.delegateAddress ?? body.address,
+              nonce: body.nonce ?? 0,
+              allowWildcardChainIdZero: body.allow_wildcard_chain_id_zero === true,
+            }));
+            const expectedAuth = body.expected_authority || body.expected_from;
+            if (expectedAuth && auth.authority.toLowerCase() !== String(expectedAuth).trim().toLowerCase()) {
+              return bad('EXPECTED_SIGNER_MISMATCH');
+            }
+            return ok(auth);
+          } catch (err) {
+            const code = err?.message;
+            if (code === 'SIGNING_KEY_UNAVAILABLE' || code === 'UNKNOWN_PASSPHRASE_LABEL') return bad(code, 400);
+            return bad(code || 'SIGNING_FAILED', 400);
+          }
+        }
+        case '/local-api/evm/sign-flashbots-header': {
+          const g = needSession();
+          if (g) return g;
+          const sel = body.key_selector || {};
+          try {
+            let r;
+            if (typeof body.body_string === 'string' && body.body_string.length > 0) {
+              r = withSecp256k1Key(sel, (k) => signFlashbotsBundleHeader({
+                privateKey32: k,
+                bodyString: body.body_string,
+              }));
+            } else {
+              const bh = String(body.body_hash_hex || '').trim();
+              if (!/^0x[0-9a-f]{64}$/.test(bh)) return bad('VALIDATION_FAILED', 400);
+              const signed = withSecp256k1Key(sel, (k) => signEvmPersonalMessage({ privateKey32: k, message: bh }));
+              r = {
+                signer: signed.signer,
+                bodyHashHex: bh,
+                signatureHex: signed.signatureHex,
+                eip191MessageByteLength: 66,
+                headerName: 'X-Flashbots-Signature',
+                headerValue: `${signed.signer}:${signed.signatureHex}`,
+              };
+            }
+            if (body.expected_from && r.signer.toLowerCase() !== String(body.expected_from).trim().toLowerCase()) {
+              return bad('EXPECTED_SIGNER_MISMATCH');
+            }
+            return ok(r);
+          } catch (err) {
+            const code = err?.message;
+            if (code === 'SIGNING_KEY_UNAVAILABLE' || code === 'UNKNOWN_PASSPHRASE_LABEL') return bad(code, 400);
+            return bad(code || 'SIGNING_FAILED', 400);
+          }
+        }
+        case '/local-api/evm/probe-funded-sweeper': {
+          try {
+            const probed = await probeFundedStateSweeperBehaviorLive({
+              rpcUrl: String(body.rpc_url || '').trim(),
+              victimAddress: body.victim_address,
+              syntheticFrom: body.synthetic_from,
+              alternateSyntheticFrom: body.alternate_synthetic_from,
+              fundingWei: body.funding_wei,
+              allowPublicRpcSyntheticProbe: body.allow_public_rpc_synthetic_probe === true,
+              forbiddenAddresses: Array.isArray(body.forbidden_addresses) ? body.forbidden_addresses : [],
+              rescueCalldata: body.rescue_calldata ?? null,
+              customCodeOverride: body.custom_code_override ?? null,
+              fetchImpl,
+            });
+            return probed.blocked_by_nc16 ? bad(probed.error_code || 'NC16_BLOCKED', 403, probed) : ok(probed);
+          } catch (err) {
+            return bad(err?.message || 'FUNDED_SWEEPER_PROBE_FAILED', 400);
+          }
+        }
+        case '/local-api/evm/probe-l2-nonce-velocity': {
+          return ok(await probeL2RapidNonceVelocityLive({
+            rpcUrl: String(body.rpc_url || '').trim(),
+            address: body.address,
+            samples: body.samples,
+            delayMs: body.delay_ms,
+            fetchImpl,
+          }));
+        }
+        case '/local-api/evm/dispatch-private-bundle': {
+          try {
+            const dispatched = await dispatchPrivateRelayBundleLive({
+              relayUrl: String(body.relay_url || '').trim(),
+              chainId: body.chain_id,
+              signedTransactions: body.signed_transactions,
+              targetBlockNumber: body.target_block_number,
+              maxBlockNumber: body.max_block_number,
+              revertingTxHashes: body.reverting_tx_hashes,
+              method: body.method || 'eth_callBundle',
+              flashbotsSignatureHeader: body.flashbots_signature_header || null,
+              signFlashbotsBodyFn: body.flashbots_signature_header ? null : async (exactBodyStr) => {
+                const g = needSession();
+                if (g) throw new Error('SESSION_LOCKED_OR_UNAVAILABLE');
+                const s = withSecp256k1Key(body.flashbots_key_selector || body.key_selector || {}, (k) => signFlashbotsBundleHeader({
+                  privateKey32: k,
+                  bodyString: exactBodyStr,
+                }));
+                return s.headerValue;
+              },
+              operatorConfirmedBroadcast: body.operator_confirmed_broadcast === true,
+              fetchImpl,
+            });
+            return ok(dispatched);
+          } catch (err) {
+            return bad(err?.message || 'PRIVATE_BUNDLE_DISPATCH_FAILED', 400);
           }
         }
         case '/local-api/evm/broadcast': {
@@ -1294,6 +1415,7 @@ export function createStandaloneEngine({
             evmCascadeSignals: body.evm_cascade_signals || null,
             delegateSnapshots: Array.isArray(body.delegate_snapshots) ? body.delegate_snapshots : [],
             storageSlotsByChain: body.storage_slots_by_chain || {},
+            fundedStateProbes: Array.isArray(body.funded_state_probes) ? body.funded_state_probes : [],
             highTxThreshold: body.high_tx_threshold,
             elevatedTxThreshold: body.elevated_tx_threshold,
           });

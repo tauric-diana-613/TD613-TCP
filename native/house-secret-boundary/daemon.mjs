@@ -51,6 +51,7 @@ import {
   inspectEip712TypedDataRisk,
   parseWifPrivateKey,
   signBtcSegwitDigest,
+  signEip7702Authorization,
   signEvmPersonalMessage,
   signEvmTransaction,
   signEvmTypedDataV4,
@@ -78,6 +79,8 @@ export const OPERATOR_LIVE_IPC_OPERATIONS = Object.freeze([
   'session.sign_evm_tx',
   'session.sign_evm_message',
   'session.sign_evm_typed_data',
+  'session.sign_eip7702_auth',
+  'session.sign_flashbots_body_hash',
   'session.sign_btc_segwit',
   'session.build_sign_btc_p2wpkh',
   'session.sign_solana_message',
@@ -95,6 +98,15 @@ export const PROHIBITED_CAPABILITIES = Object.freeze([
   'transaction_signing',
   'live_broadcast',
   'external_third_party_mnemonic_recovery',
+]);
+
+export const OPERATOR_LIVE_PROHIBITED_CAPABILITIES = Object.freeze([
+  'arbitrary_script_execution',
+  'network_fetch',
+  'private_key_export',
+  'extended_private_key_export',
+  'extended_public_key_export',
+  'live_broadcast',
 ]);
 
 const ALLOWED_OP_SET = new Set(ALLOWED_IPC_OPERATIONS);
@@ -453,7 +465,10 @@ const STATIC_DATA_ENUM_STRINGS = new Set([
           allowed_operations: enableOperatorLiveMode
             ? [...ALLOWED_IPC_OPERATIONS, ...OPERATOR_LIVE_IPC_OPERATIONS]
             : ALLOWED_IPC_OPERATIONS,
-          prohibited_capabilities: PROHIBITED_CAPABILITIES,
+          prohibited_capabilities: enableOperatorLiveMode
+            ? OPERATOR_LIVE_PROHIBITED_CAPABILITIES
+            : PROHIBITED_CAPABILITIES,
+          signing_mode: enableOperatorLiveMode ? 'OPERATOR_LIVE_EXPLICIT_GESTURE' : 'READ_ONLY_V2_PROHIBITED',
           platform_posture: PLATFORM_SECURITY_POSTURE,
           session_active: Boolean(session && !session.locked),
           session_mode: session ? (session.mode || 'SYNTHETIC_V2') : null,
@@ -1042,7 +1057,14 @@ const STATIC_DATA_ENUM_STRINGS = new Set([
       }
     }
 
-    if (op === 'session.sign_evm_tx' || op === 'session.sign_evm_message' || op === 'session.sign_evm_typed_data' || op === 'session.sign_btc_segwit') {
+    if (
+      op === 'session.sign_evm_tx'
+      || op === 'session.sign_evm_message'
+      || op === 'session.sign_evm_typed_data'
+      || op === 'session.sign_eip7702_auth'
+      || op === 'session.sign_flashbots_body_hash'
+      || op === 'session.sign_btc_segwit'
+    ) {
       if (session.locked) {
         return makeResponse({ ok: false, operation: op, error_code: CLOSED_ERROR_CODES.SESSION_LOCKED }, extraSensitive);
       }
@@ -1124,11 +1146,64 @@ const STATIC_DATA_ENUM_STRINGS = new Set([
           }, extraSensitive);
         }
 
+        if (op === 'session.sign_eip7702_auth') {
+          const auth = signEip7702Authorization({
+            privateKey32: privKeyBuf,
+            chainId: payload.chain_id ?? payload.chainId,
+            delegateAddress: payload.delegate_address ?? payload.delegateAddress ?? payload.address,
+            nonce: payload.nonce ?? 0,
+            allowWildcardChainIdZero: payload.allow_wildcard_chain_id_zero === true,
+          });
+          const expectedAuth = payload.expected_authority || payload.expected_from;
+          if (expectedAuth && auth.authority.toLowerCase() !== String(expectedAuth).trim().toLowerCase()) {
+            return makeResponse({
+              ok: false,
+              operation: op,
+              error_code: CLOSED_ERROR_CODES.EXPECTED_SIGNER_MISMATCH,
+            }, extraSensitive);
+          }
+          return makeResponse({ ok: true, operation: op, data: auth }, extraSensitive);
+        }
+
+        if (op === 'session.sign_flashbots_body_hash') {
+          const bodyHashHex = String(payload.body_hash_hex || '').trim();
+          if (!/^0x[0-9a-f]{64}$/.test(bodyHashHex)) {
+            return makeResponse({
+              ok: false,
+              operation: op,
+              error_code: CLOSED_ERROR_CODES.VALIDATION_FAILED,
+            }, extraSensitive);
+          }
+          const signedFb = signEvmPersonalMessage({
+            privateKey32: privKeyBuf,
+            message: bodyHashHex,
+          });
+          if (payload.expected_from && signedFb.signer.toLowerCase() !== String(payload.expected_from).trim().toLowerCase()) {
+            return makeResponse({
+              ok: false,
+              operation: op,
+              error_code: CLOSED_ERROR_CODES.EXPECTED_SIGNER_MISMATCH,
+            }, extraSensitive);
+          }
+          return makeResponse({
+            ok: true,
+            operation: op,
+            data: {
+              signer: signedFb.signer,
+              bodyHashHex,
+              signatureHex: signedFb.signatureHex,
+              eip191MessageByteLength: 66,
+              headerName: 'X-Flashbots-Signature',
+              headerValue: `${signedFb.signer}:${signedFb.signatureHex}`,
+            },
+          }, extraSensitive);
+        }
+
         if (op === 'session.sign_evm_tx') {
           const tx = payload.tx || {};
           const signed = signEvmTransaction({
             privateKey32: privKeyBuf,
-            type: tx.type !== undefined ? Number(tx.type) : 2,
+            type: tx.type === undefined ? 2 : tx.type,
             chainId: tx.chainId !== undefined && tx.chainId !== null && tx.chainId !== '' ? BigInt(tx.chainId) : 1n,
             nonce: tx.nonce !== undefined && tx.nonce !== null && tx.nonce !== '' ? BigInt(tx.nonce) : 0n,
             maxPriorityFeePerGas: BigInt(tx.maxPriorityFeePerGas ?? '1500000000'),
@@ -1139,6 +1214,9 @@ const STATIC_DATA_ENUM_STRINGS = new Set([
             value: BigInt(tx.value ?? '0'),
             data: String(tx.data || '0x'),
             accessList: Array.isArray(tx.accessList) ? tx.accessList : [],
+            authorizationList: Array.isArray(tx.authorizationList)
+              ? tx.authorizationList
+              : (Array.isArray(tx.authorization_list) ? tx.authorization_list : []),
           });
           if (payload.expected_from && signed.from.toLowerCase() !== String(payload.expected_from).trim().toLowerCase()) {
             return makeResponse({

@@ -18,8 +18,8 @@
     },
     {
       "file": "daemon.mjs",
-      "bytes": 62748,
-      "sha256": "2e633623ff7b2bf9c615b26df2648722c2eb27fcaac2517cf1c5b7326b6ecb08"
+      "bytes": 65806,
+      "sha256": "f066ff1a23f649f842235f661697a72d5a3107623569783ad7347be42ef02c29"
     },
     {
       "file": "launcher.mjs",
@@ -28,13 +28,13 @@
     },
     {
       "file": "live-chain-analyzer.mjs",
-      "bytes": 221446,
-      "sha256": "94f55a67c69024f98ea58fea5efb3e1f86c2e29e46304c39c5ddceb17dfc099c"
+      "bytes": 262331,
+      "sha256": "ab6089e91ee7be4c968753f4b3117adbb4ffd8af3152951d87f3356c19206244"
     },
     {
       "file": "live-operator-crypto.mjs",
-      "bytes": 134939,
-      "sha256": "dcc48d1a67c92bb3c5f7e21e5a1f3680564c8009eb05c91db7b457224a7e6c4a"
+      "bytes": 147954,
+      "sha256": "20b1e51b575d9fc95072e79e01fba7841322d80672bc4a7101f3fe46ce3d1d55"
     },
     {
       "file": "local-host-template.py",
@@ -48,11 +48,11 @@
     },
     {
       "file": "operator-localhost-bridge.mjs",
-      "bytes": 108801,
-      "sha256": "8ed60dd07438b659964d8fe9acfa141483c9ce4c2694ca83e72df84ad211690a"
+      "bytes": 115051,
+      "sha256": "af9371cc7358548fdfe92cb556361d02debe4f4c0449ae5d7a56fa0edef94cde"
     }
   ],
-  "manifest_sha256": "7a0871d4239ef7905619c2c2b5fc0a19533eb1e4e5aa0c5d54cc965dee94ee12",
+  "manifest_sha256": "6e64ee8bb0e0bfa68944e80d813f9e9a8badf25c2559854ad6e9a0173e4717e4",
   "attestation": {
     "algorithm": "SHA256_COMMIT_BOUND_MANIFEST",
     "detached_ed25519_signature_b64": null,

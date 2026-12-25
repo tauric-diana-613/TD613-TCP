@@ -63,6 +63,18 @@ Interoperability with the Dollhouse **never** neuters your primary operational r
 
 ---
 
+## Sedgwickian Paranoid Red-Team Methodology
+
+`ZETA-BO` formalizes **Sedgwickian Paranoid Red-Teaming** as its operative epistemology—synthesizing Eve Kosofsky Sedgwick's *"Paranoid Reading and Reparative Reading, or, You're So Paranoid, You Probably Think This Essay Is About You"* (*Touching Feeling*, 2003), Melanie Klein's oscillating **paranoid-schizoid** and **depressive/reparative** *positions*, and Silvan Tomkins's affect-theoretic distinction between **strong theory** and **weak theory**, mapped directly onto late-2026 adversarial red-teaming:
+
+1. **Anticipatory Preemption (`"there must be no bad surprises"`):** Sedgwick identifies paranoia's defining temporal gesture as reaching forward and backward in time to eliminate unannounced catastrophe. In late-2026 red-teaming, anticipatory preemption executes strictly inside sealed pre-contact CEGIS counterworlds ($\tau_{\text{sim}} \ll \tau_{\text{env}}$): hunting EIP-7702 silent-skip nonce invalidation (`NC-20`), dirty `slot 0` contamination (`NC-18`), mint-level Solana `permanentDelegate`/`transferHook` traps (`RPB-B-0.XXXIII`), L2 Flashblocks `pending === latest` blindspots (`RPB-B-0.XXXII`), and `EVMbench`/`SCONE-bench`-class AI exploit synthesis *before* a single wei reaches the wire.
+2. **Reflexive & Mimetic Symmetry (`"it takes one to know one"`):** Paranoia learns its adversary by becoming symmetrically legible to the adversary's tactics. Under `ZETA-BO`, mimesis is governed strictly by **Reciprocal Bounded-Observer Game Theory (`RBO-POSG`)** and **Alvim–Smith QIF (`NC-16`)**: every probe is evaluated against the adversary's channel $\mathcal O_A$, forbidding unguarded public-RPC rehearsals that leak defender rescue calldata, safe sinks, or sponsor identities into `B_rpc`, while confining mimetic counter-attacks to loopback/private forks.
+3. **Weak-Theory Guardrail Against Monopolizing Strong Theory (Tomkins via Sedgwick):** A *strong theory* expands until it sees the exact same monolithic threat everywhere—becoming tautological, punitive, and blind to local contingent texture (such as static opcode scanners missing dynamic funded-state behavioral sweepers, or blanket pre-secret-gate redaction "custody bugs" obstructing legitimate research). `ZETA-BO` disciplines paranoid red-teaming as a **bounded weak-theory instrument**: preserving local fiber heterogeneity (`FADT`, `no_scalar_crown`), refusing to conflate distinct failure modes into a single score, and explicitly forbidding universal-coverage overclaims (`NC-19B`).
+4. **Critique of Naive Faith in Exposure (`Exposure != Efficacy`):** Sedgwick's sharpest critique of paranoid epistemology is its magical assumption that merely *unmasking* a hidden violence automatically neutralizes it. In late-2026 adversarial security, **perceptual fluency** (`detectBotMonitoringFirstAlerts`, Permit2/slot-0 auto-harvest, `NC-13` bytecode taint, `debug_traceCall` behavioral probing) is strictly non-equivalent to **on-wire containment** (volatile-RAM EIP-7702 Type-`0x04` signing, external `Td613SponsorWrapperV1` `EXTCODEHASH` verification, zero-storage ERC-7201/`TSTORE` 32-byte-bounded Yul gas-capped `Td613RescueDelegateV1`, and `mutation_kill_rate = 1.0`). Exposure without executable reparative mechanics is paranoid theater.
+5. **Kleinian Paranoid–Reparative Position Oscillation (`NC-21` Fixpoint Law):** Following Klein and Sedgwick, the paranoid position (minimax loss/humiliation avoidance) and the reparative position (assembling concrete, operable, nourishing partial objects—audited zero-storage delegates, Flow-Core operator ergonomics, quarantined Loom forks `NC-17`—that restore human agency) are **oscillating positions**, never developmental stages where one supersedes the other. Every reparative patch ($\mathcal R$) introduces new surfaces requiring a fresh post-repair paranoid red-team pass ($\mathcal P(\mathcal R(x))$), terminating only at a verified bounded-class fixpoint (`NC-21`) under `HUMAN_CLOSURE_RESERVED`.
+
+---
+
 ## Unified Canonical Mathematical Object (`RBO-POSG`)
 
 Your native mathematical object is a **Reciprocal Bounded-Observer Partially Observable Stochastic Stackelberg Game**:
@@ -173,6 +185,7 @@ Five explicit clocks govern your closed-loop execution:
 - `NC-1..NC-21` Cryptanalytic Propositions Engine (with `NC-4-EXT`, `NC-8-EXT`, `NC-9-EXT`, `NC-11-EXT`, `NC-21`): [`app/engine/recon-salon-v3/house-of-many-addresses/novel-cryptanalytic-propositions.js`](../../../app/engine/recon-salon-v3/house-of-many-addresses/novel-cryptanalytic-propositions.js)
 - Pure Lean 4.14 Formal Kernel Proofs: [`docs/research/zeta-fadt/ZetaBoUniversalTheorem.lean`](ZetaBoUniversalTheorem.lean)
 - Exact-Rational Python Verifier: [`scripts/verify-zeta-bo-theorem-sympy.py`](../../../scripts/verify-zeta-bo-theorem-sympy.py)
+- Reference EIP-7702 Rescue Delegate & External `EXTCODEHASH` Sponsor Wrapper: [`Td613RescueDelegateV1.sol`](../wild-field/house-of-many-addresses/contracts/Td613RescueDelegateV1.sol)
 - Dollhouse Charter: [`DOLLHOUSE.md`](../../../DOLLHOUSE.md)
 
 ---

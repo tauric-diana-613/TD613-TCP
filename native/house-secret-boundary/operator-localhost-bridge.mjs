@@ -33,6 +33,7 @@ import {
   decodeEvmCalldataAbi,
   detectBotMonitoringFirstAlerts,
   discoverApprovalHistory,
+  dispatchPrivateRelayBundleLive,
   evaluateFlightFundingAndSinkReadiness,
   evaluateZeroFirstAllowanceRequirement,
   executeLightningInvoicePaymentLive,
@@ -48,6 +49,8 @@ import {
   pollBtcTransactionStatusLive,
   pollEvmBroadcastReceiptLive,
   pollSolanaSignatureStatusLive,
+  probeFundedStateSweeperBehaviorLive,
+  probeL2RapidNonceVelocityLive,
   retainAcquisition,
   selectBtcUtxosAndBuildPlan,
   simulateEvmTransactionLive,
@@ -1899,10 +1902,129 @@ export async function createOperatorLocalhostBridge({
             evmCascadeSignals: body.evm_cascade_signals || null,
             delegateSnapshots: Array.isArray(body.delegate_snapshots) ? body.delegate_snapshots : [],
             storageSlotsByChain: body.storage_slots_by_chain || {},
+            fundedStateProbes: Array.isArray(body.funded_state_probes) ? body.funded_state_probes : [],
             highTxThreshold: body.high_tx_threshold,
             elevatedTxThreshold: body.elevated_tx_threshold,
           });
           return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: alertData });
+        }
+        if (req.method === 'POST' && pathname === '/local-api/evm/sign-eip7702-auth') {
+          const resp = await boundary.call('session.sign_eip7702_auth', {
+            key_selector: body.key_selector || {},
+            expected_authority: body.expected_authority || body.expected_from || null,
+            chain_id: body.chain_id ?? body.chainId,
+            delegate_address: body.delegate_address ?? body.delegateAddress ?? body.address,
+            nonce: body.nonce ?? 0,
+            allow_wildcard_chain_id_zero: body.allow_wildcard_chain_id_zero === true,
+          });
+          return sendJson(res, resp.ok ? 200 : 400, {
+            schema: LOCAL_BRIDGE_SCHEMA,
+            ok: resp.ok,
+            error_code: resp.error_code || null,
+            data: resp.data || null,
+          });
+        }
+        if (req.method === 'POST' && pathname === '/local-api/evm/sign-flashbots-header') {
+          const rawBodyStr = typeof body.body_string === 'string' ? body.body_string : null;
+          let bodyHashHex = typeof body.body_hash_hex === 'string' ? body.body_hash_hex.trim() : '';
+          if (!bodyHashHex && rawBodyStr && rawBodyStr.length > 0) {
+            const { keccak256 } = await import('./crypto-profiles.mjs');
+            bodyHashHex = `0x${keccak256(Buffer.from(rawBodyStr, 'utf8')).toString('hex')}`;
+          }
+          const resp = await boundary.call('session.sign_flashbots_body_hash', {
+            key_selector: body.key_selector || {},
+            expected_from: body.expected_from || null,
+            body_hash_hex: bodyHashHex,
+          });
+          return sendJson(res, resp.ok ? 200 : 400, {
+            schema: LOCAL_BRIDGE_SCHEMA,
+            ok: resp.ok,
+            error_code: resp.error_code || null,
+            data: resp.data || null,
+          });
+        }
+        if (req.method === 'POST' && pathname === '/local-api/evm/probe-funded-sweeper') {
+          const rpcUrl = String(body.rpc_url || '').trim();
+          if (!rpcUrl || !(await checkRpcUrl(rpcUrl))) {
+            return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
+          }
+          try {
+            const probed = await probeFundedStateSweeperBehaviorLive({
+              rpcUrl,
+              victimAddress: body.victim_address,
+              syntheticFrom: body.synthetic_from,
+              alternateSyntheticFrom: body.alternate_synthetic_from,
+              fundingWei: body.funding_wei,
+              allowPublicRpcSyntheticProbe: body.allow_public_rpc_synthetic_probe === true,
+              forbiddenAddresses: Array.isArray(body.forbidden_addresses) ? body.forbidden_addresses : [],
+              rescueCalldata: body.rescue_calldata ?? null,
+              customCodeOverride: body.custom_code_override ?? null,
+              fetchImpl,
+            });
+            return sendJson(res, probed.blocked_by_nc16 ? 403 : 200, {
+              schema: LOCAL_BRIDGE_SCHEMA,
+              ok: !probed.blocked_by_nc16,
+              error_code: probed.error_code || null,
+              data: probed,
+            });
+          } catch (err) {
+            return sendJson(res, 400, {
+              schema: LOCAL_BRIDGE_SCHEMA,
+              ok: false,
+              error_code: err?.message || 'FUNDED_SWEEPER_PROBE_FAILED',
+            });
+          }
+        }
+        if (req.method === 'POST' && pathname === '/local-api/evm/probe-l2-nonce-velocity') {
+          const rpcUrl = String(body.rpc_url || '').trim();
+          if (!rpcUrl || !(await checkRpcUrl(rpcUrl))) {
+            return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
+          }
+          const vel = await probeL2RapidNonceVelocityLive({
+            rpcUrl,
+            address: body.address,
+            samples: body.samples,
+            delayMs: body.delay_ms,
+            fetchImpl,
+          });
+          return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: vel });
+        }
+        if (req.method === 'POST' && pathname === '/local-api/evm/dispatch-private-bundle') {
+          const relayUrl = String(body.relay_url || '').trim();
+          if (!relayUrl || !(await checkRpcUrl(relayUrl))) {
+            return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
+          }
+          try {
+            const dispatched = await dispatchPrivateRelayBundleLive({
+              relayUrl,
+              chainId: body.chain_id,
+              signedTransactions: body.signed_transactions,
+              targetBlockNumber: body.target_block_number,
+              maxBlockNumber: body.max_block_number,
+              revertingTxHashes: body.reverting_tx_hashes,
+              method: body.method || 'eth_callBundle',
+              flashbotsSignatureHeader: body.flashbots_signature_header || null,
+              signFlashbotsBodyFn: body.flashbots_signature_header ? null : async (exactBodyStr) => {
+                const { keccak256 } = await import('./crypto-profiles.mjs');
+                const bodyHashHex = `0x${keccak256(Buffer.from(exactBodyStr, 'utf8')).toString('hex')}`;
+                const sResp = await boundary.call('session.sign_flashbots_body_hash', {
+                  key_selector: body.flashbots_key_selector || body.key_selector || {},
+                  body_hash_hex: bodyHashHex,
+                });
+                if (!sResp.ok) throw new Error(sResp.error_code || 'FLASHBOTS_SIGNING_FAILED');
+                return sResp.data.headerValue;
+              },
+              operatorConfirmedBroadcast: body.operator_confirmed_broadcast === true,
+              fetchImpl,
+            });
+            return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: dispatched });
+          } catch (err) {
+            return sendJson(res, 400, {
+              schema: LOCAL_BRIDGE_SCHEMA,
+              ok: false,
+              error_code: err?.message || 'PRIVATE_BUNDLE_DISPATCH_FAILED',
+            });
+          }
         }
         if (req.method === 'POST' && pathname === '/local-api/evm/plan-atomic-eip7702-bundle') {
           const planData = planAtomicEip7702ClearAndRescueBundle({

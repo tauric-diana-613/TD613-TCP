@@ -870,8 +870,8 @@
       "repo_path": "app/wild-field/recon-salon/standalone/standalone-engine.js",
       "served_path": "/wild-field/recon-salon/standalone/standalone-engine.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 74960,
-      "sha256": "1140f1b1c3acd6670bc4c6241b1867a719613d9aa5c7a565ebd65e35a37f9290",
+      "bytes": 80834,
+      "sha256": "296110977beb01110c4eae02392d7cc0652dba104ce8bd0a6be1e67fd333e5f6",
       "presentation_version": "recon-salon-observatory/v4.1"
     },
     {
