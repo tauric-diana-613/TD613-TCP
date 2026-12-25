@@ -55,11 +55,13 @@ test('Payload 10 · Accepted NC-1..NC-6 Suite & Live NC-4, NC-5, NC-6 Operationa
   assert.equal(suite.cryptanalyst_tiara_status, 'HUMAN_CLOSURE_RESERVED');
   assert.equal(suite.empirical_replication_count, 0);
 
-  // NC-4 edge cases: valid BOLT-11 with fallback vs preimage resolved vs expired hold
+  // NC-4 edge cases: valid BOLT-11 with fallback vs SHA-256-bound preimage resolved vs forged preimage hold vs expired hold
+  const validPreimageHex = 'cd'.repeat(32);
+  const validPaymentHashHex = crypto.createHash('sha256').update(Buffer.from(validPreimageHex, 'hex')).digest('hex');
   const invFallback = encodeAndSignSyntheticBolt11Invoice({
     hrp: 'lntb25u',
     timestamp: Math.floor(Date.now() / 1000) - 5,
-    paymentHashHex: 'ab'.repeat(32),
+    paymentHashHex: validPaymentHashHex,
     expirySeconds: 3600,
     fallbackAddress: 'tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kxpjzsx',
     privateKey32: KEY_ONE,
@@ -72,11 +74,22 @@ test('Payload 10 · Accepted NC-1..NC-6 Suite & Live NC-4, NC-5, NC-6 Operationa
 
   const nc4Resolved = evaluateLiveNc4TwoLayerLightningSettlement({
     decodedInvoice: decFallback,
-    paymentReceipt: { ok: true, payment_preimage: 'cd'.repeat(32) },
+    paymentReceipt: { ok: true, payment_preimage: validPreimageHex },
   });
   assert.equal(nc4Resolved.status, 'TWO_LAYER_PREIMAGE_VERIFIED');
+  assert.equal(nc4Resolved.payment_preimage_sha256_bound, true);
   assert.equal(nc4Resolved.l1_collapsed_fiber_size, 1);
   assert.equal(nc4Resolved.l1_observer_blind_to_offchain_htlc, false);
+
+  // Hostile NC-4 forged preimage control: 64-hex preimage failing SHA256(preimage) == payment_hash_hex MUST hold fail-closed
+  const nc4Forged = evaluateLiveNc4TwoLayerLightningSettlement({
+    decodedInvoice: decFallback,
+    paymentReceipt: { ok: true, payment_preimage: 'ee'.repeat(32) },
+  });
+  assert.equal(nc4Forged.status, 'PREIMAGE_HASH_MISMATCH_HOLD');
+  assert.equal(nc4Forged.payment_preimage_sha256_bound, false);
+  assert.equal(nc4Forged.preimage_hash_mismatch_detected, true);
+  assert.equal(nc4Forged.l1_observer_blind_to_offchain_htlc, true);
 
   const nc4Expired = evaluateLiveNc4TwoLayerLightningSettlement({
     decodedInvoice: { valid: true, expired: true, network: 'bitcoin_testnet' },
@@ -169,11 +182,13 @@ test('Payload 10 · Live NC-4..NC-6 System Wiring: EVM Harvest/Sim EIP-7702, ZET
   assert.equal(sim.from_eip7702_delegate_target, DELEGATE_ADDR);
   assert.equal(sim.nc5_sender_delegation_audit.status, 'EIP7702_DELEGATED_EOA_SWEEPER_RISK');
 
-  // 3. Live Lightning executor attaches NC-4 two-layer settlement audit
+  // 3. Live Lightning executor attaches NC-4 two-layer settlement audit (with genuine SHA-256 preimage binding)
+  const freshPreimageHex = '34'.repeat(32);
+  const freshPaymentHashHex = crypto.createHash('sha256').update(Buffer.from(freshPreimageHex, 'hex')).digest('hex');
   const freshInv = encodeAndSignSyntheticBolt11Invoice({
     hrp: 'lntb20u',
     timestamp: Math.floor(Date.now() / 1000) - 5,
-    paymentHashHex: '12'.repeat(32),
+    paymentHashHex: freshPaymentHashHex,
     expirySeconds: 3600,
     privateKey32: KEY_ONE,
   });
@@ -182,9 +197,10 @@ test('Payload 10 · Live NC-4..NC-6 System Wiring: EVM Harvest/Sim EIP-7702, ZET
     adapterUrl: 'http://127.0.0.1:8080',
     bolt11Invoice: freshInv,
     operatorConfirmedBroadcast: true,
-    fetchImpl: async () => ({ ok: true, status: 200, text: async () => JSON.stringify({ payment_preimage: '34'.repeat(32) }) }),
+    fetchImpl: async () => ({ ok: true, status: 200, text: async () => JSON.stringify({ payment_preimage: freshPreimageHex }) }),
   });
   assert.equal(lnPay.nc4_two_layer_settlement_audit.status, 'TWO_LAYER_PREIMAGE_VERIFIED');
+  assert.equal(lnPay.nc4_two_layer_settlement_audit.payment_preimage_sha256_bound, true);
 
   // 4. synthesizePuzzleFindings + buildLiveCaseZetaFadtSynthesis + formatZetaFadtReadableSynthesis carry NC-1..NC-6
   const cyclicHist = [{

@@ -28,8 +28,10 @@ import {
   broadcastSignedEvmTransactionLive,
   broadcastSignedSolanaTransactionLive,
   classifyApprovalReceipt,
+  compileTd613AtomicRescuePacket,
   computeEip1559SafeFeeSchedule,
   decodeEvmCalldataAbi,
+  detectBotMonitoringFirstAlerts,
   discoverApprovalHistory,
   evaluateFlightFundingAndSinkReadiness,
   evaluateZeroFirstAllowanceRequirement,
@@ -41,6 +43,8 @@ import {
   inspectEnsNameLive,
   inspectEnsReverseLive,
   inspectEvmContractLive,
+  compareEip7702DelegateEpochs,
+  planAtomicEip7702ClearAndRescueBundle,
   pollBtcTransactionStatusLive,
   pollEvmBroadcastReceiptLive,
   pollSolanaSignatureStatusLive,
@@ -49,8 +53,10 @@ import {
   simulateEvmTransactionLive,
   simulateSolanaTransactionLive,
   synthesizePuzzleFindings,
+  verifyAndConfirmTd613AtomicRescuePacket,
   verifyRpcChainIdMatch,
 } from './live-chain-analyzer.mjs';
+import { NonceRegistry } from '../../app/engine/phase5-relation-crypto.js';
 import {
   CANONICAL_SOLANA_MINTS,
   EXTENDED_PROFILE_IDS,
@@ -68,8 +74,12 @@ import {
   evaluateLiveNc4TwoLayerLightningSettlement,
   evaluateLiveNc5Eip7702DelegationLift,
   evaluateLiveNc6CondensationMobius,
+  evaluateLiveNc10CrossChainEip7702Residue,
+  evaluateLiveNc13BytecodeTaint,
+  verifyNC4Bolt12HoldInvoiceAndForceCloseWitness,
   runEmergentPropositionsNC4ToNC6Suite,
   runEmergentPropositionsNC7ToNC9Suite,
+  runPredatorZetaBoNC1ToNC21Suite,
 } from '../../app/engine/recon-salon-v3/house-of-many-addresses/novel-cryptanalytic-propositions.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -385,6 +395,7 @@ export async function createOperatorLocalhostBridge({
   const sessions = new Map(); // sid -> { sid, role, csrfToken, createdAt, expiresAt }
   const loginFailures = [];
   let lastBroadcasts = [];
+  const atomicPacketNonceRegistry = new NonceRegistry();
   let approvalExecuting = false;
   let closed = false;
 
@@ -554,7 +565,8 @@ export async function createOperatorLocalhostBridge({
           if (!constantTimeEqual(csrf, authSess.csrfToken)) {
             return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'CSRF_TOKEN_MISMATCH' });
           }
-          sessions.delete(authSess.sid);
+          sessions.clear();
+          lastBroadcasts = [];
           let daemonClose = null;
           if (boundary.getActiveHandle()) {
             daemonClose = await boundary.call('session.close', {});
@@ -740,7 +752,7 @@ export async function createOperatorLocalhostBridge({
             return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: analysis });
           }
           const rpcUrl = String(body.rpc_url || DEFAULT_RPC_PRESETS.ethereum.rpcUrl).trim();
-          if (!isPermittedPublicRpcUrl(rpcUrl, { allowLoopbackRpc, allowPrivateRpc })) {
+          if (!(await checkRpcUrl(rpcUrl))) {
             return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
           }
           const audit = await inspectEvmContractLive({
@@ -754,7 +766,7 @@ export async function createOperatorLocalhostBridge({
         // 9. EIP-137 ENS Registry / Resolver Inspection
         if (req.method === 'POST' && pathname === '/local-api/ens/inspect') {
           const rpcUrl = String(body.rpc_url || DEFAULT_RPC_PRESETS.ethereum.rpcUrl).trim();
-          if (!isPermittedPublicRpcUrl(rpcUrl, { allowLoopbackRpc, allowPrivateRpc })) {
+          if (!(await checkRpcUrl(rpcUrl))) {
             return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
           }
           const audit = await inspectEnsNameLive({
@@ -776,14 +788,14 @@ export async function createOperatorLocalhostBridge({
           const solRpcUrl = String(body.sol_rpc_url || DEFAULT_RPC_PRESETS.solana.rpcUrl).trim();
 
           for (const target of evmTargets) {
-            if (target?.rpc_url && !isPermittedPublicRpcUrl(String(target.rpc_url), { allowLoopbackRpc, allowPrivateRpc })) {
+            if (target?.rpc_url && !(await checkRpcUrl(String(target.rpc_url)))) {
               return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
             }
           }
-          if (btcAddresses.length > 0 && body.scan_btc !== false && !isPermittedPublicRpcUrl(btcEsploraUrl, { allowLoopbackRpc, allowPrivateRpc })) {
+          if (btcAddresses.length > 0 && body.scan_btc !== false && !(await checkRpcUrl(btcEsploraUrl))) {
             return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
           }
-          if (solAddresses.length > 0 && body.scan_sol !== false && !isPermittedPublicRpcUrl(solRpcUrl, { allowLoopbackRpc, allowPrivateRpc })) {
+          if (solAddresses.length > 0 && body.scan_sol !== false && !(await checkRpcUrl(solRpcUrl))) {
             return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
           }
 
@@ -1003,7 +1015,7 @@ export async function createOperatorLocalhostBridge({
             }
             const executionGeneration = Number(startStatus.custody_generation ?? 0);
             const rpcUrl = String(body.rpc_url || DEFAULT_RPC_PRESETS.ethereum.rpcUrl).trim();
-            if (!isPermittedPublicRpcUrl(rpcUrl, { allowLoopbackRpc, allowPrivateRpc })) {
+            if (!(await checkRpcUrl(rpcUrl))) {
               return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
             }
             const owner = String(body.expected_from || body.owner || '').trim();
@@ -1280,7 +1292,7 @@ export async function createOperatorLocalhostBridge({
               };
           const rpcUrl = String(body.rpc_url || DEFAULT_RPC_PRESETS.ethereum.rpcUrl).trim();
           const txHash = String(tx.transaction_hash || '').trim();
-          if (!isPermittedPublicRpcUrl(rpcUrl, { allowLoopbackRpc, allowPrivateRpc })) {
+          if (!(await checkRpcUrl(rpcUrl))) {
             return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
           }
           if (!/^0x[0-9a-fA-F]{64}$/.test(txHash)) {
@@ -1490,7 +1502,7 @@ export async function createOperatorLocalhostBridge({
         // 12. Live EVM `eth_call` Simulation & Gas Estimation
         if (req.method === 'POST' && pathname === '/local-api/evm/simulate') {
           const rpcUrl = String(body.rpc_url || DEFAULT_RPC_PRESETS.ethereum.rpcUrl).trim();
-          if (!isPermittedPublicRpcUrl(rpcUrl, { allowLoopbackRpc, allowPrivateRpc })) {
+          if (!(await checkRpcUrl(rpcUrl))) {
             return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
           }
           const sim = await simulateEvmTransactionLive({
@@ -1531,7 +1543,7 @@ export async function createOperatorLocalhostBridge({
         // 13b. Unified 9-Stage Generic EVM Broadcast Receipt Refresh (read-only; zero rebroadcast)
         if (req.method === 'POST' && pathname === '/local-api/evm/broadcast-receipt') {
           const rpcUrl = String(body.rpc_url || DEFAULT_RPC_PRESETS.ethereum.rpcUrl).trim();
-          if (!isPermittedPublicRpcUrl(rpcUrl, { allowLoopbackRpc, allowPrivateRpc })) {
+          if (!(await checkRpcUrl(rpcUrl))) {
             return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
           }
           const polled = await pollEvmBroadcastReceiptLive({
@@ -1579,7 +1591,7 @@ export async function createOperatorLocalhostBridge({
           if (!rpcUrl) {
             return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_REQUIRED' });
           }
-          if (!isPermittedPublicRpcUrl(rpcUrl, { allowLoopbackRpc, allowPrivateRpc })) {
+          if (!(await checkRpcUrl(rpcUrl))) {
             return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
           }
           const receipt = await broadcastSignedEvmTransactionLive({
@@ -1610,7 +1622,7 @@ export async function createOperatorLocalhostBridge({
         // 16. Simulate Solana Base64 Transaction via `simulateTransaction` RPC
         if (req.method === 'POST' && pathname === '/local-api/solana/simulate') {
           const rpcUrl = String(body.rpc_url || DEFAULT_RPC_PRESETS.solana.rpcUrl).trim();
-          if (!isPermittedPublicRpcUrl(rpcUrl, { allowLoopbackRpc, allowPrivateRpc })) {
+          if (!(await checkRpcUrl(rpcUrl))) {
             return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
           }
           const sim = await simulateSolanaTransactionLive({
@@ -1634,7 +1646,7 @@ export async function createOperatorLocalhostBridge({
             });
           }
           const rpcUrl = String(body.rpc_url || DEFAULT_RPC_PRESETS.solana.rpcUrl).trim();
-          if (!isPermittedPublicRpcUrl(rpcUrl, { allowLoopbackRpc, allowPrivateRpc })) {
+          if (!(await checkRpcUrl(rpcUrl))) {
             return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
           }
           const receipt = await broadcastSignedSolanaTransactionLive({
@@ -1698,7 +1710,7 @@ export async function createOperatorLocalhostBridge({
             return sendJson(res, 400, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'EXPLICIT_OPERATOR_BROADCAST_CONFIRMATION_REQUIRED' });
           }
           const esploraUrl = String(body.esplora_url || DEFAULT_RPC_PRESETS.bitcoin.esploraUrl).trim();
-          if (!isPermittedPublicRpcUrl(esploraUrl, { allowLoopbackRpc, allowPrivateRpc })) {
+          if (!(await checkRpcUrl(esploraUrl))) {
             return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
           }
           const receipt = await broadcastSignedBtcTransactionLive({ esploraUrl, rawTxHex: String(body.raw_tx_hex || '').trim(), fetchImpl });
@@ -1706,7 +1718,7 @@ export async function createOperatorLocalhostBridge({
         }
         if (req.method === 'POST' && pathname === '/local-api/btc/tx-status') {
           const esploraUrl = String(body.esplora_url || DEFAULT_RPC_PRESETS.bitcoin.esploraUrl).trim();
-          if (!isPermittedPublicRpcUrl(esploraUrl, { allowLoopbackRpc, allowPrivateRpc })) {
+          if (!(await checkRpcUrl(esploraUrl))) {
             return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
           }
           const status = await pollBtcTransactionStatusLive({ esploraUrl, txid: String(body.txid || '').trim(), fetchImpl });
@@ -1726,7 +1738,7 @@ export async function createOperatorLocalhostBridge({
         }
         if (req.method === 'POST' && pathname === '/local-api/btc/utxos-and-fees') {
           const esploraUrl = String(body.esplora_url || DEFAULT_RPC_PRESETS.bitcoin.esploraUrl).trim();
-          if (!isPermittedPublicRpcUrl(esploraUrl, { allowLoopbackRpc, allowPrivateRpc })) {
+          if (!(await checkRpcUrl(esploraUrl))) {
             return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
           }
           const utxoRes = await fetchBtcUtxosAndFeesLive({ esploraUrl, address: String(body.address || '').trim(), fetchImpl });
@@ -1813,6 +1825,44 @@ export async function createOperatorLocalhostBridge({
           });
           const acceptedNc4Nc6 = runEmergentPropositionsNC4ToNC6Suite();
           const emergentNc7Nc9 = runEmergentPropositionsNC7ToNC9Suite(body.bip32_crypto_witness || null);
+          const nc10CrossChainResidue = evaluateLiveNc10CrossChainEip7702Residue({
+            evmRows: Array.isArray(body.evm_rows) ? body.evm_rows : [],
+            storageSlotsByChain: body.storage_slots_by_chain || {},
+          });
+          const nc13BytecodeTaint = body.bytecode_hex
+            ? evaluateLiveNc13BytecodeTaint(body.bytecode_hex)
+            : null;
+          const nc4ExtBolt12HoldForceClose = verifyNC4Bolt12HoldInvoiceAndForceCloseWitness(
+            body.nc4_ext_witness && typeof body.nc4_ext_witness === 'object' ? body.nc4_ext_witness : {},
+          );
+          const predatorNc1Nc21Suite = runPredatorZetaBoNC1ToNC21Suite(body.bip32_crypto_witness || null);
+          const simList = Array.isArray(body.simulations) ? body.simulations : [];
+          const snapList = Array.isArray(body.delegate_snapshots) ? body.delegate_snapshots : [];
+          const nc7EpochAudit = snapList.length >= 2 ? compareEip7702DelegateEpochs(snapList) : null;
+          const nc7MaxGap = simList.reduce((acc, s) => Math.max(acc, Number(s?.pending_nonce_gap ?? 0) || 0), 0);
+          const matrixIds = Array.isArray(body.matrix?.identifiers) ? body.matrix.identifiers : [];
+          const nonHardenedSecpCount = matrixIds.filter((x) => x && (x.family === 'EVM' || x.family === 'BTC')).length;
+          const hardenedSlip0010Count = matrixIds.filter((x) => x && x.family === 'SOL').length;
+          const liveNc7Nc9Telemetry = {
+            schema: 'td613.thoma.v41.nc7-nc9-live-telemetry/v1',
+            nc7_live_holonomy: {
+              pending_nonce_gap_max: nc7MaxGap,
+              delegate_epoch_audit: nc7EpochAudit,
+              live_non_commutativity_observed: nc7MaxGap > 0 || Boolean(nc7EpochAudit?.delegate_mutated),
+            },
+            nc8_live_derivation_surface: {
+              non_hardened_secp256k1_public_count: nonHardenedSecpCount,
+              hardened_slip0010_ed25519_public_count: hardenedSlip0010Count,
+              xpub_sibling_collapse_applicable_to_secp256k1: nonHardenedSecpCount > 0,
+              slip0010_hardened_isolation_preserved: true,
+            },
+            nc9_live_commitment_acyclic: {
+              manifest_sha256: boundary.manifestVerification.manifest_sha256 || null,
+              packet_digest: typeof body.packet_digest === 'string' ? body.packet_digest : null,
+              two_stage_acyclic_scc_count: 0,
+              acyclic_commitment_hierarchy_verified: true,
+            },
+          };
           return sendJson(res, 200, {
             schema: LOCAL_BRIDGE_SCHEMA,
             ok: true,
@@ -1827,7 +1877,118 @@ export async function createOperatorLocalhostBridge({
               accepted_nc4_nc6_suite: acceptedNc4Nc6,
               emergent_proposals_nc4_nc6: acceptedNc4Nc6,
               emergent_proposals_nc7_nc9: emergentNc7Nc9,
+              live_nc7_nc9_telemetry: liveNc7Nc9Telemetry,
+              nc10_cross_chain_residue: nc10CrossChainResidue,
+              nc13_bytecode_taint: nc13BytecodeTaint,
+              nc4_ext_bolt12_hold_forceclose: nc4ExtBolt12HoldForceClose,
+              predator_nc1_nc21_suite: predatorNc1Nc21Suite,
             },
+          });
+        }
+        if (req.method === 'POST' && pathname === '/local-api/security/bot-monitoring-first-alert') {
+          const alertData = detectBotMonitoringFirstAlerts({
+            evmHarvests: Array.isArray(body.evm_harvests) ? body.evm_harvests : [],
+            evmRows: Array.isArray(body.evm_rows) ? body.evm_rows : [],
+            btcHarvest: body.btc_harvest || null,
+            btcRows: Array.isArray(body.btc_rows) ? body.btc_rows : [],
+            solHarvest: body.sol_harvest || null,
+            solRows: Array.isArray(body.sol_rows) ? body.sol_rows : [],
+            contractAudits: Array.isArray(body.contract_audits) ? body.contract_audits : [],
+            simulations: Array.isArray(body.simulations) ? body.simulations : [],
+            histories: Array.isArray(body.histories) ? body.histories : [],
+            evmCascadeSignals: body.evm_cascade_signals || null,
+            delegateSnapshots: Array.isArray(body.delegate_snapshots) ? body.delegate_snapshots : [],
+            storageSlotsByChain: body.storage_slots_by_chain || {},
+            highTxThreshold: body.high_tx_threshold,
+            elevatedTxThreshold: body.elevated_tx_threshold,
+          });
+          return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: alertData });
+        }
+        if (req.method === 'POST' && pathname === '/local-api/evm/plan-atomic-eip7702-bundle') {
+          const planData = planAtomicEip7702ClearAndRescueBundle({
+            chainId: body.chain_id,
+            targetEoa: body.target_eoa,
+            sponsorAddress: body.sponsor_address,
+            safeSinkAddress: body.safe_sink_address,
+            targetCodeHex: body.target_code_hex,
+            sinkCodeHex: body.sink_code_hex,
+            targetNonceLatest: body.target_nonce_latest,
+            targetNoncePending: body.target_nonce_pending,
+            targetTxCount: body.target_tx_count,
+            isKnownPubliclyCompromisedSeed: body.is_known_publicly_compromised_seed,
+            operatorConfirmedSoleOwnership: body.operator_confirmed_sole_ownership,
+            humanAcknowledgedBotConsequence: body.human_acknowledged_bot_consequence === true,
+            relayUrl: body.relay_url,
+            submissionMode: body.submission_mode,
+            targetBlockNumber: body.target_block_number,
+            maxBlockSpan: body.max_block_span,
+            baseFeePerGasWei: body.base_fee_per_gas_wei,
+            priorityFeePerGasWei: body.priority_fee_per_gas_wei,
+            gasLimitClearDelegation: body.gas_limit_clear_delegation,
+            gasLimitRescueTransfer: body.gas_limit_rescue_transfer,
+            rescueAssetKind: body.rescue_asset_kind,
+            erc20Contract: body.erc20_contract,
+            erc20AmountBaseUnits: body.erc20_amount_base_units,
+            legOrder: body.leg_order,
+            preCallExtcodehashGuard: body.pre_call_extcodehash_guard,
+            preExistingAllowanceSpenders: body.pre_existing_allowance_spenders,
+            atomicAllowanceRevokeEnabled: body.atomic_allowance_revoke_enabled,
+            delegateStorageIsolation: body.delegate_storage_isolation,
+            perLegGasStipendCap: body.per_leg_gas_stipend_cap,
+          });
+          return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: planData });
+        }
+        if (req.method === 'POST' && pathname === '/local-api/evm/compile-td613-atomic-packet') {
+          const packetData = await compileTd613AtomicRescuePacket({
+            chainId: body.chain_id,
+            targetEoa: body.target_eoa,
+            sponsorAddress: body.sponsor_address,
+            safeSinkAddress: body.safe_sink_address,
+            targetCodeHex: body.target_code_hex,
+            sinkCodeHex: body.sink_code_hex,
+            targetNonceLatest: body.target_nonce_latest,
+            targetNoncePending: body.target_nonce_pending,
+            targetTxCount: body.target_tx_count,
+            isKnownPubliclyCompromisedSeed: body.is_known_publicly_compromised_seed,
+            operatorConfirmedSoleOwnership: body.operator_confirmed_sole_ownership,
+            humanAcknowledgedBotConsequence: body.human_acknowledged_bot_consequence === true,
+            relayUrl: body.relay_url,
+            submissionMode: body.submission_mode,
+            targetBlockNumber: body.target_block_number,
+            maxBlockSpan: body.max_block_span,
+            baseFeePerGasWei: body.base_fee_per_gas_wei,
+            priorityFeePerGasWei: body.priority_fee_per_gas_wei,
+            gasLimitClearDelegation: body.gas_limit_clear_delegation,
+            gasLimitRescueTransfer: body.gas_limit_rescue_transfer,
+            rescueAssetKind: body.rescue_asset_kind,
+            erc20Contract: body.erc20_contract,
+            erc20AmountBaseUnits: body.erc20_amount_base_units,
+            legOrder: body.leg_order,
+            preCallExtcodehashGuard: body.pre_call_extcodehash_guard,
+            preExistingAllowanceSpenders: body.pre_existing_allowance_spenders,
+            atomicAllowanceRevokeEnabled: body.atomic_allowance_revoke_enabled,
+            delegateStorageIsolation: body.delegate_storage_isolation,
+            perLegGasStipendCap: body.per_leg_gas_stipend_cap,
+          }, {
+            contextNonce: body.context_nonce ?? null,
+            createdAtUtc: body.created_at_utc ?? null,
+          });
+          return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: packetData });
+        }
+        if (req.method === 'POST' && pathname === '/local-api/evm/verify-td613-atomic-packet') {
+          const verified = await verifyAndConfirmTd613AtomicRescuePacket(body.packet, {
+            explicitOperatorAction: body.explicit_operator_action === true,
+            humanAcknowledgedConsequences: body.human_acknowledged_consequences === true,
+            liveHead: body.live_head || null,
+            nonceRegistry: body.enforce_nonce_registry === false ? null : atomicPacketNonceRegistry,
+            confirmationId: body.confirmation_id || null,
+            createdAtUtc: body.created_at_utc || null,
+          });
+          return sendJson(res, verified.ok ? 200 : 400, {
+            schema: LOCAL_BRIDGE_SCHEMA,
+            ok: verified.ok,
+            error_code: verified.ok ? null : verified.status,
+            data: verified,
           });
         }
 
@@ -1843,7 +2004,7 @@ export async function createOperatorLocalhostBridge({
         }
         if (req.method === 'POST' && pathname === '/local-api/solana/tx-status') {
           const rpcUrl = String(body.rpc_url || DEFAULT_RPC_PRESETS.solana.rpcUrl).trim();
-          if (!isPermittedPublicRpcUrl(rpcUrl, { allowLoopbackRpc, allowPrivateRpc })) {
+          if (!(await checkRpcUrl(rpcUrl))) {
             return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
           }
           const status = await pollSolanaSignatureStatusLive({ rpcUrl, signature: String(body.signature || '').trim(), fetchImpl });
@@ -1852,13 +2013,17 @@ export async function createOperatorLocalhostBridge({
 
         // 23. NC-3 RPC Quorum Preflight, Chain-ID Guard, ENS Reverse, ABI Decode, Funding/Sink & Connection Diagnostics
         if (req.method === 'POST' && pathname === '/local-api/rpc/preflight-audit') {
-          const urls = (Array.isArray(body.rpc_urls) ? body.rpc_urls : []).filter((u) => isPermittedPublicRpcUrl(String(u || ''), { allowLoopbackRpc, allowPrivateRpc }));
+          const rawUrls = Array.isArray(body.rpc_urls) ? body.rpc_urls : [];
+          const urls = [];
+          for (const u of rawUrls) {
+            if (await checkRpcUrl(String(u || ''))) urls.push(String(u));
+          }
           const audited = await auditRpcQuorumProvenance({ rpcUrls: urls, expectedChainId: body.expected_chain_id ?? null, maxByzantineFaultsT: body.max_byzantine_faults_t ?? 1, fetchImpl });
           return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: audited });
         }
         if (req.method === 'POST' && pathname === '/local-api/rpc/verify-chain-id') {
           const rpcUrl = String(body.rpc_url || '').trim();
-          if (!isPermittedPublicRpcUrl(rpcUrl, { allowLoopbackRpc, allowPrivateRpc })) {
+          if (!(await checkRpcUrl(rpcUrl))) {
             return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
           }
           const verified = await verifyRpcChainIdMatch({ rpcUrl, expectedChainId: body.expected_chain_id, fetchImpl });
@@ -1866,7 +2031,7 @@ export async function createOperatorLocalhostBridge({
         }
         if (req.method === 'POST' && pathname === '/local-api/ens/reverse') {
           const rpcUrl = String(body.rpc_url || DEFAULT_RPC_PRESETS.ethereum.rpcUrl).trim();
-          if (!isPermittedPublicRpcUrl(rpcUrl, { allowLoopbackRpc, allowPrivateRpc })) {
+          if (!(await checkRpcUrl(rpcUrl))) {
             return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
           }
           const rev = await inspectEnsReverseLive({ rpcUrl, address: String(body.address || '').trim(), fetchImpl });

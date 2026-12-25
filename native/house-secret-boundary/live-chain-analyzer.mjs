@@ -23,8 +23,26 @@ import {
   evaluateLiveNc4TwoLayerLightningSettlement,
   evaluateLiveNc5Eip7702DelegationLift,
   evaluateLiveNc6CondensationMobius,
+  evaluateLiveNc10CrossChainEip7702Residue,
+  evaluateLiveNc13BytecodeTaint,
   parseEip7702DelegationPrefix,
+  verifyNC4Bolt12HoldInvoiceAndForceCloseWitness,
+  verifyNC15SingleTxZeroEthL2RescueAtomicity,
+  verifyNC18Eip7702StorageCollisionAndSponsorGriefing,
+  verifyNC20Eip7702SilentSkipAndAllowanceBackdoor,
+  runPredatorZetaBoNC1ToNC21Suite,
 } from '../../app/engine/recon-salon-v3/house-of-many-addresses/novel-cryptanalytic-propositions.js';
+import { canonicalDigest, canonicalJson } from '../../app/dome-world/ash/canonical-json.js';
+import {
+  NonceRegistry,
+  generateContextNonce,
+  validateContextNonce,
+} from '../../app/engine/phase5-relation-crypto.js';
+import {
+  computeFadtFiberBounds,
+  evaluateFadtCoordinateRecovery,
+  evaluateFadtDiscrepancyIdentity,
+} from '../../app/engine/dollhouse-fadt-reparative-assistance.js';
 
 export const LIVE_CHAIN_ANALYZER_VERSION = 'td613.hma.live-chain-analyzer/v3';
 
@@ -84,7 +102,7 @@ export const DEFAULT_RPC_PRESETS = Object.freeze({
     chainId: 1,
     name: 'Ethereum Mainnet',
     rpcUrl: 'https://ethereum-rpc.publicnode.com',
-    fallbackRpcUrls: Object.freeze(['https://eth.llamarpc.com', 'https://rpc.ankr.com/eth']),
+    fallbackRpcUrls: Object.freeze(['https://1rpc.io/eth', 'https://ethereum.publicnode.com']),
     upstreamSourceId: 'publicnode-eth-mainnet',
   }),
   base: Object.freeze({
@@ -273,10 +291,16 @@ export const KNOWN_EVM_SELECTORS = Object.freeze({
   'bf92857c': 'getUserAccountData(address)',
   '69328dec': 'withdraw(address,uint256,address)',
   '94ba89a2': 'mintToTreasury(address[])',
-  // ERC-4337 Account Abstraction / Session Keys
+  // ERC-4337 Account Abstraction v0.6 / v0.7 / v0.8, ERC-7579/7821, ERC-1271 & EIP-7702 Forwarders
   '1fad948c': 'handleOps((address,uint256,bytes,bytes,uint256,uint256,uint256,uint256,uint256,bytes,bytes)[],address)',
   '3a871cdd': 'validateUserOp((address,uint256,bytes,bytes,uint256,uint256,uint256,uint256,uint256,bytes,bytes),bytes32,uint256)',
+  '765e827f': 'handleOps((address,uint256,bytes,bytes,bytes32,uint256,bytes32,bytes,bytes)[],address)',
+  '19822f7c': 'validateUserOp((address,uint256,bytes,bytes,bytes32,uint256,bytes32,bytes,bytes),bytes32,uint256)',
   'b61d27f6': 'execute(address,uint256,bytes)',
+  'e9ae5c53': 'execute(bytes32,bytes)',
+  '1626ba7e': 'isValidSignature(bytes32,bytes)',
+  'c4d66de8': 'initialize(address)',
+  'b269681d': 'destination()',
 });
 
 export async function runWithConcurrencyPool(items, concurrency = 6, signal = null, workerFn = async (x) => x) {
@@ -476,7 +500,15 @@ export function analyzeEvmBytecodeStatic(bytecodeHex) {
   const flags = {
     uses_timestamp_0x42: false,
     uses_block_number_0x43: false,
+    uses_coinbase_0x41: false,
+    uses_chainid_0x46: false,
+    uses_basefee_0x48: false,
+    uses_blobbasefee_0x4a: false,
+    uses_extcodehash_0x3f: false,
     uses_tx_origin_0x32: false,
+    uses_tload_0x5c: false,
+    uses_tstore_0x5d: false,
+    uses_mcopy_0x5e: false,
     uses_delegatecall_0xf4: false,
     uses_selfdestruct_0xff: false,
     uses_create2_0xf5: false,
@@ -490,7 +522,15 @@ export function analyzeEvmBytecodeStatic(bytecodeHex) {
     const op = bytes[i];
     if (op === 0x42) flags.uses_timestamp_0x42 = true;
     else if (op === 0x43) flags.uses_block_number_0x43 = true;
+    else if (op === 0x41) flags.uses_coinbase_0x41 = true;
+    else if (op === 0x46) flags.uses_chainid_0x46 = true;
+    else if (op === 0x48) flags.uses_basefee_0x48 = true;
+    else if (op === 0x4a) flags.uses_blobbasefee_0x4a = true;
+    else if (op === 0x3f) flags.uses_extcodehash_0x3f = true;
     else if (op === 0x32) flags.uses_tx_origin_0x32 = true;
+    else if (op === 0x5c) flags.uses_tload_0x5c = true;
+    else if (op === 0x5d) flags.uses_tstore_0x5d = true;
+    else if (op === 0x5e) flags.uses_mcopy_0x5e = true;
     else if (op === 0xf4) flags.uses_delegatecall_0xf4 = true;
     else if (op === 0xff) flags.uses_selfdestruct_0xff = true;
     else if (op === 0xf5) flags.uses_create2_0xf5 = true;
@@ -910,6 +950,7 @@ export async function harvestEvmAddressesLive({
         tx_count: txCount,
         is_contract: isContract,
         code_observed: true,
+        code_hex: codeHex,
         code_byte_length: codeByteLength,
         eip7702_delegated: eip7702Delegated,
         eip7702_delegate_target: eip7702DelegateTarget,
@@ -969,7 +1010,12 @@ export async function harvestBitcoinAddressesLive({
     if (!clean) continue;
     const acquiredTransactions = [];
     try {
-      const resp = await fetchImpl(`${base}/address/${encodeURIComponent(clean)}`, { signal, redirect: 'error' });
+      let activeBase = base;
+      let resp = await fetchImpl(`${activeBase}/address/${encodeURIComponent(clean)}`, { signal, redirect: 'error' });
+      if ((resp.status === 429 || resp.status === 503) && activeBase === 'https://mempool.space/api') {
+        activeBase = 'https://blockstream.info/api';
+        resp = await fetchImpl(`${activeBase}/address/${encodeURIComponent(clean)}`, { signal, redirect: 'error' });
+      }
       if (!resp.ok) throw new Error(`ESPLORA_HTTP_${resp.status}`);
       const info = await resp.json();
       const history = acquiredTransactions;
@@ -979,10 +1025,17 @@ export async function harvestBitcoinAddressesLive({
       let truncatedByCap = false;
       while (pageCount < safeMaxPages) {
         pageCount += 1;
-        const pageResponse = await fetchImpl(
-          `${base}/address/${encodeURIComponent(clean)}/txs/chain${after ? `/${after}` : ''}`,
+        let pageResponse = await fetchImpl(
+          `${activeBase}/address/${encodeURIComponent(clean)}/txs/chain${after ? `/${after}` : ''}`,
           { signal, redirect: 'error' },
         );
+        if ((pageResponse.status === 429 || pageResponse.status === 503) && activeBase === 'https://mempool.space/api') {
+          activeBase = 'https://blockstream.info/api';
+          pageResponse = await fetchImpl(
+            `${activeBase}/address/${encodeURIComponent(clean)}/txs/chain${after ? `/${after}` : ''}`,
+            { signal, redirect: 'error' },
+          );
+        }
         if (!pageResponse.ok) throw new Error('BITCOIN_HISTORY_PROVIDER_FAILURE');
         const page = await pageResponse.json();
         if (!Array.isArray(page) || !page.length) break;
@@ -1004,7 +1057,7 @@ export async function harvestBitcoinAddressesLive({
       if (Number(msPre.tx_count || 0) > 0) {
         try {
           const memResp = await fetchImpl(
-            `${base}/address/${encodeURIComponent(clean)}/txs/mempool`,
+            `${activeBase}/address/${encodeURIComponent(clean)}/txs/mempool`,
             { signal, redirect: 'error' },
           );
           if (memResp.ok) {
@@ -1084,12 +1137,14 @@ export async function harvestSolanaAddressesLive({
     let signatureAttempt = { status: 'rejected' };
     let splAttempt = { status: 'rejected' };
     let token2022Attempt = { status: 'rejected' };
+    let acctInfoAttempt = { status: 'rejected' };
     try {
-      [balanceAttempt, signatureAttempt, splAttempt, token2022Attempt] = await Promise.allSettled([
+      [balanceAttempt, signatureAttempt, splAttempt, token2022Attempt, acctInfoAttempt] = await Promise.allSettled([
         jsonRpcCall(rpcUrl, 'getBalance', [clean], { fetchImpl, signal }),
         jsonRpcCall(rpcUrl, 'getSignaturesForAddress', [clean, { limit: 1000 }], { fetchImpl, signal }),
         jsonRpcCall(rpcUrl, 'getTokenAccountsByOwner', [clean, { programId: CANONICAL_SOLANA_PROGRAMS.TOKEN_PROGRAM }, { encoding: 'jsonParsed' }], { fetchImpl, signal }),
         jsonRpcCall(rpcUrl, 'getTokenAccountsByOwner', [clean, { programId: CANONICAL_SOLANA_PROGRAMS.TOKEN_2022_PROGRAM }, { encoding: 'jsonParsed' }], { fetchImpl, signal }),
+        jsonRpcCall(rpcUrl, 'getAccountInfo', [clean, { encoding: 'base64' }], { fetchImpl, signal }),
       ]);
       const balRes = balanceAttempt.status === 'fulfilled' ? balanceAttempt.value : null;
       const sigs = signatureAttempt.status === 'fulfilled' ? signatureAttempt.value : null;
@@ -1142,10 +1197,43 @@ export async function harvestSolanaAddressesLive({
         });
       });
       const active = lamports > 0n || txCount > 0 || tokens.length > 0;
+      const SOLANA_SYSTEM_PROGRAM = '11111111111111111111111111111111';
+      const ownerProgram = acctInfoAttempt.status === 'fulfilled' ? (acctInfoAttempt.value?.value?.owner || null) : null;
+      const solanaAssignHijacked = Boolean(ownerProgram && ownerProgram !== SOLANA_SYSTEM_PROGRAM);
+      let ownerExecutable = null;
+      let ownerLoader = null;
+      if (solanaAssignHijacked && ownerProgram) {
+        try {
+          const ownerAcct = await jsonRpcCall(rpcUrl, 'getAccountInfo', [ownerProgram, { encoding: 'base64' }], { fetchImpl, signal });
+          if (ownerAcct?.value && typeof ownerAcct.value === 'object') {
+            ownerExecutable = Boolean(ownerAcct.value.executable);
+            ownerLoader = ownerAcct.value.owner || null;
+          }
+        } catch {
+          // Optional Order-A secondary owner-program lookup; non-fatal when unavailable
+        }
+      }
+      const solanaAssignTier = !solanaAssignHijacked
+        ? 'SYSTEM_PROGRAM_OR_UNALLOCATED'
+        : (ownerExecutable === false
+          ? 'TIER_3_PERMANENTLY_BRICKED_NON_EXECUTABLE_OWNER'
+          : (ownerExecutable === true
+            ? 'TIER_2_EXECUTABLE_PROGRAM_CUSTODY_TRAP'
+            : 'UNRESOLVED_NON_SYSTEM_OWNER'));
       rows.push(Object.freeze({
         chain_id: 'sol:mainnet',
         address: clean,
         balance_lamports: lamports.toString(),
+        owner_program: ownerProgram,
+        owner_executable: ownerExecutable,
+        owner_loader: ownerLoader,
+        solana_assign_tier: solanaAssignTier,
+        system_program_owned: ownerProgram ? ownerProgram === SOLANA_SYSTEM_PROGRAM : null,
+        solana_assign_hijack_risk: solanaAssignHijacked,
+        spendable_via_system_transfer: ownerProgram === SOLANA_SYSTEM_PROGRAM && lamports > 0n,
+        nc5_solana_owner_lift: !ownerProgram
+          ? 'ORDER_A_OWNER_UNVERIFIED_HOLD'
+          : (solanaAssignHijacked ? 'SOLANA_ASSIGN_NON_SYSTEM_OWNER_HONEYPOT_RISK' : 'SYSTEM_PROGRAM_OR_UNALLOCATED'),
         recent_signature_count: txCount,
         signatures,
         signature_history_provider_exhausted: true,
@@ -1156,18 +1244,55 @@ export async function harvestSolanaAddressesLive({
         error: null,
       }));
     } catch (err) {
+      const SOLANA_SYSTEM_PROGRAM = '11111111111111111111111111111111';
+      const partialBal = balanceAttempt.status === 'fulfilled' && balanceAttempt.value?.value !== undefined
+        ? BigInt(balanceAttempt.value.value).toString()
+        : null;
+      const partialOwner = acctInfoAttempt.status === 'fulfilled' ? (acctInfoAttempt.value?.value?.owner || null) : null;
+      const partialHijacked = Boolean(partialOwner && partialOwner !== SOLANA_SYSTEM_PROGRAM);
+      let partialOwnerExec = null;
+      let partialOwnerLoader = null;
+      if (partialHijacked && partialOwner) {
+        try {
+          const oAcct = await jsonRpcCall(rpcUrl, 'getAccountInfo', [partialOwner, { encoding: 'base64' }], { fetchImpl, signal });
+          if (oAcct?.value && typeof oAcct.value === 'object') {
+            partialOwnerExec = Boolean(oAcct.value.executable);
+            partialOwnerLoader = oAcct.value.owner || null;
+          }
+        } catch {
+          // non-fatal
+        }
+      }
+      const partialTier = !partialHijacked
+        ? (partialOwner ? 'SYSTEM_PROGRAM_OR_UNALLOCATED' : 'ORDER_A_OWNER_UNVERIFIED_HOLD')
+        : (partialOwnerExec === false
+          ? 'TIER_3_PERMANENTLY_BRICKED_NON_EXECUTABLE_OWNER'
+          : (partialOwnerExec === true
+            ? 'TIER_2_EXECUTABLE_PROGRAM_CUSTODY_TRAP'
+            : 'UNRESOLVED_NON_SYSTEM_OWNER'));
       rows.push(Object.freeze({
         chain_id: 'sol:mainnet',
         address: clean,
-        balance_lamports: null,
+        balance_lamports: partialBal,
+        owner_program: partialOwner,
+        owner_executable: partialOwnerExec,
+        owner_loader: partialOwnerLoader,
+        solana_assign_tier: partialTier,
+        system_program_owned: partialOwner ? partialOwner === SOLANA_SYSTEM_PROGRAM : null,
+        solana_assign_hijack_risk: partialHijacked,
+        spendable_via_system_transfer: false,
+        nc5_solana_owner_lift: !partialOwner
+          ? 'ORDER_A_OWNER_UNVERIFIED_HOLD'
+          : (partialHijacked ? 'SOLANA_ASSIGN_NON_SYSTEM_OWNER_HONEYPOT_RISK' : 'SYSTEM_PROGRAM_OR_UNALLOCATED'),
         signatures: acquiredSignatures,
         signature_history_provider_exhausted: false,
         partial_observations: {
           balance: balanceAttempt.status === 'fulfilled' ? balanceAttempt.value : null,
+          account_info: acctInfoAttempt.status === 'fulfilled' ? acctInfoAttempt.value : null,
           spl_tokens: splAttempt.status === 'fulfilled' ? splAttempt.value : null,
           token_2022: token2022Attempt.status === 'fulfilled' ? token2022Attempt.value : null,
         },
-        active: false,
+        active: Boolean(partialHijacked || (partialBal && BigInt(partialBal) > 0n)),
         error: err.message || String(err),
       }));
     }
@@ -1784,17 +1909,67 @@ export function classifyTransferAutomationSurface({
   if (bytecodeAnalysis?.eip7702_delegate_target) {
     vectors.push(`EIP7702_EOA_DELEGATION(${bytecodeAnalysis.eip7702_delegate_target})`);
   }
-  const sels = (bytecodeAnalysis?.known_selectors || []).map((s) => s.signature);
-  if (sels.some((s) => /multicall|aggregate3/i.test(s))) vectors.push('MULTICALL_ATOMIC_SWEEP_SURFACE');
-  if (sels.some((s) => /handleOps|validateUserOp/i.test(s))) vectors.push('ERC4337_ACCOUNT_ABSTRACTION_RELAY');
-  if (sels.some((s) => /permitTransferFrom|permit\(address,\(\(/i.test(s))) vectors.push('PERMIT2_DELEGATED_TRANSFER_SURFACE');
+  const knownSels = Array.isArray(bytecodeAnalysis?.known_selectors)
+    ? bytecodeAnalysis.known_selectors
+    : (Array.isArray(bytecodeAnalysis?.known_selectors_detected) ? bytecodeAnalysis.known_selectors_detected : []);
+  const unknownSels = Array.isArray(bytecodeAnalysis?.unknown_selectors) ? bytecodeAnalysis.unknown_selectors : [];
+  const sels = knownSels.map((s) => (typeof s === 'string' ? s : s.signature));
+  const totalSelectors = knownSels.length + unknownSels.length;
+  const op = bytecodeAnalysis?.opcode_flags || {};
+  const isContractSurface = bytecodeAnalysis?.is_contract !== false;
+
+  if (isContractSurface && op.uses_tx_origin_0x32 && !op.uses_sstore_0x55 && totalSelectors === 0) {
+    vectors.push('STATELESS_TX_ORIGIN_FALLBACK_SWEEPER');
+  } else if (op.uses_tx_origin_0x32) {
+    vectors.push('TX_ORIGIN_HONEYPOT_OR_RELAYER_GATE');
+  }
+  if (isContractSurface && op.uses_coinbase_0x41 && (op.uses_tx_origin_0x32 || totalSelectors === 0 || unknownSels.length > 0)) {
+    vectors.push('MEV_BUILDER_COINBASE_BRIBE_SWEEPER');
+  }
+  if (isContractSurface && (op.uses_tload_0x5c || op.uses_tstore_0x5d) && !op.uses_sstore_0x55) {
+    vectors.push('EIP1153_TRANSIENT_STORAGE_STATELESS_SWEEPER');
+  }
+  if (isContractSurface && op.uses_chainid_0x46 && (unknownSels.length > 0 || op.uses_tx_origin_0x32)) {
+    vectors.push('CROSS_CHAIN_EIP7702_CHAINID_AWARE_DELEGATE');
+  }
+  if ((op.uses_block_number_0x43 || op.uses_timestamp_0x42) && unknownSels.length > 0) {
+    vectors.push('BLOCK_OR_TIME_GATED_CUSTOM_DELEGATE');
+  }
+  if (op.uses_sstore_0x55 && sels.some((s) => /owner\(\)|transferOwnership/i.test(String(s))) && unknownSels.length >= 4) {
+    vectors.push('STATEFUL_OBFUSCATED_OWNER_SWEEPER');
+  }
+  if (isContractSurface && op.uses_sstore_0x55 && sels.some((s) => /destination\(\)|initialize\(address\)/i.test(String(s))) && totalSelectors <= 6) {
+    vectors.push('INITIALIZABLE_DESTINATION_FORWARDER_DELEGATE');
+  }
+  if (sels.some((s) => /execute\(bytes32,bytes\)/i.test(String(s)))) {
+    vectors.push('ERC7579_MODULAR_SMART_ACCOUNT_EXEC');
+  }
+  if (sels.some((s) => /multicall|aggregate3/i.test(String(s)))) vectors.push('MULTICALL_ATOMIC_SWEEP_SURFACE');
+  if (sels.some((s) => /handleOps|validateUserOp/i.test(String(s)))) vectors.push('ERC4337_ACCOUNT_ABSTRACTION_RELAY');
+  if (sels.some((s) => /permitTransferFrom|permit\(address,\(\(/i.test(String(s)))) vectors.push('PERMIT2_DELEGATED_TRANSFER_SURFACE');
   if ((cascadeSignals?.signal_count || 0) > 0) vectors.push('MULTI_ACCOUNT_CASCADE_LOG_CORRELATION');
   if (Number(pendingNonceGap || 0) > 0) vectors.push(`PENDING_NONCE_RACE_GAP(${pendingNonceGap})`);
+
+  const isStatelessFallbackSweeper = vectors.includes('STATELESS_TX_ORIGIN_FALLBACK_SWEEPER');
+  const hasElevatedDelegateTrap = vectors.includes('TX_ORIGIN_HONEYPOT_OR_RELAYER_GATE')
+    || vectors.includes('MEV_BUILDER_COINBASE_BRIBE_SWEEPER')
+    || vectors.includes('EIP1153_TRANSIENT_STORAGE_STATELESS_SWEEPER')
+    || vectors.includes('INITIALIZABLE_DESTINATION_FORWARDER_DELEGATE')
+    || vectors.includes('BLOCK_OR_TIME_GATED_CUSTOM_DELEGATE')
+    || vectors.includes('STATEFUL_OBFUSCATED_OWNER_SWEEPER');
+  const riskTier = bytecodeAnalysis?.eip7702_delegate_target
+    ? 'CRITICAL_DELEGATED_EOA'
+    : (isStatelessFallbackSweeper
+      ? 'CRITICAL_STATELESS_FALLBACK_SWEEPER'
+      : ((vectors.length >= 2 || hasElevatedDelegateTrap)
+        ? 'ELEVATED_AUTOMATION'
+        : (vectors.length === 1 ? 'MODERATE' : 'BASELINE')));
+
   return Object.freeze({
     schema: 'td613.hma.transfer-automation-surface/v1',
     automation_detected: vectors.length > 0,
     vectors: Object.freeze(vectors),
-    risk_tier: bytecodeAnalysis?.eip7702_delegate_target ? 'CRITICAL_DELEGATED_EOA' : (vectors.length >= 2 ? 'ELEVATED_AUTOMATION' : (vectors.length === 1 ? 'MODERATE' : 'BASELINE')),
+    risk_tier: riskTier,
   });
 }
 
@@ -2486,6 +2661,14 @@ export function synthesizePuzzleFindings({
     histories,
     liveAllowances,
   });
+  const botFirstAlert = detectBotMonitoringFirstAlerts({
+    evmHarvests,
+    btcHarvest,
+    solHarvest,
+    contractAudits,
+    evmCascadeSignals: evmCascade,
+    histories,
+  });
 
   return Object.freeze({
     schema: 'td613.hma.puzzle-synthesis/v3',
@@ -2499,6 +2682,7 @@ export function synthesizePuzzleFindings({
     bitcoin_locktime_signals: btcLocktime,
     evm_cascade_signals: evmCascade,
     funds_flow_topology: fundsFlowTopology,
+    first_alert_bot_monitoring: botFirstAlert,
     novel_cryptanalytic_live_audit: Object.freeze({
       nc1_cross_curve_lift: nc1LiveAudit,
       nc2_allowance_mobius: nc2LiveAudit,
@@ -2511,6 +2695,7 @@ export function synthesizePuzzleFindings({
     summary_never_promotes_inference_to_observation: true,
     model_scope: 'Activity in the requested profiles, addresses, networks, providers and observation times only; other mechanisms and targets remain open.',
     next_actions: Object.freeze([
+      ...(botFirstAlert.alert_triggered ? [{ priority: 0, action: 'FIRST-ALERT STOPPING CONDITION (PEDAGOGUE): Review bot-monitoring consequences before funding or signing (lab study unobstructed)', reason: botFirstAlert.pre_signal_study_dossier.plain_english_summary, standing: 'PROPOSED' }] : []),
       ...(nc5LiveAudit.delegated_eoa_count > 0 ? [{ priority: 1, action: 'CRITICAL NC-5 GUARD: Inspect EIP-7702 delegated EOA target before funding gas or signing', reason: `${nc5LiveAudit.delegated_eoa_count} EOA(s) carry 0xef0100 delegation bytecode`, standing: 'PROPOSED' }] : []),
       ...(nc4LiveAudit.l1_observer_blind_to_offchain_htlc ? [{ priority: 1, action: 'NC-4 TWO-LAYER LIFT: Verify Lightning HTLC preimage or route explicitly via f-tag on-chain fallback', reason: nc4LiveAudit.plain_english_guidance, standing: 'PROPOSED' }] : []),
       ...(acquisitionGaps.length ? [{ priority: 1, action: 'Retry unavailable public observations', reason: `${acquisitionGaps.length} provider or partial-result gaps`, standing: 'PROPOSED' }] : []),
@@ -3138,4 +3323,1621 @@ export async function executeLightningInvoicePaymentLive({
   } finally {
     if (timer) clearTimeout(timer);
   }
+}
+
+export const ZERO_ADDRESS_EIP7702_CLEAR = '0x0000000000000000000000000000000000000000';
+export const EIP7702_SET_CODE_TX_TYPE = '0x04';
+export const EIP7702_AUTH_MAGIC_BYTE = '0x05';
+export const EIP7702_MIN_CLEAR_GAS_LIMIT = 46_000;
+export const MAINNET_USDT_CONTRACT_LOWER = '0xdac17f958d2ee523a2206206994597c13d831ec7';
+export const SOLANA_SYSTEM_PROGRAM_ID = '11111111111111111111111111111111';
+export const CANONICAL_EIP7702_FIVE_CHAIN_IDS = Object.freeze([1, 8453, 42161, 10, 137]);
+export const L2_NON_PBS_EIP7702_CHAIN_IDS = Object.freeze([8453, 42161, 10, 137, 84532, 421614, 11155420]);
+export const CANONICAL_ATOMIC_RESCUE_LEG_ORDER = Object.freeze([
+  'SPONSOR_GAS_FUNDING',
+  'EIP7702_CLEAR_DELEGATION',
+  'ERC20_OR_ASSET_RESCUE_TRANSFER',
+]);
+export const CANONICAL_L2_SINGLE_TX_RESCUE_LEG_ORDER = Object.freeze([
+  'SINGLE_TX_SPONSOR_EIP7702_RESCUE_DELEGATE_ATOMIC',
+]);
+export const EIP7702_BUNDLE_SUBMISSION_MODES = Object.freeze([
+  'SPONSOR_SUBMITTED_SET_CODE',
+  'TARGET_SELF_SUBMITTED_SET_CODE',
+  'L2_SINGLE_TX_SPONSOR_RESCUE_DELEGATE',
+]);
+const VALID_NC18_STORAGE_ISOLATIONS = Object.freeze([
+  'ERC7201_NAMESPACED',
+  'EIP1153_TSTORE_ONLY',
+  'ERC7201_AND_EIP1153_TSTORE',
+]);
+export const PRIVATE_BUNDLE_RELAY_HOSTS = Object.freeze([
+  'relay.flashbots.net',
+  'relay-sepolia.flashbots.net',
+  'relay-holesky.flashbots.net',
+  'rpc.titanbuilder.xyz',
+  'rpc.beaverbuild.org',
+  'rsync-builder.xyz',
+]);
+export const PRIVATE_BUNDLE_RELAY_CHAIN_IDS = Object.freeze({
+  'relay.flashbots.net': Object.freeze([1]),
+  'rpc.titanbuilder.xyz': Object.freeze([1]),
+  'rpc.beaverbuild.org': Object.freeze([1]),
+  'rsync-builder.xyz': Object.freeze([1]),
+  'relay-sepolia.flashbots.net': Object.freeze([11155111]),
+  'relay-holesky.flashbots.net': Object.freeze([17000]),
+});
+const DEFAULT_BOT_MONITORED_TX_THRESHOLD = 10_000;
+const SEVERITY_RANK = Object.freeze({ NONE: 0, ELEVATED: 1, HIGH: 2, CRITICAL: 3 });
+
+function isPrivateBundleRelayUrl(rawUrl, chainId = null) {
+  const s = String(rawUrl || '').trim();
+  if (!s) return { ok: false, host: null, reason: 'RELAY_URL_MISSING', chain_coherent: false };
+  if (s.startsWith('private-bundle://')) return { ok: true, host: 'private-bundle-local', reason: null, chain_coherent: true };
+  try {
+    const u = new URL(s);
+    if (u.protocol !== 'https:') return { ok: false, host: u.hostname, reason: 'RELAY_HTTPS_REQUIRED', chain_coherent: false };
+    const host = u.hostname.toLowerCase();
+    if (!PRIVATE_BUNDLE_RELAY_HOSTS.includes(host)) {
+      return { ok: false, host, reason: 'PUBLIC_MEMPOOL_RELAY_REJECTED', chain_coherent: false };
+    }
+    const allowedChains = PRIVATE_BUNDLE_RELAY_CHAIN_IDS[host];
+    const cid = Number(chainId);
+    const chainCoherent = !allowedChains || !Number.isInteger(cid) || cid <= 0 || allowedChains.includes(cid);
+    if (!chainCoherent) {
+      return { ok: false, host, reason: 'RELAY_CHAIN_ID_MISMATCH', chain_coherent: false };
+    }
+    return { ok: true, host, reason: null, chain_coherent: true };
+  } catch {
+    return { ok: false, host: null, reason: 'RELAY_URL_MALFORMED', chain_coherent: false };
+  }
+}
+
+/**
+ * RPB-B-0.XXIX — Universal Cross-Chain First-Alert Bot-Monitoring & Adversarial
+ * Pre-Signal Detection System.
+ *
+ * Scans EVM, Bitcoin, and Solana rows, contract audits, EVM simulations, and
+ * approval/transfer cascades to emit typed first-alert signals BEFORE any gas
+ * funding, signing, or broadcast is attempted. Grounded explicitly in ZETA-BO
+ * (H2/NS-03 destructive interference), FADT fiber discrepancy (Delta_FADT >= 1),
+ * NC-5 (Order-A code/owner lift across EVM & Solana), and NC-7 (non-Abelian
+ * mempool/nonce-replacement holonomy).
+ */
+export function evaluateBaitDetectionFadtAudit() {
+  const fiberRows = [
+    {
+      id: 'W_CLEAN_EOA',
+      coordinates: { chain_family: 'EVM', eth_getCode_ef0100: false, sol_account_owner_is_system: null, sol_owner_executable: null },
+      support: ['READ_ONLY_FORENSIC_STUDY', 'PUBLIC_MEMPOOL_FUND_AND_SWEEP', 'DIRECT_TRANSFER'],
+    },
+    {
+      id: 'W_EVM_7702_SWEEPER',
+      coordinates: { chain_family: 'EVM', eth_getCode_ef0100: true, sol_account_owner_is_system: null, sol_owner_executable: null },
+      support: ['READ_ONLY_FORENSIC_STUDY', 'ATOMIC_PRIVATE_BUNDLE_CLEAR_RESCUE'],
+    },
+    {
+      id: 'W_SOL_SYSTEM_OWNED',
+      coordinates: { chain_family: 'SOL', eth_getCode_ef0100: null, sol_account_owner_is_system: true, sol_owner_executable: null },
+      support: ['READ_ONLY_FORENSIC_STUDY', 'DIRECT_TRANSFER'],
+    },
+    {
+      id: 'W_SOL_ASSIGN_BPF_PROGRAM',
+      coordinates: { chain_family: 'SOL', eth_getCode_ef0100: null, sol_account_owner_is_system: false, sol_owner_executable: true },
+      support: ['READ_ONLY_FORENSIC_STUDY', 'PROGRAM_MEDIATED_AUDIT'],
+    },
+    {
+      id: 'W_SOL_ASSIGN_BRICKED_EOA',
+      coordinates: { chain_family: 'SOL', eth_getCode_ef0100: null, sol_account_owner_is_system: false, sol_owner_executable: false },
+      support: ['READ_ONLY_FORENSIC_STUDY'],
+    },
+  ];
+  const balanceOnlyBounds = computeFadtFiberBounds(fiberRows);
+  const coordinateRecovery = evaluateFadtCoordinateRecovery(fiberRows, [
+    'chain_family',
+    'eth_getCode_ef0100',
+    'sol_account_owner_is_system',
+    'sol_owner_executable',
+  ]);
+  const naivePublicFundingDiscrepancy = evaluateFadtDiscrepancyIdentity(
+    ['READ_ONLY_FORENSIC_STUDY', 'PUBLIC_MEMPOOL_FUND_AND_SWEEP'],
+    fiberRows,
+  );
+  return Object.freeze({
+    schema: 'td613.thoma.fadt-bait-quotient-audit/v1',
+    balance_only_fiber_bounds: balanceOnlyBounds,
+    order_a_coordinate_recovery: coordinateRecovery,
+    naive_public_funding_discrepancy: naivePublicFundingDiscrepancy,
+  });
+}
+
+export function detectBotMonitoringFirstAlerts({
+  evmHarvests = [],
+  evmRows = [],
+  btcHarvest = null,
+  btcRows = [],
+  solHarvest = null,
+  solRows = [],
+  contractAudits = [],
+  simulations = [],
+  histories = [],
+  evmCascadeSignals = null,
+  delegateSnapshots = [],
+  storageSlotsByChain = {},
+  highTxThreshold = DEFAULT_BOT_MONITORED_TX_THRESHOLD,
+  elevatedTxThreshold = 500,
+} = {}) {
+  const signals = [];
+  const seenIds = new Set();
+  const pushSignal = (sig) => {
+    if (!sig?.signal_id || seenIds.has(sig.signal_id)) return;
+    seenIds.add(sig.signal_id);
+    signals.push(Object.freeze(sig));
+  };
+
+  const allEvm = [
+    ...(Array.isArray(evmRows) ? evmRows : []),
+    ...(Array.isArray(evmHarvests) ? evmHarvests.flatMap((h) => (Array.isArray(h?.rows) ? h.rows : [])) : []),
+  ].filter((r) => r && typeof r === 'object');
+  const allBtc = [
+    ...(Array.isArray(btcRows) ? btcRows : []),
+    ...(Array.isArray(btcHarvest?.rows) ? btcHarvest.rows : []),
+  ].filter((r) => r && typeof r === 'object');
+  const allSol = [
+    ...(Array.isArray(solRows) ? solRows : []),
+    ...(Array.isArray(solHarvest?.rows) ? solHarvest.rows : []),
+  ].filter((r) => r && typeof r === 'object');
+
+  const observedDelegates = [];
+  const delegatedChainsByAddress = new Map();
+  const observedSolOwners = [];
+  const observedBtcBurnOrSameBlock = [];
+  const zeroEthTokenBaitAddresses = [];
+  let maxEvmTxCount = 0;
+
+  // 1 & 2. EVM rows: EIP-7702 0xef0100 sweeper / zero-ETH token bait / high-tx sweeper footprint
+  for (const row of allEvm) {
+    const chainId = String(row.chain_id || 'evm:unknown');
+    const addr = String(row.address || '').trim();
+    if (!addr) continue;
+    const balStr = String(row.balance_wei ?? '');
+    const balZero = balStr === '0' || balStr === '0x0';
+    const txCount = Number(row.tx_count ?? 0);
+    if (Number.isFinite(txCount) && txCount > maxEvmTxCount) maxEvmTxCount = txCount;
+    const parsedDel = row.eip7702_delegate_target || parseEip7702DelegationPrefix(row.code_hex);
+    const isDelegated = Boolean(row.eip7702_delegated || parsedDel);
+    const nonzeroTokens = (Array.isArray(row.token_balances) ? row.token_balances : [])
+      .filter((t) => t && (t.nonzero === true || (/^\d+$/.test(String(t.raw_balance || '')) && BigInt(t.raw_balance) > 0n)));
+
+    if (isDelegated) {
+      observedDelegates.push(Object.freeze({ chain_id: chainId, address: addr, delegate_target: parsedDel || 'UNKNOWN' }));
+      const addrKey = addr.toLowerCase();
+      if (!delegatedChainsByAddress.has(addrKey)) delegatedChainsByAddress.set(addrKey, { address: addr, chains: new Set(), delegates: new Set() });
+      delegatedChainsByAddress.get(addrKey).chains.add(chainId);
+      if (parsedDel) delegatedChainsByAddress.get(addrKey).delegates.add(parsedDel);
+      pushSignal({
+        signal_id: `EVM_7702:${chainId}:${addr.toLowerCase()}`,
+        chain_id: chainId,
+        address: addr,
+        severity: 'CRITICAL',
+        category: 'EVM_EIP7702_DELEGATED_SWEEPER',
+        zeta_bo_grounding: 'ZETA-BO H2/NS-03 destructive interference + FADT Delta>=1 balance-only fiber collapse',
+        nc_proposition: 'NC-5',
+        evidence_class: EVIDENCE_CLASSES.DIRECT_OBSERVATION,
+        observed_metrics: Object.freeze({
+          delegate_target: parsedDel || null,
+          balance_wei: balStr || null,
+          tx_count: txCount,
+          nonzero_token_count: nonzeroTokens.length,
+        }),
+        consequence_briefing: 'Pedagogue consequence notice: public native ETH funding to a 0xef0100 delegated EOA can be swept immediately by the active delegate contract; inspect delegate bytecode or sequence a private-relay Type-0x04 clear-and-rescue bundle before any funding decision (laboratory study remains unobstructed).',
+      });
+      if (balZero && nonzeroTokens.length > 0) {
+        zeroEthTokenBaitAddresses.push(Object.freeze({
+          chain_id: chainId,
+          address: addr,
+          delegate_target: parsedDel || null,
+          nonzero_tokens: nonzeroTokens.map((t) => ({ token: t.token || t.symbol || 'ERC20', raw_balance: String(t.raw_balance || '') })),
+        }));
+        pushSignal({
+          signal_id: `EVM_7702_BAIT:${chainId}:${addr.toLowerCase()}`,
+          chain_id: chainId,
+          address: addr,
+          severity: 'CRITICAL',
+          category: 'EVM_EIP7702_ZERO_ETH_TOKEN_BAIT',
+          zeta_bo_grounding: 'ZETA-BO NS-03 gas-funding safety inversion (funding native ETH publicly decreases recoverability)',
+          nc_proposition: 'NC-5',
+          evidence_class: EVIDENCE_CLASSES.DIRECT_OBSERVATION,
+          observed_metrics: Object.freeze({
+            balance_wei: '0',
+            delegate_target: parsedDel || null,
+            tx_count: txCount,
+            nonzero_tokens: Object.freeze(nonzeroTokens.map((t) => ({ token: t.token || t.symbol || 'ERC20', raw_balance: String(t.raw_balance || '') }))),
+          }),
+          consequence_briefing: 'Pedagogue consequence notice: classic zero-ETH / ERC-20 sweeper bait signature. Sending ETH in the public mempool exposes an intermediate funded state to the active delegate sweeper; read-only study and private-relay planning remain unobstructed.',
+        });
+      }
+    }
+
+    if (Number.isFinite(txCount) && txCount >= highTxThreshold) {
+      pushSignal({
+        signal_id: `EVM_HIGHTX:${chainId}:${addr.toLowerCase()}`,
+        chain_id: chainId,
+        address: addr,
+        severity: 'CRITICAL',
+        category: 'EVM_HIGH_TX_ZERO_ETH_SWEEPER_FOOTPRINT',
+        zeta_bo_grounding: 'ZETA-BO H2/NS-03 adversarial automated monitoring footprint (tx_count >= threshold)',
+        nc_proposition: 'NC-5/NC-7',
+        evidence_class: EVIDENCE_CLASSES.DIRECT_OBSERVATION,
+        observed_metrics: Object.freeze({
+          tx_count: txCount,
+          threshold: highTxThreshold,
+          balance_wei: balStr || null,
+          zero_balance_with_prior_activity: balZero && txCount > 0,
+        }),
+        consequence_briefing: 'Pedagogue consequence notice: high-velocity automated monitoring footprint observed (tx_count >= threshold). Review nonce churn and delegate ownership before any state-mutating decision; laboratory observation remains unobstructed.',
+      });
+    } else if (Number.isFinite(txCount) && txCount >= elevatedTxThreshold && balZero) {
+      pushSignal({
+        signal_id: `EVM_ELEVTX:${chainId}:${addr.toLowerCase()}`,
+        chain_id: chainId,
+        address: addr,
+        severity: 'HIGH',
+        category: 'EVM_HIGH_TX_ZERO_ETH_SWEEPER_FOOTPRINT',
+        zeta_bo_grounding: 'ZETA-BO NS-03 elevated zero-ETH churn pre-signal',
+        nc_proposition: 'NC-5',
+        evidence_class: EVIDENCE_CLASSES.DIRECT_OBSERVATION,
+        observed_metrics: Object.freeze({ tx_count: txCount, threshold: elevatedTxThreshold, balance_wei: '0' }),
+        consequence_briefing: 'Pedagogue consequence notice: elevated zero-ETH churn observed; inspect nonce/tx history and EIP-7702 code before funding gas.',
+      });
+    }
+  }
+
+  // 3. EVM simulations: EIP-7702 delegated sender OR pending nonce gap (NC-7)
+  for (const sim of (Array.isArray(simulations) ? simulations : [])) {
+    if (!sim || typeof sim !== 'object') continue;
+    const addr = String(sim.from || sim.sender || sim.address || 'SIM_SENDER').trim();
+    const chainId = String(sim.chain_id || (sim.verified_chain_id ? `evm:${sim.verified_chain_id}` : 'evm:sim'));
+    const delTarget = sim.from_eip7702_delegate_target || parseEip7702DelegationPrefix(sim.from_code_hex);
+    if (sim.from_eip7702_delegated || delTarget) {
+      observedDelegates.push(Object.freeze({ chain_id: chainId, address: addr, delegate_target: delTarget || 'UNKNOWN' }));
+      pushSignal({
+        signal_id: `EVM_SIM_7702:${chainId}:${addr.toLowerCase()}`,
+        chain_id: chainId,
+        address: addr,
+        severity: 'CRITICAL',
+        category: 'EVM_EIP7702_DELEGATED_SWEEPER',
+        zeta_bo_grounding: 'ZETA-BO H2/NS-03 + NC-5 Order-A sender code lift during simulation',
+        nc_proposition: 'NC-5',
+        evidence_class: EVIDENCE_CLASSES.DIRECT_OBSERVATION,
+        observed_metrics: Object.freeze({ delegate_target: delTarget || null }),
+        consequence_briefing: 'Pedagogue consequence notice: sender EOA carries active EIP-7702 delegation bytecode; inspect delegate logic before deciding whether to clear or interact.',
+      });
+    }
+    const gap = Number(sim.pending_nonce_gap ?? (
+      Number.isFinite(Number(sim.nonce_pending)) && Number.isFinite(Number(sim.nonce_latest))
+        ? Number(sim.nonce_pending) - Number(sim.nonce_latest)
+        : 0
+    ));
+    if (Number.isFinite(gap) && gap > 0) {
+      pushSignal({
+        signal_id: `EVM_NC7_NONCE:${chainId}:${addr.toLowerCase()}`,
+        chain_id: chainId,
+        address: addr,
+        severity: 'HIGH',
+        category: 'EVM_PENDING_NONCE_RACE_NC7',
+        zeta_bo_grounding: 'NC-7 Non-Abelian mempool holonomy obstruction (T_mem o T_sim != T_sim o T_mem)',
+        nc_proposition: 'NC-7',
+        evidence_class: EVIDENCE_CLASSES.DIRECT_OBSERVATION,
+        observed_metrics: Object.freeze({
+          nonce_latest: sim.nonce_latest ?? null,
+          nonce_pending: sim.nonce_pending ?? null,
+          pending_nonce_gap: gap,
+        }),
+        consequence_briefing: 'Pedagogue consequence notice: pending unconfirmed transactions occupy mempool nonces (NC-7 race); local simulation may not commute with pending mempool execution.',
+      });
+    }
+  }
+
+  // 1b. Cross-chain EIP-7702 wildcard `chain_id = 0` replay detection (>= 2 distinct EVM chains delegated on same EOA)
+  for (const [addrKey, info] of delegatedChainsByAddress.entries()) {
+    const distinctEvmChains = [...info.chains].filter((c) => String(c).startsWith('evm:') && c !== 'evm:unknown').sort();
+    if (distinctEvmChains.length >= 2) {
+      pushSignal({
+        signal_id: `EVM_7702_CROSS_CHAIN_REPLAY:${addrKey}`,
+        chain_id: distinctEvmChains.join('+'),
+        address: info.address,
+        severity: 'CRITICAL',
+        category: 'EVM_EIP7702_CROSS_CHAIN_WILDCARD_REPLAY',
+        zeta_bo_grounding: 'Late-2026 EIP-7702 chain_id=0 cross-chain authorization replay (NC-5/NC-7 multi-chain delegation coupling)',
+        nc_proposition: 'NC-5/NC-7',
+        evidence_class: EVIDENCE_CLASSES.DIRECT_OBSERVATION,
+        observed_metrics: Object.freeze({
+          delegated_chains: Object.freeze(distinctEvmChains),
+          observed_delegates: Object.freeze([...info.delegates]),
+          distinct_chain_count: distinctEvmChains.length,
+        }),
+        consequence_briefing: 'Pedagogue consequence notice: identical EOA carries active 0xef0100 EIP-7702 delegation across multiple EVM chains (consistent with chain_id=0 wildcard authorization replay or multi-chain sweeper). Clearing delegation on one chain does NOT clear other chains; audit every active chain independently.',
+      });
+    }
+  }
+
+  // 4. Contract bytecode & rapid cascade traps (hardened with live stateless tx.origin / COINBASE / EIP-1153 TLOAD-TSTORE / block-gated / obfuscated owner signatures)
+  for (const ca of (Array.isArray(contractAudits) ? contractAudits : [])) {
+    if (!ca || typeof ca !== 'object') continue;
+    const addr = String(ca.contract_address || ca.address || '').trim();
+    if (!addr) continue;
+    const outer = ca.outer_bytecode_analysis || ca.bytecode_analysis || ca;
+    const delTarget = outer?.eip7702_delegate_target || ca.eip7702_delegate_target || null;
+    const opFlags = outer?.opcode_flags || {};
+    const usesOrigin = Boolean(opFlags.uses_tx_origin_0x32 || ca.uses_tx_origin_0x32);
+    const usesCoinbase = Boolean(opFlags.uses_coinbase_0x41);
+    const usesTransient = Boolean(opFlags.uses_tload_0x5c || opFlags.uses_tstore_0x5d);
+    const usesChainId = Boolean(opFlags.uses_chainid_0x46);
+    const liveAuto = classifyTransferAutomationSurface({ bytecodeAnalysis: outer });
+    const autoTier = liveAuto.risk_tier !== 'BASELINE' ? liveAuto.risk_tier : (ca.transfer_automation?.risk_tier || 'BASELINE');
+    const isCriticalStateless = autoTier === 'CRITICAL_STATELESS_FALLBACK_SWEEPER';
+    const isInitDestForwarder = liveAuto.vectors.includes('INITIALIZABLE_DESTINATION_FORWARDER_DELEGATE');
+    const rawBytecodeHex = ca.bytecode_hex || ca.code_hex || outer?.bytecode_hex || outer?.code_hex || '';
+    const nc13Taint = rawBytecodeHex ? evaluateLiveNc13BytecodeTaint(rawBytecodeHex) : null;
+    const hasNc13TaintAlert = Boolean(
+      nc13Taint && nc13Taint.is_contract && nc13Taint.taint_class !== 'EOA_OR_EMPTY' && nc13Taint.risk_tier !== 'BASELINE',
+    );
+    const hasProxyOrAuto = Boolean(
+      outer?.minimal_proxy_target
+      || isCriticalStateless
+      || isInitDestForwarder
+      || hasNc13TaintAlert
+      || autoTier === 'ELEVATED_AUTOMATION'
+      || autoTier === 'CRITICAL_DELEGATED_EOA',
+    );
+    if (hasNc13TaintAlert || isInitDestForwarder) {
+      pushSignal({
+        signal_id: `EVM_NC13_BYTECODE_TAINT:${addr.toLowerCase()}`,
+        chain_id: String(ca.chain_id || 'evm:contract'),
+        address: addr,
+        severity: 'CRITICAL',
+        category: 'EVM_NC13_BYTECODE_TAINT_FORWARDER_QUOTIENT',
+        zeta_bo_grounding: 'NC-13 Bytecode taint quotient (SLOAD->CALL / SLOAD->DELEGATECALL / INITIALIZABLE_DESTINATION_FORWARDER_DELEGATE) — selector-only scans collapse forwarder trap fibers',
+        nc_proposition: 'NC-13',
+        evidence_class: EVIDENCE_CLASSES.DIRECT_OBSERVATION,
+        observed_metrics: Object.freeze({
+          taint_class: nc13Taint?.taint_class || 'INITIALIZABLE_DESTINATION_FORWARDER_DELEGATE',
+          risk_tier: nc13Taint?.risk_tier || 'CRITICAL',
+          nc13_vectors: Object.freeze(nc13Taint?.vectors || liveAuto.vectors),
+          embedded_addresses: Object.freeze(nc13Taint?.embedded_addresses || []),
+          initializable_destination_forwarder: isInitDestForwarder,
+        }),
+        consequence_briefing: 'Pedagogue consequence notice (NC-13): bytecode exhibits SLOAD->CALL/DELEGATECALL or initializable destination-forwarder taint; funds routed through this delegate/contract can be silently redirected to a storage-controlled sink.',
+      });
+    }
+    if (delTarget || usesOrigin || hasProxyOrAuto) {
+      pushSignal({
+        signal_id: `EVM_CONTRACT_TRAP:${addr.toLowerCase()}`,
+        chain_id: String(ca.chain_id || 'evm:contract'),
+        address: addr,
+        severity: (isCriticalStateless || isInitDestForwarder || hasNc13TaintAlert) ? 'CRITICAL' : ((delTarget || usesOrigin || usesCoinbase || usesTransient || autoTier === 'ELEVATED_AUTOMATION') ? 'HIGH' : 'ELEVATED'),
+        category: 'EVM_BYTECODE_TX_ORIGIN_OR_AUTOMATION_TRAP',
+        zeta_bo_grounding: 'ZETA-BO Order-A bytecode inspection detecting stateless tx.origin fallback sweepers, COINBASE builder bribes, EIP-1153 TLOAD/TSTORE transient traps, block-gated delegates, NC-13 forwarder taint, and hidden proxies',
+        nc_proposition: (hasNc13TaintAlert || isInitDestForwarder) ? 'NC-5/NC-13' : 'NC-5',
+        evidence_class: EVIDENCE_CLASSES.DIRECT_OBSERVATION,
+        observed_metrics: Object.freeze({
+          eip7702_delegate_target: delTarget,
+          uses_tx_origin_0x32: usesOrigin,
+          uses_coinbase_0x41: usesCoinbase,
+          uses_eip1153_transient_storage: usesTransient,
+          uses_chainid_0x46: usesChainId,
+          minimal_proxy_target: outer?.minimal_proxy_target || null,
+          automation_risk_tier: autoTier,
+          automation_vectors: liveAuto.vectors,
+          nc13_taint_class: nc13Taint?.taint_class || null,
+        }),
+        consequence_briefing: isCriticalStateless
+          ? 'Pedagogue consequence notice: stateless zero-selector tx.origin (ORIGIN 0x32) fallback sweeper detected; any ETH sent to a delegated EOA pointing here triggers immediate fallback execution.'
+          : (usesCoinbase || usesTransient)
+            ? 'Pedagogue consequence notice: late-2026 MEV COINBASE (0x41) builder-bribe and/or EIP-1153 transient-storage (TLOAD/TSTORE) sweeper surface detected; competing bots may outbid gas tips directly at the block builder or hide state without SSTORE.'
+            : 'Pedagogue consequence notice: bytecode uses ORIGIN (0x32), block/time gating, obfuscated owner selectors, proxy delegation, NC-13 forwarder taint, or automation selectors; inspect via eth_call state overrides to understand execution behavior.',
+      });
+    }
+  }
+  const cascadeList = Array.isArray(evmCascadeSignals?.signals) ? evmCascadeSignals.signals : [];
+  if (cascadeList.length > 0) {
+    pushSignal({
+      signal_id: `EVM_CASCADE_SIGNALS:${cascadeList.length}`,
+      chain_id: 'evm:cascade',
+      address: String(cascadeList[0]?.owner || cascadeList[0]?.spender || 'MULTIPLE'),
+      severity: 'ELEVATED',
+      category: 'EVM_BYTECODE_TX_ORIGIN_OR_AUTOMATION_TRAP',
+      zeta_bo_grounding: 'NC-2/NC-6 Approval->TransferFrom cascade & automated drain correlation',
+      nc_proposition: 'NC-2/NC-6',
+      evidence_class: EVIDENCE_CLASSES.DIRECT_OBSERVATION,
+      observed_metrics: Object.freeze({ cascade_signal_count: cascadeList.length }),
+      consequence_briefing: 'Pedagogue consequence notice: correlated Approval->TransferFrom cascade events observed; review active spenders before moving tokens.',
+    });
+  }
+
+  // 4b. Multi-epoch EIP-7702 delegate mutation / competing-bot warfare (NC-10 candidate)
+  let epochChurnAudit = null;
+  if (Array.isArray(delegateSnapshots) && delegateSnapshots.length >= 2) {
+    epochChurnAudit = compareEip7702DelegateEpochs(delegateSnapshots);
+    if (epochChurnAudit.delegate_mutated || (epochChurnAudit.txs_per_hour !== null && epochChurnAudit.txs_per_hour >= 10)) {
+      pushSignal({
+        signal_id: `EVM_7702_CHURN:${String(epochChurnAudit.address || 'TARGET').toLowerCase()}`,
+        chain_id: 'evm:1',
+        address: String(epochChurnAudit.address || 'TARGET'),
+        severity: 'CRITICAL',
+        category: 'EVM_EIP7702_NON_STATIONARY_DELEGATE_CHURN',
+        zeta_bo_grounding: 'NC-10 candidate non-stationary authority field + NC-7 non-Abelian Type-4 authorization warfare',
+        nc_proposition: 'NC-7/NC-10',
+        evidence_class: EVIDENCE_CLASSES.DIRECT_OBSERVATION,
+        observed_metrics: epochChurnAudit,
+        consequence_briefing: 'Pedagogue consequence notice: EIP-7702 delegate target mutated across observation epochs or exhibits sustained automated nonce velocity; any pre-built packet requires strict CAS head binding before submission.',
+      });
+    }
+  }
+
+  // 5. Solana rows: SystemProgram::Assign Tier-2 (executable BPF) vs Tier-3 (non-executable bricked EOA)
+  for (const row of allSol) {
+    const addr = String(row.address || '').trim();
+    if (!addr) continue;
+    const owner = row.owner_program ? String(row.owner_program) : null;
+    const hijacked = Boolean(row.solana_assign_hijack_risk || (owner && owner !== SOLANA_SYSTEM_PROGRAM_ID));
+    if (hijacked) {
+      const lamportsStr = String(row.balance_lamports ?? row.lamports ?? '0');
+      const hasLamports = /^\d+$/.test(lamportsStr) && BigInt(lamportsStr) > 0n;
+      const ownerExec = typeof row.owner_executable === 'boolean' ? row.owner_executable : null;
+      const ownerLoader = row.owner_loader || null;
+      const solCategory = ownerExec === false
+        ? 'SOLANA_ASSIGN_PERMANENTLY_BRICKED_EOA_BAIT'
+        : (ownerExec === true
+          ? 'SOLANA_ASSIGN_UPGRADEABLE_BPF_PROGRAM_TRAP'
+          : 'SOLANA_ASSIGN_NON_SYSTEM_OWNER_HONEYPOT');
+      const solBriefing = ownerExec === false
+        ? 'Pedagogue consequence notice (Tier 3): account.owner is a NON-EXECUTABLE wallet address; Solana runtime cannot execute code as that owner, so positive lamports on this account are permanently bricked bait.'
+        : (ownerExec === true
+          ? 'Pedagogue consequence notice (Tier 2): account.owner is an EXECUTABLE custom program (e.g., BPFLoaderUpgradeable); standard SystemProgram transfers fail, while the program authority retains programmable custody.'
+          : 'Pedagogue consequence notice: Solana runtime restricts lamport debits strictly to account.owner; inspect getAccountInfo(owner_program) to distinguish Tier-2 executable program custody from Tier-3 permanent bricking.');
+      observedSolOwners.push(Object.freeze({
+        address: addr,
+        owner_program: owner || 'UNKNOWN',
+        owner_executable: ownerExec,
+        owner_loader: ownerLoader,
+        balance_lamports: lamportsStr,
+      }));
+      pushSignal({
+        signal_id: `SOL_ASSIGN:${addr}`,
+        chain_id: String(row.chain_id || 'sol:mainnet'),
+        address: addr,
+        severity: 'CRITICAL',
+        category: solCategory,
+        zeta_bo_grounding: 'Cross-chain NC-5 Order-A owner + executable lift + FADT Delta>=1 (lamport-only scan collapses spendable vs Tier-2 BPF vs Tier-3 bricked accounts)',
+        nc_proposition: 'NC-5',
+        evidence_class: EVIDENCE_CLASSES.DIRECT_OBSERVATION,
+        observed_metrics: Object.freeze({
+          owner_program: owner || null,
+          owner_executable: ownerExec,
+          owner_loader: ownerLoader,
+          expected_system_program: SOLANA_SYSTEM_PROGRAM_ID,
+          balance_lamports: lamportsStr,
+          has_positive_lamports_bait: hasLamports,
+          spendable_via_system_transfer: false,
+        }),
+        consequence_briefing: solBriefing,
+      });
+    }
+  }
+
+  // 6. Bitcoin rows: same-block sweep (Delta_block === 0), OP_RETURN >=95% fee burn, high-churn zero-UTXO sweep & multi-branch swept-seed breadth
+  let btcZeroBalActiveCount = 0;
+  const btcZeroBalActiveAddrs = [];
+  for (const row of allBtc) {
+    const addr = String(row.address || '').trim();
+    if (!addr) continue;
+    const txs = Array.isArray(row.transactions) ? row.transactions : [];
+    const incomingBlocks = new Set();
+    const sameBlockTxids = [];
+    const opReturnBurnTxids = [];
+    for (const tx of txs) {
+      const h = tx?.status?.block_height;
+      const receivesHere = (Array.isArray(tx?.vout) ? tx.vout : []).some((v) => v?.scriptpubkey_address === addr);
+      if (receivesHere && Number.isInteger(h)) incomingBlocks.add(h);
+    }
+    for (const tx of txs) {
+      const h = tx?.status?.block_height;
+      const vinsHere = (Array.isArray(tx?.vin) ? tx.vin : []).filter((v) => v?.prevout?.scriptpubkey_address === addr);
+      if (!vinsHere.length) continue;
+      const inVal = vinsHere.reduce((acc, v) => acc + Number(v?.prevout?.value || 0), 0);
+      const fee = Number(tx?.fee || 0);
+      const vouts = Array.isArray(tx?.vout) ? tx.vout : [];
+      const hasOpReturnBurn = vouts.some((v) => String(v?.scriptpubkey_type || '').toLowerCase() === 'op_return' && Number(v?.value || 0) === 0);
+      if (Number.isInteger(h) && incomingBlocks.has(h)) {
+        sameBlockTxids.push({ txid: tx.txid || null, block_height: h, fee_sats: fee, in_sats: inVal });
+      }
+      if (hasOpReturnBurn && inVal > 0 && fee >= Math.floor(inVal * 0.95)) {
+        opReturnBurnTxids.push({ txid: tx.txid || null, block_height: h ?? null, fee_sats: fee, in_sats: inVal, fee_burn_ratio: Number((fee / inVal).toFixed(4)) });
+      }
+    }
+    const balZero = String(row.balance_sats ?? '0') === '0';
+    const txCount = Number(row.tx_count ?? txs.length ?? 0);
+    if (balZero && txCount >= 2) {
+      btcZeroBalActiveCount += 1;
+      btcZeroBalActiveAddrs.push(addr);
+    }
+    if (sameBlockTxids.length > 0 || opReturnBurnTxids.length > 0) {
+      observedBtcBurnOrSameBlock.push(Object.freeze({
+        address: addr,
+        same_block_sweeps: sameBlockTxids,
+        op_return_fee_burn_sweeps: opReturnBurnTxids,
+      }));
+      pushSignal({
+        signal_id: `BTC_SWEEP_BURN:${addr}`,
+        chain_id: String(row.chain_id || 'btc:mainnet'),
+        address: addr,
+        severity: 'CRITICAL',
+        category: 'BTC_SAME_BLOCK_SWEEP_OR_OP_RETURN_BURN',
+        zeta_bo_grounding: 'ZETA-BO NS-03 adversarial sweeper-bot griefing (same-block Delta_block=0 sweep / OP_RETURN >=95% miner-fee burn)',
+        nc_proposition: 'NC-7',
+        evidence_class: EVIDENCE_CLASSES.DIRECT_OBSERVATION,
+        observed_metrics: Object.freeze({
+          same_block_sweeps_count: sameBlockTxids.length,
+          op_return_fee_burn_sweeps_count: opReturnBurnTxids.length,
+          same_block_txids: Object.freeze(sameBlockTxids),
+          op_return_burn_txids: Object.freeze(opReturnBurnTxids),
+          balance_sats: String(row.balance_sats ?? '0'),
+          tx_count: txCount,
+        }),
+        consequence_briefing: 'Pedagogue consequence notice: same-block (Delta_block=0) sweep and/or OP_RETURN >=95% miner-fee burn observed on this BTC address; newly funded UTXOs are likely to be immediately swept or burned in miner fees.',
+      });
+    } else if (balZero && txCount >= 10) {
+      pushSignal({
+        signal_id: `BTC_CHURN:${addr}`,
+        chain_id: String(row.chain_id || 'btc:mainnet'),
+        address: addr,
+        severity: 'HIGH',
+        category: 'BTC_SAME_BLOCK_SWEEP_OR_OP_RETURN_BURN',
+        zeta_bo_grounding: 'ZETA-BO NS-03 elevated zero-UTXO historical churn pre-signal',
+        nc_proposition: 'NC-7',
+        evidence_class: EVIDENCE_CLASSES.DIRECT_OBSERVATION,
+        observed_metrics: Object.freeze({ balance_sats: '0', tx_count: txCount }),
+        consequence_briefing: 'Pedagogue consequence notice: zero-balance high-churn BTC address; review historical UTXO spend latency before funding.',
+      });
+    }
+  }
+  if (btcZeroBalActiveCount >= 3) {
+    pushSignal({
+      signal_id: `BTC_MULTI_BRANCH_SWEPT:${btcZeroBalActiveCount}`,
+      chain_id: 'btc:mainnet',
+      address: btcZeroBalActiveAddrs[0],
+      severity: 'HIGH',
+      category: 'BTC_MULTI_BRANCH_SWEPT_SEED_PATTERN',
+      zeta_bo_grounding: 'ZETA-BO NS-03 cross-branch zero-UTXO swept-seed footprint across >=3 active BTC derivations',
+      nc_proposition: 'NC-7',
+      evidence_class: EVIDENCE_CLASSES.DIRECT_OBSERVATION,
+      observed_metrics: Object.freeze({
+        zero_balance_active_btc_count: btcZeroBalActiveCount,
+        sample_addresses: Object.freeze(btcZeroBalActiveAddrs.slice(0, 8)),
+      }),
+      consequence_briefing: 'Pedagogue consequence notice: multiple derived Bitcoin branches carry prior transaction history yet sit at 0 sats — strong pre-signal of a publicly swept seed even prior to full tx pagination.',
+    });
+  }
+
+  let highestSeverity = 'NONE';
+  const countsBySeverity = { CRITICAL: 0, HIGH: 0, ELEVATED: 0 };
+  const countsByCategory = {};
+  const monitoredChains = new Set();
+  for (const s of signals) {
+    if (SEVERITY_RANK[s.severity] > SEVERITY_RANK[highestSeverity]) highestSeverity = s.severity;
+    countsBySeverity[s.severity] = (countsBySeverity[s.severity] || 0) + 1;
+    countsByCategory[s.category] = (countsByCategory[s.category] || 0) + 1;
+    monitoredChains.add(s.chain_id);
+  }
+  const highOrCriticalWarning = signals.some((s) => s.severity === 'CRITICAL' || s.severity === 'HIGH');
+  const sortedChains = [...monitoredChains].sort();
+
+  const scannedCanonicalChains = new Set();
+  for (const row of allEvm) {
+    const cidStr = String(row.chain_id || '');
+    const cidNum = cidStr.startsWith('evm:') ? Number(cidStr.slice(4)) : Number(cidStr);
+    if (CANONICAL_EIP7702_FIVE_CHAIN_IDS.includes(cidNum)) scannedCanonicalChains.add(cidNum);
+  }
+  const missingCanonicalChains = CANONICAL_EIP7702_FIVE_CHAIN_IDS.filter((c) => !scannedCanonicalChains.has(c));
+  const nc10FiveChainCoverage = Object.freeze({
+    canonical_five_chains: CANONICAL_EIP7702_FIVE_CHAIN_IDS,
+    scanned_canonical_chains: Object.freeze([...scannedCanonicalChains].sort((a, b) => a - b)),
+    missing_canonical_chains: Object.freeze(missingCanonicalChains),
+    full_five_chain_coverage: missingCanonicalChains.length === 0,
+  });
+  const nc10LiveResidue = evaluateLiveNc10CrossChainEip7702Residue({
+    evmRows: allEvm,
+    storageSlotsByChain,
+  });
+
+  const summaryParts = [];
+  if (observedDelegates.length) summaryParts.push(`${observedDelegates.length} EVM EIP-7702 (0xef0100) delegated sweeper(s)`);
+  if (zeroEthTokenBaitAddresses.length) summaryParts.push(`${zeroEthTokenBaitAddresses.length} zero-ETH ERC-20 gas-bait trap(s)`);
+  if (observedSolOwners.length) summaryParts.push(`${observedSolOwners.length} Solana SystemProgram::Assign non-system owner honeypot(s)`);
+  if (observedBtcBurnOrSameBlock.length) summaryParts.push(`${observedBtcBurnOrSameBlock.length} Bitcoin same-block / OP_RETURN fee-burn sweep address(es)`);
+  if (maxEvmTxCount >= highTxThreshold) summaryParts.push(`high-velocity EVM nonce (${maxEvmTxCount} txs)`);
+  const plainEnglishSummary = signals.length === 0
+    ? 'No bot-monitoring, EIP-7702 sweeper, Solana Assign hijack, or Bitcoin fee-burn pre-signals observed in the scanned window.'
+    : `FIRST-ALERT (${highestSeverity}): Detected ${summaryParts.length ? summaryParts.join(' · ') : `${signals.length} adversarial monitoring pre-signal(s)`} across [${sortedChains.join(', ')}]. Pedagogue stopping condition active: inspect consequences before deciding next action; laboratory study and human-authorized operations remain unobstructed.`;
+
+  return Object.freeze({
+    schema: 'td613.hma.bot-monitoring-first-alert/v1',
+    redpen_id: 'RPB-B-0.XXIX',
+    alert_triggered: signals.length > 0,
+    pedagogue_stopping_condition_triggered: signals.length > 0,
+    consequence_informed_human_closure_required: highOrCriticalWarning,
+    autonomous_interaction_block_imposed: false,
+    laboratory_study_unobstructed: true,
+    public_mempool_funding_consequence_warning: highOrCriticalWarning,
+    highest_severity: highestSeverity,
+    signal_count: signals.length,
+    monitored_chains: Object.freeze(sortedChains),
+    signal_counts_by_severity: Object.freeze(countsBySeverity),
+    signal_counts_by_category: Object.freeze(countsByCategory),
+    signals: Object.freeze(signals),
+    zeta_bo_obstruction_map: Object.freeze({
+      h2_ns03_destructive_interference: highOrCriticalWarning,
+      fadt_balance_only_fiber_collapse: observedDelegates.length > 0 || observedSolOwners.length > 0,
+      nc5_order_a_code_or_owner_lift_triggered: observedDelegates.length > 0 || observedSolOwners.length > 0,
+      nc7_non_abelian_mempool_holonomy_triggered: signals.some((s) => s.nc_proposition.includes('NC-7')),
+      nc10_cross_chain_residue_triggered: nc10LiveResidue.multi_chain_delegated_eoa_count > 0,
+      nc10_five_chain_coverage: nc10FiveChainCoverage,
+      nc13_bytecode_taint_triggered: signals.some((s) => s.nc_proposition.includes('NC-13')),
+      histories_scanned_count: Array.isArray(histories) ? histories.length : 0,
+    }),
+    pre_signal_study_dossier: Object.freeze({
+      observed_eip7702_delegates: Object.freeze(observedDelegates),
+      observed_solana_non_system_owners: Object.freeze(observedSolOwners),
+      observed_btc_same_block_and_burn_txids: Object.freeze(observedBtcBurnOrSameBlock),
+      btc_zero_balance_active_address_count: btcZeroBalActiveCount,
+      epoch_churn_audit: epochChurnAudit,
+      nc10_live_residue: nc10LiveResidue,
+      nc10_five_chain_coverage: nc10FiveChainCoverage,
+      max_evm_tx_count_observed: maxEvmTxCount,
+      zero_eth_token_bait_addresses: Object.freeze(zeroEthTokenBaitAddresses),
+      plain_english_summary: plainEnglishSummary,
+    }),
+    fadt_audit: evaluateBaitDetectionFadtAudit(),
+  });
+}
+
+/**
+ * Multi-epoch EIP-7702 delegate churn & authority non-stationarity analyzer (NC-10 candidate witness).
+ * Compares chronological snapshots `{ observed_at_utc, address, nonce, code_hex }` to measure live
+ * competing-bot delegate mutation and transaction velocity.
+ */
+export function compareEip7702DelegateEpochs(snapshots = []) {
+  const clean = (Array.isArray(snapshots) ? snapshots : [])
+    .filter((s) => s && typeof s === 'object')
+    .map((s) => ({
+      observed_at_utc: String(s.observed_at_utc || ''),
+      timestamp_ms: Date.parse(String(s.observed_at_utc || '')),
+      address: String(s.address || '').trim(),
+      nonce: Number(s.nonce ?? 0),
+      delegate_target: parseEip7702DelegationPrefix(s.code_hex) || s.delegate_target || null,
+    }))
+    .sort((a, b) => (Number.isFinite(a.timestamp_ms) && Number.isFinite(b.timestamp_ms) ? a.timestamp_ms - b.timestamp_ms : 0));
+
+  const uniqueDelegates = [...new Set(clean.map((s) => s.delegate_target).filter(Boolean))];
+  const first = clean[0] || null;
+  const last = clean.at(-1) || null;
+  const nonceDelta = first && last && Number.isFinite(first.nonce) && Number.isFinite(last.nonce)
+    ? last.nonce - first.nonce
+    : 0;
+  const elapsedHours = first && last && Number.isFinite(first.timestamp_ms) && Number.isFinite(last.timestamp_ms) && last.timestamp_ms > first.timestamp_ms
+    ? Number(((last.timestamp_ms - first.timestamp_ms) / 3_600_000).toFixed(4))
+    : null;
+  const txsPerHour = elapsedHours && elapsedHours > 0 ? Number((nonceDelta / elapsedHours).toFixed(2)) : null;
+  const delegateMutated = uniqueDelegates.length >= 2;
+  const authorityRegime = delegateMutated
+    ? 'NON_STATIONARY_MULTI_BOT_DELEGATE_CHURN'
+    : (uniqueDelegates.length === 1 ? 'STATIONARY_DELEGATED' : 'UNDELEGATED');
+
+  return Object.freeze({
+    schema: 'td613.hma.eip7702-delegate-epoch-churn/v1',
+    snapshot_count: clean.length,
+    address: first?.address || null,
+    delegate_mutated: delegateMutated,
+    unique_delegates: Object.freeze(uniqueDelegates),
+    first_delegate: first?.delegate_target || null,
+    latest_delegate: last?.delegate_target || null,
+    nonce_delta: nonceDelta,
+    elapsed_hours: elapsedHours,
+    txs_per_hour: txsPerHour,
+    authority_regime: authorityRegime,
+  });
+}
+
+/**
+ * RPB-B-0.XXVIII — Atomic Private-Bundle EIP-7702 Clear-and-Rescue Planner &
+ * Non-Exposable Intermediate-State Logic Gate.
+ *
+ * Strictly non-signing and non-broadcasting: structures an ordered private-relay
+ * `eth_sendBundle` packetization plan supporting both:
+ *   - `SPONSOR_SUBMITTED_SET_CODE` (default): sponsor submits Type-0x04 tx carrying
+ *     target's signed authorization (auth_nonce = nLatest, target receives 0 ETH
+ *     while delegated; Leg 2 executes at tx_nonce = nLatest + 1), AND
+ *   - `TARGET_SELF_SUBMITTED_SET_CODE`: exact Pectra EIP-7702 self-sponsored
+ *     double-nonce rule (Leg 1 tx_nonce = nLatest, auth_nonce = nLatest + 1,
+ *     Leg 2 tx_nonce = nLatest + 2).
+ * Refuses live dispatch on unconfirmed ownership or publicly compromised / high-tx
+ * bot-monitored mainnet seeds.
+ */
+export function planAtomicEip7702ClearAndRescueBundle({
+  chainId = 11155111,
+  targetEoa = '',
+  sponsorAddress = '',
+  safeSinkAddress = '',
+  targetCodeHex = '0x',
+  sinkCodeHex = '0x',
+  targetNonceLatest = 0,
+  targetNoncePending = 0,
+  targetTxCount = 0,
+  isKnownPubliclyCompromisedSeed = false,
+  operatorConfirmedSoleOwnership = false,
+  humanAcknowledgedBotConsequence = false,
+  relayUrl = 'https://relay-sepolia.flashbots.net',
+  submissionMode = 'SPONSOR_SUBMITTED_SET_CODE',
+  targetBlockNumber = null,
+  maxBlockSpan = 2,
+  baseFeePerGasWei = '1000000000',
+  priorityFeePerGasWei = '2000000000',
+  gasLimitClearDelegation = EIP7702_MIN_CLEAR_GAS_LIMIT,
+  gasLimitRescueTransfer = 70_000,
+  rescueAssetKind = 'ERC20_TRANSFER',
+  erc20Contract = null,
+  erc20AmountBaseUnits = null,
+  legOrder = undefined,
+  preCallExtcodehashGuard = true,
+  preExistingAllowanceSpenders = [],
+  atomicAllowanceRevokeEnabled = true,
+  delegateStorageIsolation = 'ERC7201_AND_EIP1153_TSTORE',
+  perLegGasStipendCap = 120_000,
+} = {}) {
+  const dryRunBlockers = [];
+  const liveBlockers = [];
+
+  const cid = Number(chainId);
+  const chainIdValid = Number.isInteger(cid) && cid > 0;
+  if (!chainIdValid) dryRunBlockers.push('MISSING_OR_INVALID_CHAIN_ID');
+
+  const modeNorm = String(submissionMode || 'SPONSOR_SUBMITTED_SET_CODE').trim().toUpperCase();
+  const submissionModeValid = EIP7702_BUNDLE_SUBMISSION_MODES.includes(modeNorm);
+  if (!submissionModeValid) dryRunBlockers.push('INVALID_SUBMISSION_MODE');
+  const isL2SingleTx = modeNorm === 'L2_SINGLE_TX_SPONSOR_RESCUE_DELEGATE';
+  const isNonPbsL2 = chainIdValid && L2_NON_PBS_EIP7702_CHAIN_IDS.includes(cid);
+
+  const isAddr = (a) => /^0x[0-9a-fA-F]{40}$/.test(String(a || '').trim());
+  const cleanTarget = String(targetEoa || '').trim();
+  const cleanSponsor = String(sponsorAddress || '').trim();
+  const cleanSink = String(safeSinkAddress || '').trim();
+
+  if (!isAddr(cleanTarget) || cleanTarget.toLowerCase() === ZERO_ADDRESS_EIP7702_CLEAR) {
+    dryRunBlockers.push('INVALID_TARGET_EOA');
+  }
+  if (!isAddr(cleanSponsor) || cleanSponsor.toLowerCase() === ZERO_ADDRESS_EIP7702_CLEAR) {
+    dryRunBlockers.push('INVALID_SPONSOR_ADDRESS');
+  }
+  if (!isAddr(cleanSink) || cleanSink.toLowerCase() === ZERO_ADDRESS_EIP7702_CLEAR) {
+    dryRunBlockers.push('INVALID_OR_ZERO_SAFE_SINK');
+  } else if (cleanSink !== toEip55Address(Buffer.from(cleanSink.slice(2), 'hex'))) {
+    dryRunBlockers.push('SAFE_SINK_EIP55_CHECKSUM_MISMATCH');
+  }
+  if (isAddr(cleanTarget) && isAddr(cleanSink) && cleanTarget.toLowerCase() === cleanSink.toLowerCase()) {
+    dryRunBlockers.push('SAFE_SINK_EQUALS_TARGET_EOA');
+  }
+  if (isAddr(cleanTarget) && isAddr(cleanSponsor) && cleanTarget.toLowerCase() === cleanSponsor.toLowerCase()) {
+    dryRunBlockers.push('SPONSOR_EQUALS_COMPROMISED_TARGET');
+  }
+
+  const targetDelegatedTo = parseEip7702DelegationPrefix(targetCodeHex);
+  const sinkDelegatedTo = parseEip7702DelegationPrefix(sinkCodeHex);
+  if (sinkDelegatedTo) dryRunBlockers.push('SAFE_SINK_IS_EIP7702_DELEGATED');
+  if (!targetDelegatedTo) dryRunBlockers.push('NO_EIP7702_DELEGATION_OBSERVED_ON_TARGET');
+
+  let relayCheck = isPrivateBundleRelayUrl(relayUrl, chainIdValid ? cid : null);
+  if (isL2SingleTx) {
+    const rawR = String(relayUrl || '').trim();
+    if (!relayCheck.ok && rawR) {
+      try {
+        const u = new URL(rawR);
+        const isHttpsOrLoopback = u.protocol === 'https:'
+          || (u.protocol === 'http:' && (u.hostname === '127.0.0.1' || u.hostname === 'localhost'));
+        if (isHttpsOrLoopback) {
+          relayCheck = { ok: true, host: u.hostname.toLowerCase(), reason: null, chain_coherent: true };
+        }
+      } catch {}
+    }
+    if (!relayCheck.ok) dryRunBlockers.push(relayCheck.reason || 'L2_SEQUENCER_RPC_URL_INVALID');
+  } else if (!relayCheck.ok) {
+    if (isNonPbsL2) {
+      dryRunBlockers.push('NC15_NON_PBS_L2_REQUIRES_SINGLE_TX_RESCUE_DELEGATE');
+    } else {
+      dryRunBlockers.push(relayCheck.reason || 'PUBLIC_MEMPOOL_RELAY_REJECTED');
+    }
+  }
+
+  const expectedLegOrder = isL2SingleTx ? CANONICAL_L2_SINGLE_TX_RESCUE_LEG_ORDER : CANONICAL_ATOMIC_RESCUE_LEG_ORDER;
+  const effectiveLegOrder = legOrder === undefined ? expectedLegOrder : legOrder;
+  const order = Array.isArray(effectiveLegOrder) ? effectiveLegOrder.map((x) => String(x)) : [];
+  const exactOrderMatch = order.length === expectedLegOrder.length
+    && expectedLegOrder.every((leg, idx) => order[idx] === leg);
+  if (!exactOrderMatch) dryRunBlockers.push('NC7_HOLONOMY_ORDER_VIOLATION');
+
+  // NC-20: Pre-call EXTCODEHASH silent-skip guard & pre-existing ERC-20/Permit2 allowance backdoor closure
+  const nc20ExtcodehashEnabled = preCallExtcodehashGuard === true;
+  if (!nc20ExtcodehashEnabled) {
+    dryRunBlockers.push('NC20_PRE_CALL_EXTCODEHASH_GUARD_DISABLED');
+  }
+  const allowanceSpendersList = Array.isArray(preExistingAllowanceSpenders)
+    ? preExistingAllowanceSpenders.map((s) => String(s || '').trim()).filter(Boolean)
+    : [];
+  const nc20AllowanceBackdoorClosed = allowanceSpendersList.length === 0 || atomicAllowanceRevokeEnabled === true;
+  if (!nc20AllowanceBackdoorClosed) {
+    dryRunBlockers.push('NC20_UNREVOKED_PREEXISTING_ALLOWANCE_BACKDOOR');
+  }
+
+  // NC-18: ERC-7201 / EIP-1153 delegate storage isolation & bounded per-leg sponsor gas-griefing cap
+  const storageIsoNorm = String(delegateStorageIsolation || '').trim().toUpperCase();
+  const nc18StorageIsolated = VALID_NC18_STORAGE_ISOLATIONS.includes(storageIsoNorm);
+  if (!nc18StorageIsolated) {
+    dryRunBlockers.push('NC18_UNNAMESPACED_SLOT0_COLLISION_RISK');
+  }
+  const stipendCapNum = Number(perLegGasStipendCap);
+  const nc18GasCapValid = Number.isInteger(stipendCapNum) && stipendCapNum >= 21_000 && stipendCapNum <= 500_000;
+  if (!nc18GasCapValid) {
+    dryRunBlockers.push('NC18_SPONSOR_GAS_GRIEFING_CAP_VIOLATION');
+  }
+
+  const nLatest = Number(targetNonceLatest);
+  const nPending = Number(targetNoncePending);
+  const pendingNonceGap = Number.isFinite(nLatest) && Number.isFinite(nPending) && nPending > nLatest;
+  if (pendingNonceGap) dryRunBlockers.push('PENDING_NONCE_GAP_DETECTED');
+
+  let rescueCalldata = null;
+  let parsedAmount = null;
+  let nonStandardErc20Advisory = null;
+  if (rescueAssetKind === 'ERC20_TRANSFER') {
+    if (!isAddr(erc20Contract)) dryRunBlockers.push('INVALID_ERC20_CONTRACT');
+    parsedAmount = parseExactUint256BaseUnits(erc20AmountBaseUnits);
+    if (!parsedAmount.valid || parsedAmount.value_bigint <= 0n) {
+      dryRunBlockers.push('INVALID_RESCUE_AMOUNT_UINT256');
+    } else if (isAddr(cleanSink)) {
+      rescueCalldata = encodeErc20Calldata('transfer', { to: cleanSink, amount: parsedAmount.value_decimal });
+    }
+    if (isAddr(erc20Contract) && String(erc20Contract).trim().toLowerCase() === MAINNET_USDT_CONTRACT_LOWER) {
+      nonStandardErc20Advisory = 'MAINNET_USDT_VOID_RETURN_TRANSFER: Direct EOA transfer() succeeds without boolean return check; any Solidity contract relay wrapper MUST use SafeERC20.';
+    }
+  }
+
+  const safeClearGas = Math.max(EIP7702_MIN_CLEAR_GAS_LIMIT, Math.floor(Number(gasLimitClearDelegation) || EIP7702_MIN_CLEAR_GAS_LIMIT));
+  const safeRescueGas = Math.max(21_000, Math.floor(Number(gasLimitRescueTransfer) || 70_000));
+  const isSponsorSubmitted = modeNorm === 'SPONSOR_SUBMITTED_SET_CODE';
+
+  let feeSchedule = null;
+  let sponsorExactGasWei = '0';
+  let sponsorDirectClearGasWei = '0';
+  try {
+    const baseFee = BigInt(String(baseFeePerGasWei));
+    const prioFee = BigInt(String(priorityFeePerGasWei));
+    if (baseFee < 0n || prioFee < 0n) throw new Error('NEGATIVE_FEE');
+    feeSchedule = computeEip1559SafeFeeSchedule({ baseFeeWei: baseFee, maxPriorityFeeWei: prioFee });
+    const maxFeeWei = BigInt(feeSchedule.max_fee_per_gas_wei);
+    sponsorDirectClearGasWei = (BigInt(safeClearGas) * maxFeeWei).toString();
+    const targetNeededGasUnits = isL2SingleTx
+      ? 0n
+      : (isSponsorSubmitted ? BigInt(safeRescueGas) : (BigInt(safeClearGas) + BigInt(safeRescueGas)));
+    sponsorExactGasWei = (targetNeededGasUnits * maxFeeWei).toString();
+  } catch {
+    dryRunBlockers.push('INVALID_FEE_SCHEDULE_INPUT');
+  }
+
+  const txCountNum = Number(targetTxCount) || 0;
+  const isTestnet = [11155111, 17000, 84532, 421614, 11155420].includes(cid);
+  const botMonitoredPublicMainnet = !isTestnet && (Boolean(isKnownPubliclyCompromisedSeed) || txCountNum >= DEFAULT_BOT_MONITORED_TX_THRESHOLD);
+  const pedagogueAdvisories = [];
+  if (operatorConfirmedSoleOwnership !== true) pedagogueAdvisories.push('SOLE_OWNERSHIP_HUMAN_ATTESTATION_PENDING');
+  if ((isKnownPubliclyCompromisedSeed === true || botMonitoredPublicMainnet) && humanAcknowledgedBotConsequence !== true) {
+    pedagogueAdvisories.push('BOT_MONITORED_CONSEQUENCE_ACKNOWLEDGMENT_PENDING');
+  }
+  const stoppingConditionState = dryRunBlockers.length > 0
+    ? 'CLEAR_PROTOCOL_INVARIANTS_FAILED'
+    : (pedagogueAdvisories.length > 0
+      ? 'PAUSED_FOR_CONSEQUENCE_INFORMED_HUMAN_DECISION'
+      : 'HUMAN_CONSEQUENCE_ACKNOWLEDGED_PLAN_READY');
+  void liveBlockers;
+
+  const startBlock = Number.isInteger(Number(targetBlockNumber)) && Number(targetBlockNumber) > 0
+    ? Number(targetBlockNumber)
+    : null;
+  const span = Math.max(1, Math.min(5, Math.floor(Number(maxBlockSpan) || 2)));
+
+  const leg1TxNonce = Number.isFinite(nLatest) ? (isSponsorSubmitted ? null : nLatest) : null;
+  const leg1AuthNonce = Number.isFinite(nLatest) ? (isSponsorSubmitted ? nLatest : nLatest + 1) : null;
+  const leg2TargetTxNonce = Number.isFinite(nLatest) ? (isSponsorSubmitted ? nLatest + 1 : nLatest + 2) : null;
+
+  const firstAlertAssessment = detectBotMonitoringFirstAlerts({
+    evmRows: isAddr(cleanTarget) ? [{
+      chain_id: chainIdValid ? `evm:${cid}` : 'evm:unknown',
+      address: cleanTarget,
+      balance_wei: '0',
+      tx_count: txCountNum,
+      code_hex: targetCodeHex,
+      eip7702_delegated: Boolean(targetDelegatedTo),
+      eip7702_delegate_target: targetDelegatedTo,
+      token_balances: parsedAmount?.valid && parsedAmount.value_bigint > 0n
+        ? [{ token: erc20Contract || 'ERC20', raw_balance: parsedAmount.value_decimal, nonzero: true }]
+        : [],
+    }] : [],
+    simulations: pendingNonceGap ? [{
+      chain_id: chainIdValid ? `evm:${cid}` : 'evm:unknown',
+      from: cleanTarget,
+      nonce_latest: nLatest,
+      nonce_pending: nPending,
+      pending_nonce_gap: nPending - nLatest,
+      from_eip7702_delegated: Boolean(targetDelegatedTo),
+      from_eip7702_delegate_target: targetDelegatedTo,
+    }] : [],
+  });
+
+  const nc15Witness = verifyNC15SingleTxZeroEthL2RescueAtomicity();
+  const nc18Witness = verifyNC18Eip7702StorageCollisionAndSponsorGriefing({
+    intendedSafeSink: cleanSink || undefined,
+    perLegGasCap: nc18GasCapValid ? stipendCapNum : 120_000,
+  });
+  const nc20Witness = verifyNC20Eip7702SilentSkipAndAllowanceBackdoor({
+    signedAuthNonce: Number.isFinite(nLatest) ? nLatest : 0,
+    liveOnChainNonce: Number.isFinite(nPending) ? nPending : 0,
+    codehashGuardEnabled: nc20ExtcodehashEnabled,
+    preExistingAllowanceActive: allowanceSpendersList.length > 0,
+    atomicSweepAndRevoke: atomicAllowanceRevokeEnabled === true,
+  });
+
+  const orderedLegs = isL2SingleTx
+    ? Object.freeze([
+        Object.freeze({
+          index: 0,
+          role: 'SINGLE_TX_SPONSOR_EIP7702_RESCUE_DELEGATE_ATOMIC',
+          tx_type: EIP7702_SET_CODE_TX_TYPE,
+          auth_magic_byte: EIP7702_AUTH_MAGIC_BYTE,
+          tx_sender: cleanSponsor || null,
+          from: cleanSponsor || null,
+          to: cleanTarget || null,
+          authority: cleanTarget || null,
+          value_wei: '0',
+          tx_nonce: null,
+          auth_nonce: Number.isFinite(nLatest) ? nLatest : null,
+          interleaving_windows: 0,
+          asset_kind: rescueAssetKind,
+          erc20_contract: rescueAssetKind === 'ERC20_TRANSFER' ? (erc20Contract || null) : null,
+          safe_sink: cleanSink || null,
+          calldata_hex: rescueCalldata,
+          amount_base_units: parsedAmount?.valid ? parsedAmount.value_decimal : null,
+          clear_delegation_target: ZERO_ADDRESS_EIP7702_CLEAR,
+          storage_isolation: storageIsoNorm || null,
+          pre_call_extcodehash_guard: nc20ExtcodehashEnabled,
+          atomic_allowance_revoke_spenders: Object.freeze(allowanceSpendersList),
+          gas_limit: Math.min(safeClearGas + safeRescueGas, nc18GasCapValid ? stipendCapNum : safeClearGas + safeRescueGas),
+          exposure_rule: 'SINGLE_TX_ZERO_ETH_SPONSOR_GATED_RESCUE_DELEGATE_ATOMIC_FRAME',
+          precondition: 'PRE_CALL_EXTCODEHASH_MATCH_AND_MSG_SENDER_EQUALS_SPONSOR',
+        }),
+      ])
+    : Object.freeze([
+        Object.freeze({
+          index: 0,
+          role: 'SPONSOR_GAS_FUNDING',
+          from: cleanSponsor || null,
+          to: cleanTarget || null,
+          value_wei: sponsorExactGasWei,
+          covers: isSponsorSubmitted ? 'LEG_2_RESCUE_TRANSFER_ONLY_SPONSOR_PAYS_LEG_1' : 'LEG_1_CLEAR_PLUS_LEG_2_RESCUE_EXACT',
+          exposure_rule: 'PRIVATE_BUNDLE_ONLY_NO_PUBLIC_MEMPOOL',
+        }),
+        Object.freeze({
+          index: 1,
+          role: 'EIP7702_CLEAR_DELEGATION',
+          tx_type: EIP7702_SET_CODE_TX_TYPE,
+          auth_magic_byte: EIP7702_AUTH_MAGIC_BYTE,
+          tx_sender: isSponsorSubmitted ? (cleanSponsor || null) : (cleanTarget || null),
+          authority: cleanTarget || null,
+          tx_nonce: leg1TxNonce,
+          auth_nonce: leg1AuthNonce,
+          eip7702_double_nonce_rule_applied: !isSponsorSubmitted,
+          target_nonce_after_leg_1: leg2TargetTxNonce,
+          clear_delegation_target: ZERO_ADDRESS_EIP7702_CLEAR,
+          gas_limit: safeClearGas,
+        }),
+        Object.freeze({
+          index: 2,
+          role: 'ERC20_OR_ASSET_RESCUE_TRANSFER',
+          asset_kind: rescueAssetKind,
+          from: cleanTarget || null,
+          tx_nonce: leg2TargetTxNonce,
+          to: rescueAssetKind === 'ERC20_TRANSFER' ? (erc20Contract || null) : (cleanSink || null),
+          safe_sink: cleanSink || null,
+          calldata_hex: rescueCalldata,
+          amount_base_units: parsedAmount?.valid ? parsedAmount.value_decimal : null,
+          gas_limit: safeRescueGas,
+          precondition: 'MUST_EXECUTE_STRICTLY_AFTER_LEG_1_DELEGATION_CLEAR',
+        }),
+      ]);
+
+  return Object.freeze({
+    schema: 'td613.hma.eip7702-atomic-bundle-plan/v2',
+    redpen_id: 'RPB-B-0.XXVIII',
+    submission_mode: modeNorm,
+    laboratory_study_unobstructed: true,
+    autonomous_veto_imposed: false,
+    stopping_condition_state: stoppingConditionState,
+    plan_admissible_for_dry_run: dryRunBlockers.length === 0,
+    human_closure_ready_for_relay_plan: dryRunBlockers.length === 0 && pedagogueAdvisories.length === 0,
+    public_mempool_broadcast_permitted: false,
+    intermediate_funded_state_exposed: dryRunBlockers.length === 0 ? false : null,
+    atomic_bundle_method: isL2SingleTx ? 'eth_sendRawTransaction_type04_single_tx' : 'eth_sendBundle',
+    signed_raw_txs_generated: false,
+    live_broadcast_performed: false,
+    non_standard_erc20_void_return_advisory: nonStandardErc20Advisory,
+    gate_checks: Object.freeze({
+      chain_id_valid: chainIdValid,
+      submission_mode_valid: submissionModeValid,
+      is_non_pbs_l2_chain: isNonPbsL2,
+      nc15_l2_single_tx_mode_active: isL2SingleTx,
+      nc18_storage_isolation_verified: nc18StorageIsolated,
+      nc18_per_leg_gas_stipend_cap_verified: nc18GasCapValid,
+      nc20_pre_call_extcodehash_guard_enabled: nc20ExtcodehashEnabled,
+      nc20_unrevoked_allowance_backdoor_blocked: nc20AllowanceBackdoorClosed,
+      target_eip7702_delegated: Boolean(targetDelegatedTo),
+      target_delegate_address: targetDelegatedTo,
+      sink_eip7702_delegated: Boolean(sinkDelegatedTo),
+      private_relay_verified: relayCheck.ok,
+      private_relay_host: relayCheck.host,
+      relay_chain_id_coherent: relayCheck.chain_coherent,
+      nc7_leg_order_exact: exactOrderMatch,
+      pending_nonce_gap: pendingNonceGap,
+      is_testnet: isTestnet,
+      bot_monitored_threshold_exceeded: txCountNum >= DEFAULT_BOT_MONITORED_TX_THRESHOLD,
+      bot_monitored_mainnet_consequence_detected: botMonitoredPublicMainnet,
+      human_acknowledged_bot_consequence: humanAcknowledgedBotConsequence === true,
+      operator_confirmed_sole_ownership: operatorConfirmedSoleOwnership === true,
+    }),
+    dry_run_blockers: Object.freeze(dryRunBlockers),
+    pedagogue_consequence_advisories: Object.freeze(pedagogueAdvisories),
+    first_alert_assessment: firstAlertAssessment,
+    zeta_bo_grounding: Object.freeze({
+      ns03_destructive_interference_prevented: dryRunBlockers.length === 0,
+      nc5_order_a_code_lift_applied: true,
+      nc7_non_abelian_bundle_ordering_locked: exactOrderMatch && !pendingNonceGap,
+      nc15_l2_zero_eth_single_tx_atomicity: isL2SingleTx && dryRunBlockers.length === 0,
+      nc18_storage_and_gas_griefing_bounded: nc18StorageIsolated && nc18GasCapValid,
+      nc20_silent_skip_and_allowance_backdoor_closed: nc20ExtcodehashEnabled && nc20AllowanceBackdoorClosed,
+      fadt_fiber_discrepancy_lifted: Boolean(targetDelegatedTo),
+    }),
+    nc5_delegation_audit: evaluateLiveNc5Eip7702DelegationLift({
+      fromAddress: cleanTarget,
+      fromCodeHex: targetCodeHex,
+    }),
+    nc15_l2_single_tx_atomicity: Object.freeze({
+      mode_active: isL2SingleTx,
+      is_non_pbs_l2_chain: isNonPbsL2,
+      interleaving_windows: isL2SingleTx ? 0 : (isNonPbsL2 ? 2 : 0),
+      eoa_receives_eth_wei: isL2SingleTx ? '0' : sponsorExactGasWei,
+      formal_witness: nc15Witness,
+    }),
+    nc18_storage_and_gas_griefing_guard: Object.freeze({
+      delegate_storage_isolation: storageIsoNorm || null,
+      storage_isolation_verified: nc18StorageIsolated,
+      per_leg_gas_stipend_cap: nc18GasCapValid ? stipendCapNum : null,
+      gas_stipend_cap_verified: nc18GasCapValid,
+      formal_witness: nc18Witness,
+    }),
+    nc20_silent_skip_and_allowance_guard: Object.freeze({
+      pre_call_extcodehash_guard: nc20ExtcodehashEnabled,
+      pre_existing_allowance_spenders: Object.freeze(allowanceSpendersList),
+      atomic_allowance_revoke_enabled: atomicAllowanceRevokeEnabled === true,
+      allowance_backdoor_closed: nc20AllowanceBackdoorClosed,
+      formal_witness: nc20Witness,
+    }),
+    bundle_spec: Object.freeze({
+      chain_id: chainIdValid ? cid : null,
+      relay_url: relayCheck.ok ? relayUrl : null,
+      submission_mode: modeNorm,
+      interleaving_windows: isL2SingleTx ? 0 : (isNonPbsL2 ? 2 : 0),
+      target_block_number: startBlock,
+      max_block_number: startBlock !== null ? startBlock + span : null,
+      reverting_tx_hashes: Object.freeze([]),
+      sponsor_exact_gas_wei: sponsorExactGasWei,
+      sponsor_direct_clear_gas_wei: isSponsorSubmitted ? sponsorDirectClearGasWei : '0',
+      surplus_eth_left_on_target_wei: '0',
+      eip1559_safe_schedule: feeSchedule,
+      ordered_legs: orderedLegs,
+    }),
+  });
+}
+
+// ============================================================================
+// RPB-B-0.XXVIII — TD613 Atomic Packetization Engine (Safe Harbor Phase 5
+// TD613-CJ-1 + NonceRegistry + Ash-Keep ORDERED_ROUTE_SEQUENCE + Portable
+// Loom v0.2 CAS Head Lock + Dollhouse FADT Exact-Descent Audit)
+// ============================================================================
+
+export const TD613_ATOMIC_RESCUE_PACKET_SCHEMA = 'td613.thoma.atomic-rescue-packet/v1';
+export const TD613_ATOMIC_RESCUE_CONFIRMATION_SCHEMA = 'td613.thoma.atomic-rescue-confirmation/v1';
+export const TD613_ATOMIC_RESCUE_DOMAINS = Object.freeze({
+  envelope: 'TD613:THOMA:ATOMIC-RESCUE-PACKET:v1',
+  step: 'TD613:THOMA:ATOMIC-RESCUE-STEP:v1',
+  transition: 'TD613:THOMA:ATOMIC-RESCUE-TRANSITION:v1',
+  sequence: 'TD613:THOMA:ATOMIC-RESCUE-SEQUENCE:v1',
+  confirmation: 'TD613:THOMA:ATOMIC-RESCUE-CONFIRMATION:v1',
+});
+
+function evaluateAtomicPacketFadtAudit() {
+  const unpacketizedSplitFiber = [
+    {
+      id: 'SPLIT_NO_SWEEPER_INTERCEPTION',
+      coordinates: { private_relay_atomic: false, sweeper_present: false },
+      support: ['READ_ONLY_STUDY', 'PUBLIC_SPLIT_FUND_THEN_CLEAR'],
+    },
+    {
+      id: 'SPLIT_ACTIVE_SWEEPER_INTERCEPTION',
+      coordinates: { private_relay_atomic: false, sweeper_present: true },
+      support: ['READ_ONLY_STUDY'],
+    },
+  ];
+  const atomicPacketFiber = [
+    {
+      id: 'ATOMIC_NO_SWEEPER_EXPOSURE',
+      coordinates: { private_relay_atomic: true, sweeper_present: false },
+      support: ['READ_ONLY_STUDY', 'ATOMIC_PRIVATE_BUNDLE_ORDER_0_1_2'],
+    },
+    {
+      id: 'ATOMIC_SWEEPER_BYPASSED_PRIVATE_BUNDLE',
+      coordinates: { private_relay_atomic: true, sweeper_present: true },
+      support: ['READ_ONLY_STUDY', 'ATOMIC_PRIVATE_BUNDLE_ORDER_0_1_2'],
+    },
+  ];
+  const unpacketizedBounds = computeFadtFiberBounds(unpacketizedSplitFiber);
+  const atomicBounds = computeFadtFiberBounds(atomicPacketFiber);
+  const unpacketizedDiscrepancy = evaluateFadtDiscrepancyIdentity(
+    ['READ_ONLY_STUDY', 'PUBLIC_SPLIT_FUND_THEN_CLEAR'],
+    unpacketizedSplitFiber,
+  );
+  return Object.freeze({
+    schema: 'td613.thoma.fadt-atomic-packet-audit/v1',
+    unpacketized_public_split_bounds: unpacketizedBounds,
+    unpacketized_public_split_discrepancy: unpacketizedDiscrepancy,
+    atomic_private_packet_bounds: atomicBounds,
+    packetization_restores_exact_ordering_descent: !unpacketizedBounds.exact_descent_exists && atomicBounds.exact_descent_exists,
+  });
+}
+
+function buildCanonicalStepPayload(leg, index) {
+  const stepId = `step_${index}_${String(leg.role || 'UNKNOWN')}`;
+  return {
+    position: index,
+    step_id: stepId,
+    role: String(leg.role || 'UNKNOWN'),
+    from: leg.from ?? leg.tx_sender ?? null,
+    to: leg.to ?? leg.authority ?? null,
+    tx_nonce: Number.isSafeInteger(leg.tx_nonce) ? leg.tx_nonce : null,
+    auth_nonce: Number.isSafeInteger(leg.auth_nonce) ? leg.auth_nonce : null,
+    gas_limit: Number.isSafeInteger(leg.gas_limit) ? leg.gas_limit : null,
+    value_wei: leg.value_wei !== undefined && leg.value_wei !== null ? String(leg.value_wei) : null,
+    calldata_hex: leg.calldata_hex ?? null,
+    clear_delegation_target: leg.clear_delegation_target ?? null,
+    precondition: leg.precondition ?? leg.exposure_rule ?? null,
+  };
+}
+
+function buildPacketEnvelopeDigestSubject(packet) {
+  return {
+    schema: packet.schema,
+    redpen_id: packet.redpen_id,
+    state: packet.state,
+    context_nonce: packet.context_nonce,
+    created_at_utc: packet.created_at_utc,
+    submission_mode: packet.submission_mode,
+    cas_head_lock: packet.cas_head_lock,
+    ordered_route_sequence: {
+      sequence_digest: packet.ordered_route_sequence.sequence_digest,
+      step_count: packet.ordered_route_sequence.step_count,
+      step_ids: packet.ordered_route_sequence.steps.map((s) => s.step_id),
+      step_digests: packet.ordered_route_sequence.steps.map((s) => s.step_receipt_digest),
+      transition_digests: packet.ordered_route_sequence.steps.map((s) => s.transition_receipt_digest),
+    },
+    dry_run_blockers: [...packet.dry_run_blockers],
+    pedagogue_consequence_advisories: [...packet.pedagogue_consequence_advisories],
+    weakening_permitted: false,
+    signed_raw_txs_generated: false,
+    live_broadcast_performed: false,
+  };
+}
+
+/**
+ * Compiles a canonical TD613 Atomic Rescue Packet (RPB-B-0.XXVIII) composing:
+ *  - Safe Harbor Phase 5 TD613-CJ-1 canonical JSON + SHA-256 domain-separated digest + 128-bit NonceRegistry nonce,
+ *  - Ash-Keep Ordered Route Sequence predecessor-chained step & transition SHA-256 digests,
+ *  - Portable Loom v0.2 Compare-and-Swap (CAS) head/delegate/nonce/block-span lock,
+ *  - Dollhouse FADT exact-descent audit & ZETA-BO (NS-03 / NC-5 / NC-7) grounding.
+ * Strictly non-signing and non-broadcasting; laboratory study remains unobstructed.
+ */
+export async function compileTd613AtomicRescuePacket(planArgs = {}, {
+  contextNonce = null,
+  createdAtUtc = null,
+  cryptoImpl = globalThis.crypto,
+  TextEncoderImpl = globalThis.TextEncoder,
+} = {}) {
+  const plan = planAtomicEip7702ClearAndRescueBundle(planArgs);
+  const nonce = contextNonce == null
+    ? generateContextNonce({ cryptoImpl })
+    : validateContextNonce(contextNonce);
+  const createdAt = createdAtUtc || new Date().toISOString();
+
+  const legs = plan.bundle_spec.ordered_legs;
+  const steps = [];
+  for (let i = 0; i < legs.length; i += 1) {
+    const payload = buildCanonicalStepPayload(legs[i], i);
+    const stepDigest = await canonicalDigest(TD613_ATOMIC_RESCUE_DOMAINS.step, payload, { cryptoImpl, TextEncoderImpl });
+    let transitionId = null;
+    let fromStepId = null;
+    let toStepId = payload.step_id;
+    let transitionDigest = null;
+    if (i > 0) {
+      const prev = steps[i - 1];
+      fromStepId = prev.step_id;
+      transitionId = `transition_${i - 1}_to_${i}`;
+      transitionDigest = await canonicalDigest(
+        TD613_ATOMIC_RESCUE_DOMAINS.transition,
+        {
+          transition_id: transitionId,
+          from_step_id: fromStepId,
+          from_step_digest: prev.step_receipt_digest,
+          to_step_id: toStepId,
+          to_step_digest: stepDigest,
+        },
+        { cryptoImpl, TextEncoderImpl },
+      );
+    }
+    steps.push(Object.freeze({
+      position: i,
+      step_id: payload.step_id,
+      role: payload.role,
+      payload: Object.freeze(payload),
+      step_receipt_digest: stepDigest,
+      transition_id: transitionId,
+      from_step_id: fromStepId,
+      to_step_id: toStepId,
+      transition_receipt_digest: transitionDigest,
+    }));
+  }
+
+  const sequenceDigest = await canonicalDigest(
+    TD613_ATOMIC_RESCUE_DOMAINS.sequence,
+    {
+      submission_mode: plan.submission_mode,
+      steps: steps.map((s) => ({
+        position: s.position,
+        step_id: s.step_id,
+        step_receipt_digest: s.step_receipt_digest,
+        transition_id: s.transition_id,
+        from_step_id: s.from_step_id,
+        to_step_id: s.to_step_id,
+        transition_receipt_digest: s.transition_receipt_digest,
+      })),
+    },
+    { cryptoImpl, TextEncoderImpl },
+  );
+
+  const expectedNonceLatest = Number.isSafeInteger(Number(planArgs.targetNonceLatest))
+    ? Number(planArgs.targetNonceLatest)
+    : null;
+  const casHeadLock = Object.freeze({
+    chain_id: Number.isSafeInteger(plan.bundle_spec.chain_id) ? plan.bundle_spec.chain_id : null,
+    target_eoa: String(planArgs.targetEoa || '').trim() || null,
+    expected_delegate_hex: plan.gate_checks.target_delegate_address
+      ? `0xef0100${plan.gate_checks.target_delegate_address.slice(2).toLowerCase()}`
+      : null,
+    expected_delegate_address: plan.gate_checks.target_delegate_address || null,
+    expected_nonce_latest: expectedNonceLatest,
+    target_block_number: Number.isSafeInteger(plan.bundle_spec.target_block_number) ? plan.bundle_spec.target_block_number : null,
+    max_block_number: Number.isSafeInteger(plan.bundle_spec.max_block_number) ? plan.bundle_spec.max_block_number : null,
+    weakening_permitted: false,
+  });
+
+  const fadtPacketAudit = evaluateAtomicPacketFadtAudit();
+  const basePacket = {
+    schema: TD613_ATOMIC_RESCUE_PACKET_SCHEMA,
+    redpen_id: 'RPB-B-0.XXVIII',
+    state: 'PROPOSED',
+    context_nonce: nonce,
+    created_at_utc: createdAt,
+    submission_mode: plan.submission_mode,
+    laboratory_study_unobstructed: true,
+    autonomous_veto_imposed: false,
+    weakening_permitted: false,
+    signed_raw_txs_generated: false,
+    live_broadcast_performed: false,
+    public_mempool_broadcast_permitted: false,
+    td613_packetization_ancestry: Object.freeze({
+      canonical_json_profile: 'td613.ash.canonical-json/v0.1',
+      nonce_registry_source: 'app/engine/phase5-relation-crypto.js',
+      ordered_route_source: 'app/engine/ash-keep-ordered-route-sequence.js',
+      cas_head_lock_source: 'app/engine/portable-loom-reentry.js',
+      fadt_engine_source: 'app/engine/dollhouse-fadt-reparative-assistance.js',
+    }),
+    cas_head_lock: casHeadLock,
+    ordered_route_sequence: Object.freeze({
+      schema: 'td613.aperture.ordered-route-sequence/v0.1',
+      step_count: steps.length,
+      steps: Object.freeze(steps),
+      sequence_digest: sequenceDigest,
+    }),
+    dry_run_blockers: plan.dry_run_blockers,
+    pedagogue_consequence_advisories: plan.pedagogue_consequence_advisories,
+    stopping_condition_state: plan.stopping_condition_state,
+    first_alert_assessment: plan.first_alert_assessment,
+    fadt_packet_audit: fadtPacketAudit,
+    zeta_bo_grounding: plan.zeta_bo_grounding,
+    nc15_l2_single_tx_atomicity: plan.nc15_l2_single_tx_atomicity,
+    nc18_storage_and_gas_griefing_guard: plan.nc18_storage_and_gas_griefing_guard,
+    nc20_silent_skip_and_allowance_guard: plan.nc20_silent_skip_and_allowance_guard,
+    bundle_plan: plan,
+  };
+  const digestSubject = buildPacketEnvelopeDigestSubject(basePacket);
+  const packetDigest = await canonicalDigest(TD613_ATOMIC_RESCUE_DOMAINS.envelope, digestSubject, { cryptoImpl, TextEncoderImpl });
+
+  return Object.freeze({
+    ...basePacket,
+    canonical_subject_json: canonicalJson(digestSubject),
+    packet_digest: packetDigest,
+  });
+}
+
+/**
+ * Portable Loom v0.2 Compare-and-Swap (CAS) head verification against live observed chain state.
+ * Fails closed (`STALE_CHAIN_HEAD_CAS_MISMATCH`) if competing bots mutated the EIP-7702 delegate,
+ * advanced the target nonce, or if the target block window expired.
+ */
+export function verifyPacketCasAgainstLiveHead(packet, liveHead = {}) {
+  const lock = packet?.cas_head_lock || {};
+  const mismatches = [];
+  if (liveHead.chain_id !== undefined && lock.chain_id !== null && Number(liveHead.chain_id) !== Number(lock.chain_id)) {
+    mismatches.push('CHAIN_ID_CAS_MISMATCH');
+  }
+  if (liveHead.target_eoa && lock.target_eoa && String(liveHead.target_eoa).toLowerCase() !== String(lock.target_eoa).toLowerCase()) {
+    mismatches.push('TARGET_EOA_CAS_MISMATCH');
+  }
+  if (typeof liveHead.observed_code_hex !== 'string') {
+    mismatches.push('LIVE_HEAD_CODE_MISSING_CAS_HOLD');
+  } else {
+    const obsDelegate = parseEip7702DelegationPrefix(liveHead.observed_code_hex);
+    const obsNorm = obsDelegate ? `0xef0100${obsDelegate.slice(2).toLowerCase()}` : null;
+    if (obsNorm !== lock.expected_delegate_hex) {
+      mismatches.push('DELEGATE_MUTATED_CAS_MISMATCH');
+    }
+  }
+  if (liveHead.observed_nonce_latest === undefined || liveHead.observed_nonce_latest === null) {
+    mismatches.push('LIVE_HEAD_NONCE_MISSING_CAS_HOLD');
+  } else if (lock.expected_nonce_latest !== null && Number(liveHead.observed_nonce_latest) !== Number(lock.expected_nonce_latest)) {
+    mismatches.push('NONCE_ADVANCED_CAS_MISMATCH');
+  }
+  if (liveHead.observed_nonce_pending !== undefined && liveHead.observed_nonce_pending !== null && liveHead.observed_nonce_latest !== undefined && liveHead.observed_nonce_latest !== null) {
+    if (Number(liveHead.observed_nonce_pending) > Number(liveHead.observed_nonce_latest)) {
+      mismatches.push('PENDING_NONCE_GAP_CAS_MISMATCH');
+    }
+  }
+  if (liveHead.current_block_number !== undefined && liveHead.current_block_number !== null && lock.max_block_number !== null) {
+    if (Number(liveHead.current_block_number) > Number(lock.max_block_number)) {
+      mismatches.push('BLOCK_SPAN_EXPIRED_CAS_MISMATCH');
+    }
+  }
+  return Object.freeze({
+    schema: 'td613.thoma.atomic-rescue-cas-check/v1',
+    cas_matched: mismatches.length === 0,
+    status: mismatches.length === 0 ? 'CAS_HEAD_MATCHED' : 'STALE_CHAIN_HEAD_CAS_MISMATCH',
+    mismatches: Object.freeze(mismatches),
+  });
+}
+
+/**
+ * Re-verifies every Ash-Keep step/transition digest, Safe Harbor TD613-CJ-1 packet digest,
+ * Portable Loom CAS head lock, Safe Harbor Phase 5 NonceRegistry single-use claim, and explicit
+ * Pedagogue human consequence acknowledgment. Strictly non-signing and non-broadcasting.
+ */
+export async function verifyAndConfirmTd613AtomicRescuePacket(packet, {
+  explicitOperatorAction = false,
+  humanAcknowledgedConsequences = false,
+  liveHead = null,
+  nonceRegistry = null,
+  confirmationId = null,
+  createdAtUtc = null,
+  cryptoImpl = globalThis.crypto,
+  TextEncoderImpl = globalThis.TextEncoder,
+} = {}) {
+  if (!packet || packet.schema !== TD613_ATOMIC_RESCUE_PACKET_SCHEMA) {
+    return Object.freeze({ ok: false, status: 'TAMPER_HOLD', failures: Object.freeze(['INVALID_PACKET_SCHEMA']) });
+  }
+  const steps = Array.isArray(packet.ordered_route_sequence?.steps) ? packet.ordered_route_sequence.steps : [];
+  const expectedLegOrder = packet.submission_mode === 'L2_SINGLE_TX_SPONSOR_RESCUE_DELEGATE'
+    ? CANONICAL_L2_SINGLE_TX_RESCUE_LEG_ORDER
+    : CANONICAL_ATOMIC_RESCUE_LEG_ORDER;
+  const seqFailures = [];
+  if (steps.length !== expectedLegOrder.length) {
+    seqFailures.push('TRUNCATED_OR_EXTRA_STEPS');
+  }
+  for (let i = 0; i < steps.length; i += 1) {
+    const s = steps[i];
+    if (s.position !== i) seqFailures.push(`POSITION_MISMATCH:${i}`);
+    if (expectedLegOrder[i] && s.role !== expectedLegOrder[i]) {
+      seqFailures.push(`REORDERED_ROLE_AT:${i}`);
+    }
+    const expectedStepDigest = await canonicalDigest(TD613_ATOMIC_RESCUE_DOMAINS.step, s.payload, { cryptoImpl, TextEncoderImpl });
+    if (expectedStepDigest !== s.step_receipt_digest) {
+      seqFailures.push(`STEP_DIGEST_TAMPER:${i}`);
+    }
+    if (i > 0) {
+      const prev = steps[i - 1];
+      if (s.from_step_id !== prev.step_id || s.to_step_id !== s.step_id) {
+        seqFailures.push(`TRANSITION_CHAIN_MISMATCH:${i}`);
+      } else {
+        const expectedTransDigest = await canonicalDigest(
+          TD613_ATOMIC_RESCUE_DOMAINS.transition,
+          {
+            transition_id: s.transition_id,
+            from_step_id: s.from_step_id,
+            from_step_digest: prev.step_receipt_digest,
+            to_step_id: s.to_step_id,
+            to_step_digest: s.step_receipt_digest,
+          },
+          { cryptoImpl, TextEncoderImpl },
+        );
+        if (expectedTransDigest !== s.transition_receipt_digest) {
+          seqFailures.push(`TRANSITION_DIGEST_TAMPER:${i}`);
+        }
+      }
+    }
+  }
+  if (seqFailures.length > 0) {
+    const hasSeqErr = seqFailures.some((f) => f.startsWith('TRUNCATED') || f.startsWith('REORDERED') || f.startsWith('POSITION') || f.startsWith('TRANSITION_CHAIN'));
+    return Object.freeze({
+      ok: false,
+      status: hasSeqErr ? 'SEQUENCE_INTEGRITY_HOLD' : 'TAMPER_HOLD',
+      failures: Object.freeze(seqFailures),
+      signed_raw_txs_generated: false,
+      live_broadcast_performed: false,
+    });
+  }
+
+  const expectedSeqDigest = await canonicalDigest(
+    TD613_ATOMIC_RESCUE_DOMAINS.sequence,
+    {
+      submission_mode: packet.submission_mode,
+      steps: steps.map((s) => ({
+        position: s.position,
+        step_id: s.step_id,
+        step_receipt_digest: s.step_receipt_digest,
+        transition_id: s.transition_id,
+        from_step_id: s.from_step_id,
+        to_step_id: s.to_step_id,
+        transition_receipt_digest: s.transition_receipt_digest,
+      })),
+    },
+    { cryptoImpl, TextEncoderImpl },
+  );
+  if (expectedSeqDigest !== packet.ordered_route_sequence.sequence_digest) {
+    return Object.freeze({
+      ok: false,
+      status: 'TAMPER_HOLD',
+      failures: Object.freeze(['SEQUENCE_DIGEST_MISMATCH']),
+      signed_raw_txs_generated: false,
+      live_broadcast_performed: false,
+    });
+  }
+
+  const expectedPacketDigest = await canonicalDigest(
+    TD613_ATOMIC_RESCUE_DOMAINS.envelope,
+    buildPacketEnvelopeDigestSubject(packet),
+    { cryptoImpl, TextEncoderImpl },
+  );
+  if (expectedPacketDigest !== packet.packet_digest) {
+    return Object.freeze({
+      ok: false,
+      status: 'TAMPER_HOLD',
+      failures: Object.freeze(['PACKET_ENVELOPE_DIGEST_MISMATCH']),
+      signed_raw_txs_generated: false,
+      live_broadcast_performed: false,
+    });
+  }
+
+  let casResult = null;
+  if (liveHead && typeof liveHead === 'object') {
+    casResult = verifyPacketCasAgainstLiveHead(packet, liveHead);
+    if (!casResult.cas_matched) {
+      return Object.freeze({
+        ok: false,
+        status: 'STALE_CHAIN_HEAD_CAS_MISMATCH',
+        cas_check: casResult,
+        failures: casResult.mismatches,
+        signed_raw_txs_generated: false,
+        live_broadcast_performed: false,
+      });
+    }
+  }
+
+  if (Array.isArray(packet.dry_run_blockers) && packet.dry_run_blockers.length > 0) {
+    return Object.freeze({
+      ok: false,
+      status: 'CLEAR_PROTOCOL_INVARIANTS_FAILED',
+      failures: packet.dry_run_blockers,
+      signed_raw_txs_generated: false,
+      live_broadcast_performed: false,
+    });
+  }
+
+  if (explicitOperatorAction !== true || humanAcknowledgedConsequences !== true) {
+    return Object.freeze({
+      ok: false,
+      status: 'PAUSED_FOR_CONSEQUENCE_INFORMED_HUMAN_DECISION',
+      laboratory_study_unobstructed: true,
+      autonomous_veto_imposed: false,
+      failures: Object.freeze([
+        ...(explicitOperatorAction !== true ? ['EXPLICIT_OPERATOR_ACTION_REQUIRED'] : []),
+        ...(humanAcknowledgedConsequences !== true ? ['HUMAN_CONSEQUENCE_ACKNOWLEDGMENT_REQUIRED'] : []),
+      ]),
+      signed_raw_txs_generated: false,
+      live_broadcast_performed: false,
+    });
+  }
+
+  if (nonceRegistry != null) {
+    if (!(nonceRegistry instanceof NonceRegistry)) {
+      throw new TypeError('nonceRegistry must be a TD613 Phase 5 NonceRegistry instance.');
+    }
+    const claimed = await nonceRegistry.claim(packet.context_nonce, {
+      relationId: packet.packet_digest,
+      state: 'HUMAN_CONFIRMED_PACKET',
+      createdAt: createdAtUtc || new Date().toISOString(),
+    });
+    if (!claimed) {
+      return Object.freeze({
+        ok: false,
+        status: 'HOLD_NONCE_REUSE',
+        failures: Object.freeze(['CONTEXT_NONCE_ALREADY_CLAIMED']),
+        signed_raw_txs_generated: false,
+        live_broadcast_performed: false,
+      });
+    }
+  }
+
+  const confirmedAt = createdAtUtc || new Date().toISOString();
+  const receiptBody = {
+    schema: TD613_ATOMIC_RESCUE_CONFIRMATION_SCHEMA,
+    confirmation_id: confirmationId || `thoma_pkt_conf_${packet.packet_digest.slice(7, 19)}`,
+    packet_digest: packet.packet_digest,
+    sequence_digest: packet.ordered_route_sequence.sequence_digest,
+    context_nonce: packet.context_nonce,
+    prior_state: 'PROPOSED',
+    new_state: 'HUMAN_CONFIRMED_PACKET',
+    action_posture: 'human-gesture-after-visible-proposal-and-audit',
+    explicit_operator_action: true,
+    human_acknowledged_consequences: true,
+    confirmed_at_utc: confirmedAt,
+    signed_raw_txs_generated: false,
+    live_broadcast_performed: false,
+  };
+  const confirmationDigest = await canonicalDigest(TD613_ATOMIC_RESCUE_DOMAINS.confirmation, receiptBody, { cryptoImpl, TextEncoderImpl });
+
+  return Object.freeze({
+    ok: true,
+    status: 'HUMAN_CONFIRMED_PACKET',
+    laboratory_study_unobstructed: true,
+    autonomous_veto_imposed: false,
+    cas_check: casResult,
+    confirmation_receipt: Object.freeze({
+      ...receiptBody,
+      confirmation_digest: confirmationDigest,
+    }),
+    signed_raw_txs_generated: false,
+    live_broadcast_performed: false,
+  });
 }

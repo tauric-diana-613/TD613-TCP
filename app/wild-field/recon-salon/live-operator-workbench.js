@@ -191,6 +191,7 @@ let standaloneEngineMode = null;
 let standalonePromise = null;
 let standalonePromiseMode = null;
 let logoutChannel = null;
+let pagehideZeroizeAttached = false;
 let latestWorkbenchOnUpdate = null;
 let latestCrossTabLogoutCallback = null;
 let latestLiveOpRef = null;
@@ -950,6 +951,9 @@ export function createTransientCaseContainer() {
     contractRpcUrl: 'https://ethereum-rpc.publicnode.com',
     ensNameInput: '',
     harvestResult: null,
+    firstAlertAcknowledgedAtUtc: null,
+    atomicPacketResult: null,
+    atomicPacketSafeSinkInput: '',
     contractAuditResult: null,
     ensAuditResult: null,
     historyFromBlock: 0,
@@ -1767,15 +1771,40 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
   const {
     onUpdate,
     onBoundaryChange = null,
+    onTerminateAndPurgeCase = null,
     onPipeClueToRoom4 = null,
     onPipeOracleToRoom5 = null,
     onRehearseApprovalInRoom4 = null,
   } = opts;
   const rerenderSelf = () => renderLiveOperatorWorkbench(container, liveOp, opts);
+  const executeOperatorTerminateAndPurge = async (reasonLabel = 'OPERATOR_TERMINATE_AND_PURGE') => {
+    liveOp.searchAbort?.abort();
+    liveOp.localWorkEpoch = (liveOp.localWorkEpoch || 0) + 1;
+    liveOp.receiptEpoch = (liveOp.receiptEpoch || 0) + 1;
+    liveOp.firstAlertAcknowledgedAtUtc = null;
+    liveOp.atomicPacketResult = null;
+    if (typeof onTerminateAndPurgeCase === 'function') {
+      await onTerminateAndPurgeCase(reasonLabel);
+      return;
+    }
+    const res = await terminateLocalOperatorBridgeSession(liveOp, onBoundaryChange, { redirectToRoot: true });
+    liveOp.statusMessage = res.remote_acknowledged
+      ? `Operator Terminate & Purge (${reasonLabel}): RAM zeroized, session terminated, and transient case cleared.`
+      : `Operator Terminate & Purge (${reasonLabel}): Local RAM & case cleared cleanly; remote logout unverified.`;
+    onUpdate();
+  };
   latestWorkbenchOnUpdate = typeof onUpdate === 'function' ? onUpdate : null;
   latestLiveOpRef = liveOp;
   if (typeof window !== 'undefined' && (liveOp.bridgeKind === 'NODE_OS_DAEMON' || liveOp.bridgeKind === 'LOCAL_PYTHON_HOST')) {
     attachCrossTabLogoutListener(liveOp);
+  }
+  if (typeof window !== 'undefined' && !pagehideZeroizeAttached) {
+    pagehideZeroizeAttached = true;
+    try {
+      window.addEventListener('pagehide', () => {
+        try { standaloneEngineInstance?.wipe?.(); } catch {}
+      });
+    } catch {}
   }
   const activeId = typeof document !== 'undefined' && container?.contains(document.activeElement) && document.activeElement?.id
     ? {
@@ -1829,12 +1858,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
       }
       onUpdate();
     };
-    container.querySelector('#chk-pedagogue-comfort')?.addEventListener('change', (e) => {
-    liveOp.pedagogueComfortMode = Boolean(e.target.checked);
-    rerenderSelf();
-  });
-
-  container.querySelector('#btn-download-local-host')?.addEventListener('click', () => {
+    container.querySelector('#btn-download-local-host')?.addEventListener('click', () => {
       const pyText = decodeEmbeddedPythonHost();
       if (pyText) {
         downloadBlobFile('recon_salon_local_host.py', pyText, 'text/x-python;charset=utf-8');
@@ -1937,12 +1961,38 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
       <nav class="flow-breadcrumb" aria-label="Flow-Core Guided Journey" data-testid="flow-core-breadcrumb">
         <button type="button" class="flow-step-pill ${liveOp.activeTab === 'vault' ? 'is-active' : ''}" data-livetab="vault">Step 1 · Load 3 Files (Phrase, BTC Addr, Lightning)</button>
         <button type="button" class="flow-step-pill ${liveOp.activeTab === 'matrix' ? 'is-active' : ''}" data-livetab="matrix">Step 2 · Derive &amp; Select Addresses</button>
-        <button type="button" class="flow-step-pill ${liveOp.activeTab === 'scanner' ? 'is-active' : ''}" data-livetab="scanner">Step 3 · Discover, Verify &amp; NC-1..3 Audit</button>
+        <button type="button" class="flow-step-pill ${liveOp.activeTab === 'scanner' ? 'is-active' : ''}" data-livetab="scanner">Step 3 · Discover, Verify &amp; NC-1..6 Audit</button>
         <button type="button" class="flow-step-pill ${liveOp.activeTab === 'signer' ? 'is-active' : ''}" data-livetab="signer">Step 4 · Send, Adjust, Mix &amp; Confirm</button>
       </nav>
 
       ${liveOp.errorMessage ? `<div class="live-op-alert is-error" role="alert">${esc(liveOp.errorMessage)}</div>` : ''}
       ${liveOp.statusMessage ? `<div class="live-op-alert is-ok" role="status">${esc(liveOp.statusMessage)}</div>` : ''}
+      ${(() => {
+        const fa = liveOp.harvestResult?.synthesis?.first_alert_bot_monitoring || null;
+        const simDel = Boolean(liveOp.simResult?.from_eip7702_delegated);
+        const simGap = Number(liveOp.simResult?.pending_nonce_gap || 0) > 0;
+        if (!fa?.alert_triggered && !simDel && !simGap) return '';
+        const sev = fa?.highest_severity && fa.highest_severity !== 'NONE'
+          ? fa.highest_severity
+          : (simDel ? 'CRITICAL' : 'HIGH');
+        const chains = (fa?.monitored_chains || []).join(', ') || (simDel || simGap ? 'evm:sim' : 'multi-chain');
+        const summary = fa?.pre_signal_study_dossier?.plain_english_summary
+          || (simDel ? `Sender EOA carries EIP-7702 0xef0100 delegation (${liveOp.simResult.from_eip7702_delegate_target || 'unknown'}).` : `Pending mempool nonce gap detected (${liveOp.simResult.pending_nonce_gap}).`);
+        const ackUtc = liveOp.firstAlertAcknowledgedAtUtc;
+        return `
+          <div class="consequence-band consequence-live-broadcast" role="alert" data-testid="bot-monitoring-first-alert-banner" style="margin:8px 0;">
+            <div><strong>FIRST-ALERT STOPPING CONDITION (${esc(sev)} · RPB-B-0.XXIX · PEDAGOGUE CONSEQUENCE BRIEFING):</strong> ${esc(summary)}</div>
+            <div class="muted" style="margin-top:4px;">Chains: <code>${esc(chains)}</code> · Signals: <code>${esc(fa?.signal_count ?? (simDel ? 1 : 0) + (simGap ? 1 : 0))}</code> · Custody: <strong>Human Closure Reserved</strong> (Laboratory inspection &amp; interaction remain UNOBSTRUCTED)</div>
+            <div class="btn-row" style="margin-top:6px;align-items:center;">
+              ${ackUtc
+                ? `<span class="badge badge-ok" data-testid="first-alert-ack-badge">Consequences Acknowledged by Operator (${esc(ackUtc)})</span>`
+                : `<button type="button" class="btn-secondary" id="btn-acknowledge-first-alert" data-testid="btn-acknowledge-first-alert">Acknowledge Consequences &amp; Continue Lab Study</button>`}
+              <button type="button" class="btn-danger" id="btn-terminate-purge-first-alert" data-testid="btn-terminate-purge-first-alert" title="Immediate operator-reserved termination matching Case Close / Verified Exit purge (zeroizes daemon RAM, clears DOM & storage)">Terminate &amp; Purge Case / Session</button>
+            </div>
+            ${fa ? `<details style="margin-top:6px;"><summary style="cursor:pointer;">Inspect Bot-Monitoring Pre-Signal Study Dossier (ZETA-BO NS-03 / NC-5 / NC-7)</summary><pre class="output-box" data-testid="bot-monitoring-dossier-out" style="max-height:180px;margin-top:6px;">${esc(pretty(fa))}</pre></details>` : ''}
+          </div>
+        `;
+      })()}
 
       <div class="subnav-row" role="tablist" aria-label="Operator Cryptographic Console Tabs">
         <button type="button" id="live-op-tab-vault" role="tab" class="subtab-btn" aria-selected="${liveOp.activeTab === 'vault'}" data-livetab="vault">1. Vault &amp; Secret Entry</button>
@@ -2017,6 +2067,15 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
   container.querySelector('#chk-pedagogue-comfort')?.addEventListener('change', (e) => {
     liveOp.pedagogueComfortMode = Boolean(e.target.checked);
     rerenderSelf();
+  });
+
+  container.querySelector('#btn-acknowledge-first-alert')?.addEventListener('click', () => {
+    liveOp.firstAlertAcknowledgedAtUtc = new Date().toISOString();
+    liveOp.statusMessage = `Pedagogue First-Alert consequences acknowledged by operator at ${liveOp.firstAlertAcknowledgedAtUtc}. Laboratory study remains unobstructed.`;
+    rerenderSelf();
+  });
+  container.querySelector('#btn-terminate-purge-first-alert')?.addEventListener('click', () => {
+    executeOperatorTerminateAndPurge('FIRST_ALERT_OPERATOR_TERMINATE');
   });
 
   container.querySelector('#btn-download-local-host')?.addEventListener('click', () => {
@@ -3349,6 +3408,42 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
           ` : ''}
         </div>
 
+        <div class="card" style="margin-top:12px;" data-testid="td613-atomic-packet-workbench">
+          <h4>RPB-B-0.XXVIII · TD613 Atomic Private-Bundle Packetizer (Safe Harbor CJ-1 + Ash-Keep + Loom CAS + FADT)</h4>
+          <p class="muted" style="margin:0 0 8px;">Compiles a deterministic, strictly non-signing, non-broadcasting 3-leg private-relay packet (<code>td613.thoma.atomic-rescue-packet/v1</code>) with Ash-Keep predecessor step/transition digests, Portable Loom CAS head lock, Safe Harbor Phase 5 single-use nonce, and live Dollhouse FADT exact-descent audit. Operator authority remains strictly reserved to acknowledge or terminate/purge.</p>
+          <div style="margin-bottom:8px;">
+            <label class="field-label" for="td613-packet-safe-sink">Operator Safe-Sink Destination Address (EIP-55 checksummed; never defaulted to public BIP-39 test vectors)</label>
+            <input type="text" id="td613-packet-safe-sink" data-testid="td613-packet-safe-sink" class="mono" value="${esc(liveOp.atomicPacketSafeSinkInput || '')}" placeholder="0x... (operator-controlled clean non-delegated safe sink)">
+          </div>
+          <div style="margin-bottom:8px;">
+            <label class="field-label" for="packet-submission-mode">EIP-7702 Atomic Submission Mode (L1 Private Bundle vs NC-15 Non-PBS L2 Single-Tx Zero-ETH Rescue)</label>
+            <select id="packet-submission-mode" data-testid="packet-submission-mode">
+              <option value="SPONSOR_SUBMITTED_SET_CODE" ${(liveOp.atomicPacketSubmissionMode || 'SPONSOR_SUBMITTED_SET_CODE') === 'SPONSOR_SUBMITTED_SET_CODE' ? 'selected' : ''}>SPONSOR_SUBMITTED_SET_CODE (L1 Private Relay · 3-Leg Atomic)</option>
+              <option value="L2_SINGLE_TX_SPONSOR_RESCUE_DELEGATE" ${liveOp.atomicPacketSubmissionMode === 'L2_SINGLE_TX_SPONSOR_RESCUE_DELEGATE' ? 'selected' : ''}>L2_SINGLE_TX_SPONSOR_RESCUE_DELEGATE (NC-15 Non-PBS L2 · 1-Tx Zero-ETH)</option>
+              <option value="TARGET_SELF_SUBMITTED_SET_CODE" ${liveOp.atomicPacketSubmissionMode === 'TARGET_SELF_SUBMITTED_SET_CODE' ? 'selected' : ''}>TARGET_SELF_SUBMITTED_SET_CODE (L1 Double-Nonce Self-Submitted)</option>
+            </select>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn-primary" id="btn-compile-td613-packet" data-testid="btn-compile-td613-packet">Compile TD613 Atomic Rescue Packet (Non-Signing)</button>
+            <button type="button" class="btn-danger" id="btn-terminate-purge-packet" data-testid="btn-terminate-purge-packet">Terminate &amp; Purge Case / Session</button>
+          </div>
+          ${liveOp.atomicPacketResult ? `
+            <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;" data-testid="td613-atomic-packet-badges">
+              <span class="badge">${esc(liveOp.atomicPacketResult.stopping_condition_state || 'COMPILED')}</span>
+              <span class="badge ${liveOp.atomicPacketResult.fadt_packet_audit?.packetization_restores_exact_ordering_descent ? 'badge-ok' : 'badge-warn'}">FADT Exact Descent: ${liveOp.atomicPacketResult.fadt_packet_audit?.packetization_restores_exact_ordering_descent ? 'RESTORED (Γ=∅)' : 'CHECK'}</span>
+              <span class="badge ${liveOp.atomicPacketResult.nc20_silent_skip_and_allowance_guard?.pre_call_extcodehash_guard && liveOp.atomicPacketResult.nc20_silent_skip_and_allowance_guard?.allowance_backdoor_closed ? 'badge-ok' : 'badge-danger'}" data-testid="badge-nc20-guard">NC-20 EXTCODEHASH &amp; Allowance: ${liveOp.atomicPacketResult.nc20_silent_skip_and_allowance_guard?.pre_call_extcodehash_guard && liveOp.atomicPacketResult.nc20_silent_skip_and_allowance_guard?.allowance_backdoor_closed ? 'ENFORCED' : 'HELD'}</span>
+              <span class="badge ${liveOp.atomicPacketResult.nc18_storage_and_gas_griefing_guard?.storage_isolation_verified && liveOp.atomicPacketResult.nc18_storage_and_gas_griefing_guard?.gas_stipend_cap_verified ? 'badge-ok' : 'badge-danger'}" data-testid="badge-nc18-guard">NC-18 ERC-7201 / Gas Cap: ${liveOp.atomicPacketResult.nc18_storage_and_gas_griefing_guard?.storage_isolation_verified && liveOp.atomicPacketResult.nc18_storage_and_gas_griefing_guard?.gas_stipend_cap_verified ? 'BOUNDED' : 'HELD'}</span>
+              <span class="badge ${liveOp.atomicPacketResult.nc15_l2_single_tx_atomicity?.mode_active ? 'badge-ok' : 'badge-warn'}" data-testid="badge-nc15-mode">NC-15 L2 Atomic: ${liveOp.atomicPacketResult.nc15_l2_single_tx_atomicity?.mode_active ? '1-TX ZERO-ETH' : esc(liveOp.atomicPacketResult.submission_mode || 'L1-BUNDLE')}</span>
+              <span class="badge">Signed: ${esc(String(liveOp.atomicPacketResult.signed_raw_txs_generated))}</span>
+              <span class="badge">Broadcast: ${esc(String(liveOp.atomicPacketResult.live_broadcast_performed))}</span>
+              <span class="badge mono">Digest: ${esc(String(liveOp.atomicPacketResult.packet_digest || '').slice(0, 22))}…</span>
+            </div>
+            <details style="margin-top:6px;"><summary>Inspect TD613 Atomic Rescue Packet JSON (CJ-1 + Ash-Keep + Loom CAS + FADT)</summary>
+              <pre class="output-box" data-testid="td613-atomic-packet-out" style="max-height:220px;margin-top:6px;">${esc(pretty(liveOp.atomicPacketResult))}</pre>
+            </details>
+          ` : ''}
+        </div>
+
         <div class="card" style="margin-top:12px;">
           <h4>Evidence Export &amp; Exact Disclosure Preview</h4>
           <p class="muted" style="margin:0 0 8px;">${esc(disclosurePreview ? disclosurePreview.notice : (liveOp.redactSensitiveExport ? 'Redacted export preview mode selected (open preview below or click Export to choose Yes/No).' : 'Raw unredacted export mode selected (open preview below or click Export to choose Yes/No).'))}</p>
@@ -3597,6 +3692,36 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
           }
         }
         const mergedHistories = [...histMap.values()];
+        const faSignalsMap = new Map();
+        const faChains = new Set();
+        const sevRank = { NONE: 0, ELEVATED: 1, HIGH: 2, CRITICAL: 3 };
+        let mergedHighestSev = 'NONE';
+        let latestFa = baseHarvest.synthesis?.first_alert_bot_monitoring || null;
+        for (const b of completedBatches) {
+          const fa = b.synthesis?.first_alert_bot_monitoring;
+          if (!fa) continue;
+          latestFa = fa;
+          for (const s of (fa.signals || [])) {
+            faSignalsMap.set(s.signal_id || JSON.stringify(s), s);
+            if (sevRank[s.severity] > sevRank[mergedHighestSev]) mergedHighestSev = s.severity;
+            if (s.chain_id) faChains.add(s.chain_id);
+          }
+        }
+        const mergedFaSignals = [...faSignalsMap.values()];
+        const mergedHighOrCrit = mergedFaSignals.some((s) => s.severity === 'CRITICAL' || s.severity === 'HIGH');
+        const mergedFirstAlert = latestFa ? {
+          ...latestFa,
+          alert_triggered: mergedFaSignals.length > 0,
+          pedagogue_stopping_condition_triggered: mergedFaSignals.length > 0,
+          consequence_informed_human_closure_required: mergedHighOrCrit,
+          autonomous_interaction_block_imposed: false,
+          laboratory_study_unobstructed: true,
+          public_mempool_funding_consequence_warning: mergedHighOrCrit,
+          highest_severity: mergedHighestSev,
+          signal_count: mergedFaSignals.length,
+          monitored_chains: [...faChains].sort(),
+          signals: mergedFaSignals,
+        } : null;
         liveOp.harvestResult = {
           ...baseHarvest,
           evm_harvests: mergedEvmHarvests,
@@ -3609,6 +3734,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
             acquisition_gaps: gapList,
             evm_cascade_signals: mergedCascade,
             bitcoin_locktime_signals: mergedLocktime,
+            first_alert_bot_monitoring: mergedFirstAlert || baseHarvest.synthesis.first_alert_bot_monitoring,
           } : baseHarvest.synthesis,
           histories: mergedHistories,
           completed_batches: completedBatches,
@@ -4012,28 +4138,94 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
         try {
           const evmH = liveOp.harvestResult?.evm_harvests || [];
           const evmRows = evmH.flatMap((h) => (Array.isArray(h?.rows) ? h.rows : []));
+          const rootDomains = new Set();
+          let probedCount = 0;
+          for (const h of evmH) {
+            if (!h?.rpc_url) continue;
+            probedCount += 1;
+            try {
+              const host = new URL(h.rpc_url).hostname.toLowerCase();
+              const parts = host.split('.');
+              rootDomains.add(parts.length >= 2 ? parts.slice(-2).join('.') : host);
+            } catch {
+              rootDomains.add(String(h.rpc_url));
+            }
+          }
+          const realM = liveOp.rpcPreflightResult?.healthy_m ?? probedCount;
+          const realCShared = liveOp.rpcPreflightResult?.shared_upstream_alias_count_c_shared ?? Math.max(0, probedCount - rootDomains.size);
           const res = await localApi(liveOp, 'POST', '/local-api/nc/live-audit', {
             matrix: liveOp.matrixResult || null,
             active_hits: liveOp.harvestResult?.synthesis?.active_address_hits || [],
             histories: liveOp.harvestResult?.histories || [],
             evm_rows: evmRows,
+            simulations: liveOp.simResult ? [liveOp.simResult] : [],
             decoded_invoice: liveOp.lnInvoiceDecodeResult || null,
             utxo_fetch: liveOp.btcUtxoFetchResult || null,
             payment_receipt: liveOp.lnPaymentResult || null,
-            m: Math.max(evmH.length, 3),
-            c_shared: 0,
+            packet_digest: liveOp.atomicPacketResult?.packet_digest || null,
+            m: realM,
+            c_shared: realCShared,
             t: 1,
           });
           if (!res.ok) {
             liveOp.errorMessage = res.json?.error_code || 'NC_LIVE_AUDIT_FAILED';
           } else {
             liveOp.ncLiveAuditResult = res.json.data;
-            liveOp.statusMessage = `Live NC-1..6 audit complete + Proposed Emergent NC-7..9 (${res.json.data.emergent_proposals_nc7_nc9?.status || 'PROPOSED'}).`;
+            liveOp.statusMessage = `Live NC-1..9 audit complete (${res.json.data.emergent_proposals_nc7_nc9?.status || 'PROPOSED'}).`;
           }
         } catch (err) {
           liveOp.errorMessage = err?.message || 'NC_LIVE_AUDIT_ERROR';
         }
         rerenderSelf();
+      });
+      bodyEl.querySelector('#btn-compile-td613-packet')?.addEventListener('click', async () => {
+        liveOp.errorMessage = '';
+        try {
+          const sinkInput = String(bodyEl.querySelector('#td613-packet-safe-sink')?.value || liveOp.atomicPacketSafeSinkInput || '').trim();
+          liveOp.atomicPacketSafeSinkInput = sinkInput;
+          const modeSelect = String(bodyEl.querySelector('#packet-submission-mode')?.value || liveOp.atomicPacketSubmissionMode || 'SPONSOR_SUBMITTED_SET_CODE').trim();
+          liveOp.atomicPacketSubmissionMode = modeSelect;
+          const evmRows = (liveOp.harvestResult?.evm_harvests || []).flatMap((h) => (Array.isArray(h?.rows) ? h.rows : []));
+          const delRow = evmRows.find((r) => r?.eip7702_delegated || String(r?.code_hex || '').toLowerCase().startsWith('0xef0100')) || evmRows[0] || null;
+          const chainNum = delRow?.chain_id && String(delRow.chain_id).startsWith('evm:') ? Number(String(delRow.chain_id).slice(4)) : 11155111;
+          const tok = (delRow?.token_balances || []).find((t) => t?.nonzero);
+          const derivedCodeHex = delRow?.code_hex
+            || (delRow?.eip7702_delegate_target ? `0xef0100${String(delRow.eip7702_delegate_target).slice(2).toLowerCase()}` : '0x');
+          const res = await localApi(liveOp, 'POST', '/local-api/evm/compile-td613-atomic-packet', {
+            chain_id: Number.isInteger(chainNum) && chainNum > 0 ? chainNum : 11155111,
+            target_eoa: delRow?.address || '',
+            sponsor_address: '',
+            safe_sink_address: sinkInput,
+            target_code_hex: derivedCodeHex,
+            target_nonce_latest: Number(delRow?.tx_count ?? 0),
+            target_nonce_pending: liveOp.simResult?.nonce_pending ?? Number(delRow?.tx_count ?? 0),
+            target_tx_count: Number(delRow?.tx_count ?? 0),
+            human_acknowledged_bot_consequence: Boolean(liveOp.firstAlertAcknowledgedAtUtc),
+            operator_confirmed_sole_ownership: false,
+            submission_mode: modeSelect,
+            relay_url: modeSelect === 'L2_SINGLE_TX_SPONSOR_RESCUE_DELEGATE'
+              ? 'https://base-rpc.publicnode.com'
+              : (chainNum === 1 ? 'https://relay.flashbots.net' : 'https://relay-sepolia.flashbots.net'),
+            erc20_contract: tok?.token || '0xdAC17F958D2ee523a2206206994597C13D831ec7',
+            erc20_amount_base_units: tok?.raw_balance || '1000000',
+            pre_call_extcodehash_guard: true,
+            atomic_allowance_revoke_enabled: true,
+            delegate_storage_isolation: 'ERC7201_AND_EIP1153_TSTORE',
+            per_leg_gas_stipend_cap: 120000,
+          });
+          if (!res.ok) {
+            liveOp.errorMessage = res.json?.error_code || 'TD613_PACKET_COMPILE_FAILED';
+          } else {
+            liveOp.atomicPacketResult = res.json.data;
+            liveOp.statusMessage = `Compiled TD613 Atomic Rescue Packet (${res.json.data.packet_digest}) — strictly non-signing & non-broadcasting.`;
+          }
+        } catch (err) {
+          liveOp.errorMessage = err?.message || 'TD613_PACKET_COMPILE_ERROR';
+        }
+        rerenderSelf();
+      });
+      bodyEl.querySelector('#btn-terminate-purge-packet')?.addEventListener('click', () => {
+        executeOperatorTerminateAndPurge('ATOMIC_PACKET_OPERATOR_TERMINATE');
       });
       bodyEl.querySelector('#btn-export-zeta-fadt')?.addEventListener('click', () => {
         if (!liveOp.zetaFadtResult) return;

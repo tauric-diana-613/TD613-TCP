@@ -28,9 +28,9 @@ export const OBSERVATORY_ROOMS = Object.freeze([
   },
   {
     id: 'bridge',
-    plainLabel: '5. Bridge & Archive',
-    formalLabel: '5. Bridge & Archive (Harbor/Loom Packets · V2.1 Frozen Chambers)',
-    summary: 'Exchange Symbiotic Safe Harbor / Portable Loom / Hush contracts behind a Pre-Egress OPSEC firewall, alongside the unmodified frozen V2.1 7-chamber archive.',
+    plainLabel: '5. House of Many Addresses · Bridge',
+    formalLabel: '5. House of Many Addresses · Bridge & V2.1 Archive',
+    summary: 'Open the live House of Many Addresses Operator Cryptographic Console, exchange Symbiotic Safe Harbor / Portable Loom / Hush contracts, or inspect the unmodified frozen V2.1 7-chamber archive.',
   },
 ]);
 

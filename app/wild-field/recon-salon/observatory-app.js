@@ -2280,7 +2280,7 @@ function renderBridgeRoom(container) {
   container.innerHTML = `
     <div class="room-banner">
       <div>
-        <h2>${state.registerMode === 'formal' ? '5. Bridge & Archive · Symbiotic 3-Seat Packets & V2.1 Frozen Apparatus' : '5. Bridge & Archive · Exchange Safe Packets & Inspect V2.1 Archive'}</h2>
+        <h2>${state.registerMode === 'formal' ? '5. House of Many Addresses · Bridge & V2.1 Frozen Apparatus' : '5. House of Many Addresses · Operator Console, Safe Packets & Archive'}</h2>
         <p>Verify Safe Harbor replay packets against positive prerequisites, run Portable Loom stress-tests & all 7 Loom benches, compile Hush contracts under receiver-relative non-disclosure, or open the unmodified frozen V2.1 7-chamber archive.</p>
       </div>
       <div class="btn-row" style="margin-top:0;align-items:center;">
@@ -2306,6 +2306,8 @@ function renderBridgeRoom(container) {
   if (state.bridgeSub === 'symbiotic') {
     const active = getActiveTarget();
     stage.innerHTML = `
+      <div id="live-operator-workbench-host" data-testid="live-operator-workbench-host" style="margin-bottom:16px;"></div>
+
       <div class="grid-3">
         <div class="card">
           <h3>Seat 1 · Safe Harbor v1 Replay Verifier</h3>
@@ -2348,8 +2350,6 @@ function renderBridgeRoom(container) {
         </div>
       </div>
 
-      <div id="live-operator-workbench-host" data-testid="live-operator-workbench-host"></div>
-
       <div class="card" style="margin-top:16px;">
         <h3>Hosted Operator Session Gate (/api/khonapolit?operation=recon-salon-session), Dual-Gate Posture &amp; Sealed Export</h3>
         <div class="specimen-item" style="margin-bottom:10px;" data-testid="dual-gate-posture">
@@ -2387,6 +2387,7 @@ function renderBridgeRoom(container) {
           state.localSecretBoundaryState = lbl;
           refreshSignalBar();
         },
+        onTerminateAndPurgeCase: () => runHostedExitOrResetReconciliation({ mode: 'VERIFIED_EXIT' }),
         onPipeClueToRoom4: (hints) => {
           if (!state.hma) state.hma = createHmaRoomState();
           const featureLineRe = /^(record|hint):\s*(transaction_relation|explicit_time_condition|linkage_evidence)\s*=\s*(same|separate|present|absent)$/i;
