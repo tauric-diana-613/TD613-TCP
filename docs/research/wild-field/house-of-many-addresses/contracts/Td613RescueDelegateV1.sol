@@ -2,38 +2,63 @@
 pragma solidity ^0.8.28;
 
 /**
- * @title Td613SponsorWrapperV1 & Td613RescueDelegateV1
+ * @title Td613RescueDeployerV1, Td613PairLauncherV1, Td613SponsorWrapperV1 & Td613RescueDelegateV1
  * @notice TD613 Recon Salon / House of Many Addresses (THOMA V4.1 · RPB-B-0.XXXIV)
- *         Audited reference EIP-7702 Rescue Delegate + External EXTCODEHASH Sponsor Wrapper
- *         implementing late-2026 Predator defenses:
+ *         Reference EIP-7702 Rescue Delegate + External EXTCODEHASH Sponsor Wrapper +
+ *         Deterministic CREATE2 Atomic Pair Deployer implementing late-2026 Predator defenses:
  *           - NC-15: Single-transaction zero-ETH sponsor-mediated L2 rescue atomicity
  *                    (msg.sender == SPONSOR_WRAPPER; 0 wei sent to compromised victim EOA)
  *           - NC-18: Zero persistent SLOAD/SSTORE (immune to dirty prior-epoch slot 0..k
  *                    contamination) + real ERC-7201 EIP-1153 transient storage reentrancy lock
- *                    + bounded per-leg gas stipend & 32-byte capped return-copy defeating
- *                    10 MB return-bomb and gas-griefing malicious tokens
+ *                    + per-leg gas stipend & 32-byte capped return-copy defeating 10 MB
+ *                    return-bombs and gas-griefing malicious tokens
  *           - NC-20: External pre-call EXTCODEHASH check in Td613SponsorWrapperV1 verifying
  *                    victim.codehash == keccak256(0xef0100 || RESCUE_DELEGATE) BEFORE calling
  *                    victim (defeating EIP-7702 silent-skip nonce invalidation) + atomic
- *                    sweep-first -> ERC-20 approve(0) -> Permit2 lockdown -> Permit2
- *                    invalidateUnorderedNonces revocation ordering + USDT void-return / strict
- *                    bool==1 SafeERC20 verification.
+ *                    sweep-first -> ERC-20 approve(0) -> per-pair gas-capped Permit2 lockdown
+ *                    -> Permit2 invalidateUnorderedNonces + USDT void-return / strict
+ *                    32-byte bool==1 SafeERC20 verification.
  *
- * @dev Reference engineering artifact — deployment, signing, and broadcast remain strictly
- *      reserved to explicit Human Operator authorization (HUMAN_CLOSURE_RESERVED).
+ * @dev UNCOMPILED_UNFORK_TESTED_REFERENCE_SPEC — static audited Solidity reference specification;
+ *      solc >=0.8.28 compilation and Pectra Type-0x04 Foundry/Anvil fork execution remain required
+ *      before any live deployment. Deployment, signing, and broadcast remain strictly reserved to
+ *      explicit Human Operator authorization (HUMAN_CLOSURE_RESERVED).
  */
 
-/// @notice External sponsor-invoked wrapper enforcing NC-20 pre-call EXTCODEHASH and CAS freshness
-///         BEFORE any execution enters the victim EOA (because an internal check cannot run if
-///         EIP-7702 silently skips a stale authorization tuple and leaves an old malicious delegate).
+struct RescueExecutionSummary {
+    uint256 sweptCount;
+    uint256 sweepFailedCount;
+    uint256 erc20RevokedCount;
+    uint256 permit2LockdownsSucceededCount;
+    bool permit2LockdownSucceeded;
+    uint256 permit2NoncesBurnedCount;
+}
+
+/// @notice External sponsor-invoked wrapper enforcing NC-20 pre-call EXTCODEHASH, mandatory CAS
+///         freshness, decoded RescueExecutionSummary propagation, and on-chain RescueExecuted event
+///         BEFORE any execution enters the victim EOA.
 contract Td613SponsorWrapperV1 {
     error UnauthorizedSponsor();
     error ChainIdMismatch(uint256 expected, uint256 actual);
+    error ExpiryRequired();
     error BlockWindowExpired(uint256 maxBlock, uint256 currentBlock);
     error DeadlineExpired(uint256 deadline, uint256 currentTimestamp);
     error InvalidVictimAddress();
     error SilentSkipDelegationCodehashMismatch(bytes32 expectedCodehash, bytes32 actualCodehash);
     error RescueCallFailed(bytes32 truncatedReturnWord);
+    error MalformedRescueSummaryReturn(uint256 returnSize);
+    error StrictRevokeFailed();
+    error InvalidRescueSelector();
+
+    event RescueExecuted(
+        address indexed victim,
+        uint256 sweptCount,
+        uint256 sweepFailedCount,
+        uint256 erc20RevokedCount,
+        uint256 permit2LockdownsSucceededCount,
+        bool permit2LockdownSucceeded,
+        uint256 permit2NoncesBurnedCount
+    );
 
     address public immutable SPONSOR;
     address public immutable RESCUE_DELEGATE;
@@ -51,16 +76,20 @@ contract Td613SponsorWrapperV1 {
         EXPECTED_DELEGATION_CODEHASH = keccak256(abi.encodePacked(hex"ef0100", rescueDelegate_));
     }
 
-    /// @notice Verifies sponsor authority, chain ID, block/timestamp CAS freshness, and victim's
-    ///         exact 23-byte EIP-7702 delegation designator codehash BEFORE calling victim.
+    /// @notice Verifies sponsor authority, chain ID, mandatory block/timestamp CAS freshness, and
+    ///         victim's exact 23-byte EIP-7702 delegation codehash BEFORE calling victim.
+    ///         Copies at most 192 bytes (6 ABI words = RescueExecutionSummary) to defeat return bombs,
+    ///         emits RescueExecuted, and reverts if strictRevoke is true and Permit2 lockdown failed.
     function executeGuardedRescue(
         address victim,
         uint256 maxBlockNumber,
         uint256 deadline,
+        bool strictRevoke,
         bytes calldata rescueCalldata
-    ) external {
+    ) external returns (RescueExecutionSummary memory summary) {
         if (msg.sender != SPONSOR) revert UnauthorizedSponsor();
         if (block.chainid != EXPECTED_CHAIN_ID) revert ChainIdMismatch(EXPECTED_CHAIN_ID, block.chainid);
+        if (maxBlockNumber == 0 && deadline == 0) revert ExpiryRequired();
         if (maxBlockNumber != 0 && block.number > maxBlockNumber) {
             revert BlockWindowExpired(maxBlockNumber, block.number);
         }
@@ -69,6 +98,12 @@ contract Td613SponsorWrapperV1 {
         }
         if (victim == address(0) || victim == SPONSOR || victim == address(this)) {
             revert InvalidVictimAddress();
+        }
+        if (
+            rescueCalldata.length < 4
+            || bytes4(rescueCalldata[0:4]) != Td613RescueDelegateV1.executeAtomicSweepAndRevoke.selector
+        ) {
+            revert InvalidRescueSelector();
         }
 
         // NC-20: External pre-call EXTCODEHASH guard against EIP-7702 silent-skip nonce invalidation
@@ -80,18 +115,40 @@ contract Td613SponsorWrapperV1 {
             revert SilentSkipDelegationCodehashMismatch(EXPECTED_DELEGATION_CODEHASH, observedCodehash);
         }
 
-        // Bounded 32-byte return copy prevents return-data OOG griefing even if victim fails
+        // Bounded 192-byte (6 x 32-byte word) return copy defeats 10 MB return-bomb OOG while preserving RescueExecutionSummary
         bool ok;
-        bytes32 firstReturnWord;
+        uint256 rdSize;
+        bytes memory boundedRet = new bytes(192);
         assembly {
             let inPtr := mload(0x40)
             let inLen := rescueCalldata.length
             calldatacopy(inPtr, rescueCalldata.offset, inLen)
-            mstore(0x00, 0)
-            ok := call(gas(), victim, 0, inPtr, inLen, 0x00, 0x20)
-            firstReturnWord := mload(0x00)
+            ok := call(gas(), victim, 0, inPtr, inLen, add(boundedRet, 0x20), 0xc0)
+            rdSize := returndatasize()
         }
-        if (!ok) revert RescueCallFailed(firstReturnWord);
+        if (!ok) {
+            bytes32 firstWord;
+            assembly {
+                firstWord := mload(add(boundedRet, 0x20))
+            }
+            revert RescueCallFailed(firstWord);
+        }
+        if (rdSize != 0xc0) revert MalformedRescueSummaryReturn(rdSize);
+
+        summary = abi.decode(boundedRet, (RescueExecutionSummary));
+        if (strictRevoke && !summary.permit2LockdownSucceeded) {
+            revert StrictRevokeFailed();
+        }
+
+        emit RescueExecuted(
+            victim,
+            summary.sweptCount,
+            summary.sweepFailedCount,
+            summary.erc20RevokedCount,
+            summary.permit2LockdownsSucceededCount,
+            summary.permit2LockdownSucceeded,
+            summary.permit2NoncesBurnedCount
+        );
     }
 }
 
@@ -118,14 +175,6 @@ contract Td613RescueDelegateV1 {
     struct Permit2UnorderedNonceMask {
         uint256 wordPos;
         uint256 mask;
-    }
-
-    struct RescueExecutionSummary {
-        uint256 sweptCount;
-        uint256 sweepFailedCount;
-        uint256 erc20RevokedCount;
-        bool permit2LockdownSucceeded;
-        uint256 permit2NoncesBurnedCount;
     }
 
     address public constant CANONICAL_PERMIT2 = 0x000000000022D473030F116dDEE9F6B43aC78BA3;
@@ -161,9 +210,10 @@ contract Td613RescueDelegateV1 {
     /**
      * @notice Executes atomic NC-15 / NC-18 / NC-20 sweep-then-revoke sequence strictly in order:
      *         1) Live balanceOf(address(this)) -> transfer(SAFE_SINK, bal) with gas-capped Yul call
-     *            & 32-byte bounded return copy (void-return USDT OK; strict bool == 1 only).
+     *            & 32-byte bounded return copy (void-return USDT OK; strict 32-byte bool == 1 only).
      *         2) ERC-20 approve(spender, 0) revocations for pre-existing backdoor spenders.
-     *         3) Permit2 lockdown((address,address)[]) (selector 0xcc53287f).
+     *         3) Per-pair gas-capped Permit2 lockdown((address,address)[]) (selector 0xcc53287f)
+     *            so batch revocations never OOG atomically under a single perLegGasCap.
      *         4) Permit2 invalidateUnorderedNonces(wordPos, mask) (selector 0x3ff9dcb1).
      */
     function executeAtomicSweepAndRevoke(
@@ -222,11 +272,20 @@ contract Td613RescueDelegateV1 {
             }
         }
 
-        // Phase 3: Permit2 batch lockdown((address,address)[]) -> selector 0xcc53287f
-        if (permit2Lockdowns.length > 0 && CANONICAL_PERMIT2.code.length > 0) {
-            if (gasleft() < perLegGasCap + POST_LEG_RESERVE_GAS) revert InsufficientReserveGas();
-            bytes memory lockdownData = abi.encodeWithSelector(bytes4(0xcc53287f), permit2Lockdowns);
-            summary.permit2LockdownSucceeded = _callVoidBounded(CANONICAL_PERMIT2, lockdownData, perLegGasCap);
+        // Phase 3: Per-pair gas-capped Permit2 lockdown((address,address)[]) -> selector 0xcc53287f
+        if (permit2Lockdowns.length == 0) {
+            summary.permit2LockdownSucceeded = true;
+        } else if (CANONICAL_PERMIT2.code.length > 0) {
+            Permit2LockdownPair[] memory singlePair = new Permit2LockdownPair[](1);
+            for (uint256 i = 0; i < permit2Lockdowns.length; ++i) {
+                if (gasleft() < perLegGasCap + POST_LEG_RESERVE_GAS) revert InsufficientReserveGas();
+                singlePair[0] = permit2Lockdowns[i];
+                bytes memory lockdownData = abi.encodeWithSelector(bytes4(0xcc53287f), singlePair);
+                if (_callVoidBounded(CANONICAL_PERMIT2, lockdownData, perLegGasCap)) {
+                    summary.permit2LockdownsSucceededCount += 1;
+                }
+            }
+            summary.permit2LockdownSucceeded = (summary.permit2LockdownsSucceededCount == permit2Lockdowns.length);
         }
 
         // Phase 4: Permit2 unordered nonce burn -> selector 0x3ff9dcb1
@@ -269,7 +328,7 @@ contract Td613RescueDelegateV1 {
     }
 
     /// @dev Gas-capped SafeERC20 transfer copying at most 32 bytes:
-    ///      accepts void-return (USDT) OR strict uint256 == 1 (rejects non-1 truthy words like 2).
+    ///      accepts void-return (USDT) OR strict 32-byte uint256 == 1 (rejects non-1 & non-32-byte words).
     function _safeTransferBounded(
         address token,
         address to,
@@ -284,11 +343,11 @@ contract Td613RescueDelegateV1 {
             mstore(0x00, 0)
             let success := call(gasCap, token, 0, ptr, 0x44, 0x00, 0x20)
             let rd := returndatasize()
-            ok := and(success, or(iszero(rd), and(iszero(lt(rd, 0x20)), eq(mload(0x00), 1))))
+            ok := and(success, or(iszero(rd), and(eq(rd, 0x20), eq(mload(0x00), 1))))
         }
     }
 
-    /// @dev Gas-capped SafeERC20 approve(spender, 0) with 32-byte bounded return copy.
+    /// @dev Gas-capped SafeERC20 approve(spender, 0) with strict 32-byte bounded return copy.
     function _safeApproveZeroBounded(
         address token,
         address spender,
@@ -302,7 +361,7 @@ contract Td613RescueDelegateV1 {
             mstore(0x00, 0)
             let success := call(gasCap, token, 0, ptr, 0x44, 0x00, 0x20)
             let rd := returndatasize()
-            ok := and(success, or(iszero(rd), and(iszero(lt(rd, 0x20)), eq(mload(0x00), 1))))
+            ok := and(success, or(iszero(rd), and(eq(rd, 0x20), eq(mload(0x00), 1))))
         }
     }
 
@@ -315,5 +374,74 @@ contract Td613RescueDelegateV1 {
         assembly {
             ok := call(gasCap, target, 0, add(data, 0x20), mload(data), 0x00, 0x00)
         }
+    }
+}
+
+/// @notice Single-use per-pair CREATE2 sub-deployer whose CREATE nonces are deterministically
+///         fixed at 1 (Td613SponsorWrapperV1) and 2 (Td613RescueDelegateV1) on every EVM chain,
+///         breaking the mutual immutable constructor dependency without any EOA nonce race or hash cycle.
+contract Td613PairLauncherV1 {
+    error LauncherAddressMismatch(address predicted, address actual);
+    error AlreadyLaunched();
+    error UnauthorizedLauncherCaller();
+
+    address public immutable FACTORY;
+    bool private _launched;
+
+    constructor() {
+        FACTORY = msg.sender;
+    }
+
+    function launch(
+        address sponsor_,
+        address safeSink_,
+        uint256 expectedChainId_
+    ) external returns (address sponsorWrapper, address rescueDelegate) {
+        if (msg.sender != FACTORY) revert UnauthorizedLauncherCaller();
+        if (_launched) revert AlreadyLaunched();
+        _launched = true;
+
+        // Deterministic RLP CREATE address prediction for this fresh launcher contract:
+        // nonce 1 -> Td613SponsorWrapperV1, nonce 2 -> Td613RescueDelegateV1
+        address predictedWrapper = _computeCreateAddress(address(this), 1);
+        address predictedDelegate = _computeCreateAddress(address(this), 2);
+
+        Td613SponsorWrapperV1 wrapper = new Td613SponsorWrapperV1(sponsor_, predictedDelegate, expectedChainId_);
+        if (address(wrapper) != predictedWrapper) revert LauncherAddressMismatch(predictedWrapper, address(wrapper));
+
+        Td613RescueDelegateV1 delegate = new Td613RescueDelegateV1(predictedWrapper, safeSink_);
+        if (address(delegate) != predictedDelegate) revert LauncherAddressMismatch(predictedDelegate, address(delegate));
+
+        return (address(wrapper), address(delegate));
+    }
+
+    function _computeCreateAddress(address deployer, uint8 nonce) internal pure returns (address) {
+        require(nonce >= 1 && nonce <= 127, "NONCE_RANGE");
+        // RLP([20-byte deployer, 1-byte nonce]) for nonce in [1, 127]: 0xd6, 0x94, deployer(20), nonce(1)
+        return address(uint160(uint256(keccak256(abi.encodePacked(bytes2(0xd694), deployer, nonce)))));
+    }
+}
+
+/// @notice Deterministic CREATE2 factory deploying a fresh Td613PairLauncherV1 per salt and
+///         atomically launching a mutually-bound (Td613SponsorWrapperV1, Td613RescueDelegateV1) pair.
+contract Td613RescueDeployerV1 {
+    event RescuePairDeployed(
+        bytes32 indexed salt,
+        address indexed sponsor,
+        address indexed safeSink,
+        uint256 expectedChainId,
+        address sponsorWrapper,
+        address rescueDelegate
+    );
+
+    function deployPairViaCreate2(
+        bytes32 salt,
+        address sponsor_,
+        address safeSink_,
+        uint256 expectedChainId_
+    ) external returns (address sponsorWrapper, address rescueDelegate) {
+        Td613PairLauncherV1 launcher = new Td613PairLauncherV1{salt: salt}();
+        (sponsorWrapper, rescueDelegate) = launcher.launch(sponsor_, safeSink_, expectedChainId_);
+        emit RescuePairDeployed(salt, sponsor_, safeSink_, expectedChainId_, sponsorWrapper, rescueDelegate);
     }
 }

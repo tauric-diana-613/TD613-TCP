@@ -1089,15 +1089,25 @@ export function signEip7702Authorization({
   });
 }
 
-function normalizeEip7702AuthorizationList(authorizationList) {
+function normalizeEip7702AuthorizationList(authorizationList, expectedChainId, { allowWildcardChainIdZero = false } = {}) {
   if (!Array.isArray(authorizationList) || authorizationList.length === 0) {
     throw new Error('EIP7702_AUTHORIZATION_LIST_REQUIRED');
   }
+  const expectedCid = BigInt(expectedChainId);
+  let wildcardChainIdZeroPresent = false;
   const normalizedMeta = [];
   const encodedTuples = authorizationList.map((raw) => {
     if (!raw || typeof raw !== 'object') throw new Error('INVALID_EIP7702_AUTHORIZATION_TUPLE');
     const cid = BigInt(raw.chainId ?? raw.chain_id);
     if (cid < 0n || cid > UINT256_MAX) throw new Error('EIP7702_CHAIN_ID_OUT_OF_RANGE');
+    if (cid === 0n) {
+      if (allowWildcardChainIdZero !== true) {
+        throw new Error('EIP7702_WILDCARD_CHAIN_ID_ZERO_REQUIRES_EXPLICIT_OPT_IN');
+      }
+      wildcardChainIdZeroPresent = true;
+    } else if (cid !== expectedCid) {
+      throw new Error('EIP7702_AUTH_CHAIN_ID_MISMATCH');
+    }
     const addrBuf = strictHexToBuf(raw.address ?? raw.delegateAddress ?? raw.delegate_address, 20);
     const aNonce = BigInt(raw.nonce);
     if (aNonce < 0n || aNonce > UINT64_MAX) throw new Error('EIP7702_AUTH_NONCE_OUT_OF_RANGE');
@@ -1153,7 +1163,7 @@ function normalizeEip7702AuthorizationList(authorizationList) {
       seenNonZeroByAuth.add(k);
     }
   }
-  return { encodedTuples, normalizedMeta, sameTxClearPrecedesCallWarning };
+  return { encodedTuples, normalizedMeta, sameTxClearPrecedesCallWarning, wildcardChainIdZeroPresent };
 }
 
 export function signEvmTransaction({
@@ -1170,6 +1180,7 @@ export function signEvmTransaction({
   data = '0x',
   accessList = [],
   authorizationList = [],
+  allowWildcardChainIdZero = false,
 }) {
   const pubUncomp = secpPubKeyFromPriv32(privateKey32, 'uncompressed');
   const fromAddress = encodeEthereumEip55(pubUncomp);
@@ -1207,7 +1218,12 @@ export function signEvmTransaction({
   }
 
   if (txType === 4) {
-    const { encodedTuples, normalizedMeta, sameTxClearPrecedesCallWarning } = normalizeEip7702AuthorizationList(authorizationList);
+    const {
+      encodedTuples,
+      normalizedMeta,
+      sameTxClearPrecedesCallWarning,
+      wildcardChainIdZeroPresent,
+    } = normalizeEip7702AuthorizationList(authorizationList, cid, { allowWildcardChainIdZero });
     const unsignedFields = [
       intToMinimalBuffer(cid),
       intToMinimalBuffer(nonce),
@@ -1251,6 +1267,7 @@ export function signEvmTransaction({
       })),
       authorizationList: Object.freeze(normalizedMeta),
       sameTxClearPrecedesCallWarning,
+      wildcardChainIdZeroPresent,
       selfSponsoredDoubleNonceApplied,
       yParity: sig.yParity,
       r: sig.rHex,

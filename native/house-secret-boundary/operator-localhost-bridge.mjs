@@ -1516,8 +1516,19 @@ export async function createOperatorLocalhostBridge({
             valueWei: String(body.value_wei ?? '0'),
             stateOverrides: body.state_overrides || null,
             expectedChainId: body.expected_chain_id ?? null,
+            allowPublicRpcStateOverride: body.allow_public_rpc_state_override === true,
+            enforceNc16OperationalSilence: body.enforce_nc16_operational_silence === true,
+            forbiddenAddresses: Array.isArray(body.forbidden_addresses) ? body.forbidden_addresses : [],
             fetchImpl,
           });
+          if (sim?.blocked_by_nc16) {
+            return sendJson(res, 403, {
+              schema: LOCAL_BRIDGE_SCHEMA,
+              ok: false,
+              error_code: sim.error_code || 'NC16_BLOCKED',
+              data: sim,
+            });
+          }
           return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: sim });
         }
 
@@ -1994,6 +2005,17 @@ export async function createOperatorLocalhostBridge({
           if (!relayUrl || !(await checkRpcUrl(relayUrl))) {
             return sendJson(res, 403, { schema: LOCAL_BRIDGE_SCHEMA, ok: false, error_code: 'RPC_URL_NOT_PERMITTED' });
           }
+          const explicitFlashbotsKeySel = body.flashbots_key_selector && typeof body.flashbots_key_selector === 'object'
+            ? body.flashbots_key_selector
+            : null;
+          if (!body.flashbots_signature_header && !explicitFlashbotsKeySel && body.allow_primary_key_for_flashbots_auth !== true) {
+            return sendJson(res, 400, {
+              schema: LOCAL_BRIDGE_SCHEMA,
+              ok: false,
+              error_code: 'FLASHBOTS_AUTH_KEY_ISOLATION_REQUIRED',
+            });
+          }
+          const fbKeySel = explicitFlashbotsKeySel || body.key_selector || {};
           try {
             const dispatched = await dispatchPrivateRelayBundleLive({
               relayUrl,
@@ -2008,7 +2030,7 @@ export async function createOperatorLocalhostBridge({
                 const { keccak256 } = await import('./crypto-profiles.mjs');
                 const bodyHashHex = `0x${keccak256(Buffer.from(exactBodyStr, 'utf8')).toString('hex')}`;
                 const sResp = await boundary.call('session.sign_flashbots_body_hash', {
-                  key_selector: body.flashbots_key_selector || body.key_selector || {},
+                  key_selector: fbKeySel,
                   body_hash_hex: bodyHashHex,
                 });
                 if (!sResp.ok) throw new Error(sResp.error_code || 'FLASHBOTS_SIGNING_FAILED');
@@ -2017,6 +2039,10 @@ export async function createOperatorLocalhostBridge({
               operatorConfirmedBroadcast: body.operator_confirmed_broadcast === true,
               fetchImpl,
             });
+            if (dispatched.live_broadcast_performed) {
+              lastBroadcasts.push(dispatched);
+              if (lastBroadcasts.length > 50) lastBroadcasts.shift();
+            }
             return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: dispatched });
           } catch (err) {
             return sendJson(res, 400, {

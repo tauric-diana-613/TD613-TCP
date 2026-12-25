@@ -185,7 +185,7 @@ Five explicit clocks govern your closed-loop execution:
 - `NC-1..NC-21` Cryptanalytic Propositions Engine (with `NC-4-EXT`, `NC-8-EXT`, `NC-9-EXT`, `NC-11-EXT`, `NC-21`): [`app/engine/recon-salon-v3/house-of-many-addresses/novel-cryptanalytic-propositions.js`](../../../app/engine/recon-salon-v3/house-of-many-addresses/novel-cryptanalytic-propositions.js)
 - Pure Lean 4.14 Formal Kernel Proofs: [`docs/research/zeta-fadt/ZetaBoUniversalTheorem.lean`](ZetaBoUniversalTheorem.lean)
 - Exact-Rational Python Verifier: [`scripts/verify-zeta-bo-theorem-sympy.py`](../../../scripts/verify-zeta-bo-theorem-sympy.py)
-- Reference EIP-7702 Rescue Delegate & External `EXTCODEHASH` Sponsor Wrapper: [`Td613RescueDelegateV1.sol`](../wild-field/house-of-many-addresses/contracts/Td613RescueDelegateV1.sol)
+- Reference EIP-7702 Rescue Delegate, External `EXTCODEHASH` Sponsor Wrapper & Deterministic `CREATE2` Pair Deployer (`UNCOMPILED_UNFORK_TESTED_REFERENCE_SPEC` — requires `solc >=0.8.28` compilation and Pectra Type-`0x04` Foundry/Anvil fork execution before live deployment, per `Exposure != Efficacy`): [`Td613RescueDelegateV1.sol`](../wild-field/house-of-many-addresses/contracts/Td613RescueDelegateV1.sol)
 - Dollhouse Charter: [`DOLLHOUSE.md`](../../../DOLLHOUSE.md)
 
 ---

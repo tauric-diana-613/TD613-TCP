@@ -1217,6 +1217,7 @@ const STATIC_DATA_ENUM_STRINGS = new Set([
             authorizationList: Array.isArray(tx.authorizationList)
               ? tx.authorizationList
               : (Array.isArray(tx.authorization_list) ? tx.authorization_list : []),
+            allowWildcardChainIdZero: Boolean(tx.allowWildcardChainIdZero ?? tx.allow_wildcard_chain_id_zero),
           });
           if (payload.expected_from && signed.from.toLowerCase() !== String(payload.expected_from).trim().toLowerCase()) {
             return makeResponse({

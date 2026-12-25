@@ -28,6 +28,7 @@ import {
   evaluateLiveNc6CondensationMobius,
   evaluateLiveNc10CrossChainEip7702Residue,
   evaluateLiveNc13BytecodeTaint,
+  isCorruptZeroEip7702DelegationPrefix,
   parseEip7702DelegationPrefix,
   verifyNC4Bolt12HoldInvoiceAndForceCloseWitness,
   verifyNC15SingleTxZeroEthL2RescueAtomicity,
@@ -868,6 +869,7 @@ export async function harvestEvmAddressesLive({
   useBatch = true,
   upstreamSourceId = null,
   probeStorageAndPermit2 = true,
+  probeZeroBalanceAllowances = true,
   knownSpenders = [],
   blockTimestampSec = null,
   fetchImpl = globalThis.fetch,
@@ -904,13 +906,14 @@ export async function harvestEvmAddressesLive({
   let batchedModeUsed = false;
 
   const evalAddress = async (clean) => {
+    let rowProviderUsed = activeRpcUrl;
+    let rowUpstreamId = resolvedUpstreamId;
     try {
       if (chainError) throw new Error(chainError);
       let balHex;
       let nonceHex;
       let codeHex;
       let tokenCallResults = null;
-      let rowProviderUsed = activeRpcUrl;
       if (useBatch && cleanAddrs.length > 0) {
         const calls = [
           { method: 'eth_getBalance', params: [clean, 'latest'] },
@@ -951,15 +954,14 @@ export async function harvestEvmAddressesLive({
       ) {
         throw new Error('EVM_PROVIDER_RESULT_MISSING_OR_MALFORMED');
       }
-      const rowUpstreamId = upstreamSourceId && rowProviderUsed === activeRpcUrl
+      rowUpstreamId = upstreamSourceId && rowProviderUsed === activeRpcUrl
         ? upstreamSourceId
         : inferUpstreamSourceId(rowProviderUsed);
       const balanceWei = BigInt(balHex);
       const txCount = Number(BigInt(nonceHex));
       const isContract = Boolean(codeHex && codeHex !== '0x' && codeHex.length > 2);
-      const rawDelegateTarget = parseEip7702DelegationPrefix(codeHex);
-      const corruptZeroEip7702Prefix = Boolean(rawDelegateTarget && rawDelegateTarget.toLowerCase() === ZERO_ADDRESS_EIP7702_CLEAR);
-      const eip7702DelegateTarget = corruptZeroEip7702Prefix ? null : rawDelegateTarget;
+      const corruptZeroEip7702Prefix = isCorruptZeroEip7702DelegationPrefix(codeHex);
+      const eip7702DelegateTarget = corruptZeroEip7702Prefix ? null : parseEip7702DelegationPrefix(codeHex);
       const eip7702Delegated = Boolean(eip7702DelegateTarget);
       const codeByteLength = codeHex && codeHex.length > 2 ? Math.floor((codeHex.length - 2) / 2) : 0;
 
@@ -1037,13 +1039,28 @@ export async function harvestEvmAddressesLive({
       }
 
       // NC-16 strict operational silence: query ONLY already-public on-chain spenders (active delegate + public knownSpenders)
+      // Probe ALL configured cleanTokens when probeZeroBalanceAllowances is true (default), catching zero-balance pre-funded bait / post-sweep NC-20 backdoors!
       const publicSpenders = [...new Set([
         ...(eip7702DelegateTarget ? [eip7702DelegateTarget] : []),
         ...cleanKnownSpenders,
       ])];
       const nonzeroTokens = tokenBalances.filter((t) => t.nonzero).map((t) => t.token);
-      if (Boolean(probeStorageAndPermit2) && publicSpenders.length > 0 && nonzeroTokens.length > 0) {
-        for (const tok of nonzeroTokens) {
+      const tokensForAllowanceProbe = probeZeroBalanceAllowances !== false ? cleanTokens : nonzeroTokens;
+      let effectiveBlockTimestampSec = blockTimestampSec;
+      if (Boolean(probeStorageAndPermit2) && publicSpenders.length > 0 && tokensForAllowanceProbe.length > 0) {
+        if (effectiveBlockTimestampSec === null || effectiveBlockTimestampSec === undefined) {
+          try {
+            const latestBlk = await jsonRpcCall(rowProviderUsed, 'eth_getBlockByNumber', ['latest', false], { fetchImpl, signal });
+            if (latestBlk?.timestamp && /^0x[0-9a-fA-F]+$/.test(String(latestBlk.timestamp))) {
+              effectiveBlockTimestampSec = Number(BigInt(latestBlk.timestamp));
+            } else {
+              acquisitionGaps.push('BLOCK_TIMESTAMP_FALLBACK_WALLCLOCK');
+            }
+          } catch {
+            acquisitionGaps.push('BLOCK_TIMESTAMP_FALLBACK_WALLCLOCK');
+          }
+        }
+        for (const tok of tokensForAllowanceProbe) {
           for (const spender of publicSpenders) {
             try {
               const out = await jsonRpcCall(
@@ -1083,7 +1100,7 @@ export async function harvestEvmAddressesLive({
                 [{ to: CANONICAL_PERMIT2_ADDRESS, data: encodePermit2Calldata('allowance', { owner: clean, token: tok, spender }) }, 'latest'],
                 { fetchImpl, signal },
               );
-              const decodedP2 = decodePermit2AllowanceResult(p2Out, blockTimestampSec);
+              const decodedP2 = decodePermit2AllowanceResult(p2Out, effectiveBlockTimestampSec);
               if (!decodedP2.valid) {
                 acquisitionGaps.push(`PERMIT2_ALLOWANCE_INVALID:${tok}:${spender}:${decodedP2.error}`);
                 permit2Allowances.push(Object.freeze({
@@ -1157,7 +1174,7 @@ export async function harvestEvmAddressesLive({
         evidence_class: EVIDENCE_CLASSES.DIRECT_OBSERVATION,
         provider_used: rowProviderUsed,
         upstream_source_id: rowUpstreamId,
-        block_timestamp_utc: null,
+        block_timestamp_utc: effectiveBlockTimestampSec ? new Date(effectiveBlockTimestampSec * 1000).toISOString() : null,
         error: null,
       });
     } catch (err) {
@@ -1168,8 +1185,8 @@ export async function harvestEvmAddressesLive({
         tx_count: null,
         active: false,
         evidence_class: EVIDENCE_CLASSES.DIRECT_OBSERVATION,
-        provider_used: activeRpcUrl,
-        upstream_source_id: resolvedUpstreamId,
+        provider_used: rowProviderUsed,
+        upstream_source_id: rowUpstreamId,
         block_timestamp_utc: null,
         error: err.message || String(err),
       });
@@ -1550,7 +1567,7 @@ export async function harvestSolanaAddressesLive({
             : (solanaAssignHijacked ? 'SOLANA_ASSIGN_NON_SYSTEM_OWNER_HONEYPOT_RISK' : 'SYSTEM_PROGRAM_OR_UNALLOCATED')),
         recent_signature_count: txCount,
         signatures,
-        signature_history_provider_exhausted: true,
+        signature_history_provider_exhausted: signatureAttempt.status === 'fulfilled' && acctInfoAttempt.status === 'fulfilled',
         zero_balance_with_prior_activity: lamports === 0n && txCount > 0,
         token_accounts: Object.freeze(tokens),
         mint_extensions_status: mintExtensionsStatus,
@@ -1633,11 +1650,69 @@ export async function simulateEvmTransactionLive({
   valueWei = '0',
   stateOverrides = null,
   expectedChainId = null,
+  allowPublicRpcStateOverride = false,
+  enforceNc16OperationalSilence = false,
+  forbiddenAddresses = [],
   fetchImpl = globalThis.fetch,
 } = {}) {
   const valHex = `0x${BigInt(valueWei || 0).toString(16)}`;
   const callObj = { from, to, data: data || '0x', value: valHex };
   const hasStateOverrides = Boolean(stateOverrides && typeof stateOverrides === 'object' && Object.keys(stateOverrides).length > 0);
+  const isLoopback = isLoopbackRpcUrl(rpcUrl);
+  const cleanData = String(data || '0x').trim().toLowerCase();
+  const hasNonEmptyCalldata = Boolean(cleanData && cleanData !== '0x');
+  const hasCodeOrStorageOverride = hasStateOverrides && Object.values(stateOverrides).some(
+    (ov) => ov && typeof ov === 'object' && Boolean(ov.code || ov.state || ov.stateDiff),
+  );
+  const forbiddenSet = new Set(
+    (Array.isArray(forbiddenAddresses) ? forbiddenAddresses : [])
+      .map((a) => String(a || '').trim().toLowerCase())
+      .filter((a) => /^0x[0-9a-f]{40}$/.test(a)),
+  );
+  const overrideKeysLower = hasStateOverrides ? Object.keys(stateOverrides).map((k) => k.trim().toLowerCase()) : [];
+  const leaksDefenderAddr = forbiddenSet.size > 0 && (
+    forbiddenSet.has(String(from || '').trim().toLowerCase())
+    || forbiddenSet.has(String(to || '').trim().toLowerCase())
+    || overrideKeysLower.some((k) => forbiddenSet.has(k))
+    || [...forbiddenSet].some((a) => cleanData.includes(a.slice(2)))
+  );
+
+  if (!isLoopback) {
+    if (leaksDefenderAddr) {
+      return Object.freeze({
+        schema: 'td613.hma.evm-simulation/v3',
+        ok: false,
+        blocked_by_nc16: true,
+        error_code: 'NC16_DEFENDER_ADDRESS_LEAK_BLOCKED',
+        rpc_url: rpcUrl,
+        call_succeeded: false,
+        qif_channel_disclosure: Object.freeze({
+          channel_y_pub_leakage_bits: 0,
+          channel_b_rpc_metadata_exposed: false,
+          claim_ceiling: 'Simulation halted prior to outbound public RPC to prevent NC-16 defender sponsor/sink address leakage.',
+        }),
+      });
+    }
+    if (
+      hasStateOverrides
+      && allowPublicRpcStateOverride !== true
+      && (hasNonEmptyCalldata || hasCodeOrStorageOverride || enforceNc16OperationalSilence === true)
+    ) {
+      return Object.freeze({
+        schema: 'td613.hma.evm-simulation/v3',
+        ok: false,
+        blocked_by_nc16: true,
+        error_code: 'NC16_PUBLIC_RPC_RESCUE_SIMULATION_BLOCKED',
+        rpc_url: rpcUrl,
+        call_succeeded: false,
+        qif_channel_disclosure: Object.freeze({
+          channel_y_pub_leakage_bits: 0,
+          channel_b_rpc_metadata_exposed: false,
+          claim_ceiling: 'Simulation halted prior to outbound public RPC: real rescue calldata or code/storage overrides require loopback Anvil fork or explicit opt-in.',
+        }),
+      });
+    }
+  }
   let callSucceeded = false;
   let returnData = null;
   let decodedRevert = null;
@@ -1697,7 +1772,6 @@ export async function simulateEvmTransactionLive({
       : { kind: 'RPC_REVERT_MESSAGE', message: err.message || String(err) };
   }
 
-  const isLoopback = isLoopbackRpcUrl(rpcUrl);
   return Object.freeze({
     schema: 'td613.hma.evm-simulation/v3',
     connection_plane: hasStateOverrides ? 'VIRTUAL_STATE_OVERRIDE_CALL' : 'REMOTE_JSON_RPC_READ',
@@ -1795,7 +1869,9 @@ export async function probeFundedStateSweeperBehaviorLive({
   const hasRealRescueCalldata = Boolean(rescueCalldata && String(rescueCalldata).trim() && String(rescueCalldata).trim().toLowerCase() !== '0x');
   const hasCustomCode = Boolean(customCodeOverride && String(customCodeOverride).trim() && String(customCodeOverride).trim().toLowerCase() !== '0x');
   const forbiddenSet = new Set((Array.isArray(forbiddenAddresses) ? forbiddenAddresses : []).map((a) => String(a || '').trim().toLowerCase()).filter(Boolean));
-  const leaksDefenderAddr = forbiddenSet.has(cleanFromA.toLowerCase()) || forbiddenSet.has(cleanFromB.toLowerCase());
+  const leaksDefenderAddr = forbiddenSet.has(cleanFromA.toLowerCase())
+    || forbiddenSet.has(cleanFromB.toLowerCase())
+    || forbiddenSet.has(cleanVictim.toLowerCase());
 
   if (!isLoopback) {
     if (hasRealRescueCalldata || hasCustomCode || leaksDefenderAddr) {
@@ -1945,7 +2021,8 @@ export async function probeL2RapidNonceVelocityLive({
   }
 
   let skewDetected = false;
-  let advancingTransitions = 0;
+  let blockNumberAdvances = 0;
+  let sameHeightHashChanges = 0;
   for (let i = 1; i < collected.length; i += 1) {
     const prev = collected[i - 1];
     const curr = collected[i];
@@ -1955,13 +2032,13 @@ export async function probeL2RapidNonceVelocityLive({
     ) {
       skewDetected = true;
     }
-    if (
-      (prev.block_number !== null && curr.block_number !== null && curr.block_number > prev.block_number)
-      || (prev.block_hash && curr.block_hash && curr.block_hash !== prev.block_hash)
-    ) {
-      advancingTransitions += 1;
+    if (prev.block_number !== null && curr.block_number !== null && curr.block_number > prev.block_number) {
+      blockNumberAdvances += 1;
+    } else if (prev.block_hash && curr.block_hash && curr.block_hash !== prev.block_hash) {
+      sameHeightHashChanges += 1;
     }
   }
+  const advancingTransitions = blockNumberAdvances + sameHeightHashChanges;
 
   const uniqueDelegates = [...new Set(collected.map((s) => s.delegate_target).filter(Boolean))];
   const delegateMutated = uniqueDelegates.length >= 2;
@@ -1976,6 +2053,8 @@ export async function probeL2RapidNonceVelocityLive({
       address: cleanAddr,
       sample_count: collected.length,
       advancing_transitions: advancingTransitions,
+      block_number_advances: blockNumberAdvances,
+      subblock_or_same_height_hash_changes: sameHeightHashChanges,
       stationary_certified: false,
       txs_per_block: null,
       txs_per_sec: null,
@@ -1992,6 +2071,8 @@ export async function probeL2RapidNonceVelocityLive({
       address: cleanAddr,
       sample_count: collected.length,
       advancing_transitions: 0,
+      block_number_advances: 0,
+      subblock_or_same_height_hash_changes: 0,
       stationary_certified: false,
       txs_per_block: null,
       txs_per_sec: null,
@@ -2005,14 +2086,21 @@ export async function probeL2RapidNonceVelocityLive({
   const elapsedSec = Math.max(0.001, (last.mono_ms - first.mono_ms) / 1000);
   const txsPerBlock = nonceDelta !== null && blockSpan > 0 ? Number((nonceDelta / blockSpan).toFixed(4)) : null;
   const txsPerSec = nonceDelta !== null ? Number((nonceDelta / elapsedSec).toFixed(4)) : null;
+  const velocityStatus = (nonceDelta > 0 || delegateMutated)
+    ? 'ACTIVE_SEQUENCER_CHURN_OBSERVED'
+    : (blockNumberAdvances === 0 && sameHeightHashChanges > 0
+      ? 'SUBBLOCK_OR_SAME_HEIGHT_HASH_CHANGE'
+      : 'ADVANCING_BLOCKS_ZERO_NONCE_DELTA');
 
   return Object.freeze({
     schema: 'td613.hma.l2-rapid-nonce-velocity/v1',
-    status: (nonceDelta > 0 || delegateMutated) ? 'ACTIVE_SEQUENCER_CHURN_OBSERVED' : 'ADVANCING_BLOCKS_ZERO_NONCE_DELTA',
+    status: velocityStatus,
     rpc_url: rpcUrl,
     address: cleanAddr,
     sample_count: collected.length,
     advancing_transitions: advancingTransitions,
+    block_number_advances: blockNumberAdvances,
+    subblock_or_same_height_hash_changes: sameHeightHashChanges,
     block_span: blockSpan,
     nonce_delta: nonceDelta,
     txs_per_block: txsPerBlock,
@@ -2114,7 +2202,7 @@ export async function dispatchPrivateRelayBundleLive({
     target_block_number: targetBlk,
     tx_count: signedTransactions.length,
     live_broadcast_performed: allowedMethod === 'eth_sendBundle',
-    exact_body_sha256: `0x${keccak256(Buffer.from(exactBodyStr, 'utf8')).toString('hex')}`,
+    exact_body_keccak256: `0x${keccak256(Buffer.from(exactBodyStr, 'utf8')).toString('hex')}`,
     result: parsed?.result ?? parsed,
     dispatched_at_utc: new Date().toISOString(),
   });
@@ -4580,33 +4668,59 @@ export function detectBotMonitoringFirstAlerts({
   for (const row of allSol) {
     const addr = String(row.address || '').trim();
     if (!addr) continue;
+    if (row.mint_extensions_status === 'MINT_METADATA_UNAVAILABLE') {
+      pushSignal({
+        signal_id: `SOL_MINT_METADATA_UNAVAILABLE:${addr}`,
+        chain_id: String(row.chain_id || 'sol:mainnet'),
+        address: addr,
+        severity: 'HIGH',
+        category: 'SOLANA_SPL_OR_TOKEN2022_DELEGATE_OR_HOOK_TRAP',
+        zeta_bo_grounding: 'RPB-B-0.XXXIII Fail-closed Solana Token-2022 mint metadata unavailability — cannot certify absence of permanentDelegate/transferHook/freezeAuthority',
+        nc_proposition: 'NC-5/NC-13',
+        evidence_class: EVIDENCE_CLASSES.DIRECT_OBSERVATION,
+        observed_metrics: Object.freeze({
+          mint_extensions_status: row.mint_extensions_status,
+          acquisition_gaps: Object.freeze(Array.isArray(row.acquisition_gaps) ? row.acquisition_gaps : []),
+        }),
+        consequence_briefing: 'Pedagogue consequence notice (Solana fail-closed): mint-level Token-2022 metadata was unavailable from RPC; do not treat held SPL/Token-2022 tokens as trap-free.',
+      });
+    }
     for (const tokAcc of (Array.isArray(row.token_accounts) ? row.token_accounts : [])) {
       const mTraps = tokAcc?.mint_traps || null;
       const trapReasons = [];
       if (tokAcc?.delegate) trapReasons.push(`ATA_DELEGATE:${tokAcc.delegate}`);
       if (tokAcc?.close_authority && tokAcc.close_authority !== addr) trapReasons.push(`ATA_EXTERNAL_CLOSE_AUTHORITY:${tokAcc.close_authority}`);
       if (String(tokAcc?.state || '').toLowerCase() === 'frozen') trapReasons.push('ATA_FROZEN');
+      if (tokAcc?.unparsed_token_account_data === true) trapReasons.push('ATA_UNPARSED_TOKEN_ACCOUNT_DATA');
+      const ataExts = Array.isArray(tokAcc?.ata_extensions) ? tokAcc.ata_extensions : [];
+      for (const extName of ataExts) {
+        if (['memoTransfer', 'cpiGuard', 'nonTransferableAccount', 'transferFeeAmount', 'immutableOwner'].includes(String(extName))) {
+          if (String(extName) !== 'immutableOwner') trapReasons.push(`ATA_EXTENSION:${extName}`);
+        }
+      }
       if (mTraps?.permanent_delegate) trapReasons.push(`MINT_PERMANENT_DELEGATE:${mTraps.permanent_delegate}`);
       if (mTraps?.transfer_hook_program_id) trapReasons.push(`MINT_TRANSFER_HOOK:${mTraps.transfer_hook_program_id}`);
       if (mTraps?.non_transferable) trapReasons.push('MINT_NON_TRANSFERABLE');
       if (mTraps?.freeze_authority) trapReasons.push(`MINT_FREEZE_AUTHORITY:${mTraps.freeze_authority}`);
       if (trapReasons.length > 0) {
+        const hasCriticalTrap = trapReasons.some((r) => !r.startsWith('ATA_EXTENSION:memoTransfer') && !r.startsWith('ATA_EXTENSION:cpiGuard'));
         pushSignal({
           signal_id: `SOL_SPL_T2022_TRAP:${addr}:${tokAcc.token_account || tokAcc.mint || 'ATA'}`,
           chain_id: String(row.chain_id || 'sol:mainnet'),
           address: addr,
-          severity: 'CRITICAL',
+          severity: hasCriticalTrap ? 'CRITICAL' : 'HIGH',
           category: 'SOLANA_SPL_OR_TOKEN2022_DELEGATE_OR_HOOK_TRAP',
-          zeta_bo_grounding: 'RPB-B-0.XXXIII / NC-5 / NC-13 Solana SPL & Token-2022 ATA delegate/closeAuthority + mint-level permanentDelegate/transferHook/freezeAuthority trap',
+          zeta_bo_grounding: 'RPB-B-0.XXXIII / NC-5 / NC-13 Solana SPL & Token-2022 ATA delegate/closeAuthority/extensions + mint-level permanentDelegate/transferHook/freezeAuthority trap',
           nc_proposition: 'NC-5/NC-13',
           evidence_class: EVIDENCE_CLASSES.DIRECT_OBSERVATION,
           observed_metrics: Object.freeze({
             token_account: tokAcc.token_account || null,
             mint: tokAcc.mint || null,
             program: tokAcc.program || null,
+            ata_extensions: Object.freeze(ataExts),
             trap_reasons: Object.freeze(trapReasons),
           }),
-          consequence_briefing: 'Pedagogue consequence notice (Solana SPL/Token-2022): even if the SOL wallet is SystemProgram-owned, this token account or its mint carries a delegate, external closeAuthority, freezeAuthority, permanentDelegate, or transferHook capable of intercepting or draining token legs.',
+          consequence_briefing: 'Pedagogue consequence notice (Solana SPL/Token-2022): even if the SOL wallet is SystemProgram-owned, this token account or its mint carries a delegate, external closeAuthority, freezeAuthority, permanentDelegate, transferHook, unparsed binary account, or restrictive ATA extension.',
         });
       }
     }
@@ -5101,6 +5215,9 @@ export function planAtomicEip7702ClearAndRescueBundle({
   if ((isKnownPubliclyCompromisedSeed === true || botMonitoredPublicMainnet) && humanAcknowledgedBotConsequence !== true) {
     pedagogueAdvisories.push('BOT_MONITORED_CONSEQUENCE_ACKNOWLEDGMENT_PENDING');
   }
+  if (isL2SingleTx && relayCheck.ok && !isLoopbackRpcUrl(relayUrl)) {
+    pedagogueAdvisories.push('L2_SINGLE_TX_PUBLIC_SEQUENCER_B_RPC_WARNING');
+  }
   const stoppingConditionState = dryRunBlockers.length > 0
     ? 'CLEAR_PROTOCOL_INVARIANTS_FAILED'
     : (pedagogueAdvisories.length > 0
@@ -5154,10 +5271,18 @@ export function planAtomicEip7702ClearAndRescueBundle({
     atomicSweepAndRevoke: atomicAllowanceRevokeEnabled === true,
   });
 
-  // Pectra EIP-7702 upfront intrinsic gas floor: 21,000 base + 25,000 PER_EMPTY_ACCOUNT_COST per auth tuple + calldata cost
+  // Pectra EIP-7702 upfront intrinsic gas floor: 21,000 base + 25,000 PER_EMPTY_ACCOUNT_COST per auth tuple
+  // + calldata cost + multi-leg sweep/revoke gas stipend budget + post-leg reserve gas
   const calldataBytesLen = rescueCalldata ? Math.floor((rescueCalldata.length - 2) / 2) : 0;
-  const eip7702IntrinsicFloor = 21_000 + 25_000 + calldataBytesLen * 16;
-  const l2OuterGasLimit = Math.max(eip7702IntrinsicFloor + safeRescueGas, safeClearGas + safeRescueGas);
+  const effectiveAuthTupleCount = 1;
+  const effectiveLegCount = 1 + allowanceSpendersList.length;
+  const effectiveStipendCap = nc18GasCapValid ? stipendCapNum : 120_000;
+  const eip7702IntrinsicFloor = 21_000 + (effectiveAuthTupleCount * 25_000) + (calldataBytesLen * 16);
+  const l2OuterGasLimit = Math.max(
+    eip7702IntrinsicFloor + (effectiveLegCount * effectiveStipendCap) + 40_000,
+    eip7702IntrinsicFloor + safeRescueGas,
+    safeClearGas + safeRescueGas,
+  );
 
   const orderedLegs = isL2SingleTx
     ? Object.freeze([

@@ -805,9 +805,22 @@ export function evaluateNc3ProvenanceQuotientTriple(m, cShared = 0, t = 1) {
 // Cryptanalyst Tiara remains strictly HUMAN_CLOSURE_RESERVED)
 // ============================================================================
 
+const ZERO_EIP7702_DELEGATE_ADDRESS = '0x0000000000000000000000000000000000000000';
+
 /**
- * Exact EIP-7702 (Pectra) 23-byte delegation prefix parser (`0xef0100` + 20-byte address).
- * Rejects malformed/truncated/oversized payloads cleanly without throwing.
+ * Detects a corrupt/non-canonical EIP-7702 zero-address delegation prefix (`0xef0100` + 20 zero bytes).
+ * Under Pectra EIP-7702, clearing an authorization resets code to empty `0x`; a literal zero-target
+ * prefix is never a lawful active delegate and must be isolated rather than treated as active delegation.
+ */
+export function isCorruptZeroEip7702DelegationPrefix(codeHex) {
+  if (typeof codeHex !== 'string') return false;
+  const lower = codeHex.trim().toLowerCase();
+  return lower.length === 48 && lower === `0xef0100${'0'.repeat(40)}`;
+}
+
+/**
+ * Exact EIP-7702 (Pectra) 23-byte delegation prefix parser (`0xef0100` + 20-byte non-zero address).
+ * Rejects malformed/truncated/oversized payloads and corrupt `0xef0100` + 20-zero-byte prefixes cleanly.
  */
 export function parseEip7702DelegationPrefix(codeHex) {
   if (typeof codeHex !== 'string') return null;
@@ -816,7 +829,9 @@ export function parseEip7702DelegationPrefix(codeHex) {
   const lower = clean.toLowerCase();
   // Exact 23 bytes = 0x + 46 hex chars: 0xef0100 (3 bytes) + 20-byte delegate address
   if (lower.length !== 48 || !lower.startsWith('0xef0100')) return null;
-  return `0x${lower.slice(8)}`;
+  const target = `0x${lower.slice(8)}`;
+  if (target === ZERO_EIP7702_DELEGATE_ADDRESS) return null;
+  return target;
 }
 
 /**

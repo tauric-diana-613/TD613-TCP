@@ -920,8 +920,8 @@ export function createStandaloneEngine({
         }
         case '/local-api/evm/encode-erc20':
           return ok({ calldata: encodeErc20Calldata(String(body.fn || ''), body.args || {}) });
-        case '/local-api/evm/simulate':
-          return ok(await simulateEvmTransactionLive({
+        case '/local-api/evm/simulate': {
+          const sim = await simulateEvmTransactionLive({
             rpcUrl: String(body.rpc_url || DEFAULT_RPC_PRESETS.ethereum.rpcUrl).trim(),
             from: String(body.from || '').trim(),
             to: String(body.to || '').trim(),
@@ -929,8 +929,16 @@ export function createStandaloneEngine({
             valueWei: String(body.value_wei ?? '0'),
             stateOverrides: body.state_overrides || null,
             expectedChainId: body.expected_chain_id ?? null,
+            allowPublicRpcStateOverride: body.allow_public_rpc_state_override === true,
+            enforceNc16OperationalSilence: body.enforce_nc16_operational_silence === true,
+            forbiddenAddresses: Array.isArray(body.forbidden_addresses) ? body.forbidden_addresses : [],
             fetchImpl,
-          }));
+          });
+          if (sim?.blocked_by_nc16) {
+            return { status: 403, json: { schema: ENGINE_SCHEMA, ok: false, error_code: sim.error_code || 'NC16_BLOCKED', data: sim } };
+          }
+          return ok(sim);
+        }
         case '/local-api/evm/sign': {
           const g = needSession();
           if (g) return g;
@@ -964,6 +972,7 @@ export function createStandaloneEngine({
               authorizationList: Array.isArray(tx.authorizationList)
                 ? tx.authorizationList
                 : (Array.isArray(tx.authorization_list) ? tx.authorization_list : []),
+              allowWildcardChainIdZero: Boolean(tx.allowWildcardChainIdZero ?? tx.allow_wildcard_chain_id_zero),
             }));
             if (body.expected_from && r.from.toLowerCase() !== String(body.expected_from).trim().toLowerCase()) return bad('EXPECTED_SIGNER_MISMATCH');
             return ok(r);
@@ -1059,6 +1068,13 @@ export function createStandaloneEngine({
           }));
         }
         case '/local-api/evm/dispatch-private-bundle': {
+          const explicitFlashbotsKeySel = body.flashbots_key_selector && typeof body.flashbots_key_selector === 'object'
+            ? body.flashbots_key_selector
+            : null;
+          if (!body.flashbots_signature_header && !explicitFlashbotsKeySel && body.allow_primary_key_for_flashbots_auth !== true) {
+            return bad('FLASHBOTS_AUTH_KEY_ISOLATION_REQUIRED', 400);
+          }
+          const fbKeySel = explicitFlashbotsKeySel || body.key_selector || {};
           try {
             const dispatched = await dispatchPrivateRelayBundleLive({
               relayUrl: String(body.relay_url || '').trim(),
@@ -1072,7 +1088,7 @@ export function createStandaloneEngine({
               signFlashbotsBodyFn: body.flashbots_signature_header ? null : async (exactBodyStr) => {
                 const g = needSession();
                 if (g) throw new Error('SESSION_LOCKED_OR_UNAVAILABLE');
-                const s = withSecp256k1Key(body.flashbots_key_selector || body.key_selector || {}, (k) => signFlashbotsBundleHeader({
+                const s = withSecp256k1Key(fbKeySel, (k) => signFlashbotsBundleHeader({
                   privateKey32: k,
                   bodyString: exactBodyStr,
                 }));

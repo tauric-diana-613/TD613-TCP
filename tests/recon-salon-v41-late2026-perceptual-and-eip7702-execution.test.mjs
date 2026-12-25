@@ -31,6 +31,10 @@ import {
 } from '../native/house-secret-boundary/live-chain-analyzer.mjs';
 import { createStandaloneEngine } from '../app/wild-field/recon-salon/standalone/standalone-engine.js';
 import { createOperatorLocalhostBridge } from '../native/house-secret-boundary/operator-localhost-bridge.mjs';
+import {
+  isCorruptZeroEip7702DelegationPrefix,
+  parseEip7702DelegationPrefix,
+} from '../app/engine/recon-salon-v3/house-of-many-addresses/novel-cryptanalytic-propositions.js';
 
 const VICTIM_PRIV = Buffer.from('0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20', 'hex');
 const SPONSOR_PRIV = Buffer.from('201f1e1d1c1b1a191817161514131211100f0e0d0c0b0a090807060504030201', 'hex');
@@ -559,6 +563,8 @@ test('Seam 5 (RPB-B-0.XXXIV): EIP-7702 Type-0x04 signing, Flashbots 66-byte X-Fl
   });
   assert.equal(callBundleReceipt.method, 'eth_callBundle');
   assert.equal(callBundleReceipt.live_broadcast_performed, false);
+  assert.ok(/^0x[0-9a-f]{64}$/.test(callBundleReceipt.exact_body_keccak256));
+  assert.equal('exact_body_sha256' in callBundleReceipt, false);
   const reSigned = signFlashbotsBundleHeader({ privateKey32: FLASHBOTS_PRIV, bodyString: observedWireBody });
   assert.equal(observedFbHeader, reSigned.headerValue);
 
@@ -606,8 +612,17 @@ test('Seam 5 (RPB-B-0.XXXIV): EIP-7702 Type-0x04 signing, Flashbots 66-byte X-Fl
   // 5. Reference contract & ZETA-BO Sedgwickian Paranoid Red-Team spec verification
   const solSrc = fs.readFileSync(new URL('../docs/research/wild-field/house-of-many-addresses/contracts/Td613RescueDelegateV1.sol', import.meta.url), 'utf8');
   assert.match(solSrc, /contract Td613SponsorWrapperV1/);
+  assert.match(solSrc, /contract Td613RescueDeployerV1/);
+  assert.match(solSrc, /contract Td613PairLauncherV1/);
   assert.match(solSrc, /EXPECTED_DELEGATION_CODEHASH\s*=\s*keccak256\(abi\.encodePacked\(hex"ef0100",\s*rescueDelegate_\)\)/);
   assert.match(solSrc, /extcodehash\(victim\)/);
+  assert.match(solSrc, /error ExpiryRequired\(\);/);
+  assert.match(solSrc, /error InvalidRescueSelector\(\);/);
+  assert.match(solSrc, /event RescueExecuted\(/);
+  assert.match(solSrc, /bool strictRevoke/);
+  assert.match(solSrc, /new Permit2LockdownPair\[\]\(1\)/);
+  assert.match(solSrc, /eq\(rd,\s*0x20\)/);
+  assert.match(solSrc, /UNCOMPILED_UNFORK_TESTED_REFERENCE_SPEC/);
   assert.match(solSrc, /contract Td613RescueDelegateV1/);
   assert.match(solSrc, /tload\(lockSlot\)/);
   assert.match(solSrc, /tstore\(lockSlot,\s*1\)/);
@@ -622,6 +637,7 @@ test('Seam 5 (RPB-B-0.XXXIV): EIP-7702 Type-0x04 signing, Flashbots 66-byte X-Fl
   assert.match(dollSpec, /Silvan Tomkins/);
   assert.match(dollSpec, /Exposure != Efficacy/);
   assert.match(dollSpec, /Td613RescueDelegateV1\.sol/);
+  assert.match(dollSpec, /UNCOMPILED_UNFORK_TESTED_REFERENCE_SPEC/);
 
   // 6. 3-Runtime Parity (Standalone Engine + Node OS Bridge + daemon.mjs truthful status & signing)
   const testMnemonic = 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';
@@ -706,22 +722,232 @@ test('Seam 5 (RPB-B-0.XXXIV): EIP-7702 Type-0x04 signing, Flashbots 66-byte X-Fl
     let rescuedTokens = 0n;
     if (mode === 'UNBUNDLED_SPLIT_PUBLIC') {
       victimEthStolenBySweeper = 2_000_000_000_000_000n;
-      return { victimEthStolenBySweeper, rescuedTokens, revertedByWrapperCodehash: false };
+      return { victimEthStolenBySweeper, rescuedTokens, revertedByWrapperCodehash: false, revertedByOog: false };
     }
     const observedCodehash = nonceBumpedBeforeExec ? maliciousCodehash : expectedCodehash;
     if (observedCodehash !== expectedCodehash) {
-      return { victimEthStolenBySweeper: 0n, rescuedTokens: 0n, revertedByWrapperCodehash: true };
+      return { victimEthStolenBySweeper: 0n, rescuedTokens: 0n, revertedByWrapperCodehash: true, revertedByOog: false };
     }
-    // 32-byte bounded return copy immune to 10MB return-bomb; strict bool == 1 or void (0 bytes)
-    const transferOk = tokenReturnBytes === 0 || (tokenReturnBytes >= 32 && tokenReturnWord === 1);
+    // 32-byte bounded return copy never OOGs on 10MB return-bomb; strict eq(rd, 32) rejects malformed oversized/33-byte words while USDT (0 bytes) & ERC-20 (32 bytes, word==1) succeed
+    const transferOk = tokenReturnBytes === 0 || (tokenReturnBytes === 32 && tokenReturnWord === 1);
     if (transferOk) rescuedTokens = 3_943_054_371n;
-    return { victimEthStolenBySweeper: 0n, rescuedTokens, revertedByWrapperCodehash: false };
+    return { victimEthStolenBySweeper: 0n, rescuedTokens, revertedByWrapperCodehash: false, revertedByOog: false };
   }
 
   assert.equal(runCounterworldSim({ mode: 'UNBUNDLED_SPLIT_PUBLIC' }).victimEthStolenBySweeper, 2_000_000_000_000_000n);
   assert.equal(runCounterworldSim({ mode: 'GUARDED_TYPE04', nonceBumpedBeforeExec: true }).revertedByWrapperCodehash, true);
   assert.equal(runCounterworldSim({ mode: 'GUARDED_TYPE04', nonceBumpedBeforeExec: true }).victimEthStolenBySweeper, 0n);
-  assert.equal(runCounterworldSim({ mode: 'GUARDED_TYPE04', tokenReturnBytes: 10_485_760, tokenReturnWord: 1 }).rescuedTokens, 3_943_054_371n);
+  const bombSim = runCounterworldSim({ mode: 'GUARDED_TYPE04', tokenReturnBytes: 10_485_760, tokenReturnWord: 1 });
+  assert.equal(bombSim.revertedByOog, false); // Immune to 10 MB return-bomb OOG
+  assert.equal(bombSim.rescuedTokens, 0n); // Strict eq(rd, 0x20) rejects malformed oversized return
+  assert.equal(runCounterworldSim({ mode: 'GUARDED_TYPE04', tokenReturnBytes: 33, tokenReturnWord: 1 }).rescuedTokens, 0n); // Rejects 33-byte malformed return
   assert.equal(runCounterworldSim({ mode: 'GUARDED_TYPE04', tokenReturnBytes: 0 }).rescuedTokens, 3_943_054_371n); // USDT void return
+  assert.equal(runCounterworldSim({ mode: 'GUARDED_TYPE04', tokenReturnBytes: 32, tokenReturnWord: 1 }).rescuedTokens, 3_943_054_371n); // Standard ERC-20 true
   assert.equal(runCounterworldSim({ mode: 'GUARDED_TYPE04', tokenReturnBytes: 32, tokenReturnWord: 2 }).rescuedTokens, 0n); // Rejects non-1 bool
+});
+
+test('ZETA-BO Pass #2 Hardening: zero-prefix parser, zero-balance Permit2 probe, NC-16 simulate guard, auth.chainId check, Flashbots key isolation, L2 subblock & Solana ATA alerts', async () => {
+  // 1. parseEip7702DelegationPrefix rejects 0xef0100 + 20 zero bytes globally
+  const corruptZero = `0xef0100${'00'.repeat(20)}`;
+  assert.equal(parseEip7702DelegationPrefix(corruptZero), null);
+  assert.equal(isCorruptZeroEip7702DelegationPrefix(corruptZero), true);
+  const corruptAlert = detectBotMonitoringFirstAlerts({
+    evmRows: [{ chain_id: 'evm:1', address: VICTIM_ADDR, balance_wei: '0', tx_count: 1, code_hex: corruptZero }],
+  });
+  assert.equal(corruptAlert.signals.some((s) => s.category === 'EVM_EIP7702_DELEGATED_SWEEPER_RISK'), false);
+
+  // 2. harvestEvmAddressesLive probes ERC-20 & Permit2 allowances even when token balance is 0 + fetches latest block timestamp
+  const activeHex = `0x${wordHex(12345n)}${wordHex(1900000000n)}${wordHex(1n)}`;
+  const zeroBalHarvest = await harvestEvmAddressesLive({
+    rpcUrl: 'http://127.0.0.1:8545',
+    chainId: 1,
+    addresses: [VICTIM_ADDR],
+    tokenContracts: [MAINNET_USDT],
+    fetchImpl: async (_url, init) => {
+      const req = JSON.parse(init.body);
+      const one = (r) => {
+        if (r.method === 'eth_chainId') return { jsonrpc: '2.0', id: r.id, result: '0x1' };
+        if (r.method === 'eth_getBalance') return { jsonrpc: '2.0', id: r.id, result: '0x0' };
+        if (r.method === 'eth_getTransactionCount') return { jsonrpc: '2.0', id: r.id, result: '0x2' };
+        if (r.method === 'eth_getCode') return { jsonrpc: '2.0', id: r.id, result: `0xef0100${MALICIOUS_DELEGATE.slice(2)}` };
+        if (r.method === 'eth_getBlockByNumber') return { jsonrpc: '2.0', id: r.id, result: { number: '0x10', timestamp: '0x68500000' } };
+        if (r.method === 'eth_getStorageAt') return { jsonrpc: '2.0', id: r.id, result: `0x${'0'.repeat(64)}` };
+        if (r.method === 'eth_call') {
+          const d = String(r.params[0]?.data || '').toLowerCase();
+          if (d.startsWith('0x70a08231')) return { jsonrpc: '2.0', id: r.id, result: `0x${wordHex(0n)}` }; // ZERO balance!
+          if (d.startsWith('0xdd62ed3e')) return { jsonrpc: '2.0', id: r.id, result: `0x${wordHex(777n)}` };
+          if (d.startsWith('0x927da105')) return { jsonrpc: '2.0', id: r.id, result: activeHex };
+        }
+        return { jsonrpc: '2.0', id: r.id, result: '0x0' };
+      };
+      return new Response(JSON.stringify(Array.isArray(req) ? req.map(one) : one(req)), { status: 200 });
+    },
+  });
+  const zRow = zeroBalHarvest.rows[0];
+  assert.equal(zRow.token_balances[0].raw_balance, '0');
+  assert.equal(zRow.permit2_allowances.length, 1);
+  assert.equal(zRow.permit2_allowances[0].active_nonzero, true);
+  assert.equal(zRow.erc20_delegate_allowances[0].nonzero, true);
+  assert.ok(zRow.block_timestamp_utc);
+
+  // 3. simulateEvmTransactionLive NC-16 guard on public RPCs (zero outbound calls!)
+  let publicSimFetchCalled = false;
+  const blockedRescueSim = await simulateEvmTransactionLive({
+    rpcUrl: 'https://eth.publicnode.example',
+    from: SPONSOR_ADDR,
+    to: VICTIM_ADDR,
+    data: '0xa9059cbb' + '00'.repeat(64),
+    stateOverrides: { [VICTIM_ADDR]: { balance: '0x1000' } },
+    fetchImpl: async () => { publicSimFetchCalled = true; return new Response('{}', { status: 200 }); },
+  });
+  assert.equal(publicSimFetchCalled, false);
+  assert.equal(blockedRescueSim.blocked_by_nc16, true);
+  assert.equal(blockedRescueSim.error_code, 'NC16_PUBLIC_RPC_RESCUE_SIMULATION_BLOCKED');
+
+  const blockedDefenderLeakSim = await simulateEvmTransactionLive({
+    rpcUrl: 'https://eth.publicnode.example',
+    from: SPONSOR_ADDR,
+    to: VICTIM_ADDR,
+    data: '0x',
+    forbiddenAddresses: [SPONSOR_ADDR],
+    fetchImpl: async () => { publicSimFetchCalled = true; return new Response('{}', { status: 200 }); },
+  });
+  assert.equal(publicSimFetchCalled, false);
+  assert.equal(blockedDefenderLeakSim.blocked_by_nc16, true);
+  assert.equal(blockedDefenderLeakSim.error_code, 'NC16_DEFENDER_ADDRESS_LEAK_BLOCKED');
+
+  // 4. probeFundedStateSweeperBehaviorLive blocks when victimAddress is in forbiddenAddresses
+  await assert.rejects(
+    () => probeFundedStateSweeperBehaviorLive({
+      rpcUrl: 'https://eth.publicnode.example',
+      victimAddress: SPONSOR_ADDR,
+      allowPublicRpcSyntheticProbe: true,
+      forbiddenAddresses: [SPONSOR_ADDR],
+    }),
+    /NC16_REAL_RESCUE_CALLDATA_ON_PUBLIC_RPC_FORBIDDEN/,
+  );
+
+  // 5. probeL2RapidNonceVelocityLive distinguishes SUBBLOCK_OR_SAME_HEIGHT_HASH_CHANGE
+  let subIdx = 0;
+  const subVel = await probeL2RapidNonceVelocityLive({
+    rpcUrl: 'http://127.0.0.1:8545',
+    address: VICTIM_ADDR,
+    samples: 3,
+    delayMs: 0,
+    fetchImpl: async (_u, init) => {
+      const req = JSON.parse(init.body);
+      if (req.method === 'eth_getBlockByNumber') {
+        subIdx += 1;
+        return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: { number: '0x100', hash: `0x${String(subIdx).padStart(64, '0')}`, timestamp: '0x68500000' } }), { status: 200 });
+      }
+      if (req.method === 'eth_getTransactionCount') return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: '0x5' }), { status: 200 });
+      return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: '0x' }), { status: 200 });
+    },
+  });
+  assert.equal(subVel.status, 'SUBBLOCK_OR_SAME_HEIGHT_HASH_CHANGE');
+  assert.equal(subVel.block_number_advances, 0);
+  assert.equal(subVel.subblock_or_same_height_hash_changes, 2);
+
+  // 6. Type-0x04 rejects auth.chainId !== outer.chainId & requires opt-in for wildcard chainId=0
+  const ethAuth = signEip7702Authorization({ privateKey32: VICTIM_PRIV, chainId: 1, delegateAddress: RESCUE_DELEGATE, nonce: 0 });
+  assert.throws(
+    () => signEvmTransaction({
+      privateKey32: SPONSOR_PRIV,
+      type: 4,
+      chainId: 8453, // Base outer tx with Ethereum auth tuple -> MUST REJECT!
+      nonce: 0,
+      maxPriorityFeePerGas: 1n,
+      maxFeePerGas: 2n,
+      gasLimit: 200000n,
+      to: VICTIM_ADDR,
+      authorizationList: [ethAuth],
+    }),
+    /EIP7702_AUTH_CHAIN_ID_MISMATCH/,
+  );
+  const wildcardAuth = signEip7702Authorization({
+    privateKey32: VICTIM_PRIV,
+    chainId: 0,
+    delegateAddress: RESCUE_DELEGATE,
+    nonce: 0,
+    allowWildcardChainIdZero: true,
+  });
+  assert.throws(
+    () => signEvmTransaction({
+      privateKey32: SPONSOR_PRIV,
+      type: 4,
+      chainId: 8453,
+      nonce: 0,
+      maxPriorityFeePerGas: 1n,
+      maxFeePerGas: 2n,
+      gasLimit: 200000n,
+      to: VICTIM_ADDR,
+      authorizationList: [wildcardAuth],
+    }),
+    /EIP7702_WILDCARD_CHAIN_ID_ZERO_REQUIRES_EXPLICIT_OPT_IN/,
+  );
+  const optedWildcardTx = signEvmTransaction({
+    privateKey32: SPONSOR_PRIV,
+    type: 4,
+    chainId: 8453,
+    nonce: 0,
+    maxPriorityFeePerGas: 1n,
+    maxFeePerGas: 2n,
+    gasLimit: 200000n,
+    to: VICTIM_ADDR,
+    authorizationList: [wildcardAuth],
+    allowWildcardChainIdZero: true,
+  });
+  assert.equal(optedWildcardTx.wildcardChainIdZeroPresent, true);
+
+  // 7. Standalone engine & bridge require explicit flashbots_key_selector isolation on dispatch-private-bundle
+  const eng = createStandaloneEngine({ mode: 'STANDALONE_FILE' });
+  const fbIsoFail = await eng.handle('POST', '/local-api/evm/dispatch-private-bundle', {
+    relay_url: 'https://relay.flashbots.net',
+    chain_id: 1,
+    signed_transactions: [optedWildcardTx.rawTransactionHex],
+    target_block_number: 24000000,
+    method: 'eth_callBundle',
+  });
+  assert.equal(fbIsoFail.status, 400);
+  assert.equal(fbIsoFail.json.error_code, 'FLASHBOTS_AUTH_KEY_ISOLATION_REQUIRED');
+
+  // 8. Solana ATA extensions, unparsed account data & MINT_METADATA_UNAVAILABLE fail-closed alerts
+  const solAlerts = detectBotMonitoringFirstAlerts({
+    solRows: [{
+      chain_id: 'sol:mainnet',
+      address: 'So11111111111111111111111111111111111111112',
+      owner_program: SOLANA_SYSTEM_PROGRAM_ID,
+      mint_extensions_status: 'MINT_METADATA_UNAVAILABLE',
+      token_accounts: [{
+        token_account: 'ATA1111111111111111111111111111111111111111',
+        mint: 'Mint111111111111111111111111111111111111111',
+        ata_extensions: ['memoTransfer', 'cpiGuard'],
+        unparsed_token_account_data: true,
+      }],
+    }],
+  });
+  assert.ok(solAlerts.signals.some((s) => s.signal_id.startsWith('SOL_MINT_METADATA_UNAVAILABLE:')));
+  const ataSig = solAlerts.signals.find((s) => s.signal_id.startsWith('SOL_SPL_T2022_TRAP:'));
+  assert.ok(ataSig);
+  assert.ok(ataSig.observed_metrics.trap_reasons.includes('ATA_UNPARSED_TOKEN_ACCOUNT_DATA'));
+  assert.ok(ataSig.observed_metrics.trap_reasons.includes('ATA_EXTENSION:memoTransfer'));
+
+  // 9. L2_SINGLE_TX scales outer gas_limit across multiple preExistingAllowanceSpenders & emits B_rpc public sequencer warning
+  const l2Multi = planAtomicEip7702ClearAndRescueBundle({
+    chainId: 8453,
+    targetEoa: VICTIM_ADDR,
+    sponsorAddress: SPONSOR_ADDR,
+    safeSinkAddress: SAFE_SINK,
+    targetCodeHex: `0xef0100${MALICIOUS_DELEGATE.slice(2)}`,
+    targetBlockNumber: 24000000,
+    submissionMode: 'L2_SINGLE_TX_SPONSOR_RESCUE_DELEGATE',
+    relayUrl: 'https://base-rpc.publicnode.com',
+    erc20Contract: MAINNET_USDT,
+    erc20AmountBaseUnits: '2500000',
+    preExistingAllowanceSpenders: [MALICIOUS_DELEGATE, '0x3333333333333333333333333333333333333333'],
+    atomicAllowanceRevokeEnabled: true,
+    perLegGasStipendCap: 100000,
+  });
+  assert.ok(l2Multi.bundle_spec.ordered_legs[0].gas_limit >= 340000);
+  assert.ok(l2Multi.pedagogue_consequence_advisories.includes('L2_SINGLE_TX_PUBLIC_SEQUENCER_B_RPC_WARNING'));
 });

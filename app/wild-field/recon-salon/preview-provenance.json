@@ -870,8 +870,8 @@
       "repo_path": "app/wild-field/recon-salon/standalone/standalone-engine.js",
       "served_path": "/wild-field/recon-salon/standalone/standalone-engine.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 80834,
-      "sha256": "296110977beb01110c4eae02392d7cc0652dba104ce8bd0a6be1e67fd333e5f6",
+      "bytes": 81887,
+      "sha256": "2dde7d60f4f82ff99cbe3070ff2ff2d03111bfed483d22bdc8f92996f9a6bf87",
       "presentation_version": "recon-salon-observatory/v4.1"
     },
     {
@@ -910,8 +910,8 @@
       "repo_path": "app/engine/recon-salon-v3/house-of-many-addresses/novel-cryptanalytic-propositions.js",
       "served_path": "/engine/recon-salon-v3/house-of-many-addresses/novel-cryptanalytic-propositions.js",
       "classification": "RECON_SALON_V3_ENGINE",
-      "bytes": 144476,
-      "sha256": "5b208706c815a9ec54008df34911714bc4ab42d62fcbc35247897c650805a470",
+      "bytes": 145240,
+      "sha256": "cd299327d315de98f99d8feb9a653893361fee7bf724098a16a5a49a3e25f186",
       "apparatus_version": "3.0.0-wild-field"
     }
   ],
