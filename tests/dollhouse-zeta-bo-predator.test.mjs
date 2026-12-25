@@ -127,6 +127,10 @@ test('ZETA-BO Predator Engine: THOMA Challenge No. 4, Holonomy Loom Remainder & 
 
   const thoma = assayThomaRescueCrucible();
   assert.equal(thoma.cegis.converged_within_pi_sim_and_bench, true);
+  assert.equal(thoma.cegis.predecessor_chain_valid, true);
+  assert.equal(thoma.cegis.cegis_trace[0].round_id, 'cegis-round-1');
+  assert.equal(thoma.cegis.cegis_trace[0].predecessor_round_id, null);
+  assert.equal(thoma.cegis.cegis_trace[1].predecessor_round_id, 'cegis-round-1');
   assert.equal(thoma.cegis.rounds_executed >= 2, true);
   assert.equal(thoma.cegis.cegis_trace[0].adversary_counterexample_count, 6);
   assert.equal(thoma.cegis.cegis_trace[0].statutory_hold_count, 5);
@@ -163,7 +167,11 @@ test('ZETA-BO Predator Engine: THOMA Challenge No. 4, Holonomy Loom Remainder & 
   assert.equal(r5.fadt.irreducible_gap_cardinality, 1);
   assert.deepEqual(r5.fadt.irreducible_gap, ['VERIFY']);
   assert.equal(r5.fadt.intersection_support.includes(thoma.cegis.hardened_plan.selected_rescue_action), true);
-  assert.equal(r5.temporal_custodian.is_valid, true);
+  assert.equal(r5.temporal_custodian.verdict, 'PASS');
+  assert.equal(r5.temporal_custodian.ledger_audit.baseline_compared, true);
+  assert.equal(r5.temporal_custodian.ledger_audit.is_valid, true);
+  assert.equal(r5.temporal_custodian.journey_audit.verdict, 'PASS');
+  assert.equal(r5.temporal_custodian.journey_audit.veto_applied, false);
 
   // Hostile Dual-Aperture control: leaky public mempool [[0.9, 0.1], [0.1, 0.9]] is invertible (rank 2, kappa=1.25) -> fails stealth!
   const leakyDualAp = evaluateDualApertureStealthDuality({
@@ -180,6 +188,9 @@ test('ZETA-BO Predator Engine: THOMA Challenge No. 4, Holonomy Loom Remainder & 
   assert.equal(loom.v02_survived_attacks.length, 2);
   assert.equal(loom.irreducible_remainder_count, 3);
   assert.equal(loom.rebuild_cegis.converged_within_pi_sim_and_bench, true);
+  assert.equal(loom.rebuild_cegis.predecessor_chain_valid, true);
+  assert.equal(loom.temporal_custodian_amendment_receipt.is_valid, true);
+  assert.equal(loom.temporal_custodian_amendment_receipt.baseline_compared, true);
   assert.equal(loom.rebuilt_loom_v03_architecture.taint_carrying_custody_monoid, true);
   assert.equal(loom.rebuilt_loom_v03_architecture.control_vs_data_plane_capability_isolation, true);
 

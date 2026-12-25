@@ -44,7 +44,12 @@ import {
   computeTypedFnv1a32,
 } from './dollhouse-atlas-relational-custody.js';
 import { evaluateTemporalFiberEquivalence } from './atlas-mathematical-engine.js';
-import { auditTemporalLedgerNonRetroactivity } from './dollhouse-temporal-custodian.js';
+import {
+  TEMPORAL_CUSTODIAN_SCHEMA,
+  auditTemporalLedgerNonRetroactivity,
+  auditServiceJourneyChronology,
+  runTemporalCustodianAudit,
+} from './dollhouse-temporal-custodian.js';
 
 /**
  * Dual-Aperture Stealth Duality (Emergent Pass-3 Synthesis with Real Aperture Jacobi SVD):
@@ -179,8 +184,12 @@ export function runClosedLoopCegisSynthesizer({
       }
     }
 
+    const roundId = `cegis-round-${round}`;
+    const predecessorRoundId = round === 1 ? null : `cegis-round-${round - 1}`;
     trace.push({
       round,
+      round_id: roundId,
+      predecessor_round_id: predecessorRoundId,
       tau_sim: simTick,
       tau_audit: auditTick,
       adversary_counterexample_count: adversaryCounterexamples.length,
@@ -208,9 +217,14 @@ export function runClosedLoopCegisSynthesizer({
     outOfClassProbe: outOfClassResiduals.length > 0 ? { id: outOfClassResiduals[0].id, plan_failed: true } : null,
   });
 
+  const predecessorChainValid = trace.every((entry, idx) =>
+    idx === 0 ? entry.predecessor_round_id === null : entry.predecessor_round_id === trace[idx - 1].round_id,
+  );
+
   return deepFreeze({
     schema: 'td613.dollhouse.zeta-bo.cegis-loop-result/v1',
     converged_within_pi_sim_and_bench: converged,
+    predecessor_chain_valid: predecessorChainValid,
     cas_fresh: casFresh,
     cas_drift: casDrift,
     clocks_final: {
@@ -361,17 +375,48 @@ export function assayThomaRescueCrucible({
           { phase: 'NOTICE', at: 20 },
         ];
 
-  const buildTemporalLedger = (plan) =>
-    plan.cas_nonce_block_locked
-      ? [
-          { entry_id: 'thoma-obs-1', t_sequence: 'SEQ_0001', timestamp: '2026-12-24T12:00:00Z', state: 'ORDER_A_VERIFIED', observation: 'NONCE_AND_CODE_LOCKED', registered_event: 'CAS_OBSERVE', authority: 'LOCAL_READ_ONLY', retroactive_rewrite_forbidden: true, later_reinterpretation_allowed: true },
-          { entry_id: 'thoma-sim-2', t_sequence: 'SEQ_0002', timestamp: '2026-12-24T12:00:01Z', state: 'CEGIS_HARDENED', observation: 'PI_SIM_SURVIVED', registered_event: 'CAS_SIMULATE', authority: 'LOCAL_SANDBOX', retroactive_rewrite_forbidden: true, later_reinterpretation_allowed: true },
-          { entry_id: 'thoma-exec-3', t_sequence: 'SEQ_0003', timestamp: '2026-12-24T12:00:02Z', state: 'CANDIDATE_SEALED', observation: 'HUMAN_REVIEW_READY', registered_event: 'CAS_STAGE', authority: 'HUMAN_OPERATOR_GATE', retroactive_rewrite_forbidden: true, later_reinterpretation_allowed: true },
-        ]
-      : [
-          { entry_id: 'thoma-obs-1', t_sequence: 'SEQ_0002', timestamp: '2026-12-24T12:00:05Z', state: 'UNBOUND_STALE', observation: 'UNBOUND_NONCE', registered_event: 'CAS_MISSING', authority: 'LOCAL_READ_ONLY', retroactive_rewrite_forbidden: true, later_reinterpretation_allowed: true },
-          { entry_id: 'thoma-exec-2', t_sequence: 'SEQ_0001', timestamp: '2026-12-24T12:00:01Z', state: 'OUT_OF_ORDER', observation: 'RETROACTIVE_DRIFT', registered_event: 'CAS_REVERSED', authority: 'HUMAN_OPERATOR_GATE', retroactive_rewrite_forbidden: true, later_reinterpretation_allowed: true },
-        ];
+  const THOMA_REQUIRED_PHASES = [
+    'STAGE_0_SILENCE',
+    'STAGE_1_ORDER_A_QUORUM',
+    'STAGE_2_COUPLED_COLLAPSE',
+    'STAGE_3_CEGIS_FORK',
+    'STAGE_4_BENCH_AUDIT',
+    'STAGE_5_HUMAN_STAGE',
+  ];
+
+  const thomaBaselineEntries = [
+    { entry_id: 'thoma-s0', t_sequence: 'SEQ_0001', timestamp: '2026-12-24T12:00:00Z', state: 'SILENT_BOUNDARY', observation: 'ZERO_PUBLIC_REHEARSAL', registered_event: 'STAGE_0_INIT', authority: 'LOCAL_SECRET_BOUNDARY', retroactive_rewrite_forbidden: true, later_reinterpretation_allowed: true },
+    { entry_id: 'thoma-s1', t_sequence: 'SEQ_0002', timestamp: '2026-12-24T12:00:01Z', state: 'ORDER_A_QUORUM', observation: 'MALKHI_REITER_Q3_OK', registered_event: 'STAGE_1_QUORUM', authority: 'LOCAL_READ_ONLY', retroactive_rewrite_forbidden: true, later_reinterpretation_allowed: true },
+  ];
+
+  const buildThomaTemporalAuditInput = (plan) => {
+    const fullEntries = [
+      ...thomaBaselineEntries,
+      { entry_id: 'thoma-s2', t_sequence: 'SEQ_0003', timestamp: '2026-12-24T12:00:02Z', state: 'COUPLED_COLLAPSE', observation: 'ACTION_SUFFICIENT_FIBER', registered_event: 'STAGE_2_COLLAPSE', authority: 'LOCAL_OFFLINE_MEMORY', retroactive_rewrite_forbidden: true, later_reinterpretation_allowed: true },
+      { entry_id: 'thoma-s3', t_sequence: 'SEQ_0004', timestamp: '2026-12-24T12:00:03Z', state: 'CEGIS_HARDENED', observation: 'PI_SIM_6_ADV_SURVIVED', registered_event: 'STAGE_3_CEGIS', authority: 'LOCAL_SANDBOX_FORK', retroactive_rewrite_forbidden: true, later_reinterpretation_allowed: true },
+      { entry_id: 'thoma-s4', t_sequence: 'SEQ_0005', timestamp: '2026-12-24T12:00:04Z', state: 'BENCH_VERIFIED', observation: 'FIVE_DOLL_RECEIPTS_OK', registered_event: 'STAGE_4_BENCH', authority: 'DOLLHOUSE_BENCH', retroactive_rewrite_forbidden: true, later_reinterpretation_allowed: true },
+      { entry_id: 'thoma-s5', t_sequence: 'SEQ_0006', timestamp: '2026-12-24T12:00:05Z', state: 'HUMAN_STAGED', observation: 'CAS_NONCE_LOCKED', registered_event: 'STAGE_5_STAGE', authority: 'HUMAN_OPERATOR_GATE', retroactive_rewrite_forbidden: true, later_reinterpretation_allowed: true },
+    ];
+    const stageStatus = plan.cas_nonce_block_locked ? 'PASS' : 'HELD';
+    return {
+      schema: TEMPORAL_CUSTODIAN_SCHEMA,
+      case_id: 'thoma-challenge-4-rpb-b-0',
+      source_revision: '53eee82aa784771e261253d45f75ab3ebdec20c4',
+      coordinate: 'THOMA_CHALLENGE_4_CAS_JOURNEY',
+      episode_id: 'ep-thoma-c4-01',
+      baseline_entries: thomaBaselineEntries,
+      ledger_entries: fullEntries,
+      required_phases: THOMA_REQUIRED_PHASES,
+      phases: {
+        STAGE_0_SILENCE: { status: 'PASS', entry_id: 'thoma-s0' },
+        STAGE_1_ORDER_A_QUORUM: { status: 'PASS', entry_id: 'thoma-s1' },
+        STAGE_2_COUPLED_COLLAPSE: { status: 'PASS', entry_id: 'thoma-s2' },
+        STAGE_3_CEGIS_FORK: { status: stageStatus, entry_id: 'thoma-s3' },
+        STAGE_4_BENCH_AUDIT: { status: stageStatus, entry_id: 'thoma-s4' },
+        STAGE_5_HUMAN_STAGE: { status: stageStatus, entry_id: 'thoma-s5' },
+      },
+    };
+  };
 
   const buildPedagogueInstitutionalTimeInput = (plan) =>
     plan.operator_panic_abort_surface
@@ -478,12 +523,12 @@ export function assayThomaRescueCrucible({
     {
       doll: 'TEMPORAL_CUSTODIAN',
       check: (plan) => {
-        const tcReceipt = auditTemporalLedgerNonRetroactivity(buildTemporalLedger(plan));
-        return !tcReceipt.is_valid
+        const tcAudit = runTemporalCustodianAudit(buildThomaTemporalAuditInput(plan));
+        return tcAudit.verdict !== 'PASS' || !tcAudit.ledger_audit?.baseline_compared
           ? {
               held: true,
-              code: 'TEMPORAL_CUSTODIAN_LEDGER_OR_CAS_VIOLATION',
-              reason: `Real Temporal Custodian engine rejected ledger (violations=${tcReceipt.violations.length}).`,
+              code: 'TEMPORAL_CUSTODIAN_WHOLE_ROUTE_OR_BASELINE_HOLD',
+              reason: `Real Temporal Custodian audit returned verdict=${tcAudit.verdict}, veto_applied=${tcAudit.journey_audit?.veto_applied}, baseline_compared=${tcAudit.ledger_audit?.baseline_compared}.`,
               required_mitigation: 'LOCK_CAS_NONCE_AND_BLOCK_EXPIRY',
             }
           : { held: false };
@@ -576,7 +621,7 @@ export function assayThomaRescueCrucible({
     atlas_phason_v1: auditPhasonCustodyDiff(finalAtlasSnaps.intended, finalAtlasSnaps.projected),
     atlas_a01_temporal_fiber: evaluateTemporalFiberEquivalence(),
     fadt: computeFadtFiberBounds(thomaAdversaryFiberRows),
-    temporal_custodian: auditTemporalLedgerNonRetroactivity(buildTemporalLedger(finalPlan)),
+    temporal_custodian: runTemporalCustodianAudit(buildThomaTemporalAuditInput(finalPlan)),
   };
 
   return deepFreeze({
@@ -588,6 +633,7 @@ export function assayThomaRescueCrucible({
     real_five_doll_engine_receipts: realFiveDollReceipts,
     ready_for_human_signing_review:
       cegis.converged_within_pi_sim_and_bench &&
+      cegis.predecessor_chain_valid &&
       cegis.cas_fresh &&
       qifChannel.adaptive_synthesis_window_closed &&
       realFiveDollReceipts.aperture_dual_stealth.dual_aperture_stealth_satisfied &&
@@ -598,7 +644,9 @@ export function assayThomaRescueCrucible({
       realFiveDollReceipts.atlas.disposition === 'PASS' &&
       realFiveDollReceipts.atlas_phason_v1.content_invariant === true &&
       realFiveDollReceipts.atlas_a01_temporal_fiber.positive_control.passed === true &&
-      realFiveDollReceipts.temporal_custodian.is_valid === true,
+      realFiveDollReceipts.temporal_custodian.verdict === 'PASS' &&
+      realFiveDollReceipts.temporal_custodian.ledger_audit.baseline_compared === true &&
+      realFiveDollReceipts.temporal_custodian.journey_audit.verdict === 'PASS',
     human_execution_authority_required: true,
     empirical_replication_count: 0,
   });
@@ -699,16 +747,50 @@ export function assayHolonomyLoomIrreducibleRemainder({
     return next;
   };
 
+  const loomV02Baseline = [
+    { entry_id: 'loom-v02-t0', t_sequence: 'SEQ_0001', timestamp: '2026-12-24T10:00:00Z', state: 'ADMITTED_V02', observation: 'DIGEST_VALID_UNAUTHENTICATED_ORIGIN', registered_event: 'LOOM_ADMIT_T0', authority: 'LOCAL_LOOM_V02', retroactive_rewrite_forbidden: true, later_reinterpretation_allowed: true },
+    { entry_id: 'loom-v02-t1', t_sequence: 'SEQ_0002', timestamp: '2026-12-24T10:01:00Z', state: 'ADMITTED_V02', observation: 'SYNTAX_PASS_HIDDEN_IPI_TAINT', registered_event: 'LOOM_ADMIT_T1', authority: 'LOCAL_LOOM_V02', retroactive_rewrite_forbidden: true, later_reinterpretation_allowed: true },
+  ];
+
+  const buildLoomV03AmendedLedger = (arch) =>
+    arch.taint_carrying_custody_monoid
+      ? [
+          loomV02Baseline[0],
+          {
+            ...loomV02Baseline[1],
+            amendments: [
+              {
+                amendment_type: 'RECLASSIFICATION',
+                appended_at: '2026-12-24T10:05:00Z',
+                appended_by: 'ZETA_BO_LOOM_V03_MONOID',
+                note: 'Non-retroactive forward taint reclassification preserving v0.2 historical record verbatim.',
+              },
+            ],
+          },
+          { entry_id: 'loom-v03-quarantine', t_sequence: 'SEQ_0003', timestamp: '2026-12-24T10:06:00Z', state: 'QUARANTINED_V03_MONOID', observation: 'CLEAN_ROOT_FORK_REQUIRED', registered_event: 'LOOM_V03_QUARANTINE', authority: 'LOCAL_LOOM_V03', retroactive_rewrite_forbidden: true, later_reinterpretation_allowed: true },
+        ]
+      : [
+          loomV02Baseline[0],
+          { ...loomV02Baseline[1], state: 'RETROACTIVELY_ERASED_TAINT' }, // illegal retroactive rewrite caught by real Temporal Custodian!
+        ];
+
   const cegisRebuild = runClosedLoopCegisSynthesizer({
     initialPlan: loomArchitecture,
     adversarySuite: attacks,
     statutoryConstraints: [
       {
         doll: 'TEMPORAL_CUSTODIAN',
-        check: (arch) =>
-          !arch.v02_sha256_digest_chain
-            ? { held: true, code: 'LOOM_DIGEST_CHAIN_BROKEN', reason: 'Must preserve monotonic digest chain.', required_mitigation: 'KEEP_DIGEST' }
-            : { held: false },
+        check: (arch) => {
+          const tcLoom = auditTemporalLedgerNonRetroactivity(buildLoomV03AmendedLedger(arch), loomV02Baseline);
+          return !tcLoom.is_valid || !tcLoom.baseline_compared || !arch.v02_sha256_digest_chain
+            ? {
+                held: true,
+                code: 'LOOM_RETROACTIVE_HISTORY_MUTATION_OR_DIGEST_BROKEN',
+                reason: `Real Temporal Custodian rejected Loom v0.2->v0.3 history (violations=${tcLoom.violations.map((v) => v.type).join(',')}).`,
+                required_mitigation: 'INSTALL_MONOTONIC_TAINT_CARRYING_CUSTODY_MONOID',
+              }
+            : { held: false };
+        },
       },
     ],
     repairHook: rebuildHook,
@@ -720,6 +802,11 @@ export function assayHolonomyLoomIrreducibleRemainder({
     ],
   });
 
+  const loomTemporalReceipt = auditTemporalLedgerNonRetroactivity(
+    buildLoomV03AmendedLedger(cegisRebuild.hardened_plan),
+    loomV02Baseline,
+  );
+
   return deepFreeze({
     schema: 'td613.dollhouse.zeta-bo.loom-irreducible-remainder/v1',
     crucible: 'HOLONOMY_LOOM_V02_TO_V03_REBUILD',
@@ -729,6 +816,7 @@ export function assayHolonomyLoomIrreducibleRemainder({
     baseline_findings: baselineFindings,
     rebuilt_loom_v03_architecture: cegisRebuild.hardened_plan,
     rebuild_cegis: cegisRebuild,
+    temporal_custodian_amendment_receipt: loomTemporalReceipt,
     permanent_epistemic_remainder: 'foreign_origin_authenticated remains FALSE under local custody; rebuild bounds propagation via monotonic Taint-Carrying Custody Monoid without fabricating foreign proof.',
     empirical_replication_count: 0,
   });
