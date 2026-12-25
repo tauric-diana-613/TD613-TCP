@@ -125,6 +125,14 @@ test('Emergent Predator Propositions NC-16..NC-20 & Full NC-1..NC-20 Suite', () 
   assert.equal(nc20.guarded_precall_codehash_blocks_malicious_call, true);
   assert.equal(nc20.guarded_atomic_sweep_and_revoke_closes_backdoor, true);
 
+  // RP-27 hostile negative controls: disabling either guard must fail closed dynamically (no hardcoded false)
+  const nc20NoCodehash = verifyNC20Eip7702SilentSkipAndAllowanceBackdoor({ codehashGuardEnabled: false });
+  assert.equal(nc20NoCodehash.guarded_precall_codehash_blocks_malicious_call, false);
+  assert.equal(nc20NoCodehash.verified, false);
+  const nc20NoRevoke = verifyNC20Eip7702SilentSkipAndAllowanceBackdoor({ atomicSweepAndRevoke: false });
+  assert.equal(nc20NoRevoke.guarded_atomic_sweep_and_revoke_closes_backdoor, false);
+  assert.equal(nc20NoRevoke.verified, false);
+
   // Backwards-compatible 19-prop suite plus full 20-prop suite
   const full19 = runPredatorZetaBoNC1ToNC19Suite();
   assert.equal(full19.all_verified, true);
@@ -254,18 +262,31 @@ test('ZETA-BO Predator Engine: THOMA Challenge No. 4, Holonomy Loom Remainder & 
   assert.equal(loom.temporal_custodian_amendment_receipt.baseline_compared, true);
   assert.equal(loom.rebuilt_loom_v03_architecture.taint_carrying_custody_monoid, true);
   assert.equal(loom.rebuilt_loom_v03_architecture.control_vs_data_plane_capability_isolation, true);
+  assert.equal(loom.rebuilt_loom_v03_architecture.v02_self_reported_policy_flag, false);
+  assert.equal(loom.paranoid_mutation_sensitivity.total_mutants_tested, 7);
+  assert.equal(loom.paranoid_mutation_sensitivity.mutants_killed, 7);
+  assert.equal(loom.paranoid_mutation_sensitivity.zero_decorative_defenses, true);
 
   const recon = assayReconSalonCounterRecon();
   assert.equal(recon.converged, true);
   assert.equal(recon.cegis.hardened_plan.action_sufficient_early_stop, true);
+  assert.match(recon.cegis.cegis_trace[0].statutory_holds[0].reason, /Real Atlas holonomy engine/);
+  assert.equal(recon.paranoid_mutation_sensitivity.total_mutants_tested, 4);
+  assert.equal(recon.paranoid_mutation_sensitivity.mutants_killed, 4);
+  assert.equal(recon.paranoid_mutation_sensitivity.zero_decorative_defenses, true);
   assert.equal(recon.atlas_a01_continuation_witness.capability_id, 'A-01');
   assert.equal(recon.atlas_a01_continuation_witness.positive_control_passed, true);
   assert.equal(recon.atlas_a01_continuation_witness.negative_control_passed, true);
 
-  const battery = runFullZetaBoPredatorBattery();
+  const battery = runFullZetaBoPredatorBattery({ sourceRevision: customRev });
   assert.equal(battery.all_crucibles_converged_within_declared_pi_sim, true);
+  assert.equal(battery.estate_wide_mutation_sensitivity.total_mutants_tested, 29);
+  assert.equal(battery.estate_wide_mutation_sensitivity.mutants_killed, 29);
+  assert.equal(battery.estate_wide_mutation_sensitivity.mutation_kill_rate, 1);
+  assert.equal(battery.estate_wide_mutation_sensitivity.zero_decorative_defenses, true);
   assert.equal(battery.western_horizon_empirical_credit_granted, 0);
   assert.equal(battery.empirical_replication_count, 0);
+  assert.throws(() => runFullZetaBoPredatorBattery({ sourceRevision: 'bad-sha' }), /Invalid sourceRevision/);
 });
 
 test('Hostile Negative Controls: Stale CAS Drift & Unresolved Loop-2 Statutory Hold Cannot Be Smoothed Away', () => {

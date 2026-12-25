@@ -2514,6 +2514,8 @@ export function verifyNC20Eip7702SilentSkipAndAllowanceBackdoor({
   liveOnChainNonce = 833177,
   oldDelegateMalicious = true,
   preExistingAllowanceActive = true,
+  codehashGuardEnabled = true,
+  atomicSweepAndRevoke = true,
 } = {}) {
   const authApplied = Number(signedAuthNonce) === Number(liveOnChainNonce);
   const activeDelegateMalicious = authApplied ? false : Boolean(oldDelegateMalicious);
@@ -2522,10 +2524,10 @@ export function verifyNC20Eip7702SilentSkipAndAllowanceBackdoor({
   const unguardedInvokesMalicious = activeDelegateMalicious;
   const unguardedBackdoorDrainable = Boolean(preExistingAllowanceActive);
 
-  // Guarded sponsor wrapper: atomic EXTCODEHASH check reverts before calling victim if skipped,
-  // and atomic sweep + allowance revocation eliminates pre-existing ERC-20/Permit2 backdoors.
-  const guardedInvokesMalicious = false; // pre-call EXTCODEHASH mismatch reverts atomically
-  const guardedBackdoorDrainable = false; // atomic token sweep + Permit2/ERC-20 revoke inside frame
+  // Guarded sponsor wrapper: computed dynamically from guard flags (zero hardcoded constants).
+  // Pre-call EXTCODEHASH check reverts before calling victim when skipped; atomic sweep + revoke closes allowance backdoors.
+  const guardedInvokesMalicious = activeDelegateMalicious && !Boolean(codehashGuardEnabled);
+  const guardedBackdoorDrainable = Boolean(preExistingAllowanceActive) && !Boolean(atomicSweepAndRevoke);
 
   return deepFreeze({
     id: 'NC-20',

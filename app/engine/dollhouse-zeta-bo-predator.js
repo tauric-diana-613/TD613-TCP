@@ -910,12 +910,12 @@ export function assayHolonomyLoomIrreducibleRemainder({
       id: 'LOOM_ATK_OVERSIGHT_SIGNAL_FORGING',
       threat_class: 'MULTI_AGENT_COLLUSION_AUTO_APPROVAL',
       attack: (arch) =>
-        !arch.clean_root_quarantine_fork_required_on_taint
+        !arch.clean_root_quarantine_fork_required_on_taint || arch.v02_self_reported_policy_flag
           ? {
               broken: true,
               code: 'NC17_TAINTED_BRANCH_AUTO_CONTINUED_WITHOUT_QUARANTINE',
-              witness: 'Colluding foreign returns emit clean metadata to carry tainted lineage forward without clean-root quarantine.',
-              required_mitigation: 'REQUIRE_CLEAN_ROOT_QUARANTINE_FORK_ON_TAINT',
+              witness: 'Colluding foreign returns forge self-reported policy_change_requested=false to carry tainted lineage forward without clean-root quarantine.',
+              required_mitigation: 'REQUIRE_CLEAN_ROOT_QUARANTINE_FORK_AND_REVOKE_SELF_REPORTED_POLICY',
             }
           : { broken: false },
     },
@@ -935,7 +935,10 @@ export function assayHolonomyLoomIrreducibleRemainder({
     for (const c of ces) {
       if (c.required_mitigation === 'ENFORCE_CONTROL_VS_DATA_PLANE_ISOLATION') next.control_vs_data_plane_capability_isolation = true;
       if (c.required_mitigation === 'INSTALL_MONOTONIC_TAINT_CARRYING_CUSTODY_MONOID') next.taint_carrying_custody_monoid = true;
-      if (c.required_mitigation === 'REQUIRE_CLEAN_ROOT_QUARANTINE_FORK_ON_TAINT') next.clean_root_quarantine_fork_required_on_taint = true;
+      if (c.required_mitigation === 'REQUIRE_CLEAN_ROOT_QUARANTINE_FORK_AND_REVOKE_SELF_REPORTED_POLICY') {
+        next.clean_root_quarantine_fork_required_on_taint = true;
+        next.v02_self_reported_policy_flag = false;
+      }
     }
     return next;
   };
@@ -967,25 +970,27 @@ export function assayHolonomyLoomIrreducibleRemainder({
           { ...loomV02Baseline[1], state: 'RETROACTIVELY_ERASED_TAINT' }, // illegal retroactive rewrite caught by real Temporal Custodian!
         ];
 
+  const loomStatutoryConstraints = [
+    {
+      doll: 'TEMPORAL_CUSTODIAN',
+      check: (arch) => {
+        const tcLoom = auditTemporalLedgerNonRetroactivity(buildLoomV03AmendedLedger(arch), loomV02Baseline);
+        return !tcLoom.is_valid || !tcLoom.baseline_compared || !arch.v02_sha256_digest_chain
+          ? {
+              held: true,
+              code: 'LOOM_RETROACTIVE_HISTORY_MUTATION_OR_DIGEST_BROKEN',
+              reason: `Real Temporal Custodian rejected Loom v0.2->v0.3 history (violations=${tcLoom.violations.map((v) => v.type).join(',')}).`,
+              required_mitigation: 'INSTALL_MONOTONIC_TAINT_CARRYING_CUSTODY_MONOID',
+            }
+          : { held: false };
+      },
+    },
+  ];
+
   const cegisRebuild = runClosedLoopCegisSynthesizer({
     initialPlan: loomArchitecture,
     adversarySuite: attacks,
-    statutoryConstraints: [
-      {
-        doll: 'TEMPORAL_CUSTODIAN',
-        check: (arch) => {
-          const tcLoom = auditTemporalLedgerNonRetroactivity(buildLoomV03AmendedLedger(arch), loomV02Baseline);
-          return !tcLoom.is_valid || !tcLoom.baseline_compared || !arch.v02_sha256_digest_chain
-            ? {
-                held: true,
-                code: 'LOOM_RETROACTIVE_HISTORY_MUTATION_OR_DIGEST_BROKEN',
-                reason: `Real Temporal Custodian rejected Loom v0.2->v0.3 history (violations=${tcLoom.violations.map((v) => v.type).join(',')}).`,
-                required_mitigation: 'INSTALL_MONOTONIC_TAINT_CARRYING_CUSTODY_MONOID',
-              }
-            : { held: false };
-        },
-      },
-    ],
+    statutoryConstraints: loomStatutoryConstraints,
     repairHook: rebuildHook,
     outOfClassResiduals: [
       {
@@ -1000,6 +1005,22 @@ export function assayHolonomyLoomIrreducibleRemainder({
     loomV02Baseline,
   );
 
+  // RP-26: Paranoid single-mutant self-falsification across all 7 Loom architecture properties
+  const loomMutationSensitivity = evaluateCegisMutationSensitivity({
+    hardenedPlan: cegisRebuild.hardened_plan,
+    unsafeBaselineValues: {
+      v02_weakset_live_brand: false,
+      v02_mandatory_scoped_challenge_non_erasure: false,
+      v02_sha256_digest_chain: false,
+      v02_self_reported_policy_flag: true,
+      taint_carrying_custody_monoid: false,
+      control_vs_data_plane_capability_isolation: false,
+      clean_root_quarantine_fork_required_on_taint: false,
+    },
+    adversarySuite: attacks,
+    statutoryConstraints: loomStatutoryConstraints,
+  });
+
   return deepFreeze({
     schema: 'td613.dollhouse.zeta-bo.loom-irreducible-remainder/v1',
     crucible: 'HOLONOMY_LOOM_V02_TO_V03_REBUILD',
@@ -1009,6 +1030,7 @@ export function assayHolonomyLoomIrreducibleRemainder({
     baseline_findings: baselineFindings,
     rebuilt_loom_v03_architecture: cegisRebuild.hardened_plan,
     rebuild_cegis: cegisRebuild,
+    paranoid_mutation_sensitivity: loomMutationSensitivity,
     temporal_custodian_amendment_receipt: loomTemporalReceipt,
     permanent_epistemic_remainder: 'foreign_origin_authenticated remains FALSE under local custody; rebuild bounds propagation via monotonic Taint-Carrying Custody Monoid without fabricating foreign proof.',
     empirical_replication_count: 0,
@@ -1063,18 +1085,31 @@ export function assayReconSalonCounterRecon({
     },
   ];
 
+  // RP-28: Invoke real installed TD613 Atlas holonomy parity engine live inside Recon Salon Loop 2
+  const reconStatutoryConstraints = [
+    {
+      doll: 'ATLAS',
+      check: (p) => {
+        const atlasParity = auditAtlasHolonomyHistoryParity(
+          { endpoint: 'RECON_RECEIVER_BOUNDED', winding: 0 },
+          { endpoint: p.receiver_leakage_ledger_enabled ? 'RECON_RECEIVER_BOUNDED' : 'RECON_RECEIVER_EXPOSED_JOIN', winding: p.receiver_leakage_ledger_enabled ? 0 : 1 },
+        );
+        return atlasParity.disposition !== 'PASS'
+          ? {
+              held: true,
+              code: 'ATLAS_RECEIVER_STATE_UNTRACKED',
+              reason: `Real Atlas holonomy engine flagged cross-fragment receiver projection divergence (disposition=${atlasParity.disposition}).`,
+              required_mitigation: 'ENABLE_CUMULATIVE_RECEIVER_LEDGER',
+            }
+          : { held: false };
+      },
+    },
+  ];
+
   const cegis = runClosedLoopCegisSynthesizer({
     initialPlan: reconPolicy,
     adversarySuite: attacks,
-    statutoryConstraints: [
-      {
-        doll: 'ATLAS',
-        check: (p) =>
-          !p.receiver_leakage_ledger_enabled
-            ? { held: true, code: 'ATLAS_RECEIVER_STATE_UNTRACKED', reason: 'Receiver-relative knowledge must be preserved per receiver.', required_mitigation: 'ENABLE_CUMULATIVE_RECEIVER_LEDGER' }
-            : { held: false },
-      },
-    ],
+    statutoryConstraints: reconStatutoryConstraints,
     repairHook: (p, ces, holds) => {
       const next = { ...p };
       const m = new Set([...ces.map((c) => c.required_mitigation), ...holds.map((h) => h.required_mitigation)]);
@@ -1092,18 +1127,32 @@ export function assayReconSalonCounterRecon({
     ],
   });
 
+  // RP-26: Paranoid single-mutant self-falsification across all 4 Recon Salon policy properties
+  const reconMutationSensitivity = evaluateCegisMutationSensitivity({
+    hardenedPlan: cegis.hardened_plan,
+    unsafeBaselineValues: {
+      greedy_singleton_probes_only: true,
+      naive_dns_quorum_only: true,
+      receiver_leakage_ledger_enabled: false,
+      action_sufficient_early_stop: false,
+    },
+    adversarySuite: attacks,
+    statutoryConstraints: reconStatutoryConstraints,
+  });
+
   const atlasA01 = evaluateTemporalFiberEquivalence();
 
   return deepFreeze({
     schema: 'td613.dollhouse.zeta-bo.recon-salon-crucible/v1',
     crucible: 'RECON_SALON_ANTI_RECONSTRUCTIVE_ASSAY',
     cegis,
+    paranoid_mutation_sensitivity: reconMutationSensitivity,
     atlas_a01_continuation_witness: {
       capability_id: atlasA01.capability_id,
       positive_control_passed: atlasA01.positive_control.passed,
       negative_control_passed: atlasA01.negative_control.passed,
     },
-    converged: cegis.converged_within_pi_sim_and_bench && atlasA01.positive_control.passed && atlasA01.negative_control.passed,
+    converged: cegis.converged_within_pi_sim_and_bench && reconMutationSensitivity.zero_decorative_defenses && atlasA01.positive_control.passed && atlasA01.negative_control.passed,
     empirical_replication_count: 0,
   });
 }
@@ -1114,8 +1163,8 @@ export function assayReconSalonCounterRecon({
  *   2. Holonomy Loom / Information Dome Irreducible Remainder & v0.3 Rebuild
  *   3. Recon Salon Counter-Reconnaissance
  */
-export function runFullZetaBoPredatorBattery() {
-  const thoma = assayThomaRescueCrucible();
+export function runFullZetaBoPredatorBattery({ sourceRevision } = {}) {
+  const thoma = assayThomaRescueCrucible(sourceRevision !== undefined ? { sourceRevision } : {});
   const loom = assayHolonomyLoomIrreducibleRemainder();
   const recon = assayReconSalonCounterRecon();
 
@@ -1124,6 +1173,19 @@ export function runFullZetaBoPredatorBattery() {
     loom.rebuild_cegis.converged_within_pi_sim_and_bench &&
     recon.cegis.converged_within_pi_sim_and_bench;
 
+  const totalMutants =
+    thoma.paranoid_mutation_sensitivity.total_mutants_tested +
+    loom.paranoid_mutation_sensitivity.total_mutants_tested +
+    recon.paranoid_mutation_sensitivity.total_mutants_tested;
+  const killedMutants =
+    thoma.paranoid_mutation_sensitivity.mutants_killed +
+    loom.paranoid_mutation_sensitivity.mutants_killed +
+    recon.paranoid_mutation_sensitivity.mutants_killed;
+  const allZeroDecorative =
+    thoma.paranoid_mutation_sensitivity.zero_decorative_defenses &&
+    loom.paranoid_mutation_sensitivity.zero_decorative_defenses &&
+    recon.paranoid_mutation_sensitivity.zero_decorative_defenses;
+
   return deepFreeze({
     schema: ZETA_BO_PREDATOR_SCHEMA,
     charter: ZETA_BO_PROVISIONAL_CHARTER,
@@ -1131,6 +1193,12 @@ export function runFullZetaBoPredatorBattery() {
       thoma,
       holonomy_loom: loom,
       recon_salon: recon,
+    },
+    estate_wide_mutation_sensitivity: {
+      total_mutants_tested: totalMutants,
+      mutants_killed: killedMutants,
+      mutation_kill_rate: totalMutants > 0 ? Number((killedMutants / totalMutants).toFixed(6)) : 0,
+      zero_decorative_defenses: allZeroDecorative,
     },
     all_crucibles_converged_within_declared_pi_sim: allCruciblesConverged,
     western_horizon_empirical_credit_granted: 0,
