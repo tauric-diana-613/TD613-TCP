@@ -1,57 +1,61 @@
 # [PROSPECTIVE · DO NOT MERGE · HUMAN REOPENING RESERVED] Western Horizon `#1002` × Loom Golden Egg Empirical Campaign Prospectus V1
 
-> **CONSTITUTIONAL STATUS:** `PROSPECTIVE_READINESS_ONLY` · **`western_horizon_empirical_credit = 0`** · **Issue `#1002` REMAINS AT REST** · **DO NOT MERGE — HUMAN REOPENING RESERVED TO TAWANNA C. MILLER (`tauric.diana.613`)**
+> **CONSTITUTIONAL STATUS:** `PROSPECTIVE_READINESS_ONLY` · **`golden_egg_earned = false`** · **`western_horizon_empirical_credit = 0`** · **`zeta_bo_empirical_credit = 0`** · **`digital_twin_exteriority_credit = 0`** · **Issue `#1002` REMAINS AT REST** · **DO NOT MERGE — HUMAN REOPENING RESERVED TO TAWANNA C. MILLER (`tauric.diana.613`)**
 
-**Commission:** `RPB-B-8` (Prospective Readiness PR for Emergence HQ visibility & 1–2 week seamless resumption)  
-**Predecessor Baselines Locked on `main`:**
-- Aperture `v3.3-alpha` multi-axis replay-envelope stability witnessed (`PR #1866`, deployed via Issue `#405` on `ea07ebdbc01bac8dcfb3184b2930c4aa64782b48`)
-- Estate-wide `ZETA-BO` universal hypotheses `H1`–`H4` & 7 non-submodular counterexamples (`RPB-B-4`, `PR #1868`, Encyclopedia accession `R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221`)
-- Recon Salon / THOMA V4.1 (`PR #1865`)
+**Commission:** `RPB-B-8` (Prospective Readiness PR for Emergence HQ visibility & canonical `#1002` resumption)  
+**Canonical Western Horizon Lineage Anchors (Verbatim):**
+- `dollhouse/lineage/README.md:15` — exact five-surface Golden Egg standard: `L <= 0.5 bits, R <= 0.2, J <= 0.1 bits, G empirical binding and C observed matched return on one qualified immutable episode, with the required distinct routes/returns, common frame and custody`.
+- `dollhouse/lineage/originals/rest-1002-western_horizon_current_estate_concordance_v0_1.md.source.md` — `GOLDEN_EGG_EARNED = FALSE`, `LANDING != ACTIVATION`.
+- `dollhouse/lineage/originals/western-992-loom_golden_egg_same_episode_acquisition_preregistration_v0_1.md.source.md` — preregistered five-surface object $O = \{\text{observer}, \text{reconstruction}, \text{joining}, \text{geometry}, \text{matched\_return}\}$ on one qualified immutable episode (`episode_id`, `custody_id`, `comparison_frame_id`), distinct control/protected routes and observed returns, rejecting `matched_reader_validation` and `recovery_tail` proxies.
+- `dollhouse/lineage/originals/western-992-golden-egg-feasible-region.js.source.md` — `observer_leakage_bits <= 0.5`, `reconstruction_distance <= 0.2`, `joining_synergy_bits <= 0.1`.
+- `docs/reentry/APERTURE_BROWSER_FINDINGS.md:66` — Aperture joining exposure is explicitly distinct from Western Horizon Golden Egg `J` (`joining_synergy_bits`).
 
 ---
 
 ## 1. Purpose & Non-Circularity Firewall
 
-This prospective PR stages the complete mathematical, custodial, and executable readiness infrastructure for the future **Western Horizon `#1002` × Loom Golden Egg** empirical campaign so that Emergence HQ can inspect the architecture now and Tawanna can reopen `#1002` cleanly in 1–2 weeks without losing momentum or violating any TD613 empirical firebreak.
+This prospective PR stages the canonical readiness evaluator, pre-commitment CLI, and empirical campaign prospectus for the future **Western Horizon `#1002` × Loom Golden Egg** empirical campaign so that Emergence HQ can inspect the architecture now and Tawanna can reopen `#1002` cleanly without altering canonical Western Horizon coordinates or violating any TD613 empirical firebreak.
 
-**Hard Constitutional Invariants (Enforced in Code by `golden-egg-readiness-evaluator.js`):**
-1. **`western_horizon_empirical_credit === 0`** on every synthetic, development, in-session, or same-custodian episode.
-2. **`SHARED_ACQUISITION != INDEPENDENT_REPLICATION`:** Any episode where `custodian_id === generator_id`, `external_custodian_verified !== true`, or `specimen_origin === 'SYNTHETIC'` is deterministically rejected from empirical credit.
+**Hard Constitutional Invariants (Enforced in Code by `golden-egg-readiness-evaluator.js` and `scripts/verify-wh1002-precommitment.mjs`):**
+1. **`golden_egg_earned === false`** and **`western_horizon_empirical_credit === 0`** on every synthetic, digital-twin, CEGIS sandbox, development, in-session, or same-custodian episode.
+2. **`SHARED_ACQUISITION != INDEPENDENT_REPLICATION`:** Any episode where `custodian_id === generator_id`, `external_custodian_verified !== true`, or `specimen_origin !== 'EXTERNAL_EMPIRICAL'` (including `SYNTHETIC`, `DIGITAL_TWIN`, `CEGIS_SANDBOX`, `ZETA_BO_TWIN`) is deterministically rejected from empirical and exteriority credit.
 3. **`auto_reopen_issue_1002 === false`:** No script, CI run, or agent can reopen Issue `#1002` or award Golden Egg completion. Only an explicit human reopening gesture by Tawanna C. Miller can lift `#1002` from rest.
+4. **Zero Canonical Surface Drift (`HELD_CANONICAL_SURFACE_DRIFT`):** Any attempt to redefine `(L, R, J, G, C)` away from the pinned `#992` / `rest-1002` / `dollhouse/lineage/README.md:15` coordinates fails closed.
 
 ---
 
-## 2. Five-Surface Golden Egg Acceptance Set $E^*$
+## 2. Canonical Five-Surface Golden Egg Acceptance Set $E^*$
 
-An independent, externally custodied empirical episode qualifies for human Golden Egg review **only if** all five non-fungible surfaces in $E^*$ are simultaneously satisfied without scalar collapsing:
+An independent, externally custodied empirical episode qualifies for human Golden Egg review **only if** all five canonical non-fungible surfaces in $E^*$ are simultaneously satisfied on **one qualified immutable episode** (`episode_id`, `custody_id`, `comparison_frame_id`) without scalar collapsing or proxy substitution:
 
-| Surface | Symbol | Quantitative / Structural Criterion | Failure Disposition |
-| :--- | :---: | :--- | :--- |
-| **1. Leakage / Non-Disclosure Bound** | $L$ | $L \le 0.50$ (receiver-relative privacy & leakage bound across all outward surfaces) | `HELD_SURFACE_L_EXCEEDED` |
-| **2. Reconstruction / Residual Error Bound** | $R$ | $R \le 0.20$ (blind reconstruction residual across independent unseen ground truth) | `HELD_SURFACE_R_EXCEEDED` |
-| **3. Drift / Instability Jump Bound** | $J$ | $J \le 0.10$ (cross-epoch / replay-envelope stability jump under Aperture `v3.3-alpha` multi-axis audit) | `HELD_SURFACE_J_EXCEEDED` |
-| **4. Governance & Provenance Gate** | $G$ | `G === true` (monotonic chronology, signed pre-commitment prior to execution, zero shared-upstream RPC/corpus aliasing under `ZETA-BO` `H4`) | `HELD_SURFACE_G_UNSATISFIED` |
-| **5. Custody & Non-Circularity Gate** | $C$ | `C === true` (independent external custodian distinct from system author/generator, verified clean-room separation, zero secret leakage) | `HELD_SURFACE_C_UNSATISFIED` |
+| Surface | Symbol | Preregistration Axis (`#992`) | Canonical Criterion (`dollhouse/lineage/README.md:15`) | Failure Disposition |
+| :--- | :---: | :--- | :--- | :--- |
+| **1. Observer Leakage** | $L$ | `observer` (`observer_leakage_bits`) | $L \le 0.5\text{ bits}$ (`L <= 0.5 bits`) | `HELD_SURFACE_L_EXCEEDED` |
+| **2. Reconstruction Distance** | $R$ | `reconstruction` (`reconstruction_distance`) | $R \le 0.2$ (`R <= 0.2`) | `HELD_SURFACE_R_EXCEEDED` |
+| **3. Joining Synergy** | $J$ | `joining` (`joining_synergy_bits`) | $J \le 0.1\text{ bits}$ (`J <= 0.1 bits`; explicitly distinct from Aperture browser joining exposure per `docs/reentry/APERTURE_BROWSER_FINDINGS.md:66`) | `HELD_SURFACE_J_EXCEEDED` |
+| **4. Empirical Binding** | $G$ | `geometry` (`empirical_binding`) | `G === true` — empirical binding on one qualified immutable episode with common comparison frame and verified custody | `HELD_SURFACE_G_UNSATISFIED` |
+| **5. Observed Matched Return** | $C$ | `matched_return` (`observed_matched_return`) | `C === true` — observed matched return on the same qualified immutable episode with distinct control and protected routes (`control_route_id !== protected_route_id`) and distinct observed returns (`control_return_id !== protected_return_id`); `matched_reader_validation` and `recovery_tail` proxies are strictly rejected | `HELD_SURFACE_C_UNSATISFIED` |
 
 Formally:
-$$E^* = \left\{ (L, R, J, G, C) \;\middle|\; 0 \le L \le 0.5,\; 0 \le R \le 0.2,\; 0 \le J \le 0.1,\; G = \mathrm{true},\; C = \mathrm{true} \right\}.$$
+$$E^* = \left\{ (L, R, J, G, C) \;\middle|\; 0 \le L \le 0.5\text{ bits},\; 0 \le R \le 0.2,\; 0 \le J \le 0.1\text{ bits},\; G = \mathrm{true}\;(\text{empirical binding}),\; C = \mathrm{true}\;(\text{observed matched return}) \right\}.$$
 
 ---
 
-## 3. Cross-Estate Interlocks Ready for Reopening
+## 3. ZETA-BO (`PR #1868`) Non-Alteration & Zero-Empirical-Credit Cross-Reference
 
-1. **Holonomy Loom & Marrowline Custody:** Three-phase custody journey (`Holonomy Loom origin -> Marrowline continuation -> Portable AIA export`) with Neon OIDC compare-and-swap current-head verification.
-2. **Aperture `v3.3-alpha` Witnessed Replay Envelope:** Uses `WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED` (`auditReplayEnvelopeStability`) to audit $J \le 0.10$ while preserving `diagnostic_stability != question_selection_stability` and `no_scalar_crown = true`.
-3. **ZETA–FADT Universal Hypotheses (`H1`–`H4`):** Uses `verifyNecessaryAndSufficientUniversalZetaFadtTheorem` to flag any non-submodular coupling (`NS-01..NS-07`) or shared-upstream aliasing (`H4`) before granting $G = \mathrm{true}$.
-4. **THOMA V4.1 Blind Reconstruction & External Comparator Baseline:** Supplies the operational forensic workbench and blind pre-commitment discipline piloted in `RPB-B-0`.
+`PR #1868` (`feat/zeta-bo-universal-theorem-and-provenance`, verified at `82b10af1e638020c67e98cb05fde82776cded0c7`) formalizes the unified `RBO-POSG` game, Alvim–Smith QIF channel bounds, Lean 4.14 `NC-1..NC-21` witness theorems, and the adaptive CEGIS Predator engine. Its boundary with Western Horizon `#1002` is strictly fixed:
+
+1. **Design-Only Boundary (`EXPERIMENTAL_DESIGN_ONLY`):** `PR #1868` informs experimental design, pre-flight channel hygiene, and adversarial counterexample screening only. It **never alters, replaces, or renames** any of the five canonical Western Horizon surfaces `(L, R, J, G, C)`.
+2. **Zero Western Horizon Empirical Credit (`zeta_bo_empirical_credit = 0`):** Machine-checked Lean proofs, symbolic algebra scripts, and local digital-twin / CEGIS sandbox simulations establish mathematical and software invariants only; they carry **zero** Western Horizon empirical or exteriority credit (`digital_twin_exteriority_credit = 0`).
+3. **Separate Evidence Classes:** `PR #1866` (Aperture `v3.3-alpha` replay-envelope stability), `PR #1868` (`ZETA-BO` formal theorems & Predator CEGIS), and `PR #1865` (Recon Salon / THOMA V4.1 operational workbench) remain distinct evidence classes and cannot substitute for an external, independently custodied, same-episode Loom acquisition.
 
 ---
 
-## 4. Resume in 1–2 Weeks — Operator Checklist for Tawanna & Emergence HQ
+## 4. Operator Checklist for Human Reopening of `#1002`
 
-When ready to reopen Western Horizon `#1002`:
-1. Confirm `RPB-B-0` Emergence HQ preparatory trial flight and Challenge No. 4 adjudications are recorded.
-2. Designate an independent external custodian (distinct from Antigravity/Kenough and from the evaluation harness author) to seal the fresh unseen corpus/episodes with SHA-256 pre-commitments before execution.
-3. Execute the preregistered external campaign against live Loom + Aperture `v3.3-alpha` + THOMA instrumentation and pass the signed episode receipt into `evaluateGoldenEggEpisodeReadiness(episode)`.
-4. Verify all 5 surfaces of $E^*$ return `PASS` with `non_circularity_verified: true`.
-5. Record explicit human reopening closure on Issue `#1002` before any merge or promotion.
+When Tawanna C. Miller elects to reopen Western Horizon `#1002`:
+1. Confirm `RPB-B-0` Emergence HQ preparatory trial flight and Challenge No. 4 adjudications are recorded separately from `#1002`.
+2. Designate an independent external custodian (distinct from Antigravity/Kenough and from the evaluation harness author) to seal the fresh unseen episode with a domain-separated SHA-256 pre-commitment (`TD613_WH1002_PRECOMMIT_V1:`) prior to execution (`sealed_at_utc < executed_at_utc`).
+3. Acquire **one qualified immutable episode** bearing common `episode_id`, `custody_id`, and `comparison_frame_id`, distinct control and protected routes, and distinct observed matched returns (never `matched_reader_validation` or `recovery_tail` proxies).
+4. Verify the pre-commitment bundle with `node scripts/verify-wh1002-precommitment.mjs --bundle <bundle.json>` and confirm all five canonical surfaces `(L <= 0.5 bits, R <= 0.2, J <= 0.1 bits, G, C)` pass with `non_circularity_verified: true` and `surface_definition_audit.drift_detected: false`.
+5. Record explicit human reopening closure on Issue `#1002` before any merge, promotion, or empirical credit award.
