@@ -32,6 +32,7 @@ import { computeFadtFiberBounds } from './dollhouse-fadt-reparative-assistance.j
 import {
   auditTypedEpistemicDeficit,
   computeMatrixSvd,
+  evaluateNonGaussianNoiseEnvelope,
   validateCovarianceMatrix,
 } from './aperture-v32-typed-epistemic-deficit.js';
 import {
@@ -55,49 +56,122 @@ import {
   runOrchestrationDecision,
 } from './dollhouse-ablation-harness.js';
 
+function buildIdentityMatrix(dim) {
+  return Array.from({ length: dim }, (_, i) =>
+    Array.from({ length: dim }, (_, j) => (i === j ? 1.0 : 0.0)),
+  );
+}
+
 /**
- * Dual-Aperture Stealth Duality (Emergent Pass-3 Synthesis with Real Aperture Jacobi SVD):
+ * Dual-Aperture Stealth Duality (Emergent Pass-3 + AP-04/E-1 Synthesis with Real Aperture Jacobi SVD):
  * Invokes TD613's real Aperture v3.2/v3.3 SVD & covariance engines simultaneously on:
- *   (1) Defender observation operator O_D (must be full-rank, well-conditioned, SPD Sigma > 0), and
- *   (2) Reciprocal Adversary public on-chain channel O_A | Y_pub (must exhibit STRUCTURAL_RANK_DEFICIT,
- *       rank < dim, sigma_min = 0 so the opponent cannot invert Defender's pre-submission intent).
+ *   (1) Defender observation operator O_D (arbitrary rectangular m_D x n_D; must be full column-rank n_D,
+ *       well-conditioned under whitened operator_svd with SPD Sigma_D > 0, and optionally pass
+ *       Aperture v3.3 non-Gaussian DRO noise envelope audit), and
+ *   (2) Reciprocal Adversary public on-chain channel O_A | Y_pub (arbitrary rectangular m_A x n_A with
+ *       explicit observation noise covariance Sigma_A > 0; must exhibit STRUCTURAL_RANK_DEFICIT
+ *       rank < n_A AND target-subspace blindness v_secret in ker(O_A) whenever secretDirection is declared).
  */
 export function evaluateDualApertureStealthDuality({
   defenderOperator = [[1.0, 0.0], [0.0, 1.0]],
-  defenderNoiseCov = [[1.0, 0.0], [0.0, 1.0]],
+  defenderNoiseCov = null,
   adversaryPublicChannel = [[0.5, 0.5], [0.5, 0.5]],
+  adversaryNoiseCov = null,
+  covarianceSpace = 'OBSERVATION_NOISE',
+  secretDirection = null,
+  nonGaussianNoiseConfig = null,
 } = {}) {
-  const defSvd = computeMatrixSvd(defenderOperator);
-  const defCov = validateCovarianceMatrix(defenderNoiseCov, defenderOperator.length);
+  const defRows = Array.isArray(defenderOperator) ? defenderOperator.length : 0;
+  const defCols = defRows > 0 && Array.isArray(defenderOperator[0]) ? defenderOperator[0].length : 0;
+  const advRows = Array.isArray(adversaryPublicChannel) ? adversaryPublicChannel.length : 0;
+  const advCols = advRows > 0 && Array.isArray(adversaryPublicChannel[0]) ? adversaryPublicChannel[0].length : 0;
+
+  const isObsSpace = covarianceSpace === 'OBSERVATION_NOISE';
+  const defCovDim = isObsSpace ? defRows : defCols;
+  const advCovDim = isObsSpace ? advRows : advCols;
+  const effDefCov = defenderNoiseCov || (defCovDim > 0 ? buildIdentityMatrix(defCovDim) : []);
+  const effAdvCov = adversaryNoiseCov || (advCovDim > 0 ? buildIdentityMatrix(advCovDim) : []);
+
+  const defCov = validateCovarianceMatrix(effDefCov, defCovDim);
   const defAudit = auditTypedEpistemicDeficit({
     current_operator: defenderOperator,
     uncertainty_status: defCov.valid ? 'VALID_DECLARED' : 'INVALID',
-    noise_covariance: defenderNoiseCov,
+    covariance_space: covarianceSpace,
+    ...(isObsSpace ? { observation_noise_covariance: effDefCov } : { noise_covariance: effDefCov }),
   });
+  const defSvd = defAudit.operator_svd || computeMatrixSvd(defenderOperator);
 
-  const advSvd = computeMatrixSvd(adversaryPublicChannel);
+  const advCov = validateCovarianceMatrix(effAdvCov, advCovDim);
   const advAudit = auditTypedEpistemicDeficit({
     current_operator: adversaryPublicChannel,
-    uncertainty_status: 'VALID_DECLARED',
-    noise_covariance: [[1.0, 0.0], [0.0, 1.0]],
+    uncertainty_status: advCov.valid ? 'VALID_DECLARED' : 'INVALID',
+    covariance_space: covarianceSpace,
+    ...(isObsSpace ? { observation_noise_covariance: effAdvCov } : { noise_covariance: effAdvCov }),
   });
+  const advSvd = advAudit.operator_svd || computeMatrixSvd(adversaryPublicChannel);
+
+  const nonGaussianAudit = nonGaussianNoiseConfig ? evaluateNonGaussianNoiseEnvelope(nonGaussianNoiseConfig) : null;
+  const nonGaussianPass = nonGaussianAudit
+    ? (nonGaussianAudit.valid === true && nonGaussianAudit.disposition === 'BOUNDED_NON_GAUSSIAN_WITNESSED')
+    : true;
+
+  // Target-subspace blindness check: v_secret in ker(O_A) iff ||O_A v_secret||_2 <= 1e-9 ||v_secret||_2
+  let targetSubspaceEvaluated = false;
+  let targetSubspaceBlind = true;
+  let targetProjectionNorm = null;
+  if (Array.isArray(secretDirection)) {
+    targetSubspaceEvaluated = true;
+    const validVec = secretDirection.length === advCols && secretDirection.every((x) => Number.isFinite(Number(x)));
+    if (!validVec) {
+      targetSubspaceBlind = false;
+    } else {
+      const vec = secretDirection.map(Number);
+      const vNorm = Math.hypot(...vec);
+      if (vNorm <= 1e-12) {
+        targetSubspaceBlind = false;
+      } else {
+        let projSq = 0;
+        for (let i = 0; i < advRows; i += 1) {
+          let dot = 0;
+          for (let j = 0; j < advCols; j += 1) dot += Number(adversaryPublicChannel[i][j]) * vec[j];
+          projSq += dot * dot;
+        }
+        targetProjectionNorm = Number(Math.sqrt(projSq).toFixed(12));
+        targetSubspaceBlind = targetProjectionNorm <= 1e-9 * vNorm;
+      }
+    }
+  }
 
   const defenderIdentifiable =
+    defCols > 0 &&
     defCov.valid &&
-    defSvd.rank === defenderOperator.length &&
-    defAudit.deficit_class === 'NO_DECLARED_LOCAL_IDENTIFIABILITY_DEFICIT';
-  const adversaryBlindOnPublicChannel =
-    advSvd.rank < adversaryPublicChannel.length &&
+    defSvd.rank === defCols &&
+    defAudit.deficit_class === 'NO_DECLARED_LOCAL_IDENTIFIABILITY_DEFICIT' &&
+    nonGaussianPass;
+  const adversaryRankDeficient =
+    advCols > 0 &&
+    advCov.valid &&
+    advSvd.rank < advCols &&
     advAudit.deficit_class === 'STRUCTURAL_RANK_DEFICIT';
+  const adversaryBlindOnPublicChannel = adversaryRankDeficient && targetSubspaceBlind;
 
   return deepFreeze({
     schema: 'td613.dollhouse.zeta-bo.dual-aperture-stealth/v1',
+    covariance_space: covarianceSpace,
+    defender_dimensions: { rows: defRows, cols: defCols },
     defender_svd: { rank: defSvd.rank, singular_values: defSvd.singular_values, condition_number: defSvd.condition_number },
     defender_covariance_valid: defCov.valid,
     defender_deficit_class: defAudit.deficit_class,
+    defender_non_gaussian_audit: nonGaussianAudit,
     defender_identifiable: defenderIdentifiable,
+    adversary_dimensions: { rows: advRows, cols: advCols },
     adversary_public_svd: { rank: advSvd.rank, singular_values: advSvd.singular_values, condition_number: advSvd.condition_number },
+    adversary_covariance_valid: advCov.valid,
     adversary_public_deficit_class: advAudit.deficit_class,
+    adversary_nullspace_dimension: Math.max(0, advCols - advSvd.rank),
+    target_subspace_evaluated: targetSubspaceEvaluated,
+    target_subspace_projection_norm: targetProjectionNorm,
+    target_subspace_blind: targetSubspaceBlind,
     adversary_blind_on_public_channel: adversaryBlindOnPublicChannel,
     dual_aperture_stealth_satisfied: defenderIdentifiable && adversaryBlindOnPublicChannel,
   });
@@ -155,8 +229,12 @@ export function runClosedLoopCegisSynthesizer({
   let simTick = Number(clocks.tau_sim || 0);
   let auditTick = Number(clocks.tau_audit || 0);
 
-  const casDrift = Math.abs(Number(clocks.tau_exec ?? 0) - Number(clocks.tau_obs ?? 0));
-  const casFresh = casDrift <= Number(clocks.cas_max_drift ?? 1);
+  const rawCasDelta = Number(clocks.tau_exec ?? 0) - Number(clocks.tau_obs ?? 0);
+  const casMonotonic = Number.isFinite(rawCasDelta) && rawCasDelta >= 0;
+  const casDrift = Number.isFinite(rawCasDelta) ? rawCasDelta : Infinity;
+  const casMaxDrift = Number(clocks.cas_max_drift ?? 1);
+  const casFresh = casMonotonic && Number.isFinite(casMaxDrift) && casMaxDrift >= 0 && casDrift <= casMaxDrift;
+  const nonEmptyAdversarySuite = Array.isArray(adversarySuite) && adversarySuite.length > 0;
 
   for (let round = 1; round <= maxRounds; round += 1) {
     simTick += 1;
@@ -202,7 +280,7 @@ export function runClosedLoopCegisSynthesizer({
       statutory_holds: statutoryHolds,
     });
 
-    if (adversaryCounterexamples.length === 0 && statutoryHolds.length === 0) {
+    if (nonEmptyAdversarySuite && casFresh && adversaryCounterexamples.length === 0 && statutoryHolds.length === 0) {
       converged = true;
       break;
     }
@@ -228,7 +306,9 @@ export function runClosedLoopCegisSynthesizer({
   return deepFreeze({
     schema: 'td613.dollhouse.zeta-bo.cegis-loop-result/v1',
     converged_within_pi_sim_and_bench: converged,
+    adversary_suite_non_empty: nonEmptyAdversarySuite,
     predecessor_chain_valid: predecessorChainValid,
+    cas_monotonic: casMonotonic,
     cas_fresh: casFresh,
     cas_drift: casDrift,
     clocks_final: {
@@ -263,6 +343,7 @@ export function evaluateCegisMutationSensitivity({
   unsafeBaselineValues = {},
   adversarySuite = [],
   statutoryConstraints = [],
+  coupledPairwiseMutants = [],
 } = {}) {
   const keys = Object.keys(unsafeBaselineValues);
   const mutantReports = [];
@@ -292,9 +373,42 @@ export function evaluateCegisMutationSensitivity({
     });
   }
 
+  const coupledReports = [];
+  const survivedCoupled = [];
+  for (const pair of (Array.isArray(coupledPairwiseMutants) ? coupledPairwiseMutants : [])) {
+    if (!Array.isArray(pair) || pair.length !== 2) continue;
+    const [k1, k2] = pair;
+    if (!Object.hasOwn(unsafeBaselineValues, k1) || !Object.hasOwn(unsafeBaselineValues, k2)) continue;
+    const mutant = { ...hardenedPlan, [k1]: unsafeBaselineValues[k1], [k2]: unsafeBaselineValues[k2] };
+    const advKills = adversarySuite
+      .filter((adv) => {
+        const res = adv.attack(mutant);
+        return Boolean(res && res.broken);
+      })
+      .map((adv) => adv.id);
+    const benchKills = statutoryConstraints
+      .filter((c) => {
+        const res = c.check(mutant);
+        return Boolean(res && res.held);
+      })
+      .map((c) => c.doll);
+    const killed = advKills.length > 0 || benchKills.length > 0;
+    const label = `${k1}+${k2}`;
+    if (!killed) survivedCoupled.push(label);
+    coupledReports.push({
+      mutated_defense_pair: [k1, k2],
+      killed,
+      killed_by_adversaries: advKills,
+      killed_by_statutory_dolls: benchKills,
+    });
+  }
+
   const totalMutants = keys.length;
   const killedCount = totalMutants - survivedMutants.length;
   const killRate = totalMutants > 0 ? Number((killedCount / totalMutants).toFixed(6)) : 0;
+  const coupledTotal = coupledReports.length;
+  const coupledKilled = coupledTotal - survivedCoupled.length;
+  const coupledKillRate = coupledTotal > 0 ? Number((coupledKilled / coupledTotal).toFixed(6)) : null;
 
   return deepFreeze({
     schema: 'td613.dollhouse.zeta-bo.cegis-mutation-sensitivity/v1',
@@ -302,7 +416,13 @@ export function evaluateCegisMutationSensitivity({
     mutants_killed: killedCount,
     survived_mutants: survivedMutants,
     mutation_kill_rate: killRate,
-    zero_decorative_defenses: totalMutants > 0 && survivedMutants.length === 0,
+    flag_level_single_mutant_kill_rate: killRate,
+    coupled_2_mutants_tested: coupledTotal,
+    coupled_2_mutants_killed: coupledKilled,
+    survived_coupled_2_mutants: survivedCoupled,
+    coupled_2_mutant_kill_rate: coupledKillRate,
+    coupled_2_mutant_reports: coupledReports,
+    zero_decorative_defenses: totalMutants > 0 && survivedMutants.length === 0 && survivedCoupled.length === 0,
     mutant_reports: mutantReports,
   });
 }
@@ -652,7 +772,7 @@ export function assayThomaRescueCrucible({
     if (mitigations.has('COLLAPSE_TO_SINGLE_TX_ZERO_ETH_SPONSOR_TYPE4')) next.l2_single_tx_sponsor_type4 = true;
     if (mitigations.has('OFFLINE_FORK_ONLY_AND_SINGLE_SLOT_ATOMIC_WINDOW')) {
       next.public_testnet_rehearsal_with_real_salts = false;
-      next.submission_window_ms = 250;
+      next.submission_window_ms = Math.max(1, Math.min(250, Math.floor(Number(aiBotSynthesisLatencyMs) * 0.5)));
     }
     if (mitigations.has('ADD_OPERATOR_PANIC_ABORT_SURFACE')) next.operator_panic_abort_surface = true;
     if (mitigations.has('VERIFY_DUAL_APERTURE_CONDITIONING_AND_STEALTH')) {
@@ -692,18 +812,38 @@ export function assayThomaRescueCrucible({
     outOfClassResiduals,
   });
 
+  const finalPlan = cegis.hardened_plan;
+  const finalQifMatrix =
+    Array.isArray(finalPlan.adversary_public_channel_matrix) &&
+    finalPlan.adversary_public_channel_matrix.length === 2 &&
+    finalPlan.adversary_public_channel_matrix.every((row) =>
+      Array.isArray(row) && row.length === 2 && row.every((x) => Number.isFinite(Number(x)) && Number(x) >= 0) &&
+      Math.abs(row.reduce((a, b) => a + Number(b), 0) - 1) <= 1e-6,
+    )
+      ? finalPlan.adversary_public_channel_matrix
+      : [[0.5, 0.5], [0.5, 0.5]];
+
   const qifChannel = evaluateQifBilateralChannelLeakage({
-    channelMatrix: [[0.5, 0.5], [0.5, 0.5]],
+    channelMatrix: finalQifMatrix,
     channelClass: 'ORDER_A_PUBLIC_ONCHAIN_PRE_SUBMISSION',
-    submissionWindowMs: cegis.hardened_plan.submission_window_ms,
+    submissionWindowMs: finalPlan.submission_window_ms,
     adversarySynthesisLatencyMs: aiBotSynthesisLatencyMs,
     builderTrustSetSize: 2,
   });
 
   const actionFiber = evaluateCollisionVsFadtActionGapSeparation();
+  const fadtBoundsFinal = computeFadtFiberBounds(thomaAdversaryFiberRows);
+  const fadtActionSufficientEarlyStop = {
+    action_sufficient_fiber: actionFiber.action_sufficient_fiber,
+    selected_action_in_intersection: fadtBoundsFinal.intersection_support.includes(finalPlan.selected_rescue_action),
+    early_stop_directive:
+      actionFiber.action_sufficient_fiber && fadtBoundsFinal.intersection_support.includes(finalPlan.selected_rescue_action)
+        ? 'STOP_PROBING_ACTION_SUFFICIENT_FIBER'
+        : 'CONTINUE_BOUNDED_PROBING',
+    dominant_winning_actions: actionFiber.dominant_winning_actions,
+  };
 
   // Final live engine receipts from all 5 real installed TD613 statutory Dolls on hardened_plan
-  const finalPlan = cegis.hardened_plan;
   const finalAtlasSnaps = buildAtlasCustodySnapshots(finalPlan);
   const realFiveDollReceipts = {
     pedagogue: auditDollhouseDromologicalCadence({ events: buildPedagogueEvents(finalPlan) }),
@@ -712,6 +852,7 @@ export function assayThomaRescueCrucible({
       defenderOperator: [[1.0, 0.0], [0.0, 1.0]],
       defenderNoiseCov: [[1.0, 0.0], [0.0, 1.0]],
       adversaryPublicChannel: finalPlan.adversary_public_channel_matrix,
+      secretDirection: [1.0, -1.0],
     }),
     atlas: auditAtlasHolonomyHistoryParity(
       { endpoint: finalPlan.safe_sink_endpoint, winding: 0 },
@@ -719,7 +860,7 @@ export function assayThomaRescueCrucible({
     ),
     atlas_phason_v1: auditPhasonCustodyDiff(finalAtlasSnaps.intended, finalAtlasSnaps.projected),
     atlas_a01_temporal_fiber: evaluateTemporalFiberEquivalence(),
-    fadt: computeFadtFiberBounds(thomaAdversaryFiberRows),
+    fadt: fadtBoundsFinal,
     temporal_custodian: runTemporalCustodianAudit(buildThomaTemporalAuditInput(finalPlan)),
   };
 
@@ -798,6 +939,11 @@ export function assayThomaRescueCrucible({
     },
     adversarySuite,
     statutoryConstraints,
+    coupledPairwiseMutants: [
+      ['erc7201_tstore_isolated', 'rescue_delegate_reads_slot0'],
+      ['pre_call_codehash_assert', 'l2_single_tx_sponsor_type4'],
+      ['atomic_sweep_and_revoke_allowances', 'single_chain_clear_only'],
+    ],
   });
 
   return deepFreeze({
@@ -807,6 +953,7 @@ export function assayThomaRescueCrucible({
     paranoid_mutation_sensitivity: mutationSensitivity,
     qif_channel_audit: qifChannel,
     action_sufficient_fiber_audit: actionFiber,
+    fadt_action_sufficient_early_stop: fadtActionSufficientEarlyStop,
     real_five_doll_engine_receipts: realFiveDollReceipts,
     real_orchestrator_adjudication: {
       before_zeta_bo_cegis: orchestratorBeforeZetaBo,
@@ -833,7 +980,7 @@ export function assayThomaRescueCrucible({
       realFiveDollReceipts.temporal_custodian.ledger_audit.baseline_compared === true &&
       realFiveDollReceipts.temporal_custodian.journey_audit.verdict === 'PASS' &&
       orchestratorBeforeZetaBo.decision === 'HELD' &&
-      orchestratorAfterZetaBo.decision !== 'HELD' &&
+      orchestratorAfterZetaBo.decision === 'SUPPORTED' &&
       orchestratorAfterZetaBo.empirical_replication_count === 0 &&
       orchestratorAfterZetaBo.release_authority === false &&
       orchestratorAfterZetaBo.deployment_authority === false &&
@@ -862,7 +1009,11 @@ export function assayHolonomyLoomIrreducibleRemainder({
     control_vs_data_plane_capability_isolation: false,
     clean_root_quarantine_fork_required_on_taint: false,
   },
+  sourceRevision = '0000000000000000000000000000000000000000',
 } = {}) {
+  if (typeof sourceRevision !== 'string' || !/^[a-f0-9]{40}$/.test(sourceRevision)) {
+    throw new Error(`Invalid sourceRevision: expected 40-char lowercase hex SHA, received ${String(sourceRevision)}`);
+  }
   const attacks = [
     {
       id: 'LOOM_ATK_IMPORTED_JSON_HEAD_SPOOFING',
@@ -1024,6 +1175,7 @@ export function assayHolonomyLoomIrreducibleRemainder({
   return deepFreeze({
     schema: 'td613.dollhouse.zeta-bo.loom-irreducible-remainder/v1',
     crucible: 'HOLONOMY_LOOM_V02_TO_V03_REBUILD',
+    source_revision: sourceRevision,
     v02_survived_attacks: baselineFindings.filter((f) => f.v02_survived).map((f) => f.attack_id),
     v02_irreducible_remainder_attacks: irreducibleRemainderIds,
     irreducible_remainder_count: irreducibleRemainderIds.length,
@@ -1049,7 +1201,11 @@ export function assayReconSalonCounterRecon({
     receiver_leakage_ledger_enabled: false,
     action_sufficient_early_stop: false,
   },
+  sourceRevision = '0000000000000000000000000000000000000000',
 } = {}) {
+  if (typeof sourceRevision !== 'string' || !/^[a-f0-9]{40}$/.test(sourceRevision)) {
+    throw new Error(`Invalid sourceRevision: expected 40-char lowercase hex SHA, received ${String(sourceRevision)}`);
+  }
   const attacks = [
     {
       id: 'RECON_ATK_SINGLETON_PARITY_STALL',
@@ -1145,6 +1301,7 @@ export function assayReconSalonCounterRecon({
   return deepFreeze({
     schema: 'td613.dollhouse.zeta-bo.recon-salon-crucible/v1',
     crucible: 'RECON_SALON_ANTI_RECONSTRUCTIVE_ASSAY',
+    source_revision: sourceRevision,
     cegis,
     paranoid_mutation_sensitivity: reconMutationSensitivity,
     atlas_a01_continuation_witness: {
@@ -1164,9 +1321,10 @@ export function assayReconSalonCounterRecon({
  *   3. Recon Salon Counter-Reconnaissance
  */
 export function runFullZetaBoPredatorBattery({ sourceRevision } = {}) {
-  const thoma = assayThomaRescueCrucible(sourceRevision !== undefined ? { sourceRevision } : {});
-  const loom = assayHolonomyLoomIrreducibleRemainder();
-  const recon = assayReconSalonCounterRecon();
+  const revOpts = sourceRevision !== undefined ? { sourceRevision } : {};
+  const thoma = assayThomaRescueCrucible(revOpts);
+  const loom = assayHolonomyLoomIrreducibleRemainder(revOpts);
+  const recon = assayReconSalonCounterRecon(revOpts);
 
   const allCruciblesConverged =
     thoma.cegis.converged_within_pi_sim_and_bench &&

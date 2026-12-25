@@ -10,6 +10,9 @@ import {
   ZETA_BO_UNIVERSAL_HYPOTHESES,
   ZETA_BO_UNIVERSAL_STATUS,
   ZETA_BO_UNIVERSAL_THEOREM_SCHEMA,
+  evaluateConditionalMinEntropyReduction,
+  evaluateQifBilateralChannelLeakage,
+  runEmergenceHqJointWarrantExperimentsCtoF,
   runUniversalZetaBoVerificationSuite,
   verifyEclipseOmegaGapDecompositionTheorem,
   verifyNecessaryAndSufficientUniversalZetaFadtTheorem,
@@ -127,4 +130,45 @@ test('RPB-B-4-S01: Lean 4 specification formalizes H1-H4 and all seven counterex
   ]) {
     assert.ok(lean.includes(sym), `Missing Lean 4 theorem/definition: ${sym}`);
   }
+});
+
+test('Coalition Pass #4 Hardening: H-1 explicit supports, H-3 typed MI keys, QIF simplex check & E-3 Emergence HQ Experiments C-F', () => {
+  // H-1: Colliding hypotheses sharing identical action support yield 0 FADT action gap while colliding_hypothesis_count > 0
+  const sharedSup = verifyUniversalBoundedObserverCollisionTheorem({
+    hypothesis_count: 4,
+    image_cardinality: 2,
+    hypothesis_supports: [['SAFE_ACT'], ['SAFE_ACT'], ['SAFE_ACT'], ['SAFE_ACT']],
+  });
+  assert.equal(sharedSup.colliding_hypothesis_count, 4);
+  assert.equal(sharedSup.fadt_support_model, 'DECLARED_EXPLICIT_ACTION_SUPPORTS');
+  assert.equal(sharedSup.fadt_union_intersection_gap, 0);
+
+  // H-3: Delimiter/type collision in evaluateConditionalMinEntropyReduction must NOT conflate "1" vs 1 or "a|b=c"
+  const miTyped = evaluateConditionalMinEntropyReduction({
+    worlds: [
+      { p1: 'a|p2=b', p2: 'c', target: 0 },
+      { p1: 'a', p2: 'b|p2=c', target: 1 },
+    ],
+    probeFns: { p1: (w) => w.p1, p2: (w) => w.p2 },
+    subset: ['p1', 'p2'],
+  });
+  assert.equal(miTyped.mutual_info_bits, 1);
+
+  // QIF simplex validation rejects negative or unnormalized channel rows
+  assert.throws(
+    () => evaluateQifBilateralChannelLeakage({ prior: [0.5, 0.5], channelMatrix: [[0.8, 0.8], [0.5, 0.5]] }),
+    /INVALID_QIF_PROBABILITY_DISTRIBUTION/,
+  );
+
+  // E-3: Emergence HQ Experiments C, D, E, F all verified and wired into full suite
+  const expCF = runEmergenceHqJointWarrantExperimentsCtoF();
+  assert.equal(expCF.all_verified, true);
+  assert.equal(expCF.experiment_c_distributed_vs_common.verified, true);
+  assert.equal(expCF.experiment_d_correlated_error_hypergraph.verified, true);
+  assert.equal(expCF.experiment_e_xor_conditional_novelty.verified, true);
+  assert.equal(expCF.experiment_f_noncommuting_epoch_commutator.verified, true);
+  const full = runUniversalZetaBoVerificationSuite();
+  assert.equal(full.all_passed, true);
+  assert.equal(full.certificate_digest_algorithm, 'NON_CRYPTOGRAPHIC_FNV1A_64_DETERMINISTIC_CHECKSUM');
+  assert.equal(full.emergence_hq_experiments_c_to_f.all_verified, true);
 });

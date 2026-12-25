@@ -119,6 +119,16 @@ assert.equal(regretFail.status, 'HELD_BOUNDARY_REGRET_EXCEEDED');
 assert.equal(regretFail.held_out_consequence_envelope_bounded, false);
 assert.equal(regretFail.no_scalar_crown, true);
 
+// AP-11 hostile controls: invalid threshold_envelope_pct & zero-regret spoofing cannot suppress computed regret
+const badPct = auditReplayEnvelopeStability({ threshold_envelope_pct: 1.5 });
+assert.equal(badPct.status, 'HELD_INVALID_THRESHOLD_ENVELOPE_PCT');
+const spoofedZero = auditReplayEnvelopeStability({
+  threshold_envelope_pct: 0.10,
+  max_allowed_regret_delta: 0.05,
+  held_out_boundary_regret_delta: 0
+});
+assert.ok(spoofedZero.max_boundary_regret_delta >= replayQual.max_boundary_regret_delta);
+
 const tool = fs.readFileSync('app/aperture/tool.html', 'utf8');
 assert.match(tool, /id="apertureV32TypedEpistemicDeficitContract"/);
 assert.match(tool, /id="apertureV32ScanGrammarAddendum"/);

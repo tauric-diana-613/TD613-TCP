@@ -595,7 +595,7 @@ export function executeSpecialistRole(role, domainInput, options = {}) {
       ),
       best_candidate_recommendation: probeEval?.best_candidate?.recommendation ?? null,
       best_candidate_remaining_nullity: probeEval?.best_candidate?.remaining_nullity ?? null,
-      classification_replay_stability: res.classification_replay_stability || 'WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED'
+      classification_replay_stability: res.classification_replay_stability || 'HELD_NOT_YET_WITNESSED'
     };
 
     return {

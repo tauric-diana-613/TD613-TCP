@@ -264,8 +264,8 @@ function requireFadtString(value, label) {
 
 function normalizeSupport(support, label) {
   const values = requireFadtArray(support, `${label} support`);
-  values.forEach((value, index) => requireFadtString(value, `${label} support[${index}]`));
-  return [...new Set(values)].sort();
+  const trimmed = values.map((value, index) => requireFadtString(value, `${label} support[${index}]`).trim());
+  return [...new Set(trimmed)].sort();
 }
 
 function intersect(left, right) {
@@ -331,10 +331,12 @@ export function runFadtAgent(input = {}) {
 
   let coordinate_recovery = null;
   if (Array.isArray(input.candidate_coordinates) && input.candidate_coordinates.length > 0) {
-    const collidingFibers = input.fibres.filter((f, idx) => !results[idx].exact_descended_admissibility);
-    if (collidingFibers.length > 0) {
-      coordinate_recovery = freeze(collidingFibers.reduce((acc, f) => {
-        acc[f.id] = evaluateFadtCoordinateRecovery(f.antecedents, input.candidate_coordinates);
+    const collidingPairs = input.fibres
+      .map((f, idx) => ({ f, fibreId: results[idx].fibre_id, exact: results[idx].exact_descended_admissibility }))
+      .filter((entry) => !entry.exact);
+    if (collidingPairs.length > 0) {
+      coordinate_recovery = freeze(collidingPairs.reduce((acc, { f, fibreId }) => {
+        acc[fibreId] = evaluateFadtCoordinateRecovery(f.antecedents, input.candidate_coordinates);
         return acc;
       }, {}));
     }
@@ -344,7 +346,17 @@ export function runFadtAgent(input = {}) {
   if (input.candidate_rule) {
     discrepancy_audit = freeze(results.reduce((acc, res, idx) => {
       const fiberInput = input.fibres[idx];
-      const ruleForFiber = input.candidate_rule[res.fibre_id] || input.candidate_rule.support || input.candidate_rule;
+      const cr = input.candidate_rule;
+      let ruleForFiber = null;
+      if (Array.isArray(cr)) {
+        ruleForFiber = cr;
+      } else if (cr && typeof cr === 'object') {
+        if (Object.prototype.hasOwnProperty.call(cr, res.fibre_id) && Array.isArray(cr[res.fibre_id])) {
+          ruleForFiber = cr[res.fibre_id];
+        } else if (Object.prototype.hasOwnProperty.call(cr, 'support') && Array.isArray(cr.support)) {
+          ruleForFiber = cr.support;
+        }
+      }
       if (Array.isArray(ruleForFiber)) {
         acc[res.fibre_id] = evaluateFadtDiscrepancyIdentity(ruleForFiber, fiberInput.antecedents);
       }
