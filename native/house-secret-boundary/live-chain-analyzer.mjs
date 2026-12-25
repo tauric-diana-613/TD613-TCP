@@ -932,7 +932,12 @@ export async function harvestEvmAddressesLive({
           fallbackRpcUrls: endpoints.filter((u) => u !== activeRpcUrl),
         });
         if (batchOut.batched) batchedModeUsed = true;
-        if (batchOut.provider_used) rowProviderUsed = batchOut.provider_used;
+        if (batchOut.provider_used) {
+          rowProviderUsed = batchOut.provider_used;
+          rowUpstreamId = upstreamSourceId && rowProviderUsed === activeRpcUrl
+            ? upstreamSourceId
+            : inferUpstreamSourceId(rowProviderUsed);
+        }
         if (!batchOut.results[0]?.ok) throw new Error(batchOut.results[0]?.error || 'BALANCE_UNAVAILABLE');
         if (!batchOut.results[1]?.ok) throw new Error(batchOut.results[1]?.error || 'NONCE_UNAVAILABLE');
         if (!batchOut.results[2]?.ok) throw new Error(batchOut.results[2]?.error || 'CODE_UNAVAILABLE');
@@ -4693,9 +4698,15 @@ export function detectBotMonitoringFirstAlerts({
       if (String(tokAcc?.state || '').toLowerCase() === 'frozen') trapReasons.push('ATA_FROZEN');
       if (tokAcc?.unparsed_token_account_data === true) trapReasons.push('ATA_UNPARSED_TOKEN_ACCOUNT_DATA');
       const ataExts = Array.isArray(tokAcc?.ata_extensions) ? tokAcc.ata_extensions : [];
-      for (const extName of ataExts) {
-        if (['memoTransfer', 'cpiGuard', 'nonTransferableAccount', 'transferFeeAmount', 'immutableOwner'].includes(String(extName))) {
-          if (String(extName) !== 'immutableOwner') trapReasons.push(`ATA_EXTENSION:${extName}`);
+      const ataExtNames = [];
+      for (const extEntry of ataExts) {
+        const name = typeof extEntry === 'string'
+          ? extEntry
+          : String(extEntry?.extension || extEntry?.name || '');
+        if (!name) continue;
+        ataExtNames.push(name);
+        if (['memoTransfer', 'cpiGuard', 'nonTransferableAccount', 'transferFeeAmount'].includes(name)) {
+          trapReasons.push(`ATA_EXTENSION:${name}`);
         }
       }
       if (mTraps?.permanent_delegate) trapReasons.push(`MINT_PERMANENT_DELEGATE:${mTraps.permanent_delegate}`);

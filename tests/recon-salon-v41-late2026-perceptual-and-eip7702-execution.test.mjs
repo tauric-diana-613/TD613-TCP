@@ -754,7 +754,12 @@ test('ZETA-BO Pass #2 Hardening: zero-prefix parser, zero-balance Permit2 probe,
   const corruptAlert = detectBotMonitoringFirstAlerts({
     evmRows: [{ chain_id: 'evm:1', address: VICTIM_ADDR, balance_wei: '0', tx_count: 1, code_hex: corruptZero }],
   });
-  assert.equal(corruptAlert.signals.some((s) => s.category === 'EVM_EIP7702_DELEGATED_SWEEPER_RISK'), false);
+  assert.equal(corruptAlert.signals.some((s) => s.category === 'EVM_EIP7702_DELEGATED_SWEEPER'), false);
+  // Positive control: a real non-zero EIP-7702 delegate DOES trigger EVM_EIP7702_DELEGATED_SWEEPER
+  const validDelegAlert = detectBotMonitoringFirstAlerts({
+    evmRows: [{ chain_id: 'evm:1', address: VICTIM_ADDR, balance_wei: '0', tx_count: 1, code_hex: `0xef0100${MALICIOUS_DELEGATE.slice(2)}` }],
+  });
+  assert.equal(validDelegAlert.signals.some((s) => s.category === 'EVM_EIP7702_DELEGATED_SWEEPER'), true);
 
   // 2. harvestEvmAddressesLive probes ERC-20 & Permit2 allowances even when token balance is 0 + fetches latest block timestamp
   const activeHex = `0x${wordHex(12345n)}${wordHex(1900000000n)}${wordHex(1n)}`;
@@ -911,7 +916,7 @@ test('ZETA-BO Pass #2 Hardening: zero-prefix parser, zero-balance Permit2 probe,
   assert.equal(fbIsoFail.status, 400);
   assert.equal(fbIsoFail.json.error_code, 'FLASHBOTS_AUTH_KEY_ISOLATION_REQUIRED');
 
-  // 8. Solana ATA extensions, unparsed account data & MINT_METADATA_UNAVAILABLE fail-closed alerts
+  // 8. Solana ATA extensions (real { extension, state } objects as emitted by harvestSolanaAddressesLive), unparsed account data & MINT_METADATA_UNAVAILABLE fail-closed alerts
   const solAlerts = detectBotMonitoringFirstAlerts({
     solRows: [{
       chain_id: 'sol:mainnet',
@@ -921,7 +926,10 @@ test('ZETA-BO Pass #2 Hardening: zero-prefix parser, zero-balance Permit2 probe,
       token_accounts: [{
         token_account: 'ATA1111111111111111111111111111111111111111',
         mint: 'Mint111111111111111111111111111111111111111',
-        ata_extensions: ['memoTransfer', 'cpiGuard'],
+        ata_extensions: [
+          { extension: 'memoTransfer', state: { requireIncomingTransferMemos: true } },
+          { extension: 'cpiGuard', state: { lockCpi: true } },
+        ],
         unparsed_token_account_data: true,
       }],
     }],
@@ -931,6 +939,57 @@ test('ZETA-BO Pass #2 Hardening: zero-prefix parser, zero-balance Permit2 probe,
   assert.ok(ataSig);
   assert.ok(ataSig.observed_metrics.trap_reasons.includes('ATA_UNPARSED_TOKEN_ACCOUNT_DATA'));
   assert.ok(ataSig.observed_metrics.trap_reasons.includes('ATA_EXTENSION:memoTransfer'));
+  assert.ok(ataSig.observed_metrics.trap_reasons.includes('ATA_EXTENSION:cpiGuard'));
+
+  // End-to-end harvestSolanaAddressesLive -> detectBotMonitoringFirstAlerts ATA extension object propagation
+  const solE2eOwner = '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d';
+  const solE2eMint = 'Mint2222222222222222222222222222222222222222';
+  const solE2eHarvest = await harvestSolanaAddressesLive({
+    rpcUrl: 'http://127.0.0.1:8899',
+    addresses: [solE2eOwner],
+    fetchImpl: async (_u, init) => {
+      const req = JSON.parse(init.body);
+      if (req.method === 'getBalance') return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: { value: 1000 } }), { status: 200 });
+      if (req.method === 'getSignaturesForAddress') return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: [] }), { status: 200 });
+      if (req.method === 'getAccountInfo') return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: { value: { owner: SOLANA_SYSTEM_PROGRAM_ID, executable: false, lamports: 1000 } } }), { status: 200 });
+      if (req.method === 'getTokenAccountsByOwner') {
+        const isT22 = req.params[1]?.programId === 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
+        return new Response(JSON.stringify({
+          jsonrpc: '2.0',
+          id: 1,
+          result: {
+            value: isT22 ? [{
+              pubkey: 'ATA2222222222222222222222222222222222222222',
+              account: {
+                data: {
+                  parsed: {
+                    info: {
+                      mint: solE2eMint,
+                      state: 'initialized',
+                      tokenAmount: { amount: '100', decimals: 6 },
+                      extensions: [{ extension: 'nonTransferableAccount', state: {} }],
+                    },
+                  },
+                },
+              },
+            }] : [],
+          },
+        }), { status: 200 });
+      }
+      if (req.method === 'getMultipleAccounts') {
+        return new Response(JSON.stringify({
+          jsonrpc: '2.0',
+          id: 1,
+          result: { value: [{ data: { parsed: { info: { mintAuthority: null, freezeAuthority: null, extensions: [] } } } }] },
+        }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: null }), { status: 200 });
+    },
+  });
+  const solE2eAlerts = detectBotMonitoringFirstAlerts({ solHarvest: solE2eHarvest });
+  const e2eAtaSig = solE2eAlerts.signals.find((s) => s.category === 'SOLANA_SPL_OR_TOKEN2022_DELEGATE_OR_HOOK_TRAP');
+  assert.ok(e2eAtaSig);
+  assert.ok(e2eAtaSig.observed_metrics.trap_reasons.includes('ATA_EXTENSION:nonTransferableAccount'));
 
   // 9. L2_SINGLE_TX scales outer gas_limit across multiple preExistingAllowanceSpenders & emits B_rpc public sequencer warning
   const l2Multi = planAtomicEip7702ClearAndRescueBundle({
