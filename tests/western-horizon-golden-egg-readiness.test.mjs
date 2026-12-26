@@ -253,10 +253,36 @@ test('Coalition C-2 & AP-15 Hardening: omitted same_episode_binding on G/C=true 
     ...BASE_VALID_EXTERNAL,
     aperture_estimator_audit: {
       schema: 'td613.aperture.estimator-audit/v1',
-      deficit_class: 'NO_DECLARED_LOCAL_IDENTIFIABILITY_DEFICIT'
+      deficit_class: 'NO_DECLARED_LOCAL_IDENTIFIABILITY_DEFICIT',
+      uncertainty_status: 'VALID_DECLARED',
+      valid: true
     }
   });
   assert.equal(withApertureAudit.disposition, 'READY_PENDING_HUMAN_REOPENING_OF_1002');
   assert.equal(withApertureAudit.aperture_estimator_audit.deficit_class, 'NO_DECLARED_LOCAL_IDENTIFIABILITY_DEFICIT');
+  assert.equal(withApertureAudit.aperture_estimator_audit_status.valid, true);
   assert.equal(withApertureAudit.zeta_bo_design_only_boundary.alters_canonical_surfaces, false);
+
+  // HIDDEN YES #8 (AP-15 fail-closed enforcement): rejected/abstained/undeclared/malformed estimator audits must HOLD
+  const hostileAudits = [
+    { valid: false, disposition: 'PROPOSE', uncertainty_status: 'VALID_DECLARED' },
+    { valid: true, disposition: 'REJECT', uncertainty_status: 'VALID_DECLARED' },
+    { valid: true, disposition: 'ABSTAIN', uncertainty_status: 'VALID_DECLARED' },
+    { valid: true, disposition: 'ASK_NOTHING', uncertainty_status: 'UNDECLARED' },
+    'malformed-string-audit',
+    ['malformed-array-audit']
+  ];
+  for (const badAudit of hostileAudits) {
+    const held = evaluateGoldenEggEpisodeReadiness({
+      ...BASE_VALID_EXTERNAL,
+      human_reopening_authorized: true,
+      aperture_estimator_audit: badAudit
+    });
+    assert.equal(held.disposition, 'HELD_APERTURE_ESTIMATOR_AUDIT_FAILED');
+    assert.equal(held.eligible_for_human_adjudication, false);
+    assert.equal(held.aperture_estimator_audit_status.valid, false);
+    assert.ok(held.blockers.includes('HELD_APERTURE_ESTIMATOR_AUDIT_FAILED'));
+    assert.equal(held.golden_egg_earned, false);
+    assert.equal(held.western_horizon_empirical_credit, 0);
+  }
 });

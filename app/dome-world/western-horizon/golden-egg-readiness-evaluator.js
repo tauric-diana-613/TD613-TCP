@@ -271,6 +271,31 @@ function auditSameEpisodeBinding(binding) {
   return { provided: true, valid: blockers.length === 0, blockers };
 }
 
+function auditApertureEstimator(audit) {
+  if (audit === null || audit === undefined) {
+    return { provided: false, valid: true, blockers: [] };
+  }
+  if (typeof audit !== 'object' || Array.isArray(audit)) {
+    return {
+      provided: true,
+      valid: false,
+      blockers: ['HELD_APERTURE_ESTIMATOR_AUDIT_FAILED']
+    };
+  }
+  const blockers = [];
+  const disp = String(audit.disposition || '').trim().toUpperCase();
+  const uStat = String(audit.uncertainty_status || '').trim().toUpperCase();
+  if (
+    audit.valid === false ||
+    disp === 'REJECT' ||
+    disp === 'ABSTAIN' ||
+    (uStat && uStat !== 'VALID_DECLARED')
+  ) {
+    blockers.push('HELD_APERTURE_ESTIMATOR_AUDIT_FAILED');
+  }
+  return { provided: true, valid: blockers.length === 0, blockers };
+}
+
 /**
  * Evaluates a candidate Western Horizon #1002 x Loom Golden Egg episode against canonical E*
  * while strictly enforcing canonical surface definitions, same-episode distinct routes/returns,
@@ -294,6 +319,7 @@ export function evaluateGoldenEggEpisodeReadiness(episode = {}) {
 
   const surfaceAudit = auditGoldenEggSurfaceDefinitions(episode.surface_definitions);
   const sameEpisodeAudit = auditSameEpisodeBinding(episode.same_episode_binding);
+  const apertureAuditStatus = auditApertureEstimator(episode.aperture_estimator_audit);
 
   const lValid = isFiniteNonNegative(L) && L <= GOLDEN_EGG_THRESHOLDS.maxL;
   const rValid = isFiniteNonNegative(R) && R <= GOLDEN_EGG_THRESHOLDS.maxR;
@@ -315,6 +341,7 @@ export function evaluateGoldenEggEpisodeReadiness(episode = {}) {
 
   const blockers = [];
   if (surfaceAudit.drift_detected) blockers.push('HELD_CANONICAL_SURFACE_DRIFT');
+  if (!apertureAuditStatus.valid) blockers.push('HELD_APERTURE_ESTIMATOR_AUDIT_FAILED');
   if (!lValid) blockers.push('HELD_SURFACE_L_EXCEEDED');
   if (!rValid) blockers.push('HELD_SURFACE_R_EXCEEDED');
   if (!jValid) blockers.push('HELD_SURFACE_J_EXCEEDED');
@@ -334,11 +361,13 @@ export function evaluateGoldenEggEpisodeReadiness(episode = {}) {
   const allFiveSurfacesPass =
     !surfaceAudit.drift_detected && lValid && rValid && jValid && gValid && cValid;
   const eligibleForHumanAdjudication =
-    allFiveSurfacesPass && nonCircularityVerified && humanReopeningAuthorized;
+    allFiveSurfacesPass && nonCircularityVerified && apertureAuditStatus.valid && humanReopeningAuthorized;
 
   let disposition = 'HELD_AT_REST';
   if (surfaceAudit.drift_detected) {
     disposition = 'HELD_CANONICAL_SURFACE_DRIFT';
+  } else if (!apertureAuditStatus.valid) {
+    disposition = 'HELD_APERTURE_ESTIMATOR_AUDIT_FAILED';
   } else if (!allFiveSurfacesPass) {
     disposition = 'HELD_E_STAR_SURFACE_FAILURE';
   } else if (!nonCircularityVerified) {
@@ -356,8 +385,9 @@ export function evaluateGoldenEggEpisodeReadiness(episode = {}) {
     zeta_bo_design_only_boundary: ZETA_BO_DESIGN_ONLY_BOUNDARY,
     surface_definition_audit: surfaceAudit,
     same_episode_binding_audit: sameEpisodeAudit,
+    aperture_estimator_audit_status: apertureAuditStatus,
     aperture_estimator_audit:
-      episode.aperture_estimator_audit && typeof episode.aperture_estimator_audit === 'object'
+      episode.aperture_estimator_audit && typeof episode.aperture_estimator_audit === 'object' && !Array.isArray(episode.aperture_estimator_audit)
         ? episode.aperture_estimator_audit
         : null,
     issue_1002_status: humanReopeningAuthorized
