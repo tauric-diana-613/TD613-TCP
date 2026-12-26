@@ -414,7 +414,7 @@ jobs:
           node --test tests/pedagogue-zeta-bo-guard.test.mjs
           node --test tests/recon-salon-v41-active-zeta-bo-nc10-nc14.test.mjs
           node --test tests/dollhouse-zeta-bo-predator.test.mjs
-          python3 -B scripts/verify-zeta-bo-theorem-sympy.py
+          python3 -B scripts/verify-zeta-bo-theorem-sympy.py --require-sympy
       - name: Execute clean exact-head Dollhouse browser witness
         run: |
           mkdir -p artifacts/dollhouse-browser-witness

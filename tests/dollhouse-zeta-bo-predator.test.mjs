@@ -18,6 +18,7 @@ import {
 } from '../app/engine/td613-zeta-bo-universal-theorem.js';
 
 import {
+  verifyNC12MalkhiReiterCorrelatedRpcQuorum,
   verifyNC16RboPosgBilateralQifLeakage,
   verifyNC17LoomTransitiveTaintRemainder,
   verifyNC18Eip7702StorageCollisionAndSponsorGriefing,
@@ -582,4 +583,63 @@ test('Coalition Pass #4 Hardening: AP-04 Target-Subspace Blindness, E-1 Non-Gaus
   assert.equal(nc21Hold.disposition, 'HOLD_FIXPOINT_NOT_REACHED');
   assert.equal(nc21Hold.fixpoint_reached_in_pi_sim, false);
   assert.equal(nc21Hold.verified, false);
+
+  // HIDDEN YES #9: Live callback-driven NC-21 alternation + NC-12 q2_violating_pair/q3_violating_triple witnesses
+  const nc21Live = verifyNC21SedgwickianAlternationFixedPoint({
+    maxPasses: 4,
+    initialSystemState: { patchedA: false, patchedB: false },
+    paranoidPassFn: (st) => {
+      const defects = [];
+      if (!st.patchedA) defects.push('DEFECT_A');
+      if (st.patchedA && !st.patchedB) defects.push('DEFECT_B_INTRODUCED_BY_PATCH_A');
+      return defects;
+    },
+    repairPassFn: (st, defects) => ({
+      ...st,
+      patchedA: st.patchedA || defects.includes('DEFECT_A'),
+      patchedB: st.patchedB || defects.includes('DEFECT_B_INTRODUCED_BY_PATCH_A'),
+    }),
+  });
+  assert.equal(nc21Live.mode, 'LIVE_CALLBACK_ALTERNATION');
+  assert.equal(nc21Live.fixpoint_reached_in_pi_sim, true);
+  assert.equal(nc21Live.disposition, 'FIXPOINT_REACHED_BOUNDED_PI_SIM');
+  assert.equal(nc21Live.alternation_trace.length, 3);
+  assert.equal(nc21Live.one_pass_missed_order_revealed_disorder, 1);
+
+  const nc12Default = verifyNC12MalkhiReiterCorrelatedRpcQuorum();
+  assert.ok(Array.isArray(nc12Default.q2_violating_pair) && nc12Default.q2_violating_pair.length === 2);
+  // Strict 3-set Q3 separation (satisfies Q2 since no 2 clusters cover all 6, violates Q3 since 3 clusters cover all 6!)
+  const nc12StrictQ3 = verifyNC12MalkhiReiterCorrelatedRpcQuorum({
+    endpoints: [
+      { id: 'rpc_1', domain_root: 'a.io', backend_cluster: 'cluster-1', client: 'geth' },
+      { id: 'rpc_2', domain_root: 'b.io', backend_cluster: 'cluster-1', client: 'nethermind' },
+      { id: 'rpc_3', domain_root: 'c.io', backend_cluster: 'cluster-2', client: 'besu' },
+      { id: 'rpc_4', domain_root: 'd.io', backend_cluster: 'cluster-2', client: 'erigon' },
+      { id: 'rpc_5', domain_root: 'e.io', backend_cluster: 'cluster-3', client: 'reth' },
+      { id: 'rpc_6', domain_root: 'f.io', backend_cluster: 'cluster-3', client: 'nimbus' },
+    ],
+  });
+  assert.equal(nc12StrictQ3.q2_violating_pair, null);
+  assert.ok(Array.isArray(nc12StrictQ3.q3_violating_triple) && nc12StrictQ3.q3_violating_triple.length === 3);
+});
+
+test('YES #2/#3/#7 (PR #1868 Parity): AP-02 flat non-Gaussian keys, AP-07 tool.html exposure & 2027 Palantir x Aperture synthesis', async () => {
+  const html = readFileSync(resolve(process.cwd(), 'app', 'aperture', 'tool.html'), 'utf8');
+  assert.match(html, /evaluateNonGaussianNoiseEnvelope/);
+  assert.match(html, /kappa_eff_seam/);
+  const synth = readFileSync(resolve(process.cwd(), 'docs', 'research', 'zeta-fadt', 'TD613_2027_FRONTIER_ONTOLOGICAL_ADVERSARIAL_SYNTHESIS.md'), 'utf8');
+  for (const term of ['Eve Kosofsky Sedgwick', 'Melanie Klein', 'Silvan Tomkins', 'Lauren Berlant', 'Eclipse–Omega PRCS-A', 'MetaConstellation', 'TITAN', 'Maven Smart System', 'Security Forge', 'AI Hivemind', 'OSv2', 'Marking Propagation', 'Nexus Peering', 'CaMeL', 'FOCIL', 'BIP-360']) {
+    assert.ok(synth.includes(term), 'Missing synthesis term: ' + term);
+  }
+  const flatAudit = await runDollhouseSkillAudit({
+    source_revision: 'WORKING_TREE_UNCOMMITTED',
+    task_scope: 'AP02_FLAT_NON_GAUSSIAN_KEYS_PR1868',
+    evidence_class: 'SYNTHETIC_TEST_FIXTURE',
+    evidence_references: ['app/engine/aperture-v32-typed-epistemic-deficit.js'],
+    roles: ['APERTURE'],
+    include_orchestrator: false,
+    domain_inputs: { APERTURE: { rho: 0.546, student_t_dfs: [3, 5, 10], huber_epsilons: [0, 0.05, 0.1] } },
+  });
+  const ap = flatAudit.machine_receipt.specialist_findings.find((f) => f.role === 'APERTURE');
+  assert.equal(ap.extensions.non_gaussian_noise_envelope.valid, true);
 });
