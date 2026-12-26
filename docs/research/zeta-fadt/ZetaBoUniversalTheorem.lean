@@ -837,12 +837,19 @@ theorem theorem_nc12_malkhi_reiter_q3_strict_3set_cover :
     (∀ i : Fin 5, nc12Q3A i = true ∨ nc12Q3B i = true ∨ nc12Q3C i = true) := by
   refine ⟨⟨⟨4, by omega⟩, by decide⟩, ⟨⟨2, by omega⟩, by decide⟩, ⟨⟨0, by omega⟩, by decide⟩, ?_⟩
   intro i
-  match i with
-  | ⟨0, _⟩ => left; decide
-  | ⟨1, _⟩ => left; decide
-  | ⟨2, _⟩ => right; left; decide
-  | ⟨3, _⟩ => right; left; decide
-  | ⟨4, _⟩ => right; right; decide
+  by_cases h1 : i.val ≤ 1
+  · left
+    simp [nc12Q3A, h1]
+  · by_cases h2 : i.val = 2 ∨ i.val = 3
+    · right
+      left
+      simp [nc12Q3B, h2]
+    · right
+      right
+      have h3 : i.val = 4 := by
+        have := i.isLt
+        omega
+      simp [nc12Q3C, h3]
 
 /-- NC-13 (Abstract-Interpretation Bytecode Taint Quotient Separates Stealth Forwarders):
     An `ORIGIN`-only scanner misclassifies both `SLOAD -> CALL` stealth forwarders (3rd-epoch
