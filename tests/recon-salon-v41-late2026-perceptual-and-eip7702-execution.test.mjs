@@ -1142,19 +1142,36 @@ test('YES #1–#6 Repairs: solc 0.8.28 bytecode receipt, batched EVM RPC round-t
   assert.equal(receipt.contracts.Td613SponsorWrapperV1.opcode_audit.counts.sstore_0x55, 0);
   assert.equal(receipt.contracts.Td613SponsorWrapperV1.opcode_audit.counts.extcodehash_0x3f, 1);
 
-  // YES #3: 2027-Frontier Ontological Cyber-Ops & Affective Epistemology synthesis document verified
+  // YES #3: 2027-Frontier Ontological Cyber-Ops, Palantir × Aperture PRCS-A Lineage & Affective Epistemology synthesis verified
   const synth = fs.readFileSync(new URL('../docs/research/zeta-fadt/TD613_2027_FRONTIER_ONTOLOGICAL_ADVERSARIAL_SYNTHESIS.md', import.meta.url), 'utf8');
   for (const term of [
     'Eve Kosofsky Sedgwick',
     'Melanie Klein',
     'Silvan Tomkins',
     'Lauren Berlant',
-    'Palantir Foundry',
+    'Eclipse–Omega PRCS-A',
+    'Magritte',
+    'Pipeline Builder',
+    'Funnel',
+    'OSv2',
+    'Monocle',
+    'MetaConstellation',
+    'TITAN',
+    'Maven Smart System',
+    'Anduril Lattice',
+    'Security Forge',
+    'AI Hivemind',
+    'AIP Automate',
     'Scenario Branching',
-    'AIP Logic',
+    'Marking Propagation',
+    'CBAC',
+    'PBAC',
+    'Nexus Peering',
+    'Checkpoints',
     'Gotham',
     'Apollo',
     'Rubix',
+    'FedStart',
     'CaMeL',
     'DARPA AIxCC',
     'EVMbench',
