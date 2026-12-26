@@ -183,14 +183,20 @@ export function buildSyntheticCartographyMap({
   for (const pid of selectedProfileIds) {
     const profile = SYNTHETIC_WALLET_PROFILES.find((p) => p.id === pid);
     if (!profile) continue;
-    const range = searchedRanges[pid] || { account: 0, branch: 0, startIndex: 0, endIndex: 4 };
-    const start = Math.max(0, Number(range.startIndex || 0));
-    const end = Math.max(start, Math.min(start + 63, Number(range.endIndex ?? start + 4)));
+    const range = Object.hasOwn(searchedRanges, pid) ? searchedRanges[pid] : { account: 0, branch: 0, startIndex: 0, endIndex: 4 };
+    const rawStart = Number(range.startIndex ?? 0);
+    const rawEnd = Number(range.endIndex ?? rawStart + 4);
+    const safeAcct = Number.isInteger(Number(range.account ?? 0)) && Number(range.account ?? 0) >= 0 ? Number(range.account ?? 0) : 0;
+    const safeBr = Number.isInteger(Number(range.branch ?? 0)) && Number(range.branch ?? 0) >= 0 ? Number(range.branch ?? 0) : 0;
+    const start = Number.isSafeInteger(rawStart) && rawStart >= 0 ? rawStart : 0;
+    const safeRawEnd = Number.isSafeInteger(rawEnd) ? rawEnd : start + 4;
+    const end = Math.max(start, Math.min(start + 63, safeRawEnd));
     coverageRecords.push(Object.freeze({
       profile_id: pid,
       family: profile.family,
-      account: Number(range.account || 0),
-      branch: Number(range.branch || 0),
+      account: safeAcct,
+      branch: safeBr,
+      searched_start: start,
       searched_interval: `[${start}, ${end}]`,
       searched_count: end - start + 1,
       unsearched_starts_at: end + 1,
@@ -199,8 +205,8 @@ export function buildSyntheticCartographyMap({
 
     for (let idx = start; idx <= end; idx += 1) {
       const pathStr = profile.pathTemplate
-        .replaceAll('{account}', String(range.account || 0))
-        .replaceAll('{branch}', String(range.branch || 0))
+        .replaceAll('{account}', String(safeAcct))
+        .replaceAll('{branch}', String(safeBr))
         .replaceAll('{index}', String(idx));
 
       // Reproduce exact mathematical profile collisions at index 0:
@@ -252,6 +258,7 @@ export function buildSyntheticCartographyMap({
 
   const highGapSearched = coverageRecords.some(
     (c) => c.profile_id === plantedPlacement.plantedHighGapProfileId
+      && c.searched_start <= plantedPlacement.plantedHighGapIndex
       && c.unsearched_starts_at > plantedPlacement.plantedHighGapIndex,
   );
 

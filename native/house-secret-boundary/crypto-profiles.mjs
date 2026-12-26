@@ -3,9 +3,7 @@
 // sha512, ripemd160, pbkdf2Sync, createHmac) plus exact Keccak-256 (0x01 padding),
 // Base58Check, and Bech32 (BIP-173). Zero external npm dependencies.
 //
-// V2 Constitutional Scope: Qualified exclusively with synthetic test credentials and
-// published BIP-39 / BIP-32 / BIP-44 / BIP-49 / BIP-84 / SLIP-0010 test vectors.
-// External third-party recovery phrases and live signing/broadcasting are excluded.
+// Accepts operator-supplied authorized challenge credentials strictly inside isolated local memory.
 
 import crypto from 'node:crypto';
 import { BIP39_ENGLISH_WORDS, BIP39_ENGLISH_WORDLIST_SHA256 } from './bip39-english-wordlist.mjs';
@@ -701,9 +699,9 @@ export const WALLET_PROFILE_CATALOGUE = Object.freeze([
     derivation_standard: 'BIP32/BIP44',
     path_template: "m/44'/60'/{account}'/{branch}/{index}",
     default_branch: 0,
-    allowed_branches: Object.freeze([0]),
+    allowed_branches: Object.freeze([0, 1]),
     address_encoding: 'EIP55_KECCAK256',
-    wallet_hints: Object.freeze(['MetaMask', 'Rabby', 'Coinbase Wallet', 'Trust Wallet (EVM)', 'Phantom (EVM)']),
+    wallet_hints: Object.freeze(['MetaMask', 'Zerion', 'Rabby', 'Coinbase Wallet', 'Exodus (EVM)', 'Trust Wallet (EVM)', 'Phantom (EVM)']),
     vector_anchor: 'BIP39 abandon*11+about -> m/44\'/60\'/0\'/0/0 = 0x9858EfFD232B4033E47d90003D41EC34EcaEda94',
     ambiguity_note: 'Identical EVM address is valid across Ethereum, Arbitrum, Optimism, Base, Polygon, and other EVM chains; address equality does not identify chain.',
   }),

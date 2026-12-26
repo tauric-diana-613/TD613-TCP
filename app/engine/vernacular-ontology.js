@@ -1,4 +1,4 @@
-// Shared chatspeak / vernacular ontology derived from C:/Users/timst/Downloads/blip-report.md.
+// Shared chatspeak / vernacular ontology derived from ~/Downloads/blip-report.md.
 // The report is treated as compiled ontology data, not a frequency leaderboard.
 
 export const BLIP_SHORTHAND_ONTOLOGY = Object.freeze([

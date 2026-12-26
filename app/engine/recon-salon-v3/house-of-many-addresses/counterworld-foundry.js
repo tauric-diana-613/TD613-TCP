@@ -181,7 +181,9 @@ export async function sealSyntheticFoundryWorld({
   customWorldSpec = null,
 } = {}) {
   const family = CHALLENGE_FAMILIES.find((f) => f.id === familyId) || CHALLENGE_FAMILIES[0];
-  const hypotheses = customWorldSpec?.hypotheses || buildMandatoryExamHypothesisSpace();
+  const hypotheses = Array.isArray(customWorldSpec?.hypotheses) && customWorldSpec.hypotheses.length > 0
+    ? customWorldSpec.hypotheses
+    : buildMandatoryExamHypothesisSpace();
   const rng = mulberry32(seed);
   const instanceNonce = Math.floor(rng() * 1e9).toString(16).padStart(8, '0');
   const trueWorld = hypotheses.find((h) => h.id === (customWorldSpec?.trueWorldId || family.trueWorldId)) || hypotheses[0];
@@ -224,7 +226,6 @@ export async function sealSyntheticFoundryWorld({
     instanceNonce,
     permittedProbesSet: new Set(permittedProbes),
     queriedProbes: new Set(),
-    revealed: false,
   }));
 
   return opaqueHandle;
@@ -265,15 +266,16 @@ export function runBlindFoundryClassifier(opaqueHandle, admittedObservations) {
     candidateFeatures: opaqueHandle.permitted_additional_probes,
   });
 
-  const predictedAnswer = descent.exact_identified ? descent.identified_target : 'ABSTAIN';
-  const predictedProb = descent.exact_identified ? 0.95 : Number((1 / Math.max(1, descent.surviving_targets.length)).toFixed(4));
+  const isUnsat = descent.surviving_count === 0;
+  const predictedAnswer = isUnsat ? 'MODEL_CONFLICT_UNSAT' : (descent.exact_identified ? descent.identified_target : 'ABSTAIN');
+  const predictedProb = isUnsat ? 0 : (descent.exact_identified ? 0.95 : Number((1 / Math.max(1, descent.surviving_targets.length)).toFixed(4)));
 
   return Object.freeze({
     schema: 'td613.hma.blind-classifier-output/v2',
     challenge_instance_id: opaqueHandle.challenge_instance_id,
     predicted_answer: predictedAnswer,
     predicted_probability: predictedProb,
-    abstained: predictedAnswer === 'ABSTAIN',
+    abstained: predictedAnswer === 'ABSTAIN' || predictedAnswer === 'MODEL_CONFLICT_UNSAT',
     surviving_targets: descent.surviving_targets,
     surviving_count: descent.surviving_count,
     counterworld_pair: descent.counterworld_pair,
@@ -290,6 +292,8 @@ export function runBlindFoundryClassifier(opaqueHandle, admittedObservations) {
   });
 }
 
+const FOUNDRY_REVEALED_HANDLES = new WeakSet();
+
 /**
  * Independent Reveal & Scorer: verifies salted commitment opening and scores
  * operator vs blind classifier predictions without conflating commitment with asset ownership.
@@ -297,6 +301,10 @@ export function runBlindFoundryClassifier(opaqueHandle, admittedObservations) {
 export async function revealAndScoreFoundryWorld(opaqueHandle, { operatorPrediction, classifierOutput }) {
   const secret = FOUNDRY_ORACLE_VAULT.get(opaqueHandle);
   if (!secret) throw new Error('UNKNOWN_OR_FORGED_FOUNDRY_HANDLE');
+  if (FOUNDRY_REVEALED_HANDLES.has(opaqueHandle)) {
+    throw new Error('FOUNDRY_HANDLE_ALREADY_REVEALED_SINGLE_TRIAL_ONLY');
+  }
+  FOUNDRY_REVEALED_HANDLES.add(opaqueHandle);
 
   const openingPayload = {
     family_id: opaqueHandle.family_id,
@@ -312,8 +320,10 @@ export async function revealAndScoreFoundryWorld(opaqueHandle, { operatorPredict
 
   const opCorrect = operatorPrediction?.answer === secret.expectedScoreAnswer;
   const instCorrect = classifierOutput?.predicted_answer === secret.expectedScoreAnswer;
-  const opProb = Math.max(0, Math.min(1, Number(operatorPrediction?.probability ?? 0.5)));
-  const instProb = Math.max(0, Math.min(1, Number(classifierOutput?.predicted_probability ?? 0.5)));
+  const opRaw = operatorPrediction?.probability ?? 0.5;
+  const instRaw = classifierOutput?.predicted_probability ?? 0.5;
+  const opProb = Number.isFinite(Number(opRaw)) ? Math.max(0, Math.min(1, Number(opRaw))) : 0.5;
+  const instProb = Number.isFinite(Number(instRaw)) ? Math.max(0, Math.min(1, Number(instRaw))) : 0.5;
 
   return Object.freeze({
     schema: 'td613.hma.foundry-independent-score/v2',

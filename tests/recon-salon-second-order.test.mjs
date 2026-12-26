@@ -2,6 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {execFileSync} from 'node:child_process'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import {runCrosscheckNode,runPrecisionOracleNode} from '../scripts/recon-crosscheck-node.mjs'
 import {survey,custom,range,toBench,recoverSurvey} from '../app/engine/recon-salon-v3/bell-archive/field.js'
 import {observer,forecastRisk} from '../app/engine/recon-salon-v3/bell-archive/inverse.js'
@@ -41,16 +44,20 @@ test('external arithmetic and exhaustive response-sheet oracles reject rounded a
   assert.equal(nodeCross.policyChecks,192)
   assert.ok(nodeCross.fourDecimalMutantCaught>100&&nodeCross.unsupportedSingletonsRejected>150)
   assert.equal(runPrecisionOracleNode().passed,14)
-  // Cross-check against standalone Python interpreter when a real Python 3 binary is available on PATH.
-  for(const py of ['python3','python']){
+  // Cross-check against standalone Python interpreter (using -B + PYTHONDONTWRITEBYTECODE=1 to prevent __pycache__).
+  const pyLocal=path.join(os.homedir(),'.local','bin','python3.12.exe')
+  let pyRan=false
+  for(const py of [pyLocal,'python3','python','py']){
     try{
-      execFileSync(py,['-c','import sys; assert sys.version_info[0]>=3'],{stdio:'ignore'})
-      const r=JSON.parse(execFileSync(py,['scripts/recon-crosscheck.py'],{encoding:'utf8'}))
+      execFileSync(py,['-B','-c','import sys; assert sys.version_info[0]>=3'],{stdio:'ignore',env:{...process.env,PYTHONDONTWRITEBYTECODE:'1'}})
+      const r=JSON.parse(execFileSync(py,['-B','scripts/recon-crosscheck.py'],{encoding:'utf8',env:{...process.env,PYTHONDONTWRITEBYTECODE:'1'}}))
       assert.equal(r.policyChecks,192);assert.ok(r.fourDecimalMutantCaught>100&&r.unsupportedSingletonsRejected>150)
-      assert.equal(JSON.parse(execFileSync(py,['scripts/recon-precision-oracle.py'],{encoding:'utf8'})).passed,14)
+      assert.equal(JSON.parse(execFileSync(py,['-B','scripts/recon-precision-oracle.py'],{encoding:'utf8',env:{...process.env,PYTHONDONTWRITEBYTECODE:'1'}})).passed,14)
+      pyRan=true
       break
     }catch{}
   }
+  if(fs.existsSync(pyLocal)) assert.equal(pyRan,true,'Expected Python 3.12 cross-check execution')
 })
 test('deduplicate rediscovered copies, keep conflict branches and preserve two parents of one derivative',()=>{
   const m=compile(tideModel()),x=event(0,'ledger','1','GOLD AT QUAY'),y=event(1,'reprint','1','Gold at quay!')

@@ -1,6 +1,6 @@
 {
   "schema": "td613.hma.native-boundary-manifest/v1",
-  "boundary_version": "1.0.0-v2-synthetic-only",
+  "boundary_version": "4.1.0-unified-operator-boundary",
   "wordlist_sha256": "2f5eed53a4727b4bf8880d8f3f199efc90e58503646d9ff8eff3a2ed3b24dbda",
   "trust_source": "TD613-TCP repository committed manifest (verify git commit SHA before private operator execution)",
   "node_engine_requirement": ">=20.0.0 (OpenSSL secp256k1 + ed25519 + sha256/512/ripemd160)",
@@ -13,26 +13,46 @@
     },
     {
       "file": "crypto-profiles.mjs",
-      "bytes": 42072,
-      "sha256": "fc604fd7b062db7c1457bed72e620e50c7bed6c588d36b812c87804b551b3697"
+      "bytes": 41949,
+      "sha256": "8a5007786649e23b64e2fd473b148d8cbbd48431dd4ecc1c41f6bf68ca7f2323"
     },
     {
       "file": "daemon.mjs",
-      "bytes": 22279,
-      "sha256": "9ef537696546c875e92adb9e70373ea4d9f085706f6776fcddcaafdc19657df8"
+      "bytes": 67194,
+      "sha256": "7fa793106e882f84e03f76ee747d5202a0ae8b2f722239bf3b2527e3ae06daa9"
     },
     {
       "file": "launcher.mjs",
-      "bytes": 7495,
-      "sha256": "e5e33e0c8d23744918379557ee55015282f30e0170a58645a14bd3290c52a76d"
+      "bytes": 8727,
+      "sha256": "c51a3e635ce244dd92972fec99b6cc8054781ddb4b98d2530b96905f6ae2c9f6"
+    },
+    {
+      "file": "live-chain-analyzer.mjs",
+      "bytes": 277497,
+      "sha256": "7c72bc3e681fa5db2dd546a44d02324e66200030ef17996bc20589333ea90692"
+    },
+    {
+      "file": "live-operator-crypto.mjs",
+      "bytes": 154068,
+      "sha256": "82671ff5b0b2b6c6c2b7fda29c86edfafa93f0ce746e6a4e1223196a9a0e2ed6"
+    },
+    {
+      "file": "local-host-template.py",
+      "bytes": 31733,
+      "sha256": "58f7a0405efd6812de84befaa6a1b833fe5574d6bc224ee6bbfdef57662c4527"
     },
     {
       "file": "manifest.mjs",
-      "bytes": 7334,
-      "sha256": "a042d1307ea6ae2c3b1c9b1eadec75b0d42e79cf4acf2797735d276532997992"
+      "bytes": 8540,
+      "sha256": "08fec8e2c2372878493578a3d5dc345c7998acc2aaad83662a5e3b603a67500b"
+    },
+    {
+      "file": "operator-localhost-bridge.mjs",
+      "bytes": 116617,
+      "sha256": "f4a80466fd5771509991e0253a9ea792b2643315faffb320acc097387cfa8055"
     }
   ],
-  "manifest_sha256": "5838eaee476f18d8e8779b3173fb631c978eb48f8ccd581971e1c27385ce0e19",
+  "manifest_sha256": "82c251d5e8975e74e6d95f57ec6169209f14ace2bd55c5e7a7aa177d8e6f7321",
   "attestation": {
     "algorithm": "SHA256_COMMIT_BOUND_MANIFEST",
     "detached_ed25519_signature_b64": null,

@@ -119,6 +119,31 @@ assert.equal(regretFail.status, 'HELD_BOUNDARY_REGRET_EXCEEDED');
 assert.equal(regretFail.held_out_consequence_envelope_bounded, false);
 assert.equal(regretFail.no_scalar_crown, true);
 
+// AP-11 hostile controls: invalid threshold_envelope_pct & zero-regret spoofing cannot suppress computed regret
+const badPct = auditReplayEnvelopeStability({ threshold_envelope_pct: 1.5 });
+assert.equal(badPct.status, 'HELD_INVALID_THRESHOLD_ENVELOPE_PCT');
+const spoofedZero = auditReplayEnvelopeStability({
+  threshold_envelope_pct: 0.10,
+  max_allowed_regret_delta: 0.05,
+  held_out_boundary_regret_delta: 0
+});
+assert.ok(spoofedZero.max_boundary_regret_delta >= replayQual.max_boundary_regret_delta);
+
+// AP-09 & kappa_eff_seam (YES #7): receipt.input exposes condition_number_full & rank_restricted_condition_number; replay audit exposes kappa_eff_seam (0.499/0.501)
+const rankDefReceipt = auditTypedEpistemicDeficit({
+  current_operator: [[1, 1], [1, 1]],
+  covariance_space: 'OBSERVATION_NOISE',
+  observation_noise_covariance: [[1, 0], [0, 1]],
+  uncertainty_status: 'VALID_DECLARED'
+});
+assert.equal(rankDefReceipt.deficit_class, 'STRUCTURAL_RANK_DEFICIT');
+assert.equal(rankDefReceipt.input.condition_number_full, Infinity);
+assert.equal(Number.isFinite(rankDefReceipt.input.rank_restricted_condition_number), true);
+assert.ok(replayQual.kappa_eff_seam);
+assert.equal(replayQual.kappa_eff_seam.rho_low, 0.499);
+assert.equal(replayQual.kappa_eff_seam.rho_high, 0.501);
+assert.notEqual(replayQual.kappa_eff_seam.low_choice, replayQual.kappa_eff_seam.high_choice);
+
 const tool = fs.readFileSync('app/aperture/tool.html', 'utf8');
 assert.match(tool, /id="apertureV32TypedEpistemicDeficitContract"/);
 assert.match(tool, /id="apertureV32ScanGrammarAddendum"/);

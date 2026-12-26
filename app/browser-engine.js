@@ -12061,7 +12061,7 @@ function retrieveTopKDonors(sourceText = '', donorPool = [], options = {}) {
   return scored.slice(0, Math.max(0, k));
 }
 // SOURCE: app/engine/vernacular-ontology.js
-// Shared chatspeak / vernacular ontology derived from C:/Users/timst/Downloads/blip-report.md.
+// Shared chatspeak / vernacular ontology derived from ~/Downloads/blip-report.md.
 // The report is treated as compiled ontology data, not a frequency leaderboard.
 
 const BLIP_SHORTHAND_ONTOLOGY = Object.freeze([

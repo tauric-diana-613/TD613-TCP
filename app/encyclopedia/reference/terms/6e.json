@@ -633,6 +633,7 @@
     "SRC-SR_P3_PDF",
     "SRC-SR_UF_PDF",
     "SRC-AIA_SPEC",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
     "R-ENCYCLOPEDIA-LAB-279-20261023"
   ],
   "need": [
@@ -2495,6 +2496,7 @@
     "LINEAGE-10",
     "LINEAGE-11",
     "EDITION",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
     "ASSESS-F-31",
     "ASSESS-F-32",
     "ASSESS-F-33",
@@ -2746,7 +2748,8 @@
     "M-21",
     "SRC-EPI_CUSTODIAL_PDF",
     "SRC-EPI_POSTWEB_PDF",
-    "SRC-EPI_DIAGNOSTICS_PDF"
+    "SRC-EPI_DIAGNOSTICS_PDF",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
   ],
   "neighboring": [
     "G-017",
@@ -2876,7 +2879,8 @@
     "G-502",
     "M-04",
     "H-08",
-    "H-24"
+    "H-24",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
   ],
   "non-injectivity": [
     "G-051"
@@ -3245,7 +3249,8 @@
   "necessary": [
     "G-442",
     "M-25",
-    "M-26"
+    "M-26",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
   ],
   "normed": [
     "G-450"
@@ -3658,6 +3663,18 @@
   ],
   "non-sovereign": [
     "APT-37"
+  ],
+  "non-submodular": [
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
+  ],
+  "non-retroactive": [
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
+  ],
+  "ns-01": [
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
+  ],
+  "ns-07": [
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
   ],
   "numerically": [
     "R-DOME-AMBIANCE-20261023"

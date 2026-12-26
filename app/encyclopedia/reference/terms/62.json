@@ -44,6 +44,7 @@
     "G-498",
     "M-15",
     "M-22",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
     "ASSESS-G-396"
   ],
   "bridged": [
@@ -320,7 +321,8 @@
     "SRC-SR_UF_PDF",
     "SRC-EPI_DIAGNOSTICS_PDF",
     "APT-27",
-    "LINEAGE-06"
+    "LINEAGE-06",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
   ],
   "between": [
     "G-010",
@@ -801,6 +803,7 @@
     "PDF-EPI_CUSTODIAL_PDF",
     "PDF-EPI_POSTWEB_PDF",
     "PDF-EPI_DIAGNOSTICS_PDF",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
     "ASSESS-H-36"
   ],
   "blinded": [
@@ -1123,6 +1126,7 @@
     "SRC-EPI_CUSTODIAL_PDF",
     "SRC-EPI_POSTWEB_PDF",
     "SRC-EPI_DIAGNOSTICS_PDF",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
     "R-DOME-AMBIANCE-20261023",
     "R-DOLLHOUSE-REST-EXIT-20261023",
     "R-ENCYCLOPEDIA-LAB-279-20261023"
@@ -1170,6 +1174,9 @@
   ],
   "base_repository_commit": [
     "EDITION"
+  ],
+  "bounded-observer": [
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
   ],
   "binds": [
     "R-DOLLHOUSE-REST-EXIT-20261023"

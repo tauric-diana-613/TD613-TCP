@@ -29,6 +29,7 @@ import { analyzeContaminatioAndLineage } from '../plane1-acquisition.js';
 import { analyzeFiniteWorld } from '../../reconstruction-lab/finite-worlds.js';
 
 export const ESTATE_CROSSWALK_SCHEMA = 'td613.hma.estate-capability-crosswalk/v2';
+// Historical PR #1861 predecessor main baseline commit (preserved across V2 -> V3.4 reconciliation)
 export const BASELINE_MAIN_COMMIT = 'fbb28e3f2f287b51087d213bd094dfada08b7970';
 export const FROZEN_V21_COMMIT = '9d88e3c4d98d3f3df3d718bf9c3325c5ebc4e0b0';
 
@@ -61,12 +62,12 @@ export const TD613_ESTATE_CROSSWALK = Object.freeze([
     subsystem: 'Aperture v3.2 / v3.3-alpha',
     source_files: Object.freeze(['app/engine/aperture-v32-typed-epistemic-deficit.js', 'app/engine/aperture-v31-temporal-tomography.js', 'app/engine/td613-aperture.js', 'APERTURE.md']),
     source_revision: BASELINE_MAIN_COMMIT,
-    callable_interface: Object.freeze(['auditTypedEpistemicDeficit(input)', 'computeMatrixSvd(matrix, opts)', 'validateCovarianceMatrix(cov, dim)', 'estimateTemporalRoute(lattice)']),
-    io_contract: 'Input: declared operator matrix + 5-way SPD covariance + uncertainty_status -> Output: typed deficit receipt (ABSTAIN/REJECT/PROPOSE/ASK_NOTHING) with classification_replay_stability: HELD_NOT_YET_WITNESSED.',
+    callable_interface: Object.freeze(['auditTypedEpistemicDeficit(input)', 'computeMatrixSvd(matrix, opts)', 'validateCovarianceMatrix(cov, dim)', 'estimateTemporalRoute(lattice)', 'auditReplayEnvelopeStability(input)', 'runApertureV33ReplayEnvelopeQualification()']),
+    io_contract: 'Input: declared operator matrix + 5-way SPD covariance + uncertainty_status -> Output: typed deficit receipt (ABSTAIN/REJECT/PROPOSE/ASK_NOTHING); installed Aperture v3.3-alpha exposes WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED while immutable historical APERTURE_V32_REPLAY_STABILITY remains HELD_NOT_YET_WITNESSED.',
     assumptions: 'Finite real operator matrix; explicit uncertainty_status (missing defaults to UNDECLARED and abstains); common declared covariance across candidate probes.',
     existing_tests: 'npm run test:aperture:v32; npm run test:aperture:v31',
     demonstrated_guarantees: 'Scale-safe Hestenes-Jacobi SVD avoiding A^T A squaring; strict 5-way SPD validation; exact rational temporal marginals without backward causation.',
-    counterexamples_and_limits: 'td613-aperture.js patches window.fetch on import in browser contexts (not imported directly into HMA math engines); replay stability remains HELD_NOT_YET_WITNESSED.',
+    counterexamples_and_limits: 'td613-aperture.js patches window.fetch on import in browser contexts (not imported directly into HMA math engines); historical v3.2 baseline remains HELD_NOT_YET_WITNESSED while v3.3-alpha bounds near-boundary selection flips at rho in [0.545, 0.547] (regret <= 0.002735 <= 0.05) and rho in [0.499, 0.501].',
     transfer_class: TRANSFER_CLASSES.DIRECT_REUSE,
     proposed_hma_use: 'Audits probe-matrix conditioning in Finite Descent and computes exact rational transition deltas in Room 3 Chronographic Spyglass.',
     transfer_experiment: 'Confirm ill-conditioned & UNDECLARED operator probes abstain/reject rather than ranking overconfident probes.',
@@ -204,7 +205,7 @@ export const TD613_ESTATE_CROSSWALK = Object.freeze([
     counterexamples_and_limits: 'EXCAVATED LIMITATION: harbor.js buildLedgerRow emits literal placeholder receipt_hash ("sha256:" + eventId), not SHA-256; v2 badge uses FNV-1a64 while v3 uses SHA-256.',
     transfer_class: TRANSFER_CLASSES.ADAPTER,
     proposed_hma_use: 'Advisory routing posture in Room 5 Return Chamber without relying on harbor.js placeholder hashes (HMA uses real SHA-256 digests).',
-    transfer_experiment: 'Confirm chooseHarbor routes high-pressure synthetic states to provenance.seal while HMA attaches real SHA-256 digests.',
+    transfer_experiment: 'Confirm chooseHarbor routes high-pressure synthetic states into protective Safe Harbor routing (e.g. mirror.off) while HMA attaches real SHA-256 digests.',
   }),
   Object.freeze({
     id: 'information-dome-exact',

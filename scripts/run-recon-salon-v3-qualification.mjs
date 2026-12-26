@@ -18,6 +18,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   RECON_SALON_V3_VERSION,
+  RECON_SALON_PRESENTATION_VERSION,
+  THOMA_RELEASE_VERSION,
   RECON_IR_SCHEMA,
   analyzeContaminatioAndLineage,
   whitenPerCandidateSPD,
@@ -271,83 +273,35 @@ async function runQualification(seed) {
     throw new Error('PLAYABLE_ROUND_SANITY_FAILED');
   }
 
-  // 7. V3 Tracked Artifacts Manifest
-  const v3EnginePaths = [
-    'app/engine/recon-salon-v3/bell-archive/forensics.js',
-    'app/engine/recon-salon-v3/bell-archive/bridge.js',
-    'app/engine/recon-salon-v3/bell-archive/contract.js',
-    'app/engine/recon-salon-v3/bell-archive/epoch.js',
-    'app/engine/recon-salon-v3/bell-archive/foundry.js',
-    'app/engine/recon-salon-v3/bell-archive/table.js',
-    'app/engine/recon-salon-v3/bell-archive/voyage.js',
-    'app/engine/recon-salon-v3/observatory/aperture-dual-recon.js',
-    'app/engine/recon-salon-v3/observatory/carbon-upgrades.js',
-    'app/engine/recon-salon-v3/observatory/symbiotic-packets.js',
-    'app/engine/recon-salon-v3/observatory/custody-exit.js',
-    'app/engine/recon-salon-v3/observatory/archive-identity.js',
-    'app/engine/recon-salon-v3/house-of-many-addresses/composition-lab.js',
-    'app/engine/recon-salon-v3/house-of-many-addresses/contract-lab.js',
-    'app/engine/recon-salon-v3/house-of-many-addresses/counterworld-foundry.js',
-    'app/engine/recon-salon-v3/house-of-many-addresses/epistemic-apprenticeship.js',
-    'app/engine/recon-salon-v3/house-of-many-addresses/estate-crosswalk.js',
-    'app/engine/recon-salon-v3/house-of-many-addresses/evidence-graph.js',
-    'app/engine/recon-salon-v3/house-of-many-addresses/experiments.js',
-    'app/engine/recon-salon-v3/house-of-many-addresses/finite-descent.js',
-    'app/engine/recon-salon-v3/house-of-many-addresses/holonomic-return.js',
-    'app/engine/recon-salon-v3/house-of-many-addresses/index.js',
-    'app/engine/recon-salon-v3/house-of-many-addresses/local-approval-chain.js',
-    'app/engine/recon-salon-v3/house-of-many-addresses/local-clue-workbench.js',
-    'app/engine/recon-salon-v3/house-of-many-addresses/visual-geometry.js',
-    'app/engine/recon-salon-v3/house-of-many-addresses/wallet-catalogue.js',
-    'app/engine/recon-salon-v3/recon-ir.js',
-    'app/engine/recon-salon-v3/plane1-acquisition.js',
-    'app/engine/recon-salon-v3/plane2-exact-algebra.js',
-    'app/engine/recon-salon-v3/plane3-blind-tomography.js',
-    'app/engine/recon-salon-v3/plane4-custody-cells.js',
-    'app/engine/recon-salon-v3/plane5-exchange-p044.js',
-    'app/engine/recon-salon-v3/compositions.js',
-    'app/engine/recon-salon-v3/salon-round-engine.js',
-    'app/engine/recon-salon-v3/index.js',
-    'app/engine/recon-salon-v3/bell-archive/arena.js',
-    'app/engine/recon-salon-v3/bell-archive/duet.js',
-    'app/engine/recon-salon-v3/bell-archive/fusion.js',
-    'app/engine/recon-salon-v3/bell-archive/history.js',
-    'app/engine/recon-salon-v3/bell-archive/resilience.js',
-    'app/engine/recon-salon-v3/bell-archive/transmission.js',
-    'app/engine/recon-salon-v3/bell-archive/archive.js',
-    'app/engine/recon-salon-v3/bell-archive/exchange.js',
-    'app/engine/recon-salon-v3/bell-archive/field.js',
-    'app/engine/recon-salon-v3/bell-archive/inverse.js',
-    'app/engine/recon-salon-v3/bell-archive/tide.js',
-  ];
-  const v3PresentationPaths = [
-    'app/wild-field/recon-salon/bell-archive/atlas.js',
-    'app/wild-field/recon-salon/bell-archive/expedition.js',
-    'app/wild-field/recon-salon/bell-archive/station.js',
-    'app/wild-field/recon-salon/observatory-field.js',
-    'app/wild-field/recon-salon/observatory-concepts.js',
-    'app/wild-field/recon-salon/house-of-many-addresses-rooms.js',
-    'app/wild-field/recon-salon/observatory.css',
-    'app/wild-field/recon-salon/observatory-app.js',
-    'app/wild-field/recon-salon/index.html',
-    'app/wild-field/recon-salon/styles.css',
-    'app/wild-field/recon-salon/recon-salon-presentation.js',
-    'app/wild-field/recon-salon/salon-play-arena.js',
-    'app/wild-field/recon-salon/midnight-line.js',
-    'app/wild-field/recon-salon/midnight-art.js',
-    'app/wild-field/recon-salon/midnight-line.css',
-    'app/wild-field/recon-salon/bell-archive/strings.js',
-    'app/wild-field/recon-salon/bell-archive/chart.js',
-    'app/wild-field/recon-salon/bell-archive/field.css',
-    'app/wild-field/recon-salon/bell-archive/index.html',
-    'app/wild-field/recon-salon/bell-archive/salon.js',
-    'app/wild-field/recon-salon/salon-v3-instruments.js',
-  ];
+  // 7. V3 Tracked Artifacts Manifest (dynamic recursive collection prevents omitted modules on V4.0/V4.1+ upgrades)
+  const collectTrackedFiles = (dirAbs, relPrefix, excludeNames = new Set()) => {
+    const out = [];
+    for (const entry of fs.readdirSync(dirAbs, { withFileTypes: true })) {
+      if (excludeNames.has(entry.name)) continue;
+      const abs = path.join(dirAbs, entry.name);
+      const rel = `${relPrefix}/${entry.name}`;
+      if (entry.isDirectory()) out.push(...collectTrackedFiles(abs, rel, excludeNames));
+      else if (entry.isFile()) out.push(rel);
+    }
+    return out.sort();
+  };
+  const v3EnginePaths = collectTrackedFiles(
+    path.join(root, 'app', 'engine', 'recon-salon-v3'),
+    'app/engine/recon-salon-v3',
+    new Set(['__pycache__']),
+  );
+  const v3PresentationPaths = collectTrackedFiles(
+    path.join(root, 'app', 'wild-field', 'recon-salon'),
+    'app/wild-field/recon-salon',
+    new Set(['materials', 'preview-provenance.json', '__pycache__']),
+  );
 
   const receipt = {
     schema: 'td613.wild-field.recon-salon-v3.qualification-receipt/v1',
     commission: 'TD613.WILD.FIELD.RECON.SALON.V3.NEON.ENGINEERING/V1',
     apparatus_version: RECON_SALON_V3_VERSION,
+    thoma_release_version: THOMA_RELEASE_VERSION,
+    presentation_layer_version: RECON_SALON_PRESENTATION_VERSION,
     recon_ir_schema: RECON_IR_SCHEMA,
     frozen_v21_baseline_commit: FROZEN_V21_COMMIT,
     seed,
@@ -442,7 +396,21 @@ async function runQualification(seed) {
       ...(fs.existsSync(path.join(root, 'scripts/build-recon-salon-v3-capsule-zip.mjs'))
         ? [fileRecord(root, 'scripts/build-recon-salon-v3-capsule-zip.mjs', 'RECON_SALON_V3_CAPSULE_BUILDER')]
         : []),
+      ...(fs.existsSync(path.join(root, 'scripts/build-recon-salon-offline.mjs'))
+        ? [fileRecord(root, 'scripts/build-recon-salon-offline.mjs', 'RECON_SALON_OFFLINE_BUILDER')]
+        : []),
+      ...(fs.existsSync(path.join(root, 'scripts/run-house-of-many-addresses-qualification.mjs'))
+        ? [fileRecord(root, 'scripts/run-house-of-many-addresses-qualification.mjs', 'HOUSE_OF_MANY_ADDRESSES_QUALIFICATION_SCRIPT')]
+        : []),
+      ...(fs.existsSync(path.join(root, 'scripts/recon-harvest.mjs'))
+        ? [fileRecord(root, 'scripts/recon-harvest.mjs', 'RECON_SALON_HARVEST_TOOLING')]
+        : []),
+      ...(fs.existsSync(path.join(root, 'scripts/sync-thoma-version.mjs'))
+        ? [fileRecord(root, 'scripts/sync-thoma-version.mjs', 'THOMA_VERSION_AUTOMATION_SCRIPT')]
+        : []),
     ],
+    thoma_release_version: THOMA_RELEASE_VERSION,
+    presentation_layer_version: RECON_SALON_PRESENTATION_VERSION,
   };
 
   return { receipt, manifest, existingProv };
@@ -451,7 +419,7 @@ async function runQualification(seed) {
 function updatePreviewProvenance(existingProv, manifest) {
   const root = process.cwd();
   const updatedMap = new Map(
-    manifest.v3_presentation_files.map((r) => [r.repo_path, { ...r, presentation_version: 'recon-salon-observatory/v3.2' }]),
+    manifest.v3_presentation_files.map((r) => [r.repo_path, { ...r, presentation_version: RECON_SALON_PRESENTATION_VERSION }]),
   );
   const v3EngineMap = new Map(
     manifest.v3_engine_files.map((r) => [r.repo_path, { ...r, apparatus_version: RECON_SALON_V3_VERSION }]),
@@ -471,6 +439,7 @@ function updatePreviewProvenance(existingProv, manifest) {
       nextFiles.push(updatedMap.get(entry.repo_path));
     } else {
       const abs = path.join(root, entry.repo_path);
+      if (!fs.existsSync(abs)) continue;
       const buf = fs.readFileSync(abs);
       const cleanEntry = { ...entry };
       if (cleanEntry.status === 'working-tree-unmerged' || cleanEntry.source_status === 'working-tree-unmerged' || cleanEntry.source_commit === 'working-tree-unmerged') {
@@ -504,7 +473,8 @@ function updatePreviewProvenance(existingProv, manifest) {
   return {
     ...existingProv,
     apparatus_version: RECON_SALON_V3_VERSION,
-    presentation_layer_version: 'recon-salon-observatory/v3.2',
+    thoma_release_version: THOMA_RELEASE_VERSION,
+    presentation_layer_version: RECON_SALON_PRESENTATION_VERSION,
     counts: {
       frozen_files: frozenCount,
       v3_engine_files: v3EngineCount,

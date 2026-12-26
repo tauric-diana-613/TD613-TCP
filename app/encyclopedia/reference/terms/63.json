@@ -1019,6 +1019,7 @@
     "SRC-EPI_POSTWEB_PDF",
     "SRC-EPI_DIAGNOSTICS_PDF",
     "EDITION",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
     "R-DOME-AMBIANCE-20261023",
     "R-DOLLHOUSE-REST-EXIT-20261023",
     "R-ENCYCLOPEDIA-LAB-279-20261023"
@@ -1836,6 +1837,7 @@
     "SRC-EPI_POSTWEB_PDF",
     "SRC-EPI_DIAGNOSTICS_PDF",
     "EDITION",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
     "R-DOLLHOUSE-REST-EXIT-20261023"
   ],
   "claiming": [
@@ -1870,6 +1872,7 @@
     "G-481",
     "G-485",
     "SRC-EX_COLD",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
     "ASSESS-G-009",
     "ASSESS-G-485"
   ],
@@ -1894,7 +1897,8 @@
     "G-207",
     "G-321",
     "G-322",
-    "SRC-HUSH"
+    "SRC-HUSH",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
   ],
   "correct": [
     "G-010",
@@ -2336,6 +2340,7 @@
     "SRC-AP32_DROMO",
     "SRC-AP32_ER",
     "APT-01",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
     "ASSESS-G-026",
     "ASSESS-M-03"
   ],
@@ -3497,6 +3502,7 @@
     "APT-06",
     "APT-12",
     "APT-28",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
     "R-ENCYCLOPEDIA-LAB-279-20261023"
   ],
   "conversation-origin": [
@@ -3693,7 +3699,8 @@
   ],
   "compiler": [
     "G-129",
-    "G-335"
+    "G-335",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
   ],
   "classes": [
     "G-129",
@@ -3730,7 +3737,8 @@
     "G-228",
     "G-230",
     "G-308",
-    "X-21"
+    "X-21",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
   ],
   "concrete": [
     "G-140",
@@ -3796,7 +3804,8 @@
   ],
   "counterexample": [
     "G-162",
-    "G-505"
+    "G-505",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
   ],
   "capable": [
     "G-163",
@@ -4980,7 +4989,8 @@
   "counterexamples": [
     "G-505",
     "X-27",
-    "H-05"
+    "H-05",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
   ],
   "conspiracy-labeled": [
     "G-506"
@@ -5066,6 +5076,7 @@
   ],
   "characterization": [
     "M-23",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
     "ASSESS-M-23"
   ],
   "cand": [
@@ -5214,7 +5225,8 @@
     "SRC-SR_SRC_FRAME",
     "SRC-SR_SRC_P1",
     "SRC-SR_SRC_P2",
-    "SRC-SR_SRC_P3"
+    "SRC-SR_SRC_P3",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
   ],
   "c1ae2ceecb8af477b2843d321ca035d98a89f38e": [
     "SRC-SR_SRC_FRAME"
@@ -5344,16 +5356,35 @@
   "crosswalks": [
     "EDITION"
   ],
+  "commissioned": [
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
+  ],
+  "commission": [
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
+  ],
+  "cross-linked": [
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
+  ],
+  "characterizing": [
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
+  ],
+  "coupled-probe": [
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
+  ],
+  "capture_status": [
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
+    "R-DOME-AMBIANCE-20261023",
+    "R-DOLLHOUSE-REST-EXIT-20261023",
+    "R-ENCYCLOPEDIA-LAB-279-20261023"
+  ],
+  "cites_record": [
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
+  ],
   "cognitive": [
     "R-DOME-AMBIANCE-20261023"
   ],
   "currently": [
     "R-DOME-AMBIANCE-20261023"
-  ],
-  "capture_status": [
-    "R-DOME-AMBIANCE-20261023",
-    "R-DOLLHOUSE-REST-EXIT-20261023",
-    "R-ENCYCLOPEDIA-LAB-279-20261023"
   ],
   "cited_only": [
     "R-DOME-AMBIANCE-20261023",

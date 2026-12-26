@@ -1,4 +1,6 @@
-# TD613 · The House of Many Addresses — V1 vs. V2 Constitutional Reconciliation
+# TD613 · The House of Many Addresses — V1 vs. V2 Constitutional Reconciliation (Historical Baseline)
+
+> **V4.0 Reconciliation Note:** This document captures the V1/V2 synthetic-only qualification regime (`fbb28e3f`). For the unified THOMA V4.0 operator-secret-gated workbench (supporting live offline `file://`, Companion Python Host, and isolated `daemon.mjs` alongside synthetic controls), see [TD613 December Entrant Challenge No. 4's Handguide to Success.md](./TD613 December Entrant Challenge No. 4's Handguide to Success.md), [TD613_THOMA_V4.1_Unified_Mathematical_and_Research_Kernel_Qualification.md](./TD613_THOMA_V4.1_Unified_Mathematical_and_Research_Kernel_Qualification.md), and [OPERATOR_LOCAL_CALCULATOR_GUIDE_V3.md](./OPERATOR_LOCAL_CALCULATOR_GUIDE_V3.md).
 
 **Commission:** `TD613.WILD.FIELD.RECON.SALON.HOUSE.OF.MANY.ADDRESSES/V2`  
 **Predecessor Baseline:** `main` commit `fbb28e3f2f287b51087d213bd094dfada08b7970` (merged PR `#1861`, Issue `#405` receipt `https://github.com/tauric-diana-613/TD613-TCP/issues/405#issuecomment-7835005974`)  

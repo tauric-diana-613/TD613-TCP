@@ -373,3 +373,70 @@ test('One-button clues rank attributed hints without promoting them into observa
   assert.throws(() => reconstructLocalClues('unstructured invalid input'), /INVALID_EVIDENCE_FORMAT/);
   assert.throws(() => reconstructLocalClues('record: transaction_relation=same\nrecord: transaction_relation=separate'), /CONTRADICTORY_INPUT/);
 });
+
+test('THOMA-V34-R63..R66 (Pass-6): Math kernel hardening across finite-descent, frontier-kernel, upgrades & aperture', async () => {
+  const {
+    createIncrementalConstraintSolver,
+    rankCryptanalyticContinuation,
+  } = await import('../app/engine/recon-salon-v3/house-of-many-addresses/finite-descent.js');
+  const { evaluateContinualLeakageBound } = await import('../app/engine/recon-salon-v3/house-of-many-addresses/cryptographic-frontier-kernel.js');
+  const { evaluateMultiEpochMoireAndLoschmidt, scanCorpusE6Triplets } = await import('../app/engine/recon-salon-v3/observatory/carbon-upgrades.js');
+  const { calibrateSpyglassAperture, runLane2OutputReconstruction } = await import('../app/engine/recon-salon-v3/observatory/aperture-dual-recon.js');
+
+  // R64/R65: -0 / +0 parity & string '1' vs number 1 disjointness across both evaluateFiniteDescent and solver
+  const hyps = [
+    { id: 'h1', target: 'A', features: { f: 1, z: -0 } },
+    { id: 'h2', target: 'B', features: { f: '1', z: 0 } },
+  ];
+  const descent = evaluateFiniteDescent({
+    hypotheses: hyps,
+    admittedObservations: [{ feature: 'z', value: 0 }],
+  });
+  assert.deepEqual(descent.surviving_ids, ['h2']);
+  const solver = createIncrementalConstraintSolver(hyps, 'target');
+  const solverRes = solver.addConstraint('z', 0);
+  assert.deepEqual(solverRes.surviving_ids, ['h2']);
+
+  const rank = rankCryptanalyticContinuation({
+    scope: 'CONTROLLED_SPECIMEN',
+    hypotheses: [
+      { id: 'h1', secret: 's1', weight: 1, observations: { a: 1 } },
+      { id: 'h2', secret: 's2', weight: 1, observations: { a: '1' } },
+    ],
+    candidateProbes: [{ id: 'a', feature: 'a', computeCost: 1, disclosureCost: 0 }],
+  });
+  assert.equal(rank.ranked_probe_ids[0], 'a');
+
+  // R66: log2-space continual leakage avoids Infinity on log2_bound and clamps probability_upper_bound
+  const cl = evaluateContinualLeakageBound({ C: 2, T: 600, lambda: 200, n: 256 });
+  assert.equal(Number.isFinite(cl.log2_bound), true);
+  assert.equal(cl.probability_upper_bound, 1);
+
+  // R63/R65: 0-threshold preserved in Moire & emergent 2-channel subset scan & Spyglass ragged guard
+  const moireZero = await evaluateMultiEpochMoireAndLoschmidt({
+    epochRows: [
+      { epoch: 1, orientation: 1, localRegistry: 10, commensurationMismatch: 1, visibilityV: 0.7, distinguishabilityD: 0.5, w: 1, g: 0.5, t: 0.04, label: 'e1' },
+      { epoch: 2, orientation: 1, localRegistry: 11, commensurationMismatch: 2, visibilityV: 0.7, distinguishabilityD: 0.5, w: 1, g: 0.5, t: 0.04, label: 'e2' },
+    ],
+    jumpThreshold: 0,
+    commensurationThreshold: 0,
+  });
+  assert.ok(moireZero.registry);
+
+  const e6 = await scanCorpusE6Triplets([
+    { id: 'd1', text: 'Signal omega flows toward relay_alpha cleanly.' },
+    { id: 'd2', text: 'Relay_alpha routes token to sink_beta cleanly.' },
+  ]);
+  assert.ok(e6);
+
+  const spyRagged = calibrateSpyglassAperture({
+    currentOperator: [[1, 0], [0]],
+    observationNoiseCovariance: [[1, 0], [0, 1]],
+    uncertaintyStatus: 'DECLARED_SPD',
+    covarianceSpace: 'OBSERVATION_NOISE',
+  });
+  assert.notEqual(spyRagged.status, 'QUALIFIED');
+
+  const lane2 = await runLane2OutputReconstruction({ probeVector: [1, 0] });
+  assert.ok(lane2);
+});

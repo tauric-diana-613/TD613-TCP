@@ -21,6 +21,7 @@ on:
           - full-repository
           - dollhouse-installer
           - calibration
+          - lean4-zeta-bo
           - gemini-observation
           - gemini-quality-pilot
 
@@ -409,6 +410,23 @@ jobs:
           npm run qualify:reconstruction-lab:v21 -- --seed 6132026
           npm run test:recon-salon-v3
           npm run qualify:recon-salon-v3 -- --seed 6132026
+          node --test tests/td613-zeta-bo-universal-theorem.test.mjs
+          node --test tests/pedagogue-zeta-bo-guard.test.mjs
+          node --test tests/aperture-v33-nongaussian-dro-envelope.test.mjs
+          node --test tests/recon-salon-v41-live-flight-readiness.test.mjs
+          node --test tests/recon-salon-v41-rpb-b0-readiness-v2.test.mjs
+          node --test tests/recon-salon-v41-rpb-b0-xxiii-xxvii.test.mjs
+          node --test tests/recon-salon-v41-nc4-nc6-and-rpb1-35.test.mjs
+          node --test tests/recon-salon-v41-traceability-graph.test.mjs
+          node --test tests/recon-salon-v41-external-comparators.test.mjs
+          node --test tests/recon-salon-v41-novel-cryptanalytic.test.mjs
+          node --test tests/recon-salon-v41-active-zeta-bo-nc10-nc14.test.mjs
+          node --test tests/dollhouse-zeta-bo-predator.test.mjs
+          node --test tests/recon-salon-v41-bot-first-alert-and-eip7702-bundle.test.mjs
+          node --test tests/recon-salon-v41-late2026-perceptual-and-eip7702-execution.test.mjs
+          node --test tests/western-horizon-precommitment-cli.test.mjs
+          node --test tests/recon-salon-v41-reproducible-zip.test.mjs
+          python3 -B scripts/verify-zeta-bo-theorem-sympy.py --require-sympy
       - name: Execute clean exact-head Dollhouse browser witness
         run: |
           mkdir -p artifacts/dollhouse-browser-witness
@@ -627,6 +645,91 @@ jobs:
           path: artifacts/pedagogue-observation-custody/
           if-no-files-found: error
           retention-days: 3
+
+  thoma_cross_os_host_qualification:
+    name: THOMA V4.1 Native Cross-OS Local Host · ${{ matrix.os }} · Python ${{ matrix.python-version }}
+    needs: scope
+    if: >-
+      needs.scope.outputs.head_is_current == 'true' &&
+      (github.event_name == 'pull_request' || github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-latest]
+        python-version: ['3.10', '3.12']
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install dependencies
+        run: npm ci
+      - name: Build Recon_Salon_Standalone_Local_V4.1.html and run native Python host qualification
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          node scripts/build-recon-salon-offline.mjs Recon_Salon_Standalone_Local_V4.1.html
+          node scripts/run-thoma-v41-os-host-qualification.mjs --standalone Recon_Salon_Standalone_Local_V4.1.html --out native-host-witness.json
+          node -e "const r = JSON.parse(require('fs').readFileSync('native-host-witness.json','utf8')); if (r.status !== 'PASS' || r.pycache_count !== 0) { console.error(r); process.exit(1); }"
+      - name: Install Playwright Chromium for cross-OS smoke (Python 3.12 cells)
+        if: matrix.python-version == '3.12'
+        shell: bash
+        run: |
+          npm install --no-save --package-lock=false playwright@${PLAYWRIGHT_VERSION}
+          if [[ "${{ matrix.os }}" == "ubuntu-24.04" ]]; then
+            npx playwright install --with-deps chromium
+          else
+            npx playwright install chromium
+          fi
+      - name: Run headless Playwright local-host login/Room 5/offline smoke (Python 3.12 cells)
+        if: matrix.python-version == '3.12'
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          node scripts/run-thoma-v41-os-host-playwright-smoke.mjs --standalone Recon_Salon_Standalone_Local_V4.1.html --out playwright-os-host-smoke.json
+      - name: Upload native OS host witness receipt
+        uses: actions/upload-artifact@v4
+        with:
+          name: thoma-native-host-${{ matrix.os }}-py${{ matrix.python-version }}
+          path: |
+            native-host-witness.json
+            playwright-os-host-smoke.json
+          if-no-files-found: error
+          retention-days: 14
+
+  lean4_zeta_bo_kernel_verify:
+    name: Opt-in Lean 4 Kernel Proof Verification (ZetaBoUniversalTheorem)
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'lean4-zeta-bo'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Install elan & Lean 4 toolchain
+        shell: bash
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Kernel-check ZetaBoUniversalTheorem.lean via lake build
+        working-directory: docs/research/zeta-fadt
+        run: lake build
+      - name: Upload Lean 4 kernel-verified .olean artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: lean4-zeta-bo-olean-${{ github.sha }}
+          path: docs/research/zeta-fadt/.lake/build/lib
+          if-no-files-found: error
+          retention-days: 14
 
   ash_browser_shard:
     name: Front-line exact-head browser shard · ${{ matrix.browser }}

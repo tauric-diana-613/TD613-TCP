@@ -67,8 +67,18 @@ function formatBigIntDecimal(rawStr, decimals = 18) {
 export function normalizeEvidenceRecord(rec, idx = 0) {
   if (!rec || typeof rec !== 'object') throw new TypeError(`Invalid evidence record at ${idx}`);
   const ledgerModel = rec.ledger_model === LEDGER_MODELS.UTXO ? LEDGER_MODELS.UTXO : LEDGER_MODELS.ACCOUNT;
-  const rawInt = BigInt(String(rec.raw_amount_int ?? '0'));
-  const decimals = Number.isInteger(rec.decimals) ? rec.decimals : (ledgerModel === 'UTXO' ? 8 : 18);
+  const rawIntStr = String(rec.raw_amount_int ?? '0').trim();
+  if (!/^-?\d+$/.test(rawIntStr)) throw new RangeError(`Invalid integer raw_amount_int at ${idx}`);
+  const rawInt = BigInt(rawIntStr);
+  if (rawInt < 0n) throw new RangeError(`Negative raw_amount_int disallowed at ${idx}`);
+  const decimals = Number.isInteger(rec.decimals) && rec.decimals >= 0 && rec.decimals <= 78
+    ? rec.decimals
+    : (() => {
+        if (rec.decimals !== undefined && rec.decimals !== null) {
+          throw new RangeError(`Invalid decimals at ${idx}`);
+        }
+        return ledgerModel === 'UTXO' ? 8 : 18;
+      })();
   const finality = Object.values(FINALITY_STATUSES).includes(rec.finality_status)
     ? rec.finality_status
     : FINALITY_STATUSES.PROVISIONAL;
@@ -137,10 +147,17 @@ export async function compileTypedEvidenceGraph({
   }
 
   // 2. Provider shared-upstream contaminatio audit (Direct reuse of Plane 1 Tarjan + lineage!)
-  const providerDocs = [...new Map(activeRecords.map((r) => [
-    r.provider_id,
-    { id: r.provider_id, origin_lineage_id: r.upstream_source_id },
-  ])).values()];
+  const providerUpstreamById = new Map();
+  for (const r of activeRecords) {
+    if (!providerUpstreamById.has(r.provider_id)) {
+      providerUpstreamById.set(r.provider_id, new Set());
+    }
+    if (r.upstream_source_id) providerUpstreamById.get(r.provider_id).add(r.upstream_source_id);
+  }
+  const providerDocs = [...providerUpstreamById.entries()].map(([pid, upstreams]) => ({
+    id: pid,
+    origin_lineage_id: [...upstreams].sort()[0] || pid,
+  }));
   const providerLineage = providerDocs.length > 0
     ? await analyzeContaminatioAndLineage(providerDocs, [])
     : null;
@@ -167,8 +184,9 @@ export async function compileTypedEvidenceGraph({
   const byAppEventId = new Map();
   const byBlockHeight = new Map();
 
-  for (const r of activeRecords) {
-    const txKey = `${r.chain_id}:${r.tx_id}`;
+  for (let idx = 0; idx < activeRecords.length; idx += 1) {
+    const r = activeRecords[idx];
+    const txKey = r.tx_id ? `${r.chain_id}:${r.tx_id}` : `${r.chain_id}:__NO_TX_${r.record_id}_${idx}`;
     if (!uniqueTxByChain.has(txKey)) uniqueTxByChain.set(txKey, []);
     uniqueTxByChain.get(txKey).push(r);
 
@@ -188,7 +206,7 @@ export async function compileTypedEvidenceGraph({
   }
 
   const multiLogTransactions = [...uniqueTxByChain.entries()]
-    .filter(([, logs]) => logs.length > 1)
+    .filter(([txKey, logs]) => logs.length > 1 && !txKey.includes(':__NO_TX_'))
     .map(([txKey, logs]) => Object.freeze({
       tx_key: txKey,
       log_count: logs.length,
@@ -239,7 +257,7 @@ export async function compileTypedEvidenceGraph({
         b.receipt_claims += signed;
         break;
       case ACCOUNTING_ROLES.DEBT_LIABILITY:
-        b.debt_liabilities += amt;
+        b.debt_liabilities += signed;
         break;
       case ACCOUNTING_ROLES.COLLATERAL:
         b.collateral_locked += signed;
@@ -274,7 +292,7 @@ export async function compileTypedEvidenceGraph({
       net_economic_position_raw: netEconomicPosition.toString(),
       net_economic_position_display: formatBigIntDecimal(netEconomicPosition.toString(), b.decimals),
       naive_sum_overcount_raw: (naiveDoubleCounted - netEconomicPosition).toString(),
-      zero_balance_with_prior_activity: b.principal_net === 0n && b.historical_tx_count > 0,
+      zero_balance_with_prior_activity: b.principal_net === 0n && b.collateral_locked === 0n && b.historical_tx_count > 0,
       mint_is_accounting_not_new_wealth: b.mint_accounting_only > 0n,
     });
   });
@@ -320,13 +338,21 @@ export async function compileTypedEvidenceGraph({
     }));
 
   // 8. Aperture v3.1 exact rational temporal route & right-censoring check
+  const bigIntAbsLog10Scaled = (strVal) => {
+    const digits = String(strVal || '0').replace(/^-/, '');
+    if (digits === '0' || /^0+$/.test(digits)) return 0;
+    const len = digits.length;
+    const lead = Number(digits.slice(0, 15)) / Math.pow(10, Math.min(15, len) - 1);
+    const val = (len - 1) + Math.log10(Math.max(1, lead + (len <= 2 ? 1 / Math.pow(10, len - 1) : 0)));
+    return Math.round(val * 1000);
+  };
   const timeOrdered = [...activeRecords]
-    .filter((r) => r.event_time_utc)
+    .filter((r) => r.event_time_utc && Number.isFinite(Date.parse(r.event_time_utc)))
     .sort((a, b) => Date.parse(a.event_time_utc) - Date.parse(b.event_time_utc));
 
   const temporalLatticeEntries = timeOrdered.map((r, i) => ({
     time_index: i,
-    observed_value: Number(BigInt(r.raw_amount_int) % 1_000_000n),
+    observed_value: bigIntAbsLog10Scaled(r.raw_amount_int),
     held_out: false,
   }));
   const temporalRoute = temporalLatticeEntries.length >= 2
@@ -338,18 +364,25 @@ export async function compileTypedEvidenceGraph({
 
   let censoringStatus = 'UNCENSORED_WITHIN_WINDOW';
   if (eligibilityWindow?.closes_utc && observationCutoffUtc) {
-    if (Date.parse(observationCutoffUtc) < Date.parse(eligibilityWindow.closes_utc)) {
+    const closeMs = Date.parse(eligibilityWindow.closes_utc);
+    const cutoffMs = Date.parse(observationCutoffUtc);
+    if (!Number.isFinite(closeMs) || !Number.isFinite(cutoffMs)) {
+      censoringStatus = 'CENSORING_WINDOW_INVALID';
+    } else if (cutoffMs < closeMs) {
       censoringStatus = 'RIGHT_CENSORED_RESPONSE_UNRESOLVED';
     }
   }
 
-  // 9. Temporal Custodian non-retroactive epistemic replay ledger
-  const replayEntries = timeOrdered
-    .filter((r) => Boolean(r.observation_time_utc || r.event_time_utc))
-    .map((r, idx) => ({
+  // 9. Temporal Custodian non-retroactive epistemic replay ledger (chronological by observation timestamp)
+  const replayCandidates = activeRecords
+    .map((r) => ({ r, ts: r.observation_time_utc || r.event_time_utc }))
+    .filter(({ ts }) => Boolean(ts) && Number.isFinite(Date.parse(ts)))
+    .sort((a, b) => Date.parse(a.ts) - Date.parse(b.ts));
+  const replayEntries = replayCandidates
+    .map(({ r, ts }, idx) => ({
       entry_id: `replay_${r.record_id}`,
       t_sequence: `SEQ_${idx + 1}`,
-      timestamp: r.observation_time_utc || r.event_time_utc,
+      timestamp: ts,
       state: String(r.finality_status),
       observation: `${r.chain_id}:${r.block_height ?? 'UNBOUND'}`,
       registered_event: `${r.record_id}@${r.tx_id || 'NO_TX'}`,
@@ -364,7 +397,15 @@ export async function compileTypedEvidenceGraph({
 
   const snapshotPayload = {
     snapshotId,
-    active_record_ids: activeRecords.map((r) => r.record_id),
+    active_records_digest_basis: activeRecords.map((r) => ({
+      record_id: r.record_id,
+      chain_id: r.chain_id,
+      address: r.address || null,
+      asset_id: r.asset_id,
+      raw_amount_int: String(r.raw_amount_int),
+      tx_id: r.tx_id || null,
+      direction: r.direction,
+    })),
     invalidated_record_ids: invalidatedRecordIds,
     finalityPolicy,
   };
@@ -423,7 +464,9 @@ export function runSyntheticCascadeIntervention({
     COINCIDENCE: false,
   };
 
-  const trueResponse = Boolean(triggerByMechanism[hiddenMechanism]);
+  const trueResponse = Object.hasOwn(triggerByMechanism, hiddenMechanism)
+    ? Boolean(triggerByMechanism[hiddenMechanism])
+    : false;
   const observedResponse = observationCutoffBeforeDelay ? 'UNRESOLVED_RIGHT_CENSORED' : (trueResponse ? 'CASCADE_OBSERVED' : 'NO_CASCADE');
 
   // Determine which declared mechanisms remain consistent with this controlled intervention

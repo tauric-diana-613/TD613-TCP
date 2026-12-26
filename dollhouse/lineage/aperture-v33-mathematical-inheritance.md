@@ -38,8 +38,8 @@ Aperture `v3.3-alpha` separates covariance spaces explicitly via `covariance_spa
   $$M_{\text{eff}} = L^{-1} M.$$
   For candidate-probe augmentation $M_{\text{aug}}(p) = \begin{bmatrix} M_0 \\ p^T \end{bmatrix} \in \mathbb{R}^{(m_0+1)\times n}$, the base operator uses the leading $m_0 \times m_0$ principal submatrix of $\Sigma_{\text{obs}}$ and the augmented operator uses the full $(m_0+1)\times(m_0+1)$ matrix. The modeling assumption is explicitly stamped as:
   `COMMON_DECLARED_COVARIANCE_MODEL_ACROSS_CANDIDATES_NOT_CANDIDATE_SPECIFIC_MEASUREMENT`.
-- **`LATENT_METRIC`** (`noise_covariance` $\Sigma_{\text{lat}} = L L^T \in \mathbb{R}^{n \times n}$):
-  $$M_{\text{eff}} = M L.$$
+- **`LATENT_METRIC`** (`noise_covariance` $\Sigma_{\text{lat}} \succ 0 \in \mathbb{R}^{n \times n}$, interpreted as a **latent metric tensor** $\|x\|_{\Sigma_{\text{lat}}}^2 = x^T \Sigma_{\text{lat}} x \implies z = \Sigma_{\text{lat}}^{1/2} x,\; y = M \Sigma_{\text{lat}}^{-1/2} z$, distinct from a Gaussian prior covariance):
+  $$M_{\text{eff}} = M \Sigma_{\text{lat}}^{-1/2}.$$
   Stamped as `COMMON_DECLARED_LATENT_METRIC_COVARIANCE`.
 - **`NONE`**: Unweighted unit-isotropic operator geometry (`UNWEIGHTED_UNIT_ISOTROPIC_DECLARATION`). Supplying a covariance matrix alongside `covariance_space: 'NONE'`, supplying both matrices without disambiguation, or supplying an unrecognized space fails closed with `INVALID_NOISE_GEOMETRY` (`REJECT`).
 
@@ -109,6 +109,6 @@ Callable Aperture pathways exposed natively in Dollhouse:
 ## 4. Explicit Limits & Non-Authority Invariants
 
 - **Hypothetical design augmentation only:** Stepping a top candidate in the standalone UI (`SIMULATE HYPOTHETICAL STEP (+1)`) models hypothetical design augmentation and is invalidated on manual edit; it is not empirical acquisition.
-- **Replay stability held:** `classification_replay_stability` remains `HELD_NOT_YET_WITNESSED` pending a separately authorized multi-epoch perturbation assay.
+- **Replay stability posture:** `v3.3-alpha` `classification_replay_stability` is `WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED` (bounded multi-axis replay envelope + Student-$t$ $\nu > 2$ / single-direction Huber $\varepsilon$-ray qualification; diagnostic stability remains strictly distinct from question-selection stability), while the historical `v3.2` baseline remains `HELD_NOT_YET_WITNESSED`.
 - **No scalar crown:** Undeclared uncertainty, structural rank deficit, intermediate rank lift, numerical fragility, incomplete uncertainty, invalid covariance, and justified `ASK_NOTHING` remain distinct epistemic states.
 - **No automatic authority:** Proposal $\neq$ execution; widening $\neq$ validation; inherited mathematics confers zero merge, release, deployment, or empirical-origin authority. Human closure remains mandatory.
