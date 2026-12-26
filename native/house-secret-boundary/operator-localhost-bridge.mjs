@@ -1679,14 +1679,18 @@ export async function createOperatorLocalhostBridge({
           return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: parsed });
         }
 
-        // 19. Bitcoin BIP-143 SegWit / BIP-341 Taproot Deterministic Witness Signer inside `daemon.mjs` RAM (RPB-B-13)
+        // 19. Bitcoin BIP-143 SegWit / BIP-341 Taproot (BIP-340 Schnorr) Witness Signer inside `daemon.mjs` RAM (RPB-B-13)
         if (req.method === 'POST' && pathname === '/local-api/btc/sign-segwit') {
           const resp = await boundary.call('session.sign_btc_segwit', {
             key_selector: body.key_selector || {},
             sighash_hex: body.sighash_hex || null,
             bip143: body.bip143 || null,
             bip341: body.bip341 || null,
-            sighash_type: body.sighash_type !== undefined ? Number(body.sighash_type) : 1,
+            signature_scheme: body.signature_scheme || null,
+            apply_taproot_tweak: body.apply_taproot_tweak,
+            aux_rand_hex: body.aux_rand_hex || null,
+            expected_pubkey_hex: body.expected_pubkey_hex || body.expected_xonly_pubkey_hex || null,
+            sighash_type: body.sighash_type !== undefined ? Number(body.sighash_type) : undefined,
           });
           return sendJson(res, resp.ok ? 200 : 400, {
             schema: LOCAL_BRIDGE_SCHEMA,

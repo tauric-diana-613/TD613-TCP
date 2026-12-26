@@ -426,7 +426,7 @@ jobs:
           node --test tests/recon-salon-v41-late2026-perceptual-and-eip7702-execution.test.mjs
           node --test tests/western-horizon-precommitment-cli.test.mjs
           node --test tests/recon-salon-v41-reproducible-zip.test.mjs
-          python3 -B scripts/verify-zeta-bo-theorem-sympy.py
+          python3 -B scripts/verify-zeta-bo-theorem-sympy.py --require-sympy
       - name: Execute clean exact-head Dollhouse browser witness
         run: |
           mkdir -p artifacts/dollhouse-browser-witness

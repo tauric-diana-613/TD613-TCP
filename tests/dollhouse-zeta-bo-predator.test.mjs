@@ -18,6 +18,7 @@ import {
 } from '../app/engine/td613-zeta-bo-universal-theorem.js';
 
 import {
+  verifyNC12MalkhiReiterCorrelatedRpcQuorum,
   verifyNC16RboPosgBilateralQifLeakage,
   verifyNC17LoomTransitiveTaintRemainder,
   verifyNC18Eip7702StorageCollisionAndSponsorGriefing,
@@ -582,4 +583,90 @@ test('Coalition Pass #4 Hardening: AP-04 Target-Subspace Blindness, E-1 Non-Gaus
   assert.equal(nc21Hold.disposition, 'HOLD_FIXPOINT_NOT_REACHED');
   assert.equal(nc21Hold.fixpoint_reached_in_pi_sim, false);
   assert.equal(nc21Hold.verified, false);
+
+  // HIDDEN YES #9: Live callback-driven NC-21 alternation + NC-12 q2_violating_pair/q3_violating_triple witnesses
+  const nc21Live = verifyNC21SedgwickianAlternationFixedPoint({
+    maxPasses: 4,
+    initialSystemState: { patchedA: false, patchedB: false },
+    paranoidPassFn: (st) => {
+      const defects = [];
+      if (!st.patchedA) defects.push('DEFECT_A');
+      if (st.patchedA && !st.patchedB) defects.push('DEFECT_B_INTRODUCED_BY_PATCH_A');
+      return defects;
+    },
+    repairPassFn: (st, defects) => ({
+      ...st,
+      patchedA: st.patchedA || defects.includes('DEFECT_A'),
+      patchedB: st.patchedB || defects.includes('DEFECT_B_INTRODUCED_BY_PATCH_A'),
+    }),
+  });
+  assert.equal(nc21Live.mode, 'LIVE_CALLBACK_ALTERNATION');
+  assert.equal(nc21Live.fixpoint_reached_in_pi_sim, true);
+  assert.equal(nc21Live.disposition, 'FIXPOINT_REACHED_BOUNDED_PI_SIM');
+  assert.equal(nc21Live.alternation_trace.length, 3);
+  assert.equal(nc21Live.one_pass_missed_order_revealed_disorder, 1);
+
+  const nc12Default = verifyNC12MalkhiReiterCorrelatedRpcQuorum();
+  assert.ok(Array.isArray(nc12Default.q2_violating_pair) && nc12Default.q2_violating_pair.length === 2);
+  // Strict 3-set Q3 separation (satisfies Q2 since no 2 clusters cover all 6, violates Q3 since 3 clusters cover all 6!)
+  const nc12StrictQ3 = verifyNC12MalkhiReiterCorrelatedRpcQuorum({
+    endpoints: [
+      { id: 'rpc_1', domain_root: 'a.io', backend_cluster: 'cluster-1', client: 'geth' },
+      { id: 'rpc_2', domain_root: 'b.io', backend_cluster: 'cluster-1', client: 'nethermind' },
+      { id: 'rpc_3', domain_root: 'c.io', backend_cluster: 'cluster-2', client: 'besu' },
+      { id: 'rpc_4', domain_root: 'd.io', backend_cluster: 'cluster-2', client: 'erigon' },
+      { id: 'rpc_5', domain_root: 'e.io', backend_cluster: 'cluster-3', client: 'reth' },
+      { id: 'rpc_6', domain_root: 'f.io', backend_cluster: 'cluster-3', client: 'nimbus' },
+    ],
+  });
+  assert.equal(nc12StrictQ3.q2_violating_pair, null);
+  assert.ok(Array.isArray(nc12StrictQ3.q3_violating_triple) && nc12StrictQ3.q3_violating_triple.length === 3);
+});
+
+test('HIDDEN YES #8 (WH #1002 Pre-Commitment Verifier): explicit canonical_evaluator_present ceiling & fail-closed AP-15 aperture_estimator_audit parity', async () => {
+  const { computeWh1002PrecommitmentDigest, verifyWh1002PrecommitmentBundle } = await import('../scripts/verify-wh1002-precommitment.mjs');
+  const commitment = {
+    sealed_at_utc: '2026-12-25T00:00:00Z',
+    custodian_id: 'external_custodian_alpha',
+    generator_id: 'td613_lab_beta',
+    specimen_origin: 'EXTERNAL_EMPIRICAL',
+    surface_definitions: {
+      L: { name: 'Observer leakage', unit: 'bits', bound: '<= 0.5 bits' },
+      R: { name: 'Reconstruction distance', unit: 'dimensionless_distance', bound: '<= 0.2' },
+      J: { name: 'Joining mutual information', unit: 'bits', bound: '<= 0.1 bits' },
+      G: { name: 'Empirical binding geometry', bound: 'true' },
+      C: { name: 'Observed matched return', bound: 'true' },
+    },
+    same_episode_binding: {
+      episode_id: 'ep-yes8-01',
+      custody_id: 'cust-yes8-01',
+      comparison_frame_id: 'frame-yes8-01',
+      control_route_id: 'route-ctrl',
+      protected_route_id: 'route-prot',
+      control_return_id: 'ret-ctrl',
+      protected_return_id: 'ret-prot',
+      return_pair_observed: true,
+    },
+  };
+  const sha = computeWh1002PrecommitmentDigest(commitment);
+  const resBadAperture = await verifyWh1002PrecommitmentBundle({
+    commitment_payload: commitment,
+    precommitment_sha256: sha,
+    executed_at_utc: '2026-12-25T01:00:00Z',
+    external_custodian_verified: true,
+    human_reopening_authorized: false,
+    episode: {
+      L: 0.1,
+      R: 0.05,
+      J: 0.02,
+      G: true,
+      C: true,
+      aperture_estimator_audit: { valid: false, disposition: 'REJECT', uncertainty_status: 'INVALID' },
+    },
+  });
+  assert.equal(typeof resBadAperture.canonical_evaluator_present, 'boolean');
+  assert.ok(resBadAperture.evaluator_ceiling_note.length > 10);
+  assert.equal(resBadAperture.disposition, 'HELD_APERTURE_ESTIMATOR_AUDIT_FAILED');
+  assert.ok(resBadAperture.blockers.includes('HELD_APERTURE_ESTIMATOR_AUDIT_FAILED'));
+  assert.equal(resBadAperture.readiness.eligible_for_human_adjudication, false);
 });

@@ -1,0 +1,130 @@
+{
+  "schema": "td613.thoma.solc-compilation-receipt/v1",
+  "status": "SOLC_0_8_28_COMPILED_AND_BYTECODE_AUDITED_UNFORK_TESTED",
+  "source_path": "docs/research/wild-field/house-of-many-addresses/contracts/Td613RescueDelegateV1.sol",
+  "source_sha256": "d52959555884d8598d88c8a714e5c33602007be4c804da71650f8f63e7207dfb",
+  "solc_version": "0.8.28+commit.7893614a.Emscripten.clang",
+  "evm_version": "cancun",
+  "optimizer": {
+    "enabled": true,
+    "runs": 200
+  },
+  "legacy_pipeline": {
+    "errors": 0,
+    "warnings": 1
+  },
+  "via_ir_pipeline": {
+    "errors": 0,
+    "warnings": 1
+  },
+  "rescue_execution_summary_abi_words": 7,
+  "rescue_execution_summary_abi_bytes": 224,
+  "contracts": {
+    "Td613PairLauncherV1": {
+      "creation_bytes": 7508,
+      "creation_sha256": "973d37f5755cb49a5f4fe90cdbbc7e1b75eea4de61f35c82f33f4bec9f406c9e",
+      "runtime_bytes": 7460,
+      "runtime_sha256": "910fa18a7d5c61e1a9dd26946a507c317bb9eed1f93a8f395cda468456eb1fa1",
+      "opcode_audit": {
+        "raw_bytes": 7460,
+        "executable_bytes_without_cbor": 7407,
+        "counts": {
+          "sload_0x54": 2,
+          "sstore_0x55": 1,
+          "tload_0x5c": 1,
+          "tstore_0x5d": 2,
+          "extcodehash_0x3f": 2,
+          "delegatecall_0xf4": 0,
+          "selfdestruct_0xff": 0
+        }
+      },
+      "method_identifiers": {
+        "FACTORY()": "2dd31000",
+        "launch(address,address,uint256)": "163841c8"
+      },
+      "abi_item_count": 6
+    },
+    "Td613RescueDelegateV1": {
+      "creation_bytes": 3904,
+      "creation_sha256": "7b7bd59e894e981e25c8256b99fa673f560bff3023dba2269c3019aada5069b5",
+      "runtime_bytes": 3439,
+      "runtime_sha256": "95a354a50a5898a7d869c65c31252db0d11cc1b67a4f3327f213768b459a0732",
+      "opcode_audit": {
+        "raw_bytes": 3439,
+        "executable_bytes_without_cbor": 3386,
+        "counts": {
+          "sload_0x54": 0,
+          "sstore_0x55": 0,
+          "tload_0x5c": 1,
+          "tstore_0x5d": 2,
+          "extcodehash_0x3f": 0,
+          "delegatecall_0xf4": 0,
+          "selfdestruct_0xff": 0
+        }
+      },
+      "method_identifiers": {
+        "CANONICAL_PERMIT2()": "b252d08e",
+        "ERC7201_TRANSIENT_LOCK_SLOT()": "0c4c3c8f",
+        "MAX_PER_LEG_GAS_CAP()": "d5e65ac8",
+        "MIN_PER_LEG_GAS_CAP()": "c9e3634a",
+        "POST_LEG_RESERVE_GAS()": "5de91580",
+        "SAFE_SINK()": "bdb3d934",
+        "SPONSOR_WRAPPER()": "3bf31942",
+        "executeAtomicSweepAndRevoke(address[],(address,address)[],(address,address)[],(uint256,uint256)[],uint256)": "38d8fd0f"
+      },
+      "abi_item_count": 17
+    },
+    "Td613RescueDeployerV1": {
+      "creation_bytes": 8226,
+      "creation_sha256": "3b799fd9dff3520b81657f220554ea5343732f32bd4f0b5efb7a1b63e5d49027",
+      "runtime_bytes": 8198,
+      "runtime_sha256": "f01ec9250fc0087fa59433a9eee1055305edb29102ba38e3dda05b65cbb26633",
+      "opcode_audit": {
+        "raw_bytes": 8198,
+        "executable_bytes_without_cbor": 8145,
+        "counts": {
+          "sload_0x54": 2,
+          "sstore_0x55": 1,
+          "tload_0x5c": 1,
+          "tstore_0x5d": 2,
+          "extcodehash_0x3f": 2,
+          "delegatecall_0xf4": 0,
+          "selfdestruct_0xff": 0
+        }
+      },
+      "method_identifiers": {
+        "deployPairViaCreate2(bytes32,address,address,uint256)": "ce5997a1"
+      },
+      "abi_item_count": 2
+    },
+    "Td613SponsorWrapperV1": {
+      "creation_bytes": 2593,
+      "creation_sha256": "6c7611a7adbe6f5607c7759d0efb7dfa14043712b40b255e75966e55696beb30",
+      "runtime_bytes": 2069,
+      "runtime_sha256": "e92be1e6e0b2b99973d88ec4441a9728b7e7090dc07718ce59b401d65b572dc7",
+      "opcode_audit": {
+        "raw_bytes": 2069,
+        "executable_bytes_without_cbor": 2016,
+        "counts": {
+          "sload_0x54": 0,
+          "sstore_0x55": 0,
+          "tload_0x5c": 0,
+          "tstore_0x5d": 0,
+          "extcodehash_0x3f": 1,
+          "delegatecall_0xf4": 0,
+          "selfdestruct_0xff": 0
+        }
+      },
+      "method_identifiers": {
+        "EXPECTED_CHAIN_ID()": "c1ffb3df",
+        "EXPECTED_DELEGATION_CODEHASH()": "cfe78881",
+        "RESCUE_DELEGATE()": "1eaaec5e",
+        "SPONSOR()": "1d073a7a",
+        "executeGuardedRescue(address,uint256,uint256,bool,bytes)": "d7644121"
+      },
+      "abi_item_count": 18
+    }
+  },
+  "zero_persistent_storage_verified_in_delegate_bytecode": true,
+  "residual_execution_boundary": "Live Pectra Type-0x04 Foundry/Anvil fork execution (anvil --hardfork prague) remains required prior to any live deployment; deployment, signing, and broadcast remain HUMAN_CLOSURE_RESERVED."
+}

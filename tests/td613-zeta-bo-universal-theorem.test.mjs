@@ -11,6 +11,7 @@ import {
   ZETA_BO_UNIVERSAL_STATUS,
   ZETA_BO_UNIVERSAL_THEOREM_SCHEMA,
   evaluateConditionalMinEntropyReduction,
+  evaluateExperimentCDistributedVsCommonKnowledge,
   evaluateQifBilateralChannelLeakage,
   runEmergenceHqJointWarrantExperimentsCtoF,
   runUniversalZetaBoVerificationSuite,
@@ -171,4 +172,30 @@ test('Coalition Pass #4 Hardening: H-1 explicit supports, H-3 typed MI keys, QIF
   assert.equal(full.all_passed, true);
   assert.equal(full.certificate_digest_algorithm, 'NON_CRYPTOGRAPHIC_FNV1A_64_DETERMINISTIC_CHECKSUM');
   assert.equal(full.emergence_hq_experiments_c_to_f.all_verified, true);
+
+  // HIDDEN YES #9: QIF latency bounds validation, BFS Exp C 2-component common knowledge, & Lean Q2/Q3 exact separation
+  assert.throws(
+    () => evaluateQifBilateralChannelLeakage({ submissionWindowMs: -5, adversarySynthesisLatencyMs: 250 }),
+    /INVALID_QIF_LATENCY_BOUNDS/,
+  );
+  assert.throws(
+    () => evaluateQifBilateralChannelLeakage({ submissionWindowMs: 100, adversarySynthesisLatencyMs: 0 }),
+    /INVALID_QIF_LATENCY_BOUNDS/,
+  );
+
+  // 2 disconnected components {w0,w1} and {w2,w3} under R_A U R_B must yield 1 bit of common knowledge (genuine BFS!)
+  const twoComp = evaluateExperimentCDistributedVsCommonKnowledge({
+    worlds: [
+      { id: 'w0', a: 'L', b: 'L0', target: 'TL0' },
+      { id: 'w1', a: 'L', b: 'L1', target: 'TL1' },
+      { id: 'w2', a: 'R', b: 'R0', target: 'TR0' },
+      { id: 'w3', a: 'R', b: 'R1', target: 'TR1' },
+    ],
+  });
+  assert.equal(twoComp.common_knowledge_component_count, 2);
+  assert.equal(twoComp.common_knowledge_bits, 1);
+
+  const lean = fs.readFileSync(path.join(ROOT, 'docs', 'research', 'zeta-fadt', 'ZetaBoUniversalTheorem.lean'), 'utf8');
+  assert.ok(lean.includes('theorem_nc12_malkhi_reiter_q2_2set_cover'));
+  assert.ok(lean.includes('theorem_nc12_malkhi_reiter_q3_strict_3set_cover'));
 });

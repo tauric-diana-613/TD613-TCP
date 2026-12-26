@@ -156,10 +156,32 @@ function fallbackAuditSameEpisode(binding) {
   return { provided: true, valid: blockers.length === 0, blockers };
 }
 
+function fallbackAuditApertureEstimator(audit) {
+  if (audit === null || audit === undefined) {
+    return { provided: false, valid: true, blockers: [] };
+  }
+  if (typeof audit !== 'object' || Array.isArray(audit)) {
+    return { provided: true, valid: false, blockers: ['HELD_APERTURE_ESTIMATOR_AUDIT_FAILED'] };
+  }
+  const blockers = [];
+  const disp = String(audit.disposition || '').trim().toUpperCase();
+  const uStat = String(audit.uncertainty_status || '').trim().toUpperCase();
+  if (
+    audit.valid === false ||
+    disp === 'REJECT' ||
+    disp === 'ABSTAIN' ||
+    (uStat && uStat !== 'VALID_DECLARED')
+  ) {
+    blockers.push('HELD_APERTURE_ESTIMATOR_AUDIT_FAILED');
+  }
+  return { provided: true, valid: blockers.length === 0, blockers };
+}
+
 function fallbackEvaluateGoldenEgg(episode = {}) {
   const isFNN = (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0;
   const surfaceAudit = fallbackAuditSurfaceDefinitions(episode.surface_definitions);
   const sameEpisodeAudit = fallbackAuditSameEpisode(episode.same_episode_binding);
+  const apertureAudit = fallbackAuditApertureEstimator(episode.aperture_estimator_audit);
   const lValid = isFNN(episode.L) && episode.L <= 0.5;
   const rValid = isFNN(episode.R) && episode.R <= 0.2;
   const jValid = isFNN(episode.J) && episode.J <= 0.1;
@@ -183,6 +205,7 @@ function fallbackEvaluateGoldenEgg(episode = {}) {
 
   const blockers = [];
   if (surfaceAudit.drift_detected) blockers.push('HELD_CANONICAL_SURFACE_DRIFT');
+  if (!apertureAudit.valid) blockers.push('HELD_APERTURE_ESTIMATOR_AUDIT_FAILED');
   if (!lValid) blockers.push('HELD_SURFACE_L_EXCEEDED');
   if (!rValid) blockers.push('HELD_SURFACE_R_EXCEEDED');
   if (!jValid) blockers.push('HELD_SURFACE_J_EXCEEDED');
@@ -199,6 +222,7 @@ function fallbackEvaluateGoldenEgg(episode = {}) {
 
   let disposition = 'HELD_AT_REST';
   if (surfaceAudit.drift_detected) disposition = 'HELD_CANONICAL_SURFACE_DRIFT';
+  else if (!apertureAudit.valid) disposition = 'HELD_APERTURE_ESTIMATOR_AUDIT_FAILED';
   else if (!allFive) disposition = 'HELD_E_STAR_SURFACE_FAILURE';
   else if (!nonCircular) disposition = 'HELD_NON_CIRCULARITY_FIREWALL';
   else if (!humanReopeningAuthorized) disposition = 'READY_PENDING_HUMAN_REOPENING_OF_1002';
@@ -208,9 +232,10 @@ function fallbackEvaluateGoldenEgg(episode = {}) {
     canonical_units: { L: 'bits', R: 'dimensionless_distance', J: 'bits' },
     surface_definition_audit: surfaceAudit,
     same_episode_binding_audit: sameEpisodeAudit,
+    aperture_estimator_audit_status: apertureAudit,
     all_five_surfaces_pass: allFive,
     non_circularity_verified: nonCircular,
-    eligible_for_human_adjudication: allFive && nonCircular && humanReopeningAuthorized,
+    eligible_for_human_adjudication: allFive && nonCircular && apertureAudit.valid && humanReopeningAuthorized,
     golden_egg_earned: false,
     western_horizon_empirical_credit: 0,
     zeta_bo_empirical_credit: 0,
@@ -363,12 +388,17 @@ export async function verifyWh1002PrecommitmentBundle(bundle = {}, options = {})
     'western-horizon',
     'golden-egg-readiness-evaluator.js'
   );
+  const canonicalEvaluatorPresent = fs.existsSync(canonicalModulePath);
   const allowFallback =
     options.allowBuiltInFallback !== undefined
       ? Boolean(options.allowBuiltInFallback)
-      : !fs.existsSync(canonicalModulePath);
+      : !canonicalEvaluatorPresent;
   const { fn: evalReadiness, source: evaluatorSource, available: evaluatorAvailable } =
     await loadGoldenEggEvaluator({ allowBuiltInFallback: allowFallback });
+  const evaluatorCeilingNote =
+    evaluatorSource === 'PR1867_CANONICAL_EVALUATOR'
+      ? 'Evaluated via PR #1867 canonical golden-egg-readiness-evaluator.js.'
+      : 'NON_CANONICAL_FALLBACK_EVALUATOR: PR #1867 canonical module is absent on this branch; built-in E* parity fallback verifies pre-commitment syntax/non-circularity only and confers zero PR #1867 evaluator authority.';
 
   if (!evaluatorAvailable || typeof evalReadiness !== 'function') {
     pushBlocker('HELD_CANONICAL_EVALUATOR_UNAVAILABLE');
@@ -380,7 +410,9 @@ export async function verifyWh1002PrecommitmentBundle(bundle = {}, options = {})
       chronology_monotonic:
         Number.isFinite(sealedAtMs) && Number.isFinite(executedAtMs) && sealedAtMs < executedAtMs,
       blockers: Object.freeze(blockers),
+      canonical_evaluator_present: canonicalEvaluatorPresent,
       evaluator_source: evaluatorSource,
+      evaluator_ceiling_note: evaluatorCeilingNote,
       readiness: null,
       golden_egg_earned: false,
       western_horizon_empirical_credit: 0,
@@ -424,11 +456,16 @@ export async function verifyWh1002PrecommitmentBundle(bundle = {}, options = {})
   if (readiness?.blockers?.includes('HELD_MISSING_SAME_EPISODE_BINDING')) {
     pushBlocker('HELD_MISSING_SAME_EPISODE_BINDING');
   }
+  if (readiness?.blockers?.includes('HELD_APERTURE_ESTIMATOR_AUDIT_FAILED')) {
+    pushBlocker('HELD_APERTURE_ESTIMATOR_AUDIT_FAILED');
+  }
 
   const precommitmentValid = blockers.length === 0;
   let disposition = readiness.disposition;
   if (blockers.includes('HELD_CANONICAL_SURFACE_DRIFT')) {
     disposition = 'HELD_CANONICAL_SURFACE_DRIFT';
+  } else if (blockers.includes('HELD_APERTURE_ESTIMATOR_AUDIT_FAILED')) {
+    disposition = 'HELD_APERTURE_ESTIMATOR_AUDIT_FAILED';
   } else if (!precommitmentValid) {
     disposition = 'HELD_PRECOMMITMENT_VERIFICATION_FAILED';
   }
@@ -441,7 +478,9 @@ export async function verifyWh1002PrecommitmentBundle(bundle = {}, options = {})
     chronology_monotonic:
       Number.isFinite(sealedAtMs) && Number.isFinite(executedAtMs) && sealedAtMs < executedAtMs,
     blockers: Object.freeze(blockers),
+    canonical_evaluator_present: canonicalEvaluatorPresent,
     evaluator_source: evaluatorSource,
+    evaluator_ceiling_note: evaluatorCeilingNote,
     readiness,
     golden_egg_earned: false,
     western_horizon_empirical_credit: 0,

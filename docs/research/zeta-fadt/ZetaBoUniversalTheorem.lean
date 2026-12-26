@@ -803,14 +803,16 @@ theorem theorem_nc11_tropical_balance_cap_strictly_bounds_linear_mobius
   unfold tropicalMin
   split <;> omega
 
-/-- NC-12 (Malkhi-Reiter Q3 Correlated-Failure Cover Across 5 Distinct DNS Endpoints):
-    Even when all 5 RPC endpoints (`Fin 5`) have distinct DNS roots, two overlapping correlated
-    fail-prone sets `B1 = {0,1,2}` (shared backend) and `B2 = {2,3,4}` (client monoculture)
-    cover the entire universe (`B1 ∪ B2 = Fin 5`), violating Q3. -/
+/-- NC-12 (Malkhi-Reiter Q2 & Q3 Correlated-Failure Separation Across 5 Distinct DNS Endpoints):
+    1. Even when all 5 RPC endpoints (`Fin 5`) have distinct DNS roots, two overlapping correlated
+       fail-prone sets `B1 = {0,1,2}` (shared backend) and `B2 = {2,3,4}` (client monoculture)
+       cover the entire universe (`B1 ∪ B2 = Fin 5`), violating Q2 (and therefore also Q3).
+    2. Strict Q2-vs-Q3 separation: for `A = {0,1}`, `B = {2,3}`, `C = {4}`, NO pair covers `Fin 5`
+       (so Q2 holds), while their 3-set union `A ∪ B ∪ C = Fin 5` strictly violates Q3. -/
 def nc12InB1 (i : Fin 5) : Bool := decide (i.val ≤ 2)
 def nc12InB2 (i : Fin 5) : Bool := decide (2 ≤ i.val)
 
-theorem theorem_nc12_malkhi_reiter_q3_exposes_distinct_dns_cover :
+theorem theorem_nc12_malkhi_reiter_q2_2set_cover :
     ∀ i : Fin 5, nc12InB1 i = true ∨ nc12InB2 i = true := by
   intro i
   by_cases h : i.val ≤ 2
@@ -819,6 +821,28 @@ theorem theorem_nc12_malkhi_reiter_q3_exposes_distinct_dns_cover :
   · right
     have h2 : 2 ≤ i.val := by omega
     simp [nc12InB2, h2]
+
+theorem theorem_nc12_malkhi_reiter_q3_exposes_distinct_dns_cover :
+    ∀ i : Fin 5, nc12InB1 i = true ∨ nc12InB2 i = true :=
+  theorem_nc12_malkhi_reiter_q2_2set_cover
+
+def nc12Q3A (i : Fin 5) : Bool := decide (i.val ≤ 1)
+def nc12Q3B (i : Fin 5) : Bool := decide (i.val = 2 ∨ i.val = 3)
+def nc12Q3C (i : Fin 5) : Bool := decide (i.val = 4)
+
+theorem theorem_nc12_malkhi_reiter_q3_strict_3set_cover :
+    (∃ i : Fin 5, nc12Q3A i = false ∧ nc12Q3B i = false) ∧
+    (∃ i : Fin 5, nc12Q3A i = false ∧ nc12Q3C i = false) ∧
+    (∃ i : Fin 5, nc12Q3B i = false ∧ nc12Q3C i = false) ∧
+    (∀ i : Fin 5, nc12Q3A i = true ∨ nc12Q3B i = true ∨ nc12Q3C i = true) := by
+  refine ⟨⟨⟨4, by omega⟩, by decide⟩, ⟨⟨2, by omega⟩, by decide⟩, ⟨⟨0, by omega⟩, by decide⟩, ?_⟩
+  intro i
+  match i with
+  | ⟨0, _⟩ => left; decide
+  | ⟨1, _⟩ => left; decide
+  | ⟨2, _⟩ => right; left; decide
+  | ⟨3, _⟩ => right; left; decide
+  | ⟨4, _⟩ => right; right; decide
 
 /-- NC-13 (Abstract-Interpretation Bytecode Taint Quotient Separates Stealth Forwarders):
     An `ORIGIN`-only scanner misclassifies both `SLOAD -> CALL` stealth forwarders (3rd-epoch

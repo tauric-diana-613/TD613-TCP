@@ -1143,6 +1143,7 @@ const STATIC_DATA_ENUM_STRINGS = new Set([
             ? signBip340SchnorrDigest({
                 privateKey32: privKeyBuf,
                 message32: sighash32,
+                auxRand32: payload.aux_rand_hex || null,
                 applyTaprootKeyPathTweak: payload.apply_taproot_tweak !== false,
                 sighashType: taprootHashType,
               })
@@ -1151,6 +1152,18 @@ const STATIC_DATA_ENUM_STRINGS = new Set([
                 sighash32,
                 sighashType: payload.sighash_type !== undefined ? Number(payload.sighash_type) : 1,
               });
+          const expPub = payload.expected_pubkey_hex || payload.expected_xonly_pubkey_hex || null;
+          if (expPub) {
+            const normExp = String(expPub).replace(/^0x/i, '').trim().toLowerCase();
+            const actualPub = String(isTaprootBip341 ? signedBtc.xOnlyPubKeyHex : signedBtc.publicKeyCompressedHex).toLowerCase();
+            if (!normExp || normExp !== actualPub) {
+              return makeResponse({
+                ok: false,
+                operation: op,
+                error_code: CLOSED_ERROR_CODES.EXPECTED_SIGNER_MISMATCH,
+              }, extraSensitive);
+            }
+          }
           return makeResponse({
             ok: true,
             operation: op,

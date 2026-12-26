@@ -1948,7 +1948,7 @@ export function verifyNC12MalkhiReiterCorrelatedRpcQuorum({
     .filter(([, members]) => members.size >= 2)
     .map(([label, members]) => ({ label, members: [...members].sort() }));
 
-  // Check Q2 (read-quorum availability/safety against 2 overlapping fail-prone classes: B1 U B2 != U)
+  // Check Q2 (B1 U B2 == U) and Q3 (B1 U B2 U B3 == U) explicitly
   let q2ViolatingPair = null;
   for (let i = 0; i < failProneSets.length; i += 1) {
     for (let j = i + 1; j < failProneSets.length; j += 1) {
@@ -1960,9 +1960,23 @@ export function verifyNC12MalkhiReiterCorrelatedRpcQuorum({
     }
     if (q2ViolatingPair) break;
   }
+  let q3ViolatingTriple = null;
+  for (let i = 0; i < failProneSets.length && !q3ViolatingTriple; i += 1) {
+    for (let j = i + 1; j < failProneSets.length && !q3ViolatingTriple; j += 1) {
+      for (let k = j + 1; k < failProneSets.length; k += 1) {
+        const union = new Set([...failProneSets[i].members, ...failProneSets[j].members, ...failProneSets[k].members]);
+        if (union.size === allIds.length) {
+          q3ViolatingTriple = [failProneSets[i].label, failProneSets[j].label, failProneSets[k].label];
+          break;
+        }
+      }
+    }
+  }
 
   return deepFreeze({
     id: 'NC-12',
+    q2_violating_pair: q2ViolatingPair,
+    q3_violating_triple: q3ViolatingTriple,
     status: 'PROPOSED_FRONTIER_LATE_2026_AWAITING_HUMAN_ADJUDICATION',
     title: 'Active Empirical RPC Provenance Correlation & Malkhi-Reiter Correlated-Failure Quorum Systems',
     endpoint_count: endpoints.length,
@@ -2740,12 +2754,58 @@ export function verifyNC21SedgwickianAlternationFixedPoint({
   estateDecorativeDefectCount = 1,
   maxPasses = 6,
   unresolvedResidualInPiSim = 0,
+  initialSystemState = null,
+  paranoidPassFn = null,
+  repairPassFn = null,
 } = {}) {
+  const budget = Math.max(1, Number(maxPasses) || 6);
+
+  // Optional live callback execution mode: executes genuine caller-supplied P -> R -> P alternation!
+  if (typeof paranoidPassFn === 'function' && typeof repairPassFn === 'function') {
+    let sys = initialSystemState !== null ? initialSystemState : {};
+    const liveTrace = [];
+    let fixpointReached = false;
+    let onePassVisible = 0;
+    let onePassRemaining = 0;
+    for (let pass = 1; pass <= budget; pass += 1) {
+      const defects = paranoidPassFn(sys, pass);
+      const count = Array.isArray(defects) ? defects.length : Math.max(0, Number(defects) || 0);
+      if (pass === 1) onePassVisible = count;
+      if (count === 0) {
+        liveTrace.push({ pass, phase: 'FIXPOINT_CONFIRMATION_PASS', newly_revealed: 0, repaired_this_pass: 0, remaining_in_pi_sim: 0 });
+        fixpointReached = true;
+        break;
+      }
+      sys = repairPassFn(sys, defects, pass);
+      const postDefects = paranoidPassFn(sys, pass + 0.5);
+      const postCount = Array.isArray(postDefects) ? postDefects.length : Math.max(0, Number(postDefects) || 0);
+      if (pass === 1) onePassRemaining = postCount;
+      liveTrace.push({ pass, phase: `LIVE_PARANOID_REPAIR_PASS_${pass}`, newly_revealed: count, repaired_this_pass: count, remaining_in_pi_sim: postCount });
+    }
+    const disposition = fixpointReached ? 'FIXPOINT_REACHED_BOUNDED_PI_SIM' : 'HOLD_FIXPOINT_NOT_REACHED';
+    return deepFreeze({
+      id: 'NC-21',
+      mode: 'LIVE_CALLBACK_ALTERNATION',
+      status: 'PROPOSED_PREDATOR_FRONTIER_AWAITING_HUMAN_ADJUDICATION',
+      disposition,
+      title: 'Sedgwickian Paranoid-Reparative Alternation & Order-Revealed Disorder Fixed-Point Law',
+      one_pass_repaired: onePassVisible,
+      one_pass_missed_order_revealed_disorder: onePassRemaining,
+      unresolved_disorder_before_alternation: onePassRemaining,
+      max_passes_budget: budget,
+      alternation_trace: liveTrace,
+      final_state: sys,
+      fixpoint_reached_in_pi_sim: fixpointReached,
+      strictly_beats_one_pass_audit: onePassRemaining > 0 && fixpointReached,
+      universal_closure_claimed: false,
+      verified: fixpointReached,
+    });
+  }
+
   const s1 = Math.max(1, Number(stage1DefectCount) || 6);
   const s2 = Math.max(1, Number(stage2OrderRevealedDefectCount) || 2);
   const sDeco = Math.max(1, Number(estateDecorativeDefectCount) || 1);
   const unfixable = Math.max(0, Number(unresolvedResidualInPiSim) || 0);
-  const budget = Math.max(1, Number(maxPasses) || 6);
   const totalDeclaredDisorder = s1 + s2 + sDeco + unfixable;
 
   // Live iterative P -> R -> P state machine over staged disorder layers (non-tautological:
@@ -2824,6 +2884,7 @@ export function verifyNC21SedgwickianAlternationFixedPoint({
     total_declared_disorder_in_pi_sim: totalDeclaredDisorder,
     one_pass_repaired: onePassVisible,
     one_pass_missed_order_revealed_disorder: onePassRemainingDisorder,
+    unresolved_disorder_before_alternation: onePassRemainingDisorder,
     max_passes_budget: budget,
     alternation_trace: alternationTrace,
     fixpoint_reached_in_pi_sim: fixpointReached,

@@ -708,10 +708,16 @@ function executeSpecialistExtensions(role, domainInput, options) {
           ext.epistemic_deficit = auditTypedEpistemicDeficit(deficitInput);
         }
 
-        // Explicitly exposed non-Gaussian Student-t / Huber noise envelope pathway (v3.3-alpha RPB-B-15)
+        // Explicitly exposed non-Gaussian Student-t / Huber noise envelope pathway (v3.3-alpha RPB-B-15 / AP-02)
+        const hasFlatNonGaussianKeys = (
+          domainInput.student_t_dfs !== undefined ||
+          domainInput.huber_epsilons !== undefined ||
+          domainInput.non_gaussian_rho !== undefined ||
+          domainInput.non_gaussian_adversarial_rho !== undefined
+        );
         const nonGaussianSpec = domainInput.non_gaussian_noise_envelope && typeof domainInput.non_gaussian_noise_envelope === 'object'
           ? domainInput.non_gaussian_noise_envelope
-          : (domainInput.operation === 'evaluateNonGaussianNoiseEnvelope' ? domainInput : null);
+          : ((domainInput.operation === 'evaluateNonGaussianNoiseEnvelope' || hasFlatNonGaussianKeys) ? domainInput : null);
         if (nonGaussianSpec) {
           ext.non_gaussian_noise_envelope = evaluateNonGaussianNoiseEnvelope(nonGaussianSpec);
         }

@@ -1002,48 +1002,19 @@ export async function harvestEvmAddressesLive({
       const erc20DelegateAllowances = [];
       const permit2Allowances = [];
 
-      // RPB-B-0.XXX: Auto-probe pending nonce, raw storage slots (slot0/slot1/EIP-1967/UUPS) & public spender ERC-20/Permit2 allowances
+      // RPB-B-0.XXX + YES #1: Fold pending nonce, 6 raw storage slots (slot0/slot1/EIP-1967/UUPS),
+      // block timestamp, ERC-20 & Permit2 allowances, Permit2 nonceBitmap & ERC-2612 nonces into ONE
+      // per-address JSON-RPC batch (reducing 8+ sequential/parallel HTTP round-trips to 1!).
       const shouldProbeExtended = Boolean(probeStorageAndPermit2) && (eip7702Delegated || isContract || cleanKnownSpenders.length > 0);
-      if (shouldProbeExtended) {
-        try {
-          const pendHex = await jsonRpcCall(rowProviderUsed, 'eth_getTransactionCount', [clean, 'pending'], { fetchImpl, signal });
-          if (typeof pendHex === 'string' && /^0x[0-9a-fA-F]+$/.test(pendHex)) {
-            noncePending = Number(BigInt(pendHex));
-            pendingNonceGap = Math.max(0, noncePending - txCount);
-          } else {
-            acquisitionGaps.push('PENDING_NONCE_MALFORMED');
-          }
-        } catch (err) {
-          acquisitionGaps.push(`PENDING_NONCE_UNAVAILABLE:${err?.message || 'ERR'}`);
-        }
-      }
-
-      if (Boolean(probeStorageAndPermit2) && (eip7702Delegated || isContract)) {
-        const slotSpecs = [
-          ['slot0', '0x0000000000000000000000000000000000000000000000000000000000000000'],
-          ['slot1', '0x0000000000000000000000000000000000000000000000000000000000000001'],
-          ['eip1967_impl', PROXY_SLOTS.EIP1967_IMPL],
-          ['eip1967_admin', PROXY_SLOTS.EIP1967_ADMIN],
-          ['eip1967_beacon', PROXY_SLOTS.EIP1967_BEACON],
-          ['eip1822_uups', PROXY_SLOTS.EIP1822_UUPS],
-        ];
-        const slotResults = await Promise.all(slotSpecs.map(async ([name, slotHex]) => {
-          try {
-            const val = await jsonRpcCall(rowProviderUsed, 'eth_getStorageAt', [clean, slotHex, 'latest'], { fetchImpl, signal });
-            if (typeof val !== 'string' || !/^0x[0-9a-fA-F]{1,64}$/.test(val)) {
-              acquisitionGaps.push(`STORAGE_${name.toUpperCase()}_MALFORMED`);
-              return [name, Object.freeze({ slot: slotHex, value: null, nonzero: null, probed: false, error: 'STORAGE_RESULT_MALFORMED' })];
-            }
-            const padded = `0x${val.slice(2).toLowerCase().padStart(64, '0')}`;
-            const nonzero = BigInt(padded) !== 0n;
-            return [name, Object.freeze({ slot: slotHex, value: padded, nonzero, probed: true, error: null })];
-          } catch (err) {
-            acquisitionGaps.push(`STORAGE_${name.toUpperCase()}_UNAVAILABLE`);
-            return [name, Object.freeze({ slot: slotHex, value: null, nonzero: null, probed: false, error: err?.message || 'STORAGE_UNAVAILABLE' })];
-          }
-        }));
-        for (const [name, entry] of slotResults) storageSlots[name] = entry;
-      }
+      const shouldProbeStorage = Boolean(probeStorageAndPermit2) && (eip7702Delegated || isContract);
+      const slotSpecs = [
+        ['slot0', '0x0000000000000000000000000000000000000000000000000000000000000000'],
+        ['slot1', '0x0000000000000000000000000000000000000000000000000000000000000001'],
+        ['eip1967_impl', PROXY_SLOTS.EIP1967_IMPL],
+        ['eip1967_admin', PROXY_SLOTS.EIP1967_ADMIN],
+        ['eip1967_beacon', PROXY_SLOTS.EIP1967_BEACON],
+        ['eip1822_uups', PROXY_SLOTS.EIP1822_UUPS],
+      ];
 
       // NC-16 strict operational silence: query ONLY already-public on-chain spenders (active delegate + public knownSpenders)
       // Probe ALL configured cleanTokens when probeZeroBalanceAllowances is true (default), catching zero-balance pre-funded bait / post-sweep NC-20 backdoors!
@@ -1054,32 +1025,134 @@ export async function harvestEvmAddressesLive({
       const nonzeroTokens = tokenBalances.filter((t) => t.nonzero).map((t) => t.token);
       const tokensForAllowanceProbe = probeZeroBalanceAllowances !== false ? cleanTokens : nonzeroTokens;
       let effectiveBlockTimestampSec = blockTimestampSec;
-      if (Boolean(probeStorageAndPermit2) && publicSpenders.length > 0 && tokensForAllowanceProbe.length > 0) {
-        if (effectiveBlockTimestampSec === null || effectiveBlockTimestampSec === undefined) {
-          try {
-            const latestBlk = await jsonRpcCall(rowProviderUsed, 'eth_getBlockByNumber', ['latest', false], { fetchImpl, signal });
-            if (latestBlk?.timestamp && /^0x[0-9a-fA-F]+$/.test(String(latestBlk.timestamp))) {
-              effectiveBlockTimestampSec = Number(BigInt(latestBlk.timestamp));
-            } else {
-              acquisitionGaps.push('BLOCK_TIMESTAMP_FALLBACK_WALLCLOCK');
+      const permit2NonceBitmapWord0 = {
+        permit2_contract: CANONICAL_PERMIT2_ADDRESS,
+        word_pos: 0,
+        probed: false,
+        bitmap_hex: null,
+        nonzero_bits: null,
+        error: null,
+      };
+      const erc2612Nonces = [];
+
+      const shouldProbeAllowances = Boolean(probeStorageAndPermit2) && publicSpenders.length > 0 && tokensForAllowanceProbe.length > 0;
+      const shouldProbeBitmapAndPermits = Boolean(probeStorageAndPermit2) && (eip7702Delegated || isContract || tokensForAllowanceProbe.length > 0);
+      if (shouldProbeExtended || shouldProbeStorage || shouldProbeAllowances || shouldProbeBitmapAndPermits) {
+        const ownerWord = clean.slice(2).toLowerCase().padStart(64, '0');
+        const extCalls = [];
+        const extMeta = [];
+
+        if (shouldProbeExtended) {
+          extCalls.push({ method: 'eth_getTransactionCount', params: [clean, 'pending'] });
+          extMeta.push({ kind: 'pending_nonce' });
+        }
+        if (shouldProbeStorage) {
+          for (const [name, slotHex] of slotSpecs) {
+            extCalls.push({ method: 'eth_getStorageAt', params: [clean, slotHex, 'latest'] });
+            extMeta.push({ kind: 'storage_slot', name, slotHex });
+          }
+        }
+        if (shouldProbeAllowances && (effectiveBlockTimestampSec === null || effectiveBlockTimestampSec === undefined)) {
+          extCalls.push({ method: 'eth_getBlockByNumber', params: ['latest', false] });
+          extMeta.push({ kind: 'block_ts' });
+        }
+        if (shouldProbeAllowances) {
+          for (const tok of tokensForAllowanceProbe) {
+            for (const spender of publicSpenders) {
+              extCalls.push({
+                method: 'eth_call',
+                params: [{ to: tok, data: encodeErc20Calldata('allowance', { owner: clean, spender }) }, 'latest'],
+              });
+              extMeta.push({ kind: 'erc20_allow', tok, spender });
+              extCalls.push({
+                method: 'eth_call',
+                params: [{ to: CANONICAL_PERMIT2_ADDRESS, data: encodePermit2Calldata('allowance', { owner: clean, token: tok, spender }) }, 'latest'],
+              });
+              extMeta.push({ kind: 'permit2_allow', tok, spender });
             }
-          } catch {
+          }
+        }
+        if (shouldProbeBitmapAndPermits) {
+          extCalls.push({
+            method: 'eth_call',
+            params: [{ to: CANONICAL_PERMIT2_ADDRESS, data: `0x4fe02b44${ownerWord}${'0'.repeat(64)}` }, 'latest'],
+          });
+          extMeta.push({ kind: 'permit2_bitmap' });
+          for (const tok of tokensForAllowanceProbe) {
+            extCalls.push({
+              method: 'eth_call',
+              params: [{ to: tok, data: `0x7ecebe00${ownerWord}` }, 'latest'],
+            });
+            extMeta.push({ kind: 'erc2612_nonce', tok });
+          }
+        }
+
+        let extResults = [];
+        try {
+          const batchedExt = await batchJsonRpcCalls({
+            rpcUrl: rowProviderUsed,
+            calls: extCalls,
+            fetchImpl,
+            signal,
+            fallbackRpcUrls,
+          });
+          extResults = batchedExt.results || [];
+        } catch (err) {
+          const errMsg = err?.message || 'EXTENDED_BATCH_RPC_UNAVAILABLE';
+          extResults = extCalls.map(() => ({ ok: false, error: errMsg, result: null }));
+        }
+
+        // First extract block timestamp if requested so Permit2 expiration uses exact chain time
+        for (let idx = 0; idx < extMeta.length; idx += 1) {
+          if (extMeta[idx].kind !== 'block_ts') continue;
+          const r = extResults[idx];
+          if (r?.ok && r.result?.timestamp && /^0x[0-9a-fA-F]+$/.test(String(r.result.timestamp))) {
+            effectiveBlockTimestampSec = Number(BigInt(r.result.timestamp));
+          } else {
             acquisitionGaps.push('BLOCK_TIMESTAMP_FALLBACK_WALLCLOCK');
           }
         }
-        for (const tok of tokensForAllowanceProbe) {
-          for (const spender of publicSpenders) {
-            try {
-              const out = await jsonRpcCall(
-                rowProviderUsed,
-                'eth_call',
-                [{ to: tok, data: encodeErc20Calldata('allowance', { owner: clean, spender }) }, 'latest'],
-                { fetchImpl, signal },
-              );
-              if (typeof out !== 'string' || !/^0x[0-9a-fA-F]+$/.test(out) || out.length < 66) {
-                throw new Error('ERC20_ALLOWANCE_MALFORMED');
-              }
-              const rawAllow = BigInt(`0x${out.slice(2, 66)}`);
+
+        for (let idx = 0; idx < extMeta.length; idx += 1) {
+          const meta = extMeta[idx];
+          const r = extResults[idx] || { ok: false, error: 'BATCH_MISSING', result: null };
+          if (meta.kind === 'pending_nonce') {
+            if (r.ok && typeof r.result === 'string' && /^0x[0-9a-fA-F]+$/.test(r.result)) {
+              noncePending = Number(BigInt(r.result));
+              pendingNonceGap = Math.max(0, noncePending - txCount);
+            } else if (r.ok) {
+              acquisitionGaps.push('PENDING_NONCE_MALFORMED');
+            } else {
+              acquisitionGaps.push(`PENDING_NONCE_UNAVAILABLE:${r.error || 'ERR'}`);
+            }
+          } else if (meta.kind === 'storage_slot') {
+            const { name, slotHex } = meta;
+            if (!r.ok) {
+              acquisitionGaps.push(`STORAGE_${name.toUpperCase()}_UNAVAILABLE`);
+              storageSlots[name] = Object.freeze({ slot: slotHex, value: null, nonzero: null, probed: false, error: r.error || 'STORAGE_UNAVAILABLE' });
+            } else if (typeof r.result !== 'string' || !/^0x[0-9a-fA-F]{1,64}$/.test(r.result)) {
+              acquisitionGaps.push(`STORAGE_${name.toUpperCase()}_MALFORMED`);
+              storageSlots[name] = Object.freeze({ slot: slotHex, value: null, nonzero: null, probed: false, error: 'STORAGE_RESULT_MALFORMED' });
+            } else {
+              const padded = `0x${r.result.slice(2).toLowerCase().padStart(64, '0')}`;
+              const nonzero = BigInt(padded) !== 0n;
+              storageSlots[name] = Object.freeze({ slot: slotHex, value: padded, nonzero, probed: true, error: null });
+            }
+          } else if (meta.kind === 'erc20_allow') {
+            const { tok, spender } = meta;
+            if (!r.ok || typeof r.result !== 'string' || !/^0x[0-9a-fA-F]+$/.test(r.result) || r.result.length < 66) {
+              const errMsg = r.ok ? 'ERC20_ALLOWANCE_MALFORMED' : (r.error || 'ERC20_ALLOWANCE_UNAVAILABLE');
+              acquisitionGaps.push(`ERC20_ALLOWANCE_UNAVAILABLE:${tok}:${spender}`);
+              erc20DelegateAllowances.push(Object.freeze({
+                token: tok,
+                spender,
+                allowance_raw: null,
+                nonzero: null,
+                probed: false,
+                error: errMsg,
+              }));
+            } else {
+              const rawAllow = BigInt(`0x${r.result.slice(2, 66)}`);
               erc20DelegateAllowances.push(Object.freeze({
                 token: tok,
                 spender,
@@ -1088,26 +1161,26 @@ export async function harvestEvmAddressesLive({
                 probed: true,
                 error: null,
               }));
-            } catch (err) {
-              acquisitionGaps.push(`ERC20_ALLOWANCE_UNAVAILABLE:${tok}:${spender}`);
-              erc20DelegateAllowances.push(Object.freeze({
+            }
+          } else if (meta.kind === 'permit2_allow') {
+            const { tok, spender } = meta;
+            if (!r.ok) {
+              acquisitionGaps.push(`PERMIT2_ALLOWANCE_UNAVAILABLE:${tok}:${spender}`);
+              permit2Allowances.push(Object.freeze({
+                permit2_contract: CANONICAL_PERMIT2_ADDRESS,
                 token: tok,
                 spender,
-                allowance_raw: null,
-                nonzero: null,
+                valid: false,
+                amount: null,
+                expiration: null,
+                nonce: null,
+                expired: null,
+                active_nonzero: false,
                 probed: false,
-                error: err?.message || 'ERC20_ALLOWANCE_UNAVAILABLE',
+                error: r.error || 'PERMIT2_ALLOWANCE_UNAVAILABLE',
               }));
-            }
-
-            try {
-              const p2Out = await jsonRpcCall(
-                rowProviderUsed,
-                'eth_call',
-                [{ to: CANONICAL_PERMIT2_ADDRESS, data: encodePermit2Calldata('allowance', { owner: clean, token: tok, spender }) }, 'latest'],
-                { fetchImpl, signal },
-              );
-              const decodedP2 = decodePermit2AllowanceResult(p2Out, effectiveBlockTimestampSec);
+            } else {
+              const decodedP2 = decodePermit2AllowanceResult(r.result, effectiveBlockTimestampSec);
               if (!decodedP2.valid) {
                 acquisitionGaps.push(`PERMIT2_ALLOWANCE_INVALID:${tok}:${spender}:${decodedP2.error}`);
                 permit2Allowances.push(Object.freeze({
@@ -1126,68 +1199,21 @@ export async function harvestEvmAddressesLive({
                   probed: true,
                 }));
               }
-            } catch (err) {
-              acquisitionGaps.push(`PERMIT2_ALLOWANCE_UNAVAILABLE:${tok}:${spender}`);
-              permit2Allowances.push(Object.freeze({
-                permit2_contract: CANONICAL_PERMIT2_ADDRESS,
-                token: tok,
-                spender,
-                valid: false,
-                amount: null,
-                expiration: null,
-                nonce: null,
-                expired: null,
-                active_nonzero: false,
-                probed: false,
-                error: err?.message || 'PERMIT2_ALLOWANCE_UNAVAILABLE',
-              }));
             }
-          }
-        }
-      }
-
-      const permit2NonceBitmapWord0 = {
-        permit2_contract: CANONICAL_PERMIT2_ADDRESS,
-        word_pos: 0,
-        probed: false,
-        bitmap_hex: null,
-        nonzero_bits: null,
-        error: null,
-      };
-      const erc2612Nonces = [];
-      if (Boolean(probeStorageAndPermit2) && (eip7702Delegated || isContract || tokensForAllowanceProbe.length > 0)) {
-        const ownerWord = clean.slice(2).toLowerCase().padStart(64, '0');
-        try {
-          // Permit2 SignatureTransfer nonceBitmap(address,uint256) selector 0x4fe02b44, wordPos=0
-          const bmOut = await jsonRpcCall(
-            rowProviderUsed,
-            'eth_call',
-            [{ to: CANONICAL_PERMIT2_ADDRESS, data: `0x4fe02b44${ownerWord}${'0'.repeat(64)}` }, 'latest'],
-            { fetchImpl, signal },
-          );
-          if (typeof bmOut === 'string' && /^0x[0-9a-fA-F]{64,}$/.test(bmOut)) {
-            const bmHex = `0x${bmOut.slice(2, 66).toLowerCase()}`;
-            const bmVal = BigInt(bmHex);
-            permit2NonceBitmapWord0.probed = true;
-            permit2NonceBitmapWord0.bitmap_hex = bmHex;
-            permit2NonceBitmapWord0.nonzero_bits = bmVal > 0n;
-          } else {
-            permit2NonceBitmapWord0.error = 'PERMIT2_NONCE_BITMAP_MALFORMED';
-          }
-        } catch (err) {
-          permit2NonceBitmapWord0.error = err?.message || 'PERMIT2_NONCE_BITMAP_UNAVAILABLE';
-        }
-        for (const tok of tokensForAllowanceProbe) {
-          try {
-            // ERC-2612 nonces(address) selector 0x7ecebe00
-            const nOut = await jsonRpcCall(
-              rowProviderUsed,
-              'eth_call',
-              [{ to: tok, data: `0x7ecebe00${ownerWord}` }, 'latest'],
-              { fetchImpl, signal },
-            );
-            if (typeof nOut === 'string' && /^0x[0-9a-fA-F]{64,}$/.test(nOut)) {
-              const nVal = BigInt(`0x${nOut.slice(2, 66)}`);
+          } else if (meta.kind === 'permit2_bitmap') {
+            if (r.ok && typeof r.result === 'string' && /^0x[0-9a-fA-F]{64,}$/.test(r.result)) {
+              const bmHex = `0x${r.result.slice(2, 66).toLowerCase()}`;
+              const bmVal = BigInt(bmHex);
+              permit2NonceBitmapWord0.probed = true;
+              permit2NonceBitmapWord0.bitmap_hex = bmHex;
+              permit2NonceBitmapWord0.nonzero_bits = bmVal > 0n;
+            } else {
+              permit2NonceBitmapWord0.error = r.ok ? 'PERMIT2_NONCE_BITMAP_MALFORMED' : (r.error || 'PERMIT2_NONCE_BITMAP_UNAVAILABLE');
+            }
+          } else if (meta.kind === 'erc2612_nonce') {
+            const { tok } = meta;
+            if (r.ok && typeof r.result === 'string' && /^0x[0-9a-fA-F]{64,}$/.test(r.result)) {
+              const nVal = BigInt(`0x${r.result.slice(2, 66)}`);
               erc2612Nonces.push(Object.freeze({
                 token: tok,
                 nonce_raw: nVal.toString(),
@@ -1201,17 +1227,9 @@ export async function harvestEvmAddressesLive({
                 nonce_raw: null,
                 nonzero: null,
                 probed: false,
-                error: 'ERC2612_NONCES_MALFORMED_OR_UNSUPPORTED',
+                error: r.ok ? 'ERC2612_NONCES_MALFORMED_OR_UNSUPPORTED' : (r.error || 'ERC2612_NONCES_UNSUPPORTED'),
               }));
             }
-          } catch (err) {
-            erc2612Nonces.push(Object.freeze({
-              token: tok,
-              nonce_raw: null,
-              nonzero: null,
-              probed: false,
-              error: err?.message || 'ERC2612_NONCES_UNSUPPORTED',
-            }));
           }
         }
       }

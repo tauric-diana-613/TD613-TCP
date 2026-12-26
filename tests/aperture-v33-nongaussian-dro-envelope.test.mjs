@@ -67,10 +67,32 @@ test('RPB-B-15: evaluateApertureDroCrossEnvelope couples Huber epsilon-ball to T
   assert.equal(rejected.error_code, 'INFINITE_VARIANCE_DEGREES_OF_FREEDOM');
 });
 
-test('RPB-B-14: Aperture tool.html exposes interactive #ed32ReplayEnvelopeBtn, #ed32ReplayEnvelopeSvg & #ed32ReplayEnvelopeOut', () => {
+test('RPB-B-14 & YES #2/#7 (AP-07 / AP-02): Aperture tool.html exposes evaluateNonGaussianNoiseEnvelope & kappa_eff_seam; dispatcher accepts flat student_t_dfs/huber_epsilons keys', async () => {
   const html = fs.readFileSync(path.join(process.cwd(), 'app', 'aperture', 'tool.html'), 'utf8');
   assert.match(html, /id="ed32ReplayEnvelopeBtn"/);
   assert.match(html, /id="ed32ReplayEnvelopeSvg"/);
   assert.match(html, /id="ed32ReplayEnvelopeOut"/);
   assert.match(html, /runReplayEnvelopeAssayUi/);
+  assert.match(html, /evaluateNonGaussianNoiseEnvelope/);
+  assert.match(html, /kappa_eff_seam/);
+
+  const { runDollhouseSkillAudit } = await import('../app/engine/dollhouse-skill-dispatcher.js');
+  const flatAudit = await runDollhouseSkillAudit({
+    source_revision: 'WORKING_TREE_UNCOMMITTED',
+    task_scope: 'AP02_FLAT_NON_GAUSSIAN_KEYS_REGRESSION',
+    evidence_class: 'SYNTHETIC_TEST_FIXTURE',
+    evidence_references: ['app/engine/aperture-v32-typed-epistemic-deficit.js'],
+    roles: ['APERTURE'],
+    include_orchestrator: false,
+    domain_inputs: {
+      APERTURE: {
+        rho: 0.546,
+        student_t_dfs: [3, 5, 10],
+        huber_epsilons: [0, 0.05, 0.1],
+      },
+    },
+  });
+  const apFinding = flatAudit.machine_receipt.specialist_findings.find((f) => f.role === 'APERTURE');
+  assert.ok(apFinding.extensions.non_gaussian_noise_envelope);
+  assert.equal(apFinding.extensions.non_gaussian_noise_envelope.valid, true);
 });

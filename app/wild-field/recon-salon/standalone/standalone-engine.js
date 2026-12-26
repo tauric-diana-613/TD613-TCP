@@ -34,6 +34,7 @@ import {
   inspectEip712TypedDataRisk,
   parsePsbtBase64,
   parseWifPrivateKey,
+  signBip340SchnorrDigest,
   signBtcSegwitDigest,
   signEip7702Authorization,
   signEvmPersonalMessage,
@@ -1213,6 +1214,8 @@ export function createStandaloneEngine({
           try {
             let sighash32 = body.sighash_hex || null;
             let preimageMeta = null;
+            let isTaprootBip341 = body.signature_scheme === 'BIP340_SCHNORR';
+            let taprootHashType = body.sighash_type !== undefined ? Number(body.sighash_type) : 0x00;
             if (!sighash32 && body.bip143 && typeof body.bip143 === 'object') {
               const sh = computeBip143SegwitSighash(body.bip143);
               sighash32 = sh.sighashBytes;
@@ -1220,14 +1223,30 @@ export function createStandaloneEngine({
             } else if (!sighash32 && body.bip341 && typeof body.bip341 === 'object') {
               const sh = computeBip341TaprootSighash(body.bip341);
               sighash32 = sh.sighashBytes;
+              isTaprootBip341 = true;
+              taprootHashType = sh.hashType;
               preimageMeta = { standard: 'BIP-341', hashType: sh.hashType, inputIndex: sh.inputIndex };
             }
             if (!sighash32) return bad('VALIDATION_FAILED', 400);
-            const r = withSecp256k1Key(sel, (k) => signBtcSegwitDigest({
-              privateKey32: k,
-              sighash32,
-              sighashType: body.sighash_type !== undefined ? Number(body.sighash_type) : 1,
-            }));
+            const r = withSecp256k1Key(sel, (k) => (isTaprootBip341
+              ? signBip340SchnorrDigest({
+                  privateKey32: k,
+                  message32: sighash32,
+                  auxRand32: body.aux_rand_hex || null,
+                  applyTaprootKeyPathTweak: body.apply_taproot_tweak !== false,
+                  sighashType: taprootHashType,
+                })
+              : signBtcSegwitDigest({
+                  privateKey32: k,
+                  sighash32,
+                  sighashType: body.sighash_type !== undefined ? Number(body.sighash_type) : 1,
+                })));
+            const expPub = body.expected_pubkey_hex || body.expected_xonly_pubkey_hex || null;
+            if (expPub) {
+              const normExp = String(expPub).replace(/^0x/i, '').trim().toLowerCase();
+              const actualPub = String(isTaprootBip341 ? r.xOnlyPubKeyHex : r.publicKeyCompressedHex).toLowerCase();
+              if (!normExp || normExp !== actualPub) return bad('EXPECTED_SIGNER_MISMATCH', 400);
+            }
             return ok(preimageMeta ? { ...r, preimage: preimageMeta } : r);
           } catch (err) {
             const code = err?.message;

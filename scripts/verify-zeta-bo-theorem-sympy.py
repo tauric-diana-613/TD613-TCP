@@ -436,7 +436,7 @@ def verify_emergence_hq_experiments_c_to_f() -> dict:
 
 
 def main() -> int:
-    allow_skip_sympy = "--allow-skip-sympy" in sys.argv[1:]
+    require_sympy = "--require-sympy" in sys.argv[1:]
     t1 = verify_theorem_1_pigeonhole()
     t2 = verify_theorem_2_lattice_and_counterexamples()
     t3 = verify_theorem_3_eclipse_omega()
@@ -444,14 +444,19 @@ def main() -> int:
     t5 = verify_theorem_5_predator_rbo_posg_qif_and_nc16_nc21()
     exp_cf = verify_emergence_hq_experiments_c_to_f()
     sympy_checked = bool(t3.get("sympy_cross_checked", False))
-    sympy_status = "VERIFIED" if sympy_checked else ("SKIPPED_ALLOWED" if allow_skip_sympy else "MISSING_UNVERIFIED")
-    sympy_gate_ok = sympy_checked or allow_skip_sympy
+    sympy_status = (
+        "VERIFIED"
+        if sympy_checked
+        else ("MISSING_UNVERIFIED_REQUIRED" if require_sympy else "SKIPPED_NO_SYMPY_RATIONAL_EXACT_ONLY")
+    )
+    sympy_gate_ok = sympy_checked or (not require_sympy)
     ok = t1["passed"] and t2["passed"] and t3["passed"] and t4["passed"] and t5["passed"] and exp_cf["passed"] and sympy_gate_ok
     print(
         json.dumps(
             {
                 "ok": ok,
                 "exact_arithmetic": "fractions.Fraction",
+                "sympy_required": require_sympy,
                 "sympy_status": sympy_status,
                 "theorems": [t1, t2, t3, t4, t5, exp_cf],
             },

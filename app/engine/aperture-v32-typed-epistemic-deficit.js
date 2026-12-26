@@ -1337,6 +1337,8 @@ export function auditTypedEpistemicDeficit(input = {}) {
       current_rank: effectiveInput.current_rank != null ? Number(effectiveInput.current_rank) : null,
       sigma_min: effectiveInput.sigma_min != null ? Number(effectiveInput.sigma_min) : null,
       condition_number: effectiveInput.condition_number != null ? Number(effectiveInput.condition_number) : null,
+      condition_number_full: effectiveInput.condition_number_full !== undefined ? effectiveInput.condition_number_full : (operatorSvd ? operatorSvd.condition_number_full : null),
+      rank_restricted_condition_number: effectiveInput.rank_restricted_condition_number !== undefined ? effectiveInput.rank_restricted_condition_number : (operatorSvd ? operatorSvd.rank_restricted_condition_number : null),
       uncertainty_status: unc,
       sigma_min_floor: effectiveInput.sigma_min_floor != null ? Number(effectiveInput.sigma_min_floor) : null,
       condition_number_ceiling: effectiveInput.condition_number_ceiling != null ? Number(effectiveInput.condition_number_ceiling) : null,
@@ -1760,6 +1762,12 @@ export function auditReplayEnvelopeStability(input = {}) {
       rho_high: 0.547,
       low_choice: loChoice,
       high_choice: hiChoice
+    },
+    kappa_eff_seam: {
+      rho_low: 0.499,
+      rho_high: 0.501,
+      low_choice: kSeamLo.best_candidate?.index === 0 ? 'P_ORTH' : 'P_DIAG',
+      high_choice: kSeamHi.best_candidate?.index === 1 ? 'P_DIAG' : 'P_ORTH'
     },
     selection_flip_boundary_detected: selectionFlipBoundaryDetected,
     max_boundary_regret_delta: maxBoundaryRegretDelta,

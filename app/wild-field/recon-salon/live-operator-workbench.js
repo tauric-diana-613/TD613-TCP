@@ -2763,8 +2763,25 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
       const harvestedEvmRow = row.family === 'EVM'
         ? (liveOp.harvestResult?.evm_harvests || []).flatMap((h) => h.rows || []).find((r) => String(r.address || '').toLowerCase() === String(row.address || '').toLowerCase())
         : null;
-      const eip7702Badge = harvestedEvmRow?.eip7702_delegated
-        ? ` <span class="badge badge-danger" data-testid="nc5-eip7702-row-badge">NC-5 EIP-7702 Delegated → ${esc(harvestedEvmRow.eip7702_delegate_target)}</span>`
+      const harvestedSolRow = row.family === 'SOL'
+        ? (liveOp.harvestResult?.sol_harvest?.rows || []).find((r) => String(r.address || '') === String(row.address || ''))
+        : null;
+      const eip7702Badge = harvestedEvmRow?.corrupt_zero_eip7702_prefix
+        ? ' <span class="badge badge-danger" data-testid="nc5-corrupt-zero-eip7702-badge">CORRUPT 0xef0100..0000 HOLD</span>'
+        : (harvestedEvmRow?.eip7702_delegated
+            ? ` <span class="badge badge-danger" data-testid="nc5-eip7702-row-badge">NC-5 EIP-7702 Delegated → ${esc(harvestedEvmRow.eip7702_delegate_target)}</span>`
+            : '');
+      const activeP2Count = (harvestedEvmRow?.permit2_allowances || []).filter((p) => p?.active_nonzero).length;
+      const permit2BitmapHit = harvestedEvmRow?.permit2_nonce_bitmap_word0?.nonzero_bits === true;
+      const activeErc2612Count = (harvestedEvmRow?.erc2612_nonces || []).filter((n) => n?.nonzero).length;
+      const evmPermitBadges = [
+        activeP2Count > 0 ? ` <span class="badge badge-warn" data-testid="live-permit2-allow-badge">Permit2 Active (${activeP2Count})</span>` : '',
+        permit2BitmapHit ? ' <span class="badge badge-warn" data-testid="live-permit2-bitmap-badge">Permit2 NonceBitmap≠0</span>' : '',
+        activeErc2612Count > 0 ? ` <span class="badge badge-warn" data-testid="live-erc2612-nonce-badge">ERC-2612 Nonces (${activeErc2612Count})</span>` : '',
+      ].join('');
+      const solExtNames = [...new Set((harvestedSolRow?.token_accounts || []).flatMap((ta) => (Array.isArray(ta?.ata_extensions) ? ta.ata_extensions : []).map((e) => (typeof e === 'string' ? e : String(e?.extension || e?.name || ''))).filter(Boolean)))];
+      const solExtBadge = solExtNames.length
+        ? ` <span class="badge badge-warn" data-testid="live-sol-t2022-ext-badge">T2022 Ext: ${esc(solExtNames.slice(0, 4).join(', '))}</span>`
         : '';
       const canSign = row.family === 'EVM' || row.family === 'SOL' || row.family === 'BTC';
       const provSelectHtml = canSign && paths.length > 1
@@ -2775,7 +2792,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
           <td><span class="badge">${esc(row.family)}</span></td>
           <td class="mono">${esc(pathSummary)}</td>
           <td class="mono">${esc(passSummary)}</td>
-          <td class="mono">${esc(row.address)}${eip7702Badge}${atas.length ? `<div class="muted" style="font-size:0.75rem;">${atas.map((a) => `${esc(a.symbol)}: ${esc(a.ata_spl || a.token_program_ata || a.ata || '')}${a.ata_token2022 ? ` (T2022: ${esc(a.ata_token2022)})` : ''}`).join(' · ')}</div>` : ''}</td>
+          <td class="mono">${esc(row.address)}${eip7702Badge}${evmPermitBadges}${solExtBadge}${atas.length ? `<div class="muted" style="font-size:0.75rem;">${atas.map((a) => `${esc(a.symbol)}: ${esc(a.ata_spl || a.token_program_ata || a.ata || '')}${a.ata_token2022 ? ` (T2022: ${esc(a.ata_token2022)})` : ''}`).join(' · ')}</div>` : ''}</td>
           <td>${canSign ? `${provSelectHtml}<button type="button" class="btn-chip btn-live-send-signer" data-family="${esc(row.family)}" data-addr="${esc(row.address)}" data-source="${esc(firstProv.source || 'MNEMONIC')}" data-path="${esc(firstProv.path || '')}" data-passlabel="${esc(firstProv.passphrase_label || 'EMPTY_PASSPHRASE')}">${row.family === 'BTC' ? 'Use in BTC Send' : 'Use in Signer'}</button>` : '<span class="muted">—</span>'}</td>
         </tr>`;
     };
@@ -4755,16 +4772,30 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
             ${liveOp.solSimResult ? `<pre class="output-box" data-testid="live-sol-sim-out" style="max-height:150px;">${esc(pretty(liveOp.solSimResult))}</pre>` : ''}
             ${liveOp.solBroadcastResult ? `<pre class="output-box" data-testid="live-sol-broadcast-out" style="max-height:130px;">${esc(pretty(liveOp.solBroadcastResult))}</pre>` : ''}
             <hr style="border-color:var(--border);margin:12px 0;">
-            <h4>Bitcoin BIP-174 PSBT v0 Inspector &amp; BIP-143/341 SegWit Witness Signer</h4>
+            <h4>Bitcoin BIP-174 PSBT v0 Inspector &amp; BIP-143 SegWit / BIP-341 Taproot (BIP-340 Schnorr) Signer</h4>
             <label class="field-label" for="live-btc-psbt-b64">PSBT Base64 (magic <code>cHNidP8...</code>)</label>
             <textarea id="live-btc-psbt-b64" class="mono" rows="2" placeholder="cHNidP8BA...">${esc(liveOp.btcPsbtBase64 || '')}</textarea>
             <div class="grid-2" style="margin-top:6px;">
               <div><label class="field-label" for="live-btc-path">BTC Derivation Path</label><input type="text" id="live-btc-path" class="mono" value="${esc(liveOp.btcKeyPath || "m/84'/0'/0'/0/0")}"></div>
               <div><label class="field-label" for="live-btc-sighash-hex">32-Byte BIP-143/341 Sighash Hex</label><input type="text" id="live-btc-sighash-hex" class="mono" value="${esc(liveOp.btcSighashHex || '')}" placeholder="64 hex chars"></div>
             </div>
+            <div class="grid-2" style="margin-top:6px;">
+              <div>
+                <label class="field-label" for="live-btc-sig-scheme">Signature Scheme (BIP-143 vs BIP-340 Schnorr)</label>
+                <select id="live-btc-sig-scheme" data-testid="live-btc-sig-scheme">
+                  <option value="BIP143_ECDSA_DER" ${(liveOp.btcSigScheme || 'BIP143_ECDSA_DER') === 'BIP143_ECDSA_DER' ? 'selected' : ''}>BIP-143 SegWit v0 (ECDSA DER · P2WPKH)</option>
+                  <option value="BIP340_SCHNORR_TAPROOT" ${liveOp.btcSigScheme === 'BIP340_SCHNORR_TAPROOT' ? 'selected' : ''}>BIP-341 Taproot Key-Path (BIP-340 Schnorr · TapTweak)</option>
+                  <option value="BIP340_SCHNORR_RAW" ${liveOp.btcSigScheme === 'BIP340_SCHNORR_RAW' ? 'selected' : ''}>BIP-340 Raw x-only Schnorr (Untweaked)</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="live-btc-expected-pubkey">Expected Pubkey Guard (optional 32B x-only or 33B compressed hex)</label>
+                <input type="text" id="live-btc-expected-pubkey" data-testid="live-btc-expected-pubkey" class="mono" value="${esc(liveOp.btcExpectedPubkeyHex || '')}" placeholder="optional pubkey hex guard">
+              </div>
+            </div>
             <div class="btn-row">
               <button type="button" class="btn-chip" id="btn-live-inspect-btc-psbt" data-testid="btn-live-inspect-btc-psbt">Inspect PSBT v0</button>
-              <button type="button" class="btn-primary" id="btn-live-sign-btc-segwit" data-testid="btn-live-sign-btc-segwit">Sign BTC SegWit Digest</button>
+              <button type="button" class="btn-primary" id="btn-live-sign-btc-segwit" data-testid="btn-live-sign-btc-segwit">Sign BTC SegWit / Taproot Digest</button>
             </div>
             ${liveOp.btcPsbtResult ? `<pre class="output-box" data-testid="live-btc-psbt-out" style="max-height:140px;">${esc(pretty(liveOp.btcPsbtResult))}</pre>` : ''}
             ${liveOp.btcSignedResult ? `<pre class="output-box" data-testid="live-btc-sign-out" style="max-height:140px;">${esc(pretty(liveOp.btcSignedResult))}</pre>` : ''}
@@ -4829,9 +4860,13 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
       const bpEl = bodyEl.querySelector('#live-btc-psbt-b64');
       const bkEl = bodyEl.querySelector('#live-btc-path');
       const bsEl = bodyEl.querySelector('#live-btc-sighash-hex');
+      const bscEl = bodyEl.querySelector('#live-btc-sig-scheme');
+      const bepEl = bodyEl.querySelector('#live-btc-expected-pubkey');
       if (bpEl) liveOp.btcPsbtBase64 = bpEl.value.trim();
       if (bkEl) liveOp.btcKeyPath = bkEl.value.trim();
       if (bsEl) liveOp.btcSighashHex = bsEl.value.trim();
+      if (bscEl) liveOp.btcSigScheme = bscEl.value;
+      if (bepEl) liveOp.btcExpectedPubkeyHex = bepEl.value.trim();
       liveOp.erc20Fn = bodyEl.querySelector('#live-erc20-fn')?.value || liveOp.erc20Fn;
       liveOp.erc20Owner = bodyEl.querySelector('#live-erc20-owner')?.value.trim() ?? liveOp.erc20Owner;
       liveOp.erc20Spender = bodyEl.querySelector('#live-erc20-spender')?.value.trim() ?? liveOp.erc20Spender;
@@ -5421,16 +5456,24 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
         readAdvancedTxFields();
         liveOp.errorMessage = '';
         const opEpoch = liveOp.localWorkEpoch || 0;
+        const schemeMode = liveOp.btcSigScheme || 'BIP143_ECDSA_DER';
+        const isSchnorr = schemeMode === 'BIP340_SCHNORR_TAPROOT' || schemeMode === 'BIP340_SCHNORR_RAW';
         try {
           const res = await localApi(liveOp, 'POST', '/local-api/btc/sign-segwit', {
             sighash_hex: liveOp.btcSighashHex,
-            key_selector: { source: liveOp.keySource, path: liveOp.btcKeyPath || "m/84'/0'/0'/0/0", passphrase_label: liveOp.keyPassphraseLabel },
+            signature_scheme: isSchnorr ? 'BIP340_SCHNORR' : undefined,
+            apply_taproot_tweak: schemeMode !== 'BIP340_SCHNORR_RAW',
+            sighash_type: isSchnorr ? 0x00 : 1,
+            expected_pubkey_hex: liveOp.btcExpectedPubkeyHex || undefined,
+            key_selector: { source: liveOp.keySource, path: liveOp.btcKeyPath || (isSchnorr ? "m/86'/0'/0'/0/0" : "m/84'/0'/0'/0/0"), passphrase_label: liveOp.keyPassphraseLabel },
           });
           if (opEpoch !== (liveOp.localWorkEpoch || 0)) return;
           if (!res.ok) liveOp.errorMessage = res.json?.error_code || 'BTC_SEGWIT_SIGN_FAILED';
           else {
             liveOp.btcSignedResult = res.json.data;
-            liveOp.statusMessage = `BTC SegWit witness signed cleanly (low-S canonical, selfVerified=${res.json.data.ecdsaSelfVerified}).`;
+            liveOp.statusMessage = res.json.data?.signatureScheme === 'BIP340_SCHNORR'
+              ? `BTC BIP-340 Schnorr witness signed cleanly (taprootTweaked=${res.json.data.taprootKeyPathTweaked}, selfVerified=${res.json.data.schnorrSelfVerified}).`
+              : `BTC SegWit witness signed cleanly (low-S canonical, selfVerified=${res.json.data.ecdsaSelfVerified}).`;
           }
         } catch (err) {
           if (opEpoch !== (liveOp.localWorkEpoch || 0)) return;

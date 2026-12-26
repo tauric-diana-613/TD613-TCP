@@ -625,7 +625,7 @@ test('Seam 5 (RPB-B-0.XXXIV): EIP-7702 Type-0x04 signing, Flashbots 66-byte X-Fl
   assert.match(solSrc, /0xe0/);
   assert.match(solSrc, /new Permit2LockdownPair\[\]\(1\)/);
   assert.match(solSrc, /eq\(rd,\s*0x20\)/);
-  assert.match(solSrc, /UNCOMPILED_UNFORK_TESTED_REFERENCE_SPEC/);
+  assert.match(solSrc, /SOLC_0_8_28_COMPILED_AND_BYTECODE_AUDITED_UNFORK_TESTED/);
   assert.match(solSrc, /contract Td613RescueDelegateV1/);
   assert.match(solSrc, /tload\(lockSlot\)/);
   assert.match(solSrc, /tstore\(lockSlot,\s*1\)/);
@@ -638,11 +638,13 @@ test('Seam 5 (RPB-B-0.XXXIV): EIP-7702 Type-0x04 signing, Flashbots 66-byte X-Fl
   assert.match(dollSpec, /Eve Kosofsky Sedgwick/);
   assert.match(dollSpec, /Melanie Klein/);
   assert.match(dollSpec, /Silvan Tomkins/);
+  assert.match(dollSpec, /Lauren Berlant/);
+  assert.match(dollSpec, /TD613_2027_FRONTIER_ONTOLOGICAL_ADVERSARIAL_SYNTHESIS\.md/);
   assert.match(dollSpec, /Exposure != Efficacy/);
   assert.match(dollSpec, /HOLD_FIXPOINT_NOT_REACHED/);
   assert.match(dollSpec, /flag_level_single_mutant_kill_rate/);
   assert.match(dollSpec, /Td613RescueDelegateV1\.sol/);
-  assert.match(dollSpec, /UNCOMPILED_UNFORK_TESTED_REFERENCE_SPEC/);
+  assert.match(dollSpec, /SOLC_0_8_28_COMPILED_AND_BYTECODE_AUDITED_UNFORK_TESTED/);
 
   // 6. 3-Runtime Parity (Standalone Engine + Node OS Bridge + daemon.mjs truthful status & signing)
   const testMnemonic = 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';
@@ -1115,4 +1117,189 @@ test('Coalition Pass #4 Hardening: BIP-340 Schnorr Taproot signing, C-1 CAS stri
   assert.ok(t22Sig);
   assert.ok(t22Sig.observed_metrics.ata_extension_names.includes('confidentialTransferAccount'));
   assert.ok(t22Sig.observed_metrics.trap_reasons.includes('ATA_EXTENSION:transferHookAccount'));
+});
+
+test('YES #1–#6 Repairs: solc 0.8.28 bytecode receipt, batched EVM RPC round-trips, 3-runtime BIP-340 Schnorr hedged nonces & expected_pubkey_hex guard, synthesis & Observatory UI badges', async () => {
+  const cryptoMod = await import('node:crypto');
+  const { signBip340SchnorrDigest, verifyBip340SchnorrSignature } = await import('../native/house-secret-boundary/live-operator-crypto.mjs');
+
+  // YES #4: Exact solc 0.8.28 compilation & EVM runtime bytecode zero-SLOAD/SSTORE receipt
+  const solPath = new URL('../docs/research/wild-field/house-of-many-addresses/contracts/Td613RescueDelegateV1.sol', import.meta.url);
+  const receiptPath = new URL('../docs/research/wild-field/house-of-many-addresses/contracts/Td613RescueDelegateV1.solc-receipt.json', import.meta.url);
+  const solBytes = fs.readFileSync(solPath, 'utf8');
+  const expectedSha = cryptoMod.createHash('sha256').update(solBytes, 'utf8').digest('hex');
+  const receipt = JSON.parse(fs.readFileSync(receiptPath, 'utf8'));
+  assert.equal(receipt.status, 'SOLC_0_8_28_COMPILED_AND_BYTECODE_AUDITED_UNFORK_TESTED');
+  assert.equal(receipt.source_sha256, expectedSha);
+  assert.equal(receipt.legacy_pipeline.errors, 0);
+  assert.equal(receipt.via_ir_pipeline.errors, 0);
+  assert.equal(receipt.zero_persistent_storage_verified_in_delegate_bytecode, true);
+  assert.equal(receipt.contracts.Td613RescueDelegateV1.opcode_audit.counts.sload_0x54, 0);
+  assert.equal(receipt.contracts.Td613RescueDelegateV1.opcode_audit.counts.sstore_0x55, 0);
+  assert.ok(receipt.contracts.Td613RescueDelegateV1.opcode_audit.counts.tload_0x5c >= 1);
+  assert.ok(receipt.contracts.Td613RescueDelegateV1.opcode_audit.counts.tstore_0x5d >= 2);
+  assert.equal(receipt.contracts.Td613SponsorWrapperV1.opcode_audit.counts.sload_0x54, 0);
+  assert.equal(receipt.contracts.Td613SponsorWrapperV1.opcode_audit.counts.sstore_0x55, 0);
+  assert.equal(receipt.contracts.Td613SponsorWrapperV1.opcode_audit.counts.extcodehash_0x3f, 1);
+
+  // YES #3: 2027-Frontier Ontological Cyber-Ops & Affective Epistemology synthesis document verified
+  const synth = fs.readFileSync(new URL('../docs/research/zeta-fadt/TD613_2027_FRONTIER_ONTOLOGICAL_ADVERSARIAL_SYNTHESIS.md', import.meta.url), 'utf8');
+  for (const term of [
+    'Eve Kosofsky Sedgwick',
+    'Melanie Klein',
+    'Silvan Tomkins',
+    'Lauren Berlant',
+    'Palantir Foundry',
+    'Scenario Branching',
+    'AIP Logic',
+    'Gotham',
+    'Apollo',
+    'Rubix',
+    'CaMeL',
+    'DARPA AIxCC',
+    'EVMbench',
+    'SCONE-bench',
+    'FOCIL',
+    'BIP-360',
+    'HUMAN_CLOSURE_RESERVED',
+  ]) {
+    assert.ok(synth.includes(term), `Missing synthesis anchor: ${term}`);
+  }
+
+  // YES #1: Batched EVM RPC probes (single per-address secondary batch instead of sequential calls!)
+  let fetchCalls = 0;
+  let maxBatchLen = 0;
+  const batchedRes = await harvestEvmAddressesLive({
+    chainId: 1,
+    rpcUrl: 'http://127.0.0.1:8545',
+    addresses: [VICTIM_ADDR],
+    tokenContracts: [MAINNET_USDT],
+    knownSpenders: [MALICIOUS_DELEGATE, '0x4444444444444444444444444444444444444444'],
+    fetchImpl: async (_u, init) => {
+      fetchCalls += 1;
+      const body = JSON.parse(init.body);
+      if (Array.isArray(body)) maxBatchLen = Math.max(maxBatchLen, body.length);
+      const handle = (req) => {
+        if (req.method === 'eth_chainId') return '0x1';
+        if (req.method === 'eth_getBalance') return '0x0';
+        if (req.method === 'eth_getTransactionCount') return '0x2';
+        if (req.method === 'eth_getCode') return `0xef0100${MALICIOUS_DELEGATE.slice(2)}`;
+        if (req.method === 'eth_getBlockByNumber') return { number: '0x1500000', timestamp: '0x67600000' };
+        if (req.method === 'eth_getStorageAt') return `0x${'0'.repeat(64)}`;
+        if (req.method === 'eth_call') {
+          const data = String(req.params?.[0]?.data || '').toLowerCase();
+          if (data.startsWith('0x4fe02b44')) return `0x${'0'.repeat(62)}01`;
+          if (data.startsWith('0x7ecebe00')) return `0x${'0'.repeat(62)}07`;
+          if (data.startsWith('0x927da105')) return `0x${'0'.repeat(192)}`;
+          return `0x${'0'.repeat(64)}`;
+        }
+        return '0x0';
+      };
+      if (Array.isArray(body)) {
+        return new Response(JSON.stringify(body.map((r) => ({ jsonrpc: '2.0', id: r.id, result: handle(r) }))), { status: 200 });
+      }
+      return new Response(JSON.stringify({ jsonrpc: '2.0', id: body.id, result: handle(body) }), { status: 200 });
+    },
+  });
+  assert.ok(fetchCalls <= 4, `Expected <= 4 batched RPC round-trips, got ${fetchCalls}`);
+  assert.ok(maxBatchLen >= 6, `Expected secondary probe batch >= 6 calls, got ${maxBatchLen}`);
+  assert.equal(batchedRes.rows[0].permit2_nonce_bitmap_word0.nonzero_bits, true);
+  assert.equal(batchedRes.rows[0].erc2612_nonces[0].nonce_raw, '7');
+
+  // HIDDEN YES #6: Hedged BIP-340 Schnorr default CSPRNG nonces vs explicit deterministic auxRand32
+  const priv32 = Buffer.from('0000000000000000000000000000000000000000000000000000000000000003', 'hex');
+  const msg32 = Buffer.from('11223344556677889900aabbccddeeff11223344556677889900aabbccddeeff', 'hex');
+  const hedged1 = signBip340SchnorrDigest({ privateKey32: priv32, message32: msg32, applyTaprootKeyPathTweak: true });
+  const hedged2 = signBip340SchnorrDigest({ privateKey32: priv32, message32: msg32, applyTaprootKeyPathTweak: true });
+  assert.equal(hedged1.schnorrSelfVerified, true);
+  assert.equal(hedged2.schnorrSelfVerified, true);
+  assert.notEqual(hedged1.schnorrSignature64Hex, hedged2.schnorrSignature64Hex);
+  const fixedAux = '00'.repeat(32);
+  const det1 = signBip340SchnorrDigest({ privateKey32: priv32, message32: msg32, auxRand32: fixedAux, applyTaprootKeyPathTweak: true });
+  const det2 = signBip340SchnorrDigest({ privateKey32: priv32, message32: msg32, auxRand32: fixedAux, applyTaprootKeyPathTweak: true });
+  assert.equal(det1.schnorrSignature64Hex, det2.schnorrSignature64Hex);
+
+  // HIDDEN YES #5: 3-runtime BIP-340 Schnorr Taproot parity (standalone-engine.js <-> bridge <-> daemon.mjs) + expected_pubkey_hex guard
+  const testMnemonic = 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';
+  const engine = createStandaloneEngine({ mode: 'STANDALONE_FILE' });
+  await engine.handle('POST', '/local-api/session/open', { mnemonic: testMnemonic });
+  const stTap = await engine.handle('POST', '/local-api/btc/sign-segwit', {
+    key_selector: { path: "m/86'/0'/0'/0/0" },
+    sighash_hex: msg32.toString('hex'),
+    signature_scheme: 'BIP340_SCHNORR',
+    apply_taproot_tweak: true,
+    aux_rand_hex: fixedAux,
+  });
+  assert.equal(stTap.status, 200);
+  assert.equal(stTap.json.data.signatureScheme, 'BIP340_SCHNORR');
+  assert.equal(stTap.json.data.schnorrSelfVerified, true);
+
+  const stPubMismatch = await engine.handle('POST', '/local-api/btc/sign-segwit', {
+    key_selector: { path: "m/86'/0'/0'/0/0" },
+    sighash_hex: msg32.toString('hex'),
+    signature_scheme: 'BIP340_SCHNORR',
+    expected_pubkey_hex: 'ff'.repeat(32),
+  });
+  assert.equal(stPubMismatch.status, 400);
+  assert.equal(stPubMismatch.json.error_code, 'EXPECTED_SIGNER_MISMATCH');
+
+  const secret = 'td613_test_secret_yes5_bip340_parity_001';
+  const bridge = await createOperatorLocalhostBridge({ port: 0, operatorSecret: secret });
+  try {
+    const loginRes = await fetch(`${bridge.baseUrl}/local-api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: bridge.baseUrl },
+      body: JSON.stringify({ operator_secret: secret }),
+    });
+    const cookie = (loginRes.headers.get('set-cookie') || '').split(';')[0];
+    const loginJson = await loginRes.json();
+    const headers = { 'Content-Type': 'application/json', Origin: bridge.baseUrl, Cookie: cookie, 'X-TD613-Local-CSRF': loginJson.csrf_token };
+    await fetch(`${bridge.baseUrl}/local-api/session/open`, { method: 'POST', headers, body: JSON.stringify({ mnemonic: testMnemonic }) });
+
+    const brTap = await fetch(`${bridge.baseUrl}/local-api/btc/sign-segwit`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        key_selector: { path: "m/86'/0'/0'/0/0" },
+        sighash_hex: msg32.toString('hex'),
+        signature_scheme: 'BIP340_SCHNORR',
+        apply_taproot_tweak: true,
+        aux_rand_hex: fixedAux,
+        expected_pubkey_hex: stTap.json.data.xOnlyPubKeyHex,
+      }),
+    }).then((r) => r.json());
+    assert.equal(brTap.ok, true);
+    assert.equal(brTap.data.signatureScheme, 'BIP340_SCHNORR');
+    assert.equal(brTap.data.schnorrSignature64Hex, stTap.json.data.schnorrSignature64Hex);
+    assert.equal(verifyBip340SchnorrSignature({ xOnlyPubKey32: brTap.data.xOnlyPubKeyHex, message32: msg32, signature64: brTap.data.schnorrSignature64Hex }), true);
+
+    const brMismatch = await fetch(`${bridge.baseUrl}/local-api/btc/sign-segwit`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        key_selector: { path: "m/86'/0'/0'/0/0" },
+        sighash_hex: msg32.toString('hex'),
+        signature_scheme: 'BIP340_SCHNORR',
+        expected_pubkey_hex: 'ee'.repeat(32),
+      }),
+    }).then((r) => r.json());
+    assert.equal(brMismatch.ok, false);
+    assert.equal(brMismatch.error_code, 'EXPECTED_SIGNER_MISMATCH');
+  } finally {
+    await bridge.close();
+  }
+
+  // YES #2: Recon Salon Observatory live UI surfaces BIP-340 scheme selector, expected pubkey guard, & Permit2/ERC-2612/Token-2022 badges
+  const wbSrc = fs.readFileSync(new URL('../app/wild-field/recon-salon/live-operator-workbench.js', import.meta.url), 'utf8');
+  for (const uiId of [
+    'live-btc-sig-scheme',
+    'live-btc-expected-pubkey',
+    'nc5-corrupt-zero-eip7702-badge',
+    'live-permit2-allow-badge',
+    'live-permit2-bitmap-badge',
+    'live-erc2612-nonce-badge',
+    'live-sol-t2022-ext-badge',
+  ]) {
+    assert.ok(wbSrc.includes(uiId), `Missing Observatory UI element/badge: ${uiId}`);
+  }
 });

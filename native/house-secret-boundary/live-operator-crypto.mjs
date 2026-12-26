@@ -1823,13 +1823,16 @@ export function verifyBip340SchnorrSignature({ xOnlyPubKey32, message32, signatu
 export function signBip340SchnorrDigest({
   privateKey32,
   message32,
-  auxRand32 = Buffer.alloc(32, 0),
+  auxRand32 = null,
   applyTaprootKeyPathTweak = true,
   sighashType = 0x00,
 }) {
   const msgBuf = Buffer.isBuffer(message32) ? message32 : strictHexToBuf(message32, 32);
   if (msgBuf.length !== 32) throw new Error('BIP340_MESSAGE_MUST_BE_32_BYTES');
-  const auxBuf = Buffer.isBuffer(auxRand32) ? auxRand32 : strictHexToBuf(auxRand32, 32);
+  // Hedged CSPRNG aux_rand by default (BIP-340 fault/side-channel defense); explicit 32-byte auxRand32 remains supported for deterministic vectors.
+  const auxBuf = auxRand32 === null || auxRand32 === undefined
+    ? crypto.randomBytes(32)
+    : (Buffer.isBuffer(auxRand32) ? auxRand32 : strictHexToBuf(auxRand32, 32));
   if (auxBuf.length !== 32) throw new Error('BIP340_AUX_RAND_MUST_BE_32_BYTES');
   const d0 = bytesToBigInt(privateKey32);
   if (d0 <= 0n || d0 >= SECP_N) throw new Error('INVALID_SECP256K1_PRIVATE_KEY');

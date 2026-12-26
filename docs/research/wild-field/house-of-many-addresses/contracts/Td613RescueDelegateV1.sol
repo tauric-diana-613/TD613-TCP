@@ -19,8 +19,12 @@ pragma solidity ^0.8.28;
  *                    -> Permit2 invalidateUnorderedNonces + USDT void-return / strict
  *                    32-byte bool==1 SafeERC20 verification.
  *
- * @dev UNCOMPILED_UNFORK_TESTED_REFERENCE_SPEC — static audited Solidity reference specification;
- *      solc >=0.8.28 compilation and Pectra Type-0x04 Foundry/Anvil fork execution remain required
+ * @dev SOLC_0_8_28_COMPILED_AND_BYTECODE_AUDITED_UNFORK_TESTED — verified with real solc 0.8.28
+ *      (evmVersion: cancun, optimizer enabled, both legacy and viaIR pipelines, 0 errors,
+ *      1 standard solc EIP-1153 transient-storage informational advisory) with compiled runtime
+ *      bytecode audited for ZERO persistent SLOAD (0x54) / SSTORE (0x55) opcodes and exact 7-word
+ *      (224-byte / 0xe0) RescueExecutionSummary ABI layout (see Td613RescueDelegateV1.solc-receipt.json).
+ *      Live Pectra Type-0x04 Foundry/Anvil fork execution (`anvil --hardfork prague`) remains required
  *      before any live deployment. Deployment, signing, and broadcast remain strictly reserved to
  *      explicit Human Operator authorization (HUMAN_CLOSURE_RESERVED).
  *      Residual boundaries explicitly preserved:
@@ -122,27 +126,8 @@ contract Td613SponsorWrapperV1 {
         }
 
         // Bounded 224-byte (7 x 32-byte word) return copy defeats 10 MB return-bomb OOG while preserving RescueExecutionSummary
-        bool ok;
-        uint256 rdSize;
-        bytes memory boundedRet = new bytes(224);
-        assembly {
-            let inPtr := mload(0x40)
-            let inLen := rescueCalldata.length
-            calldatacopy(inPtr, rescueCalldata.offset, inLen)
-            mstore(0x40, add(inPtr, and(add(inLen, 0x1f), not(0x1f))))
-            ok := call(gas(), victim, 0, inPtr, inLen, add(boundedRet, 0x20), 0xe0)
-            rdSize := returndatasize()
-        }
-        if (!ok) {
-            bytes32 firstWord;
-            assembly {
-                firstWord := mload(add(boundedRet, 0x20))
-            }
-            revert RescueCallFailed(firstWord);
-        }
-        if (rdSize != 0xe0) revert MalformedRescueSummaryReturn(rdSize);
-
-        summary = abi.decode(boundedRet, (RescueExecutionSummary));
+        // Extracted into _callVictimBounded to eliminate legacy-pipeline Stack-Too-Deep across both legacy & viaIR builds.
+        summary = _callVictimBounded(victim, rescueCalldata);
         if (
             strictRevoke
             && (
@@ -164,6 +149,32 @@ contract Td613SponsorWrapperV1 {
             summary.permit2LockdownSucceeded,
             summary.permit2NoncesBurnedCount
         );
+    }
+
+    function _callVictimBounded(
+        address victim,
+        bytes calldata rescueCalldata
+    ) private returns (RescueExecutionSummary memory summary) {
+        bool ok;
+        uint256 rdSize;
+        bytes memory boundedRet = new bytes(224);
+        assembly {
+            let inPtr := mload(0x40)
+            let inLen := rescueCalldata.length
+            calldatacopy(inPtr, rescueCalldata.offset, inLen)
+            mstore(0x40, add(inPtr, and(add(inLen, 0x1f), not(0x1f))))
+            ok := call(gas(), victim, 0, inPtr, inLen, add(boundedRet, 0x20), 0xe0)
+            rdSize := returndatasize()
+        }
+        if (!ok) {
+            bytes32 firstWord;
+            assembly {
+                firstWord := mload(add(boundedRet, 0x20))
+            }
+            revert RescueCallFailed(firstWord);
+        }
+        if (rdSize != 0xe0) revert MalformedRescueSummaryReturn(rdSize);
+        summary = abi.decode(boundedRet, (RescueExecutionSummary));
     }
 }
 

@@ -835,9 +835,14 @@ export function evaluateQifBilateralChannelLeakage({
   const multLeakage = priorVuln > 0 ? Number((postVuln / priorVuln).toFixed(9)) : 1;
   const additiveLeakage = Number((postVuln - priorVuln).toFixed(9));
   const leakageBits = multLeakage > 0 ? Number(Math.max(0, Math.log2(multLeakage)).toFixed(9)) : 0;
+  const subWinMs = Number(submissionWindowMs);
+  const advLatMs = Number(adversarySynthesisLatencyMs);
+  if (!Number.isFinite(subWinMs) || subWinMs < 0 || !Number.isFinite(advLatMs) || advLatMs <= 0) {
+    throw new RangeError('INVALID_QIF_LATENCY_BOUNDS: submissionWindowMs must be finite >= 0 and adversarySynthesisLatencyMs must be finite > 0');
+  }
   const bayesRiskPrior = Number((1 - priorVuln).toFixed(9));
   const bayesRiskPost = Number((1 - postVuln).toFixed(9));
-  const latencyRaceWon = Number(submissionWindowMs) < Number(adversarySynthesisLatencyMs);
+  const latencyRaceWon = subWinMs < advLatMs;
 
   return deepFreeze({
     schema: 'td613.zeta-bo.qif-bilateral-channel-leakage/v1',
@@ -955,36 +960,69 @@ export function verifyEclipseOmegaGapDecompositionTheorem(instance = {}) {
  *   - Experiment E: XOR Conditional Novelty (pure zero-marginal, 1-bit joint mutual information)
  *   - Experiment F: Non-Commuting Epoch Commutator ([T_op, T_adv] != 0 vs [T_read, T_adv] = 0)
  */
-export function evaluateExperimentCDistributedVsCommonKnowledge() {
-  // 4 worlds (a, b) in {0,1}^2; receiver A sees a, receiver B sees b; target = (a, b).
-  // Neither A nor B alone identifies target (cardinality 2 each); their distributed union
-  // identifies target uniquely (cardinality 1), while common knowledge remains all 4 worlds.
-  const worlds = [
+export function evaluateExperimentCDistributedVsCommonKnowledge({
+  worlds = [
     { id: 'w00', a: 0, b: 0, target: 'T00' },
     { id: 'w01', a: 0, b: 1, target: 'T01' },
     { id: 'w10', a: 1, b: 0, target: 'T10' },
     { id: 'w11', a: 1, b: 1, target: 'T11' },
-  ];
-  const miA = evaluateConditionalMinEntropyReduction({ worlds, probeFns: { a: (w) => w.a }, subset: ['a'] });
-  const miB = evaluateConditionalMinEntropyReduction({ worlds, probeFns: { b: (w) => w.b }, subset: ['b'] });
+  ],
+  receiverAFn = (w) => w.a,
+  receiverBFn = (w) => w.b,
+  targetFn = (w) => w.target,
+} = {}) {
+  const miA = evaluateConditionalMinEntropyReduction({ worlds, targetFn, probeFns: { a: receiverAFn }, subset: ['a'] });
+  const miB = evaluateConditionalMinEntropyReduction({ worlds, targetFn, probeFns: { b: receiverBFn }, subset: ['b'] });
   const miJoint = evaluateConditionalMinEntropyReduction({
     worlds,
-    probeFns: { a: (w) => w.a, b: (w) => w.b },
+    targetFn,
+    probeFns: { a: receiverAFn, b: receiverBFn },
     subset: ['a', 'b'],
   });
-  const commonKnowledgeBits = 0; // Connected reachability component spans all 4 worlds
+
+  // Compute exact common-knowledge partition via BFS transitive closure of (R_A union R_B)
+  const n = worlds.length;
+  const compId = new Array(n).fill(-1);
+  let numComponents = 0;
+  for (let start = 0; start < n; start += 1) {
+    if (compId[start] !== -1) continue;
+    const queue = [start];
+    compId[start] = numComponents;
+    while (queue.length > 0) {
+      const u = queue.shift();
+      const aU = JSON.stringify(receiverAFn(worlds[u]));
+      const bU = JSON.stringify(receiverBFn(worlds[u]));
+      for (let v = 0; v < n; v += 1) {
+        if (compId[v] !== -1) continue;
+        if (JSON.stringify(receiverAFn(worlds[v])) === aU || JSON.stringify(receiverBFn(worlds[v])) === bU) {
+          compId[v] = numComponents;
+          queue.push(v);
+        }
+      }
+    }
+    numComponents += 1;
+  }
+  const compByWorld = new Map(worlds.map((w, idx) => [w, compId[idx]]));
+  const miCommon = evaluateConditionalMinEntropyReduction({
+    worlds,
+    targetFn,
+    probeFns: { ck: (w) => compByWorld.get(w) },
+    subset: ['ck'],
+  });
+  const commonKnowledgeBits = miCommon.mutual_info_bits;
   const distributedExceedsIndividual = miJoint.mutual_info_bits > miA.mutual_info_bits && miJoint.mutual_info_bits > miB.mutual_info_bits;
   const distributedExceedsCommon = miJoint.mutual_info_bits > commonKnowledgeBits;
 
   return deepFreeze({
     experiment: 'EXPERIMENT_C_DISTRIBUTED_VS_COMMON_KNOWLEDGE',
+    common_knowledge_component_count: numComponents,
     receiver_a_mi_bits: miA.mutual_info_bits,
     receiver_b_mi_bits: miB.mutual_info_bits,
     distributed_joint_mi_bits: miJoint.mutual_info_bits,
     common_knowledge_bits: commonKnowledgeBits,
     distributed_exceeds_individual: distributedExceedsIndividual,
     distributed_exceeds_common: distributedExceedsCommon,
-    verified: miA.mutual_info_bits === 1 && miB.mutual_info_bits === 1 && miJoint.mutual_info_bits === 2 && distributedExceedsCommon,
+    verified: distributedExceedsIndividual && distributedExceedsCommon,
   });
 }
 
