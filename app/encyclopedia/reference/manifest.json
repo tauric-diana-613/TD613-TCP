@@ -4,8 +4,8 @@
   "edition_version": "1.4",
   "review_base_commit": "338642a0ee4c7bf2416af65d001c1508aba8ed85",
   "canonical_payload_sha256": "ff0c98f564c9157f22b8603a20ddefa3ca13d843b17bdfb7e2a495408a49b4c9",
-  "retrieval_records_sha256": "00b04b7abb80b80bcec03f90b50ac44345492d452cce343a0ba90479fe79ed0a",
-  "record_count": 1141,
+  "retrieval_records_sha256": "f640fa1852d6ab0129b00289d5533a396fad98eea31f7f9cf7595d2a0d5f2a69",
+  "record_count": 1142,
   "facets": {
     "kind": {
       "glossary": [
@@ -873,6 +873,9 @@
       ],
       "edition": [
         "EDITION"
+      ],
+      "theorem": [
+        "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
       ],
       "research_assessment": [
         "ASSESS-F-31",
@@ -1918,6 +1921,9 @@
         "ASSESS-G-531",
         "ASSESS-G-532"
       ],
+      "ZETA-FADT Bounded-Observer Admissibility & Counterexample Taxonomy": [
+        "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
+      ],
       "Dome-World / Flow-Core": [
         "R-DOME-AMBIANCE-20261023"
       ],
@@ -2645,14 +2651,15 @@
         "G-530",
         "G-531"
       ],
+      "OFFLINE_EXECUTED": [
+        "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
+        "R-ENCYCLOPEDIA-LAB-279-20261023"
+      ],
       "SPECIFIED": [
         "R-DOME-AMBIANCE-20261023"
       ],
       "ADJUDICATION_RECORDED": [
         "R-DOLLHOUSE-REST-EXIT-20261023"
-      ],
-      "OFFLINE_EXECUTED": [
-        "R-ENCYCLOPEDIA-LAB-279-20261023"
       ],
       "ORIGINAL_SOURCE_STATUS_RETAINED": [
         "ASSESS-F-31",
@@ -3099,6 +3106,9 @@
         "SRC-EPI_CUSTODIAL_PDF",
         "SRC-EPI_POSTWEB_PDF",
         "SRC-EPI_DIAGNOSTICS_PDF"
+      ],
+      "OPERATOR_ADMITTED_SOURCE_RECORD": [
+        "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
       ],
       "DECLARED_STAGED_SOURCE_RECORD": [
         "R-DOME-AMBIANCE-20261023",
@@ -4774,8 +4784,8 @@
     "Resolve current Git/deployment identity externally; the original edition SHA labels research content, not this interface release."
   ],
   "record_lines": {
-    "first": 1152,
-    "last": 2292
+    "first": 1153,
+    "last": 2294
   },
   "intake": {
     "schema": "reference/intake-schema.json",
@@ -4784,7 +4794,7 @@
     "admit": "node scripts/admit-encyclopedia-record.cjs proposal.json --human-review-ref exact-review-reference",
     "semantics": "Preparation is read-only and PROPOSED. Source-index accession requires separately declared human review. Public merge/deployment and scientific adjudication retain their own authority. Private input cannot enter public accession output."
   },
-  "artifact_html_sha256": "118214bfe7fd69afb42fa5f3206fc365e1905210254f852b9d0e1d1f4088d62d",
+  "artifact_html_sha256": "e12c0d01863dc2e0177027fb5cf498d8d7a12ebb9352133a4fce46c4adfa4887",
   "paths": {
     "directory": "reference/directory.json",
     "graph": "reference/graph.json",
@@ -4794,48 +4804,48 @@
   "term_shards": {
     "30": {
       "path": "reference/terms/30.json",
-      "terms": 19,
-      "sha256": "4eff83c4eb8ebe79d8faf31e59df4aaa2eb8aad3652ed7f5d4e5df10930f62f1"
+      "terms": 20,
+      "sha256": "dcc9a905a7ce50de9178fa156bd0a3b9520dc381e1f15a72e1e49d529d2b2a76"
     },
     "31": {
       "path": "reference/terms/31.json",
-      "terms": 62,
-      "sha256": "db85e8a69a5400c1920c0202521328e80da31952a48996c5f7e6c3976d2f0324"
+      "terms": 64,
+      "sha256": "14f5404aaea79c4b21525b47c6a59996c1ff2da4879963f05c2b8e4d8eb0d2b5"
     },
     "32": {
       "path": "reference/terms/32.json",
-      "terms": 66,
-      "sha256": "f15731434a77a2aa197c3fb8269eda32a40679f265f726cf82316caa5dccf019"
+      "terms": 68,
+      "sha256": "1a3bb4b6e89998e08992e3eb5f7ae856e903ac0b945ee38fe66bd22c283ac567"
     },
     "33": {
       "path": "reference/terms/33.json",
       "terms": 21,
-      "sha256": "d9447092b035901d898391c48cfa17f8baeacac2b29dbe0f9abf3059815a4a0a"
+      "sha256": "affc0f731d86586c86c6d335b46acad66d13e35719e9901268e8b17047c31cce"
     },
     "34": {
       "path": "reference/terms/34.json",
-      "terms": 15,
-      "sha256": "01df8923903bb385f2ab5034a1f923dae761f2a5439b6c574fd54f1d4a6d4979"
+      "terms": 16,
+      "sha256": "003202b1991fe921fee6f96d9eeaad05890ad4acc17116664c8554922053bfbf"
     },
     "35": {
       "path": "reference/terms/35.json",
-      "terms": 16,
-      "sha256": "0fa6d9996ec25f2d560030a5d0aed63870e5c06041273deb965bf70cc709367a"
+      "terms": 17,
+      "sha256": "53ad8a3f7debe298511d4825e6237846578329fa67da75c503d40a3ef7e7060a"
     },
     "36": {
       "path": "reference/terms/36.json",
-      "terms": 12,
-      "sha256": "e7975e5294471156fe072c2297b470551c90dd032642cc1989da258e610b6320"
+      "terms": 13,
+      "sha256": "e8db85b0806be6bf95af1bfb2ad7b290b2dd540412e44ec9ed9147f0dab3c3cc"
     },
     "37": {
       "path": "reference/terms/37.json",
-      "terms": 15,
-      "sha256": "09a3eaef80fe762e3a8301cf5acff20b5bdb3d037db75649ce5ded692e0718a3"
+      "terms": 16,
+      "sha256": "8e0be12e41e5799979ae293a19e99714f202065e84758bb3a81d809a08505b11"
     },
     "38": {
       "path": "reference/terms/38.json",
-      "terms": 10,
-      "sha256": "49acc971ff17a1e01180a22cb3d689e99e2f6e618e75448ab550798648d82fe7"
+      "terms": 11,
+      "sha256": "23c757328006b406da547977a64fc4b4ed3706bf4c0341156178f82d1f7522fc"
     },
     "39": {
       "path": "reference/terms/39.json",
@@ -4844,88 +4854,88 @@
     },
     "61": {
       "path": "reference/terms/61.json",
-      "terms": 789,
-      "sha256": "290c73f25d653d59ea815c508ae4806e8df429431f1878eb9c4f62d10f9bd9cb"
+      "terms": 790,
+      "sha256": "02b9b3c07296ed8fc8495cc0515ef6e4f9c6cabd738f271d8e46af378338c261"
     },
     "62": {
       "path": "reference/terms/62.json",
-      "terms": 128,
-      "sha256": "c26d4c461faf70e99260eb260087406eccb2dada86d4211435aef032585107ce"
+      "terms": 129,
+      "sha256": "db1429f108a66836e2c1fa9083b676645b69f2a22f8dc6fe680d8ef57f6ae0a2"
     },
     "63": {
       "path": "reference/terms/63.json",
-      "terms": 493,
-      "sha256": "a8691ddc898447af515526a1f7edff696be16a2035011ebaacb542c4faa90d61"
+      "terms": 499,
+      "sha256": "358b6e94600b2a1e46b41b829af5a860771f4028f8a9976d6324ee97da429659"
     },
     "64": {
       "path": "reference/terms/64.json",
-      "terms": 322,
-      "sha256": "07f0a4524200dadd4dec9e1ec45411e1b1ea82d57c92a8eb622c7ff9bd9fd792"
+      "terms": 323,
+      "sha256": "730472e5453cdd11e5c4ffb733bc7cc69823791615fdcadc1a936892559bf993"
     },
     "65": {
       "path": "reference/terms/65.json",
-      "terms": 314,
-      "sha256": "c4ec95b94a503c2e46010eadac1fe4863a2e6f1987702389d6f6a56571ad4f3c"
+      "terms": 316,
+      "sha256": "cec7fba13f43ba23eb032d960d5e3f21f9bd5774e92c2f2d5cd16dd41443ecdd"
     },
     "66": {
       "path": "reference/terms/66.json",
-      "terms": 198,
-      "sha256": "f2902f12745942869c054c8a476edf4c41ffedf616242ec4decedab3c38aa411"
+      "terms": 201,
+      "sha256": "3606931b539e6d9a537581f8e3f72071e671aae1cee37993a1a5dffdbd0417db"
     },
     "67": {
       "path": "reference/terms/67.json",
-      "terms": 631,
-      "sha256": "c08d3b05bfda745909f443908c773e900c0b953f919e1230b496aaf0c3517bce"
+      "terms": 633,
+      "sha256": "601f5d1d62dc38b72fd700b391e68db4a1396cdd495d3d7355637d779aa4a0d3"
     },
     "68": {
       "path": "reference/terms/68.json",
-      "terms": 138,
-      "sha256": "e9f43feae2eae965f46d83b5776ccf43ec421ca615c8889c19ca9943b575c9bc"
+      "terms": 141,
+      "sha256": "22a9fd39e8d6a66ca2fc9f96e6957e0de3aca8820e101636b93b7fd84e48edb6"
     },
     "69": {
       "path": "reference/terms/69.json",
-      "terms": 274,
-      "sha256": "3d5e375f01a46c76f7bb1068400c18940f12987a00f5830ce9f662fcb3db75c2"
+      "terms": 276,
+      "sha256": "f844363656e5708f625ff7ddaf1df4b3fda8ce84fe5b3ed7c822a0a5c9533819"
     },
     "70": {
       "path": "reference/terms/70.json",
-      "terms": 501,
-      "sha256": "57a91aa291f5e56c8a5e28f94da3eb6a0f4853fd8f7d89368c1255b881614a39"
+      "terms": 505,
+      "sha256": "85b2a6b1ebd2965b6219c95388fbf4e09ebb5c23ac4875d91d644792ee7ca21f"
     },
     "71": {
       "path": "reference/terms/71.json",
       "terms": 36,
-      "sha256": "99c5ff0827d37e3e569bce2753392576d1ffa498c8fedd5120b5e3c951b33610"
+      "sha256": "5303fe0ea83703f6ce87b80eed4f7848d3026dadaab9df9c51af810d8b11ae50"
     },
     "72": {
       "path": "reference/terms/72.json",
-      "terms": 411,
-      "sha256": "741246bd4961fdafe4af60d412c28592f9a8843e2fe557a1028021c93f9eb374"
+      "terms": 416,
+      "sha256": "723f45da576a848c43f22fc5d90bff9ca74ae10080e60c19b70a76a1c1d756c1"
     },
     "73": {
       "path": "reference/terms/73.json",
-      "terms": 593,
-      "sha256": "523b5d0f4b2d7082980fa37cb37b8e3856919a5e3e55b8d28dc9965e75bcd7aa"
+      "terms": 594,
+      "sha256": "def08b9cb92d0d19ba97b9103f872beaf111cd8301424c94574288b96204094e"
     },
     "74": {
       "path": "reference/terms/74.json",
-      "terms": 252,
-      "sha256": "9e2c13fc612ebb524430f8b974f754440e1b0e29924c5a724b54110843bc4462"
+      "terms": 255,
+      "sha256": "3df8ac71d0a8541040c3a54bd680c2bcdee16568ac00b0caec603f3bc238cb0e"
     },
     "75": {
       "path": "reference/terms/75.json",
-      "terms": 123,
-      "sha256": "4abe9fe4aeccc099180ba930c9ed9e09f9a266a56650fa422367fdb3c39c99b4"
+      "terms": 126,
+      "sha256": "2e9f7f245d4bb29147ce7906216dc6990d52e24903a8f8d8612d4c605dd1fbac"
     },
     "76": {
       "path": "reference/terms/76.json",
-      "terms": 80,
-      "sha256": "3de9af890e525140cd2c4b1c503afd7d6af76c9d3e781cc05a646b610dcd21c5"
+      "terms": 81,
+      "sha256": "99679a37206baf19da9caf652460bbd9a8bc2d09e50ca1e6552038cadc41f880"
     },
     "77": {
       "path": "reference/terms/77.json",
-      "terms": 84,
-      "sha256": "edab6131443d93349adaf73582db01b277c05ef43577827d110647779243950f"
+      "terms": 85,
+      "sha256": "1544e3de251adabe551d06f59c391f2359577cf3352abfa2381a116f5b97213c"
     },
     "78": {
       "path": "reference/terms/78.json",
@@ -4939,23 +4949,23 @@
     },
     "6e": {
       "path": "reference/terms/6e.json",
-      "terms": 227,
-      "sha256": "6e23f215fb4298a57199ce866ec81693fc589c33f08c5cc95ab5c067987c6896"
+      "terms": 231,
+      "sha256": "809f59139324150c58a18fb908772e0c1a1f7a9bd0fbf4248e0e559b9f8f37d4"
     },
     "6d": {
       "path": "reference/terms/6d.json",
-      "terms": 266,
-      "sha256": "b2a44f993aa078000386d2ab65a8664ea488e1642512e93b5e4b7d2ffc3ea826"
+      "terms": 271,
+      "sha256": "33927fbad4159b9938f9a4819c6571ff21faada1c7412b023db63cc5ce174498"
     },
     "6f": {
       "path": "reference/terms/6f.json",
-      "terms": 169,
-      "sha256": "1cd36ef1071b25f3e0bf09b21e9abd9813c912fcbf6c04e5a2b2e52b836f093a"
+      "terms": 172,
+      "sha256": "ac30bf8f5df40bf9a762c801671dcbce1d321cc3d9507a10f0ad000e471830da"
     },
     "6c": {
       "path": "reference/terms/6c.json",
-      "terms": 211,
-      "sha256": "8aad30bb40631073656e052cbc0cb7256d264a32ddd80b10816366435fc8ddaf"
+      "terms": 215,
+      "sha256": "1c4c86c0f048d4cd01b31efe9838a658897460b885425828f045538a270b8345"
     },
     "5f": {
       "path": "reference/terms/5f.json",
@@ -4965,7 +4975,7 @@
     "6b": {
       "path": "reference/terms/6b.json",
       "terms": 24,
-      "sha256": "903ef661545abe15cda5b293cddce4074794f6b95ce7170df4461bfcccfbda14"
+      "sha256": "387e339f425e40839b4d41d6bf9d91de737c20da60bec740b271749256eb0abc"
     },
     "3ba": {
       "path": "reference/terms/3ba.json",
@@ -4974,8 +4984,8 @@
     },
     "7a": {
       "path": "reference/terms/7a.json",
-      "terms": 20,
-      "sha256": "8154268311479d323767af3dcc9a15d7967dbaeca57533e6300cd0e813851b3a"
+      "terms": 23,
+      "sha256": "e7fdb54d8a8529170b03ae7da8b9bf4278bbd253e88794b2f65b02bb9ec56772"
     },
     "3c9": {
       "path": "reference/terms/3c9.json",
@@ -4995,7 +5005,7 @@
     "6a": {
       "path": "reference/terms/6a.json",
       "terms": 22,
-      "sha256": "49f12c205cc47d113f997f560e3ec812f1efe46ed4b3df2c6ec1781e4c616de6"
+      "sha256": "3c745ad9c077efbb98b3b4976c9b1a27ebca4b28702bcdeda6bdf777212a4def"
     },
     "3c6": {
       "path": "reference/terms/3c6.json",

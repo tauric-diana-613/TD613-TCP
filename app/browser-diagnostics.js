@@ -5872,12 +5872,12 @@
         "tool-role": "counter-tool"
       },
       "fingerprint": {
-        "bytes": 1376596,
-        "lineCount": 28098,
+        "bytes": 1387137,
+        "lineCount": 28229,
         "inlineScriptCount": 90,
         "panelCount": 8,
-        "buttonCount": 70,
-        "contentHashSha256": "7d26730c93ee86944328070566ad6d2d5a881c08cdf554019d327f128dbaac90"
+        "buttonCount": 71,
+        "contentHashSha256": "da16c7bda9582f587cec90436751c88403836b9cb9e3829b15556f22d83e7e74"
       },
       "checks": [
         {

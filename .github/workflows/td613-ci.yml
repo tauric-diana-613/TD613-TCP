@@ -21,6 +21,7 @@ on:
           - full-repository
           - dollhouse-installer
           - calibration
+          - lean4-zeta-bo
           - gemini-observation
           - gemini-quality-pilot
 
@@ -409,6 +410,11 @@ jobs:
           npm run qualify:reconstruction-lab:v21 -- --seed 6132026
           npm run test:recon-salon-v3
           npm run qualify:recon-salon-v3 -- --seed 6132026
+          node --test tests/td613-zeta-bo-universal-theorem.test.mjs
+          node --test tests/pedagogue-zeta-bo-guard.test.mjs
+          node --test tests/recon-salon-v41-active-zeta-bo-nc10-nc14.test.mjs
+          node --test tests/dollhouse-zeta-bo-predator.test.mjs
+          python3 -B scripts/verify-zeta-bo-theorem-sympy.py --require-sympy
       - name: Execute clean exact-head Dollhouse browser witness
         run: |
           mkdir -p artifacts/dollhouse-browser-witness
@@ -1154,6 +1160,32 @@ jobs:
       - run: npm ci
       - name: Run the complete repository suite only by explicit dispatch
         run: npm test
+
+  lean4_zeta_bo_kernel_verify:
+    name: Opt-in Lean 4 Kernel Proof Verification (ZetaBoUniversalTheorem)
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'lean4-zeta-bo'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Install elan & Lean 4 toolchain
+        shell: bash
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Kernel-check ZetaBoUniversalTheorem.lean via lake build
+        working-directory: docs/research/zeta-fadt
+        run: lake build
+      - name: Upload Lean 4 kernel-verified .olean artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: lean4-zeta-bo-olean-${{ github.sha }}
+          path: docs/research/zeta-fadt/.lake/build/lib
+          if-no-files-found: error
+          retention-days: 14
 
   calibration:
     name: Explicit self-hosted calibration

@@ -139,8 +139,11 @@ function getSubsets(array) {
  * undefined, symbols, bigints, functions, objects, arrays.
  */
 export function encodeFadtCoordinateValue(coords, coordinateName) {
-  if (coords == null || typeof coords !== 'object') {
+  if (coords == null) {
     return 'm:missing';
+  }
+  if (typeof coords !== 'object' || Array.isArray(coords)) {
+    throw new TypeError(`Unsupported coordinate container: expected plain object or nullish for coordinate "${coordinateName}", received ${Array.isArray(coords) ? 'array' : typeof coords}`);
   }
 
   if (!Object.prototype.hasOwnProperty.call(coords, coordinateName)) {
@@ -212,7 +215,8 @@ export function evaluateFadtCoordinateRecovery(collidingFiberRows = [], candidat
     });
   }
 
-  const n = candidateCoordinates.length;
+  const uniqueCoords = [...new Set(candidateCoordinates)];
+  const n = uniqueCoords.length;
 
   // Preflight work calculation: total non-empty subsets = 2^n - 1
   // If n >= 14, 2^n - 1 >= 16383 > FADT_MAX_COORDINATE_EVALUATION_BUDGET (10000)
@@ -230,7 +234,7 @@ export function evaluateFadtCoordinateRecovery(collidingFiberRows = [], candidat
     });
   }
 
-  const allSubsets = getSubsets(candidateCoordinates);
+  const allSubsets = getSubsets(uniqueCoords);
   const resolvingSubsets = [];
   const evaluations = [];
 
@@ -238,7 +242,9 @@ export function evaluateFadtCoordinateRecovery(collidingFiberRows = [], candidat
     // Partition rows by coordinates in subset
     const groups = new Map();
     for (const row of collidingFiberRows) {
-      const coords = row.coordinates || row.antecedent || row;
+      const coords = Object.prototype.hasOwnProperty.call(row, 'coordinates')
+        ? row.coordinates
+        : (Object.prototype.hasOwnProperty.call(row, 'antecedent') ? row.antecedent : row);
       const key = encodeFadtPartitionKey(subset, coords);
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push(row);
@@ -291,6 +297,7 @@ export function evaluateFadtCoordinateRecovery(collidingFiberRows = [], candidat
     best_extension: bestExtension,
     best_extension_size: bestExtension ? bestExtension.length : null,
     total_evaluations: evaluations.length,
+    evaluations_truncated: evaluations.length > 32,
     evaluations: evaluations.slice(0, 32),
     laws: FADT_REPARATIVE_LAWS
   });
@@ -384,7 +391,7 @@ export function compileFadtReparativePacket(options = {}) {
   }
 
   let discrepancyAudit = null;
-  if (candidate_rule !== null) {
+  if (candidate_rule != null) {
     discrepancyAudit = evaluateFadtDiscrepancyIdentity(candidate_rule, fiber_rows);
   }
 

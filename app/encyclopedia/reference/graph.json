@@ -6341,6 +6341,56 @@
       "target": "SRC-SR_UF_PDF"
     },
     {
+      "source": "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
+      "type": "mentions_record",
+      "target": "LAB-28"
+    },
+    {
+      "source": "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
+      "type": "mentions_record",
+      "target": "G-099"
+    },
+    {
+      "source": "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
+      "type": "mentions_record",
+      "target": "M-21"
+    },
+    {
+      "source": "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
+      "type": "mentions_record",
+      "target": "H-05"
+    },
+    {
+      "source": "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
+      "type": "mentions_record",
+      "target": "G-100"
+    },
+    {
+      "source": "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
+      "type": "qualifies",
+      "target": "LAB-28"
+    },
+    {
+      "source": "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
+      "type": "extends",
+      "target": "G-099"
+    },
+    {
+      "source": "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
+      "type": "extends",
+      "target": "M-21"
+    },
+    {
+      "source": "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
+      "type": "cites_record",
+      "target": "H-05"
+    },
+    {
+      "source": "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
+      "type": "cites_record",
+      "target": "G-100"
+    },
+    {
       "source": "R-DOME-AMBIANCE-20261023",
       "type": "mentions_record",
       "target": "G-144"
@@ -11169,6 +11219,14 @@
     "G-098": [],
     "G-099": [
       {
+        "source": "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
+        "type": "mentions_record"
+      },
+      {
+        "source": "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
+        "type": "extends"
+      },
+      {
         "source": "ASSESS-G-099",
         "type": "mentions_record"
       },
@@ -11178,6 +11236,14 @@
       }
     ],
     "G-100": [
+      {
+        "source": "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
+        "type": "mentions_record"
+      },
+      {
+        "source": "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
+        "type": "cites_record"
+      },
       {
         "source": "ASSESS-G-100",
         "type": "mentions_record"
@@ -13327,6 +13393,14 @@
         "type": "mentions_record"
       },
       {
+        "source": "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
+        "type": "mentions_record"
+      },
+      {
+        "source": "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
+        "type": "extends"
+      },
+      {
         "source": "ASSESS-M-21",
         "type": "mentions_record"
       },
@@ -13690,7 +13764,16 @@
     "LAB-25": [],
     "LAB-26": [],
     "LAB-27": [],
-    "LAB-28": [],
+    "LAB-28": [
+      {
+        "source": "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
+        "type": "mentions_record"
+      },
+      {
+        "source": "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
+        "type": "qualifies"
+      }
+    ],
     "LAB-29": [],
     "LAB-30": [],
     "LAB-31": [],
@@ -14030,6 +14113,14 @@
       }
     ],
     "H-05": [
+      {
+        "source": "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
+        "type": "mentions_record"
+      },
+      {
+        "source": "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
+        "type": "cites_record"
+      },
       {
         "source": "ASSESS-H-05",
         "type": "mentions_record"
@@ -19234,6 +19325,7 @@
     "LINEAGE-10": [],
     "LINEAGE-11": [],
     "EDITION": [],
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221": [],
     "R-DOME-AMBIANCE-20261023": [],
     "R-DOLLHOUSE-REST-EXIT-20261023": [],
     "R-ENCYCLOPEDIA-LAB-279-20261023": [

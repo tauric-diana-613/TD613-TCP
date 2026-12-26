@@ -1,0 +1,265 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{geometry}
+\usepackage{xcolor}
+\geometry{margin=0.95in}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black
+}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+\newtheorem{definition}{Definition}
+\newtheorem{corollary}{Corollary}
+\newtheorem{remark}{Remark}
+
+\title{\textbf{Active \textsc{ZETA-BO}: Non-Monotone Actionability Inversion, Non-Abelian Mempool Holonomy, and Correlated-Failure Quotient Bounds in Adversarial Multi-Chain Forensics}}
+\author{Tawanna C. Miller (\texttt{tauric.diana.613}) \and TD613 Wild Field Research Collective}
+\date{December 2026 \quad(\texttt{cs.CR} Preprint Candidate)}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Post-Pectra multi-chain wallet recovery and delegated smart-contract forensics operate under \emph{interactive, adversarial bounded observation}: querying balances, simulating transactions, or funding gas can collapse distinct custody worlds or trigger competing automated sweepers that strictly degrade recoverability. We introduce \textbf{Active \textsc{ZETA-BO}}, an interactive extension of the TD613 Bounded-Observer Finite Admissibility Descent framework, formalized under explicit passive hypotheses ($H_1$--$H_4$) and interactive adversarial hypotheses ($H_5$--$H_7$).
+
+We establish five machine-verified theorems (Theorems~1--5) and reconcile twenty-one cryptanalytic and agentic-custody propositions (\textsc{NC-1}--\textsc{NC-21}), with complete pure Lean~4.14 kernel proofs across the entire frontier and separating frontier late-2026 contributions from classical and internal baseline invariants. First, we resolve a subtle \emph{Coverage-Submodularity Paradox} in passive forensics (\textsc{NC-1}), proving that unconditional coordinate pair-coverage is unconditionally submodular while cryptographically precondition-gated oracles (\texttt{CREATE2} salts bound to cross-curve \texttt{secp256k1}+\texttt{ed25519} keys) and conditional mutual information $I(T; O_S)$ strictly violate submodularity on explicit witness pairs (non-submodularity). Second, we formalize \emph{Interactive Non-Monotone Actionability Inversion} (\textsc{NC-5}) and \emph{Cross-Chain EIP-7702 Wildcard Replay Residue} (\textsc{NC-10}), proving that single-chain delegation clearance leaves active \texttt{chain\_id = 0} replay residue across sibling chains and leaves persistent EOA storage-slot sinks intact. Third, we model mempool/Type-\texttt{0x04} races as a \emph{Finite Non-Abelian Transition Monoid} (\textsc{NC-7}), prove the \emph{Active \textsc{ZETA-BO} Stackelberg Probe-Interference Lower Bound} (\textsc{NC-14}), establishing the exact phase boundary between commuting read-only lifts ($\Delta_{\mathrm{FADT}} \to 0$) and PBS-excluded atomic Compare-and-Swap (CAS) bundles, and close the centralized L2 sequencer gap via \emph{Single-Transaction Zero-ETH Sponsor-Mediated EIP-7702 Rescue Atomicity} (\textsc{NC-15}). Fourth, we supersede linear Rota M\"obius / static SCC allowance auditing (\textsc{NC-2}, \textsc{NC-6}) with \emph{Tropical Balance-Capped Max-Flow on Spacetime-Expanded Hypergraphs} including Permit2/ERC-4626 vaults (\textsc{NC-11}), upgrade scalar DNS RPC deduplication (\textsc{NC-3}) to \emph{Malkhi--Reiter Correlated-Failure Hypergraph Quorums} (\textsc{NC-12}), close stealth \texttt{SLOAD}$\to$\texttt{CALL}/\texttt{DELEGATECALL} forwarder blind spots via \emph{Abstract-Interpretation Bytecode Taint} (\textsc{NC-13}), and enforce cryptographic SHA-256 preimage binding across 3-state hold invoices, BOLT-12 blinded paths, and L1 unilateral force-close SegWit HTLC-success witnesses (\textsc{NC-4}). Fifth, we unify closed-loop adversarial observation inside a \emph{Reciprocal Bounded-Observer Game (\textsc{RBO-POSG})} with Alvim--Smith Quantitative Information Flow ($g$-vulnerability) channel scoping (\textsc{NC-16}), assay \emph{Holonomy Loom Transitive Provenance-Laundering} via a monotonic \emph{Taint-Carrying Custody Monoid} (\textsc{NC-17}), close \emph{EIP-7702 Cross-Delegate ERC-7201/\texttt{TSTORE} Storage Collisions \& Sponsor Gas-Griefing} (\textsc{NC-18}), constructively separate collision cardinality from FADT action-support gaps alongside a strict \emph{Bounded-Class CEGIS Completeness Ceiling} (\textsc{NC-19}), close \emph{EIP-7702 Pectra Silent-Skip Nonce Invalidation \& Pre-Existing Allowance Backdoor Survival} via an atomic pre-call \texttt{EXTCODEHASH} guard and atomic allowance revocation validated through 3-round co-evolutionary adaptive CEGIS and 29/29 estate-wide paranoid single-mutant falsification (\textsc{NC-20}), and formalize the \emph{Sedgwickian Paranoid-Reparative Alternation \& Order-Revealed Disorder Fixed-Point Law} proving bounded multi-pass alternation strictly beats single-pass audits (\textsc{NC-21}).
+
+We substantiate the framework with read-only mainnet observations from December~24,~2026 documenting live 5-chain EIP-7702 wildcard replay, 3rd-epoch competing-bot delegate rotation, a Tier-2 Solana \texttt{SystemProgram::Assign} takeover, and a live Ethereum RPC aliasing failure. Constructive proofs are mechanized in standalone Lean~4.14 (zero \texttt{sorry}), exact-rational Python, and JavaScript. All publication and operational adjudication claims remain strictly bounded under \texttt{HUMAN\_CLOSURE\_RESERVED} with \texttt{empirical\_replication\_count = 0}.
+\end{abstract}
+
+\section{Introduction, Threat Model, and Claim-Ceiling Discipline}
+Modern multi-chain asset recovery operates across heterogeneous cryptographic curves (\texttt{secp256k1}, \texttt{ed25519}), execution environments (EVM post-Pectra EIP-7702~\cite{buterin2024eip7702}, Solana BPF runtime, Bitcoin UTXO and Lightning HTLCs~\cite{poon2016lightning}), and untrusted RPC infrastructure. Conventional forensic scanners assume a \emph{passive, stationary, single-chain observer}: they scan balances curve-by-curve, treat nominally distinct RPC URLs as independent voters, and treat local dry-run simulations as valid execution forecasts.
+
+In late-2026 adversarial mainnet environments, all three assumptions fail catastrophically. Compromised or publicly exposed seeds are monitored continuously by competing MEV bots~\cite{daian2020flashboys} wielding EIP-7702 Type-\texttt{0x04} delegation authorizations, cross-chain \texttt{chain\_id = 0} wildcard replays, stealth stateful forwarders, and Solana \texttt{SystemProgram::Assign} ownership takeovers. Under such adversaries, \emph{naive remediation actions are non-monotone}: sending native ETH to an ERC-20-funded EOA to pay rescue gas triggers an immediate delegate sweep, strictly reducing recoverability.
+
+\paragraph{Contributions and Epistemic Discipline.}
+Building on the TD613 Wild Field \emph{House of Many Addresses} (THOMA V4.1) laboratory~\cite{td613thoma2026}, this paper makes four disciplined contributions:
+\begin{enumerate}
+  \item \textbf{Active \textsc{ZETA-BO} Formalization (Section~\ref{sec:active-zeta-bo}):} We repair passive bounded-observer sufficiency vs.\ necessity boundaries (Theorems~1--3), resolve the \emph{Coverage-Submodularity Paradox} (Lemma~\ref{lem:coverage}), and introduce an interactive transition kernel ($H_5$--$H_7$) yielding Theorem~4 (Stackelberg Probe-Interference Lower Bound, \textsc{NC-14}).
+  \item \textbf{Post-Pectra Adversarial Obstructions (Section~\ref{sec:frontier}):} We formalize interactive safety inversion across EVM EIP-7702 and Solana \texttt{Assign} (\textsc{NC-5}), cross-chain wildcard replay residue and EOA storage persistence (\textsc{NC-10}), non-Abelian mempool holonomy (\textsc{NC-7}), and stealth forwarder bytecode taint (\textsc{NC-13}).
+  \item \textbf{Algebraic and Quorum Generalizations (Section~\ref{sec:algebraic}):} We reconcile \textsc{NC-1}--\textsc{NC-4} and \textsc{NC-6} via precondition-gated oracles, tropical balance-capped spacetime max-flow (\textsc{NC-11}), Malkhi--Reiter correlated fail-prone RPC quorums (\textsc{NC-12}), and SHA-256-verified Lightning preimage lifting (\textsc{NC-4}).
+  \item \textbf{Live Mainnet Witness and Honest Taxonomy (Sections~\ref{sec:taxonomy}--\ref{sec:live}):} We explicitly separate frontier late-2026 propositions from classical/internal baseline invariants (\textsc{NC-8}, \textsc{NC-9} and their generalized extensions \textsc{NC-8-EXT}, \textsc{NC-9-EXT}), and present read-only mainnet forensic evidence captured on December~24,~2026.
+\end{enumerate}
+
+\paragraph{Claim Ceiling.} Every formal theorem is backed by constructive Lean~4.14 proofs (zero \texttt{sorry}) and deterministic offline JavaScript and exact-rational Python verifiers. \emph{Cryptanalyst Tiara} standing remains strictly \texttt{HUMAN\_CLOSURE\_RESERVED}; \texttt{empirical\_replication\_count = 0} pending independent external peer replication. No private keys, recovery phrases, or transaction broadcasts are performed or disclosed.
+
+\section{From Passive to Active \textsc{ZETA-BO}: Hypotheses $H_1$--$H_7$ and Theorems 1--4}
+\label{sec:active-zeta-bo}
+
+\begin{definition}[Bounded Observer and FADT Union-Intersection Gap]
+Let $H_k$ be a finite hypothesis universe, $O$ a finite observation codomain, and $\pi_m : H_k \to O$ a bounded projection. For any realized observation $y \in \mathrm{im}(\pi_m)$, its surviving fiber is $\mathcal{F}(y) = \pi_m^{-1}(y)$. Assigning each $h \in H_k$ a lawful action support $S(h) \subseteq \mathcal{A}$, the irreducible Finite Admissibility Descent (FADT) gap over $\mathcal{F}(y)$ is
+\[
+\Delta_{\mathrm{FADT}}(\mathcal{F}(y)) \;=\; \left|\,\bigcup_{h \in \mathcal{F}(y)} S(h) \;\setminus\; \bigcap_{h \in \mathcal{F}(y)} S(h)\,\right|.
+\]
+Exact action descent survives projection $\pi_m$ if and only if $\Delta_{\mathrm{FADT}}(\mathcal{F}(y)) = 0$.
+\end{definition}
+
+\begin{theorem}[Constructive Finite Pigeonhole Collision --- Theorem~1]
+\label{thm:pigeonhole}
+For any finite map $f : \mathrm{Fin}\,m \to \mathrm{Fin}\,n$ with $n < m$, there exist $i \neq j \in \mathrm{Fin}\,m$ such that $f(i) = f(j)$. Consequently, whenever $|\mathrm{im}(\pi_m)| < |H_k|$, exact single-epoch trajectory recovery fails unconditionally; if colliding hypotheses carry distinct lawful action supports, then $\Delta_{\mathrm{FADT}} \ge 1$.
+\end{theorem}
+\noindent\emph{Mechanization.} Proved constructively by induction on $n$ in \texttt{theorem\_1\_finite\_pigeonhole\_collision} (\texttt{ZetaBoUniversalTheorem.lean}).
+
+\subsection{Passive Hypotheses ($H_1$--$H_4$) and the Coverage-Submodularity Paradox}
+Passive \textsc{ZETA-BO} specifies four conditions over a finite probe bank $E$ and separation utility $f : 2^E \to \mathbb{R}_{\ge 0}$:
+\begin{itemize}
+  \item[($H_1$)] \textbf{Finite-Quotient Admissibility Preservation:} Full observation separates all target pairs ($f(E) = \binom{|H_k|}{2}$, $\Delta_{\mathrm{FADT}} = 0$).
+  \item[($H_2$)] \textbf{Monotone Marginal Separation:} $\Delta_f(e \mid A) = f(A \cup \{e\}) - f(A) \ge 0$ for all $A \subseteq E, e \in E$.
+  \item[($H_3$)] \textbf{Marginal-Separation Submodularity:} $\Delta_f(e \mid B) \le \Delta_f(e \mid A)$ for all $A \subseteq B \subseteq E$, $e \notin B$.
+  \item[($H_4$)] \textbf{Provenance-Stratified Channel Independence:} Distinct probe identities map injectively to independent upstream roots ($m_{\mathrm{eff}} = m$).
+\end{itemize}
+
+\begin{lemma}[Coverage-Submodularity Paradox]
+\label{lem:coverage}
+Let $U_p = \{\{h_1, h_2\} \subseteq H_k : p(h_1) \neq p(h_2)\}$ denote the set of pairs separated by an unconditional coordinate probe $p \in E$. Then the pair-coverage utility $f_{\mathrm{cov}}(S) = |\bigcup_{p \in S} U_p|$ is \emph{unconditionally} monotone ($H_2$) and submodular ($H_3$). Strict submodularity violations ($\Delta_f(e \mid B) > \Delta_f(e \mid A)$ for $A \subset B$, i.e.\ non-submodularity; note that global supermodularity requires the inequality across all pairs) cannot arise from unconditional coordinate coverage; they arise strictly under (i) \textbf{precondition-gated cryptographic oracles} $f_{\mathrm{dep}}(S)$ where evaluating $e$ requires prerequisite outputs $\mathrm{pre}(e) \subseteq S$, or (ii) \textbf{information-theoretic conditional mutual information} $I(T; O_S)$ / min-entropy reduction under joint secret masking (e.g., XOR parity, threshold shares).
+\end{lemma}
+\noindent\emph{Proof sketch.} Every single pair indicator $\mathbf{1}[S \cap C \neq \emptyset]$ satisfies diminishing returns (\texttt{theorem\_2\_single\_pair\_coverage\_submodular} in Lean~4), and non-negative finite sums preserve submodularity. Under precondition gating, $\mathrm{pre}(e) \not\subseteq A \implies \Delta_{f_{\mathrm{dep}}}(e \mid A) = 0$, whereas $\mathrm{pre}(e) \subseteq B \implies \Delta_{f_{\mathrm{dep}}}(e \mid B) > 0$. \qed
+
+\begin{theorem}[Separated Sufficiency and Greedy-Necessity under $H_1$--$H_4$ --- Theorem~2]
+\label{thm:t2}
+\emph{(Sufficiency.)} If $H_1, H_2, H_3, H_4$ hold, deterministic myopic 1-step greedy selection achieves exact zero-gap hypothesis recovery and satisfies the Nemhauser--Wolsey $(1 - 1/e)$ budgeted prefix bound~\cite{nemhauser1978analysis,golovin2011adaptive}.\\
+\emph{(Necessity Scope.)} Dropping any hypothesis breaks its corresponding guarantee: violating $H_1$ or $H_4$ destroys unaliased separability; violating $H_2$ permits destructive interference; violating $H_3$ defeats myopic 1-step greedy optimality (though bounded-lookahead or coupled macro-probe lifting can still achieve exact separation). All seven canonical failure classes \textsc{NS-01}--\textsc{NS-07} are verified in Lean~4 and exact rational arithmetic.
+\end{theorem}
+
+\begin{remark}
+Unlike earlier drafts that stated Theorem~2 as an unconditioned equivalence (``if and only if''), Theorem~\ref{thm:t2} separates sufficiency from greedy-necessity cleanly: $H_3$ is necessary for \emph{myopic 1-step greedy} guarantees, not for exhaustive or lifted exact separation.
+\end{remark}
+
+\begin{theorem}[Eclipse-Omega $S \neq O \neq E$ Gap Decomposition --- Theorem~3]
+For latent state $S_t$, bounded projection $O_t = P(S_t)$, and noisy evaluation $E_t = A(S_t, O_t, N_t)$, total discrepancy decomposes via the triangle bound
+\[
+|E(S_1, O_1, N_2) - E(S_2, O_2, N_1)| \;\le\; \delta_{\mathrm{proj}} + \delta_{\mathrm{noise}},
+\]
+with strictly positive geometric closure residual $R_{\mathrm{geom}} > 0$ under zero-bounce projections where distinct latent phases collide under $P$.
+\end{theorem}
+
+\subsection{Interactive Adversarial Extensions ($H_5$--$H_7$) and Master Theorem~4}
+To model live blockchains where adversaries observe the public mempool and mutate account state between epochs, we introduce three interactive hypotheses:
+\begin{itemize}
+  \item[($H_5$)] \textbf{Stationary Latent Authority:} Account code and ownership remain stationary across epochs ($c_{t+1} = c_t$) absent custodian action.
+  \item[($H_6$)] \textbf{Transition Commutativity:} Operator preflight/execution operators $T_{\mathrm{op}}$ commute with concurrent adversary operators $T_{\mathrm{adv}}$: $[T_{\mathrm{op}}, T_{\mathrm{adv}}] = 0$.
+  \item[($H_7$)] \textbf{Fail-Prone Correlation Bound ($\mathcal{Q}_3$):} Overlapping multi-layer RPC/client/ASN failure sets $\mathcal{B} \subseteq 2^E$ satisfy Malkhi--Reiter quorum intersection~\cite{malkhi1998byzantine}.
+\end{itemize}
+
+\begin{theorem}[Active \textsc{ZETA-BO} Stackelberg Probe-Interference Lower Bound --- Theorem~4 / \textsc{NC-14}]
+\label{thm:stackelberg}
+Consider an interactive transition system $\mathcal{T} : \Sigma \times (\mathcal{A}_{\mathrm{read}} \cup \mathcal{A}_{\mathrm{mut}}) \times \mathcal{A}_{\mathrm{adv}} \to \Sigma$ containing a reactive sweeper $T_{\mathrm{adv}}$ that drains positive ETH whenever an EOA carries active EIP-7702 delegation. Then:
+\begin{enumerate}
+  \item Every read-only Order-A lift $T_{\mathrm{read}} \in \{\texttt{eth\_getCode}, \texttt{eth\_getStorageAt}, \texttt{eth\_call}\}$ commutes unconditionally with $T_{\mathrm{adv}}$ ($T_{\mathrm{adv}} \circ T_{\mathrm{read}} = T_{\mathrm{read}} \circ T_{\mathrm{adv}}$).
+  \item Any premature public state mutation $T_{\mathrm{fund}}$ prior to collapsing $\Delta_{\mathrm{FADT}} \to 0$ fails to commute ($[T_{\mathrm{fund}}, T_{\mathrm{adv}}] \neq 0$) and strictly increases drained value.
+  \item Zero-drain recovery is achieved within the declared model by executing commuting read-only lifts to resolve $\Delta_{\mathrm{FADT}} = 0$, followed by a single PBS-excluded atomic bundle $T_{\mathrm{atomic}}$ whose commutator with $T_{\mathrm{adv}}$ vanishes over the bundle execution window.
+\end{enumerate}
+\end{theorem}
+\noindent\emph{Mechanization.} Proved in Lean~4.14 as \texttt{theorem\_nc5\_read\_only\_lift\_commutes}, \texttt{theorem\_nc5\_interactive\_non\_monotone\_inversion}, and \texttt{theorem\_nc14\_stackelberg\_read\_then\_atomic\_zero\_drain}.
+
+\section{Frontier Post-Pectra Obstructions: \textsc{NC-5}, \textsc{NC-7}, \textsc{NC-10}, \textsc{NC-13}, and \textsc{NC-15}}
+\label{sec:frontier}
+
+\begin{proposition}[\textsc{NC-5}: Interactive Non-Monotone Actionability Inversion (EVM EIP-7702 \& Solana \texttt{Assign})]
+Balance-only scanning collapses plain funded EOAs and delegated sweeper EOAs (\texttt{0xef0100}$\Vert$\texttt{delegate}) into a single fiber ($\Delta_{\mathrm{FADT}} \ge 1$) where adding gas \emph{reduces} recoverability (violating $H_2$/\textsc{NS-03}). Symmetrically on Solana, lamport-only scans collapse System-owned accounts (\texttt{1111...1111}), Tier-2 executable BPF program custody traps, and Tier-3 permanently bricked non-executable owner traps. Mandatory Order-A lifts (\texttt{eth\_getCode} and fail-closed \texttt{getAccountInfo(owner, executable)}) are required before any funding or signing decision.
+\end{proposition}
+
+\begin{proposition}[\textsc{NC-10}: Cross-Chain EIP-7702 Wildcard Replay Residue \& Persistent Storage Survival]
+Let an EOA carry active \texttt{0xef0100} delegation across $k \ge 2$ EVM chains induced by a \texttt{chain\_id = 0} wildcard authorization or deterministic multi-chain deployment. Clearing delegation to \texttt{0x000...0} on a single chain $c_0$ unconditionally leaves $k - 1 \ge 1$ sibling chains actively delegated (\texttt{theorem\_nc10\_single\_chain\_clear\_leaves\_wildcard\_residue}). Furthermore, Type-\texttt{0x04} clearance resets only code designator bytes and \emph{does not zero EOA storage slots} (e.g., slot~\texttt{0x0} sweeper sink address), allowing silent re-arming upon re-delegation without re-initialization.
+\end{proposition}
+
+\begin{proposition}[\textsc{NC-7}: Finite Non-Abelian Mempool \& EIP-7702 Transition Monoid Holonomy]
+Let $T_{\mathrm{sim}}$ denote local dry-run simulation/signing against block state $(n_{\mathrm{latest}}, c_t)$ and $T_{\mathrm{mem}}$ denote concurrent RBF nonce consumption or Type-\texttt{0x04} delegation mutation. Then $T_{\mathrm{mem}} \circ T_{\mathrm{sim}} \neq T_{\mathrm{sim}} \circ T_{\mathrm{mem}}$ (\texttt{theorem\_nc7\_non\_abelian\_commutator\_obstruction}). Safe execution requires Compare-and-Swap (CAS) head binding over $(\text{chain\_id}, \text{code\_hex}, n_{\mathrm{latest}}, n_{\mathrm{pending}}, \text{block\_span})$, single-use \texttt{NonceRegistry} claims, and private-relay atomic leg ordering (Leg~0 sponsor gas $\to$ Leg~1 Type-\texttt{0x04} clear $\to$ Leg~2 asset transfer) with explicit awareness of \texttt{COINBASE (0x41)} builder-bribe outbidding.
+\end{proposition}
+
+\begin{proposition}[\textsc{NC-13}: Abstract-Interpretation Bytecode Taint Quotient for Stealth Forwarders]
+Signature-only or \texttt{ORIGIN (0x32)}-only static scanners misclassify stealth stateful EIP-7702 forwarders (such as live 3rd-epoch Ethereum delegate \texttt{0x84d05511...}, exposing only \texttt{initialize(address)} \texttt{0xc4d66de8} and \texttt{destination()} \texttt{0xb269681d} with \texttt{SLOAD}/\texttt{SSTORE}/\texttt{CALL}) as benign \texttt{BASELINE}. A bounded bytecode taint quotient tracking \texttt{SLOAD}$\to$\texttt{CALL} destination forwarding, \texttt{COINBASE (0x41)} bribes, EIP-1153 \texttt{TLOAD}/\texttt{TSTORE} (\texttt{0x5c}/\texttt{0x5d}), ERC-4337 v0.7/v0.8 (\texttt{0x765e827f}/\texttt{0x19822f7c}), ERC-7579/7821 (\texttt{0xe9ae5c53}), and embedded \texttt{PUSH20} sink targets separates stealth forwarders cleanly from benign metadata contracts.
+\end{proposition}
+
+\begin{proposition}[\textsc{NC-15}: Single-Transaction Zero-ETH Sponsor-Mediated L2 Rescue Atomicity]
+On centralized FCFS L2 rollups (Base, Arbitrum, Optimism, Polygon) lacking multi-transaction Flashbots \texttt{eth\_sendBundle} exclusion, multi-tx split rescue exposes two interleaving windows between sponsor gas funding, delegation clear, and asset transfer. Collapsing authorization and transfer into a \emph{single} sponsor-submitted Type-\texttt{0x04} transaction targeting an audited \texttt{msg.sender == sponsor}-gated one-shot Rescue Delegate executes \texttt{ERC20.transfer(safeSink)} in one atomic EVM frame while maintaining \texttt{0 wei} on the compromised EOA (\texttt{theorem\_nc15\_single\_tx\_zero\_eth\_l2\_rescue\_invariant}), eliminating multi-tx interleaving without requiring PBS relays.
+\end{proposition}
+
+\section{Algebraic, Quorum, and Two-Layer Upgrades: \textsc{NC-1}--\textsc{NC-4}, \textsc{NC-6}, \textsc{NC-11}, and \textsc{NC-12}}
+\label{sec:algebraic}
+
+\begin{proposition}[\textsc{NC-1} Reconciled: Precondition-Gated Cross-Curve \texttt{CREATE2} Non-Submodularity]
+Over live-derived \texttt{secp256k1} ($m/44'/60'/0'/0/0$), \texttt{ed25519} ($m/44'/501'/0'/0'$), and counterfactual EIP-1014 \texttt{CREATE2} deployments whose salt binds both curves, unconditional coordinate coverage over the 4-world cross-curve table satisfies $\Delta_{\mathrm{cov}}(e \mid B) = 1 \le 2 = \Delta_{\mathrm{cov}}(e \mid A)$ (Lemma~\ref{lem:coverage}), whereas the precondition-gated oracle $f_{\mathrm{dep}}$ satisfies
+\[
+\Delta_{f_{\mathrm{dep}}}(p_{\mathrm{CREATE2}} \mid \{p_{\mathrm{EVM}}\}) = 0 \;<\; 1 = \Delta_{f_{\mathrm{dep}}}(p_{\mathrm{CREATE2}} \mid \{p_{\mathrm{EVM}}, p_{\mathrm{SOL}}\})
+\]
+(and $0 < 4$ under the coupled utility witness), violating $H_3$ genuinely (\texttt{theorem\_nc1\_precondition\_gated\_oracle\_violates\_submodularity}) and requiring coupled macro-probe lifting.
+\end{proposition}
+
+\begin{proposition}[\textsc{NC-2}, \textsc{NC-6} $\longrightarrow$ \textsc{NC-11}: Tropical Balance-Capped Max-Flow on Spacetime Hypergraphs]
+Classical finite-poset M\"obius inversion ($\zeta \cdot \mu = I$, Rota~\cite{rota1964foundations}; \textsc{NC-2}) and Tarjan SCC condensation ($G \mapsto G/\sim_{\mathrm{SCC}}$~\cite{tarjan1972depth}; \textsc{NC-6}) recover exact additive allocations and guard against empty-log reorg collisions (\texttt{NE-10}), but over-approximate real ERC-20/Permit2 exposure because token balances are conserved rather than summed. Modeling owner balance $B$ as a super-source capacity edge yields exact \textbf{tropical balance-capped max-flow} $\min(B, \sum \text{allowances})$ (avoiding a $2\times$ overestimation when $B=500$ under approvals $400+600$). Moreover, lifting static transfer graphs into \textbf{spacetime DAGs} $(V \times \mathrm{BlockHeight})$ eliminates false cyclic SCC collapse for temporal whirlpools ($A@b_1 \to B@b_2 \to C@b_3 \to A@b_4$), reducing cyclic SCC count from $1$ to $0$.
+\end{proposition}
+
+\begin{proposition}[\textsc{NC-3} $\longrightarrow$ \textsc{NC-12}: From Scalar DNS Quorum ($2t < m - c_{\mathrm{shared}}$) to Malkhi--Reiter Fail-Prone Hypergraphs]
+For arbitrary $m, c_{\mathrm{shared}}, t \in \mathbb{N}$ with $c_{\mathrm{shared}} \le m$ and $t \le m - c_{\mathrm{shared}}$, honest distinct roots strictly outnumber Byzantine roots if and only if $2t < m - c_{\mathrm{shared}}$ (\texttt{theorem\_nc3\_byzantine\_provenance\_quotient\_iff}; Lamport--Shostak--Pease~\cite{lamport1982byzantine} under root quotienting). However, 2-label DNS root deduplication misses hidden multi-domain shared backends (e.g., Alchemy/Infura/Cloudflare clusters) and execution-client monocultures. \textsc{NC-12} replaces scalar $c_{\mathrm{shared}}$ with a Malkhi--Reiter fail-prone hypergraph $\mathcal{B} \subseteq 2^E$~\cite{malkhi1998byzantine}, detecting hidden correlated covers ($B_1 \cup B_2 = E$) even when all $m=5$ endpoints carry distinct DNS roots.
+\end{proposition}
+
+\begin{proposition}[\textsc{NC-4} Hardened: Cryptographic SHA-256 Preimage-Bound Two-Layer Lightning Lift]
+Pure Layer-1 Bitcoin UTXO observers collapse \texttt{LN\_UNPAID} and \texttt{LN\_PAID\_OFFCHAIN\_HTLC} into an indistinguishable zero-delta fiber of cardinality $2$. Resolving the fiber requires an off-chain preimage $R$ (or unilateral force-close L1 HTLC-success witness) passing strict cryptographic binding $\mathrm{SHA256}(R) = H_{\mathrm{invoice}}$; syntax-only 64-hex checks fail open and are replaced by fail-closed \texttt{PREIMAGE\_HASH\_MISMATCH\_HOLD}.
+\end{proposition}
+
+\section{Complete Reconciled Taxonomy (\textsc{NC-1}--\textsc{NC-21}) and Honest Epistemic Classification}
+\label{sec:taxonomy}
+
+To preserve strict peer-review honesty, Table~\ref{tab:taxonomy} classifies every proposition by mathematical originality, Lean~4 / JS verification status, and role inside THOMA V4.1. In particular, classical BIP-32 non-hardened \texttt{xpub} recovery (\textsc{NC-8}~\cite{wuille2012bip32}) and Merkle-DAG commitment acyclicity (\textsc{NC-9}) are explicitly demoted to **Verified Classical / Internal Invariants**, while their novel generalizations---\emph{Cross-Standard Hierarchical Leakage Blast-Radius Closure} (\textsc{NC-8-EXT}, spanning BIP-32, BIP-85, BIP-341 Taproot tweaks, SLIP-0010, EIP-2333, and WIF cross-family reuse) and \emph{Minimal Staging Depth \& Selective-Redaction Equivalence} (\textsc{NC-9-EXT})---are separated cleanly.
+
+\begin{table}[h!]
+\centering
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}llllp{5.5cm}@{}}
+\toprule
+\textbf{ID} & \textbf{Class} & \textbf{Hyp.\ Violated} & \textbf{Verifier} & \textbf{Reconciled Scope / Status} \\
+\midrule
+\textsc{NC-1} & Algebraic Companion & $H_3$ & Lean~4 + JS + Py & Precondition-gated \texttt{CREATE2} oracle (Lemma~\ref{lem:coverage}) \\
+\textsc{NC-2} & Baseline $\to$ \textsc{NC-11} & $H_1$ & JS & Rota M\"obius + reorg empty-log guard (\texttt{NE-10}) \\
+\textsc{NC-3} & Baseline $\to$ \textsc{NC-12} & $H_4$ & Lean~4 + JS & General $\forall m$ sharp $2t < m - c_{\mathrm{shared}}$ \\
+\textsc{NC-4} & Two-Layer Lightning & $H_1$ & Lean~4 + JS + Py & SHA-256 preimage + 3-state hold/BOLT-12/force-close witness \\
+\textbf{\textsc{NC-5}} & \textbf{Frontier Core} & $H_2, H_5$ & \textbf{Lean~4 + JS} & \textbf{EIP-7702 + Solana \texttt{Assign} safety inversion} \\
+\textsc{NC-6} & Baseline $\to$ \textsc{NC-11} & $H_1$ & JS & Tarjan SCC + bounded intra-SCC intervals \\
+\textbf{\textsc{NC-7}} & \textbf{Frontier Core} & $H_6$ & \textbf{Lean~4 + JS} & \textbf{Non-Abelian mempool/Type-4 holonomy + CAS} \\
+\textsc{NC-8} & Classical + \textsc{8-EXT} & --- & Lean~4 + JS & BIP-32 baseline + idempotent cross-standard closure \\
+\textsc{NC-9} & Internal + \textsc{9-EXT} & --- & Lean~4 + JS & Merkle-DAG depth + salted selective-redaction secrecy \\
+\textbf{\textsc{NC-10}} & \textbf{Frontier Core} & $H_5, H_6$ & \textbf{Lean~4 + JS} & \textbf{Cross-chain \texttt{chain\_id=0} replay + slot-0 survival} \\
+\textbf{\textsc{NC-11}} & \textbf{Frontier Algebraic} & $H_1$ & \textbf{Lean~4 + JS + Py} & \textbf{Tropical balance-capped spacetime + Permit2/ERC-4626} \\
+\textbf{\textsc{NC-12}} & \textbf{Frontier Quorum} & $H_4, H_7$ & \textbf{Lean~4 + JS + Py} & \textbf{Malkhi--Reiter correlated-failure RPC quorum} \\
+\textbf{\textsc{NC-13}} & \textbf{Frontier Static} & $H_1$ & \textbf{Lean~4 + JS} & \textbf{Stealth \texttt{SLOAD}$\to$\texttt{CALL}/\texttt{DELEGATECALL} taint} \\
+\textbf{\textsc{NC-14}} & \textbf{Master Synthesis} & $H_2, H_5, H_6$ & \textbf{Lean~4 + JS} & \textbf{Active \textsc{ZETA-BO} Stackelberg phase boundary} \\
+\textbf{\textsc{NC-15}} & \textbf{Frontier L2 Closure} & $H_5, H_6$ & \textbf{Lean~4 + JS} & \textbf{Single-tx zero-ETH sponsor L2 rescue atomicity} \\
+\textbf{\textsc{NC-16}} & \textbf{Predator Framework} & $H_5, H_6, H_7$ & \textbf{Lean~4 + JS + Py} & \textbf{\textsc{RBO-POSG} + QIF $g$-vuln.\ channel leakage \& latency race} \\
+\textbf{\textsc{NC-17}} & \textbf{Agentic Custody} & $H_1, H_4$ & \textbf{Lean~4 + JS + Py} & \textbf{Holonomy Loom IPI/memory taint remainder \& monoid} \\
+\textbf{\textsc{NC-18}} & \textbf{EIP-7702 Execution} & $H_5, H_6$ & \textbf{Lean~4 + JS + Py} & \textbf{ERC-7201 / \texttt{TSTORE} slot collision \& sponsor gas cap} \\
+\textbf{\textsc{NC-19}} & \textbf{Control \& Ceiling} & $H_1$ & \textbf{Lean~4 + JS + Py} & \textbf{$|\mathcal{H}_y|\neq\Delta_{\mathrm{FADT}}$ dominant stop \& bounded CEGIS ceiling} \\
+\textbf{\textsc{NC-20}} & \textbf{Adaptive EIP-7702} & $H_5, H_6$ & \textbf{Lean~4 + JS + Py} & \textbf{Silent-skip \texttt{EXTCODEHASH} guard \& atomic allowance revoke} \\
+\textbf{\textsc{NC-21}} & \textbf{Meta-Methodology} & $H_5, H_6$ & \textbf{Lean~4 + JS + Py} & \textbf{Sedgwickian paranoid-reparative alternation fixpoint} \\
+\bottomrule
+\end{tabular}
+\caption{Reconciled taxonomy of \textsc{NC-1}--\textsc{NC-21} with complete Lean~4.14 kernel proof coverage across the frontier. All publication-tier standing remains \texttt{HUMAN\_CLOSURE\_RESERVED}.}
+\label{tab:taxonomy}
+\end{table}
+
+\section{Predator Extension (Theorem~5): \textsc{RBO-POSG}, QIF Channel Leakage, and \textsc{NC-16}--\textsc{NC-21}}
+\label{sec:predator}
+To address late-2026 autonomous AI-mediated adversaries (\texttt{EVMbench}, \texttt{SCONE-bench}, \texttt{CyberChainBench}, \texttt{Gray Swan IPI}) without overstating guarantees, we unify Active \textsc{ZETA-BO} inside a single \textbf{Reciprocal Bounded-Observer Partially Observable Stochastic Stackelberg Game (\textsc{RBO-POSG})},
+\[
+\mathcal{G}_{\textsc{ZETA-BO}} = (\mathcal{S}, \mathcal{U}_D, \mathcal{U}_A, T, \mathcal{O}_D, \mathcal{O}_A, \mathcal{B}, R),
+\]
+where the adversary's channel $\mathcal{O}_A(\cdot\mid s,u_D,u_A)$ observes defender emissions. Under Alvim--Smith Quantitative Information Flow ($g$-vulnerability)~\cite{alvim2012measuring}, \textsc{NC-16} replaces informal ``zero-bit'' shorthand with explicit channel scoping ($V_g(\pi,C_{\mathrm{OrderA}})=1/2$ on $\mathcal{Y}_{\mathrm{pub}}$ vs.\ $V_g(\pi,C_{\mathrm{leaky}})=9/10$, while preserving non-zero off-chain RPC and private-builder trust-set residuals) together with the adaptive synthesis latency-race bound $\Delta t_{\mathrm{sub}} < \Delta t_{\mathrm{adv\_synth}}$. \textsc{NC-17} proves constructively in Lean~4.14 that syntactic SHA-256 hash-chaining and self-reported policy flags in Holonomy Loom v0.2 cannot strip transitive Indirect Prompt Injection or memory-poisoning taint, whereas a monotonic \textbf{Taint-Carrying Custody Monoid} preserves contamination across arbitrary chain lengths. \textsc{NC-18} resolves late-2026 multi-epoch EIP-7702 storage-slot collisions and malicious-token sponsor gas-griefing via stateless / ERC-7201~\cite{erc7201} + EIP-1153 \texttt{TSTORE}~\cite{eip1153} isolation and per-leg gas stipend caps. \textsc{NC-19} constructively separates collision cardinality ($|\mathcal{H}_y|=3$) from FADT action-support gap ($\Delta_{\mathrm{FADT}}=1$)---enabling early dominant-action execution without leaky disambiguation probes---and formalizes the strict claim ceiling separating bounded-class $\Pi_{\mathrm{sim}}$ CEGIS soundness from universal adversary resistance. Finally, \textsc{NC-20} closes a subtle EIP-7702 Pectra protocol trap exposed under live nonce churn ($833{,}175 \to 833{,}177$): because EIP-7702 silently skips a nonce-mismatched authorization tuple without reverting the outer sponsor transaction, an unguarded sponsor rescue invokes the old malicious delegate (\texttt{theorem\_nc20\_eip7702\_silent\_skip\_invokes\_old\_delegate}), and pre-existing ERC-20/Permit2 allowances survive delegation clearing; an atomic pre-call \texttt{EXTCODEHASH} guard plus atomic allowance sweep/revocation closes both vectors (\texttt{theorem\_nc20\_precall\_codehash\_guard\_and\_allowance\_sweep\_safe}), verified dynamically via 3-round co-evolutionary adaptive CEGIS and 29/29 estate-wide paranoid single-mutant falsification (18/18 THOMA + 7/7 Loom + 4/4 Recon Salon; \texttt{mutation\_kill\_rate = 1.0}). Rounding out Theorem~5, \textsc{NC-21} formalizes the \textbf{Sedgwickian Paranoid-Reparative Alternation \& Order-Revealed Disorder Fixed-Point Law} (\texttt{theorem\_nc21\_repair\_reveals\_latent\_disorder\_and\_reaches\_bounded\_fixpoint}): because reparative synthesis creates both a sharper observation instrument and Stage-2 adaptive surfaces, single-pass audits terminate prematurely while bounded alternation monotonically reaches a verifiable $\Pi_{\mathrm{sim}}$ fixpoint with explicit out-of-class residuals preserved.
+
+\section{Live Mainnet Empirical Case Study (2026-12-24 Read-Only Witness)}
+\label{sec:live}
+To demonstrate operational necessity without performing any state mutation, signing, or secret disclosure, we executed THOMA V4.1 in strictly read-only mode against public mainnet RPC/Esplora endpoints on December~24,~2026, inspecting public compromised reference EOA \texttt{0x4DE23f3f0Fb3318287378AdbdE030cf61714b2f3}, derived public Solana address \texttt{AFdhefjL...F5Ph}, and a live Cash App BOLT-11 invoice.
+
+\begin{table}[h!]
+\centering
+\small
+\begin{tabular}{@{}lrrrrl@{}}
+\toprule
+\textbf{Chain} & \textbf{Chain ID} & \textbf{Live Block} & \textbf{Nonce} & \textbf{ETH Bal.} & \textbf{Active EIP-7702 Delegate (\texttt{0xef0100})} \\
+\midrule
+Ethereum & 1 & 26,701,921 & 833,175$\to$833,177 & 0 (+3,944.55 USDT) & \texttt{0x84d05511...1f40} (1,042B, 3rd epoch) \\
+Base & 8453 & 74,726,718 & 48,911 & 0 & \texttt{0x8a67b502...408a} (717B, \texttt{ade24018...}) \\
+Arbitrum & 42161 & 536,358,816 & 4,544 & 0 & \texttt{0x8a67b502...408a} (717B, \texttt{ade24018...}) \\
+Optimism & 10 & 161,268,471 & 21,151 & 0 & \texttt{0x8a67b502...408a} (717B, \texttt{ade24018...}) \\
+Polygon & 137 & 99,620,124 & 15,442 & 0 & \texttt{0x8a67b502...408a} (717B, \texttt{ade24018...}) \\
+\bottomrule
+\end{tabular}
+\caption{Live 5-chain EIP-7702 wildcard replay witness (\textsc{NC-5}, \textsc{NC-7}, \textsc{NC-10}). All four L2s point to the bit-identical 717-byte stateless \texttt{ORIGIN}-gated USDT sweeper (SHA-256 \texttt{ade240182bccfb8b...}), while Ethereum rotated to stateful forwarder \texttt{0x84d05511...} with persistent storage slot~\texttt{0x0 = 0x333333320bb4a0345a7a102c49c72b37647aa088} and +2 nonce churn in 96 seconds.}
+\label{tab:live7702}
+\end{table}
+
+\paragraph{Cross-Chain Live Confirmations.}
+\begin{itemize}
+  \item \textbf{Stealth 3rd-Epoch Delegate (\textsc{NC-13}):} Live Ethereum delegate \texttt{0x84d05511...} ($1{,}042$\,B, SHA-256 \texttt{d4faa33a...}) contains zero \texttt{ORIGIN}, \texttt{COINBASE}, \texttt{TLOAD/TSTORE}, or \texttt{NUMBER} opcodes, yet implements \texttt{initialize(address)} (\texttt{0xc4d66de8}) and \texttt{destination()} (\texttt{0xb269681d}) with $4\times\texttt{SLOAD}$, $1\times\texttt{SSTORE}$, and $1\times\texttt{CALL}$ targeting active sink EOA \texttt{0x33333332...a088} ($0.2249$\,ETH, nonce $266{,}635$). \textsc{NC-13} isolates it immediately.
+  \item \textbf{Solana Tier-2 Custody Takeover (\textsc{NC-5}):} Direct \texttt{getAccountInfo} on \texttt{AFdhefjL...F5Ph} revealed \texttt{lamports = 1,199,720}, \texttt{space = 165}, and \texttt{owner = TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA} (executable BPF loader, not System Program), confirming live cross-chain balance-only fiber collapse.
+  \item \textbf{Live Ethereum RPC Aliasing Trap (\textsc{NC-3}/\textsc{NC-12}):} Probing five public Ethereum endpoints at block $26{,}701{,}929$ yielded three healthy responses (\texttt{ethereum-rpc.publicnode.com}, \texttt{ethereum.publicnode.com}, \texttt{1rpc.io/eth}) and two failures (HTTP~525 and auth wall): $m=3, c_{\mathrm{shared}}=1, m_{\mathrm{eff}}=2$. Naive majority ($3 > 2$) falsely declared $t=1$ safe, while provenance quotienting exposed $2(1) \ge 2$ tie breakdown.
+  \item \textbf{Two-Layer Lightning Blindness (\textsc{NC-4}):} Live Dec-24 Cash App BOLT-11 (\texttt{payment\_hash = 4893ad59...}, valid, unexpired, amountless, no fallback) paired with Esplora $0$ sats confirmed size-2 L1 blindness requiring a SHA-256-verified preimage.
+\end{itemize}
+
+\section{Related Work, Limitations, and Threat-Model Boundaries}
+Our algebraic foundations draw on Rota's incidence algebra~\cite{rota1964foundations}, Tarjan's SCC decomposition~\cite{tarjan1972depth}, Nemhauser--Wolsey submodular optimization~\cite{nemhauser1978analysis}, Golovin--Krause adaptive submodularity~\cite{golovin2011adaptive}, Byzantine consensus~\cite{lamport1982byzantine}, and Malkhi--Reiter Byzantine quorum systems~\cite{malkhi1998byzantine}. On the blockchain side, we extend MEV/frontrunning models~\cite{daian2020flashboys}, EIP-7702 delegation semantics~\cite{buterin2024eip7702}, BIP-32 HD security~\cite{wuille2012bip32}, and Lightning HTLC observability~\cite{poon2016lightning}.
+
+\paragraph{Explicit Limitations.} (1) Theorem~4 (\textsc{NC-14}) assumes honest PBS private-relay exclusion on L1; \textsc{NC-15} eliminates multi-tx interleaving on non-PBS L2s within one EVM frame, though pre-inclusion Type-\texttt{0x04} nonce priority races with competing keyholders remain bounded by CAS nonce locks. (2) \textsc{NC-13} performs bounded static taint analysis rather than full SMT/symbolic equivalence, and may miss obfuscated indirect jump-table forwarders. (3) \textsc{NC-12} requires live longitudinal multi-provider RPC correlation sweeps to quantify hidden sharing empirically. (4) Under Theorem~5 (\textsc{NC-16}--\textsc{NC-21}), zero public on-chain leakage on $\mathcal{Y}_{\mathrm{pub}}$ does not erase off-chain RPC or private-builder trust-set residuals, local taint monoids never authenticate foreign semantic truth, pre-call \texttt{EXTCODEHASH} guards prevent malicious invocation on EIP-7702 silent-skip without guaranteeing block inclusion under competing nonce priority, and bounded-class $\Pi_{\mathrm{sim}}$ CEGIS/Sedgwickian alternation survival is strictly non-universal. (5) External independent peer replication remains \texttt{0} (\texttt{HUMAN\_CLOSURE\_RESERVED}; digital twins earn zero Western Horizon empirical credit).
+
+\section{Reproducibility and Mechanized Artifact Manifest}
+All theorems, countermodels, and unit witnesses reproduce deterministically offline without network access via the commands in \texttt{REPRODUCIBILITY\_CHECKLIST.md}~\cite{td613thoma2026}:
+\begin{itemize}
+  \item \textbf{Lean~4.14 Kernel:} \texttt{docs/research/zeta-fadt/ZetaBoUniversalTheorem.lean} (constructive pigeonhole, coverage submodularity, \textsc{NC-1}, general $\forall m$ \textsc{NC-3}, 3-state \textsc{NC-4}, interactive \textsc{NC-5}/\textsc{NC-14}/\textsc{NC-15}, non-Abelian \textsc{NC-7}, \textsc{NC-8-EXT}/\textsc{NC-9-EXT}, wildcard \textsc{NC-10}, tropical \textsc{NC-11}, \textsc{Q3} \textsc{NC-12}, taint \textsc{NC-13}, and Predator \textsc{NC-16}--\textsc{NC-21}; pure Lean~4 core, zero external imports, zero axioms beyond standard core).
+  \item \textbf{JavaScript / Node Engines:} \texttt{app/engine/td613-zeta-bo-universal-theorem.js}, \texttt{app/engine/dollhouse-zeta-bo-predator.js}, \texttt{novel-cryptanalytic-propositions.js}, and \texttt{native/house-secret-boundary/live-chain-analyzer.mjs}.
+  \item \textbf{Exact-Rational Verifier:} \texttt{scripts/verify-zeta-bo-theorem-sympy.py} (\texttt{fractions.Fraction} exact arithmetic covering Theorems~1--5, \textsc{NC-4-EXT}/\textsc{NC-11-EXT}, and \textsc{NC-10}--\textsc{NC-21}).
+\end{itemize}
+
+\bibliographystyle{plain}
+\bibliography{references}
+\end{document}

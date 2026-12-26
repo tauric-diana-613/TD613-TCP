@@ -28,12 +28,14 @@
     "APT-39",
     "LINEAGE-11",
     "EDITION",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
     "R-DOME-AMBIANCE-20261023",
     "R-ENCYCLOPEDIA-LAB-279-20261023"
   ],
   "40": [
     "G-397",
-    "M-30"
+    "M-30",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
   ],
   "42": [
     "APT-06"
@@ -57,6 +59,9 @@
   ],
   "416": [
     "SRC-PR416"
+  ],
+  "418": [
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
   ],
   "477": [
     "APT-18"

@@ -41,6 +41,7 @@ import {
   auditTypedEpistemicDeficit,
   computeMatrixSvd,
   evaluateCandidateProbeStability,
+  evaluateNonGaussianNoiseEnvelope,
   validateCovarianceMatrix
 } from './aperture-v32-typed-epistemic-deficit.js';
 import {
@@ -692,8 +693,33 @@ function executeSpecialistExtensions(role, domainInput, options) {
           domainInput.matrix === undefined &&
           domainInput.candidate_probe_stability === undefined;
 
-        if (Array.isArray(domainInput.current_operator) || hasScalarMetrics || hasStandaloneUncertainty) {
-          ext.epistemic_deficit = auditTypedEpistemicDeficit(domainInput);
+        const matrixHasFullDeficitContext = Array.isArray(domainInput.matrix) && (
+          domainInput.uncertainty_status !== undefined ||
+          domainInput.noise_covariance !== undefined ||
+          domainInput.observation_noise_covariance !== undefined ||
+          domainInput.covariance_space !== undefined ||
+          domainInput.sigma_min_floor !== undefined
+        );
+
+        if (Array.isArray(domainInput.current_operator) || hasScalarMetrics || hasStandaloneUncertainty || matrixHasFullDeficitContext) {
+          const deficitInput = (!Array.isArray(domainInput.current_operator) && matrixHasFullDeficitContext)
+            ? { ...domainInput, current_operator: domainInput.matrix }
+            : domainInput;
+          ext.epistemic_deficit = auditTypedEpistemicDeficit(deficitInput);
+        }
+
+        // Explicitly exposed non-Gaussian Student-t / Huber noise envelope pathway (v3.3-alpha RPB-B-15 / AP-02)
+        const hasFlatNonGaussianKeys = (
+          domainInput.student_t_dfs !== undefined ||
+          domainInput.huber_epsilons !== undefined ||
+          domainInput.non_gaussian_rho !== undefined ||
+          domainInput.non_gaussian_adversarial_rho !== undefined
+        );
+        const nonGaussianSpec = domainInput.non_gaussian_noise_envelope && typeof domainInput.non_gaussian_noise_envelope === 'object'
+          ? domainInput.non_gaussian_noise_envelope
+          : ((domainInput.operation === 'evaluateNonGaussianNoiseEnvelope' || hasFlatNonGaussianKeys) ? domainInput : null);
+        if (nonGaussianSpec) {
+          ext.non_gaussian_noise_envelope = evaluateNonGaussianNoiseEnvelope(nonGaussianSpec);
         }
 
         // Explicitly exposed candidate-probe stability operation (no engine duplication)
@@ -1408,14 +1434,30 @@ export async function runDollhouseSkillAudit(input = {}, callerOptions = {}) {
             activeInfractions.push('COVARIANCE_ONLY_INCOMPLETE_OBSERVATION_MODEL');
           }
         }
+        if (extensions.non_gaussian_noise_envelope) {
+          if (!extensions.non_gaussian_noise_envelope.valid) {
+            activeVerdict = 'HELD';
+            activeStatus = 'VIOLATION_DETECTED';
+            activeClaim = extensions.non_gaussian_noise_envelope.reason || `Non-Gaussian noise envelope failed: ${extensions.non_gaussian_noise_envelope.error_code || extensions.non_gaussian_noise_envelope.disposition}`;
+            activeInfractions.push('HELD_INVALID_NON_GAUSSIAN_NOISE_ENVELOPE');
+          }
+        }
         if (extensions.matrix_svd) {
           const condLimit = roleInput?.condition_number_ceiling != null && Number.isFinite(Number(roleInput.condition_number_ceiling))
             ? Number(roleInput.condition_number_ceiling)
             : 1e3;
+          const sigmaFloor = roleInput?.sigma_min_floor != null && Number.isFinite(Number(roleInput.sigma_min_floor))
+            ? Number(roleInput.sigma_min_floor)
+            : null;
           if (extensions.matrix_svd.condition_number > condLimit) {
             activeVerdict = 'HELD';
             activeStatus = 'VIOLATION_DETECTED';
             activeClaim = `Matrix condition number ${extensions.matrix_svd.condition_number} exceeds stability ceiling ${condLimit}`;
+            activeInfractions.push('NUMERICAL_STABILITY_DEFICIT');
+          } else if (sigmaFloor !== null && extensions.matrix_svd.sigma_min_full < sigmaFloor) {
+            activeVerdict = 'HELD';
+            activeStatus = 'VIOLATION_DETECTED';
+            activeClaim = `Matrix minimum singular value ${extensions.matrix_svd.sigma_min_full} falls below floor ${sigmaFloor}`;
             activeInfractions.push('NUMERICAL_STABILITY_DEFICIT');
           }
         }

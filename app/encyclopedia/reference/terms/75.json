@@ -22,6 +22,7 @@
     "F-36",
     "H-03",
     "SRC-ROUND_CODE",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
     "R-DOME-AMBIANCE-20261023",
     "ASSESS-G-109",
     "ASSESS-G-110",
@@ -1071,6 +1072,15 @@
   ],
   "urls": [
     "LINEAGE-02"
+  ],
+  "untouched": [
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
+  ],
+  "union-intersection": [
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
+  ],
+  "unconditioned": [
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
   ],
   "u_r": [
     "R-DOME-AMBIANCE-20261023"
