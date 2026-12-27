@@ -131,8 +131,7 @@ function auditDocumentLineByLineNC24(docId, text, cohort) {
     candidateFraming: text,
   });
   const wholeScar = auditCandidateAgainstFalsifiedScars({
-    text,
-    candidate_text: text,
+    statement: text,
     tags: [],
   });
 
@@ -152,11 +151,11 @@ function auditDocumentLineByLineNC24(docId, text, cohort) {
         excerpt: line.slice(0, 180),
       });
     }
-    const sc = auditCandidateAgainstFalsifiedScars({ text: line, candidate_text: line, tags: [] });
-    if (!sc.admitted && sc.colliding_scars && sc.colliding_scars.length > 0) {
+    const sc = auditCandidateAgainstFalsifiedScars({ statement: line, tags: [] });
+    if (!sc.admitted && sc.matched_scars && sc.matched_scars.length > 0) {
       lineScarHits.push({
         line_number: i + 1,
-        colliding_scar_ids: sc.colliding_scars.map((s) => s.id),
+        colliding_scar_ids: sc.matched_scars.map((s) => s.id),
         excerpt: line.slice(0, 180),
       });
     }
@@ -168,7 +167,7 @@ function auditDocumentLineByLineNC24(docId, text, cohort) {
     whole_doc_violated_axiom_ids: (wholeAxiom.violated_axioms || []).map((v) => v.id),
     whole_doc_dcr: wholeAxiom.DCR,
     whole_doc_scar_admitted: wholeScar.admitted,
-    whole_doc_colliding_scar_ids: (wholeScar.colliding_scars || []).map((s) => s.id),
+    whole_doc_colliding_scar_ids: (wholeScar.matched_scars || []).map((s) => s.id),
     line_level_axiom_hit_count: lineAxiomHits.length,
     line_level_axiom_hits: lineAxiomHits.slice(0, 15),
     line_level_scar_hit_count: lineScarHits.length,

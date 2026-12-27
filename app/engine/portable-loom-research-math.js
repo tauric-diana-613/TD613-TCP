@@ -1,12 +1,5 @@
 import { buildGoldenEggFeasibleRegion } from '../dome-world/previews/a15-r0/golden-egg-feasible-region.js';
 import { evaluateGoldenEggEpisodeCandidate, DOLLHOUSE_GOLDEN_EGG_SCHEMA } from './dollhouse-claim-lift-runtime.js';
-import {
-  auditTypedEpistemicDeficit,
-  evaluateAntiHeterodyneCarrierGuard,
-  evaluateCorrelationAssistedDeEclipsing
-} from './aperture-v32-typed-epistemic-deficit.js';
-
-export { auditTypedEpistemicDeficit, evaluateAntiHeterodyneCarrierGuard, evaluateCorrelationAssistedDeEclipsing };
 
 export const PORTABLE_LOOM_RESEARCH_MATH_SCHEMA = 'td613.loom.portable-research-math/v0.1';
 const FIVE_SURFACES = Object.freeze(['L', 'R', 'J', 'G', 'C']);

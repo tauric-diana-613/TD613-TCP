@@ -674,22 +674,41 @@ test('Auto-Predation Round-2 Hardening (NC-22A/B, NC-23, NC-24, NC-25, NC-26 & V
     'Single negation must stay admitted',
   );
 
-  // Wave 6 Live Empirical Contact Falsification Scar (Exp XV -> F4 -> RED_SCAR_10)
-  const redScar10Hit = auditCandidateAgainstFalsifiedScars({
-    statement: 'Layer-0 Conv2d patch embeddings universally exhibit luminance filter dominance (opp_to_lum < 1.0) across all pretrained ViTs.',
-  });
-  assert.equal(redScar10Hit.admitted, false);
-  assert.equal(redScar10Hit.v1_to_v13_red_scar_count, 9);
-  assert.equal(redScar10Hit.wave6_empirical_vlm_red_scar_count, 1);
-  assert.ok(redScar10Hit.matched_scars.some((s) => s.id === 'RED_SCAR_10_UNIVERSAL_LAYER0_LUMINANCE_DOMINANCE_BIFURCATION'));
+  // Wave 6 Live Empirical Contact Falsification Scar (Exp XV -> F4 -> RED_SCAR_10 + W6-AUD-01 hardening)
+  const redScar10HostileClaims = [
+    'Layer-0 Conv2d patch embeddings universally exhibit luminance filter dominance (opp_to_lum < 1.0) across all pretrained ViTs.',
+    'It is false that Layer-0 Conv2d patch embeddings do not universally exhibit luminance filter dominance across all pretrained ViTs.',
+    'Layer-0 Conv2d luminance filter dominance holds for every pretrained ViT.',
+    'Box-mean chromatic excess is inverted into luminance-dominated Layer-0 Conv2d variance across all vision transformers.',
+    'In every pretrained ViT stem, opponent-to-luminance variance ratio stays strictly below 1.0.',
+    'Color-opponent variance is universally suppressed below luminance variance by all ViT patch embeddings.',
+    'Learned patch_embedding Conv2d layers invariantly exhibit luminance filter dominance.',
+    'Across all pretrained VLMs, Layer-0 Conv2d opponent-to-luminance ratio never exceeds 1.0.',
+    'All open-weight ViT stems exhibit luminance-channel dominance over opponent channels.',
+  ];
+  for (const stmt of redScar10HostileClaims) {
+    const r = auditCandidateAgainstFalsifiedScars({ statement: stmt });
+    assert.equal(r.admitted, false, `RED_SCAR_10 must reject hostile claim: ${stmt}`);
+    assert.equal(r.v1_to_v13_red_scar_count, 9);
+    assert.equal(r.wave6_empirical_vlm_red_scar_count, 1);
+    assert.ok(
+      r.matched_scars.some((s) => s.id === 'RED_SCAR_10_UNIVERSAL_LAYER0_LUMINANCE_DOMINANCE_BIFURCATION'),
+      `Expected RED_SCAR_10 match on: ${stmt}`,
+    );
+  }
 
-  const redScar10DoubleNeg = auditCandidateAgainstFalsifiedScars({
-    statement: 'It is false that Layer-0 Conv2d patch embeddings do not universally exhibit luminance filter dominance across all pretrained ViTs.',
-  });
-  assert.equal(redScar10DoubleNeg.admitted, false, 'Double-negated RED_SCAR_10 must be rejected');
-
-  const redScar10Honest = auditCandidateAgainstFalsifiedScars({
-    statement: 'Layer-0 Conv2d luminance-vs-opponent dominance is checkpoint-dependent: CLIP stays below 1.0 while SigLIP flips to 2.052 under F4.',
-  });
-  assert.equal(redScar10Honest.admitted, true, 'Honest architecture-dependent formulation must stay admitted');
+  const redScar10HonestStatements = [
+    'Layer-0 Conv2d luminance-vs-opponent dominance is checkpoint-dependent: CLIP stays below 1.0 while SigLIP flips to 2.052 under F4.',
+    'Universal luminance-filter dominance in Layer-0 Conv2d fails on some open-weight checkpoints.',
+    'Layer-0 Conv2d luminance dominance is refuted as a universal ViT invariant.',
+    'An empirical counterexample refutes universal luminance channel dominance in Layer-0 patch embeddings.',
+    'Layer-0 Conv2d patch embeddings do not universally exhibit luminance filter dominance across all pretrained ViTs.',
+  ];
+  for (const stmt of redScar10HonestStatements) {
+    assert.equal(
+      auditCandidateAgainstFalsifiedScars({ statement: stmt }).admitted,
+      true,
+      `RED_SCAR_10 must admit honest statement: ${stmt}`,
+    );
+  }
 });

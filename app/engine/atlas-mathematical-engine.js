@@ -2223,12 +2223,16 @@ const SCAR_SEMANTIC_DETECTORS = Object.freeze({
     && hasEvenScarNegationParity(clause)
     && !/\b(?:distinct\s+from|irreversible)\b/i.test(clause),
 
-  RED_SCAR_10_UNIVERSAL_LAYER0_LUMINANCE_DOMINANCE_BIFURCATION: (clause) =>
-    /(?:layer[\s-]?0|conv2d|patch[\s_-]?embedding|vit\s+stem)/i.test(clause)
-    && /(?:luminance[\s-]?(?:filter|channel|dominan)|opp(?:onent)?[\s_-]?to[\s_-]?lum)/i.test(clause)
-    && /\b(?:universally|universal|all\s+(?:pretrained\s+)?(?:vit|vlm)s?|always\s+(?:dominates?|holds?|inverts?|< ?1(?:\.0)?))\b/i.test(clause)
-    && hasEvenScarNegationParity(clause)
-    && !/\b(?:checkpoint[\s-]?dependent|architecture[\s-]?dependent|siglip|bifurcat|falsified|f4)\b/i.test(clause),
+  RED_SCAR_10_UNIVERSAL_LAYER0_LUMINANCE_DOMINANCE_BIFURCATION: (clause) => {
+    const hasStem = /(?:layer[\s-]?0|conv2d|patch[\s_-]?embedding|vit\s+stem|vision\s+transformer|vision\s+encoder|open[\s-]weight\s+(?:vit|vlm))/i.test(clause);
+    const hasMetric = /(?:luminance[\s-]?(?:filter|channel|dominan|dominated|variance)|opp(?:onent)?[\s_-]?to[\s_-]?lum|color[\s-]?opponent\s+variance)/i.test(clause);
+    const hasUniversal = /\b(?:universally|universal|invariantly|always|every\s+(?:[a-z0-9-]+\s+){0,3}(?:vit|vlm|vision\s+transformer|vision\s+encoder|checkpoint|model)|all\s+(?:[a-z0-9-]+\s+){0,3}(?:vit|vlm|vision\s+transformer|vision\s+encoder|checkpoint|model)s?)\b/i.test(clause);
+    const hasExclusion = /\b(?:checkpoint[\s-]?dependent|architecture[\s-]?dependent|scale[\s-]?dependent|siglip|bifurcat\w*|falsified|f4|fails?|failed|refutes?|refuted|disproves?|disproved|counterexample|breaks?\s+on|varies?\s+across)\b/i.test(clause);
+    if (!hasStem || !hasMetric || !hasUniversal || hasExclusion) return false;
+    // Handle universal negative-bound phrasing ("never exceeds 1.0" / "cannot exceed 1.0") as an affirmative universal upper bound (< 1.0)
+    const normalizedBound = clause.replace(/\b(?:never|cannot|can['’]t|does\s+not|doesn['’]t)\s+(?:exceeds?|exceed|surpass(?:es)?|go\s+above)\s+1(?:\.0)?\b/gi, ' stays below 1.0 ');
+    return hasEvenScarNegationParity(normalizedBound);
+  },
 });
 
 /**
@@ -2243,7 +2247,7 @@ export function auditCandidateAgainstFalsifiedScars(candidate = {}) {
     candidate.scar_id,
     candidate.claim_id,
   ].filter(Boolean).map((s) => String(s).toLowerCase()));
-  const rawText = String(candidate.statement || candidate.description || candidate.claim || '');
+  const rawText = String(candidate.statement || candidate.description || candidate.claim || candidate.text || candidate.candidate_text || '');
   const lowerText = rawText.toLowerCase();
   // Split into independent clauses so contrastive clauses ("X is rank 3 whereas Y is rank 1") are evaluated individually!
   const clauses = rawText
