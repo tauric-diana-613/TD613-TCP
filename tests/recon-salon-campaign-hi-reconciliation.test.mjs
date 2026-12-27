@@ -915,15 +915,16 @@ finally:
   }
 });
 
-test('THOMA-V34-R39/R46: Zero local OS account path leaks and 9-file manifest verification passes', async () => {
+test('THOMA-V34-R39/R46: Zero local OS account path leaks and 10-file manifest verification passes', async () => {
   const { BOUNDARY_ARTIFACT_FILES, verifyReleaseManifest } = await import(toUrl('native/house-secret-boundary/manifest.mjs'));
-  assert.equal(BOUNDARY_ARTIFACT_FILES.length, 9);
+  assert.equal(BOUNDARY_ARTIFACT_FILES.length, 10);
   assert.ok(BOUNDARY_ARTIFACT_FILES.includes('live-chain-analyzer.mjs'));
   assert.ok(BOUNDARY_ARTIFACT_FILES.includes('local-host-template.py'));
   assert.ok(BOUNDARY_ARTIFACT_FILES.includes('operator-localhost-bridge.mjs'));
+  assert.ok(BOUNDARY_ARTIFACT_FILES.includes('airgap-signing-envelope.mjs'));
   const rel = verifyReleaseManifest();
   assert.equal(rel.verified, true);
-  assert.equal(rel.verified_file_count, 9);
+  assert.equal(rel.verified_file_count, 10);
 
   const voSrc = fs.readFileSync(path.join(root, 'app', 'engine', 'vernacular-ontology.js'), 'utf8');
   const acct = process.env.USERNAME || '';
