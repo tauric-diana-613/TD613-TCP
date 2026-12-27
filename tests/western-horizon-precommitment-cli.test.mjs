@@ -174,4 +174,18 @@ test('RPB-B-24: Hostile negative controls reject HASH_MISMATCH, RETROACTIVE_SEAL
 
   const canonicalUsed = await verifyWh1002PrecommitmentBundle(makeValidBundle());
   assert.equal(canonicalUsed.evaluator_source, 'PR1867_CANONICAL_EVALUATOR');
+
+  // AP-15 hostile regression: rejected/abstained Aperture estimator audit must fail closed at precommitment level
+  const validWithBadAperture = makeValidBundle();
+  validWithBadAperture.episode = {
+    ...validWithBadAperture.episode,
+    aperture_estimator_audit: { valid: false, disposition: 'REJECT', uncertainty_status: 'INVALID' }
+  };
+  const badAperture = await verifyWh1002PrecommitmentBundle(validWithBadAperture);
+  assert.equal(badAperture.precommitment_verified, false);
+  assert.equal(badAperture.disposition, 'HELD_APERTURE_ESTIMATOR_AUDIT_FAILED');
+  assert.ok(badAperture.blockers.includes('HELD_APERTURE_ESTIMATOR_AUDIT_FAILED'));
+  assert.equal(badAperture.canonical_evaluator_present, true);
+  assert.equal(badAperture.evaluator_source, 'PR1867_CANONICAL_EVALUATOR');
+  assert.equal(badAperture.readiness.eligible_for_human_adjudication, false);
 });
