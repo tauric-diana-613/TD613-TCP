@@ -337,10 +337,10 @@ Searching four non-pure-generator structured families at $t = 142 \pmod{613}$ wi
 
 ---
 
-## Experiment XII — Pure-Core Lean 4.14 Formal Companion Module (`F613DisclinationBurauTheorem.lean`) (`ev_exact_formal`, pending CI compile)
+## Experiment XII — Pure-Core Lean 4.14 Formal Companion Module (`F613DisclinationBurauTheorem.lean`) (`ev_exact_formal`, CI-verified GREEN)
 
 Authored `F613DisclinationBurauTheorem.lean` targeting `leanprover/lean4:v4.14.0` strictly without Mathlib (`0` imports, `0` `sorry`, `0` `axiom`, structured identically to CI-green `docs/research/zeta-fadt/ZetaBoUniversalTheorem.lean`):
-- **Local Compilation Honesty Stamp:** `lean4_local_compile_status = "UNCOMPILED_LOCALLY_PENDING_GITHUB_LEAN4_CI"` (no `lean`/`lake` binary installed locally).
+- **Compilation Status Stamp:** `lean4_ci_compile_status = "CI_VERIFIED_GREEN_GITHUB_ACTIONS_LEAN_4_14_0"` (no `lean`/`lake` binary installed locally; compiled and verified on GitHub Actions `leanprover/lean4:v4.14.0` Run `52068111335` / `.olean` Artifact `17958984300`, `0` `sorry`, `0` `axiom`, `0` warnings).
 - **Eight Core Theorems Declared (Zero `sorry` / Zero `axiom`):**
   1. `theorem_centered_square_pythagorean_i` (universal over `a : Int`, proved via pure core `Int` distributivity + `omega`),
   2. `theorem_prime_613_pythagorean_instantiation` (`17^2+18^2=613`, `35^2+612^2=613^2`, `19^2+19·9+9^2=613`),
