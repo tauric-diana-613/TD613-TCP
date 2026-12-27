@@ -87,3 +87,4 @@ export {
   tracePedagogueMathematicalCounterpoint
 } from './pedagogue-mathematical-counterpoints.js';
 export { validateScene as validatePedagogicalScene, validateTransition as validatePedagogicalTransition } from './flowcore-pedagogue-validators.js';
+export { evaluatePhaseQuenchRestGate } from './td613-genesis-0x00-aacp-kernel.js';

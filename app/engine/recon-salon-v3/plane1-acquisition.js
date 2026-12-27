@@ -1048,3 +1048,165 @@ export async function auditThreeRegimeGLS({
     executedAtUtc,
   });
 }
+
+// ============================================================================
+// 1E. Counter-DARPA INCAS & Astroturf SemRed(q) Chorus-Inflation Detector +
+//     TD613 Preemption Gap Pi(s) vs. Disambiguated SignalRupture Lag Telemetry
+//     (Chamber IV · SWR-12 · Q57, Q62, Q63, Q69, Q71)
+// ============================================================================
+
+function tokenizeLower(text) {
+  return (String(text ?? '').toLowerCase().match(/[a-z0-9]+/g) || []);
+}
+
+function buildTermFreq(text) {
+  const m = new Map();
+  for (const t of tokenizeLower(text)) {
+    m.set(t, (m.get(t) || 0) + 1);
+  }
+  return m;
+}
+
+function tfCosine(mapA, mapB) {
+  let dot = 0;
+  let normA = 0;
+  let normB = 0;
+  for (const v of mapA.values()) normA += v * v;
+  for (const v of mapB.values()) normB += v * v;
+  if (normA === 0 || normB === 0) return 0;
+  for (const [k, v] of mapA.entries()) {
+    if (mapB.has(k)) dot += v * mapB.get(k);
+  }
+  return dot / Math.sqrt(normA * normB);
+}
+
+/**
+ * Computes Eclipse–Omega §9 semantic redundancy SemRed(q) = (1/(k(k-1))) sum_{i != j} cos(f(c_i), f(c_j))
+ * coupled with Tarjan SCC / origin_lineage_id condensation (analyzeContaminatioAndLineage) and
+ * TD613 preemption gap Pi(s) = t_inst(s) - t_op(s) explicitly disambiguated from SignalRupture
+ * NLF = t_IRE - t_PDS, SRD, and DVR under G-423 / G-434 / G-464 / G-478 / G-495 ceilings.
+ */
+export async function auditChorusInflationAndPreemptionLag(documents, edges = [], {
+  retrievalObsDef = 0,
+  chorusThreshold = 0.72,
+  timing = null,
+  executedAtUtc = null,
+} = {}) {
+  const t0 = performance.now();
+  const lineageIR = await analyzeContaminatioAndLineage(documents, edges, { executedAtUtc });
+  const docs = Array.isArray(documents) ? documents : [];
+  const k = docs.length;
+  const vecs = docs.map((d) => {
+    if (Array.isArray(d.embedding) && d.embedding.length > 0) {
+      return { type: 'dense', v: d.embedding.map(Number) };
+    }
+    return { type: 'tf', v: buildTermFreq(d.text ?? d.content ?? '') };
+  });
+
+  let pairSum = 0;
+  let pairCount = 0;
+  for (let i = 0; i < k; i += 1) {
+    for (let j = 0; j < k; j += 1) {
+      if (i === j) continue;
+      let sim = 0;
+      if (vecs[i].type === 'dense' && vecs[j].type === 'dense' && vecs[i].v.length === vecs[j].v.length) {
+        let dot = 0; let na = 0; let nb = 0;
+        for (let r = 0; r < vecs[i].v.length; r += 1) {
+          dot += vecs[i].v[r] * vecs[j].v[r];
+          na += vecs[i].v[r] * vecs[i].v[r];
+          nb += vecs[j].v[r] * vecs[j].v[r];
+        }
+        sim = na > 0 && nb > 0 ? dot / Math.sqrt(na * nb) : 0;
+      } else {
+        const ma = vecs[i].type === 'tf' ? vecs[i].v : buildTermFreq(docs[i].text ?? '');
+        const mb = vecs[j].type === 'tf' ? vecs[j].v : buildTermFreq(docs[j].text ?? '');
+        sim = tfCosine(ma, mb);
+      }
+      pairSum += sim;
+      pairCount += 1;
+    }
+  }
+  const semRedQ = pairCount > 0 ? Number((pairSum / pairCount).toFixed(6)) : 0;
+  const apparentWitnessWeight = k;
+  const effectiveIndependentWitnessCount = lineageIR.payload.n_eff;
+  const sharedProvenanceDetected = effectiveIndependentWitnessCount < apparentWitnessWeight
+    || lineageIR.payload.scc_analysis.non_trivial_contaminatio_sccs.length > 0;
+  const chorusManufacturedConsensus = (semRedQ >= chorusThreshold && (retrievalObsDef > 0 || sharedProvenanceDetected))
+    || (apparentWitnessWeight >= 3 && effectiveIndependentWitnessCount === 1 && semRedQ >= 0.55);
+
+  // Clock-disambiguated preemption & SignalRupture telemetry (G-423 / G-434 / G-464 / G-478 / G-495)
+  let lagTelemetry = null;
+  if (timing && typeof timing === 'object') {
+    const tOp = Number(timing.t_op);
+    const tInst = Number(timing.t_inst);
+    const piPreemptionGap = Number.isFinite(tOp) && Number.isFinite(tInst) ? Number((tInst - tOp).toFixed(6)) : null;
+
+    const tPds = Number(timing.t_PDS);
+    const tIre = Number(timing.t_IRE);
+    const nlf = Number.isFinite(tPds) && Number.isFinite(tIre) ? Number((tIre - tPds).toFixed(6)) : null;
+    const srd = Number.isFinite(Number(timing.SRD)) ? Number(timing.SRD) : nlf;
+    const dismissals = Number(timing.dismissal_count ?? 0);
+    const validations = Number(timing.validation_count ?? 0);
+    const dvr = validations > 0 ? Number((dismissals / validations).toFixed(6)) : (dismissals > 0 ? Infinity : 0);
+
+    lagTelemetry = {
+      td613_preemption_gap_Pi: piPreemptionGap,
+      external_signal_rupture_NLF: nlf,
+      external_signal_rupture_SRD: srd,
+      external_signal_rupture_DVR: dvr,
+      clock_endpoints_strictly_disambiguated: true,
+      dismissal_classification_is_truth_adjudication: false,
+      atlas_record_ceilings: ['G-423', 'G-434', 'G-464', 'G-478', 'G-495'],
+    };
+  }
+
+  const elapsedMs = performance.now() - t0;
+  return createReconIR({
+    plane: RECON_PLANES.P1_ACQUISITION,
+    instrumentId: 'p1.semred_chorus_and_preemption_lag_audit',
+    epistemicCeiling: 'FINITE_EXACT_WITNESS',
+    atlas05Context: {
+      edition_provenance: {
+        module: 'plane1-acquisition.js::auditChorusInflationAndPreemptionLag',
+        comparators: ['DARPA INCAS', 'IPTO', 'Raytheon', 'Charles River Analytics', 'SignalRupture'],
+      },
+      epistemic_coordinates: {
+        apparent_witness_weight: apparentWitnessWeight,
+        effective_independent_witness_count: effectiveIndependentWitnessCount,
+        SemRed_q: semRedQ,
+        RetrievalObsDef_q: Number(retrievalObsDef),
+        chorus_manufactured_consensus: chorusManufacturedConsensus,
+      },
+      covariance_and_nullity_state: {
+        whitened: false,
+        status: 'PRE_WHITENING_CHORUS_CONDENSATION',
+      },
+      negative_control_outcomes: [],
+      lineage_cluster_ids: lineageIR.atlas05_context?.lineage_cluster_ids || [],
+      held_firebreaks: defaultHeldFirebreaks(),
+    },
+    mathScalars: {
+      apparent_witness_weight: encodeMathScalar(apparentWitnessWeight),
+      effective_independent_witness_count: encodeMathScalar(effectiveIndependentWitnessCount),
+      semred_q: encodeMathScalar(semRedQ),
+      retrieval_obs_def_q: encodeMathScalar(Number(retrievalObsDef)),
+    },
+    payload: {
+      disposition: chorusManufacturedConsensus ? 'CHORUS_MANUFACTURED_CONSENSUS' : 'INDEPENDENT_WITNESS_SUPPORT',
+      chorus_manufactured_consensus: chorusManufacturedConsensus,
+      SemRed_q: semRedQ,
+      RetrievalObsDef_q: Number(retrievalObsDef),
+      apparent_witness_weight: apparentWitnessWeight,
+      effective_independent_witness_count: effectiveIndependentWitnessCount,
+      lineage_ir: lineageIR.payload,
+      lag_telemetry: lagTelemetry,
+      comparator_provenance: {
+        programs: ['DARPA INCAS', 'IPTO'],
+        contractors: ['Raytheon', 'Charles River Analytics'],
+        atlas_records: ['G-423', 'G-434', 'G-464', 'G-478', 'G-495'],
+      },
+    },
+    elapsedMs,
+    executedAtUtc,
+  });
+}

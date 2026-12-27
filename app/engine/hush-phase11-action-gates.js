@@ -3,6 +3,7 @@ import {
   buildHushPhase11DashboardState,
   summarizeHushPhase11DashboardState
 } from './hush-phase11-dashboard-state.js';
+import { assertFivePlaneAuthorityBoundary } from './td613-unbraided-archive-613-constitution.js';
 
 export const HUSH_PHASE11_ACTION_GATE_SCHEMA = 'td613.hush.phase11.action-gate/v1';
 
@@ -127,4 +128,36 @@ export function explainBlockedHushPhase11Action(action, input = {}) {
   const result = evaluateHushPhase11Action(action, input);
   if (result.allowed) return `${action} is allowed: ${result.reason}`;
   return `${action} is ${result.gate_status}: ${result.reason}. Repair: ${result.repair}`;
+}
+
+/**
+ * SWR-25 (ADJ-09 native engine wiring): Evaluates a Hush Phase-11 Action Gate together with
+ * the TD613 Five-Plane Authority Interface (Planes A-E), preserving operator Plane A/B custody
+ * while enforcing fail-closed Plane C/D/E boundaries and surfacing exact diagnostic blockers.
+ */
+export function evaluatePhase11FivePlaneSubmissionCheckpoint(action, input = {}, {
+  plane = 'PLANE_C_EGRESS_EXPORT_CONSENT',
+  withholdingCustodian = false,
+} = {}) {
+  const planeCheck = assertFivePlaneAuthorityBoundary({
+    plane,
+    action: `HUSH_PHASE11:${String(action || 'unknown')}`,
+    withholdingCustodian,
+  });
+  const gate = evaluateHushPhase11Action(action, input);
+  const allowed = Boolean(planeCheck.admitted && gate.allowed);
+  return Object.freeze({
+    schema: 'td613.hush.phase11.five-plane-checkpoint/v1',
+    action: gate.action,
+    plane,
+    allowed,
+    disposition: !planeCheck.admitted
+      ? planeCheck.disposition
+      : (gate.allowed ? 'PHASE11_FIVE_PLANE_ACTION_ALLOWED' : 'PHASE11_FIVE_PLANE_ACTION_BLOCKED'),
+    diagnostic_explanation: explainBlockedHushPhase11Action(action, input),
+    plane_check: planeCheck,
+    phase11_gate: gate,
+    opaque_generic_rejection_forbidden: true,
+    human_closure_required: true,
+  });
 }

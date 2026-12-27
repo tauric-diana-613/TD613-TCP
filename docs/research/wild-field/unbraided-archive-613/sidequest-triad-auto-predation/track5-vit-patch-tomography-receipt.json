@@ -1,0 +1,3820 @@
+{
+  "schema": "td613.wild-field.track5.vit-patch-grid-tomography/v1",
+  "deterministic_receipt": true,
+  "physical_substrate_equivalence_claimed": false,
+  "no_scalar_crown": true,
+  "human_closure_reserved": true,
+  "evidence_strata": [
+    "ev_numerical_float64",
+    "ev_synthetic_benchmark"
+  ],
+  "ev_external_empirical": "NOT_RUN",
+  "remote_vlm_weight_claim": false,
+  "experiment": "EXPERIMENT_VII_TRACK5_VIT_D4_PATCH_GRID_PREPROCESSOR_TOMOGRAPHY",
+  "assay_a": {
+    "metadata": {
+      "id": "genesis_0x00b_moire_assay_a",
+      "repo_path": "app/safe-harbor/corpus/eclipse_omega_moire_stratigraphy_assay_a_genesis_0x00b.jpg",
+      "bytes": 85016,
+      "sha256": "a33dcb766aed347235519fc6bbca9c6edbc3e5e2dc1e1334c6bde1ead315bddc",
+      "width": 480,
+      "height": 420
+    },
+    "raw_unpooled_pixel_chrom_vs_lum": {
+      "var_Y": 0.016859,
+      "var_RG": 0.029154,
+      "var_GB": 0.029467,
+      "var_chrom_total": 0.058621,
+      "chrom_to_lum_var_ratio": 3.477212
+    },
+    "pipelines": {
+      "CLIP_ViT_L14_224": {
+        "raster_size": [
+          224,
+          224
+        ],
+        "patch_stride": 14,
+        "patch_grid": [
+          16,
+          16
+        ],
+        "kernels": {
+          "nearest": {
+            "patch_grid": [
+              16,
+              16
+            ],
+            "patch_count": 256,
+            "total_patch_rgb_ac_energy": 0.052967,
+            "low_freq_rgb_energy_le_025": 0.017673,
+            "low_freq_rgb_fraction_le_025": 0.333661,
+            "low_freq_lum_fraction_le_025": 0.344849,
+            "low_freq_chrom_fraction_le_025": 0.326573,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.0625,
+              "ky_cyc_per_patch": 0.4375,
+              "kmag_cyc_per_patch": 0.441942,
+              "power_fraction": 0.020396
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 3.2e-05,
+              "var_RG": 0.000116,
+              "var_GB": 0.000104,
+              "var_chrom_total": 0.00022,
+              "chrom_to_lum_var_ratio": 6.955519
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.016766,
+              "var_RG": 0.029288,
+              "var_GB": 0.029636,
+              "var_chrom_total": 0.058925,
+              "chrom_to_lum_var_ratio": 3.514491
+            },
+            "patch_pooling_lum_var_retention": 0.001909,
+            "patch_pooling_chrom_var_retention": 0.003734,
+            "chrom_to_lum_retention_ratio": 1.956152
+          },
+          "bilinear": {
+            "patch_grid": [
+              16,
+              16
+            ],
+            "patch_count": 256,
+            "total_patch_rgb_ac_energy": 0.024484,
+            "low_freq_rgb_energy_le_025": 0.011889,
+            "low_freq_rgb_fraction_le_025": 0.48559,
+            "low_freq_lum_fraction_le_025": 0.493306,
+            "low_freq_chrom_fraction_le_025": 0.475838,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.1875,
+              "ky_cyc_per_patch": 0.0,
+              "kmag_cyc_per_patch": 0.1875,
+              "power_fraction": 0.03157
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 1.5e-05,
+              "var_RG": 6.8e-05,
+              "var_GB": 6.5e-05,
+              "var_chrom_total": 0.000132,
+              "chrom_to_lum_var_ratio": 8.703599
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.008661,
+              "var_RG": 0.015141,
+              "var_GB": 0.015288,
+              "var_chrom_total": 0.030428,
+              "chrom_to_lum_var_ratio": 3.5131
+            },
+            "patch_pooling_lum_var_retention": 0.001732,
+            "patch_pooling_chrom_var_retention": 0.004338,
+            "chrom_to_lum_retention_ratio": 2.504825
+          },
+          "bicubic": {
+            "patch_grid": [
+              16,
+              16
+            ],
+            "patch_count": 256,
+            "total_patch_rgb_ac_energy": 0.025448,
+            "low_freq_rgb_energy_le_025": 0.012181,
+            "low_freq_rgb_fraction_le_025": 0.478683,
+            "low_freq_lum_fraction_le_025": 0.492175,
+            "low_freq_chrom_fraction_le_025": 0.46487,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.1875,
+              "ky_cyc_per_patch": 0.0,
+              "kmag_cyc_per_patch": 0.1875,
+              "power_fraction": 0.030662
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 1.7e-05,
+              "var_RG": 7.1e-05,
+              "var_GB": 6.9e-05,
+              "var_chrom_total": 0.00014,
+              "chrom_to_lum_var_ratio": 8.236053
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.013275,
+              "var_RG": 0.022922,
+              "var_GB": 0.02317,
+              "var_chrom_total": 0.046092,
+              "chrom_to_lum_var_ratio": 3.472029
+            },
+            "patch_pooling_lum_var_retention": 0.001281,
+            "patch_pooling_chrom_var_retention": 0.003037,
+            "chrom_to_lum_retention_ratio": 2.371855
+          },
+          "lanczos": {
+            "patch_grid": [
+              16,
+              16
+            ],
+            "patch_count": 256,
+            "total_patch_rgb_ac_energy": 0.026573,
+            "low_freq_rgb_energy_le_025": 0.012649,
+            "low_freq_rgb_fraction_le_025": 0.476019,
+            "low_freq_lum_fraction_le_025": 0.491584,
+            "low_freq_chrom_fraction_le_025": 0.46623,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.1875,
+              "ky_cyc_per_patch": 0.0,
+              "kmag_cyc_per_patch": 0.1875,
+              "power_fraction": 0.029586
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 1.8e-05,
+              "var_RG": 7.5e-05,
+              "var_GB": 7.1e-05,
+              "var_chrom_total": 0.000146,
+              "chrom_to_lum_var_ratio": 7.892205
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.016617,
+              "var_RG": 0.02847,
+              "var_GB": 0.028772,
+              "var_chrom_total": 0.057241,
+              "chrom_to_lum_var_ratio": 3.444765
+            },
+            "patch_pooling_lum_var_retention": 0.001083,
+            "patch_pooling_chrom_var_retention": 0.002551,
+            "chrom_to_lum_retention_ratio": 2.354647
+          }
+        }
+      },
+      "CLIP_ViT_L14_336": {
+        "raster_size": [
+          336,
+          336
+        ],
+        "patch_stride": 14,
+        "patch_grid": [
+          24,
+          24
+        ],
+        "kernels": {
+          "nearest": {
+            "patch_grid": [
+              24,
+              24
+            ],
+            "patch_count": 576,
+            "total_patch_rgb_ac_energy": 0.237869,
+            "low_freq_rgb_energy_le_025": 0.078656,
+            "low_freq_rgb_fraction_le_025": 0.330669,
+            "low_freq_lum_fraction_le_025": 0.368124,
+            "low_freq_chrom_fraction_le_025": 0.262205,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.0,
+              "ky_cyc_per_patch": 0.25,
+              "kmag_cyc_per_patch": 0.25,
+              "power_fraction": 0.059404
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 0.000104,
+              "var_RG": 0.000218,
+              "var_GB": 0.000174,
+              "var_chrom_total": 0.000391,
+              "chrom_to_lum_var_ratio": 3.774285
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.01694,
+              "var_RG": 0.029153,
+              "var_GB": 0.029291,
+              "var_chrom_total": 0.058444,
+              "chrom_to_lum_var_ratio": 3.450102
+            },
+            "patch_pooling_lum_var_retention": 0.006139,
+            "patch_pooling_chrom_var_retention": 0.00669,
+            "chrom_to_lum_retention_ratio": 1.089725
+          },
+          "bilinear": {
+            "patch_grid": [
+              24,
+              24
+            ],
+            "patch_count": 576,
+            "total_patch_rgb_ac_energy": 0.190992,
+            "low_freq_rgb_energy_le_025": 0.05181,
+            "low_freq_rgb_fraction_le_025": 0.271269,
+            "low_freq_lum_fraction_le_025": 0.260865,
+            "low_freq_chrom_fraction_le_025": 0.255348,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.0,
+              "ky_cyc_per_patch": 0.25,
+              "kmag_cyc_per_patch": 0.25,
+              "power_fraction": 0.028225
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 5.5e-05,
+              "var_RG": 0.000154,
+              "var_GB": 0.000151,
+              "var_chrom_total": 0.000305,
+              "chrom_to_lum_var_ratio": 5.566381
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.01252,
+              "var_RG": 0.021677,
+              "var_GB": 0.021907,
+              "var_chrom_total": 0.043584,
+              "chrom_to_lum_var_ratio": 3.481231
+            },
+            "patch_pooling_lum_var_retention": 0.004393,
+            "patch_pooling_chrom_var_retention": 0.006998,
+            "chrom_to_lum_retention_ratio": 1.592995
+          },
+          "bicubic": {
+            "patch_grid": [
+              24,
+              24
+            ],
+            "patch_count": 576,
+            "total_patch_rgb_ac_energy": 0.208118,
+            "low_freq_rgb_energy_le_025": 0.05665,
+            "low_freq_rgb_fraction_le_025": 0.272202,
+            "low_freq_lum_fraction_le_025": 0.270797,
+            "low_freq_chrom_fraction_le_025": 0.247328,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.0,
+              "ky_cyc_per_patch": 0.25,
+              "kmag_cyc_per_patch": 0.25,
+              "power_fraction": 0.033955
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 6.5e-05,
+              "var_RG": 0.000169,
+              "var_GB": 0.000162,
+              "var_chrom_total": 0.000332,
+              "chrom_to_lum_var_ratio": 5.085844
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.015945,
+              "var_RG": 0.027445,
+              "var_GB": 0.027735,
+              "var_chrom_total": 0.05518,
+              "chrom_to_lum_var_ratio": 3.460735
+            },
+            "patch_pooling_lum_var_retention": 0.004077,
+            "patch_pooling_chrom_var_retention": 0.006017,
+            "chrom_to_lum_retention_ratio": 1.475936
+          },
+          "lanczos": {
+            "patch_grid": [
+              24,
+              24
+            ],
+            "patch_count": 576,
+            "total_patch_rgb_ac_energy": 0.217149,
+            "low_freq_rgb_energy_le_025": 0.05813,
+            "low_freq_rgb_fraction_le_025": 0.267698,
+            "low_freq_lum_fraction_le_025": 0.265198,
+            "low_freq_chrom_fraction_le_025": 0.242691,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.0,
+              "ky_cyc_per_patch": 0.25,
+              "kmag_cyc_per_patch": 0.25,
+              "power_fraction": 0.034338
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 6.8e-05,
+              "var_RG": 0.000174,
+              "var_GB": 0.000167,
+              "var_chrom_total": 0.000342,
+              "chrom_to_lum_var_ratio": 5.022876
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.017234,
+              "var_RG": 0.029602,
+              "var_GB": 0.029919,
+              "var_chrom_total": 0.059521,
+              "chrom_to_lum_var_ratio": 3.453723
+            },
+            "patch_pooling_lum_var_retention": 0.003946,
+            "patch_pooling_chrom_var_retention": 0.005746,
+            "chrom_to_lum_retention_ratio": 1.45624
+          },
+          "bilinear_jpeg_q85_420": {
+            "patch_grid": [
+              24,
+              24
+            ],
+            "patch_count": 576,
+            "total_patch_rgb_ac_energy": 0.169515,
+            "low_freq_rgb_energy_le_025": 0.050486,
+            "low_freq_rgb_fraction_le_025": 0.297824,
+            "low_freq_lum_fraction_le_025": 0.261663,
+            "low_freq_chrom_fraction_le_025": 0.328918,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.0,
+              "ky_cyc_per_patch": 0.25,
+              "kmag_cyc_per_patch": 0.25,
+              "power_fraction": 0.028108
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 5.5e-05,
+              "var_RG": 0.000117,
+              "var_GB": 0.000119,
+              "var_chrom_total": 0.000236,
+              "chrom_to_lum_var_ratio": 4.319213
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.012559,
+              "var_RG": 0.004947,
+              "var_GB": 0.005051,
+              "var_chrom_total": 0.009998,
+              "chrom_to_lum_var_ratio": 0.796071
+            },
+            "patch_pooling_lum_var_retention": 0.004379,
+            "patch_pooling_chrom_var_retention": 0.023605,
+            "chrom_to_lum_retention_ratio": 5.390031
+          }
+        }
+      },
+      "SigLIP_SO400M_14_378": {
+        "raster_size": [
+          378,
+          378
+        ],
+        "patch_stride": 14,
+        "patch_grid": [
+          27,
+          27
+        ],
+        "kernels": {
+          "nearest": {
+            "patch_grid": [
+              27,
+              27
+            ],
+            "patch_count": 729,
+            "total_patch_rgb_ac_energy": 0.39352,
+            "low_freq_rgb_energy_le_025": 0.059955,
+            "low_freq_rgb_fraction_le_025": 0.152355,
+            "low_freq_lum_fraction_le_025": 0.083417,
+            "low_freq_chrom_fraction_le_025": 0.205935,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.0,
+              "ky_cyc_per_patch": 0.444444,
+              "kmag_cyc_per_patch": 0.444444,
+              "power_fraction": 0.040415
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 0.000125,
+              "var_RG": 0.000267,
+              "var_GB": 0.00029,
+              "var_chrom_total": 0.000556,
+              "chrom_to_lum_var_ratio": 4.466221
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.016697,
+              "var_RG": 0.029535,
+              "var_GB": 0.029995,
+              "var_chrom_total": 0.05953,
+              "chrom_to_lum_var_ratio": 3.565201
+            },
+            "patch_pooling_lum_var_retention": 0.007486,
+            "patch_pooling_chrom_var_retention": 0.00934,
+            "chrom_to_lum_retention_ratio": 1.247577
+          },
+          "bilinear": {
+            "patch_grid": [
+              27,
+              27
+            ],
+            "patch_count": 729,
+            "total_patch_rgb_ac_energy": 0.3298,
+            "low_freq_rgb_energy_le_025": 0.053451,
+            "low_freq_rgb_fraction_le_025": 0.162072,
+            "low_freq_lum_fraction_le_025": 0.095057,
+            "low_freq_chrom_fraction_le_025": 0.207605,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.0,
+              "ky_cyc_per_patch": 0.444444,
+              "kmag_cyc_per_patch": 0.444444,
+              "power_fraction": 0.039267
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 9.6e-05,
+              "var_RG": 0.000222,
+              "var_GB": 0.00023,
+              "var_chrom_total": 0.000452,
+              "chrom_to_lum_var_ratio": 4.68657
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.013369,
+              "var_RG": 0.023085,
+              "var_GB": 0.023324,
+              "var_chrom_total": 0.04641,
+              "chrom_to_lum_var_ratio": 3.47136
+            },
+            "patch_pooling_lum_var_retention": 0.007181,
+            "patch_pooling_chrom_var_retention": 0.009739,
+            "chrom_to_lum_retention_ratio": 1.356296
+          },
+          "bicubic": {
+            "patch_grid": [
+              27,
+              27
+            ],
+            "patch_count": 729,
+            "total_patch_rgb_ac_energy": 0.365621,
+            "low_freq_rgb_energy_le_025": 0.053081,
+            "low_freq_rgb_fraction_le_025": 0.14518,
+            "low_freq_lum_fraction_le_025": 0.081888,
+            "low_freq_chrom_fraction_le_025": 0.188139,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.0,
+              "ky_cyc_per_patch": 0.444444,
+              "kmag_cyc_per_patch": 0.444444,
+              "power_fraction": 0.042424
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 0.000111,
+              "var_RG": 0.000245,
+              "var_GB": 0.000253,
+              "var_chrom_total": 0.000498,
+              "chrom_to_lum_var_ratio": 4.50275
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.016261,
+              "var_RG": 0.028019,
+              "var_GB": 0.028322,
+              "var_chrom_total": 0.056341,
+              "chrom_to_lum_var_ratio": 3.464824
+            },
+            "patch_pooling_lum_var_retention": 0.006826,
+            "patch_pooling_chrom_var_retention": 0.008839,
+            "chrom_to_lum_retention_ratio": 1.294879
+          },
+          "lanczos": {
+            "patch_grid": [
+              27,
+              27
+            ],
+            "patch_count": 729,
+            "total_patch_rgb_ac_energy": 0.377956,
+            "low_freq_rgb_energy_le_025": 0.052828,
+            "low_freq_rgb_fraction_le_025": 0.139773,
+            "low_freq_lum_fraction_le_025": 0.078005,
+            "low_freq_chrom_fraction_le_025": 0.182913,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.0,
+              "ky_cyc_per_patch": 0.444444,
+              "kmag_cyc_per_patch": 0.444444,
+              "power_fraction": 0.043234
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 0.000115,
+              "var_RG": 0.000251,
+              "var_GB": 0.000261,
+              "var_chrom_total": 0.000512,
+              "chrom_to_lum_var_ratio": 4.451018
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.017158,
+              "var_RG": 0.029535,
+              "var_GB": 0.029858,
+              "var_chrom_total": 0.059392,
+              "chrom_to_lum_var_ratio": 3.461523
+            },
+            "patch_pooling_lum_var_retention": 0.006702,
+            "patch_pooling_chrom_var_retention": 0.008621,
+            "chrom_to_lum_retention_ratio": 1.286207
+          }
+        }
+      },
+      "ViT_B16_384": {
+        "raster_size": [
+          384,
+          384
+        ],
+        "patch_stride": 16,
+        "patch_grid": [
+          24,
+          24
+        ],
+        "kernels": {
+          "nearest": {
+            "patch_grid": [
+              24,
+              24
+            ],
+            "patch_count": 576,
+            "total_patch_rgb_ac_energy": 0.484009,
+            "low_freq_rgb_energy_le_025": 0.130759,
+            "low_freq_rgb_fraction_le_025": 0.270159,
+            "low_freq_lum_fraction_le_025": 0.248932,
+            "low_freq_chrom_fraction_le_025": 0.217811,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.0,
+              "ky_cyc_per_patch": 0.25,
+              "kmag_cyc_per_patch": 0.25,
+              "power_fraction": 0.049708
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 0.000167,
+              "var_RG": 0.000356,
+              "var_GB": 0.000358,
+              "var_chrom_total": 0.000714,
+              "chrom_to_lum_var_ratio": 4.283363
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.016898,
+              "var_RG": 0.029251,
+              "var_GB": 0.029563,
+              "var_chrom_total": 0.058814,
+              "chrom_to_lum_var_ratio": 3.480619
+            },
+            "patch_pooling_lum_var_retention": 0.009883,
+            "patch_pooling_chrom_var_retention": 0.01214,
+            "chrom_to_lum_retention_ratio": 1.22839
+          },
+          "bilinear": {
+            "patch_grid": [
+              24,
+              24
+            ],
+            "patch_count": 576,
+            "total_patch_rgb_ac_energy": 0.20094,
+            "low_freq_rgb_energy_le_025": 0.054958,
+            "low_freq_rgb_fraction_le_025": 0.273503,
+            "low_freq_lum_fraction_le_025": 0.269186,
+            "low_freq_chrom_fraction_le_025": 0.250542,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.0,
+              "ky_cyc_per_patch": 0.25,
+              "kmag_cyc_per_patch": 0.25,
+              "power_fraction": 0.032682
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 6.2e-05,
+              "var_RG": 0.000165,
+              "var_GB": 0.000159,
+              "var_chrom_total": 0.000324,
+              "chrom_to_lum_var_ratio": 5.266709
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.013424,
+              "var_RG": 0.023203,
+              "var_GB": 0.023446,
+              "var_chrom_total": 0.046648,
+              "chrom_to_lum_var_ratio": 3.475014
+            },
+            "patch_pooling_lum_var_retention": 0.004619,
+            "patch_pooling_chrom_var_retention": 0.006946,
+            "chrom_to_lum_retention_ratio": 1.503842
+          },
+          "bicubic": {
+            "patch_grid": [
+              24,
+              24
+            ],
+            "patch_count": 576,
+            "total_patch_rgb_ac_energy": 0.206158,
+            "low_freq_rgb_energy_le_025": 0.056035,
+            "low_freq_rgb_fraction_le_025": 0.271805,
+            "low_freq_lum_fraction_le_025": 0.269443,
+            "low_freq_chrom_fraction_le_025": 0.248194,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.0,
+              "ky_cyc_per_patch": 0.25,
+              "kmag_cyc_per_patch": 0.25,
+              "power_fraction": 0.032981
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 6.4e-05,
+              "var_RG": 0.000167,
+              "var_GB": 0.00016,
+              "var_chrom_total": 0.000328,
+              "chrom_to_lum_var_ratio": 5.160667
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.016295,
+              "var_RG": 0.028077,
+              "var_GB": 0.028381,
+              "var_chrom_total": 0.056458,
+              "chrom_to_lum_var_ratio": 3.46467
+            },
+            "patch_pooling_lum_var_retention": 0.003928,
+            "patch_pooling_chrom_var_retention": 0.00581,
+            "chrom_to_lum_retention_ratio": 1.479186
+          },
+          "lanczos": {
+            "patch_grid": [
+              24,
+              24
+            ],
+            "patch_count": 576,
+            "total_patch_rgb_ac_energy": 0.213057,
+            "low_freq_rgb_energy_le_025": 0.057209,
+            "low_freq_rgb_fraction_le_025": 0.268513,
+            "low_freq_lum_fraction_le_025": 0.264912,
+            "low_freq_chrom_fraction_le_025": 0.245203,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.0,
+              "ky_cyc_per_patch": 0.25,
+              "kmag_cyc_per_patch": 0.25,
+              "power_fraction": 0.033743
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 6.6e-05,
+              "var_RG": 0.000171,
+              "var_GB": 0.000165,
+              "var_chrom_total": 0.000336,
+              "chrom_to_lum_var_ratio": 5.075176
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.017148,
+              "var_RG": 0.029528,
+              "var_GB": 0.02985,
+              "var_chrom_total": 0.059379,
+              "chrom_to_lum_var_ratio": 3.462745
+            },
+            "patch_pooling_lum_var_retention": 0.003849,
+            "patch_pooling_chrom_var_retention": 0.005659,
+            "chrom_to_lum_retention_ratio": 1.470198
+          }
+        }
+      },
+      "ViT_B16_224": {
+        "raster_size": [
+          224,
+          224
+        ],
+        "patch_stride": 16,
+        "patch_grid": [
+          14,
+          14
+        ],
+        "kernels": {
+          "nearest": {
+            "patch_grid": [
+              14,
+              14
+            ],
+            "patch_count": 196,
+            "total_patch_rgb_ac_energy": 0.052374,
+            "low_freq_rgb_energy_le_025": 0.008884,
+            "low_freq_rgb_fraction_le_025": 0.169617,
+            "low_freq_lum_fraction_le_025": 0.119374,
+            "low_freq_chrom_fraction_le_025": 0.190643,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.0,
+              "ky_cyc_per_patch": 0.285714,
+              "kmag_cyc_per_patch": 0.285714,
+              "power_fraction": 0.033771
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 5.1e-05,
+              "var_RG": 0.000155,
+              "var_GB": 0.000144,
+              "var_chrom_total": 0.000299,
+              "chrom_to_lum_var_ratio": 5.846495
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.016766,
+              "var_RG": 0.029288,
+              "var_GB": 0.029636,
+              "var_chrom_total": 0.058925,
+              "chrom_to_lum_var_ratio": 3.514491
+            },
+            "patch_pooling_lum_var_retention": 0.003042,
+            "patch_pooling_chrom_var_retention": 0.005074,
+            "chrom_to_lum_retention_ratio": 1.668134
+          },
+          "bilinear": {
+            "patch_grid": [
+              14,
+              14
+            ],
+            "patch_count": 196,
+            "total_patch_rgb_ac_energy": 0.02661,
+            "low_freq_rgb_energy_le_025": 0.00637,
+            "low_freq_rgb_fraction_le_025": 0.239381,
+            "low_freq_lum_fraction_le_025": 0.153844,
+            "low_freq_chrom_fraction_le_025": 0.265066,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.0,
+              "ky_cyc_per_patch": 0.285714,
+              "kmag_cyc_per_patch": 0.285714,
+              "power_fraction": 0.028076
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 2.5e-05,
+              "var_RG": 7.6e-05,
+              "var_GB": 7e-05,
+              "var_chrom_total": 0.000146,
+              "chrom_to_lum_var_ratio": 5.854504
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.008661,
+              "var_RG": 0.015141,
+              "var_GB": 0.015288,
+              "var_chrom_total": 0.030428,
+              "chrom_to_lum_var_ratio": 3.5131
+            },
+            "patch_pooling_lum_var_retention": 0.002887,
+            "patch_pooling_chrom_var_retention": 0.004798,
+            "chrom_to_lum_retention_ratio": 1.662293
+          },
+          "bicubic": {
+            "patch_grid": [
+              14,
+              14
+            ],
+            "patch_count": 196,
+            "total_patch_rgb_ac_energy": 0.032362,
+            "low_freq_rgb_energy_le_025": 0.006392,
+            "low_freq_rgb_fraction_le_025": 0.197519,
+            "low_freq_lum_fraction_le_025": 0.124626,
+            "low_freq_chrom_fraction_le_025": 0.222807,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.0,
+              "ky_cyc_per_patch": 0.285714,
+              "kmag_cyc_per_patch": 0.285714,
+              "power_fraction": 0.034659
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 3.2e-05,
+              "var_RG": 8.9e-05,
+              "var_GB": 8.2e-05,
+              "var_chrom_total": 0.000172,
+              "chrom_to_lum_var_ratio": 5.365768
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.013275,
+              "var_RG": 0.022922,
+              "var_GB": 0.02317,
+              "var_chrom_total": 0.046092,
+              "chrom_to_lum_var_ratio": 3.472029
+            },
+            "patch_pooling_lum_var_retention": 0.002411,
+            "patch_pooling_chrom_var_retention": 0.003732,
+            "chrom_to_lum_retention_ratio": 1.548059
+          },
+          "lanczos": {
+            "patch_grid": [
+              14,
+              14
+            ],
+            "patch_count": 196,
+            "total_patch_rgb_ac_energy": 0.035964,
+            "low_freq_rgb_energy_le_025": 0.006445,
+            "low_freq_rgb_fraction_le_025": 0.179205,
+            "low_freq_lum_fraction_le_025": 0.112622,
+            "low_freq_chrom_fraction_le_025": 0.207707,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.0,
+              "ky_cyc_per_patch": 0.285714,
+              "kmag_cyc_per_patch": 0.285714,
+              "power_fraction": 0.037612
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 3.7e-05,
+              "var_RG": 9.6e-05,
+              "var_GB": 8.9e-05,
+              "var_chrom_total": 0.000185,
+              "chrom_to_lum_var_ratio": 5.040204
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.016617,
+              "var_RG": 0.02847,
+              "var_GB": 0.028772,
+              "var_chrom_total": 0.057241,
+              "chrom_to_lum_var_ratio": 3.444765
+            },
+            "patch_pooling_lum_var_retention": 0.002227,
+            "patch_pooling_chrom_var_retention": 0.003232,
+            "chrom_to_lum_retention_ratio": 1.451495
+          }
+        }
+      },
+      "QwenVL_448_p14": {
+        "raster_size": [
+          448,
+          448
+        ],
+        "patch_stride": 14,
+        "patch_grid": [
+          32,
+          32
+        ],
+        "kernels": {
+          "nearest": {
+            "patch_grid": [
+              32,
+              32
+            ],
+            "patch_count": 1024,
+            "total_patch_rgb_ac_energy": 0.335431,
+            "low_freq_rgb_energy_le_025": 0.141429,
+            "low_freq_rgb_fraction_le_025": 0.421634,
+            "low_freq_lum_fraction_le_025": 0.388002,
+            "low_freq_chrom_fraction_le_025": 0.440242,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.0,
+              "ky_cyc_per_patch": 0.3125,
+              "kmag_cyc_per_patch": 0.3125,
+              "power_fraction": 0.015274
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 6.8e-05,
+              "var_RG": 0.00021,
+              "var_GB": 0.000215,
+              "var_chrom_total": 0.000425,
+              "chrom_to_lum_var_ratio": 6.252379
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.016786,
+              "var_RG": 0.029224,
+              "var_GB": 0.029596,
+              "var_chrom_total": 0.05882,
+              "chrom_to_lum_var_ratio": 3.504099
+            },
+            "patch_pooling_lum_var_retention": 0.004051,
+            "patch_pooling_chrom_var_retention": 0.007225,
+            "chrom_to_lum_retention_ratio": 1.78362
+          },
+          "bilinear": {
+            "patch_grid": [
+              32,
+              32
+            ],
+            "patch_count": 1024,
+            "total_patch_rgb_ac_energy": 0.237655,
+            "low_freq_rgb_energy_le_025": 0.109719,
+            "low_freq_rgb_fraction_le_025": 0.461672,
+            "low_freq_lum_fraction_le_025": 0.472251,
+            "low_freq_chrom_fraction_le_025": 0.439958,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.09375,
+              "ky_cyc_per_patch": 0.0,
+              "kmag_cyc_per_patch": 0.09375,
+              "power_fraction": 0.014679
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 3.8e-05,
+              "var_RG": 0.000164,
+              "var_GB": 0.000161,
+              "var_chrom_total": 0.000325,
+              "chrom_to_lum_var_ratio": 8.633403
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.014132,
+              "var_RG": 0.024438,
+              "var_GB": 0.024699,
+              "var_chrom_total": 0.049137,
+              "chrom_to_lum_var_ratio": 3.47697
+            },
+            "patch_pooling_lum_var_retention": 0.002689,
+            "patch_pooling_chrom_var_retention": 0.006614,
+            "chrom_to_lum_retention_ratio": 2.459771
+          },
+          "bicubic": {
+            "patch_grid": [
+              32,
+              32
+            ],
+            "patch_count": 1024,
+            "total_patch_rgb_ac_energy": 0.239235,
+            "low_freq_rgb_energy_le_025": 0.108963,
+            "low_freq_rgb_fraction_le_025": 0.455462,
+            "low_freq_lum_fraction_le_025": 0.477951,
+            "low_freq_chrom_fraction_le_025": 0.432043,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.09375,
+              "ky_cyc_per_patch": 0.0,
+              "kmag_cyc_per_patch": 0.09375,
+              "power_fraction": 0.014736
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 3.9e-05,
+              "var_RG": 0.000166,
+              "var_GB": 0.000163,
+              "var_chrom_total": 0.000329,
+              "chrom_to_lum_var_ratio": 8.51533
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.016514,
+              "var_RG": 0.028471,
+              "var_GB": 0.028781,
+              "var_chrom_total": 0.057252,
+              "chrom_to_lum_var_ratio": 3.466992
+            },
+            "patch_pooling_lum_var_retention": 0.002362,
+            "patch_pooling_chrom_var_retention": 0.005747,
+            "chrom_to_lum_retention_ratio": 2.433285
+          },
+          "lanczos": {
+            "patch_grid": [
+              32,
+              32
+            ],
+            "patch_count": 1024,
+            "total_patch_rgb_ac_energy": 0.24092,
+            "low_freq_rgb_energy_le_025": 0.109663,
+            "low_freq_rgb_fraction_le_025": 0.455185,
+            "low_freq_lum_fraction_le_025": 0.47768,
+            "low_freq_chrom_fraction_le_025": 0.431519,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.09375,
+              "ky_cyc_per_patch": 0.0,
+              "kmag_cyc_per_patch": 0.09375,
+              "power_fraction": 0.014721
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 3.9e-05,
+              "var_RG": 0.000168,
+              "var_GB": 0.000164,
+              "var_chrom_total": 0.000332,
+              "chrom_to_lum_var_ratio": 8.48842
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.017068,
+              "var_RG": 0.02946,
+              "var_GB": 0.029773,
+              "var_chrom_total": 0.059232,
+              "chrom_to_lum_var_ratio": 3.470308
+            },
+            "patch_pooling_lum_var_retention": 0.002285,
+            "patch_pooling_chrom_var_retention": 0.005605,
+            "chrom_to_lum_retention_ratio": 2.453012
+          }
+        }
+      },
+      "QwenVL_448_p16": {
+        "raster_size": [
+          448,
+          448
+        ],
+        "patch_stride": 16,
+        "patch_grid": [
+          28,
+          28
+        ],
+        "kernels": {
+          "nearest": {
+            "patch_grid": [
+              28,
+              28
+            ],
+            "patch_count": 784,
+            "total_patch_rgb_ac_energy": 0.66163,
+            "low_freq_rgb_energy_le_025": 0.090253,
+            "low_freq_rgb_fraction_le_025": 0.136409,
+            "low_freq_lum_fraction_le_025": 0.081118,
+            "low_freq_chrom_fraction_le_025": 0.162362,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.0,
+              "ky_cyc_per_patch": 0.357143,
+              "kmag_cyc_per_patch": 0.357143,
+              "power_fraction": 0.059783
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 0.000186,
+              "var_RG": 0.000394,
+              "var_GB": 0.000378,
+              "var_chrom_total": 0.000772,
+              "chrom_to_lum_var_ratio": 4.143414
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.016786,
+              "var_RG": 0.029224,
+              "var_GB": 0.029596,
+              "var_chrom_total": 0.05882,
+              "chrom_to_lum_var_ratio": 3.504099
+            },
+            "patch_pooling_lum_var_retention": 0.011081,
+            "patch_pooling_chrom_var_retention": 0.013125,
+            "chrom_to_lum_retention_ratio": 1.184477
+          },
+          "bilinear": {
+            "patch_grid": [
+              28,
+              28
+            ],
+            "patch_count": 784,
+            "total_patch_rgb_ac_energy": 0.389752,
+            "low_freq_rgb_energy_le_025": 0.067765,
+            "low_freq_rgb_fraction_le_025": 0.173867,
+            "low_freq_lum_fraction_le_025": 0.109335,
+            "low_freq_chrom_fraction_le_025": 0.196281,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.0,
+              "ky_cyc_per_patch": 0.357143,
+              "kmag_cyc_per_patch": 0.357143,
+              "power_fraction": 0.050914
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 0.000102,
+              "var_RG": 0.00025,
+              "var_GB": 0.000238,
+              "var_chrom_total": 0.000488,
+              "chrom_to_lum_var_ratio": 4.777419
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.014132,
+              "var_RG": 0.024438,
+              "var_GB": 0.024699,
+              "var_chrom_total": 0.049137,
+              "chrom_to_lum_var_ratio": 3.47697
+            },
+            "patch_pooling_lum_var_retention": 0.007218,
+            "patch_pooling_chrom_var_retention": 0.009931,
+            "chrom_to_lum_retention_ratio": 1.375988
+          },
+          "bicubic": {
+            "patch_grid": [
+              28,
+              28
+            ],
+            "patch_count": 784,
+            "total_patch_rgb_ac_energy": 0.386618,
+            "low_freq_rgb_energy_le_025": 0.066712,
+            "low_freq_rgb_fraction_le_025": 0.172552,
+            "low_freq_lum_fraction_le_025": 0.10879,
+            "low_freq_chrom_fraction_le_025": 0.194185,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.0,
+              "ky_cyc_per_patch": 0.357143,
+              "kmag_cyc_per_patch": 0.357143,
+              "power_fraction": 0.05058
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 0.000101,
+              "var_RG": 0.000248,
+              "var_GB": 0.000235,
+              "var_chrom_total": 0.000483,
+              "chrom_to_lum_var_ratio": 4.77768
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.016514,
+              "var_RG": 0.028471,
+              "var_GB": 0.028781,
+              "var_chrom_total": 0.057252,
+              "chrom_to_lum_var_ratio": 3.466992
+            },
+            "patch_pooling_lum_var_retention": 0.006116,
+            "patch_pooling_chrom_var_retention": 0.008436,
+            "chrom_to_lum_retention_ratio": 1.379391
+          },
+          "lanczos": {
+            "patch_grid": [
+              28,
+              28
+            ],
+            "patch_count": 784,
+            "total_patch_rgb_ac_energy": 0.389276,
+            "low_freq_rgb_energy_le_025": 0.066533,
+            "low_freq_rgb_fraction_le_025": 0.170914,
+            "low_freq_lum_fraction_le_025": 0.107737,
+            "low_freq_chrom_fraction_le_025": 0.192668,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.0,
+              "ky_cyc_per_patch": 0.357143,
+              "kmag_cyc_per_patch": 0.357143,
+              "power_fraction": 0.050759
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 0.000102,
+              "var_RG": 0.000249,
+              "var_GB": 0.000236,
+              "var_chrom_total": 0.000485,
+              "chrom_to_lum_var_ratio": 4.768219
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.017068,
+              "var_RG": 0.02946,
+              "var_GB": 0.029773,
+              "var_chrom_total": 0.059232,
+              "chrom_to_lum_var_ratio": 3.470308
+            },
+            "patch_pooling_lum_var_retention": 0.005976,
+            "patch_pooling_chrom_var_retention": 0.008188,
+            "chrom_to_lum_retention_ratio": 1.370149
+          }
+        }
+      }
+    },
+    "kernel_separability_by_pipeline": {
+      "CLIP_ViT_L14_224": {
+        "labels": [
+          "nearest",
+          "bilinear",
+          "bicubic",
+          "lanczos"
+        ],
+        "l2_distance_matrix": [
+          [
+            0.0,
+            0.680782,
+            0.669108,
+            0.663961
+          ],
+          [
+            0.680782,
+            0.0,
+            0.069625,
+            0.124738
+          ],
+          [
+            0.669108,
+            0.069625,
+            0.0,
+            0.058755
+          ],
+          [
+            0.663961,
+            0.124738,
+            0.058755,
+            0.0
+          ]
+        ],
+        "cosine_distance_matrix": [
+          [
+            0.0,
+            0.231732,
+            0.223853,
+            0.220422
+          ],
+          [
+            0.231732,
+            0.0,
+            0.002424,
+            0.00778
+          ],
+          [
+            0.223853,
+            0.002424,
+            0.0,
+            0.001726
+          ],
+          [
+            0.220422,
+            0.00778,
+            0.001726,
+            0.0
+          ]
+        ],
+        "min_offdiag_l2": 0.058755,
+        "mean_offdiag_l2": 0.377828,
+        "max_offdiag_l2": 0.680782,
+        "min_offdiag_cosine_dist": 0.001726,
+        "mean_offdiag_cosine_dist": 0.114656,
+        "max_offdiag_cosine_dist": 0.231732,
+        "pairwise_list": [
+          {
+            "pair": "nearest_vs_bilinear",
+            "l2_distance": 0.680782,
+            "cosine_distance": 0.231732
+          },
+          {
+            "pair": "nearest_vs_bicubic",
+            "l2_distance": 0.669108,
+            "cosine_distance": 0.223853
+          },
+          {
+            "pair": "nearest_vs_lanczos",
+            "l2_distance": 0.663961,
+            "cosine_distance": 0.220422
+          },
+          {
+            "pair": "bilinear_vs_bicubic",
+            "l2_distance": 0.069625,
+            "cosine_distance": 0.002424
+          },
+          {
+            "pair": "bilinear_vs_lanczos",
+            "l2_distance": 0.124738,
+            "cosine_distance": 0.00778
+          },
+          {
+            "pair": "bicubic_vs_lanczos",
+            "l2_distance": 0.058755,
+            "cosine_distance": 0.001726
+          }
+        ]
+      },
+      "CLIP_ViT_L14_336": {
+        "labels": [
+          "nearest",
+          "bilinear",
+          "bicubic",
+          "lanczos",
+          "bilinear_jpeg_q85_420"
+        ],
+        "l2_distance_matrix": [
+          [
+            0.0,
+            0.49705,
+            0.387107,
+            0.386431,
+            0.517856
+          ],
+          [
+            0.49705,
+            0.0,
+            0.121576,
+            0.128368,
+            0.145721
+          ],
+          [
+            0.387107,
+            0.121576,
+            0.0,
+            0.018698,
+            0.197226
+          ],
+          [
+            0.386431,
+            0.128368,
+            0.018698,
+            0.0,
+            0.207545
+          ],
+          [
+            0.517856,
+            0.145721,
+            0.197226,
+            0.207545,
+            0.0
+          ]
+        ],
+        "cosine_distance_matrix": [
+          [
+            0.0,
+            0.12353,
+            0.074926,
+            0.074665,
+            0.134087
+          ],
+          [
+            0.12353,
+            0.0,
+            0.00739,
+            0.008239,
+            0.010617
+          ],
+          [
+            0.074926,
+            0.00739,
+            0.0,
+            0.000175,
+            0.019449
+          ],
+          [
+            0.074665,
+            0.008239,
+            0.000175,
+            0.0,
+            0.021537
+          ],
+          [
+            0.134087,
+            0.010617,
+            0.019449,
+            0.021537,
+            0.0
+          ]
+        ],
+        "min_offdiag_l2": 0.018698,
+        "mean_offdiag_l2": 0.260758,
+        "max_offdiag_l2": 0.517856,
+        "min_offdiag_cosine_dist": 0.000175,
+        "mean_offdiag_cosine_dist": 0.047462,
+        "max_offdiag_cosine_dist": 0.134087,
+        "pairwise_list": [
+          {
+            "pair": "nearest_vs_bilinear",
+            "l2_distance": 0.49705,
+            "cosine_distance": 0.12353
+          },
+          {
+            "pair": "nearest_vs_bicubic",
+            "l2_distance": 0.387107,
+            "cosine_distance": 0.074926
+          },
+          {
+            "pair": "nearest_vs_lanczos",
+            "l2_distance": 0.386431,
+            "cosine_distance": 0.074665
+          },
+          {
+            "pair": "nearest_vs_bilinear_jpeg_q85_420",
+            "l2_distance": 0.517856,
+            "cosine_distance": 0.134087
+          },
+          {
+            "pair": "bilinear_vs_bicubic",
+            "l2_distance": 0.121576,
+            "cosine_distance": 0.00739
+          },
+          {
+            "pair": "bilinear_vs_lanczos",
+            "l2_distance": 0.128368,
+            "cosine_distance": 0.008239
+          },
+          {
+            "pair": "bilinear_vs_bilinear_jpeg_q85_420",
+            "l2_distance": 0.145721,
+            "cosine_distance": 0.010617
+          },
+          {
+            "pair": "bicubic_vs_lanczos",
+            "l2_distance": 0.018698,
+            "cosine_distance": 0.000175
+          },
+          {
+            "pair": "bicubic_vs_bilinear_jpeg_q85_420",
+            "l2_distance": 0.197226,
+            "cosine_distance": 0.019449
+          },
+          {
+            "pair": "lanczos_vs_bilinear_jpeg_q85_420",
+            "l2_distance": 0.207545,
+            "cosine_distance": 0.021537
+          }
+        ]
+      },
+      "SigLIP_SO400M_14_378": {
+        "labels": [
+          "nearest",
+          "bilinear",
+          "bicubic",
+          "lanczos"
+        ],
+        "l2_distance_matrix": [
+          [
+            0.0,
+            0.15219,
+            0.142705,
+            0.140351
+          ],
+          [
+            0.15219,
+            0.0,
+            0.057404,
+            0.071054
+          ],
+          [
+            0.142705,
+            0.057404,
+            0.0,
+            0.015484
+          ],
+          [
+            0.140351,
+            0.071054,
+            0.015484,
+            0.0
+          ]
+        ],
+        "cosine_distance_matrix": [
+          [
+            0.0,
+            0.011581,
+            0.010182,
+            0.009849
+          ],
+          [
+            0.011581,
+            0.0,
+            0.001648,
+            0.002524
+          ],
+          [
+            0.010182,
+            0.001648,
+            0.0,
+            0.00012
+          ],
+          [
+            0.009849,
+            0.002524,
+            0.00012,
+            0.0
+          ]
+        ],
+        "min_offdiag_l2": 0.015484,
+        "mean_offdiag_l2": 0.096531,
+        "max_offdiag_l2": 0.15219,
+        "min_offdiag_cosine_dist": 0.00012,
+        "mean_offdiag_cosine_dist": 0.005984,
+        "max_offdiag_cosine_dist": 0.011581,
+        "pairwise_list": [
+          {
+            "pair": "nearest_vs_bilinear",
+            "l2_distance": 0.15219,
+            "cosine_distance": 0.011581
+          },
+          {
+            "pair": "nearest_vs_bicubic",
+            "l2_distance": 0.142705,
+            "cosine_distance": 0.010182
+          },
+          {
+            "pair": "nearest_vs_lanczos",
+            "l2_distance": 0.140351,
+            "cosine_distance": 0.009849
+          },
+          {
+            "pair": "bilinear_vs_bicubic",
+            "l2_distance": 0.057404,
+            "cosine_distance": 0.001648
+          },
+          {
+            "pair": "bilinear_vs_lanczos",
+            "l2_distance": 0.071054,
+            "cosine_distance": 0.002524
+          },
+          {
+            "pair": "bicubic_vs_lanczos",
+            "l2_distance": 0.015484,
+            "cosine_distance": 0.00012
+          }
+        ]
+      },
+      "ViT_B16_384": {
+        "labels": [
+          "nearest",
+          "bilinear",
+          "bicubic",
+          "lanczos"
+        ],
+        "l2_distance_matrix": [
+          [
+            0.0,
+            0.293288,
+            0.289517,
+            0.274105
+          ],
+          [
+            0.293288,
+            0.0,
+            0.019178,
+            0.030714
+          ],
+          [
+            0.289517,
+            0.019178,
+            0.0,
+            0.019046
+          ],
+          [
+            0.274105,
+            0.030714,
+            0.019046,
+            0.0
+          ]
+        ],
+        "cosine_distance_matrix": [
+          [
+            0.0,
+            0.043009,
+            0.04191,
+            0.037567
+          ],
+          [
+            0.043009,
+            0.0,
+            0.000184,
+            0.000472
+          ],
+          [
+            0.04191,
+            0.000184,
+            0.0,
+            0.000181
+          ],
+          [
+            0.037567,
+            0.000472,
+            0.000181,
+            0.0
+          ]
+        ],
+        "min_offdiag_l2": 0.019046,
+        "mean_offdiag_l2": 0.154308,
+        "max_offdiag_l2": 0.293288,
+        "min_offdiag_cosine_dist": 0.000181,
+        "mean_offdiag_cosine_dist": 0.020554,
+        "max_offdiag_cosine_dist": 0.043009,
+        "pairwise_list": [
+          {
+            "pair": "nearest_vs_bilinear",
+            "l2_distance": 0.293288,
+            "cosine_distance": 0.043009
+          },
+          {
+            "pair": "nearest_vs_bicubic",
+            "l2_distance": 0.289517,
+            "cosine_distance": 0.04191
+          },
+          {
+            "pair": "nearest_vs_lanczos",
+            "l2_distance": 0.274105,
+            "cosine_distance": 0.037567
+          },
+          {
+            "pair": "bilinear_vs_bicubic",
+            "l2_distance": 0.019178,
+            "cosine_distance": 0.000184
+          },
+          {
+            "pair": "bilinear_vs_lanczos",
+            "l2_distance": 0.030714,
+            "cosine_distance": 0.000472
+          },
+          {
+            "pair": "bicubic_vs_lanczos",
+            "l2_distance": 0.019046,
+            "cosine_distance": 0.000181
+          }
+        ]
+      },
+      "ViT_B16_224": {
+        "labels": [
+          "nearest",
+          "bilinear",
+          "bicubic",
+          "lanczos"
+        ],
+        "l2_distance_matrix": [
+          [
+            0.0,
+            0.253963,
+            0.165144,
+            0.150424
+          ],
+          [
+            0.253963,
+            0.0,
+            0.133304,
+            0.187309
+          ],
+          [
+            0.165144,
+            0.133304,
+            0.0,
+            0.054807
+          ],
+          [
+            0.150424,
+            0.187309,
+            0.054807,
+            0.0
+          ]
+        ],
+        "cosine_distance_matrix": [
+          [
+            0.0,
+            0.032249,
+            0.013636,
+            0.011314
+          ],
+          [
+            0.032249,
+            0.0,
+            0.008885,
+            0.017542
+          ],
+          [
+            0.013636,
+            0.008885,
+            0.0,
+            0.001502
+          ],
+          [
+            0.011314,
+            0.017542,
+            0.001502,
+            0.0
+          ]
+        ],
+        "min_offdiag_l2": 0.054807,
+        "mean_offdiag_l2": 0.157492,
+        "max_offdiag_l2": 0.253963,
+        "min_offdiag_cosine_dist": 0.001502,
+        "mean_offdiag_cosine_dist": 0.014188,
+        "max_offdiag_cosine_dist": 0.032249,
+        "pairwise_list": [
+          {
+            "pair": "nearest_vs_bilinear",
+            "l2_distance": 0.253963,
+            "cosine_distance": 0.032249
+          },
+          {
+            "pair": "nearest_vs_bicubic",
+            "l2_distance": 0.165144,
+            "cosine_distance": 0.013636
+          },
+          {
+            "pair": "nearest_vs_lanczos",
+            "l2_distance": 0.150424,
+            "cosine_distance": 0.011314
+          },
+          {
+            "pair": "bilinear_vs_bicubic",
+            "l2_distance": 0.133304,
+            "cosine_distance": 0.008885
+          },
+          {
+            "pair": "bilinear_vs_lanczos",
+            "l2_distance": 0.187309,
+            "cosine_distance": 0.017542
+          },
+          {
+            "pair": "bicubic_vs_lanczos",
+            "l2_distance": 0.054807,
+            "cosine_distance": 0.001502
+          }
+        ]
+      },
+      "QwenVL_448_p14": {
+        "labels": [
+          "nearest",
+          "bilinear",
+          "bicubic",
+          "lanczos"
+        ],
+        "l2_distance_matrix": [
+          [
+            0.0,
+            0.58943,
+            0.614853,
+            0.615888
+          ],
+          [
+            0.58943,
+            0.0,
+            0.064759,
+            0.078375
+          ],
+          [
+            0.614853,
+            0.064759,
+            0.0,
+            0.022343
+          ],
+          [
+            0.615888,
+            0.078375,
+            0.022343,
+            0.0
+          ]
+        ],
+        "cosine_distance_matrix": [
+          [
+            0.0,
+            0.173714,
+            0.189022,
+            0.189659
+          ],
+          [
+            0.173714,
+            0.0,
+            0.002097,
+            0.003071
+          ],
+          [
+            0.189022,
+            0.002097,
+            0.0,
+            0.00025
+          ],
+          [
+            0.189659,
+            0.003071,
+            0.00025,
+            0.0
+          ]
+        ],
+        "min_offdiag_l2": 0.022343,
+        "mean_offdiag_l2": 0.330941,
+        "max_offdiag_l2": 0.615888,
+        "min_offdiag_cosine_dist": 0.00025,
+        "mean_offdiag_cosine_dist": 0.092969,
+        "max_offdiag_cosine_dist": 0.189659,
+        "pairwise_list": [
+          {
+            "pair": "nearest_vs_bilinear",
+            "l2_distance": 0.58943,
+            "cosine_distance": 0.173714
+          },
+          {
+            "pair": "nearest_vs_bicubic",
+            "l2_distance": 0.614853,
+            "cosine_distance": 0.189022
+          },
+          {
+            "pair": "nearest_vs_lanczos",
+            "l2_distance": 0.615888,
+            "cosine_distance": 0.189659
+          },
+          {
+            "pair": "bilinear_vs_bicubic",
+            "l2_distance": 0.064759,
+            "cosine_distance": 0.002097
+          },
+          {
+            "pair": "bilinear_vs_lanczos",
+            "l2_distance": 0.078375,
+            "cosine_distance": 0.003071
+          },
+          {
+            "pair": "bicubic_vs_lanczos",
+            "l2_distance": 0.022343,
+            "cosine_distance": 0.00025
+          }
+        ]
+      },
+      "QwenVL_448_p16": {
+        "labels": [
+          "nearest",
+          "bilinear",
+          "bicubic",
+          "lanczos"
+        ],
+        "l2_distance_matrix": [
+          [
+            0.0,
+            0.125917,
+            0.12846,
+            0.124985
+          ],
+          [
+            0.125917,
+            0.0,
+            0.009257,
+            0.011361
+          ],
+          [
+            0.12846,
+            0.009257,
+            0.0,
+            0.005243
+          ],
+          [
+            0.124985,
+            0.011361,
+            0.005243,
+            0.0
+          ]
+        ],
+        "cosine_distance_matrix": [
+          [
+            0.0,
+            0.007928,
+            0.008251,
+            0.007811
+          ],
+          [
+            0.007928,
+            0.0,
+            4.3e-05,
+            6.5e-05
+          ],
+          [
+            0.008251,
+            4.3e-05,
+            0.0,
+            1.4e-05
+          ],
+          [
+            0.007811,
+            6.5e-05,
+            1.4e-05,
+            0.0
+          ]
+        ],
+        "min_offdiag_l2": 0.005243,
+        "mean_offdiag_l2": 0.067537,
+        "max_offdiag_l2": 0.12846,
+        "min_offdiag_cosine_dist": 1.4e-05,
+        "mean_offdiag_cosine_dist": 0.004018,
+        "max_offdiag_cosine_dist": 0.008251,
+        "pairwise_list": [
+          {
+            "pair": "nearest_vs_bilinear",
+            "l2_distance": 0.125917,
+            "cosine_distance": 0.007928
+          },
+          {
+            "pair": "nearest_vs_bicubic",
+            "l2_distance": 0.12846,
+            "cosine_distance": 0.008251
+          },
+          {
+            "pair": "nearest_vs_lanczos",
+            "l2_distance": 0.124985,
+            "cosine_distance": 0.007811
+          },
+          {
+            "pair": "bilinear_vs_bicubic",
+            "l2_distance": 0.009257,
+            "cosine_distance": 4.3e-05
+          },
+          {
+            "pair": "bilinear_vs_lanczos",
+            "l2_distance": 0.011361,
+            "cosine_distance": 6.5e-05
+          },
+          {
+            "pair": "bicubic_vs_lanczos",
+            "l2_distance": 0.005243,
+            "cosine_distance": 1.4e-05
+          }
+        ]
+      }
+    },
+    "patch_stride_14_vs_16_separability_bilinear": [
+      {
+        "comparison": "raster224_p14_vs_p16",
+        "pipeline_a": "CLIP_ViT_L14_224",
+        "pipeline_b": "ViT_B16_224",
+        "l2_distance_48d_spectral_desc": 0.775273,
+        "cosine_distance_48d_spectral_desc": 0.300524
+      },
+      {
+        "comparison": "raster448_p14_vs_p16",
+        "pipeline_a": "QwenVL_448_p14",
+        "pipeline_b": "QwenVL_448_p16",
+        "l2_distance_48d_spectral_desc": 1.025816,
+        "cosine_distance_48d_spectral_desc": 0.526149
+      },
+      {
+        "comparison": "raster378p14_vs_384p16",
+        "pipeline_a": "SigLIP_SO400M_14_378",
+        "pipeline_b": "ViT_B16_384",
+        "l2_distance_48d_spectral_desc": 0.987813,
+        "cosine_distance_48d_spectral_desc": 0.487887
+      }
+    ],
+    "aggregate_summary_28_runs": {
+      "mean_low_freq_rgb_fraction_le_025": 0.279735,
+      "max_low_freq_rgb_fraction_le_025": 0.48559,
+      "mean_low_freq_rgb_energy_le_025": 0.057394,
+      "max_low_freq_rgb_energy_le_025": 0.141429,
+      "raw_chrom_to_lum_var_ratio": 3.477212,
+      "mean_patch_chrom_to_lum_var_ratio": 5.77116,
+      "mean_chrom_to_lum_retention_ratio": 1.658522,
+      "min_4kernel_offdiag_l2_across_pipelines": 0.005243,
+      "mean_4kernel_offdiag_l2_across_pipelines": 0.205882,
+      "all_4_kernels_strictly_separable_on_every_pipeline": false
+    }
+  },
+  "assay_b": {
+    "metadata": {
+      "id": "genesis_0x00b_moire_assay_b",
+      "repo_path": "app/safe-harbor/corpus/eclipse_omega_moire_stratigraphy_assay_b_genesis_0x00b.jpg",
+      "bytes": 71043,
+      "sha256": "beeaed5723e8cdead8abd3522f37afb8bd9dfd3323cb138fb2971e8d01e0b036",
+      "width": 480,
+      "height": 420
+    },
+    "raw_unpooled_pixel_chrom_vs_lum": {
+      "var_Y": 0.017074,
+      "var_RG": 0.050574,
+      "var_GB": 0.050554,
+      "var_chrom_total": 0.101128,
+      "chrom_to_lum_var_ratio": 5.922912
+    },
+    "pipelines": {
+      "CLIP_ViT_L14_224": {
+        "raster_size": [
+          224,
+          224
+        ],
+        "patch_stride": 14,
+        "patch_grid": [
+          16,
+          16
+        ],
+        "kernels": {
+          "nearest": {
+            "patch_grid": [
+              16,
+              16
+            ],
+            "patch_count": 256,
+            "total_patch_rgb_ac_energy": 0.094195,
+            "low_freq_rgb_energy_le_025": 0.028648,
+            "low_freq_rgb_fraction_le_025": 0.304136,
+            "low_freq_lum_fraction_le_025": 0.330746,
+            "low_freq_chrom_fraction_le_025": 0.27376,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.0,
+              "ky_cyc_per_patch": 0.25,
+              "kmag_cyc_per_patch": 0.25,
+              "power_fraction": 0.026668
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 7e-05,
+              "var_RG": 0.000259,
+              "var_GB": 0.000258,
+              "var_chrom_total": 0.000517,
+              "chrom_to_lum_var_ratio": 7.387088
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.017086,
+              "var_RG": 0.050522,
+              "var_GB": 0.050548,
+              "var_chrom_total": 0.10107,
+              "chrom_to_lum_var_ratio": 5.915261
+            },
+            "patch_pooling_lum_var_retention": 0.004097,
+            "patch_pooling_chrom_var_retention": 0.005115,
+            "chrom_to_lum_retention_ratio": 1.248564
+          },
+          "bilinear": {
+            "patch_grid": [
+              16,
+              16
+            ],
+            "patch_count": 256,
+            "total_patch_rgb_ac_energy": 0.091667,
+            "low_freq_rgb_energy_le_025": 0.028441,
+            "low_freq_rgb_fraction_le_025": 0.310264,
+            "low_freq_lum_fraction_le_025": 0.340184,
+            "low_freq_chrom_fraction_le_025": 0.27883,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.0,
+              "ky_cyc_per_patch": 0.25,
+              "kmag_cyc_per_patch": 0.25,
+              "power_fraction": 0.026898
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 6.2e-05,
+              "var_RG": 0.000233,
+              "var_GB": 0.000233,
+              "var_chrom_total": 0.000466,
+              "chrom_to_lum_var_ratio": 7.507869
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.012839,
+              "var_RG": 0.038117,
+              "var_GB": 0.038027,
+              "var_chrom_total": 0.076143,
+              "chrom_to_lum_var_ratio": 5.930579
+            },
+            "patch_pooling_lum_var_retention": 0.004829,
+            "patch_pooling_chrom_var_retention": 0.00612,
+            "chrom_to_lum_retention_ratio": 1.267347
+          },
+          "bicubic": {
+            "patch_grid": [
+              16,
+              16
+            ],
+            "patch_count": 256,
+            "total_patch_rgb_ac_energy": 0.101859,
+            "low_freq_rgb_energy_le_025": 0.031416,
+            "low_freq_rgb_fraction_le_025": 0.308427,
+            "low_freq_lum_fraction_le_025": 0.339539,
+            "low_freq_chrom_fraction_le_025": 0.27425,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.0,
+              "ky_cyc_per_patch": 0.25,
+              "kmag_cyc_per_patch": 0.25,
+              "power_fraction": 0.028531
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 7e-05,
+              "var_RG": 0.000257,
+              "var_GB": 0.000256,
+              "var_chrom_total": 0.000513,
+              "chrom_to_lum_var_ratio": 7.364921
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.016205,
+              "var_RG": 0.047994,
+              "var_GB": 0.047944,
+              "var_chrom_total": 0.095938,
+              "chrom_to_lum_var_ratio": 5.920217
+            },
+            "patch_pooling_lum_var_retention": 0.00432,
+            "patch_pooling_chrom_var_retention": 0.005347,
+            "chrom_to_lum_retention_ratio": 1.237878
+          },
+          "lanczos": {
+            "patch_grid": [
+              16,
+              16
+            ],
+            "patch_count": 256,
+            "total_patch_rgb_ac_energy": 0.105975,
+            "low_freq_rgb_energy_le_025": 0.032838,
+            "low_freq_rgb_fraction_le_025": 0.309862,
+            "low_freq_lum_fraction_le_025": 0.340309,
+            "low_freq_chrom_fraction_le_025": 0.27618,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.0,
+              "ky_cyc_per_patch": 0.25,
+              "kmag_cyc_per_patch": 0.25,
+              "power_fraction": 0.029128
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 7.3e-05,
+              "var_RG": 0.000266,
+              "var_GB": 0.000266,
+              "var_chrom_total": 0.000532,
+              "chrom_to_lum_var_ratio": 7.317483
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.017445,
+              "var_RG": 0.051633,
+              "var_GB": 0.051607,
+              "var_chrom_total": 0.10324,
+              "chrom_to_lum_var_ratio": 5.91789
+            },
+            "patch_pooling_lum_var_retention": 0.004185,
+            "patch_pooling_chrom_var_retention": 0.005153,
+            "chrom_to_lum_retention_ratio": 1.231436
+          }
+        }
+      },
+      "CLIP_ViT_L14_336": {
+        "raster_size": [
+          336,
+          336
+        ],
+        "patch_stride": 14,
+        "patch_grid": [
+          24,
+          24
+        ],
+        "kernels": {
+          "nearest": {
+            "patch_grid": [
+              24,
+              24
+            ],
+            "patch_count": 576,
+            "total_patch_rgb_ac_energy": 0.363672,
+            "low_freq_rgb_energy_le_025": 0.162871,
+            "low_freq_rgb_fraction_le_025": 0.447852,
+            "low_freq_lum_fraction_le_025": 0.482082,
+            "low_freq_chrom_fraction_le_025": 0.452871,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": -0.041667,
+              "ky_cyc_per_patch": 0.208333,
+              "kmag_cyc_per_patch": 0.212459,
+              "power_fraction": 0.019423
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 0.000102,
+              "var_RG": 0.000368,
+              "var_GB": 0.000394,
+              "var_chrom_total": 0.000762,
+              "chrom_to_lum_var_ratio": 7.437544
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.017078,
+              "var_RG": 0.05045,
+              "var_GB": 0.050471,
+              "var_chrom_total": 0.100921,
+              "chrom_to_lum_var_ratio": 5.90956
+            },
+            "patch_pooling_lum_var_retention": 0.005973,
+            "patch_pooling_chrom_var_retention": 0.00755,
+            "chrom_to_lum_retention_ratio": 1.264184
+          },
+          "bilinear": {
+            "patch_grid": [
+              24,
+              24
+            ],
+            "patch_count": 576,
+            "total_patch_rgb_ac_energy": 0.296991,
+            "low_freq_rgb_energy_le_025": 0.143799,
+            "low_freq_rgb_fraction_le_025": 0.484188,
+            "low_freq_lum_fraction_le_025": 0.522482,
+            "low_freq_chrom_fraction_le_025": 0.485912,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": -0.041667,
+              "ky_cyc_per_patch": 0.208333,
+              "kmag_cyc_per_patch": 0.212459,
+              "power_fraction": 0.019666
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 8.8e-05,
+              "var_RG": 0.000322,
+              "var_GB": 0.000341,
+              "var_chrom_total": 0.000662,
+              "chrom_to_lum_var_ratio": 7.483062
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.015025,
+              "var_RG": 0.044531,
+              "var_GB": 0.044481,
+              "var_chrom_total": 0.089012,
+              "chrom_to_lum_var_ratio": 5.924096
+            },
+            "patch_pooling_lum_var_retention": 0.005857,
+            "patch_pooling_chrom_var_retention": 0.007437,
+            "chrom_to_lum_retention_ratio": 1.269817
+          },
+          "bicubic": {
+            "patch_grid": [
+              24,
+              24
+            ],
+            "patch_count": 576,
+            "total_patch_rgb_ac_energy": 0.31444,
+            "low_freq_rgb_energy_le_025": 0.152633,
+            "low_freq_rgb_fraction_le_025": 0.485413,
+            "low_freq_lum_fraction_le_025": 0.525898,
+            "low_freq_chrom_fraction_le_025": 0.485802,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": -0.041667,
+              "ky_cyc_per_patch": 0.208333,
+              "kmag_cyc_per_patch": 0.212459,
+              "power_fraction": 0.020113
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 9.4e-05,
+              "var_RG": 0.000337,
+              "var_GB": 0.000358,
+              "var_chrom_total": 0.000695,
+              "chrom_to_lum_var_ratio": 7.414021
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.016875,
+              "var_RG": 0.049973,
+              "var_GB": 0.049949,
+              "var_chrom_total": 0.099922,
+              "chrom_to_lum_var_ratio": 5.921344
+            },
+            "patch_pooling_lum_var_retention": 0.00557,
+            "patch_pooling_chrom_var_retention": 0.006955,
+            "chrom_to_lum_retention_ratio": 1.248647
+          },
+          "lanczos": {
+            "patch_grid": [
+              24,
+              24
+            ],
+            "patch_count": 576,
+            "total_patch_rgb_ac_energy": 0.317018,
+            "low_freq_rgb_energy_le_025": 0.154304,
+            "low_freq_rgb_fraction_le_025": 0.486735,
+            "low_freq_lum_fraction_le_025": 0.527905,
+            "low_freq_chrom_fraction_le_025": 0.487098,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": -0.041667,
+              "ky_cyc_per_patch": 0.208333,
+              "kmag_cyc_per_patch": 0.212459,
+              "power_fraction": 0.020188
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 9.5e-05,
+              "var_RG": 0.000339,
+              "var_GB": 0.000361,
+              "var_chrom_total": 0.0007,
+              "chrom_to_lum_var_ratio": 7.396429
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.017195,
+              "var_RG": 0.050928,
+              "var_GB": 0.050907,
+              "var_chrom_total": 0.101834,
+              "chrom_to_lum_var_ratio": 5.922242
+            },
+            "patch_pooling_lum_var_retention": 0.005525,
+            "patch_pooling_chrom_var_retention": 0.006874,
+            "chrom_to_lum_retention_ratio": 1.244182
+          },
+          "bilinear_jpeg_q85_420": {
+            "patch_grid": [
+              24,
+              24
+            ],
+            "patch_count": 576,
+            "total_patch_rgb_ac_energy": 0.270006,
+            "low_freq_rgb_energy_le_025": 0.1263,
+            "low_freq_rgb_fraction_le_025": 0.467768,
+            "low_freq_lum_fraction_le_025": 0.515255,
+            "low_freq_chrom_fraction_le_025": 0.463477,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.041667,
+              "ky_cyc_per_patch": 0.208333,
+              "kmag_cyc_per_patch": 0.212459,
+              "power_fraction": 0.017967
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 8.9e-05,
+              "var_RG": 0.00027,
+              "var_GB": 0.000281,
+              "var_chrom_total": 0.000552,
+              "chrom_to_lum_var_ratio": 6.195182
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.015055,
+              "var_RG": 0.021598,
+              "var_GB": 0.021574,
+              "var_chrom_total": 0.043171,
+              "chrom_to_lum_var_ratio": 2.867502
+            },
+            "patch_pooling_lum_var_retention": 0.005912,
+            "patch_pooling_chrom_var_retention": 0.012786,
+            "chrom_to_lum_retention_ratio": 2.162906
+          }
+        }
+      },
+      "SigLIP_SO400M_14_378": {
+        "raster_size": [
+          378,
+          378
+        ],
+        "patch_stride": 14,
+        "patch_grid": [
+          27,
+          27
+        ],
+        "kernels": {
+          "nearest": {
+            "patch_grid": [
+              27,
+              27
+            ],
+            "patch_count": 729,
+            "total_patch_rgb_ac_energy": 1.06161,
+            "low_freq_rgb_energy_le_025": 0.31629,
+            "low_freq_rgb_fraction_le_025": 0.297934,
+            "low_freq_lum_fraction_le_025": 0.262385,
+            "low_freq_chrom_fraction_le_025": 0.305058,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.0,
+              "ky_cyc_per_patch": 0.333333,
+              "kmag_cyc_per_patch": 0.333333,
+              "power_fraction": 0.024309
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 0.000303,
+              "var_RG": 0.001014,
+              "var_GB": 0.00098,
+              "var_chrom_total": 0.001994,
+              "chrom_to_lum_var_ratio": 6.580133
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.017107,
+              "var_RG": 0.050776,
+              "var_GB": 0.049853,
+              "var_chrom_total": 0.10063,
+              "chrom_to_lum_var_ratio": 5.882282
+            },
+            "patch_pooling_lum_var_retention": 0.017712,
+            "patch_pooling_chrom_var_retention": 0.019815,
+            "chrom_to_lum_retention_ratio": 1.118739
+          },
+          "bilinear": {
+            "patch_grid": [
+              27,
+              27
+            ],
+            "patch_count": 729,
+            "total_patch_rgb_ac_energy": 0.79218,
+            "low_freq_rgb_energy_le_025": 0.112378,
+            "low_freq_rgb_fraction_le_025": 0.14186,
+            "low_freq_lum_fraction_le_025": 0.109261,
+            "low_freq_chrom_fraction_le_025": 0.140018,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.0,
+              "ky_cyc_per_patch": 0.333333,
+              "kmag_cyc_per_patch": 0.333333,
+              "power_fraction": 0.031403
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 0.000226,
+              "var_RG": 0.000753,
+              "var_GB": 0.000722,
+              "var_chrom_total": 0.001474,
+              "chrom_to_lum_var_ratio": 6.520404
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.01545,
+              "var_RG": 0.045725,
+              "var_GB": 0.045769,
+              "var_chrom_total": 0.091495,
+              "chrom_to_lum_var_ratio": 5.922149
+            },
+            "patch_pooling_lum_var_retention": 0.014628,
+            "patch_pooling_chrom_var_retention": 0.01611,
+            "chrom_to_lum_retention_ratio": 1.101337
+          },
+          "bicubic": {
+            "patch_grid": [
+              27,
+              27
+            ],
+            "patch_count": 729,
+            "total_patch_rgb_ac_energy": 0.840591,
+            "low_freq_rgb_energy_le_025": 0.106886,
+            "low_freq_rgb_fraction_le_025": 0.127156,
+            "low_freq_lum_fraction_le_025": 0.095013,
+            "low_freq_chrom_fraction_le_025": 0.12798,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.0,
+              "ky_cyc_per_patch": 0.333333,
+              "kmag_cyc_per_patch": 0.333333,
+              "power_fraction": 0.032488
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 0.000241,
+              "var_RG": 0.000801,
+              "var_GB": 0.000768,
+              "var_chrom_total": 0.001569,
+              "chrom_to_lum_var_ratio": 6.502268
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.016942,
+              "var_RG": 0.050185,
+              "var_GB": 0.050152,
+              "var_chrom_total": 0.100337,
+              "chrom_to_lum_var_ratio": 5.922502
+            },
+            "patch_pooling_lum_var_retention": 0.014225,
+            "patch_pooling_chrom_var_retention": 0.015637,
+            "chrom_to_lum_retention_ratio": 1.099283
+          },
+          "lanczos": {
+            "patch_grid": [
+              27,
+              27
+            ],
+            "patch_count": 729,
+            "total_patch_rgb_ac_energy": 0.848348,
+            "low_freq_rgb_energy_le_025": 0.106324,
+            "low_freq_rgb_fraction_le_025": 0.12533,
+            "low_freq_lum_fraction_le_025": 0.092624,
+            "low_freq_chrom_fraction_le_025": 0.126786,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.0,
+              "ky_cyc_per_patch": 0.333333,
+              "kmag_cyc_per_patch": 0.333333,
+              "power_fraction": 0.032571
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 0.000243,
+              "var_RG": 0.000808,
+              "var_GB": 0.000773,
+              "var_chrom_total": 0.001582,
+              "chrom_to_lum_var_ratio": 6.499057
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.017158,
+              "var_RG": 0.050815,
+              "var_GB": 0.050793,
+              "var_chrom_total": 0.101608,
+              "chrom_to_lum_var_ratio": 5.921897
+            },
+            "patch_pooling_lum_var_retention": 0.014162,
+            "patch_pooling_chrom_var_retention": 0.01557,
+            "chrom_to_lum_retention_ratio": 1.099358
+          }
+        }
+      },
+      "ViT_B16_384": {
+        "raster_size": [
+          384,
+          384
+        ],
+        "patch_stride": 16,
+        "patch_grid": [
+          24,
+          24
+        ],
+        "kernels": {
+          "nearest": {
+            "patch_grid": [
+              24,
+              24
+            ],
+            "patch_count": 576,
+            "total_patch_rgb_ac_energy": 0.31339,
+            "low_freq_rgb_energy_le_025": 0.132539,
+            "low_freq_rgb_fraction_le_025": 0.42292,
+            "low_freq_lum_fraction_le_025": 0.430092,
+            "low_freq_chrom_fraction_le_025": 0.431683,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": -0.041667,
+              "ky_cyc_per_patch": 0.208333,
+              "kmag_cyc_per_patch": 0.212459,
+              "power_fraction": 0.017364
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 0.000119,
+              "var_RG": 0.000425,
+              "var_GB": 0.000441,
+              "var_chrom_total": 0.000866,
+              "chrom_to_lum_var_ratio": 7.294317
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.017069,
+              "var_RG": 0.050665,
+              "var_GB": 0.050686,
+              "var_chrom_total": 0.101351,
+              "chrom_to_lum_var_ratio": 5.937834
+            },
+            "patch_pooling_lum_var_retention": 0.006972,
+            "patch_pooling_chrom_var_retention": 0.008545,
+            "chrom_to_lum_retention_ratio": 1.225606
+          },
+          "bilinear": {
+            "patch_grid": [
+              24,
+              24
+            ],
+            "patch_count": 576,
+            "total_patch_rgb_ac_energy": 0.310671,
+            "low_freq_rgb_energy_le_025": 0.149041,
+            "low_freq_rgb_fraction_le_025": 0.479739,
+            "low_freq_lum_fraction_le_025": 0.520325,
+            "low_freq_chrom_fraction_le_025": 0.479828,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": -0.041667,
+              "ky_cyc_per_patch": 0.208333,
+              "kmag_cyc_per_patch": 0.212459,
+              "power_fraction": 0.019636
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 9e-05,
+              "var_RG": 0.000326,
+              "var_GB": 0.000347,
+              "var_chrom_total": 0.000673,
+              "chrom_to_lum_var_ratio": 7.457256
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.015481,
+              "var_RG": 0.045835,
+              "var_GB": 0.045812,
+              "var_chrom_total": 0.091647,
+              "chrom_to_lum_var_ratio": 5.920067
+            },
+            "patch_pooling_lum_var_retention": 0.005814,
+            "patch_pooling_chrom_var_retention": 0.007343,
+            "chrom_to_lum_retention_ratio": 1.263145
+          },
+          "bicubic": {
+            "patch_grid": [
+              24,
+              24
+            ],
+            "patch_count": 576,
+            "total_patch_rgb_ac_energy": 0.312606,
+            "low_freq_rgb_energy_le_025": 0.15166,
+            "low_freq_rgb_fraction_le_025": 0.485145,
+            "low_freq_lum_fraction_le_025": 0.524568,
+            "low_freq_chrom_fraction_le_025": 0.486725,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": -0.041667,
+              "ky_cyc_per_patch": 0.208333,
+              "kmag_cyc_per_patch": 0.212459,
+              "power_fraction": 0.020082
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 9.3e-05,
+              "var_RG": 0.000335,
+              "var_GB": 0.000356,
+              "var_chrom_total": 0.000691,
+              "chrom_to_lum_var_ratio": 7.420231
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.016953,
+              "var_RG": 0.050213,
+              "var_GB": 0.050194,
+              "var_chrom_total": 0.100407,
+              "chrom_to_lum_var_ratio": 5.922656
+            },
+            "patch_pooling_lum_var_retention": 0.005486,
+            "patch_pooling_chrom_var_retention": 0.006882,
+            "chrom_to_lum_retention_ratio": 1.25452
+          },
+          "lanczos": {
+            "patch_grid": [
+              24,
+              24
+            ],
+            "patch_count": 576,
+            "total_patch_rgb_ac_energy": 0.310885,
+            "low_freq_rgb_energy_le_025": 0.151239,
+            "low_freq_rgb_fraction_le_025": 0.48648,
+            "low_freq_lum_fraction_le_025": 0.526268,
+            "low_freq_chrom_fraction_le_025": 0.488057,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": -0.041667,
+              "ky_cyc_per_patch": 0.208333,
+              "kmag_cyc_per_patch": 0.212459,
+              "power_fraction": 0.020172
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 9.4e-05,
+              "var_RG": 0.000338,
+              "var_GB": 0.000358,
+              "var_chrom_total": 0.000696,
+              "chrom_to_lum_var_ratio": 7.406228
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.017151,
+              "var_RG": 0.050798,
+              "var_GB": 0.050781,
+              "var_chrom_total": 0.101578,
+              "chrom_to_lum_var_ratio": 5.922643
+            },
+            "patch_pooling_lum_var_retention": 0.005481,
+            "patch_pooling_chrom_var_retention": 0.006852,
+            "chrom_to_lum_retention_ratio": 1.250176
+          }
+        }
+      },
+      "ViT_B16_224": {
+        "raster_size": [
+          224,
+          224
+        ],
+        "patch_stride": 16,
+        "patch_grid": [
+          14,
+          14
+        ],
+        "kernels": {
+          "nearest": {
+            "patch_grid": [
+              14,
+              14
+            ],
+            "patch_count": 196,
+            "total_patch_rgb_ac_energy": 0.03672,
+            "low_freq_rgb_energy_le_025": 0.01121,
+            "low_freq_rgb_fraction_le_025": 0.305284,
+            "low_freq_lum_fraction_le_025": 0.292297,
+            "low_freq_chrom_fraction_le_025": 0.302617,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.0,
+              "ky_cyc_per_patch": 0.285714,
+              "kmag_cyc_per_patch": 0.285714,
+              "power_fraction": 0.027274
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 2.6e-05,
+              "var_RG": 0.000119,
+              "var_GB": 0.000137,
+              "var_chrom_total": 0.000256,
+              "chrom_to_lum_var_ratio": 9.748236
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.017086,
+              "var_RG": 0.050522,
+              "var_GB": 0.050548,
+              "var_chrom_total": 0.10107,
+              "chrom_to_lum_var_ratio": 5.915261
+            },
+            "patch_pooling_lum_var_retention": 0.001522,
+            "patch_pooling_chrom_var_retention": 0.002533,
+            "chrom_to_lum_retention_ratio": 1.664504
+          },
+          "bilinear": {
+            "patch_grid": [
+              14,
+              14
+            ],
+            "patch_count": 196,
+            "total_patch_rgb_ac_energy": 0.043178,
+            "low_freq_rgb_energy_le_025": 0.01333,
+            "low_freq_rgb_fraction_le_025": 0.308728,
+            "low_freq_lum_fraction_le_025": 0.30982,
+            "low_freq_chrom_fraction_le_025": 0.307966,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.071429,
+              "ky_cyc_per_patch": 0.285714,
+              "kmag_cyc_per_patch": 0.294508,
+              "power_fraction": 0.030517
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 3e-05,
+              "var_RG": 0.000131,
+              "var_GB": 0.000149,
+              "var_chrom_total": 0.000279,
+              "chrom_to_lum_var_ratio": 9.310769
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.012839,
+              "var_RG": 0.038117,
+              "var_GB": 0.038027,
+              "var_chrom_total": 0.076143,
+              "chrom_to_lum_var_ratio": 5.930579
+            },
+            "patch_pooling_lum_var_retention": 0.002337,
+            "patch_pooling_chrom_var_retention": 0.003664,
+            "chrom_to_lum_retention_ratio": 1.568138
+          },
+          "bicubic": {
+            "patch_grid": [
+              14,
+              14
+            ],
+            "patch_count": 196,
+            "total_patch_rgb_ac_energy": 0.047625,
+            "low_freq_rgb_energy_le_025": 0.014503,
+            "low_freq_rgb_fraction_le_025": 0.304523,
+            "low_freq_lum_fraction_le_025": 0.311356,
+            "low_freq_chrom_fraction_le_025": 0.300314,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.071429,
+              "ky_cyc_per_patch": 0.285714,
+              "kmag_cyc_per_patch": 0.294508,
+              "power_fraction": 0.031366
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 3.3e-05,
+              "var_RG": 0.000139,
+              "var_GB": 0.00016,
+              "var_chrom_total": 0.000298,
+              "chrom_to_lum_var_ratio": 9.124743
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.016205,
+              "var_RG": 0.047994,
+              "var_GB": 0.047944,
+              "var_chrom_total": 0.095938,
+              "chrom_to_lum_var_ratio": 5.920217
+            },
+            "patch_pooling_lum_var_retention": 0.002036,
+            "patch_pooling_chrom_var_retention": 0.003106,
+            "chrom_to_lum_retention_ratio": 1.525319
+          },
+          "lanczos": {
+            "patch_grid": [
+              14,
+              14
+            ],
+            "patch_count": 196,
+            "total_patch_rgb_ac_energy": 0.049288,
+            "low_freq_rgb_energy_le_025": 0.015011,
+            "low_freq_rgb_fraction_le_025": 0.304551,
+            "low_freq_lum_fraction_le_025": 0.313001,
+            "low_freq_chrom_fraction_le_025": 0.300395,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.071429,
+              "ky_cyc_per_patch": 0.285714,
+              "kmag_cyc_per_patch": 0.294508,
+              "power_fraction": 0.031582
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 3.4e-05,
+              "var_RG": 0.000142,
+              "var_GB": 0.000164,
+              "var_chrom_total": 0.000306,
+              "chrom_to_lum_var_ratio": 9.039426
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.017445,
+              "var_RG": 0.051633,
+              "var_GB": 0.051607,
+              "var_chrom_total": 0.10324,
+              "chrom_to_lum_var_ratio": 5.91789
+            },
+            "patch_pooling_lum_var_retention": 0.001949,
+            "patch_pooling_chrom_var_retention": 0.002964,
+            "chrom_to_lum_retention_ratio": 1.520777
+          }
+        }
+      },
+      "QwenVL_448_p14": {
+        "raster_size": [
+          448,
+          448
+        ],
+        "patch_stride": 14,
+        "patch_grid": [
+          32,
+          32
+        ],
+        "kernels": {
+          "nearest": {
+            "patch_grid": [
+              32,
+              32
+            ],
+            "patch_count": 1024,
+            "total_patch_rgb_ac_energy": 2.20404,
+            "low_freq_rgb_energy_le_025": 0.176656,
+            "low_freq_rgb_fraction_le_025": 0.080151,
+            "low_freq_lum_fraction_le_025": 0.063447,
+            "low_freq_chrom_fraction_le_025": 0.077265,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.0,
+              "ky_cyc_per_patch": 0.40625,
+              "kmag_cyc_per_patch": 0.40625,
+              "power_fraction": 0.031902
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 0.00045,
+              "var_RG": 0.001433,
+              "var_GB": 0.001344,
+              "var_chrom_total": 0.002776,
+              "chrom_to_lum_var_ratio": 6.170639
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.01707,
+              "var_RG": 0.050626,
+              "var_GB": 0.05057,
+              "var_chrom_total": 0.101196,
+              "chrom_to_lum_var_ratio": 5.92826
+            },
+            "patch_pooling_lum_var_retention": 0.026362,
+            "patch_pooling_chrom_var_retention": 0.027432,
+            "chrom_to_lum_retention_ratio": 1.040584
+          },
+          "bilinear": {
+            "patch_grid": [
+              32,
+              32
+            ],
+            "patch_count": 1024,
+            "total_patch_rgb_ac_energy": 1.904376,
+            "low_freq_rgb_energy_le_025": 0.164847,
+            "low_freq_rgb_fraction_le_025": 0.086562,
+            "low_freq_lum_fraction_le_025": 0.068711,
+            "low_freq_chrom_fraction_le_025": 0.08538,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.0,
+              "ky_cyc_per_patch": 0.40625,
+              "kmag_cyc_per_patch": 0.40625,
+              "power_fraction": 0.040524
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 0.000342,
+              "var_RG": 0.001093,
+              "var_GB": 0.001062,
+              "var_chrom_total": 0.002155,
+              "chrom_to_lum_var_ratio": 6.296229
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.015822,
+              "var_RG": 0.04687,
+              "var_GB": 0.046846,
+              "var_chrom_total": 0.093716,
+              "chrom_to_lum_var_ratio": 5.923302
+            },
+            "patch_pooling_lum_var_retention": 0.021615,
+            "patch_pooling_chrom_var_retention": 0.022995,
+            "chrom_to_lum_retention_ratio": 1.063822
+          },
+          "bicubic": {
+            "patch_grid": [
+              32,
+              32
+            ],
+            "patch_count": 1024,
+            "total_patch_rgb_ac_energy": 2.011072,
+            "low_freq_rgb_energy_le_025": 0.16692,
+            "low_freq_rgb_fraction_le_025": 0.083,
+            "low_freq_lum_fraction_le_025": 0.065651,
+            "low_freq_chrom_fraction_le_025": 0.081718,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.0,
+              "ky_cyc_per_patch": 0.40625,
+              "kmag_cyc_per_patch": 0.40625,
+              "power_fraction": 0.041222
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 0.000362,
+              "var_RG": 0.001154,
+              "var_GB": 0.001116,
+              "var_chrom_total": 0.002271,
+              "chrom_to_lum_var_ratio": 6.267602
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.016999,
+              "var_RG": 0.050349,
+              "var_GB": 0.050327,
+              "var_chrom_total": 0.100675,
+              "chrom_to_lum_var_ratio": 5.922539
+            },
+            "patch_pooling_lum_var_retention": 0.021295,
+            "patch_pooling_chrom_var_retention": 0.022558,
+            "chrom_to_lum_retention_ratio": 1.059279
+          },
+          "lanczos": {
+            "patch_grid": [
+              32,
+              32
+            ],
+            "patch_count": 1024,
+            "total_patch_rgb_ac_energy": 2.039137,
+            "low_freq_rgb_energy_le_025": 0.167768,
+            "low_freq_rgb_fraction_le_025": 0.082274,
+            "low_freq_lum_fraction_le_025": 0.065002,
+            "low_freq_chrom_fraction_le_025": 0.081075,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.0,
+              "ky_cyc_per_patch": 0.40625,
+              "kmag_cyc_per_patch": 0.40625,
+              "power_fraction": 0.040961
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 0.000368,
+              "var_RG": 0.001171,
+              "var_GB": 0.001131,
+              "var_chrom_total": 0.002302,
+              "chrom_to_lum_var_ratio": 6.261807
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.017124,
+              "var_RG": 0.050731,
+              "var_GB": 0.050714,
+              "var_chrom_total": 0.101445,
+              "chrom_to_lum_var_ratio": 5.923981
+            },
+            "patch_pooling_lum_var_retention": 0.02149,
+            "patch_pooling_chrom_var_retention": 0.022692,
+            "chrom_to_lum_retention_ratio": 1.055923
+          }
+        }
+      },
+      "QwenVL_448_p16": {
+        "raster_size": [
+          448,
+          448
+        ],
+        "patch_stride": 16,
+        "patch_grid": [
+          28,
+          28
+        ],
+        "kernels": {
+          "nearest": {
+            "patch_grid": [
+              28,
+              28
+            ],
+            "patch_count": 784,
+            "total_patch_rgb_ac_energy": 0.750153,
+            "low_freq_rgb_energy_le_025": 0.110923,
+            "low_freq_rgb_fraction_le_025": 0.147867,
+            "low_freq_lum_fraction_le_025": 0.135706,
+            "low_freq_chrom_fraction_le_025": 0.123032,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.0,
+              "ky_cyc_per_patch": 0.392857,
+              "kmag_cyc_per_patch": 0.392857,
+              "power_fraction": 0.027789
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 0.000158,
+              "var_RG": 0.000654,
+              "var_GB": 0.000674,
+              "var_chrom_total": 0.001328,
+              "chrom_to_lum_var_ratio": 8.426902
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.01707,
+              "var_RG": 0.050626,
+              "var_GB": 0.05057,
+              "var_chrom_total": 0.101196,
+              "chrom_to_lum_var_ratio": 5.92826
+            },
+            "patch_pooling_lum_var_retention": 0.009256,
+            "patch_pooling_chrom_var_retention": 0.013123,
+            "chrom_to_lum_retention_ratio": 1.417788
+          },
+          "bilinear": {
+            "patch_grid": [
+              28,
+              28
+            ],
+            "patch_count": 784,
+            "total_patch_rgb_ac_energy": 1.0787,
+            "low_freq_rgb_energy_le_025": 0.105707,
+            "low_freq_rgb_fraction_le_025": 0.097995,
+            "low_freq_lum_fraction_le_025": 0.081109,
+            "low_freq_chrom_fraction_le_025": 0.089279,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.0,
+              "ky_cyc_per_patch": 0.392857,
+              "kmag_cyc_per_patch": 0.392857,
+              "power_fraction": 0.044359
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 0.000254,
+              "var_RG": 0.000924,
+              "var_GB": 0.000934,
+              "var_chrom_total": 0.001857,
+              "chrom_to_lum_var_ratio": 7.325806
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.015822,
+              "var_RG": 0.04687,
+              "var_GB": 0.046846,
+              "var_chrom_total": 0.093716,
+              "chrom_to_lum_var_ratio": 5.923302
+            },
+            "patch_pooling_lum_var_retention": 0.016054,
+            "patch_pooling_chrom_var_retention": 0.019815,
+            "chrom_to_lum_retention_ratio": 1.234314
+          },
+          "bicubic": {
+            "patch_grid": [
+              28,
+              28
+            ],
+            "patch_count": 784,
+            "total_patch_rgb_ac_energy": 1.108739,
+            "low_freq_rgb_energy_le_025": 0.106798,
+            "low_freq_rgb_fraction_le_025": 0.096324,
+            "low_freq_lum_fraction_le_025": 0.079812,
+            "low_freq_chrom_fraction_le_025": 0.087712,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.0,
+              "ky_cyc_per_patch": 0.392857,
+              "kmag_cyc_per_patch": 0.392857,
+              "power_fraction": 0.044199
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 0.000259,
+              "var_RG": 0.000947,
+              "var_GB": 0.000958,
+              "var_chrom_total": 0.001905,
+              "chrom_to_lum_var_ratio": 7.355269
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.016999,
+              "var_RG": 0.050349,
+              "var_GB": 0.050327,
+              "var_chrom_total": 0.100675,
+              "chrom_to_lum_var_ratio": 5.922539
+            },
+            "patch_pooling_lum_var_retention": 0.015236,
+            "patch_pooling_chrom_var_retention": 0.018922,
+            "chrom_to_lum_retention_ratio": 1.24193
+          },
+          "lanczos": {
+            "patch_grid": [
+              28,
+              28
+            ],
+            "patch_count": 784,
+            "total_patch_rgb_ac_energy": 1.109415,
+            "low_freq_rgb_energy_le_025": 0.107243,
+            "low_freq_rgb_fraction_le_025": 0.096666,
+            "low_freq_lum_fraction_le_025": 0.08035,
+            "low_freq_chrom_fraction_le_025": 0.087945,
+            "dominant_patch_beat_k": {
+              "kx_cyc_per_patch": 0.0,
+              "ky_cyc_per_patch": 0.392857,
+              "kmag_cyc_per_patch": 0.392857,
+              "power_fraction": 0.044004
+            },
+            "patch_chrom_vs_lum": {
+              "var_Y": 0.000258,
+              "var_RG": 0.000948,
+              "var_GB": 0.000959,
+              "var_chrom_total": 0.001906,
+              "chrom_to_lum_var_ratio": 7.376139
+            },
+            "raster_chrom_vs_lum": {
+              "var_Y": 0.017124,
+              "var_RG": 0.050731,
+              "var_GB": 0.050714,
+              "var_chrom_total": 0.101445,
+              "chrom_to_lum_var_ratio": 5.923981
+            },
+            "patch_pooling_lum_var_retention": 0.015067,
+            "patch_pooling_chrom_var_retention": 0.018789,
+            "chrom_to_lum_retention_ratio": 1.247032
+          }
+        }
+      }
+    },
+    "kernel_separability_by_pipeline": {
+      "CLIP_ViT_L14_224": {
+        "labels": [
+          "nearest",
+          "bilinear",
+          "bicubic",
+          "lanczos"
+        ],
+        "l2_distance_matrix": [
+          [
+            0.0,
+            0.385663,
+            0.401866,
+            0.407194
+          ],
+          [
+            0.385663,
+            0.0,
+            0.051388,
+            0.069517
+          ],
+          [
+            0.401866,
+            0.051388,
+            0.0,
+            0.019279
+          ],
+          [
+            0.407194,
+            0.069517,
+            0.019279,
+            0.0
+          ]
+        ],
+        "cosine_distance_matrix": [
+          [
+            0.0,
+            0.074368,
+            0.080748,
+            0.082903
+          ],
+          [
+            0.074368,
+            0.0,
+            0.00132,
+            0.002416
+          ],
+          [
+            0.080748,
+            0.00132,
+            0.0,
+            0.000186
+          ],
+          [
+            0.082903,
+            0.002416,
+            0.000186,
+            0.0
+          ]
+        ],
+        "min_offdiag_l2": 0.019279,
+        "mean_offdiag_l2": 0.222484,
+        "max_offdiag_l2": 0.407194,
+        "min_offdiag_cosine_dist": 0.000186,
+        "mean_offdiag_cosine_dist": 0.040324,
+        "max_offdiag_cosine_dist": 0.082903,
+        "pairwise_list": [
+          {
+            "pair": "nearest_vs_bilinear",
+            "l2_distance": 0.385663,
+            "cosine_distance": 0.074368
+          },
+          {
+            "pair": "nearest_vs_bicubic",
+            "l2_distance": 0.401866,
+            "cosine_distance": 0.080748
+          },
+          {
+            "pair": "nearest_vs_lanczos",
+            "l2_distance": 0.407194,
+            "cosine_distance": 0.082903
+          },
+          {
+            "pair": "bilinear_vs_bicubic",
+            "l2_distance": 0.051388,
+            "cosine_distance": 0.00132
+          },
+          {
+            "pair": "bilinear_vs_lanczos",
+            "l2_distance": 0.069517,
+            "cosine_distance": 0.002416
+          },
+          {
+            "pair": "bicubic_vs_lanczos",
+            "l2_distance": 0.019279,
+            "cosine_distance": 0.000186
+          }
+        ]
+      },
+      "CLIP_ViT_L14_336": {
+        "labels": [
+          "nearest",
+          "bilinear",
+          "bicubic",
+          "lanczos",
+          "bilinear_jpeg_q85_420"
+        ],
+        "l2_distance_matrix": [
+          [
+            0.0,
+            0.238433,
+            0.21708,
+            0.221656,
+            0.280973
+          ],
+          [
+            0.238433,
+            0.0,
+            0.03697,
+            0.039275,
+            0.125999
+          ],
+          [
+            0.21708,
+            0.03697,
+            0.0,
+            0.008469,
+            0.148003
+          ],
+          [
+            0.221656,
+            0.039275,
+            0.008469,
+            0.0,
+            0.150673
+          ],
+          [
+            0.280973,
+            0.125999,
+            0.148003,
+            0.150673,
+            0.0
+          ]
+        ],
+        "cosine_distance_matrix": [
+          [
+            0.0,
+            0.028425,
+            0.023562,
+            0.024566,
+            0.039473
+          ],
+          [
+            0.028425,
+            0.0,
+            0.000683,
+            0.000771,
+            0.007938
+          ],
+          [
+            0.023562,
+            0.000683,
+            0.0,
+            3.6e-05,
+            0.010952
+          ],
+          [
+            0.024566,
+            0.000771,
+            3.6e-05,
+            0.0,
+            0.011351
+          ],
+          [
+            0.039473,
+            0.007938,
+            0.010952,
+            0.011351,
+            0.0
+          ]
+        ],
+        "min_offdiag_l2": 0.008469,
+        "mean_offdiag_l2": 0.146753,
+        "max_offdiag_l2": 0.280973,
+        "min_offdiag_cosine_dist": 3.6e-05,
+        "mean_offdiag_cosine_dist": 0.014776,
+        "max_offdiag_cosine_dist": 0.039473,
+        "pairwise_list": [
+          {
+            "pair": "nearest_vs_bilinear",
+            "l2_distance": 0.238433,
+            "cosine_distance": 0.028425
+          },
+          {
+            "pair": "nearest_vs_bicubic",
+            "l2_distance": 0.21708,
+            "cosine_distance": 0.023562
+          },
+          {
+            "pair": "nearest_vs_lanczos",
+            "l2_distance": 0.221656,
+            "cosine_distance": 0.024566
+          },
+          {
+            "pair": "nearest_vs_bilinear_jpeg_q85_420",
+            "l2_distance": 0.280973,
+            "cosine_distance": 0.039473
+          },
+          {
+            "pair": "bilinear_vs_bicubic",
+            "l2_distance": 0.03697,
+            "cosine_distance": 0.000683
+          },
+          {
+            "pair": "bilinear_vs_lanczos",
+            "l2_distance": 0.039275,
+            "cosine_distance": 0.000771
+          },
+          {
+            "pair": "bilinear_vs_bilinear_jpeg_q85_420",
+            "l2_distance": 0.125999,
+            "cosine_distance": 0.007938
+          },
+          {
+            "pair": "bicubic_vs_lanczos",
+            "l2_distance": 0.008469,
+            "cosine_distance": 3.6e-05
+          },
+          {
+            "pair": "bicubic_vs_bilinear_jpeg_q85_420",
+            "l2_distance": 0.148003,
+            "cosine_distance": 0.010952
+          },
+          {
+            "pair": "lanczos_vs_bilinear_jpeg_q85_420",
+            "l2_distance": 0.150673,
+            "cosine_distance": 0.011351
+          }
+        ]
+      },
+      "SigLIP_SO400M_14_378": {
+        "labels": [
+          "nearest",
+          "bilinear",
+          "bicubic",
+          "lanczos"
+        ],
+        "l2_distance_matrix": [
+          [
+            0.0,
+            0.383206,
+            0.396486,
+            0.397871
+          ],
+          [
+            0.383206,
+            0.0,
+            0.040692,
+            0.045995
+          ],
+          [
+            0.396486,
+            0.040692,
+            0.0,
+            0.006674
+          ],
+          [
+            0.397871,
+            0.045995,
+            0.006674,
+            0.0
+          ]
+        ],
+        "cosine_distance_matrix": [
+          [
+            0.0,
+            0.073424,
+            0.078601,
+            0.079151
+          ],
+          [
+            0.073424,
+            0.0,
+            0.000828,
+            0.001058
+          ],
+          [
+            0.078601,
+            0.000828,
+            0.0,
+            2.2e-05
+          ],
+          [
+            0.079151,
+            0.001058,
+            2.2e-05,
+            0.0
+          ]
+        ],
+        "min_offdiag_l2": 0.006674,
+        "mean_offdiag_l2": 0.211821,
+        "max_offdiag_l2": 0.397871,
+        "min_offdiag_cosine_dist": 2.2e-05,
+        "mean_offdiag_cosine_dist": 0.038847,
+        "max_offdiag_cosine_dist": 0.079151,
+        "pairwise_list": [
+          {
+            "pair": "nearest_vs_bilinear",
+            "l2_distance": 0.383206,
+            "cosine_distance": 0.073424
+          },
+          {
+            "pair": "nearest_vs_bicubic",
+            "l2_distance": 0.396486,
+            "cosine_distance": 0.078601
+          },
+          {
+            "pair": "nearest_vs_lanczos",
+            "l2_distance": 0.397871,
+            "cosine_distance": 0.079151
+          },
+          {
+            "pair": "bilinear_vs_bicubic",
+            "l2_distance": 0.040692,
+            "cosine_distance": 0.000828
+          },
+          {
+            "pair": "bilinear_vs_lanczos",
+            "l2_distance": 0.045995,
+            "cosine_distance": 0.001058
+          },
+          {
+            "pair": "bicubic_vs_lanczos",
+            "l2_distance": 0.006674,
+            "cosine_distance": 2.2e-05
+          }
+        ]
+      },
+      "ViT_B16_384": {
+        "labels": [
+          "nearest",
+          "bilinear",
+          "bicubic",
+          "lanczos"
+        ],
+        "l2_distance_matrix": [
+          [
+            0.0,
+            0.295655,
+            0.289574,
+            0.282212
+          ],
+          [
+            0.295655,
+            0.0,
+            0.034245,
+            0.052522
+          ],
+          [
+            0.289574,
+            0.034245,
+            0.0,
+            0.020448
+          ],
+          [
+            0.282212,
+            0.052522,
+            0.020448,
+            0.0
+          ]
+        ],
+        "cosine_distance_matrix": [
+          [
+            0.0,
+            0.043706,
+            0.041926,
+            0.039822
+          ],
+          [
+            0.043706,
+            0.0,
+            0.000586,
+            0.001379
+          ],
+          [
+            0.041926,
+            0.000586,
+            0.0,
+            0.000209
+          ],
+          [
+            0.039822,
+            0.001379,
+            0.000209,
+            0.0
+          ]
+        ],
+        "min_offdiag_l2": 0.020448,
+        "mean_offdiag_l2": 0.162443,
+        "max_offdiag_l2": 0.295655,
+        "min_offdiag_cosine_dist": 0.000209,
+        "mean_offdiag_cosine_dist": 0.021271,
+        "max_offdiag_cosine_dist": 0.043706,
+        "pairwise_list": [
+          {
+            "pair": "nearest_vs_bilinear",
+            "l2_distance": 0.295655,
+            "cosine_distance": 0.043706
+          },
+          {
+            "pair": "nearest_vs_bicubic",
+            "l2_distance": 0.289574,
+            "cosine_distance": 0.041926
+          },
+          {
+            "pair": "nearest_vs_lanczos",
+            "l2_distance": 0.282212,
+            "cosine_distance": 0.039822
+          },
+          {
+            "pair": "bilinear_vs_bicubic",
+            "l2_distance": 0.034245,
+            "cosine_distance": 0.000586
+          },
+          {
+            "pair": "bilinear_vs_lanczos",
+            "l2_distance": 0.052522,
+            "cosine_distance": 0.001379
+          },
+          {
+            "pair": "bicubic_vs_lanczos",
+            "l2_distance": 0.020448,
+            "cosine_distance": 0.000209
+          }
+        ]
+      },
+      "ViT_B16_224": {
+        "labels": [
+          "nearest",
+          "bilinear",
+          "bicubic",
+          "lanczos"
+        ],
+        "l2_distance_matrix": [
+          [
+            0.0,
+            0.145381,
+            0.19398,
+            0.210924
+          ],
+          [
+            0.145381,
+            0.0,
+            0.060895,
+            0.080894
+          ],
+          [
+            0.19398,
+            0.060895,
+            0.0,
+            0.020982
+          ],
+          [
+            0.210924,
+            0.080894,
+            0.020982,
+            0.0
+          ]
+        ],
+        "cosine_distance_matrix": [
+          [
+            0.0,
+            0.010568,
+            0.018814,
+            0.022244
+          ],
+          [
+            0.010568,
+            0.0,
+            0.001854,
+            0.003272
+          ],
+          [
+            0.018814,
+            0.001854,
+            0.0,
+            0.00022
+          ],
+          [
+            0.022244,
+            0.003272,
+            0.00022,
+            0.0
+          ]
+        ],
+        "min_offdiag_l2": 0.020982,
+        "mean_offdiag_l2": 0.118843,
+        "max_offdiag_l2": 0.210924,
+        "min_offdiag_cosine_dist": 0.00022,
+        "mean_offdiag_cosine_dist": 0.009495,
+        "max_offdiag_cosine_dist": 0.022244,
+        "pairwise_list": [
+          {
+            "pair": "nearest_vs_bilinear",
+            "l2_distance": 0.145381,
+            "cosine_distance": 0.010568
+          },
+          {
+            "pair": "nearest_vs_bicubic",
+            "l2_distance": 0.19398,
+            "cosine_distance": 0.018814
+          },
+          {
+            "pair": "nearest_vs_lanczos",
+            "l2_distance": 0.210924,
+            "cosine_distance": 0.022244
+          },
+          {
+            "pair": "bilinear_vs_bicubic",
+            "l2_distance": 0.060895,
+            "cosine_distance": 0.001854
+          },
+          {
+            "pair": "bilinear_vs_lanczos",
+            "l2_distance": 0.080894,
+            "cosine_distance": 0.003272
+          },
+          {
+            "pair": "bicubic_vs_lanczos",
+            "l2_distance": 0.020982,
+            "cosine_distance": 0.00022
+          }
+        ]
+      },
+      "QwenVL_448_p14": {
+        "labels": [
+          "nearest",
+          "bilinear",
+          "bicubic",
+          "lanczos"
+        ],
+        "l2_distance_matrix": [
+          [
+            0.0,
+            0.228508,
+            0.230286,
+            0.223903
+          ],
+          [
+            0.228508,
+            0.0,
+            0.015533,
+            0.018204
+          ],
+          [
+            0.230286,
+            0.015533,
+            0.0,
+            0.007381
+          ],
+          [
+            0.223903,
+            0.018204,
+            0.007381,
+            0.0
+          ]
+        ],
+        "cosine_distance_matrix": [
+          [
+            0.0,
+            0.026108,
+            0.026516,
+            0.025066
+          ],
+          [
+            0.026108,
+            0.0,
+            0.000121,
+            0.000166
+          ],
+          [
+            0.026516,
+            0.000121,
+            0.0,
+            2.7e-05
+          ],
+          [
+            0.025066,
+            0.000166,
+            2.7e-05,
+            0.0
+          ]
+        ],
+        "min_offdiag_l2": 0.007381,
+        "mean_offdiag_l2": 0.120636,
+        "max_offdiag_l2": 0.230286,
+        "min_offdiag_cosine_dist": 2.7e-05,
+        "mean_offdiag_cosine_dist": 0.013001,
+        "max_offdiag_cosine_dist": 0.026516,
+        "pairwise_list": [
+          {
+            "pair": "nearest_vs_bilinear",
+            "l2_distance": 0.228508,
+            "cosine_distance": 0.026108
+          },
+          {
+            "pair": "nearest_vs_bicubic",
+            "l2_distance": 0.230286,
+            "cosine_distance": 0.026516
+          },
+          {
+            "pair": "nearest_vs_lanczos",
+            "l2_distance": 0.223903,
+            "cosine_distance": 0.025066
+          },
+          {
+            "pair": "bilinear_vs_bicubic",
+            "l2_distance": 0.015533,
+            "cosine_distance": 0.000121
+          },
+          {
+            "pair": "bilinear_vs_lanczos",
+            "l2_distance": 0.018204,
+            "cosine_distance": 0.000166
+          },
+          {
+            "pair": "bicubic_vs_lanczos",
+            "l2_distance": 0.007381,
+            "cosine_distance": 2.7e-05
+          }
+        ]
+      },
+      "QwenVL_448_p16": {
+        "labels": [
+          "nearest",
+          "bilinear",
+          "bicubic",
+          "lanczos"
+        ],
+        "l2_distance_matrix": [
+          [
+            0.0,
+            0.342674,
+            0.336414,
+            0.332022
+          ],
+          [
+            0.342674,
+            0.0,
+            0.009288,
+            0.013792
+          ],
+          [
+            0.336414,
+            0.009288,
+            0.0,
+            0.00502
+          ],
+          [
+            0.332022,
+            0.013792,
+            0.00502,
+            0.0
+          ]
+        ],
+        "cosine_distance_matrix": [
+          [
+            0.0,
+            0.058713,
+            0.056587,
+            0.055119
+          ],
+          [
+            0.058713,
+            0.0,
+            4.3e-05,
+            9.5e-05
+          ],
+          [
+            0.056587,
+            4.3e-05,
+            0.0,
+            1.3e-05
+          ],
+          [
+            0.055119,
+            9.5e-05,
+            1.3e-05,
+            0.0
+          ]
+        ],
+        "min_offdiag_l2": 0.00502,
+        "mean_offdiag_l2": 0.173202,
+        "max_offdiag_l2": 0.342674,
+        "min_offdiag_cosine_dist": 1.3e-05,
+        "mean_offdiag_cosine_dist": 0.028428,
+        "max_offdiag_cosine_dist": 0.058713,
+        "pairwise_list": [
+          {
+            "pair": "nearest_vs_bilinear",
+            "l2_distance": 0.342674,
+            "cosine_distance": 0.058713
+          },
+          {
+            "pair": "nearest_vs_bicubic",
+            "l2_distance": 0.336414,
+            "cosine_distance": 0.056587
+          },
+          {
+            "pair": "nearest_vs_lanczos",
+            "l2_distance": 0.332022,
+            "cosine_distance": 0.055119
+          },
+          {
+            "pair": "bilinear_vs_bicubic",
+            "l2_distance": 0.009288,
+            "cosine_distance": 4.3e-05
+          },
+          {
+            "pair": "bilinear_vs_lanczos",
+            "l2_distance": 0.013792,
+            "cosine_distance": 9.5e-05
+          },
+          {
+            "pair": "bicubic_vs_lanczos",
+            "l2_distance": 0.00502,
+            "cosine_distance": 1.3e-05
+          }
+        ]
+      }
+    },
+    "patch_stride_14_vs_16_separability_bilinear": [
+      {
+        "comparison": "raster224_p14_vs_p16",
+        "pipeline_a": "CLIP_ViT_L14_224",
+        "pipeline_b": "ViT_B16_224",
+        "l2_distance_48d_spectral_desc": 0.395225,
+        "cosine_distance_48d_spectral_desc": 0.078101
+      },
+      {
+        "comparison": "raster448_p14_vs_p16",
+        "pipeline_a": "QwenVL_448_p14",
+        "pipeline_b": "QwenVL_448_p16",
+        "l2_distance_48d_spectral_desc": 0.370438,
+        "cosine_distance_48d_spectral_desc": 0.068612
+      },
+      {
+        "comparison": "raster378p14_vs_384p16",
+        "pipeline_a": "SigLIP_SO400M_14_378",
+        "pipeline_b": "ViT_B16_384",
+        "l2_distance_48d_spectral_desc": 0.905487,
+        "cosine_distance_48d_spectral_desc": 0.409953
+      }
+    ],
+    "aggregate_summary_28_runs": {
+      "mean_low_freq_rgb_fraction_le_025": 0.274906,
+      "max_low_freq_rgb_fraction_le_025": 0.486735,
+      "mean_low_freq_rgb_energy_le_025": 0.111508,
+      "max_low_freq_rgb_energy_le_025": 0.31629,
+      "raw_chrom_to_lum_var_ratio": 5.922912,
+      "mean_patch_chrom_to_lum_var_ratio": 7.417567,
+      "mean_chrom_to_lum_retention_ratio": 1.252272,
+      "min_4kernel_offdiag_l2_across_pipelines": 0.00502,
+      "mean_4kernel_offdiag_l2_across_pipelines": 0.162344,
+      "all_4_kernels_strictly_separable_on_every_pipeline": false
+    }
+  },
+  "assay_a_vs_assay_b_patch_transfer_contrast": {
+    "assay_a_mean_low_freq_energy": 0.057394,
+    "assay_b_mean_low_freq_energy": 0.111508,
+    "ratio_B_over_A_mean_low_freq_energy": 1.942851,
+    "assay_a_mean_low_freq_fraction": 0.279735,
+    "assay_b_mean_low_freq_fraction": 0.274906,
+    "assay_a_mean_4kernel_l2": 0.205882,
+    "assay_b_mean_4kernel_l2": 0.162344,
+    "assay_a_chrom_to_lum_retention": 1.658522,
+    "assay_b_chrom_to_lum_retention": 1.252272,
+    "clip336_bilinear_vs_jpeg_q85_420": {
+      "assay_a": {
+        "pair": "bilinear_vs_bilinear_jpeg_q85_420",
+        "l2_distance": 0.145721,
+        "cosine_distance": 0.010617
+      },
+      "assay_b": {
+        "pair": "bilinear_vs_bilinear_jpeg_q85_420",
+        "l2_distance": 0.125999,
+        "cosine_distance": 0.007938
+      }
+    },
+    "honest_chromatic_vs_luminance_finding": "LUMINANCE_ATTENUATED_MORE_THAN_CHROMATIC_DIFFERENCE"
+  }
+}

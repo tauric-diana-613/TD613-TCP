@@ -226,3 +226,13 @@ export function compileDromologicalSequenceAudit(input = {}) {
   canonicalJson(audit);
   return freeze(audit);
 }
+
+export {
+  ANTI_STROBE_SCHEDULER_SCHEMA,
+  CANONICAL_PEDAGOGUE_SEQUENCE,
+  generateAntiStrobeSchedule,
+  generatePeriodicJitteredBaseline,
+  analyzeSpectralPeriodicityDft,
+  analyzeSpectralPeriodicityRayleighFisher,
+  evaluatePedagogueClockDecouplingAndAntiStrobe,
+} from './td613-anti-strobe-scheduler.js';

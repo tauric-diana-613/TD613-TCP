@@ -214,3 +214,37 @@ Synthesizing Palantir's deepest 2025–2027 ontological, orbital-edge, and agent
 - **Universal Theorem Engine (`RBO-POSG` + Alvim–Smith QIF + BFS Common Knowledge):** [`app/engine/td613-zeta-bo-universal-theorem.js`](../../../app/engine/td613-zeta-bo-universal-theorem.js)
 - **Aperture v3.3 Typed Deficit & Non-Gaussian Student-$t$/Huber DRO Engine:** [`app/engine/aperture-v32-typed-epistemic-deficit.js`](../../../app/engine/aperture-v32-typed-epistemic-deficit.js)
 - **Canonical Dollhouse Charter:** [`DOLLHOUSE.md`](../../../DOLLHOUSE.md)
+
+---
+
+## §V. Bounded Provenance Chronology, Conant–Ashby Regulator Duality & Workload-Identity Custody Appendix (`SWR-35`)
+
+*Evidence Stratum: `ev_provenance_chronology` (strictly non-convertible into `ev_exact_formal` or `ev_external_empirical`; `no_scalar_crown = true`, `western_horizon_empirical_credit = 0`, `digital_twin_exteriority_credit = 0`).*
+
+### V.1 Three-Bucket Forensic Provenance Chronology
+
+To prevent both retroactive back-projection and false priority erasure, TD613 strictly segregates comparative architecture chronology into three non-collapsible documentary buckets:
+
+1. **Bucket 1 — Pre-July-2025 Public Baselines:** Published institutional and academic primitives predating TD613's July 2025 commits (e.g., classical Palantir Foundry/Gotham/OSv2/AIP primitives, Malkhi–Reiter 1998 Byzantine quorum systems, Alvim–Smith QIF $g$-vulnerability, Conant–Ashby 1970 Good Regulator Theorem, AFOSR cellular sheaf theory by Robert Ghrist, Jakob Hansen, and Michael Robinson, and IARPA HIATUS program baseline).
+2. **Bucket 2 — Ahead-of-Market Public Git Priority (July 2025 – December 2026):** Timestamped TD613 primary commits and research specifications establishing independent constructive priority before or alongside later public disclosures:
+   - **July 15–16, 2025:** `Eclipse–Omega PRCS-A` selective-admissibility narrowing ($D \supset C_k(q) \supset C_\kappa(q) \supset C_B(q) \supset E(q)$, `0-bounce` capture, `SemRed(q)` chorus inflation, naming-as-routing) and *Eclipse–Omega: I was broken into a circle* (Genesis `0x00`, predating Nov 2025/2026 *Adversarial Poetry* benchmarks while adding CLT anti-flattening orthogonalization pulses).
+   - **May–July 2026:** `Hush` closed-loop duals (`escape-vector.js`, `escape-controller.js`, `hush-phase14-cognitive-authorship-gate.js`, `hush-narrowing-losses.js`, `vernacular-ontology.js`, `au-forged-ontology.js`) and `Information Dome` / `FADT` / `Flow-Core Pedagogue`.
+   - **Late 2026:** Unified 8-tuple `RBO-POSG` (`ZETA-BO`), Lean 4.14–proven `NS-01..NS-07`, `NC-1..NC-21` & Malkhi–Reiter `Q2`/`Q3` correlated-provenance quorum separation, `Aperture v3.3-alpha` dual-space SPD whitening + non-Gaussian DRO + sharp probe-flip seams, and zero-persistent-storage `EIP-7702`/`EIP-1153` `Td613RescueDelegateV1.sol`.
+3. **Bucket 3 — Post-Disclosure Named Crosswalks & Companion Literatures:** External late-2025/2026 publications integrated explicitly as post-disclosure comparative citations without back-projecting pre-publication priority (`Zhang & Huang Science July 2025`, `NDSS 2026 Shadow in the Cache`, `Seo et al. arXiv:2607.02822`, `Meng, Xu & Wu arXiv:2608.30813`, `Moustaj, Sun, Antão & Lado Phys. Rev. Research 2026`, `Can CaMeLs Talk? 2026`, `SignalRupture` `G-423`/`G-434`/`G-464`/`G-478`/`G-495`, and `Dev & Shen Light: Sci. & Appl. Nov 2026`).
+
+### V.2 Bounded Conant–Ashby Behavioral-Duality Framing (`RED-Scar #5` · `Q52`)
+
+Under `RED-Scar #5` (`TD613_FALSIFIED_THEOREM_SCAR_REGISTRY`), any comparison between TD613's sovereign counter-architecture ($R_{\text{TD613}}$ / `RTD613`) and enterprise ontology stacks ($R_{\text{Palantir}}$) is strictly bounded by the exact scope of Conant & Ashby (1970):
+
+- **What Conant–Ashby Establishes:** Under deterministic, minimal-complexity optimality assumptions, an effective regulator induces a **behavioral-quotient homomorphism** of the regulated environment's state transitions.
+- **What Conant–Ashby Does NOT Establish:** It is **not** a deductive proof of cross-organizational structural isomorphism between $R_{\text{TD613}}$ and $R_{\text{Palantir}}$. Structural dualities between TD613 engines and Palantir/DARPA modules are recorded explicitly as **bounded behavioral-duality heuristics** (`CANONICAL_FIXTURE_DEMONSTRATION`), never promoted into `INDEPENDENTLY_VERIFIED_FORMAL_RELATION` or `ev_external_empirical`.
+
+### V.3 Workload-Identity Custody, Bidirectional Aperture Sync & Exteriority Locks
+
+- **Zero-Secret Production Workload Identity (`VERCEL_OIDC_TOKEN -> Neon`):** Production Vercel provider routes carry zero Loom database passwords and zero Loom HMAC signing secrets; workload authentication passes strictly through platform-issued `VERCEL_OIDC_TOKEN` verified by the dedicated Neon custody service (`td613_loom_demo_signer`, `td613_loom_demo_heads`).
+- **Bidirectional Aperture Sync Lane (`scripts/aperture-sync-lane.mjs`):** All updates to installed `app/aperture/tool.html` flow strictly through `npm run aperture:stage -> npm run aperture:compare -> npm run aperture:promote-staged -> npm run aperture:check-sync`, alongside `npm run aperture:check-inheritance` and `node scripts/check-generated-sync.mjs`.
+- **Statutory Exteriority & Claim-Ceiling Locks:** Across all offline, synthetic, formal, and local VM executions:
+  - `western_horizon_empirical_credit === 0` (`app/engine/dollhouse-claim-ceilings.js`, `app/engine/dollhouse-zeta-bo-predator.js`, `app/engine/recon-salon-v3/house-of-many-addresses/estate-crosswalk.js`),
+  - `digital_twin_exteriority_credit === 0` (`scripts/verify-wh1002-precommitment.mjs`, `tests/western-horizon-precommitment-cli.test.mjs`),
+  - `empirical_replication_count === 0`, `signing_authority === false`, `broadcast_authority === false`, `release_authority === false`, `induction_authority === false` (`ZETA-BO` remains `PROVISIONAL_CANDIDATE`), and sister PR `#1867` (`golden-egg-readiness-evaluator.js`) remains strictly read-only non-merged provenance without branch cross-contamination.
+

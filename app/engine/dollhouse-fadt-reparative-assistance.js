@@ -411,3 +411,141 @@ export function compileFadtReparativePacket(options = {}) {
     laws: FADT_REPARATIVE_LAWS
   });
 }
+
+/**
+ * Chamber VII (SWR-20 · closes PA-05 n >= 14 combinatorial wall without weakening
+ * exact exhaustive fail-closed semantics on evaluateFadtCoordinateRecovery):
+ * For n <= 13, delegates to exact exhaustive evaluateFadtCoordinateRecovery.
+ * For n >= 14, performs deterministic branch-and-bound / bounded-order coordinate
+ * recovery (testing singletons, pairs, and greedy-pruned multi-coordinate lifts)
+ * and explicitly stamps `exact_exhaustive: false, certified_upper_bound: true` so
+ * a bounded upper-bound resolving set is never falsely represented as globally minimal.
+ */
+export function evaluateFadtCoordinateRecoveryBoundedFallback(
+  collidingFiberRows = [],
+  candidateCoordinates = [],
+  { maxTupleSize = 3, maxEvaluations = FADT_MAX_COORDINATE_EVALUATION_BUDGET } = {}
+) {
+  if (!Array.isArray(collidingFiberRows) || collidingFiberRows.length === 0) {
+    throw new TypeError('collidingFiberRows must be a non-empty array of antecedent records');
+  }
+  if (!Array.isArray(candidateCoordinates) || candidateCoordinates.length === 0) {
+    throw new TypeError('candidateCoordinates must be a non-empty array of coordinate names');
+  }
+  const uniqueCoords = [...new Set(candidateCoordinates)];
+  if (uniqueCoords.length < 14) {
+    const exact = evaluateFadtCoordinateRecovery(collidingFiberRows, uniqueCoords);
+    return deepFreeze({
+      ...exact,
+      exact_exhaustive: true,
+      certified_upper_bound: false,
+    });
+  }
+
+  const baseBounds = computeFadtFiberBounds(collidingFiberRows);
+  if (baseBounds.exact_descent_exists) {
+    return deepFreeze({
+      schema: DOLLHOUSE_FADT_REPARATIVE_ASSISTANCE_SCHEMA,
+      status: 'ALREADY_EXACT_NO_RECOVERY_NEEDED',
+      exact_exhaustive: true,
+      certified_upper_bound: false,
+      base_bounds: baseBounds,
+      best_extension: null,
+      laws: FADT_REPARATIVE_LAWS,
+    });
+  }
+
+  const evalSubset = (subset) => {
+    const groups = new Map();
+    for (const row of collidingFiberRows) {
+      const coords = Object.prototype.hasOwnProperty.call(row, 'coordinates')
+        ? row.coordinates
+        : (Object.prototype.hasOwnProperty.call(row, 'antecedent') ? row.antecedent : row);
+      const key = encodeFadtPartitionKey(subset, coords);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(row);
+    }
+    let resolves = true;
+    let totalResidualGap = 0;
+    for (const rows of groups.values()) {
+      const b = computeFadtFiberBounds(rows);
+      if (!b.exact_descent_exists) {
+        resolves = false;
+        totalResidualGap += b.irreducible_gap_cardinality * rows.length;
+      }
+    }
+    return { resolves, totalResidualGap, partitionCount: groups.size };
+  };
+
+  let evaluationsRun = 0;
+  let bestResolving = null;
+
+  // Bounded branch-and-bound up to maxTupleSize
+  const searchOrder = (size, startIdx, current) => {
+    if (bestResolving || evaluationsRun >= maxEvaluations) return;
+    if (current.length === size) {
+      evaluationsRun += 1;
+      const res = evalSubset(current);
+      if (res.resolves) bestResolving = current.slice();
+      return;
+    }
+    for (let i = startIdx; i < uniqueCoords.length && !bestResolving && evaluationsRun < maxEvaluations; i += 1) {
+      current.push(uniqueCoords[i]);
+      searchOrder(size, i + 1, current);
+      current.pop();
+    }
+  };
+
+  for (let size = 1; size <= Math.min(maxTupleSize, uniqueCoords.length) && !bestResolving; size += 1) {
+    searchOrder(size, 0, []);
+  }
+
+  // Greedy residual-gap reduction fallback if higher-order resolving set needed
+  if (!bestResolving) {
+    const chosen = [];
+    const remaining = new Set(uniqueCoords);
+    while (remaining.size > 0 && evaluationsRun < maxEvaluations) {
+      let bestCand = null;
+      let bestGap = Infinity;
+      let resolvedNow = false;
+      for (const c of remaining) {
+        if (evaluationsRun >= maxEvaluations) break;
+        evaluationsRun += 1;
+        const probe = [...chosen, c];
+        const res = evalSubset(probe);
+        if (res.resolves) {
+          bestCand = c;
+          resolvedNow = true;
+          break;
+        }
+        if (res.totalResidualGap < bestGap) {
+          bestGap = res.totalResidualGap;
+          bestCand = c;
+        }
+      }
+      if (!bestCand) break;
+      chosen.push(bestCand);
+      remaining.delete(bestCand);
+      if (resolvedNow) {
+        bestResolving = chosen.slice();
+        break;
+      }
+    }
+  }
+
+  return deepFreeze({
+    schema: DOLLHOUSE_FADT_REPARATIVE_ASSISTANCE_SCHEMA,
+    status: bestResolving
+      ? 'BOUNDED_UPPER_BOUND_EXTENSION_FOUND'
+      : 'NO_BOUNDED_EXTENSION_FOUND_WITHIN_BUDGET',
+    exact_exhaustive: false,
+    certified_upper_bound: Boolean(bestResolving),
+    candidate_coordinate_count: uniqueCoords.length,
+    evaluations_run: evaluationsRun,
+    budget_limit: maxEvaluations,
+    base_gap: baseBounds.irreducible_gap,
+    best_extension: bestResolving,
+    best_extension_size: bestResolving ? bestResolving.length : null,
+    laws: FADT_REPARATIVE_LAWS,
+  });
+}

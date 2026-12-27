@@ -22,6 +22,8 @@ function transformModule(source = '') {
   return source
     .replace(/^\s*import\s*\{[\s\S]*?\}\s*from\s*['"][^'"]+['"];\s*$/gm, '')
     .replace(/^\s*import\s+.+?;\s*$/gm, '')
+    .replace(/^\s*export\s*\{[\s\S]*?\}\s*from\s*['"][^'"]+['"];\s*$/gm, '')
+    .replace(/^\s*export\s+\*\s+from\s*['"][^'"]+['"];\s*$/gm, '')
     .replace(/^export\s+/gm, '')
     .trim();
 }

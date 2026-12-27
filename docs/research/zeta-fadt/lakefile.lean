@@ -8,3 +8,7 @@ package «zeta_fadt» where
 @[default_target]
 lean_lib «ZetaBoUniversalTheorem» where
   srcDir := "."
+
+@[default_target]
+lean_lib «F613DisclinationBurauTheorem» where
+  srcDir := "."

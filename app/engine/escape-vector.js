@@ -1,5 +1,7 @@
 import { buildIngestionFrictionAudit } from './ingestion-friction.js';
 import { buildSourceResidue, scoreSourceResidue } from './hush-source-residue.js';
+import { evaluateOfflineSubspaceDiscriminator } from './hush-neural-subspace-discriminator.js';
+import { evaluatePhase14Candidate } from './hush-phase14-cognitive-authorship-gate.js';
 import {
   buildSemanticAuditBundle,
   compareTexts,
@@ -429,7 +431,25 @@ export function buildEscapeVector(input = {}) {
   const bwc = computeBelongingWithoutCollapse({ ...active, sourceResidualRisk: source.envelope, semanticFidelity: semantic.score, maskLinkability: link.score });
   const ingestionFriction = Number.isFinite(active.ingestionAudit?.ingestionFriction) ? clip(active.ingestionAudit.ingestionFriction) : null;
   const apertureRecaptureRisk = Number.isFinite(active.apertureAudit?.recaptureRisk) ? clip(active.apertureAudit.recaptureRisk) : null;
+  const subspaceAudit = (active.protectedBaselineText && active.outputText && active.options?.enableSubspaceDiscriminator !== false)
+    ? evaluateOfflineSubspaceDiscriminator({
+        baselineText: active.protectedBaselineText,
+        candidateText: active.outputText,
+        protectedLiterals: active.protectedLiterals,
+        sourceResidualRisk: source.envelope,
+      })
+    : null;
+  const phase14Audit = active.phase14Audit || (active.options?.enablePhase14Gate && active.outputText
+    ? evaluatePhase14Candidate({
+        source_text: active.draftText || active.protectedBaselineText,
+        candidate_text: active.outputText,
+        protected_literals: active.protectedLiterals,
+      })
+    : null);
   const warnings = uniqueWarnings(sufficiency.warnings, source.warnings, mask.warnings, semantic.warnings, link.warnings, drift.warnings, bwc.warnings, active.ingestionAudit?.warnings || [], active.apertureAudit?.warnings || []);
+  if (subspaceAudit?.shallow_synonym_bypass_caught) warnings.push('subspace-shallow-synonym-bypass-caught');
+  if (subspaceAudit?.requires_structural_rotation) warnings.push('subspace-structural-rotation-recommended');
+  if (Number.isFinite(phase14Audit?.completion_prior_score) && phase14Audit.completion_prior_score > 0.62) warnings.push('phase14-synthetic-completion-prior-high');
   if (delta.safe !== null && Object.values(delta).filter(Number.isFinite).length === 1) warnings.push('safe-delta-limited-to-raw');
   if (source.envelope !== null && source.envelope >= active.thresholds.strongSourceRisk) warnings.push('source-residual-high');
   if (mask.raw !== null && countWords(active.maskText) < active.thresholds.minWords) warnings.push('mask-underfit');
@@ -455,7 +475,9 @@ export function buildEscapeVector(input = {}) {
       maskDrift: round(drift.score),
       belongingWithoutCollapse: round(bwc.score),
       ingestionFriction: round(ingestionFriction),
-      apertureRecaptureRisk: round(apertureRecaptureRisk)
+      apertureRecaptureRisk: round(apertureRecaptureRisk),
+      subspaceAttributionRisk: subspaceAudit ? round(subspaceAudit.metrics.Vauthor_proximity) : null,
+      completionPrior: phase14Audit ? round(phase14Audit.completion_prior_score) : null
     },
     views: {
       sourceRisk: { raw: round(source.views.raw), normalized: round(source.views.normalized), visible: round(source.views.visible), semantic: round(source.views.semantic), glyph: round(source.views.glyph), body: round(source.views.body), envelope: round(source.envelope) },
@@ -464,6 +486,8 @@ export function buildEscapeVector(input = {}) {
       viewsUsed: ['body', 'raw', 'normalized', 'visible'].filter((view) => Number.isFinite(source.views[view]) || Number.isFinite(mask.views[view]))
     },
     ingestionAudit: active.ingestionAudit || null,
+    subspaceAudit,
+    phase14Audit,
     diagnostics: {
       sampleSufficiency: sufficiency.status,
       wordCounts: sufficiency.counts,

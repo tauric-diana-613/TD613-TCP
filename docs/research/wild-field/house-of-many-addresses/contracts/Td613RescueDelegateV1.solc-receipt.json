@@ -2,7 +2,7 @@
   "schema": "td613.thoma.solc-compilation-receipt/v1",
   "status": "SOLC_0_8_28_COMPILED_AND_BYTECODE_AUDITED_UNFORK_TESTED",
   "source_path": "docs/research/wild-field/house-of-many-addresses/contracts/Td613RescueDelegateV1.sol",
-  "source_sha256": "d52959555884d8598d88c8a714e5c33602007be4c804da71650f8f63e7207dfb",
+  "source_sha256": "4f8a317e79ed92ab0abff1489f468a85bc9b13437f5fe117c8d9d44206bd143f",
   "solc_version": "0.8.28+commit.7893614a.Emscripten.clang",
   "evm_version": "cancun",
   "optimizer": {
@@ -19,20 +19,31 @@
   },
   "rescue_execution_summary_abi_words": 7,
   "rescue_execution_summary_abi_bytes": 224,
+  "cistern_free_monoid_transcript_audit": {
+    "swr_id": "SWR-23",
+    "geometric_holonomy_claim": false,
+    "algebraic_type": "FREE_MONOID_KECCAK256_TRANSCRIPT_SIGMA_STAR",
+    "uses_contract_owned_depth_slot": true,
+    "uses_imaginary_calldepth_opcode": false,
+    "same_endpoint_not_same_history": true,
+    "endpoint_equivalence_forbidden": true,
+    "route_equivalence_required_for_release": true,
+    "scope_ceiling": "Detects re-entrant delegate/wrapper detours, step reordering, or target extcodehash changes; does not detect purely external sub-calls inside a malicious token that never re-enter the delegate frame."
+  },
   "contracts": {
     "Td613PairLauncherV1": {
-      "creation_bytes": 7508,
-      "creation_sha256": "973d37f5755cb49a5f4fe90cdbbc7e1b75eea4de61f35c82f33f4bec9f406c9e",
-      "runtime_bytes": 7460,
-      "runtime_sha256": "910fa18a7d5c61e1a9dd26946a507c317bb9eed1f93a8f395cda468456eb1fa1",
+      "creation_bytes": 9146,
+      "creation_sha256": "8be5d018b0a9fe7d3a0157beed888b4fd31a603709a7ad10f7f9d45ebddcb8d2",
+      "runtime_bytes": 9098,
+      "runtime_sha256": "06e9c47db5cc4a6cb858c4951824dfe0c9eac56426871983bc8adc8366bd7bbc",
       "opcode_audit": {
-        "raw_bytes": 7460,
-        "executable_bytes_without_cbor": 7407,
+        "raw_bytes": 9098,
+        "executable_bytes_without_cbor": 9045,
         "counts": {
           "sload_0x54": 2,
           "sstore_0x55": 1,
-          "tload_0x5c": 1,
-          "tstore_0x5d": 2,
+          "tload_0x5c": 5,
+          "tstore_0x5d": 4,
           "extcodehash_0x3f": 2,
           "delegatecall_0xf4": 0,
           "selfdestruct_0xff": 0
@@ -45,48 +56,52 @@
       "abi_item_count": 6
     },
     "Td613RescueDelegateV1": {
-      "creation_bytes": 3904,
-      "creation_sha256": "7b7bd59e894e981e25c8256b99fa673f560bff3023dba2269c3019aada5069b5",
-      "runtime_bytes": 3439,
-      "runtime_sha256": "95a354a50a5898a7d869c65c31252db0d11cc1b67a4f3327f213768b459a0732",
+      "creation_bytes": 5493,
+      "creation_sha256": "191412518dcd59e2a3300dfb5771f9783cda583b14e53fe19be429eff323b883",
+      "runtime_bytes": 5021,
+      "runtime_sha256": "e2545dadd3872bf930b0f6654f2ab6dbcdff96f037b15ed1fcf1ee28077187ee",
       "opcode_audit": {
-        "raw_bytes": 3439,
-        "executable_bytes_without_cbor": 3386,
+        "raw_bytes": 5021,
+        "executable_bytes_without_cbor": 4968,
         "counts": {
           "sload_0x54": 0,
           "sstore_0x55": 0,
-          "tload_0x5c": 1,
-          "tstore_0x5d": 2,
-          "extcodehash_0x3f": 0,
+          "tload_0x5c": 5,
+          "tstore_0x5d": 4,
+          "extcodehash_0x3f": 1,
           "delegatecall_0xf4": 0,
           "selfdestruct_0xff": 0
         }
       },
       "method_identifiers": {
         "CANONICAL_PERMIT2()": "b252d08e",
+        "ERC7201_DEPTH_SLOT()": "059323ad",
+        "ERC7201_TRANSCRIPT_SLOT()": "0ad2227f",
         "ERC7201_TRANSIENT_LOCK_SLOT()": "0c4c3c8f",
+        "FREE_MONOID_TRANSCRIPT_GENESIS()": "947316d3",
         "MAX_PER_LEG_GAS_CAP()": "d5e65ac8",
         "MIN_PER_LEG_GAS_CAP()": "c9e3634a",
         "POST_LEG_RESERVE_GAS()": "5de91580",
         "SAFE_SINK()": "bdb3d934",
         "SPONSOR_WRAPPER()": "3bf31942",
-        "executeAtomicSweepAndRevoke(address[],(address,address)[],(address,address)[],(uint256,uint256)[],uint256)": "38d8fd0f"
+        "executeAtomicSweepAndRevoke(address[],(address,address)[],(address,address)[],(uint256,uint256)[],uint256)": "38d8fd0f",
+        "executeAtomicSweepAndRevokeWithTranscript(address[],(address,address)[],(address,address)[],(uint256,uint256)[],uint256,bytes32)": "888d5ceb"
       },
-      "abi_item_count": 17
+      "abi_item_count": 22
     },
     "Td613RescueDeployerV1": {
-      "creation_bytes": 8226,
-      "creation_sha256": "3b799fd9dff3520b81657f220554ea5343732f32bd4f0b5efb7a1b63e5d49027",
-      "runtime_bytes": 8198,
-      "runtime_sha256": "f01ec9250fc0087fa59433a9eee1055305edb29102ba38e3dda05b65cbb26633",
+      "creation_bytes": 9864,
+      "creation_sha256": "d73d9ed45920a279ed1618a68b66422b0dcf0b5908db097779ee748be19c8ad2",
+      "runtime_bytes": 9836,
+      "runtime_sha256": "11b32222d3226fef9ba43b343f8734600c38eb19774f732e1dc3f2b7418c3b33",
       "opcode_audit": {
-        "raw_bytes": 8198,
-        "executable_bytes_without_cbor": 8145,
+        "raw_bytes": 9836,
+        "executable_bytes_without_cbor": 9783,
         "counts": {
           "sload_0x54": 2,
           "sstore_0x55": 1,
-          "tload_0x5c": 1,
-          "tstore_0x5d": 2,
+          "tload_0x5c": 5,
+          "tstore_0x5d": 4,
           "extcodehash_0x3f": 2,
           "delegatecall_0xf4": 0,
           "selfdestruct_0xff": 0
@@ -98,13 +113,13 @@
       "abi_item_count": 2
     },
     "Td613SponsorWrapperV1": {
-      "creation_bytes": 2593,
-      "creation_sha256": "6c7611a7adbe6f5607c7759d0efb7dfa14043712b40b255e75966e55696beb30",
-      "runtime_bytes": 2069,
-      "runtime_sha256": "e92be1e6e0b2b99973d88ec4441a9728b7e7090dc07718ce59b401d65b572dc7",
+      "creation_bytes": 2642,
+      "creation_sha256": "9f008984658d394bbfa3a483cb2b966009b7c04d5e30556d0f656869b0c3c698",
+      "runtime_bytes": 2118,
+      "runtime_sha256": "c9eea740a61363fc764a0ba557510a257dc4acfa8995b9df6e8e451eb1e8c5f0",
       "opcode_audit": {
-        "raw_bytes": 2069,
-        "executable_bytes_without_cbor": 2016,
+        "raw_bytes": 2118,
+        "executable_bytes_without_cbor": 2065,
         "counts": {
           "sload_0x54": 0,
           "sstore_0x55": 0,
@@ -126,5 +141,5 @@
     }
   },
   "zero_persistent_storage_verified_in_delegate_bytecode": true,
-  "residual_execution_boundary": "Live Pectra Type-0x04 Foundry/Anvil fork execution (anvil --hardfork prague) remains required prior to any live deployment; deployment, signing, and broadcast remain HUMAN_CLOSURE_RESERVED."
+  "residual_execution_boundary": "Live Pectra Type-0x04 execution verified in isolated local Tier-2 EVM crucible (tests/thoma-pectra-evm-execution.test.mjs); live mainnet deployment, signing, and broadcast remain HUMAN_CLOSURE_RESERVED."
 }

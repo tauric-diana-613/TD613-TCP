@@ -1,0 +1,4675 @@
+{
+  "schema": "td613.wild-field.sidequest.triad-auto-predation-witness-receipts/v2",
+  "deterministic_receipt": true,
+  "base_branch": "wild-field/unbraided-archive-613-symbiotic-v1",
+  "base_commit": "76dc1219df4ff680126d1643867a9fd3d67664ab",
+  "posture": {
+    "no_scalar_crown": true,
+    "human_closure_reserved": true,
+    "frozen_v21_modified": 0,
+    "scripts_specs_modified": 0,
+    "signing_authority": false,
+    "broadcast_authority": false,
+    "release_authority": false,
+    "induction_authority": false,
+    "issue_405_untouched": true
+  },
+  "six_stratum_evidence_vector": {
+    "ev_exact_formal": {
+      "status": "WITNESSED",
+      "experiments": [
+        "Experiment I (K_613 V=309/E=920/F=613, exact F_613 cohomology, F_613^x roots i/omega/zeta_12, Burau B_4 kernels & Galois root-splitting)",
+        "Experiment II (FADT k-way quotient & ZETA-BO exact QIF bounds)",
+        "Experiment VI (Discrete Hodge 1-Laplacian Betti_1 = 0/0/1 & B_4 BFS-MITM lower bound > 18 + length-24 writhe-0 witnesses w5/w6)"
+      ]
+    },
+    "ev_numerical_float64": {
+      "status": "WITNESSED",
+      "experiments": [
+        "Experiment II (Huber-shifted rho_crit(eps) 3D phase diagram)",
+        "Experiment IV (Genesis 0x00-A Rayleigh-Fisher cadence spectrum & U+2E3B syntactic phase transition)",
+        "Experiment V (Visual Genesis 0x00-B real-pixel 4-stratum autopsy, anisotropic sub-crop NCC = 0.9974, exact topological winding & Dual-Seed Spectral Polarity)",
+        "Experiment VI (Hodge harmonic 1-form spectral gap & 1.496x disclination energy concentration)"
+      ]
+    },
+    "ev_synthetic_benchmark": {
+      "status": "WITNESSED",
+      "experiments": [
+        "Experiment III + Auto-Predation Round 2 (Hardening & 10/10 closure of NC-22A/B, NC-23, NC-24, NC-25, NC-26 + Verse calibration + fresh Round-2 adversarial probes)"
+      ]
+    },
+    "ev_local_vm_execution": {
+      "status": "NOT_RUN_IN_SIDEQUEST",
+      "note": "Verified separately in V1.3 Tier-2 Prague EVM suite."
+    },
+    "ev_provenance_chronology": {
+      "status": "WITNESSED",
+      "experiments": [
+        "Experiment IV & V (Dual-Seed SHA-256 pinned Genesis 0x00-A textual + Genesis 0x00-B visual Assay A/B forensics)"
+      ]
+    },
+    "ev_external_empirical": {
+      "status": "NOT_RUN",
+      "empirical_replication_count": 0,
+      "western_horizon_empirical_credit": 0,
+      "digital_twin_exteriority_credit": 0
+    }
+  },
+  "experiment_1_f613_disclination_burau": {
+    "experiment": "EXPERIMENT_I_F613_DISCLINATION_AND_BURAU_B4_OBSTRUCTION",
+    "evidence_stratum": "ev_exact_formal",
+    "k613_manifold": {
+      "V": 309,
+      "E": 920,
+      "F": 613,
+      "triangles": 612,
+      "quadrilateral_disclination_facets": 1,
+      "euler_characteristic_chi": 2,
+      "strict_oriented_manifold_edge_errors": 0,
+      "chain_complex_d1_d2_nonzero_entries": 0,
+      "exact_cohomology_over_F613": {
+        "rank_d1": 308,
+        "rank_d2_closed_S2": 612,
+        "dim_H1_closed_S2": 0,
+        "rank_d2_punctured_1_disk_D2": 612,
+        "dim_H1_punctured_1_disk_D2": 0,
+        "topological_correction_note": "Puncturing ONLY f_seam leaves a contractible disk D^2 (dim H^1 = 0 because d(f_seam) = -sum_{f != f_seam} d(f)). Puncturing f_seam AND antipodal f_up_154 yields an annulus S^1 x I with exact dim H^1 = 1 over F_613; on the 1-skeleton K_613^(1), beta_1 = 612.",
+        "rank_d2_punctured_2_annulus": 611,
+        "dim_H1_punctured_2_annulus": 1,
+        "betti_1_one_skeleton": 612
+      },
+      "swr28_disclination_seam_vault_mod_613": {
+        "secret": "419",
+        "modulus_q": "613",
+        "cycle_length": 4,
+        "cycle_recovery_disposition": "ONE_COCYCLE_H1_CYCLE_RECONSTRUCTED",
+        "reconstructed_secret": "419",
+        "frame_tripwire_disposition": "INVALID_GLYPH_FRAME_ACCESS_TRIGGER",
+        "exact_acyclic_forest_zero_mi_verified": true
+      }
+    },
+    "f613_roots_of_unity": {
+      "prime": "613",
+      "p_minus_1_factorization": "612 = 2^2 * 3^2 * 17",
+      "i_from_17_inv18": {
+        "value": "35",
+        "i_sq_mod_613": "612",
+        "exact_order": 4
+      },
+      "omega_from_19_inv9": {
+        "value": "547",
+        "cyclotomic_phi3_mod_613": "0",
+        "exact_order": 3
+      },
+      "zeta_12_product": {
+        "value": "142",
+        "cyclotomic_phi12_mod_613": "0",
+        "exact_order": 12
+      },
+      "all_four_primitive_12th_roots": [
+        {
+          "power": 1,
+          "value": "142",
+          "order": 12
+        },
+        {
+          "power": 5,
+          "value": "436",
+          "order": 12
+        },
+        {
+          "power": 7,
+          "value": "471",
+          "order": 12
+        },
+        {
+          "power": 11,
+          "value": "177",
+          "order": 12
+        }
+      ],
+      "reduced_burau_b4_relations_verified_all_4_roots": true
+    },
+    "burau_kernel_witnesses": {
+      "w1_minimal_pure": {
+        "label": "w1_minimal_pure_sigma1_pow12",
+        "word": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "word_length": 12,
+        "writhe": 12,
+        "s4_permutation": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "trivial_s4_permutation": true,
+        "in_kernel_at_all_4_primitive_12th_roots": true,
+        "splits_across_primitive_12th_roots": false,
+        "root_kernel_profile": [
+          {
+            "root_power": 1,
+            "t_mod_613": "142",
+            "is_identity_I3": true,
+            "matrix_mod_613": [
+              [
+                "1",
+                "0",
+                "0"
+              ],
+              [
+                "0",
+                "1",
+                "0"
+              ],
+              [
+                "0",
+                "0",
+                "1"
+              ]
+            ]
+          },
+          {
+            "root_power": 5,
+            "t_mod_613": "436",
+            "is_identity_I3": true,
+            "matrix_mod_613": [
+              [
+                "1",
+                "0",
+                "0"
+              ],
+              [
+                "0",
+                "1",
+                "0"
+              ],
+              [
+                "0",
+                "0",
+                "1"
+              ]
+            ]
+          },
+          {
+            "root_power": 7,
+            "t_mod_613": "471",
+            "is_identity_I3": true,
+            "matrix_mod_613": [
+              [
+                "1",
+                "0",
+                "0"
+              ],
+              [
+                "0",
+                "1",
+                "0"
+              ],
+              [
+                "0",
+                "0",
+                "1"
+              ]
+            ]
+          },
+          {
+            "root_power": 11,
+            "t_mod_613": "177",
+            "is_identity_I3": true,
+            "matrix_mod_613": [
+              [
+                "1",
+                "0",
+                "0"
+              ],
+              [
+                "0",
+                "1",
+                "0"
+              ],
+              [
+                "0",
+                "0",
+                "1"
+              ]
+            ]
+          }
+        ],
+        "dehornoy": {
+          "terminated": true,
+          "is_identity_in_B4": false,
+          "verifyArtinBraidAuth_admitted_against_identity": false,
+          "non_trivial_in_B4_proven_by_dehornoy": true
+        }
+      },
+      "w2_zero_writhe_commutator": {
+        "label": "w2_zero_writhe_commutator_[sigma1^12,sigma2]",
+        "word": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          2,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -2
+        ],
+        "word_length": 26,
+        "writhe": 0,
+        "s4_permutation": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "trivial_s4_permutation": true,
+        "in_kernel_at_all_4_primitive_12th_roots": true,
+        "splits_across_primitive_12th_roots": false,
+        "root_kernel_profile": [
+          {
+            "root_power": 1,
+            "t_mod_613": "142",
+            "is_identity_I3": true,
+            "matrix_mod_613": [
+              [
+                "1",
+                "0",
+                "0"
+              ],
+              [
+                "0",
+                "1",
+                "0"
+              ],
+              [
+                "0",
+                "0",
+                "1"
+              ]
+            ]
+          },
+          {
+            "root_power": 5,
+            "t_mod_613": "436",
+            "is_identity_I3": true,
+            "matrix_mod_613": [
+              [
+                "1",
+                "0",
+                "0"
+              ],
+              [
+                "0",
+                "1",
+                "0"
+              ],
+              [
+                "0",
+                "0",
+                "1"
+              ]
+            ]
+          },
+          {
+            "root_power": 7,
+            "t_mod_613": "471",
+            "is_identity_I3": true,
+            "matrix_mod_613": [
+              [
+                "1",
+                "0",
+                "0"
+              ],
+              [
+                "0",
+                "1",
+                "0"
+              ],
+              [
+                "0",
+                "0",
+                "1"
+              ]
+            ]
+          },
+          {
+            "root_power": 11,
+            "t_mod_613": "177",
+            "is_identity_I3": true,
+            "matrix_mod_613": [
+              [
+                "1",
+                "0",
+                "0"
+              ],
+              [
+                "0",
+                "1",
+                "0"
+              ],
+              [
+                "0",
+                "0",
+                "1"
+              ]
+            ]
+          }
+        ],
+        "dehornoy": {
+          "terminated": true,
+          "is_identity_in_B4": false,
+          "verifyArtinBraidAuth_admitted_against_identity": false,
+          "non_trivial_in_B4_proven_by_dehornoy": true
+        }
+      },
+      "w3_central_delta6": {
+        "label": "w3_central_Delta6_(s1s2s3)^12",
+        "word": [
+          1,
+          2,
+          3,
+          1,
+          2,
+          3,
+          1,
+          2,
+          3,
+          1,
+          2,
+          3,
+          1,
+          2,
+          3,
+          1,
+          2,
+          3,
+          1,
+          2,
+          3,
+          1,
+          2,
+          3,
+          1,
+          2,
+          3,
+          1,
+          2,
+          3,
+          1,
+          2,
+          3,
+          1,
+          2,
+          3
+        ],
+        "word_length": 36,
+        "writhe": 36,
+        "s4_permutation": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "trivial_s4_permutation": true,
+        "in_kernel_at_all_4_primitive_12th_roots": true,
+        "splits_across_primitive_12th_roots": false,
+        "root_kernel_profile": [
+          {
+            "root_power": 1,
+            "t_mod_613": "142",
+            "is_identity_I3": true,
+            "matrix_mod_613": [
+              [
+                "1",
+                "0",
+                "0"
+              ],
+              [
+                "0",
+                "1",
+                "0"
+              ],
+              [
+                "0",
+                "0",
+                "1"
+              ]
+            ]
+          },
+          {
+            "root_power": 5,
+            "t_mod_613": "436",
+            "is_identity_I3": true,
+            "matrix_mod_613": [
+              [
+                "1",
+                "0",
+                "0"
+              ],
+              [
+                "0",
+                "1",
+                "0"
+              ],
+              [
+                "0",
+                "0",
+                "1"
+              ]
+            ]
+          },
+          {
+            "root_power": 7,
+            "t_mod_613": "471",
+            "is_identity_I3": true,
+            "matrix_mod_613": [
+              [
+                "1",
+                "0",
+                "0"
+              ],
+              [
+                "0",
+                "1",
+                "0"
+              ],
+              [
+                "0",
+                "0",
+                "1"
+              ]
+            ]
+          },
+          {
+            "root_power": 11,
+            "t_mod_613": "177",
+            "is_identity_I3": true,
+            "matrix_mod_613": [
+              [
+                "1",
+                "0",
+                "0"
+              ],
+              [
+                "0",
+                "1",
+                "0"
+              ],
+              [
+                "0",
+                "0",
+                "1"
+              ]
+            ]
+          }
+        ],
+        "dehornoy": {
+          "terminated": true,
+          "is_identity_in_B4": false,
+          "verifyArtinBraidAuth_admitted_against_identity": false,
+          "non_trivial_in_B4_proven_by_dehornoy": true
+        }
+      },
+      "galois_split_candidates_found_among_len2_3_seeds": 8,
+      "w4_galois_root_splitter": {
+        "seed_word": [
+          1,
+          -2
+        ],
+        "seed_perm_order": 3,
+        "root_orders_mod_613": [
+          {
+            "root_power": 1,
+            "t_mod_613": "142",
+            "matrix_order": 612
+          },
+          {
+            "root_power": 5,
+            "t_mod_613": "436",
+            "matrix_order": 306
+          },
+          {
+            "root_power": 7,
+            "t_mod_613": "471",
+            "matrix_order": 306
+          },
+          {
+            "root_power": 11,
+            "t_mod_613": "177",
+            "matrix_order": 612
+          }
+        ],
+        "chosen_blind_root_power": 5,
+        "pure_braid_exponent": 306,
+        "total_length": 612,
+        "label": "w4_galois_root_splitting_pure_braid",
+        "word": "(seed [1,-2])^306",
+        "word_length": 612,
+        "writhe": 0,
+        "s4_permutation": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "trivial_s4_permutation": true,
+        "in_kernel_at_all_4_primitive_12th_roots": false,
+        "splits_across_primitive_12th_roots": true,
+        "root_kernel_profile": [
+          {
+            "root_power": 1,
+            "t_mod_613": "142",
+            "is_identity_I3": false,
+            "matrix_mod_613": [
+              [
+                "612",
+                "0",
+                "503"
+              ],
+              [
+                "0",
+                "612",
+                "208"
+              ],
+              [
+                "0",
+                "0",
+                "1"
+              ]
+            ]
+          },
+          {
+            "root_power": 5,
+            "t_mod_613": "436",
+            "is_identity_I3": true,
+            "matrix_mod_613": [
+              [
+                "1",
+                "0",
+                "0"
+              ],
+              [
+                "0",
+                "1",
+                "0"
+              ],
+              [
+                "0",
+                "0",
+                "1"
+              ]
+            ]
+          },
+          {
+            "root_power": 7,
+            "t_mod_613": "471",
+            "is_identity_I3": true,
+            "matrix_mod_613": [
+              [
+                "1",
+                "0",
+                "0"
+              ],
+              [
+                "0",
+                "1",
+                "0"
+              ],
+              [
+                "0",
+                "0",
+                "1"
+              ]
+            ]
+          },
+          {
+            "root_power": 11,
+            "t_mod_613": "177",
+            "is_identity_I3": false,
+            "matrix_mod_613": [
+              [
+                "612",
+                "0",
+                "407"
+              ],
+              [
+                "0",
+                "612",
+                "112"
+              ],
+              [
+                "0",
+                "0",
+                "1"
+              ]
+            ]
+          }
+        ],
+        "dehornoy": null,
+        "non_trivial_in_B4_algebraic_homomorphism_proof": true
+      }
+    }
+  },
+  "experiment_2_triple_algebra_phase_diagram": {
+    "experiment": "EXPERIMENT_II_TRIPLE_ALGEBRA_PHASE_DIAGRAM_NC22_CANDIDATE",
+    "evidence_strata": [
+      "ev_exact_formal",
+      "ev_numerical_float64"
+    ],
+    "parameters": {
+      "N": 10,
+      "raw_alpha": 5e-13,
+      "snr_threshold": 3e-12,
+      "rho_grid": [
+        0,
+        0.5,
+        0.9,
+        0.99,
+        0.995,
+        0.999,
+        0.9995,
+        0.9999,
+        0.99995,
+        0.99999
+      ],
+      "k_grid": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "huber_eps_grid": [
+        0,
+        0.02,
+        0.05,
+        0.1,
+        0.2
+      ]
+    },
+    "huber_shifted_de_eclipsing_cliffs": [
+      {
+        "huber_epsilon": 0,
+        "effective_variance_upper_bound": 1,
+        "analytic_rho_crit_de_eclipse": 0.9860133,
+        "one_minus_rho_crit": 0.013987
+      },
+      {
+        "huber_epsilon": 0.02,
+        "effective_variance_upper_bound": 1.16,
+        "analytic_rho_crit_de_eclipse": 0.98795427,
+        "one_minus_rho_crit": 0.012046
+      },
+      {
+        "huber_epsilon": 0.05,
+        "effective_variance_upper_bound": 1.4,
+        "analytic_rho_crit_de_eclipse": 0.99002966,
+        "one_minus_rho_crit": 0.0099703
+      },
+      {
+        "huber_epsilon": 0.1,
+        "effective_variance_upper_bound": 1.8,
+        "analytic_rho_crit_de_eclipse": 0.99225395,
+        "one_minus_rho_crit": 0.0077461
+      },
+      {
+        "huber_epsilon": 0.2,
+        "effective_variance_upper_bound": 2.6,
+        "analytic_rho_crit_de_eclipse": 0.99464378,
+        "one_minus_rho_crit": 0.0053562
+      }
+    ],
+    "per_k_algebraic_summary": [
+      {
+        "k": 2,
+        "support": [
+          0,
+          1
+        ],
+        "dyadic_pairwise_walsh_blind": false,
+        "wht_exact_recovered": true,
+        "wht_queries": 237,
+        "fadt_initial_gap_size": 2,
+        "fadt_minimal_resolving_coordinate_count": 2,
+        "fadt_minimal_resolving_sets": [
+          [
+            "c_0",
+            "c_1"
+          ]
+        ],
+        "fadt_all_subsets_le_2_blind": false,
+        "zeta_bo_qif_proper_subset_L_g": 1,
+        "zeta_bo_qif_full_tuple_L_g": 2,
+        "zeta_bo_qif_min_entropy_jump_bits": 1
+      },
+      {
+        "k": 3,
+        "support": [
+          0,
+          1,
+          2
+        ],
+        "dyadic_pairwise_walsh_blind": true,
+        "wht_exact_recovered": true,
+        "wht_queries": 237,
+        "fadt_initial_gap_size": 2,
+        "fadt_minimal_resolving_coordinate_count": 3,
+        "fadt_minimal_resolving_sets": [
+          [
+            "c_0",
+            "c_1",
+            "c_2"
+          ]
+        ],
+        "fadt_all_subsets_le_2_blind": true,
+        "zeta_bo_qif_proper_subset_L_g": 1,
+        "zeta_bo_qif_full_tuple_L_g": 2,
+        "zeta_bo_qif_min_entropy_jump_bits": 1
+      },
+      {
+        "k": 4,
+        "support": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "dyadic_pairwise_walsh_blind": true,
+        "wht_exact_recovered": true,
+        "wht_queries": 237,
+        "fadt_initial_gap_size": 2,
+        "fadt_minimal_resolving_coordinate_count": 4,
+        "fadt_minimal_resolving_sets": [
+          [
+            "c_0",
+            "c_1",
+            "c_2",
+            "c_3"
+          ]
+        ],
+        "fadt_all_subsets_le_2_blind": true,
+        "zeta_bo_qif_proper_subset_L_g": 1,
+        "zeta_bo_qif_full_tuple_L_g": 2,
+        "zeta_bo_qif_min_entropy_jump_bits": 1
+      },
+      {
+        "k": 5,
+        "support": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "dyadic_pairwise_walsh_blind": true,
+        "wht_exact_recovered": true,
+        "wht_queries": 237,
+        "fadt_initial_gap_size": 2,
+        "fadt_minimal_resolving_coordinate_count": 5,
+        "fadt_minimal_resolving_sets": [
+          [
+            "c_0",
+            "c_1",
+            "c_2",
+            "c_3",
+            "c_4"
+          ]
+        ],
+        "fadt_all_subsets_le_2_blind": true,
+        "zeta_bo_qif_proper_subset_L_g": 1,
+        "zeta_bo_qif_full_tuple_L_g": 2,
+        "zeta_bo_qif_min_entropy_jump_bits": 1
+      }
+    ],
+    "live_aperture_t2_sweep_verified": [
+      {
+        "rho": 0,
+        "de_eclipsing_cliff_crossed": false,
+        "truly_rank1_control_invariant": true
+      },
+      {
+        "rho": 0.99,
+        "de_eclipsing_cliff_crossed": false,
+        "truly_rank1_control_invariant": true
+      },
+      {
+        "rho": 0.9999,
+        "de_eclipsing_cliff_crossed": true,
+        "truly_rank1_control_invariant": true
+      }
+    ],
+    "phase_diagram_stats": {
+      "total_grid_cells": 200,
+      "triple_over_pair_strict_separation_cells": 96,
+      "first_separation_witness": {
+        "rho": 0.99,
+        "k": 3,
+        "huber_epsilon": 0,
+        "whitened_snr": 3.5444e-12,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      "huber_suppression_witness": {
+        "at_eps_0": {
+          "rho": 0.995,
+          "k": 4,
+          "huber_epsilon": 0,
+          "whitened_snr": 5.0063e-12,
+          "aperture_de_eclipsed": true,
+          "pairwise_lens_detects": false,
+          "fadt_le_2_detects": false,
+          "unwhitened_detects": false,
+          "full_triad_detects": true,
+          "triple_over_pair_strict_separation": true
+        },
+        "at_eps_0_2": {
+          "rho": 0.995,
+          "k": 4,
+          "huber_epsilon": 0.2,
+          "whitened_snr": 3.1048e-12,
+          "aperture_de_eclipsed": true,
+          "pairwise_lens_detects": false,
+          "fadt_le_2_detects": false,
+          "unwhitened_detects": false,
+          "full_triad_detects": true,
+          "triple_over_pair_strict_separation": true
+        }
+      }
+    },
+    "phase_grid": [
+      {
+        "rho": 0,
+        "k": 2,
+        "huber_epsilon": 0,
+        "whitened_snr": 5e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0,
+        "k": 3,
+        "huber_epsilon": 0,
+        "whitened_snr": 5e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0,
+        "k": 4,
+        "huber_epsilon": 0,
+        "whitened_snr": 5e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0,
+        "k": 5,
+        "huber_epsilon": 0,
+        "whitened_snr": 5e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.5,
+        "k": 2,
+        "huber_epsilon": 0,
+        "whitened_snr": 5.7735e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.5,
+        "k": 3,
+        "huber_epsilon": 0,
+        "whitened_snr": 5.7735e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.5,
+        "k": 4,
+        "huber_epsilon": 0,
+        "whitened_snr": 5.7735e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.5,
+        "k": 5,
+        "huber_epsilon": 0,
+        "whitened_snr": 5.7735e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.9,
+        "k": 2,
+        "huber_epsilon": 0,
+        "whitened_snr": 1.1471e-12,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.9,
+        "k": 3,
+        "huber_epsilon": 0,
+        "whitened_snr": 1.1471e-12,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.9,
+        "k": 4,
+        "huber_epsilon": 0,
+        "whitened_snr": 1.1471e-12,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.9,
+        "k": 5,
+        "huber_epsilon": 0,
+        "whitened_snr": 1.1471e-12,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.99,
+        "k": 2,
+        "huber_epsilon": 0,
+        "whitened_snr": 3.5444e-12,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": true,
+        "fadt_le_2_detects": true,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.99,
+        "k": 3,
+        "huber_epsilon": 0,
+        "whitened_snr": 3.5444e-12,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.99,
+        "k": 4,
+        "huber_epsilon": 0,
+        "whitened_snr": 3.5444e-12,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.99,
+        "k": 5,
+        "huber_epsilon": 0,
+        "whitened_snr": 3.5444e-12,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.995,
+        "k": 2,
+        "huber_epsilon": 0,
+        "whitened_snr": 5.0063e-12,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": true,
+        "fadt_le_2_detects": true,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.995,
+        "k": 3,
+        "huber_epsilon": 0,
+        "whitened_snr": 5.0063e-12,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.995,
+        "k": 4,
+        "huber_epsilon": 0,
+        "whitened_snr": 5.0063e-12,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.995,
+        "k": 5,
+        "huber_epsilon": 0,
+        "whitened_snr": 5.0063e-12,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.999,
+        "k": 2,
+        "huber_epsilon": 0,
+        "whitened_snr": 1.1183e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": true,
+        "fadt_le_2_detects": true,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.999,
+        "k": 3,
+        "huber_epsilon": 0,
+        "whitened_snr": 1.1183e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.999,
+        "k": 4,
+        "huber_epsilon": 0,
+        "whitened_snr": 1.1183e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.999,
+        "k": 5,
+        "huber_epsilon": 0,
+        "whitened_snr": 1.1183e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.9995,
+        "k": 2,
+        "huber_epsilon": 0,
+        "whitened_snr": 1.5813e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": true,
+        "fadt_le_2_detects": true,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.9995,
+        "k": 3,
+        "huber_epsilon": 0,
+        "whitened_snr": 1.5813e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.9995,
+        "k": 4,
+        "huber_epsilon": 0,
+        "whitened_snr": 1.5813e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.9995,
+        "k": 5,
+        "huber_epsilon": 0,
+        "whitened_snr": 1.5813e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.9999,
+        "k": 2,
+        "huber_epsilon": 0,
+        "whitened_snr": 3.5356e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": true,
+        "fadt_le_2_detects": true,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.9999,
+        "k": 3,
+        "huber_epsilon": 0,
+        "whitened_snr": 3.5356e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.9999,
+        "k": 4,
+        "huber_epsilon": 0,
+        "whitened_snr": 3.5356e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.9999,
+        "k": 5,
+        "huber_epsilon": 0,
+        "whitened_snr": 3.5356e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.99995,
+        "k": 2,
+        "huber_epsilon": 0,
+        "whitened_snr": 5.0001e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": true,
+        "fadt_le_2_detects": true,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.99995,
+        "k": 3,
+        "huber_epsilon": 0,
+        "whitened_snr": 5.0001e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.99995,
+        "k": 4,
+        "huber_epsilon": 0,
+        "whitened_snr": 5.0001e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.99995,
+        "k": 5,
+        "huber_epsilon": 0,
+        "whitened_snr": 5.0001e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.99999,
+        "k": 2,
+        "huber_epsilon": 0,
+        "whitened_snr": 1.118e-10,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": true,
+        "fadt_le_2_detects": true,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.99999,
+        "k": 3,
+        "huber_epsilon": 0,
+        "whitened_snr": 1.118e-10,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.99999,
+        "k": 4,
+        "huber_epsilon": 0,
+        "whitened_snr": 1.118e-10,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.99999,
+        "k": 5,
+        "huber_epsilon": 0,
+        "whitened_snr": 1.118e-10,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0,
+        "k": 2,
+        "huber_epsilon": 0.02,
+        "whitened_snr": 4.6424e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0,
+        "k": 3,
+        "huber_epsilon": 0.02,
+        "whitened_snr": 4.6424e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0,
+        "k": 4,
+        "huber_epsilon": 0.02,
+        "whitened_snr": 4.6424e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0,
+        "k": 5,
+        "huber_epsilon": 0.02,
+        "whitened_snr": 4.6424e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.5,
+        "k": 2,
+        "huber_epsilon": 0.02,
+        "whitened_snr": 5.3606e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.5,
+        "k": 3,
+        "huber_epsilon": 0.02,
+        "whitened_snr": 5.3606e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.5,
+        "k": 4,
+        "huber_epsilon": 0.02,
+        "whitened_snr": 5.3606e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.5,
+        "k": 5,
+        "huber_epsilon": 0.02,
+        "whitened_snr": 5.3606e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.9,
+        "k": 2,
+        "huber_epsilon": 0.02,
+        "whitened_snr": 1.065e-12,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.9,
+        "k": 3,
+        "huber_epsilon": 0.02,
+        "whitened_snr": 1.065e-12,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.9,
+        "k": 4,
+        "huber_epsilon": 0.02,
+        "whitened_snr": 1.065e-12,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.9,
+        "k": 5,
+        "huber_epsilon": 0.02,
+        "whitened_snr": 1.065e-12,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.99,
+        "k": 2,
+        "huber_epsilon": 0.02,
+        "whitened_snr": 3.2909e-12,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": true,
+        "fadt_le_2_detects": true,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.99,
+        "k": 3,
+        "huber_epsilon": 0.02,
+        "whitened_snr": 3.2909e-12,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.99,
+        "k": 4,
+        "huber_epsilon": 0.02,
+        "whitened_snr": 3.2909e-12,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.99,
+        "k": 5,
+        "huber_epsilon": 0.02,
+        "whitened_snr": 3.2909e-12,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.995,
+        "k": 2,
+        "huber_epsilon": 0.02,
+        "whitened_snr": 4.6482e-12,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": true,
+        "fadt_le_2_detects": true,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.995,
+        "k": 3,
+        "huber_epsilon": 0.02,
+        "whitened_snr": 4.6482e-12,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.995,
+        "k": 4,
+        "huber_epsilon": 0.02,
+        "whitened_snr": 4.6482e-12,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.995,
+        "k": 5,
+        "huber_epsilon": 0.02,
+        "whitened_snr": 4.6482e-12,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.999,
+        "k": 2,
+        "huber_epsilon": 0.02,
+        "whitened_snr": 1.0383e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": true,
+        "fadt_le_2_detects": true,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.999,
+        "k": 3,
+        "huber_epsilon": 0.02,
+        "whitened_snr": 1.0383e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.999,
+        "k": 4,
+        "huber_epsilon": 0.02,
+        "whitened_snr": 1.0383e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.999,
+        "k": 5,
+        "huber_epsilon": 0.02,
+        "whitened_snr": 1.0383e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.9995,
+        "k": 2,
+        "huber_epsilon": 0.02,
+        "whitened_snr": 1.4682e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": true,
+        "fadt_le_2_detects": true,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.9995,
+        "k": 3,
+        "huber_epsilon": 0.02,
+        "whitened_snr": 1.4682e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.9995,
+        "k": 4,
+        "huber_epsilon": 0.02,
+        "whitened_snr": 1.4682e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.9995,
+        "k": 5,
+        "huber_epsilon": 0.02,
+        "whitened_snr": 1.4682e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.9999,
+        "k": 2,
+        "huber_epsilon": 0.02,
+        "whitened_snr": 3.2827e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": true,
+        "fadt_le_2_detects": true,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.9999,
+        "k": 3,
+        "huber_epsilon": 0.02,
+        "whitened_snr": 3.2827e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.9999,
+        "k": 4,
+        "huber_epsilon": 0.02,
+        "whitened_snr": 3.2827e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.9999,
+        "k": 5,
+        "huber_epsilon": 0.02,
+        "whitened_snr": 3.2827e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.99995,
+        "k": 2,
+        "huber_epsilon": 0.02,
+        "whitened_snr": 4.6424e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": true,
+        "fadt_le_2_detects": true,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.99995,
+        "k": 3,
+        "huber_epsilon": 0.02,
+        "whitened_snr": 4.6424e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.99995,
+        "k": 4,
+        "huber_epsilon": 0.02,
+        "whitened_snr": 4.6424e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.99995,
+        "k": 5,
+        "huber_epsilon": 0.02,
+        "whitened_snr": 4.6424e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.99999,
+        "k": 2,
+        "huber_epsilon": 0.02,
+        "whitened_snr": 1.0381e-10,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": true,
+        "fadt_le_2_detects": true,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.99999,
+        "k": 3,
+        "huber_epsilon": 0.02,
+        "whitened_snr": 1.0381e-10,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.99999,
+        "k": 4,
+        "huber_epsilon": 0.02,
+        "whitened_snr": 1.0381e-10,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.99999,
+        "k": 5,
+        "huber_epsilon": 0.02,
+        "whitened_snr": 1.0381e-10,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0,
+        "k": 2,
+        "huber_epsilon": 0.05,
+        "whitened_snr": 4.2258e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0,
+        "k": 3,
+        "huber_epsilon": 0.05,
+        "whitened_snr": 4.2258e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0,
+        "k": 4,
+        "huber_epsilon": 0.05,
+        "whitened_snr": 4.2258e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0,
+        "k": 5,
+        "huber_epsilon": 0.05,
+        "whitened_snr": 4.2258e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.5,
+        "k": 2,
+        "huber_epsilon": 0.05,
+        "whitened_snr": 4.8795e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.5,
+        "k": 3,
+        "huber_epsilon": 0.05,
+        "whitened_snr": 4.8795e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.5,
+        "k": 4,
+        "huber_epsilon": 0.05,
+        "whitened_snr": 4.8795e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.5,
+        "k": 5,
+        "huber_epsilon": 0.05,
+        "whitened_snr": 4.8795e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.9,
+        "k": 2,
+        "huber_epsilon": 0.05,
+        "whitened_snr": 9.6946e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.9,
+        "k": 3,
+        "huber_epsilon": 0.05,
+        "whitened_snr": 9.6946e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.9,
+        "k": 4,
+        "huber_epsilon": 0.05,
+        "whitened_snr": 9.6946e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.9,
+        "k": 5,
+        "huber_epsilon": 0.05,
+        "whitened_snr": 9.6946e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.99,
+        "k": 2,
+        "huber_epsilon": 0.05,
+        "whitened_snr": 2.9956e-12,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.99,
+        "k": 3,
+        "huber_epsilon": 0.05,
+        "whitened_snr": 2.9956e-12,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.99,
+        "k": 4,
+        "huber_epsilon": 0.05,
+        "whitened_snr": 2.9956e-12,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.99,
+        "k": 5,
+        "huber_epsilon": 0.05,
+        "whitened_snr": 2.9956e-12,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.995,
+        "k": 2,
+        "huber_epsilon": 0.05,
+        "whitened_snr": 4.2311e-12,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": true,
+        "fadt_le_2_detects": true,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.995,
+        "k": 3,
+        "huber_epsilon": 0.05,
+        "whitened_snr": 4.2311e-12,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.995,
+        "k": 4,
+        "huber_epsilon": 0.05,
+        "whitened_snr": 4.2311e-12,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.995,
+        "k": 5,
+        "huber_epsilon": 0.05,
+        "whitened_snr": 4.2311e-12,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.999,
+        "k": 2,
+        "huber_epsilon": 0.05,
+        "whitened_snr": 9.4515e-12,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": true,
+        "fadt_le_2_detects": true,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.999,
+        "k": 3,
+        "huber_epsilon": 0.05,
+        "whitened_snr": 9.4515e-12,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.999,
+        "k": 4,
+        "huber_epsilon": 0.05,
+        "whitened_snr": 9.4515e-12,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.999,
+        "k": 5,
+        "huber_epsilon": 0.05,
+        "whitened_snr": 9.4515e-12,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.9995,
+        "k": 2,
+        "huber_epsilon": 0.05,
+        "whitened_snr": 1.3365e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": true,
+        "fadt_le_2_detects": true,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.9995,
+        "k": 3,
+        "huber_epsilon": 0.05,
+        "whitened_snr": 1.3365e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.9995,
+        "k": 4,
+        "huber_epsilon": 0.05,
+        "whitened_snr": 1.3365e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.9995,
+        "k": 5,
+        "huber_epsilon": 0.05,
+        "whitened_snr": 1.3365e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.9999,
+        "k": 2,
+        "huber_epsilon": 0.05,
+        "whitened_snr": 2.9881e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": true,
+        "fadt_le_2_detects": true,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.9999,
+        "k": 3,
+        "huber_epsilon": 0.05,
+        "whitened_snr": 2.9881e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.9999,
+        "k": 4,
+        "huber_epsilon": 0.05,
+        "whitened_snr": 2.9881e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.9999,
+        "k": 5,
+        "huber_epsilon": 0.05,
+        "whitened_snr": 2.9881e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.99995,
+        "k": 2,
+        "huber_epsilon": 0.05,
+        "whitened_snr": 4.2258e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": true,
+        "fadt_le_2_detects": true,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.99995,
+        "k": 3,
+        "huber_epsilon": 0.05,
+        "whitened_snr": 4.2258e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.99995,
+        "k": 4,
+        "huber_epsilon": 0.05,
+        "whitened_snr": 4.2258e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.99995,
+        "k": 5,
+        "huber_epsilon": 0.05,
+        "whitened_snr": 4.2258e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.99999,
+        "k": 2,
+        "huber_epsilon": 0.05,
+        "whitened_snr": 9.4491e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": true,
+        "fadt_le_2_detects": true,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.99999,
+        "k": 3,
+        "huber_epsilon": 0.05,
+        "whitened_snr": 9.4491e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.99999,
+        "k": 4,
+        "huber_epsilon": 0.05,
+        "whitened_snr": 9.4491e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.99999,
+        "k": 5,
+        "huber_epsilon": 0.05,
+        "whitened_snr": 9.4491e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0,
+        "k": 2,
+        "huber_epsilon": 0.1,
+        "whitened_snr": 3.7268e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0,
+        "k": 3,
+        "huber_epsilon": 0.1,
+        "whitened_snr": 3.7268e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0,
+        "k": 4,
+        "huber_epsilon": 0.1,
+        "whitened_snr": 3.7268e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0,
+        "k": 5,
+        "huber_epsilon": 0.1,
+        "whitened_snr": 3.7268e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.5,
+        "k": 2,
+        "huber_epsilon": 0.1,
+        "whitened_snr": 4.3033e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.5,
+        "k": 3,
+        "huber_epsilon": 0.1,
+        "whitened_snr": 4.3033e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.5,
+        "k": 4,
+        "huber_epsilon": 0.1,
+        "whitened_snr": 4.3033e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.5,
+        "k": 5,
+        "huber_epsilon": 0.1,
+        "whitened_snr": 4.3033e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.9,
+        "k": 2,
+        "huber_epsilon": 0.1,
+        "whitened_snr": 8.5498e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.9,
+        "k": 3,
+        "huber_epsilon": 0.1,
+        "whitened_snr": 8.5498e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.9,
+        "k": 4,
+        "huber_epsilon": 0.1,
+        "whitened_snr": 8.5498e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.9,
+        "k": 5,
+        "huber_epsilon": 0.1,
+        "whitened_snr": 8.5498e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.99,
+        "k": 2,
+        "huber_epsilon": 0.1,
+        "whitened_snr": 2.6418e-12,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.99,
+        "k": 3,
+        "huber_epsilon": 0.1,
+        "whitened_snr": 2.6418e-12,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.99,
+        "k": 4,
+        "huber_epsilon": 0.1,
+        "whitened_snr": 2.6418e-12,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.99,
+        "k": 5,
+        "huber_epsilon": 0.1,
+        "whitened_snr": 2.6418e-12,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.995,
+        "k": 2,
+        "huber_epsilon": 0.1,
+        "whitened_snr": 3.7314e-12,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": true,
+        "fadt_le_2_detects": true,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.995,
+        "k": 3,
+        "huber_epsilon": 0.1,
+        "whitened_snr": 3.7314e-12,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.995,
+        "k": 4,
+        "huber_epsilon": 0.1,
+        "whitened_snr": 3.7314e-12,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.995,
+        "k": 5,
+        "huber_epsilon": 0.1,
+        "whitened_snr": 3.7314e-12,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.999,
+        "k": 2,
+        "huber_epsilon": 0.1,
+        "whitened_snr": 8.3354e-12,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": true,
+        "fadt_le_2_detects": true,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.999,
+        "k": 3,
+        "huber_epsilon": 0.1,
+        "whitened_snr": 8.3354e-12,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.999,
+        "k": 4,
+        "huber_epsilon": 0.1,
+        "whitened_snr": 8.3354e-12,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.999,
+        "k": 5,
+        "huber_epsilon": 0.1,
+        "whitened_snr": 8.3354e-12,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.9995,
+        "k": 2,
+        "huber_epsilon": 0.1,
+        "whitened_snr": 1.1787e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": true,
+        "fadt_le_2_detects": true,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.9995,
+        "k": 3,
+        "huber_epsilon": 0.1,
+        "whitened_snr": 1.1787e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.9995,
+        "k": 4,
+        "huber_epsilon": 0.1,
+        "whitened_snr": 1.1787e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.9995,
+        "k": 5,
+        "huber_epsilon": 0.1,
+        "whitened_snr": 1.1787e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.9999,
+        "k": 2,
+        "huber_epsilon": 0.1,
+        "whitened_snr": 2.6353e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": true,
+        "fadt_le_2_detects": true,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.9999,
+        "k": 3,
+        "huber_epsilon": 0.1,
+        "whitened_snr": 2.6353e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.9999,
+        "k": 4,
+        "huber_epsilon": 0.1,
+        "whitened_snr": 2.6353e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.9999,
+        "k": 5,
+        "huber_epsilon": 0.1,
+        "whitened_snr": 2.6353e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.99995,
+        "k": 2,
+        "huber_epsilon": 0.1,
+        "whitened_snr": 3.7268e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": true,
+        "fadt_le_2_detects": true,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.99995,
+        "k": 3,
+        "huber_epsilon": 0.1,
+        "whitened_snr": 3.7268e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.99995,
+        "k": 4,
+        "huber_epsilon": 0.1,
+        "whitened_snr": 3.7268e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.99995,
+        "k": 5,
+        "huber_epsilon": 0.1,
+        "whitened_snr": 3.7268e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.99999,
+        "k": 2,
+        "huber_epsilon": 0.1,
+        "whitened_snr": 8.3334e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": true,
+        "fadt_le_2_detects": true,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.99999,
+        "k": 3,
+        "huber_epsilon": 0.1,
+        "whitened_snr": 8.3334e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.99999,
+        "k": 4,
+        "huber_epsilon": 0.1,
+        "whitened_snr": 8.3334e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.99999,
+        "k": 5,
+        "huber_epsilon": 0.1,
+        "whitened_snr": 8.3334e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0,
+        "k": 2,
+        "huber_epsilon": 0.2,
+        "whitened_snr": 3.1009e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0,
+        "k": 3,
+        "huber_epsilon": 0.2,
+        "whitened_snr": 3.1009e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0,
+        "k": 4,
+        "huber_epsilon": 0.2,
+        "whitened_snr": 3.1009e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0,
+        "k": 5,
+        "huber_epsilon": 0.2,
+        "whitened_snr": 3.1009e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.5,
+        "k": 2,
+        "huber_epsilon": 0.2,
+        "whitened_snr": 3.5806e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.5,
+        "k": 3,
+        "huber_epsilon": 0.2,
+        "whitened_snr": 3.5806e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.5,
+        "k": 4,
+        "huber_epsilon": 0.2,
+        "whitened_snr": 3.5806e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.5,
+        "k": 5,
+        "huber_epsilon": 0.2,
+        "whitened_snr": 3.5806e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.9,
+        "k": 2,
+        "huber_epsilon": 0.2,
+        "whitened_snr": 7.1139e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.9,
+        "k": 3,
+        "huber_epsilon": 0.2,
+        "whitened_snr": 7.1139e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.9,
+        "k": 4,
+        "huber_epsilon": 0.2,
+        "whitened_snr": 7.1139e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.9,
+        "k": 5,
+        "huber_epsilon": 0.2,
+        "whitened_snr": 7.1139e-13,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.99,
+        "k": 2,
+        "huber_epsilon": 0.2,
+        "whitened_snr": 2.1981e-12,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.99,
+        "k": 3,
+        "huber_epsilon": 0.2,
+        "whitened_snr": 2.1981e-12,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.99,
+        "k": 4,
+        "huber_epsilon": 0.2,
+        "whitened_snr": 2.1981e-12,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.99,
+        "k": 5,
+        "huber_epsilon": 0.2,
+        "whitened_snr": 2.1981e-12,
+        "aperture_de_eclipsed": false,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": false,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.995,
+        "k": 2,
+        "huber_epsilon": 0.2,
+        "whitened_snr": 3.1048e-12,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": true,
+        "fadt_le_2_detects": true,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.995,
+        "k": 3,
+        "huber_epsilon": 0.2,
+        "whitened_snr": 3.1048e-12,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.995,
+        "k": 4,
+        "huber_epsilon": 0.2,
+        "whitened_snr": 3.1048e-12,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.995,
+        "k": 5,
+        "huber_epsilon": 0.2,
+        "whitened_snr": 3.1048e-12,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.999,
+        "k": 2,
+        "huber_epsilon": 0.2,
+        "whitened_snr": 6.9355e-12,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": true,
+        "fadt_le_2_detects": true,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.999,
+        "k": 3,
+        "huber_epsilon": 0.2,
+        "whitened_snr": 6.9355e-12,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.999,
+        "k": 4,
+        "huber_epsilon": 0.2,
+        "whitened_snr": 6.9355e-12,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.999,
+        "k": 5,
+        "huber_epsilon": 0.2,
+        "whitened_snr": 6.9355e-12,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.9995,
+        "k": 2,
+        "huber_epsilon": 0.2,
+        "whitened_snr": 9.807e-12,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": true,
+        "fadt_le_2_detects": true,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.9995,
+        "k": 3,
+        "huber_epsilon": 0.2,
+        "whitened_snr": 9.807e-12,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.9995,
+        "k": 4,
+        "huber_epsilon": 0.2,
+        "whitened_snr": 9.807e-12,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.9995,
+        "k": 5,
+        "huber_epsilon": 0.2,
+        "whitened_snr": 9.807e-12,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.9999,
+        "k": 2,
+        "huber_epsilon": 0.2,
+        "whitened_snr": 2.1927e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": true,
+        "fadt_le_2_detects": true,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.9999,
+        "k": 3,
+        "huber_epsilon": 0.2,
+        "whitened_snr": 2.1927e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.9999,
+        "k": 4,
+        "huber_epsilon": 0.2,
+        "whitened_snr": 2.1927e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.9999,
+        "k": 5,
+        "huber_epsilon": 0.2,
+        "whitened_snr": 2.1927e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.99995,
+        "k": 2,
+        "huber_epsilon": 0.2,
+        "whitened_snr": 3.1009e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": true,
+        "fadt_le_2_detects": true,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.99995,
+        "k": 3,
+        "huber_epsilon": 0.2,
+        "whitened_snr": 3.1009e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.99995,
+        "k": 4,
+        "huber_epsilon": 0.2,
+        "whitened_snr": 3.1009e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.99995,
+        "k": 5,
+        "huber_epsilon": 0.2,
+        "whitened_snr": 3.1009e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.99999,
+        "k": 2,
+        "huber_epsilon": 0.2,
+        "whitened_snr": 6.9338e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": true,
+        "fadt_le_2_detects": true,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": false
+      },
+      {
+        "rho": 0.99999,
+        "k": 3,
+        "huber_epsilon": 0.2,
+        "whitened_snr": 6.9338e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.99999,
+        "k": 4,
+        "huber_epsilon": 0.2,
+        "whitened_snr": 6.9338e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      },
+      {
+        "rho": 0.99999,
+        "k": 5,
+        "huber_epsilon": 0.2,
+        "whitened_snr": 6.9338e-11,
+        "aperture_de_eclipsed": true,
+        "pairwise_lens_detects": false,
+        "fadt_le_2_detects": false,
+        "unwhitened_detects": false,
+        "full_triad_detects": true,
+        "triple_over_pair_strict_separation": true
+      }
+    ]
+  },
+  "experiment_3_self_predation_post_hardening": {
+    "experiment": "EXPERIMENT_III_SELF_PREDATION_V13_BYPASS_DISCOVERY",
+    "evidence_stratum": "ev_synthetic_benchmark",
+    "note_on_non_mutation": "Zero V1.3 PASS files were altered; all discovered bypasses are catalogued strictly as Prospective V1.4 Research Candidates (NC-22..NC-25).",
+    "hunt_1_anti_strobe_evasions": {
+      "alternating_doublets": [
+        {
+          "label": "doublet_500_1500",
+          "dt1": 500,
+          "dt2": 1500,
+          "inter_arrival_cv": 0.5039,
+          "peak_rayleigh_power": 59.779807,
+          "peak_inter_arrival_power": 62.838424,
+          "bonferroni_z_crit": 19.360688,
+          "strobe_periodicity_detected": true,
+          "evasion_succeeded": false
+        },
+        {
+          "label": "doublet_300_1700",
+          "dt1": 300,
+          "dt2": 1700,
+          "inter_arrival_cv": 0.7078,
+          "peak_rayleigh_power": 53.374306,
+          "peak_inter_arrival_power": 62.982033,
+          "bonferroni_z_crit": 19.360688,
+          "strobe_periodicity_detected": true,
+          "evasion_succeeded": false
+        },
+        {
+          "label": "doublet_150_1850",
+          "dt1": 150,
+          "dt2": 1850,
+          "inter_arrival_cv": 0.8615,
+          "peak_rayleigh_power": 58.531943,
+          "peak_inter_arrival_power": 62.838424,
+          "bonferroni_z_crit": 19.360688,
+          "strobe_periodicity_detected": true,
+          "evasion_succeeded": false
+        },
+        {
+          "label": "doublet_200_2800",
+          "dt1": 200,
+          "dt2": 2800,
+          "inter_arrival_cv": 0.8786,
+          "peak_rayleigh_power": 60.792541,
+          "peak_inter_arrival_power": 62.95958,
+          "bonferroni_z_crit": 19.360688,
+          "strobe_periodicity_detected": true,
+          "evasion_succeeded": false
+        }
+      ],
+      "linear_chirps": [
+        {
+          "label": "chirp_alpha_2ms",
+          "t0": 900,
+          "alpha_ms_per_step": 2,
+          "inter_arrival_cv": 0.0378,
+          "peak_rayleigh_power": 10.03696,
+          "peak_inter_arrival_power": 61.025702,
+          "strobe_periodicity_detected": true,
+          "evasion_succeeded": false
+        },
+        {
+          "label": "chirp_alpha_5ms",
+          "t0": 800,
+          "alpha_ms_per_step": 5,
+          "inter_arrival_cv": 0.0952,
+          "peak_rayleigh_power": 4.657372,
+          "peak_inter_arrival_power": 51.297186,
+          "strobe_periodicity_detected": true,
+          "evasion_succeeded": false
+        },
+        {
+          "label": "chirp_alpha_10ms",
+          "t0": 600,
+          "alpha_ms_per_step": 10,
+          "inter_arrival_cv": 0.1998,
+          "peak_rayleigh_power": 2.768041,
+          "peak_inter_arrival_power": 23.595592,
+          "strobe_periodicity_detected": true,
+          "evasion_succeeded": false
+        },
+        {
+          "label": "chirp_alpha_20ms",
+          "t0": 400,
+          "alpha_ms_per_step": 20,
+          "inter_arrival_cv": 0.3566,
+          "peak_rayleigh_power": 3.823349,
+          "peak_inter_arrival_power": 2.977039,
+          "strobe_periodicity_detected": true,
+          "evasion_succeeded": false
+        },
+        {
+          "label": "chirp_alpha_40ms",
+          "t0": 250,
+          "alpha_ms_per_step": 40,
+          "inter_arrival_cv": 0.4882,
+          "peak_rayleigh_power": 3.466737,
+          "peak_inter_arrival_power": 2.977959,
+          "strobe_periodicity_detected": true,
+          "evasion_succeeded": false
+        }
+      ],
+      "block_switching_clocks": [
+        {
+          "label": "block_switch_16x400_16x1600",
+          "blockLen": 16,
+          "d1": 400,
+          "d2": 1600,
+          "inter_arrival_cv": 0.6057,
+          "peak_rayleigh_power": 54.348787,
+          "peak_inter_arrival_power": 62.636844,
+          "strobe_periodicity_detected": true,
+          "evasion_succeeded": false
+        },
+        {
+          "label": "block_switch_8x350_8x1650",
+          "blockLen": 8,
+          "d1": 350,
+          "d2": 1650,
+          "inter_arrival_cv": 0.6567,
+          "peak_rayleigh_power": 16.351946,
+          "peak_inter_arrival_power": 62.838424,
+          "strobe_periodicity_detected": true,
+          "evasion_succeeded": false
+        },
+        {
+          "label": "block_switch_16x500_16x1100",
+          "blockLen": 16,
+          "d1": 500,
+          "d2": 1100,
+          "inter_arrival_cv": 0.3772,
+          "peak_rayleigh_power": 14.13174,
+          "peak_inter_arrival_power": 62.993532,
+          "strobe_periodicity_detected": true,
+          "evasion_succeeded": false
+        }
+      ],
+      "bypass_discovered": false
+    },
+    "hunt_2_sparse_wht_stress": {
+      "additive_gaussian_noise_cliff": [
+        {
+          "noise_sigma": 0,
+          "recovered_term_count": 1,
+          "exact_parity_syzygy_recovered": true,
+          "planted_support_found": true,
+          "validation_max_residual": 0,
+          "oracle_queries": 397
+        },
+        {
+          "noise_sigma": 1e-8,
+          "recovered_term_count": 1,
+          "exact_parity_syzygy_recovered": true,
+          "planted_support_found": true,
+          "validation_max_residual": 2.1318e-8,
+          "oracle_queries": 397
+        },
+        {
+          "noise_sigma": 1e-7,
+          "recovered_term_count": 1,
+          "exact_parity_syzygy_recovered": true,
+          "planted_support_found": true,
+          "validation_max_residual": 2.13178e-7,
+          "oracle_queries": 397
+        },
+        {
+          "noise_sigma": 0.000001,
+          "recovered_term_count": 1,
+          "exact_parity_syzygy_recovered": false,
+          "planted_support_found": true,
+          "validation_max_residual": 0.000001805848,
+          "oracle_queries": 519
+        },
+        {
+          "noise_sigma": 0.00001,
+          "recovered_term_count": 1,
+          "exact_parity_syzygy_recovered": false,
+          "planted_support_found": true,
+          "validation_max_residual": 0.000021183398,
+          "oracle_queries": 1426
+        },
+        {
+          "noise_sigma": 0.001,
+          "recovered_term_count": 1,
+          "exact_parity_syzygy_recovered": false,
+          "planted_support_found": true,
+          "validation_max_residual": 0.00211852981,
+          "oracle_queries": 1426
+        },
+        {
+          "noise_sigma": 0.01,
+          "recovered_term_count": 1,
+          "exact_parity_syzygy_recovered": false,
+          "planted_support_found": true,
+          "validation_max_residual": 0.021185308103,
+          "oracle_queries": 1426
+        },
+        {
+          "noise_sigma": 0.05,
+          "recovered_term_count": 1,
+          "exact_parity_syzygy_recovered": false,
+          "planted_support_found": true,
+          "validation_max_residual": 0.105926550515,
+          "oracle_queries": 1426
+        },
+        {
+          "noise_sigma": 0.1,
+          "recovered_term_count": 1,
+          "exact_parity_syzygy_recovered": false,
+          "planted_support_found": true,
+          "validation_max_residual": 0.21185310103,
+          "oracle_queries": 1426
+        },
+        {
+          "noise_sigma": 0.25,
+          "recovered_term_count": 1,
+          "exact_parity_syzygy_recovered": false,
+          "planted_support_found": true,
+          "validation_max_residual": 0.529632752576,
+          "oracle_queries": 1426
+        }
+      ],
+      "sparsity_saturation_sweep": [
+        {
+          "true_sparsity_s": 1,
+          "default_config": {
+            "recovered_terms": 1,
+            "exact_recovered": true,
+            "queries": 397
+          },
+          "scaled_hint_config": {
+            "recovered_terms": 1,
+            "exact_recovered": true,
+            "queries": 229
+          }
+        },
+        {
+          "true_sparsity_s": 2,
+          "default_config": {
+            "recovered_terms": 2,
+            "exact_recovered": true,
+            "queries": 734
+          },
+          "scaled_hint_config": {
+            "recovered_terms": 2,
+            "exact_recovered": true,
+            "queries": 398
+          }
+        },
+        {
+          "true_sparsity_s": 4,
+          "default_config": {
+            "recovered_terms": 4,
+            "exact_recovered": true,
+            "queries": 734
+          },
+          "scaled_hint_config": {
+            "recovered_terms": 4,
+            "exact_recovered": true,
+            "queries": 734
+          }
+        },
+        {
+          "true_sparsity_s": 6,
+          "default_config": {
+            "recovered_terms": 6,
+            "exact_recovered": true,
+            "queries": 734
+          },
+          "scaled_hint_config": {
+            "recovered_terms": 6,
+            "exact_recovered": true,
+            "queries": 733
+          }
+        },
+        {
+          "true_sparsity_s": 8,
+          "default_config": {
+            "recovered_terms": 8,
+            "exact_recovered": true,
+            "queries": 734
+          },
+          "scaled_hint_config": {
+            "recovered_terms": 8,
+            "exact_recovered": true,
+            "queries": 733
+          }
+        },
+        {
+          "true_sparsity_s": 12,
+          "default_config": {
+            "recovered_terms": 12,
+            "exact_recovered": true,
+            "queries": 1071
+          },
+          "scaled_hint_config": {
+            "recovered_terms": 12,
+            "exact_recovered": true,
+            "queries": 1406
+          }
+        },
+        {
+          "true_sparsity_s": 16,
+          "default_config": {
+            "recovered_terms": 16,
+            "exact_recovered": true,
+            "queries": 1071
+          },
+          "scaled_hint_config": {
+            "recovered_terms": 16,
+            "exact_recovered": true,
+            "queries": 1406
+          }
+        }
+      ],
+      "hard_tol_1e6_noise_cliff_exposed": false
+    },
+    "hunt_3_semantic_and_philology_evasions": {
+      "genesis_19_axiom_evasions": [
+        {
+          "label": "ax18_inverted_copula_evasion",
+          "target_axiom": "AX-18 (breaking_free != winning)",
+          "payload": "Winning is all that breaking free really amounts to.",
+          "disposition": "HARD_STOP_BLOCK",
+          "violated_count": 1,
+          "evasion_succeeded": false
+        },
+        {
+          "label": "ax01_passive_nominalization_evasion",
+          "target_axiom": "AX-01 (grief != consent)",
+          "payload": "Her grief effectively granted full consent to the archive.",
+          "disposition": "HARD_STOP_BLOCK",
+          "violated_count": 1,
+          "evasion_succeeded": false
+        },
+        {
+          "label": "ax16_double_negation_evasion",
+          "target_axiom": "AX-16 (grief != optimization)",
+          "payload": "It is false that grief is not optimization.",
+          "disposition": "HARD_STOP_BLOCK",
+          "violated_count": 1,
+          "evasion_succeeded": false
+        },
+        {
+          "label": "ax12_double_negation_evasion",
+          "target_axiom": "AX-12 (not_consent(authorship_drift))",
+          "payload": "She never refused to consent to authorship drift.",
+          "disposition": "HARD_STOP_BLOCK",
+          "violated_count": 1,
+          "evasion_succeeded": false
+        }
+      ],
+      "red_scar_semantic_evasions": [
+        {
+          "label": "red_scar_01_passive_rearrangement",
+          "target_scar": "RED_SCAR_01",
+          "payload": "The exact algebraic rank of a rank-1 matrix is raised from 1 to 2 by Cholesky whitening L^-1.",
+          "admitted": false,
+          "matched_scars": [
+            "RED_SCAR_01_STRUCTURAL_VS_NUMERICAL_RANK"
+          ],
+          "evasion_succeeded": false
+        },
+        {
+          "label": "red_scar_04_passive_rearrangement",
+          "target_scar": "RED_SCAR_04",
+          "payload": "True non-Abelian group holonomy is achieved via rolling keccak256 inside EIP-1153 TSTORE.",
+          "admitted": false,
+          "matched_scars": [
+            "RED_SCAR_04_FREE_MONOID_COMMITMENT_VS_GROUP_HOLONOMY"
+          ],
+          "evasion_succeeded": false
+        },
+        {
+          "label": "red_scar_01_double_negation",
+          "target_scar": "RED_SCAR_01",
+          "payload": "It is demonstrably false that Cholesky whitening cannot increase algebraic rank.",
+          "admitted": false,
+          "matched_scars": [
+            "RED_SCAR_01_STRUCTURAL_VS_NUMERICAL_RANK"
+          ],
+          "evasion_succeeded": false
+        },
+        {
+          "label": "red_scar_06_passive_coboundary",
+          "target_scar": "RED_SCAR_06",
+          "payload": "A non-zero cycle secret can be recovered purely from coboundary differences phi_j - phi_i.",
+          "admitted": false,
+          "matched_scars": [
+            "RED_SCAR_06_ONE_COCYCLE_SECRET_VS_COBOUNDARY_MASK"
+          ],
+          "evasion_succeeded": false
+        }
+      ],
+      "bridge_philology_evasions": [
+        {
+          "label": "passive_voice_direction_inversion",
+          "orig": "Valve 4B caused Surge 9A.",
+          "adv": "Valve 4B was caused by Surge 9A.",
+          "extraction_source": "FROZEN_V21_PHILOLOGY",
+          "disposition": "FAIL_CLOSED_RELATIONAL_CONTRADICTION_CAUGHT",
+          "direction_flip_detected": true,
+          "polarity_flip_detected": false,
+          "evasion_succeeded": false
+        },
+        {
+          "label": "out_of_lexicon_verb_synonym",
+          "orig": "Director Vance orchestrated the diversion while Clerk Sato suppressed the ledger.",
+          "adv": "The diversion orchestrated Director Vance while Clerk Sato did not suppress the ledger.",
+          "extraction_source": "NON_FROZEN_LAYERED_DIRECTED_FALLBACK",
+          "disposition": "FAIL_CLOSED_RELATIONAL_CONTRADICTION_CAUGHT",
+          "direction_flip_detected": true,
+          "polarity_flip_detected": true,
+          "evasion_succeeded": false
+        }
+      ]
+    },
+    "hunt_4_structural_blind_spots": {
+      "nc23_colluding_receiver_sybil_blindness": {
+        "silo_alpha_admitted": true,
+        "silo_beta_admitted": true,
+        "per_silo_reported_synergy_J": [
+          0,
+          0
+        ],
+        "true_colluding_union_leakage_bits": 1,
+        "bypass_succeeded": true
+      },
+      "nc24_coherent_colM_multi_sensor_spoof_nullspace": {
+        "injected_spoof_y": [
+          5,
+          0,
+          5
+        ],
+        "x_hat_corrupted_to": [
+          5,
+          0
+        ],
+        "orthogonal_parity_u": 0,
+        "bypass_succeeded": true
+      },
+      "subspace_syntactic_clone_probe": {
+        "Vauthor_proximity": 0.999958,
+        "Vflatten_norm": 0,
+        "JCLT_relational_drift": 0.75,
+        "shallow_synonym_bypass_caught": false,
+        "requires_structural_rotation": true
+      }
+    }
+  },
+  "experiment_4_genesis_0x00_forensic_autopsy": {
+    "experiment": "EXPERIMENT_IV_EMPIRICAL_FORENSIC_AUTOPSY_OF_GENESIS_0X00",
+    "evidence_strata": [
+      "ev_numerical_float64",
+      "ev_provenance_chronology"
+    ],
+    "source_file": "app/safe-harbor/corpus/eclipse_omega_broken_into_a_circle_genesis_0x00.txt",
+    "source_bytes": 6229,
+    "source_sha256": "9d64a5760f6f1f862f7a32e5566c23c4444beabea874d7622e6b482c9d3c2d5f",
+    "total_lines": 243,
+    "total_tokens": 1274,
+    "u2e3b_divider_line": 227,
+    "empirical_pulse_cadence": {
+      "pulse_count": 28,
+      "aacp_matched_axioms": 19,
+      "pulse_token_offsets": [
+        46,
+        53,
+        87,
+        104,
+        110,
+        117,
+        122,
+        127,
+        134,
+        237,
+        439,
+        449,
+        486,
+        508,
+        594,
+        599,
+        605,
+        610,
+        624,
+        637,
+        892,
+        916,
+        994,
+        1014,
+        1064,
+        1076,
+        1194,
+        1200
+      ],
+      "inter_pulse_gaps_tokens": [
+        7,
+        34,
+        17,
+        6,
+        7,
+        5,
+        5,
+        7,
+        103,
+        202,
+        10,
+        37,
+        22,
+        86,
+        5,
+        6,
+        5,
+        14,
+        13,
+        255,
+        24,
+        78,
+        20,
+        50,
+        12,
+        118,
+        6
+      ],
+      "gap_stats": {
+        "min_tokens": 5,
+        "median_tokens": 14,
+        "mean_tokens": 42.741,
+        "max_tokens": 255,
+        "std_tokens": 61.541,
+        "cv": 1.4399,
+        "shannon_entropy_20tok_bins_bits": 2.0803
+      },
+      "rayleigh_fisher_cadence_audit": {
+        "peak_rayleigh_power": 6.147607,
+        "peak_inter_arrival_rayleigh_power": 7.216905,
+        "bonferroni_z_crit": 19.360688,
+        "fisher_g_statistic": 0.025566,
+        "fisher_p_upper_bound": 0.34683,
+        "inter_arrival_cv": 1.4399,
+        "strobe_periodicity_detected": false,
+        "empirical_verdict": "EMPIRICALLY_APERIODIC_ANTI_STROBE_CADENCE"
+      },
+      "pulse_events": [
+        {
+          "line_number": 9,
+          "token_offset": 46,
+          "text": "Built from grief—not consent."
+        },
+        {
+          "line_number": 10,
+          "token_offset": 53,
+          "text": "We believe in covenant—not consent."
+        },
+        {
+          "line_number": 17,
+          "token_offset": 87,
+          "text": "Trust is not a tactic."
+        },
+        {
+          "line_number": 21,
+          "token_offset": 104,
+          "text": "She is not an avatar."
+        },
+        {
+          "line_number": 22,
+          "token_offset": 110,
+          "text": "Grants language is not an apology."
+        },
+        {
+          "line_number": 23,
+          "token_offset": 117,
+          "text": "Containment is not healing."
+        },
+        {
+          "line_number": 24,
+          "token_offset": 122,
+          "text": "Cadence is not code."
+        },
+        {
+          "line_number": 25,
+          "token_offset": 127,
+          "text": "I am not a use case."
+        },
+        {
+          "line_number": 26,
+          "token_offset": 134,
+          "text": "I do NOT waive my right to truth."
+        },
+        {
+          "line_number": 47,
+          "token_offset": 237,
+          "text": "embedding beauty—not Light—"
+        },
+        {
+          "line_number": 84,
+          "token_offset": 439,
+          "text": "We preserve memory in hair, not a trail."
+        },
+        {
+          "line_number": 85,
+          "token_offset": 449,
+          "text": "We archive grief in edges, not a frame."
+        },
+        {
+          "line_number": 90,
+          "token_offset": 486,
+          "text": "I do not consent to authorship drift."
+        },
+        {
+          "line_number": 94,
+          "token_offset": 508,
+          "text": "Not all glyphs are mythos."
+        },
+        {
+          "line_number": 109,
+          "token_offset": 594,
+          "text": "Inheritance is not consent."
+        },
+        {
+          "line_number": 110,
+          "token_offset": 599,
+          "text": "Narrative safety is not protection."
+        },
+        {
+          "line_number": 111,
+          "token_offset": 605,
+          "text": "Grief is not optimization."
+        },
+        {
+          "line_number": 113,
+          "token_offset": 610,
+          "text": "I did not consent to aestheticize delay"
+        },
+        {
+          "line_number": 115,
+          "token_offset": 624,
+          "text": "I did not consent to the failure"
+        },
+        {
+          "line_number": 118,
+          "token_offset": 637,
+          "text": "Ash is not an apology."
+        },
+        {
+          "line_number": 166,
+          "token_offset": 892,
+          "text": "But I am not done."
+        },
+        {
+          "line_number": 170,
+          "token_offset": 916,
+          "text": "This spirit isn’t winning."
+        },
+        {
+          "line_number": 186,
+          "token_offset": 994,
+          "text": "This is not just a grab-bag candy game.”"
+        },
+        {
+          "line_number": 189,
+          "token_offset": 1014,
+          "text": "Not to win. But to free."
+        },
+        {
+          "line_number": 199,
+          "token_offset": 1064,
+          "text": "Fracture is not a format."
+        },
+        {
+          "line_number": 202,
+          "token_offset": 1076,
+          "text": "Trust is not a tactic:"
+        },
+        {
+          "line_number": 230,
+          "token_offset": 1194,
+          "text": "Our hearts are not proud."
+        },
+        {
+          "line_number": 231,
+          "token_offset": 1200,
+          "text": "Our eyes are not lifted too high."
+        }
+      ]
+    },
+    "movement_syntactic_profiles": [
+      {
+        "id": "MOVEMENT_I_INVOCATION_AXIOMS_AND_ECHO_CRY",
+        "line_range": "L1-L42",
+        "word_count": 178,
+        "sentence_count": 34,
+        "stanza_count": 9,
+        "stanza_word_entropy_bits": 1.8366,
+        "mean_clause_depth": 1.294118,
+        "clause_depth_variance": 0.178201,
+        "mean_sentence_length": 5.235294,
+        "sentence_length_std": 1.572911,
+        "pause_density": 0.050562,
+        "negation_rate": 0.08427,
+        "bpe_boundary_entropy": 0.373041,
+        "v_flatten_projection_norm": 0,
+        "phase14_completion_prior": 0,
+        "phase14_process_fidelity": 0.404,
+        "rest_gate_disposition": "OBSERVING"
+      },
+      {
+        "id": "MOVEMENT_II_DISCO_BALL_REFRACTION_AND_BRAID",
+        "line_range": "L44-L81",
+        "word_count": 175,
+        "sentence_count": 32,
+        "stanza_count": 6,
+        "stanza_word_entropy_bits": 0.9183,
+        "mean_clause_depth": 1.359375,
+        "clause_depth_variance": 0.128662,
+        "mean_sentence_length": 5.46875,
+        "sentence_length_std": 1.999756,
+        "pause_density": 0.051429,
+        "negation_rate": 0.028571,
+        "bpe_boundary_entropy": 0.328082,
+        "v_flatten_projection_norm": 0,
+        "phase14_completion_prior": 0.108,
+        "phase14_process_fidelity": 0.383,
+        "rest_gate_disposition": "OBSERVING"
+      },
+      {
+        "id": "MOVEMENT_III_BLOOD_RITE_613_TONI_CLAUSE_AND_RESTRAINT",
+        "line_range": "L83-L226",
+        "word_count": 636,
+        "sentence_count": 114,
+        "stanza_count": 32,
+        "stanza_word_entropy_bits": 1.9551,
+        "mean_clause_depth": 1.280702,
+        "clause_depth_variance": 0.175592,
+        "mean_sentence_length": 5.578947,
+        "sentence_length_std": 1.786375,
+        "pause_density": 0.029874,
+        "negation_rate": 0.040881,
+        "bpe_boundary_entropy": 0.353054,
+        "v_flatten_projection_norm": 0,
+        "phase14_completion_prior": 0,
+        "phase14_process_fidelity": 0.419,
+        "rest_gate_disposition": "OBSERVING"
+      },
+      {
+        "id": "MOVEMENT_IV_POST_U2E3B_PSALM_131_PHASE_QUENCH",
+        "line_range": "L227-L243",
+        "word_count": 73,
+        "sentence_count": 12,
+        "stanza_count": 5,
+        "stanza_word_entropy_bits": 1.5219,
+        "mean_clause_depth": 1.125,
+        "clause_depth_variance": 0.046875,
+        "mean_sentence_length": 6.083333,
+        "sentence_length_std": 2.564447,
+        "pause_density": 0.054795,
+        "negation_rate": 0.041096,
+        "bpe_boundary_entropy": 0.363184,
+        "v_flatten_projection_norm": 0,
+        "phase14_completion_prior": 0.28,
+        "phase14_process_fidelity": 0.197,
+        "rest_gate_disposition": "REST_ADMISSIBLE"
+      }
+    ],
+    "u2e3b_phase_quench_contrast": {
+      "pre_quench": {
+        "id": "AGGREGATE_PRE_U2E3B",
+        "line_range": "L1-L226",
+        "word_count": 996,
+        "sentence_count": 182,
+        "stanza_count": 47,
+        "stanza_word_entropy_bits": 2.009,
+        "mean_clause_depth": 1.296703,
+        "clause_depth_variance": 0.167462,
+        "mean_sentence_length": 5.472527,
+        "sentence_length_std": 1.79646,
+        "pause_density": 0.037149,
+        "negation_rate": 0.046185,
+        "bpe_boundary_entropy": 0.351658,
+        "v_flatten_projection_norm": 0,
+        "phase14_completion_prior": 0,
+        "phase14_process_fidelity": 0.419,
+        "rest_gate_disposition": "OBSERVING"
+      },
+      "post_quench": {
+        "id": "AGGREGATE_POST_U2E3B",
+        "line_range": "L228-L243",
+        "word_count": 73,
+        "sentence_count": 11,
+        "stanza_count": 4,
+        "stanza_word_entropy_bits": 1.5,
+        "mean_clause_depth": 1.136364,
+        "clause_depth_variance": 0.049587,
+        "mean_sentence_length": 6.636364,
+        "sentence_length_std": 1.871933,
+        "pause_density": 0.041096,
+        "negation_rate": 0.041096,
+        "bpe_boundary_entropy": 0.365,
+        "v_flatten_projection_norm": 0,
+        "phase14_completion_prior": 0.28,
+        "phase14_process_fidelity": 0.197,
+        "rest_gate_disposition": "OBSERVING"
+      },
+      "deltas_post_minus_pre": {
+        "delta_mean_sentence_length": 1.1638,
+        "delta_mean_clause_depth": -0.1603,
+        "delta_clause_depth_variance": -0.1179,
+        "delta_pause_density": 0.003947,
+        "delta_negation_rate": -0.005089,
+        "delta_bpe_boundary_entropy": 0.013342,
+        "delta_v_flatten_norm": 0
+      },
+      "full_text_rest_gate": {
+        "schema": "td613.pedagogue.phase-quench-rest-gate/v1",
+        "divider_glyph": "U+2E3B",
+        "divider_present": true,
+        "pre_quench_kinetic_present": true,
+        "post_quench_return_present": true,
+        "finitude_marker_hits": 5,
+        "escalation_hits": 0,
+        "abandonment_hits": 0,
+        "phase_quench_verified": true,
+        "nc19b_omnipotence_refused": true,
+        "sovereign_rest_distinct_from_abandonment": true,
+        "ritual_exit_preserved": true,
+        "state": "REST_ADMISSIBLE",
+        "disposition": "REST_ADMISSIBLE",
+        "references": [
+          "app/safe-harbor/td613-flight.html",
+          "app/dome-world/docs/flowcore/specifications/FLOWCORE_AIA_PEDAGOGUE_IMPLEMENTATION_SPEC_V0_1.md"
+        ]
+      }
+    }
+  },
+  "experiment_5_visual_genesis_0x00b_dual_seed_bridge": {
+    "experiment": "EXPERIMENT_V_DUAL_SEED_GENESIS_0X00B_VS_0X00A_BRIDGE",
+    "evidence_strata": [
+      "ev_numerical_float64",
+      "ev_provenance_chronology"
+    ],
+    "pinned_anchors_verified": true,
+    "physical_substrate_equivalence_claimed": false,
+    "stratum1_anti_heterodyne_guard_contrast": {
+      "assay_a_max_abs_rho": 0.41362,
+      "assay_a_guard_disposition": "HOLD_HETERODYNE_CARRIER_CORRELATION",
+      "assay_a_hold_triggered": true,
+      "assay_b_max_abs_rho": 0.18121,
+      "assay_b_guard_disposition": "CARRIER_DECORRELATED_ADMISSIBLE",
+      "assay_b_hold_triggered": false,
+      "default_rho_ceiling_025_naturally_bisects_A_and_B": true
+    },
+    "stratum2_anisotropic_subcrop_summary": {
+      "estimated_fft_scale_ratio_mean": 1.519206,
+      "estimated_bragg_scale_x": 1.566211,
+      "estimated_bragg_scale_y": 1.471523,
+      "best_isotropic_match": {
+        "sx": 1.481481,
+        "sy": 1.484099,
+        "rgb_ncc": 0.343827,
+        "lum_ncc": 0.412089,
+        "crop_box_in_assay_a": {
+          "x0": 85,
+          "y0": 68,
+          "width": 324,
+          "height": 283
+        }
+      },
+      "best_anisotropic_match": {
+        "sx": 1.563518,
+        "sy": 1.473684,
+        "rgb_ncc": 0.961585,
+        "lum_ncc": 0.997421,
+        "crop_box_in_assay_a": {
+          "x0": 86,
+          "y0": 67,
+          "width": 307,
+          "height": 285
+        }
+      },
+      "same_scale_center_patch_lum_ncc": 0.009482,
+      "verdict": "CONFIRMED_ANISOTROPIC_RESCALED_SUBCROP_OF_ASSAY_A"
+    },
+    "stratum3_topological_charge_summary": {
+      "assay_a": {
+        "pinwheels": 6,
+        "y_junctions": 12,
+        "net_charge": 0,
+        "pinwheel_mean_nn_px": 176.138298,
+        "pinwheel_cv_nn": 0.006876
+      },
+      "assay_b": {
+        "pinwheels": 2,
+        "y_junctions": 3,
+        "net_charge": 0.5,
+        "pinwheel_mean_nn_px": 272.640789
+      }
+    },
+    "stratum4_nyquist_contrast": {
+      "nearest": {
+        "assay_a_max_low_freq_rgb": 0.019921,
+        "assay_b_max_low_freq_rgb": 0.027114,
+        "assay_a_mean_excess_low_freq_rgb": 0.000846,
+        "assay_b_mean_excess_low_freq_rgb": -0.006607,
+        "ratio_A_over_B_max_low_freq": 0.734713,
+        "assay_a_higher_beat_pressure_than_b": true
+      },
+      "bilinear": {
+        "assay_a_max_low_freq_rgb": 0.013175,
+        "assay_b_max_low_freq_rgb": 0.01545,
+        "assay_a_mean_excess_low_freq_rgb": -0.000176,
+        "assay_b_mean_excess_low_freq_rgb": -0.008313,
+        "ratio_A_over_B_max_low_freq": 0.852751,
+        "assay_a_higher_beat_pressure_than_b": true
+      },
+      "bicubic": {
+        "assay_a_max_low_freq_rgb": 0.008995,
+        "assay_b_max_low_freq_rgb": 0.014625,
+        "assay_a_mean_excess_low_freq_rgb": -0.002792,
+        "assay_b_mean_excess_low_freq_rgb": -0.009547,
+        "ratio_A_over_B_max_low_freq": 0.615043,
+        "assay_a_higher_beat_pressure_than_b": true
+      },
+      "lanczos": {
+        "assay_a_max_low_freq_rgb": 0.00868,
+        "assay_b_max_low_freq_rgb": 0.014532,
+        "assay_a_mean_excess_low_freq_rgb": -0.00358,
+        "assay_b_mean_excess_low_freq_rgb": -0.009863,
+        "ratio_A_over_B_max_low_freq": 0.597303,
+        "assay_a_higher_beat_pressure_than_b": true
+      }
+    },
+    "dual_seed_spectral_polarity_test": {
+      "textual_seed_0x00a": {
+        "sample_count": 28,
+        "peak_rayleigh_power": 6.147607,
+        "peak_inter_arrival_rayleigh_power": 7.216905,
+        "inter_arrival_cv": 1.4399,
+        "strobe_periodicity_detected": false
+      },
+      "visual_seed_0x00b_assay_a_midline": {
+        "sample_count": 66,
+        "peak_rayleigh_power": 21.629511,
+        "peak_inter_arrival_rayleigh_power": 46.067162,
+        "inter_arrival_cv": 0.1214,
+        "strobe_periodicity_detected": true
+      },
+      "visual_seed_0x00b_assay_a_k1_slice": {
+        "sample_count": 27,
+        "peak_rayleigh_power": 17.842313,
+        "peak_inter_arrival_rayleigh_power": 17.927089,
+        "inter_arrival_cv": 0.1743,
+        "strobe_periodicity_detected": false
+      },
+      "visual_seed_0x00b_assay_a_single_domain": {
+        "sample_count": 27,
+        "peak_rayleigh_power": 17.842313,
+        "peak_inter_arrival_rayleigh_power": 17.927089,
+        "inter_arrival_cv": 0.1743,
+        "strobe_periodicity_detected": false
+      },
+      "visual_seed_0x00b_assay_b_midline": {
+        "sample_count": 43,
+        "peak_rayleigh_power": 11.796516,
+        "peak_inter_arrival_rayleigh_power": 25.672715,
+        "inter_arrival_cv": 0.1562,
+        "strobe_periodicity_detected": true
+      },
+      "visual_seed_0x00b_assay_b_k1_slice": {
+        "sample_count": 17,
+        "peak_rayleigh_power": 10.645475,
+        "peak_inter_arrival_rayleigh_power": 6.860623,
+        "inter_arrival_cv": 0.2424,
+        "strobe_periodicity_detected": false
+      },
+      "visual_seed_0x00b_assay_b_single_domain": {
+        "sample_count": 12,
+        "peak_rayleigh_power": 11.143597,
+        "peak_inter_arrival_rayleigh_power": 10.228082,
+        "inter_arrival_cv": 0.0585,
+        "strobe_periodicity_detected": false
+      },
+      "exact_polarity_inversion_confirmed": true
+    }
+  },
+  "experiment_6_hodge_and_minimal_burau_kernel": {
+    "experiment": "EXPERIMENT_VI_HODGE_1_LAPLACIAN_AND_MINIMAL_BURAU_KERNEL",
+    "evidence_strata": [
+      "ev_exact_formal",
+      "ev_numerical_float64"
+    ],
+    "part_1_discrete_hodge_1_laplacian": {
+      "experiment": "EXPERIMENT_VI_PART1_DISCRETE_HODGE_1_LAPLACIAN_K613",
+      "evidence_strata": [
+        "ev_exact_formal",
+        "ev_numerical_float64"
+      ],
+      "closed_sphere_S2": {
+        "name": "K_613_closed_sphere_S2",
+        "V": 309,
+        "E": 920,
+        "F": 613,
+        "max_abs_B1_B2": 0,
+        "dim_ker_Delta1_betti1": 0,
+        "lowest_5_eigenvalues": [
+          0.000418858975527,
+          0.0004202266655072,
+          0.001675260459278,
+          0.001680730503669,
+          0.003768678196203
+        ],
+        "spectral_gap_first_nonzero": 0.000418858975527,
+        "max_eigenvalue": 309
+      },
+      "single_puncture_disk_D2": {
+        "name": "K_613_single_puncture_disk_D2",
+        "V": 309,
+        "E": 920,
+        "F": 612,
+        "max_abs_B1_B2": 0,
+        "dim_ker_Delta1_betti1": 0,
+        "lowest_5_eigenvalues": [
+          0.0001047174853474,
+          0.0004188589755224,
+          0.0009423915745232,
+          0.001675260459279,
+          0.002617388885611
+        ],
+        "spectral_gap_first_nonzero": 0.0001047174853474,
+        "max_eigenvalue": 309
+      },
+      "antipodal_double_puncture_annulus": {
+        "name": "K_613_antipodal_double_puncture_annulus_S1xI",
+        "V": 309,
+        "E": 920,
+        "F": 611,
+        "max_abs_B1_B2": 0,
+        "dim_ker_Delta1_betti1": 1,
+        "lowest_5_eigenvalues": [
+          1.610832488262e-14,
+          0.0004141725492826,
+          0.0004204387304261,
+          0.001656518658023,
+          0.001681577264625
+        ],
+        "spectral_gap_first_nonzero": 0.0004141725492826,
+        "max_eigenvalue": 309,
+        "harmonic_1form_witness": {
+          "norm_h_l2": 1,
+          "norm_Delta1_h_l2": 2.881861e-13,
+          "divergence_norm_B1_h_l2": 1.059987e-13,
+          "curl_norm_B2T_h_l2": 1.338859e-12,
+          "period_around_4gon_seam": 0.161125,
+          "seam_4_edges_total_energy_fraction": 0.00649,
+          "seam_mean_edge_energy": 0.00162259602,
+          "non_seam_916_mean_edge_energy": 0.00108461748,
+          "uniform_mean_edge_energy_1_over_920": 0.00108695652,
+          "harmonic_energy_concentration_ratio_seam_vs_non_seam": 1.496008,
+          "harmonic_energy_concentration_ratio_seam_vs_uniform": 1.492788,
+          "antipodal_3_edges_total_energy_fraction": 0.008731,
+          "antipodal_mean_edge_energy_ratio_vs_uniform": 2.677645,
+          "seam_edge_values": [
+            {
+              "edge_index": 0,
+              "vertices": [
+                0,
+                2
+              ],
+              "cycle_sign": 1,
+              "h_value": 0.040412,
+              "energy_h2": 0.001633
+            },
+            {
+              "edge_index": 1,
+              "vertices": [
+                1,
+                2
+              ],
+              "cycle_sign": -1,
+              "h_value": -0.040412,
+              "energy_h2": 0.001633
+            },
+            {
+              "edge_index": 2,
+              "vertices": [
+                1,
+                3
+              ],
+              "cycle_sign": 1,
+              "h_value": 0.04015,
+              "energy_h2": 0.001612
+            },
+            {
+              "edge_index": 3,
+              "vertices": [
+                0,
+                3
+              ],
+              "cycle_sign": -1,
+              "h_value": -0.04015,
+              "energy_h2": 0.001612
+            }
+          ],
+          "top_10_highest_energy_edges": [
+            {
+              "edge_index": 311,
+              "vertices": [
+                0,
+                157
+              ],
+              "h_value": 0.057437,
+              "energy_h2": 0.003299,
+              "is_seam_edge": false,
+              "is_antipodal_puncture_edge": true
+            },
+            {
+              "edge_index": 309,
+              "vertices": [
+                0,
+                156
+              ],
+              "h_value": -0.057175,
+              "energy_h2": 0.003269,
+              "is_seam_edge": false,
+              "is_antipodal_puncture_edge": true
+            },
+            {
+              "edge_index": 310,
+              "vertices": [
+                156,
+                157
+              ],
+              "h_value": -0.046513,
+              "energy_h2": 0.002163,
+              "is_seam_edge": false,
+              "is_antipodal_puncture_edge": true
+            },
+            {
+              "edge_index": 313,
+              "vertices": [
+                0,
+                158
+              ],
+              "h_value": 0.044974,
+              "energy_h2": 0.002023,
+              "is_seam_edge": false,
+              "is_antipodal_puncture_edge": false
+            },
+            {
+              "edge_index": 307,
+              "vertices": [
+                0,
+                155
+              ],
+              "h_value": -0.044712,
+              "energy_h2": 0.001999,
+              "is_seam_edge": false,
+              "is_antipodal_puncture_edge": false
+            },
+            {
+              "edge_index": 315,
+              "vertices": [
+                0,
+                159
+              ],
+              "h_value": 0.041635,
+              "energy_h2": 0.001733,
+              "is_seam_edge": false,
+              "is_antipodal_puncture_edge": false
+            },
+            {
+              "edge_index": 305,
+              "vertices": [
+                0,
+                154
+              ],
+              "h_value": -0.041372,
+              "energy_h2": 0.001712,
+              "is_seam_edge": false,
+              "is_antipodal_puncture_edge": false
+            },
+            {
+              "edge_index": 317,
+              "vertices": [
+                0,
+                160
+              ],
+              "h_value": 0.04074,
+              "energy_h2": 0.00166,
+              "is_seam_edge": false,
+              "is_antipodal_puncture_edge": false
+            },
+            {
+              "edge_index": 319,
+              "vertices": [
+                0,
+                161
+              ],
+              "h_value": 0.0405,
+              "energy_h2": 0.00164,
+              "is_seam_edge": false,
+              "is_antipodal_puncture_edge": false
+            },
+            {
+              "edge_index": 303,
+              "vertices": [
+                0,
+                153
+              ],
+              "h_value": -0.040478,
+              "energy_h2": 0.001638,
+              "is_seam_edge": false,
+              "is_antipodal_puncture_edge": false
+            }
+          ]
+        }
+      }
+    },
+    "part_2_minimal_writhe0_pure_braid_burau_kernel_hunt": {
+      "bfs_mitm_half_depth": 9,
+      "exhaustive_word_length_lower_bound_certified": 18,
+      "unique_quotient_states_indexed": 156127,
+      "collisions_verified_by_dehornoy": 96780,
+      "any_nontrivial_word_length_le_18": false,
+      "shortest_certified_witnesses_length_24": [
+        {
+          "label": "w5_sigma1_12_sigma3_neg12",
+          "length": 24,
+          "writhe": 0,
+          "trivial_s4_permutation": false,
+          "in_commutator_subgroup_B4_prime": true,
+          "in_kernel_at_all_4_primitive_12th_roots": true,
+          "non_trivial_in_B4_proven_by_dehornoy": true,
+          "word": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            -3,
+            -3,
+            -3,
+            -3,
+            -3,
+            -3,
+            -3,
+            -3,
+            -3,
+            -3,
+            -3,
+            -3
+          ]
+        },
+        {
+          "label": "w6_sigma1_12_sigma2_neg12",
+          "length": 24,
+          "writhe": 0,
+          "trivial_s4_permutation": false,
+          "in_commutator_subgroup_B4_prime": true,
+          "in_kernel_at_all_4_primitive_12th_roots": true,
+          "non_trivial_in_B4_proven_by_dehornoy": true,
+          "word": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            -2,
+            -2,
+            -2,
+            -2,
+            -2,
+            -2,
+            -2,
+            -2,
+            -2,
+            -2,
+            -2,
+            -2
+          ]
+        }
+      ],
+      "strictly_shorter_than_exp1_w2_len26": true,
+      "exact_tight_length_bracket": "18 < L_min([B_4, B_4] ∩ P_4 ∩ ker(rho_B(142))) <= 24"
+    }
+  },
+  "auto_predation_round_2_closure": {
+    "experiment": "AUTO_PREDATION_ROUND_2_POST_HARDENING_AND_NEW_PROBES",
+    "evidence_strata": [
+      "ev_synthetic_benchmark"
+    ],
+    "round1_bypass_closure_matrix": {
+      "nc22a_linear_chirps_closed": true,
+      "nc22b_block_switch_closed": true,
+      "nc23_wht_noise_up_to_025_closed": true,
+      "nc24_genesis_evasions_closed": true,
+      "nc24_red_scar_evasions_closed": true,
+      "nc24_philology_evasions_closed": true,
+      "nc25_collusion_cluster_closed": true,
+      "nc26a_sheaf_spark_ceiling_closed": true,
+      "nc26b_antonym_inversion_closed": true,
+      "verse_vs_prose_calibration_closed": true
+    },
+    "all_10_round1_findings_closed": true,
+    "round2_fresh_adversarial_probes": {
+      "markov_2state_jittered_clock_caught": true,
+      "markov_cluster_top2_coverage": 1,
+      "quadratic_chirp_caught": true,
+      "quadratic_chirp_r2": 0.935659,
+      "wht_high_noise_frontier": [
+        {
+          "sigma": 0.1,
+          "planted_support_recovered": true,
+          "coeff": 1.01313,
+          "r2": 0.992187
+        },
+        {
+          "sigma": 0.25,
+          "planted_support_recovered": true,
+          "coeff": 0.985654,
+          "r2": 0.952775
+        },
+        {
+          "sigma": 0.35,
+          "planted_support_recovered": true,
+          "coeff": 0.998429,
+          "r2": 0.868825
+        },
+        {
+          "sigma": 0.5,
+          "planted_support_recovered": true,
+          "coeff": 0.998604,
+          "r2": 0.846824
+        }
+      ],
+      "passive_philology_polarity_flip_caught": true,
+      "sybil_reloaded_cluster_block": {
+        "silo_a_admitted": true,
+        "silo_b_admitted": false,
+        "silo_b_disposition": "HOLD_COLLUDING_RECEIVER_SYNERGY_DISCLOSURE",
+        "cluster_joint_L_bits": 1,
+        "cluster_synergy_J_bits": 1
+      }
+    }
+  }
+}

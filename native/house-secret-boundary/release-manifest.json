@@ -7,6 +7,11 @@
   "external_npm_dependencies": [],
   "files": [
     {
+      "file": "airgap-signing-envelope.mjs",
+      "bytes": 12319,
+      "sha256": "8272ac5944396d66918d03949ee95d4609acad34411636b1c81296931d48abe4"
+    },
+    {
       "file": "bip39-english-wordlist.mjs",
       "bytes": 17551,
       "sha256": "49308aaa0bf8cececaa4de62ce3285af7c3d795769af91dc69a7c8b65e936a0b"
@@ -43,8 +48,8 @@
     },
     {
       "file": "manifest.mjs",
-      "bytes": 8540,
-      "sha256": "08fec8e2c2372878493578a3d5dc345c7998acc2aaad83662a5e3b603a67500b"
+      "bytes": 8573,
+      "sha256": "4a19fcf6c058cd4e78f163dcc6c6fc729af3de868024a37be224c7248d60c33f"
     },
     {
       "file": "operator-localhost-bridge.mjs",
@@ -52,7 +57,7 @@
       "sha256": "f4a80466fd5771509991e0253a9ea792b2643315faffb320acc097387cfa8055"
     }
   ],
-  "manifest_sha256": "82c251d5e8975e74e6d95f57ec6169209f14ace2bd55c5e7a7aa177d8e6f7321",
+  "manifest_sha256": "d6b9746ac4a4973a96f6bf74e20897af3606ac961fecdb5e8214b2ee79227d77",
   "attestation": {
     "algorithm": "SHA256_COMMIT_BOUND_MANIFEST",
     "detached_ed25519_signature_b64": null,

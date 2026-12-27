@@ -154,3 +154,37 @@ export async function replayPhasonRelationChain(chain, { cryptoImpl = globalThis
     current_state: previous?.new_state || null, network_called: false, storage_mutated: false
   });
 }
+
+/**
+ * SWR-30 / Q13 (ADJ-09 native engine wiring): Audits Phase-5 Phason custody diffs between
+ * prior and proposed event sets, failing closed on any `detectPhasonFork` branch or illegal
+ * content mutation (`artifact_content_changed === true`).
+ */
+export function auditPhasonCustodyDiff({
+  priorEvents = [],
+  proposedEvents = [],
+} = {}) {
+  const prior = Array.isArray(priorEvents) ? priorEvents : [];
+  const proposed = Array.isArray(proposedEvents) ? proposedEvents : [];
+  const combined = [...prior, ...proposed];
+  const forks = detectPhasonFork(combined);
+  const priorDigests = new Set(prior.map((e) => e.event_digest));
+  const added = proposed.filter((e) => !priorDigests.has(e.event_digest));
+  const mutatedContent = added.some((e) => e.artifact_content_changed === true);
+
+  return freeze({
+    schema: 'td613.enclave.receiver-cumulative-knowledge-ledger/v1:phason-custody-diff',
+    prior_event_count: prior.length,
+    proposed_event_count: proposed.length,
+    added_event_count: added.length,
+    fork_count: forks.length,
+    forks,
+    content_mutated_illegally: mutatedContent,
+    admitted: forks.length === 0 && !mutatedContent,
+    disposition: forks.length > 0
+      ? 'HOLD_PHASON_RELATION_FORK_DETECTED'
+      : mutatedContent
+        ? 'REJECT_PHASON_CONTENT_MUTATION'
+        : 'PHASON_CUSTODY_DIFF_ADMISSIBLE',
+  });
+}

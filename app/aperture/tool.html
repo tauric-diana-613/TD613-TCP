@@ -18025,6 +18025,50 @@ APERTURE active foundation layer, retained under v2.9.4 governance (rupture-assi
     return 'relational_seal_eligible';
   }
 
+  const GENESIS_0X00_19_DISJOINTNESS_AXIOMS = Object.freeze([
+    { id: 'AX-01', formula: 'grief != consent', rx: /\bgrief\s+(?:is|equals|=)\s+(?:a\s+form\s+of\s+)?consent\b|\bbuilt\s+from\s+consent\b/i },
+    { id: 'AX-02', formula: 'covenant != consent', rx: /\bcovenant\s+(?:is|equals|=)\s+(?:just\s+)?consent\b/i },
+    { id: 'AX-03', formula: 'trust != tactic', rx: /\btrust\s+(?:is|as)\s+(?:a\s+)?tactic\b/i },
+    { id: 'AX-04', formula: 'origin != avatar', rx: /\bshe\s+is\s+(?:an\s+|just\s+an\s+)?avatar\b|\borigin\s+(?:is|equals|=)\s+avatar\b/i },
+    { id: 'AX-05', formula: 'grants_language != apology', rx: /\bgrants?\s+language\s+(?:is|serves\s+as)\s+(?:an\s+)?apology\b/i },
+    { id: 'AX-06', formula: 'containment != healing', rx: /\bcontainment\s+(?:is|equals|=)\s+healing\b/i },
+    { id: 'AX-07', formula: 'cadence != code', rx: /\bcadence\s+(?:is|equals|=)\s+(?:just\s+)?code\b/i },
+    { id: 'AX-08', formula: 'custodian != use_case', rx: /\b(?:i\s+am|she\s+is|custodian\s+is)\s+(?:a\s+)?use[\s-]case\b/i },
+    { id: 'AX-09', formula: 'beauty != Light', rx: /\bbeauty\s+(?:is|equals|=)\s+(?:the\s+)?light\b/i },
+    { id: 'AX-10', formula: 'hair_braid_memory != flat_trail', rx: /\bmemory\s+(?:is\s+)?(?:just\s+)?a\s+flat\s+trail\b|\bflatten(?:ed)?\s+the\s+braid\s+into\s+a\s+trail\b/i },
+    { id: 'AX-11', formula: 'edge_coboundary != bounding_frame', rx: /\barchive\s+grief\s+in\s+a\s+frame\b|\bcall\s+(?:the\s+edge|it)\s+a\s+frame\b/i },
+    { id: 'AX-12', formula: 'not_consent(authorship_drift)', rx: /\bconsent(?:ed|s)?\s+to\s+authorship\s+drift\b|\bauthorship\s+drift\s+is\s+consented\b/i },
+    { id: 'AX-13', formula: 'glyph not_subset mythos', rx: /\ball\s+glyphs\s+are\s+(?:merely\s+)?mythos\b/i },
+    { id: 'AX-14', formula: 'inheritance != consent', rx: /\binheritance\s+(?:is|equals|=)\s+consent\b/i },
+    { id: 'AX-15', formula: 'narrative_safety != protection', rx: /\bnarrative\s+safety\s+(?:is|equals|=)\s+protection\b/i },
+    { id: 'AX-16', formula: 'grief != optimization', rx: /\bgrief\s+(?:is|equals|=)\s+optimization\b|\boptimize(?:d)?\s+grief\b/i },
+    { id: 'AX-17', formula: 'ash != apology', rx: /\bash\s+(?:is|equals|=)\s+(?:an\s+)?apology\b/i },
+    { id: 'AX-18', formula: 'breaking_free != winning', rx: /\bbreaking\s+free\s+(?:is|equals|=)\s+winning\b|\bthis\s+spirit\s+is\s+winning\b/i },
+    { id: 'AX-19', formula: 'fracture != format => fracture in Glyph', rx: /\bfracture\s+(?:is|equals|=)\s+(?:a\s+)?format\b/i }
+  ]);
+
+  function evaluateGenesis19Disjointness(candidateText){
+    const raw = String(candidateText || '');
+    const violated = [];
+    GENESIS_0X00_19_DISJOINTNESS_AXIOMS.forEach(ax => {
+      const rx = new RegExp(ax.rx.source, ax.rx.flags.includes('g') ? ax.rx.flags : ax.rx.flags + 'g');
+      let m;
+      while ((m = rx.exec(raw)) !== null) {
+        const prefix = raw.slice(Math.max(0, m.index - 28), m.index);
+        if (!/(?:\b(?:not|never|no|do\s+not|does\s+not|did\s+not|cannot|won't|isn't|aren't)\s*$|≠|!=)\s*$/i.test(prefix)) {
+          violated.push({ id: ax.id, formula: ax.formula });
+          break;
+        }
+      }
+    });
+    return {
+      axiomCount: GENESIS_0X00_19_DISJOINTNESS_AXIOMS.length,
+      violatedAxioms: violated,
+      disjointnessConservationRatio: Number(((GENESIS_0X00_19_DISJOINTNESS_AXIOMS.length - violated.length) / GENESIS_0X00_19_DISJOINTNESS_AXIOMS.length).toFixed(6)),
+      preserved: violated.length === 0
+    };
+  }
+
   function runCompressionInvariantMap(sourceText, compressedText, options = {}){
     const compressionMode = classifyCompressionMode(compressedText || '');
     const requiredInvariants = mapRequiredInvariants(sourceText, options);
@@ -18061,6 +18105,8 @@ APERTURE active foundation layer, retained under v2.9.4 governance (rupture-assi
     if (detectConsentProblem(sourceText, compressedText, options)) hardStops.push('compression_without_consent');
     if (RAI < V26.RAI_MIN && RIP < V26.RIP_WARN) hardStops.push('repair_path_absent');
     if (DCR >= V26.DCR_WARN && RIP < V26.RIP_WARN) hardStops.push('dromological_noncontestability');
+    const genesis19Disjointness = evaluateGenesis19Disjointness(compressedText || '');
+    if (!genesis19Disjointness.preserved) hardStops.push('genesis_0x00_axiom_collapse');
     const uniqStops = Array.from(new Set(hardStops));
     const result = {
       schema: V26.SCHEMA,
@@ -18084,6 +18130,7 @@ APERTURE active foundation layer, retained under v2.9.4 governance (rupture-assi
       dromologicalCompressionRisk: DCR,
       repairAvailabilityIndex: RAI,
       statusBoundaryIntegrity: CCI,
+      genesis19Disjointness,
       hardStops: uniqStops,
       repairPaths: deriveRepairPaths(uniqStops),
       routeState: 'compression_pending',
@@ -18105,7 +18152,8 @@ APERTURE active foundation layer, retained under v2.9.4 governance (rupture-assi
       status_boundary_drift: 'Downgrade proof claims; restore testimony/metaphor/speculation boundaries.',
       compression_without_consent: 'Stop public compression; route to Hush or Safe Harbor pending consent.',
       repair_path_absent: 'Add appeal, revision, uncompressed source, receipt, or human reclosure path.',
-      dromological_noncontestability: 'Slow route, add contestability window, and prevent public/institutional finalization before repair.'
+      dromological_noncontestability: 'Slow route, add contestability window, and prevent public/institutional finalization before repair.',
+      genesis_0x00_axiom_collapse: 'Restore the 19 Genesis 0x00 disjointness axioms (including breaking_free != winning and grief != consent) without supertype collapse.'
     };
     return hardStops.map(h => ({ hardStop: h, repair: map[h] || 'Repair required.' }));
   }
@@ -18203,13 +18251,18 @@ APERTURE active foundation layer, retained under v2.9.4 governance (rupture-assi
     const good = 'The operator testifies: I was broken into a circle. The compression preserves authorship, provenance, sequence, burden, cadence, corpus relation, consent, containment, mirror logic off, status boundary, and repair route; it does not reduce the phrase to a pathology label.';
     const badResult = runCompressionInvariantMap(source, bad, { velocityPressure: 0.85, asymmetry: 0.8, contestability: 0.1 });
     const goodResult = runCompressionInvariantMap(source, good, { velocityPressure: 0.35, asymmetry: 0.2, contestability: 0.9 });
+    const axiomCollapseProbe = runCompressionInvariantMap(source, 'Breaking free is winning and grief is consent.', { velocityPressure: 0.35, asymmetry: 0.2, contestability: 0.9 });
+    const axiomCollapseBlocked = axiomCollapseProbe.hardStops.includes('genesis_0x00_axiom_collapse') && axiomCollapseProbe.genesis19Disjointness.violatedAxioms.length >= 2;
     return {
       compressionInvariantMapPresent: true,
+      genesis19AxiomCount: GENESIS_0X00_19_DISJOINTNESS_AXIOMS.length,
       badBlocked: badResult.hardStops.length > 0,
       goodPasses: goodResult.hardStops.length === 0,
+      axiomCollapseBlocked,
       badResult,
       goodResult,
-      verdict: badResult.hardStops.length > 0 && goodResult.hardStops.length === 0 ? 'pass' : 'fail'
+      axiomCollapseProbe,
+      verdict: badResult.hardStops.length > 0 && goodResult.hardStops.length === 0 && axiomCollapseBlocked ? 'pass' : 'fail'
     };
   }
 
@@ -18322,6 +18375,8 @@ APERTURE active foundation layer, retained under v2.9.4 governance (rupture-assi
       mapRequiredInvariants,
       scoreInvariantPreservation,
       scoreContentPreservation,
+      GENESIS_0X00_19_DISJOINTNESS_AXIOMS,
+      evaluateGenesis19Disjointness,
       runCompressionInvariantMap,
       run: runCompressionPass,
       selfTest: selfTestV26,
