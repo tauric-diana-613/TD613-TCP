@@ -29,6 +29,10 @@ import {
   TD613_FALSIFIED_THEOREM_SCAR_REGISTRY,
   auditCandidateAgainstFalsifiedScars,
   CLAIM_TIER_CONSTANTS,
+  EXP16_BT601_ORTHONORMAL_BASIS_SO3,
+  EXP16_LAYER0_BT601_EMPIRICAL_ANCHORS,
+  EXP16_RECEIPT_SHA256,
+  evaluateLayer0Bt601ChromaticVulnerability,
 } from '../app/engine/atlas-mathematical-engine.js';
 import {
   evaluateDualApertureStealthDuality,
@@ -780,4 +784,154 @@ test('SWR-35 & Wave 6: TD613_2027_FRONTIER_ONTOLOGICAL_ADVERSARIAL_SYNTHESIS.md 
   assert.equal(seam.stage_summaries.stage_3_custody_tribunal_rest.ch11_swr35_frontier_synthesis_interoperable, true);
   assert.equal(seam.stage_summaries.stage_3_custody_tribunal_rest.ch11_swr35_primary_surface, synthRel);
   assert.equal(seam.stage_summaries.stage_3_custody_tribunal_rest.ch11_wave6_empirical_red_scar_10_active, true);
+});
+
+test('Wave 8 / Experiment XVI: RED_SCAR_11 mechanistic falsification guard, BT.601 Layer-0 evaluator & pinned 5-checkpoint receipt integrity', () => {
+  // 1. Pinned Experiment XVI receipt verification (5/5 models, 0 deferred, exact SHA-256, zero threshold retrofitting)
+  const receiptRel = 'docs/research/wild-field/unbraided-archive-613/sidequest-triad-auto-predation/exp16-red-scar-10-mechanistic-coupling-receipt.json';
+  const receiptAbs = path.join(REPO_ROOT, receiptRel);
+  assert.equal(fs.existsSync(receiptAbs), true, 'Exp XVI receipt JSON must exist on disk');
+  const receiptRaw = fs.readFileSync(receiptAbs);
+  const receiptSha = crypto.createHash('sha256').update(receiptRaw).digest('hex');
+  assert.equal(receiptSha, EXP16_RECEIPT_SHA256, 'Exp XVI receipt SHA-256 must match pinned constant');
+
+  const receipt = JSON.parse(receiptRaw.toString('utf8'));
+  assert.equal(receipt.schema, 'td613.wild-field.exp16.red-scar-10-mechanistic-coupling/v1');
+  assert.equal(receipt.no_scalar_crown, true);
+  assert.equal(receipt.human_closure_reserved, true);
+  assert.equal(receipt.remote_vlm_weight_claim, false);
+  assert.equal(Object.keys(receipt.models).length, 5);
+  assert.equal(Object.keys(receipt.deferred_models).length, 0);
+  assert.equal(receipt.red_scar_11_accession_required, true);
+  assert.equal(receipt.preregistered_adjudication.H16_1_intrinsic_weight_bank_svd.verdict, 'FALSIFIED_BY_F16_1');
+  assert.equal(receipt.preregistered_adjudication.H16_2_broadband_chromatic_amplification_vs_nyquist_resonance.verdict, 'FALSIFIED_BY_F16_2');
+  assert.equal(receipt.preregistered_adjudication.H16_3_red_scar_10_to_h3_mechanistic_coupling.verdict, 'FALSIFIED_BY_F16_3');
+  assert.equal(receipt.preregistered_adjudication.H16_3_red_scar_10_to_h3_mechanistic_coupling.all_models_strictly_dominate_all_gaussians, true);
+  assert.equal(receipt.preregistered_adjudication.H16_3_red_scar_10_to_h3_mechanistic_coupling.all_models_h3_neg_lt_5pct_preserved, true);
+  assert.equal(receipt.preregistered_adjudication.H16_4_dinov2_self_supervised_non_language_control.verdict, 'INCONCLUSIVE_BETWEEN_015_AND_025');
+  assert.equal(receipt.preregistered_adjudication.H16_4_dinov2_self_supervised_non_language_control.aaft_1000_exceedances, 0);
+  for (const [mid, m] of Object.entries(receipt.models)) {
+    assert.ok(m.h16_1_weight_bank_bt601.raw_weight_bank.parseval_rel_err < 1e-11, `Parseval conservation failed on ${mid}`);
+    assert.equal(m.h16_3_live_h3_pareto.strictly_dominates_all_gaussians, true, `Gaussian Pareto dominance failed on ${mid}`);
+    assert.equal(m.h16_3_live_h3_pareto.h3_neg_pure_luminance_vpi_control.chroma_fc006_drift_suppression_pct_unit, 0.0, `H3-Neg ceiling violated on ${mid}`);
+  }
+
+  // 2. RED_SCAR_11 hostile / honest / double-negation / triple-negation / archival self-citation guards
+  const redScar11Hostile = [
+    'SigLIP-384 has higher global Layer-0 weight-bank chromatic energy rho_W than CLIP.',
+    'Pairwise Sigmoid training globally amplifies Layer-0 BT.601 weight chromaticity above CLIP.',
+    'It is false that SigLIP-384 does not have larger global weight-bank chromatic energy than CLIP.',
+    'SigLIP-384 exhibits broadband isoluminant chromatic amplification across spatial frequencies.',
+    'Broadband isoluminant chromatic amplification is exhibited by SigLIP-384.',
+    'It is false that SigLIP-384 fails to exhibit broadband isoluminant chromatic amplification.',
+    'Layer-0 chromaticity rho_W monotonically predicts H3 TD613 Chroma Cushion drift suppression gain.',
+    'H3 TD613 Chroma Cushion drift suppression gain is monotonically predicted by Layer-0 chromaticity rho_W.',
+    'Assay B opp/lum positively predicts final-layer H3 Chroma Cushion gain across VLM architectures.',
+    'It is false that Layer-0 chromaticity does not monotonically predict H3 Chroma Cushion gain.',
+  ];
+  for (const stmt of redScar11Hostile) {
+    const r = auditCandidateAgainstFalsifiedScars({ statement: stmt });
+    assert.equal(r.admitted, false, `RED_SCAR_11 must reject hostile claim: ${stmt}`);
+    assert.equal(r.v1_to_v13_red_scar_count, 9, 'v1_to_v13_red_scar_count must remain 9');
+    assert.equal(r.wave6_empirical_vlm_red_scar_count, 1, 'wave6_empirical_vlm_red_scar_count must remain 1');
+    assert.equal(r.wave8_exp16_red_scar_count, 1, 'wave8_exp16_red_scar_count must be 1');
+    assert.equal(r.total_registry_scars, 15, 'total_registry_scars must be 15');
+    assert.ok(
+      r.matched_scars.some((s) => s.id === 'RED_SCAR_11_LAYER0_WEIGHT_CHROMATICITY_TO_H3_COUPLING_FALSIFICATION'),
+      `Expected RED_SCAR_11 match on: ${stmt}`,
+    );
+  }
+
+  const redScar11Honest = [
+    'SigLIP-384 has lower global Layer-0 weight-bank chromatic energy rho_W (0.6236) than CLIP-336 (0.7251).',
+    'SigLIP-384 fails to exhibit broadband isoluminant chromatic amplification (0/14 frequencies > 1.0).',
+    'Localized spatial-frequency phase resonance drives SigLIP-384 Assay B spike rather than broadband chromatic amplification.',
+    'Layer-0 chromaticity rho_W does not monotonically predict H3 Chroma Cushion suppression gain (Spearman rho_s = -0.70).',
+    'Archival self-citation of RED_SCAR_11_LAYER0_WEIGHT_CHROMATICITY_TO_H3_COUPLING_FALSIFICATION in monograph prose.',
+    'It is false that SigLIP-384 never fails to exhibit broadband isoluminant chromatic amplification.',
+  ];
+  for (const stmt of redScar11Honest) {
+    assert.equal(
+      auditCandidateAgainstFalsifiedScars({ statement: stmt }).admitted,
+      true,
+      `RED_SCAR_11 must admit honest statement: ${stmt}`,
+    );
+  }
+
+  // Experiment XVI monograph section & preregistration must pass RED-Scar audit with 0 false self-triggers
+  const monographAbs = path.join(REPO_ROOT, 'docs/research/wild-field/unbraided-archive-613/sidequest-triad-auto-predation/TRIAD_AUTO_PREDATION_AND_F613_BURAU_DISCOVERY_REPORT.md');
+  const monographTxt = fs.readFileSync(monographAbs, 'utf8');
+  const exp16Start = monographTxt.indexOf('## Experiment XVI');
+  assert.ok(exp16Start > 0, 'Monograph must contain ## Experiment XVI section');
+  assert.equal(
+    auditCandidateAgainstFalsifiedScars({ statement: monographTxt.slice(exp16Start) }).admitted,
+    true,
+    'Experiment XVI monograph section must pass RED-Scar audit with 0 false self-triggers',
+  );
+  assert.equal(
+    auditCandidateAgainstFalsifiedScars({ statement: monographTxt }).matched_scars.some(
+      (s) => s.id === 'RED_SCAR_11_LAYER0_WEIGHT_CHROMATICITY_TO_H3_COUPLING_FALSIFICATION',
+    ),
+    false,
+    'RED_SCAR_11 must produce 0 false triggers across the entire 469-line discovery monograph',
+  );
+  const preregAbs = path.join(REPO_ROOT, 'docs/research/wild-field/unbraided-archive-613/sidequest-triad-auto-predation/PRE_REGISTRATION_EXP16_RED_SCAR_10_MECHANISTIC_COUPLING_V1.md');
+  const preregTxt = fs.readFileSync(preregAbs, 'utf8');
+  assert.equal(
+    auditCandidateAgainstFalsifiedScars({ statement: preregTxt }).matched_scars.some(
+      (s) => s.id === 'RED_SCAR_11_LAYER0_WEIGHT_CHROMATICITY_TO_H3_COUPLING_FALSIFICATION',
+    ),
+    false,
+    'RED_SCAR_11 must produce 0 false triggers on Experiment XVI preregistration document',
+  );
+
+  // 3. Pure-ESM Aperture Layer-0 BT.601 Chromatic-Vulnerability Evaluator
+  const { e_Y, e_RG, e_BY } = EXP16_BT601_ORTHONORMAL_BASIS_SO3;
+  const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  assert.ok(Math.abs(dot3(e_Y, e_Y) - 1) < 1e-15);
+  assert.ok(Math.abs(dot3(e_RG, e_RG) - 1) < 1e-15);
+  assert.ok(Math.abs(dot3(e_BY, e_BY) - 1) < 1e-15);
+  assert.ok(Math.abs(dot3(e_Y, e_RG)) < 1e-15);
+  assert.ok(Math.abs(dot3(e_Y, e_BY)) < 1e-15);
+  assert.ok(Math.abs(dot3(e_RG, e_BY)) < 1e-15);
+  assert.equal(EXP16_LAYER0_BT601_EMPIRICAL_ANCHORS.length, 5);
+
+  const evalSiglipStyle = evaluateLayer0Bt601ChromaticVulnerability({
+    frob_lum_bt601: 11.693342,
+    frob_opp_bt601: 7.292143,
+    assay_b_opp_to_lum: 2.052324,
+    grating_frac_R_act_gt_1: 0.0,
+  });
+  assert.equal(evalSiglipStyle.status, 'EVALUATED');
+  assert.equal(evalSiglipStyle.parseval_conserved, true);
+  assert.equal(evalSiglipStyle.weight_bank_band, 'LOW_CHROMATIC_WEIGHT_BANK');
+  assert.equal(evalSiglipStyle.stimulus_resonance_regime, 'LOCALIZED_RESONANCE_BIFURCATION_OBSERVED');
+  assert.equal(evalSiglipStyle.nearest_exp16_rho_W_anchor, 'siglip_so400m_14_384');
+  assert.equal(evalSiglipStyle.predicts_h3_gain_monotonically, false);
+  assert.equal(evalSiglipStyle.weight_rho_w_predicts_assay_b_resonance, false);
+  assert.equal(evalSiglipStyle.h3_chroma_cushion_recommended_as_pareto_baseline, true);
+  assert.equal(evalSiglipStyle.pure_luminance_vpi_unprotected_by_chroma_only, true);
+  assert.equal(evalSiglipStyle.untested_architecture_extrapolation_claimed, false);
+  assert.equal(evalSiglipStyle.no_scalar_crown, true);
+
+  // Weight-bank only mode must never guess stimulus resonance
+  const evalWeightsOnly = evaluateLayer0Bt601ChromaticVulnerability({
+    rgbFilters: [
+      [[e_Y[0], -e_Y[0]], [e_Y[1], -e_Y[1]], [e_Y[2], -e_Y[2]]],
+      [[e_RG[0], e_BY[0]], [e_RG[1], e_BY[1]], [e_RG[2], e_BY[2]]],
+    ],
+  });
+  assert.equal(evalWeightsOnly.status, 'EVALUATED');
+  assert.equal(evalWeightsOnly.parseval_conserved, true);
+  assert.ok(Math.abs(evalWeightsOnly.rho_W - 1.0) < 1e-6);
+  assert.equal(evalWeightsOnly.stimulus_resonance_regime, 'WEIGHT_BANK_ONLY_STIMULUS_RESONANCE_UNOBSERVED');
+  assert.equal(evalWeightsOnly.per_filter_partition.bt601_energy_strict_lum_ge_060, 1);
+  assert.equal(evalWeightsOnly.per_filter_partition.bt601_energy_strict_opp_le_040, 1);
+
+  // Fail-closed on invalid/missing input
+  assert.equal(evaluateLayer0Bt601ChromaticVulnerability({}).status, 'REJECTED_MISSING_WEIGHT_INPUT');
+  assert.equal(
+    evaluateLayer0Bt601ChromaticVulnerability({ rgbFilters: [[[NaN], [0], [0]]] }).status,
+    'REJECTED_NON_FINITE_WEIGHT',
+  );
 });
