@@ -246,14 +246,16 @@ function fallbackEvaluateGoldenEgg(episode = {}) {
   };
 }
 
-async function loadGoldenEggEvaluator({ allowBuiltInFallback = false } = {}) {
-  const candidate = path.resolve(
-    process.cwd(),
-    'app',
-    'dome-world',
-    'western-horizon',
-    'golden-egg-readiness-evaluator.js'
-  );
+async function loadGoldenEggEvaluator({ allowBuiltInFallback = false, evaluatorModulePath = null } = {}) {
+  const candidate = evaluatorModulePath
+    ? path.resolve(evaluatorModulePath)
+    : path.resolve(
+        process.cwd(),
+        'app',
+        'dome-world',
+        'western-horizon',
+        'golden-egg-readiness-evaluator.js'
+      );
   if (fs.existsSync(candidate)) {
     try {
       const mod = await import(pathToFileURL(candidate).href);
@@ -381,24 +383,31 @@ export async function verifyWh1002PrecommitmentBundle(bundle = {}, options = {})
     pushBlocker('DIGITAL_TWIN_ZERO_EXTERIORITY_CREDIT');
   }
 
-  const canonicalModulePath = path.resolve(
-    process.cwd(),
-    'app',
-    'dome-world',
-    'western-horizon',
-    'golden-egg-readiness-evaluator.js'
-  );
+  const canonicalModulePath = options.evaluatorModulePath
+    ? path.resolve(options.evaluatorModulePath)
+    : path.resolve(
+        process.cwd(),
+        'app',
+        'dome-world',
+        'western-horizon',
+        'golden-egg-readiness-evaluator.js'
+      );
   const canonicalEvaluatorPresent = fs.existsSync(canonicalModulePath);
   const allowFallback =
     options.allowBuiltInFallback !== undefined
       ? Boolean(options.allowBuiltInFallback)
-      : !canonicalEvaluatorPresent;
+      : (!options.evaluatorModulePath && !canonicalEvaluatorPresent);
   const { fn: evalReadiness, source: evaluatorSource, available: evaluatorAvailable } =
-    await loadGoldenEggEvaluator({ allowBuiltInFallback: allowFallback });
+    await loadGoldenEggEvaluator({
+      allowBuiltInFallback: allowFallback,
+      evaluatorModulePath: options.evaluatorModulePath || null
+    });
   const evaluatorCeilingNote =
     evaluatorSource === 'PR1867_CANONICAL_EVALUATOR'
       ? 'Evaluated via PR #1867 canonical golden-egg-readiness-evaluator.js.'
-      : 'NON_CANONICAL_FALLBACK_EVALUATOR: PR #1867 canonical module is absent on this branch; built-in E* parity fallback verifies pre-commitment syntax/non-circularity only and confers zero PR #1867 evaluator authority.';
+      : !evaluatorAvailable
+        ? 'HELD_CANONICAL_EVALUATOR_UNAVAILABLE: requested canonical golden-egg-readiness-evaluator.js could not be loaded and built-in fallback was not permitted.'
+        : 'NON_CANONICAL_FALLBACK_EVALUATOR: PR #1867 canonical module is absent on this branch; built-in E* parity fallback verifies pre-commitment syntax/non-circularity only and confers zero PR #1867 evaluator authority.';
 
   if (!evaluatorAvailable || typeof evalReadiness !== 'function') {
     pushBlocker('HELD_CANONICAL_EVALUATOR_UNAVAILABLE');

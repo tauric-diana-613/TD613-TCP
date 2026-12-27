@@ -88,3 +88,38 @@ test('RPB-B-19: Lean 4 formal build infrastructure (lean-toolchain & lakefile.le
   assert.match(lake, /lean_lib\s+«?ZetaBoUniversalTheorem»?/);
   assert.ok(fs.existsSync(path.join(dir, 'ZetaBoUniversalTheorem.lean')));
 });
+
+test('ADJ-1868-01: Pedagogue ZETA-BO guard wires NC-3..NC-6 structured audits and fail-closed Order-A / two-layer violations', () => {
+  const res = auditPedagogueAssayAgainstZetaBo({
+    assay_id: 'ASH-NC3-NC6-PARITY',
+    hypotheses: ['H_A', 'H_B'],
+    probes: ['p1', 'p2', 'p3'],
+    observations: {
+      p1: { H_A: 0, H_B: 1 },
+      p2: { H_A: 1, H_B: 0 },
+      p3: { H_A: 0, H_B: 1 },
+    },
+    upstream_roots: { p1: 'root-1', p2: 'root-2', p3: 'root-3' },
+    max_byzantine_faults_t: 1,
+    require_two_layer_settlement_lift: true,
+    nc4_context: {
+      decodedInvoice: { valid: true, expired: false, payment_hash_hex: 'aa'.repeat(32), amount_sat: 50000, expiry_sec: 3600 },
+      utxoFetch: { utxos: [] },
+    },
+    nc5_from_address: '0x1111111111111111111111111111111111111111',
+    nc5_from_code_hex: null,
+    nc6_graph: {
+      customNodes: ['A', 'B', 'C'],
+      customEdges: [['A', 'B'], ['B', 'A'], ['B', 'C']],
+      customDirectExposure: { A: 100, B: 50, C: 25 },
+    },
+  });
+  assert.ok(res.nc3_h4_provenance_audit && res.nc3_h4_provenance_audit.proposition_id === 'NC-3');
+  assert.equal(res.nc3_h4_provenance_audit.m_eff, 3);
+  assert.ok(res.nc4_two_layer_audit && res.nc4_two_layer_audit.proposition_id === 'NC-4');
+  assert.ok(res.nc5_eip7702_order_a_guard && res.nc5_eip7702_order_a_guard.proposition_id === 'NC-5');
+  assert.ok(res.nc6_whirlpool_condensation_audit && res.nc6_whirlpool_condensation_audit.proposition_id === 'NC-6');
+  assert.equal(res.admissible, false);
+  assert.ok(res.violations.includes('NC5_EIP7702_ORDER_A_CODE_PROBE_OMITTED'));
+  assert.ok(res.violations.includes('NC4_L1_UTXO_BLIND_TO_OFFCHAIN_HTLC_SETTLEMENT'));
+});

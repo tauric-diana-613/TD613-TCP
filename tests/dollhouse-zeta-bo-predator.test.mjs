@@ -670,3 +670,24 @@ test('HIDDEN YES #8 (WH #1002 Pre-Commitment Verifier): explicit canonical_evalu
   assert.ok(resBadAperture.blockers.includes('HELD_APERTURE_ESTIMATOR_AUDIT_FAILED'));
   assert.equal(resBadAperture.readiness.eligible_for_human_adjudication, false);
 });
+
+test('YES #2/#3/#7 (PR #1868 Parity): AP-02 flat non-Gaussian keys, AP-07 tool.html exposure & 2027 Palantir x Aperture synthesis', async () => {
+  const html = readFileSync(resolve(process.cwd(), 'app', 'aperture', 'tool.html'), 'utf8');
+  assert.match(html, /evaluateNonGaussianNoiseEnvelope/);
+  assert.match(html, /kappa_eff_seam/);
+  const synth = readFileSync(resolve(process.cwd(), 'docs', 'research', 'zeta-fadt', 'TD613_2027_FRONTIER_ONTOLOGICAL_ADVERSARIAL_SYNTHESIS.md'), 'utf8');
+  for (const term of ['Eve Kosofsky Sedgwick', 'Melanie Klein', 'Silvan Tomkins', 'Lauren Berlant', 'Eclipse–Omega PRCS-A', 'MetaConstellation', 'TITAN', 'Maven Smart System', 'Security Forge', 'AI Hivemind', 'OSv2', 'Marking Propagation', 'Nexus Peering', 'CaMeL', 'FOCIL', 'BIP-360']) {
+    assert.ok(synth.includes(term), 'Missing synthesis term: ' + term);
+  }
+  const flatAudit = await runDollhouseSkillAudit({
+    source_revision: 'WORKING_TREE_UNCOMMITTED',
+    task_scope: 'AP02_FLAT_NON_GAUSSIAN_KEYS_PR1865',
+    evidence_class: 'SYNTHETIC_TEST_FIXTURE',
+    evidence_references: ['app/engine/aperture-v32-typed-epistemic-deficit.js'],
+    roles: ['APERTURE'],
+    include_orchestrator: false,
+    domain_inputs: { APERTURE: { rho: 0.546, student_t_dfs: [3, 5, 10], huber_epsilons: [0, 0.05, 0.1] } },
+  });
+  const ap = flatAudit.machine_receipt.specialist_findings.find((f) => f.role === 'APERTURE');
+  assert.equal(ap.extensions.non_gaussian_noise_envelope.valid, true);
+});
