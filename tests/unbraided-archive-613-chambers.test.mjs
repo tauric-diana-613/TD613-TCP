@@ -18,8 +18,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import path from 'node:path';
 import crypto from 'node:crypto';
-import { verifyThreeWayQuoteReconciliation } from '../app/engine/td613-unbraided-archive-613-constitution.js';
+import { fileURLToPath } from 'node:url';
+import {
+  SWR_01_TO_SWR_36_REGISTRY,
+  verifyThreeWayQuoteReconciliation,
+} from '../app/engine/td613-unbraided-archive-613-constitution.js';
 import {
   TD613_FALSIFIED_THEOREM_SCAR_REGISTRY,
   auditCandidateAgainstFalsifiedScars,
@@ -88,8 +93,13 @@ import {
   auditPhasonCustodyDiff as phase5PhasonCustodyDiff,
 } from '../app/engine/phase5-phason-relation-ledger.js';
 import { signBip340SchnorrDigest } from '../native/house-secret-boundary/live-operator-crypto.mjs';
-import { runExecutableCrosswalkV3Verification } from '../app/engine/recon-salon-v3/house-of-many-addresses/estate-crosswalk.js';
+import {
+  TD613_ESTATE_CROSSWALK,
+  runExecutableCrosswalkV3Verification,
+} from '../app/engine/recon-salon-v3/house-of-many-addresses/estate-crosswalk.js';
 import { runSymbioticFederatedSeamTraversal } from '../app/engine/td613-symbiotic-seam-router.js';
+
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 test('Q01..Q87 Three-Way Reconciliation holds with 0 mismatches & 0 omissions across all 12 Chambers & 36 SWRs', () => {
   const rec = verifyThreeWayQuoteReconciliation();
@@ -711,4 +721,63 @@ test('Auto-Predation Round-2 Hardening (NC-22A/B, NC-23, NC-24, NC-25, NC-26 & V
       `RED_SCAR_10 must admit honest statement: ${stmt}`,
     );
   }
+});
+
+test('SWR-35 & Wave 6: TD613_2027_FRONTIER_ONTOLOGICAL_ADVERSARIAL_SYNTHESIS.md bidirectional estate interoperability, link integrity, crosswalk & Chamber XI binding', async () => {
+  const synthRel = 'docs/research/zeta-fadt/TD613_2027_FRONTIER_ONTOLOGICAL_ADVERSARIAL_SYNTHESIS.md';
+  const synthAbs = path.join(REPO_ROOT, synthRel);
+  assert.equal(fs.existsSync(synthAbs), true, 'SWR-35 synthesis primary_surface must exist on disk');
+
+  // 1. Constitution SWR-35 primary_surface binding
+  const swr35 = SWR_01_TO_SWR_36_REGISTRY.find((s) => s.id === 'SWR-35');
+  assert.ok(swr35, 'SWR-35 must exist in constitutional ledger');
+  assert.equal(swr35.primary_surface, synthRel);
+
+  // 2. Document currency, Wave 6 receipts, zero stale 29/29 single-mutant-only drift & zero broken relative links
+  const synthTxt = fs.readFileSync(synthAbs, 'utf8');
+  for (const requiredAnchor of [
+    '45/45',
+    'F613DisclinationBurauTheorem.lean',
+    'ZetaBoUniversalTheorem.lean',
+    'RED_SCAR_10_UNIVERSAL_LAYER0_LUMINANCE_DOMINANCE_BIFURCATION',
+    'bc9a452a88216bc0073291c961f8ef4212f4a910436101af11c0234e8ece1806',
+    'td613-symbiotic-seam-router.js',
+    'td613-unbraided-archive-613-constitution.js',
+    'estate-crosswalk.js',
+    'RED-Scar #5',
+    'SWR-35',
+    '17957768911',
+  ]) {
+    assert.ok(synthTxt.includes(requiredAnchor), `Synthesis doc missing Wave 6 / SWR-35 anchor: ${requiredAnchor}`);
+  }
+  const relLinks = [...synthTxt.matchAll(/\]\(([^)]+)\)/g)]
+    .map((m) => m[1])
+    .filter((u) => !/^https?:\/\//i.test(u) && !u.startsWith('#'));
+  assert.ok(relLinks.length >= 12, `Expected >= 12 live estate relative links, found ${relLinks.length}`);
+  for (const link of relLinks) {
+    const resolved = path.resolve(path.dirname(synthAbs), link);
+    assert.equal(fs.existsSync(resolved), true, `Broken relative link in synthesis doc: ${link}`);
+  }
+  // Citing RED_SCAR_10_UNIVERSAL_LAYER0_LUMINANCE_DOMINANCE_BIFURCATION in prose must NOT falsely self-trigger
+  assert.equal(
+    auditCandidateAgainstFalsifiedScars({ statement: synthTxt }).admitted,
+    true,
+    'Updated synthesis monograph must pass RED-Scar audit with 0 false self-triggers',
+  );
+
+  // 3. Executable 24-subsystem Crosswalk v3 binding & live probe execution
+  const crosswalkHits = TD613_ESTATE_CROSSWALK.filter((entry) => entry.source_files.includes(synthRel));
+  assert.ok(crosswalkHits.length >= 3, 'Synthesis doc must be bound in Aperture, Atlas, and Western Horizon crosswalk entries');
+  const xw = await runExecutableCrosswalkV3Verification();
+  assert.equal(xw.all_executable_probes_passed, true);
+  const atlasProbe = xw.probes.find((p) => p.id === 'atlas-relational-custody');
+  assert.equal(atlasProbe.witness.swr35_scar5_blocked, true);
+  assert.equal(atlasProbe.witness.swr35_scar10_blocked, true);
+  assert.equal(atlasProbe.witness.synthesis_surface, synthRel);
+
+  // 4. Chamber XI live Symbiotic Seam Router SWR-35 interoperability gate
+  const seam = await runSymbioticFederatedSeamTraversal({ includeMutantBattery: false });
+  assert.equal(seam.stage_summaries.stage_3_custody_tribunal_rest.ch11_swr35_frontier_synthesis_interoperable, true);
+  assert.equal(seam.stage_summaries.stage_3_custody_tribunal_rest.ch11_swr35_primary_surface, synthRel);
+  assert.equal(seam.stage_summaries.stage_3_custody_tribunal_rest.ch11_wave6_empirical_red_scar_10_active, true);
 });

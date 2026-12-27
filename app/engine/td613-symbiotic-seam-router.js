@@ -478,6 +478,27 @@ export async function runSymbioticFederatedSeamTraversal({
     extra_unrecognized_key_for_pa02_test: true,
   });
   const ch11ScarCheck = auditCandidateAgainstFalsifiedScars({ tags: ['TRIAD_SEAM_2', 'HXC1_4'] });
+  const ch11Swr35PrimarySurface = 'docs/research/zeta-fadt/TD613_2027_FRONTIER_ONTOLOGICAL_ADVERSARIAL_SYNTHESIS.md';
+  const ch11Swr35ConantAshbyReject = auditCandidateAgainstFalsifiedScars({
+    statement: 'Conant-Ashby Good Regulator Theorem proves structural isomorphism between R_TD613 and R_Palantir.',
+  });
+  const ch11Swr35ConantAshbyAdmit = auditCandidateAgainstFalsifiedScars({
+    statement: 'Conant-Ashby establishes a bounded behavioral-quotient homomorphism heuristic, not a cross-organizational structural isomorphism.',
+  });
+  const ch11Swr35RedScar10Reject = auditCandidateAgainstFalsifiedScars({
+    statement: 'All open-weight ViT stems exhibit luminance-channel dominance over opponent channels.',
+  });
+  const ch11Swr35RedScar10Admit = auditCandidateAgainstFalsifiedScars({
+    statement: 'Layer-0 Conv2d luminance-vs-opponent dominance is checkpoint-dependent: CLIP stays below 1.0 while SigLIP flips to 2.052 under F4.',
+  });
+  const ch11Swr35Interoperable = (
+    ch11Swr35ConantAshbyReject.admitted === false
+    && ch11Swr35ConantAshbyReject.matched_scars.some((s) => s.id === 'RED_SCAR_05_CONANT_ASHBY_HOMOMORPHISM_VS_ISOMORPHISM')
+    && ch11Swr35ConantAshbyAdmit.admitted === true
+    && ch11Swr35RedScar10Reject.admitted === false
+    && ch11Swr35RedScar10Reject.matched_scars.some((s) => s.id === 'RED_SCAR_10_UNIVERSAL_LAYER0_LUMINANCE_DOMINANCE_BIFURCATION')
+    && ch11Swr35RedScar10Admit.admitted === true
+  );
   const ch11Mutants = includeMutantBattery ? runUnbraidedArchive613MutantBattery() : null;
 
   // Closing U+2E3B (⸻) bounded-observer REST gate (SWR-03)
@@ -612,6 +633,9 @@ export async function runSymbioticFederatedSeamTraversal({
         ch11_pa01_whitened_snr_exposed: !ch11Pa01Stealth.target_subspace_blind && !ch11Pa01Stealth.dual_aperture_stealth_satisfied,
         ch11_pa02_route4_no_supported_laundering: ch11Route4Audit.verdict !== 'SUPPORTED',
         ch11_scar_registry_9_red_scars: TD613_FALSIFIED_THEOREM_SCAR_REGISTRY.filter((s) => s.class === 'V1_TO_V13_RED_SCAR').length === 9 && ch11ScarCheck.disposition === 'REJECTED_BY_ACCESSIONED_FALSIFICATION_SCAR',
+        ch11_wave6_empirical_red_scar_10_active: TD613_FALSIFIED_THEOREM_SCAR_REGISTRY.filter((s) => s.class === 'WAVE6_EMPIRICAL_VLM_RED_SCAR').length >= 1,
+        ch11_swr35_frontier_synthesis_interoperable: ch11Swr35Interoperable,
+        ch11_swr35_primary_surface: ch11Swr35PrimarySurface,
         ch11_mutant_battery_summary: ch11Mutants
           ? { killed: ch11Mutants.total_mutants_killed, total: ch11Mutants.total_mutants_tested, zero_survived: ch11Mutants.zero_survived_mutants }
           : 'DEFERRED_TO_TIER2',

@@ -2070,8 +2070,7 @@ export const TD613_FALSIFIED_THEOREM_SCAR_REGISTRY = Object.freeze([
     signature_tags: Object.freeze([
       'universal_layer0_luminance_dominance',
       'all_vits_suppress_opponent_variance',
-      'H4_FALSIFIED_BY_F4',
-      'EXP15_SIGLIP_F4',
+      'exp15_f4_universal_luminance_claim',
     ]),
     original_formulation: 'Hypothesized (Exp XIV -> Preregistered H4) that learned pretrained ViT Layer-0 Conv2d patch embeddings universally invert box-mean chromatic excess into luminance-filter variance dominance (opp_to_lum_var_ratio < 1.0) on Visual Seed 0x00-B Assay A & Assay B across all open-weight VLM families.',
     exact_mathematical_revision_rationale: 'Falsified by preregistered binding falsifier F4 (opp_to_lum_var_ratio > 1.5) during live deterministic CPU fp32 inference (exp15-live-vlm-empirical-contact-receipt.json, SHA-256 bc9a452a88216bc0073291c961f8ef4212f4a910436101af11c0234e8ece1806): while openai/clip-vit-large-patch14 (0.3088 / 0.3902) and openai/clip-vit-large-patch14-336 (0.2460 / 0.5893) exhibit luminance dominance (< 1.0), google/siglip-so400m-patch14-384 (weights SHA-256 ea2abad2b7f8a9c1aa5e49a244d5d57ffa71c56f720c94bc5d240ef4d6e1d94a) flips from 0.8372 on Assay A to 2.0523 on Assay B (> 1.5 across all three SVD/energy filter partitions: 2.0523, 2.1639, 1.7942). Layer-0 opponent-vs-luminance dominance is checkpoint- and carrier-scale-dependent, not a universal ViT stem invariant.',
@@ -2248,7 +2247,12 @@ export function auditCandidateAgainstFalsifiedScars(candidate = {}) {
     candidate.claim_id,
   ].filter(Boolean).map((s) => String(s).toLowerCase()));
   const rawText = String(candidate.statement || candidate.description || candidate.claim || candidate.text || candidate.candidate_text || '');
-  const lowerText = rawText.toLowerCase();
+  // Strip explicit RED_SCAR_XX_... / PRIOR_SCAR_... archival identifier citations from free prose
+  // before checking substring signature_tags so citing a falsification scar in a monograph or receipt
+  // never falsely triggers its own embedded tag (explicit `tags` / `scar_id` lookup still matches!).
+  const lowerText = rawText
+    .replace(/\b(?:RED_SCAR_\d+_[A-Z0-9_]+|PRIOR_SCAR_[A-Z0-9_]+)\b/g, ' ')
+    .toLowerCase();
   // Split into independent clauses so contrastive clauses ("X is rank 3 whereas Y is rank 1") are evaluated individually!
   const clauses = rawText
     .split(/(?:[.!?;]+|\bwhereas\b|\bwhile\b|\bbut\b|\brather\s+than\b|\binstead\s+of\b)/i)

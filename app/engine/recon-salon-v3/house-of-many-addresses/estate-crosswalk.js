@@ -14,6 +14,7 @@ import {
   classifyAtlasRelationIdentity,
   canonicalSerialize,
 } from '../../dollhouse-atlas-relational-custody.js';
+import { auditCandidateAgainstFalsifiedScars } from '../../atlas-mathematical-engine.js';
 import {
   auditTypedEpistemicDeficit,
   computeMatrixSvd,
@@ -71,7 +72,7 @@ export const TD613_ESTATE_CROSSWALK = Object.freeze([
   Object.freeze({
     id: 'aperture-v32-v33',
     subsystem: 'Aperture v3.2 / v3.3-alpha',
-    source_files: Object.freeze(['app/engine/aperture-v32-typed-epistemic-deficit.js', 'app/engine/aperture-v31-temporal-tomography.js', 'app/engine/td613-aperture.js', 'APERTURE.md']),
+    source_files: Object.freeze(['app/engine/aperture-v32-typed-epistemic-deficit.js', 'app/engine/aperture-v31-temporal-tomography.js', 'app/engine/td613-aperture.js', 'APERTURE.md', 'docs/research/zeta-fadt/TD613_2027_FRONTIER_ONTOLOGICAL_ADVERSARIAL_SYNTHESIS.md']),
     source_revision: BASELINE_MAIN_COMMIT,
     callable_interface: Object.freeze(['auditTypedEpistemicDeficit(input)', 'computeMatrixSvd(matrix, opts)', 'validateCovarianceMatrix(cov, dim)', 'estimateTemporalRoute(lattice)', 'auditReplayEnvelopeStability(input)', 'runApertureV33ReplayEnvelopeQualification()']),
     io_contract: 'Input: declared operator matrix + 5-way SPD covariance + uncertainty_status -> Output: typed deficit receipt (ABSTAIN/REJECT/PROPOSE/ASK_NOTHING); installed Aperture v3.3-alpha exposes WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED while immutable historical APERTURE_V32_REPLAY_STABILITY remains HELD_NOT_YET_WITNESSED.',
@@ -86,7 +87,7 @@ export const TD613_ESTATE_CROSSWALK = Object.freeze([
   Object.freeze({
     id: 'atlas-relational-custody',
     subsystem: 'Atlas (Relational Custody & Holonomy Parity)',
-    source_files: Object.freeze(['app/engine/dollhouse-atlas-relational-custody.js', 'app/engine/atlas-mathematical-engine.js', 'ATLAS.md']),
+    source_files: Object.freeze(['app/engine/dollhouse-atlas-relational-custody.js', 'app/engine/atlas-mathematical-engine.js', 'ATLAS.md', 'docs/research/zeta-fadt/TD613_2027_FRONTIER_ONTOLOGICAL_ADVERSARIAL_SYNTHESIS.md']),
     source_revision: BASELINE_MAIN_COMMIT,
     callable_interface: Object.freeze(['auditAtlasHolonomyHistoryParity(trajA, trajB)', 'classifyAtlasRelationIdentity(left, right)', 'canonicalSerialize(value)', 'auditPhasonCustodyDiff(prev, curr)']),
     io_contract: 'Input: { endpoint, winding_number } trajectories -> Output: PASS | HOLD_DISTINCT_HISTORY_NOT_ERASED | DISTINCT_ENDPOINTS; injective v1 canonical serialization.',
@@ -266,7 +267,7 @@ export const TD613_ESTATE_CROSSWALK = Object.freeze([
   Object.freeze({
     id: 'western-horizon-rest',
     subsystem: 'Western Horizon Empirical Shore & Claim Ceilings',
-    source_files: Object.freeze(['app/engine/dollhouse-claim-ceilings.js', 'docs/research/2026-09-28-loom-gate-golden-egg/03-GOLDEN-EGG-EMPIRICAL-CONTRACT.md']),
+    source_files: Object.freeze(['app/engine/dollhouse-claim-ceilings.js', 'docs/research/2026-09-28-loom-gate-golden-egg/03-GOLDEN-EGG-EMPIRICAL-CONTRACT.md', 'docs/research/zeta-fadt/TD613_2027_FRONTIER_ONTOLOGICAL_ADVERSARIAL_SYNTHESIS.md']),
     source_revision: BASELINE_MAIN_COMMIT,
     callable_interface: Object.freeze(['auditClaimCeilingRegistry()', 'claimCeilingSummary()']),
     io_contract: 'Locks golden-egg-realization and hidden-retention-training-memory to HELD with empirical_credit = 0 for all synthetic experiments.',
@@ -463,19 +464,33 @@ export async function runExecutableCrosswalkVerification() {
     witness: { undeclared_disposition: apUndeclared.disposition, svd_rank: apSvd.rank, temporal_state: apTemporal.state },
   }));
 
-  // 3. Atlas relational custody & holonomy parity probe
+  // 3. Atlas relational custody, holonomy parity & SWR-35 RED-Scar #5 / RED_SCAR_10 live probe
   const atlasParity = auditAtlasHolonomyHistoryParity(
     { endpoint: 'EVM_0', winding_number: 0 },
     { endpoint: 'EVM_0', winding_number: 2 },
   );
   const atlasRel = classifyAtlasRelationIdentity(['E', 'N'], ['N', 'E']);
   const canonEq = canonicalSerialize({ a: 1 }) !== canonicalSerialize('{"a":1}');
+  const swr35Scar5Block = auditCandidateAgainstFalsifiedScars({
+    statement: 'Conant-Ashby Good Regulator Theorem proves structural isomorphism between R_TD613 and R_Palantir.',
+  });
+  const swr35Scar10Block = auditCandidateAgainstFalsifiedScars({
+    statement: 'Layer-0 Conv2d patch embeddings universally exhibit luminance filter dominance across all pretrained ViTs.',
+  });
   probes.push(Object.freeze({
     id: 'atlas-relational-custody',
     passed: atlasParity.disposition === 'HOLD_DISTINCT_HISTORY_NOT_ERASED'
       && atlasRel.relation === 'MIRROR_MATES'
-      && canonEq === true,
-    witness: { parity_disposition: atlasParity.disposition, relation: atlasRel.relation },
+      && canonEq === true
+      && swr35Scar5Block.admitted === false
+      && swr35Scar10Block.admitted === false,
+    witness: {
+      parity_disposition: atlasParity.disposition,
+      relation: atlasRel.relation,
+      swr35_scar5_blocked: !swr35Scar5Block.admitted,
+      swr35_scar10_blocked: !swr35Scar10Block.admitted,
+      synthesis_surface: 'docs/research/zeta-fadt/TD613_2027_FRONTIER_ONTOLOGICAL_ADVERSARIAL_SYNTHESIS.md',
+    },
   }));
 
   // 4. Temporal Custodian non-retroactivity probe
