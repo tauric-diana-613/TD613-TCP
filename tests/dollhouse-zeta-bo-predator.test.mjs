@@ -19,6 +19,7 @@ import {
 
 import {
   verifyNC12MalkhiReiterCorrelatedRpcQuorum,
+  evaluateLiveNc12EmpiricalRpcCorrelation,
   verifyNC16RboPosgBilateralQifLeakage,
   verifyNC17LoomTransitiveTaintRemainder,
   verifyNC18Eip7702StorageCollisionAndSponsorGriefing,
@@ -47,6 +48,7 @@ import {
   assayHolonomyLoomIrreducibleRemainder,
   assayReconSalonCounterRecon,
   runFullZetaBoPredatorBattery,
+  assayLiveThomaRescuePlan,
 } from '../app/engine/dollhouse-zeta-bo-predator.js';
 
 test('RBO-POSG Formal Spec: 8-tuple, 5 clocks, 4 feedback loops, 5-Doll projections, and zero Western Horizon credit', () => {
@@ -642,4 +644,113 @@ test('YES #2/#3/#7 (PR #1868 Parity): AP-02 flat non-Gaussian keys, AP-07 tool.h
   });
   const ap = flatAudit.machine_receipt.specialist_findings.find((f) => f.role === 'APERTURE');
   assert.equal(ap.extensions.non_gaussian_noise_envelope.valid, true);
+});
+
+test('Layer-1 Interop Reconciliation: PA-01 whitened SNR, omitted-secretDirection fail-closed, Q3/Q1 NC-12 & live THOMA adapter', () => {
+  // 1. PA-01 whitened Mahalanobis SNR catches 5e-10 leak under valid SPD cov [[1e-18,0],[0,1e-10]] (SNR=0.50!)
+  const pa01 = evaluateDualApertureStealthDuality({
+    defenderOperator: [[1, 0], [0, 1]],
+    defenderNoiseCov: [[1, 0], [0, 1]],
+    adversaryPublicChannel: [[1, 5e-10, 0], [0, 0, 0]],
+    adversaryNoiseCov: [[1e-18, 0], [0, 1e-10]],
+    secretDirection: [0, 1, 0],
+  });
+  assert.equal(pa01.adversary_covariance_valid, true);
+  assert.equal(pa01.whitened_snr_blind, false);
+  assert.equal(pa01.dual_aperture_stealth_satisfied, false);
+  assert.ok(pa01.target_subspace_whitened_projection_norm > 0.49);
+
+  // 2. Omitted secretDirection on non-zero rank-1 adversary channel must FAIL CLOSED (never default blind=true!)
+  const missingSecret = evaluateDualApertureStealthDuality({
+    defenderOperator: [[1, 0], [0, 1]],
+    adversaryPublicChannel: [[0, 1], [0, 0]],
+  });
+  assert.equal(missingSecret.secret_direction_missing_hold, true);
+  assert.equal(missingSecret.target_subspace_blind, false);
+  assert.equal(missingSecret.dual_aperture_stealth_satisfied, false);
+
+  // 3. NC-12 rejects single-cluster B=[U], strict Q3\Q2, and m=3 t=1; accepts 4+ truly independent RPCs
+  const allAws = verifyNC12MalkhiReiterCorrelatedRpcQuorum({
+    endpoints: [
+      { id: 'r1', domain_root: 'a.io', backend_cluster: 'aws', client: 'geth' },
+      { id: 'r2', domain_root: 'b.io', backend_cluster: 'aws', client: 'reth' },
+      { id: 'r3', domain_root: 'c.io', backend_cluster: 'aws', client: 'besu' },
+      { id: 'r4', domain_root: 'd.io', backend_cluster: 'aws', client: 'erigon' },
+    ],
+  });
+  assert.equal(allAws.q1_violating_set, 'backend:aws');
+  assert.equal(allAws.correlated_quorum_safe, false);
+
+  const strictQ3Fail = verifyNC12MalkhiReiterCorrelatedRpcQuorum({
+    endpoints: [
+      { id: 'r1', domain_root: 'a.io', backend_cluster: 'b1', client: 'geth' },
+      { id: 'r2', domain_root: 'b.io', backend_cluster: 'b1', client: 'reth' },
+      { id: 'r3', domain_root: 'c.io', backend_cluster: 'b2', client: 'besu' },
+      { id: 'r4', domain_root: 'd.io', backend_cluster: 'b2', client: 'erigon' },
+      { id: 'r5', domain_root: 'e.io', backend_cluster: 'b3', client: 'nethermind' },
+      { id: 'r6', domain_root: 'f.io', backend_cluster: 'b3', client: 'nimbus' },
+    ],
+  });
+  assert.equal(strictQ3Fail.q2_safe, true);
+  assert.equal(strictQ3Fail.q3_safe, false);
+  assert.equal(strictQ3Fail.correlated_quorum_safe, false);
+
+  const threeIndep = verifyNC12MalkhiReiterCorrelatedRpcQuorum({
+    endpoints: [
+      { id: 'r1', domain_root: 'a.io', backend_cluster: 'b1', client: 'geth' },
+      { id: 'r2', domain_root: 'b.io', backend_cluster: 'b2', client: 'reth' },
+      { id: 'r3', domain_root: 'c.io', backend_cluster: 'b3', client: 'besu' },
+    ],
+  });
+  assert.equal(threeIndep.correlated_quorum_safe, false);
+
+  const fourIndep = evaluateLiveNc12EmpiricalRpcCorrelation({
+    observations: [
+      { rpc_url: 'https://r1.a.io', upstream_root: 'a.io', inferred_backend_cluster: 'b1', client_version: 'Geth/v1.14.0' },
+      { rpc_url: 'https://r2.b.io', upstream_root: 'b.io', inferred_backend_cluster: 'b2', client_version: 'Reth/v1.1.0' },
+      { rpc_url: 'https://r3.c.io', upstream_root: 'c.io', inferred_backend_cluster: 'b3', client_version: 'Besu/24.10' },
+      { rpc_url: 'https://r4.d.io', upstream_root: 'd.io', inferred_backend_cluster: 'b4', client_version: 'Nethermind/1.29' },
+    ],
+  });
+  assert.equal(fourIndep.correlated_quorum_safe, true);
+  assert.equal(fourIndep.status, 'CORRELATED_QUORUM_SAFE');
+
+  // 4. Live THOMA data-driven adapter catches real defects without flag flipping & passes hardened live objects
+  const hostileLive = assayLiveThomaRescuePlan({
+    rpcAudit: { q3_byzantine_masking_satisfied: false, client_monoculture_detected: true },
+    firstAlert: { alert_triggered: true },
+    bundlePlan: {
+      public_mempool_broadcast_permitted: true,
+      dry_run_blockers: ['NC15_NON_PBS_L2_REQUIRES_SINGLE_TX_RESCUE_DELEGATE'],
+      nc15_l2_single_tx_atomicity: { is_non_pbs_l2_chain: true, mode_active: false },
+      nc18_storage_and_gas_griefing_guard: { verified_by_static_bytecode: false },
+      nc20_silent_skip_and_allowance_guard: { pre_call_extcodehash_guard: false, allowance_backdoor_closed: false },
+    },
+    bytecodeAudit: { opcodes: ['SLOAD', 'SSTORE'] },
+    adversaryPublicChannel: [[0.9, 0.1], [0.1, 0.9]],
+    secretDirection: [1, -1],
+  });
+  assert.equal(hostileLive.ready_for_human_signing_review, false);
+  assert.ok(hostileLive.live_defects_found.includes('LIVE_RPC_Q3_BYZANTINE_QUORUM_UNSATISFIED'));
+  assert.ok(hostileLive.live_defects_found.includes('LIVE_UNWITNESSED_BYTECODE_OR_NC20_GUARD_GAP'));
+
+  const cleanLive = assayLiveThomaRescuePlan({
+    rpcAudit: { q3_byzantine_masking_satisfied: true, client_monoculture_detected: false },
+    firstAlert: { alert_triggered: true },
+    bundlePlan: {
+      public_mempool_broadcast_permitted: false,
+      dry_run_blockers: [],
+      gate_checks: { human_acknowledged_bot_consequence: true },
+      nc15_l2_single_tx_atomicity: { is_non_pbs_l2_chain: true, mode_active: true },
+      nc18_storage_and_gas_griefing_guard: { verified_by_static_bytecode: true },
+      nc20_silent_skip_and_allowance_guard: { pre_call_extcodehash_guard: true, allowance_backdoor_closed: true },
+    },
+    bytecodeAudit: { zero_sload_sstore: true, opcodes: ['TLOAD', 'TSTORE', 'CALL'] },
+    adversaryPublicChannel: [[0.5, 0.5], [0.5, 0.5]],
+    secretDirection: [1, -1],
+  });
+  assert.equal(cleanLive.ready_for_human_signing_review, true);
+  assert.equal(cleanLive.live_defect_count, 0);
+  assert.equal(cleanLive.signing_authority, false);
+  assert.equal(cleanLive.empirical_replication_count, 0);
 });

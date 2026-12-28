@@ -1034,20 +1034,27 @@ export function evaluateExperimentDCorrelatedErrorHypergraph({
   ],
 } = {}) {
   const U = new Set(universe);
-  const B = failProneSets.map((s) => new Set(s));
-  let q2Violated = false;
-  for (let i = 0; i < B.length; i += 1) {
-    for (let j = i + 1; j < B.length; j += 1) {
+  const B = failProneSets.map((s) => new Set([...s].filter((x) => U.has(x))));
+  const q1Violated = U.size > 0 && B.some((s) => s.size === U.size);
+  let q2Violated = q1Violated;
+  for (let i = 0; i < B.length && !q2Violated; i += 1) {
+    for (let j = i; j < B.length; j += 1) {
       const union = new Set([...B[i], ...B[j]]);
-      if (union.size === U.size) q2Violated = true;
+      if (U.size > 0 && union.size === U.size) {
+        q2Violated = true;
+        break;
+      }
     }
   }
   let q3Violated = q2Violated;
-  for (let i = 0; i < B.length; i += 1) {
-    for (let j = i + 1; j < B.length; j += 1) {
-      for (let k = j + 1; k < B.length; k += 1) {
+  for (let i = 0; i < B.length && !q3Violated; i += 1) {
+    for (let j = i; j < B.length && !q3Violated; j += 1) {
+      for (let k = j; k < B.length; k += 1) {
         const union = new Set([...B[i], ...B[j], ...B[k]]);
-        if (union.size === U.size) q3Violated = true;
+        if (U.size > 0 && union.size === U.size) {
+          q3Violated = true;
+          break;
+        }
       }
     }
   }
@@ -1055,6 +1062,7 @@ export function evaluateExperimentDCorrelatedErrorHypergraph({
     experiment: 'EXPERIMENT_D_CORRELATED_ERROR_HYPERGRAPH',
     universe_size: U.size,
     fail_prone_set_count: B.length,
+    q1_condition_holds: !q1Violated,
     q2_condition_holds: !q2Violated,
     q3_condition_holds: !q3Violated,
     correlated_hypergraph_exposes_naive_quorum: q2Violated && U.size >= 5,

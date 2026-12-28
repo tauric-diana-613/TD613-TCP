@@ -177,6 +177,11 @@ export function auditPedagogueAssayAgainstZetaBo(spec = {}) {
   const h2Pass = Boolean(boundaryCheck.h2_monotone);
   const h3Pass = Boolean(boundaryCheck.h3_submodular);
 
+  const nc3H4Audit = evaluateNc3ProvenanceQuotientTriple(
+    probes.length,
+    Math.max(0, probes.length - effectiveIndependentProbes),
+    Number(spec.max_byzantine_faults_t ?? 1),
+  );
   const nc4TwoLayerAudit = spec.nc4_context ? evaluateLiveNc4TwoLayerLightningSettlement(spec.nc4_context) : null;
   const nc5OrderAGuard = spec.nc5_evm_rows || spec.nc5_from_address
     ? evaluateLiveNc5Eip7702DelegationLift({
@@ -186,18 +191,39 @@ export function auditPedagogueAssayAgainstZetaBo(spec = {}) {
         fromCodeHex: spec.nc5_from_code_hex !== undefined ? spec.nc5_from_code_hex : null,
       })
     : null;
-  const nc6CondensationAudit = spec.nc6_graph ? evaluateLiveNc6CondensationMobius(spec.nc6_graph) : null;
+  const normalizedNc6Graph = spec.nc6_graph && typeof spec.nc6_graph === 'object'
+    ? {
+        ...spec.nc6_graph,
+        customNodes: Array.isArray(spec.nc6_graph.customNodes)
+          ? spec.nc6_graph.customNodes
+          : (Array.isArray(spec.nc6_graph.nodes) ? spec.nc6_graph.nodes : []),
+        customEdges: Array.isArray(spec.nc6_graph.customEdges)
+          ? spec.nc6_graph.customEdges
+          : (Array.isArray(spec.nc6_graph.edges) ? spec.nc6_graph.edges : []),
+      }
+    : null;
+  const nc6CondensationAudit = normalizedNc6Graph ? evaluateLiveNc6CondensationMobius(normalizedNc6Graph) : null;
 
   const violations = [];
   if (!h1Pass) violations.push('H1_FIBER_COLLAPSE_IRREDUCIBLE_GAP');
   if (!h2Pass) violations.push('H2_NON_MONOTONE_SEPARATION_DEGRADATION');
   if (!h3Pass) violations.push('H3_NON_SUBMODULAR_COUPLING_NS_CLASS');
   if (!h4Pass) violations.push('H4_SHARED_UPSTREAM_ALIASING_M_EFF_LT_M');
+  if ((spec.max_byzantine_faults_t !== undefined || spec.enforce_byzantine_quorum === true) && !nc3H4Audit.provenance_quotient_safe) {
+    violations.push('NC3_BYZANTINE_PROVENANCE_QUORUM_INSUFFICIENT');
+  }
   if (nc5OrderAGuard && nc5OrderAGuard.status === 'BALANCE_ONLY_FIBER_COLLAPSE_ORDER_A_CODE_MISSING') {
     violations.push('NC5_EIP7702_ORDER_A_CODE_PROBE_OMITTED');
   }
   if (nc4TwoLayerAudit && nc4TwoLayerAudit.l1_observer_blind_to_offchain_htlc && spec.require_two_layer_settlement_lift === true) {
     violations.push('NC4_L1_UTXO_BLIND_TO_OFFCHAIN_HTLC_SETTLEMENT');
+  }
+  if (
+    nc6CondensationAudit
+    && nc6CondensationAudit.cyclic_scc_count > 0
+    && (spec.admit_condensed_scc !== true || spec.require_acyclic_nc6_condensation === true)
+  ) {
+    violations.push('NC6_CYCLIC_SCC_OBSTRUCTION_DETECTED');
   }
 
   const admissible = violations.length === 0;
@@ -235,12 +261,6 @@ export function auditPedagogueAssayAgainstZetaBo(spec = {}) {
     ],
     claim_ceiling: 'Bounded Pedagogue/Ash assay guard under explicit H1-H4 hypotheses; human closure reserved.',
   });
-
-  const nc3H4Audit = evaluateNc3ProvenanceQuotientTriple(
-    probes.length,
-    Math.max(0, probes.length - effectiveIndependentProbes),
-    Number(spec.max_byzantine_faults_t ?? 1),
-  );
 
   return deepFreeze({
     schema: PEDAGOGUE_ZETA_BO_GUARD_SCHEMA,
