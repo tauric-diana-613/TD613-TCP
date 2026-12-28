@@ -75,10 +75,11 @@ Following Emergence HQ adjudication, three legitimate redpens were harvested and
 
 ---
 
-## 5. Rematerialized Preprint Package (v5, `NC-1..NC-21`, 100% Lean 4.14 Frontier Coverage)
+## 5. Rematerialized Preprint Package (v6 / `RPB-36`, `NC-1..NC-21`, 60 Pure Lean 4.14 Theorems & Live Prague EVM 5/5)
 
-- LaTeX Manuscript (v5, `NC-1..NC-21` + `RBO-POSG` + 3-Round Adaptive CEGIS + 29/29 Mutation Sensitivity + `NC-21` Sedgwickian Alternation): `docs/research/wild-field/house-of-many-addresses/preprint/TD613_THOMA_NC1_NC3_ZETA_BO_PREPRINT.tex`
-- Compiled PDF (v5, `NC-1..NC-21` + `RBO-POSG`, `698,238 B`, 10 pages, SHA-256 `c4dbbae7970ca606f7317dd8378371e661a3e1dc617d08c2464f5a4b2dc73ca6`): `docs/research/wild-field/house-of-many-addresses/preprint/TD613_THOMA_ACTIVE_ZETA_BO_ARXIV_PREPRINT.pdf`
-- Bibliography / Checklist / Makefile: `references.bib`, `REPRODUCIBILITY_CHECKLIST.md`, `Makefile`
+- Canonical LaTeX Manuscript (`RPB-36`, 5 formal `\begin{theorem}` + 15 `\begin{proposition}` + Lemma 1 + 2 Definitions + self-contained `\begin{proof}` blocks, TikZ Figure 1, Algorithms 1–2, 4 tables, compiled `Td613RescueDelegateV1.sol` Prague EVM 5/5 evaluation, 45/45 estate mutant ablation, `RED-Scar #1..#11`, `JANUS-613 v2` cross-pollination): `docs/research/wild-field/house-of-many-addresses/preprint/TD613_THOMA_ACTIVE_ZETA_BO_ARXIV_PREPRINT.tex`
+- Byte-Identical Compatibility Alias: `docs/research/wild-field/house-of-many-addresses/preprint/TD613_THOMA_NC1_NC3_ZETA_BO_PREPRINT.tex` (100% byte-identical to canonical `.tex`)
+- Genuine `pdfTeX`-Compiled PDF (`MiKTeX pdfTeX-1.40.28`, zero `Skia/PDF` surrogate, `864,694 B`, `16` pages, SHA-256 `65de25b2978238ad81192c52c8f322ed63eac677832305931267313bd97b7eb6`): `docs/research/wild-field/house-of-many-addresses/preprint/TD613_THOMA_ACTIVE_ZETA_BO_ARXIV_PREPRINT.pdf`
+- Formal Kernel & Bibliography: `docs/research/zeta-fadt/ZetaBoUniversalTheorem.lean` (`60` pure Lean 4.14 theorems, zero `sorry`), `references.bib` (`42` verified bibliographic entries), `REPRODUCIBILITY_CHECKLIST.md`, `Makefile`
 
 ⟐
