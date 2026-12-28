@@ -814,6 +814,15 @@ export function evaluateQifBilateralChannelLeakage({
   if (!prior.every((p) => Number.isFinite(Number(p)) && Number(p) >= 0) || Math.abs(priorSum - 1) > 1e-6) {
     throw new RangeError('INVALID_QIF_PROBABILITY_DISTRIBUTION: prior must be non-negative finite probabilities summing to 1');
   }
+  for (let a = 0; a < numActions; a += 1) {
+    const gRow = gainMatrix[a];
+    if (!Array.isArray(gRow) || gRow.length !== numSecrets) {
+      throw new RangeError('INVALID_QIF_GAIN_MATRIX: every gainMatrix row must match prior length');
+    }
+    if (!gRow.every((v) => typeof v === 'number' && Number.isFinite(v) && v >= 0)) {
+      throw new RangeError('INVALID_QIF_GAIN_MATRIX: gainMatrix entries must be finite non-negative numbers');
+    }
+  }
   for (let x = 0; x < numSecrets; x += 1) {
     const row = channelMatrix[x];
     if (!Array.isArray(row) || row.length !== numOutputs) {
@@ -887,9 +896,13 @@ export function evaluateBoundedClassCegisSoundness({
   simulatedAdversaries = [],
   outOfClassProbe = null,
 } = {}) {
-  const totalSim = simulatedAdversaries.length;
-  const simFailures = simulatedAdversaries.filter((a) => a.plan_failed === true).map((a) => a.id);
-  const boundedClassSound = totalSim > 0 && simFailures.length === 0;
+  const list = Array.isArray(simulatedAdversaries) ? simulatedAdversaries : [];
+  const totalSim = list.length;
+  const malformedEntries = list
+    .filter((a) => !a || typeof a !== 'object' || typeof a.plan_failed !== 'boolean')
+    .map((a, idx) => String(a?.id ?? `malformed_${idx}`));
+  const simFailures = list.filter((a) => a && a.plan_failed === true).map((a) => a.id);
+  const boundedClassSound = totalSim > 0 && simFailures.length === 0 && malformedEntries.length === 0;
   const outOfClassFailed = Boolean(outOfClassProbe && outOfClassProbe.plan_failed === true);
 
   return deepFreeze({
@@ -897,6 +910,7 @@ export function evaluateBoundedClassCegisSoundness({
     theorem: 'NC19B_BOUNDED_CEGIS_NEQ_UNIVERSAL_PROOF',
     simulated_adversary_count: totalSim,
     simulated_failures: simFailures,
+    malformed_adversary_entries: malformedEntries,
     bounded_class_sound: boundedClassSound,
     out_of_class_counterexample_present: outOfClassFailed,
     universal_proof_claimed: false,
@@ -1046,8 +1060,23 @@ export function evaluateExperimentDCorrelatedErrorHypergraph({
     ['e2', 'e3', 'e4'],
   ],
 } = {}) {
-  const U = new Set(universe);
-  const B = failProneSets.map((s) => new Set([...s].filter((x) => U.has(x))));
+  const U = new Set(Array.isArray(universe) ? universe : []);
+  const B = (Array.isArray(failProneSets) ? failProneSets : []).map((s) =>
+    new Set((Array.isArray(s) ? s : []).filter((x) => U.has(x))),
+  );
+  if (U.size === 0 || B.length === 0) {
+    return deepFreeze({
+      experiment: 'EXPERIMENT_D_CORRELATED_ERROR_HYPERGRAPH',
+      universe_size: U.size,
+      fail_prone_set_count: B.length,
+      q1_condition_holds: false,
+      q2_condition_holds: false,
+      q3_condition_holds: false,
+      correlated_hypergraph_exposes_naive_quorum: false,
+      disposition: 'HOLD_EMPTY_UNIVERSE_OR_FAIL_PRONE_SETS',
+      verified: false,
+    });
+  }
   const q1Violated = U.size > 0 && B.some((s) => s.size === U.size);
   let q2Violated = q1Violated;
   for (let i = 0; i < B.length && !q2Violated; i += 1) {

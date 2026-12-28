@@ -146,7 +146,12 @@ import {
 import {
   ZETA_BO_UNBRAIDED_FUSION_SCHEMA,
   runZetaBoUnbraidedFusionSuite,
+  runGrandUnified55MutantSixPairCrucible,
 } from '../../../engine/td613-zeta-bo-unbraided-fusion.js';
+import {
+  ZETA_BO_JANUS_COUPLED_SCHEMA,
+  runZetaBoJanusCoupledSuite,
+} from '../../../engine/td613-zeta-bo-janus-coupled-core.js';
 import { THOMA_STANDALONE_ENGINE_SCHEMA } from '../../../engine/recon-salon-v3/thoma-version.js';
 
 const SCHEMA = THOMA_STANDALONE_ENGINE_SCHEMA;
@@ -2116,6 +2121,34 @@ export function createStandaloneEngine({
             });
           } catch (err) {
             return bad(err?.message || 'ZETA_BO_UNBRAIDED_FUSION_FAILED', 400);
+          }
+        }
+        case '/local-api/unbraided/zeta-bo-janus-v5': {
+          try {
+            const ctx = body.context !== undefined ? body.context : JANUS613_V3_AIRLOCK;
+            assertStrictJanusAirlockV3(ctx);
+            const suite = runZetaBoJanusCoupledSuite({
+              context: ctx,
+              seed: Number(body.seed) || 6132026,
+              includeLayer1MutantCrucible: false,
+            });
+            const crucible55 = body.include_55_mutant_crucible === false
+              ? null
+              : runGrandUnified55MutantSixPairCrucible();
+            return ok({
+              ...suite,
+              grand_unified_55_mutant_crucible: crucible55,
+              all_verified: Boolean(suite.all_verified && (!crucible55 || crucible55.zero_survived_mutants === true)),
+              schema: `${ZETA_BO_JANUS_COUPLED_SCHEMA}:local-api`,
+              runtime_mode: normalizedMode,
+            });
+          } catch (err) {
+            if (err?.code === 'AIRLOCK_VIOLATION_AUTHORIZATION_RESERVED_TO_PRINCIPAL') {
+              return bad('AIRLOCK_VIOLATION_AUTHORIZATION_RESERVED_TO_PRINCIPAL', 403, {
+                reason: err.message,
+              });
+            }
+            return bad(err?.message || 'ZETA_BO_JANUS_V5_FAILED', 400);
           }
         }
         default:

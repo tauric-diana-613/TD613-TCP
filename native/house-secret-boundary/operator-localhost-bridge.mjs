@@ -134,7 +134,12 @@ import {
 import {
   ZETA_BO_UNBRAIDED_FUSION_SCHEMA,
   runZetaBoUnbraidedFusionSuite,
+  runGrandUnified55MutantSixPairCrucible,
 } from '../../app/engine/td613-zeta-bo-unbraided-fusion.js';
+import {
+  ZETA_BO_JANUS_COUPLED_SCHEMA,
+  runZetaBoJanusCoupledSuite,
+} from '../../app/engine/td613-zeta-bo-janus-coupled-core.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
@@ -2785,6 +2790,46 @@ export async function createOperatorLocalhostBridge({
               schema: LOCAL_BRIDGE_SCHEMA,
               ok: false,
               error_code: err?.message || 'ZETA_BO_UNBRAIDED_FUSION_FAILED',
+            });
+          }
+        }
+
+        if (req.method === 'POST' && pathname === '/local-api/unbraided/zeta-bo-janus-v5') {
+          try {
+            const ctx = body.context !== undefined ? body.context : JANUS613_V3_AIRLOCK;
+            assertStrictJanusAirlockV3(ctx);
+            const suite = runZetaBoJanusCoupledSuite({
+              context: ctx,
+              seed: Number(body.seed) || 6132026,
+              includeLayer1MutantCrucible: false,
+            });
+            const crucible55 = body.include_55_mutant_crucible === false
+              ? null
+              : runGrandUnified55MutantSixPairCrucible();
+            return sendJson(res, 200, {
+              schema: LOCAL_BRIDGE_SCHEMA,
+              ok: true,
+              data: {
+                ...suite,
+                grand_unified_55_mutant_crucible: crucible55,
+                all_verified: Boolean(suite.all_verified && (!crucible55 || crucible55.zero_survived_mutants === true)),
+                schema: `${ZETA_BO_JANUS_COUPLED_SCHEMA}:local-api`,
+                runtime_mode: 'NODE_OS_DAEMON',
+              },
+            });
+          } catch (err) {
+            if (err?.code === 'AIRLOCK_VIOLATION_AUTHORIZATION_RESERVED_TO_PRINCIPAL') {
+              return sendJson(res, 403, {
+                schema: LOCAL_BRIDGE_SCHEMA,
+                ok: false,
+                error_code: 'AIRLOCK_VIOLATION_AUTHORIZATION_RESERVED_TO_PRINCIPAL',
+                data: { reason: err.message },
+              });
+            }
+            return sendJson(res, 400, {
+              schema: LOCAL_BRIDGE_SCHEMA,
+              ok: false,
+              error_code: err?.message || 'ZETA_BO_JANUS_V5_FAILED',
             });
           }
         }

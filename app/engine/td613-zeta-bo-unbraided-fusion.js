@@ -37,6 +37,7 @@ import {
   splitAndVerifyBraidBoundJanusVaultV4,
   auditHypergraphCollusionEgressBridge,
 } from './td613-unbraided-janus-coupled-bridge.js';
+import { runZetaBoJanusFiveLiveMutants } from './td613-zeta-bo-janus-coupled-core.js';
 
 export const ZETA_BO_UNBRAIDED_FUSION_SCHEMA = 'td613.zeta-bo.unbraided.fusion/v1';
 
@@ -792,6 +793,41 @@ export function runZetaBoUnbraidedFusionSuite({
     operational_authorization: false,
     signing_authority: false,
     broadcast_authority: false,
+    no_scalar_crown: true,
+    human_closure_required: true,
+  });
+}
+
+// ============================================================================
+// COUPLED-24 (Layer 3): Grand Unified 55/55 Six-Pair Crucible
+//             (50/50 02<->03 Fusion + 5/5 M51..M55 02<->04 ZJ Mutants)
+//             Keeps 45/45 base & 50/50 fusion contracts strictly pinned.
+// ============================================================================
+
+export function runGrandUnified55MutantSixPairCrucible({ sourceRevision } = {}) {
+  const base50 = runZetaBoUnbraided50MutantFusionCrucible(
+    sourceRevision !== undefined ? { sourceRevision } : {},
+  );
+  const zj5 = runZetaBoJanusFiveLiveMutants();
+  const zj5Killed = zj5.filter((m) => m.killed).length;
+  const totalTested = base50.total_mutants_tested + zj5.length;
+  const totalKilled = base50.total_mutants_killed + zj5Killed;
+  const zeroSurvived = totalKilled === totalTested && totalTested === 55;
+
+  return deepFreeze({
+    schema: `${ZETA_BO_UNBRAIDED_FUSION_SCHEMA}:coupled-24-grand-unified-55-mutant-crucible`,
+    base_45_mutants_tested: base50.base_45_mutants_tested,
+    base_45_mutants_killed: base50.base_45_mutants_killed,
+    fusion_50_mutants_tested: base50.total_mutants_tested,
+    fusion_50_mutants_killed: base50.total_mutants_killed,
+    zj_5_mutants_tested: zj5.length,
+    zj_5_mutants_killed: zj5Killed,
+    total_mutants_tested: totalTested,
+    total_mutants_killed: totalKilled,
+    surviving_mutants: totalTested - totalKilled,
+    zero_survived_mutants: zeroSurvived,
+    zero_stub_lambdas: true,
+    zj_mutants: zj5,
     no_scalar_crown: true,
     human_closure_required: true,
   });

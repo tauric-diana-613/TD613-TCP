@@ -1067,6 +1067,7 @@ export function createTransientCaseContainer() {
     janusCoevolutionResult: null,
     unbraidedJanusV4Result: null,
     zetaBoUnbraidedFusionResult: null,
+    zetaBoJanusV5Result: null,
     cryptanalyticResearch: null,
     interactiveLabResult: null,
     lastVaultDownloadStatus: null,
@@ -1804,6 +1805,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
     liveOp.janusCoevolutionResult = null;
     liveOp.unbraidedJanusV4Result = null;
     liveOp.zetaBoUnbraidedFusionResult = null;
+    liveOp.zetaBoJanusV5Result = null;
     if (typeof onTerminateAndPurgeCase === 'function') {
       await onTerminateAndPurgeCase(reasonLabel);
       return;
@@ -3444,7 +3446,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
               <pre class="output-box" data-testid="zeta-nc-theorems-out" style="max-height:200px;margin-top:6px;">${esc(pretty(liveOp.zetaNcTheoremSuite))}</pre>
             </details>
           ` : ''}
-          <details style="margin-top:10px;" data-testid="active-zeta-nc1-21-and-airgap-panel" ${liveOp.activeZetaNc1To21Result || liveOp.firstAlertManualResult || liveOp.atomicBundlePlanResult || liveOp.airgapStatusResult || liveOp.unbraidedSeamAuditResult || liveOp.unsignedAirgapBuildResult || liveOp.janusHypergraphQ3Result || liveOp.janusVaultV3Result || liveOp.janusCoevolutionResult || liveOp.unbraidedJanusV4Result || liveOp.zetaBoUnbraidedFusionResult ? 'open' : ''}>
+          <details style="margin-top:10px;" data-testid="active-zeta-nc1-21-and-airgap-panel" ${liveOp.activeZetaNc1To21Result || liveOp.firstAlertManualResult || liveOp.atomicBundlePlanResult || liveOp.airgapStatusResult || liveOp.unbraidedSeamAuditResult || liveOp.unsignedAirgapBuildResult || liveOp.janusHypergraphQ3Result || liveOp.janusVaultV3Result || liveOp.janusCoevolutionResult || liveOp.unbraidedJanusV4Result || liveOp.zetaBoUnbraidedFusionResult || liveOp.zetaBoJanusV5Result ? 'open' : ''}>
             <summary><strong>Active ZETA-BO (NC-1..NC-21), Unbraided Archive Genesis (Chambers I–XII · SWR-01..36), JANUS-613 v3/v4 Coupled Audits (COUPLED-09..16), First-Alert Monitor &amp; Airgap UR 2.0 (RPB-7 / RPB-B-0.XXVIII–XXXIV)</strong></summary>
             <p class="muted" style="margin:6px 0 8px;">Lazy-evaluated offline frontier suite covering all 21 reconciled propositions (NC-1..NC-21), the 12-Chamber Unbraided Archive Federated Seam Router (SWR-01..36, 87/87 quotes, RED-Scar #1..#10, Quad-Modal Exposure &amp; Anti-Strobe), inherited JANUS-613 v3 BigInt Hypergraph Q3 RPC, F_613 H^1 Case-Vault, and Airlocked Co-Evolution / S^9xS^1 audits (adversarial_capability != operational_authorization), direct First-Alert bot-monitoring audit, dry-run Atomic EIP-7702 bundle planning, and real non-signing Airgap UR 2.0 QR + CSPRNG-hedged BIP-340 Order-B envelope construction.</p>
             <div class="btn-row">
@@ -3455,6 +3457,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
               <button type="button" class="btn-secondary" id="btn-run-janus-coevolution" data-testid="btn-run-janus-coevolution">Run JANUS v3 Co-Evolution &amp; S^9xS^1 Audit</button>
               <button type="button" class="btn-secondary" id="btn-run-unbraided-janus-v4-bridge" data-testid="btn-run-unbraided-janus-v4-bridge">Run Unbraided × JANUS v4 Bridge (COUPLED-13..16)</button>
               <button type="button" class="btn-secondary" id="btn-run-zeta-bo-unbraided-fusion" data-testid="btn-run-zeta-bo-unbraided-fusion">Run ZETA-BO × Unbraided Fusion (COUPLED-17..20 · 50/50)</button>
+              <button type="button" class="btn-secondary" id="btn-run-zeta-bo-janus-v5" data-testid="btn-run-zeta-bo-janus-v5">Run ZETA-BO × JANUS v5 Grand Unified (COUPLED-21..24 · 55/55)</button>
               <button type="button" class="btn-secondary" id="btn-run-first-alert-monitor" data-testid="btn-run-first-alert-monitor">Run First-Alert Bot Monitor</button>
               <button type="button" class="btn-secondary" id="btn-plan-atomic-eip7702-bundle" data-testid="btn-plan-atomic-eip7702-bundle">Plan Atomic EIP-7702 Bundle</button>
               <button type="button" class="btn-chip" id="btn-check-airgap-envelope" data-testid="btn-check-airgap-envelope">Inspect Airgap UR 2.0 / BIP-340 Status</button>
@@ -3567,6 +3570,18 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
                   <span class="badge">no_scalar_crown=true</span>
                 </div>
                 <pre class="output-box" data-testid="zeta-bo-unbraided-fusion-out" style="max-height:200px;margin-top:6px;">${esc(pretty(liveOp.zetaBoUnbraidedFusionResult))}</pre>
+              </div>
+            ` : ''}
+            ${liveOp.zetaBoJanusV5Result ? `
+              <div style="margin-top:8px;" data-testid="zeta-bo-janus-v5-out-wrap">
+                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                  <span class="badge ${liveOp.zetaBoJanusV5Result.all_verified ? 'badge-ok' : 'badge-hold'}">ZETA-BO × JANUS v5 (COUPLED-21..24): ${esc(liveOp.zetaBoJanusV5Result.coupled_23_22op_coevolution_lean4?.final_state || 'HELD')}</span>
+                  <span class="badge">Grand Unified Crucible: ${esc(String(liveOp.zetaBoJanusV5Result.grand_unified_55_mutant_crucible?.total_mutants_killed ?? 0))}/${esc(String(liveOp.zetaBoJanusV5Result.grand_unified_55_mutant_crucible?.total_mutants_tested ?? 55))}</span>
+                  <span class="badge">22-Op Co-Evolution · Lean 4 Sec 7</span>
+                  <span class="badge">adversarial_capability != operational_authorization</span>
+                  <span class="badge">no_scalar_crown=true</span>
+                </div>
+                <pre class="output-box" data-testid="zeta-bo-janus-v5-out" style="max-height:200px;margin-top:6px;">${esc(pretty(liveOp.zetaBoJanusV5Result))}</pre>
               </div>
             ` : ''}
           </details>
@@ -4605,6 +4620,24 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
           }
         } catch (err) {
           liveOp.errorMessage = err?.message || 'ZETA_BO_UNBRAIDED_FUSION_ERROR';
+        }
+        rerenderSelf();
+      });
+      bodyEl.querySelector('#btn-run-zeta-bo-janus-v5')?.addEventListener('click', async () => {
+        liveOp.errorMessage = '';
+        try {
+          const res = await localApi(liveOp, 'POST', '/local-api/unbraided/zeta-bo-janus-v5', {
+            include_55_mutant_crucible: true,
+          });
+          if (!res.ok) {
+            liveOp.errorMessage = res.json?.error_code || 'ZETA_BO_JANUS_V5_FAILED';
+          } else {
+            liveOp.zetaBoJanusV5Result = res.json.data;
+            const c55 = res.json.data?.grand_unified_55_mutant_crucible;
+            liveOp.statusMessage = `ZETA-BO × JANUS v5 Grand Unified (COUPLED-21..24) complete (${c55?.total_mutants_killed ?? 0}/${c55?.total_mutants_tested ?? 55} mutants killed, 22-op equilibrium, non-signing).`;
+          }
+        } catch (err) {
+          liveOp.errorMessage = err?.message || 'ZETA_BO_JANUS_V5_ERROR';
         }
         rerenderSelf();
       });
