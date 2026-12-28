@@ -536,14 +536,16 @@ function renderThomaWorkbench(body, plate, ctx, hasEmbeddedPyHost) {
     renderLocus01(plate, ctx);
   });
 
-  const hostEl = document.getElementById('tp-thoma-workbench-host');
-  if (hostEl) {
-    renderLiveOperatorWorkbench(hostEl, state.liveOp, {
-      onUpdate: () => {},
-      onBoundaryChange: () => {},
+  const mountThomaWorkbench = () => {
+    const el = document.getElementById('tp-thoma-workbench-host');
+    if (!el || state.locus01.subtab !== 'THOMA_RPB_B0') return;
+    renderLiveOperatorWorkbench(el, state.liveOp, {
+      onUpdate: mountThomaWorkbench,
+      onBoundaryChange: (lbl) => { tc.localSecretBoundaryState = lbl; },
       onTerminateAndPurgeCase: () => onPurgeAndRelock(),
     });
-  }
+  };
+  mountThomaWorkbench();
 
   // Auto-probe standalone in-browser engine on first open of 1B THOMA_RPB_B0
   if (!state.liveOp.bridgeAvailable && !tc.autoProbed) {
@@ -551,13 +553,7 @@ function renderThomaWorkbench(body, plate, ctx, hasEmbeddedPyHost) {
     probeLocalOperatorBridge(state.liveOp)
       .then((res) => {
         tc.bridgeProbeResult = res;
-        if (state.locus01.subtab === 'THOMA_RPB_B0' && document.getElementById('tp-thoma-workbench-host')) {
-          renderLiveOperatorWorkbench(document.getElementById('tp-thoma-workbench-host'), state.liveOp, {
-            onUpdate: () => {},
-            onBoundaryChange: () => {},
-            onTerminateAndPurgeCase: () => onPurgeAndRelock(),
-          });
-        }
+        mountThomaWorkbench();
       })
       .catch(() => {});
   }

@@ -958,8 +958,8 @@
       "repo_path": "app/wild-field/recon-salon/tetra-prism-613/tp-locus01-recon-thoma.js",
       "served_path": "/wild-field/recon-salon/tetra-prism-613/tp-locus01-recon-thoma.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 47594,
-      "sha256": "86f6a8a7b6ce2b544781a945e532ad1a5809ba9c40986bd1403f8350db9a069a",
+      "bytes": 47407,
+      "sha256": "c54179144a678cc9dc30a15fd315d88df5cf2f6f63d80cffb39cfd336fbeda0c",
       "presentation_version": "recon-salon-observatory/v4.1"
     },
     {

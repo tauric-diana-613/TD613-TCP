@@ -108,9 +108,10 @@ test('2. TETRA-PRISM 613 source files enforce zero CDN, zero offline-archive lea
   assert.equal(l04.includes('coupled_24_22op_equilibrium'), false, 'RP-TP-03: fabricated coupled_24_22op_equilibrium key must not exist');
   assert.ok(l04.includes('coupled_23_22op_coevolution_lean4'), 'RP-TP-03: must read real coupled_23_22op_coevolution_lean4 key');
 
-  // RP-TP-04: First-Alert uses code_hex (not wrong code key)
+  // RP-TP-04: First-Alert uses code_hex (not wrong code key) & R3-DEFECT-02: THOMA workbench wires real onUpdate
   const l01 = readFileSync(`${PRISM_DIR}/tp-locus01-recon-thoma.js`, 'utf8');
   assert.ok(l01.includes('code_hex'), 'RP-TP-04: First-Alert payload must supply code_hex');
+  assert.equal(/onUpdate\s*:\s*\(\s*\)\s*=>\s*\{\s*\}/.test(l01), false, 'R3-DEFECT-02: renderLiveOperatorWorkbench must not pass a no-op onUpdate callback');
 
   // RP-TP-05: Two-Pane Genesis 0x00 distinct sourceText vs candidateFraming
   const l03 = readFileSync(`${PRISM_DIR}/tp-locus03-unbraided.js`, 'utf8');
