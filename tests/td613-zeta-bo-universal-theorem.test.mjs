@@ -12,6 +12,7 @@ import {
   ZETA_BO_UNIVERSAL_THEOREM_SCHEMA,
   evaluateConditionalMinEntropyReduction,
   evaluateExperimentCDistributedVsCommonKnowledge,
+  evaluateExperimentDCorrelatedErrorHypergraph,
   evaluateQifBilateralChannelLeakage,
   runEmergenceHqJointWarrantExperimentsCtoF,
   runUniversalZetaBoVerificationSuite,
@@ -198,4 +199,13 @@ test('Coalition Pass #4 Hardening: H-1 explicit supports, H-3 typed MI keys, QIF
   const lean = fs.readFileSync(path.join(ROOT, 'docs', 'research', 'zeta-fadt', 'ZetaBoUniversalTheorem.lean'), 'utf8');
   assert.ok(lean.includes('theorem_nc12_malkhi_reiter_q2_2set_cover'));
   assert.ok(lean.includes('theorem_nc12_malkhi_reiter_q3_strict_3set_cover'));
+
+  // Layer-1 Reconciliation: Single fail-prone set covering entire universe B = [U] MUST violate Q1, Q2, and Q3
+  const singleCover = evaluateExperimentDCorrelatedErrorHypergraph({
+    universe: ['e0', 'e1', 'e2', 'e3', 'e4'],
+    failProneSets: [['e0', 'e1', 'e2', 'e3', 'e4']],
+  });
+  assert.equal(singleCover.q1_condition_holds, false);
+  assert.equal(singleCover.q2_condition_holds, false);
+  assert.equal(singleCover.q3_condition_holds, false);
 });

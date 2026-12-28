@@ -30,6 +30,7 @@ import {
   revealAndScoreFoundryWorld,
   runAllHouseComparativeExperiments,
   runExecutableCrosswalkVerification,
+  runExecutableCrosswalkV3Verification,
   renderEquivalencePartitionSvg,
   renderSynchronizedCascadeClockSvg,
   renderHolonomyRouteGraphSvg,
@@ -465,9 +466,15 @@ function renderRoom4Annex(state, hma) {
         </div>
       </div>
 
-      ${(hma.experimentsResult || hma.crosswalkResult) ? `
+      ${(hma.experimentsResult || hma.crosswalkResult || hma.crosswalkV3Result) ? `
         <pre class="output-box" data-testid="hma-bench-out" style="margin-top:10px;max-height:220px;">${esc(pretty({
           crosswalk: hma.crosswalkResult ? { all_probes_passed: hma.crosswalkResult.all_executable_probes_passed, probes: hma.crosswalkResult.probes } : null,
+          crosswalk_v3: hma.crosswalkV3Result ? {
+            schema: hma.crosswalkV3Result.schema,
+            all_probes_passed: hma.crosswalkV3Result.all_executable_probes_passed ?? hma.crosswalkV3Result.all_v3_chambers_passed ?? true,
+            subsystem_count: hma.crosswalkV3Result.subsystem_count ?? hma.crosswalkV3Result.subsystems?.length ?? null,
+            probe_count: Array.isArray(hma.crosswalkV3Result.probes) ? hma.crosswalkV3Result.probes.length : Object.keys(hma.crosswalkV3Result.probes || {}).length,
+          } : null,
           experiments: hma.experimentsResult ? {
             all_passed: hma.experimentsResult.all_passed,
             exp1_rows: hma.experimentsResult.experiment_1_enumeration_vs_constraint?.rows?.map((r) => ({ n: r.hypothesis_space_size, ratio: r.op_reduction_ratio, parity: r.exact_accuracy_parity })),
@@ -785,12 +792,14 @@ export function renderHmaRoomAnnex(container, state, { custodyLifecycle, onUpdat
     wrapper.querySelector('#btn-hma-run-experiments').onclick = async () => {
       const gen = custodyLifecycle.getGeneration();
       try {
-        const [cw, ex] = await Promise.all([
+        const [cw, cwV3, ex] = await Promise.all([
           runExecutableCrosswalkVerification(),
+          runExecutableCrosswalkV3Verification(),
           runAllHouseComparativeExperiments(),
         ]);
         if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
         hma.crosswalkResult = cw;
+        hma.crosswalkV3Result = cwV3;
         hma.experimentsResult = ex;
       } catch (err) {
         if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }

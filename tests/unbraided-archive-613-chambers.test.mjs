@@ -37,8 +37,10 @@ import {
 import {
   evaluateDualApertureStealthDuality,
   runFullZetaBoPredatorBattery,
-  runUnbraidedArchive613MutantBattery,
 } from '../app/engine/dollhouse-zeta-bo-predator.js';
+import {
+  runUnbraidedArchive613MutantBattery,
+} from '../app/engine/dollhouse-zeta-bo-unbraided-chambers.js';
 import {
   evaluateFadtCoordinateRecovery,
   evaluateFadtCoordinateRecoveryBoundedFallback,

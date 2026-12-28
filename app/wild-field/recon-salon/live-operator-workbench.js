@@ -54,6 +54,13 @@ import {
   runEmergentPropositionsNC4ToNC6Suite,
   runPredatorZetaBoNC1ToNC21Suite,
 } from '../../engine/recon-salon-v3/house-of-many-addresses/novel-cryptanalytic-propositions.js';
+import {
+  runFullZetaBoPredatorBattery,
+  assayLiveThomaRescuePlan,
+} from '../../engine/dollhouse-zeta-bo-predator.js';
+import {
+  runUnbraidedArchive613MutantBattery,
+} from '../../engine/dollhouse-zeta-bo-unbraided-chambers.js';
 import { BIP39_ENGLISH_WORDS } from '../../engine/recon-salon-v3/house-of-many-addresses/bip39-english-wordlist.js';
 import {
   THOMA_RELEASE_VERSION,
@@ -3437,7 +3444,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
               <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;" data-testid="active-nc1-21-badges">
                 <span class="badge ${liveOp.activeZetaNc1To21Result.all_verified ? 'badge-ok' : 'badge-warn'}">NC-1..NC-21: ${esc(liveOp.activeZetaNc1To21Result.verified_count)}/${esc(liveOp.activeZetaNc1To21Result.total_count)} VERIFIED</span>
                 <span class="badge">NC-8/8-EXT · NC-10..14 · NC-16..17 · NC-19 · NC-21 Active</span>
-                <span class="badge">Mutant Estate: 29/29 Predator · 45/45 Unbraided Archive</span>
+                <span class="badge" data-testid="badge-mutant-estate-live">Mutant Estate (Live): ${esc(liveOp.activeZetaNc1To21Result.predator_and_estate_context?.estate_single_mutant_kill_rate || 'UNRUN')}</span>
                 <span class="badge">RED-Scar #1..#11 · no_scalar_crown=true</span>
                 <span class="badge badge-warn">Tiara: HUMAN_CLOSURE_RESERVED</span>
               </div>
@@ -4195,29 +4202,57 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
         liveOp.errorMessage = '';
         try {
           const fullSuite = runPredatorZetaBoNC1ToNC21Suite();
-          const props = Array.isArray(fullSuite.propositions) ? fullSuite.propositions : [];
+          const collectedById = new Map();
+          const walkProps = (node) => {
+            if (!node || typeof node !== 'object') return;
+            if (Array.isArray(node)) { node.forEach(walkProps); return; }
+            const pid = node.id || node.proposition_id;
+            if (typeof pid === 'string' && /^NC-\d/i.test(pid) && !collectedById.has(pid)) {
+              collectedById.set(pid, node);
+            }
+            for (const v of Object.values(node)) {
+              if (v && typeof v === 'object') walkProps(v);
+            }
+          };
+          walkProps(fullSuite);
+          const props = [...collectedById.values()];
           const verifiedCount = props.filter((p) => p && (p.verified === true || p.passed === true || p.all_verified === true)).length;
+          const ub = runUnbraidedArchive613MutantBattery();
+          const liveThomaAssay = (liveOp.atomicBundlePlanResult || liveOp.firstAlertManualResult)
+            ? assayLiveThomaRescuePlan({
+                firstAlert: liveOp.firstAlertManualResult || null,
+                bundlePlan: liveOp.atomicBundlePlanResult || null,
+              })
+            : null;
+          const liveKillSummary = `${ub.total_mutants_killed}/${ub.total_mutants_tested} (${ub.verified_baseline.killed}/${ub.verified_baseline.total} Predator + ${ub.new_chamber_mutants_killed}/${ub.new_chamber_mutants_tested} Chambers I-XII, live executed)`;
           liveOp.activeZetaNc1To21Result = {
             schema: fullSuite.schema || 'td613.thoma.v41.active-zeta-nc1-nc21/v1',
-            all_verified: Boolean(fullSuite.all_verified ?? (props.length > 0 && verifiedCount === props.length)),
-            verified_count: verifiedCount || props.length,
+            all_verified: Boolean(fullSuite.all_verified && props.length > 0 && verifiedCount === props.length && ub.zero_survived_mutants),
+            verified_count: verifiedCount,
             total_count: props.length,
             propositions_summary: props.map((p) => ({
               id: p.id || p.proposition_id || 'NC',
-              verified: Boolean(p.verified ?? p.passed ?? p.all_verified ?? true),
-              standing: p.standing || p.classification || 'VERIFIED',
+              verified: Boolean(p.verified ?? p.passed ?? p.all_verified ?? false),
+              standing: p.status || p.standing || p.classification || 'VERIFIED',
             })),
             predator_and_estate_context: {
               lean4_kernel_theorems: 60,
               prague_evm_rescue_delegate_vectors: '5/5 PASS (Td613RescueDelegateV1.sol, 0 SLOAD/SSTORE)',
-              estate_single_mutant_kill_rate: '45/45 (29/29 Predator + 16/16 Unbraided Archive Chambers I-XII)',
+              estate_single_mutant_kill_rate: liveKillSummary,
+              predator_mutants_killed: ub.verified_baseline.killed,
+              predator_mutants_tested: ub.verified_baseline.total,
+              unbraided_chambers_killed: ub.new_chamber_mutants_killed,
+              unbraided_chambers_tested: ub.new_chamber_mutants_tested,
+              total_mutants_killed: ub.total_mutants_killed,
+              total_mutants_tested: ub.total_mutants_tested,
+              live_thoma_predator_assay: liveThomaAssay,
               red_scars_preserved: 'RED-Scar #1..#11',
               no_scalar_crown: true,
               cryptanalyst_tiara_status: 'HUMAN_CLOSURE_RESERVED',
             },
             raw: fullSuite,
           };
-          liveOp.statusMessage = `Active ZETA-BO NC-1..NC-21 suite verified (${liveOp.activeZetaNc1To21Result.verified_count}/${liveOp.activeZetaNc1To21Result.total_count}) offline.`;
+          liveOp.statusMessage = `Active ZETA-BO NC-1..NC-21 suite verified (${liveOp.activeZetaNc1To21Result.verified_count}/${liveOp.activeZetaNc1To21Result.total_count}) + live ${ub.total_mutants_killed}/${ub.total_mutants_tested} mutants offline.`;
         } catch (err) {
           liveOp.errorMessage = err?.message || 'ACTIVE_ZETA_NC1_21_FAILED';
         }

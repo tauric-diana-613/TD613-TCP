@@ -122,4 +122,25 @@ test('ADJ-1868-01: Pedagogue ZETA-BO guard wires NC-3..NC-6 structured audits an
   assert.equal(res.admissible, false);
   assert.ok(res.violations.includes('NC5_EIP7702_ORDER_A_CODE_PROBE_OMITTED'));
   assert.ok(res.violations.includes('NC4_L1_UTXO_BLIND_TO_OFFCHAIN_HTLC_SETTLEMENT'));
+  assert.ok(res.violations.includes('NC6_CYCLIC_SCC_OBSTRUCTION_DETECTED'));
+});
+
+test('Layer-1 Reconciliation: Pedagogue ZETA-BO guard fails closed on explicit NC-3 Byzantine insufficiency and object-style NC-6 cyclic edges', () => {
+  const res = auditPedagogueAssayAgainstZetaBo({
+    assay_id: 'HOSTILE-NC3-NC6-OBJ-EDGES',
+    hypotheses: ['h0', 'h1'],
+    probes: ['p1', 'p2'],
+    observations: { p1: { h0: 0, h1: 1 }, p2: { h0: 0, h1: 1 } },
+    upstream_roots: { p1: 'root_a', p2: 'root_b' },
+    max_byzantine_faults_t: 1,
+    nc6_graph: {
+      nodes: ['0xA', '0xB', '0xC'],
+      edges: [{ from: '0xA', to: '0xB' }, { from: '0xB', to: '0xA' }, { from: '0xB', to: '0xC' }],
+    },
+  });
+  assert.equal(res.admissible, false);
+  assert.equal(res.nc3_h4_provenance_audit.provenance_quotient_safe, false);
+  assert.ok(res.violations.includes('NC3_BYZANTINE_PROVENANCE_QUORUM_INSUFFICIENT'));
+  assert.equal(res.nc6_whirlpool_condensation_audit.cyclic_scc_count, 1);
+  assert.ok(res.violations.includes('NC6_CYCLIC_SCC_OBSTRUCTION_DETECTED'));
 });

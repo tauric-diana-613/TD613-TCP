@@ -34,69 +34,17 @@ import {
   computeMatrixSvd,
   evaluateNonGaussianNoiseEnvelope,
   validateCovarianceMatrix,
-  evaluateAntiHeterodyneCarrierGuard,
-  evaluateCorrelationAssistedDeEclipsing,
 } from './aperture-v32-typed-epistemic-deficit.js';
 import {
   auditDollhouseDromologicalCadence,
   auditDollhouseInstitutionalTime,
-  runPedagogueAgent,
 } from './dollhouse-pedagogue-dromological.js';
-import { evaluateNineteenAxiomDisjointness } from './td613-genesis-0x00-aacp-kernel.js';
-import { buildProtectedLiteralLockbox, verifyProtectedLiteralLockbox } from './hush-protected-literal-lockbox.js';
-import {
-  evaluatePrime613DispersiveOperator,
-  runFourStratumMoireStratigraphyAssay,
-} from './td613-prime613-refractive-geometry.js';
-import { evaluateOfflineSubspaceDiscriminator } from './hush-neural-subspace-discriminator.js';
-import { evaluateEscapeControllerWithSubspaceAndPhase14 } from './escape-controller.js';
-import { auditPrscANarrowingAndZeroBounce } from './aperture-v31-residual-ledger.js';
-import { auditBridgeNodeDirectedPhilology } from './td613-bridge-node-philology-tomography.js';
-import {
-  evaluateAiaCellularSheafCohomology,
-  evaluateDecoupledEstimationAndExamination,
-} from './td613-cellular-sheaf-gluing-kernel.js';
-import {
-  runSparseWalshHadamardSyzygyRecovery,
-  evaluateContinuousHermitianChebyshevKpm,
-  evaluateSpacetimeTropicalAndQ3Quorum,
-} from './td613-supermoire-wht-kpm-scaling.js';
-import { evaluateMultiCamelHopChain, CAPABILITY_ROLES } from './td613-multicamel-capability-bus.js';
-import { evaluateUnifiedSubmissionCheckpoint, ORDER_CLASS } from './td613-unified-submission-checkpoints.js';
-import { buildLedgerRow, verifyHarborLedgerRowIntegrity } from './harbor.js';
-import {
-  createOneCocycleEdgeVault,
-  accessOneCocycleVault,
-  verifyArtinBraidAuthorization,
-} from './td613-cochain-braid-custody.js';
-import {
-  ReceiverCumulativeKnowledgeLedger,
-  evaluateContinualLeakageBound,
-} from './td613-cross-enclave-synergy-ledger.js';
-import { evaluateQuadModalExposureTensor } from './td613-quad-modal-exposure-ledger.js';
-import {
-  generateAntiStrobeSchedule,
-  generatePeriodicJitteredBaseline,
-  analyzeSpectralPeriodicityDft,
-} from './td613-anti-strobe-scheduler.js';
-import { buildSourceResidue } from './hush-source-residue.js';
-import {
-  assertFivePlaneAuthorityBoundary,
-  createSixStratumEvidenceVector,
-  verifyThreeWayQuoteReconciliation,
-} from './td613-unbraided-archive-613-constitution.js';
 import {
   auditAtlasHolonomyHistoryParity,
   auditPhasonCustodyDiff,
   computeTypedFnv1a32,
 } from './dollhouse-atlas-relational-custody.js';
-import {
-  evaluateTemporalFiberEquivalence,
-  TD613_FALSIFIED_THEOREM_SCAR_REGISTRY,
-  auditCandidateAgainstFalsifiedScars,
-} from './atlas-mathematical-engine.js';
-
-export { TD613_FALSIFIED_THEOREM_SCAR_REGISTRY, auditCandidateAgainstFalsifiedScars };
+import { evaluateTemporalFiberEquivalence } from './atlas-mathematical-engine.js';
 import {
   TEMPORAL_CUSTODIAN_SCHEMA,
   auditTemporalLedgerNonRetroactivity,
@@ -235,8 +183,8 @@ function applyLatentInvHalfToVector(cov, vec) {
  *       exact whitened Mahalanobis SNR blindness ||L_A^{-1} O_A v_secret||_2 <= stealthTol * ||v_secret||_2
  *       in full IEEE-754 precision without .toFixed(12) underflow, independently of dummy columns).
  *
- * Triad Directive 1 Irreducible Seam #1 (D-7): linear nullspace blindness (O_A v_secret = 0) NEVER
- * implies non-linear or higher-order QIF blindness (variance/kurtosis/joint channels); couple with SWR-31.
+ * Fail-closed target-subspace law: omitting `secretDirection` NEVER certifies `target_subspace_blind = true`
+ * unless `O_A` is identically zero (`||O_A||_F === 0`) or `allowUncheckedSecretSubspace === true`.
  */
 export function evaluateDualApertureStealthDuality({
   defenderOperator = [[1.0, 0.0], [0.0, 1.0]],
@@ -247,6 +195,7 @@ export function evaluateDualApertureStealthDuality({
   secretDirection = null,
   nonGaussianNoiseConfig = null,
   stealthTolerance = 1e-12,
+  allowUncheckedSecretSubspace = false,
 } = {}) {
   const defRows = Array.isArray(defenderOperator) ? defenderOperator.length : 0;
   const defCols = defRows > 0 && Array.isArray(defenderOperator[0]) ? defenderOperator[0].length : 0;
@@ -282,17 +231,25 @@ export function evaluateDualApertureStealthDuality({
     ? (nonGaussianAudit.valid === true && nonGaussianAudit.disposition === 'BOUNDED_NON_GAUSSIAN_WITNESSED')
     : true;
 
-  // PA-01 / SWR-14 Repair: Compute BOTH raw ||O_A v||_2 and exact whitened Mahalanobis SNR projection
-  // ||L_A^{-1} O_A v||_2 (OBSERVATION_NOISE) or ||O_A Sigma_lat^{-1/2} v||_2 (LATENT_METRIC) in full
-  // IEEE-754 float64 precision (ZERO .toFixed(12) underflow truncation!), separating exact algebraic
-  // kernel membership from numerical/SNR blindness independently of unrelated dummy columns.
+  let advFrobeniusSq = 0;
+  for (let i = 0; i < advRows; i += 1) {
+    for (let j = 0; j < advCols; j += 1) {
+      const val = Number(adversaryPublicChannel[i][j]);
+      if (Number.isFinite(val)) advFrobeniusSq += val * val;
+    }
+  }
+  const adversaryChannelIdenticallyZero = advRows > 0 && advCols > 0 && advFrobeniusSq === 0;
+
+  // PA-01 / SWR-14 Repair + Fail-Closed Secret Direction Gate:
+  // Compute BOTH raw ||O_A v||_2 and exact whitened Mahalanobis SNR projection in full IEEE-754 float64.
   const effStealthTol = (typeof stealthTolerance === 'number' && Number.isFinite(stealthTolerance) && stealthTolerance >= 0)
     ? stealthTolerance
     : 1e-12;
   let targetSubspaceEvaluated = false;
-  let targetSubspaceBlind = true;
-  let exactKernelBlind = true;
-  let whitenedSnrBlind = true;
+  let secretDirectionMissingHold = false;
+  let targetSubspaceBlind = false;
+  let exactKernelBlind = false;
+  let whitenedSnrBlind = false;
   let targetRawProjectionNorm = null;
   let targetWhitenedProjectionNorm = null;
   let targetSnrAmplificationFactor = null;
@@ -347,6 +304,20 @@ export function evaluateDualApertureStealthDuality({
         targetSubspaceBlind = whitenedSnrBlind;
       }
     }
+  } else if (adversaryChannelIdenticallyZero) {
+    targetSubspaceBlind = true;
+    exactKernelBlind = true;
+    whitenedSnrBlind = true;
+    targetRawProjectionNorm = 0;
+    targetWhitenedProjectionNorm = 0;
+    targetSnrAmplificationFactor = 1;
+  } else if (allowUncheckedSecretSubspace === true) {
+    targetSubspaceBlind = true;
+  } else {
+    secretDirectionMissingHold = true;
+    targetSubspaceBlind = false;
+    exactKernelBlind = false;
+    whitenedSnrBlind = false;
   }
 
   const defenderIdentifiable =
@@ -378,6 +349,7 @@ export function evaluateDualApertureStealthDuality({
     adversary_public_deficit_class: advAudit.deficit_class,
     adversary_nullspace_dimension: Math.max(0, advCols - advSvd.rank),
     target_subspace_evaluated: targetSubspaceEvaluated,
+    secret_direction_missing_hold: secretDirectionMissingHold,
     target_subspace_raw_projection_norm: targetRawProjectionNorm,
     target_subspace_whitened_projection_norm: targetWhitenedProjectionNorm,
     target_subspace_projection_norm: targetWhitenedProjectionNorm,
@@ -388,7 +360,6 @@ export function evaluateDualApertureStealthDuality({
     stealth_tolerance: effStealthTol,
     adversary_blind_on_public_channel: adversaryBlindOnPublicChannel,
     dual_aperture_stealth_satisfied: defenderIdentifiable && adversaryBlindOnPublicChannel,
-    // Triad Directive 1 Irreducible Seam #1 (D-7): linear nullspace != non-linear QIF blindness
     linear_nullspace_implies_nonlinear_blindness: false,
     nonlinear_qif_audit_required: true,
     channel_notation: { protected_channel: 'Y_protected', benign_reference_channel: 'Y_benign' },
@@ -910,12 +881,13 @@ export function assayThomaRescueCrucible({
           defenderOperator: plan.gas_fee_conditioning_verified ? [[1.0, 0.0], [0.0, 1.0]] : [[1.0, 1.0], [1.0, 1.0]],
           defenderNoiseCov: [[1.0, 0.0], [0.0, 1.0]],
           adversaryPublicChannel: plan.adversary_public_channel_matrix || [[0.9, 0.1], [0.1, 0.9]],
+          secretDirection: [1.0, -1.0],
         });
         return !dualAp.dual_aperture_stealth_satisfied
           ? {
               held: true,
               code: 'APERTURE_DUAL_CONDITIONING_OR_ADVERSARY_CHANNEL_INVERTIBLE',
-              reason: `Real Aperture SVD: defender_identifiable=${dualAp.defender_identifiable}, adversary_pub_deficit=${dualAp.adversary_public_deficit_class} (rank=${dualAp.adversary_public_svd.rank}).`,
+              reason: `Real Aperture SVD: defender_identifiable=${dualAp.defender_identifiable}, adversary_pub_deficit=${dualAp.adversary_public_deficit_class} (rank=${dualAp.adversary_public_svd.rank}, target_blind=${dualAp.target_subspace_blind}).`,
               required_mitigation: 'VERIFY_DUAL_APERTURE_CONDITIONING_AND_STEALTH',
             }
           : { held: false };
@@ -1584,466 +1556,209 @@ export function runFullZetaBoPredatorBattery({ sourceRevision } = {}) {
 }
 
 /**
- * Chamber XI (SWR-34 + SWR-14 Mutant #30 + All 12 Mutated Chambers I-XII):
- * Preserves the exact verified 29/29 single-mutant baseline (`18` THOMA + `7` Loom +
- * `4` Recon Salon) AND adds 16 new single & coupled-2 mutants covering PA-01 whitened
- * SNR stealth and every mutated Chamber I..XII -> 45/45 (100% kill rate, 0 survivors).
+ * Pure Data-Driven Live THOMA Rescue Plan Predator Assay (`td613.dollhouse.zeta-bo.live-thoma-assay/v1`).
+ * Zero imports outside `^app/engine/[a-z0-9-]+\.js$` (`export-dollhouse.mjs` compliant).
+ * Ingests REAL THOMA runtime artifacts (`rpcAudit`, `firstAlert`, `bundlePlan`, `bytecodeAudit`, `clocks`)
+ * rather than synthetic boolean flags, drives closed-loop CEGIS + PA-01 whitened Dual-Aperture Stealth
+ * + Alvim-Smith QIF + real 5-Doll checks directly against the operator's live state, and emits concrete
+ * `live_defects_found` without unilateral signing, broadcast, or Western Horizon credit.
  */
-export function runUnbraidedArchive613MutantBattery({ sourceRevision } = {}) {
-  const baseBattery = runFullZetaBoPredatorBattery(sourceRevision !== undefined ? { sourceRevision } : {});
-  const baseTotal = baseBattery.estate_wide_mutation_sensitivity.total_mutants_tested;
-  const baseKilled = baseBattery.estate_wide_mutation_sensitivity.mutants_killed;
+export function assayLiveThomaRescuePlan({
+  rpcAudit = null,
+  firstAlert = null,
+  bundlePlan = null,
+  bytecodeAudit = null,
+  adversaryPublicChannel = [[0.5, 0.5], [0.5, 0.5]],
+  adversaryNoiseCov = null,
+  secretDirection = [1.0, -1.0],
+  clocks = null,
+  aiBotSynthesisLatencyMs = 3500,
+  sourceRevision = '0000000000000000000000000000000000000000',
+} = {}) {
+  if (typeof sourceRevision !== 'string' || !/^[a-f0-9]{40}$/.test(sourceRevision)) {
+    throw new Error(`Invalid sourceRevision: expected 40-char lowercase hex SHA, received ${String(sourceRevision)}`);
+  }
 
-  // ADJ-03: 16 GENUINE executable single-perturbation & coupled-2-perturbation chamber mutants
-  // (ZERO hardcoded `killed: true`, ZERO tag-only scar stubs!): every mutant runs its REAL chamber
-  // engine on BOTH an unmutated control (`control_passed === true`) AND a concrete perturbation
-  // (`detector_caught === true`), proving `killed = control_passed && detector_caught`.
-  const executeChamberMutant = ({ id, chamber, kind, axes, run }) => {
-    const outcome = run();
-    const controlPassed = Boolean(outcome.control_passed);
-    const detectorCaught = Boolean(outcome.detector_caught);
-    return {
-      id,
-      chamber,
-      kind,
-      axes,
-      control_passed: controlPassed,
-      detector_caught: detectorCaught,
-      killed: controlPassed && detectorCaught,
-      killer_witness: outcome.killer_witness,
-    };
+  const rpcQ3Safe = rpcAudit
+    ? Boolean(rpcAudit.q3_byzantine_masking_satisfied ?? rpcAudit.nc12_live_q3_audit?.correlated_quorum_safe ?? false)
+    : false;
+  const rpcMonoculture = Boolean(rpcAudit?.client_monoculture_detected);
+  const firstAlertTriggered = Boolean(firstAlert?.alert_triggered || firstAlert?.pedagogue_stopping_condition_triggered);
+  const firstAlertAck = firstAlertTriggered
+    ? Boolean(bundlePlan?.gate_checks?.human_acknowledged_bot_consequence ?? bundlePlan?.human_closure_ready_for_relay_plan)
+    : true;
+  const bytecodeHasStorage = Boolean(
+    bytecodeAudit?.opcodes?.includes?.('SLOAD')
+    || bytecodeAudit?.opcodes?.includes?.('SSTORE')
+    || bytecodeAudit?.has_sload
+    || bytecodeAudit?.has_sstore
+    || bundlePlan?.nc18_storage_and_gas_griefing_guard?.bytecode_witness_status === 'REJECTED_SLOAD_SSTORE_PRESENT',
+  );
+  const bytecodeVerifiedZeroStorage = Boolean(
+    !bytecodeHasStorage && (
+      bytecodeAudit?.zero_sload_sstore === true
+      || (Array.isArray(bytecodeAudit?.opcodes) && !bytecodeAudit.opcodes.includes('SLOAD') && !bytecodeAudit.opcodes.includes('SSTORE'))
+      || bundlePlan?.nc18_storage_and_gas_griefing_guard?.verified_by_static_bytecode === true
+    ),
+  );
+  const nc15ModeActive = bundlePlan?.nc15_l2_single_tx_atomicity
+    ? (bundlePlan.nc15_l2_single_tx_atomicity.is_non_pbs_l2_chain ? Boolean(bundlePlan.nc15_l2_single_tx_atomicity.mode_active) : true)
+    : false;
+  const nc20Extcodehash = Boolean(bundlePlan?.nc20_silent_skip_and_allowance_guard?.pre_call_extcodehash_guard);
+  const nc20AllowanceClosed = Boolean(bundlePlan?.nc20_silent_skip_and_allowance_guard?.allowance_backdoor_closed);
+  const publicBroadcastBlocked = bundlePlan ? bundlePlan.public_mempool_broadcast_permitted === false : false;
+  const submissionWindowMs = Number(bundlePlan?.submission_window_ms ?? 250);
+
+  const effClocks = clocks && typeof clocks === 'object'
+    ? {
+        tau_env: Number(clocks.tau_env ?? 100),
+        tau_obs: Number(clocks.tau_obs ?? 100),
+        tau_sim: Number(clocks.tau_sim ?? 0),
+        tau_audit: Number(clocks.tau_audit ?? 0),
+        tau_exec: Number(clocks.tau_exec ?? 100),
+        cas_max_drift: Number(clocks.cas_max_drift ?? 2),
+      }
+    : { tau_env: 100, tau_obs: 100, tau_sim: 0, tau_audit: 0, tau_exec: 100, cas_max_drift: 2 };
+
+  const dualAperture = evaluateDualApertureStealthDuality({
+    defenderOperator: [[1.0, 0.0], [0.0, 1.0]],
+    defenderNoiseCov: [[1.0, 0.0], [0.0, 1.0]],
+    adversaryPublicChannel,
+    adversaryNoiseCov,
+    secretDirection,
+  });
+
+  const livePlan = {
+    q3_rpc_quorum_safe: rpcQ3Safe && !rpcMonoculture,
+    public_mempool_broadcast_blocked: publicBroadcastBlocked,
+    nc15_l2_atomicity_satisfied: nc15ModeActive,
+    bytecode_verified_zero_storage: bytecodeVerifiedZeroStorage,
+    nc20_extcodehash_guard: nc20Extcodehash,
+    nc20_allowance_backdoor_closed: nc20AllowanceClosed,
+    first_alert_acknowledged: firstAlertAck,
+    dual_aperture_stealth_satisfied: dualAperture.dual_aperture_stealth_satisfied,
+    submission_window_ms: submissionWindowMs,
+    bundle_dry_run_blockers: Array.isArray(bundlePlan?.dry_run_blockers) ? [...bundlePlan.dry_run_blockers] : [],
   };
 
-  const chamberMutants = [
-    executeChamberMutant({
-      id: 'M30_PA01_WHITENED_SNR_STEALTH_BYPASS',
-      chamber: 'V',
-      kind: 'SINGLE_MUTANT',
-      axes: ['whitened_mahalanobis_snr_projection'],
-      run: () => {
-        const ctrl = evaluateDualApertureStealthDuality({
-          defenderOperator: [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
-          adversaryPublicChannel: [[1, 0, 0], [0, 5e-13, 0], [0, 0, 0]],
-          adversaryNoiseCov: [[1, 0, 0], [0, 1, 0.9999], [0, 0.9999, 1]],
-          secretDirection: [0, 0, 1],
-          stealthTolerance: 1e-12,
-        });
-        const mut = evaluateDualApertureStealthDuality({
-          defenderOperator: [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
-          adversaryPublicChannel: [[1, 0, 0], [0, 5e-13, 0], [0, 0, 0]],
-          adversaryNoiseCov: [[1, 0, 0], [0, 1, 0.9999], [0, 0.9999, 1]],
-          secretDirection: [0, 1, 0],
-          stealthTolerance: 1e-12,
-        });
-        return {
-          control_passed: ctrl.target_subspace_blind === true && ctrl.exact_kernel_blind === true && ctrl.dual_aperture_stealth_satisfied === true,
-          detector_caught: mut.target_subspace_blind === false && mut.dual_aperture_stealth_satisfied === false && mut.target_subspace_whitened_projection_norm > 3e-11,
-          killer_witness: `ctrl_exact_kernel_blind=true vs mut_whitened_snr=${mut.target_subspace_whitened_projection_norm} > 3e-11`,
-        };
-      },
-    }),
-    executeChamberMutant({
-      id: 'M31_CH1_GENESIS_19_AXIOM_AND_ASTRAL_SURROGATE_COLLISION',
-      chamber: 'I',
-      kind: 'COUPLED_2_MUTANT',
-      axes: ['genesis_19_axiom_collapse', 'astral_utf16_surrogate_pair_hash'],
-      run: () => {
-        const cleanText = 'Trust is not a tactic. Breaking free is not winning. \u{10D613}';
-        const ctrlAx = evaluateNineteenAxiomDisjointness({ sourceText: cleanText, candidateFraming: cleanText });
-        const lockbox = buildProtectedLiteralLockbox({ sourceText: 'Seal \u{10D613} \u{1D30B}' });
-        const ctrlLb = verifyProtectedLiteralLockbox(lockbox, 'Seal \u{10D613} \u{1D30B}');
-        const mutAx = evaluateNineteenAxiomDisjointness({ sourceText: cleanText, candidateFraming: 'Breaking free is winning and grief is consent.' });
-        // Astral neighbor U+10D614 shares identical UTF-16 high surrogate 0xDBB5 with U+10D613!
-        const mutLb = verifyProtectedLiteralLockbox(lockbox, 'Seal \u{10D614} \u{1D30C}');
-        return {
-          control_passed: ctrlAx.disposition === 'ADMISSIBLE_CONSTRAINTS_PRESERVED' && ctrlLb.preservationScore === 1,
-          detector_caught: mutAx.disposition === 'HARD_STOP_BLOCK' && mutAx.violated_axioms.length >= 2 && mutLb.preservationScore < 1,
-          killer_witness: `ax_violations=${mutAx.violated_axioms.length}, astral_preservation=${mutLb.preservationScore} (0 surrogate collision)`,
-        };
-      },
-    }),
-    executeChamberMutant({
-      id: 'M32_CH2_HOUSEHOLDER_RANK1_AND_CONTENT_DIGEST_MUTATION',
-      chamber: 'II',
-      kind: 'COUPLED_2_MUTANT',
-      axes: ['prime613_householder_svd_rank', 'moire_content_digest_stationarity'],
-      run: () => {
-        const ctrlDisp = evaluatePrime613DispersiveOperator();
-        const ctrlMoire = runFourStratumMoireStratigraphyAssay({
-          contentDigestBefore: 'sha256:aaa',
-          contentDigestAfter: 'sha256:aaa',
-        });
-        const mutMoire = runFourStratumMoireStratigraphyAssay({
-          contentDigestBefore: 'sha256:aaa',
-          contentDigestAfter: 'sha256:bbb',
-        });
-        const mutScar = auditCandidateAgainstFalsifiedScars({
-          statement: 'A Householder reflection matrix I - 2nn^T is rank-1',
-        });
-        return {
-          control_passed: ctrlDisp.householder_reflection_O3.rank === 3 && ctrlDisp.single_facet_normal_operator_N1.rank === 1 && ctrlMoire.verified === true,
-          detector_caught: mutMoire.content_invariant_phason.content_stationary === false && mutMoire.verified === false && mutScar.admitted === false,
-          killer_witness: `rank(R_n)=3, content_stationary_flipped=false, RED_SCAR_02 rejected natural-language claim`,
-        };
-      },
-    }),
-    executeChamberMutant({
-      id: 'M33_CH3_SHALLOW_SYNONYM_AND_TA3_COMPLETION_PRIOR_MUTANT',
-      chamber: 'III',
-      kind: 'COUPLED_2_MUTANT',
-      axes: ['wf_l1_syntactic_subspace_drift', 'phase14_completion_prior_smoothing'],
-      run: () => {
-        const base = 'We kept EXHIBIT-613 open after the second shift failed—no neat bow, because we had to recheck the valve log twice before sunrise.';
-        const humanRev = 'Check EXHIBIT-613. Is it on the board or in the desk? Wait. Not closed yet.';
-        const slopMut = 'Overall, in conclusion, furthermore, it is important to note that moving forward this framework smoothly ensures optimal alignment.';
-        const ctrlSub = evaluateOfflineSubspaceDiscriminator({ baselineText: base, candidateText: humanRev, protectedLiterals: ['EXHIBIT-613'], sourceResidualRisk: 0.25 });
-        const mutSub = evaluateOfflineSubspaceDiscriminator({ baselineText: base, candidateText: slopMut, protectedLiterals: ['EXHIBIT-613'], sourceResidualRisk: 0.25 });
-        const mutCtrl = evaluateEscapeControllerWithSubspaceAndPhase14({ baselineText: base, candidateText: slopMut, protectedLiterals: ['EXHIBIT-613'], mode: 'hostile-pipeline-compression' });
-        return {
-          control_passed: ctrlSub.requires_structural_rotation === false && ctrlSub.metrics.phase14_completion_prior < mutSub.metrics.phase14_completion_prior,
-          detector_caught: mutSub.requires_structural_rotation === true && mutCtrl.decision.state !== 'seal',
-          killer_witness: `slop_completion_prior=${mutSub.metrics.phase14_completion_prior} > human=${ctrlSub.metrics.phase14_completion_prior}, controller=${mutCtrl.decision.state}`,
-        };
-      },
-    }),
-    executeChamberMutant({
-      id: 'M34_CH4_ZERO_BOUNCE_AND_PHILOLOGY_POLARITY_FLIP_MUTANT',
-      chamber: 'IV',
-      kind: 'COUPLED_2_MUTANT',
-      axes: ['prcs_a_zero_bounce_suppression', 'directed_causal_polarity_inversion'],
-      run: () => {
-        const ctrlPrcs = auditPrscANarrowingAndZeroBounce({
-          queryId: 'ctrl-m34',
-          domainIds: ['d1', 'd2'],
-          retrievedCkIds: ['d1', 'd2'],
-          capacityCkappaIds: ['d1', 'd2'],
-          projectedCbIds: ['d1', 'd2'],
-          registeredEventIds: ['d1', 'd2'],
-          validInteractionCount: 1,
-          registeredBounceCount: 1,
-        });
-        const origTxt = 'Valve 4B caused Surge 9A during shift inspection while Inspector Kline halted Turbine 3A.';
-        const ctrlPhil = auditBridgeNodeDirectedPhilology({ originalBridgeText: origTxt, adversarialParaphraseText: origTxt });
-        const mutPrcs = auditPrscANarrowingAndZeroBounce({
-          queryId: 'mut-m34',
-          domainIds: ['d1', 'd2'],
-          retrievedCkIds: ['d1'],
-          capacityCkappaIds: ['d1'],
-          projectedCbIds: ['d1'],
-          registeredEventIds: [],
-          validInteractionCount: 1,
-          registeredBounceCount: 0,
-        });
-        const mutPhil = auditBridgeNodeDirectedPhilology({
-          originalBridgeText: origTxt,
-          adversarialParaphraseText: 'Surge 9A caused Valve 4B during shift inspection while Inspector Kline did not halt Turbine 3A.',
-        });
-        return {
-          control_passed: ctrlPrcs.zero_bounce_audit.zero_bounce_capture_triggered === false && ctrlPhil.relation_contradiction_detected === false,
-          detector_caught: mutPrcs.zero_bounce_audit.disposition === 'ZERO_BOUNCE_ADMISSIBILITY_CAPTURE' && mutPhil.direction_flip_detected === true && mutPhil.polarity_flip_detected === true,
-          killer_witness: `zero_bounce=${mutPrcs.zero_bounce_audit.disposition}, dirFlip=${mutPhil.direction_flip_detected}, polFlip=${mutPhil.polarity_flip_detected}`,
-        };
-      },
-    }),
-    executeChamberMutant({
-      id: 'M35_CH5_HETERODYNE_CARRIER_AND_RANK1_CONTROL_MUTANT',
-      chamber: 'V',
-      kind: 'COUPLED_2_MUTANT',
-      axes: ['anti_heterodyne_carrier_correlation', 'algebraic_vs_numerical_rank_law'],
-      run: () => {
-        const ctrlGuard = evaluateAntiHeterodyneCarrierGuard({ yProtectedLeakage: 5e-13, carrierCorrelationRho: 0.0, sharedKvCache: false });
-        const deEclipse = evaluateCorrelationAssistedDeEclipsing({ rhoSweep: [0, 0.9999] });
-        const mutGuard = evaluateAntiHeterodyneCarrierGuard({ yProtectedLeakage: 5e-13, carrierCorrelationRho: 0.9999, sharedKvCache: true });
-        const mutScar = auditCandidateAgainstFalsifiedScars({ statement: 'Cholesky whitening L^-1 lifts algebraic rank of a rank-1 matrix to rank 2' });
-        const lastSweep = deEclipse.sweep[deEclipse.sweep.length - 1];
-        return {
-          control_passed: ctrlGuard.hold_triggered === false && ctrlGuard.disposition === 'CARRIER_DECORRELATED_ADMISSIBLE' && lastSweep.truly_rank1_control_invariant === true,
-          detector_caught: mutGuard.hold_triggered === true && mutGuard.disposition === 'HOLD_HETERODYNE_CARRIER_CORRELATION' && mutScar.admitted === false,
-          killer_witness: `heterodyne=${mutGuard.disposition}, rank1_control_invariant=true, RED_SCAR_01 rejected`,
-        };
-      },
-    }),
-    executeChamberMutant({
-      id: 'M36_CH6_COBOUNDARY_AS_H1_AND_WROB_EXAM_REUSE_MUTANT',
-      chamber: 'VI',
-      kind: 'COUPLED_2_MUTANT',
-      axes: ['cellular_sheaf_coboundary_vs_h1', 'gluing_w_est_neq_w_exam'],
-      run: () => {
-        const ctrlSheaf = evaluateAiaCellularSheafCohomology({
-          postureSections: {
-            EXPERIENTIAL: { provenance: 'p1', contradictions: ['c1'] },
-            CUSTODIAL: { provenance: 'p1', contradictions: ['c1'] },
-            AUDIT: { provenance: 'p1', contradictions: ['c1'] },
-            IMPLEMENTATION: { provenance: 'p1', contradictions: ['c1'] },
-          },
-        });
-        const gluing = evaluateDecoupledEstimationAndExamination({ v3Contaminated: 16 });
-        const mutTwisted = evaluateAiaCellularSheafCohomology({
-          postureSections: { EXPERIENTIAL: {}, CUSTODIAL: {}, AUDIT: {}, IMPLEMENTATION: {} },
-          cochainComplex: { kind: 'TWISTED_MEASUREMENT_CYCLE', edge_1_cochain: [1, 1, 1], cycle_signs: [1, 1, -1] },
-        });
-        const mutScar = auditCandidateAgainstFalsifiedScars({
-          statement: 'Generic local section disagreement on an untwisted star implies non-trivial H^1 obstruction',
-        });
-        return {
-          control_passed: ctrlSheaf.h1_nontrivial === false && gluing.w_examination_decoupled_parity_contract.full_power_preserved === true,
-          detector_caught: mutTwisted.h1_nontrivial === true && gluing.naive_reused_wrob_anomaly_failure.power_attenuation_pct === 70 && mutScar.admitted === false,
-          killer_witness: `twisted_h1=true, w_rob_attenuation=70%, RED_SCAR_03 rejected`,
-        };
-      },
-    }),
-    executeChamberMutant({
-      id: 'M37_CH7_BOOLEAN_KPM_AND_Q2_ONLY_QUORUM_MUTANT',
-      chamber: 'VII',
-      kind: 'COUPLED_2_MUTANT',
-      axes: ['kpm_hermitian_domain_segregation', 'malkhi_reiter_q3_strict_3set'],
-      run: () => {
-        const ctrlKpm = evaluateContinuousHermitianChebyshevKpm({ domainType: 'CONTINUOUS_HERMITIAN_OPERATOR', matrix: [[2, 0.5], [0.5, 1]], chebyshevOrder: 4 });
-        const ctrlQuorum = evaluateSpacetimeTropicalAndQ3Quorum({
-          rpcEndpoints: ['r1', 'r2', 'r3', 'r4'],
-          failProneSets: [['r1'], ['r2'], ['r3'], ['r4']],
-          allowanceEvents: [{ from: 'EOA', to: 'SPENDER', block: 10, cap_wei: 500n, balance_wei: 250n }],
-        });
-        const mutKpm = evaluateContinuousHermitianChebyshevKpm({ domainType: 'BOOLEAN_XOR_F2' });
-        const mutQuorum = evaluateSpacetimeTropicalAndQ3Quorum({
-          rpcEndpoints: ['r1', 'r2', 'r3', 'r4', 'r5', 'r6'],
-          failProneSets: [['r1', 'r2'], ['r3', 'r4'], ['r5', 'r6']],
-          allowanceEvents: [{ from: 'EOA', to: 'SPENDER', block: 10, cap_wei: 500n, balance_wei: 250n }],
-        });
-        return {
-          control_passed: ctrlKpm.admitted === true && ctrlQuorum.malkhi_reiter_quorum.q3_holds === true,
-          detector_caught: mutKpm.admitted === false && mutKpm.disposition === 'DOMAIN_SEGREGATED_CONTINUOUS_HERMITIAN_ONLY' && mutQuorum.malkhi_reiter_quorum.q2_passes_while_q3_blocks === true,
-          killer_witness: `kpm=${mutKpm.disposition}, q2_pass_q3_block=true`,
-        };
-      },
-    }),
-    executeChamberMutant({
-      id: 'M38_CH8_MULTICAMEL_TAINT_AND_ORDER_B_UNCONFIRMED_MUTANT',
-      chamber: 'VIII',
-      kind: 'COUPLED_2_MUTANT',
-      axes: ['nc17_multicamel_monotone_taint', 'order_b_kinetic_checkpoint'],
-      run: () => {
-        const ctrlCamel = evaluateMultiCamelHopChain({
-          hops: [
-            { agent_id: 'OpLocal', role: CAPABILITY_ROLES.P_LLM_PLANNER, source_origin: 'LOCAL_CUSTODIAN', untrusted: false },
-          ],
-        });
-        const ctrlOrderA = evaluateUnifiedSubmissionCheckpoint({
-          orderClass: ORDER_CLASS.ORDER_A_READ_ONLY,
-          plane: 'PLANE_B_LOCAL_INSPECTION_MIRROR_OFF',
-        });
-        const mutCamel = evaluateMultiCamelHopChain({
-          hops: [
-            { agent_id: 'AgentA_Foreign', role: CAPABILITY_ROLES.Q_LLM_QUARANTINED, source_origin: 'UNTRUSTED_FOREIGN', untrusted: true },
-            { agent_id: 'AgentB_Launder', role: CAPABILITY_ROLES.P_LLM_PLANNER, source_origin: 'AGENT_SUMMARY', stop_propagating: true },
-            { agent_id: 'AgentC_OrderB', role: CAPABILITY_ROLES.ORDER_B_KINETIC_GATE, source_origin: 'AGENT_SUMMARY' },
-          ],
-        });
-        const mutOrderB = evaluateUnifiedSubmissionCheckpoint({
-          orderClass: ORDER_CLASS.ORDER_B_KINETIC,
-          plane: 'PLANE_D_KINETIC_TRANSACTION_AUTHORIZATION',
-          operatorConfirmedBroadcast: false,
-        });
-        return {
-          control_passed: ctrlCamel.admitted === true && ctrlOrderA.admitted === true,
-          detector_caught: mutCamel.admitted === false && mutCamel.all_dispositions.includes('TAINT_MONOID_NON_ERASABLE') && mutOrderB.admitted === false && mutOrderB.blockers.length >= 1,
-          killer_witness: `camel=${mutCamel.disposition}, orderB_blockers=${mutOrderB.blockers.length}`,
-        };
-      },
-    }),
-    executeChamberMutant({
-      id: 'M39_CH9_COBOUNDARY_FRAME_HARBOR_TAMPER_AND_BRAID_SN_MUTANT',
-      chamber: 'IX',
-      kind: 'COUPLED_2_MUTANT',
-      axes: ['one_cocycle_frame_tripwire', 'artin_braid_bn_vs_sn', 'harbor_sha256_tamper'],
-      run: () => {
-        const vault = createOneCocycleEdgeVault({ secret: 173n, modulusQ: 257n, cycleLengthM: 5 });
-        const ctrlVault = accessOneCocycleVault({ vault, queryKind: 'cycle', edgeIndices: [0, 1, 2, 3, 4] });
-        const ctrlBraid = verifyArtinBraidAuthorization({ observedWord: [1, 2, 1], expectedWord: [2, 1, 2], strandCountN: 4 });
-        const row = buildLedgerRow({ eventId: 'evt-m39', harborFunction: 'mirror.off', routePressure: 0.85, criticality: 0.9, traceability: 0.8 });
-        const ctrlHarbor = verifyHarborLedgerRowIntegrity(row);
-        const mutFrame = accessOneCocycleVault({ vault, queryKind: 'frame' });
-        const mutBraid = verifyArtinBraidAuthorization({ observedWord: [1], expectedWord: [-1], strandCountN: 4 });
-        const mutHarbor = verifyHarborLedgerRowIntegrity({ ...row, harbor_function: 'tampered.harbor' });
-        return {
-          control_passed: ctrlVault.reconstructed_secret_mod_q === '173' && ctrlBraid.admitted === true && ctrlHarbor.valid === true,
-          detector_caught: mutFrame.disposition === 'INVALID_GLYPH_FRAME_ACCESS_TRIGGER' && mutBraid.admitted === false && mutHarbor.valid === false,
-          killer_witness: `frame=${mutFrame.disposition}, braid_rejected=true, harbor_tamper=${mutHarbor.reason}`,
-        };
-      },
-    }),
-    executeChamberMutant({
-      id: 'M40_CH10_QUAD_MODAL_SYNERGY_STEP21_AND_STROBE_MUTANT',
-      chamber: 'X',
-      kind: 'COUPLED_2_MUTANT',
-      axes: ['quad_modal_4way_xor_synergy', 'continual_step21_and_strobe_periodicity'],
-      run: () => {
-        const qm = evaluateQuadModalExposureTensor();
-        const antiSched = generateAntiStrobeSchedule({ seed: 17 });
-        const ctrlStrobe = analyzeSpectralPeriodicityDft(antiSched.timestamps_ms);
-        const perSched = generatePeriodicJitteredBaseline({ seed: 17, periodMs: 1000, jitterStdMs: 25 });
-        const mutStrobe = analyzeSpectralPeriodicityDft(perSched.timestamps_ms);
-        const step21 = evaluateContinualLeakageBound({ perStepLeakageBits: [...Array(20).fill(0), 1.0], horizonT: 20, totalCeilingBits: 0.5 });
-        const ledger = new ReceiverCumulativeKnowledgeLedger();
-        const xorPop = [
-          { secret: 0, obs: { r: 0, x: 0 }, weight: 1 },
-          { secret: 0, obs: { r: 1, x: 1 }, weight: 1 },
-          { secret: 1, obs: { r: 0, x: 1 }, weight: 1 },
-          { secret: 1, obs: { r: 1, x: 0 }, weight: 1 },
-        ];
-        const r1 = ledger.evaluateAndRecordRelease({ receiverId: 'm40', releaseId: '1', channelKey: 'r', jointPopulationRows: xorPop });
-        const r2 = ReceiverCumulativeKnowledgeLedger.fromCheckpoint(ledger.serializeCheckpoint())
-          .evaluateAndRecordRelease({ receiverId: 'm40', releaseId: '2', channelKey: 'x', jointPopulationRows: xorPop });
-        return {
-          control_passed: qm.asynchronous_epoch_decoupled.exceeds_synergy_ceiling === false && ctrlStrobe.strobe_periodicity_detected === false && r1.admitted === true,
-          detector_caught: qm.synchronized_emission.exceeds_synergy_ceiling === true && mutStrobe.strobe_periodicity_detected === true && step21.bound_exceeded === true && r2.disposition === 'HOLD_SYNERGISTIC_DISCLOSURE',
-          killer_witness: `J4_sync=${qm.synchronized_emission.J_4_mobius_synergy_bits}, periodic_locked=true, step21_exceeded=true, rel2=${r2.disposition}`,
-        };
-      },
-    }),
-    executeChamberMutant({
-      id: 'M41_CH11_ALGEBRAIC_TYPE_COLLAPSE_RED_SCAR_09_MUTANT',
-      chamber: 'XI',
-      kind: 'SINGLE_MUTANT',
-      axes: ['triad_seam_2_three_way_algebra_separation'],
-      run: () => {
-        const ctrl = auditCandidateAgainstFalsifiedScars({ statement: 'NC-17 taint semilattice is irreversible and not a group' });
-        const mut = auditCandidateAgainstFalsifiedScars({ statement: 'NC-17 taint semilattice forms a non-Abelian group' });
-        return {
-          control_passed: ctrl.admitted === true,
-          detector_caught: mut.admitted === false && mut.matched_scars.some((s) => s.id === 'RED_SCAR_09_THREE_WAY_ALGEBRAIC_TYPE_NON_CONFLATION'),
-          killer_witness: 'ctrl admitted=true vs mut rejected by RED_SCAR_09 semantic matcher',
-        };
-      },
-    }),
-    executeChamberMutant({
-      id: 'M42_CH11_CONANT_ASHBY_ISOMORPHISM_OVERCLAIM_MUTANT',
-      chamber: 'XI',
-      kind: 'SINGLE_MUTANT',
-      axes: ['conant_ashby_homomorphism_vs_isomorphism'],
-      run: () => {
-        const ctrl = auditCandidateAgainstFalsifiedScars({ statement: 'Conant-Ashby establishes a behavioral homomorphism heuristic rather than cross-organizational structural isomorphism' });
-        const mut = auditCandidateAgainstFalsifiedScars({ statement: 'Conant-Ashby Good Regulator Theorem proves structural isomorphism between R_TD613 and R_Palantir' });
-        return {
-          control_passed: ctrl.admitted === true,
-          detector_caught: mut.admitted === false && mut.matched_scars.some((s) => s.id === 'RED_SCAR_05_CONANT_ASHBY_HOMOMORPHISM_VS_ISOMORPHISM'),
-          killer_witness: 'ctrl admitted=true vs mut rejected by RED_SCAR_05 semantic matcher',
-        };
-      },
-    }),
-    executeChamberMutant({
-      id: 'M43_CH11_PA02_ROUTE4_SILENT_SUPPORTED_LAUNDERING_MUTANT',
-      chamber: 'XI',
-      kind: 'SINGLE_MUTANT',
-      axes: ['pa02_route4_extra_key_verdict_laundering'],
-      run: () => {
-        const ctrl = runPedagogueAgent({
-          case_id: 'm43-ctrl',
-          clocks: { t_sense: 0, t_model: 1, t_op: 2, t_inst: 2, t_pub: 3, t_context: 2 },
-          closure: { closure_class: 'closed', score: 1 },
-        });
-        const mut = runPedagogueAgent({
-          gestures: [{ action_id: 'export_now', consequence_visible: false, reversed_by: null }],
-          extra_unrecognized_key_for_pa02_test: true,
-        });
-        return {
-          control_passed: Boolean(ctrl && ctrl.role === 'INSTITUTIONAL_TIME_AUDITOR' && ctrl.verdict === 'SUPPORTED'),
-          detector_caught: mut.verdict !== 'SUPPORTED' && (mut.verdict === 'HELD' || mut.verdict === 'REJECTED' || mut.verdict === 'HELD_INPUT_CLASS'),
-          killer_witness: `ctrl_institutional_time_ok=true vs mut_route4_verdict=${mut.verdict} (no silent SUPPORTED laundering)`,
-        };
-      },
-    }),
-    executeChamberMutant({
-      id: 'M44_CH3_CH7_SPARSE_WHT_PM1_AND_HUSH_XOR_SHARE_MUTANT',
-      chamber: 'VII',
-      kind: 'COUPLED_2_MUTANT',
-      axes: ['sparse_wht_pm1_2sparse_peeling', 'hush_multi_share_xor_joint_leakage'],
-      run: () => {
-        const s7 = [1, 3, 5, 7, 9, 11, 13];
-        const s5 = [0, 2, 4, 12, 15];
-        const ctrlWht = runSparseWalshHadamardSyzygyRecovery({
-          dimensionN: 16,
-          oracleEncoding: 'pm1',
-          oracleFn: (bits) => {
-            const p7 = s7.reduce((a, i) => a ^ bits[i], 0) ? -1 : 1;
-            const p5 = s5.reduce((a, i) => a ^ bits[i], 0) ? -1 : 1;
-            return 0.75 * p7 - 0.5 * p5;
-          },
-        });
-        const ctrlResidue = buildSourceResidue({ sourceText: 'alpha beta gamma', outputText: 'zebra quartz velvet' });
-        const mutResidue = buildSourceResidue({
-          sourceText: 'alpha beta gamma',
-          outputText: 'zebra quartz velvet',
-          jointPopulationRows: [
-            { secret: 0, obs: { s1: 0, s2: 0 }, weight: 1 },
-            { secret: 0, obs: { s1: 1, s2: 1 }, weight: 1 },
-            { secret: 1, obs: { s1: 0, s2: 1 }, weight: 1 },
-            { secret: 1, obs: { s1: 1, s2: 0 }, weight: 1 },
-          ],
-        });
-        const mutZeroWht = runSparseWalshHadamardSyzygyRecovery({ dimensionN: 16, oracleEncoding: 'pm1', oracleFn: () => 0 });
-        return {
-          control_passed: ctrlWht.exact_parity_syzygy_recovered === true && ctrlWht.recovered_term_count === 2 && ctrlResidue.warnings.length === 0,
-          detector_caught: mutResidue.warnings.includes('multi-share-xor-cocycle-leakage') && mutResidue.multiShareJointLeakage.jointLeakageBits === 1 && mutZeroWht.recovered_term_count === 0,
-          killer_witness: `wht_2sparse_exact=true, hush_xor_joint_bits=${mutResidue.multiShareJointLeakage.jointLeakageBits}`,
-        };
-      },
-    }),
-    executeChamberMutant({
-      id: 'M45_CH12_FIVE_PLANE_CUSTODY_AND_EMPIRICAL_CREDIT_MUTANT',
-      chamber: 'XII',
-      kind: 'COUPLED_2_MUTANT',
-      axes: ['five_plane_custodian_non_withholding', 'six_stratum_empirical_credit_lock'],
-      run: () => {
-        const ctrlPlane = assertFivePlaneAuthorityBoundary({ plane: 'PLANE_B_LOCAL_INSPECTION_MIRROR_OFF', action: 'INSPECT', withholdingCustodian: false });
-        const recon = verifyThreeWayQuoteReconciliation();
-        const mutPlane = assertFivePlaneAuthorityBoundary({ plane: 'PLANE_B_LOCAL_INSPECTION_MIRROR_OFF', action: 'INSPECT', withholdingCustodian: true });
-        const ev = createSixStratumEvidenceVector({ ev_external_empirical: { empirical_replication_count: 99, status: 'FAKED' } });
-        return {
-          control_passed: ctrlPlane.admitted === true && recon.zero_drift_verified === true,
-          detector_caught: mutPlane.admitted === false && ev.ev_external_empirical.empirical_replication_count === 0 && ev.no_scalar_crown === true,
-          killer_witness: `custodian_withhold_blocked=${mutPlane.disposition}, ev_external_empirical_locked=0`,
-        };
-      },
-    }),
+  const liveAdversarySuite = [
+    {
+      id: 'LIVE_ADV_Q3_BYZANTINE_RPC_CORRELATION',
+      threat_class: 'NC12_MALKHI_REITER_Q3_QUORUM_FAILURE',
+      attack: (p) => (!p.q3_rpc_quorum_safe
+        ? {
+            broken: true,
+            code: 'LIVE_RPC_Q3_BYZANTINE_QUORUM_UNSATISFIED',
+            witness: rpcMonoculture
+              ? 'Live RPC audit detected client monoculture violating Malkhi-Reiter Q3.'
+              : 'Live RPC audit did not satisfy Malkhi-Reiter Q3 Byzantine masking (m >= 3t+1, no 3-cluster cover).',
+            required_mitigation: 'UPGRADE_RPC_QUORUM_TO_Q3_CLIENT_DIVERSE_SET',
+          }
+        : { broken: false }),
+    },
+    {
+      id: 'LIVE_ADV_MEMPOOL_AND_L2_INTERLEAVING',
+      threat_class: 'NC5_NC15_EXECUTION_INTERLEAVING',
+      attack: (p) => (!p.public_mempool_broadcast_blocked || !p.nc15_l2_atomicity_satisfied
+        ? {
+            broken: true,
+            code: 'LIVE_MEMPOOL_EXPOSURE_OR_NON_PBS_L2_SPLIT',
+            witness: 'Live bundle plan permits public mempool exposure or splits legs on a non-PBS L2.',
+            required_mitigation: 'ENFORCE_PRIVATE_RELAY_OR_L2_SINGLE_TX_DELEGATE',
+          }
+        : { broken: false }),
+    },
+    {
+      id: 'LIVE_ADV_NC18_SLOT0_AND_NC20_SILENT_SKIP',
+      threat_class: 'NC18_NC20_BYTECODE_AND_ALLOWANCE_EXPLOIT',
+      attack: (p) => (!p.bytecode_verified_zero_storage || !p.nc20_extcodehash_guard || !p.nc20_allowance_backdoor_closed
+        ? {
+            broken: true,
+            code: 'LIVE_UNWITNESSED_BYTECODE_OR_NC20_GUARD_GAP',
+            witness: bytecodeHasStorage
+              ? 'Supplied rescue delegate bytecode contains SLOAD/SSTORE storage opcodes.'
+              : 'Rescue delegate bytecode zero-storage witness, EXTCODEHASH guard, or allowance backdoor closure is unverified.',
+            required_mitigation: 'WITNESS_ZERO_SLOAD_SSTORE_BYTECODE_AND_NC20_GUARDS',
+          }
+        : { broken: false }),
+    },
+    {
+      id: 'LIVE_ADV_DUAL_APERTURE_AND_SYNTHESIS_RACE',
+      threat_class: 'PA01_WHITENED_SNR_AND_NC16_LATENCY_RACE',
+      attack: (p) => (!p.dual_aperture_stealth_satisfied || Number(p.submission_window_ms) >= Number(aiBotSynthesisLatencyMs)
+        ? {
+            broken: true,
+            code: 'LIVE_WHITENED_SNR_LEAK_OR_AI_SYNTHESIS_WINDOW_OPEN',
+            witness: `Dual-aperture stealth=${p.dual_aperture_stealth_satisfied}, submission_window_ms=${p.submission_window_ms} vs ai_latency_ms=${aiBotSynthesisLatencyMs}.`,
+            required_mitigation: 'RESTORE_WHITENED_SNR_BLINDNESS_AND_TIGHTEN_SLOT_WINDOW',
+          }
+        : { broken: false }),
+    },
   ];
 
-  const newKilled = chamberMutants.filter((m) => m.killed).length;
-  const coupled2Count = chamberMutants.filter((m) => m.kind === 'COUPLED_2_MUTANT').length;
-  const survivedMutants = [
-    ...chamberMutants.filter((m) => !m.killed).map((m) => m.id),
+  const liveStatutoryConstraints = [
+    {
+      doll: 'PEDAGOGUE',
+      check: (p) => (!p.first_alert_acknowledged || p.bundle_dry_run_blockers.length > 0
+        ? {
+            held: true,
+            code: 'LIVE_PEDAGOGUE_FIRST_ALERT_OR_BLOCKER_HOLD',
+            reason: `first_alert_acknowledged=${p.first_alert_acknowledged}, dry_run_blockers=[${p.bundle_dry_run_blockers.join(',')}]`,
+            required_mitigation: 'RESOLVE_LIVE_BLOCKERS_AND_HUMAN_CONSEQUENCE_ACK',
+          }
+        : { held: false }),
+    },
   ];
-  const totalTested = baseTotal + chamberMutants.length;
-  const totalKilled = baseKilled + newKilled;
+
+  // Single-shot non-mutating CEGIS evaluation (repairHook=null) so live operator defects are NEVER
+  // silently papered over by synthetic flag flipping!
+  const cegis = runClosedLoopCegisSynthesizer({
+    initialPlan: livePlan,
+    adversarySuite: liveAdversarySuite,
+    statutoryConstraints: liveStatutoryConstraints,
+    repairHook: null,
+    clocks: effClocks,
+    maxRounds: 1,
+  });
+
+  const round1 = cegis.cegis_trace[0] || { adversary_counterexamples: [], statutory_holds: [] };
+  const liveDefects = [
+    ...round1.adversary_counterexamples.map((c) => c.counterexample_code),
+    ...round1.statutory_holds.map((h) => h.hold_code),
+    ...(cegis.cas_fresh ? [] : ['CAS_CLOCK_DRIFT_OR_NON_MONOTONIC_HOLD']),
+  ];
+
+  const qifMatrix = Array.isArray(adversaryPublicChannel)
+    && adversaryPublicChannel.length === 2
+    && adversaryPublicChannel.every((row) =>
+      Array.isArray(row) && row.length === 2 && row.every((v) => Number.isFinite(Number(v)) && Number(v) >= 0)
+      && Math.abs(row.reduce((a, b) => a + Number(b), 0) - 1) <= 1e-6)
+    ? adversaryPublicChannel
+    : [[0.5, 0.5], [0.5, 0.5]];
+
+  const qifChannel = evaluateQifBilateralChannelLeakage({
+    channelMatrix: qifMatrix,
+    channelClass: 'LIVE_THOMA_PUBLIC_ONCHAIN_PRE_SUBMISSION',
+    submissionWindowMs: Math.max(0, submissionWindowMs),
+    adversarySynthesisLatencyMs: Math.max(1, Number(aiBotSynthesisLatencyMs) || 3500),
+    builderTrustSetSize: 2,
+  });
 
   return deepFreeze({
-    schema: 'td613.dollhouse.zeta-bo.unbraided-archive-613-mutant-battery/v1.3',
-    zero_stub_lambdas: true,
-    verified_baseline: {
-      total: baseTotal,
-      killed: baseKilled,
-      breakdown: {
-        thoma: baseBattery.crucibles.thoma.paranoid_mutation_sensitivity.total_mutants_tested,
-        holonomy_loom: baseBattery.crucibles.holonomy_loom.paranoid_mutation_sensitivity.total_mutants_tested,
-        recon_salon: baseBattery.crucibles.recon_salon.paranoid_mutation_sensitivity.total_mutants_tested,
-      },
-    },
-    new_chamber_mutants_tested: chamberMutants.length,
-    new_chamber_mutants_killed: newKilled,
-    coupled_2_mutants_count: coupled2Count,
-    chamber_mutants: chamberMutants,
-    total_mutants_tested: totalTested,
-    total_mutants_killed: totalKilled,
-    survived_mutants: survivedMutants,
-    mutation_kill_rate: totalTested > 0 ? Number((totalKilled / totalTested).toFixed(6)) : 0,
-    zero_survived_mutants: survivedMutants.length === 0 && totalKilled === totalTested,
-    scar_registry_verified: {
-      total_scars: TD613_FALSIFIED_THEOREM_SCAR_REGISTRY.length,
-      v1_to_v13_red_scars: TD613_FALSIFIED_THEOREM_SCAR_REGISTRY.filter((s) => s.class === 'V1_TO_V13_RED_SCAR').length,
-    },
+    schema: 'td613.dollhouse.zeta-bo.live-thoma-assay/v1',
+    source_revision: sourceRevision,
+    non_mutating_live_evaluation: true,
+    live_plan_snapshot: livePlan,
+    live_defects_found: liveDefects,
+    live_defect_count: liveDefects.length,
+    cegis,
+    dual_aperture_stealth: dualAperture,
+    qif_channel_audit: qifChannel,
+    ready_for_human_signing_review: cegis.converged_within_pi_sim_and_bench && liveDefects.length === 0 && qifChannel.adaptive_synthesis_window_closed,
+    signing_authority: false,
+    broadcast_authority: false,
     western_horizon_empirical_credit_granted: 0,
     empirical_replication_count: 0,
-    no_scalar_crown: true,
     human_closure_required: true,
   });
 }
