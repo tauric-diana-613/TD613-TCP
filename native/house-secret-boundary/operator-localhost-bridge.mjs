@@ -131,6 +131,10 @@ import {
   auditHypergraphCollusionEgressBridge,
   runUnbraidedJanusV4CoevolutionBridge,
 } from '../../app/engine/td613-unbraided-janus-coupled-bridge.js';
+import {
+  ZETA_BO_UNBRAIDED_FUSION_SCHEMA,
+  runZetaBoUnbraidedFusionSuite,
+} from '../../app/engine/td613-zeta-bo-unbraided-fusion.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
@@ -2758,6 +2762,29 @@ export async function createOperatorLocalhostBridge({
               schema: LOCAL_BRIDGE_SCHEMA,
               ok: false,
               error_code: err?.message || 'UNBRAIDED_JANUS_V4_BRIDGE_FAILED',
+            });
+          }
+        }
+
+        if (req.method === 'POST' && pathname === '/local-api/unbraided/zeta-bo-fusion') {
+          try {
+            const fusion = runZetaBoUnbraidedFusionSuite({
+              include50MutantCrucible: body.include_50_mutant_crucible !== false,
+            });
+            return sendJson(res, 200, {
+              schema: LOCAL_BRIDGE_SCHEMA,
+              ok: true,
+              data: {
+                ...fusion,
+                schema: `${ZETA_BO_UNBRAIDED_FUSION_SCHEMA}:local-api`,
+                runtime_mode: 'NODE_OS_DAEMON',
+              },
+            });
+          } catch (err) {
+            return sendJson(res, 400, {
+              schema: LOCAL_BRIDGE_SCHEMA,
+              ok: false,
+              error_code: err?.message || 'ZETA_BO_UNBRAIDED_FUSION_FAILED',
             });
           }
         }

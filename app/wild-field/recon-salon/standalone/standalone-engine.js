@@ -143,6 +143,10 @@ import {
   auditHypergraphCollusionEgressBridge,
   runUnbraidedJanusV4CoevolutionBridge,
 } from '../../../engine/td613-unbraided-janus-coupled-bridge.js';
+import {
+  ZETA_BO_UNBRAIDED_FUSION_SCHEMA,
+  runZetaBoUnbraidedFusionSuite,
+} from '../../../engine/td613-zeta-bo-unbraided-fusion.js';
 import { THOMA_STANDALONE_ENGINE_SCHEMA } from '../../../engine/recon-salon-v3/thoma-version.js';
 
 const SCHEMA = THOMA_STANDALONE_ENGINE_SCHEMA;
@@ -2098,6 +2102,20 @@ export function createStandaloneEngine({
               });
             }
             return bad(err?.message || 'UNBRAIDED_JANUS_V4_BRIDGE_FAILED', 400);
+          }
+        }
+        case '/local-api/unbraided/zeta-bo-fusion': {
+          try {
+            const fusion = runZetaBoUnbraidedFusionSuite({
+              include50MutantCrucible: body.include_50_mutant_crucible !== false,
+            });
+            return ok({
+              ...fusion,
+              schema: `${ZETA_BO_UNBRAIDED_FUSION_SCHEMA}:local-api`,
+              runtime_mode: normalizedMode,
+            });
+          } catch (err) {
+            return bad(err?.message || 'ZETA_BO_UNBRAIDED_FUSION_FAILED', 400);
           }
         }
         default:

@@ -435,6 +435,8 @@ jobs:
           node --test tests/recon-salon-zeta-bo-interoperability-reconciliation.test.mjs
           node --test tests/recon-salon-unbraided-genesis-interop.test.mjs
           node --test tests/unbraided-genesis-janus613-v4-interop.test.mjs
+          node --test tests/zeta-bo-unbraided-layer1-hardening.test.mjs
+          node --test tests/zeta-bo-unbraided-fusion-02-03.test.mjs
           python3 -B scripts/verify-zeta-bo-theorem-sympy.py --require-sympy
       - name: Execute clean exact-head Dollhouse browser witness
         run: |

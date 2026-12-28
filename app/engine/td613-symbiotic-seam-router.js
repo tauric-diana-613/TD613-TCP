@@ -89,6 +89,7 @@ import {
   auditHypergraphCollusionEgressBridge,
   runUnbraidedJanusV4CoevolutionBridge,
 } from './td613-unbraided-janus-coupled-bridge.js';
+import { runZetaBoUnbraidedFusionSuite } from './td613-zeta-bo-unbraided-fusion.js';
 
 export const SYMBIOTIC_SEAM_ROUTER_SCHEMA = 'td613.symbiotic.federated-seam-router/v1';
 
@@ -556,6 +557,10 @@ export async function runSymbioticFederatedSeamTraversal({
     && ch11Swr35RedScar10Admit.admitted === true
   );
   const ch11Mutants = includeMutantBattery ? runUnbraidedArchive613MutantBattery() : null;
+  const ch11ZetaBoFusion = runZetaBoUnbraidedFusionSuite({
+    include50MutantCrucible: Boolean(includeMutantBattery),
+    compactSmoke: !includeMutantBattery,
+  });
   const ch9BraidVaultV4 = splitAndVerifyBraidBoundJanusVaultV4();
   const ch6HodgeWedgeV4 = auditCellularSheafHodgeWedgeBridge();
   const ch10HypergraphSynergyV4 = auditHypergraphCollusionEgressBridge();
@@ -701,6 +706,10 @@ export async function runSymbioticFederatedSeamTraversal({
         ch11_swr35_frontier_synthesis_interoperable: ch11Swr35Interoperable,
         ch11_swr35_primary_surface: ch11Swr35PrimarySurface,
         ch11_unbraided_janus_v4_18op_equilibrium: ch11UnbraidedJanusV4.final_state === 'UNSAT_UNBRAIDED_JANUS_V4_EQUILIBRIUM_SADDLE',
+        ch11_zeta_bo_unbraided_fusion_verified: Boolean(ch11ZetaBoFusion.all_verified),
+        ch11_fusion_50_mutant_parity_ready: ch11ZetaBoFusion.coupled_20_50_mutant_crucible
+          ? ch11ZetaBoFusion.coupled_20_50_mutant_crucible.zero_survived_mutants
+          : true,
         ch11_mutant_battery_summary: ch11Mutants
           ? { killed: ch11Mutants.total_mutants_killed, total: ch11Mutants.total_mutants_tested, zero_survived: ch11Mutants.zero_survived_mutants }
           : 'DEFERRED_TO_TIER2',
