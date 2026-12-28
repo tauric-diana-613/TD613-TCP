@@ -444,6 +444,12 @@ def rootHitsHarbor6 (r : Nat) (h : Fin 6) : Bool :=
   let p := cap04HarborRoots6 h
   p.1 == r || p.2 == r
 
+def allSixHarbors : List (Fin 6) :=
+  [⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩, ⟨5, by decide⟩]
+
+def pairCoversAllSix (r1 r2 : Nat) : Bool :=
+  allSixHarbors.all (fun h => rootHitsHarbor6 r1 h || rootHitsHarbor6 r2 h)
+
 /-- Theorem X-3 (`NEMESIS CAP-04` Multi-Silo Unary-Compliant XOR Collage & `Q^3` vs. `Q^2` Hypergraph Gap):
     (i) Each unary silo `(x1)` or `(x2)` has exact 1-to-1 balance for `s = bne x1 x2` (`I = 0` unary),
         while `(x1, x2)` uniquely determines `s`;
@@ -452,9 +458,11 @@ def rootHitsHarbor6 (r : Nat) (h : Fin 6) : Bool :=
 theorem theorem_nemesis_cap04_xor_synergy_and_q3_vs_q2_hypergraph :
     (∀ b : Bool, (List.filter (fun p : Bool × Bool => p.1 == b && bne p.1 p.2 == true) [(false, false), (false, true), (true, false), (true, true)]).length = 1) ∧
     (∀ b : Bool, (List.filter (fun p : Bool × Bool => p.2 == b && bne p.1 p.2 == true) [(false, false), (false, true), (true, false), (true, true)]).length = 1) ∧
-    (∀ r1 r2 : Fin 6, ∃ h : Fin 6, rootHitsHarbor6 r1.val h = false ∧ rootHitsHarbor6 r2.val h = false) ∧
+    (∀ r1 r2 : Fin 6, pairCoversAllSix r1.val r2.val = false) ∧
     (∀ h : Fin 6, rootHitsHarbor6 0 h = true ∨ rootHitsHarbor6 1 h = true ∨ rootHitsHarbor6 2 h = true) := by
-  decide
+  refine ⟨?_, ?_, by decide, by decide⟩
+  · intro b; cases b <;> decide
+  · intro b; cases b <;> decide
 
 /-- Theorem X-4 (`NEMESIS CAP-01` RBO-POSG Lookahead vs. Myopic Whirlpool Trap Dominance):
     On a 2-stage deceptive decoy/whirlpool branch (`bait = 60`, `drain = 95`, `safeNet = 45`),
