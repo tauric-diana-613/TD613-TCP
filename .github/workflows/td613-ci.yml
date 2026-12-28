@@ -416,6 +416,7 @@ jobs:
           node --test tests/dollhouse-zeta-bo-predator.test.mjs
           node --test tests/td613-janus613-v3-coupled-engine.test.mjs
           node --test tests/zeta-bo-unbraided-layer1-hardening.test.mjs
+          node --test tests/zeta-bo-janus613-02-04-coupled.test.mjs
           python3 -B scripts/verify-zeta-bo-theorem-sympy.py --require-sympy
       - name: Execute clean exact-head Dollhouse browser witness
         run: |
