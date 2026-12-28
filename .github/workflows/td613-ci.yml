@@ -426,6 +426,8 @@ jobs:
           node --test tests/recon-salon-v41-late2026-perceptual-and-eip7702-execution.test.mjs
           node --test tests/western-horizon-precommitment-cli.test.mjs
           node --test tests/recon-salon-v41-reproducible-zip.test.mjs
+          node --test tests/td613-janus613-v3-coupled-engine.test.mjs
+          node --test tests/recon-salon-janus613-v3-interop.test.mjs
           python3 -B scripts/verify-zeta-bo-theorem-sympy.py --require-sympy
       - name: Execute clean exact-head Dollhouse browser witness
         run: |
@@ -647,16 +649,21 @@ jobs:
           retention-days: 3
 
   thoma_cross_os_host_qualification:
-    name: THOMA V4.1 Native Cross-OS Local Host · ${{ matrix.os }} · Python ${{ matrix.python-version }}
+    name: THOMA V4.1 Native Cross-OS Local Host · ${{ matrix.os }} · Python 3.10 + 3.12
     needs: scope
     if: >-
       needs.scope.outputs.head_is_current == 'true' &&
-      (github.event_name == 'pull_request' || github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+      (github.event_name == 'pull_request' || github.event_name == 'push' ||
+       (github.event_name == 'workflow_dispatch' &&
+        inputs.mode != 'lean4-zeta-bo' &&
+        inputs.mode != 'calibration' &&
+        inputs.mode != 'dollhouse-installer' &&
+        inputs.mode != 'gemini-observation' &&
+        inputs.mode != 'gemini-quality-pilot'))
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-latest]
-        python-version: ['3.10', '3.12']
+        os: [ubuntu-24.04, macos-15-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
@@ -667,20 +674,30 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ matrix.python-version }}
       - name: Install dependencies
         run: npm ci
-      - name: Build Recon_Salon_Standalone_Local_V4.1.html and run native Python host qualification
+      - name: Build Recon_Salon_Standalone_Local_V4.1.html once
+        run: node scripts/build-recon-salon-offline.mjs Recon_Salon_Standalone_Local_V4.1.html
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - name: Run native Python 3.10 host qualification
         env:
           PYTHONDONTWRITEBYTECODE: '1'
         run: |
-          node scripts/build-recon-salon-offline.mjs Recon_Salon_Standalone_Local_V4.1.html
+          node scripts/run-thoma-v41-os-host-qualification.mjs --standalone Recon_Salon_Standalone_Local_V4.1.html --out native-host-witness-py310.json
+          node -e "const r = JSON.parse(require('fs').readFileSync('native-host-witness-py310.json','utf8')); if (r.status !== 'PASS' || r.pycache_count !== 0 || !/3\.10/.test(r.python_version || '')) { console.error(r); process.exit(1); }"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run native Python 3.12 host qualification
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
           node scripts/run-thoma-v41-os-host-qualification.mjs --standalone Recon_Salon_Standalone_Local_V4.1.html --out native-host-witness.json
-          node -e "const r = JSON.parse(require('fs').readFileSync('native-host-witness.json','utf8')); if (r.status !== 'PASS' || r.pycache_count !== 0) { console.error(r); process.exit(1); }"
-      - name: Install Playwright Chromium for cross-OS smoke (Python 3.12 cells)
-        if: matrix.python-version == '3.12'
+          cp native-host-witness.json native-host-witness-py312.json
+          node -e "const r = JSON.parse(require('fs').readFileSync('native-host-witness.json','utf8')); if (r.status !== 'PASS' || r.pycache_count !== 0 || !/3\.12/.test(r.python_version || '')) { console.error(r); process.exit(1); }"
+      - name: Install Playwright Chromium for cross-OS smoke (Python 3.12)
         shell: bash
         run: |
           npm install --no-save --package-lock=false playwright@${PLAYWRIGHT_VERSION}
@@ -689,18 +706,19 @@ jobs:
           else
             npx playwright install chromium
           fi
-      - name: Run headless Playwright local-host login/Room 5/offline smoke (Python 3.12 cells)
-        if: matrix.python-version == '3.12'
+      - name: Run headless Playwright local-host login/Room 5/offline smoke (Python 3.12)
         env:
           PYTHONDONTWRITEBYTECODE: '1'
         run: |
           node scripts/run-thoma-v41-os-host-playwright-smoke.mjs --standalone Recon_Salon_Standalone_Local_V4.1.html --out playwright-os-host-smoke.json
-      - name: Upload native OS host witness receipt
+      - name: Upload native OS host witness receipts
         uses: actions/upload-artifact@v4
         with:
-          name: thoma-native-host-${{ matrix.os }}-py${{ matrix.python-version }}
+          name: thoma-native-host-${{ matrix.os }}
           path: |
             native-host-witness.json
+            native-host-witness-py310.json
+            native-host-witness-py312.json
             playwright-os-host-smoke.json
           if-no-files-found: error
           retention-days: 14
