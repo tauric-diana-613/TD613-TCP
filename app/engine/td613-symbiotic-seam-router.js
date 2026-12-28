@@ -82,6 +82,7 @@ import { evaluateQuadModalExposureTensor } from './td613-quad-modal-exposure-led
 import { evaluatePedagogueClockDecouplingAndAntiStrobe, analyzeSpectralPeriodicityDft } from './td613-anti-strobe-scheduler.js';
 import { auditCandidateAgainstFalsifiedScars, TD613_FALSIFIED_THEOREM_SCAR_REGISTRY } from './atlas-mathematical-engine.js';
 import { runPedagogueAgent } from './dollhouse-pedagogue-dromological.js';
+import { auditThomaRpcHypergraphQ3 } from './td613-janus613-v3-coupled-engine.js';
 
 export const SYMBIOTIC_SEAM_ROUTER_SCHEMA = 'td613.symbiotic.federated-seam-router/v1';
 
@@ -370,6 +371,12 @@ export async function runSymbioticFederatedSeamTraversal({
       { from: 'SPENDER', to: 'EOA', block: 5, cap_wei: 100n, balance_wei: 100n },
     ],
   });
+  const hasStructuredLiveRpcHypergraph = Boolean(
+    liveRpcAudit && (Array.isArray(liveRpcAudit.endpoints) || Array.isArray(liveRpcAudit.harbors))
+  );
+  const ch7JanusHypergraphQ3 = hasStructuredLiveRpcHypergraph
+    ? auditThomaRpcHypergraphQ3(liveRpcAudit)
+    : null;
 
   // ADJ-08 Stage 2 -> Stage 3 Causal Handoff Record (computed directly from Stage 2!)
   const heterodyneAdmitted = ch5Heterodyne.hold_triggered === false;
@@ -377,6 +384,9 @@ export async function runSymbioticFederatedSeamTraversal({
   if (!heterodyneAdmitted) stage2DeficitFlags.push('STAGE2_HETERODYNE_CARRIER_HOLD');
   if (ch6SheafUntwisted.classification === 'NON_GLOBAL_SECTION_COBOUNDARY_MISMATCH') stage2DeficitFlags.push('STAGE2_SHEAF_COBOUNDARY_MISMATCH');
   if (!ch2Moire.content_invariant_phason.content_stationary) stage2DeficitFlags.push('STAGE2_CONTENT_DIGEST_MUTATED');
+  if (ch7JanusHypergraphQ3 && !ch7JanusHypergraphQ3.flight_ready_under_q3_hypergraph) {
+    stage2DeficitFlags.push('STAGE2_JANUS_V3_HYPERGRAPH_Q3_COVER_DETECTED');
+  }
   const stage2Clean = stage2DeficitFlags.length === 0;
 
   const stage2Handoff = deepFreeze({
@@ -659,6 +669,7 @@ export async function runSymbioticFederatedSeamTraversal({
         ch7_kpm_domain_segregated: ch7KpmSegregated.disposition === 'DOMAIN_SEGREGATED_CONTINUOUS_HERMITIAN_ONLY' && ch7KpmValid.admitted === true,
         ch7_simplicial_lift_1bit: ch7SimplicialLift.simplicial_k_tuple_lift.recovered_information_bits === 1,
         ch7_q2_pass_q3_block: ch7Q3Quorum.malkhi_reiter_quorum.q2_passes_while_q3_blocks && ch7Q3Quorum.spacetime_tropical_allowance.phantom_cycles_eliminated,
+        ch7_janus_v3_hypergraph_q3: ch7JanusHypergraphQ3,
       },
       stage_3_custody_tribunal_rest: {
         ch8_multicamel_withheld_tainted_hop: ch8MultiCamel.disposition === 'CISTERN_ROUTE_WITHHELD' && ch8MultiCamel.all_dispositions.includes('TAINT_MONOID_NON_ERASABLE'),

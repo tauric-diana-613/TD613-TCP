@@ -1062,6 +1062,9 @@ export function createTransientCaseContainer() {
     lnAdapterKind: 'LND_REST',
     lnPaymentResult: null,
     ncLiveAuditResult: null,
+    janusHypergraphQ3Result: null,
+    janusVaultV3Result: null,
+    janusCoevolutionResult: null,
     cryptanalyticResearch: null,
     interactiveLabResult: null,
     lastVaultDownloadStatus: null,
@@ -1794,6 +1797,9 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
     liveOp.airgapStatusResult = null;
     liveOp.unbraidedSeamAuditResult = null;
     liveOp.unsignedAirgapBuildResult = null;
+    liveOp.janusHypergraphQ3Result = null;
+    liveOp.janusVaultV3Result = null;
+    liveOp.janusCoevolutionResult = null;
     if (typeof onTerminateAndPurgeCase === 'function') {
       await onTerminateAndPurgeCase(reasonLabel);
       return;
@@ -3434,12 +3440,15 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
               <pre class="output-box" data-testid="zeta-nc-theorems-out" style="max-height:200px;margin-top:6px;">${esc(pretty(liveOp.zetaNcTheoremSuite))}</pre>
             </details>
           ` : ''}
-          <details style="margin-top:10px;" data-testid="active-zeta-nc1-21-and-airgap-panel" ${liveOp.activeZetaNc1To21Result || liveOp.firstAlertManualResult || liveOp.atomicBundlePlanResult || liveOp.airgapStatusResult || liveOp.unbraidedSeamAuditResult || liveOp.unsignedAirgapBuildResult ? 'open' : ''}>
-            <summary><strong>Active ZETA-BO (NC-1..NC-21), Unbraided Archive Genesis (Chambers I–XII · SWR-01..36), First-Alert Monitor &amp; Airgap UR 2.0 (RPB-7 / RPB-B-0.XXVIII–XXXIV)</strong></summary>
-            <p class="muted" style="margin:6px 0 8px;">Lazy-evaluated offline frontier suite covering all 21 reconciled propositions (NC-1..NC-21), the 12-Chamber Unbraided Archive Federated Seam Router (SWR-01..36, 87/87 quotes, RED-Scar #1..#10, Quad-Modal Exposure &amp; Anti-Strobe), direct First-Alert bot-monitoring audit, dry-run Atomic EIP-7702 bundle planning, and real non-signing Airgap UR 2.0 QR + CSPRNG-hedged BIP-340 Order-B envelope construction.</p>
+          <details style="margin-top:10px;" data-testid="active-zeta-nc1-21-and-airgap-panel" ${liveOp.activeZetaNc1To21Result || liveOp.firstAlertManualResult || liveOp.atomicBundlePlanResult || liveOp.airgapStatusResult || liveOp.unbraidedSeamAuditResult || liveOp.unsignedAirgapBuildResult || liveOp.janusHypergraphQ3Result || liveOp.janusVaultV3Result || liveOp.janusCoevolutionResult ? 'open' : ''}>
+            <summary><strong>Active ZETA-BO (NC-1..NC-21), Unbraided Archive Genesis (Chambers I–XII · SWR-01..36), JANUS-613 v3 Coupled Audits (COUPLED-09..12), First-Alert Monitor &amp; Airgap UR 2.0 (RPB-7 / RPB-B-0.XXVIII–XXXIV)</strong></summary>
+            <p class="muted" style="margin:6px 0 8px;">Lazy-evaluated offline frontier suite covering all 21 reconciled propositions (NC-1..NC-21), the 12-Chamber Unbraided Archive Federated Seam Router (SWR-01..36, 87/87 quotes, RED-Scar #1..#10, Quad-Modal Exposure &amp; Anti-Strobe), inherited JANUS-613 v3 BigInt Hypergraph Q3 RPC, F_613 H^1 Case-Vault, and Airlocked Co-Evolution / S^9xS^1 audits (adversarial_capability != operational_authorization), direct First-Alert bot-monitoring audit, dry-run Atomic EIP-7702 bundle planning, and real non-signing Airgap UR 2.0 QR + CSPRNG-hedged BIP-340 Order-B envelope construction.</p>
             <div class="btn-row">
               <button type="button" class="btn-secondary" id="btn-run-active-zeta-nc1-21" data-testid="btn-run-active-zeta-nc1-21">Verify Full NC-1..NC-21 &amp; Predator Suite</button>
               <button type="button" class="btn-secondary" id="btn-run-unbraided-seam-audit" data-testid="btn-run-unbraided-seam-audit">Run 12-Chamber Unbraided Seam Audit (SWR-01..36)</button>
+              <button type="button" class="btn-secondary" id="btn-run-janus-hypergraph-q3" data-testid="btn-run-janus-hypergraph-q3">Run JANUS v3 Hypergraph Q3 RPC Audit</button>
+              <button type="button" class="btn-secondary" id="btn-run-janus-vault-v3" data-testid="btn-run-janus-vault-v3">Verify JANUS-VAULT-613-V3 F_613 H^1 Roundtrip</button>
+              <button type="button" class="btn-secondary" id="btn-run-janus-coevolution" data-testid="btn-run-janus-coevolution">Run JANUS v3 Co-Evolution &amp; S^9xS^1 Audit</button>
               <button type="button" class="btn-secondary" id="btn-run-first-alert-monitor" data-testid="btn-run-first-alert-monitor">Run First-Alert Bot Monitor</button>
               <button type="button" class="btn-secondary" id="btn-plan-atomic-eip7702-bundle" data-testid="btn-plan-atomic-eip7702-bundle">Plan Atomic EIP-7702 Bundle</button>
               <button type="button" class="btn-chip" id="btn-check-airgap-envelope" data-testid="btn-check-airgap-envelope">Inspect Airgap UR 2.0 / BIP-340 Status</button>
@@ -3496,6 +3505,37 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
                   ${liveOp.unsignedAirgapBuildResult.cistern_route_transcript_digest ? `<span class="badge mono">Cistern: ${esc(String(liveOp.unsignedAirgapBuildResult.cistern_route_transcript_digest).slice(0, 14))}…</span>` : ''}
                 </div>
                 <pre class="output-box" data-testid="unsigned-airgap-build-out" style="max-height:200px;margin-top:6px;">${esc(pretty(liveOp.unsignedAirgapBuildResult))}</pre>
+              </div>
+            ` : ''}
+            ${liveOp.janusHypergraphQ3Result ? `
+              <div style="margin-top:8px;" data-testid="janus-hypergraph-q3-out-wrap">
+                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                  <span class="badge ${liveOp.janusHypergraphQ3Result.flight_ready_under_q3_hypergraph ? 'badge-ok' : 'badge-hold'}">JANUS v3 Hypergraph Q3: ${esc(liveOp.janusHypergraphQ3Result.disposition)}</span>
+                  <span class="badge">MHS Size: ${esc(liveOp.janusHypergraphQ3Result.hypergraph_q3_audit?.min_hitting_set_size ?? 0)} (BigInt)</span>
+                  <span class="badge">no_scalar_crown=true</span>
+                </div>
+                <pre class="output-box" data-testid="janus-hypergraph-q3-out" style="max-height:180px;margin-top:6px;">${esc(pretty(liveOp.janusHypergraphQ3Result))}</pre>
+              </div>
+            ` : ''}
+            ${liveOp.janusVaultV3Result ? `
+              <div style="margin-top:8px;" data-testid="janus-vault-v3-out-wrap">
+                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                  <span class="badge ${liveOp.janusVaultV3Result.reconstruction_verified && liveOp.janusVaultV3Result.negative_controls?.all_negative_controls_passed ? 'badge-ok' : 'badge-hold'}">JANUS-VAULT-613-V3: ${liveOp.janusVaultV3Result.reconstruction_verified ? 'H^1 CLEAN &amp; 4/4 NEGATIVE CONTROLS' : 'HELD'}</span>
+                  <span class="badge">Holonomy mod 613: ${esc(liveOp.janusVaultV3Result.reconstructed_holonomy_mod_613 ?? 0)}</span>
+                  <span class="badge">Non-Signing · no_scalar_crown=true</span>
+                </div>
+                <pre class="output-box" data-testid="janus-vault-v3-out" style="max-height:180px;margin-top:6px;">${esc(pretty(liveOp.janusVaultV3Result))}</pre>
+              </div>
+            ` : ''}
+            ${liveOp.janusCoevolutionResult ? `
+              <div style="margin-top:8px;" data-testid="janus-coevolution-out-wrap">
+                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                  <span class="badge ${liveOp.janusCoevolutionResult.coevolution_crucible?.equilibrium_converged ? 'badge-ok' : 'badge-hold'}">JANUS v3 Co-Evolution: ${esc(liveOp.janusCoevolutionResult.coevolution_crucible?.final_state || 'HELD')}</span>
+                  <span class="badge">S^9xS^1 On-Manifold: ${esc(String(liveOp.janusCoevolutionResult.riemannian_s9xs1_stylometry?.on_manifold_exact === true))}</span>
+                  <span class="badge">adversarial_capability != operational_authorization</span>
+                  <span class="badge">no_scalar_crown=true</span>
+                </div>
+                <pre class="output-box" data-testid="janus-coevolution-out" style="max-height:200px;margin-top:6px;">${esc(pretty(liveOp.janusCoevolutionResult))}</pre>
               </div>
             ` : ''}
           </details>
@@ -4423,6 +4463,75 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
           }
         } catch (err) {
           liveOp.errorMessage = err?.message || 'AIRGAP_BUILD_UNSIGNED_ERROR';
+        }
+        rerenderSelf();
+      });
+      bodyEl.querySelector('#btn-run-janus-hypergraph-q3')?.addEventListener('click', async () => {
+        liveOp.errorMessage = '';
+        try {
+          const defaultHarbors = [
+            { id: 'harbor_1', provider_root: 'enclave_a', asn_or_cdn_root: 'as_101', client_family: 'geth', url: 'https://r1.enclave-a.example' },
+            { id: 'harbor_2', provider_root: 'enclave_b', asn_or_cdn_root: 'as_102', client_family: 'reth', url: 'https://r2.enclave-b.example' },
+            { id: 'harbor_3', provider_root: 'enclave_c', asn_or_cdn_root: 'as_103', client_family: 'besu', url: 'https://r3.enclave-c.example' },
+            { id: 'harbor_4', provider_root: 'enclave_d', asn_or_cdn_root: 'as_104', client_family: 'nethermind', url: 'https://r4.enclave-d.example' },
+          ];
+          const res = await localApi(liveOp, 'POST', '/local-api/janus/hypergraph-q3', {
+            rpc_audit: liveOp.rpcPreflightResult?.endpoints?.length ? liveOp.rpcPreflightResult : { endpoints: defaultHarbors },
+          });
+          if (!res.ok) {
+            liveOp.errorMessage = res.json?.error_code || 'JANUS_HYPERGRAPH_Q3_FAILED';
+          } else {
+            liveOp.janusHypergraphQ3Result = res.json.data;
+            liveOp.statusMessage = `JANUS v3 BigInt Hypergraph Q3 audit complete (${res.json.data?.disposition || 'DONE'}, MHS=${res.json.data?.hypergraph_q3_audit?.min_hitting_set_size ?? 0}).`;
+          }
+        } catch (err) {
+          liveOp.errorMessage = err?.message || 'JANUS_HYPERGRAPH_Q3_ERROR';
+        }
+        rerenderSelf();
+      });
+      bodyEl.querySelector('#btn-run-janus-vault-v3')?.addEventListener('click', async () => {
+        liveOp.errorMessage = '';
+        try {
+          const digestLabel = liveOp.atomicPacketResult?.packet_digest
+            ? `td613:thoma:packet:${liveOp.atomicPacketResult.packet_digest}`
+            : 'td613:thoma:case-manifest:synthetic-v3';
+          const res = await localApi(liveOp, 'POST', '/local-api/janus/vault-v3-roundtrip', {
+            case_digest_or_manifest: digestLabel,
+            cycle_m: 4,
+            epoch_index: 0,
+            run_tamper_negative_control: true,
+          });
+          if (!res.ok) {
+            liveOp.errorMessage = res.json?.error_code || 'JANUS_VAULT_V3_FAILED';
+          } else {
+            liveOp.janusVaultV3Result = res.json.data;
+            liveOp.statusMessage = `JANUS-VAULT-613-V3 F_613 H^1 roundtrip verified (${res.json.data?.vault_id || 'ok'}, 4/4 negative controls, non-signing).`;
+          }
+        } catch (err) {
+          liveOp.errorMessage = err?.message || 'JANUS_VAULT_V3_ERROR';
+        }
+        rerenderSelf();
+      });
+      bodyEl.querySelector('#btn-run-janus-coevolution')?.addEventListener('click', async () => {
+        liveOp.errorMessage = '';
+        try {
+          const res = await localApi(liveOp, 'POST', '/local-api/janus/coevolution-crucible', {
+            rpc_audit: liveOp.janusHypergraphQ3Result || liveOp.rpcPreflightResult || null,
+            first_alert: liveOp.firstAlertManualResult || null,
+            unbraided_seam_summary: liveOp.unbraidedSeamAuditResult?.seam_traversal || null,
+            airgap_status: liveOp.airgapStatusResult || null,
+            source_text: 'Trust is not a tactic. Fracture is a glyph.',
+            candidate_text: 'Trust is not a tactic. Fracture is a glyph.',
+          });
+          if (!res.ok) {
+            liveOp.errorMessage = res.json?.error_code || 'JANUS_COEVOLUTION_FAILED';
+          } else {
+            liveOp.janusCoevolutionResult = res.json.data;
+            const c = res.json.data?.coevolution_crucible;
+            liveOp.statusMessage = `JANUS v3 Co-Evolution & S^9xS^1 audit complete (${c?.final_state || 'DONE'}, rounds=${c?.rounds_to_equilibrium ?? 0}, adversarial_capability != operational_authorization).`;
+          }
+        } catch (err) {
+          liveOp.errorMessage = err?.message || 'JANUS_COEVOLUTION_ERROR';
         }
         rerenderSelf();
       });

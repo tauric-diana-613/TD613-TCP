@@ -14,6 +14,8 @@
 //
 // Cryptanalyst Tiara adjudication remains STRICTLY HUMAN_CLOSURE_RESERVED.
 
+import { auditThomaRpcHypergraphQ3 } from '../../td613-janus613-v3-coupled-engine.js';
+
 export const NOVEL_CRYPTANALYTIC_SCHEMA = 'td613.thoma.v41.novel-cryptanalytic-propositions/v2';
 
 function deepFreeze(obj) {
@@ -2071,7 +2073,8 @@ function normalizeRpcClientFamily(rawClient) {
 
 export function evaluateLiveNc12EmpiricalRpcCorrelation({ observations = [] } = {}) {
   // Cluster endpoints empirically by identical (block_number, block_hash, client_version, latency_bucket)
-  const eps = (Array.isArray(observations) ? observations : []).map((o, idx) => ({
+  const rawObs = Array.isArray(observations) ? observations : [];
+  const eps = rawObs.map((o, idx) => ({
     id: String(o.rpc_url || `ep_${idx}`),
     domain_root: String(o.upstream_root || `root_${idx}`),
     backend_cluster: String(o.inferred_backend_cluster || o.asn || o.upstream_root || `cluster_${idx}`),
@@ -2086,11 +2089,30 @@ export function evaluateLiveNc12EmpiricalRpcCorrelation({ observations = [] } = 
     });
   }
   const audit = verifyNC12MalkhiReiterCorrelatedRpcQuorum({ endpoints: eps });
+  const hypergraphHarbors = rawObs.map((o, idx) => {
+    const id = String(o.rpc_url || o.id || `ep_${idx}`);
+    if (Array.isArray(o.deps)) {
+      return { id, deps: o.deps };
+    }
+    const deps = [];
+    if (o.inferred_backend_cluster) deps.push(`backend:${o.inferred_backend_cluster}`);
+    if (o.asn) deps.push(`asn:${o.asn}`);
+    if (o.asn_or_cdn_root) deps.push(`infra:${o.asn_or_cdn_root}`);
+    if (o.upstream_provider) deps.push(`provider:${o.upstream_provider}`);
+    if (o.upstream_root) deps.push(`domain:${o.upstream_root}`);
+    const fam = normalizeRpcClientFamily(o.client_family ?? o.client_version ?? o.client ?? null);
+    if (fam && fam !== 'unknown_client') deps.push(`client:${fam}`);
+    return { id, deps: deps.length > 0 ? deps : [`domain:root_${idx}`] };
+  });
+  const janusHypergraphQ3 = auditThomaRpcHypergraphQ3(hypergraphHarbors);
+  const quorumSafe = Boolean(audit.correlated_quorum_safe && janusHypergraphQ3.flight_ready_under_q3_hypergraph);
   return deepFreeze({
     ...audit,
     schema: 'td613.thoma.v41.nc12-live-correlated-rpc/v1',
     proposition_id: 'NC-12',
-    status: audit.correlated_quorum_safe ? 'CORRELATED_QUORUM_SAFE' : 'HIDDEN_CORRELATED_FAILURE_COVER_DETECTED',
+    correlated_quorum_safe: quorumSafe,
+    janus_v3_hypergraph_q3_mhs: janusHypergraphQ3,
+    status: quorumSafe ? 'CORRELATED_QUORUM_SAFE' : 'HIDDEN_CORRELATED_FAILURE_COVER_DETECTED',
   });
 }
 
