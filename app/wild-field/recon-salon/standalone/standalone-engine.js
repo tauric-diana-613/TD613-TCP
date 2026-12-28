@@ -110,6 +110,24 @@ import {
   assayLiveThomaRescuePlan,
   runFullZetaBoPredatorBattery,
 } from '../../../engine/dollhouse-zeta-bo-predator.js';
+import {
+  runSymbioticFederatedSeamTraversal,
+  SYMBIOTIC_SEAM_ROUTER_SCHEMA,
+} from '../../../engine/td613-symbiotic-seam-router.js';
+import {
+  evaluateMultiCamelHopChain,
+  CAPABILITY_ROLES,
+} from '../../../engine/td613-multicamel-capability-bus.js';
+import {
+  evaluateUnifiedSubmissionCheckpoint,
+  ORDER_CLASS,
+} from '../../../engine/td613-unified-submission-checkpoints.js';
+import { ReceiverCumulativeKnowledgeLedger } from '../../../engine/td613-cross-enclave-synergy-ledger.js';
+import { evaluateQuadModalExposureTensor } from '../../../engine/td613-quad-modal-exposure-ledger.js';
+import {
+  analyzeSpectralPeriodicityDft,
+  generateAntiStrobeSchedule,
+} from '../../../engine/td613-anti-strobe-scheduler.js';
 import { THOMA_STANDALONE_ENGINE_SCHEMA } from '../../../engine/recon-salon-v3/thoma-version.js';
 
 const SCHEMA = THOMA_STANDALONE_ENGINE_SCHEMA;
@@ -1573,6 +1591,198 @@ export function createStandaloneEngine({
           } finally {
             probeCopy.fill(0);
             syntheticKey.fill(0);
+          }
+        }
+        case '/local-api/unbraided/seam-audit': {
+          const seamArgs = {
+            foreignIngressUntrusted: body.foreign_ingress_untrusted !== undefined ? Boolean(body.foreign_ingress_untrusted) : true,
+            validInteractionCount: body.valid_interaction_count !== undefined ? Number(body.valid_interaction_count) : 1,
+            registeredBounceCount: body.registered_bounce_count !== undefined ? Number(body.registered_bounce_count) : 0,
+            carrierCorrelationRho: body.carrier_correlation_rho !== undefined ? body.carrier_correlation_rho : null,
+            operatorConfirmedBroadcast: false,
+            includeMutantBattery: Boolean(body.include_mutant_battery),
+            ontologySourceText: body.ontology_source_text !== undefined ? body.ontology_source_text : null,
+            ontologyOutputText: body.ontology_output_text !== undefined ? body.ontology_output_text : null,
+            chorusStatements: Array.isArray(body.chorus_statements) ? body.chorus_statements : null,
+            liveRpcAudit: body.rpc_audit && typeof body.rpc_audit === 'object' ? body.rpc_audit : null,
+            observedTimingMs: Array.isArray(body.observed_timing_ms) ? body.observed_timing_ms : null,
+          };
+          if (typeof body.raw_note === 'string') seamArgs.rawNote = body.raw_note;
+          if (typeof body.candidate_framing === 'string') seamArgs.candidateFraming = body.candidate_framing;
+          if (typeof body.bridge_source_text === 'string') seamArgs.bridgeSourceText = body.bridge_source_text;
+          if (typeof body.bridge_candidate_text === 'string') seamArgs.bridgeCandidateText = body.bridge_candidate_text;
+          if (Array.isArray(body.protected_literals)) seamArgs.protectedLiterals = body.protected_literals;
+          const seamTraversal = await runSymbioticFederatedSeamTraversal(seamArgs);
+          const quadModalExposure = evaluateQuadModalExposureTensor();
+          const antiStrobeSchedule = generateAntiStrobeSchedule({
+            eventCount: Number(body.anti_strobe_event_count) || 32,
+            seed: Number(body.seed) || 613,
+          });
+          const observedTimingDft = (Array.isArray(body.observed_timing_ms) && body.observed_timing_ms.length >= 4)
+            ? analyzeSpectralPeriodicityDft(body.observed_timing_ms)
+            : null;
+          let egressSynergyAudit = null;
+          let nextLedgerCheckpoint = null;
+          if (body.egress_release && typeof body.egress_release === 'object') {
+            const led = body.ledger_checkpoint
+              ? ReceiverCumulativeKnowledgeLedger.fromCheckpoint(body.ledger_checkpoint)
+              : new ReceiverCumulativeKnowledgeLedger();
+            egressSynergyAudit = led.evaluateAndRecordRelease({
+              receiverId: body.egress_release.receiver_id || 'external_receiver',
+              releaseId: body.egress_release.release_id || 'rel_1',
+              channelKey: body.egress_release.channel_key || 'outward_packet',
+              jointPopulationRows: Array.isArray(body.egress_release.joint_population_rows) ? body.egress_release.joint_population_rows : [],
+              collusionClusters: body.egress_release.collusion_clusters || null,
+              plane: 'PLANE_C_EGRESS_EXPORT_CONSENT',
+            });
+            nextLedgerCheckpoint = led.serializeCheckpoint();
+          }
+          return ok({
+            schema: 'td613.thoma.v41.unbraided-seam-audit/v1',
+            seam_router_schema: SYMBIOTIC_SEAM_ROUTER_SCHEMA,
+            runtime_mode: mode,
+            seam_traversal: seamTraversal,
+            quad_modal_exposure: quadModalExposure,
+            anti_strobe_schedule: antiStrobeSchedule,
+            observed_timing_dft: observedTimingDft,
+            egress_synergy_audit: egressSynergyAudit,
+            next_ledger_checkpoint: nextLedgerCheckpoint,
+            standing_ceilings: seamTraversal.standing_ceilings,
+            no_scalar_crown: true,
+            signing_authority: false,
+            broadcast_authority: false,
+            human_closure_required: true,
+          });
+        }
+        case '/local-api/airgap/build-unsigned': {
+          const hops = Array.isArray(body.capability_hops) && body.capability_hops.length > 0
+            ? body.capability_hops
+            : [
+              { agent_id: 'LocalCustodianIngress', role: CAPABILITY_ROLES.P_LLM_PLANNER, source_origin: 'LOCAL_CUSTODIAN', untrusted: false },
+              { agent_id: 'ThomaAirgapPlanner', role: CAPABILITY_ROLES.ORDER_B_KINETIC_GATE, source_origin: 'AGENT_SUMMARY' },
+            ];
+          const camel = evaluateMultiCamelHopChain({
+            hops,
+            intentId: body.intent_id || null,
+          });
+          if (!camel.admitted) {
+            return ok({
+              schema: 'td613.thoma.airgap-unsigned-order-b/v1',
+              admitted: false,
+              disposition: camel.disposition,
+              stage: 'PLANE_E_MULTICAMEL_BLOCKED',
+              runtime_mode: mode,
+              multicamel_audit: camel,
+              online_heap_private_key_bytes: 0,
+              signing_authority: false,
+              broadcast_authority: false,
+              human_closure_required: true,
+            });
+          }
+          const checkpoint = evaluateUnifiedSubmissionCheckpoint({
+            orderClass: ORDER_CLASS.ORDER_B_KINETIC,
+            plane: 'PLANE_D_KINETIC_TRANSACTION_AUTHORIZATION',
+            expectedPubkeyHex: body.expected_pubkey_hex || null,
+            observedPubkeyHex: body.observed_pubkey_hex || null,
+            allowPreSignPlanningWithoutObservedPubkey: !body.observed_pubkey_hex,
+            extcodehashPrechecked: Boolean(body.extcodehash_prechecked),
+            maxBlock: Number(body.max_block || 0),
+            currentBlock: Number(body.current_block || 0),
+            deadline: Number(body.deadline || 0),
+            currentTimestamp: Number(body.current_timestamp || 0),
+            operatorConfirmedBroadcast: Boolean(body.operator_confirmed_broadcast),
+            intentTombstoneFresh: body.intent_tombstone_fresh !== false,
+            botMonitoringAlerts: Array.isArray(body.bot_monitoring_alerts) ? body.bot_monitoring_alerts : [],
+          });
+          if (!checkpoint.admitted) {
+            return ok({
+              schema: 'td613.thoma.airgap-unsigned-order-b/v1',
+              admitted: false,
+              disposition: checkpoint.disposition,
+              stage: 'PLANE_D_SUBMISSION_CHECKPOINT_HELD',
+              runtime_mode: mode,
+              multicamel_audit: camel,
+              checkpoint_audit: checkpoint,
+              online_heap_private_key_bytes: 0,
+              signing_authority: false,
+              broadcast_authority: false,
+              human_closure_required: true,
+            });
+          }
+          const built = buildUnsignedOrderBAirgapEnvelope({
+            payloadKind: body.payload_kind || 'EIP7702_TYPE_0X04_AUTHORIZATION',
+            chainId: body.chain_id || 'eip155:1',
+            expectedPubkeyHex: body.expected_pubkey_hex,
+            cisternRouteTranscriptDigest: camel.final_route_transcript_digest,
+            maxBlock: Number(body.max_block || 0),
+            deadline: Number(body.deadline || 0),
+            payload: body.payload && typeof body.payload === 'object' ? body.payload : {},
+            chunkChars: Number(body.chunk_chars || 160),
+          });
+          return ok({
+            schema: 'td613.thoma.airgap-unsigned-order-b/v1',
+            envelope_schema: AIRGAP_SIGNING_ENVELOPE_SCHEMA,
+            admitted: true,
+            disposition: 'UNSIGNED_ORDER_B_AIRGAP_ENVELOPE_READY',
+            runtime_mode: mode,
+            multicamel_audit: camel,
+            checkpoint_audit: checkpoint,
+            envelope: built.envelope,
+            ur20_qr_frames: built.ur20_qr_frames,
+            serial_oneway_frame_hex: built.serial_oneway_frame_hex,
+            preimage_digest_hex: built.preimage_digest_hex,
+            cistern_route_transcript_digest: built.envelope.cistern_route_transcript_digest,
+            online_heap_private_key_bytes: 0,
+            signing_authority: false,
+            broadcast_authority: false,
+            human_closure_required: true,
+          });
+        }
+        case '/local-api/airgap/verify-return': {
+          try {
+            const expectedCistern = typeof body.expected_cistern_route_transcript_digest === 'string'
+              ? body.expected_cistern_route_transcript_digest.trim().toLowerCase()
+              : null;
+            if (!body.unsigned_envelope || typeof body.unsigned_envelope !== 'object') {
+              return ok({
+                schema: 'td613.thoma.airgap-signed-return-verification/v1',
+                runtime_mode: mode,
+                verified: false,
+                disposition: 'REJECT_MISSING_UNSIGNED_ENVELOPE',
+                error_code: 'MISSING_UNSIGNED_ENVELOPE',
+                online_heap_private_key_bytes: 0,
+                broadcast_authority: false,
+                human_closure_required: true,
+              });
+            }
+            const verified = verifySignedAirgapOrderBReturn({
+              unsignedEnvelope: body.unsigned_envelope,
+              returnUr20QrFrames: body.return_ur20_qr_frames,
+            });
+            const expectedCisternOk = !expectedCistern
+              || String(body.unsigned_envelope.cistern_route_transcript_digest || '').toLowerCase() === expectedCistern;
+            const finalVerified = Boolean(verified.verified && expectedCisternOk);
+            return ok({
+              schema: 'td613.thoma.airgap-signed-return-verification/v1',
+              runtime_mode: mode,
+              ...verified,
+              verified: finalVerified,
+              expected_cistern_matches: expectedCisternOk,
+              disposition: finalVerified
+                ? verified.disposition
+                : (!expectedCisternOk ? 'REJECT_EXPECTED_CISTERN_TRANSCRIPT_MISMATCH' : verified.disposition),
+            });
+          } catch (err) {
+            return ok({
+              schema: 'td613.thoma.airgap-signed-return-verification/v1',
+              runtime_mode: mode,
+              verified: false,
+              disposition: 'REJECT_MALFORMED_AIRGAP_RETURN',
+              error_code: err?.message || 'MALFORMED_AIRGAP_RETURN',
+              online_heap_private_key_bytes: 0,
+              broadcast_authority: false,
+              human_closure_required: true,
+            });
           }
         }
         case '/local-api/evm/plan-atomic-eip7702-bundle': {

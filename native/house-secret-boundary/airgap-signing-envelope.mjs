@@ -61,19 +61,30 @@ export function reassembleUr20QrFrames(frames = []) {
   if (!Array.isArray(frames) || frames.length === 0) {
     throw new TypeError('UR 2.0 QR frames must be a non-empty array');
   }
-  const parts = [];
+  const seen = new Map();
   let declaredTotal = null;
   for (const frame of frames) {
     const m = /^ur:td613-orderb\/(\d+)-(\d+)\/(.*)$/s.exec(String(frame));
     if (!m) throw new Error('MALFORMED_UR20_QR_FRAME');
     const idx = Number(m[1]);
     const tot = Number(m[2]);
+    if (!Number.isInteger(tot) || tot < 1 || !Number.isInteger(idx) || idx < 1 || idx > tot) {
+      throw new Error('INVALID_UR20_FRAME_INDEX');
+    }
     if (declaredTotal === null) declaredTotal = tot;
     if (tot !== declaredTotal) throw new Error('INCONSISTENT_UR20_FRAME_COUNT');
-    parts[idx - 1] = m[3];
+    if (seen.has(idx) && seen.get(idx) !== m[3]) {
+      throw new Error('CONFLICTING_DUPLICATE_UR20_FRAME');
+    }
+    seen.set(idx, m[3]);
   }
-  if (parts.length !== declaredTotal || parts.some((p) => typeof p !== 'string')) {
+  if (declaredTotal === null || seen.size !== declaredTotal) {
     throw new Error('INCOMPLETE_UR20_FRAME_SEQUENCE');
+  }
+  const parts = [];
+  for (let i = 1; i <= declaredTotal; i += 1) {
+    if (!seen.has(i)) throw new Error('INCOMPLETE_UR20_FRAME_SEQUENCE');
+    parts.push(seen.get(i));
   }
   return parts.join('');
 }
@@ -154,6 +165,9 @@ export function signAirgapOrderBEnvelopeOffline({
   privateKeyBytes32 = null,
   privateKeyHex = null,
   operatorPhysicalConfirm = false,
+  currentBlock = null,
+  currentTimestamp = null,
+  requireFreshnessWitness = false,
   chunkChars = 160,
 } = {}) {
   if (operatorPhysicalConfirm !== true) {
@@ -161,6 +175,14 @@ export function signAirgapOrderBEnvelopeOffline({
       schema: `${AIRGAP_SIGNING_ENVELOPE_SCHEMA}:signed-return`,
       admitted: false,
       disposition: 'HOLD_AIRGAP_PHYSICAL_OPERATOR_CONFIRMATION_REQUIRED',
+      universal_physical_erasure_claimed: false,
+    });
+  }
+  if (!expectedCisternRouteTranscriptDigest || !/^[0-9a-fA-F]{64}$/.test(String(expectedCisternRouteTranscriptDigest))) {
+    return deepFreeze({
+      schema: `${AIRGAP_SIGNING_ENVELOPE_SCHEMA}:signed-return`,
+      admitted: false,
+      disposition: 'REJECT_MISSING_EXPECTED_CISTERN_TRANSCRIPT_DIGEST',
       universal_physical_erasure_claimed: false,
     });
   }
@@ -179,13 +201,71 @@ export function signAirgapOrderBEnvelopeOffline({
       universal_physical_erasure_claimed: false,
     });
   }
-  if (expectedCisternRouteTranscriptDigest && parsed.cistern_route_transcript_digest !== expectedCisternRouteTranscriptDigest.toLowerCase()) {
+  if (parsed.cistern_route_transcript_digest !== String(expectedCisternRouteTranscriptDigest).toLowerCase()) {
     return deepFreeze({
       schema: `${AIRGAP_SIGNING_ENVELOPE_SCHEMA}:signed-return`,
       admitted: false,
       disposition: 'REJECT_CISTERN_TRANSCRIPT_MISMATCH',
       universal_physical_erasure_claimed: false,
     });
+  }
+  if (Number(parsed.max_block) > 0) {
+    if (currentBlock !== null && currentBlock !== undefined) {
+      if (!Number.isFinite(Number(currentBlock)) || Number(currentBlock) <= 0) {
+        return deepFreeze({
+          schema: `${AIRGAP_SIGNING_ENVELOPE_SCHEMA}:signed-return`,
+          admitted: false,
+          disposition: 'HOLD_AIRGAP_CURRENT_BLOCK_WITNESS_REQUIRED',
+          universal_physical_erasure_claimed: false,
+        });
+      }
+      if (Number(currentBlock) > Number(parsed.max_block)) {
+        return deepFreeze({
+          schema: `${AIRGAP_SIGNING_ENVELOPE_SCHEMA}:signed-return`,
+          admitted: false,
+          disposition: 'REJECT_AIRGAP_CAS_MAX_BLOCK_EXPIRED',
+          current_block: Number(currentBlock),
+          max_block: Number(parsed.max_block),
+          universal_physical_erasure_claimed: false,
+        });
+      }
+    } else if (requireFreshnessWitness) {
+      return deepFreeze({
+        schema: `${AIRGAP_SIGNING_ENVELOPE_SCHEMA}:signed-return`,
+        admitted: false,
+        disposition: 'HOLD_AIRGAP_CURRENT_BLOCK_WITNESS_REQUIRED',
+        universal_physical_erasure_claimed: false,
+      });
+    }
+  }
+  if (Number(parsed.deadline) > 0) {
+    if (currentTimestamp !== null && currentTimestamp !== undefined) {
+      if (!Number.isFinite(Number(currentTimestamp)) || Number(currentTimestamp) <= 0) {
+        return deepFreeze({
+          schema: `${AIRGAP_SIGNING_ENVELOPE_SCHEMA}:signed-return`,
+          admitted: false,
+          disposition: 'HOLD_AIRGAP_CURRENT_TIMESTAMP_WITNESS_REQUIRED',
+          universal_physical_erasure_claimed: false,
+        });
+      }
+      if (Number(currentTimestamp) > Number(parsed.deadline)) {
+        return deepFreeze({
+          schema: `${AIRGAP_SIGNING_ENVELOPE_SCHEMA}:signed-return`,
+          admitted: false,
+          disposition: 'REJECT_AIRGAP_CAS_DEADLINE_EXPIRED',
+          current_timestamp: Number(currentTimestamp),
+          deadline: Number(parsed.deadline),
+          universal_physical_erasure_claimed: false,
+        });
+      }
+    } else if (requireFreshnessWitness) {
+      return deepFreeze({
+        schema: `${AIRGAP_SIGNING_ENVELOPE_SCHEMA}:signed-return`,
+        admitted: false,
+        disposition: 'HOLD_AIRGAP_CURRENT_TIMESTAMP_WITNESS_REQUIRED',
+        universal_physical_erasure_claimed: false,
+      });
+    }
   }
 
   // ADJ-13: Prefer mutable Uint8Array/Buffer `privateKeyBytes32` (zeroized directly in finally)

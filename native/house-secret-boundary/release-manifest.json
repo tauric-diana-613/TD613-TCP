@@ -8,8 +8,8 @@
   "files": [
     {
       "file": "airgap-signing-envelope.mjs",
-      "bytes": 12319,
-      "sha256": "8272ac5944396d66918d03949ee95d4609acad34411636b1c81296931d48abe4"
+      "bytes": 15515,
+      "sha256": "9b071e5793b36900f0e07422f6980bd95395d4a35ad22e5548c223698491e31c"
     },
     {
       "file": "bip39-english-wordlist.mjs",
@@ -53,11 +53,11 @@
     },
     {
       "file": "operator-localhost-bridge.mjs",
-      "bytes": 123578,
-      "sha256": "871adcad3988c8f4d41f70b7951360a3a7a38daf711a16113ce267197807cd6a"
+      "bytes": 135941,
+      "sha256": "70455de32cfbbf9cbd811305a7996146661ec58d64c3c56418e8906a3a8aa7cf"
     }
   ],
-  "manifest_sha256": "c82b1cb25714344bd7d58e3ca4c915739420cece8e4f0447ea9cb660b5512d44",
+  "manifest_sha256": "b726d1ceeeda5a97411f97665d6baad2255f23225472e4b86659d9a78097b258",
   "attestation": {
     "algorithm": "SHA256_COMMIT_BOUND_MANIFEST",
     "detached_ed25519_signature_b64": null,

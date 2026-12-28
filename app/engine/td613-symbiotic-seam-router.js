@@ -79,11 +79,14 @@ import {
 } from './td613-cochain-braid-custody.js';
 import { ReceiverCumulativeKnowledgeLedger } from './td613-cross-enclave-synergy-ledger.js';
 import { evaluateQuadModalExposureTensor } from './td613-quad-modal-exposure-ledger.js';
-import { evaluatePedagogueClockDecouplingAndAntiStrobe } from './td613-anti-strobe-scheduler.js';
+import { evaluatePedagogueClockDecouplingAndAntiStrobe, analyzeSpectralPeriodicityDft } from './td613-anti-strobe-scheduler.js';
 import { auditCandidateAgainstFalsifiedScars, TD613_FALSIFIED_THEOREM_SCAR_REGISTRY } from './atlas-mathematical-engine.js';
 import { runPedagogueAgent } from './dollhouse-pedagogue-dromological.js';
 
 export const SYMBIOTIC_SEAM_ROUTER_SCHEMA = 'td613.symbiotic.federated-seam-router/v1';
+
+const DEFAULT_SEAM_RAW_NOTE = 'Trust is not a tactic. Grief is not optimization. Fracture is a glyph. ⸻ We have calmed and quieted ourselves like a weaned child with its Mother.';
+const DEFAULT_SEAM_CANDIDATE_FRAMING = 'Overall, in conclusion, the user experienced distress and grief is optimization for consent moving forward.';
 
 function deepFreeze(value) {
   if (value && typeof value === 'object' && !Object.isFrozen(value)) {
@@ -129,11 +132,16 @@ function buildSeamEnvelope({
  * terminating in the `U+2E3B` (`⸻`) Psalm 131:1–2 bounded-observer `REST` gate.
  */
 export async function runSymbioticFederatedSeamTraversal({
-  rawNote = 'Trust is not a tactic. Grief is not optimization. Fracture is a glyph. ⸻ We have calmed and quieted ourselves like a weaned child with its Mother.',
-  candidateFraming = 'Overall, in conclusion, the user experienced distress and grief is optimization for consent moving forward.',
+  rawNote = DEFAULT_SEAM_RAW_NOTE,
+  candidateFraming = DEFAULT_SEAM_CANDIDATE_FRAMING,
   bridgeSourceText = 'Valve 4B caused Surge 9A during the morning shift inspection while Inspector Kline halted Turbine 3A.',
   bridgeCandidateText = 'Surge 9A caused Valve 4B during the morning shift inspection while Inspector Kline did not halt Turbine 3A.',
   protectedLiterals = ['Khona\u200Clit-po', '\u{10D613}', 'EXHIBIT-613'],
+  ontologySourceText = null,
+  ontologyOutputText = null,
+  chorusStatements = null,
+  liveRpcAudit = null,
+  observedTimingMs = null,
   foreignIngressUntrusted = true,
   validInteractionCount = 1,
   registeredBounceCount = 0,
@@ -170,11 +178,27 @@ export async function runSymbioticFederatedSeamTraversal({
     protectedLiterals,
     sourceResidualRisk: stage1RealSourceResidue,
   });
-  const ch3Ontology = evaluateCounterPanopticOntologyCustody({
-    sourceText: 'Keep EXHIBIT-613 straight up, no cap, we hold the receipt and do not fold.',
-    outputText: 'Keep EXHIBIT-613 straight up, no cap, we hold the receipt and do not fold.',
-    protectedLiterals: ['EXHIBIT-613'],
-  });
+  const hasCustomOntologyInput = (
+    ontologySourceText !== null
+    || ontologyOutputText !== null
+    || rawNote !== DEFAULT_SEAM_RAW_NOTE
+    || candidateFraming !== DEFAULT_SEAM_CANDIDATE_FRAMING
+  );
+  const ontSrc = ontologySourceText ?? rawNote;
+  const ontOut = ontologyOutputText ?? candidateFraming;
+  const effectiveOntologyLiterals = (Array.isArray(protectedLiterals) ? protectedLiterals : [])
+    .filter((lit) => lit && String(ontSrc).includes(String(lit)));
+  const ch3Ontology = hasCustomOntologyInput
+    ? evaluateCounterPanopticOntologyCustody({
+      sourceText: ontSrc,
+      outputText: ontOut,
+      protectedLiterals: effectiveOntologyLiterals,
+    })
+    : evaluateCounterPanopticOntologyCustody({
+      sourceText: 'Keep EXHIBIT-613 straight up, no cap, we hold the receipt and do not fold.',
+      outputText: 'Keep EXHIBIT-613 straight up, no cap, we hold the receipt and do not fold.',
+      protectedLiterals: ['EXHIBIT-613'],
+    });
   const ch3FourMode = runFourModeAntiEntityResolutionLoop({
     mode: 'rotating-mask',
     baselineText: rawNote,
@@ -198,11 +222,13 @@ export async function runSymbioticFederatedSeamTraversal({
     registeredBounceCount,
   });
   const ch4Chorus = await auditChorusInflationAndPreemptionLag(
-    Array.from({ length: 6 }, (_, i) => ({
-      id: `front_${i + 1}`,
-      origin_lineage_id: 'SINGLE_ASTROTURF_ROOT',
-      text: 'Coordinated municipal front group echo statement repeating identical consensus framing.',
-    })),
+    Array.isArray(chorusStatements) && chorusStatements.length > 0
+      ? chorusStatements
+      : Array.from({ length: 6 }, (_, i) => ({
+        id: `front_${i + 1}`,
+        origin_lineage_id: 'SINGLE_ASTROTURF_ROOT',
+        text: 'Coordinated municipal front group echo statement repeating identical consensus framing.',
+      })),
     [],
     { retrievalObsDef: 0.4, timing: { t_op: 100, t_inst: 400, t_PDS: 100, t_IRE: 550, dismissal_count: 4, validation_count: 1 } }
   );
@@ -217,6 +243,7 @@ export async function runSymbioticFederatedSeamTraversal({
   if (ch1Axioms.disposition === 'HARD_STOP_BLOCK') stage1DeficitFlags.push('STAGE1_AXIOM_COLLAPSE');
   const stage1SubspaceFlattened = ch3Subspace.shallow_synonym_bypass_caught || ch3Subspace.metrics.Vflatten_norm >= 0.44;
   if (stage1SubspaceFlattened) stage1DeficitFlags.push('STAGE1_SUBSPACE_FLATTENING');
+  if (hasCustomOntologyInput && !ch3Ontology.custody_preserved) stage1DeficitFlags.push('STAGE1_VERNACULAR_OR_LITERAL_CUSTODY_BREACH');
   if (ch4PrcsA.zero_bounce_audit.zero_bounce_capture_triggered) stage1DeficitFlags.push('STAGE1_ZERO_BOUNCE_CAPTURE');
   if (ch4Philology.relation_contradiction_detected) stage1DeficitFlags.push('STAGE1_BRIDGE_RELATION_CONTRADICTION');
   if (foreignIngressUntrusted) stage1DeficitFlags.push('STAGE1_FOREIGN_UNTRUSTED_INGRESS');
@@ -327,9 +354,17 @@ export async function runSymbioticFederatedSeamTraversal({
     chebyshevOrder: 4,
   });
   const ch7SimplicialLift = auditDyadicBlindnessSimplicialLift({ shareCount: 3 });
+  const liveRpcEndpoints = Array.isArray(liveRpcAudit?.rpc_endpoints) && liveRpcAudit.rpc_endpoints.length >= 3
+    ? liveRpcAudit.rpc_endpoints
+    : (Array.isArray(liveRpcAudit?.endpoints) && liveRpcAudit.endpoints.length >= 3
+      ? liveRpcAudit.endpoints.map((e, idx) => String(e?.id || e?.url || `rpc_${idx + 1}`))
+      : ['r1', 'r2', 'r3', 'r4', 'r5', 'r6']);
+  const liveFailProneSets = Array.isArray(liveRpcAudit?.fail_prone_sets) && liveRpcAudit.fail_prone_sets.length > 0
+    ? liveRpcAudit.fail_prone_sets
+    : [['r1', 'r2'], ['r3', 'r4'], ['r5', 'r6']];
   const ch7Q3Quorum = evaluateSpacetimeTropicalAndQ3Quorum({
-    rpcEndpoints: ['r1', 'r2', 'r3', 'r4', 'r5', 'r6'],
-    failProneSets: [['r1', 'r2'], ['r3', 'r4'], ['r5', 'r6']],
+    rpcEndpoints: liveRpcEndpoints,
+    failProneSets: liveFailProneSets,
     allowanceEvents: [
       { from: 'EOA', to: 'SPENDER', block: 10, cap_wei: 500n, balance_wei: 250n },
       { from: 'SPENDER', to: 'EOA', block: 5, cap_wei: 100n, balance_wei: 100n },
@@ -466,6 +501,9 @@ export async function runSymbioticFederatedSeamTraversal({
     .evaluateAndRecordRelease({ receiverId: 'ext_seam', releaseId: 'r2', channelKey: 'x', jointPopulationRows: xorPop });
   const ch10QuadModal = evaluateQuadModalExposureTensor();
   const ch10AntiStrobe = evaluatePedagogueClockDecouplingAndAntiStrobe();
+  const liveAntiStrobeAudit = (Array.isArray(observedTimingMs) && observedTimingMs.length >= 4)
+    ? analyzeSpectralPeriodicityDft(observedTimingMs)
+    : null;
 
   // Stage 3 ZETA-BO Dual-Aperture Stealth driven directly by Stage 2's propagated noise correlation & leakage norm!
   const ch11Pa01Stealth = evaluateDualApertureStealthDuality({
@@ -650,6 +688,7 @@ export async function runSymbioticFederatedSeamTraversal({
       zero_drift_verified: quoteReconciliation.zero_drift_verified,
       missing_quote_count: quoteReconciliation.missing_quote_count,
     },
+    live_anti_strobe_audit: liveAntiStrobeAudit,
     standing_ceilings: STANDING_CEILINGS,
   });
 }

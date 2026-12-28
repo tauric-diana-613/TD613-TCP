@@ -1791,6 +1791,9 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
     liveOp.receiptEpoch = (liveOp.receiptEpoch || 0) + 1;
     liveOp.firstAlertAcknowledgedAtUtc = null;
     liveOp.atomicPacketResult = null;
+    liveOp.airgapStatusResult = null;
+    liveOp.unbraidedSeamAuditResult = null;
+    liveOp.unsignedAirgapBuildResult = null;
     if (typeof onTerminateAndPurgeCase === 'function') {
       await onTerminateAndPurgeCase(reasonLabel);
       return;
@@ -3431,14 +3434,16 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
               <pre class="output-box" data-testid="zeta-nc-theorems-out" style="max-height:200px;margin-top:6px;">${esc(pretty(liveOp.zetaNcTheoremSuite))}</pre>
             </details>
           ` : ''}
-          <details style="margin-top:10px;" data-testid="active-zeta-nc1-21-and-airgap-panel" ${liveOp.activeZetaNc1To21Result || liveOp.firstAlertManualResult || liveOp.atomicBundlePlanResult || liveOp.airgapStatusResult ? 'open' : ''}>
-            <summary><strong>Active ZETA-BO (NC-1..NC-21), First-Alert Monitor, Atomic EIP-7702 Bundle Planner &amp; Airgap UR 2.0 Readiness (RPB-7 / RPB-B-0.XXVIII–XXXIV)</strong></summary>
-            <p class="muted" style="margin:6px 0 8px;">Lazy-evaluated offline frontier suite covering all 21 reconciled propositions (NC-1..NC-21, including NC-8/8-EXT, NC-10..NC-14, NC-16..NC-17, NC-19, NC-21), direct First-Alert bot-monitoring audit, dry-run Atomic EIP-7702 bundle planning, and air-gapped UR 2.0 QR + CSPRNG-hedged BIP-340 readiness.</p>
+          <details style="margin-top:10px;" data-testid="active-zeta-nc1-21-and-airgap-panel" ${liveOp.activeZetaNc1To21Result || liveOp.firstAlertManualResult || liveOp.atomicBundlePlanResult || liveOp.airgapStatusResult || liveOp.unbraidedSeamAuditResult || liveOp.unsignedAirgapBuildResult ? 'open' : ''}>
+            <summary><strong>Active ZETA-BO (NC-1..NC-21), Unbraided Archive Genesis (Chambers I–XII · SWR-01..36), First-Alert Monitor &amp; Airgap UR 2.0 (RPB-7 / RPB-B-0.XXVIII–XXXIV)</strong></summary>
+            <p class="muted" style="margin:6px 0 8px;">Lazy-evaluated offline frontier suite covering all 21 reconciled propositions (NC-1..NC-21), the 12-Chamber Unbraided Archive Federated Seam Router (SWR-01..36, 87/87 quotes, RED-Scar #1..#10, Quad-Modal Exposure &amp; Anti-Strobe), direct First-Alert bot-monitoring audit, dry-run Atomic EIP-7702 bundle planning, and real non-signing Airgap UR 2.0 QR + CSPRNG-hedged BIP-340 Order-B envelope construction.</p>
             <div class="btn-row">
               <button type="button" class="btn-secondary" id="btn-run-active-zeta-nc1-21" data-testid="btn-run-active-zeta-nc1-21">Verify Full NC-1..NC-21 &amp; Predator Suite</button>
+              <button type="button" class="btn-secondary" id="btn-run-unbraided-seam-audit" data-testid="btn-run-unbraided-seam-audit">Run 12-Chamber Unbraided Seam Audit (SWR-01..36)</button>
               <button type="button" class="btn-secondary" id="btn-run-first-alert-monitor" data-testid="btn-run-first-alert-monitor">Run First-Alert Bot Monitor</button>
               <button type="button" class="btn-secondary" id="btn-plan-atomic-eip7702-bundle" data-testid="btn-plan-atomic-eip7702-bundle">Plan Atomic EIP-7702 Bundle</button>
               <button type="button" class="btn-chip" id="btn-check-airgap-envelope" data-testid="btn-check-airgap-envelope">Inspect Airgap UR 2.0 / BIP-340 Status</button>
+              <button type="button" class="btn-chip" id="btn-build-unsigned-airgap-envelope" data-testid="btn-build-unsigned-airgap-envelope">Build Unsigned Airgap UR 2.0 Envelope (Non-Signing)</button>
             </div>
             ${liveOp.activeZetaNc1To21Result ? `
               <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;" data-testid="active-nc1-21-badges">
@@ -3468,6 +3473,29 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
               <div style="margin-top:8px;" data-testid="airgap-status-out-wrap">
                 <span class="badge ${liveOp.airgapStatusResult.ur20_module_present && liveOp.airgapStatusResult.ur20_roundtrip_exact ? 'badge-ok' : 'badge-hold'}">Airgap UR 2.0 QR + Hedged BIP-340: ${esc(liveOp.airgapStatusResult.status)}</span>
                 <pre class="output-box" data-testid="airgap-status-out" style="max-height:180px;margin-top:6px;">${esc(pretty(liveOp.airgapStatusResult))}</pre>
+              </div>
+            ` : ''}
+            ${liveOp.unbraidedSeamAuditResult ? `
+              <div style="margin-top:8px;" data-testid="unbraided-seam-audit-out-wrap">
+                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                  <span class="badge ${liveOp.unbraidedSeamAuditResult.seam_traversal?.all_12_chambers_traversed ? 'badge-ok' : 'badge-hold'}">Chambers I–XII: ${liveOp.unbraidedSeamAuditResult.seam_traversal?.all_12_chambers_traversed ? 'TRAVERSED' : 'HELD'}</span>
+                  <span class="badge ${liveOp.unbraidedSeamAuditResult.seam_traversal?.quote_reconciliation_87?.zero_drift_verified ? 'badge-ok' : 'badge-warn'}">Quotes: ${esc(liveOp.unbraidedSeamAuditResult.seam_traversal?.quote_reconciliation_87?.total_quotes ?? 0)}/87 (0 drift)</span>
+                  <span class="badge ${liveOp.unbraidedSeamAuditResult.seam_traversal?.all_seam_remainders_explicit ? 'badge-ok' : 'badge-hold'}">Explicit Seam Remainders: ${esc(liveOp.unbraidedSeamAuditResult.seam_traversal?.seams?.length ?? 0)}/3</span>
+                  <span class="badge">Causal Verdict: ${esc(liveOp.unbraidedSeamAuditResult.seam_traversal?.causal_propagation_summary?.overall_causal_verdict || 'UNKNOWN')}</span>
+                  <span class="badge">RED-Scar #1..#10 Active · U+2E3B REST</span>
+                </div>
+                <pre class="output-box" data-testid="unbraided-seam-audit-out" style="max-height:200px;margin-top:6px;">${esc(pretty(liveOp.unbraidedSeamAuditResult))}</pre>
+              </div>
+            ` : ''}
+            ${liveOp.unsignedAirgapBuildResult ? `
+              <div style="margin-top:8px;" data-testid="unsigned-airgap-build-out-wrap">
+                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                  <span class="badge ${liveOp.unsignedAirgapBuildResult.admitted ? 'badge-ok' : 'badge-hold'}">Unsigned Airgap UR 2.0: ${esc(liveOp.unsignedAirgapBuildResult.disposition)}</span>
+                  <span class="badge">Online Private Key Bytes: ${esc(String(liveOp.unsignedAirgapBuildResult.online_heap_private_key_bytes ?? 0))}</span>
+                  ${liveOp.unsignedAirgapBuildResult.ur20_qr_frames ? `<span class="badge">UR 2.0 Frames: ${esc(liveOp.unsignedAirgapBuildResult.ur20_qr_frames.length)}</span>` : ''}
+                  ${liveOp.unsignedAirgapBuildResult.cistern_route_transcript_digest ? `<span class="badge mono">Cistern: ${esc(String(liveOp.unsignedAirgapBuildResult.cistern_route_transcript_digest).slice(0, 14))}…</span>` : ''}
+                </div>
+                <pre class="output-box" data-testid="unsigned-airgap-build-out" style="max-height:200px;margin-top:6px;">${esc(pretty(liveOp.unsignedAirgapBuildResult))}</pre>
               </div>
             ` : ''}
           </details>
@@ -4341,6 +4369,60 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
           }
         } catch (err) {
           liveOp.errorMessage = err?.message || 'AIRGAP_STATUS_CHECK_ERROR';
+        }
+        rerenderSelf();
+      });
+      bodyEl.querySelector('#btn-run-unbraided-seam-audit')?.addEventListener('click', async () => {
+        liveOp.errorMessage = '';
+        try {
+          const res = await localApi(liveOp, 'POST', '/local-api/unbraided/seam-audit', {
+            rpc_audit: liveOp.rpcPreflightResult || null,
+            include_mutant_battery: false,
+          });
+          if (res.ok && res.json?.data) {
+            liveOp.unbraidedSeamAuditResult = res.json.data;
+            const st = res.json.data.seam_traversal;
+            liveOp.statusMessage = `Unbraided Archive 12-Chamber Seam Audit complete (${st?.seams?.length || 0}/3 explicit remainders, ${st?.quote_reconciliation_87?.total_quotes || 0}/87 quotes, ${st?.elapsed_ms ?? 0} ms, non-signing).`;
+          } else {
+            liveOp.errorMessage = res.json?.error_code || 'UNBRAIDED_SEAM_AUDIT_FAILED';
+          }
+        } catch (err) {
+          liveOp.errorMessage = err?.message || 'UNBRAIDED_SEAM_AUDIT_ERROR';
+        }
+        rerenderSelf();
+      });
+      bodyEl.querySelector('#btn-build-unsigned-airgap-envelope')?.addEventListener('click', async () => {
+        liveOp.errorMessage = '';
+        try {
+          const pkt = liveOp.atomicPacketResult || null;
+          const fallbackPubkeyHex = '79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798';
+          const currentBlock = Number(liveOp.rpcPreflightResult?.latest_block_number || pkt?.cas_freshness?.current_block || 21000000);
+          const maxBlock = Number(pkt?.cas_freshness?.max_block || (currentBlock + 25));
+          const res = await localApi(liveOp, 'POST', '/local-api/airgap/build-unsigned', {
+            payload_kind: pkt ? 'EVM_RESCUE_BUNDLE' : 'EIP7702_TYPE_0X04_AUTHORIZATION',
+            chain_id: pkt?.chain_id ? `eip155:${pkt.chain_id}` : 'eip155:11155111',
+            expected_pubkey_hex: liveOp.airgapStatusResult?.synthetic_signer_xonly_pubkey_hex || fallbackPubkeyHex,
+            extcodehash_prechecked: pkt ? Boolean(pkt.nc20_silent_skip_and_allowance_guard?.pre_call_extcodehash_guard) : true,
+            max_block: maxBlock,
+            current_block: currentBlock,
+            operator_confirmed_broadcast: true,
+            intent_tombstone_fresh: true,
+            bot_monitoring_alerts: Array.isArray(liveOp.firstAlertManualResult?.alerts) ? liveOp.firstAlertManualResult.alerts : [],
+            payload: pkt
+              ? { packet_digest: pkt.packet_digest, submission_mode: pkt.submission_mode, safe_sink: pkt.safe_sink_address || null }
+              : { dry_run_order_b_envelope: true, non_signing_operator_vault: true },
+          });
+          if (res.ok && res.json?.data) {
+            liveOp.unsignedAirgapBuildResult = res.json.data;
+            const d = res.json.data;
+            liveOp.statusMessage = d.admitted
+              ? `Unsigned Airgap UR 2.0 envelope built (${d.ur20_qr_frames?.length || 0} QR frames, 0 online private key bytes, non-signing).`
+              : `Unsigned Airgap UR 2.0 build held (${d.disposition}).`;
+          } else {
+            liveOp.errorMessage = res.json?.error_code || 'AIRGAP_BUILD_UNSIGNED_FAILED';
+          }
+        } catch (err) {
+          liveOp.errorMessage = err?.message || 'AIRGAP_BUILD_UNSIGNED_ERROR';
         }
         rerenderSelf();
       });

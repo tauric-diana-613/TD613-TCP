@@ -24,6 +24,19 @@ export const CAPABILITY_ROLES = Object.freeze({
   CUSTODIAN_ESTATE_LOCAL: 'CUSTODIAN_ESTATE_LOCAL',
 });
 
+export const TRUSTED_LOCAL_ORIGINS = Object.freeze(new Set([
+  'LOCAL_CUSTODIAN',
+  'CUSTODIAN_ESTATE_LOCAL',
+  'TRUSTED_LOCAL',
+  'VERIFIED_LOCAL_FIXTURE',
+  'LOCAL_ESTATE',
+]));
+
+export const INTERNAL_FORWARD_ORIGINS = Object.freeze(new Set([
+  'AGENT_SUMMARY',
+  'INTERNAL_PIPE',
+]));
+
 function deepFreeze(value) {
   if (value && typeof value === 'object' && !Object.isFrozen(value)) {
     Object.values(value).forEach(deepFreeze);
@@ -143,17 +156,53 @@ export function evaluateMultiCamelHopChain({
     });
   }
 
+  if (!Array.isArray(hops) || hops.length === 0) {
+    return deepFreeze({
+      schema: MULTICAMEL_CAPABILITY_BUS_SCHEMA,
+      admitted: false,
+      disposition: 'REJECT_EMPTY_CAPABILITY_HOP_CHAIN',
+      all_dispositions: ['REJECT_EMPTY_CAPABILITY_HOP_CHAIN'],
+      plane,
+      custodian_estate_withheld: false,
+      algebraic_types_strictly_separated: {
+        nc17_taint_algebra: 'MONOTONE_BOOLEAN_OR_JOIN_SEMILATTICE_IRREVERSIBLE',
+        cistern_route_algebra: 'FREE_MONOID_SIGMA_STAR_SHA256_TRANSCRIPT',
+        non_abelian_group_conflated: false,
+      },
+      final_taint_state: true,
+      taint_sources: [],
+      unauthorized_clear_attempts: [],
+      captured_challenges_retained: [],
+      final_route_transcript_digest: sha256Hex('td613.multicamel.cistern.free-monoid.genesis.v1'),
+      route_digest_mismatch: false,
+      tombstone_replay_detected: false,
+      signed_session_rotation_is_not_a_tombstone: true,
+      session_rotated_flag_observed: Boolean(sessionRotated),
+      hops: [],
+      evidence_stratum: 'ev_exact_formal',
+      no_scalar_crown: true,
+      human_closure_required: true,
+    });
+  }
+
   let taintFlag = false; // NC-17 monotone Boolean-OR join-semilattice (never resets to false!)
   const taintSources = [];
   const unauthorizedClearAttempts = [];
   const capturedChallenges = [];
   let transcript = sha256Hex('td613.multicamel.cistern.free-monoid.genesis.v1');
 
-  const evaluatedHops = (Array.isArray(hops) ? hops : []).map((hop, idx) => {
+  const evaluatedHops = hops.map((hop, idx) => {
     const agentId = String(hop.agent_id || `agent_${idx + 1}`);
     const role = String(hop.role || CAPABILITY_ROLES.Q_LLM_QUARANTINED);
-    const origin = String(hop.source_origin || 'UNTRUSTED_FOREIGN');
-    const isUntrustedSource = origin === 'UNTRUSTED_FOREIGN' || hop.untrusted === true;
+    const origin = String(hop.source_origin ?? 'UNTRUSTED_FOREIGN');
+    const originUpper = origin.trim().toUpperCase();
+    const isTrustedLocalOrigin = TRUSTED_LOCAL_ORIGINS.has(originUpper);
+    const isAllowedInternalForward = idx > 0 && INTERNAL_FORWARD_ORIGINS.has(originUpper);
+    const isQuarantinedRoleUntrusted = role === CAPABILITY_ROLES.Q_LLM_QUARANTINED
+      && !(hop.untrusted === false && isTrustedLocalOrigin);
+    const isUntrustedSource = hop.untrusted === true
+      || isQuarantinedRoleUntrusted
+      || (!isTrustedLocalOrigin && !isAllowedInternalForward);
     const stopPropagatingRequested = hop.stop_propagating === true || hop.policy_change_requested === true;
 
     // Monotone join: taintFlag_next = taintFlag || isUntrustedSource

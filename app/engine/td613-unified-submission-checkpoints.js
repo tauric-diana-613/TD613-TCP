@@ -36,6 +36,7 @@ export function evaluateUnifiedSubmissionCheckpoint({
   // Order-B kinetic prerequisites
   expectedPubkeyHex = null,
   observedPubkeyHex = null,
+  allowPreSignPlanningWithoutObservedPubkey = false,
   extcodehashPrechecked = false,
   maxBlock = 0,
   currentBlock = 0,
@@ -77,20 +78,38 @@ export function evaluateUnifiedSubmissionCheckpoint({
   if (orderClass === ORDER_CLASS.ORDER_B_KINETIC) {
     if (!expectedPubkeyHex || typeof expectedPubkeyHex !== 'string' || !/^[0-9a-fA-F]{64,66}$/.test(expectedPubkeyHex)) {
       blockers.push({ code: 'MISSING_OR_INVALID_EXPECTED_PUBKEY_HEX', surface: 'THOMA_ORDER_B', detail: 'expected_pubkey_hex (32/33-byte hex) is mandatory for Order-B.' });
+    } else if (!allowPreSignPlanningWithoutObservedPubkey) {
+      if (!observedPubkeyHex || typeof observedPubkeyHex !== 'string' || !/^[0-9a-fA-F]{64,66}$/.test(observedPubkeyHex)) {
+        blockers.push({ code: 'MISSING_OBSERVED_PUBKEY_HEX', surface: 'THOMA_ORDER_B', detail: 'observedPubkeyHex (32/33-byte hex) is mandatory for Order-B unless allowPreSignPlanningWithoutObservedPubkey === true.' });
+      } else if (observedPubkeyHex.toLowerCase() !== expectedPubkeyHex.toLowerCase()) {
+        blockers.push({ code: 'PUBKEY_HEX_MISMATCH', surface: 'THOMA_ORDER_B', detail: 'Observed signing pubkey does not match expected_pubkey_hex.' });
+      }
     } else if (observedPubkeyHex && observedPubkeyHex.toLowerCase() !== expectedPubkeyHex.toLowerCase()) {
       blockers.push({ code: 'PUBKEY_HEX_MISMATCH', surface: 'THOMA_ORDER_B', detail: 'Observed signing pubkey does not match expected_pubkey_hex.' });
     }
     if (!extcodehashPrechecked) {
       blockers.push({ code: 'EXTCODEHASH_PRECHECK_MISSING', surface: 'THOMA_ORDER_B', detail: 'NC-20 pre-call EXTCODEHASH verification is required prior to Order-B execution.' });
     }
-    if (Number(maxBlock) <= 0 && Number(deadline) <= 0) {
+    const maxBlk = Number(maxBlock);
+    const curBlk = Number(currentBlock);
+    const ddl = Number(deadline);
+    const curTs = Number(currentTimestamp);
+    if (maxBlk <= 0 && ddl <= 0) {
       blockers.push({ code: 'CAS_FRESHNESS_EXPIRY_REQUIRED', surface: 'THOMA_ORDER_B', detail: 'Either maxBlock or deadline CAS freshness bound must be non-zero.' });
     }
-    if (Number(maxBlock) > 0 && Number(currentBlock) > Number(maxBlock)) {
-      blockers.push({ code: 'CAS_MAX_BLOCK_EXPIRED', surface: 'THOMA_ORDER_B', detail: `currentBlock ${currentBlock} exceeds maxBlock ${maxBlock}.` });
+    if (maxBlk > 0) {
+      if (!Number.isFinite(curBlk) || curBlk <= 0) {
+        blockers.push({ code: 'MISSING_CURRENT_BLOCK_FOR_CAS_FRESHNESS', surface: 'THOMA_ORDER_B', detail: 'currentBlock (> 0) witness is required whenever maxBlock > 0.' });
+      } else if (curBlk > maxBlk) {
+        blockers.push({ code: 'CAS_MAX_BLOCK_EXPIRED', surface: 'THOMA_ORDER_B', detail: `currentBlock ${curBlk} exceeds maxBlock ${maxBlk}.` });
+      }
     }
-    if (Number(deadline) > 0 && Number(currentTimestamp) > Number(deadline)) {
-      blockers.push({ code: 'CAS_DEADLINE_EXPIRED', surface: 'THOMA_ORDER_B', detail: `currentTimestamp ${currentTimestamp} exceeds deadline ${deadline}.` });
+    if (ddl > 0) {
+      if (!Number.isFinite(curTs) || curTs <= 0) {
+        blockers.push({ code: 'MISSING_CURRENT_TIMESTAMP_FOR_CAS_FRESHNESS', surface: 'THOMA_ORDER_B', detail: 'currentTimestamp (> 0) witness is required whenever deadline > 0.' });
+      } else if (curTs > ddl) {
+        blockers.push({ code: 'CAS_DEADLINE_EXPIRED', surface: 'THOMA_ORDER_B', detail: `currentTimestamp ${curTs} exceeds deadline ${ddl}.` });
+      }
     }
     if (!intentTombstoneFresh) {
       blockers.push({ code: 'SPENT_INTENT_TOMBSTONE_REPLAY', surface: 'THOMA_ORDER_B', detail: 'Durable spent-intent tombstone already consumed.' });

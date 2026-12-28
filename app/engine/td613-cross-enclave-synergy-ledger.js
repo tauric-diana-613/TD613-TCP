@@ -203,6 +203,7 @@ export class ReceiverCumulativeKnowledgeLedger {
     reconstructionDistanceR = 0,
     phasonEvents = [],
     collusionClusters = null,
+    allowUnmodeledInitialRelease = false,
     plane = 'PLANE_C_EGRESS_EXPORT_CONSENT',
     withholdingCustodian = false,
   } = {}) {
@@ -248,6 +249,34 @@ export class ReceiverCumulativeKnowledgeLedger {
     // 2. ADJ-10 fail-closed check: verify every prior recorded channel_key and current channelKey
     //    are explicitly observed in jointPopulationRows (preventing silent null masking of synergy J!)
     const priorKeys = bucket.releases.map((r) => r.channel_key);
+    const emptyJointPopulation = !Array.isArray(jointPopulationRows) || jointPopulationRows.length === 0;
+    if (!allowUnmodeledInitialRelease && emptyJointPopulation && priorKeys.length === 0) {
+      return deepFreeze({
+        schema: CROSS_ENCLAVE_SYNERGY_LEDGER_SCHEMA,
+        receiver_id: rId,
+        release_id: String(releaseId || `rel_${bucket.releases.length + 1}`),
+        channel_key: String(channelKey),
+        plane,
+        admitted: false,
+        disposition: 'HOLD_EMPTY_JOINT_POPULATION_ROWS',
+        all_dispositions: ['HOLD_EMPTY_JOINT_POPULATION_ROWS'],
+        five_surface_metrics: {
+          marginal_L_bits: null,
+          prior_L_bits: 0,
+          joint_L_bits: null,
+          single_receiver_joint_L_bits: null,
+          synergy_J_bits: null,
+          single_receiver_synergy_J_bits: null,
+          reconstruction_R: Number(reconstructionDistanceR),
+          limits: this.limits,
+        },
+        phason_audit: phasonAudit,
+        prior_release_count: 0,
+        evidence_stratum: 'ev_exact_formal',
+        no_scalar_crown: true,
+        human_closure_required: true,
+      });
+    }
     const missingPriorKeys = [];
     if (priorKeys.length > 0) {
       if (!Array.isArray(jointPopulationRows) || jointPopulationRows.length === 0) {
