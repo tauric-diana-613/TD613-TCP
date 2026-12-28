@@ -846,8 +846,8 @@
       "repo_path": "app/wild-field/recon-salon/live-operator-workbench.js",
       "served_path": "/wild-field/recon-salon/live-operator-workbench.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 345851,
-      "sha256": "12e349077b9e12f562d955769891e4cb3136df5ce795bb73f67a0bdbecf04c31",
+      "bytes": 353736,
+      "sha256": "9de655fd6b41935c143f4f82063f1a1900267bb9a555823c230d5a4c2da33578",
       "presentation_version": "recon-salon-observatory/v4.1"
     },
     {
@@ -870,8 +870,8 @@
       "repo_path": "app/wild-field/recon-salon/standalone/standalone-engine.js",
       "served_path": "/wild-field/recon-salon/standalone/standalone-engine.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 85496,
-      "sha256": "4deee7197b1e6ef8bc10906b962d8f6928f36b93f7357beff76d72a648a89c15",
+      "bytes": 88690,
+      "sha256": "3524fa1b26163001bef8be25632efff33af93063011a6fac423fe3f7c868ba1c",
       "presentation_version": "recon-salon-observatory/v4.1"
     },
     {
@@ -910,8 +910,8 @@
       "repo_path": "app/engine/recon-salon-v3/house-of-many-addresses/novel-cryptanalytic-propositions.js",
       "served_path": "/engine/recon-salon-v3/house-of-many-addresses/novel-cryptanalytic-propositions.js",
       "classification": "RECON_SALON_V3_ENGINE",
-      "bytes": 152639,
-      "sha256": "d88f7e46b3206b3ae18d2886a1a6422cbc37ac5ec61bb8698b996e87ab34d576",
+      "bytes": 153802,
+      "sha256": "d3365344fecf4a49b1b627e66476592c6a2f189665693428ddef7d3e5749e463",
       "apparatus_version": "3.0.0-wild-field"
     }
   ],
