@@ -213,6 +213,8 @@ export function createInMemoryRevocationStore() {
   const revokedSids = new Map();
   const spentNonces = new Set();
   let revokedBeforeMs = 0;
+  let sharedEnabled = true;
+  let sharedRevokedBeforeMs = 0;
 
   return {
     mode: 'IN_MEMORY_UNIT_TEST_ONLY',
@@ -225,18 +227,42 @@ export function createInMemoryRevocationStore() {
       revokedBeforeMs = Math.max(revokedBeforeMs, Number(cutoffMs));
       return revokedBeforeMs;
     },
+    getSharedAccessState() {
+      return {
+        shared_enabled: sharedEnabled,
+        revoked_before_ms: sharedRevokedBeforeMs,
+      };
+    },
+    setSharedAccess(enabled, atMs = Date.now()) {
+      sharedEnabled = Boolean(enabled);
+      if (!sharedEnabled) {
+        sharedRevokedBeforeMs = Math.max(sharedRevokedBeforeMs, Number(atMs));
+      }
+      return {
+        shared_enabled: sharedEnabled,
+        revoked_before_ms: sharedRevokedBeforeMs,
+      };
+    },
     spendNonce(sid, nonce) {
       const key = `${sid}:${nonce}`;
       if (spentNonces.has(key)) return false;
       spentNonces.add(key);
       return true;
     },
-    isRevoked(sid, issuedAtMs) {
+    isRevoked(sid, issuedAtMs, role = SESSION_ROLES.OPERATOR) {
       if (revokedSids.has(String(sid))) {
         return { revoked: true, reason: revokedSids.get(String(sid)).reason };
       }
       if (revokedBeforeMs > 0 && (!Number.isFinite(issuedAtMs) || issuedAtMs <= revokedBeforeMs)) {
         return { revoked: true, reason: 'OWNER_GLOBAL_REVOCATION' };
+      }
+      if (role !== SESSION_ROLES.OWNER) {
+        if (!sharedEnabled) {
+          return { revoked: true, reason: 'SHARED_ACCESS_LOCKED' };
+        }
+        if (sharedRevokedBeforeMs > 0 && (!Number.isFinite(issuedAtMs) || issuedAtMs <= sharedRevokedBeforeMs)) {
+          return { revoked: true, reason: 'SHARED_ACCESS_REVOKED' };
+        }
       }
       return { revoked: false, reason: null };
     },
@@ -321,11 +347,18 @@ export async function decodeAndVerifyReconSalonSession(
       503,
     );
   }
-  const rev = await revocationStore.isRevoked(claims.sid, claims.iat_ms);
+  const rev = await revocationStore.isRevoked(claims.sid, claims.iat_ms, claims.role);
   if (rev?.revoked) {
+    const code = rev.reason === 'VERIFIED_EXIT'
+      ? 'session-revoked-by-verified-exit'
+      : rev.reason === 'SHARED_ACCESS_LOCKED'
+        ? 'shared-access-locked'
+        : 'session-revoked';
     throw new ReconSalonSessionError(
-      rev.reason === 'VERIFIED_EXIT' ? 'session-revoked-by-verified-exit' : 'session-revoked',
-      'Operator session has been invalidated and may not be replayed.',
+      code,
+      rev.reason === 'SHARED_ACCESS_LOCKED'
+        ? 'Shared Recon Salon operator access has been locked by the owner.'
+        : 'Operator session has been invalidated and may not be replayed.',
       401,
     );
   }
@@ -356,7 +389,7 @@ export async function rotateSessionIntent(
       503,
     );
   }
-  const rev = await revocationStore.isRevoked(session.sid, session.iat_ms);
+  const rev = await revocationStore.isRevoked(session.sid, session.iat_ms, session.role);
   if (rev?.revoked) {
     throw new ReconSalonSessionError(
       rev.reason === 'VERIFIED_EXIT' ? 'session-revoked-by-verified-exit' : 'session-revoked',

@@ -21,9 +21,9 @@
   },
   "counts": {
     "frozen_files": 20,
-    "v3_engine_files": 52,
+    "v3_engine_files": 53,
     "presentation_files": 39,
-    "total_tracked_files": 111
+    "total_tracked_files": 112
   },
   "files": [
     {
@@ -190,8 +190,8 @@
       "repo_path": "app/wild-field/recon-salon/index.html",
       "served_path": "/wild-field/recon-salon/index.html",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 11220,
-      "sha256": "3e65fd297e3ab5621d360bae14ea7076990eaaec47c3bd75b9be762b79717fc3",
+      "bytes": 13686,
+      "sha256": "da073b74c6fe235dbb9bf4e7cfa58ab807743648d044c16005e43d46690225cb",
       "presentation_version": "recon-salon-observatory/v4.1"
     },
     {
@@ -686,16 +686,16 @@
       "repo_path": "app/wild-field/recon-salon/observatory.css",
       "served_path": "/wild-field/recon-salon/observatory.css",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 21148,
-      "sha256": "939a74bca0ce97d6fb5380ad52841d3827625b7b73766a0fd8078bd31474dbcc",
+      "bytes": 24924,
+      "sha256": "3cd878f1fe2e4d57de1576ee9a9791ff28506232c49e5da3e757da44a43e8d58",
       "presentation_version": "recon-salon-observatory/v4.1"
     },
     {
       "repo_path": "app/wild-field/recon-salon/observatory-app.js",
       "served_path": "/wild-field/recon-salon/observatory-app.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 176561,
-      "sha256": "24b9427e0bc828744a8858fdc517b2a207e86ed6a48c2b8c55181f19799de59a",
+      "bytes": 193856,
+      "sha256": "099155bc905a09b3fad7f3a21a7b5a91c98e14555f597e18a344c1b10a0d1714",
       "presentation_version": "recon-salon-observatory/v4.1"
     },
     {
@@ -912,6 +912,14 @@
       "classification": "RECON_SALON_V3_ENGINE",
       "bytes": 149778,
       "sha256": "859229ecb20bc6d5f45874a5ed6f3bbd488e99c021842e0ff81e1e99335b7516",
+      "apparatus_version": "3.0.0-wild-field"
+    },
+    {
+      "repo_path": "app/engine/recon-salon-v3/observatory/local-gate-verifier.js",
+      "served_path": "/engine/recon-salon-v3/observatory/local-gate-verifier.js",
+      "classification": "RECON_SALON_V3_ENGINE",
+      "bytes": 10423,
+      "sha256": "6a80943c87853783943962f332654158fe76da41af52e3d44169c2114021cbb0",
       "apparatus_version": "3.0.0-wild-field"
     }
   ],

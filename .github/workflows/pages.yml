@@ -38,6 +38,13 @@ jobs:
       - run: npm ci
       - name: Run one bounded publication smoke
         run: node tests/tcp-smoke.test.mjs
+      - name: Prune de-published Recon Salon surfaces before GitHub Pages upload
+        run: |
+          rm -rf ./app/wild-field/recon-salon ./app/wild-field/reconstruction-lab ./app/engine/recon-salon-v3 ./app/engine/reconstruction-lab
+          test ! -e ./app/wild-field/recon-salon
+          test ! -e ./app/wild-field/reconstruction-lab
+          test ! -e ./app/engine/recon-salon-v3
+          test ! -e ./app/engine/reconstruction-lab
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

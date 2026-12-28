@@ -21,6 +21,12 @@ test('Recon Salon Observatory HTML preserves branding, preflight, frozen lab-ui.
   assert.match(html, /<h1[^>]*>Recon Salon<\/h1>/);
   assert.match(html, /Wild Field Reconstruction Observatory/);
   assert.match(html, /<meta\s+name="robots"\s+content="noindex, nofollow, noarchive">/);
+  assert.match(html, /id="recon-session-membrane"/);
+  assert.match(html, /id="obs-shell"\s+hidden/);
+  assert.match(html, /id="recon-gate-secret"/);
+  assert.match(html, /id="recon-gate-file-input"/);
+  assert.match(html, /id="btn-shared-access-control"/);
+  assert.match(html, /id="btn-lock-gate"/);
   assert.match(html, /id="td613-sitewide-reset-preflight"/);
   assert.match(html, /src="\.\.\/reconstruction-lab\/lab-ui\.js"/);
   assert.match(html, /src="\.\/observatory-app\.js"/);
@@ -166,13 +172,12 @@ test('Clean-house architectural & OPSEC hygiene: zero invented lore, cover-blowi
   assert.doesNotMatch(symSrc, /['"]anthropic-dangerous-direct-browser-access['"]\s*:/, 'Must not transmit prohibited Anthropic header');
 });
 
-test('vercel.json routes /wild-field/recon-salon/ cleanly with zero bell-archive hijack and zero duplicates', () => {
+test('vercel.json and GitHub Pages de-publish Recon Salon cleanly while preserving Git source and Giving-style gate', () => {
   const vercel = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));
   assert.equal(vercel.git?.deploymentEnabled, false);
 
   const reconRedirects = (vercel.redirects || []).filter((r) => r.source === '/wild-field/recon-salon');
-  assert.equal(reconRedirects.length, 1, 'Expected exactly one /wild-field/recon-salon -> /wild-field/recon-salon/ redirect');
-  assert.equal(reconRedirects[0]?.destination, '/wild-field/recon-salon/');
+  assert.equal(reconRedirects.length, 0, 'De-published Recon Salon must not carry a public redirect');
 
   const bellHijacks = (vercel.redirects || []).filter((r) => /bell-archive/i.test(String(r.destination || '')));
   assert.equal(bellHijacks.length, 0, 'Must not redirect /wild-field/recon-salon/ to /bell-archive/');
@@ -181,14 +186,34 @@ test('vercel.json routes /wild-field/recon-salon/ cleanly with zero bell-archive
   assert.equal(new Set(sources).size, sources.length, 'vercel.json redirects must contain zero duplicate sources');
 
   const rewrites = vercel.rewrites || [];
+  const appFallbackIdx = rewrites.findIndex((r) => r.source === '/app/(.*)');
+  const catchAllIdx = rewrites.findIndex((r) => r.source === '/(.*)');
+  assert.ok(appFallbackIdx >= 0 && catchAllIdx > appFallbackIdx, 'vercel.json must retain /app/(.*) and /(.*) fallbacks');
+  for (const depubSource of [
+    '/wild-field/recon-salon',
+    '/wild-field/recon-salon/',
+    '/wild-field/recon-salon/(.*)',
+    '/app/wild-field/recon-salon/(.*)',
+    '/wild-field/reconstruction-lab/(.*)',
+    '/app/wild-field/reconstruction-lab/(.*)',
+    '/engine/recon-salon-v3/(.*)',
+    '/engine/reconstruction-lab/(.*)',
+  ]) {
+    const idx = rewrites.findIndex((r) => r.source === depubSource);
+    assert.ok(idx >= 0 && idx < appFallbackIdx, `Missing or misordered 410 Gone de-publication rewrite for ${depubSource}`);
+    assert.equal(rewrites[idx].destination, '/api/khonapolit?operation=recon-salon-depublished');
+  }
+
   assert.equal(rewrites.find((r) => r.source === '/wild-field/')?.destination, '/app/wild-field/index.html');
   const wildField = fs.readFileSync(path.join(salonDir, '..', 'index.html'), 'utf8');
-  assert.match(wildField, /href="\/wild-field\/recon-salon\/"/);
+  assert.doesNotMatch(wildField, /href="\/wild-field\/recon-salon\/"/, 'Public Wild Field directory must not link to de-published Recon Salon');
   assert.match(wildField, /href="\/the-same-floor-twice"/);
-  assert.ok(
-    rewrites.some((r) => r.source === '/(.*)' && r.destination === '/app/$1'),
-    'vercel.json must retain the /(.*) -> /app/$1 catch-all rewrite',
-  );
+
+  const llmsTxt = fs.readFileSync(path.join(root, 'app', 'llms.txt'), 'utf8');
+  assert.doesNotMatch(llmsTxt, /\/wild-field\/recon-salon\//, 'Public llms.txt must not advertise de-published Recon Salon');
+
+  const pagesWorkflow = fs.readFileSync(path.join(root, '.github', 'workflows', 'pages.yml'), 'utf8');
+  assert.match(pagesWorkflow, /rm -rf \.\/app\/wild-field\/recon-salon \.\/app\/wild-field\/reconstruction-lab \.\/app\/engine\/recon-salon-v3 \.\/app\/engine\/reconstruction-lab/);
 });
 
 test('RS-1861-R06 & R07: Standalone offline bundle embeds exact byte-identical V2.1 materials + provenance and Observatory cleanly separates 5 exit/rest operations', () => {

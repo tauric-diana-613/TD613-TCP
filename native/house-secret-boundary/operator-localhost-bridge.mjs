@@ -78,6 +78,7 @@ import {
   signAirgapOrderBEnvelopeOffline,
   verifySignedAirgapOrderBReturn,
 } from './airgap-signing-envelope.mjs';
+import { parseLocalGateSecretText } from '../../app/engine/recon-salon-v3/observatory/local-gate-verifier.js';
 import {
   evaluateLiveNc1CrossCurveLift,
   reconstructLiveAllowancePosetMobius,
@@ -2457,15 +2458,21 @@ if (isMain) {
   const args = process.argv.slice(2);
   let cliPort = Number(process.env.TD613_RECON_LOCAL_PORT || 6133);
   let cliSecret = null;
+  let cliSecretFile = process.env.TD613_RECON_SALON_LOCAL_GATE_SECRET_FILE || '';
   let cliAllowLoopbackRpc = process.env.TD613_ALLOW_LOOPBACK_RPC === '1';
   let cliAllowPrivateRpc = process.env.TD613_ALLOW_PRIVATE_RPC === '1';
   let cliSyntheticOnly = process.env.TD613_SYNTHETIC_ONLY === '1';
   for (let i = 0; i < args.length; i += 1) {
     if (args[i] === '--port' && args[i + 1]) cliPort = Number(args[++i]);
     if (args[i] === '--secret' && args[i + 1]) cliSecret = args[++i];
+    if (args[i] === '--secret-file' && args[i + 1]) cliSecretFile = args[++i];
     if (args[i] === '--allow-loopback-rpc') cliAllowLoopbackRpc = true;
     if (args[i] === '--allow-private-rpc') cliAllowPrivateRpc = true;
     if (args[i] === '--synthetic-only') cliSyntheticOnly = true;
+  }
+  if (!cliSecret && cliSecretFile) {
+    const resolvedSecretFile = path.resolve(cliSecretFile);
+    cliSecret = parseLocalGateSecretText(fs.readFileSync(resolvedSecretFile, 'utf8'));
   }
 
   createOperatorLocalhostBridge({

@@ -28,6 +28,14 @@ import {
   enforceServerSessionReceiptBoundary,
 } from '../server/recon-salon/receipts.js';
 import { reconSalonSessionHandler } from '../server/recon-salon/handler.js';
+import { reconSalonDepublishedHandler } from '../server/recon-salon/depublished.js';
+import {
+  LOCAL_GATE_VERIFIER_SCHEMA,
+  parseLocalGateSecretText,
+  derivePbkdf2Sha256Hex,
+  verifyLocalGateSecret,
+  createLocalGateRateLimiter,
+} from '../app/engine/recon-salon-v3/observatory/local-gate-verifier.js';
 import {
   SESSION_LIFECYCLE_STATES,
   initialSessionLifecycleState,
@@ -127,6 +135,7 @@ function extractCookieValue(setCookieHeader) {
 function createSharedNeonSqlMockFetch({ failUpstream = false, storeId = 'mock-neon' } = {}) {
   const state = {
     epoch: new Map([['global', { id: 'global', revoked_before_ms: 0 }]]),
+    sharedAccess: new Map([['global', { id: 'global', shared_enabled: true, revoked_before_ms: 0 }]]),
     revokedSids: new Map(),
     spentNonces: new Map(),
   };
@@ -142,6 +151,24 @@ function createSharedNeonSqlMockFetch({ failUpstream = false, storeId = 'mock-ne
     let rows = [];
     if (q.startsWith('CREATE TABLE IF NOT EXISTS')) {
       rows = [];
+    } else if (q.startsWith('INSERT INTO td613_recon_salon_shared_access') && q.includes('ON CONFLICT (id) DO NOTHING')) {
+      const id = String(params[0]);
+      if (!state.sharedAccess.has(id)) state.sharedAccess.set(id, { id, shared_enabled: true, revoked_before_ms: 0 });
+    } else if (q.startsWith('SELECT shared_enabled, revoked_before_ms FROM td613_recon_salon_shared_access')) {
+      const row = state.sharedAccess.get(String(params[0]));
+      rows = row ? [{ shared_enabled: row.shared_enabled, revoked_before_ms: String(row.revoked_before_ms) }] : [];
+    } else if (q.startsWith('UPDATE td613_recon_salon_shared_access')) {
+      const enabled = Boolean(params[0]);
+      const atMs = Number(params[1]);
+      const id = String(params[2]);
+      const prev = state.sharedAccess.get(id) || { id, shared_enabled: true, revoked_before_ms: 0 };
+      const next = {
+        id,
+        shared_enabled: enabled,
+        revoked_before_ms: enabled ? prev.revoked_before_ms : Math.max(prev.revoked_before_ms, atMs),
+      };
+      state.sharedAccess.set(id, next);
+      rows = [{ shared_enabled: next.shared_enabled, revoked_before_ms: String(next.revoked_before_ms) }];
     } else if (q.startsWith('INSERT INTO td613_recon_salon_revocation_epoch') && q.includes('ON CONFLICT (id) DO NOTHING')) {
       const id = String(params[0]);
       if (!state.epoch.has(id)) state.epoch.set(id, { id, revoked_before_ms: 0 });
@@ -1025,4 +1052,133 @@ test('OG-04.3: Shared-cookie reconciliation across Tab A cached CONFIRMED_ANONYM
     assert.equal(netFailRes.remoteStatus, 'FAILED_TRANSPORT_UNRESOLVED');
     assert.equal(netFailRes.resultingLifecycleState, SESSION_LIFECYCLE_STATES.REVOCATION_UNRESOLVED);
   }
+});
+
+test('Giving-parity shared-access Neon kill-switch, HTTP 410 de-publication handler, and PBKDF2 local archive gate verifier', async () => {
+  // 1. Cold-start cross-instance Neon shared-access lock evicts OPERATOR while preserving OWNER
+  const neonMock = createSharedNeonSqlMockFetch({ storeId: 'shared-access-neon-test' });
+  const envWithNeon = { ...INDEPENDENT_ENV, TD613_RECON_SALON_NEON_DATABASE_URL: NEON_RECON_URL };
+  const t0 = 1_767_000_000_000;
+
+  const opLogin = await invoke(
+    makeReq('session.create', { access_secret: INDEPENDENT_ENV.TD613_RECON_SALON_ACCESS_SECRET }),
+    { env: envWithNeon, revocationStore: null, fetchImpl: neonMock, nowMs: t0 },
+  );
+  assert.equal(opLogin.status, 200);
+  const opCookie = extractCookieValue(opLogin.headers['set-cookie']);
+  const opNonce = opLogin.body.session.intent_nonce;
+
+  const ownerLogin = await invoke(
+    makeReq('session.create', { access_secret: INDEPENDENT_ENV.TD613_RECON_SALON_OWNER_SECRET }),
+    { env: envWithNeon, revocationStore: null, fetchImpl: neonMock, nowMs: t0 + 100 },
+  );
+  assert.equal(ownerLogin.status, 200);
+  assert.equal(ownerLogin.body.session.role, SESSION_ROLES.OWNER);
+  let ownerCookie = extractCookieValue(ownerLogin.headers['set-cookie']);
+  let ownerNonce = ownerLogin.body.session.intent_nonce;
+
+  // Non-owner cannot revoke shared access
+  const opTryLock = await invoke(
+    makeReq('session.shared-access.revoke', { owner_secret: INDEPENDENT_ENV.TD613_RECON_SALON_OWNER_SECRET }, { cookie: opCookie, nonce: opNonce }),
+    { env: envWithNeon, revocationStore: null, fetchImpl: neonMock, nowMs: t0 + 200 },
+  );
+  assert.equal(opTryLock.status, 403);
+
+  // Owner locks shared access via Neon
+  const lockRes = await invoke(
+    makeReq('session.shared-access.revoke', { owner_secret: INDEPENDENT_ENV.TD613_RECON_SALON_OWNER_SECRET }, { cookie: ownerCookie, nonce: ownerNonce }),
+    { env: envWithNeon, revocationStore: null, fetchImpl: neonMock, nowMs: t0 + 500 },
+  );
+  assert.equal(lockRes.status, 200);
+  assert.equal(lockRes.body.data.shared_access, 'LOCKED');
+  ownerCookie = extractCookieValue(lockRes.headers['set-cookie']);
+  ownerNonce = lockRes.body.session.intent_nonce;
+
+  // Existing OPERATOR session evicted immediately; new OPERATOR login blocked; OWNER still active
+  const opEvicted = await invoke(
+    makeReq('operator.vault-export', {}, { cookie: opCookie, nonce: opNonce }),
+    { env: envWithNeon, revocationStore: null, fetchImpl: neonMock, nowMs: t0 + 600 },
+  );
+  assert.equal(opEvicted.status, 401);
+  assert.equal(opEvicted.body.error.code, 'shared-access-locked');
+
+  const opBlockedLogin = await invoke(
+    makeReq('session.create', { access_secret: INDEPENDENT_ENV.TD613_RECON_SALON_ACCESS_SECRET }),
+    { env: envWithNeon, revocationStore: null, fetchImpl: neonMock, nowMs: t0 + 700 },
+  );
+  assert.equal(opBlockedLogin.status, 401);
+  assert.equal(opBlockedLogin.body.error.code, 'shared-access-locked');
+
+  const ownerStatusWhileLocked = await invoke(
+    makeReq('session.shared-access.status', {}, { cookie: ownerCookie }),
+    { env: envWithNeon, revocationStore: null, fetchImpl: neonMock, nowMs: t0 + 800 },
+  );
+  assert.equal(ownerStatusWhileLocked.status, 200);
+  assert.equal(ownerStatusWhileLocked.body.data.shared_access, 'LOCKED');
+
+  // Owner reopens shared access; old OPERATOR session remains revoked while fresh login succeeds
+  const reopenRes = await invoke(
+    makeReq('session.shared-access.enable', { owner_secret: INDEPENDENT_ENV.TD613_RECON_SALON_OWNER_SECRET }, { cookie: ownerCookie, nonce: ownerNonce }),
+    { env: envWithNeon, revocationStore: null, fetchImpl: neonMock, nowMs: t0 + 1000 },
+  );
+  assert.equal(reopenRes.status, 200);
+  assert.equal(reopenRes.body.data.shared_access, 'OPEN');
+
+  const staleOpStillRejected = await invoke(
+    makeReq('operator.vault-export', {}, { cookie: opCookie, nonce: opNonce }),
+    { env: envWithNeon, revocationStore: null, fetchImpl: neonMock, nowMs: t0 + 1100 },
+  );
+  assert.equal(staleOpStillRejected.status, 401);
+
+  const freshOpLogin = await invoke(
+    makeReq('session.create', { access_secret: INDEPENDENT_ENV.TD613_RECON_SALON_ACCESS_SECRET }),
+    { env: envWithNeon, revocationStore: null, fetchImpl: neonMock, nowMs: t0 + 1200 },
+  );
+  assert.equal(freshOpLogin.status, 200);
+
+  // 2. Public de-publication handler returns HTTP 410 Gone with no-store + noindex (HTML & JSON)
+  const runDepub = (accept) => {
+    const hdrs = {};
+    let body = '';
+    const res = { statusCode: 200, setHeader(k, v) { hdrs[k.toLowerCase()] = v; }, end(c) { body = String(c || ''); } };
+    khonapolitHandler({ method: 'GET', url: '/api/khonapolit?operation=recon-salon-depublished', headers: { accept } }, res);
+    return { status: res.statusCode, headers: hdrs, body };
+  };
+  const depubHtml = runDepub('text/html');
+  assert.equal(depubHtml.status, 410);
+  assert.match(depubHtml.headers['cache-control'], /no-store/);
+  assert.match(depubHtml.headers['x-robots-tag'], /noindex/);
+  assert.match(depubHtml.body, /Recon Salon is not publicly deployed/);
+
+  const depubJson = runDepub('application/json');
+  assert.equal(depubJson.status, 410);
+  assert.equal(JSON.parse(depubJson.body).error.code, 'recon-salon-depublished');
+  assert.equal(JSON.parse(depubJson.body).public_deployment_active, false);
+
+  // 3. Offline PBKDF2-HMAC-SHA256 local archive gate verifier
+  const parsedKey = parseLocalGateSecretText('# comment\nOPERATOR_GATE_SECRET=td613_rs_local_test_secret_9876543210\n');
+  assert.equal(parsedKey, 'td613_rs_local_test_secret_9876543210');
+  const saltHex = '00112233445566778899aabbccddeeff';
+  const derivedHex = await derivePbkdf2Sha256Hex(parsedKey, saltHex, 100_000);
+  const verifier = {
+    schema: LOCAL_GATE_VERIFIER_SCHEMA,
+    mode: 'PBKDF2_VERIFIER_LOCKED',
+    algorithm: 'PBKDF2-HMAC-SHA256',
+    iterations: 100_000,
+    salt_hex: saltHex,
+    verifier_hex: derivedHex,
+    key_fingerprint_sha256_prefix: 'aabbccddeeff',
+  };
+  assert.equal((await verifyLocalGateSecret(parsedKey, verifier)).ok, true);
+  assert.equal((await verifyLocalGateSecret('wrong-operator-secret-value-1234', verifier)).ok, false);
+  const walletAttempt = await verifyLocalGateSecret('abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about', verifier);
+  assert.equal(walletAttempt.ok, false);
+  assert.equal(walletAttempt.code, 'WALLET_CREDENTIAL_PROHIBITED_AT_FRONT_DOOR');
+
+  const limiter = createLocalGateRateLimiter({ maxAttempts: 2, windowMs: 60_000 });
+  assert.equal(limiter.check(1000).allowed, true);
+  limiter.recordFailure(1000);
+  limiter.recordFailure(1001);
+  assert.equal(limiter.check(1002).allowed, false);
+  assert.equal(limiter.check(62_000).allowed, true);
 });

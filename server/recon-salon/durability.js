@@ -11,8 +11,45 @@ import {
 const EPOCH_TABLE = 'td613_recon_salon_revocation_epoch';
 const REVOKED_SIDS_TABLE = 'td613_recon_salon_revoked_sids';
 const SPENT_NONCES_TABLE = 'td613_recon_salon_spent_nonces';
+const SHARED_ACCESS_TABLE = 'td613_recon_salon_shared_access';
 const GLOBAL_EPOCH_ID = 'global';
 const schemaReadyByEndpoint = new Set();
+const sharedAccessReadyByEndpoint = new Set();
+
+function normalizeSharedAccessRow(row = null) {
+  if (!row) return { shared_enabled: true, revoked_before_ms: 0 };
+  const enabled = row.shared_enabled === true || row.shared_enabled === 'true' || row.shared_enabled === 1 || row.shared_enabled === '1';
+  const revoked = Number(row.revoked_before_ms || 0);
+  return {
+    shared_enabled: enabled,
+    revoked_before_ms: Number.isFinite(revoked) && revoked > 0 ? revoked : 0,
+  };
+}
+
+async function ensureNeonSharedAccessTable(config, fetchImpl) {
+  const cacheKey = `${config.hostDigest}:${typeof fetchImpl?.__storeId === 'string' ? fetchImpl.__storeId : 'default'}`;
+  if (sharedAccessReadyByEndpoint.has(cacheKey)) return;
+  await executeNeonSql(
+    config,
+    `CREATE TABLE IF NOT EXISTS ${SHARED_ACCESS_TABLE} (
+      id text PRIMARY KEY,
+      shared_enabled boolean NOT NULL DEFAULT true,
+      revoked_before_ms bigint NOT NULL DEFAULT 0,
+      updated_at timestamptz NOT NULL DEFAULT now()
+    )`,
+    [],
+    fetchImpl,
+  );
+  await executeNeonSql(
+    config,
+    `INSERT INTO ${SHARED_ACCESS_TABLE} (id, shared_enabled, revoked_before_ms)
+     VALUES ($1, true, 0)
+     ON CONFLICT (id) DO NOTHING`,
+    [GLOBAL_EPOCH_ID],
+    fetchImpl,
+  );
+  sharedAccessReadyByEndpoint.add(cacheKey);
+}
 
 function normalizePgIdentity(connectionString) {
   let parsed;
@@ -184,6 +221,7 @@ async function ensureNeonTables(config, fetchImpl) {
     [],
     fetchImpl,
   );
+  await ensureNeonSharedAccessTable(config, fetchImpl);
   schemaReadyByEndpoint.add(cacheKey);
 }
 
@@ -206,7 +244,7 @@ export function createDurableNeonRevocationStore({
     async ensureReady() {
       await ensureNeonTables(config, fetchImpl);
     },
-    async isRevoked(sid, issuedAtMs) {
+    async isRevoked(sid, issuedAtMs, role = 'OPERATOR') {
       if (!sid) return { revoked: true, reason: 'MISSING_SID' };
       await ensureNeonTables(config, fetchImpl);
 
@@ -234,7 +272,48 @@ export function createDurableNeonRevocationStore({
         return { revoked: true, reason: 'OWNER_GLOBAL_REVOCATION' };
       }
 
+      if (role !== 'OWNER') {
+        const sharedRows = await executeNeonSql(
+          config,
+          `SELECT shared_enabled, revoked_before_ms FROM ${SHARED_ACCESS_TABLE} WHERE id = $1 LIMIT 1`,
+          [GLOBAL_EPOCH_ID],
+          fetchImpl,
+        );
+        const sharedState = normalizeSharedAccessRow(sharedRows[0]);
+        if (!sharedState.shared_enabled) {
+          return { revoked: true, reason: 'SHARED_ACCESS_LOCKED' };
+        }
+        if (sharedState.revoked_before_ms > 0 && (!Number.isFinite(Number(issuedAtMs)) || Number(issuedAtMs) <= sharedState.revoked_before_ms)) {
+          return { revoked: true, reason: 'SHARED_ACCESS_REVOKED' };
+        }
+      }
+
       return { revoked: false, reason: null };
+    },
+    async getSharedAccessState() {
+      await ensureNeonSharedAccessTable(config, fetchImpl);
+      const rows = await executeNeonSql(
+        config,
+        `SELECT shared_enabled, revoked_before_ms FROM ${SHARED_ACCESS_TABLE} WHERE id = $1 LIMIT 1`,
+        [GLOBAL_EPOCH_ID],
+        fetchImpl,
+      );
+      return normalizeSharedAccessRow(rows[0]);
+    },
+    async setSharedAccess(enabled, atMs = Date.now()) {
+      await ensureNeonSharedAccessTable(config, fetchImpl);
+      const rows = await executeNeonSql(
+        config,
+        `UPDATE ${SHARED_ACCESS_TABLE}
+         SET shared_enabled = $1,
+             revoked_before_ms = CASE WHEN $1::boolean = false THEN GREATEST(revoked_before_ms, $2::bigint) ELSE revoked_before_ms END,
+             updated_at = now()
+         WHERE id = $3
+         RETURNING shared_enabled, revoked_before_ms`,
+        [Boolean(enabled), Number(atMs), GLOBAL_EPOCH_ID],
+        fetchImpl,
+      );
+      return normalizeSharedAccessRow(rows[0]);
     },
     async revokeSid(sid, reason = 'REVOKED', atMs = Date.now()) {
       await ensureNeonTables(config, fetchImpl);
@@ -342,15 +421,17 @@ export function createFileBackedAtomicRevocationStore({ filePath }) {
 
   const readState = () => {
     if (!fs.existsSync(absPath)) {
-      return { revokedSids: {}, spentNonces: {}, revokedBeforeMs: 0 };
+      return { revokedSids: {}, spentNonces: {}, revokedBeforeMs: 0, sharedEnabled: true, sharedRevokedBeforeMs: 0 };
     }
     const raw = fs.readFileSync(absPath, 'utf8');
-    if (!raw.trim()) return { revokedSids: {}, spentNonces: {}, revokedBeforeMs: 0 };
+    if (!raw.trim()) return { revokedSids: {}, spentNonces: {}, revokedBeforeMs: 0, sharedEnabled: true, sharedRevokedBeforeMs: 0 };
     const parsed = JSON.parse(raw);
     return {
       revokedSids: parsed?.revokedSids && typeof parsed.revokedSids === 'object' ? parsed.revokedSids : {},
       spentNonces: parsed?.spentNonces && typeof parsed.spentNonces === 'object' ? parsed.spentNonces : {},
       revokedBeforeMs: Number(parsed?.revokedBeforeMs || 0),
+      sharedEnabled: parsed?.sharedEnabled !== false,
+      sharedRevokedBeforeMs: Number(parsed?.sharedRevokedBeforeMs || 0),
     };
   };
 
@@ -373,7 +454,7 @@ export function createFileBackedAtomicRevocationStore({ filePath }) {
   return Object.freeze({
     mode: 'FILE_LOCKED_DURABLE',
     durable: true,
-    async isRevoked(sid, issuedAtMs) {
+    async isRevoked(sid, issuedAtMs, role = 'OPERATOR') {
       if (!sid) return { revoked: true, reason: 'MISSING_SID' };
       return withLock((st) => {
         if (st.revokedSids[sid]) {
@@ -382,7 +463,34 @@ export function createFileBackedAtomicRevocationStore({ filePath }) {
         if (st.revokedBeforeMs > 0 && (!Number.isFinite(Number(issuedAtMs)) || Number(issuedAtMs) <= st.revokedBeforeMs)) {
           return { revoked: true, reason: 'OWNER_GLOBAL_REVOCATION' };
         }
+        if (role !== 'OWNER') {
+          if (st.sharedEnabled === false) {
+            return { revoked: true, reason: 'SHARED_ACCESS_LOCKED' };
+          }
+          if (st.sharedRevokedBeforeMs > 0 && (!Number.isFinite(Number(issuedAtMs)) || Number(issuedAtMs) <= st.sharedRevokedBeforeMs)) {
+            return { revoked: true, reason: 'SHARED_ACCESS_REVOKED' };
+          }
+        }
         return { revoked: false, reason: null };
+      });
+    },
+    async getSharedAccessState() {
+      return withLock((st) => ({
+        shared_enabled: st.sharedEnabled !== false,
+        revoked_before_ms: Number(st.sharedRevokedBeforeMs || 0),
+      }));
+    },
+    async setSharedAccess(enabled, atMs = Date.now()) {
+      return withLock((st) => {
+        st.sharedEnabled = Boolean(enabled);
+        if (!st.sharedEnabled) {
+          st.sharedRevokedBeforeMs = Math.max(Number(st.sharedRevokedBeforeMs || 0), Number(atMs));
+        }
+        writeStateAtomic(st);
+        return {
+          shared_enabled: st.sharedEnabled,
+          revoked_before_ms: Number(st.sharedRevokedBeforeMs || 0),
+        };
       });
     },
     async revokeSid(sid, reason = 'REVOKED', atMs = Date.now()) {

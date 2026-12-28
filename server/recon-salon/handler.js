@@ -349,9 +349,23 @@ export async function reconSalonSessionHandler(
         env,
         nowMs: effectiveNowMs,
       });
-      const initialRevCheck = await store.isRevoked(created.claims.sid, created.claims.iat_ms);
+      if (created.claims.role !== SESSION_ROLES.OWNER && typeof store.getSharedAccessState === 'function') {
+        const sharedState = await store.getSharedAccessState();
+        if (sharedState && sharedState.shared_enabled === false) {
+          throw new ReconSalonSessionError(
+            'shared-access-locked',
+            'Shared Recon Salon operator access has been locked by the owner.',
+            401,
+          );
+        }
+      }
+      const initialRevCheck = await store.isRevoked(created.claims.sid, created.claims.iat_ms, created.claims.role);
       if (initialRevCheck?.revoked) {
-        throw new ReconSalonSessionError('session-revoked', 'Session rejected by revocation boundary.', 401);
+        throw new ReconSalonSessionError(
+          initialRevCheck.reason === 'SHARED_ACCESS_LOCKED' ? 'shared-access-locked' : 'session-revoked',
+          'Session rejected by revocation boundary.',
+          401,
+        );
       }
       res.setHeader('Set-Cookie', created.cookie);
       return sendGuardedJson(res, {
@@ -417,11 +431,16 @@ export async function reconSalonSessionHandler(
       });
     }
 
-    if (body.operation === 'owner.revoke-all' || body.operation === 'owner.rotation-status') {
+    if (
+      body.operation === 'owner.revoke-all'
+      || body.operation === 'owner.rotation-status'
+      || body.operation === 'session.shared-access.revoke'
+      || body.operation === 'session.shared-access.enable'
+    ) {
       if (session.role !== SESSION_ROLES.OWNER) {
         throw new ReconSalonSessionError(
           'owner-role-required',
-          'Global operator session revocation requires OWNER role.',
+          'Owner access control requires OWNER role.',
           403,
         );
       }
@@ -443,6 +462,66 @@ export async function reconSalonSessionHandler(
         activeSession = rotated.claims;
         res.setHeader('Set-Cookie', rotated.cookie);
       }
+    }
+
+    if (body.operation === 'session.shared-access.status') {
+      const configured = Boolean(credStatus.ownerReady && typeof store.getSharedAccessState === 'function');
+      const sharedState = configured ? await store.getSharedAccessState() : { shared_enabled: true, revoked_before_ms: 0 };
+      return sendGuardedJson(res, {
+        statusCode: 200,
+        ok: true,
+        requestId: body.request_id,
+        operation: body.operation,
+        executionBoundary: EXECUTION_BOUNDARIES.OPERATOR_AUTHENTICATED,
+        outcome: 'COMPLETED',
+        sessionSummary: publicSessionSummary(activeSession),
+        data: {
+          schema: 'td613.recon-salon.shared-access-state/v1',
+          configured,
+          role: activeSession.role,
+          owner_session: activeSession.role === SESSION_ROLES.OWNER,
+          shared_access: configured ? (sharedState.shared_enabled ? 'OPEN' : 'LOCKED') : 'UNMANAGED',
+          sessions_issued_before_last_lock_rejected: Boolean(sharedState.revoked_before_ms > 0),
+          durableRevocationMode: store.mode,
+        },
+        env,
+        extraSensitiveTokens,
+      });
+    }
+
+    if (body.operation === 'session.shared-access.revoke' || body.operation === 'session.shared-access.enable') {
+      assertOwnerSecret(body?.payload?.owner_secret, env);
+      if (typeof store.setSharedAccess !== 'function') {
+        throw new ReconSalonSessionError(
+          'shared-access-control-unavailable',
+          'Durable shared-access control is unavailable on the active revocation store.',
+          503,
+        );
+      }
+      const nextEnabled = body.operation === 'session.shared-access.enable';
+      const updated = await store.setSharedAccess(nextEnabled, effectiveNowMs);
+      return sendGuardedJson(res, {
+        statusCode: 200,
+        ok: true,
+        requestId: body.request_id,
+        operation: body.operation,
+        executionBoundary: EXECUTION_BOUNDARIES.OPERATOR_AUTHENTICATED,
+        outcome: nextEnabled ? 'SHARED_ACCESS_REOPENED' : 'SHARED_ACCESS_LOCKED',
+        sessionSummary: publicSessionSummary(activeSession),
+        data: {
+          schema: 'td613.recon-salon.shared-access-state/v1',
+          configured: true,
+          role: activeSession.role,
+          owner_session: true,
+          shared_access: updated.shared_enabled ? 'OPEN' : 'LOCKED',
+          sessions_issued_before_last_lock_rejected: Boolean(updated.revoked_before_ms > 0),
+          owner_session_required_to_reopen: true,
+          shared_secret_changed: false,
+          durableRevocationMode: store.mode,
+        },
+        env,
+        extraSensitiveTokens,
+      });
     }
 
     if (body.operation === 'owner.revoke-all') {
