@@ -91,6 +91,7 @@ import {
 } from './td613-unbraided-janus-coupled-bridge.js';
 import { runZetaBoUnbraidedFusionSuite } from './td613-zeta-bo-unbraided-fusion.js';
 import { runZetaBoJanusCoupledSuite } from './td613-zeta-bo-janus-coupled-core.js';
+import { runQuadridirectionalFourArchiveMatrixSuite } from './td613-quadridirectional-four-archive-matrix.js';
 
 export const SYMBIOTIC_SEAM_ROUTER_SCHEMA = 'td613.symbiotic.federated-seam-router/v1';
 
@@ -565,6 +566,13 @@ export async function runSymbioticFederatedSeamTraversal({
   const ch11ZetaBoJanus0204 = runZetaBoJanusCoupledSuite({
     includeLayer1MutantCrucible: Boolean(includeMutantBattery),
   });
+  const ch11QuadridirectionalMatrix = runQuadridirectionalFourArchiveMatrixSuite({
+    compactSmoke: !includeMutantBattery,
+    include60MutantCrucible: Boolean(includeMutantBattery),
+    upstreamStage1Clean: stage1Handoff.stage1_clean,
+    upstreamStage2Clean: stage2Handoff.stage2_clean,
+    liveRpcAudit,
+  });
   const ch9BraidVaultV4 = splitAndVerifyBraidBoundJanusVaultV4();
   const ch6HodgeWedgeV4 = auditCellularSheafHodgeWedgeBridge();
   const ch10HypergraphSynergyV4 = auditHypergraphCollusionEgressBridge();
@@ -707,11 +715,16 @@ export async function runSymbioticFederatedSeamTraversal({
         ch11_pa02_route4_no_supported_laundering: ch11Route4Audit.verdict !== 'SUPPORTED',
         ch11_scar_registry_9_red_scars: TD613_FALSIFIED_THEOREM_SCAR_REGISTRY.filter((s) => s.class === 'V1_TO_V13_RED_SCAR').length === 9 && ch11ScarCheck.disposition === 'REJECTED_BY_ACCESSIONED_FALSIFICATION_SCAR',
         ch11_wave6_empirical_red_scar_10_active: TD613_FALSIFIED_THEOREM_SCAR_REGISTRY.filter((s) => s.class === 'WAVE6_EMPIRICAL_VLM_RED_SCAR').length >= 1,
+        ch11_wave8_mechanistic_red_scar_11_active: TD613_FALSIFIED_THEOREM_SCAR_REGISTRY.filter((s) => s.class === 'WAVE8_EXP16_MECHANISTIC_RED_SCAR').length >= 1,
+        ch11_total_accessioned_scars_15: TD613_FALSIFIED_THEOREM_SCAR_REGISTRY.length === 15,
         ch11_swr35_frontier_synthesis_interoperable: ch11Swr35Interoperable,
         ch11_swr35_primary_surface: ch11Swr35PrimarySurface,
         ch11_unbraided_janus_v4_18op_equilibrium: ch11UnbraidedJanusV4.final_state === 'UNSAT_UNBRAIDED_JANUS_V4_EQUILIBRIUM_SADDLE',
         ch11_zeta_bo_unbraided_fusion_verified: Boolean(ch11ZetaBoFusion.all_verified),
         ch11_zeta_bo_janus_02_04_verified: Boolean(ch11ZetaBoJanus0204.all_verified),
+        ch11_quadridirectional_matrix_verified: Boolean(ch11QuadridirectionalMatrix.all_verified),
+        ch11_quadridirectional_causal_clean: Boolean(ch11QuadridirectionalMatrix.causal_clean),
+        ch11_quadridirectional_held_cells: ch11QuadridirectionalMatrix.matrix_16_cells.held_cell_count,
         ch11_fusion_50_mutant_parity_ready: ch11ZetaBoFusion.coupled_20_50_mutant_crucible
           ? ch11ZetaBoFusion.coupled_20_50_mutant_crucible.zero_survived_mutants
           : true,

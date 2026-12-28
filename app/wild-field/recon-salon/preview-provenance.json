@@ -22,8 +22,8 @@
   "counts": {
     "frozen_files": 20,
     "v3_engine_files": 53,
-    "presentation_files": 39,
-    "total_tracked_files": 112
+    "presentation_files": 43,
+    "total_tracked_files": 116
   },
   "files": [
     {
@@ -870,8 +870,8 @@
       "repo_path": "app/wild-field/recon-salon/standalone/standalone-engine.js",
       "served_path": "/wild-field/recon-salon/standalone/standalone-engine.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 108433,
-      "sha256": "d166cf7570e5fb41dd99e0b05771af8fda24e1e496f5af52f8b96515424ae5cb",
+      "bytes": 110459,
+      "sha256": "ce2559e75c8ed5a8dae45ac8550b83621d62208d0ba5960a47274b079be5456f",
       "presentation_version": "recon-salon-observatory/v4.1"
     },
     {
@@ -921,6 +921,38 @@
       "bytes": 10423,
       "sha256": "6a80943c87853783943962f332654158fe76da41af52e3d44169c2114021cbb0",
       "apparatus_version": "3.0.0-wild-field"
+    },
+    {
+      "repo_path": "app/wild-field/recon-salon/tetra-prism-613/index.html",
+      "served_path": "/wild-field/recon-salon/tetra-prism-613/index.html",
+      "classification": "PRESENTATION_OVERLAY_ONLY",
+      "bytes": 15412,
+      "sha256": "a36a5f7750b23e2a7176bc326e433addc8143d7cb1f6428a490d1cf774298350",
+      "presentation_version": "tetra-prism-613/v1"
+    },
+    {
+      "repo_path": "app/wild-field/recon-salon/tetra-prism-613/tetra-prism-613.css",
+      "served_path": "/wild-field/recon-salon/tetra-prism-613/tetra-prism-613.css",
+      "classification": "PRESENTATION_OVERLAY_ONLY",
+      "bytes": 22633,
+      "sha256": "4daeb8caf6d9cf891ed07574a26bc328450534d1cbeb71a9670b9138950c2299",
+      "presentation_version": "tetra-prism-613/v1"
+    },
+    {
+      "repo_path": "app/wild-field/recon-salon/tetra-prism-613/tetra-prism-613-canvas.js",
+      "served_path": "/wild-field/recon-salon/tetra-prism-613/tetra-prism-613-canvas.js",
+      "classification": "PRESENTATION_OVERLAY_ONLY",
+      "bytes": 5139,
+      "sha256": "3ddbcb5d0b5a226b30f498452134a36493ddc3b886cecdb72e2796910fd922da",
+      "presentation_version": "tetra-prism-613/v1"
+    },
+    {
+      "repo_path": "app/wild-field/recon-salon/tetra-prism-613/tetra-prism-613-app.js",
+      "served_path": "/wild-field/recon-salon/tetra-prism-613/tetra-prism-613-app.js",
+      "classification": "PRESENTATION_OVERLAY_ONLY",
+      "bytes": 81390,
+      "sha256": "b06528e96489cfda8a09b2ef30fb24d72b3ab72eb02482b02ac17820fae1e657",
+      "presentation_version": "tetra-prism-613/v1"
     }
   ],
   "presentation_transformation_note": "Passed through The Same Floor Twice computational rendering vocabulary (WebGL2 optical field, articulated Latifa 3D choreography driven live by runLatifaInquiryReserveSuite and Ψ(X), offline OFL-1.1 fonts, 3 bespoke Recon Salon registers, and Rest freeze semantics) with zero mutation to frozen scientific apparatus 9d88e3c4.",

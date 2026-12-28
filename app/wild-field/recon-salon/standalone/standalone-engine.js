@@ -152,6 +152,10 @@ import {
   ZETA_BO_JANUS_COUPLED_SCHEMA,
   runZetaBoJanusCoupledSuite,
 } from '../../../engine/td613-zeta-bo-janus-coupled-core.js';
+import {
+  QUADRIDIRECTIONAL_MATRIX_SCHEMA,
+  runQuadridirectionalFourArchiveMatrixSuite,
+} from '../../../engine/td613-quadridirectional-four-archive-matrix.js';
 import { THOMA_STANDALONE_ENGINE_SCHEMA } from '../../../engine/recon-salon-v3/thoma-version.js';
 
 const SCHEMA = THOMA_STANDALONE_ENGINE_SCHEMA;
@@ -2149,6 +2153,37 @@ export function createStandaloneEngine({
               });
             }
             return bad(err?.message || 'ZETA_BO_JANUS_V5_FAILED', 400);
+          }
+        }
+        case '/local-api/unbraided/quadridirectional-matrix': {
+          try {
+            const rawPayload = JSON.stringify(body || {});
+            if (/\b(seed_phrase|mnemonic_phrase|xprv|wif_key)\b/i.test(rawPayload) || /0x[a-f0-9]{64}/i.test(String(body?.private_key || body?.secret_key || ''))) {
+              return bad('PROHIBITED_WALLET_SECRET_INPUT_IN_QUADRIDIRECTIONAL_MATRIX', 400);
+            }
+            const ctx = body.context !== undefined ? body.context : JANUS613_V3_AIRLOCK;
+            assertStrictJanusAirlockV3(ctx);
+            const suite = runQuadridirectionalFourArchiveMatrixSuite({
+              compactSmoke: body.compact_smoke !== undefined ? Boolean(body.compact_smoke) : false,
+              include60MutantCrucible: body.include_60_mutant_crucible !== undefined ? Boolean(body.include_60_mutant_crucible) : true,
+              upstreamStage1Clean: body.upstream_stage1_clean !== undefined ? Boolean(body.upstream_stage1_clean) : true,
+              upstreamStage2Clean: body.upstream_stage2_clean !== undefined ? Boolean(body.upstream_stage2_clean) : true,
+              liveRpcAudit: body.live_rpc_audit || null,
+              airlockPayload: ctx,
+              legTaints: Array.isArray(body.leg_taints) ? body.leg_taints : [false, false, false, false],
+            });
+            return ok({
+              ...suite,
+              schema: `${QUADRIDIRECTIONAL_MATRIX_SCHEMA}:local-api`,
+              runtime_mode: normalizedMode,
+            });
+          } catch (err) {
+            if (err?.code === 'AIRLOCK_VIOLATION_AUTHORIZATION_RESERVED_TO_PRINCIPAL') {
+              return bad('AIRLOCK_VIOLATION_AUTHORIZATION_RESERVED_TO_PRINCIPAL', 403, {
+                reason: err.message,
+              });
+            }
+            return bad(err?.message || 'QUADRIDIRECTIONAL_MATRIX_FAILED', 400);
           }
         }
         default:

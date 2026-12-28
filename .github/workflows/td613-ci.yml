@@ -438,6 +438,8 @@ jobs:
           node --test tests/zeta-bo-unbraided-layer1-hardening.test.mjs
           node --test tests/zeta-bo-unbraided-fusion-02-03.test.mjs
           node --test tests/zeta-bo-janus613-02-04-coupled.test.mjs
+          node --test tests/quadridirectional-four-archive-matrix.test.mjs
+          node --test tests/tetra-prism-613.test.mjs
           python3 -B scripts/verify-zeta-bo-theorem-sympy.py --require-sympy
       - name: Execute clean exact-head Dollhouse browser witness
         run: |
