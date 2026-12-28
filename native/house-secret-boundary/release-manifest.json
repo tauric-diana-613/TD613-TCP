@@ -28,8 +28,8 @@
     },
     {
       "file": "live-chain-analyzer.mjs",
-      "bytes": 282763,
-      "sha256": "8dfa097b556b0bc089c87eed40402aae997d97be3476ef062f1b2b5be14913ec"
+      "bytes": 282738,
+      "sha256": "c1aa9b00aa95229596f51fd32e1f5efd07a585f39ccd7acd287df5bf65b2d9b7"
     },
     {
       "file": "live-operator-crypto.mjs",
@@ -52,7 +52,7 @@
       "sha256": "371ad58fb37c7e6c5656a1f41ab41870aff2c9de10516e0a792aa75d0188c699"
     }
   ],
-  "manifest_sha256": "a6cfc05ec80db7a7d924b24d53bf1ea66dfdbab3a64bc27f32098b526984623b",
+  "manifest_sha256": "e03054973a6a3503e22e51cb2907dbf3dfd59c490b602476d96ef51daffc3f3d",
   "attestation": {
     "algorithm": "SHA256_COMMIT_BOUND_MANIFEST",
     "detached_ed25519_signature_b64": null,

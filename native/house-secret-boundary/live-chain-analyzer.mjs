@@ -532,6 +532,7 @@ export function analyzeEvmBytecodeStatic(bytecodeHex) {
     uses_delegatecall_0xf4: false,
     uses_selfdestruct_0xff: false,
     uses_create2_0xf5: false,
+    uses_sload_0x54: false,
     uses_sstore_0x55: false,
     uses_revert_0xfd: false,
   };
@@ -554,6 +555,7 @@ export function analyzeEvmBytecodeStatic(bytecodeHex) {
     else if (op === 0xf4) flags.uses_delegatecall_0xf4 = true;
     else if (op === 0xff) flags.uses_selfdestruct_0xff = true;
     else if (op === 0xf5) flags.uses_create2_0xf5 = true;
+    else if (op === 0x54) flags.uses_sload_0x54 = true;
     else if (op === 0x55) flags.uses_sstore_0x55 = true;
     else if (op === 0xfd) flags.uses_revert_0xfd = true;
 
@@ -5370,9 +5372,9 @@ export function planAtomicEip7702ClearAndRescueBundle({
     const codeBytes = Buffer.from(rawDelegateCode.slice(2), 'hex');
     rescueDelegateCodehash = `0x${Buffer.from(keccak256(codeBytes)).toString('hex')}`;
     const staticAudit = analyzeEvmBytecodeStatic(rawDelegateCode);
-    const opCounts = staticAudit?.opcode_counts || {};
-    const hasSload = Number(opCounts.SLOAD || 0) > 0 || Boolean(staticAudit?.opcodes?.includes?.('SLOAD'));
-    const hasSstore = Number(opCounts.SSTORE || 0) > 0 || Boolean(staticAudit?.opcodes?.includes?.('SSTORE'));
+    const opFlags = staticAudit?.opcode_flags || {};
+    const hasSload = Boolean(opFlags.uses_sload_0x54);
+    const hasSstore = Boolean(opFlags.uses_sstore_0x55);
     if (hasSload || hasSstore) {
       bytecodeWitnessStatus = 'REJECTED_SLOAD_SSTORE_PRESENT';
       verifiedByStaticBytecode = false;
