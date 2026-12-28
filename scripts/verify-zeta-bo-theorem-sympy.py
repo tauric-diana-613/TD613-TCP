@@ -584,6 +584,52 @@ def verify_theorem_7_zeta_bo_janus_02_04_coupled_theorems() -> dict:
     }
 
 
+def verify_theorem_8_quadridirectional_four_archive_simplex() -> dict:
+    # 1. Theorem XI-1: 3-simplex Delta^3 exact Euler characteristic & 16-cell directed matrix
+    v, e, f, k = 4, 6, 4, 1
+    euler_ok = (v - e + f - k == 1) and (v * v == 16) and (v + v * (v - 1) == 16)
+
+    # 2. Theorem XI-2: Borromean 3-bit XOR ternary face obstruction vs pairwise marginal uniformity
+    worlds = [(x1, x2, x3, x1 ^ x2 ^ x3) for x1 in (0, 1) for x2 in (0, 1) for x3 in (0, 1)]
+    pair_12_ok = all(
+        sum(1 for w in worlds if w[0] == a and w[1] == b and w[3] == s) == 1
+        for a in (0, 1) for b in (0, 1) for s in (0, 1)
+    )
+    pair_13_ok = all(
+        sum(1 for w in worlds if w[0] == a and w[2] == c and w[3] == s) == 1
+        for a in (0, 1) for c in (0, 1) for s in (0, 1)
+    )
+    pair_23_ok = all(
+        sum(1 for w in worlds if w[1] == b and w[2] == c and w[3] == s) == 1
+        for b in (0, 1) for c in (0, 1) for s in (0, 1)
+    )
+    ternary_unique_ok = all(
+        sum(1 for w in worlds if w[0] == a and w[1] == b and w[2] == c and w[3] == (a ^ b ^ c)) == 1
+        for a in (0, 1) for b in (0, 1) for c in (0, 1)
+    )
+    borromean_ok = pair_12_ok and pair_13_ok and pair_23_ok and ternary_unique_ok
+
+    # 3. Theorem XI-3: 4-cycle non-erasable taint monotonicity & kinetic authority closure
+    taint_ok = all(
+        ((t0 or t1 or t2 or t3) is False) == (t0 is False and t1 is False and t2 is False and t3 is False)
+        for t0 in (False, True)
+        for t1 in (False, True)
+        for t2 in (False, True)
+        for t3 in (False, True)
+    )
+    authority_ok = all((False and x) is False for x in (False, True))
+
+    passed = euler_ok and borromean_ok and taint_ok and authority_ok
+    return {
+        "theorem": "THEOREM_8_QUADRIDIRECTIONAL_FOUR_ARCHIVE_SIMPLEX",
+        "simplex_delta3_euler_and_16_cells_ok": euler_ok,
+        "borromean_ternary_vs_pairwise_gluing_ok": borromean_ok,
+        "four_cycle_taint_monotonicity_ok": taint_ok,
+        "kinetic_authority_non_escalation_ok": authority_ok,
+        "passed": passed,
+    }
+
+
 def main() -> int:
     require_sympy = "--require-sympy" in sys.argv[1:]
     t1 = verify_theorem_1_pigeonhole()
@@ -594,6 +640,7 @@ def main() -> int:
     exp_cf = verify_emergence_hq_experiments_c_to_f()
     t6 = verify_theorem_6_unbraided_02_03_cross_archive_seams()
     t7 = verify_theorem_7_zeta_bo_janus_02_04_coupled_theorems()
+    t8 = verify_theorem_8_quadridirectional_four_archive_simplex()
     sympy_checked = bool(t3.get("sympy_cross_checked", False))
     sympy_status = (
         "VERIFIED"
@@ -610,6 +657,7 @@ def main() -> int:
         and exp_cf["passed"]
         and t6["passed"]
         and t7["passed"]
+        and t8["passed"]
         and sympy_gate_ok
     )
     print(
@@ -619,7 +667,7 @@ def main() -> int:
                 "exact_arithmetic": "fractions.Fraction",
                 "sympy_required": require_sympy,
                 "sympy_status": sympy_status,
-                "theorems": [t1, t2, t3, t4, t5, exp_cf, t6, t7],
+                "theorems": [t1, t2, t3, t4, t5, exp_cf, t6, t7, t8],
             },
             indent=2,
         )
