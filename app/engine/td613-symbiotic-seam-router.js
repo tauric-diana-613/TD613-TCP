@@ -645,6 +645,11 @@ export async function runSymbioticFederatedSeamTraversal({
   const allSeamRemaindersExplicit = [seam1to2, seam2to3, seam3toRest].every(
     (s) => s.unrepresentable_remainder && Object.keys(s.unrepresentable_remainder).length > 0 && s.no_scalar_crown === true
   );
+  const f124Face = ch11QuadridirectionalMatrix.ternary_4_faces.faces.find((f) => f.face_id === 'FACE_F124');
+  const expectedQuadCausalClean = Boolean(stage1Handoff.stage1_clean)
+    && Boolean(stage2Handoff.stage2_clean)
+    && Boolean(f124Face?.live_input_preflight_clean)
+    && !ch11QuadridirectionalMatrix.interior_k1234.four_cycle_holonomy.folded_taint;
 
   return deepFreeze({
     schema: SYMBIOTIC_SEAM_ROUTER_SCHEMA,
@@ -662,6 +667,8 @@ export async function runSymbioticFederatedSeamTraversal({
       stage3_multi_camel_admitted: ch8MultiCamel.admitted,
       stage3_collapse_rail_archive: ch9CollapseRail.effective_archive,
       stage3_stealth_satisfied: ch11Pa01Stealth.dual_aperture_stealth_satisfied,
+      quadridirectional_causal_clean: Boolean(ch11QuadridirectionalMatrix.causal_clean),
+      quadridirectional_held_cells: ch11QuadridirectionalMatrix.matrix_16_cells.held_cell_count,
     },
     elapsed_ms: elapsedMs,
     no_scalar_crown: true,
@@ -723,7 +730,9 @@ export async function runSymbioticFederatedSeamTraversal({
         ch11_zeta_bo_unbraided_fusion_verified: Boolean(ch11ZetaBoFusion.all_verified),
         ch11_zeta_bo_janus_02_04_verified: Boolean(ch11ZetaBoJanus0204.all_verified),
         ch11_quadridirectional_matrix_verified: Boolean(ch11QuadridirectionalMatrix.all_verified),
-        ch11_quadridirectional_causal_clean: Boolean(ch11QuadridirectionalMatrix.causal_clean),
+        ch11_quadridirectional_causal_propagation_verified:
+          Boolean(ch11QuadridirectionalMatrix.causal_clean) === expectedQuadCausalClean
+          && (expectedQuadCausalClean || ch11QuadridirectionalMatrix.matrix_16_cells.held_cell_count > 0),
         ch11_quadridirectional_held_cells: ch11QuadridirectionalMatrix.matrix_16_cells.held_cell_count,
         ch11_fusion_50_mutant_parity_ready: ch11ZetaBoFusion.coupled_20_50_mutant_crucible
           ? ch11ZetaBoFusion.coupled_20_50_mutant_crucible.zero_survived_mutants

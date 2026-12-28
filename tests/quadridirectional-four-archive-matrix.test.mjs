@@ -114,7 +114,9 @@ test('QM-5: Seam Router propagates live Stage 1/2/RPC deficits into Quadridirect
   assert.equal(res.stage_summaries.stage_3_custody_tribunal_rest.ch11_total_accessioned_scars_15, true);
   assert.equal(res.stage_summaries.stage_3_custody_tribunal_rest.ch11_quadridirectional_matrix_verified, true);
   // Default traversal injects hostile candidateFraming -> Stage 1 deficit MUST propagate into held cells!
-  assert.equal(res.stage_summaries.stage_3_custody_tribunal_rest.ch11_quadridirectional_causal_clean, false);
+  assert.equal(res.causal_propagation_summary.quadridirectional_causal_clean, false);
+  assert.equal(res.causal_propagation_summary.quadridirectional_held_cells, res.stage_summaries.stage_3_custody_tribunal_rest.ch11_quadridirectional_held_cells);
+  assert.equal(res.stage_summaries.stage_3_custody_tribunal_rest.ch11_quadridirectional_causal_propagation_verified, true);
   assert.ok(res.stage_summaries.stage_3_custody_tribunal_rest.ch11_quadridirectional_held_cells > 0);
 });
 
