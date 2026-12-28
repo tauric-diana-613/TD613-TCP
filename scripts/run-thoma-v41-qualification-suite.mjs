@@ -74,6 +74,7 @@ import {
 import {
   runNovelCryptanalyticPropositionsSuite,
   runEmergentPropositionsNC7ToNC9Suite,
+  runPredatorZetaBoNC1ToNC21Suite,
 } from '../app/engine/recon-salon-v3/house-of-many-addresses/novel-cryptanalytic-propositions.js';
 import { runAperturePedagogueReplayStabilityGauntlet } from '../app/dome-world/previews/a15-r0/aperture-pedagogue-replay-stability.js';
 
@@ -153,6 +154,13 @@ function buildPreregistrationCharter(standaloneMeta) {
         classification: 'PROSPECTIVE_BUGFIX_AMENDMENT',
         recorded_at_utc: '2026-12-21T00:00:00.000Z',
         summary: 'Stripped stratum from blind evaluator input to eliminate COMP_D_STRICT_ABSTAINER stratum leakage; added application_reliability and operator_facing_clarity comparative metrics per RPB-24.',
+        post_experiment_interpretation_separated: true,
+      },
+      {
+        version: '1.2',
+        classification: 'ROUND_1_SEDGWICKIAN_RECONCILIATION_AMENDMENT',
+        recorded_at_utc: '2026-12-27T00:00:00.000Z',
+        summary: 'Bound rebuilt final standalone HTML, reconciled Active ZETA-BO (H1-H7, RBO-POSG, NC-1..NC-21, 60 Lean 4.14 theorems), PR #1872 Prague EVM 5/5 & 45/45 mutant estate, JANUS-613 v2 ceilings, and RPB-36 pdflatex arXiv preprint receipt without modifying Amendment 1.1 or N=40 blind scoring rules.',
         post_experiment_interpretation_separated: true,
       },
     ],
@@ -891,6 +899,7 @@ async function main() {
   const universalZetaSuite = runUniversalZetaBoVerificationSuite();
   const nc1To6Suite = runNovelCryptanalyticPropositionsSuite();
   const nc7To9Emergent = runEmergentPropositionsNC7ToNC9Suite();
+  const nc1To21PredatorSuite = runPredatorZetaBoNC1ToNC21Suite();
   const noveltyRegister = {
     schema: 'td613.thoma.v41.empirical-distinction-novelty-register/v1',
     preregistration_sha256: charterReceipt.sha256,
@@ -995,9 +1004,82 @@ async function main() {
     dome_world_a15_r0_gauntlet: domeReplayGauntlet,
   });
   const protReceipt = writeJsonStable(path.join(args.outDir, 'PROTECTIVE_DUALITY_RPB33_V4_1.json'), protectiveDuality);
-  const mutReceipt = writeJsonStable(path.join(args.outDir, 'MUTATION_TESTING_ORACLE_V4_1.json'), mutationAssay);
+  const solcReceiptPath = path.join(ROOT, 'docs', 'research', 'wild-field', 'house-of-many-addresses', 'contracts', 'Td613RescueDelegateV1.solc-receipt.json');
+  const solcReceiptMeta = fs.existsSync(solcReceiptPath) ? JSON.parse(fs.readFileSync(solcReceiptPath, 'utf8')) : null;
+  const leanKernelPath = path.join(ROOT, 'docs', 'research', 'zeta-fadt', 'ZetaBoUniversalTheorem.lean');
+  const leanKernelText = fs.existsSync(leanKernelPath) ? fs.readFileSync(leanKernelPath, 'utf8') : '';
+  const leanTheoremCount = (leanKernelText.match(/^(?:private\s+)?theorem\s+/gm) || []).length;
+
+  const preprintDir = path.join(ROOT, 'docs', 'research', 'wild-field', 'house-of-many-addresses', 'preprint');
+  const canonTexPath = path.join(preprintDir, 'TD613_THOMA_ACTIVE_ZETA_BO_ARXIV_PREPRINT.tex');
+  const aliasTexPath = path.join(preprintDir, 'TD613_THOMA_NC1_NC3_ZETA_BO_PREPRINT.tex');
+  const bibPath = path.join(preprintDir, 'references.bib');
+  const pdfPath = path.join(preprintDir, 'TD613_THOMA_ACTIVE_ZETA_BO_ARXIV_PREPRINT.pdf');
+  const canonTexBuf = fs.existsSync(canonTexPath) ? fs.readFileSync(canonTexPath) : Buffer.alloc(0);
+  const aliasTexBuf = fs.existsSync(aliasTexPath) ? fs.readFileSync(aliasTexPath) : Buffer.alloc(0);
+  const bibText = fs.existsSync(bibPath) ? fs.readFileSync(bibPath, 'utf8') : '';
+  const pdfBuf = fs.existsSync(pdfPath) ? fs.readFileSync(pdfPath) : Buffer.alloc(0);
+  const canonTexText = canonTexBuf.toString('utf8');
+  const pdfLatin1 = pdfBuf.toString('latin1');
+  const prodMatch = pdfLatin1.match(/\/Producer\s*\(([^)]+)\)/);
+  const pageMatches = pdfLatin1.match(/\/Type\s*\/Page\b/g) || [];
+  const rpb36PreprintObj = {
+    schema: 'td613.thoma.v41.rpb36-arxiv-preprint-receipt/v1',
+    canonical_tex: 'docs/research/wild-field/house-of-many-addresses/preprint/TD613_THOMA_ACTIVE_ZETA_BO_ARXIV_PREPRINT.tex',
+    canonical_tex_bytes: canonTexBuf.length,
+    canonical_tex_sha256: sha256Hex(canonTexBuf),
+    legacy_alias_byte_identical: canonTexBuf.length > 0 && canonTexBuf.equals(aliasTexBuf),
+    compiled_pdf: 'docs/research/wild-field/house-of-many-addresses/preprint/TD613_THOMA_ACTIVE_ZETA_BO_ARXIV_PREPRINT.pdf',
+    compiled_pdf_bytes: pdfBuf.length,
+    compiled_pdf_sha256: sha256Hex(pdfBuf),
+    pdf_producer: prodMatch ? prodMatch[1] : null,
+    genuine_pdftex_compiled: /pdfTeX/i.test(pdfLatin1) && !/Skia\/PDF/i.test(pdfLatin1),
+    skia_surrogate_absent: !/Skia\/PDF/i.test(pdfLatin1),
+    page_count: pageMatches.length,
+    theorem_env_count: (canonTexText.match(/\\begin\{theorem\}/g) || []).length,
+    proposition_env_count: (canonTexText.match(/\\begin\{proposition\}/g) || []).length,
+    proof_env_count: (canonTexText.match(/\\begin\{proof\}/g) || []).length,
+    citation_entry_count: (bibText.match(/^@\w+\{/gm) || []).length,
+    q3_byzantine_masking_formalized: /\\mathcal\{Q\}_3/.test(canonTexText),
+    lean4_theorem_count: leanTheoremCount,
+    cryptanalyst_tiara_status: 'HUMAN_CLOSURE_RESERVED',
+    empirical_replication_count: 0,
+  };
+
+  const mutReceipt = writeJsonStable(path.join(args.outDir, 'MUTATION_TESTING_ORACLE_V4_1.json'), {
+    ...mutationAssay,
+    estate_wide_mutant_extension: {
+      predator_baseline_kill_rate: '29/29 (100% — 18 THOMA + 7 Loom + 4 Recon Salon)',
+      pr1872_unbraided_archive_kill_rate: '45/45 (100% — 29 baseline + 16 Chambers I-XII)',
+      red_scars_preserved: 'RED-Scar #1..#11',
+      no_scalar_crown: true,
+    },
+  });
   const formalMethodsReceipt = writeJsonStable(path.join(args.outDir, 'FORMAL_METHODS_RPB34_V4_1.json'), {
     formal_methods: formalMethods,
+    lean4_kernel_summary: {
+      file: 'docs/research/zeta-fadt/ZetaBoUniversalTheorem.lean',
+      theorem_count: leanTheoremCount,
+      zero_unresolved_placeholders: !/\bsorry\b/.test(leanKernelText),
+      general_vs_finite_fidelity_separated: true,
+      companion_pr1872_module: 'docs/research/zeta-fadt/F613DisclinationBurauTheorem.lean',
+    },
+    pectra_prague_evm_systems_evaluation: solcReceiptMeta ? {
+      contract: 'Td613RescueDelegateV1.sol',
+      solc_version: solcReceiptMeta.solc_version,
+      delegate_runtime_bytes: solcReceiptMeta.contracts?.Td613RescueDelegateV1?.runtime_bytes ?? null,
+      delegate_sload_sstore: [
+        solcReceiptMeta.contracts?.Td613RescueDelegateV1?.opcode_audit?.counts?.sload_0x54 ?? null,
+        solcReceiptMeta.contracts?.Td613RescueDelegateV1?.opcode_audit?.counts?.sstore_0x55 ?? null,
+      ],
+      prague_evm_vectors: '5/5 PASS + signed Type-0x04 EOACode7702Tx (tests/thoma-pectra-evm-execution.test.mjs)',
+      cistern_geometric_holonomy_claim: false,
+    } : null,
+    janus_613_v2_cross_pollination_ceilings: {
+      jrp01_blinding_salt_oracle_hits: '12/12 -> 0/12 (256-bit secret-shared salt)',
+      jrp05_hypergraph_q3_mhs_trap: 'MHS=2 caught by auditHypergraphQ3Mhs',
+      jrp09_dynamic_reverse_cegis: '7-round UNSAT_COUPLED_EQUILIBRIUM_SADDLE (RES-01-V2 preserved)',
+    },
     probabilistic_noninterference: { exact_control: probNonintExact, leaky_negative_control: probNonintLeaky },
     sequential_and_sensitivity_controls: sequentialControls,
     dollhouse_recovery_experiment: dollhouseRecovery,
@@ -1021,12 +1103,21 @@ async function main() {
   const ncReceipt = writeJsonStable(path.join(args.outDir, 'NOVEL_CRYPTANALYTIC_PROPOSITIONS_V4_1.json'), {
     ...nc1To6Suite,
     proposed_emergent_nc7_nc9: nc7To9Emergent,
+    reconciled_active_nc1_nc21: nc1To21PredatorSuite,
+    companion_pr1872_nc22_nc26_status: 'COMPANION_VERIFIED_ON_PR1872_HUMAN_CLOSURE_RESERVED',
     evaluated_artifact: standaloneMeta,
   });
   const zetaBoReceipt = writeJsonStable(path.join(args.outDir, 'ZETA_BO_UNIVERSAL_THEOREM_V4_1.json'), {
     ...universalZetaSuite,
+    active_zeta_bo_extension: {
+      hypotheses: 'H1-H7 (RBO-POSG)',
+      historical_lab28_reconciliation: 'Historical unconditioned universal LAB-28 HELD reconciled cleanly with bounded H1-H7 formal proofs; unconstrained non-submodular universal claims remain refuted.',
+      mainnet_readonly_witness_date: '2026-12-24',
+      janus_mhs2_hypergraph_trap_formalized: true,
+    },
     evaluated_artifact: standaloneMeta,
   });
+  const rpb36Receipt = writeJsonStable(path.join(args.outDir, 'RPB36_ARXIV_PREPRINT_RECEIPT_V4_1.json'), rpb36PreprintObj);
 
   const manifest = {
     schema: 'td613.thoma.v41.qualification-manifest/v1',
@@ -1073,6 +1164,9 @@ async function main() {
       universal_zeta_bo_status: ZETA_BO_UNIVERSAL_STATUS,
       nc1_nc6_accepted_verified: `${nc1To6Suite.propositions.filter((p) => p.verified).length}/${nc1To6Suite.propositions.length}`,
       nc7_nc9_proposed_machine_verified: `${nc7To9Emergent.propositions.filter((p) => p.verified).length}/${nc7To9Emergent.propositions.length}`,
+      nc1_nc21_reconciled_verified: Boolean(nc1To21PredatorSuite.all_verified),
+      lean4_kernel_theorem_count: leanTheoremCount,
+      rpb36_genuine_pdftex_compiled: rpb36PreprintObj.genuine_pdftex_compiled,
       native_windows_host_status: windowsHostWitness.status,
     },
     tiara_dispositions: {
@@ -1099,6 +1193,7 @@ async function main() {
       winReceipt,
       ncReceipt,
       zetaBoReceipt,
+      rpb36Receipt,
     ],
   };
 

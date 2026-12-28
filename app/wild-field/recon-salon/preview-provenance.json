@@ -846,8 +846,8 @@
       "repo_path": "app/wild-field/recon-salon/live-operator-workbench.js",
       "served_path": "/wild-field/recon-salon/live-operator-workbench.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 332862,
-      "sha256": "5b97b6f9abd189afff6c1073e53289242a2bafb4d9a50ed06212af40f73517aa",
+      "bytes": 343619,
+      "sha256": "e7405f12921d8061db3e1b8f2045af839fb3c000c9cd8ac291d6a77f1fea61ed",
       "presentation_version": "recon-salon-observatory/v4.1"
     },
     {

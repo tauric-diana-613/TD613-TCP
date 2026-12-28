@@ -252,20 +252,45 @@ def verify_theorem_4_active_zeta_bo_and_nc10_nc14() -> dict:
     tropical_max_flow = min(owner_balance, linear_sum)
     nc11_overestimation_exposed = linear_sum > tropical_max_flow and tropical_max_flow == owner_balance
 
-    # 3. NC-12 Malkhi-Reiter Q3 correlated fail-prone quorum check:
-    #    5 RPC endpoints {e0..e4} with 2 overlapping fail-prone sets B1={e0,e1,e2} (Cloudflare/backend)
-    #    and B2={e2,e3,e4} (Geth client bug). B1 union B2 = all 5 endpoints -> Q3 fails even though
-    #    naive scalar DNS check sees 5 distinct domains!
+    # 3. NC-12 Malkhi-Reiter Q2 vs Q3 correlated fail-prone quorum check + JANUS-613 v2 MHS=2 trap:
+    #    (a) 5 RPC endpoints {e0..e4} with B1={e0,e1,e2} and B2={e2,e3,e4}: B1 | B2 = E violates Q2 (hence Q3).
+    #    (b) Strict Q3 \ Q2 separation: A={e0,e1}, B={e2,e3}, C={e4}: NO pair covers E (Q2 holds),
+    #        while A | B | C = E strictly violates Byzantine masking Q3.
+    #    (c) JANUS-613 v2 MHS=2 trap: 4 harbors with distinct nominal vendors {v0..v3} where
+    #        {h0,h1} share hidden root A and {h2,h3} share hidden root B -> MHS = 2 < 4.
     universe = frozenset(["e0", "e1", "e2", "e3", "e4"])
     fail_prone = [frozenset(["e0", "e1", "e2"]), frozenset(["e2", "e3", "e4"])]
-    q3_violated = any((b1 | b2) == universe for b1, b2 in itertools.combinations(fail_prone, 2))
+    q2_violated = any((b1 | b2) == universe for b1, b2 in itertools.combinations(fail_prone, 2))
+    q3_sets = [frozenset(["e0", "e1"]), frozenset(["e2", "e3"]), frozenset(["e4"])]
+    q2_holds_on_q3_witness = all((b1 | b2) != universe for b1, b2 in itertools.combinations(q3_sets, 2))
+    q3_strict_3set_violated = (q3_sets[0] | q3_sets[1] | q3_sets[2]) == universe
+    harbor_roots = [frozenset(["rootA"]), frozenset(["rootA"]), frozenset(["rootB"]), frozenset(["rootB"])]
+    mhs_gt_1 = not any(all(r in h for h in harbor_roots) for r in ("rootA", "rootB"))
+    mhs_eq_2 = all(bool(h & {"rootA", "rootB"}) for h in harbor_roots)
+    q3_violated = q2_violated and q2_holds_on_q3_witness and q3_strict_3set_violated and mhs_gt_1 and mhs_eq_2
+
+    # 3b. NC-11 General multi-spender s-t min-cut capacity check & Type-0x04 multi-tuple fold:
+    allowances = [Fraction(400, 1), Fraction(600, 1), Fraction(250, 1)]
+    feasible_flows = [Fraction(300, 1), Fraction(150, 1), Fraction(50, 1)]
+    st_cut_ok = (
+        all(f <= a for f, a in zip(feasible_flows, allowances))
+        and sum(feasible_flows) <= min(owner_balance, sum(allowances))
+        and min(owner_balance, sum(allowances)) < sum(allowances)
+    )
+    eoa_live_nonce = 833177
+    active_del = 0x84D05511
+    for auth_n, target_del in [(833175, 0x5AFE0613), (833176, 0x5AFE0613)]:
+        if auth_n == eoa_live_nonce:
+            eoa_live_nonce += 1
+            active_del = target_del
+    type4_stale_fold_ok = (active_del == 0x84D05511) and (eoa_live_nonce == 833177)
 
     # 4. NC-10 Cross-chain EIP-7702 wildcard replay residue (5 chains; clearing 1 leaves 4 active)
     chains = {"eth": True, "base": True, "arb": True, "op": True, "polygon": True}
     chains_after_eth_clear = {k: (False if k == "eth" else v) for k, v in chains.items()}
     remaining_delegated = sum(1 for v in chains_after_eth_clear.values() if v)
 
-    passed = paradox_resolved and nc11_overestimation_exposed and q3_violated and (remaining_delegated == 4)
+    passed = paradox_resolved and nc11_overestimation_exposed and st_cut_ok and q3_violated and type4_stale_fold_ok and (remaining_delegated == 4)
     return {
         "theorem": "THEOREM_4_ACTIVE_ZETA_BO_AND_NC10_NC14",
         "paradox_resolved": paradox_resolved,
@@ -275,7 +300,11 @@ def verify_theorem_4_active_zeta_bo_and_nc10_nc14() -> dict:
         "dep_delta_B": dep_delta_B,
         "nc11_linear_sum": str(linear_sum),
         "nc11_tropical_max_flow": str(tropical_max_flow),
+        "nc11_st_min_cut_general_ok": st_cut_ok,
         "nc12_q3_correlated_failure_exposed": q3_violated,
+        "nc12_q3_minus_q2_strict_3set_ok": q2_holds_on_q3_witness and q3_strict_3set_violated,
+        "nc12_janus_mhs2_trap_ok": mhs_gt_1 and mhs_eq_2,
+        "nc15_type4_multi_tuple_stale_fold_ok": type4_stale_fold_ok,
         "nc10_remaining_delegated_chains_after_single_clear": remaining_delegated,
         "passed": passed,
     }

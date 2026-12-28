@@ -82,7 +82,9 @@ export function evaluateMergeReadiness() {
     'docs/research/wild-field/house-of-many-addresses/TD613_THOMA_V4.1_RPB_B9_THROUGH_B26_SEDGWICKIAN_CHARTER.md',
     'docs/research/wild-field/house-of-many-addresses/TD613_HMA_V33_TO_V41_TRACEABILITY_GRAPH.json',
     'docs/research/wild-field/house-of-many-addresses/TD613_THOMA_V4.1_MERGE_AND_405_RUNBOOK.md',
+    'docs/research/wild-field/house-of-many-addresses/preprint/TD613_THOMA_ACTIVE_ZETA_BO_ARXIV_PREPRINT.tex',
     'docs/research/wild-field/house-of-many-addresses/preprint/TD613_THOMA_NC1_NC3_ZETA_BO_PREPRINT.tex',
+    'docs/research/wild-field/house-of-many-addresses/preprint/TD613_THOMA_ACTIVE_ZETA_BO_ARXIV_PREPRINT.pdf',
     'docs/research/zeta-fadt/lakefile.lean',
     'docs/research/zeta-fadt/lean-toolchain',
   ];
@@ -91,6 +93,38 @@ export function evaluateMergeReadiness() {
     id: 'REQUIRED_V41_GOVERNANCE_ARTIFACTS_PRESENT',
     passed: missingDocs.length === 0,
     detail: { checked: requiredDocs.length, missing: missingDocs },
+  });
+
+  // 5b. RPB-36 real pdflatex arXiv preprint integrity gate (zero Chrome Skia/PDF surrogate)
+  const canonTexPath = path.join(ROOT, 'docs/research/wild-field/house-of-many-addresses/preprint/TD613_THOMA_ACTIVE_ZETA_BO_ARXIV_PREPRINT.tex');
+  const aliasTexPath = path.join(ROOT, 'docs/research/wild-field/house-of-many-addresses/preprint/TD613_THOMA_NC1_NC3_ZETA_BO_PREPRINT.tex');
+  const pdfPath = path.join(ROOT, 'docs/research/wild-field/house-of-many-addresses/preprint/TD613_THOMA_ACTIVE_ZETA_BO_ARXIV_PREPRINT.pdf');
+  let preprintOk = false;
+  let preprintDetail = {};
+  if (fs.existsSync(canonTexPath) && fs.existsSync(aliasTexPath) && fs.existsSync(pdfPath)) {
+    const canonTex = fs.readFileSync(canonTexPath, 'utf8');
+    const aliasTex = fs.readFileSync(aliasTexPath, 'utf8');
+    const pdfLatin1 = fs.readFileSync(pdfPath).toString('latin1');
+    const theoremCount = (canonTex.match(/\\begin\{theorem\}/g) || []).length;
+    const proofCount = (canonTex.match(/\\begin\{proof\}/g) || []).length;
+    const aliasSynced = canonTex === aliasTex;
+    const hasPdfTexProducer = /pdfTeX/i.test(pdfLatin1);
+    const hasSkiaSurrogate = /Skia\/PDF/i.test(pdfLatin1);
+    const hasQ3 = /\\mathcal\{Q\}_3/.test(canonTex);
+    preprintOk = aliasSynced && hasPdfTexProducer && !hasSkiaSurrogate && theoremCount >= 5 && proofCount >= 5 && hasQ3;
+    preprintDetail = {
+      alias_byte_identical: aliasSynced,
+      pdftex_producer: hasPdfTexProducer,
+      skia_surrogate_detected: hasSkiaSurrogate,
+      theorem_env_count: theoremCount,
+      proof_env_count: proofCount,
+      q3_formalized: hasQ3,
+    };
+  }
+  checks.push({
+    id: 'RPB36_ARXIV_PREPRINT_LATEX_VERIFIED',
+    passed: preprintOk,
+    detail: preprintDetail,
   });
 
   // 6. Workflow estate contract test
@@ -123,10 +157,16 @@ export function evaluateMergeReadiness() {
         order: 2,
         pr: 1865,
         branch: 'wild-field/house-of-many-addresses-v34-unified',
-        action: 'REBASE_OR_MERGE_MAIN_CONFIRM_GREEN_THEN_MERGE_SECOND_AFTER_RPB_0_35_AND_RPB_B0',
+        action: 'REBASE_OR_MERGE_MAIN_CONFIRM_GREEN_THEN_MERGE_SECOND_AFTER_RPB_0_36_AND_RPB_B0',
       },
       {
         order: 3,
+        pr: 1872,
+        branch: 'wild-field/unbraided-archive-613-symbiotic-v1',
+        action: 'REBASE_OR_SYNC_MAIN_CONFIRM_GREEN_THEN_MERGE_THIRD_FOR_GENESIS_PECTRA_EVM_AND_45_MUTANTS',
+      },
+      {
+        order: 4,
         pr: 1867,
         branch: 'research/western-horizon-1002-loom-golden-egg-readiness',
         action: 'DO_NOT_MERGE_PROSPECTIVE_UNTIL_EXPLICIT_HUMAN_REOPENING_OF_ISSUE_1002',
