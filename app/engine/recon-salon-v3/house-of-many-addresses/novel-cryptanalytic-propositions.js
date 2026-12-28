@@ -475,7 +475,16 @@ export function runNovelCryptanalyticPropositionsSuite(cryptoWitness = null) {
 export function computeTarjanSccCondensation(nodes = [], edges = []) {
   const nodeList = [...new Set((Array.isArray(nodes) ? nodes : []).map(String))].sort();
   const adj = new Map(nodeList.map((n) => [n, new Set()]));
-  for (const [rawU, rawV] of (Array.isArray(edges) ? edges : [])) {
+  for (const rawEdge of (Array.isArray(edges) ? edges : [])) {
+    let rawU;
+    let rawV;
+    if (Array.isArray(rawEdge) && rawEdge.length >= 2) {
+      [rawU, rawV] = rawEdge;
+    } else if (rawEdge && typeof rawEdge === 'object') {
+      rawU = rawEdge.from ?? rawEdge.source ?? rawEdge.u;
+      rawV = rawEdge.to ?? rawEdge.target ?? rawEdge.v;
+    }
+    if (rawU === undefined || rawV === undefined) continue;
     const u = String(rawU);
     const v = String(rawV);
     if (!adj.has(u)) adj.set(u, new Set());
@@ -1947,36 +1956,85 @@ export function verifyNC12MalkhiReiterCorrelatedRpcQuorum({
   const failProneSets = [...groups.entries()]
     .filter(([, members]) => members.size >= 2)
     .map(([label, members]) => ({ label, members: [...members].sort() }));
+  const effectiveFailProneSets = [
+    ...failProneSets,
+    ...allIds.map((id) => ({ label: `node:${id}`, members: [id] })),
+  ];
 
-  // Check Q2 (B1 U B2 == U) and Q3 (B1 U B2 U B3 == U) explicitly
+  // Check Q1 (single set B1 == U), Q2 (B1 U B2 == U), and Q3 (B1 U B2 U B3 == U) explicitly
+  const q1ViolatingSet = allIds.length > 0
+    ? (failProneSets.find((s) => s.members.length === allIds.length)?.label ?? null)
+    : null;
+
   let q2ViolatingPair = null;
-  for (let i = 0; i < failProneSets.length; i += 1) {
+  for (let i = 0; i < failProneSets.length && !q2ViolatingPair; i += 1) {
     for (let j = i + 1; j < failProneSets.length; j += 1) {
       const union = new Set([...failProneSets[i].members, ...failProneSets[j].members]);
-      if (union.size === allIds.length) {
+      if (allIds.length > 0 && union.size === allIds.length) {
         q2ViolatingPair = [failProneSets[i].label, failProneSets[j].label];
         break;
       }
     }
-    if (q2ViolatingPair) break;
   }
-  let q3ViolatingTriple = null;
-  for (let i = 0; i < failProneSets.length && !q3ViolatingTriple; i += 1) {
-    for (let j = i + 1; j < failProneSets.length && !q3ViolatingTriple; j += 1) {
-      for (let k = j + 1; k < failProneSets.length; k += 1) {
-        const union = new Set([...failProneSets[i].members, ...failProneSets[j].members, ...failProneSets[k].members]);
+  if (!q2ViolatingPair && allIds.length > 0) {
+    for (let i = 0; i < effectiveFailProneSets.length && !q2ViolatingPair; i += 1) {
+      for (let j = i; j < effectiveFailProneSets.length; j += 1) {
+        const union = new Set([...effectiveFailProneSets[i].members, ...effectiveFailProneSets[j].members]);
         if (union.size === allIds.length) {
-          q3ViolatingTriple = [failProneSets[i].label, failProneSets[j].label, failProneSets[k].label];
+          q2ViolatingPair = [effectiveFailProneSets[i].label, effectiveFailProneSets[j].label];
           break;
         }
       }
     }
   }
 
+  let q3ViolatingTriple = null;
+  for (let i = 0; i < failProneSets.length && !q3ViolatingTriple; i += 1) {
+    for (let j = i + 1; j < failProneSets.length && !q3ViolatingTriple; j += 1) {
+      for (let k = j + 1; k < failProneSets.length; k += 1) {
+        const union = new Set([...failProneSets[i].members, ...failProneSets[j].members, ...failProneSets[k].members]);
+        if (allIds.length > 0 && union.size === allIds.length) {
+          q3ViolatingTriple = [failProneSets[i].label, failProneSets[j].label, failProneSets[k].label];
+          break;
+        }
+      }
+    }
+  }
+  if (!q3ViolatingTriple && allIds.length > 0) {
+    for (let i = 0; i < effectiveFailProneSets.length && !q3ViolatingTriple; i += 1) {
+      for (let j = i; j < effectiveFailProneSets.length && !q3ViolatingTriple; j += 1) {
+        for (let k = j; k < effectiveFailProneSets.length; k += 1) {
+          const union = new Set([
+            ...effectiveFailProneSets[i].members,
+            ...effectiveFailProneSets[j].members,
+            ...effectiveFailProneSets[k].members,
+          ]);
+          if (union.size === allIds.length) {
+            q3ViolatingTriple = [
+              effectiveFailProneSets[i].label,
+              effectiveFailProneSets[j].label,
+              effectiveFailProneSets[k].label,
+            ];
+            break;
+          }
+        }
+      }
+    }
+  }
+
+  const q2Safe = allIds.length >= 3 && q1ViolatingSet === null && q2ViolatingPair === null;
+  const q3Safe = allIds.length >= 4 && q1ViolatingSet === null && q2ViolatingPair === null && q3ViolatingTriple === null;
+  const violatingCover = q1ViolatingSet
+    ? [q1ViolatingSet]
+    : (q2ViolatingPair || q3ViolatingTriple);
+
   return deepFreeze({
     id: 'NC-12',
+    q1_violating_set: q1ViolatingSet,
     q2_violating_pair: q2ViolatingPair,
     q3_violating_triple: q3ViolatingTriple,
+    q2_safe: q2Safe,
+    q3_safe: q3Safe,
     status: 'PROPOSED_FRONTIER_LATE_2026_AWAITING_HUMAN_ADJUDICATION',
     title: 'Active Empirical RPC Provenance Correlation & Malkhi-Reiter Correlated-Failure Quorum Systems',
     endpoint_count: endpoints.length,
@@ -1984,19 +2042,31 @@ export function verifyNC12MalkhiReiterCorrelatedRpcQuorum({
     naive_dns_c_shared: naiveDnsCS,
     naive_dns_declares_t1_safe: naiveDnsSafeT1,
     fail_prone_hypergraph_sets: failProneSets,
-    correlated_quorum_safe: q2ViolatingPair === null,
-    violating_fail_prone_cover: q2ViolatingPair,
-    hidden_multi_domain_correlation_exposed: naiveDnsSafeT1 && q2ViolatingPair !== null,
+    correlated_quorum_safe: q3Safe,
+    violating_fail_prone_cover: violatingCover,
+    hidden_multi_domain_correlation_exposed: naiveDnsSafeT1 && !q3Safe,
     zeta_bo_obstruction_certificate: {
       violated_hypotheses: ['H4_PROVENANCE_STRATIFIED_INDEPENDENCE', 'H7_FAIL_PRONE_CORRELATION_BOUND'],
-      delta_fadt_before_lift: q2ViolatingPair ? 1 : 0,
+      delta_fadt_before_lift: q3Safe ? 0 : 1,
       delta_fadt_after_lift: 0,
       minimal_coupled_lift: ['empirical_jitter_mempool_client_fingerprinting', 'malkhi_reiter_fail_prone_quorum_audit'],
       non_equivalence_laws: ['NE-07', 'NE-09'],
     },
-    verified: naiveDnsSafeT1 && q2ViolatingPair !== null,
+    verified: naiveDnsSafeT1 && !q3Safe,
     claim_ceiling: 'Generalizes scalar NC-3 DNS deduplication to Malkhi-Reiter fail-prone hypergraphs capturing hidden multi-domain shared backends and client monocultures. Human adjudication reserved.',
   });
+}
+
+function normalizeRpcClientFamily(rawClient) {
+  if (rawClient === null || rawClient === undefined) return 'unknown_client';
+  const cleaned = String(rawClient).trim().toLowerCase();
+  if (!cleaned) return 'unknown_client';
+  for (const known of ['geth', 'reth', 'nethermind', 'besu', 'erigon', 'nimbus']) {
+    if (cleaned === known || cleaned.startsWith(`${known}/`) || cleaned.startsWith(`${known}-`) || cleaned.includes(known)) {
+      return known;
+    }
+  }
+  return cleaned.split(/[\/\s-]/)[0] || 'unknown_client';
 }
 
 export function evaluateLiveNc12EmpiricalRpcCorrelation({ observations = [] } = {}) {
@@ -2005,7 +2075,7 @@ export function evaluateLiveNc12EmpiricalRpcCorrelation({ observations = [] } = 
     id: String(o.rpc_url || `ep_${idx}`),
     domain_root: String(o.upstream_root || `root_${idx}`),
     backend_cluster: String(o.inferred_backend_cluster || o.asn || o.upstream_root || `cluster_${idx}`),
-    client: String(o.client_family || 'unknown_client'),
+    client: normalizeRpcClientFamily(o.client_family ?? o.client_version ?? o.client ?? null),
   }));
   if (eps.length < 2) {
     return deepFreeze({

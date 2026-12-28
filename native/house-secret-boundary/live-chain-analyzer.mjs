@@ -27,6 +27,7 @@ import {
   evaluateLiveNc5Eip7702DelegationLift,
   evaluateLiveNc6CondensationMobius,
   evaluateLiveNc10CrossChainEip7702Residue,
+  evaluateLiveNc12EmpiricalRpcCorrelation,
   evaluateLiveNc13BytecodeTaint,
   isCorruptZeroEip7702DelegationPrefix,
   parseEip7702DelegationPrefix,
@@ -2632,6 +2633,14 @@ export async function auditRpcQuorumProvenance({
   const urls = [...new Set((Array.isArray(rpcUrls) ? rpcUrls : []).map((u) => String(u || '').trim()).filter(Boolean))];
   const endpoints = [];
   const rootCounts = new Map();
+  const normalizeClient = (raw) => {
+    if (typeof raw !== 'string' || !raw.trim()) return null;
+    const lc = raw.trim().toLowerCase();
+    for (const fam of ['geth', 'reth', 'nethermind', 'besu', 'erigon', 'nimbus']) {
+      if (lc === fam || lc.startsWith(`${fam}/`) || lc.startsWith(`${fam}-`) || lc.includes(fam)) return fam;
+    }
+    return lc.split(/[\/\s-]/)[0] || null;
+  };
   for (const u of urls) {
     const hostId = inferUpstreamSourceId(u);
     // Group common hosted provider aliases by root domain (last 2 labels)
@@ -2641,14 +2650,19 @@ export async function auditRpcQuorumProvenance({
     let ok = false;
     let chainId = null;
     let blockNumber = null;
+    let clientVersion = null;
+    let clientFamily = null;
     let error = null;
     try {
-      const [cidHex, bnHex] = await Promise.all([
+      const [cidHex, bnHex, rawClient] = await Promise.all([
         jsonRpcCall(u, 'eth_chainId', [], { fetchImpl }),
         jsonRpcCall(u, 'eth_blockNumber', [], { fetchImpl }),
+        jsonRpcCall(u, 'web3_clientVersion', [], { fetchImpl }).catch(() => null),
       ]);
       chainId = Number(BigInt(cidHex));
       blockNumber = Number(BigInt(bnHex));
+      clientVersion = typeof rawClient === 'string' && rawClient.trim() ? rawClient.trim() : null;
+      clientFamily = normalizeClient(clientVersion);
       ok = expectedChainId === null || expectedChainId === undefined || chainId === Number(expectedChainId);
       if (!ok) error = `CHAIN_ID_MISMATCH(${chainId}!=${expectedChainId})`;
     } catch (err) {
@@ -2661,6 +2675,8 @@ export async function auditRpcQuorumProvenance({
       ok,
       chain_id: chainId,
       block_number: blockNumber,
+      client_version: clientVersion,
+      client_family: clientFamily,
       latency_ms: Date.now() - t0,
       error,
     }));
@@ -2674,6 +2690,21 @@ export async function auditRpcQuorumProvenance({
   const blockSkew = blocks.length >= 2 ? Math.max(...blocks) - Math.min(...blocks) : 0;
   const nc3Audit = evaluateNc3ProvenanceQuotientTriple(m, cShared, Number(maxByzantineFaultsT));
   const nc3Safe = nc3Audit.provenance_quotient_safe;
+
+  const clientVersionUnverifiedCount = healthy.filter((e) => !e.client_family).length;
+  const nc12Observations = healthy.map((e, idx) => ({
+    rpc_url: e.rpc_url,
+    upstream_root: e.upstream_root,
+    inferred_backend_cluster: e.upstream_root,
+    client_family: e.client_family || `unreported_client_${idx}`,
+  }));
+  const nc12Audit = evaluateLiveNc12EmpiricalRpcCorrelation({ observations: nc12Observations });
+  const observedClients = healthy.map((e) => e.client_family).filter(Boolean);
+  const clientMonocultureDetected = observedClients.length >= 2
+    && observedClients.length === healthy.length
+    && new Set(observedClients).size === 1;
+  const q3Safe = Boolean(nc12Audit.correlated_quorum_safe);
+
   return Object.freeze({
     schema: 'td613.hma.rpc-quorum-provenance-audit/v1',
     total_probed: urls.length,
@@ -2683,6 +2714,11 @@ export async function auditRpcQuorumProvenance({
     max_byzantine_faults_t: Number(maxByzantineFaultsT),
     nc3_byzantine_threshold_satisfied: nc3Safe,
     nc3_live_audit: nc3Audit,
+    nc12_live_q3_audit: nc12Audit,
+    q3_byzantine_masking_satisfied: q3Safe,
+    client_monoculture_detected: clientMonocultureDetected,
+    client_version_unverified_count: clientVersionUnverifiedCount,
+    q3_flight_ready: q3Safe && blockSkew <= 5 && clientVersionUnverifiedCount === 0,
     dual_independent_flight_ready: mEff >= 2 && blockSkew <= 5,
     block_skew: blockSkew,
     endpoints: Object.freeze(endpoints),
@@ -5224,6 +5260,10 @@ export function planAtomicEip7702ClearAndRescueBundle({
   atomicAllowanceRevokeEnabled = true,
   delegateStorageIsolation = 'ERC7201_AND_EIP1153_TSTORE',
   perLegGasStipendCap = 120_000,
+  rescueDelegateBytecodeHex = null,
+  expectedRescueDelegateCodeHash = null,
+  allowanceScanReceipt = null,
+  requireLiveBytecodeAndAllowanceWitnesses = false,
 } = {}) {
   const dryRunBlockers = [];
   const liveBlockers = [];
@@ -5310,7 +5350,7 @@ export function planAtomicEip7702ClearAndRescueBundle({
 
   // NC-18: ERC-7201 / EIP-1153 delegate storage isolation & bounded per-leg sponsor gas-griefing cap
   const storageIsoNorm = String(delegateStorageIsolation || '').trim().toUpperCase();
-  const nc18StorageIsolated = VALID_NC18_STORAGE_ISOLATIONS.includes(storageIsoNorm);
+  let nc18StorageIsolated = VALID_NC18_STORAGE_ISOLATIONS.includes(storageIsoNorm);
   if (!nc18StorageIsolated) {
     dryRunBlockers.push('NC18_UNNAMESPACED_SLOT0_COLLISION_RISK');
   }
@@ -5318,6 +5358,53 @@ export function planAtomicEip7702ClearAndRescueBundle({
   const nc18GasCapValid = Number.isInteger(stipendCapNum) && stipendCapNum >= 21_000 && stipendCapNum <= 500_000;
   if (!nc18GasCapValid) {
     dryRunBlockers.push('NC18_SPONSOR_GAS_GRIEFING_CAP_VIOLATION');
+  }
+
+  // Fail-closed live bytecode & allowance witness inspection (eliminating silent self-declaration conflation)
+  let bytecodeWitnessStatus = 'SELF_DECLARED_UNWITNESSED';
+  let verifiedByStaticBytecode = false;
+  let rescueDelegateCodehash = null;
+  let extcodehashWitnessed = false;
+  const rawDelegateCode = typeof rescueDelegateBytecodeHex === 'string' ? rescueDelegateBytecodeHex.trim() : '';
+  if (rawDelegateCode && /^0x[0-9a-fA-F]+$/.test(rawDelegateCode) && rawDelegateCode.length > 2) {
+    const codeBytes = Buffer.from(rawDelegateCode.slice(2), 'hex');
+    rescueDelegateCodehash = `0x${Buffer.from(keccak256(codeBytes)).toString('hex')}`;
+    const staticAudit = analyzeEvmBytecodeStatic(rawDelegateCode);
+    const opCounts = staticAudit?.opcode_counts || {};
+    const hasSload = Number(opCounts.SLOAD || 0) > 0 || Boolean(staticAudit?.opcodes?.includes?.('SLOAD'));
+    const hasSstore = Number(opCounts.SSTORE || 0) > 0 || Boolean(staticAudit?.opcodes?.includes?.('SSTORE'));
+    if (hasSload || hasSstore) {
+      bytecodeWitnessStatus = 'REJECTED_SLOAD_SSTORE_PRESENT';
+      verifiedByStaticBytecode = false;
+      nc18StorageIsolated = false;
+      dryRunBlockers.push('NC18_RESCUE_DELEGATE_BYTECODE_CONTAINS_SLOAD_OR_SSTORE');
+    } else {
+      bytecodeWitnessStatus = 'WITNESSED_ZERO_SLOAD_SSTORE';
+      verifiedByStaticBytecode = true;
+    }
+    if (typeof expectedRescueDelegateCodeHash === 'string' && expectedRescueDelegateCodeHash.trim()) {
+      const expectedNorm = expectedRescueDelegateCodeHash.trim().toLowerCase();
+      if (rescueDelegateCodehash.toLowerCase() === expectedNorm) {
+        extcodehashWitnessed = true;
+      } else {
+        extcodehashWitnessed = false;
+        dryRunBlockers.push('NC20_RESCUE_DELEGATE_EXTCODEHASH_MISMATCH');
+      }
+    }
+  } else if (typeof expectedRescueDelegateCodeHash === 'string' && expectedRescueDelegateCodeHash.trim() && requireLiveBytecodeAndAllowanceWitnesses === true) {
+    dryRunBlockers.push('NC18_LIVE_BYTECODE_WITNESS_REQUIRED');
+  }
+
+  const allowanceScanWitnessed = Boolean(
+    allowanceScanReceipt
+    && typeof allowanceScanReceipt === 'object'
+    && (allowanceScanReceipt.scanned === true || Array.isArray(allowanceScanReceipt.spenders) || Array.isArray(allowanceScanReceipt.approvals)),
+  );
+  const allowanceScanStatus = allowanceScanWitnessed ? 'WITNESSED_LIVE_SCAN' : 'SELF_DECLARED_UNWITNESSED';
+  if (requireLiveBytecodeAndAllowanceWitnesses === true) {
+    if (!verifiedByStaticBytecode) dryRunBlockers.push('NC18_LIVE_BYTECODE_WITNESS_REQUIRED');
+    if (!extcodehashWitnessed) dryRunBlockers.push('NC20_LIVE_EXTCODEHASH_WITNESS_REQUIRED');
+    if (!allowanceScanWitnessed) dryRunBlockers.push('NC20_LIVE_ALLOWANCE_SCAN_WITNESS_REQUIRED');
   }
 
   const nLatest = Number(targetNonceLatest);
@@ -5574,13 +5661,21 @@ export function planAtomicEip7702ClearAndRescueBundle({
     nc18_storage_and_gas_griefing_guard: Object.freeze({
       delegate_storage_isolation: storageIsoNorm || null,
       storage_isolation_verified: nc18StorageIsolated,
+      bytecode_witness_status: bytecodeWitnessStatus,
+      verified_by_static_bytecode: verifiedByStaticBytecode,
+      rescue_delegate_codehash: rescueDelegateCodehash,
       per_leg_gas_stipend_cap: nc18GasCapValid ? stipendCapNum : null,
       gas_stipend_cap_verified: nc18GasCapValid,
       formal_witness: nc18Witness,
     }),
     nc20_silent_skip_and_allowance_guard: Object.freeze({
       pre_call_extcodehash_guard: nc20ExtcodehashEnabled,
+      extcodehash_witnessed: extcodehashWitnessed,
       pre_existing_allowance_spenders: Object.freeze(allowanceSpendersList),
+      allowance_scan_status: allowanceScanStatus,
+      observed_target_nonce_latest: Number.isFinite(nLatest) ? nLatest : null,
+      observed_target_nonce_pending: Number.isFinite(nPending) ? nPending : null,
+      live_nonce_drift_detected: Number.isFinite(nLatest) && Number.isFinite(nPending) && nPending !== nLatest,
       atomic_allowance_revoke_enabled: atomicAllowanceRevokeEnabled === true,
       allowance_backdoor_closed: nc20AllowanceBackdoorClosed,
       formal_witness: nc20Witness,

@@ -62,15 +62,129 @@ function buildIdentityMatrix(dim) {
   );
 }
 
+function solveScaledCholeskyLowerVector(cov, vec) {
+  const n = cov.length;
+  let maxAbs = 0;
+  for (let i = 0; i < n; i += 1) {
+    for (let j = 0; j < n; j += 1) {
+      const av = Math.abs(Number(cov[i][j]));
+      if (av > maxAbs) maxAbs = av;
+    }
+  }
+  if (!Number.isFinite(maxAbs) || maxAbs <= 0) return null;
+  const invScale = 1 / maxAbs;
+  const L = Array.from({ length: n }, () => new Array(n).fill(0));
+  for (let i = 0; i < n; i += 1) {
+    for (let j = 0; j <= i; j += 1) {
+      let sum = 0.5 * (Number(cov[i][j]) + Number(cov[j][i])) * invScale;
+      for (let k = 0; k < j; k += 1) sum -= L[i][k] * L[j][k];
+      if (i === j) {
+        if (!Number.isFinite(sum) || sum <= 1e-12) return null;
+        L[i][j] = Math.sqrt(sum);
+      } else {
+        L[i][j] = sum / L[j][j];
+      }
+    }
+  }
+  const invSqrtScale = 1 / Math.sqrt(maxAbs);
+  const out = new Array(n).fill(0);
+  for (let i = 0; i < n; i += 1) {
+    let sum = Number(vec[i]) * invSqrtScale;
+    for (let k = 0; k < i; k += 1) sum -= L[i][k] * out[k];
+    out[i] = sum / L[i][i];
+  }
+  return out;
+}
+
+function applyLatentInvHalfToVector(cov, vec) {
+  const n = cov.length;
+  let maxAbs = 0;
+  for (let i = 0; i < n; i += 1) {
+    for (let j = 0; j < n; j += 1) {
+      const av = Math.abs(Number(cov[i][j]));
+      if (av > maxAbs) maxAbs = av;
+    }
+  }
+  if (!Number.isFinite(maxAbs) || maxAbs <= 0) return null;
+  const A = Array.from({ length: n }, (_, r) =>
+    Array.from({ length: n }, (__, c) => (0.5 * (Number(cov[r][c]) + Number(cov[c][r]))) / maxAbs),
+  );
+  const V = buildIdentityMatrix(n);
+  for (let iter = 0; iter < 140; iter += 1) {
+    let maxOff = 0;
+    let p = 0;
+    let q = 1;
+    for (let i = 0; i < n; i += 1) {
+      for (let j = i + 1; j < n; j += 1) {
+        const av = Math.abs(A[i][j]);
+        if (av > maxOff) { maxOff = av; p = i; q = j; }
+      }
+    }
+    if (maxOff <= 1e-15) break;
+    const diff = A[q][q] - A[p][p];
+    const t = Math.abs(diff) <= 1e-30 * Math.abs(A[p][q])
+      ? 1
+      : (() => {
+          const phi = diff / (2 * A[p][q]);
+          const val = 1 / (Math.abs(phi) + Math.sqrt(phi * phi + 1));
+          return phi < 0 ? -val : val;
+        })();
+    const c = 1 / Math.sqrt(t * t + 1);
+    const s = t * c;
+    const tau = s / (1 + c);
+    const App = A[p][p];
+    const Aqq = A[q][q];
+    const Apq = A[p][q];
+    A[p][p] = App - t * Apq;
+    A[q][q] = Aqq + t * Apq;
+    A[p][q] = 0;
+    A[q][p] = 0;
+    for (let k = 0; k < n; k += 1) {
+      if (k !== p && k !== q) {
+        const akp = A[k][p];
+        const akq = A[k][q];
+        A[k][p] = akp - s * (akq + tau * akp);
+        A[p][k] = A[k][p];
+        A[k][q] = akq + s * (akp - tau * akq);
+        A[q][k] = A[k][q];
+      }
+    }
+    for (let r = 0; r < n; r += 1) {
+      const vrp = V[r][p];
+      const vrq = V[r][q];
+      V[r][p] = vrp - s * (vrq + tau * vrp);
+      V[r][q] = vrq + s * (vrp - tau * vrq);
+    }
+  }
+  const vals = A.map((row, i) => row[i]);
+  if (vals.some((v) => !Number.isFinite(v) || v <= 1e-12)) return null;
+  const invSqrtScale = 1 / Math.sqrt(maxAbs);
+  const out = new Array(n).fill(0);
+  for (let i = 0; i < n; i += 1) {
+    let acc = 0;
+    for (let j = 0; j < n; j += 1) {
+      let invHalfIJ = 0;
+      for (let k = 0; k < n; k += 1) invHalfIJ += V[i][k] * (1 / Math.sqrt(vals[k])) * V[j][k];
+      acc += invHalfIJ * (Number(vec[j]) * invSqrtScale);
+    }
+    out[i] = acc;
+  }
+  return out;
+}
+
 /**
- * Dual-Aperture Stealth Duality (Emergent Pass-3 + AP-04/E-1 Synthesis with Real Aperture Jacobi SVD):
+ * Dual-Aperture Stealth Duality (Emergent Pass-3 + AP-04/E-1 + SWR-14 PA-01 Whitened SNR Repair):
  * Invokes TD613's real Aperture v3.2/v3.3 SVD & covariance engines simultaneously on:
  *   (1) Defender observation operator O_D (arbitrary rectangular m_D x n_D; must be full column-rank n_D,
  *       well-conditioned under whitened operator_svd with SPD Sigma_D > 0, and optionally pass
  *       Aperture v3.3 non-Gaussian DRO noise envelope audit), and
- *   (2) Reciprocal Adversary public on-chain channel O_A | Y_pub (arbitrary rectangular m_A x n_A with
- *       explicit observation noise covariance Sigma_A > 0; must exhibit STRUCTURAL_RANK_DEFICIT
- *       rank < n_A AND target-subspace blindness v_secret in ker(O_A) whenever secretDirection is declared).
+ *   (2) Reciprocal Adversary public on-chain / FININT channel O_A | Y_pub (arbitrary rectangular m_A x n_A
+ *       with explicit SPD covariance Sigma_A > 0; must exhibit STRUCTURAL_RANK_DEFICIT rank < n_A AND
+ *       exact whitened Mahalanobis SNR blindness ||L_A^{-1} O_A v_secret||_2 <= stealthTol * ||v_secret||_2
+ *       in full IEEE-754 precision without .toFixed(12) underflow, independently of dummy columns).
+ *
+ * Fail-closed target-subspace law: omitting `secretDirection` NEVER certifies `target_subspace_blind = true`
+ * unless `O_A` is identically zero (`||O_A||_F === 0`) or `allowUncheckedSecretSubspace === true`.
  */
 export function evaluateDualApertureStealthDuality({
   defenderOperator = [[1.0, 0.0], [0.0, 1.0]],
@@ -80,6 +194,8 @@ export function evaluateDualApertureStealthDuality({
   covarianceSpace = 'OBSERVATION_NOISE',
   secretDirection = null,
   nonGaussianNoiseConfig = null,
+  stealthTolerance = 1e-12,
+  allowUncheckedSecretSubspace = false,
 } = {}) {
   const defRows = Array.isArray(defenderOperator) ? defenderOperator.length : 0;
   const defCols = defRows > 0 && Array.isArray(defenderOperator[0]) ? defenderOperator[0].length : 0;
@@ -115,31 +231,93 @@ export function evaluateDualApertureStealthDuality({
     ? (nonGaussianAudit.valid === true && nonGaussianAudit.disposition === 'BOUNDED_NON_GAUSSIAN_WITNESSED')
     : true;
 
-  // Target-subspace blindness check: v_secret in ker(O_A) iff ||O_A v_secret||_2 <= 1e-9 ||v_secret||_2
+  let advFrobeniusSq = 0;
+  for (let i = 0; i < advRows; i += 1) {
+    for (let j = 0; j < advCols; j += 1) {
+      const val = Number(adversaryPublicChannel[i][j]);
+      if (Number.isFinite(val)) advFrobeniusSq += val * val;
+    }
+  }
+  const adversaryChannelIdenticallyZero = advRows > 0 && advCols > 0 && advFrobeniusSq === 0;
+
+  // PA-01 / SWR-14 Repair + Fail-Closed Secret Direction Gate:
+  // Compute BOTH raw ||O_A v||_2 and exact whitened Mahalanobis SNR projection in full IEEE-754 float64.
+  const effStealthTol = (typeof stealthTolerance === 'number' && Number.isFinite(stealthTolerance) && stealthTolerance >= 0)
+    ? stealthTolerance
+    : 1e-12;
   let targetSubspaceEvaluated = false;
-  let targetSubspaceBlind = true;
-  let targetProjectionNorm = null;
+  let secretDirectionMissingHold = false;
+  let targetSubspaceBlind = false;
+  let exactKernelBlind = false;
+  let whitenedSnrBlind = false;
+  let targetRawProjectionNorm = null;
+  let targetWhitenedProjectionNorm = null;
+  let targetSnrAmplificationFactor = null;
   if (Array.isArray(secretDirection)) {
     targetSubspaceEvaluated = true;
     const validVec = secretDirection.length === advCols && secretDirection.every((x) => Number.isFinite(Number(x)));
-    if (!validVec) {
+    if (!validVec || !advCov.valid) {
       targetSubspaceBlind = false;
+      exactKernelBlind = false;
+      whitenedSnrBlind = false;
     } else {
       const vec = secretDirection.map(Number);
       const vNorm = Math.hypot(...vec);
       if (vNorm <= 1e-12) {
         targetSubspaceBlind = false;
+        exactKernelBlind = false;
+        whitenedSnrBlind = false;
       } else {
-        let projSq = 0;
+        const rawProjVec = new Array(advRows).fill(0);
         for (let i = 0; i < advRows; i += 1) {
           let dot = 0;
           for (let j = 0; j < advCols; j += 1) dot += Number(adversaryPublicChannel[i][j]) * vec[j];
-          projSq += dot * dot;
+          rawProjVec[i] = dot;
         }
-        targetProjectionNorm = Number(Math.sqrt(projSq).toFixed(12));
-        targetSubspaceBlind = targetProjectionNorm <= 1e-9 * vNorm;
+        targetRawProjectionNorm = Math.hypot(...rawProjVec);
+
+        if (isObsSpace) {
+          const whitenedVec = solveScaledCholeskyLowerVector(effAdvCov, rawProjVec);
+          targetWhitenedProjectionNorm = whitenedVec ? Math.hypot(...whitenedVec) : Infinity;
+        } else {
+          const transformedV = applyLatentInvHalfToVector(effAdvCov, vec);
+          if (!transformedV) {
+            targetWhitenedProjectionNorm = Infinity;
+          } else {
+            const latProjVec = new Array(advRows).fill(0);
+            for (let i = 0; i < advRows; i += 1) {
+              let dot = 0;
+              for (let j = 0; j < advCols; j += 1) dot += Number(adversaryPublicChannel[i][j]) * transformedV[j];
+              latProjVec[i] = dot;
+            }
+            targetWhitenedProjectionNorm = Math.hypot(...latProjVec);
+          }
+        }
+
+        targetSnrAmplificationFactor = (targetRawProjectionNorm > 0 && Number.isFinite(targetWhitenedProjectionNorm))
+          ? targetWhitenedProjectionNorm / targetRawProjectionNorm
+          : (targetRawProjectionNorm === 0 ? 1 : Infinity);
+
+        exactKernelBlind = targetRawProjectionNorm === 0;
+        whitenedSnrBlind = Number.isFinite(targetWhitenedProjectionNorm)
+          && targetWhitenedProjectionNorm <= effStealthTol * vNorm;
+        targetSubspaceBlind = whitenedSnrBlind;
       }
     }
+  } else if (adversaryChannelIdenticallyZero) {
+    targetSubspaceBlind = true;
+    exactKernelBlind = true;
+    whitenedSnrBlind = true;
+    targetRawProjectionNorm = 0;
+    targetWhitenedProjectionNorm = 0;
+    targetSnrAmplificationFactor = 1;
+  } else if (allowUncheckedSecretSubspace === true) {
+    targetSubspaceBlind = true;
+  } else {
+    secretDirectionMissingHold = true;
+    targetSubspaceBlind = false;
+    exactKernelBlind = false;
+    whitenedSnrBlind = false;
   }
 
   const defenderIdentifiable =
@@ -158,6 +336,7 @@ export function evaluateDualApertureStealthDuality({
   return deepFreeze({
     schema: 'td613.dollhouse.zeta-bo.dual-aperture-stealth/v1',
     covariance_space: covarianceSpace,
+    threat_scope: 'ONCHAIN_AND_FININT_RECIPROCAL_PREDATION',
     defender_dimensions: { rows: defRows, cols: defCols },
     defender_svd: { rank: defSvd.rank, singular_values: defSvd.singular_values, condition_number: defSvd.condition_number },
     defender_covariance_valid: defCov.valid,
@@ -170,10 +349,20 @@ export function evaluateDualApertureStealthDuality({
     adversary_public_deficit_class: advAudit.deficit_class,
     adversary_nullspace_dimension: Math.max(0, advCols - advSvd.rank),
     target_subspace_evaluated: targetSubspaceEvaluated,
-    target_subspace_projection_norm: targetProjectionNorm,
+    secret_direction_missing_hold: secretDirectionMissingHold,
+    target_subspace_raw_projection_norm: targetRawProjectionNorm,
+    target_subspace_whitened_projection_norm: targetWhitenedProjectionNorm,
+    target_subspace_projection_norm: targetWhitenedProjectionNorm,
+    target_subspace_snr_amplification_factor: targetSnrAmplificationFactor,
+    exact_kernel_blind: exactKernelBlind,
+    whitened_snr_blind: whitenedSnrBlind,
     target_subspace_blind: targetSubspaceBlind,
+    stealth_tolerance: effStealthTol,
     adversary_blind_on_public_channel: adversaryBlindOnPublicChannel,
     dual_aperture_stealth_satisfied: defenderIdentifiable && adversaryBlindOnPublicChannel,
+    linear_nullspace_implies_nonlinear_blindness: false,
+    nonlinear_qif_audit_required: true,
+    channel_notation: { protected_channel: 'Y_protected', benign_reference_channel: 'Y_benign' },
   });
 }
 
@@ -692,12 +881,13 @@ export function assayThomaRescueCrucible({
           defenderOperator: plan.gas_fee_conditioning_verified ? [[1.0, 0.0], [0.0, 1.0]] : [[1.0, 1.0], [1.0, 1.0]],
           defenderNoiseCov: [[1.0, 0.0], [0.0, 1.0]],
           adversaryPublicChannel: plan.adversary_public_channel_matrix || [[0.9, 0.1], [0.1, 0.9]],
+          secretDirection: [1.0, -1.0],
         });
         return !dualAp.dual_aperture_stealth_satisfied
           ? {
               held: true,
               code: 'APERTURE_DUAL_CONDITIONING_OR_ADVERSARY_CHANNEL_INVERTIBLE',
-              reason: `Real Aperture SVD: defender_identifiable=${dualAp.defender_identifiable}, adversary_pub_deficit=${dualAp.adversary_public_deficit_class} (rank=${dualAp.adversary_public_svd.rank}).`,
+              reason: `Real Aperture SVD: defender_identifiable=${dualAp.defender_identifiable}, adversary_pub_deficit=${dualAp.adversary_public_deficit_class} (rank=${dualAp.adversary_public_svd.rank}, target_blind=${dualAp.target_subspace_blind}).`,
               required_mitigation: 'VERIFY_DUAL_APERTURE_CONDITIONING_AND_STEALTH',
             }
           : { held: false };
@@ -1359,6 +1549,214 @@ export function runFullZetaBoPredatorBattery({ sourceRevision } = {}) {
       zero_decorative_defenses: allZeroDecorative,
     },
     all_crucibles_converged_within_declared_pi_sim: allCruciblesConverged,
+    western_horizon_empirical_credit_granted: 0,
+    empirical_replication_count: 0,
+    human_closure_required: true,
+  });
+}
+
+/**
+ * Pure Data-Driven Live THOMA Rescue Plan Predator Assay (`td613.dollhouse.zeta-bo.live-thoma-assay/v1`).
+ * Zero imports outside `^app/engine/[a-z0-9-]+\.js$` (`export-dollhouse.mjs` compliant).
+ * Ingests REAL THOMA runtime artifacts (`rpcAudit`, `firstAlert`, `bundlePlan`, `bytecodeAudit`, `clocks`)
+ * rather than synthetic boolean flags, drives closed-loop CEGIS + PA-01 whitened Dual-Aperture Stealth
+ * + Alvim-Smith QIF + real 5-Doll checks directly against the operator's live state, and emits concrete
+ * `live_defects_found` without unilateral signing, broadcast, or Western Horizon credit.
+ */
+export function assayLiveThomaRescuePlan({
+  rpcAudit = null,
+  firstAlert = null,
+  bundlePlan = null,
+  bytecodeAudit = null,
+  adversaryPublicChannel = [[0.5, 0.5], [0.5, 0.5]],
+  adversaryNoiseCov = null,
+  secretDirection = [1.0, -1.0],
+  clocks = null,
+  aiBotSynthesisLatencyMs = 3500,
+  sourceRevision = '0000000000000000000000000000000000000000',
+} = {}) {
+  if (typeof sourceRevision !== 'string' || !/^[a-f0-9]{40}$/.test(sourceRevision)) {
+    throw new Error(`Invalid sourceRevision: expected 40-char lowercase hex SHA, received ${String(sourceRevision)}`);
+  }
+
+  const rpcQ3Safe = rpcAudit
+    ? Boolean(rpcAudit.q3_byzantine_masking_satisfied ?? rpcAudit.nc12_live_q3_audit?.correlated_quorum_safe ?? false)
+    : false;
+  const rpcMonoculture = Boolean(rpcAudit?.client_monoculture_detected);
+  const firstAlertTriggered = Boolean(firstAlert?.alert_triggered || firstAlert?.pedagogue_stopping_condition_triggered);
+  const firstAlertAck = firstAlertTriggered
+    ? Boolean(bundlePlan?.gate_checks?.human_acknowledged_bot_consequence ?? bundlePlan?.human_closure_ready_for_relay_plan)
+    : true;
+  const bytecodeHasStorage = Boolean(
+    bytecodeAudit?.opcodes?.includes?.('SLOAD')
+    || bytecodeAudit?.opcodes?.includes?.('SSTORE')
+    || bytecodeAudit?.has_sload
+    || bytecodeAudit?.has_sstore
+    || bundlePlan?.nc18_storage_and_gas_griefing_guard?.bytecode_witness_status === 'REJECTED_SLOAD_SSTORE_PRESENT',
+  );
+  const bytecodeVerifiedZeroStorage = Boolean(
+    !bytecodeHasStorage && (
+      bytecodeAudit?.zero_sload_sstore === true
+      || (Array.isArray(bytecodeAudit?.opcodes) && !bytecodeAudit.opcodes.includes('SLOAD') && !bytecodeAudit.opcodes.includes('SSTORE'))
+      || bundlePlan?.nc18_storage_and_gas_griefing_guard?.verified_by_static_bytecode === true
+    ),
+  );
+  const nc15ModeActive = bundlePlan?.nc15_l2_single_tx_atomicity
+    ? (bundlePlan.nc15_l2_single_tx_atomicity.is_non_pbs_l2_chain ? Boolean(bundlePlan.nc15_l2_single_tx_atomicity.mode_active) : true)
+    : false;
+  const nc20Extcodehash = Boolean(bundlePlan?.nc20_silent_skip_and_allowance_guard?.pre_call_extcodehash_guard);
+  const nc20AllowanceClosed = Boolean(bundlePlan?.nc20_silent_skip_and_allowance_guard?.allowance_backdoor_closed);
+  const publicBroadcastBlocked = bundlePlan ? bundlePlan.public_mempool_broadcast_permitted === false : false;
+  const submissionWindowMs = Number(bundlePlan?.submission_window_ms ?? 250);
+
+  const effClocks = clocks && typeof clocks === 'object'
+    ? {
+        tau_env: Number(clocks.tau_env ?? 100),
+        tau_obs: Number(clocks.tau_obs ?? 100),
+        tau_sim: Number(clocks.tau_sim ?? 0),
+        tau_audit: Number(clocks.tau_audit ?? 0),
+        tau_exec: Number(clocks.tau_exec ?? 100),
+        cas_max_drift: Number(clocks.cas_max_drift ?? 2),
+      }
+    : { tau_env: 100, tau_obs: 100, tau_sim: 0, tau_audit: 0, tau_exec: 100, cas_max_drift: 2 };
+
+  const dualAperture = evaluateDualApertureStealthDuality({
+    defenderOperator: [[1.0, 0.0], [0.0, 1.0]],
+    defenderNoiseCov: [[1.0, 0.0], [0.0, 1.0]],
+    adversaryPublicChannel,
+    adversaryNoiseCov,
+    secretDirection,
+  });
+
+  const livePlan = {
+    q3_rpc_quorum_safe: rpcQ3Safe && !rpcMonoculture,
+    public_mempool_broadcast_blocked: publicBroadcastBlocked,
+    nc15_l2_atomicity_satisfied: nc15ModeActive,
+    bytecode_verified_zero_storage: bytecodeVerifiedZeroStorage,
+    nc20_extcodehash_guard: nc20Extcodehash,
+    nc20_allowance_backdoor_closed: nc20AllowanceClosed,
+    first_alert_acknowledged: firstAlertAck,
+    dual_aperture_stealth_satisfied: dualAperture.dual_aperture_stealth_satisfied,
+    submission_window_ms: submissionWindowMs,
+    bundle_dry_run_blockers: Array.isArray(bundlePlan?.dry_run_blockers) ? [...bundlePlan.dry_run_blockers] : [],
+  };
+
+  const liveAdversarySuite = [
+    {
+      id: 'LIVE_ADV_Q3_BYZANTINE_RPC_CORRELATION',
+      threat_class: 'NC12_MALKHI_REITER_Q3_QUORUM_FAILURE',
+      attack: (p) => (!p.q3_rpc_quorum_safe
+        ? {
+            broken: true,
+            code: 'LIVE_RPC_Q3_BYZANTINE_QUORUM_UNSATISFIED',
+            witness: rpcMonoculture
+              ? 'Live RPC audit detected client monoculture violating Malkhi-Reiter Q3.'
+              : 'Live RPC audit did not satisfy Malkhi-Reiter Q3 Byzantine masking (m >= 3t+1, no 3-cluster cover).',
+            required_mitigation: 'UPGRADE_RPC_QUORUM_TO_Q3_CLIENT_DIVERSE_SET',
+          }
+        : { broken: false }),
+    },
+    {
+      id: 'LIVE_ADV_MEMPOOL_AND_L2_INTERLEAVING',
+      threat_class: 'NC5_NC15_EXECUTION_INTERLEAVING',
+      attack: (p) => (!p.public_mempool_broadcast_blocked || !p.nc15_l2_atomicity_satisfied
+        ? {
+            broken: true,
+            code: 'LIVE_MEMPOOL_EXPOSURE_OR_NON_PBS_L2_SPLIT',
+            witness: 'Live bundle plan permits public mempool exposure or splits legs on a non-PBS L2.',
+            required_mitigation: 'ENFORCE_PRIVATE_RELAY_OR_L2_SINGLE_TX_DELEGATE',
+          }
+        : { broken: false }),
+    },
+    {
+      id: 'LIVE_ADV_NC18_SLOT0_AND_NC20_SILENT_SKIP',
+      threat_class: 'NC18_NC20_BYTECODE_AND_ALLOWANCE_EXPLOIT',
+      attack: (p) => (!p.bytecode_verified_zero_storage || !p.nc20_extcodehash_guard || !p.nc20_allowance_backdoor_closed
+        ? {
+            broken: true,
+            code: 'LIVE_UNWITNESSED_BYTECODE_OR_NC20_GUARD_GAP',
+            witness: bytecodeHasStorage
+              ? 'Supplied rescue delegate bytecode contains SLOAD/SSTORE storage opcodes.'
+              : 'Rescue delegate bytecode zero-storage witness, EXTCODEHASH guard, or allowance backdoor closure is unverified.',
+            required_mitigation: 'WITNESS_ZERO_SLOAD_SSTORE_BYTECODE_AND_NC20_GUARDS',
+          }
+        : { broken: false }),
+    },
+    {
+      id: 'LIVE_ADV_DUAL_APERTURE_AND_SYNTHESIS_RACE',
+      threat_class: 'PA01_WHITENED_SNR_AND_NC16_LATENCY_RACE',
+      attack: (p) => (!p.dual_aperture_stealth_satisfied || Number(p.submission_window_ms) >= Number(aiBotSynthesisLatencyMs)
+        ? {
+            broken: true,
+            code: 'LIVE_WHITENED_SNR_LEAK_OR_AI_SYNTHESIS_WINDOW_OPEN',
+            witness: `Dual-aperture stealth=${p.dual_aperture_stealth_satisfied}, submission_window_ms=${p.submission_window_ms} vs ai_latency_ms=${aiBotSynthesisLatencyMs}.`,
+            required_mitigation: 'RESTORE_WHITENED_SNR_BLINDNESS_AND_TIGHTEN_SLOT_WINDOW',
+          }
+        : { broken: false }),
+    },
+  ];
+
+  const liveStatutoryConstraints = [
+    {
+      doll: 'PEDAGOGUE',
+      check: (p) => (!p.first_alert_acknowledged || p.bundle_dry_run_blockers.length > 0
+        ? {
+            held: true,
+            code: 'LIVE_PEDAGOGUE_FIRST_ALERT_OR_BLOCKER_HOLD',
+            reason: `first_alert_acknowledged=${p.first_alert_acknowledged}, dry_run_blockers=[${p.bundle_dry_run_blockers.join(',')}]`,
+            required_mitigation: 'RESOLVE_LIVE_BLOCKERS_AND_HUMAN_CONSEQUENCE_ACK',
+          }
+        : { held: false }),
+    },
+  ];
+
+  // Single-shot non-mutating CEGIS evaluation (repairHook=null) so live operator defects are NEVER
+  // silently papered over by synthetic flag flipping!
+  const cegis = runClosedLoopCegisSynthesizer({
+    initialPlan: livePlan,
+    adversarySuite: liveAdversarySuite,
+    statutoryConstraints: liveStatutoryConstraints,
+    repairHook: null,
+    clocks: effClocks,
+    maxRounds: 1,
+  });
+
+  const round1 = cegis.cegis_trace[0] || { adversary_counterexamples: [], statutory_holds: [] };
+  const liveDefects = [
+    ...round1.adversary_counterexamples.map((c) => c.counterexample_code),
+    ...round1.statutory_holds.map((h) => h.hold_code),
+    ...(cegis.cas_fresh ? [] : ['CAS_CLOCK_DRIFT_OR_NON_MONOTONIC_HOLD']),
+  ];
+
+  const qifMatrix = Array.isArray(adversaryPublicChannel)
+    && adversaryPublicChannel.length === 2
+    && adversaryPublicChannel.every((row) =>
+      Array.isArray(row) && row.length === 2 && row.every((v) => Number.isFinite(Number(v)) && Number(v) >= 0)
+      && Math.abs(row.reduce((a, b) => a + Number(b), 0) - 1) <= 1e-6)
+    ? adversaryPublicChannel
+    : [[0.5, 0.5], [0.5, 0.5]];
+
+  const qifChannel = evaluateQifBilateralChannelLeakage({
+    channelMatrix: qifMatrix,
+    channelClass: 'LIVE_THOMA_PUBLIC_ONCHAIN_PRE_SUBMISSION',
+    submissionWindowMs: Math.max(0, submissionWindowMs),
+    adversarySynthesisLatencyMs: Math.max(1, Number(aiBotSynthesisLatencyMs) || 3500),
+    builderTrustSetSize: 2,
+  });
+
+  return deepFreeze({
+    schema: 'td613.dollhouse.zeta-bo.live-thoma-assay/v1',
+    source_revision: sourceRevision,
+    non_mutating_live_evaluation: true,
+    live_plan_snapshot: livePlan,
+    live_defects_found: liveDefects,
+    live_defect_count: liveDefects.length,
+    cegis,
+    dual_aperture_stealth: dualAperture,
+    qif_channel_audit: qifChannel,
+    ready_for_human_signing_review: cegis.converged_within_pi_sim_and_bench && liveDefects.length === 0 && qifChannel.adaptive_synthesis_window_closed,
+    signing_authority: false,
+    broadcast_authority: false,
     western_horizon_empirical_credit_granted: 0,
     empirical_replication_count: 0,
     human_closure_required: true,

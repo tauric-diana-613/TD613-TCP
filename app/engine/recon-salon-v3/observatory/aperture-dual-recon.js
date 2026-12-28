@@ -11,7 +11,11 @@ import {
   computeMatrixSvd,
   validateCovarianceMatrix,
   auditTypedEpistemicDeficit,
+  evaluateNonGaussianNoiseEnvelope,
+  evaluateAntiHeterodyneCarrierGuard,
+  evaluateCorrelationAssistedDeEclipsing,
 } from '../../aperture-v32-typed-epistemic-deficit.js';
+import { evaluateDualApertureStealthDuality } from '../../dollhouse-zeta-bo-predator.js';
 import {
   PHILOLOGICAL_COORDINATES,
   DEV_PERTURBATION_OPERATORS,
@@ -64,6 +68,12 @@ export function calibrateSpyglassAperture({
   sigmaMinFloor = 1e-3,
   conditionNumberCeiling = 1e3,
   normalizeProbes = false,
+  nonGaussianNoiseConfig = null,
+  adversaryPublicChannel = null,
+  adversaryNoiseCov = null,
+  secretDirection = null,
+  antiHeterodyneConfig = null,
+  deEclipsingConfig = null,
 } = {}) {
   const isRectFiniteMatrix = (mat) => Array.isArray(mat)
     && mat.length > 0
@@ -120,6 +130,21 @@ export function calibrateSpyglassAperture({
     covCheck = validateCovarianceMatrix(noiseCovariance, (hasMatrix && currentOperator[0]) ? currentOperator[0].length : noiseCovariance.length);
   }
 
+  const nonGaussianAudit = nonGaussianNoiseConfig ? evaluateNonGaussianNoiseEnvelope(nonGaussianNoiseConfig) : null;
+  const dualApertureStealth = (hasMatrix && Array.isArray(adversaryPublicChannel))
+    ? evaluateDualApertureStealthDuality({
+        defenderOperator: currentOperator,
+        defenderNoiseCov: covarianceSpace === 'OBSERVATION_NOISE' ? observationNoiseCovariance : noiseCovariance,
+        adversaryPublicChannel,
+        adversaryNoiseCov,
+        covarianceSpace: covarianceSpace === 'LATENT_METRIC' ? 'LATENT_METRIC' : 'OBSERVATION_NOISE',
+        secretDirection,
+        nonGaussianNoiseConfig,
+      })
+    : null;
+  const antiHeterodyneGuard = antiHeterodyneConfig ? evaluateAntiHeterodyneCarrierGuard(antiHeterodyneConfig) : null;
+  const deEclipsingAudit = deEclipsingConfig ? evaluateCorrelationAssistedDeEclipsing(deEclipsingConfig) : null;
+
   return Object.freeze({
     schema: 'td613.recon-salon.spyglass-aperture-audit/v1',
     apertureVersion: APERTURE_V33_CANDIDATE_VERSION,
@@ -131,6 +156,10 @@ export function calibrateSpyglassAperture({
     svd,
     covarianceValidation: covCheck,
     deficitAudit,
+    nonGaussianAudit,
+    dualApertureStealth,
+    antiHeterodyneGuard,
+    deEclipsingAudit,
     statusBadge: deficitAudit.deficit_class || deficitAudit.disposition || 'UNDECLARED_OPERATOR_GEOMETRY',
   });
 }

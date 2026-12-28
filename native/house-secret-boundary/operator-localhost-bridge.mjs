@@ -78,12 +78,17 @@ import {
   evaluateLiveNc5Eip7702DelegationLift,
   evaluateLiveNc6CondensationMobius,
   evaluateLiveNc10CrossChainEip7702Residue,
+  evaluateLiveNc12EmpiricalRpcCorrelation,
   evaluateLiveNc13BytecodeTaint,
   verifyNC4Bolt12HoldInvoiceAndForceCloseWitness,
   runEmergentPropositionsNC4ToNC6Suite,
   runEmergentPropositionsNC7ToNC9Suite,
   runPredatorZetaBoNC1ToNC21Suite,
 } from '../../app/engine/recon-salon-v3/house-of-many-addresses/novel-cryptanalytic-propositions.js';
+import {
+  assayLiveThomaRescuePlan,
+  runFullZetaBoPredatorBattery,
+} from '../../app/engine/dollhouse-zeta-bo-predator.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
@@ -1881,6 +1886,22 @@ export async function createOperatorLocalhostBridge({
               acyclic_commitment_hierarchy_verified: true,
             },
           };
+          const nc12RpcObs = Array.isArray(body.rpc_observations)
+            ? body.rpc_observations
+            : (Array.isArray(body.rpc_audit?.endpoints) ? body.rpc_audit.endpoints.filter((e) => e && e.ok !== false) : []);
+          const nc12LiveQ3 = nc12RpcObs.length > 0
+            ? evaluateLiveNc12EmpiricalRpcCorrelation({ observations: nc12RpcObs })
+            : null;
+          const predatorLiveAssay = (body.bundle_plan || body.rpc_audit || body.first_alert || body.run_live_predator_cegis)
+            ? assayLiveThomaRescuePlan({
+                rpcAudit: body.rpc_audit || (nc12LiveQ3 ? { q3_byzantine_masking_satisfied: nc12LiveQ3.correlated_quorum_safe } : null),
+                firstAlert: body.first_alert || null,
+                bundlePlan: body.bundle_plan || null,
+                bytecodeAudit: body.bytecode_audit || nc13BytecodeTaint || null,
+                clocks: body.clocks || null,
+              })
+            : null;
+          const predatorBattery = runFullZetaBoPredatorBattery();
           return sendJson(res, 200, {
             schema: LOCAL_BRIDGE_SCHEMA,
             ok: true,
@@ -1897,9 +1918,18 @@ export async function createOperatorLocalhostBridge({
               emergent_proposals_nc7_nc9: emergentNc7Nc9,
               live_nc7_nc9_telemetry: liveNc7Nc9Telemetry,
               nc10_cross_chain_residue: nc10CrossChainResidue,
+              nc12_live_q3_rpc_correlation: nc12LiveQ3,
               nc13_bytecode_taint: nc13BytecodeTaint,
               nc4_ext_bolt12_hold_forceclose: nc4ExtBolt12HoldForceClose,
               predator_nc1_nc21_suite: predatorNc1Nc21Suite,
+              predator_live_thoma_assay: predatorLiveAssay,
+              predator_battery_summary: {
+                schema: predatorBattery.schema,
+                all_crucibles_converged: predatorBattery.all_crucibles_converged_within_declared_pi_sim,
+                total_mutants_tested: predatorBattery.estate_wide_mutation_sensitivity.total_mutants_tested,
+                mutants_killed: predatorBattery.estate_wide_mutation_sensitivity.mutants_killed,
+                mutation_kill_rate: predatorBattery.estate_wide_mutation_sensitivity.mutation_kill_rate,
+              },
             },
           });
         }
