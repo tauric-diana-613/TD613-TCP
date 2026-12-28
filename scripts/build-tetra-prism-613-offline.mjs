@@ -242,6 +242,7 @@ const safeGateVerifierJson = JSON.stringify(gateBundle.verifier).replace(/</g, '
 const safeImportMapJson = scrubLocalIdentity(JSON.stringify({ imports })).replace(/</g, '\\u003c');
 
 let indexHtml = scrubLocalIdentity(readText(`${PRISM_DIR}/index.html`))
+  .replace(/<script id="td613-sitewide-reset-preflight"[^>]*><\/script>\r?\n?/g, '')
   .replace(/<link rel="stylesheet" href="\.\/tetra-prism-613\.css">\r?\n?/g, '')
   .replace(/<script type="importmap">[\s\S]*?<\/script>\r?\n?/g, '')
   .replace(
