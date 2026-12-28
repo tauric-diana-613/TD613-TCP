@@ -96,6 +96,7 @@
         <button type="button" id="tp-quiet-btn" class="tp-btn tp-btn-sm" aria-pressed="false" title="Toggle Quiet Mode (Q)">Quiet [Q]</button>
         <button type="button" id="tp-rest-btn" class="tp-btn tp-btn-sm" title="Open U+2E3B Psalm 131:1-2 Rest Veil (R / Esc)">Rest Veil [R]</button>
         <button type="button" id="tp-bridge-btn" class="tp-btn tp-btn-sm" title="Open Four-Language Concept Bridge (?)">4-Lang Bridge [?]</button>
+        <button type="button" id="tp-export-receipt-btn" class="tp-btn tp-btn-sm" title="Export current locus and Δ³ matrix JSON receipt">Export Receipt</button>
         <button type="button" id="tp-purge-btn" class="tp-btn tp-btn-sm tp-btn-danger" title="Zeroize RAM state and relock PBKDF2 membrane">Purge &amp; Relock</button>
       </nav>
     </header>
@@ -112,11 +113,11 @@
           <div class="tp-simplex-stage">
             <canvas id="tp-simplex-canvas" class="tp-simplex-canvas" aria-hidden="true"></canvas>
             <svg id="tp-simplex-svg" class="tp-simplex-svg" viewBox="0 0 400 335" role="img" aria-label="Interactive 3-Simplex Delta^3 across Archives 01, 02, 03, 04 and interior K_1234">
-              <!-- Four Ternary 2-Simplex Faces -->
-              <polygon class="tp-simplex-face" data-locus="FACE_F123" points="200,47 56,268 344,268" tabindex="0" role="button" aria-label="FACE_F123: Public GitHub Stack {01, 02, 03}"/>
-              <polygon class="tp-simplex-face" data-locus="FACE_F124" points="200,47 56,268 200,191" tabindex="0" role="button" aria-label="FACE_F124: Live Rescue Predation {01, 02, 04}"/>
-              <polygon class="tp-simplex-face" data-locus="FACE_F134" points="200,47 344,268 200,191" tabindex="0" role="button" aria-label="FACE_F134: Airlock and Braid Vault {01, 03, 04}"/>
-              <polygon class="tp-simplex-face" data-locus="FACE_F234" points="56,268 344,268 200,191" tabindex="0" role="button" aria-label="FACE_F234: Formal Algebra and Coevolution {02, 03, 04}"/>
+              <!-- Four Ternary 2-Simplex Faces (RP-TP-02: FACE_F123 has a dedicated non-occluded outer optical band) -->
+              <polygon class="tp-simplex-face tp-simplex-face-outer" data-locus="FACE_F123" points="200,32 36,278 364,278" tabindex="0" role="button" aria-label="FACE_F123: Public GitHub Stack {01, 02, 03}"/>
+              <polygon class="tp-simplex-face" data-locus="FACE_F124" points="190,74 74,250 184,186" tabindex="0" role="button" aria-label="FACE_F124: Live Rescue Predation {01, 02, 04}"/>
+              <polygon class="tp-simplex-face" data-locus="FACE_F134" points="210,74 326,250 216,186" tabindex="0" role="button" aria-label="FACE_F134: Airlock and Braid Vault {01, 03, 04}"/>
+              <polygon class="tp-simplex-face" data-locus="FACE_F234" points="90,260 310,260 200,206" tabindex="0" role="button" aria-label="FACE_F234: Formal Algebra and Coevolution {02, 03, 04}"/>
 
               <!-- Six 1-Skeleton Edges -->
               <g stroke="rgba(236,230,218,0.34)" stroke-width="1.25" pointer-events="none">
@@ -128,32 +129,37 @@
                 <line x1="344" y1="268" x2="200" y2="191" stroke-dasharray="4 3"/>
               </g>
 
-              <!-- Center Borromean Interior K_1234 -->
+              <!-- Center Borromean Interior K_1234 (RP-TP-15: >=44px mobile hit radius) -->
               <g class="tp-simplex-node" data-locus="K_1234" tabindex="0" role="button" aria-label="Focus 3-Simplex Interior K_1234">
-                <circle cx="200" cy="146" r="17" fill="#121722" stroke="#e3eaf5" stroke-width="2"/>
+                <circle cx="200" cy="146" r="26" fill="transparent" stroke="none"/>
+                <circle cx="200" cy="146" r="18" fill="#121722" stroke="#e3eaf5" stroke-width="2"/>
                 <text x="200" y="150" text-anchor="middle" font-weight="600">K₅</text>
               </g>
 
               <!-- Four Archive Vertices -->
               <g class="tp-simplex-node" data-locus="01" tabindex="0" role="button" aria-label="Focus Archive 01 Recon Salon and THOMA">
+                <circle cx="200" cy="47" r="26" fill="transparent" stroke="none"/>
                 <circle cx="200" cy="47" r="18" fill="#121722" stroke="#df9154" stroke-width="2.4"/>
                 <text x="200" y="51" text-anchor="middle" font-weight="600">01</text>
                 <text x="200" y="21" text-anchor="middle" fill="#df9154">Recon · THOMA</text>
               </g>
 
               <g class="tp-simplex-node" data-locus="02" tabindex="0" role="button" aria-label="Focus Archive 02 ZETA-BO Predator and Formal Kernel">
+                <circle cx="56" cy="268" r="26" fill="transparent" stroke="none"/>
                 <circle cx="56" cy="268" r="18" fill="#121722" stroke="#3ec1ae" stroke-width="2.4"/>
                 <text x="56" y="272" text-anchor="middle" font-weight="600">02</text>
                 <text x="56" y="303" text-anchor="middle" fill="#3ec1ae">ZETA-BO</text>
               </g>
 
               <g class="tp-simplex-node" data-locus="03" tabindex="0" role="button" aria-label="Focus Archive 03 Unbraided Archive Genesis">
+                <circle cx="344" cy="268" r="26" fill="transparent" stroke="none"/>
                 <circle cx="344" cy="268" r="18" fill="#121722" stroke="#9082f7" stroke-width="2.4"/>
                 <text x="344" y="272" text-anchor="middle" font-weight="600">03</text>
                 <text x="344" y="303" text-anchor="middle" fill="#9082f7">Unbraided</text>
               </g>
 
               <g class="tp-simplex-node" data-locus="04" tabindex="0" role="button" aria-label="Focus Archive 04 JANUS-613 Airlock Lineage">
+                <circle cx="200" cy="191" r="26" fill="transparent" stroke="none"/>
                 <circle cx="200" cy="191" r="18" fill="#121722" stroke="#e06680" stroke-width="2.4"/>
                 <text x="200" y="195" text-anchor="middle" font-weight="600">04</text>
                 <text x="200" y="226" text-anchor="middle" fill="#e06680">JANUS Airlock</text>

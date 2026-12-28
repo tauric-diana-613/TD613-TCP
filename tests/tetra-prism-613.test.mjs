@@ -16,6 +16,10 @@ const SOURCE_FILES = [
   `${PRISM_DIR}/tetra-prism-613.css`,
   `${PRISM_DIR}/tetra-prism-613-canvas.js`,
   `${PRISM_DIR}/tetra-prism-613-app.js`,
+  `${PRISM_DIR}/tp-locus01-recon-thoma.js`,
+  `${PRISM_DIR}/tp-locus02-zeta-bo.js`,
+  `${PRISM_DIR}/tp-locus03-unbraided.js`,
+  `${PRISM_DIR}/tp-locus04-aegis-nemesis-janus.js`,
 ];
 
 const localAcctSeg = (process.env.USERPROFILE || process.env.HOME || '')
@@ -70,7 +74,7 @@ test('1. /dollhouse-design commission and deterministic v0.2 receipt are valid w
   }
 });
 
-test('2. TETRA-PRISM 613 source files enforce zero CDN, zero offline-archive leaks, zero OS username leaks, and zero banned chrome', () => {
+test('2. TETRA-PRISM 613 source files enforce zero CDN, zero offline-archive leaks, zero OS username leaks, zero banned chrome, and RP-TP-03/04/05 invariants', () => {
   for (const filePath of SOURCE_FILES) {
     assert.ok(existsSync(filePath), `Missing source file: ${filePath}`);
     const content = readFileSync(filePath, 'utf8');
@@ -97,9 +101,24 @@ test('2. TETRA-PRISM 613 source files enforce zero CDN, zero offline-archive lea
   const indexHtml = readFileSync(`${PRISM_DIR}/index.html`, 'utf8');
   assert.ok(indexHtml.includes('Khona\u200Clit-po'), 'Covenant key must preserve interior U+200C');
   assert.ok(indexHtml.includes('⟐'), 'Covenant seal glyph must be present');
+  assert.ok(indexHtml.includes('id="tp-export-receipt-btn"'), 'RP-TP-14 top-bar receipt export control must exist');
+
+  // RP-TP-03: No fabricated coupled_24_22op_equilibrium fallback
+  const l04 = readFileSync(`${PRISM_DIR}/tp-locus04-aegis-nemesis-janus.js`, 'utf8');
+  assert.equal(l04.includes('coupled_24_22op_equilibrium'), false, 'RP-TP-03: fabricated coupled_24_22op_equilibrium key must not exist');
+  assert.ok(l04.includes('coupled_23_22op_coevolution_lean4'), 'RP-TP-03: must read real coupled_23_22op_coevolution_lean4 key');
+
+  // RP-TP-04: First-Alert uses code_hex (not wrong code key)
+  const l01 = readFileSync(`${PRISM_DIR}/tp-locus01-recon-thoma.js`, 'utf8');
+  assert.ok(l01.includes('code_hex'), 'RP-TP-04: First-Alert payload must supply code_hex');
+
+  // RP-TP-05: Two-Pane Genesis 0x00 distinct sourceText vs candidateFraming
+  const l03 = readFileSync(`${PRISM_DIR}/tp-locus03-unbraided.js`, 'utf8');
+  assert.ok(l03.includes('id="tp-genesis-source"'), 'RP-TP-05: Genesis source textarea must exist');
+  assert.ok(l03.includes('id="tp-genesis-candidate"'), 'RP-TP-05: Genesis candidate textarea must exist');
 });
 
-test('3. Standalone offline bundler builds PBKDF2-locked zero-CDN HTML with all 5 core engines and zero unresolved imports', async () => {
+test('3. Standalone offline bundler builds PBKDF2-locked zero-CDN HTML with full supershell engines, Python host, 87 quotes, and zero unresolved imports', async () => {
   const workDir = mkdtempSync(join(tmpdir(), 'td613-tetra-prism-'));
   try {
     const outHtmlPath = join(workDir, 'TETRA_PRISM_613_Test_Locked.html');
@@ -135,7 +154,23 @@ test('3. Standalone offline bundler builds PBKDF2-locked zero-CDN HTML with all 
     assert.equal(badCheck.ok, false, 'Wrong secret must fail closed');
     assert.equal(badCheck.code, 'LOCAL_GATE_SECRET_REJECTED');
 
-    // Verify importmap carries all 5 required pure-ESM engines & zero unresolved specifiers
+    // RP-TP-07: Embedded companion Python local host
+    const pyMatch = html.match(/<script id="td613-local-server" type="text\/plain" data-encoding="base64">([^<]+)<\/script>/);
+    assert.ok(pyMatch, 'Embedded td613-local-server Python host must exist');
+    const pyDecoded = Buffer.from(pyMatch[1], 'base64').toString('utf8');
+    assert.ok(pyDecoded.includes('127.0.0.1'), 'Decoded Python local host must bind loopback 127.0.0.1');
+
+    // RP-TP-13: Embedded Genesis 0x00-A/B + 87 verbatim Q01-Q87 + Pectra + Exp XV-XVI
+    const prismDataMatch = html.match(/<script id="td613-embedded-prism-data" type="application\/json">([\s\S]*?)<\/script>/);
+    assert.ok(prismDataMatch, 'Embedded td613-embedded-prism-data JSON must exist');
+    const prismData = JSON.parse(prismDataMatch[1].replace(/\\u003c/g, '<'));
+    assert.equal(Object.keys(prismData.quotes_q01_q87 || {}).length, 87, 'All 87 verbatim Q01-Q87 passages must be embedded');
+    assert.ok(prismData.genesis_0x00_text.length > 5000, 'Full Genesis 0x00 text must be embedded');
+    assert.ok(prismData.genesis_0x00b_assay_a_uri.startsWith('data:image/jpeg;base64,'), 'Genesis 0x00-B Assay A JPEG must be embedded');
+    assert.ok(prismData.genesis_0x00b_assay_b_uri.startsWith('data:image/jpeg;base64,'), 'Genesis 0x00-B Assay B JPEG must be embedded');
+    assert.equal(prismData.offline_janus_included, false, 'Default public build must keep offline_janus_included=false');
+
+    // Verify importmap carries all required supershell engines & zero unresolved specifiers
     const mapMatch = html.match(/<script type="importmap">([\s\S]*?)<\/script>/);
     assert.ok(mapMatch, 'Inline importmap must exist');
     const importMap = JSON.parse(mapMatch[1].replace(/\\u003c/g, '<')).imports;
@@ -147,6 +182,15 @@ test('3. Standalone offline bundler builds PBKDF2-locked zero-CDN HTML with all 
       'td613-symbiotic-seam-router.js',
       'td613-janus613-v3-coupled-engine.js',
       'standalone-engine.js',
+      'salon-round-engine.js',
+      'live-operator-workbench.js',
+      'reconstruction-lab/index.js',
+      'pedagogue-zeta-bo-guard.js',
+      'zeta-fadt-quotient.js',
+      'tp-locus01-recon-thoma.js',
+      'tp-locus02-zeta-bo.js',
+      'tp-locus03-unbraided.js',
+      'tp-locus04-aegis-nemesis-janus.js',
     ];
     for (const eng of requiredEngines) {
       assert.ok(keys.some((k) => k.endsWith(eng)), `Importmap must include ${eng}`);

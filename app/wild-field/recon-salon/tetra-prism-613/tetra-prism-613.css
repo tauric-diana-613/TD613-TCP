@@ -410,7 +410,7 @@ button, input, textarea, select {
 }
 
 .tp-btn-sm {
-  min-height: 36px;
+  min-height: 44px;
   padding: 6px 10px;
 }
 
@@ -913,6 +913,171 @@ button, input, textarea, select {
 .tp-slider-row input[type="range"] {
   flex: 1 1 160px;
   min-width: 120px;
+  min-height: 44px;
+}
+
+/* ============================================================================
+ * SUB-CHAMBER TABS, TWO-PANE EDITORS, FORGE CANVAS & MOUNTED THOMA WORKBENCH
+ * ============================================================================ */
+.tp-subtabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.tp-subtab {
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--hairline);
+  background: var(--bg-recess);
+  color: var(--ink-secondary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.tp-subtab[aria-pressed="true"] {
+  border-color: var(--k1234);
+  background: rgba(227, 234, 245, 0.14);
+  color: #ffffff;
+}
+
+.tp-two-pane {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.tp-forge-canvas {
+  width: 100%;
+  max-width: 520px;
+  height: auto;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  background: #ffffff;
+  display: block;
+  margin-bottom: 10px;
+}
+
+.tp-seed-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.tp-seed-card {
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--bg-plate);
+  padding: 8px;
+}
+
+.tp-seed-card img {
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-sm);
+  display: block;
+  margin-bottom: 6px;
+}
+
+/* Mounted THOMA V4.1 Live Operator Workbench dark-bench compatibility */
+.tp-thoma-host {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  color: var(--ink-primary);
+}
+
+.tp-thoma-host .btn,
+.tp-thoma-host button {
+  min-height: 44px;
+  padding: 6px 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--hairline-strong);
+  background: var(--bg-tray);
+  color: var(--ink-primary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.tp-thoma-host .btn-primary {
+  background: rgba(62, 193, 174, 0.18);
+  border-color: var(--v02);
+  color: #d6faf3;
+}
+
+.tp-thoma-host input[type="text"],
+.tp-thoma-host input[type="password"],
+.tp-thoma-host input[type="number"],
+.tp-thoma-host textarea,
+.tp-thoma-host select {
+  min-height: 44px;
+  max-width: 100%;
+  background: var(--bg-recess);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  color: var(--ink-primary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.tp-thoma-host pre,
+.tp-thoma-host .out-pre {
+  background: #080b10;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  padding: 10px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 280px;
+  overflow: auto;
+}
+
+.tp-thoma-host .card,
+.tp-thoma-host .sub-card,
+.tp-thoma-host .workbench-panel,
+.tp-thoma-host details {
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--bg-plate);
+  padding: 12px;
+  margin-bottom: 10px;
+  min-width: 0;
+}
+
+.tp-thoma-host table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.tp-thoma-host th,
+.tp-thoma-host td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--hairline);
+  text-align: left;
+  word-break: break-word;
+}
+
+.tp-thoma-host .row,
+.tp-thoma-host .btn-row,
+.tp-thoma-host .workbench-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 8px;
 }
 
 /* ============================================================================

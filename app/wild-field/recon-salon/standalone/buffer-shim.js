@@ -179,6 +179,10 @@ class BufferShim extends Uint8Array {
     return new DataView(this.buffer, this.byteOffset, this.byteLength);
   }
 
+  writeUInt16BE(v, o = 0) { this._dv().setUint16(o, v & 0xffff, false); return o + 2; }
+  writeUInt16LE(v, o = 0) { this._dv().setUint16(o, v & 0xffff, true); return o + 2; }
+  readUInt16BE(o = 0) { return this._dv().getUint16(o, false); }
+  readUInt16LE(o = 0) { return this._dv().getUint16(o, true); }
   writeUInt32BE(v, o = 0) { this._dv().setUint32(o, v >>> 0, false); return o + 4; }
   writeUInt32LE(v, o = 0) { this._dv().setUint32(o, v >>> 0, true); return o + 4; }
   writeInt32LE(v, o = 0) { this._dv().setInt32(o, v | 0, true); return o + 4; }
