@@ -441,8 +441,16 @@ export function auditHypergraphQ3MhsV3(harbors = []) {
   }
 
   const undeclaredHarborIds = [];
+  const seenHarborIds = new Set();
+  const duplicateHarborIds = [];
   const harborRootSets = list.map((h, idx) => {
     const id = String(h?.id || h?.url || `harbor_${idx + 1}`);
+    const normId = id.trim().toLowerCase();
+    if (seenHarborIds.has(normId)) {
+      duplicateHarborIds.push(id);
+    } else {
+      seenHarborIds.add(normId);
+    }
     const hasExplicitDeps = Array.isArray(h?.deps);
     const rawDeps = hasExplicitDeps
       ? h.deps
@@ -456,6 +464,25 @@ export function auditHypergraphQ3MhsV3(harbors = []) {
     }
     return new Set(cleaned);
   });
+
+  if (duplicateHarborIds.length > 0) {
+    return deepFreeze({
+      schema: `${JANUS613_V3_ENGINE_SCHEMA}:hypergraph-q3-mhs`,
+      admitted: false,
+      total_harbors: list.length,
+      distinct_dependency_roots: 0,
+      all_dependency_roots: [],
+      min_hitting_set_size: 0,
+      exact_mhs_found: false,
+      min_hitting_set_roots: [],
+      duplicate_harbor_ids: duplicateHarborIds,
+      undeclared_harbor_ids: undeclaredHarborIds,
+      bigint_bitmask_verified: true,
+      q3_hypergraph_strict_3set_noncover: false,
+      disposition: 'HOLD_DUPLICATE_HARBOR_ID_SYBIL_COLLAPSE',
+      no_scalar_crown: true,
+    });
+  }
 
   if (undeclaredHarborIds.length > 0) {
     return deepFreeze({
@@ -613,7 +640,14 @@ export function splitSecretJanusVaultV3({
   epochIndex = 0,
   consensusShiftMod613 = 0,
 } = {}) {
-  const m = Math.max(3, Math.min(12, Math.floor(Number(cycleM) || 4)));
+  const m = Number(cycleM);
+  if (!Number.isInteger(m) || m < 3 || m > 12) {
+    throw new RangeError('INVALID_CYCLE_LENGTH_M: cycleM must be an integer in [3, 12]');
+  }
+  const shiftRaw = Number(consensusShiftMod613);
+  if (!Number.isFinite(shiftRaw) || !Number.isInteger(shiftRaw)) {
+    throw new RangeError('INVALID_CONSENSUS_SHIFT_MOD_613: consensusShiftMod613 must be a finite integer');
+  }
   const ptU8 = toBytes(plaintext);
   if (ptU8.length === 0) throw new RangeError('Plaintext must be non-empty');
 
@@ -652,7 +686,7 @@ export function splitSecretJanusVaultV3({
   const phi = Array.from({ length: m }, (_, k) => phiFlat.subarray(k * n, (k + 1) * n));
 
   const xPot = sampleUniformGf613HmacU8(prk, `${epochTag}|CONSENSUS_0COCHAIN`, m);
-  const shiftMod = modPos(Number(consensusShiftMod613) || 0, MODULUS_Q_613);
+  const shiftMod = modPos(shiftRaw, MODULUS_Q_613);
 
   const harborList = harbors
     ? harbors
@@ -1263,8 +1297,11 @@ export function auditRiemannianS9xS1CounterStylometryBridge({
   cohortSize = 25,
   seed = 6132026,
 } = {}) {
+  const K = Number(cohortSize);
+  if (!Number.isInteger(K) || K < 8 || K > 32) {
+    throw new RangeError('INVALID_COHORT_SIZE_K: cohortSize must be an integer in [8, 32]');
+  }
   const rng = createDeterministicRng(seed);
-  const K = Math.max(8, Math.min(32, Number(cohortSize) || 25));
   const d = 10;
 
   const prototypes = Array.from({ length: K }, () =>

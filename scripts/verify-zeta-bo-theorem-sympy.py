@@ -541,6 +541,49 @@ def verify_theorem_6_unbraided_02_03_cross_archive_seams() -> dict:
     }
 
 
+def verify_theorem_7_zeta_bo_janus_02_04_coupled_theorems() -> dict:
+    # 1. Theorem X-1: JANUS-VAULT-613-V3 F_613 cycle telescoping & non-zero wedge obstruction
+    q = 613
+    p0, p1, p2, p3, secret, delta = 73, 511, 29, 444, 307, 7
+    clean_shares = [(p1 - p0) % q, (p2 - p1) % q, (p3 - p2) % q, (p0 - p3 + secret) % q]
+    wedge_shares = [(p1 - p0 + delta) % q, (p2 - p1) % q, (p3 - p2) % q, (p0 - p3) % q]
+    vault_f613_ok = ((sum(clean_shares) % q) == (secret % q)) and ((sum(wedge_shares) % q) == (delta % q) != 0)
+
+    # 2. Theorem X-2: Alvim-Smith QIF Order-A zero leakage vs leaky dominance (exact Fractions)
+    prior = [Fraction(1, 2), Fraction(1, 2)]
+    v_prior = max(prior)
+    c_blind = [[Fraction(1, 2), Fraction(1, 2)], [Fraction(1, 2), Fraction(1, 2)]]
+    c_leaky = [[Fraction(9, 10), Fraction(1, 10)], [Fraction(1, 10), Fraction(9, 10)]]
+    v_blind = sum(max(prior[x] * c_blind[x][y] for x in range(2)) for y in range(2))
+    v_leaky = sum(max(prior[x] * c_leaky[x][y] for x in range(2)) for y in range(2))
+    qif_ok = (v_blind == v_prior == Fraction(1, 2)) and (v_leaky == Fraction(9, 10) > v_prior)
+
+    # 3. Theorem X-3: NEMESIS CAP-04 3-silo XOR balance + 6-harbor Q^3 \ Q^2 hypergraph (MHS = 3)
+    xor_worlds = [(x1, x2, x1 ^ x2) for x1 in (0, 1) for x2 in (0, 1)]
+    unary_x1_balanced = all(sum(1 for w in xor_worlds if w[0] == b and w[2] == 1) == 1 for b in (0, 1))
+    unary_x2_balanced = all(sum(1 for w in xor_worlds if w[1] == b and w[2] == 1) == 1 for b in (0, 1))
+    harbors6 = [{0, 3}, {0, 4}, {1, 3}, {1, 5}, {2, 4}, {2, 5}]
+    q2_passes = all(any(not (h & {r1, r2}) for h in harbors6) for r1 in range(6) for r2 in range(6))
+    q3_blocks = all(bool(h & {0, 1, 2}) for h in harbors6)
+    cap04_ok = unary_x1_balanced and unary_x2_balanced and q2_passes and q3_blocks
+
+    # 4. Theorem X-4: NEMESIS CAP-01 RBO-POSG lookahead vs myopic whirlpool trap
+    bait, drain, safe_net = Fraction(60, 1), Fraction(95, 1), Fraction(45, 1)
+    lookahead_ok = (bait - drain == Fraction(-35, 1)) and ((bait - drain) < safe_net)
+
+    passed = vault_f613_ok and qif_ok and cap04_ok and lookahead_ok
+    return {
+        "theorem": "THEOREM_7_ZETA_BO_JANUS_02_04_COUPLED_THEOREMS",
+        "vault_v3_f613_telescoping_and_wedge_ok": vault_f613_ok,
+        "qif_blind_vs_leaky_exact_ok": qif_ok,
+        "qif_v_blind": str(v_blind),
+        "qif_v_leaky": str(v_leaky),
+        "cap04_xor_and_q3_minus_q2_mhs3_ok": cap04_ok,
+        "cap01_rbo_posg_lookahead_dominance_ok": lookahead_ok,
+        "passed": passed,
+    }
+
+
 def main() -> int:
     require_sympy = "--require-sympy" in sys.argv[1:]
     t1 = verify_theorem_1_pigeonhole()
@@ -550,6 +593,7 @@ def main() -> int:
     t5 = verify_theorem_5_predator_rbo_posg_qif_and_nc16_nc21()
     exp_cf = verify_emergence_hq_experiments_c_to_f()
     t6 = verify_theorem_6_unbraided_02_03_cross_archive_seams()
+    t7 = verify_theorem_7_zeta_bo_janus_02_04_coupled_theorems()
     sympy_checked = bool(t3.get("sympy_cross_checked", False))
     sympy_status = (
         "VERIFIED"
@@ -557,7 +601,17 @@ def main() -> int:
         else ("MISSING_UNVERIFIED_REQUIRED" if require_sympy else "SKIPPED_NO_SYMPY_RATIONAL_EXACT_ONLY")
     )
     sympy_gate_ok = sympy_checked or (not require_sympy)
-    ok = t1["passed"] and t2["passed"] and t3["passed"] and t4["passed"] and t5["passed"] and exp_cf["passed"] and t6["passed"] and sympy_gate_ok
+    ok = (
+        t1["passed"]
+        and t2["passed"]
+        and t3["passed"]
+        and t4["passed"]
+        and t5["passed"]
+        and exp_cf["passed"]
+        and t6["passed"]
+        and t7["passed"]
+        and sympy_gate_ok
+    )
     print(
         json.dumps(
             {
@@ -565,7 +619,7 @@ def main() -> int:
                 "exact_arithmetic": "fractions.Fraction",
                 "sympy_required": require_sympy,
                 "sympy_status": sympy_status,
-                "theorems": [t1, t2, t3, t4, t5, exp_cf, t6],
+                "theorems": [t1, t2, t3, t4, t5, exp_cf, t6, t7],
             },
             indent=2,
         )

@@ -1570,6 +1570,7 @@ export function assayLiveThomaRescuePlan({
   bytecodeAudit = null,
   adversaryPublicChannel = [[0.5, 0.5], [0.5, 0.5]],
   adversaryNoiseCov = null,
+  qifChannelMatrix = null,
   secretDirection = [1.0, -1.0],
   clocks = null,
   aiBotSynthesisLatencyMs = 3500,
@@ -1728,21 +1729,49 @@ export function assayLiveThomaRescuePlan({
     ...(cegis.cas_fresh ? [] : ['CAS_CLOCK_DRIFT_OR_NON_MONOTONIC_HOLD']),
   ];
 
-  const qifMatrix = Array.isArray(adversaryPublicChannel)
-    && adversaryPublicChannel.length === 2
-    && adversaryPublicChannel.every((row) =>
-      Array.isArray(row) && row.length === 2 && row.every((v) => Number.isFinite(Number(v)) && Number(v) >= 0)
-      && Math.abs(row.reduce((a, b) => a + Number(b), 0) - 1) <= 1e-6)
-    ? adversaryPublicChannel
-    : [[0.5, 0.5], [0.5, 0.5]];
-
-  const qifChannel = evaluateQifBilateralChannelLeakage({
-    channelMatrix: qifMatrix,
-    channelClass: 'LIVE_THOMA_PUBLIC_ONCHAIN_PRE_SUBMISSION',
-    submissionWindowMs: Math.max(0, submissionWindowMs),
-    adversarySynthesisLatencyMs: Math.max(1, Number(aiBotSynthesisLatencyMs) || 3500),
-    builderTrustSetSize: 2,
-  });
+  const qifCandidate = qifChannelMatrix !== null ? qifChannelMatrix : adversaryPublicChannel;
+  const isRowStochasticChannel = (
+    Array.isArray(qifCandidate)
+    && qifCandidate.length >= 2
+    && Array.isArray(qifCandidate[0])
+    && qifCandidate[0].length >= 2
+    && qifCandidate.every((row) =>
+      Array.isArray(row)
+      && row.length === qifCandidate[0].length
+      && row.every((v) => typeof v === 'number' && Number.isFinite(v) && v >= 0)
+      && Math.abs(row.reduce((a, b) => a + b, 0) - 1) <= 1e-6)
+  );
+  const safeSubWinMs = Math.max(0, Number.isFinite(submissionWindowMs) ? submissionWindowMs : 250);
+  const safeAdvLatMs = Math.max(1, Number(aiBotSynthesisLatencyMs) || 3500);
+  const qifChannel = isRowStochasticChannel
+    ? evaluateQifBilateralChannelLeakage({
+      prior: Array.from({ length: qifCandidate.length }, () => 1 / qifCandidate.length),
+      gainMatrix: Array.from({ length: qifCandidate.length }, (_, r) =>
+        Array.from({ length: qifCandidate.length }, (__, c) => (r === c ? 1 : 0)),
+      ),
+      channelMatrix: qifCandidate,
+      channelClass: 'LIVE_THOMA_PUBLIC_ONCHAIN_PRE_SUBMISSION',
+      submissionWindowMs: safeSubWinMs,
+      adversarySynthesisLatencyMs: safeAdvLatMs,
+      builderTrustSetSize: 2,
+    })
+    : deepFreeze({
+      schema: 'td613.zeta-bo.qif-bilateral-channel-leakage/v1',
+      theorem: 'NC16_QIF_G_VULNERABILITY_CHANNEL_DECOMPOSITION',
+      channel_class: 'LIVE_THOMA_PUBLIC_ONCHAIN_PRE_SUBMISSION',
+      qif_channel_status: 'UNSUPPLIED_NON_STOCHASTIC_OPERATOR_NOT_ZERO_LEAKAGE',
+      zero_leakage_on_declared_channel: false,
+      min_entropy_leakage_bits: null,
+      submission_window_ms: safeSubWinMs,
+      adversary_synthesis_latency_ms: safeAdvLatMs,
+      adaptive_synthesis_window_closed: safeSubWinMs < safeAdvLatMs,
+      builder_trust_set_size: 2,
+      epistemic_scope_note:
+        'Non-stochastic linear observation operator was NOT silently replaced with a blind channel; explicit row-stochastic qifChannelMatrix is required for QIF zero-leakage certification.',
+    });
+  if (!isRowStochasticChannel) {
+    liveDefects.push('LIVE_QIF_STOCHASTIC_CHANNEL_UNSUPPLIED');
+  }
 
   return deepFreeze({
     schema: 'td613.dollhouse.zeta-bo.live-thoma-assay/v1',
