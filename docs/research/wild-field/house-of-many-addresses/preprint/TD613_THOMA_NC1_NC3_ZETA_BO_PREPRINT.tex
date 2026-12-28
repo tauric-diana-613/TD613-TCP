@@ -58,7 +58,7 @@ We establish five formal theorems (Theorems~1--5) with self-contained proofs and
 \label{sec:intro}
 Multi-chain asset forensics and emergency custody recovery span incompatible elliptic curves (\texttt{secp256k1}~\cite{wuille2012bip32,wuille2020bip340}, \texttt{ed25519}~\cite{slip0010}), stateful execution engines (post-Pectra Ethereum EIP-7702~\cite{buterin2024eip7702}, Solana BPF accounts, Bitcoin Taproot~\cite{wuille2020bip341} and Lightning HTLCs~\cite{poon2016lightning,bolt11,bolt12}), and opaque RPC relays. Traditional scanners assume a \emph{passive, stationary, single-chain observer}: balances are queried curve-by-curve, nominally distinct RPC hostnames are treated as independent Byzantine voters, and local \texttt{eth\_call} simulations are treated as valid execution forecasts.
 
-Under late-2026 automated MEV sweepers~\cite{daian2020flashboys} and autonomous AI-assisted exploitation harnesses~\cite{evmbench2026}, all three assumptions break simultaneously. Compromised externally owned accounts (EOAs) carry live EIP-7702 Type-\texttt{0x04} code designators (\texttt{0xef0100}$\Vert$\texttt{delegate}), cross-chain \texttt{chain\_id = 0} wildcard replay authorizations, stealth stateful forwarders, pre-existing Permit2/ERC-20 allowances~\cite{uniswap2022permit2}, and Solana \texttt{SystemProgram::Assign} ownership takeovers. In this regime, \emph{remediation actions are non-monotone}: depositing native ETH into a zero-ETH, ERC-20-funded EOA to pay rescue gas triggers an immediate delegate sweep, strictly reducing recoverable assets.
+Under late-2026 automated MEV sweepers~\cite{daian2020flashboys} and recent autonomous smart-contract and agentic exploitation benchmarks (catalogued in~\cite{evmbench2026}), all three assumptions break simultaneously. Compromised externally owned accounts (EOAs) carry live EIP-7702 Type-\texttt{0x04} code designators (\texttt{0xef0100}$\Vert$\texttt{delegate}), cross-chain \texttt{chain\_id = 0} wildcard replay authorizations, stealth stateful forwarders, pre-existing Permit2/ERC-20 allowances~\cite{uniswap2022permit2}, and Solana \texttt{SystemProgram::Assign} ownership takeovers. In this regime, \emph{remediation actions are non-monotone}: depositing native ETH into a zero-ETH, ERC-20-funded EOA to pay rescue gas triggers an immediate delegate sweep, strictly reducing recoverable assets.
 
 \paragraph{Contributions.}
 Building on the TD613 Wild Field \emph{House of Many Addresses} (THOMA V4.1) laboratory~\cite{td613thoma2026}, we contribute:
@@ -225,7 +225,7 @@ Under root assignment $\mathrm{root} : \mathrm{Fin}\,m \to \mathrm{Fin}\,r$ coll
 \begin{equation}
 \mathcal{Q}_3(\mathcal{B}, E) \;:\!\iff\; \forall B_1, B_2, B_3 \in \mathcal{B},\quad B_1 \cup B_2 \cup B_3 \neq E,
 \end{equation}
-which strictly dominates dissemination $\mathcal{Q}_2$ ($\forall B_1, B_2 \in \mathcal{B},\; B_1 \cup B_2 \neq E$). Specifically:
+which strictly dominates dissemination $\mathcal{Q}_2$ ($\forall B_1, B_2 \in \mathcal{B},\; B_1 \cup B_2 \neq E$). Writing $D(e) \subseteq R$ for the upstream root dependencies of endpoint $e \in E$, the dual root-dependency hypergraph $\mathcal{B}_R^* = \{D(e)\}_{e \in E}$ satisfies the exact primal-dual identity $\rho(\mathcal{B}_R, E) = \mathrm{MHS}(\mathcal{B}_R^*)$ between the minimum root-set cover number of $E$ under primal fail-prone sets $\mathcal{B}_R = \{B_r\}_{r \in R}$ and the minimum hitting set (transversal) of $\mathcal{B}_R^*$. Specifically:
 \begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
   \item \textbf{Strict $\mathcal{Q}_3 \setminus \mathcal{Q}_2$ Separation:} Over $E = \{e_0, \dots, e_4\}$ with $B_1 = \{e_0, e_1\}$, $B_2 = \{e_2, e_3\}$, $B_3 = \{e_4\}$, every pair misses at least one endpoint ($\mathcal{Q}_2$ holds), while $B_1 \cup B_2 \cup B_3 = E$ violates $\mathcal{Q}_3$ (\texttt{theorem\_nc12\_malkhi\_reiter\_q3\_strict\_3set\_cover}).
   \item \textbf{Two-Hidden-Root $\mathrm{MHS}=2$ Hypergraph Trap (\texttt{JANUS-613 v2} Cross-Pollination):} Four harbors with pairwise distinct nominal cloud vendors $\{v_0, v_1, v_2, v_3\}$ where $\{h_0, h_1\}$ share hidden DNS/CA root $r_A$ and $\{h_2, h_3\}$ share hidden root $r_B$ defeat both scalar vendor counting and single-root hitting checks ($\mathrm{MHS} > 1$), yet admit a minimum hitting set $\{r_A, r_B\}$ of size $\mathrm{MHS} = 2$, violating $\mathcal{Q}_3$ resilience (\texttt{theorem\_nc12\_malkhi\_reiter\_q3\_mhs2\_hypergraph\_trap}).
@@ -338,8 +338,8 @@ In the \RBOPOSG{} $\mathcal{G}_{\textsc{ZETA-BO}}$ (Definition~\ref{def:rboposg}
 \caption{Active \ZBO{} Order-A Commuting Lift, $\mathcal{Q}_3$ Quorum Audit, and Atomic Pectra Rescue}
 \label{alg:rescue}
 \begin{algorithmic}[1]
-\Require Victim EOA $v$, RPC endpoint set $E$ with fail-prone hypergraph $\mathcal{B}$, sponsor $p$, safe sink $\sigma$, token list $\mathbf{T}$, allowance list $\mathbf{A}$, per-leg gas cap $g_{\mathrm{cap}}$, expected transcript $H^*$.
-\State \textbf{Order-A Commuting Observation:} Verify $\mathcal{Q}_3(\mathcal{B}, E)$ and $\mathrm{MHS}(\mathcal{B}) \ge 4$ (\textsc{NC-12}); query $(c_v, \mathrm{slot}_0, n_{\mathrm{latest}}, n_{\mathrm{pending}}, \mathbf{A})$ via batched read-only JSON-RPC (\textsc{NC-5}, \textsc{NC-13}).
+\Require Victim EOA $v$, RPC endpoint set $E$ with fail-prone hypergraph $\mathcal{B}$ and dual root-dependency hypergraph $\mathcal{B}_R^* = \{D(e)\}_{e \in E}$, sponsor $p$, safe sink $\sigma$, token list $\mathbf{T}$, allowance list $\mathbf{A}$, per-leg gas cap $g_{\mathrm{cap}}$, expected transcript $H^*$.
+\State \textbf{Order-A Commuting Observation:} Verify $\mathcal{Q}_3(\mathcal{B}, E)$ and $\rho(\mathcal{B}_R, E) = \mathrm{MHS}(\mathcal{B}_R^*) \ge 4$ (\textsc{NC-12}); query $(c_v, \mathrm{slot}_0, n_{\mathrm{latest}}, n_{\mathrm{pending}}, \mathbf{A})$ via batched read-only JSON-RPC (\textsc{NC-5}, \textsc{NC-13}).
 \If{$\Delta_{\mathrm{FADT}} > 0$ \textbf{and} no dominant $a \in \bigcap S(h)$ exists}
   \State \Return \texttt{HELD\_INSUFFICIENT\_OBSERVATION} \Comment{Never fund public mempool under ambiguity}
 \EndIf
@@ -361,7 +361,7 @@ To eliminate any conflation between general inductive proofs, finite countermode
 \centering
 \scriptsize
 \renewcommand{\arraystretch}{1.12}
-\begin{tabularx}{\textwidth}{@{}llllX@{}}
+\begin{tabularx}{\textwidth}{@{}llll>{\raggedright\arraybackslash}X@{}}
 \toprule
 \textbf{ID} & \textbf{Class} & \textbf{Hyp.} & \textbf{Mechanization Fidelity \& Stratum} & \textbf{Reconciled Scope / Status} \\
 \midrule
@@ -403,7 +403,7 @@ Disassembling the deployed $5{,}021$-byte runtime bytecode of \texttt{Td613Rescu
 \centering
 \scriptsize
 \renewcommand{\arraystretch}{1.15}
-\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}p{3.8cm}rrX@{}}
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}p{3.8cm}rr>{\raggedright\arraybackslash}X@{}}
 \toprule
 \textbf{Vector} & \textbf{Adversarial Scenario (Prague EVM)} & \textbf{Exec.\ Gas} & \textbf{Outcome / Selector} & \textbf{Verified Security Invariant} \\
 \midrule
@@ -430,7 +430,7 @@ To prevent decorative defenses, we subject the entire TD613 analytical and custo
 \centering
 \scriptsize
 \renewcommand{\arraystretch}{1.12}
-\begin{tabularx}{\textwidth}{@{}lrrrX@{}}
+\begin{tabularx}{\textwidth}{@{}lrrr>{\raggedright\arraybackslash}X@{}}
 \toprule
 \textbf{Estate Subsystem / Mutation Cohort} & \textbf{Mutants ($M$)} & \textbf{Killed ($K$)} & \textbf{Kill Rate} & \textbf{Primary Guard Exercised} \\
 \midrule
@@ -469,7 +469,7 @@ To witness operational necessity with zero state mutation, signing, or secret di
 \begin{table}[t]
 \centering
 \scriptsize
-\begin{tabularx}{\textwidth}{@{}lrrrrX@{}}
+\begin{tabularx}{\textwidth}{@{}lrrrr>{\raggedright\arraybackslash}X@{}}
 \toprule
 \textbf{Chain} & \textbf{Chain ID} & \textbf{Live Block} & \textbf{Nonce} & \textbf{ETH Bal.} & \textbf{Active EIP-7702 Delegate (\texttt{0xef0100})} \\
 \midrule
