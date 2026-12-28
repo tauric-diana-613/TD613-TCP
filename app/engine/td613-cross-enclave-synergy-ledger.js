@@ -15,6 +15,7 @@ import { auditPhasonCustodyDiff } from './phase5-phason-relation-ledger.js';
 export { auditPhasonCustodyDiff };
 import { buildPortableLoomResearchMathContract } from './portable-loom-research-math.js';
 import { assertFivePlaneAuthorityBoundary } from './td613-unbraided-archive-613-constitution.js';
+import { auditHypergraphQ3MhsV3 } from './td613-janus613-v3-coupled-engine.js';
 
 export const CROSS_ENCLAVE_SYNERGY_LEDGER_SCHEMA = 'td613.enclave.receiver-cumulative-knowledge-ledger/v1';
 
@@ -118,6 +119,7 @@ export class ReceiverCumulativeKnowledgeLedger {
     };
     this.receivers = new Map();
     this.collusionClusters = new Map(); // clusterId -> Set<receiverId>
+    this.receiverDeps = new Map(); // receiverId -> Set<depRoot>
     if (initialState && typeof initialState === 'object') {
       if (initialState.receivers) {
         for (const [receiverId, record] of Object.entries(initialState.receivers)) {
@@ -134,7 +136,81 @@ export class ReceiverCumulativeKnowledgeLedger {
           }
         }
       }
+      if (initialState.receiver_deps && typeof initialState.receiver_deps === 'object') {
+        for (const [receiverId, deps] of Object.entries(initialState.receiver_deps)) {
+          if (Array.isArray(deps) && deps.length > 0) {
+            this.registerReceiverDependencies(receiverId, deps);
+          }
+        }
+      }
     }
+  }
+
+  /**
+   * Registers hypergraph upstream dependency roots for a receiver (e.g. cloud/ASN/provider roots)
+   * so receivers sharing any hidden infrastructure root are automatically coupled in the
+   * transitive collusion quotient!
+   */
+  registerReceiverDependencies(receiverId, deps = []) {
+    const rId = String(receiverId || '').trim();
+    if (!rId) return deepFreeze({ receiver_id: '', deps: [] });
+    const existing = this.receiverDeps.get(rId) || new Set();
+    for (const d of (Array.isArray(deps) ? deps : [])) {
+      const cleaned = String(d ?? '').trim().toLowerCase();
+      if (cleaned.length > 0) existing.add(cleaned);
+    }
+    this.receiverDeps.set(rId, existing);
+    return deepFreeze({ receiver_id: rId, deps: [...existing] });
+  }
+
+  /**
+   * Computes the full transitive BFS connected component of `receiverId` across BOTH
+   * overlapping declared collusionClusters AND shared receiverDeps hypergraph roots (`UJ-3a`).
+   */
+  getTransitiveCollusionComponent(receiverId) {
+    const start = String(receiverId);
+    const visited = new Set([start]);
+    const queue = [start];
+    const clusterIds = new Set();
+    const sharedDepRoots = new Set();
+
+    while (queue.length > 0) {
+      const cur = queue.shift();
+      for (const [cid, members] of this.collusionClusters.entries()) {
+        if (members.has(cur)) {
+          clusterIds.add(cid);
+          for (const m of members) {
+            if (!visited.has(m)) {
+              visited.add(m);
+              queue.push(m);
+            }
+          }
+        }
+      }
+      const curDeps = this.receiverDeps.get(cur);
+      if (curDeps && curDeps.size > 0) {
+        for (const [otherId, otherDeps] of this.receiverDeps.entries()) {
+          if (otherId === cur) continue;
+          let shared = false;
+          for (const root of curDeps) {
+            if (otherDeps.has(root)) {
+              sharedDepRoots.add(root);
+              shared = true;
+            }
+          }
+          if (shared && !visited.has(otherId)) {
+            visited.add(otherId);
+            queue.push(otherId);
+          }
+        }
+      }
+    }
+
+    return {
+      members: [...visited].sort(),
+      cluster_ids: [...clusterIds].sort(),
+      shared_dep_roots: [...sharedDepRoots].sort(),
+    };
   }
 
   /**
@@ -174,11 +250,16 @@ export class ReceiverCumulativeKnowledgeLedger {
     for (const [cid, members] of this.collusionClusters.entries()) {
       clustersOut[cid] = [...members];
     }
+    const depsOut = {};
+    for (const [rid, deps] of this.receiverDeps.entries()) {
+      depsOut[rid] = [...deps];
+    }
     return JSON.stringify({
       schema: CROSS_ENCLAVE_SYNERGY_LEDGER_SCHEMA,
       limits: this.limits,
       receivers: out,
       collusion_clusters: clustersOut,
+      receiver_deps: depsOut,
     });
   }
 
@@ -203,6 +284,7 @@ export class ReceiverCumulativeKnowledgeLedger {
     reconstructionDistanceR = 0,
     phasonEvents = [],
     collusionClusters = null,
+    receiverDependencies = null,
     allowUnmodeledInitialRelease = false,
     plane = 'PLANE_C_EGRESS_EXPORT_CONSENT',
     withholdingCustodian = false,
@@ -235,6 +317,15 @@ export class ReceiverCumulativeKnowledgeLedger {
     }
 
     const rId = String(receiverId || 'external_receiver');
+    if (receiverDependencies) {
+      if (Array.isArray(receiverDependencies)) {
+        this.registerReceiverDependencies(rId, receiverDependencies);
+      } else if (typeof receiverDependencies === 'object') {
+        for (const [rid, deps] of Object.entries(receiverDependencies)) {
+          this.registerReceiverDependencies(rid, deps);
+        }
+      }
+    }
     if (!this.receivers.has(rId)) {
       this.receivers.set(rId, { releases: [], phason_events: [] });
     }
@@ -308,8 +399,16 @@ export class ReceiverCumulativeKnowledgeLedger {
       : lNew;
     const synergyJ = Number((lJoint - lPrior - lNew).toFixed(9));
 
-    // 4. NC-25 Malkhi–Reiter Collusion-Cluster Quotienting over B_recv
+    // 4. NC-25 + UJ-3a Transitive Malkhi–Reiter Collusion-Cluster & Hypergraph-Root Quotienting
     const matchingClusters = this.getCollusionClustersForReceiver(rId);
+    const transitiveComponent = this.getTransitiveCollusionComponent(rId);
+    const evaluationGroups = [...matchingClusters];
+    if (transitiveComponent.members.length > 1) {
+      evaluationGroups.push({
+        cluster_id: 'TRANSITIVE_HYPERGRAPH_COLLUSION_COMPONENT',
+        members: transitiveComponent.members,
+      });
+    }
     const clusterAudits = [];
     let collusionSynergyBreached = false;
     let collusionCumulativeBreached = false;
@@ -317,7 +416,7 @@ export class ReceiverCumulativeKnowledgeLedger {
     let maxClusterJointL = lJoint;
     let maxClusterSynergyJ = synergyJ;
 
-    for (const cl of matchingClusters) {
+    for (const cl of evaluationGroups) {
       const clusterPriorKeys = [];
       for (const memberId of cl.members) {
         const mb = this.receivers.get(memberId);
@@ -374,6 +473,25 @@ export class ReceiverCumulativeKnowledgeLedger {
       totalCeilingBits: this.limits.L_max_bits,
     });
 
+    // UJ-3b: Cluster-wide continual leakage across all members of transitiveComponent
+    const clusterPerStepBits = [];
+    for (const memberId of transitiveComponent.members) {
+      const mb = this.receivers.get(memberId);
+      if (mb) {
+        for (const rel of mb.releases) clusterPerStepBits.push(rel.marginal_L_bits);
+      }
+    }
+    clusterPerStepBits.push(lNew);
+    const clusterContinualAudit = evaluateContinualLeakageBound({
+      perStepLeakageBits: clusterPerStepBits,
+      horizonT: this.limits.T_continual_horizon,
+      totalCeilingBits: this.limits.L_max_bits,
+    });
+
+    const receiverHypergraphQ3Audit = this.receiverDeps.size > 0
+      ? auditHypergraphQ3MhsV3([...this.receiverDeps.entries()].map(([id, deps]) => ({ id, deps: [...deps] })))
+      : null;
+
     const reasons = [];
     if (missingPriorKeys.length > 0 || collusionMissingPriorKeys) reasons.push('HOLD_MISSING_PRIOR_CHANNEL_OBSERVATION');
     if (missingCurrentKey) reasons.push('HOLD_MISSING_CURRENT_CHANNEL_OBSERVATION');
@@ -388,6 +506,9 @@ export class ReceiverCumulativeKnowledgeLedger {
     if (lJoint > this.limits.L_max_bits + 1e-12) reasons.push('HOLD_CUMULATIVE_LEAKAGE_CEILING_EXCEEDED');
     if (Number(reconstructionDistanceR) > this.limits.R_max_distance + 1e-12) reasons.push('HOLD_RECONSTRUCTION_DISTANCE_EXCEEDED');
     if (continualAudit.bound_exceeded) reasons.push(continualAudit.disposition);
+    if (clusterContinualAudit.bound_exceeded && !continualAudit.bound_exceeded && transitiveComponent.members.length > 1) {
+      reasons.push('HOLD_COLLUDING_CLUSTER_CONTINUAL_LEAKAGE_EXCEEDED');
+    }
 
     const admitted = reasons.length === 0;
     if (admitted) {
@@ -427,6 +548,10 @@ export class ReceiverCumulativeKnowledgeLedger {
         cluster_results: clusterAudits,
         colluding_sybil_synergy_caught: collusionSynergyBreached,
       },
+      transitive_collusion_members: transitiveComponent.members,
+      shared_dependency_roots: transitiveComponent.shared_dep_roots,
+      cluster_continual_leakage_audit: clusterContinualAudit,
+      receiver_hypergraph_q3_audit: receiverHypergraphQ3Audit,
       unary_cbac_blindness_exposed: lNew === 0 && lPrior === 0 && Math.max(synergyJ, maxClusterSynergyJ) > this.limits.J_max_bits,
       phason_audit: phasonAudit,
       continual_leakage_audit: continualAudit,

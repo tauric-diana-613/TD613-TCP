@@ -83,6 +83,12 @@ import { evaluatePedagogueClockDecouplingAndAntiStrobe, analyzeSpectralPeriodici
 import { auditCandidateAgainstFalsifiedScars, TD613_FALSIFIED_THEOREM_SCAR_REGISTRY } from './atlas-mathematical-engine.js';
 import { runPedagogueAgent } from './dollhouse-pedagogue-dromological.js';
 import { auditThomaRpcHypergraphQ3 } from './td613-janus613-v3-coupled-engine.js';
+import {
+  splitAndVerifyBraidBoundJanusVaultV4,
+  auditCellularSheafHodgeWedgeBridge,
+  auditHypergraphCollusionEgressBridge,
+  runUnbraidedJanusV4CoevolutionBridge,
+} from './td613-unbraided-janus-coupled-bridge.js';
 
 export const SYMBIOTIC_SEAM_ROUTER_SCHEMA = 'td613.symbiotic.federated-seam-router/v1';
 
@@ -550,6 +556,10 @@ export async function runSymbioticFederatedSeamTraversal({
     && ch11Swr35RedScar10Admit.admitted === true
   );
   const ch11Mutants = includeMutantBattery ? runUnbraidedArchive613MutantBattery() : null;
+  const ch9BraidVaultV4 = splitAndVerifyBraidBoundJanusVaultV4();
+  const ch6HodgeWedgeV4 = auditCellularSheafHodgeWedgeBridge();
+  const ch10HypergraphSynergyV4 = auditHypergraphCollusionEgressBridge();
+  const ch11UnbraidedJanusV4 = runUnbraidedJanusV4CoevolutionBridge();
 
   // Closing U+2E3B (⸻) bounded-observer REST gate (SWR-03)
   const restClosure = evaluatePhaseQuenchRestGate(rawNote);
@@ -678,7 +688,10 @@ export async function runSymbioticFederatedSeamTraversal({
         ch9_collapse_rail_mirror_off: ch9CollapseRail.effective_archive === 'A_W' && ch9CollapseRail.advisory_harbor === 'mirror.off',
         ch9_one_cocycle_frame_tripwire: ch9FrameTripwire.disposition === 'INVALID_GLYPH_FRAME_ACCESS_TRIGGER',
         ch9_artin_braid_bn_vs_sn: ch9BraidAccept.admitted === true && ch9BraidReject.admitted === false && ch9BraidReject.same_endpoint_not_same_history === true,
+        ch9_braid_bound_janus_vault_v4: Boolean(ch9BraidVaultV4.all_verified),
+        ch6_general_cm_hodge_wedge_verified: Boolean(ch6HodgeWedgeV4.all_verified),
         ch10_synergy_ledger_caught_xor: ch10Rel1.admitted === true && ch10Rel2.disposition === 'HOLD_SYNERGISTIC_DISCLOSURE' && ch10Rel2.five_surface_metrics.synergy_J_bits === 1,
+        ch10_transitive_hypergraph_synergy_verified: Boolean(ch10HypergraphSynergyV4.all_verified),
         ch10_quad_modal_and_seam1: ch10QuadModal.epoch_decoupling_restores_bound && ch10QuadModal.triad_seam_1_negative_control.linear_nullspace_blind && ch10QuadModal.triad_seam_1_negative_control.nonlinear_qif_leakage_nonzero,
         ch10_anti_strobe_verified: ch10AntiStrobe.admitted && ch10AntiStrobe.consensus_slot_quantization_boundary_declared,
         ch11_pa01_whitened_snr_exposed: !ch11Pa01Stealth.target_subspace_blind && !ch11Pa01Stealth.dual_aperture_stealth_satisfied,
@@ -687,6 +700,7 @@ export async function runSymbioticFederatedSeamTraversal({
         ch11_wave6_empirical_red_scar_10_active: TD613_FALSIFIED_THEOREM_SCAR_REGISTRY.filter((s) => s.class === 'WAVE6_EMPIRICAL_VLM_RED_SCAR').length >= 1,
         ch11_swr35_frontier_synthesis_interoperable: ch11Swr35Interoperable,
         ch11_swr35_primary_surface: ch11Swr35PrimarySurface,
+        ch11_unbraided_janus_v4_18op_equilibrium: ch11UnbraidedJanusV4.final_state === 'UNSAT_UNBRAIDED_JANUS_V4_EQUILIBRIUM_SADDLE',
         ch11_mutant_battery_summary: ch11Mutants
           ? { killed: ch11Mutants.total_mutants_killed, total: ch11Mutants.total_mutants_tested, zero_survived: ch11Mutants.zero_survived_mutants }
           : 'DEFERRED_TO_TIER2',

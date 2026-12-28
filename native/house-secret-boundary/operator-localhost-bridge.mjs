@@ -118,11 +118,19 @@ import {
 } from '../../app/engine/td613-anti-strobe-scheduler.js';
 import {
   JANUS613_V3_AIRLOCK,
+  assertStrictJanusAirlockV3,
   auditThomaRpcHypergraphQ3,
   shardAndVerifyThomaCaseVaultV3,
   runReconSalonJanusCoevolutionCrucible,
   auditRiemannianS9xS1CounterStylometryBridge,
 } from '../../app/engine/td613-janus613-v3-coupled-engine.js';
+import {
+  UNBRAIDED_JANUS_V4_BRIDGE_SCHEMA,
+  splitAndVerifyBraidBoundJanusVaultV4,
+  auditCellularSheafHodgeWedgeBridge,
+  auditHypergraphCollusionEgressBridge,
+  runUnbraidedJanusV4CoevolutionBridge,
+} from '../../app/engine/td613-unbraided-janus-coupled-bridge.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
@@ -2689,6 +2697,67 @@ export async function createOperatorLocalhostBridge({
               schema: LOCAL_BRIDGE_SCHEMA,
               ok: false,
               error_code: err?.message || 'JANUS_COEVOLUTION_FAILED',
+            });
+          }
+        }
+        if (req.method === 'POST' && pathname === '/local-api/unbraided/janus-v4-bridge') {
+          const manifestStr = String(body.case_digest_or_manifest ?? 'td613:unbraided-janus-v4:braid-bound-case-manifest');
+          const ingressCls = classifySecretIngressPayload(manifestStr);
+          if (ingressCls?.admissible === true || /\b(?:xprv|yprv|zprv|tprv)[1-9A-HJ-NP-Za-km-z]{20,}/.test(manifestStr)) {
+            return sendJson(res, 400, {
+              schema: LOCAL_BRIDGE_SCHEMA,
+              ok: false,
+              error_code: 'WALLET_CREDENTIAL_INPUT_PROHIBITED_IN_CASE_VAULT',
+            });
+          }
+          try {
+            const ctx = body.context !== undefined ? body.context : JANUS613_V3_AIRLOCK;
+            assertStrictJanusAirlockV3(ctx);
+            const coupled13 = splitAndVerifyBraidBoundJanusVaultV4({
+              plaintext: manifestStr,
+              cycleM: body.cycle_m ?? 4,
+              epochIndex: body.epoch_index ?? 0,
+            });
+            const coupled14 = auditCellularSheafHodgeWedgeBridge({
+              cycleLengthM: body.cycle_length_m ?? 5,
+            });
+            const coupled15 = auditHypergraphCollusionEgressBridge();
+            const coupled16 = runUnbraidedJanusV4CoevolutionBridge({
+              context: ctx,
+              seed: Number(body.seed) || 6132026,
+            });
+            return sendJson(res, 200, {
+              schema: LOCAL_BRIDGE_SCHEMA,
+              ok: true,
+              data: {
+                schema: `${UNBRAIDED_JANUS_V4_BRIDGE_SCHEMA}:local-api`,
+                runtime_mode: 'NODE_OS_DAEMON',
+                coupled_13_braid_vault_v4: coupled13,
+                coupled_14_sheaf_hodge_wedge: coupled14,
+                coupled_15_hypergraph_collusion_egress: coupled15,
+                coupled_16_18op_coevolution: coupled16,
+                all_verified: Boolean(coupled13.all_verified && coupled14.all_verified && coupled15.all_verified && coupled16.all_verified),
+                adversarial_capability_neq_operational_authorization: true,
+                operational_authorization: false,
+                signing_authority: false,
+                broadcast_authority: false,
+                no_scalar_crown: true,
+                human_closure_required: true,
+              },
+            });
+          } catch (err) {
+            if (err?.code === 'AIRLOCK_VIOLATION_AUTHORIZATION_RESERVED_TO_PRINCIPAL') {
+              return sendJson(res, 403, {
+                schema: LOCAL_BRIDGE_SCHEMA,
+                ok: false,
+                error_code: 'AIRLOCK_VIOLATION_AUTHORIZATION_RESERVED_TO_PRINCIPAL',
+                data: { reason: err.message },
+              });
+            }
+            return sendJson(res, 400, {
+              schema: LOCAL_BRIDGE_SCHEMA,
+              ok: false,
+              error_code: err?.message || 'UNBRAIDED_JANUS_V4_BRIDGE_FAILED',
             });
           }
         }

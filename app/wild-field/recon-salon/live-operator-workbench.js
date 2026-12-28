@@ -1065,6 +1065,7 @@ export function createTransientCaseContainer() {
     janusHypergraphQ3Result: null,
     janusVaultV3Result: null,
     janusCoevolutionResult: null,
+    unbraidedJanusV4Result: null,
     cryptanalyticResearch: null,
     interactiveLabResult: null,
     lastVaultDownloadStatus: null,
@@ -1800,6 +1801,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
     liveOp.janusHypergraphQ3Result = null;
     liveOp.janusVaultV3Result = null;
     liveOp.janusCoevolutionResult = null;
+    liveOp.unbraidedJanusV4Result = null;
     if (typeof onTerminateAndPurgeCase === 'function') {
       await onTerminateAndPurgeCase(reasonLabel);
       return;
@@ -3440,8 +3442,8 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
               <pre class="output-box" data-testid="zeta-nc-theorems-out" style="max-height:200px;margin-top:6px;">${esc(pretty(liveOp.zetaNcTheoremSuite))}</pre>
             </details>
           ` : ''}
-          <details style="margin-top:10px;" data-testid="active-zeta-nc1-21-and-airgap-panel" ${liveOp.activeZetaNc1To21Result || liveOp.firstAlertManualResult || liveOp.atomicBundlePlanResult || liveOp.airgapStatusResult || liveOp.unbraidedSeamAuditResult || liveOp.unsignedAirgapBuildResult || liveOp.janusHypergraphQ3Result || liveOp.janusVaultV3Result || liveOp.janusCoevolutionResult ? 'open' : ''}>
-            <summary><strong>Active ZETA-BO (NC-1..NC-21), Unbraided Archive Genesis (Chambers I–XII · SWR-01..36), JANUS-613 v3 Coupled Audits (COUPLED-09..12), First-Alert Monitor &amp; Airgap UR 2.0 (RPB-7 / RPB-B-0.XXVIII–XXXIV)</strong></summary>
+          <details style="margin-top:10px;" data-testid="active-zeta-nc1-21-and-airgap-panel" ${liveOp.activeZetaNc1To21Result || liveOp.firstAlertManualResult || liveOp.atomicBundlePlanResult || liveOp.airgapStatusResult || liveOp.unbraidedSeamAuditResult || liveOp.unsignedAirgapBuildResult || liveOp.janusHypergraphQ3Result || liveOp.janusVaultV3Result || liveOp.janusCoevolutionResult || liveOp.unbraidedJanusV4Result ? 'open' : ''}>
+            <summary><strong>Active ZETA-BO (NC-1..NC-21), Unbraided Archive Genesis (Chambers I–XII · SWR-01..36), JANUS-613 v3/v4 Coupled Audits (COUPLED-09..16), First-Alert Monitor &amp; Airgap UR 2.0 (RPB-7 / RPB-B-0.XXVIII–XXXIV)</strong></summary>
             <p class="muted" style="margin:6px 0 8px;">Lazy-evaluated offline frontier suite covering all 21 reconciled propositions (NC-1..NC-21), the 12-Chamber Unbraided Archive Federated Seam Router (SWR-01..36, 87/87 quotes, RED-Scar #1..#10, Quad-Modal Exposure &amp; Anti-Strobe), inherited JANUS-613 v3 BigInt Hypergraph Q3 RPC, F_613 H^1 Case-Vault, and Airlocked Co-Evolution / S^9xS^1 audits (adversarial_capability != operational_authorization), direct First-Alert bot-monitoring audit, dry-run Atomic EIP-7702 bundle planning, and real non-signing Airgap UR 2.0 QR + CSPRNG-hedged BIP-340 Order-B envelope construction.</p>
             <div class="btn-row">
               <button type="button" class="btn-secondary" id="btn-run-active-zeta-nc1-21" data-testid="btn-run-active-zeta-nc1-21">Verify Full NC-1..NC-21 &amp; Predator Suite</button>
@@ -3449,6 +3451,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
               <button type="button" class="btn-secondary" id="btn-run-janus-hypergraph-q3" data-testid="btn-run-janus-hypergraph-q3">Run JANUS v3 Hypergraph Q3 RPC Audit</button>
               <button type="button" class="btn-secondary" id="btn-run-janus-vault-v3" data-testid="btn-run-janus-vault-v3">Verify JANUS-VAULT-613-V3 F_613 H^1 Roundtrip</button>
               <button type="button" class="btn-secondary" id="btn-run-janus-coevolution" data-testid="btn-run-janus-coevolution">Run JANUS v3 Co-Evolution &amp; S^9xS^1 Audit</button>
+              <button type="button" class="btn-secondary" id="btn-run-unbraided-janus-v4-bridge" data-testid="btn-run-unbraided-janus-v4-bridge">Run Unbraided × JANUS v4 Bridge (COUPLED-13..16)</button>
               <button type="button" class="btn-secondary" id="btn-run-first-alert-monitor" data-testid="btn-run-first-alert-monitor">Run First-Alert Bot Monitor</button>
               <button type="button" class="btn-secondary" id="btn-plan-atomic-eip7702-bundle" data-testid="btn-plan-atomic-eip7702-bundle">Plan Atomic EIP-7702 Bundle</button>
               <button type="button" class="btn-chip" id="btn-check-airgap-envelope" data-testid="btn-check-airgap-envelope">Inspect Airgap UR 2.0 / BIP-340 Status</button>
@@ -3536,6 +3539,19 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
                   <span class="badge">no_scalar_crown=true</span>
                 </div>
                 <pre class="output-box" data-testid="janus-coevolution-out" style="max-height:200px;margin-top:6px;">${esc(pretty(liveOp.janusCoevolutionResult))}</pre>
+              </div>
+            ` : ''}
+            ${liveOp.unbraidedJanusV4Result ? `
+              <div style="margin-top:8px;" data-testid="unbraided-janus-v4-out-wrap">
+                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                  <span class="badge ${liveOp.unbraidedJanusV4Result.all_verified ? 'badge-ok' : 'badge-hold'}">Unbraided × JANUS v4 (COUPLED-13..16): ${esc(liveOp.unbraidedJanusV4Result.coupled_16_18op_coevolution?.final_state || 'HELD')}</span>
+                  <span class="badge">Braid B_n Vault: ${esc(String(liveOp.unbraidedJanusV4Result.coupled_13_braid_vault_v4?.all_verified === true))}</span>
+                  <span class="badge">C_5 Hodge Wedge: ${esc(String(liveOp.unbraidedJanusV4Result.coupled_14_sheaf_hodge_wedge?.all_verified === true))}</span>
+                  <span class="badge">Transitive Hypergraph Egress: ${esc(String(liveOp.unbraidedJanusV4Result.coupled_15_hypergraph_collusion_egress?.all_verified === true))}</span>
+                  <span class="badge">adversarial_capability != operational_authorization</span>
+                  <span class="badge">no_scalar_crown=true</span>
+                </div>
+                <pre class="output-box" data-testid="unbraided-janus-v4-out" style="max-height:200px;margin-top:6px;">${esc(pretty(liveOp.unbraidedJanusV4Result))}</pre>
               </div>
             ` : ''}
           </details>
@@ -4532,6 +4548,30 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
           }
         } catch (err) {
           liveOp.errorMessage = err?.message || 'JANUS_COEVOLUTION_ERROR';
+        }
+        rerenderSelf();
+      });
+      bodyEl.querySelector('#btn-run-unbraided-janus-v4-bridge')?.addEventListener('click', async () => {
+        liveOp.errorMessage = '';
+        try {
+          const digestLabel = liveOp.atomicPacketResult?.packet_digest
+            ? `td613:unbraided-janus-v4:${liveOp.atomicPacketResult.packet_digest}`
+            : 'td613:unbraided-janus-v4:braid-bound-case-manifest';
+          const res = await localApi(liveOp, 'POST', '/local-api/unbraided/janus-v4-bridge', {
+            case_digest_or_manifest: digestLabel,
+            cycle_m: 4,
+            cycle_length_m: 5,
+            epoch_index: 0,
+          });
+          if (!res.ok) {
+            liveOp.errorMessage = res.json?.error_code || 'UNBRAIDED_JANUS_V4_BRIDGE_FAILED';
+          } else {
+            liveOp.unbraidedJanusV4Result = res.json.data;
+            const c16 = res.json.data?.coupled_16_18op_coevolution;
+            liveOp.statusMessage = `Unbraided × JANUS v4 Bridge (COUPLED-13..16) complete (${c16?.final_state || 'DONE'}, 18-op rounds=${c16?.rounds_to_equilibrium ?? 0}, non-signing).`;
+          }
+        } catch (err) {
+          liveOp.errorMessage = err?.message || 'UNBRAIDED_JANUS_V4_BRIDGE_ERROR';
         }
         rerenderSelf();
       });

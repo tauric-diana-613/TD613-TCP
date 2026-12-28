@@ -122,20 +122,108 @@ export function accessOneCocycleVault({ vault, queryKind = 'CYCLE_EDGES', reques
       secret_disclosed: false,
     });
   }
-  const q = BigInt(vault.modulus_q);
-  const allEdges = vault.edge_shares || [];
-  const selected = Array.isArray(requestedEdgeIds)
-    ? allEdges.filter((e) => requestedEdgeIds.includes(e.edge_id))
-    : allEdges;
+  const allEdges = vault && typeof vault === 'object' ? vault.edge_shares : null;
+  if (!Array.isArray(allEdges) || allEdges.length < 3) {
+    return deepFreeze({
+      schema: `${COCHAIN_BRAID_CUSTODY_SCHEMA}:vault-access`,
+      admitted: false,
+      disposition: 'REJECT_EMPTY_OR_UNDERSIZED_VAULT',
+      required_min_cycle_edges: 3,
+      observed_edge_count: Array.isArray(allEdges) ? allEdges.length : 0,
+      secret_disclosed: false,
+    });
+  }
+  let q;
+  try {
+    q = BigInt(vault.modulus_q);
+  } catch {
+    return deepFreeze({
+      schema: `${COCHAIN_BRAID_CUSTODY_SCHEMA}:vault-access`,
+      admitted: false,
+      disposition: 'REJECT_EMPTY_OR_UNDERSIZED_VAULT',
+      reason: 'Invalid or missing modulus_q in vault.',
+      secret_disclosed: false,
+    });
+  }
+  if (q < 2n) {
+    return deepFreeze({
+      schema: `${COCHAIN_BRAID_CUSTODY_SCHEMA}:vault-access`,
+      admitted: false,
+      disposition: 'REJECT_EMPTY_OR_UNDERSIZED_VAULT',
+      reason: 'Vault modulus_q must be >= 2.',
+      secret_disclosed: false,
+    });
+  }
 
-  const isFullCycle = selected.length === allEdges.length;
+  const edgeById = new Map();
+  for (const edge of allEdges) {
+    if (!edge || typeof edge !== 'object' || typeof edge.edge_id !== 'string' || edge.edge_id.trim().length === 0) {
+      return deepFreeze({
+        schema: `${COCHAIN_BRAID_CUSTODY_SCHEMA}:vault-access`,
+        admitted: false,
+        disposition: 'REJECT_DUPLICATE_OR_INCOMPLETE_CYCLE_EDGES',
+        reason: 'Vault contains an edge share with missing or non-string edge_id.',
+        secret_disclosed: false,
+      });
+    }
+    if (edgeById.has(edge.edge_id)) {
+      return deepFreeze({
+        schema: `${COCHAIN_BRAID_CUSTODY_SCHEMA}:vault-access`,
+        admitted: false,
+        disposition: 'REJECT_DUPLICATE_OR_INCOMPLETE_CYCLE_EDGES',
+        duplicate_edge_id: edge.edge_id,
+        reason: 'Vault contains duplicate edge_id entries.',
+        secret_disclosed: false,
+      });
+    }
+    try {
+      if (edge.share_mod_q === null || edge.share_mod_q === undefined || String(edge.share_mod_q).trim() === '') {
+        throw new Error('empty');
+      }
+      BigInt(edge.share_mod_q);
+    } catch {
+      return deepFreeze({
+        schema: `${COCHAIN_BRAID_CUSTODY_SCHEMA}:vault-access`,
+        admitted: false,
+        disposition: 'REJECT_DUPLICATE_OR_INCOMPLETE_CYCLE_EDGES',
+        invalid_edge_id: edge.edge_id,
+        reason: 'Vault contains non-integer share_mod_q.',
+        secret_disclosed: false,
+      });
+    }
+    edgeById.set(edge.edge_id, edge);
+  }
+
+  let selected;
+  if (Array.isArray(requestedEdgeIds)) {
+    const reqSet = new Set();
+    for (const id of requestedEdgeIds) {
+      if (typeof id !== 'string' || id.trim().length === 0 || reqSet.has(id)) {
+        return deepFreeze({
+          schema: `${COCHAIN_BRAID_CUSTODY_SCHEMA}:vault-access`,
+          admitted: false,
+          disposition: 'REJECT_DUPLICATE_OR_INCOMPLETE_CYCLE_EDGES',
+          requested_edge_count: requestedEdgeIds.length,
+          unique_requested_edge_count: reqSet.size,
+          reason: 'Requested edge IDs contain duplicates or invalid edge_id entries.',
+          secret_disclosed: false,
+        });
+      }
+      reqSet.add(id);
+    }
+    selected = [...reqSet].map((id) => edgeById.get(id)).filter(Boolean);
+  } else {
+    selected = [...edgeById.values()];
+  }
+
+  const isFullCycle = selected.length === edgeById.size;
   if (!isFullCycle) {
     return deepFreeze({
       schema: `${COCHAIN_BRAID_CUSTODY_SCHEMA}:vault-access`,
       admitted: false,
       disposition: 'ACYCLIC_FOREST_SUBSET_ZERO_MUTUAL_INFORMATION',
       selected_edge_count: selected.length,
-      required_cycle_edges: allEdges.length,
+      required_cycle_edges: edgeById.size,
       mutual_information_bits: 0,
       secret_disclosed: false,
     });
@@ -348,15 +436,40 @@ export function verifyArtinBraidAuthorization({
   observedWord = [],
   expectedWord = [],
   strandCountN = 4,
+  maxSteps = 5000,
 } = {}) {
   const obs = Array.isArray(observedWord) ? observedWord.map(Number) : [];
   const exp = Array.isArray(expectedWord) ? expectedWord.map(Number) : [];
   const diffWord = [...obs, ...invertBraidWord(exp)];
-  const reduced = dehornoyReduceBraidWord(diffWord);
+  const reduced = dehornoyReduceBraidWord(diffWord, maxSteps);
 
   const obsPerm = projectBraidToSymmetricPermutation(obs, strandCountN);
   const expPerm = projectBraidToSymmetricPermutation(exp, strandCountN);
   const sameSnEndpoint = JSON.stringify(obsPerm) === JSON.stringify(expPerm);
+
+  if (!reduced.terminated) {
+    return deepFreeze({
+      schema: `${COCHAIN_BRAID_CUSTODY_SCHEMA}:artin-braid-bn-auth`,
+      group: `Artin_B_${strandCountN}`,
+      algebraic_type: 'GENUINE_NON_ABELIAN_GROUP_BN',
+      observed_word: obs,
+      w_expected: exp,
+      difference_word_reduced: reduced.reduced_word,
+      reduction_steps: reduced.reduction_steps,
+      reduction_terminated: false,
+      braid_equivalent: false,
+      observed_sn_permutation: obsPerm,
+      expected_sn_permutation: expPerm,
+      same_sn_endpoint: sameSnEndpoint,
+      same_endpoint_not_same_history: sameSnEndpoint,
+      admitted: false,
+      disposition: 'HOLD_BRAID_REDUCTION_STEP_BUDGET_EXCEEDED',
+      evidence_stratum: 'ev_exact_formal',
+      no_scalar_crown: true,
+      human_closure_required: true,
+    });
+  }
+
   const braidEquivalent = reduced.is_identity;
 
   return deepFreeze({
@@ -366,6 +479,8 @@ export function verifyArtinBraidAuthorization({
     observed_word: obs,
     w_expected: exp,
     difference_word_reduced: reduced.reduced_word,
+    reduction_steps: reduced.reduction_steps,
+    reduction_terminated: true,
     braid_equivalent: braidEquivalent,
     observed_sn_permutation: obsPerm,
     expected_sn_permutation: expPerm,

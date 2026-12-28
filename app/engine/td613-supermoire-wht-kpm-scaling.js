@@ -498,6 +498,29 @@ export function evaluateContinuousHermitianChebyshevKpm({
   if (n === 0 || !matrix.every((row) => Array.isArray(row) && row.length === n)) {
     throw new TypeError('Chebyshev KPM requires a nonempty square real-symmetric matrix');
   }
+  for (let i = 0; i < n; i += 1) {
+    for (let j = 0; j < n; j += 1) {
+      const v = matrix[i][j];
+      if (typeof v !== 'number' || !Number.isFinite(v)) {
+        return deepFreeze({
+          schema: `${SUPERMOIRE_WHT_KPM_SCHEMA}:chebyshev-kpm`,
+          admitted: false,
+          disposition: 'REJECT_NON_FINITE_OPERATOR_MATRIX',
+          reason: `Non-finite matrix entry detected at (${i}, ${j}).`,
+        });
+      }
+    }
+  }
+  if (probeVector !== null && probeVector !== undefined) {
+    if (!Array.isArray(probeVector) || probeVector.length !== n || probeVector.some((x) => typeof x !== 'number' || !Number.isFinite(x))) {
+      return deepFreeze({
+        schema: `${SUPERMOIRE_WHT_KPM_SCHEMA}:chebyshev-kpm`,
+        admitted: false,
+        disposition: 'REJECT_NON_FINITE_OPERATOR_MATRIX',
+        reason: 'Non-finite or dimension-mismatched probeVector supplied.',
+      });
+    }
+  }
   let maxRowSum = 0;
   for (let i = 0; i < n; i += 1) {
     let rowSum = 0;
@@ -685,6 +708,8 @@ export function evaluateSpacetimeTropicalAndQ3Quorum({
   const spacetimeNodes = new Set();
   const spacetimeEdges = [];
   let tropicalTotalDrainBigInt = 0n;
+  let negativeAllowanceRejected = false;
+  let negativeOffendingEvent = null;
 
   for (const ev of (Array.isArray(allowanceEvents) ? allowanceEvents : [])) {
     const src = String(ev.from);
@@ -692,6 +717,11 @@ export function evaluateSpacetimeTropicalAndQ3Quorum({
     const blk = Number(ev.block ?? 0);
     const cap = BigInt(ev.cap_wei ?? 0);
     const bal = BigInt(ev.balance_wei ?? cap);
+    if (cap < 0n || bal < 0n) {
+      negativeAllowanceRejected = true;
+      negativeOffendingEvent = { from: src, to: dst, block: blk, cap_wei: cap.toString(), balance_wei: bal.toString() };
+      break;
+    }
     const effectiveMin = cap < bal ? cap : bal; // tropical (min, +) semiring!
     tropicalTotalDrainBigInt += effectiveMin;
 
@@ -709,10 +739,46 @@ export function evaluateSpacetimeTropicalAndQ3Quorum({
   const staticScc = staticNodes.size > 0 ? computeTarjanSCC([...staticNodes], staticEdges) : { is_acyclic_dag: true, non_trivial_contaminatio_sccs: [] };
   const spacetimeScc = spacetimeNodes.size > 0 ? computeTarjanSCC([...spacetimeNodes], spacetimeEdges) : { is_acyclic_dag: true, non_trivial_contaminatio_sccs: [] };
 
-  const trustedRpcState = q3Holds;
+  const trustedRpcState = q3Holds && !negativeAllowanceRejected;
+
+  if (negativeAllowanceRejected) {
+    return deepFreeze({
+      schema: `${SUPERMOIRE_WHT_KPM_SCHEMA}:spacetime-tropical-q3-quorum`,
+      admitted: false,
+      disposition: 'REJECT_NEGATIVE_ALLOWANCE_VALUE',
+      rpc_universe_size: U.length,
+      fail_prone_cluster_count: B.length,
+      declared_quorum_count: Q.length,
+      malkhi_reiter_quorum: {
+        q2_holds: q2Holds,
+        q2_counterexample: q2Counterexample,
+        q3_holds: q3Holds,
+        q3_counterexample: q3Counterexample,
+        q2_passes_while_q3_blocks: q2Holds && !q3Holds,
+        lean_theorem: 'theorem_nc12_malkhi_reiter_q3_strict_3set_cover',
+        rpc_observation_trusted: false,
+        disposition: 'REJECT_NEGATIVE_ALLOWANCE_VALUE',
+      },
+      spacetime_tropical_allowance: {
+        static_graph_is_dag: staticScc.is_acyclic_dag,
+        static_phantom_cycles: staticScc.non_trivial_contaminatio_sccs,
+        spacetime_graph_is_dag: spacetimeScc.is_acyclic_dag,
+        phantom_cycles_eliminated: false,
+        negative_allowance_rejected: true,
+        offending_event: negativeOffendingEvent,
+        tropical_min_plus_drain_wei: null,
+        bigint_exact_arithmetic: true,
+      },
+      evidence_stratum: 'ev_exact_formal',
+      no_scalar_crown: true,
+      human_closure_required: true,
+    });
+  }
 
   return deepFreeze({
     schema: `${SUPERMOIRE_WHT_KPM_SCHEMA}:spacetime-tropical-q3-quorum`,
+    admitted: trustedRpcState,
+    disposition: trustedRpcState ? 'Q3_CORRELATED_PROVENANCE_VERIFIED' : 'HOLD_Q3_BYZANTINE_QUORUM_VIOLATION',
     rpc_universe_size: U.length,
     fail_prone_cluster_count: B.length,
     declared_quorum_count: Q.length,
@@ -731,6 +797,7 @@ export function evaluateSpacetimeTropicalAndQ3Quorum({
       static_phantom_cycles: staticScc.non_trivial_contaminatio_sccs,
       spacetime_graph_is_dag: spacetimeScc.is_acyclic_dag,
       phantom_cycles_eliminated: !staticScc.is_acyclic_dag && spacetimeScc.is_acyclic_dag,
+      negative_allowance_rejected: false,
       tropical_min_plus_drain_wei: tropicalTotalDrainBigInt.toString(),
       bigint_exact_arithmetic: true,
     },
