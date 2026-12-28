@@ -1027,8 +1027,11 @@ theorem theorem_nc12_malkhi_reiter_q3_mhs2_hypergraph_trap :
   refine ⟨⟨⟨2, by omega⟩, by decide⟩, ⟨⟨0, by omega⟩, by decide⟩, ?_⟩
   intro h
   by_cases hlt : h.val ≤ 1
-  · left; simp [nc12HarborDependsOnRootA, hlt]
-  · right; have hge : 2 ≤ h.val := by omega; simp [nc12HarborDependsOnRootB, hge]
+  · left
+    simp [nc12HarborDependsOnRootA, hlt]
+  · right
+    have hge : 2 ≤ h.val := by omega
+    simp [nc12HarborDependsOnRootB, hge]
 
 /-- NC-13 (General Opcode-Trace List-Induction Taint Separation):
     Any EVM opcode trace containing a state-read (`sload` or `extcodehash`) and an external
@@ -1065,14 +1068,16 @@ theorem traceHasStateRead_append (xs ys : List EvmTraceOp) :
   induction xs with
   | nil => simp [traceHasStateRead]
   | cons x rest ih =>
-      simp only [List.cons_append, traceHasStateRead, ih, Bool.or_assoc]
+      change traceHasStateRead (x :: (rest ++ ys)) = _
+      simp only [traceHasStateRead, ih, Bool.or_assoc]
 
 theorem traceHasExtCall_append (xs ys : List EvmTraceOp) :
     traceHasExtCall (xs ++ ys) = (traceHasExtCall xs || traceHasExtCall ys) := by
   induction xs with
   | nil => simp [traceHasExtCall]
   | cons x rest ih =>
-      simp only [List.cons_append, traceHasExtCall, ih, Bool.or_assoc]
+      change traceHasExtCall (x :: (rest ++ ys)) = _
+      simp only [traceHasExtCall, ih, Bool.or_assoc]
 
 theorem theorem_nc13_sload_call_taint_general_trace
     (pre mid suf : List EvmTraceOp) :
@@ -1081,10 +1086,13 @@ theorem theorem_nc13_sload_call_taint_general_trace
   have hsr1 : traceHasStateRead [EvmTraceOp.sload] = true := by decide
   have hec1 : traceHasExtCall [EvmTraceOp.call] = true := by decide
   have hsr : traceHasStateRead (pre ++ [EvmTraceOp.sload] ++ mid ++ [EvmTraceOp.call] ++ suf) = true := by
-    simp [traceHasStateRead_append, hsr1]
+    rw [traceHasStateRead_append, traceHasStateRead_append, traceHasStateRead_append, traceHasStateRead_append, hsr1]
+    simp
   have hec : traceHasExtCall (pre ++ [EvmTraceOp.sload] ++ mid ++ [EvmTraceOp.call] ++ suf) = true := by
-    simp [traceHasExtCall_append, hec1]
-  simp [hsr, hec]
+    rw [traceHasExtCall_append, traceHasExtCall_append, traceHasExtCall_append, traceHasExtCall_append, hec1]
+    simp
+  rw [hsr, hec]
+  simp
 
 /-- NC-15 & NC-20 (General Multi-Tuple EIP-7702 Type-0x04 Authorization-List Semantics):
     Models EIP-7702's permissive skip-and-continue fold over arbitrary authorization lists.
@@ -1139,8 +1147,7 @@ theorem theorem_nc20_auth_list_precall_codehash_general
     unfold codehashGuardAllows7702
     simp [hneOld]
   · intro st'
-    unfold codehashGuardAllows7702
-    exact decide_eq_true_eq
+    simp only [codehashGuardAllows7702, decide_eq_true_eq]
 
 /-- NC-18 (General Parametric Storage-Namespace Disjointness):
     For any pre-existing dirty EOA storage map `dirty : Nat → Nat`, writing `safeSink` to any
