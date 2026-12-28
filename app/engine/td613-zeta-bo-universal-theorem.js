@@ -127,8 +127,16 @@ function allSubsets(items) {
  * union-intersection fiber gap satisfies Delta_FADT = |U(F) \ I(F)| >= 1.
  */
 export function verifyUniversalBoundedObserverCollisionTheorem(config = {}) {
-  const hypothesisCount = Number.isInteger(config.hypothesis_count) ? config.hypothesis_count : 16;
-  const imageCardinality = Number.isInteger(config.image_cardinality) ? config.image_cardinality : 7;
+  const rawHyp = config.hypothesis_count;
+  const rawImg = config.image_cardinality;
+  if (rawHyp !== undefined && (!Number.isSafeInteger(rawHyp) || rawHyp < 2)) {
+    throw new RangeError('hypothesis_count must be a safe integer >= 2 and image_cardinality a safe integer >= 1');
+  }
+  if (rawImg !== undefined && (!Number.isSafeInteger(rawImg) || rawImg < 1)) {
+    throw new RangeError('hypothesis_count must be a safe integer >= 2 and image_cardinality a safe integer >= 1');
+  }
+  const hypothesisCount = rawHyp === undefined ? 16 : rawHyp;
+  const imageCardinality = rawImg === undefined ? 7 : rawImg;
   const fiberMap = config.fiber_map || null;
   const hypothesisSupports = Array.isArray(config.hypothesis_supports) ? config.hypothesis_supports : null;
 
@@ -726,9 +734,14 @@ export function evaluateCollisionVsFadtActionGapSeparation({
     { id: 'W_C', supported_actions: ['READ', 'VERIFY'], winning_actions: ['ATOMIC_SPONSOR_RESCUE', 'EXTRA_PROBE'] },
   ],
 } = {}) {
-  if (!Array.isArray(fiberWorlds) || fiberWorlds.length === 0) {
+  if (
+    !Array.isArray(fiberWorlds)
+    || fiberWorlds.length === 0
+    || !fiberWorlds.every((w) => w && typeof w === 'object' && !Array.isArray(w) && Array.isArray(w.supported_actions) && Array.isArray(w.winning_actions))
+  ) {
     return deepFreeze({
       schema: 'td613.zeta-bo.collision-fadt-gap-separation/v1',
+      disposition: 'HOLD_INVALID_FIBER_WORLDS',
       collision_cardinality: 0,
       fadt_action_gap: 0,
       dominant_winning_actions: [],

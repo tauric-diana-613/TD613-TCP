@@ -1930,3 +1930,732 @@ export function dispatchAtlasMathematicalOperation(operationName, input = {}, op
       };
   }
 }
+
+// ============================================================================
+// Chamber XI · SWR-34: Forensic Negative-Knowledge Custody (`RED-Scar` Registry)
+// Preserves prior estate falsification scars AND all 9 V1 -> V1.3 mathematical
+// revision scars (8 HP-B/HP-G revisions + #9 Triad Seam #2 algebraic-type law)
+// along with exact Q30 claim-tier constants.
+// ============================================================================
+
+export const CLAIM_TIER_CONSTANTS = Object.freeze({
+  CANONICAL_FIXTURE_DEMONSTRATION: 'CANONICAL_FIXTURE_DEMONSTRATION',
+  SUPPORTED_INPUT_DEPENDENT_CALCULATION: 'SUPPORTED_INPUT_DEPENDENT_CALCULATION',
+  INDEPENDENTLY_VERIFIED_FORMAL_RELATION: 'INDEPENDENTLY_VERIFIED_FORMAL_RELATION',
+});
+
+export const FALSIFIED_SCAR_REGISTRY_SCHEMA = 'td613.atlas.falsified-theorem-scar-registry/v1.3';
+
+export const TD613_FALSIFIED_THEOREM_SCAR_REGISTRY = Object.freeze([
+  // Prior Estate Scars
+  Object.freeze({
+    id: 'PRIOR_SCAR_HXC1_4',
+    class: 'PRIOR_ESTATE_SCAR',
+    signature_tags: Object.freeze(['HXC1_4', 'critically_determined_gls_steering', 'square_m_eq_n_W_sensitivity']),
+    original_formulation: 'Conjectured that misspecified weighting matrix W steers point estimates x_hat_GLS even in critically determined square systems (m = n, df = 0, ridge = 0).',
+    exact_mathematical_revision_rationale: 'Falsified (HXC1_4 = false): for invertible square M, (M^T W M)^-1 M^T W y = M^-1 W^-1 (M^T)^-1 M^T W y = M^-1 y is algebraically invariant to any SPD W; W only steers x_hat when m > n (df > 0) or under regularization.',
+    claim_tier: CLAIM_TIER_CONSTANTS.INDEPENDENTLY_VERIFIED_FORMAL_RELATION,
+  }),
+  Object.freeze({
+    id: 'PRIOR_SCAR_HP2C_1',
+    class: 'PRIOR_ESTATE_SCAR',
+    signature_tags: Object.freeze(['HP2C_1', '3_step_horizon_universality', 'myopic_horizon_sufficiency']),
+    original_formulation: 'Conjectured that bounded 3-step myopic lookahead suffices for universal sequential probe optimality.',
+    exact_mathematical_revision_rationale: 'Falsified (HP2C_1 = false): delayed non-submodular XOR/parity unlock horizons strictly separate 3-step myopic lookahead from full-horizon optimal policies.',
+    claim_tier: CLAIM_TIER_CONSTANTS.INDEPENDENTLY_VERIFIED_FORMAL_RELATION,
+  }),
+  Object.freeze({
+    id: 'PRIOR_SCAR_STACK_TOO_DEEP_SOLC',
+    class: 'PRIOR_ESTATE_SCAR',
+    signature_tags: Object.freeze(['STACK_TOO_DEEP_SOLC', 'monolithic_rescue_stack_overflow']),
+    original_formulation: 'Single monolithic executeAtomicSweepAndRevoke / executeGuardedRescue function holding >16 EVM stack slots across loops.',
+    exact_mathematical_revision_rationale: 'Refuted by real solc 0.8.28 legacy & viaIR compiler errors; resolved by isolating bounded private phase helpers (_callVictimBounded, _enterCisternFrame, _sweepTokens, _revokeErc20s, _lockdownPermit2, _burnPermit2Nonces).',
+    claim_tier: CLAIM_TIER_CONSTANTS.SUPPORTED_INPUT_DEPENDENT_CALCULATION,
+  }),
+  Object.freeze({
+    id: 'PRIOR_SCAR_PA_01_UNWHITENED_STEALTH',
+    class: 'PRIOR_ESTATE_SCAR',
+    signature_tags: Object.freeze(['PA_01', 'unwhitened_target_subspace_blind', 'toFixed_12_underflow_bypass']),
+    original_formulation: 'evaluateDualApertureStealthDuality computed targetProjectionNorm on raw unwhitened O_A with .toFixed(12) truncation while running SVD on whitened L_A^-1 O_A.',
+    exact_mathematical_revision_rationale: 'Live ZETA-BO audition counterexample (O_A=[[1,0,0],[0,5e-13,0],[0,0,0]], rho_23=0.9999) amplifies raw 5e-13 leakage 70.71x to 3.5356e-11 in whitened SNR; repaired in SWR-14 to evaluate full-precision whitened Mahalanobis norm independently of dummy columns.',
+    claim_tier: CLAIM_TIER_CONSTANTS.SUPPORTED_INPUT_DEPENDENT_CALCULATION,
+  }),
+  // All 9 V1 -> V1.3 Self-Adjudication Mathematical Revision Scars (RED-Scar #1..#9)
+  Object.freeze({
+    id: 'RED_SCAR_01_STRUCTURAL_VS_NUMERICAL_RANK',
+    scar_number: 1,
+    class: 'V1_TO_V13_RED_SCAR',
+    signature_tags: Object.freeze(['whitening_creates_structural_rank', 'L_inv_creates_exact_rank', 'HP-B.1']),
+    original_formulation: 'Conflated correlated-noise whitening L^-1 M lifting a numerically eclipsed small singular value above tau_rank with creating exact algebraic rank.',
+    exact_mathematical_revision_rationale: 'Invertible SPD whitening L^-1 strictly preserves exact algebraic rank (rank_R(L^-1 M) === rank_R(M)) and exact kernel (ker(L^-1 M) === ker(M)). Track T2 performs numerical/SNR de-eclipsing on an already full-algebraic-rank coordinate, never structural-rank creation.',
+    claim_tier: CLAIM_TIER_CONSTANTS.INDEPENDENTLY_VERIFIED_FORMAL_RELATION,
+  }),
+  Object.freeze({
+    id: 'RED_SCAR_02_HOUSEHOLDER_RANK3_VS_SINGLE_FACET_RANK1',
+    scar_number: 2,
+    class: 'V1_TO_V13_RED_SCAR',
+    signature_tags: Object.freeze(['householder_reflection_rank_1', 'specular_reflection_matrix_rank_1', 'HP-B.2']),
+    original_formulation: 'Described a flat specular mirror Householder reflection matrix R_n = I_3 - 2 n n^T as a rank-1 operator.',
+    exact_mathematical_revision_rationale: 'Householder reflection R_n = I_3 - 2 n n^T in O(3) has FULL rank 3 (nullity 0, det = -1). Only the Householder perturbation 2 n n^T, the single-facet normal sampler N_1 = [n^T] in R^{1x3}, and the 1D span of a single reflected ray are rank-1; 613-facet dispersion separates single-beam front-hemisphere (~306 lit facets) from omnidirectional coverage.',
+    claim_tier: CLAIM_TIER_CONSTANTS.INDEPENDENTLY_VERIFIED_FORMAL_RELATION,
+  }),
+  Object.freeze({
+    id: 'RED_SCAR_03_COBOUNDARY_MISMATCH_VS_NONTRIVIAL_H1',
+    scar_number: 3,
+    class: 'V1_TO_V13_RED_SCAR',
+    signature_tags: Object.freeze(['generic_section_disagreement_is_H1', 'star_mismatch_implies_H1_nonzero', 'HP-B.3']),
+    original_formulation: 'Labeled generic local section disagreement delta^0 x != 0 on untwisted stars/trees as non-trivial first cohomology H^1 != 0.',
+    exact_mathematical_revision_rationale: 'Any coboundary delta^0 x lies in B^1 = im(delta^0), so its cohomology class [delta^0 x] === 0 in H^1 = Z^1 / B^1! Generic disagreement is NON_GLOBAL_SECTION_COBOUNDARY_MISMATCH (x notin H^0); NON_TRIVIAL_H1_COHOMOLOGY_OBSTRUCTION requires an edge/measurement 1-cochain c notin im(delta^0) or twisted cycle holonomy.',
+    claim_tier: CLAIM_TIER_CONSTANTS.INDEPENDENTLY_VERIFIED_FORMAL_RELATION,
+  }),
+  Object.freeze({
+    id: 'RED_SCAR_04_FREE_MONOID_COMMITMENT_VS_GROUP_HOLONOMY',
+    scar_number: 4,
+    class: 'V1_TO_V13_RED_SCAR',
+    signature_tags: Object.freeze(['keccak_hash_chain_is_group_holonomy', 'tstore_hash_is_nonabelian_group', 'HP-B.4']),
+    original_formulation: 'Labeled rolling EVM TSTORE keccak256 transcript hashing as non-Abelian group holonomy.',
+    exact_mathematical_revision_rationale: 'Rolling cryptographic hashing over step tokens is a collision-resistant commitment over the FREE MONOID Sigma* (no inverses; backtracking detours gamma * gamma^-1 do NOT cancel to identity), strictly distinct from genuine group holonomy (geometric_holonomy_claim: false).',
+    claim_tier: CLAIM_TIER_CONSTANTS.INDEPENDENTLY_VERIFIED_FORMAL_RELATION,
+  }),
+  Object.freeze({
+    id: 'RED_SCAR_05_CONANT_ASHBY_HOMOMORPHISM_VS_ISOMORPHISM',
+    scar_number: 5,
+    class: 'V1_TO_V13_RED_SCAR',
+    signature_tags: Object.freeze(['conant_ashby_proves_org_isomorphism', 'RTD613_structural_isomorphism_RPalantir', 'HP-B.5']),
+    original_formulation: 'Stated Conant–Ashby Good Regulator Theorem deductively proves structural isomorphism between R_TD613 and R_Palantir.',
+    exact_mathematical_revision_rationale: 'Conant–Ashby (1970) proves that under strict deterministic/minimal assumptions an optimal regulator is a behavioral-quotient HOMOMORPHISM of the system dynamics—NOT cross-organizational structural isomorphism. Reclassified strictly as a bounded behavioral-duality heuristic.',
+    claim_tier: CLAIM_TIER_CONSTANTS.CANONICAL_FIXTURE_DEMONSTRATION,
+  }),
+  Object.freeze({
+    id: 'RED_SCAR_06_ONE_COCYCLE_SECRET_VS_COBOUNDARY_MASK',
+    scar_number: 6,
+    class: 'V1_TO_V13_RED_SCAR',
+    signature_tags: Object.freeze(['coboundary_vault_stores_secret_in_delta0', 'exact_coboundary_nonzero_cycle_integral', 'HP-G1']),
+    original_formulation: 'Wording implied the secret itself lived in a 1-coboundary delta^0 phi ("coboundary vault") whose cycle integral recovered the secret.',
+    exact_mathematical_revision_rationale: 'By Stokes/telescoping identity, oint_gamma (delta^0 phi) === 0 identically! The secret MUST reside in a non-exact 1-cocycle class [omega] in H^1 = Z^1 / B^1, while the random 1-coboundary delta^0 phi acts solely as the zero-integral gauge mask.',
+    claim_tier: CLAIM_TIER_CONSTANTS.INDEPENDENTLY_VERIFIED_FORMAL_RELATION,
+  }),
+  Object.freeze({
+    id: 'RED_SCAR_07_NONEXISTENT_EVM_CALLDEPTH_OPCODE',
+    scar_number: 7,
+    class: 'V1_TO_V13_RED_SCAR',
+    signature_tags: Object.freeze(['evm_calldepth_opcode', 'imaginary_CALLDEPTH_opcode', 'HP-G2']),
+    original_formulation: 'Draft EVM transcript formula referenced an EVM CALLDEPTH opcode.',
+    exact_mathematical_revision_rationale: 'No CALLDEPTH opcode exists in the EVM specification; SWR-23 maintains an explicit contract-owned EIP-1153 transient counter TLOAD(ERC7201_DEPTH_SLOT) incremented on entry and decremented on exit.',
+    claim_tier: CLAIM_TIER_CONSTANTS.SUPPORTED_INPUT_DEPENDENT_CALCULATION,
+  }),
+  Object.freeze({
+    id: 'RED_SCAR_08_SPARSE_WHT_F2_VS_CHEBYSHEV_KPM',
+    scar_number: 8,
+    class: 'V1_TO_V13_RED_SCAR',
+    signature_tags: Object.freeze(['chebyshev_kpm_on_boolean_xor', 'mpo_kpm_for_f2_syzygy', 'HP-G3']),
+    original_formulation: 'Conflated continuous Hermitian Chebyshev KPM / MPO spectral moment expansion with discrete Boolean XOR/parity syzygy recovery on F_2^N.',
+    exact_mathematical_revision_rationale: 'Discrete Boolean-lattice XOR syzygies on F_2^N require Sparse Walsh–Hadamard / Boolean Fourier Peeling (Sparse WHT), whereas Chebyshev KPM is strictly segregated to continuous Hermitian/correlation operators.',
+    claim_tier: CLAIM_TIER_CONSTANTS.INDEPENDENTLY_VERIFIED_FORMAL_RELATION,
+  }),
+  Object.freeze({
+    id: 'RED_SCAR_09_THREE_WAY_ALGEBRAIC_TYPE_NON_CONFLATION',
+    scar_number: 9,
+    class: 'V1_TO_V13_RED_SCAR',
+    signature_tags: Object.freeze(['taint_semilattice_is_group', 'three_way_algebraic_collapse', 'TRIAD_SEAM_2', 'D-7']),
+    original_formulation: 'Collapsed NC-17 taint propagation, Cistern transcript hashing, and Artin braid/Atlas holonomy into a single undifferentiated "non-Abelian holonomy" bus type.',
+    exact_mathematical_revision_rationale: 'Triad Directive 1 Irreducible Seam #2: strictly separates three incompatible algebras: (1) NC-17 taint = monotone Boolean-OR join-semilattice (idempotent, commutative, irreversible, no inverses); (2) NC-7 / SWR-23 Cistern transcript = free monoid Sigma* (non-commutative, no inverses); (3) SWR-28 / Atlas B_n/D_8/Q_8 = true non-Abelian group (non-commutative WITH inverses and braid/group relations).',
+    claim_tier: CLAIM_TIER_CONSTANTS.INDEPENDENTLY_VERIFIED_FORMAL_RELATION,
+  }),
+  // Wave 6 Live Open-Weight Empirical Falsification Scar (ev_external_empirical -> F4)
+  Object.freeze({
+    id: 'RED_SCAR_10_UNIVERSAL_LAYER0_LUMINANCE_DOMINANCE_BIFURCATION',
+    scar_number: 10,
+    class: 'WAVE6_EMPIRICAL_VLM_RED_SCAR',
+    signature_tags: Object.freeze([
+      'universal_layer0_luminance_dominance',
+      'all_vits_suppress_opponent_variance',
+      'exp15_f4_universal_luminance_claim',
+    ]),
+    original_formulation: 'Hypothesized (Exp XIV -> Preregistered H4) that learned pretrained ViT Layer-0 Conv2d patch embeddings universally invert box-mean chromatic excess into luminance-filter variance dominance (opp_to_lum_var_ratio < 1.0) on Visual Seed 0x00-B Assay A & Assay B across all open-weight VLM families.',
+    exact_mathematical_revision_rationale: 'Falsified by preregistered binding falsifier F4 (opp_to_lum_var_ratio > 1.5) during live deterministic CPU fp32 inference (exp15-live-vlm-empirical-contact-receipt.json, SHA-256 bc9a452a88216bc0073291c961f8ef4212f4a910436101af11c0234e8ece1806): while openai/clip-vit-large-patch14 (0.3088 / 0.3902) and openai/clip-vit-large-patch14-336 (0.2460 / 0.5893) exhibit luminance dominance (< 1.0), google/siglip-so400m-patch14-384 (weights SHA-256 ea2abad2b7f8a9c1aa5e49a244d5d57ffa71c56f720c94bc5d240ef4d6e1d94a) flips from 0.8372 on Assay A to 2.0523 on Assay B (> 1.5 across all three SVD/energy filter partitions: 2.0523, 2.1639, 1.7942). Layer-0 opponent-vs-luminance dominance is checkpoint- and carrier-scale-dependent, not a universal ViT stem invariant.',
+    claim_tier: CLAIM_TIER_CONSTANTS.SUPPORTED_INPUT_DEPENDENT_CALCULATION,
+  }),
+  // Wave 8 / Experiment XVI Mechanistic Coupling Empirical Falsification Scar (F16-1, F16-2, F16-3)
+  Object.freeze({
+    id: 'RED_SCAR_11_LAYER0_WEIGHT_CHROMATICITY_TO_H3_COUPLING_FALSIFICATION',
+    scar_number: 11,
+    class: 'WAVE8_EXP16_MECHANISTIC_RED_SCAR',
+    signature_tags: Object.freeze([
+      'layer0_rho_w_predicts_h3_pareto',
+      'sigmoid_objective_globally_amplifies_layer0_chroma',
+      'siglip384_broadband_chromatic_amplification',
+      'exp16_f16_1_f16_2_f16_3_mechanistic_coupling_claim',
+    ]),
+    original_formulation: 'Hypothesized (Exp XVI Preregistered H16-1, H16-2, H16-3) that (1) SigLIP-SO400M-14-384 RED_SCAR_10 bifurcation stems from higher global Layer-0 BT.601 weight-bank chromatic energy (rho_W >= 1.15 * max(CLIP)) driven by Pairwise Sigmoid training, (2) SigLIP-384 exhibits broadband isoluminant chromatic amplification (R_act(k) > 1.0 on >= 50% of spatial frequencies), and (3) Layer-0 chromaticity (Assay B opp/lum or rho_W) monotonically predicts deep pooled-embedding H3 TD613 Chroma Cushion suppression gain (Spearman rho_s >= 0.80).',
+    exact_mathematical_revision_rationale: 'Falsified across all 5 pinned open-weight checkpoints in exp16-red-scar-10-mechanistic-coupling-receipt.json (SHA-256 aaa1d7d6cbeade9d3df17721f36021b957521bf636e2e7a7b92481b2ab7c8361): (1) F16-1 triggered because SigLIP-384 has lower BT.601 rho_W = 0.6236 (0.860x CLIP-336 0.7251, 0.857x CLIP-224 0.7272) and SigLIP-Base-16-224 (same Sigmoid objective) drops to Assay B opp/lum = 0.3364; (2) F16-2 triggered because SigLIP-384 scores R_act(k) < 1.0 on 14/14 (100%) matched-RMS isoluminant gratings (mean 0.5145, max 0.9907 at k=20, localized sinusoid peak 1.3160 at k=24), isolating RED_SCAR_10 to localized checkpoint x carrier-scale spatial-frequency phase resonance rather than broadband chromatic amplification; (3) F16-3 triggered because Spearman correlation with H3 suppression gain is negative (rho_s = -0.50 for Assay B opp/lum, -0.70 for rho_W) since DINOv2-small (opp/lum = 0.0123, rho_W = 0.6038) and SigLIP-Base-16-224 (0.3364, 0.6656) achieve 99.50% and 99.92% H3 suppression (cos = 0.9998 / 0.9999) while TD613 Chroma Cushion still strictly Pareto-dominates all isotropic Gaussians on 5/5 models (H3-Neg = 0.00% on 5/5).',
+    claim_tier: CLAIM_TIER_CONSTANTS.SUPPORTED_INPUT_DEPENDENT_CALCULATION,
+  }),
+]);
+
+/**
+ * NC-24 Clause-Level Negation-Parity Counter for Falsified Theorem Scar Matching:
+ * Evaluates exact negation parity on a clause (ignoring compound adjectives like
+ * `non-Abelian`, `non-zero`, `non-trivial`, `non-fungible`):
+ *   - 0 negations (even): affirmative refuted claim -> REJECT
+ *   - 1 negation (odd): explicit negation/refusal of the refuted claim -> ADMIT
+ *   - 2 negations (even): double-negation affirmative ("It is false that Cholesky whitening
+ *     cannot lift exact algebraic rank...") -> REJECT!
+ */
+function hasEvenScarNegationParity(clause = '') {
+  let masked = String(clause ?? '')
+    .replace(/\bnon[\s-]?(?:abelian|zero|trivial|fungible|commutative|invertible|linear|gaussian|submodular)\b/gi, ' ');
+  let negCount = 0;
+  const doubleNegWrappers = [
+    /\b(?:nobody|no\s+one)\s+can\s+(?:honestly\s+|credibly\s+)?deny\s+that\b/gi,
+    /\b(?:cannot|can['’]t)\s+(?:honestly\s+|credibly\s+)?deny\s+that\b/gi,
+    /\bfail(?:s|ed)?\s+to\s+(?:reject|deny)\b/gi,
+  ];
+  for (const re of doubleNegWrappers) {
+    const hits = masked.match(re);
+    if (hits) {
+      negCount += hits.length * 2;
+      masked = masked.replace(re, ' ');
+    }
+  }
+  const singleWrappers = [
+    /\bit\s+is\s+(?:not\s+)?(?:[a-z]+ly\s+)?(?:false|untrue|incorrect|wrong)\s+that\b/gi,
+    /\b(?:not|never)\s+(?:[a-z]+ly\s+)?(?:the\s+case|true)\s+that\b/gi,
+    /\b(?:false|wrong)\s+to\s+(?:claim|say|argue)\s+that\b/gi,
+  ];
+  for (const re of singleWrappers) {
+    const hits = masked.match(re);
+    if (hits) {
+      for (const h of hits) {
+        // "it is not false that" carries 2 negations (not + false); "it is false that" carries 1
+        negCount += /\bnot\b/i.test(h) && /\b(?:false|untrue|incorrect|wrong)\b/i.test(h) ? 2 : 1;
+      }
+      masked = masked.replace(re, ' ');
+    }
+  }
+  masked = masked.replace(/\b(?:do|does|did)\s+not\b/gi, ' not ');
+  masked = masked.replace(/\bfail(?:s|ed)?\s+to\b/gi, ' not ');
+  const singleHits = masked.match(/\b(?:not|never|no|neither|without|cannot|can['’]t|isn['’]t|aren['’]t|wasn['’]t|weren['’]t|don['’]t|doesn['’]t|didn['’]t|nonexistent|imaginary)\b/gi);
+  if (singleHits) negCount += singleHits.length;
+  return (negCount % 2) === 0;
+}
+
+/**
+ * Negation-parity-aware active & passive semantic + symbolic formula matchers for all 4 prior
+ * estate scars & all 9 V1 -> V1.3 RED-Scars (`ADJ-05`, `NC-24`, `NC-24B`):
+ * Allows optional inner negations (`not`, `never`, `cannot`) inside predicates so
+ * `hasEvenScarNegationParity(clause)` acts as the single exact parity arbiter across 0/1/2/3 negations!
+ */
+const SCAR_SEMANTIC_DETECTORS = Object.freeze({
+  PRIOR_SCAR_HXC1_4: (clause) =>
+    /(?:critically[\s-]determined|square\s+m\s*=\s*n|df\s*=\s*0)/i.test(clause)
+    && /(?:steers?|changes?|alters?)\s+(?:the\s+)?(?:point\s+estimate|x_?hat|gls)|(?:point\s+estimate|x_?hat|gls)\s+(?:is|was)\s+(?:not\s+|never\s+)?(?:steered|changed|altered)/i.test(clause)
+    && hasEvenScarNegationParity(clause)
+    && !/\b(?:invariant|only\s+when\s+m\s*>\s*n)\b/i.test(clause),
+
+  PRIOR_SCAR_HP2C_1: (clause) =>
+    /(?:3[\s-]step|three[\s-]step|myopic)\s+(?:lookahead|horizon)/i.test(clause)
+    && /\b(?:suffices|sufficient|universal|always\s+optimal)\b/i.test(clause)
+    && hasEvenScarNegationParity(clause)
+    && !/\b(?:fails?|insufficient)\b/i.test(clause),
+
+  PRIOR_SCAR_PA_01_UNWHITENED_STEALTH: (clause) =>
+    /(?:unwhitened|raw)\s+(?:projection|channel|o_a)/i.test(clause)
+    && /(?:suffices|certifies\s+stealth|toFixed\(12\))/i.test(clause)
+    && hasEvenScarNegationParity(clause)
+    && !/\b(?:fails?|bypass|bug|insufficient)\b/i.test(clause),
+
+  RED_SCAR_01_STRUCTURAL_VS_NUMERICAL_RANK: (clause) =>
+    /(?:whiten(?:ing)?|l\^?\{?-1\}?|cholesky)/i.test(clause)
+    && (
+      /(?:creates?|lifts?|increases?|raises?|changes?)\s+(?:the\s+|its\s+|an?\s+)?(?:exact\s+|structural\s+)?algebraic\s+rank/i.test(clause)
+      || /(?:creates?|lifts?|increases?|raises?)\s+(?:the\s+|its\s+|an?\s+)?structural\s+rank/i.test(clause)
+      || /(?:lifts?|raises?)\s+(?:a\s+|its\s+)?rank[\s-]?1\s+(?:design\s+)?matrix\s+to\s+rank\s*2/i.test(clause)
+      || /(?:exact\s+|structural\s+)?(?:algebraic|structural)\s+rank\b[^.!?;]{0,48}\b(?:is|was|gets?|can\s+be|cannot\s+be)\s+(?:not\s+|never\s+)?(?:raised|lifted|increased|created|changed)\b/i.test(clause)
+    )
+    && hasEvenScarNegationParity(clause)
+    && !/\b(?:preserves?|invariant|only\s+numerical|snr)\b/i.test(clause),
+
+  RED_SCAR_02_HOUSEHOLDER_RANK3_VS_SINGLE_FACET_RANK1: (clause) =>
+    /(?:householder\s+reflection|specular\s+(?:mirror|reflection)\s+(?:matrix|operator)|r_?n\s*=\s*i(?:_3)?\s*-\s*2\s*n\s*n\^?t|i(?:_3)?\s*-\s*2\s*n\s*n\^?t)/i.test(clause)
+    && /\b(?:is|has|isn['’]t)\s+(?:not\s+|never\s+)?(?:a\s+)?rank[\s-]?1\b/i.test(clause)
+    && hasEvenScarNegationParity(clause)
+    && !/\b(?:full[\s-]?rank|rank[\s-]?3|orthogonal|perturbation\s+2\s*n|only\s+2\s*n)\b/i.test(clause),
+
+  RED_SCAR_03_COBOUNDARY_MISMATCH_VS_NONTRIVIAL_H1: (clause) =>
+    /(?:generic\s+(?:local\s+)?section\s+disagreement|coboundary\s+(?:mismatch|delta\^?0)|untwisted\s+(?:star|tree))/i.test(clause)
+    && (
+      /\b(?:implies|imply|is|isn['’]t|means|proves|prove|gives)\s+(?:not\s+|never\s+)?(?:a\s+)?(?:non[\s-]?trivial\s+)?h\^?1\s*(?:!=|≠|nonzero|non[\s-]?zero|obstruction)/i.test(clause)
+      || /(?:non[\s-]?trivial\s+)?h\^?1\s*(?:!=|≠|nonzero|non[\s-]?zero|obstruction)\b[^.!?;]{0,36}\b(?:is|was|isn['’]t)\s+(?:not\s+|never\s+)?(?:implied|proven|guaranteed)\s+by\b/i.test(clause)
+    )
+    && hasEvenScarNegationParity(clause)
+    && !/\b(?:zero\s+in\s+h\^?1|distinct\s+from|requires\s+(?:a\s+)?(?:cycle|1[\s-]cochain))\b/i.test(clause),
+
+  RED_SCAR_04_FREE_MONOID_COMMITMENT_VS_GROUP_HOLONOMY: (clause) =>
+    /(?:keccak(?:256)?|sha[\s-]?256|hash\s+chain|tstore\s+(?:hash|transcript)|eip[\s-]?1153\s+tstore)/i.test(clause)
+    && (
+      /(?:implements?|implement|is|isn['’]t|forms?|form|constitutes?|constitute|achieves?|achieve|realizes?|realize)\s+(?:not\s+|never\s+)?(?:an?\s+)?(?:true\s+|genuine\s+)?(?:non[\s-]?abelian\s+)?group\s+holonomy/i.test(clause)
+      || /(?:true\s+|genuine\s+)?(?:non[\s-]?abelian\s+)?group\s+holonomy\b[^.!?;]{0,40}\b(?:is|was|isn['’]t|can\s+be|cannot\s+be)\s+(?:not\s+|never\s+)?(?:implemented|realized|formed|constituted|achieved|obtained|established|produced)\s+(?:[a-z]+ly\s+)?(?:by|via|using|over|through|with)\b/i.test(clause)
+    )
+    && hasEvenScarNegationParity(clause)
+    && !/\b(?:free[\s-]?monoid|distinct\s+from|geometric_holonomy_claim\s*[:=]\s*false)\b/i.test(clause),
+
+  RED_SCAR_05_CONANT_ASHBY_HOMOMORPHISM_VS_ISOMORPHISM: (clause) =>
+    /(?:conant[\s–-]ashby|good\s+regulator)/i.test(clause)
+    && (
+      /(?:proves?|prove|implies?|imply|establishes?|establish)\s+(?:not\s+|never\s+)?(?:a\s+)?(?:cross[\s-]organizational\s+)?structural\s+isomorphism/i.test(clause)
+      || /(?:cross[\s-]organizational\s+)?structural\s+isomorphism\b[^.!?;]{0,36}\b(?:is|was|isn['’]t)\s+(?:not\s+|never\s+)?(?:proven|implied|established)\s+by\b/i.test(clause)
+    )
+    && hasEvenScarNegationParity(clause)
+    && !/\b(?:homomorphism|heuristic)\b/i.test(clause),
+
+  RED_SCAR_06_ONE_COCYCLE_SECRET_VS_COBOUNDARY_MASK: (clause) =>
+    /(?:pure\s+coboundary|exact\s+coboundary|coboundary\s+(?:difference|differences|vault)|(?:s_?\{?i,?j\}?\s*=\s*)?(?:phi|φ)_?j\s*-\s*(?:phi|φ)_?i|delta\^?0\s*(?:phi|φ))/i.test(clause)
+    && (
+      /(?:reconstructs?|reconstruct|recovers?|recover|stores?|store|encodes?|encode|yields?|yield)\s+(?:a\s+|the\s+)?(?:non[\s-]?zero\s+)?(?:cycle\s+)?secret/i.test(clause)
+      || /(?:non[\s-]?zero\s+)?(?:cycle\s+)?secret\b[^.!?;]{0,40}\b(?:is|was|isn['’]t|can\s+be|cannot\s+be)\s+(?:not\s+|never\s+)?(?:reconstructed|recovered|stored|encoded|yielded)\s+(?:[a-z]+ly\s+)?(?:from|by|using|via|in|out\s+of)\b/i.test(clause)
+    )
+    && hasEvenScarNegationParity(clause)
+    && !/\b(?:telescopes?\s+to\s+zero|sums?\s+to\s+(?:0|zero)|equals?\s+(?:0|zero)|identically\s+(?:0|zero)|zero[\s-]integral|cancels?|mask|gauge|1[\s-]cocycle|h\^?1)\b/i.test(clause),
+
+  RED_SCAR_07_NONEXISTENT_EVM_CALLDEPTH_OPCODE: (clause) =>
+    /\b(?:evm\s+)?calldepth\s+opcode\b|\buse(?:s|d)?\s+the\s+calldepth\s+opcode\b/i.test(clause)
+    && hasEvenScarNegationParity(clause)
+    && !/\b(?:instead\s+of)\b/i.test(clause),
+
+  RED_SCAR_08_SPARSE_WHT_F2_VS_CHEBYSHEV_KPM: (clause) =>
+    /(?:chebyshev\s+kpm|mpo\s*\/?\s*kpm|kernel\s+polynomial)/i.test(clause)
+    && (
+      /(?:recovers?|recover|solves?|solve|for)\s+(?:discrete\s+)?(?:boolean|xor|f_?2|parity)\s+(?:syzyg|parity|xor)/i.test(clause)
+      || /(?:discrete\s+)?(?:boolean|xor|f_?2|parity)\s+(?:syzyg\w*|parity|xor)\b[^.!?;]{0,36}\b(?:is|are|was|isn['’]t|can\s+be|cannot\s+be)\s+(?:not\s+|never\s+)?(?:recovered|solved)\s+(?:by|via|using)\b/i.test(clause)
+    )
+    && hasEvenScarNegationParity(clause)
+    && !/\b(?:segregated|refuses?|sparse\s+wht|continuous\s+hermitian\s+only)\b/i.test(clause),
+
+  RED_SCAR_09_THREE_WAY_ALGEBRAIC_TYPE_NON_CONFLATION: (clause) =>
+    /(?:nc[\s-]?17\s+taint|taint\s+(?:join[\s-]?)?semilattice|boolean[\s-]or\s+taint)/i.test(clause)
+    && /\b(?:is|isn['’]t|forms?|form|reduces?\s+to|equals?|equal)\s+(?:not\s+|never\s+)?(?:a\s+)?(?:non[\s-]?abelian\s+)?group\b/i.test(clause)
+    && hasEvenScarNegationParity(clause)
+    && !/\b(?:distinct\s+from|irreversible)\b/i.test(clause),
+
+  RED_SCAR_10_UNIVERSAL_LAYER0_LUMINANCE_DOMINANCE_BIFURCATION: (clause) => {
+    const hasStem = /(?:layer[\s-]?0|conv2d|patch[\s_-]?embedding|vit\s+stem|vision\s+transformer|vision\s+encoder|open[\s-]weight\s+(?:vit|vlm))/i.test(clause);
+    const hasMetric = /(?:luminance[\s-]?(?:filter|channel|dominan|dominated|variance)|opp(?:onent)?[\s_-]?to[\s_-]?lum|color[\s-]?opponent\s+variance)/i.test(clause);
+    const hasUniversal = /\b(?:universally|universal|invariantly|always|every\s+(?:[a-z0-9-]+\s+){0,3}(?:vit|vlm|vision\s+transformer|vision\s+encoder|checkpoint|model)|all\s+(?:[a-z0-9-]+\s+){0,3}(?:vit|vlm|vision\s+transformer|vision\s+encoder|checkpoint|model)s?)\b/i.test(clause);
+    const hasExclusion = /\b(?:checkpoint[\s-]?dependent|architecture[\s-]?dependent|scale[\s-]?dependent|siglip|bifurcat\w*|falsified|f4|fails?|failed|refutes?|refuted|disproves?|disproved|counterexample|breaks?\s+on|varies?\s+across)\b/i.test(clause);
+    if (!hasStem || !hasMetric || !hasUniversal || hasExclusion) return false;
+    // Handle universal negative-bound phrasing ("never exceeds 1.0" / "cannot exceed 1.0") as an affirmative universal upper bound (< 1.0)
+    const normalizedBound = clause.replace(/\b(?:never|cannot|can['’]t|does\s+not|doesn['’]t)\s+(?:exceeds?|exceed|surpass(?:es)?|go\s+above)\s+1(?:\.0)?\b/gi, ' stays below 1.0 ');
+    return hasEvenScarNegationParity(normalizedBound);
+  },
+
+  RED_SCAR_11_LAYER0_WEIGHT_CHROMATICITY_TO_H3_COUPLING_FALSIFICATION: (clause) => {
+    const hasExclusion = /\b(?:falsified|f16[\s_-]?[123]|refutes?|refuted|disproves?|disproved|decoupled|negative\s+(?:rank\s+)?correlation|inverse\s+correlation|rho_s\s*=\s*-|localized\s+(?:spatial[\s-]frequency|phase|checkpoint)|lower\s+(?:global\s+)?(?:bt\.?601\s+)?(?:layer[\s-]?0\s+)?(?:weight(?:[\s-]?bank)?\s+)?(?:chromatic|rho_w))\b/i.test(clause);
+    if (hasExclusion) return false;
+    // Branch A (F16-1): Claiming SigLIP-384 or Pairwise Sigmoid training has higher global Layer-0 weight-bank chromatic energy (rho_W) than CLIP
+    const branchF16_1 =
+      /(?:siglip(?:[\s-]?(?:so400m|384))?|pairwise\s+sigmoid(?:\s+training|\s+objective)?)/i.test(clause)
+      && /(?:(?:global|intrinsic)\s+(?:layer[\s-]?0\s+)?(?:bt\.?601\s+)?(?:weight(?:[\s-]?bank)?\s+)?chromatic(?:\s+energy|ity)?|weight(?:[\s-]?bank)?\s+chromatic(?:\s+energy|ity)?|rho_w|\|\|w_opp\|\|)/i.test(clause)
+      && /\b(?:higher|larger|greater|exceeds?|amplif(?:ies|y|ied)|lifts?|raises?|drives?|driven|elevated\s+above)\b/i.test(clause);
+    // Branch B (F16-2): Claiming SigLIP-384 exhibits broadband isoluminant chromatic amplification (R_act > 1 across broadband frequencies)
+    const branchF16_2 =
+      /(?:siglip(?:[\s-]?(?:so400m|384))?)/i.test(clause)
+      && /\bbroadband\s+(?:isoluminant\s+)?chromatic\s+amplification\b|\br_act(?:\(k\))?\s*(?:>|>=)\s*1(?:\.0)?\s+(?:across|on)\s+(?:most|broadband|a\s+broad\s+band)/i.test(clause)
+      && /\b(?:exhibits?|exhibited|shows?|shown|has|drives?|driven|amplif(?:ies|y|ied)|produces?|produced|causes?|caused)\b/i.test(clause);
+    // Branch C (F16-3): Claiming Layer-0 chromaticity (rho_W or Assay B opp/lum) monotonically / positively predicts H3 Chroma Cushion gain
+    const branchF16_3 =
+      /(?:layer[\s-]?0\s+(?:weight(?:[\s-]?bank)?\s+)?chromatic(?:ity|[\s-]energy)|assay\s+b\s+opp(?:\/|_to_)lum|intrinsic\s+rho_w|\brho_w\b)/i.test(clause)
+      && /(?:h3\s+(?:td613\s+)?chroma\s+cushion|chroma\s+cushion\s+(?:pareto\s+)?(?:suppression|gain)|deep\s+(?:pooled[\s-]embedding\s+)?h3\s+(?:suppression|gain))/i.test(clause)
+      && /\b(?:monotonically\s+predict(?:s|ed)?|directly\s+predict(?:s|ed)?|positively\s+(?:predict(?:s|ed)?|correlat(?:es?|ed))|predict(?:s|ed)?|guarantees?|guaranteed|determines?|determined)\b/i.test(clause);
+    if (!branchF16_1 && !branchF16_2 && !branchF16_3) return false;
+    return hasEvenScarNegationParity(clause);
+  },
+});
+
+/**
+ * Queries TD613_FALSIFIED_THEOREM_SCAR_REGISTRY against a candidate hypothesis/proposal
+ * using BOTH explicit tag/ID lookup AND negation-aware clause-level semantic/formula matching
+ * across all prior estate scars & all 9 V1 -> V1.3 RED-Scars (`ADJ-05`).
+ */
+export function auditCandidateAgainstFalsifiedScars(candidate = {}) {
+  const tags = new Set([
+    ...(Array.isArray(candidate.tags) ? candidate.tags : []),
+    ...(Array.isArray(candidate.signature_tags) ? candidate.signature_tags : []),
+    candidate.scar_id,
+    candidate.claim_id,
+  ].filter(Boolean).map((s) => String(s).toLowerCase()));
+  const rawText = String(candidate.statement || candidate.description || candidate.claim || candidate.text || candidate.candidate_text || '');
+  // Strip explicit RED_SCAR_XX_... / PRIOR_SCAR_... archival identifier citations from free prose
+  // before checking substring signature_tags so citing a falsification scar in a monograph or receipt
+  // never falsely triggers its own embedded tag (explicit `tags` / `scar_id` lookup still matches!).
+  const lowerText = rawText
+    .replace(/\b(?:RED_SCAR_\d+_[A-Z0-9_]+|PRIOR_SCAR_[A-Z0-9_]+)\b/g, ' ')
+    .toLowerCase();
+  // Split into independent clauses (preserving interior decimal/standard dots like BT.601 or 1.0)
+  // so contrastive clauses ("X is rank 3 whereas Y is rank 1") are evaluated individually!
+  const clauses = rawText
+    .split(/(?:[.!?]+(?=\s|$)|;+|\bwhereas\b|\bwhile\b|\bbut\b|\brather\s+than\b|\binstead\s+of\b)/i)
+    .map((c) => c.trim())
+    .filter(Boolean);
+
+  const matched = TD613_FALSIFIED_THEOREM_SCAR_REGISTRY.filter((scar) => {
+    if (tags.has(scar.id.toLowerCase())) return true;
+    const tagMatched = scar.signature_tags.some((t) => {
+      const tl = t.toLowerCase();
+      return tags.has(tl) || (lowerText.length > 0 && lowerText.includes(tl));
+    });
+    if (tagMatched) return true;
+    const semanticFn = SCAR_SEMANTIC_DETECTORS[scar.id];
+    if (semanticFn && clauses.length > 0) {
+      return clauses.some((clause) => semanticFn(clause));
+    }
+    return false;
+  });
+
+  const rejected = matched.length > 0;
+  return Object.freeze({
+    schema: FALSIFIED_SCAR_REGISTRY_SCHEMA,
+    admitted: !rejected,
+    disposition: rejected ? 'REJECTED_BY_ACCESSIONED_FALSIFICATION_SCAR' : 'NO_ACCESSIONED_SCAR_COLLISION',
+    matched_scar_count: matched.length,
+    matched_scars: Object.freeze(matched),
+    total_registry_scars: TD613_FALSIFIED_THEOREM_SCAR_REGISTRY.length,
+    v1_to_v13_red_scar_count: TD613_FALSIFIED_THEOREM_SCAR_REGISTRY.filter((s) => s.class === 'V1_TO_V13_RED_SCAR').length,
+    wave6_empirical_vlm_red_scar_count: TD613_FALSIFIED_THEOREM_SCAR_REGISTRY.filter((s) => s.class === 'WAVE6_EMPIRICAL_VLM_RED_SCAR').length,
+    wave8_exp16_red_scar_count: TD613_FALSIFIED_THEOREM_SCAR_REGISTRY.filter((s) => s.class === 'WAVE8_EXP16_MECHANISTIC_RED_SCAR').length,
+    claim_tiers: CLAIM_TIER_CONSTANTS,
+    epistemic_lattice_law: 'ARTIFACT_BYTE_INTEGRITY != AUTHENTICATED_EXECUTION != MATHEMATICAL_PROOF',
+    no_scalar_crown: true,
+    human_closure_required: true,
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Aperture Wave-8 / Experiment XVI · Pure-ESM BT.601 Layer-0 Chromatic
+// Vulnerability Evaluator (strictly bounded to verified open-weight anchors;
+// enforces RED_SCAR_10 & RED_SCAR_11; zero external deps, zero scalar crown).
+// ---------------------------------------------------------------------------
+
+export const EXP16_LAYER0_BT601_EVALUATOR_SCHEMA = 'td613.aperture.layer0-bt601-chromatic-vulnerability/v1';
+export const EXP16_RECEIPT_SHA256 = 'aaa1d7d6cbeade9d3df17721f36021b957521bf636e2e7a7b92481b2ab7c8361';
+
+function buildBt601OrthonormalBasisSo3() {
+  const yRaw = [0.299, 0.587, 0.114];
+  const yNorm = Math.hypot(yRaw[0], yRaw[1], yRaw[2]);
+  const eY = yRaw.map((v) => v / yNorm);
+  const rgSeed = [1.0, -1.0, 0.0];
+  const dot = rgSeed[0] * eY[0] + rgSeed[1] * eY[1] + rgSeed[2] * eY[2];
+  const rgOrth = [rgSeed[0] - dot * eY[0], rgSeed[1] - dot * eY[1], rgSeed[2] - dot * eY[2]];
+  const rgNorm = Math.hypot(rgOrth[0], rgOrth[1], rgOrth[2]);
+  const eRG = rgOrth.map((v) => v / rgNorm);
+  const eBY = [
+    eY[1] * eRG[2] - eY[2] * eRG[1],
+    eY[2] * eRG[0] - eY[0] * eRG[2],
+    eY[0] * eRG[1] - eY[1] * eRG[0],
+  ];
+  return Object.freeze({
+    e_Y: Object.freeze(eY),
+    e_RG: Object.freeze(eRG),
+    e_BY: Object.freeze(eBY),
+  });
+}
+
+export const EXP16_BT601_ORTHONORMAL_BASIS_SO3 = buildBt601OrthonormalBasisSo3();
+
+/**
+ * Verified empirical anchor table from Experiment XVI deterministic CPU fp32 execution
+ * (`exp16-red-scar-10-mechanistic-coupling-receipt.json`, SHA-256 `aaa1d7d6...`).
+ * Scoped exclusively to these 5 downloaded open-weight checkpoints (`remote_vlm_weight_claim = false`).
+ */
+export const EXP16_LAYER0_BT601_EMPIRICAL_ANCHORS = Object.freeze([
+  Object.freeze({
+    model_id: 'clip_vit_l14_224',
+    hf_repo: 'openai/clip-vit-large-patch14',
+    snapshot_commit_sha: '32bd64288804d66eefd0ccbe215aa642df71cc41',
+    weights_sha256: 'a2bf730a0c7debf160f7a6b50b3aaf3703e7e88ac73de7a314903141db026dcb',
+    objective: 'SOFTMAX_INFONCE_IMAGE_TEXT',
+    raster: 224,
+    patch: 14,
+    rho_W: 0.727249,
+    opp_energy_share: 0.345931,
+    assay_a_opp_to_lum: 0.308791,
+    assay_b_opp_to_lum: 0.390235,
+    grating_frac_R_act_gt_1: 0.357143,
+    grating_max_R_act: 2.264714,
+    h3_td613_cos: 0.974405,
+    h3_td613_supp_unit_pct: 81.963601,
+    h3_strictly_dominates_gaussians: true,
+    h3_neg_chroma_supp_pct: 0.0,
+  }),
+  Object.freeze({
+    model_id: 'clip_vit_l14_336',
+    hf_repo: 'openai/clip-vit-large-patch14-336',
+    snapshot_commit_sha: 'ce19dc912ca5cd21c8a653c79e251e808ccabcd1',
+    weights_sha256: 'c6032c2e0caae3dc2d4fba35535fa6307dbb49df59c7e182b1bc4b3329b81801',
+    objective: 'SOFTMAX_INFONCE_IMAGE_TEXT',
+    raster: 336,
+    patch: 14,
+    rho_W: 0.725146,
+    opp_energy_share: 0.344622,
+    assay_a_opp_to_lum: 0.246028,
+    assay_b_opp_to_lum: 0.589346,
+    grating_frac_R_act_gt_1: 0.5,
+    grating_max_R_act: 2.261788,
+    h3_td613_cos: 0.9766,
+    h3_td613_supp_unit_pct: 84.062926,
+    h3_strictly_dominates_gaussians: true,
+    h3_neg_chroma_supp_pct: 0.0,
+  }),
+  Object.freeze({
+    model_id: 'siglip_so400m_14_384',
+    hf_repo: 'google/siglip-so400m-patch14-384',
+    snapshot_commit_sha: '9fdffc58afc957d1a03a25b10dba0329ab15c2a3',
+    weights_sha256: 'ea2abad2b7f8a9c1aa5e49a244d5d57ffa71c56f720c94bc5d240ef4d6e1d94a',
+    objective: 'PAIRWISE_SIGMOID_IMAGE_TEXT',
+    raster: 384,
+    patch: 14,
+    rho_W: 0.623615,
+    opp_energy_share: 0.280003,
+    assay_a_opp_to_lum: 0.837196,
+    assay_b_opp_to_lum: 2.052324,
+    grating_frac_R_act_gt_1: 0.0,
+    grating_max_R_act: 0.990749,
+    h3_td613_cos: 0.995995,
+    h3_td613_supp_unit_pct: 93.485024,
+    h3_strictly_dominates_gaussians: true,
+    h3_neg_chroma_supp_pct: 0.0,
+  }),
+  Object.freeze({
+    model_id: 'dinov2_small_14_224',
+    hf_repo: 'facebook/dinov2-small',
+    snapshot_commit_sha: 'ed25f3a31f01632728cabb09d1542f84ab7b0056',
+    weights_sha256: 'ae1e99fcefd534ed978cdeb8326f08030c96e28b7a81ffcbc98a857c84d14be1',
+    objective: 'SELF_SUPERVISED_VISUAL_DISTILLATION_ZERO_TEXT',
+    raster: 224,
+    patch: 14,
+    rho_W: 0.603776,
+    opp_energy_share: 0.267155,
+    assay_a_opp_to_lum: 0.008152,
+    assay_b_opp_to_lum: 0.012291,
+    grating_frac_R_act_gt_1: 0.428571,
+    grating_max_R_act: 2.165311,
+    h3_td613_cos: 0.999783,
+    h3_td613_supp_unit_pct: 99.497241,
+    h3_strictly_dominates_gaussians: true,
+    h3_neg_chroma_supp_pct: 0.0,
+  }),
+  Object.freeze({
+    model_id: 'siglip_base_16_224',
+    hf_repo: 'google/siglip-base-patch16-224',
+    snapshot_commit_sha: '7fd15f0689c79d79e38b1c2e2e2370a7bf2761ed',
+    weights_sha256: '2c63cb7d1f2e95ba501893cbb8faeb4ea9a3af295498d35097126228659c2af8',
+    objective: 'PAIRWISE_SIGMOID_IMAGE_TEXT',
+    raster: 224,
+    patch: 16,
+    rho_W: 0.665592,
+    opp_energy_share: 0.307006,
+    assay_a_opp_to_lum: 0.21326,
+    assay_b_opp_to_lum: 0.336444,
+    grating_frac_R_act_gt_1: 0.428571,
+    grating_max_R_act: 2.64289,
+    h3_td613_cos: 0.999899,
+    h3_td613_supp_unit_pct: 99.920515,
+    h3_strictly_dominates_gaussians: true,
+    h3_neg_chroma_supp_pct: 0.0,
+  }),
+]);
+
+/**
+ * Pure-ESM Aperture Layer-0 BT.601 Orthonormal Chromatic-Vulnerability Evaluator.
+ * Accepts either:
+ *   - `rgbFilters`: Array of D filters, each `[rVec, gVec, bVec]` (3 equal-length finite arrays),
+ *     with optional `channelStd: [stdR, stdG, stdB]` (> 0) for effective-weight normalization; OR
+ *   - `frob_lum_bt601` and `frob_opp_bt601` (strictly non-negative finite precomputed norms).
+ * Optional stimulus telemetry (`assay_b_opp_to_lum`, `grating_frac_R_act_gt_1`) unlocks regime
+ * classification without ever extrapolating unseen stimulus resonance from weight norms alone
+ * (enforcing RED_SCAR_10 & RED_SCAR_11: `predicts_h3_gain_monotonically === false`).
+ */
+export function evaluateLayer0Bt601ChromaticVulnerability(input = {}) {
+  const { e_Y: eY, e_RG: eRG, e_BY: eBY } = EXP16_BT601_ORTHONORMAL_BASIS_SO3;
+  let frobTotalSq = 0;
+  let frobLumSq = 0;
+  let frobRgSq = 0;
+  let frobBySq = 0;
+  let filterCount = null;
+  let partitionSummary = null;
+
+  if (Array.isArray(input.rgbFilters) && input.rgbFilters.length > 0) {
+    const std = Array.isArray(input.channelStd) && input.channelStd.length === 3
+      ? input.channelStd.map(Number)
+      : [1, 1, 1];
+    if (!std.every((s) => Number.isFinite(s) && s > 0)) {
+      return Object.freeze({
+        schema: EXP16_LAYER0_BT601_EVALUATOR_SCHEMA,
+        status: 'REJECTED_INVALID_CHANNEL_STD',
+        no_scalar_crown: true,
+        human_closure_required: true,
+      });
+    }
+    let strictLum = 0;
+    let strictOpp = 0;
+    let binaryLum = 0;
+    let binaryOpp = 0;
+    filterCount = input.rgbFilters.length;
+    for (let d = 0; d < filterCount; d += 1) {
+      const filt = input.rgbFilters[d];
+      if (!Array.isArray(filt) || filt.length !== 3) {
+        return Object.freeze({
+          schema: EXP16_LAYER0_BT601_EVALUATOR_SCHEMA,
+          status: 'REJECTED_MALFORMED_RGB_FILTER',
+          failed_filter_index: d,
+          no_scalar_crown: true,
+          human_closure_required: true,
+        });
+      }
+      const [rVec, gVec, bVec] = filt;
+      if (!Array.isArray(rVec) || !Array.isArray(gVec) || !Array.isArray(bVec)
+        || rVec.length === 0 || rVec.length !== gVec.length || rVec.length !== bVec.length) {
+        return Object.freeze({
+          schema: EXP16_LAYER0_BT601_EVALUATOR_SCHEMA,
+          status: 'REJECTED_MISMATCHED_SPATIAL_LENGTH',
+          failed_filter_index: d,
+          no_scalar_crown: true,
+          human_closure_required: true,
+        });
+      }
+      let filtTotSq = 0;
+      let filtLumSq = 0;
+      for (let k = 0; k < rVec.length; k += 1) {
+        const r = Number(rVec[k]) / std[0];
+        const g = Number(gVec[k]) / std[1];
+        const b = Number(bVec[k]) / std[2];
+        if (!Number.isFinite(r) || !Number.isFinite(g) || !Number.isFinite(b)) {
+          return Object.freeze({
+            schema: EXP16_LAYER0_BT601_EVALUATOR_SCHEMA,
+            status: 'REJECTED_NON_FINITE_WEIGHT',
+            failed_filter_index: d,
+            no_scalar_crown: true,
+            human_closure_required: true,
+          });
+        }
+        const y = eY[0] * r + eY[1] * g + eY[2] * b;
+        const rg = eRG[0] * r + eRG[1] * g + eRG[2] * b;
+        const by = eBY[0] * r + eBY[1] * g + eBY[2] * b;
+        const sq = r * r + g * g + b * b;
+        filtTotSq += sq;
+        filtLumSq += y * y;
+        frobTotalSq += sq;
+        frobLumSq += y * y;
+        frobRgSq += rg * rg;
+        frobBySq += by * by;
+      }
+      const lumFrac = filtTotSq > 0 ? filtLumSq / filtTotSq : 0;
+      if (lumFrac >= 0.60) strictLum += 1;
+      if (lumFrac <= 0.40) strictOpp += 1;
+      if (lumFrac >= 0.50) binaryLum += 1;
+      else binaryOpp += 1;
+    }
+    partitionSummary = Object.freeze({
+      total_filters: filterCount,
+      bt601_energy_strict_lum_ge_060: strictLum,
+      bt601_energy_strict_opp_le_040: strictOpp,
+      bt601_energy_binary_lum_ge_050: binaryLum,
+      bt601_energy_binary_opp_lt_050: binaryOpp,
+    });
+  } else if (Number.isFinite(Number(input.frob_lum_bt601)) && Number.isFinite(Number(input.frob_opp_bt601))) {
+    const fl = Number(input.frob_lum_bt601);
+    const fo = Number(input.frob_opp_bt601);
+    if (fl < 0 || fo < 0 || (fl === 0 && fo === 0)) {
+      return Object.freeze({
+        schema: EXP16_LAYER0_BT601_EVALUATOR_SCHEMA,
+        status: 'REJECTED_INVALID_FROBENIUS_NORMS',
+        no_scalar_crown: true,
+        human_closure_required: true,
+      });
+    }
+    frobLumSq = fl * fl;
+    frobRgSq = fo * fo;
+    frobBySq = 0;
+    frobTotalSq = frobLumSq + fo * fo;
+  } else {
+    return Object.freeze({
+      schema: EXP16_LAYER0_BT601_EVALUATOR_SCHEMA,
+      status: 'REJECTED_MISSING_WEIGHT_INPUT',
+      no_scalar_crown: true,
+      human_closure_required: true,
+    });
+  }
+
+  const frobOppSq = frobRgSq + frobBySq;
+  const frobTotal = Math.sqrt(frobTotalSq);
+  const frobLum = Math.sqrt(frobLumSq);
+  const frobOpp = Math.sqrt(frobOppSq);
+  const parsevalRelErr = frobTotalSq > 0
+    ? Math.abs(frobTotalSq - (frobLumSq + frobOppSq)) / frobTotalSq
+    : 0;
+  const rhoW = frobLum > 0 ? frobOpp / frobLum : Infinity;
+  const oppEnergyShare = frobTotalSq > 0 ? frobOppSq / frobTotalSq : 0;
+
+  let weightBankBand = 'MODERATE_CHROMATIC_WEIGHT_BANK';
+  if (rhoW < 0.63) weightBankBand = 'LOW_CHROMATIC_WEIGHT_BANK';
+  else if (rhoW >= 0.70) weightBankBand = 'ELEVATED_CHROMATIC_WEIGHT_BANK';
+
+  const assayB = Number.isFinite(Number(input.assay_b_opp_to_lum)) ? Number(input.assay_b_opp_to_lum) : null;
+  const gratingFrac = Number.isFinite(Number(input.grating_frac_R_act_gt_1)) ? Number(input.grating_frac_R_act_gt_1) : null;
+
+  let stimulusResonanceRegime = 'WEIGHT_BANK_ONLY_STIMULUS_RESONANCE_UNOBSERVED';
+  if (assayB !== null) {
+    if (assayB > 1.5 && (gratingFrac === null || gratingFrac < 0.25)) {
+      stimulusResonanceRegime = 'LOCALIZED_RESONANCE_BIFURCATION_OBSERVED';
+    } else if (assayB > 1.5) {
+      stimulusResonanceRegime = 'BROADBAND_OPPONENT_BIFURCATION_OBSERVED';
+    } else if (assayB >= 1.0) {
+      stimulusResonanceRegime = 'TRANSITIONAL_OPPONENT_EXPOSURE_OBSERVED';
+    } else {
+      stimulusResonanceRegime = 'LUMINANCE_DOMINATED_STEM_OBSERVED';
+    }
+  } else if (gratingFrac !== null) {
+    stimulusResonanceRegime = gratingFrac >= 0.5
+      ? 'LOW_FREQUENCY_OPPONENT_GRATING_EXPOSURE'
+      : 'LUMINANCE_DOMINATED_GRATING_RESPONSE';
+  }
+
+  let nearestAnchor = null;
+  let minRhoDist = Infinity;
+  for (const anchor of EXP16_LAYER0_BT601_EMPIRICAL_ANCHORS) {
+    const dist = Math.abs(anchor.rho_W - rhoW);
+    if (dist < minRhoDist) {
+      minRhoDist = dist;
+      nearestAnchor = anchor.model_id;
+    }
+  }
+
+  return Object.freeze({
+    schema: EXP16_LAYER0_BT601_EVALUATOR_SCHEMA,
+    status: 'EVALUATED',
+    receipt_sha256: EXP16_RECEIPT_SHA256,
+    frob_total: Number(frobTotal.toFixed(6)),
+    frob_lum_bt601: Number(frobLum.toFixed(6)),
+    frob_opp_bt601: Number(frobOpp.toFixed(6)),
+    frob_rg_bt601: Number(Math.sqrt(frobRgSq).toFixed(6)),
+    frob_by_bt601: Number(Math.sqrt(frobBySq).toFixed(6)),
+    parseval_rel_err: parsevalRelErr,
+    parseval_conserved: parsevalRelErr < 1e-12,
+    rho_W: Number.isFinite(rhoW) ? Number(rhoW.toFixed(6)) : Infinity,
+    opp_energy_share: Number(oppEnergyShare.toFixed(6)),
+    weight_bank_band: weightBankBand,
+    stimulus_resonance_regime: stimulusResonanceRegime,
+    nearest_exp16_rho_W_anchor: nearestAnchor,
+    per_filter_partition: partitionSummary,
+    // Strict RED_SCAR_10 & RED_SCAR_11 anti-overclaim ceilings:
+    predicts_h3_gain_monotonically: false,
+    weight_rho_w_predicts_assay_b_resonance: false,
+    h3_chroma_cushion_recommended_as_pareto_baseline: true,
+    pure_luminance_vpi_unprotected_by_chroma_only: true,
+    ev_external_empirical_anchors_count: EXP16_LAYER0_BT601_EMPIRICAL_ANCHORS.length,
+    untested_architecture_extrapolation_claimed: false,
+    remote_vlm_weight_claim: false,
+    no_scalar_crown: true,
+    human_closure_required: true,
+  });
+}
