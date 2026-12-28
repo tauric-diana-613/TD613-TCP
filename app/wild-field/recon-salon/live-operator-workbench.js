@@ -3459,7 +3459,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
             ` : ''}
             ${liveOp.airgapStatusResult ? `
               <div style="margin-top:8px;" data-testid="airgap-status-out-wrap">
-                <span class="badge badge-ok">Airgap UR 2.0 QR + Hedged BIP-340: ${esc(liveOp.airgapStatusResult.status)}</span>
+                <span class="badge ${liveOp.airgapStatusResult.ur20_module_present && liveOp.airgapStatusResult.ur20_roundtrip_exact ? 'badge-ok' : 'badge-hold'}">Airgap UR 2.0 QR + Hedged BIP-340: ${esc(liveOp.airgapStatusResult.status)}</span>
                 <pre class="output-box" data-testid="airgap-status-out" style="max-height:180px;margin-top:6px;">${esc(pretty(liveOp.airgapStatusResult))}</pre>
               </div>
             ` : ''}
@@ -4281,20 +4281,29 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
       bodyEl.querySelector('#btn-check-airgap-envelope')?.addEventListener('click', async () => {
         liveOp.errorMessage = '';
         try {
-          const st = await localApi(liveOp, 'GET', '/local-api/status');
-          const statusData = st.ok ? (st.json?.data || st.json || {}) : {};
-          liveOp.airgapStatusResult = {
-            schema: 'td613.thoma.airgap-signing-envelope-readiness/v1',
-            status: 'OFFLINE_READY_NON_SIGNING',
-            runtime_mode: statusData.runtime_mode || liveOp.runtimeMode || 'STANDALONE_FILE',
-            ur20_fountain_qr_framing: 'SUPPORTED_OFFLINE (airgap-signing-envelope.mjs)',
-            bip340_schnorr_taproot: 'CSPRNG_HEDGED_AUX_RAND_32B_DEFAULT + EXPECTED_PUBKEY_GUARD',
-            pectra_rescue_delegate_binding: 'Td613RescueDelegateV1.sol (5,021B, 0 SLOAD/SSTORE, Prague EVM 5/5)',
-            signing_authority: false,
-            broadcast_authority: false,
-            human_closure_required: true,
-          };
-          liveOp.statusMessage = 'Airgap UR 2.0 QR + CSPRNG-hedged BIP-340 offline readiness verified (non-signing).';
+          const res = await localApi(liveOp, 'POST', '/local-api/airgap/self-check', {});
+          if (res.ok && res.json?.data) {
+            const d = res.json.data;
+            liveOp.airgapStatusResult = d;
+            if (d.ur20_module_present === true && d.ur20_roundtrip_exact === true) {
+              liveOp.statusMessage = `Airgap UR 2.0 + BIP-340 live self-check passed (${d.ur20_frame_count} UR frames, preimage ${String(d.preimage_digest_hex || '').slice(0, 12)}…, non-signing).`;
+            } else {
+              liveOp.statusMessage = `Airgap envelope module not bundled in this runtime (${d.status || 'PR1872_AIRGAP_MODULE_NOT_BUNDLED_ON_PR1865'}).`;
+            }
+          } else {
+            liveOp.airgapStatusResult = {
+              schema: 'td613.thoma.airgap-signing-envelope-readiness/v1',
+              status: 'PR1872_AIRGAP_MODULE_NOT_BUNDLED_ON_PR1865',
+              ur20_module_present: false,
+              ur20_roundtrip_exact: false,
+              bip340_synthetic_self_check_verified: false,
+              error_code: res.json?.error_code || 'AIRGAP_SELF_CHECK_UNAVAILABLE',
+              signing_authority: false,
+              broadcast_authority: false,
+              human_closure_required: true,
+            };
+            liveOp.statusMessage = 'Airgap envelope module unavailable in this runtime (fail-closed).';
+          }
         } catch (err) {
           liveOp.errorMessage = err?.message || 'AIRGAP_STATUS_CHECK_ERROR';
         }

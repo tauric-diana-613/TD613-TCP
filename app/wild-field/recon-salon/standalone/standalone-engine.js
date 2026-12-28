@@ -1456,6 +1456,21 @@ export function createStandaloneEngine({
           });
           return ok(alertData);
         }
+        case '/local-api/airgap/self-check': {
+          return ok({
+            schema: 'td613.thoma.airgap-signing-envelope-readiness/v1',
+            status: 'PR1872_AIRGAP_MODULE_NOT_BUNDLED_ON_PR1865',
+            runtime_mode: mode,
+            ur20_module_present: false,
+            ur20_roundtrip_exact: false,
+            bip340_synthetic_self_check_verified: false,
+            reason: 'native/house-secret-boundary/airgap-signing-envelope.mjs is introduced on PR #1872 and is not bundled on PR #1865.',
+            operator_keys_touched: false,
+            signing_authority: false,
+            broadcast_authority: false,
+            human_closure_required: true,
+          });
+        }
         case '/local-api/evm/plan-atomic-eip7702-bundle': {
           const planData = planAtomicEip7702ClearAndRescueBundle({
             chainId: body.chain_id,

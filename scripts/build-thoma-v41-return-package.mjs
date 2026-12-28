@@ -26,6 +26,7 @@ function parseCliArgs(argv) {
   const out = {
     evidenceDir: path.join(DEFAULT_PARENT_SCRATCH_DIR, 'v41-evidence'),
     rpb0Dir: DEFAULT_PARENT_SCRATCH_DIR,
+    allowPartialOsWitnesses: false,
   };
   for (let i = 2; i < argv.length; i += 1) {
     if (argv[i] === '--evidence-dir' && argv[i + 1]) {
@@ -34,9 +35,47 @@ function parseCliArgs(argv) {
     } else if (argv[i] === '--rpb0-dir' && argv[i + 1]) {
       out.rpb0Dir = path.resolve(argv[i + 1]);
       i += 1;
+    } else if (argv[i] === '--allow-partial-os-witnesses') {
+      out.allowPartialOsWitnesses = true;
     }
   }
   return out;
+}
+
+export const REQUIRED_CROSS_OS_WITNESS_FILES = Object.freeze([
+  'NATIVE_LINUX_HOST_WITNESS_V4_1.json',
+  'NATIVE_LINUX_HOST_WITNESS_PY310_V4_1.json',
+  'NATIVE_LINUX_HOST_WITNESS_PY312_V4_1.json',
+  'NATIVE_MACOS_HOST_WITNESS_V4_1.json',
+  'NATIVE_MACOS_HOST_WITNESS_PY310_V4_1.json',
+  'NATIVE_MACOS_HOST_WITNESS_PY312_V4_1.json',
+  'PLAYWRIGHT_OS_HOST_SMOKE_LINUX.json',
+  'PLAYWRIGHT_OS_HOST_SMOKE_MACOS.json',
+]);
+
+export const ZIP_MEMBER_FLOORS = Object.freeze({
+  'TD613_THOMA_V4.1_Qualification_Evidence.zip': 24,
+  'TD613_THOMA_V4.1_Empirical_Distinction_Evidence.zip': 9,
+  'TD613_THOMA_V4.1_Adversarial_Qualification_Evidence.zip': 13,
+});
+
+export function validateReturnPackageZipFloors(zipMeta, { allowPartialOsWitnesses = false } = {}) {
+  if (!zipMeta || typeof zipMeta !== 'object') {
+    throw new Error('RETURN_PACKAGE_ZIP_META_MISSING');
+  }
+  for (const [zipName, floor] of Object.entries(ZIP_MEMBER_FLOORS)) {
+    const meta = zipMeta[zipName];
+    if (!meta || typeof meta.member_count !== 'number') {
+      throw new Error(`RETURN_PACKAGE_ZIP_MISSING:${zipName}`);
+    }
+    const effectiveFloor = (allowPartialOsWitnesses && zipName === 'TD613_THOMA_V4.1_Qualification_Evidence.zip')
+      ? Math.max(1, floor - REQUIRED_CROSS_OS_WITNESS_FILES.length)
+      : floor;
+    if (meta.member_count < effectiveFloor) {
+      throw new Error(`RETURN_PACKAGE_ZIP_MEMBER_FLOOR_VIOLATION:${zipName}:got=${meta.member_count}:min=${effectiveFloor}`);
+    }
+  }
+  return true;
 }
 
 const CRC_TABLE = (() => {
@@ -242,21 +281,22 @@ function main() {
     fs.writeFileSync(kernelDocPath, kd, 'utf8');
   }
 
-  // 1. Build the 3 canonical evidence ZIPs
+  // 1. Build the 3 canonical evidence ZIPs (RPB-37 / RPB-B-27 fail-closed witness & comparator enforcement)
+  const loadCrossOsWitness = cli.allowPartialOsWitnesses ? loadOptionalEntry : loadEntry;
   const qualEntries = [
     loadEntry('THOMA_V4.1_QUALIFICATION_MANIFEST.json', path.join(EVIDENCE_DIR, 'THOMA_V4.1_QUALIFICATION_MANIFEST.json'), leakRe),
     loadEntry('NATIVE_WINDOWS_HOST_WITNESS_V4_1.json', path.join(EVIDENCE_DIR, 'NATIVE_WINDOWS_HOST_WITNESS_V4_1.json'), leakRe),
-    loadOptionalEntry('NATIVE_LINUX_HOST_WITNESS_V4_1.json', path.join(EVIDENCE_DIR, 'NATIVE_LINUX_HOST_WITNESS_V4_1.json'), leakRe),
-    loadOptionalEntry('NATIVE_LINUX_HOST_WITNESS_PY310_V4_1.json', path.join(EVIDENCE_DIR, 'NATIVE_LINUX_HOST_WITNESS_PY310_V4_1.json'), leakRe),
-    loadOptionalEntry('NATIVE_LINUX_HOST_WITNESS_PY312_V4_1.json', path.join(EVIDENCE_DIR, 'NATIVE_LINUX_HOST_WITNESS_PY312_V4_1.json'), leakRe),
-    loadOptionalEntry('NATIVE_MACOS_HOST_WITNESS_V4_1.json', path.join(EVIDENCE_DIR, 'NATIVE_MACOS_HOST_WITNESS_V4_1.json'), leakRe),
-    loadOptionalEntry('NATIVE_MACOS_HOST_WITNESS_PY310_V4_1.json', path.join(EVIDENCE_DIR, 'NATIVE_MACOS_HOST_WITNESS_PY310_V4_1.json'), leakRe),
-    loadOptionalEntry('NATIVE_MACOS_HOST_WITNESS_PY312_V4_1.json', path.join(EVIDENCE_DIR, 'NATIVE_MACOS_HOST_WITNESS_PY312_V4_1.json'), leakRe),
+    loadCrossOsWitness('NATIVE_LINUX_HOST_WITNESS_V4_1.json', path.join(EVIDENCE_DIR, 'NATIVE_LINUX_HOST_WITNESS_V4_1.json'), leakRe),
+    loadCrossOsWitness('NATIVE_LINUX_HOST_WITNESS_PY310_V4_1.json', path.join(EVIDENCE_DIR, 'NATIVE_LINUX_HOST_WITNESS_PY310_V4_1.json'), leakRe),
+    loadCrossOsWitness('NATIVE_LINUX_HOST_WITNESS_PY312_V4_1.json', path.join(EVIDENCE_DIR, 'NATIVE_LINUX_HOST_WITNESS_PY312_V4_1.json'), leakRe),
+    loadCrossOsWitness('NATIVE_MACOS_HOST_WITNESS_V4_1.json', path.join(EVIDENCE_DIR, 'NATIVE_MACOS_HOST_WITNESS_V4_1.json'), leakRe),
+    loadCrossOsWitness('NATIVE_MACOS_HOST_WITNESS_PY310_V4_1.json', path.join(EVIDENCE_DIR, 'NATIVE_MACOS_HOST_WITNESS_PY310_V4_1.json'), leakRe),
+    loadCrossOsWitness('NATIVE_MACOS_HOST_WITNESS_PY312_V4_1.json', path.join(EVIDENCE_DIR, 'NATIVE_MACOS_HOST_WITNESS_PY312_V4_1.json'), leakRe),
     loadOptionalEntry('PLAYWRIGHT_OS_HOST_SMOKE_WINDOWS.json', path.join(EVIDENCE_DIR, 'PLAYWRIGHT_OS_HOST_SMOKE_WINDOWS.json'), leakRe),
-    loadOptionalEntry('OS_HOST_PLAYWRIGHT_SMOKE_WIN11.json', path.join(EVIDENCE_DIR, 'OS_HOST_PLAYWRIGHT_SMOKE_WIN11.json'), leakRe),
-    loadOptionalEntry('PLAYWRIGHT_OS_HOST_SMOKE_LINUX.json', path.join(EVIDENCE_DIR, 'PLAYWRIGHT_OS_HOST_SMOKE_LINUX.json'), leakRe),
-    loadOptionalEntry('PLAYWRIGHT_OS_HOST_SMOKE_MACOS.json', path.join(EVIDENCE_DIR, 'PLAYWRIGHT_OS_HOST_SMOKE_MACOS.json'), leakRe),
-    loadOptionalEntry('RPB36_ARXIV_PREPRINT_RECEIPT_V4_1.json', path.join(EVIDENCE_DIR, 'RPB36_ARXIV_PREPRINT_RECEIPT_V4_1.json'), leakRe),
+    loadEntry('OS_HOST_PLAYWRIGHT_SMOKE_WIN11.json', path.join(EVIDENCE_DIR, 'OS_HOST_PLAYWRIGHT_SMOKE_WIN11.json'), leakRe),
+    loadCrossOsWitness('PLAYWRIGHT_OS_HOST_SMOKE_LINUX.json', path.join(EVIDENCE_DIR, 'PLAYWRIGHT_OS_HOST_SMOKE_LINUX.json'), leakRe),
+    loadCrossOsWitness('PLAYWRIGHT_OS_HOST_SMOKE_MACOS.json', path.join(EVIDENCE_DIR, 'PLAYWRIGHT_OS_HOST_SMOKE_MACOS.json'), leakRe),
+    loadEntry('RPB36_ARXIV_PREPRINT_RECEIPT_V4_1.json', path.join(EVIDENCE_DIR, 'RPB36_ARXIV_PREPRINT_RECEIPT_V4_1.json'), leakRe),
     loadOptionalEntry('TD613_HMA_V33_TO_V41_TRACEABILITY_GRAPH.json', path.join(DOCS_DIR, 'TD613_HMA_V33_TO_V41_TRACEABILITY_GRAPH.json'), leakRe),
     loadOptionalEntry('TD613_THOMA_V4.1_RPB_B9_THROUGH_B26_SEDGWICKIAN_CHARTER.md', path.join(DOCS_DIR, 'TD613_THOMA_V4.1_RPB_B9_THROUGH_B26_SEDGWICKIAN_CHARTER.md'), leakRe),
     loadOptionalEntry('TD613_THOMA_V4.1_RPB_B0_EMERGENCE_HQ_TRIAL_FLIGHT_HANDOFF.md', path.join(DOCS_DIR, 'TD613_THOMA_V4.1_RPB_B0_EMERGENCE_HQ_TRIAL_FLIGHT_HANDOFF.md'), leakRe),
@@ -278,7 +318,7 @@ function main() {
     loadEntry('BLIND_RECONSTRUCTION_TRIALS_N40.json', path.join(EVIDENCE_DIR, 'BLIND_RECONSTRUCTION_TRIALS_N40.json'), leakRe),
     loadEntry('GENERATIONAL_ATTRIBUTION_V4_1.json', path.join(EVIDENCE_DIR, 'GENERATIONAL_ATTRIBUTION_V4_1.json'), leakRe),
     loadEntry('COMPARATIVE_BENCHMARK_V4_1.json', path.join(EVIDENCE_DIR, 'COMPARATIVE_BENCHMARK_V4_1.json'), leakRe),
-    loadOptionalEntry('EXTERNAL_TOOL_COMPARATOR_BENCHMARK_V4_1.json', path.join(EVIDENCE_DIR, 'EXTERNAL_TOOL_COMPARATOR_BENCHMARK_V4_1.json'), leakRe),
+    loadEntry('EXTERNAL_TOOL_COMPARATOR_BENCHMARK_V4_1.json', path.join(EVIDENCE_DIR, 'EXTERNAL_TOOL_COMPARATOR_BENCHMARK_V4_1.json'), leakRe),
     loadOptionalEntry('NOVEL_CRYPTANALYTIC_PROPOSITIONS_V4_1.json', path.join(EVIDENCE_DIR, 'NOVEL_CRYPTANALYTIC_PROPOSITIONS_V4_1.json'), leakRe),
     loadOptionalEntry('TD613_THOMA_V4.1_NOVEL_CRYPTANALYTIC_PROPOSITIONS_AND_PROOFS.md', path.join(DOCS_DIR, 'TD613_THOMA_V4.1_NOVEL_CRYPTANALYTIC_PROPOSITIONS_AND_PROOFS.md'), leakRe),
     loadEntry('EMPIRICAL_DISTINCTION_NOVELTY_REGISTER_V4_1.json', path.join(EVIDENCE_DIR, 'EMPIRICAL_DISTINCTION_NOVELTY_REGISTER_V4_1.json'), leakRe),
@@ -332,6 +372,7 @@ function main() {
     };
   }
   if (totalZipLeaks > 0) throw new Error(`ZIP_IDENTITY_LEAK_DETECTED:${totalZipLeaks}`);
+  validateReturnPackageZipFloors(zipMeta, { allowPartialOsWitnesses: cli.allowPartialOsWitnesses });
 
   // 2. Idempotently patch exact HTML + ZIP + Manifest + Charter SHA-256 & byte counts into TD613_THOMA_V4.1_Baseline_Qualification.md
   const baselineDocPath = path.join(DOCS_DIR, 'TD613_THOMA_V4.1_Baseline_Qualification.md');
@@ -427,14 +468,17 @@ function main() {
     if (sHash !== dHash) throw new Error(`DOWNLOADS_SYNC_HASH_MISMATCH:${fname}`);
   }
 
+  const sumsBuf = Buffer.from(sumsText, 'utf8');
   console.log(JSON.stringify({
     ok: true,
     return_dir: RETURN_DIR,
     downloads_synced: true,
     file_count: allEleven.length,
     leak_count: leakCount + totalZipLeaks,
+    allow_partial_os_witnesses: cli.allowPartialOsWitnesses,
     zip_meta: zipMeta,
-    sha256sums_sha256: sha256Buf(Buffer.from(sumsText, 'utf8')),
+    sha256sums_bytes: sumsBuf.length,
+    sha256sums_sha256: sha256Buf(sumsBuf),
     files: manifestRecords,
   }, null, 2));
 }

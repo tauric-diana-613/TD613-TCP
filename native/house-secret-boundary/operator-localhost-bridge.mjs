@@ -1923,6 +1923,25 @@ export async function createOperatorLocalhostBridge({
           });
           return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: alertData });
         }
+        if (req.method === 'POST' && pathname === '/local-api/airgap/self-check') {
+          return sendJson(res, 200, {
+            schema: LOCAL_BRIDGE_SCHEMA,
+            ok: true,
+            data: {
+              schema: 'td613.thoma.airgap-signing-envelope-readiness/v1',
+              status: 'PR1872_AIRGAP_MODULE_NOT_BUNDLED_ON_PR1865',
+              runtime_mode: 'NODE_OS_DAEMON',
+              ur20_module_present: false,
+              ur20_roundtrip_exact: false,
+              bip340_synthetic_self_check_verified: false,
+              reason: 'native/house-secret-boundary/airgap-signing-envelope.mjs is introduced on PR #1872 and is not bundled on PR #1865.',
+              operator_keys_touched: false,
+              signing_authority: false,
+              broadcast_authority: false,
+              human_closure_required: true,
+            },
+          });
+        }
         if (req.method === 'POST' && pathname === '/local-api/evm/sign-eip7702-auth') {
           const resp = await boundary.call('session.sign_eip7702_auth', {
             key_selector: body.key_selector || {},

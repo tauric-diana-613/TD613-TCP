@@ -48,11 +48,11 @@
     },
     {
       "file": "operator-localhost-bridge.mjs",
-      "bytes": 116617,
-      "sha256": "f4a80466fd5771509991e0253a9ea792b2643315faffb320acc097387cfa8055"
+      "bytes": 117503,
+      "sha256": "accd8ecdeed608a6f7cdc683bff3f5759ecac0a99e27f344087f29edf4e9c086"
     }
   ],
-  "manifest_sha256": "82c251d5e8975e74e6d95f57ec6169209f14ace2bd55c5e7a7aa177d8e6f7321",
+  "manifest_sha256": "43b34f29f5a255cced7098be0f9654439f3ccb10cf9b0529d386a0a08d939319",
   "attestation": {
     "algorithm": "SHA256_COMMIT_BOUND_MANIFEST",
     "detached_ed25519_signature_b64": null,

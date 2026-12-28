@@ -16,12 +16,12 @@
 
 | Artifact | Bytes | SHA-256 |
 | :--- | ---: | :--- |
-| `Recon_Salon_Standalone_Local_V4.1.html` | `9,165,435` | `5800614d19cef25d0a6a890549fc062fe7827eeb6fc95ed3002b7b843d54c56b` |
-| `TD613_THOMA_V4.1_Qualification_Evidence.zip` | `676,693` | `81c69f258ba867bef243962dbb1b6d158de81c4114a3f1aa9cef0946a6c8bf8e` |
-| `TD613_THOMA_V4.1_Empirical_Distinction_Evidence.zip` | `40,568` | `2c924c93dcdc177a174150a6d87ef3956d9e4e706f7aa426febcceb354b37e38` |
-| `TD613_THOMA_V4.1_Adversarial_Qualification_Evidence.zip` | `48,895` | `a4fb3af99efe2825aaee7a5c3b2a653502ad65d6be5a984493a8bf0bb40574fe` |
-| `THOMA_V4.1_QUALIFICATION_MANIFEST.json` (in archives) | `6,780` | `7717dea3fd7851793872f6c11013bfeb1c06b85fe5be5e28c1a3d097a50bd98b` |
-| `PREREGISTRATION_CHARTER_V4_1.json` (in archives) | `6,400` | `ee381feb62dfab9cdf25063bfa167ba7deef535c6468423fc5cdd6b5949f603f` |
+| `Recon_Salon_Standalone_Local_V4.1.html` | `9,188,769` | `fd07a3515945e75a12ed3140960ff6e330c3b239ab5d02e031a8a4d92265dcd2` |
+| `TD613_THOMA_V4.1_Qualification_Evidence.zip` | `692,920` | `bccec7ccb211ffba7711f3ed918d50be507cfd83969e8457ac3c5406e6b55f1e` |
+| `TD613_THOMA_V4.1_Empirical_Distinction_Evidence.zip` | `42,247` | `ea6a9e6c6919b83ef6721cf34f5e48d2b11bc961f73d127591d0a13f2934ac0f` |
+| `TD613_THOMA_V4.1_Adversarial_Qualification_Evidence.zip` | `48,894` | `3ef1252b172ae9f10c9ea868c8644f3b1c00b6596f18ad1942662ec1dcc0ea6c` |
+| `THOMA_V4.1_QUALIFICATION_MANIFEST.json` (in archives) | `6,780` | `96badeb6a50a83f2e207c783fc1cb1f269c005abab3b95ea78b37ed4be1678f9` |
+| `PREREGISTRATION_CHARTER_V4_1.json` (in archives) | `6,400` | `7b60837acc49f1019c57ec24ffd028459f51a65d973840249e12961788c5a4c2` |
 | `native/house-secret-boundary/release-manifest.json` | — | `ac6ae8f08d6a5e05382d3e8dce3f7a7b63cb08a70fa7c9fd9d6893adb32cc2fc` |
 
 ### Companion Mandatory V4.1 Adjudication Artifacts (`Section VIII`)
