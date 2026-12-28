@@ -1057,3 +1057,62 @@ test('Late-2026 Predator Defenses (NC-20, NC-18, NC-15, NC-13, NC-10, NC-4-EXT):
   assert.match(wbSrc, /id="btn-terminate-purge-first-alert"/);
   assert.match(wbSrc, /id="btn-terminate-purge-packet"/);
 });
+
+test('RPB-37 / R2-DEFECT-02: POST /local-api/airgap/self-check executes real UR 2.0 + BIP-340 on PR #1872 and fails closed when absent on PR #1865 (zero hardcoded SUPPORTED_OFFLINE)', async () => {
+  const wbSrc = fs.readFileSync(new URL('../app/wild-field/recon-salon/live-operator-workbench.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(wbSrc, /SUPPORTED_OFFLINE/, 'live-operator-workbench.js must never hardcode SUPPORTED_OFFLINE');
+  assert.match(wbSrc, /\/local-api\/airgap\/self-check/, 'live-operator-workbench.js must invoke /local-api/airgap/self-check');
+
+  const hasAirgapModule = fs.existsSync(new URL('../native/house-secret-boundary/airgap-signing-envelope.mjs', import.meta.url));
+  const engine = createStandaloneEngine({ mode: 'STANDALONE_FILE' });
+  const stRes = await engine.handle('POST', '/local-api/airgap/self-check', {});
+  assert.equal(stRes.status, 200);
+  const stData = stRes.json.data;
+
+  const secret = 'td613_test_secret_rpb37_airgap_parity_001';
+  const bridge = await createOperatorLocalhostBridge({ port: 0, operatorSecret: secret });
+  try {
+    const loginRes = await fetch(`${bridge.baseUrl}/local-api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: bridge.baseUrl },
+      body: JSON.stringify({ operator_secret: secret }),
+    });
+    assert.equal(loginRes.status, 200);
+    const cookie = (loginRes.headers.get('set-cookie') || '').split(';')[0];
+    const csrf = (await loginRes.json()).csrf_token;
+    const brRes = await fetch(`${bridge.baseUrl}/local-api/airgap/self-check`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: bridge.baseUrl, Cookie: cookie, 'X-TD613-Local-CSRF': csrf },
+      body: JSON.stringify({}),
+    }).then((r) => r.json());
+    assert.equal(brRes.ok, true);
+    const brData = brRes.data;
+
+    for (const d of [stData, brData]) {
+      assert.equal(d.signing_authority, false);
+      assert.equal(d.broadcast_authority, false);
+      assert.equal(d.human_closure_required, true);
+      if (hasAirgapModule) {
+        assert.equal(d.ur20_module_present, true);
+        assert.equal(d.status, 'VERIFIED_OFFLINE_NON_SIGNING_SELF_CHECK');
+        assert.equal(d.ur20_roundtrip_exact, true);
+        assert.equal(d.physical_confirm_gate_held, true);
+        assert.equal(d.bip340_synthetic_self_check_verified, true);
+        assert.equal(d.enclave_verified_exit_zeroized, true);
+        assert.equal(d.operator_keys_touched, false);
+        assert.ok(d.ur20_frame_count >= 1);
+        assert.match(d.preimage_digest_hex, /^[0-9a-f]{64}$/);
+      } else {
+        assert.equal(d.ur20_module_present, false);
+        assert.equal(d.status, 'PR1872_AIRGAP_MODULE_NOT_BUNDLED_ON_PR1865');
+        assert.equal(d.ur20_roundtrip_exact, false);
+        assert.equal(d.bip340_synthetic_self_check_verified, false);
+      }
+    }
+    if (hasAirgapModule) {
+      assert.equal(stData.preimage_digest_hex, brData.preimage_digest_hex);
+    }
+  } finally {
+    await bridge.close();
+  }
+});

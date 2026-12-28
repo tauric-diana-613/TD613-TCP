@@ -83,6 +83,13 @@ import {
   verifyAndConfirmTd613AtomicRescuePacket,
   verifyRpcChainIdMatch,
 } from '../../../../native/house-secret-boundary/live-chain-analyzer.mjs';
+import {
+  AIRGAP_SIGNING_ENVELOPE_SCHEMA,
+  buildUnsignedOrderBAirgapEnvelope,
+  reassembleUr20QrFrames,
+  signAirgapOrderBEnvelopeOffline,
+  verifySignedAirgapOrderBReturn,
+} from '../../../../native/house-secret-boundary/airgap-signing-envelope.mjs';
 import { NonceRegistry } from '../../../engine/phase5-relation-crypto.js';
 import {
   evaluateLiveNc1CrossCurveLift,
@@ -1455,6 +1462,88 @@ export function createStandaloneEngine({
             elevatedTxThreshold: body.elevated_tx_threshold,
           });
           return ok(alertData);
+        }
+        case '/local-api/airgap/self-check': {
+          const syntheticKey = new Uint8Array(32).fill(0x11);
+          const probeCopy = new Uint8Array(syntheticKey);
+          const zeroMsg32 = Buffer.alloc(32);
+          const cisternDigest = 'a'.repeat(64);
+          try {
+            const pubProbe = signBip340SchnorrDigest({
+              privateKey32: probeCopy,
+              message32: zeroMsg32,
+              applyTaprootKeyPathTweak: false,
+            });
+            probeCopy.fill(0);
+            const expectedPubkeyHex = pubProbe.xOnlyPubKeyHex;
+            const built = buildUnsignedOrderBAirgapEnvelope({
+              payloadKind: 'EIP7702_TYPE_0X04_AUTHORIZATION',
+              chainId: 'eip155:11155111',
+              expectedPubkeyHex,
+              cisternRouteTranscriptDigest: cisternDigest,
+              maxBlock: 9999999,
+              payload: { self_check: true, non_signing_operator_vault: true },
+            });
+            const reassembled = reassembleUr20QrFrames(built.ur20_qr_frames);
+            const parsedRoundtrip = JSON.parse(reassembled);
+            const ur20RoundtripExact = Boolean(
+              parsedRoundtrip.preimage_digest_hex === built.preimage_digest_hex
+              && parsedRoundtrip.expected_pubkey_hex === expectedPubkeyHex.toLowerCase(),
+            );
+            const blockedNoConfirm = signAirgapOrderBEnvelopeOffline({
+              ur20QrFrames: built.ur20_qr_frames,
+              expectedCisternRouteTranscriptDigest: cisternDigest,
+              privateKeyBytes32: new Uint8Array(syntheticKey),
+              operatorPhysicalConfirm: false,
+            });
+            const physicalConfirmGateHeld = Boolean(
+              blockedNoConfirm.admitted === false
+              && blockedNoConfirm.disposition === 'HOLD_AIRGAP_PHYSICAL_OPERATOR_CONFIRMATION_REQUIRED',
+            );
+            const signedOut = signAirgapOrderBEnvelopeOffline({
+              ur20QrFrames: built.ur20_qr_frames,
+              expectedCisternRouteTranscriptDigest: cisternDigest,
+              privateKeyBytes32: syntheticKey,
+              operatorPhysicalConfirm: true,
+            });
+            const verifiedReturn = signedOut.admitted
+              ? verifySignedAirgapOrderBReturn({
+                unsignedEnvelope: built.envelope,
+                returnUr20QrFrames: signedOut.return_ur20_qr_frames,
+              })
+              : { verified: false, bip340_signature_valid: false };
+            const bip340SelfCheckOk = Boolean(
+              signedOut.admitted === true
+              && signedOut.signed_return?.enclave_verified_exit_zeroized === true
+              && verifiedReturn.verified === true
+              && verifiedReturn.bip340_signature_valid === true,
+            );
+            const allOk = ur20RoundtripExact && physicalConfirmGateHeld && bip340SelfCheckOk;
+            return ok({
+              schema: 'td613.thoma.airgap-signing-envelope-readiness/v1',
+              envelope_schema: AIRGAP_SIGNING_ENVELOPE_SCHEMA,
+              status: allOk ? 'VERIFIED_OFFLINE_NON_SIGNING_SELF_CHECK' : 'AIRGAP_SELF_CHECK_FAILED',
+              runtime_mode: mode,
+              ur20_module_present: true,
+              module_source: 'native/house-secret-boundary/airgap-signing-envelope.mjs',
+              ur20_frame_count: built.ur20_qr_frames.length,
+              ur20_roundtrip_exact: ur20RoundtripExact,
+              physical_confirm_gate_held: physicalConfirmGateHeld,
+              bip340_synthetic_self_check_verified: bip340SelfCheckOk,
+              enclave_verified_exit_zeroized: Boolean(signedOut.signed_return?.enclave_verified_exit_zeroized),
+              preimage_digest_hex: built.preimage_digest_hex,
+              cistern_route_transcript_digest: built.envelope.cistern_route_transcript_digest,
+              synthetic_signer_xonly_pubkey_hex: expectedPubkeyHex,
+              operator_keys_touched: false,
+              universal_physical_erasure_claimed: false,
+              signing_authority: false,
+              broadcast_authority: false,
+              human_closure_required: true,
+            });
+          } finally {
+            probeCopy.fill(0);
+            syntheticKey.fill(0);
+          }
         }
         case '/local-api/evm/plan-atomic-eip7702-bundle': {
           const planData = planAtomicEip7702ClearAndRescueBundle({
