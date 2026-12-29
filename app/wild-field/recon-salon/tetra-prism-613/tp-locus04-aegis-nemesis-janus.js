@@ -208,6 +208,7 @@ export function createDefaultLocus04State() {
     deterministicCalibrationSeed: false,
     manifestText: 'td613:tetra-prism-613:synthetic-case-manifest:non-secret',
     vaultApiReport: null,
+    vaultApiManifest: null,
     edgeVault: null,
     edgeVaultReport: null,
     synergyLedger: new ReceiverCumulativeKnowledgeLedger(),
@@ -701,11 +702,15 @@ function renderAegisBays(body, plate, ctx) {
     setFault('sybilCover', !faultState.sybilCover);
   });
 
-  // RP-TP-10: In-place cycleM slider update!
-  document.getElementById('tp-cyclem-slider').addEventListener('input', (ev) => {
-    s.cycleM = Number(ev.target.value);
-    const valEl = document.getElementById('tp-cyclem-val');
-    if (valEl) valEl.textContent = String(s.cycleM);
+  // RP-TP-74: Keep s.manifestText, stale vaultApiReport, and #tp-vault-v3-val synchronized on live input & cycleM slider.
+  const syncLiveManifestAndBadge = () => {
+    const inputEl = document.getElementById('tp-vault-manifest-input');
+    const liveVal = inputEl ? (inputEl.value || 'td613:synthetic-case') : (s.manifestText || 'td613:synthetic-case');
+    if (s.vaultApiReport && s.vaultApiManifest !== liveVal) {
+      s.vaultApiReport = null;
+      s.vaultApiManifest = null;
+    }
+    s.manifestText = liveVal;
     const vv = document.getElementById('tp-vault-v3-val');
     if (containsProhibitedWalletCredentialInput(s.manifestText)) {
       if (vv) vv.textContent = `m=${s.cycleM} · REJECTED (WALLET_CREDENTIAL_INPUT_PROHIBITED_IN_CASE_VAULT) · verified=false`;
@@ -717,6 +722,18 @@ function renderAegisBays(body, plate, ctx) {
       runTamperNegativeControl: true,
     });
     if (vv) vv.textContent = `m=${vLive.cycle_length_m} · holonomy=${vLive.reconstructed_holonomy_mod_613} · verified=${vLive.reconstruction_verified}`;
+  };
+
+  document.getElementById('tp-vault-manifest-input')?.addEventListener('input', () => {
+    syncLiveManifestAndBadge();
+  });
+
+  // RP-TP-10 & RP-TP-74: In-place cycleM slider update synced with live manifest input!
+  document.getElementById('tp-cyclem-slider').addEventListener('input', (ev) => {
+    s.cycleM = Number(ev.target.value);
+    const valEl = document.getElementById('tp-cyclem-val');
+    if (valEl) valEl.textContent = String(s.cycleM);
+    syncLiveManifestAndBadge();
   });
 
   document.getElementById('tp-edge-det-seed-chk')?.addEventListener('change', (ev) => {
@@ -726,6 +743,7 @@ function renderAegisBays(body, plate, ctx) {
   document.getElementById('tp-vault-run-btn').addEventListener('click', async () => {
     const gen = ctx.getSessionGeneration?.();
     s.manifestText = document.getElementById('tp-vault-manifest-input').value || 'td613:synthetic-case';
+    s.vaultApiManifest = s.manifestText;
     const apiRes = await standaloneEngine.handle('POST', '/local-api/janus/vault-v3-roundtrip', {
       case_digest_or_manifest: s.manifestText,
       cycle_m: s.cycleM,

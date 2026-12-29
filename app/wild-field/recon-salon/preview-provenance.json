@@ -958,8 +958,8 @@
       "repo_path": "app/wild-field/recon-salon/tetra-prism-613/tp-locus01-recon-thoma.js",
       "served_path": "/wild-field/recon-salon/tetra-prism-613/tp-locus01-recon-thoma.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 81792,
-      "sha256": "7c3b4a603c82fbde0cc8181b73acee069419243676df53c598b5a95702ce8016",
+      "bytes": 84815,
+      "sha256": "b02ecd4f4b39a451aff7d893d8b7a778098917c3bb8ee0ef49ee130af0e7ecf9",
       "presentation_version": "recon-salon-observatory/v4.1"
     },
     {
@@ -982,8 +982,8 @@
       "repo_path": "app/wild-field/recon-salon/tetra-prism-613/tp-locus04-aegis-nemesis-janus.js",
       "served_path": "/wild-field/recon-salon/tetra-prism-613/tp-locus04-aegis-nemesis-janus.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 68588,
-      "sha256": "a21ec0ce32c4f486bbbc2e11dad99710d5cecacfd6a6086df5c6ceef2a70e135",
+      "bytes": 69383,
+      "sha256": "7b3bdb72cb4dc9319a1ddd6a127906dccf863daac5e530bd8640415eeb5fb00d",
       "presentation_version": "recon-salon-observatory/v4.1"
     }
   ],

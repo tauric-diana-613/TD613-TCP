@@ -65,6 +65,10 @@ import {
   verifyDeal as duetVerifyDeal,
   grade as duetGrade,
 } from '../../../engine/recon-salon-v3/bell-archive/duet.js';
+import {
+  survey as duetSurvey,
+  replay as duetReplay,
+} from '../../../engine/recon-salon-v3/bell-archive/field.js';
 import { evaluateQuadridirectionalLiveRescueCoupling } from '../../../engine/td613-quadridirectional-four-archive-matrix.js';
 import { assayLiveThomaRescuePlan } from '../../../engine/dollhouse-zeta-bo-predator.js';
 
@@ -1070,9 +1074,36 @@ function parseMatrixCsv(csvText) {
   return rows;
 }
 
+function getBellDuetDefaults(kind = 'pilot', variant = 0) {
+  const q = duetSurvey(kind, variant);
+  const eligible = q.ops.filter((o) => o.authority === 'fiction' && !o.suspect);
+  const chosen = [];
+  let left = q.budget;
+  for (const o of eligible) {
+    if (chosen.includes(o.key)) continue;
+    if (o.cost <= left && (!o.after || chosen.includes(o.after))) {
+      chosen.push(o.key);
+      left -= o.cost;
+    }
+  }
+  const events = chosen.map((k) => ({ key: k, value: q.ops.find((o) => o.key === k).values[0] }));
+  const r = duetReplay(q, events);
+  const defaultAnswer = kind === 'veil' ? [...new Set(r.ids.map((i) => i & 1))].sort() : r.ids;
+  return {
+    kind,
+    worldCount: q.prior.length,
+    maxWorld: Math.max(0, q.prior.length - 1),
+    budget: q.budget,
+    eligibleKeys: eligible.map((o) => o.key),
+    defaultKeys: chosen,
+    defaultAnswer,
+  };
+}
+
 function renderSpyglassBellExit(body, plate, ctx) {
   const { state, esc, fmtJson } = ctx;
   const obs = state.locus01.observatory;
+  const duetMeta = getBellDuetDefaults(obs.bellDuetKind || 'pilot', obs.bellDuetVariant || 0);
 
   body.innerHTML = `
     <div class="tp-instrument-grid">
@@ -1131,12 +1162,13 @@ function renderSpyglassBellExit(body, plate, ctx) {
               <option value="operator" ${obs.bellDuetKind === 'operator' ? 'selected' : ''}>operator</option>
             </select>
             <label class="tp-label" for="tp-duet-world-input" style="margin:0;">World:</label>
-            <input id="tp-duet-world-input" type="number" class="tp-input" style="width:76px;" value="${esc(String(obs.bellDuetWorld))}">
+            <input id="tp-duet-world-input" type="number" min="0" max="${duetMeta.maxWorld}" class="tp-input" style="width:76px;" value="${esc(String(obs.bellDuetWorld))}">
             <label class="tp-label" for="tp-duet-keys-input" style="margin:0;">Keys:</label>
             <input id="tp-duet-keys-input" class="tp-input" style="flex:1 1 130px;" value="${esc(obs.bellDuetKeysCsv)}">
             <label class="tp-label" for="tp-duet-answer-input" style="margin:0;">Support Answer:</label>
             <input id="tp-duet-answer-input" class="tp-input" style="width:100px;" value="${esc(obs.bellDuetAnswerCsv)}">
           </div>
+          <div id="tp-duet-legend" style="font-size:12px; color:var(--ink-muted); margin-bottom:6px; font-family:var(--font-mono);">Worlds: 0..${duetMeta.maxWorld} · Budget: ${duetMeta.budget} · Calibrated channels: ${esc(duetMeta.eligibleKeys.join(', '))} (default: ${esc(duetMeta.defaultKeys.join(','))})</div>
           <pre id="tp-bell-duet-out" class="tp-output">${obs.bellDuetResult ? esc(fmtJson(obs.bellDuetResult)) : 'Click Run Text Duel to execute duet.js deal(), support(), verifyDeal(), and grade().'}</pre>
         </div>
       </section>
@@ -1274,12 +1306,41 @@ function renderSpyglassBellExit(body, plate, ctx) {
     renderLocus01(plate, ctx);
   });
 
+  // RP-TP-73: Auto-populate calibrated budget-admissible channel keys, world bounds, and legend on survey change.
+  document.getElementById('tp-duet-kind-select')?.addEventListener('change', (ev) => {
+    const nextKind = ev.target.value || 'pilot';
+    const meta = getBellDuetDefaults(nextKind, obs.bellDuetVariant || 0);
+    obs.bellDuetKind = nextKind;
+    obs.bellDuetWorld = 0;
+    obs.bellDuetKeysCsv = meta.defaultKeys.join(',');
+    obs.bellDuetAnswerCsv = meta.defaultAnswer.join(',');
+    obs.bellDuetResult = null;
+    const worldEl = document.getElementById('tp-duet-world-input');
+    const keysEl = document.getElementById('tp-duet-keys-input');
+    const ansEl = document.getElementById('tp-duet-answer-input');
+    const legendEl = document.getElementById('tp-duet-legend');
+    const outEl = document.getElementById('tp-bell-duet-out');
+    if (worldEl) {
+      worldEl.max = String(meta.maxWorld);
+      worldEl.value = '0';
+    }
+    if (keysEl) keysEl.value = obs.bellDuetKeysCsv;
+    if (ansEl) ansEl.value = obs.bellDuetAnswerCsv;
+    if (legendEl) {
+      legendEl.textContent = `Worlds: 0..${meta.maxWorld} · Budget: ${meta.budget} · Calibrated channels: ${meta.eligibleKeys.join(', ')} (default: ${meta.defaultKeys.join(',')})`;
+    }
+    if (outEl) {
+      outEl.textContent = `Survey switched to ${nextKind} (budget ${meta.budget}, worlds 0..${meta.maxWorld}). Click Run Text Duel to execute duet.js.`;
+    }
+  });
+
   document.getElementById('tp-run-bell-duet-btn').addEventListener('click', async () => {
     const gen = ctx.getSessionGeneration?.();
     obs.bellDuetKind = document.getElementById('tp-duet-kind-select')?.value || 'pilot';
+    const activeMeta = getBellDuetDefaults(obs.bellDuetKind, obs.bellDuetVariant || 0);
     obs.bellDuetWorld = Number(document.getElementById('tp-duet-world-input')?.value || 0);
-    obs.bellDuetKeysCsv = document.getElementById('tp-duet-keys-input')?.value || 'plate,bell';
-    obs.bellDuetAnswerCsv = document.getElementById('tp-duet-answer-input')?.value || '0';
+    obs.bellDuetKeysCsv = document.getElementById('tp-duet-keys-input')?.value || activeMeta.defaultKeys.join(',');
+    obs.bellDuetAnswerCsv = document.getElementById('tp-duet-answer-input')?.value || activeMeta.defaultAnswer.join(',');
     try {
       const keys = obs.bellDuetKeysCsv.split(',').map((k) => k.trim()).filter(Boolean);
       const ansTokens = obs.bellDuetAnswerCsv.split(',').map((x) => x.trim()).filter(Boolean);
