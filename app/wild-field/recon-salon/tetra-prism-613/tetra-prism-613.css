@@ -1224,9 +1224,35 @@ button, input, textarea, select {
 }
 
 .tp-thoma-host .live-op-table-wrap,
-.tp-thoma-host .table-wrap {
+.tp-thoma-host .table-wrap,
+.tp-thoma-host .hma-table-wrap {
   overflow-x: auto;
   max-width: 100%;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* RP-TP-71: Prevent .tp-thoma-host * max-width:100% from crushing 5-column derived matrix to 1-char-per-line at 390px */
+.tp-thoma-host .hma-table {
+  max-width: none;
+  width: max-content;
+  min-width: 100%;
+  border-collapse: collapse;
+  word-break: normal;
+  overflow-wrap: normal;
+}
+
+.tp-thoma-host .hma-table th,
+.tp-thoma-host .hma-table td {
+  max-width: none;
+  padding: 6px 8px;
+  white-space: nowrap;
+  word-break: normal;
+  overflow-wrap: normal;
+  vertical-align: top;
+}
+
+.tp-thoma-host .hma-table td select {
+  max-width: 240px;
 }
 
 .tp-footer {
