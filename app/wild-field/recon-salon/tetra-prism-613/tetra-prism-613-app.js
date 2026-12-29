@@ -54,6 +54,7 @@ import {
   runLiveFlightAegisShield,
   runLiveFlightJanusCoevolution,
   run20HostileAirlockV3Battery,
+  computeUnifiedFlightCouplingSummary,
   auditCellularSheafHodgeWedgeBridge,
   auditRiemannianS9xS1CounterStylometryBridge,
 } from './tp-live-flight-interop-bus.js';
@@ -849,6 +850,7 @@ function buildLocusCtx() {
     runLiveFlightAegisShield,
     runLiveFlightJanusCoevolution,
     run20HostileAirlockV3Battery,
+    computeUnifiedFlightCouplingSummary,
     auditCellularSheafHodgeWedgeBridge,
     auditRiemannianS9xS1CounterStylometryBridge,
   };

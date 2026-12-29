@@ -950,8 +950,8 @@
       "repo_path": "app/wild-field/recon-salon/tetra-prism-613/tetra-prism-613-app.js",
       "served_path": "/wild-field/recon-salon/tetra-prism-613/tetra-prism-613-app.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 66333,
-      "sha256": "55d8a19634f1147d6df45af098c9cd1422317f8a1c9b40f6caa458c51b95d212",
+      "bytes": 66413,
+      "sha256": "607470f36101e32b068acf51f6f0c626a3026fec2228ffd4b58ccc9e58919f83",
       "presentation_version": "recon-salon-observatory/v4.1"
     },
     {
