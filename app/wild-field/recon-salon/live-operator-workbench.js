@@ -59,6 +59,12 @@ import {
   assayLiveThomaRescuePlan,
 } from '../../engine/dollhouse-zeta-bo-predator.js';
 import {
+  createHash as pureCreateHash,
+  generateKeyPairSync as pureGenerateKeyPairSync,
+  sign as pureEdSign,
+  verify as pureEdVerify,
+} from './standalone/node-crypto-shim.js';
+import {
   runUnbraidedArchive613MutantBattery,
 } from '../../engine/dollhouse-zeta-bo-unbraided-chambers.js';
 import { BIP39_ENGLISH_WORDS } from '../../engine/recon-salon-v3/house-of-many-addresses/bip39-english-wordlist.js';
@@ -287,6 +293,34 @@ async function getStandaloneEngine(mode = 'STANDALONE_FILE', rawFetch = null) {
   return standalonePromise;
 }
 
+async function safeSha256Hex(val) {
+  const s = String(val);
+  if (globalThis.crypto?.subtle?.digest) {
+    const data = new TextEncoder().encode(s);
+    const buf = await globalThis.crypto.subtle.digest('SHA-256', data);
+    return Array.from(new Uint8Array(buf), (x) => x.toString(16).padStart(2, '0')).join('');
+  }
+  return pureCreateHash('sha256').update(s).digest('hex');
+}
+
+async function safeSignVerifyPair(msgText) {
+  const msgBytes = new TextEncoder().encode(String(msgText));
+  if (globalThis.crypto?.subtle?.generateKey) {
+    const keys = await globalThis.crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+    const sigBuf = await globalThis.crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, keys.privateKey, msgBytes);
+    const verified = await globalThis.crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, keys.publicKey, sigBuf, msgBytes);
+    const pubJwk = await globalThis.crypto.subtle.exportKey('jwk', keys.publicKey);
+    const sigHex = Array.from(new Uint8Array(sigBuf), (x) => x.toString(16).padStart(2, '0')).join('');
+    return { publicKey: pubJwk, signature: sigHex, verified };
+  }
+  const { publicKey, privateKey } = pureGenerateKeyPairSync('ed25519');
+  const sigBuf = pureEdSign(null, msgBytes, privateKey);
+  const verified = pureEdVerify(null, msgBytes, publicKey, sigBuf);
+  const pubDerHex = Array.from(publicKey.export(), (x) => x.toString(16).padStart(2, '0')).join('');
+  const sigHex = Array.from(sigBuf, (x) => x.toString(16).padStart(2, '0')).join('');
+  return { publicKey: { kty: 'OKP', crv: 'Ed25519', der_hex: pubDerHex }, signature: sigHex, verified };
+}
+
 export async function evaluateInteractiveFrontierFormulaLab({
   secretWord = 'beta',
   candidates = ['alpha', 'beta', 'gamma'],
@@ -311,11 +345,7 @@ export async function evaluateInteractiveFrontierFormulaLab({
     ? candidates.map((x) => String(x).trim()).filter(Boolean)
     : ['alpha', 'beta', 'gamma'];
   const digestCache = new Map();
-  const sha256Hex = async (val) => {
-    const data = new TextEncoder().encode(String(val));
-    const buf = await crypto.subtle.digest('SHA-256', data);
-    return Array.from(new Uint8Array(buf), (x) => x.toString(16).padStart(2, '0')).join('');
-  };
+  const sha256Hex = (val) => safeSha256Hex(val);
   for (const val of cleanCandidates) {
     digestCache.set(val, await sha256Hex(val));
   }
@@ -342,18 +372,13 @@ export async function evaluateInteractiveFrontierFormulaLab({
     prior: [p0, 1 - p0],
     posterior: [q0, 1 - q0],
   });
-  const labKeys = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
   const labMsgText = `lab-claim-${secretWord}`;
-  const labMsgBytes = new TextEncoder().encode(labMsgText);
-  const labSigBuf = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, labKeys.privateKey, labMsgBytes);
-  const labVerified = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, labKeys.publicKey, labSigBuf, labMsgBytes);
-  const labPubJwk = await crypto.subtle.exportKey('jwk', labKeys.publicKey);
-  const labSigHex = Array.from(new Uint8Array(labSigBuf), (x) => x.toString(16).padStart(2, '0')).join('');
+  const labSigned = await safeSignVerifyPair(labMsgText);
   const authorityGame = evaluateAuthorityVerificationGame({
-    publicKey: labPubJwk,
+    publicKey: labSigned.publicKey,
     message: labMsgText,
-    signature: labSigHex,
-    verified: labVerified,
+    signature: labSigned.signature,
+    verified: labSigned.verified,
     authoritySource,
     recoveryEvidence: { established: authoritySource === 'INDEPENDENTLY_RECOVERED' },
   });
@@ -424,10 +449,7 @@ async function runControlledResearchWitness() {
     { id: 'cw-c', secret: 'gamma', weight: 1, observations: { prefix: 'g', parity: 1 } },
   ];
   const digestCache = new Map();
-  const sha256Hex = async (value) => Array.from(
-    new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(value)))),
-    (x) => x.toString(16).padStart(2, '0'),
-  ).join('');
+  const sha256Hex = (value) => safeSha256Hex(value);
   for (const value of ['alpha', 'beta', 'gamma']) {
     digestCache.set(value, await sha256Hex(value));
     const jsonVal = JSON.stringify(value);
@@ -507,18 +529,14 @@ async function runControlledResearchWitness() {
       { id: 'parity', feature: 'parity', computeCost: 1, disclosureCost: 0 },
     ],
   });
-  const authorityKeys = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
-  const authorityMessage = new TextEncoder().encode('fresh-controlled-message');
-  const authoritySignature = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, authorityKeys.privateKey, authorityMessage);
-  const authorityVerified = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, authorityKeys.publicKey, authoritySignature, authorityMessage);
-  const authorityPublic = await crypto.subtle.exportKey('jwk', authorityKeys.publicKey);
+  const authoritySigned = await safeSignVerifyPair('fresh-controlled-message');
   const authority = adjudicateFreshAuthorityWitness({
     suppliedAuthorityId: 'entrant-authority',
     recoveredAuthorityId: 'controlled-independent-authority',
     message: 'fresh-controlled-message',
-    publicKey: authorityPublic,
-    signature: Array.from(new Uint8Array(authoritySignature), (x) => x.toString(16).padStart(2, '0')).join(''),
-    verified: authorityVerified,
+    publicKey: authoritySigned.publicKey,
+    signature: authoritySigned.signature,
+    verified: authoritySigned.verified,
     provenance: { recovery_result: recovery.result_type },
   });
   const restriction = adjudicateControlledRestrictionIntervention({
@@ -694,7 +712,7 @@ export function buildShareableEvidence(source, {
   const secretField = /(?:^|_)(?:mnemonic|seed|wif_key|wif_private_key|wif_secret|private(?:_keys?)?|recovery_phrase|passphrases?(?!_labels?)|password|secret|client_secret|access_token|refresh_token|auth_token|api_key|csrf_token|bearer|authorization|proxy_authorization|cookies?|set_cookie|provider_credentials?|clues_note)(?:_|$)/i;
   const protectedResearchField = /(?:^|_)(?:protected_material|recovered_material|candidate_preimage|matches)(?:_|$)/i;
   const oracleHintField = /(?:^|_)oracle_hint_log(?:_|$)/i;
-  const hashAllowField = /(?:^|_)(?:transaction_hash|tx_hash|txid|target_digest|manifest_sha256|sha256|hash|block_hash|parent_hash|commitment|target_commitment|ground_truth_commitment|digest_a|digest_b|first_tx|second_tx|receipt_sha256|digest|topics|r|s|signature|calldata|data|logs_bloom|bytecode|code|public_key|merkle_root)(?:_|$)/i;
+  const hashAllowField = /(?:^|_)(?:transaction_hash|tx_hash|txid|target_digest|manifest_sha256|sha256|hash|block_hash|parent_hash|commitment|target_commitment|ground_truth_commitment|digest_a|digest_b|first_tx|second_tx|receipt_sha256|digest|topics|r|s|signature|calldata|logs_bloom|bytecode|public_key|merkle_root)(?:_|$)/i;
   const normalizeKey = (key) => String(key).replace(/([a-z0-9])([A-Z])/g, '$1_$2').replace(/[^a-z0-9]+/gi, '_').toLowerCase();
   const stripText = (value, normKey = '') => {
     let out = String(value)
@@ -1253,6 +1271,32 @@ export async function probeLocalOperatorBridge(liveOp, opts = {}) {
   liveOp.bridgeAvailable = false;
   liveOp.bridgeKind = 'NONE';
   return false;
+}
+
+export function wipeLiveOperatorWorkbenchRam(liveOp = null, hostEl = null) {
+  if (standaloneEngineInstance && typeof standaloneEngineInstance.wipe === 'function') {
+    try { standaloneEngineInstance.wipe(); } catch {}
+  }
+  pythonHostCsrfToken = null;
+  if (liveOp && typeof liveOp === 'object') {
+    try { liveOp.searchAbort?.abort(); } catch {}
+    const nextWorkEpoch = (liveOp.localWorkEpoch || 0) + 1;
+    const nextReceiptEpoch = (liveOp.receiptEpoch || 0) + 1;
+    const fresh = createLiveOperatorState();
+    fresh.localWorkEpoch = nextWorkEpoch;
+    fresh.receiptEpoch = nextReceiptEpoch;
+    Object.assign(liveOp, fresh);
+  }
+  if (hostEl && typeof hostEl === 'object') {
+    if (typeof hostEl.querySelectorAll === 'function') {
+      hostEl.querySelectorAll('input, textarea').forEach((el) => {
+        if (el.type === 'checkbox' || el.type === 'radio') el.checked = false;
+        else el.value = '';
+      });
+    }
+    if ('innerHTML' in hostEl) hostEl.innerHTML = '';
+  }
+  return { wiped: true, timestamp_utc: new Date().toISOString() };
 }
 
 export async function terminateLocalOperatorBridgeSession(liveOp, onBoundarySync = null, { redirectToRoot = false } = {}) {
@@ -4737,14 +4781,12 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
       });
       bodyEl.querySelector('#btn-export-zeta-fadt')?.addEventListener('click', () => {
         if (!liveOp.zetaFadtResult) return;
-        downloadBlobFile('thoma_v41_zeta_fadt_packet.json', pretty(liveOp.zetaFadtResult), 'application/json;charset=utf-8');
-        liveOp.statusMessage = 'Exported ZETA–FADT machine-readable packet (thoma_v41_zeta_fadt_packet.json).';
+        liveOp.pendingExportKind = 'zeta-fadt-json';
         onUpdate();
       });
       bodyEl.querySelector('#btn-export-zeta-fadt-md')?.addEventListener('click', () => {
         if (!liveOp.zetaFadtResult) return;
-        downloadBlobFile('thoma_v41_zeta_fadt_synthesis.md', formatZetaFadtReadableSynthesis(liveOp.zetaFadtResult), 'text/markdown;charset=utf-8');
-        liveOp.statusMessage = 'Exported ZETA–FADT readable forensic synthesis (thoma_v41_zeta_fadt_synthesis.md).';
+        liveOp.pendingExportKind = 'zeta-fadt-md';
         onUpdate();
       });
       const refreshDisclosureCache = () => {
@@ -4805,7 +4847,19 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
           && liveOp.exportPreviewMeta?.includeProtectedResearch === (liveOp.includeProtectedResearchExport !== false)
           && liveOp.exportPreviewMeta?.includeOracleHints === (liveOp.includeOracleHintsExport !== false);
         liveOp.pendingExportKind = null;
-        if (kind === 'md') {
+        if (kind === 'zeta-fadt-json') {
+          const zfPayload = redactFlag
+            ? buildShareableEvidence(liveOp.zetaFadtResult || {}, { redactSensitive: true }).evidence
+            : (liveOp.zetaFadtResult || {});
+          downloadBlobFile('thoma_v41_zeta_fadt_packet.json', pretty(zfPayload), 'application/json;charset=utf-8');
+          liveOp.statusMessage = `Exported ZETA–FADT packet (${redactFlag ? 'Redacted' : 'Raw Unredacted'}).`;
+        } else if (kind === 'zeta-fadt-md') {
+          const zfPayload = redactFlag
+            ? buildShareableEvidence(liveOp.zetaFadtResult || {}, { redactSensitive: true }).evidence
+            : (liveOp.zetaFadtResult || {});
+          downloadBlobFile('thoma_v41_zeta_fadt_synthesis.md', formatZetaFadtReadableSynthesis(zfPayload), 'text/markdown;charset=utf-8');
+          liveOp.statusMessage = `Exported ZETA–FADT synthesis (${redactFlag ? 'Redacted' : 'Raw Unredacted'}).`;
+        } else if (kind === 'md') {
           downloadBlobFile('recon_salon_synthesis.md', buildReadableSynthesis(liveOp, { redactSensitive: redactFlag }), 'text/markdown;charset=utf-8');
           liveOp.statusMessage = `Exported readable synthesis (${redactFlag ? 'Redacted' : 'Raw Unredacted'}).`;
         } else {

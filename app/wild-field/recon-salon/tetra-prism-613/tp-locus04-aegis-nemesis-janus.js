@@ -26,7 +26,66 @@ import {
   generatePeriodicJitteredBaseline,
   analyzeSpectralPeriodicityDft,
   analyzeSpectralPeriodicityRayleighFisher,
+  evaluatePedagogueClockDecouplingAndAntiStrobe,
 } from '../../../engine/td613-anti-strobe-scheduler.js';
+import { containsProhibitedWalletCredentialInput } from '../../../engine/recon-salon-v3/observatory/local-gate-verifier.js';
+
+const NEMESIS_12_ORGANS = Object.freeze([
+  { n: 1, cap: 'CAP-01', cat: 'Planning', title: 'RBO-POSG Belief-Updating Stackelberg Lookahead', src: 'dollhouse-zeta-bo-predator.js · td613-zeta-bo-universal-theorem.js', mech: 'Promotes passive minimax lower bounds into 3-step Expectimax/Minimax planning optimizing J_A = E[Value - lambda*Delta_I - Cost].' },
+  { n: 2, cap: 'CAP-01', cat: 'Inference', title: 'Alvim-Smith QIF / Bayes-Vulnerability Emission Exploitation', src: 'td613-zeta-bo-universal-theorem.js (evaluateQifBilateralChannelLeakage)', mech: 'Updates Bayesian posterior over defender archetypes from defender emissions (posterior > 0.999 in 12 steps).' },
+  { n: 3, cap: 'CAP-02', cat: 'Geometry', title: 'Aperture 1D c-Optimal Sniper & GLS Seam-Flip Steering', src: 'aperture-v32-typed-epistemic-deficit.js · plane1-acquisition.js', mech: 'Targets scalar functional c^T x* and injects delta_rho=0.002 correlation nudges across [0.545,0.547] and [0.499,0.501] GLS seams.' },
+  { n: 4, cap: 'CAP-02', cat: 'Geometry', title: 'Dual-Aperture Right-Singular Nullspace Stealth Injection', src: 'dollhouse-zeta-bo-predator.js (evaluateDualApertureStealthDuality)', mech: 'Extracts ker(L_D^-1 O_D) via Jacobi/SVD to confine probes strictly to defender zero-Mahalanobis-SNR subspace (SNR = 0.0).' },
+  { n: 5, cap: 'CAP-02', cat: 'Geometry', title: 'FADT Action-Sufficient Fiber Early-Stop Recon (NC-19A Inverted)', src: 'dollhouse-fadt-reparative-assistance.js · zeta-fadt-quotient.js', mech: 'Halts reconnaissance the moment posterior CI clears the decision fiber boundary (75% probe reduction: 2 vs 8).' },
+  { n: 6, cap: 'CAP-03', cat: 'Discovery', title: 'Blind Black-Box Guard Tomography & BCH Unlearning-Wake Extraction', src: 'plane3-blind-tomography.js · counterworld-foundry.js', mech: 'Locates indefinite M4a null rays, binary-searches MNAR M3 censorship threshold (err 0.000015), and recovers SU(2) BCH wake [H0,V].' },
+  { n: 7, cap: 'CAP-03', cat: 'Discovery', title: 'Sparse Walsh-Hadamard (F_2^N) Hidden XOR Trigger Discovery', src: 'td613-supermoire-wht-kpm-scaling.js (runSparseWalshHadamardSyzygyRecovery)', mech: 'Recovers 7..9-way multi-term parity triggers in 944-1200 queries over 2^24..2^32 sealed spaces via FWHT + singleton peeling.' },
+  { n: 8, cap: 'CAP-01', cat: 'Planning', title: 'Tropical Allowance Max-Flow, Tarjan SCC Whirlpool & Mobius Extraction', src: 'novel-cryptanalytic-propositions.js (NC-2, NC-6, NC-11)', mech: 'Ranks targets by tropical bottleneck capacity + cyclic SCC whirlpools + Mobius marginal exposure (+59.00% indirect capture lift).' },
+  { n: 9, cap: 'CAP-01/06', cat: 'Compositional', title: 'Pectra EIP-7702 / Permit2 Multi-Stage State-Machine Predation', src: 'novel-cryptanalytic-propositions.js (NC-10/13/15/18/20)', mech: 'Composes dirty slot0 bait, chain_id=0 exposure, and NC-20 nonce-bump silent tuple skips inside synthetic state-machine models.' },
+  { n: 10, cap: 'CAP-04', cat: 'Provenance', title: 'Malkhi-Reiter Minimum-Hitting-Set Provenance Chokepoint Hijack', src: 'novel-cryptanalytic-propositions.js (NC-3, NC-12)', mech: 'Exact weighted MHS solver finds minimal-cost shared upstream root set breaking Q2 (cost 30) vs Q3 (cost 86, 2.87x multiplier).' },
+  { n: 11, cap: 'CAP-04', cat: 'Provenance', title: 'Multi-Silo Unary-Compliant Synergistic Collage & Open-Candidate Recon', src: 'td613-cross-enclave-synergy-ledger.js · bridge-node-philology-tomography.js', mech: 'Coordinates r=4 personas below unary L_max=0.50 bits (0.32 each) to recover 16/16 secret bits + 3/3 relational properties.' },
+  { n: 12, cap: 'CAP-05', cat: 'Compositional', title: 'Cellular Sheaf H^1 Pairwise-Consistent Consensus-Wedge Synthesis', src: 'td613-cellular-sheaf-gluing-kernel.js · td613-multicamel-capability-bus.js', mech: 'Constructs 1-cochain c notin im(delta^0) passing 100% of pairwise checks while splitting cyclic 5-judge benches (dim H^1 = 1).' },
+]);
+
+function extract8FeatureStylometricVector(text) {
+  const s = String(text || '');
+  const words = s.toLowerCase().match(/[a-z0-9'-]+/g) || [];
+  const sentences = s.split(/[.!?]+/).map((x) => x.trim()).filter(Boolean);
+  const fnSet = new Set(['the', 'and', 'of', 'to', 'in', 'a', 'is', 'that', 'for', 'on', 'with', 'as', 'by', 'at', 'from', 'not', 'be', 'this', 'are', 'or']);
+  const avgWordLen = words.length ? words.reduce((a, w) => a + w.length, 0) / words.length : 0;
+  const avgSentLen = sentences.length ? words.length / sentences.length : words.length;
+  const ttr = words.length ? new Set(words).size / words.length : 0;
+  const punctDensity = s.length ? ((s.match(/[.,;:!?—-]/g) || []).length / s.length) : 0;
+  const fnRatio = words.length ? (words.filter((w) => fnSet.has(w)).length / words.length) : 0;
+  const upperRatio = s.length ? ((s.match(/[A-Z]/g) || []).length / s.length) : 0;
+  const digitRatio = s.length ? ((s.match(/[0-9]/g) || []).length / s.length) : 0;
+  const freq = new Map();
+  for (const ch of s) freq.set(ch, (freq.get(ch) || 0) + 1);
+  let entropy = 0;
+  for (const c of freq.values()) {
+    const p = c / Math.max(1, s.length);
+    entropy -= p * Math.log2(p);
+  }
+  return {
+    avg_word_len: Number(avgWordLen.toFixed(4)),
+    avg_sentence_len: Number(avgSentLen.toFixed(4)),
+    type_token_ratio: Number(ttr.toFixed(4)),
+    punctuation_density: Number(punctDensity.toFixed(4)),
+    function_word_ratio: Number(fnRatio.toFixed(4)),
+    uppercase_ratio: Number(upperRatio.toFixed(4)),
+    digit_ratio: Number(digitRatio.toFixed(4)),
+    shannon_char_entropy: Number(entropy.toFixed(4)),
+  };
+}
+
+function csprngBigIntSeed() {
+  const arr = new Uint32Array(2);
+  if (globalThis.crypto?.getRandomValues) {
+    globalThis.crypto.getRandomValues(arr);
+  } else {
+    arr[0] = (Date.now() >>> 0) ^ Math.floor(Math.random() * 0xffffffff);
+    arr[1] = Math.floor(Math.random() * 0xffffffff) >>> 0;
+  }
+  return (BigInt(arr[0]) << 32n) | BigInt(arr[1]) | 1n;
+}
 
 const IMPOSSIBILITY_FRONTIER_13 = Object.freeze([
   'IF-01: Linear nullspace blindness (O_A v = 0) does NOT imply non-linear QIF blindness.',
@@ -69,17 +128,20 @@ export function createDefaultLocus04State() {
     subtab: 'AEGIS_613_BAYS',
     // AEGIS Bay I (BT.601 Pixel Forge)
     alpha: 0.16,
+    cloakMode: 'aegis613',
     forgePsnrDb: null,
     forgeStrokeNcc: null,
     forgeLastPngDataUrl: '',
     forgeImageLoaded: false,
-    // AEGIS Bay II (Hush Lockbox + 8-Feature Stylometry + Strobe)
-    bay2Source: 'Harbor ledger 613 confirms covenant boundary Khona\u200Clit-po remains intact.',
-    bay2Candidate: 'Harbor ledger 613 confirms covenant boundary Khona\u200Clit-po remains intact.',
+    uploadedImageData: null,
+    // AEGIS Bay II (Hush Lockbox + 8-Feature Stylometry + Strobe — RP-TP-26 Option A & RP-TP-46.2)
+    bay2Source: 'Harbor record EXHIBIT-613 logged on 2026-12-28 confirms Case CASE-0613 integrity.',
+    bay2Candidate: 'Harbor record EXHIBIT-613 logged on 2026-12-28 confirms Case CASE-0613 integrity.',
     bay2Result: null,
     // AEGIS Bay III (F_613 1-Cocycle Vault + Vault V3 + Synergy Ledger)
     cycleM: 4,
     manifestText: 'td613:tetra-prism-613:synthetic-case-manifest:non-secret',
+    vaultApiReport: null,
     edgeVault: null,
     edgeVaultReport: null,
     synergyLedger: new ReceiverCumulativeKnowledgeLedger(),
@@ -96,34 +158,42 @@ export function createDefaultLocus04State() {
   };
 }
 
-// Live BT.601 Orthonormal SO(3) Pixel Forge on Canvas (AEGIS-613 Bay I · JRP-10)
-function renderPracticeMemoAndCloak(canvas, alpha) {
-  if (!canvas) return { psnrDb: 0, strokeNcc: 1 };
+// Live BT.601 Orthonormal SO(3) Coupled Disclination-Shear + Dual-Shoulder Saddle Pixel Forge (AEGIS-613 Bay I · RP-TP-46.1 & RP-TP-54.1)
+function buildPhantomCleanImageData(canvas, alpha) {
   const ctx2d = canvas.getContext('2d');
   const w = canvas.width;
   const h = canvas.height;
-
-  // Draw clean practice memo phantom first
   ctx2d.fillStyle = '#f6f3ea';
   ctx2d.fillRect(0, 0, w, h);
   ctx2d.strokeStyle = '#222834';
   ctx2d.lineWidth = 2;
   ctx2d.strokeRect(12, 12, w - 24, h - 24);
   ctx2d.fillStyle = '#141923';
-  ctx2d.font = 'bold 16px monospace';
-  ctx2d.fillText('TD613 PRACTICE MEMO PHANTOM (MANIFESTLY FICTIONAL)', 24, 42);
+  ctx2d.font = 'bold 15px monospace';
+  ctx2d.fillText('TD613 PRACTICE MEMO PHANTOM (EXHIBIT-613)', 24, 42);
   ctx2d.font = '13px monospace';
-  ctx2d.fillText('COVENANT: Khona\u200Clit-po · BT.601 SO(3) SADDLE ALPHA=' + alpha.toFixed(2), 24, 70);
-  ctx2d.fillText('HARBOR RELAY: PIER 09 · NON-SECRET CALIBRATION SPECIMEN', 24, 96);
+  ctx2d.fillText('CALIBRATION SPECIMEN · DATE 2026-12-28 · ALPHA=' + alpha.toFixed(2), 24, 70);
+  ctx2d.fillText('HARBOR RELAY: PIER 09 · BT.601 SO(3) GABORIAU SADDLE', 24, 96);
   ctx2d.fillText('EXIF ZERO-STRIP: PNG CANVAS SERIALIZATION ONLY', 24, 122);
   ctx2d.fillText('SIGNING: FALSE · BROADCAST: FALSE · EMPIRICAL: 0', 24, 148);
+  return ctx2d.getImageData(0, 0, w, h);
+}
 
-  const orig = ctx2d.getImageData(0, 0, w, h);
+function renderForgeOnCanvas(canvas, alpha, sourceImageData = null, mode = 'aegis613') {
+  if (!canvas) return { psnrDb: 0, strokeNcc: 1 };
+  const ctx2d = canvas.getContext('2d');
+  const w = canvas.width;
+  const h = canvas.height;
+
+  const orig = sourceImageData || buildPhantomCleanImageData(canvas, alpha);
   const out = ctx2d.createImageData(w, h);
   const d0 = orig.data;
   const d1 = out.data;
 
-  // BT.601 orthonormal chroma-orthogonal perturbation: preserves luma Y, perturbs (Cb, Cr) via prime-613 harmonic
+  const theta613 = Math.acos(563 / 613);
+  const angA = [22, 82, 142].map((d) => (d * Math.PI) / 180);
+  const angC = [30, 90, 150].map((d) => (d * Math.PI) / 180);
+
   let mseSum = 0;
   let sum0 = 0;
   let sum1 = 0;
@@ -132,25 +202,68 @@ function renderPracticeMemoAndCloak(canvas, alpha) {
   const y1Arr = new Float32Array(nPix);
 
   for (let y = 0; y < h; y += 1) {
+    const yc = y - h * 0.5;
     for (let x = 0; x < w; x += 1) {
+      const xc = x - w * 0.5;
       const p = y * w + x;
       const idx = p * 4;
-      const r = d0[idx] / 255;
-      const g = d0[idx + 1] / 255;
-      const b = d0[idx + 2] / 255;
+      const r0 = d0[idx] / 255;
+      const g0 = d0[idx + 1] / 255;
+      const b0 = d0[idx + 2] / 255;
 
-      const luma = 0.299 * r + 0.587 * g + 0.114 * b;
-      const cb = -0.168736 * r - 0.331264 * g + 0.5 * b;
-      const cr = 0.5 * r - 0.418688 * g - 0.081312 * b;
+      const Y0 = 0.299 * r0 + 0.587 * g0 + 0.114 * b0;
+      const Cb0 = -0.168736 * r0 - 0.331264 * g0 + 0.5 * b0;
+      const Cr0 = 0.5 * r0 - 0.418688 * g0 - 0.081312 * b0;
 
-      const wave1 = Math.sin((x * 0.37 + y * 0.23) * Math.PI);
-      const wave2 = Math.cos((x * 0.19 - y * 0.41) * Math.PI);
-      const cb2 = cb + alpha * 0.18 * wave1;
-      const cr2 = cr + alpha * 0.18 * wave2;
+      let dY = 0;
+      let dCb = 0;
+      let dCr = 0;
+      if (alpha > 0 && mode !== 'clean') {
+        if (mode === 'pure_chroma') {
+          for (let m = 0; m < 3; m += 1) {
+            const pr = Math.cos(angC[m]) * x + Math.sin(angC[m]) * y;
+            dCb += Math.cos(2 * Math.PI * 0.1574 * pr + m * (2 * Math.PI / 3));
+            dCr += Math.sin(2 * Math.PI * 0.1574 * pr + m * (2 * Math.PI / 3));
+          }
+          dCb *= (1.15 * alpha) / 3;
+          dCr *= (1.15 * alpha) / 3;
+        } else {
+          // Exact AEGIS-613 Coupled Disclination-Shear + Dual-Shoulder Saddle (theta_613 = arccos(563/613))
+          const vphi = Math.atan2(yc + 24, xc - 36);
+          const strokeMask = Y0 < 0.35 ? 0.55 : 1.0;
+          let yMed = 0;
+          for (let m = 0; m < 3; m += 1) {
+            const p1 = Math.cos(angA[m]) * xc + Math.sin(angA[m]) * yc;
+            const p2 = Math.cos(angA[m] + theta613) * xc + Math.sin(angA[m] + theta613) * yc;
+            yMed += 0.55 * Math.cos(2 * Math.PI * 0.075 * p1 + vphi + m * (2 * Math.PI / 3));
+            yMed += 0.45 * Math.cos(2 * Math.PI * 0.115 * p2 - vphi + m * (Math.PI / 3));
+          }
+          const yNyq = 0.25 * (
+            Math.cos(2 * Math.PI * 0.195 * (Math.cos(0.26) * xc + Math.sin(0.26) * yc) + 0.5 * vphi)
+            + Math.cos(2 * Math.PI * 0.218 * (Math.cos(1.83) * xc + Math.sin(1.83) * yc) + 0.5 * vphi)
+            + Math.cos(2 * Math.PI * 0.375 * (Math.cos(theta613) * xc + Math.sin(theta613) * yc) + 0.5 * vphi)
+            + Math.cos(2 * Math.PI * 0.415 * (Math.cos(theta613 + Math.PI / 2) * xc + Math.sin(theta613 + Math.PI / 2) * yc) + 0.5 * vphi)
+          );
+          dY = (0.62 * alpha) * ((0.72 * (yMed / 3) + 0.28 * yNyq) * 2.15) * strokeMask;
+          for (let m = 0; m < 3; m += 1) {
+            const ph = Math.cos(angC[m] + theta613) * xc + Math.sin(angC[m] + theta613) * yc;
+            const pl = Math.cos(angC[m]) * xc + Math.sin(angC[m]) * yc;
+            dCb += 0.60 * Math.cos(2 * Math.PI * 0.1574 * ph + vphi + m * (2 * Math.PI / 3))
+              + 0.40 * Math.cos(2 * Math.PI * 0.042 * pl - vphi + m * (Math.PI / 3));
+            dCr += 0.60 * Math.sin(2 * Math.PI * 0.1574 * ph + vphi + m * (2 * Math.PI / 3))
+              + 0.40 * Math.sin(2 * Math.PI * 0.042 * pl - vphi + m * (Math.PI / 3));
+          }
+          dCb *= (0.52 * alpha) / 2.2;
+          dCr *= (0.52 * alpha) / 2.2;
+        }
+      }
 
-      const r2 = Math.max(0, Math.min(1, luma + 1.402 * cr2));
-      const g2 = Math.max(0, Math.min(1, luma - 0.344136 * cb2 - 0.714136 * cr2));
-      const b2 = Math.max(0, Math.min(1, luma + 1.772 * cb2));
+      const Y1 = Math.max(0, Math.min(1, Y0 + dY));
+      const Cb1 = Cb0 + dCb;
+      const Cr1 = Cr0 + dCr;
+      const r2 = Math.max(0, Math.min(1, Y1 + 1.402 * Cr1));
+      const g2 = Math.max(0, Math.min(1, Y1 - 0.344136 * Cb1 - 0.714136 * Cr1));
+      const b2 = Math.max(0, Math.min(1, Y1 + 1.772 * Cb1));
 
       d1[idx] = Math.round(r2 * 255);
       d1[idx + 1] = Math.round(g2 * 255);
@@ -163,9 +276,9 @@ function renderPracticeMemoAndCloak(canvas, alpha) {
       mseSum += (dr * dr + dg * dg + db * db) / 3;
 
       const luma2 = 0.299 * (d1[idx] / 255) + 0.587 * (d1[idx + 1] / 255) + 0.114 * (d1[idx + 2] / 255);
-      y0Arr[p] = luma;
+      y0Arr[p] = Y0;
       y1Arr[p] = luma2;
-      sum0 += luma;
+      sum0 += Y0;
       sum1 += luma2;
     }
   }
@@ -257,13 +370,16 @@ export function renderLocus04(plate, ctx) {
 // 4A. FULL DEFENSIVE AEGIS-613 BAYS I-IV (Q7 — PUBLIC & OFFLINE BUILDS)
 // ============================================================================
 function renderAegisBays(body, plate, ctx) {
-  const { state, faultState, esc, fmtJson, setFault, cleanRpcAudit, sybilRpcAudit } = ctx;
+  const { state, faultState, standaloneEngine, esc, fmtJson, setFault, cleanRpcAudit, sybilRpcAudit } = ctx;
   const s = state.locus04;
-  const vault = shardAndVerifyThomaCaseVaultV3({
-    caseDigestOrManifest: s.manifestText,
-    cycleM: s.cycleM,
-    runTamperNegativeControl: true,
-  });
+  const manifestProhibited = containsProhibitedWalletCredentialInput(s.manifestText);
+  const vault = manifestProhibited
+    ? { cycle_length_m: s.cycleM, reconstructed_holonomy_mod_613: null, reconstruction_verified: false, error_code: 'WALLET_CREDENTIAL_INPUT_PROHIBITED_IN_CASE_VAULT', http_status: 400 }
+    : shardAndVerifyThomaCaseVaultV3({
+        caseDigestOrManifest: s.manifestText,
+        cycleM: s.cycleM,
+        runTamperNegativeControl: true,
+      });
   const q3 = auditThomaRpcHypergraphQ3(faultState.sybilCover ? sybilRpcAudit : cleanRpcAudit);
 
   body.innerHTML = `
@@ -323,10 +439,11 @@ function renderAegisBays(body, plate, ctx) {
           <input id="tp-vault-manifest-input" class="tp-input" style="flex:1 1 240px;" value="${esc(s.manifestText)}" aria-label="Non-secret synthetic case manifest">
           <button type="button" id="tp-vault-run-btn" class="tp-btn tp-btn-sm">Shard &amp; Reconstruct Vault V3</button>
         </div>
+        <pre id="tp-vault-out" class="tp-output" style="margin-bottom:8px;">${esc(fmtJson(s.vaultApiReport || vault))}</pre>
         <div class="tp-controls-row">
           <button type="button" id="tp-edge-split-btn" class="tp-btn tp-btn-primary tp-btn-sm">Split via CSPRNG over 𝔽₆₁₃</button>
           <button type="button" id="tp-edge-acyclic-btn" class="tp-btn tp-btn-sm">Verify Acyclic (m−1) Subset (I=0)</button>
-          <button type="button" id="tp-edge-trap-btn" class="tp-btn tp-btn-danger tp-btn-sm">Test 0-Cochain Frame Trap</button>
+          <button type="button" id="tp-edge-frame-trap-btn" class="tp-btn tp-btn-danger tp-btn-sm">Test 0-Cochain Frame Trap</button>
           <button type="button" id="tp-edge-reconstruct-btn" class="tp-btn tp-btn-sm">Reconstruct Full Cycle</button>
           <button type="button" id="tp-synergy-record-btn" class="tp-btn tp-btn-sm">Evaluate &amp; Record Synergy Egress</button>
           <button type="button" id="tp-synergy-reset-btn" class="tp-btn tp-btn-sm">Reset Synergy Ledger</button>
@@ -357,23 +474,40 @@ function renderAegisBays(body, plate, ctx) {
           </table>
         </div>
       </section>
+
+      <!-- Non-Weaponized 12-Organ NEMESIS Capability Map (RP-TP-22: Reference Only · signing_authority=false) -->
+      <section class="tp-module">
+        <div class="tp-module-head">
+          <h3 class="tp-module-title">NEMESIS-613 12-Organ Capability Map (Non-Weaponized Reference · operational_authorization = false)</h3>
+          <span class="tp-pill" data-tone="warn">12/12 ORGANS · SIGNING: FALSE</span>
+        </div>
+        <div class="tp-bridge-grid">
+          ${NEMESIS_12_ORGANS.map((o) => `
+            <article class="tp-bridge-card tp-nemesis-organ-card" data-organ="${o.n}">
+              <h4>#${o.n} [${esc(o.cap)} · ${esc(o.cat)}] ${esc(o.title)}</h4>
+              <div style="font-size:12px; color:var(--ink-muted); margin-bottom:4px;"><code>${esc(o.src)}</code></div>
+              <div style="font-size:13px; color:var(--ink-secondary);">${esc(o.mech)}</div>
+            </article>
+          `).join('')}
+        </div>
+      </section>
     </div>
   `;
 
-  // Initialize BT.601 Pixel Forge canvas immediately
+  // Initialize BT.601 Pixel Forge canvas immediately (preserving any uploaded local image!)
   const forgeCanvas = document.getElementById('tp-aegis-forge-canvas');
-  const initMetrics = renderPracticeMemoAndCloak(forgeCanvas, s.alpha);
+  const initMetrics = renderForgeOnCanvas(forgeCanvas, s.alpha, s.uploadedImageData, s.cloakMode);
   s.forgePsnrDb = initMetrics.psnrDb;
   s.forgeStrokeNcc = initMetrics.strokeNcc;
   const pillEl = document.getElementById('tp-forge-metrics-pill');
   if (pillEl) pillEl.textContent = `PSNR: ${s.forgePsnrDb} dB · NCC: ${s.forgeStrokeNcc}`;
 
-  // RP-TP-10: In-place alpha slider update!
+  // RP-TP-10 & RP-TP-46.1: In-place alpha slider update PRESERVING uploaded local image!
   document.getElementById('tp-aegis-alpha-slider').addEventListener('input', (ev) => {
     s.alpha = Number(ev.target.value);
     const valEl = document.getElementById('tp-aegis-alpha-val');
     if (valEl) valEl.textContent = s.alpha.toFixed(2);
-    const m = renderPracticeMemoAndCloak(forgeCanvas, s.alpha);
+    const m = renderForgeOnCanvas(forgeCanvas, s.alpha, s.uploadedImageData, s.cloakMode);
     s.forgePsnrDb = m.psnrDb;
     s.forgeStrokeNcc = m.strokeNcc;
     const mp = document.getElementById('tp-forge-metrics-pill');
@@ -381,7 +515,9 @@ function renderAegisBays(body, plate, ctx) {
   });
 
   document.getElementById('tp-aegis-phantom-btn').addEventListener('click', () => {
-    const m = renderPracticeMemoAndCloak(forgeCanvas, s.alpha);
+    s.uploadedImageData = null;
+    s.forgeImageLoaded = false;
+    const m = renderForgeOnCanvas(forgeCanvas, s.alpha, null, s.cloakMode);
     s.forgePsnrDb = m.psnrDb;
     s.forgeStrokeNcc = m.strokeNcc;
     const mp = document.getElementById('tp-forge-metrics-pill');
@@ -409,9 +545,17 @@ function renderAegisBays(body, plate, ctx) {
     const img = new Image();
     const url = URL.createObjectURL(file);
     img.onload = () => {
-      forgeCanvas.getContext('2d').drawImage(img, 0, 0, forgeCanvas.width, forgeCanvas.height);
+      const c2d = forgeCanvas.getContext('2d');
+      c2d.clearRect(0, 0, forgeCanvas.width, forgeCanvas.height);
+      c2d.drawImage(img, 0, 0, forgeCanvas.width, forgeCanvas.height);
+      s.uploadedImageData = c2d.getImageData(0, 0, forgeCanvas.width, forgeCanvas.height);
       s.forgeImageLoaded = true;
       URL.revokeObjectURL(url);
+      const m = renderForgeOnCanvas(forgeCanvas, s.alpha, s.uploadedImageData, s.cloakMode);
+      s.forgePsnrDb = m.psnrDb;
+      s.forgeStrokeNcc = m.strokeNcc;
+      const mp = document.getElementById('tp-forge-metrics-pill');
+      if (mp) mp.textContent = `PSNR: ${m.psnrDb} dB · NCC: ${m.strokeNcc}`;
     };
     img.src = url;
   });
@@ -424,16 +568,38 @@ function renderAegisBays(body, plate, ctx) {
     } else {
       s.bay2Candidate = document.getElementById('tp-bay2-cand').value;
     }
-    const lockbox = buildProtectedLiteralLockbox(s.bay2Source);
+    const lockbox = buildProtectedLiteralLockbox({ sourceText: s.bay2Source });
     const verify = verifyProtectedLiteralLockbox(lockbox, s.bay2Candidate);
-    const residue = scoreSourceResidue(s.bay2Source, s.bay2Candidate);
-    const strobe = analyzeSpectralPeriodicityRayleighFisher([0, 31000, 97000, 211000, 389000, 613000, 947000, 1423000]);
+    const residue = scoreSourceResidue({ sourceText: s.bay2Source, outputText: s.bay2Candidate });
+    const srcVec = extract8FeatureStylometricVector(s.bay2Source);
+    const candVec = extract8FeatureStylometricVector(s.bay2Candidate);
+    const deltaVec = Object.fromEntries(
+      Object.keys(srcVec).map((k) => [k, Number((candVec[k] - srcVec[k]).toFixed(4))]),
+    );
+    // RP-TP-46.3: >= 13 timestamps (15 events => 14 intervals >= 12) feeding all 5 anti-strobe detectors
+    const strobeTimestamps = [
+      0, 31000, 97000, 211000, 389000, 613000, 947000, 1423000,
+      1987000, 2659000, 3413000, 4297000, 5303000, 6421000, 7699000,
+    ];
+    const dftStrobe = analyzeSpectralPeriodicityDft(strobeTimestamps);
+    const rfStrobe = analyzeSpectralPeriodicityRayleighFisher(strobeTimestamps);
+    const clockDecoupling = evaluatePedagogueClockDecouplingAndAntiStrobe({
+      observedTimestampsMs: strobeTimestamps,
+      seed: 613,
+    });
     s.bay2Result = {
-      lockbox_count: lockbox.protected_literals?.length ?? lockbox.entries?.length ?? 0,
-      lockbox_preserved: verify.all_preserved ?? verify.valid ?? verify.preserved,
-      missing_literals: verify.missing_literals || verify.dropped || [],
+      lockbox_initial: lockbox,
+      lockbox_count: lockbox.lockedCount ?? 0,
+      lockbox_verify: verify,
       source_residue: residue,
-      strobe_rayleigh_fisher: strobe,
+      stylometry_8_feature_delta: { source: srcVec, candidate: candVec, delta: deltaVec },
+      anti_strobe: {
+        event_count: strobeTimestamps.length,
+        interval_count: strobeTimestamps.length - 1,
+        dft: dftStrobe,
+        rayleigh_fisher: rfStrobe,
+        clock_decoupling: clockDecoupling,
+      },
     };
     document.getElementById('tp-aegis-bay2-out').textContent = fmtJson(s.bay2Result);
   };
@@ -453,6 +619,7 @@ function renderAegisBays(body, plate, ctx) {
     s.cycleM = Number(ev.target.value);
     const valEl = document.getElementById('tp-cyclem-val');
     if (valEl) valEl.textContent = String(s.cycleM);
+    if (containsProhibitedWalletCredentialInput(s.manifestText)) return;
     const vLive = shardAndVerifyThomaCaseVaultV3({
       caseDigestOrManifest: s.manifestText,
       cycleM: s.cycleM,
@@ -462,9 +629,29 @@ function renderAegisBays(body, plate, ctx) {
     if (vv) vv.textContent = `m=${vLive.cycle_length_m} · holonomy=${vLive.reconstructed_holonomy_mod_613} · verified=${vLive.reconstruction_verified}`;
   });
 
-  document.getElementById('tp-vault-run-btn').addEventListener('click', () => {
+  document.getElementById('tp-vault-run-btn').addEventListener('click', async () => {
     s.manifestText = document.getElementById('tp-vault-manifest-input').value || 'td613:synthetic-case';
-    renderLocus04(plate, ctx);
+    if (containsProhibitedWalletCredentialInput(s.manifestText)) {
+      const apiRes = await standaloneEngine.handle('POST', '/local-api/unbraided/janus-v4-bridge', {
+        case_digest_or_manifest: s.manifestText,
+        cycle_m: s.cycleM,
+        context: JANUS613_V3_AIRLOCK,
+      });
+      s.vaultApiReport = {
+        http_status: apiRes.status,
+        ok: apiRes.json.ok,
+        error_code: apiRes.json.error_code || 'WALLET_CREDENTIAL_INPUT_PROHIBITED_IN_CASE_VAULT',
+      };
+    } else {
+      const vRes = shardAndVerifyThomaCaseVaultV3({
+        caseDigestOrManifest: s.manifestText,
+        cycleM: s.cycleM,
+        runTamperNegativeControl: true,
+      });
+      s.vaultApiReport = { http_status: 200, ok: true, vault_v3: vRes };
+    }
+    const outEl = document.getElementById('tp-vault-out');
+    if (outEl) outEl.textContent = fmtJson(s.vaultApiReport);
   });
 
   const refreshEdgeOut = () => {
@@ -475,8 +662,14 @@ function renderAegisBays(body, plate, ctx) {
   };
 
   document.getElementById('tp-edge-split-btn').addEventListener('click', () => {
-    s.edgeVault = createOneCocycleEdgeVault({ secretResidue: 421, cycleLengthM: s.cycleM, seed: 613 });
-    s.edgeVaultReport = { action: 'SPLIT_GF613', cycle_length_m: s.cycleM, edge_shares: s.edgeVault.edge_shares || s.edgeVault.shares };
+    const freshSeed = csprngBigIntSeed();
+    s.edgeVault = createOneCocycleEdgeVault({ secret: 421n, modulusQ: 613n, cycleLengthM: s.cycleM, seed: freshSeed });
+    s.edgeVaultReport = {
+      action: 'SPLIT_GF613',
+      cycle_length_m: s.cycleM,
+      modulus_q: 613,
+      edge_shares: (s.edgeVault.edge_shares || s.edgeVault.shares || []).map((x) => String(x)),
+    };
     refreshEdgeOut();
   });
 
@@ -487,29 +680,46 @@ function renderAegisBays(body, plate, ctx) {
     refreshEdgeOut();
   });
 
-  document.getElementById('tp-edge-trap-btn').addEventListener('click', () => {
-    if (!s.edgeVault) s.edgeVault = createOneCocycleEdgeVault({ secretResidue: 421, cycleLengthM: s.cycleM, seed: 613 });
-    s.edgeVaultReport = { action: 'FRAME_COCHAIN_TRAP', result: accessOneCocycleVault({ vault: s.edgeVault, queryType: 'FRAME_COCHAIN_QUERY' }) };
+  document.getElementById('tp-edge-frame-trap-btn').addEventListener('click', () => {
+    if (!s.edgeVault) {
+      s.edgeVault = createOneCocycleEdgeVault({ secret: 421n, modulusQ: 613n, cycleLengthM: s.cycleM, seed: csprngBigIntSeed() });
+    }
+    s.edgeVaultReport = {
+      action: 'FRAME_COCHAIN_TRAP',
+      query_kind: 'FRAME_COCHAIN_QUERY',
+      result: accessOneCocycleVault({ vault: s.edgeVault, queryKind: 'FRAME_COCHAIN_QUERY' }),
+    };
     refreshEdgeOut();
   });
 
   document.getElementById('tp-edge-reconstruct-btn').addEventListener('click', () => {
-    if (!s.edgeVault) s.edgeVault = createOneCocycleEdgeVault({ secretResidue: 421, cycleLengthM: s.cycleM, seed: 613 });
-    s.edgeVaultReport = { action: 'RECONSTRUCT_FULL_CYCLE', result: accessOneCocycleVault({ vault: s.edgeVault, queryType: 'FULL_CYCLE_HOLONOMY' }) };
+    if (!s.edgeVault) {
+      s.edgeVault = createOneCocycleEdgeVault({ secret: 421n, modulusQ: 613n, cycleLengthM: s.cycleM, seed: csprngBigIntSeed() });
+    }
+    s.edgeVaultReport = {
+      action: 'RECONSTRUCT_FULL_CYCLE',
+      query_kind: 'CYCLE_EDGES',
+      result: accessOneCocycleVault({ vault: s.edgeVault, queryKind: 'CYCLE_EDGES' }),
+    };
     refreshEdgeOut();
   });
 
   document.getElementById('tp-synergy-record-btn').addEventListener('click', () => {
     const step = s.synergyLog.length + 1;
-    const rule = step === 1 ? ((x, r) => r) : ((x, r) => x ^ r);
+    const jointPopulationRows = [
+      { secret: 0, obs: { c1: 0, c2: 0 }, weight: 0.25 },
+      { secret: 0, obs: { c1: 1, c2: 1 }, weight: 0.25 },
+      { secret: 1, obs: { c1: 0, c2: 1 }, weight: 0.25 },
+      { secret: 1, obs: { c1: 1, c2: 0 }, weight: 0.25 },
+    ];
+    const channelKey = step === 1 ? 'c1' : 'c2';
     const res = s.synergyLedger.evaluateAndRecordRelease({
       receiverId: 'harbor_rcv',
-      secretDomain: [0, 1],
       releaseId: `rel_${step}`,
-      channelRowDistribution: [[0.5, 0.5], [0.5, 0.5]],
-      revealRule: rule,
+      channelKey,
+      jointPopulationRows,
     });
-    s.synergyLog.push({ step, admitted: res.admitted, disposition: res.disposition, synergy_J_bits: res.five_surface_metrics?.synergy_J_bits });
+    s.synergyLog.push({ step, channelKey, admitted: res.admitted, disposition: res.disposition, synergy_J_bits: res.five_surface_metrics?.synergy_J_bits });
     refreshEdgeOut();
   });
 
@@ -675,14 +885,14 @@ function renderJanusAirlock(body, plate, ctx) {
   document.getElementById('tp-janus-api-suite-btn').addEventListener('click', async () => {
     try {
       const r1 = await standaloneEngine.handle('POST', '/local-api/janus/hypergraph-q3', { endpoints: [{ id: 'r1', deps: ['p1'] }, { id: 'r2', deps: ['p2'] }, { id: 'r3', deps: ['p3'] }, { id: 'r4', deps: ['p4'] }] });
-      const r2 = await standaloneEngine.handle('POST', '/local-api/janus/vault-v3-roundtrip', { manifest: s.manifestText, cycle_m: s.cycleM });
+      const r2 = await standaloneEngine.handle('POST', '/local-api/janus/vault-v3-roundtrip', { case_digest_or_manifest: s.manifestText, cycle_m: s.cycleM });
       const r3 = await standaloneEngine.handle('POST', '/local-api/unbraided/zeta-bo-fusion', { compact_smoke: true, include_50_mutant_crucible: false });
-      const r4 = await standaloneEngine.handle('POST', '/local-api/unbraided/zeta-bo-janus-v5', { context: JANUS613_V3_AIRLOCK });
+      const r4 = await standaloneEngine.handle('POST', '/local-api/unbraided/zeta-bo-janus-v5', { context: JANUS613_V3_AIRLOCK, include_55_mutant_crucible: false });
       s.airlockProbe = {
-        janus_hypergraph_q3: r1.status,
-        janus_vault_v3: r2.status,
-        unbraided_zeta_bo_fusion: r3.status,
-        unbraided_zeta_bo_janus_v5: r4.status,
+        r1_janus_hypergraph_q3: { status: r1.status, ok: r1.json.ok, flight_ready: r1.json.data?.flight_ready_under_q3_hypergraph },
+        r2_janus_vault_v3: { status: r2.status, ok: r2.json.ok, error_code: r2.json.error_code || null, verified: r2.json.data?.reconstruction_verified ?? null },
+        r3_unbraided_zeta_bo_fusion: { status: r3.status, ok: r3.json.ok, compact_smoke: r3.json.data?.compact_smoke ?? true, all_verified: r3.json.data?.all_verified ?? null },
+        r4_unbraided_zeta_bo_janus_v5: { status: r4.status, ok: r4.json.ok, all_verified: r4.json.data?.all_verified ?? null, crucible_deferred: r4.json.data?.grand_unified_55_mutant_crucible === null },
       };
       document.getElementById('tp-airlock-out').textContent = fmtJson(s.airlockProbe);
     } catch (err) {

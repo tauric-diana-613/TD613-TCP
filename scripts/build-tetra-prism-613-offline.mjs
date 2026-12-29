@@ -8,8 +8,8 @@
 
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
-import { dirname, posix, resolve, relative } from 'node:path';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, realpathSync } from 'node:fs';
+import { dirname, posix, resolve, relative, isAbsolute } from 'node:path';
 import {
   LOCAL_GATE_VERIFIER_SCHEMA,
   LOCAL_GATE_DEFAULT_ITERATIONS,
@@ -52,7 +52,7 @@ const localAcctSeg = (process.env.USERPROFILE || process.env.HOME || '')
   .filter(Boolean)
   .pop() || process.env.USERNAME || process.env.USER || '';
 const localAcctPathRe = (localAcctSeg && localAcctSeg.length >= 2 && localAcctSeg.toLowerCase() !== 'tawmi')
-  ? new RegExp(`((?:Users|home)[\\\\/])${localAcctSeg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'gi')
+  ? new RegExp(`((?:Users|home)(?:[\\\\/]+|\\\\\\\\+))${localAcctSeg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'gi')
   : null;
 
 function scrubLocalIdentity(text) {
@@ -78,10 +78,12 @@ function gatherModule(filePath) {
     bufferShimKey = gatherModule(BUFFER_SHIM_PATH);
   }
 
-  // Rewrite node:crypto and buffer shims
+  // Rewrite node:crypto and buffer shims (static, side-effect, and dynamic)
   src = src.replace(/(\bfrom\s*)['"]node:crypto['"]/g, (_, prefix) => `${prefix}'${nodeCryptoShimKey}'`);
+  src = src.replace(/(\bimport\s+)['"]node:crypto['"]/g, (_, prefix) => `${prefix}'${nodeCryptoShimKey}'`);
   src = src.replace(/(\bimport\s*\(\s*)['"]node:crypto['"](\s*\))/g, (_, prefix, suffix) => `${prefix}'${nodeCryptoShimKey}'${suffix}`);
   src = src.replace(/(\bfrom\s*)['"](?:node:)?buffer['"]/g, (_, prefix) => `${prefix}'${bufferShimKey}'`);
+  src = src.replace(/(\bimport\s+)['"](?:node:)?buffer['"]/g, (_, prefix) => `${prefix}'${bufferShimKey}'`);
   src = src.replace(/(\bimport\s*\(\s*)['"](?:node:)?buffer['"](\s*\))/g, (_, prefix, suffix) => `${prefix}'${bufferShimKey}'${suffix}`);
 
   // Rewrite relative static, side-effect, and dynamic ESM imports (.js & .mjs)
@@ -239,15 +241,27 @@ function bundleOfflineJanusBranchModules(gitRef) {
 
   function rewriteOfflineSource(rawSrc, relMap = {}) {
     let src = scrubLocalIdentity(rawSrc);
-    src = src.replace(/(\bfrom\s*)['"]node:crypto['"]/g, (_, p) => `${p}'${nodeCryptoShimKey}'`);
-    src = src.replace(/(\bfrom\s*)['"]node:fs['"]/g, (_, p) => `${p}'${fsShimKey}'`);
-    src = src.replace(/(\bfrom\s*)['"]node:path['"]/g, (_, p) => `${p}'${pathShimKey}'`);
-    src = src.replace(/(\bfrom\s*)['"]node:url['"]/g, (_, p) => `${p}'${urlShimKey}'`);
-    src = src.replace(/(\bfrom\s*)['"]node:assert\/strict['"]/g, (_, p) => `${p}'${assertShimKey}'`);
+    const builtinMap = [
+      ['node:crypto', nodeCryptoShimKey],
+      ['node:fs', fsShimKey],
+      ['node:path', pathShimKey],
+      ['node:url', urlShimKey],
+      ['node:assert/strict', assertShimKey],
+    ];
+    for (const [spec, targetKey] of builtinMap) {
+      const escSpec = spec.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      src = src.replace(new RegExp(`(\\bfrom\\s*)['"]${escSpec}['"]`, 'g'), (_, p) => `${p}'${targetKey}'`);
+      src = src.replace(new RegExp(`(\\bimport\\s+)['"]${escSpec}['"]`, 'g'), (_, p) => `${p}'${targetKey}'`);
+      src = src.replace(new RegExp(`(\\bimport\\s*\\(\\s*)['"]${escSpec}['"](\\s*\\))`, 'g'), (_, p, s) => `${p}'${targetKey}'${s}`);
+    }
     src = src.replace(/(\bfrom\s*)['"](?:node:)?buffer['"]/g, (_, p) => `${p}'${bufferShimKey}'`);
+    src = src.replace(/(\bimport\s+)['"](?:node:)?buffer['"]/g, (_, p) => `${p}'${bufferShimKey}'`);
+    src = src.replace(/(\bimport\s*\(\s*)['"](?:node:)?buffer['"](\s*\))/g, (_, p, s) => `${p}'${bufferShimKey}'${s}`);
     for (const [relSpec, targetKey] of Object.entries(relMap)) {
       const escSpec = relSpec.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       src = src.replace(new RegExp(`(\\bfrom\\s*)['"]${escSpec}['"]`, 'g'), (_, p) => `${p}'${targetKey}'`);
+      src = src.replace(new RegExp(`(\\bimport\\s+)['"]${escSpec}['"]`, 'g'), (_, p) => `${p}'${targetKey}'`);
+      src = src.replace(new RegExp(`(\\bimport\\s*\\(\\s*)['"]${escSpec}['"](\\s*\\))`, 'g'), (_, p, s) => `${p}'${targetKey}'${s}`);
     }
     return src;
   }
@@ -283,6 +297,7 @@ function parseBuildArgs(argv) {
     outPath: null,
     gateSecret: process.env.TD613_RECON_SALON_LOCAL_GATE_SECRET || '',
     gateSecretFile: process.env.TD613_RECON_SALON_LOCAL_GATE_SECRET_FILE || '',
+    preserveVerifierFromHtml: '',
     generateKeyPath: '',
     gateIterations: Math.max(120_000, LOCAL_GATE_DEFAULT_ITERATIONS),
     gateSaltHex: process.env.TD613_RECON_SALON_LOCAL_GATE_SALT_HEX || '',
@@ -296,6 +311,9 @@ function parseBuildArgs(argv) {
       i += 1;
     } else if (arg === '--gate-secret-file' && argv[i + 1]) {
       opts.gateSecretFile = argv[i + 1];
+      i += 1;
+    } else if (arg === '--preserve-verifier-from-html' && argv[i + 1]) {
+      opts.preserveVerifierFromHtml = argv[i + 1];
       i += 1;
     } else if (arg === '--generate-local-gate-key' && argv[i + 1]) {
       opts.generateKeyPath = argv[i + 1];
@@ -319,17 +337,77 @@ function parseBuildArgs(argv) {
   return opts;
 }
 
+function resolveRealDeepest(absTargetPath) {
+  let cur = resolve(absTargetPath);
+  const tail = [];
+  while (!existsSync(cur)) {
+    const parent = dirname(cur);
+    if (parent === cur) break;
+    tail.unshift(cur.slice(parent.length).replace(/^[\\/]+/, ''));
+    cur = parent;
+  }
+  const baseReal = existsSync(cur) ? realpathSync(cur) : cur;
+  return tail.length > 0 ? resolve(baseReal, ...tail) : baseReal;
+}
+
 function assertPathOutsideRepository(absTargetPath) {
-  const repoRoot = resolve(process.cwd());
-  const rel = relative(repoRoot, absTargetPath);
-  if (rel === '' || (!rel.startsWith('..') && !/^[a-zA-Z]:/.test(rel))) {
+  const repoRoot = realpathSync(resolve(process.cwd()));
+  const realTarget = resolveRealDeepest(absTargetPath);
+  const rel = relative(repoRoot, realTarget);
+  const isOutside = rel === '..' || rel.startsWith('../') || rel.startsWith('..\\') || isAbsolute(rel);
+  if (!isOutside) {
     throw new Error('REFUSED_KEY_WRITE_INSIDE_REPOSITORY: Local operator gate key files must live strictly outside the Git repository.');
   }
+}
+
+function extractPreservedVerifierFromHtml(htmlPath) {
+  const absHtml = resolve(htmlPath);
+  if (!existsSync(absHtml)) {
+    throw new Error(`MISSING_PRESERVE_VERIFIER_HTML: ${absHtml}`);
+  }
+  const rawHtml = readText(absHtml);
+  const m = rawHtml.match(/<script[^>]*id="td613-local-gate-verifier"[^>]*>([\s\S]*?)<\/script>/i);
+  if (!m) {
+    throw new Error(`NO_LOCAL_GATE_VERIFIER_TAG_IN_HTML: ${absHtml}`);
+  }
+  const parsed = JSON.parse(m[1].replace(/\\u003c/g, '<'));
+  if (
+    parsed.algorithm !== 'PBKDF2-HMAC-SHA256'
+    || !Number.isInteger(parsed.iterations)
+    || parsed.iterations < LOCAL_GATE_MIN_ITERATIONS
+    || !/^[0-9a-f]{32,128}$/i.test(String(parsed.salt_hex || ''))
+    || !/^[0-9a-f]{64}$/i.test(String(parsed.verifier_hex || ''))
+  ) {
+    throw new Error(`INVALID_PRESERVED_VERIFIER_IN_HTML: ${absHtml}`);
+  }
+  const verifierHex = String(parsed.verifier_hex).toLowerCase();
+  const saltHex = String(parsed.salt_hex).toLowerCase();
+  const keyFingerprint = sha256Buf(Buffer.from(verifierHex, 'hex')).slice(0, 12);
+  return {
+    schema: LOCAL_GATE_VERIFIER_SCHEMA,
+    mode: 'PBKDF2_VERIFIER_LOCKED',
+    algorithm: 'PBKDF2-HMAC-SHA256',
+    iterations: parsed.iterations,
+    salt_hex: saltHex,
+    verifier_hex: verifierHex,
+    key_fingerprint_sha256_prefix: keyFingerprint,
+  };
 }
 
 function buildLocalGateVerifier(opts) {
   let secretPlain = '';
   let generatedKeyFile = null;
+
+  if (opts.preserveVerifierFromHtml) {
+    if (opts.generateKeyPath || opts.gateSecretFile || opts.gateSecret) {
+      throw new Error('CONFLICTING_GATE_OPTIONS: --preserve-verifier-from-html cannot be combined with --gate-secret, --gate-secret-file, or --generate-local-gate-key.');
+    }
+    return {
+      secretPlain: '',
+      generatedKeyFile: null,
+      verifier: extractPreservedVerifierFromHtml(opts.preserveVerifierFromHtml),
+    };
+  }
 
   if (opts.generateKeyPath) {
     const absKeyPath = resolve(opts.generateKeyPath);
@@ -377,7 +455,7 @@ function buildLocalGateVerifier(opts) {
     ? Buffer.from(opts.gateSaltHex, 'hex')
     : crypto.randomBytes(16);
   const derived = crypto.pbkdf2Sync(secretPlain, saltBuf, opts.gateIterations, 32, 'sha256');
-  const keyFingerprint = sha256Buf(Buffer.from(secretPlain, 'utf8')).slice(0, 12);
+  const keyFingerprint = sha256Buf(derived).slice(0, 12);
 
   return {
     secretPlain,
@@ -417,9 +495,11 @@ for (const name of MATERIAL_NAMES) {
   verifiedMaterials[name] = {
     bytes: matBuf.length,
     sha256: sha256Buf(matBuf),
+    base64: matBuf.toString('base64'),
   };
 }
 
+const provBuf = readFileSync(posix.join(SALON_DIR, 'preview-provenance.json'));
 const v21ProvenanceObj = {
   schema: 'td613.tetra-prism-613.frozen-v21-provenance/v1',
   frozen_source_commit: '9d88e3c4d98d3f3df3d718bf9c3325c5ebc4e0b0',
@@ -428,7 +508,17 @@ const v21ProvenanceObj = {
   read_only_verified: true,
   materials: verifiedMaterials,
 };
+const embeddedArchiveObj = {
+  schema: 'td613.recon-salon.embedded-archive/v1',
+  frozen_source_commit: '9d88e3c4d98d3f3df3d718bf9c3325c5ebc4e0b0',
+  self_contained: true,
+  materials: verifiedMaterials,
+  previewProvenance: JSON.parse(provBuf.toString('utf8')),
+  previewProvenanceBase64: provBuf.toString('base64'),
+  previewProvenanceSha256: sha256Buf(provBuf),
+};
 const safeV21Json = scrubLocalIdentity(JSON.stringify(v21ProvenanceObj)).replace(/</g, '\\u003c');
+const safeEmbeddedArchiveJson = scrubLocalIdentity(JSON.stringify(embeddedArchiveObj)).replace(/</g, '\\u003c');
 
 // 2b. Embed Genesis 0x00-A/B, Verbatim Q01-Q87, Pectra Hardfork.Prague 5/5 receipt, and Exp XV-XVI VLM summaries
 const embeddedPrismDataObj = {
@@ -496,7 +586,8 @@ let indexHtml = scrubLocalIdentity(readText(`${PRISM_DIR}/index.html`))
   .replace(
     /<script type="module" src="\.\/tetra-prism-613-app\.js"><\/script>/,
     () => [
-      `<script id="td613-embedded-v21-provenance" type="application/json">${safeV21Json}</script>`,
+      `<script id="td613-embedded-archive" type="application/json">${safeEmbeddedArchiveJson}</script>`,
+      `  <script id="td613-embedded-v21-provenance" type="application/json">${safeV21Json}</script>`,
       `  <script id="td613-embedded-prism-data" type="application/json">${safePrismDataJson}</script>`,
       `  <script id="td613-local-gate-verifier" type="application/json">${safeGateVerifierJson}</script>`,
       `  <script id="td613-local-server" type="text/plain" data-encoding="base64">${pyB64}</script>`,

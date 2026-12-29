@@ -1243,3 +1243,44 @@ test('RPB-11, RPB-12, RPB-13, RPB-14 & HMA-R01/R10/R11: Offline degradation, RPC
   const exportedTotal = JSON.parse(JSON.stringify(bigMat.json.data)).identifiers.length;
   assert.equal(exportedTotal, bigMat.json.data.identifiers.length);
 });
+
+test('RP-TP-46.4, RP-TP-52 & RP-TP-55.2: SVD recovery conditioning, V3.3 replay flag, coupled DRO, Buffer/Ed25519 shims & BIP-39 HTTP 400', async () => {
+  const { evaluateApertureDroCrossEnvelope } = await import('../app/engine/recon-salon-v3/house-of-many-addresses/v41-assurance-kernel.js');
+  const { default: BufferShim } = await import('../app/wild-field/recon-salon/standalone/buffer-shim.js').catch(() => ({ default: null }));
+  const cryptoShim = await import('../app/wild-field/recon-salon/standalone/node-crypto-shim.js');
+
+  const mut = runMutationTestingAssay();
+  assert.equal(mut.live_engine_sanity.installed_aperture_flag, APERTURE_V33_REPLAY_STABILITY);
+  assert.equal(mut.live_engine_sanity.v32_baseline_replay_stability, APERTURE_V32_REPLAY_STABILITY);
+
+  const rec = runDollhouseRecoveryExperiment();
+  assert.ok(rec.aperture.ill_condition_number > rec.aperture.well_condition_number * 10);
+  assert.equal(rec.aperture.identifiability_improved_by_orthogonal_probe, true);
+
+  const dro = evaluateApertureDroCrossEnvelope({ rho: 0.546 });
+  assert.equal(dro.monotonic_dro_risk_under_contamination, true);
+  assert.ok(dro.coupled_huber_dro_curve.every((r) => typeof r.coupled_tv_radius === 'number' && r.coupled_tv_radius >= r.radius_epsilon));
+
+  // RP-TP-55.2: Ed25519 DER SPKI stripping + signature verification
+  const kp = cryptoShim.generateKeyPairSync('ed25519');
+  const derPub = kp.publicKey.export();
+  const importedPub = cryptoShim.createPublicKey({ key: derPub });
+  const msg = new TextEncoder().encode('td613-spki-verify');
+  const sig = cryptoShim.sign(null, msg, kp.privateKey);
+  assert.equal(cryptoShim.verify(null, msg, importedPub, sig), true);
+  if (BufferShim) {
+    assert.equal(BufferShim.from('0xdeadbeef', 'hex').toString('hex'), 'deadbeef');
+  }
+
+  // RP-TP-46.4: BIP-39 mnemonic rejected HTTP 400 on /local-api/unbraided/janus-v4-bridge & compact_smoke forwarded
+  const eng = createStandaloneEngine({ mode: 'STANDALONE_FILE' });
+  const badV4 = await eng.handle('POST', '/local-api/unbraided/janus-v4-bridge', {
+    case_digest_or_manifest: TEST_MNEMONIC,
+  });
+  assert.equal(badV4.status, 400);
+  const fus = await eng.handle('POST', '/local-api/unbraided/zeta-bo-fusion', {
+    compact_smoke: true,
+    include_50_mutant_crucible: false,
+  });
+  assert.equal(fus.status, 200);
+});

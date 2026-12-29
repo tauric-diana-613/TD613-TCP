@@ -390,11 +390,33 @@ function verifyEd25519WithQualifiedOverride({ publicKey, message, signature, qua
 const SPKI_PREFIX = Uint8Array.from([0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x03, 0x21, 0x00]);
 function createPrivateKey({ key }) { return { _seed: Uint8Array.from(key.subarray(key.length - 32)) }; }
 function createPublicKey(obj) {
-  const pub = obj._seed ? edSecret(obj._seed).pub : obj._pub;
+  let pub = null;
+  if (obj && obj._seed) {
+    pub = edSecret(obj._seed).pub;
+  } else if (obj && obj._pub) {
+    pub = toU8(obj._pub);
+  } else if (obj && obj.key) {
+    const raw = toU8(obj.key);
+    const hasSpkiPrefix = raw.length === 44 && SPKI_PREFIX.every((b, idx) => raw[idx] === b);
+    pub = hasSpkiPrefix ? Uint8Array.from(raw.subarray(SPKI_PREFIX.length)) : Uint8Array.from(raw.subarray(raw.length - 32));
+  } else if (obj instanceof Uint8Array || ArrayBuffer.isView(obj)) {
+    const raw = toU8(obj);
+    const hasSpkiPrefix = raw.length === 44 && SPKI_PREFIX.every((b, idx) => raw[idx] === b);
+    pub = hasSpkiPrefix ? Uint8Array.from(raw.subarray(SPKI_PREFIX.length)) : Uint8Array.from(raw.subarray(raw.length - 32));
+  }
   return { _pub: pub, export: () => out(cat(SPKI_PREFIX, pub)) };
 }
 const edSignApi = (_alg, msg, priv) => out(edSign(priv._seed, toU8(msg)));
-const edVerifyApi = (_alg, msg, pubObj, sig) => edVerify(pubObj._pub, toU8(msg), sig);
+const edVerifyApi = (_alg, msg, pubObj, sig) => edVerify(pubObj?._pub ? toU8(pubObj._pub) : toU8(pubObj), toU8(msg), toU8(sig));
+function generateKeyPairSync(type) {
+  if (String(type).toLowerCase() !== 'ed25519') {
+    throw new Error(`KEYPAIR_TYPE_UNSUPPORTED_IN_STANDALONE:${type}`);
+  }
+  const seed = randomBytes(32);
+  const privateKey = createPrivateKey({ key: seed });
+  const publicKey = createPublicKey(privateKey);
+  return { publicKey, privateKey };
+}
 
 // ---- AES-256-GCM ----
 const SBOX = (() => {
@@ -576,8 +598,14 @@ const scryptSync = (pw, salt, len, o = {}) => {
 
 const shimCrypto = {
   createHash, createHmac, pbkdf2Sync, scryptSync, createECDH, createPrivateKey, createPublicKey,
+  generateKeyPairSync,
   sign: edSignApi, verify: edVerifyApi, verifyEd25519WithQualifiedOverride,
   createCipheriv, createDecipheriv, randomBytes, timingSafeEqual,
 };
 export default shimCrypto;
-export { createHash, createHmac, pbkdf2Sync, scryptSync, createECDH, createCipheriv, createDecipheriv, randomBytes, timingSafeEqual, verifyEd25519WithQualifiedOverride };
+export {
+  createHash, createHmac, pbkdf2Sync, scryptSync, createECDH,
+  createPrivateKey, createPublicKey, generateKeyPairSync,
+  edSignApi as sign, edVerifyApi as verify,
+  createCipheriv, createDecipheriv, randomBytes, timingSafeEqual, verifyEd25519WithQualifiedOverride,
+};

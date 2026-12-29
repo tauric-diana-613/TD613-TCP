@@ -120,18 +120,52 @@ test('QM-5: Seam Router propagates live Stage 1/2/RPC deficits into Quadridirect
   assert.ok(res.stage_summaries.stage_3_custody_tribunal_rest.ch11_quadridirectional_held_cells > 0);
 });
 
-test('QM-6: Standalone engine POST /local-api/unbraided/quadridirectional-matrix enforces 200 / 403 airlock / 400 wallet-secret guard', async () => {
+test('QM-6: Standalone engine POST /local-api/unbraided/quadridirectional-matrix enforces 200 / 403 airlock / 400 wallet-secret guard & truthful compact_smoke', async () => {
   const engine = createStandaloneEngine({ runtimeMode: 'BROWSER_STANDALONE' });
 
-  const okRes = await engine.handle('POST', '/local-api/unbraided/quadridirectional-matrix', {
+  // RP-TP-23 / RP-TP-49: compact_smoke=true defers Tier-2 faces and NEVER claims all_verified=true
+  const smokeRes = await engine.handle('POST', '/local-api/unbraided/quadridirectional-matrix', {
     compact_smoke: true,
     include_60_mutant_crucible: false,
   });
-  assert.equal(okRes.status, 200);
-  assert.equal(okRes.json.ok, true);
-  assert.equal(okRes.json.data.schema, `${QUADRIDIRECTIONAL_MATRIX_SCHEMA}:local-api`);
-  assert.equal(okRes.json.data.all_verified, true);
-  assert.equal(okRes.json.data.matrix_16_cells.total_cells, 16);
+  assert.equal(smokeRes.status, 200);
+  assert.equal(smokeRes.json.ok, true);
+  assert.equal(smokeRes.json.data.schema, `${QUADRIDIRECTIONAL_MATRIX_SCHEMA}:local-api`);
+  assert.equal(smokeRes.json.data.tier2_deferred, true);
+  assert.equal(smokeRes.json.data.smoke_tier1_verified, true);
+  assert.equal(smokeRes.json.data.all_verified, false);
+  assert.equal(smokeRes.json.data.matrix_16_cells.total_cells, 16);
+
+  // Full non-smoke evaluation verifies all 4 ternary faces -> all_verified === true
+  const fullRes = await engine.handle('POST', '/local-api/unbraided/quadridirectional-matrix', {
+    compact_smoke: false,
+    include_60_mutant_crucible: false,
+  });
+  assert.equal(fullRes.status, 200);
+  assert.equal(fullRes.json.data.tier2_deferred, false);
+  assert.equal(fullRes.json.data.all_verified, true);
+
+  // Hostile negative controls: legTaints & upstreamStage2Clean=false propagate causally
+  const stage2Held = runQuadridirectionalFourArchiveMatrixSuite({
+    compactSmoke: false,
+    include60MutantCrucible: false,
+    upstreamStage2Clean: false,
+    legTaints: [true, false, false, false],
+  });
+  const f234 = stage2Held.ternary_4_faces.faces.find((f) => f.face_id === 'FACE_F234');
+  assert.equal(f234.upstream_stage2_clean, false);
+  assert.equal(f234.disposition, 'HOLD_UPSTREAM_STAGE2_DEFICIT');
+  assert.equal(stage2Held.causal_clean, false);
+  assert.ok(stage2Held.matrix_16_cells.held_cell_count > 0);
+
+  // Invalid airlockPayload fails closed inside FACE_F134 without uncaught throw
+  const badAirlockFaces = auditFourTernarySimplexFaces({
+    airlockPayload: { signing_authority: true },
+    compactSmoke: true,
+  });
+  const f134 = badAirlockFaces.faces.find((f) => f.face_id === 'FACE_F134');
+  assert.equal(f134.disposition, 'FACE_F134_AIRLOCK_HELD');
+  assert.equal(f134.all_invariants_verified, false);
 
   const airlockFail = await engine.handle('POST', '/local-api/unbraided/quadridirectional-matrix', {
     context: {

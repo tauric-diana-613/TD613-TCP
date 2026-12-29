@@ -76,14 +76,28 @@ export function createDefaultLocus03State() {
   };
 }
 
-function parseBraidWord(csv, fallback) {
-  const arr = String(csv || '')
+// RP-TP-51: Strict Artin B_4 braid word parser — rejects non-integers, 0, or |g| >= strandCountN (no silent fallback)
+function parseStrictBraidWord(csv, strandCountN = 4) {
+  const maxGen = strandCountN - 1;
+  const tokens = String(csv || '')
     .split(/[,\s]+/)
     .map((x) => x.trim())
-    .filter((x) => x.length > 0)
-    .map((x) => Number(x))
-    .filter((n) => Number.isInteger(n) && n !== 0 && Math.abs(n) <= 6);
-  return arr.length > 0 ? arr : fallback;
+    .filter((x) => x.length > 0);
+  if (tokens.length === 0) {
+    return { valid: false, error: 'EMPTY_BRAID_WORD', word: [] };
+  }
+  const word = [];
+  for (const tok of tokens) {
+    if (!/^[+-]?\d+$/.test(tok)) {
+      return { valid: false, error: `INVALID_BRAID_TOKEN:${tok}`, word: [] };
+    }
+    const n = Number(tok);
+    if (!Number.isInteger(n) || n === 0 || Math.abs(n) > maxGen) {
+      return { valid: false, error: `OUT_OF_RANGE_B${strandCountN}_GENERATOR:${tok} (valid ±1..±${maxGen})`, word: [] };
+    }
+    word.push(n);
+  }
+  return { valid: true, error: null, word };
 }
 
 export function renderLocus03(plate, ctx) {
@@ -100,9 +114,18 @@ export function renderLocus03(plate, ctx) {
   const prime613Nt = verifyPrime613ExactNumberTheory();
   const prime613Disp = evaluatePrime613DispersiveOperator();
   const moireAssay = runFourStratumMoireStratigraphyAssay({ twistAngleRad: s.twistRad });
-  const obsWord = parseBraidWord(s.braidObservedCsv, [1, 2, 1]);
-  const expWord = parseBraidWord(s.braidExpectedCsv, [2, 1, 2]);
-  const braidAudit = verifyArtinBraidAuthorization({ observedWord: obsWord, expectedWord: expWord, strandCountN: 4 });
+  const obsParsed = parseStrictBraidWord(s.braidObservedCsv, 4);
+  const expParsed = parseStrictBraidWord(s.braidExpectedCsv, 4);
+  const obsWord = obsParsed.word;
+  const expWord = expParsed.word;
+  const braidAudit = (obsParsed.valid && expParsed.valid)
+    ? verifyArtinBraidAuthorization({ observedWord: obsWord, expectedWord: expWord, strandCountN: 4 })
+    : {
+        admitted: false,
+        same_endpoint_not_same_history: false,
+        disposition: 'REJECT_MALFORMED_BRAID_WORD',
+        error: obsParsed.error || expParsed.error,
+      };
   const quoteRec = verifyThreeWayQuoteReconciliation();
   const filteredSwrs = s.chamberFilter === 'ALL'
     ? SWR_01_TO_SWR_36_REGISTRY
@@ -115,7 +138,12 @@ export function renderLocus03(plate, ctx) {
     if (!searchNorm) return true;
     return qid.toLowerCase().includes(searchNorm) || String(quotesMap[qid] || '').toLowerCase().includes(searchNorm);
   });
-  const activeQuoteText = quotesMap[s.selectedQuoteId] || (matchingQuoteIds[0] ? quotesMap[matchingQuoteIds[0]] : '');
+  if (matchingQuoteIds.length > 0 && !matchingQuoteIds.includes(s.selectedQuoteId)) {
+    s.selectedQuoteId = matchingQuoteIds[0];
+  } else if (matchingQuoteIds.length === 0) {
+    s.selectedQuoteId = '';
+  }
+  const activeQuoteText = (s.selectedQuoteId && quotesMap[s.selectedQuoteId]) ? quotesMap[s.selectedQuoteId] : '';
 
   plate.innerHTML = `
     <div class="tp-bench-header">
@@ -208,7 +236,7 @@ export function renderLocus03(plate, ctx) {
           <button type="button" id="tp-cocycle-trap-btn" class="tp-btn tp-btn-danger tp-btn-sm">Trigger 1-Cocycle Frame-Access Trap</button>
         </div>
         <div class="tp-kv-grid">
-          <div class="tp-kv"><span class="tp-kv-k">Dehornoy B₄ Result</span><span class="tp-kv-v">admitted=${braidAudit.admitted} · same_endpoint_not_history=${Boolean(braidAudit.same_endpoint_not_same_history)}</span></div>
+          <div class="tp-kv"><span class="tp-kv-k">Dehornoy B₄ Result</span><span class="tp-kv-v">admitted=${braidAudit.admitted} · same_endpoint_not_history=${Boolean(braidAudit.same_endpoint_not_same_history)}${braidAudit.error ? ` · error=${esc(braidAudit.error)}` : ''}</span></div>
           <div class="tp-kv"><span class="tp-kv-k">1-Cocycle Frame Tripwire</span><span class="tp-kv-v">${s.cocycleTrapResult ? esc(s.cocycleTrapResult.disposition) : 'Click Trigger 1-Cocycle Frame-Access Trap'}</span></div>
         </div>
       </section>
@@ -244,15 +272,17 @@ export function renderLocus03(plate, ctx) {
         </div>
         <div class="tp-controls-row">
           <input id="tp-quote-search" class="tp-input" style="flex:1 1 200px;" placeholder="Search Q01..Q87 text or ID…" value="${esc(s.quoteSearch)}">
-          <select id="tp-quote-select" class="tp-select" style="width:auto; min-width:120px;">
-            ${(matchingQuoteIds.length > 0 ? matchingQuoteIds : ['Q01']).map((qid) => `<option value="${esc(qid)}" ${s.selectedQuoteId === qid ? 'selected' : ''}>${esc(qid)}</option>`).join('')}
+          <select id="tp-quote-select" class="tp-select" style="width:auto; min-width:120px;" ${matchingQuoteIds.length === 0 ? 'disabled' : ''}>
+            ${matchingQuoteIds.length > 0
+              ? matchingQuoteIds.map((qid) => `<option value="${esc(qid)}" ${s.selectedQuoteId === qid ? 'selected' : ''}>${esc(qid)}</option>`).join('')
+              : '<option value="">(0 matches)</option>'}
           </select>
           <select id="tp-chamber-select" class="tp-select" style="width:auto; min-width:150px;">
             <option value="ALL" ${s.chamberFilter === 'ALL' ? 'selected' : ''}>All 12 Chambers (36 SWRs)</option>
             ${Object.keys(CHAMBER_QUOTE_MAP).map((ch) => `<option value="${ch}" ${s.chamberFilter === ch ? 'selected' : ''}>Chamber ${ch} (${CHAMBER_QUOTE_MAP[ch].length} quotes)</option>`).join('')}
           </select>
         </div>
-        ${activeQuoteText ? `<pre id="tp-quote-verbatim-out" class="tp-output" style="margin-bottom:10px;">${esc(s.selectedQuoteId)}:\n${esc(activeQuoteText)}</pre>` : ''}
+        <pre id="tp-quote-verbatim-out" class="tp-output" style="margin-bottom:10px;">${activeQuoteText ? `${esc(s.selectedQuoteId)}:\n${esc(activeQuoteText)}` : `No matching quotes for "${esc(s.quoteSearch)}".`}</pre>
         <ul class="tp-list" style="max-height:170px; overflow:auto; margin-bottom:10px;">
           ${filteredSwrs.map((swr) => `<li><code>${esc(swr.id)}</code> [Ch ${esc(swr.chamber)}] · ${swr.quotes.length} quotes (${esc(swr.quotes.join(', '))}) · <code>${esc(swr.primary_surface)}</code></li>`).join('')}
         </ul>
@@ -347,8 +377,8 @@ export function renderLocus03(plate, ctx) {
   });
 
   document.getElementById('tp-cocycle-trap-btn').addEventListener('click', () => {
-    const vault = createOneCocycleEdgeVault({ secretResidue: 421, cycleLengthM: 4, seed: 613 });
-    s.cocycleTrapResult = accessOneCocycleVault({ vault, queryType: 'FRAME_COCHAIN_QUERY' });
+    const vault = createOneCocycleEdgeVault({ secret: 421n, modulusQ: 613n, cycleLengthM: 4, seed: 613n });
+    s.cocycleTrapResult = accessOneCocycleVault({ vault, queryKind: 'FRAME_COCHAIN_QUERY' });
     renderLocus03(plate, ctx);
   });
 
@@ -358,12 +388,26 @@ export function renderLocus03(plate, ctx) {
       try {
         if (ch === 'ch3') {
           const sub = evaluateOfflineSubspaceDiscriminator({
-            sourceText: s.genesisSourceText,
+            baselineText: s.genesisSourceText,
             candidateText: s.genesisCandidateText,
+            protectedLiterals: [],
           });
-          const ont = evaluateCounterPanopticOntologyCustody({ text: s.genesisCandidateText });
-          const loop = runFourModeAntiEntityResolutionLoop({ text: s.genesisCandidateText });
-          const p14 = evaluatePhase14Candidate({ sourceText: s.genesisSourceText, candidateText: s.genesisCandidateText });
+          const ont = evaluateCounterPanopticOntologyCustody({
+            sourceText: s.genesisSourceText,
+            outputText: s.genesisCandidateText,
+            protectedLiterals: [],
+          });
+          const loop = runFourModeAntiEntityResolutionLoop({
+            mode: 'rotating-mask',
+            baselineText: s.genesisSourceText,
+            messages: [s.genesisSourceText, s.genesisCandidateText],
+            protectedLiterals: [],
+          });
+          const p14 = evaluatePhase14Candidate({
+            source_text: s.genesisSourceText,
+            candidate_text: s.genesisCandidateText,
+            protected_literals: [],
+          });
           s.chamberRuns.ch3 = {
             subspace_requires_rotation: sub.requires_structural_rotation,
             ontology_custody_preserved: ont.custody_preserved,
@@ -372,34 +416,38 @@ export function renderLocus03(plate, ctx) {
           };
         } else if (ch === 'ch4') {
           const prcs = auditPrscANarrowingAndZeroBounce({
-            domainCardinality: 64,
-            kCardinality: 16,
-            kappaCardinality: 8,
-            budgetCardinality: 4,
-            emittedCardinality: 1,
+            domainIds: ['d1', 'd2', 'd3', 'd4'],
+            retrievedCkIds: ['d1', 'd2', 'd3'],
+            capacityCkappaIds: ['d1', 'd2'],
+            projectedCbIds: ['d1'],
+            registeredEventIds: ['d1'],
+            validInteractionCount: 1,
+            registeredBounceCount: 0,
           });
           const chorus = await auditChorusInflationAndPreemptionLag(
             [
-              { id: 'doc1', text: 'Oversight board recorded contamination at north harbor pier nine.' },
-              { id: 'doc2', text: 'Oversight board recorded contamination at north harbor pier nine.' },
-              { id: 'doc3', text: 'Independent basin sensor logged anomalous chloride rise.' },
+              { id: 'doc1', origin_lineage_id: 'SYND_ROOT', text: 'Oversight board recorded contamination at north harbor pier nine.' },
+              { id: 'doc2', origin_lineage_id: 'SYND_ROOT', text: 'Oversight board recorded contamination at north harbor pier nine.' },
+              { id: 'doc3', origin_lineage_id: 'INDEP_BASIN', text: 'Independent basin sensor logged anomalous chloride rise.' },
             ],
-            [
-              { from: 'doc1', to: 'doc2', type: 'SYNDICATION' },
-            ],
-            { timing: { preemption_delta_ms: -420 } },
+            [],
+            { timing: { t_op: 100, t_inst: 400, t_PDS: 100, t_IRE: 520, dismissal_count: 2, validation_count: 1 } },
           );
           const phil = auditBridgeNodeDirectedPhilology({
-            sourceText: 'The oversight board rejected the permit because of contamination.',
-            candidateText: 'Contamination caused the oversight board to approve the permit.',
+            originalBridgeText: 'The oversight board rejected the permit because of contamination.',
+            adversarialParaphraseText: 'Contamination caused the oversight board to approve the permit.',
           });
           s.chamberRuns.ch4 = {
             zero_bounce: prcs.zero_bounce_audit?.disposition ?? prcs.disposition,
-            chorus_effective_n: chorus.payload?.effective_independent_witness_count ?? chorus.effective_independent_witness_count ?? 1,
-            philology_contradiction: phil.relation_contradiction_detected ?? phil.contradiction_detected ?? true,
+            chorus_effective_n: chorus.payload?.effective_independent_witness_count ?? chorus.effective_independent_witness_count,
+            philology_contradiction: Boolean(phil.relation_contradiction_detected),
+            philology_disposition: phil.disposition,
           };
         } else if (ch === 'ch5') {
-          const het = evaluateAntiHeterodyneCarrierGuard({ crossChannelCorrelation: 0.96, carrierNoiseCovariance: [[1, 0.96], [0.96, 1]] });
+          const het = evaluateAntiHeterodyneCarrierGuard({
+            carrierCorrelationRho: 0.96,
+            carrierNoiseCovariance: [[1, 0.96], [0.96, 1]],
+          });
           const deEc = evaluateCorrelationAssistedDeEclipsing();
           s.chamberRuns.ch5 = {
             heterodyne_disposition: het.disposition,
@@ -442,13 +490,20 @@ export function renderLocus03(plate, ctx) {
             ],
           });
           const ledger = new ReceiverCumulativeKnowledgeLedger();
-          const r1 = ledger.evaluateAndRecordRelease({ receiverId: 'rcv', secretDomain: [0, 1], releaseId: 'rel1', channelRowDistribution: [[0.5, 0.5], [0.5, 0.5]], revealRule: (x, r) => r });
-          const r2 = ledger.evaluateAndRecordRelease({ receiverId: 'rcv', secretDomain: [0, 1], releaseId: 'rel2', channelRowDistribution: [[0.5, 0.5], [0.5, 0.5]], revealRule: (x, r) => x ^ r });
+          const jointPopulationRows = [
+            { secret: 0, obs: { c1: 0, c2: 0 }, weight: 0.25 },
+            { secret: 0, obs: { c1: 1, c2: 1 }, weight: 0.25 },
+            { secret: 1, obs: { c1: 0, c2: 1 }, weight: 0.25 },
+            { secret: 1, obs: { c1: 1, c2: 0 }, weight: 0.25 },
+          ];
+          const r1 = ledger.evaluateAndRecordRelease({ receiverId: 'rcv', releaseId: 'rel1', channelKey: 'c1', jointPopulationRows });
+          const r2 = ledger.evaluateAndRecordRelease({ receiverId: 'rcv', releaseId: 'rel2', channelKey: 'c2', jointPopulationRows });
           const strobe = evaluatePedagogueClockDecouplingAndAntiStrobe({ seed: 613 });
           s.chamberRuns.ch8_10 = {
             multicamel_disposition: camel.disposition,
             synergy_rel1_admitted: r1.admitted,
             synergy_rel2_disposition: r2.disposition,
+            synergy_J_bits: r2.five_surface_metrics?.synergy_J_bits,
             anti_strobe_admitted: strobe.admitted,
           };
         }

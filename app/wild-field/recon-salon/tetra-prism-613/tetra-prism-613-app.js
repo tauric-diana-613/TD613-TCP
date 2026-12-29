@@ -1,6 +1,5 @@
 // TETRA-PRISM 613 — Crownless 3-Simplex Optical Table (1 + 1 + 1 + 1 = 5 · Full Supershell)
 // Live-wired exclusively to TD613 pure-ESM engines (zero fake buttons, zero mocked green outputs, zero external CDNs).
-// Covenant: Khona\u200Clit-po · U+10D613 · TD613-Binding:#9B07D8B/SAC[X6ZNK5NO51] · SHI#:TD613-SH-9B07D8B-78C5B2F3
 
 import '../standalone/buffer-shim.js';
 import { createStandaloneEngine } from '../standalone/standalone-engine.js';
@@ -9,6 +8,7 @@ import { createTetraPrismCanvas } from './tetra-prism-613-canvas.js';
 import {
   createLiveOperatorState,
   terminateLocalOperatorBridgeSession,
+  wipeLiveOperatorWorkbenchRam,
 } from '../live-operator-workbench.js';
 import {
   LOCAL_GATE_VERIFIER_SCHEMA,
@@ -108,6 +108,27 @@ function fmtJson(obj) {
   }
 }
 
+let pendingExportAction = null;
+let lastFocusBeforeModal = null;
+let sessionGeneration = 0;
+const pendingTimers = new Set();
+
+function scheduleSessionTimeout(fn, delayMs) {
+  const gen = sessionGeneration;
+  const tid = setTimeout(() => {
+    pendingTimers.delete(tid);
+    if (gen !== sessionGeneration || !unlocked) return;
+    fn();
+  }, delayMs);
+  pendingTimers.add(tid);
+  return tid;
+}
+
+function clearAllSessionTimers() {
+  for (const tid of pendingTimers) clearTimeout(tid);
+  pendingTimers.clear();
+}
+
 function downloadBlobText(filename, content, mimeType) {
   const blob = new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
@@ -120,24 +141,82 @@ function downloadBlobText(filename, content, mimeType) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function exportReceiptJson(filename, payload) {
-  const safe = {
-    schema: 'td613.tetra-prism-613.receipt/v1',
-    exported_utc: new Date().toISOString(),
-    covenant_key: 'Khona\u200Clit-po',
-    no_scalar_crown: true,
-    human_closure_reserved: true,
-    signing_authority: false,
-    broadcast_authority: false,
-    empirical_replication_count: 0,
-    payload,
-  };
-  downloadBlobText(filename, `${JSON.stringify(safe, null, 2)}\n`, 'application/json');
+// RP-TP-26 = Option A & RP-TP-29: Unified 3-Button Export Consent Dialog (Zero window.confirm, Zero payload censorship)
+function openExportConsentDialog({ filename, kind, payload, markdownText }) {
+  const modal = document.getElementById('tp-export-modal');
+  const fnameEl = document.getElementById('tp-export-modal-filename');
+  const cleanBtn = document.getElementById('tp-export-clean');
+  if (!modal || !cleanBtn) return;
+  lastFocusBeforeModal = document.activeElement;
+  pendingExportAction = { filename, kind, payload, markdownText };
+  if (fnameEl) fnameEl.textContent = filename;
+  gateShell.inert = true;
+  modal.hidden = false;
+  cleanBtn.focus();
 }
 
-function exportReceiptMd(filename, markdownText) {
-  const full = `${markdownText}\n\n---\nCovenant: Khona\u200Clit-po · HUMAN_CLOSURE_RESERVED · no_scalar_crown = true · ⟐SAC[X6ZNK5NO51]\n`;
-  downloadBlobText(filename, full, 'text/markdown');
+function closeExportConsentDialog() {
+  const modal = document.getElementById('tp-export-modal');
+  pendingExportAction = null;
+  if (modal) modal.hidden = true;
+  if (unlocked && restVeil.hidden && bridgeDrawer.hidden) {
+    gateShell.inert = false;
+  }
+  if (lastFocusBeforeModal && typeof lastFocusBeforeModal.focus === 'function') {
+    try { lastFocusBeforeModal.focus(); } catch {}
+  }
+  lastFocusBeforeModal = null;
+}
+
+function commitExportConsentDecision(includeCovenantWrapper) {
+  const action = pendingExportAction;
+  closeExportConsentDialog();
+  if (!action) return;
+  const wrapperMeta = includeCovenantWrapper
+    ? {
+        mode: 'COVENANT_BINDING_OPT_IN',
+        personal_bindings_included: true,
+        payload_censorship: 'NONE',
+        binding: 'TD613-Binding:#9B07D8B/SAC[X6ZNK5NO51]',
+        shi_id: 'SHI#:TD613-SH-9B07D8B-78C5B2F3',
+        covenant_key: 'Khona\u200Clit-po',
+        namespace_glyph: '\u{10D613}',
+        principal: 'tauric.diana.613',
+        human_closure_reserved: true,
+      }
+    : {
+        mode: 'CLEAN_NON_PERSONAL',
+        personal_bindings_included: false,
+        payload_censorship: 'NONE',
+        human_closure_reserved: true,
+      };
+  if (action.kind === 'md') {
+    const footer = includeCovenantWrapper
+      ? '\n\n---\nCovenant: Khona\u200Clit-po · U+10D613 · TD613-Binding:#9B07D8B/SAC[X6ZNK5NO51] · HUMAN_CLOSURE_RESERVED (tauric.diana.613) · no_scalar_crown = true\n'
+      : '\n\n---\nTD613 Local Research Export · CLEAN_NON_PERSONAL · HUMAN_CLOSURE_RESERVED · no_scalar_crown = true · payload_censorship = NONE\n';
+    downloadBlobText(action.filename, `${action.markdownText}${footer}`, 'text/markdown');
+  } else {
+    const envelope = {
+      schema: 'td613.tetra-prism-613.receipt/v2',
+      exported_utc: new Date().toISOString(),
+      export_wrapper: wrapperMeta,
+      no_scalar_crown: true,
+      human_closure_reserved: true,
+      signing_authority: false,
+      broadcast_authority: false,
+      empirical_replication_count: 0,
+      payload: action.payload,
+    };
+    downloadBlobText(action.filename, `${JSON.stringify(envelope, null, 2)}\n`, 'application/json');
+  }
+}
+
+export function exportReceiptJson(filename, payload) {
+  openExportConsentDialog({ filename, kind: 'json', payload });
+}
+
+export function exportReceiptMd(filename, markdownText) {
+  openExportConsentDialog({ filename, kind: 'md', markdownText });
 }
 
 function readEmbeddedJsonScript(id, fallback = {}) {
@@ -153,8 +232,20 @@ function readEmbeddedJsonScript(id, fallback = {}) {
 }
 
 function readEmbeddedV21Provenance() {
+  const archive = readEmbeddedJsonScript('td613-embedded-archive', null);
   const parsed = readEmbeddedJsonScript('td613-embedded-v21-provenance', null);
+  if (archive && parsed) {
+    return { ...parsed, materials: archive.materials || parsed.materials || {} };
+  }
   if (parsed) return parsed;
+  if (archive) {
+    return {
+      frozen_source_commit: archive.frozen_source_commit || FROZEN_V21_COMMIT_SHA,
+      frozen_file_count: 20,
+      chambers: 7,
+      materials: archive.materials || {},
+    };
+  }
   return {
     frozen_source_commit: FROZEN_V21_COMMIT_SHA,
     frozen_file_count: 20,
@@ -237,31 +328,31 @@ const gateFileInput = document.getElementById('tp-gate-file-input');
 const gatePickBtn = document.getElementById('tp-gate-pick-file');
 const gateClearBtn = document.getElementById('tp-gate-clear-btn');
 const gateDevBox = document.getElementById('tp-gate-dev-box');
-const devBindInput = document.getElementById('tp-dev-bind-input');
-const devBindBtn = document.getElementById('tp-dev-bind-btn');
-
-function setGateFeedback(message, tone = 'neutral') {
-  gateFeedback.textContent = message;
-  gateFeedback.dataset.tone = tone;
-}
-
 function refreshGateChrome() {
   if (isValidLocalGateVerifier(activeVerifier)) {
     const fp = activeVerifier.key_fingerprint_sha256_prefix || 'verified';
     gateModePill.textContent = `MEMBRANE: PBKDF2 LOCKED (${fp})`;
     gateModePill.dataset.tone = 'ok';
-    gateDevBox.hidden = true;
+    if (gateDevBox) gateDevBox.hidden = true;
   } else {
+    // RP-TP-18: Strictly fail closed on UNKEYED_FAIL_CLOSED builds — never expose arbitrary-secret self-service bypass!
     gateModePill.textContent = 'MEMBRANE: UNKEYED FAIL-CLOSED';
     gateModePill.dataset.tone = 'hold';
-    gateDevBox.hidden = false;
+    if (gateDevBox) gateDevBox.hidden = true;
+    setGateFeedback('UNKEYED_FAIL_CLOSED: No valid salted PBKDF2-HMAC-SHA256 verifier is bound to this build. Arbitrary passphrases are refused.', 'error');
   }
 }
 
 async function attemptGateUnlock(rawCandidate) {
+  const genAtStart = sessionGeneration;
   const limit = rateLimiter.check();
   if (!limit.allowed) {
     setGateFeedback(`RATE_LIMITED: Too many failed attempts. Retry in ${limit.retryAfterSec}s.`, 'error');
+    return;
+  }
+  if (!isValidLocalGateVerifier(activeVerifier)) {
+    gateInput.value = '';
+    setGateFeedback('UNKEYED_FAIL_CLOSED: This build has no bound PBKDF2-HMAC-SHA256 verifier and refuses all unlock attempts.', 'error');
     return;
   }
   const secret = parseLocalGateSecretText(rawCandidate);
@@ -273,6 +364,7 @@ async function attemptGateUnlock(rawCandidate) {
   setGateFeedback('Deriving PBKDF2-HMAC-SHA256 in volatile RAM…', 'neutral');
   const verdict = await verifyLocalGateSecret(secret, activeVerifier);
   gateInput.value = '';
+  if (genAtStart !== sessionGeneration) return;
   if (!verdict.ok) {
     rateLimiter.recordFailure();
     setGateFeedback(`${verdict.code}: ${verdict.message}`, 'error');
@@ -282,8 +374,10 @@ async function attemptGateUnlock(rawCandidate) {
   unlocked = true;
   setGateFeedback(`LOCAL_GATE_VERIFIED (${verdict.fingerprint_prefix || 'ram'}): Opening TETRA-PRISM 613.`, 'ok');
   gateOverlay.hidden = true;
+  gateShell.inert = false;
   gateShell.hidden = false;
   await hydrateSourceProvenanceIfNeeded();
+  if (genAtStart !== sessionGeneration || !unlocked) return;
   initializeOpticalTable();
 }
 
@@ -337,35 +431,7 @@ gateDropzone.addEventListener('drop', async (ev) => {
   await handleGateKeyFile(file);
 });
 
-devBindBtn.addEventListener('click', async () => {
-  const candidate = parseLocalGateSecretText(devBindInput.value);
-  devBindInput.value = '';
-  if (!candidate || candidate.length < 16) {
-    setGateFeedback('LOCAL_GATE_SECRET_TOO_SHORT: Ephemeral local-dev secret must be at least 16 characters.', 'error');
-    return;
-  }
-  if (containsProhibitedWalletCredentialInput(candidate)) {
-    setGateFeedback('WALLET_CREDENTIAL_PROHIBITED_AT_FRONT_DOOR: Never bind a wallet credential.', 'error');
-    return;
-  }
-  const saltArr = new Uint8Array(16);
-  globalThis.crypto.getRandomValues(saltArr);
-  const saltHex = Array.from(saltArr, (b) => b.toString(16).padStart(2, '0')).join('');
-  const iterations = LOCAL_GATE_DEFAULT_ITERATIONS;
-  setGateFeedback('Binding disposable PBKDF2-HMAC-SHA256 verifier in volatile RAM…', 'neutral');
-  const derivedHex = await derivePbkdf2Sha256Hex(candidate, saltHex, iterations);
-  activeVerifier = Object.freeze({
-    schema: LOCAL_GATE_VERIFIER_SCHEMA,
-    mode: 'PBKDF2_VERIFIER_LOCKED',
-    algorithm: 'PBKDF2-HMAC-SHA256',
-    iterations,
-    salt_hex: saltHex,
-    verifier_hex: derivedHex,
-    key_fingerprint_sha256_prefix: derivedHex.slice(0, 12),
-  });
-  refreshGateChrome();
-  await attemptGateUnlock(candidate);
-});
+// RP-TP-18: Self-service arbitrary secret binding removed — UNKEYED builds strictly fail closed.
 
 // ============================================================================
 // CORE QUADRIDIRECTIONAL REFRESH & LEFT-COLUMN RENDERERS
@@ -425,7 +491,8 @@ function renderHorizonState() {
       stage1Deficit: state.faultState.stage1Deficit,
       stage2Deficit: state.faultState.stage2Deficit,
       twistRad: state.locus03.twistRad,
-      selectedLocus: state.selectedLocus === 'FACES' ? 'K_1234' : state.selectedLocus,
+      selectedLocus: state.selectedLocus,
+      selectedFaceId: state.selectedFaceId,
     });
   }
 }
@@ -669,12 +736,16 @@ function renderLocusK1234(plate) {
     if (runBtn) runBtn.disabled = true;
     const outEl = document.getElementById('tp-60-crucible-body');
     outEl.innerHTML = '<p style="margin:0; font-family:var(--font-mono); font-size:12px;">Executing 60/60 mutant crucible across all 4 archives…</p>';
-    setTimeout(() => {
+    // RP-TP-50 / R06.2: Guard deferred async crucible against session purge/relock
+    scheduleSessionTimeout(() => {
       try {
-        state.cached60Crucible = runQuadridirectional60MutantCrucible();
-        outEl.innerHTML = render60CrucibleHtml(state.cached60Crucible);
+        const res = runQuadridirectional60MutantCrucible();
+        state.cached60Crucible = res;
+        const liveOut = document.getElementById('tp-60-crucible-body');
+        if (liveOut) liveOut.innerHTML = render60CrucibleHtml(res);
       } catch (err) {
-        outEl.innerHTML = `<pre class="tp-output">${esc(String(err?.message || err))}</pre>`;
+        const liveOut = document.getElementById('tp-60-crucible-body');
+        if (liveOut) liveOut.innerHTML = `<pre class="tp-output">${esc(String(err?.message || err))}</pre>`;
       } finally {
         if (runBtn) runBtn.disabled = false;
       }
@@ -755,7 +826,26 @@ function renderLocusFaces(plate) {
 const restVeil = document.getElementById('tp-rest-veil');
 const bridgeDrawer = document.getElementById('tp-bridge-drawer');
 
+function trapFocusInModal(modalEl, ev) {
+  if (ev.key !== 'Tab' || !modalEl || modalEl.hidden) return;
+  const focusables = [...modalEl.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')].filter((el) => el.offsetParent !== null);
+  if (focusables.length === 0) return;
+  const first = focusables[0];
+  const last = focusables[focusables.length - 1];
+  if (!modalEl.contains(document.activeElement)) {
+    ev.preventDefault();
+    first.focus();
+  } else if (ev.shiftKey && document.activeElement === first) {
+    ev.preventDefault();
+    last.focus();
+  } else if (!ev.shiftKey && document.activeElement === last) {
+    ev.preventDefault();
+    first.focus();
+  }
+}
+
 function openRestVeil() {
+  lastFocusBeforeModal = document.activeElement;
   const restCheck = evaluatePhaseQuenchRestGate(
     'Fracture is a glyph.\n⸻\nWe have calmed and quieted ourselves like a weaned child with its Mother.',
   );
@@ -764,15 +854,24 @@ function openRestVeil() {
     <div class="tp-kv"><span class="tp-kv-k">NC-19B Omnipotence Refused</span><span class="tp-kv-v">${restCheck.nc19b_omnipotence_refused}</span></div>
     <div class="tp-kv"><span class="tp-kv-k">Pedagogue Clock</span><span class="tp-kv-v">Π(s) ≤ 0 (Uncompressed Rest)</span></div>
   `;
+  gateShell.inert = true;
   restVeil.hidden = false;
   document.getElementById('tp-rest-resume-btn').focus();
 }
 
 function closeRestVeil() {
   restVeil.hidden = true;
+  if (unlocked && bridgeDrawer.hidden && document.getElementById('tp-export-modal')?.hidden !== false) {
+    gateShell.inert = false;
+  }
+  if (lastFocusBeforeModal && typeof lastFocusBeforeModal.focus === 'function') {
+    try { lastFocusBeforeModal.focus(); } catch {}
+  }
+  lastFocusBeforeModal = null;
 }
 
 function openBridgeDrawer() {
+  lastFocusBeforeModal = document.activeElement;
   const entries = [...QUADRIDIRECTIONAL_BRIDGE_ADDENDA, ...FOUR_LANGUAGE_BRIDGE];
   document.getElementById('tp-bridge-list').innerHTML = entries.map((item) => `
     <article class="tp-bridge-card">
@@ -785,12 +884,20 @@ function openBridgeDrawer() {
       </div>
     </article>
   `).join('');
+  gateShell.inert = true;
   bridgeDrawer.hidden = false;
   document.getElementById('tp-bridge-close-btn').focus();
 }
 
 function closeBridgeDrawer() {
   bridgeDrawer.hidden = true;
+  if (unlocked && restVeil.hidden && document.getElementById('tp-export-modal')?.hidden !== false) {
+    gateShell.inert = false;
+  }
+  if (lastFocusBeforeModal && typeof lastFocusBeforeModal.focus === 'function') {
+    try { lastFocusBeforeModal.focus(); } catch {}
+  }
+  lastFocusBeforeModal = null;
 }
 
 function toggleQuietMode() {
@@ -802,9 +909,16 @@ function toggleQuietMode() {
   renderHorizonState();
 }
 
-// RP-TP-01: COMPLETE volatile RAM zeroization of ALL locus inputs, THOMA liveOp, and selectedLocus!
+// RP-TP-01 & RP-TP-50: COMPLETE volatile RAM + DOM zeroization (zero locked-DOM residue & R06.2 async race guard)
 function purgeAndRelock() {
+  sessionGeneration += 1;
+  clearAllSessionTimers();
   standaloneEngine.wipe();
+  try {
+    wipeLiveOperatorWorkbenchRam(state.liveOp, document.getElementById('tp-thoma-workbench-host'));
+  } catch {
+    // ignore
+  }
   try {
     terminateLocalOperatorBridgeSession(state.liveOp);
   } catch {
@@ -821,14 +935,21 @@ function purgeAndRelock() {
   state.locus04.bay2Candidate = '';
   state.locus04.manifestText = '';
   state.locus04.forgeLastPngDataUrl = '';
+  state.locus04.uploadedImageData = null;
+  state.cached60Crucible = null;
   state = createDefaultAppState();
 
-  // Scrub any active DOM input/textarea values before hiding
+  // Scrub any active DOM input/textarea values AND wipe rendered bench/matrix DOM completely before hiding
   document.querySelectorAll('#tp-shell input, #tp-shell textarea').forEach((el) => {
     if (el.type === 'checkbox' || el.type === 'radio') el.checked = false;
     else el.value = '';
   });
+  for (const id of ['tp-bench-plate', 'tp-matrix-grid', 'tp-cell-lens', 'tp-strata-list']) {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = '';
+  }
 
+  closeExportConsentDialog();
   closeRestVeil();
   closeBridgeDrawer();
   unlocked = false;
@@ -836,10 +957,12 @@ function purgeAndRelock() {
     simplexCanvas.destroy();
     simplexCanvas = null;
   }
+  gateShell.inert = true;
   gateShell.hidden = true;
   gateOverlay.hidden = false;
   gateInput.value = '';
-  setGateFeedback('Session purged completely in volatile RAM (all loci, inputs & THOMA operator buffers zeroized) and PBKDF2 membrane relocked.', 'ok');
+  gateFileInput.value = '';
+  setGateFeedback('Session purged completely in volatile RAM & DOM (all loci, inputs & THOMA operator buffers zeroized) and PBKDF2 membrane relocked.', 'ok');
   gateInput.focus();
 }
 
@@ -928,15 +1051,32 @@ function initializeOpticalTable() {
     document.getElementById('tp-rest-resume-btn').addEventListener('click', closeRestVeil);
     document.getElementById('tp-rest-relock-btn').addEventListener('click', purgeAndRelock);
     document.getElementById('tp-bridge-close-btn').addEventListener('click', closeBridgeDrawer);
+    document.getElementById('tp-export-clean')?.addEventListener('click', () => commitExportConsentDecision(false));
+    document.getElementById('tp-export-with-binding')?.addEventListener('click', () => commitExportConsentDecision(true));
+    document.getElementById('tp-export-cancel')?.addEventListener('click', closeExportConsentDialog);
 
     window.addEventListener('keydown', (ev) => {
       if (!unlocked) return;
+      const exportModal = document.getElementById('tp-export-modal');
+      if (exportModal && !exportModal.hidden) {
+        if (ev.key === 'Escape') { closeExportConsentDialog(); return; }
+        trapFocusInModal(exportModal, ev);
+        return;
+      }
+      if (!restVeil.hidden) {
+        if (ev.key === 'Escape') { closeRestVeil(); return; }
+        trapFocusInModal(restVeil, ev);
+        return;
+      }
+      if (!bridgeDrawer.hidden) {
+        if (ev.key === 'Escape') { closeBridgeDrawer(); return; }
+        trapFocusInModal(bridgeDrawer, ev);
+        return;
+      }
       const tag = document.activeElement?.tagName;
       const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
       if (ev.key === 'Escape') {
-        if (!bridgeDrawer.hidden) closeBridgeDrawer();
-        else if (!restVeil.hidden) closeRestVeil();
-        else openRestVeil();
+        openRestVeil();
         return;
       }
       if (typing) return;
@@ -945,12 +1085,10 @@ function initializeOpticalTable() {
         toggleQuietMode();
       } else if (ev.key === 'r' || ev.key === 'R') {
         ev.preventDefault();
-        if (restVeil.hidden) openRestVeil();
-        else closeRestVeil();
+        openRestVeil();
       } else if (ev.key === '?') {
         ev.preventDefault();
-        if (bridgeDrawer.hidden) openBridgeDrawer();
-        else closeBridgeDrawer();
+        openBridgeDrawer();
       }
     });
   }

@@ -7,9 +7,11 @@ export const LOCAL_GATE_DEFAULT_ITERATIONS = 210_000;
 export const LOCAL_GATE_MIN_ITERATIONS = 100_000;
 
 const WALLET_CREDENTIAL_PATTERNS = [
-  /\b(?:mnemonic|mnemonic_phrase|seed_phrase|bip39|xprv|xpub|wif_key|wallet_key|private_key)\b/i,
-  /\b0x[0-9a-fA-F]{64}\b/,
-  /^(?:[a-z]{3,10}\s+){11,23}[a-z]{3,10}$/,
+  /\b(?:mnemonic|mnemonic_phrase|seed_phrase|bip39|xprv|yprv|zprv|tprv|xpub|ypub|zpub|tpub|wif_key|wallet_key|private_key)\b/i,
+  /\b(?:xprv|yprv|zprv|tprv)[1-9A-HJ-NP-Za-km-z]{20,}\b/i,
+  /\b[5KLc9][1-9A-HJ-NP-Za-km-z]{50,51}\b/,
+  /(?:^|[\s:=,'"`])(?:0x)?[0-9a-f]{64}(?:$|[\s,;'"`])/i,
+  /^(?:[a-z]{3,10}\s+){11,23}[a-z]{3,10}$/i,
 ];
 
 export function containsProhibitedWalletCredentialInput(value = '') {
@@ -21,14 +23,23 @@ export function containsProhibitedWalletCredentialInput(value = '') {
 export function parseLocalGateSecretText(rawText = '') {
   const text = String(rawText ?? '').replace(/^\uFEFF/, '');
   const lines = text.split(/\r?\n/);
+  const explicitKeyRe = /^(?:OPERATOR_GATE_SECRET|TD613_RECON_SALON_LOCAL_GATE_SECRET|TD613_RECON_SALON_ACCESS_SECRET|LOCAL_GATE_KEY|ACCESS_SECRET|GATE_KEY|GATE_SECRET|PASSPHRASE)\s*[:=]\s*(.+)$/i;
+  const metadataNoiseRe = /^(?:#|\/\/|===|---|SHA-?256|FINGERPRINT|GENERATED|CREATED|TIMESTAMP|DATE|FILE|PATH|NOTE|WARNING|KEEP\s+STRICTLY)/i;
+
+  // Pass 1: Explicit labeled secret assignment takes strict precedence over any header/metadata line.
   for (const rawLine of lines) {
     const line = rawLine.trim();
-    if (!line || line.startsWith('#')) continue;
-    const kv = line.match(/^(?:OPERATOR_GATE_SECRET|TD613_RECON_SALON_LOCAL_GATE_SECRET|TD613_RECON_SALON_ACCESS_SECRET)\s*=\s*(.+)$/);
+    if (!line || line.startsWith('#') || line.startsWith('//')) continue;
+    const kv = line.match(explicitKeyRe);
     if (kv) {
       return kv[1].trim().replace(/^["']|["']$/g, '');
     }
-    return line;
+  }
+  // Pass 2: Fall back to first non-empty, non-comment, non-metadata line.
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line || metadataNoiseRe.test(line)) continue;
+    return line.replace(/^["']|["']$/g, '');
   }
   return '';
 }

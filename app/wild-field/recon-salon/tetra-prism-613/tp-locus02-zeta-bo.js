@@ -46,10 +46,18 @@ function parseHypergraphInputs(universeCsv, failProneText) {
     .split(/\r?\n/)
     .map((line) => line.split(',').map((x) => x.trim()).filter(Boolean))
     .filter((arr) => arr.length > 0);
-  return {
-    universe: universe.length >= 2 ? universe : ['r1', 'r2', 'r3', 'r4', 'r5', 'r6'],
-    failProneSets: failProneSets.length >= 1 ? failProneSets : [['r1', 'r2'], ['r3', 'r4'], ['r5', 'r6']],
-  };
+  if (universe.length < 2) {
+    return { valid: false, error: 'HYPERGRAPH_INVALID_UNIVERSE: Declare at least 2 distinct universe nodes (comma-separated).', universe, failProneSets };
+  }
+  if (failProneSets.length < 1) {
+    return { valid: false, error: 'HYPERGRAPH_INVALID_FAIL_PRONE_SETS: Declare at least 1 non-empty fail-prone set (one per line).', universe, failProneSets };
+  }
+  const univSet = new Set(universe);
+  const unknownNodes = [...new Set(failProneSets.flat().filter((n) => !univSet.has(n)))];
+  if (unknownNodes.length > 0) {
+    return { valid: false, error: `HYPERGRAPH_UNKNOWN_NODES: Fail-prone sets reference undeclared nodes: ${unknownNodes.join(', ')}`, universe, failProneSets };
+  }
+  return { valid: true, error: null, universe, failProneSets };
 }
 
 function computeStealthAndQif(s) {
@@ -72,8 +80,10 @@ export function renderLocus02(plate, ctx) {
   const { state, esc, fmtJson, exportReceiptJson, exportReceiptMd } = ctx;
   const s = state.locus02;
   const { stealth, qif } = computeStealthAndQif(s);
-  const { universe, failProneSets } = parseHypergraphInputs(s.q3UniverseCsv, s.q3FailProneText);
-  const expD = evaluateExperimentDCorrelatedErrorHypergraph({ universe, failProneSets });
+  const hgParsed = parseHypergraphInputs(s.q3UniverseCsv, s.q3FailProneText);
+  const expD = hgParsed.valid
+    ? evaluateExperimentDCorrelatedErrorHypergraph({ universe: hgParsed.universe, failProneSets: hgParsed.failProneSets })
+    : { q2_condition_holds: false, q3_condition_holds: false, invalid_input: true, error: hgParsed.error };
 
   plate.innerHTML = `
     <div class="tp-bench-header">
@@ -154,6 +164,7 @@ export function renderLocus02(plate, ctx) {
           <button type="button" id="tp-q3-preset-cover" class="tp-btn tp-btn-sm">Preset: Q²-Pass / Q³-Fail Cover</button>
           <button type="button" id="tp-q3-preset-safe" class="tp-btn tp-btn-sm">Preset: 4-Disjoint Q³-Pass</button>
         </div>
+        ${hgParsed.error ? `<div class="tp-gate-feedback" data-tone="error" style="margin-top:8px;">${esc(hgParsed.error)}</div>` : ''}
       </section>
 
       <!-- 4. Pedagogue ZETA-BO Guard (NC-3..NC-6) · Aperture v3.3 DRO · ZETA-FADT 25 Controls -->
@@ -189,11 +200,12 @@ export function renderLocus02(plate, ctx) {
         <div class="tp-controls-row">
           <input id="tp-scar-claim-input" class="tp-input" style="flex:1 1 260px;" value="${esc(s.scarClaim)}" aria-label="Candidate claim to audit against 15 accessioned scars">
           <button type="button" id="tp-scar-audit-btn" class="tp-btn tp-btn-primary tp-btn-sm">Audit Against All 15 Scars</button>
+          <button type="button" id="tp-scar-audit-all-btn" class="tp-btn tp-btn-sm">Run 15/15 Self-Rejection Loop</button>
         </div>
         <pre id="tp-scar-audit-out" class="tp-output" style="margin-bottom:10px;">${s.scarAudit ? esc(fmtJson(s.scarAudit)) : 'Select any scar or enter free prose and click Audit Against All 15 Scars.'}</pre>
         <ul class="tp-list" style="max-height:200px; overflow:auto;">
           ${TD613_FALSIFIED_THEOREM_SCAR_REGISTRY.map((sc) => `
-            <li><code>${esc(sc.id)}</code> [${esc(sc.class || 'SCAR')}] — ${esc(sc.rejected_claim || sc.summary || sc.title || sc.reason || '')}</li>
+            <li><code>${esc(sc.id)}</code> [${esc(sc.class || 'SCAR')}] — ${esc(sc.original_formulation || sc.exact_mathematical_revision_rationale || '')}</li>
           `).join('')}
         </ul>
       </section>
@@ -202,14 +214,14 @@ export function renderLocus02(plate, ctx) {
       <section class="tp-module">
         <div class="tp-module-head">
           <h3 class="tp-module-title">Complete Formal Kernel · arXiv pdfTeX Preprint · 89-File PR #1868 Dollhouse Installer</h3>
-          <span class="tp-pill" data-tone="ok">61 + Sec 1–8 · 0 sorry · 0 axiom · 89/89</span>
+          <span class="tp-pill" data-tone="ok">61 + 23 = 84 Theorems · 0 sorry · 0 axiom · 89/89</span>
         </div>
         <div class="tp-table-scroll">
           <table class="tp-data-table">
             <thead><tr><th>Surface</th><th>Scope &amp; Count</th><th>Verification Contract</th></tr></thead>
             <tbody>
               <tr><td><code>docs/research/zeta-fadt/ZetaBoUniversalTheorem.lean</code></td><td>61 Lean 4.14.0 theorem declarations (NC-1..NC-12, Moore NC-8-EXT, NC-9-EXT, QIF, Pareto)</td><td>Pure Core Lean 4.14.0 · <code>lake build</code> · 0 sorry · 0 axiom</td></tr>
-              <tr><td><code>docs/research/zeta-fadt/F613DisclinationBurauTheorem.lean</code></td><td>Sections 1–8 (Theorems I–XI-3: Euler 4−6+4−1=1, Borromean 3-bit XOR, 4-cycle taint)</td><td>Pure Core Lean 4.14.0 · 0 sorry · 0 axiom</td></tr>
+              <tr><td><code>docs/research/zeta-fadt/F613DisclinationBurauTheorem.lean</code></td><td>23 Lean 4.14.0 theorem declarations across Sections 1–8 (Total 61 + 23 = 84 theorems)</td><td>Pure Core Lean 4.14.0 · 0 sorry · 0 axiom</td></tr>
               <tr><td><code>scripts/verify-zeta-bo-theorem-sympy.py</code></td><td>Theorems 1–8 (exact rational Fraction, GF(613), Burau, Simplex parity)</td><td><code>--require-sympy</code> VERIFIED</td></tr>
               <tr><td><code>docs/research/wild-field/house-of-many-addresses/preprint/</code></td><td>RPB-36 16-page arXiv Preprint (primal-dual Algorithm 1, Section 8 checklist)</td><td>Genuine MiKTeX <code>pdfTeX-1.40.28</code> + <code>BibTeX 0.99e</code> (0 Skia/PDF)</td></tr>
               <tr><td><code>02_ZETA_BO_PR1868/TD613_ZETA_BO_PR1868_TO_DOLLHOUSE_AGENT_INSTALLER.zip</code></td><td>Executable Agent Installer + 89-file triage manifest</td><td>89/89 carried parity · <code>VERIFIED_PASS</code> · source-only export closure</td></tr>
@@ -303,16 +315,28 @@ export function renderLocus02(plate, ctx) {
   document.getElementById('tp-run-ped-guard').addEventListener('click', () => {
     try {
       const cleanGuard = auditPedagogueAssayAgainstZetaBo({
-        assayId: 'tp-clean-assay',
-        probes: [{ id: 'p1', utility: 1 }, { id: 'p2', utility: 0.5 }],
-        candidateOutcomes: ['A', 'B'],
+        assay_id: 'tp-clean-assay',
+        hypotheses: ['H1', 'H2'],
+        probes: ['p1', 'p2'],
+        observations: {
+          p1: { H1: 0, H2: 1 },
+          p2: { H1: 1, H2: 0 },
+        },
+        utilityFn: (h, a) => (h === a ? 1 : 0),
       });
       const hostileGuard = auditPedagogueAssayAgainstZetaBo({
-        assayId: 'tp-hostile-cyclic-assay',
-        probes: [{ id: 'p1', utility: Number.NaN }],
-        candidateOutcomes: ['A', 'B'],
+        assay_id: 'tp-hostile-nonseparating-assay',
+        hypotheses: ['H1', 'H2'],
+        probes: ['p1'],
+        observations: {
+          p1: { H1: 0, H2: 0 },
+        },
+        utilityFn: (h, a) => (h === a ? 1 : 0),
       });
-      s.pedagogueGuard = { clean_admissible: cleanGuard.admissible, hostile_nan_admissible: hostileGuard.admissible, hostile_disposition: hostileGuard.disposition };
+      s.pedagogueGuard = {
+        clean_assay: cleanGuard,
+        hostile_nonseparating_assay: hostileGuard,
+      };
     } catch (err) {
       s.pedagogueGuard = { error: String(err?.message || err) };
     }
@@ -322,12 +346,14 @@ export function renderLocus02(plate, ctx) {
   document.getElementById('tp-run-dro-env').addEventListener('click', () => {
     try {
       const env = evaluateNonGaussianNoiseEnvelope({ rho: 0.546 });
-      const cross = evaluateApertureDroCrossEnvelope();
+      const cross = evaluateApertureDroCrossEnvelope({ rho: 0.546 });
       s.droEnvelope = {
         student_t_huber_valid: env.valid,
         disposition: env.disposition,
         monotonic_dro_risk: cross.monotonic_dro_risk_under_contamination,
+        v33_replay_stability: cross.v33_replay_stability,
         v32_baseline_replay_stability: cross.v32_baseline_replay_stability,
+        coupled_huber_dro_curve: cross.coupled_huber_dro_curve,
       };
     } catch (err) {
       s.droEnvelope = { error: String(err?.message || err) };
@@ -355,19 +381,45 @@ export function renderLocus02(plate, ctx) {
     s.selectedScarId = sel;
     const found = TD613_FALSIFIED_THEOREM_SCAR_REGISTRY.find((sc) => sc.id === sel);
     if (found) {
-      s.scarClaim = found.rejected_claim || found.summary || found.title || found.id;
+      s.scarClaim = found.original_formulation || found.exact_mathematical_revision_rationale || found.id;
       s.scarAudit = auditCandidateAgainstFalsifiedScars({
-        tags: Array.isArray(found.tags) ? found.tags : [],
+        tags: Array.isArray(found.signature_tags) ? found.signature_tags : [],
         statement: s.scarClaim,
       });
     }
     renderLocus02(plate, ctx);
   });
 
+  document.getElementById('tp-scar-audit-all-btn').addEventListener('click', () => {
+    const rows = TD613_FALSIFIED_THEOREM_SCAR_REGISTRY.map((sc) => {
+      const claim = sc.original_formulation || sc.exact_mathematical_revision_rationale || sc.id;
+      const tags = Array.isArray(sc.signature_tags) ? sc.signature_tags : [];
+      const res = auditCandidateAgainstFalsifiedScars({ tags, statement: claim });
+      return {
+        id: sc.id,
+        admitted: res.admitted,
+        matched_count: res.matched_scars?.length || 0,
+      };
+    });
+    const rejectedCount = rows.filter((r) => r.admitted === false).length;
+    s.scarAudit = {
+      schema: 'td613.tetra-prism-613.all-15-scar-loop/v1',
+      total_scars: rows.length,
+      rejected_count: rejectedCount,
+      all_15_rejected: rows.length === 15 && rejectedCount === 15,
+      rows,
+    };
+    document.getElementById('tp-scar-audit-out').textContent = fmtJson(s.scarAudit);
+  });
+
   document.getElementById('tp-scar-audit-btn').addEventListener('click', () => {
     const val = document.getElementById('tp-scar-claim-input').value;
     s.scarClaim = val;
-    s.scarAudit = auditCandidateAgainstFalsifiedScars({ statement: val });
+    const selectedScar = TD613_FALSIFIED_THEOREM_SCAR_REGISTRY.find((sc) => sc.id === s.selectedScarId);
+    const matchingTags = (selectedScar && val.trim() === (selectedScar.original_formulation || '').trim())
+      ? (selectedScar.signature_tags || [])
+      : [];
+    s.scarAudit = auditCandidateAgainstFalsifiedScars({ tags: matchingTags, statement: val });
     document.getElementById('tp-scar-audit-out').textContent = fmtJson(s.scarAudit);
   });
 }

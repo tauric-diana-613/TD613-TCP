@@ -203,26 +203,32 @@ export function evaluateDualApertureStealthDuality({
   const advCols = advRows > 0 && Array.isArray(adversaryPublicChannel[0]) ? adversaryPublicChannel[0].length : 0;
 
   const isObsSpace = covarianceSpace === 'OBSERVATION_NOISE';
+  const isNoneSpace = covarianceSpace === 'NONE';
+  const isLatentSpace = covarianceSpace === 'LATENT_METRIC';
   const defCovDim = isObsSpace ? defRows : defCols;
   const advCovDim = isObsSpace ? advRows : advCols;
-  const effDefCov = defenderNoiseCov || (defCovDim > 0 ? buildIdentityMatrix(defCovDim) : []);
-  const effAdvCov = adversaryNoiseCov || (advCovDim > 0 ? buildIdentityMatrix(advCovDim) : []);
+  const effDefCov = isNoneSpace ? [] : (defenderNoiseCov || (defCovDim > 0 ? buildIdentityMatrix(defCovDim) : []));
+  const effAdvCov = isNoneSpace
+    ? []
+    : (adversaryNoiseCov
+      || (isLatentSpace && Array.isArray(defenderNoiseCov) && defenderNoiseCov.length === advCovDim ? defenderNoiseCov : null)
+      || (advCovDim > 0 ? buildIdentityMatrix(advCovDim) : []));
 
-  const defCov = validateCovarianceMatrix(effDefCov, defCovDim);
+  const defCov = isNoneSpace ? { valid: true } : validateCovarianceMatrix(effDefCov, defCovDim);
   const defAudit = auditTypedEpistemicDeficit({
     current_operator: defenderOperator,
     uncertainty_status: defCov.valid ? 'VALID_DECLARED' : 'INVALID',
     covariance_space: covarianceSpace,
-    ...(isObsSpace ? { observation_noise_covariance: effDefCov } : { noise_covariance: effDefCov }),
+    ...(isNoneSpace ? {} : (isObsSpace ? { observation_noise_covariance: effDefCov } : { noise_covariance: effDefCov })),
   });
   const defSvd = defAudit.operator_svd || computeMatrixSvd(defenderOperator);
 
-  const advCov = validateCovarianceMatrix(effAdvCov, advCovDim);
+  const advCov = isNoneSpace ? { valid: true } : validateCovarianceMatrix(effAdvCov, advCovDim);
   const advAudit = auditTypedEpistemicDeficit({
     current_operator: adversaryPublicChannel,
     uncertainty_status: advCov.valid ? 'VALID_DECLARED' : 'INVALID',
     covariance_space: covarianceSpace,
-    ...(isObsSpace ? { observation_noise_covariance: effAdvCov } : { noise_covariance: effAdvCov }),
+    ...(isNoneSpace ? {} : (isObsSpace ? { observation_noise_covariance: effAdvCov } : { noise_covariance: effAdvCov })),
   });
   const advSvd = advAudit.operator_svd || computeMatrixSvd(adversaryPublicChannel);
 
@@ -276,21 +282,23 @@ export function evaluateDualApertureStealthDuality({
         }
         targetRawProjectionNorm = Math.hypot(...rawProjVec);
 
-        if (isObsSpace) {
+        if (isNoneSpace) {
+          targetWhitenedProjectionNorm = targetRawProjectionNorm;
+        } else if (isObsSpace) {
           const whitenedVec = solveScaledCholeskyLowerVector(effAdvCov, rawProjVec);
           targetWhitenedProjectionNorm = whitenedVec ? Math.hypot(...whitenedVec) : Infinity;
         } else {
-          const transformedV = applyLatentInvHalfToVector(effAdvCov, vec);
-          if (!transformedV) {
+          // RP-TP-47: Exact LATENT_METRIC normalization ||O_A v||_2 / sqrt(v^T Sigma_lat v)
+          let vSigmaV = 0;
+          for (let i = 0; i < advCols; i += 1) {
+            for (let j = 0; j < advCols; j += 1) {
+              vSigmaV += vec[i] * Number(effAdvCov[i][j]) * vec[j];
+            }
+          }
+          if (!Number.isFinite(vSigmaV) || vSigmaV <= 1e-18) {
             targetWhitenedProjectionNorm = Infinity;
           } else {
-            const latProjVec = new Array(advRows).fill(0);
-            for (let i = 0; i < advRows; i += 1) {
-              let dot = 0;
-              for (let j = 0; j < advCols; j += 1) dot += Number(adversaryPublicChannel[i][j]) * transformedV[j];
-              latProjVec[i] = dot;
-            }
-            targetWhitenedProjectionNorm = Math.hypot(...latProjVec);
+            targetWhitenedProjectionNorm = targetRawProjectionNorm / Math.sqrt(vSigmaV);
           }
         }
 
@@ -300,7 +308,9 @@ export function evaluateDualApertureStealthDuality({
 
         exactKernelBlind = targetRawProjectionNorm === 0;
         whitenedSnrBlind = Number.isFinite(targetWhitenedProjectionNorm)
-          && targetWhitenedProjectionNorm <= effStealthTol * vNorm;
+          && (isLatentSpace
+            ? targetWhitenedProjectionNorm <= effStealthTol
+            : targetWhitenedProjectionNorm <= effStealthTol * vNorm);
         targetSubspaceBlind = whitenedSnrBlind;
       }
     }

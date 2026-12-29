@@ -99,22 +99,37 @@ test('2. TETRA-PRISM 613 source files enforce zero CDN, zero offline-archive lea
   }
 
   const indexHtml = readFileSync(`${PRISM_DIR}/index.html`, 'utf8');
-  assert.ok(indexHtml.includes('Khona\u200Clit-po'), 'Covenant key must preserve interior U+200C');
-  assert.ok(indexHtml.includes('⟐'), 'Covenant seal glyph must be present');
+  const personalBindingRe = /9B07D8B|X6ZNK5NO51|Khona\u200Clit-po|\u{10D613}|tauric\.diana\.613/u;
+  // RP-TP-26 = Option A: Zero default personal bindings in UI chrome or locus modules
+  assert.equal(personalBindingRe.test(indexHtml), false, 'RP-TP-26 Option A: index.html must strip default personal bindings');
+  assert.ok(indexHtml.includes('⟐'), 'Seal glyph must be present');
   assert.ok(indexHtml.includes('id="tp-export-receipt-btn"'), 'RP-TP-14 top-bar receipt export control must exist');
+  assert.ok(indexHtml.includes('id="tp-export-modal"'), 'RP-TP-29 3-button export consent modal must exist');
+  assert.ok(indexHtml.includes('id="tp-export-clean"'), 'RP-TP-29 Clean Non-Personal Export button must exist');
+  assert.ok(indexHtml.includes('id="tp-export-with-binding"'), 'RP-TP-29 Opt-In Covenant Wrapper button must exist');
+  assert.ok(indexHtml.includes('id="tp-export-cancel"'), 'RP-TP-29 Cancel Abort button must exist');
+  assert.ok(indexHtml.includes('"node:buffer"'), 'RP-TP-55.3 importmap must include node:buffer');
+
+  const appJs = readFileSync(`${PRISM_DIR}/tetra-prism-613-app.js`, 'utf8');
+  assert.ok(appJs.includes('COVENANT_BINDING_OPT_IN'), 'RP-TP-29 opt-in covenant wrapper must exist in app.js');
+  assert.ok(appJs.includes('Khona\\u200Clit-po') || appJs.includes('Khona\u200Clit-po'), 'Opt-in wrapper must preserve interior U+200C');
+  assert.equal(/window\.confirm\s*\(|(?<![.\w])confirm\s*\(/.test(appJs), false, 'RP-TP-29: window.confirm forbidden');
 
   // RP-TP-03: No fabricated coupled_24_22op_equilibrium fallback
   const l04 = readFileSync(`${PRISM_DIR}/tp-locus04-aegis-nemesis-janus.js`, 'utf8');
+  assert.equal(personalBindingRe.test(l04), false, 'RP-TP-26 Option A: Locus 04 must strip default personal bindings');
   assert.equal(l04.includes('coupled_24_22op_equilibrium'), false, 'RP-TP-03: fabricated coupled_24_22op_equilibrium key must not exist');
   assert.ok(l04.includes('coupled_23_22op_coevolution_lean4'), 'RP-TP-03: must read real coupled_23_22op_coevolution_lean4 key');
 
   // RP-TP-04: First-Alert uses code_hex (not wrong code key) & R3-DEFECT-02: THOMA workbench wires real onUpdate
   const l01 = readFileSync(`${PRISM_DIR}/tp-locus01-recon-thoma.js`, 'utf8');
+  assert.equal(personalBindingRe.test(l01), false, 'RP-TP-26 Option A: Locus 01 must strip default personal bindings');
   assert.ok(l01.includes('code_hex'), 'RP-TP-04: First-Alert payload must supply code_hex');
   assert.equal(/onUpdate\s*:\s*\(\s*\)\s*=>\s*\{\s*\}/.test(l01), false, 'R3-DEFECT-02: renderLiveOperatorWorkbench must not pass a no-op onUpdate callback');
 
   // RP-TP-05: Two-Pane Genesis 0x00 distinct sourceText vs candidateFraming
   const l03 = readFileSync(`${PRISM_DIR}/tp-locus03-unbraided.js`, 'utf8');
+  assert.equal(personalBindingRe.test(l03), false, 'RP-TP-26 Option A: Locus 03 must strip default personal bindings');
   assert.ok(l03.includes('id="tp-genesis-source"'), 'RP-TP-05: Genesis source textarea must exist');
   assert.ok(l03.includes('id="tp-genesis-candidate"'), 'RP-TP-05: Genesis candidate textarea must exist');
 });
@@ -223,6 +238,32 @@ test('3. Standalone offline bundler builds PBKDF2-locked zero-CDN HTML with full
     const unkeyedMatch = unkeyedHtml.match(/<script id="td613-local-gate-verifier" type="application\/json">([\s\S]*?)<\/script>/);
     const unkeyedVerifier = JSON.parse(unkeyedMatch[1].replace(/\\u003c/g, '<'));
     assert.equal(unkeyedVerifier.mode, 'UNKEYED_FAIL_CLOSED');
+
+    // RP-TP-24: Embedded V2.1 archive carries base64 bodies for all 4 Frozen V2.1 participant materials
+    const embeddedArchiveMatch = html.match(/<script id="td613-embedded-archive" type="application\/json">([\s\S]*?)<\/script>/);
+    assert.ok(embeddedArchiveMatch, 'RP-TP-24: Built TETRA-PRISM HTML must embed td613-embedded-archive');
+    const embeddedArchive = JSON.parse(embeddedArchiveMatch[1].replace(/\\u003c/g, '<'));
+    assert.equal(Object.keys(embeddedArchive.materials || {}).length, 4);
+    for (const [mName, mInfo] of Object.entries(embeddedArchive.materials)) {
+      assert.ok(mInfo.base64 && mInfo.base64.length > 100, `RP-TP-24: Material ${mName} must embed base64 body`);
+    }
+
+    // RP-TP-41 & RP-TP-43.1: --preserve-verifier-from-html preserves salt/verifier and computes PBKDF2-derived fingerprint
+    const preservedPath = join(workDir, 'TETRA_PRISM_613_Preserved.html');
+    execFileSync(process.execPath, [
+      BUNDLER_PATH,
+      preservedPath,
+      '--preserve-verifier-from-html',
+      outHtmlPath,
+    ], { stdio: 'pipe' });
+    const preservedHtml = readFileSync(preservedPath, 'utf8');
+    const preservedMatch = preservedHtml.match(/<script id="td613-local-gate-verifier" type="application\/json">([\s\S]*?)<\/script>/);
+    const preservedVerifier = JSON.parse(preservedMatch[1].replace(/\\u003c/g, '<'));
+    assert.equal(preservedVerifier.salt_hex, verifierObj.salt_hex);
+    assert.equal(preservedVerifier.verifier_hex, verifierObj.verifier_hex);
+    assert.equal(preservedVerifier.key_fingerprint_sha256_prefix, verifierObj.key_fingerprint_sha256_prefix);
+    const okPreserved = await verifyLocalGateSecret(disposableSecret, preservedVerifier);
+    assert.equal(okPreserved.ok, true, 'Preserved verifier must verify original disposable secret');
   } finally {
     rmSync(workDir, { recursive: true, force: true });
   }

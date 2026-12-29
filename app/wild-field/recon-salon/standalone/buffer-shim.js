@@ -42,10 +42,11 @@ class BufferShim extends Uint8Array {
       const e = String(encodingOrOffset || 'utf8').toLowerCase();
       let bytes;
       if (e === 'hex') {
-        const n = Math.floor(value.length / 2);
+        const cleanHex = value.trim().replace(/^0x/i, '');
+        const n = Math.floor(cleanHex.length / 2);
         const tmp = [];
         for (let i = 0; i < n; i += 1) {
-          const pair = value.slice(i * 2, i * 2 + 2);
+          const pair = cleanHex.slice(i * 2, i * 2 + 2);
           if (!/^[0-9a-fA-F]{2}$/.test(pair)) break;
           tmp.push(Number.parseInt(pair, 16));
         }
@@ -115,7 +116,7 @@ class BufferShim extends Uint8Array {
   static byteLength(s, e) {
     if (typeof s === 'string') {
       const enc = String(e || 'utf8').toLowerCase();
-      if (enc === 'hex') return s.length >>> 1;
+      if (enc === 'hex') return s.trim().replace(/^0x/i, '').length >>> 1;
       if (enc === 'ascii' || enc === 'latin1' || enc === 'binary') return s.length;
       return BufferShim.from(s, e).length;
     }

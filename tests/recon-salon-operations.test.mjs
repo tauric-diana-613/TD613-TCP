@@ -1124,3 +1124,36 @@ test('THOMA-V34-R73: Broad frontier scope preserves publicDocs declared scopes, 
  assert.equal(hmaExport.specimens[1].scope,'WWW')
  assert.equal(hmaExport.derivationProvenanceHeldCount,1)
 })
+
+test('RP-TP-48 & RP-TP-43.3: Spyglass whitened SVD / UNDECLARED stealth hold, Counterparty algebraic nullspace, and hardened local-gate parser', async()=>{
+ const { containsProhibitedWalletCredentialInput, parseLocalGateSecretText } = await import('../app/engine/recon-salon-v3/observatory/local-gate-verifier.js')
+
+ // RP-TP-48: UNDECLARED uncertainty must hold dual-aperture stealth rather than silently running it
+ const unc = calibrateSpyglassAperture({
+   currentOperator: [[1, 0], [0, 1]],
+   adversaryPublicChannel: [[0.5, 0.5], [0.5, 0.5]],
+   uncertaintyStatus: 'UNDECLARED',
+ })
+ assert.equal(unc.dualApertureStealth?.held, true)
+ assert.equal(unc.dualApertureStealth?.dual_aperture_stealth_satisfied, false)
+
+ // RP-TP-48: Counterparty rank-1 [[1,1],[1,1]] yields algebraic nullspaceBasis and non-empty blindAxisIndices
+ const cpRank1 = auditCounterpartyAperture({
+   queryRows: [[1, 1], [1, 1]],
+   uncertaintyStatus: 'VALID_DECLARED',
+   covarianceSpace: 'UNIT_ISOTROPIC_DECLARED',
+ })
+ assert.equal(cpRank1.rank, 1)
+ assert.equal(cpRank1.remainingNullity, 1)
+ assert.ok(Array.isArray(cpRank1.nullspaceBasis) && cpRank1.nullspaceBasis.length === 1)
+ assert.deepEqual(cpRank1.blindAxisIndices, [0, 1])
+
+ // RP-TP-43.3: Hardened wallet credential detector & two-pass secret parser
+ assert.equal(containsProhibitedWalletCredentialInput('5HueCGU8rMjxEXxiPuD5BDku4MkFqeZyd4dZ1jvhTVqvbTLvyTJ'), true)
+ assert.equal(containsProhibitedWalletCredentialInput('yprv7A1B2C3D4E5F6G7H8J9K1L2M3N4P5Q6R7S8T9'), true)
+ assert.equal(containsProhibitedWalletCredentialInput('A'.repeat(64)), true)
+ assert.equal(
+   parseLocalGateSecretText('SHA256: 000000000000\n# Header comment\nOPERATOR_GATE_SECRET=my_valid_gate_secret_613\n'),
+   'my_valid_gate_secret_613',
+ )
+})

@@ -1170,6 +1170,52 @@ button, input, textarea, select {
   margin-bottom: 4px;
 }
 
+.tp-export-card {
+  width: min(560px, 100%);
+}
+
+/* RP-TP-27: >= 44px touch targets & 0px horizontal overflow across embedded THOMA 1B workbench */
+.tp-thoma-host,
+.tp-thoma-host * {
+  box-sizing: border-box;
+  max-width: 100%;
+}
+
+.tp-thoma-host input[type="checkbox"],
+.tp-thoma-host input[type="radio"] {
+  min-width: 44px;
+  min-height: 44px;
+  width: 44px;
+  height: 44px;
+  padding: 10px;
+  margin: 0;
+  cursor: pointer;
+  vertical-align: middle;
+  accent-color: var(--v01);
+}
+
+.tp-thoma-host button,
+.tp-thoma-host [role="tab"],
+.tp-thoma-host input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]),
+.tp-thoma-host select,
+.tp-thoma-host textarea,
+.tp-thoma-host a[href] {
+  min-height: 44px;
+}
+
+.tp-thoma-host pre,
+.tp-thoma-host code,
+.tp-thoma-host table {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.tp-thoma-host .live-op-table-wrap,
+.tp-thoma-host .table-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
 .tp-footer {
   margin-top: auto;
   border-top: 1px solid var(--hairline);
@@ -1194,7 +1240,18 @@ button, input, textarea, select {
   }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 640px) {
+  body,
+  .tp-shell,
+  .tp-table,
+  .tp-plate,
+  .tp-module,
+  .tp-bench-column,
+  .tp-simplex-column {
+    max-width: 100vw;
+    overflow-x: clip;
+  }
+
   .tp-horizon {
     padding: 10px 12px;
   }

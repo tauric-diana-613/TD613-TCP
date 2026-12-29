@@ -2070,7 +2070,12 @@ export function createStandaloneEngine({
         case '/local-api/unbraided/janus-v4-bridge': {
           const manifestStr = String(body.case_digest_or_manifest ?? 'td613:unbraided-janus-v4:braid-bound-case-manifest');
           const ingressCls = classifySecretIngressPayload(manifestStr);
-          if (ingressCls?.admissible === true || /\b(?:xprv|yprv|zprv|tprv)[1-9A-HJ-NP-Za-km-z]{20,}/.test(manifestStr)) {
+          const hasProhibitedWalletSecret = ingressCls?.admissible === true
+            || /\b(?:xprv|yprv|zprv|tprv)[1-9A-HJ-NP-Za-km-z]{20,}\b/i.test(manifestStr)
+            || /\b[5KLc9][1-9A-HJ-NP-Za-km-z]{50,51}\b/.test(manifestStr)
+            || /(?:^|[\s:=,'"`])(?:0x)?[0-9a-f]{64}(?:$|[\s,;'"`])/i.test(manifestStr)
+            || /^(?:[a-z]{3,10}\s+){11,23}[a-z]{3,10}$/i.test(manifestStr.trim());
+          if (hasProhibitedWalletSecret) {
             return bad('WALLET_CREDENTIAL_INPUT_PROHIBITED_IN_CASE_VAULT', 400);
           }
           try {
@@ -2117,6 +2122,7 @@ export function createStandaloneEngine({
           try {
             const fusion = runZetaBoUnbraidedFusionSuite({
               include50MutantCrucible: body.include_50_mutant_crucible !== false,
+              compactSmoke: body.compact_smoke === true,
             });
             return ok({
               ...fusion,
@@ -2158,7 +2164,11 @@ export function createStandaloneEngine({
         case '/local-api/unbraided/quadridirectional-matrix': {
           try {
             const rawPayload = JSON.stringify(body || {});
-            if (/\b(seed_phrase|mnemonic_phrase|xprv|wif_key)\b/i.test(rawPayload) || /0x[a-f0-9]{64}/i.test(String(body?.private_key || body?.secret_key || ''))) {
+            const hasProhibitedSecret = /\b(seed_phrase|mnemonic_phrase|xprv|yprv|zprv|tprv|wif_key)\b/i.test(rawPayload)
+              || /0x[a-f0-9]{64}/i.test(String(body?.private_key || body?.secret_key || ''))
+              || /\b[5KLc9][1-9A-HJ-NP-Za-km-z]{50,51}\b/.test(rawPayload)
+              || Object.values(body || {}).some((v) => typeof v === 'string' && /^(?:[a-z]{3,10}\s+){11,23}[a-z]{3,10}$/i.test(v.trim()));
+            if (hasProhibitedSecret) {
               return bad('PROHIBITED_WALLET_SECRET_INPUT_IN_QUADRIDIRECTIONAL_MATRIX', 400);
             }
             const ctx = body.context !== undefined ? body.context : JANUS613_V3_AIRLOCK;

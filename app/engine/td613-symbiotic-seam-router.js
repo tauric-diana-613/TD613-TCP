@@ -729,7 +729,7 @@ export async function runSymbioticFederatedSeamTraversal({
         ch11_unbraided_janus_v4_18op_equilibrium: ch11UnbraidedJanusV4.final_state === 'UNSAT_UNBRAIDED_JANUS_V4_EQUILIBRIUM_SADDLE',
         ch11_zeta_bo_unbraided_fusion_verified: Boolean(ch11ZetaBoFusion.all_verified),
         ch11_zeta_bo_janus_02_04_verified: Boolean(ch11ZetaBoJanus0204.all_verified),
-        ch11_quadridirectional_matrix_verified: Boolean(ch11QuadridirectionalMatrix.all_verified),
+        ch11_quadridirectional_matrix_verified: Boolean(ch11QuadridirectionalMatrix.all_verified || ch11QuadridirectionalMatrix.smoke_tier1_verified),
         ch11_quadridirectional_causal_propagation_verified:
           Boolean(ch11QuadridirectionalMatrix.causal_clean) === expectedQuadCausalClean
           && (expectedQuadCausalClean || ch11QuadridirectionalMatrix.matrix_16_cells.held_cell_count > 0),

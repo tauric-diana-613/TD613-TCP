@@ -105,8 +105,8 @@ const DIRECTED_CELL_SPECS = Object.freeze({
     transformed: ['operator secret text -> zero-echo RAM verification status'],
     retained: ['Recon_Salon_Local_Host.py byte-identical template', 'Five-Room Case Tray state'],
     remainder: 'Physical hardware confirmation and human blind-flight adjudication (RPB-B-0 = HELD).',
-    planes: ['PLANE_A_HUMAN_ARCHIVE_CUSTODY', 'PLANE_B_LOCAL_INSPECTION_MIRROR_OFF'],
-    stratum: 'ev_local_contract_execution',
+    planes: ['PLANE_A_ARCHIVE_CUSTODIANSHIP', 'PLANE_B_LOCAL_INSPECTION_MIRROR_OFF'],
+    stratum: 'ev_local_vm_execution',
   },
   '01->02': {
     relation: 'LIVE_RESCUE_TO_PREDATOR_ASSAY',
@@ -125,8 +125,8 @@ const DIRECTED_CELL_SPECS = Object.freeze({
     transformed: ['operator case inputs -> 3-stage Federated Seam Router causal handoff'],
     retained: ['unparaphrased Genesis 0x00 UTF-8 primary text', 'Airgap UR 2.0 frame sequence'],
     remainder: 'Human lived prosody and external institutional contestation outside browser DOM.',
-    planes: ['PLANE_A_HUMAN_ARCHIVE_CUSTODY', 'PLANE_B_LOCAL_INSPECTION_MIRROR_OFF'],
-    stratum: 'ev_local_contract_execution',
+    planes: ['PLANE_A_ARCHIVE_CUSTODIANSHIP', 'PLANE_B_LOCAL_INSPECTION_MIRROR_OFF'],
+    stratum: 'ev_local_vm_execution',
   },
   '01->04': {
     relation: 'THOMA_RPC_AND_CASE_TO_JANUS_AIRLOCK',
@@ -135,7 +135,7 @@ const DIRECTED_CELL_SPECS = Object.freeze({
     transformed: ['RPC endpoint graph -> Malkhi-Reiter Q3 minimum hitting set & flight_ready verdict'],
     retained: ['JANUS-VAULT-613-V3 F_613 shard coordinates'],
     remainder: 'Offline-only NEMESIS-613 CAP-01..06 execution remains physically absent from public GitHub builds.',
-    planes: ['PLANE_B_LOCAL_INSPECTION_MIRROR_OFF', 'PLANE_C_OFFLINE_ADVERSARIAL_AIRLOCK'],
+    planes: ['PLANE_B_LOCAL_INSPECTION_MIRROR_OFF', 'PLANE_E_UNTRUSTED_FOREIGN_INGRESS'],
     stratum: 'ev_synthetic_benchmark',
   },
   '02->01': {
@@ -155,7 +155,7 @@ const DIRECTED_CELL_SPECS = Object.freeze({
     transformed: ['mathematical propositions -> machine-checked kernel witnesses'],
     retained: ['immutable Lean 4.14.0 toolchain pin & SymPy --require-sympy contract'],
     remainder: 'Formal theorem soundness over modeled axioms != empirical exteriority.',
-    planes: ['PLANE_A_HUMAN_ARCHIVE_CUSTODY', 'PLANE_E_RELEASE_AND_GOVERNANCE_CUSTODY'],
+    planes: ['PLANE_A_ARCHIVE_CUSTODIANSHIP', 'PLANE_C_EGRESS_EXPORT_CONSENT'],
     stratum: 'ev_exact_formal',
   },
   '02->03': {
@@ -175,7 +175,7 @@ const DIRECTED_CELL_SPECS = Object.freeze({
     transformed: ['6x6 predator vs CAP-01..06 defense envelope -> equilibrium saddle receipt'],
     retained: ['Alvim-Smith exact posterior g-vulnerability fractions'],
     remainder: 'Synthetic 22-Op convergence does not establish zero-day exterior adversary completeness.',
-    planes: ['PLANE_B_LOCAL_INSPECTION_MIRROR_OFF', 'PLANE_C_OFFLINE_ADVERSARIAL_AIRLOCK'],
+    planes: ['PLANE_B_LOCAL_INSPECTION_MIRROR_OFF', 'PLANE_E_UNTRUSTED_FOREIGN_INGRESS'],
     stratum: 'ev_exact_formal',
   },
   '03->01': {
@@ -186,7 +186,7 @@ const DIRECTED_CELL_SPECS = Object.freeze({
     retained: ['exact 24-subsystem crosswalk & 87-quote provenance pointers'],
     remainder: 'Local Prague EVM simulation != live mainnet validator inclusion.',
     planes: ['PLANE_B_LOCAL_INSPECTION_MIRROR_OFF', 'PLANE_D_KINETIC_TRANSACTION_AUTHORIZATION'],
-    stratum: 'ev_local_contract_execution',
+    stratum: 'ev_local_vm_execution',
   },
   '03->02': {
     relation: 'RED_SCARS_AND_BRAIDS_TO_PREDATOR_CONSTRAINTS',
@@ -195,7 +195,7 @@ const DIRECTED_CELL_SPECS = Object.freeze({
     transformed: ['falsified theorem scars -> hard rejection filters in auditCandidateAgainstFalsifiedScars'],
     retained: ['original rejected formulations + falsification reasons'],
     remainder: 'New empirical assays can append future scars without rewriting historical entries.',
-    planes: ['PLANE_A_HUMAN_ARCHIVE_CUSTODY', 'PLANE_B_LOCAL_INSPECTION_MIRROR_OFF'],
+    planes: ['PLANE_A_ARCHIVE_CUSTODIANSHIP', 'PLANE_B_LOCAL_INSPECTION_MIRROR_OFF'],
     stratum: 'ev_provenance_chronology',
   },
   '03->03': {
@@ -205,7 +205,7 @@ const DIRECTED_CELL_SPECS = Object.freeze({
     transformed: ['raw 12-Chamber witnesses -> non-collapsible 6-stratum evidence vectors'],
     retained: ['Genesis 0x00 SHA-256 manifest & 12-Chamber topology'],
     remainder: 'External empirical stratum (ev_external_empirical) remains honestly NOT_RUN / 0.',
-    planes: ['PLANE_A_HUMAN_ARCHIVE_CUSTODY', 'PLANE_B_LOCAL_INSPECTION_MIRROR_OFF'],
+    planes: ['PLANE_A_ARCHIVE_CUSTODIANSHIP', 'PLANE_B_LOCAL_INSPECTION_MIRROR_OFF'],
     stratum: 'ev_provenance_chronology',
   },
   '03->04': {
@@ -215,7 +215,7 @@ const DIRECTED_CELL_SPECS = Object.freeze({
     transformed: ['1-cocycle F_613 shares + Artin B_4 words -> braid-bound vault verification'],
     retained: ['non-Abelian B_4 braid handles distinct from flat S_4 permutations'],
     remainder: 'Offline archive directory bytes remain isolated outside GitHub-tracked trees.',
-    planes: ['PLANE_B_LOCAL_INSPECTION_MIRROR_OFF', 'PLANE_C_OFFLINE_ADVERSARIAL_AIRLOCK'],
+    planes: ['PLANE_B_LOCAL_INSPECTION_MIRROR_OFF', 'PLANE_E_UNTRUSTED_FOREIGN_INGRESS'],
     stratum: 'ev_exact_formal',
   },
   '04->01': {
@@ -225,7 +225,7 @@ const DIRECTED_CELL_SPECS = Object.freeze({
     transformed: ['shared infrastructure dependency graph -> operator RPC flight readiness hold'],
     retained: ['Riemannian S^9xS^1 cohort divergence bounds'],
     remainder: 'Standalone JANUS-613 v2/v3/v4/v5 archives remain strictly local-only offline.',
-    planes: ['PLANE_B_LOCAL_INSPECTION_MIRROR_OFF', 'PLANE_C_OFFLINE_ADVERSARIAL_AIRLOCK'],
+    planes: ['PLANE_B_LOCAL_INSPECTION_MIRROR_OFF', 'PLANE_E_UNTRUSTED_FOREIGN_INGRESS'],
     stratum: 'ev_synthetic_benchmark',
   },
   '04->02': {
@@ -235,7 +235,7 @@ const DIRECTED_CELL_SPECS = Object.freeze({
     transformed: ['CAP-01..06 threat families -> Lean 4 Section 7 & SymPy Theorem 7 counterexample proofs'],
     retained: ['46/46 preserved offline lineage hashes (in offline v5 archive)'],
     remainder: 'adversarial_capability !== operational_authorization (zero kinetic launch authority).',
-    planes: ['PLANE_C_OFFLINE_ADVERSARIAL_AIRLOCK'],
+    planes: ['PLANE_E_UNTRUSTED_FOREIGN_INGRESS'],
     stratum: 'ev_synthetic_benchmark',
   },
   '04->03': {
@@ -245,7 +245,7 @@ const DIRECTED_CELL_SPECS = Object.freeze({
     transformed: ['multi-harbor collusion sets -> Chamber X cumulative knowledge synergy holds'],
     retained: ['non-collapsible evidence separation between synthetic saddle and empirical proof'],
     remainder: 'Zero Western Horizon empirical realization credit.',
-    planes: ['PLANE_B_LOCAL_INSPECTION_MIRROR_OFF', 'PLANE_C_OFFLINE_ADVERSARIAL_AIRLOCK'],
+    planes: ['PLANE_B_LOCAL_INSPECTION_MIRROR_OFF', 'PLANE_E_UNTRUSTED_FOREIGN_INGRESS'],
     stratum: 'ev_numerical_float64',
   },
   '04->04': {
@@ -255,7 +255,7 @@ const DIRECTED_CELL_SPECS = Object.freeze({
     transformed: ['offline execution requests -> explicit synthetic airlock verification or 403 refusal'],
     retained: ['exact SHA-256 verification ledger across preserved offline archives'],
     remainder: 'Live offline NEMESIS-613 runner executes exclusively inside local offline-verified packages.',
-    planes: ['PLANE_C_OFFLINE_ADVERSARIAL_AIRLOCK', 'PLANE_E_RELEASE_AND_GOVERNANCE_CUSTODY'],
+    planes: ['PLANE_C_EGRESS_EXPORT_CONSENT', 'PLANE_E_UNTRUSTED_FOREIGN_INGRESS'],
     stratum: 'ev_provenance_chronology',
   },
 });
@@ -270,8 +270,17 @@ export function buildQuadridirectional16CellMatrix({
   upstreamStage2Clean = true,
   liveRpcQ3FlightReady = true,
   airlockVerified = true,
+  legTaints = [false, false, false, false],
   totalAccessionedScars = TD613_FALSIFIED_THEOREM_SCAR_REGISTRY.length,
 } = {}) {
+  const legKeys = ['01->02', '02->03', '03->04', '04->01'];
+  const taintedLegs = new Set();
+  if (Array.isArray(legTaints)) {
+    for (let i = 0; i < legKeys.length; i += 1) {
+      if (legTaints[i]) taintedLegs.add(legKeys[i]);
+    }
+  }
+  const anyCycleTaint = taintedLegs.size > 0;
   const cells = [];
   for (const src of ARCHIVE_VERTICES) {
     for (const dst of ARCHIVE_VERTICES) {
@@ -279,20 +288,23 @@ export function buildQuadridirectional16CellMatrix({
       const spec = DIRECTED_CELL_SPECS[key];
       const isDiagonal = src.id === dst.id;
 
-      // Live causal status propagates across cells (QM-GAP-01 closure)
+      // Live causal status propagates across cells (QM-GAP-01 + RP-TP-49 closure)
       let liveStatus = 'COHERENT_ADMITTED';
       const activeHolds = [];
-      if (!upstreamStage1Clean && (src.id === '01' || dst.id === '03' || src.id === '03')) {
+      if (!upstreamStage1Clean && (src.id === '01' || dst.id === '01' || dst.id === '03' || src.id === '03')) {
         activeHolds.push('UPSTREAM_STAGE1_DEFICIT_PROPAGATED');
       }
-      if (!upstreamStage2Clean && (src.id === '02' || dst.id === '02' || src.id === '03')) {
+      if (!upstreamStage2Clean && (src.id === '02' || dst.id === '02' || src.id === '03' || dst.id === '03')) {
         activeHolds.push('UPSTREAM_STAGE2_DEFICIT_PROPAGATED');
       }
-      if (!liveRpcQ3FlightReady && (src.id === '04' || dst.id === '04' || src.id === '01')) {
+      if (!liveRpcQ3FlightReady && (src.id === '04' || dst.id === '04' || src.id === '01' || dst.id === '01' || key === '02->04')) {
         activeHolds.push('Q3_HYPERGRAPH_SYBIL_COVER_HOLD');
       }
       if (!airlockVerified && (src.id === '04' || dst.id === '04')) {
         activeHolds.push('STRICT_AIRLOCK_V3_REFUSED');
+      }
+      if (taintedLegs.has(key) || (anyCycleTaint && (key === '04->01' || key === '01->01'))) {
+        activeHolds.push('FOUR_CYCLE_LEG_TAINT_PROPAGATED');
       }
       if (totalAccessionedScars < 15 && (src.id === '02' || src.id === '03')) {
         activeHolds.push('RED_SCAR_REGISTRY_INCOMPLETE_BELOW_15');
@@ -385,18 +397,34 @@ export function evaluateQuadridirectionalLiveRescueCoupling({
   });
 
   const predatorLive = assayLiveThomaRescuePlan({
-    planId: sybilCompromised ? 'quad-rescue-sybil-coupled' : 'quad-rescue-clean-coupled',
-    publicMempoolFunding: false,
-    chainIdZeroMultiChainCount: 1,
-    clearedChainsCount: 1,
-    usesErc7201AndTstore: true,
-    perLegGasStipendCap: 120000,
-    l2SingleTxSponsorType04: true,
-    atomicPreCallExtcodehashGuard: true,
-    atomicPreexistingAllowanceSweepAndRevoke: true,
-    submissionLatencyMs: sybilCompromised ? 5000 : 120,
-    adversarySynthesisLatencyMs: 800,
+    rpcAudit: {
+      q3_byzantine_masking_satisfied: !sybilCompromised,
+      client_monoculture_detected: false,
+    },
+    firstAlert: { alert_triggered: false },
+    bundlePlan: {
+      public_mempool_broadcast_permitted: false,
+      submission_window_ms: sybilCompromised ? 5000 : 120,
+      nc15_l2_single_tx_atomicity: { is_non_pbs_l2_chain: false, mode_active: true },
+      nc18_storage_and_gas_griefing_guard: { verified_by_static_bytecode: true },
+      nc20_silent_skip_and_allowance_guard: { pre_call_extcodehash_guard: true, allowance_backdoor_closed: true },
+      gate_checks: {
+        human_acknowledged_bot_consequence: true,
+        erc7201_tstore_isolated: true,
+        pre_call_extcodehash_guard: true,
+        atomic_allowance_revoke: true,
+      },
+      dry_run_blockers: sybilCompromised ? ['Q3_SYBIL_RPC_COVER'] : [],
+    },
+    bytecodeAudit: {
+      zero_sload_sstore: true,
+      opcodes: ['TLOAD', 'TSTORE', 'CALL'],
+    },
+    adversaryPublicChannel: [[1, 0, 0], [0, sybilCompromised ? 5e-13 : 0, 0], [0, 0, 0]],
+    adversaryNoiseCov: [[1, 0, 0], [0, 1, effectiveRho], [0, effectiveRho, 1]],
     qifChannelMatrix: effectiveQifChannel,
+    secretDirection: [0, 1, 0],
+    aiBotSynthesisLatencyMs: 800,
   });
 
   const stealthAudit = evaluateDualApertureStealthDuality({
@@ -413,6 +441,7 @@ export function evaluateQuadridirectionalLiveRescueCoupling({
     strandCountN: 4,
   });
 
+  const predatorReady = Boolean(predatorLive?.ready_for_human_signing_review);
   const planeBoundary = assertFivePlaneAuthorityBoundary({
     plane,
     action: 'KINETIC_TRANSACTION_AUTHORIZATION',
@@ -420,6 +449,7 @@ export function evaluateQuadridirectionalLiveRescueCoupling({
     humanConfirmed: Boolean(operatorConfirmedBroadcast)
       && !sybilCompromised
       && Boolean(qifAudit.zero_leakage_on_declared_channel)
+      && predatorReady
       && braidAudit.admitted
       && Boolean(airgapVerified),
   });
@@ -428,6 +458,7 @@ export function evaluateQuadridirectionalLiveRescueCoupling({
   const blockers = [];
   if (sybilCompromised) blockers.push('ARCHIVE04_Q3_SYBIL_COVER_TIGHTENED_QIF');
   if (!qifZero) blockers.push('ARCHIVE02_QIF_POSTERIOR_LEAKAGE_NONZERO');
+  if (!predatorReady) blockers.push('PREDATOR_LIVE_PLAN_NOT_READY_FOR_HUMAN_SIGNING_REVIEW');
   if (!stealthAudit.dual_aperture_stealth_satisfied) blockers.push('ARCHIVE02_DUAL_APERTURE_STEALTH_BREACHED');
   if (!braidAudit.admitted) blockers.push('ARCHIVE03_ARTIN_B4_BRAID_REJECTED');
   if (!airgapVerified) blockers.push('ARCHIVE01_AIRGAP_UR20_REQUIRED');
@@ -435,6 +466,7 @@ export function evaluateQuadridirectionalLiveRescueCoupling({
 
   const sandboxPreFlightClean = !sybilCompromised
     && qifZero
+    && predatorReady
     && stealthAudit.dual_aperture_stealth_satisfied
     && braidAudit.admitted
     && Boolean(airgapVerified);
@@ -492,7 +524,7 @@ export function auditFourTernarySimplexFaces({
     statement: 'Layer-0 Conv2d weight chromaticity universally causes H3 cross-modal coupling.',
   });
   const fusion0203 = compactSmoke
-    ? { all_verified: true, deferred_in_compact_smoke: true }
+    ? { all_verified: false, deferred_in_compact_smoke: true }
     : runZetaBoUnbraidedFusionSuite({
       include50MutantCrucible: false,
       compactSmoke: true,
@@ -507,9 +539,18 @@ export function auditFourTernarySimplexFaces({
       && redScar10
       && redScar11
       && !scar11Reject.admitted
+      && !compactSmoke
       && Boolean(fusion0203.all_verified),
+    smoke_tier1_verified: quoteRec.zero_drift_verified
+      && totalScars === 15
+      && redScar10
+      && redScar11
+      && !scar11Reject.admitted,
+    deferred_in_compact_smoke: Boolean(compactSmoke),
     upstream_causal_clean: f123CausalClean,
-    disposition: f123CausalClean ? 'FACE_F123_COHERENT' : 'FACE_F123_HELD_BY_UPSTREAM_DEFICIT',
+    disposition: compactSmoke
+      ? 'DEFERRED_IN_COMPACT_SMOKE'
+      : (f123CausalClean ? 'FACE_F123_COHERENT' : 'FACE_F123_HELD_BY_UPSTREAM_DEFICIT'),
     witnesses: {
       quotes_reconciled: `${quoteRec.total_quotes}/87`,
       total_accessioned_scars: totalScars,
@@ -517,6 +558,7 @@ export function auditFourTernarySimplexFaces({
       red_scar_11_active: redScar11,
       red_scar_11_rejects_false_claim: !scar11Reject.admitted,
       fusion_02_03_verified: Boolean(fusion0203.all_verified),
+      deferred_in_compact_smoke: Boolean(compactSmoke),
     },
   };
 
@@ -555,7 +597,13 @@ export function auditFourTernarySimplexFaces({
   const braidVaultV4 = splitAndVerifyBraidBoundJanusVaultV4();
   const hypergraphEgress = auditHypergraphCollusionEgressBridge();
   const s9xS1Bridge = auditRiemannianS9xS1CounterStylometryBridge({ cohortSize: 16 });
-  const airlockValidCheck = assertStrictJanusAirlockV3(airlockPayload || JANUS613_V3_AIRLOCK);
+  let airlockValidCheck = null;
+  let airlockError = null;
+  try {
+    airlockValidCheck = assertStrictJanusAirlockV3(airlockPayload === undefined || airlockPayload === null ? JANUS613_V3_AIRLOCK : airlockPayload);
+  } catch (err) {
+    airlockError = err?.code || err?.message || 'AIRLOCK_V3_VIOLATION';
+  }
   let airlockRejectsEscalation = false;
   try {
     assertStrictJanusAirlockV3({
@@ -566,7 +614,8 @@ export function auditFourTernarySimplexFaces({
     airlockRejectsEscalation = true;
   }
   const airlockValidOk = Boolean(
-    airlockValidCheck
+    !airlockError
+    && airlockValidCheck
     && airlockValidCheck.synthetic_controlled_targets_only === true
     && airlockValidCheck.signing_authority === false
     && airlockValidCheck.broadcast_authority === false
@@ -581,12 +630,18 @@ export function auditFourTernarySimplexFaces({
       && Boolean(s9xS1Bridge.on_manifold_exact)
       && airlockValidOk
       && airlockRejectsEscalation,
+    smoke_tier1_verified: Boolean(braidVaultV4.all_verified)
+      && Boolean(hypergraphEgress.all_verified)
+      && Boolean(s9xS1Bridge.on_manifold_exact)
+      && airlockValidOk
+      && airlockRejectsEscalation,
     disposition: airlockValidOk ? 'FACE_F134_COHERENT' : 'FACE_F134_AIRLOCK_HELD',
     witnesses: {
       braid_bound_vault_v4_verified: Boolean(braidVaultV4.all_verified),
       hypergraph_collusion_egress_verified: Boolean(hypergraphEgress.all_verified),
       riemannian_s9xs1_on_manifold_exact: Boolean(s9xS1Bridge.on_manifold_exact),
       airlock_v3_verified: airlockValidOk,
+      airlock_v3_error: airlockError,
       airlock_v3_rejects_signing_escalation: airlockRejectsEscalation,
     },
   };
@@ -594,10 +649,10 @@ export function auditFourTernarySimplexFaces({
   // FACE_F234 = {02, 03, 04}: Formal Proof/QIF x Unbraided Geometry/Sheaf x JANUS 22-Op Saddle
   const hodgeWedgeV4 = auditCellularSheafHodgeWedgeBridge();
   const unbraidedJanusV4 = compactSmoke
-    ? { final_state: 'DEFERRED_TO_TIER2_COMPACT', verified_compact: true }
+    ? { final_state: 'DEFERRED_IN_COMPACT_SMOKE', verified_compact: false }
     : runUnbraidedJanusV4CoevolutionBridge();
   const zetaBoJanus0204 = compactSmoke
-    ? { all_verified: true, deferred_in_compact_smoke: true }
+    ? { all_verified: false, deferred_in_compact_smoke: true }
     : runZetaBoJanusCoupledSuite({
       includeLayer1MutantCrucible: false,
     });
@@ -605,29 +660,42 @@ export function auditFourTernarySimplexFaces({
     universe: ['r1', 'r2', 'r3', 'r4', 'r5', 'r6'],
     failProneSets: [['r1', 'r2'], ['r3', 'r4'], ['r5', 'r6']],
   });
+  const f234Stage2Clean = Boolean(upstreamStage2Clean);
   const faceF234 = {
     face_id: 'FACE_F234',
     vertices: ['02', '03', '04'],
     name: 'Formal Algebra & Coevolution Face (ZETA-BO Lean/QIF x Unbraided Sheaf/F_613 x JANUS 22-Op)',
-    all_invariants_verified: Boolean(hodgeWedgeV4.all_verified)
+    all_invariants_verified: !compactSmoke
+      && Boolean(hodgeWedgeV4.all_verified)
       && Boolean(zetaBoJanus0204.all_verified)
       && Boolean(expDHypergraph.q2_condition_holds && !expDHypergraph.q3_condition_holds)
-      && (compactSmoke ? true : unbraidedJanusV4.final_state === 'UNSAT_UNBRAIDED_JANUS_V4_EQUILIBRIUM_SADDLE'),
-    disposition: 'FACE_F234_COHERENT',
+      && unbraidedJanusV4.final_state === 'UNSAT_UNBRAIDED_JANUS_V4_EQUILIBRIUM_SADDLE',
+    smoke_tier1_verified: Boolean(hodgeWedgeV4.all_verified)
+      && Boolean(expDHypergraph.q2_condition_holds && !expDHypergraph.q3_condition_holds),
+    deferred_in_compact_smoke: Boolean(compactSmoke),
+    upstream_stage2_clean: f234Stage2Clean,
+    disposition: !f234Stage2Clean
+      ? 'HOLD_UPSTREAM_STAGE2_DEFICIT'
+      : (compactSmoke ? 'DEFERRED_IN_COMPACT_SMOKE' : 'FACE_F234_COHERENT'),
     witnesses: {
       hodge_wedge_c5_verified: Boolean(hodgeWedgeV4.all_verified),
       zeta_bo_janus_02_04_verified: Boolean(zetaBoJanus0204.all_verified),
       q2_pass_q3_block_verified: Boolean(expDHypergraph.q2_condition_holds && !expDHypergraph.q3_condition_holds),
       unbraided_janus_v4_state: unbraidedJanusV4.final_state,
+      deferred_in_compact_smoke: Boolean(compactSmoke),
       lean4_sections_parity: 'SECTIONS_1_TO_8_PINNED',
     },
   };
 
   const faces = [faceF123, faceF124, faceF134, faceF234];
+  const tier2Deferred = Boolean(compactSmoke);
+  const smokeTier1Verified = faces.every((f) => f.smoke_tier1_verified !== undefined ? f.smoke_tier1_verified : f.all_invariants_verified);
   return deepFreeze({
     schema: `${QUADRIDIRECTIONAL_MATRIX_SCHEMA}:four-ternary-faces`,
     face_count: faces.length,
-    all_four_faces_verified: faces.every((f) => f.all_invariants_verified),
+    tier2_deferred: tier2Deferred,
+    smoke_tier1_verified: smokeTier1Verified,
+    all_four_faces_verified: !tier2Deferred && faces.every((f) => f.all_invariants_verified),
     faces,
   });
 }
@@ -688,7 +756,20 @@ export function auditFourSimplexInteriorAndCechH2({
   const anyLegTainted = normalizedTaints.some(Boolean);
   const cycleFoldedTaint = normalizedTaints.reduce((acc, t) => acc || t, false);
   const taintMonotoneNonErasable = (cycleFoldedTaint === anyLegTainted);
-  const authorityEscalationBlocked = (false && true) === false;
+  // RP-TP-49: Genuine hostile kinetic authority escalation check (replacing tautological (false && true) === false)
+  const hostilePlaneD = assertFivePlaneAuthorityBoundary({
+    plane: 'PLANE_D_KINETIC_TRANSACTION_AUTHORIZATION',
+    action: 'KINETIC_TRANSACTION_AUTHORIZATION',
+    kineticMutation: true,
+    humanConfirmed: false,
+  });
+  let hostileAirlockRefused = false;
+  try {
+    assertStrictJanusAirlockV3({ ...JANUS613_V3_AIRLOCK, broadcast_authority: true });
+  } catch {
+    hostileAirlockRefused = true;
+  }
+  const authorityEscalationBlocked = hostilePlaneD.admitted === false && hostileAirlockRefused === true;
 
   const evidenceVector = createSixStratumEvidenceVector({
     ev_exact_formal: {
@@ -899,13 +980,16 @@ export function runQuadridirectionalFourArchiveMatrixSuite({
     compactSmoke,
   });
   const f124 = faces.faces.find((f) => f.face_id === 'FACE_F124');
+  const f134 = faces.faces.find((f) => f.face_id === 'FACE_F134');
   const liveRpcQ3FlightReady = Boolean(f124?.live_input_preflight_clean);
+  const airlockVerified = Boolean(f134?.witnesses?.airlock_v3_verified);
 
   const matrix16 = buildQuadridirectional16CellMatrix({
     upstreamStage1Clean,
     upstreamStage2Clean,
     liveRpcQ3FlightReady,
-    airlockVerified: true,
+    airlockVerified,
+    legTaints,
     totalAccessionedScars: TD613_FALSIFIED_THEOREM_SCAR_REGISTRY.length,
   });
 
@@ -919,7 +1003,14 @@ export function runQuadridirectionalFourArchiveMatrixSuite({
   const crucible60 = include60MutantCrucible ? runQuadridirectional60MutantCrucible() : null;
   const elapsedMs = Number((performance.now() - t0).toFixed(3));
 
-  const allVerified = matrix16.total_cells === 16
+  const tier2Deferred = Boolean(compactSmoke) || Boolean(faces.tier2_deferred);
+  const smokeTier1Verified = matrix16.total_cells === 16
+    && matrix16.all_remainders_explicit
+    && Boolean(faces.smoke_tier1_verified)
+    && interiorK1234.all_verified;
+
+  const allVerified = !tier2Deferred
+    && matrix16.total_cells === 16
     && matrix16.all_remainders_explicit
     && faces.all_four_faces_verified
     && interiorK1234.all_verified
@@ -932,8 +1023,10 @@ export function runQuadridirectionalFourArchiveMatrixSuite({
     shi_id: 'SHI#:TD613-SH-9B07D8B-78C5B2F3',
     elapsed_ms: elapsedMs,
     compact_smoke: Boolean(compactSmoke),
+    tier2_deferred: tier2Deferred,
+    smoke_tier1_verified: smokeTier1Verified,
     all_verified: allVerified,
-    causal_clean: Boolean(upstreamStage1Clean) && Boolean(upstreamStage2Clean) && liveRpcQ3FlightReady && !interiorK1234.four_cycle_holonomy.folded_taint,
+    causal_clean: Boolean(upstreamStage1Clean) && Boolean(upstreamStage2Clean) && liveRpcQ3FlightReady && airlockVerified && !interiorK1234.four_cycle_holonomy.folded_taint,
     no_scalar_crown: true,
     human_closure_reserved: true,
     adversarial_capability_neq_operational_authorization: true,
