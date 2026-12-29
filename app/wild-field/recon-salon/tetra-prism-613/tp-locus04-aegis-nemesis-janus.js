@@ -193,6 +193,7 @@ export function createDefaultLocus04State() {
     // AEGIS Bay I (BT.601 Pixel Forge)
     alpha: 0.16,
     cloakMode: 'aegis613',
+    viewMode: 'cloaked',
     forgePsnrDb: null,
     forgeStrokeNcc: null,
     forgeLastPngDataUrl: '',
@@ -215,12 +216,15 @@ export function createDefaultLocus04State() {
     synergyLog: [],
     // AEGIS Bay IV (Pareto-Hawkes Anti-Strobe)
     antiStrobeReport: null,
-    // JANUS Pure-ESM + Airlock
+    // JANUS Pure-ESM + Airlock + Hodge + GLS Seam-Flip + Q3 Traps
     cohortSize: 16,
+    hodgeShift: 0.5,
+    glsRho: 0.546,
     coevolution: null,
     airlockProbe: null,
+    q3ComparisonProbe: null,
     localApiProbe: null,
-    // Offline-only NEMESIS + JANUS v1/v2 live results
+    // Full-Potency AEGIS + NEMESIS + JANUS v1/v2 live results
     offlineVaultV2Plaintext: 'TD613_SYNTHETIC_VAULT_V2_CHECK',
     offlineOutputs: {},
   };
@@ -247,7 +251,7 @@ function buildPhantomCleanImageData(canvas, alpha) {
   return ctx2d.getImageData(0, 0, w, h);
 }
 
-function renderForgeOnCanvas(canvas, alpha, sourceImageData = null, mode = 'aegis613') {
+function renderForgeOnCanvas(canvas, alpha, sourceImageData = null, mode = 'aegis613', viewMode = 'cloaked') {
   if (!canvas) return { psnrDb: 0, strokeNcc: 1 };
   const ctx2d = canvas.getContext('2d');
   const w = canvas.width;
@@ -255,8 +259,10 @@ function renderForgeOnCanvas(canvas, alpha, sourceImageData = null, mode = 'aegi
 
   const orig = sourceImageData || buildPhantomCleanImageData(canvas, alpha);
   const out = ctx2d.createImageData(w, h);
+  const displayOut = ctx2d.createImageData(w, h);
   const d0 = orig.data;
   const d1 = out.data;
+  const dDisp = displayOut.data;
 
   const theta613 = Math.acos(563 / 613);
   const angA = [22, 82, 142].map((d) => (d * Math.PI) / 180);
@@ -343,6 +349,23 @@ function renderForgeOnCanvas(canvas, alpha, sourceImageData = null, mode = 'aegi
       const db = d1[idx + 2] - d0[idx + 2];
       mseSum += (dr * dr + dg * dg + db * db) / 3;
 
+      if (viewMode === 'original') {
+        dDisp[idx] = d0[idx];
+        dDisp[idx + 1] = d0[idx + 1];
+        dDisp[idx + 2] = d0[idx + 2];
+        dDisp[idx + 3] = 255;
+      } else if (viewMode === 'diff_20x') {
+        dDisp[idx] = Math.min(255, Math.abs(dr) * 20);
+        dDisp[idx + 1] = Math.min(255, Math.abs(dg) * 20);
+        dDisp[idx + 2] = Math.min(255, Math.abs(db) * 20);
+        dDisp[idx + 3] = 255;
+      } else {
+        dDisp[idx] = d1[idx];
+        dDisp[idx + 1] = d1[idx + 1];
+        dDisp[idx + 2] = d1[idx + 2];
+        dDisp[idx + 3] = 255;
+      }
+
       const luma2 = 0.299 * (d1[idx] / 255) + 0.587 * (d1[idx + 1] / 255) + 0.114 * (d1[idx + 2] / 255);
       y0Arr[p] = Y0;
       y1Arr[p] = luma2;
@@ -351,7 +374,7 @@ function renderForgeOnCanvas(canvas, alpha, sourceImageData = null, mode = 'aegi
     }
   }
 
-  ctx2d.putImageData(out, 0, 0);
+  ctx2d.putImageData(displayOut, 0, 0);
   const mse = mseSum / nPix;
   const psnrDb = mse <= 1e-9 ? 99.0 : Number((10 * Math.log10((255 * 255) / mse)).toFixed(2));
   const m0 = sum0 / nPix;
@@ -378,11 +401,11 @@ export function renderLocus04(plate, ctx) {
   plate.innerHTML = `
     <div class="tp-bench-header">
       <div>
-        <h2 class="tp-bench-title" style="color:var(--v04);">Archive 04 · AEGIS-613 · JANUS-613 · NEMESIS-613 (Strict Airlock V3)</h2>
-        <p class="tp-bench-subtitle">Full Defensive AEGIS-613 Bays I–IV · JANUS-613 Coupled Suite &amp; Airlock V3 · Offline-Only NEMESIS-613 CAP-01..06 &amp; JANUS v1/v2</p>
+        <h2 class="tp-bench-title" style="color:var(--v04);">Archive 04 · AEGIS-613 · JANUS-613 · NEMESIS-613 (Full Interop · Strict Airlock V3)</h2>
+        <p class="tp-bench-subtitle">AEGIS-613 Bays I–IV · JANUS-613 Coupled Suite &amp; 20/20 Airlock V3 · Live-Coupled NEMESIS-613 CAP-01..06 &amp; JANUS v1/v2</p>
       </div>
       <div class="tp-controls-row" style="margin:0;">
-        <span class="tp-pill" data-v="04">${hasOfflineLoader ? 'OFFLINE EXTENSION LOADED' : 'PUBLIC AIRLOCK BUILD'}</span>
+        <span class="tp-pill" data-v="04">${hasOfflineLoader ? 'FULL-POTENCY LOCAL ENGINES LIVE' : 'PURE-ESM PUBLIC BUILD'}</span>
         <button type="button" id="tp-l04-export-json" class="tp-btn tp-btn-sm">Export JSON</button>
         <button type="button" id="tp-l04-export-md" class="tp-btn tp-btn-sm">Export MD</button>
       </div>
@@ -390,8 +413,8 @@ export function renderLocus04(plate, ctx) {
 
     <div class="tp-subtabs" role="tablist" aria-label="Archive 04 Workspaces">
       <button type="button" class="tp-subtab" data-l04-tab="AEGIS_613_BAYS" aria-pressed="${s.subtab === 'AEGIS_613_BAYS'}">4A · AEGIS-613 Bays I–IV (Q7)</button>
-      <button type="button" class="tp-subtab" data-l04-tab="JANUS_AIRLOCK" aria-pressed="${s.subtab === 'JANUS_AIRLOCK'}">4B · JANUS-613 &amp; Strict Airlock V3 (Q9)</button>
-      <button type="button" class="tp-subtab" data-l04-tab="OFFLINE_NEMESIS_JANUS" aria-pressed="${s.subtab === 'OFFLINE_NEMESIS_JANUS'}">4C · NEMESIS CAP-01..06 &amp; JANUS v1/v2 (Q8–Q9)</button>
+      <button type="button" class="tp-subtab" data-l04-tab="JANUS_AIRLOCK" aria-pressed="${s.subtab === 'JANUS_AIRLOCK'}">4B · JANUS-613 · Hodge · GLS · Airlock V3 (Q9)</button>
+      <button type="button" class="tp-subtab" data-l04-tab="OFFLINE_NEMESIS_JANUS" aria-pressed="${s.subtab === 'OFFLINE_NEMESIS_JANUS'}">4C · Full-Potency AEGIS · NEMESIS · JANUS Interop (Live-Coupled)</button>
     </div>
 
     <div id="tp-l04-body"></div>
@@ -464,6 +487,24 @@ function renderAegisBays(body, plate, ctx) {
           <label for="tp-aegis-alpha-slider">Gaboriau Saddle Cloak α = <strong id="tp-aegis-alpha-val">${s.alpha.toFixed(2)}</strong></label>
           <input id="tp-aegis-alpha-slider" type="range" min="0" max="0.35" step="0.01" value="${s.alpha}">
         </div>
+        <div class="tp-two-pane" style="margin-bottom:8px;">
+          <div>
+            <label class="tp-label" for="tp-aegis-cloak-mode">Cloak Transform Mode</label>
+            <select id="tp-aegis-cloak-mode" class="tp-input">
+              <option value="aegis613" ${s.cloakMode === 'aegis613' ? 'selected' : ''}>Gaboriau Saddle SO(3) Coupled Disclination</option>
+              <option value="pure_chroma" ${s.cloakMode === 'pure_chroma' ? 'selected' : ''}>Dual-Axis Opponent Pure Chrominance</option>
+              <option value="clean" ${s.cloakMode === 'clean' ? 'selected' : ''}>Control Uncloaked (α = 0)</option>
+            </select>
+          </div>
+          <div>
+            <label class="tp-label" for="tp-aegis-view-mode">Canvas View Mode</label>
+            <select id="tp-aegis-view-mode" class="tp-input">
+              <option value="cloaked" ${s.viewMode === 'cloaked' ? 'selected' : ''}>Cloaked Output</option>
+              <option value="original" ${s.viewMode === 'original' ? 'selected' : ''}>Original Input</option>
+              <option value="diff_20x" ${s.viewMode === 'diff_20x' ? 'selected' : ''}>20× Amplified Residual Diff</option>
+            </select>
+          </div>
+        </div>
         <div class="tp-controls-row">
           <button type="button" id="tp-aegis-phantom-btn" class="tp-btn tp-btn-primary tp-btn-sm">Generate Practice Memo Phantom</button>
           <button type="button" id="tp-aegis-export-png-btn" class="tp-btn tp-btn-sm">Export EXIF-Stripped PNG</button>
@@ -476,7 +517,10 @@ function renderAegisBays(body, plate, ctx) {
       <section class="tp-module">
         <div class="tp-module-head">
           <h3 class="tp-module-title">AEGIS Bay II · Hush Protected-Literal Lockbox · 8-Feature Stylometry · 5-Detector Strobe</h3>
-          <button type="button" id="tp-aegis-bay2-run" class="tp-btn tp-btn-primary tp-btn-sm">Run Lockbox + Stylometry + Strobe Audit</button>
+          <div class="tp-controls-row" style="margin:0;">
+            <button type="button" id="tp-aegis-pull-1b-notes-btn" class="tp-btn tp-btn-sm">Pull Live 1B THOMA Notes</button>
+            <button type="button" id="tp-aegis-bay2-run" class="tp-btn tp-btn-primary tp-btn-sm">Run Lockbox + Stylometry + Strobe Audit</button>
+          </div>
         </div>
         <div class="tp-two-pane">
           <div>
@@ -575,32 +619,49 @@ function renderAegisBays(body, plate, ctx) {
 
   // Initialize BT.601 Pixel Forge canvas immediately (preserving any uploaded local image!)
   const forgeCanvas = document.getElementById('tp-aegis-forge-canvas');
-  const initMetrics = renderForgeOnCanvas(forgeCanvas, s.alpha, s.uploadedImageData, s.cloakMode);
-  s.forgePsnrDb = initMetrics.psnrDb;
-  s.forgeStrokeNcc = initMetrics.strokeNcc;
-  const pillEl = document.getElementById('tp-forge-metrics-pill');
-  if (pillEl) pillEl.textContent = `PSNR: ${s.forgePsnrDb} dB · NCC: ${s.forgeStrokeNcc}`;
-
-  // RP-TP-10 & RP-TP-46.1: In-place alpha slider update PRESERVING uploaded local image!
-  document.getElementById('tp-aegis-alpha-slider').addEventListener('input', (ev) => {
-    s.alpha = Number(ev.target.value);
-    const valEl = document.getElementById('tp-aegis-alpha-val');
-    if (valEl) valEl.textContent = s.alpha.toFixed(2);
-    const m = renderForgeOnCanvas(forgeCanvas, s.alpha, s.uploadedImageData, s.cloakMode);
+  const redrawForge = () => {
+    const m = renderForgeOnCanvas(forgeCanvas, s.alpha, s.uploadedImageData, s.cloakMode, s.viewMode);
     s.forgePsnrDb = m.psnrDb;
     s.forgeStrokeNcc = m.strokeNcc;
     const mp = document.getElementById('tp-forge-metrics-pill');
     if (mp) mp.textContent = `PSNR: ${m.psnrDb} dB · NCC: ${m.strokeNcc}`;
+  };
+  redrawForge();
+
+  // RP-TP-10 & RP-TP-46.1: In-place alpha slider + cloak/view mode updates PRESERVING uploaded local image!
+  document.getElementById('tp-aegis-alpha-slider').addEventListener('input', (ev) => {
+    s.alpha = Number(ev.target.value);
+    const valEl = document.getElementById('tp-aegis-alpha-val');
+    if (valEl) valEl.textContent = s.alpha.toFixed(2);
+    redrawForge();
+  });
+
+  document.getElementById('tp-aegis-cloak-mode')?.addEventListener('change', (ev) => {
+    s.cloakMode = ev.target.value;
+    redrawForge();
+  });
+
+  document.getElementById('tp-aegis-view-mode')?.addEventListener('change', (ev) => {
+    s.viewMode = ev.target.value;
+    redrawForge();
+  });
+
+  document.getElementById('tp-aegis-pull-1b-notes-btn')?.addEventListener('click', () => {
+    const fCtx = ctx.extractLiveFlightContext(state.liveOp);
+    const pulled = fCtx.rpc_field_notes_text
+      || `RPB-B-0 Live Flight Manifest ${fCtx.case_manifest_digest} · Derived EVM=${fCtx.derived_counts.evm}, BTC=${fCtx.derived_counts.btc}, SOL=${fCtx.derived_counts.sol}.`;
+    s.bay2Source = pulled;
+    s.bay2Candidate = pulled;
+    const srcEl = document.getElementById('tp-bay2-src');
+    const candEl = document.getElementById('tp-bay2-cand');
+    if (srcEl) srcEl.value = pulled;
+    if (candEl) candEl.value = pulled;
   });
 
   document.getElementById('tp-aegis-phantom-btn').addEventListener('click', () => {
     s.uploadedImageData = null;
     s.forgeImageLoaded = false;
-    const m = renderForgeOnCanvas(forgeCanvas, s.alpha, null, s.cloakMode);
-    s.forgePsnrDb = m.psnrDb;
-    s.forgeStrokeNcc = m.strokeNcc;
-    const mp = document.getElementById('tp-forge-metrics-pill');
-    if (mp) mp.textContent = `PSNR: ${m.psnrDb} dB · NCC: ${m.strokeNcc}`;
+    redrawForge();
   });
 
   document.getElementById('tp-aegis-export-png-btn').addEventListener('click', () => {
@@ -942,27 +1003,62 @@ function renderJanusAirlock(body, plate, ctx) {
         </div>
       </section>
 
-      <!-- COUPLED-13..24 & 22-Op Equilibrium Saddle (RP-TP-03 Fixed Key!) -->
+      <!-- COUPLED-13..24 & 22-Op Equilibrium Saddle (RP-TP-03 Fixed Key + Live Injected NEMESIS Runner!) -->
       <section class="tp-module">
         <div class="tp-module-head">
-          <h3 class="tp-module-title">COUPLED-13..24 &amp; 22-Op Equilibrium Saddle (RP-TP-03 Fail-Closed Key)</h3>
+          <h3 class="tp-module-title">COUPLED-13..24 &amp; 22-Op Equilibrium Saddle (Live NEMESIS Probe Injection)</h3>
           <button type="button" id="tp-run-coupled-saddle" class="tp-btn tp-btn-primary tp-btn-sm">Run COUPLED-13..24 + Saddle</button>
         </div>
-        <pre id="tp-coupled-out" class="tp-output">${s.coevolution ? esc(fmtJson(s.coevolution)) : 'Click Run COUPLED-13..24 + Saddle above.'}</pre>
+        <pre id="tp-coupled-out" class="tp-output">${s.coevolution ? esc(fmtJson(s.coevolution)) : 'Click Run COUPLED-13..24 + Saddle above (injects live offline NEMESIS-613 CAP-01..06 runner when local engines are loaded).'}</pre>
       </section>
 
-      <!-- Strict Airlock V3 200/403 & Live Local-API JANUS/Unbraided Route Probes -->
+      <!-- COUPLED-08B Live C5 Least-Squares Hodge + CAP-02B GLS Seam-Flip Explorer (RP-TP-10 Focus-Safe Sliders) -->
       <section class="tp-module">
         <div class="tp-module-head">
-          <h3 class="tp-module-title">Strict Airlock V3 (200 / 403) &amp; Direct /local-api/janus/* + /local-api/unbraided/* Probes</h3>
-          <span class="tp-pill" data-tone="warn">OFFLINE_TRACKED = 0 · JANUS_REMOTE_COUNT = 0</span>
+          <h3 class="tp-module-title">COUPLED-08B · Live C₅ Hodge Decomposition &amp; CAP-02B · Interactive GLS Seam-Flip Explorer</h3>
+          <span class="tp-pill" id="tp-gls-seam-pill" data-tone="warn">${esc(ctx.evaluateGlsSeamFlipProximity(s.glsRho).seam_flip_risk)}</span>
+        </div>
+        <div class="tp-slider-row">
+          <label for="tp-hodge-shift-slider">C₅ Hodge Edge Holonomy Shift δ = <strong id="tp-hodge-shift-val">${Number(s.hodgeShift).toFixed(2)}</strong></label>
+          <input id="tp-hodge-shift-slider" type="range" min="-2" max="2" step="0.05" value="${s.hodgeShift}">
+        </div>
+        <div class="tp-slider-row">
+          <label for="tp-gls-rho-slider">CAP-02B GLS Correlation ρ = <strong id="tp-gls-rho-val">${Number(s.glsRho).toFixed(4)}</strong> (Seams: 0.500 &amp; 0.546)</label>
+          <input id="tp-gls-rho-slider" type="range" min="0.495" max="0.555" step="0.0005" value="${s.glsRho}">
+        </div>
+        <pre id="tp-hodge-gls-out" class="tp-output">${esc(fmtJson({
+          c5_hodge_decomposition: ctx.auditCellularSheafHodgeWedgeBridge({ cycleLengthM: 5, edgeCochain: [0.6, 0.2, 0.9, 0.3, Number(s.hodgeShift)] }),
+          cap02b_gls_seam_flip: ctx.evaluateGlsSeamFlipProximity(s.glsRho),
+        }))}</pre>
+      </section>
+
+      <!-- COUPLED-08C Interactive Q^3 Hypergraph Trap vs 5-Harbor Independent vs Live 1B THOMA RPC -->
+      <section class="tp-module">
+        <div class="tp-module-head">
+          <h3 class="tp-module-title">COUPLED-08C · Hypergraph Q³ MHS Comparator (4-Harbor Trap vs. 5-Harbor Safe vs. Live 1B THOMA RPC)</h3>
+          <span class="tp-pill" data-tone="ok">MHS ≥ 3</span>
+        </div>
+        <div class="tp-controls-row">
+          <button type="button" id="tp-q3-4harbor-trap-btn" class="tp-btn tp-btn-danger tp-btn-sm">Test 4-Harbor Hidden 2-Root Trap</button>
+          <button type="button" id="tp-q3-5harbor-safe-btn" class="tp-btn tp-btn-sm">Test 5-Harbor Independent Hypergraph</button>
+          <button type="button" id="tp-q3-live-1b-rpc-btn" class="tp-btn tp-btn-primary tp-btn-sm">Audit Live 1B THOMA RPC Quorum</button>
+        </div>
+        <pre id="tp-q3-compare-out" class="tp-output">${s.q3ComparisonProbe ? esc(fmtJson(s.q3ComparisonProbe)) : 'Run any Hypergraph Q³ MHS topology comparison above.'}</pre>
+      </section>
+
+      <!-- Strict Airlock V3 200/403, JRP-05 20/20 Hostile Battery & Live Local-API Probes -->
+      <section class="tp-module">
+        <div class="tp-module-head">
+          <h3 class="tp-module-title">Strict Airlock V3 (200 / 403) · JRP-05 20/20 Hostile Battery · /local-api/janus/* + /unbraided/*</h3>
+          <span class="tp-pill" data-tone="warn">signing_authority = false · OFFLINE_TRACKED = 0</span>
         </div>
         <div class="tp-controls-row">
           <button type="button" id="tp-airlock-valid-btn" class="tp-btn tp-btn-sm">POST /local-api/unbraided/quadridirectional-matrix (Lawful → 200)</button>
           <button type="button" id="tp-airlock-escalate-btn" class="tp-btn tp-btn-danger tp-btn-sm">Attempt signing_authority: true (Must Return 403)</button>
+          <button type="button" id="tp-airlock-20-battery-btn" class="tp-btn tp-btn-danger tp-btn-sm">Fire All 20 Hostile Airlock V3 Payloads (JRP-05)</button>
           <button type="button" id="tp-janus-api-suite-btn" class="tp-btn tp-btn-primary tp-btn-sm">Run /local-api/janus/* &amp; /unbraided/* Routes</button>
         </div>
-        <pre id="tp-airlock-out" class="tp-output">${s.airlockProbe ? esc(fmtJson(s.airlockProbe)) : 'Run any Strict Airlock V3 or Local-API probe above.'}</pre>
+        <pre id="tp-airlock-out" class="tp-output">${s.airlockProbe ? esc(fmtJson(s.airlockProbe)) : 'Run any Strict Airlock V3, JRP-05 20/20 battery, or Local-API probe above.'}</pre>
       </section>
 
       <!-- Non-Weaponized 13/13 Impossibility Frontier & JRP-01..10 Ledger -->
@@ -993,42 +1089,136 @@ function renderJanusAirlock(body, plate, ctx) {
     if (pillEl) pillEl.textContent = `on_manifold=${live.on_manifold_exact} · H=${Number(live.posterior_entropy_bits).toFixed(3)}/${Number(live.uniform_ceiling_bits).toFixed(3)} bits`;
   });
 
-  document.getElementById('tp-run-coupled-saddle').addEventListener('click', (ev) => {
+  // RP-TP-10: In-place C5 Hodge & CAP-02B GLS Seam-Flip sliders!
+  const updateHodgeGlsInPlace = () => {
+    const outEl = document.getElementById('tp-hodge-gls-out');
+    const gls = ctx.evaluateGlsSeamFlipProximity(s.glsRho);
+    const pill = document.getElementById('tp-gls-seam-pill');
+    if (pill) {
+      pill.textContent = gls.seam_flip_risk;
+      pill.dataset.tone = gls.seam_flip_risk === 'CRITICAL_SEAM_FLIP_BOUNDARY' ? 'hold' : (gls.seam_flip_risk === 'ELEVATED_NEAR_SEAM' ? 'warn' : 'ok');
+    }
+    if (outEl) {
+      outEl.textContent = fmtJson({
+        c5_hodge_decomposition: ctx.auditCellularSheafHodgeWedgeBridge({ cycleLengthM: 5, edgeCochain: [0.6, 0.2, 0.9, 0.3, Number(s.hodgeShift)] }),
+        cap02b_gls_seam_flip: gls,
+      });
+    }
+  };
+
+  document.getElementById('tp-hodge-shift-slider')?.addEventListener('input', (ev) => {
+    s.hodgeShift = Number(ev.target.value);
+    const vEl = document.getElementById('tp-hodge-shift-val');
+    if (vEl) vEl.textContent = s.hodgeShift.toFixed(2);
+    updateHodgeGlsInPlace();
+  });
+
+  document.getElementById('tp-gls-rho-slider')?.addEventListener('input', (ev) => {
+    s.glsRho = Number(ev.target.value);
+    const vEl = document.getElementById('tp-gls-rho-val');
+    if (vEl) vEl.textContent = s.glsRho.toFixed(4);
+    updateHodgeGlsInPlace();
+  });
+
+  document.getElementById('tp-q3-4harbor-trap-btn')?.addEventListener('click', () => {
+    s.q3ComparisonProbe = {
+      scenario: '4_HARBOR_HIDDEN_2_ROOT_TRAP',
+      audit: auditThomaRpcHypergraphQ3({
+        endpoints: [
+          { id: 'h1', deps: ['root_cf', 'root_aws'] },
+          { id: 'h2', deps: ['root_cf', 'root_gcp'] },
+          { id: 'h3', deps: ['root_aws', 'root_gcp'] },
+          { id: 'h4', deps: ['root_cf', 'root_aws'] },
+        ],
+      }),
+    };
+    const outEl = document.getElementById('tp-q3-compare-out');
+    if (outEl) outEl.textContent = fmtJson(s.q3ComparisonProbe);
+  });
+
+  document.getElementById('tp-q3-5harbor-safe-btn')?.addEventListener('click', () => {
+    s.q3ComparisonProbe = {
+      scenario: '5_HARBOR_INDEPENDENT_HYPERGRAPH',
+      audit: auditThomaRpcHypergraphQ3({
+        endpoints: [
+          { id: 'h1', deps: ['root_1'] },
+          { id: 'h2', deps: ['root_2'] },
+          { id: 'h3', deps: ['root_3'] },
+          { id: 'h4', deps: ['root_4'] },
+          { id: 'h5', deps: ['root_5'] },
+        ],
+      }),
+    };
+    const outEl = document.getElementById('tp-q3-compare-out');
+    if (outEl) outEl.textContent = fmtJson(s.q3ComparisonProbe);
+  });
+
+  document.getElementById('tp-q3-live-1b-rpc-btn')?.addEventListener('click', () => {
+    const fCtx = ctx.extractLiveFlightContext(state.liveOp);
+    const liveEndpoints = fCtx.harbors.length > 0
+      ? fCtx.harbors.map((h) => ({ id: h.id, deps: h.roots || [h.upstream_root] }))
+      : [{ id: 'rpc_a', deps: ['p1'] }, { id: 'rpc_b', deps: ['p2'] }, { id: 'rpc_c', deps: ['p3'] }, { id: 'rpc_d', deps: ['p4'] }];
+    s.q3ComparisonProbe = {
+      scenario: fCtx.has_live_rpc ? 'LIVE_1B_THOMA_RPC_QUORUM' : 'FALLBACK_CLEAN_4_HARBOR_NO_1B_RPC_YET',
+      source: fCtx.live_rpc_audit?.source || 'NO_LIVE_1B_RPC_YET',
+      audit: auditThomaRpcHypergraphQ3({ endpoints: liveEndpoints }),
+    };
+    const outEl = document.getElementById('tp-q3-compare-out');
+    if (outEl) outEl.textContent = fmtJson(s.q3ComparisonProbe);
+  });
+
+  document.getElementById('tp-airlock-20-battery-btn')?.addEventListener('click', () => {
+    s.airlockProbe = ctx.run20HostileAirlockV3Battery();
+    const outEl = document.getElementById('tp-airlock-out');
+    if (outEl) outEl.textContent = fmtJson(s.airlockProbe);
+  });
+
+  document.getElementById('tp-run-coupled-saddle').addEventListener('click', async (ev) => {
+    const gen = ctx.getSessionGeneration?.();
     const runBtn = ev.currentTarget;
     if (runBtn) runBtn.disabled = true;
     const outEl = document.getElementById('tp-coupled-out');
-    if (outEl) outEl.textContent = 'Running COUPLED-13..24 & Equilibrium Saddle…';
-    const sched = ctx.scheduleSessionTimeout || setTimeout;
-    sched(() => {
-      try {
-        const v4Bridge = runUnbraidedJanusV4CoevolutionBridge({ context: JANUS613_V3_AIRLOCK, seed: 6132026 });
-        const zbJanus = runZetaBoJanusCoupledSuite({
-          context: JANUS613_V3_AIRLOCK,
-          seed: 6132026,
-          includeLayer1MutantCrucible: false,
-        });
-        // RP-TP-03: Read exact real key coupled_23_22op_coevolution_lean4.final_state with fail-closed fallback!
-        const realSaddle = zbJanus.coupled_23_22op_coevolution_lean4?.final_state || 'MISSING_EQUILIBRIUM_WITNESS';
-        s.coevolution = {
-          coupled_13_to_16_unbraided_janus_v4: {
-            final_state: v4Bridge.final_state,
-            all_verified: v4Bridge.all_verified,
-          },
-          coupled_21_to_24_zeta_bo_janus_v5: {
-            schema: zbJanus.schema,
-            all_verified: zbJanus.all_verified,
-            equilibrium_saddle: realSaddle,
-          },
-        };
-        const liveOut = document.getElementById('tp-coupled-out');
-        if (liveOut) liveOut.textContent = fmtJson(s.coevolution);
-      } catch (err) {
-        const liveOut = document.getElementById('tp-coupled-out');
-        if (liveOut) liveOut.textContent = fmtJson({ error: String(err?.message || err) });
-      } finally {
-        if (runBtn) runBtn.disabled = false;
-      }
-    }, 10);
+    if (outEl) outEl.textContent = 'Running COUPLED-13..24 & Equilibrium Saddle with live NEMESIS probe injection…';
+    try {
+      const offlineBundle = await ctx.getUnifiedOfflineJanusEngines();
+      if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
+      const nemesisProbeRunner = ctx.buildLiveNemesisProbeRunner(offlineBundle);
+      const v4Bridge = runUnbraidedJanusV4CoevolutionBridge({
+        context: JANUS613_V3_AIRLOCK,
+        seed: 6132026,
+        nemesisProbeRunner,
+      });
+      const zbJanus = runZetaBoJanusCoupledSuite({
+        context: JANUS613_V3_AIRLOCK,
+        seed: 6132026,
+        nemesisProbeRunner,
+        includeLayer1MutantCrucible: false,
+      });
+      // RP-TP-03: Read exact real key coupled_23_22op_coevolution_lean4.final_state with fail-closed fallback!
+      const realSaddle = zbJanus.coupled_23_22op_coevolution_lean4?.final_state || 'MISSING_EQUILIBRIUM_WITNESS';
+      s.coevolution = {
+        nemesis_probe_injection: nemesisProbeRunner ? 'LIVE_OFFLINE_INJECTED_NEMESIS_613' : 'PURE_ESM_CORE_ONLY',
+        coupled_13_to_16_unbraided_janus_v4: {
+          final_state: v4Bridge.final_state,
+          all_verified: v4Bridge.all_verified,
+          nemesis_mode: v4Bridge.nemesis_mode || (nemesisProbeRunner ? 'LIVE_OFFLINE_INJECTED_NEMESIS_613' : 'DECOUPLED'),
+        },
+        coupled_21_to_24_zeta_bo_janus_v5: {
+          schema: zbJanus.schema,
+          all_verified: zbJanus.all_verified,
+          equilibrium_saddle: realSaddle,
+          cap01_cap06_nemesis_summary: zbJanus.coupled_21_rbo_posg_vs_nemesis?.nemesis_summary || null,
+        },
+      };
+      const liveOut = document.getElementById('tp-coupled-out');
+      if (liveOut) liveOut.textContent = fmtJson(s.coevolution);
+    } catch (err) {
+      if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
+      const liveOut = document.getElementById('tp-coupled-out');
+      if (liveOut) liveOut.textContent = fmtJson({ error: String(err?.message || err) });
+    } finally {
+      if (runBtn) runBtn.disabled = false;
+    }
   });
 
   document.getElementById('tp-airlock-valid-btn').addEventListener('click', async () => {
@@ -1082,7 +1272,7 @@ function renderJanusAirlock(body, plate, ctx) {
 }
 
 // ============================================================================
-// 4C. OFFLINE-ONLY FULL-POTENCY NEMESIS-613 (CAP-01..06) & JANUS v1/v2 (COUPLED-01..08)
+// 4C. FULL-POTENCY AEGIS-613 · NEMESIS-613 (CAP-01..06) · JANUS v1/v2 (LIVE-COUPLED)
 // ============================================================================
 function renderOfflineNemesisJanus(body, plate, ctx, hasOfflineLoader) {
   const { state, esc, fmtJson } = ctx;
@@ -1092,11 +1282,11 @@ function renderOfflineNemesisJanus(body, plate, ctx, hasOfflineLoader) {
     body.innerHTML = `
       <section class="tp-module">
         <div class="tp-module-head">
-          <h3 class="tp-module-title">Offline-Only NEMESIS-613 &amp; JANUS v1/v2 Extension (Strict GitHub Custody Separation)</h3>
+          <h3 class="tp-module-title">Local Full-Potency AEGIS · NEMESIS · JANUS v1/v2 Engine Pack (Unpublished Local Branch)</h3>
           <span class="tp-pill" data-tone="warn">OFFLINE_EXTENSION_NOT_BUNDLED_IN_PUBLIC_BUILD</span>
         </div>
         <p style="margin:0 0 10px; font-size:13px; color:var(--ink-secondary);">
-          This public GitHub build preserves <code>OFFLINE_TRACKED = 0</code> and <code>JANUS_REMOTE_COUNT = 0</code>. To mount the live offline <code>NEMESIS-613</code> (12-Organ Map, <code>CAP-01</code>–<code>CAP-06</code>) and <code>JANUS-613 v1/v2</code> (<code>COUPLED-01</code>–<code>COUPLED-08</code>, <code>JANUS-VAULT-V2</code> Blinded HKDF Ratchet) engines into a local PBKDF2-locked standalone HTML, run <code>scripts/build-tetra-prism-613-offline.mjs --gate-secret-file ... --include-offline-janus-branch</code>.
+          This public repository build keeps unpublished local engines off GitHub (<code>OFFLINE_TRACKED = 0</code>, <code>JANUS_REMOTE_COUNT = 0</code>). Build your local standalone HTML with <code>scripts/build-tetra-prism-613-offline.mjs --gate-secret-file ... --include-offline-janus-branch</code> to activate live <code>AEGIS-613 CLI</code>, <code>NEMESIS-613 CAP-01..06</code>, and <code>JANUS-613 v1/v2 COUPLED-01..08</code> directly coupled into <code>1B THOMA</code>, <code>1E</code>, <code>4B</code>, and <code>4C</code>.
         </p>
       </section>
     `;
@@ -1107,8 +1297,20 @@ function renderOfflineNemesisJanus(body, plate, ctx, hasOfflineLoader) {
     <div class="tp-instrument-grid">
       <section class="tp-module">
         <div class="tp-module-head">
-          <h3 class="tp-module-title">NEMESIS-613 First-Class Adversarial Capability Surface (Offline-Only · Strict Airlock V3)</h3>
-          <span class="tp-pill" data-tone="warn">OFFLINE LOCAL ONLY · signing=false</span>
+          <h3 class="tp-module-title">Unified Live 1B THOMA Flight Stress-Test (AEGIS-613 × NEMESIS-613 × JANUS-613 v1–v5)</h3>
+          <span class="tp-pill" data-tone="ok">LIVE-COUPLED · ZERO QUARANTINE · signing=false</span>
+        </div>
+        <div class="tp-controls-row">
+          <button type="button" id="tp-4c-live-flight-unified-btn" class="tp-btn tp-btn-primary tp-btn-sm">Run Live 1B THOMA Flight Unified Stress-Test (NEMESIS + AEGIS + JANUS v1–v5)</button>
+          <button type="button" id="tp-4c-dict-oracle-compare-btn" class="tp-btn tp-btn-sm">COUPLED-07 · Compare AEGIS v1 1-Share Break vs. JANUS-VAULT-V2 Blinded HKDF</button>
+        </div>
+        <pre id="tp-4c-live-flight-out" class="tp-output">${s.offlineOutputs.liveFlightUnified ? esc(fmtJson(s.offlineOutputs.liveFlightUnified)) : 'Click Run Live 1B THOMA Flight Unified Stress-Test above to cross-audit active 1B flight telemetry with live AEGIS, NEMESIS, and JANUS v1–v5 engines.'}</pre>
+      </section>
+
+      <section class="tp-module">
+        <div class="tp-module-head">
+          <h3 class="tp-module-title">NEMESIS-613 First-Class Adversarial Capability Surface (CAP-01..06 · Strict Airlock V3)</h3>
+          <span class="tp-pill" data-tone="warn">LOCAL FULL-POTENCY · signing=false</span>
         </div>
         <div class="tp-controls-row">
           <button type="button" class="tp-btn tp-btn-sm tp-off-run" data-op="nemesis_cap01">CAP-01 · RBO-POSG Lookahead</button>
@@ -1119,20 +1321,23 @@ function renderOfflineNemesisJanus(body, plate, ctx, hasOfflineLoader) {
           <button type="button" class="tp-btn tp-btn-sm tp-off-run" data-op="nemesis_cap06">CAP-06 · Reverse-CEGIS Attack-DAG</button>
           <button type="button" class="tp-btn tp-btn-primary tp-btn-sm tp-off-run" data-op="nemesis_all">Run Full NEMESIS CAP-01..06 + 13/13 Frontier</button>
         </div>
-        <pre id="tp-offline-nemesis-out" class="tp-output">${s.offlineOutputs.nemesis ? esc(fmtJson(s.offlineOutputs.nemesis)) : 'Click any NEMESIS-613 CAP-01..06 button above to execute the live offline engine under Strict Airlock V3.'}</pre>
+        <pre id="tp-offline-nemesis-out" class="tp-output">${s.offlineOutputs.nemesis ? esc(fmtJson(s.offlineOutputs.nemesis)) : 'Click any NEMESIS-613 CAP-01..06 button above to execute the live engine under Strict Airlock V3.'}</pre>
       </section>
 
       <section class="tp-module">
         <div class="tp-module-head">
-          <h3 class="tp-module-title">JANUS-613 v1/v2 Coupled Coevolution · Blinded HKDF Vault-V2 · AEGIS CLI Self-Test (Offline-Only)</h3>
-          <span class="tp-pill" data-tone="ok">COUPLED-01..08 · VAULT-V2 · ev_external_empirical=NOT_RUN</span>
+          <h3 class="tp-module-title">JANUS-613 v1/v2 Coupled Coevolution · Blinded HKDF Vault-V2 · AEGIS-613 CLI Interactive Operators</h3>
+          <span class="tp-pill" data-tone="ok">COUPLED-01..08 · VAULT-V2 · AEGIS CLI · ev_external_empirical=NOT_RUN</span>
         </div>
         <div class="tp-controls-row">
-          <label class="tp-label" for="tp-offline-vaultv2-input" style="margin:0;">Synthetic Vault-V2 Input:</label>
+          <label class="tp-label" for="tp-offline-vaultv2-input" style="margin:0;">Non-Secret Case Manifest / Vault-V2 Input:</label>
           <input id="tp-offline-vaultv2-input" class="tp-input" style="flex:1 1 220px;" value="${esc(s.offlineVaultV2Plaintext)}">
         </div>
         <div class="tp-controls-row">
-          <button type="button" class="tp-btn tp-btn-sm tp-off-run" data-op="aegis_selftest">AEGIS-613 CLI Self-Test</button>
+          <button type="button" class="tp-btn tp-btn-sm tp-off-run" data-op="aegis_selftest">AEGIS CLI · Self-Test</button>
+          <button type="button" class="tp-btn tp-btn-sm tp-off-run" data-op="aegis_audit_prose">AEGIS CLI · Audit Prose Disclosure</button>
+          <button type="button" class="tp-btn tp-btn-sm tp-off-run" data-op="aegis_q3_harbors">AEGIS CLI · Audit Q³ Harbors (Live 1B)</button>
+          <button type="button" class="tp-btn tp-btn-sm tp-off-run" data-op="aegis_gf613_split_reconstruct">AEGIS CLI · GF(613) Split &amp; Reconstruct</button>
           <button type="button" class="tp-btn tp-btn-sm tp-off-run" data-op="janus_c01">COUPLED-01 · Voronoi Diffusion</button>
           <button type="button" class="tp-btn tp-btn-sm tp-off-run" data-op="janus_c02">COUPLED-02 · Cryptanalytic × VLM</button>
           <button type="button" class="tp-btn tp-btn-sm tp-off-run" data-op="janus_c03">COUPLED-03 · Dual-Use GF(613) Ring</button>
@@ -1145,10 +1350,72 @@ function renderOfflineNemesisJanus(body, plate, ctx, hasOfflineLoader) {
           <button type="button" class="tp-btn tp-btn-primary tp-btn-sm tp-off-run" data-op="janus_v1_all">Run All JANUS v1 Assays</button>
           <button type="button" class="tp-btn tp-btn-primary tp-btn-sm tp-off-run" data-op="janus_v2_all">Run All JANUS v2 Assays</button>
         </div>
-        <pre id="tp-offline-janus-out" class="tp-output">${s.offlineOutputs.janus ? esc(fmtJson(s.offlineOutputs.janus)) : 'Click any JANUS-613 v1/v2 or AEGIS-613 CLI button above to execute the live offline engine.'}</pre>
+        <pre id="tp-offline-janus-out" class="tp-output">${s.offlineOutputs.janus ? esc(fmtJson(s.offlineOutputs.janus)) : 'Click any JANUS-613 v1/v2 or AEGIS-613 CLI button above to execute the live engine.'}</pre>
       </section>
     </div>
   `;
+
+  document.getElementById('tp-4c-live-flight-unified-btn')?.addEventListener('click', async (ev) => {
+    const gen = ctx.getSessionGeneration?.();
+    const btn = ev.currentTarget;
+    if (btn) btn.disabled = true;
+    try {
+      const [nemesisReport, aegisReport, janusReport] = await Promise.all([
+        ctx.runLiveFlightNemesisRedTeam(state.liveOp),
+        ctx.runLiveFlightAegisShield(state.liveOp, { mode: 'all' }),
+        ctx.runLiveFlightJanusCoevolution(state.liveOp),
+      ]);
+      if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
+      s.offlineOutputs.liveFlightUnified = normalizeOfflineWesternHorizonStratum({
+        schema: 'td613.4c.live-1b-flight-unified-stress/v1',
+        signing_authority: false,
+        nemesis_redteam: nemesisReport,
+        aegis_shield: aegisReport,
+        janus_coevolution: janusReport,
+      });
+      const outEl = document.getElementById('tp-4c-live-flight-out');
+      if (outEl) outEl.textContent = fmtJson(s.offlineOutputs.liveFlightUnified);
+    } catch (err) {
+      if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
+      const outEl = document.getElementById('tp-4c-live-flight-out');
+      if (outEl) outEl.textContent = fmtJson({ error: String(err?.message || err) });
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  });
+
+  document.getElementById('tp-4c-dict-oracle-compare-btn')?.addEventListener('click', async (ev) => {
+    const gen = ctx.getSessionGeneration?.();
+    const btn = ev.currentTarget;
+    if (btn) btn.disabled = true;
+    try {
+      const bundle = await globalThis.__TD613_OFFLINE_JANUS_LOADER__();
+      if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
+      const v2Input = document.getElementById('tp-offline-vaultv2-input')?.value || s.offlineVaultV2Plaintext;
+      if (containsProhibitedWalletCredentialInput(v2Input)) {
+        s.offlineOutputs.liveFlightUnified = { ok: false, error_code: 'WALLET_CREDENTIAL_INPUT_PROHIBITED_IN_CASE_VAULT' };
+      } else {
+        const aegisSplit = bundle.aegis.splitSecretGf613OneCocycle({ plaintext: v2Input, cycleM: 4 });
+        const v2Split = bundle.janusV2.splitSecretJanusVaultV2({ plaintext: v2Input, cycleM: 4 });
+        const c07 = bundle.janusV2.runCoupled07JanusVaultV2BlindedHkdfRatchet();
+        s.offlineOutputs.liveFlightUnified = normalizeOfflineWesternHorizonStratum({
+          schema: 'td613.coupled07.aegis-v1-vs-vault-v2-comparison/v1',
+          input_preview: v2Input.slice(0, 64),
+          aegis_v1_gf613_shares: aegisSplit.shares?.length || 0,
+          janus_vault_v2_blinded_hkdf_shares: v2Split.shares?.length || 0,
+          coupled_07_dictionary_oracle_comparison: c07,
+        });
+      }
+      const outEl = document.getElementById('tp-4c-live-flight-out');
+      if (outEl) outEl.textContent = fmtJson(s.offlineOutputs.liveFlightUnified);
+    } catch (err) {
+      if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
+      const outEl = document.getElementById('tp-4c-live-flight-out');
+      if (outEl) outEl.textContent = fmtJson({ error: String(err?.message || err) });
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  });
 
   body.querySelectorAll('.tp-off-run').forEach((btn) => {
     btn.addEventListener('click', async () => {
@@ -1182,6 +1449,25 @@ function renderOfflineNemesisJanus(body, plate, ctx, hasOfflineLoader) {
               throw new Error('OFFLINE_AEGIS_CLI_RUNSELFTEST_UNAVAILABLE');
             }
             r = await aegis.runSelfTest();
+          } else if (op === 'aegis_audit_prose') {
+            const fCtx = ctx.extractLiveFlightContext(state.liveOp);
+            const src = fCtx.rpc_field_notes_text || s.bay2Source;
+            r = aegis.auditProseDisclosure({ sourceText: src, candidateText: s.bay2Candidate || src, manualLiterals: [] });
+          } else if (op === 'aegis_q3_harbors') {
+            const fCtx = ctx.extractLiveFlightContext(state.liveOp);
+            const harbors = fCtx.harbors.length > 0
+              ? fCtx.harbors
+              : [{ id: 'h1', upstream_root: 'p1' }, { id: 'h2', upstream_root: 'p2' }, { id: 'h3', upstream_root: 'p3' }, { id: 'h4', upstream_root: 'p4' }];
+            r = { source: fCtx.has_live_rpc ? 'LIVE_1B_THOMA_RPC' : 'CONTROL_4_HARBOR', audit: aegis.auditMalkhiReiterQ3Harbors(harbors) };
+          } else if (op === 'aegis_gf613_split_reconstruct') {
+            const v2Input = document.getElementById('tp-offline-vaultv2-input')?.value || s.offlineVaultV2Plaintext;
+            if (containsProhibitedWalletCredentialInput(v2Input)) {
+              r = { ok: false, error_code: 'WALLET_CREDENTIAL_INPUT_PROHIBITED_IN_CASE_VAULT' };
+            } else {
+              const sp = aegis.splitSecretGf613OneCocycle({ plaintext: v2Input, cycleM: 4 });
+              const rc = aegis.reconstructSecretGf613OneCocycle(sp.shares);
+              r = { share_count: sp.shares?.length || 0, reconstructed: rc };
+            }
           } else if (op === 'janus_c01') r = janusV1.runCoupled01MaxEntropyVoronoiDiffusion();
           else if (op === 'janus_c02') r = janusV1.runCoupled02CrossStackCryptanalyticAndVlmStress();
           else if (op === 'janus_c03') r = janusV1.runCoupled03DualUseGf613CochainRing();

@@ -45,6 +45,18 @@ import { createDefaultLocus01State, renderLocus01 } from './tp-locus01-recon-tho
 import { createDefaultLocus02State, renderLocus02 } from './tp-locus02-zeta-bo.js';
 import { createDefaultLocus03State, renderLocus03 } from './tp-locus03-unbraided.js';
 import { createDefaultLocus04State, renderLocus04 } from './tp-locus04-aegis-nemesis-janus.js';
+import {
+  extractLiveFlightContext,
+  getUnifiedOfflineJanusEngines,
+  buildLiveNemesisProbeRunner,
+  evaluateGlsSeamFlipProximity,
+  runLiveFlightNemesisRedTeam,
+  runLiveFlightAegisShield,
+  runLiveFlightJanusCoevolution,
+  run20HostileAirlockV3Battery,
+  auditCellularSheafHodgeWedgeBridge,
+  auditRiemannianS9xS1CounterStylometryBridge,
+} from './tp-live-flight-interop-bus.js';
 
 const CLEAN_RPC_AUDIT = Object.freeze({
   endpoints: [
@@ -90,11 +102,11 @@ const QUADRIDIRECTIONAL_BRIDGE_ADDENDA = Object.freeze([
   },
   {
     id: 'strict-airlock-v3',
-    title: 'Strict Airlock V3 (HTTP 403) & Offline Extension Separation',
-    plain: 'Adversarial stress-testing tools stay behind a hard wall: attempting to flip signing or network authority immediately returns HTTP 403.',
-    semiotics: 'Enforces adversarial_capability !== operational_authorization across every surface.',
-    infosec: 'Rejects URL schemes, IPv4/IPv6/localhost, prototype keys, or any true authority flag before adversarial code runs; offline extensions never enter public GitHub refs.',
-    math: 'Pre-execution fail-closed guard on JANUS613_V3_AIRLOCK with JANUS_REMOTE_COUNT = 0 and OFFLINE_TRACKED = 0.',
+    title: 'Strict Airlock V3 (HTTP 403) & Local Full-Potency Interop',
+    plain: 'Adversarial red-team and defense engines interoperate freely with live flight telemetry while enforcing signing_authority = false on every analytical call.',
+    semiotics: 'Enforces adversarial_capability !== operational_authorization without imposing unrequested internal quarantines.',
+    infosec: 'Rejects URL schemes, IPv4/IPv6/localhost, prototype keys, or any true authority flag before analytical/red-team code runs; keeps public GitHub refs at OFFLINE_TRACKED = 0 and JANUS_REMOTE_COUNT = 0.',
+    math: 'Pre-execution fail-closed guard on JANUS613_V3_AIRLOCK with live NEMESIS/AEGIS/JANUS injection in local full-potency builds.',
   },
 ]);
 
@@ -351,6 +363,7 @@ function createDefaultAppState() {
     selectedLocus: 'K_1234',
     selectedCellKey: '01->02',
     selectedFaceId: 'FACE_F124',
+    useLiveFlightTelemetry: false,
     faultState: {
       stage1Deficit: false,
       stage2Deficit: false,
@@ -665,14 +678,29 @@ gateDevBindBtn?.addEventListener('click', async () => {
 // ============================================================================
 // CORE QUADRIDIRECTIONAL REFRESH & LEFT-COLUMN RENDERERS
 // ============================================================================
+function getEffectiveRpcAuditForSimplex() {
+  if (state.useLiveFlightTelemetry) {
+    const flight = extractLiveFlightContext(state.liveOp);
+    if (flight.has_live_rpc && flight.live_rpc_audit) {
+      return {
+        ...flight.live_rpc_audit,
+        mhs_v3: flight.mhs_v3,
+        nemesis_attack_dag_paths: state.liveOp?.liveFlightNemesisResult?.attack_dag_paths?.length ?? 0,
+      };
+    }
+  }
+  return state.faultState.sybilCover ? SYBIL_RPC_AUDIT : CLEAN_RPC_AUDIT;
+}
+
 function recomputeQuadSuite() {
   state.cachedFullFacesSuite = null;
+  const nemHigh = Boolean(state.useLiveFlightTelemetry && state.liveOp?.liveFlightNemesisResult?.attack_dag_paths?.some((p) => p.severity === 'HIGH'));
   currentQuadSuite = runQuadridirectionalFourArchiveMatrixSuite({
     compactSmoke: true,
     include60MutantCrucible: false,
     upstreamStage1Clean: !state.faultState.stage1Deficit,
-    upstreamStage2Clean: !state.faultState.stage2Deficit,
-    liveRpcAudit: state.faultState.sybilCover ? SYBIL_RPC_AUDIT : CLEAN_RPC_AUDIT,
+    upstreamStage2Clean: !state.faultState.stage2Deficit && !nemHigh,
+    liveRpcAudit: getEffectiveRpcAuditForSimplex(),
     airlockPayload: JANUS613_V3_AIRLOCK,
     legTaints: [...state.cycleLegTaints],
   });
@@ -812,6 +840,21 @@ function renderSixStrata() {
 // FOCUSING BENCH DISPATCHER
 // ============================================================================
 function buildLocusCtx() {
+  const flightInteropBus = {
+    extractLiveFlightContext,
+    getUnifiedOfflineJanusEngines,
+    buildLiveNemesisProbeRunner,
+    evaluateGlsSeamFlipProximity,
+    runLiveFlightNemesisRedTeam,
+    runLiveFlightAegisShield,
+    runLiveFlightJanusCoevolution,
+    run20HostileAirlockV3Battery,
+    auditCellularSheafHodgeWedgeBridge,
+    auditRiemannianS9xS1CounterStylometryBridge,
+  };
+  if (unlocked) {
+    globalThis.__TD613_FLIGHT_INTEROP_BUS__ = flightInteropBus;
+  }
   return {
     state,
     faultState: state.faultState,
@@ -819,6 +862,12 @@ function buildLocusCtx() {
     v21Provenance,
     cleanRpcAudit: CLEAN_RPC_AUDIT,
     sybilRpcAudit: SYBIL_RPC_AUDIT,
+    getEffectiveRpcAudit: getEffectiveRpcAuditForSimplex,
+    setUseLiveFlightTelemetry: (flag) => {
+      state.useLiveFlightTelemetry = Boolean(flag);
+      refreshAll();
+    },
+    ...flightInteropBus,
     esc,
     fmtJson,
     exportReceiptJson,
@@ -1033,6 +1082,15 @@ function renderLocusFaces(plate) {
 
   const cleanCoupling = evaluateQuadridirectionalLiveRescueCoupling({ liveRpcAudit: CLEAN_RPC_AUDIT });
   const sybilCoupling = evaluateQuadridirectionalLiveRescueCoupling({ liveRpcAudit: SYBIL_RPC_AUDIT, airgapVerified: false });
+  const liveFlightSnap = extractLiveFlightContext(state.liveOp);
+  const liveCoupling = (state.useLiveFlightTelemetry && liveFlightSnap.has_live_rpc)
+    ? evaluateQuadridirectionalLiveRescueCoupling({
+        liveRpcAudit: liveFlightSnap.live_rpc_audit,
+        airgapVerified: liveFlightSnap.airgap_verified,
+        publicMempoolFunding: liveFlightSnap.public_mempool_funding,
+        atomicPreCallExtcodehashGuard: liveFlightSnap.pre_call_extcodehash_guard,
+      })
+    : null;
 
   plate.innerHTML = `
     <div class="tp-bench-header">
@@ -1041,6 +1099,7 @@ function renderLocusFaces(plate) {
         <p class="tp-bench-subtitle">Why the 1-skeleton is insufficient: every ternary face binds three irreducibly distinct archive invariants simultaneously.</p>
       </div>
       <div class="tp-controls-row" style="margin:0;">
+        <button type="button" id="tp-faces-live-telemetry-btn" class="tp-btn tp-btn-sm" aria-pressed="${state.useLiveFlightTelemetry}">Source: ${state.useLiveFlightTelemetry ? 'LIVE 1B THOMA FLIGHT' : 'SYNTHETIC BASELINE'}</button>
         <button type="button" id="tp-run-full-faces-btn" class="tp-btn tp-btn-primary tp-btn-sm">Verify All 4 Faces (Full Tier-2)</button>
         <span class="tp-pill" id="tp-faces-status-pill" data-tone="${facesTone}">${esc(facesLabel)}</span>
       </div>
@@ -1064,15 +1123,21 @@ function renderLocusFaces(plate) {
       <section class="tp-module">
         <div class="tp-module-head">
           <h3 class="tp-module-title">FACE_F124 Side-by-Side Live Coupling · Clean 4-Harbor vs. Q³ Sybil-Tightened QIF</h3>
-          <span class="tp-pill" data-tone="warn">QM-GAP-03 LIVE PROOF</span>
+          <span class="tp-pill" data-tone="${liveCoupling ? 'ok' : 'warn'}">${liveCoupling ? 'SOURCE: LIVE 1B THOMA FLIGHT' : 'QM-GAP-03 LIVE PROOF'}</span>
         </div>
         <div class="tp-kv-grid">
           <div class="tp-kv"><span class="tp-kv-k">Clean 4-Harbor RPCs</span><span class="tp-kv-v">L_g=${cleanCoupling.qif_multiplicative_leakage} · ρ=${cleanCoupling.effective_rho} · preflight=${cleanCoupling.sandbox_preflight_clean}</span></div>
           <div class="tp-kv"><span class="tp-kv-k">Q³ Sybil Cover RPCs</span><span class="tp-kv-v">L_g=${sybilCoupling.qif_multiplicative_leakage} · ρ=${sybilCoupling.effective_rho} · tightened=${sybilCoupling.qif_dynamically_tightened_by_q3} · preflight=${sybilCoupling.sandbox_preflight_clean}</span></div>
+          ${liveCoupling ? `<div class="tp-kv"><span class="tp-kv-k">Live 1B THOMA RPC Quorum (${esc(liveFlightSnap.live_rpc_audit.source)})</span><span class="tp-kv-v">L_g=${liveCoupling.qif_multiplicative_leakage} · ρ=${liveCoupling.effective_rho} · preflight=${liveCoupling.sandbox_preflight_clean} · ${esc(liveCoupling.disposition)}</span></div>` : ''}
         </div>
       </section>
     </div>
   `;
+
+  document.getElementById('tp-faces-live-telemetry-btn')?.addEventListener('click', () => {
+    state.useLiveFlightTelemetry = !state.useLiveFlightTelemetry;
+    refreshAll();
+  });
 
   document.getElementById('tp-run-full-faces-btn')?.addEventListener('click', (ev) => {
     const runBtn = ev.currentTarget;
@@ -1084,7 +1149,7 @@ function renderLocusFaces(plate) {
           include60MutantCrucible: false,
           upstreamStage1Clean: !state.faultState.stage1Deficit,
           upstreamStage2Clean: !state.faultState.stage2Deficit,
-          liveRpcAudit: state.faultState.sybilCover ? SYBIL_RPC_AUDIT : CLEAN_RPC_AUDIT,
+          liveRpcAudit: getEffectiveRpcAuditForSimplex(),
           airlockPayload: JANUS613_V3_AIRLOCK,
           legTaints: [...state.cycleLegTaints],
         });
@@ -1202,6 +1267,11 @@ function toggleQuietMode() {
 function purgeAndRelock() {
   sessionGeneration += 1;
   clearAllSessionTimers();
+  try {
+    delete globalThis.__TD613_FLIGHT_INTEROP_BUS__;
+  } catch {
+    globalThis.__TD613_FLIGHT_INTEROP_BUS__ = null;
+  }
   standaloneEngine.wipe();
   try {
     wipeLiveOperatorWorkbenchRam(state.liveOp, document.getElementById('tp-thoma-workbench-host'));

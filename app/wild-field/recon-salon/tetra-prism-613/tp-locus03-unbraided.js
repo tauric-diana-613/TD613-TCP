@@ -540,7 +540,9 @@ export function renderLocus03(plate, ctx) {
         bridgeCandidateText: s.genesisCandidateText,
         foreignIngressUntrusted: false,
         registeredBounceCount: 1,
-        liveRpcAudit: faultState.sybilCover ? sybilRpcAudit : cleanRpcAudit,
+        liveRpcAudit: typeof ctx.getEffectiveRpcAudit === 'function'
+          ? ctx.getEffectiveRpcAudit()
+          : (faultState.sybilCover ? sybilRpcAudit : cleanRpcAudit),
       });
       if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
       s.seamTraversal = traversal;

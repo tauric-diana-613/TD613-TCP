@@ -102,6 +102,7 @@ export function createDefaultLocus01State() {
       challengerPrompt: '',
       lockedGuesses: [],
       revealResult: null,
+      aegisStylometryAudit: null,
       lastError: '',
     },
     // Q4: THOMA coupling & hardened Local-API probes (RP-TP-04)
@@ -121,6 +122,7 @@ export function createDefaultLocus01State() {
       airgapSelfCheck: null,
       atomicPacket: null,
       firstAlert: null,
+      flightInteropReport: null,
     },
     // Q3: Frozen V2.1 (9d88e3c4) 7 interactive chambers
     frozenV21: {
@@ -351,10 +353,13 @@ function renderPlayArena(body, plate, ctx) {
 
         <div class="tp-controls-row">
           <button type="button" id="tp-arena-automask-btn" class="tp-btn tp-btn-sm">Auto-Mask &amp; Measure Leakage</button>
+          <button type="button" id="tp-arena-aegis-audit-btn" class="tp-btn tp-btn-sm">Audit Masked Clue via AEGIS Lockbox + 8-Feature Stylometry + JANUS S⁹×S¹</button>
           <button type="button" id="tp-arena-mask-prompt-btn" class="tp-btn tp-btn-sm">Build AI Masking Prompt</button>
           <button type="button" id="tp-arena-seal-btn" class="tp-btn tp-btn-primary tp-btn-sm">Seal Challenge Card (RECON-CHALLENGE-v1 + RECON-KEY-v1)</button>
           <button type="button" id="tp-arena-inspect-btn" class="tp-btn tp-btn-sm" ${(a.activeChallengeCode || a.sealedChallenge?.challengeCode) ? '' : 'disabled'}>Inspect Sealed Card</button>
         </div>
+
+        ${a.aegisStylometryAudit ? `<pre id="tp-arena-aegis-out" class="tp-output" style="margin-bottom:8px;">${esc(fmtJson(a.aegisStylometryAudit))}</pre>` : ''}
 
         ${a.lastError ? `<div class="tp-gate-feedback" data-tone="error" style="margin-bottom:8px;">${esc(a.lastError)}</div>` : ''}
 
@@ -588,6 +593,38 @@ function renderPlayArena(body, plate, ctx) {
       const inspected = await inspectChallengeCode(code);
       if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
       a.inspectedCard = inspected;
+      a.lastError = '';
+    } catch (err) {
+      if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
+      a.lastError = String(err?.message || err);
+    }
+    renderLocus01(plate, ctx);
+  });
+
+  document.getElementById('tp-arena-aegis-audit-btn')?.addEventListener('click', async () => {
+    const gen = ctx.getSessionGeneration?.();
+    syncArenaInputs();
+    try {
+      const shield = await ctx.runLiveFlightAegisShield(state.liveOp, {
+        mode: 'export_audit',
+        sourceText: a.secretText,
+        candidateText: a.maskedClue,
+      });
+      if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
+      const s9s1 = ctx.auditRiemannianS9xS1CounterStylometryBridge({
+        sourceText: a.secretText,
+        candidateText: a.maskedClue,
+        cohortSize: 16,
+        seed: 6132026,
+      });
+      a.aegisStylometryAudit = {
+        aegis_bay2_lockbox_and_stylometry: shield.bay2_export_audit,
+        janus_riemannian_s9xs1: {
+          on_manifold_exact: s9s1.on_manifold_exact,
+          posterior_entropy_bits: s9s1.posterior_entropy_bits,
+          uniform_ceiling_bits: s9s1.uniform_ceiling_bits,
+        },
+      };
       a.lastError = '';
     } catch (err) {
       if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
@@ -1426,29 +1463,42 @@ function renderSpyglassBellExit(body, plate, ctx) {
 function renderQuadLocalApi(body, plate, ctx) {
   const { state, faultState, standaloneEngine, esc, fmtJson, setFault, cleanRpcAudit, sybilRpcAudit } = ctx;
   const tc = state.locus01.thomaCoupling;
+  const liveFlight = ctx.extractLiveFlightContext(state.liveOp);
+  const usingLive1b = Boolean(state.useLiveFlightTelemetry && (liveFlight.has_live_session || liveFlight.has_live_rpc));
+  const effectiveRpcAudit = (usingLive1b && liveFlight.has_live_rpc)
+    ? liveFlight.live_rpc_audit
+    : (faultState.sybilCover ? sybilRpcAudit : cleanRpcAudit);
+  const effectivePublicMempool = usingLive1b ? Boolean(liveFlight.public_mempool_funding || tc.publicMempoolFunding) : Boolean(tc.publicMempoolFunding);
+  const effectiveExtcodehash = usingLive1b ? Boolean(liveFlight.pre_call_extcodehash_guard && tc.atomicPreCallExtcodehashGuard) : Boolean(tc.atomicPreCallExtcodehashGuard);
+  const effectiveAirgap = usingLive1b ? Boolean(liveFlight.airgap_verified || tc.airgapVerified) : Boolean(tc.airgapVerified);
+  const effectiveFirstAlert = usingLive1b
+    ? { alert_triggered: liveFlight.first_alert_triggered, highest_severity: liveFlight.highest_alert_severity, signal_count: liveFlight.first_alert_signal_count }
+    : { alert_triggered: false };
 
   const livePredator = assayLiveThomaRescuePlan({
     rpcAudit: {
-      q3_byzantine_masking_satisfied: !faultState.sybilCover,
-      client_monoculture_detected: false,
+      q3_byzantine_masking_satisfied: usingLive1b && liveFlight.has_live_rpc
+        ? Boolean(effectiveRpcAudit.q3_byzantine_masking_satisfied)
+        : !faultState.sybilCover,
+      client_monoculture_detected: Boolean(effectiveRpcAudit?.client_monoculture_detected),
     },
-    firstAlert: { alert_triggered: false },
+    firstAlert: effectiveFirstAlert,
     bundlePlan: {
-      public_mempool_broadcast_permitted: Boolean(tc.publicMempoolFunding),
+      public_mempool_broadcast_permitted: effectivePublicMempool,
       submission_window_ms: faultState.sybilCover ? 5000 : 120,
       nc15_l2_single_tx_atomicity: { is_non_pbs_l2_chain: false, mode_active: true },
       nc18_storage_and_gas_griefing_guard: { verified_by_static_bytecode: true },
       nc20_silent_skip_and_allowance_guard: {
-        pre_call_extcodehash_guard: Boolean(tc.atomicPreCallExtcodehashGuard),
-        allowance_backdoor_closed: Boolean(tc.atomicPreCallExtcodehashGuard),
+        pre_call_extcodehash_guard: effectiveExtcodehash,
+        allowance_backdoor_closed: effectiveExtcodehash && liveFlight.permit2_or_erc20_backdoor_count === 0,
       },
       gate_checks: {
         human_acknowledged_bot_consequence: true,
         erc7201_tstore_isolated: true,
-        pre_call_extcodehash_guard: Boolean(tc.atomicPreCallExtcodehashGuard),
+        pre_call_extcodehash_guard: effectiveExtcodehash,
         atomic_allowance_revoke: true,
       },
-      dry_run_blockers: tc.publicMempoolFunding ? ['PUBLIC_MEMPOOL_FUNDING_EXPOSED'] : [],
+      dry_run_blockers: effectivePublicMempool ? ['PUBLIC_MEMPOOL_FUNDING_EXPOSED'] : [],
     },
     bytecodeAudit: {
       zero_sload_sstore: true,
@@ -1456,17 +1506,17 @@ function renderQuadLocalApi(body, plate, ctx) {
     },
     adversaryPublicChannel: [[1, 0, 0], [0, faultState.sybilCover ? 5e-13 : 0, 0], [0, 0, 0]],
     adversaryNoiseCov: [[1, 0, 0], [0, 1, faultState.sybilCover ? 0.9999 : 0.1], [0, faultState.sybilCover ? 0.9999 : 0.1, 1]],
-    qifChannelMatrix: (tc.publicMempoolFunding || faultState.sybilCover) ? [[0.92, 0.08], [0.08, 0.92]] : [[0.5, 0.5], [0.5, 0.5]],
+    qifChannelMatrix: (effectivePublicMempool || faultState.sybilCover) ? [[0.92, 0.08], [0.08, 0.92]] : [[0.5, 0.5], [0.5, 0.5]],
     secretDirection: [0, 1, 0],
     aiBotSynthesisLatencyMs: 800,
   });
 
   const quadCoupling = evaluateQuadridirectionalLiveRescueCoupling({
-    liveRpcAudit: faultState.sybilCover ? sybilRpcAudit : cleanRpcAudit,
-    airgapVerified: tc.airgapVerified,
+    liveRpcAudit: effectiveRpcAudit,
+    airgapVerified: effectiveAirgap,
     operatorConfirmedBroadcast: tc.operatorConfirmedBroadcast,
-    publicMempoolFunding: Boolean(tc.publicMempoolFunding),
-    atomicPreCallExtcodehashGuard: Boolean(tc.atomicPreCallExtcodehashGuard),
+    publicMempoolFunding: effectivePublicMempool,
+    atomicPreCallExtcodehashGuard: effectiveExtcodehash,
     predatorAssay: livePredator,
   });
 
@@ -1474,28 +1524,33 @@ function renderQuadLocalApi(body, plate, ctx) {
     <div class="tp-instrument-grid">
       <section class="tp-module">
         <div class="tp-module-head">
-          <h3 class="tp-module-title">Live THOMA Rescue Assay × 4-Way Coupling (Synced With Canonical Δ³ Fault State)</h3>
+          <h3 class="tp-module-title">Live THOMA Rescue Assay × 4-Way Coupling (Synced With Live 1B Flight &amp; Canonical Δ³ Fault State)</h3>
           <span class="tp-pill" data-tone="${quadCoupling.sandbox_preflight_clean ? 'ok' : 'hold'}">${esc(quadCoupling.disposition)}</span>
         </div>
         <div class="tp-controls-row">
+          <button type="button" id="tp-l01-flight-source-btn" class="tp-btn tp-btn-primary tp-btn-sm" aria-pressed="${state.useLiveFlightTelemetry}">Telemetry Source: ${state.useLiveFlightTelemetry ? 'LIVE 1B THOMA STATE' : 'SYNTHETIC BASELINE'}</button>
+          <button type="button" id="tp-l01-run-flight-interop-btn" class="tp-btn tp-btn-primary tp-btn-sm">Run Live 1B Flight NEMESIS × AEGIS × JANUS Interop Assay</button>
           <button type="button" class="tp-btn tp-btn-sm tp-thoma-opt" data-key="publicMempoolFunding" aria-pressed="${tc.publicMempoolFunding}">Public Mempool Funding: ${tc.publicMempoolFunding ? 'ON (RISKY)' : 'OFF (PRIVATE)'}</button>
           <button type="button" class="tp-btn tp-btn-sm tp-thoma-opt" data-key="atomicPreCallExtcodehashGuard" aria-pressed="${tc.atomicPreCallExtcodehashGuard}">EXTCODEHASH Guard: ${tc.atomicPreCallExtcodehashGuard ? 'ON' : 'OFF'}</button>
           <button type="button" class="tp-btn tp-btn-sm tp-thoma-opt" data-key="airgapVerified" aria-pressed="${tc.airgapVerified}">Airgap UR 2.0: ${tc.airgapVerified ? 'VERIFIED' : 'MISSING'}</button>
           <button type="button" id="tp-l01-sybil-sync-btn" class="tp-btn tp-btn-sm" aria-pressed="${faultState.sybilCover}">RPC Topology (Δ³ Synced): ${faultState.sybilCover ? 'Q³ SYBIL' : 'CLEAN 4-HARBOR'}</button>
         </div>
         <div class="tp-kv-grid">
+          <div class="tp-kv"><span class="tp-kv-k">Active Telemetry Source</span><span class="tp-kv-v">${usingLive1b ? `LIVE 1B (EVM=${liveFlight.derived_counts.evm}, BTC=${liveFlight.derived_counts.btc}, RPC=${liveFlight.live_rpc_audit?.source || 'NONE'})` : 'SYNTHETIC CONTROL FIXTURE'}</span></div>
           <div class="tp-kv"><span class="tp-kv-k">QIF Leakage L_g</span><span class="tp-kv-v">${quadCoupling.qif_multiplicative_leakage} (zero=${quadCoupling.qif_zero_leakage})</span></div>
           <div class="tp-kv"><span class="tp-kv-k">Dual-Aperture Stealth</span><span class="tp-kv-v">${quadCoupling.dual_aperture_stealth_satisfied} (ρ=${quadCoupling.effective_rho})</span></div>
           <div class="tp-kv"><span class="tp-kv-k">Artin B₄ Braid</span><span class="tp-kv-v">${quadCoupling.artin_b4_braid_admitted}</span></div>
           <div class="tp-kv"><span class="tp-kv-k">PLANE_D Signing</span><span class="tp-kv-v">admitted=${quadCoupling.plane_d_admitted} · signing=${quadCoupling.signing_authority}</span></div>
         </div>
         <pre class="tp-output">${esc(fmtJson({
+          telemetry_source: usingLive1b ? 'LIVE_1B_THOMA_FLIGHT' : 'SYNTHETIC_BASELINE',
           predator_ready_for_human_review: livePredator.ready_for_human_signing_review,
           predator_live_defect_count: livePredator.live_defect_count,
           quad_coupling_disposition: quadCoupling.disposition,
           qif_dynamically_tightened_by_q3: quadCoupling.qif_dynamically_tightened_by_q3,
           blockers: quadCoupling.blockers,
         }))}</pre>
+        ${tc.flightInteropReport ? `<pre id="tp-arch01-interop-out" class="tp-output" style="margin-top:8px;">${esc(fmtJson(tc.flightInteropReport))}</pre>` : '<pre id="tp-arch01-interop-out" class="tp-output" style="margin-top:8px;">Click Run Live 1B Flight NEMESIS × AEGIS × JANUS Interop Assay above to cross-audit active 1B flight telemetry.</pre>'}
       </section>
 
       <section class="tp-module">
@@ -1549,6 +1604,39 @@ function renderQuadLocalApi(body, plate, ctx) {
       tc[k] = !tc[k];
       renderLocus01(plate, ctx);
     });
+  });
+
+  document.getElementById('tp-l01-flight-source-btn').addEventListener('click', () => {
+    ctx.setUseLiveFlightTelemetry(!state.useLiveFlightTelemetry);
+  });
+
+  document.getElementById('tp-l01-run-flight-interop-btn').addEventListener('click', async (ev) => {
+    const gen = ctx.getSessionGeneration?.();
+    const btn = ev.currentTarget;
+    if (btn) btn.disabled = true;
+    try {
+      const [nemesisReport, aegisReport, janusReport] = await Promise.all([
+        ctx.runLiveFlightNemesisRedTeam(state.liveOp),
+        ctx.runLiveFlightAegisShield(state.liveOp, { mode: 'all' }),
+        ctx.runLiveFlightJanusCoevolution(state.liveOp),
+      ]);
+      if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
+      tc.flightInteropReport = {
+        schema: 'td613.locus01.1e.live-flight-unified-interop/v1',
+        signing_authority: false,
+        nemesis_redteam: nemesisReport,
+        aegis_shield: aegisReport,
+        janus_coevolution: janusReport,
+      };
+      const outEl = document.getElementById('tp-arch01-interop-out');
+      if (outEl) outEl.textContent = fmtJson(tc.flightInteropReport);
+    } catch (err) {
+      if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
+      const outEl = document.getElementById('tp-arch01-interop-out');
+      if (outEl) outEl.textContent = fmtJson({ error: String(err?.message || err) });
+    } finally {
+      if (btn) btn.disabled = false;
+    }
   });
 
   document.getElementById('tp-l01-sybil-sync-btn').addEventListener('click', () => {

@@ -11,6 +11,11 @@ import { createLiveOperatorState, renderLiveOperatorWorkbench } from '../app/wil
 import { evaluateNineteenAxiomDisjointness } from '../app/engine/td613-genesis-0x00-aacp-kernel.js';
 import { runSymbioticFederatedSeamTraversal } from '../app/engine/td613-symbiotic-seam-router.js';
 import { buildProtectedLiteralLockbox, verifyProtectedLiteralLockbox } from '../app/engine/hush-protected-literal-lockbox.js';
+import {
+  extractLiveFlightContext,
+  computeUnifiedFlightCouplingSummary,
+  run20HostileAirlockV3Battery,
+} from '../app/wild-field/recon-salon/tetra-prism-613/tp-live-flight-interop-bus.js';
 
 const PRISM_DIR = 'app/wild-field/recon-salon/tetra-prism-613';
 const COMMISSION_PATH = 'docs/research/wild-field/unbraided-archive-613/tetra-prism-613-design-commission.json';
@@ -26,6 +31,7 @@ const SOURCE_FILES = [
   `${PRISM_DIR}/tp-locus02-zeta-bo.js`,
   `${PRISM_DIR}/tp-locus03-unbraided.js`,
   `${PRISM_DIR}/tp-locus04-aegis-nemesis-janus.js`,
+  `${PRISM_DIR}/tp-live-flight-interop-bus.js`,
 ];
 
 const localAcctSeg = (process.env.USERPROFILE || process.env.HOME || '')
@@ -138,6 +144,40 @@ test('2. TETRA-PRISM 613 source files enforce zero CDN, zero offline-archive lea
   assert.equal(personalBindingRe.test(l03), false, 'RP-TP-26 Option A: Locus 03 must strip default personal bindings');
   assert.ok(l03.includes('id="tp-genesis-source"'), 'RP-TP-05: Genesis source textarea must exist');
   assert.ok(l03.includes('id="tp-genesis-candidate"'), 'RP-TP-05: Genesis candidate textarea must exist');
+
+  // De-Quarantine & Full Inheritance contracts (payload 176)
+  const busSrc = readFileSync(`${PRISM_DIR}/tp-live-flight-interop-bus.js`, 'utf8');
+  assert.equal(personalBindingRe.test(busSrc), false, 'RP-TP-26 Option A: interop bus must strip default personal bindings');
+  assert.ok(l04.includes('nemesisProbeRunner'), 'Locus 04 must wire live nemesisProbeRunner injection');
+  assert.ok(l04.includes('id="tp-airlock-20-battery-btn"'), 'Locus 04 must expose JRP-05 20/20 hostile airlock battery');
+  assert.ok(l04.includes('id="tp-hodge-shift-slider"'), 'Locus 04 must expose COUPLED-08B C5 Hodge slider');
+  assert.ok(l04.includes('id="tp-gls-rho-slider"'), 'Locus 04 must expose CAP-02B GLS seam-flip slider');
+  const wbSrc = readFileSync('app/wild-field/recon-salon/live-operator-workbench.js', 'utf8');
+  assert.ok(wbSrc.includes("'/local-api/unbraided/quadridirectional-matrix'"), 'THOMA Tab 3 must wire /local-api/unbraided/quadridirectional-matrix (60/60)');
+  assert.ok(wbSrc.includes('./tetra-prism-613/tp-live-flight-interop-bus.js'), 'THOMA workbench must directly import pure-ESM tp-live-flight-interop-bus.js for Archive 01/05 parity');
+  assert.ok(wbSrc.includes('id="btn-run-unified-flight-coupling"'), 'THOMA Tab 3 must expose non-scalar 4-Archive Flight Coupling Ledger control');
+  const airlock20 = run20HostileAirlockV3Battery();
+  assert.equal(airlock20.all_20_rejected, true, 'JRP-05 20/20 hostile Airlock V3 battery must reject all 20 payloads');
+  assert.equal(airlock20.rejected_count, 20);
+
+  // Emergent E1/E2 live-flight MHS < 4 causal propagation & non-scalar 4-archive coupling
+  const defaultState = createLiveOperatorState();
+  const liveCtx = extractLiveFlightContext(defaultState);
+  assert.ok(liveCtx.harbors.length >= 1, 'Default live operator state must expose checked scanEvmNetworks harbors');
+  assert.ok(typeof liveCtx.mhs_v3 === 'number' && liveCtx.mhs_v3 >= 1, 'extractLiveFlightContext must compute live Hypergraph Q3 MHS');
+  assert.equal(liveCtx.live_rpc_audit?.q3_byzantine_masking_satisfied, liveCtx.mhs_v3 >= 4 && liveCtx.mhs_admitted);
+  const coupling = computeUnifiedFlightCouplingSummary(defaultState);
+  assert.equal(coupling.no_scalar_crown, true);
+  assert.equal(coupling.signing_authority, false);
+  assert.equal(coupling.human_closure_reserved, true);
+  assert.equal(coupling.archive_02_zeta_bo.mhs_v3, liveCtx.mhs_v3);
+  assert.ok(Array.isArray(coupling.emergent_causal_alerts) && coupling.emergent_causal_alerts.length >= 1);
+  if (liveCtx.mhs_v3 < 4) {
+    assert.ok(
+      coupling.emergent_causal_alerts.some((a) => a.code === 'LIVE_RPC_Q3_MHS_BELOW_4'),
+      'MHS < 4 checked RPC set must surface explicit LIVE_RPC_Q3_MHS_BELOW_4 emergent alert',
+    );
+  }
 });
 
 test('3. Standalone offline bundler builds PBKDF2-locked zero-CDN HTML with full supershell engines, Python host, 87 quotes, and zero unresolved imports', async () => {
@@ -213,6 +253,7 @@ test('3. Standalone offline bundler builds PBKDF2-locked zero-CDN HTML with full
       'tp-locus02-zeta-bo.js',
       'tp-locus03-unbraided.js',
       'tp-locus04-aegis-nemesis-janus.js',
+      'tp-live-flight-interop-bus.js',
     ];
     for (const eng of requiredEngines) {
       assert.ok(keys.some((k) => k.endsWith(eng)), `Importmap must include ${eng}`);

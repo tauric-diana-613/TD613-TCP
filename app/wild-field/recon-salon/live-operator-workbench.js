@@ -67,6 +67,22 @@ import {
 import {
   runUnbraidedArchive613MutantBattery,
 } from '../../engine/dollhouse-zeta-bo-unbraided-chambers.js';
+import {
+  buildProtectedLiteralLockbox,
+  verifyProtectedLiteralLockbox,
+} from '../../engine/hush-protected-literal-lockbox.js';
+import { scoreSourceResidue } from '../../engine/hush-source-residue.js';
+import {
+  generateAntiStrobeSchedule,
+  generatePeriodicJitteredBaseline,
+  analyzeSpectralPeriodicityDft,
+  analyzeSpectralPeriodicityRayleighFisher,
+} from '../../engine/td613-anti-strobe-scheduler.js';
+import {
+  auditHypergraphQ3MhsV3,
+  shardAndVerifyThomaCaseVaultV3,
+} from '../../engine/td613-janus613-v3-coupled-engine.js';
+import * as directFlightInteropBus from './tetra-prism-613/tp-live-flight-interop-bus.js';
 import { BIP39_ENGLISH_WORDS } from '../../engine/recon-salon-v3/house-of-many-addresses/bip39-english-wordlist.js';
 import {
   THOMA_RELEASE_VERSION,
@@ -1167,6 +1183,14 @@ export function createTransientCaseContainer() {
     unbraidedJanusV4Result: null,
     zetaBoUnbraidedFusionResult: null,
     zetaBoJanusV5Result: null,
+    quadridirectionalMatrixResult: null,
+    liveFlightNemesisResult: null,
+    aegisFlightExportAuditResult: null,
+    aegisFlightVaultShardResult: null,
+    liveFlightJanusCoevolutionResult: null,
+    unifiedFlightCouplingResult: null,
+    antiStrobeEventCount: 12,
+    antiStrobeRescueCadenceResult: null,
     cryptanalyticResearch: null,
     interactiveLabResult: null,
     lastVaultDownloadStatus: null,
@@ -2333,10 +2357,38 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
     liveOp.statusMessage = `Logged RPC-${nextIdx} cleanly (secret-echo guard passed).`;
     onUpdate();
   });
-  container.querySelector('#btn-export-rpc-redpens-md')?.addEventListener('click', () => {
-    const md = formatRpcRedpenLogMarkdown(liveOp.rpcFieldNotes || []);
-    downloadBlobFile('RPC_REDPEN_LOG.md', md, 'text/markdown;charset=utf-8');
-    liveOp.statusMessage = `Exported RPC_REDPEN_LOG.md (${(liveOp.rpcFieldNotes || []).length} entries).`;
+  container.querySelector('#btn-export-rpc-redpens-md')?.addEventListener('click', async () => {
+    const baseMd = formatRpcRedpenLogMarkdown(liveOp.rpcFieldNotes || []);
+    let finalMd = baseMd;
+    let lockboxSummary = 'not_run';
+    try {
+      const bus = globalThis.__TD613_FLIGHT_INTEROP_BUS__ || directFlightInteropBus;
+      const witness = await bus.runLiveFlightAegisShield(liveOp, {
+        mode: 'export_audit',
+        sourceText: baseMd,
+        candidateText: baseMd,
+      });
+      const b2 = witness?.bay2_export_audit || {};
+      lockboxSummary = b2.lockbox_status || 'audited';
+      const stylo = b2.stylometric_8_features || {};
+      finalMd = [
+        baseMd.trimEnd(),
+        '',
+        '---',
+        '',
+        '## AEGIS-613 Bay II Pre-Egress Lockbox & 8-Feature Stylometric Witness (Non-Blocking Advisory)',
+        '',
+        `- **Lockbox Status:** \`${lockboxSummary}\` (preservation score: \`${b2.lockbox_preservation_score ?? 'N/A'}\`, missing literals: \`${(b2.missing_literals || []).length}\`)`,
+        `- **Source Residue Risk:** \`${b2.source_residue_risk ?? 'N/A'}\``,
+        `- **8-Feature Stylometric Snapshot:** \`word_count=${stylo.word_count ?? 0}\`, \`type_token_ratio=${stylo.type_token_ratio ?? 0}\`, \`mean_word_len=${stylo.mean_word_length ?? 0}\`, \`function_word_ratio=${stylo.function_word_ratio ?? 0}\``,
+        `- **Offline AEGIS CLI Prose Audit:** \`${Boolean(b2.aegis_cli_prose_audit)}\` · **Standing:** \`ADVISORY_NON_BLOCKING · signing_authority=false · HUMAN_CLOSURE_RESERVED\``,
+        '',
+      ].join('\n');
+    } catch {
+      // Never block operator export if advisory audit encounters an edge case
+    }
+    downloadBlobFile('RPC_REDPEN_LOG.md', finalMd, 'text/markdown;charset=utf-8');
+    liveOp.statusMessage = `Exported RPC_REDPEN_LOG.md (${(liveOp.rpcFieldNotes || []).length} entries · AEGIS Bay II advisory=${lockboxSummary}).`;
     onUpdate();
   });
 
@@ -3578,9 +3630,9 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
               <pre class="output-box" data-testid="zeta-nc-theorems-out" style="max-height:200px;margin-top:6px;">${esc(pretty(liveOp.zetaNcTheoremSuite))}</pre>
             </details>
           ` : ''}
-          <details style="margin-top:10px;" data-testid="active-zeta-nc1-21-and-airgap-panel" ${liveOp.activeZetaNc1To21Result || liveOp.firstAlertManualResult || liveOp.atomicBundlePlanResult || liveOp.airgapStatusResult || liveOp.unbraidedSeamAuditResult || liveOp.unsignedAirgapBuildResult || liveOp.janusHypergraphQ3Result || liveOp.janusVaultV3Result || liveOp.janusCoevolutionResult || liveOp.unbraidedJanusV4Result || liveOp.zetaBoUnbraidedFusionResult || liveOp.zetaBoJanusV5Result ? 'open' : ''}>
-            <summary><strong>Active ZETA-BO (NC-1..NC-21), Unbraided Archive Genesis (Chambers I–XII · SWR-01..36), JANUS-613 v3/v4 Coupled Audits (COUPLED-09..16), First-Alert Monitor &amp; Airgap UR 2.0 (RPB-7 / RPB-B-0.XXVIII–XXXIV)</strong></summary>
-            <p class="muted" style="margin:6px 0 8px;">Lazy-evaluated offline frontier suite covering all 21 reconciled propositions (NC-1..NC-21), the 12-Chamber Unbraided Archive Federated Seam Router (SWR-01..36, 87/87 quotes, RED-Scar #1..#10, Quad-Modal Exposure &amp; Anti-Strobe), inherited JANUS-613 v3 BigInt Hypergraph Q3 RPC, F_613 H^1 Case-Vault, and Airlocked Co-Evolution / S^9xS^1 audits (adversarial_capability != operational_authorization), direct First-Alert bot-monitoring audit, dry-run Atomic EIP-7702 bundle planning, and real non-signing Airgap UR 2.0 QR + CSPRNG-hedged BIP-340 Order-B envelope construction.</p>
+          <details style="margin-top:10px;" data-testid="active-zeta-nc1-21-and-airgap-panel" ${liveOp.activeZetaNc1To21Result || liveOp.firstAlertManualResult || liveOp.atomicBundlePlanResult || liveOp.airgapStatusResult || liveOp.unbraidedSeamAuditResult || liveOp.unsignedAirgapBuildResult || liveOp.janusHypergraphQ3Result || liveOp.janusVaultV3Result || liveOp.janusCoevolutionResult || liveOp.unbraidedJanusV4Result || liveOp.zetaBoUnbraidedFusionResult || liveOp.zetaBoJanusV5Result || liveOp.quadridirectionalMatrixResult || liveOp.liveFlightNemesisResult || liveOp.aegisFlightExportAuditResult || liveOp.aegisFlightVaultShardResult || liveOp.liveFlightJanusCoevolutionResult ? 'open' : ''}>
+            <summary><strong>Active ZETA-BO (NC-1..NC-21), Unbraided Archive Genesis (Chambers I–XII · SWR-01..36), JANUS-613 v3/v5, Quadridirectional Δ³ (60/60), AEGIS × NEMESIS × JANUS Live Flight Interop, First-Alert &amp; Airgap UR 2.0</strong></summary>
+            <p class="muted" style="margin:6px 0 8px;">Lazy-evaluated offline frontier suite covering all 21 reconciled propositions (NC-1..NC-21), the 12-Chamber Unbraided Archive Federated Seam Router (SWR-01..36, 87/87 quotes, RED-Scar #1..#11, Quad-Modal Exposure &amp; Anti-Strobe), JANUS-613 v3/v4/v5 coupled audits, the live 60/60 Quadridirectional Δ³ Matrix, direct AEGIS-613 × NEMESIS-613 × JANUS-613 live-flight red-teaming &amp; sharding (adversarial_capability != operational_authorization; signing_authority = false), First-Alert bot-monitoring audit, dry-run Atomic EIP-7702 bundle planning, and real non-signing Airgap UR 2.0 QR + CSPRNG-hedged BIP-340 Order-B envelope construction.</p>
             <div class="btn-row">
               <button type="button" class="btn-secondary" id="btn-run-active-zeta-nc1-21" data-testid="btn-run-active-zeta-nc1-21">Verify Full NC-1..NC-21 &amp; Predator Suite</button>
               <button type="button" class="btn-secondary" id="btn-run-unbraided-seam-audit" data-testid="btn-run-unbraided-seam-audit">Run 12-Chamber Unbraided Seam Audit (SWR-01..36)</button>
@@ -3590,6 +3642,12 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
               <button type="button" class="btn-secondary" id="btn-run-unbraided-janus-v4-bridge" data-testid="btn-run-unbraided-janus-v4-bridge">Run Unbraided × JANUS v4 Bridge (COUPLED-13..16)</button>
               <button type="button" class="btn-secondary" id="btn-run-zeta-bo-unbraided-fusion" data-testid="btn-run-zeta-bo-unbraided-fusion">Run ZETA-BO × Unbraided Fusion (COUPLED-17..20 · 50/50)</button>
               <button type="button" class="btn-secondary" id="btn-run-zeta-bo-janus-v5" data-testid="btn-run-zeta-bo-janus-v5">Run ZETA-BO × JANUS v5 Grand Unified (COUPLED-21..24 · 55/55)</button>
+              <button type="button" class="btn-primary" id="btn-run-quadridirectional-matrix" data-testid="btn-run-quadridirectional-matrix">Run Quadridirectional Δ³ Matrix (60/60 · Live Flight RPC)</button>
+              <button type="button" class="btn-primary" id="btn-run-live-flight-nemesis" data-testid="btn-run-live-flight-nemesis">Run Live Flight NEMESIS Red-Team (CAP-01..06 · Tarjan · MHS · DAG)</button>
+              <button type="button" class="btn-secondary" id="btn-run-aegis-flight-export-audit" data-testid="btn-run-aegis-flight-export-audit">Run AEGIS-613 Export Lockbox + 8-Feature Stylometry Audit</button>
+              <button type="button" class="btn-secondary" id="btn-run-aegis-flight-vault-shard" data-testid="btn-run-aegis-flight-vault-shard">Shard Live Flight Manifest via JANUS-VAULT-V2/V3 (Blinded HKDF)</button>
+              <button type="button" class="btn-secondary" id="btn-run-live-flight-janus-coevolution" data-testid="btn-run-live-flight-janus-coevolution">Run Live Flight JANUS v1–v5 Co-Evolution (Injected NEMESIS)</button>
+              <button type="button" class="btn-primary" id="btn-run-unified-flight-coupling" data-testid="btn-run-unified-flight-coupling">Synthesize Non-Scalar 4-Archive Flight Coupling Ledger</button>
               <button type="button" class="btn-secondary" id="btn-run-first-alert-monitor" data-testid="btn-run-first-alert-monitor">Run First-Alert Bot Monitor</button>
               <button type="button" class="btn-secondary" id="btn-plan-atomic-eip7702-bundle" data-testid="btn-plan-atomic-eip7702-bundle">Plan Atomic EIP-7702 Bundle</button>
               <button type="button" class="btn-chip" id="btn-check-airgap-envelope" data-testid="btn-check-airgap-envelope">Inspect Airgap UR 2.0 / BIP-340 Status</button>
@@ -3722,6 +3780,69 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
                   <span class="badge">no_scalar_crown=true</span>
                 </div>
                 <pre class="output-box" data-testid="zeta-bo-janus-v5-out" style="max-height:200px;margin-top:6px;">${esc(pretty(liveOp.zetaBoJanusV5Result))}</pre>
+              </div>
+            ` : ''}
+            ${liveOp.quadridirectionalMatrixResult ? `
+              <div style="margin-top:8px;" data-testid="quadridirectional-matrix-out-wrap">
+                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                  <span class="badge ${liveOp.quadridirectionalMatrixResult.all_verified !== false ? 'badge-ok' : 'badge-hold'}">Quadridirectional Δ³ (60/60): ${esc(String((liveOp.quadridirectionalMatrixResult.crucible_60_mutants || liveOp.quadridirectionalMatrixResult.mutant_crucible_60)?.total_mutants_killed ?? 0))}/${esc(String((liveOp.quadridirectionalMatrixResult.crucible_60_mutants || liveOp.quadridirectionalMatrixResult.mutant_crucible_60)?.total_mutants_tested ?? 60))}</span>
+                  <span class="badge">Cells: ${esc(String(liveOp.quadridirectionalMatrixResult.matrix_16_cells?.cells?.length ?? 16))}/16</span>
+                  <span class="badge">FACE_F124: ${esc((liveOp.quadridirectionalMatrixResult.ternary_4_faces || liveOp.quadridirectionalMatrixResult.ternary_faces)?.FACE_F124?.live_coupling?.disposition || (liveOp.quadridirectionalMatrixResult.ternary_4_faces || liveOp.quadridirectionalMatrixResult.ternary_faces)?.FACE_F124?.status || 'VERIFIED')}</span>
+                  <span class="badge">Euler χ=${esc(String(liveOp.quadridirectionalMatrixResult.interior_k1234?.euler_characteristic ?? 1))}</span>
+                  <span class="badge">no_scalar_crown=true</span>
+                </div>
+                <pre class="output-box" data-testid="quadridirectional-matrix-out" style="max-height:200px;margin-top:6px;">${esc(pretty(liveOp.quadridirectionalMatrixResult))}</pre>
+              </div>
+            ` : ''}
+            ${liveOp.liveFlightNemesisResult ? `
+              <div style="margin-top:8px;" data-testid="live-flight-nemesis-out-wrap">
+                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                  <span class="badge ${liveOp.liveFlightNemesisResult.offline_nemesis_executed ? 'badge-ok' : 'badge-warn'}">NEMESIS Red-Team: ${liveOp.liveFlightNemesisResult.offline_nemesis_executed ? 'FULL CAP-01..06 LIVE (6/6)' : 'PURE-ESM CORE'}</span>
+                  <span class="badge">MHS=${esc(String(liveOp.liveFlightNemesisResult.hypergraph_q3_mhs?.v3_mhs ?? 'N/A'))}</span>
+                  <span class="badge">Tarjan SCCs=${esc(String(liveOp.liveFlightNemesisResult.tarjan_scc_whirlpool?.scc_count ?? 0))}</span>
+                  <span class="badge">Attack-DAG Paths=${esc(String(liveOp.liveFlightNemesisResult.attack_dag_paths?.length ?? 0))}</span>
+                  <span class="badge">signing_authority=false</span>
+                </div>
+                <pre class="output-box" data-testid="live-flight-nemesis-out" style="max-height:200px;margin-top:6px;">${esc(pretty(liveOp.liveFlightNemesisResult))}</pre>
+              </div>
+            ` : ''}
+            ${liveOp.aegisFlightExportAuditResult ? `
+              <div style="margin-top:8px;" data-testid="aegis-flight-export-audit-out-wrap">
+                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                  <span class="badge ${liveOp.aegisFlightExportAuditResult.bay2_export_audit?.lockbox_status === 'preserved' ? 'badge-ok' : 'badge-warn'}">AEGIS Bay II Lockbox: ${esc(liveOp.aegisFlightExportAuditResult.bay2_export_audit?.lockbox_status || 'AUDITED')}</span>
+                  <span class="badge">8-Feature Stylometry</span>
+                  <span class="badge">Offline CLI: ${esc(String(Boolean(liveOp.aegisFlightExportAuditResult.bay2_export_audit?.aegis_cli_prose_audit)))}</span>
+                </div>
+                <pre class="output-box" data-testid="aegis-flight-export-audit-out" style="max-height:200px;margin-top:6px;">${esc(pretty(liveOp.aegisFlightExportAuditResult))}</pre>
+              </div>
+            ` : ''}
+            ${liveOp.aegisFlightVaultShardResult ? `
+              <div style="margin-top:8px;" data-testid="aegis-flight-vault-shard-out-wrap">
+                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                  <span class="badge ${liveOp.aegisFlightVaultShardResult.bay3_vault_shard?.ok ? 'badge-ok' : 'badge-hold'}">Vault-V3: ${esc(liveOp.aegisFlightVaultShardResult.bay3_vault_shard?.janus_vault_v3?.vault_id || 'SHARDED')}</span>
+                  <span class="badge">Vault-V2 Blinded HKDF: ${esc(String(Boolean(liveOp.aegisFlightVaultShardResult.bay3_vault_shard?.janus_vault_v2_blinded_hkdf?.reconstructed_exact)))}</span>
+                </div>
+                <pre class="output-box" data-testid="aegis-flight-vault-shard-out" style="max-height:200px;margin-top:6px;">${esc(pretty(liveOp.aegisFlightVaultShardResult))}</pre>
+              </div>
+            ` : ''}
+            ${liveOp.liveFlightJanusCoevolutionResult ? `
+              <div style="margin-top:8px;" data-testid="live-flight-janus-coevolution-out-wrap">
+                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                  <span class="badge badge-ok">JANUS v1–v5 Co-Evolution: ${esc(liveOp.liveFlightJanusCoevolutionResult.nemesis_injection_mode || 'VERIFIED')}</span>
+                  <span class="badge">Saddle: ${esc(liveOp.liveFlightJanusCoevolutionResult.janus_v5_suite?.equilibrium_saddle || 'VERIFIED')}</span>
+                </div>
+                <pre class="output-box" data-testid="live-flight-janus-coevolution-out" style="max-height:200px;margin-top:6px;">${esc(pretty(liveOp.liveFlightJanusCoevolutionResult))}</pre>
+              </div>
+            ` : ''}
+            ${liveOp.unifiedFlightCouplingResult ? `
+              <div style="margin-top:8px;" data-testid="unified-flight-coupling-out-wrap">
+                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                  <span class="badge badge-ok">4-Archive Flight Coupling · no_scalar_crown=true</span>
+                  <span class="badge ${(liveOp.unifiedFlightCouplingResult.emergent_causal_alerts || []).length === 0 ? 'badge-ok' : 'badge-warn'}">Causal Alerts: ${esc(String((liveOp.unifiedFlightCouplingResult.emergent_causal_alerts || []).length))}</span>
+                  <span class="badge">MHS=${esc(String(liveOp.unifiedFlightCouplingResult.archive_02_zeta_bo?.mhs_v3 ?? 'N/A'))}</span>
+                  <span class="badge">signing_authority=false</span>
+                </div>
+                <pre class="output-box" data-testid="unified-flight-coupling-out" style="max-height:220px;margin-top:6px;">${esc(pretty(liveOp.unifiedFlightCouplingResult))}</pre>
               </div>
             ` : ''}
           </details>
@@ -4961,6 +5082,89 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
         }
         rerenderSelf();
       });
+      bodyEl.querySelector('#btn-run-quadridirectional-matrix')?.addEventListener('click', async () => {
+        liveOp.errorMessage = '';
+        try {
+          const bus = globalThis.__TD613_FLIGHT_INTEROP_BUS__ || directFlightInteropBus;
+          const flightCtx = bus.extractLiveFlightContext(liveOp);
+          const effectiveRpcAudit = liveOp.janusHypergraphQ3Result || liveOp.rpcPreflightResult || flightCtx.live_rpc_audit || null;
+          const nemesisHighDefect = Boolean(liveOp.liveFlightNemesisResult?.attack_dag_paths?.some((p) => p.severity === 'HIGH'));
+          const stage2CleanBase = liveOp.unbraidedSeamAuditResult?.seam_traversal?.causal_propagation_summary?.stage2_clean ?? true;
+          const res = await localApi(liveOp, 'POST', '/local-api/unbraided/quadridirectional-matrix', {
+            compact_smoke: false,
+            include_60_mutant_crucible: true,
+            live_rpc_audit: effectiveRpcAudit,
+            upstream_stage1_clean: liveOp.unbraidedSeamAuditResult?.seam_traversal?.causal_propagation_summary?.stage1_clean ?? true,
+            upstream_stage2_clean: Boolean(stage2CleanBase && !nemesisHighDefect),
+          });
+          if (!res.ok) {
+            liveOp.errorMessage = res.json?.error_code || 'QUADRIDIRECTIONAL_MATRIX_FAILED';
+          } else {
+            liveOp.quadridirectionalMatrixResult = res.json.data;
+            const c60 = res.json.data?.crucible_60_mutants || res.json.data?.mutant_crucible_60;
+            const eulerChi = res.json.data?.interior_k1234?.simplex_counts?.euler_characteristic ?? 1;
+            liveOp.statusMessage = `Quadridirectional Δ³ Matrix complete (${c60?.total_mutants_killed ?? 0}/${c60?.total_mutants_tested ?? 60} mutants killed, Euler χ=${eulerChi}, MHS=${flightCtx.mhs_v3 ?? 'N/A'}, non-signing).`;
+          }
+        } catch (err) {
+          liveOp.errorMessage = err?.message || 'QUADRIDIRECTIONAL_MATRIX_ERROR';
+        }
+        rerenderSelf();
+      });
+      bodyEl.querySelector('#btn-run-live-flight-nemesis')?.addEventListener('click', async () => {
+        liveOp.errorMessage = '';
+        try {
+          const bus = globalThis.__TD613_FLIGHT_INTEROP_BUS__ || directFlightInteropBus;
+          liveOp.liveFlightNemesisResult = await bus.runLiveFlightNemesisRedTeam(liveOp);
+          liveOp.statusMessage = `Live Flight NEMESIS Red-Team complete (offline_caps=${liveOp.liveFlightNemesisResult.caps_executed ?? 0}, MHS=${liveOp.liveFlightNemesisResult.hypergraph_q3_mhs?.v3_mhs ?? 'N/A'}, paths=${liveOp.liveFlightNemesisResult.attack_dag_paths?.length ?? 0}, non-signing).`;
+        } catch (err) {
+          liveOp.errorMessage = err?.message || 'LIVE_FLIGHT_NEMESIS_ERROR';
+        }
+        rerenderSelf();
+      });
+      bodyEl.querySelector('#btn-run-aegis-flight-export-audit')?.addEventListener('click', async () => {
+        liveOp.errorMessage = '';
+        try {
+          const bus = globalThis.__TD613_FLIGHT_INTEROP_BUS__ || directFlightInteropBus;
+          liveOp.aegisFlightExportAuditResult = await bus.runLiveFlightAegisShield(liveOp, { mode: 'export_audit' });
+          liveOp.statusMessage = `AEGIS-613 Bay II export lockbox & stylometry audit complete (${liveOp.aegisFlightExportAuditResult.bay2_export_audit?.lockbox_status || 'ok'}).`;
+        } catch (err) {
+          liveOp.errorMessage = err?.message || 'AEGIS_EXPORT_AUDIT_ERROR';
+        }
+        rerenderSelf();
+      });
+      bodyEl.querySelector('#btn-run-aegis-flight-vault-shard')?.addEventListener('click', async () => {
+        liveOp.errorMessage = '';
+        try {
+          const bus = globalThis.__TD613_FLIGHT_INTEROP_BUS__ || directFlightInteropBus;
+          liveOp.aegisFlightVaultShardResult = await bus.runLiveFlightAegisShield(liveOp, { mode: 'vault_shard' });
+          liveOp.statusMessage = `Live Flight manifest sharded via JANUS-VAULT-V2/V3 (${liveOp.aegisFlightVaultShardResult.bay3_vault_shard?.janus_vault_v3?.vault_id || 'ok'}).`;
+        } catch (err) {
+          liveOp.errorMessage = err?.message || 'AEGIS_VAULT_SHARD_ERROR';
+        }
+        rerenderSelf();
+      });
+      bodyEl.querySelector('#btn-run-live-flight-janus-coevolution')?.addEventListener('click', async () => {
+        liveOp.errorMessage = '';
+        try {
+          const bus = globalThis.__TD613_FLIGHT_INTEROP_BUS__ || directFlightInteropBus;
+          liveOp.liveFlightJanusCoevolutionResult = await bus.runLiveFlightJanusCoevolution(liveOp);
+          liveOp.statusMessage = `Live Flight JANUS v1–v5 Co-Evolution complete (${liveOp.liveFlightJanusCoevolutionResult.nemesis_injection_mode || 'ok'}).`;
+        } catch (err) {
+          liveOp.errorMessage = err?.message || 'LIVE_FLIGHT_JANUS_COEVOLUTION_ERROR';
+        }
+        rerenderSelf();
+      });
+      bodyEl.querySelector('#btn-run-unified-flight-coupling')?.addEventListener('click', () => {
+        liveOp.errorMessage = '';
+        try {
+          const bus = globalThis.__TD613_FLIGHT_INTEROP_BUS__ || directFlightInteropBus;
+          liveOp.unifiedFlightCouplingResult = bus.computeUnifiedFlightCouplingSummary(liveOp);
+          liveOp.statusMessage = `Synthesized non-scalar 4-Archive Flight Coupling Ledger (${(liveOp.unifiedFlightCouplingResult.emergent_causal_alerts || []).length} causal alert(s), no_scalar_crown=true).`;
+        } catch (err) {
+          liveOp.errorMessage = err?.message || 'UNIFIED_FLIGHT_COUPLING_ERROR';
+        }
+        rerenderSelf();
+      });
       bodyEl.querySelector('#btn-run-nc-live-audit')?.addEventListener('click', async () => {
         liveOp.errorMessage = '';
         try {
@@ -5935,6 +6139,22 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
           </div>
         </div>
       `}
+      <div class="card" style="margin-top:12px;" data-testid="aegis-anti-strobe-cadence-panel">
+        <details ${liveOp.antiStrobeRescueCadenceResult ? 'open' : ''}>
+          <summary><strong>AEGIS-613 Bay IV · Pareto–Hawkes Anti-Strobe Rescue Broadcast Cadence (Non-Broadcasting Scheduler)</strong></summary>
+          <p class="muted" style="margin:6px 0 8px;">Generate an aperiodic Pareto–Hawkes timing cadence for multi-chain rescue steps (EVM / BTC / SOL / RPC polling) compared against a periodic strobe via DFT &amp; Rayleigh–Fisher. Subject to IF-10 on-chain block-slot quantization (12s L1 / ~200ms L2); human explicit broadcast remains mandatory.</p>
+          <div class="grid-2" style="align-items:end;">
+            <div>
+              <label class="field-label" for="anti-strobe-event-count">Rescue Leg / Dispatch Event Count (4–64)</label>
+              <input type="number" id="anti-strobe-event-count" data-testid="anti-strobe-event-count" min="4" max="64" value="${esc(liveOp.antiStrobeEventCount ?? 12)}">
+            </div>
+            <div class="btn-row" style="margin-top:0;">
+              <button type="button" class="btn-secondary" id="btn-generate-anti-strobe-rescue-cadence" data-testid="btn-generate-anti-strobe-rescue-cadence">Generate AEGIS-613 Anti-Strobe Rescue Cadence</button>
+            </div>
+          </div>
+          ${liveOp.antiStrobeRescueCadenceResult ? `<pre class="output-box" data-testid="anti-strobe-cadence-out" style="max-height:170px;margin-top:8px;">${esc(pretty(liveOp.antiStrobeRescueCadenceResult))}</pre>` : ''}
+        </details>
+      </div>
     `;
 
     const readApprovalFields = () => {
@@ -6912,6 +7132,19 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
         onUpdate();
       });
     }
+    bodyEl.querySelector('#btn-generate-anti-strobe-rescue-cadence')?.addEventListener('click', async () => {
+      liveOp.errorMessage = '';
+      const cnt = Math.max(4, Math.min(64, Number(bodyEl.querySelector('#anti-strobe-event-count')?.value) || 12));
+      liveOp.antiStrobeEventCount = cnt;
+      try {
+        const bus = globalThis.__TD613_FLIGHT_INTEROP_BUS__ || directFlightInteropBus;
+        liveOp.antiStrobeRescueCadenceResult = await bus.runLiveFlightAegisShield(liveOp, { mode: 'anti_strobe', eventCount: cnt });
+        liveOp.statusMessage = `Generated AEGIS-613 Pareto–Hawkes Anti-Strobe rescue cadence (${cnt} events, non-broadcasting).`;
+      } catch (err) {
+        liveOp.errorMessage = err?.message || 'ANTI_STROBE_CADENCE_ERROR';
+      }
+      onUpdate();
+    });
   }
   if (activeId) {
     const nextFocus = container.querySelector(`#${CSS.escape(activeId.id)}`);
