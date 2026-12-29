@@ -708,7 +708,9 @@ function renderAegisBays(body, plate, ctx) {
       modulus_q: 613,
       derived_secret_mod_613: String(derivedSecret),
       seed_mode: seedMode,
-      edge_shares: (s.edgeVault.edge_shares || s.edgeVault.shares || []).map((x) => String(x)),
+      edge_shares: (s.edgeVault.edge_shares || s.edgeVault.shares || []).map((x) => (
+        x && typeof x === 'object' ? { edge_id: x.edge_id, share_mod_q: String(x.share_mod_q) } : String(x)
+      )),
     };
     refreshEdgeOut();
   });
