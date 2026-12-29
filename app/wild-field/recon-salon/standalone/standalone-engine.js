@@ -111,6 +111,10 @@ import {
   runFullZetaBoPredatorBattery,
 } from '../../../engine/dollhouse-zeta-bo-predator.js';
 import {
+  verifyRpbB0Precommitment,
+  verifyTwoRunBlindRecoveryParity,
+} from '../../../engine/recon-salon-v3/house-of-many-addresses/v41-assurance-kernel.js';
+import {
   runSymbioticFederatedSeamTraversal,
   SYMBIOTIC_SEAM_ROUTER_SCHEMA,
 } from '../../../engine/td613-symbiotic-seam-router.js';
@@ -994,7 +998,7 @@ export function createStandaloneEngine({
             fetchImpl,
           });
           if (sim?.blocked_by_nc16) {
-            return { status: 403, json: { schema: ENGINE_SCHEMA, ok: false, error_code: sim.error_code || 'NC16_BLOCKED', data: sim } };
+            return { status: 403, json: { schema: SCHEMA, ok: false, error_code: sim.error_code || 'NC16_BLOCKED', data: sim } };
           }
           return ok(sim);
         }
@@ -1979,6 +1983,15 @@ export function createStandaloneEngine({
             sinkAddress: body.sink_address || '',
             sinkCodeHex: body.sink_code_hex || '0x',
             minTxCount: body.min_tx_count ?? 4,
+          }));
+        }
+        case '/local-api/flight/verify-precommitment': {
+          const bundle = body.bundle && typeof body.bundle === 'object' ? body.bundle : body;
+          return ok(verifyRpbB0Precommitment(bundle));
+        }
+        case '/local-api/flight/verify-two-run-parity': {
+          return ok(verifyTwoRunBlindRecoveryParity(body.run1 || {}, body.run2 || {}, {
+            firstMutationUtc: body.first_mutation_utc ?? null,
           }));
         }
         case '/local-api/diagnostics/connection-mode': {

@@ -513,6 +513,22 @@ def make_handler(html_bytes: bytes, secret_hash: bytes, salt: bytes, allow_loopb
                     req_headers = {"Accept": "application/json", "User-Agent": f"TD613-Recon-Salon-LocalHost/{THOMA_RELEASE_VERSION}"}
                     if method == "POST":
                         req_headers["Content-Type"] = "application/json"
+                    raw_hdrs = payload.get("headers")
+                    if isinstance(raw_hdrs, dict):
+                        allowed_proxy_headers = {
+                            "x-flashbots-signature": "X-Flashbots-Signature",
+                            "grpc-metadata-macaroon": "Grpc-Metadata-macaroon",
+                            "x-api-key": "X-Api-Key",
+                            "authorization": "Authorization",
+                        }
+                        for hk, hv in raw_hdrs.items():
+                            canon = allowed_proxy_headers.get(str(hk or "").strip().lower())
+                            if not canon or not isinstance(hv, str):
+                                continue
+                            clean_v = hv.strip()
+                            if not clean_v or len(clean_v) > 8192 or "\r" in clean_v or "\n" in clean_v or "\x00" in clean_v:
+                                continue
+                            req_headers[canon] = clean_v
                     req = urllib.request.Request(
                         target,
                         data=data_bytes,

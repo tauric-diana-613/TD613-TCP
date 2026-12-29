@@ -99,6 +99,10 @@ import {
   runFullZetaBoPredatorBattery,
 } from '../../app/engine/dollhouse-zeta-bo-predator.js';
 import {
+  verifyRpbB0Precommitment,
+  verifyTwoRunBlindRecoveryParity,
+} from '../../app/engine/recon-salon-v3/house-of-many-addresses/v41-assurance-kernel.js';
+import {
   runSymbioticFederatedSeamTraversal,
   SYMBIOTIC_SEAM_ROUTER_SCHEMA,
 } from '../../app/engine/td613-symbiotic-seam-router.js';
@@ -1495,6 +1499,21 @@ export async function createOperatorLocalhostBridge({
               upstreamBody = JSON.stringify({ jsonrpc: '2.0', id: body.id ?? 1, method: String(body.rpc_method || ''), params: Array.isArray(body.params) ? body.params : [] });
             }
           }
+          if (body.headers && typeof body.headers === 'object' && !Array.isArray(body.headers)) {
+            const ALLOWED_PROXY_HEADERS = {
+              'x-flashbots-signature': 'X-Flashbots-Signature',
+              'grpc-metadata-macaroon': 'Grpc-Metadata-macaroon',
+              'x-api-key': 'X-Api-Key',
+              authorization: 'Authorization',
+            };
+            for (const [hk, hv] of Object.entries(body.headers)) {
+              const canon = ALLOWED_PROXY_HEADERS[String(hk || '').trim().toLowerCase()];
+              if (!canon || typeof hv !== 'string') continue;
+              const cleanV = hv.trim();
+              if (!cleanV || cleanV.length > 8192 || /[\r\n\0]/.test(cleanV)) continue;
+              upstreamHeaders[canon] = cleanV;
+            }
+          }
           let upstreamResp;
           let rawText = '';
           const MAX_PROXY_BYTES = 4_194_304;
@@ -2593,6 +2612,17 @@ export async function createOperatorLocalhostBridge({
             minTxCount: body.min_tx_count ?? 4,
           });
           return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: chk });
+        }
+        if (req.method === 'POST' && pathname === '/local-api/flight/verify-precommitment') {
+          const bundle = body.bundle && typeof body.bundle === 'object' ? body.bundle : body;
+          const verified = verifyRpbB0Precommitment(bundle);
+          return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: verified });
+        }
+        if (req.method === 'POST' && pathname === '/local-api/flight/verify-two-run-parity') {
+          const parity = verifyTwoRunBlindRecoveryParity(body.run1 || {}, body.run2 || {}, {
+            firstMutationUtc: body.first_mutation_utc ?? null,
+          });
+          return sendJson(res, 200, { schema: LOCAL_BRIDGE_SCHEMA, ok: true, data: parity });
         }
         if ((req.method === 'GET' || req.method === 'POST') && pathname === '/local-api/diagnostics/connection-mode') {
           return sendJson(res, 200, {
