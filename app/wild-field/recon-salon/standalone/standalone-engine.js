@@ -2014,7 +2014,12 @@ export function createStandaloneEngine({
         case '/local-api/janus/vault-v3-roundtrip': {
           const manifestStr = String(body.case_digest_or_manifest ?? 'td613:thoma:case-manifest:synthetic-v3');
           const ingressCls = classifySecretIngressPayload(manifestStr);
-          if (ingressCls?.admissible === true || /\b(?:xprv|yprv|zprv|tprv)[1-9A-HJ-NP-Za-km-z]{20,}/.test(manifestStr)) {
+          const hasProhibitedVaultSecret = ingressCls?.admissible === true
+            || /\b(?:xprv|yprv|zprv|tprv)[1-9A-HJ-NP-Za-km-z]{20,}\b/i.test(manifestStr)
+            || /\b[5KLc9][1-9A-HJ-NP-Za-km-z]{50,51}\b/.test(manifestStr)
+            || /(?:^|[\s:=,'"`])(?:0x)?[0-9a-f]{64}(?:$|[\s,;'"`])/i.test(manifestStr)
+            || /^(?:[a-z]{3,10}\s+){11,23}[a-z]{3,10}$/i.test(manifestStr.trim());
+          if (hasProhibitedVaultSecret) {
             return bad('WALLET_CREDENTIAL_INPUT_PROHIBITED_IN_CASE_VAULT', 400);
           }
           try {

@@ -328,6 +328,13 @@ const gateFileInput = document.getElementById('tp-gate-file-input');
 const gatePickBtn = document.getElementById('tp-gate-pick-file');
 const gateClearBtn = document.getElementById('tp-gate-clear-btn');
 const gateDevBox = document.getElementById('tp-gate-dev-box');
+
+function setGateFeedback(message, tone = 'neutral') {
+  if (!gateFeedback) return;
+  gateFeedback.textContent = String(message || '');
+  gateFeedback.dataset.tone = tone;
+}
+
 function refreshGateChrome() {
   if (isValidLocalGateVerifier(activeVerifier)) {
     const fp = activeVerifier.key_fingerprint_sha256_prefix || 'verified';
@@ -603,6 +610,9 @@ function buildLocusCtx() {
       renderHorizonState();
     },
     onPurgeAndRelock: () => purgeAndRelock(),
+    getSessionGeneration: () => sessionGeneration,
+    isSessionActive: (gen) => unlocked && gen === sessionGeneration,
+    scheduleSessionTimeout,
   };
 }
 
@@ -953,6 +963,16 @@ function purgeAndRelock() {
   closeRestVeil();
   closeBridgeDrawer();
   unlocked = false;
+  currentQuadSuite = null;
+  quietMode = false;
+  document.documentElement.dataset.quiet = 'false';
+  const quietBtn = document.getElementById('tp-quiet-btn');
+  if (quietBtn) {
+    quietBtn.setAttribute('aria-pressed', 'false');
+    quietBtn.textContent = 'Quiet [Q]';
+  }
+  activeVerifier = readEmbeddedLocalGateVerifier(document);
+  rateLimiter.reset();
   if (simplexCanvas) {
     simplexCanvas.destroy();
     simplexCanvas = null;
@@ -962,7 +982,10 @@ function purgeAndRelock() {
   gateOverlay.hidden = false;
   gateInput.value = '';
   gateFileInput.value = '';
-  setGateFeedback('Session purged completely in volatile RAM & DOM (all loci, inputs & THOMA operator buffers zeroized) and PBKDF2 membrane relocked.', 'ok');
+  refreshGateChrome();
+  if (isValidLocalGateVerifier(activeVerifier)) {
+    setGateFeedback('Session purged completely in volatile RAM & DOM (all loci, inputs & THOMA operator buffers zeroized) and PBKDF2 membrane relocked.', 'ok');
+  }
   gateInput.focus();
 }
 

@@ -420,11 +420,12 @@ function renderPlayArena(body, plate, ctx) {
   });
 
   document.getElementById('tp-arena-seal-btn').addEventListener('click', async () => {
+    const gen = ctx.getSessionGeneration?.();
     try {
       syncArenaInputs();
       const facts = a.keyFactsText.split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
       a.leakageReport = measureClueLeakage(a.secretText, a.maskedClue);
-      a.sealedChallenge = await sealPlayableChallenge({
+      const sealed = await sealPlayableChallenge({
         hostAlias: a.hostAlias,
         hostPlatform: a.hostPlatform,
         modeId: a.modeId,
@@ -434,54 +435,72 @@ function renderPlayArena(body, plate, ctx) {
         maskedClue: a.maskedClue,
         isPractice: true,
       });
-      a.activeChallengeCode = a.sealedChallenge.challengeCode;
-      a.inspectedCard = await inspectChallengeCode(a.sealedChallenge.challengeCode);
+      if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
+      a.sealedChallenge = sealed;
+      a.activeChallengeCode = sealed.challengeCode;
+      a.inspectedCard = await inspectChallengeCode(sealed.challengeCode);
+      if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
       a.lockedGuesses = [];
       a.lastGuessCode = '';
       a.revealResult = null;
       a.lastError = '';
     } catch (err) {
+      if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
       a.lastError = String(err?.message || err);
     }
     renderLocus01(plate, ctx);
   });
 
   document.getElementById('tp-arena-load-external-card-btn').addEventListener('click', async () => {
+    const gen = ctx.getSessionGeneration?.();
     try {
       syncArenaInputs();
       const cardCode = a.externalCardInput.trim();
       if (!cardCode) throw new Error('Paste a RECON-CHALLENGE-v1 card code first.');
       const inspected = await inspectChallengeCode(cardCode);
+      if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
       if (!inspected?.valid) throw new Error('External challenge card failed cryptographic inspection.');
       a.activeChallengeCode = cardCode;
       a.inspectedCard = inspected;
-      if (inspected.card?.maskedClue) a.maskedClue = inspected.card.maskedClue;
-      if (inspected.card?.roundTitle) a.roundTitle = inspected.card.roundTitle;
+      if (inspected.maskedClue) a.maskedClue = inspected.maskedClue;
+      if (inspected.challengeBundle?.metadata?.round_title) a.roundTitle = inspected.challengeBundle.metadata.round_title;
+      if (inspected.challengeBundle?.metadata?.mode_id) a.modeId = inspected.challengeBundle.metadata.mode_id;
       a.lastError = '';
     } catch (err) {
+      if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
       a.lastError = String(err?.message || err);
     }
     renderLocus01(plate, ctx);
   });
 
   document.getElementById('tp-arena-inspect-btn').addEventListener('click', async () => {
+    const gen = ctx.getSessionGeneration?.();
     const code = a.activeChallengeCode || a.sealedChallenge?.challengeCode;
     if (!code) return;
     try {
-      a.inspectedCard = await inspectChallengeCode(code);
+      const inspected = await inspectChallengeCode(code);
+      if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
+      a.inspectedCard = inspected;
       a.lastError = '';
     } catch (err) {
+      if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
       a.lastError = String(err?.message || err);
     }
     renderLocus01(plate, ctx);
   });
 
   document.getElementById('tp-arena-challenger-prompt-btn').addEventListener('click', () => {
-    const challengeCard = a.inspectedCard?.card || a.sealedChallenge?.card || {
-      roundTitle: a.roundTitle,
-      modeId: a.modeId,
-      maskedClue: a.maskedClue,
-      challengeCode: a.activeChallengeCode || a.sealedChallenge?.challengeCode || '',
+    const challengeCard = a.inspectedCard?.challengeBundle || a.sealedChallenge?.challengeBundle || {
+      metadata: {
+        round_title: a.roundTitle,
+        mode_id: a.modeId,
+        challenge_id: 'LOCAL-DRAFT',
+      },
+      admitted_packet_envelope: {
+        admitted_packet: {
+          observation_Z: { masked_clue: a.maskedClue },
+        },
+      },
     };
     try {
       syncArenaInputs();
@@ -497,6 +516,7 @@ function renderPlayArena(body, plate, ctx) {
   });
 
   document.getElementById('tp-arena-lock-guess-btn').addEventListener('click', async () => {
+    const gen = ctx.getSessionGeneration?.();
     const challengeCode = a.activeChallengeCode || a.sealedChallenge?.challengeCode;
     if (!challengeCode) return;
     try {
@@ -508,6 +528,7 @@ function renderPlayArena(body, plate, ctx) {
         guessText: a.challengerGuess,
         abstentionsText: a.challengerAbstentions,
       });
+      if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
       a.lastGuessCode = locked.guessCode;
       a.lockedGuesses.push({
         alias: a.challengerAlias,
@@ -516,6 +537,7 @@ function renderPlayArena(body, plate, ctx) {
       });
       a.lastError = '';
     } catch (err) {
+      if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
       a.lastError = String(err?.message || err);
     }
     renderLocus01(plate, ctx);
@@ -541,17 +563,21 @@ function renderPlayArena(body, plate, ctx) {
   });
 
   document.getElementById('tp-arena-reveal-btn').addEventListener('click', async () => {
+    const gen = ctx.getSessionGeneration?.();
     if (!a.sealedChallenge || a.lockedGuesses.length === 0) return;
     try {
       syncArenaInputs();
-      a.revealResult = await revealAndScoreRound({
+      const revealed = await revealAndScoreRound({
         challengeInput: a.sealedChallenge.challengeCode,
         hostUnlockInput: a.sealedChallenge.hostUnlockCode,
         guessInputs: a.lockedGuesses.map((g) => g.guessCode),
         judgeAlias: a.hostAlias,
       });
+      if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
+      a.revealResult = revealed;
       a.lastError = '';
     } catch (err) {
+      if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
       a.lastError = String(err?.message || err);
     }
     renderLocus01(plate, ctx);
@@ -596,9 +622,13 @@ function renderThomaWorkbench(body, plate, ctx, hasEmbeddedPyHost) {
   `;
 
   document.getElementById('tp-thoma-probe-bridge-btn').addEventListener('click', async () => {
+    const gen = ctx.getSessionGeneration?.();
     try {
-      tc.bridgeProbeResult = await probeLocalOperatorBridge(state.liveOp);
+      const probed = await probeLocalOperatorBridge(state.liveOp);
+      if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
+      tc.bridgeProbeResult = probed;
     } catch (err) {
+      if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
       tc.bridgeProbeResult = { ok: false, error: String(err?.message || err) };
     }
     renderLocus01(plate, ctx);
@@ -609,11 +639,13 @@ function renderThomaWorkbench(body, plate, ctx, hasEmbeddedPyHost) {
   });
 
   document.getElementById('tp-thoma-wipe-op-btn').addEventListener('click', async () => {
+    const gen = ctx.getSessionGeneration?.();
     try {
       await terminateLocalOperatorBridgeSession(state.liveOp);
     } catch {
       // safe wipe
     }
+    if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
     renderLocus01(plate, ctx);
   });
 
@@ -631,8 +663,10 @@ function renderThomaWorkbench(body, plate, ctx, hasEmbeddedPyHost) {
   // Auto-probe standalone in-browser engine on first open of 1B THOMA_RPB_B0
   if (!state.liveOp.bridgeAvailable && !tc.autoProbed) {
     tc.autoProbed = true;
+    const autoGen = ctx.getSessionGeneration?.();
     probeLocalOperatorBridge(state.liveOp)
       .then((res) => {
+        if (ctx.isSessionActive && !ctx.isSessionActive(autoGen)) return;
         tc.bridgeProbeResult = res;
         mountThomaWorkbench();
       })
@@ -696,6 +730,7 @@ function renderFrozenV21(body, plate, ctx) {
 
   body.querySelectorAll('.tp-v21-material-btn').forEach((btn) => {
     btn.addEventListener('click', async () => {
+      const gen = ctx.getSessionGeneration?.();
       const name = btn.dataset.mat;
       const info = v21Provenance.materials?.[name];
       try {
@@ -710,8 +745,10 @@ function renderFrozenV21(body, plate, ctx) {
           if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
           text = await resp.text();
         }
+        if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
         fv.viewedMaterialText = `=== ${name} (Frozen 9d88e3c4) ===\n${text}`;
       } catch (err) {
+        if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
         fv.viewedMaterialText = `Failed to load ${name}: ${String(err?.message || err)}`;
       }
       const viewer = document.getElementById('tp-v21-material-viewer');
@@ -721,15 +758,18 @@ function renderFrozenV21(body, plate, ctx) {
 
   body.querySelectorAll('.tp-v21-run').forEach((btn) => {
     btn.addEventListener('click', async () => {
+      const gen = ctx.getSessionGeneration?.();
       const ch = btn.dataset.ch;
       btn.disabled = true;
       try {
         if (ch === 'gatesAH') {
           const r = await runFullQualificationSuite({ seed: 6132026 });
+          if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
           fv.gatesAH = { schema: r.schema, all_gates_passed: r.all_gates_passed ?? r.allPassed, canonical_sha256: r.canonical_scientific_sha256 };
         } else if (ch === 'openPsi') {
           const openRes = evaluateOpenCandidateReconstruction({ seed: 6132026 });
           const v21Res = await runV21QualificationCampaign({ seed: 6132026 });
+          if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
           fv.openPsi = {
             observed_echo_credit_granted: openRes.observed_echo_credit_granted,
             supported_inferential_recovery_rate: openRes.supported_inferential_recovery_rate,
@@ -743,6 +783,7 @@ function renderFrozenV21(body, plate, ctx) {
         } else if (ch === 'hushSight') {
           const hp = runFullHushSyntaxPipeline('Trust is not a tactic. Fracture is not a format.');
           const ss = await runPhilologicalSightSetting({ seed: 6132026 });
+          if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
           fv.hushSight = { hush_mask_id: hp.mask_id, detached_recomposition: hp.detached_recomposition_achieved, sight_setting_keys: Object.keys(ss || {}).slice(0, 8) };
         } else if (ch === 'geomSvd') {
           const aniso = runAnisotropicVisibilityExperiment();
@@ -763,10 +804,12 @@ function renderFrozenV21(body, plate, ctx) {
           fv.salonCustody = { draft_state: draft.state || draft.lifecycle_state || 'DRAFT', forged_packet_valid: Boolean(forgedCheck?.valid) };
         }
       } catch (err) {
+        if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
         fv[ch] = { error: String(err?.message || err) };
       } finally {
         btn.disabled = false;
       }
+      if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
       const outEl = document.getElementById('tp-v21-chamber-out');
       if (outEl) {
         outEl.textContent = fmtJson({
@@ -880,6 +923,7 @@ function renderSpyglassBellExit(body, plate, ctx) {
   });
 
   document.getElementById('tp-run-custody-btn').addEventListener('click', async () => {
+    const gen = ctx.getSessionGeneration?.();
     try {
       const posture = describeOperatorBoundaryPosture();
       const quotient = auditSessionReconciliationQuotient([
@@ -916,8 +960,10 @@ function renderSpyglassBellExit(body, plate, ctx) {
         protectedMarkers: [],
         operatorConfirmed: false,
       });
+      if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
       obs.custodyResult = { posture, quotient, export_contract: contract, pre_egress_firewall: firewall };
     } catch (err) {
+      if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
       obs.custodyResult = { error: String(err?.message || err) };
     }
     renderLocus01(plate, ctx);
@@ -1062,20 +1108,26 @@ function renderQuadLocalApi(body, plate, ctx) {
   };
 
   document.getElementById('tp-btn-airgap-check').addEventListener('click', async (ev) => {
+    const gen = ctx.getSessionGeneration?.();
     const btn = ev.currentTarget;
     if (btn) btn.disabled = true;
     try {
       const res = await standaloneEngine.handle('POST', '/local-api/airgap/self-check', {});
+      if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
       tc.airgapSelfCheck = res.json.data;
-      document.getElementById('tp-arch01-airgap-out').textContent = fmtJson(tc.airgapSelfCheck);
+      const outEl = document.getElementById('tp-arch01-airgap-out');
+      if (outEl) outEl.textContent = fmtJson(tc.airgapSelfCheck);
     } catch (err) {
-      document.getElementById('tp-arch01-airgap-out').textContent = fmtJson({ error: String(err?.message || err) });
+      if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
+      const outEl = document.getElementById('tp-arch01-airgap-out');
+      if (outEl) outEl.textContent = fmtJson({ error: String(err?.message || err) });
     } finally {
       if (btn) btn.disabled = false;
     }
   });
 
   document.getElementById('tp-btn-eip7702-packet').addEventListener('click', async (ev) => {
+    const gen = ctx.getSessionGeneration?.();
     const btn = ev.currentTarget;
     if (btn) btn.disabled = true;
     try {
@@ -1104,16 +1156,21 @@ function renderQuadLocalApi(body, plate, ctx) {
         delegate_storage_isolation: 'ERC7201_AND_TSTORE',
         per_leg_gas_stipend_cap: 120000,
       });
+      if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
       tc.atomicPacket = res.json.data;
-      document.getElementById('tp-arch01-eip7702-out').textContent = fmtJson(tc.atomicPacket);
+      const outEl = document.getElementById('tp-arch01-eip7702-out');
+      if (outEl) outEl.textContent = fmtJson(tc.atomicPacket);
     } catch (err) {
-      document.getElementById('tp-arch01-eip7702-out').textContent = fmtJson({ error: String(err?.message || err) });
+      if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
+      const outEl = document.getElementById('tp-arch01-eip7702-out');
+      if (outEl) outEl.textContent = fmtJson({ error: String(err?.message || err) });
     } finally {
       if (btn) btn.disabled = false;
     }
   });
 
   document.getElementById('tp-btn-first-alert').addEventListener('click', async (ev) => {
+    const gen = ctx.getSessionGeneration?.();
     const btn = ev.currentTarget;
     if (btn) btn.disabled = true;
     try {
@@ -1129,16 +1186,22 @@ function renderQuadLocalApi(body, plate, ctx) {
           },
         ],
       });
+      if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
       tc.firstAlert = res.json.data;
-      document.getElementById('tp-arch01-firstalert-out').textContent = fmtJson({
-        alert_triggered: tc.firstAlert.alert_triggered,
-        highest_severity: tc.firstAlert.highest_severity,
-        signal_count: tc.firstAlert.signal_count,
-        observed_eip7702_delegates: tc.firstAlert.pre_signal_study_dossier?.observed_eip7702_delegates,
-        signals: tc.firstAlert.signals,
-      });
+      const outEl = document.getElementById('tp-arch01-firstalert-out');
+      if (outEl) {
+        outEl.textContent = fmtJson({
+          alert_triggered: tc.firstAlert.alert_triggered,
+          highest_severity: tc.firstAlert.highest_severity,
+          signal_count: tc.firstAlert.signal_count,
+          observed_eip7702_delegates: tc.firstAlert.pre_signal_study_dossier?.observed_eip7702_delegates,
+          signals: tc.firstAlert.signals,
+        });
+      }
     } catch (err) {
-      document.getElementById('tp-arch01-firstalert-out').textContent = fmtJson({ error: String(err?.message || err) });
+      if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
+      const outEl = document.getElementById('tp-arch01-firstalert-out');
+      if (outEl) outEl.textContent = fmtJson({ error: String(err?.message || err) });
     } finally {
       if (btn) btn.disabled = false;
     }

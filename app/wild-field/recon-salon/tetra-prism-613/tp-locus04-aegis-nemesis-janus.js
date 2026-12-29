@@ -87,6 +87,15 @@ function csprngBigIntSeed() {
   return (BigInt(arr[0]) << 32n) | BigInt(arr[1]) | 1n;
 }
 
+function deriveManifestSecretMod613(manifestText) {
+  const bytes = new TextEncoder().encode(String(manifestText || 'td613:synthetic-case'));
+  let acc = 17n;
+  for (const b of bytes) {
+    acc = (acc * 131n + BigInt(b) + 1n) % 613n;
+  }
+  return acc === 0n ? 1n : acc;
+}
+
 const IMPOSSIBILITY_FRONTIER_13 = Object.freeze([
   'IF-01: Linear nullspace blindness (O_A v = 0) does NOT imply non-linear QIF blindness.',
   'IF-02: Pairwise marginal independence I(x_i,x_j;s)=0 does NOT preclude ternary Borromean 1-bit leakage.',
@@ -140,6 +149,7 @@ export function createDefaultLocus04State() {
     bay2Result: null,
     // AEGIS Bay III (F_613 1-Cocycle Vault + Vault V3 + Synergy Ledger)
     cycleM: 4,
+    deterministicCalibrationSeed: false,
     manifestText: 'td613:tetra-prism-613:synthetic-case-manifest:non-secret',
     vaultApiReport: null,
     edgeVault: null,
@@ -439,6 +449,12 @@ function renderAegisBays(body, plate, ctx) {
           <input id="tp-vault-manifest-input" class="tp-input" style="flex:1 1 240px;" value="${esc(s.manifestText)}" aria-label="Non-secret synthetic case manifest">
           <button type="button" id="tp-vault-run-btn" class="tp-btn tp-btn-sm">Shard &amp; Reconstruct Vault V3</button>
         </div>
+        <div class="tp-controls-row">
+          <label style="display:inline-flex; align-items:center; gap:8px; font-size:13px; min-height:44px; cursor:pointer;">
+            <input type="checkbox" id="tp-edge-det-seed-chk" ${s.deterministicCalibrationSeed ? 'checked' : ''} style="width:20px; height:20px;">
+            Deterministic Calibration Seed (R05 · Unchecked = Fresh CSPRNG)
+          </label>
+        </div>
         <pre id="tp-vault-out" class="tp-output" style="margin-bottom:8px;">${esc(fmtJson(s.vaultApiReport || vault))}</pre>
         <div class="tp-controls-row">
           <button type="button" id="tp-edge-split-btn" class="tp-btn tp-btn-primary tp-btn-sm">Split via CSPRNG over 𝔽₆₁₃</button>
@@ -541,6 +557,7 @@ function renderAegisBays(body, plate, ctx) {
 
   document.getElementById('tp-aegis-img-upload').addEventListener('change', (ev) => {
     const file = ev.target.files?.[0];
+    ev.target.value = '';
     if (!file) return;
     const img = new Image();
     const url = URL.createObjectURL(file);
@@ -556,6 +573,9 @@ function renderAegisBays(body, plate, ctx) {
       s.forgeStrokeNcc = m.strokeNcc;
       const mp = document.getElementById('tp-forge-metrics-pill');
       if (mp) mp.textContent = `PSNR: ${m.psnrDb} dB · NCC: ${m.strokeNcc}`;
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
     };
     img.src = url;
   });
@@ -629,7 +649,12 @@ function renderAegisBays(body, plate, ctx) {
     if (vv) vv.textContent = `m=${vLive.cycle_length_m} · holonomy=${vLive.reconstructed_holonomy_mod_613} · verified=${vLive.reconstruction_verified}`;
   });
 
+  document.getElementById('tp-edge-det-seed-chk')?.addEventListener('change', (ev) => {
+    s.deterministicCalibrationSeed = Boolean(ev.target.checked);
+  });
+
   document.getElementById('tp-vault-run-btn').addEventListener('click', async () => {
+    const gen = ctx.getSessionGeneration?.();
     s.manifestText = document.getElementById('tp-vault-manifest-input').value || 'td613:synthetic-case';
     if (containsProhibitedWalletCredentialInput(s.manifestText)) {
       const apiRes = await standaloneEngine.handle('POST', '/local-api/unbraided/janus-v4-bridge', {
@@ -637,6 +662,7 @@ function renderAegisBays(body, plate, ctx) {
         cycle_m: s.cycleM,
         context: JANUS613_V3_AIRLOCK,
       });
+      if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
       s.vaultApiReport = {
         http_status: apiRes.status,
         ok: apiRes.json.ok,
@@ -655,34 +681,61 @@ function renderAegisBays(body, plate, ctx) {
   });
 
   const refreshEdgeOut = () => {
-    document.getElementById('tp-edge-vault-out').textContent = fmtJson({
-      edge_vault_report: s.edgeVaultReport,
-      synergy_egress_log: s.synergyLog,
-    });
+    const outEl = document.getElementById('tp-edge-vault-out');
+    if (outEl) {
+      outEl.textContent = fmtJson({
+        edge_vault_report: s.edgeVaultReport,
+        synergy_egress_log: s.synergyLog,
+      });
+    }
+  };
+
+  const buildManifestEdgeVault = () => {
+    const liveManifest = document.getElementById('tp-vault-manifest-input')?.value;
+    if (liveManifest) s.manifestText = liveManifest;
+    const derivedSecret = deriveManifestSecretMod613(s.manifestText);
+    const seed = s.deterministicCalibrationSeed ? 613n : csprngBigIntSeed();
+    const vaultObj = createOneCocycleEdgeVault({ secret: derivedSecret, modulusQ: 613n, cycleLengthM: s.cycleM, seed });
+    return { vaultObj, derivedSecret, seedMode: s.deterministicCalibrationSeed ? 'DETERMINISTIC_CALIBRATION_R05' : 'CSPRNG_FRESH' };
   };
 
   document.getElementById('tp-edge-split-btn').addEventListener('click', () => {
-    const freshSeed = csprngBigIntSeed();
-    s.edgeVault = createOneCocycleEdgeVault({ secret: 421n, modulusQ: 613n, cycleLengthM: s.cycleM, seed: freshSeed });
+    const { vaultObj, derivedSecret, seedMode } = buildManifestEdgeVault();
+    s.edgeVault = vaultObj;
     s.edgeVaultReport = {
       action: 'SPLIT_GF613',
       cycle_length_m: s.cycleM,
       modulus_q: 613,
+      derived_secret_mod_613: String(derivedSecret),
+      seed_mode: seedMode,
       edge_shares: (s.edgeVault.edge_shares || s.edgeVault.shares || []).map((x) => String(x)),
     };
     refreshEdgeOut();
   });
 
   document.getElementById('tp-edge-acyclic-btn').addEventListener('click', () => {
-    const exactM = Math.max(3, Math.min(5, Number(s.cycleM) || 4));
+    const requestedM = Number(s.cycleM) || 4;
+    const exactM = Math.max(3, Math.min(5, requestedM));
+    const clamped = requestedM > 5;
     const proof = proveAcyclicForestZeroMutualInformationExact({ modulusQ: 5, cycleLengthM: exactM });
-    s.edgeVaultReport = { action: 'ACYCLIC_SUBSET_ZERO_MI', exact_modulus_q: 5, cycle_length_m: exactM, exact_mutual_information_bits: proof.mutual_information_bits ?? 0, proof };
+    s.edgeVaultReport = {
+      action: 'ACYCLIC_SUBSET_ZERO_MI',
+      exact_modulus_q: 5,
+      requested_cycle_m: requestedM,
+      evaluated_exact_cycle_m: exactM,
+      clamped_for_exact_enumeration: clamped,
+      domain_scaling_note: clamped
+        ? `Exact exhaustive q^m enumeration clamped from m=${requestedM} to m=${exactM} (q=5) to stay bounded in browser RAM; algebraic I=0 holds identically for all m>=3 over GF(613).`
+        : `Exact enumeration evaluated directly at requested m=${exactM} (q=5).`,
+      exact_mutual_information_bits: proof.mutual_information_bits ?? 0,
+      proof,
+    };
     refreshEdgeOut();
   });
 
   document.getElementById('tp-edge-frame-trap-btn').addEventListener('click', () => {
     if (!s.edgeVault) {
-      s.edgeVault = createOneCocycleEdgeVault({ secret: 421n, modulusQ: 613n, cycleLengthM: s.cycleM, seed: csprngBigIntSeed() });
+      s.edgeVault = buildManifestEdgeVault().vaultObj;
     }
     s.edgeVaultReport = {
       action: 'FRAME_COCHAIN_TRAP',
@@ -694,7 +747,7 @@ function renderAegisBays(body, plate, ctx) {
 
   document.getElementById('tp-edge-reconstruct-btn').addEventListener('click', () => {
     if (!s.edgeVault) {
-      s.edgeVault = createOneCocycleEdgeVault({ secret: 421n, modulusQ: 613n, cycleLengthM: s.cycleM, seed: csprngBigIntSeed() });
+      s.edgeVault = buildManifestEdgeVault().vaultObj;
     }
     s.edgeVaultReport = {
       action: 'RECONSTRUCT_FULL_CYCLE',
@@ -831,8 +884,9 @@ function renderJanusAirlock(body, plate, ctx) {
     const runBtn = ev.currentTarget;
     if (runBtn) runBtn.disabled = true;
     const outEl = document.getElementById('tp-coupled-out');
-    outEl.textContent = 'Running COUPLED-13..24 & Equilibrium Saddle…';
-    setTimeout(() => {
+    if (outEl) outEl.textContent = 'Running COUPLED-13..24 & Equilibrium Saddle…';
+    const sched = ctx.scheduleSessionTimeout || setTimeout;
+    sched(() => {
       try {
         const v4Bridge = runUnbraidedJanusV4CoevolutionBridge({ context: JANUS613_V3_AIRLOCK, seed: 6132026 });
         const zbJanus = runZetaBoJanusCoupledSuite({
@@ -853,9 +907,11 @@ function renderJanusAirlock(body, plate, ctx) {
             equilibrium_saddle: realSaddle,
           },
         };
-        outEl.textContent = fmtJson(s.coevolution);
+        const liveOut = document.getElementById('tp-coupled-out');
+        if (liveOut) liveOut.textContent = fmtJson(s.coevolution);
       } catch (err) {
-        outEl.textContent = fmtJson({ error: String(err?.message || err) });
+        const liveOut = document.getElementById('tp-coupled-out');
+        if (liveOut) liveOut.textContent = fmtJson({ error: String(err?.message || err) });
       } finally {
         if (runBtn) runBtn.disabled = false;
       }
@@ -863,40 +919,51 @@ function renderJanusAirlock(body, plate, ctx) {
   });
 
   document.getElementById('tp-airlock-valid-btn').addEventListener('click', async () => {
+    const gen = ctx.getSessionGeneration?.();
     const res = await standaloneEngine.handle('POST', '/local-api/unbraided/quadridirectional-matrix', {
       compact_smoke: true,
       include_60_mutant_crucible: false,
       context: JANUS613_V3_AIRLOCK,
     });
+    if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
     s.airlockProbe = { http_status: res.status, ok: res.json.ok, schema: res.json.data?.schema, all_verified: res.json.data?.all_verified, signing_authority: res.json.data?.signing_authority };
-    document.getElementById('tp-airlock-out').textContent = fmtJson(s.airlockProbe);
+    const outEl = document.getElementById('tp-airlock-out');
+    if (outEl) outEl.textContent = fmtJson(s.airlockProbe);
   });
 
   document.getElementById('tp-airlock-escalate-btn').addEventListener('click', async () => {
+    const gen = ctx.getSessionGeneration?.();
     const res = await standaloneEngine.handle('POST', '/local-api/unbraided/quadridirectional-matrix', {
       compact_smoke: true,
       include_60_mutant_crucible: false,
       context: { ...JANUS613_V3_AIRLOCK, signing_authority: true },
     });
+    if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
     s.airlockProbe = { http_status: res.status, ok: res.json.ok, error_code: res.json.error_code, reason: res.json.data?.reason };
-    document.getElementById('tp-airlock-out').textContent = fmtJson(s.airlockProbe);
+    const outEl = document.getElementById('tp-airlock-out');
+    if (outEl) outEl.textContent = fmtJson(s.airlockProbe);
   });
 
   document.getElementById('tp-janus-api-suite-btn').addEventListener('click', async () => {
+    const gen = ctx.getSessionGeneration?.();
     try {
       const r1 = await standaloneEngine.handle('POST', '/local-api/janus/hypergraph-q3', { endpoints: [{ id: 'r1', deps: ['p1'] }, { id: 'r2', deps: ['p2'] }, { id: 'r3', deps: ['p3'] }, { id: 'r4', deps: ['p4'] }] });
       const r2 = await standaloneEngine.handle('POST', '/local-api/janus/vault-v3-roundtrip', { case_digest_or_manifest: s.manifestText, cycle_m: s.cycleM });
       const r3 = await standaloneEngine.handle('POST', '/local-api/unbraided/zeta-bo-fusion', { compact_smoke: true, include_50_mutant_crucible: false });
       const r4 = await standaloneEngine.handle('POST', '/local-api/unbraided/zeta-bo-janus-v5', { context: JANUS613_V3_AIRLOCK, include_55_mutant_crucible: false });
+      if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
       s.airlockProbe = {
         r1_janus_hypergraph_q3: { status: r1.status, ok: r1.json.ok, flight_ready: r1.json.data?.flight_ready_under_q3_hypergraph },
         r2_janus_vault_v3: { status: r2.status, ok: r2.json.ok, error_code: r2.json.error_code || null, verified: r2.json.data?.reconstruction_verified ?? null },
         r3_unbraided_zeta_bo_fusion: { status: r3.status, ok: r3.json.ok, compact_smoke: r3.json.data?.compact_smoke ?? true, all_verified: r3.json.data?.all_verified ?? null },
         r4_unbraided_zeta_bo_janus_v5: { status: r4.status, ok: r4.json.ok, all_verified: r4.json.data?.all_verified ?? null, crucible_deferred: r4.json.data?.grand_unified_55_mutant_crucible === null },
       };
-      document.getElementById('tp-airlock-out').textContent = fmtJson(s.airlockProbe);
+      const outEl = document.getElementById('tp-airlock-out');
+      if (outEl) outEl.textContent = fmtJson(s.airlockProbe);
     } catch (err) {
-      document.getElementById('tp-airlock-out').textContent = fmtJson({ error: String(err?.message || err) });
+      if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
+      const outEl = document.getElementById('tp-airlock-out');
+      if (outEl) outEl.textContent = fmtJson({ error: String(err?.message || err) });
     }
   });
 }
@@ -964,10 +1031,12 @@ function renderOfflineNemesisJanus(body, plate, ctx, hasOfflineLoader) {
 
   body.querySelectorAll('.tp-off-run').forEach((btn) => {
     btn.addEventListener('click', async () => {
+      const gen = ctx.getSessionGeneration?.();
       const op = btn.dataset.op;
       btn.disabled = true;
       try {
         const bundle = await globalThis.__TD613_OFFLINE_JANUS_LOADER__();
+        if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
         const { nemesis, janusV1, janusV2 } = bundle;
         if (op.startsWith('nemesis_')) {
           let r;
@@ -983,7 +1052,8 @@ function renderOfflineNemesisJanus(body, plate, ctx, hasOfflineLoader) {
             airlock: nemesis.CAPABILITY_AUTHORIZATION_AIRLOCK,
             summary: r?.preregistered_checks_summary || r?.summary || r,
           };
-          document.getElementById('tp-offline-nemesis-out').textContent = fmtJson(s.offlineOutputs.nemesis);
+          const outEl = document.getElementById('tp-offline-nemesis-out');
+          if (outEl) outEl.textContent = fmtJson(s.offlineOutputs.nemesis);
         } else {
           let r;
           if (op === 'janus_c01') r = janusV1.runCoupled01MaxEntropyVoronoiDiffusion();
@@ -1000,11 +1070,14 @@ function renderOfflineNemesisJanus(body, plate, ctx, hasOfflineLoader) {
             r = janusV2.runCoupled08ExactShannonHodgeAndAirlockV2();
           }
           s.offlineOutputs.janus = { op, result: r };
-          document.getElementById('tp-offline-janus-out').textContent = fmtJson(s.offlineOutputs.janus);
+          const outEl = document.getElementById('tp-offline-janus-out');
+          if (outEl) outEl.textContent = fmtJson(s.offlineOutputs.janus);
         }
       } catch (err) {
+        if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
         const target = op.startsWith('nemesis_') ? 'tp-offline-nemesis-out' : 'tp-offline-janus-out';
-        document.getElementById(target).textContent = fmtJson({ op, error: String(err?.message || err) });
+        const outEl = document.getElementById(target);
+        if (outEl) outEl.textContent = fmtJson({ op, error: String(err?.message || err) });
       } finally {
         btn.disabled = false;
       }

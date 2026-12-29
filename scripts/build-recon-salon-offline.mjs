@@ -152,7 +152,10 @@ function parseBuildArgs(argv) {
   };
   for (let i = 2; i < argv.length; i += 1) {
     const arg = argv[i];
-    if (arg === '--gate-secret' && argv[i + 1]) {
+    if (arg === '--out' && argv[i + 1]) {
+      opts.outPath = argv[i + 1];
+      i += 1;
+    } else if (arg === '--gate-secret' && argv[i + 1]) {
       opts.gateSecret = argv[i + 1];
       i += 1;
     } else if (arg === '--gate-secret-file' && argv[i + 1]) {

@@ -1277,7 +1277,14 @@ export function wipeLiveOperatorWorkbenchRam(liveOp = null, hostEl = null) {
   if (standaloneEngineInstance && typeof standaloneEngineInstance.wipe === 'function') {
     try { standaloneEngineInstance.wipe(); } catch {}
   }
+  if (standalonePromise && typeof standalonePromise.then === 'function') {
+    standalonePromise.then((inst) => {
+      try { inst?.wipe?.(); } catch {}
+    }).catch(() => {});
+  }
   pythonHostCsrfToken = null;
+  latestLiveOpRef = null;
+  latestWorkbenchOnUpdate = null;
   if (liveOp && typeof liveOp === 'object') {
     try { liveOp.searchAbort?.abort(); } catch {}
     const nextWorkEpoch = (liveOp.localWorkEpoch || 0) + 1;
@@ -3682,7 +3689,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
           </div>
           ${liveOp.pendingExportKind ? `
             <div class="card" data-testid="export-redact-dialog" role="dialog" aria-label="Export Redaction Confirmation" style="margin-top:10px;border:1px solid #daac58;">
-              <h5 style="margin:0 0 6px;">Redact sensitive fields on export? (${liveOp.pendingExportKind === 'md' ? 'Readable Synthesis (.md)' : 'Case Evidence (.json)'})</h5>
+              <h5 style="margin:0 0 6px;">Redact sensitive fields on export? (${liveOp.pendingExportKind === 'md' ? 'Readable Synthesis (.md)' : liveOp.pendingExportKind === 'zeta-fadt-json' ? 'ZETA–FADT Packet (.json)' : liveOp.pendingExportKind === 'zeta-fadt-md' ? 'ZETA–FADT Readable Synthesis (.md)' : 'Case Evidence (.json)'})</h5>
               <p class="muted" style="margin:0 0 8px;">Choose <strong>Yes</strong> to scrub secrets &amp; RPC credentials on export, or <strong>No</strong> to export complete raw fields verbatim.</p>
               <div class="btn-row" style="margin-top:0;">
                 <button type="button" class="btn-primary" id="btn-export-confirm-yes" data-testid="btn-export-confirm-yes">Yes — Export Redacted</button>

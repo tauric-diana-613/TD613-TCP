@@ -384,6 +384,7 @@ export function renderLocus03(plate, ctx) {
 
   plate.querySelectorAll('.tp-ch-run').forEach((btn) => {
     btn.addEventListener('click', async () => {
+      const gen = ctx.getSessionGeneration?.();
       const ch = btn.dataset.ch;
       try {
         if (ch === 'ch3') {
@@ -508,33 +509,63 @@ export function renderLocus03(plate, ctx) {
           };
         }
       } catch (err) {
+        if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
         s.chamberRuns[ch] = { error: String(err?.message || err) };
       }
-      document.getElementById('tp-ch-individual-out').textContent = fmtJson(s.chamberRuns);
+      if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
+      const indOut = document.getElementById('tp-ch-individual-out');
+      if (indOut) indOut.textContent = fmtJson(s.chamberRuns);
     });
   });
 
   document.getElementById('tp-run-seam-router').addEventListener('click', async (ev) => {
+    const gen = ctx.getSessionGeneration?.();
     const runBtn = ev.currentTarget;
     if (runBtn) runBtn.disabled = true;
     const outEl = document.getElementById('tp-seam-out');
-    outEl.textContent = 'Running live 3-Stage Federated Seam Traversal across all 12 Chambers…';
+    if (outEl) outEl.textContent = 'Running live 3-Stage Federated Seam Traversal across all 12 Chambers…';
     try {
-      s.seamTraversal = await runSymbioticFederatedSeamTraversal({
+      const traversal = await runSymbioticFederatedSeamTraversal({
         rawNote: s.genesisCandidateText,
         liveRpcAudit: faultState.sybilCover ? sybilRpcAudit : cleanRpcAudit,
       });
+      if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
+      s.seamTraversal = traversal;
     } catch (err) {
+      if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
       s.seamTraversal = { error: String(err?.message || err) };
     } finally {
       if (runBtn) runBtn.disabled = false;
     }
+    if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
     renderLocus03(plate, ctx);
   });
 
-  document.getElementById('tp-quote-search').addEventListener('change', (ev) => {
+  // RP-TP-20: Sync #tp-quote-search immediately on 'input' in-place (preserving focus; explicit 0-match empty state)
+  document.getElementById('tp-quote-search').addEventListener('input', (ev) => {
     s.quoteSearch = ev.target.value;
-    renderLocus03(plate, ctx);
+    const qNorm = s.quoteSearch.trim().toLowerCase();
+    const matched = quoteIds.filter((qid) => {
+      if (!qNorm) return true;
+      return qid.toLowerCase().includes(qNorm) || String(quotesMap[qid] || '').toLowerCase().includes(qNorm);
+    });
+    if (matched.length > 0 && !matched.includes(s.selectedQuoteId)) {
+      s.selectedQuoteId = matched[0];
+    } else if (matched.length === 0) {
+      s.selectedQuoteId = '';
+    }
+    const selEl = document.getElementById('tp-quote-select');
+    if (selEl) {
+      selEl.disabled = matched.length === 0;
+      selEl.innerHTML = matched.length > 0
+        ? matched.map((qid) => `<option value="${esc(qid)}" ${s.selectedQuoteId === qid ? 'selected' : ''}>${esc(qid)}</option>`).join('')
+        : '<option value="">(0 matches)</option>';
+    }
+    const verbEl = document.getElementById('tp-quote-verbatim-out');
+    if (verbEl) {
+      const txt = (s.selectedQuoteId && quotesMap[s.selectedQuoteId]) ? quotesMap[s.selectedQuoteId] : '';
+      verbEl.textContent = txt ? `${s.selectedQuoteId}:\n${txt}` : `No matching quotes for "${s.quoteSearch}".`;
+    }
   });
 
   document.getElementById('tp-quote-select').addEventListener('change', (ev) => {
