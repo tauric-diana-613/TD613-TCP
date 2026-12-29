@@ -57,7 +57,7 @@ export function createDefaultLocus03State() {
   return {
     genesisSourceText: DEFAULT_GENESIS_SOURCE,
     genesisCandidateText: DEFAULT_GENESIS_SOURCE,
-    twistRad: 0.4066,
+    twistRad: Math.acos(563 / 613),
     braidObservedCsv: '1,2,1',
     braidExpectedCsv: '2,1,2',
     cocycleTrapResult: null,
@@ -322,6 +322,14 @@ export function renderLocus03(plate, ctx) {
     ].join('\n'));
   });
 
+  document.getElementById('tp-genesis-source')?.addEventListener('input', (ev) => {
+    s.genesisSourceText = ev.target.value;
+  });
+
+  document.getElementById('tp-genesis-candidate')?.addEventListener('input', (ev) => {
+    s.genesisCandidateText = ev.target.value;
+  });
+
   document.getElementById('tp-genesis-eval-btn').addEventListener('click', () => {
     s.genesisSourceText = document.getElementById('tp-genesis-source').value;
     s.genesisCandidateText = document.getElementById('tp-genesis-candidate').value;
@@ -526,7 +534,12 @@ export function renderLocus03(plate, ctx) {
     if (outEl) outEl.textContent = 'Running live 3-Stage Federated Seam Traversal across all 12 Chambers…';
     try {
       const traversal = await runSymbioticFederatedSeamTraversal({
-        rawNote: s.genesisCandidateText,
+        rawNote: s.genesisSourceText,
+        candidateFraming: s.genesisCandidateText,
+        bridgeSourceText: s.genesisSourceText,
+        bridgeCandidateText: s.genesisCandidateText,
+        foreignIngressUntrusted: false,
+        registeredBounceCount: 1,
         liveRpcAudit: faultState.sybilCover ? sybilRpcAudit : cleanRpcAudit,
       });
       if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;

@@ -1137,7 +1137,7 @@ test('RP-TP-48 & RP-TP-43.3: Spyglass whitened SVD / UNDECLARED stealth hold, Co
  assert.equal(unc.dualApertureStealth?.held, true)
  assert.equal(unc.dualApertureStealth?.dual_aperture_stealth_satisfied, false)
 
- // RP-TP-48: Counterparty rank-1 [[1,1],[1,1]] yields algebraic nullspaceBasis and non-empty blindAxisIndices
+ // RP-TP-48 & RP-TP-59: Counterparty rank-1 [[1,1],[1,1]] distinguishes zero-column blindness from oblique nullspace
  const cpRank1 = auditCounterpartyAperture({
    queryRows: [[1, 1], [1, 1]],
    uncertaintyStatus: 'VALID_DECLARED',
@@ -1145,8 +1145,33 @@ test('RP-TP-48 & RP-TP-43.3: Spyglass whitened SVD / UNDECLARED stealth hold, Co
  })
  assert.equal(cpRank1.rank, 1)
  assert.equal(cpRank1.remainingNullity, 1)
+ assert.equal(cpRank1.nullspaceDimension, 1)
+ assert.deepEqual(cpRank1.zeroColumnIndices, [])
+ assert.deepEqual(cpRank1.activeColumnIndices, [0, 1])
+ assert.deepEqual(cpRank1.unconfoundedAxisIndices, [])
  assert.ok(Array.isArray(cpRank1.nullspaceBasis) && cpRank1.nullspaceBasis.length === 1)
  assert.deepEqual(cpRank1.blindAxisIndices, [0, 1])
+
+ const cpAxisZero = auditCounterpartyAperture({
+   queryRows: [[1, 0], [0, 0]],
+   uncertaintyStatus: 'VALID_DECLARED',
+   covarianceSpace: 'UNIT_ISOTROPIC_DECLARED',
+ })
+ assert.deepEqual(cpAxisZero.zeroColumnIndices, [1])
+ assert.deepEqual(cpAxisZero.activeColumnIndices, [0])
+ assert.deepEqual(cpAxisZero.unconfoundedAxisIndices, [0])
+ assert.equal(cpAxisZero.nullspaceDimension, 1)
+
+ // RP-TP-60: Direct shardAndVerifyThomaCaseVaultV3 fails closed on wallet credentials
+ const { shardAndVerifyThomaCaseVaultV3 } = await import('../app/engine/td613-janus613-v3-coupled-engine.js')
+ assert.throws(
+   () => shardAndVerifyThomaCaseVaultV3({ caseDigestOrManifest: 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about', cycleM: 4 }),
+   /WALLET_CREDENTIAL_INPUT_PROHIBITED_IN_CASE_VAULT/,
+ )
+ assert.throws(
+   () => shardAndVerifyThomaCaseVaultV3({ caseDigestOrManifest: '5HueCGU8rMjxEXxiPuD5BDku4MkFqeZyd4dZ1jvhTVqvbTLvyTJ', cycleM: 4 }),
+   /WALLET_CREDENTIAL_INPUT_PROHIBITED_IN_CASE_VAULT/,
+ )
 
  // RP-TP-43.3: Hardened wallet credential detector & two-pass secret parser
  assert.equal(containsProhibitedWalletCredentialInput('5HueCGU8rMjxEXxiPuD5BDku4MkFqeZyd4dZ1jvhTVqvbTLvyTJ'), true)

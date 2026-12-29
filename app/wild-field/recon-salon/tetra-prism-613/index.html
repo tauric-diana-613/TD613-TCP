@@ -65,8 +65,23 @@
       </form>
 
       <div id="tp-gate-dev-box" class="tp-gate-dev-box" hidden>
-        <div class="tp-gate-feedback" data-tone="error">
+        <div id="tp-gate-unkeyed-notice" class="tp-gate-feedback" data-tone="error">
           <strong>UNKEYED BUILD (FAIL-CLOSED):</strong> No salted PBKDF2-HMAC-SHA256 verifier is embedded in this HTML. Arbitrary secrets are strictly refused. Rebuild with <code>--gate-secret-file</code>, <code>--gate-secret</code>, or <code>--preserve-verifier-from-html</code> for keyed offline use.
+        </div>
+        <div id="tp-gate-loopback-bind-panel" hidden>
+          <label class="tp-label" for="tp-dev-bind-input">Loopback Source-Dev Ephemeral RAM Secret (?local_dev_bind=1 only)</label>
+          <div class="tp-controls-row" style="margin-bottom:0;">
+            <input
+              id="tp-dev-bind-input"
+              class="tp-input"
+              style="flex:1 1 220px;"
+              type="password"
+              autocomplete="new-password"
+              spellcheck="false"
+              placeholder=">=16 chars (volatile RAM only; wiped on Purge &amp; Relock)"
+            >
+            <button type="button" id="tp-dev-bind-btn" class="tp-btn tp-btn-sm">Bind Ephemeral Loopback Verifier</button>
+          </div>
         </div>
       </div>
     </div>

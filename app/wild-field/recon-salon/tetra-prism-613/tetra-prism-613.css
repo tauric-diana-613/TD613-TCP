@@ -1174,7 +1174,20 @@ button, input, textarea, select {
   width: min(560px, 100%);
 }
 
-/* RP-TP-27: >= 44px touch targets & 0px horizontal overflow across embedded THOMA 1B workbench */
+/* RP-TP-27 & RP-TP-65: >= 44px touch targets & 0px horizontal overflow across entire optical table and embedded THOMA 1B workbench */
+.tp-shell input[type="checkbox"],
+.tp-shell input[type="radio"] {
+  min-width: 44px;
+  min-height: 44px;
+  width: 44px;
+  height: 44px;
+  padding: 10px;
+  margin: 0;
+  cursor: pointer;
+  vertical-align: middle;
+  accent-color: var(--v02);
+}
+
 .tp-thoma-host,
 .tp-thoma-host * {
   box-sizing: border-box;
@@ -1280,5 +1293,18 @@ button, input, textarea, select {
   .tp-matrix-cell {
     padding: 4px 2px;
     font-size: 12px;
+  }
+
+  .tp-pill {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    max-width: 100%;
+  }
+
+  .tp-select,
+  .tp-input {
+    min-width: 0 !important;
+    max-width: 100%;
   }
 }

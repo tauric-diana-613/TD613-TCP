@@ -202,3 +202,26 @@ test('QM-7: Static purity (zero node:*, zero Buffer, zero offline-archive import
   assert.doesNotMatch(leanNoComments, /\bsorry\b/);
   assert.doesNotMatch(leanNoComments, /\baxiom\b/);
 });
+
+test('QM-8: RP-TP-57 live rescue coupling propagates publicMempoolFunding, atomicPreCallExtcodehashGuard, and predatorAssay defects', () => {
+  const mempoolHostile = evaluateQuadridirectionalLiveRescueCoupling({
+    publicMempoolFunding: true,
+    atomicPreCallExtcodehashGuard: true,
+  });
+  assert.equal(mempoolHostile.sandbox_preflight_clean, false);
+  assert.equal(mempoolHostile.qif_zero_leakage, false);
+  assert.ok(mempoolHostile.blockers.includes('PUBLIC_MEMPOOL_FUNDING_EXPOSED'));
+
+  const extGuardOff = evaluateQuadridirectionalLiveRescueCoupling({
+    publicMempoolFunding: false,
+    atomicPreCallExtcodehashGuard: false,
+  });
+  assert.equal(extGuardOff.sandbox_preflight_clean, false);
+  assert.ok(extGuardOff.blockers.includes('ATOMIC_PRE_CALL_EXTCODEHASH_GUARD_DISABLED'));
+
+  const predatorFailed = evaluateQuadridirectionalLiveRescueCoupling({
+    predatorAssay: { ready_for_human_signing_review: false, live_defect_count: 2 },
+  });
+  assert.equal(predatorFailed.sandbox_preflight_clean, false);
+  assert.ok(predatorFailed.blockers.includes('PREDATOR_ASSAY_LIVE_DEFECTS_PRESENT'));
+});

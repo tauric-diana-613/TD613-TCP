@@ -782,11 +782,63 @@ export function auditCounterpartyAperture({
   const rank = aperture.svd?.rank ?? 0;
   const nullity = aperture.svd?.remaining_nullity ?? Math.max(0, nCols - rank);
 
-  // RP-TP-48: Algebraic right-singular nullspace basis via symmetric Jacobi eigendecomposition of A^T A
+  // RP-TP-48 & RP-TP-59: Separate raw zero-column indices from algebraic right-singular nullspace
+  const colEnergies = Array.from({ length: nCols }, (_, c) =>
+    validRows.reduce((acc, row) => acc + Math.abs(Number(row[c]) || 0), 0),
+  );
+  const maxColEnergy = Math.max(0, ...colEnergies);
+  const colRelTol = maxColEnergy > 0 ? maxColEnergy * 1e-12 : 0;
+  const zeroColumnIndices = [];
+  const activeColumnIndices = [];
+  for (let c = 0; c < nCols; c += 1) {
+    if (colEnergies[c] <= colRelTol) zeroColumnIndices.push(c);
+    else activeColumnIndices.push(c);
+  }
+
+  // Compute effective operator (whitened when VALID_DECLARED with valid observation noise covariance)
+  let effRows = validRows.map((row) => row.map((v) => Number(v) || 0));
+  if (
+    uncertaintyStatus === 'VALID_DECLARED'
+    && covarianceSpace === 'OBSERVATION_NOISE'
+    && Array.isArray(observationNoiseCovariance)
+    && observationNoiseCovariance.length === validRows.length
+  ) {
+    const covCheck = validateCovarianceMatrix(observationNoiseCovariance, validRows.length, { requireStrictlyPositiveDefinite: true });
+    if (covCheck.valid) {
+      const m = validRows.length;
+      const L = Array.from({ length: m }, () => new Array(m).fill(0));
+      let cholOk = true;
+      for (let i = 0; i < m && cholOk; i += 1) {
+        for (let j = 0; j <= i; j += 1) {
+          let sum = Number(observationNoiseCovariance[i][j]);
+          for (let k = 0; k < j; k += 1) sum -= L[i][k] * L[j][k];
+          if (i === j) {
+            if (!(sum > 1e-18)) { cholOk = false; break; }
+            L[i][j] = Math.sqrt(sum);
+          } else {
+            L[i][j] = sum / L[j][j];
+          }
+        }
+      }
+      if (cholOk) {
+        const whitened = Array.from({ length: m }, () => new Array(nCols).fill(0));
+        for (let c = 0; c < nCols; c += 1) {
+          for (let i = 0; i < m; i += 1) {
+            let sum = effRows[i][c];
+            for (let k = 0; k < i; k += 1) sum -= L[i][k] * whitened[k][c];
+            whitened[i][c] = sum / L[i][i];
+          }
+        }
+        effRows = whitened;
+      }
+    }
+  }
+
+  // RP-TP-48 & RP-TP-59: Algebraic right-singular nullspace basis via symmetric Jacobi eigendecomposition of A_eff^T A_eff
   const ata = Array.from({ length: nCols }, (_, i) =>
     Array.from({ length: nCols }, (_, j) => {
       let sum = 0;
-      for (let r = 0; r < validRows.length; r += 1) sum += validRows[r][i] * validRows[r][j];
+      for (let r = 0; r < effRows.length; r += 1) sum += effRows[r][i] * effRows[r][j];
       return sum;
     }),
   );
@@ -850,7 +902,8 @@ export function auditCounterpartyAperture({
     }
   }
   const blindAxisIndices = [...blindAxisSet].sort((a, b) => a - b);
-  const activeAxisIndices = Array.from({ length: nCols }, (_, c) => c).filter((c) => !blindAxisSet.has(c));
+  const unconfoundedAxisIndices = Array.from({ length: nCols }, (_, c) => c).filter((c) => !blindAxisSet.has(c));
+  const activeAxisIndices = unconfoundedAxisIndices;
 
   return {
     schema: 'td613.recon-salon.counterparty-aperture/v1',
@@ -861,8 +914,12 @@ export function auditCounterpartyAperture({
     queryCount: validRows.length,
     rank,
     remainingNullity: nullity,
+    nullspaceDimension: nullspaceBasis.length,
     resolvedFraction: Number((rank / Math.max(1, nCols)).toFixed(4)),
     nullityFraction: Number((nullity / Math.max(1, nCols)).toFixed(4)),
+    zeroColumnIndices,
+    activeColumnIndices,
+    unconfoundedAxisIndices,
     activeAxisIndices,
     blindAxisIndices,
     nullspaceBasis,

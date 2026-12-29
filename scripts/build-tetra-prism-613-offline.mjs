@@ -523,10 +523,20 @@ const embeddedArchiveObj = {
 const safeV21Json = scrubLocalIdentity(JSON.stringify(v21ProvenanceObj)).replace(/</g, '\\u003c');
 const safeEmbeddedArchiveJson = scrubLocalIdentity(JSON.stringify(embeddedArchiveObj)).replace(/</g, '\\u003c');
 
-// 2b. Embed Genesis 0x00-A/B, Verbatim Q01-Q87, Pectra Hardfork.Prague 5/5 receipt, and Exp XV-XVI VLM summaries
+// 2c. Embed companion Python local host template (td613-local-server) for THOMA V4.1 RPB-B-0
+const pyHostBuf = readFileSync(LOCAL_HOST_PY_PATH);
+if (pyHostBuf.toString('utf8').toLowerCase().includes('</script>')) {
+  throw new Error('local-host-template.py must not contain </script>.');
+}
+const pyB64 = pyHostBuf.toString('base64');
+const pyHostSha256 = sha256Buf(pyHostBuf);
+
+// 2b. Embed Genesis 0x00-A/B, Verbatim Q01-Q87, Pectra Hardfork.Prague 5/5 receipt, Exp XV-XVI VLM summaries, & Python host R07.2 digest
 const embeddedPrismDataObj = {
   schema: 'td613.tetra-prism-613.embedded-prism-data/v1',
   offline_janus_included: Boolean(offlineJanusKeys),
+  local_host_py_sha256: pyHostSha256,
+  local_host_py_bytes: pyHostBuf.length,
   genesis_0x00_text: scrubLocalIdentity(readText(GENESIS_0X00_TXT_PATH)),
   genesis_0x00b_assay_a_uri: dataUri('image/jpeg', readFileSync(GENESIS_0X00B_A_PATH)),
   genesis_0x00b_assay_b_uri: dataUri('image/jpeg', readFileSync(GENESIS_0X00B_B_PATH)),
@@ -535,13 +545,6 @@ const embeddedPrismDataObj = {
   exp_vlm_summary: buildCompactVlmSummary(),
 };
 const safePrismDataJson = scrubLocalIdentity(JSON.stringify(embeddedPrismDataObj)).replace(/</g, '\\u003c');
-
-// 2c. Embed companion Python local host template (td613-local-server) for THOMA V4.1 RPB-B-0
-const pyHostBuf = readFileSync(LOCAL_HOST_PY_PATH);
-if (pyHostBuf.toString('utf8').toLowerCase().includes('</script>')) {
-  throw new Error('local-host-template.py must not contain </script>.');
-}
-const pyB64 = pyHostBuf.toString('base64');
 
 // 3. Inline CSS + base64 local OFL WOFF2 fonts
 const rawCss = scrubLocalIdentity(readText(`${PRISM_DIR}/tetra-prism-613.css`)).replace(
@@ -602,9 +605,21 @@ let indexHtml = scrubLocalIdentity(readText(`${PRISM_DIR}/index.html`))
     ].join('\n'),
   );
 
-// 5. Post-build self-assertions (zero-echo, exact HTML closing tags, Python host roundtrip, zero OS username leaks)
+// 5. Post-build self-assertions (zero-echo, PBKDF2-derived fingerprint, exact HTML closing tags, Python host roundtrip, zero OS username leaks)
 if (gateBundle.secretPlain && indexHtml.includes(gateBundle.secretPlain)) {
   throw new Error('ZERO_ECHO_VIOLATION: Plaintext local operator gate secret appeared in built standalone HTML.');
+}
+if (gateBundle.secretPlain) {
+  const unsaltedPlainFp = sha256Buf(Buffer.from(gateBundle.secretPlain, 'utf8')).slice(0, 12);
+  if (gateBundle.verifier.key_fingerprint_sha256_prefix === unsaltedPlainFp) {
+    throw new Error('UNSALTED_FINGERPRINT_LEAK_VIOLATION: key_fingerprint_sha256_prefix must never equal SHA-256(secretPlain).');
+  }
+}
+if (gateBundle.verifier.mode === 'PBKDF2_VERIFIER_LOCKED') {
+  const expectedPbkdf2Fp = sha256Buf(Buffer.from(gateBundle.verifier.verifier_hex, 'hex')).slice(0, 12);
+  if (gateBundle.verifier.key_fingerprint_sha256_prefix !== expectedPbkdf2Fp) {
+    throw new Error('PBKDF2_FINGERPRINT_MISMATCH: key_fingerprint_sha256_prefix must equal SHA-256(verifier_hex_bytes).slice(0, 12).');
+  }
 }
 const bodyCloseCount = (indexHtml.match(/<\/body>/gi) || []).length;
 const htmlCloseCount = (indexHtml.match(/<\/html>/gi) || []).length;

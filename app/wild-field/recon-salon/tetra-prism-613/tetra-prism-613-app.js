@@ -2,6 +2,7 @@
 // Live-wired exclusively to TD613 pure-ESM engines (zero fake buttons, zero mocked green outputs, zero external CDNs).
 
 import '../standalone/buffer-shim.js';
+import { createHash as pureCreateHash } from '../standalone/node-crypto-shim.js';
 import { createStandaloneEngine } from '../standalone/standalone-engine.js';
 import { FOUR_LANGUAGE_BRIDGE } from '../observatory-concepts.js';
 import { createTetraPrismCanvas } from './tetra-prism-613-canvas.js';
@@ -10,6 +11,12 @@ import {
   terminateLocalOperatorBridgeSession,
   wipeLiveOperatorWorkbenchRam,
 } from '../live-operator-workbench.js';
+import {
+  verifyFrozenMaterialBytes,
+  verifyProvenanceArchiveBytes,
+  FROZEN_V21_PARTICIPANT_MATERIAL_DIGESTS,
+  VERIFICATION_STATES,
+} from '../../../engine/recon-salon-v3/observatory/archive-identity.js';
 import {
   LOCAL_GATE_VERIFIER_SCHEMA,
   LOCAL_GATE_DEFAULT_ITERATIONS,
@@ -219,39 +226,112 @@ export function exportReceiptMd(filename, markdownText) {
   openExportConsentDialog({ filename, kind: 'md', markdownText });
 }
 
-function readEmbeddedJsonScript(id, fallback = {}) {
-  const el = document.getElementById(id);
-  if (el?.textContent) {
+async function runtimeSha256Hex(bytes) {
+  const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  if (globalThis.crypto?.subtle?.digest) {
     try {
-      return JSON.parse(el.textContent.replace(/\\u003c/g, '<'));
+      const hashBuf = await globalThis.crypto.subtle.digest('SHA-256', u8);
+      return [...new Uint8Array(hashBuf)].map((b) => b.toString(16).padStart(2, '0')).join('');
     } catch {
-      return fallback;
+      // fall through to pure-JS FIPS 180-4 SHA-256 on restricted file:// origins
     }
   }
-  return fallback;
+  return pureCreateHash('sha256').update(u8).digest('hex');
+}
+
+function decodeBase64ToBytes(b64) {
+  const bin = atob(String(b64 || '').trim());
+  const u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) u8[i] = bin.charCodeAt(i);
+  return u8;
+}
+
+// RP-TP-31: Typed embedded JSON script parser (never silently coerces corrupted JSON into valid metadata)
+function readTypedEmbeddedJsonScript(id) {
+  const el = document.getElementById(id);
+  if (!el || !el.textContent || !el.textContent.trim()) {
+    return { status: 'EMBEDDED_SCRIPT_ABSENT', data: null, error: null };
+  }
+  try {
+    const data = JSON.parse(el.textContent.replace(/\\u003c/g, '<'));
+    return { status: 'EMBEDDED_JSON_PARSED', data, error: null };
+  } catch (err) {
+    return {
+      status: 'EMBEDDED_JSON_CORRUPTED',
+      data: null,
+      error: String(err?.message || err),
+    };
+  }
 }
 
 function readEmbeddedV21Provenance() {
-  const archive = readEmbeddedJsonScript('td613-embedded-archive', null);
-  const parsed = readEmbeddedJsonScript('td613-embedded-v21-provenance', null);
-  if (archive && parsed) {
-    return { ...parsed, materials: archive.materials || parsed.materials || {} };
+  const archiveRes = readTypedEmbeddedJsonScript('td613-embedded-archive');
+  const provRes = readTypedEmbeddedJsonScript('td613-embedded-v21-provenance');
+  const prismRes = readTypedEmbeddedJsonScript('td613-embedded-prism-data');
+  const corrupted = [];
+  if (archiveRes.status === 'EMBEDDED_JSON_CORRUPTED') corrupted.push({ id: 'td613-embedded-archive', error: archiveRes.error });
+  if (provRes.status === 'EMBEDDED_JSON_CORRUPTED') corrupted.push({ id: 'td613-embedded-v21-provenance', error: provRes.error });
+  if (prismRes.status === 'EMBEDDED_JSON_CORRUPTED') corrupted.push({ id: 'td613-embedded-prism-data', error: prismRes.error });
+
+  if (corrupted.length > 0) {
+    return {
+      frozen_source_commit: FROZEN_V21_COMMIT_SHA,
+      frozen_file_count: 0,
+      frozen_record_count_verified: 0,
+      chambers: 7,
+      provenance_status: 'EMBEDDED_JSON_CORRUPTED',
+      byte_verified: false,
+      corrupted_scripts: corrupted,
+      materials: {},
+      material_verifications: {},
+      provenance_verification: null,
+      note: 'FAIL-CLOSED: Corrupted embedded archive or provenance JSON detected; verified identity and downloads are suppressed.',
+    };
   }
-  if (parsed) return parsed;
+
+  const archive = archiveRes.data;
+  const parsed = provRes.data;
   if (archive) {
     return {
-      frozen_source_commit: archive.frozen_source_commit || FROZEN_V21_COMMIT_SHA,
+      ...(parsed || {}),
+      frozen_source_commit: archive.frozen_source_commit || parsed?.frozen_source_commit || FROZEN_V21_COMMIT_SHA,
       frozen_file_count: 20,
+      frozen_record_count_verified: 0,
       chambers: 7,
-      materials: archive.materials || {},
+      provenance_status: 'EMBEDDED_ARCHIVE_PENDING_RUNTIME_VERIFY',
+      byte_verified: false,
+      corrupted_scripts: [],
+      previewProvenanceBase64: archive.previewProvenanceBase64 || null,
+      previewProvenanceSha256: archive.previewProvenanceSha256 || null,
+      materials: archive.materials || parsed?.materials || {},
+      material_verifications: {},
+      provenance_verification: null,
+    };
+  }
+  if (parsed) {
+    return {
+      ...parsed,
+      frozen_record_count_verified: 0,
+      provenance_status: 'HTTP_DEV_METADATA_ONLY',
+      byte_verified: false,
+      corrupted_scripts: [],
+      materials: parsed.materials || {},
+      material_verifications: {},
+      provenance_verification: null,
     };
   }
   return {
     frozen_source_commit: FROZEN_V21_COMMIT_SHA,
     frozen_file_count: 20,
+    frozen_record_count_verified: 0,
     chambers: 7,
+    provenance_status: 'EMBEDDED_SCRIPT_ABSENT',
+    byte_verified: false,
+    corrupted_scripts: [],
     materials: {},
-    note: 'Read-only provenance bridge to unmodified Frozen V2.1 (9d88e3c4). Source dev mode fetches ../preview-provenance.json when served over HTTP.',
+    material_verifications: {},
+    provenance_verification: null,
+    note: 'Source dev mode (EMBEDDED_SCRIPT_ABSENT). Fetches ../preview-provenance.json and verifies material bytes on demand over HTTP.',
   };
 }
 
@@ -261,7 +341,10 @@ function readEmbeddedV21Provenance() {
 const standaloneEngine = createStandaloneEngine({ mode: 'STANDALONE_FILE' });
 const rateLimiter = createLocalGateRateLimiter({ maxAttempts: 5, windowMs: 60_000 });
 let v21Provenance = readEmbeddedV21Provenance();
-const embeddedPrismData = readEmbeddedJsonScript('td613-embedded-prism-data', {});
+const embeddedPrismScript = readTypedEmbeddedJsonScript('td613-embedded-prism-data');
+const embeddedPrismData = embeddedPrismScript.status === 'EMBEDDED_JSON_PARSED' && embeddedPrismScript.data
+  ? embeddedPrismScript.data
+  : {};
 
 function createDefaultAppState() {
   return {
@@ -275,6 +358,7 @@ function createDefaultAppState() {
     },
     cycleLegTaints: [false, false, false, false],
     cached60Crucible: null,
+    cachedFullFacesSuite: null,
     cachedPlaneBoundary: null,
     liveOp: createLiveOperatorState(),
     locus01: createDefaultLocus01State(),
@@ -291,14 +375,78 @@ let quietMode = false;
 let currentQuadSuite = null;
 let simplexCanvas = null;
 
-// RP-TP-15: Graceful source-mode provenance loader when served unbundled over HTTP
-async function hydrateSourceProvenanceIfNeeded() {
+// RP-TP-31 & R07.2: Verify embedded preview-provenance + all 4 Frozen V2.1 participant material bytes at runtime
+async function verifyRuntimeV21Provenance(genAtStart) {
+  if (v21Provenance.provenance_status === 'EMBEDDED_JSON_CORRUPTED') return v21Provenance;
+  if (!v21Provenance.previewProvenanceBase64) return v21Provenance;
+  try {
+    const provBytes = decodeBase64ToBytes(v21Provenance.previewProvenanceBase64);
+    const provVerdict = await verifyProvenanceArchiveBytes({
+      bytes: provBytes,
+      source: 'EMBEDDED_ARCHIVE',
+      expectedProvenanceSha256: v21Provenance.previewProvenanceSha256 || null,
+      digestFn: runtimeSha256Hex,
+    });
+    if (genAtStart !== sessionGeneration || !unlocked) return v21Provenance;
+
+    const matVerdicts = {};
+    let allMatsOk = true;
+    for (const matName of Object.keys(FROZEN_V21_PARTICIPANT_MATERIAL_DIGESTS)) {
+      const info = v21Provenance.materials?.[matName];
+      const matBytes = info?.base64 ? decodeBase64ToBytes(info.base64) : null;
+      const mv = await verifyFrozenMaterialBytes({
+        name: matName,
+        bytes: matBytes,
+        source: 'EMBEDDED_ARCHIVE',
+        embeddedDeclaredSha256: info?.sha256 || null,
+        digestFn: runtimeSha256Hex,
+      });
+      if (genAtStart !== sessionGeneration || !unlocked) return v21Provenance;
+      matVerdicts[matName] = mv;
+      if (mv.verificationStatus !== VERIFICATION_STATES.VERIFIED_FROZEN_BYTE_IDENTITY) {
+        allMatsOk = false;
+      }
+    }
+    const verified = provVerdict.verified === true && allMatsOk;
+    v21Provenance = {
+      ...v21Provenance,
+      provenance_status: verified ? 'RUNTIME_BYTES_SHA256_VERIFIED' : VERIFICATION_STATES.DIGEST_MISMATCH_HELD,
+      byte_verified: verified,
+      frozen_record_count_verified: provVerdict.frozenRecordCountVerified || 0,
+      provenance_verification: provVerdict,
+      material_verifications: matVerdicts,
+    };
+  } catch (err) {
+    if (genAtStart !== sessionGeneration || !unlocked) return v21Provenance;
+    v21Provenance = {
+      ...v21Provenance,
+      provenance_status: VERIFICATION_STATES.DIGEST_MISMATCH_HELD,
+      byte_verified: false,
+      frozen_record_count_verified: 0,
+      note: `Runtime V2.1 provenance verification failed: ${String(err?.message || err)}`,
+    };
+  }
+  return v21Provenance;
+}
+
+// RP-TP-15, RP-TP-17.1 & RP-TP-31: Generation-guarded source-mode provenance loader over HTTP
+async function hydrateSourceProvenanceIfNeeded(genAtStart) {
+  if (v21Provenance.provenance_status === 'EMBEDDED_JSON_CORRUPTED') return;
   if (Object.keys(v21Provenance.materials || {}).length > 0) return;
   if (typeof globalThis.fetch !== 'function' || globalThis.location?.protocol === 'file:') return;
   try {
     const resp = await globalThis.fetch('../preview-provenance.json');
+    if (genAtStart !== sessionGeneration || !unlocked) return;
     if (!resp.ok) return;
-    const prov = await resp.json();
+    const rawBuf = new Uint8Array(await resp.arrayBuffer());
+    if (genAtStart !== sessionGeneration || !unlocked) return;
+    const provVerdict = await verifyProvenanceArchiveBytes({
+      bytes: rawBuf,
+      source: 'HTTP_DEV_FETCH',
+      digestFn: runtimeSha256Hex,
+    });
+    if (genAtStart !== sessionGeneration || !unlocked) return;
+    const prov = JSON.parse(new TextDecoder('utf-8').decode(rawBuf));
     const mats = {};
     for (const f of (prov.files || [])) {
       if (f.repo_path?.includes('/materials/')) {
@@ -307,7 +455,14 @@ async function hydrateSourceProvenanceIfNeeded() {
       }
     }
     if (Object.keys(mats).length > 0) {
-      v21Provenance = { ...v21Provenance, materials: mats };
+      v21Provenance = {
+        ...v21Provenance,
+        provenance_status: provVerdict.verified ? 'HTTP_DEV_METADATA_ONLY' : VERIFICATION_STATES.DIGEST_MISMATCH_HELD,
+        byte_verified: false,
+        frozen_record_count_verified: provVerdict.frozenRecordCountVerified || 0,
+        provenance_verification: provVerdict,
+        materials: mats,
+      };
     }
   } catch {
     // stay offline-safe
@@ -328,6 +483,19 @@ const gateFileInput = document.getElementById('tp-gate-file-input');
 const gatePickBtn = document.getElementById('tp-gate-pick-file');
 const gateClearBtn = document.getElementById('tp-gate-clear-btn');
 const gateDevBox = document.getElementById('tp-gate-dev-box');
+const gateUnkeyedNotice = document.getElementById('tp-gate-unkeyed-notice');
+const gateLoopbackPanel = document.getElementById('tp-gate-loopback-bind-panel');
+const gateDevBindInput = document.getElementById('tp-dev-bind-input');
+const gateDevBindBtn = document.getElementById('tp-dev-bind-btn');
+
+// RP-TP-18: Ephemeral RAM dev-bind allowed STRICTLY on unbundled local loopback with ?local_dev_bind=1
+function isLoopbackUnbundledDevOptIn() {
+  const loc = globalThis.location;
+  if (!loc || (loc.protocol !== 'http:' && loc.protocol !== 'https:')) return false;
+  if (loc.hostname !== '127.0.0.1' && loc.hostname !== 'localhost') return false;
+  if (document.getElementById('td613-local-gate-verifier')) return false;
+  return new URLSearchParams(loc.search || '').get('local_dev_bind') === '1';
+}
 
 function setGateFeedback(message, tone = 'neutral') {
   if (!gateFeedback) return;
@@ -341,13 +509,38 @@ function refreshGateChrome() {
     gateModePill.textContent = `MEMBRANE: PBKDF2 LOCKED (${fp})`;
     gateModePill.dataset.tone = 'ok';
     if (gateDevBox) gateDevBox.hidden = true;
+    if (gateUnkeyedNotice) gateUnkeyedNotice.hidden = true;
+    if (gateLoopbackPanel) gateLoopbackPanel.hidden = true;
+  } else if (isLoopbackUnbundledDevOptIn()) {
+    gateModePill.textContent = 'MEMBRANE: LOOPBACK DEV OPT-IN';
+    gateModePill.dataset.tone = 'warn';
+    if (gateDevBox) gateDevBox.hidden = false;
+    if (gateUnkeyedNotice) gateUnkeyedNotice.hidden = true;
+    if (gateLoopbackPanel) gateLoopbackPanel.hidden = false;
+    setGateFeedback('LOOPBACK_DEV_MODE (?local_dev_bind=1): Bind a >=16-char ephemeral RAM passphrase below to test unbundled source mode.', 'neutral');
   } else {
     // RP-TP-18: Strictly fail closed on UNKEYED_FAIL_CLOSED builds — never expose arbitrary-secret self-service bypass!
     gateModePill.textContent = 'MEMBRANE: UNKEYED FAIL-CLOSED';
     gateModePill.dataset.tone = 'hold';
     if (gateDevBox) gateDevBox.hidden = true;
+    if (gateUnkeyedNotice) gateUnkeyedNotice.hidden = false;
+    if (gateLoopbackPanel) gateLoopbackPanel.hidden = true;
     setGateFeedback('UNKEYED_FAIL_CLOSED: No valid salted PBKDF2-HMAC-SHA256 verifier is bound to this build. Arbitrary passphrases are refused.', 'error');
   }
+}
+
+async function openUnlockedOpticalTable(genAtStart, fingerprintPrefix) {
+  rateLimiter.reset();
+  unlocked = true;
+  setGateFeedback(`LOCAL_GATE_VERIFIED (${fingerprintPrefix || 'ram'}): Opening TETRA-PRISM 613.`, 'ok');
+  gateOverlay.hidden = true;
+  gateShell.inert = false;
+  gateShell.hidden = false;
+  await verifyRuntimeV21Provenance(genAtStart);
+  if (genAtStart !== sessionGeneration || !unlocked) return;
+  await hydrateSourceProvenanceIfNeeded(genAtStart);
+  if (genAtStart !== sessionGeneration || !unlocked) return;
+  initializeOpticalTable();
 }
 
 async function attemptGateUnlock(rawCandidate) {
@@ -377,15 +570,7 @@ async function attemptGateUnlock(rawCandidate) {
     setGateFeedback(`${verdict.code}: ${verdict.message}`, 'error');
     return;
   }
-  rateLimiter.reset();
-  unlocked = true;
-  setGateFeedback(`LOCAL_GATE_VERIFIED (${verdict.fingerprint_prefix || 'ram'}): Opening TETRA-PRISM 613.`, 'ok');
-  gateOverlay.hidden = true;
-  gateShell.inert = false;
-  gateShell.hidden = false;
-  await hydrateSourceProvenanceIfNeeded();
-  if (genAtStart !== sessionGeneration || !unlocked) return;
-  initializeOpticalTable();
+  await openUnlockedOpticalTable(genAtStart, verdict.fingerprint_prefix || 'ram');
 }
 
 gateForm.addEventListener('submit', async (ev) => {
@@ -438,12 +623,50 @@ gateDropzone.addEventListener('drop', async (ev) => {
   await handleGateKeyFile(file);
 });
 
-// RP-TP-18: Self-service arbitrary secret binding removed — UNKEYED builds strictly fail closed.
+// RP-TP-18: Loopback unbundled dev-only ephemeral RAM verifier binding (strictly gated by ?local_dev_bind=1)
+gateDevBindBtn?.addEventListener('click', async () => {
+  const genAtStart = sessionGeneration;
+  if (!isLoopbackUnbundledDevOptIn()) {
+    if (gateDevBindInput) gateDevBindInput.value = '';
+    setGateFeedback('UNKEYED_FAIL_CLOSED: Ephemeral dev binding is disabled outside unbundled 127.0.0.1/localhost?local_dev_bind=1.', 'error');
+    return;
+  }
+  const secret = parseLocalGateSecretText(gateDevBindInput?.value || '');
+  if (gateDevBindInput) gateDevBindInput.value = '';
+  if (secret.length < 16) {
+    setGateFeedback('LOCAL_GATE_SECRET_TOO_SHORT: Ephemeral loopback secret must be at least 16 characters.', 'error');
+    return;
+  }
+  if (containsProhibitedWalletCredentialInput(secret)) {
+    setGateFeedback('WALLET_CREDENTIAL_PROHIBITED_AT_FRONT_DOOR: Never enter wallet mnemonics or raw private keys.', 'error');
+    return;
+  }
+  const saltBytes = new Uint8Array(16);
+  globalThis.crypto.getRandomValues(saltBytes);
+  const saltHex = [...saltBytes].map((b) => b.toString(16).padStart(2, '0')).join('');
+  const verifierHex = await derivePbkdf2Sha256Hex(secret, saltHex, LOCAL_GATE_DEFAULT_ITERATIONS);
+  if (genAtStart !== sessionGeneration) return;
+  const verifierBytes = new Uint8Array(verifierHex.match(/.{2}/g).map((h) => Number.parseInt(h, 16)));
+  const fp = (await runtimeSha256Hex(verifierBytes)).slice(0, 12);
+  if (genAtStart !== sessionGeneration) return;
+  activeVerifier = {
+    schema: LOCAL_GATE_VERIFIER_SCHEMA,
+    mode: 'PBKDF2_VERIFIER_LOCKED',
+    algorithm: 'PBKDF2-HMAC-SHA256',
+    iterations: LOCAL_GATE_DEFAULT_ITERATIONS,
+    salt_hex: saltHex,
+    verifier_hex: verifierHex,
+    key_fingerprint_sha256_prefix: fp,
+  };
+  refreshGateChrome();
+  await openUnlockedOpticalTable(genAtStart, fp);
+});
 
 // ============================================================================
 // CORE QUADRIDIRECTIONAL REFRESH & LEFT-COLUMN RENDERERS
 // ============================================================================
 function recomputeQuadSuite() {
+  state.cachedFullFacesSuite = null;
   currentQuadSuite = runQuadridirectionalFourArchiveMatrixSuite({
     compactSmoke: true,
     include60MutantCrucible: false,
@@ -600,6 +823,7 @@ function buildLocusCtx() {
     fmtJson,
     exportReceiptJson,
     exportReceiptMd,
+    runtimeSha256Hex,
     getEmbeddedData: () => embeddedPrismData,
     setFault: (key, val) => {
       state.faultState[key] = Boolean(val);
@@ -608,6 +832,12 @@ function buildLocusCtx() {
     onTwistChange: (rad) => {
       state.locus03.twistRad = rad;
       renderHorizonState();
+    },
+    toggleQuietMode: () => toggleQuietMode(),
+    openRestVeil: () => openRestVeil(),
+    resetLocus01Case: () => {
+      state.locus01 = createDefaultLocus01State();
+      renderBench();
     },
     onPurgeAndRelock: () => purgeAndRelock(),
     getSessionGeneration: () => sessionGeneration,
@@ -780,7 +1010,16 @@ function renderLocusK1234(plate) {
 }
 
 function renderLocusFaces(plate) {
-  const faces = currentQuadSuite.ternary_4_faces.faces;
+  const activeSuite = state.cachedFullFacesSuite || currentQuadSuite;
+  const faces = activeSuite.ternary_4_faces.faces;
+  const allFourVerified = Boolean(activeSuite.ternary_4_faces.all_four_faces_verified);
+  const tier2Deferred = Boolean(activeSuite.ternary_4_faces.tier2_deferred);
+  const smokeOk = Boolean(activeSuite.ternary_4_faces.smoke_tier1_verified);
+  const facesTone = allFourVerified ? 'ok' : (tier2Deferred && smokeOk ? 'warn' : 'hold');
+  const facesLabel = allFourVerified
+    ? '4/4 FACES VERIFIED: true'
+    : (tier2Deferred ? `TIER-1 SMOKE: ${smokeOk} (TIER-2 DEFERRED)` : '4/4 FACES VERIFIED: false (HELD)');
+
   const cleanCoupling = evaluateQuadridirectionalLiveRescueCoupling({ liveRpcAudit: CLEAN_RPC_AUDIT });
   const sybilCoupling = evaluateQuadridirectionalLiveRescueCoupling({ liveRpcAudit: SYBIL_RPC_AUDIT, airgapVerified: false });
 
@@ -790,7 +1029,10 @@ function renderLocusFaces(plate) {
         <h2 class="tp-bench-title">Four Ternary 2-Simplex Faces (FACE_F123 · F124 · F134 · F234)</h2>
         <p class="tp-bench-subtitle">Why the 1-skeleton is insufficient: every ternary face binds three irreducibly distinct archive invariants simultaneously.</p>
       </div>
-      <span class="tp-pill" data-tone="ok">4/4 FACES VERIFIED: ${currentQuadSuite.ternary_4_faces.all_four_faces_verified}</span>
+      <div class="tp-controls-row" style="margin:0;">
+        <button type="button" id="tp-run-full-faces-btn" class="tp-btn tp-btn-primary tp-btn-sm">Verify All 4 Faces (Full Tier-2)</button>
+        <span class="tp-pill" id="tp-faces-status-pill" data-tone="${facesTone}">${esc(facesLabel)}</span>
+      </div>
     </div>
 
     <div class="tp-instrument-grid">
@@ -802,7 +1044,7 @@ function renderLocusFaces(plate) {
         <section class="tp-module" style="${f.face_id === state.selectedFaceId ? 'border-color:var(--k1234);' : ''}">
           <div class="tp-module-head">
             <h3 class="tp-module-title">${esc(f.face_id)} · ${esc(f.name)}</h3>
-            <span class="tp-pill" data-tone="${f.disposition.includes('HELD') ? 'hold' : 'ok'}">${esc(f.disposition)}</span>
+            <span class="tp-pill" data-tone="${f.disposition.includes('HELD') || f.disposition.includes('HOLD') ? 'hold' : (f.disposition.includes('DEFERRED') ? 'warn' : 'ok')}">${esc(f.disposition)}</span>
           </div>
           <pre class="tp-output">${esc(fmtJson(f.witnesses))}</pre>
         </section>
@@ -820,6 +1062,27 @@ function renderLocusFaces(plate) {
       </section>
     </div>
   `;
+
+  document.getElementById('tp-run-full-faces-btn')?.addEventListener('click', (ev) => {
+    const runBtn = ev.currentTarget;
+    if (runBtn) runBtn.disabled = true;
+    scheduleSessionTimeout(() => {
+      try {
+        state.cachedFullFacesSuite = runQuadridirectionalFourArchiveMatrixSuite({
+          compactSmoke: false,
+          include60MutantCrucible: false,
+          upstreamStage1Clean: !state.faultState.stage1Deficit,
+          upstreamStage2Clean: !state.faultState.stage2Deficit,
+          liveRpcAudit: state.faultState.sybilCover ? SYBIL_RPC_AUDIT : CLEAN_RPC_AUDIT,
+          airlockPayload: JANUS613_V3_AIRLOCK,
+          legTaints: [...state.cycleLegTaints],
+        });
+        if (state.selectedLocus === 'FACES') renderLocusFaces(plate);
+      } finally {
+        if (runBtn) runBtn.disabled = false;
+      }
+    }, 10);
+  });
 
   plate.querySelectorAll('.tp-face-select-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -856,12 +1119,17 @@ function trapFocusInModal(modalEl, ev) {
 
 function openRestVeil() {
   lastFocusBeforeModal = document.activeElement;
-  const restCheck = evaluatePhaseQuenchRestGate(
+  const candEl = document.getElementById('tp-genesis-candidate');
+  if (candEl && typeof candEl.value === 'string') {
+    state.locus03.genesisCandidateText = candEl.value;
+  }
+  const restBaseline = evaluatePhaseQuenchRestGate(
     'Fracture is a glyph.\n⸻\nWe have calmed and quieted ourselves like a weaned child with its Mother.',
   );
+  const candidateRest = evaluatePhaseQuenchRestGate(state.locus03.genesisCandidateText || '');
   document.getElementById('tp-rest-gate-summary').innerHTML = `
-    <div class="tp-kv"><span class="tp-kv-k">Phase-Quench State</span><span class="tp-kv-v">${esc(restCheck.state)}</span></div>
-    <div class="tp-kv"><span class="tp-kv-k">NC-19B Omnipotence Refused</span><span class="tp-kv-v">${restCheck.nc19b_omnipotence_refused}</span></div>
+    <div class="tp-kv"><span class="tp-kv-k">Baseline Phase-Quench State</span><span class="tp-kv-v">${esc(restBaseline.state)}</span></div>
+    <div class="tp-kv"><span class="tp-kv-k">Active Locus 03 Candidate State</span><span class="tp-kv-v">${esc(candidateRest.state)} (NC-19B refused=${candidateRest.nc19b_omnipotence_refused})</span></div>
     <div class="tp-kv"><span class="tp-kv-k">Pedagogue Clock</span><span class="tp-kv-v">Π(s) ≤ 0 (Uncompressed Rest)</span></div>
   `;
   gateShell.inert = true;
@@ -949,12 +1217,18 @@ function purgeAndRelock() {
   state.cached60Crucible = null;
   state = createDefaultAppState();
 
-  // Scrub any active DOM input/textarea values AND wipe rendered bench/matrix DOM completely before hiding
+  // Scrub any active DOM input/textarea values, blank all canvas buffers, & wipe rendered DOM containers before hiding
+  document.querySelectorAll('#tp-shell canvas').forEach((canvasEl) => {
+    try {
+      const c2d = canvasEl.getContext('2d');
+      if (c2d) c2d.clearRect(0, 0, canvasEl.width, canvasEl.height);
+    } catch {}
+  });
   document.querySelectorAll('#tp-shell input, #tp-shell textarea').forEach((el) => {
     if (el.type === 'checkbox' || el.type === 'radio') el.checked = false;
     else el.value = '';
   });
-  for (const id of ['tp-bench-plate', 'tp-matrix-grid', 'tp-cell-lens', 'tp-strata-list']) {
+  for (const id of ['tp-bench-plate', 'tp-matrix-grid', 'tp-cell-lens', 'tp-strata-list', 'tp-rest-gate-summary', 'tp-bridge-list']) {
     const el = document.getElementById(id);
     if (el) el.innerHTML = '';
   }
@@ -964,6 +1238,7 @@ function purgeAndRelock() {
   closeBridgeDrawer();
   unlocked = false;
   currentQuadSuite = null;
+  v21Provenance = readEmbeddedV21Provenance();
   quietMode = false;
   document.documentElement.dataset.quiet = 'false';
   const quietBtn = document.getElementById('tp-quiet-btn');
@@ -1097,12 +1372,12 @@ function initializeOpticalTable() {
         return;
       }
       const tag = document.activeElement?.tagName;
-      const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+      const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || Boolean(document.activeElement?.isContentEditable);
+      if (typing) return;
       if (ev.key === 'Escape') {
         openRestVeil();
         return;
       }
-      if (typing) return;
       if (ev.key === 'q' || ev.key === 'Q') {
         ev.preventDefault();
         toggleQuietMode();

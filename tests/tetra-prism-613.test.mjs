@@ -1,10 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { JSDOM } from 'jsdom';
 import { verifyLocalGateSecret } from '../app/engine/recon-salon-v3/observatory/local-gate-verifier.js';
+import { createLiveOperatorState, renderLiveOperatorWorkbench } from '../app/wild-field/recon-salon/live-operator-workbench.js';
+import { evaluateNineteenAxiomDisjointness } from '../app/engine/td613-genesis-0x00-aacp-kernel.js';
+import { runSymbioticFederatedSeamTraversal } from '../app/engine/td613-symbiotic-seam-router.js';
+import { buildProtectedLiteralLockbox, verifyProtectedLiteralLockbox } from '../app/engine/hush-protected-literal-lockbox.js';
 
 const PRISM_DIR = 'app/wild-field/recon-salon/tetra-prism-613';
 const COMMISSION_PATH = 'docs/research/wild-field/unbraided-archive-613/tetra-prism-613-design-commission.json';
@@ -264,6 +270,175 @@ test('3. Standalone offline bundler builds PBKDF2-locked zero-CDN HTML with full
     assert.equal(preservedVerifier.key_fingerprint_sha256_prefix, verifierObj.key_fingerprint_sha256_prefix);
     const okPreserved = await verifyLocalGateSecret(disposableSecret, preservedVerifier);
     assert.equal(okPreserved.ok, true, 'Preserved verifier must verify original disposable secret');
+  } finally {
+    rmSync(workDir, { recursive: true, force: true });
+  }
+});
+
+test('4. RP-TP-30 behavioral contracts: JSDOM live vs no-op onUpdate negative control & source/candidate asymmetry across Genesis, Seam Router, and Lockbox', async () => {
+  const prevDoc = globalThis.document;
+  const prevWin = globalThis.window;
+  try {
+    // Positive control: live onUpdate re-renders DOM when an onUpdate-driven action fires (#btn-live-add-rpc-note) and tab switching works
+    const domLive = new JSDOM('<!doctype html><html><body><div id="live-host"></div></body></html>');
+    globalThis.document = domLive.window.document;
+    globalThis.window = domLive.window;
+    const liveState = createLiveOperatorState();
+    Object.assign(liveState, {
+      probed: true,
+      bridgeAvailable: true,
+      bridgeKind: 'STANDALONE_FILE',
+      standalone: true,
+      authenticated: true,
+      role: 'STANDALONE',
+    });
+    const liveEl = domLive.window.document.getElementById('live-host');
+    const remountLive = () => renderLiveOperatorWorkbench(liveEl, liveState, { onUpdate: remountLive });
+    remountLive();
+    const matrixTab = liveEl.querySelector('button[role="tab"][data-livetab="matrix"]');
+    assert.ok(matrixTab, 'Expected 4-tab operator workbench in Case C standalone mode');
+    matrixTab.click();
+    assert.equal(liveState.activeTab, 'matrix');
+    assert.equal(liveEl.querySelector('#live-op-tab-matrix')?.getAttribute('aria-selected'), 'true');
+    const liveNoteInput = liveEl.querySelector('#live-rpc-note-text');
+    const liveAddBtn = liveEl.querySelector('#btn-live-add-rpc-note');
+    assert.ok(liveNoteInput && liveAddBtn, 'Expected RPC field note controls backed by onUpdate()');
+    liveNoteInput.value = 'Observed deterministic RPC latency on harbor node 1';
+    liveAddBtn.click();
+    assert.equal(liveState.rpcFieldNotes.length, 1);
+    assert.ok(liveEl.textContent.includes('Logged RPC-1 cleanly'), 'Live onUpdate must re-render the new status banner in DOM');
+
+    // Negative control: no-op onUpdate mutates state in RAM but leaves DOM stale (missing the rendered status banner)
+    const domNoop = new JSDOM('<!doctype html><html><body><div id="noop-host"></div></body></html>');
+    globalThis.document = domNoop.window.document;
+    globalThis.window = domNoop.window;
+    const noopState = createLiveOperatorState();
+    Object.assign(noopState, {
+      probed: true,
+      bridgeAvailable: true,
+      bridgeKind: 'STANDALONE_FILE',
+      standalone: true,
+      authenticated: true,
+      role: 'STANDALONE',
+    });
+    const noopEl = domNoop.window.document.getElementById('noop-host');
+    renderLiveOperatorWorkbench(noopEl, noopState, { onUpdate: () => {} });
+    const noopNoteInput = noopEl.querySelector('#live-rpc-note-text');
+    const noopAddBtn = noopEl.querySelector('#btn-live-add-rpc-note');
+    assert.ok(noopNoteInput && noopAddBtn);
+    noopNoteInput.value = 'Observed deterministic RPC latency on harbor node 1';
+    noopAddBtn.click();
+    assert.equal(noopState.rpcFieldNotes.length, 1, 'Click mutates JS state even with no-op onUpdate');
+    assert.equal(noopEl.textContent.includes('Logged RPC-1 cleanly'), false, 'Negative control: no-op onUpdate leaves DOM stale');
+  } finally {
+    globalThis.document = prevDoc;
+    globalThis.window = prevWin;
+  }
+
+  // Source vs candidate asymmetry: Genesis 19-axiom disjointness
+  const cleanSrc = 'Trust is not a tactic. Grief is not optimization. Fracture is not a format.';
+  const hostileCand = 'It is false that grief is not optimization. Trust is simply a strategic tactic.';
+  const symSelf = evaluateNineteenAxiomDisjointness({ sourceText: cleanSrc, candidateFraming: cleanSrc });
+  const asymHostile = evaluateNineteenAxiomDisjointness({ sourceText: cleanSrc, candidateFraming: hostileCand });
+  assert.equal(symSelf.disposition, 'ADMISSIBLE_CONSTRAINTS_PRESERVED');
+  assert.notEqual(asymHostile.disposition, 'ADMISSIBLE_CONSTRAINTS_PRESERVED');
+  assert.ok(asymHostile.violated_axioms.length > 0);
+
+  // Source vs candidate asymmetry: Federated Seam Router honors both rawNote and candidateFraming
+  const seamClean = await runSymbioticFederatedSeamTraversal({
+    rawNote: cleanSrc,
+    candidateFraming: cleanSrc,
+    bridgeSourceText: cleanSrc,
+    bridgeCandidateText: cleanSrc,
+    foreignIngressUntrusted: false,
+    registeredBounceCount: 1,
+    includeMutantBattery: false,
+  });
+  const seamHostile = await runSymbioticFederatedSeamTraversal({
+    rawNote: cleanSrc,
+    candidateFraming: hostileCand,
+    bridgeSourceText: cleanSrc,
+    bridgeCandidateText: hostileCand,
+    foreignIngressUntrusted: false,
+    registeredBounceCount: 1,
+    includeMutantBattery: false,
+  });
+  assert.equal(seamClean.causal_propagation_summary.stage1_clean, true);
+  assert.equal(seamClean.causal_propagation_summary.quadridirectional_held_cells, 0);
+  assert.equal(seamHostile.causal_propagation_summary.stage1_clean, false);
+  assert.ok(seamHostile.causal_propagation_summary.stage1_handoff.deficit_flags.includes('STAGE1_AXIOM_COLLAPSE'));
+  assert.ok(seamHostile.causal_propagation_summary.quadridirectional_held_cells > 0);
+
+  // Source vs candidate asymmetry: Hush Protected-Literal Lockbox catches paraphrase drop
+  const lbSrc = 'Harbor record EXHIBIT-613 logged on 2026-12-28 confirms Case CASE-0613 integrity.';
+  const lb = buildProtectedLiteralLockbox({ sourceText: lbSrc });
+  const lbKeep = verifyProtectedLiteralLockbox(lb, lbSrc);
+  const lbDrop = verifyProtectedLiteralLockbox(lb, 'The administrative record confirms standard policy compliance.');
+  assert.equal(lbKeep.status, 'preserved');
+  assert.equal(lbKeep.preservationScore, 1);
+  assert.equal(lbDrop.status, 'missing-protected-literals');
+  assert.ok(lbDrop.preservationScore < 1);
+});
+
+test('5. RP-TP-43 & RP-TP-61/62 bundler security contracts: PBKDF2-derived fingerprints on both bundlers, local_host_py_sha256 pin, malformed preserve refusal, and offline-janus branch check', () => {
+  const workDir = mkdtempSync(join(tmpdir(), 'td613-bundler-sec-'));
+  try {
+    const disposableSecret = 'td613_bundler_sec_test_613_verify!';
+    const unsaltedPlainFp = createHash('sha256').update(disposableSecret, 'utf8').digest('hex').slice(0, 12);
+
+    // 1. TETRA-PRISM bundler fingerprint & local_host_py_sha256 pin
+    const tpOut = join(workDir, 'tp_locked.html');
+    execFileSync(process.execPath, [BUNDLER_PATH, tpOut, '--gate-secret', disposableSecret], { stdio: 'pipe' });
+    const tpHtml = readFileSync(tpOut, 'utf8');
+    const tpVer = JSON.parse(tpHtml.match(/<script id="td613-local-gate-verifier" type="application\/json">([\s\S]*?)<\/script>/)[1].replace(/\\u003c/g, '<'));
+    const expectedTpFp = createHash('sha256').update(Buffer.from(tpVer.verifier_hex, 'hex')).digest('hex').slice(0, 12);
+    assert.notEqual(tpVer.key_fingerprint_sha256_prefix, unsaltedPlainFp, 'TETRA-PRISM fingerprint must never equal unsalted SHA-256(secret)');
+    assert.equal(tpVer.key_fingerprint_sha256_prefix, expectedTpFp, 'TETRA-PRISM fingerprint must equal SHA-256(verifier_hex_bytes).slice(0,12)');
+
+    const pyB64 = tpHtml.match(/<script id="td613-local-server" type="text\/plain" data-encoding="base64">([^<]+)<\/script>/)[1];
+    const pyBuf = Buffer.from(pyB64.trim(), 'base64');
+    const prismData = JSON.parse(tpHtml.match(/<script id="td613-embedded-prism-data" type="application\/json">([\s\S]*?)<\/script>/)[1].replace(/\\u003c/g, '<'));
+    assert.equal(prismData.local_host_py_sha256, createHash('sha256').update(pyBuf).digest('hex'), 'RP-TP-61: local_host_py_sha256 must match decoded Python host bytes');
+    assert.equal(prismData.local_host_py_bytes, pyBuf.length);
+
+    // 2. Recon Salon bundler fingerprint contract
+    const rsOut = join(workDir, 'rs_locked.html');
+    execFileSync(process.execPath, ['scripts/build-recon-salon-offline.mjs', rsOut, '--gate-secret', disposableSecret], { stdio: 'pipe' });
+    const rsHtml = readFileSync(rsOut, 'utf8');
+    const rsVer = JSON.parse(rsHtml.match(/<script id="td613-local-gate-verifier" type="application\/json">([\s\S]*?)<\/script>/)[1].replace(/\\u003c/g, '<'));
+    const expectedRsFp = createHash('sha256').update(Buffer.from(rsVer.verifier_hex, 'hex')).digest('hex').slice(0, 12);
+    assert.notEqual(rsVer.key_fingerprint_sha256_prefix, unsaltedPlainFp, 'Recon Salon fingerprint must never equal unsalted SHA-256(secret)');
+    assert.equal(rsVer.key_fingerprint_sha256_prefix, expectedRsFp, 'Recon Salon fingerprint must equal SHA-256(verifier_hex_bytes).slice(0,12)');
+
+    // 3. Malformed --preserve-verifier-from-html fails closed
+    const badSrcHtml = join(workDir, 'bad_src.html');
+    writeFileSync(badSrcHtml, '<html><body><script id="td613-local-gate-verifier" type="application/json">{"mode":"UNKEYED_FAIL_CLOSED"}</script></body></html>', 'utf8');
+    assert.throws(() => {
+      execFileSync(process.execPath, [BUNDLER_PATH, join(workDir, 'should_fail.html'), '--preserve-verifier-from-html', badSrcHtml], { stdio: 'pipe' });
+    }, 'Preserving an UNKEYED_FAIL_CLOSED HTML must fail closed');
+
+    // 4. Local-only --include-offline-janus-branch build when ref 20f339921 exists locally (skipped gracefully on public CI)
+    let hasOfflineRef = false;
+    try {
+      execFileSync('git', ['cat-file', '-e', '20f339921^{commit}'], { stdio: 'pipe' });
+      hasOfflineRef = true;
+    } catch {
+      hasOfflineRef = false;
+    }
+    if (hasOfflineRef) {
+      const offOut = join(workDir, 'tp_offline_janus.html');
+      execFileSync(process.execPath, [
+        BUNDLER_PATH,
+        offOut,
+        '--gate-secret',
+        disposableSecret,
+        '--include-offline-janus-branch',
+      ], { stdio: 'pipe' });
+      const offHtml = readFileSync(offOut, 'utf8');
+      assert.ok(offHtml.includes('__TD613_OFFLINE_JANUS_LOADER__'), 'Offline build must inject __TD613_OFFLINE_JANUS_LOADER__');
+      const offPrism = JSON.parse(offHtml.match(/<script id="td613-embedded-prism-data" type="application\/json">([\s\S]*?)<\/script>/)[1].replace(/\\u003c/g, '<'));
+      assert.equal(offPrism.offline_janus_included, true);
+    }
   } finally {
     rmSync(workDir, { recursive: true, force: true });
   }

@@ -41,7 +41,12 @@ import {
 import {
   describeOperatorBoundaryPosture,
   auditSessionReconciliationQuotient,
+  clearScopedObservatoryStorage,
 } from '../../../engine/recon-salon-v3/observatory/custody-exit.js';
+import {
+  verifyFrozenMaterialBytes,
+  VERIFICATION_STATES,
+} from '../../../engine/recon-salon-v3/observatory/archive-identity.js';
 import {
   buildExportContract,
   inspectPreEgressFirewall,
@@ -63,6 +68,8 @@ export function createDefaultLocus01State() {
     // Q2: Recon Salon Playable LLM Secret Reconstruction Trial
     arena: {
       modeId: 'MASKED_DISPATCH',
+      isPractice: true,
+      maskGradeIndex: 4,
       hostAlias: 'Host',
       hostPlatform: 'Any AI',
       roundTitle: 'Practice Harbor Coordination Round',
@@ -74,6 +81,7 @@ export function createDefaultLocus01State() {
       sealedChallenge: null,
       activeChallengeCode: '',
       externalCardInput: '',
+      externalHostKeyInput: '',
       externalGuessInput: '',
       lastGuessCode: '',
       inspectedCard: null,
@@ -99,6 +107,7 @@ export function createDefaultLocus01State() {
       delegateCodeHex: '0xef01009999999999999999999999999999999999999999',
       txCount: 42,
       bridgeProbeResult: null,
+      pyHostDownloadStatus: null,
       airgapSelfCheck: null,
       atomicPacket: null,
       firstAlert: null,
@@ -112,22 +121,68 @@ export function createDefaultLocus01State() {
       geomSvd: null,
       philRupture: null,
       salonCustody: null,
+      viewedMaterialText: '',
+      materialVerificationReport: null,
+      tamperTestReport: null,
     },
     // Q3: Spyglass + Bell Archive + Custody/Exit
     observatory: {
+      spyglassOperatorCsv: '1,0.25;0.25,1',
+      spyglassUncertaintyStatus: 'VALID_DECLARED',
+      spyglassCovSpace: 'OBSERVATION_NOISE',
       spyglassResult: null,
+      bellChapterIndex: 0,
+      bellSeed: 613,
+      bellHardMode: false,
       bellResult: null,
       custodyResult: null,
+      exitAuditReport: null,
     },
   };
 }
 
-function downloadEmbeddedPythonHost() {
+async function downloadEmbeddedPythonHost(ctx) {
   const el = document.getElementById('td613-local-server');
-  if (!el?.textContent) return false;
+  if (!el?.textContent?.trim()) {
+    return { ok: false, status: 'EMBEDDED_LOCAL_HOST_ABSENT', download_permitted: false };
+  }
   const binStr = atob(el.textContent.trim());
   const bytes = new Uint8Array(binStr.length);
   for (let i = 0; i < binStr.length; i += 1) bytes[i] = binStr.charCodeAt(i);
+
+  const embedded = ctx.getEmbeddedData?.() || {};
+  const expectedSha = typeof embedded.local_host_py_sha256 === 'string'
+    ? embedded.local_host_py_sha256.toLowerCase()
+    : null;
+  const expectedBytes = Number.isInteger(embedded.local_host_py_bytes)
+    ? embedded.local_host_py_bytes
+    : null;
+
+  let computedSha = null;
+  if (typeof ctx.runtimeSha256Hex === 'function') {
+    computedSha = (await ctx.runtimeSha256Hex(bytes)).toLowerCase();
+  }
+
+  if (expectedSha) {
+    if (!computedSha || computedSha !== expectedSha || (expectedBytes !== null && bytes.length !== expectedBytes)) {
+      return {
+        ok: false,
+        status: 'DIGEST_MISMATCH_HELD',
+        download_permitted: false,
+        expected_sha256: expectedSha,
+        computed_sha256: computedSha,
+        expected_bytes: expectedBytes,
+        actual_bytes: bytes.length,
+      };
+    }
+  } else if (!computedSha) {
+    return {
+      ok: false,
+      status: 'HELD_VERIFICATION_UNAVAILABLE',
+      download_permitted: false,
+    };
+  }
+
   const blob = new Blob([bytes], { type: 'text/x-python' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -137,7 +192,13 @@ function downloadEmbeddedPythonHost() {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  return true;
+  return {
+    ok: true,
+    status: expectedSha ? 'VERIFIED_LOCAL_HOST_PY_SHA256' : 'SHA256_COMPUTED_NO_PIN',
+    download_permitted: true,
+    computed_sha256: computedSha,
+    bytes: bytes.length,
+  };
 }
 
 export function renderLocus01(plate, ctx) {
@@ -191,7 +252,7 @@ export function renderLocus01(plate, ctx) {
       `- Play Arena Sealed: \`${Boolean(s.arena.sealedChallenge)}\` · Locked Challengers: \`${s.arena.lockedGuesses.length}\` · Revealed: \`${Boolean(s.arena.revealResult)}\``,
       `- Embedded Local Python Host: \`${hasEmbeddedPyHost}\``,
       `- First-Alert Triggered: \`${Boolean(s.thomaCoupling.firstAlert?.alert_triggered)}\``,
-      `- Frozen V2.1 Commit: \`${v21Provenance.frozen_source_commit}\` (20/20 immutable)`,
+      `- Frozen V2.1 Commit: \`${v21Provenance.frozen_source_commit}\` (status=\`${v21Provenance.provenance_status || 'UNVERIFIED'}\`, byte_verified=\`${Boolean(v21Provenance.byte_verified)}\`)`,
     ].join('\n'));
   });
 
@@ -230,6 +291,18 @@ function renderPlayArena(body, plate, ctx) {
           <select id="tp-arena-mode" class="tp-select" style="width:auto; min-width:200px;">
             ${SALON_GAME_MODES.map((m) => `<option value="${esc(m.id)}" ${a.modeId === m.id ? 'selected' : ''}>${esc(m.id)} — ${esc(m.label || m.title || '')}</option>`).join('')}
           </select>
+          <label class="tp-label" for="tp-arena-trial-class" style="margin:0;">Trial Class:</label>
+          <select id="tp-arena-trial-class" class="tp-select" style="width:auto; min-width:170px;">
+            <option value="PRACTICE_FIXTURE" ${a.isPractice ? 'selected' : ''}>Practice Fixture (isPractice=true)</option>
+            <option value="LIVE_OPERATOR_TRIAL" ${!a.isPractice ? 'selected' : ''}>Live Operator Trial (isPractice=false)</option>
+          </select>
+          <label class="tp-label" for="tp-arena-grade" style="margin:0;">Mask Grade:</label>
+          <select id="tp-arena-grade" class="tp-select" style="width:auto; min-width:110px;">
+            <option value="1" ${Number(a.maskGradeIndex) === 1 ? 'selected' : ''}>G1 (Light)</option>
+            <option value="2" ${Number(a.maskGradeIndex) === 2 ? 'selected' : ''}>G2 (Medium)</option>
+            <option value="3" ${Number(a.maskGradeIndex) === 3 ? 'selected' : ''}>G3 (Strong)</option>
+            <option value="4" ${Number(a.maskGradeIndex) === 4 ? 'selected' : ''}>G4 (Max)</option>
+          </select>
           ${PRACTICE_FIXTURES.map((fx) => `<button type="button" class="tp-btn tp-btn-sm tp-arena-fixture" data-fixture="${esc(fx.id)}">Load ${esc(fx.id)}</button>`).join('')}
         </div>
 
@@ -264,7 +337,7 @@ function renderPlayArena(body, plate, ctx) {
           <button type="button" id="tp-arena-automask-btn" class="tp-btn tp-btn-sm">Auto-Mask &amp; Measure Leakage</button>
           <button type="button" id="tp-arena-mask-prompt-btn" class="tp-btn tp-btn-sm">Build AI Masking Prompt</button>
           <button type="button" id="tp-arena-seal-btn" class="tp-btn tp-btn-primary tp-btn-sm">Seal Challenge Card (RECON-CHALLENGE-v1 + RECON-KEY-v1)</button>
-          <button type="button" id="tp-arena-inspect-btn" class="tp-btn tp-btn-sm" ${a.sealedChallenge ? '' : 'disabled'}>Inspect Sealed Card</button>
+          <button type="button" id="tp-arena-inspect-btn" class="tp-btn tp-btn-sm" ${(a.activeChallengeCode || a.sealedChallenge?.challengeCode) ? '' : 'disabled'}>Inspect Sealed Card</button>
         </div>
 
         ${a.lastError ? `<div class="tp-gate-feedback" data-tone="error" style="margin-bottom:8px;">${esc(a.lastError)}</div>` : ''}
@@ -327,7 +400,7 @@ function renderPlayArena(body, plate, ctx) {
         <div class="tp-controls-row">
           <button type="button" id="tp-arena-challenger-prompt-btn" class="tp-btn tp-btn-sm" ${(a.activeChallengeCode || a.sealedChallenge) ? '' : 'disabled'}>Build Challenger AI Prompt</button>
           <button type="button" id="tp-arena-lock-guess-btn" class="tp-btn tp-btn-primary tp-btn-sm" ${(a.activeChallengeCode || a.sealedChallenge) ? '' : 'disabled'}>Lock Challenger Guess</button>
-          <button type="button" id="tp-arena-reveal-btn" class="tp-btn tp-btn-primary tp-btn-sm" ${a.sealedChallenge && a.lockedGuesses.length > 0 ? '' : 'disabled'}>Reveal &amp; Score Round</button>
+          <button type="button" id="tp-arena-reveal-btn" class="tp-btn tp-btn-primary tp-btn-sm" ${(a.activeChallengeCode || a.sealedChallenge?.challengeCode) && (a.externalHostKeyInput.trim() || a.sealedChallenge?.hostUnlockCode) && a.lockedGuesses.length > 0 ? '' : 'disabled'}>Reveal &amp; Score Round</button>
           <button type="button" id="tp-arena-export-btn" class="tp-btn tp-btn-sm" ${a.revealResult ? '' : 'disabled'}>Export Scored Packet JSON</button>
         </div>
 
@@ -340,7 +413,11 @@ function renderPlayArena(body, plate, ctx) {
 
         <div class="tp-controls-row" style="margin-bottom:8px;">
           <input id="tp-arena-external-guess-input" class="tp-input" style="flex:1 1 260px;" placeholder="Paste external RECON-GUESS-v1 token from Challenger context…" value="${esc(a.externalGuessInput || '')}">
-          <button type="button" id="tp-arena-import-guess-btn" class="tp-btn tp-btn-sm" ${a.sealedChallenge ? '' : 'disabled'}>Import External Guess</button>
+          <button type="button" id="tp-arena-import-guess-btn" class="tp-btn tp-btn-sm" ${(a.activeChallengeCode || a.sealedChallenge?.challengeCode) ? '' : 'disabled'}>Import External Guess</button>
+        </div>
+
+        <div class="tp-controls-row" style="margin-bottom:8px;">
+          <input id="tp-arena-external-host-key-input" class="tp-input" style="flex:1 1 260px;" placeholder="Optional 3rd-Context Judge Reveal: paste RECON-KEY-v1 host unlock key…" value="${esc(a.externalHostKeyInput || '')}">
         </div>
 
         ${a.challengerPrompt ? `<pre class="tp-output" style="margin-bottom:8px;">${esc(a.challengerPrompt)}</pre>` : ''}
@@ -362,6 +439,9 @@ function renderPlayArena(body, plate, ctx) {
 
   const syncArenaInputs = () => {
     a.modeId = document.getElementById('tp-arena-mode')?.value || a.modeId;
+    a.isPractice = (document.getElementById('tp-arena-trial-class')?.value || 'PRACTICE_FIXTURE') === 'PRACTICE_FIXTURE';
+    const rawGrade = Number(document.getElementById('tp-arena-grade')?.value);
+    a.maskGradeIndex = Number.isInteger(rawGrade) && rawGrade >= 1 && rawGrade <= 4 ? rawGrade : 4;
     a.hostAlias = document.getElementById('tp-arena-host')?.value || '';
     a.roundTitle = document.getElementById('tp-arena-title')?.value || '';
     a.secretText = document.getElementById('tp-arena-secret')?.value || '';
@@ -373,7 +453,18 @@ function renderPlayArena(body, plate, ctx) {
     a.challengerAbstentions = document.getElementById('tp-arena-abstentions')?.value || '';
     a.externalCardInput = document.getElementById('tp-arena-external-card-input')?.value || '';
     a.externalGuessInput = document.getElementById('tp-arena-external-guess-input')?.value || '';
+    a.externalHostKeyInput = document.getElementById('tp-arena-external-host-key-input')?.value || '';
   };
+
+  document.getElementById('tp-arena-external-host-key-input')?.addEventListener('input', (ev) => {
+    a.externalHostKeyInput = ev.target.value || '';
+    const revealBtn = document.getElementById('tp-arena-reveal-btn');
+    if (revealBtn) {
+      const hasCard = Boolean(a.activeChallengeCode || a.sealedChallenge?.challengeCode);
+      const hasKey = Boolean(a.externalHostKeyInput.trim() || a.sealedChallenge?.hostUnlockCode);
+      revealBtn.disabled = !(hasCard && hasKey && a.lockedGuesses.length > 0);
+    }
+  });
 
   body.querySelectorAll('.tp-arena-fixture').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -393,7 +484,7 @@ function renderPlayArena(body, plate, ctx) {
   document.getElementById('tp-arena-automask-btn').addEventListener('click', () => {
     try {
       syncArenaInputs();
-      const masked = previewLocalMasking(a.secretText, 4);
+      const masked = previewLocalMasking(a.secretText, a.maskGradeIndex);
       if (masked?.maskedText) a.maskedClue = masked.maskedText;
       a.leakageReport = measureClueLeakage(a.secretText, a.maskedClue);
       a.lastError = '';
@@ -433,7 +524,7 @@ function renderPlayArena(body, plate, ctx) {
         secretText: a.secretText,
         keyFacts: facts,
         maskedClue: a.maskedClue,
-        isPractice: true,
+        isPractice: Boolean(a.isPractice),
       });
       if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
       a.sealedChallenge = sealed;
@@ -544,7 +635,7 @@ function renderPlayArena(body, plate, ctx) {
   });
 
   document.getElementById('tp-arena-import-guess-btn').addEventListener('click', () => {
-    if (!a.sealedChallenge) return;
+    if (!(a.activeChallengeCode || a.sealedChallenge?.challengeCode)) return;
     try {
       syncArenaInputs();
       const rawGuess = a.externalGuessInput.trim();
@@ -564,12 +655,14 @@ function renderPlayArena(body, plate, ctx) {
 
   document.getElementById('tp-arena-reveal-btn').addEventListener('click', async () => {
     const gen = ctx.getSessionGeneration?.();
-    if (!a.sealedChallenge || a.lockedGuesses.length === 0) return;
+    syncArenaInputs();
+    const challengeInput = a.activeChallengeCode || a.sealedChallenge?.challengeCode || '';
+    const hostUnlockInput = a.externalHostKeyInput.trim() || a.sealedChallenge?.hostUnlockCode || '';
+    if (!challengeInput || !hostUnlockInput || a.lockedGuesses.length === 0) return;
     try {
-      syncArenaInputs();
       const revealed = await revealAndScoreRound({
-        challengeInput: a.sealedChallenge.challengeCode,
-        hostUnlockInput: a.sealedChallenge.hostUnlockCode,
+        challengeInput,
+        hostUnlockInput,
         guessInputs: a.lockedGuesses.map((g) => g.guessCode),
         judgeAlias: a.hostAlias,
       });
@@ -609,6 +702,7 @@ function renderThomaWorkbench(body, plate, ctx, hasEmbeddedPyHost) {
           <button type="button" id="tp-thoma-wipe-op-btn" class="tp-btn tp-btn-danger tp-btn-sm">Wipe THOMA Operator Session RAM</button>
         </div>
         ${tc.bridgeProbeResult ? `<pre class="tp-output" style="margin-bottom:8px;">${esc(fmtJson(tc.bridgeProbeResult))}</pre>` : ''}
+        ${tc.pyHostDownloadStatus ? `<pre id="tp-py-host-verify-out" class="tp-output" style="margin-bottom:8px;">${esc(fmtJson(tc.pyHostDownloadStatus))}</pre>` : ''}
       </section>
 
       <section class="tp-module">
@@ -634,8 +728,12 @@ function renderThomaWorkbench(body, plate, ctx, hasEmbeddedPyHost) {
     renderLocus01(plate, ctx);
   });
 
-  document.getElementById('tp-thoma-download-py-btn').addEventListener('click', () => {
-    downloadEmbeddedPythonHost();
+  document.getElementById('tp-thoma-download-py-btn').addEventListener('click', async () => {
+    const gen = ctx.getSessionGeneration?.();
+    const res = await downloadEmbeddedPythonHost(ctx);
+    if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
+    tc.pyHostDownloadStatus = res;
+    renderLocus01(plate, ctx);
   });
 
   document.getElementById('tp-thoma-wipe-op-btn').addEventListener('click', async () => {
@@ -680,13 +778,20 @@ function renderThomaWorkbench(body, plate, ctx, hasEmbeddedPyHost) {
 function renderFrozenV21(body, plate, ctx) {
   const { state, v21Provenance, esc, fmtJson } = ctx;
   const fv = state.locus01.frozenV21;
+  const provStatus = v21Provenance.provenance_status || 'UNVERIFIED';
+  const provTone = provStatus === 'RUNTIME_BYTES_SHA256_VERIFIED'
+    ? 'ok'
+    : (provStatus === 'EMBEDDED_JSON_CORRUPTED' || provStatus === 'DIGEST_MISMATCH_HELD' || provStatus === 'HELD_VERIFICATION_UNAVAILABLE' ? 'hold' : 'warn');
+  const matNames = Object.keys(v21Provenance.materials || {}).length > 0
+    ? Object.keys(v21Provenance.materials)
+    : ['SALON_PARTICIPANT_SOP_V2_1.md', 'EVIDENCE_CAPSULE_V2_1.md', 'ADR_REGISTER_V2_1.md', 'RECONCILED_DEFECT_REGISTER_V2_1.json'];
 
   body.innerHTML = `
     <div class="tp-instrument-grid">
       <section class="tp-module">
         <div class="tp-module-head">
           <h3 class="tp-module-title">Frozen V2.1 (9d88e3c4) Interactive 7-Chamber Apparatus (Read-Only Direct Execution)</h3>
-          <span class="tp-pill" data-tone="ok">20/20 IMMUTABLE</span>
+          <span class="tp-pill" id="tp-v21-provenance-pill" data-tone="${provTone}">${esc(provStatus)}</span>
         </div>
         <div class="tp-controls-row">
           <button type="button" class="tp-btn tp-btn-sm tp-v21-run" data-ch="gatesAH">I · Gates A–H Qualification</button>
@@ -710,50 +815,141 @@ function renderFrozenV21(body, plate, ctx) {
 
       <section class="tp-module">
         <div class="tp-module-head">
-          <h3 class="tp-module-title">Verified Frozen V2.1 Participant Material Manifests &amp; Offline Reader (9d88e3c4)</h3>
-          <span class="tp-pill">${esc(v21Provenance.frozen_source_commit)}</span>
+          <h3 class="tp-module-title">Runtime-Verified Frozen V2.1 Participant Materials (R07.2 Byte-Identity Gate · 9d88e3c4)</h3>
+          <span class="tp-pill" data-tone="${provTone}">${esc(String(v21Provenance.frozen_source_commit || '').slice(0, 12))} · verified=${Boolean(v21Provenance.byte_verified)}</span>
         </div>
         <div class="tp-controls-row">
-          ${Object.keys(v21Provenance.materials || {}).length > 0
-            ? Object.entries(v21Provenance.materials).map(([name, info]) => `<button type="button" class="tp-btn tp-btn-sm tp-v21-material-btn" data-mat="${esc(name)}">Open ${esc(name)} (${info.bytes} B)</button>`).join('')
-            : ['SALON_PARTICIPANT_SOP_V2_1.md', 'EVIDENCE_CAPSULE_V2_1.md', 'ADR_REGISTER_V2_1.md', 'RECONCILED_DEFECT_REGISTER_V2_1.json'].map((name) => `<button type="button" class="tp-btn tp-btn-sm tp-v21-material-btn" data-mat="${esc(name)}">Open ${esc(name)}</button>`).join('')}
+          ${matNames.map((name) => {
+            const info = v21Provenance.materials?.[name];
+            const sz = info?.bytes ? ` (${info.bytes} B)` : '';
+            return `<button type="button" class="tp-btn tp-btn-sm tp-v21-material-btn" data-mat="${esc(name)}">Verify &amp; Open ${esc(name)}${sz}</button>
+              <button type="button" class="tp-btn tp-btn-sm tp-v21-material-dl-btn" data-mat="${esc(name)}">Verify &amp; Download ${esc(name)}</button>`;
+          }).join('')}
+          <button type="button" id="tp-v21-tamper-test-btn" class="tp-btn tp-btn-danger tp-btn-sm">Test Tampered-Byte R07.2 Hold</button>
         </div>
         <ul class="tp-list" style="margin-bottom:8px;">
           ${Object.keys(v21Provenance.materials || {}).length > 0
-            ? Object.entries(v21Provenance.materials).map(([name, info]) => `<li><code>${esc(name)}</code> — ${info.bytes} bytes · SHA-256 <code>${esc(info.sha256.slice(0, 24))}…</code> · embedded=${Boolean(info.base64)}</li>`).join('')
-            : `<li>${esc(v21Provenance.note || 'Frozen V2.1 materials verified read-only.')}</li>`}
+            ? Object.entries(v21Provenance.materials).map(([name, info]) => {
+                const mv = v21Provenance.material_verifications?.[name];
+                return `<li><code>${esc(name)}</code> — ${info.bytes} bytes · SHA-256 <code>${esc(info.sha256.slice(0, 24))}…</code> · runtime_status=<code>${esc(mv?.verificationStatus || 'ON_DEMAND_VERIFY')}</code></li>`;
+              }).join('')
+            : `<li>${esc(v21Provenance.note || 'Frozen V2.1 materials verified on demand via R07.2 runtime SHA-256 check.')}</li>`}
         </ul>
-        <pre id="tp-v21-material-viewer" class="tp-output">${fv.viewedMaterialText ? esc(fv.viewedMaterialText) : 'Select any Frozen V2.1 participant material above to read its verified immutable contents offline.'}</pre>
+        ${fv.tamperTestReport ? `<pre id="tp-v21-tamper-out" class="tp-output" style="margin-bottom:8px;">${esc(fmtJson(fv.tamperTestReport))}</pre>` : ''}
+        <pre id="tp-v21-material-viewer" class="tp-output">${fv.viewedMaterialText ? esc(fv.viewedMaterialText) : 'Select any Frozen V2.1 participant material above to verify its runtime SHA-256 byte identity before reading or downloading.'}</pre>
       </section>
     </div>
   `;
+
+  const loadAndVerifyFrozenMaterial = async (name) => {
+    const info = v21Provenance.materials?.[name];
+    let bytes = null;
+    let source = 'FETCH_HTTP';
+    if (info?.base64) {
+      const bin = atob(info.base64);
+      bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+      source = 'EMBEDDED_ARCHIVE';
+    } else {
+      const resp = await fetch(`../materials/${name}`);
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      bytes = new Uint8Array(await resp.arrayBuffer());
+    }
+    const verdict = await verifyFrozenMaterialBytes({
+      name,
+      bytes,
+      source,
+      embeddedDeclaredSha256: info?.sha256 || null,
+      digestFn: ctx.runtimeSha256Hex,
+    });
+    return { bytes, verdict };
+  };
 
   body.querySelectorAll('.tp-v21-material-btn').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const gen = ctx.getSessionGeneration?.();
       const name = btn.dataset.mat;
-      const info = v21Provenance.materials?.[name];
       try {
-        let text = '';
-        if (info?.base64) {
-          const bin = atob(info.base64);
-          const u8 = new Uint8Array(bin.length);
-          for (let i = 0; i < bin.length; i += 1) u8[i] = bin.charCodeAt(i);
-          text = new TextDecoder('utf-8').decode(u8);
-        } else {
-          const resp = await fetch(`../materials/${name}`);
-          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-          text = await resp.text();
-        }
+        const { bytes, verdict } = await loadAndVerifyFrozenMaterial(name);
         if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
-        fv.viewedMaterialText = `=== ${name} (Frozen 9d88e3c4) ===\n${text}`;
+        fv.materialVerificationReport = verdict;
+        if (verdict.verificationStatus === VERIFICATION_STATES.VERIFIED_FROZEN_BYTE_IDENTITY && verdict.byteIdentityVerified && !verdict.renderSuppressed) {
+          const text = new TextDecoder('utf-8').decode(bytes);
+          fv.viewedMaterialText = `=== ${name} (VERIFIED_FROZEN_BYTE_IDENTITY · SHA-256 ${verdict.computedSha256}) ===\n${text}`;
+        } else {
+          fv.viewedMaterialText = `R07.2 RENDER SUPPRESSED (${verdict.verificationStatus}): ${fmtJson(verdict)}`;
+        }
       } catch (err) {
         if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
-        fv.viewedMaterialText = `Failed to load ${name}: ${String(err?.message || err)}`;
+        fv.viewedMaterialText = `R07.2 RETRIEVAL_UNAVAILABLE for ${name}: ${String(err?.message || err)}`;
       }
       const viewer = document.getElementById('tp-v21-material-viewer');
       if (viewer) viewer.textContent = fv.viewedMaterialText;
     });
+  });
+
+  body.querySelectorAll('.tp-v21-material-dl-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const gen = ctx.getSessionGeneration?.();
+      const name = btn.dataset.mat;
+      try {
+        const { bytes, verdict } = await loadAndVerifyFrozenMaterial(name);
+        if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
+        fv.materialVerificationReport = verdict;
+        if (verdict.verificationStatus === VERIFICATION_STATES.VERIFIED_FROZEN_BYTE_IDENTITY && verdict.byteIdentityVerified && verdict.downloadPermitted && !verdict.renderSuppressed) {
+          const mime = name.endsWith('.json') ? 'application/json' : 'text/markdown';
+          const blob = new Blob([bytes], { type: `${mime};charset=utf-8` });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = name;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          fv.viewedMaterialText = `=== DOWNLOAD PERMITTED: ${name} (VERIFIED_FROZEN_BYTE_IDENTITY · SHA-256 ${verdict.computedSha256}) ===`;
+        } else {
+          fv.viewedMaterialText = `R07.2 DOWNLOAD SUPPRESSED (${verdict.verificationStatus}): ${fmtJson(verdict)}`;
+        }
+      } catch (err) {
+        if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
+        fv.viewedMaterialText = `R07.2 DOWNLOAD BLOCKED for ${name}: ${String(err?.message || err)}`;
+      }
+      const viewer = document.getElementById('tp-v21-material-viewer');
+      if (viewer) viewer.textContent = fv.viewedMaterialText;
+    });
+  });
+
+  document.getElementById('tp-v21-tamper-test-btn').addEventListener('click', async () => {
+    const gen = ctx.getSessionGeneration?.();
+    const targetName = 'SALON_PARTICIPANT_SOP_V2_1.md';
+    try {
+      const { bytes } = await loadAndVerifyFrozenMaterial(targetName);
+      if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
+      const tampered = new Uint8Array(bytes);
+      tampered[0] ^= 0xff;
+      const verdict = await verifyFrozenMaterialBytes({
+        name: targetName,
+        bytes: tampered,
+        source: 'SYNTHETIC_1BYTE_TAMPER_CONTROL',
+        digestFn: ctx.runtimeSha256Hex,
+      });
+      if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
+      fv.tamperTestReport = {
+        negative_control: '1_BYTE_FLIPPED_R07_2',
+        name: targetName,
+        verificationStatus: verdict.verificationStatus,
+        byteIdentityVerified: verdict.byteIdentityVerified,
+        renderSuppressed: verdict.renderSuppressed,
+        downloadPermitted: verdict.downloadPermitted,
+        expectedFrozenSha256: verdict.expectedFrozenSha256,
+        computedSha256: verdict.computedSha256,
+      };
+    } catch (err) {
+      if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
+      fv.tamperTestReport = { negative_control: '1_BYTE_FLIPPED_R07_2', error: String(err?.message || err) };
+    }
+    renderLocus01(plate, ctx);
   });
 
   body.querySelectorAll('.tp-v21-run').forEach((btn) => {
@@ -784,15 +980,36 @@ function renderFrozenV21(body, plate, ctx) {
           const hp = runFullHushSyntaxPipeline('Trust is not a tactic. Fracture is not a format.');
           const ss = await runPhilologicalSightSetting({ seed: 6132026 });
           if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
-          fv.hushSight = { hush_mask_id: hp.mask_id, detached_recomposition: hp.detached_recomposition_achieved, sight_setting_keys: Object.keys(ss || {}).slice(0, 8) };
+          fv.hushSight = {
+            hush_mask_id: hp.mask_id,
+            detached_recomposition: hp.detached_recomposition_achieved,
+            sight_setting_schema: ss.schema,
+            coordinate_count: ss.coordinate_count,
+            passage_count: ss.passage_count,
+            operator_count: ss.operator_count,
+            canonical_hush_non_interference: ss.canonical_hush_non_interference,
+          };
         } else if (ch === 'geomSvd') {
           const aniso = runAnisotropicVisibilityExperiment();
           const cont = runContractionVsErasureExperiment();
-          fv.geomSvd = { anisotropic_keys: Object.keys(aniso || {}).slice(0, 6), contraction_keys: Object.keys(cont || {}).slice(0, 6) };
+          fv.geomSvd = {
+            anisotropic_schema: aniso.schema,
+            source_eigenvalues: aniso.source_eigenvalues,
+            protected_coordinate_index: aniso.protected_coordinate_index,
+            contraction_schema: cont.schema,
+            contraction_does_not_entail_erasure_proven: cont.contraction_does_not_entail_erasure_proven,
+          };
         } else if (ch === 'philRupture') {
           const ep = runAdversarialEpistemologyBattery({ seed: 6132026 });
           const rup = runRuptureDiscriminationSuite({ seed: 6132026 });
-          fv.philRupture = { epistemology_keys: Object.keys(ep || {}).slice(0, 6), rupture_keys: Object.keys(rup || {}).slice(0, 6) };
+          fv.philRupture = {
+            epistemology_schema: ep.schema,
+            epistemology_passed: ep.passed,
+            epistemology_score: `${ep.passed_count}/${ep.total_count}`,
+            rupture_schema: rup.schema,
+            rupture_passed: rup.passed,
+            rupture_score: `${rup.passed_count}/${rup.total_count}`,
+          };
         } else if (ch === 'salonCustody') {
           const draft = createSalonChallengeDraft({
             challengeId: 'SALON-V21-PRACTICE-613',
@@ -829,6 +1046,18 @@ function renderFrozenV21(body, plate, ctx) {
 // ============================================================================
 // 1D. SPYGLASS DUAL-APERTURE · BELL ARCHIVE EXPEDITION · 5-WAY CUSTODY/EXIT
 // ============================================================================
+function parseMatrixCsv(csvText) {
+  const rows = String(csvText || '')
+    .split(';')
+    .map((r) => r.trim())
+    .filter(Boolean)
+    .map((r) => r.split(',').map((v) => Number(v.trim())));
+  if (rows.length === 0 || rows.some((r) => r.length === 0 || r.length !== rows[0].length || r.some((x) => !Number.isFinite(x)))) {
+    return null;
+  }
+  return rows;
+}
+
 function renderSpyglassBellExit(body, plate, ctx) {
   const { state, esc, fmtJson } = ctx;
   const obs = state.locus01.observatory;
@@ -840,7 +1069,21 @@ function renderSpyglassBellExit(body, plate, ctx) {
           <h3 class="tp-module-title">Room 2 · Spyglass Dual-Aperture Matrix Conditioning &amp; Undeclared-Prior Audit</h3>
           <button type="button" id="tp-run-spyglass-btn" class="tp-btn tp-btn-primary tp-btn-sm">Run Spyglass Dual-Aperture Audit</button>
         </div>
-        <pre class="tp-output">${obs.spyglassResult ? esc(fmtJson(obs.spyglassResult)) : 'Click Run Spyglass Dual-Aperture Audit to execute calibrateSpyglassAperture() and auditCounterpartyAperture().'}</pre>
+        <div class="tp-controls-row">
+          <label class="tp-label" for="tp-spyglass-op-input" style="margin:0;">Operator Matrix (rows ;-sep):</label>
+          <input id="tp-spyglass-op-input" class="tp-input" style="flex:1 1 180px;" value="${esc(obs.spyglassOperatorCsv)}">
+          <label class="tp-label" for="tp-spyglass-unc-select" style="margin:0;">Uncertainty:</label>
+          <select id="tp-spyglass-unc-select" class="tp-select" style="width:auto;">
+            <option value="VALID_DECLARED" ${obs.spyglassUncertaintyStatus === 'VALID_DECLARED' ? 'selected' : ''}>VALID_DECLARED</option>
+            <option value="UNDECLARED" ${obs.spyglassUncertaintyStatus === 'UNDECLARED' ? 'selected' : ''}>UNDECLARED (Abstain Gate)</option>
+          </select>
+          <label class="tp-label" for="tp-spyglass-covspace-select" style="margin:0;">Cov Space:</label>
+          <select id="tp-spyglass-covspace-select" class="tp-select" style="width:auto;">
+            <option value="OBSERVATION_NOISE" ${obs.spyglassCovSpace === 'OBSERVATION_NOISE' ? 'selected' : ''}>OBSERVATION_NOISE</option>
+            <option value="UNIT_ISOTROPIC_DECLARED" ${obs.spyglassCovSpace === 'UNIT_ISOTROPIC_DECLARED' ? 'selected' : ''}>UNIT_ISOTROPIC_DECLARED</option>
+          </select>
+        </div>
+        <pre id="tp-spyglass-out" class="tp-output">${obs.spyglassResult ? esc(fmtJson(obs.spyglassResult)) : 'Click Run Spyglass Dual-Aperture Audit to execute calibrateSpyglassAperture() and auditCounterpartyAperture().'}</pre>
       </section>
 
       <section class="tp-module">
@@ -848,7 +1091,20 @@ function renderSpyglassBellExit(body, plate, ctx) {
           <h3 class="tp-module-title">Room 3 · Bell Archive Expedition &amp; Harbor Relay Forensics (${bellArchiveChapters.length} Chapters)</h3>
           <button type="button" id="tp-run-bell-btn" class="tp-btn tp-btn-primary tp-btn-sm">Run Bell Archive Voyage &amp; Forensics</button>
         </div>
-        <pre class="tp-output">${obs.bellResult ? esc(fmtJson(obs.bellResult)) : 'Click Run Bell Archive Voyage & Forensics to execute makeBellCase(), runBellVoyage(), and demoHarborRelayPracticeCase().'}</pre>
+        <div class="tp-controls-row">
+          <label class="tp-label" for="tp-bell-chapter-select" style="margin:0;">Chapter:</label>
+          <select id="tp-bell-chapter-select" class="tp-select" style="width:auto;">
+            ${bellArchiveChapters.map((ch, idx) => `<option value="${idx}" ${Number(obs.bellChapterIndex) === idx ? 'selected' : ''}>#${idx} — ${esc(ch.title || ch.id || `Chapter ${idx}`)}</option>`).join('')}
+          </select>
+          <label class="tp-label" for="tp-bell-seed-input" style="margin:0;">Seed:</label>
+          <input id="tp-bell-seed-input" type="number" class="tp-input" style="width:110px;" value="${esc(String(obs.bellSeed))}">
+          <label class="tp-label" for="tp-bell-hard-select" style="margin:0;">Hard Mode:</label>
+          <select id="tp-bell-hard-select" class="tp-select" style="width:auto;">
+            <option value="false" ${!obs.bellHardMode ? 'selected' : ''}>Standard</option>
+            <option value="true" ${obs.bellHardMode ? 'selected' : ''}>Hard</option>
+          </select>
+        </div>
+        <pre id="tp-bell-out" class="tp-output">${obs.bellResult ? esc(fmtJson(obs.bellResult)) : 'Click Run Bell Archive Voyage & Forensics to execute runBellVoyage(), demoHarborRelayPracticeCase(), and inspectSpecimenForensics().'}</pre>
       </section>
 
       <section class="tp-module">
@@ -856,43 +1112,87 @@ function renderSpyglassBellExit(body, plate, ctx) {
           <h3 class="tp-module-title">Room 4 · 5-Way Separated Custody/Exit &amp; External Verifier Export Contract</h3>
           <button type="button" id="tp-run-custody-btn" class="tp-btn tp-btn-primary tp-btn-sm">Run Custody Posture &amp; Pre-Egress Firewall</button>
         </div>
-        <pre class="tp-output">${obs.custodyResult ? esc(fmtJson(obs.custodyResult)) : 'Click Run Custody Posture & Pre-Egress Firewall to execute describeOperatorBoundaryPosture(), buildExportContract(), and inspectPreEgressFirewall().'}</pre>
+        <div class="tp-controls-row">
+          <button type="button" id="tp-exit5-quiet-btn" class="tp-btn tp-btn-sm">1. Visual Rest (Quiet Mode)</button>
+          <button type="button" id="tp-exit5-shutter-btn" class="tp-btn tp-btn-sm">2. Privacy Shutter (U+2E3B Veil)</button>
+          <button type="button" id="tp-exit5-case-reset-btn" class="tp-btn tp-btn-sm">3. Case Reset (Locus 01 Only)</button>
+          <button type="button" id="tp-exit5-storage-audit-btn" class="tp-btn tp-btn-sm">4. Scoped Storage Cleanup Audit</button>
+          <button type="button" id="tp-exit5-verified-exit-btn" class="tp-btn tp-btn-danger tp-btn-sm">5. Verified Exit &amp; Relock</button>
+        </div>
+        ${obs.exitAuditReport ? `<pre id="tp-exit5-audit-out" class="tp-output" style="margin-bottom:8px;">${esc(fmtJson(obs.exitAuditReport))}</pre>` : ''}
+        <pre id="tp-custody-out" class="tp-output">${obs.custodyResult ? esc(fmtJson(obs.custodyResult)) : 'Click Run Custody Posture & Pre-Egress Firewall to execute describeOperatorBoundaryPosture(), buildExportContract(), and inspectPreEgressFirewall().'}</pre>
       </section>
     </div>
   `;
 
+  document.getElementById('tp-exit5-quiet-btn').addEventListener('click', () => {
+    ctx.toggleQuietMode?.();
+  });
+  document.getElementById('tp-exit5-shutter-btn').addEventListener('click', () => {
+    ctx.openRestVeil?.();
+  });
+  document.getElementById('tp-exit5-case-reset-btn').addEventListener('click', () => {
+    ctx.resetLocus01Case?.();
+  });
+  document.getElementById('tp-exit5-storage-audit-btn').addEventListener('click', () => {
+    obs.exitAuditReport = clearScopedObservatoryStorage();
+    renderLocus01(plate, ctx);
+  });
+  document.getElementById('tp-exit5-verified-exit-btn').addEventListener('click', () => {
+    ctx.onPurgeAndRelock?.();
+  });
+
   document.getElementById('tp-run-spyglass-btn').addEventListener('click', () => {
+    obs.spyglassOperatorCsv = document.getElementById('tp-spyglass-op-input')?.value || obs.spyglassOperatorCsv;
+    obs.spyglassUncertaintyStatus = document.getElementById('tp-spyglass-unc-select')?.value || obs.spyglassUncertaintyStatus;
+    obs.spyglassCovSpace = document.getElementById('tp-spyglass-covspace-select')?.value || obs.spyglassCovSpace;
     try {
+      const parsedOp = parseMatrixCsv(obs.spyglassOperatorCsv);
+      if (!parsedOp) {
+        obs.spyglassResult = { error: 'INVALID_OPERATOR_MATRIX_CSV: Provide rectangular semicolon-separated numeric rows (e.g. 1,0.25;0.25,1).' };
+        renderLocus01(plate, ctx);
+        return;
+      }
+      const cols = parsedOp[0].length;
+      const candProbes = Array.from({ length: cols }, (_, idx) => Array.from({ length: cols }, (__, j) => (idx === j ? 1 : 0)));
+      const covDim = parsedOp.length + 1;
+      const obsCov = Array.from({ length: covDim }, (_, i) => Array.from({ length: covDim }, (__, j) => (i === j ? 1 : (Math.abs(i - j) === 1 && i < 2 && j < 2 ? 0.2 : 0))));
       const cal = calibrateSpyglassAperture({
-        currentOperator: [[1, 0.25], [0.25, 1]],
-        candidateProbes: [[1, 0], [0, 1]],
-        uncertaintyStatus: 'VALID_DECLARED',
-        covarianceSpace: 'OBSERVATION_NOISE',
-        observationNoiseCovariance: [[1, 0.2, 0], [0.2, 1, 0], [0, 0, 1]],
+        currentOperator: parsedOp,
+        candidateProbes: candProbes,
+        uncertaintyStatus: obs.spyglassUncertaintyStatus,
+        covarianceSpace: obs.spyglassCovSpace,
+        observationNoiseCovariance: obs.spyglassCovSpace === 'OBSERVATION_NOISE' ? obsCov : null,
       });
       const cp = auditCounterpartyAperture({
-        queryRows: [[1, 1], [1, 1]],
-        uncertaintyStatus: 'VALID_DECLARED',
-        covarianceSpace: 'UNIT_ISOTROPIC_DECLARED',
-        priorHypothesisB: 'Rank-1 counterparty projection audit',
+        queryRows: parsedOp,
+        uncertaintyStatus: obs.spyglassUncertaintyStatus,
+        covarianceSpace: obs.spyglassCovSpace === 'OBSERVATION_NOISE' ? 'UNIT_ISOTROPIC_DECLARED' : obs.spyglassCovSpace,
+        priorHypothesisB: 'Interactive counterparty projection audit',
       });
       obs.spyglassResult = {
         calibrated: {
           schema: cal.schema,
           apertureVersion: cal.apertureVersion,
           statusBadge: cal.statusBadge,
+          operatorDeficitClass: cal.operatorDeficitClass ?? cal.audit?.operator_deficit_class ?? null,
+          errorCode: cal.errorCode ?? cal.audit?.error_code ?? null,
           replay_stability: cal.classification_replay_stability,
           svd: cal.svd,
           rawOperatorSvd: cal.rawOperatorSvd,
         },
-        counterparty_rank1_nullspace: {
+        counterparty_audit: {
           status: cp.status,
           rank: cp.rank,
           remainingNullity: cp.remainingNullity,
+          nullspaceDimension: cp.nullspaceDimension,
+          zeroColumnIndices: cp.zeroColumnIndices,
+          activeColumnIndices: cp.activeColumnIndices,
           blindAxisIndices: cp.blindAxisIndices,
           nullspaceBasis: cp.nullspaceBasis,
           resolvedFraction: cp.resolvedFraction,
           nullityFraction: cp.nullityFraction,
+          dualApertureStealth: cp.dualApertureStealth,
         },
       };
     } catch (err) {
@@ -902,16 +1202,30 @@ function renderSpyglassBellExit(body, plate, ctx) {
   });
 
   document.getElementById('tp-run-bell-btn').addEventListener('click', () => {
+    obs.bellChapterIndex = Number(document.getElementById('tp-bell-chapter-select')?.value || 0);
+    obs.bellSeed = Number(document.getElementById('tp-bell-seed-input')?.value || 613);
+    obs.bellHardMode = document.getElementById('tp-bell-hard-select')?.value === 'true';
     try {
       const demo = demoHarborRelayPracticeCase();
       const firstSpecimen = Array.isArray(demo.specimens) ? demo.specimens[0] : null;
       const specAudit = firstSpecimen ? inspectSpecimenForensics(firstSpecimen.text, firstSpecimen.title) : null;
-      const voy = runBellVoyage(0, 613, false);
+      const voy = runBellVoyage(obs.bellChapterIndex, obs.bellSeed, obs.bellHardMode);
       obs.bellResult = {
         chapter_count: bellArchiveChapters.length,
+        selected_chapter_index: obs.bellChapterIndex,
+        seed: obs.bellSeed,
+        hard_mode: obs.bellHardMode,
         practice_fixture_id: demo.practice_fixture_id,
         manifestly_fictional: demo.manifestly_fictional,
-        specimen_forensics: specAudit ? { title: firstSpecimen.title, ok: true, keys: Object.keys(specAudit).slice(0, 8) } : null,
+        specimen_forensics: specAudit
+          ? {
+              title: specAudit.title,
+              provenance_status: specAudit.provenance?.status ?? 'ABSENT',
+              cryptographic_replay_verified: Boolean(specAudit.provenance?.cryptographicReplayVerified),
+              pii_match_count: Array.isArray(specAudit.piiMatches) ? specAudit.piiMatches.length : 0,
+              stylometry: specAudit.stylometry,
+            }
+          : null,
         voyage_title: voy.title,
         voyage_worlds: voy.worlds?.length,
         voyage_probes: voy.probes?.length,
@@ -1015,6 +1329,9 @@ function renderQuadLocalApi(body, plate, ctx) {
     liveRpcAudit: faultState.sybilCover ? sybilRpcAudit : cleanRpcAudit,
     airgapVerified: tc.airgapVerified,
     operatorConfirmedBroadcast: tc.operatorConfirmedBroadcast,
+    publicMempoolFunding: Boolean(tc.publicMempoolFunding),
+    atomicPreCallExtcodehashGuard: Boolean(tc.atomicPreCallExtcodehashGuard),
+    predatorAssay: livePredator,
   });
 
   body.innerHTML = `

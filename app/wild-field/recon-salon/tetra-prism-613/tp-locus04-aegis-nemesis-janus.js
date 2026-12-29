@@ -132,6 +132,61 @@ const EXP_XVII_SUMMARY = Object.freeze([
   { id: 'H17-4', scope: '7-Point Amplitude Sensitivity Curve (alpha in [0, 0.32])', result: 'Optimal legibility-vs-evasion crossover pinned at alpha*=0.16' },
 ]);
 
+const DEFAULT_BAY2_TIMESTAMPS_CSV = '0, 31000, 97000, 211000, 389000, 613000, 947000, 1423000, 1987000, 2659000, 3413000, 4297000, 5303000, 6421000, 7699000';
+
+// RP-TP-54.1: Normalize offline JANUS v1/v2 Six-Stratum ev_external_empirical to strict Western Horizon wall ('NOT_RUN')
+function normalizeOfflineWesternHorizonStratum(node) {
+  if (node === null || node === undefined || typeof node !== 'object') return node;
+  if (Array.isArray(node)) {
+    return node.map((item) => normalizeOfflineWesternHorizonStratum(item));
+  }
+  const out = {};
+  let reclassified = false;
+  for (const [k, v] of Object.entries(node)) {
+    if (k === 'ev_external_empirical') {
+      if (typeof v === 'string' && v !== 'NOT_RUN') {
+        out[k] = 'NOT_RUN';
+        out.legacy_ev_external_empirical_original = v;
+        reclassified = true;
+      } else if (v && typeof v === 'object' && v.status && v.status !== 'NOT_RUN') {
+        out[k] = { ...normalizeOfflineWesternHorizonStratum(v), status: 'NOT_RUN', empirical_replication_count: 0 };
+        out.legacy_ev_external_empirical_original = v.status;
+        reclassified = true;
+      } else {
+        out[k] = normalizeOfflineWesternHorizonStratum(v);
+      }
+    } else if (k === 'evidence_strata' && Array.isArray(v)) {
+      out[k] = v.map((entry) => {
+        if (typeof entry === 'string' && entry.startsWith('ev_external_empirical:') && entry !== 'ev_external_empirical:NOT_RUN') {
+          reclassified = true;
+          return 'ev_external_empirical:NOT_RUN';
+        }
+        return normalizeOfflineWesternHorizonStratum(entry);
+      });
+    } else {
+      out[k] = normalizeOfflineWesternHorizonStratum(v);
+    }
+  }
+  if (reclassified) {
+    out.legacy_local_checkpoint_witness_reclassified_to = 'ev_local_vm_execution';
+  }
+  return out;
+}
+
+function parseStrictStrobeTimestamps(csvText) {
+  const tokens = String(csvText || '').split(/[,\s]+/).map((x) => x.trim()).filter(Boolean);
+  const nums = tokens.map(Number);
+  if (nums.length < 13 || nums.some((x) => !Number.isFinite(x))) {
+    return { valid: false, error: 'BAY2_INVALID_TIMESTAMPS_MIN_13_STRICTLY_INCREASING', timestamps: [] };
+  }
+  for (let i = 1; i < nums.length; i += 1) {
+    if (!(nums[i] > nums[i - 1])) {
+      return { valid: false, error: `BAY2_NON_MONOTONIC_TIMESTAMP_AT_INDEX_${i}`, timestamps: [] };
+    }
+  }
+  return { valid: true, error: null, timestamps: nums };
+}
+
 export function createDefaultLocus04State() {
   return {
     subtab: 'AEGIS_613_BAYS',
@@ -146,6 +201,7 @@ export function createDefaultLocus04State() {
     // AEGIS Bay II (Hush Lockbox + 8-Feature Stylometry + Strobe — RP-TP-26 Option A & RP-TP-46.2)
     bay2Source: 'Harbor record EXHIBIT-613 logged on 2026-12-28 confirms Case CASE-0613 integrity.',
     bay2Candidate: 'Harbor record EXHIBIT-613 logged on 2026-12-28 confirms Case CASE-0613 integrity.',
+    bay2TimestampsCsv: DEFAULT_BAY2_TIMESTAMPS_CSV,
     bay2Result: null,
     // AEGIS Bay III (F_613 1-Cocycle Vault + Vault V3 + Synergy Ledger)
     cycleM: 4,
@@ -164,6 +220,7 @@ export function createDefaultLocus04State() {
     airlockProbe: null,
     localApiProbe: null,
     // Offline-only NEMESIS + JANUS v1/v2 live results
+    offlineVaultV2Plaintext: 'TD613_SYNTHETIC_VAULT_V2_CHECK',
     offlineOutputs: {},
   };
 }
@@ -350,6 +407,7 @@ export function renderLocus04(plate, ctx) {
       aegis_bay4_antistrobe: s.antiStrobeReport,
       janus_coevolution: s.coevolution,
       airlock_probe: s.airlockProbe,
+      offline_outputs: s.offlineOutputs,
     });
   });
 
@@ -429,6 +487,10 @@ function renderAegisBays(body, plate, ctx) {
             <textarea id="tp-bay2-cand" class="tp-textarea">${esc(s.bay2Candidate)}</textarea>
           </div>
         </div>
+        <div style="margin-bottom:8px;">
+          <label class="tp-label" for="tp-bay2-timestamps">Observed Event Timestamps (ms, comma-separated, ≥13 strictly increasing)</label>
+          <input id="tp-bay2-timestamps" class="tp-input" value="${esc(s.bay2TimestampsCsv)}">
+        </div>
         <div class="tp-controls-row">
           <button type="button" id="tp-aegis-bay2-drop" class="tp-btn tp-btn-danger tp-btn-sm">Test Hostile LLM-Paraphrase Drop</button>
         </div>
@@ -451,7 +513,7 @@ function renderAegisBays(body, plate, ctx) {
         </div>
         <div class="tp-controls-row">
           <label style="display:inline-flex; align-items:center; gap:8px; font-size:13px; min-height:44px; cursor:pointer;">
-            <input type="checkbox" id="tp-edge-det-seed-chk" ${s.deterministicCalibrationSeed ? 'checked' : ''} style="width:20px; height:20px;">
+            <input type="checkbox" id="tp-edge-det-seed-chk" ${s.deterministicCalibrationSeed ? 'checked' : ''}>
             Deterministic Calibration Seed (R05 · Unchecked = Fresh CSPRNG)
           </label>
         </div>
@@ -556,19 +618,23 @@ function renderAegisBays(body, plate, ctx) {
   });
 
   document.getElementById('tp-aegis-img-upload').addEventListener('change', (ev) => {
+    const gen = ctx.getSessionGeneration?.();
     const file = ev.target.files?.[0];
     ev.target.value = '';
     if (!file) return;
     const img = new Image();
     const url = URL.createObjectURL(file);
     img.onload = () => {
-      const c2d = forgeCanvas.getContext('2d');
-      c2d.clearRect(0, 0, forgeCanvas.width, forgeCanvas.height);
-      c2d.drawImage(img, 0, 0, forgeCanvas.width, forgeCanvas.height);
-      s.uploadedImageData = c2d.getImageData(0, 0, forgeCanvas.width, forgeCanvas.height);
-      s.forgeImageLoaded = true;
       URL.revokeObjectURL(url);
-      const m = renderForgeOnCanvas(forgeCanvas, s.alpha, s.uploadedImageData, s.cloakMode);
+      if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
+      const liveCanvas = document.getElementById('tp-aegis-forge-canvas');
+      if (!liveCanvas) return;
+      const c2d = liveCanvas.getContext('2d');
+      c2d.clearRect(0, 0, liveCanvas.width, liveCanvas.height);
+      c2d.drawImage(img, 0, 0, liveCanvas.width, liveCanvas.height);
+      s.uploadedImageData = c2d.getImageData(0, 0, liveCanvas.width, liveCanvas.height);
+      s.forgeImageLoaded = true;
+      const m = renderForgeOnCanvas(liveCanvas, s.alpha, s.uploadedImageData, s.cloakMode);
       s.forgePsnrDb = m.psnrDb;
       s.forgeStrokeNcc = m.strokeNcc;
       const mp = document.getElementById('tp-forge-metrics-pill');
@@ -582,12 +648,14 @@ function renderAegisBays(body, plate, ctx) {
 
   const runBay2 = (overrideCand = null) => {
     s.bay2Source = document.getElementById('tp-bay2-src').value;
+    s.bay2TimestampsCsv = document.getElementById('tp-bay2-timestamps')?.value || s.bay2TimestampsCsv;
     if (overrideCand !== null) {
       s.bay2Candidate = overrideCand;
       document.getElementById('tp-bay2-cand').value = overrideCand;
     } else {
       s.bay2Candidate = document.getElementById('tp-bay2-cand').value;
     }
+    const tsParsed = parseStrictStrobeTimestamps(s.bay2TimestampsCsv);
     const lockbox = buildProtectedLiteralLockbox({ sourceText: s.bay2Source });
     const verify = verifyProtectedLiteralLockbox(lockbox, s.bay2Candidate);
     const residue = scoreSourceResidue({ sourceText: s.bay2Source, outputText: s.bay2Candidate });
@@ -596,30 +664,29 @@ function renderAegisBays(body, plate, ctx) {
     const deltaVec = Object.fromEntries(
       Object.keys(srcVec).map((k) => [k, Number((candVec[k] - srcVec[k]).toFixed(4))]),
     );
-    // RP-TP-46.3: >= 13 timestamps (15 events => 14 intervals >= 12) feeding all 5 anti-strobe detectors
-    const strobeTimestamps = [
-      0, 31000, 97000, 211000, 389000, 613000, 947000, 1423000,
-      1987000, 2659000, 3413000, 4297000, 5303000, 6421000, 7699000,
-    ];
-    const dftStrobe = analyzeSpectralPeriodicityDft(strobeTimestamps);
-    const rfStrobe = analyzeSpectralPeriodicityRayleighFisher(strobeTimestamps);
-    const clockDecoupling = evaluatePedagogueClockDecouplingAndAntiStrobe({
-      observedTimestampsMs: strobeTimestamps,
-      seed: 613,
-    });
+    const antiStrobeBlock = tsParsed.valid
+      ? {
+          valid: true,
+          event_count: tsParsed.timestamps.length,
+          interval_count: tsParsed.timestamps.length - 1,
+          dft: analyzeSpectralPeriodicityDft(tsParsed.timestamps),
+          rayleigh_fisher: analyzeSpectralPeriodicityRayleighFisher(tsParsed.timestamps),
+          clock_decoupling: evaluatePedagogueClockDecouplingAndAntiStrobe({
+            observedTimestampsMs: tsParsed.timestamps,
+            seed: 613,
+          }),
+        }
+      : {
+          valid: false,
+          error_code: tsParsed.error,
+        };
     s.bay2Result = {
       lockbox_initial: lockbox,
       lockbox_count: lockbox.lockedCount ?? 0,
       lockbox_verify: verify,
       source_residue: residue,
       stylometry_8_feature_delta: { source: srcVec, candidate: candVec, delta: deltaVec },
-      anti_strobe: {
-        event_count: strobeTimestamps.length,
-        interval_count: strobeTimestamps.length - 1,
-        dft: dftStrobe,
-        rayleigh_fisher: rfStrobe,
-        clock_decoupling: clockDecoupling,
-      },
+      anti_strobe: antiStrobeBlock,
     };
     document.getElementById('tp-aegis-bay2-out').textContent = fmtJson(s.bay2Result);
   };
@@ -656,26 +723,19 @@ function renderAegisBays(body, plate, ctx) {
   document.getElementById('tp-vault-run-btn').addEventListener('click', async () => {
     const gen = ctx.getSessionGeneration?.();
     s.manifestText = document.getElementById('tp-vault-manifest-input').value || 'td613:synthetic-case';
-    if (containsProhibitedWalletCredentialInput(s.manifestText)) {
-      const apiRes = await standaloneEngine.handle('POST', '/local-api/unbraided/janus-v4-bridge', {
-        case_digest_or_manifest: s.manifestText,
-        cycle_m: s.cycleM,
-        context: JANUS613_V3_AIRLOCK,
-      });
-      if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
-      s.vaultApiReport = {
-        http_status: apiRes.status,
-        ok: apiRes.json.ok,
-        error_code: apiRes.json.error_code || 'WALLET_CREDENTIAL_INPUT_PROHIBITED_IN_CASE_VAULT',
-      };
-    } else {
-      const vRes = shardAndVerifyThomaCaseVaultV3({
-        caseDigestOrManifest: s.manifestText,
-        cycleM: s.cycleM,
-        runTamperNegativeControl: true,
-      });
-      s.vaultApiReport = { http_status: 200, ok: true, vault_v3: vRes };
-    }
+    const apiRes = await standaloneEngine.handle('POST', '/local-api/janus/vault-v3-roundtrip', {
+      case_digest_or_manifest: s.manifestText,
+      cycle_m: s.cycleM,
+    });
+    if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
+    s.vaultApiReport = apiRes.json.ok
+      ? { http_status: apiRes.status, ok: true, route: '/local-api/janus/vault-v3-roundtrip', vault_v3: apiRes.json.data }
+      : {
+          http_status: apiRes.status,
+          ok: false,
+          route: '/local-api/janus/vault-v3-roundtrip',
+          error_code: apiRes.json.error_code || 'WALLET_CREDENTIAL_INPUT_PROHIBITED_IN_CASE_VAULT',
+        };
     const outEl = document.getElementById('tp-vault-out');
     if (outEl) outEl.textContent = fmtJson(s.vaultApiReport);
   });
@@ -692,7 +752,12 @@ function renderAegisBays(body, plate, ctx) {
 
   const buildManifestEdgeVault = () => {
     const liveManifest = document.getElementById('tp-vault-manifest-input')?.value;
-    if (liveManifest) s.manifestText = liveManifest;
+    if (liveManifest !== undefined) s.manifestText = liveManifest || 'td613:synthetic-case';
+    if (containsProhibitedWalletCredentialInput(s.manifestText)) {
+      const err = new Error('WALLET_CREDENTIAL_INPUT_PROHIBITED_IN_CASE_VAULT');
+      err.code = 'WALLET_CREDENTIAL_INPUT_PROHIBITED_IN_CASE_VAULT';
+      throw err;
+    }
     const derivedSecret = deriveManifestSecretMod613(s.manifestText);
     const seed = s.deterministicCalibrationSeed ? 613n : csprngBigIntSeed();
     const vaultObj = createOneCocycleEdgeVault({ secret: derivedSecret, modulusQ: 613n, cycleLengthM: s.cycleM, seed });
@@ -700,18 +765,26 @@ function renderAegisBays(body, plate, ctx) {
   };
 
   document.getElementById('tp-edge-split-btn').addEventListener('click', () => {
-    const { vaultObj, derivedSecret, seedMode } = buildManifestEdgeVault();
-    s.edgeVault = vaultObj;
-    s.edgeVaultReport = {
-      action: 'SPLIT_GF613',
-      cycle_length_m: s.cycleM,
-      modulus_q: 613,
-      derived_secret_mod_613: String(derivedSecret),
-      seed_mode: seedMode,
-      edge_shares: (s.edgeVault.edge_shares || s.edgeVault.shares || []).map((x) => (
-        x && typeof x === 'object' ? { edge_id: x.edge_id, share_mod_q: String(x.share_mod_q) } : String(x)
-      )),
-    };
+    try {
+      const { vaultObj, derivedSecret, seedMode } = buildManifestEdgeVault();
+      s.edgeVault = vaultObj;
+      s.edgeVaultReport = {
+        action: 'SPLIT_GF613',
+        cycle_length_m: s.cycleM,
+        modulus_q: 613,
+        derived_secret_mod_613: String(derivedSecret),
+        seed_mode: seedMode,
+        edge_shares: (s.edgeVault.edge_shares || s.edgeVault.shares || []).map((x) => (
+          x && typeof x === 'object' ? { edge_id: x.edge_id, share_mod_q: String(x.share_mod_q) } : String(x)
+        )),
+      };
+    } catch (err) {
+      s.edgeVaultReport = {
+        action: 'SPLIT_GF613',
+        ok: false,
+        error_code: err?.code || String(err?.message || err),
+      };
+    }
     refreshEdgeOut();
   });
 
@@ -736,26 +809,34 @@ function renderAegisBays(body, plate, ctx) {
   });
 
   document.getElementById('tp-edge-frame-trap-btn').addEventListener('click', () => {
-    if (!s.edgeVault) {
-      s.edgeVault = buildManifestEdgeVault().vaultObj;
+    try {
+      if (!s.edgeVault) {
+        s.edgeVault = buildManifestEdgeVault().vaultObj;
+      }
+      s.edgeVaultReport = {
+        action: 'FRAME_COCHAIN_TRAP',
+        query_kind: 'FRAME_COCHAIN_QUERY',
+        result: accessOneCocycleVault({ vault: s.edgeVault, queryKind: 'FRAME_COCHAIN_QUERY' }),
+      };
+    } catch (err) {
+      s.edgeVaultReport = { action: 'FRAME_COCHAIN_TRAP', ok: false, error_code: err?.code || String(err?.message || err) };
     }
-    s.edgeVaultReport = {
-      action: 'FRAME_COCHAIN_TRAP',
-      query_kind: 'FRAME_COCHAIN_QUERY',
-      result: accessOneCocycleVault({ vault: s.edgeVault, queryKind: 'FRAME_COCHAIN_QUERY' }),
-    };
     refreshEdgeOut();
   });
 
   document.getElementById('tp-edge-reconstruct-btn').addEventListener('click', () => {
-    if (!s.edgeVault) {
-      s.edgeVault = buildManifestEdgeVault().vaultObj;
+    try {
+      if (!s.edgeVault) {
+        s.edgeVault = buildManifestEdgeVault().vaultObj;
+      }
+      s.edgeVaultReport = {
+        action: 'RECONSTRUCT_FULL_CYCLE',
+        query_kind: 'CYCLE_EDGES',
+        result: accessOneCocycleVault({ vault: s.edgeVault, queryKind: 'CYCLE_EDGES' }),
+      };
+    } catch (err) {
+      s.edgeVaultReport = { action: 'RECONSTRUCT_FULL_CYCLE', ok: false, error_code: err?.code || String(err?.message || err) };
     }
-    s.edgeVaultReport = {
-      action: 'RECONSTRUCT_FULL_CYCLE',
-      query_kind: 'CYCLE_EDGES',
-      result: accessOneCocycleVault({ vault: s.edgeVault, queryKind: 'CYCLE_EDGES' }),
-    };
     refreshEdgeOut();
   });
 
@@ -1013,20 +1094,28 @@ function renderOfflineNemesisJanus(body, plate, ctx, hasOfflineLoader) {
 
       <section class="tp-module">
         <div class="tp-module-head">
-          <h3 class="tp-module-title">JANUS-613 v1/v2 Coupled Coevolution &amp; Blinded HKDF Vault-V2 (Offline-Only)</h3>
-          <span class="tp-pill" data-tone="ok">COUPLED-01..08 · VAULT-V2</span>
+          <h3 class="tp-module-title">JANUS-613 v1/v2 Coupled Coevolution · Blinded HKDF Vault-V2 · AEGIS CLI Self-Test (Offline-Only)</h3>
+          <span class="tp-pill" data-tone="ok">COUPLED-01..08 · VAULT-V2 · ev_external_empirical=NOT_RUN</span>
         </div>
         <div class="tp-controls-row">
+          <label class="tp-label" for="tp-offline-vaultv2-input" style="margin:0;">Synthetic Vault-V2 Input:</label>
+          <input id="tp-offline-vaultv2-input" class="tp-input" style="flex:1 1 220px;" value="${esc(s.offlineVaultV2Plaintext)}">
+        </div>
+        <div class="tp-controls-row">
+          <button type="button" class="tp-btn tp-btn-sm tp-off-run" data-op="aegis_selftest">AEGIS-613 CLI Self-Test</button>
           <button type="button" class="tp-btn tp-btn-sm tp-off-run" data-op="janus_c01">COUPLED-01 · Voronoi Diffusion</button>
           <button type="button" class="tp-btn tp-btn-sm tp-off-run" data-op="janus_c02">COUPLED-02 · Cryptanalytic × VLM</button>
           <button type="button" class="tp-btn tp-btn-sm tp-off-run" data-op="janus_c03">COUPLED-03 · Dual-Use GF(613) Ring</button>
+          <button type="button" class="tp-btn tp-btn-sm tp-off-run" data-op="janus_c04v1">COUPLED-04-V1 · Bidirectional Reverse-CEGIS</button>
           <button type="button" class="tp-btn tp-btn-sm tp-off-run" data-op="janus_c04v2">COUPLED-04-V2 · Closed-Loop Coevolution</button>
           <button type="button" class="tp-btn tp-btn-sm tp-off-run" data-op="janus_c05">COUPLED-05 · Interop Matrix</button>
           <button type="button" class="tp-btn tp-btn-sm tp-off-run" data-op="janus_c06">COUPLED-06 · S⁹×S¹ Shell Pareto</button>
           <button type="button" class="tp-btn tp-btn-sm tp-off-run" data-op="janus_c07">COUPLED-07 · Vault-V2 Blinded HKDF</button>
           <button type="button" class="tp-btn tp-btn-sm tp-off-run" data-op="janus_c08">COUPLED-08 · Shannon-Hodge &amp; Airlock V2</button>
+          <button type="button" class="tp-btn tp-btn-primary tp-btn-sm tp-off-run" data-op="janus_v1_all">Run All JANUS v1 Assays</button>
+          <button type="button" class="tp-btn tp-btn-primary tp-btn-sm tp-off-run" data-op="janus_v2_all">Run All JANUS v2 Assays</button>
         </div>
-        <pre id="tp-offline-janus-out" class="tp-output">${s.offlineOutputs.janus ? esc(fmtJson(s.offlineOutputs.janus)) : 'Click any JANUS-613 v1/v2 COUPLED-01..08 button above to execute the live offline coevolution engine.'}</pre>
+        <pre id="tp-offline-janus-out" class="tp-output">${s.offlineOutputs.janus ? esc(fmtJson(s.offlineOutputs.janus)) : 'Click any JANUS-613 v1/v2 or AEGIS-613 CLI button above to execute the live offline engine.'}</pre>
       </section>
     </div>
   `;
@@ -1039,7 +1128,7 @@ function renderOfflineNemesisJanus(body, plate, ctx, hasOfflineLoader) {
       try {
         const bundle = await globalThis.__TD613_OFFLINE_JANUS_LOADER__();
         if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
-        const { nemesis, janusV1, janusV2 } = bundle;
+        const { aegis, nemesis, janusV1, janusV2 } = bundle;
         if (op.startsWith('nemesis_')) {
           let r;
           if (op === 'nemesis_cap01') r = nemesis.runCap01RboPosgLookahead();
@@ -1049,29 +1138,46 @@ function renderOfflineNemesisJanus(body, plate, ctx, hasOfflineLoader) {
           else if (op === 'nemesis_cap05') r = nemesis.runCap05CellularSheafH1Wedge();
           else if (op === 'nemesis_cap06') r = nemesis.runCap06ReverseCegisDagSynthesizer();
           else r = nemesis.runAllNemesis613CapabilityExperiments();
-          s.offlineOutputs.nemesis = {
+          s.offlineOutputs.nemesis = normalizeOfflineWesternHorizonStratum({
             op,
             airlock: nemesis.CAPABILITY_AUTHORIZATION_AIRLOCK,
             summary: r?.preregistered_checks_summary || r?.summary || r,
-          };
+          });
           const outEl = document.getElementById('tp-offline-nemesis-out');
           if (outEl) outEl.textContent = fmtJson(s.offlineOutputs.nemesis);
         } else {
           let r;
-          if (op === 'janus_c01') r = janusV1.runCoupled01MaxEntropyVoronoiDiffusion();
+          if (op === 'aegis_selftest') {
+            if (typeof aegis?.runSelfTest !== 'function') {
+              throw new Error('OFFLINE_AEGIS_CLI_RUNSELFTEST_UNAVAILABLE');
+            }
+            r = await aegis.runSelfTest();
+          } else if (op === 'janus_c01') r = janusV1.runCoupled01MaxEntropyVoronoiDiffusion();
           else if (op === 'janus_c02') r = janusV1.runCoupled02CrossStackCryptanalyticAndVlmStress();
           else if (op === 'janus_c03') r = janusV1.runCoupled03DualUseGf613CochainRing();
+          else if (op === 'janus_c04v1') r = janusV1.runCoupled04BidirectionalReverseCegisCoevolution();
           else if (op === 'janus_c04v2') r = janusV2.runCoupled04V2LiveClosedLoopCoevolution();
           else if (op === 'janus_c05') r = janusV1.runCoupled05ZeroOmissionInteropMatrix();
           else if (op === 'janus_c06') r = janusV2.runCoupled06RiemannianShellParetoFrontier();
           else if (op === 'janus_c07') {
-            const split = janusV2.splitSecretJanusVaultV2({ plaintext: 'TD613_SYNTHETIC_VAULT_V2_CHECK', cycleM: 4 });
-            const rec = janusV2.reconstructSecretJanusVaultV2(split.shares);
-            r = { vault_v2_roundtrip: rec, coupled_07: janusV2.runCoupled07JanusVaultV2BlindedHkdfRatchet() };
-          } else {
+            const v2Input = document.getElementById('tp-offline-vaultv2-input')?.value || s.offlineVaultV2Plaintext;
+            s.offlineVaultV2Plaintext = v2Input;
+            if (containsProhibitedWalletCredentialInput(v2Input)) {
+              r = { ok: false, error_code: 'WALLET_CREDENTIAL_INPUT_PROHIBITED_IN_CASE_VAULT' };
+            } else {
+              const split = janusV2.splitSecretJanusVaultV2({ plaintext: v2Input, cycleM: 4 });
+              const rec = janusV2.reconstructSecretJanusVaultV2(split.shares);
+              r = { vault_v2_roundtrip: rec, coupled_07: janusV2.runCoupled07JanusVaultV2BlindedHkdfRatchet() };
+            }
+          } else if (op === 'janus_c08') {
             r = janusV2.runCoupled08ExactShannonHodgeAndAirlockV2();
+          } else if (op === 'janus_v1_all') {
+            r = janusV1.runAllJanus613CoupledAssays();
+          } else {
+            r = janusV2.runAllJanus613V2HardenedAssays();
           }
-          s.offlineOutputs.janus = { op, result: r };
+          if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
+          s.offlineOutputs.janus = normalizeOfflineWesternHorizonStratum({ op, result: r });
           const outEl = document.getElementById('tp-offline-janus-out');
           if (outEl) outEl.textContent = fmtJson(s.offlineOutputs.janus);
         }

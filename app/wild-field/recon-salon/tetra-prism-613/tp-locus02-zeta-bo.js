@@ -173,7 +173,8 @@ export function renderLocus02(plate, ctx) {
           <h3 class="tp-module-title">Pedagogue ZETA-BO Guard (NC-3..NC-6) · Aperture v3.3 DRO Envelope · ZETA-FADT 25-Control Quotient</h3>
           <div class="tp-controls-row" style="margin:0;">
             <button type="button" id="tp-run-ped-guard" class="tp-btn tp-btn-sm">Run Pedagogue Guard</button>
-            <button type="button" id="tp-run-dro-env" class="tp-btn tp-btn-sm">Run Aperture v3.3 DRO</button>
+            <button type="button" id="tp-run-dro-env" class="tp-btn tp-btn-sm">Run Aperture v3.3 DRO (Live ρ)</button>
+            <button type="button" id="tp-dro-seam-btn" class="tp-btn tp-btn-sm">Set ρ = 0.5460 Seam &amp; Run DRO</button>
             <button type="button" id="tp-run-zf25" class="tp-btn tp-btn-primary tp-btn-sm">Run ZETA-FADT 25 + Universal Suite</button>
           </div>
         </div>
@@ -343,20 +344,42 @@ export function renderLocus02(plate, ctx) {
     renderLocus02(plate, ctx);
   });
 
+  const evaluateDroAtRho = (rhoVal) => {
+    const env = evaluateNonGaussianNoiseEnvelope({ rho: rhoVal });
+    const cross = evaluateApertureDroCrossEnvelope({ rho: rhoVal });
+    return {
+      evaluated_rho: Number(rhoVal),
+      student_t_huber_valid: Boolean(env.valid),
+      disposition: env.disposition ?? 'UNKNOWN',
+      cross_disposition: cross.disposition ?? 'UNKNOWN',
+      error_code: env.error_code ?? null,
+      condition_ceiling_exceeded: !env.valid,
+      condition_number_ceiling: 20,
+      student_t_orth_kappa: env.student_t_envelope?.[0]?.orth_kappa ?? null,
+      student_t_diag_kappa: env.student_t_envelope?.[0]?.diag_kappa ?? null,
+      monotonic_dro_risk: cross.monotonic_dro_risk_under_contamination ?? null,
+      v33_replay_stability: cross.v33_replay_stability ?? null,
+      v32_baseline_replay_stability: cross.v32_baseline_replay_stability ?? null,
+      huber_epsilon_envelope: Array.isArray(env.huber_epsilon_envelope) ? env.huber_epsilon_envelope : [],
+      coupled_huber_dro_curve: Array.isArray(cross.coupled_huber_dro_curve) ? cross.coupled_huber_dro_curve : [],
+    };
+  };
+
   document.getElementById('tp-run-dro-env').addEventListener('click', () => {
     try {
-      const env = evaluateNonGaussianNoiseEnvelope({ rho: 0.546 });
-      const cross = evaluateApertureDroCrossEnvelope({ rho: 0.546 });
-      s.droEnvelope = {
-        student_t_huber_valid: env.valid,
-        disposition: env.disposition,
-        monotonic_dro_risk: cross.monotonic_dro_risk_under_contamination,
-        v33_replay_stability: cross.v33_replay_stability,
-        v32_baseline_replay_stability: cross.v32_baseline_replay_stability,
-        coupled_huber_dro_curve: cross.coupled_huber_dro_curve,
-      };
+      s.droEnvelope = evaluateDroAtRho(s.rho);
     } catch (err) {
-      s.droEnvelope = { error: String(err?.message || err) };
+      s.droEnvelope = { evaluated_rho: s.rho, error: String(err?.message || err) };
+    }
+    renderLocus02(plate, ctx);
+  });
+
+  document.getElementById('tp-dro-seam-btn').addEventListener('click', () => {
+    s.rho = 0.546;
+    try {
+      s.droEnvelope = evaluateDroAtRho(0.546);
+    } catch (err) {
+      s.droEnvelope = { evaluated_rho: 0.546, error: String(err?.message || err) };
     }
     renderLocus02(plate, ctx);
   });

@@ -334,9 +334,21 @@ if (bodyCloseIdx === -1) {
 }
 indexHtml = `${indexHtml.slice(0, bodyCloseIdx)}${localServerTag}${indexHtml.slice(bodyCloseIdx)}`;
 
-// Post-build structural, zero-echo secret, & hygiene self-assertions
+// Post-build structural, zero-echo secret, PBKDF2-derived fingerprint, & hygiene self-assertions
 if (gateBundle.secretPlain && indexHtml.includes(gateBundle.secretPlain)) {
   throw new Error('ZERO_ECHO_VIOLATION: Plaintext local operator gate secret appeared in built standalone HTML.');
+}
+if (gateBundle.secretPlain) {
+  const unsaltedPlainFp = sha256Buf(Buffer.from(gateBundle.secretPlain, 'utf8')).slice(0, 12);
+  if (gateBundle.verifier.key_fingerprint_sha256_prefix === unsaltedPlainFp) {
+    throw new Error('UNSALTED_FINGERPRINT_LEAK_VIOLATION: key_fingerprint_sha256_prefix must never equal SHA-256(secretPlain).');
+  }
+}
+if (gateBundle.verifier.mode === 'PBKDF2_VERIFIER_LOCKED') {
+  const expectedPbkdf2Fp = sha256Buf(Buffer.from(gateBundle.verifier.verifier_hex, 'hex')).slice(0, 12);
+  if (gateBundle.verifier.key_fingerprint_sha256_prefix !== expectedPbkdf2Fp) {
+    throw new Error('PBKDF2_FINGERPRINT_MISMATCH: key_fingerprint_sha256_prefix must equal SHA-256(verifier_hex_bytes).slice(0, 12).');
+  }
 }
 const bodyCloseCount = (indexHtml.match(/<\/body>/gi) || []).length;
 const htmlCloseCount = (indexHtml.match(/<\/html>/gi) || []).length;

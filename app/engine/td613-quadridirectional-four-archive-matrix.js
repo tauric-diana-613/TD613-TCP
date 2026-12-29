@@ -370,6 +370,9 @@ export function evaluateQuadridirectionalLiveRescueCoupling({
   operatorConfirmedBroadcast = false,
   plane = 'PLANE_D_KINETIC_TRANSACTION_AUTHORIZATION',
   qifChannelOverride = null,
+  publicMempoolFunding = false,
+  atomicPreCallExtcodehashGuard = true,
+  predatorAssay = null,
 } = {}) {
   const defaultCleanRpc = {
     endpoints: [
@@ -382,10 +385,12 @@ export function evaluateQuadridirectionalLiveRescueCoupling({
   const rpcInput = liveRpcAudit || defaultCleanRpc;
   const q3Audit = auditThomaRpcHypergraphQ3(rpcInput);
   const sybilCompromised = !q3Audit.flight_ready_under_q3_hypergraph;
+  const mempoolExposed = Boolean(publicMempoolFunding);
+  const extcodehashGuarded = Boolean(atomicPreCallExtcodehashGuard);
 
-  // Dynamic coupling: Q3 Sybil compromise automatically tightens the QIF adversary leakage channel!
+  // Dynamic coupling: Q3 Sybil compromise or public mempool exposure tightens the QIF adversary leakage channel!
   const effectiveQifChannel = qifChannelOverride
-    || (sybilCompromised
+    || ((sybilCompromised || mempoolExposed)
       ? [[0.92, 0.08], [0.08, 0.92]]
       : [[0.5, 0.5], [0.5, 0.5]]);
   const effectiveRho = sybilCompromised ? 0.9999 : 0.1;
@@ -396,25 +401,33 @@ export function evaluateQuadridirectionalLiveRescueCoupling({
     gainMatrix: [[1, 0], [0, 1]],
   });
 
-  const predatorLive = assayLiveThomaRescuePlan({
+  const internalDryRunBlockers = [];
+  if (sybilCompromised) internalDryRunBlockers.push('Q3_SYBIL_RPC_COVER');
+  if (mempoolExposed) internalDryRunBlockers.push('PUBLIC_MEMPOOL_FUNDING_EXPOSED');
+  if (!extcodehashGuarded) internalDryRunBlockers.push('MISSING_PRE_CALL_EXTCODEHASH_GUARD');
+
+  const predatorLive = predatorAssay || assayLiveThomaRescuePlan({
     rpcAudit: {
       q3_byzantine_masking_satisfied: !sybilCompromised,
       client_monoculture_detected: false,
     },
     firstAlert: { alert_triggered: false },
     bundlePlan: {
-      public_mempool_broadcast_permitted: false,
+      public_mempool_broadcast_permitted: mempoolExposed,
       submission_window_ms: sybilCompromised ? 5000 : 120,
       nc15_l2_single_tx_atomicity: { is_non_pbs_l2_chain: false, mode_active: true },
       nc18_storage_and_gas_griefing_guard: { verified_by_static_bytecode: true },
-      nc20_silent_skip_and_allowance_guard: { pre_call_extcodehash_guard: true, allowance_backdoor_closed: true },
+      nc20_silent_skip_and_allowance_guard: {
+        pre_call_extcodehash_guard: extcodehashGuarded,
+        allowance_backdoor_closed: extcodehashGuarded,
+      },
       gate_checks: {
         human_acknowledged_bot_consequence: true,
         erc7201_tstore_isolated: true,
-        pre_call_extcodehash_guard: true,
+        pre_call_extcodehash_guard: extcodehashGuarded,
         atomic_allowance_revoke: true,
       },
-      dry_run_blockers: sybilCompromised ? ['Q3_SYBIL_RPC_COVER'] : [],
+      dry_run_blockers: internalDryRunBlockers,
     },
     bytecodeAudit: {
       zero_sload_sstore: true,
@@ -442,14 +455,18 @@ export function evaluateQuadridirectionalLiveRescueCoupling({
   });
 
   const predatorReady = Boolean(predatorLive?.ready_for_human_signing_review);
+  const predatorDefectCount = Number(predatorLive?.live_defect_count || 0);
+  const predatorClean = predatorReady && predatorDefectCount === 0;
   const planeBoundary = assertFivePlaneAuthorityBoundary({
     plane,
     action: 'KINETIC_TRANSACTION_AUTHORIZATION',
     kineticMutation: true,
     humanConfirmed: Boolean(operatorConfirmedBroadcast)
       && !sybilCompromised
+      && !mempoolExposed
+      && extcodehashGuarded
       && Boolean(qifAudit.zero_leakage_on_declared_channel)
-      && predatorReady
+      && predatorClean
       && braidAudit.admitted
       && Boolean(airgapVerified),
   });
@@ -457,16 +474,21 @@ export function evaluateQuadridirectionalLiveRescueCoupling({
   const qifZero = Boolean(qifAudit.zero_leakage_on_declared_channel);
   const blockers = [];
   if (sybilCompromised) blockers.push('ARCHIVE04_Q3_SYBIL_COVER_TIGHTENED_QIF');
+  if (mempoolExposed) blockers.push('PUBLIC_MEMPOOL_FUNDING_EXPOSED');
+  if (!extcodehashGuarded) blockers.push('ATOMIC_PRE_CALL_EXTCODEHASH_GUARD_DISABLED');
   if (!qifZero) blockers.push('ARCHIVE02_QIF_POSTERIOR_LEAKAGE_NONZERO');
   if (!predatorReady) blockers.push('PREDATOR_LIVE_PLAN_NOT_READY_FOR_HUMAN_SIGNING_REVIEW');
+  if (!predatorClean) blockers.push('PREDATOR_ASSAY_LIVE_DEFECTS_PRESENT');
   if (!stealthAudit.dual_aperture_stealth_satisfied) blockers.push('ARCHIVE02_DUAL_APERTURE_STEALTH_BREACHED');
   if (!braidAudit.admitted) blockers.push('ARCHIVE03_ARTIN_B4_BRAID_REJECTED');
   if (!airgapVerified) blockers.push('ARCHIVE01_AIRGAP_UR20_REQUIRED');
   if (!planeBoundary.admitted) blockers.push('PLANE_D_HUMAN_CLOSURE_HELD');
 
   const sandboxPreFlightClean = !sybilCompromised
+    && !mempoolExposed
+    && extcodehashGuarded
     && qifZero
-    && predatorReady
+    && predatorClean
     && stealthAudit.dual_aperture_stealth_satisfied
     && braidAudit.admitted
     && Boolean(airgapVerified);
@@ -474,6 +496,9 @@ export function evaluateQuadridirectionalLiveRescueCoupling({
   return deepFreeze({
     schema: `${QUADRIDIRECTIONAL_MATRIX_SCHEMA}:live-rescue-coupling`,
     sybil_compromised: sybilCompromised,
+    public_mempool_funding: mempoolExposed,
+    atomic_pre_call_extcodehash_guard: extcodehashGuarded,
+    predator_live_defect_count: predatorDefectCount,
     qif_dynamically_tightened_by_q3: sybilCompromised && !qifZero,
     effective_rho: effectiveRho,
     qif_multiplicative_leakage: qifAudit.multiplicative_leakage_L_g,

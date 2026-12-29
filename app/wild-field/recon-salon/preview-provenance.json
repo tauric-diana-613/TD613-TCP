@@ -646,8 +646,8 @@
       "repo_path": "app/engine/recon-salon-v3/observatory/aperture-dual-recon.js",
       "served_path": "/engine/recon-salon-v3/observatory/aperture-dual-recon.js",
       "classification": "RECON_SALON_V3_ENGINE",
-      "bytes": 35745,
-      "sha256": "5640b74ce4dee40a13413da6e58adc0323da8838346e4716e223b9de36bf98e6",
+      "bytes": 38039,
+      "sha256": "345d389869e2ef1f2cad305bb9ff57a956608a907442aad5c7a40529306155ee",
       "apparatus_version": "3.0.0-wild-field"
     },
     {
@@ -926,16 +926,16 @@
       "repo_path": "app/wild-field/recon-salon/tetra-prism-613/index.html",
       "served_path": "/wild-field/recon-salon/tetra-prism-613/index.html",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 17497,
-      "sha256": "9e151eb6aa645ca9c9b9363854f5ec1bfe2a0c5146c6ac95dcd06995dbcbb78d",
+      "bytes": 18262,
+      "sha256": "3272cf5ab07e2915fc72c88d5bfdf626b2a2a931a2d5c81dea62165f15eaf29c",
       "presentation_version": "recon-salon-observatory/v4.1"
     },
     {
       "repo_path": "app/wild-field/recon-salon/tetra-prism-613/tetra-prism-613.css",
       "served_path": "/wild-field/recon-salon/tetra-prism-613/tetra-prism-613.css",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 27313,
-      "sha256": "fe29fb9d7f43e92bd58c1a76336c4401037248f9c634366a6501f9333a5dc377",
+      "bytes": 27795,
+      "sha256": "dff946eb25b789d532a24bba68573f57e4c307158ab0d8daae44667d719ef6f9",
       "presentation_version": "recon-salon-observatory/v4.1"
     },
     {
@@ -950,40 +950,40 @@
       "repo_path": "app/wild-field/recon-salon/tetra-prism-613/tetra-prism-613-app.js",
       "served_path": "/wild-field/recon-salon/tetra-prism-613/tetra-prism-613-app.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 49852,
-      "sha256": "e4eb80f596dab441b1f02ce08c8bffe5c026927a0b057b9b20b9dd334f501995",
+      "bytes": 62649,
+      "sha256": "5c6a071a53754dbde76d92f749ead0b0d36c5d0c906dd2fb32409b2cd495e100",
       "presentation_version": "recon-salon-observatory/v4.1"
     },
     {
       "repo_path": "app/wild-field/recon-salon/tetra-prism-613/tp-locus01-recon-thoma.js",
       "served_path": "/wild-field/recon-salon/tetra-prism-613/tp-locus01-recon-thoma.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 59548,
-      "sha256": "e909a96d3c78c5403241b2e2b72deb25f5c3103c5916cd8370c916421f4e7846",
+      "bytes": 77177,
+      "sha256": "7c7282e2673764727af3bfe5420450bec81e216ba9b2e4f11312709a4a9d5c7a",
       "presentation_version": "recon-salon-observatory/v4.1"
     },
     {
       "repo_path": "app/wild-field/recon-salon/tetra-prism-613/tp-locus02-zeta-bo.js",
       "served_path": "/wild-field/recon-salon/tetra-prism-613/tp-locus02-zeta-bo.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 23252,
-      "sha256": "8539386771d2a3fd9d3f2ac01e8a3f7ab5553ae2064e1c56822c5422a99da2ca",
+      "bytes": 24355,
+      "sha256": "9904f1d38b20719d08cd6cbd49821a813224f1b2a54bf69cb74efa0f9ce9116a",
       "presentation_version": "recon-salon-observatory/v4.1"
     },
     {
       "repo_path": "app/wild-field/recon-salon/tetra-prism-613/tp-locus03-unbraided.js",
       "served_path": "/wild-field/recon-salon/tetra-prism-613/tp-locus03-unbraided.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 32838,
-      "sha256": "c2564c0106f146fe56833bef2b10e7cf6b6a2e1243c6d2dd37142022e85677f7",
+      "bytes": 33347,
+      "sha256": "e318cdb2305b4ad4bb114682f58fed8b2bd2532673f9b6c6593e1eed2d0e04c3",
       "presentation_version": "recon-salon-observatory/v4.1"
     },
     {
       "repo_path": "app/wild-field/recon-salon/tetra-prism-613/tp-locus04-aegis-nemesis-janus.js",
       "served_path": "/wild-field/recon-salon/tetra-prism-613/tp-locus04-aegis-nemesis-janus.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 62096,
-      "sha256": "26d6a3f169f3a12648beaf167776d22ce47443c0ce3343d27601363d2a6cacc8",
+      "bytes": 67743,
+      "sha256": "6a7c7485e596ad14081bc8ca77044b702de1faaedb6ded8faedfbd6e0a31ef4d",
       "presentation_version": "recon-salon-observatory/v4.1"
     }
   ],
