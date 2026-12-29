@@ -646,8 +646,8 @@
       "repo_path": "app/engine/recon-salon-v3/observatory/aperture-dual-recon.js",
       "served_path": "/engine/recon-salon-v3/observatory/aperture-dual-recon.js",
       "classification": "RECON_SALON_V3_ENGINE",
-      "bytes": 38039,
-      "sha256": "345d389869e2ef1f2cad305bb9ff57a956608a907442aad5c7a40529306155ee",
+      "bytes": 39349,
+      "sha256": "9d4dfa8b07f8ccd696b83d43aa5c2416544ef34416d6849d1d0eede7146a6a09",
       "apparatus_version": "3.0.0-wild-field"
     },
     {
@@ -950,16 +950,16 @@
       "repo_path": "app/wild-field/recon-salon/tetra-prism-613/tetra-prism-613-app.js",
       "served_path": "/wild-field/recon-salon/tetra-prism-613/tetra-prism-613-app.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 62649,
-      "sha256": "5c6a071a53754dbde76d92f749ead0b0d36c5d0c906dd2fb32409b2cd495e100",
+      "bytes": 63093,
+      "sha256": "0b169694053297974ba4ebdff4c3539373e5a7425a95cfc62c13da65075712ca",
       "presentation_version": "recon-salon-observatory/v4.1"
     },
     {
       "repo_path": "app/wild-field/recon-salon/tetra-prism-613/tp-locus01-recon-thoma.js",
       "served_path": "/wild-field/recon-salon/tetra-prism-613/tp-locus01-recon-thoma.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 77177,
-      "sha256": "7c7282e2673764727af3bfe5420450bec81e216ba9b2e4f11312709a4a9d5c7a",
+      "bytes": 81792,
+      "sha256": "7c3b4a603c82fbde0cc8181b73acee069419243676df53c598b5a95702ce8016",
       "presentation_version": "recon-salon-observatory/v4.1"
     },
     {
@@ -974,16 +974,16 @@
       "repo_path": "app/wild-field/recon-salon/tetra-prism-613/tp-locus03-unbraided.js",
       "served_path": "/wild-field/recon-salon/tetra-prism-613/tp-locus03-unbraided.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 33347,
-      "sha256": "e318cdb2305b4ad4bb114682f58fed8b2bd2532673f9b6c6593e1eed2d0e04c3",
+      "bytes": 33538,
+      "sha256": "24b535e781a3decd5077c4039d720388a5710bd9b64fa61da47cc70331a1aa50",
       "presentation_version": "recon-salon-observatory/v4.1"
     },
     {
       "repo_path": "app/wild-field/recon-salon/tetra-prism-613/tp-locus04-aegis-nemesis-janus.js",
       "served_path": "/wild-field/recon-salon/tetra-prism-613/tp-locus04-aegis-nemesis-janus.js",
       "classification": "PRESENTATION_OVERLAY_ONLY",
-      "bytes": 67743,
-      "sha256": "6a7c7485e596ad14081bc8ca77044b702de1faaedb6ded8faedfbd6e0a31ef4d",
+      "bytes": 68588,
+      "sha256": "a21ec0ce32c4f486bbbc2e11dad99710d5cecacfd6a6086df5c6ceef2a70e135",
       "presentation_version": "recon-salon-observatory/v4.1"
     }
   ],

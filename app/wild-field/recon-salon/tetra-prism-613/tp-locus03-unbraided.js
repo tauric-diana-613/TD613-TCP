@@ -237,7 +237,7 @@ export function renderLocus03(plate, ctx) {
         </div>
         <div class="tp-kv-grid">
           <div class="tp-kv"><span class="tp-kv-k">Dehornoy B₄ Result</span><span class="tp-kv-v">admitted=${braidAudit.admitted} · same_endpoint_not_history=${Boolean(braidAudit.same_endpoint_not_same_history)}${braidAudit.error ? ` · error=${esc(braidAudit.error)}` : ''}</span></div>
-          <div class="tp-kv"><span class="tp-kv-k">1-Cocycle Frame Tripwire</span><span class="tp-kv-v">${s.cocycleTrapResult ? esc(s.cocycleTrapResult.disposition) : 'Click Trigger 1-Cocycle Frame-Access Trap'}</span></div>
+          <div class="tp-kv"><span class="tp-kv-k">1-Cocycle Frame Tripwire</span><span class="tp-kv-v" id="tp-cocycle-trap-out">${s.cocycleTrapResult ? `${esc(s.cocycleTrapResult.disposition)} · secret_disclosed=${String(Boolean(s.cocycleTrapResult.secret_disclosed))} · modulus_q=${esc(String(s.cocycleTrapResult.modulus_q ?? 'UNSPECIFIED'))}` : 'Click Trigger 1-Cocycle Frame-Access Trap'}</span></div>
         </div>
       </section>
 
@@ -507,7 +507,7 @@ export function renderLocus03(plate, ctx) {
           ];
           const r1 = ledger.evaluateAndRecordRelease({ receiverId: 'rcv', releaseId: 'rel1', channelKey: 'c1', jointPopulationRows });
           const r2 = ledger.evaluateAndRecordRelease({ receiverId: 'rcv', releaseId: 'rel2', channelKey: 'c2', jointPopulationRows });
-          const strobe = evaluatePedagogueClockDecouplingAndAntiStrobe({ seed: 613 });
+          const strobe = evaluatePedagogueClockDecouplingAndAntiStrobe({ offchainSeed: 613 });
           s.chamberRuns.ch8_10 = {
             multicamel_disposition: camel.disposition,
             synergy_rel1_admitted: r1.admitted,

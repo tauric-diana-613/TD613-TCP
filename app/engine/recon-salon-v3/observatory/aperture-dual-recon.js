@@ -797,11 +797,13 @@ export function auditCounterpartyAperture({
 
   // Compute effective operator (whitened when VALID_DECLARED with valid observation noise covariance)
   let effRows = validRows.map((row) => row.map((v) => Number(v) || 0));
+  let whiteningApplied = false;
   if (
     uncertaintyStatus === 'VALID_DECLARED'
     && covarianceSpace === 'OBSERVATION_NOISE'
     && Array.isArray(observationNoiseCovariance)
     && observationNoiseCovariance.length === validRows.length
+    && observationNoiseCovariance.every((r) => Array.isArray(r) && r.length === validRows.length)
   ) {
     const covCheck = validateCovarianceMatrix(observationNoiseCovariance, validRows.length, { requireStrictlyPositiveDefinite: true });
     if (covCheck.valid) {
@@ -830,71 +832,96 @@ export function auditCounterpartyAperture({
           }
         }
         effRows = whitened;
+        whiteningApplied = true;
       }
     }
   }
 
-  // RP-TP-48 & RP-TP-59: Algebraic right-singular nullspace basis via symmetric Jacobi eigendecomposition of A_eff^T A_eff
-  const ata = Array.from({ length: nCols }, (_, i) =>
-    Array.from({ length: nCols }, (_, j) => {
-      let sum = 0;
-      for (let r = 0; r < effRows.length; r += 1) sum += effRows[r][i] * effRows[r][j];
-      return sum;
-    }),
-  );
+  // RP-TP-48, RP-TP-59 & RP-TP-66: Direct one-sided Hestenes-Jacobi SVD on effRows (NO A^T A squaring!)
+  // Preserves exact Rank-Nullity alignment with computeMatrixSvd's linear singular-value rank_tolerance.
+  const mOrig = effRows.length;
+  let maxAbs = 0;
+  for (let r = 0; r < mOrig; r += 1) {
+    for (let c = 0; c < nCols; c += 1) {
+      const av = Math.abs(effRows[r][c]);
+      if (av > maxAbs) maxAbs = av;
+    }
+  }
+  const mWork = Math.max(mOrig, nCols);
   const V = Array.from({ length: nCols }, (_, i) =>
     Array.from({ length: nCols }, (_, j) => (i === j ? 1 : 0)),
   );
-  const A = ata.map((row) => [...row]);
-  const maxIter = Math.max(40, nCols * nCols * 12);
-  for (let iter = 0; iter < maxIter; iter += 1) {
-    let p = 0;
-    let q = 1;
-    let maxOff = 0;
-    for (let i = 0; i < nCols; i += 1) {
-      for (let j = i + 1; j < nCols; j += 1) {
-        const v = Math.abs(A[i][j]);
-        if (v > maxOff) { maxOff = v; p = i; q = j; }
+  let singularPairs;
+  let nullTol = 0;
+  if (maxAbs === 0) {
+    singularPairs = Array.from({ length: nCols }, (_, idx) => ({
+      sigma: 0,
+      vec: V.map((row) => row[idx]),
+    }));
+  } else {
+    const cols = Array.from({ length: nCols }, (_, c) =>
+      Array.from({ length: mWork }, (__, r) => (r < mOrig ? effRows[r][c] / maxAbs : 0)),
+    );
+    const maxSweeps = Math.max(60, nCols * 20);
+    const orthTol = 1e-13;
+    for (let sweep = 0; sweep < maxSweeps; sweep += 1) {
+      let maxOrthogError = 0;
+      for (let i = 0; i < nCols - 1; i += 1) {
+        for (let j = i + 1; j < nCols; j += 1) {
+          let alpha = 0;
+          let beta = 0;
+          let gamma = 0;
+          for (let k = 0; k < mWork; k += 1) {
+            const cik = cols[i][k];
+            const cjk = cols[j][k];
+            alpha += cik * cik;
+            beta += cjk * cjk;
+            gamma += cik * cjk;
+          }
+          const normProd = Math.sqrt(alpha * beta);
+          if (normProd < 1e-30) continue;
+          const orthogError = Math.abs(gamma) / normProd;
+          if (orthogError > maxOrthogError) maxOrthogError = orthogError;
+          if (orthogError < orthTol) continue;
+          const zeta = (beta - alpha) / (2 * gamma);
+          const t = Math.abs(zeta) < 1e-15
+            ? 1
+            : ((Math.sign(zeta) || 1) / (Math.abs(zeta) + Math.sqrt(1 + zeta * zeta)));
+          const c = 1 / Math.sqrt(1 + t * t);
+          const s = t * c;
+          for (let k = 0; k < mWork; k += 1) {
+            const cik = cols[i][k];
+            const cjk = cols[j][k];
+            cols[i][k] = c * cik - s * cjk;
+            cols[j][k] = s * cik + c * cjk;
+          }
+          for (let k = 0; k < nCols; k += 1) {
+            const vki = V[k][i];
+            const vkj = V[k][j];
+            V[k][i] = c * vki - s * vkj;
+            V[k][j] = s * vki + c * vkj;
+          }
+        }
       }
+      if (maxOrthogError < orthTol) break;
     }
-    if (maxOff <= 1e-15 || nCols < 2) break;
-    const app = A[p][p];
-    const aqq = A[q][q];
-    const apq = A[p][q];
-    const tau = (aqq - app) / (2 * apq);
-    const t = tau >= 0 ? 1 / (tau + Math.sqrt(1 + tau * tau)) : -1 / (-tau + Math.sqrt(1 + tau * tau));
-    const c = 1 / Math.sqrt(1 + t * t);
-    const s = t * c;
-    for (let k = 0; k < nCols; k += 1) {
-      if (k !== p && k !== q) {
-        const akp = A[k][p];
-        const akq = A[k][q];
-        A[k][p] = c * akp - s * akq;
-        A[p][k] = A[k][p];
-        A[k][q] = s * akp + c * akq;
-        A[q][k] = A[k][q];
-      }
-    }
-    A[p][p] = c * c * app - 2 * s * c * apq + s * s * aqq;
-    A[q][q] = s * s * app + 2 * s * c * apq + c * c * aqq;
-    A[p][q] = 0;
-    A[q][p] = 0;
-    for (let k = 0; k < nCols; k += 1) {
-      const vkp = V[k][p];
-      const vkq = V[k][q];
-      V[k][p] = c * vkp - s * vkq;
-      V[k][q] = s * vkp + c * vkq;
-    }
+    singularPairs = Array.from({ length: nCols }, (_, idx) => {
+      let sum = 0;
+      for (let k = 0; k < mWork; k += 1) sum += cols[idx][k] * cols[idx][k];
+      return {
+        sigma: maxAbs * Math.sqrt(sum),
+        vec: V.map((row) => row[idx]),
+      };
+    }).sort((a, b) => b.sigma - a.sigma);
+    const sigmaMax = singularPairs[0]?.sigma ?? 0;
+    const svdTol = aperture.svd?.rank_tolerance;
+    nullTol = (typeof svdTol === 'number' && Number.isFinite(svdTol) && svdTol >= 0 && (!whiteningApplied || uncertaintyStatus === 'VALID_DECLARED'))
+      ? svdTol
+      : (Math.max(mOrig, nCols) * sigmaMax * 1e-12);
   }
-  const eigenPairs = Array.from({ length: nCols }, (_, idx) => ({
-    lambda: Math.max(0, A[idx][idx]),
-    vec: V.map((row) => row[idx]),
-  })).sort((a, b) => b.lambda - a.lambda);
-  const maxLambda = eigenPairs[0]?.lambda ?? 0;
-  const nullTol = Math.max(1e-12, maxLambda * 1e-12);
-  const nullspaceBasis = eigenPairs
-    .filter((ep) => ep.lambda <= nullTol)
-    .map((ep) => ep.vec.map((x) => (Math.abs(x) < 1e-12 ? 0 : Number(x.toFixed(8)))));
+  const nullspaceBasis = singularPairs
+    .filter((sp) => sp.sigma <= nullTol)
+    .map((sp) => sp.vec.map((x) => (Math.abs(x) < 1e-12 ? 0 : Number(x.toFixed(8)))));
   const blindAxisSet = new Set();
   for (const nv of nullspaceBasis) {
     for (let c = 0; c < nCols; c += 1) {
@@ -915,6 +942,8 @@ export function auditCounterpartyAperture({
     rank,
     remainingNullity: nullity,
     nullspaceDimension: nullspaceBasis.length,
+    nullspaceTolerance: nullTol,
+    whiteningApplied,
     resolvedFraction: Number((rank / Math.max(1, nCols)).toFixed(4)),
     nullityFraction: Number((nullity / Math.max(1, nCols)).toFixed(4)),
     zeroColumnIndices,

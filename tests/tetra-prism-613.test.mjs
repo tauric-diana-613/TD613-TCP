@@ -417,6 +417,22 @@ test('5. RP-TP-43 & RP-TP-61/62 bundler security contracts: PBKDF2-derived finge
       execFileSync(process.execPath, [BUNDLER_PATH, join(workDir, 'should_fail.html'), '--preserve-verifier-from-html', badSrcHtml], { stdio: 'pipe' });
     }, 'Preserving an UNKEYED_FAIL_CLOSED HTML must fail closed');
 
+    // 3b. RP-TP-69: Both bundlers must refuse --generate-local-gate-key ..gate-key.txt repo-escape writes
+    const escapeKeyPath = '..gate-key.txt';
+    assert.throws(
+      () => execFileSync(process.execPath, [BUNDLER_PATH, '--out', join(workDir, 'escape_tp.html'), '--generate-local-gate-key', escapeKeyPath], { stdio: 'pipe' }),
+      /REFUSED_KEY_WRITE_INSIDE_REPOSITORY/,
+      'TETRA-PRISM bundler must refuse ..gate-key.txt inside repository root',
+    );
+    assert.equal(existsSync(escapeKeyPath), false, 'TETRA-PRISM bundler must not create ..gate-key.txt in repo root');
+
+    assert.throws(
+      () => execFileSync(process.execPath, ['scripts/build-recon-salon-offline.mjs', '--out', join(workDir, 'escape_rs.html'), '--generate-local-gate-key', escapeKeyPath], { stdio: 'pipe' }),
+      /REFUSED_KEY_WRITE_INSIDE_REPOSITORY/,
+      'Recon Salon bundler must refuse ..gate-key.txt inside repository root',
+    );
+    assert.equal(existsSync(escapeKeyPath), false, 'Recon Salon bundler must not create ..gate-key.txt in repo root');
+
     // 4. Local-only --include-offline-janus-branch build when ref 20f339921 exists locally (skipped gracefully on public CI)
     let hasOfflineRef = false;
     try {

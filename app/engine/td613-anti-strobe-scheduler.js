@@ -371,6 +371,7 @@ export function evaluatePedagogueClockDecouplingAndAntiStrobe({
   experientialSurfacePreserved = true,
   unpenalizedRestAvailable = true,
   offchainSeed = 613,
+  observedTimestampsMs = null,
 } = {}) {
   const piMs = Number((tInstMs - tOpMs).toFixed(3));
   const humanDeliberationUncompressed = piMs <= 0;
@@ -381,8 +382,48 @@ export function evaluatePedagogueClockDecouplingAndAntiStrobe({
 
   const antiStrobeSched = generateAntiStrobeSchedule({ seed: offchainSeed });
   const periodicSched = generatePeriodicJitteredBaseline({ seed: offchainSeed });
-  const antiStrobeDft = analyzeSpectralPeriodicityDft(antiStrobeSched.timestamps_ms);
+  const generatedAntiStrobeDft = analyzeSpectralPeriodicityDft(antiStrobeSched.timestamps_ms);
   const periodicDft = analyzeSpectralPeriodicityDft(periodicSched.timestamps_ms);
+
+  // RP-TP-67: When operator-supplied observedTimestampsMs is passed, analyze it directly and fail closed on invalid or periodic traces.
+  let observedAudit = null;
+  let effectiveAntiStrobeDft = generatedAntiStrobeDft;
+  let observedOk = true;
+  if (observedTimestampsMs !== null && observedTimestampsMs !== undefined) {
+    let validObs = Array.isArray(observedTimestampsMs)
+      && observedTimestampsMs.length >= 4
+      && observedTimestampsMs.every((x) => typeof x === 'number' && Number.isFinite(x));
+    if (validObs) {
+      for (let i = 1; i < observedTimestampsMs.length; i += 1) {
+        if (!(observedTimestampsMs[i] > observedTimestampsMs[i - 1])) {
+          validObs = false;
+          break;
+        }
+      }
+    }
+    if (!validObs) {
+      observedOk = false;
+      observedAudit = {
+        evaluated: true,
+        valid: false,
+        error_code: 'INVALID_OBSERVED_TIMESTAMPS_MS',
+        event_count: Array.isArray(observedTimestampsMs) ? observedTimestampsMs.length : 0,
+        strobe_periodicity_detected: true,
+      };
+    } else {
+      const obsDft = analyzeSpectralPeriodicityDft(observedTimestampsMs);
+      effectiveAntiStrobeDft = obsDft;
+      observedOk = !obsDft.strobe_periodicity_detected;
+      observedAudit = {
+        evaluated: true,
+        valid: true,
+        error_code: null,
+        event_count: observedTimestampsMs.length,
+        snr_peak_db: obsDft.snr_peak_db,
+        strobe_periodicity_detected: obsDft.strobe_periodicity_detected,
+      };
+    }
+  }
 
   const admitted = humanDeliberationUncompressed
     && atomicShotInsideRuptureBound
@@ -390,7 +431,8 @@ export function evaluatePedagogueClockDecouplingAndAntiStrobe({
     && withheldUntilWorldAnswer
     && experientialSurfacePreserved
     && unpenalizedRestAvailable
-    && !antiStrobeDft.strobe_periodicity_detected;
+    && observedOk
+    && !effectiveAntiStrobeDft.strobe_periodicity_detected;
 
   return deepFreeze({
     schema: ANTI_STROBE_SCHEDULER_SCHEMA,
@@ -411,11 +453,13 @@ export function evaluatePedagogueClockDecouplingAndAntiStrobe({
       tadv_synth: tadvSynthMs,
       atomic_shot_beats_adversary_synthesis: atomicShotInsideRuptureBound,
     },
+    observed_timestamps_audit: observedAudit,
     spectral_comparison: {
       periodic_baseline_snr_db: periodicDft.snr_peak_db,
       periodic_baseline_strobe_detected: periodicDft.strobe_periodicity_detected,
-      anti_strobe_snr_db: antiStrobeDft.snr_peak_db,
-      anti_strobe_flat_floor_verified: !antiStrobeDft.strobe_periodicity_detected,
+      anti_strobe_snr_db: effectiveAntiStrobeDft.snr_peak_db,
+      anti_strobe_flat_floor_verified: observedOk && !effectiveAntiStrobeDft.strobe_periodicity_detected,
+      observed_timestamps_used: Boolean(observedAudit?.valid),
       comparator_tags: ['AgentMark G-271', 'TITAN', 'MSS', 'AIP Automate', 'Flashblocks 200ms'],
     },
     consensus_slot_quantization_boundary_declared: true,

@@ -119,6 +119,7 @@ export function accessOneCocycleVault({ vault, queryKind = 'CYCLE_EDGES', reques
       admitted: false,
       disposition: 'INVALID_GLYPH_FRAME_ACCESS_TRIGGER',
       reason: '0-cochain frame queries are prohibited by Genesis 0x00 ("We archive grief in edges, not a frame. Call it a frame, and you\'ll trigger the wrong glyph").',
+      modulus_q: vault && typeof vault === 'object' && vault.modulus_q != null ? String(vault.modulus_q) : null,
       secret_disclosed: false,
     });
   }

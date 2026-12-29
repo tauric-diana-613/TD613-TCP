@@ -59,6 +59,12 @@ import {
   demoHarborRelayPracticeCase,
   inspectSpecimenForensics,
 } from '../../../engine/recon-salon-v3/bell-archive/forensics.js';
+import {
+  deal as duetDeal,
+  support as duetSupport,
+  verifyDeal as duetVerifyDeal,
+  grade as duetGrade,
+} from '../../../engine/recon-salon-v3/bell-archive/duet.js';
 import { evaluateQuadridirectionalLiveRescueCoupling } from '../../../engine/td613-quadridirectional-four-archive-matrix.js';
 import { assayLiveThomaRescuePlan } from '../../../engine/dollhouse-zeta-bo-predator.js';
 
@@ -135,6 +141,12 @@ export function createDefaultLocus01State() {
       bellSeed: 613,
       bellHardMode: false,
       bellResult: null,
+      bellDuetKind: 'pilot',
+      bellDuetVariant: 0,
+      bellDuetKeysCsv: 'plate,bell',
+      bellDuetWorld: 0,
+      bellDuetAnswerCsv: '0',
+      bellDuetResult: null,
       custodyResult: null,
       exitAuditReport: null,
     },
@@ -1104,7 +1116,29 @@ function renderSpyglassBellExit(body, plate, ctx) {
             <option value="true" ${obs.bellHardMode ? 'selected' : ''}>Hard</option>
           </select>
         </div>
-        <pre id="tp-bell-out" class="tp-output">${obs.bellResult ? esc(fmtJson(obs.bellResult)) : 'Click Run Bell Archive Voyage & Forensics to execute runBellVoyage(), demoHarborRelayPracticeCase(), and inspectSpecimenForensics().'}</pre>
+        <pre id="tp-bell-out" class="tp-output" style="margin-bottom:10px;">${obs.bellResult ? esc(fmtJson(obs.bellResult)) : 'Click Run Bell Archive Voyage & Forensics to execute runBellVoyage(), demoHarborRelayPracticeCase(), and inspectSpecimenForensics().'}</pre>
+        <div style="border-top:1px solid var(--line-subtle, rgba(255,255,255,0.12)); padding-top:10px;">
+          <div class="tp-module-head" style="margin-bottom:6px;">
+            <strong style="font-size:13px;">Bell Archive Text Duel (duet.js · Commit → Support → Verify Opening → Grade)</strong>
+            <button type="button" id="tp-run-bell-duet-btn" class="tp-btn tp-btn-sm">Run Text Duel</button>
+          </div>
+          <div class="tp-controls-row">
+            <label class="tp-label" for="tp-duet-kind-select" style="margin:0;">Survey:</label>
+            <select id="tp-duet-kind-select" class="tp-select" style="width:auto;">
+              <option value="pilot" ${obs.bellDuetKind === 'pilot' ? 'selected' : ''}>pilot</option>
+              <option value="veil" ${obs.bellDuetKind === 'veil' ? 'selected' : ''}>veil</option>
+              <option value="rupture" ${obs.bellDuetKind === 'rupture' ? 'selected' : ''}>rupture</option>
+              <option value="operator" ${obs.bellDuetKind === 'operator' ? 'selected' : ''}>operator</option>
+            </select>
+            <label class="tp-label" for="tp-duet-world-input" style="margin:0;">World:</label>
+            <input id="tp-duet-world-input" type="number" class="tp-input" style="width:76px;" value="${esc(String(obs.bellDuetWorld))}">
+            <label class="tp-label" for="tp-duet-keys-input" style="margin:0;">Keys:</label>
+            <input id="tp-duet-keys-input" class="tp-input" style="flex:1 1 130px;" value="${esc(obs.bellDuetKeysCsv)}">
+            <label class="tp-label" for="tp-duet-answer-input" style="margin:0;">Support Answer:</label>
+            <input id="tp-duet-answer-input" class="tp-input" style="width:100px;" value="${esc(obs.bellDuetAnswerCsv)}">
+          </div>
+          <pre id="tp-bell-duet-out" class="tp-output">${obs.bellDuetResult ? esc(fmtJson(obs.bellDuetResult)) : 'Click Run Text Duel to execute duet.js deal(), support(), verifyDeal(), and grade().'}</pre>
+        </div>
       </section>
 
       <section class="tp-module">
@@ -1115,7 +1149,7 @@ function renderSpyglassBellExit(body, plate, ctx) {
         <div class="tp-controls-row">
           <button type="button" id="tp-exit5-quiet-btn" class="tp-btn tp-btn-sm">1. Visual Rest (Quiet Mode)</button>
           <button type="button" id="tp-exit5-shutter-btn" class="tp-btn tp-btn-sm">2. Privacy Shutter (U+2E3B Veil)</button>
-          <button type="button" id="tp-exit5-case-reset-btn" class="tp-btn tp-btn-sm">3. Case Reset (Locus 01 Only)</button>
+          <button type="button" id="tp-exit5-case-reset-btn" class="tp-btn tp-btn-sm">3. Case Reset (Locus 01 + THOMA 1B RAM)</button>
           <button type="button" id="tp-exit5-storage-audit-btn" class="tp-btn tp-btn-sm">4. Scoped Storage Cleanup Audit</button>
           <button type="button" id="tp-exit5-verified-exit-btn" class="tp-btn tp-btn-danger tp-btn-sm">5. Verified Exit &amp; Relock</button>
         </div>
@@ -1164,10 +1198,12 @@ function renderSpyglassBellExit(body, plate, ctx) {
         covarianceSpace: obs.spyglassCovSpace,
         observationNoiseCovariance: obs.spyglassCovSpace === 'OBSERVATION_NOISE' ? obsCov : null,
       });
+      const baseObsCov = obsCov.slice(0, parsedOp.length).map((r) => r.slice(0, parsedOp.length));
       const cp = auditCounterpartyAperture({
         queryRows: parsedOp,
         uncertaintyStatus: obs.spyglassUncertaintyStatus,
-        covarianceSpace: obs.spyglassCovSpace === 'OBSERVATION_NOISE' ? 'UNIT_ISOTROPIC_DECLARED' : obs.spyglassCovSpace,
+        covarianceSpace: obs.spyglassCovSpace,
+        observationNoiseCovariance: obs.spyglassCovSpace === 'OBSERVATION_NOISE' ? baseObsCov : null,
         priorHypothesisB: 'Interactive counterparty projection audit',
       });
       obs.spyglassResult = {
@@ -1186,13 +1222,15 @@ function renderSpyglassBellExit(body, plate, ctx) {
           rank: cp.rank,
           remainingNullity: cp.remainingNullity,
           nullspaceDimension: cp.nullspaceDimension,
+          nullspaceTolerance: cp.nullspaceTolerance ?? null,
+          whiteningApplied: Boolean(cp.whiteningApplied),
           zeroColumnIndices: cp.zeroColumnIndices,
           activeColumnIndices: cp.activeColumnIndices,
           blindAxisIndices: cp.blindAxisIndices,
           nullspaceBasis: cp.nullspaceBasis,
           resolvedFraction: cp.resolvedFraction,
           nullityFraction: cp.nullityFraction,
-          dualApertureStealth: cp.dualApertureStealth,
+          dualApertureStealth: cp.aperture?.dualApertureStealth ?? cal.dualApertureStealth ?? null,
         },
       };
     } catch (err) {
@@ -1232,6 +1270,43 @@ function renderSpyglassBellExit(body, plate, ctx) {
       };
     } catch (err) {
       obs.bellResult = { error: String(err?.message || err) };
+    }
+    renderLocus01(plate, ctx);
+  });
+
+  document.getElementById('tp-run-bell-duet-btn').addEventListener('click', async () => {
+    const gen = ctx.getSessionGeneration?.();
+    obs.bellDuetKind = document.getElementById('tp-duet-kind-select')?.value || 'pilot';
+    obs.bellDuetWorld = Number(document.getElementById('tp-duet-world-input')?.value || 0);
+    obs.bellDuetKeysCsv = document.getElementById('tp-duet-keys-input')?.value || 'plate,bell';
+    obs.bellDuetAnswerCsv = document.getElementById('tp-duet-answer-input')?.value || '0';
+    try {
+      const keys = obs.bellDuetKeysCsv.split(',').map((k) => k.trim()).filter(Boolean);
+      const ansTokens = obs.bellDuetAnswerCsv.split(',').map((x) => x.trim()).filter(Boolean);
+      const answer = ansTokens.map(Number);
+      if (answer.length === 0 || answer.some((x) => !Number.isInteger(x))) {
+        throw new Error('INVALID_DUET_SUPPORT_ANSWER: Enter comma-separated integer world indices (e.g. 0 or 0,2).');
+      }
+      const dealt = await duetDeal(obs.bellDuetKind, obs.bellDuetVariant, keys, obs.bellDuetWorld);
+      if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
+      const expected = duetSupport(dealt.publication, obs.bellDuetKind === 'veil');
+      const verified = await duetVerifyDeal(dealt.publication, dealt.opening);
+      if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
+      const graded = duetGrade(expected, answer);
+      obs.bellDuetResult = {
+        kind: obs.bellDuetKind,
+        world: obs.bellDuetWorld,
+        keys,
+        commitment_sha256: dealt.publication.commitment,
+        opening_verified: verified,
+        events: dealt.publication.events,
+        expected_support: expected,
+        submitted_answer: answer,
+        grade: graded,
+      };
+    } catch (err) {
+      if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
+      obs.bellDuetResult = { error: String(err?.message || err) };
     }
     renderLocus01(plate, ctx);
   });

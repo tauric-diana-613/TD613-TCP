@@ -527,7 +527,7 @@ function renderAegisBays(body, plate, ctx) {
           <button type="button" id="tp-synergy-reset-btn" class="tp-btn tp-btn-sm">Reset Synergy Ledger</button>
         </div>
         <div class="tp-kv-grid">
-          <div class="tp-kv"><span class="tp-kv-k">Vault V3 (q=613)</span><span class="tp-kv-v" id="tp-vault-v3-val">m=${vault.cycle_length_m} · holonomy=${vault.reconstructed_holonomy_mod_613} · verified=${vault.reconstruction_verified}</span></div>
+          <div class="tp-kv"><span class="tp-kv-k">Vault V3 (q=613)</span><span class="tp-kv-v" id="tp-vault-v3-val">${(manifestProhibited || s.vaultApiReport?.ok === false) ? `m=${s.cycleM} · REJECTED (${esc(s.vaultApiReport?.error_code || vault.error_code || 'WALLET_CREDENTIAL_INPUT_PROHIBITED_IN_CASE_VAULT')}) · verified=false` : `m=${vault.cycle_length_m} · holonomy=${vault.reconstructed_holonomy_mod_613} · verified=${vault.reconstruction_verified}`}</span></div>
           <div class="tp-kv"><span class="tp-kv-k">Q³ Hypergraph Flight Ready</span><span class="tp-kv-v">${q3.flight_ready_under_q3_hypergraph} (MHS=${q3.hypergraph_q3_audit?.min_hitting_set_size ?? 'N/A'})</span></div>
         </div>
         <pre id="tp-edge-vault-out" class="tp-output">${esc(fmtJson({
@@ -673,7 +673,7 @@ function renderAegisBays(body, plate, ctx) {
           rayleigh_fisher: analyzeSpectralPeriodicityRayleighFisher(tsParsed.timestamps),
           clock_decoupling: evaluatePedagogueClockDecouplingAndAntiStrobe({
             observedTimestampsMs: tsParsed.timestamps,
-            seed: 613,
+            offchainSeed: 613,
           }),
         }
       : {
@@ -706,13 +706,16 @@ function renderAegisBays(body, plate, ctx) {
     s.cycleM = Number(ev.target.value);
     const valEl = document.getElementById('tp-cyclem-val');
     if (valEl) valEl.textContent = String(s.cycleM);
-    if (containsProhibitedWalletCredentialInput(s.manifestText)) return;
+    const vv = document.getElementById('tp-vault-v3-val');
+    if (containsProhibitedWalletCredentialInput(s.manifestText)) {
+      if (vv) vv.textContent = `m=${s.cycleM} · REJECTED (WALLET_CREDENTIAL_INPUT_PROHIBITED_IN_CASE_VAULT) · verified=false`;
+      return;
+    }
     const vLive = shardAndVerifyThomaCaseVaultV3({
       caseDigestOrManifest: s.manifestText,
       cycleM: s.cycleM,
       runTamperNegativeControl: true,
     });
-    const vv = document.getElementById('tp-vault-v3-val');
     if (vv) vv.textContent = `m=${vLive.cycle_length_m} · holonomy=${vLive.reconstructed_holonomy_mod_613} · verified=${vLive.reconstruction_verified}`;
   });
 
@@ -728,16 +731,25 @@ function renderAegisBays(body, plate, ctx) {
       cycle_m: s.cycleM,
     });
     if (ctx.isSessionActive && !ctx.isSessionActive(gen)) return;
+    const errCode = apiRes.json.error_code || 'WALLET_CREDENTIAL_INPUT_PROHIBITED_IN_CASE_VAULT';
     s.vaultApiReport = apiRes.json.ok
       ? { http_status: apiRes.status, ok: true, route: '/local-api/janus/vault-v3-roundtrip', vault_v3: apiRes.json.data }
       : {
           http_status: apiRes.status,
           ok: false,
           route: '/local-api/janus/vault-v3-roundtrip',
-          error_code: apiRes.json.error_code || 'WALLET_CREDENTIAL_INPUT_PROHIBITED_IN_CASE_VAULT',
+          error_code: errCode,
         };
     const outEl = document.getElementById('tp-vault-out');
     if (outEl) outEl.textContent = fmtJson(s.vaultApiReport);
+    const vv = document.getElementById('tp-vault-v3-val');
+    if (vv) {
+      if (apiRes.json.ok && apiRes.json.data) {
+        vv.textContent = `m=${apiRes.json.data.cycle_length_m} · holonomy=${apiRes.json.data.reconstructed_holonomy_mod_613} · verified=${apiRes.json.data.reconstruction_verified}`;
+      } else {
+        vv.textContent = `m=${s.cycleM} · REJECTED (HTTP ${apiRes.status}: ${errCode}) · verified=false`;
+      }
+    }
   });
 
   const refreshEdgeOut = () => {

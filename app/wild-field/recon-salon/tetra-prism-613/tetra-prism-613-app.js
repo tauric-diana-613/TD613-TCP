@@ -836,6 +836,17 @@ function buildLocusCtx() {
     toggleQuietMode: () => toggleQuietMode(),
     openRestVeil: () => openRestVeil(),
     resetLocus01Case: () => {
+      // RP-TP-68: Synchronously purge Locus 01 AND THOMA 1B liveOp/singleton RAM so no key survives Case Reset.
+      try {
+        standaloneEngine.wipe();
+      } catch {}
+      try {
+        wipeLiveOperatorWorkbenchRam(state.liveOp, document.getElementById('tp-thoma-workbench-host'));
+      } catch {}
+      try {
+        terminateLocalOperatorBridgeSession(state.liveOp);
+      } catch {}
+      state.liveOp = createLiveOperatorState();
       state.locus01 = createDefaultLocus01State();
       renderBench();
     },
